@@ -7843,6 +7843,9 @@ OPTICS_THREAD int kept_slot = -1;
 OPTICS_THREAD bool beam_deferred = false; // the pixel's beam was traced now, and its first corrections wait
 OPTICS_THREAD bool beam_held = false; // the pixel's beam was kept, and its fixed estimate alone was read
 OPTICS_THREAD bool beam_one_way = false; // and every beam of it is of rays that go one way
+// (Stage 377) it was traced again, and every beam of it came out as its record had it, rays that go one way: what its
+// corrections found was found along these rays, and its history follows its colour (the drift rule) as a held one's
+OPTICS_THREAD bool beam_same = false;
 OPTICS_THREAD bool kept_read = true; // (false: a record is written and never read, for holding the two to each other)
 const int KEPT_GEOMETRY = 46; // (Stage 109: 25 and the beam's mirror; Stage 169: its later branches as geometry; Stage 281: the body each met next)
 const int KEPT_BEAM = KEPT_GEOMETRY + 1 + KEPT_WALLS; // (Stage 201: and the wall under it, a head and KEPT_WALLS vec4s)
@@ -7903,6 +7906,28 @@ void keep_beam(int at, Beam b, float g_lo, float g_hi, float share, float conten
 	kept_put(at + 44, b.nabs);
 	kept_put(at + 45, b.nat);
 	kept_put(at + KEPT_GEOMETRY, vec4(-1.0, -1.0, -1.0, 0.0)); // (Stage 201: no walls yet)
+}
+
+// (Stage 377) whether a beam traced now is the one its record holds, as keep_beam would write it: every vec4 of its
+// geometry (its stretch and form, its landings, its middle ray and mirror, what its surfaces passed and their chords,
+// what its glass took in, its layers, route and guard's bodies, its later branches and the bodies they met next), not
+// what it brought as light (its guard's tag, its mirror's light, its branches' light from beyond) nor its rows
+bool kept_as(int at, Beam b, float g_lo, float g_hi, float share) {
+	bool same = kept_vec(at) == vec4(g_lo, g_hi, share, float(b.form) + (b.one ? 4.0 : 0.0) + (b.straight ? 8.0 : 0.0));
+	same = same && kept_vec(at + 1) == b.x0 && kept_vec(at + 2) == b.y0 && kept_vec(at + 3) == b.x1 && kept_vec(at + 4) == b.y1;
+	same = same && kept_vec(at + 5) == b.x2 && kept_vec(at + 6) == b.y2 && kept_vec(at + 7) == b.x3 && kept_vec(at + 8) == b.y3;
+	same = same && kept_vec(at + 9) == b.cx && kept_vec(at + 10) == b.cy && kept_vec(at + 11) == b.m0 && kept_vec(at + 12) == b.m1;
+	same = same && kept_vec(at + 13) == b.m2 && kept_vec(at + 14) == b.m3 && kept_vec(at + 15) == b.bent;
+	same = same && kept_vec(at + 16) == b.pass0 && kept_vec(at + 17) == b.chord0 && kept_vec(at + 18) == b.pass1 && kept_vec(at + 19) == b.chord1;
+	vec4 route = kept_vec(at + 21);
+	same = same && kept_vec(at + 20) == vec4(float(b.layers) + 8.0 * float(b.ways), guard_pack(b.gset.z, b.gset.w), b.bend, b.reach);
+	same = same && route.x == float(b.c0 & 65535u) && route.y == float(b.c0 >> 16);
+	same = same && route.z == (b.c0 == b.c1 ? 1.0 : 0.0) + (b.c1 == b.c2 ? 2.0 : 0.0) + (b.c2 == b.c3 ? 4.0 : 0.0);
+	same = same && kept_vec(at + 22).w == guard_pack(b.gset.x, b.gset.y) && kept_vec(at + 23) == b.absorb0 && kept_vec(at + 24) == b.absorb1;
+	same = same && kept_vec(at + 29) == b.bshare0 && kept_vec(at + 30) == b.bown0 && kept_vec(at + 31) == b.bpass0 && kept_vec(at + 32) == b.bchord0;
+	same = same && kept_vec(at + 34) == b.bat0 && kept_vec(at + 35) == b.bshare1 && kept_vec(at + 36) == b.bown1 && kept_vec(at + 37) == b.bpass1;
+	same = same && kept_vec(at + 38) == b.bchord1 && kept_vec(at + 40) == b.bat1 && kept_vec(at + 41) == b.nhas && kept_vec(at + 42) == b.npass;
+	return same && kept_vec(at + 43) == b.nchord && kept_vec(at + 44) == b.nabs && kept_vec(at + 45) == b.nat;
 }
 
 Beam kept_beam(int at) {
@@ -8015,8 +8040,12 @@ BeamPair beam_means(Path q, int n, float offset, Cuts cuts, float u_first, float
 	bool fits = true;
 	int reading = -1; // (Stage 136: how many kept beams are read, where they are; -1: traced)
 	bool record_held = false; // (Stage 248: its record holds for what it looks through, read or not)
+	float were = 0.0; // (Stage 377: the beams its record held, of this pixel's)
+	beam_same = false;
 	if (keeping) {
 		vec4 head = kept_vec(kept_slot);
+		were = head.z == pixel ? head.w : 0.0;
+		beam_same = were > 0.5;
 		bool held = head.x == q.shape.x && head.y == q.shape.y && head.z == pixel && head.w > 0.5;
 		bool parted_moved = false; // (Stage 248: held through a change of what lies there, its rays parting)
 #ifdef OPTICS_KEEP_HOOK
@@ -8197,6 +8226,7 @@ BeamPair beam_means(Path q, int n, float offset, Cuts cuts, float u_first, float
 					if (kept < KEPT_MOST) {
 						beam_record = kept_slot + 1 + kept * KEPT_BEAM;
 						vec4 rows_were = kept_vec(beam_record + 22);
+						beam_same = beam_same && b.one && float(kept) < were && kept_as(beam_record, b, g_lo, g_hi, share_of_way);
 						keep_beam(beam_record, b, g_lo, g_hi, share_of_way, q.content.x);
 #ifdef OPTICS_TWICE_ASKED
 						if ((OPTICS_TWICE_ASKED & 32) != 0) {
@@ -8274,11 +8304,13 @@ BeamPair beam_means(Path q, int n, float offset, Cuts cuts, float u_first, float
 	}
 	if (reading >= 0) {
 		pair.moving = sum; // (its kept beams read: nothing traced, nothing kept anew)
+		beam_same = false; // (Stage 377: not traced, nothing compared; one held through a change, its rays parting, starts again)
 		return pair;
 	}
 	ray_way = 0;
 	if (keeping) {
 		fits = fits && !ray_chained; // (Stage 114: a ray of it reached what its history does not follow)
+		beam_same = beam_same && fits && float(kept) == were;
 		kept_put(kept_slot, vec4(q.shape.x, q.shape.y, pixel, fits ? float(kept) : -1.0));
 	}
 	pair.moving = sum;
@@ -8920,7 +8952,14 @@ PixelState step_pixel(Path q, PixelState s, vec2 p, int frame, float scale) {
 				// corrections found was found along the rays it had, and kept by the drift rule (a small change of its
 				// estimate, a frame at a time) they stood over its new estimate, its history settled, and nothing asked
 				// for more: a slowly lowered pile left its old shape behind (the user's ghost, docs/TDD_77_GHOST.md).
-				bool rays_moved = both && !beam_held;
+				// (Stage 377) Not one traced again whose rays came out as they were and brought what they brought (what changed
+				// was on rows they pass, and not where they go: a thermometer's column creeping beside them in its beaker, a
+				// heap they pass over), and what its corrections found beyond its estimate less than an eye sees: that stands as
+				// it was. (Not one whose corrections found what its beam does not, a thin line across it: their own rays, not
+				// its beam's, may have crossed what changed, and kept, it stood visibly apart from the truth in Le Chatelier's
+				// tubes; nor one whose estimate moved, the colour along its rays changed: TDD 377 §5.)
+				bool same_now = beam_same && prox.x == now.x && prox.y == now.y && prox.z == now.z && apart(prox, prox + d) < 1.0;
+				bool rays_moved = both && !beam_held && !same_now;
 				if (s.key.z == q.key.z && points > 0.0) {
 					float moved = apart(prox, now);
 					drift = drift + moved;

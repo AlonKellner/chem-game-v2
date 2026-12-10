@@ -57,7 +57,7 @@ std::string group_of(const Def &d) {
 }
 
 bool is_model(const Def &d) {
-	return d.kind == "model";
+	return d.kind == "model" || d.acts_on == "world"; // (Stage 386: K1's, the world's lists)
 }
 
 bool is_model(std::string_view id) {

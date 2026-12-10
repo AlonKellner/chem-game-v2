@@ -41,7 +41,46 @@
     Simplifications `iodine_sublimes` and `coloured_gas_drawn` (§20).
   - The shader's budgets written again (8057 lines, 350 functions).
 
-## Unreleased (2026-12-09, Stage 369; steam over a mouth, a cloud any vapour, fume or smoke can use)
+## 0.398.5 (2026-12-10, Stage 377; a beam traced again as it was keeps its history)
+
+- `docs/TDD_377_SAME_RAYS_KEPT.md` (GAME_SPEC §12.2, §19, R-GPU-5; T-GPU-5). TDD 347's open question: why
+  thermometer's waiting frames, few of their beams traced again, took the most corrections of any experiment's.
+  - **The cause**: not a change of colour. A beam traced again for a change on its rows started its pixel's history
+    again (Stage 77), and the history's fresh points brought the corrections. A thermometer's column moving a 64th
+    of a pixel crossed the rows of every pixel of its beaker on them, and of the other beaker's (its reflections may
+    meet it); nearly all their rays came out of the tracer bit for bit as before.
+  - **The change**: a beam traced again is compared with its record (`kept_as`: every vec4 of its geometry, not the
+    light it brought). Where every beam of a pixel is as it was, its rays go one way, its estimate came out as it
+    was, and its corrections had found less than an eye sees beyond it, its history follows the drift rule, as a
+    held beam's does at a change of colour. A beam whose rays part starts again as before. (The last two conditions
+    are the truth's: without them four pixels at a tube's edge stayed visibly off it.)
+  - **What it spares**, on the GPU: thermometer's waiting passes, ungoverned (`make pass-times`), 18.96 → 16.85 ms
+    (−11 %), all of it in the corrections pass (12.99 → 10.29 ms, a fifth fewer jobs); fizz's acting frames,
+    governed (the census turn about), 8.9 → 7.95 ms. A player's frame elsewhere is not told apart from the turns'
+    spread: the governor holds it.
+  - **The picture**: against main on the CPU, 1 pixel visibly apart in 13 plays, and the truth finds it main's; of
+    the tubes' and bench's pixels over 1 on the eye metric, 57 are nearer the truth on the branch, 22 on main.
+  - **`chem_tool study retrace`** says the pixels whose history started again, and of those that took corrections,
+    whether their key moved, their history's frames and points; each body's content tag and the rows it changed on.
+
+## 0.398.4 (2026-12-10, Stage 386; instant and inert reactions, the salt effect off)
+
+- `docs/TDD_386_INSTANT_REACTIONS.md` (GAME_SPEC §7 Instant and inert reactions, §13.19; the roadmap's T-KNOB-2
+  part 3, R-KNOB-1). **Two kinetics knobs** and **a law for each reaction**:
+  - `kinetics.instant` (K1), the whole bench's: every crystallization and dissolution a fast equilibrium each step
+    (20 salts', ice's, copper oxide's from its hydroxide);
+  - a reaction's own law over it: `law {reaction, law}` and a bench's `"laws"`, "rated", "instant" or "inert" (left out:
+    never run, P1 not checking it), or "table" again; saved and digested where set. Inert where a vessel holds its
+    side is taken and warned of (the user's rule: warn, never refuse);
+  - `kinetics.salt_effect` (K6), a vessel's: its rates in solution at their concentrations, the activity factor 1;
+  - the simulation's lists changed between steps carry each rated reaction's state by its id (`remap_rated`).
+- **The presets**: "instant equilibrium" holds K1, "ideal solution" K6, "textbook ideal" both; freezing point's
+  subjects gain K1 (water frozen at once: no supercooling).
+- **On the screen**: the settings' kinetics tab has "each reaction's law", a list with a search and pages, a row
+  pressed in turn rated, instant, inert and its table's again.
+- A lab with no knob and no law set is as it was: every digest, golden record and session unchanged.
+
+## 0.398.3 (2026-12-09, Stage 369; steam over a mouth, a cloud any vapour, fume or smoke can use)
 
 - `docs/TDD_369_STEAM.md`. A picture of the state, never state: every digest, record and session as it was.
   - **What a mouth sends out** (`ItemView::cloud`): each gas at the kernel's exchange law at the state now, and a
@@ -61,6 +100,71 @@
   - **Fixed:** a field's first body (Stage 314's) was the body after it; flames held by their next part, a cloud's
     frames read nothing. A cloud whose grid draws nothing at any phase is none (CI's `flat.9.3`). A tall body in a zoomed view went by its box's middle; a cloud goes by its mouth.
   - The next stages, prepared: T-LIQ-12 fumes, T-LIQ-13 ammonium chloride smoke, T-LIQ-14 magnesium oxide smoke.
+
+## 0.398.2 (2026-12-09, Stage 381; the target bar beside the vessel poured into, the pour bar beside the vessel poured from)
+
+- `docs/TDD_381_TARGET_BAR.md` (GAME_SPEC §13, To a mark; the user, 2026-12-09). A behaviour change of the screen's
+  alone: no lab command, digest or reading moves.
+  - **The target bar**: beside the vessel poured into, its top at that vessel's top, drawn as the pour bar is (its
+    liquids, its marks and numbers, "max"). Its line is what the vessel will hold after the pour: what it held at the
+    press, plus what is to be poured. It moves against the pour bar's line. Past the vessel's brim, the line is red at
+    the brim, with a warning and "spills N mL"; the pour is never refused.
+  - **The pour bar** stands beside the vessel in hand, its foot at the pivot it turns about, on its side away from
+    the other, clear of it at any turn. Each bar's writing is on its side away from its vessel.
+  - **The pointer's height drives either bar**: at the pour bar's height, what is to be left; at the target bar's,
+    what the other will hold. Neither is read until the pointer leaves the press's height by more than 6 px.
+  - **Both vessels' marks are stops**, whichever bar is driven, and for the keys. A stop locks within 6 px and within
+    a third of the way to its nearest other stop, so there is room between any two for a target of one's own.
+
+## 0.398.1 (2026-12-10, Stage 383; a mixture's excess kept: Stage 341's cost a step cut, every digest as it was)
+
+- `docs/TDD_383_EXCESS_KEPT.md` (GAME_SPEC §10). No behaviour changes: every digest, record and session is the same,
+  bit for bit.
+  - **The cause**: Stage 341's excess (three layers and a soft edge) costs about three times a pass, and a cell's was
+    asked again and again in a step (its temperature, pressure and walls, each rated reaction's affinity, the
+    settling's entropy, the checks), each time a whole pass. CI's solution-chemistry entries ran 2.5 to 4 times slower.
+  - **The fix**: `excess_of` of a whole mixture is kept by the table and the mixture's particles and solvent
+    (`excess_of_kept`), as its layers are each at 25 °C. A table's `serial()` is new for every copy, so an ideal
+    solution's copy (Stage 362) is never taken for its original.
+  - Measured on this Mac: ksp's pace from 341's 60.6 to 53.6 CPU seconds, solubility's from 127.3 to 93.7 (61.5
+    before 341). What is left is in states asked once each: a crystal's Newton steps, a probe's extents, the solve's
+    iterations (§6 Open).
+
+## 0.398.0 (2026-12-10, Stage 398; main's two-hourly sanitizer runs run the cover)
+
+- `docs/TDD_398_SANITIZER_COVER.md`. CI's workflows alone: every digest, record and session is as it was.
+- **verify-main's two-hourly sanitizer runs run the cover of what they reach:** the cheapest entries that between them
+  run every line and branch the others run (Stage 123's `--cover`, impact.yml's cover). The daily backstop and
+  Sunday's uncached run still run every entry.
+- **Why:** each two-hourly run took 400 to 680 runner-minutes. On CI's map and cover, the cover runs 752 of the 2,184
+  entries it holds, and a plan's shards come to 61% of their seconds.
+
+## 0.397.0 (2026-12-10, Stage 397; a train's CI run starts while its points are checked)
+
+- `docs/TDD_397_EARLY_RUN.md`. Tooling alone: every digest, record and session is as it was.
+- **A train's merged tip is pushed to CI before its parted experiments' points are checked on it**
+  (`tools/train.py`'s `push_early`). Where the check holds, that run is the train's gate. Where the tip moves, its
+  new tip is pushed and the early run cancelled.
+- **Why:** the check (a build, then alum's parts) took 312 s on average across nine game trains, and up to 561 s,
+  before each train's run was pushed; all nine held.
+
+## 0.396.0 (2026-12-10, Stage 396; a branch's gate runs the self-tests as a train checks them out)
+
+- `docs/TDD_396_TRAIN_SHAPE.md`. Tooling alone: every digest, record and session is as it was.
+- **A branch's commit gate that changes the tooling runs every self-test as a train's and main's gates check it
+  out:** one commit on `land/train` with no `main` at the full level, and main's sanitizer settings at both levels
+  (`tools/train_shape.py`, the build job's last step).
+- **Why:** three of nine failed trains since 12-08 were a self-test that passed on its branch: `gate_cache_fingerprint`
+  under the gate's own `GATE_PLAN_COST`, and `train_self_test` (twice) with no `main` ref. Both replay as failures here.
+
+## 0.395.2 (2026-12-10, Stage 393; a land on a red main starts its verification at once)
+
+- `docs/TDD_393_RED_RECHECKED.md`. Tooling alone: every digest, record and session is as it was.
+- **A land on a red main starts verify-main straight away.** main.yml's `recheck` job asks `tools/ci.py main-red`
+  whether verify-main's newest verdict failed, and if so starts verify-main on main. It no longer waits for the next
+  two-hourly slot after half an hour of quiet.
+- **Why:** main was red 36 of 64 hours; a fix waited for that slot (up to 2.5 hours, more while lands went on) before
+  the run that could close the span.
 
 ## 0.395.1 (2026-12-10, Stage 394; a cancelled gate keeps what its finished shards passed)
 

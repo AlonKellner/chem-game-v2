@@ -34,7 +34,9 @@
     "activity.liquids",
     "activity.born",
     "volume.expansion",
-    "surface.capillarity"
+    "surface.capillarity",
+    "kinetics.instant",
+    "kinetics.salt_effect"
    ],
    "subjects": [],
    "untouched": [],
@@ -64,7 +66,9 @@
     "activity.liquids",
     "activity.born",
     "volume.expansion",
-    "surface.capillarity"
+    "surface.capillarity",
+    "kinetics.instant",
+    "kinetics.salt_effect"
    ],
    "subjects": [
     "loss.room",
@@ -78,7 +82,8 @@
     "probe.capacity",
     "burner.losses",
     "burner.exhaust",
-    "surface.capillarity"
+    "surface.capillarity",
+    "kinetics.salt_effect"
    ],
    "players": [
     {
@@ -98,11 +103,12 @@
       "kinetics.secondary",
       "wall.capacity",
       "activity.liquids",
-      "volume.expansion"
+      "volume.expansion",
+      "kinetics.instant"
      ]
     }
    ],
-   "runs": 25,
+   "runs": 27,
    "items": [
     {
      "label": "the salt collected",
@@ -112,10 +118,10 @@
      "truth": 1.854178416607787,
      "tolerance": 0.005,
      "real": 1.854178416607787,
-     "ideal": 2.307901181870716,
+     "ideal": 2.193364158185855,
      "shares": [
-      -0.4922071383922093,
-      0.038484373129280325
+      -0.4950537839117992,
+      0.1558680423337313
      ]
     },
     {
@@ -126,10 +132,10 @@
      "truth": 75.35778974223885,
      "tolerance": 1.5,
      "real": 75.35778974223885,
-     "ideal": 93.79805656861272,
+     "ideal": 89.14302614045336,
      "shares": [
-      -20.004354334168227,
-      1.5640875077943548
+      -20.120048116716077,
+      6.3348117185015695
      ]
     },
     {
@@ -140,10 +146,10 @@
      "truth": 0.011250589580000001,
      "tolerance": 0.0003375176874,
      "real": 0.011250589580000001,
-     "ideal": 0.010256095,
+     "ideal": 0.0059726458699999995,
      "shares": [
-      0.0009959842750000003,
-      -1.4896949999988751e-06
+      0.0012438144300000002,
+      0.0040341292800000015
      ]
     }
    ]
@@ -170,7 +176,9 @@
     "activity.liquids",
     "activity.born",
     "volume.expansion",
-    "surface.capillarity"
+    "surface.capillarity",
+    "kinetics.instant",
+    "kinetics.salt_effect"
    ],
    "subjects": [
     "loss.room"
@@ -191,7 +199,9 @@
     "burner.exhaust",
     "activity.liquids",
     "activity.born",
-    "surface.capillarity"
+    "surface.capillarity",
+    "kinetics.instant",
+    "kinetics.salt_effect"
    ],
    "players": [
     {
@@ -213,7 +223,7 @@
      ]
     }
    ],
-   "runs": 27,
+   "runs": 29,
    "items": [
     {
      "label": "the acid the tablet neutralised",
@@ -249,7 +259,6 @@
   },
   "battery": {
    "against": "textbook",
-   "unmeasured": "no item of its report moves with its reasons",
    "reasons": [
     "loss.room",
     "stir.heat",
@@ -270,15 +279,59 @@
     "activity.liquids",
     "activity.born",
     "volume.expansion",
-    "surface.capillarity"
+    "surface.capillarity",
+    "kinetics.instant",
+    "kinetics.salt_effect"
    ],
    "subjects": [
     "activity.electrolyte"
    ],
-   "untouched": [],
-   "players": [],
-   "runs": 23,
-   "items": []
+   "untouched": [
+    "loss.room",
+    "stir.heat",
+    "exchange.diffusion",
+    "exchange.buoyancy",
+    "kinetics.transport",
+    "kinetics.nucleation",
+    "kinetics.secondary",
+    "kinetics.bubbling",
+    "mixing.column",
+    "mixing.settling",
+    "wall.capacity",
+    "boil.floor",
+    "probe.capacity",
+    "burner.losses",
+    "burner.exhaust",
+    "activity.liquids",
+    "activity.born",
+    "volume.expansion",
+    "surface.capillarity",
+    "kinetics.salt_effect"
+   ],
+   "players": [
+    {
+     "id": "kinetics.instant",
+     "knobs": [
+      "kinetics.instant"
+     ]
+    }
+   ],
+   "runs": 25,
+   "items": [
+    {
+     "label": "the zinc lost in the discharge",
+     "unit": "mg",
+     "error": true,
+     "relative": false,
+     "truth": 6.2,
+     "tolerance": 1.0,
+     "real": -2.389199948993337e-13,
+     "ideal": 0.09999999999952802,
+     "shares": [
+      -0.09999999999976694
+     ]
+    }
+   ]
   },
   "beer": {
    "against": "textbook",
@@ -302,9 +355,13 @@
     "activity.liquids",
     "activity.born",
     "volume.expansion",
-    "surface.capillarity"
+    "surface.capillarity",
+    "kinetics.instant",
+    "kinetics.salt_effect"
    ],
-   "subjects": [],
+   "subjects": [
+    "activity.electrolyte"
+   ],
    "untouched": [
     "loss.room",
     "stir.heat",
@@ -323,15 +380,11 @@
     "burner.exhaust",
     "activity.liquids",
     "activity.born",
-    "surface.capillarity"
+    "surface.capillarity",
+    "kinetics.instant",
+    "kinetics.salt_effect"
    ],
    "players": [
-    {
-     "id": "activity.electrolyte",
-     "knobs": [
-      "activity.electrolyte"
-     ]
-    },
     {
      "id": "volume.expansion",
      "knobs": [
@@ -339,7 +392,7 @@
      ]
     }
    ],
-   "runs": 23,
+   "runs": 46,
    "items": [
     {
      "label": "copper's molar absorptivity at 750 nm",
@@ -349,9 +402,8 @@
      "truth": 10.23,
      "tolerance": 0.4092,
      "real": -0.09666666666666579,
-     "ideal": -0.11333333333333329,
+     "ideal": -0.09666666666666579,
      "shares": [
-      0.016666666666667496,
       -0.0
      ]
     },
@@ -363,10 +415,9 @@
      "truth": 0.03620696842761418,
      "tolerance": 0.0010862090528284253,
      "real": 7.592630922791804e-05,
-     "ideal": 0.00014477806245234703,
+     "ideal": 0.00011797468055104593,
      "shares": [
-      2.2620024520830784e-05,
-      -9.147177774525977e-05
+      -4.2048371323127887e-05
      ]
     }
    ]
@@ -393,7 +444,9 @@
     "activity.liquids",
     "activity.born",
     "volume.expansion",
-    "surface.capillarity"
+    "surface.capillarity",
+    "kinetics.instant",
+    "kinetics.salt_effect"
    ],
    "subjects": [],
    "untouched": [
@@ -413,7 +466,9 @@
     "activity.liquids",
     "activity.born",
     "volume.expansion",
-    "surface.capillarity"
+    "surface.capillarity",
+    "kinetics.instant",
+    "kinetics.salt_effect"
    ],
    "players": [
     {
@@ -435,7 +490,7 @@
      ]
     }
    ],
-   "runs": 26,
+   "runs": 28,
    "items": [
     {
      "label": "the water's temperature",
@@ -500,7 +555,9 @@
     "activity.liquids",
     "activity.born",
     "volume.expansion",
-    "surface.capillarity"
+    "surface.capillarity",
+    "kinetics.instant",
+    "kinetics.salt_effect"
    ],
    "subjects": [
     "exchange.diffusion"
@@ -522,7 +579,9 @@
     "activity.liquids",
     "activity.born",
     "volume.expansion",
-    "surface.capillarity"
+    "surface.capillarity",
+    "kinetics.instant",
+    "kinetics.salt_effect"
    ],
    "players": [
     {
@@ -538,7 +597,7 @@
      ]
     }
    ],
-   "runs": 24,
+   "runs": 26,
    "items": [
     {
      "label": "how much higher the solution boils",
@@ -593,14 +652,16 @@
     "activity.liquids",
     "activity.born",
     "volume.expansion",
-    "surface.capillarity"
+    "surface.capillarity",
+    "kinetics.instant",
+    "kinetics.salt_effect"
    ],
    "subjects": [
     "loss.room"
    ],
    "untouched": [],
    "players": [],
-   "runs": 42,
+   "runs": 46,
    "items": []
   },
   "buffer": {
@@ -634,7 +695,9 @@
     "activity.liquids",
     "activity.born",
     "volume.expansion",
-    "surface.capillarity"
+    "surface.capillarity",
+    "kinetics.instant",
+    "kinetics.salt_effect"
    ],
    "subjects": [],
    "untouched": [
@@ -655,7 +718,9 @@
     "burner.exhaust",
     "activity.liquids",
     "activity.born",
-    "surface.capillarity"
+    "surface.capillarity",
+    "kinetics.instant",
+    "kinetics.salt_effect"
    ],
    "players": [
     {
@@ -671,7 +736,7 @@
      ]
     }
    ],
-   "runs": 23,
+   "runs": 25,
    "items": [
     {
      "label": "the water the reaction made",
@@ -725,7 +790,9 @@
     "activity.liquids",
     "activity.born",
     "volume.expansion",
-    "surface.capillarity"
+    "surface.capillarity",
+    "kinetics.instant",
+    "kinetics.salt_effect"
    ],
    "subjects": [
     "surface.capillarity"
@@ -748,7 +815,9 @@
     "burner.exhaust",
     "activity.electrolyte",
     "activity.liquids",
-    "activity.born"
+    "activity.born",
+    "kinetics.instant",
+    "kinetics.salt_effect"
    ],
    "players": [
     {
@@ -758,7 +827,7 @@
      ]
     }
    ],
-   "runs": 23,
+   "runs": 25,
    "items": [
     {
      "label": "water kept in the 2 mm tube",
@@ -832,7 +901,9 @@
     "activity.liquids",
     "activity.born",
     "volume.expansion",
-    "surface.capillarity"
+    "surface.capillarity",
+    "kinetics.instant",
+    "kinetics.salt_effect"
    ],
    "subjects": [],
    "untouched": [
@@ -853,7 +924,9 @@
     "activity.electrolyte",
     "activity.liquids",
     "activity.born",
-    "surface.capillarity"
+    "surface.capillarity",
+    "kinetics.instant",
+    "kinetics.salt_effect"
    ],
    "players": [
     {
@@ -869,7 +942,7 @@
      ]
     }
    ],
-   "runs": 23,
+   "runs": 25,
    "items": [
     {
      "label": "the first end point",
@@ -937,7 +1010,9 @@
     "activity.liquids",
     "activity.born",
     "volume.expansion",
-    "surface.capillarity"
+    "surface.capillarity",
+    "kinetics.instant",
+    "kinetics.salt_effect"
    ],
    "subjects": [],
    "untouched": [
@@ -959,7 +1034,9 @@
     "activity.liquids",
     "activity.born",
     "volume.expansion",
-    "surface.capillarity"
+    "surface.capillarity",
+    "kinetics.instant",
+    "kinetics.salt_effect"
    ],
    "players": [
     {
@@ -969,7 +1046,7 @@
      ]
     }
    ],
-   "runs": 22,
+   "runs": 24,
    "items": [
     {
      "label": "the volume at 0 C",
@@ -1021,7 +1098,9 @@
     "activity.liquids",
     "activity.born",
     "volume.expansion",
-    "surface.capillarity"
+    "surface.capillarity",
+    "kinetics.instant",
+    "kinetics.salt_effect"
    ],
    "subjects": [],
    "untouched": [],
@@ -1053,7 +1132,9 @@
       "kinetics.transport",
       "kinetics.nucleation",
       "kinetics.secondary",
-      "kinetics.bubbling"
+      "kinetics.bubbling",
+      "kinetics.instant",
+      "kinetics.salt_effect"
      ]
     },
     {
@@ -1285,7 +1366,9 @@
     "activity.liquids",
     "activity.born",
     "volume.expansion",
-    "surface.capillarity"
+    "surface.capillarity",
+    "kinetics.instant",
+    "kinetics.salt_effect"
    ],
    "subjects": [],
    "untouched": [
@@ -1306,7 +1389,9 @@
     "burner.exhaust",
     "activity.liquids",
     "activity.born",
-    "surface.capillarity"
+    "surface.capillarity",
+    "kinetics.instant",
+    "kinetics.salt_effect"
    ],
    "players": [
     {
@@ -1322,7 +1407,7 @@
      ]
     }
    ],
-   "runs": 23,
+   "runs": 25,
    "items": [
     {
      "label": "how many times hydrochloric acid conducts acetic acid",
@@ -1390,10 +1475,13 @@
     "activity.liquids",
     "activity.born",
     "volume.expansion",
-    "surface.capillarity"
+    "surface.capillarity",
+    "kinetics.instant",
+    "kinetics.salt_effect"
    ],
    "subjects": [
-    "loss.room"
+    "loss.room",
+    "kinetics.instant"
    ],
    "untouched": [
     "stir.heat",
@@ -1412,7 +1500,8 @@
     "activity.liquids",
     "activity.born",
     "volume.expansion",
-    "surface.capillarity"
+    "surface.capillarity",
+    "kinetics.salt_effect"
    ],
    "players": [
     {
@@ -1428,7 +1517,7 @@
      ]
     }
    ],
-   "runs": 43,
+   "runs": 47,
    "items": [
     {
      "label": "the copper recovered",
@@ -1482,10 +1571,13 @@
     "activity.liquids",
     "activity.born",
     "volume.expansion",
-    "surface.capillarity"
+    "surface.capillarity",
+    "kinetics.instant",
+    "kinetics.salt_effect"
    ],
    "subjects": [
-    "activity.electrolyte"
+    "activity.electrolyte",
+    "kinetics.salt_effect"
    ],
    "untouched": [
     "stir.heat",
@@ -1504,7 +1596,8 @@
     "activity.liquids",
     "activity.born",
     "volume.expansion",
-    "surface.capillarity"
+    "surface.capillarity",
+    "kinetics.instant"
    ],
    "players": [
     {
@@ -1520,7 +1613,7 @@
      ]
     }
    ],
-   "runs": 24,
+   "runs": 26,
    "items": [
     {
      "label": "k' at 0.030 M hydroxide",
@@ -1615,7 +1708,9 @@
     "activity.liquids",
     "activity.born",
     "volume.expansion",
-    "surface.capillarity"
+    "surface.capillarity",
+    "kinetics.instant",
+    "kinetics.salt_effect"
    ],
    "subjects": [
     "loss.room"
@@ -1639,10 +1734,12 @@
     "activity.liquids",
     "activity.born",
     "volume.expansion",
-    "surface.capillarity"
+    "surface.capillarity",
+    "kinetics.instant",
+    "kinetics.salt_effect"
    ],
    "players": [],
-   "runs": 23,
+   "runs": 25,
    "items": [
     {
      "label": "the unknown's molar mass",
@@ -1679,7 +1776,9 @@
     "activity.liquids",
     "activity.born",
     "volume.expansion",
-    "surface.capillarity"
+    "surface.capillarity",
+    "kinetics.instant",
+    "kinetics.salt_effect"
    ],
    "subjects": [
     "activity.electrolyte"
@@ -1703,10 +1802,12 @@
     "activity.liquids",
     "activity.born",
     "volume.expansion",
-    "surface.capillarity"
+    "surface.capillarity",
+    "kinetics.instant",
+    "kinetics.salt_effect"
    ],
    "players": [],
-   "runs": 42,
+   "runs": 46,
    "items": [
     {
      "label": "the current the meter read",
@@ -1764,12 +1865,14 @@
     "activity.liquids",
     "activity.born",
     "volume.expansion",
-    "surface.capillarity"
+    "surface.capillarity",
+    "kinetics.instant",
+    "kinetics.salt_effect"
    ],
    "subjects": [],
    "untouched": [],
    "players": [],
-   "runs": 22,
+   "runs": 24,
    "items": []
   },
   "free_lab": {
@@ -1817,11 +1920,14 @@
     "activity.liquids",
     "activity.born",
     "volume.expansion",
-    "surface.capillarity"
+    "surface.capillarity",
+    "kinetics.instant",
+    "kinetics.salt_effect"
    ],
    "subjects": [
     "kinetics.nucleation",
-    "activity.electrolyte"
+    "activity.electrolyte",
+    "kinetics.instant"
    ],
    "untouched": [
     "stir.heat",
@@ -1839,7 +1945,8 @@
     "activity.liquids",
     "activity.born",
     "volume.expansion",
-    "surface.capillarity"
+    "surface.capillarity",
+    "kinetics.salt_effect"
    ],
    "players": [
     {
@@ -1855,7 +1962,7 @@
      ]
     }
    ],
-   "runs": 24,
+   "runs": 26,
    "items": [
     {
      "label": "the solution's freezing point",
@@ -1909,7 +2016,9 @@
     "activity.liquids",
     "activity.born",
     "volume.expansion",
-    "surface.capillarity"
+    "surface.capillarity",
+    "kinetics.instant",
+    "kinetics.salt_effect"
    ],
    "subjects": [],
    "untouched": [
@@ -1931,7 +2040,9 @@
     "activity.liquids",
     "activity.born",
     "volume.expansion",
-    "surface.capillarity"
+    "surface.capillarity",
+    "kinetics.instant",
+    "kinetics.salt_effect"
    ],
    "players": [
     {
@@ -1941,7 +2052,7 @@
      ]
     }
    ],
-   "runs": 22,
+   "runs": 24,
    "items": [
     {
      "label": "the cell's voltage, copper's lead on v, zinc's on com",
@@ -1980,7 +2091,9 @@
     "activity.liquids",
     "activity.born",
     "volume.expansion",
-    "surface.capillarity"
+    "surface.capillarity",
+    "kinetics.instant",
+    "kinetics.salt_effect"
    ],
    "subjects": [
     "loss.room",
@@ -2003,7 +2116,9 @@
     "activity.electrolyte",
     "activity.liquids",
     "activity.born",
-    "surface.capillarity"
+    "surface.capillarity",
+    "kinetics.instant",
+    "kinetics.salt_effect"
    ],
    "players": [
     {
@@ -2013,7 +2128,7 @@
      ]
     }
    ],
-   "runs": 23,
+   "runs": 25,
    "items": [
     {
      "label": "the chloride's concentration",
@@ -2052,44 +2167,57 @@
     "activity.liquids",
     "activity.born",
     "volume.expansion",
-    "surface.capillarity"
+    "surface.capillarity",
+    "kinetics.instant",
+    "kinetics.salt_effect"
    ],
    "subjects": [],
-   "untouched": [
-    "loss.room",
-    "stir.heat",
-    "exchange.diffusion",
-    "exchange.buoyancy",
-    "kinetics.transport",
-    "kinetics.nucleation",
-    "kinetics.secondary",
-    "kinetics.bubbling",
-    "mixing.column",
-    "mixing.settling",
-    "wall.capacity",
-    "boil.floor",
-    "probe.capacity",
-    "burner.losses",
-    "burner.exhaust",
-    "activity.liquids",
-    "activity.born",
-    "surface.capillarity"
-   ],
+   "untouched": [],
    "players": [
     {
-     "id": "activity.electrolyte",
+     "id": "heat",
      "knobs": [
-      "activity.electrolyte"
+      "loss.room",
+      "stir.heat",
+      "wall.capacity",
+      "boil.floor",
+      "probe.capacity",
+      "burner.losses",
+      "burner.exhaust"
      ]
     },
     {
-     "id": "volume.expansion",
+     "id": "mixing",
      "knobs": [
-      "volume.expansion"
+      "exchange.diffusion",
+      "exchange.buoyancy",
+      "mixing.column",
+      "mixing.settling"
+     ]
+    },
+    {
+     "id": "kinetics",
+     "knobs": [
+      "kinetics.transport",
+      "kinetics.nucleation",
+      "kinetics.secondary",
+      "kinetics.bubbling",
+      "kinetics.instant",
+      "kinetics.salt_effect"
+     ]
+    },
+    {
+     "id": "model",
+     "knobs": [
+      "activity.electrolyte",
+      "activity.liquids",
+      "activity.born",
+      "volume.expansion",
+      "surface.capillarity"
      ]
     }
    ],
-   "runs": 23,
+   "runs": 16,
    "items": [
     {
      "label": "its hardness, as calcium carbonate",
@@ -2099,10 +2227,12 @@
      "truth": 319.6138293142229,
      "tolerance": 9.588414879426688,
      "real": 2.675970685777088,
-     "ideal": 1.8462223152600359,
+     "ideal": 1.8472586778167397,
      "shares": [
-      0.8007170740832805,
-      0.02903129643377156
+      8.742536626490012e-07,
+      -0.001101980401259084,
+      1.3737159558028605e-13,
+      0.8298131141078073
      ]
     }
    ]
@@ -2129,7 +2259,9 @@
     "activity.liquids",
     "activity.born",
     "volume.expansion",
-    "surface.capillarity"
+    "surface.capillarity",
+    "kinetics.instant",
+    "kinetics.salt_effect"
    ],
    "subjects": [],
    "untouched": [
@@ -2149,7 +2281,9 @@
     "activity.liquids",
     "activity.born",
     "volume.expansion",
-    "surface.capillarity"
+    "surface.capillarity",
+    "kinetics.instant",
+    "kinetics.salt_effect"
    ],
    "players": [
     {
@@ -2171,7 +2305,7 @@
      ]
     }
    ],
-   "runs": 26,
+   "runs": 28,
    "items": [
     {
      "label": "the heat to melt a gram of ice",
@@ -2222,14 +2356,16 @@
     "activity.liquids",
     "activity.born",
     "volume.expansion",
-    "surface.capillarity"
+    "surface.capillarity",
+    "kinetics.instant",
+    "kinetics.salt_effect"
    ],
    "subjects": [
     "loss.room"
    ],
    "untouched": [],
    "players": [],
-   "runs": 23,
+   "runs": 25,
    "items": []
   },
   "iodide_electrolysis": {
@@ -2272,10 +2408,13 @@
     "activity.liquids",
     "activity.born",
     "volume.expansion",
-    "surface.capillarity"
+    "surface.capillarity",
+    "kinetics.instant",
+    "kinetics.salt_effect"
    ],
    "subjects": [
-    "activity.electrolyte"
+    "activity.electrolyte",
+    "kinetics.salt_effect"
    ],
    "untouched": [
     "stir.heat",
@@ -2294,7 +2433,8 @@
     "activity.liquids",
     "activity.born",
     "volume.expansion",
-    "surface.capillarity"
+    "surface.capillarity",
+    "kinetics.instant"
    ],
    "players": [
     {
@@ -2310,7 +2450,7 @@
      ]
     }
    ],
-   "runs": 24,
+   "runs": 26,
    "items": [
     {
      "label": "clock time A",
@@ -2392,7 +2532,9 @@
     "activity.liquids",
     "activity.born",
     "volume.expansion",
-    "surface.capillarity"
+    "surface.capillarity",
+    "kinetics.instant",
+    "kinetics.salt_effect"
    ],
    "subjects": [],
    "untouched": [
@@ -2414,7 +2556,9 @@
     "activity.liquids",
     "activity.born",
     "volume.expansion",
-    "surface.capillarity"
+    "surface.capillarity",
+    "kinetics.instant",
+    "kinetics.salt_effect"
    ],
    "players": [
     {
@@ -2424,7 +2568,7 @@
      ]
     }
    ],
-   "runs": 22,
+   "runs": 24,
    "items": [
     {
      "label": "Kc of FeSCN2+",
@@ -2463,7 +2607,9 @@
     "activity.liquids",
     "activity.born",
     "volume.expansion",
-    "surface.capillarity"
+    "surface.capillarity",
+    "kinetics.instant",
+    "kinetics.salt_effect"
    ],
    "subjects": [],
    "untouched": [],
@@ -2495,7 +2641,9 @@
       "kinetics.transport",
       "kinetics.nucleation",
       "kinetics.secondary",
-      "kinetics.bubbling"
+      "kinetics.bubbling",
+      "kinetics.instant",
+      "kinetics.salt_effect"
      ]
     },
     {
@@ -2586,7 +2734,9 @@
     "activity.liquids",
     "activity.born",
     "volume.expansion",
-    "surface.capillarity"
+    "surface.capillarity",
+    "kinetics.instant",
+    "kinetics.salt_effect"
    ],
    "subjects": [
     "loss.room",
@@ -2594,7 +2744,7 @@
    ],
    "untouched": [],
    "players": [],
-   "runs": 42,
+   "runs": 46,
    "items": []
   },
   "manometer": {
@@ -2619,7 +2769,9 @@
     "activity.liquids",
     "activity.born",
     "volume.expansion",
-    "surface.capillarity"
+    "surface.capillarity",
+    "kinetics.instant",
+    "kinetics.salt_effect"
    ],
    "subjects": [],
    "untouched": [
@@ -2639,7 +2791,9 @@
     "activity.electrolyte",
     "activity.liquids",
     "activity.born",
-    "surface.capillarity"
+    "surface.capillarity",
+    "kinetics.instant",
+    "kinetics.salt_effect"
    ],
    "players": [
     {
@@ -2661,7 +2815,7 @@
      ]
     }
    ],
-   "runs": 26,
+   "runs": 28,
    "items": [
     {
      "label": "the open leg's mercury over the flask's",
@@ -2726,7 +2880,9 @@
     "activity.liquids",
     "activity.born",
     "volume.expansion",
-    "surface.capillarity"
+    "surface.capillarity",
+    "kinetics.instant",
+    "kinetics.salt_effect"
    ],
    "subjects": [
     "activity.liquids"
@@ -2745,7 +2901,9 @@
     "burner.exhaust",
     "activity.electrolyte",
     "activity.born",
-    "surface.capillarity"
+    "surface.capillarity",
+    "kinetics.instant",
+    "kinetics.salt_effect"
    ],
    "players": [
     {
@@ -2779,7 +2937,7 @@
      ]
     }
    ],
-   "runs": 49,
+   "runs": 51,
    "items": [
     {
      "label": "ethanol's boiling point",
@@ -2856,7 +3014,9 @@
     "activity.liquids",
     "activity.born",
     "volume.expansion",
-    "surface.capillarity"
+    "surface.capillarity",
+    "kinetics.instant",
+    "kinetics.salt_effect"
    ],
    "subjects": [],
    "untouched": [
@@ -2876,7 +3036,9 @@
     "activity.liquids",
     "activity.born",
     "volume.expansion",
-    "surface.capillarity"
+    "surface.capillarity",
+    "kinetics.instant",
+    "kinetics.salt_effect"
    ],
    "players": [
     {
@@ -2898,7 +3060,7 @@
      ]
     }
    ],
-   "runs": 26,
+   "runs": 28,
    "items": [
     {
      "label": "the gas collected",
@@ -2954,7 +3116,9 @@
     "activity.liquids",
     "activity.born",
     "volume.expansion",
-    "surface.capillarity"
+    "surface.capillarity",
+    "kinetics.instant",
+    "kinetics.salt_effect"
    ],
    "subjects": [],
    "untouched": [
@@ -2973,7 +3137,9 @@
     "activity.electrolyte",
     "activity.liquids",
     "activity.born",
-    "surface.capillarity"
+    "surface.capillarity",
+    "kinetics.instant",
+    "kinetics.salt_effect"
    ],
    "players": [
     {
@@ -3001,7 +3167,7 @@
      ]
     }
    ],
-   "runs": 33,
+   "runs": 35,
    "items": [
     {
      "label": "the water boils at",
@@ -3043,7 +3209,9 @@
     "activity.liquids",
     "activity.born",
     "volume.expansion",
-    "surface.capillarity"
+    "surface.capillarity",
+    "kinetics.instant",
+    "kinetics.salt_effect"
    ],
    "subjects": [
     "activity.electrolyte"
@@ -3065,7 +3233,9 @@
     "burner.exhaust",
     "activity.liquids",
     "activity.born",
-    "surface.capillarity"
+    "surface.capillarity",
+    "kinetics.instant",
+    "kinetics.salt_effect"
    ],
    "players": [
     {
@@ -3081,7 +3251,7 @@
      ]
     }
    ],
-   "runs": 24,
+   "runs": 26,
    "items": [
     {
      "label": "the heat of neutralisation, for each mole of water",
@@ -3130,7 +3300,9 @@
     "activity.liquids",
     "activity.born",
     "volume.expansion",
-    "surface.capillarity"
+    "surface.capillarity",
+    "kinetics.instant",
+    "kinetics.salt_effect"
    ],
    "subjects": [],
    "untouched": [
@@ -3151,7 +3323,8 @@
     "activity.liquids",
     "activity.born",
     "volume.expansion",
-    "surface.capillarity"
+    "surface.capillarity",
+    "kinetics.instant"
    ],
    "players": [
     {
@@ -3165,9 +3338,15 @@
      "knobs": [
       "activity.electrolyte"
      ]
+    },
+    {
+     "id": "kinetics.salt_effect",
+     "knobs": [
+      "kinetics.salt_effect"
+     ]
     }
    ],
-   "runs": 23,
+   "runs": 28,
    "items": [
     {
      "label": "the initial rate with the 0.5 M iodide",
@@ -3179,8 +3358,9 @@
      "real": -0.0016483516483516425,
      "ideal": 0.0,
      "shares": [
-      -0.01950549450549449,
-      0.01785714285714285
+      -0.0194139194139194,
+      0.008882783882783879,
+      0.008882783882783879
      ]
     },
     {
@@ -3193,8 +3373,9 @@
      "real": 0.0004065934065934085,
      "ideal": 0.012494505494505509,
      "shares": [
-      -0.010714285714285718,
-      -0.0013736263736263826
+      -0.010439560439560439,
+      -0.0008241758241758305,
+      -0.0008241758241758305
      ]
     }
    ]
@@ -3231,14 +3412,16 @@
     "activity.liquids",
     "activity.born",
     "volume.expansion",
-    "surface.capillarity"
+    "surface.capillarity",
+    "kinetics.instant",
+    "kinetics.salt_effect"
    ],
    "subjects": [
     "activity.electrolyte"
    ],
    "untouched": [],
    "players": [],
-   "runs": 23,
+   "runs": 25,
    "items": []
   },
   "prism": {
@@ -3261,7 +3444,6 @@
   },
   "quota": {
    "against": "textbook",
-   "unmeasured": "with loss.room, stir.heat, exchange.diffusion, boil.floor, volume.expansion off, it does not play: waited too long on step 10 (Until the crop has grown) [open: crystals growing, now 0.000 g]",
    "reasons": [
     "loss.room",
     "stir.heat",
@@ -3282,9 +3464,13 @@
     "activity.liquids",
     "activity.born",
     "volume.expansion",
-    "surface.capillarity"
+    "surface.capillarity",
+    "kinetics.instant",
+    "kinetics.salt_effect"
    ],
-   "subjects": [],
+   "subjects": [
+    "loss.room"
+   ],
    "untouched": [
     "exchange.buoyancy",
     "kinetics.bubbling",
@@ -3295,11 +3481,90 @@
     "burner.exhaust",
     "activity.liquids",
     "activity.born",
-    "surface.capillarity"
+    "surface.capillarity",
+    "kinetics.salt_effect"
    ],
-   "players": [],
-   "runs": 80,
-   "items": []
+   "players": [
+    {
+     "id": "activity.electrolyte",
+     "knobs": [
+      "activity.electrolyte"
+     ]
+    },
+    {
+     "id": "kinetics.nucleation",
+     "knobs": [
+      "kinetics.nucleation"
+     ]
+    },
+    {
+     "id": "kinetics.secondary",
+     "knobs": [
+      "kinetics.secondary"
+     ]
+    },
+    {
+     "id": "kinetics.transport",
+     "knobs": [
+      "kinetics.transport"
+     ]
+    },
+    {
+     "id": "kinetics.instant",
+     "knobs": [
+      "kinetics.instant"
+     ]
+    },
+    {
+     "id": "the rest",
+     "knobs": [
+      "stir.heat",
+      "exchange.diffusion",
+      "wall.capacity",
+      "boil.floor",
+      "volume.expansion"
+     ]
+    }
+   ],
+   "runs": 104,
+   "items": [
+    {
+     "label": "the crystals you handed in",
+     "unit": "g",
+     "error": false,
+     "relative": true,
+     "truth": 2.525383245861496,
+     "tolerance": 0.050507664917229925,
+     "real": 2.525383245861496,
+     "ideal": 2.9045502066495965,
+     "shares": [
+      -0.4204270828639085,
+      -0.014217985669073818,
+      0.011143958579241699,
+      -0.009656701925673519,
+      0.004933299527211601,
+      0.04905755156410232
+     ]
+    },
+    {
+     "label": "the share of the copper that crystallized",
+     "unit": "%",
+     "error": false,
+     "relative": false,
+     "truth": 60.01028732589277,
+     "tolerance": 3.0,
+     "real": 60.01028732589277,
+     "ideal": 70.74257138926178,
+     "shares": [
+      -10.79741969239564,
+      -0.3515831050829718,
+      0.2650375504868107,
+      -0.22753956513247867,
+      -0.6286384833833982,
+      1.0078592321386644
+     ]
+    }
+   ]
   },
   "rate": {
    "unmeasured": "no item of its report is a number of the real lab",
@@ -3333,12 +3598,16 @@
     "activity.liquids",
     "activity.born",
     "volume.expansion",
-    "surface.capillarity"
+    "surface.capillarity",
+    "kinetics.instant",
+    "kinetics.salt_effect"
    ],
-   "subjects": [],
+   "subjects": [
+    "kinetics.instant"
+   ],
    "untouched": [],
    "players": [],
-   "runs": 16,
+   "runs": 25,
    "items": []
   },
   "redox_titration": {
@@ -3364,12 +3633,14 @@
     "activity.liquids",
     "activity.born",
     "volume.expansion",
-    "surface.capillarity"
+    "surface.capillarity",
+    "kinetics.instant",
+    "kinetics.salt_effect"
    ],
    "subjects": [],
    "untouched": [],
    "players": [],
-   "runs": 22,
+   "runs": 24,
    "items": []
   },
   "round_flask": {
@@ -3412,10 +3683,13 @@
     "activity.liquids",
     "activity.born",
     "volume.expansion",
-    "surface.capillarity"
+    "surface.capillarity",
+    "kinetics.instant",
+    "kinetics.salt_effect"
    ],
    "subjects": [
-    "activity.electrolyte"
+    "activity.electrolyte",
+    "kinetics.instant"
    ],
    "untouched": [
     "loss.room",
@@ -3434,7 +3708,8 @@
     "activity.liquids",
     "activity.born",
     "volume.expansion",
-    "surface.capillarity"
+    "surface.capillarity",
+    "kinetics.salt_effect"
    ],
    "players": [
     {
@@ -3450,7 +3725,7 @@
      ]
     }
    ],
-   "runs": 24,
+   "runs": 26,
    "items": [
     {
      "label": "the crystals in the stirred beaker",
@@ -3490,7 +3765,9 @@
     "activity.liquids",
     "activity.born",
     "volume.expansion",
-    "surface.capillarity"
+    "surface.capillarity",
+    "kinetics.instant",
+    "kinetics.salt_effect"
    ],
    "subjects": [
     "activity.electrolyte"
@@ -3512,7 +3789,9 @@
     "activity.liquids",
     "activity.born",
     "volume.expansion",
-    "surface.capillarity"
+    "surface.capillarity",
+    "kinetics.instant",
+    "kinetics.salt_effect"
    ],
    "players": [
     {
@@ -3528,7 +3807,7 @@
      ]
     }
    ],
-   "runs": 24,
+   "runs": 26,
    "items": [
     {
      "label": "the copper oxide in the mixture",
@@ -3566,7 +3845,7 @@
   },
   "solubility": {
    "against": "textbook",
-   "unmeasured": "no item of its report moves with its reasons",
+   "unmeasured": "with exchange.diffusion, exchange.buoyancy, mixing.column, mixing.settling, activity.electrolyte, activity.liquids, activity.born, volume.expansion, surface.capillarity off, it does not play: waited too long on step 3 (Until the last crystal goes) [open: no crystals left, now 4.861 g]",
    "reasons": [
     "loss.room",
     "stir.heat",
@@ -3587,7 +3866,9 @@
     "activity.liquids",
     "activity.born",
     "volume.expansion",
-    "surface.capillarity"
+    "surface.capillarity",
+    "kinetics.instant",
+    "kinetics.salt_effect"
    ],
    "subjects": [],
    "untouched": [],
@@ -3617,10 +3898,13 @@
     "activity.liquids",
     "activity.born",
     "volume.expansion",
-    "surface.capillarity"
+    "surface.capillarity",
+    "kinetics.instant",
+    "kinetics.salt_effect"
    ],
    "subjects": [
-    "activity.electrolyte"
+    "activity.electrolyte",
+    "kinetics.instant"
    ],
    "untouched": [
     "loss.room",
@@ -3640,7 +3924,8 @@
     "activity.liquids",
     "activity.born",
     "volume.expansion",
-    "surface.capillarity"
+    "surface.capillarity",
+    "kinetics.salt_effect"
    ],
    "players": [
     {
@@ -3650,7 +3935,7 @@
      ]
     }
    ],
-   "runs": 23,
+   "runs": 25,
    "items": [
     {
      "label": "the white salt's heat of solution",
@@ -3702,7 +3987,9 @@
     "activity.liquids",
     "activity.born",
     "volume.expansion",
-    "surface.capillarity"
+    "surface.capillarity",
+    "kinetics.instant",
+    "kinetics.salt_effect"
    ],
    "subjects": [],
    "untouched": [
@@ -3721,7 +4008,9 @@
     "activity.electrolyte",
     "activity.liquids",
     "activity.born",
-    "surface.capillarity"
+    "surface.capillarity",
+    "kinetics.instant",
+    "kinetics.salt_effect"
    ],
    "players": [
     {
@@ -3749,7 +4038,7 @@
      ]
     }
    ],
-   "runs": 33,
+   "runs": 35,
    "items": [
     {
      "label": "the metal's specific heat",
@@ -3792,12 +4081,14 @@
     "activity.liquids",
     "activity.born",
     "volume.expansion",
-    "surface.capillarity"
+    "surface.capillarity",
+    "kinetics.instant",
+    "kinetics.salt_effect"
    ],
    "subjects": [],
    "untouched": [],
    "players": [],
-   "runs": 22,
+   "runs": 24,
    "items": []
   },
   "standard": {
@@ -3831,7 +4122,9 @@
     "activity.liquids",
     "activity.born",
     "volume.expansion",
-    "surface.capillarity"
+    "surface.capillarity",
+    "kinetics.instant",
+    "kinetics.salt_effect"
    ],
    "subjects": [],
    "untouched": [
@@ -3852,7 +4145,9 @@
     "activity.electrolyte",
     "activity.liquids",
     "activity.born",
-    "surface.capillarity"
+    "surface.capillarity",
+    "kinetics.instant",
+    "kinetics.salt_effect"
    ],
    "players": [
     {
@@ -3868,7 +4163,7 @@
      ]
     }
    ],
-   "runs": 23,
+   "runs": 25,
    "items": [
     {
      "label": "the base's concentration",
@@ -3908,7 +4203,9 @@
     "activity.liquids",
     "activity.born",
     "volume.expansion",
-    "surface.capillarity"
+    "surface.capillarity",
+    "kinetics.instant",
+    "kinetics.salt_effect"
    ],
    "subjects": [
     "loss.room",
@@ -3932,10 +4229,12 @@
     "activity.liquids",
     "activity.born",
     "volume.expansion",
-    "surface.capillarity"
+    "surface.capillarity",
+    "kinetics.instant",
+    "kinetics.salt_effect"
    ],
    "players": [],
-   "runs": 23,
+   "runs": 25,
    "items": [
     {
      "label": "the sulfate's concentration",
@@ -3981,7 +4280,9 @@
     "activity.liquids",
     "activity.born",
     "volume.expansion",
-    "surface.capillarity"
+    "surface.capillarity",
+    "kinetics.instant",
+    "kinetics.salt_effect"
    ],
    "subjects": [
     "probe.capacity",
@@ -4004,7 +4305,9 @@
     "activity.electrolyte",
     "activity.liquids",
     "activity.born",
-    "surface.capillarity"
+    "surface.capillarity",
+    "kinetics.instant",
+    "kinetics.salt_effect"
    ],
    "players": [
     {
@@ -4014,7 +4317,7 @@
      ]
     }
    ],
-   "runs": 23,
+   "runs": 25,
    "items": [
     {
      "label": "in the ice water it comes to read",
@@ -4085,7 +4388,9 @@
     "activity.liquids",
     "activity.born",
     "volume.expansion",
-    "surface.capillarity"
+    "surface.capillarity",
+    "kinetics.instant",
+    "kinetics.salt_effect"
    ],
    "subjects": [],
    "untouched": [
@@ -4103,7 +4408,9 @@
     "burner.exhaust",
     "activity.liquids",
     "activity.born",
-    "surface.capillarity"
+    "surface.capillarity",
+    "kinetics.instant",
+    "kinetics.salt_effect"
    ],
    "players": [
     {
@@ -4137,7 +4444,7 @@
      ]
     }
    ],
-   "runs": 48,
+   "runs": 50,
    "items": [
     {
      "label": "the base run in",
@@ -4197,7 +4504,9 @@
     "activity.liquids",
     "activity.born",
     "volume.expansion",
-    "surface.capillarity"
+    "surface.capillarity",
+    "kinetics.instant",
+    "kinetics.salt_effect"
    ],
    "subjects": [],
    "untouched": [
@@ -4219,7 +4528,9 @@
     "activity.electrolyte",
     "activity.liquids",
     "activity.born",
-    "surface.capillarity"
+    "surface.capillarity",
+    "kinetics.instant",
+    "kinetics.salt_effect"
    ],
    "players": [
     {
@@ -4229,7 +4540,7 @@
      ]
     }
    ],
-   "runs": 22,
+   "runs": 24,
    "items": [
     {
      "label": "the end point",
@@ -4281,7 +4592,9 @@
     "activity.liquids",
     "activity.born",
     "volume.expansion",
-    "surface.capillarity"
+    "surface.capillarity",
+    "kinetics.instant",
+    "kinetics.salt_effect"
    ],
    "subjects": [
     "loss.room"
@@ -4302,7 +4615,9 @@
     "burner.exhaust",
     "activity.electrolyte",
     "activity.liquids",
-    "activity.born"
+    "activity.born",
+    "kinetics.instant",
+    "kinetics.salt_effect"
    ],
    "players": [
     {
@@ -4324,7 +4639,7 @@
      ]
     }
    ],
-   "runs": 46,
+   "runs": 50,
    "items": [
     {
      "label": "the column over the dish, at the room's pressure",
@@ -4383,7 +4698,9 @@
     "activity.liquids",
     "activity.born",
     "volume.expansion",
-    "surface.capillarity"
+    "surface.capillarity",
+    "kinetics.instant",
+    "kinetics.salt_effect"
    ],
    "subjects": [
     "loss.room"
@@ -4404,7 +4721,9 @@
     "activity.electrolyte",
     "activity.liquids",
     "activity.born",
-    "surface.capillarity"
+    "surface.capillarity",
+    "kinetics.instant",
+    "kinetics.salt_effect"
    ],
    "players": [
     {
@@ -4426,7 +4745,7 @@
      ]
     }
    ],
-   "runs": 27,
+   "runs": 29,
    "items": [
     {
      "label": "water's heat of vaporisation",
@@ -4467,7 +4786,9 @@
     "activity.liquids",
     "activity.born",
     "volume.expansion",
-    "surface.capillarity"
+    "surface.capillarity",
+    "kinetics.instant",
+    "kinetics.salt_effect"
    ],
    "subjects": [],
    "untouched": [
@@ -4488,7 +4809,9 @@
     "activity.electrolyte",
     "activity.liquids",
     "activity.born",
-    "surface.capillarity"
+    "surface.capillarity",
+    "kinetics.instant",
+    "kinetics.salt_effect"
    ],
    "players": [
     {
@@ -4504,7 +4827,7 @@
      ]
     }
    ],
-   "runs": 23,
+   "runs": 25,
    "items": [
     {
      "label": "the end point",
@@ -4538,7 +4861,6 @@
   },
   "yield": {
    "against": "textbook",
-   "unmeasured": "no item of its report moves with its reasons",
    "reasons": [
     "loss.room",
     "stir.heat",
@@ -4559,15 +4881,59 @@
     "activity.liquids",
     "activity.born",
     "volume.expansion",
-    "surface.capillarity"
+    "surface.capillarity",
+    "kinetics.instant",
+    "kinetics.salt_effect"
    ],
    "subjects": [
     "activity.electrolyte"
    ],
-   "untouched": [],
-   "players": [],
-   "runs": 23,
-   "items": []
+   "untouched": [
+    "loss.room",
+    "stir.heat",
+    "exchange.diffusion",
+    "exchange.buoyancy",
+    "kinetics.transport",
+    "kinetics.nucleation",
+    "kinetics.secondary",
+    "kinetics.bubbling",
+    "mixing.column",
+    "mixing.settling",
+    "wall.capacity",
+    "boil.floor",
+    "probe.capacity",
+    "burner.losses",
+    "burner.exhaust",
+    "activity.liquids",
+    "activity.born",
+    "volume.expansion",
+    "surface.capillarity",
+    "kinetics.salt_effect"
+   ],
+   "players": [
+    {
+     "id": "kinetics.instant",
+     "knobs": [
+      "kinetics.instant"
+     ]
+    }
+   ],
+   "runs": 25,
+   "items": [
+    {
+     "label": "the percent yield of copper hydroxide",
+     "unit": "%",
+     "error": false,
+     "relative": false,
+     "truth": 99.9918374724996,
+     "tolerance": 1.0,
+     "real": 99.9918374724996,
+     "ideal": 0.0,
+     "shares": [
+      99.9918374724996
+     ]
+    }
+   ]
   }
  }
 }

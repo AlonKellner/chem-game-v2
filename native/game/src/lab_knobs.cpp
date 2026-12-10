@@ -25,7 +25,36 @@ auto Lab::Impl::model_parts() const -> chem::IdealParts {
 	return ideal_parts([&](const char *id) { return knobs.count(id) != 0; });
 }
 
-auto Lab::Impl::retable(chem::IdealParts ideal, bool warn) -> void {
+auto Lab::Impl::law_of(std::string_view name) -> std::optional<Law> {
+	return name == "rated" ? std::optional<Law>(Law::Rated) : name == "instant" ? std::optional<Law>(Law::Instant) : name == "inert" ? std::optional<Law>(Law::Inert) : std::nullopt;
+}
+
+auto Lab::Impl::crystallizes(const Reaction &r) -> bool {
+	const chem::Kinetics &k = r.kinetics();
+	return k.law == chem::Kinetics::Law::Surface && (k.dissolves_by_transport || k.nucleation > 0.0);
+}
+
+auto Lab::Impl::given(const SpeciesTable &table, const std::vector<Reaction> &r, const std::string &want) -> std::vector<Reaction> {
+	std::vector<Reaction> out;
+	out.reserve(r.size());
+	for (size_t k = 0; k < r.size(); ++k) {
+		const char law = k < want.size() ? want[k] : '.';
+		if (law == 'x') {
+			continue; // (inert: the simulation never runs it, P1 never checks it)
+		}
+		if (law != 'i') {
+			out.push_back(r[k]);
+			continue;
+		}
+		std::string why;
+		std::optional<Reaction> fast = Reaction::make(table, r[k].id(), r[k].terms(), &why, chem::equilibrium());
+		CHEM_ASSERT(fast.has_value(), "a reaction made a fast equilibrium");
+		out.push_back(fast ? std::move(*fast) : r[k]);
+	}
+	return out;
+}
+
+auto Lab::Impl::retable(chem::IdealParts ideal, bool instant, bool warn) -> void {
 	const SpeciesTable *table = opened_table;
 	const std::vector<Reaction> *reactions = &opened_reactions;
 	if (ideal.any() && opened_table != nullptr) {
@@ -49,11 +78,24 @@ auto Lab::Impl::retable(chem::IdealParts ideal, bool warn) -> void {
 		table = &kept->table;
 		reactions = &kept->reactions;
 	}
-	if (table == own_table) {
+	// (Stage 386) each reaction's law: its own where set, K1's for a crystallization, its table's
+	std::string want(reactions->size(), '.');
+	for (size_t k = 0; k < reactions->size(); ++k) {
+		const Reaction &r = (*reactions)[k];
+		const bool rated = r.kinetics().law != chem::Kinetics::Law::Equilibrium && r.kinetics().law != chem::Kinetics::Law::None;
+		const auto set = laws.find(r.id());
+		const std::optional<Law> law = set != laws.end() ? std::optional<Law>(set->second) : instant && crystallizes(r) ? std::optional<Law>(Law::Instant) : std::nullopt;
+		want[k] = law == Law::Inert ? 'x' : law == Law::Instant && rated ? 'i' : '.';
+	}
+	if (want.find_first_not_of('.') == std::string::npos) {
+		want.clear(); // (every one its table's: as a lab before Stage 386)
+	}
+	if (table == own_table && want == own_laws) {
 		return;
 	}
 	own_table = table;
-	own_reactions = *reactions;
+	own_reactions = want.empty() ? *reactions : given(*table, *reactions, want);
+	own_laws = want;
 	if (!sim) {
 		return;
 	}
@@ -464,7 +506,8 @@ auto Lab::Impl::set_knobs() -> void {
 		// (Stage 270) the ideal limits each vessel's rates are read at, in its cell and its layers (a layer grown in the
 		// step takes its column's)
 		static constexpr std::pair<Knob, Ideal> LIMITS[] = { { Knob::Transport, Ideal::Transport }, { Knob::Nucleation, Ideal::Barrier },
-			{ Knob::Secondary, Ideal::Secondary }, { Knob::Bubbling, Ideal::Bubbling }, { Knob::Column, Ideal::Mixed }, { Knob::Diffusion, Ideal::Diffusion } };
+			{ Knob::Secondary, Ideal::Secondary }, { Knob::Bubbling, Ideal::Bubbling }, { Knob::Column, Ideal::Mixed }, { Knob::Diffusion, Ideal::Diffusion },
+			{ Knob::SaltEffect, Ideal::Concentrations } }; // (Stage 386, K6)
 		for (const Item &x : items) {
 			if (x.kind != Kind::Vessel || x.retired || x.cell.index < 0) {
 				continue;
@@ -665,6 +708,69 @@ bool Lab::Impl::cmd_unarea(const json &c, std::string &why) {
 	areas.erase(areas.begin() + a);
 	++knob_revision;
 	knobbed = true;
+	return true;
+}
+
+// `law` (GAME_SPEC §7 "Instant and inert reactions", §13.19; Stage 386): {"do": "law", "reaction", "law": "rated" |
+// "instant" | "inert" | "table"}: a reaction of the lab's tables given to the simulation at it from the next step, the
+// whole bench's; "table" its own again (K1's over it). A reaction its table makes a fast equilibrium has no rate to hold.
+// Inert where a vessel holds what it would make or use up: taken, and warned of (the user: warn, never refuse)
+bool Lab::Impl::cmd_law(const json &c, std::string &why) {
+	const std::string id = c.contains("reaction") && c.at("reaction").is_string() ? c.at("reaction").get<std::string>() : std::string();
+	const Reaction *r = nullptr;
+	for (const Reaction &one : opened_reactions) {
+		r = one.id() == id ? &one : r;
+	}
+	if (r == nullptr) {
+		why = refuse("no_such_reaction", "no reaction \"{id}\" in the lab's tables", { { "id", id } });
+		return false;
+	}
+	const std::string name = c.contains("law") && c.at("law").is_string() ? c.at("law").get<std::string>() : std::string();
+	const std::optional<Law> law = law_of(name);
+	if (!law && name != "table") {
+		why = refuse("no_such_law", "a reaction's law is \"rated\", \"instant\", \"inert\" or \"table\": {value}", { { "value", c.contains("law") ? c.at("law").dump() : std::string("none") } });
+		return false;
+	}
+	const bool rated = r->kinetics().law != chem::Kinetics::Law::Equilibrium && r->kinetics().law != chem::Kinetics::Law::None;
+	if (law == Law::Rated && !rated) {
+		why = refuse("law_has_no_rate", "the reaction \"{id}\" is a fast equilibrium in its table: it has no rate to hold", { { "id", id } });
+		return false;
+	}
+	if (law) {
+		laws[id] = *law;
+	} else {
+		laws.erase(id);
+	}
+	retable(true);
+	if (law == Law::Inert && sim) { // (each item holding every species of one of its sides, warned of)
+		std::string held;
+		for (const Item &x : items) {
+			bool either = false;
+			for (const int side : { -1, 1 }) {
+				bool every = true;
+				for (const chem::Term &t : r->terms()) {
+					if ((t.nu < 0) != (side < 0)) {
+						continue;
+					}
+					bool some = false;
+					for (const CellId cell : own_cells(x)) {
+						some = some || world().snapshot_cell(cell).amount[static_cast<size_t>(t.species.index)] > 0;
+					}
+					every = every && some;
+				}
+				either = either || every;
+			}
+			if (either && !x.retired) {
+				held += (held.empty() ? "" : ", ") + x.id;
+			}
+		}
+		if (!held.empty()) {
+			note(Notice::Warning, "",
+				"the reaction \"" + id + "\" made inert: it no longer runs where it would (" + held +
+					"), held as it is however far from its equilibrium. Set it to \"table\" to undo it");
+		}
+	}
+	++knob_revision;
 	return true;
 }
 

@@ -52,12 +52,14 @@ inline constexpr const char *PROCESS_NAMES[PROCESS_PARTS] = { "reaction", "heat"
 // phenomenon at its limit, never a part held off. Transport: a grain's surface sets its pace, its transport none (the
 // surface law alone). Barrier: a supersaturated solution nucleates its first crystal at once. Secondary: stirring breeds
 // no crystals. Bubbling: the gas a cell's reactions make stirs nothing. Mixed (a column's top): its miscible layers one
-// liquid. Diffusion (a column's top): nothing dissolved crosses between its layers, nor its sides, by diffusion
-enum class Ideal : uint8_t { Transport = 0, Barrier = 1, Secondary = 2, Bubbling = 3, Mixed = 4, Diffusion = 5 };
-inline constexpr size_t IDEALS = 6;
+// liquid. Diffusion (a column's top): nothing dissolved crosses between its layers, nor its sides, by diffusion.
+// (Stage 386) Concentrations: a rate in solution goes with its concentrations, its activity factor 1 (no primary salt
+// effect: the knob K6)
+enum class Ideal : uint8_t { Transport = 0, Barrier = 1, Secondary = 2, Bubbling = 3, Mixed = 4, Diffusion = 5, Concentrations = 6 };
+inline constexpr size_t IDEALS = 7;
 inline constexpr uint16_t ideal_bit(Ideal i) { return static_cast<uint16_t>(1u << static_cast<unsigned>(i)); }
 inline constexpr uint16_t ALL_IDEALS = (1u << IDEALS) - 1u;
-inline constexpr const char *IDEAL_NAMES[IDEALS] = { "transport", "barrier", "secondary", "bubbling", "mixed", "diffusion" };
+inline constexpr const char *IDEAL_NAMES[IDEALS] = { "transport", "barrier", "secondary", "bubbling", "mixed", "diffusion", "concentrations" };
 
 // A copy of one cell's state: plain data, for traces, tests and saves.
 struct CellState {

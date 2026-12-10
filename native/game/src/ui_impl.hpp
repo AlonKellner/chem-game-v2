@@ -543,6 +543,17 @@ struct Ui::Impl {
 	// (Stage 270) the knobs' group the settings and the inspector show (knobs::GROUP_IDS), one at a time
 	std::string knob_group = "heat";
 	bool knob_shown(const knobs::Def &d) const { return knobs::group_of(d) == knob_group; }
+	// (Stage 386, GAME_SPEC §7 "Instant and inert reactions", §13.13) each reaction's law, the bench's: from the kinetics'
+	// tab ("settings:laws"), the list shown in place of its knobs (`knob_group` LAWS_TAB): a search typed, a page, a row
+	// each, pressed in turn rated, instant, inert and its table's again (a fast equilibrium: instant, inert)
+	static constexpr const char *LAWS_TAB = "laws";
+	bool laws_typing = false;
+	std::string laws_typed;
+	int laws_page = 0;
+	std::vector<LabView::LawView> laws_listed() const; // (those set first, then the rated, then the fast; the search's)
+	size_t laws_per_page() const;
+	float knobs_top() const; // (where the knobs' rows begin in the settings)
+	void set_law(const std::string &id);
 	// (Stage 360, GAME_SPEC §13.19) the knob rows' scope, the settings' and the inspector's: -1 the bench's, N the bench's
 	// area N's (src/ui_areas.cpp); its areas on the bench, a faint outline each, hovered by their outline (its label, a
 	// tint), tinted while their knobs are shown; the brush that makes one: a rectangle of squares pressed and let go (or
@@ -960,7 +971,7 @@ struct Ui::Impl {
 	// to the vessel's own marks within SNAP_PX. Held there STILL_S of the screen's clock (`bar_still_s`: since `bar_ml`
 	// last changed), the pour runs to it; moved, it waits again. Only a liquid's pour has a bar.
 	bool bar_on = false;
-	float bar_x = 0, bar_y = 0;
+	float bar_x = 0, bar_y = 0; // the press on the screen
 	float pointer_screen_y = 0; // the pointer's height on the screen, as last given (the bar follows a move of it)
 	double bar_ml = 0.0, bar_still_s = 0.0;
 	static constexpr float BAR_PX = 300, BAR_W = 28, BAR_GAP = 18, SNAP_PX = 6, BAR_LABELS = 40;
@@ -970,15 +981,47 @@ struct Ui::Impl {
 	static constexpr double BAR_NEAR_ML = 0.05;
 	// the bar's colours, from the bottom up: its liquid's layers as the pass has them (captured where the scene is made)
 	std::vector<uint32_t> bar_colours;
+	// (Stage 381, GAME_SPEC §13, To a mark; the user, 2026-12-09) The target bar, the pour bar's companion: the vessel
+	// poured into, as the pour bar is the vessel in hand, its target line what it will hold after the pour
+	// (`into_expected`: what it held at the press and what the pour moves, added). The pour bar stands beside the vessel
+	// in hand, its foot at the pivot it turns about, on its side away from what it pours into, clear of it at any turn
+	// (`bar_turn_r`: its farthest corner from the pivot); the target bar beside what it pours into, its top at that
+	// vessel's top, on its other side. Their heights never overlap: the pointer's height says which it drives
+	// (`bar_target`), once it has left the press's height by more than SNAP_PX (`bar_armed`: a hand's shake is no choice).
+	struct Bar {
+		float left = 0, foot = 0; // the screen's pixels: its left side, its foot (nothing in it)
+		int out = 1; // the side it is written on, away from its vessel: 1 its right, -1 its left
+		int item = -1; // the vessel it is a view of
+		double capacity = 0.0, scale = 1.0; // to its brim, true mL; its print's scale
+		const glass::Vessel *g = nullptr;
+		float y_of(double ml) const { return capacity > 0.0 ? foot - static_cast<float>(ml / capacity) * BAR_PX : foot; }
+		double ml_at(float y) const { return static_cast<double>(foot - y) / BAR_PX * capacity; }
+		float top() const { return foot - BAR_PX; }
+		Rect box() const { return Rect{ left, foot - BAR_PX, BAR_W, BAR_PX }; }
+		bool marked() const { return g != nullptr && g->zero <= 0.0 && !g->syringe; } // (its marks are its volumes)
+	};
+	bool bar_armed = false;
+	float bar_pivot_x = 0, bar_pivot_y = 0, bar_turn_r = 0; // (the layout's pixels, taken at the press)
+	double from0 = 0.0, into0 = 0.0; // what the vessel in hand and what it pours into held at the press, true mL
+	std::vector<uint32_t> into_colours; // the target bar's, as `bar_colours`
+	void bar_anchor(); // (at the press) the pivot and the turn's reach
+	std::optional<Bar> pour_bar() const;
+	std::optional<Bar> into_bar() const; // (none: what it pours into has no glass of a known shape)
+	double into_expected() const { return into0 + from0 - bar_ml; }
+	bool into_spills(double &over_ml) const; // the pour's expected volume past its target's brim (a powder in it taking its room)
 	double bar_capacity() const; // what the vessel in hand holds to its brim, mL (0: no bar)
 	double bar_scale() const; // its print's scale: a value printed stands at its true volume over it
-	float bar_y_of(double ml) const; // the bar's height for a true volume, the screen's pixels
+	float bar_y_of(double ml) const; // the pour bar's height for a true volume, the screen's pixels
 	float bar_target_y() const; // the target's line's height on the bar: on what the vessel holds
+	float into_target_y() const; // the target bar's line's height: what it is expected to hold, to its brim
 	double bar_target(float y) const; // the target at the pointer's height: true mL, drawn to a mark within SNAP_PX
 	void bar_follow(float y); // the pointer at a height: the target, and the second's count again if it moved
 	void bar_step(int way); // (the keys) the target to its next mark up (1) or down (-1), said
+	std::vector<double> bar_stops() const; // (the keys' and the lock's) every target a mark of either bar gives, and its ends
+	static float lock_px(const std::vector<float> &ys, size_t k); // how near to stop k (of those at heights ys) the pointer locks onto it
 	void paint_pour_bar();
-	void bar_capture(const std::vector<OpticsBody> &bodies); // (in compose) the bar's colours
+	void paint_bar(const Bar &bar, double target_ml, const std::string &says, uint32_t line, uint32_t frame, const std::vector<uint32_t> &colours);
+	void bar_capture(const std::vector<OpticsBody> &bodies); // (in compose) the bars' colours
 	static uint32_t ink_colour(const std::string &ink);
 	const float *scene_row(int set, int which) const; // a set's row of the scene made (null: none)
 	int body_set(size_t b) const; // the set of the scene's body b (-1: none)
