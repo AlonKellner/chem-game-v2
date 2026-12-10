@@ -1,5 +1,18 @@
 # GAME_SPEC version history
 
+## 0.408.0 (2026-12-10, Stage 408; a land train's shards meet free runners: every other run takes one share of what is left)
+
+- `docs/TDD_408_TRAIN_FIRST.md` (T-DEV; the dev-cycle KPI). On 12-09 and 12-10 the trains waited some six hours for
+  runners: a train's last shard started 14 to 34 minutes after its build. Each run yielded on its own (a branch gate
+  4 shards, a remote run 3, main's sanitizers 3), and three to five branch gates at once held 11 to 20 of the twenty
+  runners; main's own gate never yielded.
+  - **One share** (`tools/commit_gate.py`'s `share_now`, `held_by_others`): while a train runs or waits, a run off
+    `land/*` counts the Linux jobs every other run (a train's aside) holds or waits for, and runs what they leave of
+    20 runners less the train's 14, at least one shard. `tools/ci.py parallel_of` (every gate.yml run: branches,
+    main, verify-main, dispatch; every tree) and `tools/remote.py parallel_now` ask it; the old caps stay as upper
+    bounds.
+  - No digest, record or session moves.
+
 ## 0.406.1 (2026-12-10, Stage 405; the readings' own knobs)
 
 - `docs/TDD_405_READINGS_KNOBS.md` (T-KNOB-2 part 5, R-KNOB-1). Six knobs, kind "observation", a tab of their own
