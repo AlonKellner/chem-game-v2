@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-10, Stage 406; a Linux runner's packages installed again where its mirror's index is empty)
+## 0.406.0 (2026-12-10, Stage 406; a Linux runner's packages installed again where its mirror's index is empty)
 
 - `docs/TDD_406_APT_RETRIED.md` (T-DEV; the dev-cycle KPI). Three times on 2026-12-10 a runner's `apt-get update`
   exited 0 with an empty index and every package was "Unable to locate" (exit 100): main 0ca706773's
