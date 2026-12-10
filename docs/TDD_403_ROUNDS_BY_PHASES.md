@@ -75,8 +75,8 @@ crystals yet" holds. At 0.3 the opening now always has crystals, which is the ne
 | P2 | `phases_from`, `ROUNDS_MOST`; the reasons' text | done |
 | P3 | The test across amounts; corpus, sessions | done |
 | P4 | Every ctest entry on the runners (2526, verify_golden included); core under ASan on the runners (618) | done |
-| P6 | The user's look; signed off 2026-12-10 | done |
 | P5 | GAME_SPEC §10's sentence, 387's Open, CHANGELOG, ARCHITECTURE | done |
+| P6 | The user's look; signed off 2026-12-10 | done |
 
 ## Open
 
