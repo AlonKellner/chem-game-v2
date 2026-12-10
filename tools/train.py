@@ -54,6 +54,12 @@ import ci  # noqa: E402  ((Stage 337) a run's failures, main's known ones)
 ROOT = L.ROOT
 WAIT_S = float(os.environ.get("LAND_CI_WAIT_S", "5400"))
 VERSION_FILES = ("CHANGELOG.md", "GAME_SPEC.md")
+# (Stage 395) The documents each stage adds its lines to, merged by .gitattributes' `added` driver (tools/merge_added.py:
+# both sides' added lines kept, an edit of one line by both a conflict) and read by no gate's entry: a file of these
+# both main and a train changed leaves the train's verdict as it was (carried_over). On 12-10 09:10 a game train
+# (383, 369) passed CI and was gated again, 37 minutes and 108 runner-minutes more, over docs/ARCHITECTURE.md alone,
+# which the tooling lane's land (384, 385) had added its lines to meanwhile.
+ADDED_FILES = ("docs/ARCHITECTURE.md", "docs/roadmap/REQUIREMENTS.md")
 
 
 def queue_path():
@@ -1247,7 +1253,7 @@ def carried_over(which, tip, main_tip, new_main, changed_of=None, lane_of=None):
         return True, "main moved by its versions alone"
     if which == "tools":
         return False, f"a tooling train over {len(moved)} files main changed"
-    both = sorted(moved & (set(changed_of(main_tip, tip)) - set(VERSION_FILES)))
+    both = sorted(moved & (set(changed_of(main_tip, tip)) - set(VERSION_FILES) - set(ADDED_FILES)))
     if both:
         return False, f"main and the train both changed {', '.join(both[:5])}"
     if lane_of(main_tip, new_main) != "tools":
@@ -2109,6 +2115,13 @@ def self_test_375():
     files[("M", "T")] = ["tools/train.py", "native/core/src/sim.cpp"]
     held, why = carried_over("game", "T", "M", "N", ch, ln)
     assert not held and "both changed tools/train.py" in why, why
+    # (Stage 395) both added lines to docs/ARCHITECTURE.md (merged by `added`, read by no gate): the verdict holds
+    files[("M", "T")] = ["docs/ARCHITECTURE.md", "native/core/src/sim.cpp", "CHANGELOG.md"]
+    files[("M", "N")] = ["tools/train.py", "docs/ARCHITECTURE.md", "CHANGELOG.md"]
+    assert carried_over("game", "T", "M", "N", ch, ln) == (True, "main moved by the tooling lane's 2 files alone, none the train's")
+    files[("M", "T")] = ["docs/WORKFLOW.md", "native/core/src/sim.cpp"]
+    files[("M", "N")] = ["tools/train.py", "docs/WORKFLOW.md"]
+    assert not carried_over("game", "T", "M", "N", ch, ln)[0]  # (another document both changed: gated again)
     # a train made again on the new main
     e1, e2 = {"branch": "stage-1"}, {"branch": "stage-2"}
     files.update({("T", "T2"): ["tools/train.py", "GAME_SPEC.md"], ("M", "N"): ["tools/train.py"],

@@ -75,10 +75,43 @@ import time
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 
-def shards(plan_path):
+def shards(plan_path, tree=None, ref=None, train=None):
+    """The plan's shards with work, as the build's outputs; (Stage 391) with TREE and REF, how many run at once."""
     plan = json.load(open(plan_path))
     held = [i for i, s in enumerate(plan["shards"]) if s]
-    return f"shards={json.dumps(held)}\nempty={'true' if not held else 'false'}"
+    out = f"shards={json.dumps(held)}\nempty={'true' if not held else 'false'}"
+    if tree is not None:
+        out += f"\nparallel={parallel_of(tree, ref or '', len(held), train)}"
+    return out
+
+
+# (Stage 391) main's sanitizer gates (verify-main's, every two hours and the daily backstop; main.yml's short tier after
+# a land) run this many shards at a time while a land train's gate runs or waits: an hour a shard, ten of them, they
+# held the runners a train's shards waited for (TDD 391: 12-10 01:31, ten of verify-main's and four of main's of the
+# seventeen running; 110 of the 369 minutes 63 trains' shards waited, six or more sanitizer shards running)
+SANITIZER_YIELD = 3
+
+
+def parallel_of(tree, ref, n, train=None):
+    """How many of a gate's N shards run at once: SANITIZER_YIELD for the sanitizers' tree off a land branch while a
+    train's gate runs or waits (TRAIN() true), else every one. A train that cannot be asked yields nothing."""
+    n = max(1, n)
+    if tree != "asan" or ref.startswith("refs/heads/land/") or n <= SANITIZER_YIELD:
+        return n
+    if train is None:
+        def train():
+            sys.path.insert(0, os.path.join(ROOT, "tools"))
+            import commit_gate
+            return commit_gate.train_running(commit_gate.gh_api(os.environ.get("GITHUB_REPOSITORY") or repo()))
+    try:
+        busy = train()
+    except Exception as e:
+        print(f"ci: whether a train runs could not be asked ({str(e)[:120]}): every shard at once", file=sys.stderr)
+        busy = False
+    if busy:
+        print(f"ci: a land train's gate runs or waits: {SANITIZER_YIELD} of the {n} sanitizer shards at a time", file=sys.stderr)
+        return SANITIZER_YIELD
+    return n
 
 
 class Offline(Exception):
@@ -218,10 +251,13 @@ def runs_since(since):
 
 
 def jobs_of(run):
-    """A run's jobs as (name, minutes, mac): a finished run's read once and kept."""
+    """A run's jobs as (name, minutes, mac, conclusion): a finished run's read once and kept. (Stage 388) A cancelled
+    run's kept before its jobs' conclusions were (three fields) is read again: what of it was cancelled is its waste."""
     path = os.path.join(usage_dir(), f"{run['id']}.json")
     try:
-        return [tuple(j) for j in json.load(open(path))]
+        kept = [tuple(j) for j in json.load(open(path))]
+        if run.get("conclusion") != "cancelled" or all(len(j) > 3 for j in kept):
+            return kept
     except (OSError, ValueError):
         pass
     jobs, page = [], 1
@@ -230,7 +266,7 @@ def jobs_of(run):
         for j in got.get("jobs", []):
             if j.get("started_at") and j.get("completed_at"):
                 m = max(0.0, minutes_between(j["started_at"], j["completed_at"]))
-                jobs.append((j["name"], m, any("macos" in l for l in j.get("labels", []))))
+                jobs.append((j["name"], m, any("macos" in l for l in j.get("labels", [])), j.get("conclusion") or ""))
         if len(got.get("jobs", [])) < 100:
             break
         page += 1
@@ -286,6 +322,18 @@ def classify(runs, lands, on_main=lambda sha: False):
     return out
 
 
+def wasted_of(kind, jobs):
+    """(Stage 388) Of a run of KIND (classify's), the runner-minutes its result bought nothing with, by its JOBS
+    (jobs_of's). A cancelled run's are its cancelled jobs' alone: main's gate after a land, whose waiting sanitizers'
+    job a newer land replaced (a concurrency group keeps one waiting), had run its release gate to the end, and that
+    was used (11.6 runner-hours counted as waste in 14 hours, 2026-12-10). A job without its conclusion: all of it."""
+    if kind == "used" or kind == "open":
+        return 0.0
+    if kind == "cancelled":
+        return sum(j[1] for j in jobs if len(j) < 4 or j[3] in ("cancelled", ""))
+    return sum(j[1] for j in jobs)
+
+
 def on_main_of(ref="origin/main"):
     """(Stage 298) ON_MAIN for classify: a commit main's history holds (the train's runs' commits land as main)."""
     def on_main(sha):
@@ -308,7 +356,7 @@ def usage(since, json_out=None):
         row["minutes"] += m
         row["mac"] += sum(j[1] for j in jobs if j[2])
         if use[r["id"]] != "used":
-            row[use[r["id"]]] += m
+            row[use[r["id"]]] += m if use[r["id"]] == "open" else wasted_of(use[r["id"]], jobs)
         if i % 50 == 49:
             print(f"ci: usage: {i + 1} of {len(runs)} runs read", file=sys.stderr, flush=True)
     total = {k: sum(row[k] for row in table.values()) for k in ("runs", "minutes", "mac", "cancelled", "superseded", "open")}
@@ -507,6 +555,16 @@ def self_test():
             got = train_states("p", "release", d, lambda path: next(v for k, v in api.items() if k in path), fetch,
                                joined.append, timed=lambda files: None)
         assert got == ([], [("train", 92)]) and joined == [[os.path.join(d, "92", "gate_cache.json")]], (got, joined)
+    with tempfile.TemporaryDirectory() as d:  # (Stage 394) a cancelled train's kept state, the newest, taken too
+        api = {"compare": {"commits": [{"commit": {"message": "Stage 9: main merged"}}]},
+               "branch=land/train&status=cancelled": {"workflow_runs": [{"id": 93, "created_at": "2026-12-08T12:00:00Z"}]},
+               "branch=land/train&": {"workflow_runs": [{"id": 92, "created_at": "2026-12-08T10:00:00Z"}]},
+               "branch=land/train2&": {}, "branch=land/train-tools": {}}
+        joined = []
+        with contextlib.redirect_stdout(io.StringIO()):
+            got = train_states("p", "release", d, lambda path: next(v for k, v in api.items() if k in path), fetch,
+                               joined.append, timed=lambda files: None)
+        assert got == ([], [("train", 93), ("train", 92)]), got
     with tempfile.TemporaryDirectory() as d:  # (Stage 305) a branch's newest state from its runs' artifacts
         api = {"branch=land/stage-9&": {"workflow_runs": [{"id": 50}, {"id": 41}, {"id": 40}]},
                "branch=stage-9&": {"workflow_runs": [{"id": 30}]},
@@ -529,6 +587,7 @@ def self_test():
     self_test_337()
     self_test_348()
     self_test_384()
+    self_test_391()
     print("ci: self-test ok")
     return 0
 
@@ -713,10 +772,13 @@ def train_states(sha, tree, outdir, lookup=None, fetch=None, join=None, recent=R
     if times:
         timed(times)
     # (Stage 309) a stacked train's runs (land/train2) as well: the newest RECENT of both
+    # (Stage 394) and a cancelled train's (gate.yml's `kept`: what its finished shards passed)
     runs = []
     for ref in TRAIN_REFS:
-        got = lookup(f"repos/{r}/actions/workflows/preland.yml/runs?branch={ref}&status=success&per_page={recent}")
-        runs += [w for w in (got.get("workflow_runs") or [])[:recent] if w.get("id")]
+        for status in ("success", "cancelled"):
+            got = lookup(f"repos/{r}/actions/workflows/preland.yml/runs?branch={ref}&status={status}&per_page={recent}")
+            runs += [w for w in (got.get("workflow_runs") or [])[:recent] if w.get("id")]
+    runs = list({w["id"]: w for w in runs}.values())
     runs.sort(key=lambda w: w.get("created_at", ""), reverse=True)
     for run in [w["id"] for w in runs[:recent]]:
         d = os.path.join(outdir, str(run))
@@ -858,6 +920,30 @@ def kit_reuse(tree, key, outdir, lookup=None, fetch=None, own=None):
             return run
     print(f"ci: kit-reuse: {tree} of {key}: none built ({len(runs)} runs marked)", flush=True)
     return None
+
+
+def self_test_391():
+    """(Stage 391) The sanitizers' shards yield to a train; a train's, a release tree's, a few shards' never."""
+    import contextlib
+    import io
+    import tempfile
+    with contextlib.redirect_stderr(io.StringIO()):
+        assert parallel_of("asan", "refs/heads/main", 10, lambda: True) == SANITIZER_YIELD
+        assert parallel_of("asan", "refs/heads/main", 10, lambda: False) == 10
+        assert parallel_of("core", "refs/heads/main", 12, lambda: True) == 12
+        assert parallel_of("asan", "refs/heads/land/train", 10, lambda: True) == 10
+        assert parallel_of("asan", "refs/heads/main", 2, lambda: True) == 2 and parallel_of("asan", "", 0, lambda: True) == 1
+
+        def refused():
+            raise RuntimeError("no token")
+        assert parallel_of("asan", "refs/heads/main", 10, refused) == 10
+        with tempfile.TemporaryDirectory() as d:
+            plan = os.path.join(d, "plan.json")
+            json.dump({"shards": [["a"], [], ["b"], ["c"], ["d"]]}, open(plan, "w"))
+            assert shards(plan) == "shards=[0, 2, 3, 4]\nempty=false", shards(plan)
+            got = shards(plan, "asan", "refs/heads/main", lambda: True)
+            assert got.endswith("\nparallel=3"), got
+            assert shards(plan, "core", "refs/heads/main", lambda: True).endswith("\nparallel=4")
 
 
 def self_test_384():
@@ -1227,8 +1313,8 @@ def main(argv):
             return 0 if run else 1
         if argv[0] == "compare" and len(argv) == 1:
             return compare()
-        if argv[0] == "shards" and len(argv) == 2:
-            print(shards(argv[1]))
+        if argv[0] == "shards" and len(argv) in (2, 4):
+            print(shards(*argv[1:]))
             return 0
         if argv[0] == "result" and len(argv) in (2, 3):
             state, url = result(*argv[1:])
