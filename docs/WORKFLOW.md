@@ -508,7 +508,13 @@ CI's twenty).
   Linux's: the records' digests are the same bits there. `commit`:
   the fast tier; `full`: every release entry. (Stage 235) The sanitizers' tree (main's) the same way: built and
   sharded on Linux (`ASAN_OPTIONS=detect_leaks=0`, as the Mac's find none; its own compiler cache, `ccache-asan-linux-`);
-  every entry on Linux (Stage 257).
+  every entry on Linux (Stage 257). (Stage 384) **A kit built once is taken again**: the build job keys its tree
+  (`tools/ci.py kit-key`: git's trees of every path the build reads, all but tools/, docs/, the prose and the
+  workflows other than gate.yml, setup-linux and gen-cache; and the runner's image) and marks its kit with that key
+  (an artifact `kit-key-TREE-KEY`); a later run of the same key takes that kit (`kit-reuse`) and builds nothing: a
+  train of the tooling lane, and a tooling branch's commit gate on its merge with main, whose tree is main's. Not where
+  main's compiler cache is saved, nor without the result cache. The Godot job's key takes `.github/actions` and
+  `gate.yml`, not every workflow.
 - **The gate state** (the result cache, the measured costs and their history) lives in Actions' cache
   (`gate-state-*`), apart from this machine's; an entry's cost where a runner has measured none is
   `tools/ci/costs_seed.json`'s (this machine's quiet costs, by case).

@@ -1,5 +1,14 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-10, Stage 384; a gate whose build is one CI built already takes its kit)
+
+- `docs/TDD_384_KIT_REUSE.md`. Tooling alone: every digest, record and session as it was.
+  - **A kit by what it is made of**: gate.yml's build keys its tree (`tools/ci.py kit-key`: git's trees of every path
+    the build reads, and the runner's image) and marks its kit with the key. A run of the same key takes that kit
+    (`kit-reuse`) and builds nothing: a train of the tooling lane, and a tooling branch's commit gate, whose trees are
+    main's. The first tooling train (2f4431219) spent 13 of its 18 minutes building for half a minute of tests.
+  - **The Godot job's key** reads `.github/actions` and `gate.yml`, not every workflow: a change to `remote.yml` ran it.
+
 ## 0.379.1 (2026-12-09, Stage 378; a remote run's shards give way to a land train)
 
 - `docs/TDD_378_REMOTE_YIELDS.md`. Tooling alone: every digest, record and session as it was.

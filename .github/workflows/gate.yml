@@ -91,10 +91,30 @@ jobs:
       - uses: ./.github/actions/merge-main  # (Stage 372) a branch's commit gate: on its merge with main
         with:
           rev: ${{ inputs.merge-main }}
+      # (Stage 384) what this tree's build is made of, as a key (tools/ci.py kit-key: git's trees of all it reads, and
+      # the runner's image); a kit some run built of the same key is taken whole and nothing is built: a tooling
+      # change's gate (a train of the tooling lane, a branch's commit gate on its merge with main) ran 13 minutes of
+      # building for half a minute of tests. Not where main's compiler cache is saved (it must hold main's objects),
+      # nor in the weekly run without the result cache.
+      - name: the kit's key
+        id: kitkey
+        run: echo "key=$(CHEM_CI_IMAGE="${ImageOS:-linux}-${ImageVersion:-0}" python3 -I tools/ci.py kit-key ${{ inputs.tree }})" >> "$GITHUB_OUTPUT"
+      - name: a kit of that key
+        id: reuse
+        if: inputs.cache && !inputs.save-ccache
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if python3 -I tools/ci.py kit-reuse "${{ inputs.tree }}" "${{ steps.kitkey.outputs.key }}" .ci/reused; then
+            tar -xzf .ci/reused/kit.tgz "native/build-${{ inputs.tree }}" && echo "hit=true" >> "$GITHUB_OUTPUT"
+          fi
+          rm -rf .ci/reused
       - uses: ./.github/actions/setup-linux
         with:
           cache: ${{ inputs.tree == 'asan' && 'ccache-asan-linux' || 'ccache-linux' }}
+          ccache: ${{ steps.reuse.outputs.hit == 'true' && 'false' || 'true' }}
       - uses: ./.github/actions/gen-cache  # (Stage 365) the flame fields, a branch's or a train's own once solved
+        if: steps.reuse.outputs.hit != 'true'
         with:
           do: restore
           kind: ${{ inputs.tree }}
@@ -129,6 +149,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: python3 -I tools/ci.py branch-states "${{ github.ref_name }}" "${{ inputs.tree }}" "${{ inputs.level }}" .ci/branch-states || true
       - name: build
+        if: steps.reuse.outputs.hit != 'true'
         run: |
           # (Stage 364) this build's own hits and misses, not the restored cache's history: the stats zeroed first
           ccache -z -d ~/.cache/chem-game-v2/ccache > /dev/null 2>&1 || true
@@ -144,6 +165,7 @@ jobs:
           echo "this build's compiler cache:"
           ccache -s -d ~/.cache/chem-game-v2/ccache | head -12 || true
       - uses: ./.github/actions/gen-cache
+        if: steps.reuse.outputs.hit != 'true'
         with:
           do: save
           kind: ${{ inputs.tree }}
@@ -186,6 +208,13 @@ jobs:
         with:
           name: kit-${{ inputs.tree }}-${{ inputs.level }}
           path: .ci/kit.tgz
+          retention-days: 3
+      # (Stage 384) the kit's key as an artifact's name, which a later run finds it by (tools/ci.py kit-reuse)
+      - run: echo "${{ steps.kitkey.outputs.key }}" > .ci/kit-key
+      - uses: actions/upload-artifact@v4
+        with:
+          name: kit-key-${{ inputs.tree }}-${{ steps.kitkey.outputs.key }}
+          path: .ci/kit-key
           retention-days: 3
 
   shard-linux:
@@ -264,7 +293,8 @@ jobs:
           rev: ${{ inputs.merge-main }}
       - id: key
         run: |
-          k=$(git rev-parse HEAD:native HEAD:engines HEAD:data HEAD:Makefile HEAD:run_tests_parallel.sh HEAD:.github \
+          # (Stage 384) of .github, what the Godot job runs: its actions and this file (not every workflow)
+          k=$(git rev-parse HEAD:native HEAD:engines HEAD:data HEAD:Makefile HEAD:run_tests_parallel.sh HEAD:.github/actions HEAD:.github/workflows/gate.yml \
             | sha1sum | cut -c1-20)
           echo "key=godot-passed-$k" >> "$GITHUB_OUTPUT"
       - id: passed
