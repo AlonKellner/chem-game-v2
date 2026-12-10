@@ -376,27 +376,29 @@ TEST_CASE("knobs: the inspector's knobs a group at a time, the bench's and an it
 	author(p, "vinegar");
 	p.ui->key(lab::Ui::KeyEscape);
 	p.frames(2);
-	const auto groups = [&](const std::string &tab, const std::string &row) {
-		size_t seen = 0;
+	// (Stage 362) an item's shows no model knob: the model's are the bench's alone
+	const auto groups = [&](const std::string &tab, const std::string &row, bool item) {
+		size_t seen = 0, models = 0;
 		for (const char *g : lab::knobs::GROUP_IDS) {
 			p.click(tab + g);
 			p.frames(2);
 			for (const lab::knobs::Def &d : lab::knobs::catalogue()) {
 				float x = 0.0f, y = 0.0f;
 				const bool shown = p.ui->locate(row + d.id, x, y);
-				CHECK_MESSAGE(shown == (lab::knobs::group_of(d) == g), row << d.id << " in " << g);
+				CHECK_MESSAGE(shown == (lab::knobs::group_of(d) == g && !(item && lab::knobs::is_model(d))), row << d.id << " in " << g);
+				models += lab::knobs::is_model(d) && g == lab::knobs::group_of(d) ? 1 : 0;
 				seen += shown ? 1 : 0;
 				CHECK_MESSAGE((!shown || y + 16.0f < 1080.0f), row << d.id << " at " << y);
 			}
 		}
-		CHECK(seen == lab::knobs::catalogue().size());
+		CHECK(seen == lab::knobs::catalogue().size() - (item ? models : 0));
 	};
-	groups("inspect:bench:knobs:", "inspect:bench:knob:");
+	groups("inspect:bench:knobs:", "inspect:bench:knob:", false);
 	p.click("item:flask");
 	p.frames(3);
 	p.click("inspect:knobs");
 	p.frames(3);
-	groups("inspect:knobs:", "inspect:knob:");
+	groups("inspect:knobs:", "inspect:knob:", true);
 }
 
 TEST_CASE("knobs: the inspector's presets, the bench's and an item's: a row each under their tab; one pressed sets its knobs off in the file, pressed again leaves them out (Stage 271)") {

@@ -138,7 +138,8 @@ TEST_CASE("solution: saturation is the same from above and from below (Stage 6)"
 }
 
 TEST_CASE("solution: dissolving the pentahydrate cools the solution (Stage 6)") {
-	// adiabatic: the heat of solution, +14.56 kJ/mol (Stage 19's fit), comes out of the water
+	// adiabatic: the heat of solution comes out of the water (Stage 341: +7.39 kJ/mol to infinite dilution, the fit's;
+	// and its heat of dilution back to 0.47 mol/kg)
 	World::Builder b(builtin_species());
 	const CellId cell = b.add_cell("beaker");
 	b.set_amount(cell, builtin::water, mol(100.0 / 18.015)).set_amount(cell, builtin::copper_sulfate_pentahydrate, mol(0.05));
@@ -154,11 +155,16 @@ TEST_CASE("solution: dissolving the pentahydrate cools the solution (Stage 6)") 
 	CHECK(sim.world().amount(cell, builtin::copper_sulfate_pentahydrate).quanta == 0); // all of it: 0.47 mol/kg is under saturation
 	CHECK(sim.world().particles(cell, builtin::copper_sulfate_pentahydrate) == 0); // X1
 	CHECK(held(sim.world(), cell, builtin::copper_sulfate_aq) == doctest::Approx(0.05).epsilon(1e-12));
-	// 0.05 mol * 14.56 kJ/mol over the solution's heat capacity
-	const double heat = -835990.0 + 5.0 * -285830.0 - -2279700.0;
-	CHECK(heat == doctest::Approx(14560.0));
-	const double capacity = thermal_state(builtin_species(), sim.world().snapshot_cell(cell)).heat_capacity;
-	CHECK(298.15 - temperature(sim.world(), cell) == doctest::Approx(0.05 * heat / capacity).epsilon(0.01));
+	// 0.05 mol * its heat of solution at infinite dilution, and (Stage 341) the solution's excess heat, its heat of
+	// dilution from there, over the solution's heat capacity (its excess's with it)
+	const double heat = -843165.0 + 5.0 * -285830.0 - -2279700.0;
+	CHECK(heat == doctest::Approx(7385.0));
+	const CellState after = sim.world().snapshot_cell(cell);
+	const MatterSums sums = matter_sums(builtin_species(), after);
+	const double capacity = thermal_state(builtin_species(), after).heat_capacity;
+	MESSAGE("the excess's heat at 0.47 mol/kg: " << sums.excess / 0.05 << " J per mol of the salt; the water cools " << 298.15 - temperature(sim.world(), cell) << " K");
+	CHECK(sums.excess > 0.0); // (a 2:2 salt's dilution gives out heat: L_phi above nought)
+	CHECK(298.15 - temperature(sim.world(), cell) == doctest::Approx((0.05 * heat + sums.excess) / capacity).epsilon(0.01));
 	CHECK(totals(builtin_species(), sim.world().snapshot()) == genesis);
 }
 
@@ -622,5 +628,336 @@ TEST_CASE("solution: malformed surface laws, particle counts and stirring are re
 	CHECK(world.meta(c).mixing == 3.0);
 	CHECK(world.set_mixing(c, -1.0) == Refusal::BadValue);
 	CHECK(world.set_mixing(CellId{ 7 }, 1.0) == Refusal::UnknownCell);
+}
+
+
+TEST_CASE("solution: Debye and Hückel's slope with temperature, as the excess takes it, against Archer and Wang's (Stage 341)") {
+	// Archer and Wang 1990 (J. Phys. Chem. Ref. Data 19, 371), Table 5, 0.1 MPa: A_phi, (kg/mol)^1/2, natural logarithm
+	struct Row {
+		double celsius, a_phi;
+	};
+	const Row rows[] = { { 0, 0.37642 }, { 10, 0.38207 }, { 20, 0.38819 }, { 25, 0.39148 }, { 30, 0.39492 }, { 40, 0.40228 }, { 50, 0.41028 },
+		{ 60, 0.41892 }, { 70, 0.42819 }, { 80, 0.43810 }, { 90, 0.44866 }, { 100, 0.45989 } };
+	const SpeciesTable &table = builtin_species();
+	// at 25 °C, the data's own (Pitzer and Mayorga's 0.392, every pair fitted with it)
+	CHECK(debye_huckel_slope(table, T0) == table.solution().a_phi);
+	double before = 0.0;
+	for (const Row &r : rows) {
+		const double a = debye_huckel_slope(table, 273.15 + r.celsius);
+		INFO(r.celsius, " °C: ", a, " against ", r.a_phi);
+		// its slope and curve at 25 °C carried by u(T) and v(T): the excess's heat straight in T (GAME_SPEC §10)
+		CHECK(std::abs(a / r.a_phi - 1.0) < 0.015);
+		CHECK(a > before); // it rises with temperature
+		before = a;
+	}
+}
+
+TEST_CASE("solution: u and v, the excess's two functions of T, and a change fitted to them (Stage 341)") {
+	// nought at 25 °C; u' 1, u'' 0, v' 0 and v'' 1 there (central differences)
+	const double h = 0.01;
+	CHECK(warm_u(298.15) == 0.0);
+	CHECK(warm_v(298.15) == 0.0);
+	CHECK((warm_u(298.15 + h) - warm_u(298.15 - h)) / (2.0 * h) == doctest::Approx(1.0).epsilon(1e-6));
+	CHECK(std::abs(warm_u(298.15 + h) - 2.0 * warm_u(298.15) + warm_u(298.15 - h)) / (h * h) < 1e-4);
+	CHECK(std::abs(warm_v(298.15 + h) - warm_v(298.15 - h)) / (2.0 * h) < 1e-6);
+	CHECK((warm_v(298.15 + h) - 2.0 * warm_v(298.15) + warm_v(298.15 - h)) / (h * h) == doctest::Approx(1.0).epsilon(1e-4));
+	// a change that is c_u u + c_v v is fitted to itself
+	std::vector<std::pair<double, double>> exact;
+	for (int c = 0; c <= 100; c += 10) {
+		exact.emplace_back(273.15 + c, 3e-4 * warm_u(273.15 + c) - 2e-6 * warm_v(273.15 + c));
+	}
+	const Warm w = warm_fit(exact);
+	CHECK(w[0] == doctest::Approx(3e-4).epsilon(1e-9));
+	CHECK(w[1] == doctest::Approx(-2e-6).epsilon(1e-9));
+}
+
+TEST_CASE("solution: each parameter's change with temperature, as the excess takes it, against pitzer.dat's (Stage 341)") {
+	// pitzer.dat's form, P(T) - P(Tr) = A1 (1/T - 1/Tr) + A2 ln(T/Tr) + A3 (T - Tr) + A4 (T^2 - Tr^2) + A5 (1/T^2 - 1/Tr^2),
+	// against its fit to u and v over 0 to 100 °C: within 15 % of its own change over the range (the worst, 12 %: two
+	// functions for pitzer.dat's five), or 1e-4
+	int tempered = 0;
+	const auto held = [&](const Tempered &t, const Warm &w) {
+		if (t == Tempered{}) {
+			CHECK(w == Warm{});
+			return;
+		}
+		++tempered;
+		double most = 0.0, off = 0.0;
+		for (int c = 0; c <= 100; c += 5) {
+			const double k = 273.15 + c, change = tempered_change(t, k);
+			most = std::max(most, std::abs(change));
+			off = std::max(off, std::abs(w[0] * warm_u(k) + w[1] * warm_v(k) - change));
+		}
+		INFO("off by ", off, " of a change of ", most);
+		CHECK(off <= std::max(0.15 * most, 1e-4));
+	};
+	const SolutionDef &model = builtin_species().solution();
+	for (const PairDef &p : model.pairs) {
+		held(p.t_beta0, p.w_beta0);
+		held(p.t_beta1, p.w_beta1);
+		held(p.t_beta2, p.w_beta2);
+		held(p.t_c_phi, p.w_c_phi);
+	}
+	for (const ThetaDef &t : model.thetas) {
+		held(t.t, t.w);
+	}
+	for (const PsiDef &p : model.psis) {
+		held(p.t, p.w);
+	}
+	CHECK(tempered > 40); // (pitzer.dat's sixteen pairs, Silvester and Pitzer's eleven, Höffler's copper sulfate)
+}
+
+namespace {
+
+// (Stage 341) a kilogram of water and these amounts, mol, at a temperature: its energy what its enthalpy is there
+CellState brine_at(std::initializer_list<std::pair<SpeciesId, double>> salts, double kelvin) {
+	const SpeciesTable &t = builtin_species();
+	CellState cell{ std::vector<int64_t>(static_cast<size_t>(t.species_count()), 0), 0, {} };
+	cell.amount[static_cast<size_t>(builtin::water.index)] = mol(1.0 / 0.018015).quanta;
+	for (const auto &[s, n] : salts) {
+		put_amount(t, cell, s, mol(n).quanta);
+	}
+	bool ok = false;
+	const double joule = enthalpy_at(t, cell, kelvin, ok);
+	REQUIRE(ok);
+	cell.energy = energy_from_joule(joule, ok).quanta;
+	REQUIRE(ok);
+	return cell;
+}
+
+double ln_activity_at(const CellState &state, SpeciesId s, double kelvin) {
+	CellState cell = state;
+	bool ok = false;
+	cell.energy = energy_from_joule(enthalpy_at(builtin_species(), cell, kelvin, ok), ok).quanta;
+	const CellMeta open{};
+	return std::log(activity(builtin_species(), cell, s, &open));
+}
+
+} // namespace
+
+TEST_CASE("solution: the excess's slope in T is each species' share of its heat, its curve too (Stage 341)") {
+	// d ln a_i / dT at 25 °C (its ideal part holds) is d Lambda / d n_i, d2 ln a_i / dT2 d Kappa / d n_i: the excess's
+	// heat and its partial molar heats one model (Gibbs-Duhem), E-theta (Na+ and Ca2+) with the rest
+	const SpeciesTable &t = builtin_species();
+	struct Case {
+		const char *what;
+		std::vector<std::pair<SpeciesId, double>> salts;
+	};
+	const Case cases[] = { { "NaCl 2 mol/kg", { { builtin::sodium_chloride_aq, 2.0 } } }, { "CuSO4 1 mol/kg", { { builtin::copper_sulfate_aq, 1.0 } } },
+		{ "NaCl 1 and CaCl2 1 mol/kg", { { builtin::sodium_chloride_aq, 1.0 }, { builtin::calcium_chloride_aq, 1.0 } } } };
+	for (const Case &c : cases) {
+		CellState cell{ std::vector<int64_t>(static_cast<size_t>(t.species_count()), 0), 0, {} };
+		cell.amount[static_cast<size_t>(builtin::water.index)] = mol(1.0 / 0.018015).quanta;
+		for (const auto &[s, n] : c.salts) {
+			put_amount(t, cell, s, mol(n).quanta);
+		}
+		const ExcessLayers at = excess_layers(t, cell);
+		REQUIRE(at.lambda != 0.0);
+		std::vector<SpeciesId> asked{ builtin::water };
+		for (const auto &[s, n] : c.salts) {
+			asked.push_back(s);
+		}
+		for (const SpeciesId s : asked) {
+			const double dn = 1e-4;
+			CellState more = cell, less = cell;
+			const auto add = [&](CellState &to, double by) { // (a salt as its ions: put_amount)
+				if (t.species(s).retired) {
+					for (const auto &[ion, count] : t.as_species(s)) {
+						to.amount[static_cast<size_t>(ion.index)] += mol(by).quanta * count;
+					}
+				} else {
+					to.amount[static_cast<size_t>(s.index)] += mol(by).quanta;
+				}
+			};
+			add(more, dn);
+			add(less, -dn);
+			const ExcessLayers up = excess_layers(t, more), down = excess_layers(t, less);
+			const double share = (up.lambda - down.lambda) / (2.0 * dn), share_curve = (up.kappa - down.kappa) / (2.0 * dn);
+			const double h = 0.05; // (at 0.5 K, v's third derivative puts the slope 4e-5 off)
+			const double lo = ln_activity_at(cell, s, T0 - h), mid = ln_activity_at(cell, s, T0), hi = ln_activity_at(cell, s, T0 + h);
+			const double slope = (hi - lo) / (2.0 * h), curve = (hi - 2.0 * mid + lo) / (h * h);
+			INFO(c.what, ", species ", s.index, ": slope ", slope, " against ", share, "; curve ", curve, " against ", share_curve);
+			CHECK(slope == doctest::Approx(share).epsilon(1e-5));
+			CHECK(curve == doctest::Approx(share_curve).epsilon(1e-3));
+		}
+	}
+}
+
+TEST_CASE("solution: NaCl's mean activity coefficient from 0 to 100 °C, against pitzer.dat's own (Stage 341)") {
+	// Pitzer's ln gamma_+- of a 1:1 salt (Pitzer and Mayorga 1973), b 1.2, alpha 2: A_phi from Archer and Wang's Table 5,
+	// beta0, beta1 and C^phi at T by PHREEQC's pitzer.dat terms (data/solutions.json): the source's model at its own
+	// temperatures. The game's excess holds their slope and curve at 25 °C (GAME_SPEC §10)
+	const SolutionDef &model = builtin_species().solution();
+	const PairDef *nacl = nullptr;
+	for (const PairDef &p : model.pairs) {
+		if (model.ions[static_cast<size_t>(p.cation)].charge == 1 && model.ions[static_cast<size_t>(p.anion)].charge == -1 && p.beta0 == 0.0765) {
+			nacl = &p;
+		}
+	}
+	REQUIRE(nacl != nullptr);
+	const std::pair<double, double> a_phi[] = { { 0, 0.37642 }, { 10, 0.38207 }, { 20, 0.38819 }, { 25, 0.39148 }, { 30, 0.39492 }, { 40, 0.40228 },
+		{ 50, 0.41028 }, { 60, 0.41892 }, { 70, 0.42819 }, { 80, 0.43810 }, { 90, 0.44866 }, { 100, 0.45989 } };
+	double worst = 0.0;
+	for (const double m : { 0.1, 1.0, 3.0, 6.0 }) {
+		for (const auto &[celsius, a_table] : a_phi) {
+			const double k = 273.15 + celsius;
+			const double a = model.a_phi * a_table / 0.39148; // (held to the data's at 25 °C, as the game holds it)
+			const double beta0 = nacl->beta0 + tempered_change(nacl->t_beta0, k), beta1 = nacl->beta1 + tempered_change(nacl->t_beta1, k), c_phi = nacl->c_phi + tempered_change(nacl->t_c_phi, k);
+			const double s = std::sqrt(m), x = 2.0 * s;
+			const double f = -a * (s / (1.0 + 1.2 * s) + 2.0 / 1.2 * std::log(1.0 + 1.2 * s));
+			const double b_gamma = 2.0 * beta0 + 2.0 * beta1 / (x * x) * (1.0 - (1.0 + x - 0.5 * x * x) * std::exp(-x));
+			const double expected = f + m * b_gamma + m * m * 1.5 * c_phi;
+			const CellState cell = brine_at({ { builtin::sodium_chloride_aq, m } }, k);
+			const double got = 0.5 * ln_activity_at(cell, builtin::sodium_chloride_aq, k) - std::log(m);
+			INFO(m, " mol/kg at ", celsius, " °C: ln gamma ", got, " against ", expected);
+			if (celsius == 25) {
+				CHECK(got == doctest::Approx(expected).epsilon(1e-9));
+			}
+			// (the worst 0.012, 6 mol/kg at 0 °C: about 1 % in gamma, Pitzer and Mayorga's own at 6 mol/kg; the slope and
+			// curve at 25 °C alone were 0.06 off at 100 °C)
+			CHECK(std::abs(got - expected) < 0.015);
+			worst = std::max(worst, std::abs(got - expected));
+		}
+	}
+	MESSAGE("the most ln gamma is off: " << worst);
+}
+
+TEST_CASE("solution: a brine's excess heat is in its energy: built at 60 °C it reads 60 °C, its capacity C + J (Stage 341)") {
+	const SpeciesTable &t = builtin_species();
+	const CellMeta open{};
+	for (const double m : { 0.5, 2.0, 5.0 }) {
+		const CellState cell = brine_at({ { builtin::sodium_chloride_aq, m } }, 333.15);
+		const Thermal th = thermal_state(t, cell, &open);
+		REQUIRE(th.defined);
+		CHECK(th.temperature == doctest::Approx(333.15).epsilon(1e-12));
+		const MatterSums sums = matter_sums(t, cell);
+		const ExcessLayers layers = excess_layers(t, cell);
+		const double l = -GAS_CONSTANT * T0 * T0 * layers.lambda, j = -2.0 * GAS_CONSTANT * T0 * layers.lambda - GAS_CONSTANT * T0 * T0 * layers.kappa;
+		INFO(m, " mol/kg: L ", l, " J, J ", j, " J/K");
+		CHECK(sums.excess == doctest::Approx(l).epsilon(1e-12));
+		CHECK(sums.excess_capacity == doctest::Approx(j).epsilon(1e-12));
+		CHECK(l != 0.0);
+		double plain = 0.0;
+		for (size_t s = 0; s < cell.amount.size(); ++s) {
+			plain += static_cast<double>(cell.amount[s]) * MOL_PER_QUANTUM * t.species(SpeciesId{ static_cast<int32_t>(s) }).cp;
+		}
+		CHECK(th.heat_capacity == doctest::Approx(plain + j).epsilon(1e-12));
+		CHECK(th.heat_capacity > 0.0);
+	}
+}
+
+TEST_CASE("solution: a part of a brine carries its share of the excess: both parts keep their temperature (Stage 341)") {
+	const SpeciesTable &t = builtin_species();
+	const CellMeta open{};
+	const CellState whole = brine_at({ { builtin::sodium_chloride_aq, 3.0 } }, 340.0);
+	std::vector<SpeciesAmount> half;
+	CellState left = whole;
+	for (size_t s = 0; s < whole.amount.size(); ++s) {
+		if (whole.amount[s] > 0) {
+			const int64_t q = whole.amount[s] / 2;
+			half.push_back(SpeciesAmount{ SpeciesId{ static_cast<int32_t>(s) }, Amount{ q } });
+			left.amount[s] -= q;
+		}
+	}
+	const Energy carried = enthalpy_carried(t, half, 340.0);
+	left.energy -= carried.quanta;
+	CellState moved{ std::vector<int64_t>(whole.amount.size(), 0), carried.quanta, {} };
+	for (const SpeciesAmount &a : half) {
+		moved.amount[static_cast<size_t>(a.species.index)] = a.amount.quanta;
+	}
+	CHECK(thermal_state(t, left, &open).temperature == doctest::Approx(340.0).epsilon(1e-9));
+	CHECK(thermal_state(t, moved, &open).temperature == doctest::Approx(340.0).epsilon(1e-9));
+}
+
+TEST_CASE("solution: a brine's entropy holds its excess: dS/dT = (C + J) / T, and Gibbs's equation in its amounts (Stage 341)") {
+	const SpeciesTable &t = builtin_species();
+	const CellMeta open{};
+	for (const double kelvin : { 285.0, 298.15, 350.0 }) {
+		CellState cell = brine_at({ { builtin::sodium_chloride_aq, 2.0 }, { builtin::calcium_chloride_aq, 0.5 } }, kelvin);
+		const Thermal th = thermal_state(t, cell, &open);
+		const double h = 0.01;
+		const double slope = (entropy(t, cell, kelvin + h, &open) - entropy(t, cell, kelvin - h, &open)) / (2.0 * h);
+		INFO(kelvin, " K: dS/dT ", slope, " against C/T ", th.heat_capacity / kelvin);
+		CHECK(slope == doctest::Approx(th.heat_capacity / kelvin).epsilon(1e-6));
+		// at fixed T, dG = sum mu_i dn_i: G = H - T S moved by a little water is mu_water, h - T s + R T ln a
+		const double dn = 1e-3;
+		CellState more = cell;
+		more.amount[static_cast<size_t>(builtin::water.index)] += mol(dn).quanta;
+		bool ok = false;
+		const double g0 = enthalpy_at(t, cell, kelvin, ok) - kelvin * entropy(t, cell, kelvin, &open);
+		const double g1 = enthalpy_at(t, more, kelvin, ok) - kelvin * entropy(t, more, kelvin, &open);
+		const SpeciesDef &w = t.species(builtin::water);
+		const double mu = w.hf + w.cp * (kelvin - T0) - kelvin * (w.s0 + w.cp * std::log(kelvin / T0)) + GAS_CONSTANT * kelvin * std::log(activity(t, cell, builtin::water, &open));
+		CHECK((g1 - g0) / dn == doctest::Approx(mu).epsilon(1e-7));
+	}
+}
+
+TEST_CASE("solution: a probe's affinity at an extent is the moved state's, at the temperature its energy holds (Stage 341)") {
+	// NaCl crystallising from a warm brine with CaCl2 (E-theta): the excess's heat moves with the extent, so the
+	// temperature a probe works out is the one thermal_state gives the state it would leave
+	const SpeciesTable &t = builtin_species();
+	const CellMeta open{};
+	const Reaction &r = reaction(builtin::reaction::sodium_chloride_crystallization);
+	const CellState cell = brine_at({ { builtin::sodium_chloride_aq, 6.5 }, { builtin::calcium_chloride_aq, 0.5 } }, 345.0);
+	const AffinityProbe probe(t, cell, r.terms(), &open);
+	REQUIRE(probe.defined());
+	for (const double extent : { 1e9, 1e11, 5e11 }) {
+		double a = 0.0;
+		REQUIRE(probe.at(extent, a));
+		CellState moved = cell;
+		for (const Term &term : r.terms()) {
+			for (const auto &[s, count] : t.as_species(term.species)) {
+				moved.amount[static_cast<size_t>(s.index)] += static_cast<int64_t>(term.nu) * static_cast<int64_t>(extent) * count;
+			}
+		}
+		const Thermal th = thermal_state(t, moved, &open);
+		REQUIRE(th.defined);
+		bool defined = false;
+		const double expected = affinity(t, moved, r.terms(), th.temperature, defined, &open);
+		REQUIRE(defined);
+		INFO(extent, " quanta: ", a, " against ", expected, " J/mol at ", th.temperature, " K");
+		CHECK(a == doctest::Approx(expected).epsilon(1e-6));
+	}
+}
+
+TEST_CASE("solution: every salt's brine keeps a positive heat capacity with its excess, to the range's edge and past it (Stage 341)") {
+	// C + J > 0 wherever C > 0: a kilogram of water and each neutral salt the table dissolves, at ionic strengths 1, 6,
+	// 20 (MOST_IONIC_STRENGTH) and 60 (a drying film), the layers past I 6 the temperature terms' edge's
+	const SpeciesTable &t = builtin_species();
+	const SolutionDef &model = t.solution();
+	int salts = 0;
+	double least = 1e300;
+	for (int k = 0; k < t.species_count(); ++k) {
+		const SpeciesDef &def = t.species(SpeciesId{ k });
+		if (def.phase != Phase::Aqueous || def.charge != 0 || def.ions[0].count <= 0 || !def.has_thermo) {
+			continue;
+		}
+		double ionic_per_mol = 0.0;
+		for (const IonCount &ion : def.ions) {
+			if (ion.count > 0) {
+				const double z = static_cast<double>(model.ions[static_cast<size_t>(ion.ion)].charge);
+				ionic_per_mol += 0.5 * static_cast<double>(ion.count) * z * z;
+			}
+		}
+		if (!(ionic_per_mol > 0.0)) {
+			continue;
+		}
+		++salts;
+		for (const double ionic : { 1.0, 6.0, MOST_IONIC_STRENGTH, 3.0 * MOST_IONIC_STRENGTH }) {
+			CellState cell{ std::vector<int64_t>(static_cast<size_t>(t.species_count()), 0), 0, {} };
+			cell.amount[static_cast<size_t>(builtin::water.index)] = mol(1.0 / 0.018015).quanta;
+			put_amount(t, cell, SpeciesId{ k }, mol(ionic / ionic_per_mol).quanta);
+			const MatterSums sums = matter_sums(t, cell);
+			REQUIRE(sums.known);
+			INFO(def.id, " at I ", ionic, ": C ", sums.capacity - sums.excess_capacity, " J/K, J ", sums.excess_capacity, " J/K");
+			const double own = sums.capacity - sums.excess_capacity;
+			if (own > 0.0) { // (some salts' own Cp, strongly negative, takes a brine past saturation below nought before any excess)
+				CHECK(sums.capacity > 0.0);
+				least = std::min(least, sums.capacity / own);
+			}
+		}
+	}
+	CHECK(salts > 30);
+	MESSAGE("the least share of a brine's own heat capacity kept with its excess: " << least);
 }
 

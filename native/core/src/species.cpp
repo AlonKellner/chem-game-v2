@@ -1,6 +1,10 @@
 #include "chem/species.hpp"
 
+#include "chem/math.hpp"
+
 #include <algorithm>
+#include <array>
+#include <cmath>
 #include <utility>
 
 namespace chem {
@@ -14,6 +18,90 @@ void set_why(std::string *why, std::string text) {
 }
 
 } // namespace
+
+double tempered_change(const Tempered &t, double kelvin) {
+	constexpr double R = 298.15;
+	return t[0] * (1.0 / kelvin - 1.0 / R) + t[1] * log(kelvin / R) + t[2] * (kelvin - R) + t[3] * (kelvin * kelvin - R * R) +
+		   t[4] * (1.0 / (kelvin * kelvin) - 1.0 / (R * R));
+}
+
+double warm_u(double kelvin) {
+	constexpr double R = 298.15;
+	return R * R * (1.0 / kelvin - 1.0 / R) + 2.0 * R * log(kelvin / R);
+}
+
+double warm_v(double kelvin) {
+	constexpr double R = 298.15;
+	return R * R * R * (1.0 / kelvin - 1.0 / R) + R * R * log(kelvin / R);
+}
+
+Warm warm_fit(const std::vector<std::pair<double, double>> &kelvin_change) {
+	double uu = 0.0, uv = 0.0, vv = 0.0, uc = 0.0, vc = 0.0; // the normal equations
+	for (const auto &[kelvin, change] : kelvin_change) {
+		if (kelvin < WARM_FROM - 1e-9 || kelvin > WARM_TO + 1e-9) {
+			continue;
+		}
+		const double u = warm_u(kelvin), v = warm_v(kelvin);
+		uu += u * u;
+		uv += u * v;
+		vv += v * v;
+		uc += u * change;
+		vc += v * change;
+	}
+	const double det = uu * vv - uv * uv;
+	if (!(std::abs(det) > 0.0)) {
+		return Warm{};
+	}
+	return Warm{ (uc * vv - vc * uv) / det, (vc * uu - uc * uv) / det };
+}
+
+Warm warm_fit(const Tempered &t) {
+	if (t == Tempered{}) {
+		return Warm{};
+	}
+	std::vector<std::pair<double, double>> at;
+	for (int c = 0; c <= 100; c += 5) {
+		const double kelvin = WARM_FROM + static_cast<double>(c);
+		at.emplace_back(kelvin, tempered_change(t, kelvin));
+	}
+	return warm_fit(at);
+}
+
+void warm_terms(SolutionDef &model) {
+	for (PairDef &p : model.pairs) {
+		p.w_beta0 = warm_fit(p.t_beta0);
+		p.w_beta1 = warm_fit(p.t_beta1);
+		p.w_beta2 = warm_fit(p.t_beta2);
+		p.w_c_phi = warm_fit(p.t_c_phi);
+	}
+	for (ThetaDef &t : model.thetas) {
+		t.w = warm_fit(t.t);
+	}
+	for (PsiDef &p : model.psis) {
+		p.w = warm_fit(p.t);
+	}
+	model.a_phi_slope = model.a_phi_curve = 0.0;
+	const std::vector<std::pair<double, double>> &rows = model.a_phi_by_temperature;
+	if (rows.size() < 3) {
+		return;
+	}
+	double at25 = 0.0; // the table's own at 25 C, read straight between its rows
+	for (size_t i = 1; i < rows.size(); ++i) {
+		if (rows[i - 1].first <= 298.15 && rows[i].first >= 298.15) {
+			at25 = rows[i - 1].second + (rows[i].second - rows[i - 1].second) * (298.15 - rows[i - 1].first) / (rows[i].first - rows[i - 1].first);
+		}
+	}
+	if (!(at25 > 0.0)) {
+		return;
+	}
+	std::vector<std::pair<double, double>> change;
+	for (const auto &[kelvin, a] : rows) {
+		change.emplace_back(kelvin, model.a_phi * (a / at25 - 1.0));
+	}
+	const Warm w = warm_fit(change);
+	model.a_phi_slope = w[0];
+	model.a_phi_curve = w[1];
+}
 
 std::optional<SpeciesTable> SpeciesTable::make(std::vector<ElementDef> elements, std::vector<SpeciesDef> species, std::string *why, SolutionDef solution) {
 	if (elements.empty() || elements.size() > static_cast<size_t>(MAX_ELEMENTS)) {
@@ -336,6 +424,8 @@ std::optional<SpeciesTable> SpeciesTable::make(std::vector<ElementDef> elements,
 	}
 	table.species_ = std::move(species);
 	table.solution_ = std::move(solution);
+	// (Stage 341) every change with temperature fitted to the excess's two functions of T (GAME_SPEC §10)
+	warm_terms(table.solution_);
 	return table;
 }
 
@@ -360,6 +450,56 @@ std::vector<std::pair<SpeciesId, int32_t>> SpeciesTable::as_species(SpeciesId s)
 				break;
 			}
 		}
+	}
+	return out;
+}
+
+SpeciesTable SpeciesTable::idealised(IdealParts parts) const {
+	SpeciesTable out = *this;
+	SolutionDef &model = out.solution_;
+	if (parts.electrolyte) { // (S1) gamma 1: Debye and Hückel's term, Pitzer's pairs and the mixing of like ions, none
+		model.a_phi = 0.0;
+		model.a_phi_slope = model.a_phi_curve = 0.0; // (Stage 341's change of A_phi with temperature: none either)
+		model.a_phi_by_temperature.clear();
+		model.pairs.clear();
+		model.thetas.clear();
+		model.psis.clear();
+		model.unsymmetrical = false;
+	}
+	if (parts.liquids) { // (S2) every pair of liquids mixes ideally: no NRTL pair, none that splits
+		model.liquid_pairs.clear();
+	}
+	if (parts.born) { // (S3) salts as in water: no water's dielectric constant, no Born term
+		model.water_dielectric = 0.0;
+	}
+	if (parts.expansion) { // (V1) each liquid's row its value at 25 C: nothing expands, every volume its 25 C one
+		const auto at25 = [](std::array<double, 6> &n, double &b, double low, double high) {
+			if (n[0] == 0.0 && b == 0.0) {
+				return; // (none known: nothing expands already)
+			}
+			const double t = 25.0, end = t < low ? low : t > high ? high : t;
+			double top = 0.0, slope = 0.0;
+			for (size_t i = n.size(); i-- > 0;) {
+				slope = slope * end + top;
+				top = top * end + n[i];
+			}
+			const double under = 1.0 + b * end, rho = top / under, d = (slope * under - top * b) / (under * under);
+			n = { rho + d * (t - end), 0.0, 0.0, 0.0, 0.0, 0.0 };
+			b = 0.0;
+		};
+		at25(model.density, model.density_b, model.density_low, model.density_high);
+		for (LiquidDef &l : model.liquids) {
+			at25(l.density, l.density_b, l.density_low, l.density_high);
+		}
+	}
+	if (parts.compressibility) { // (V2) no liquid gives: every row nought (a liquid's own nought is the solvent's)
+		model.compressibility = {};
+		for (LiquidDef &l : model.liquids) {
+			l.compressibility = {};
+		}
+	}
+	if (parts.capillarity) { // (V3) no pull at a liquid's end
+		model.capillarity = false;
 	}
 	return out;
 }

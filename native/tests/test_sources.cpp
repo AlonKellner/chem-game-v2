@@ -62,7 +62,7 @@ TEST_CASE("sources: every species' thermodynamic row is the one cited (NIST, COD
 		// Atkins's SO4 2-(aq); Cp its ions' sum (Stage 64: H+ on the ions' footing; NBS's -293, where it was the pure
 		// liquid acid's 138.9, a stand-in)
 		{ builtin::sulfuric_acid_aq, -909.27, 20.1, -293.8 },
-		{ builtin::copper_sulfate_aq, -835.990, -51.520, 211.81 }, // fitted to the CRC's solubility (Stage 19)
+		{ builtin::copper_sulfate_aq, -843.165, -75.626, 15.09 }, // fitted to the CRC's solubility (Stage 19; Stage 341: with the activities' own temperature terms)
 		{ builtin::latex, 0.0, 0.0, 130.1 }, // NETZSCH's 1.91 J/g/K
 		{ builtin::sodium_hydroxide_aq, -470.114, 48.1, -102.1 }, // NBS 1982, p. 2-299, NaOH "ai" (Stage 43)
 		{ builtin::sodium_sulfate_aq, -1389.51, 138.1, -201.0 }, // NBS 1982, p. 2-307, Na2SO4 "ai"
@@ -71,7 +71,7 @@ TEST_CASE("sources: every species' thermodynamic row is the one cited (NIST, COD
 		// solubility measured does)
 		{ builtin::copper_hydroxide, -443.99, 87.0, 87.85 },
 		// NBS 1982, p. 2-167, NiSO4 "ai" (Stage 47); NBS gives no heat capacity: CuSO4(aq)'s, a stand-in
-		{ builtin::nickel_sulfate_aq, -963.2, -108.8, 211.81 },
+		{ builtin::nickel_sulfate_aq, -963.2, -108.8, 15.09 },
 		// NIST's polystyrene foam correlation near 293 K, 1.17 J/g/K, the styrene unit (Stage 52); a wall's formation terms 0
 		{ builtin::polystyrene_foam, 0.0, 0.0, 121.86 },
 	};

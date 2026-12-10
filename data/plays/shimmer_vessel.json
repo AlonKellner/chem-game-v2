@@ -1,0 +1,126 @@
+{
+	"format": "chem-play/1",
+	"note": "Stage 319: a Bunsen wide open under a beaker of 150 mL of water (the boiling play's), its plume rising from the beaker's floor as wide as it, carrying what the beaker does not take; zoomed about the burner's top as data/plays/shimmer.json is, pictures five frames apart (LAB_SHOTS).",
+	"steps": [
+		{
+			"do": {
+				"do": "place",
+				"item": "beaker",
+				"at": [
+					26,
+					22
+				]
+			}
+		},
+		{
+			"do": {
+				"do": "place",
+				"item": "acid",
+				"at": [
+					18,
+					22
+				]
+			}
+		},
+		{
+			"do": {
+				"do": "pour",
+				"from": "acid",
+				"to": "beaker",
+				"ml": 150
+			}
+		},
+		{
+			"do": {
+				"do": "place",
+				"item": "burner",
+				"at": [
+					26,
+					26
+				]
+			}
+		},
+		{
+			"do": {
+				"do": "heat",
+				"burner": "burner",
+				"vessel": "beaker"
+			}
+		},
+		{
+			"do": {
+				"do": "valve",
+				"burner": "burner",
+				"to": 1.0
+			}
+		},
+		{
+			"frames": 120
+		},
+		{
+			"to": "item:burner@0.5,0.0",
+			"frames": 4
+		},
+		{
+			"frames": 3,
+			"zoom": 1.26
+		},
+		{
+			"rest": true,
+			"frames": 150,
+			"mark": "4x",
+			"shot": "shimmer-vessel-4x-a"
+		},
+		{
+			"frames": 5,
+			"shot": "shimmer-vessel-4x-b"
+		},
+		{
+			"frames": 5,
+			"shot": "shimmer-vessel-4x-c"
+		},
+		{
+			"frames": 5
+		},
+		{
+			"frames": 3,
+			"zoom": 1.26
+		},
+		{
+			"rest": true,
+			"frames": 150,
+			"mark": "8x",
+			"shot": "shimmer-vessel-8x-a"
+		},
+		{
+			"frames": 5,
+			"shot": "shimmer-vessel-8x-b"
+		},
+		{
+			"frames": 5,
+			"shot": "shimmer-vessel-8x-c"
+		},
+		{
+			"frames": 5
+		},
+		{
+			"do": {
+				"do": "valve",
+				"burner": "burner",
+				"to": 0.3
+			}
+		},
+		{
+			"frames": 150,
+			"mark": "8x-lazy",
+			"shot": "shimmer-vessel-8x-lazy-a"
+		},
+		{
+			"frames": 5,
+			"shot": "shimmer-vessel-8x-lazy-b"
+		},
+		{
+			"frames": 5
+		}
+	]
+}

@@ -23,6 +23,23 @@ namespace chem {
 
 Simulation::Simulation(World world, std::vector<Reaction> reactions) :
 		world_(std::move(world)), checking_(CHEM_ASSERT_ABORTS != 0) {
+	take_reactions(std::move(reactions));
+}
+
+bool Simulation::retable(const SpeciesTable &table, std::vector<Reaction> reactions) {
+	if (!world_.set_species(table)) {
+		return false;
+	}
+	take_reactions(std::move(reactions));
+	return true;
+}
+
+void Simulation::take_reactions(std::vector<Reaction> reactions) {
+	reactions_.clear();
+	equilibria_.clear();
+	dry_rated_.clear();
+	dry_slot_.clear();
+	dry_solver_ = EquilibriumSolver();
 	for (Reaction &r : reactions) {
 		if (r.table() != &world_.species()) {
 			continue;
@@ -262,7 +279,7 @@ double solution_rate(const SpeciesTable &table, const CellState &cell, const Kin
 	if (!(liquid > 0.0) || !(temperature > 0.0)) {
 		return 0.0;
 	}
-	const double rest = solution_rate_without(cell, kinetics, temperature, liquid, kinetics.in) * exp(rate_activity(table, cell, kinetics));
+	const double rest = solution_rate_without(cell, kinetics, temperature, liquid, kinetics.in) * exp(rate_activity(table, cell, kinetics, temperature));
 	const double n = order_of(kinetics, kinetics.in);
 	const double m = static_cast<double>(cell.amount[static_cast<size_t>(kinetics.in.index)]) / (liquid * WATER_KG_PER_MOL);
 	return rest * (n == 1.0 ? m : pow(m, n));
@@ -278,7 +295,7 @@ double solution_extent(const SpeciesTable &table, const CellState &cell, const K
 	const double m = static_cast<double>(cell.amount[static_cast<size_t>(kinetics.in.index)]) / per;
 	const double n = order_of(kinetics, kinetics.in);
 	// k', mol/kg/s per m^n: the activities as they are at the step's start (Brønsted and Bjerrum's salt effect)
-	const double held = solution_rate_without(cell, kinetics, temperature, liquid, kinetics.in) * exp(rate_activity(table, cell, kinetics)) * factor;
+	const double held = solution_rate_without(cell, kinetics, temperature, liquid, kinetics.in) * exp(rate_activity(table, cell, kinetics, temperature)) * factor;
 	if (!forward) {
 		return held * (n == 1.0 ? m : pow(m, n)) * seconds * per;
 	}
@@ -613,7 +630,7 @@ bool Simulation::rate_driver(CellId cell, size_t r, bool &forward, double &drive
 	if (kinetics.law == Kinetics::Law::Solution) {
 		const double liquid = liquid_quanta(table, state);
 		if (liquid > 0.0) {
-			driver = solution_rate_without(state, kinetics, probe.temperature(), liquid, kinetics.in) * exp(rate_activity(table, state, kinetics)) * factor;
+			driver = solution_rate_without(state, kinetics, probe.temperature(), liquid, kinetics.in) * exp(rate_activity(table, state, kinetics, probe.temperature())) * factor;
 			if (!forward) { // (made, not used up: nothing of it is integrated)
 				const double m = static_cast<double>(state.amount[in]) / (liquid * WATER_KG_PER_MOL), n = order_of(kinetics, kinetics.in);
 				driver *= n == 1.0 ? m : pow(m, n);

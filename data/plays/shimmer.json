@@ -1,0 +1,99 @@
+{
+	"format": "chem-play/1",
+	"note": "Stage 319: a Bunsen alone, wide open; zoomed about its burner's top from the free lab's 2x to 4x and then 8x (a play's zoom is each frame's: three frames of 1.26 a doubling), its flame below and its plume over it in view, at rest, pictures five frames apart (its shimmer moving), then at 0.3 open; pictures (LAB_SHOTS).",
+	"steps": [
+		{
+			"to": "menu:experiments",
+			"button": "click"
+		},
+		{
+			"to": "experiment:free_lab",
+			"button": "click"
+		},
+		{
+			"do": {
+				"do": "place",
+				"item": "burner",
+				"at": [
+					26,
+					26
+				]
+			}
+		},
+		{
+			"do": {
+				"do": "valve",
+				"burner": "burner",
+				"to": 1.0
+			}
+		},
+		{
+			"frames": 120
+		},
+		{
+			"to": "item:burner@0.5,0.0",
+			"frames": 4
+		},
+		{
+			"frames": 3,
+			"zoom": 1.26
+		},
+		{
+			"rest": true,
+			"frames": 150,
+			"mark": "4x",
+			"shot": "shimmer-4x-a"
+		},
+		{
+			"frames": 5,
+			"shot": "shimmer-4x-b"
+		},
+		{
+			"frames": 5,
+			"shot": "shimmer-4x-c"
+		},
+		{
+			"frames": 5
+		},
+		{
+			"frames": 3,
+			"zoom": 1.26
+		},
+		{
+			"rest": true,
+			"frames": 150,
+			"mark": "8x",
+			"shot": "shimmer-8x-a"
+		},
+		{
+			"frames": 5,
+			"shot": "shimmer-8x-b"
+		},
+		{
+			"frames": 5,
+			"shot": "shimmer-8x-c"
+		},
+		{
+			"frames": 5
+		},
+		{
+			"do": {
+				"do": "valve",
+				"burner": "burner",
+				"to": 0.3
+			}
+		},
+		{
+			"frames": 150,
+			"mark": "8x-lazy",
+			"shot": "shimmer-8x-lazy-a"
+		},
+		{
+			"frames": 5,
+			"shot": "shimmer-8x-lazy-b"
+		},
+		{
+			"frames": 5
+		}
+	]
+}

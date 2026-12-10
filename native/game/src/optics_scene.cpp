@@ -1,5 +1,6 @@
 // The renderer's table, from the state (GAME_SPEC §12).
 #include "lab/optics_scene.hpp"
+#include "lab/shimmer.hpp"
 #include "lab/bubbles.hpp"
 #include "lab/glassware.hpp"
 
@@ -709,7 +710,7 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 						lw[SOLID_ROW * LWIR_ROW + i] = static_cast<float>(r);
 						if (body.shape == OpticsBody::Cone && (fa != nullptr || fb != nullptr)) {
 							const double from = fa ? fa->per_cm(nm) : 0.0, to = fb ? fb->per_cm(nm) : from;
-							lw[LIQUID_ROW * LWIR_ROW + i] = static_cast<float>((from + (to - from) * body.toward) / (room.wall_px / 20.0) * (body.field != nullptr ? body.field_lwir_factor : 1.0)); // (the wall's scale, as before a tube had one of its own; Stage 313: a field's long-wave channel's)
+							lw[LIQUID_ROW * LWIR_ROW + i] = static_cast<float>((from + (to - from) * body.toward) / (room.lwir_px_per_cm > 0.0 ? room.lwir_px_per_cm : room.wall_px / 20.0) * (body.field != nullptr ? body.field_lwir_factor : 1.0)); // (the wall's scale, as before a tube had one of its own; Stage 313: a field's long-wave channel's; Stage 319: its own, the wall's as it was)
 						}
 					}
 				}
@@ -1607,6 +1608,52 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 		put(at + IDS, 3, line_count - first_line);
 	}
 	put(0, 0, count);
+	// (Stage 319, Stage 380) each source of heat's shimmer, a block of the header's (up to SOURCES_MOST): a flame's on its
+	// first body (its field read from it), a vessel's on its own. In no body's vec4s: drawn as its pixels are shown, read by
+	// no ray, it moves with the heat at every step, and a body's tags follow its vec4s
+	{
+		int sources = 0;
+		// (flames first, then vessels: a flame's the most a frame shows)
+		std::vector<size_t> order;
+		for (const bool flames : { true, false }) {
+			for (size_t i = 0; i < resolved.size() && i < placed.size(); ++i) {
+				if ((resolved[i].field != nullptr) == flames) {
+					order.push_back(i);
+				}
+			}
+		}
+		for (const size_t i : order) {
+			if (sources == SOURCES_MOST) {
+				break;
+			}
+			const OpticsBody &body = resolved[i];
+			const int b = placed[i];
+			if (b < 0 || !(body.shimmer[1] > 0.0)) {
+				continue;
+			}
+			const int at = HEADER_VECS + b * BODY_VECS;
+			const bool flame = body.field != nullptr;
+			if (flame && static_cast<int>(t[static_cast<size_t>(at + FLAME_CYCLE) * 4]) != b + 1) {
+				continue; // (a flame's first body alone)
+			}
+			const int block = SOURCE_BASE + sources * SOURCE_VECS;
+			for (int c = 0; c < 4; ++c) {
+				t[static_cast<size_t>(block + S_RECT) * 4 + static_cast<size_t>(c)] = t[static_cast<size_t>(at + RECT) * 4 + static_cast<size_t>(c)];
+				put(block + S_PLUME, c, body.shimmer[static_cast<size_t>(c)]);
+				put(block + S_MORE, c, body.shimmer[static_cast<size_t>(4 + c)]);
+			}
+			put(block + S_WHERE, 0, flame ? b + 1 : 0);
+			put(block + S_WHERE, 1, flame ? body.shimmer[8] : body.shimmer[13]);
+			put(block + S_WHERE, 2, body.shimmer[9]);
+			put(block + S_WHERE, 3, body.shimmer[10]);
+			put(block + S_SIDE, 0, t[static_cast<size_t>(at + REFRACT) * 4 + 1]);
+			put(block + S_SIDE, 1, body.shimmer[11]);
+			put(block + S_SIDE, 2, body.shimmer[12]);
+			put(block + S_SIDE, 3, body.shimmer[14]);
+			++sources;
+		}
+		put(SHIMMER_VEC, 0, sources);
+	}
 	scene.body_slot.assign(placed.begin(), placed.begin() + static_cast<std::ptrdiff_t>(std::min(placed.size(), as_given.size()))); // (Stage 244) for the flat painter
 	// (Stage 83, 114) each body's depth, and on a body of a complex not its first, that complex's first (its index in the
 	// scene) and how deep it stands: 1 + first + 1024 level (on a complex's first, what is said of it below; 0, alone)

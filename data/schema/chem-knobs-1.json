@@ -61,10 +61,11 @@
           ]
         },
         "when": {
-          "description": "when it may change: any time, while no vessel is sealed, as a bench is built",
+          "description": "when it may change: any time; any time, a warning naming each vessel whose temperature it moves (Stage 370); while no vessel is sealed; as a bench is built",
           "type": "string",
           "enum": [
             "anytime",
+            "warns",
             "open",
             "build"
           ]

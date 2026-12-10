@@ -222,6 +222,18 @@ with tempfile.TemporaryDirectory() as home:
     check("merged: what failed is not", not cache.get("ctest:build-core:c"))
     check("merged: the history by case", gate_cache.quiet_costs("build-core").get("case:b") == 1.5)
     check("merged: the shared costs", gate_cache.costs_of(gate_cache.shared_costs("build-core")).get("c") == 1.5)
+    # (Stage 379) an entry of no runs ("0 0": it never passed, a timeout) is not measured: never 0 s, and never in
+    # place of a measured cost (the sanitizers' 16 entries held at 300 s, main's verification at f5a58d90e)
+    zero = os.path.join(home, "zero.json")
+    json.dump({"version": 1, "kind": "build-core", "level": "merge", "ran": ["c"], "ok": [], "keys": {"c": "k-c"},
+               "times": {}, "costs": {"c": [0, 0.0]}}, open(zero, "w"))
+    gate_cache.merge_state([zero])
+    check("merged: a cost of no runs leaves the measured one",
+          gate_cache.costs_of(gate_cache.shared_costs("build-core")).get("c") == 1.5)
+    zero_txt = os.path.join(home, "zero.txt")
+    open(zero_txt, "w").write("m 3 40\nz 0 0\n---\nz\n")
+    check("costs: an entry of no runs is not measured", gate_cache.costs_of(zero_txt) == {"m": 40.0}
+          and gate_cache.read_cost_file(zero_txt)[0] == {"m": (3, 40.0)})
     summary = open(os.path.join(home, "summary.md")).read()
     check("merged: the summary names the failure and the missing", "`c`" in summary and "never ran: `d`" in summary)
     check("merged: every entry passed, the plan whole: passes",
@@ -294,6 +306,8 @@ check("reached: a script entry (no binary of the tree) is not",
       gate_cache.reached_key("s.1", {}, {}, ["/usr/bin/python3"], "/b", None, {}, [], {}, True) is None)
 
 # (Stage 346) each entry's own time limit, from its cost: written at the end of ctest's file, made again each run
+# (Stage 379) the limits' bounds as the release tree's: the sanitizers' tree runs this with GATE_LIMIT_MAX_S=7200
+gate_cache.LIMIT_FACTOR, gate_cache.LIMIT_MIN_S, gate_cache.LIMIT_MAX_S = 10.0, 300.0, 900.0
 with tempfile.TemporaryDirectory() as home:
     check("limit: ten times its seconds, 300 to 900", (gate_cache.limit_of(1.0), gate_cache.limit_of(60.0),
           gate_cache.limit_of(500.0), gate_cache.limit_of(None)) == (300.0, 600.0, 900.0, 900.0))

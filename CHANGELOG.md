@@ -1,6 +1,108 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-09, Stage 347; what a frame traces again)
+## 0.380.1 (2026-12-09, Stage 370; model knobs: the ideal volumes)
+
+- `docs/TDD_370_IDEAL_VOLUMES.md` (GAME_SPEC §10 Ideal volumes, §13.19 Model knobs; the roadmap's T-KNOB-2 part 2,
+  R-KNOB-1). **Two model knobs more**, the whole bench's as S1-S3 are:
+  - `volume.expansion` (V1): every liquid at its 25 C volume, mercury included (no exception, the user's choice): a
+    mercury thermometer's thread stands at its 25 C mark;
+  - `surface.capillarity` (V3): no pull at a liquid's end along glass: no capillary rise, a flat meniscus.
+- **A switch is warned of, never refused** (the user's rule): V1 switched while a vessel is sealed, or S1 over a
+  solution (its heat of dilution, since Stage 341), moves its temperature, its energy held. The lab takes the switch
+  and notes a Warning naming the vessel and the shift; switched back, it is as it was.
+- **A preset "ideal volumes"**, and the textbook's holds them. A thermometer's fill and marks are the opened tables'.
+- **V2 (incompressible liquids) is left** for a later stage: off, a tube's liquid-full slug has no pressure, and the
+  lab fails (found by the shares' run: five experiments with tubes). The core's variant has it, tested.
+- Records: none moved. The shares are measured again, since the textbook preset holds two knobs more.
+
+## 0.380.0 (2026-12-09, Stage 380; heat shimmer from a warm or cold vessel)
+
+- `docs/TDD_380_SHIMMER_SOURCES.md` (GAME_SPEC §12.5 Heat shimmer, §20; the roadmap's T-LIQ-10, R-LIQ-11). A vessel
+  warmer or colder than the room bends what is seen past its air, at its true size, as a flame's does. Display only:
+  the lab is as it was.
+  - **Its sides' boundary layer**: Squire's laminar integral solution (its thickness as the quarter power of the height,
+    its excess (1 - y / delta)^2), seen beside its glass, thicker up a warm wall and down a cold one; it passes the heat
+    the walls' own law does within 9 %.
+  - **Its plume** carries the heat its outside gives the room's air: the kernel's rings' loss to the room less what
+    they radiate, its sides' and its floor's. It rises from its top as wide as its top; a cold vessel's sinks from its
+    floor. Read back from what it bends, its heat is its outside's within 3 %. A beaker a few degrees off the room's
+    bends less than any zoom shows, and draws none.
+  - Each source of heat is now a block of the scene's header (up to eight, flames first), in no body's vectors.
+
+## 0.379.2 (2026-12-09, Stage 362; model knobs: the ideal solution)
+
+- `docs/TDD_362_MODEL_KNOBS.md` (GAME_SPEC §10 Ideal solutions, §13.19 Model knobs; the roadmap's T-KNOB-2 part 1,
+  R-KNOB-1, R-KNOB-2). **Three model knobs**:
+  - `activity.electrolyte` (S1): gamma 1, the solvent Raoult's;
+  - `activity.liquids` (S2): ideal mixing, every pair of liquids miscible;
+  - `activity.born` (S3): salts in other solvents as in water.
+- Each is **the whole bench's**: refused on an item or an area. Off, the lab runs on its tables' ideal variant,
+  the world and the simulation taken to it between steps, a bench opened so built on it.
+- **A preset "ideal solution"**, and the textbook's holds them.
+- A pair's ideal lab runs on them; the calculator and the planner answer by them; a "model" tab in the settings and
+  the inspector.
+- Records: none moved. The shares are measured again, since the textbook preset holds three knobs more.
+
+## 0.379.1 (2026-12-09, Stage 378; a remote run's shards give way to a land train)
+
+- `docs/TDD_378_REMOTE_YIELDS.md`. Tooling alone: every digest, record and session as it was.
+  - **`make remote` and `make remote-check` run three shards at a time while a land train's gate runs or waits**, not
+    all eight at once: the same work, longer, so the train meets free runners. On 2026-12-09 from 16:20 to 17:10 a
+    train waited for runners while remote shards held 6 to 14 of the twenty.
+
+## 0.379.0 (2026-12-09, Stage 379; an entry never measured is not 0 s)
+
+- `docs/TDD_379_UNMEASURED_IS_NOT_ZERO.md` (tools only; no behaviour change).
+  - **No runs is unmeasured**: ctest writes `name 0 0` for an entry it has never seen pass. `tools/gate_cache.py`
+    read that as 0 s, which put 16 entries in main's ASan short tier on the least limit, 300 s; they timed out, and
+    their lines stayed at 0 0. Cost files now leave such a line out, on reading and on merging.
+  - **The self-test in any tree**: `gate_cache_fingerprint` pins the limits' bounds (300 to 900 s), which the
+    sanitizers' `GATE_LIMIT_MAX_S=7200` no longer moves.
+
+## 0.376.2 (2026-12-09, Stage 375; the tooling lane: a dev-cycle stage lands beside the game's trains)
+
+- `docs/TDD_375_TOOLING_LANE.md`. Tooling alone: every digest, record and session as it was.
+  - **A branch whose change is the tooling's alone rides a lane of its own** (the user: a change to the train "shouldn't
+    run the full CI of shaders and invariants"): files under `tools/`, `.github/`, `docs/`, the Makefile, the
+    documents; in `native/CMakeLists.txt` only a tool's self-test. Its trains (`land/train-tools`) are made and gated
+    while a game train is, on CI alone, by what they reach; `make land-status` says which lane a branch rides;
+    `make land LANE=game` keeps one on the game's.
+  - **A game train's verdict holds over a tooling train's land** where main moved by the tooling's files alone and none
+    is the train's: it lands, made again on the new main, not gated again. A tooling train is gated again over a game
+    train's land. One push of main at a time.
+  - **Every train's scratch is kept** by `tools/worktrees.py` (the stacked train's `train2` too, which it took for a
+    merged worktree).
+
+## 0.376.1 (2026-12-09, Stage 319; heat shimmer over a flame, and the bench's depth)
+
+- `docs/TDD_319_HEAT_SHIMMER.md` (GAME_SPEC §12.3, §12.5 Heat shimmer, §20; the roadmap's T-LIQ-10, R-LIQ-11, R-LIQ-8).
+  What is seen past a flame's hot gas wavers, at its true size. The lab is as it was: shimmer is drawn only as a pixel is
+  shown, and instruments read the mean.
+  - **The bend** is Gladstone and Dale's: air's index as its density (Edlén's standard air at the room's temperature),
+    through the flame's own hot column (its field's hot channel), so a hotter, wider or stronger flame bends more by
+    itself. A closed form of the frame's time: any speed, forwards or back.
+  - **Its plume keeps its heat** (`lab/plume.hpp`, `data/plume.json`): over the flame its gas rises as a plume whose
+    heat flux is the same at every height, the heat its flame gives the air (a Bunsen's gas burnt, less its light and
+    what a vessel over it takes; a spirit burner's flame's). Heskestad's speed and widths (NIST's CFAST), its contrast
+    solved from its heat, so it falls as it spreads; no hotter than 900 K over the room where it begins. Read back from
+    what it bends, its heat is its flame's within 0.05 % at every height. Turbulent about its eddies' frequency
+    (sourced: 0.38 of its excess, its eddies 0.16 of its width), with no sway; drawn while it bends light by 1e-5 rad,
+    the same height at every zoom. Under a vessel it rises from the vessel's floor, drawn over it.
+  - At true size it is small: some 0.2 px at 1x and 1.7 px at 4x for a Bunsen wide open, where the wall has lines to
+    move. A larger flame moves more of the picture; a hotter one bends further. The bare wall is shown where the bend takes it; a pixel through the flame adds the wall moved there.
+  - **The bench's depth**: a laboratory bench's 750 mm, its placed layer in the middle and the wall flush at its back.
+    The wall now stands 37.5 cm behind the bench's plane, 220 px at 1x (before: 284 px, 48 cm since Stage 134). What is
+    seen through glass moves a little. A flame's long-wave is read at the scale it was calibrated at, so the thermal
+    camera reads as before.
+
+## 0.376.0 (2026-12-09, Stage 376; why alum's crystals fell under their floor)
+
+- `docs/TDD_376_ALUM_HELD.md`. A finding alone: every digest, record, session and test as it was.
+  - **Main's known failure `lab_tests.alum_lab.3`: the cause.** Since Stage 340 drew the hand's amounts anew, alum's
+    record pours its sulfuric acid over (within the hand's tenth), and the extra acid and water keep alum in the liquor:
+    a yield of 81 %. Stage 341's floor (75 %) holds the case since; this stage's own (70 %) was dropped at the merge.
+
+## 0.374.3 (2026-12-09, Stage 347; what a frame traces again)
 
 - `docs/TDD_347_GPU_FIXED_WORK.md` (GAME_SPEC §19, R-GPU-5; T-GPU-5). Where the GPU's time goes in the experiments whose
   frames are most over 8.33 ms, and four things a frame traced again that were not what moved in the picture. Every
@@ -22,6 +124,26 @@
     CPU; `chem_tool study pass --unkept`: a play with no beam kept.
   - Proposed, not built (the user's call): the beams traced again a frame held to a budget; a solution's colour rows
     drawn to a grain (fizz).
+
+## 0.374.2 (2026-12-09, Stage 341; activity coefficients with temperature, and the heat of dilution)
+
+- `docs/TDD_341_ACTIVITIES_WITH_TEMPERATURE.md` (GAME_SPEC §10, The excess with temperature). A behaviour change.
+  - **Pitzer's model at the solution's temperature**: until now, every solution's activity coefficients were taken at
+    25 °C. Now Debye and Hückel's slope follows Archer and Wang's table, and each pair's, θ's and ψ's parameters follow
+    pitzer.dat's changes with temperature. All are fitted to two functions of T over 0–100 °C, held at a soft edge
+    past I 10.
+  - **The heat of dilution**: a solution's excess enthalpy, L + J (T − T0), is in its energy, entropy and heat
+    capacity. A solute moved alone carries its partial molar excess, so its heat shows where it is diluted.
+  - **ψ past the range** (Stage 343 folded in, the user's choice): ψ's terms are held at their fit's edge. An acid
+    salt's film stays supersaturated in potassium sulfate to the model's range.
+  - **Calibrations made again**: alum's pair, alum's growth, KHP's anchor, persulfate's apparent Ea and the cuprate's
+    rate. Cu²⁺'s heat moves near NBS's, so a boiled dilute copper sulfate drops a thousandth of its copper as the
+    hydroxide.
+  - **Sodium chloride's freezing points** are within 1.4 % of the measured to 4 mol/kg (they were up to 9 % off). With
+    no hydrohalite, the salt-ice bath reaches −26 °C (§20's ice entry).
+  - Records made again with the user's approval: 30 golden records and the demo session moved beyond resolution, and
+    42 within it. Also made again: the settled corpus, the pace floors, the times and the shares of the experiments
+    that moved. The studies' closed forms take each state's excess.
 
 ## 0.374.1 (2026-12-09, Stage 342; a gas's trace is held by its cell's gas: alum's dish cools at the guide's pace)
 
