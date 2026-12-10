@@ -131,7 +131,9 @@ TEST_CASE("debug: each reaction says why it happens and what limits it: too cold
 		CHECK(reaction(l->debug("flask"), "copper_oxide_dissolution").limit.find("; stirred") != std::string::npos);
 	}
 	SUBCASE("crystals: supersaturated with none yet, then growing; water held at its equilibrium") {
-		auto l = one(R"({"water": {"g": 50}, "copper_sulfate_aq": {"mol": 0.3}})");
+		// (Stage 387: 0.2 mol, about three times what 50 g holds at 20 C; at 0.3, 4.5 times, the opening solve has two
+		// outcomes a 1e-14 change chooses between, its Cu(OH)2 or the pentahydrate taken in first: TDD_387's Open)
+		auto l = one(R"({"water": {"g": 50}, "copper_sulfate_aq": {"mol": 0.2}})");
 		lab::ReactionDebug r = reaction(l->debug("flask"), "pentahydrate_crystallization");
 		INFO(r.limit);
 		CHECK(begins(r.limit, "supersaturated (S = "));

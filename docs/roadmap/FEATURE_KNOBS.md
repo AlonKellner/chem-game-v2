@@ -111,7 +111,7 @@ the save and digest effect.
 | S1 | `activity.electrolyte` | model | γ = 1, or Debye–Hückel only | anytime | world |
 | S2 | `activity.liquids` | model | ideal mixing; every pair miscible | anytime | world |
 | S3 | `activity.born` | model | salts as in water | anytime (verify T dependence) | world |
-| S5 | `conductivity.onsager` | observation | Kohlrausch's limit | anytime | world or meter |
+| S5 | `conductivity.onsager` | process (Stage 402: a circuit's current reads it too, Stage 110) | Kohlrausch's limit | anytime | vessel |
 | V1 | `volume.expansion` | model | 25 °C volumes | anytime, warned of while a vessel is sealed (Stage 370) | world |
 | V2 | `volume.compressibility` | model | incompressible | while no vessel is pressed (Stage 370: not yet a knob; a tube's liquid-full slug needs a pressure without it) | world |
 | V3 | `surface.capillarity` | model (flag) | no pull at a meniscus | anytime | world or tube |
@@ -124,12 +124,12 @@ the save and digest effect.
 | H7 | `stir.heat` | process | mixing without heat | anytime | vessel |
 | H8 | `probe.capacity` | process | massless thermometer | anytime | item |
 | H9 | `burner.losses` | process | all the heat to the vessel | anytime | item |
-| K1 | `reaction.<id>.law` | process | instant (a fast equilibrium) or inert | anytime | world, per reaction |
+| K1 | `kinetics.instant` and `reaction.<id>.law` | process | instant (a fast equilibrium) or inert (Stage 386: one knob, the bench's, for every crystallization and dissolution; each reaction's law over it, the `law` command) | anytime | world, per reaction |
 | K2 | `kinetics.transport` | process | infinite transport (reaction-controlled) | anytime | vessel |
 | K3 | `kinetics.nucleation` | process | no barrier, or none (seeded growth only) | anytime | vessel |
 | K4 | `kinetics.secondary` | process | stirring breeds no crystals | anytime | vessel |
 | K5 | `kinetics.bubbling` | process | a cell's own gas stirs nothing | anytime | vessel |
-| K6 | `kinetics.salt_effect` | process | rate activity factor 1 | anytime | world or vessel |
+| K6 | `kinetics.salt_effect` | process | rate activity factor 1 (Stage 386: a vessel's, as H1-M8 are) | anytime | world or vessel |
 | M1 | `mixing.column` | process | well mixed (one miscible layer) | anytime | vessel |
 | M2 | `mixing.diffusion` | process | no Fick exchange between layers | anytime | vessel |
 | M3 | `mixing.jet` | process | a pour lands as a layer | anytime | vessel |
@@ -137,7 +137,7 @@ the save and digest effect.
 | M5 | `exchange.buoyancy` | process | no buoyant exchange at the mouth | anytime | vessel or area |
 | M7 | `mixing.settling` | process | grains settle at once | anytime | vessel |
 | M8 | `mixing.sides` | process | exists today as `held` | anytime | vessel |
-| W1 | `piston.losses` | process | frictionless and slow (reversible) | anytime | vessel |
+| W1 | `piston.losses` | process | frictionless (Stage 402: its drag a thousandth; isothermal with H6, not by a slower hand) | anytime | vessel |
 | W2 | `pump.efficiency` | process | an ideal pump | anytime | item |
 | W3 | `safety.burst` | process | unbreakable glass | anytime | vessel |
 | I1 | `readings` (a–g: error, resolution, lag, glass tolerance, wavelength, a hand's miss, and repeatability noise once T-TOOL-1 adds it) | observation | the truth | anytime | world → per instrument |

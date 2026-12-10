@@ -33,6 +33,6 @@ measured after 13825 s of simulated time (8009 steps)
     O          471128049629310 ->        471128049629310 quanta of atoms
     S             250000000000 ->           250000000000 quanta of atoms
     Si          14979278664515 ->         14979278664515 quanta of atoms
-    energy  -20536701285157605 ->     -20536701285157605 quanta (1e-9 J)
+    energy  -20536701285157624 ->     -20536701285157624 quanta (1e-9 J)
     mass   29918.313944003 g -> 29918.313944003 g
     every element, the mass, the charge and the energy: unchanged

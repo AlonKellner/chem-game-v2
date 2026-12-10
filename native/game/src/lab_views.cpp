@@ -553,8 +553,10 @@ auto Lab::Impl::item_view(const Item &item, bool shaped, bool bubbling, bool lit
 			if (double p = 0.0; ml >= instruments::ph_meter().least_ml && chem::ph(table, real, kelvin, p)) {
 				v.ph = p;
 			}
-			if (double kappa = 0.0; ml >= instruments::conductivity_meter().least_ml && chem::conductivity(table, real, kelvin, kappa)) {
-				v.us_cm = kappa * 1e4; // (Stage 65: S/m to uS/cm)
+			// (Stage 402, S5 off: at Kohlrausch's limit, as a circuit through it conducts)
+			const bool limiting = (m.world().meta(item.cell).ideal & chem::ideal_bit(chem::Ideal::Kohlrausch)) != 0;
+			if (double kappa = 0.0, limit = 0.0; ml >= instruments::conductivity_meter().least_ml && chem::conductivity(table, real, kelvin, kappa, &limit)) {
+				v.us_cm = (limiting ? limit : kappa) * 1e4; // (Stage 65: S/m to uS/cm)
 			}
 		}
 		if (item.kind == Kind::Vessel && lit) {
@@ -1040,8 +1042,11 @@ auto Lab::Impl::fit_piston(const Item &x, bool held, double target, double most)
 	}
 	Piston p;
 	p.area = g->plunger_area() * 1e-4;
-	p.friction = g->plunger_friction;
-	p.drag = g->plunger_drag;
+	// (Stage 402, W1 off) a frictionless plunger, its drag a thousandth: its losses at a hand's pace some 1e-4 of the
+	// compression's work (a drag of none the closure could not solve: a free plunger's speed is its force over it)
+	const bool losses = knob_on(x, knobs::Knob::PistonLosses);
+	p.friction = losses ? g->plunger_friction : 0.0;
+	p.drag = losses ? g->plunger_drag : g->plunger_drag * 1e-3;
 	p.least = g->volume_below(g->plunger_least) * 1e-6;
 	p.most = g->volume_below(g->plunger_most) * 1e-6;
 	p.held = held;

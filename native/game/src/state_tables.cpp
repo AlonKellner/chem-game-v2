@@ -1158,6 +1158,34 @@ Record<Lab::Impl> make_bench_record() {
 		})
 			.refused_as("the save's areas are not rectangles of squares with data/knobs.json's knobs")
 			.since(360));
+	// (Stage 386, GAME_SPEC §7 "Instant and inert reactions") each reaction's law where a person set it, by its id: a lab
+	// with none saves as before
+	f.push_back(custom<M>(
+		"laws", { "laws" }, schema::OBJECT, [](const M &m) { return !m.laws.empty(); },
+		[](const M &m, const Ctx &) {
+			json out = json::object();
+			for (const auto &[id, law] : m.laws) {
+				out[id] = Lab::Impl::law_name(law);
+			}
+			return out;
+		},
+		[](const json &j, M &m, const Ctx &) {
+			if (!j.is_object()) {
+				return false;
+			}
+			m.laws.clear();
+			for (auto it = j.begin(); it != j.end(); ++it) {
+				const std::optional<Lab::Impl::Law> law = it->is_string() ? Lab::Impl::law_of(it->get<std::string>()) : std::nullopt;
+				const bool known = std::any_of(m.opened_reactions.begin(), m.opened_reactions.end(), [&](const Reaction &r) { return r.id() == it.key(); });
+				if (!law || !known) {
+					return false;
+				}
+				m.laws[it.key()] = *law;
+			}
+			return true;
+		})
+			.refused_as("the save's laws are not reactions of its tables, each \"rated\", \"instant\" or \"inert\"")
+			.since(386));
 	// (Stage 214, GAME_SPEC §13.10) a file's limits: the screen's change only what is shown, not digested; `sensing`
 	// changes what parts read, digested
 	f.push_back(custom<M>(
@@ -1355,7 +1383,8 @@ Record<Lab::Impl> make_bench_record() {
 	// not saved (D6): what a lab is made of as it loads, the host's settings and measures, and what a step works out
 	f.push_back(derived<M>({ "sim" }, "the simulation: made of the save's cells, edges and remainders"));
 	f.push_back(derived<M>({ "opened_table", "opened_reactions" }, "the tables the lab is opened on (Stage 148): the caller's, named by the save's ids"));
-	f.push_back(derived<M>({ "own_table", "own_reactions", "models" }, "(Stage 362) the tables it runs on: those opened on, or their model's, from the bench's model knobs (saved)"));
+	f.push_back(derived<M>({ "own_table", "own_reactions", "models", "own_laws" },
+		"(Stage 362) the tables it runs on: those opened on, or their model's, from the bench's model knobs (saved); (Stage 386) each reaction at its law, from K1 and `laws` (saved)"));
 	f.push_back(derived<M>({ "check", "cost_lab", "cost_check", "stamp", "trial", "journal" }, "the host's settings and measures, and a copy's own name and role: of the lab object, not of what it holds"));
 	f.push_back(derived<M>({ "broken" }, "an invariant failed: the lab takes no more commands; a save of it loads as the state it holds"));
 	f.push_back(derived<M>({ "untraced", "rang", "step_trace", "stems_busy" }, "the last step's: worked out at each step"));

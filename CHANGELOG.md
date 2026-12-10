@@ -23,6 +23,71 @@
   - **No black floor**: a thick animated layer's shown-at-the-phase line no longer overflows single precision (inf /
     inf at a mean extinction times chord past 88), and flocs under their liquid's floor are their mean.
 
+## 0.402.0 (2026-12-10, Stage 402; a frictionless plunger, conductivity at Kohlrausch's limit)
+
+- `docs/TDD_402_PLUNGER_IONS.md` (GAME_SPEC §13.19, §4.7; the roadmap's T-KNOB-2 part 4, R-KNOB-1). **Two knobs
+  more**, each a vessel's:
+  - `piston.losses` (W1): a syringe's plunger frictionless, its drag a thousandth of its glass's: a hand's push
+    reversible, a plunger let go back where its gas is at the room's pressure (100.0 mL, against 99.65 with its
+    friction);
+  - `conductivity.onsager` (S5): a liquid conducting at Kohlrausch's limit, the meter's reading and a circuit's current
+    alike (the cell's ideal bit `Kohlrausch`): the plating bench's 0.5 mol/kg copper sulfate reads 290 mS/cm, against 146,
+    and 1 V drives 278 mA, against 222.
+- **The presets**: "reversible mechanics" and "textbook ideal" hold W1, "ideal solution" S5.
+- A lab with neither set is as it was: every digest, golden record and session unchanged.
+
+## 0.398.6 (2026-12-10, Stage 387; each excess cheaper: E-theta's integral from a table, its layers analytic, a pass over the particles present)
+
+- `docs/TDD_387_EXCESS_CHEAPER.md` (GAME_SPEC §10). The bits move within resolution, except at two knife edges (alum's
+  golden record, Stage 257's chaos; and debug.2's 6 mol/kg copper sulfate flask, now 0.2 mol), both decided by the user.
+  - **E-θ's J from a table**: J's series kept in ln x, every 1/32 from e^-10 to e^6, each node with its first five
+    derivatives (Clenshaw's recurrence differentiated), and read by quintic Hermite interpolation: within 1e-13 of
+    Harvie's series, one log a pass instead of a power and a series a product.
+  - **The layers analytic**: E-θ's slope and curve in A_phi from x J', x^2 J'' and x^3 J''' in closed form (until
+    then central differences: two more series a product).
+  - **A pass over the particles present**: an absent particle's ln gamma is its charge's alone, worked out once a
+    charge (the same bits).
+  - Solubility 15 % less CPU, rates 12 %; the demo's step 4.7 % fewer instructions.
+
+## 0.398.5 (2026-12-10, Stage 377; a beam traced again as it was keeps its history)
+
+- `docs/TDD_377_SAME_RAYS_KEPT.md` (GAME_SPEC §12.2, §19, R-GPU-5; T-GPU-5). TDD 347's open question: why
+  thermometer's waiting frames, few of their beams traced again, took the most corrections of any experiment's.
+  - **The cause**: not a change of colour. A beam traced again for a change on its rows started its pixel's history
+    again (Stage 77), and the history's fresh points brought the corrections. A thermometer's column moving a 64th
+    of a pixel crossed the rows of every pixel of its beaker on them, and of the other beaker's (its reflections may
+    meet it); nearly all their rays came out of the tracer bit for bit as before.
+  - **The change**: a beam traced again is compared with its record (`kept_as`: every vec4 of its geometry, not the
+    light it brought). Where every beam of a pixel is as it was, its rays go one way, its estimate came out as it
+    was, and its corrections had found less than an eye sees beyond it, its history follows the drift rule, as a
+    held beam's does at a change of colour. A beam whose rays part starts again as before. (The last two conditions
+    are the truth's: without them four pixels at a tube's edge stayed visibly off it.)
+  - **What it spares**, on the GPU: thermometer's waiting passes, ungoverned (`make pass-times`), 18.96 → 16.85 ms
+    (−11 %), all of it in the corrections pass (12.99 → 10.29 ms, a fifth fewer jobs); fizz's acting frames,
+    governed (the census turn about), 8.9 → 7.95 ms. A player's frame elsewhere is not told apart from the turns'
+    spread: the governor holds it.
+  - **The picture**: against main on the CPU, 1 pixel visibly apart in 13 plays, and the truth finds it main's; of
+    the tubes' and bench's pixels over 1 on the eye metric, 57 are nearer the truth on the branch, 22 on main.
+  - **`chem_tool study retrace`** says the pixels whose history started again, and of those that took corrections,
+    whether their key moved, their history's frames and points; each body's content tag and the rows it changed on.
+
+## 0.398.4 (2026-12-10, Stage 386; instant and inert reactions, the salt effect off)
+
+- `docs/TDD_386_INSTANT_REACTIONS.md` (GAME_SPEC §7 Instant and inert reactions, §13.19; the roadmap's T-KNOB-2
+  part 3, R-KNOB-1). **Two kinetics knobs** and **a law for each reaction**:
+  - `kinetics.instant` (K1), the whole bench's: every crystallization and dissolution a fast equilibrium each step
+    (20 salts', ice's, copper oxide's from its hydroxide);
+  - a reaction's own law over it: `law {reaction, law}` and a bench's `"laws"`, "rated", "instant" or "inert" (left out:
+    never run, P1 not checking it), or "table" again; saved and digested where set. Inert where a vessel holds its
+    side is taken and warned of (the user's rule: warn, never refuse);
+  - `kinetics.salt_effect` (K6), a vessel's: its rates in solution at their concentrations, the activity factor 1;
+  - the simulation's lists changed between steps carry each rated reaction's state by its id (`remap_rated`).
+- **The presets**: "instant equilibrium" holds K1, "ideal solution" K6, "textbook ideal" both; freezing point's
+  subjects gain K1 (water frozen at once: no supercooling).
+- **On the screen**: the settings' kinetics tab has "each reaction's law", a list with a search and pages, a row
+  pressed in turn rated, instant, inert and its table's again.
+- A lab with no knob and no law set is as it was: every digest, golden record and session unchanged.
+
 ## 0.398.3 (2026-12-09, Stage 369; steam over a mouth, a cloud any vapour, fume or smoke can use)
 
 - `docs/TDD_369_STEAM.md`. A picture of the state, never state: every digest, record and session as it was.
