@@ -18,8 +18,8 @@ headspace and the plume are pictures of the state, never state.
 | 382.1 | The data: `iodine` I2(s), `iodine_vapour` I2(g), `iodine_sublimation` (equilibrium); the vapour's spectrum, the crystals' colour; sources, gate tests | Done |
 | 382.2 | The kernel: a sealed cell saturates, an open beaker loses its iodine, a cooled cell takes crystals back | Done |
 | 382.3 | The pass: a vessel's headspace absorbs by its gas (`GAS_ROW`, a layer's `gas_cm`), the GPU's and the truth's alike | Done |
-| 382.4 | The plume: what a mouth sends absorbs as it rises and spreads; the buoyant exchange counted whole; a tint's rows widen with the height | In progress |
-| 382.5 | The experiment "Iodine sublimes"; a person-paced screen test; its pictures, its visibility measured on the wall | Planned |
+| 382.4 | The plume: what a mouth sends absorbs as it rises and spreads; the buoyant exchange counted whole; a tint's rows widen with the height | Done |
+| 382.5 | The experiment "Iodine sublimes"; a person-paced screen test | Done |
 | 382.6 | Docs, records | Planned |
 
 ## 0. Seen before built (the user, 2026-12-10: "make better judgement as we add more smoke like features")
@@ -143,11 +143,34 @@ same plume, seen whether or not anything condenses:
   `foot + (1 − foot) h`, the narrowest straight widening that holds each height's width (a plume's own is straight);
   a fog's rows as wide as its box, as before.
 
-The results are below (382.4's tests).
+Tests (`native/tests/game/test_iodine_lab.cpp`), a 250 mL beaker of 2 g of iodine at 60 °C, a second on:
+
+- What it sends: 3.9 mg of iodine a second; the plume rises by 2.27 W (its warm air's), 2.9 mmol/s of its gas at 59 °C;
+  no fog. Its box 138 cm wide, its foot a fifth of it, 150 cm high (the most a cloud is followed). On its axis, of the
+  green at its most: 0.17 taken a centimetre over the mouth, 0.14 ten centimetres up, 0.09 half a metre up. What it
+  takes is the vapour's spectrum: most at 520 to 560 nm, under a tenth of that at 650 nm and a fifth at 420. At the
+  room's 20 °C the same beaker sends its vapour by diffusion with nothing to lift it: none drawn.
+- R-LIQ-8 (400 steps each, its mean and two phases): what is sent, from nothing to twice 60 °C's, at most 0.010 of the
+  green a step; the mouth's temperature over the room's, a tenth to twice 60 °C's, 0.008. Before the fade was squared
+  (by the net over the gross alone) the tint came in at the balance by 0.057 in one step: a plume barely rising is its
+  mouth's gas a long way up. The time: a 200th of a cycle, 0.0001.
+- On the screen at a person's pace, 20 s: the "vapour" body drawn in every frame, made again 225 times (the beaker
+  cooling, `cloud::rounded`'s key); a pixel 3 px over the mouth on its axis, the pass and the truth the same to the
+  bit at 450, 533 and 650 nm, 533 nm 0.619 against 0.730 without it.
+- The steam's tests (Stage 369) pass with the exchange counted whole.
 
 ## 5. The experiment
 
-(after 382.4)
+"Iodine sublimes" (`data/benches/iodine.json`, `data/experiments.json`; a showcase with no tutorial, as "mercury" and
+"layers": no golden record, its shares `unmeasured`): a water bath of 600 g in a 1000 mL beaker at 80 °C with a
+burner; a 250 mL conical flask with a gram of iodine at the room's 20 °C; a 250 mL beaker with two grams at 60 °C; a
+stopper for the flask. The trust page's simplifications `iodine_sublimes` (the model) and `coloured_gas_drawn` (the
+picture), §20 written from them.
+
+A person's pace (`test_iodine_lab.cpp`, the experiment): a second and a half before each gesture; the burner dragged
+under the bath, its valve half open; the flask carried onto the bath and stood in it; the clock at 10×; 9 s of the
+screen. The flask at 79.6 °C, its headspace at 533 nm by the truth 0.079 of the light against 0.605 at 20 °C; the warm
+beaker, cooled to 47 °C, its violet plume drawn in every frame.
 
 ## Open
 
@@ -160,5 +183,7 @@ The results are below (382.4's tests).
   is here, so iodine crystals in water do not dissolve, and iodine water gives off no vapour.
 - **The headspace's profile.** The gas is one cell's, drawn uniform; a still open beaker's is richer near its crystals
   and leaner at its mouth.
+- **A plume that sinks.** Iodine's vapour is 8.8 times as heavy as air: a cool open vessel's would pour down its side
+  and pool on the bench. Not drawn (Stage 369's), and near the balance the tint is faded by design (§4).
 - **Crystallites in the plume.** Cooled on its mixing line, the vapour would deposit as fine crystals (a smoke), as
   steam's makes fog; not drawn.

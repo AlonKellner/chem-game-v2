@@ -2,7 +2,8 @@
 
 ## Unreleased (2026-12-10, Stage 382; iodine sublimes, and a gas is seen by what it absorbs)
 
-- `docs/TDD_382_IODINE.md`. A behaviour change only where iodine is: no session, record or digest holds it.
+- `docs/TDD_382_IODINE.md`. A behaviour change only where iodine is; every digest moves all the same (a save lists every
+  species of the table), the sessions made again by their readings, none of which moved.
   - **Iodine** (§8): `iodine`, I2(s), and `iodine_vapour`, I2(g), from NIST-JANAF; `iodine_sublimation` the
     equilibrium law, 41 Pa over the crystals at 25 °C, 0.57 kPa at 60 °C (the CRC's 1 and 10 mmHg within 3 %); its
     diffusion in air Takahashi's 0.08 cm²/s. Its crystals in the cabinet, a jar as every solid's.
@@ -10,7 +11,18 @@
     `gas_cm`), the GPU's pass and the truth's alike, the flat drawing too; iodine vapour's from Saiz-Lopez et al.'s
     measured cross-section (`data/optics/iodine_vapour.csv`): a 250 mL beaker of iodine at 60 °C passes a tenth of the
     green its air would, nine tenths of the red: violet.
-  - The shader's budgets written again (8047 lines, 349 functions; each pass some 0.3 % more instructions).
+  - **A coloured gas over a mouth** (§11): what a mouth sends that absorbs tints the plume it rises in, on Stage
+    369's cloud: a second channel of its grid (the mixture's column), a second body ("vapour") whose gas row is what it
+    takes; the GPU's pass and the truth's alike. Over a 250 mL beaker of iodine at 60 °C, a sixth of the green taken
+    over its mouth, a tenth half a metre up. A tint's rows widen with the height (a strong absorber is seen high up,
+    where its plume is wide). R-LIQ-8's row for a coloured gas: what is sent and the mouth's temperature.
+  - **Every plume rises by the mouth's buoyant exchange whole** (a fix to Stage 369): the warm gas it swaps for the
+    room's, its heat and lightness; counted by the gases sent out on net alone, iodine's plume sank. A heavy gas's tint
+    fades in with the plume's net buoyancy over its gross (a sinking plume is not drawn yet).
+  - **The experiment "Iodine sublimes"** (`benches/iodine.json`, no tutorial): a flask of iodine faintly pink at 20 °C
+    turns deep violet stood in a water bath at 80 °C; a warm open beaker beside it sends up its violet plume.
+    Simplifications `iodine_sublimes` and `coloured_gas_drawn` (§20).
+  - The shader's budgets written again (8057 lines, 350 functions).
 
 ## Unreleased (2026-12-09, Stage 369; steam over a mouth, a cloud any vapour, fume or smoke can use)
 

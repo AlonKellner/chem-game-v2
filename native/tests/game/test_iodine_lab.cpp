@@ -7,6 +7,7 @@
 #include "lab/cloud.hpp"
 #include "lab/lab.hpp"
 #include "lab/optics_scene.hpp"
+#include "lab/play.hpp"
 #include "lab/ui.hpp"
 
 #include <doctest/doctest.h>
@@ -14,8 +15,10 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdlib>
+#include <fstream>
 #include <functional>
 #include <memory>
+#include <sstream>
 #include <string>
 #include <vector>
 
@@ -348,4 +351,87 @@ TEST_CASE("iodine: on the screen, at a person's pace, a warm beaker of iodine's 
 			CHECK(truth < 0.9 * none);
 		}
 	}
+}
+
+TEST_CASE("iodine: the experiment, at a person's pace: the burner lit under the bath, the flask of iodine stood in it turns violet as it warms, and the warm beaker beside it sends up its violet plume (Stage 382)") {
+	namespace L = lab::optics_layout;
+	std::ifstream in(std::string(CHEM_REPO_ROOT) + "/data/benches/iodine.json");
+	REQUIRE(static_cast<bool>(in));
+	std::ostringstream text;
+	text << in.rdbuf();
+	std::string why;
+	auto ui = lab::Ui::open(text.str(), why);
+	REQUIRE_MESSAGE(ui != nullptr, why);
+	// a person's pace: a second and a half to read and reach before each gesture, the screen's frames running
+	const auto pause = [&](double seconds) {
+		for (int k = 0; k < static_cast<int>(seconds * 60.0); ++k) {
+			ui->frame(1.0 / 60.0);
+		}
+	};
+	// what the truth shows half way up a vessel's headspace, on its axis (its body: the vessel's, by its item)
+	const auto headspace_green = [&](const std::string &id) {
+		const lab::LabView view = ui->lab().view();
+		const lab::ItemView *v = find(view, id);
+		REQUIRE(v != nullptr);
+		const lab::OpticsScene &scene = ui->optics();
+		const int count = scene.table.empty() ? 0 : static_cast<int>(scene.table[0]);
+		float wx = 0.0f, wy = 0.0f;
+		REQUIRE(ui->locate("item:" + id, wx, wy));
+		int body = -1;
+		float best = 1e9f;
+		for (int b = 0; b < count; ++b) {
+			const float *r = &scene.table[static_cast<size_t>(L::HEADER_VECS + b * L::BODY_VECS + L::RECT) * 4];
+			// (the narrowest vessel whose middle is the item's: a flask stood in a bath shares its middle)
+			const float off = std::fabs(r[0] + 0.5f * r[2] - wx);
+			if (scene.table[static_cast<size_t>(L::HEADER_VECS + b * L::BODY_VECS + L::FORM) * 4] == 0.0f && off < 0.25f * r[2] && r[2] < best) {
+				best = r[2];
+				body = b;
+			}
+		}
+		REQUIRE(body >= 0);
+		const float *r = &scene.table[static_cast<size_t>(L::HEADER_VECS + body * L::BODY_VECS + L::RECT) * 4];
+		return lab::optics_point_truth(scene, r[0] + 0.5 * r[2], r[1] + 0.15 * r[3], 533.0);
+	};
+	pause(1.5);
+	const double cold = headspace_green("flask");
+	std::string missed;
+	REQUIRE_MESSAGE(lab::drag(*ui, "item:burner", "item:bath", missed), missed);
+	pause(1.5);
+	REQUIRE_MESSAGE(lab::tap(*ui, "item:burner", missed), missed);
+	pause(1.0);
+	REQUIRE_MESSAGE(lab::tap(*ui, "valve:burner@0.5", missed), missed);
+	pause(1.5);
+	REQUIRE_MESSAGE(lab::drag(*ui, "item:flask", "item:bath", missed), missed);
+	pause(1.0);
+	REQUIRE_MESSAGE(lab::tap(*ui, "panel:stand", missed), missed);
+	{
+		const lab::LabView view = ui->lab().view();
+		const lab::ItemView *flask = find(view, "flask");
+		REQUIRE(flask != nullptr);
+		CHECK(flask->place == "in");
+	}
+	// the clock sped up ten times for a minute and a half of the lab's, as a person does to watch it warm
+	pause(1.5);
+	REQUIRE_MESSAGE(lab::tap(*ui, "speed:10", missed), missed);
+	int plume_frames = 0;
+	for (int k = 0; k < 9 * 60; ++k) {
+		ui->frame(1.0 / 60.0);
+		const lab::OpticsScene &scene = ui->optics();
+		const int count = scene.table.empty() ? 0 : static_cast<int>(scene.table[0]);
+		for (int b = 0; b < count; ++b) {
+			if (scene.table[static_cast<size_t>(L::HEADER_VECS + b * L::BODY_VECS + L::FORM) * 4] == 5.0f && scene.table[static_cast<size_t>(L::HEADER_VECS + b * L::BODY_VECS + L::MORE) * 4 + 1] == 5.0f) {
+				++plume_frames;
+				break;
+			}
+		}
+	}
+	const lab::LabView view = ui->lab().view();
+	const lab::ItemView *flask = find(view, "flask"), *warm = find(view, "warm");
+	REQUIRE(flask != nullptr);
+	REQUIRE(warm != nullptr);
+	const double hot = headspace_green("flask");
+	MESSAGE("the flask's headspace at 533 nm: " << cold << " at " << 20 << " C, " << hot << " at " << flask->celsius << " C; the warm beaker at " << warm->celsius << " C; a violet plume drawn in " << plume_frames << " of " << 9 * 60 << " frames");
+	CHECK(flask->celsius > 40.0);
+	CHECK(hot < 0.6 * cold);
+	CHECK(plume_frames > 9 * 60 / 2);
 }
