@@ -111,7 +111,7 @@ the save and digest effect.
 | S1 | `activity.electrolyte` | model | γ = 1, or Debye–Hückel only | anytime | world |
 | S2 | `activity.liquids` | model | ideal mixing; every pair miscible | anytime | world |
 | S3 | `activity.born` | model | salts as in water | anytime (verify T dependence) | world |
-| S5 | `conductivity.onsager` | observation | Kohlrausch's limit | anytime | world or meter |
+| S5 | `conductivity.onsager` | process (Stage 402: a circuit's current reads it too, Stage 110) | Kohlrausch's limit | anytime | vessel |
 | V1 | `volume.expansion` | model | 25 °C volumes | anytime, warned of while a vessel is sealed (Stage 370) | world |
 | V2 | `volume.compressibility` | model | incompressible | while no vessel is pressed (Stage 370: not yet a knob; a tube's liquid-full slug needs a pressure without it) | world |
 | V3 | `surface.capillarity` | model (flag) | no pull at a meniscus | anytime | world or tube |
@@ -137,7 +137,7 @@ the save and digest effect.
 | M5 | `exchange.buoyancy` | process | no buoyant exchange at the mouth | anytime | vessel or area |
 | M7 | `mixing.settling` | process | grains settle at once | anytime | vessel |
 | M8 | `mixing.sides` | process | exists today as `held` | anytime | vessel |
-| W1 | `piston.losses` | process | frictionless and slow (reversible) | anytime | vessel |
+| W1 | `piston.losses` | process | frictionless (Stage 402: its drag a thousandth; isothermal with H6, not by a slower hand) | anytime | vessel |
 | W2 | `pump.efficiency` | process | an ideal pump | anytime | item |
 | W3 | `safety.burst` | process | unbreakable glass | anytime | vessel |
 | I1 | `readings` (a–g: error, resolution, lag, glass tolerance, wavelength, a hand's miss, and repeatability noise once T-TOOL-1 adds it) | observation | the truth | anytime | world → per instrument |
