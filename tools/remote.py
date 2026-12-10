@@ -559,24 +559,23 @@ def build_tree(tree, targets, jobs, env):
               + "".join(f" --target {t}" for t in targets), env)
 
 
-def parallel_now(shards, train=None):
-    """(Stage 378) How many of a run's SHARDS (their count) run at once: YIELD_PARALLEL while a train's gate runs or
-    waits (TRAIN() true), else all. A train that cannot be asked (no token, GitHub's error) yields nothing."""
-    if train is None:
-        def train():
-            sys.path.insert(0, os.path.join(ROOT, "tools"))
-            import commit_gate
-            return commit_gate.train_running(commit_gate.gh_api(os.environ.get("GITHUB_REPOSITORY") or repo()))
-    try:
-        busy = train()
-    except Exception as e:
-        print(f"remote: whether a train runs could not be asked ({str(e)[:120]}): every shard at once", flush=True)
-        busy = False
-    n = max(1, shards)
-    if busy and n > YIELD_PARALLEL:
-        print(f"remote: a land train's gate runs or waits: {YIELD_PARALLEL} of the {n} shards at a time", flush=True)
-        return YIELD_PARALLEL
-    return n
+def parallel_now(shards, train=None, others=None):
+    """(Stage 378) How many of a run's SHARDS (their count) run at once while a train's gate runs or waits (TRAIN()
+    true): (Stage 408) what every other run leaves of the runners (commit_gate.share_now; OTHERS() their Linux jobs),
+    YIELD_PARALLEL at most; else all. A train or runners that cannot be asked (no token, GitHub's error) yield nothing."""
+    sys.path.insert(0, os.path.join(ROOT, "tools"))
+    import commit_gate
+    api = None
+    if train is None or others is None:
+        try:
+            api = commit_gate.gh_api(os.environ.get("GITHUB_REPOSITORY") or repo())
+        except Exception as e:
+            print(f"remote: whether a train runs could not be asked ({str(e)[:120]}): every shard at once", flush=True)
+            return max(1, shards)
+    k, why = commit_gate.share_now(shards, api, own_run=os.environ.get("GITHUB_RUN_ID"), most=YIELD_PARALLEL,
+                                   train=train, held=others)
+    print(f"remote: {why}", flush=True)
+    return k
 
 
 def runner_build(os_):
@@ -740,12 +739,14 @@ def runner_collect(d):
 def self_test():
     # (Stage 378) a train's gate under way: a few shards at a time; none, or not to be asked: all
     with contextlib.redirect_stdout(io.StringIO()):
-        assert parallel_now(8, lambda: True) == YIELD_PARALLEL and parallel_now(8, lambda: False) == 8
-        assert parallel_now(2, lambda: True) == 2 and parallel_now(0, lambda: True) == 1
+        none = lambda: (0, {})
+        assert parallel_now(8, lambda: True, none) == YIELD_PARALLEL and parallel_now(8, lambda: False, none) == 8
+        assert parallel_now(2, lambda: True, none) == 2 and parallel_now(0, lambda: True, none) == 1
+        assert parallel_now(8, lambda: True, lambda: (5, {"stage.yml": 5})) == 1  # (Stage 408) the others' share
 
         def refused():
             raise RuntimeError("HTTP 502")
-        assert parallel_now(8, refused) == 8
+        assert parallel_now(8, refused, none) == 8 and parallel_now(8, lambda: True, refused) == 8
     pats = ["demo_record", r"lab_tests\.state\."]
     def t(name, setup=None, required=None):
         props = ([{"name": "FIXTURES_SETUP", "value": [setup]}] if setup else []) + \
