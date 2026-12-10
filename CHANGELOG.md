@@ -1,5 +1,14 @@
 # GAME_SPEC version history
 
+## 0.398.0 (2026-12-10, Stage 398; main's two-hourly sanitizer runs run the cover)
+
+- `docs/TDD_398_SANITIZER_COVER.md`. CI's workflows alone: every digest, record and session is as it was.
+- **verify-main's two-hourly sanitizer runs run the cover of what they reach:** the cheapest entries that between them
+  run every line and branch the others run (Stage 123's `--cover`, impact.yml's cover). The daily backstop and
+  Sunday's uncached run still run every entry.
+- **Why:** each two-hourly run took 400 to 680 runner-minutes. On CI's map and cover, the cover runs 752 of the 2,184
+  entries it holds, and a plan's shards come to 61% of their seconds.
+
 ## 0.397.0 (2026-12-10, Stage 397; a train's CI run starts while its points are checked)
 
 - `docs/TDD_397_EARLY_RUN.md`. Tooling alone: every digest, record and session is as it was.

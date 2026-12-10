@@ -804,6 +804,8 @@ paragraph: a line break inside one reads as a space.
   `added` driver merges, read by no gate, leave a game train's verdict over a tooling land).
 - (Stage 392, `docs/TDD_392_TRAIN_CCACHE.md`) `.github/workflows/gate.yml`'s build step's `at`, "the train's compiler
   cache, its build's alone" and its save `ccache-linux-train-<run>-<attempt>` (a `land/train*` ref's release build).
+- (Stage 398, `docs/TDD_398_SANITIZER_COVER.md`) `.github/workflows/gate.yml`'s input `cover` (the cover fetched, `GATE_ASAN_COVER` at
+  the plan); `verify-main.yml`'s two-hourly runs take it.
 - (Stage 397, `docs/TDD_397_EARLY_RUN.md`) `tools/train.py`'s `push_early`, `cancel_early`, `EARLY`, `LAND_EARLY` (`make_train`'s
   `early`, `prepare`'s `ref`: CI's run on a train's merged tip while its points are checked).
 - (Stage 391, `docs/TDD_391_SANITIZERS_YIELD.md`) `tools/ci.py`'s `SANITIZER_YIELD`, `parallel_of`, `shards`' `parallel=`
