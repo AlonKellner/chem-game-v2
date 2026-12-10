@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.398.3 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.398.5 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -479,6 +479,7 @@ steps, as its stirring; a layer grown under a cell takes that cell's), read wher
 | bubbling | what stirs a surface (§7, Stage 92) | the gas a cell's reactions make stirs nothing as it rises |
 | mixed | a column's layers (its top's bit, §6) | its miscible liquids one layer: two layers merge wherever their liquids mix, whatever their contrast, and none is split by one; liquids that do not mix still part |
 | diffusion | a column's layers and a split vessel's sides (its top's bit) | nothing dissolved crosses between them by diffusion (they still merge, and mix by work) |
+| concentrations | a rate in solution (§7, Stage 386) | the rate at its concentrations: Brønsted and Bjerrum's activity factor 1 (no salt effect) |
 
 A limit changes a rate, never a state: every check holds with any of them (the sweeps draw them at random). A cell's
 bits are saved and digested only where they are set (`ideal`).
@@ -1641,6 +1642,22 @@ acid, with transport in series.
 surface law, stirring and the oxide's dissolution. Stage 23: transport in series with the surface
 step, the driver's order, and every rate measured (`docs/DATA_SOURCES.md`). Stage 87: the solution law, its salt
 effect and catalysts. Stage 91: persulfate oxidising iodide (the iodine clock).
+
+**Instant and inert reactions** (Stage 386, `docs/TDD_386_INSTANT_REACTIONS.md`; the knobs K1 and K6, §13.19). A rated
+reaction may be given to the simulation at another law, the whole bench's, between steps:
+- **Instant**: a fast equilibrium (§8), taken to its affinity's zero every step with the cell's other fast ones in
+  one solve: no rate, no nucleation barrier, no transport limit. A solid made where there is none appears as one lump
+  (X1 holds). P1 checks it, since it is in the fast list.
+- **Inert**: left out of both lists. It never runs, however far from its equilibrium, and P1 does not check it. This
+  is an isolation, for any reaction, a fast one's too (water's vaporisation inert: no boiling, no evaporation).
+- **The lists changed between steps** (`Simulation::retable`, `remap_rated`): each rated reaction's state in each
+  cell (its remainders of extent and of nucleation, its tally) is carried by its id. One made instant or inert leaves
+  its own, and one rated again starts from none. The step's flows of the last step are dropped where the lists
+  change, and nothing else moves: the lists as they were, every remainder as it was, to the bit.
+- **The salt effect off** (K6, a vessel's, the cell's ideal bit `Concentrations`, §4.7): a rate in solution is read
+  at its concentrations, Brønsted and Bjerrum's activity factor 1 (`solution_rate`, `solution_extent`; the lab's
+  "how fast" too). Persulfate and iodide, ions of like charge, in half-molal sodium nitrate meet some ten times slower
+  without it.
 
 ## 8. Phase change
 
@@ -7249,6 +7266,7 @@ lets no water out, a pump with no losses, glass that never bursts.
   | `probe.capacity` | H8 | a massless thermometer: every cell of it (bulb, glass, stem) held off for Heat; it reads what its bulb and its glass touch outside it, by their conductances, its thread where all its mercury at that temperature puts it |
   | `burner.losses` | H9 | a spirit burner's whole heat to the vessel over it: its plume's and its light's conductances added to its edge to the vessel's floor, their own edges held off for Heat (alone, it loses as it does) |
   | `burner.exhaust` | H10 | (Stage 302) its gases cooled to what it heats before they leave: its air's edge's exhaust (§6) its edge to the vessel's floor, or, the vessel's wall massless (H2), its massless wall's edge from its zone to that vessel's column with the most conductance. With H9 too (no_losses, textbook), all but some tenth of what it releases reaches the vessel: what boils its fuel at its wick and warms the burner. What its steam carries as vapour still leaves (the table's 1367 kJ/mol is to liquid water) |
+  | `kinetics.salt_effect` | K6 | (Stage 386) its rates in solution at their concentrations: the activity factor 1 (§7, Instant and inert reactions; the cell's ideal limit `concentrations`, §4.7) |
 
 - (Stage 362, `docs/TDD_362_MODEL_KNOBS.md`; T-KNOB-2, R-KNOB-1) **Model knobs**: what a state *means*, not a rate.
   Three, the ideal solution (`kind` "model", group "model", code S), and (Stage 370, `docs/TDD_370_IDEAL_VOLUMES.md`)
@@ -7261,6 +7279,7 @@ lets no water out, a pump with no losses, glass that never bursts.
   | `activity.born` | S3 | salts in a solvent of other liquids as in water: no Born term at the mixture's dielectric constant (§10, Salts in mixed solvents) |
   | `volume.expansion` | V1 | every liquid at its 25 C volume at every temperature (§10, Ideal volumes): no warm layer over a cold one, no overflow on warming; a mercury thermometer's thread at its 25 C mark (its glass's own growth aside: it reads about 26 C in ice water, 23 C in hot). No liquid is exempt, mercury included (the user, 2026-12-09) |
   | `surface.capillarity` | V3 | no pull at a liquid's end along glass: no capillary rise, no depression of mercury, a meniscus square to the glass |
+  | `kinetics.instant` | K1 | (Stage 386; `kind` "process", acting on the world: the whole bench's, as a model knob is, in the kinetics' group) every crystallization and dissolution instant (the surface law with its solid dissolving at transport's pace or nucleating: 20 salts', ice's and copper oxide's from its hydroxide), a fast equilibrium (§7, Instant and inert reactions) |
 
   A model knob is the whole bench's, never an item's or an area's (refused: `model_knob_bench`; an item's or an
   area's preset leaves them to the bench): an entropy that changed meaning across a pour would fail T2 on an honest
@@ -7286,6 +7305,18 @@ lets no water out, a pump with no losses, glass that never bursts.
   "textbook ideal" holds them too. (V2 is no knob yet: off, a tube's slug full of liquid, a rigid sealed cell with no
   gas, has no pressure but its liquid's squeeze, so the closure overfills it and V2 of §18 fails; the core's
   `IdealParts::compressibility` is made and tested, the lab offers it once a slug has a pressure without it.)
+- (Stage 386, `docs/TDD_386_INSTANT_REACTIONS.md`) **A reaction's own law**, over K1 and its table's: a bench's
+  `"laws": {"<reaction id>": "rated" | "instant" | "inert"}` and the command `law {reaction, law}` (journalled; "table"
+  its table's again, K1's over it). "Rated" holds a crystallization at its rate under K1; a reaction its table makes a
+  fast equilibrium has no rate to hold (`law_has_no_rate`); one of no such id (`no_such_reaction`) and an unknown law
+  are refused. Inert where a vessel holds every species of one of its sides is taken and warned of, naming the
+  vessels ("... held as it is however far from its equilibrium. Set it to \"table\" to undo it"): the user's rule,
+  warn and let the player decide. Saved and digested where set (`laws`, since 386): every law set its table's again
+  is a lab with none. A level's rules hold them as its knobs. On the screen, the settings' kinetics tab has "each
+  reaction's law", a list in the knobs' place: a search typed (each word of its id), a page, a row a reaction
+  (those set first, then the rated, then the fast), pressed in turn rated, instant, inert and its table's again (a
+  fast equilibrium: instant, inert). The presets: "instant equilibrium" holds K1, "ideal solution" K6, "textbook
+  ideal" both.
 - **Where a knob is set**: a bench's `"knobs": {"loss.room": false}` (every item's), an item's own `"knobs"` (over its
   bench's), and the command `knob {id, on, item?}` (journalled). An item's knob is its own, else its bench's, else on.
   What is kept is what differs from on: a bench's only those off; an item's not one on where its bench's is on too (a
@@ -7335,8 +7366,9 @@ lets no water out, a pump with no losses, glass that never bursts.
 - **Shown where it acts**: a sealed vessel whose glass cannot burst says "sealed: its glass unbreakable" in the readout
   and the report's facts in place of the pressure it gives way past.
 - **Convergence**: under each knob that changes a rate (K2-K5), the lab's guided steps read as short ones (§3).
-- **Later**: a bath's set point of its own (H6 at another temperature); the volumes' model knobs (V1-V3) and the
-  instant reactions (K1, K6) (T-KNOB-2); a model knob in an area of the bench (a shadow lab for part of it).
+- **Later**: a bath's set point of its own (H6 at another temperature); V2 (T-KNOB-2); a model knob in an area of the
+  bench (a shadow lab for part of it); the reactions' laws in the author mode's inspector (the settings' list sets them
+  in an open bench).
 
 ### 13.20 The shadow lab: theory beside reality
 

@@ -427,6 +427,9 @@
         "areas": {
           "type": "array"
         },
+        "laws": {
+          "type": "object"
+        },
         "limits": {
           "type": "object"
         },
