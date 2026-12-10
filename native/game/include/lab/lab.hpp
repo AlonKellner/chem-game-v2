@@ -452,6 +452,14 @@ struct LabView {
 		std::map<std::string, bool> knobs;
 	};
 	std::vector<AreaView> areas;
+	// (Stage 386, GAME_SPEC §7 "Instant and inert reactions") each reaction's law where it is set ("rated", "instant",
+	// "inert"), by its id; and the reactions the simulation is given, each as it runs: its id, its law ("rated",
+	// "instant" or "inert") and its table's (what "table" gives it again)
+	std::map<std::string, std::string> laws;
+	struct LawView {
+		std::string id, law, table;
+	};
+	std::vector<LawView> reaction_laws;
 	// the equipment, then the signal parts, in the order they were made (one restored from the trash comes last),
 	// then the parts in the trash (Stage 34: place "trash"; with a circuit, what it holds, their `part.in` its id)
 	std::vector<ItemView> items;

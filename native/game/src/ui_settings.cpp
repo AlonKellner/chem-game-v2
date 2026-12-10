@@ -220,6 +220,11 @@ auto Ui::Impl::rules_taken(const LevelView &level) -> void {
 			}
 			b["areas"] = areas;
 		}
+		if (lab->view().laws.empty()) { // (Stage 386) its reactions' laws, as the lab has them
+			b.erase("laws");
+		} else {
+			b["laws"] = lab->view().laws;
+		}
 		bench = b.dump();
 	}
 	if (level.standing != LevelStanding::Free) {

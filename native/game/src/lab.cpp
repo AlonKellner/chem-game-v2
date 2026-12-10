@@ -109,10 +109,24 @@ std::unique_ptr<Lab> Lab::build(std::string_view bench_json, std::string &why, c
 	}
 	// (Stage 362, GAME_SPEC §13.19 "Model knobs") the bench's model knobs off: its world built, and settled, on their
 	// model's tables (what `knobs` reads below holds them)
-	if (bench.contains("knobs") && bench.at("knobs").is_object()) {
-		const json &k = bench.at("knobs");
+	if (bench.contains("laws")) { // (Stage 386, GAME_SPEC §7) each reaction's law where the bench sets it, as `law` sets it
+		const json &laws = bench.at("laws");
+		for (auto it = laws.is_object() ? laws.begin() : laws.end(); it != laws.end(); ++it) {
+			const std::string bad = "the bench's \"laws\": \"" + it.key() + "\" is no reaction of its tables given \"rated\", \"instant\" or \"inert\"";
+			const std::optional<Lab::Impl::Law> law = it->is_string() ? Lab::Impl::law_of(it->get<std::string>()) : std::nullopt;
+			const auto r = std::find_if(impl->opened_reactions.begin(), impl->opened_reactions.end(), [&](const Reaction &one) { return one.id() == it.key(); });
+			if (!law || r == impl->opened_reactions.end() ||
+				(*law == Lab::Impl::Law::Rated && (r->kinetics().law == chem::Kinetics::Law::Equilibrium || r->kinetics().law == chem::Kinetics::Law::None))) {
+				why = bad;
+				return nullptr;
+			}
+			impl->laws[it.key()] = *law;
+		}
+	}
+	{
+		const json k = bench.contains("knobs") && bench.at("knobs").is_object() ? bench.at("knobs") : json::object();
 		const auto off = [&](const char *id) { return k.contains(id) && k.at(id).is_boolean() && !k.at(id).get<bool>(); };
-		impl->retable(Lab::Impl::ideal_parts(off));
+		impl->retable(Lab::Impl::ideal_parts(off), off(knobs::id_of(knobs::Knob::Instant)));
 	}
 	const SpeciesTable &table = impl->table();
 	World::Builder b(table);
@@ -1132,6 +1146,15 @@ LabView Lab::view() const {
 	out.knobs = std::map<std::string, bool>(m.knobs.begin(), m.knobs.end()); // (Stage 269)
 	for (const Lab::Impl::Area &a : m.areas) { // (Stage 360)
 		out.areas.push_back(LabView::AreaView{ a.col, a.row, a.w, a.h, std::map<std::string, bool>(a.knobs.begin(), a.knobs.end()) });
+	}
+	for (const auto &[id, law] : m.laws) { // (Stage 386)
+		out.laws[id] = Lab::Impl::law_name(law);
+	}
+	for (size_t k = 0; k < m.opened_reactions.size(); ++k) { // (Stage 386) each as it runs: its letter in own_laws
+		const Reaction &r = m.opened_reactions[k];
+		const bool rated = r.kinetics().law != chem::Kinetics::Law::Equilibrium && r.kinetics().law != chem::Kinetics::Law::None;
+		const char letter = k < m.own_laws.size() ? m.own_laws[k] : '.';
+		out.reaction_laws.push_back(LabView::LawView{ std::string(r.id()), letter == 'x' ? "inert" : letter == 'i' || !rated ? "instant" : "rated", rated ? "rated" : "instant" });
 	}
 	out.air_kg_m3 = m.air_density();
 	out.mass_g = now.mass.grams();
