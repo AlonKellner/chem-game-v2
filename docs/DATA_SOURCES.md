@@ -3467,3 +3467,26 @@ own heat capacity, wherever that is positive.
 
 **Pairs with no temperature source** keep their 25 °C values at every temperature
 (`docs/TDD_341_ACTIVITIES_WITH_TEMPERATURE.md`, §7).
+
+## Flocs (Stage 316)
+
+A precipitate's fine grains clump into flocs, which fall in minutes where the grains alone would take a day
+(GAME_SPEC §11, A precipitate's flocs; `lab/flocs.hpp`, `data/flocs.json`).
+
+| What | Value | Source | Held by |
+|---|---|---|---|
+| A metal hydroxide's flocs' fall | iron(III) hydroxide's 0.90 to 1.89 mm/s (1.42 ± 0.30, n 12); aluminium's 0.29 to 1.61 mm/s; 50 and 100 mg/L of the metal brought to pH 4.5 to 6.5 by 2 M NaOH, 30 s at 300 rpm, 30 min at 50 rpm in a 2 L jar, settled about 20 °C in a 65 × 65 mm column, the interface's fastest fall | Guerra, Valenzuela, Rámila and Cattaneo (2022), *Water* 14, 2231, §2.2–2.3, §3.1 and figure 2 | `measured: a metal hydroxide's flocs fall at what Guerra and others measured them to, 20 C` |
+| The floc's cap | 1.9 mm: where the lab's iron(III) hydroxide grains (0.3 µm, 3.65 g/cm³) in a floc of fractal dimension 2.1 fall at iron's mean, 1.42 mm/s (calibrated); aluminium's floc that size falls at 0.82 mm/s, within its range | from the row above | the same |
+| The slow stir's shear | 30 s⁻¹: a 2 L jar's paddle at 50 rpm, the order jar testers' G-against-rpm charts give (design) | — | the same |
+| A floc's fractal dimension | 2.1: reaction-limited cluster aggregation's (design, within Kranenburg's 1 to 3 for natural flocs) | Lin, Lindsay, Weitz, Ball, Klein, Klein and Meakin (1989), *Nature* 339, 360; Kranenburg (1994), *Estuarine, Coastal and Shelf Science* 39, 451 | `flocs: a grain's fall is Stokes' ...` |
+| The cap against stirring | as G^−0.5 past the slow stir's (design) | Parker, Kaufman and Jenkins (1972), *J. Sanit. Eng. Div. ASCE* 98, 79 | `flocs: Smoluchowski's Brownian rate alone ...` |
+| Cohesive grains | finer than some 20 µm stick when they meet; 1 / (1 + (d / 20 µm)⁴) of meetings (design) | Winterwerp and van Kesteren (2004), *Introduction to the physics of cohesive sediment in the marine environment* | the same |
+| Differential settling | a floc falls past its like neighbours at half its speed (design) | Smoluchowski's kernel, π (d/2 + d/2)² Δv | the same |
+| A grain's or floc's fall | w = R g D² / (C1 ν + (0.75 C2 R g D³)^½), C1 18, C2 1.0 (natural grains) | Ferguson and Church (2004), *J. Sedimentary Research* 74, 933 | `flocs: a grain's fall is Stokes' ...` |
+
+Smoluchowski's rates for like flocs: Brownian 8kT/3μ, the shear's (4/3) G d³, the falling's π d² × 0.5 v; a floc of k
+grains gains ½ × sticks × rate × n grains a second (n the liquid's grains a m³); its size d₀ k^(1/D), its excess
+density Δρ₀ (d/d₀)^(D−3) (Kranenburg). It grows to the smaller of the shear's cap and where its flocs fill the liquid,
+φ (d/d₀)^(3−D) = 1 (a gel). Tambo and Watanabe's (1979) floc density function for aluminium flocs and the Jarvis (2004)
+thesis's ferric flocs' fractal dimensions were sought and could not be read (scans; a 403): the fractal dimension is
+design, and the cap is calibrated to the measured fall with it.

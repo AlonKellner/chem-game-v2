@@ -1,0 +1,106 @@
+// A precipitate's flocs (GAME_SPEC §11, A precipitate's flocs; Stage 316): their laws.
+#include "lab/flocs.hpp"
+
+#include "chem/math.hpp"
+#include "lab/flocs_data.hpp"
+#include "nlohmann/json.hpp"
+
+#include <algorithm>
+#include <cmath>
+#include <limits>
+
+namespace lab::flocs {
+
+namespace pm = chem::portable;
+
+namespace {
+constexpr double GRAVITY = 9.80665; // m/s^2, standard
+constexpr double BOLTZMANN = 1.380649e-23; // J/K (SI, exact)
+constexpr double PI = 3.14159265358979323846;
+} // namespace
+
+const Constants &constants() {
+	static const Constants c = [] {
+		Constants o;
+		const nlohmann::json j = nlohmann::json::parse(FLOCS_JSON);
+		const nlohmann::json &f = j.at("floc");
+		o.fractal = f.at("fractal").get<double>();
+		o.cap_m = f.at("cap_um").get<double>() * 1e-6;
+		o.cap_shear_s = f.at("cap_shear_s").get<double>();
+		o.breakup = f.at("breakup").get<double>();
+		o.cohesive_m = f.at("cohesive_um").get<double>() * 1e-6;
+		o.spread = f.at("spread").get<double>();
+		o.c1 = j.at("drag").at("c1").get<double>();
+		o.c2 = j.at("drag").at("c2").get<double>();
+		return o;
+	}();
+	return c;
+}
+
+double fall_m_s(double excess_kg_m3, double diameter_m, double liquid_kg_m3, double viscosity) {
+	if (!(excess_kg_m3 > 0.0) || !(diameter_m > 0.0) || !(liquid_kg_m3 > 0.0) || !(viscosity > 0.0)) {
+		return 0.0;
+	}
+	const Constants &c = constants();
+	const double r = excess_kg_m3 / liquid_kg_m3, nu = viscosity / liquid_kg_m3;
+	return r * GRAVITY * diameter_m * diameter_m / (c.c1 * nu + std::sqrt(0.75 * c.c2 * r * GRAVITY * diameter_m * diameter_m * diameter_m));
+}
+
+double excess_kg_m3(double diameter_m, double grain_m, double grain_excess_kg_m3) {
+	if (!(diameter_m > grain_m) || !(grain_m > 0.0)) {
+		return grain_excess_kg_m3;
+	}
+	return grain_excess_kg_m3 * pm::pow(diameter_m / grain_m, constants().fractal - 3.0);
+}
+
+double sticks(double grain_m) {
+	const double x = std::max(grain_m, 0.0) / constants().cohesive_m;
+	return 1.0 / (1.0 + x * x * x * x);
+}
+
+double cap_m(double shear_s, double grain_m, double grains_share) {
+	const Constants &c = constants();
+	const double shear = shear_s > c.cap_shear_s ? c.cap_m * pm::pow(c.cap_shear_s / shear_s, c.breakup) : c.cap_m;
+	const double gel = grains_share > 0.0 && grain_m > 0.0 ? grain_m * pm::pow(grains_share, -1.0 / (3.0 - c.fractal)) : std::numeric_limits<double>::infinity();
+	return std::max(grain_m, std::min(shear, gel));
+}
+
+double floc_fall_m_s(double floc_m, const Suspension &s) {
+	const double d = std::max(floc_m, s.grain_m);
+	return fall_m_s(excess_kg_m3(d, s.grain_m, s.grain_excess_kg_m3), d, s.liquid_kg_m3, s.viscosity);
+}
+
+double grown_m(double floc_m, double seconds, const Suspension &s) {
+	if (!(s.grain_m > 0.0)) {
+		return 0.0;
+	}
+	const Constants &c = constants();
+	const double grains_share = s.grains_m3 * PI / 6.0 * s.grain_m * s.grain_m * s.grain_m;
+	const double most = cap_m(s.shear_s, s.grain_m, grains_share);
+	double d = std::min(std::max(floc_m, s.grain_m), most); // (past its cap the shear breaks it at once)
+	const double stick = sticks(s.grain_m);
+	if (!(seconds > 0.0) || !(s.grains_m3 > 0.0) || !(stick > 0.0) || !(d < most)) {
+		return d;
+	}
+	const double brownian = 8.0 * BOLTZMANN * s.kelvin / (3.0 * s.viscosity);
+	// grains a floc of k gains a second: Smoluchowski's three rates at its size, half its meetings' with a like floc
+	const auto rate = [&](double k) {
+		const double size = s.grain_m * pm::pow(k, 1.0 / c.fractal);
+		return 0.5 * stick * s.grains_m3 * (brownian + 4.0 / 3.0 * s.shear_s * size * size * size + PI * size * size * c.spread * floc_fall_m_s(size, s));
+	};
+	const double k_most = pm::pow(most / s.grain_m, c.fractal);
+	double k = pm::pow(d / s.grain_m, c.fractal), t = 0.0;
+	for (int i = 0; i < 400 && t < seconds && k < k_most; ++i) {
+		// a midpoint's step, a tenth of k at most
+		const double r0 = rate(k);
+		if (!(r0 > 0.0)) {
+			break;
+		}
+		const double h = std::min(seconds - t, 0.1 * k / r0);
+		k += rate(k + 0.5 * h * r0) * h;
+		t += h;
+	}
+	return std::min(s.grain_m * pm::pow(k, 1.0 / c.fractal), most);
+}
+
+} // namespace lab::flocs
