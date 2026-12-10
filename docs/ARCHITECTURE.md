@@ -793,6 +793,9 @@ paragraph: a line break inside one reads as a space.
   rows merged), `--compare` and `--show` over several; `tools/remote.py`'s `out_name`.
 - (Stage 378, `docs/TDD_378_REMOTE_YIELDS.md`) `tools/remote.py`'s `YIELD_PARALLEL`, `parallel_now` (the build's output
   `parallel`: `.github/workflows/remote.yml`'s shards' `max-parallel`).
+- (Stage 396, `docs/TDD_396_TRAIN_SHAPE.md`) `tools/train_shape.py`: a build's self-tests in a train's and main's gates' shapes
+  (one commit on its branch, no `main`, `tools/ci/gate_env.sh`'s settings); `.github/workflows/gate.yml`'s build step on a
+  branch's commit gate that changes the tooling.
 - (Stage 391, `docs/TDD_391_SANITIZERS_YIELD.md`) `tools/ci.py`'s `SANITIZER_YIELD`, `parallel_of`, `shards`' `parallel=`
   (`.github/workflows/gate.yml`'s build output `parallel`: the shard matrix's `max-parallel`).
 - (Stage 390, `docs/TDD_390_PASS_AT_BOTH_KEYS.md`) `tools/gate_cache.py`'s `key_list`, `read_outside` (`select`: a
