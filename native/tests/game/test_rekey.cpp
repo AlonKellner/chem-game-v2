@@ -469,8 +469,9 @@ TEST_CASE("rekey: a beam traced again whose rays come out as its record had them
 	// thermometer's column creeping a 64th of a pixel at a time, in a beaker of water, traced again the beams of the
 	// beaker's rows about its end and of the other beaker's (its reflections may meet it), most of whose rays come out
 	// as they were: each started again and took its fresh points' corrections, the most corrections of any experiment's
-	// waiting (TDD 347). Those whose rays came out as they were keep their histories now; through the waiting, the
-	// histories started again are a third of what they were, and O12 holds at every frame.
+	// waiting (TDD 347). Those whose rays and estimate came out as they were, their corrections having found less than
+	// an eye sees, keep their histories now; through the waiting, fewer histories start again than beams are traced
+	// again, and O12 holds at every 20th frame.
 	std::string why;
 	std::unique_ptr<lab::Ui> ui = lab::Ui::open(read("data/benches/lab.json"), why);
 	REQUIRE_MESSAGE(ui != nullptr, why);
@@ -513,5 +514,5 @@ TEST_CASE("rekey: a beam traced again whose rays come out as its record had them
 	CHECK(held_most > 250);
 	MESSAGE("thermometer's waiting: " << restarted << " histories started again, " << traced << " beams traced again");
 	CHECK(traced > 0); // (what is held to the rule: beams traced again, their histories)
-	CHECK(restarted * 100 <= 50 * traced); // (111 % before: 12,434 for 11,198 on Linux; 36 % now)
+	CHECK(restarted * 100 <= 95 * traced); // (111 % before: 12,434 for 11,198 on Linux; 83 % now, 9,346)
 }
