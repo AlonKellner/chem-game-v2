@@ -1,7 +1,8 @@
 // Beams kept (Stage 33; GAME_SPEC §12.3, §18: O12): a pixel's beams are traced when what it looks through
 // moves, kept in its record, and read from there. Held here: a kept beam is, value for value, the beam traced
-// afresh, at every frame of the play a host times; the picture is the picture with nothing kept; a change of
-// colour alone traces no beam.
+// afresh, at every frame of the play a host times; the picture is the picture with nothing kept (since Stage 401, to
+// within the noise of a history kept where it would have started again); a change of colour alone traces no beam.
+#include "lab/colour.hpp"
 #include "lab/optics_scene.hpp"
 #include "lab/play.hpp"
 #include "lab/ui.hpp"
@@ -25,6 +26,13 @@ std::string read(const std::string &relative) {
 	return out.str();
 }
 
+double eye_between(const double a[3], const double b[3]) {
+	const auto xyz = [](const double c[3]) {
+		return chem::optics::Xyz{ 0.4124564 * c[0] + 0.3575761 * c[1] + 0.1804375 * c[2], 0.2126729 * c[0] + 0.7151522 * c[1] + 0.0721750 * c[2], 0.0193339 * c[0] + 0.1191920 * c[1] + 0.9503041 * c[2] };
+	};
+	return lab::eye_difference(lab::shown(xyz(a)), lab::shown(xyz(b)));
+}
+
 constexpr int STEP = 8;
 
 } // namespace
@@ -42,7 +50,8 @@ TEST_CASE("kept: through the play, kept beams are the beams traced afresh (O12),
 	afresh.share(false);
 	float flask_x = 0.0f, flask_y = 0.0f;
 	bool placed = false;
-	int64_t held_most = 0, rays_kept = 0, rays_afresh = 0, differing = 0, rays_block = 0, rays_block_own = 0, block_differing = 0;
+	int64_t held_most = 0, rays_kept = 0, rays_afresh = 0, differing = 0, over_one = 0, rays_block = 0, rays_block_own = 0, block_differing = 0;
+	double worst = 0.0;
 	std::unique_ptr<lab::OpticsFrames> shared, own;
 	int frames = 0;
 	for (int i = 0; i < 6000 && play.next(*ui); ++i) {
@@ -86,6 +95,9 @@ TEST_CASE("kept: through the play, kept beams are the beams traced afresh (O12),
 				kept.colour(scene, x, y, a);
 				afresh.colour(scene, x, y, b);
 				differing += a[0] != b[0] || a[1] != b[1] || a[2] != b[2] ? 1 : 0;
+				const double eye = eye_between(a, b);
+				over_one += eye > 1.0 ? 1 : 0;
+				worst = std::max(worst, eye);
 			}
 		}
 		if (o12 != "") {
@@ -94,7 +106,13 @@ TEST_CASE("kept: through the play, kept beams are the beams traced afresh (O12),
 	}
 	CHECK(frames > 100 / sparse());
 	CHECK(held_most > 250); // (a check that held nothing checked nothing; the glass at a quarter of its old area at the bench's half scale, Stage 134)
-	CHECK(differing == 0);
+	// (Stage 401) the picture with beams kept is the picture with none kept, but where a beam held through a change of what
+	// lies where it looks, its rays parting, kept its pixel's history (its estimate bit for bit as it was, what its
+	// corrections found under what an eye sees: TDD 401 §3): there the pixel's points are those it had, not fresh ones.
+	// The noise between two histories of one estimate, far from visible (on Linux: 368 samples not the same bits, 54 over
+	// 1, the worst 1.9; the same bits before)
+	MESSAGE("the picture kept and with none kept: " << differing << " samples not the same bits, " << over_one << " over 1 on the eye metric, the worst " << worst);
+	CHECK(worst < 0.5 * lab::EYE_VISIBLE);
 	// (while things move, a pixel's beams are traced again at every frame, kept or not: what keeping saves there
 	// is the pixels still settling beside what moves)
 	MESSAGE("rays followed through the play: " << rays_kept << " with beams kept, " << rays_afresh << " with none");
