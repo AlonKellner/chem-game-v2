@@ -111,6 +111,13 @@
             "ring": {
               "description": "whether a ring stopped it",
               "type": "boolean"
+            },
+            "until": {
+              "description": "(Stage 404) what it watched for: it ended where they first all held",
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/run_s_watch"
+              }
             }
           },
           "required": [
@@ -373,6 +380,45 @@
           "additionalProperties": false
         }
       ]
+    },
+    "run_s_watch": {
+      "type": "object",
+      "description": "a run's watch",
+      "properties": {
+        "item": {
+          "description": "the item read",
+          "type": "string"
+        },
+        "what": {
+          "description": "what of it: celsius, a volume, or a species' id",
+          "type": "string"
+        },
+        "measure": {
+          "description": "a species' measure: g, count, size, purity",
+          "type": "string"
+        },
+        "op": {
+          "description": "lab::Comparison::Op: 0 above, 1 below, 2 at least, 3 at most, 4 reaches, 5 between, 6 outside",
+          "type": "integer"
+        },
+        "a": {
+          "description": "the value",
+          "type": "number"
+        },
+        "b": {
+          "description": "the second value (between, outside)",
+          "type": "number"
+        }
+      },
+      "required": [
+        "item",
+        "what",
+        "measure",
+        "op",
+        "a",
+        "b"
+      ],
+      "additionalProperties": false
     },
     "screen_s_work": {
       "type": "object",

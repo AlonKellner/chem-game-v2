@@ -587,6 +587,7 @@ public:
 		int64_t longest = INT64_MAX;
 		bool whole = false;
 		int64_t most_steps = INT64_MAX;
+		std::vector<Watch> until; // (Stage 404) the run ends where these first all hold, its steps cut to land there
 	};
 	bool run(int64_t ticks, std::string &why, const RunOptions &options, int64_t *done = nullptr);
 	bool run(int64_t ticks, std::string &why) { return run(ticks, why, RunOptions{}); }
