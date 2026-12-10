@@ -791,6 +791,8 @@ paragraph: a line break inside one reads as a space.
   rows merged), `--compare` and `--show` over several; `tools/remote.py`'s `out_name`.
 - (Stage 378, `docs/TDD_378_REMOTE_YIELDS.md`) `tools/remote.py`'s `YIELD_PARALLEL`, `parallel_now` (the build's output
   `parallel`: `.github/workflows/remote.yml`'s shards' `max-parallel`).
+- (Stage 391, `docs/TDD_391_SANITIZERS_YIELD.md`) `tools/ci.py`'s `SANITIZER_YIELD`, `parallel_of`, `shards`' `parallel=`
+  (`.github/workflows/gate.yml`'s build output `parallel`: the shard matrix's `max-parallel`).
 - (Stage 212) `workflows/smoke.yml` (the game on Windows and Linux, never a gate: the engine-free build and
   `tools/ci/smoke.txt`'s entries and the demo on Windows; the Godot extension and suite on Windows and Linux),
   `actions/setup-linux`'s `libcxx`; `game/src/os_windows.hpp`/`.cpp` (Windows's threads and their CPU time behind plain
