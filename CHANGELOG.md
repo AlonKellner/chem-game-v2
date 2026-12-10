@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-09, Stage 362; model knobs: the ideal solution)
+## 0.379.2 (2026-12-09, Stage 362; model knobs: the ideal solution)
 
 - `docs/TDD_362_MODEL_KNOBS.md` (GAME_SPEC §10 Ideal solutions, §13.19 Model knobs; the roadmap's T-KNOB-2 part 1,
   R-KNOB-1, R-KNOB-2). **Three model knobs**:
