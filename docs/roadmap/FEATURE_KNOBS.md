@@ -124,12 +124,12 @@ the save and digest effect.
 | H7 | `stir.heat` | process | mixing without heat | anytime | vessel |
 | H8 | `probe.capacity` | process | massless thermometer | anytime | item |
 | H9 | `burner.losses` | process | all the heat to the vessel | anytime | item |
-| K1 | `reaction.<id>.law` | process | instant (a fast equilibrium) or inert | anytime | world, per reaction |
+| K1 | `kinetics.instant` and `reaction.<id>.law` | process | instant (a fast equilibrium) or inert (Stage 386: one knob, the bench's, for every crystallization and dissolution; each reaction's law over it, the `law` command) | anytime | world, per reaction |
 | K2 | `kinetics.transport` | process | infinite transport (reaction-controlled) | anytime | vessel |
 | K3 | `kinetics.nucleation` | process | no barrier, or none (seeded growth only) | anytime | vessel |
 | K4 | `kinetics.secondary` | process | stirring breeds no crystals | anytime | vessel |
 | K5 | `kinetics.bubbling` | process | a cell's own gas stirs nothing | anytime | vessel |
-| K6 | `kinetics.salt_effect` | process | rate activity factor 1 | anytime | world or vessel |
+| K6 | `kinetics.salt_effect` | process | rate activity factor 1 (Stage 386: a vessel's, as H1-M8 are) | anytime | world or vessel |
 | M1 | `mixing.column` | process | well mixed (one miscible layer) | anytime | vessel |
 | M2 | `mixing.diffusion` | process | no Fick exchange between layers | anytime | vessel |
 | M3 | `mixing.jet` | process | a pour lands as a layer | anytime | vessel |
