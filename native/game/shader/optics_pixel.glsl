@@ -8864,9 +8864,14 @@ PixelState step_pixel(Path q, PixelState s, vec2 p, int frame, float scale) {
 				// corrections found was found along the rays it had, and kept by the drift rule (a small change of its
 				// estimate, a frame at a time) they stood over its new estimate, its history settled, and nothing asked
 				// for more: a slowly lowered pile left its old shape behind (the user's ghost, docs/TDD_77_GHOST.md).
-				// (Stage 377) Not one traced again whose rays came out as they were (what changed was on rows they pass, and
-				// not where they go: a thermometer's column creeping beside them in its beaker, a heap they pass over)
-				bool rays_moved = both && !beam_held && !beam_same;
+				// (Stage 377) Not one traced again whose rays came out as they were and brought what they brought (what changed
+				// was on rows they pass, and not where they go: a thermometer's column creeping beside them in its beaker, a
+				// heap they pass over), and what its corrections found beyond its estimate less than an eye sees: that stands as
+				// it was. (Not one whose corrections found what its beam does not, a thin line across it: their own rays, not
+				// its beam's, may have crossed what changed, and kept, it stood visibly apart from the truth in Le Chatelier's
+				// tubes; nor one whose estimate moved, the colour along its rays changed: TDD 377 §5.)
+				bool same_now = beam_same && prox.x == now.x && prox.y == now.y && prox.z == now.z && apart(prox, prox + d) < 1.0;
+				bool rays_moved = both && !beam_held && !same_now;
 				if (s.key.z == q.key.z && points > 0.0) {
 					float moved = apart(prox, now);
 					drift = drift + moved;
