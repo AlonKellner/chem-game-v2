@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-09, Stage 370; model knobs: the ideal volumes)
+## 0.380.1 (2026-12-09, Stage 370; model knobs: the ideal volumes)
 
 - `docs/TDD_370_IDEAL_VOLUMES.md` (GAME_SPEC §10 Ideal volumes, §13.19 Model knobs; the roadmap's T-KNOB-2 part 2,
   R-KNOB-1). **Two model knobs more**, the whole bench's as S1-S3 are:
