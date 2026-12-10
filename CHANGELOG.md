@@ -1,5 +1,18 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-10, Stage 401; a beam held through a change keeps its history)
+
+- `docs/TDD_401_HELD_PARTS_KEPT.md` (GAME_SPEC §12.2, §19, R-GPU-5; T-GPU-5). Fizz's waiting frames, the slowest
+  of the census's after Stage 377:
+  - **Where they go**: in pairs. At the lab's step (every other frame) its full pass reads some 9,000 pixels again
+    (7.2 ms); at the frame after, those whose histories started again take their first corrections at once (17 ms,
+    ungoverned). The step's frame, some 14.5 ms with the governor, is what the governor does not hold. What changes is
+    the picture's own: the flask's malachite dissolving and its solution turning blue at every step.
+  - **The change**: a pixel whose kept beams are read, held through a change off the rows they pass (Stage 248, its
+    rays parting), keeps its history by Stage 377's rule (its estimate bit for bit as it was, its corrections' finding
+    under what an eye sees). Thermometer's restarts a frame 32 → 20, its corrections 1,757 → 1,335 (the CPU's census);
+    no pixel visible against main in 13 plays, and the truth finds 229 of the pixels that moved nearer it, 146 farther.
+
 ## 0.398.5 (2026-12-10, Stage 377; a beam traced again as it was keeps its history)
 
 - `docs/TDD_377_SAME_RAYS_KEPT.md` (GAME_SPEC §12.2, §19, R-GPU-5; T-GPU-5). TDD 347's open question: why

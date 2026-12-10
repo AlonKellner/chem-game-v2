@@ -514,5 +514,7 @@ TEST_CASE("rekey: a beam traced again whose rays come out as its record had them
 	CHECK(held_most > 250);
 	MESSAGE("thermometer's waiting: " << restarted << " histories started again, " << traced << " beams traced again");
 	CHECK(traced > 0); // (what is held to the rule: beams traced again, their histories)
-	CHECK(restarted * 100 <= 95 * traced); // (111 % before: 12,434 for 11,198 on Linux; 83 % now, 9,346)
+	// (111 % before: 12,434 for 11,198 on Linux; 83 % with Stage 377, 9,346; 52 % with Stage 401, 5,830: its water's
+	// surface, whose beams part, held through the change and read, keeps its histories by the same rule)
+	CHECK(restarted * 100 <= 60 * traced);
 }
