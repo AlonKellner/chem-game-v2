@@ -72,7 +72,11 @@ void add_air(World::Builder &b, CellId cell, double n) {
 
 } // namespace
 
-TEST_CASE("measured: iodine's vapour pressure over its crystals is JANAF's and the CRC's, 41 Pa at 25 C; its vapour diffuses in air as Takahashi measured (Stage 382)") {
+TEST_CASE("measured: iodine's vapour pressure over its crystals is JANAF's and the CRC's, 41 Pa at 25 C; its vapour diffuses in air as Takahashi measured; its crystals as dense as the CRC's (Stage 382)") {
+	// the CRC Handbook's density of iodine's crystals, 4.933 g/cm3
+	const SpeciesDef &crystal = builtin_species().species(builtin::iodine);
+	REQUIRE(crystal.molar_volume > 0.0);
+	CHECK(static_cast<double>(builtin_species().molar_mass_ug(builtin::iodine)) * 1e-9 / crystal.molar_volume == doctest::Approx(4933.0).scale(0.0).epsilon(1e-4));
 	// NIST-JANAF I-027's dfG of I2(g) over I2(cr), the reference state: p = 1 bar e^(-dfG / RT)
 	for (const auto &[kelvin, dfg] : { std::pair{ 298.15, 19325.0 }, std::pair{ 300.0, 19058.0 }, std::pair{ 350.0, 11910.0 } }) {
 		CAPTURE(kelvin);
