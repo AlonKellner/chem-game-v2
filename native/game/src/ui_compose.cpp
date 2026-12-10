@@ -352,6 +352,13 @@ auto Ui::Impl::compose() -> void {
 				body.side = side_of(i);
 			}
 			body.vortex = static_cast<float>(v.vortex); // a stirred liquid's (Stage 32)
+			if (const glass::Vessel *g = glass_of(v); g != nullptr && i < supply_base && !in_hand && !body.flipped && body.angle == 0.0f && v.outside_k > 0.0) {
+				// (Stage 380, GAME_SPEC §12.5 Heat shimmer) its outside as a source of heat: its sides' boundary layer and its
+				// plume, from what its rings gave the room's air
+				const double rise = std::min(0.05, 0.25 * g->height);
+				const shimmer::Wall wall{ g->height * 1e-2, g->widest() * 1e-2, g->radius_outside(rise) * 1e-2, g->radius_outside(g->height - rise) * 1e-2, v.outside_k, v.outside_air_w + v.floor_air_w };
+				body.shimmer = shimmer::of_wall(wall, view.room_celsius + 273.15).slots();
+			}
 			if (v.plume_extinction > 0.0 && !v.plume_rod.empty()) { // (Stage 159) its plume about the rod that makes it
 				const int rod = item_index(v.plume_rod);
 				if (rod >= 0 && rod < supply_base) {

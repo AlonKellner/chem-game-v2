@@ -94,7 +94,7 @@ Liquid of(const chem::SpeciesTable &table, const chem::CellState &cell, double k
 		pull += weight * (own != dry().end() ? own->second : wetted);
 		whole += weight;
 	}
-	out.dry_cos = whole > 0.0 ? std::min(std::max(pull / whole, -1.0), 1.0) : out.wall_cos;
+	out.dry_cos = !table.solution().capillarity ? 0.0 : whole > 0.0 ? std::min(std::max(pull / whole, -1.0), 1.0) : out.wall_cos; // (Stage 370, V3: square to the glass)
 	return out;
 }
 

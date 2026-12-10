@@ -4,6 +4,7 @@
 // law; its plume carries heat into the room's air, its light a share of what it burns to the room, and the vessel over
 // it takes Sibulkin's stagnation-point heat. A match is power into the zone from the mains for a second.
 #include "lab_impl.hpp"
+#include "lab/walls.hpp"
 
 namespace lab {
 
@@ -43,6 +44,49 @@ auto Lab::Impl::vessel_w(const Item &burner) const -> double {
 		}
 	}
 	return w;
+}
+
+auto Lab::Impl::outside_air(const Item &x) const -> std::array<double, 3> {
+	// each ring's loss to the room (its edge's), its convection's share of it: its film's coefficient against its film's and
+	// its radiation's together, at its own temperature (outside_of's, Stage 53); its sides' mean temperature by their areas
+	if (x.rings.empty() || x.outside.size() != x.rings.size() || x.retired || world().meta(x.cell).frozen) {
+		return { 0.0, 0.0, 0.0 };
+	}
+	const glass::Vessel *g = glass::find(x.glassware, x.nominal_ml);
+	if (g == nullptr) {
+		return { 0.0, 0.0, 0.0 };
+	}
+	const std::vector<walls::Ring> &rings = shape_of(g).rings;
+	const SpeciesDef *wall = nullptr;
+	for (size_t s = 0; s < world().snapshot_cell(x.rings.front()).amount.size() && wall == nullptr; ++s) {
+		const SpeciesDef &def = table().species(SpeciesId{ static_cast<int32_t>(s) });
+		wall = def.wall && world().snapshot_cell(x.rings.front()).amount[s] > 0 ? &def : nullptr;
+	}
+	const double room_k = world().meta(room).reservoir_temperature;
+	if (wall == nullptr || rings.size() != x.rings.size() || !(room_k > 0.0)) {
+		return { 0.0, 0.0, 0.0 };
+	}
+	double sides_w = 0.0, floor_w = 0.0, side_k = 0.0, side_cm2 = 0.0;
+	for (size_t k = 0; k < rings.size(); ++k) {
+		double ring_k = 0.0;
+		sim->temperature(x.rings[k], ring_k);
+		if (!(ring_k > 0.0)) {
+			continue;
+		}
+		const walls::Ring &r = rings[k];
+		const double rad = walls::radiation(walls::emittance(wall->id, ring_k), ring_k, room_k);
+		const double side = walls::into_air(g->height * 1e-2, ring_k, room_k), base = walls::under_disc(2.0 * std::sqrt(r.base_cm2 / PI) * 1e-2, ring_k, room_k);
+		const double side_cm2_k = std::max(r.outside_cm2 - r.base_cm2, 0.0);
+		const double all = side_cm2_k * (side + rad) + r.base_cm2 * (base + rad);
+		if (all > 0.0) {
+			const double w = edge_w(x.outside[k], x.rings[k]);
+			sides_w += w * side_cm2_k * side / all;
+			floor_w += w * r.base_cm2 * base / all;
+		}
+		side_k += side_cm2_k * ring_k;
+		side_cm2 += side_cm2_k;
+	}
+	return { sides_w, floor_w, side_cm2 > 0.0 ? side_k / side_cm2 : 0.0 };
 }
 
 auto Lab::Impl::released_w(CellId cell) const -> double {

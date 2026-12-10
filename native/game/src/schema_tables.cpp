@@ -1102,7 +1102,7 @@ const Object &knobs_catalogue() {
 			K("id", STRING).req().d("its id, as a bench's knobs name it"),
 			K("code", STRING).req().d("its code in the design's catalogue (docs/roadmap/FEATURE_KNOBS.md)"),
 			K("kind", STRING).req().words({ "process", "model", "observation" }).d("what it changes: a rate, what a state means, what is read"),
-			K("when", STRING).req().words({ "anytime", "open", "build" }).d("when it may change: any time, while no vessel is sealed, as a bench is built"),
+			K("when", STRING).req().words({ "anytime", "warns", "open", "build" }).d("when it may change: any time; any time, a warning naming each vessel whose temperature it moves (Stage 370); while no vessel is sealed; as a bench is built"),
 			K("acts_on", STRING).req().d("the kind of item it acts on"),
 			K("label", STRING).req().d("its name on the screen"),
 			K("off", STRING).req().d("what off means: its ideal limit"),
