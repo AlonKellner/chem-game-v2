@@ -1,5 +1,14 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-10, Stage 406; a Linux runner's packages installed again where its mirror's index is empty)
+
+- `docs/TDD_406_APT_RETRIED.md` (T-DEV; the dev-cycle KPI). Three times on 2026-12-10 a runner's `apt-get update`
+  exited 0 with an empty index and every package was "Unable to locate" (exit 100): main 0ca706773's
+  verification shard, main's sanitizer shard at 010cd2115, a remote check of Stage 399. Each lost a job and a gate
+  run. `tools/ci/apt_install.sh` (setup-linux, determinism.yml, impact.yml's llvm) reads the index afresh and tries
+  again, three tries 15 s apart; ctest `apt_install_self_test` plays a fake apt with a mirror empty once, twice and
+  every time. No digest, record or session moves.
+
 ## 0.402.0 (2026-12-10, Stage 402; a frictionless plunger, conductivity at Kohlrausch's limit)
 
 - `docs/TDD_402_PLUNGER_IONS.md` (GAME_SPEC §13.19, §4.7; the roadmap's T-KNOB-2 part 4, R-KNOB-1). **Two knobs

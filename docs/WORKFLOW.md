@@ -474,7 +474,9 @@ re-recorded). Everything else that is long goes to GitHub's runners.
 (Stages 191–192, the redesign's T-DEV-7 and T-DEV-8; `docs/TDD_191_CI_BRINGUP.md`, `docs/TDD_192_CI_SHADOW.md`.)
 Every gate but the GPU's runs on GitHub's runners. (Stage 193) **A land waits for CI's full gate** on its pre-land's
 merge ("Landing" above); a push's commit gate is CI's too (`make gate` before a commit stays: it is a minute here,
-CI's twenty).
+CI's twenty). (Stage 406) A Linux runner's packages go through `tools/ci/apt_install.sh` (setup-linux, the
+determinism probe, impact's llvm): where the runner's mirror leaves an empty index, every package is "Unable to
+locate" and the job is lost, so the index is read afresh and the install tried again, three tries 15 s apart.
 
 | When | Workflow | The check | What |
 |---|---|---|---|
