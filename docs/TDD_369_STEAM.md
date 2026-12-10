@@ -19,7 +19,7 @@ or session moves: what a mouth sends is read from the state each frame.
 | 369.6 | Docs, the roadmap's rows for the next stages | Done |
 | 369.7 | The user's first look (2026-12-09): too faint; the droplets from a measured scaling | Done |
 | 369.8 | The user's look (2026-12-10): "an infinite vertical cone": one plume with all the heat that rises (`lab::plume`) | Done |
-| 369.9 | The user's look and sign-off | Awaiting |
+| 369.9 | The user's sign-off (2026-12-10: "Let's just land it, and make better judgement as we add more smoke like features in the next stages") | Done |
 
 ## 1. What a mouth sends out
 
