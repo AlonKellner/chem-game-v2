@@ -328,18 +328,20 @@ double order_of(const Kinetics &kinetics, SpeciesId species) {
 
 } // namespace
 
-double solution_rate(const SpeciesTable &table, const CellState &cell, const Kinetics &kinetics, double temperature) {
+double solution_rate(const SpeciesTable &table, const CellState &cell, const Kinetics &kinetics, double temperature, bool salt_effect) {
 	const double liquid = liquid_quanta(table, cell);
 	if (!(liquid > 0.0) || !(temperature > 0.0)) {
 		return 0.0;
 	}
-	const double rest = solution_rate_without(cell, kinetics, temperature, liquid, kinetics.in) * exp(rate_activity(table, cell, kinetics, temperature));
+	// (Stage 386, K6 off: no salt effect, its activity factor 1)
+	const double rest = solution_rate_without(cell, kinetics, temperature, liquid, kinetics.in) * (salt_effect ? exp(rate_activity(table, cell, kinetics, temperature)) : 1.0);
 	const double n = order_of(kinetics, kinetics.in);
 	const double m = static_cast<double>(cell.amount[static_cast<size_t>(kinetics.in.index)]) / (liquid * WATER_KG_PER_MOL);
 	return rest * (n == 1.0 ? m : pow(m, n));
 }
 
-double solution_extent(const SpeciesTable &table, const CellState &cell, const Kinetics &kinetics, int32_t nu, double rt, double factor, bool forward, double seconds) {
+double solution_extent(const SpeciesTable &table, const CellState &cell, const Kinetics &kinetics, int32_t nu, double rt, double factor, bool forward, double seconds,
+		bool salt_effect) {
 	const double liquid = liquid_quanta(table, cell);
 	if (!(liquid > 0.0) || nu <= 0) {
 		return 0.0;
@@ -349,7 +351,7 @@ double solution_extent(const SpeciesTable &table, const CellState &cell, const K
 	const double m = static_cast<double>(cell.amount[static_cast<size_t>(kinetics.in.index)]) / per;
 	const double n = order_of(kinetics, kinetics.in);
 	// k', mol/kg/s per m^n: the activities as they are at the step's start (Brønsted and Bjerrum's salt effect)
-	const double held = solution_rate_without(cell, kinetics, temperature, liquid, kinetics.in) * exp(rate_activity(table, cell, kinetics, temperature)) * factor;
+	const double held = solution_rate_without(cell, kinetics, temperature, liquid, kinetics.in) * (salt_effect ? exp(rate_activity(table, cell, kinetics, temperature)) : 1.0) * factor;
 	if (!forward) {
 		return held * (n == 1.0 ? m : pow(m, n)) * seconds * per;
 	}
@@ -684,7 +686,8 @@ bool Simulation::rate_driver(CellId cell, size_t r, bool &forward, double &drive
 	if (kinetics.law == Kinetics::Law::Solution) {
 		const double liquid = liquid_quanta(table, state);
 		if (liquid > 0.0) {
-			driver = solution_rate_without(state, kinetics, probe.temperature(), liquid, kinetics.in) * exp(rate_activity(table, state, kinetics, probe.temperature())) * factor;
+			const bool salted = (world_.meta(cell).ideal & ideal_bit(Ideal::Concentrations)) == 0; // (Stage 386, K6)
+			driver = solution_rate_without(state, kinetics, probe.temperature(), liquid, kinetics.in) * (salted ? exp(rate_activity(table, state, kinetics, probe.temperature())) : 1.0) * factor;
 			if (!forward) { // (made, not used up: nothing of it is integrated)
 				const double m = static_cast<double>(state.amount[in]) / (liquid * WATER_KG_PER_MOL), n = order_of(kinetics, kinetics.in);
 				driver *= n == 1.0 ? m : pow(m, n);
@@ -895,7 +898,8 @@ void Simulation::react(bool again) {
 			double wanted = 0.0; // quanta of extent, in the direction of the affinity
 			int64_t born = 0; // new particles: (Stage 125) a count, their own mass nought to a quantum
 			if (kinetics.law == Kinetics::Law::Solution) {
-				wanted = solution_extent(table, rs, kinetics, -reaction.nu(kinetics.in), rt, factor, forward, step_seconds_);
+				wanted = solution_extent(table, rs, kinetics, -reaction.nu(kinetics.in), rt, factor, forward, step_seconds_,
+						(world_.meta(cell).ideal & ideal_bit(Ideal::Concentrations)) == 0); // (Stage 386, K6)
 			} else if (kinetics.law == Kinetics::Law::Gas) { // (Stage 108) among the cell's gases, at its pressure
 				const double pressure = rth.pressure > 0.0 ? rth.pressure : world_.room_pressure();
 				wanted = gas_extent(table, rs, kinetics, -reaction.nu(kinetics.in), rp.temperature(), pressure, factor, forward, step_seconds_);

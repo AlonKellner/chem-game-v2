@@ -133,3 +133,60 @@ TEST_CASE("instant reactions: the lists changed between steps carry each rated r
 		REQUIRE_MESSAGE(v.empty(), (v.empty() ? std::string() : v.front()));
 	}
 }
+
+namespace {
+
+// two kilograms of water at 25 C side by side, each with potassium persulfate at 0.01 mol/kg and potassium iodide at
+// 0.02, in sodium nitrate at 0.5 (the salt that speeds two like ions' meeting); the second's rates read at ideal
+// concentrations (K6) when `ideal`
+Simulation iodine_clock(bool ideal) {
+	World::Builder b(builtin_species());
+	for (int c = 0; c < 2; ++c) {
+		const CellId cell = b.add_cell(c == 0 ? "real" : "ideal");
+		b.set_amount(cell, builtin::water, Amount{ quanta(1.0 / 0.018015) });
+		b.set_amount(cell, builtin::persulfate_ion, Amount{ quanta(0.01) });
+		b.set_amount(cell, builtin::iodide_ion, Amount{ quanta(0.02) });
+		b.set_amount(cell, builtin::potassium_ion, Amount{ quanta(0.04) });
+		b.set_amount(cell, builtin::sodium_ion, Amount{ quanta(0.5) });
+		b.set_amount(cell, builtin::nitrate_ion, Amount{ quanta(0.5) });
+		b.set_temperature(cell, 298.15);
+		if (c == 1 && ideal) {
+			b.set_ideal(cell, ideal_bit(Ideal::Concentrations));
+		}
+	}
+	std::string why;
+	std::optional<World> world = b.build(&why);
+	REQUIRE_MESSAGE(world.has_value(), why);
+	return Simulation(std::move(*world), laws({}));
+}
+
+int64_t persulfate(const Simulation &sim, int c) {
+	return sim.world().snapshot_cell(CellId{ c }).amount[static_cast<size_t>(builtin::persulfate_ion.index)];
+}
+
+} // namespace
+
+TEST_CASE("instant reactions: K6, a vessel's rates in solution read at its concentrations: persulfate and iodide, two like ions, meet slower without the salt's help, a vessel beside it as it was; the rate's form is the same but for the activity factor (Stage 386)") {
+	const Reaction &clock = builtin_reactions()[builtin::reaction::persulfate_iodide];
+	Simulation sim = iodine_clock(true);
+	const CellState &cell = sim.world().snapshot_cell(CellId{ 0 });
+	const double salted = solution_rate(builtin_species(), cell, clock.kinetics(), 298.15), plain = solution_rate(builtin_species(), cell, clock.kinetics(), 298.15, false);
+	CHECK(plain > 0.0);
+	CHECK(salted / plain == doctest::Approx(std::exp(rate_activity(builtin_species(), cell, clock.kinetics(), 298.15))).epsilon(1e-12));
+	CHECK(salted > 2.0 * plain); // (Brønsted: two ions of charge -2 and -1 in half-molal salt)
+	Simulation same = iodine_clock(false);
+	const int64_t start = persulfate(sim, 0);
+	for (int i = 0; i < 20; ++i) {
+		for (Simulation *s : { &sim, &same }) {
+			const StepTrace trace = s->step();
+			const Violations v = check_all(builtin_species(), trace, s->equilibria());
+			REQUIRE_MESSAGE(v.empty(), (v.empty() ? std::string() : v.front()));
+		}
+	}
+	const int64_t real = start - persulfate(sim, 0), ideal = start - persulfate(sim, 1);
+	MESSAGE("persulfate used in 20 steps: real " << real << " quanta, at ideal concentrations " << ideal);
+	CHECK(ideal > 0);
+	CHECK(real > 2 * ideal);
+	CHECK(persulfate(sim, 0) == persulfate(same, 0)); // (the bit is the vessel's: its neighbour as it was)
+	CHECK(persulfate(same, 1) == persulfate(same, 0));
+}

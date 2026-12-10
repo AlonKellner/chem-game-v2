@@ -84,7 +84,7 @@ std::string limit_of(const SpeciesTable &table, const World &world, CellId cell,
 		return text_of("among gases, %.3g mol/s", burns) + text_of(" at %.0f C", kelvin - 273.15) + (burns < 1e-12 ? std::string(": too cold to burn") : std::string());
 	}
 	if (k.law == Kinetics::Law::Solution) { // (Stage 87) in solution: what its rate goes with, and what catalyses it
-		std::string says = text_of("in solution, %.3g mol/kg/s: ", chem::solution_rate(table, state, k, kelvin) * f);
+		std::string says = text_of("in solution, %.3g mol/kg/s: ", chem::solution_rate(table, state, k, kelvin, (world.meta(cell).ideal & chem::ideal_bit(chem::Ideal::Concentrations)) == 0) * f); // (Stage 386, K6)
 		std::string catalysts;
 		for (int32_t o = 0; o < k.order_count; ++o) {
 			const RateOrder &order = k.orders[static_cast<size_t>(o)];
