@@ -91,7 +91,27 @@ double Stated::uncertainty() const {
 	return std::sqrt(error * error / 3.0 + resolution * resolution / 12.0); // (GUM type B, JCGM 100:2008 4.3.7, F.2.2.1)
 }
 
+namespace {
+std::optional<Stated> stated_made(const LabView &view, const Quantity &q, double reading);
+}
+
+// (Stage 405, GAME_SPEC §13.19 "The readings' knobs") what an instrument states, its parts nought where its item's
+// knobs make them so: its error where its offsets are (I1a; a glass's where its tolerance is, I1d), its resolution
+// where its every digit is (I1b)
 std::optional<Stated> stated(const LabView &view, const Quantity &q, double reading) {
+	std::optional<Stated> s = stated_made(view, q, reading);
+	// (a colorimeter's and a mercury thermometer's are an eye's, not an instrument's: as they are)
+	const ItemView *v = s && s->instrument != "colorimeter" && s->instrument != "mercury thermometer" ? find_item(view, q.item) : nullptr;
+	if (v != nullptr) {
+		const bool glass = s->instrument.find("'s scale") != std::string::npos || s->instrument.find("'s marks") != std::string::npos;
+		s->error = (glass ? v->glass_true : v->read_true) ? 0.0 : s->error;
+		s->resolution = v->read_exact ? 0.0 : s->resolution;
+	}
+	return s;
+}
+
+namespace {
+std::optional<Stated> stated_made(const LabView &view, const Quantity &q, double reading) {
 	const double x = std::fabs(reading);
 	// an error that is a share of the truth, `share` of it, stated from a reading to `r`: wide enough for any truth
 	// that reading may be of
@@ -165,6 +185,7 @@ std::optional<Stated> stated(const LabView &view, const Quantity &q, double read
 	}
 	return std::nullopt;
 }
+} // namespace
 
 LineFit fit_line(const std::vector<double> &x, const std::vector<double> &y) {
 	LineFit f;
