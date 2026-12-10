@@ -8,10 +8,13 @@
   - **Born held up**: what a vessel's sinking solids gain while it holds a liquid is born through it (a precipitate,
     a powder poured in); what a bench sets out or a lab loads lies; what floats never.
   - **Flocs**: a vessel's fine grains clump by Smoluchowski's Brownian, shear and settling rates into one fractal floc
-    size (D 2.1, Kranenburg), capped by the shear (1.9 mm to 30 s⁻¹) or a gel, and fall at Ferguson and Church's speed
-    in the liquid's viscosity at its temperature: copper hydroxide is a cloud for some 2.5 min, then settles in half a
-    minute (before, it lay on the floor at once). Calibrated to Guerra et al.'s flocs (1.41 mm/s against 1.42 ± 0.30),
-    `data/flocs.json`, its gate `measured: a metal hydroxide's flocs`.
+    size (D 2.2, Kranenburg), capped by the shear (0.995 mm to 30 s⁻¹) or a gel, and fall at Ferguson and Church's
+    speed in the liquid's viscosity at its temperature. Calibrated to Guerra et al.'s flocs (1.42 mm/s settling
+    together at 100 mg/L), `data/flocs.json`, its gate `measured: a metal hydroxide's flocs`.
+  - **Zone settling** (the user's second look: "very much not smooth and abrupt"; their choice): crowded flocs settle
+    together, hindered (Richardson and Zaki's `(1 − φ)^4.65`) or as their network drains (Kozeny and Carman), so the
+    cloud stands some four minutes, thinning as it clumps, and its top sinks over some 2.5 minutes onto a bulky sludge
+    (`Item::bed_share`, saved, not digested) that packs over tens of minutes (before, it lay on the floor at once).
   - **Seen**: clear over the settling front, as hazy as it was held up under it; the flocs drawn falling under it on
     Stage 233's lattice at their true size (a body's vec4 11, `FLOCS_DRAWN`).
   - **A haze's light from where it first scatters**: the light a haze turns back crosses its liquid to the mean depth

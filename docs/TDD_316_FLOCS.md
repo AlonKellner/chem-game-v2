@@ -38,9 +38,9 @@ grains clump into flocs that settle in minutes, drawn falling at their true size
 
 | Case | Before | After |
 |---|---|---|
-| 0.01 mol of copper sulfate in 50 g of water, 0.025 mol of NaOH poured in, still | lies on the floor at once | a cloud through the liquid for some 2.5 min (flocs growing 1 µm → 20 µm), then flocs at the gel's size settle in some 30 s |
-| The same with 5 mL of base (0.24 g of hydroxide) | lies on the floor at once | a thinner cloud whose flocs grow slower (4 µm at 5 min), then sweep each other down: past 0.1 mm at 8.5 min, cleared by 9 min |
-| Guerra et al.'s iron(III) hydroxide, 100 mg/L, 30 min at 30 s⁻¹ | — | flocs at the 1.9 mm cap, 1.41 mm/s (measured 1.42 ± 0.30) |
+| 0.01 mol of copper sulfate in 50 g of water, 0.025 mol of NaOH poured in, still | lies on the floor at once | a cloud through the liquid for some 2.5 min (flocs growing 1 µm → 10 µm), then its top sinks over minutes (zone settling, phase 7): half settled at 8 min, clear at 15 |
+| The same with 5 mL of base (0.24 g of hydroxide) | lies on the floor at once | a thinner cloud whose flocs grow slower (3.5 µm at 5 min), then sweep each other down: past 0.1 mm at 9 min, cleared at 10 |
+| Guerra et al.'s iron(III) hydroxide, 100 mg/L, 30 min at 30 s⁻¹ | — | flocs at the 0.995 mm cap settling together (hindered), 1.42 mm/s (measured 1.42 ± 0.30) |
 | A bench's limewater, its lime lying | lies | lies |
 
 ## Phases
@@ -52,7 +52,9 @@ grains clump into flocs that settle in minutes, drawn falling at their true size
 | 3 | The records: what moves (below), the evidence to the user (approved 2026-12-10), re-recorded: the golden records (`make verify-record APPROVED=1`), the times, the pace's parts, `separate`'s shares | done |
 | 4 | The picture: the front (`ItemView::front`, `held_from` saved), the liquid clear over it and as hazy as it was held up under it; the flocs drawn falling under it as two more sources of 233's lattice (a body's vec4 11, `FLOCS_DRAWN`), their clock 256 times slower and crossfaded; the play `data/plays/flocs.json`; the demo's record made again (no reading moved) | done (1d1b291f) |
 | 5 | The user's first look (2026-12-10): failed, "nothing changes visually, until suddenly a black bottom appears". Two causes, both fixed (below) | done |
-| 6 | Docs; the user's look again | |
+| 6 | Docs; the user's second look (2026-12-10): failed, "bubbles can stop abruptly … the transition from colored to transparent and animating is very much not smooth and abrupt". The user chose zone settling (below) | done |
+| 7 | Zone settling: hindered fall (Richardson and Zaki), a network's drainage (Kozeny and Carman), D 2.2 and the cap 0.995 mm recalibrated, a bulky sludge that packs (`Item::bed_share`), the haze thinned as it clumps; the test `flocs: zone settling: a cloud's top sinks steadily …` every 5 s | in progress |
+| 8 | The records again (the evidence to the user first), the GPU play, the user's look | |
 
 ## What the golden records say (phase 3)
 
@@ -117,17 +119,47 @@ precision, as the GPU runs the source, showed the band (rows 598 to 618 of the z
 - Single precision's own error under a beaker's floor (4.7 on the eye metric at the zoomed beaker's glass, with or
   without flocs, the same right after the pour) is older than this stage: not touched.
 
+## The second look and zone settling (phases 6 and 7)
+
+The user saw the cloud clear abruptly: "the transition from colored to transparent and animating is very much not
+smooth and abrupt", and bubbles that "stop abruptly" in the precipitate beaker.
+
+- **The cause: a runaway.** With one floc size, differential settling's rate grows as `k^((D+1)/D)` (π d² v, v as
+  `d^(D−1)`): past 1, it blows up in a finite time (Smoluchowski's own gelation for a kernel that steep). The flocs
+  grew 1 → 20 µm in four minutes and 20 µm → the 1.9 mm cap in seconds, then fell freely at some 4 mm/s: the cloud
+  went in seconds after minutes of nothing. The bubbles seen were the flocs, drawn as bubbles are, going with it (a
+  reaction's gas there is some 3e-7 bubbles a cm³, nothing to see).
+- **Zone settling (the user's choice).** Crowded flocs settle together:
+  - their free fall hindered to `(1 − φ)^4.65`, φ their own share of the liquid under the front, `φ_s (d/d₀)^(3−D)`
+    (Richardson and Zaki, Re < 0.2); near filling it, as their network drains, Darcy's speed through a Kozeny–Carman
+    bed of their mesh (`ε` 0.37, the mesh `d₀ φ_s^(−1/(3−D))`) weighted `φ^4.65`; the faster of the two
+    (`flocs::settling_m_s`). They meet by falling at that speed, so a crowded cloud's runaway is slowed by its own
+    crowding. Every speed is continuous in the floc's size: a 1 % larger floc settles at most 6 % faster.
+  - the suspension's concentration is that under its front (`held_from`), not its mean over the liquid.
+  - what comes to lie is a sludge at the flocs' own share `(d/d₀)^(D−3)` (`flocs::sludge_share`), mixed with what lay
+    by bulk, and packs as its network drains (`flocs::packed_share`, closed form: its top `h = S/φ` falls at `w(φ)`),
+    to a heap's 0.5 at most. `Item::bed_share` (saved since 316, not digested: the lab reads its solids, not their
+    bulk), `ItemView::bed_share`. Drawn as the heap its bulk makes, its liquid in its pores.
+  - the haze thins as its grains clump: a floc of D over 2 shades its own disc, `(d/d₀)^(2−D)` of its grains'
+    (the scene, to a hundredth in the exponent). The instruments read the grains, as before.
+- **D 2.2, the cap 0.995 mm.** At 2.1 the cap at the shear's 1.9 mm was calibrated to a free fall; settling together
+  at Guerra's 100 mg/L the flocs are hindered, and D 2.2 (reaction-limited aggregation's 2.1 to 2.2) with a cap of
+  0.995 mm gives iron's 1.42 mm/s hindered (aluminium's 0.66, within its 0.29 to 1.61).
+- **What it looks like** (the precipitate bench, 10 mL of base, every 5 s; `flocs: zone settling: a cloud's top …`):
+  the cloud stands for some four minutes while its haze thins 60 → 39 /cm as its flocs grow 1 → 9 µm; its top then
+  sinks over some 2.5 minutes (at most 0.084 of the depth in 5 s; 0.17 mm/s once at the cap) onto a sludge some 7 mm
+  deep (0.8 % solid), which packs to 6 % in 20 minutes; the haze thins at most 18 % in 5 s. The 5 mL cloud clears in
+  10 minutes (its flocs past 0.1 mm at 9); the 25 mL in 15 (half settled at 8).
+- The runaway is slowed, not gone: the flocs still grow 20 → 600 µm in some 30 s before they settle, the haze halving
+  over it. What is seen moves steadily (the front, the haze), so it was kept.
+
 ## Open
 
-- **Hindered settling and the sludge's volume.** A dense precipitate's flocs gel and fall as a network (Kynch's zone
-  settling), and settle to a bulky sludge many times the solid's own volume. Here they fall as free flocs of the gel's
-  size, and lie as the solid's own volume.
-- **A floc's turbidity.** A floc scatters less than its grains apart. The haze and every instrument read the grains, as
-  before. So the picture (phase 4, `data/plays/flocs.json`, at 3x and 16x) shows the front, clear over it, but hardly a
-  floc: a cloud with flocs big enough to see (0.1 to 0.6 mm, in its last half minute) is opaque with its grains' haze
-  (the precipitate's 1 g in 75 mL reads an absorbance of 200), and a thin one settles before its flocs pass some 70 µm,
-  under a pixel at 16x. A floc's own cross-section for the haze would clear it as they grow and show them as specks;
-  it moves what a spectrophotometer reads through a settling cloud (`rates`), so a stage of its own.
+- **One floc size, one front.** Real flocs span sizes, and a settling cloud has a blurred top and a range of fronts
+  (Kynch's); here one front at one speed for the cloud. A population of sizes would take the runaway's last half minute
+  away too.
+- **A floc's turbidity for the instruments.** The haze drawn thins as its grains clump; the spectrophotometer still
+  reads the grains (it moves `rates`' readings through a settling cloud), so a stage of its own.
 - **One floc size, like meeting like**, grows by its own falling past some 20 µm faster and faster: a cloud falls in
   its last half minute, where flocs of every size would fall over a longer while.
 - **One floc size a vessel**: a sediment of sand and a fresh precipitate settle at their volume's mean speed.

@@ -405,6 +405,10 @@ struct Item : Air {
 	// and the share it held up when its settling began (as its liquid last turned, or as solids were born in it): let
 	// go, what it holds up falls as one front from there, clear over it (ItemView::front)
 	double held_from = 0.0;
+	// (Stage 316, zone settling) the share of its volume what lies in it fills as a sludge: flocs come to lie at their own
+	// share, and the sludge packs as its network drains (NaN: none, a heap packed as any, lab/contents.hpp PACKING). What
+	// is drawn of it; the lab reads its solids, not their bulk
+	double bed_share = std::numeric_limits<double>::quiet_NaN();
 	// its vortex's share as last worked out, and for what (a view asks every step while a session waits)
 	mutable double share = 0.0, share_energy = -1.0, share_for = -1.0, share_held_up = -1.0;
 	bool submitted = false;

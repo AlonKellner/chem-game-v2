@@ -55,12 +55,13 @@ TEST_CASE("flocs: a grain's fall is Stokes' where it is slow, slower past it, an
 TEST_CASE("measured: a metal hydroxide's flocs fall at what Guerra and others measured them to, 20 C (Stage 316)") {
 	// Guerra, Valenzuela, Ramila and Cattaneo (2022), Water 14, 2231: flocs of 50 and 100 mg/L of iron(III) or
 	// aluminium, made at pH 4.5 to 6.5 by sodium hydroxide, flocculated 30 min at 50 rpm in a jar test and let settle
-	// at about 20 C: iron's 0.90 to 1.89 mm/s (1.42 +- 0.30), aluminium's 0.29 to 1.61 mm/s. A floc at its cap
-	// (data/flocs.json "cap_um", calibrated to iron's mean) of the lab's grains of each:
+	// at about 20 C: iron's 0.90 to 1.89 mm/s (1.42 +- 0.30), aluminium's 0.29 to 1.61 mm/s. Flocs at their cap
+	// (data/flocs.json "cap_um", calibrated to iron's mean) of the lab's grains of each, settling together (hindered by
+	// how much of the liquid they fill, Richardson and Zaki's):
 	const F::Suspension iron = grains_of(builtin::iron_iii_hydroxide, 0.1 * 106.87 / 55.845);
 	const F::Suspension aluminium = grains_of(builtin::aluminium_hydroxide, 0.1 * 78.0 / 26.98);
 	const double cap = F::constants().cap_m;
-	const double iron_v = F::floc_fall_m_s(cap, iron), aluminium_v = F::floc_fall_m_s(cap, aluminium);
+	const double iron_v = F::settling_m_s(cap, iron), aluminium_v = F::settling_m_s(cap, aluminium);
 	MESSAGE("iron(III) hydroxide's floc ", cap * 1e3, " mm: ", iron_v * 1e3, " mm/s; aluminium's ", aluminium_v * 1e3, " mm/s");
 	CHECK(iron_v == doctest::Approx(1.42e-3).epsilon(0.05));
 	CHECK(iron_v > 0.90e-3);
@@ -109,4 +110,48 @@ TEST_CASE("flocs: Smoluchowski's Brownian rate alone, a floc's growth over one s
 	crystals.grain_m = 650e-6;
 	crystals.grains_m3 = 20.0 / 2286.0 / (3.14159265358979 / 6.0 * std::pow(650e-6, 3.0));
 	CHECK(F::grown_m(0.0, 3600.0, crystals) < 1.01 * 650e-6);
+}
+
+TEST_CASE("flocs: zone settling: crowded flocs are hindered as Richardson and Zaki's, a network drains as Kozeny and Carman's, a sludge packs ever slower (Stage 316)") {
+	const F::Constants &c = F::constants();
+	F::Suspension s = grains_of(builtin::copper_hydroxide, 2.0);
+	const double share = F::grains_share(s);
+	// alone (a share of none) a floc falls freely; crowded, at (1 - phi)^n of it, phi its flocs' share of the liquid
+	const double floc = 50e-6, phi = F::floc_share(floc, s.grain_m, share);
+	CHECK(phi == doctest::Approx(share * std::pow(floc / s.grain_m, 3.0 - c.fractal)));
+	CHECK(F::settling_m_s(floc, s) == doctest::Approx(F::floc_fall_m_s(floc, s) * std::pow(1.0 - phi, c.hindered)));
+	F::Suspension alone = s;
+	alone.grains_m3 *= 1e-9;
+	CHECK(F::settling_m_s(floc, alone) == doctest::Approx(F::floc_fall_m_s(floc, alone)).epsilon(1e-6));
+	// filling the liquid (at the gel), they settle as their network drains: Darcy's speed through a Kozeny-Carman bed
+	// of their mesh, phi_s^(-1 / (3 - D)) grains across, porosity e: k = e^3 m^2 / (180 (1 - e)^2), w = k dRho phi_s g / mu
+	const double e = c.porosity, mesh = s.grain_m * std::pow(share, -1.0 / (3.0 - c.fractal)), gel = F::cap_m(0.0, s.grain_m, share);
+	CHECK(gel == doctest::Approx(std::min(mesh, c.cap_m))); // (flocs grow to the smaller of their cap and their gel)
+	const double darcy = e * e * e * mesh * mesh / (c.kozeny * (1.0 - e) * (1.0 - e)) * s.grain_excess_kg_m3 * share * 9.80665 / s.viscosity;
+	CHECK(F::network_m_s(share, s) == doctest::Approx(darcy).epsilon(1e-3));
+	CHECK(F::settling_m_s(mesh, s) == doctest::Approx(darcy).epsilon(1e-3));
+	// never faster than the faster of the two, and slowest where they meet: no jump as the flocs grow
+	double was = F::settling_m_s(s.grain_m, s), most_step = 0.0;
+	for (double d = s.grain_m; d < mesh; d *= 1.01) {
+		const double v = F::settling_m_s(d, s);
+		most_step = std::max(most_step, std::fabs(v - was) / std::max(was, 1e-12));
+		was = v;
+	}
+	MESSAGE("the most a 1 % larger floc settles faster or slower: " << most_step * 100.0 << " %");
+	CHECK(most_step < 0.1); // (continuous: steep only where the network takes over)
+	// a sludge of flocs lies at their own share, (d / d0)^(D - 3), the packing's at most
+	CHECK(F::sludge_share(100e-6, s) == doctest::Approx(std::pow(100e-6 / s.grain_m, c.fractal - 3.0)));
+	CHECK(F::sludge_share(s.grain_m, s) == doctest::Approx(c.packing));
+	// and packs as its network drains: its closed form as its many small steps (d phi / dt = phi^2 w(phi) / solids),
+	// its top (solids / phi high) falling ever slower, never past the packing
+	const double solids = 1e-4; // m of solid on its floor
+	double many = 0.01;
+	for (int i = 0; i < 100000; ++i) {
+		many += many * many * F::network_m_s(many, s) / solids * 0.01;
+	}
+	const double one = F::packed_share(0.01, 1000.0, solids, s);
+	MESSAGE("a sludge at 1 % after 1000 s: " << one * 100.0 << " % (" << many * 100.0 << " % in 100000 steps)");
+	CHECK(one == doctest::Approx(many).epsilon(1e-3));
+	CHECK(solids / one - solids / F::packed_share(one, 1000.0, solids, s) < solids / 0.01 - solids / one);
+	CHECK(F::packed_share(0.4, 1e9, solids, s) == doctest::Approx(c.packing));
 }

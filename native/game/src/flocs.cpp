@@ -32,6 +32,10 @@ const Constants &constants() {
 		o.spread = f.at("spread").get<double>();
 		o.c1 = j.at("drag").at("c1").get<double>();
 		o.c2 = j.at("drag").at("c2").get<double>();
+		o.hindered = j.at("hindered").at("n").get<double>();
+		o.porosity = j.at("network").at("porosity").get<double>();
+		o.kozeny = j.at("network").at("kozeny").get<double>();
+		o.packing = j.at("network").at("packing").get<double>();
 		return o;
 	}();
 	return c;
@@ -70,6 +74,53 @@ double floc_fall_m_s(double floc_m, const Suspension &s) {
 	return fall_m_s(excess_kg_m3(d, s.grain_m, s.grain_excess_kg_m3), d, s.liquid_kg_m3, s.viscosity);
 }
 
+double floc_share(double floc_m, double grain_m, double grains_share) {
+	if (!(grain_m > 0.0) || !(grains_share > 0.0)) {
+		return 0.0;
+	}
+	return grains_share * pm::pow(std::max(floc_m, grain_m) / grain_m, 3.0 - constants().fractal);
+}
+
+double grains_share(const Suspension &s) {
+	return s.grains_m3 * PI / 6.0 * s.grain_m * s.grain_m * s.grain_m;
+}
+
+double network_m_s(double share, const Suspension &s) {
+	const Constants &c = constants();
+	if (!(share > 0.0) || !(s.grain_m > 0.0) || !(s.grain_excess_kg_m3 > 0.0) || !(s.viscosity > 0.0)) {
+		return 0.0;
+	}
+	const double mesh = s.grain_m * pm::pow(share, -1.0 / (3.0 - c.fractal)), e = c.porosity;
+	const double permeability = e * e * e * mesh * mesh / (c.kozeny * (1.0 - e) * (1.0 - e));
+	return permeability * s.grain_excess_kg_m3 * share * GRAVITY / s.viscosity;
+}
+
+double settling_m_s(double floc_m, const Suspension &s) {
+	const double share = grains_share(s), filled = std::min(floc_share(floc_m, s.grain_m, share), 1.0), n = constants().hindered;
+	return std::max(floc_fall_m_s(floc_m, s) * pm::pow(1.0 - filled, n), network_m_s(share, s) * pm::pow(filled, n));
+}
+
+double sludge_share(double floc_m, const Suspension &s) {
+	const double d = std::max(floc_m, s.grain_m);
+	if (!(s.grain_m > 0.0)) {
+		return constants().packing;
+	}
+	return std::min(pm::pow(d / s.grain_m, constants().fractal - 3.0), constants().packing);
+}
+
+double packed_share(double share, double seconds, double solids_m, const Suspension &s) {
+	const Constants &c = constants();
+	if (!(share > 0.0) || !(seconds > 0.0) || !(solids_m > 0.0) || share >= c.packing) {
+		return std::min(share, c.packing);
+	}
+	// w(share) = k share^(1 - 2 / (3 - D)); d(share)/dt = share^2 w / solids = k share^(3 - 2 / (3 - D)) / solids
+	const double k = network_m_s(share, s) / pm::pow(share, 1.0 - 2.0 / (3.0 - c.fractal));
+	const double p = 2.0 / (3.0 - c.fractal) - 2.0; // share^(-(1 - p)) d(share) = k / solids dt: share^p / p grows linearly
+	const double rate = k * seconds / solids_m;
+	const double after = std::fabs(p) < 1e-9 ? share * pm::exp(rate) : pm::pow(pm::pow(share, p) + p * rate, 1.0 / p);
+	return std::isfinite(after) && after > share ? std::min(after, c.packing) : c.packing;
+}
+
 double grown_m(double floc_m, double seconds, const Suspension &s) {
 	if (!(s.grain_m > 0.0)) {
 		return 0.0;
@@ -86,7 +137,8 @@ double grown_m(double floc_m, double seconds, const Suspension &s) {
 	// grains a floc of k gains a second: Smoluchowski's three rates at its size, half its meetings' with a like floc
 	const auto rate = [&](double k) {
 		const double size = s.grain_m * pm::pow(k, 1.0 / c.fractal);
-		return 0.5 * stick * s.grains_m3 * (brownian + 4.0 / 3.0 * s.shear_s * size * size * size + PI * size * size * c.spread * floc_fall_m_s(size, s));
+		// (zone settling: crowded, they fall together, past each other as slowly as they fall)
+		return 0.5 * stick * s.grains_m3 * (brownian + 4.0 / 3.0 * s.shear_s * size * size * size + PI * size * size * c.spread * settling_m_s(size, s));
 	};
 	const double k_most = pm::pow(most / s.grain_m, c.fractal);
 	double k = pm::pow(d / s.grain_m, c.fractal), t = 0.0;

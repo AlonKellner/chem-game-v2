@@ -173,8 +173,8 @@
 					"phase:liquid"
 				]
 			],
-			"text": "A precipitate is born held up through its liquid, and its fine grains clump into one floc size a vessel: fractal (D 2.1), grown by Smoluchowski's three rates for like flocs to a cap of the shear (1.9 mm up to 30 s⁻¹) or of a gel, falling at its size (Stage 316)",
-			"error": "Real flocs span a range of sizes and the large sweep the small (here one size, like meeting like); a dense precipitate settles as a network (Kynch's zone settling) to a sludge many times the solid's volume (here free flocs of the gel's size, lying as the solid's own volume); D and the cap are calibrated together to one measurement, Guerra et al.'s iron(III) hydroxide flocs at 1.42 mm/s, and other solids' flocs may fall at half or twice that (docs/TDD_316_FLOCS.md)"
+			"text": "A precipitate is born held up through its liquid, and its fine grains clump into one floc size a vessel: fractal (D 2.2), grown by Smoluchowski's three rates for like flocs to a cap of the shear (0.995 mm up to 30 s⁻¹) or of a gel; crowded, they settle together, hindered (Richardson and Zaki) or as their network drains (Kozeny and Carman), onto a sludge at their own share that packs as it drains (Stage 316)",
+			"error": "Real flocs span a range of sizes and the large sweep the small (here one size, like meeting like); zone settling is one front at one speed for the whole cloud (Kynch's constant rate), not a range of fronts; the sludge's bulk is drawn but the lab reads its solids as a heap's (a pour takes what is held up, never the sludge); D and the cap are calibrated together to one measurement, Guerra et al.'s iron(III) hydroxide flocs at 1.42 mm/s, and other solids' flocs may fall at half or twice that (docs/TDD_316_FLOCS.md)"
 		},
 		{
 			"id": "lip_hold_stream",
@@ -258,7 +258,7 @@
 				]
 			],
 			"text": "A settling precipitate is seen as a front: the liquid clear over it, as hazy as it was held up under it; its flocs drawn falling under it on the bubbles' lattice, at their true size, their clock 256 times slower than the bubbles' (Stage 316)",
-			"error": "The front is a level, not the blurred edge a range of floc sizes gives; a floc scatters less than its grains apart, but the haze and the instruments read the grains; flocs are drawn only where the cohesive share is past half and they are more than twice their grains, so a coarse powder settles as a haze that clears from the top (docs/TDD_316_FLOCS.md)"
+			"error": "The front is a level, not the blurred edge a range of floc sizes gives; the haze thins as its grains clump, but the instruments read the grains; flocs are drawn only where the cohesive share is past half and they are more than twice their grains, so a coarse powder settles as a haze that clears from the top (docs/TDD_316_FLOCS.md)"
 		},
 		{
 			"id": "long_wave_range",

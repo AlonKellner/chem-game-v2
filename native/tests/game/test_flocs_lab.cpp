@@ -186,3 +186,55 @@ TEST_CASE("flocs: a cloud born in a coloured liquid is seen as its own colour, n
 	CHECK(cloud_chroma < chroma - 8.0);
 	CHECK(lab::eye_difference(solution, cloud) > 7.0);
 }
+
+// The user's second look (2026-12-10): the cloud cleared abruptly, its colour to clear and its flocs' fall a sudden switch.
+// Zone settling (the user's choice): the flocs crowded settle hindered, the cloud's top sinks steadily over minutes onto
+// a bulky sludge that packs ever slower, the haze thinning as its grains clump. Every 5 s at a person's pace over 20 min:
+// its top never falls by more than a tenth of its depth, its haze never by more than a fifth, and its sludge, once it has
+// come to lie, is bulky and only ever packs
+TEST_CASE("flocs: zone settling: a cloud's top sinks steadily, its haze thins as it clumps, its sludge lies bulky and packs, every 5 s (Stage 316)") {
+	std::string why;
+	std::unique_ptr<lab::Ui> ui = lab::Ui::open(pupil::read("data/benches/precipitate.json"), why);
+	REQUIRE_MESSAGE(ui != nullptr, why);
+	ok(ui->lab(), R"({"do": "pour", "from": "base", "to": "beaker", "ml": 10})");
+	namespace L = lab::optics_layout;
+	const auto haze_of = [&]() {
+		ui->frame(1.0 / 60.0);
+		const lab::OpticsScene scene = ui->optics();
+		const int body = lab::optics_body(scene, "beaker");
+		REQUIRE(body >= 0);
+		return static_cast<double>(scene.table[static_cast<size_t>(L::HEADER_VECS + body * L::BODY_VECS + L::MORE) * 4]);
+	};
+	double top_was = 1.0, haze_was = haze_of(), haze_born = haze_was, bed_was = -1.0, top_most = 0.0, haze_most = 0.0;
+	double cleared = -1.0, sludge = -1.0;
+	for (int k = 1; k <= 240; ++k) {
+		wait(ui->lab(), 5.0);
+		const lab::ItemView v = item(ui->lab(), "beaker");
+		const double top = v.suspended > 0.0 ? v.front * v.held_from : 0.0, haze = haze_of();
+		top_most = std::max(top_most, top_was - top);
+		if (haze > 0.0) {
+			haze_most = std::max(haze_most, 1.0 - haze / haze_was);
+		}
+		if (k % 12 == 0) {
+			MESSAGE((k * 5) << " s: top " << top << ", flocs " << v.floc_um << " um at " << v.floc_mm_s << " mm/s, haze " << haze << ", its sludge at " << v.bed_share);
+		}
+		if (cleared < 0.0 && v.suspended == 0.0) {
+			cleared = k * 5.0;
+			sludge = v.bed_share;
+		}
+		if (cleared > 0.0) {
+			CHECK(v.bed_share >= bed_was); // (it only ever packs)
+			bed_was = v.bed_share;
+		}
+		top_was = top;
+		haze_was = haze > 0.0 ? haze : haze_was;
+	}
+	MESSAGE("the most its top fell in 5 s: " << top_most << " of its depth; its haze thinned by at most " << haze_most * 100.0 << " % in 5 s; cleared at " << cleared / 60.0 << " min, its sludge at " << sludge << ", packed to " << bed_was);
+	CHECK(top_most < 0.1);
+	CHECK(haze_most < 0.2);
+	CHECK(cleared > 180.0); // (minutes, not seconds)
+	CHECK(sludge < 0.05); // (bulky: a tenth of a heap's packing at most)
+	CHECK(bed_was > sludge); // (and packing)
+	CHECK(bed_was < 0.5);
+	CHECK(haze_born > 0.0);
+}

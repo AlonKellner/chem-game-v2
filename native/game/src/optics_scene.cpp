@@ -10,6 +10,7 @@
 #include "chem/species.hpp"
 #include "lab/colour.hpp"
 #include "lab/contents.hpp"
+#include "lab/flocs.hpp"
 #include "lab/optics_trace.hpp"
 #include "lab/tables.hpp"
 #include "lab/walls.hpp"
@@ -57,6 +58,11 @@ constexpr double PI = 3.14159265358979323846;
 constexpr double LN10 = 2.302585092994046;
 constexpr double REPOSE = 0.7; // a heap's slope: tan 35 degrees, a dry powder's angle of repose
 constexpr double PACKING = 0.5; // how much of a heap is solid
+// (Stage 316, zone settling) how much bulkier than a heap of grains what lies in it is: a sludge of flocs, at its own share
+// (ItemView::bed_share), packing as it drains; to a thousandth in its log, so a sludge packing by a hair keeps its pixels
+double bulky(const lab::ItemView &v) {
+	return v.bed_share > 0.0 && v.bed_share < PACKING ? std::exp(std::round(1000.0 * std::log(PACKING / v.bed_share)) / 1000.0) : 1.0;
+}
 constexpr double EXTINCTION_EFFICIENCY = 2.0; // of a particle much larger than the wavelength
 constexpr double GREY = 0.5; // the reflectance of a solid with no spectrum
 
@@ -1247,7 +1253,9 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 				// the vortex hanging from it, its sediment's flat section and pile. What is stirred up is in the
 				// liquid, not on the floor.
 				double *lie = &lies[static_cast<size_t>((at - HEADER_VECS) / BODY_VECS) * SHAPE_BLOCK * 4];
-				const double sediment = (1.0 - (v.liquid_ml > 0.0 ? std::min(std::max(v.suspended, 0.0), 1.0) : 0.0)) * v.solid_ml;
+				// (Stage 316, zone settling) a sludge of flocs is bulkier than a heap of grains: drawn as the heap its bulk would
+				// make (its liquid in its pores; what is condensed, and so the level, as it is)
+				const double sediment = (1.0 - (v.liquid_ml > 0.0 ? std::min(std::max(v.suspended, 0.0), 1.0) : 0.0)) * v.solid_ml * bulky(v);
 				// (Stage 71) what stands in it displaces its liquid: the level the beaker alone would have with that more
 				// (Stage 165) with its surface's shape, its liquid's own (to a part in a thousand of its length and of its
 				// angles' cosines: a liquid warming keeps its pixels' histories between steps)
@@ -1533,12 +1541,17 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 				put(at + FORM, 2, std::round(level_row * 64.0) / 64.0);
 			}
 			// what the liquid holds up of its solids (Stage 32), and what lies at rest
-			const double held_up = v.liquid_ml > 0.0 ? std::min(std::max(v.suspended, 0.0), 1.0) : 0.0, at_rest = (1.0 - held_up) * solid_ml;
+			const double held_up = v.liquid_ml > 0.0 ? std::min(std::max(v.suspended, 0.0), 1.0) : 0.0, at_rest = (1.0 - held_up) * solid_ml * bulky(v); // (a sludge's bulk, above)
 			if (solid_ml > 0.0 && held_up > 0.0) {
 				// stirred up: every particle shades its own cross-section, twice over. (Stage 316) Let go, they settle as one
 				// front: under it at what they were held up at, clear over it (its height a ten-thousandth of the liquid's)
 				const bool front = v.front < 1.0 && !body.flipped;
-				const double haze = EXTINCTION_EFFICIENCY * (front ? std::min(v.held_from, 1.0) : held_up) * cross_section_cm2 / v.liquid_ml;
+				// (zone settling) clumped, its fine grains shade less than apart: a floc of fractal dimension D over 2 shades its
+				// own cross-section, (d/a)^(2 - D) of its grains' (to a hundredth in the exponent: a floc growing by a hair keeps
+				// its pixels' histories)
+				const double clumped = v.floc_um > v.grain_um && v.grain_um > 0.0 ? std::exp(std::round(100.0 * (2.0 - lab::flocs::constants().fractal) * std::log(v.floc_um / v.grain_um)) / 100.0) : 1.0;
+				const double shades = 1.0 - std::clamp(v.fine_share, 0.0, 1.0) * (1.0 - std::min(clumped, 1.0));
+				const double haze = EXTINCTION_EFFICIENCY * (front ? std::min(v.held_from, 1.0) : held_up) * shades * cross_section_cm2 / v.liquid_ml;
 				if (front) {
 					put(at + FLOCS_DRAWN, 3, std::max(std::round(v.front * 1e4) / 1e4, 1e-4));
 				}

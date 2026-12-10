@@ -1,8 +1,8 @@
 {
 	"note": "(Stage 316, GAME_SPEC §11 A precipitate's flocs) How a liquid's fine grains clump into flocs and how fast a grain or a floc falls through it: lab/flocs.hpp. docs/DATA_SOURCES.md 'Flocs (Stage 316)'.",
 	"floc": {
-		"fractal": 2.1,
-		"cap_um": 1900,
+		"fractal": 2.2,
+		"cap_um": 995,
 		"cap_shear_s": 30,
 		"breakup": 0.5,
 		"cohesive_um": 20,
@@ -11,5 +11,13 @@
 	"drag": {
 		"c1": 18,
 		"c2": 1.0
+	},
+	"hindered": {
+		"n": 4.65
+	},
+	"network": {
+		"porosity": 0.37,
+		"kozeny": 180,
+		"packing": 0.5
 	}
 }

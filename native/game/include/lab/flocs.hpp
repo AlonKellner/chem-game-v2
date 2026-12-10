@@ -5,7 +5,10 @@
 // power D - 3, so a floc a thousand grains across weighs little more than the liquid it holds, and falls at a speed by
 // Ferguson and Church's drag (Stokes' where it is slow, a drag coefficient's where it is fast). A floc grows until the
 // shear breaks it (its cap, smaller the harder the liquid is stirred) or until the flocs fill the liquid (they gel).
-// What a vessel's flocs are is its state (lab's `Item::floc_m`); this is their laws. Pure.
+// Crowded, they fall slower (Richardson and Zaki's hindrance on the flocs' share of the liquid); gelled, they are a
+// network that drains as a packed bed does (Kozeny and Carman), its mesh the flocs' size where they fill the liquid,
+// and settles to a sludge that packs ever slower as its mesh closes (Stage 316's zone settling).
+// What a vessel's flocs are is its state (lab's `Item::floc_m`, `bed_share`); this is their laws. Pure.
 
 #include <cstdint>
 
@@ -14,12 +17,15 @@ namespace lab::flocs {
 // data/flocs.json
 struct Constants {
 	double fractal = 2.1; // a floc's fractal dimension D
-	double cap_m = 1.9e-3; // the most a floc grows to in a liquid sheared at cap_shear_s or less
+	double cap_m = 0.995e-3; // the most a floc grows to in a liquid sheared at cap_shear_s or less
 	double cap_shear_s = 30.0; // (a jar test's slow stir's mean velocity gradient, 1/s)
 	double breakup = 0.5; // past it, the cap goes as the shear to minus this
 	double cohesive_m = 20e-6; // grains finer than this stick when they meet; a grain this size sticks half the time
 	double spread = 0.5; // the share of a floc's fall that one floc falls past another of its suspension at
 	double c1 = 18.0, c2 = 1.0; // Ferguson and Church's drag: Stokes' 18, a natural grain's drag coefficient past it
+	double hindered = 4.65; // Richardson and Zaki's exponent at a small Reynolds number: (1 - phi)^n of a free fall
+	double porosity = 0.37, kozeny = 180.0; // a packed bed's: randomly packed spheres', and Kozeny and Carman's constant
+	double packing = 0.5; // the most a sludge packs to: a heap's (lab/contents.hpp PACKING)
 };
 const Constants &constants();
 
@@ -40,6 +46,10 @@ double sticks(double grain_m);
 // phi (d / d0)^(3 - D) at 1)
 double cap_m(double shear_s, double grain_m, double grains_share);
 
+// the share of the liquid flocs `floc_m` across fill, of grains `grain_m` across filling `grains_share` of it
+// (Kranenburg's phi (d / d0)^(3 - D))
+double floc_share(double floc_m, double grain_m, double grains_share);
+
 // What a liquid's suspension is, for its flocs' growth
 struct Suspension {
 	double grain_m = 0.0; // its grains' diameter (their volume's mean)
@@ -54,7 +64,29 @@ struct Suspension {
 // (midpoints' steps of a tenth of k at most, so it is the same over one long step as over many short ones).
 double grown_m(double floc_m, double seconds, const Suspension &s);
 
-// how fast a floc `floc_m` across of this suspension's grains falls, m/s (a grain's, where it is no larger)
+// how fast a floc `floc_m` across of this suspension's grains falls, m/s (a grain's, where it is no larger), alone
 double floc_fall_m_s(double floc_m, const Suspension &s);
+
+// its grains' share of the liquid
+double grains_share(const Suspension &s);
+
+// how fast a gelled network of its grains at `share` of the liquid settles, m/s: Darcy's flow up through it, its
+// weight in the liquid over its permeability, a packed bed's (Kozeny and Carman, randomly packed) of its mesh, the
+// flocs' size where they fill the liquid at that share
+double network_m_s(double share, const Suspension &s);
+
+// how fast its flocs `floc_m` across settle together, m/s: their free fall hindered by their share of the liquid
+// (Richardson and Zaki's (1 - phi)^n), or, where they near filling it, as the network they make drains (by phi^n); the
+// faster of the two
+double settling_m_s(double floc_m, const Suspension &s);
+
+// the share of its volume a sludge of flocs `floc_m` across fills where they come to lie: where they fill it, (d /
+// d0)^(D - 3), the packing's at most
+double sludge_share(double floc_m, const Suspension &s);
+
+// a sludge at `share` of its volume after `seconds`, `solids_m` of solid on each square metre of its floor: its top
+// settles as its network drains, ever slower as its mesh closes; the packing's at most. Closed form: d(share)/dt =
+// share^2 w(share) / solids, w = c share^(1 - 2 / (3 - D))
+double packed_share(double share, double seconds, double solids_m, const Suspension &s);
 
 } // namespace lab::flocs

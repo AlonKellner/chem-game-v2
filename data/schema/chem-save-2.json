@@ -840,6 +840,9 @@
         "grains_was": {
           "type": "string"
         },
+        "bed_share": {
+          "type": "string"
+        },
         "solids_are": {
           "type": "array",
           "items": {

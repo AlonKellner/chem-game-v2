@@ -2,7 +2,9 @@
 #include "lab_impl.hpp"
 #include "chem/math.hpp"
 
+#include <cstdio>
 #include <cstdlib>
+#include <limits>
 #include "lab/flocs.hpp"
 #include "lab/reasons.hpp"
 
@@ -212,7 +214,8 @@ auto Lab::Impl::suspension(const Item &x, double gives_w) const -> flocs::Suspen
 	sus.liquid_kg_m3 = liquid_g(x) * 1e-3 / liquid;
 	sus.kelvin = kelvin(x.cell);
 	sus.viscosity = chem::cell_liquid_viscosity(table(), world().snapshot_cell(x.cell), sus.kelvin);
-	sus.grains_m3 = x.fine_share * solid * std::clamp(x.suspended, 0.0, 1.0) / (3.14159265358979323846 / 6.0 * x.grain_m * x.grain_m * x.grain_m) / liquid;
+	// (zone settling: at its concentration under its front, where they are)
+	sus.grains_m3 = x.fine_share * solid * std::clamp(std::max(x.held_from, x.suspended), 0.0, 1.0) / (3.14159265358979323846 / 6.0 * x.grain_m * x.grain_m * x.grain_m) / liquid;
 	sus.shear_s = gives_w > 0.0 && sus.viscosity > 0.0 ? std::sqrt(gives_w / (sus.viscosity * liquid)) : 0.0;
 	return sus;
 }
@@ -244,6 +247,17 @@ auto Lab::Impl::set_stirring() -> void {
 			x.grains_was = grains;
 			if (!(sinking > 0.0)) {
 				x.floc_m = 0.0;
+			}
+			// (zone settling) what lies as a sludge packs as its network drains, ever slower: the solid on each square metre
+			// of its floor (its floor's area, its liquid over the depth its solids fall through)
+			// (NaN: packed as any heap; most vessels, most steps)
+			if (!std::isnan(x.bed_share)) {
+				const double lying = (1.0 - std::clamp(x.suspended, 0.0, 1.0)) * solid_m3(x), liquid = liquid_m3(x);
+				if (!(lying > 0.0) || !(sinking > 0.0) || !(liquid > 0.0) || !(x.bed_share < flocs::constants().packing)) {
+					x.bed_share = std::numeric_limits<double>::quiet_NaN();
+				} else if (x.settle_depth > 0.0) {
+					x.bed_share = flocs::packed_share(x.bed_share, sim->step_seconds(), lying * x.settle_depth / liquid, suspension(x, 0.0));
+				}
 			}
 		}
 		// (most vessels, most steps: not stirred, at rest, nothing to do)
@@ -337,7 +351,8 @@ auto Lab::Impl::set_stirring() -> void {
 		{
 			const flocs::Suspension sus = suspension(x, gives);
 			x.floc_m = x.grain_m > 0.0 ? flocs::grown_m(x.floc_m, sim->step_seconds(), sus) : 0.0;
-			const double floc_falls = x.grain_m > 0.0 ? flocs::floc_fall_m_s(x.floc_m, sus) : 0.0;
+			// (zone settling: crowded, they fall together, hindered; near filling the liquid, as their network drains)
+			const double floc_falls = x.grain_m > 0.0 ? flocs::settling_m_s(x.floc_m, sus) : 0.0;
 			x.swirl_lifts = x.coarse_lifts + x.fine_weight * floc_falls;
 			x.settles = x.settle_depth > 0.0 ? (x.fine_share * floc_falls + x.coarse_fall) / x.settle_depth : 0.0;
 		}
@@ -350,7 +365,16 @@ auto Lab::Impl::set_stirring() -> void {
 		} else if (!knob_on(x, knobs::Knob::Settling)) {
 			x.suspended = holds_up; // (Stage 270, M7 off) what the turning does not hold up lies on the floor at once
 		} else {
+			const double was = x.suspended;
 			x.suspended = std::max(holds_up, x.suspended - x.settles * sim->step_seconds());
+			// (zone settling) what came to lie: its flocs at their own share of the sludge's bulk, its coarse grains packed
+			const double came = (was - x.suspended) * solid * 1e-6, packing = flocs::constants().packing;
+			if (came > 0.0) {
+				const double lay = (1.0 - std::clamp(was, 0.0, 1.0)) * solid * 1e-6, bed = std::isnan(x.bed_share) ? packing : x.bed_share;
+				const double share = x.grain_m > 0.0 ? flocs::sludge_share(x.floc_m, suspension(x, gives)) : packing;
+				const double bulk = lay / bed + came * (x.fine_share / share + (1.0 - x.fine_share) / packing);
+				x.bed_share = std::min((lay + came) / bulk, packing);
+			}
 		}
 		if (x.suspended < 1e-6) {
 			x.suspended = 0.0; // (the last of a haze: nothing to see, and the sediment is whole again)

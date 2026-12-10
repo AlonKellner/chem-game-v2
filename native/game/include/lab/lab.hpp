@@ -173,6 +173,8 @@ struct ItemView {
 	// what they were held up at (a share of its solids, as `suspended`); and how many flocs a mL there, and the share of
 	// its solids that floc
 	double front = 1.0, held_from = 0.0, flocs_per_ml = 0.0, fine_share = 0.0;
+	// (zone settling) the share of its bulk what lies in it fills (a sludge's; a heap's packing where none: 0.5)
+	double bed_share = 0.5;
 	// (Stage 165, GAME_SPEC §11, lab/surface.hpp) its liquid's surface's: its capillary length (cm; 0: none), and the
 	// cosines of its angles of contact with glass it has wetted and with dry glass
 	double capillary_cm = 0.0, wall_cos = 1.0, dry_cos = 1.0;

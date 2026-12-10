@@ -443,7 +443,7 @@ auto Lab::Impl::item_view(const Item &item, bool shaped, bool bubbling, bool lit
 		v.vortex = shaped ? vortex(item) : 0.0;
 		v.suspended = item.suspended;
 		v.floc_um = item.floc_m * 1e6;
-		v.floc_mm_s = item.grain_m > 0.0 ? flocs::floc_fall_m_s(item.floc_m, suspension(item, 0.0)) * 1e3 : 0.0;
+		v.floc_mm_s = item.grain_m > 0.0 ? flocs::settling_m_s(item.floc_m, suspension(item, 0.0)) * 1e3 : 0.0; // (zone settling: together, hindered)
 		v.grain_um = item.grain_m * 1e6;
 		v.held_from = std::max(item.held_from, item.suspended);
 		v.front = v.held_from > 0.0 ? std::clamp(item.suspended / v.held_from, 0.0, 1.0) : 1.0;
@@ -455,6 +455,7 @@ auto Lab::Impl::item_view(const Item &item, bool shaped, bool bubbling, bool lit
 			v.flocs_per_ml = liquid > 0.0 ? item.fine_share * solid_m3(item) * v.held_from / (liquid * 1e6) / (floc_k * grain) : 0.0;
 		}
 	}
+	v.bed_share = std::isnan(item.bed_share) ? flocs::constants().packing : item.bed_share;
 	v.submitted = item.submitted;
 	v.slot = item.slot;
 	v.burst = item.burst;
