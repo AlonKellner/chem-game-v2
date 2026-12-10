@@ -801,7 +801,7 @@ KNOWN_RUNS = 15  # how far back main's runs are read to find where an entry firs
 KIT_FREE_TOP = {"tools", "docs", ".github", "CHANGELOG.md", "CLAUDE.md", "GAME_SPEC.md", "README.md", ".gitattributes",
                 ".gitignore", "gates.sh", "run_tests_parallel.sh"}
 KIT_GITHUB = (".github/actions/setup-linux", ".github/actions/gen-cache", ".github/workflows/gate.yml")
-KIT_RUNS = 20  # the newest artifacts of a key looked at (a kit and its marker are kept 3 days)
+KIT_RUNS = 20  # the newest markers of a key looked at (a kit and its marker are kept 3 days, as long as each other)
 
 
 def kit_key(tree, rev="HEAD", image=None, tree_of=None):
