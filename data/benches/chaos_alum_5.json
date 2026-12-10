@@ -1,0 +1,172 @@
+{
+ "format": "chem-bench/2",
+ "note": "Potassium alum from aluminium foil (GAME_SPEC \u00a79, \u00a713.7, Stage 130; docs/CURRICULUM.md, experiment 51): 0.50 g of aluminium foil dissolved in 1.5 M potassium hydroxide (hydrogen off), sulfuric acid added (aluminium hydroxide comes down and dissolves again), cooled in an ice bath, the crystals filtered into a weighed sintered glass crucible on a suction flask, washed with ethanol, dried by the air the suction draws through it and weighed: the percent yield of KAl(SO4)2.12H2O; then its water (Stage 138): about 1 g of it in a porcelain crucible, heated over a burner until burnt alum is left, weighed: the waters a formula from the mass lost.",
+ "readings": "instruments",
+ "seed": 130,
+ "grid": [
+  56,
+  30
+ ],
+ "room": {
+  "celsius": 20.000000005,
+  "air_mol": 1000
+ },
+ "items": [
+  {
+   "id": "scale",
+   "kind": "balance",
+   "model": "analytical",
+   "at": [
+    35,
+    27
+   ]
+  },
+  {
+   "id": "base",
+   "kind": "vessel",
+   "glassware": "bottle",
+   "volume_ml": 500,
+   "wall": "glass",
+   "wall_g": 300,
+   "at": [
+    14,
+    22
+   ],
+   "label": "potassium hydroxide, 1.5 M",
+   "contents": {
+    "water": {
+     "g": 197
+    },
+    "potassium_hydroxide_aq": {
+     "mol": 0.3
+    }
+   }
+  },
+  {
+   "id": "beaker",
+   "kind": "vessel",
+   "glassware": "beaker",
+   "volume_ml": 250,
+   "wall": "glass",
+   "wall_g": 80,
+   "at": [
+    17,
+    22
+   ],
+   "label": "aluminium foil, 0.50 g, in small pieces",
+   "contents": {
+    "aluminium": {
+     "g": 0.5,
+     "particles": 1640000
+    }
+   }
+  },
+  {
+   "id": "acid",
+   "kind": "vessel",
+   "glassware": "bottle",
+   "volume_ml": 500,
+   "wall": "glass",
+   "wall_g": 300,
+   "at": [
+    20,
+    22
+   ],
+   "label": "sulfuric acid, 3 M",
+   "contents": {
+    "water": {
+     "g": 88.6
+    },
+    "sulfuric_acid_aq": {
+     "mol": 0.3
+    }
+   }
+  },
+  {
+   "id": "bath",
+   "kind": "vessel",
+   "glassware": "beaker",
+   "volume_ml": 1000,
+   "wall": "glass",
+   "wall_g": 250,
+   "celsius": 0,
+   "at": [
+    23,
+    22
+   ],
+   "label": "an ice bath: crushed ice and its meltwater",
+   "contents": {
+    "ice": {
+     "g": 400,
+     "particles": 6000
+    },
+    "water": {
+     "g": 60
+    }
+   }
+  },
+  {
+   "id": "wash",
+   "kind": "vessel",
+   "glassware": "bottle",
+   "volume_ml": 500,
+   "wall": "glass",
+   "wall_g": 300,
+   "at": [
+    39,
+    22
+   ],
+   "label": "ethanol",
+   "contents": {
+    "ethanol": {
+     "g": 200
+    }
+   }
+  },
+  {
+   "id": "crucible",
+   "kind": "vessel",
+   "glassware": "filter_crucible",
+   "volume_ml": 30,
+   "wall": "glass",
+   "wall_g": 25,
+   "at": [
+    27,
+    16
+   ],
+   "label": "filter crucible, P16, dried"
+  },
+  {
+   "id": "flask",
+   "kind": "vessel",
+   "glassware": "conical_flask",
+   "volume_ml": 250,
+   "wall": "glass",
+   "wall_g": 100,
+   "at": [
+    27,
+    23
+   ],
+   "label": "suction flask"
+  },
+  {
+   "id": "dish",
+   "kind": "vessel",
+   "glassware": "crucible",
+   "volume_ml": 30,
+   "wall": "porcelain",
+   "wall_g": 22,
+   "at": [
+    45,
+    22
+   ],
+   "label": "a porcelain crucible"
+  },
+  {
+   "id": "burner",
+   "kind": "burner",
+   "celsius": 1927,
+   "conductance": 0.25
+  }
+ ]
+}

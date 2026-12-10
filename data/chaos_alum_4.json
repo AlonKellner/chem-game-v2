@@ -1,0 +1,13 @@
+{
+ "format": "chem-experiments/1",
+ "note": "chaos probe",
+ "experiments": [
+  {
+   "id": "alum",
+   "title": "Alum from aluminium",
+   "summary": "Aluminium foil dissolved in potassium hydroxide, hydrogen off; sulfuric acid, which brings down aluminium hydroxide and takes it up again; alum crystals out in an ice bath, filtered, washed with ethanol, dried on the suction and weighed: the percent yield. A guess first.",
+   "bench": "benches/chaos_alum_4.json",
+   "tutorial": "tutorials/alum.json"
+  }
+ ]
+}

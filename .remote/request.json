@@ -1,0 +1,32 @@
+{
+ "branch": "stage-411",
+ "command": "sh data/chaos_play.sh",
+ "items": [
+  "alum_0",
+  "alum_1",
+  "alum_2",
+  "alum_3",
+  "alum_4",
+  "alum_5",
+  "alum_6",
+  "alum_7",
+  "alum_8",
+  "ammine_0",
+  "ammine_1",
+  "ammine_2",
+  "ammine_3",
+  "ammine_4",
+  "ammine_5",
+  "ammine_6",
+  "ammine_7",
+  "ammine_8"
+ ],
+ "kind": "cmd",
+ "made": 1796944804,
+ "os_split": {
+  "linux": null
+ },
+ "version": 1,
+ "what": "sh data/chaos_play.sh",
+ "worktree": "stage-411"
+}
