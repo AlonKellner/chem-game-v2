@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-09, Stage 369; steam over a mouth, a cloud any vapour, fume or smoke can use)
+## 0.398.3 (2026-12-09, Stage 369; steam over a mouth, a cloud any vapour, fume or smoke can use)
 
 - `docs/TDD_369_STEAM.md`. A picture of the state, never state: every digest, record and session as it was.
   - **What a mouth sends out** (`ItemView::cloud`): each gas at the kernel's exchange law at the state now, and a
