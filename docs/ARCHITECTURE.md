@@ -793,6 +793,8 @@ paragraph: a line break inside one reads as a space.
   rows merged), `--compare` and `--show` over several; `tools/remote.py`'s `out_name`.
 - (Stage 378, `docs/TDD_378_REMOTE_YIELDS.md`) `tools/remote.py`'s `YIELD_PARALLEL`, `parallel_now` (the build's output
   `parallel`: `.github/workflows/remote.yml`'s shards' `max-parallel`).
+- (Stage 392, `docs/TDD_392_TRAIN_CCACHE.md`) `.github/workflows/gate.yml`'s build step's `at`, "the train's compiler
+  cache, its build's alone" and its save `ccache-linux-train-<run>-<attempt>` (a `land/train*` ref's release build).
 - (Stage 391, `docs/TDD_391_SANITIZERS_YIELD.md`) `tools/ci.py`'s `SANITIZER_YIELD`, `parallel_of`, `shards`' `parallel=`
   (`.github/workflows/gate.yml`'s build output `parallel`: the shard matrix's `max-parallel`).
 - (Stage 390, `docs/TDD_390_PASS_AT_BOTH_KEYS.md`) `tools/gate_cache.py`'s `key_list`, `read_outside` (`select`: a
