@@ -999,7 +999,13 @@
     "surface.capillarity",
     "kinetics.instant",
     "kinetics.salt_effect",
-    "piston.losses"
+    "piston.losses",
+    "reading.error",
+    "reading.resolution",
+    "reading.lag",
+    "reading.tolerance",
+    "reading.wavelength",
+    "reading.hand"
    ],
    "subjects": [],
    "untouched": [
@@ -1023,9 +1029,20 @@
     "surface.capillarity",
     "kinetics.instant",
     "kinetics.salt_effect",
-    "piston.losses"
+    "piston.losses",
+    "reading.error",
+    "reading.resolution",
+    "reading.lag",
+    "reading.wavelength",
+    "reading.hand"
    ],
    "players": [
+    {
+     "id": "reading.tolerance",
+     "knobs": [
+      "reading.tolerance"
+     ]
+    },
     {
      "id": "wall.capacity",
      "knobs": [
@@ -1039,7 +1056,7 @@
      ]
     }
    ],
-   "runs": 26,
+   "runs": 35,
    "items": [
     {
      "label": "the first end point",
@@ -1049,10 +1066,11 @@
      "truth": 13.823533548799384,
      "tolerance": 0.4,
      "real": 0.02896645120061514,
-     "ideal": 0.023959593080499886,
+     "ideal": -0.004013377340625013,
      "shares": [
-      0.011249975192669126,
-      -0.006243117072553872
+      0.024222964208634973,
+      0.007499970666448992,
+      0.0012568936661561854
      ]
     },
     {
@@ -1063,10 +1081,11 @@
      "truth": 27.647067097598768,
      "tolerance": 0.5,
      "real": 0.05793290240123028,
-     "ideal": 0.04791918616099977,
+     "ideal": -0.008026754681250026,
      "shares": [
-      0.022499950385338252,
-      -0.012486234145107744
+      0.04844592841726995,
+      0.014999941332897984,
+      0.0025137873323123707
      ]
     },
     {
@@ -1074,13 +1093,14 @@
      "unit": "mol/L",
      "error": true,
      "relative": true,
-     "truth": 0.055067987548174026,
-     "tolerance": 0.0016520396264452207,
-     "real": 0.0003420124518259751,
-     "ideal": 0.0003859856424412722,
+     "truth": 0.05506798754817408,
+     "tolerance": 0.0016520396264452224,
+     "real": 0.0003420124518259196,
+     "ideal": 0.0003359855925632038,
      "shares": [
-      4.500004830398224e-05,
-      -8.897323891927933e-05
+      3.500007156308678e-05,
+      3.0000067617723853e-05,
+      -5.897327991809484e-05
      ]
     }
    ]

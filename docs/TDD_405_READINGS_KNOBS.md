@@ -15,7 +15,7 @@ preset gains six knobs, so each experiment's shares are measured again.
 | 405.1 | The catalogue: six knobs (I1a-f), kind "observation", group "readings"; the presets | Done |
 | 405.2 | The lab: each reading's draw and resolution by its item's knob; a thermometer's lag; a mark's true volume; a hand's miss; the spectrophotometer's wavelength; the stated uncertainty | Done |
 | 405.3 | The screen: the seventh tab (both panels' tabs narrower); the readout's places | Done |
-| 405.4 | Shares measured again on the runners (all 85; `carbonate_curve` after the two fixes of §4); the user's look | |
+| 405.4 | Shares measured again on the runners (all 85; `carbonate_curve` after the two fixes of §4, glassware's tolerance among its players); the user's look (signed off 2026-12-10) | Done |
 
 ## 1. The six knobs
 
