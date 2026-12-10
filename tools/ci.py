@@ -555,6 +555,16 @@ def self_test():
             got = train_states("p", "release", d, lambda path: next(v for k, v in api.items() if k in path), fetch,
                                joined.append, timed=lambda files: None)
         assert got == ([], [("train", 92)]) and joined == [[os.path.join(d, "92", "gate_cache.json")]], (got, joined)
+    with tempfile.TemporaryDirectory() as d:  # (Stage 394) a cancelled train's kept state, the newest, taken too
+        api = {"compare": {"commits": [{"commit": {"message": "Stage 9: main merged"}}]},
+               "branch=land/train&status=cancelled": {"workflow_runs": [{"id": 93, "created_at": "2026-12-08T12:00:00Z"}]},
+               "branch=land/train&": {"workflow_runs": [{"id": 92, "created_at": "2026-12-08T10:00:00Z"}]},
+               "branch=land/train2&": {}, "branch=land/train-tools": {}}
+        joined = []
+        with contextlib.redirect_stdout(io.StringIO()):
+            got = train_states("p", "release", d, lambda path: next(v for k, v in api.items() if k in path), fetch,
+                               joined.append, timed=lambda files: None)
+        assert got == ([], [("train", 93), ("train", 92)]), got
     with tempfile.TemporaryDirectory() as d:  # (Stage 305) a branch's newest state from its runs' artifacts
         api = {"branch=land/stage-9&": {"workflow_runs": [{"id": 50}, {"id": 41}, {"id": 40}]},
                "branch=stage-9&": {"workflow_runs": [{"id": 30}]},
@@ -762,10 +772,13 @@ def train_states(sha, tree, outdir, lookup=None, fetch=None, join=None, recent=R
     if times:
         timed(times)
     # (Stage 309) a stacked train's runs (land/train2) as well: the newest RECENT of both
+    # (Stage 394) and a cancelled train's (gate.yml's `kept`: what its finished shards passed)
     runs = []
     for ref in TRAIN_REFS:
-        got = lookup(f"repos/{r}/actions/workflows/preland.yml/runs?branch={ref}&status=success&per_page={recent}")
-        runs += [w for w in (got.get("workflow_runs") or [])[:recent] if w.get("id")]
+        for status in ("success", "cancelled"):
+            got = lookup(f"repos/{r}/actions/workflows/preland.yml/runs?branch={ref}&status={status}&per_page={recent}")
+            runs += [w for w in (got.get("workflow_runs") or [])[:recent] if w.get("id")]
+    runs = list({w["id"]: w for w in runs}.values())
     runs.sort(key=lambda w: w.get("created_at", ""), reverse=True)
     for run in [w["id"] for w in runs[:recent]]:
         d = os.path.join(outdir, str(run))
