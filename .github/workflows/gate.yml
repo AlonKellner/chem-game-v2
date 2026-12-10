@@ -150,8 +150,10 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: python3 -I tools/ci.py branch-states "${{ github.ref_name }}" "${{ inputs.tree }}" "${{ inputs.level }}" .ci/branch-states || true
       - name: build
+        id: build
         if: steps.reuse.outputs.hit != 'true'
         run: |
+          echo "at=$(date +%s)" >> "$GITHUB_OUTPUT"  # (Stage 392) what this build used: touched since
           # (Stage 364) this build's own hits and misses, not the restored cache's history: the stats zeroed first
           ccache -z -d ~/.cache/chem-game-v2/ccache > /dev/null 2>&1 || true
           if [ "${{ inputs.tree }}" = asan ]; then
@@ -170,6 +172,27 @@ jobs:
         with:
           do: save
           kind: ${{ inputs.tree }}
+      # (Stage 392) a train's compiler cache saved, its build's alone: the next train, and every branch's gate merged
+      # with main, restore the newest (setup-linux's restore-keys), so they build what main is now from it, not from
+      # main's four-hourly save. 383's train (12-10 08:33) took 8.5 minutes, 371 of its 428 compiles missed: its cache
+      # was main's of 00:00-04:00, and Stage 370 had landed since. ccache touches what a build hits, so the entries
+      # older than the build are another tree's: evicted, the save is one build's objects (some 650 MB before ccache's
+      # compression), not the 1.5 GB of a full cache (the repo's caches hold 10 GB; TDD 392)
+      - name: the train's compiler cache, its build's alone
+        id: trimmed
+        if: startsWith(github.ref, 'refs/heads/land/train') && inputs.tree == 'core' && !inputs.save-ccache && steps.build.outcome == 'success'
+        continue-on-error: true
+        run: |
+          d=~/.cache/chem-game-v2/ccache
+          age=$(( $(date +%s) - ${{ steps.build.outputs.at || 0 }} + 60 ))
+          ccache -d "$d" --evict-older-than "${age}s"
+          du -sh "$d"
+      - uses: actions/cache/save@v4
+        if: steps.trimmed.outcome == 'success'
+        continue-on-error: true
+        with:
+          path: ~/.cache/chem-game-v2/ccache
+          key: ccache-linux-train-${{ github.run_id }}-${{ github.run_attempt }}
       # (Stage 308) main's compiler cache saved once in four hours a tree, not at every land: 1.4-1.9 GB a save, the
       # repo's caches 10 GB, and saves at every land evicted every branch's gate state within the hour (TDD 305). A save
       # of a key already there does nothing.
@@ -379,6 +402,52 @@ jobs:
           path: .ci/godot-passed
           key: ${{ needs.godot-key.outputs.key }}
           enableCrossOsArchive: true
+
+  # (Stage 394) a run cancelled (a train halved or replaced, main's gate, a run cancelled by hand): no verdict, but what
+  # its finished shards passed is kept in the gate state, so the next run on its ref (a train's land/train*, main,
+  # a branch) does not run it again. Since 12-08, cancelled runs' shards that had finished held 486 runner-minutes
+  # (preland 194, main 292) whose passes no state kept (TDD 394)
+  kept:
+    needs: [build-linux, shard-linux]
+    if: cancelled() && needs.build-linux.result == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: tools
+      - uses: actions/cache/restore@v4
+        with:
+          path: .ci/gate-state
+          key: gate-state-${{ inputs.tree }}-${{ inputs.level }}-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: |
+            gate-state-${{ inputs.tree }}-${{ inputs.level }}-
+            gate-state-${{ inputs.tree }}-
+          enableCrossOsArchive: true
+      - uses: actions/download-artifact@v4
+        continue-on-error: true
+        with:
+          pattern: results-${{ inputs.tree }}-${{ inputs.level }}-*
+          path: .ci/results
+          merge-multiple: true
+      - name: merge what finished
+        id: merge
+        run: |
+          if [ -z "$(ls .ci/results/*.json 2> /dev/null)" ]; then echo "no shard finished"; exit 1; fi
+          python3 -I tools/gate_cache.py merge-state .ci/results/*.json || true  # (no plan: the run's verdict is none)
+      - uses: actions/cache/save@v4
+        if: steps.merge.outcome == 'success'
+        with:
+          path: .ci/gate-state
+          key: gate-state-${{ inputs.tree }}-${{ inputs.level }}-${{ github.run_id }}-${{ github.run_attempt }}
+          enableCrossOsArchive: true
+      - uses: actions/upload-artifact@v4
+        if: steps.merge.outcome == 'success'
+        with:
+          name: gate-state-${{ inputs.tree }}-${{ inputs.level }}
+          path: .ci/gate-state
+          include-hidden-files: true
+          retention-days: 7
 
   verdict:
     needs: [build-linux, shard-linux, godot-key, godot]
