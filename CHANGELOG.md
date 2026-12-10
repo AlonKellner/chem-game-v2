@@ -1,5 +1,15 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-10, Stage 390; a pass kept at its reach and its binary)
+
+- `docs/TDD_390_PASS_AT_BOTH_KEYS.md`. Tooling alone: every digest, record and session is as it was.
+- **A pass is kept at two keys.** `tools/gate_cache.py` keys a mapped entry by its reach and by its binary, and the
+  entry is unchanged if it passed at either.
+- **Why:** each night's new impact map moves the reach keys of every entry the day's lands touched. Stage 384's
+  tooling train, on a tree Stage 370's train had just passed, ran 1,822 of 2,499 entries because of it.
+- **The binary key holds the files an entry read outside `data/` and `bench/`** (the map's). `KEEP` goes from 16 to
+  32.
+
 ## 0.384.0 (2026-12-10, Stage 384; a gate whose build is one CI built already takes its kit)
 
 - `docs/TDD_384_KIT_REUSE.md`. Tooling alone: every digest, record and session as it was.
