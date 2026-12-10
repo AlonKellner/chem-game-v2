@@ -17,7 +17,8 @@
   - **Composing a frame regressed since Stage 312**, bisected on the runners to Stage 345: every graduated vessel's
     print (a burette's fifty marks and their numbers) was made again at every frame. Each piece's print is made once
     for its scale now: composing redox titration's acting frames 3 to 4 ms → 1.2 (the runners), its frames 30 → 18
-    million instructions (this Mac). No picture moves.
+    million instructions (this Mac). No picture moves. The eleven composing experiments on the GPU again: frames over
+    8.33 ms 45 → 35 %, those whose CPU part alone was over 5,067 → 311 of 152,452.
 
 ## 0.402.0 (2026-12-10, Stage 402; a frictionless plunger, conductivity at Kohlrausch's limit)
 

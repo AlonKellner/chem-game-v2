@@ -112,6 +112,29 @@ only their place on the screen is made at a frame. The same strokes, the same sc
 On this Mac (`chem_tool study compose`, instructions, redox titration's 30 s play): composing a frame 30.1 → 18.3
 million instructions (acting 21.0 → 10.8, waiting 46.2 → 31.3).
 
+The eleven on the GPU again (`tools/census.py --only`, governed, 2026-12-10 19:27 to 20:05, this stage with main's
+Stages 387 and 402 merged; a window that opened during redox titration's run stopped it, and it was run again). Every
+frame of each, the opening, acting and waiting together; composing is the mean of all its frames:
+
+| | frames | over 8.33 ms, §4 → now | the CPU's part alone over | composing, ms |
+|---|---|---|---|---|
+| activity series | 14,550 | 61 → 61 % | 1,554 → 125 | 4.24 → 2.85 |
+| ammine | 14,550 | 62 → 61 % | 94 → 22 | 4.06 → 2.55 |
+| ksp | 14,550 | 55 → 46 % | 775 → 37 | 5.39 → 2.83 |
+| vinegar | 14,550 | 44 → 38 % | 25 → 7 | 3.85 → 2.11 |
+| hardness | 14,550 | 41 → 18 % | 32 → 9 | 3.79 → 1.76 |
+| antacid | 14,550 | 37 → 27 % | 26 → 8 | 3.79 → 1.95 |
+| redox titration | 14,550 | 40 → 27 % | 2,116 → 53 | 5.61 → 1.91 |
+| carbonate curve | 13,052 | 53 → 26 % | 41 → 5 | 3.50 → 1.59 |
+| conductivity | 13,834 | 39 → 26 % | 300 → 20 | 4.07 → 1.66 |
+| flames | 14,550 | 26 → 23 % | 83 → 17 | 4.12 → 3.11 |
+| titration | 9,166 | 39 → 29 % | 21 → 8 | 3.52 → 1.77 |
+| all eleven | 152,452 | 45 → 35 % | 5,067 → 311 | |
+
+Composing is back to about Stage 312's (1.6 to 2.9 ms). Activity series and ammine hold their frames over: what is
+left there is the pass's (their frames' CPU part now under the budget but for 125 and 22). Flames' composing, 3.1 ms,
+is its spectroscopes' screens, drawn again at each call (TDD 312).
+
 ## 6. Tests and the picture
 
 - `test_rekey.cpp`, "a vessel's print is made once for its piece" (Stage 401): redox titration's census play, 240
@@ -143,7 +166,8 @@ No session's, experiment's or verification's record moves: the per-pixel source 
 
 - **The step's frame in fizz** (§2): what is left is the picture's own change; a budget of beams read again a frame
   and coarser grains are the user's call.
-- **The GPU's group** (§4): dumas, fizz, molar volume, thermometer, solubility, charles: the next stage's question.
+- **The GPU's group** (§4): dumas, fizz, molar volume, thermometer, solubility, charles, and now activity series
+  and ammine (§5): the next stage's question.
 
 ## 9. Phases
 
@@ -153,5 +177,5 @@ No session's, experiment's or verification's record moves: the per-pixel source 
 | 401.2 | A beam held through a change keeps its history by Stage 377's rule; the CPU's census; the picture | done (§3, §6) |
 | 401.3 | The census of every experiment on the GPU | done (§4) |
 | 401.4 | Composing's regression bisected (Stage 345's print at every frame); each piece's print made once | done (§5) |
-| 401.5 | The composing experiments' census again on the GPU | |
+| 401.5 | The composing experiments' census again on the GPU | done (§5: over 45 → 35 %, the CPU alone over 5,067 → 311) |
 | 401.6 | The user's look | |
