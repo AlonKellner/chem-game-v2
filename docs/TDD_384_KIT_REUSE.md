@@ -44,13 +44,20 @@ This stage changes only the tools. Every digest, record and session is as it was
   - **Not reused:** where main's compiler cache is saved (`save-ccache`, which must hold main's objects), and in the
     weekly run without the result cache (`cache: false`).
 - **The Godot job's key** reads `.github/actions` and `gate.yml`, the parts of `.github` its job runs.
+- **The kit holds what the keys by reach read** (found live, 384.2): ninja's dependency log, `build.ninja`,
+  `CMakeFiles/rules.ninja` and `compile_commands.json`, about 1 MB, appended after the kit's exclusions.
+  - The first reuse (run 48439890577) took a kit without them. `impact.Deps` found no object's headers, so every key by
+    reach moved: 1,505 entries ran where the run that built the kit ran 40 (2,181 unchanged against 791).
+  - `ninja -t deps` from those five files alone gives each object's headers as the whole tree does. Only ninja's
+    VALID/STALE marks differ, since the objects are not there, and `Deps` does not read them.
 
 ## 3. Phases
 
 | Phase | What | State |
 |---|---|---|
 | 384.1 | `kit_key`, `kit_reuse`, the self-test; gate.yml's steps; the Godot key | built |
-| 384.2 | Live: the stage's own commit gate marks its kit; after the land, a tooling train or a tooling branch's commit gate takes one (its build step skipped, its minutes against 2f4431219's 18) | |
+| 384.2 | Live: the stage's own commit gate marks its kit (run 48435728832: built, 13 min); a tools-only push takes it (run 48439890577: the build job 1.2 min against 13.7, the Godot job skipped), but ran 1,505 entries: the kit without ninja's deps | done |
+| 384.2b | The kit with ninja's deps; again: a tools-only push takes it and runs what the change reaches | |
 | 384.3 | The user's sign-off | |
 
 ## 4. Tests

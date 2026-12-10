@@ -201,8 +201,15 @@ jobs:
           python3 -I tools/ci.py shards .ci/plan.json >> "$GITHUB_OUTPUT"
       - name: kit
         run: |
-          tar -czf .ci/kit.tgz --exclude='*.o' --exclude='*.a' --exclude=CMakeFiles --exclude='.ninja_*' \
-            --exclude=compile_commands.json native/build-${{ inputs.tree }} .ci/plan.json .ci/share.txt
+          b=native/build-${{ inputs.tree }}
+          tar -cf .ci/kit.tar --exclude='*.o' --exclude='*.a' --exclude=CMakeFiles --exclude='.ninja_*' \
+            --exclude=compile_commands.json "$b" .ci/plan.json .ci/share.txt
+          # (Stage 384) what the keys by reach read of the tree (tools/impact.py's Deps: ninja's deps of each object, the
+          # compile commands; about 1 MB), so a run that takes this kit keys its entries as the run that built it did
+          for f in .ninja_deps .ninja_log build.ninja CMakeFiles/rules.ninja compile_commands.json; do
+            [ -f "$b/$f" ] && tar -rf .ci/kit.tar "$b/$f"
+          done
+          gzip -c .ci/kit.tar > .ci/kit.tgz && rm .ci/kit.tar
           ls -la .ci/kit.tgz
       - uses: actions/upload-artifact@v4
         with:
