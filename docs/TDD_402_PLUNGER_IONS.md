@@ -11,7 +11,7 @@ textbook, reversible mechanics and ideal solution presets gain knobs, so each ex
 |---|---|---|
 | 402.1 | The core: `Ideal::Kohlrausch`, read by a circuit's conductivities | Done |
 | 402.2 | The lab: W1 and S5 in the catalogue and the presets; the plunger fit by W1, again where it changes; the meter's and the report's reading by S5; `lab_tests.knobs_w1_s5` | Done |
-| 402.3 | Shares measured again on the runners; the user's look | In progress |
+| 402.3 | Shares measured again on the runners (all 85; hydrogen volume's now measured, W1 moving it); the user's look | In progress |
 
 ## 1. W1, `piston.losses`: a frictionless plunger
 
