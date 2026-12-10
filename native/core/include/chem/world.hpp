@@ -734,6 +734,10 @@ public:
 	};
 
 	const SpeciesTable &species() const { return *table_; }
+	// (Stage 362, GAME_SPEC §13.19 "Model knobs") the world read by another table of the same species (one of its
+	// model's variants, SpeciesTable::idealised): every cell touched, so what was kept of a state by its revision is
+	// worked out again. Refused (false) for a table of another count of species
+	bool set_species(const SpeciesTable &table);
 	int cell_count() const { return static_cast<int>(cells_.size()); }
 	const std::string &cell_name(CellId cell) const { return names_[static_cast<size_t>(cell.index)]; }
 	Amount amount(CellId cell, SpeciesId species) const;

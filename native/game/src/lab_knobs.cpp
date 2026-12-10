@@ -7,6 +7,46 @@ namespace lab {
 
 using knobs::Knob;
 
+auto Lab::Impl::model_parts() const -> chem::IdealParts {
+	const auto off = [&](Knob k) { return knobs.count(knobs::id_of(k)) != 0; };
+	return chem::IdealParts{ .electrolyte = off(Knob::ActivityElectrolyte), .liquids = off(Knob::ActivityLiquids), .born = off(Knob::ActivityBorn) };
+}
+
+auto Lab::Impl::retable(chem::IdealParts ideal) -> void {
+	const SpeciesTable *table = opened_table;
+	const std::vector<Reaction> *reactions = &opened_reactions;
+	if (ideal.any() && opened_table != nullptr) {
+		if (!models) {
+			models = std::make_shared<Models>();
+		}
+		const int bits = (ideal.electrolyte ? 1 : 0) | (ideal.liquids ? 2 : 0) | (ideal.born ? 4 : 0);
+		const std::lock_guard<std::mutex> held(models->lock);
+		std::unique_ptr<Models::Made> &kept = models->made[bits];
+		if (!kept) {
+			kept = std::make_unique<Models::Made>(Models::Made{ opened_table->idealised(ideal), {} });
+			for (const Reaction &r : opened_reactions) { // each again over the model's table, in their order
+				std::string why;
+				std::optional<Reaction> again = Reaction::make(kept->table, r.id(), r.terms(), &why, r.kinetics());
+				CHEM_ASSERT(again.has_value(), "a reaction made again over its model's table");
+				if (again) {
+					kept->reactions.push_back(std::move(*again));
+				}
+			}
+		}
+		table = &kept->table;
+		reactions = &kept->reactions;
+	}
+	if (table == own_table) {
+		return;
+	}
+	own_table = table;
+	own_reactions = *reactions;
+	if (sim) {
+		const bool taken = sim->retable(*own_table, own_reactions);
+		CHEM_ASSERT(taken, "the simulation taken to its model's table");
+	}
+}
+
 auto Lab::Impl::knob_on(const Item &x, Knob k) const -> bool {
 	if (knobs.empty() && x.knobs.empty() && areas.empty()) {
 		return true; // (every lab but one with knobs set: nothing to look up)
@@ -445,6 +485,10 @@ bool Lab::Impl::cmd_knob(const json &c, std::string &why) {
 		return false;
 	}
 	const bool on = c.at("on").get<bool>();
+	if (knobs::is_model(id) && (c.contains("area") || c.contains("item"))) { // (Stage 362) the model's: the bench's alone
+		why = refuse("model_knob_bench", "the knob \"{id}\" is the model's, the whole bench's: not an item's or an area's", { { "id", id } });
+		return false;
+	}
 	if (c.contains("area")) { // (Stage 360) an area's own, over the bench's: one on where the bench's is too, none
 		const int a = c.at("area").is_number_integer() ? c.at("area").get<int>() : -1;
 		if (a < 0 || static_cast<size_t>(a) >= areas.size()) {
@@ -493,6 +537,9 @@ bool Lab::Impl::cmd_knob(const json &c, std::string &why) {
 	} else {
 		knobs[id] = false;
 	}
+	if (knobs::is_model(id)) {
+		retable(); // (Stage 362) the world read by its model's tables from the next step
+	}
 	++knob_revision;
 	knobbed = true;
 	return true;
@@ -511,6 +558,9 @@ bool Lab::Impl::cmd_preset(const json &c, std::string &why) {
 		return false;
 	}
 	for (const std::string &k : p->off) {
+		if (knobs::is_model(k) && (c.contains("item") || c.contains("area"))) {
+			continue; // (Stage 362) the model's knobs left to the bench: an item's or an area's preset sets its own
+		}
 		json one{ { "id", k }, { "on", c.at("on") } };
 		for (const char *to : { "item", "area" }) { // (Stage 360: an area's)
 			if (c.contains(to)) {
@@ -548,6 +598,10 @@ bool Lab::Impl::cmd_area(const json &c, std::string &why) {
 			return false;
 		}
 		for (const auto &[id, on] : set) {
+			if (knobs::is_model(id)) { // (Stage 362) the model's knobs are the bench's alone
+				why = refuse("model_knob_bench", "the knob \"{id}\" is the model's, the whole bench's: not an item's or an area's", { { "id", id } });
+				return false;
+			}
 			if (!on || off_anywhere(id)) {
 				area.knobs[id] = on;
 			}

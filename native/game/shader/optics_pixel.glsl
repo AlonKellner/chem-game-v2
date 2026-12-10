@@ -30,7 +30,7 @@
 //                            what it showed (3, linear); or what the room showed at 1x when last seen whole (4,
 //                            linear); x and y clamped to the screen (below: a view's change)
 
-const int HEADER_VECS = 12; // (Stage 319: its twelfth, the flames whose shimmer is drawn)
+const int HEADER_VECS = 52; // (Stage 319: its twelfth, how many sources of heat shimmer; Stage 380: from its thirteenth, their blocks)
 const int BODY_VECS = 11; // (Stage 159: its vec4 8, a vessel's bubble plume; Stage 233: 9 and 10, its bubbles drawn)
 const int MAX_BODIES = 256;
 const float GRID_SQUARE = 40.0;
@@ -9298,10 +9298,10 @@ vec4 wall_key() {
 #if defined(OPTICS_BEAM_PASS) || defined(OPTICS_FINISH_PASS)
 #define OPTICS_NO_SHIMMER 1
 #endif
-const int SHIMMER_VEC = 11; // the header's: up to four flames, each its first body and one more (0: none)
-const int SHIMMER_MOST = 4;
-const int SHIMMER = 8; // a flame's first body's: its refractivity a metre of its half width, its half width (m), its plume's origin and rise
-const int SHIMMER_MORE = 6; // its turbulence, its plume's excess, radius and reach (FLAME_CYCLE's z: where its plume begins; REFRACT's z: its eddies)
+const int SHIMMER_VEC = 11; // the header's: its x, how many sources of heat shimmer (Stage 380)
+const int SOURCE_BASE = 12; // each its block of SOURCE_VECS from here (lab/optics_scene.hpp: S_RECT, S_PLUME, S_MORE, S_WHERE, S_SIDE)
+const int SOURCE_VECS = 5;
+const int SOURCES_MOST = 8;
 const int SHIMMER_WAVES = 12;
 
 float vec_part(vec4 v, int k) {
@@ -9388,17 +9388,56 @@ float shimmer_field(int first, int b, float fx, float fz) {
 	return sum;
 }
 
-// a flame's (its first body's) hot column at the place p of the screen (m, at its true size), at the display's phase
-// (with none: its mean)
-float shimmer_column(int body, vec2 p) {
-	int at = HEADER_VECS + body * BODY_VECS;
+// (Stage 380) a source's sides' boundary layer (a vessel's outside: Squire and Eckert's, its deficit (1 - y / delta)^2
+// across it) seen across at s half widths from its wall, its outside's radius there r (half widths), x half widths from
+// where its layer begins: through its shell's chord, as the layer is thin against its radius, (16/15) sqrt(2 r delta)
+// delta_w (1 - s / delta)^(5/2) (m); over its wall itself (covered by its glass) as at its wall, so its column is
+// continuous
+float shimmer_side(vec4 sh, vec4 side, float s, float r, float x) {
+	if (!(x > 0.0) || side.y == 0.0 || side.z <= 0.0 || !(r > 0.0)) {
+		return 0.0;
+	}
+	float d = side.z * pow(x, 0.25);
+	float a = clamp(s / d, 0.0, 1.0);
+	return sh.y * 1.06666667 * sqrt(2.0 * r * d) * side.y * pow(1.0 - a, 2.5);
+}
+
+// a source's column of delta at the place p of the screen (m, at its true size), at the display's phase (with none: its
+// mean): a flame's, or (Stage 380) a vessel's outside's
+float shimmer_column(int src, vec2 p) {
+	int at = SOURCE_BASE + src * SOURCE_VECS;
 	vec4 rect = scene_vec(at);
-	vec4 sh = scene_vec(at + SHIMMER);
-	vec4 sm = scene_vec(at + SHIMMER_MORE);
-	vec4 cycle = scene_vec(at + FLAME_CYCLE);
-	vec4 refract = scene_vec(at + 5);
+	vec4 sh = scene_vec(at + 1);
+	vec4 sm = scene_vec(at + 2);
+	vec4 wh = scene_vec(at + 3);
 	float half_w = max(rect.z * 0.5, 1.0e-3);
 	float t = display_phase;
+	float u = (p.x - (rect.x + half_w)) / half_w;
+	int body = int(wh.x + 0.5) - 1;
+	if (body < 0) {
+		// (Stage 380) a vessel's outside: its sides' layer from where it begins (a warm wall's bottom, a cold one's top) to
+		// its other end, then its plume (rising from its top, a cold one's sinking from its floor), the one handed to the
+		// other over a half width; its plume's turbulence as a flame's
+		vec4 side = scene_vec(at + 4);
+		bool cold = sm.y < 0.0 || (sm.y == 0.0 && side.y < 0.0);
+		float along = (cold ? p.y - rect.y : rect.y + rect.w - p.y) / half_w; // (half widths from where its layer begins)
+		float tall = rect.w / half_w;
+		float over = along - tall;
+		float r = mix(wh.y, side.w, clamp((rect.y + rect.w - p.y) / max(rect.w, 1.0e-3), 0.0, 1.0)); // (its outside a frustum's)
+		float hand = over > 0.0 ? shimmer_ease(over) : 0.0;
+		float col = shimmer_side(sh, side, abs(u) - r, r, min(along, tall)) * (1.0 - hand);
+		if (hand > 0.0 && sm.y != 0.0 && over < sm.w) {
+			PlumeAt pl = shimmer_plume(sh, sm, over, u);
+			float plume = pl.col * shimmer_ease((sm.w - over) / max(0.2 * sm.w, 1.0e-3));
+			if (t >= 0.0 && sm.x > 0.0) {
+				plume = plume * (1.0 + shimmer_ease(over / 0.5) * sm.x * shimmer_noise(u / pl.b, pl.travel, t, pl.speed * wh.z / pl.b, wh.z));
+			}
+			col = col + plume * hand;
+		}
+		return col;
+	}
+	int fat = HEADER_VECS + body * BODY_VECS;
+	vec4 cycle = scene_vec(fat + FLAME_CYCLE);
 	float up = (rect.y + rect.w - p.y) / max(rect.w, 1.0e-3);
 	// (under its box's bottom, its burner's mouth, faded to nothing over a tenth of its height, not cut: what is there is
 	// its burner, and a cut's step would bend the line of sight over the mouth by more the nearer one looks)
@@ -9406,10 +9445,9 @@ float shimmer_column(int body, vec2 p) {
 	if (!(under > 0.0)) {
 		return 0.0;
 	}
-	float start = cycle.z;
-	float tip = refract.x;
+	float start = wh.y;
+	float tip = wh.w;
 	float over = (rect.y + rect.w * (1.0 - start) - p.y) / half_w;
-	float u = (p.x - (rect.x + half_w)) / half_w;
 	// its plume's share: none under its tip (or a quarter of its box under its top, if that is lower: its field's gas is
 	// never cut at its box's top, whatever where its plume begins), all over its box, growing between; its plume read
 	// under where it begins as its law goes on
@@ -9428,7 +9466,7 @@ float shimmer_column(int body, vec2 p) {
 		// faded from 0.7 of its half width to 1.3)
 		float fx = share * float(FIELD_X) - 0.5;
 		float fz = up * float(FIELD_Z) - 0.5; // (under its box, its bottom row carried on: the spline's)
-		int first = int(scene_vec(at + 2).x + 0.5);
+		int first = int(scene_vec(fat + 2).x + 0.5);
 		float c = shimmer_field(first, 0, fx, fz);
 		if (t >= 0.0 && cycle.y > 0.0) {
 			field_factors(t * cycle.y, bubble_span * cycle.y);
@@ -9445,77 +9483,99 @@ float shimmer_column(int body, vec2 p) {
 		col = col + (plume - col) * w;
 	}
 	// its turbulence, from where its light ends (grown over a tenth of its box's height), its field's gas and its plume's
-	// alike: its eddies pass at its speed over their size (REFRACT's z of them a radius: a flame has no floor), their
-	// speed and size its plume's at that height
+	// alike: its eddies pass at its speed over their size (S_WHERE's z of them a radius), their speed and size its plume's
+	// at that height
 	if (t >= 0.0 && sm.x > 0.0 && sm.y > 0.0 && up > tip && col > 0.0) {
 		PlumeAt at_p = shimmer_plume(sh, sm, over, u);
 		float g = shimmer_ease((up - tip) / 0.1);
-		col = col * (1.0 + g * sm.x * shimmer_noise(u / at_p.b, at_p.travel, t, at_p.speed * refract.z / at_p.b, refract.z));
+		col = col * (1.0 + g * sm.x * shimmer_noise(u / at_p.b, at_p.travel, t, at_p.speed * wh.z / at_p.b, wh.z));
 	}
 	return col * under;
 }
 
-// a flame's pixels a metre of column a pixel the wall moves by: its refractivity, its pixels a metre, its wall's depth
-// behind it (the wall's behind the bench's plane and a gap for each layer it is nearer: its layer REFRACT's y)
-float shimmer_bend_px(int body) {
-	int at = HEADER_VECS + body * BODY_VECS;
+// a source's pixels a metre of column a pixel the wall moves by: its refractivity, its pixels a metre, its wall's depth
+// behind it (the wall's behind the bench's plane and a gap for each layer it is nearer: its layer, S_SIDE's x)
+float shimmer_bend_px(int src) {
+	int at = SOURCE_BASE + src * SOURCE_VECS;
 	float half_w = max(scene_vec(at).z * 0.5, 1.0e-3);
-	return scene_vec(at + SHIMMER).x * half_w * (scene_vec(2).x + scene_vec(at + 5).y * scene_vec(3).x);
+	return scene_vec(at + 1).x * half_w * (scene_vec(2).x + scene_vec(at + 4).x * scene_vec(3).x);
 }
 
-// whether p is within where a flame's shimmer is drawn: its box, and its plume to its reach, three and a half of its
-// radii either side at p's height (a pixel more), wherever its plume is (from where it is blended in: shimmer_column)
-bool shimmer_near(int body, vec2 p) {
-	int at = HEADER_VECS + body * BODY_VECS;
+// whether p is within where a source's shimmer is drawn: a flame's box, and its plume to its reach, three and a half
+// of its radii either side at p's height (a pixel more), wherever its plume is (from where it is blended in:
+// shimmer_column); a vessel's sides' layer at its thickest, and its plume past its end as a flame's
+bool shimmer_near(int src, vec2 p) {
+	int at = SOURCE_BASE + src * SOURCE_VECS;
 	vec4 rect = scene_vec(at);
-	vec4 sh = scene_vec(at + SHIMMER);
-	vec4 sm = scene_vec(at + SHIMMER_MORE);
+	vec4 sh = scene_vec(at + 1);
+	vec4 sm = scene_vec(at + 2);
+	vec4 wh = scene_vec(at + 3);
 	float half_w = max(rect.z * 0.5, 1.0e-3);
-	float start = scene_vec(at + FLAME_CYCLE).z;
+	float reach = sm.y != 0.0 ? sm.w : 0.0;
+	float dx = abs(p.x - (rect.x + half_w));
+	if (wh.x < 0.5) {
+		vec4 side = scene_vec(at + 4);
+		bool cold = sm.y < 0.0 || (sm.y == 0.0 && side.y < 0.0);
+		float along = (cold ? p.y - rect.y : rect.y + rect.w - p.y) / half_w;
+		float tall = rect.w / half_w;
+		if (along < -1.0 / half_w || along > tall + max(reach, 1.0) + 1.0 / half_w) {
+			return false;
+		}
+		float wide = 1.0 + (side.z > 0.0 ? side.z * pow(tall, 0.25) : 0.0);
+		if (reach > 0.0 && along > tall) {
+			float s = max((sh.z + min(along - tall + 1.0 / half_w, reach)) / max(sh.z, 1.0e-4), 0.2);
+			float e = sm.y * pow(s, -5.0 / 3.0);
+			wide = max(wide, 3.5 * sm.z * s * sqrt(max((1.0 + e) / (1.0 + sm.y), 0.0)));
+		}
+		return dx <= wide * half_w + 1.0;
+	}
+	float start = wh.y;
 	float start_y = rect.y + rect.w * (1.0 - start);
-	float reach = sm.y > 0.0 ? sm.w : 0.0;
 	if (p.y > rect.y + 1.1 * rect.w + 1.0 || p.y < start_y - reach * half_w - 1.0) {
 		return false;
 	}
 	float wide = 1.3 * half_w;
-	float lo = min(min(start, scene_vec(at + 5).x), 0.75);
+	float lo = min(min(start, wh.w), 0.75);
 	if (reach > 0.0 && p.y < rect.y + rect.w * (1.0 - lo) + 1.0) {
 		float over = (start_y - p.y) / half_w;
 		float s = max((sh.z + min(over + 1.0 / half_w, reach)) / max(sh.z, 1.0e-4), 0.2);
 		float e = sm.y * pow(s, -5.0 / 3.0);
 		wide = max(wide, 3.5 * half_w * sm.z * s * sqrt((1.0 + e) / (1.0 + sm.y)));
 	}
-	return abs(p.x - (rect.x + half_w)) <= wide + 1.0;
+	return dx <= wide + 1.0;
 }
 
-// whether any flame's shimmer is drawn at p
+// how many sources' shimmer is drawn
+int shimmer_sources() {
+	return min(int(scene_vec(SHIMMER_VEC).x + 0.5), SOURCES_MOST);
+}
+
+// whether any source's shimmer is drawn at p
 bool shimmer_any(vec2 p) {
-	vec4 list = scene_vec(SHIMMER_VEC);
-	for (int k = 0; k < SHIMMER_MOST; k++) {
-		int body = int(vec_part(list, k) + 0.5) - 1;
-		if (body >= 0 && shimmer_near(body, p)) {
+	int n = shimmer_sources();
+	for (int k = 0; k < n; k++) {
+		if (shimmer_near(k, p)) {
 			return true;
 		}
 	}
 	return false;
 }
 
-// where the wall seen at p moves to (pixels): each flame's bend, -(n - 1) grad C, times its wall's depth behind it (its
-// gradient a pixel either way)
+// where the wall seen at p moves to (pixels): each source's bend, -(n - 1) grad C, times its wall's depth behind it
+// (its gradient a pixel either way)
 vec2 shimmer_bend(vec2 p) {
 	float bx = 0.0;
 	float by = 0.0;
-	vec4 list = scene_vec(SHIMMER_VEC);
-	for (int k = 0; k < SHIMMER_MOST; k++) {
-		int body = int(vec_part(list, k) + 0.5) - 1;
-		if (body < 0 || !shimmer_near(body, p)) {
+	int n = shimmer_sources();
+	for (int k = 0; k < n; k++) {
+		if (!shimmer_near(k, p)) {
 			continue;
 		}
-		float k_px = shimmer_bend_px(body) * 0.5;
+		float k_px = shimmer_bend_px(k) * 0.5;
 		for (int d = 0; d < 4; d++) {
 			// (a pixel to the right, the left, under, over: one read written out)
 			float side = d == 0 || d == 2 ? 1.0 : -1.0;
-			float c = shimmer_column(body, d < 2 ? vec2(p.x + side, p.y) : vec2(p.x, p.y + side));
+			float c = shimmer_column(k, d < 2 ? vec2(p.x + side, p.y) : vec2(p.x, p.y + side));
 			if (d < 2) {
 				bx = bx - k_px * side * c;
 			} else {
@@ -9526,7 +9586,7 @@ vec2 shimmer_bend(vec2 p) {
 	return vec2(bx, by);
 }
 
-// (Stage 319) where a pixel's box (`size` wide, at p) is seen on the wall past the flames' shimmer: each of its edges
+// (Stage 319) where a pixel's box (`size` wide, at p) is seen on the wall past the sources' shimmer: each of its edges
 // moved by the bend there, from the columns either side of it (x0, x1, y0, y1). A pixel's edge is its neighbour's, read
 // from the same two columns, so the pixels' boxes tile the wall: none of its light is seen twice or missed, however fast
 // the bend changes (radiance kept along each line of sight, as refraction keeps it)
@@ -9535,18 +9595,17 @@ vec4 shimmer_box(vec2 p, float size) {
 	float x1 = p.x + 0.5 * size;
 	float y0 = p.y - 0.5 * size;
 	float y1 = p.y + 0.5 * size;
-	vec4 list = scene_vec(SHIMMER_VEC);
-	for (int k = 0; k < SHIMMER_MOST; k++) {
-		int body = int(vec_part(list, k) + 0.5) - 1;
-		if (body < 0 || !shimmer_near(body, p)) {
+	int n = shimmer_sources();
+	for (int k = 0; k < n; k++) {
+		if (!shimmer_near(k, p)) {
 			continue;
 		}
-		float k_px = shimmer_bend_px(body) / size;
-		float c = shimmer_column(body, p);
-		x0 = x0 - k_px * (c - shimmer_column(body, vec2(p.x - size, p.y)));
-		x1 = x1 - k_px * (shimmer_column(body, vec2(p.x + size, p.y)) - c);
-		y0 = y0 - k_px * (c - shimmer_column(body, vec2(p.x, p.y - size)));
-		y1 = y1 - k_px * (shimmer_column(body, vec2(p.x, p.y + size)) - c);
+		float k_px = shimmer_bend_px(k) / size;
+		float c = shimmer_column(k, p);
+		x0 = x0 - k_px * (c - shimmer_column(k, vec2(p.x - size, p.y)));
+		x1 = x1 - k_px * (shimmer_column(k, vec2(p.x + size, p.y)) - c);
+		y0 = y0 - k_px * (c - shimmer_column(k, vec2(p.x, p.y - size)));
+		y1 = y1 - k_px * (shimmer_column(k, vec2(p.x, p.y + size)) - c);
 	}
 	return vec4(x0, x1, y0, y1);
 }

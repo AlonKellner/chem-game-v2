@@ -45,13 +45,18 @@ auto Lab::Impl::take_tables(const Tables &given, std::string &why) -> bool {
 			return false;
 		}
 	}
-	own_table = given.species;
+	own_table = opened_table = given.species;
 	own_reactions.assign(given.reactions.begin(), given.reactions.end());
+	opened_reactions = own_reactions;
 	return true;
 }
 
 Tables Lab::tables() const {
 	return impl_->tables();
+}
+
+Tables Lab::model_tables() const {
+	return impl_->run_tables();
 }
 
 std::unique_ptr<Lab> Lab::open(std::string_view bench_json, std::string &why) {
@@ -101,6 +106,13 @@ std::unique_ptr<Lab> Lab::build(std::string_view bench_json, std::string &why, c
 	if (!squares) {
 		impl->cols = 12;
 		impl->rows = 4;
+	}
+	// (Stage 362, GAME_SPEC §13.19 "Model knobs") the bench's model knobs off: its world built, and settled, on their
+	// model's tables (what `knobs` reads below holds them)
+	if (bench.contains("knobs") && bench.at("knobs").is_object()) {
+		const json &k = bench.at("knobs");
+		const auto off = [&](const char *id) { return k.contains(id) && k.at(id).is_boolean() && !k.at(id).get<bool>(); };
+		impl->retable(chem::IdealParts{ .electrolyte = off("activity.electrolyte"), .liquids = off("activity.liquids"), .born = off("activity.born") });
 	}
 	const SpeciesTable &table = impl->table();
 	World::Builder b(table);
@@ -272,6 +284,10 @@ std::unique_ptr<Lab> Lab::build(std::string_view bench_json, std::string &why, c
 					return nullptr;
 				}
 				for (const auto &[id, on] : set) {
+					if (knobs::is_model(id)) { // (Stage 362) the model's knobs are the bench's alone
+						why = "item \"" + item.id + "\": the knob \"" + id + "\" is the model's, the whole bench's: not an item's";
+						return nullptr;
+					}
 					if (!on || impl->off_anywhere(id)) { // (Stage 360: an area's off too)
 						item.knobs[id] = on;
 					}
