@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-10, Stage 383; a mixture's excess kept: Stage 341's cost a step cut, every digest as it was)
+## 0.398.1 (2026-12-10, Stage 383; a mixture's excess kept: Stage 341's cost a step cut, every digest as it was)
 
 - `docs/TDD_383_EXCESS_KEPT.md` (GAME_SPEC §10). No behaviour changes: every digest, record and session is the same,
   bit for bit.
