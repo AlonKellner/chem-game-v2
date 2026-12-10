@@ -16,6 +16,12 @@ docs/TDD_364_GATES_YIELD.md).
   YIELD_SHARDS shards at most, not SHARDS: the same work, longer, so the train meets free runners. GitHub's free Linux
   runners are about twenty at once; while the trains waited for runners on 2026-12-09, branch gates held 46 % of the
   busy ones (one gate: up to 12 shards, a build and the Godot job).
+- **(Stage 408) One share for every run but a train's** (`share_now`; docs/TDD_408_TRAIN_FIRST.md): a yield a run
+  left each run its own few shards, and three to five branch gates at once held 11 to 20 of the twenty runners while
+  a train's shards waited (2026-12-09/10: a train's last shard started 14 to 34 minutes after its build). While a
+  train runs or waits, a run off land/* takes what the others leave of RUNNERS less TRAIN_NEEDS: the Linux jobs every
+  other run holds or waits for (a train's own aside) are counted when it plans, at least one shard. ci.py's
+  parallel_of (every gate.yml run: branches, main, its verification, dispatch) and remote.py's parallel_now ask it.
 """
 import json
 import subprocess
@@ -27,6 +33,8 @@ DOC_FILES = ("CHANGELOG.md",)
 LOOK_BACK = 8
 SHARDS = 12
 YIELD_SHARDS = 4
+RUNNERS = 20  # (Stage 408) GitHub's free Linux runners at once (a public repository's)
+TRAIN_NEEDS = 14  # a train's full gate at once: its 12 shards, its build (a stacked train's) and the Godot job
 
 
 def gh_api(repo):
@@ -83,6 +91,49 @@ def train_running(api):
         if any((r.get("head_branch") or "").startswith("land/train") for r in runs):
             return True
     return False
+
+
+def linux(job):
+    return any("ubuntu" in (label or "") for label in job.get("labels") or [])
+
+
+def held_by_others(api, own_run=None):
+    """(Stage 408) The Linux jobs that every run but a train's (land/train*) and OWN_RUN holds or waits for now:
+    (their count, {workflow file: count})."""
+    held, seen = {}, set()
+    for status in ("in_progress", "queued"):
+        for r in api(f"actions/runs?status={status}&per_page=100").get("workflow_runs", []):
+            if r.get("id") in seen or str(r.get("id")) == str(own_run or ""):
+                continue
+            seen.add(r.get("id"))
+            if (r.get("head_branch") or "").startswith("land/train"):
+                continue
+            jobs = api(f"actions/runs/{r.get('id')}/jobs?filter=latest&per_page=100").get("jobs", [])
+            n = sum(1 for j in jobs if j.get("status") in ("in_progress", "queued") and linux(j))
+            if n:
+                w = (r.get("path") or r.get("name") or "?").split("/")[-1]
+                held[w] = held.get(w, 0) + n
+    return sum(held.values()), held
+
+
+def share_now(n, api=None, own_run=None, most=None, train=None, held=None):
+    """(Stage 408) How many of a run's N shards (off land/*) run at once: all of them with no train's gate running
+    or waiting; with one (MOST at most), what the others (HELD(): (count, by workflow)) leave of RUNNERS less TRAIN_NEEDS,
+    at least one. (shards, why). GitHub's API refused: all of them, as before."""
+    n = max(1, n)
+    train = train or (lambda: train_running(api))
+    held = held or (lambda: held_by_others(api, own_run))
+    try:
+        if not train():
+            return n, "no train's gate runs"
+        others, by = held()
+    except Exception as e:
+        return n, f"the runners could not be counted ({str(e)[:120]}): every shard at once"
+    free = RUNNERS - TRAIN_NEEDS - others
+    k = max(1, min(n, free, most or n))
+    said = ", ".join(f"{w} {c}" for w, c in sorted(by.items(), key=lambda x: -x[1])) or "none"
+    return k, (f"a train's gate runs or waits: {k} of {n} shards at once ({others} Linux jobs held by the others: {said};"
+               f" {RUNNERS} runners, the train's {TRAIN_NEEDS})")
 
 
 def decide(api, sha, before):
@@ -162,6 +213,32 @@ def self_test():
         raise RuntimeError("503")
     if decide(down, "d", "c")[:2] != (True, 12):
         bad.append("GitHub's API down: not gated as before")
+    # (Stage 408) one share for every run but a train's
+    for n, train_on, others, most, want in [(12, False, 30, None, 12), (12, True, 0, None, 6), (12, True, 4, None, 2),
+                                            (12, True, 11, None, 1), (4, True, 0, None, 4), (10, True, 0, 3, 3),
+                                            (0, True, 0, None, 1), (10, False, 0, 3, 10)]:
+        got = share_now(n, train=lambda: train_on, held=lambda: (others, {"stage.yml": others}), most=most)[0]
+        if got != want:
+            bad.append(f"share_now({n}, train {train_on}, others {others}, most {most}): {got}, wanted {want}")
+    if share_now(8, train=lambda: True, held=lambda: (_ for _ in ()).throw(RuntimeError("no token")))[0] != 8:
+        bad.append("share_now: runners not counted, not every shard")
+
+    def runs_api(path):
+        if path.startswith("actions/runs?status=in_progress"):
+            return {"workflow_runs": [{"id": 1, "head_branch": "land/train", "path": ".github/workflows/preland.yml"},
+                                      {"id": 2, "head_branch": "stage-9", "path": ".github/workflows/stage.yml"},
+                                      {"id": 3, "head_branch": "main", "path": ".github/workflows/verify-main.yml"},
+                                      {"id": 4, "head_branch": "stage-8", "path": ".github/workflows/stage.yml"}]}
+        if path.startswith("actions/runs?status=queued"):
+            return {"workflow_runs": [{"id": 2, "head_branch": "stage-9", "path": ".github/workflows/stage.yml"},
+                                      {"id": 5, "head_branch": "run/x", "path": ".github/workflows/remote.yml"}]}
+        u, q, d, mac = ["ubuntu-24.04"], "queued", "completed", ["macos-26"]
+        jobs = {1: [(u, q)] * 9, 2: [(u, "in_progress"), (u, q), (u, d)], 3: [(u, "in_progress")] * 4 + [(mac, q)],
+                4: [(u, "in_progress")], 5: [(u, q)] * 2}[int(path.split("/")[2])]
+        return {"jobs": [{"labels": l, "status": st} for l, st in jobs]}
+    got = held_by_others(runs_api, own_run=4)
+    if got != (8, {"stage.yml": 2, "verify-main.yml": 4, "remote.yml": 2}):
+        bad.append(f"held_by_others: {got}")
     print("commit_gate --self-test:", "ok" if not bad else "; ".join(bad))
     return 1 if bad else 0
 
