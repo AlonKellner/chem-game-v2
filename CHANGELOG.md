@@ -1,5 +1,13 @@
 # GAME_SPEC version history
 
+## 0.409.0 (2026-12-10, Stage 409; a train's gates here hold pace's steps, not this Mac's CPU)
+
+- `docs/TDD_409_TRAIN_CPU_FREE.md` (T-DEV; the dev-cycle KPI). Every flake a train noted on 12-09 and 12-10 (five:
+  `pace_heating_curve`, `pace_molar_volume`, `pace_galvanic_cell`) was pace's CPU floor missed on this Mac by the
+  train's own fast tier, which runs beside CI's gate and every session's work; their steps never moved. The train's
+  gates here (`tools/train.py`'s `local_env`) run with `CHEM_PACE_CPU=off`, as CI's runners do (Stage 191): the CPU a
+  note, the steps held. A branch's `make gate` holds the floor as before. No digest, record or session moves.
+
 ## 0.408.0 (2026-12-10, Stage 408; a land train's shards meet free runners: every other run takes one share of what is left)
 
 - `docs/TDD_408_TRAIN_FIRST.md` (T-DEV; the dev-cycle KPI). On 12-09 and 12-10 the trains waited some six hours for
