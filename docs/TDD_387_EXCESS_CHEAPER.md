@@ -101,6 +101,9 @@ A Time Profiler trace of `chem_tool pace solubility`, attached for 20 s to 383's
   (`tools/corpus.py --to ammine=21`: the 80 plays on the runners, the sample selected here): 1,548 lines from 71
   experiments, 1,411 open. Its solves ended a quantum or a few from the old lines'. The solver on it is within its
   floors (`equilibrium.3`): 9 not solved, 918 of the 1,402 solved within 2 quanta (341's, 912).
+- Alum's pace parts (`data/pace.json`, `make pace-parts`), from its new golden record: 12,149, 4,108, 3,780 and
+  7,715 steps of 27,388.
+- The person's times (`make times-check`, on the runners) and the shares (`shares_drift`) hold as they were.
 - `displacement.8`, the hydroxide's blackening at a minute: 0.0961 at steps of 1/120 s, 0.0981 at 1/480 s (341's 0.0996
   and 0.0980). The coarse step's ramp moved, the fine one's held. Its bound between them is now 0.003, where 0.002 had
   been met by 0.0004.
@@ -135,7 +138,8 @@ the time. The rest is the screen's refresh, the glass's level, the checks and co
 | P2 | J's table and the analytic layers; the pass over particles present | done |
 | P3 | tests; sessions made again (within resolution) | done |
 | P4 | golden records checked: alum, and debug.2's flask, beyond (knife edges); the user's decisions; records made again | done |
-| P5 | the records made again; the gate; ASan on the core (Linux); the user's look | waiting |
+| P5 | the corpus, pace parts; every ctest entry on the runners; ASan on the core (Linux, after its fix) | done |
+| P6 | the user's look | waiting |
 
 ## Open
 
