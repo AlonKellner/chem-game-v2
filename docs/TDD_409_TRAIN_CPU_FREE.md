@@ -36,7 +36,18 @@ session is as it was.
   - `local_env` sets `CHEM_PACE_CPU=off` over a caller's `on`, and keeps its own keys;
   - `fast_tier` and `full_here` build their environments with it, not from `os.environ` alone.
 
-## 4. Phases
+## 4. Open
+
+- **A branch's `make gate` on a busy Mac.** This stage's own gate, at a load of 11 on 12 cores, failed twice on
+  `verify_golden.heating_curve`'s CPU floor alone: 46.0 and 49.1 lab s a CPU second against 50.4; its digests and
+  steps were exact.
+  - Run alone, back to back, `chem_tool pace` and the folded play (Stage 399) both read 57 to 59, and both pass.
+  - It is the gate's six ctest jobs beside the other sessions' work: the same miss as the trains' tier.
+
+  Whether a branch's gate should hold the floor only on a quiet machine (by the load, as `slots` measures it), or run
+  the pace entries alone, is the user's choice (Stage 132's floors are theirs).
+
+## 5. Phases
 
 | Phase | What | State |
 |---|---|---|
