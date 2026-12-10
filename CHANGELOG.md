@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-10, Stage 386; instant and inert reactions, the salt effect off)
+## 0.398.4 (2026-12-10, Stage 386; instant and inert reactions, the salt effect off)
 
 - `docs/TDD_386_INSTANT_REACTIONS.md` (GAME_SPEC §7 Instant and inert reactions, §13.19; the roadmap's T-KNOB-2
   part 3, R-KNOB-1). **Two kinetics knobs** and **a law for each reaction**:
