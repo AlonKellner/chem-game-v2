@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-09, Stage 380; heat shimmer from a warm or cold vessel)
+## 0.380.0 (2026-12-09, Stage 380; heat shimmer from a warm or cold vessel)
 
 - `docs/TDD_380_SHIMMER_SOURCES.md` (GAME_SPEC §12.5 Heat shimmer, §20; the roadmap's T-LIQ-10, R-LIQ-11). A vessel
   warmer or colder than the room bends what is seen past its air, at its true size, as a flame's does. Display only:
