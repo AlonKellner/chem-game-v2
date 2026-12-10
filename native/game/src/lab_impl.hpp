@@ -43,6 +43,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <functional>
 #include <limits>
 #include <memory>
 #include <mutex>
@@ -694,15 +695,19 @@ struct Lab::Impl {
 			std::vector<Reaction> reactions;
 		};
 		std::mutex lock;
-		std::map<int, std::unique_ptr<Made>> made; // by the parts' bits: electrolyte 1, liquids 2, Born 4
+		std::map<int, std::unique_ptr<Made>> made; // by the parts' bits (chem::IdealParts::bits)
 	};
 	std::shared_ptr<Models> models;
-	// the parts of the solution model the bench's model knobs leave out
+	// the parts of the model the bench's model knobs leave out; (Stage 370) those `off` says are off, by a knob's id
 	chem::IdealParts model_parts() const;
+	static chem::IdealParts ideal_parts(const std::function<bool(const char *)> &off);
 	// (Stage 362, GAME_SPEC §13.19 "Model knobs") the tables run on made those of `parts`, the world and the simulation
-	// taken to them between steps where they change (chem::Simulation::retable)
-	void retable(chem::IdealParts ideal);
-	void retable() { retable(model_parts()); }
+	// taken to them between steps where they change (chem::Simulation::retable). (Stage 370) `warn`: a person's switch,
+	// a Warning noted for each item whose temperature it moved (its energy held, the new model reads it as another
+	// temperature: a sealed vessel's volumes, since Stage 341 a solution's heat of dilution); the switch is theirs to
+	// take or to undo (none at a load or an open: what was made under the model is read by it)
+	void retable(chem::IdealParts ideal, bool warn = false);
+	void retable(bool warn = false) { retable(model_parts(), warn); }
 	// takes what it is opened on; false, with the reason: no species table, or a reaction of another
 	bool take_tables(const Tables &given, std::string &why);
 	Tables tables() const { return Tables{ opened_table, opened_reactions }; }
@@ -1682,7 +1687,7 @@ struct Lab::Impl {
 	bool follow_stems(std::string &why);
 	bool stems_busy = false; // (a broken thermometer's stem is being taken off: its spill's step does not come back for it)
 	double thermometer_mol(const glass::Vessel &g) const;
-	double thread_at(const glass::Vessel &g, double kelvin) const;
+	double thread_at(const glass::Vessel &g, double kelvin, const SpeciesTable &t) const;
 	Marks marks_of(const glass::Vessel &g) const;
 	std::optional<double> thread_cm(const Item &x) const;
 	std::optional<double> reads_c(const Item &x) const;

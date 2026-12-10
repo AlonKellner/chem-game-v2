@@ -21,6 +21,7 @@ paragraph: a line break inside one reads as a space.
   (Stage 269) `world.hpp`: `Pumped::to_kelvin`; `src/sim.cpp` `pump_gases` and `invariants.cpp` `check_U1`: a pump's compression priced at the warmer of its two cells (T2 at an ideal pump, GAME_SPEC §13 A bell jar).
   (Stage 270) `world.hpp`: `Ideal`, `IDEALS`, `ideal_bit`, `ALL_IDEALS`, `IDEAL_NAMES`; `CellMeta::ideal` (the ideal limits a cell's rates are read at, GAME_SPEC §4.7), `World::set_ideal`, `World::ideal`, `Builder::set_ideal`; `add_layer_under` gives a layer its cell's. `src/sim.cpp`: `surface_steps` at its surface's rate alone (transport); `react`'s nucleation: the excess at once, a quantum a grain (barrier), none bred (secondary); `Simulation::bubbles_stir` (bubbling). `src/strata.cpp`: `stratify` and `grow_columns` (mixed), the layers' and the sides' diffusion (diffusion).
   (Stage 362) `species.hpp`: `IdealParts`, `SpeciesTable::idealised` (an ideal solution's variant, GAME_SPEC §10); `world.hpp`: `World::set_species`; `sim.hpp`: `Simulation::retable`, `take_reactions` (the constructor's sorting); `tests/test_ideal_solution.cpp`.
+  (Stage 370) `IdealParts`'s volumes (`expansion`, `compressibility`, `capillarity`; `bits`), `SolutionDef::capillarity` (read by `liquid_wetting`); `tests/test_ideal_volumes.cpp`.
   (Stage 302) `world.hpp`: `Edge::exhaust` (a mouth's: the edge its leaving gas gives its heat along first, GAME_SPEC §6), `World::set_exhaust`. `sim.hpp`: `Simulation::exhaust` (that heat, hot to cold, the gas's enthalpy over the colder cell's), in `exchange_gases` and `equalize`.
   (Stage 213) `sim.hpp`: `Simulation::rate_driver`'s cell as given (`at`, its `Thermal` and mixtures): `react` keeps the cell as the step began once a reaction of it moves it, and reads the later reactions' rates, nuclei and the drivers the step's end is read against from it (what each may take from the cell as it stands); the guide's note of a foretold cell's warming, `pinned` (species -3, the trace's and the reason's word).
   (Stage 195) `sim.hpp`: `GUIDE_GAS`, `GuideLimits::gas` (a gas's share a step, 6 %; `share` in a vessel a pump draws on and within it, and for a vapour over its own liquid: `guide_vapour_bit_`, `guide_liquid_under_`); `Lab::set_guide_limits`' `gas`, the journal's `guide` record's `gas`.
@@ -448,6 +449,7 @@ paragraph: a line break inside one reads as a space.
 - (Stage 344) `notebook.hpp`'s `evaluate`: a curve's axis `time`, `ln(q)`, `inv(q)`; `slope`, `intercept`, `x_start`, `x_above`, `x_below` (an optional window of x), `rebound`, `held` (GAME_SPEC §13.7 A report's answer); the quantitative tutorials' answers (`docs/TDD_344_WORKED_ANSWERS.md`); `test_notebook_answer.cpp`.
 - (Stage 360) the knobs' areas (GAME_SPEC §13.19): `Lab::Impl::areas` (`src/lab_knobs.cpp`: `knob_on` an item's own, its area's, the bench's; `area_of`, `areas_stood` the masks resolved again where an item's area changes; `cmd_area`, `cmd_unarea`, `knob`'s and `preset`'s `area`), `LabView::areas`, the bench's and the save's `areas`; `src/ui_areas.cpp` the brush ("+ an area", a drag or a corner then the other), the scope of the settings' and the inspector's knobs (`knob_scope`), each area drawn (an outline, hovered its label and a tint); `test_knob_areas.cpp`, `test_knob_area_screen.cpp`.
 - (Stage 362) the model's knobs (GAME_SPEC §13.19 Model knobs): `lab::knobs::is_model`, the group "model"; `Lab::Impl::opened_table`, `opened_reactions` (what `Lab::tables()` gives) and `own_table`, `own_reactions` (its model's: `Lab::model_tables()`), `Models` (each variant made once, shared by copies), `model_parts`, `retable` (`src/lab_knobs.cpp`: at the command, the load, the open before its world is built); the refusal `model_knob_bench`; `Ui`'s `lab_table` by the model's; `test_model_knobs.cpp`.
+- (Stage 370) the ideal volumes (GAME_SPEC §13.19 Model knobs, V1-V3): `Lab::Impl::ideal_parts` (a knob's id off to its part), `retable(warn)` (a person's switch: a Warning for each item whose temperature it moved); a thermometer's fill and marks by the opened tables (`src/lab_thermometer.cpp`, `thread_at`'s table); the knob catalogue's `when` "warns"; `test_ideal_volumes.cpp`.
 - (Stage 312) What composing asks again, kept to the bit (GAME_SPEC §19): `src/contents.cpp` `KEPT` (32 answers a thread
   for `lying`, `footing_of`, `below`, `settled`, the peak and tilt tables; `lying`'s key with `runs`); `glass::Vessel::widest`
   (`widest_made`) and `level` (its last search's midpoints and volumes replayed) kept by the shape itself (`Piece` and
@@ -732,6 +734,13 @@ paragraph: a line break inside one reads as a space.
 - (Stage 348, `docs/TDD_348_TRAIN_COSTS.md`) `tools/ci.py`'s `iso_s`, `run_jobs`, `job_kind_of`, `median`,
   `run_cost`, `cost_said`, `run_cost_of` (`ci_usage/cost-<id>.json`), `train_runs`, `shard_counts`, `costs_report`,
   `costs` (`ci.py cost`, `costs`); `tools/train.py`'s `costs_path`, `note_cost` (in `ci_gate`), `show_queue`'s "CI:".
+- (Stage 388, `docs/TDD_388_CANCELLED_JOBS.md`) `tools/ci.py`'s `wasted_of` (in `usage`, `dev_kpi.ci_waste`), `jobs_of`'s
+  conclusions.
+- (Stage 385, `docs/TDD_385_TIMEOUT_FLOORS.md`) `tools/gate_cache.py`'s `TIMEOUT_SHARE`, `timed_out`, `timeouts_path`,
+  `timeouts_of`, `record_timeouts`, `floored` (in `costs_for`, `plan_costs`, `execute`, `merge_state`; `run_ctest`'s
+  failed seconds, the results' `timeouts`).
+- (Stage 384, `docs/TDD_384_KIT_REUSE.md`) `tools/ci.py`'s `KIT_FREE_TOP`, `KIT_GITHUB`, `kit_key`, `kit_reuse`
+  (`ci.py kit-key`, `kit-reuse`); gate.yml's build: the kit's key, a kit of that key, the marker `kit-key-TREE-KEY`.
 - (Stage 379, `docs/TDD_379_UNMEASURED_IS_NOT_ZERO.md`) `tools/gate_cache.py`'s `read_cost_file`, `costs_of`,
   `merge_state`: an entry of no runs (`name 0 0`) is unmeasured, never 0 s.
 - (Stage 374, `docs/TDD_374_VERIFY_BY_REACH.md`) `.github/workflows/verify-main.yml`'s `backstop` (decide's output: the
@@ -785,6 +794,18 @@ paragraph: a line break inside one reads as a space.
   rows merged), `--compare` and `--show` over several; `tools/remote.py`'s `out_name`.
 - (Stage 378, `docs/TDD_378_REMOTE_YIELDS.md`) `tools/remote.py`'s `YIELD_PARALLEL`, `parallel_now` (the build's output
   `parallel`: `.github/workflows/remote.yml`'s shards' `max-parallel`).
+- (Stage 394, `docs/TDD_394_CANCELLED_KEPT.md`) `.github/workflows/gate.yml`'s `kept` (a cancelled run's finished
+  shards merged into the gate state); `tools/ci.py`'s `train_states` over cancelled train runs too.
+- (Stage 395, `docs/TDD_395_ADDED_DOCS_CARRY.md`) `tools/train.py`'s `ADDED_FILES` (`carried_over`: the documents the
+  `added` driver merges, read by no gate, leave a game train's verdict over a tooling land).
+- (Stage 392, `docs/TDD_392_TRAIN_CCACHE.md`) `.github/workflows/gate.yml`'s build step's `at`, "the train's compiler
+  cache, its build's alone" and its save `ccache-linux-train-<run>-<attempt>` (a `land/train*` ref's release build).
+- (Stage 391, `docs/TDD_391_SANITIZERS_YIELD.md`) `tools/ci.py`'s `SANITIZER_YIELD`, `parallel_of`, `shards`' `parallel=`
+  (`.github/workflows/gate.yml`'s build output `parallel`: the shard matrix's `max-parallel`).
+- (Stage 390, `docs/TDD_390_PASS_AT_BOTH_KEYS.md`) `tools/gate_cache.py`'s `key_list`, `read_outside` (`select`: a
+  mapped entry's key the pair [reach, binary]; `passed` at either, `record` at both), `KEEP` 32.
+- (Stage 389, `docs/TDD_389_GENERATED_BY_REACH.md`) `tools/impact.py`'s `GENERATED_SOURCES` (`key_of`: the generated
+  sources alone in every key; a generated header through the closures of the reached sources that include it).
 - (Stage 212) `workflows/smoke.yml` (the game on Windows and Linux, never a gate: the engine-free build and
   `tools/ci/smoke.txt`'s entries and the demo on Windows; the Godot extension and suite on Windows and Linux),
   `actions/setup-linux`'s `libcxx`; `game/src/os_windows.hpp`/`.cpp` (Windows's threads and their CPU time behind plain

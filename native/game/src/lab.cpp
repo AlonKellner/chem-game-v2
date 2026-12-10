@@ -112,7 +112,7 @@ std::unique_ptr<Lab> Lab::build(std::string_view bench_json, std::string &why, c
 	if (bench.contains("knobs") && bench.at("knobs").is_object()) {
 		const json &k = bench.at("knobs");
 		const auto off = [&](const char *id) { return k.contains(id) && k.at(id).is_boolean() && !k.at(id).get<bool>(); };
-		impl->retable(chem::IdealParts{ .electrolyte = off("activity.electrolyte"), .liquids = off("activity.liquids"), .born = off("activity.born") });
+		impl->retable(Lab::Impl::ideal_parts(off));
 	}
 	const SpeciesTable &table = impl->table();
 	World::Builder b(table);
