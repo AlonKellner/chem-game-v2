@@ -10,6 +10,34 @@
   shards ran. On 12-10 at 01:31, 14 of the 17 jobs running were sanitizer shards (10 of verify-main's, 4 of
   main.yml's).
 
+## 0.390.0 (2026-12-10, Stage 390; a pass kept at its reach and its binary)
+
+- `docs/TDD_390_PASS_AT_BOTH_KEYS.md`. Tooling alone: every digest, record and session is as it was.
+- **A pass is kept at two keys.** `tools/gate_cache.py` keys a mapped entry by its reach and by its binary, and the
+  entry is unchanged if it passed at either.
+- **Why:** each night's new impact map moves the reach keys of every entry the day's lands touched. Stage 384's
+  tooling train, on a tree Stage 370's train had just passed, ran 1,822 of 2,499 entries because of it.
+- **The binary key holds the files an entry read outside `data/` and `bench/`** (the map's). `KEEP` goes from 16 to
+  32.
+
+## 0.389.0 (2026-12-10, Stage 389; a generated header moves only the keys that reach it)
+
+- `docs/TDD_389_GENERATED_BY_REACH.md`. Tooling alone: every digest, record and session is as it was.
+- **A reach key holds the generated sources alone.** `tools/impact.py`'s `key_of` hashed every generated file into
+  every key. Now only the embedded tables' sources (`.cpp`) go into every key. A generated header (the lab's
+  `*_data.hpp`, `*_built.inc`) moves a key only through a reached source that includes it.
+- **Why:** train run 48426621702 changed one lab data file (319's shimmer), and 448 of the 449 kernel tests keyed by
+  reach ran again; 10 of 2,461 entries were unchanged.
+- **One full run after the land,** since every reach key changes once.
+
+## 0.388.0 (2026-12-10, Stage 388; a cancelled run's waste is what of it was cancelled)
+
+- `docs/TDD_388_CANCELLED_JOBS.md`. Tooling alone: every digest, record and session as it was.
+  - **The KPI's CI waste by job**: a run that ended "cancelled" was counted whole. Main's gate after a land runs its
+    release gate to the end, while its waiting sanitizers' job is cancelled by a newer land (a concurrency group keeps
+    one waiting): 11.6 runner-hours of waste in 14 hours, of which 4.6 were jobs cancelled mid-run. `ci.jobs_of` keeps
+    each job's conclusion; `ci.wasted_of` counts a cancelled run's cancelled jobs alone (`make kpi`, `ci.py usage`).
+
 ## 0.385.0 (2026-12-10, Stage 385; an entry cut at its time limit is at least that long)
 
 - `docs/TDD_385_TIMEOUT_FLOORS.md`. Tooling alone: every digest, record and session as it was.

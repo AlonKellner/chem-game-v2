@@ -174,6 +174,39 @@ try:
     check("a commit run: its own level's pass", gate_cache.passed(cache, "ctest:build-core:a", "k1"))
 finally:
     gate_cache.LEVEL, gate_cache.ANY_LEVEL = saved_level, saved_any
+
+# (Stage 390) an entry's reach and its binary: passed at either; a pass kept at both, the reach the newest; a failure
+# takes both away
+saved_level = gate_cache.LEVEL
+try:
+    gate_cache.LEVEL = "commit"
+    cache = {"ctest:build-core:a": ["bin-a"]}
+    both = ["reach:new", "bin-a"]
+    check("two keys: passed at the binary's where the reach moved (a new map)", gate_cache.passed(cache, "ctest:build-core:a", both))
+    check("two keys: neither passed is not passed", not gate_cache.passed(cache, "ctest:build-core:a", ["reach:x", "bin-x"]))
+    check("one key: as before", gate_cache.passed(cache, "ctest:build-core:a", "bin-a"))
+    gate_cache.record(cache, "ctest:build-core:b", ["reach:b", "bin-b"], True)
+    check("a pass kept at both keys, the reach first", cache["ctest:build-core:b"] == ["reach:b", "bin-b"])
+    gate_cache.record(cache, "ctest:build-core:b", ["reach:b2", "bin-b"], True)
+    check("a pass again: the binary's not kept twice", cache["ctest:build-core:b"] == ["reach:b2", "bin-b", "reach:b"])
+    gate_cache.record(cache, "ctest:build-core:b", ["reach:b2", "bin-b"], False)
+    check("a failure takes both away", cache["ctest:build-core:b"] == ["reach:b"]
+          and "bin-b" not in cache.get("merge|ctest:build-core:b", []))
+    check("KEEP holds sixteen passes of two keys", gate_cache.KEEP >= 32)
+finally:
+    gate_cache.LEVEL = saved_level
+# (Stage 390) the files an entry read outside data/ and bench/ (the map's): in its binary's key; none, no change
+saved_fp = gate_cache.fingerprint
+try:
+    gate_cache.fingerprint = lambda paths, root=None: "fp:" + ",".join(paths)
+    gate_cache._outside.clear()
+    imap = {"t": {"data": ["data/x.json", "native/tests/data/c.jsonl", "bench/s.json"]}, "u": {"data": ["data/y.json"]}}
+    check("read outside: the files the map has outside data/ and bench/",
+          gate_cache.read_outside("t", imap) == ["fp:native/tests/data/c.jsonl"])
+    check("read outside: none, nothing (the binary's key as before)", gate_cache.read_outside("u", imap) == []
+          and gate_cache.read_outside("not.mapped", imap) == [])
+finally:
+    gate_cache.fingerprint = saved_fp
 # (Stage 308) CI's plan by an entry's median recent seconds (GATE_PLAN_COST=median), its quietest otherwise
 import types
 saved_hist = gate_cache.history_path

@@ -733,6 +733,8 @@ paragraph: a line break inside one reads as a space.
 - (Stage 348, `docs/TDD_348_TRAIN_COSTS.md`) `tools/ci.py`'s `iso_s`, `run_jobs`, `job_kind_of`, `median`,
   `run_cost`, `cost_said`, `run_cost_of` (`ci_usage/cost-<id>.json`), `train_runs`, `shard_counts`, `costs_report`,
   `costs` (`ci.py cost`, `costs`); `tools/train.py`'s `costs_path`, `note_cost` (in `ci_gate`), `show_queue`'s "CI:".
+- (Stage 388, `docs/TDD_388_CANCELLED_JOBS.md`) `tools/ci.py`'s `wasted_of` (in `usage`, `dev_kpi.ci_waste`), `jobs_of`'s
+  conclusions.
 - (Stage 385, `docs/TDD_385_TIMEOUT_FLOORS.md`) `tools/gate_cache.py`'s `TIMEOUT_SHARE`, `timed_out`, `timeouts_path`,
   `timeouts_of`, `record_timeouts`, `floored` (in `costs_for`, `plan_costs`, `execute`, `merge_state`; `run_ctest`'s
   failed seconds, the results' `timeouts`).
@@ -793,6 +795,10 @@ paragraph: a line break inside one reads as a space.
   `parallel`: `.github/workflows/remote.yml`'s shards' `max-parallel`).
 - (Stage 391, `docs/TDD_391_SANITIZERS_YIELD.md`) `tools/ci.py`'s `SANITIZER_YIELD`, `parallel_of`, `shards`' `parallel=`
   (`.github/workflows/gate.yml`'s build output `parallel`: the shard matrix's `max-parallel`).
+- (Stage 390, `docs/TDD_390_PASS_AT_BOTH_KEYS.md`) `tools/gate_cache.py`'s `key_list`, `read_outside` (`select`: a
+  mapped entry's key the pair [reach, binary]; `passed` at either, `record` at both), `KEEP` 32.
+- (Stage 389, `docs/TDD_389_GENERATED_BY_REACH.md`) `tools/impact.py`'s `GENERATED_SOURCES` (`key_of`: the generated
+  sources alone in every key; a generated header through the closures of the reached sources that include it).
 - (Stage 212) `workflows/smoke.yml` (the game on Windows and Linux, never a gate: the engine-free build and
   `tools/ci/smoke.txt`'s entries and the demo on Windows; the Godot extension and suite on Windows and Linux),
   `actions/setup-linux`'s `libcxx`; `game/src/os_windows.hpp`/`.cpp` (Windows's threads and their CPU time behind plain
