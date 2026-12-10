@@ -10,7 +10,9 @@
 // change of the source that says it moves no picture is held to (tools/pass_ab.py runs this at two commits and
 // compares). Where the bits moved, `--dump DIR` keeps each mark's colours and `--against DIR` holds them to another
 // run's on the eye metric: how many pixels are apart at all, how many by more than `--within` (1 by default: an
-// eighth of what is visible), the worst.
+// eighth of what is visible), the worst. `--truth` (Stage 377): of the pixels over `--within`, which of the two runs is
+// nearer the truth's colour (optics_truth) at the mark's scene, and how far each is from it: a change of when a pixel's
+// history is kept is judged by the truth, not by a run that keeps it as the old rule did.
 //
 // `--fresh`: each corner and pixel begun with the source's per-thread globals as they are declared, as a GPU's
 // invocation begins (these builds keep what the last pixel left): the same lines, or the source reads leftovers.
@@ -95,6 +97,7 @@ struct Asked {
 	double within = 1.0;
 	bool fresh = false; // each pixel begun with the source's per-thread globals as declared (OpticsFrames::fresh)
 	bool unkept = false; // (Stage 347) no beam kept: each traced at every read
+	bool truth = false; // (Stage 377) where a pixel is over `within` from `against`'s, which of the two is nearer the truth's
 };
 
 // one play through both builds; false where a mark's picture is further from `against`'s than `within`
@@ -134,9 +137,13 @@ bool played(const Sample &sample, const Asked &asked) {
 	int fed = 0, marks = 0;
 	std::string mark;
 	lab::OpticsScene last;
+	std::vector<lab::OpticsScene> scenes; // (--truth) each mark's last scene
 	const auto close = [&](std::string name) {
 		if (fed == 0) {
 			return;
+		}
+		if (asked.truth) {
+			scenes.push_back(last);
 		}
 		std::replace(name.begin(), name.end(), ' ', '_'); // (a line's fields are parted by spaces: tools/pass_ab.py)
 		for (Build &b : builds) {
@@ -220,6 +227,10 @@ bool played(const Sample &sample, const Asked &asked) {
 			int64_t apart = 0, over = 0, visible = 0;
 			double worst = 0.0, sum = 0.0;
 			size_t at = 0;
+			// (--truth) of the pixels over `within`: those nearer the truth here and there, how far each is from it in all,
+			// and those visibly apart from it
+			int64_t nearer_here = 0, nearer_there = 0, seen_here = 0, seen_there = 0;
+			double from_here = 0.0, from_there = 0.0;
 			for (size_t p = 0; p + 2 < other.size(); p += 3) {
 				if (std::memcmp(&other[p], &b.colours[k][p], 3 * sizeof(double)) == 0) {
 					continue;
@@ -233,6 +244,20 @@ bool played(const Sample &sample, const Asked &asked) {
 					worst = e;
 					at = p / 3;
 				}
+				if (asked.truth && e > asked.within && k < scenes.size()) {
+					double t[3];
+					lab::optics_truth(scenes[k], step / 2 + static_cast<int>((p / 3) % static_cast<size_t>(w)) * step, step / 2 + static_cast<int>((p / 3) / static_cast<size_t>(w)) * step, t);
+					const double here = eye(&b.colours[k][p], t), there = eye(&other[p], t);
+					nearer_here += here < there ? 1 : 0;
+					nearer_there += there < here ? 1 : 0;
+					from_here += here;
+					from_there += there;
+					seen_here += here > lab::EYE_VISIBLE ? 1 : 0;
+					seen_there += there > lab::EYE_VISIBLE ? 1 : 0;				}
+			}
+			if (asked.truth) {
+				std::printf("pass %-8s %-6s %2zu truth: of those over %.2f, %lld nearer this run's, %lld the other's; from the truth, this %.1f (%lld visible), the other %.1f (%lld visible)\n", sample.name, b.name, k, asked.within,
+						static_cast<long long>(nearer_here), static_cast<long long>(nearer_there), from_here, static_cast<long long>(seen_here), from_there, static_cast<long long>(seen_there));
 			}
 			std::printf("pass %-8s %-6s %2zu against: %zu pixels, %lld not the same bits, %lld over %.2f, %lld visible, the worst %.3f at (%d, %d), their mean %.4f\n", sample.name, b.name, k, other.size() / 3, static_cast<long long>(apart),
 					static_cast<long long>(over), asked.within, static_cast<long long>(visible), worst, step / 2 + static_cast<int>(at % static_cast<size_t>(w)) * step, step / 2 + static_cast<int>(at / static_cast<size_t>(w)) * step,
@@ -268,10 +293,12 @@ int pass_study(int argc, char **argv) {
 			asked.fresh = true;
 		} else if (a == "--unkept") {
 			asked.unkept = true;
+		} else if (a == "--truth") {
+			asked.truth = true;
 		} else if (a == "--build" && i + 1 < argc && (std::string(argv[i + 1]) == "double" || std::string(argv[i + 1]) == "single")) {
 			asked.build = value();
 		} else {
-			std::fprintf(stderr, "chem_tool study pass [--only NAME] [--step N] [--every N] [--dump DIR] [--against DIR] [--within X] [--fresh] [--unkept] [--build double|single] [--play data/plays/FILE.json]\n  the plays:");
+			std::fprintf(stderr, "chem_tool study pass [--only NAME] [--step N] [--every N] [--dump DIR] [--against DIR] [--within X] [--truth] [--fresh] [--unkept] [--build double|single] [--play data/plays/FILE.json]\n  the plays:");
 			for (const Sample &s : SAMPLES) {
 				std::fprintf(stderr, " %s", s.name);
 			}

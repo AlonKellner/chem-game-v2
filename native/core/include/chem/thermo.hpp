@@ -345,6 +345,9 @@ double activity(const SpeciesTable &table, const CellState &cell, SpeciesId spec
 // (Stage 321, GAME_SPEC §10, Mixed electrolytes) the integral J(x) of the unsymmetrical mixing of ions of one sign and
 // x J'(x) (Pitzer 1991, Appendix B: Harvie's Chebyshev fit), x = 6 z_i z_j A_phi sqrt(I)
 void unsymmetrical_mixing(double x, double &j, double &x_derivative);
+// (Stage 387) J, x J', x^2 J'' and x^3 J''' at x: `kept`, by the table the excess reads them from (within 1e-13 of
+// the series over x e^-10 to e^6, the series past it); or by the series itself
+std::array<double, 4> unsymmetrical_mixing_layers(double x, bool kept);
 
 // Water's ionisation constant at temperature T (GAME_SPEC §9, Stage 43): Kw = a(H+) a(OH-) / a(H2O), from the
 // table's ionisation at 25 C and its heat capacity held constant. 0 for a table without it.
