@@ -1,5 +1,16 @@
 # GAME_SPEC version history
 
+## 0.403.1 (2026-12-10, Stage 399; each experiment's strict play played once, for its golden record and its pace)
+
+- `docs/TDD_399_PLAYED_ONCE.md` (T-DEV; the dev-cycle KPI). A paced experiment's `verify_golden.ID` and its
+  `pace_ID` entry played the same strict play, digest for digest: on CI's costs some 3,500 s of the script entries
+  played twice.
+  - **The strict play tells who waits**: `lab::VerifyOptions::on_wait`, after a step's gestures and after each frame
+    of its wait. `chem_tool verify ID --pace-out FILE` takes pace's samples from those calls, by `chem_tool pace`'s
+    rules (the same `samples`, `all_steps` and `most_steps` for rates, battery, ksp and iodine_clock).
+  - **One entry**: `verify_golden.ID` (`.K` a part) runs `verify --pace-out`, then `tools/check_pace.py --from` on
+    its file. No `pace_ID` entry is made beside it. Every digest, record and session is as it was.
+
 ## 0.403.0 (2026-12-10, Stage 403; a solve's rounds counted from its phases' last change)
 
 - `docs/TDD_403_ROUNDS_BY_PHASES.md` (GAME_SPEC §10). This closes TDD 387's Open item: a very supersaturated copper
