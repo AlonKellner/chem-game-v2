@@ -249,6 +249,13 @@ jobs:
           name: kit-key-${{ inputs.tree }}-${{ steps.kitkey.outputs.key }}
           path: .ci/kit-key
           retention-days: 3
+      # (Stage 396) a branch's commit gate: the tooling's self-tests as a train's gate and main's check them out (one
+      # commit on land/train, no main, the full level; main's sanitizer gates' settings), where the branch changes the
+      # tooling: a self-test that passes only in a branch's checkout fails here, not in a train. After the kit, which a
+      # later run may take; its failure fails the gate before a shard starts
+      - name: the self-tests in a train's shape
+        if: inputs.merge-main != '' && inputs.tree == 'core'
+        run: python3 -I tools/train_shape.py native/build-core --since "${{ inputs.merge-main }}"
 
   shard-linux:
     needs: build-linux
