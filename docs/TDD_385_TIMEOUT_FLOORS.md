@@ -37,7 +37,7 @@ tools. Every digest, record and session is as it was.
 |---|---|---|
 | 385.1 | `run_ctest`'s failed seconds, `timed_out`, `record_timeouts`, `floored`; the results' `timeouts`; tests | built |
 | 385.2 | Live: main's next ASan verification after the land. `solution.7` is cut once more if no floor is yet in the state (or passes on 383's cost), then given 6,061 s and passes; the floor is cleared | |
-| 385.3 | The user's sign-off | |
+| 385.3 | The user's sign-off ("Approved, land and proceed", 2026-12-10) | done |
 
 ## 4. Tests (`tools/test_gate_cache.py`, ctest `gate_cache_fingerprint`)
 
