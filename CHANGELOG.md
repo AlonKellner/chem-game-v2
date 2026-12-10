@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-10, Stage 392; a train saves its build's compiler cache)
+## 0.392.0 (2026-12-10, Stage 392; a train saves its build's compiler cache)
 
 - `docs/TDD_392_TRAIN_CCACHE.md`. Tooling alone: every digest, record and session is as it was.
 - **A train's build saves its compiler cache, trimmed to what it compiled or hit.** That is one build's objects
