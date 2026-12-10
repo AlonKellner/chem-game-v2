@@ -1,5 +1,6 @@
 #pragma once
 
+#include "lab/cloud.hpp"
 #include "lab/limits.hpp"
 #include "lab/reasons.hpp"
 #include "lab/signals.hpp"
@@ -229,6 +230,10 @@ struct ItemView {
 	// number (its bubbles the gas's size and rise: the same departure in the same liquid)
 	double bubble_number = 0.0, bubble_radius_cm = 0.0, bubble_rise_cm_s = 0.0;
 	double gas_number = 0.0, gas_radius_cm = 0.0, gas_rise_cm_s = 0.0, plume_number = 0.0;
+	// (Stage 369, GAME_SPEC §11 Steam over a mouth) what its open mouth sends out into the room, derived from the state
+	// (the step's exchange at the mouth's law, and what its last step's settling drove out), not state: each liquid's
+	// vapour, the heat its gases carry and their lightness; what the picture draws its steam by (none: no vapour leaves)
+	cloud::Source cloud;
 	// (Stage 79) a gas syringe: what its scale reads (mL over its plunger fully in, the truth) and its last mark; its
 	// plunger held by a hand toward `plunger_target_ml`, or free; the hand's force, N (outward); the syringe its nozzle
 	// is joined to by a tube (index)
@@ -452,6 +457,15 @@ struct LabView {
 		std::map<std::string, bool> knobs;
 	};
 	std::vector<AreaView> areas;
+	// (Stage 386, GAME_SPEC §7 "Instant and inert reactions") each reaction's law where it is set ("rated", "instant",
+	// "inert"), by its id; and the reactions the simulation is given, each as it runs: its id, its law ("rated",
+	// "instant" or "inert") and what "table" gives it again (its table's, K1's over it)
+	std::map<std::string, std::string> laws;
+	struct LawView {
+		std::string id, law, table;
+		bool rated = false; // (it has a rate in its table: rated is a law of its)
+	};
+	std::vector<LawView> reaction_laws;
 	// the equipment, then the signal parts, in the order they were made (one restored from the trash comes last),
 	// then the parts in the trash (Stage 34: place "trash"; with a circuit, what it holds, their `part.in` its id)
 	std::vector<ItemView> items;

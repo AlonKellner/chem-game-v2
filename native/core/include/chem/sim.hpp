@@ -122,12 +122,13 @@ SurfaceSteps surface_steps(const SpeciesTable &table, const CellState &cell, con
 // (Stage 87, GAME_SPEC §7) A solution law's rate, mol per kg of the cell's solvent per second, without its affinity
 // factor: k(T) prod_j m_j^order_j times their activity factor (`rate_activity`, Brønsted and Bjerrum's), the molalities as
 // `molality` reads them; 0 with no liquid.
-double solution_rate(const SpeciesTable &table, const CellState &cell, const Kinetics &kinetics, double temperature);
+double solution_rate(const SpeciesTable &table, const CellState &cell, const Kinetics &kinetics, double temperature, bool salt_effect = true);
 // Its extent over a step of `seconds`, in quanta, in the direction `forward`: `factor` the affinity factor's size and
 // `nu` the size of `in`'s coefficient. Forward, exact in `in`'s molality with the other species held (order 1:
 // m e^(-nu k' t); order n: (m^(1-n) + (n-1) nu k' t)^(1/(1-n)), nought where that comes to nothing); backward, the
 // rate as it is at the step's start.
-double solution_extent(const SpeciesTable &table, const CellState &cell, const Kinetics &kinetics, int32_t nu, double rt, double factor, bool forward, double seconds);
+double solution_extent(const SpeciesTable &table, const CellState &cell, const Kinetics &kinetics, int32_t nu, double rt, double factor, bool forward, double seconds,
+		bool salt_effect = true);
 // (Stage 108, GAME_SPEC §7) A gas law's rate, mol/s (at its affinity factor 1), in the cell's gas at `pressure` (Pa); and
 // its extent over a step in quanta, as solution_extent's: exact in `in`, the others held
 double gas_rate(const SpeciesTable &table, const CellState &cell, const Kinetics &kinetics, double temperature, double pressure);
@@ -662,6 +663,7 @@ private:
 
 	World world_;
 	void take_reactions(std::vector<Reaction> reactions); // (Stage 362) the constructor's sorting, and retable()'s
+	void remap_rated(const std::vector<std::string> &was_rated, const std::vector<std::string> &was_fast); // (Stage 386)
 	std::vector<Reaction> reactions_; // with a rate law
 	std::vector<Reaction> equilibria_; // of the equilibrium law
 	std::vector<int> seen_; // project()'s scratch: the cell's version at each equilibrium's last probe

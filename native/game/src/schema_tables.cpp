@@ -106,6 +106,12 @@ const Object &knob_settings() {
 	return o;
 }
 
+// (Stage 386, GAME_SPEC §7 "Instant and inert reactions") each reaction's law where it is set, by its id
+const Object &law_settings() {
+	static const Object o{ .name = "laws", .free = STRING, .doc = "a reaction's id (the lab's tables): \"rated\" (at its rate, K1 or not), \"instant\" (a fast equilibrium) or \"inert\" (never run)" };
+	return o;
+}
+
 // (Stage 360, GAME_SPEC §13.19) an area of a bench: a rectangle of its squares, its knobs over the bench's
 const Object &area() {
 	static const Object o{ .name = "an area",
@@ -306,6 +312,7 @@ const Object &bench() {
 			K("limits", OBJECT).of_(limits()).d("(Stage 214) what it keeps from view while it is open"),
 			K("knobs", OBJECT).of_(knob_settings()).d("(Stage 269, §13.19) its knobs: each phenomenon on, or off as its ideal limit"),
 			K("areas", ARRAY).el(OBJECT).of_(area()).d("(Stage 360, §13.19) its areas: knobs over the bench's for what stands in each; the later over one it overlaps"),
+			K("laws", OBJECT).of_(law_settings()).d("(Stage 386, §7) its reactions' laws where it sets them, over its tables' and K1's"),
 			K("shadow", OBJECT).of_(shadow_made()).d("(Stage 300, §13.20) it begins as a pair: its ideal lab so made once its setup has run"),
 		},
 		.doc = "chem-bench/2 (GAME_SPEC §13): the room, the items and what they hold" };
@@ -647,6 +654,12 @@ const Object &command() {
 			K("area", INTEGER).req().d("(Stage 360, §13.19) the area taken away (its place in the bench's areas, from 0)"),
 			K("lab", STRING).words({ "real", "ideal" }).d("(Stage 300, §13.20) a pair's lab it is given to alone (none: both)"),
 		} };
+	static const Object law{ .name = "law",
+		.keys = {
+			K("reaction", STRING).req().d("(Stage 386, §7) the reaction (its id in the lab's tables)"),
+			K("law", STRING).req().words({ "rated", "instant", "inert", "table" }).d("at its rate (K1 or not), a fast equilibrium, never run, or its table's again"),
+			K("lab", STRING).words({ "real", "ideal" }).d("(Stage 300, §13.20) a pair's lab it is given to alone (none: both)"),
+		} };
 	static const Object shadow{ .name = "shadow",
 		.keys = {
 			K("preset", STRING).d("(Stage 300, §13.20) the ideal lab made from this one as it stands, this preset's knobs off"),
@@ -760,6 +773,7 @@ const Object &command() {
 			{ "preset", &preset },
 			{ "area", &area_made }, // (Stage 360)
 			{ "unarea", &unarea },
+			{ "law", &law }, // (Stage 386)
 			{ "shadow", &shadow },
 			{ "record", &record },
 			{ "log", &log },

@@ -107,7 +107,7 @@ TEST_CASE("model knobs: set by the command mid-run the world is read by the mode
 	ok(*l, R"({"do": "wait", "seconds": 10})");
 	const chem::SpeciesTable *opened = l->tables().species;
 	ok(*l, R"({"do": "preset", "id": "ideal_solution", "on": false})");
-	CHECK(l->view().knobs.size() == 3);
+	CHECK(l->view().knobs.size() == 4); // (Stage 386: and K6, the salt effect)
 	const chem::SpeciesTable *ideal = l->model_tables().species;
 	CHECK(ideal != opened);
 	CHECK(ideal->solution().liquid_pairs.empty());
@@ -151,7 +151,7 @@ TEST_CASE("model knobs: an item's or an area's model knob is refused with a reas
 	CHECK_FALSE(l->command(R"({"do": "knob", "id": "activity.liquids", "on": false, "area": 0})", why));
 	CHECK(l->refusal().value_or(lab::Reason{}).id == "model_knob_bench");
 	ok(*l, R"({"do": "preset", "id": "textbook", "on": false, "area": 0})");
-	ok(*l, R"({"do": "preset", "id": "ideal_solution", "on": false, "item": "beaker"})"); // (all the model's: nothing)
+	ok(*l, R"({"do": "preset", "id": "ideal_solution", "on": false, "item": "beaker"})"); // (the model's: none of its own; Stage 386: K6 its own)
 	CHECK(l->view().knobs.empty());
 	CHECK(l->model_tables().species == l->tables().species);
 	const lab::LabView after = l->view();

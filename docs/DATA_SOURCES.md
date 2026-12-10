@@ -3450,6 +3450,50 @@ three points in acid, as the minimax:
 
 Water's own point, 1.419 mol/kg, reads +0.020 throughout.
 
+
+## Steam over a mouth (Stage 369)
+
+GAME_SPEC §11, Steam over a mouth. Read 2026-12-09. `lab/cloud.hpp`. What a mouth sends out, and the mixture's
+saturation, are the lab's own (the exchange's law, Stage 50 and 111; the table's evaporation, as Stage 45's water);
+the numbers below are the plume's and the fog's. One number is in `data/`: the fog's scatterer.
+
+**The plume (Stage 319's `lab::plume`; and a measured buoyancy).** What rises over a mouth is one plume with all the
+heat that rises: Heskestad's Gaussian plume of Stage 319 (Heat shimmer, above; `data/plume.json`), its heat the same
+through every height. What the mouth sends is a tracer on it, its share on the axis the moles it sends a second over
+the plume's flux by its own profiles (`Rise::share_at`). Its heat: a heater's gas past the vessel (a Bunsen's methane
+burnt with the air it takes, CH₄ + 2 O₂ + 7.52 N₂, 10.52 mol of gas a mol and 2 of water; a spirit burner's ethanol,
+16.28 and 3: stoichiometry), and the mouth's gases' heat and lightness, or water's measured buoyancy where it is more.
+**β = 5.3**: N. Fourcade, F. Poydenot, P. Langlois, F. Barbe, N. Sinnathamby, P. Claudin and B. Andreotti, "Size and
+shape of condensing steam jets and plumes", arXiv:2609.14787 (2026; read in full, its main text, 2026-12-10): a
+condensing steam plume's buoyancy flux B = βgṁ, measured two ways (a horizontal jet's trajectory, the speed profiles'
+collapse), "slightly more than half" its most of 8.5 with all the steam condensed: its heat, its lightness and the
+latent heat its partial condensation releases. As heat for `lab::plume`: βṁc_pT_room. **Their cloud's length** (their
+Eq. 8, a plume's), ℓ = (2ρ∞ṁ² / (3π²βρ_s³λ⁴gΦ³))^(1/5), λ = 0.07 their spread, Φ where the mixture leaves
+saturation: held by `steam: what rises is one plume ...` (`test_steam_cloud.cpp`) at their conditions (pure steam at
+106 °C, 0.15, 0.22 and 0.55 g/s, a room at 20 °C and 45 % RH): the cloud's length goes as their ṁ^(2/5) (the three's
+ratios to theirs within 1 % of each other) and is 0.63 of theirs (held within 40 %). The difference is the plume's
+spread: `lab::plume`'s widths are Heskestad's (a fire plume's, 0.14ζ its temperature's 1/e radius), wider than their
+steam plume's λ, so it takes in the room's air faster and its fog ends lower (GAME_SPEC §20). Confidence: medium.
+
+**The puffs (measured, not read this stage; and design).** The concentration on a round plume's axis fluctuates by
+about **0.4** of its mean (root mean square; P. N. Papanicolaou and E. J. List, J. Fluid Mech. 195 (1988) 341–391, as
+commonly cited; not read this stage). Reached over a mouth's diameter, in three harmonics of amplitudes 1.2, 0.6 and
+0.35 (normalised), and a sway of a quarter of the plume's width: design, for the look. The frequency is Cetegen and
+Ahmed's 1.5/√D at the mouth's diameter (A flame moves, Stage 314, above).
+
+**The fog (theory, and a measured scaling).** Droplets far larger than the wavelength extinguish twice their
+cross-section (the extinction paradox: H. C. van de Hulst, Light Scattering by Small Particles, 1957), and water
+absorbs nothing in the visible (Hale and Querry's k, the lab's own): a single-scattering albedo of 1, g 0.85 as
+bubbles' (above) and as cloud droplets' near 0.85. Their size: each droplet grows on one of the room's air's
+condensation nuclei, so their diameter is the water condensed over their number, d ∼ (ρ_ℓ / (Ψρ_water))^(1/3)
+(Fourcade et al. 2026, above: their Eq. 1, the scaling of their phase Doppler measurements, 0.5 to 22 µm). **Ψ =
+6.4e9 m⁻³**: their filtered chamber's count, the cleaner end of theirs (incense-laden air 1.3e12); the room's air
+brings them (a share 1 − s of the mixture), the steam none. Their measured diameters and the scaling's prefactor are
+in their supplement, not read (its fetch was refused, 2026-12-10): the prefactor taken as 1 (a droplet the condensed
+water's volume over the nuclei's number). Their length (above) does not depend on Ψ; the fog's depth does, as Ψ^(1/3).
+Before (Stage 369's first look): one radius of 5 µm, design, the fog as at a Ψ of some 2e9 at a gram of water a cubic
+metre. **SEEN**, 1e-3 of optical depth: design, what the eye cannot tell from none, where the cloud's box ends.
+
 ## Activities with temperature (Stage 341)
 
 The activity model's change with temperature (GAME_SPEC §10, The excess with temperature): the Debye–Hückel slope's,

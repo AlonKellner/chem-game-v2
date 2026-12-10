@@ -7,6 +7,7 @@
 # (Stage 374) Every two quiet hours the sanitizers run what main's lands reached (keyed by the impact map, as main's
 # gate after a land); once a day (the backstop, before impact.yml's new map) every entry a binary change touches, keyed
 # by its binary as before, and with it the smokes and the determinism probe; Sundays everything, the cache off.
+# (Stage 398) The two-hourly runs the sanitizers' cover of what they reach (gate.yml's `cover`); the backstop all of it.
 name: verify-main
 on:
   schedule:
@@ -84,6 +85,8 @@ jobs:
       # (Stage 305) the backstop: every entry keyed by its binary, whatever the map says; (Stage 374) once a day, and
       # every two quiet hours between by reach, as main's gate after a land (a map's miss met by the next backstop)
       impact: ${{ needs.decide.outputs.backstop != 'true' }}
+      # (Stage 398) and of those by reach, the cover alone (half their seconds): what it leaves, the next backstop runs
+      cover: ${{ needs.decide.outputs.backstop != 'true' }}
 
   # (Stage 263, the user's rule, 2026-12-06) macOS's one automated run: the smoke (smoke.yml's macos job: the release
   # tree, the smoke's entries, the demo digest for digest against its record, the extension, the Godot suite)

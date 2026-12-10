@@ -437,3 +437,74 @@ TEST_CASE("settings: the presets' tab: each preset a row inside the panel; one p
 	CHECK(q.ui->lab().view().knobs.empty());
 	CHECK(q.drawn("set (held)"));
 }
+
+TEST_CASE("settings: each reaction's law from the kinetics' tab at a person's pace: a search typed, a row pressed in turn instant, inert and its table's again; under K1 a crystallization instant by the knob; the journal replays it, a reset keeps it (Stage 386, §7)") {
+	pupil::Pupil p;
+	std::string why;
+	REQUIRE_MESSAGE(p.ui->experiments(R"({"format":"chem-experiments/1","experiments":[{"id":"tubes","title":"Glass tubing","summary":"optics","scene":"tubes"}]})", why, data_file), why);
+	p.ui->record("test");
+	p.frames(10);
+	open_settings(p);
+	p.click("settings:knobs:kinetics");
+	p.frames(3);
+	CHECK(p.drawn("each reaction's law"));
+	CHECK(p.drawn("as its table"));
+	p.click("settings:laws");
+	p.frames(3);
+	CHECK(p.drawn("search the reactions"));
+	CHECK(located(*p.ui, "settings:laws:page"));
+	p.click("settings:laws:search");
+	p.frames(2);
+	type(p, "potassium chloride cryst");
+	p.ui->key(lab::Ui::KeyEnter);
+	p.frames(3);
+	const char *const KCL = "settings:law:potassium_chloride_crystallization";
+	REQUIRE(located(*p.ui, KCL));
+	CHECK_FALSE(located(*p.ui, "settings:law:water_vaporization"));
+	const auto law = [&] {
+		const std::map<std::string, std::string> &laws = p.ui->lab().view().laws;
+		const auto at = laws.find("potassium_chloride_crystallization");
+		return at == laws.end() ? std::string("table") : at->second;
+	};
+	CHECK(law() == "table");
+	p.click(KCL);
+	p.frames(3);
+	CHECK(law() == "instant");
+	CHECK(p.drawn("kinetics (1)"));
+	p.click(KCL);
+	p.frames(3);
+	CHECK(law() == "inert");
+	p.click(KCL);
+	p.frames(3);
+	CHECK(law() == "table"); // (rated: its table's again)
+	// K1: the crystallization instant by the knob, "rated" its own over it
+	p.click("settings:knobs:kinetics");
+	p.frames(3);
+	p.click("settings:knob:kinetics.instant");
+	p.frames(3);
+	p.click("settings:laws");
+	p.frames(3);
+	REQUIRE(located(*p.ui, KCL)); // (the search kept)
+	p.click(KCL);
+	p.frames(3);
+	CHECK(law() == "inert");
+	p.click(KCL);
+	p.frames(3);
+	CHECK(law() == "rated");
+	close_menu(p);
+	p.frames(30);
+	p.ui->mark_journal();
+	const std::string journal = p.ui->take_journal();
+	size_t laws = 0;
+	for (const json &l : lines_of(journal)) {
+		laws += l.value("r", "") == "cmd" && l.at("do").value("do", "") == "law" ? 1 : 0;
+	}
+	CHECK(laws == 5);
+	std::unique_ptr<lab::Replay> replay = lab::Replay::open(journal, why);
+	REQUIRE_MESSAGE(replay != nullptr, why);
+	CHECK_MESSAGE(replay->verify(), "record " << replay->differs_at() << ": " << replay->difference());
+	p.click("reset");
+	p.frames(5);
+	CHECK(law() == "rated");
+	CHECK(p.ui->lab().view().knobs.count("kinetics.instant") == 1);
+}

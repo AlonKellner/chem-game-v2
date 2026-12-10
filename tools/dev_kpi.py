@@ -147,23 +147,28 @@ def delays(queue, trains, landed, left, floor_of, since, until):
     return rows
 
 
-def ci_waste(runs, use, minutes_of):
-    """Runner-minutes by class: RUNS (completed, the window's), USE (ci.classify's), MINUTES_OF(run): its jobs' minutes.
-    A train's run (land/train*) that failed is waste too: its shards all run again on the next train."""
+def ci_waste(runs, use, jobs_of):
+    """Runner-minutes by class: RUNS (completed, the window's), USE (ci.classify's), JOBS_OF(run): its jobs
+    (ci.jobs_of's). A train's run (land/train*) that failed is waste too: its shards all run again on the next train.
+    (Stage 388) A cancelled run's waste is its cancelled jobs' minutes (ci.wasted_of); the rest of it was used."""
+    import ci
     out = {"total": 0.0, "used": 0.0, "cancelled": 0.0, "superseded": 0.0, "failed train": 0.0, "open": 0.0}
     by_workflow = {}
     for r in runs:
-        m = minutes_of(r)
+        jobs = jobs_of(r)
+        m = sum(j[1] for j in jobs)
         kind = use.get(r["id"], "used")
         if kind == "used" and (r.get("head_branch") or "").startswith("land/train") and r.get("conclusion") == "failure":
             kind = "failed train"
+        lost = ci.wasted_of(kind, jobs) if kind in ("cancelled", "superseded", "failed train") else 0.0
         out["total"] += m
-        out[kind] = out.get(kind, 0.0) + m
+        out[kind] = out.get(kind, 0.0) + (lost if kind in ("cancelled", "superseded", "failed train") else m)
+        if kind == "cancelled":
+            out["used"] += m - lost
         w = by_workflow.setdefault(r.get("name", "?"), {"minutes": 0.0, "waste": 0.0, "runs": 0})
         w["minutes"] += m
         w["runs"] += 1
-        if kind in ("cancelled", "superseded", "failed train"):
-            w["waste"] += m
+        w["waste"] += lost
     out["waste"] = out["cancelled"] + out["superseded"] + out["failed train"]
     return out, by_workflow
 
@@ -368,7 +373,7 @@ def gather(since, until, offline=False):
         every = [r for r in ci.runs_since(day) if r.get("status") == "completed"]
         runs = [r for r in every if since <= ci.iso_s(r["created_at"]) <= until]
         use = ci.classify(runs, ci.lands_since(day), ci.on_main_of())
-        ci_min, by_workflow = ci_waste(runs, use, lambda r: sum(j[1] for j in ci.jobs_of(r)))
+        ci_min, by_workflow = ci_waste(runs, use, ci.jobs_of)
         # (Stage 368) main red: its verifications' runs from a day before the window (a red it opened in)
         red = red_spans(main_runs(every, ci.KNOWN_WORKFLOWS, judged_of, infra_of), since, until)
     history = []
@@ -392,7 +397,7 @@ def judged_of(run):
     """(Stage 368) A passed run judged main: some job beyond `decide` ran (verify-main's decide alone, when main is
     not quiet or its commit is verified already, judges nothing). ci.jobs_of's (kept once read): a skipped job's 0 min."""
     import ci
-    return any(m > 0 for name, m, _ in ci.jobs_of(run) if name != "decide")
+    return any(j[1] > 0 for j in ci.jobs_of(run) if j[0] != "decide")
 
 
 def infra_of(run):
@@ -547,10 +552,18 @@ def self_test():
             {"id": 3, "name": "preland", "conclusion": "failure", "head_branch": "land/train"},
             {"id": 4, "name": "preland", "conclusion": "success", "head_branch": "land/train"}]
     use = {1: "used", 2: "cancelled", 3: "used", 4: "superseded"}
-    c, w = ci_waste(runs, use, lambda r: {1: 10.0, 2: 5.0, 3: 100.0, 4: 60.0}[r["id"]])
-    if (c["total"], c["waste"], c["failed train"], c["superseded"]) != (175.0, 165.0, 100.0, 60.0) \
-            or w["preland"]["waste"] != 160.0:
+    jobs = {1: [("a", 10.0, False, "success")],
+            # (Stage 388) a cancelled run: its job that ran to the end used, the cancelled one's minutes waste
+            2: [("a", 3.0, False, "success"), ("b", 2.0, False, "cancelled")],
+            3: [("a", 100.0, False, "failure")], 4: [("a", 60.0, False, "success")]}
+    c, w = ci_waste(runs, use, lambda r: jobs[r["id"]])
+    if (c["total"], c["waste"], c["failed train"], c["superseded"], c["cancelled"]) != (175.0, 162.0, 100.0, 60.0, 2.0) \
+            or w["preland"]["waste"] != 160.0 or w["stage"]["waste"] != 2.0 or c["used"] != 13.0:
         bad.append(f"CI's waste: {c} {w}")
+    # (Stage 388) a cancelled run kept before its jobs' conclusions: all of it, as before
+    import ci
+    if ci.wasted_of("cancelled", [("a", 3.0, False), ("b", 2.0, False)]) != 5.0 or ci.wasted_of("used", jobs[1]) != 0.0:
+        bad.append("a cancelled run without its jobs' conclusions")
     hist = [{"at": T(9), "wait_s": 100, "kind": "build", "worktree": "stage-1"},
             {"at": T(9), "wait_s": 50, "kind": "build", "worktree": "train"},
             {"at": T(9), "wait_s": 300, "kind": "test", "local": "only", "rc": 75, "worktree": "stage-2"},
@@ -559,7 +572,7 @@ def self_test():
     if (total, refused, by_kind.get("test (only)")) != (400.0, 1, 300.0):
         bad.append(f"local waits: {total} {by_kind} {refused}")
     k = kpi(rows, c, total)
-    want = (sum(r["waste"] for r in rows) / 3600 + 165 / 60 + 400 / 3600) / 2
+    want = (sum(r["waste"] for r in rows) / 3600 + 162 / 60 + 400 / 3600) / 2
     if k["landed"] != 2 or abs(k["kpi"] - want) > 1e-3:
         bad.append(f"the KPI: {k} (want {want:.3f})")
     if kpi([], c, 0)["kpi"] is not None:

@@ -88,33 +88,43 @@ auto Ui::Impl::body_set(size_t b) const -> int {
 }
 
 // (Stage 345, GAME_SPEC §13, To a mark) the pour bar's colours: the vessel in hand's liquid as the pass has it, its
-// layers' each (its bands' sets, from the bottom), through its inside's width where its liquid's middle stands
+// layers' each (its bands' sets, from the bottom), through its inside's width where its liquid's middle stands; (Stage
+// 381) and the target bar's, the vessel it pours into
 auto Ui::Impl::bar_capture(const std::vector<OpticsBody> &bodies) -> void {
 	using namespace optics_layout;
 	if (!pouring || !bar_on || drag < 0 || drag >= static_cast<int>(view.items.size())) {
 		return;
 	}
-	const ItemView &v = view.items[static_cast<size_t>(drag)];
-	const glass::Vessel *g = glass_of(v);
-	for (size_t b = 0; b < bodies.size() && g != nullptr; ++b) {
-		if (bodies[b].item != &v) {
-			continue;
+	const auto capture = [&](int index, std::vector<uint32_t> &colours) {
+		if (index < 0 || index >= static_cast<int>(view.items.size())) {
+			return;
 		}
-		const int set = body_set(b);
-		const double chord = 2.0 * g->radius_inside(std::clamp(g->level(v.solid_ml + 0.5 * v.liquid_ml), g->floor, g->height));
-		const float *bands = scene_row(set, BANDS_ROW);
-		const int count = bands != nullptr ? static_cast<int>(bands[0]) : 0;
-		bar_colours.clear();
-		for (int j = 0; j < count && j < MAX_BANDS; ++j) {
-			const float *row = scene_row(static_cast<int>(bands[1 + 3 * j]), LIQUID_ROW);
-			bar_colours.push_back(row != nullptr ? through_code(row, chord, 0xff) : 0xc8dcf0ffu);
+		const ItemView &v = view.items[static_cast<size_t>(index)];
+		const glass::Vessel *g = glass_of(v);
+		for (size_t b = 0; b < bodies.size() && g != nullptr; ++b) {
+			// (Stage 381) its own body, by its id: while it fills or empties its body is a copy of it at the frame's time
+			// (`drawn_item`), not it (not a stream of it, nor its print, nor a supply's box named for it)
+			if (bodies[b].shape != OpticsBody::Item || bodies[b].item == nullptr || bodies[b].named != nullptr || bodies[b].item->id != v.id) {
+				continue;
+			}
+			const int set = body_set(b);
+			const double chord = 2.0 * g->radius_inside(std::clamp(g->level(v.solid_ml + 0.5 * v.liquid_ml), g->floor, g->height));
+			const float *bands = scene_row(set, BANDS_ROW);
+			const int count = bands != nullptr ? static_cast<int>(bands[0]) : 0;
+			colours.clear();
+			for (int j = 0; j < count && j < MAX_BANDS; ++j) {
+				const float *row = scene_row(static_cast<int>(bands[1 + 3 * j]), LIQUID_ROW);
+				colours.push_back(row != nullptr ? through_code(row, chord, 0xff) : 0xc8dcf0ffu);
+			}
+			if (count <= 0) {
+				const float *row = scene_row(set, LIQUID_ROW);
+				colours.push_back(row != nullptr ? through_code(row, chord, 0xff) : 0xc8dcf0ffu);
+			}
+			return;
 		}
-		if (count <= 0) {
-			const float *row = scene_row(set, LIQUID_ROW);
-			bar_colours.push_back(row != nullptr ? through_code(row, chord, 0xff) : 0xc8dcf0ffu);
-		}
-		return;
-	}
+	};
+	capture(drag, bar_colours);
+	capture(pour_over, into_colours);
 }
 
 // (Stage 345) an enamel's colour in the room's light (a vessel's print, as drawn on its bar)
@@ -200,6 +210,8 @@ auto Ui::Impl::paint_flat(bool only_rays) -> void {
 					grid = &at_phase_now.grid;
 				}
 				const auto col = [&](int x, int z) { return (*grid)[static_cast<size_t>((z * GRID_X + x) * CHANNELS + body.field_channel)]; };
+				// (Stage 369) a cloud's grid spans its whole width, its rows at the square root of the height's share
+				const bool cloud = body.field_cloud;
 				std::vector<float> right, left;
 				for (int z = 0; z < GRID_Z && most > 0.0f; ++z) {
 					int x = GRID_X - 1;
@@ -210,13 +222,16 @@ auto Ui::Impl::paint_flat(bool only_rays) -> void {
 						continue;
 					}
 					const float past = x + 1 < GRID_X ? (col(x, z) - most / 6.0f) / std::max(col(x, z) - col(x + 1, z), 1e-12f) : 0.5f;
-					const float reach = (static_cast<float>(x) + 0.5f + std::clamp(past, 0.0f, 1.0f)) / GRID_X * body.w * 0.5f;
-					const float y = body.y + body.h - (static_cast<float>(z) + 0.5f) / GRID_Z * body.h;
+					const float cell = (static_cast<float>(x) + 0.5f + std::clamp(past, 0.0f, 1.0f)) / GRID_X;
+					const float reach = std::max(cloud ? 2.0f * cell - 1.0f : cell, 0.0f) * body.w * 0.5f;
+					const float u = (static_cast<float>(z) + 0.5f) / GRID_Z;
+					const float y = body.y + body.h - (cloud ? u * u : u) * body.h;
 					right.insert(right.end(), { body.x + body.w * 0.5f + reach, y });
 					left.insert(left.begin(), { body.x + body.w * 0.5f - reach, y });
 				}
 				right.insert(right.end(), left.begin(), left.end());
-				poly(right, light_code(body.light != nullptr ? body.light : body.thermal, body.glow_add, body.field_channel == MANTLE ? 0xa0u : 0xffu));
+				// (a cloud: a pale haze, the fog's white half seen through)
+				poly(right, cloud ? 0xeef2f670u : light_code(body.light != nullptr ? body.light : body.thermal, body.glow_add, body.field_channel == MANTLE ? 0xa0u : 0xffu));
 				break;
 			}
 			poly({ body.x, body.y + body.h, body.x + body.w, body.y + body.h, body.x + body.w / 2, body.y }, light_code(body.light));

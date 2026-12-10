@@ -1059,8 +1059,11 @@ Field Field::at_phase(double cycles, double span) const {
 
 double flicker_hz(const std::string &kind) {
 	const Data &d = data();
-	const double bore_m = kind == "spirit" ? 2.0 * d.wick_radius : d.bore_mm * 1e-3;
-	return std::round(d.puff_hz_sqrt_m / std::sqrt(bore_m) * 64.0) / 64.0;
+	return puff_hz(kind == "spirit" ? 2.0 * d.wick_radius : d.bore_mm * 1e-3);
+}
+
+double puff_hz(double diameter_m) {
+	return diameter_m > 0.0 ? std::round(data().puff_hz_sqrt_m / std::sqrt(diameter_m) * 64.0) / 64.0 : 0.0;
 }
 
 // ---- how it is drawn
