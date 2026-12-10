@@ -462,3 +462,56 @@ TEST_CASE("rekey: a change behind a clear vessel's glass, of what its reflection
 	MESSAGE("thermometer's waiting: " << traced << " beams traced again of " << read_pixels << " pixels read");
 	CHECK(traced * 100 <= 20 * read_pixels); // (33 % before, every pixel of the beaker a step; 14 % now)
 }
+
+TEST_CASE("rekey: a beam traced again whose rays come out as its record had them keeps its pixel's history: a thermometer's column creeping in its beaker restarts only the pixels whose rays meet it (thermometer's, Stage 377)") {
+	// A change on rows a kept beam's rays pass traces it again (Stage 33), and a beam traced again started its pixel's
+	// history again (Stage 77: its rays had moved, and what its corrections found was found along the old ones). A
+	// thermometer's column creeping a 64th of a pixel at a time, in a beaker of water, traced again the beams of the
+	// beaker's rows about its end and of the other beaker's (its reflections may meet it), most of whose rays come out
+	// as they were: each started again and took its fresh points' corrections, the most corrections of any experiment's
+	// waiting (TDD 347). Those whose rays came out as they were keep their histories now; through the waiting, the
+	// histories started again are a third of what they were, and O12 holds at every frame.
+	std::string why;
+	std::unique_ptr<lab::Ui> ui = lab::Ui::open(read("data/benches/lab.json"), why);
+	REQUIRE_MESSAGE(ui != nullptr, why);
+	REQUIRE_MESSAGE(ui->experiments(read("data/experiments.json"), why, [](const std::string &path) -> std::optional<std::string> { return read("data/" + path); }), why);
+	std::string text = read("data/plays/census.json");
+	const size_t at = text.find("experiment:capillary");
+	REQUIRE(at != std::string::npos);
+	text.replace(at, std::string("experiment:capillary").size(), "experiment:thermometer");
+	lab::Play play;
+	REQUIRE_MESSAGE(lab::Play::read(text, play, why), why);
+	constexpr double FRAME_S = 1.0 / 120.0;
+	constexpr int STEP = 8;
+	lab::OpticsFrames kept(STEP / 2, STEP / 2, 1920 / STEP, 1080 / STEP, 16.0, STEP);
+	int waiting = 0;
+	int64_t traced = 0, restarted = 0, held_most = 0;
+	for (int i = 0; i < 20000 && waiting < 240 && play.next(*ui, FRAME_S); ++i) {
+		ui->frame(FRAME_S);
+		if (play.mark() != "person: waiting") {
+			continue;
+		}
+		const lab::OpticsScene &scene = ui->optics();
+		kept.frame(scene);
+		if (++waiting <= 20) {
+			continue; // (its first frames settle what the frames before left)
+		}
+		traced += static_cast<int64_t>(kept.beams_traced());
+		for (int y = STEP / 2; y < 1080; y += STEP) {
+			for (int x = STEP / 2; x < 1920; x += STEP) {
+				restarted += kept.restarted(x, y) ? 1 : 0;
+			}
+		}
+		if (waiting % 20 == 0) {
+			int64_t held = 0;
+			const std::string o12 = lab::check_O12(kept, scene, STEP / 2, STEP / 2, 1920, 1080, STEP, &held);
+			CHECK_MESSAGE(o12 == "", "waiting frame " << waiting << ": " << o12);
+			held_most = std::max(held_most, held);
+		}
+	}
+	CHECK(waiting == 240);
+	CHECK(held_most > 250);
+	MESSAGE("thermometer's waiting: " << restarted << " histories started again, " << traced << " beams traced again");
+	CHECK(traced > 0); // (what is held to the rule: beams traced again, their histories)
+	CHECK(restarted * 100 <= 50 * traced); // (111 % before: 12,434 for 11,198 on Linux; 36 % now)
+}
