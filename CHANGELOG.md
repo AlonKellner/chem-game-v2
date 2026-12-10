@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-10, Stage 401; a beam held through a change keeps its history)
+## 0.403.2 (2026-12-10, Stage 401; a beam held through a change keeps its history)
 
 - `docs/TDD_401_HELD_PARTS_KEPT.md` (GAME_SPEC §12.2, §19, R-GPU-5; T-GPU-5). Fizz's waiting frames, the slowest
   of the census's after Stage 377:
