@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-10, Stage 396; a branch's gate runs the self-tests as a train checks them out)
+## 0.396.0 (2026-12-10, Stage 396; a branch's gate runs the self-tests as a train checks them out)
 
 - `docs/TDD_396_TRAIN_SHAPE.md`. Tooling alone: every digest, record and session is as it was.
 - **A branch's commit gate that changes the tooling runs every self-test as a train's and main's gates check it
