@@ -52,7 +52,7 @@ the runner-hours a failed train spends. Tooling alone: every digest, record and 
 | 372.1 | `gate_cache.py`'s reached entries; `test_gate_cache.py`'s four checks | built |
 | 372.2 | `.github/actions/merge-main`; `gate.yml`'s input and five jobs; `stage.yml`'s decide gives main | built |
 | 372.2b | The merge with main's drivers and attributes (a newer `setup_git.sh` on an older branch named a driver its attributes did not have) | built |
-| 372.3 | Live: a push's gate merges main and its plan names the reached entries | |
+| 372.3 | Live: a push's gate merges main and its plan names the reached entries (run 48350659531; Stage 375 wrote it here) | done |
 | 372.4 | The user's sign-off ("Approved, land and proceed", 2026-12-09) | done |
 
 ## 4. Tests
@@ -64,7 +64,13 @@ the runner-hours a failed train spends. Tooling alone: every digest, record and 
   - a budget of 0 runs none, as before.
 - The merge, on a scratch clone: stage-364's tip merged cleanly on main 10dc2f195 with main's drivers ("gated on the
   branch merged with main's 10dc2f195").
-- Live (372.3): the stage's own first push.
+- Live (372.3), run 48350659531 on the stage's own push:
+  - every job's merge step said "main's 10dc2f195 is in the branch already: gated as it is" (main had not moved);
+  - the plan said "76 of the 145 entries over the limit the change reaches run all the same (1196 s of their
+    measured cost, at most 1200 s)".
+  - The run failed on `changelog_form` alone. The branch's CHANGELOG held Stage 354's entry twice, from Stage 365, cut
+    from Stage 354's branch: as released (main's) and as Unreleased. The trains settled it (d6af9e268 holds it once),
+    and the stage landed in train d6af9e268 at 18:38.
 
 ## 5. Open
 

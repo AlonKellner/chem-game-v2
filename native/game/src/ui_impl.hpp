@@ -1734,6 +1734,11 @@ struct Ui::Impl {
 	static constexpr float TALL_MOST = 400; // the tallest glassware is drawn (Stage 52: a burette over a flask, under the top bar)
 	// (Stage 71) glassware's one scale, pixels a centimetre: the 250 mL beaker as wide as it was drawn before (90 px)
 	static constexpr float GLASS_PX_PER_CM = 11.75f;
+	// (Stage 319, GAME_SPEC §12.3) the bench's depth: a laboratory bench's (EN 13150's 750 mm; docs/DATA_SOURCES.md,
+	// "The bench's depth"), its placed layer in the middle of it and the wall flush at its back; so the wall stands half
+	// of it behind the bench's plane, at the bench's scale (pixels at 1x)
+	static constexpr double BENCH_DEPTH_CM = 75.0;
+	double wall_px() const { return 0.5 * BENCH_DEPTH_CM * glass_px_per_cm(); }
 	// (Stage 183) the drawn sizes, the displays and the jacks of the kinds written as components: their entries
 	// (ui_kinds.cpp; Stage 185 the instruments': a balance, a spectrophotometer, a viewer, a thermal camera)
 	static bool jack_at(const std::string &kind, const Rect &r, std::string_view name, Jack &out) {
@@ -1793,6 +1798,8 @@ struct Ui::Impl {
 	// (Stage 320, GAME_SPEC §12.5 "Under a floor") the gap from burner i's bore to that lowest bottom over its free flame
 	// (m, to a 20th of a millimetre: a pixel keeps its history while its flame is the same), or 0: nothing over it
 	double flame_gap_m(int i) const;
+	// (Stage 319) the half width of what stands over a burner's flame (m, at the flame's scale; 0: nothing)
+	double flame_over_m(int i) const;
 	// letting go of a probe: on its own screen it reads that (a frame late); on the rest of its viewer it goes home;
 	// on an item or a part it is fixed there, at that place of it (Stage 90: on a lit burner's flame, on the burner, at
 	// that place over it); on the room, there; anywhere else, home

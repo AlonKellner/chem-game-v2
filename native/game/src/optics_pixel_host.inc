@@ -652,6 +652,33 @@ struct Frames final : OpticsFramesCore {
 		rgba[3] = to_double(c.w);
 	}
 
+	void bend(const OpticsScene &scene, double x, double y, double out[2]) const override {
+		out[0] = out[1] = 0.0;
+		if (!ready(scene)) {
+			return;
+		}
+		const Use use(scene);
+		const vec2 b = shimmer_bend(vec2(static_cast<real>(x), static_cast<real>(y)));
+		out[0] = to_double(b.x);
+		out[1] = to_double(b.y);
+	}
+
+	void seen_box(const OpticsScene &scene, double x, double y, double size, double out[4]) const override {
+		out[0] = x - 0.5 * size;
+		out[1] = x + 0.5 * size;
+		out[2] = y - 0.5 * size;
+		out[3] = y + 0.5 * size;
+		if (!ready(scene)) {
+			return;
+		}
+		const Use use(scene);
+		const vec4 r = shimmer_box(vec2(static_cast<real>(x), static_cast<real>(y)), static_cast<real>(size));
+		out[0] = to_double(r.x);
+		out[1] = to_double(r.y);
+		out[2] = to_double(r.z);
+		out[3] = to_double(r.w);
+	}
+
 	bool kept_fresh(const OpticsScene &scene, int x, int y, bool &holds) const override {
 		holds = false;
 		const State *st = state_at(x, y);

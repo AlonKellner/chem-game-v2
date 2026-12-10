@@ -159,6 +159,24 @@ repository.
   the highest priority queued alone, in the queue's order, as a train of their own, and the same for the train it
   stacks while one is gated; the rest wait for the train after. A train under way is never changed. Stages that make
   every other's land faster or main green again go first (priority 1); the user decides the rest.
+- (Stage 375) **Two lanes: the game's and the tooling's** (the user, 2026-12-09: a change to the train "shouldn't run
+  the full CI of shaders and invariants ... it's an orthogonal change"). A queued branch whose change from its merge
+  base with main is the tooling's alone rides the tooling lane: every file under `tools/`, `.github/` or `docs/`, or
+  `Makefile`, `gates.sh`, `CHANGELOG.md`, `GAME_SPEC.md`, `CLAUDE.md`, `README.md`, `.gitignore`, `.gitattributes`;
+  in `native/CMakeLists.txt` only a tool's self-test registered (its `add_test` and `set_property` lines, comments).
+  Everything else is the game's. `make land LANE=game` keeps a branch on the game lane; `LAND_LANE=game` in the
+  conductor's environment, every branch (as before).
+  - The conductor runs each lane's trains on a thread of its own, side by side: a tooling train (`land/train-tools`,
+    stacked `land/train-tools2`, scratch `.claude/worktrees/train-tools`) is made and gated while a game train is,
+    on CI alone (no local tier, no culprit search here: its scratch has no build), its entries those its change
+    reaches (the impact map). Priorities (Stage 371) hold within a lane.
+  - One push of main at a time. Where main moved while a train was gated (the other lane landed), its verdict
+    holds and it lands, made again on the new main, where main moved by its versions alone, or, a game train, by the
+    tooling lane's files alone and none of them the train's own, and its merges on the new main differ only by main's
+    change and the versions (`carried_over`, `remade_on`); otherwise it is gated again, as before. A tooling train is
+    gated again over any game change (its entries may read what the game's changed).
+  - What it leaves to main's verification: a game train and a tooling train landed together were not gated as one
+    (a tool's new rule over a game stage's new data, say): main's gate after a land runs it.
 - (Stage 276) **Lands go by a queue and a train** (`LAND_TRAIN=1`, the default; the user, 2026-12-07: no session's
   time spent waiting its turn, and no CI spent on what is not used): `make land` checks the sign-off, pushes the
   branch, puts it in the land queue (`~/Library/Caches/chem-game-v2/land/queue.json`, every worktree's) and starts
@@ -426,7 +444,9 @@ re-recorded). Everything else that is long goes to GitHub's runners.
   result cache off), each shard a runner, the outcome and every shard's files gathered and fetched into
   `~/Library/Caches/chem-game-v2/wip/remote/<run>/`; the run deletes its ref. Waiting costs this machine nothing: wait
   in the background (`tools/remote.py wait`), or go on working. (Stage 284) A shard that fails has its log fetched as soon as it ends, into the
-  run's `early/`, and its failed entries said, while the others run on.
+  run's `early/`, and its failed entries said, while the others run on. (Stage 378) While a land train's gate runs or
+  waits when the build ends (`preland.yml` on `land/train*`), the shards run three at a time (`YIELD_PARALLEL`, the
+  matrix's `max-parallel`), not all at once: the same work, longer, so the train meets free runners.
 
 | Command | What runs remotely |
 |---|---|

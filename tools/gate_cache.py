@@ -267,7 +267,9 @@ def shared_costs(kind):
 
 
 def read_cost_file(path):
-    """A CTestCostData.txt: its entries (name -> (runs, seconds)) and what follows its '---' (the last failures)."""
+    """A CTestCostData.txt: its entries (name -> (runs, seconds)) and what follows its '---' (the last failures).
+    (Stage 379) An entry of no runs ("name 0 0": none passed yet) is left out, so it never takes the place of one
+    measured (a shard's, another worktree's) where files are merged."""
     entries, tail = {}, ""
     try:
         text = open(path).read()
@@ -278,7 +280,8 @@ def read_cost_file(path):
         parts = line.split()
         if len(parts) == 3:
             try:
-                entries[parts[0]] = (int(parts[1]), float(parts[2]))
+                if int(parts[1]) > 0:
+                    entries[parts[0]] = (int(parts[1]), float(parts[2]))
             except ValueError:
                 pass
     return entries, (sep + rest if sep else "")
@@ -369,14 +372,16 @@ def quiet_costs(kind):
 
 
 def costs_of(path):
-    """ctest's measured seconds an entry (Testing/Temporary/CTestCostData.txt: name, runs, seconds)."""
+    """ctest's measured seconds an entry (Testing/Temporary/CTestCostData.txt: name, runs, seconds). (Stage 379) An
+    entry of no runs is not measured, not 0 s: ctest writes "name 0 0" for one it has never seen pass (a timeout
+    included), and read as 0 s its limit was the least, 300 s, which it timed out at again, its line kept at 0 0."""
     out = {}
     try:
         for line in open(path):
             if line.startswith("---"):
                 break
             parts = line.split()
-            if len(parts) == 3:
+            if len(parts) == 3 and parts[1] != "0":
                 out[parts[0]] = float(parts[2])
     except OSError:
         pass
@@ -1067,7 +1072,7 @@ def merge_state(files, plan_path=None, summary=None):
             with open(CACHE + ".lock", "w") as lock:
                 fcntl.flock(lock, fcntl.LOCK_EX)
                 shared, tail = read_cost_file(shared_costs(kind))
-                shared.update({n: (int(v[0]), float(v[1])) for n, v in r["costs"].items()})
+                shared.update({n: (int(v[0]), float(v[1])) for n, v in r["costs"].items() if int(v[0]) > 0})
                 write_cost_file(shared_costs(kind), shared, tail)
         for n in r["ran"]:
             ran[n] = n in ok
