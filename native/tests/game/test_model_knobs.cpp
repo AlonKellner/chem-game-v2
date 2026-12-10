@@ -107,7 +107,7 @@ TEST_CASE("model knobs: set by the command mid-run the world is read by the mode
 	ok(*l, R"({"do": "wait", "seconds": 10})");
 	const chem::SpeciesTable *opened = l->tables().species;
 	ok(*l, R"({"do": "preset", "id": "ideal_solution", "on": false})");
-	CHECK(l->view().knobs.size() == 4); // (Stage 386: and K6, the salt effect)
+	CHECK(l->view().knobs.size() == 5); // (Stage 386: and K6, the salt effect; Stage 402: S5, Kohlrausch's limit)
 	const chem::SpeciesTable *ideal = l->model_tables().species;
 	CHECK(ideal != opened);
 	CHECK(ideal->solution().liquid_pairs.empty());

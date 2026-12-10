@@ -54,12 +54,13 @@ inline constexpr const char *PROCESS_NAMES[PROCESS_PARTS] = { "reaction", "heat"
 // no crystals. Bubbling: the gas a cell's reactions make stirs nothing. Mixed (a column's top): its miscible layers one
 // liquid. Diffusion (a column's top): nothing dissolved crosses between its layers, nor its sides, by diffusion.
 // (Stage 386) Concentrations: a rate in solution goes with its concentrations, its activity factor 1 (no primary salt
-// effect: the knob K6)
-enum class Ideal : uint8_t { Transport = 0, Barrier = 1, Secondary = 2, Bubbling = 3, Mixed = 4, Diffusion = 5, Concentrations = 6 };
-inline constexpr size_t IDEALS = 7;
+// effect: the knob K6). (Stage 402) Kohlrausch: its liquid conducts at Kohlrausch's limit, each ion at its own limiting
+// conductivity (no relaxation, no electrophoresis: the knob S5), in a circuit's current and the meter's reading alike
+enum class Ideal : uint8_t { Transport = 0, Barrier = 1, Secondary = 2, Bubbling = 3, Mixed = 4, Diffusion = 5, Concentrations = 6, Kohlrausch = 7 };
+inline constexpr size_t IDEALS = 8;
 inline constexpr uint16_t ideal_bit(Ideal i) { return static_cast<uint16_t>(1u << static_cast<unsigned>(i)); }
 inline constexpr uint16_t ALL_IDEALS = (1u << IDEALS) - 1u;
-inline constexpr const char *IDEAL_NAMES[IDEALS] = { "transport", "barrier", "secondary", "bubbling", "mixed", "diffusion", "concentrations" };
+inline constexpr const char *IDEAL_NAMES[IDEALS] = { "transport", "barrier", "secondary", "bubbling", "mixed", "diffusion", "concentrations", "kohlrausch" };
 
 // A copy of one cell's state: plain data, for traces, tests and saves.
 struct CellState {

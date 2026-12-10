@@ -331,6 +331,9 @@ void Simulation::conduct() {
 			for (size_t j = 0; j < table.solution().ions.size(); ++j) {
 				kappa += terms[j];
 			}
+			if ((world_.meta(liquid[k]).ideal & ideal_bit(Ideal::Kohlrausch)) != 0) {
+				kappa = limiting; // (Stage 402, S5: at Kohlrausch's limit, no ionic atmosphere)
+			}
 		}
 		for (size_t j = 0; j < table.solution().ions.size(); ++j) {
 			share_of[k][j] = limiting > 0.0 ? limiting_of[k][j] / limiting : 0.0;

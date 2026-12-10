@@ -1,5 +1,18 @@
 # GAME_SPEC version history
 
+## 0.402.0 (2026-12-10, Stage 402; a frictionless plunger, conductivity at Kohlrausch's limit)
+
+- `docs/TDD_402_PLUNGER_IONS.md` (GAME_SPEC §13.19, §4.7; the roadmap's T-KNOB-2 part 4, R-KNOB-1). **Two knobs
+  more**, each a vessel's:
+  - `piston.losses` (W1): a syringe's plunger frictionless, its drag a thousandth of its glass's: a hand's push
+    reversible, a plunger let go back where its gas is at the room's pressure (100.0 mL, against 99.65 with its
+    friction);
+  - `conductivity.onsager` (S5): a liquid conducting at Kohlrausch's limit, the meter's reading and a circuit's current
+    alike (the cell's ideal bit `Kohlrausch`): the plating bench's 0.5 mol/kg copper sulfate reads 290 mS/cm, against 146,
+    and 1 V drives 278 mA, against 222.
+- **The presets**: "reversible mechanics" and "textbook ideal" hold W1, "ideal solution" S5.
+- A lab with neither set is as it was: every digest, golden record and session unchanged.
+
 ## 0.398.6 (2026-12-10, Stage 387; each excess cheaper: E-theta's integral from a table, its layers analytic, a pass over the particles present)
 
 - `docs/TDD_387_EXCESS_CHEAPER.md` (GAME_SPEC §10). The bits move within resolution, except at two knife edges (alum's
