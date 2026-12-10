@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-10, Stage 384; a gate whose build is one CI built already takes its kit)
+## 0.384.0 (2026-12-10, Stage 384; a gate whose build is one CI built already takes its kit)
 
 - `docs/TDD_384_KIT_REUSE.md`. Tooling alone: every digest, record and session as it was.
   - **A kit by what it is made of**: gate.yml's build keys its tree (`tools/ci.py kit-key`: git's trees of every path
