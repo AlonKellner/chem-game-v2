@@ -1,11 +1,11 @@
-{"digest":"6d74ff6b1c823cf2ad56c89530c91e53d8f542f9537119d646ab76939f1b68e6","do":"step 1: Fill the burette","i":0,"step":211}
-{"digest":"45054f7cf4fe6ee47c8a1e27d8d6c549088f322aed57a0b76499ddd3c5236fd5","do":"step 2: 25 mL of the unknown acid","i":1,"step":211}
-{"digest":"774ed97284aff3102e06fb36e5f13fcce42068010fa36499ebc22f0f1feaaa47","do":"step 3: Into the flask","i":2,"step":212}
-{"digest":"c1392b26d92908b642c4ab3409fd23bef0f21a643e919eb7938d2f95ed709ff1","do":"step 4: Until it is empty","i":3,"step":2382}
-{"digest":"c2ee5de1eebf1874f161bdbcde79c5088973b244e9d57729695aca8496f714e1","do":"step 5: The burette over the flask","i":4,"step":2382}
-{"digest":"c2ee5de1eebf1874f161bdbcde79c5088973b244e9d57729695aca8496f714e1","do":"step 6: Log the pH","i":5,"step":2382}
-{"digest":"c2ee5de1eebf1874f161bdbcde79c5088973b244e9d57729695aca8496f714e1","do":"step 7: Log the burette","i":6,"step":2382}
-{"digest":"415f0bba7ca0a345d64d2389fc9de4a8ec4c06c49e21b2225e95ab753c3098ff","do":"step 8: A slow stream","i":7,"step":2382}
-{"digest":"f65f7b4886cc050478d6bc313e8c403f7100f8c7e5ea981b0d583ff1c1d6d150","do":"step 9: Past the end point","i":8,"step":2623}
-{"digest":"6a1140903b28525837f76d029ac7438bcc1b3481b3681aca2f1ef02c00ba2e60","do":"step 10: Shut it","i":9,"step":2623}
-{"digest":"6a1140903b28525837f76d029ac7438bcc1b3481b3681aca2f1ef02c00ba2e60","do":"the report","i":10,"step":2623}
+{"digest":"8d9f77677106f472c551af25b97302414e3bb84965f2bfcaed2392100ae5d935","do":"step 1: Fill the burette","i":0,"step":211}
+{"digest":"4c0c8c52002183d51b5593b5e9da4d3e250566568da92e6c0522466804f55f1d","do":"step 2: 25 mL of the unknown acid","i":1,"step":211}
+{"digest":"471a54b5f45052ca1ba91be2baf61f00c1a61dfa3fa11946c390ca70fbc74767","do":"step 3: Into the flask","i":2,"step":212}
+{"digest":"926d25cc7af0631a8cfdbbce2016668ce0efb0039b333c5b32ac713255f37223","do":"step 4: Until it is empty","i":3,"step":2382}
+{"digest":"00975a48e5bd2fef09fe36640a8e3c8f1b124f17a38c95b884efecfdcaf83bb4","do":"step 5: The burette over the flask","i":4,"step":2382}
+{"digest":"00975a48e5bd2fef09fe36640a8e3c8f1b124f17a38c95b884efecfdcaf83bb4","do":"step 6: Log the pH","i":5,"step":2382}
+{"digest":"00975a48e5bd2fef09fe36640a8e3c8f1b124f17a38c95b884efecfdcaf83bb4","do":"step 7: Log the burette","i":6,"step":2382}
+{"digest":"3d600c567efec488c29e172512b24e1dc56d2ee52cdcf191cabf1d52c84b9492","do":"step 8: A slow stream","i":7,"step":2382}
+{"digest":"7d290f73a5448ec37a6d812bc687f9fbb77eecefcaa9ad21b36f538fede1391b","do":"step 9: Past the end point","i":8,"step":2623}
+{"digest":"65b84b368b2d5999f9fa978c75dbdc2191ae27926a0cc4c8415565ac7ea56a0b","do":"step 10: Shut it","i":9,"step":2623}
+{"digest":"65b84b368b2d5999f9fa978c75dbdc2191ae27926a0cc4c8415565ac7ea56a0b","do":"the report","i":10,"step":2623}

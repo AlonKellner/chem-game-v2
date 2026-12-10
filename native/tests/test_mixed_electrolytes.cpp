@@ -9,6 +9,8 @@
 
 #include <doctest/doctest.h>
 
+#include <algorithm>
+#include <array>
 #include <cmath>
 #include <initializer_list>
 #include <iterator>
@@ -84,6 +86,49 @@ TEST_CASE("measured: the unsymmetrical mixing integral is Harvie's: J(1) 0.11643
 		MESSAGE("x " << x << ": J " << j << " (Pitzer 1975 " << closed << "), x J' " << x_jp << " against " << x * (up - down) / (2.0 * h));
 		CHECK(std::abs(x_jp - x * (up - down) / (2.0 * h)) < 1e-6 + 1e-6 * x_jp);
 		CHECK((x < 0.05 || std::abs(j / closed - 1.0) < 0.02));
+	}
+}
+
+TEST_CASE("the unsymmetrical mixing integral's table is its series within 1e-13, and its layers the series' own derivatives (Stage 387)") {
+	// the excess reads J, x J', x^2 J'' and x^3 J''' from a table in ln x (quintic Hermite's, every 1/32); here every
+	// cell of it, x = 1 where the two fits meet, its ends and past them against the series; and the series' x^2 J'' and
+	// x^3 J''' against central differences of its x J' and x^2 J'' in ln x (x d/dx (x^n J^(n)) = n x^n J^(n) + x^(n+1) J^(n+1))
+	double worst[4] = { 0.0, 0.0, 0.0, 0.0 }, where[4] = { 0.0, 0.0, 0.0, 0.0 };
+	const auto against = [&](double x) {
+		const std::array<double, 4> kept = unsymmetrical_mixing_layers(x, true), series = unsymmetrical_mixing_layers(x, false);
+		for (size_t n = 0; n < 4; ++n) {
+			if (std::abs(kept[n] - series[n]) > worst[n]) {
+				worst[n] = std::abs(kept[n] - series[n]);
+				where[n] = x;
+			}
+		}
+	};
+	for (double y = -10.5; y < 6.5; y += 1.0 / 96.0) {
+		against(std::exp(y));
+		against(std::exp(y + 1e-9));
+	}
+	for (const double x : { 1.0, 1.0 - 1e-12, 1.0 + 1e-12, std::exp(-10.0), std::exp(6.0) * (1.0 - 1e-15), std::exp(6.0) }) {
+		against(x);
+	}
+	MESSAGE("table against series, worst: J " << worst[0] << " (x " << where[0] << "), x J' " << worst[1] << " (x " << where[1] << "), x^2 J'' " << worst[2] << " (x "
+										  << where[2] << "), x^3 J''' " << worst[3] << " (x " << where[3] << ")");
+	CHECK(worst[0] < 1e-13);
+	CHECK(worst[1] < 1e-13);
+	CHECK(worst[2] < 1e-12);
+	CHECK(worst[3] < 1e-11);
+	double j = 0.0, x_jp = 0.0;
+	unsymmetrical_mixing(0.37, j, x_jp);
+	CHECK(unsymmetrical_mixing_layers(0.37, false)[0] == j); // the series is mixing_j's, bit for bit
+	CHECK(unsymmetrical_mixing_layers(0.37, false)[1] == x_jp);
+	for (const double x : { 0.003, 0.05, 0.5, 0.98, 1.02, 3.0, 40.0, 300.0 }) {
+		const double h = 1e-3; // (five points: what is left is h^4's)
+		const auto at = [&](double by) { return unsymmetrical_mixing_layers(x * std::exp(by * h), false); };
+		const std::array<double, 4> up = at(1.0), down = at(-1.0), up2 = at(2.0), down2 = at(-2.0), here = at(0.0);
+		const auto slope = [&](size_t n) { return (8.0 * (up[n] - down[n]) - (up2[n] - down2[n])) / (12.0 * h); };
+		const double p2 = slope(1) - here[1], p3 = slope(2) - 2.0 * here[2];
+		MESSAGE("x " << x << ": x^2 J'' " << here[2] << " (by differences " << p2 << "), x^3 J''' " << here[3] << " (" << p3 << ")");
+		CHECK(std::abs(here[2] - p2) < 1e-9 * (1.0 + std::abs(p2)));
+		CHECK(std::abs(here[3] - p3) < 1e-9 * (1.0 + std::abs(p3)));
 	}
 }
 
