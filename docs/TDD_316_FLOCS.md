@@ -15,7 +15,9 @@ grains clump into flocs that settle in minutes, drawn falling at their true size
 - **Born held up.** What a vessel's sinking solids gain while it holds a liquid comes in it, held up. A precipitate is
   made through the liquid, and a powder poured in falls through it. What floats (ice) is never held up by being born.
   What a bench sets out, or a lab loads, lies: the item's `solids_was` is its sinking solids as last looked at, NaN
-  until its first look (saved, not digested). New grains join its flocs as flocs of one: the mean falls by number.
+  until its first look (saved, not digested). Only a gain that brings new grains is born so (`grains_was`, the sinking grains' count
+  as last looked at: the new grains' share of the count stands for their share of the gain): a crystal growing where
+  it lies stays there. New grains join its flocs as flocs of one: the mean falls by number.
 - **Flocs grow** by Smoluchowski's three rates for like flocs (`lab/flocs.hpp`, `grown_m`):
   - Brownian: `8kT/3μ`;
   - the liquid's shear: `(4/3) G d³`, where `G = √(P / μ V)` and P is the turning's dissipation;
@@ -47,7 +49,7 @@ grains clump into flocs that settle in minutes, drawn falling at their true size
 |---|---|---|
 | 1 | The laws: `lab/flocs.hpp`, `data/flocs.json`, sources and their gate (Guerra et al.) | done (724eabab) |
 | 2 | The lab: born held up, flocs grown and falling, `ItemView::floc_um`; state D6. The demo session's record made again: its 432 readings that moved all within their instruments' resolution (the most, the beaker's water, 9.6e-5 of a gram's resolution) | done |
-| 3 | The records: what moves (below), the evidence to the user, re-recorded on approval | evidence brought |
+| 3 | The records: what moves (below), the evidence to the user (approved 2026-12-10), re-recorded: the golden records (`make verify-record APPROVED=1`), the times, the pace's parts, `separate`'s shares | done |
 | 4 | The picture: the front (`ItemView::front`, `held_from` saved), the liquid clear over it and as hazy as it was held up under it; the flocs drawn falling under it as two more sources of 233's lattice (a body's vec4 11, `FLOCS_DRAWN`), their clock 256 times slower and crossfaded; the play `data/plays/flocs.json`; the demo's record made again (no reading moved) | done (1d1b291f) |
 | 5 | Docs; the user's look | |
 
@@ -69,6 +71,22 @@ solubility entries timed out), so each move below is this stage's.
 | gravimetric | 5.80 | the crucible's water as it drains, 1.78 → 1.72 g at step 11 | the precipitate settled in the flask before the pour |
 | quota | 1.58 | the beaker 37.15 → 36.99 °C | timing |
 | rates | (not comparable: 26 commands, the record 30) | its four "Stirred up" steps pass at once; each timed run to 0.050 takes 1.5 times longer (13260 → 19921 steps at 25 °C) | the oxide is born held up, so nothing waits to stir it up; in the stirred cuvette its grains floc, fall faster, and the stirrer holds less up: the haze the blank took falls as it dissolves, so 0.050 asks more copper (1.22 against 0.83 mg). The runs' ratios, the activation energy, move under 1 % (2.45 → 2.47, 2.30 → 2.32), the report's answers as they were |
+
+### Made again (2026-12-10)
+
+- **The golden records**: the ten above beyond their resolution, with the user's approval; the rest's digests within it.
+- **The times at a person's pace** (`data/times.json`): `rates` 22 → 25 min (its timed runs), `sulfate` 11 → 12 (+31 s),
+  `gravimetric` +16 s, `ksp` 18 → 17 (−22 s), `specific_heat` 6 → 5 (−21 s: its metal, a new grain dropped in, falls
+  through the water), `seed` −10 s; the rest within some 2 s (`boiling` and `fizz` a minute's edge).
+- **The pace's parts** (`make pace-parts`): alum's [12569, 4331, 4200, 6941] steps, its whole 27388 as before.
+- **The shares**: `shares_drift` asked for `separate`'s alone (its oxide in the mixture 0.000133 against 0.000033).
+
+### The pace's parts
+
+`pace_alum.0` on the runners took 27334 steps against its part's record of 13049: not a slower lab. A part ends where
+the golden record says, and with alum's record moved its first part ran to the experiment's end (321 samples against
+the part's 95; the whole experiment's record is 27388 steps in 320). The pace's parts are made again after the golden
+records (`make pace-parts`).
 
 ## Open
 

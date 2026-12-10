@@ -2498,7 +2498,7 @@ any angle about the eye's axis:
   Ferguson and Church's speed, `R g d² / (C1 ν + √(0.75 C2 R g d³))` (Stokes' where it is slow), in its liquid's own
   viscosity at its temperature. What a vessel's sinking solids gain while it holds a liquid is born in it, held up: a
   precipitate is made through the liquid, a powder poured in falls through it (what a bench sets out, or a lab loads,
-  lies). Its fine grains clump: they meet by their Brownian motion, the liquid's shear (`G = √(P / μ V)`, P the
+  lies; a gain that only grows the grains there, a crystal growing where it lies, stays where they are). Its fine grains clump: they meet by their Brownian motion, the liquid's shear (`G = √(P / μ V)`, P the
   turning's dissipation) and their falling (Smoluchowski's `8kT/3μ`, `(4/3) G d³`, `π d² · ½ v`), and grains under
   some 20 µm stick (`1 / (1 + (d / 20 µm)⁴)` of their meetings). A floc of `k` grains is fractal (Kranenburg):
   `d = d₀ k^(1/D)`, its excess density `Δρ₀ (d/d₀)^(D−3)`, D 2.1. It grows until the shear breaks it (1.9 mm up to
