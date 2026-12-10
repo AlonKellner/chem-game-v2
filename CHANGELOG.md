@@ -1,5 +1,19 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-10, Stage 383; a mixture's excess kept: Stage 341's cost a step cut, every digest as it was)
+
+- `docs/TDD_383_EXCESS_KEPT.md` (GAME_SPEC §10). No behaviour changes: every digest, record and session is the same,
+  bit for bit.
+  - **The cause**: Stage 341's excess (three layers and a soft edge) costs about three times a pass, and a cell's was
+    asked again and again in a step (its temperature, pressure and walls, each rated reaction's affinity, the
+    settling's entropy, the checks), each time a whole pass. CI's solution-chemistry entries ran 2.5 to 4 times slower.
+  - **The fix**: `excess_of` of a whole mixture is kept by the table and the mixture's particles and solvent
+    (`excess_of_kept`), as its layers are each at 25 °C. A table's `serial()` is new for every copy, so an ideal
+    solution's copy (Stage 362) is never taken for its original.
+  - Measured on this Mac: ksp's pace from 341's 60.6 to 53.6 CPU seconds, solubility's from 127.3 to 93.7 (61.5
+    before 341). What is left is in states asked once each: a crystal's Newton steps, a probe's extents, the solve's
+    iterations (§6 Open).
+
 ## 0.376.2 (2026-12-09, Stage 375; the tooling lane: a dev-cycle stage lands beside the game's trains)
 
 - `docs/TDD_375_TOOLING_LANE.md`. Tooling alone: every digest, record and session as it was.
