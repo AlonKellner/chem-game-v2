@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-10, Stage 389; a generated header moves only the keys that reach it)
+## 0.389.0 (2026-12-10, Stage 389; a generated header moves only the keys that reach it)
 
 - `docs/TDD_389_GENERATED_BY_REACH.md`. Tooling alone: every digest, record and session is as it was.
 - **A reach key holds the generated sources alone.** `tools/impact.py`'s `key_of` hashed every generated file into
