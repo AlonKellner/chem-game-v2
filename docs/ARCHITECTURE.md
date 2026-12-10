@@ -878,3 +878,5 @@ paragraph: a line break inside one reads as a space.
   `pace_on_wait`, `pace_json` (pace's samples from those calls, `chem_tool pace`'s rules), `chem_tool verify ID
   --pace-out FILE`; `tools/check_pace.py ... --from FILE`; in ctest a paced experiment's `verify_golden.ID[.K]` runs
   both, and no `pace_ID` entry is made.
+- (Stage 409, `docs/TDD_409_TRAIN_CPU_FREE.md`) `tools/train.py`'s `local_env`: a train's gates here (`fast_tier`,
+  `full_here`) with `CHEM_PACE_CPU=off`, pace's CPU floor a note as on CI's runners.

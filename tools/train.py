@@ -589,8 +589,16 @@ def local_forgiven(logf, tip, known=None):
 FORGIVEN = {}  # (Stage 337) a train's tip: the known failures it was let past, said in its branches' outcomes
 
 
+def local_env(**kw):
+    """(Stage 409, docs/TDD_409_TRAIN_CPU_FREE.md) A train's own gate here runs beside CI's and every session's work:
+    pace's CPU floor (data/pace.json, the quiet M3 Pro's seconds) is a note there, as on CI's runners (Stage 191), its
+    steps still held. On 12-09 and 12-10 every flake a train noted was one (pace_heating_curve 43.4 lab s a CPU second
+    under its 50.4 at 100x's cap, then over it run once more)."""
+    return dict(os.environ, CHEM_PACE_CPU="off", **kw)
+
+
 def fast_tier(scratch, tip):
-    env = dict(os.environ, SLOTS_WAIT_MOST_S=os.environ.get("LAND_TRAIN_SLOTS_WAIT_S", "60"), LEVEL="commit", GATE_QUEUE="0", GATE_NICE="0", GATE_FAST_S=os.environ.get("GATE_FAST_S", "10"),
+    env = local_env(SLOTS_WAIT_MOST_S=os.environ.get("LAND_TRAIN_SLOTS_WAIT_S", "60"), LEVEL="commit", GATE_QUEUE="0", GATE_NICE="0", GATE_FAST_S=os.environ.get("GATE_FAST_S", "10"),
                GATE_TEST_BUDGET_S=os.environ.get("GATE_TEST_BUDGET_S", "30"), GATE_RESULTS_OUT=results_path(tip), GATE_LIMITS="1", GATE_RETRY="1")
     env.pop("GATE_QUEUE_HELD", None)
     logf = os.path.join(L.cache_dir(), f"train.gate.{tip[:9]}.log")  # (a train's own: the next's does not hide it)
@@ -675,7 +683,7 @@ def full_here(scratch, tip, est_s, most_s):
     """(Stage 307) CI's full gate run here: the commit gate with no fast tier's limit and no budget, main_only's left
     to main's gate, the Godot suite; its slots taken with its estimate and a bound of CI's finish (a wait that would
     pass it refused, at once or as it grows). ("ok" | "fail" | "refused", its log)."""
-    env = dict(os.environ, LEVEL="commit", GATE_QUEUE="0", GATE_NICE="0", GATE_FAST_S="0", GATE_TEST_BUDGET_S="0",
+    env = local_env(LEVEL="commit", GATE_QUEUE="0", GATE_NICE="0", GATE_FAST_S="0", GATE_TEST_BUDGET_S="0",
                GATE_LEAVE=os.path.join(scratch, "tools", "ci", "main_only.txt"), GATE_RESULTS_OUT=results_path(tip), GATE_LIMITS="1", GATE_RETRY="1")
     for k in ("GATE_QUEUE_HELD", "SLOTS_WAIT_MOST_S"):
         env.pop(k, None)
@@ -2120,6 +2128,7 @@ def self_test():
         assert bool(err.getvalue()) == said and (not said or "Stages 283" in err.getvalue() and "merge main" in err.getvalue()), (changes, err.getvalue())
     self_test_337()
     self_test_346()
+    self_test_409()
     self_test_348()
     self_test_355()
     self_test_358()
@@ -2625,6 +2634,24 @@ def self_test_348():
                 os.environ.pop("LAND_STATE_DIR")
             else:
                 os.environ["LAND_STATE_DIR"] = saved_dir
+
+
+def self_test_409():
+    """(Stage 409) A train's gates here hold pace's steps, not its CPU: the floor a note, whatever the caller's."""
+    old = os.environ.get("CHEM_PACE_CPU")
+    try:
+        os.environ["CHEM_PACE_CPU"] = "on"
+        env = local_env(LEVEL="commit")
+        assert env["CHEM_PACE_CPU"] == "off" and env["LEVEL"] == "commit", env.get("CHEM_PACE_CPU")
+    finally:
+        if old is None:
+            os.environ.pop("CHEM_PACE_CPU", None)
+        else:
+            os.environ["CHEM_PACE_CPU"] = old
+    src = open(os.path.abspath(__file__)).read()
+    for fn in ("fast_tier", "full_here"):
+        body = src.split(f"def {fn}(")[1].split("\ndef ")[0]
+        assert "local_env(" in body and "dict(os.environ" not in body, f"{fn}: its environment not local_env's"
 
 
 def self_test_346():
