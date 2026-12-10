@@ -326,9 +326,8 @@ TEST_CASE("shimmer: in the game's own scene the wall over a flame's box moves wi
 	REQUIRE(play.mark() == "8x");
 	const lab::OpticsScene scene = ui->optics();
 	namespace L = lab::optics_layout;
-	const int body = static_cast<int>(scene.table[static_cast<size_t>(L::SHIMMER_VEC) * 4] + 0.5f) - 1;
-	REQUIRE(body >= 0);
-	const float *rect = &scene.table[static_cast<size_t>(L::HEADER_VECS + body * L::BODY_VECS) * 4];
+	REQUIRE(scene.table[static_cast<size_t>(L::SHIMMER_VEC) * 4] >= 1.0f);
+	const float *rect = &scene.table[static_cast<size_t>(L::SOURCE_BASE + L::S_RECT) * 4]; // (its first source: the flame's)
 	// over its box: its plume, as wide as its box and more, up to 150 px over it
 	const int x0 = static_cast<int>(rect[0] - rect[2]), w = static_cast<int>(3.0f * rect[2]), y0 = std::max(0, static_cast<int>(rect[1]) - 150), h = static_cast<int>(rect[1]) - y0;
 	REQUIRE(h > 40);
@@ -336,7 +335,7 @@ TEST_CASE("shimmer: in the game's own scene the wall over a flame's box moves wi
 	a.phase = 4.0f;
 	b.phase = 4.05f;
 	none.phase = 4.0f;
-	none.table[static_cast<size_t>(L::SHIMMER_VEC) * 4] = 0.0f; // (no flame shimmers)
+	none.table[static_cast<size_t>(L::SHIMMER_VEC) * 4] = 0.0f; // (no source shimmers)
 	lab::OpticsFrames fa(x0, y0, w, h), fb(x0, y0, w, h), fn(x0, y0, w, h);
 	for (int k = 0; k < 4; ++k) {
 		fa.frame(a);
@@ -604,15 +603,15 @@ TEST_CASE("shimmer: a flame's shimmer is in no tag a kept beam is held to: as th
 		ui->frame(1.0 / 120.0);
 	}
 	const lab::OpticsScene b = ui->optics();
-	const int body = static_cast<int>(a.table[static_cast<size_t>(L::SHIMMER_VEC) * 4] + 0.5f) - 1;
+	REQUIRE(a.table[static_cast<size_t>(L::SHIMMER_VEC) * 4] >= 1.0f);
+	const int source = L::SOURCE_BASE; // (its first source: the flame's, on its first body)
+	const int body = static_cast<int>(a.table[static_cast<size_t>(source + L::S_WHERE) * 4] + 0.5f) - 1;
 	REQUIRE(body >= 0);
-	REQUIRE(static_cast<int>(b.table[static_cast<size_t>(L::SHIMMER_VEC) * 4] + 0.5f) - 1 == body);
 	const auto vec = [&](const lab::OpticsScene &s, int v, int c) { return s.table[static_cast<size_t>(L::HEADER_VECS + body * L::BODY_VECS + v) * 4 + static_cast<size_t>(c)]; };
 	bool moved = false;
 	for (int c = 0; c < 4; ++c) {
-		moved = moved || vec(a, L::SHIMMER, c) != vec(b, L::SHIMMER, c) || vec(a, L::SHIMMER_MORE, c) != vec(b, L::SHIMMER_MORE, c);
+		moved = moved || a.table[static_cast<size_t>(source + L::S_PLUME) * 4 + c] != b.table[static_cast<size_t>(source + L::S_PLUME) * 4 + c] || a.table[static_cast<size_t>(source + L::S_MORE) * 4 + c] != b.table[static_cast<size_t>(source + L::S_MORE) * 4 + c];
 	}
-	moved = moved || vec(a, L::REFRACT, 2) != vec(b, L::REFRACT, 2);
 	CHECK_MESSAGE(moved, "its plume as it was two seconds before: the check holds nothing");
 	CHECK(vec(a, L::BUBBLES_DRAWN, 3) == vec(b, L::BUBBLES_DRAWN, 3)); // (its light's tag, Stage 281)
 	CHECK(a.lies[static_cast<size_t>(body) * L::SHAPE_BLOCK * 4 + 28] == b.lies[static_cast<size_t>(body) * L::SHAPE_BLOCK * 4 + 28]); // (its shape's)

@@ -73,10 +73,10 @@
 			"written_out": 18024
 		},
 		"SCREEN": {
-			"functions": 304,
-			"instructions": 50409,
-			"reached": 257,
-			"written_out": 523938
+			"functions": 305,
+			"instructions": 50857,
+			"reached": 258,
+			"written_out": 539157
 		}
 	},
 	"tools": "glslang 11:16.7.0, spirv-opt v2026.4"
