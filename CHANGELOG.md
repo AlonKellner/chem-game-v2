@@ -18,6 +18,9 @@
   - **A vessel stood in another stays within its walls** (a fix to Stage 71): each where it was placed, held where its
     sides clear the outer's inside (a conical flask stood through a 1000 mL beaker's wall by 13 mm; Dumas's flask in
     its bath alike).
+  - **A vessel's gas seen through the liquid of the one it stands in** (a fix to 382.3): read along the traced ray,
+    the pass's and the truth's, not at the outer one's entry: a flask in a water bath violet where its bent rays go
+    into its gas, its wall's bright edge beside it, no step at its own outline.
   - **A 2000 mL beaker** (ISO 3819's low form: 130 mm across, 185 high, a 1.4 mm wall), in the palette; the iodine
     experiment's bath.
   - **A gas's colour** (§12): a vessel's headspace dims the light by its gases' absorption (`GAS_ROW`, a layer's

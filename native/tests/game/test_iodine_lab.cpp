@@ -465,4 +465,45 @@ TEST_CASE("iodine: the experiment, at a person's pace: the burner lit under the 
 	// (its crystals give the vapour slower than the open mouth lets it out: its air pale beside the stoppered flask's)
 	CHECK(open > hot + 0.3);
 	CHECK(plume_frames > 9 * 60 / 2);
+	// (the user's look: seen through the bath's water, the flask's image stretched, its violet stopped at its own outline:
+	// the gas of a vessel standing in another was read where the ray met the bath, not along its way) a row through the
+	// water: the violet where the bent rays go into the flask's gas, none at its outline on either side (there they meet
+	// its wall aslant from the water and are turned back by it, all of them: its bright edge), so no step there; the pass
+	// as the truth
+	{
+		const lab::OpticsScene &scene = ui->optics();
+		const int count = scene.table.empty() ? 0 : static_cast<int>(scene.table[0]);
+		float fx = 0.0f, fy = 0.0f;
+		REQUIRE(ui->locate("item:flask", fx, fy));
+		int body = -1;
+		float best = 1e9f;
+		for (int b = 0; b < count; ++b) {
+			const float *r = &scene.table[static_cast<size_t>(L::HEADER_VECS + b * L::BODY_VECS + L::RECT) * 4];
+			if (scene.table[static_cast<size_t>(L::HEADER_VECS + b * L::BODY_VECS + L::FORM) * 4] == 0.0f && std::fabs(r[0] + 0.5f * r[2] - fx) < 0.25f * r[2] && r[2] < best) {
+				best = r[2];
+				body = b;
+			}
+		}
+		REQUIRE(body >= 0);
+		const float *r = &scene.table[static_cast<size_t>(L::HEADER_VECS + body * L::BODY_VECS + L::RECT) * 4];
+		const double y = r[1] + 0.75 * r[3]; // (a quarter up from its foot: under the bath's water)
+		const auto violet = [&](double x, bool truth) { // what is taken at 533 nm against 650: one, none
+			return truth ? lab::optics_point_truth(scene, x, y, 533.0) / std::max(lab::optics_point_truth(scene, x, y, 650.0), 1e-9)
+						 : lab::optics_point(scene, x, y, 533.0) / std::max(lab::optics_point(scene, x, y, 650.0), 1e-9);
+		};
+		std::ostringstream row;
+		for (double x = r[0] - 8.0; x <= r[0] + r[2] + 8.0; x += 4.0) {
+			row << " " << static_cast<int>(x - r[0]) << ":" << static_cast<int>(100.0 * violet(x, true)) << "/" << static_cast<int>(100.0 * violet(x, false));
+		}
+		MESSAGE("a row under the water, x from the flask's left (its outline 0 and " << r[2] << " px), 533 over 650 in %, the truth's and the pass's:" << row.str());
+		CHECK(violet(r[0] + 0.5 * r[2], true) < 0.3);
+		for (const double edge : { static_cast<double>(r[0]), static_cast<double>(r[0] + r[2]) }) {
+			for (const bool truth : { true, false }) {
+				CAPTURE(edge);
+				CAPTURE(truth);
+				CHECK(violet(edge - 1.0, truth) > 0.85);
+				CHECK(violet(edge + 1.0, truth) > 0.85);
+			}
+		}
+	}
 }

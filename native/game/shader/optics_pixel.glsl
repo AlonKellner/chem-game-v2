@@ -3266,6 +3266,7 @@ struct Traced {
 	vec4 g_absorbed;
 	vec4 g_turned;
 	vec4 g_chord;
+	vec4 g_gas; // (Stage 382) its core's chord in the gas over what lies in it (medium 3), its own cm
 	vec4 g_meetings;
 	vec4 g_order;
 	int g_met;
@@ -4240,6 +4241,7 @@ Traced as_group(Traced r) {
 	r.g_absorbed = vec4(r.absorbed, 0.0, 0.0, 0.0);
 	r.g_turned = vec4(r.turned, 0.0, 0.0, 0.0);
 	r.g_chord = vec4(r.chord, 0.0, 0.0, 0.0);
+	r.g_gas = vec4(0.0);
 	r.g_meetings = vec4(float(r.meetings), 0.0, 0.0, 0.0);
 	r.g_order = vec4(met ? 0.0 : -1.0, -1.0, -1.0, -1.0);
 	r.g_met = met ? 1 : 0;
@@ -4287,6 +4289,7 @@ Traced trace_group(int s, vec3 from, vec3 heading, float n_glass, float n_core, 
 	r.g_absorbed = vec4(0.0);
 	r.g_turned = vec4(0.0);
 	r.g_chord = vec4(0.0);
+	r.g_gas = vec4(0.0);
 	r.g_meetings = vec4(0.0);
 	r.g_order = vec4(-1.0);
 	r.g_met = 0;
@@ -4491,6 +4494,8 @@ Traced trace_group(int s, vec3 from, vec3 heading, float n_glass, float n_core, 
 				float k_e = e == 0 ? k_core : member_k(root + e, trace_core(root + e, row), nm);
 				if (medium == 2) {
 					r.g_chord[e] = r.g_chord[e] + crossing.x;
+				} else if (medium == 3) {
+					r.g_gas[e] = r.g_gas[e] + crossing.x;
 				}
 				float kept_in = exp(-(medium == 2 ? media.w : 0.0) * crossing.x);
 				r.g_absorbed[e] = r.g_absorbed[e] + r.g_pass[e] * (1.0 - kept_in);
@@ -4583,6 +4588,8 @@ Traced trace_group(int s, vec3 from, vec3 heading, float n_glass, float n_core, 
 			float cm_e = best * group_scale(root, e);
 			if (medium == 2) {
 				r.g_chord[e] = r.g_chord[e] + cm_e;
+			} else if (medium == 3) {
+				r.g_gas[e] = r.g_gas[e] + cm_e;
 			}
 			vec4 media = e_media;
 			// what the glass takes in along the way (Stage 46: nothing in the visible, where alpha is 0)
@@ -4845,6 +4852,7 @@ struct BodyMet {
 	vec4 g_absorbed;
 	vec4 g_turned;
 	vec4 g_chord;
+	vec4 g_gas; // (Stage 382) a member standing in another: the gas its traced way crossed (cm; -1: read where it is met)
 	int g_solid;
 	uint g_r0;
 	uint g_r1;
@@ -4870,6 +4878,9 @@ float met_pass(BodyMet e, int k) {
 }
 float met_chord(BodyMet e, int k) {
 	return e.g_chord[k];
+}
+float met_gas(BodyMet e, int k) {
+	return e.g_gas[k];
 }
 float met_absorbed(BodyMet e, int k) {
 	return e.g_absorbed[k];
@@ -4904,6 +4915,9 @@ float met_pass(BodyMet e, int k) {
 }
 float met_chord(BodyMet e, int k) {
 	return e.chord;
+}
+float met_gas(BodyMet e, int k) {
+	return -1.0;
 }
 float met_absorbed(BodyMet e, int k) {
 	return e.absorbed;
@@ -4957,6 +4971,7 @@ BodyMet trace_body(int body, int core, float nm, float z_axis, vec3 lp, vec3 lu,
 	e.g_absorbed = vec4(0.0);
 	e.g_turned = vec4(0.0);
 	e.g_chord = vec4(0.0);
+	e.g_gas = vec4(-1.0);
 	e.g_solid = -1;
 	e.g_r0 = uint(0);
 	e.g_r1 = uint(0);
@@ -5031,6 +5046,9 @@ BodyMet trace_body(int body, int core, float nm, float z_axis, vec3 lp, vec3 lu,
 		e.g_absorbed[k] = l.g_absorbed[m];
 		e.g_turned[k] = l.g_turned[m];
 		e.g_chord[k] = liquid_m ? l.g_chord[m] : 0.0;
+		// (Stage 382) a member standing in another, met where the ray was bent into it: the gas its traced way crossed (what
+		// lies in it, the gas over that; a plain core of air at the ray's row, all of it); the outermost read where it is met
+		e.g_gas[k] = m == 0 ? -1.0 : (lies_in(b) ? l.g_gas[m] : (trace_core(b, row) == 1 && scene_vec(HEADER_VECS + b * BODY_VECS + 1).x < 1.5 ? l.g_chord[m] : 0.0));
 		uint route = route_of(l, m);
 		if (k == 0) {
 			e.g_r0 = route;
@@ -5154,6 +5172,7 @@ struct RayMet {
 	vec4 absorb; // what each one's glass took in (Stage 46)
 	vec4 mshare; // (Stage 109) each one's mirror: its share, and its light times its share
 	vec4 mlit;
+	vec4 gas; // (Stage 382) each one's gas chord as its trace crossed it (cm; -1: its layer's where it was met)
 	vec2 span; // the rows of the screen between which it met bodies that something lies in (Stage 33)
 	// each one's own route through its surfaces (the first two that bent it): for holding a ray to the truth's
 	uint t0;
@@ -5183,6 +5202,7 @@ RayMet met_put(RayMet r, int k, vec4 slot, vec2 where, float absorbed, vec2 mirr
 	r.absorb = vec4(k == 0 ? absorbed : r.absorb.x, k == 1 ? absorbed : r.absorb.y, k == 2 ? absorbed : r.absorb.z, k == 3 ? absorbed : r.absorb.w);
 	r.mshare = vec4(k == 0 ? mirror.x : r.mshare.x, k == 1 ? mirror.x : r.mshare.y, k == 2 ? mirror.x : r.mshare.z, k == 3 ? mirror.x : r.mshare.w);
 	r.mlit = vec4(k == 0 ? mirror.y : r.mlit.x, k == 1 ? mirror.y : r.mlit.y, k == 2 ? mirror.y : r.mlit.z, k == 3 ? mirror.y : r.mlit.w);
+	r.gas = vec4(k == 0 ? -1.0 : r.gas.x, k == 1 ? -1.0 : r.gas.y, k == 2 ? -1.0 : r.gas.z, k == 3 ? -1.0 : r.gas.w);
 	if (k == 0) {
 		r.s0 = slot;
 		r.w01 = vec4(where.x, where.y, r.w01.z, r.w01.w);
@@ -5196,6 +5216,12 @@ RayMet met_put(RayMet r, int k, vec4 slot, vec2 where, float absorbed, vec2 mirr
 		r.s3 = slot;
 		r.w23 = vec4(r.w23.x, r.w23.y, where.x, where.y);
 	}
+	return r;
+}
+
+// (Stage 382) the k-th one's gas chord as its trace crossed it
+RayMet met_gas_put(RayMet r, int k, float gas) {
+	r.gas = vec4(k == 0 ? gas : r.gas.x, k == 1 ? gas : r.gas.y, k == 2 ? gas : r.gas.z, k == 3 ? gas : r.gas.w);
 	return r;
 }
 
@@ -5507,6 +5533,7 @@ RayMet ray_met(vec2 p, float nm, bool lit) {
 	r.absorb = vec4(0.0);
 	r.mshare = vec4(0.0);
 	r.mlit = vec4(0.0);
+	r.gas = vec4(-1.0);
 	r.t0 = 0u;
 	r.t1 = 0u;
 	r.ways = 1;
@@ -5584,6 +5611,7 @@ RayMet ray_met(vec2 p, float nm, bool lit) {
 			r.absorb = vec4(0.0);
 			r.mshare = vec4(0.0);
 			r.mlit = vec4(0.0);
+			r.gas = vec4(-1.0);
 			r.ways = 1;
 			r.bslot = -1; // (a leg's own branch is none: what the main ray's holds is main_r's)
 		}
@@ -5710,6 +5738,7 @@ RayMet ray_met(vec2 p, float nm, bool lit) {
 					h = route_mix(h, met_route(met, j));
 					if (r.count < 4) {
 						r = met_put(r, r.count, vec4(float(b), solid ? 3.0 : 1.0, met_pass(met, j), solid ? 2.0 * met_chord(met, j) : met_chord(met, j)), b_where, met_absorbed(met, j), vec2(0.0, 0.0));
+						r = met_gas_put(r, r.count, met_gas(met, j));
 						r.count = r.count + 1;
 					}
 				}
@@ -5803,6 +5832,7 @@ RayMet ray_met(vec2 p, float nm, bool lit) {
 								}
 							}
 							r = met_put(r, r.count, vec4(float(b), solid ? 3.0 : 1.0, met_pass(met, j), solid ? 2.0 * met_chord(met, j) : met_chord(met, j)), where_best, met_absorbed(met, j), mirror);
+							r = met_gas_put(r, r.count, met_gas(met, j));
 							r.count = r.count + 1;
 							a_hat = a_hat * met_pass(met, j);
 						}
@@ -5914,6 +5944,7 @@ RayMet ray_met(vec2 p, float nm, bool lit) {
 							}
 							// (3: a body that bent it and in whose sediment it ended: lit by the room through the liquid, there and back)
 							r = met_put(r, r.count, vec4(float(b), solid ? 3.0 : 1.0, met_pass(met, j), solid ? 2.0 * met_chord(met, j) : met_chord(met, j)), wb, met_absorbed(met, j), mirror);
+							r = met_gas_put(r, r.count, met_gas(met, j));
 							r.count = r.count + 1;
 							a_hat = a_hat * met_pass(met, j);
 						}
@@ -7149,13 +7180,16 @@ float beam_band_by(Beam b, Spots sp, bool found, float even, float g_lo, float g
 // What one body a ray met does to the light from behind it (body_does), as the ray met it: `slot` (met_put's: the body,
 // how, its pass and chord), where, what its glass took in, and its mirror (share, light times share). (Stage 169: one
 // place for ray_shade and a later branch's own body)
-vec2 slot_does(vec4 slot, vec2 where, float absorbed, vec2 mirror, float nm, float room) {
+vec2 slot_does(vec4 slot, vec2 where, float absorbed, vec2 mirror, float nm, float room, float gas) {
 	int body = int(slot.x);
 	bool bent = slot.y > 0.5;
 	Layer l = layer_at(body, where, 1.0e-3, 1.0e-3);
 	vec2 seen_at = bubble_place(body, where); // (Stage 233)
 	if (bent) {
 		l.haze = haze_along(body, slot.w, seen_at.x, seen_at.y);
+		if (gas >= 0.0) {
+			l.gas_cm = gas; // (Stage 382: a member's gas along its traced way, not its layer's where the complex was met)
+		}
 		if (lies_in(body)) {
 			l.solid = slot.y > 2.5 ? 1.0 : 0.0;
 		}
@@ -7182,7 +7216,7 @@ float branch_light(int body, vec4 geo, vec4 at, float own, vec4 next, vec4 next_
 		float weight = i == 0 ? (next.x > -0.5 ? next_at.w : 0.0) : own;
 		if (weight > 0.0) {
 			vec4 slot = i == 0 ? next : vec4(float(body), at.w, geo.y, geo.z);
-			vec2 does = slot_does(slot, i == 0 ? vec2(next_at.x, next_at.y) : vec2(at.x, at.y), i == 0 ? next_at.z : at.z, vec2(0.0, 0.0), nm, room);
+			vec2 does = slot_does(slot, i == 0 ? vec2(next_at.x, next_at.y) : vec2(at.x, at.y), i == 0 ? next_at.z : at.z, vec2(0.0, 0.0), nm, room, -1.0);
 			light = mix(light, does.y + does.x * light, weight);
 		}
 	}
@@ -7205,7 +7239,7 @@ vec4 ray_shade_split(RayMet m, float nm, int from) {
 		}
 		vec4 slot = met_slot(m, k);
 		float branch = k == m.bslot ? branch_light(int(slot.x), m.bgeo, m.bat, m.bown, vec4(-1.0, 0.0, 1.0, 0.0), vec4(0.0), nm, room) : 0.0;
-		vec2 does = slot_does(slot, met_where(m, k), m.absorb[k], vec2(m.mshare[k], m.mlit[k] + branch), nm, room);
+		vec2 does = slot_does(slot, met_where(m, k), m.absorb[k], vec2(m.mshare[k], m.mlit[k] + branch), nm, room, m.gas[k]);
 		acc.y = acc.y + acc.x * does.y;
 		acc.x = acc.x * does.x;
 		if (k > from) {

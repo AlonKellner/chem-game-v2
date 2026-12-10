@@ -230,6 +230,19 @@ than air, right?" Approved: the three below.
 - **The experiment**: the flask stoppered before it goes in the bath (the violet kept in, as a demonstration's); the
   open beaker beside it shows how little leaves an open vessel.
 
+- **The violet seen through the bath's water** (the user, on the next look: "the refraction done by the liquid stretches
+  the image of the flask, and the haze is refracted with it, but ... is cropped to the width of the flask as it looks
+  outside of the liquid"). A complex's members (the bath and the flask stood in it) were each read where the ray met
+  the complex (the pass: `where_best`; the truth: where the line as it came crosses each one's plane), so the flask's
+  gas came from its flat layer there: violet across its own outline, none past it, whatever the bent ray did. Now a
+  member standing in another takes the gas its traced way crossed (`g_gas`, beside `g_chord`: what lies in it, the
+  gas over that; a plain core of air at the ray's row, all of it), the pass's group trace and the truth's
+  (`trace::GroupLanding::gas`) alike; the outermost, and a body alone, as before. Under the water a row a quarter up
+  the flask: the violet from 12 to 104 px of its 117, and on each side of its outline its wall's bright edge (rays
+  from the water meet the glass aslant and are all turned back at the air inside), no step at the outline. Before:
+  violet from 2 to 114 px, a step at each side. The shader 37 lines more (`tools/shader_budget.json`: 8087 lines,
+  353 functions).
+
 Why the plume still rises at all: a warm beaker's air at 60 °C is some 12 % lighter than the room's, and the vapour in
 it, saturated, makes it 4 % heavier: it rises, and its iodine with it, while warm (§4 "Near the balance"). A cool
 vessel's vapour, heavier than the air, would pour down its side (Open).
