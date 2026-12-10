@@ -75,10 +75,43 @@ import time
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 
-def shards(plan_path):
+def shards(plan_path, tree=None, ref=None, train=None):
+    """The plan's shards with work, as the build's outputs; (Stage 391) with TREE and REF, how many run at once."""
     plan = json.load(open(plan_path))
     held = [i for i, s in enumerate(plan["shards"]) if s]
-    return f"shards={json.dumps(held)}\nempty={'true' if not held else 'false'}"
+    out = f"shards={json.dumps(held)}\nempty={'true' if not held else 'false'}"
+    if tree is not None:
+        out += f"\nparallel={parallel_of(tree, ref or '', len(held), train)}"
+    return out
+
+
+# (Stage 391) main's sanitizer gates (verify-main's, every two hours and the daily backstop; main.yml's short tier after
+# a land) run this many shards at a time while a land train's gate runs or waits: an hour a shard, ten of them, they
+# held the runners a train's shards waited for (TDD 391: 12-10 01:31, ten of verify-main's and four of main's of the
+# seventeen running; 110 of the 369 minutes 63 trains' shards waited, six or more sanitizer shards running)
+SANITIZER_YIELD = 3
+
+
+def parallel_of(tree, ref, n, train=None):
+    """How many of a gate's N shards run at once: SANITIZER_YIELD for the sanitizers' tree off a land branch while a
+    train's gate runs or waits (TRAIN() true), else every one. A train that cannot be asked yields nothing."""
+    n = max(1, n)
+    if tree != "asan" or ref.startswith("refs/heads/land/") or n <= SANITIZER_YIELD:
+        return n
+    if train is None:
+        def train():
+            sys.path.insert(0, os.path.join(ROOT, "tools"))
+            import commit_gate
+            return commit_gate.train_running(commit_gate.gh_api(os.environ.get("GITHUB_REPOSITORY") or repo()))
+    try:
+        busy = train()
+    except Exception as e:
+        print(f"ci: whether a train runs could not be asked ({str(e)[:120]}): every shard at once", file=sys.stderr)
+        busy = False
+    if busy:
+        print(f"ci: a land train's gate runs or waits: {SANITIZER_YIELD} of the {n} sanitizer shards at a time", file=sys.stderr)
+        return SANITIZER_YIELD
+    return n
 
 
 class Offline(Exception):
@@ -564,6 +597,7 @@ def self_test():
     self_test_337()
     self_test_348()
     self_test_384()
+    self_test_391()
     self_test_393()
     print("ci: self-test ok")
     return 0
@@ -909,6 +943,30 @@ def self_test_393():
     jobs[3] = [("decide", 0.2, False, "success"), (VERIFY_VERDICT, 1.0, False, "success")]
     assert main_red(runs, lambda r: jobs[r["id"]]) == (False, 3)
     assert main_red([], lambda r: []) == (False, None)
+
+
+def self_test_391():
+    """(Stage 391) The sanitizers' shards yield to a train; a train's, a release tree's, a few shards' never."""
+    import contextlib
+    import io
+    import tempfile
+    with contextlib.redirect_stderr(io.StringIO()):
+        assert parallel_of("asan", "refs/heads/main", 10, lambda: True) == SANITIZER_YIELD
+        assert parallel_of("asan", "refs/heads/main", 10, lambda: False) == 10
+        assert parallel_of("core", "refs/heads/main", 12, lambda: True) == 12
+        assert parallel_of("asan", "refs/heads/land/train", 10, lambda: True) == 10
+        assert parallel_of("asan", "refs/heads/main", 2, lambda: True) == 2 and parallel_of("asan", "", 0, lambda: True) == 1
+
+        def refused():
+            raise RuntimeError("no token")
+        assert parallel_of("asan", "refs/heads/main", 10, refused) == 10
+        with tempfile.TemporaryDirectory() as d:
+            plan = os.path.join(d, "plan.json")
+            json.dump({"shards": [["a"], [], ["b"], ["c"], ["d"]]}, open(plan, "w"))
+            assert shards(plan) == "shards=[0, 2, 3, 4]\nempty=false", shards(plan)
+            got = shards(plan, "asan", "refs/heads/main", lambda: True)
+            assert got.endswith("\nparallel=3"), got
+            assert shards(plan, "core", "refs/heads/main", lambda: True).endswith("\nparallel=4")
 
 
 def self_test_384():
@@ -1282,8 +1340,8 @@ def main(argv):
             return 0
         if argv[0] == "compare" and len(argv) == 1:
             return compare()
-        if argv[0] == "shards" and len(argv) == 2:
-            print(shards(argv[1]))
+        if argv[0] == "shards" and len(argv) in (2, 4):
+            print(shards(*argv[1:]))
             return 0
         if argv[0] == "result" and len(argv) in (2, 3):
             state, url = result(*argv[1:])

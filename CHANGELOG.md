@@ -9,6 +9,16 @@
 - **Why:** main was red 36 of 64 hours; a fix waited for that slot (up to 2.5 hours, more while lands went on) before
   the run that could close the span.
 
+## 0.391.0 (2026-12-10, Stage 391; main's sanitizer gates yield to a train)
+
+- `docs/TDD_391_SANITIZERS_YIELD.md`. Tooling alone: every digest, record and session is as it was.
+- **Main's sanitizer gates run 3 shards at a time while a land train's gate runs or waits.** These are
+  verify-main's runs and main.yml's short tier. `tools/ci.py`'s `parallel_of` decides; `gate.yml`'s shard matrix
+  takes it as `max-parallel`.
+- **Why:** over 63 trains, shards waited 369 minutes for runners, 110 of them while six or more one-hour sanitizer
+  shards ran. On 12-10 at 01:31, 14 of the 17 jobs running were sanitizer shards (10 of verify-main's, 4 of
+  main.yml's).
+
 ## 0.390.0 (2026-12-10, Stage 390; a pass kept at its reach and its binary)
 
 - `docs/TDD_390_PASS_AT_BOTH_KEYS.md`. Tooling alone: every digest, record and session is as it was.
