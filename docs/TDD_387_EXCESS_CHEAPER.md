@@ -97,6 +97,13 @@ A Time Profiler trace of `chem_tool pace solubility`, attached for 20 s to 383's
     J of 1e-14 (x-dependent) tips it the same way; on the table, every one of fourteen tips it back.
   - At 0.2 mol (about three times saturated) and 0.15 mol, "no crystals yet" holds on the table and under all
     fourteen nudges. The user's choice: the test's flask at 0.2 mol, the solver's two openings a stage of its own.
+- The settlings' corpus (`native/tests/data/corpus/settled.jsonl`), harvested again as Stage 341's was
+  (`tools/corpus.py --to ammine=21`: the 80 plays on the runners, the sample selected here): 1,548 lines from 71
+  experiments, 1,411 open. Its solves ended a quantum or a few from the old lines'. The solver on it is within its
+  floors (`equilibrium.3`): 9 not solved, 918 of the 1,402 solved within 2 quanta (341's, 912).
+- `displacement.8`, the hydroxide's blackening at a minute: 0.0961 at steps of 1/120 s, 0.0981 at 1/480 s (341's 0.0996
+  and 0.0980). The coarse step's ramp moved, the fine one's held. Its bound between them is now 0.003, where 0.002 had
+  been met by 0.0004.
 - Alum's report, played strict on this Mac: every result within 0.009 of its resolution (the alum collected 6.99044
   → 6.99035 g, the alum heated 1.09041 g as it was, the yield 79.518 → 79.517 %, the waters a formula 11.6973). What
   moved beyond is the dish's temperature in the heating and the ice bath's split, not a result. The user approved
