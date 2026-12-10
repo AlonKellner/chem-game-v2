@@ -136,13 +136,13 @@ TEST_CASE("shares: the thermometer's pair measured: its one reason, the probe's 
 }
 
 // ctest: threads 4
-TEST_CASE("shares: freezing point measured: with nucleation off its tutorial does not play, so nucleation is its subject; its worked answers' errors are measured (Stage 344)") {
+TEST_CASE("shares: freezing point measured: with nucleation off its tutorial does not play, nor (Stage 362) with an ideal electrolyte, so those are its subjects; its worked answers' errors are measured (Stage 344)") {
 	Experiment e;
 	std::string why;
 	lab::shares::Options options;
 	options.jobs = 4;
 	REQUIRE_MESSAGE(lab::shares::measure(read("data/experiments.json"), data_file, "freezing_point", options, e, why), why);
-	CHECK(e.subjects == std::vector<std::string>{ "kinetics.nucleation" });
+	CHECK(e.subjects == std::vector<std::string>{ "kinetics.nucleation", "activity.electrolyte" }); // (Stage 362: gamma 1 moves its depression past its check)
 	CHECK(e.unmeasured.empty());
 	REQUIRE(e.items.size() == 2); // (Stage 344) the freezing point and the constant, each the answer less its truth
 	for (const lab::shares::Item &i : e.items) {

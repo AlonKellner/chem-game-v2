@@ -456,6 +456,13 @@ constexpr bool all_balanced(std::span<const SpeciesDef> species, std::span<const
 
 // The elements and species of a world. Immutable once made. The string views
 // of its definitions must outlive it (the build's tables are static).
+// (Stage 362, GAME_SPEC §10, §13.19 "Model knobs") the parts of the solution model an ideal one leaves out, each its
+// model knob off: the electrolyte's (S1), the liquids' (S2), Born's (S3)
+struct IdealParts {
+	bool electrolyte = false, liquids = false, born = false;
+	bool any() const { return electrolyte || liquids || born; }
+};
+
 class SpeciesTable {
 public:
 	// Refuses (nullopt, the reason in *why): no or too many elements, a repeated
@@ -491,6 +498,13 @@ public:
 	// the particles in solution and their interactions (GAME_SPEC §10)
 	const SolutionDef &solution() const { return solution_; }
 	int particle_count() const { return static_cast<int>(solution_.ions.size()); }
+	// (Stage 362, GAME_SPEC §10 "Ideal solutions") this table with an ideal solution's parts: the electrolyte's (gamma 1,
+	// the solvent's activity Raoult's: no Debye-Hückel term, no pairs, no mixing of like ions), the liquids' (every pair
+	// mixes ideally, none splits), Born's (salts in a solvent of other liquids as in water). Every species, ion and number
+	// else as this one's: what a world holds of one it holds of the other, index for index. Each part's parameters are
+	// held at 25 C at every temperature, so neither table carries a heat of mixing the other lacks: a state's energy
+	// means the same temperature in both (FEATURE_KNOBS §3)
+	SpeciesTable idealised(IdealParts parts) const;
 
 private:
 	SpeciesTable() = default;

@@ -29,9 +29,9 @@ uint64_t supply_templates_built() {
 
 auto Lab::Impl::tables_key() const -> std::string {
 	std::string out;
-	put_u64(out, static_cast<uint64_t>(reinterpret_cast<uintptr_t>(own_table)));
-	put_u64(out, own_reactions.size());
-	for (const Reaction &r : own_reactions) {
+	put_u64(out, static_cast<uint64_t>(reinterpret_cast<uintptr_t>(opened_table))); // (Stage 362: a pattern on the tables opened on)
+	put_u64(out, opened_reactions.size());
+	for (const Reaction &r : opened_reactions) {
 		put_u64(out, r.id().size());
 		out.append(r.id());
 		const Kinetics &k = r.kinetics();

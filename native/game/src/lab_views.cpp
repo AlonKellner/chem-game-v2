@@ -496,6 +496,12 @@ auto Lab::Impl::item_view(const Item &item, bool shaped, bool bubbling, bool lit
 	if (item.kind == Kind::Burner) {
 		v.vessel_w = m.vessel_w(item); // (Stage 319)
 	}
+	if (!item.rings.empty()) {
+		const std::array<double, 3> outside = m.outside_air(item); // (Stage 380)
+		v.outside_air_w = outside[0];
+		v.floor_air_w = outside[1];
+		v.outside_k = outside[2];
+	}
 	v.capacity_ml = item.capacity * 1e6;
 	v.wall_mm = item.wall_mm;
 	v.floor_mm = item.floor_mm;

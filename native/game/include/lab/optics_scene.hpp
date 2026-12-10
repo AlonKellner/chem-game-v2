@@ -64,10 +64,22 @@ inline constexpr int MAX_BODIES = 256;
 // pixels: as at 1x, at the pass's scale), and (Stage 294) where the screen's own wall begins in the wall's table, as
 // drawn and behind glass: the wall a ray from past the view reads (the room's tables, the first two, are the room at the
 // view, continued past it); zero at 1x (every ray the room's).
-// The twelfth (Stage 319, GAME_SPEC §12.5 Heat shimmer): up to four flames whose shimmer is drawn, each its first body
-// and one more (0: none).
-inline constexpr int HEADER_VECS = 12; // (the sixth's w, Stage 61: where the wall behind glass begins in the wall's table)
-inline constexpr int SHIMMER_VEC = 11, SHIMMER_MOST = 4;
+// The twelfth (Stage 319, GAME_SPEC §12.5 Heat shimmer; Stage 380: every source of heat's): its x, how many sources' shimmer
+// is drawn (up to SOURCES_MOST), each a block of SOURCE_VECS vec4s from SOURCE_BASE, the header's last.
+// A source's block (lab/shimmer.hpp's Shape::slots): S_RECT its box (pixels: a flame's drawn box, a vessel's outside);
+// S_PLUME its air's refractivity a metre of its box's half width, that half width (m), its plume's virtual origin under
+// where it begins and its rise a second there (half widths); S_MORE its turbulence (its column's rms, a share of its
+// mean's), its plume's excess ((T0 - T_room) / T_room: a cold one's negative, its plume sinking from its box's bottom),
+// radius (its deficit's 1/e, half widths) where it begins, how far past that it is drawn (half widths); S_WHERE its
+// flame's first body and one more (0: a body with no field: its sides' layer instead), where its plume begins (a share
+// of its box's height), its eddies (cycles a radius), where its turbulence begins (a share of its box's height);
+// S_SIDE its layer (REFRACT's y, the wall's depth behind it), its sides' boundary layer: the deficit at its wall
+// (1 - rho / rho_room: a cold wall's negative), how thick it grows (half widths at one half width from where it
+// begins, as the quarter power of the height), and its outside's radius at its top (a share of its half width); a
+// vessel's S_WHERE's y its outside's radius at its foot (its plume begins at its top, or a cold one's at its foot).
+inline constexpr int SHIMMER_VEC = 11, SOURCE_BASE = 12, SOURCE_VECS = 5, SOURCES_MOST = 8;
+inline constexpr int S_RECT = 0, S_PLUME = 1, S_MORE = 2, S_WHERE = 3, S_SIDE = 4;
+inline constexpr int HEADER_VECS = SOURCE_BASE + SOURCES_MOST * SOURCE_VECS; // (the sixth's w, Stage 61: where the wall behind glass begins in the wall's table)
 inline constexpr double FACE_X = 131072.0, FACE_STRIDE = 65536.0, FACE_Y = 131072.0;
 inline constexpr int BODY_VECS = 12; // (Stage 159: its vec4 8, a vessel's bubble plume; Stage 233: 9 and 10, its bubbles drawn; Stage 316: 11, its flocs)
 // (Stage 233, GAME_SPEC §11 Bubbles as a texture) its vec4 9: its steam bubbles' number a cubic centimetre at its floor,
@@ -85,14 +97,6 @@ inline constexpr int FLOCS_DRAWN = 11;
 // each channel's light a unit of its column (its luminance: inner, mantle, soot, hot), what its cache's ratio weighs by.
 // Its field's block in the images: its mean grid, then its harmonics' (FIELD_BLOCKS grids of 16 x 48 vec4s)
 inline constexpr int FLAME_CYCLE = BUBBLES_DRAWN, FLAME_WEIGHTS = GAS_DRAWN;
-// (Stage 319, GAME_SPEC §12.5 Heat shimmer) A flame's first body's SHIMMER (its vec4 8): its air's refractivity a metre of
-// its drawn box's half width, that half width (m), its plume's virtual origin under where it begins and its rise a
-// second there (in its half widths); SHIMMER_MORE (its vec4 6): its turbulence (its column's rms, a share of its mean's),
-// its plume's excess ((T0 - T_room) / T_room), radius (its deficit's 1/e, half widths) where it begins, how far over that
-// it is drawn (half widths); FLAME_CYCLE's z, where its plume begins (a share of its box's height); REFRACT's z, its eddies
-// (cycles a radius: a flame has no floor, and FLAME_CYCLE's w is its light's tag); REFRACT's x, where its turbulence
-// begins (its tip: a share of its box's height; a flame's glass none). Its layer is REFRACT's y, every body's
-inline constexpr int SHIMMER = 8, SHIMMER_MORE = 6;
 inline constexpr int FIELD_BLOCKS = 7;
 // The room in squares (GAME_SPEC §12.3, Stage 22; Stage 46: the layout's, at the view, so the whole room is in them
 // at any view, on the screen or off it): each lists the bodies whose rectangles (and a pixel
@@ -457,11 +461,10 @@ struct OpticsBody {
 	int field_channel = 0, field_lwir = -1;
 	double field_scale = 0.0, field_lwir_factor = 1.0;
 	const char *field_lwir_row = nullptr;
-	// (Stage 319, GAME_SPEC §12.5 Heat shimmer) what its flame's shimmer is drawn by (lab/shimmer.hpp's Shape::slots:
-	// its air's refractivity a metre of its drawn box's half width, that half width (m), its plume's virtual origin and
-	// rise; its turbulence, its plume's excess, radius and reach where it begins; where it begins, its eddies, where its
-	// turbulence begins; all 0: none): read off its flame's first body
-	std::array<double, 11> shimmer{};
+	// (Stage 319, GAME_SPEC §12.5 Heat shimmer; Stage 380: any body's) what its shimmer is drawn by, a source's block as
+	// lab/shimmer.hpp's Shape::slots gives it (the header's SOURCE_BASE: S_PLUME, S_MORE, S_WHERE's y to w, S_SIDE's y and
+	// z; all 0: none): on a flame's first body, or a vessel's
+	std::array<double, 15> shimmer{};
 	// (Stage 313) what it gives off by heat (Kirchhoff, GAME_SPEC §12.4): an emitter's light (a flame's soot: a multiple
 	// of the room's light a pixel of path, as `light` is), which it absorbs over Planck's law at its `kelvin` and emits
 	// by that law (so it darkens what is behind it as much as it emits)

@@ -53,7 +53,16 @@ const Preset *find_preset(std::string_view id) {
 
 std::string group_of(const Def &d) {
 	const char letter = d.code.empty() ? '\0' : d.code.front();
-	return letter == 'H' ? "heat" : letter == 'K' ? "kinetics" : letter == 'M' ? "mixing" : letter == 'W' ? "mechanics" : "";
+	return letter == 'H' ? "heat" : letter == 'K' ? "kinetics" : letter == 'M' ? "mixing" : letter == 'W' ? "mechanics" : letter == 'S' ? "model" : "";
+}
+
+bool is_model(const Def &d) {
+	return d.kind == "model";
+}
+
+bool is_model(std::string_view id) {
+	const Def *d = find(id);
+	return d != nullptr && is_model(*d);
 }
 
 bool read(const nlohmann::json &j, Settings &out, std::string &why) {
