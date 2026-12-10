@@ -380,7 +380,7 @@ with tempfile.TemporaryDirectory() as home:
             def fake(build_, names, jobs, tag="", first=first, again=again):
                 calls.append(list(names))
                 ok = first if not tag else again & set(names)
-                return (0 if set(names) <= ok else 8), set(names), set(ok) & set(names), {n: 1.0 for n in ok}
+                return (0 if set(names) <= ok else 8), set(names), set(ok) & set(names), {n: 1.0 for n in ok}, {}
             gate_cache.run_ctest, gate_cache.RETRY, gate_cache.RETRY_MOST = fake, retry, most
             out = os.path.join(home, "results.json")
             status = gate_cache.execute(build, ["a", "b", "c"], {n: "k-" + n for n in "abc"}, {}, 1, out)
@@ -401,6 +401,55 @@ with tempfile.TemporaryDirectory() as home:
               and not cache.get("merge|ctest:build-core:b"))
     finally:
         gate_cache.CACHE, gate_cache.COSTS, gate_cache.run_ctest, gate_cache.RETRY, gate_cache.RETRY_MOST = saved
+
+# (Stage 385) an entry cut at its time limit: its cost's floor the seconds it was cut at, until it passes
+with tempfile.TemporaryDirectory() as home:
+    import json
+    saved = (gate_cache.CACHE, gate_cache.COSTS, gate_cache.run_ctest, gate_cache.RETRY, gate_cache.LIMITS_ON,
+             gate_cache.LIMIT_FACTOR, gate_cache.LIMIT_MIN_S, gate_cache.LIMIT_MAX_S)
+    gate_cache.CACHE, gate_cache.COSTS = os.path.join(home, "gate_cache.json"), os.path.join(home, "costs")
+    gate_cache.RETRY, gate_cache.LIMITS_ON = "0", "1"
+    gate_cache.LIMIT_FACTOR, gate_cache.LIMIT_MIN_S, gate_cache.LIMIT_MAX_S = 10.0, 300.0, 7200.0
+    build = os.path.join(home, "build-asan")
+    os.makedirs(build)
+    open(os.path.join(build, "CTestTestfile.cmake"), "w").write('add_test([=[a.1]=] "x")\nadd_test([=[b.1]=] "x")\n')
+    try:
+        check("timeouts: a failure at its limit is one, one well inside it is not",
+              gate_cache.timed_out({"a.1": 599.0, "b.1": 100.0, "c.1": 9.0}, {"a.1": 606.0, "b.1": 606.0}) == {"a.1": 599.0})
+        outcome = {"ok": set(), "times": {}, "failed": {"a.1": 606.1, "b.1": 5.0}}
+
+        def fake(build_, names, jobs, tag=""):
+            return (8 if outcome["failed"] else 0), set(names), set(outcome["ok"]), dict(outcome["times"]), dict(outcome["failed"])
+        gate_cache.run_ctest = fake
+        out = os.path.join(home, "results.json")
+        gate_cache.execute(build, ["a.1", "b.1"], {"a.1": "k-a", "b.1": "k-b"}, {"a.1": "case:a"}, 1, out,
+                           cost={"a.1": 60.6, "b.1": 30.0})
+        check("timeouts: the cut entry's floor, by its case; the failure inside its limit none",
+              gate_cache.timeouts_of("build-asan") == {"case:a": 606.1})
+        check("timeouts: in the shard's results", json.load(open(out))["timeouts"] == {"case:a": 606.1})
+        cost = gate_cache.floored({"a.1": 60.6, "b.1": 30.0}, {"a.1": "case:a", "b.1": "b.1"}, "build-asan")
+        check("timeouts: the cost floored, and the next limit from it (ten times, at most the tree's most)",
+              cost == {"a.1": 606.1, "b.1": 30.0} and gate_cache.limit_of(cost["a.1"]) == 6061.0)
+        outcome.update(ok={"a.1", "b.1"}, times={"a.1": 1500.0, "b.1": 20.0}, failed={})
+        gate_cache.execute(build, ["a.1", "b.1"], {"a.1": "k-a", "b.1": "k-b"}, {"a.1": "case:a"}, 1, None,
+                           cost=cost)
+        check("timeouts: a pass clears its floor", gate_cache.timeouts_of("build-asan") == {})
+        res = os.path.join(home, "shard.json")
+        json.dump({"version": 1, "kind": "build-asan", "level": "full", "ran": ["c.1"], "ok": [], "keys": {"c.1": "k-c"},
+                   "times": {}, "costs": {}, "timeouts": {"case:c": 900.0}}, open(res, "w"))
+        gate_cache.merge_state([res])
+        json.dump({"version": 1, "kind": "build-asan", "level": "full", "ran": ["c.1"], "ok": [], "keys": {"c.1": "k-c"},
+                   "times": {}, "costs": {}, "timeouts": {"case:c": 800.0}}, open(res, "w"))
+        gate_cache.merge_state([res])
+        check("timeouts: merged from a shard, the most kept", gate_cache.timeouts_of("build-asan") == {"case:c": 900.0})
+        json.dump({"version": 1, "kind": "build-asan", "level": "full", "ran": ["c.1"], "ok": ["c.1"], "keys": {"c.1": "k-c"},
+                   "times": {"case:c": 2000.0}, "costs": {}}, open(res, "w"))
+        gate_cache.merge_state([res])
+        check("timeouts: a shard's pass clears it (an older shard's results, no timeouts key)",
+              gate_cache.timeouts_of("build-asan") == {})
+    finally:
+        (gate_cache.CACHE, gate_cache.COSTS, gate_cache.run_ctest, gate_cache.RETRY, gate_cache.LIMITS_ON,
+         gate_cache.LIMIT_FACTOR, gate_cache.LIMIT_MIN_S, gate_cache.LIMIT_MAX_S) = saved
 
 # (Stage 346) another state's entry times taken where ours have none: a new entry planned by its own time
 with tempfile.TemporaryDirectory() as home:
