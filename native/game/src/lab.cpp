@@ -1154,7 +1154,8 @@ LabView Lab::view() const {
 		const Reaction &r = m.opened_reactions[k];
 		const bool rated = r.kinetics().law != chem::Kinetics::Law::Equilibrium && r.kinetics().law != chem::Kinetics::Law::None;
 		const char letter = k < m.own_laws.size() ? m.own_laws[k] : '.';
-		out.reaction_laws.push_back(LabView::LawView{ std::string(r.id()), letter == 'x' ? "inert" : letter == 'i' || !rated ? "instant" : "rated", rated ? "rated" : "instant" });
+		const bool k1 = m.knobs.count(knobs::id_of(knobs::Knob::Instant)) != 0 && Lab::Impl::crystallizes(r);
+		out.reaction_laws.push_back(LabView::LawView{ std::string(r.id()), letter == 'x' ? "inert" : letter == 'i' || !rated ? "instant" : "rated", rated && !k1 ? "rated" : "instant", rated });
 	}
 	out.air_kg_m3 = m.air_density();
 	out.mass_g = now.mass.grams();

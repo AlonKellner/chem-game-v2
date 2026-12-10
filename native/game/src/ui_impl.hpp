@@ -543,6 +543,17 @@ struct Ui::Impl {
 	// (Stage 270) the knobs' group the settings and the inspector show (knobs::GROUP_IDS), one at a time
 	std::string knob_group = "heat";
 	bool knob_shown(const knobs::Def &d) const { return knobs::group_of(d) == knob_group; }
+	// (Stage 386, GAME_SPEC §7 "Instant and inert reactions", §13.13) each reaction's law, the bench's: from the kinetics'
+	// tab ("settings:laws"), the list shown in place of its knobs (`knob_group` LAWS_TAB): a search typed, a page, a row
+	// each, pressed in turn rated, instant, inert and its table's again (a fast equilibrium: instant, inert)
+	static constexpr const char *LAWS_TAB = "laws";
+	bool laws_typing = false;
+	std::string laws_typed;
+	int laws_page = 0;
+	std::vector<LabView::LawView> laws_listed() const; // (those set first, then the rated, then the fast; the search's)
+	size_t laws_per_page() const;
+	float knobs_top() const; // (where the knobs' rows begin in the settings)
+	void set_law(const std::string &id);
 	// (Stage 360, GAME_SPEC §13.19) the knob rows' scope, the settings' and the inspector's: -1 the bench's, N the bench's
 	// area N's (src/ui_areas.cpp); its areas on the bench, a faint outline each, hovered by their outline (its label, a
 	// tint), tinted while their knobs are shown; the brush that makes one: a rectangle of squares pressed and let go (or
