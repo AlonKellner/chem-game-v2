@@ -23,7 +23,7 @@ preset gains V1 and V3, so each experiment's shares, which are measured over tha
 |---|---|---|
 | 370.1 | The core: `IdealParts`' volumes, `SolutionDef::capillarity`, read by `liquid_wetting`; `chem_tests.ideal_volumes` | Done |
 | 370.2 | The lab: the catalogue's V1-V3 and the presets; the warning; the thermometer's fill and marks by the opened tables; `lab_tests.ideal_volumes` | Done |
-| 370.3 | Shares measured again on the runners (`make shares-record`); the user's look (signed off 2026-12-09) | Done |
+| 370.3 | Shares measured again on the runners (all 85, after V2 left and Stage 362 merged); the user's look (signed off 2026-12-09) | Done |
 | 370.4 | V2 out of the catalogue: off, a tube's liquid-full slug fails V2 of §18 (the shares' run); the user: land V1 and V3 | Done |
 
 ## 1. The core
