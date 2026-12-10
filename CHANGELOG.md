@@ -17,6 +17,56 @@
   pressed in turn rated, instant, inert and its table's again.
 - A lab with no knob and no law set is as it was: every digest, golden record and session unchanged.
 
+## 0.398.3 (2026-12-09, Stage 369; steam over a mouth, a cloud any vapour, fume or smoke can use)
+
+- `docs/TDD_369_STEAM.md`. A picture of the state, never state: every digest, record and session as it was.
+  - **What a mouth sends out** (`ItemView::cloud`): each gas at the kernel's exchange law at the state now, and a
+    boil's out-flow from settling; its vapours (gases whose liquid the table holds), their heat and lightness; every
+    gas sent with its flow and fractions (`Source::gases`, for what reads a gas's composition over a mouth).
+  - **A cloud over it** (`lab/cloud.hpp`): one plume with all the heat that rises over the mouth (Stage 319's
+    `lab::plume`, its heat the same through every height): a heater's gas past the vessel and its water, and the
+    steam's measured buoyancy (Fourcade et al. 2026, β 5.3); the fog where its mixing line with the room's air (45 %
+    RH) passes saturation, one droplet on each of the room's air's nuclei (their scaling); its puffs at the mouth's
+    frequency, faded where the grid cannot hold them. Drawn through the optical pass as a haze (the scatterer `fog`,
+    white), from a pixel's two colours at the frame's phase; an instrument reads its mean. Over a burning Bunsen its
+    hot gas keeps the plume over saturation: no fog; the burner shut, a just-boiled 250 mL beaker's steam stands a
+    metre high, a tenth of haze over its mouth, shrinking as it cools. A pure steam plume's cloud goes as their
+    measured length's ṁ^(2/5), 0.63 of it (a fire plume's spread: §20).
+  - **R-LIQ-8's row for steam:** what is sent, the mouth's temperature, the room's humidity and the mouth's width,
+    each in 400 steps, and the time: no step over 0.03 of haze, no snap.
+  - **Fixed:** a field's first body (Stage 314's) was the body after it; flames held by their next part, a cloud's
+    frames read nothing. A cloud whose grid draws nothing at any phase is none (CI's `flat.9.3`). A tall body in a zoomed view went by its box's middle; a cloud goes by its mouth.
+  - The next stages, prepared: T-LIQ-12 fumes, T-LIQ-13 ammonium chloride smoke, T-LIQ-14 magnesium oxide smoke.
+
+## 0.398.2 (2026-12-09, Stage 381; the target bar beside the vessel poured into, the pour bar beside the vessel poured from)
+
+- `docs/TDD_381_TARGET_BAR.md` (GAME_SPEC §13, To a mark; the user, 2026-12-09). A behaviour change of the screen's
+  alone: no lab command, digest or reading moves.
+  - **The target bar**: beside the vessel poured into, its top at that vessel's top, drawn as the pour bar is (its
+    liquids, its marks and numbers, "max"). Its line is what the vessel will hold after the pour: what it held at the
+    press, plus what is to be poured. It moves against the pour bar's line. Past the vessel's brim, the line is red at
+    the brim, with a warning and "spills N mL"; the pour is never refused.
+  - **The pour bar** stands beside the vessel in hand, its foot at the pivot it turns about, on its side away from
+    the other, clear of it at any turn. Each bar's writing is on its side away from its vessel.
+  - **The pointer's height drives either bar**: at the pour bar's height, what is to be left; at the target bar's,
+    what the other will hold. Neither is read until the pointer leaves the press's height by more than 6 px.
+  - **Both vessels' marks are stops**, whichever bar is driven, and for the keys. A stop locks within 6 px and within
+    a third of the way to its nearest other stop, so there is room between any two for a target of one's own.
+
+## 0.398.1 (2026-12-10, Stage 383; a mixture's excess kept: Stage 341's cost a step cut, every digest as it was)
+
+- `docs/TDD_383_EXCESS_KEPT.md` (GAME_SPEC §10). No behaviour changes: every digest, record and session is the same,
+  bit for bit.
+  - **The cause**: Stage 341's excess (three layers and a soft edge) costs about three times a pass, and a cell's was
+    asked again and again in a step (its temperature, pressure and walls, each rated reaction's affinity, the
+    settling's entropy, the checks), each time a whole pass. CI's solution-chemistry entries ran 2.5 to 4 times slower.
+  - **The fix**: `excess_of` of a whole mixture is kept by the table and the mixture's particles and solvent
+    (`excess_of_kept`), as its layers are each at 25 °C. A table's `serial()` is new for every copy, so an ideal
+    solution's copy (Stage 362) is never taken for its original.
+  - Measured on this Mac: ksp's pace from 341's 60.6 to 53.6 CPU seconds, solubility's from 127.3 to 93.7 (61.5
+    before 341). What is left is in states asked once each: a crystal's Newton steps, a probe's extents, the solve's
+    iterations (§6 Open).
+
 ## 0.398.0 (2026-12-10, Stage 398; main's two-hourly sanitizer runs run the cover)
 
 - `docs/TDD_398_SANITIZER_COVER.md`. CI's workflows alone: every digest, record and session is as it was.
