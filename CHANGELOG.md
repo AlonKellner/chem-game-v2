@@ -9,12 +9,16 @@
     of a pixel crossed the rows of every pixel of its beaker on them, and of the other beaker's (its reflections may
     meet it); nearly all their rays came out of the tracer bit for bit as before.
   - **The change**: a beam traced again is compared with its record (`kept_as`: every vec4 of its geometry, not the
-    light it brought); where every beam of a pixel is as it was and its rays go one way, its history follows the
-    drift rule, as a held beam's does at a change of colour. A beam whose rays part starts again as before.
-  - **What it spares**, on the CPU (every 8th pixel, the census play's waiting): histories started again a frame,
-    thermometer's 48 → 31, charles' 59 → 34, fizz's 94 → 56; on the GPU, the census turn about: fizz's acting frames
-    9.1 → 7.1 ms (56 % over 8.33 ms → 37 %), charles' waiting 9.2-9.7 → 8.1-8.5 ms (64-74 % → 44-47 %);
-    thermometer's waiting as they were (its cost is elsewhere: TDD §7).
+    light it brought). Where every beam of a pixel is as it was, its rays go one way, its estimate came out as it
+    was, and its corrections had found less than an eye sees beyond it, its history follows the drift rule, as a
+    held beam's does at a change of colour. A beam whose rays part starts again as before. (The last two conditions
+    are the truth's: without them four pixels at a tube's edge stayed visibly off it.)
+  - **What it spares**, on the GPU: thermometer's waiting passes, ungoverned (`make pass-times`), 18.96 → 16.85 ms
+    (−11 %), all of it in the corrections pass (12.99 → 10.29 ms, a fifth fewer jobs); fizz's acting frames,
+    governed (the census turn about), 8.9 → 7.95 ms. A player's frame elsewhere is not told apart from the turns'
+    spread: the governor holds it.
+  - **The picture**: against main on the CPU, 1 pixel visibly apart in 13 plays, and the truth finds it main's; of
+    the tubes' and bench's pixels over 1 on the eye metric, 57 are nearer the truth on the branch, 22 on main.
   - **`chem_tool study retrace`** says the pixels whose history started again, and of those that took corrections,
     whether their key moved, their history's frames and points; each body's content tag and the rows it changed on.
 
