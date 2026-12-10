@@ -124,8 +124,9 @@ TEST_CASE("knobs: data/knobs.json is the knobs the lab acts on, in its order, ea
 		CHECK_FALSE(c[k].code.empty());
 		CHECK_FALSE(c[k].label.empty());
 		CHECK_FALSE(c[k].off.empty());
-		CHECK(c[k].kind == (c[k].code.front() == 'S' ? "model" : "process")); // (Stage 362: the model's, S)
-		CHECK(c[k].when == "anytime");
+		const bool model = c[k].code.front() == 'S' || c[k].code.front() == 'V';
+		CHECK(c[k].kind == (model ? "model" : "process")); // (Stage 362: the model's, S; Stage 370: V)
+		CHECK((c[k].when == "anytime" || (model && c[k].when == "warns"))); // (Stage 370: a switch warned of, never refused)
 		CHECK(lab::knobs::find(c[k].id) == &c[k]);
 	}
 	CHECK(lab::knobs::find("loss.nowhere") == nullptr);
