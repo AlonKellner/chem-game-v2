@@ -51,7 +51,8 @@ grains clump into flocs that settle in minutes, drawn falling at their true size
 | 2 | The lab: born held up, flocs grown and falling, `ItemView::floc_um`; state D6. The demo session's record made again: its 432 readings that moved all within their instruments' resolution (the most, the beaker's water, 9.6e-5 of a gram's resolution) | done |
 | 3 | The records: what moves (below), the evidence to the user (approved 2026-12-10), re-recorded: the golden records (`make verify-record APPROVED=1`), the times, the pace's parts, `separate`'s shares | done |
 | 4 | The picture: the front (`ItemView::front`, `held_from` saved), the liquid clear over it and as hazy as it was held up under it; the flocs drawn falling under it as two more sources of 233's lattice (a body's vec4 11, `FLOCS_DRAWN`), their clock 256 times slower and crossfaded; the play `data/plays/flocs.json`; the demo's record made again (no reading moved) | done (1d1b291f) |
-| 5 | Docs; the user's look | |
+| 5 | The user's first look (2026-12-10): failed, "nothing changes visually, until suddenly a black bottom appears". Two causes, both fixed (below) | done |
+| 6 | Docs; the user's look again | |
 
 ## What the golden records say (phase 3)
 
@@ -87,6 +88,34 @@ solubility entries timed out), so each move below is this stage's.
 the golden record says, and with alum's record moved its first part ran to the experiment's end (321 samples against
 the part's 95; the whole experiment's record is 27388 steps in 320). The pace's parts are made again after the golden
 records (`make pace-parts`).
+
+## The first look (phase 5)
+
+The user poured the base: the liquid looked as it had, and some 90 s later a black band appeared at its floor and the
+glass under it (their save, `lab-1796900034342.json`; the GPU play at 16x: 11376 black pixels from the moment the
+flocs came to be drawn). The truth and the CPU's frames in double showed neither; the CPU's frames in single
+precision, as the GPU runs the source, showed the band (rows 598 to 618 of the zoomed beaker, not a number).
+
+- **Black: an overflow, and drawn against a mean that was not theirs.** An animated pixel is shown at the phase as a
+  straight line between its two colours, `t = (e^((m - d) c) - 1) / (e^(m c) - 1)`, m the drawn things' mean
+  extinction, d as drawn, c the chord (Stage 233). A held-up precipitate's m c is some hundreds; single precision's
+  exp is infinite past 88, and where d fell to none, inf / inf. And under its liquid's floor (z < 0) the flocs' sources
+  were skipped, so d was none there against a mean that was not. Now past m c 30 the line is `e^(-d c) - e^(-m c)` (its
+  denominator's e^(-m c) under 1e-13), and the flocs' sources under the floor are their mean (their lattice's weight
+  one past their fall). Before 316 no animated layer was that thick: bubbles' haze is thin. The test `flocs: a thick
+  cloud's floor ...` renders that floor in single precision, the phase moving: 110 pixels black or not a number before,
+  none now; in double 3.9 from the truth before (the floor), 0.8 now.
+- **Nothing changes: a cloud shown through its liquid's colour.** A haze turned the room's light back "from half way
+  in" (Stage 45): crossing its liquid through half its chord. Right for a thin haze; a cloud of 60 /cm is opaque within
+  its first 0.2 mm, and it was shown through 2.5 cm of the blue solution it clouds, so as that solution's colour (L 68
+  against the solution's 66). The light now crosses its liquid to the mean depth of a first scattering, `1/τ - 1/(e^τ -
+  1)` of the chord for the haze's optical depth τ (`haze_back`): a half where thin, a scattering length where thick.
+  τ is read from the haze, 1 - haze kept to 1e-7, so at most 16 (what single precision holds; the truth computes the
+  same). The cloud is now copper hydroxide's own lighter, greyer blue (L 71.5, chroma 35, against the solution's 66 and
+  49; the test `flocs: a cloud born in a coloured liquid ...`). It changes every hazy pixel a little (a thin haze's share
+  is 1/2 - τ/12) and none without a haze; GAME_SPEC §20's `haze_single_scattering`.
+- Single precision's own error under a beaker's floor (4.7 on the eye metric at the zoomed beaker's glass, with or
+  without flocs, the same right after the pour) is older than this stage: not touched.
 
 ## Open
 

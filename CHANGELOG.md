@@ -14,6 +14,11 @@
     `data/flocs.json`, its gate `measured: a metal hydroxide's flocs`.
   - **Seen**: clear over the settling front, as hazy as it was held up under it; the flocs drawn falling under it on
     Stage 233's lattice at their true size (a body's vec4 11, `FLOCS_DRAWN`).
+  - **A haze's light from where it first scatters**: the light a haze turns back crosses its liquid to the mean depth
+    of a first scattering (half its chord where thin, a scattering length where thick, `haze_back`), so a cloud in a
+    coloured liquid is its own colour, not the liquid's (the user's first look: "nothing changes visually").
+  - **No black floor**: a thick animated layer's shown-at-the-phase line no longer overflows single precision (inf /
+    inf at a mean extinction times chord past 88), and flocs under their liquid's floor are their mean.
 
 ## 0.395.1 (2026-12-10, Stage 394; a cancelled gate keeps what its finished shards passed)
 

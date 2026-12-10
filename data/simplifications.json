@@ -739,8 +739,8 @@
 			"touches": [
 				"all"
 			],
-			"text": "Haze is single scattering, with the return path taken as half a chord",
-			"error": "A stirred suspension's colour is approximate; its opacity follows the particles' count and size"
+			"text": "Haze is single scattering, the light it turns back crossing its liquid to the mean depth of a first scattering: half a chord where it is thin, a scattering length where it is thick (Stage 316; its optical depth read to 16 at most)",
+			"error": "A stirred suspension's colour is approximate (light scattered many times in a cloud is taken by its liquid more than once); its opacity follows the particles' count and size; a cloud thicker than an optical depth of 16 shows its liquid's colour through a sixteenth of its chord, not less"
 		},
 		{
 			"id": "balloon_seen_only",

@@ -758,8 +758,9 @@ float bubbles_seen(int body, float x, float y, float chord_cm) {
 		// 316) its flocs', twice, by one call of the weight (the GPU writes a call out where it is made: one copy where
 		// there were five)
 		for (int source = 0; source < 5; source++) {
-			if (z < 0.0) {
-				break;
+			if (z < 0.0 && source < 3) {
+				continue; // (under its floor no bubble is born; (Stage 316) its flocs' mean reaches its floor, and there
+				// they are their mean: their lattice's weight one past their fall's end)
 			}
 			float amount = 0.0;
 			float across = x_cm;
@@ -2107,6 +2108,19 @@ float glow_of(int body, int start, vec2 p, float across, float up, float nm, flo
 	return glow < 0.0 ? image_glow(body, p, across, up, nm, cover) : glow;
 }
 
+// (Stage 316, GAME_SPEC §12.2) how far into its liquid a haze turns the room's light back, a share of the liquid
+// crossed: the mean depth of a first scattering, 1/tau - 1/(e^tau - 1) for its optical depth tau. Where it is thin, a
+// half (Stage 45's "from half way in"); where it is thick, a scattering length: a cloud is its own colour from its first
+// tenth of a millimetre, not its liquid's through half its chord. tau is read from the haze, 1 - haze kept to 1e-7 (so
+// at most 16, what single precision holds of it: the same in the truth's double)
+float haze_back(float haze) {
+	if (haze < 1.0e-3) {
+		return 0.5 - haze / 12.0; // (the exact form's cancellation; none: a half, to the bit)
+	}
+	float u = max(1.0 - haze, 1.0e-7);
+	return 1.0 / -log(u) - u / (1.0 - u);
+}
+
 // (Stage 287) `spot`: what the layer's place decides of all this, found once for the pixel (path_spots)
 Shade shade_layer(Shade s, Path q, Layer l, Spot spot, int k, float nm) {
 	if (k >= q.layers) {
@@ -2133,17 +2147,18 @@ Shade shade_layer(Shade s, Path q, Layer l, Spot spot, int k, float nm) {
 		return s;
 	}
 	// what one body does to the light that reaches it (Beer-Lambert through its liquid; what is suspended in it
-	// turns the room's light back from half way in; what lies in it is lit and seen there and back; it glows; and
+	// turns the room's light back from where it first scatters (haze_back); what lies in it is lit and seen there and back; it glows; and
 	// its wall), as a times what reaches it plus b
 	float depth = per_cm * (l.depth_cm + l.glowing); // (a glowing thing's absorption is per pixel of its path: Stage 46)
 	float through = exp(-depth);
 	float haze = spot.haze >= 2 ? haze_seen(l, q.x, q.y) : l.haze; // (Stage 233: its bubbles as drawn at the frame's phase; its key's, the mean)
 	float a = through * (1.0 - haze) * (1.0 - l.solid) * glass;
 	float scatter = spot.haze >= 2 ? mix(colour, row_at(start + BUBBLE_ROW * ROW, nm), white_at(body_of(l.body), q.x, q.y, l.depth_cm)) : colour; // what its haze turns back
-	float b = (scatter * exp(-depth * 0.5) * haze * (1.0 - l.solid) + colour * through * l.solid + glow * (exp(-depth * 0.5) * l.solid + l.glowing)) * glass;
+	float back = exp(-depth * haze_back(haze)); // (what its haze turns back crossed, Stage 316)
+	float b = (scatter * back * haze * (1.0 - l.solid) + colour * through * l.solid + glow * (exp(-depth * 0.5) * l.solid + l.glowing)) * glass;
 	// (Stage 53) what its contents neither pass nor turn back they emit at their temperature, what its wall takes
 	// in at the wall's
-	b = b + heat.x * (glass - a - (scatter * exp(-depth * 0.5) * haze * (1.0 - l.solid) + colour * through * l.solid) * glass) + heat.y * (1.0 - glass);
+	b = b + heat.x * (glass - a - (scatter * back * haze * (1.0 - l.solid) + colour * through * l.solid) * glass) + heat.y * (1.0 - glass);
 	if (s.own) {
 		s.b_front = a * s.b_front + b;
 		s.a_front = a * s.a_front;
@@ -2208,12 +2223,13 @@ float shaded(Shade s, Path q, float pass, float c0, float c1, bool liquid, float
 		// its haze along these rays' own path through its liquid; none through its core as air
 		float k = scene_vec(HEADER_VECS + s.body * BODY_VECS + 2).x + bubbles_seen(s.body, q.x, q.y, max(c0, c1));
 		float haze = liquid ? haze_along(s.body, chord_of_part(c0, c1, max(k, 1.0e-6)), q.x, q.y) : 0.0;
-		seen = mix(seen, s.scatter * exp(-depth * 0.5), haze);
+		float back = exp(-depth * haze_back(haze));
+		seen = mix(seen, s.scatter * back, haze);
 		seen = mix(seen, s.colour * through + s.glow * exp(-depth * 0.5), s.solid);
 		seen = seen * s.glass;
 		// (Stage 46) what it passes and what it turns back, and the rest it emits
 		float own_a = through * (1.0 - haze) * (1.0 - s.solid) * s.glass;
-		float own_r = ((s.scatter * exp(-depth * 0.5) * haze) * (1.0 - s.solid) + s.colour * through * s.solid) * s.glass;
+		float own_r = ((s.scatter * back * haze) * (1.0 - s.solid) + s.colour * through * s.solid) * s.glass;
 		seen = seen + s.theta * (s.glass - own_a - own_r) + s.theta_wall * (1.0 - s.glass); // (Stage 53: its contents', its wall's)
 	}
 	if (q.refractor >= 0) {
@@ -2298,7 +2314,8 @@ float swept_wall(int profile, float a0, float a, float b0, float b) {
 }
 
 // What one body does to the light that reaches it from behind, at one wavelength: it takes it to x times it
-// plus y. Through `depth` (optical) of its liquid; its haze turns the room's light back from half way in; a
+// plus y. Through `depth` (optical) of its liquid; its haze turns the room's light back from the mean depth of its
+// first scattering (haze_back: half way in where it is thin); a
 // heap in it is lit and seen through it, and glows (`glow`, a multiple of the room's light) through half of
 // it; its wall; and its surfaces pass `pass` of all that, the rest showing the room in front.
 // (Stage 46) What it neither passes nor turns away it emits, `theta` times (Kirchhoff, GAME_SPEC §12.4); and of what
@@ -2310,8 +2327,9 @@ vec2 body_does(Layer l, float colour, float scatter, float glow, float skin_dept
 	float skin = exp(-skin_depth * l.wall);
 	float through = exp(-depth);
 	float a = through * (1.0 - l.haze) * (1.0 - l.solid) * skin;
-	float b = (scatter * exp(-depth * 0.5) * l.haze * (1.0 - l.solid) + colour * through * l.solid + glow * (exp(-depth * 0.5) * l.solid + l.glowing)) * skin;
-	float r = (scatter * exp(-depth * 0.5) * l.haze * (1.0 - l.solid) + colour * through * l.solid) * skin;
+	float back = exp(-depth * haze_back(l.haze)); // (Stage 316: from the mean depth of its first scattering)
+	float b = (scatter * back * l.haze * (1.0 - l.solid) + colour * through * l.solid + glow * (exp(-depth * 0.5) * l.solid + l.glowing)) * skin;
+	float r = (scatter * back * l.haze * (1.0 - l.solid) + colour * through * l.solid) * skin;
 	b = b + heat.x * (skin - a - r) + heat.y * (1.0 - skin);
 	return vec2(pass * a, pass * b + max(1.0 - pass - absorbed - mirror.x, 0.0) * room + mirror.y + absorbed * heat.y);
 }
@@ -8713,7 +8731,11 @@ vec3 bubbles_shown(PixelState s) {
 	bubbles_forget();
 	bubble_sigma = -1.0;
 	bubble_phase = phase_was;
-	float t = exp_less_one(-(drawn - mean) * chord) / exp_less_one(mean * chord);
+	// (Stage 316) a thick layer (a held-up precipitate's: its mean chord some hundreds) would overflow single precision
+	// past 88 and show black (inf / inf): past 30 the same line as exp(-drawn chord) - exp(-mean chord), its
+	// denominator's exp(-mean chord) under 1e-13
+	float thick = mean * chord;
+	float t = thick > 30.0 ? exp(-drawn * chord) - exp(-thick) : exp_less_one(-(drawn - mean) * chord) / exp_less_one(thick);
 	return vec3(s.anim.x, s.anim.y, s.anim.z) * t;
 }
 

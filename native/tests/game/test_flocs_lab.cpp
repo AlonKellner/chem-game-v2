@@ -1,10 +1,15 @@
 // A precipitate's flocs in the lab (GAME_SPEC §11, A precipitate's flocs; Stage 316): born through its liquid, clumped,
 // settled over minutes.
+#include "lab/colour.hpp"
 #include "lab/lab.hpp"
+#include "lab/optics_scene.hpp"
+#include "lab/ui.hpp"
+#include "pupil.hpp"
 
 #include <doctest/doctest.h>
 #include <nlohmann/json.hpp>
 
+#include <cmath>
 #include <memory>
 #include <string>
 
@@ -102,4 +107,82 @@ TEST_CASE("flocs: a little base makes a thinner cloud whose flocs grow slower, t
 	CHECK(seen > 0.0); // (its flocs past a tenth of a millimetre while they are drawn)
 	CHECK(cleared > 5.0); // (fewer grains meet less often: slower than the 25 mL's 3 min)
 	CHECK(cleared < 20.0);
+}
+
+// The user's look (2026-12-10): a held-up cloud's beaker, a minute and a half after its base, turned black at its floor
+// as its flocs came to be drawn. Its mean extinction times its chord is some hundreds: shown at the phase from its two
+// colours, exp of it overflowed single precision (inf / inf), and under its liquid's floor its flocs were drawn as none
+// against their mean. Zoomed to its floor, the phase moving: in single precision, as the GPU runs it, every pixel a
+// colour; in double, its truth's (single precision's own error under a beaker's floor, some 4.7 here with or without
+// flocs, is older than them)
+TEST_CASE("flocs: a thick cloud's floor, its flocs drawn, is shown at the phase as its truth, never black (Stage 316)") {
+	std::string why;
+	std::unique_ptr<lab::Ui> ui = lab::Ui::open(pupil::read("data/benches/precipitate.json"), why);
+	REQUIRE_MESSAGE(ui != nullptr, why);
+	ok(ui->lab(), R"({"do": "pour", "from": "base", "to": "beaker", "ml": 10})");
+	ui->frame(1.0 / 60.0);
+	ui->zoom(1127.0f, 560.0f, 16.0f);
+	wait(ui->lab(), 90.0);
+	ui->frame(1.0 / 60.0);
+	lab::OpticsScene scene = ui->optics();
+	const int body = lab::optics_body(scene, "beaker");
+	REQUIRE(body >= 0);
+	namespace L = lab::optics_layout;
+	REQUIRE(scene.table[static_cast<size_t>(L::HEADER_VECS + body * L::BODY_VECS + L::FLOCS_DRAWN) * 4] > 0.0f); // (its flocs drawn)
+	const int x0 = 1000, y0 = 590, w = 40, h = 30; // (its liquid's floor at about y 598, its glass's under it)
+	lab::OpticsFrames single(x0, y0, w, h, 16.0, 1, true), exact(x0, y0, w, h, 16.0, 1, false);
+	for (int k = 0; k < 24; ++k) {
+		scene.phase = static_cast<float>(5.0 + k / 60.0);
+		scene.phase_moved = k > 0;
+		single.frame(scene);
+		exact.frame(scene);
+	}
+	const auto lab_of = [](const double rgb[3]) {
+		return lab::to_lab(chem::optics::Xyz{ 0.4124564 * rgb[0] + 0.3575761 * rgb[1] + 0.1804375 * rgb[2], 0.2126729 * rgb[0] + 0.7151522 * rgb[1] + 0.0721750 * rgb[2],
+			0.0193339 * rgb[0] + 0.1191920 * rgb[1] + 0.9503041 * rgb[2] });
+	};
+	int dark = 0;
+	double most = 0.0;
+	for (int y = y0; y < y0 + h; y += 2) {
+		for (int x = x0; x < x0 + w; x += 4) {
+			double rgb[3], truth[3];
+			single.colour(scene, x, y, rgb);
+			dark += std::isfinite(rgb[0] + rgb[1] + rgb[2]) && rgb[0] + rgb[1] + rgb[2] > 0.03 ? 0 : 1;
+			exact.colour(scene, x, y, rgb);
+			lab::optics_truth(scene, x, y, truth);
+			most = std::max(most, lab::eye_difference(lab_of(rgb), lab_of(truth)));
+		}
+	}
+	MESSAGE("its floor at the phase: " << dark << " pixels black or not a number in single precision; in double at most " << most << " from the truth");
+	CHECK(dark == 0);
+	CHECK(most < 2.0);
+}
+
+// The user's look (2026-12-10): the base poured, "nothing changes visually". A held-up cloud is opaque within a tenth of
+// a millimetre; it turned the room's light back through half its chord of blue liquid, so it showed the liquid's colour.
+// From the mean depth of its first scattering it is its own: lighter and greyer than the solution it clouds.
+TEST_CASE("flocs: a cloud born in a coloured liquid is seen as its own colour, not its liquid's (Stage 316)") {
+	std::string why;
+	std::unique_ptr<lab::Ui> ui = lab::Ui::open(pupil::read("data/benches/precipitate.json"), why);
+	REQUIRE_MESSAGE(ui != nullptr, why);
+	const auto seen = [&]() {
+		ui->frame(1.0 / 60.0);
+		const lab::OpticsScene &scene = ui->optics();
+		const int body = lab::optics_body(scene, "beaker");
+		REQUIRE(body >= 0);
+		namespace L = lab::optics_layout;
+		const float *rect = &scene.table[static_cast<size_t>(L::HEADER_VECS + body * L::BODY_VECS) * 4];
+		double rgb[3];
+		lab::optics_truth(scene, static_cast<int>(rect[0] + rect[2] * 0.5f), static_cast<int>(rect[1] + rect[3]) - 15, rgb); // (its liquid's middle, low)
+		return lab::to_lab(chem::optics::Xyz{ 0.4124564 * rgb[0] + 0.3575761 * rgb[1] + 0.1804375 * rgb[2], 0.2126729 * rgb[0] + 0.7151522 * rgb[1] + 0.0721750 * rgb[2],
+			0.0193339 * rgb[0] + 0.1191920 * rgb[1] + 0.9503041 * rgb[2] });
+	};
+	const lab::CieLab solution = seen();
+	ok(ui->lab(), R"({"do": "pour", "from": "base", "to": "beaker", "ml": 10})");
+	const lab::CieLab cloud = seen();
+	const double chroma = std::hypot(solution.a, solution.b), cloud_chroma = std::hypot(cloud.a, cloud.b);
+	MESSAGE("the solution L " << solution.l << " chroma " << chroma << "; its cloud L " << cloud.l << " chroma " << cloud_chroma << ", " << lab::eye_difference(solution, cloud) << " apart");
+	CHECK(cloud.l > solution.l + 3.0);
+	CHECK(cloud_chroma < chroma - 8.0);
+	CHECK(lab::eye_difference(solution, cloud) > 7.0);
 }
