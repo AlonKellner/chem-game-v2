@@ -153,6 +153,24 @@ smooth and abrupt", and bubbles that "stop abruptly" in the precipitate beaker.
 - The runaway is slowed, not gone: the flocs still grow 20 → 600 µm in some 30 s before they settle, the haze halving
   over it. What is seen moves steadily (the front, the haze), so it was kept.
 
+## What the golden records say again (phase 8)
+
+On main's records (taken whole after merging main), zone settling's build, `make verify-check` on the runners: 66 of 77
+within resolution; the same experiments as phase 3 beyond it, by much the same, and one more.
+
+| Experiment | Most moved (resolutions), phase 3 → now | What moved | Why |
+|---|---|---|---|
+| alum | 92.5 → 119 | its ice bath: 1.2 g more ice of some 460 g at step 28 | a clock, as before |
+| magnesium_oxide (new) | 105 | the crucible at step 17 "Dry", 422.9 → 412.4 °C; the warning's clock 803.3 → 801.0 s | its oxide's water dried 2.2 s sooner (its solids now settle hindered, not freely), read while the crucible heats at some 5 °C/s: the timing of a moment a check ends |
+| copper_cycle | 15.9 → 15.9 | the funnel's filtrate's temperature | as before |
+| sulfate | 12.7 → 14.1 | the crucible at step 25, 60.05 → 61.46 °C as it cools | as before |
+| ammine | 10.4 → 11.0 | its ice bath | as before |
+| freezing_point, freezing_ideal | 8.85 → 8.85 | the bath | as before |
+| precipitate | 7.63 → 7.51 | the beaker's water +0.08 g of 70 g; 0.028 g of hydroxide still blue at step 5 | as before |
+| gravimetric | 5.80 → 5.80 | the crucible's water as it drains | as before |
+| quota | 1.58 → 1.55 | the beaker 37.15 → 36.99 °C | timing |
+| rates | (not comparable, as before) | | as before |
+
 ## Open
 
 - **One floc size, one front.** Real flocs span sizes, and a settling cloud has a blurred top and a range of fronts
