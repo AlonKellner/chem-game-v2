@@ -276,6 +276,26 @@ def jobs_of(run):
     return jobs
 
 
+# (Stage 393) the job whose conclusion is verify-main's verdict on main (a run of decide alone judges nothing)
+VERIFY_VERDICT = "asan (full) / verdict"
+
+
+def main_red(runs=None, jobs=None):
+    """(Stage 393) Whether main is red by verify-main: its newest run that judged main (its verdict job passed or
+    failed; a run of `decide` alone, a cancelled one, judge nothing) failed. (red, run's id or None)."""
+    if runs is None:
+        runs = json.loads(gh("api", f"repos/{repo()}/actions/workflows/verify-main.yml/runs?branch=main&status=completed"
+                                    "&per_page=30")).get("workflow_runs", [])
+    # (the jobs read here, not jobs_of's: runs it kept before Stage 388 have no conclusions)
+    jobs = jobs or (lambda run: [(j["name"], 0.0, False, j.get("conclusion") or "") for j in json.loads(gh(
+        "api", f"repos/{repo()}/actions/runs/{run['id']}/jobs?per_page=100")).get("jobs", [])])
+    for run in sorted(runs, key=lambda r: r.get("created_at") or "", reverse=True):
+        for j in jobs(run):
+            if j[0] == VERIFY_VERDICT and len(j) > 3 and j[3] in ("success", "failure"):
+                return j[3] == "failure", run["id"]
+    return False, None
+
+
 def lands_since(since):
     """{branch: the time it landed} from main's first-parent merges since SINCE ("Merge Stage N": stage-N)."""
     out = {}
@@ -555,6 +575,16 @@ def self_test():
             got = train_states("p", "release", d, lambda path: next(v for k, v in api.items() if k in path), fetch,
                                joined.append, timed=lambda files: None)
         assert got == ([], [("train", 92)]) and joined == [[os.path.join(d, "92", "gate_cache.json")]], (got, joined)
+    with tempfile.TemporaryDirectory() as d:  # (Stage 394) a cancelled train's kept state, the newest, taken too
+        api = {"compare": {"commits": [{"commit": {"message": "Stage 9: main merged"}}]},
+               "branch=land/train&status=cancelled": {"workflow_runs": [{"id": 93, "created_at": "2026-12-08T12:00:00Z"}]},
+               "branch=land/train&": {"workflow_runs": [{"id": 92, "created_at": "2026-12-08T10:00:00Z"}]},
+               "branch=land/train2&": {}, "branch=land/train-tools": {}}
+        joined = []
+        with contextlib.redirect_stdout(io.StringIO()):
+            got = train_states("p", "release", d, lambda path: next(v for k, v in api.items() if k in path), fetch,
+                               joined.append, timed=lambda files: None)
+        assert got == ([], [("train", 93), ("train", 92)]), got
     with tempfile.TemporaryDirectory() as d:  # (Stage 305) a branch's newest state from its runs' artifacts
         api = {"branch=land/stage-9&": {"workflow_runs": [{"id": 50}, {"id": 41}, {"id": 40}]},
                "branch=stage-9&": {"workflow_runs": [{"id": 30}]},
@@ -578,6 +608,7 @@ def self_test():
     self_test_348()
     self_test_384()
     self_test_391()
+    self_test_393()
     print("ci: self-test ok")
     return 0
 
@@ -762,10 +793,13 @@ def train_states(sha, tree, outdir, lookup=None, fetch=None, join=None, recent=R
     if times:
         timed(times)
     # (Stage 309) a stacked train's runs (land/train2) as well: the newest RECENT of both
+    # (Stage 394) and a cancelled train's (gate.yml's `kept`: what its finished shards passed)
     runs = []
     for ref in TRAIN_REFS:
-        got = lookup(f"repos/{r}/actions/workflows/preland.yml/runs?branch={ref}&status=success&per_page={recent}")
-        runs += [w for w in (got.get("workflow_runs") or [])[:recent] if w.get("id")]
+        for status in ("success", "cancelled"):
+            got = lookup(f"repos/{r}/actions/workflows/preland.yml/runs?branch={ref}&status={status}&per_page={recent}")
+            runs += [w for w in (got.get("workflow_runs") or [])[:recent] if w.get("id")]
+    runs = list({w["id"]: w for w in runs}.values())
     runs.sort(key=lambda w: w.get("created_at", ""), reverse=True)
     for run in [w["id"] for w in runs[:recent]]:
         d = os.path.join(outdir, str(run))
@@ -907,6 +941,21 @@ def kit_reuse(tree, key, outdir, lookup=None, fetch=None, own=None):
             return run
     print(f"ci: kit-reuse: {tree} of {key}: none built ({len(runs)} runs marked)", flush=True)
     return None
+
+
+def self_test_393():
+    """(Stage 393) Main is red by verify-main's newest run that judged it; decide-only and cancelled runs judge nothing."""
+    runs = [{"id": 1, "created_at": "2026-12-10T01:00:00Z"}, {"id": 2, "created_at": "2026-12-10T03:00:00Z"},
+            {"id": 3, "created_at": "2026-12-10T05:00:00Z"}]
+    jobs = {1: [("decide", 0.2, False, "success"), (VERIFY_VERDICT, 1.0, False, "success")],
+            2: [("decide", 0.2, False, "success"), (VERIFY_VERDICT, 1.0, False, "failure")],
+            3: [("decide", 0.2, False, "success")]}  # (main quiet or verified already: decide alone)
+    assert main_red(runs, lambda r: jobs[r["id"]]) == (True, 2)
+    jobs[3] = [("decide", 0.2, False, "success"), (VERIFY_VERDICT, 0.0, False, "cancelled")]
+    assert main_red(runs, lambda r: jobs[r["id"]]) == (True, 2)
+    jobs[3] = [("decide", 0.2, False, "success"), (VERIFY_VERDICT, 1.0, False, "success")]
+    assert main_red(runs, lambda r: jobs[r["id"]]) == (False, 3)
+    assert main_red([], lambda r: []) == (False, None)
 
 
 def self_test_391():
@@ -1298,6 +1347,10 @@ def main(argv):
             run = kit_reuse(*argv[1:])
             print(f"run={run or ''}")
             return 0 if run else 1
+        if argv[0] == "main-red" and len(argv) == 1:
+            red, run = main_red()
+            print(f"red={'true' if red else 'false'}\nrun={run or ''}")
+            return 0
         if argv[0] == "compare" and len(argv) == 1:
             return compare()
         if argv[0] == "shards" and len(argv) in (2, 4):

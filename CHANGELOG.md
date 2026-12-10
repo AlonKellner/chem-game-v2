@@ -21,6 +21,89 @@
     frames read nothing. A cloud whose grid draws nothing at any phase is none (CI's `flat.9.3`). A tall body in a zoomed view went by its box's middle; a cloud goes by its mouth.
   - The next stages, prepared: T-LIQ-12 fumes, T-LIQ-13 ammonium chloride smoke, T-LIQ-14 magnesium oxide smoke.
 
+## 0.398.2 (2026-12-09, Stage 381; the target bar beside the vessel poured into, the pour bar beside the vessel poured from)
+
+- `docs/TDD_381_TARGET_BAR.md` (GAME_SPEC §13, To a mark; the user, 2026-12-09). A behaviour change of the screen's
+  alone: no lab command, digest or reading moves.
+  - **The target bar**: beside the vessel poured into, its top at that vessel's top, drawn as the pour bar is (its
+    liquids, its marks and numbers, "max"). Its line is what the vessel will hold after the pour: what it held at the
+    press, plus what is to be poured. It moves against the pour bar's line. Past the vessel's brim, the line is red at
+    the brim, with a warning and "spills N mL"; the pour is never refused.
+  - **The pour bar** stands beside the vessel in hand, its foot at the pivot it turns about, on its side away from
+    the other, clear of it at any turn. Each bar's writing is on its side away from its vessel.
+  - **The pointer's height drives either bar**: at the pour bar's height, what is to be left; at the target bar's,
+    what the other will hold. Neither is read until the pointer leaves the press's height by more than 6 px.
+  - **Both vessels' marks are stops**, whichever bar is driven, and for the keys. A stop locks within 6 px and within
+    a third of the way to its nearest other stop, so there is room between any two for a target of one's own.
+
+## 0.398.1 (2026-12-10, Stage 383; a mixture's excess kept: Stage 341's cost a step cut, every digest as it was)
+
+- `docs/TDD_383_EXCESS_KEPT.md` (GAME_SPEC §10). No behaviour changes: every digest, record and session is the same,
+  bit for bit.
+  - **The cause**: Stage 341's excess (three layers and a soft edge) costs about three times a pass, and a cell's was
+    asked again and again in a step (its temperature, pressure and walls, each rated reaction's affinity, the
+    settling's entropy, the checks), each time a whole pass. CI's solution-chemistry entries ran 2.5 to 4 times slower.
+  - **The fix**: `excess_of` of a whole mixture is kept by the table and the mixture's particles and solvent
+    (`excess_of_kept`), as its layers are each at 25 °C. A table's `serial()` is new for every copy, so an ideal
+    solution's copy (Stage 362) is never taken for its original.
+  - Measured on this Mac: ksp's pace from 341's 60.6 to 53.6 CPU seconds, solubility's from 127.3 to 93.7 (61.5
+    before 341). What is left is in states asked once each: a crystal's Newton steps, a probe's extents, the solve's
+    iterations (§6 Open).
+
+## 0.398.0 (2026-12-10, Stage 398; main's two-hourly sanitizer runs run the cover)
+
+- `docs/TDD_398_SANITIZER_COVER.md`. CI's workflows alone: every digest, record and session is as it was.
+- **verify-main's two-hourly sanitizer runs run the cover of what they reach:** the cheapest entries that between them
+  run every line and branch the others run (Stage 123's `--cover`, impact.yml's cover). The daily backstop and
+  Sunday's uncached run still run every entry.
+- **Why:** each two-hourly run took 400 to 680 runner-minutes. On CI's map and cover, the cover runs 752 of the 2,184
+  entries it holds, and a plan's shards come to 61% of their seconds.
+
+## 0.397.0 (2026-12-10, Stage 397; a train's CI run starts while its points are checked)
+
+- `docs/TDD_397_EARLY_RUN.md`. Tooling alone: every digest, record and session is as it was.
+- **A train's merged tip is pushed to CI before its parted experiments' points are checked on it**
+  (`tools/train.py`'s `push_early`). Where the check holds, that run is the train's gate. Where the tip moves, its
+  new tip is pushed and the early run cancelled.
+- **Why:** the check (a build, then alum's parts) took 312 s on average across nine game trains, and up to 561 s,
+  before each train's run was pushed; all nine held.
+
+## 0.396.0 (2026-12-10, Stage 396; a branch's gate runs the self-tests as a train checks them out)
+
+- `docs/TDD_396_TRAIN_SHAPE.md`. Tooling alone: every digest, record and session is as it was.
+- **A branch's commit gate that changes the tooling runs every self-test as a train's and main's gates check it
+  out:** one commit on `land/train` with no `main` at the full level, and main's sanitizer settings at both levels
+  (`tools/train_shape.py`, the build job's last step).
+- **Why:** three of nine failed trains since 12-08 were a self-test that passed on its branch: `gate_cache_fingerprint`
+  under the gate's own `GATE_PLAN_COST`, and `train_self_test` (twice) with no `main` ref. Both replay as failures here.
+
+## 0.395.2 (2026-12-10, Stage 393; a land on a red main starts its verification at once)
+
+- `docs/TDD_393_RED_RECHECKED.md`. Tooling alone: every digest, record and session is as it was.
+- **A land on a red main starts verify-main straight away.** main.yml's `recheck` job asks `tools/ci.py main-red`
+  whether verify-main's newest verdict failed, and if so starts verify-main on main. It no longer waits for the next
+  two-hourly slot after half an hour of quiet.
+- **Why:** main was red 36 of 64 hours; a fix waited for that slot (up to 2.5 hours, more while lands went on) before
+  the run that could close the span.
+
+## 0.395.1 (2026-12-10, Stage 394; a cancelled gate keeps what its finished shards passed)
+
+- `docs/TDD_394_CANCELLED_KEPT.md`. Tooling alone: every digest, record and session is as it was.
+- **A cancelled gate keeps its finished shards' passes.** gate.yml's new `kept` job runs only in a cancelled run. It
+  merges the shards that finished into the gate state and saves it as a verdict would. `tools/ci.py`'s
+  `train_states` reads cancelled trains' states as well.
+- **Why:** since 12-08, cancelled trains' and main's runs held 486 runner-minutes of shards that had finished and
+  passed, and no state kept them.
+
+## 0.395.0 (2026-12-10, Stage 395; a document both add lines to leaves a train's verdict)
+
+- `docs/TDD_395_ADDED_DOCS_CARRY.md`. Tooling alone: every digest, record and session is as it was.
+- **A shared `docs/ARCHITECTURE.md` no longer forces a second gate.** Before, a game train that passed CI was gated
+  again whenever a tooling land had also added lines to that file. `tools/train.py`'s `carried_over` now leaves out
+  `ADDED_FILES`: the documents the `added` driver merges and no gate reads.
+- **Why:** on 12-10 at 09:10, train 2a6e2401e (Stages 383 and 369) passed CI and was gated again for that file
+  alone, which 384 and 385 had added to meanwhile: 37 minutes and 108 runner-minutes more.
+
 ## 0.392.0 (2026-12-10, Stage 392; a train saves its build's compiler cache)
 
 - `docs/TDD_392_TRAIN_CCACHE.md`. Tooling alone: every digest, record and session is as it was.

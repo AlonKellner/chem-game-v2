@@ -51,6 +51,12 @@ on:
       merge-main:
         type: string
         default: ""
+      # (Stage 398) the sanitizers' cover (Stage 123, `gate_cache.py --cover`): of the entries keyed by reach, the
+      # cheapest that between them run every line and branch the others run (impact.yml's cover, fetched with the map);
+      # the rest left to the daily backstop, keyed by binary (verify-main's two-hourly runs)
+      cover:
+        type: boolean
+        default: false
 
 env:
   GATE_CACHE_FILE: ${{ github.workspace }}/.ci/gate-state/gate_cache.json
@@ -211,7 +217,7 @@ jobs:
         if: inputs.impact
         env:
           GH_TOKEN: ${{ github.token }}
-        run: python3 -I tools/impact.py fetch --force || true
+        run: python3 -I tools/impact.py fetch --force ${{ inputs.cover && '--cover' || '' }} || true
       - name: plan
         id: plan
         env:
@@ -223,6 +229,8 @@ jobs:
           if [ "${{ startsWith(github.ref, 'refs/heads/land/') && inputs.level == 'full' }}" = true ]; then leave="--leave tools/ci/main_only.txt"; fi
           python3 -I tools/remote.py share linux native/build-${{ inputs.tree }} .ci/share.txt $leave
           . tools/ci/gate_env.sh "${{ inputs.tree }}" "${{ inputs.level }}"
+          # (Stage 398) the cover chosen at the plan alone: the shards run the plan's entries
+          export GATE_ASAN_COVER=${{ inputs.cover && inputs.impact && '1' || '0' }}
           make -s "$RUN" GATE_ARGS="$LIMITS --regex @.ci/share.txt --plan-out .ci/plan.json --shards ${{ inputs.linux-shards }} --cores 3"
           python3 -I tools/ci.py shards .ci/plan.json "${{ inputs.tree }}" "${{ github.ref }}" >> "$GITHUB_OUTPUT"
       - name: kit
@@ -249,6 +257,13 @@ jobs:
           name: kit-key-${{ inputs.tree }}-${{ steps.kitkey.outputs.key }}
           path: .ci/kit-key
           retention-days: 3
+      # (Stage 396) a branch's commit gate: the tooling's self-tests as a train's gate and main's check them out (one
+      # commit on land/train, no main, the full level; main's sanitizer gates' settings), where the branch changes the
+      # tooling: a self-test that passes only in a branch's checkout fails here, not in a train. After the kit, which a
+      # later run may take; its failure fails the gate before a shard starts
+      - name: the self-tests in a train's shape
+        if: inputs.merge-main != '' && inputs.tree == 'core'
+        run: python3 -I tools/train_shape.py native/build-core --since "${{ inputs.merge-main }}"
 
   shard-linux:
     needs: build-linux
@@ -402,6 +417,52 @@ jobs:
           path: .ci/godot-passed
           key: ${{ needs.godot-key.outputs.key }}
           enableCrossOsArchive: true
+
+  # (Stage 394) a run cancelled (a train halved or replaced, main's gate, a run cancelled by hand): no verdict, but what
+  # its finished shards passed is kept in the gate state, so the next run on its ref (a train's land/train*, main,
+  # a branch) does not run it again. Since 12-08, cancelled runs' shards that had finished held 486 runner-minutes
+  # (preland 194, main 292) whose passes no state kept (TDD 394)
+  kept:
+    needs: [build-linux, shard-linux]
+    if: cancelled() && needs.build-linux.result == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: tools
+      - uses: actions/cache/restore@v4
+        with:
+          path: .ci/gate-state
+          key: gate-state-${{ inputs.tree }}-${{ inputs.level }}-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: |
+            gate-state-${{ inputs.tree }}-${{ inputs.level }}-
+            gate-state-${{ inputs.tree }}-
+          enableCrossOsArchive: true
+      - uses: actions/download-artifact@v4
+        continue-on-error: true
+        with:
+          pattern: results-${{ inputs.tree }}-${{ inputs.level }}-*
+          path: .ci/results
+          merge-multiple: true
+      - name: merge what finished
+        id: merge
+        run: |
+          if [ -z "$(ls .ci/results/*.json 2> /dev/null)" ]; then echo "no shard finished"; exit 1; fi
+          python3 -I tools/gate_cache.py merge-state .ci/results/*.json || true  # (no plan: the run's verdict is none)
+      - uses: actions/cache/save@v4
+        if: steps.merge.outcome == 'success'
+        with:
+          path: .ci/gate-state
+          key: gate-state-${{ inputs.tree }}-${{ inputs.level }}-${{ github.run_id }}-${{ github.run_attempt }}
+          enableCrossOsArchive: true
+      - uses: actions/upload-artifact@v4
+        if: steps.merge.outcome == 'success'
+        with:
+          name: gate-state-${{ inputs.tree }}-${{ inputs.level }}
+          path: .ci/gate-state
+          include-hidden-files: true
+          retention-days: 7
 
   verdict:
     needs: [build-linux, shard-linux, godot-key, godot]

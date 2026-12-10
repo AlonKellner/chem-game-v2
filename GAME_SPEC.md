@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.392.0 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.398.2 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -5112,8 +5112,10 @@ input to them, and a session script is a list of them.
       the pouring place again from where it is; pressed again as what it poured dies away, it pours on from there.
     - **To a mark** (Stage 345; the user, 2026-12-08: "a sort of compromise between free hand pouring and accurate
       pouring"). A vessel that holds liquid shows on the press a **pour bar**: a straight column `BAR_PX` (300) screen
-      pixels tall, its foot (0 mL) at the press and its top what the vessel holds to its brim, so a larger vessel
-      is more mL to the pixel ("less sensitive/accurate than pouring with a small vessel, which is similar to real
+      pixels tall, its foot (0 mL) at the pivot the vessel turns about at its pouring place (its lip's tip, `LIP_GAP`
+      over the other's mouth; Stage 381, the user, 2026-12-09), beside it on its side away from what it pours into and
+      clear of it at any turn (past the circle its farthest corner turns on), and its top what the vessel holds to its
+      brim, so a larger vessel is more mL to the pixel ("less sensitive/accurate than pouring with a small vessel, which is similar to real
       life"). It is a simplified view of the vessel: its own marks, as printed on its glass (§12.3, "A vessel's
       print": the ink, the numbered ones numbered, none past its last), each where the volume its print says stands
       on this piece (a printed P at P / f); and what the vessel holds in it, each layer to its own height in its own
@@ -5125,14 +5127,35 @@ input to them, and a session script is a list of them.
       250 mL" on a 250 mL beaker, by its mark); one nearer than 14 px to another already said is left out, the
       target's first, each by a short stub out of the bar. The target is a level line across the bar, inside it, on its
       liquid, wherever the pointer is. The vessel's own marks and numbers are drawn last, over all of these.
-      The pointer's height on it, on the screen, is the **target: what is to be left**, from nothing to what the
-      vessel holds now (the user, 2026-12-09), locked onto a mark (or the foot) within `SNAP_PX` (6) of it. The target unchanged for `STILL_S` (1 s) of the screen's clock (a move that leaves it
+      **The target bar** (Stage 381; the user, 2026-12-09: "a bar for the target vessel ... exactly like the pouring
+      vessel bar ... the target line should be the expected volume after the pour, it should be reversly synced to
+      the pouring bar target line, and be in the empty section"): what it pours into, drawn as the pour bar is (its
+      liquids, its own marks and numbers, "max", its boundaries), `BAR_PX` tall to its brim, its top at that vessel's
+      top, beside it on its side away from the vessel in hand, its writing on its side away from its vessel (a bar
+      left of its vessel is written to its left, as in a mirror). Its line is what that vessel **will hold after the
+      pour**, by simple addition: what it held at the press, and what held then in the vessel poured from less the
+      target (`into0 + from0 − target`), in its empty part; it moves against the pour bar's line, by the bars'
+      capacities, and holds still as the pour fills it, its note "N mL after" as its marks read it. Past its brim (a
+      powder in it taking its room) the pour would spill: the line at the brim in red, the bar's outline red, a
+      warning over it, its note "spills N mL"; past its last printed mark but under its brim, the line amber. A pour
+      is never refused for it. A vessel of no known glass shows no target bar. The two bars' heights never overlap
+      (the pour bar over the lip, the target bar under the other's top).
+      The pointer's height on the screen is the **target: what is to be left**, from nothing to what the vessel
+      holds now (the user, 2026-12-09). At the pour bar's height it is read on the pour bar; at the target bar's
+      (Stage 381: "if it's at the height of the target bar, it should move the target bar target line") it is what
+      that vessel is to hold after, read on the target bar, and from it what is to be left; between them, the pour
+      bar's foot. It is read only once the pointer has left the press's height by more than `SNAP_PX`, so a hand's
+      shake at the press keeps "all of it". Either way it locks onto **both vessels' marks** (and the foot, and what
+      the vessel holds), placed on the bar it is read on: within `SNAP_PX` (6) of one, and within a third of the
+      way to the next stop either side of it, so that two vessels' marks a few pixels apart leave room between them
+      for a target of one's own. The target unchanged for `STILL_S` (1 s) of the screen's clock (a move that leaves it
       as it was, sideways or within a mark's lock, does not start the second again), a **segment** begins: the
       pour above, from what is in it to the target, in its five seconds. Held still from the press, the target is
       the foot and the pour is all of it, as before, a second later. The target changed while it pours, what runs
       dies away as let go, the vessel staying at its pouring place (`Hand::Waits`), held where nothing runs; its
       second over, it pours on to the new target. A target at or above what is left: nothing runs; it waits at
-      the lip. Up and Down step the target a mark, up to what it holds (what is said: "N mL to be left"). Letting go is as before.
+      the lip. Up and Down step the target a mark of either vessel, up to what it holds (what is said: "N mL to be
+      left, M mL in the <vessel> after", or what spills). Letting go is as before.
       What is left ends within 1 % of the brim of the target (the plan's own catch-up; its stream's last drops);
       the lab is asked `pour {from, rate}` as by any hand.
     The keys `[` and `]` (or `-` and `+`) set the clock's speed a stop of its slider down and up, at any time, to
