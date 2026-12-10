@@ -15,6 +15,15 @@
   - **Seen**: clear over the settling front, as hazy as it was held up under it; the flocs drawn falling under it on
     Stage 233's lattice at their true size (a body's vec4 11, `FLOCS_DRAWN`).
 
+## 0.384.0 (2026-12-10, Stage 384; a gate whose build is one CI built already takes its kit)
+
+- `docs/TDD_384_KIT_REUSE.md`. Tooling alone: every digest, record and session as it was.
+  - **A kit by what it is made of**: gate.yml's build keys its tree (`tools/ci.py kit-key`: git's trees of every path
+    the build reads, and the runner's image) and marks its kit with the key. A run of the same key takes that kit
+    (`kit-reuse`) and builds nothing: a train of the tooling lane, and a tooling branch's commit gate, whose trees are
+    main's. The first tooling train (2f4431219) spent 13 of its 18 minutes building for half a minute of tests.
+  - **The Godot job's key** reads `.github/actions` and `gate.yml`, not every workflow: a change to `remote.yml` ran it.
+
 ## 0.380.1 (2026-12-09, Stage 370; model knobs: the ideal volumes)
 
 - `docs/TDD_370_IDEAL_VOLUMES.md` (GAME_SPEC §10 Ideal volumes, §13.19 Model knobs; the roadmap's T-KNOB-2 part 2,

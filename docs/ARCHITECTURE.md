@@ -734,6 +734,8 @@ paragraph: a line break inside one reads as a space.
 - (Stage 348, `docs/TDD_348_TRAIN_COSTS.md`) `tools/ci.py`'s `iso_s`, `run_jobs`, `job_kind_of`, `median`,
   `run_cost`, `cost_said`, `run_cost_of` (`ci_usage/cost-<id>.json`), `train_runs`, `shard_counts`, `costs_report`,
   `costs` (`ci.py cost`, `costs`); `tools/train.py`'s `costs_path`, `note_cost` (in `ci_gate`), `show_queue`'s "CI:".
+- (Stage 384, `docs/TDD_384_KIT_REUSE.md`) `tools/ci.py`'s `KIT_FREE_TOP`, `KIT_GITHUB`, `kit_key`, `kit_reuse`
+  (`ci.py kit-key`, `kit-reuse`); gate.yml's build: the kit's key, a kit of that key, the marker `kit-key-TREE-KEY`.
 - (Stage 379, `docs/TDD_379_UNMEASURED_IS_NOT_ZERO.md`) `tools/gate_cache.py`'s `read_cost_file`, `costs_of`,
   `merge_state`: an entry of no runs (`name 0 0`) is unmeasured, never 0 s.
 - (Stage 374, `docs/TDD_374_VERIFY_BY_REACH.md`) `.github/workflows/verify-main.yml`'s `backstop` (decide's output: the
