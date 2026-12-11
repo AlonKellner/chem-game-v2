@@ -1,5 +1,20 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-11, Stage 407; the lean pass puts its parts apart)
+
+- `docs/TDD_407_LEAN_PARTS_APART.md` (GAME_SPEC §12.3, §19, R-GPU-5; T-GPU-5). The census's GPU group (dumas, fizz,
+  molar volume, thermometer, solubility, charles; activity series and ammine once composing was fixed):
+  - **What its full pass steps**: in the waiting frames a quarter to three quarters of the full pass's pixels trace
+    nothing; the lean pass sent them there for their corrections, which it read in place (it was compiled without the
+    full pass's parts apart, Stage 221), its stub missing at the first.
+  - **The change**: the lean passes put their parts apart as the full pass does, into the same lists; a lean step that
+    put parts apart and then missed empties its pending record, which the finishing pass passes by. The same
+    arithmetic (O36 with parts apart, value for value). The full pass now steps only what traces (dumas 38.8 → 9.2
+    sampled pixels a frame, solubility 93.6 → 25.8).
+  - **On the GPU** (turn about, each pass waited for): the waiting mark's passes dumas 20.1 → 18.7 ms, solubility 15.6
+    → 14.0, charles 12.3 → 11.0; the lean pass most (solubility 2.5 → 1.0). `LAB_LEAN_APART=0` (as before) and
+    `LAB_FULL_PER` (entries a full pass's group takes) kept for timing.
+
 ## Unreleased (2026-12-10, Stage 401; a beam held through a change keeps its history)
 
 - `docs/TDD_401_HELD_PARTS_KEPT.md` (GAME_SPEC §12.2, §19, R-GPU-5; T-GPU-5). Fizz's waiting frames, the slowest
