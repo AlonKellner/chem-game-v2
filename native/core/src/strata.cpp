@@ -939,6 +939,29 @@ void Simulation::stratify(const Column &col) {
 		const double liquid = solution_m3(table, c, volume_kelvin(i));
 		return solid > 0.0 && (!(liquid > 0.0) || solid > SETTLING_LEAST * (liquid + solid));
 	};
+	// (and a column whose grains, all of them as one, fall through its whole depth within a second wants no profile:
+	// they lie under its liquid as one cell holds them, and its alike layers are one (far from the view's knife edge,
+	// a sixteenth of it, where a cloud's flocs at their cap fall). Iron
+	// filings in a thin layer a pour had left under a stirred tube's acid ran its copper short: a tenth of the copper out)
+	const auto column_lies = [&] {
+		if (!suspends || !(world_.meta(col.top).column_area > 0.0)) {
+			return false;
+		}
+		const Levels at = levels_of(world_, col.top, col.cells, [this](CellId c) { return column_kelvin(c); }, [this](CellId c, double t) { return column_m3(c, t); }, col.share);
+		CellState all = state(0);
+		double depth = liquid(0) ? at.thick(0) : 0.0;
+		for (size_t i = 1; i < n; ++i) {
+			const CellState &c = state(i);
+			for (size_t s = 0; s < all.amount.size() && s < c.amount.size(); ++s) {
+				all.amount[s] += c.amount[s];
+			}
+			for (size_t s = 0; s < all.particles.size() && s < c.particles.size(); ++s) {
+				all.particles[s] += c.particles[s];
+			}
+			depth += liquid(i) ? at.thick(i) : 0.0;
+		}
+		return depth > 0.0 && !held_up(table, all, volume_kelvin(0), world_.meta(col.top).settling, depth);
+	}();
 	// (a cake: a layer drained past a heap's packing, whose pores hold less than a fifth again of its liquid's share
 	// of them: no suspension to resolve; two cakes one over the other are one)
 	const auto cake = [&](size_t i) {
@@ -1010,7 +1033,7 @@ void Simulation::stratify(const Column &col) {
 			const bool overturns = down < up * (1.0 - OVERTURN_BELOW);
 			// (Stage 316: a settling column's layers that hold solids are its profile's: they stay apart while it settles)
 			const bool alike = contrast(table, state(i), kelvin(i), state(i + 1), kelvin(i + 1)) < MERGE_BELOW && !(i > 0 && steep(i - 1)) && !steep(i + 1) &&
-					!holds_solids(i) && !holds_solids(i + 1);
+					(column_lies || (!holds_solids(i) && !holds_solids(i + 1)));
 			if (overturns || alike || ((mixed || stirred_through) && !boundary(i)) || (cake(i) && cake(i + 1))) {
 				move(i + 1, i, PHASES_ALL, 1.0);
 				// the layers under it rise a place
@@ -1429,7 +1452,7 @@ void Simulation::stratify(const Column &col) {
 	// (Stage 316) a settling column resolves its suspension: with a spare layer, the thickest layer that holds solids
 	// halves while it is thicker than a sixteenth of the liquid's depth where its law holds them up, a quarter where its
 	// stirrer's work alone does (a stirred profile is smooth; one a step; its halves alike, as it was)
-	if (suspends && settling && !stirred_through && empty(state(n - 1)) && area > 0.0) {
+	if (suspends && settling && !stirred_through && !column_lies && empty(state(n - 1)) && area > 0.0) {
 		const Levels levels = levels_of(world_, col.top, col.cells, [this](CellId c) { return column_kelvin(c); }, [this](CellId c, double t) { return column_m3(c, t); }, col.share);
 		double depth = 0.0;
 		for (size_t i = 0; i < n; ++i) {

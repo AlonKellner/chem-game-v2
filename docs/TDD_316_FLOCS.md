@@ -270,6 +270,12 @@ with the time-series test; 9c the picture (R1); 9d the cost, the records, the us
   with the powder a share a step, and the stirrer lifted it again with the powder's share: activity series' tubes took
   911 steps a sample where main took 141, and its granule, laid in a thin sludge, ran its tube's ions short and the
   tutorial waited six minutes longer (`pace_activity_series`; now 1487 steps, its record 1529).
+- **A column whose grains fall through its whole depth within a second lies** (the whole column as one,
+  `column_lies`): its alike liquid layers are one, solids and all, and it is never split to resolve them, as such
+  grains part no column. Iron filings in a thin layer a pour had left under a stirred tube's copper sulfate ran its
+  copper ions short: a tenth of main's copper came out (`activity_series`, its reading at step 7). Judged a layer at a
+  time, it stranded a trace of 995 µm flocs over a packed sludge that no split brought down (`vortex`); judged at a
+  sixteenth of the depth, it sat on the view's knife edge for flocs at their cap.
 - **A stirred layer is split only where its stirrer cannot lift it** (K3, as a column parts): a quarter of a stirred
   tube's depth with a trace of iron filings in it was halved, its halves merged by the mixing again, and the trace's
   reaction, halved and doubled, held the steps to 120 to 180 a second.
