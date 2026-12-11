@@ -307,13 +307,29 @@ with the time-series test; 9c the picture (R1); 9d the cost, the records, the us
   every 5 s for 20 min after 10 mL of the base: at most 3 of the 16 change by more than 10 on the eye metric in any
   5 s (where the cloud's top passes); clear at 6.3 min; the sludge at 3 % of its bulk, packing to 6.6 %.
 
-### A record that moved beyond resolution (9b-9c): `freezing_ideal`
+### The golden records that moved beyond resolution (9b-9c, after main's 403-409)
 
-Its bath's salt (40 g in 0.33 mm crystals, stirred into ice) moved by up to 4.16 of a balance's resolution: 0.04 g
-more ice melted by step 8, 0.016 g less salt dissolved. The cause is K3: a stirred vessel holds up what its
-stirrer's work pays for at the mixing efficiency (0.2 of what it dissipates), not all of it (Stage 32's balance, by
-Stokes' fall); more of the salt lies on its floor, where a bed is read by the floor's heat exchange (`bed_read`).
-Settling's knob off changes nothing here (a stirred vessel keeps its law). Awaiting the user's approval.
+`make remote-check RE='^(verify_golden|verify_keys)\.'` on the merged branch: 12 experiments move a reading past its
+resolution, 31 move within it, the rest are the same digest for digest. Every report's answer is within its
+resolution in all 12 (the copper recovered, alum's and ammine's yields and waters, the chloride's and the sulfate's
+concentrations, the heat to melt a gram of ice, the cryoscopic constant, MgO's formula). What moved:
+
+| experiment | most | what moved, and why |
+|---|---|---|
+| alum | 350 | the dish's temperature as "until the trihydrate is gone" is met (495 → 530 °C, a heating dish); its bath's ice by 0.34 g |
+| magnesium_oxide | 144 | the crucible as "dry, and the hydroxide gone" is met a second sooner (423 → 408 °C): its wet powder settles, the step in 2467 steps where it took 1411 |
+| gravimetric | 95 | the crucible's cake holds its pores' liquor (0.96 g of water where 0.66 g drained): its washes leave more of it (200 µS/cm against 104, pH 3.41 against 3.69) |
+| ammine | 21 | its ice bath's ice by 0.21 g at "dry" |
+| rates | 18 | "stirred up" (95 % held) is met as the oxide is tipped in (a falling cloud, all held); the blank holds every grain where it held 95.5 %, and the last 4.5 % no longer adds 0.013 to A after it: each run's 0.050 comes a third later (the whole 620 → 862 s), its cuvettes cooler at their ends (by up to 1.8 °C) |
+| heating_curve | 16 | "all of it melted" later (3678 steps against 3333): the cubes beside it warmer by then (12.5 → 14.0 °C) |
+| copper_cycle | 15 | the funnel's temperature (35.1 → 36.5 °C): a tip takes each layer's share, a pour counts what left |
+| precipitate | 13 | 0.12 g less water boiled away by "flame off" (a bed of the black oxide on the floor) |
+| freezing_point | 7 | its bath's ice and salt (K3: a stirrer holds up what its work pays for, the rest lies on the floor) |
+| freezing_ideal | 4 | the same bath (0.04 g of ice, 0.016 g of salt) |
+| sulfate | 2 | the crucible at "until it is dry" (88.6 → 88.4 °C) |
+| demo | 1.4 | the beaker's water by 0.014 g |
+
+Awaiting the user's approval.
 
 ### The demo's record (9b-9c)
 
