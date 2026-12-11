@@ -58,6 +58,14 @@ had already said.
   - `stage-382`: none, its gate failed on the build job's self-tests;
   - `stage-405`, `stage-408`: none, passed.
 - **The workflow parses** (YAML), and the branch's own commit gate runs the step (none: its last gate passed).
+- **End to end, on a throwaway branch** (`stage-410-probe`, deleted after):
+  - its first push failed at the self-tests in a train's shape (a broken `apt_install.sh`): "failed on more than
+    entries", no known failures;
+  - its second (`verify_golden.dilution` failing on purpose, through `check_pace --from`) ran every shard: red on
+    that entry, 29 runner-minutes (run 48676792243);
+  - its third, a document over the red gate, found "failed on 1 entries (run 48676792243)", ran
+    `verify_golden.dilution` in the build job (1.1 s), failed it and stopped: no shard, the verdict red, 3
+    runner-minutes (run 48679819131).
 
 ## 4. Phases
 
