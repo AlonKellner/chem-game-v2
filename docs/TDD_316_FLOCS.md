@@ -264,6 +264,30 @@ with the time-series test; 9c the picture (R1); 9d the cost, the records, the us
   through), so a dying stirrer's powder never reads more held up a step later (`vortex`).
 - **No item without a cell is read for its settling** (a supply's view read the meta of cell −1: a bus error one run
   in three, `verify`).
+- **A lump is no suspension** (`chem::lump`: a solid of fewer than SETTLING_GRAINS grains in its cell, a granule,
+  turnings). It sinks to the lowest liquid at once through a settling column, the stirrer's exchange carries none of
+  it, and a layer's solid share, weight and lifting leave it out. A zinc granule beside the iron its reaction made fell
+  with the powder a share a step, and the stirrer lifted it again with the powder's share: activity series' tubes took
+  911 steps a sample where main took 141, and its granule, laid in a thin sludge, ran its tube's ions short and the
+  tutorial waited six minutes longer (`pace_activity_series`; now 1487 steps, its record 1529).
+- **A stirred layer is split only where its stirrer cannot lift it** (K3, as a column parts): a quarter of a stirred
+  tube's depth with a trace of iron filings in it was halved, its halves merged by the mixing again, and the trace's
+  reaction, halved and doubled, held the steps to 120 to 180 a second.
+- **The guide** judges a settling column (`settles`, more than one cell) as one: its temperature and the heat its
+  layers' reactions hid, each over the column's capacity (a precipitate's thin layers, turning black as it cooled,
+  held its steps to a few hundredths of a second: `pace_precipitate`'s most 227 steps a sample against 135; now 108).
+  Its top cell joins the group only there: from 9c a layered liquid's top joined it too, and the layers bench's
+  overflow ran over in other lengths (`over_brim`).
+- **A tip from a layered vessel** takes each layer's share of each solid (it took the top cell's alone: the copper
+  cycle's precipitate stayed in its beaker's layers, `experiment copper_cycle`); **a command's pour** from one counts
+  what left it, not what its drain was given (its top layer, thinner than a step's run, ran short: 1.37 mL stayed
+  over the copper, the free run's "the liquid poured" never came).
+- **A decant stirred up** (`pour: by hand, a liquid is decanted …`): its share of the oxide with each drop while the
+  stirrer holds it all up (the first 1.5 s, to 1 %); as the pool grows shallow its swirl holds less (K3: what a
+  shallow pool's swirl holds pays for less than 12 g of oxide's lifting), some settles, and the rest runs with less
+  than its share (2 % less over 5 s).
+- **The per-pixel source grew** by its heights' read (`held_at`): the beam passes' and the screen's SPIR-V 2.4 % and
+  2.1 % larger (`tools/pass_budget.json` written again).
 - **A pour's stream shears the flocs.** What lands in a liquid from a stream leaves half its mass times its landing
   speed squared turning there (`Item::jet_j`, saved), given up over SWIRL_SECONDS as the swirl is: the shear its
   flocs grow in as a base pours in and mixes. Without it a fresh precipitate grew by Brownian meetings alone for four
@@ -302,7 +326,8 @@ pentahydrate left by 0.027 of one. Re-recorded (`make sessions`); the pressure s
   reads the grains (it moves `rates`' readings through a settling cloud), so a stage of its own.
 - **One floc size, like meeting like**, grows by its own falling past some 20 µm faster and faster (15 s from 75 µm
   to the cap), where flocs of every size would grow over a longer while.
-- **The guide's group** counts a column's layers as one, its top cell too (since 9c).
+- **The guide's group** counts a settling column's layers as one, its top cell too (since 9c), by its amounts, its
+  temperature and its hidden heat, each over the whole; a rate's driver is still judged a cell at a time.
 - **What lies is derived** from the layers by the gel share at the flocs' size: a layer crossing it moves its solids
   from the haze to the sediment's bulk at once (drawn alike in colour, the sediment's top steps by a layer).
 - **One floc size a vessel**: a sediment of sand and a fresh precipitate settle at their volume's mean speed.

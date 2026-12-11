@@ -157,7 +157,7 @@ double lifting_w(const SpeciesTable &table, const CellState &c, double kelvin, c
 	double weight = 0.0, solid = 0.0; // N, m^3
 	for (size_t s = 0; s < c.amount.size(); ++s) {
 		const SpeciesDef &d = table.species(SpeciesId{ static_cast<int32_t>(s) });
-		if (c.amount[s] > 0 && !d.wall && d.phase == Phase::Solid && d.molar_volume > 0.0) {
+		if (c.amount[s] > 0 && !d.wall && d.phase == Phase::Solid && d.molar_volume > 0.0 && !lump(c, s)) {
 			const double v = static_cast<double>(c.amount[s]) * MOL_PER_QUANTUM * d.molar_volume;
 			const double heavier = static_cast<double>(table.molar_mass_ug(SpeciesId{ static_cast<int32_t>(s) })) * 1e-9 / d.molar_volume - rho;
 			weight += heavier > 0.0 ? heavier * GRAVITY * v : 0.0;
@@ -179,7 +179,7 @@ bool held_up(const SpeciesTable &table, const CellState &c, double kelvin, const
 	double solid = 0.0;
 	for (size_t s = 0; s < c.amount.size(); ++s) {
 		const SpeciesDef &d = table.species(SpeciesId{ static_cast<int32_t>(s) });
-		if (c.amount[s] > 0 && !d.wall && d.phase == Phase::Solid) {
+		if (c.amount[s] > 0 && !d.wall && d.phase == Phase::Solid && !lump(c, s)) {
 			solid += static_cast<double>(c.amount[s]) * MOL_PER_QUANTUM * d.molar_volume;
 		}
 	}
@@ -782,9 +782,10 @@ void Simulation::stratify(const Column &col) {
 		takes(from, -m3);
 		takes(to, m3);
 	};
-	enum class Solids { All, Sinking, Floating };
+	enum class Solids { All, Sinking, Floating, Lumps };
 	// what of a cell is of these phases (never its wall), with its enthalpy at its temperature; of its solids (Stage
-	// 71) those that sink into the layer `to`'s liquid (any out of a layer with none), or those that float on it
+	// 71) those that sink into the layer `to`'s liquid (any out of a layer with none), or those that float on it;
+	// (Stage 316) or of those that sink, each of a few grains in it (a lump, a few crystals: no suspension)
 	const auto move = [&](size_t from, size_t to, PhaseMask phases, double share, Solids which = Solids::All) {
 		const CellState &c = state(from);
 		const double rho_to = which == Solids::All ? 0.0 : density_of(to);
@@ -794,7 +795,10 @@ void Simulation::stratify(const Column &col) {
 			const SpeciesDef &d = table.species(SpeciesId{ static_cast<int32_t>(s) });
 			if (d.phase == Phase::Solid && which != Solids::All) {
 				const bool lighter = solid_density(SpeciesId{ static_cast<int32_t>(s) }) < rho_to;
-				if (which == Solids::Sinking ? held_up && lighter : !lighter) {
+				if (which == Solids::Sinking || which == Solids::Lumps ? held_up && lighter : !lighter) {
+					continue;
+				}
+				if (which == Solids::Lumps && !lump(c, s)) {
 					continue;
 				}
 			}
@@ -864,14 +868,15 @@ void Simulation::stratify(const Column &col) {
 	}
 	// solids sink to the lowest liquid; (Stage 71) one lighter than the liquid floats up to the topmost (ice on water).
 	// (Stage 316) Where the column is given how they settle, through its liquid they settle by its law, layer by layer
-	// (`settle`); out of a layer with no liquid they fall at once, as before
+	// (`settle`); out of a layer with no liquid they fall at once, as before, and so does a lump through any (a metal's
+	// granule beside a powder fell with the powder, a share a step)
 	const bool settling = world_.meta(col.top).settles && !split && !pressed; // (a sealed vessel's: at once, as before)
 	// and a column that holds a suspension: one settling, or one stirred (its work lifts what lies: K3)
 	const bool stirred = world_.meta(col.top).stirring > 0.0;
 	const bool suspends = (settling || stirred) && !split && !pressed;
 	for (size_t i = 0; i + 1 < n; ++i) {
-		if (holds(table, state(i), Phase::Solid) && liquid(i + 1) && !(settling && liquid(i))) {
-			move(i, i + 1, solids, 1.0, Solids::Sinking);
+		if (holds(table, state(i), Phase::Solid) && liquid(i + 1)) {
+			move(i, i + 1, solids, 1.0, settling && liquid(i) ? Solids::Lumps : Solids::Sinking);
 		}
 	}
 	if (settling) {
@@ -905,7 +910,7 @@ void Simulation::stratify(const Column &col) {
 			double kg = 0.0, solid = 0.0;
 			for (size_t s = 0; s < c.amount.size(); ++s) {
 				const SpeciesDef &d = table.species(SpeciesId{ static_cast<int32_t>(s) });
-				if (c.amount[s] > 0 && !d.wall && d.phase == Phase::Solid) {
+				if (c.amount[s] > 0 && !d.wall && d.phase == Phase::Solid && !lump(c, s)) { // (a lump lies on the floor)
 					kg += static_cast<double>(c.amount[s]) * MOL_PER_QUANTUM * static_cast<double>(table.molar_mass_ug(SpeciesId{ static_cast<int32_t>(s) })) * 1e-9;
 					solid += static_cast<double>(c.amount[s]) * MOL_PER_QUANTUM * d.molar_volume;
 				}
@@ -924,15 +929,15 @@ void Simulation::stratify(const Column &col) {
 			return false;
 		}
 		const CellState &c = state(i);
-		double solid = 0.0;
+		double solid = 0.0; // (of its suspension: a lump beside it is none of it)
 		for (size_t s = 0; s < c.amount.size(); ++s) {
 			const SpeciesDef &d = table.species(SpeciesId{ static_cast<int32_t>(s) });
-			if (c.amount[s] > 0 && !d.wall && d.phase == Phase::Solid) {
+			if (c.amount[s] > 0 && !d.wall && d.phase == Phase::Solid && !lump(c, s)) {
 				solid += static_cast<double>(c.amount[s]) * MOL_PER_QUANTUM * d.molar_volume;
 			}
 		}
 		const double liquid = solution_m3(table, c, volume_kelvin(i));
-		return !(liquid > 0.0) || solid > SETTLING_LEAST * (liquid + solid);
+		return solid > 0.0 && (!(liquid > 0.0) || solid > SETTLING_LEAST * (liquid + solid));
 	};
 	// (a cake: a layer drained past a heap's packing, whose pores hold less than a fifth again of its liquid's share
 	// of them: no suspension to resolve; two cakes one over the other are one)
@@ -982,6 +987,9 @@ void Simulation::stratify(const Column &col) {
 				const CellState &c = state(i);
 				for (size_t s = 0; s < all.amount.size() && s < c.amount.size(); ++s) {
 					all.amount[s] += c.amount[s];
+				}
+				for (size_t s = 0; s < all.particles.size() && s < c.particles.size(); ++s) {
+					all.particles[s] += c.particles[s];
 				}
 				lies = lies || holds(table, c, Phase::Solid);
 			}
@@ -1070,7 +1078,8 @@ void Simulation::stratify(const Column &col) {
 				for (size_t s = 0; s < c.amount.size(); ++s) {
 					const SpeciesDef &d = table.species(SpeciesId{ static_cast<int32_t>(s) });
 					const auto q = static_cast<int64_t>(static_cast<double>(c.amount[s]) * share);
-					if (c.amount[s] > 0 && !d.wall && (wet & phase_bit(d.phase)) != 0 && q > 0) {
+					const bool whole = d.phase == Phase::Solid && lump(c, s); // (a granule beside a powder)
+					if (c.amount[s] > 0 && !d.wall && (wet & phase_bit(d.phase)) != 0 && !whole && q > 0) {
 						amounts.push_back(SpeciesAmount{ SpeciesId{ static_cast<int32_t>(s) }, Amount{ q } });
 					}
 				}
@@ -1432,7 +1441,11 @@ void Simulation::stratify(const Column &col) {
 				continue;
 			}
 			const bool held = held_up(table, state(i), kelvin(i), world_.meta(col.top).settling, levels.thick(i));
-			if ((held || (stirred && levels.thick(i) > depth / STIRRED_RESOLVED)) && (thick == n || levels.thick(i) > levels.thick(thick))) {
+			// (stirred: a layer whose lifting its stirrer pays for is mixed as one, K3, and its halves would merge again)
+			const CellMeta &top_meta = world_.meta(col.top);
+			const bool lifted = stirred && levels.thick(i) > depth / STIRRED_RESOLVED &&
+					lifting_w(table, state(i), kelvin(i), top_meta.settling) > MIXING_EFFICIENCY * top_meta.stirring;
+			if ((held || lifted) && (thick == n || levels.thick(i) > levels.thick(thick))) {
 				thick = i;
 			}
 		}

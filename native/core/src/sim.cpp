@@ -4019,9 +4019,11 @@ void Simulation::guide_after() {
 				}
 			}
 		}
-		// (its layers; Stage 316: and its top, which holds its gas and the liquid's top, what the column's mixing and
-		// settling move among them alike: a stirred suspension's top held each step to its own share of what crossed)
-		for (size_t k = col.cells.size() > 1 ? 0 : 1; k < col.cells.size(); ++k) {
+		// (its layers; Stage 316: a settling one's top too, which holds its gas and the liquid's top, what the column's
+		// mixing and settling move among them alike: a stirred suspension's top held each step to its own share of what
+		// crossed)
+		const bool whole = col.cells.size() > 1 && world_.meta(col.top).settles;
+		for (size_t k = whole ? 0 : 1; k < col.cells.size(); ++k) {
 			if (static_cast<size_t>(col.cells[k].index) < cells) {
 				guide_group_[static_cast<size_t>(col.cells[k].index)] = group;
 			}
@@ -4193,6 +4195,8 @@ void Simulation::guide_after() {
 	std::vector<char> group_changed(tops.size(), 0);
 	std::vector<double> group_capacity(tops.size(), 0.0), group_warmed(tops.size(), 0.0); // (Stage 316) J/K; J/K K
 	std::vector<int32_t> group_at(tops.size(), -1);
+	std::vector<double> group_held(tops.size(), 0.0), group_hidden(tops.size(), 0.0), group_drive(tops.size(), 0.0); // J/K; J; J
+	std::vector<int32_t> group_hid_at(tops.size(), -1);
 	const auto counted = [&](size_t c, size_t s) { return !(guide_drained_[c] != 0 && table.species(SpeciesId{ static_cast<int32_t>(s) }).phase == Phase::Liquid); };
 	// (Stage 195) whether a vapour's own liquid lies in a cell as the step ends (as it began: guide_liquid_under_)
 	const auto liquid_in = [&](size_t s, const std::vector<int64_t> &now) {
@@ -4309,7 +4313,17 @@ void Simulation::guide_after() {
 			// it: past `pinned` of it the solve's bound (no cell past its network's extremes, by the cell's own state)
 			// would cut the heat a phase change takes.
 			const double foretold = c < hides_.size() ? hides_[c] : 0.0;
-			note(std::fabs(taken - foretold * guide_heat_[c]) / g.capacity / least, -2);
+			// (Stage 316) a settling column's as one, as its temperature is: its thin layers' own reactions over their
+			// own capacities held a cooling precipitate's steps to a few hundredths of a second (summed, noted after)
+			if (settling[c] != 0 && group >= 0) {
+				const auto k = static_cast<size_t>(group);
+				group_held[k] += g.capacity;
+				group_hidden[k] += taken - foretold * guide_heat_[c];
+				group_drive[k] += g.capacity * drive;
+				group_hid_at[k] = static_cast<int32_t>(c);
+			} else {
+				note(std::fabs(taken - foretold * guide_heat_[c]) / g.capacity / least, -2);
+			}
 			// (in kelvin, as the hidden heat is counted: the foretold part of the step's heat over the cell's capacity,
 			// against `pinned` of the drive, and the hidden heat's own floors under it: a vessel of water at rest, the
 			// room's heat paying for its evaporation milliwatt for milliwatt, is foretold whole and held by nothing)
@@ -4434,11 +4448,18 @@ void Simulation::guide_after() {
 		}
 		g.present = present(id).species;
 	}
-	// (Stage 316) a settling column's temperature: its layers' mean over their capacity
+	// (Stage 316) a settling column's temperature and hidden heat: its layers' over their capacity
 	for (size_t k = 0; k < tops.size(); ++k) {
 		const double share = group_capacity[k] > 0.0 ? std::fabs(group_warmed[k] / group_capacity[k]) / KELVIN : 0.0;
 		if (share > changed_.share) {
 			changed_ = Change{ share, group_at[k], -1 };
+		}
+		if (group_held[k] > 0.0) {
+			const double least = std::max({ HIDDEN, guide_limits_.hidden_share * group_drive[k] / group_held[k], guide_limits_.hidden_joules / group_held[k] });
+			const double hid = std::fabs(group_hidden[k]) / group_held[k] / least;
+			if (hid > changed_.share) {
+				changed_ = Change{ hid, group_hid_at[k], -2 };
+			}
 		}
 	}
 	// each vessel of layers as a whole

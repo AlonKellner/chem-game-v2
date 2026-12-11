@@ -243,10 +243,17 @@ TEST_CASE("pour: by hand, a liquid is decanted off its sediment, which runs once
 		ok(*l, R"({"do": "hold", "item": "muddy", "over": "beaker"})");
 		const double oxide = grams(*l, "muddy", "copper_oxide"), water = liquid(*l, "muddy");
 		ok(*l, pour_at("muddy", tilt_to_lip(*beaker, item(l->view(), "muddy").condensed_ml) + 0.2));
-		REQUIRE(l->advance(60 * 5, why));
-		const double ran = liquid(*l, "beaker") / water;
+		REQUIRE(l->advance(90, why));
+		REQUIRE(item(l->view(), "muddy").suspended == 1.0);
+		double ran = liquid(*l, "beaker") / water;
 		CHECK(ran > 0.2);
 		CHECK(grams(*l, "beaker", "copper_oxide") == doctest::Approx(ran * oxide).epsilon(0.01));
+		// (Stage 316, K3) the swirl a shallow pool holds pays for less than its oxide's lifting: some settles, and what
+		// runs after carries less than its share
+		REQUIRE(l->advance(60 * 5 - 90, why));
+		ran = liquid(*l, "beaker") / water;
+		CHECK(grams(*l, "beaker", "copper_oxide") <= ran * oxide * (1.0 + 1e-6));
+		CHECK(grams(*l, "beaker", "copper_oxide") == doctest::Approx(ran * oxide).epsilon(0.03));
 		CHECK_FALSE(l->failed());
 	}
 	(void)full;

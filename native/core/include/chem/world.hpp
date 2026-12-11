@@ -236,6 +236,11 @@ inline constexpr double SETTLING_RESOLVED = 16.0, SETTLING_HELD_S = 1.0;
 // and a stirred column's, where its stirrer's work alone holds them up
 inline constexpr double SETTLING_STIRRED_RESOLVED = 4.0;
 bool many_grains(const SpeciesTable &table, const CellState &c);
+// (Stage 316) a solid of fewer grains than that in a cell is a lump (a granule, turnings, a few crystals): whole, it
+// lies on the floor under the lowest liquid whatever a suspension beside it does, and is no part of one
+inline bool lump(const CellState &c, size_t s) {
+	return !(s < c.particles.size() && c.particles[s] >= SETTLING_GRAINS);
+}
 // (Stage 316, K3) what holding a cell's solids up takes, W: their weight in its liquid times the speed its law gives
 // them at their share (what they give up falling, which a stirrer's work lifts again); of a stirrer's work this share
 // raises a column's potential energy (Stage 49: Linden 1979's mixing efficiency of stirred stratified fluids, at most

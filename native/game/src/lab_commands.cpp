@@ -1713,7 +1713,7 @@ bool Lab::Impl::cmd_pour(const json &c, std::string &why) {
 		x.gentle = gentle; // (down the wall: it lands at no speed, Stage 51)
 		const int64_t most = static_cast<int64_t>((wanted / full_rate + 60.0) / sim->step_seconds());
 		x.tilt = full_rate / tilted;
-		double ran = 0.0; // what the drain was given to run: its rate's volume each step, not what evaporation took
+		double ran = 0.0; // what the drain ran: its rate's volume each step, not what evaporation took
 		for (int64_t k = 0; k < most; ++k) {
 			Item &y = items[static_cast<size_t>(from)];
 			const double left = wanted - ran, there = liquid_m3(y);
@@ -1721,10 +1721,14 @@ bool Lab::Impl::cmd_pour(const json &c, std::string &why) {
 				break;
 			}
 			y.pour_left_m3 = left;
-			ran += std::min({ full_rate * sim->step_seconds(), left, there });
+			const double given = std::min({ full_rate * sim->step_seconds(), left, there });
+			const bool layers = layered(y);
 			if (!step_once(why)) {
 				return false;
 			}
+			// (Stage 316) at most what left it: a layered vessel's drain runs short of its rate where its top layer
+			// holds less than a step's (what evaporates besides is not counted)
+			ran += layers ? std::clamp(there - liquid_m3(items[static_cast<size_t>(from)]), 0.0, given) : given;
 		}
 		items[static_cast<size_t>(from)].pour_left_m3 = -1.0;
 		items[static_cast<size_t>(from)].tilt = 0.0;
