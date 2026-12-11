@@ -29,11 +29,15 @@ namespace chem {
 
 namespace {
 
-// the most rounds a solve is given (the corpus's cells that come to rest do in 37 at the most), and the most in a row
-// that take less than a thousandth of their step (a cell the rounds do not lead out of: a liquid alone far over its
-// boiling point; a cell that comes to rest crawls for fewer): past either there is no answer, and the cell is the step's
-// own settling's
+// the most rounds a solve is given since its phases last changed (the corpus's cells that come to rest do in 37 at the
+// most), and the most in a row that take less than a thousandth of their step (a cell the rounds do not lead out of: a
+// liquid alone far over its boiling point; a cell that comes to rest crawls for fewer): past either there is no answer,
+// and the cell is the step's own settling's. (Stage 403) A change of its phases (a solid joins or goes, a liquid or a
+// gas forms, the range's bound holds or lets go) is a solve begun again from where it stands, and is given its rounds
+// again, to ROUNDS_MOST in all: until then a film's second solid, joining at round 42, came to rest at the 64th or
+// not, as the last bit fell (the opening of 6 mol/kg copper sulfate: its pentahydrate, or Cu(OH)2 by the step's own)
 constexpr int ROUNDS = 64;
+constexpr int ROUNDS_MOST = 256;
 constexpr int CRAWL = 16;
 constexpr double SEED = 1e-9; // quanta: what a species that could be there and is not starts at
 constexpr double MAJOR = 1e-8; // a share of the reacting matter over which a species is no trace
@@ -576,7 +580,8 @@ Equilibrium EquilibriumSolver::open(const SpeciesTable &table, const CellState &
 	std::vector<double> before; // the round before's step, where it was a full one of the species this one is of
 	bool paired = false;
 	const bool trace = std::getenv("CHEM_EQ_TRACE") != nullptr; // (a look at the rounds, while the solve is made)
-	for (out.rounds = 1; out.rounds <= ROUNDS; ++out.rounds) {
+	int phases_from = 0; // (Stage 403) the round the phases last changed at
+	for (out.rounds = 1; out.rounds <= ROUNDS_MOST && out.rounds - phases_from <= ROUNDS; ++out.rounds) {
 		// (Stage 341) the species' own sums, then the temperature the energy holds with the solution's excess heat
 		double formation = 0.0;
 		if (!own_sums(formation, capacity)) {
@@ -662,6 +667,7 @@ Equilibrium EquilibriumSolver::open(const SpeciesTable &table, const CellState &
 		if (!bound && beyond > 0.0) {
 			// a round took it past the range (a liquid going with its ions still in it): held from here
 			bound = true;
+			phases_from = out.rounds;
 			best = INFINITY;
 			paired = false;
 			stale = 0;
@@ -819,6 +825,7 @@ Equilibrium EquilibriumSolver::open(const SpeciesTable &table, const CellState &
 			}
 		}
 		if (gone) {
+			phases_from = out.rounds;
 			paired = false;
 			continue; // (the round again without it)
 		}
@@ -877,6 +884,7 @@ Equilibrium EquilibriumSolver::open(const SpeciesTable &table, const CellState &
 					if (!(now > 0.0) && step[r] < 0.0) {
 						active[r] = 0; // used up
 						moved = INFINITY;
+						phases_from = out.rounds;
 					}
 				}
 			} else if (active[r]) {
@@ -942,6 +950,7 @@ Equilibrium EquilibriumSolver::open(const SpeciesTable &table, const CellState &
 		}
 		if (forms < reacting) {
 			active[forms] = 1;
+			phases_from = out.rounds;
 			best = INFINITY;
 			paired = false;
 			stale = 0;
@@ -950,6 +959,7 @@ Equilibrium EquilibriumSolver::open(const SpeciesTable &table, const CellState &
 		// the range: let go where what holds the cell at its edge would pull the other way
 		if (bound && x[edge] < 0.0) {
 			bound = false;
+			phases_from = out.rounds;
 			best = INFINITY;
 			paired = false;
 			stale = 0;
@@ -974,6 +984,7 @@ Equilibrium EquilibriumSolver::open(const SpeciesTable &table, const CellState &
 			}
 			if (forms < reacting) {
 				liquid = true;
+				phases_from = out.rounds;
 				solvent = def[forms]->dissolves;
 				paired = false;
 				for (size_t r = 0; r < reacting; ++r) {
@@ -1003,6 +1014,7 @@ Equilibrium EquilibriumSolver::open(const SpeciesTable &table, const CellState &
 			}
 			if (together > 1.0 + 1e-9) {
 				gas = true;
+				phases_from = out.rounds;
 				paired = false;
 				for (size_t r = 0; r < reacting; ++r) {
 					if (def[r]->phase == Phase::Gas) {
@@ -1036,7 +1048,8 @@ Equilibrium EquilibriumSolver::open(const SpeciesTable &table, const CellState &
 		}
 		return out;
 	}
-	out.why = "no rest in " + std::to_string(ROUNDS) + " rounds";
+	out.why = out.rounds > ROUNDS_MOST ? "no rest in " + std::to_string(ROUNDS_MOST) + " rounds"
+									   : "no rest in " + std::to_string(ROUNDS) + " rounds of the same phases";
 	return out;
 }
 

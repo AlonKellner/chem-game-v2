@@ -422,7 +422,102 @@ int session_corpus(const std::string &id, const std::string &dir, const std::str
 	return ended == "complete" ? 0 : 1;
 }
 
+// a run's samples summed: its worst, its steps (the run's own, the same on any machine: what the gate holds), its cost
+nlohmann::json summary(const std::vector<Sample> &of) {
+	const auto worst = std::min_element(of.begin(), of.end(), [](const Sample &a, const Sample &b) { return a.capacity < b.capacity; });
+	double cpu = 0.0;
+	int64_t most_steps = 0, all_steps = 0;
+	std::vector<std::pair<std::string, double>> cost_all; // (Stage 149) every sample's cost, part by part
+	for (const Sample &s : of) {
+		cpu += s.cpu_s;
+		most_steps = std::max<int64_t>(most_steps, s.steps);
+		all_steps += s.steps;
+		cost_all.resize(std::max(cost_all.size(), s.cost.size()));
+		for (size_t k = 0; k < s.cost.size(); ++k) {
+			cost_all[k].first = s.cost[k].first;
+			cost_all[k].second += s.cost[k].second;
+		}
+	}
+	nlohmann::json out;
+	out["samples"] = of.size();
+	out["worst"] = worst->capacity;
+	out["worst_speed"] = worst->capacity * BUDGET_SHARE;
+	out["at"] = worst->at;
+	out["steps"] = worst->steps;
+	out["most_steps"] = most_steps;
+	out["all_steps"] = all_steps;
+	out["reasons"] = top_reasons(*worst, 3);
+	out["mean"] = SAMPLE_S * static_cast<double>(of.size()) / std::max(cpu, 1e-9);
+	out["cost"] = cost_shares(worst->cost, worst->cpu_s); // (Stage 149) the worst sample's CPU by the step's parts
+	out["cost_all"] = cost_shares(cost_all, cpu); // (and every sample's)
+	return out;
+}
+
+// (Stage 399) pace's samples where a step's gestures are made and each minute of its wait after, as pace() takes them
+struct PaceTaken {
+	std::vector<Sample> samples, target;
+	int64_t start = 0, next = 0;
+};
+
+void pace_take(PaceTaken &t, const lab::Lab &lab, int step, const std::string &title, bool start_of_wait) {
+	const std::string at = "step " + std::to_string(step + 1) + " (" + title + ")";
+	std::string why;
+	const auto take = [&](const std::string &where) {
+		Sample s = sample(lab, where, why);
+		Sample u = sample(lab, where, why, TARGET);
+		s.step = u.step = step;
+		t.samples.push_back(std::move(s));
+		t.target.push_back(std::move(u));
+	};
+	if (start_of_wait) {
+		take(at);
+	}
+	t.start = lab.ticks();
+	t.next = t.start + static_cast<int64_t>(EVERY_S * lab::TICKS_PER_SECOND);
+	(void)why;
+}
+
 } // namespace
+
+// (Stage 399, docs/TDD_399_PLAYED_ONCE.md) pace's samples taken in chem_tool verify's strict run, the same play digest
+// for digest as pace's own (CHEM_PACE_DIGESTS against the golden record): a sample right after each step's gestures
+// (none where a part begins in its wait), and each minute of the lab's time while it is waited on; then its JSON, as
+// pace's last line, for tools/check_pace.py --from
+struct PaceSamples {
+	PaceTaken taken;
+};
+
+std::shared_ptr<PaceSamples> pace_samples() {
+	return std::make_shared<PaceSamples>();
+}
+
+void pace_on_wait(PaceSamples &p, const lab::Lab &lab, int step, const std::string &title, int what) {
+	if (what != 2) { // Start (0) or Resumed (1): the wait begins
+		pace_take(p.taken, lab, step, title, what == 0);
+		return;
+	}
+	if (lab.ticks() >= p.taken.next) { // a minute into the wait
+		const std::string at = "step " + std::to_string(step + 1) + " (" + title + ") +" + std::to_string(static_cast<int>(lab::seconds_of_ticks(lab.ticks() - p.taken.start))) + " s";
+		std::string why;
+		Sample s = sample(lab, at, why);
+		Sample u = sample(lab, at, why, TARGET);
+		s.step = u.step = step;
+		p.taken.samples.push_back(std::move(s));
+		p.taken.target.push_back(std::move(u));
+		p.taken.next = lab.ticks() + static_cast<int64_t>(EVERY_S * lab::TICKS_PER_SECOND);
+	}
+}
+
+std::string pace_json(const PaceSamples &p, const std::string &id, const std::string &ended) {
+	if (p.taken.samples.empty()) {
+		return nlohmann::json{ { "id", id }, { "samples", 0 }, { "ended", ended } }.dump();
+	}
+	nlohmann::json out = summary(p.taken.samples);
+	out["id"] = id;
+	out["x100"] = summary(p.taken.target);
+	out["ended"] = ended;
+	return out.dump();
+}
 
 int pace(int argc, char **argv) {
 	if (argc < 1) {
@@ -674,36 +769,6 @@ int pace(int argc, char **argv) {
 		std::printf("{\"id\": \"%s\", \"samples\": 0, \"ended\": %s}\n", id.c_str(), nlohmann::json(ended).dump().c_str());
 		return !sampled && ended == "complete" ? 0 : 1;
 	}
-	// a run's samples summed: its worst, its steps (the run's own, the same on any machine: what the gate holds), its cost
-	const auto summary = [](const std::vector<Sample> &of) {
-		const auto worst = std::min_element(of.begin(), of.end(), [](const Sample &a, const Sample &b) { return a.capacity < b.capacity; });
-		double cpu = 0.0;
-		int64_t most_steps = 0, all_steps = 0;
-		std::vector<std::pair<std::string, double>> cost_all; // (Stage 149) every sample's cost, part by part
-		for (const Sample &s : of) {
-			cpu += s.cpu_s;
-			most_steps = std::max<int64_t>(most_steps, s.steps);
-			all_steps += s.steps;
-			cost_all.resize(std::max(cost_all.size(), s.cost.size()));
-			for (size_t k = 0; k < s.cost.size(); ++k) {
-				cost_all[k].first = s.cost[k].first;
-				cost_all[k].second += s.cost[k].second;
-			}
-		}
-		nlohmann::json out;
-		out["samples"] = of.size();
-		out["worst"] = worst->capacity;
-		out["worst_speed"] = worst->capacity * BUDGET_SHARE;
-		out["at"] = worst->at;
-		out["steps"] = worst->steps;
-		out["most_steps"] = most_steps;
-		out["all_steps"] = all_steps;
-		out["reasons"] = top_reasons(*worst, 3);
-		out["mean"] = SAMPLE_S * static_cast<double>(of.size()) / std::max(cpu, 1e-9);
-		out["cost"] = cost_shares(worst->cost, worst->cpu_s); // (Stage 149) the worst sample's CPU by the step's parts
-		out["cost_all"] = cost_shares(cost_all, cpu); // (and every sample's)
-		return out;
-	};
 	nlohmann::json out = summary(samples);
 	out["id"] = id;
 	out["x100"] = summary(target); // (Stage 157) the same points at the target's cap

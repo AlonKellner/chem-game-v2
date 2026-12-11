@@ -23,6 +23,93 @@
   - **No black floor**: a thick animated layer's shown-at-the-phase line no longer overflows single precision (inf /
     inf at a mean extinction times chord past 88), and flocs under their liquid's floor are their mean.
 
+## 0.409.0 (2026-12-10, Stage 409; a train's gates here hold pace's steps, not this Mac's CPU)
+
+- `docs/TDD_409_TRAIN_CPU_FREE.md` (T-DEV; the dev-cycle KPI). Every flake a train noted on 12-09 and 12-10 (five:
+  `pace_heating_curve`, `pace_molar_volume`, `pace_galvanic_cell`) was pace's CPU floor missed on this Mac by the
+  train's own fast tier, which runs beside CI's gate and every session's work; their steps never moved. The train's
+  gates here (`tools/train.py`'s `local_env`) run with `CHEM_PACE_CPU=off`, as CI's runners do (Stage 191): the CPU a
+  note, the steps held. A branch's `make gate` holds the floor as before. No digest, record or session moves.
+
+## 0.408.0 (2026-12-10, Stage 408; a land train's shards meet free runners: every other run takes one share of what is left)
+
+- `docs/TDD_408_TRAIN_FIRST.md` (T-DEV; the dev-cycle KPI). On 12-09 and 12-10 the trains waited some six hours for
+  runners: a train's last shard started 14 to 34 minutes after its build. Each run yielded on its own (a branch gate
+  4 shards, a remote run 3, main's sanitizers 3), and three to five branch gates at once held 11 to 20 of the twenty
+  runners; main's own gate never yielded.
+  - **One share** (`tools/commit_gate.py`'s `share_now`, `held_by_others`): while a train runs or waits, a run off
+    `land/*` counts the Linux jobs every other run (a train's aside) holds or waits for, and runs what they leave of
+    20 runners less the train's 14, at least one shard. `tools/ci.py parallel_of` (every gate.yml run: branches,
+    main, verify-main, dispatch; every tree) and `tools/remote.py parallel_now` ask it; the old caps stay as upper
+    bounds.
+  - No digest, record or session moves.
+
+## 0.406.1 (2026-12-10, Stage 405; the readings' own knobs)
+
+- `docs/TDD_405_READINGS_KNOBS.md` (T-KNOB-2 part 5, R-KNOB-1). Six knobs, kind "observation", a tab of their own
+  ("readings"), each an item's, an area's or the bench's:
+  - `reading.error` (I1a): each instrument without its offset; `reading.resolution` (I1b): every digit;
+    `reading.lag` (I1c): a vessel's thermometer at once; `reading.tolerance` (I1d): every mark and scale true;
+    `reading.wavelength` (I1e): a spectrophotometer at its wavelength set; `reading.hand` (I1f): an "about" amount
+    the amount aimed at.
+  - The preset "perfect instruments" holds the six, and "textbook ideal" holds them too. A notebook's stated
+    uncertainty loses the parts its knobs take away; the readout shows two places more where a reading is every digit.
+  - The bench's rule "readings: truth | instruments" is as it was. With every knob on, every digest, golden record
+    and session is unchanged; the textbook's shares are measured again.
+
+## 0.406.0 (2026-12-10, Stage 406; a Linux runner's packages installed again where its mirror's index is empty)
+
+- `docs/TDD_406_APT_RETRIED.md` (T-DEV; the dev-cycle KPI). Three times on 2026-12-10 a runner's `apt-get update`
+  exited 0 with an empty index and every package was "Unable to locate" (exit 100): main 0ca706773's
+  verification shard, main's sanitizer shard at 010cd2115, a remote check of Stage 399. Each lost a job and a gate
+  run. `tools/ci/apt_install.sh` (setup-linux, determinism.yml, impact.yml's llvm) reads the index afresh and tries
+  again, three tries 15 s apart; ctest `apt_install_self_test` plays a fake apt with a mirror empty once, twice and
+  every time. No digest, record or session moves.
+
+## 0.403.2 (2026-12-10, Stage 401; a beam held through a change keeps its history)
+
+- `docs/TDD_401_HELD_PARTS_KEPT.md` (GAME_SPEC §12.2, §19, R-GPU-5; T-GPU-5). Fizz's waiting frames, the slowest
+  of the census's after Stage 377:
+  - **Where they go**: in pairs. At the lab's step (every other frame) its full pass reads some 9,000 pixels again
+    (7.2 ms); at the frame after, those whose histories started again take their first corrections at once (17 ms,
+    ungoverned). The step's frame, some 14.5 ms with the governor, is what the governor does not hold. What changes is
+    the picture's own: the flask's malachite dissolving and its solution turning blue at every step.
+  - **The change**: a pixel whose kept beams are read, held through a change off the rows they pass (Stage 248, its
+    rays parting), keeps its history by Stage 377's rule (its estimate bit for bit as it was, its corrections' finding
+    under what an eye sees). Thermometer's restarts a frame 32 → 20, its corrections 1,757 → 1,335 (the CPU's census);
+    no pixel visible against main in 13 plays, and the truth finds 229 of the pixels that moved nearer it, 146 farther.
+  - **Every experiment's census on the GPU**: 29 % of 815,302 frames over 8.33 ms (34 % at Stage 311); waiting frames
+    42 %, acting 17 %.
+  - **Composing a frame regressed since Stage 312**, bisected on the runners to Stage 345: every graduated vessel's
+    print (a burette's fifty marks and their numbers) was made again at every frame. Each piece's print is made once
+    for its scale now: composing redox titration's acting frames 3 to 4 ms → 1.2 (the runners), its frames 30 → 18
+    million instructions (this Mac). No picture moves. The eleven composing experiments on the GPU again: frames over
+    8.33 ms 45 → 35 %, those whose CPU part alone was over 5,067 → 311 of 152,452.
+
+## 0.403.1 (2026-12-10, Stage 399; each experiment's strict play played once, for its golden record and its pace)
+
+- `docs/TDD_399_PLAYED_ONCE.md` (T-DEV; the dev-cycle KPI). A paced experiment's `verify_golden.ID` and its
+  `pace_ID` entry played the same strict play, digest for digest: on CI's costs some 3,500 s of the script entries
+  played twice.
+  - **The strict play tells who waits**: `lab::VerifyOptions::on_wait`, after a step's gestures and after each frame
+    of its wait. `chem_tool verify ID --pace-out FILE` takes pace's samples from those calls, by `chem_tool pace`'s
+    rules (the same `samples`, `all_steps` and `most_steps` for rates, battery, ksp and iodine_clock).
+  - **One entry**: `verify_golden.ID` (`.K` a part) runs `verify --pace-out`, then `tools/check_pace.py --from` on
+    its file. No `pace_ID` entry is made beside it. Every digest, record and session is as it was.
+
+## 0.403.0 (2026-12-10, Stage 403; a solve's rounds counted from its phases' last change)
+
+- `docs/TDD_403_ROUNDS_BY_PHASES.md` (GAME_SPEC §10). This closes TDD 387's Open item: a very supersaturated copper
+  sulfate solution opened with Cu(OH)₂ or with its pentahydrate, as a 1e-14 change fell. The cause was the
+  equilibrium solve's budget of 64 rounds in all. Past the activity model's range, the dry solve takes in its solids
+  one at a time. The pentahydrate joined at about round 42 and came to rest at 56 to 102 rounds, depending on the
+  amount, and every solve over 64 fell to the step's own settling (Cu(OH)₂).
+  - **The rule**: a change of phases starts the count again. Such a change is a solid joining, going or being used up,
+    a liquid or a gas forming, or the range's bound holding or letting go. The solve gets 64 rounds since its last
+    change and 256 in all; sixteen crawling rounds still end it.
+  - The corpus, the sessions and every solve that rested before are untouched. Copper sulfate past the range
+    (0.25–0.4 mol in 50 g) now opens with its pentahydrate at every amount (a new subcase of debug.2).
+
 ## 0.402.0 (2026-12-10, Stage 402; a frictionless plunger, conductivity at Kohlrausch's limit)
 
 - `docs/TDD_402_PLUNGER_IONS.md` (GAME_SPEC §13.19, §4.7; the roadmap's T-KNOB-2 part 4, R-KNOB-1). **Two knobs

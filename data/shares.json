@@ -13,7 +13,7 @@
   },
   "alum": {
    "against": "textbook",
-   "unmeasured": "with every reason off it does not play (waited too long on step 14 (Until it has run through) [open: drained, now 11.21 mL]), and finding which reason it needs is beyond its budget",
+   "unmeasured": "with every reason off it does not play (waited too long on step 14 (Until it has run through) [open: drained, now 11.08 mL]), and finding which reason it needs is beyond its budget",
    "reasons": [
     "loss.room",
     "stir.heat",
@@ -37,7 +37,13 @@
     "surface.capillarity",
     "kinetics.instant",
     "kinetics.salt_effect",
-    "piston.losses"
+    "piston.losses",
+    "reading.error",
+    "reading.resolution",
+    "reading.lag",
+    "reading.tolerance",
+    "reading.wavelength",
+    "reading.hand"
    ],
    "subjects": [],
    "untouched": [],
@@ -70,13 +76,20 @@
     "surface.capillarity",
     "kinetics.instant",
     "kinetics.salt_effect",
-    "piston.losses"
+    "piston.losses",
+    "reading.error",
+    "reading.resolution",
+    "reading.lag",
+    "reading.tolerance",
+    "reading.wavelength",
+    "reading.hand"
    ],
    "subjects": [
     "loss.room",
     "activity.born"
    ],
    "untouched": [
+    "exchange.buoyancy",
     "kinetics.bubbling",
     "mixing.column",
     "mixing.settling",
@@ -86,7 +99,12 @@
     "burner.exhaust",
     "surface.capillarity",
     "kinetics.salt_effect",
-    "piston.losses"
+    "piston.losses",
+    "reading.error",
+    "reading.resolution",
+    "reading.lag",
+    "reading.tolerance",
+    "reading.wavelength"
    ],
    "players": [
     {
@@ -100,31 +118,31 @@
      "knobs": [
       "stir.heat",
       "exchange.diffusion",
-      "exchange.buoyancy",
       "kinetics.transport",
       "kinetics.nucleation",
       "kinetics.secondary",
       "wall.capacity",
       "activity.liquids",
       "volume.expansion",
-      "kinetics.instant"
+      "kinetics.instant",
+      "reading.hand"
      ]
     }
    ],
-   "runs": 28,
+   "runs": 34,
    "items": [
     {
      "label": "the salt collected",
      "unit": "g",
      "error": false,
      "relative": false,
-     "truth": 1.854178416607787,
+     "truth": 1.854257505379279,
      "tolerance": 0.005,
-     "real": 1.854178416607787,
-     "ideal": 2.193364158185855,
+     "real": 1.854257505379279,
+     "ideal": 2.1880033968759176,
      "shares": [
-      -0.4950537839117992,
-      0.1558680423337313
+      -0.49638007159656516,
+      0.16263418009992647
      ]
     },
     {
@@ -132,13 +150,13 @@
      "unit": "%",
      "error": false,
      "relative": false,
-     "truth": 75.35778974223885,
+     "truth": 75.3610040796293,
      "tolerance": 1.5,
-     "real": 75.35778974223885,
-     "ideal": 89.14302614045336,
+     "real": 75.3610040796293,
+     "ideal": 88.92515329713137,
      "shares": [
-      -20.120048116716077,
-      6.3348117185015695
+      -20.173951294312744,
+      6.6098020768106664
      ]
     },
     {
@@ -146,13 +164,13 @@
      "unit": "mol/L",
      "error": false,
      "relative": true,
-     "truth": 0.011250589580000001,
-     "tolerance": 0.0003375176874,
-     "real": 0.011250589580000001,
-     "ideal": 0.0059726458699999995,
+     "truth": 0.011250605569999999,
+     "tolerance": 0.00033751816709999994,
+     "real": 0.011250605569999999,
+     "ideal": 0.00657938513,
      "shares": [
-      0.0012438144300000002,
-      0.0040341292800000015
+      0.0013017947199999995,
+      0.00336942572
      ]
     }
    ]
@@ -182,7 +200,13 @@
     "surface.capillarity",
     "kinetics.instant",
     "kinetics.salt_effect",
-    "piston.losses"
+    "piston.losses",
+    "reading.error",
+    "reading.resolution",
+    "reading.lag",
+    "reading.tolerance",
+    "reading.wavelength",
+    "reading.hand"
    ],
    "subjects": [
     "loss.room"
@@ -206,7 +230,12 @@
     "surface.capillarity",
     "kinetics.instant",
     "kinetics.salt_effect",
-    "piston.losses"
+    "piston.losses",
+    "reading.error",
+    "reading.resolution",
+    "reading.lag",
+    "reading.wavelength",
+    "reading.hand"
    ],
    "players": [
     {
@@ -222,13 +251,19 @@
      ]
     },
     {
+     "id": "reading.tolerance",
+     "knobs": [
+      "reading.tolerance"
+     ]
+    },
+    {
      "id": "volume.expansion",
      "knobs": [
       "volume.expansion"
      ]
     }
    ],
-   "runs": 30,
+   "runs": 43,
    "items": [
     {
      "label": "the acid the tablet neutralised",
@@ -238,11 +273,12 @@
      "truth": 3.588747451,
      "tolerance": 0.10766242353,
      "real": 0.03125254899999996,
-     "ideal": 0.029252549000000183,
+     "ideal": 0.02825254899999985,
      "shares": [
-      0.0029999999999998175,
-      0.0029999999999998175,
-      -0.003999999999999855
+      0.0028333333333332433,
+      0.0028333333333332433,
+      0.0015000000000000568,
+      -0.004166666666666429
      ]
     },
     {
@@ -253,11 +289,12 @@
      "truth": 11.90376992393491,
      "tolerance": 0.3571130977180473,
      "real": 0.10684719617126248,
-     "ideal": 0.10021149610490632,
+     "ideal": 0.09689364607172557,
      "shares": [
-      0.009953550099535136,
-      0.009953550099535136,
-      -0.013271400132714106
+      0.009400575094005898,
+      0.009400575094005898,
+      0.004976775049768456,
+      -0.013824375138243344
      ]
     }
    ]
@@ -287,7 +324,13 @@
     "surface.capillarity",
     "kinetics.instant",
     "kinetics.salt_effect",
-    "piston.losses"
+    "piston.losses",
+    "reading.error",
+    "reading.resolution",
+    "reading.lag",
+    "reading.tolerance",
+    "reading.wavelength",
+    "reading.hand"
    ],
    "subjects": [
     "activity.electrolyte"
@@ -313,7 +356,13 @@
     "volume.expansion",
     "surface.capillarity",
     "kinetics.salt_effect",
-    "piston.losses"
+    "piston.losses",
+    "reading.error",
+    "reading.resolution",
+    "reading.lag",
+    "reading.tolerance",
+    "reading.wavelength",
+    "reading.hand"
    ],
    "players": [
     {
@@ -323,7 +372,7 @@
      ]
     }
    ],
-   "runs": 26,
+   "runs": 32,
    "items": [
     {
      "label": "the zinc lost in the discharge",
@@ -365,7 +414,13 @@
     "surface.capillarity",
     "kinetics.instant",
     "kinetics.salt_effect",
-    "piston.losses"
+    "piston.losses",
+    "reading.error",
+    "reading.resolution",
+    "reading.lag",
+    "reading.tolerance",
+    "reading.wavelength",
+    "reading.hand"
    ],
    "subjects": [
     "activity.electrolyte"
@@ -391,9 +446,20 @@
     "surface.capillarity",
     "kinetics.instant",
     "kinetics.salt_effect",
-    "piston.losses"
+    "piston.losses",
+    "reading.error",
+    "reading.resolution",
+    "reading.lag",
+    "reading.tolerance",
+    "reading.hand"
    ],
    "players": [
+    {
+     "id": "reading.wavelength",
+     "knobs": [
+      "reading.wavelength"
+     ]
+    },
     {
      "id": "volume.expansion",
      "knobs": [
@@ -401,7 +467,7 @@
      ]
     }
    ],
-   "runs": 48,
+   "runs": 61,
    "items": [
     {
      "label": "copper's molar absorptivity at 750 nm",
@@ -411,8 +477,9 @@
      "truth": 10.23,
      "tolerance": 0.4092,
      "real": -0.09666666666666579,
-     "ideal": -0.09666666666666579,
+     "ideal": -0.046666666666666856,
      "shares": [
+      -0.049999999999998934,
       -0.0
      ]
     },
@@ -424,9 +491,10 @@
      "truth": 0.03620696842761418,
      "tolerance": 0.0010862090528284253,
      "real": 7.592630922791804e-05,
-     "ideal": 0.00011797468055104593,
+     "ideal": 0.00013622560655673216,
      "shares": [
-      -4.2048371323127887e-05
+      3.084891032818782e-05,
+      -9.114820765700193e-05
      ]
     }
    ]
@@ -456,7 +524,13 @@
     "surface.capillarity",
     "kinetics.instant",
     "kinetics.salt_effect",
-    "piston.losses"
+    "piston.losses",
+    "reading.error",
+    "reading.resolution",
+    "reading.lag",
+    "reading.tolerance",
+    "reading.wavelength",
+    "reading.hand"
    ],
    "subjects": [],
    "untouched": [
@@ -479,7 +553,13 @@
     "surface.capillarity",
     "kinetics.instant",
     "kinetics.salt_effect",
-    "piston.losses"
+    "piston.losses",
+    "reading.error",
+    "reading.resolution",
+    "reading.lag",
+    "reading.tolerance",
+    "reading.wavelength",
+    "reading.hand"
    ],
    "players": [
     {
@@ -501,7 +581,7 @@
      ]
     }
    ],
-   "runs": 29,
+   "runs": 35,
    "items": [
     {
      "label": "the water's temperature",
@@ -569,7 +649,13 @@
     "surface.capillarity",
     "kinetics.instant",
     "kinetics.salt_effect",
-    "piston.losses"
+    "piston.losses",
+    "reading.error",
+    "reading.resolution",
+    "reading.lag",
+    "reading.tolerance",
+    "reading.wavelength",
+    "reading.hand"
    ],
    "subjects": [
     "exchange.diffusion"
@@ -594,7 +680,13 @@
     "surface.capillarity",
     "kinetics.instant",
     "kinetics.salt_effect",
-    "piston.losses"
+    "piston.losses",
+    "reading.error",
+    "reading.resolution",
+    "reading.lag",
+    "reading.tolerance",
+    "reading.wavelength",
+    "reading.hand"
    ],
    "players": [
     {
@@ -610,7 +702,7 @@
      ]
     }
    ],
-   "runs": 27,
+   "runs": 33,
    "items": [
     {
      "label": "how much higher the solution boils",
@@ -619,11 +711,11 @@
      "relative": false,
      "truth": 0.96,
      "tolerance": 0.25,
-     "real": 0.009172284078808879,
+     "real": 0.009172282943645804,
      "ideal": 0.08762986071955314,
      "shares": [
-      -0.07465092997190936,
-      -0.003806646668834901
+      -0.0746509305392351,
+      -0.0038066472366722337
      ]
     },
     {
@@ -633,11 +725,11 @@
      "relative": false,
      "truth": 0.48,
      "tolerance": 0.12,
-     "real": 0.004586142039404439,
+     "real": 0.004586141471822902,
      "ideal": 0.04381493035977657,
      "shares": [
-      -0.03732546498595468,
-      -0.0019033233344174505
+      -0.03732546526961755,
+      -0.0019033236183361169
      ]
     }
    ]
@@ -668,14 +760,20 @@
     "surface.capillarity",
     "kinetics.instant",
     "kinetics.salt_effect",
-    "piston.losses"
+    "piston.losses",
+    "reading.error",
+    "reading.resolution",
+    "reading.lag",
+    "reading.tolerance",
+    "reading.wavelength",
+    "reading.hand"
    ],
    "subjects": [
     "loss.room"
    ],
    "untouched": [],
    "players": [],
-   "runs": 48,
+   "runs": 60,
    "items": []
   },
   "buffer": {
@@ -689,6 +787,7 @@
   },
   "calorimeter": {
    "against": "textbook",
+   "unmeasured": "with volume.expansion, reading.resolution, reading.tolerance off, it does not play: the report's \"the water the reaction made\": the notebook's answer 0.05381 is off its truth 0.05181 by 0.002002 (its tolerance 0.002)",
    "reasons": [
     "loss.room",
     "stir.heat",
@@ -712,7 +811,13 @@
     "surface.capillarity",
     "kinetics.instant",
     "kinetics.salt_effect",
-    "piston.losses"
+    "piston.losses",
+    "reading.error",
+    "reading.resolution",
+    "reading.lag",
+    "reading.tolerance",
+    "reading.wavelength",
+    "reading.hand"
    ],
    "subjects": [],
    "untouched": [
@@ -736,53 +841,13 @@
     "surface.capillarity",
     "kinetics.instant",
     "kinetics.salt_effect",
-    "piston.losses"
+    "piston.losses",
+    "reading.error",
+    "reading.wavelength"
    ],
-   "players": [
-    {
-     "id": "activity.electrolyte",
-     "knobs": [
-      "activity.electrolyte"
-     ]
-    },
-    {
-     "id": "volume.expansion",
-     "knobs": [
-      "volume.expansion"
-     ]
-    }
-   ],
-   "runs": 26,
-   "items": [
-    {
-     "label": "the water the reaction made",
-     "unit": "mol",
-     "error": true,
-     "relative": false,
-     "truth": 0.051868756266,
-     "tolerance": 0.002,
-     "real": 0.0019312437340000058,
-     "ideal": 0.0019914820000000097,
-     "shares": [
-      1.914000000158289e-09,
-      -6.0240180000004084e-05
-     ]
-    },
-    {
-     "label": "the heat of neutralisation, for each mole of water",
-     "unit": "kJ/mol",
-     "error": true,
-     "relative": true,
-     "truth": -61.89413089206115,
-     "tolerance": 6.189413089206115,
-     "real": 0.5242721560016719,
-     "ideal": 1.8078767304753072,
-     "shares": [
-      -1.2836045735407566,
-      -9.328786632067931e-10
-     ]
-    }
-   ]
+   "players": [],
+   "runs": 88,
+   "items": []
   },
   "capillary": {
    "against": "textbook",
@@ -809,7 +874,13 @@
     "surface.capillarity",
     "kinetics.instant",
     "kinetics.salt_effect",
-    "piston.losses"
+    "piston.losses",
+    "reading.error",
+    "reading.resolution",
+    "reading.lag",
+    "reading.tolerance",
+    "reading.wavelength",
+    "reading.hand"
    ],
    "subjects": [
     "surface.capillarity"
@@ -835,7 +906,13 @@
     "activity.born",
     "kinetics.instant",
     "kinetics.salt_effect",
-    "piston.losses"
+    "piston.losses",
+    "reading.error",
+    "reading.resolution",
+    "reading.lag",
+    "reading.tolerance",
+    "reading.wavelength",
+    "reading.hand"
    ],
    "players": [
     {
@@ -845,7 +922,7 @@
      ]
     }
    ],
-   "runs": 26,
+   "runs": 32,
    "items": [
     {
      "label": "water kept in the 2 mm tube",
@@ -922,7 +999,13 @@
     "surface.capillarity",
     "kinetics.instant",
     "kinetics.salt_effect",
-    "piston.losses"
+    "piston.losses",
+    "reading.error",
+    "reading.resolution",
+    "reading.lag",
+    "reading.tolerance",
+    "reading.wavelength",
+    "reading.hand"
    ],
    "subjects": [],
    "untouched": [
@@ -946,9 +1029,20 @@
     "surface.capillarity",
     "kinetics.instant",
     "kinetics.salt_effect",
-    "piston.losses"
+    "piston.losses",
+    "reading.error",
+    "reading.resolution",
+    "reading.lag",
+    "reading.wavelength",
+    "reading.hand"
    ],
    "players": [
+    {
+     "id": "reading.tolerance",
+     "knobs": [
+      "reading.tolerance"
+     ]
+    },
     {
      "id": "wall.capacity",
      "knobs": [
@@ -962,7 +1056,7 @@
      ]
     }
    ],
-   "runs": 26,
+   "runs": 35,
    "items": [
     {
      "label": "the first end point",
@@ -972,10 +1066,11 @@
      "truth": 13.823533548799384,
      "tolerance": 0.4,
      "real": 0.02896645120061514,
-     "ideal": 0.023959593080499886,
+     "ideal": -0.004013377340625013,
      "shares": [
-      0.011249975192669126,
-      -0.006243117072553872
+      0.024222964208634973,
+      0.007499970666448992,
+      0.0012568936661561854
      ]
     },
     {
@@ -986,10 +1081,11 @@
      "truth": 27.647067097598768,
      "tolerance": 0.5,
      "real": 0.05793290240123028,
-     "ideal": 0.04791918616099977,
+     "ideal": -0.008026754681250026,
      "shares": [
-      0.022499950385338252,
-      -0.012486234145107744
+      0.04844592841726995,
+      0.014999941332897984,
+      0.0025137873323123707
      ]
     },
     {
@@ -997,13 +1093,14 @@
      "unit": "mol/L",
      "error": true,
      "relative": true,
-     "truth": 0.055067987548174026,
-     "tolerance": 0.0016520396264452207,
-     "real": 0.0003420124518259751,
-     "ideal": 0.0003859856424412722,
+     "truth": 0.05506798754817408,
+     "tolerance": 0.0016520396264452224,
+     "real": 0.0003420124518259196,
+     "ideal": 0.0003359855925632038,
      "shares": [
-      4.500004830398224e-05,
-      -8.897323891927933e-05
+      3.500007156308678e-05,
+      3.0000067617723853e-05,
+      -5.897327991809484e-05
      ]
     }
    ]
@@ -1033,7 +1130,13 @@
     "surface.capillarity",
     "kinetics.instant",
     "kinetics.salt_effect",
-    "piston.losses"
+    "piston.losses",
+    "reading.error",
+    "reading.resolution",
+    "reading.lag",
+    "reading.tolerance",
+    "reading.wavelength",
+    "reading.hand"
    ],
    "subjects": [],
    "untouched": [
@@ -1057,7 +1160,13 @@
     "volume.expansion",
     "surface.capillarity",
     "kinetics.instant",
-    "kinetics.salt_effect"
+    "kinetics.salt_effect",
+    "reading.error",
+    "reading.resolution",
+    "reading.lag",
+    "reading.tolerance",
+    "reading.wavelength",
+    "reading.hand"
    ],
    "players": [
     {
@@ -1073,7 +1182,7 @@
      ]
     }
    ],
-   "runs": 26,
+   "runs": 32,
    "items": [
     {
      "label": "the volume at 0 C",
@@ -1130,7 +1239,13 @@
     "surface.capillarity",
     "kinetics.instant",
     "kinetics.salt_effect",
-    "piston.losses"
+    "piston.losses",
+    "reading.error",
+    "reading.resolution",
+    "reading.lag",
+    "reading.tolerance",
+    "reading.wavelength",
+    "reading.hand"
    ],
    "subjects": [],
    "untouched": [],
@@ -1148,15 +1263,6 @@
      ]
     },
     {
-     "id": "mixing",
-     "knobs": [
-      "exchange.diffusion",
-      "exchange.buoyancy",
-      "mixing.column",
-      "mixing.settling"
-     ]
-    },
-    {
      "id": "kinetics",
      "knobs": [
       "kinetics.transport",
@@ -1165,6 +1271,17 @@
       "kinetics.bubbling",
       "kinetics.instant",
       "kinetics.salt_effect"
+     ]
+    },
+    {
+     "id": "readings",
+     "knobs": [
+      "reading.error",
+      "reading.resolution",
+      "reading.lag",
+      "reading.tolerance",
+      "reading.wavelength",
+      "reading.hand"
      ]
     },
     {
@@ -1178,8 +1295,12 @@
      ]
     },
     {
-     "id": "mechanics",
+     "id": "the rest",
      "knobs": [
+      "exchange.diffusion",
+      "exchange.buoyancy",
+      "mixing.column",
+      "mixing.settling",
       "piston.losses"
      ]
     }
@@ -1196,11 +1317,11 @@
      "real": 1.6096613330236558,
      "ideal": 0.3388289331420964,
      "shares": [
-      1.2693275135439748,
-      -6.910501800424147e-11,
+      1.2693275135439746,
       -0.0,
-      0.001504886406689702,
-      -0.0
+      -0.0,
+      0.0015048864066897019,
+      -6.91050180042415e-11
      ]
     },
     {
@@ -1208,16 +1329,16 @@
      "unit": "kJ",
      "error": false,
      "relative": true,
-     "truth": 8.408750855799152,
-     "tolerance": 1.2613126283698728,
-     "real": 8.408750855799152,
+     "truth": 8.408750852460646,
+     "tolerance": 1.2613126278690967,
+     "real": 8.408750852460646,
      "ideal": 8.449124437974588,
      "shares": [
-      -0.03726039832391148,
-      -0.005058843177867978,
+      -0.0372604096427264,
       -0.0,
-      0.0019456593263438293,
-      -0.0
+      -0.0,
+      0.0019456489705505693,
+      -0.005058824841766155
      ]
     },
     {
@@ -1225,16 +1346,16 @@
      "unit": "kJ/mol",
      "error": false,
      "relative": true,
-     "truth": -240.6557991284384,
-     "tolerance": 60.1639497821096,
-     "real": -240.6557991284384,
+     "truth": -240.6557990328914,
+     "tolerance": 60.16394975822285,
+     "real": -240.6557990328914,
      "ideal": -1148.7633626771128,
      "shares": [
-      907.6824292672484,
-      0.2566010426172767,
+      907.6824296256473,
       -0.0,
-      0.16853323880853568,
-      -0.0
+      -0.0,
+      0.1685334662724311,
+      0.25660055230164386
      ]
     },
     {
@@ -1242,16 +1363,16 @@
      "unit": "%",
      "error": false,
      "relative": true,
-     "truth": 17.60466709059535,
-     "tolerance": 4.401166772648837,
-     "real": 17.60466709059535,
+     "truth": 17.604667083605808,
+     "tolerance": 4.401166770901452,
+     "real": 17.604667083605808,
      "ideal": 84.03535937652616,
      "shares": [
-      -66.39959248480238,
-      -0.018771107726201088,
+      -66.3995925110203,
       -0.0,
-      -0.012328693402230567,
-      -0.0
+      -0.0,
+      -0.012328710041874896,
+      -0.018771071858195636
      ]
     }
    ]
@@ -1409,7 +1530,13 @@
     "surface.capillarity",
     "kinetics.instant",
     "kinetics.salt_effect",
-    "piston.losses"
+    "piston.losses",
+    "reading.error",
+    "reading.resolution",
+    "reading.lag",
+    "reading.tolerance",
+    "reading.wavelength",
+    "reading.hand"
    ],
    "subjects": [],
    "untouched": [
@@ -1433,13 +1560,39 @@
     "surface.capillarity",
     "kinetics.instant",
     "kinetics.salt_effect",
-    "piston.losses"
+    "piston.losses",
+    "reading.lag",
+    "reading.wavelength"
    ],
    "players": [
+    {
+     "id": "reading.error",
+     "knobs": [
+      "reading.error"
+     ]
+    },
+    {
+     "id": "reading.hand",
+     "knobs": [
+      "reading.hand"
+     ]
+    },
     {
      "id": "volume.expansion",
      "knobs": [
       "volume.expansion"
+     ]
+    },
+    {
+     "id": "reading.tolerance",
+     "knobs": [
+      "reading.tolerance"
+     ]
+    },
+    {
+     "id": "reading.resolution",
+     "knobs": [
+      "reading.resolution"
      ]
     },
     {
@@ -1449,7 +1602,7 @@
      ]
     }
    ],
-   "runs": 26,
+   "runs": 88,
    "items": [
     {
      "label": "how many times hydrochloric acid conducts acetic acid",
@@ -1459,10 +1612,14 @@
      "truth": 25.620891021551714,
      "tolerance": 0.7686267306465514,
      "real": 0.18991978925909692,
-     "ideal": 0.15510227626326412,
+     "ideal": -0.0006799881821670795,
      "shares": [
-      0.04215727890379739,
-      -0.0073397659079645905
+      0.17299995498444581,
+      0.00013970126040193281,
+      0.01805893301880879,
+      4.012177257095606e-10,
+      0.0026562472740894938,
+      -0.0032550594976997367
      ]
     },
     {
@@ -1470,13 +1627,17 @@
      "unit": "mL of base",
      "error": true,
      "relative": false,
-     "truth": 11.81334995852255,
+     "truth": 11.813349958522549,
      "tolerance": 0.4,
-     "real": 0.00665004147744952,
-     "ideal": -0.023349161957018083,
+     "real": 0.006650041477451296,
+     "ideal": 0.04154608351949918,
      "shares": [
-      0.029999157940690857,
-      4.549377674578636e-08
+      -0.00649999999999995,
+      -0.027991188895711255,
+      0.01179235201853196,
+      0.008417895880052987,
+      -0.020615238604142137,
+      1.375592205180946e-07
      ]
     },
     {
@@ -1487,10 +1648,14 @@
      "truth": 0.04720990501180692,
      "tolerance": 0.0014162971503542076,
      "real": 7.009498819308957e-05,
-     "ideal": 4.934223488822775e-06,
+     "ideal": 0.0003205623788321288,
      "shares": [
-      6.516082897904674e-05,
-      -6.427477994286335e-11
+      -2.5999999999999632e-05,
+      -0.00011259357890546715,
+      -7.668814055199082e-06,
+      -2.1744334196764874e-05,
+      -8.246095441656633e-05,
+      2.9093495783801454e-10
      ]
     }
    ]
@@ -1520,7 +1685,13 @@
     "surface.capillarity",
     "kinetics.instant",
     "kinetics.salt_effect",
-    "piston.losses"
+    "piston.losses",
+    "reading.error",
+    "reading.resolution",
+    "reading.lag",
+    "reading.tolerance",
+    "reading.wavelength",
+    "reading.hand"
    ],
    "subjects": [
     "loss.room",
@@ -1545,7 +1716,12 @@
     "volume.expansion",
     "surface.capillarity",
     "kinetics.salt_effect",
-    "piston.losses"
+    "piston.losses",
+    "reading.error",
+    "reading.resolution",
+    "reading.lag",
+    "reading.tolerance",
+    "reading.wavelength"
    ],
    "players": [
     {
@@ -1559,9 +1735,15 @@
      "knobs": [
       "activity.electrolyte"
      ]
+    },
+    {
+     "id": "reading.hand",
+     "knobs": [
+      "reading.hand"
+     ]
     }
    ],
-   "runs": 49,
+   "runs": 64,
    "items": [
     {
      "label": "the copper recovered",
@@ -1573,8 +1755,9 @@
      "real": 5.551115123125783e-17,
      "ideal": 0.0007000000000000339,
      "shares": [
-      -0.0003999999999999837,
-      -0.0002999999999999947
+      -0.0003333333333333244,
+      -0.0002833333333333299,
+      -8.333333333332416e-05
      ]
     },
     {
@@ -1587,8 +1770,9 @@
      "real": 1.4210854715202004e-14,
      "ideal": 0.14000000000001478,
      "shares": [
-      -0.0799999999999983,
-      -0.060000000000002274
+      -0.06666666666666761,
+      -0.0566666666666696,
+      -0.01666666666666335
      ]
     }
    ]
@@ -1618,7 +1802,13 @@
     "surface.capillarity",
     "kinetics.instant",
     "kinetics.salt_effect",
-    "piston.losses"
+    "piston.losses",
+    "reading.error",
+    "reading.resolution",
+    "reading.lag",
+    "reading.tolerance",
+    "reading.wavelength",
+    "reading.hand"
    ],
    "subjects": [
     "activity.electrolyte",
@@ -1643,7 +1833,13 @@
     "volume.expansion",
     "surface.capillarity",
     "kinetics.instant",
-    "piston.losses"
+    "piston.losses",
+    "reading.error",
+    "reading.resolution",
+    "reading.lag",
+    "reading.tolerance",
+    "reading.wavelength",
+    "reading.hand"
    ],
    "players": [
     {
@@ -1659,7 +1855,7 @@
      ]
     }
    ],
-   "runs": 27,
+   "runs": 33,
    "items": [
     {
      "label": "k' at 0.030 M hydroxide",
@@ -1757,7 +1953,13 @@
     "surface.capillarity",
     "kinetics.instant",
     "kinetics.salt_effect",
-    "piston.losses"
+    "piston.losses",
+    "reading.error",
+    "reading.resolution",
+    "reading.lag",
+    "reading.tolerance",
+    "reading.wavelength",
+    "reading.hand"
    ],
    "subjects": [
     "loss.room"
@@ -1784,10 +1986,16 @@
     "surface.capillarity",
     "kinetics.instant",
     "kinetics.salt_effect",
-    "piston.losses"
+    "piston.losses",
+    "reading.error",
+    "reading.resolution",
+    "reading.lag",
+    "reading.tolerance",
+    "reading.wavelength",
+    "reading.hand"
    ],
    "players": [],
-   "runs": 26,
+   "runs": 32,
    "items": [
     {
      "label": "the unknown's molar mass",
@@ -1827,7 +2035,13 @@
     "surface.capillarity",
     "kinetics.instant",
     "kinetics.salt_effect",
-    "piston.losses"
+    "piston.losses",
+    "reading.error",
+    "reading.resolution",
+    "reading.lag",
+    "reading.tolerance",
+    "reading.wavelength",
+    "reading.hand"
    ],
    "subjects": [
     "activity.electrolyte"
@@ -1854,10 +2068,22 @@
     "surface.capillarity",
     "kinetics.instant",
     "kinetics.salt_effect",
-    "piston.losses"
+    "piston.losses",
+    "reading.resolution",
+    "reading.lag",
+    "reading.tolerance",
+    "reading.wavelength",
+    "reading.hand"
    ],
-   "players": [],
-   "runs": 48,
+   "players": [
+    {
+     "id": "reading.error",
+     "knobs": [
+      "reading.error"
+     ]
+    }
+   ],
+   "runs": 60,
    "items": [
     {
      "label": "the current the meter read",
@@ -1867,8 +2093,23 @@
      "truth": 200.0,
      "tolerance": 10.0,
      "real": 1.8000000000000114,
-     "ideal": 1.8000000000000114,
-     "shares": []
+     "ideal": 0.0,
+     "shares": [
+      1.8000000000000114
+     ]
+    },
+    {
+     "label": "the copper plated onto the cathode",
+     "unit": "mg",
+     "error": true,
+     "relative": false,
+     "truth": 39.8,
+     "tolerance": 3.0,
+     "real": 3.169020601490047e-12,
+     "ideal": -0.19999999999991758,
+     "shares": [
+      0.2000000000030866
+     ]
     },
     {
      "label": "Faraday's constant, from Q M / (2 dm)",
@@ -1878,8 +2119,10 @@
      "truth": 96485.0,
      "tolerance": 5000.0,
      "real": 175.1718592887919,
-     "ideal": 175.1718592887919,
-     "shares": []
+     "ideal": -203.18181818201265,
+     "shares": [
+      378.35367747080454
+     ]
     }
    ]
   },
@@ -1918,12 +2161,18 @@
     "surface.capillarity",
     "kinetics.instant",
     "kinetics.salt_effect",
-    "piston.losses"
+    "piston.losses",
+    "reading.error",
+    "reading.resolution",
+    "reading.lag",
+    "reading.tolerance",
+    "reading.wavelength",
+    "reading.hand"
    ],
    "subjects": [],
    "untouched": [],
    "players": [],
-   "runs": 25,
+   "runs": 31,
    "items": []
   },
   "free_lab": {
@@ -1974,7 +2223,13 @@
     "surface.capillarity",
     "kinetics.instant",
     "kinetics.salt_effect",
-    "piston.losses"
+    "piston.losses",
+    "reading.error",
+    "reading.resolution",
+    "reading.lag",
+    "reading.tolerance",
+    "reading.wavelength",
+    "reading.hand"
    ],
    "subjects": [
     "kinetics.nucleation",
@@ -1999,7 +2254,13 @@
     "volume.expansion",
     "surface.capillarity",
     "kinetics.salt_effect",
-    "piston.losses"
+    "piston.losses",
+    "reading.error",
+    "reading.resolution",
+    "reading.lag",
+    "reading.tolerance",
+    "reading.wavelength",
+    "reading.hand"
    ],
    "players": [
     {
@@ -2015,7 +2276,7 @@
      ]
     }
    ],
-   "runs": 27,
+   "runs": 33,
    "items": [
     {
      "label": "the solution's freezing point",
@@ -2072,7 +2333,13 @@
     "surface.capillarity",
     "kinetics.instant",
     "kinetics.salt_effect",
-    "piston.losses"
+    "piston.losses",
+    "reading.error",
+    "reading.resolution",
+    "reading.lag",
+    "reading.tolerance",
+    "reading.wavelength",
+    "reading.hand"
    ],
    "subjects": [],
    "untouched": [
@@ -2097,7 +2364,11 @@
     "surface.capillarity",
     "kinetics.instant",
     "kinetics.salt_effect",
-    "piston.losses"
+    "piston.losses",
+    "reading.lag",
+    "reading.tolerance",
+    "reading.wavelength",
+    "reading.hand"
    ],
    "players": [
     {
@@ -2105,9 +2376,21 @@
      "knobs": [
       "activity.electrolyte"
      ]
+    },
+    {
+     "id": "reading.error",
+     "knobs": [
+      "reading.error"
+     ]
+    },
+    {
+     "id": "reading.resolution",
+     "knobs": [
+      "reading.resolution"
+     ]
     }
    ],
-   "runs": 25,
+   "runs": 35,
    "items": [
     {
      "label": "the cell's voltage, copper's lead on v, zinc's on com",
@@ -2117,9 +2400,11 @@
      "truth": 1.098,
      "tolerance": 0.02,
      "real": 1.098,
-     "ideal": 1.1,
+     "ideal": 1.101113541071832,
      "shares": [
-      -0.0020000000000000018
+      -0.0015478621898852665,
+      -0.001530792377089011,
+      -3.488650485764892e-05
      ]
     }
    ]
@@ -2149,7 +2434,13 @@
     "surface.capillarity",
     "kinetics.instant",
     "kinetics.salt_effect",
-    "piston.losses"
+    "piston.losses",
+    "reading.error",
+    "reading.resolution",
+    "reading.lag",
+    "reading.tolerance",
+    "reading.wavelength",
+    "reading.hand"
    ],
    "subjects": [
     "loss.room",
@@ -2175,9 +2466,25 @@
     "surface.capillarity",
     "kinetics.instant",
     "kinetics.salt_effect",
-    "piston.losses"
+    "piston.losses",
+    "reading.error",
+    "reading.resolution",
+    "reading.lag",
+    "reading.wavelength"
    ],
    "players": [
+    {
+     "id": "reading.tolerance",
+     "knobs": [
+      "reading.tolerance"
+     ]
+    },
+    {
+     "id": "reading.hand",
+     "knobs": [
+      "reading.hand"
+     ]
+    },
     {
      "id": "volume.expansion",
      "knobs": [
@@ -2185,19 +2492,21 @@
      ]
     }
    ],
-   "runs": 26,
+   "runs": 36,
    "items": [
     {
      "label": "the chloride's concentration",
      "unit": "mol/L",
      "error": true,
      "relative": true,
-     "truth": 0.10883638913656235,
-     "tolerance": 0.0010883638913656236,
-     "real": 1.0945499217887567e-05,
-     "ideal": 2.6200273207835356e-05,
+     "truth": 0.10883638913656273,
+     "tolerance": 0.0010883638913656273,
+     "real": 1.0945499217512866e-05,
+     "ideal": -8.525360856462272e-05,
      "shares": [
-      -1.525477398994779e-05
+      0.00011607003740981417,
+      -9.192138672210746e-06,
+      -1.0678790955467865e-05
      ]
     }
    ]
@@ -2227,7 +2536,13 @@
     "surface.capillarity",
     "kinetics.instant",
     "kinetics.salt_effect",
-    "piston.losses"
+    "piston.losses",
+    "reading.error",
+    "reading.resolution",
+    "reading.lag",
+    "reading.tolerance",
+    "reading.wavelength",
+    "reading.hand"
    ],
    "subjects": [],
    "untouched": [
@@ -2251,7 +2566,12 @@
     "surface.capillarity",
     "kinetics.instant",
     "kinetics.salt_effect",
-    "piston.losses"
+    "piston.losses",
+    "reading.error",
+    "reading.lag",
+    "reading.tolerance",
+    "reading.wavelength",
+    "reading.hand"
    ],
    "players": [
     {
@@ -2265,22 +2585,29 @@
      "knobs": [
       "volume.expansion"
      ]
+    },
+    {
+     "id": "reading.resolution",
+     "knobs": [
+      "reading.resolution"
+     ]
     }
    ],
-   "runs": 26,
+   "runs": 35,
    "items": [
     {
      "label": "its hardness, as calcium carbonate",
      "unit": "mg/L",
      "error": true,
      "relative": true,
-     "truth": 319.6138293142229,
-     "tolerance": 9.588414879426688,
-     "real": 2.675970685777088,
-     "ideal": 1.8462223152600359,
+     "truth": 319.61382931422156,
+     "tolerance": 9.588414879426647,
+     "real": 2.675970685778452,
+     "ideal": 1.8439278201232128,
      "shares": [
-      0.8007170740832805,
-      0.02903129643377156
+      0.8227106325649628,
+      0.04738074050180785,
+      -0.03804850741153132
      ]
     }
    ]
@@ -2310,7 +2637,13 @@
     "surface.capillarity",
     "kinetics.instant",
     "kinetics.salt_effect",
-    "piston.losses"
+    "piston.losses",
+    "reading.error",
+    "reading.resolution",
+    "reading.lag",
+    "reading.tolerance",
+    "reading.wavelength",
+    "reading.hand"
    ],
    "subjects": [],
    "untouched": [
@@ -2333,7 +2666,13 @@
     "surface.capillarity",
     "kinetics.instant",
     "kinetics.salt_effect",
-    "piston.losses"
+    "piston.losses",
+    "reading.error",
+    "reading.resolution",
+    "reading.lag",
+    "reading.tolerance",
+    "reading.wavelength",
+    "reading.hand"
    ],
    "players": [
     {
@@ -2355,7 +2694,7 @@
      ]
     }
    ],
-   "runs": 29,
+   "runs": 35,
    "items": [
     {
      "label": "the heat to melt a gram of ice",
@@ -2367,9 +2706,9 @@
      "real": -1.7673034921731414,
      "ideal": -2.518173006985876,
      "shares": [
-      -1.6977077712226865,
-      1.5970195565067606,
-      0.8515577295286599
+      -1.6977077712201094,
+      1.5970195565093377,
+      0.8515577295235062
      ]
     }
    ]
@@ -2408,7 +2747,13 @@
     "surface.capillarity",
     "kinetics.instant",
     "kinetics.salt_effect",
-    "piston.losses"
+    "piston.losses",
+    "reading.error",
+    "reading.resolution",
+    "reading.lag",
+    "reading.tolerance",
+    "reading.wavelength",
+    "reading.hand"
    ],
    "subjects": [
     "loss.room"
@@ -2434,7 +2779,13 @@
     "volume.expansion",
     "surface.capillarity",
     "kinetics.instant",
-    "kinetics.salt_effect"
+    "kinetics.salt_effect",
+    "reading.error",
+    "reading.resolution",
+    "reading.lag",
+    "reading.tolerance",
+    "reading.wavelength",
+    "reading.hand"
    ],
    "players": [
     {
@@ -2444,19 +2795,19 @@
      ]
     }
    ],
-   "runs": 26,
+   "runs": 32,
    "items": [
     {
      "label": "the gas collected",
      "unit": "mL",
      "error": false,
      "relative": false,
-     "truth": 52.72961226265371,
+     "truth": 52.72961208809682,
      "tolerance": 3.0,
-     "real": 52.72961226265371,
-     "ideal": 51.340220992775386,
+     "real": 52.72961208809682,
+     "ideal": 51.34022096543189,
      "shares": [
-      1.389391269878324
+      1.3893911226649323
      ]
     },
     {
@@ -2464,12 +2815,12 @@
      "unit": "L/mol",
      "error": false,
      "relative": false,
-     "truth": 25.04223352595023,
+     "truth": 25.042233443050048,
      "tolerance": 1.2,
-     "real": 25.04223352595023,
-     "ideal": 24.382386826037127,
+     "real": 25.042233443050048,
+     "ideal": 24.38238681305121,
      "shares": [
-      0.6598466999131034
+      0.6598466299988388
      ]
     },
     {
@@ -2477,12 +2828,12 @@
      "unit": "J/(mol K)",
      "error": false,
      "relative": false,
-     "truth": 8.655651755131867,
+     "truth": 8.65565172647807,
      "tolerance": 0.4,
-     "real": 8.655651755131867,
-     "ideal": 8.427580914713326,
+     "real": 8.65565172647807,
+     "ideal": 8.427580910224847,
      "shares": [
-      0.22807084041854075
+      0.22807081625322212
      ]
     }
    ]
@@ -2521,7 +2872,13 @@
     "surface.capillarity",
     "kinetics.instant",
     "kinetics.salt_effect",
-    "piston.losses"
+    "piston.losses",
+    "reading.error",
+    "reading.resolution",
+    "reading.lag",
+    "reading.tolerance",
+    "reading.wavelength",
+    "reading.hand"
    ],
    "subjects": [
     "activity.electrolyte",
@@ -2546,7 +2903,12 @@
     "volume.expansion",
     "surface.capillarity",
     "kinetics.instant",
-    "piston.losses"
+    "piston.losses",
+    "reading.error",
+    "reading.resolution",
+    "reading.lag",
+    "reading.tolerance",
+    "reading.hand"
    ],
    "players": [
     {
@@ -2556,13 +2918,14 @@
      ]
     },
     {
-     "id": "wall.capacity",
+     "id": "the rest",
      "knobs": [
-      "wall.capacity"
+      "wall.capacity",
+      "reading.wavelength"
      ]
     }
    ],
-   "runs": 27,
+   "runs": 34,
    "items": [
     {
      "label": "clock time A",
@@ -2614,10 +2977,10 @@
      "truth": 50.6,
      "tolerance": 7.59,
      "real": -0.9939202478402223,
-     "ideal": -1.3863151108720402,
+     "ideal": -1.0263736013893165,
      "shares": [
-      0.20556738538478214,
-      0.18682747764703578
+      0.20388776419058985,
+      -0.17143441064149556
      ]
     }
    ]
@@ -2647,7 +3010,13 @@
     "surface.capillarity",
     "kinetics.instant",
     "kinetics.salt_effect",
-    "piston.losses"
+    "piston.losses",
+    "reading.error",
+    "reading.resolution",
+    "reading.lag",
+    "reading.tolerance",
+    "reading.wavelength",
+    "reading.hand"
    ],
    "subjects": [],
    "untouched": [
@@ -2672,7 +3041,13 @@
     "surface.capillarity",
     "kinetics.instant",
     "kinetics.salt_effect",
-    "piston.losses"
+    "piston.losses",
+    "reading.error",
+    "reading.resolution",
+    "reading.lag",
+    "reading.tolerance",
+    "reading.wavelength",
+    "reading.hand"
    ],
    "players": [
     {
@@ -2682,16 +3057,16 @@
      ]
     }
    ],
-   "runs": 25,
+   "runs": 31,
    "items": [
     {
      "label": "Kc of FeSCN2+",
      "unit": "L/mol",
      "error": false,
      "relative": true,
-     "truth": 154.58731331517794,
-     "tolerance": 18.550477597821352,
-     "real": 154.58731331517794,
+     "truth": 154.58731331517797,
+     "tolerance": 18.550477597821356,
+     "real": 154.58731331517797,
      "ideal": 1316.12386421757,
      "shares": [
       -1161.536550902392
@@ -2724,7 +3099,13 @@
     "surface.capillarity",
     "kinetics.instant",
     "kinetics.salt_effect",
-    "piston.losses"
+    "piston.losses",
+    "reading.error",
+    "reading.resolution",
+    "reading.lag",
+    "reading.tolerance",
+    "reading.wavelength",
+    "reading.hand"
    ],
    "subjects": [],
    "untouched": [],
@@ -2753,13 +3134,14 @@
      ]
     },
     {
-     "id": "model",
+     "id": "readings",
      "knobs": [
-      "activity.electrolyte",
-      "activity.liquids",
-      "activity.born",
-      "volume.expansion",
-      "surface.capillarity"
+      "reading.error",
+      "reading.resolution",
+      "reading.lag",
+      "reading.tolerance",
+      "reading.wavelength",
+      "reading.hand"
      ]
     },
     {
@@ -2769,6 +3151,11 @@
       "exchange.buoyancy",
       "mixing.column",
       "mixing.settling",
+      "activity.electrolyte",
+      "activity.liquids",
+      "activity.born",
+      "volume.expansion",
+      "surface.capillarity",
       "piston.losses"
      ]
     }
@@ -2783,12 +3170,12 @@
      "truth": 0.04124753124028052,
      "tolerance": 0.0008249506248056104,
      "real": 0.04124753124028052,
-     "ideal": 0.02395345360049894,
+     "ideal": 0.023953478369704465,
      "shares": [
-      -3.03902622600614e-07,
+      -4.0399205818627176e-07,
       -0.0,
-      0.01728361099426532,
-      1.0770548138863802e-05
+      2.2453691477889817e-07,
+      0.01729423232571946
      ]
     },
     {
@@ -2799,12 +3186,12 @@
      "truth": 0.03221948277110658,
      "tolerance": 0.0006443896554221317,
      "real": 0.03221948277110658,
-     "ideal": 0.008121490885453709,
+     "ideal": 0.008121405849013115,
      "shares": [
-      -4.3688301549788666e-07,
+      -5.733871267362897e-07,
       -0.0,
-      0.02408172185281978,
-      1.670691584858882e-05
+      3.2378739541049488e-06,
+      0.024095412435266098
      ]
     }
    ]
@@ -2853,7 +3240,13 @@
     "surface.capillarity",
     "kinetics.instant",
     "kinetics.salt_effect",
-    "piston.losses"
+    "piston.losses",
+    "reading.error",
+    "reading.resolution",
+    "reading.lag",
+    "reading.tolerance",
+    "reading.wavelength",
+    "reading.hand"
    ],
    "subjects": [
     "loss.room",
@@ -2861,7 +3254,7 @@
    ],
    "untouched": [],
    "players": [],
-   "runs": 48,
+   "runs": 60,
    "items": []
   },
   "manometer": {
@@ -2889,7 +3282,13 @@
     "surface.capillarity",
     "kinetics.instant",
     "kinetics.salt_effect",
-    "piston.losses"
+    "piston.losses",
+    "reading.error",
+    "reading.resolution",
+    "reading.lag",
+    "reading.tolerance",
+    "reading.wavelength",
+    "reading.hand"
    ],
    "subjects": [],
    "untouched": [
@@ -2912,7 +3311,13 @@
     "surface.capillarity",
     "kinetics.instant",
     "kinetics.salt_effect",
-    "piston.losses"
+    "piston.losses",
+    "reading.error",
+    "reading.resolution",
+    "reading.lag",
+    "reading.tolerance",
+    "reading.wavelength",
+    "reading.hand"
    ],
    "players": [
     {
@@ -2934,7 +3339,7 @@
      ]
     }
    ],
-   "runs": 29,
+   "runs": 35,
    "items": [
     {
      "label": "the open leg's mercury over the flask's",
@@ -3002,7 +3407,13 @@
     "surface.capillarity",
     "kinetics.instant",
     "kinetics.salt_effect",
-    "piston.losses"
+    "piston.losses",
+    "reading.error",
+    "reading.resolution",
+    "reading.lag",
+    "reading.tolerance",
+    "reading.wavelength",
+    "reading.hand"
    ],
    "subjects": [
     "activity.liquids"
@@ -3024,7 +3435,13 @@
     "surface.capillarity",
     "kinetics.instant",
     "kinetics.salt_effect",
-    "piston.losses"
+    "piston.losses",
+    "reading.error",
+    "reading.resolution",
+    "reading.lag",
+    "reading.tolerance",
+    "reading.wavelength",
+    "reading.hand"
    ],
    "players": [
     {
@@ -3058,7 +3475,7 @@
      ]
     }
    ],
-   "runs": 52,
+   "runs": 58,
    "items": [
     {
      "label": "ethanol's boiling point",
@@ -3070,11 +3487,11 @@
      "real": -0.2958152928957105,
      "ideal": -0.005549120414841013,
      "shares": [
-      -0.2888206996602757,
-      0.007156681197852774,
-      0.013084346053386754,
-      -0.019699832005384603,
-      -0.001986668066448755
+      -0.28882069965251655,
+      0.007156681166816267,
+      0.01308434606114588,
+      -0.019699831997625476,
+      -0.0019866680586896283
      ]
     },
     {
@@ -3087,11 +3504,11 @@
      "real": -0.38159272046736703,
      "ideal": -0.2368537638408128,
      "shares": [
-      -0.19064573939548096,
-      0.02754698602084886,
-      0.007869153399697855,
-      0.0017443951765888721,
-      0.008746248171791158
+      -0.1906457395719362,
+      0.027546981432946416,
+      0.00786915322324262,
+      0.0017443962695371813,
+      0.008746252019655763
      ]
     },
     {
@@ -3101,14 +3518,14 @@
      "relative": false,
      "truth": 86.6,
      "tolerance": 1.0,
-     "real": -0.12742295529224634,
-     "ideal": 0.16533814219295095,
+     "real": -0.127422955390756,
+     "ideal": 0.1653381988949434,
      "shares": [
-      -0.24894357189940028,
-      -0.025685411796802296,
-      -0.007970651845603053,
-      -0.011971604758748335,
-      0.0018101428153566232
+      -0.248943579510537,
+      -0.025685417512845754,
+      -0.007970664598913877,
+      -0.011971615323222785,
+      0.0018101226598200059
      ]
     }
    ]
@@ -3138,7 +3555,13 @@
     "surface.capillarity",
     "kinetics.instant",
     "kinetics.salt_effect",
-    "piston.losses"
+    "piston.losses",
+    "reading.error",
+    "reading.resolution",
+    "reading.lag",
+    "reading.tolerance",
+    "reading.wavelength",
+    "reading.hand"
    ],
    "subjects": [],
    "untouched": [
@@ -3160,7 +3583,13 @@
     "volume.expansion",
     "surface.capillarity",
     "kinetics.instant",
-    "kinetics.salt_effect"
+    "kinetics.salt_effect",
+    "reading.error",
+    "reading.resolution",
+    "reading.lag",
+    "reading.tolerance",
+    "reading.wavelength",
+    "reading.hand"
    ],
    "players": [
     {
@@ -3188,22 +3617,22 @@
      ]
     }
    ],
-   "runs": 36,
+   "runs": 42,
    "items": [
     {
      "label": "the gas collected",
      "unit": "mL",
      "error": false,
      "relative": false,
-     "truth": 53.61633687989175,
+     "truth": 53.61633664656655,
      "tolerance": 2.0,
-     "real": 53.61633687989175,
+     "real": 53.61633664656655,
      "ideal": 56.198553998930166,
      "shares": [
-      -1.3770532791621086,
-      -0.9637345438047973,
-      0.03882038238772149,
-      -0.2802496784592338
+      -1.3770499549856752,
+      -0.9637311655911567,
+      0.03881691279838802,
+      -0.28025314458517
      ]
     },
     {
@@ -3211,15 +3640,15 @@
      "unit": "L/mol",
      "error": false,
      "relative": false,
-     "truth": 23.713550145905238,
+     "truth": 23.713550042709663,
      "tolerance": 1.0,
-     "real": 23.713550145905238,
+     "real": 23.713550042709663,
      "ideal": 24.855618752291093,
      "shares": [
-      -0.6090461208147324,
-      -0.42624261114763284,
-      0.017169563196693122,
-      -0.12394943762018329
+      -0.6090446505907451,
+      -0.4262411170239533,
+      0.017168028659172364,
+      -0.12395097062590417
      ]
     }
    ]
@@ -3249,7 +3678,13 @@
     "surface.capillarity",
     "kinetics.instant",
     "kinetics.salt_effect",
-    "piston.losses"
+    "piston.losses",
+    "reading.error",
+    "reading.resolution",
+    "reading.lag",
+    "reading.tolerance",
+    "reading.wavelength",
+    "reading.hand"
    ],
    "subjects": [],
    "untouched": [
@@ -3271,7 +3706,13 @@
     "surface.capillarity",
     "kinetics.instant",
     "kinetics.salt_effect",
-    "piston.losses"
+    "piston.losses",
+    "reading.error",
+    "reading.resolution",
+    "reading.lag",
+    "reading.tolerance",
+    "reading.wavelength",
+    "reading.hand"
    ],
    "players": [
     {
@@ -3299,7 +3740,7 @@
      ]
     }
    ],
-   "runs": 36,
+   "runs": 42,
    "items": [
     {
      "label": "the water boils at",
@@ -3311,10 +3752,10 @@
      "real": 89.72341390919445,
      "ideal": 89.7539951939761,
      "shares": [
-      -0.08040994758564561,
-      -0.08401037440494008,
-      0.1508052788525494,
-      -0.016966241643610637
+      -0.08040994863486142,
+      -0.08401037238937667,
+      0.15080527869704474,
+      -0.016966242454453585
      ]
     }
    ]
@@ -3344,7 +3785,13 @@
     "surface.capillarity",
     "kinetics.instant",
     "kinetics.salt_effect",
-    "piston.losses"
+    "piston.losses",
+    "reading.error",
+    "reading.resolution",
+    "reading.lag",
+    "reading.tolerance",
+    "reading.wavelength",
+    "reading.hand"
    ],
    "subjects": [
     "activity.electrolyte"
@@ -3369,7 +3816,13 @@
     "surface.capillarity",
     "kinetics.instant",
     "kinetics.salt_effect",
-    "piston.losses"
+    "piston.losses",
+    "reading.error",
+    "reading.resolution",
+    "reading.lag",
+    "reading.tolerance",
+    "reading.wavelength",
+    "reading.hand"
    ],
    "players": [
     {
@@ -3385,7 +3838,7 @@
      ]
     }
    ],
-   "runs": 27,
+   "runs": 33,
    "items": [
     {
      "label": "the heat of neutralisation, for each mole of water",
@@ -3394,11 +3847,11 @@
      "relative": true,
      "truth": -62.0,
      "tolerance": 9.299999999999999,
-     "real": -1.5438993571327302,
-     "ideal": -2.433859705318355,
+     "real": -1.543899357116679,
+     "ideal": -2.433859705280099,
      "shares": [
-      0.9831694225151182,
-      -0.09320907432949355
+      0.9831694225042966,
+      -0.09320907434087644
      ]
     }
    ]
@@ -3437,7 +3890,13 @@
     "surface.capillarity",
     "kinetics.instant",
     "kinetics.salt_effect",
-    "piston.losses"
+    "piston.losses",
+    "reading.error",
+    "reading.resolution",
+    "reading.lag",
+    "reading.tolerance",
+    "reading.wavelength",
+    "reading.hand"
    ],
    "subjects": [],
    "untouched": [
@@ -3459,7 +3918,12 @@
     "activity.born",
     "volume.expansion",
     "surface.capillarity",
-    "kinetics.instant"
+    "kinetics.instant",
+    "reading.error",
+    "reading.lag",
+    "reading.tolerance",
+    "reading.wavelength",
+    "reading.hand"
    ],
    "players": [
     {
@@ -3485,9 +3949,15 @@
      "knobs": [
       "piston.losses"
      ]
+    },
+    {
+     "id": "reading.resolution",
+     "knobs": [
+      "reading.resolution"
+     ]
     }
    ],
-   "runs": 36,
+   "runs": 57,
    "items": [
     {
      "label": "the initial rate with the 0.5 M iodide",
@@ -3497,12 +3967,13 @@
      "truth": 0.3,
      "tolerance": 0.045,
      "real": -0.0016483516483516425,
-     "ideal": 0.0077740955367217035,
+     "ideal": 0.0033246090296411013,
      "shares": [
-      -0.018441142110720544,
-      0.008131679518118143,
-      0.008131679518118143,
-      -0.007244664110589086
+      -0.017928677278789502,
+      0.008553401710223089,
+      0.008485403224194627,
+      -0.004674835035146819,
+      0.0005917467015258639
      ]
     },
     {
@@ -3513,12 +3984,13 @@
      "truth": 0.143,
      "tolerance": 0.021449999999999997,
      "real": 0.0004065934065934085,
-     "ideal": 0.011395604395604414,
+     "ideal": 0.008716322974807011,
      "shares": [
-      -0.010073260073260083,
-      -0.00018315018315018716,
-      -0.00018315018315018716,
-      -0.0005494505494505474
+      -0.008681775126937631,
+      0.0006253557108004672,
+      0.0006337742486009435,
+      -0.001490773228291693,
+      0.00060368882761431
      ]
     }
    ]
@@ -3534,7 +4006,6 @@
   },
   "prepare": {
    "against": "textbook",
-   "unmeasured": "no item of its report moves with its reasons",
    "reasons": [
     "loss.room",
     "stir.heat",
@@ -3558,15 +4029,76 @@
     "surface.capillarity",
     "kinetics.instant",
     "kinetics.salt_effect",
-    "piston.losses"
+    "piston.losses",
+    "reading.error",
+    "reading.resolution",
+    "reading.lag",
+    "reading.tolerance",
+    "reading.wavelength",
+    "reading.hand"
    ],
    "subjects": [
     "activity.electrolyte"
    ],
-   "untouched": [],
-   "players": [],
-   "runs": 26,
-   "items": []
+   "untouched": [
+    "loss.room",
+    "stir.heat",
+    "exchange.diffusion",
+    "exchange.buoyancy",
+    "kinetics.transport",
+    "kinetics.nucleation",
+    "kinetics.secondary",
+    "kinetics.bubbling",
+    "mixing.column",
+    "mixing.settling",
+    "wall.capacity",
+    "boil.floor",
+    "probe.capacity",
+    "burner.losses",
+    "burner.exhaust",
+    "activity.liquids",
+    "activity.born",
+    "volume.expansion",
+    "surface.capillarity",
+    "kinetics.instant",
+    "kinetics.salt_effect",
+    "piston.losses",
+    "reading.error",
+    "reading.resolution",
+    "reading.lag",
+    "reading.wavelength"
+   ],
+   "players": [
+    {
+     "id": "reading.hand",
+     "knobs": [
+      "reading.hand"
+     ]
+    },
+    {
+     "id": "reading.tolerance",
+     "knobs": [
+      "reading.tolerance"
+     ]
+    }
+   ],
+   "runs": 33,
+   "items": [
+    {
+     "label": "the concentration you made",
+     "unit": "mol/L",
+     "error": false,
+     "relative": true,
+     "truth": 0.048501076382423305,
+     "tolerance": 0.00048501076382423305,
+     "real": 0.048501076382423305,
+     "ideal": 0.05006145432542617,
+     "shares": [
+      -0.0015692551003991667,
+      8.877157396301738e-06
+     ]
+    }
+   ]
   },
   "prism": {
    "unmeasured": "it has no tutorial to play",
@@ -3588,6 +4120,7 @@
   },
   "quota": {
    "against": "textbook",
+   "unmeasured": "with loss.room, stir.heat, exchange.diffusion, kinetics.transport, wall.capacity, boil.floor, volume.expansion off, it does not play: waited too long on step 10 (Until the crop has grown) [open: crystals growing, now 0.000 g]",
    "reasons": [
     "loss.room",
     "stir.heat",
@@ -3611,11 +4144,15 @@
     "surface.capillarity",
     "kinetics.instant",
     "kinetics.salt_effect",
-    "piston.losses"
+    "piston.losses",
+    "reading.error",
+    "reading.resolution",
+    "reading.lag",
+    "reading.tolerance",
+    "reading.wavelength",
+    "reading.hand"
    ],
-   "subjects": [
-    "loss.room"
-   ],
+   "subjects": [],
    "untouched": [
     "exchange.buoyancy",
     "kinetics.bubbling",
@@ -3628,89 +4165,16 @@
     "activity.born",
     "surface.capillarity",
     "kinetics.salt_effect",
-    "piston.losses"
+    "piston.losses",
+    "reading.error",
+    "reading.resolution",
+    "reading.lag",
+    "reading.tolerance",
+    "reading.wavelength"
    ],
-   "players": [
-    {
-     "id": "activity.electrolyte",
-     "knobs": [
-      "activity.electrolyte"
-     ]
-    },
-    {
-     "id": "kinetics.nucleation",
-     "knobs": [
-      "kinetics.nucleation"
-     ]
-    },
-    {
-     "id": "kinetics.secondary",
-     "knobs": [
-      "kinetics.secondary"
-     ]
-    },
-    {
-     "id": "kinetics.transport",
-     "knobs": [
-      "kinetics.transport"
-     ]
-    },
-    {
-     "id": "kinetics.instant",
-     "knobs": [
-      "kinetics.instant"
-     ]
-    },
-    {
-     "id": "the rest",
-     "knobs": [
-      "stir.heat",
-      "exchange.diffusion",
-      "wall.capacity",
-      "boil.floor",
-      "volume.expansion"
-     ]
-    }
-   ],
-   "runs": 106,
-   "items": [
-    {
-     "label": "the crystals you handed in",
-     "unit": "g",
-     "error": false,
-     "relative": true,
-     "truth": 2.525383245861496,
-     "tolerance": 0.050507664917229925,
-     "real": 2.525383245861496,
-     "ideal": 2.9045502066495965,
-     "shares": [
-      -0.4204270828639085,
-      -0.014217985669073818,
-      0.011143958579241699,
-      -0.009656701925673519,
-      0.004933299527211601,
-      0.04905755156410232
-     ]
-    },
-    {
-     "label": "the share of the copper that crystallized",
-     "unit": "%",
-     "error": false,
-     "relative": false,
-     "truth": 60.01028732589277,
-     "tolerance": 3.0,
-     "real": 60.01028732589277,
-     "ideal": 70.74257138926178,
-     "shares": [
-      -10.79741969239564,
-      -0.3515831050829718,
-      0.2650375504868107,
-      -0.22753956513247867,
-      -0.6286384833833982,
-      1.0078592321386644
-     ]
-    }
-   ]
+   "players": [],
+   "runs": 89,
+   "items": []
   },
   "rate": {
    "unmeasured": "no item of its report is a number of the real lab",
@@ -3747,14 +4211,20 @@
     "surface.capillarity",
     "kinetics.instant",
     "kinetics.salt_effect",
-    "piston.losses"
+    "piston.losses",
+    "reading.error",
+    "reading.resolution",
+    "reading.lag",
+    "reading.tolerance",
+    "reading.wavelength",
+    "reading.hand"
    ],
    "subjects": [
     "kinetics.instant"
    ],
    "untouched": [],
    "players": [],
-   "runs": 26,
+   "runs": 32,
    "items": []
   },
   "redox_titration": {
@@ -3783,12 +4253,18 @@
     "surface.capillarity",
     "kinetics.instant",
     "kinetics.salt_effect",
-    "piston.losses"
+    "piston.losses",
+    "reading.error",
+    "reading.resolution",
+    "reading.lag",
+    "reading.tolerance",
+    "reading.wavelength",
+    "reading.hand"
    ],
    "subjects": [],
    "untouched": [],
    "players": [],
-   "runs": 25,
+   "runs": 31,
    "items": []
   },
   "round_flask": {
@@ -3834,7 +4310,13 @@
     "surface.capillarity",
     "kinetics.instant",
     "kinetics.salt_effect",
-    "piston.losses"
+    "piston.losses",
+    "reading.error",
+    "reading.resolution",
+    "reading.lag",
+    "reading.tolerance",
+    "reading.wavelength",
+    "reading.hand"
    ],
    "subjects": [
     "activity.electrolyte",
@@ -3859,7 +4341,13 @@
     "volume.expansion",
     "surface.capillarity",
     "kinetics.salt_effect",
-    "piston.losses"
+    "piston.losses",
+    "reading.error",
+    "reading.resolution",
+    "reading.lag",
+    "reading.tolerance",
+    "reading.wavelength",
+    "reading.hand"
    ],
    "players": [
     {
@@ -3875,7 +4363,7 @@
      ]
     }
    ],
-   "runs": 27,
+   "runs": 33,
    "items": [
     {
      "label": "the crystals in the stirred beaker",
@@ -3918,7 +4406,13 @@
     "surface.capillarity",
     "kinetics.instant",
     "kinetics.salt_effect",
-    "piston.losses"
+    "piston.losses",
+    "reading.error",
+    "reading.resolution",
+    "reading.lag",
+    "reading.tolerance",
+    "reading.wavelength",
+    "reading.hand"
    ],
    "subjects": [
     "activity.electrolyte"
@@ -3943,7 +4437,13 @@
     "surface.capillarity",
     "kinetics.instant",
     "kinetics.salt_effect",
-    "piston.losses"
+    "piston.losses",
+    "reading.error",
+    "reading.resolution",
+    "reading.lag",
+    "reading.tolerance",
+    "reading.wavelength",
+    "reading.hand"
    ],
    "players": [
     {
@@ -3959,7 +4459,7 @@
      ]
     }
    ],
-   "runs": 27,
+   "runs": 33,
    "items": [
     {
      "label": "the copper oxide in the mixture",
@@ -4021,7 +4521,13 @@
     "surface.capillarity",
     "kinetics.instant",
     "kinetics.salt_effect",
-    "piston.losses"
+    "piston.losses",
+    "reading.error",
+    "reading.resolution",
+    "reading.lag",
+    "reading.tolerance",
+    "reading.wavelength",
+    "reading.hand"
    ],
    "subjects": [],
    "untouched": [],
@@ -4054,7 +4560,13 @@
     "surface.capillarity",
     "kinetics.instant",
     "kinetics.salt_effect",
-    "piston.losses"
+    "piston.losses",
+    "reading.error",
+    "reading.resolution",
+    "reading.lag",
+    "reading.tolerance",
+    "reading.wavelength",
+    "reading.hand"
    ],
    "subjects": [
     "activity.electrolyte",
@@ -4080,7 +4592,13 @@
     "volume.expansion",
     "surface.capillarity",
     "kinetics.salt_effect",
-    "piston.losses"
+    "piston.losses",
+    "reading.error",
+    "reading.resolution",
+    "reading.lag",
+    "reading.tolerance",
+    "reading.wavelength",
+    "reading.hand"
    ],
    "players": [
     {
@@ -4090,7 +4608,7 @@
      ]
     }
    ],
-   "runs": 26,
+   "runs": 32,
    "items": [
     {
      "label": "the white salt's heat of solution",
@@ -4099,10 +4617,10 @@
      "relative": true,
      "truth": -64.59,
      "tolerance": 22.6065,
-     "real": 4.581121431092747,
-     "ideal": 1.9772288966068814,
+     "real": 4.581121431054825,
+     "ideal": 1.9772288966324822,
      "shares": [
-      2.6038925344858654
+      2.603892534422343
      ]
     },
     {
@@ -4145,7 +4663,13 @@
     "surface.capillarity",
     "kinetics.instant",
     "kinetics.salt_effect",
-    "piston.losses"
+    "piston.losses",
+    "reading.error",
+    "reading.resolution",
+    "reading.lag",
+    "reading.tolerance",
+    "reading.wavelength",
+    "reading.hand"
    ],
    "subjects": [],
    "untouched": [
@@ -4167,9 +4691,29 @@
     "surface.capillarity",
     "kinetics.instant",
     "kinetics.salt_effect",
-    "piston.losses"
+    "piston.losses",
+    "reading.tolerance",
+    "reading.wavelength"
    ],
    "players": [
+    {
+     "id": "reading.hand",
+     "knobs": [
+      "reading.hand"
+     ]
+    },
+    {
+     "id": "reading.lag",
+     "knobs": [
+      "reading.lag"
+     ]
+    },
+    {
+     "id": "reading.resolution",
+     "knobs": [
+      "reading.resolution"
+     ]
+    },
     {
      "id": "exchange.diffusion",
      "knobs": [
@@ -4177,26 +4721,40 @@
      ]
     },
     {
-     "id": "volume.expansion",
+     "id": "reading.error",
      "knobs": [
+      "reading.error"
+     ]
+    },
+    {
+     "id": "the rest",
+     "knobs": [
+      "loss.room",
+      "wall.capacity",
       "volume.expansion"
-     ]
-    },
-    {
-     "id": "loss.room",
-     "knobs": [
-      "loss.room"
-     ]
-    },
-    {
-     "id": "wall.capacity",
-     "knobs": [
-      "wall.capacity"
      ]
     }
    ],
-   "runs": 36,
+   "runs": 89,
    "items": [
+    {
+     "label": "the metal's mass",
+     "unit": "g",
+     "error": true,
+     "relative": false,
+     "truth": 29.999999996426226,
+     "tolerance": 0.03,
+     "real": 3.5737741654884303e-09,
+     "ideal": -0.008797394804815895,
+     "shares": [
+      -1.1284283137532233e-10,
+      -1.1586559859703507e-10,
+      0.008668335556378184,
+      1.8744438297820428e-09,
+      0.0001290623868565414,
+      -1.2103800628437965e-09
+     ]
+    },
     {
      "label": "the metal's specific heat",
      "unit": "J/g K",
@@ -4205,12 +4763,14 @@
      "truth": 0.8968942257801498,
      "tolerance": 0.17937884515602998,
      "real": 0.07379625858948213,
-     "ideal": 0.0734914175951853,
+     "ideal": 0.003623844848113844,
      "shares": [
-      -0.009646944715547454,
-      0.009794447414237637,
-      -0.015319883857141513,
-      0.015477222152748169
+      0.06022732631074018,
+      -0.022383315663566765,
+      -0.0004433563037707514,
+      -0.00688727053227471,
+      0.009163373740502214,
+      0.030495656189738124
      ]
     }
    ]
@@ -4241,12 +4801,18 @@
     "surface.capillarity",
     "kinetics.instant",
     "kinetics.salt_effect",
-    "piston.losses"
+    "piston.losses",
+    "reading.error",
+    "reading.resolution",
+    "reading.lag",
+    "reading.tolerance",
+    "reading.wavelength",
+    "reading.hand"
    ],
    "subjects": [],
    "untouched": [],
    "players": [],
-   "runs": 25,
+   "runs": 31,
    "items": []
   },
   "standard": {
@@ -4283,7 +4849,13 @@
     "surface.capillarity",
     "kinetics.instant",
     "kinetics.salt_effect",
-    "piston.losses"
+    "piston.losses",
+    "reading.error",
+    "reading.resolution",
+    "reading.lag",
+    "reading.tolerance",
+    "reading.wavelength",
+    "reading.hand"
    ],
    "subjects": [],
    "untouched": [
@@ -4307,13 +4879,34 @@
     "surface.capillarity",
     "kinetics.instant",
     "kinetics.salt_effect",
-    "piston.losses"
+    "piston.losses",
+    "reading.error",
+    "reading.lag",
+    "reading.wavelength"
    ],
    "players": [
+    {
+     "id": "reading.hand",
+     "knobs": [
+      "reading.hand"
+     ]
+    },
     {
      "id": "volume.expansion",
      "knobs": [
       "volume.expansion"
+     ]
+    },
+    {
+     "id": "reading.tolerance",
+     "knobs": [
+      "reading.tolerance"
+     ]
+    },
+    {
+     "id": "reading.resolution",
+     "knobs": [
+      "reading.resolution"
      ]
     },
     {
@@ -4323,20 +4916,23 @@
      ]
     }
    ],
-   "runs": 26,
+   "runs": 57,
    "items": [
     {
      "label": "the base's concentration",
      "unit": "mol/L",
      "error": true,
      "relative": true,
-     "truth": 0.10027526572493337,
-     "tolerance": 0.0010027526572493337,
-     "real": -0.0005350494685728568,
-     "ideal": -0.0003927218478947808,
+     "truth": 0.10027526572493342,
+     "tolerance": 0.0010027526572493342,
+     "real": -0.0005350494685729124,
+     "ideal": -0.0003654925793972752,
      "shares": [
-      -0.00015481390429120806,
-      1.2486283613132032e-05
+      -4.659407222488999e-05,
+      -6.97809390763212e-05,
+      -5.949474564916092e-05,
+      -4.151036850343302e-06,
+      1.0463904625078225e-05
      ]
     }
    ]
@@ -4366,7 +4962,13 @@
     "surface.capillarity",
     "kinetics.instant",
     "kinetics.salt_effect",
-    "piston.losses"
+    "piston.losses",
+    "reading.error",
+    "reading.resolution",
+    "reading.lag",
+    "reading.tolerance",
+    "reading.wavelength",
+    "reading.hand"
    ],
    "subjects": [
     "loss.room",
@@ -4393,21 +4995,41 @@
     "surface.capillarity",
     "kinetics.instant",
     "kinetics.salt_effect",
-    "piston.losses"
+    "piston.losses",
+    "reading.error",
+    "reading.lag",
+    "reading.wavelength",
+    "reading.hand"
    ],
-   "players": [],
-   "runs": 26,
+   "players": [
+    {
+     "id": "reading.tolerance",
+     "knobs": [
+      "reading.tolerance"
+     ]
+    },
+    {
+     "id": "reading.resolution",
+     "knobs": [
+      "reading.resolution"
+     ]
+    }
+   ],
+   "runs": 33,
    "items": [
     {
      "label": "the sulfate's concentration",
      "unit": "mol/L",
      "error": true,
      "relative": true,
-     "truth": 0.04204931259931304,
-     "tolerance": 0.00042049312599313045,
-     "real": -8.094038106420953e-06,
-     "ideal": -8.094038106420953e-06,
-     "shares": []
+     "truth": 0.04204931259933403,
+     "tolerance": 0.00042049312599334035,
+     "real": -8.094038127411107e-06,
+     "ideal": -6.12527071570737e-05,
+     "shares": [
+      4.917522538351246e-05,
+      3.9834436461501366e-06
+     ]
     }
    ]
   },
@@ -4445,7 +5067,13 @@
     "surface.capillarity",
     "kinetics.instant",
     "kinetics.salt_effect",
-    "piston.losses"
+    "piston.losses",
+    "reading.error",
+    "reading.resolution",
+    "reading.lag",
+    "reading.tolerance",
+    "reading.wavelength",
+    "reading.hand"
    ],
    "subjects": [
     "probe.capacity",
@@ -4471,7 +5099,13 @@
     "surface.capillarity",
     "kinetics.instant",
     "kinetics.salt_effect",
-    "piston.losses"
+    "piston.losses",
+    "reading.error",
+    "reading.resolution",
+    "reading.lag",
+    "reading.tolerance",
+    "reading.wavelength",
+    "reading.hand"
    ],
    "players": [
     {
@@ -4481,7 +5115,7 @@
      ]
     }
    ],
-   "runs": 26,
+   "runs": 32,
    "items": [
     {
      "label": "in the ice water it comes to read",
@@ -4555,7 +5189,13 @@
     "surface.capillarity",
     "kinetics.instant",
     "kinetics.salt_effect",
-    "piston.losses"
+    "piston.losses",
+    "reading.error",
+    "reading.resolution",
+    "reading.lag",
+    "reading.tolerance",
+    "reading.wavelength",
+    "reading.hand"
    ],
    "subjects": [],
    "untouched": [
@@ -4576,9 +5216,19 @@
     "surface.capillarity",
     "kinetics.instant",
     "kinetics.salt_effect",
-    "piston.losses"
+    "piston.losses",
+    "reading.error",
+    "reading.resolution",
+    "reading.lag",
+    "reading.wavelength"
    ],
    "players": [
+    {
+     "id": "reading.tolerance",
+     "knobs": [
+      "reading.tolerance"
+     ]
+    },
     {
      "id": "volume.expansion",
      "knobs": [
@@ -4592,25 +5242,26 @@
      ]
     },
     {
+     "id": "reading.hand",
+     "knobs": [
+      "reading.hand"
+     ]
+    },
+    {
      "id": "activity.electrolyte",
      "knobs": [
       "activity.electrolyte"
      ]
     },
     {
-     "id": "loss.room",
+     "id": "the rest",
      "knobs": [
-      "loss.room"
-     ]
-    },
-    {
-     "id": "exchange.diffusion",
-     "knobs": [
+      "loss.room",
       "exchange.diffusion"
      ]
     }
    ],
-   "runs": 51,
+   "runs": 89,
    "items": [
     {
      "label": "the base run in",
@@ -4620,13 +5271,14 @@
      "truth": 2.592174392,
      "tolerance": 0.05,
      "real": 0.007825608000000095,
-     "ideal": 0.009836095999999905,
+     "ideal": 0.010435098000000309,
      "shares": [
-      -0.0019270508333332883,
-      -0.0008333335000000627,
-      0.0004999941666668025,
-      0.00033333333333319297,
-      -8.343116666645521e-05
+      -0.0014665977333333739,
+      -0.001892789000000013,
+      -0.00011666673333340742,
+      0.0006000051000000599,
+      -5.5666667275997405e-09,
+      0.00026656393333324884
      ]
     },
     {
@@ -4637,13 +5289,14 @@
      "truth": 0.051843487839999994,
      "tolerance": 0.001,
      "real": 0.00015651216000001078,
-     "ideal": 0.00019672192000000366,
+     "ideal": 0.00020870196000000868,
      "shares": [
-      -3.854101666666438e-05,
-      -1.666666999999925e-05,
-      9.999883333334027e-06,
-      6.6666666666661635e-06,
-      -1.6686233333294385e-06
+      -2.9331954666666474e-05,
+      -3.785577999999915e-05,
+      -2.333334666665988e-06,
+      1.2000101999999737e-05,
+      -1.1133333329306669e-10,
+      5.331278666667258e-06
      ]
     }
    ]
@@ -4673,7 +5326,13 @@
     "surface.capillarity",
     "kinetics.instant",
     "kinetics.salt_effect",
-    "piston.losses"
+    "piston.losses",
+    "reading.error",
+    "reading.resolution",
+    "reading.lag",
+    "reading.tolerance",
+    "reading.wavelength",
+    "reading.hand"
    ],
    "subjects": [],
    "untouched": [
@@ -4698,29 +5357,53 @@
     "surface.capillarity",
     "kinetics.instant",
     "kinetics.salt_effect",
-    "piston.losses"
+    "piston.losses",
+    "reading.error",
+    "reading.lag",
+    "reading.wavelength"
    ],
    "players": [
+    {
+     "id": "reading.hand",
+     "knobs": [
+      "reading.hand"
+     ]
+    },
     {
      "id": "volume.expansion",
      "knobs": [
       "volume.expansion"
      ]
+    },
+    {
+     "id": "reading.tolerance",
+     "knobs": [
+      "reading.tolerance"
+     ]
+    },
+    {
+     "id": "reading.resolution",
+     "knobs": [
+      "reading.resolution"
+     ]
     }
    ],
-   "runs": 25,
+   "runs": 42,
    "items": [
     {
      "label": "the end point",
      "unit": "mL of base",
      "error": true,
      "relative": false,
-     "truth": 23.02737379850548,
+     "truth": 23.027373798505565,
      "tolerance": 0.4,
-     "real": 0.05762620149452147,
-     "ideal": 0.08762589032433965,
+     "real": 0.0576262014944362,
+     "ideal": 0.032513748297127165,
      "shares": [
-      -0.029999688829818183
+      0.05000900851667497,
+      -0.012693731228555253,
+      -0.00787987714890459,
+      -0.004322946941906084
      ]
     },
     {
@@ -4728,12 +5411,15 @@
      "unit": "mol/L",
      "error": true,
      "relative": true,
-     "truth": 0.04600273979971424,
-     "tolerance": 0.0013800821939914272,
-     "real": 0.0001672602002857626,
-     "ideal": 0.0002807056248816317,
+     "truth": 0.0460027397997142,
+     "tolerance": 0.001380082193991426,
+     "real": 0.00016726020028580424,
+     "ideal": 0.00014020772991185648,
      "shares": [
-      -0.00011344542459586909
+      9.994495595401151e-05,
+      -7.883186409055401e-05,
+      1.4585272394306011e-05,
+      -8.645893883815757e-06
      ]
     }
    ]
@@ -4763,7 +5449,13 @@
     "surface.capillarity",
     "kinetics.instant",
     "kinetics.salt_effect",
-    "piston.losses"
+    "piston.losses",
+    "reading.error",
+    "reading.resolution",
+    "reading.lag",
+    "reading.tolerance",
+    "reading.wavelength",
+    "reading.hand"
    ],
    "subjects": [
     "loss.room"
@@ -4787,7 +5479,13 @@
     "activity.born",
     "kinetics.instant",
     "kinetics.salt_effect",
-    "piston.losses"
+    "piston.losses",
+    "reading.error",
+    "reading.resolution",
+    "reading.lag",
+    "reading.tolerance",
+    "reading.wavelength",
+    "reading.hand"
    ],
    "players": [
     {
@@ -4809,7 +5507,7 @@
      ]
     }
    ],
-   "runs": 52,
+   "runs": 64,
    "items": [
     {
      "label": "the column over the dish, at the room's pressure",
@@ -4871,7 +5569,13 @@
     "surface.capillarity",
     "kinetics.instant",
     "kinetics.salt_effect",
-    "piston.losses"
+    "piston.losses",
+    "reading.error",
+    "reading.resolution",
+    "reading.lag",
+    "reading.tolerance",
+    "reading.wavelength",
+    "reading.hand"
    ],
    "subjects": [
     "loss.room"
@@ -4895,9 +5599,20 @@
     "surface.capillarity",
     "kinetics.instant",
     "kinetics.salt_effect",
-    "piston.losses"
+    "piston.losses",
+    "reading.resolution",
+    "reading.lag",
+    "reading.tolerance",
+    "reading.wavelength",
+    "reading.hand"
    ],
    "players": [
+    {
+     "id": "reading.error",
+     "knobs": [
+      "reading.error"
+     ]
+    },
     {
      "id": "wall.capacity",
      "knobs": [
@@ -4917,7 +5632,7 @@
      ]
     }
    ],
-   "runs": 30,
+   "runs": 43,
    "items": [
     {
      "label": "water's heat of vaporisation",
@@ -4927,11 +5642,12 @@
      "truth": 41.93,
      "tolerance": 2.5158,
      "real": -0.23940762098899881,
-     "ideal": -0.518582542079983,
+     "ideal": -1.0320741941358307,
      "shares": [
-      -0.041702956605764285,
-      0.2701631347519573,
-      0.05071474294479117
+      0.5038164832140151,
+      -0.02554830869614536,
+      0.26647280788269195,
+      0.04792559074627019
      ]
     }
    ]
@@ -4961,7 +5677,13 @@
     "surface.capillarity",
     "kinetics.instant",
     "kinetics.salt_effect",
-    "piston.losses"
+    "piston.losses",
+    "reading.error",
+    "reading.resolution",
+    "reading.lag",
+    "reading.tolerance",
+    "reading.wavelength",
+    "reading.hand"
    ],
    "subjects": [],
    "untouched": [
@@ -4985,7 +5707,11 @@
     "surface.capillarity",
     "kinetics.instant",
     "kinetics.salt_effect",
-    "piston.losses"
+    "piston.losses",
+    "reading.error",
+    "reading.resolution",
+    "reading.lag",
+    "reading.wavelength"
    ],
    "players": [
     {
@@ -4999,22 +5725,36 @@
      "knobs": [
       "wall.capacity"
      ]
+    },
+    {
+     "id": "reading.hand",
+     "knobs": [
+      "reading.hand"
+     ]
+    },
+    {
+     "id": "reading.tolerance",
+     "knobs": [
+      "reading.tolerance"
+     ]
     }
    ],
-   "runs": 26,
+   "runs": 42,
    "items": [
     {
      "label": "the end point",
      "unit": "mL of base",
      "error": true,
      "relative": false,
-     "truth": 17.74547889316141,
+     "truth": 17.745478893162513,
      "tolerance": 0.4,
-     "real": 0.029521106838590327,
-     "ideal": 0.09435894987177207,
+     "real": 0.029521106837485434,
+     "ideal": 0.10107445434224616,
      "shares": [
-      -0.03258789706965892,
-      -0.03224994596352282
+      -0.024372030842122253,
+      -0.02564830147766776,
+      0.008713234171470258,
+      -0.03024624935644097
      ]
     },
     {
@@ -5025,10 +5765,12 @@
      "truth": 0.7064871278964147,
      "tolerance": 0.02119461383689244,
      "real": 0.004512872103585308,
-     "ideal": 0.005333691294228227,
+     "ideal": 0.006333661975355787,
      "shares": [
-      -0.0008208218743590012,
-      2.6837160826964634e-09
+      -0.0005374932033246349,
+      0.0003833319107442445,
+      0.00035003526167276533,
+      -0.0020166638408628534
      ]
     }
    ]
@@ -5058,7 +5800,13 @@
     "surface.capillarity",
     "kinetics.instant",
     "kinetics.salt_effect",
-    "piston.losses"
+    "piston.losses",
+    "reading.error",
+    "reading.resolution",
+    "reading.lag",
+    "reading.tolerance",
+    "reading.wavelength",
+    "reading.hand"
    ],
    "subjects": [
     "activity.electrolyte"
@@ -5084,7 +5832,13 @@
     "volume.expansion",
     "surface.capillarity",
     "kinetics.salt_effect",
-    "piston.losses"
+    "piston.losses",
+    "reading.error",
+    "reading.resolution",
+    "reading.lag",
+    "reading.tolerance",
+    "reading.wavelength",
+    "reading.hand"
    ],
    "players": [
     {
@@ -5094,7 +5848,7 @@
      ]
     }
    ],
-   "runs": 26,
+   "runs": 32,
    "items": [
     {
      "label": "the percent yield of copper hydroxide",

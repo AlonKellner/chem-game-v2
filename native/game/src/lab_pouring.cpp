@@ -1249,7 +1249,8 @@ auto Lab::Impl::follow_thermometers() -> void {
 			continue;
 		}
 		const double t = kelvin(x);
-		x.read_kelvin = std::isnan(x.read_kelvin) ? t : instruments::lagged(x.read_kelvin, t, sim->step_seconds(), tau);
+		// (Stage 405, I1c off: at its contents' temperature at once)
+		x.read_kelvin = std::isnan(x.read_kelvin) || !knob_on(x, knobs::Knob::ReadingLag) ? t : instruments::lagged(x.read_kelvin, t, sim->step_seconds(), tau);
 	}
 }
 

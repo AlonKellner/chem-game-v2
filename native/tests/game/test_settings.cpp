@@ -365,6 +365,16 @@ TEST_CASE("settings: the knobs a group at a time: each group's tab shows its kno
 	p.frames(10);
 	open_settings(p);
 	size_t seen = 0;
+	// (Stage 405) seven tabs, each inside the panel (its right edge 460 + 1000), left to right, right of the scope's buttons
+	float last = 0.0f, tx = 0.0f, ty = 0.0f;
+	REQUIRE(p.ui->locate("settings:scope:new", tx, ty));
+	last = tx;
+	for (size_t g = 0; g <= lab::knobs::KNOB_GROUPS; ++g) {
+		REQUIRE(p.ui->locate(std::string("settings:knobs:") + (g < lab::knobs::KNOB_GROUPS ? lab::knobs::GROUP_IDS[g] : lab::knobs::PRESETS_TAB), tx, ty));
+		CHECK(tx > last + 80.0f);
+		CHECK(tx + 41.0f <= 1460.0f);
+		last = tx;
+	}
 	for (const char *g : lab::knobs::GROUP_IDS) {
 		p.click(std::string("settings:knobs:") + g);
 		p.frames(2);

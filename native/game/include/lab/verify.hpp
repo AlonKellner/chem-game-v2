@@ -39,6 +39,8 @@ struct Pupil {
 	// (Stage 299) told at each frame of a wait, before it (the step not yet passed, its gestures made): true ends the
 	// run there (`ended`: a part's end)
 	std::function<bool()> at_wait;
+	// (Stage 399) told after each frame of follow_through's waits (VerifyOptions::on_wait's frames)
+	std::function<void()> after_frame;
 	bool ended = false;
 	// (Stage 299) the current step's gestures made already (a point taken in its wait): follow_through waits alone
 	bool mid = false;
@@ -100,7 +102,9 @@ struct Pupil {
 // step, a third of a second's frame at a time); strict or free, as the screen is. false, with why, at the first
 // gesture missed or refused, the first wait too long or clock standing, a failed lab or tutorial. `played`: the
 // gestures played. (Stage 204) `passed`: told each step's index and title as it passes.
-bool follow_through(Pupil &p, double wait_s, std::string &why, int *played = nullptr, const std::function<void(int step, const std::string &title)> &passed = {});
+// (Stage 399) ON_WAIT: VerifyOptions::on_wait's, told as a strict run's waits go (Wait: 0 Start, 1 Resumed, 2 Frame)
+bool follow_through(Pupil &p, double wait_s, std::string &why, int *played = nullptr, const std::function<void(int step, const std::string &title)> &passed = {},
+		const std::function<void(const Lab &lab, int step, const std::string &title, int what)> &on_wait = {});
 // The whole run as a person plays it: a second and a half before each gesture, the pointer moved across the screen,
 // then the card read every half second while the lab is waited on (at most `wait_s` a step); false, with why, as
 // follow_through, and where the clock stands while the step waits.
@@ -148,6 +152,12 @@ struct VerifyOptions {
 	std::function<void(const std::string &id, const At &at)> on_at;
 	std::vector<At> take_at;
 	At end_at;
+	// (Stage 399) a strict run's waits, told where chem_tool pace samples its own play (the same play, digest for
+	// digest): right after a step's gestures (Start; Resumed where a part begins in the step's wait, its gestures made),
+	// and after each frame of the step's wait (Frame). The lab as it stands, the step's index and title; what is told
+	// changes nothing of the run (a sample runs on a copy)
+	enum class Wait { Start, Resumed, Frame };
+	std::function<void(const Lab &lab, int step, const std::string &title, Wait what)> on_wait;
 };
 
 struct VerifyRun {

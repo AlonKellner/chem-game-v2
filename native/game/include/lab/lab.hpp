@@ -307,6 +307,10 @@ struct ItemView {
 	std::optional<double> read_c, read_ph, read_ml, read_kpa; // (read_kpa: its gauge, Stage 54)
 	double read_lag_k = 0.0; // (Stage 111) how far its thermometer still lags what it follows, K (by the truth: none)
 	std::optional<double> read_us_cm; // its conductivity meter's (Stage 65)
+	// (Stage 405, GAME_SPEC §13.19 "The readings' knobs") its readings to every digit (I1b off), its instruments without
+	// their offsets (I1a off), its glass's marks and scale true (I1d off): its stated uncertainty's parts nought, the
+	// screen's digits more
+	bool read_exact = false, read_true = false, glass_true = false;
 	double marks_ml = 0.0;
 	// volumetric glass (Stage 52): its class A tolerance and its scale's divisions, mL; a mark's true volume (a pipette's,
 	// a volumetric flask's); a burette's reading down from its zero line, the truth (`read_ml` the instrument's)

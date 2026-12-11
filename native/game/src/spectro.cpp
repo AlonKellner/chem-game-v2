@@ -121,6 +121,9 @@ std::optional<double> reading(const Model &m, double sample_signal, double blank
 	if (a > m.most) {
 		return std::nullopt;
 	}
+	if (!(m.resolution > 0.0)) {
+		return a; // (Stage 405: every digit)
+	}
 	const double r = std::round(a / m.resolution) * m.resolution;
 	return std::fabs(r) < 0.5 * m.resolution ? 0.0 : r;
 }
