@@ -837,22 +837,8 @@
         "floc_m": {
           "type": "string"
         },
-        "solids_was": {
+        "jet_j": {
           "type": "string"
-        },
-        "grains_was": {
-          "type": "string"
-        },
-        "bed_share": {
-          "type": "string"
-        },
-        "solids_are": {
-          "type": "array",
-          "items": {
-            "type": "string"
-          },
-          "minItems": 8,
-          "maxItems": 8
         },
         "balance": {
           "$ref": "#/$defs/item_s_balance"

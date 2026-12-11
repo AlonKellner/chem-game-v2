@@ -437,25 +437,32 @@ auto Lab::Impl::item_view(const Item &item, bool shaped, bool bubbling, bool lit
 		}
 	}
 	v.stirred = item.stirred;
-	if (item.swirl > 0.0 || item.suspended > 0.0) {
+	const bool suspends = item.suspended > 0.0 || (item.cell.index >= 0 && world().meta(item.cell).settles) || item.floc_m > 0.0;
+	if (item.swirl > 0.0 || suspends) {
 		v.swirl_j = item.swirl;
 		v.swirl_most_j = item.swirl_most;
 		v.vortex = shaped ? vortex(item) : 0.0;
-		v.suspended = item.suspended;
+	}
+	v.bed_share = flocs::constants().packing;
+	if (suspends) {
+		// (Stage 316, GAME_SPEC §6 A settling suspension) as its column holds them now
+		solids_are(item);
+		const CellMeta &meta = world().meta(item.cell);
+		const Cloud cloud = cloud_of(item, meta.settles ? &meta.settling : nullptr);
+		v.suspended = cloud.held;
 		v.floc_um = item.floc_m * 1e6;
-		v.floc_mm_s = item.grain_m > 0.0 ? flocs::settling_m_s(item.floc_m, suspension(item, 0.0)) * 1e3 : 0.0; // (zone settling: together, hindered)
+		v.floc_mm_s = item.grain_m > 0.0 ? flocs::settling_m_s(item.floc_m, suspension(item, 0.0, cloud.cloud)) * 1e3 : 0.0; // (together, hindered)
 		v.grain_um = item.grain_m * 1e6;
-		v.held_from = std::max(item.held_from, item.suspended);
-		v.front = v.held_from > 0.0 ? std::clamp(item.suspended / v.held_from, 0.0, 1.0) : 1.0;
+		v.held_by_height = held_by_height(cloud, ItemView::HELD_SAMPLES);
 		v.fine_share = item.fine_share;
+		v.bed_share = cloud.bed_share;
 		if (item.grain_m > 0.0 && item.floc_m > 0.0) {
-			// its flocs a mL where they are: its cohesive solids held up, at the front's concentration, over a floc's grains
-			const double liquid = liquid_m3(item), floc_k = chem::portable::pow(item.floc_m / item.grain_m, flocs::constants().fractal);
+			// its flocs a mL where they are: its cohesive solids in its cloud's liquid, over a floc's grains
+			const double floc_k = chem::portable::pow(item.floc_m / item.grain_m, flocs::constants().fractal);
 			const double grain = 3.14159265358979323846 / 6.0 * item.grain_m * item.grain_m * item.grain_m;
-			v.flocs_per_ml = liquid > 0.0 ? item.fine_share * solid_m3(item) * v.held_from / (liquid * 1e6) / (floc_k * grain) : 0.0;
+			v.flocs_per_ml = item.fine_share * cloud.cloud * 1e-6 / (floc_k * grain);
 		}
 	}
-	v.bed_share = std::isnan(item.bed_share) ? flocs::constants().packing : item.bed_share;
 	v.submitted = item.submitted;
 	v.slot = item.slot;
 	v.burst = item.burst;
@@ -568,7 +575,9 @@ auto Lab::Impl::item_view(const Item &item, bool shaped, bool bubbling, bool lit
 		}
 		v.gas_ml = fill.gas * 1e6;
 		v.condensed_ml = fill.condensed * 1e6;
-		v.volume_ml = m.world().meta(item.cell).volume * 1e6;
+		// (Stage 316: its column's, where its layers take some of it: a sludge from the start)
+		const chem::CellMeta &held_in = m.world().meta(item.cell);
+		v.volume_ml = (held_in.column_volume > 0.0 ? held_in.column_volume : held_in.volume) * 1e6;
 		// (Stage 71) what it stands in; what stands in it displaces under its surface (so its level is the higher)
 		if (item.stands_in >= 0) {
 			v.stands_in = m.items[static_cast<size_t>(item.stands_in)].id;
@@ -1318,7 +1327,16 @@ auto Lab::Impl::instrument(const json &c, const char *key, int &index, std::stri
 }
 
 auto Lab::Impl::move(const Item &from, const Item &to, const std::vector<SpeciesAmount> &amounts, std::string &why) -> bool {
-	if (amounts.empty()) {
+	return move(from, to, { { from.cell, amounts } }, why);
+}
+
+auto Lab::Impl::move(const Item &from, const Item &to, const std::vector<std::pair<CellId, std::vector<SpeciesAmount>>> &taken, std::string &why) -> bool {
+	// (Stage 316: of each of its cells, a layered vessel's solids lying in its layers)
+	bool any = false;
+	for (const auto &[cell, amounts] : taken) {
+		any = any || !amounts.empty();
+	}
+	if (!any) {
 		why = refuse("nothing", "there is nothing of that in \"{id}\"", { { "id", from.id } });
 		return false;
 	}
@@ -1326,10 +1344,12 @@ auto Lab::Impl::move(const Item &from, const Item &to, const std::vector<Species
 	const CellMeta &meta = world().meta(to.cell);
 	if (meta.rigid) {
 		double adds = 0.0;
-		for (const SpeciesAmount &a : amounts) {
-			const SpeciesDef &def = table().species(a.species);
-			if (def.phase == Phase::Liquid || def.phase == Phase::Solid) {
-				adds += a.amount.mol() * molar_volume_at(table(), def, volume_kelvin(to.cell)); // at its temperature (Stage 67)
+		for (const auto &[cell, amounts] : taken) {
+			for (const SpeciesAmount &a : amounts) {
+				const SpeciesDef &def = table().species(a.species);
+				if (def.phase == Phase::Liquid || def.phase == Phase::Solid) {
+					adds += a.amount.mol() * molar_volume_at(table(), def, volume_kelvin(to.cell)); // at its temperature (Stage 67)
+				}
 			}
 		}
 		const Fill fill = fill_of(table(), world().snapshot_cell(to.cell), volume_kelvin(to.cell), &world().open_meta());
@@ -1338,23 +1358,28 @@ auto Lab::Impl::move(const Item &from, const Item &to, const std::vector<Species
 			return false;
 		}
 	}
-	EdgeId edge;
-	const std::span<const Edge> edges = world().edges();
-	for (size_t i = 0; i < edges.size(); ++i) {
-		const Edge &e = edges[i];
-		const bool joins = (e.a == from.cell && e.b == to.cell) || (e.a == to.cell && e.b == from.cell);
-		if (e.open && joins && e.phases == HANDLED && !e.drain) {
-			edge = EdgeId{ static_cast<int32_t>(i) };
+	for (const auto &[cell, amounts] : taken) {
+		if (amounts.empty()) {
+			continue;
 		}
-	}
-	if (edge.index < 0 && world().connect(from.cell, to.cell, HANDLED, &edge) != Refusal::None) {
-		why = refuse("two_cannot_joined", "the two cannot be joined");
-		return false;
-	}
-	const Refusal refused = world().transfer(edge, from.cell, amounts, enthalpy_carried(table(), amounts, kelvin(from.cell)));
-	if (refused != Refusal::None) {
-		why = refusal_text(refused);
-		return false;
+		EdgeId edge;
+		const std::span<const Edge> edges = world().edges();
+		for (size_t i = 0; i < edges.size(); ++i) {
+			const Edge &e = edges[i];
+			const bool joins = (e.a == cell && e.b == to.cell) || (e.a == to.cell && e.b == cell);
+			if (e.open && joins && e.phases == HANDLED && !e.drain) {
+				edge = EdgeId{ static_cast<int32_t>(i) };
+			}
+		}
+		if (edge.index < 0 && world().connect(cell, to.cell, HANDLED, &edge) != Refusal::None) {
+			why = refuse("two_cannot_joined", "the two cannot be joined");
+			return false;
+		}
+		const Refusal refused = world().transfer(edge, cell, amounts, enthalpy_carried(table(), amounts, kelvin(cell)));
+		if (refused != Refusal::None) {
+			why = refusal_text(refused);
+			return false;
+		}
 	}
 	mid_step = true;
 	return true;

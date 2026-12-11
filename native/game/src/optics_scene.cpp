@@ -1543,18 +1543,23 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 			// what the liquid holds up of its solids (Stage 32), and what lies at rest
 			const double held_up = v.liquid_ml > 0.0 ? std::min(std::max(v.suspended, 0.0), 1.0) : 0.0, at_rest = (1.0 - held_up) * solid_ml * bulky(v); // (a sludge's bulk, above)
 			if (solid_ml > 0.0 && held_up > 0.0) {
-				// stirred up: every particle shades its own cross-section, twice over. (Stage 316) Let go, they settle as one
-				// front: under it at what they were held up at, clear over it (its height a ten-thousandth of the liquid's)
-				const bool front = v.front < 1.0 && !body.flipped;
+				// stirred up: every particle shades its own cross-section, twice over. (Stage 316) Let go, they settle as
+				// their column's layers hold them: by height, each sample a share of their mean (to 3 % in its logarithm,
+				// none under a ten-thousandth: a cloud settling by a hair keeps its pixels' histories)
+				if (!v.held_by_height.empty() && !body.flipped) {
+					float *held = &rows[static_cast<size_t>((set * ROWS_PER_SET + BANDS_ROW) * ROW + HELD_AT)];
+					for (int k = 0; k < HELD_SAMPLES; ++k) {
+						const double x = v.held_by_height[static_cast<size_t>(k) * v.held_by_height.size() / HELD_SAMPLES];
+						held[k] = x > 1e-4 ? static_cast<float>(std::exp(std::round(std::log(x) / 0.03) * 0.03)) : 0.0f;
+					}
+					put(at + FLOCS_DRAWN, 3, 1.0);
+				}
 				// (zone settling) clumped, its fine grains shade less than apart: a floc of fractal dimension D over 2 shades its
 				// own cross-section, (d/a)^(2 - D) of its grains' (to a hundredth in the exponent: a floc growing by a hair keeps
 				// its pixels' histories)
 				const double clumped = v.floc_um > v.grain_um && v.grain_um > 0.0 ? std::exp(std::round(100.0 * (2.0 - lab::flocs::constants().fractal) * std::log(v.floc_um / v.grain_um)) / 100.0) : 1.0;
 				const double shades = 1.0 - std::clamp(v.fine_share, 0.0, 1.0) * (1.0 - std::min(clumped, 1.0));
-				const double haze = EXTINCTION_EFFICIENCY * (front ? std::min(v.held_from, 1.0) : held_up) * shades * cross_section_cm2 / v.liquid_ml;
-				if (front) {
-					put(at + FLOCS_DRAWN, 3, std::max(std::round(v.front * 1e4) / 1e4, 1e-4));
-				}
+				const double haze = EXTINCTION_EFFICIENCY * held_up * shades * cross_section_cm2 / v.liquid_ml;
 				// (Stage 316, GAME_SPEC §11 A precipitate's flocs) clumped, its flocs drawn falling, each at its true size: its
 				// solids' haze (MORE's x, under its front) is then theirs, drawn as bubbles are, at their number, radius and
 				// fall (as finely as bubbles')

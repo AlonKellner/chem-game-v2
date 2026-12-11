@@ -231,7 +231,9 @@ TEST_CASE("vortex: its turning holds a liquid's solids up while its dissipation 
 	}
 	MESSAGE("held " << held << " s, all down in " << seconds << " s; its flocs " << item(*l, "beaker").floc_um << " um");
 	CHECK(held >= 1);
-	CHECK(held <= held_for + 1.0);
+	// (Stage 316, GAME_SPEC §6 A settling suspension) let go, it lies once its sludge has formed on the floor: a little
+	// after the turning lets go, within a quarter of the grains' own fall
+	CHECK(held <= held_for + 0.25 * settles_in);
 	CHECK(seconds > 0);
 	CHECK(seconds < held_for + settles_in);
 	// the same mass in coarse grains asks for more power than the stirrer gives: a share of it stays down
@@ -246,8 +248,12 @@ TEST_CASE("vortex: its turning holds a liquid's solids up while its dissipation 
 	// (Stage 316) a coarse grain falls slower than Stokes' at its size (Ferguson and Church), and never flocs
 	const double coarse_speed = lab::flocs::fall_m_s(heavier, coarse_um * 1e-6, 120.0 / liquid_ml * 1000.0, WATER_VISCOSITY);
 	CHECK(coarse_speed < heavier * G * std::pow(coarse_um * 1e-6, 2.0) / (18.0 * WATER_VISCOSITY));
-	CHECK(loaded.suspended == doctest::Approx(STIR_WATTS / (heavier * G * oxide_ml * 1e-6 * coarse_speed)).epsilon(0.02));
+	// (Stage 316, K3) the turning's work lifts what its column's grains give up falling, as far as it pays: a share of
+	// them, under what the whole of its power would hold up (Stage 32's balance), at least what its mixing's share does
+	const double balance = STIR_WATTS / (heavier * G * oxide_ml * 1e-6 * coarse_speed);
 	CHECK(loaded.suspended < 1.0);
+	CHECK(loaded.suspended <= balance + 0.02);
+	CHECK(loaded.suspended >= 0.2 * balance);
 	MESSAGE("in grains " << coarse_um << " um across the turning holds " << loaded.suspended * 100.0 << "% of it up");
 	CHECK_FALSE(l->failed());
 	CHECK_FALSE(coarse->failed());

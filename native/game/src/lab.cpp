@@ -767,6 +767,15 @@ std::unique_ptr<Lab> Lab::build(std::string_view bench_json, std::string &why, c
 			return nullptr;
 		}
 	}
+	// (Stage 316, GAME_SPEC §6 A settling suspension) what a bench sets out lies: each vessel's sinking solids in its
+	// liquid laid on its floor, of grains its column parts for (a supply's template is its bench too; faster grains lie
+	// under its liquid as one cell holds them)
+	for (Item &item : impl->items) {
+		if (item.kind == Kind::Vessel && !item.glassware.empty() && item.cell.index >= 0 && impl->world().meta(item.cell).column_area > 0.0 && impl->holds_solid_in_liquid(item) && impl->sinking_m3(item) > 0.0 &&
+				impl->parts_for(item)) {
+			impl->sim->lay_solids(item.cell);
+		}
+	}
 	impl->genesis = totals(table, impl->world().snapshot());
 	// each supply's template (Stage 61): a bench of it alone, in the same room, built as the bench would build it
 	// (Stage 188: once in the process, while a lab holds it)

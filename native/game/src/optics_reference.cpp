@@ -2910,6 +2910,16 @@ std::string check_O1(const OpticsScene &scene) {
 					std::snprintf(text, sizeof text, "O1: body %d: %d bands", i, bands);
 					return text;
 				}
+				// (Stage 316) its held-up solids by height: each a share of their mean, none below nothing
+				if (table == own && scene.table[static_cast<size_t>(HEADER_VECS + i * BODY_VECS + FLOCS_DRAWN) * 4 + 3] > 0.0f) {
+					for (int k = 0; k < HELD_SAMPLES; ++k) {
+						const double share = scene.rows[table + HELD_AT + static_cast<size_t>(k)];
+						if (!(share >= 0.0) || !std::isfinite(share)) {
+							std::snprintf(text, sizeof text, "O1: body %d: its held-up solids at sample %d are %g of their mean", i, k, share);
+							return text;
+						}
+					}
+				}
 				// its parts' temperatures by height (Stage 53): within their counts, rising, each a temperature, none over
 				// the hottest (a right side's: its contents' alone)
 				const size_t temps = table + static_cast<size_t>(TEMPS_ROW - BANDS_ROW) * ROW;

@@ -169,10 +169,13 @@ struct ItemView {
 	// (Stage 316, GAME_SPEC §11 A precipitate's flocs) what it holds up: its fine grains' flocs' diameter (um; 0: none)
 	// and how fast they fall, and its grains' (um, mm/s)
 	double floc_um = 0.0, floc_mm_s = 0.0, grain_um = 0.0;
-	// the share of its liquid's height, from its floor, its held-up solids fill as they settle (1: mixed through), at
-	// what they were held up at (a share of its solids, as `suspended`); and how many flocs a mL there, and the share of
-	// its solids that floc
-	double front = 1.0, held_from = 0.0, flocs_per_ml = 0.0, fine_share = 0.0;
+	// how many flocs a mL where they are, and the share of its solids that floc
+	double flocs_per_ml = 0.0, fine_share = 0.0;
+	// (Stage 316, GAME_SPEC §6 A settling suspension) what it holds up by height: HELD_SAMPLES shares of its condensed
+	// height from its floor up, each the held-up solids there over theirs mixed through it (their mean); none: mixed
+	// through
+	static constexpr int HELD_SAMPLES = 64;
+	std::vector<float> held_by_height;
 	// (zone settling) the share of its bulk what lies in it fills (a sludge's; a heap's packing where none: 0.5)
 	double bed_share = 0.5;
 	// (Stage 165, GAME_SPEC §11, lab/surface.hpp) its liquid's surface's: its capillary length (cm; 0: none), and the

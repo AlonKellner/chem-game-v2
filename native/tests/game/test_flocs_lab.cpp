@@ -9,7 +9,9 @@
 #include <doctest/doctest.h>
 #include <nlohmann/json.hpp>
 
+#include <array>
 #include <cmath>
+#include <cstdlib>
 #include <memory>
 #include <string>
 
@@ -44,6 +46,20 @@ lab::ItemView item(lab::Lab &l, const std::string &id) {
 	}
 	FAIL("no item " << id);
 	return {};
+}
+
+// the top of what it holds up, a share of its condensed height: its highest sample by height holding a twentieth of
+// their mean (mixed through: all of it, where it holds any up)
+double cloud_top(const lab::ItemView &v) {
+	if (v.held_by_height.empty()) {
+		return v.suspended > 0.0 ? 1.0 : 0.0;
+	}
+	for (size_t k = v.held_by_height.size(); k-- > 0;) {
+		if (v.held_by_height[k] > 0.05f) {
+			return static_cast<double>(k + 1) / static_cast<double>(v.held_by_height.size());
+		}
+	}
+	return 0.0;
 }
 
 } // namespace
@@ -93,7 +109,7 @@ TEST_CASE("flocs: a little base makes a thinner cloud whose flocs grow slower, t
 		const lab::ItemView v = item(*l, "copper");
 		const bool drawn = v.flocs_per_ml > 0.0 && v.floc_um > 2.0 * v.grain_um && v.fine_share > 0.5 && v.floc_mm_s > 0.0;
 		if (k <= 10 || k % 10 == 0) {
-			MESSAGE((k * 0.5) << " min: held up " << v.suspended << " (front " << v.front << "), flocs " << v.floc_um << " um falling " << v.floc_mm_s << " mm/s, " << v.flocs_per_ml << " a mL; drawn " << drawn);
+			MESSAGE((k * 0.5) << " min: held up " << v.suspended << " (its top " << cloud_top(v) << "), flocs " << v.floc_um << " um falling " << v.floc_mm_s << " mm/s, " << v.flocs_per_ml << " a mL; drawn " << drawn);
 		}
 		if (seen < 0.0 && drawn && v.floc_um > 100.0) {
 			seen = k * 0.5;
@@ -187,36 +203,54 @@ TEST_CASE("flocs: a cloud born in a coloured liquid is seen as its own colour, n
 	CHECK(lab::eye_difference(solution, cloud) > 7.0);
 }
 
-// The user's second look (2026-12-10): the cloud cleared abruptly, its colour to clear and its flocs' fall a sudden switch.
-// Zone settling (the user's choice): the flocs crowded settle hindered, the cloud's top sinks steadily over minutes onto
-// a bulky sludge that packs ever slower, the haze thinning as its grains clump. Every 5 s at a person's pace over 20 min:
-// its top never falls by more than a tenth of its depth, its haze never by more than a fifth, and its sludge, once it has
-// come to lie, is bulky and only ever packs
-TEST_CASE("flocs: zone settling: a cloud's top sinks steadily, its haze thins as it clumps, its sludge lies bulky and packs, every 5 s (Stage 316)") {
+// The user's second look (2026-12-10): the cloud cleared abruptly, its colour to clear and its flocs' fall a sudden switch;
+// the third (2026-12-10): a clear front swept down it, then the whole beaker changed at once. Its column's layers (the
+// user's choice): the flocs grow as the base poured in mixes, then settle hindered through its depth onto a bulky
+// sludge that packs ever slower, drawn by height. Every 5 s at a person's pace over 20 min, sixteen heights of its
+// liquid: what changes at once is where its cloud's top passes, never all of it; it clears in minutes; its sludge, once
+// it lies, is bulky and only ever packs
+TEST_CASE("flocs: zone settling: a cloud settles by height onto a bulky sludge that packs; seen every 5 s, never all of it changing at once (Stage 316)") {
 	std::string why;
 	std::unique_ptr<lab::Ui> ui = lab::Ui::open(pupil::read("data/benches/precipitate.json"), why);
 	REQUIRE_MESSAGE(ui != nullptr, why);
 	ok(ui->lab(), R"({"do": "pour", "from": "base", "to": "beaker", "ml": 10})");
 	namespace L = lab::optics_layout;
-	const auto haze_of = [&]() {
+	constexpr int HEIGHTS = 16;
+	// its liquid's colour at sixteen heights from just over its floor to just under its level, down its middle
+	const auto seen = [&]() {
 		ui->frame(1.0 / 60.0);
 		const lab::OpticsScene scene = ui->optics();
 		const int body = lab::optics_body(scene, "beaker");
 		REQUIRE(body >= 0);
-		return static_cast<double>(scene.table[static_cast<size_t>(L::HEADER_VECS + body * L::BODY_VECS + L::MORE) * 4]);
+		const auto vec = [&](int k, int part) { return static_cast<double>(scene.table[static_cast<size_t>(L::HEADER_VECS + body * L::BODY_VECS + k) * 4 + static_cast<size_t>(part)]); };
+		const double level = vec(L::FORM, 2), floor_row = vec(L::RECT, 1) + vec(L::RECT, 3) - vec(L::REFRACT, 2) / vec(L::FORM, 1);
+		std::array<lab::CieLab, HEIGHTS> out{};
+		for (int h = 0; h < HEIGHTS; ++h) {
+			double rgb[3];
+			const double row = floor_row - (h + 0.5) / HEIGHTS * (floor_row - level);
+			lab::optics_truth(scene, static_cast<int>(vec(L::RECT, 0) + vec(L::RECT, 2) * 0.5), static_cast<int>(row), rgb);
+			out[static_cast<size_t>(h)] = lab::to_lab(chem::optics::Xyz{ 0.4124564 * rgb[0] + 0.3575761 * rgb[1] + 0.1804375 * rgb[2], 0.2126729 * rgb[0] + 0.7151522 * rgb[1] + 0.0721750 * rgb[2],
+				0.0193339 * rgb[0] + 0.1191920 * rgb[1] + 0.9503041 * rgb[2] });
+		}
+		return out;
 	};
-	double top_was = 1.0, haze_was = haze_of(), haze_born = haze_was, bed_was = -1.0, top_most = 0.0, haze_most = 0.0;
-	double cleared = -1.0, sludge = -1.0;
+	std::array<lab::CieLab, HEIGHTS> was = seen();
+	int most_at_once = 0;
+	double most_at = 0.0, bed_was = -1.0, cleared = -1.0, sludge = -1.0;
 	for (int k = 1; k <= 240; ++k) {
 		wait(ui->lab(), 5.0);
 		const lab::ItemView v = item(ui->lab(), "beaker");
-		const double top = v.suspended > 0.0 ? v.front * v.held_from : 0.0, haze = haze_of();
-		top_most = std::max(top_most, top_was - top);
-		if (haze > 0.0) {
-			haze_most = std::max(haze_most, 1.0 - haze / haze_was);
+		const std::array<lab::CieLab, HEIGHTS> now = seen();
+		int changed = 0;
+		for (int h = 0; h < HEIGHTS; ++h) {
+			changed += lab::eye_difference(now[static_cast<size_t>(h)], was[static_cast<size_t>(h)]) > 10.0 ? 1 : 0;
+		}
+		if (changed > most_at_once) {
+			most_at_once = changed;
+			most_at = k * 5.0;
 		}
 		if (k % 12 == 0) {
-			MESSAGE((k * 5) << " s: top " << top << ", flocs " << v.floc_um << " um at " << v.floc_mm_s << " mm/s, haze " << haze << ", its sludge at " << v.bed_share);
+			MESSAGE((k * 5) << " s: its top " << cloud_top(v) << ", flocs " << v.floc_um << " um at " << v.floc_mm_s << " mm/s, its sludge at " << v.bed_share << "; " << changed << " of its heights changed, its middle L " << now[HEIGHTS / 2].l);
 		}
 		if (cleared < 0.0 && v.suspended == 0.0) {
 			cleared = k * 5.0;
@@ -226,15 +260,12 @@ TEST_CASE("flocs: zone settling: a cloud's top sinks steadily, its haze thins as
 			CHECK(v.bed_share >= bed_was); // (it only ever packs)
 			bed_was = v.bed_share;
 		}
-		top_was = top;
-		haze_was = haze > 0.0 ? haze : haze_was;
+		was = now;
 	}
-	MESSAGE("the most its top fell in 5 s: " << top_most << " of its depth; its haze thinned by at most " << haze_most * 100.0 << " % in 5 s; cleared at " << cleared / 60.0 << " min, its sludge at " << sludge << ", packed to " << bed_was);
-	CHECK(top_most < 0.1);
-	CHECK(haze_most < 0.2);
+	MESSAGE("the most of its " << HEIGHTS << " heights changed in 5 s: " << most_at_once << " (at " << most_at << " s); cleared at " << cleared / 60.0 << " min, its sludge at " << sludge << ", packed to " << bed_was);
+	CHECK(most_at_once <= HEIGHTS / 2);
 	CHECK(cleared > 180.0); // (minutes, not seconds)
 	CHECK(sludge < 0.05); // (bulky: a tenth of a heap's packing at most)
 	CHECK(bed_was > sludge); // (and packing)
 	CHECK(bed_was < 0.5);
-	CHECK(haze_born > 0.0);
 }

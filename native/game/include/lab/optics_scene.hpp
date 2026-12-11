@@ -88,9 +88,9 @@ inline constexpr int BODY_VECS = 12; // (Stage 159: its vec4 8, a vessel's bubbl
 // centimetre, their radius and rise, and the plume's number (its bubbles the gas's). 0 for any other body.
 inline constexpr int BUBBLES_DRAWN = 9, GAS_DRAWN = 10;
 // (Stage 316, GAME_SPEC §11 A precipitate's flocs) its vec4 11: its flocs' number a cubic centimetre where they are, their
-// radius (cm) and fall (cm/s), drawn as its haze is (its solids' extinction then not MORE's x but its bubbles'); and the
-// front its held-up solids settle as, a share of its liquid's height over its floor (0: none, mixed through). 0 for any
-// other body.
+// radius (cm) and fall (cm/s), drawn as its haze is (its solids' extinction then not MORE's x but its bubbles'); and 1
+// where its held-up solids are drawn by height (its set's BANDS_ROW from HELD_AT: HELD_SAMPLES from its floor to its
+// level, each a share of MORE's x there, their mean one), 0 where they are mixed through. 0 for any other body.
 inline constexpr int FLOCS_DRAWN = 11;
 // (Stage 314, GAME_SPEC §12.5 "A flame moves") A flame's field's Cone: FLAME_CYCLE (BUBBLES_DRAWN's x, y, z) its flame's
 // first body (the one a pixel's cache names for all of them), how fast it puffs (Hz), and 0; FLAME_WEIGHTS (GAS_DRAWN)
@@ -156,7 +156,9 @@ inline constexpr int LWIR_ROW = 301;
 inline constexpr int ROWS_PER_SET = 10;
 inline constexpr int LIQUID_ROW = 0, SOLID_ROW = 1, WALL_ROW = 2, LIQUID_INDEX_ROW = 3, WALL_INDEX_ROW = 4, GLOW_ROW = 5, BUBBLE_ROW = 6, BANDS_ROW = 7, LIQUID_K_ROW = 8, TEMPS_ROW = 9;
 inline constexpr int TEMPS_CONTENTS = 49, TEMPS_HOTTEST = 399, MAX_RINGS = 24;
-inline constexpr int MAX_BANDS = 133; // (1 + 3 a band in a row of 401)
+inline constexpr int MAX_BANDS = 111; // (1 + 3 a band in a row of 401, under HELD_AT)
+// (Stage 316) a vessel's held-up solids by height, in its own set's BANDS_ROW (vec4 11's w)
+inline constexpr int HELD_AT = 336, HELD_SAMPLES = 64;
 // narrow lines of the liquids: centre (nm), full width at half maximum (nm), optical depth per centimetre at the peak, unused
 inline constexpr int MAX_LINES = 256;
 // the lights: the room's, 4,097 entries of (nm - 380, the colour up to it: X, Y, Z)

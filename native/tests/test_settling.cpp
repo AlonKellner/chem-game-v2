@@ -33,7 +33,8 @@ struct Bench {
 	std::unique_ptr<Simulation> sim;
 };
 
-// a beaker of 100 g of water at 20 C with `oxide_mol` of copper oxide through it, a column of 7 layers to grow from
+// a beaker of 100 g of water at 20 C with `oxide_mol` of copper oxide through it (as a billion grains), a column of 7
+// layers to grow from
 Bench beaker(double oxide_mol) {
 	const SpeciesTable &table = builtin_species();
 	World::Builder b(table);
@@ -45,6 +46,7 @@ Bench beaker(double oxide_mol) {
 	b.set_amount(out.top, builtin::glass, amount_of(80.0 / 60.08));
 	b.set_amount(out.top, builtin::water, amount_of(100.0 / 18.015)).set_temperature(out.top, 293.15);
 	b.set_amount(out.top, builtin::copper_oxide, amount_of(oxide_mol));
+	b.set_particles(out.top, builtin::copper_oxide, 1000000000); // (a powder's grains: a suspension, not a lump)
 	CellId over = out.top;
 	for (int i = 0; i < 7; ++i) {
 		const CellId layer = b.add_layer_cell("beaker layer " + std::to_string(i + 1));
@@ -224,5 +226,17 @@ TEST_CASE("settling: with no law given, a column's solids sink to its lowest liq
 	run(b, 1.0);
 	const std::vector<Slice> p = profile(b);
 	REQUIRE(!p.empty());
+	CHECK(p.front().oxide_mol == doctest::Approx(oxide(p)));
+}
+
+TEST_CASE("settling: grains that fall through a layer within the step want no layers: they sink at once, as without a law (Stage 316)") {
+	Bench b = beaker(0.02);
+	std::array<double, SETTLING_POINTS> law{};
+	law.fill(1.0); // m/s: a coarse crystal's
+	REQUIRE(b.sim->world().set_settling(b.top, law) == Refusal::None);
+	run(b, 1.0);
+	const std::vector<Slice> p = profile(b);
+	REQUIRE(!p.empty());
+	CHECK(p.size() == 1);
 	CHECK(p.front().oxide_mol == doctest::Approx(oxide(p)));
 }

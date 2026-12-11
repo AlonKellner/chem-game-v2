@@ -1762,7 +1762,10 @@ bool Lab::Impl::cmd_tip(const json &c, std::string &why) {
 			why = refuse("sealed_open_first", "\"{id}\" is sealed: open it first", { { "id", items[static_cast<size_t>(sealed(items[static_cast<size_t>(from)]) ? from : to)].id } });
 			return false;
 		}
-		const CellState &source = world().snapshot_cell(items[static_cast<size_t>(from)].cell);
+		// (Stage 316) a tip's solids, of its whole column: a layered vessel's lie in its layers
+		const Item &giver = items[static_cast<size_t>(from)];
+		const bool of_layers = what == "tip" && layered(giver);
+		const CellState source = of_layers ? whole(giver) : world().snapshot_cell(giver.cell);
 		std::vector<SpeciesAmount> amounts;
 		if (what == "pour") {
 			// the liquid, with what is dissolved in it: a volume of it, or all
@@ -1863,6 +1866,30 @@ bool Lab::Impl::cmd_tip(const json &c, std::string &why) {
 			if (moves > 0) {
 				amounts.push_back(SpeciesAmount{ id, Amount{ moves } });
 			}
+		}
+		if (of_layers) {
+			// each cell its share of each solid (all of it where all is tipped)
+			std::vector<std::pair<CellId, std::vector<SpeciesAmount>>> shares;
+			std::vector<CellId> column{ giver.cell };
+			for (const CellId layer : layers_of(giver)) {
+				if (layered_cell(layer)) {
+					column.push_back(layer);
+				}
+			}
+			for (const CellId at : column) {
+				const CellState &held = world().snapshot_cell(at);
+				std::vector<SpeciesAmount> part;
+				for (const SpeciesAmount &a : amounts) {
+					const auto s = static_cast<size_t>(a.species.index);
+					const int64_t here = s < held.amount.size() ? held.amount[s] : 0, all = source.amount[s];
+					const int64_t takes = a.amount.quanta >= all ? here : static_cast<int64_t>(static_cast<double>(here) * (static_cast<double>(a.amount.quanta) / static_cast<double>(all)));
+					if (takes > 0) {
+						part.push_back(SpeciesAmount{ a.species, Amount{ takes } });
+					}
+				}
+				shares.emplace_back(at, std::move(part));
+			}
+			return move(giver, items[static_cast<size_t>(to)], shares, why);
 		}
 		return move(items[static_cast<size_t>(from)], items[static_cast<size_t>(to)], amounts, why);
 	}

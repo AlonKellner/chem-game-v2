@@ -213,15 +213,98 @@ cloud-coloured band, a packed powder's band opaque; no front of its own (the ban
 settling's front at v(φ0), conservation, a sludge at most the packing, the off limit) and ASan; 9b the lab (L1)
 with the time-series test; 9c the picture (R1); 9d the cost, the records, the user's look.
 
+### As built (9a-9c, 2026-12-11)
+
+- **The law and what is held up.** The lab gives each column its law from its flocs as they are (fine flocs' fall
+  at each φ, hindered; coarse grains' own fall, hindered), to a thousandth in its logarithm, each step with its
+  stirring. What its view calls held up, lying, the cloud's concentration and the sludge's packing are read from the
+  layers (`cloud_of`): the layers from the floor up whose solids fill the gel share of their flocs (half a heap's
+  packing where none floc) lie, and so does a lowest layer its law lets them fall through within a second.
+- **A few crystals are each whole.** A layer's solids part between layers (by a resolution split, the mixing's
+  exchange or the settling flux) only where they are many grains (a thousand or more): a seed stirred stays one
+  crystal (`knobs: with crystals bred by stirring off`).
+- **What a bench sets out lies** (`Simulation::lay_solids`): its sinking solids laid in its lowest layer at a heap's
+  packing, with the liquid of their pores, where they are grains its column parts for (`Lab::Impl::parts_for`: slower
+  than its finest layer a second). Faster grains lie under the liquid as one cell holds them, as before: laid in a
+  thin layer of their own, the rate experiment's 75 µm oxide used up its pores' acid faster than diffusion from the
+  liquid over it brought more, the still beaker fell behind the stirred one by 0.06 g, and the experiment took longer
+  (`experiment rate`: stirring hardly matters, Stage 41). Its moves are no step's (`World::set_out`): left in the ledger, the world
+  read as mid-step, and the knobs' pass at the first step was refused (a bench's own knobs on its vessels lost).
+- **M7 off**: no law (they lie at once) but while the stirrer turns: what the turning holds up is the grains'
+  balance with it, not settling's lag.
+- **Held up by a second** (`held_up`): a layer's solids want a profile where they take more than HELD_S (1 s) to fall
+  through it at its share, never by the step's length (at short steps every grain was held up, the column grew layers
+  and its layers held its steps short). A column resolves to RESOLVED (16) layers of its depth at the finest, a
+  stirred one's grains its stirrer alone holds up to STIRRED_RESOLVED (4).
+- **What a stirrer lifts (K3).** Holding a layer's solids up takes their weight in the liquid times their law's speed
+  (`chem::lifting_w`); a stirrer's work lifts MIXING_EFFICIENCY (0.2, Stage 49) of what it dissipates. A stirred
+  column parts where its stirrer cannot hold all of a cell's grains up and they are slow enough to want a profile;
+  grains that fall through a quarter of its depth within a second do not part it: they lie under the liquid it mixes
+  as one cell (its view: `cloud_of` holds up the share the stirrer's work pays for, the rest lies). A parted column
+  whose stirrer's work would hold all its solids up mixed through (the whole as one) is mixed through again: it parted
+  as its stirrer came up to speed. Before this, 12.5 g of the blue salt (0.17 mm crystals) tipped into stirred water
+  parted as the stirrer spun up and stayed layered by its own brine: 309 steps for ten seconds and a third of the salt
+  left undissolved, against main's 131 (`guided`, Stage 175); now 109, and the salt as main's (1.67 g left).
+- **A stirred settling column's mixing work** a step is no more than it does while its grains fall through its depth
+  (a long step's whole work lifted them all), where a layer holds a suspension.
+- **A drained sludge.** A layer drained from under (a filter's paper) to under half the liquid of its pores at a heap's
+  packing joins the liquid over it, which passes through it as through a filter's cake: the outlet lies under liquid
+  again (a funnel's sludge, left dry under 26 mL of water, drained 3 g in half an hour; `filter`). Two such cakes one
+  over the other are one, and no cake is split again as a suspension (a drained funnel's cake stood as two halves, and
+  "tip in the solid" took one: `experiment separate`, `yield`).
+- **No profile while an open outlet drains it** (a funnel on a flask, a tap open): its solids lie on the paper or
+  the tap at once, as before (the paper hides its column). Parted, a draining funnel's sludge merged and parted
+  again every step: the separate experiment took 978 steps against its record's 852, its pace under the floor
+  (`pace_separate`, `pace_yield`); as one cell it drains in 35 s, its record's steps again.
+- **A vessel's volume in its view** is its column's (a jar laid out with a sludge took its layer's share from its top).
+- **What the view calls lying agrees with what the kernel parts for.** A column of one layer whose grains fall through
+  its finest layer (a sixteenth of its depth) within a second is never parted: they lie (a stirred cuvette's 75 µm
+  flocs, let go, cleared in 20 s, then read held up again for good as the last of the swirl died: `spectro lab`). One
+  stirred layer of grains slow enough to part it reads them held up until it parts (the kernel's state: mixed
+  through), so a dying stirrer's powder never reads more held up a step later (`vortex`).
+- **No item without a cell is read for its settling** (a supply's view read the meta of cell −1: a bus error one run
+  in three, `verify`).
+- **A pour's stream shears the flocs.** What lands in a liquid from a stream leaves half its mass times its landing
+  speed squared turning there (`Item::jet_j`, saved), given up over SWIRL_SECONDS as the swirl is: the shear its
+  flocs grow in as a base pours in and mixes. Without it a fresh precipitate grew by Brownian meetings alone for four
+  minutes, then ran away in half a minute (the "suddenly" of the third look); with it the flocs form in the first
+  minute (10 mL of the base: 75 µm at 50 s, the cap at 65 s), and the cloud then settles by height for five.
+- **The picture by height** (R1). A vessel's held-up solids are drawn at HELD_SAMPLES (64) heights from its floor to
+  its level, each a share of their mean (`ItemView::held_by_height`, in its set's BANDS_ROW from HELD_AT, to 3 % in
+  the logarithm; MAX_BANDS 133 → 111); the per-pixel source reads them by the pixel's height (`held_at`, in place of
+  the front). What lies is drawn as the sediment, its bulk at its sludge's packing, as before.
+- **The time series** (`flocs: zone settling`): 16 heights of the precipitate bench's liquid down its middle,
+  every 5 s for 20 min after 10 mL of the base: at most 3 of the 16 change by more than 10 on the eye metric in any
+  5 s (where the cloud's top passes); clear at 6.3 min; the sludge at 3 % of its bulk, packing to 6.6 %.
+
+### A record that moved beyond resolution (9b-9c): `freezing_ideal`
+
+Its bath's salt (40 g in 0.33 mm crystals, stirred into ice) moved by up to 4.16 of a balance's resolution: 0.04 g
+more ice melted by step 8, 0.016 g less salt dissolved. The cause is K3: a stirred vessel holds up what its
+stirrer's work pays for at the mixing efficiency (0.2 of what it dissipates), not all of it (Stage 32's balance, by
+Stokes' fall); more of the salt lies on its floor, where a bed is read by the floor's heat exchange (`bed_read`).
+Settling's knob off changes nothing here (a stirred vessel keeps its law). Awaiting the user's approval.
+
+### The demo's record (9b-9c)
+
+The demo's session moved within resolution (`chem_tool bench data/sessions/demo.json --check`: 637 readings moved,
+the most by 0.918 of one): its beaker's and flask's water by 0.009 g (0.918 of a balance's 0.01 g), the flask's conductivity by 0.064 of one, the
+pentahydrate left by 0.027 of one. Re-recorded (`make sessions`); the pressure session is as it was.
+
 ## Open
 
-- **One floc size, one front.** Real flocs span sizes, and a settling cloud has a blurred top and a range of fronts
-  (Kynch's); here one front at one speed for the cloud. A population of sizes would take the runaway's last half minute
-  away too.
+- **One floc size.** Real flocs span sizes, and a settling cloud has a blurred top and a range of fronts (Kynch's);
+  here the column's profile has them, but every layer's flocs are the vessel's one size. A population of sizes would
+  take the runaway's last quarter minute away (now in the first minute after the pour, as the flocs form).
+- **A pour from a command lands in one step**: its stream's energy is given up over SWIRL_SECONDS after it, as a
+  hand's pour's over its seconds; the flocs grow alike to within the first minute.
 - **A floc's turbidity for the instruments.** The haze drawn thins as its grains clump; the spectrophotometer still
   reads the grains (it moves `rates`' readings through a settling cloud), so a stage of its own.
-- **One floc size, like meeting like**, grows by its own falling past some 20 µm faster and faster: a cloud falls in
-  its last half minute, where flocs of every size would fall over a longer while.
+- **One floc size, like meeting like**, grows by its own falling past some 20 µm faster and faster (15 s from 75 µm
+  to the cap), where flocs of every size would grow over a longer while.
+- **The guide's group** counts a column's layers as one, its top cell too (since 9c).
+- **What lies is derived** from the layers by the gel share at the flocs' size: a layer crossing it moves its solids
+  from the haze to the sediment's bulk at once (drawn alike in colour, the sediment's top steps by a layer).
 - **One floc size a vessel**: a sediment of sand and a fresh precipitate settle at their volume's mean speed.
 - **Tambo and Watanabe's (1979) floc density function** for aluminium flocs and Jarvis's (2004) ferric flocs' fractal
   dimensions could not be read (scans, a 403). D is design; the cap is calibrated with it to the measured fall.

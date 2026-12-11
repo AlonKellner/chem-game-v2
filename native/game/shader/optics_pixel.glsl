@@ -54,6 +54,8 @@ const int LIQUID_K_ROW = 8; // its liquid's k: a metal's (Stage 78)
 const int TEMPS_ROW = 9; // a vessel's temperatures by height, its wall's and its contents' (Stage 53)
 const int TEMPS_CONTENTS = 49; // where its contents' begin in that row (after its wall's, at most 24 points)
 const int TEMPS_HOTTEST = 399; // its hottest
+const int HELD_AT = 336; // (Stage 316) where its held-up solids by height begin in its BANDS_ROW
+const int HELD_SAMPLES = 64;
 const int LIGHT_ENTRIES = 4097;
 const int LIGHT_SIZE = LIGHT_ENTRIES + ROW; // a light's table, then the way back (Stage 46: two lights, one a range)
 const int MAX_LAYERS = 4; // bodies one pixel looks through
@@ -466,24 +468,26 @@ float bubbles_at(int body, float x, float y, float chord_cm) {
 	return steam + b.w + column;
 }
 
-// (Stage 316, GAME_SPEC §11 A precipitate's flocs) the share of a sample at row y, `up` rows tall, under its vessel's
-// held-up solids' front (FLOCS_DRAWN's w: a share of its liquid's height over its floor; none, 1: mixed through)
-float under_front(int at, float y, float up) {
-	float f = scene_vec(at + FLOCS_DRAWN).w;
-	if (!(f > 0.0)) {
+// (Stage 316, GAME_SPEC §6 A settling suspension) its vessel's held-up solids at row y, a share of their mean (MORE's
+// x): read by height where they are drawn so (FLOCS_DRAWN's w; HELD_SAMPLES from its floor to its level, each a
+// sample's mean, between their middles linearly), 1 where they are mixed through
+float held_at(int at, float y) {
+	if (!(scene_vec(at + FLOCS_DRAWN).w > 0.0)) {
 		return 1.0;
 	}
 	vec4 rect = scene_vec(at);
 	vec4 form = scene_vec(at + 1);
 	float floor_row = rect.y + rect.w - scene_vec(at + 5).z / form.y;
-	float front_row = floor_row - f * (floor_row - form.z);
-	return clamp((y - front_row) / max(up, 1.0e-3) + 0.5, 0.0, 1.0);
+	float h = clamp((floor_row - y) / max(floor_row - form.z, 1.0e-3) * float(HELD_SAMPLES) - 0.5, 0.0, float(HELD_SAMPLES - 1));
+	int j = min(int(h), HELD_SAMPLES - 2);
+	int base = set_of((at - HEADER_VECS) / BODY_VECS) * ROWS_PER_SET * ROW + BANDS_ROW * ROW + HELD_AT;
+	return mix(row_value(base + j), row_value(base + j + 1), h - float(j));
 }
 // its flocs' extinction a centimetre at y, in the mean: its held-up solids', under their front, where they are drawn as
 // flocs (FLOCS_DRAWN's x); 0 where they are not
 float flocs_at(int body, float y) {
 	int at = HEADER_VECS + body * BODY_VECS;
-	return scene_vec(at + FLOCS_DRAWN).x > 0.0 ? scene_vec(at + 2).x * under_front(at, y, 1.0) : 0.0;
+	return scene_vec(at + FLOCS_DRAWN).x > 0.0 ? scene_vec(at + 2).x * held_at(at, y) : 0.0;
 }
 // what is drawn moving in it, in the mean: its bubbles and its flocs
 float animated_at(int body, float x, float y, float chord_cm) {
@@ -874,7 +878,7 @@ float haze_seen(Layer l, float x, float y) {
 // stirred-up solids, which turn it back in their colour
 float white_at(int body, float x, float y, float chord_cm) {
 	int at = HEADER_VECS + body * BODY_VECS;
-	float solids = scene_vec(at + 2).x * under_front(at, y, 1.0);
+	float solids = scene_vec(at + 2).x * held_at(at, y);
 	// (Stage 316: where its flocs are drawn, its bubbles' share in the mean: what is drawn holds both)
 	float bubbles = scene_vec(at + FLOCS_DRAWN).x > 0.0 ? bubbles_at(body, x, y, chord_cm) : bubbles_seen(body, x, y, chord_cm);
 	return solids + bubbles > 0.0 ? bubbles / (solids + bubbles) : 0.0;
@@ -1010,7 +1014,7 @@ Layer layer_at(int i, vec2 p, float across, float up) {
 	float wet = form.x < 0.5 ? max(clamp((p.y - form.z) / up + 0.5, 0.0, 1.0) - under, 0.0) * side : clamp((p.y - form.z) / up + 0.5, 0.0, 1.0) * cover;
 	float heap = form.x > 1.5 ? 0.0 : form.w * max(1.0 - abs(from_axis) / max(more.z, 0.001), 0.0);
 	l.depth_cm = cm * wet;
-	l.haze = form.x > 1.5 ? 0.0 : 1.0 - exp(-(more.x * under_front(at, p.y, up) + bubbles_at(i, p.x, p.y, cm)) * cm * wet);
+	l.haze = form.x > 1.5 ? 0.0 : 1.0 - exp(-(more.x * held_at(at, p.y) + bubbles_at(i, p.x, p.y, cm)) * cm * wet);
 	l.solid = form.w <= 0.0 ? 0.0 : (form.x < 0.5 ? max(clamp((p.y - (ground - heap)) / up + 0.5, 0.0, 1.0) - under, 0.0) * side : clamp((p.y - (ground - heap)) / up + 0.5, 0.0, 1.0) * cover);
 	l.wall = wall * cover;
 	l.cover = cover;
@@ -1428,7 +1432,7 @@ int band_in(int body, int rows, int table, vec2 p) {
 	}
 	int count = int(n);
 	int found = rows;
-	for (int k = 0; k < 133; k++) {
+	for (int k = 0; k < 111; k++) {
 		if (k >= count) {
 			break;
 		}
@@ -1788,7 +1792,7 @@ vec4 thirds_weights(float g) {
 float haze_along(int body, float chord_cm, float x, float y) {
 	int at = HEADER_VECS + body * BODY_VECS;
 	// (Stage 233: as drawn; Stage 316: its solids under their front, drawn as flocs in what is drawn moving)
-	return scene_vec(at + 1).x < 0.5 ? 1.0 - exp(-(scene_vec(at + 2).x * under_front(at, y, 1.0) + bubbles_seen(body, x, y, chord_cm) - flocs_at(body, y)) * max(chord_cm, 0.0)) : 0.0;
+	return scene_vec(at + 1).x < 0.5 ? 1.0 - exp(-(scene_vec(at + 2).x * held_at(at, y) + bubbles_seen(body, x, y, chord_cm) - flocs_at(body, y)) * max(chord_cm, 0.0)) : 0.0;
 }
 
 float chord_of_part(float c0, float c1, float per_cm) {
@@ -1992,7 +1996,7 @@ float spot_haze(Spot s, int body, float chord_cm, float x, float y) {
 		return 0.0;
 	}
 	// (Stage 316: its solids under their front; drawn as flocs, theirs are in what is drawn moving)
-	float solids = s.solids * under_front(HEADER_VECS + body * BODY_VECS, y, 1.0);
+	float solids = s.solids * held_at(HEADER_VECS + body * BODY_VECS, y);
 	return 1.0 - exp(-(solids + (s.haze == 3 ? bubbles_seen(body, x, y, chord_cm) - flocs_at(body, y) : 0.0)) * max(chord_cm, 0.0));
 }
 

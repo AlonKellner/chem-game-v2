@@ -310,17 +310,9 @@ Record<Item> make_item_record() {
 	f.push_back(tuple<Item>("swirl_holds", { num<Item>("swirl_for", ITEM(swirl_for)), num<Item>("swirl_most", ITEM(swirl_most)), num<Item>("swirl_lifts", ITEM(swirl_lifts)), num<Item>("settles", ITEM(settles)) })
 			.when(swirls)
 			.since(32));
-	// (Stage 316) its fine grains' flocs, and its sinking solids as last looked at (what they gain is born held up:
-	// saved so a lab loaded goes on exactly; the digest reads the solids themselves); what its solids are
+	// (Stage 316) its fine grains' flocs (where its solids are is its column's; what they are is read from it each step)
 	f.push_back(num<Item>("floc_m", ITEM(floc_m)).when([](const Item &x) { return x.floc_m > 0.0; }).since(316));
-	f.push_back(num<Item>("solids_was", ITEM(solids_was)).when([](const Item &x) { return !std::isnan(x.solids_was); }).since(316).not_digested());
-	f.push_back(num<Item>("grains_was", ITEM(grains_was)).when([](const Item &x) { return !std::isnan(x.grains_was); }).since(316).not_digested());
-	// (its sludge's share of its bulk: what is drawn of what lies; the digest reads the solids, not their bulk)
-	f.push_back(num<Item>("bed_share", ITEM(bed_share)).when([](const Item &x) { return !std::isnan(x.bed_share); }).since(316).not_digested());
-	f.push_back(tuple<Item>("solids_are", { num<Item>("grain_m", ITEM(grain_m)), num<Item>("grain_excess", ITEM(grain_excess)), num<Item>("fine_share", ITEM(fine_share)), num<Item>("fine_weight", ITEM(fine_weight)),
-			num<Item>("coarse_fall", ITEM(coarse_fall)), num<Item>("coarse_lifts", ITEM(coarse_lifts)), num<Item>("settle_depth", ITEM(settle_depth)), num<Item>("held_from", ITEM(held_from)) })
-			.when(swirls)
-			.since(316));
+	f.push_back(num<Item>("jet_j", ITEM(jet_j)).when([](const Item &x) { return x.jet_j > 0.0; }).since(316));
 
 	// each instrument's own settings: a balance (Stage 50), an electrode (Stage 110), a resistor (Stage 140), a
 	// supply (Stage 151), a spectrophotometer (Stage 55) and its holder (Stage 56)
@@ -415,6 +407,7 @@ Record<Item> make_item_record() {
 	f.push_back(derived<Item>({ "contacts", "contact_read", "outside", "outside_read", "wall_amounts", "walls_were", "facing" },
 		"a vessel's wall's contacts, found again from the world's edges at its first step (Stage 53, 71, 80)"));
 	f.push_back(derived<Item>({ "share", "share_energy", "share_for", "share_held_up" }, "a vortex's share as last worked out, and for what (a cache)"));
+	f.push_back(derived<Item>({ "grain_m", "grain_excess", "fine_share", "coarse_fall" }, "(Stage 316) what its solids are, read from its column each step its settling law is set (a cache)"));
 	f.push_back(derived<Item>({ "gentle", "pour_left_m3" }, "a scripted pour's while: a command waits it out, so no save is made in it"));
 	f.push_back(derived<Item>({ "aired", "drips_m3_s", "streams_m3_s", "drop_for", "drop_m3", "jets_m3_s", "drop_rim_cm", "drop_share" },
 		"what its tip does and what a drop of its liquid is, worked out again at each step (Stage 174)"));

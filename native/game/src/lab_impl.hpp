@@ -387,28 +387,21 @@ struct Item : Air {
 	// mains; its kinetic energy, J; the share of its solids it holds up. And what they were last worked out
 	// for (worked out again when the vessel holds something else; saved with the rest, so a lab loaded goes on
 	// exactly): the most energy it can hold, the power that holds all its solids up, W, how fast they settle
-	// (a share a second).
+	// (a share a second). (Stage 316: the last two no longer read, kept for the saves that hold them: its column's
+	// work and settling law hold its solids up, GAME_SPEC §6 A settling suspension; `suspended` is read from its
+	// column each step)
 	EdgeId stirs;
 	double swirl = 0.0, suspended = 0.0;
 	double swirl_for = std::numeric_limits<double>::quiet_NaN(), swirl_most = 0.0, swirl_lifts = 0.0, settles = 0.0;
-	// (Stage 316, GAME_SPEC §11 A precipitate's flocs) its fine grains' flocs, how wide (m; 0: none), and its solids'
-	// sinking volume when last looked at (m^3; NaN: not yet): what they gain in its liquid comes in it, held up (a
-	// precipitate is born through its liquid, a powder falls through it). And what its solids are, worked out with the rest: their
-	// cohesive grains' mean diameter (m) and excess density (kg/m^3), those grains' share of their volume and weight in
-	// the liquid (N), the rest's fall (m/s over all their volume) and the power it takes to hold the rest up (W), and
-	// the depth they fall through (m).
-	double floc_m = 0.0, solids_was = std::numeric_limits<double>::quiet_NaN();
-	// (and its sinking solids' grains as last looked at: only a gain that brings new grains is born held up; one that grows
-	// the grains there, a crystal growing on the floor, stays where they are)
-	double grains_was = std::numeric_limits<double>::quiet_NaN();
-	double grain_m = 0.0, grain_excess = 0.0, fine_share = 0.0, fine_weight = 0.0, coarse_fall = 0.0, coarse_lifts = 0.0, settle_depth = 0.0;
-	// and the share it held up when its settling began (as its liquid last turned, or as solids were born in it): let
-	// go, what it holds up falls as one front from there, clear over it (ItemView::front)
-	double held_from = 0.0;
-	// (Stage 316, zone settling) the share of its volume what lies in it fills as a sludge: flocs come to lie at their own
-	// share, and the sludge packs as its network drains (NaN: none, a heap packed as any, lab/contents.hpp PACKING). What
-	// is drawn of it; the lab reads its solids, not their bulk
-	double bed_share = std::numeric_limits<double>::quiet_NaN();
+	// (Stage 316, GAME_SPEC §11 A precipitate's flocs) its fine grains' flocs, how wide (m; 0: none). Where its solids
+	// are is its column's (GAME_SPEC §6 A settling suspension); what they are is read from it each step (not saved): their
+	// cohesive grains' mean diameter (m) and excess density (kg/m^3), those grains' share of their volume, and the rest's
+	// fall (m/s over all their volume)
+	double floc_m = 0.0;
+	// what the streams that landed in it left turning in its liquid, J, given up over SWIRL_SECONDS: the shear its flocs
+	// grow in as a base poured in mixes
+	double jet_j = 0.0;
+	mutable double grain_m = 0.0, grain_excess = 0.0, fine_share = 0.0, coarse_fall = 0.0;
 	// its vortex's share as last worked out, and for what (a view asks every step while a session waits)
 	mutable double share = 0.0, share_energy = -1.0, share_for = -1.0, share_held_up = -1.0;
 	bool submitted = false;
@@ -1202,6 +1195,7 @@ struct Lab::Impl {
 	CoatLaw coat_law(size_t index, const CoatEnd &end) const;
 	void set_brims();
 	void follow_coats();
+	void follow_jets(); // (Stage 316)
 	// what is aloft of the vessels no tip or lip was seen to this step lands too (a pour ended, an outlet taken off)
 	void air_lands();
 	static constexpr double LIP_BACK_S = 0.2; // a lip's liquid, no longer passed over it, is back behind it within this
@@ -1623,9 +1617,38 @@ struct Lab::Impl {
 	double solid_m3(const Item &x) const { return layered(x) ? solid_m3(whole(x)) : solid_m3(x.cell); }
 	// (Stage 316) its solids that sink in its liquid, m^3 (none without a liquid)
 	double sinking_m3(const Item &x) const;
-	double sinking_grains(const Item &x) const;
-	// (Stage 316) what its held-up grains are as flocs grow among them: its cohesive grains, its liquid, its shear
-	flocs::Suspension suspension(const Item &x, double gives_w) const;
+	// (Stage 316) what its held-up grains are as flocs grow among them: its cohesive grains, its liquid, its shear, at
+	// its cloud's concentration (`cloud`, m^3 of its sinking solids a m^3 of the cloud's liquid)
+	flocs::Suspension suspension(const Item &x, double gives_w, double cloud) const;
+	// what its sinking solids are (Item::grain_m and the rest), from its whole
+	void solids_are(const Item &x) const;
+	// (its whole as read once: its state, its liquid's volume (m^3) and density (kg/m^3), its temperature)
+	struct Whole {
+		CellState state;
+		double liquid_m3 = 0.0, density = 0.0, kelvin = 0.0;
+	};
+	Whole whole_of(const Item &x) const;
+	flocs::Suspension suspension(const Item &x, double gives_w, double cloud, const Whole &all) const;
+	void solids_are(const Item &x, const Whole &all) const;
+	// (Stage 316, GAME_SPEC §6 A settling suspension) what its column holds of its sinking solids: the share held up over
+	// what lies; the cloud's concentration (m^3 of solids a m^3 of its liquid); what lies, its share of its bulk; and what
+	// is held up by height: each layer from the floor, its top (a share of the column's condensed height) and what it
+	// holds up a m^3 over theirs mixed through the column (what lies: none)
+	struct Cloud {
+		double held = 0.0, cloud = 0.0, bed_share = 0.5;
+		std::vector<std::pair<double, double>> by_height;
+	};
+	// a cloud's held-up solids at `samples` heights from the floor, each the mean over its share of the height
+	static std::vector<float> held_by_height(const Cloud &cloud, int samples);
+	// (read by `law`, the column's law; none: its solids lie at once)
+	Cloud cloud_of(const Item &x, const std::array<double, chem::SETTLING_POINTS> *law) const;
+	std::array<double, chem::SETTLING_POINTS> law_of(const Item &x, const flocs::Suspension &sus) const;
+	// its column's settling law set from its flocs, and its flocs grown (each step, with its stirring)
+	void set_settling_law(Item &x, double gives);
+	// (Stage 316) whether its sinking solids are grains its column parts for, laid out as it is set out: slow enough to
+	// take more than a second to fall through its finest layer (faster ones lie under its liquid as one cell holds them)
+	bool parts_for(const Item &x) const;
+	bool holds_solid_in_liquid(const Item &x) const;
 	double liquid_g(const Item &x) const { return layered(x) ? liquid_g(whole(x)) : liquid_g(x.cell); }
 	double grams(const Item &x, SpeciesId s) const;
 	// its column's layers for the view, from the top down: each one's liquid, solids, temperature and contents
@@ -1644,6 +1667,7 @@ struct Lab::Impl {
 
 	// moves `amounts` from one item's cell to another's, along a handling edge
 	bool move(const Item &from, const Item &to, const std::vector<SpeciesAmount> &amounts, std::string &why);
+	bool move(const Item &from, const Item &to, const std::vector<std::pair<CellId, std::vector<SpeciesAmount>>> &taken, std::string &why);
 
 	// (Stage 97, GAME_SPEC §13, Glass tubing) A tubing laid on the bench: its points (cm in the bench's plane), the
 	// world's tube made of it, the vessel each end is in (none: the room), and its layer of the picture
