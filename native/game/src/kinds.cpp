@@ -245,7 +245,8 @@ void view_balance(const Lab::Impl &m, const Item &item, ItemView &v) {
 	v.tare_g = item.tare;
 	v.overload = v.gross_g > model.capacity_g;
 	if (item.place == Place::Bench || item.place == Place::Under) {
-		v.display_g = instruments::display_g(model, v.gross_g, item.tare, instruments::share(m.seed, item.id + ":linearity"));
+		// (Stage 405: its linearity nought where I1a is off, every digit where I1b is)
+		v.display_g = instruments::display_g(model, v.gross_g, item.tare, m.drawn(item, knobs::Knob::ReadingError, item.id + ":linearity"), !v.read_exact);
 	}
 }
 
@@ -295,7 +296,9 @@ void view_spectro(const Lab::Impl &m, const Item &item, ItemView &v) {
 		v.holder_c = item.holder_c; // (Stage 56)
 	}
 	if (v.blanked && (item.place == Place::Bench || item.place == Place::Under)) {
-		v.absorbance = spectro::reading(spectro::model(), m.spectro_signal(item), item.blank);
+		spectro::Model model = spectro::model();
+		model.resolution = v.read_exact ? 0.0 : model.resolution;
+		v.absorbance = spectro::reading(model, m.spectro_signal(item), item.blank);
 		v.overload = !v.absorbance;
 	}
 }

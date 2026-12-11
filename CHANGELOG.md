@@ -15,7 +15,50 @@
     → 14.0, charles 12.3 → 11.0; the lean pass most (solubility 2.5 → 1.0). `LAB_LEAN_APART=0` (as before) and
     `LAB_FULL_PER` (entries a full pass's group takes) kept for timing.
 
-## Unreleased (2026-12-10, Stage 401; a beam held through a change keeps its history)
+## 0.409.0 (2026-12-10, Stage 409; a train's gates here hold pace's steps, not this Mac's CPU)
+
+- `docs/TDD_409_TRAIN_CPU_FREE.md` (T-DEV; the dev-cycle KPI). Every flake a train noted on 12-09 and 12-10 (five:
+  `pace_heating_curve`, `pace_molar_volume`, `pace_galvanic_cell`) was pace's CPU floor missed on this Mac by the
+  train's own fast tier, which runs beside CI's gate and every session's work; their steps never moved. The train's
+  gates here (`tools/train.py`'s `local_env`) run with `CHEM_PACE_CPU=off`, as CI's runners do (Stage 191): the CPU a
+  note, the steps held. A branch's `make gate` holds the floor as before. No digest, record or session moves.
+
+## 0.408.0 (2026-12-10, Stage 408; a land train's shards meet free runners: every other run takes one share of what is left)
+
+- `docs/TDD_408_TRAIN_FIRST.md` (T-DEV; the dev-cycle KPI). On 12-09 and 12-10 the trains waited some six hours for
+  runners: a train's last shard started 14 to 34 minutes after its build. Each run yielded on its own (a branch gate
+  4 shards, a remote run 3, main's sanitizers 3), and three to five branch gates at once held 11 to 20 of the twenty
+  runners; main's own gate never yielded.
+  - **One share** (`tools/commit_gate.py`'s `share_now`, `held_by_others`): while a train runs or waits, a run off
+    `land/*` counts the Linux jobs every other run (a train's aside) holds or waits for, and runs what they leave of
+    20 runners less the train's 14, at least one shard. `tools/ci.py parallel_of` (every gate.yml run: branches,
+    main, verify-main, dispatch; every tree) and `tools/remote.py parallel_now` ask it; the old caps stay as upper
+    bounds.
+  - No digest, record or session moves.
+
+## 0.406.1 (2026-12-10, Stage 405; the readings' own knobs)
+
+- `docs/TDD_405_READINGS_KNOBS.md` (T-KNOB-2 part 5, R-KNOB-1). Six knobs, kind "observation", a tab of their own
+  ("readings"), each an item's, an area's or the bench's:
+  - `reading.error` (I1a): each instrument without its offset; `reading.resolution` (I1b): every digit;
+    `reading.lag` (I1c): a vessel's thermometer at once; `reading.tolerance` (I1d): every mark and scale true;
+    `reading.wavelength` (I1e): a spectrophotometer at its wavelength set; `reading.hand` (I1f): an "about" amount
+    the amount aimed at.
+  - The preset "perfect instruments" holds the six, and "textbook ideal" holds them too. A notebook's stated
+    uncertainty loses the parts its knobs take away; the readout shows two places more where a reading is every digit.
+  - The bench's rule "readings: truth | instruments" is as it was. With every knob on, every digest, golden record
+    and session is unchanged; the textbook's shares are measured again.
+
+## 0.406.0 (2026-12-10, Stage 406; a Linux runner's packages installed again where its mirror's index is empty)
+
+- `docs/TDD_406_APT_RETRIED.md` (T-DEV; the dev-cycle KPI). Three times on 2026-12-10 a runner's `apt-get update`
+  exited 0 with an empty index and every package was "Unable to locate" (exit 100): main 0ca706773's
+  verification shard, main's sanitizer shard at 010cd2115, a remote check of Stage 399. Each lost a job and a gate
+  run. `tools/ci/apt_install.sh` (setup-linux, determinism.yml, impact.yml's llvm) reads the index afresh and tries
+  again, three tries 15 s apart; ctest `apt_install_self_test` plays a fake apt with a mirror empty once, twice and
+  every time. No digest, record or session moves.
+
+## 0.403.2 (2026-12-10, Stage 401; a beam held through a change keeps its history)
 
 - `docs/TDD_401_HELD_PARTS_KEPT.md` (GAME_SPEC §12.2, §19, R-GPU-5; T-GPU-5). Fizz's waiting frames, the slowest
   of the census's after Stage 377:

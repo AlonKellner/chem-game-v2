@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.403.1 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.409.0 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -7325,6 +7325,29 @@ lets no water out, a pump with no losses, glass that never bursts.
   (those set first, then the rated, then the fast), pressed in turn rated, instant, inert and its table's again (a
   fast equilibrium: instant, inert). The presets: "instant equilibrium" holds K1, "ideal solution" K6, "textbook
   ideal" both. (Stage 402) "reversible mechanics" and "textbook ideal" hold W1, "ideal solution" S5.
+- (Stage 405, `docs/TDD_405_READINGS_KNOBS.md`; R-KNOB-1) **The readings' knobs**: what an instrument reads, not
+  what is. Six, `kind` "observation", group "readings" (code I, the design's I1 a-f), each an item's, an area's or
+  the bench's (resolved on the instrument read: a vessel for its thermometer, pH, conductivity and pressure meters
+  and its glass; a balance, a multimeter, a supply, a spectrophotometer for their own; the vessel poured or tipped
+  from for a hand's miss):
+
+  | Id | Code | Off |
+  |---|---|---|
+  | `reading.error` | I1a | each instrument without its offset (its draw from the seed nought): a vessel's thermometer, pH, conductivity and pressure meters, a balance's linearity, a multimeter's volts and amps, a supply's output at its setting and its read-back; each still to its last digit |
+  | `reading.resolution` | I1b | every digit: no reading rounded to a display's last digit, a scale's division (a tenth of it, as read) or a beaker's marks; its offset still in it. The readout shows two places more; a balance's and a meter's seven segments stay as their display has them |
+  | `reading.lag` | I1c | a vessel's thermometer at its contents' temperature at once (`read_kelvin` its truth each step): no first-order response (§13, Readings; a thermometer item's own heat is H8) |
+  | `reading.tolerance` | I1d | every mark and scale true: a pipette's or a volumetric flask's mark at its nominal volume (what it holds filled to it), a burette's and a cylinder's scale and a beaker's marks without their class's error; its print where its readings have it |
+  | `reading.wavelength` | I1e | a spectrophotometer measures at the wavelength it is set to: its blank and its sample alike |
+  | `reading.hand` | I1f | an amount poured or tipped "about" is the amount aimed at; the hand's count kept, so each later miss is drawn as it was |
+
+  The bench's rule "readings: truth | instruments" is as it was: the screen shows the truth itself, or what the
+  instruments read; these knobs make what they read the truth, part by part. Each knob of a reading that is shown
+  only by instruments (I1a, I1b, I1c) changes no state but a thermometer's lag (I1c, saved as `read_kelvin`); a mark's
+  true volume (I1d), a hand's miss (I1f) and the light measured (I1e) are the world's, whichever rule. A notebook's
+  stated uncertainty (§13.7) takes its parts away with them: its error where its offsets are nought (a glass's by
+  I1d), its resolution where it is every digit. The preset "perfect instruments" holds the six; "textbook ideal" holds
+  them too (the design's "I1 truth"). Repeatability (I1g) joins them once an instrument has a noise of its own
+  (T-TOOL-1). On the screen they are the settings' and the inspector's seventh tab, "readings".
 - **Where a knob is set**: a bench's `"knobs": {"loss.room": false}` (every item's), an item's own `"knobs"` (over its
   bench's), and the command `knob {id, on, item?}` (journalled). An item's knob is its own, else its bench's, else on.
   What is kept is what differs from on: a bench's only those off; an item's not one on where its bench's is on too (a
@@ -7355,7 +7378,8 @@ lets no water out, a pump with no losses, glass that never bursts.
 - **On the screen**: the author mode's inspector (§13.11) shows the bench's knobs under its rules, a row each, "on"
   or "off: ideal"; a chosen item's "knobs" shows its own in its contents' place ("as the bench", or its own the
   other way). (Stage 270) Each panel shows one group at a time, by a tab a group, the group by its code's letter: heat
-  (H), kinetics (K), mixing (M), mechanics (W), (Stage 362) the model (S); the settings' tab says how many of its group are off. A model knob's row in an area's scope is the bench's ("(bench)"), and sets the bench's; an item's knobs in the inspector show none. The settings (§13.13) show the lab's knobs under its rules, set as the rules are: from the panel in the
+  (H), kinetics (K), mixing (M), mechanics (W), (Stage 362) the model (S), (Stage 405) the readings (I: seven tabs with
+  the presets', narrower to fit); the settings' tab says how many of its group are off. A model knob's row in an area's scope is the bench's ("(bench)"), and sets the bench's; an item's knobs in the inspector show none. The settings (§13.13) show the lab's knobs under its rules, set as the rules are: from the panel in the
   free lab, a level of the player's own and an open bench (the `knob` command, the screen's bench taking them, a
   level so set an edited copy); held in a published challenge ("(held)"), since they are its rules.
   (Stage 360) Both panels' knobs are "knobs of" a scope: the bench's, or each area's in turn (a button that steps

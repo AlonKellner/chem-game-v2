@@ -457,6 +457,7 @@ paragraph: a line break inside one reads as a space.
 - (Stage 370) the ideal volumes (GAME_SPEC §13.19 Model knobs, V1-V3): `Lab::Impl::ideal_parts` (a knob's id off to its part), `retable(warn)` (a person's switch: a Warning for each item whose temperature it moved); a thermometer's fill and marks by the opened tables (`src/lab_thermometer.cpp`, `thread_at`'s table); the knob catalogue's `when` "warns"; `test_ideal_volumes.cpp`.
 - (Stage 386) the instant reactions (GAME_SPEC §7 Instant and inert reactions, §13.19, K1 and K6): `lab::knobs::is_model` takes a knob acting on the world too (K1); `Lab::Impl::laws`, `Law`, `law_of`, `crystallizes`, `given`, `own_laws` (`src/lab_knobs.cpp`: `retable(ideal, instant, warn)` gives each reaction at its law; `cmd_law`, inert warned of), the bench's and the save's `laws`, `LabView::laws`, `reaction_laws`; K6 in `set_knobs`' `LIMITS`; `src/ui_settings.cpp` the kinetics' "each reaction's law" list (`laws_listed`, `set_law`); `test_instant_reactions.cpp`.
 - (Stage 402) W1 and S5 (GAME_SPEC §13.19): `fit_piston` by `piston.losses` (`src/lab_views.cpp`), fit again in `set_knobs` where the knob and the plunger differ; `conductivity.onsager` to `Ideal::Kohlrausch` in `set_knobs`' `LIMITS`, the meter's and the report's reading by it; `test_knobs_w1_s5.cpp`.
+- (Stage 405) The readings' knobs, I1a-f (GAME_SPEC §13.19): `knobs.hpp` `Knob::Reading*`, group "readings" (`GROUP_IDS`, `KNOB_GROUPS` 6); `lab_impl.hpp` `drawn` (a reading's draw, nought where its knob is off) and `digits` (its resolution, nought where every digit), read by `src/lab_views.cpp` (a vessel's readings, `by_hand`), `mark_ml`, `spectro_signal`, `src/kinds.cpp` (a balance, a spectrophotometer), `src/lab_circuit.cpp` (a multimeter, a supply), `src/lab_pouring.cpp` `follow_thermometers` (I1c); `instruments.hpp`'s readings' `rounds`; `lab.hpp` `ItemView::read_exact`, `read_true`, `glass_true`, read by `src/notebook.cpp` `stated` and the readout's places; `test_knobs_i1.cpp`.
 - (Stage 312) What composing asks again, kept to the bit (GAME_SPEC §19): `src/contents.cpp` `KEPT` (32 answers a thread
   for `lying`, `footing_of`, `below`, `settled`, the peak and tilt tables; `lying`'s key with `runs`); `glass::Vessel::widest`
   (`widest_made`) and `level` (its last search's midpoints and volumes replayed) kept by the shape itself (`Piece` and
@@ -875,9 +876,17 @@ paragraph: a line break inside one reads as a space.
   part drawn by the pass (`ui_compose.cpp`: the bench's `part_bodies`, at `part_side()`; the stock tubing a
   `TubingView`), a picture like a supply's (`part_picture_key`, `part:<kind>` in `picture_keys`, `capture_picture`,
   `follow_pictures`; `ui_notebook.cpp`, `ui.cpp`), `paint_parts` its name alone.
+- (Stage 406, `docs/TDD_406_APT_RETRIED.md`) `tools/ci/apt_install.sh [--no-update] PACKAGE...`: a Linux runner's
+  packages, the index read again and the install tried again (three tries) where the mirror left it empty;
+  `actions/setup-linux`, `determinism.yml` and `impact.yml` install through it; ctest `apt_install_self_test`.
 - (Stage 399, `docs/TDD_399_PLAYED_ONCE.md`) each experiment's strict play played once for its golden record and its
   pace: `verify.hpp`'s `VerifyOptions::on_wait` (`Wait::Start`, `Resumed`, `Frame`) and `Pupil::after_frame`, told by
   `follow_through` after a step's gestures and each frame of its wait; `hosts/headless/pace.cpp`'s `pace_samples`,
   `pace_on_wait`, `pace_json` (pace's samples from those calls, `chem_tool pace`'s rules), `chem_tool verify ID
   --pace-out FILE`; `tools/check_pace.py ... --from FILE`; in ctest a paced experiment's `verify_golden.ID[.K]` runs
   both, and no `pace_ID` entry is made.
+- (Stage 409, `docs/TDD_409_TRAIN_CPU_FREE.md`) `tools/train.py`'s `local_env`: a train's gates here (`fast_tier`,
+  `full_here`) with `CHEM_PACE_CPU=off`, pace's CPU floor a note as on CI's runners.
+- (Stage 408, `docs/TDD_408_TRAIN_FIRST.md`) one share of CI's runners for every run but a train's:
+  `tools/commit_gate.py`'s `RUNNERS`, `TRAIN_NEEDS`, `held_by_others` (the Linux jobs other runs hold or wait for) and
+  `share_now`; `tools/ci.py parallel_of` (every tree off `land/*`) and `tools/remote.py parallel_now` ask it.

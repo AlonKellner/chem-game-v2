@@ -89,7 +89,7 @@ jobs:
           ccache: "false"
       - run: |
           v=$(clang++ --version | grep -oE 'version [0-9]+' | cut -d' ' -f2)
-          command -v "llvm-cov-$v" > /dev/null || sudo apt-get install -y -q "llvm-$v" > /dev/null
+          command -v "llvm-cov-$v" > /dev/null || bash tools/ci/apt_install.sh --no-update "llvm-$v" # (Stage 406) retried
           command -v "llvm-cov-$v" "llvm-profdata-$v"
       - uses: actions/download-artifact@v4
         with:
