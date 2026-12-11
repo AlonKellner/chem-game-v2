@@ -782,6 +782,16 @@ double settling_share(size_t k) {
 	return SETTLING_LEAST * chem::pow(SETTLING_MOST / SETTLING_LEAST, static_cast<double>(k) / static_cast<double>(SETTLING_POINTS - 1));
 }
 
+double settling_speed(const std::array<double, SETTLING_POINTS> &law, double phi) {
+	if (!(phi > SETTLING_LEAST)) {
+		return law[0];
+	}
+	const double x = chem::log(phi / SETTLING_LEAST) / chem::log(SETTLING_MOST / SETTLING_LEAST) * static_cast<double>(SETTLING_POINTS - 1);
+	const size_t k = std::min(static_cast<size_t>(x), SETTLING_POINTS - 2);
+	const double f = std::min(x - static_cast<double>(k), 1.0);
+	return law[k] * (1.0 - f) + law[k + 1] * f;
+}
+
 Refusal World::set_settling(CellId cell, std::span<const double> speeds) {
 	if (!known(cell)) {
 		return Refusal::UnknownCell;
@@ -2764,6 +2774,11 @@ void World::rebase() {
 	moved_volumes_.clear();
 	moved_overs_.clear();
 	before_.cells = cells_;
+}
+
+void World::set_out() {
+	ledger_.clear();
+	rebase();
 }
 
 StepTrace World::close_step() {

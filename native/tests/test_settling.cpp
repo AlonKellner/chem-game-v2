@@ -226,3 +226,15 @@ TEST_CASE("settling: with no law given, a column's solids sink to its lowest liq
 	REQUIRE(!p.empty());
 	CHECK(p.front().oxide_mol == doctest::Approx(oxide(p)));
 }
+
+TEST_CASE("settling: grains that fall through a layer within the step want no layers: they sink at once, as without a law (Stage 316)") {
+	Bench b = beaker(0.02);
+	std::array<double, SETTLING_POINTS> law{};
+	law.fill(1.0); // m/s: a coarse crystal's
+	REQUIRE(b.sim->world().set_settling(b.top, law) == Refusal::None);
+	run(b, 1.0);
+	const std::vector<Slice> p = profile(b);
+	REQUIRE(!p.empty());
+	CHECK(p.size() == 1);
+	CHECK(p.front().oxide_mol == doctest::Approx(oxide(p)));
+}

@@ -350,6 +350,11 @@ public:
 	const GuideLimits &guide_limits() const { return guide_limits_; }
 	bool guiding() const { return guiding_; }
 	const Change &changed() const { return changed_; }
+	// (Stage 316, GAME_SPEC §6 A settling suspension) what a bench sets out lies: the column under `top`'s sinking solids
+	// laid in its lowest layer at a heap's packing, with as much of its liquid as fills their pores (a layer grown under
+	// it where it has none), by transfers down its own edges. Between steps. false where `top` heads no single column or
+	// it holds no liquid
+	bool lay_solids(CellId top);
 	// the rated reactions the last step held short of what their rates asked (by what the cell held, or where their
 	// affinity ended): the cell, the reaction (its place among `rated()`), what it asked and what it took. Not state.
 	struct Short {

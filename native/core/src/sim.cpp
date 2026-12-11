@@ -4102,7 +4102,19 @@ void Simulation::guide_after() {
 			// its nuclei alike, by how many the step's were of the particles there
 			const double more = std::max(began.nuclei, nuclei);
 			if (more > 0.0) {
-				const double grains = static_cast<double>(std::max<int64_t>(world_.particles(CellId{ began.cell }, SpeciesId{ in }), 1));
+				// (Stage 316) of a column's layers, by the particles of the whole column, as its amounts are: a settling
+				// suspension's thin layers hold few of them each
+				int64_t held = world_.particles(CellId{ began.cell }, SpeciesId{ in });
+				const int32_t group = c < guide_group_.size() ? guide_group_[c] : -1;
+				if (group >= 0) {
+					held = 0;
+					for (size_t k = 0; k < cells && k < guide_group_.size(); ++k) {
+						if (guide_group_[k] == group) {
+							held += world_.particles(CellId{ static_cast<int32_t>(k) }, SpeciesId{ in });
+						}
+					}
+				}
+				const double grains = static_cast<double>(std::max<int64_t>(held, 1));
 				share = std::max(share, std::min(1.0, more * step_seconds_ / grains / SHARE) * std::fabs(nuclei - began.nuclei) / more / guide_limits_.rate);
 			}
 			if (share > changed_.share) {

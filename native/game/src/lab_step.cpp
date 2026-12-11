@@ -381,6 +381,19 @@ auto Lab::Impl::follow_guide(int64_t h) -> void {
 	} else if (grow < 1.0) {
 		guide = std::min(guide, static_cast<int64_t>(next));
 	}
+	// (Stage 316, GAME_SPEC §6 A settling suspension) a stirred column whose solids settle: no longer than half their
+	// fastest fall through its liquid, so what they give up falling in a step is their speed's, which its stirrer's
+	// work lifts again (K3); a longer step saw them all reach its floor, and lifted them all
+	for (const Item &x : items) {
+		const CellMeta &m = x.kind == Kind::Vessel ? world().meta(x.cell) : world().open_meta();
+		if (x.kind != Kind::Vessel || !m.settles || !(m.stirring > 0.0) || !(m.column_area > 0.0)) {
+			continue;
+		}
+		const double fastest = *std::max_element(m.settling.begin(), m.settling.end()), depth = liquid_m3(x) / m.column_area;
+		if (fastest > 0.0 && depth > 0.0) {
+			guide = std::min(guide, static_cast<int64_t>(std::max(0.5 * depth / fastest * static_cast<double>(chem::TICKS_PER_SECOND), 1.0)));
+		}
+	}
 	guide = std::clamp(guide, GUIDE_LEAST, GUIDE_MOST);
 }
 

@@ -225,6 +225,8 @@ inline constexpr double P_ATMOSPHERE = 101325.0;
 inline constexpr size_t SETTLING_POINTS = 24;
 inline constexpr double SETTLING_LEAST = 1e-5, SETTLING_MOST = 0.5;
 double settling_share(size_t k);
+// the speed a settling law gives at a share phi, m/s: between its points by phi's logarithm, its first under them
+double settling_speed(const std::array<double, SETTLING_POINTS> &law, double phi);
 
 struct CellMeta {
 	// (Stage 101, GAME_SPEC §6, The room's pressure) its world's room pressure, Pa: what an open cell stands at and what
@@ -1033,6 +1035,9 @@ public:
 	// Makes the present state the start of the step in progress, for a trace
 	// after skipped steps. Only between steps.
 	void rebase();
+	// (Stage 316) what was set out between steps (moved by transfer, as a bench's solids laid on its floor at its
+	// opening) is no step's: its moves forgotten, the present state the next step's start. Only between steps.
+	void set_out();
 
 private:
 	World() = default;

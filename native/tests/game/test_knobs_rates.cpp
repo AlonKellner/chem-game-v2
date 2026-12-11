@@ -69,7 +69,8 @@ lab::ItemView item(const lab::Lab &l, const std::string &id) {
 	return *at;
 }
 
-// what of `species` (and its phase, `phase`; 0: any) an item holds in its contents and every layer, mol; its particles
+// what of `species` (and its phase, `phase`; 0: any) an item holds, mol; its particles (its contents: a layered vessel's
+// are its column's whole, Stage 47; its layers' too would count it twice, Stage 316)
 struct Held {
 	double mol = 0.0;
 	int64_t particles = 0;
@@ -85,11 +86,6 @@ Held held(const lab::ItemView &x, const std::string &species, char phase = 0) {
 		}
 	};
 	add(x.contents);
-	for (const std::vector<lab::LayerView> *side : { &x.layers, &x.layers_right }) {
-		for (const lab::LayerView &layer : *side) {
-			add(layer.contents);
-		}
-	}
 	return h;
 }
 
