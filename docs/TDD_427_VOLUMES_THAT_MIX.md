@@ -16,7 +16,8 @@ approval before `make records APPROVED=1`.
 | 427.3 | The core: `volume_of_mixing`, `partial_molar_volume`; every volume sum, `liquid_density`, `potential_over` and the affinity probe read it | Done |
 | 427.4 | The lab: a vessel's liquid, "to the mark" and "pour N mL" take the mixing; knob V4 `volume.mixing` | Done |
 | 427.5 | The experiment `partial_molar_volume` (ethanol and water in a volumetric flask) | Done; its golden record with the records |
-| 427.6 | Records: the readings that moved, for the user's approval; then `make records APPROVED=1`, `make sessions APPROVED=1` | Waiting for approval |
+| 427.6 | Records: the readings that moved, for the user's approval; then `make records APPROVED=1`, `make sessions APPROVED=1`; the settlings' corpus harvested again | Done: approved by the user (2026-12-12) |
+| 427.7 | The user's test | Signed off (2026-12-12, "Signed off, land it and start T-SEP-6") |
 
 ## 1. The law
 
