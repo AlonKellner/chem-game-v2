@@ -1,5 +1,13 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-12, Stage 424; the train's self-test keeps to a land state of its own)
+
+- `docs/TDD_424_SELF_TEST_OWN_STATE.md` (T-DEV; the user's approval). `make land-status` showed "stage-1: on its way"
+  for a branch that does not exist: `tools/train.py`'s self-test (ctest `train_self_test`, every gate) wrote it, with
+  an empty `queue.json`, into the real land state, from a case (Stage 397's `prepare`) without a state of its own.
+  The whole suite now runs in a temporary land state, and a case that lets `LAND_STATE_DIR` go fails it, naming what
+  it wrote. No digest, record, session or gate moves.
+
 ## 0.421.2 (2026-12-12, Stage 420; a column's field)
 
 - `docs/TDD_420_FIELD.md` (T-SEP-1, R-SEP-1; GAME_SPEC §6 "Its field"). Standard gravity is one constant,
