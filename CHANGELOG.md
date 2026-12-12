@@ -9,6 +9,18 @@
   pass compiled cold, on the clock, **57 to 63 → 48 to 52 s** against 435's source (the screen's pass 32 → 25 s).
   The CPU's frames are the same bits in double precision.
 
+## 0.437.0 (2026-12-12, Stage 437; a vessel rests on another's mouth)
+
+- `docs/TDD_437_RESTING_FLASK.md` (Stage 425's Next, T-LIQ-16; the user: "Yes, start T-LIQ-16"). `attach` of a piece
+  of glassware wider than another's mouth rests it there, sunk till its outside meets the mouth
+  (`glass::rests_at`: a 250 mL round flask 2.1 cm into a 250 mL beaker); one narrower is refused, to be stood in.
+  Its outside under the rim faces the other's column as a stood vessel's does (a cold disc facing down into the gas),
+  so iodine's vapour deposits on a flask of ice water's floor; the other's mouth exchanges with the room through the
+  gap round its rim (`rest_gap_mm` 0.2, design), in series as a lid's gap. `detach` lifts it off.
+- The screen: drawn sunk in the mouth; the pour panel's "on its mouth" offers it.
+- The experiment "Iodine on a flask of ice water" (`data/benches/cold_flask.json`, its play).
+- No behaviour moves elsewhere: nothing rested on a mouth before.
+
 ## 0.435.1 (2026-12-12, Stage 434; a cut the frames pay for kept)
 
 - `docs/TDD_434_FUTILE_CUT.md` (GAME_SPEC §12.2, §19; R-GPU-5, T-GPU-4). The lab is as it was: every digest, record
