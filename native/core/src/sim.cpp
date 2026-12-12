@@ -1,3 +1,5 @@
+#include <cstdio>
+#include <cstdlib>
 #include "chem/sim.hpp"
 
 #include "chem/equilibrium.hpp"
@@ -3582,9 +3584,15 @@ void Simulation::build_tree() {
 // composition and temperature, carrying its enthalpy, as much as leaves the
 // giver at no lower a pressure than the taker (to the last quantum: a
 // bisection on the share of its gas). true when any moved.
-bool Simulation::equalize(CellId cell, CellId up, EdgeId edge) {
+bool Simulation::equalize(CellId cell, CellId up, EdgeId edge, double wanted, int64_t *moved, double *gap) {
 	const SpeciesTable &table = world_.species();
 	const Thermal a = thermal(cell), b = thermal(up);
+	if (gap != nullptr) {
+		*gap = a.defined && b.defined ? a.pressure - b.pressure : 0.0;
+	}
+	if (moved != nullptr) {
+		*moved = 0;
+	}
 	if (!a.defined || !b.defined || a.pressure == b.pressure) {
 		return false;
 	}
@@ -3660,9 +3668,26 @@ bool Simulation::equalize(CellId cell, CellId up, EdgeId edge) {
 		}
 	}
 	share(lo);
+	if (wanted != 0.0 && (wanted > 0.0) == out && !amounts.empty()) {
+		int64_t plain = 0;
+		for (const SpeciesAmount &x : amounts) {
+			plain += x.amount.quanta;
+		}
+		if (std::fabs(wanted) > static_cast<double>(plain)) {
+			share(std::min(1.0, lo * std::fabs(wanted) / static_cast<double>(plain)));
+		}
+	}
 	if (amounts.empty()) {
 		return false;
 	}
+	if (moved != nullptr) {
+		int64_t ran = 0;
+		for (const SpeciesAmount &x : amounts) {
+			ran += x.amount.quanta;
+		}
+		*moved = out ? ran : -ran;
+	}
+	if (std::getenv("PROBE438") != nullptr) { int64_t tot = 0; for (const SpeciesAmount &x : amounts) { tot += x.amount.quanta; } std::fprintf(stderr, "E438 cell=%d up=%d out=%d moved=%lld pa=%.3f pb=%.3f ta=%.4f tb=%.4f\n", cell.index, up.index, (int)out, (long long)tot, a.pressure, b.pressure, a.temperature, b.temperature); }
 	const Refusal refused = transfer(edge, giver, amounts, exhaust(edge, giver, amounts, enthalpy_carried(table, amounts, t_giver), t_giver)); // (Stage 302)
 	CHEM_ASSERT(refused == Refusal::None, refusal_text(refused));
 	return true;
@@ -3729,16 +3754,37 @@ void Simulation::settle_cells() {
 	}
 	// the sealed cells (Stage 28): each at its equilibria, and a group at one pressure, deepest first, until no gas runs
 	for (const auto &[begin, end] : sealed_groups_) {
-		constexpr int ROUNDS = 8;
+		static const int ROUNDS = std::getenv("ROUNDS438") != nullptr ? std::atoi(std::getenv("ROUNDS438")) : 8;
+		static const bool AITKEN = std::getenv("AITKEN438") != nullptr;
+		std::vector<int64_t> ran(end - begin, 0);
+		std::vector<double> gaps(end - begin, 0.0);
 		for (int round = 0; round < ROUNDS; ++round) {
 			bool moved = false;
 			for (size_t k = end; k-- > begin;) {
 				const size_t c = sealed_order_[k];
 				project(CellId{ static_cast<int32_t>(c) });
 				if (parent_[c] >= 0) {
-					moved = equalize(CellId{ static_cast<int32_t>(c) }, CellId{ parent_[c] }, EdgeId{ parent_edge_[c] }) || moved;
+					// the gap now, as the projections left it: what the last run closed of it, a quantum, says how many close the rest
+					const CellId cid{ static_cast<int32_t>(c) }, uid{ parent_[c] };
+					const Thermal &ta = thermal(cid), &tb = thermal(uid);
+					const double g = ta.defined && tb.defined ? ta.pressure - tb.pressure : 0.0;
+					double wanted = 0.0;
+					const int64_t last = ran[k - begin];
+					const double was = gaps[k - begin];
+					if (AITKEN && last != 0 && was != 0.0 && (g > 0.0) == (was > 0.0) && (g > 0.0) == (last > 0)) {
+						const double slope = (was - g) / static_cast<double>(last); // Pa a quantum run
+						if (slope > 0.0) {
+							wanted = g / slope;
+						}
+					}
+					int64_t now = 0;
+					double met = 0.0;
+					moved = equalize(cid, uid, EdgeId{ parent_edge_[c] }, wanted, &now, &met) || moved;
+					gaps[k - begin] = met;
+					ran[k - begin] = now;
 				}
 			}
+			if (std::getenv("PROBE438") != nullptr) { std::fprintf(stderr, "S438 round=%d moved=%d\n", round + 1, (int)moved); }
 			if (!moved) {
 				break;
 			}
@@ -4111,6 +4157,12 @@ void Simulation::guide_before() {
 
 // what the step changed, as a share of what a step may (GUIDE_*): the largest, and where
 void Simulation::guide_after() {
+	if (const char *tight = std::getenv("TIGHT438"); tight != nullptr) {
+		const double k = std::atof(tight);
+		GuideLimits d;
+		d.kelvin /= k; d.hidden /= k; d.share /= k; d.hidden_share /= k; d.hidden_joules /= k; d.apart /= k; d.rate /= k; d.measured /= k; d.pinned /= k; d.gas /= k; d.dissolved_gas /= k;
+		guide_limits_ = d;
+	}
 	const double KELVIN = guide_limits_.kelvin, HIDDEN = guide_limits_.hidden, SHARE = guide_limits_.share;
 	const auto dissolved_gas = [&](size_t s) { return s < guide_dissolved_gas_.size() && guide_dissolved_gas_[s] != 0; };
 	changed_ = Change{};
