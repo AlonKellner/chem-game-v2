@@ -1,5 +1,13 @@
 # GAME_SPEC version history
 
+## 0.429.0 (2026-12-12, Stage 429; the GPU's timing plays shortened)
+
+- `docs/TDD_429_SHORTER_PLAYS.md` (T-DEV). `make pass-times SECONDS=S` (`tools/pass_times.py --seconds`) plays the
+  play shortened: no step over S seconds of the screen (a person's step, a step's frames at 120 a second; a zoom's,
+  a pan's and a held key's steps as they were). Every version and turn plays the same shortened play, so an A/B
+  compares as the whole play does, on fewer frames: a census A/B at `SECONDS=30` plays 3,750 of its 14,560 frames.
+  Its logs and table take the shortened play's name. No digest, record or session moves.
+
 ## 0.426.0 (2026-12-12, Stage 426; a column's potential energy in the ledger)
 
 - `docs/TDD_426_COLUMN_WEIGHT.md` (T-SEP-7; the user's approval). A column's potential energy is in the ledger
