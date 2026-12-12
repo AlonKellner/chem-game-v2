@@ -2137,10 +2137,17 @@ float glow_of(int body, int start, vec2 p, float across, float up, float nm, flo
 // crossed: the mean depth of a first scattering, 1/tau - 1/(e^tau - 1) for its optical depth tau. Where it is thin, a
 // half (Stage 45's "from half way in"); where it is thick, a scattering length: a cloud is its own colour from its first
 // tenth of a millimetre, not its liquid's through half its chord. tau is read from the haze, 1 - haze kept to 1e-7 (so
-// at most 16, what single precision holds of it: the same in the truth's double)
+// at most 16, what single precision holds of it: the same in the truth's double). Below tau a half its series (to
+// 1e-8): the exact form there is two terms near 1/tau apart by a half, single precision's 6e-8 of 1/tau lost in each
+// (at a haze of 1e-3, 0.06 of the half)
 float haze_back(float haze) {
 	if (haze < 1.0e-3) {
-		return 0.5 - haze / 12.0; // (the exact form's cancellation; none: a half, to the bit)
+		return 0.5 - haze / 12.0; // (none: a half, to the bit)
+	}
+	if (haze < 0.39) {
+		float tau = -log(1.0 - haze);
+		float t2 = tau * tau;
+		return 0.5 - tau * (1.0 / 12.0 - t2 * (1.0 / 720.0 - t2 / 30240.0));
 	}
 	float u = max(1.0 - haze, 1.0e-7);
 	return 1.0 / -log(u) - u / (1.0 - u);
