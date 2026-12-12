@@ -7,7 +7,10 @@
   ran every entry at every sample with no cache, while CI's commit gate on every push already runs the fast tier and
   the long entries the change reaches, merged with main. `make remote-check` with no filter (an `AREA` at most) now
   waits for the branch's own gate on its pushed tip and says its verdict and failures. An uncommitted edit or an
-  unpushed commit is said instead. `THOROUGH=1` runs as before. No digest, record or session moves.
+  unpushed commit is said instead. `THOROUGH=1` runs as before. `make land-check`'s merge probe (every gate's) and
+  the train's `merge_conflicts` send the records and budgets drivers' marks to scratch files, as the golden driver's
+  already went: they wrote `records_remake` into the worktree, and its next gate failed "goldens" on a merge never
+  made (316, 12-12). No digest, record or session moves.
 
 ## 0.415.0 (2026-12-12, Stage 415; a runner's failure costs a job, not a train)
 

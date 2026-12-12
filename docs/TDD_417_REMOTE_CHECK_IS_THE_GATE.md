@@ -29,6 +29,18 @@ branch already gets a commit gate on CI (stage.yml), which runs:
 The train's full gate then runs the rest. An unfiltered check therefore asks the gate's own question again, at
 some five times its cost.
 
+A second waste was found on the way: a gate failing on a merge that was never made. Flame reported it from 316 on
+12-12 at 11:22: its gate failed "goldens" before it had merged main.
+
+- **The cause.** `make land-check`, which every gate prints, probes the merge with main by `git merge-tree`. The
+  repository's merge drivers run in that probe. `land.py`'s `check` sent the golden driver's mark to a scratch file
+  (`CHEM_GOLDEN_MARK`), but not the records driver's (Stage 359, `CHEM_RECORDS_MARK`) or the budgets driver's (Stage
+  358, `CHEM_BUDGET_MARK`). So those two wrote `records_remake` and `budget_rewrite` into the worktree's own git
+  directory, and the next gate failed while the mark stood.
+- **The same leak** was in Stage 285's `merge_conflicts`, which the train and the refresh probe with.
+- **Reproduced** in a throwaway worktree of `origin/stage-316`: the old `land-check` left `records_remake` in its git
+  directory, and the new one left nothing.
+
 ## 2. The design
 
 `tools/remote.py`, with `make remote-check` passing `REMOTE_THOROUGH` on as `THOROUGH`:
@@ -47,6 +59,11 @@ some five times its cost.
 - **`THOROUGH=1`** (`REMOTE_THOROUGH=1`): the run as before, every entry at every sample with no cache. Any filter
   (`RE`, `LTC`, `TC`, `LSF`, `ASAN`, `SPARSE`) is a remote run as before.
 
+- **Every probe's marks in scratch files** (`tools/land.py`). `check` gives the golden, budgets and records drivers
+  each a scratch file, reads them and removes them. It now also says how many experiments a merge of main would
+  have made again (`make remake`): 41 for 316 against main at 11:50, against Flame's own count of 40.
+  `merge_conflicts` gives all three a scratch file too.
+
 ## 3. Tests
 
 - `tools/remote.py --self-test` (ctest `remote_self_test`), `self_test_417`:
@@ -56,6 +73,8 @@ some five times its cost.
   - an uncommitted edit and an unpushed tip exit 2;
   - `--no-wait` exits 0 under way; GitHub not reached exits 3;
   - `stage_state`: no run, queued, running, cancelled, ended with no verdict (none) and ended with one.
+- `tools/land.py self-test` (ctest `land_refresh`): `check` and `merge_conflicts` each give all three drivers'
+  marks (`CHEM_GOLDEN_MARK`, `CHEM_BUDGET_MARK`, `CHEM_RECORDS_MARK`); the check fails with any one taken out.
 - **Live, on this branch:**
   - before its first commit, an uncommitted edit was said;
   - after its push, "the branch's gate on ea2ccc995: queued" with the run's address.
@@ -65,4 +84,5 @@ some five times its cost.
 | Phase | What | State |
 |---|---|---|
 | 417.1 | an unfiltered check waits for the branch's gate; `THOROUGH=1` | done |
-| 417.2 | after the land: the remote runs' runner-hours, unfiltered checks among them, over 48 hours | after the land |
+| 417.2 | land-check's and `merge_conflicts`' probes mark scratch files alone | done (316's probe, before and after) |
+| 417.3 | after the land: the remote runs' runner-hours, unfiltered checks among them, over 48 hours | after the land |
