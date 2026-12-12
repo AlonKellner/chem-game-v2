@@ -460,7 +460,8 @@ re-recorded). Everything else that is long goes to GitHub's runners.
 
 | Command | What runs remotely |
 |---|---|
-| `make remote-check [AREA=core\|lab] [RE=...] [ASAN=1] [SPARSE=n]` | every entry of the area (long ones too, the cache off), at every sample unless `SPARSE` (the sanitizers' every third) |
+| `make remote-check [AREA=core\|lab]` | (Stage 417) the branch's own commit gate on its pushed tip, waited for and said (its failures named): CI's gate on every push runs the fast tier and the long entries the change reaches, merged with main; nothing more is run. An edit not committed, or a commit not pushed: said, nothing waited for |
+| `make remote-check [AREA=core\|lab] [RE=...] [ASAN=1] [SPARSE=n]` | named entries (RE, ASAN, SPARSE; or `THOROUGH=1` with none): every entry of the area (long ones too, the cache off), at every sample unless `SPARSE` (the sanitizers' every third) |
 | `make remote-check LTC='journal*' [LSF=test_ui.cpp] [ASAN=1]` / `TC=...` | one doctest filter in lab_tests / chem_tests |
 | `tools/remote.py check --entries FILE` | the entries a file names (`make quick`'s rest) |
 | `make remote CMD='native/build-core/chem_tool verify {item}' ITEMS=@experiments` | a command for each item, the items dealt to the shards (`@experiments`, `@surveyed`, `@sessions`, or a list); `$OUT` a directory whose files come back; `BUILD=chem_tool,lab_tests\|all\|none` |

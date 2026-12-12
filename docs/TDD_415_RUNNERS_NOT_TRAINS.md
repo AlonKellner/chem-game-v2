@@ -106,15 +106,19 @@ A third waste was found on the way: a map that was never fetched.
   - an image with every package installs nothing.
 - `tools/test_impact.py` (ctest `impact_keys`): the fetch goes past two newer runs that hold no map to the
   one that does, and with no run holding a map it fails, said.
-- **On GitHub's runners.** The branch's own commit gate is the first run with setup-linux's cache: its build job asks
-  the mirror and keeps the files, and its shards install them with dpkg. The run is recorded in phase 415.2.
+- **On GitHub's runners** (415's own train, run 48967705354, on `land/train-tools`, a scope with no files kept yet):
+  - its build job found no files, asked the mirror and saved them (`debs-ubuntu26-20261129.15.1-...`);
+  - its Godot job, at the same moment, also asked the mirror, and its save was refused ("another job may be
+    creating this cache"), a warning only;
+  - its shard, after the build, installed them: "apt_install: from ~/.cache/chem-game-v2/debs: 10 packages' files,
+    no mirror asked".
 
 ## 4. Phases
 
 | Phase | What | State |
 |---|---|---|
 | 415.1 | `infra`, the train's re-run and wait, a test's failure not re-run; the kept packages; the map's fetch | done |
-| 415.2 | the branch's gate: the build keeps the files, the shards install them without the mirror | (below) |
+| 415.2 | on the runners: the build keeps the files, the shards install them without the mirror | done: 415's train (run 48967705354) |
 | 415.3 | after the land: a runner's failure re-runs a job, and no train is made again for one | after the land |
 
 ## 5. What was measured and dropped
