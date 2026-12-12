@@ -71,7 +71,12 @@ compiles this tree's source, then main's; a machine at a load of 6 to 7.
 
 ### On the GPU
 
-GPU_RESULTS
+- **The frame's cost** (`make pass-times BASE=origin/main`, the cost play, three turns about): every mark's passes the
+  same as main's within a few percent (settled 5.46 → 5.63 ms, pour 16.46 → 16.30, rest 48.99 → 50.05, stir 21.71 →
+  21.55, fast 8.39 → 7.93, infrared 4.06 → 3.78), the turns' ranges overlapping or a few percent apart. `restart`'s
+  14 frames vary by turn (9.2 to 27 ms on both sides).
+- **The pictures** (`make screenshots`, O4): the same as main's at every shot, the same pixels within one or two on
+  the eye metric. Main fails O4 itself at nine of the fifteen shots (§6).
 
 ## 4. Phases
 
@@ -91,3 +96,7 @@ GPU_RESULTS
 
 - What is left: BEAMS_GROUPS (45 to 51 s), then SCREEN and RELAY (about 30 s each), on four threads. The next tables
   to read: `pass_compile.py --table BEAMS_GROUPS` and `--table SCREEN` on this source.
+- **Main's `make screenshots` fails O4** (12-12, at 76535230): from `3_pour_panel` on, 1 to 6 pixels of the flask
+  over the burner visibly off the truth, the worst 9 to 12 on the eye metric (around (700-780, 520-670)); this stage's
+  pictures are the same. Not this stage's; which land brought it is not yet known (the screenshots are a GPU check,
+  not CI's).
