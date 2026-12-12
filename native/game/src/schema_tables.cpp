@@ -200,6 +200,7 @@ const Object &item() {
 	static const Object multimeter{ .name = "a multimeter" };
 	static const Object led{ .name = "an LED" };
 	static const Object resistor{ .name = "a resistor", .keys = { K("ohms", NUMBER).u("ohm").d("(Stage 140) its resistance") } };
+	static const Object rack{ .name = "a test-tube rack" }; // (Stage 423)
 	static const Object supply{ .name = "a bench supply",
 		.keys = {
 			K("volts", NUMBER).u("V").d("(Stage 151) its voltage at the start, 0 to 30"),
@@ -230,6 +231,7 @@ const Object &item() {
 			{ "supply", &supply },
 			{ "led", &led },
 			{ "resistor", &resistor },
+			{ "rack", &rack },
 		},
 		.doc = "an item of equipment (GAME_SPEC §13), by its kind" };
 	return o;
@@ -467,6 +469,18 @@ const Object &command() {
 		} };
 	static const Object unweigh{ .name = "unweigh", .keys = { K("balance", STRING).req().d("the balance") } };
 	static const Object remove{ .name = "remove", .keys = { K("spectrophotometer", STRING).req().d("the spectrophotometer") } };
+	static const Object load{ .name = "load", // (Stage 423)
+		.keys = {
+			K("rack", STRING).req().d("the rack"),
+			K("item", STRING).req().d("the vessel stood in it"),
+			K("place", INTEGER).d("its place, from 1 (none: the first free one)"),
+		} };
+	static const Object unload{ .name = "unload",
+		.keys = {
+			K("rack", STRING).req().d("the rack"),
+			K("place", INTEGER).d("the place whose vessel is set beside it, from 1"),
+			K("item", STRING).d("or the vessel"),
+		} };
 	static const Object tune{ .name = "tune",
 		.keys = {
 			K("spectrophotometer", STRING).req().d("the spectrophotometer"),
@@ -747,6 +761,8 @@ const Object &command() {
 			{ "insert", &insert },
 			{ "unweigh", &unweigh },
 			{ "remove", &remove },
+			{ "load", &load },
+			{ "unload", &unload },
 			{ "tune", &tune },
 			{ "holder", &holder },
 			{ "blank", &blank },

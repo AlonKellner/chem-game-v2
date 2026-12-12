@@ -54,6 +54,16 @@ Air air_at(double kelvin);
 // (Stage 108: `liquid`, the cell it wets: its own liquid's properties, each liquid by its own; none: water's)
 // (Stage 148: `table`, the species table the liquid is read by, the lab's own from the lab; none: the built-in one)
 double into_water(double height_m, double wall_k, double fluid_k, const chem::CellState *liquid = nullptr, const chem::SpeciesTable *table = nullptr);
+// (Stage 411, GAME_SPEC §5.4) what drives a liquid's layer at a wall: its density's relative span across the layer,
+// |beta| at its film's temperature times its temperatures' difference (Boussinesq's), and where its expansion turns
+// within the layer (water's density at its most, about 4 C) the lesser side's span besides: the layer's whole span,
+// nought only where its temperatures meet (no cusp where the film's beta is nought)
+double layer_drive(double wall_k, double fluid_k, double film_beta, const chem::CellState *liquid = nullptr, const chem::SpeciesTable *table = nullptr);
+// (Stage 411) the lesser side's span where a layer's expansion turns within it (water's densest); nought where its ends
+// expand alike, so a wall's Rayleigh number elsewhere is Boussinesq's to the bit
+double densest_span(double wall_k, double fluid_k, const chem::CellState *liquid = nullptr, const chem::SpeciesTable *table = nullptr);
+// (Stage 411) the highest temperature (K) below which some liquid's expansion turns sign in its rows; 0: none does
+double expansion_turns_k(const chem::SpeciesTable &table);
 double into_air(double height_m, double wall_k, double fluid_k);
 
 // The Nusselt number of a horizontal plate whose boundary layer is unstable (a floor heated from below, a base

@@ -73,6 +73,12 @@ struct Supply {
 	double range_v = 30.0, range_a = 3.0, step_v = 0.01, step_a = 0.001, accuracy_v = 0.005, offset_v = 0.02, accuracy_a = 0.005, offset_a = 0.005, output_ohms = 0.001;
 };
 Supply supply();
+// (Stage 423, GAME_SPEC §13 rack) a test-tube rack: the widest tube its holes take, its top ring's height over its foot,
+// its wire, mm
+struct Rack {
+	double hole_mm = 30.0, height_mm = 68.0, wire_mm = 3.0;
+};
+Rack rack();
 // (Stage 140) a red LED: Shockley's junction behind its series resistance; its light's spectrum and its intensity at its
 // test current
 struct Led {

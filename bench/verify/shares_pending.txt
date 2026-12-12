@@ -1,3 +1,15 @@
 # (Stage 416, docs/TDD_416_SHARES_AFTER_THE_LAND.md) experiments whose golden record moved on a branch: their shares
 # (data/shares.json) are measured again on main after the land (tools/shares.py follow), the line taken out then.
 # An id a line, its first word; after it, "#" and the branch that moved it. ctest shares_drift holds these to D34 alone.
+bell_jar  # stage-413: measured before main's re-records (382 and others) merged
+carbonate_curve  # stage-413: measured before main's re-records (382 and others) merged
+combustion_ideal  # stage-413: measured before main's re-records (382 and others) merged
+freezing_point  # stage-413: measured before main's re-records (382 and others) merged
+gravimetric  # stage-413: measured before main's re-records (382 and others) merged
+iodine_clock  # stage-413: measured before main's re-records (382 and others) merged
+seed  # stage-413: measured before main's re-records (382 and others) merged
+sulfate  # stage-413: measured before main's re-records (382 and others) merged
+titration  # stage-413: measured before main's re-records (382 and others) merged
+titration_curve  # stage-413: measured before main's re-records (382 and others) merged
+vapour  # stage-413: measured before main's re-records (382 and others) merged
+vinegar  # stage-413: measured before main's re-records (382 and others) merged
