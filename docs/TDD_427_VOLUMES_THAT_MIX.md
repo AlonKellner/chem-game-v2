@@ -112,7 +112,60 @@ water is added to the mark and the flask weighed again.
 
 ## 6. Records: the readings that moved
 
-(For the user's approval: filled from `make sessions-check` and `make verify-check`.)
+Every reading is compared with its record (`chem_tool bench --check`, `chem_tool verify --check`); a reading
+moves "beyond" when it moves more than its instrument's resolution.
+
+**Sessions.** `pressure` is within resolution (its largest 1.9e-5 of one). `demo` moves beyond only in its
+conductivities, per litre of a solution whose volume is now true: the flask 169,260 → 173,193 µS/cm (+2.3 %,
+4.5 resolutions), the acid +0.31 % (0.61), the waste −0.24 %; every other reading under 0.26 of a resolution.
+
+**Golden records.** Of 77 experiments, 48 stay within resolution. The 29 that move beyond, each by its worst reading:
+
+| Experiment | Reading (where) | Recorded | Now | Resolutions | Why |
+|---|---|---|---|---|---|
+| alum | bath water l g (step 26) | 416 | 425.8 | 975.2 | time: crystals ~300 steps later, drying 2,590 longer; the ice bath melts on |
+| ammine | bath water l g (step 22) | 120.4 | 122 | 153.0 | time: crystals ~320 steps later; the ice bath melts on |
+| ksp | flask_a pH (step 24) | 5.389 | 4.566 | 82.3 | steep: unbuffered, a drop past the end point; the titrant's molarity by its true volume |
+| antacid | flask pH (step 14) | 8.991 | 9.349 | 35.8 | steep: at the end point's pink |
+| lechatelier | tube_warm uS/cm (step 8) | 3,496,129 | 3,896,208 | 22.9 | per litre: strong HCl's true volume (about half the old); CoCl4 2- recalibrated |
+| freezing_point | bath water l g (step 14) | 97.6 | 97.8 | 20.3 | time: the tube read at "Frozen", 30 steps later, still falling |
+| solubility | b7 uS/cm (step 12) | 4,433 | 4,881 | 20.2 | level: the probe's depth in strong KNO3 at its true volume |
+| copper_cycle | funnel celsius (step 15) | 36.33 | 34.72 | 16.1 | time: the funnel's cooling from a filtrate of another volume |
+| carbonate_curve | flask water l g (step 8) | 40.83 | 40.71 | 11.9 | volume: a pour by volume takes its solution's true mass |
+| standard | water water l g (step 9) | 276.3 | 276.2 | 10.0 | volume: "to the mark" over copper sulfate |
+| separate | flask water l g (step 7) | 40.58 | 40.66 | 7.8 | volume: what drains |
+| mixtures | half uS/cm (step 1) | 0.1333 | 0.138 | 7.1 | per litre: 50 % ethanol shrinks 3 % |
+| freezing_ideal | bath water l g (step 8) | 58.19 | 58.25 | 6.4 | time: the brine bath |
+| qualitative | acid uS/cm (step 5) | 609,136 | 626,308 | 5.6 | per litre: strong HCl's true volume |
+| vinegar | flask pH (step 13) | 11.08 | 11.03 | 5.1 | steep: past the end point |
+| quota | flask water l g (step 14) | 6.009 | 5.958 | 5.0 | volume: what drains |
+| thermometer | cold water l g (step 5) | 160.8 | 160.9 | 5.0 | volume: the cold water poured |
+| demo | flask uS/cm (step 29) | 169,511 | 173,444 | 4.6 | per litre: strong copper sulfate and sulfuric acid |
+| titration | flask pH (step 10) | 7.196 | 7.153 | 4.3 | steep: at the end point |
+| charles | cold water l g (step 6) | 162.3 | 162.3 | 3.9 | volume: the cold water poured |
+| hydrogen_volume | flask uS/cm (step 2) | 333,456 | 338,506 | 3.0 | per litre: the acid's true volume |
+| prepare | water water l g (step 8) | 350.6 | 350.6 | 3.0 | volume: "to the mark" |
+| activity_series | acid uS/cm (step 7) | 322,337 | 327,056 | 2.9 | per litre: the acid's true volume |
+| redox_titration | iron water l g (step 5) | 275.4 | 275.5 | 2.4 | volume: a pour by volume |
+| yield | flask water l g (step 12) | 70.83 | 70.8 | 2.3 | volume: what drains |
+| conductivity | flask water l g (step 4) | 24.87 | 24.89 | 2.1 | volume: a pour by volume |
+| sulfate | beaker water l g (step 8) | 46.1 | 46.09 | 1.5 | volume: a pour by volume |
+| standardise | flask pH (step 13) | 9.619 | 9.633 | 1.4 | steep: at the end point |
+
+The causes fall into four kinds:
+
+- **Per litre.** A conductivity or a concentration read per litre of a strong solution (HCl, copper sulfate,
+  50 % ethanol): the litre is now the solution's true volume.
+- **Volume.** Water poured or drawn by volume, or made "to the mark", is now its solution's true mass; a few
+  tenths of a gram.
+- **Steep.** A pH read past or at an end point, where a drop's volume moves the pH by a whole unit (ksp, unbuffered).
+- **Time.** A step reached tens to thousands of steps later or earlier (crystals, drying, freezing, cooling),
+  so an ice bath has melted further or a probe reads a falling temperature at another moment. The results are
+  the same: alum's crystals and ammine's salt as before.
+
+**The reports' results.** None of the 340 results in the reports moves more than 0.3 of its resolution. The
+largest: ammine's salt 1.85699 → 1.85554 g (0.29), conductivity's acid concentration 0.04728 → 0.04764 M (0.25),
+an end point 11.82 → 11.91 mL (0.23).
 
 ## Tests
 
