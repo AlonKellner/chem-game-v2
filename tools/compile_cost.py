@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """What the device takes to compile each pass of the optical shader, cold (Stage 259; `make compile-cost`).
 
-The Godot host compiles thirteen passes when a window opens, two side by side, and the device keeps what it compiled:
+The Godot host compiles thirteen passes when a window opens, four side by side (Stage 352; two before), and the device keeps what it compiled:
 a second opening of the same source is quick. A person's first opening is not, and nothing said what it takes. This
 opens the game once in a window (time-limited, alone on the GPU: tools/slots.py gpu) with a source the device's cache
 has not (LAB_COMPILE_COLD: a test no invocation passes, a number in it), reads the host's line a pass
@@ -56,7 +56,7 @@ def table(runs, names):
 	"""The lines to print: a column a run (its label, each pass's seconds, the clock's seconds, each pass's
 	instructions written out), the passes by the first run's seconds, the most first."""
 	first = runs[0]
-	out = ["compile_cost: %d passes compiled cold, two side by side: %s" % (len(first["passes"]),
+	out = ["compile_cost: %d passes compiled cold, %s side by side: %s" % (len(first["passes"]), os.environ.get("LAB_COMPILE_THREADS", "four"),
 			"; ".join("%s %.0f s on the clock (%.0f s summed)" % (r["label"], r["seconds"], sum(r["passes"].values())) for r in runs))]
 	out.append("  %-18s" % "pass" + "".join("  %22s" % r["label"][:22] for r in runs))
 	for n in sorted(first["passes"], key=lambda n: -first["passes"][n]):
@@ -91,6 +91,7 @@ def run(godot, project, cold, name):
 
 
 def self_test():
+	os.environ.pop("LAB_COMPILE_THREADS", None) # (the host's own number in the table's line)
 	text = """slots: waiting
 compile pass 3: to SPIR-V 0.1 s, the device's 0.0 s, the pipeline 0.2 s; SPIR-V 109408 bytes; 1 of 3 at 0.3 s
 compile pass 1: to SPIR-V 0.1 s, the device's 0.4 s, the pipeline 127.1 s; SPIR-V 810656 bytes; 2 of 3 at 130.7 s
@@ -103,7 +104,7 @@ settled    60 frames: a frame   4.53 ms (the worst   4.75)
 	runs = [{"label": "the tree", "passes": passes, "seconds": whole, "counts": {"BEAMS": {"written_out": 1696491}}},
 			{"label": "without ray_met", "passes": {1: 60.0, 6: 61.5}, "seconds": 70.0, "counts": {"BEAMS": {"written_out": 991875}}}]
 	lines = table(runs, {1: "BEAMS", 6: "BEAMS_GROUPS"})
-	assert lines[0] == "compile_cost: 3 passes compiled cold, two side by side: the tree 189 s on the clock (303 s summed); without ray_met 70 s on the clock (122 s summed)", lines[0]
+	assert lines[0] == "compile_cost: 3 passes compiled cold, four side by side: the tree 189 s on the clock (303 s summed); without ray_met 70 s on the clock (122 s summed)", lines[0]
 	# the most seconds first; a pass with no name by its number; a run without a pass a dash
 	assert lines[2].split() == ["BEAMS_GROUPS", "175.2", "s", "61.5", "s"], lines[2]
 	assert lines[3].split() == ["BEAMS", "127.6", "s", "(1696491)", "60.0", "s", "(991875)"], lines[3]
