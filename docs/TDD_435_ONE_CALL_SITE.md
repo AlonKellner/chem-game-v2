@@ -84,7 +84,7 @@ compiles this tree's source, then main's; a machine at a load of 6 to 7.
 |---|---|---|
 | 435.1 | `beam_fan`'s pieces one loop; `beam_wall`'s flat footprint by its rows' call; the budgets | built |
 | 435.2 | Measured: the passes' size, the cold compile, the CPU's frames, the GPU's frames and pictures | built |
-| 435.3 | The user's look | to do |
+| 435.3 | The user's look (2026-12-12: "Approved, land and proceed") | done |
 
 ## 5. Tests
 
