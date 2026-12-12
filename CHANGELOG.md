@@ -1,6 +1,80 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-12, Stage 412; composing cut and hashed less)
+## 0.424.0 (2026-12-12, Stage 424; the train's self-test keeps to a land state of its own)
+
+- `docs/TDD_424_SELF_TEST_OWN_STATE.md` (T-DEV; the user's approval). `make land-status` showed "stage-1: on its way"
+  for a branch that does not exist: `tools/train.py`'s self-test (ctest `train_self_test`, every gate) wrote it, with
+  an empty `queue.json`, into the real land state, from a case (Stage 397's `prepare`) without a state of its own.
+  The whole suite now runs in a temporary land state, and a case that lets `LAND_STATE_DIR` go fails it, naming what
+  it wrote. No digest, record, session or gate moves.
+
+## 0.421.3 (2026-12-10, Stage 382; iodine sublimes, and a gas is seen by what it absorbs)
+
+- `docs/TDD_382_IODINE.md`. A behaviour change only where iodine is; every digest moves all the same (a save lists every
+  species of the table), the sessions made again by their readings, none of which moved.
+  - **Iodine** (§8): `iodine`, I2(s), and `iodine_vapour`, I2(g), from NIST-JANAF; `iodine_sublimation` to
+    41 Pa over the crystals at 25 °C, 0.57 kPa at 60 °C (the CRC's 1 and 10 mmHg within 3 %), as fast as the vapour
+    spreads from the crystals through the air (its diffusion in air Takahashi's 0.08 cm²/s). Its crystals in the
+    cabinet, a jar as every solid's.
+  - **A solid and its own gas** (§7, the surface law): with no driver and nothing dissolved, the gas carried through
+    the gas round the grains (Maxwell's law, Sh 2) from its concentration to the equilibrium's at the surface, the
+    surface's own step Hertz and Knudsen's; the way it goes the affinity's (a supersaturated gas deposits on the
+    grains). Only iodine's sublimation takes it: a sealed flask fills with violet in tens of seconds, an open beaker of
+    a hundred crystals at 60 °C stays pale (its mouth lets the vapour out faster), a powder's holds the table's
+    pressure. (First built as the equilibrium law: the user's look found an open beaker's plume a violet haze a metre
+    high.)
+  - **A vessel stood in another stays within its walls** (a fix to Stage 71): each where it was placed, held where its
+    sides clear the outer's inside at every height it stands to (a conical flask stood through a 1000 mL beaker's
+    wall by 13 mm; Dumas's flask in its bath alike; three test tubes in a beaker keep apart, a tube's round foot
+    clearing its rounded corner).
+  - **A vessel's gas seen through the liquid of the one it stands in** (a fix to 382.3): read along the traced ray,
+    the pass's and the truth's, not at the outer one's entry: a flask in a water bath violet where its bent rays go
+    into its gas, its wall's bright edge beside it, no step at its own outline. A pixel's kept beam keeps it too
+    (`Beam`'s `gas0`, `gas1`; a kept record 66 vec4s, `CG_OPTICS_KEPT_VECS`): what a pixel shows before its
+    corrections settle it was cropped, and so the crop came and went with the clock's speed.
+  - **A 2000 mL beaker** (ISO 3819's low form: 130 mm across, 185 high, a 1.4 mm wall), in the palette; the iodine
+    experiment's bath.
+  - **A gas's colour** (§12): a vessel's headspace dims the light by its gases' absorption (`GAS_ROW`, a layer's
+    `gas_cm`), the GPU's pass and the truth's alike, the flat drawing too; iodine vapour's from Saiz-Lopez et al.'s
+    measured cross-section (`data/optics/iodine_vapour.csv`): a 250 mL beaker of iodine powder at 60 °C passes a third of
+    the green its air would, all of the red: violet.
+  - **A coloured gas over a mouth** (§11): what a mouth sends that absorbs tints the plume it rises in, on Stage
+    369's cloud: a second channel of its grid (the mixture's column), a second body ("vapour") whose gas row is what it
+    takes; the GPU's pass and the truth's alike. Over a 250 mL beaker of iodine powder at 60 °C, a sixth of the green taken
+    over its mouth, a tenth half a metre up. A tint's rows widen with the height (a strong absorber is seen high up,
+    where its plume is wide). R-LIQ-8's row for a coloured gas: what is sent and the mouth's temperature.
+  - **Every plume rises by the mouth's buoyant exchange whole** (a fix to Stage 369): the warm gas it swaps for the
+    room's, its heat and lightness; counted by the gases sent out on net alone, iodine's plume sank. A heavy gas's tint
+    fades in with the plume's net buoyancy over its gross (a sinking plume is not drawn yet).
+  - **The experiment "Iodine sublimes"** (`benches/iodine.json`, no tutorial): a flask of iodine faintly pink at 20 °C,
+    stoppered and stood in a water bath at 80 °C, turns deep violet; a warm open beaker beside it stays pale, its
+    plume faint.
+    Simplifications `iodine_sublimes` and `coloured_gas_drawn` (§20).
+  - **A close view past the pool of kept beams is held to the rays' budget** (the Godot host's pass): a pixel whose
+    rectangle found no room in the pool (the bath and the flask at six times, 1.29 million pixels) traced in full at
+    every step of the lab, a second's frame and Godot's fence timed out. Now such pixels take turns, as many a frame as
+    the rays' budget holds beams, their lean step (which could only miss) not taken: zoomed in, the iodine play's mean
+    frame 598 ms to 56 governed, the freezing point's 311 to 87 ungoverned. The CPU's frames never take turns: no
+    picture, digest or golden moves.
+  - The shader's budgets written again (8057 lines, 350 functions).
+
+## 0.421.2 (2026-12-12, Stage 420; a column's field)
+
+- `docs/TDD_420_FIELD.md` (T-SEP-1, R-SEP-1; GAME_SPEC §6 "Its field"). Standard gravity is one constant,
+  `chem::STANDARD_GRAVITY`; its value written again anywhere in the game's code fails ctest `one_gravity`. A column's
+  top carries its field, a₀ + w₂·depth (`CellMeta::field`, `field_gradient`; `World::set_field`; `chem::field_at`),
+  set before each step by whoever holds the vessel. These laws read it at the depth they act at:
+  - a stirrer's mixing;
+  - a stream's plunge;
+  - a split vessel's sides overturning;
+  - bubbles stirring;
+  - an electrode's convection.
+
+  What joins vessels and what falls through the room keep the constant. At 2 g a stirrer mixes as half its turning
+  does at g, to the bit; at 4 g a lock exchange runs twice as fast. Nothing sets a field yet: no digest, record or
+  session moves.
+
+## 0.421.1 (2026-12-12, Stage 412; composing cut and hashed less)
 
 - `docs/TDD_412_COMPOSING_CUT.md` (GAME_SPEC §19, R-GPU-5; T-GPU-5). Activity series' waiting frame stood at some 12 ms
   with the governor's budget at its ceiling: its frame was the CPU's composing (some 5 ms) beside the GPU's, not the
@@ -15,6 +89,16 @@
   - Composing activity series' waiting frame 39.5 → 21.4 million instructions; on the GPU (governed, turn about) its
     waiting frame 13.1 → 8.5 ms, acting 5.1 → 3.0. No record moves. Open: the bench's infrared mark in single
     precision differs from one run to the next of one build (`study pass`).
+
+## 0.421.0 (2026-12-12, Stage 421; the KPI counts a held verdict as used and a dropped stacked train as failed)
+
+- `docs/TDD_421_KPI_COUNTS_RIGHT.md` (T-DEV; the user's approval). The KPI's "queue" (53 of 150.6 hours over 72) was
+  mostly time in trains that had failed but were not read so: a train failed on the conductor's own tier (no CI run),
+  and a stacked train dropped as its base failed. `tools/dev_kpi.py` reads both as failed trains (queue 41.9 hours,
+  failed trains 37.3), and says apart a stacked train whose base passed and did not land. A train whose verdict held on
+  a main the tooling lane moved lands as another commit; `tools/ci.py`'s `classify` counted its run superseded: 3.5 of
+  the last day's 7.2 wasted runner-hours were used. `held_verdicts` reads the train log, and such a run is used. Over
+  the last day the queue cost 0.9 hours: it is not the next lever. No digest, record, session or gate moves.
 
 ## 0.418.0 (2026-12-12, Stage 418; the separation track written down)
 

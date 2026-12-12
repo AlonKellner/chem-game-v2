@@ -1,0 +1,76 @@
+{
+	"format": "chem-bench/2",
+	"note": "Iodine sublimes (GAME_SPEC §8 Iodine, §11 A coloured gas, §12 A gas's colour; Stage 382, docs/TDD_382_IODINE.md): grey-black crystals of iodine give off a violet vapour without melting, as fast as it spreads from them through the air, until the air over them holds the table's vapour pressure (41 Pa at 25 C, some 580 at 60 C: NIST-JANAF). A 250 mL conical flask with a gram of crystals at the room's 20 C, its air faintly pink: stopper it, stand it in the water bath at 80 C (the burner keeps it hot), and its air turns deep violet as the crystals warm. Beside it an open beaker of two grams at 60 C: its mouth lets the vapour out faster than the crystals give it, so its air stays pale, and the little violet that leaves is heavier than the room's air and thins out at once. The vapour is seen by what it absorbs, green most (Saiz-Lopez et al. 2004), so it shows against anything bright. Not here: the crystals that deposit on a cold surface over the warm ones, liquid iodine past 113.6 C, iodine in water.",
+	"grid": [56, 30],
+	"room": {
+		"celsius": 20,
+		"air_mol": 1000
+	},
+	"items": [
+		{
+			"id": "bath",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 2000,
+			"wall": "glass",
+			"wall_g": 580,
+			"at": [22, 22],
+			"label": "a water bath, 80 C",
+			"celsius": 80,
+			"contents": {
+				"water": {
+					"g": 1000
+				}
+			}
+		},
+		{
+			"id": "burner",
+			"kind": "burner",
+			"celsius": 1927,
+			"conductance": 0.25
+		},
+		{
+			"id": "flask",
+			"kind": "vessel",
+			"glassware": "conical_flask",
+			"volume_ml": 250,
+			"wall": "glass",
+			"wall_g": 110,
+			"at": [28, 22],
+			"label": "iodine, 1 g, at 20 C",
+			"contents": {
+				"iodine": {
+					"g": 1,
+					"particles": 50
+				}
+			}
+		},
+		{
+			"id": "warm",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 250,
+			"wall": "glass",
+			"wall_g": 80,
+			"at": [33, 22],
+			"label": "iodine, 2 g, warmed to 60 C",
+			"celsius": 60,
+			"contents": {
+				"iodine": {
+					"g": 2,
+					"particles": 100
+				}
+			}
+		},
+		{
+			"id": "stopper",
+			"kind": "stopper",
+			"at": [37, 28],
+			"label": "a stopper for the flask",
+			"wall": "latex",
+			"wall_g": 8,
+			"hold_n": 30,
+			"loss": 0.1
+		}
+	]
+}

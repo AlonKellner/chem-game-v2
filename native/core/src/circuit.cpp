@@ -23,7 +23,6 @@ namespace {
 
 // a circuit's carries: past the eight processes of a step's flows (Simulation::carry_key)
 constexpr auto CIRCUIT = static_cast<Process>(8);
-constexpr double GRAVITY = 9.80665;
 // (design) a rod's heat across the liquid's film to it, W/(m^2 K): natural convection at a small vertical cylinder in water
 constexpr double ROD_FILM = 300.0;
 // the solve's tolerance on each node's currents, A, and its most rounds
@@ -203,7 +202,12 @@ void Simulation::touch_layers() {
 			if (!(col.top == rod.top) || (col.share < 1.0 && col.side != rod.side)) {
 				continue;
 			}
-			for (const Wet &wet : wet_spans(col)) {
+			const std::vector<Wet> wets = wet_spans(col);
+			double surface = 0.0; // (Stage 420) the liquid's surface, the field's depths from it
+			for (const Wet &wet : wets) {
+				surface = std::max(surface, wet.top);
+			}
+			for (const Wet &wet : wets) {
 				const double h = std::min(wet.top, rod.foot + rod.length) - std::max(wet.bottom, rod.foot);
 				if (!(h > 0.0)) {
 					continue;
@@ -227,7 +231,8 @@ void Simulation::touch_layers() {
 				} else if (world_.edges()[static_cast<size_t>(edge.index)].conductance != conductance) {
 					world_.set_conductance(edge, conductance);
 				}
-				contacts_.push_back(Contact{ e, layer, edge, h });
+				const double middle = 0.5 * (std::min(wet.top, rod.foot + rod.length) + std::max(wet.bottom, rod.foot));
+				contacts_.push_back(Contact{ e, layer, edge, h, field_at(world_.meta(col.top), surface - middle) });
 			}
 		}
 	}
@@ -425,7 +430,7 @@ void Simulation::conduct() {
 				const double nu = water.nu > 0.0 ? water.nu : 1e-6;
 				const double contrast = rho > water.rho && water.rho > 0.0 ? (rho - water.rho) / rho : 1e-4;
 				const double h = std::max(c.height, 1e-4);
-				const double sc = nu / d_ion, gr = GRAVITY * contrast * h * h * h / (nu * nu);
+				const double sc = nu / d_ion, gr = c.field * contrast * h * h * h / (nu * nu); // (Stage 420: the column's field)
 				const ConvectionLaw &law = builtin_convection();
 				const double sh = law.a * pow(sc * gr, law.power);
 				const double c_ion = std::max(molality(table, probe, species), 1e-6) * 1000.0; // mol/m^3 (a kilogram of water a litre)

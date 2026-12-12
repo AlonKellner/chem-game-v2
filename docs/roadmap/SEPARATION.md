@@ -162,7 +162,7 @@ layers:
 | Label | What | Size | Digests | Needs |
 |---|---|---|---|---|
 | T-SEP-0 | This document, the requirements, the roadmap's track (Stage 418) | S | Bit | — |
-| T-SEP-1 | The field as a parameter | S | Bit | 411 |
+| T-SEP-1 | The field as a parameter (Stage 420) | S | Bit | 411 (the walls' reader) |
 | T-SEP-2 | Holders: a rack, centrifuge tubes | M | Bit | — |
 | T-SEP-3 | The bench centrifuge | L | Bit for old records | 316, T-SEP-1, T-SEP-2 |
 | T-SEP-4 | A column read by height; the first experiment | M | new records | T-SEP-3 |
