@@ -171,15 +171,24 @@ def attrs(cwd=ROOT, rev="main"):
 def check(args):
     """What merging main in would leave, by git's merge-tree with the repository's drivers and main's attributes."""
     mark = os.path.join(cache_dir(), f"check_marks.{os.getpid()}")
-    env = dict(os.environ, CHEM_GOLDEN_MARK=mark)
+    # (Stage 417) every merge driver's mark in a scratch file: the records' (Stage 359) and the budgets' (Stage 358)
+    # wrote theirs into the worktree's git directory, and its next gate failed "goldens" on a merge never made (316,
+    # 2026-12-12 11:22)
+    marks = {k: f"{mark}.{k}" for k in ("golden", "budget", "records")}
+    env = dict(os.environ, CHEM_GOLDEN_MARK=marks["golden"], CHEM_BUDGET_MARK=marks["budget"],
+               CHEM_RECORDS_MARK=marks["records"])
     behind = out("rev-list", "--count", "HEAD..main")
     r = git(*attrs(), "merge-tree", "--write-tree", "--name-only", "--no-messages", "main", "HEAD",
             check=False, env=env)
     lines = r.stdout.split("\n")
     conflicted = [l for l in lines[1:] if l.strip()] if r.returncode == 1 else []
-    goldens = open(mark).read().split() if os.path.exists(mark) else []
-    if os.path.exists(mark):
-        os.unlink(mark)
+    said = {}
+    for k, f in marks.items():
+        said[k] = open(f).read().splitlines() if os.path.exists(f) else []
+        if os.path.exists(f):
+            os.unlink(f)
+    goldens = sorted({w for l in said["golden"] for w in l.split()})
+    remakes = sorted({l.split()[-1] for l in said["records"] if l.strip()})  # (a line a file and experiment)
     # (the scene file's size assert: two stages that each grew the scene both edit its number, and git keeps one side's
     # silently; the merged build fails to compile, which is right, and here it is named first)
     both = set(out("diff", "--name-only", f"{out('merge-base', 'HEAD', 'main')}..main").split()) & set(
@@ -190,7 +199,8 @@ def check(args):
                      "scene's size holds one side's number; set it to the merged size")
     print(f"land check: {behind} commits on main to merge; "
           + (f"{len(conflicted)} files would conflict: {', '.join(conflicted)}" if conflicted else "no conflict")
-          + (f"; goldens to re-record on the merged build: {', '.join(goldens)}" if goldens else ""))
+          + (f"; goldens to re-record on the merged build: {', '.join(goldens)}" if goldens else "")
+          + (f"; records to make again on the merged build (make remake): {len(remakes)} experiments" if remakes else ""))
     for h in hints:
         print(f"   {h}")
     # (Stage 357) and with the branches queued (each as the train would merge it: onto main and those before it)
@@ -232,7 +242,12 @@ def pre(args, rounds=None):
 def merge_conflicts(tip, onto, cwd=ROOT):
     """(Stage 285) The files a merge of TIP and ONTO would leave in conflict ([] for a clean merge), without a
     worktree: git merge-tree."""
-    r = git("merge-tree", "--write-tree", "--name-only", "--no-messages", tip, onto, cwd=cwd, check=False)
+    mark = os.path.join(cache_dir(), f"conflict_marks.{os.getpid()}")
+    # (Stage 417) a probe's marks in a scratch file, as land-check's: never the checkout's git directory
+    env = dict(os.environ, CHEM_GOLDEN_MARK=mark, CHEM_BUDGET_MARK=mark, CHEM_RECORDS_MARK=mark)
+    r = git("merge-tree", "--write-tree", "--name-only", "--no-messages", tip, onto, cwd=cwd, check=False, env=env)
+    if os.path.exists(mark):
+        os.unlink(mark)
     if r.returncode == 0:
         return []
     lines = r.stdout.split("\n")[1:]
@@ -1214,6 +1229,12 @@ def refresh(args):
 
 def self_test(args):
     """refresh_plan's choices."""
+    # (Stage 417) land-check's probe sends every merge driver's mark to a scratch file, never the worktree's
+    body = open(os.path.abspath(__file__)).read().split("\ndef check(")[1].split("\ndef ")[0]
+    probe = open(os.path.abspath(__file__)).read().split("\ndef merge_conflicts(")[1].split("\ndef ")[0]
+    for name in ("CHEM_GOLDEN_MARK", "CHEM_BUDGET_MARK", "CHEM_RECORDS_MARK"):
+        assert f"{name}=" in body, f"land-check's probe: {name} not given"
+        assert f"{name}=" in probe, f"merge_conflicts' probe: {name} not given"
     states = {"a": {"main_tip": "m1", "result": "ok"}, "b": {"main_tip": "m2", "result": "ok"},
               "c": {"main_tip": "m1", "result": "running", "pid": 1}, "d": {"main_tip": "m1", "result": "running", "pid": 2},
               "e": {"main_tip": "m1", "result": "conflict"}, "f": {"main_tip": "m1"}, "g": {"main_tip": "m1"}}
