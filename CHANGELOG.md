@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-11, Stage 407; the lean pass puts its parts apart)
+## 0.410.1 (2026-12-11, Stage 407; the lean pass puts its parts apart)
 
 - `docs/TDD_407_LEAN_PARTS_APART.md` (GAME_SPEC §12.3, §19, R-GPU-5; T-GPU-5). The census's GPU group (dumas, fizz,
   molar volume, thermometer, solubility, charles; activity series and ammine once composing was fixed):
