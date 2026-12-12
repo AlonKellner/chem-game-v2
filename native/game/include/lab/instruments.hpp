@@ -44,7 +44,8 @@ struct ConductivityMeter {
 ConductivityMeter conductivity_meter();
 // what it reads of a truth (uS/cm), its offset drawn as `share`: the truth times 1 + accuracy x share, to the
 // resolution of the first range whose top is above it (the last range's past them all); `resolution` the one used
-double conductivity_reading(const ConductivityMeter &meter, double truth_us_cm, double share, double *resolution = nullptr);
+// (Stage 405) not rounded where `rounds` is false (I1b off: every digit)
+double conductivity_reading(const ConductivityMeter &meter, double truth_us_cm, double share, double *resolution = nullptr, bool rounds = true);
 Meter gauge(); // a pressure gauge, kPa (Stage 54)
 // (Stage 110) a multimeter on its DC volts: its input resistance (Ohm), its range and last digit (V), its accuracy a
 // share of the reading plus some counts of its last digit; and a test lead's resistance (Ohm)
@@ -63,15 +64,21 @@ Multimeter multimeter();
 double lead_ohms();
 // what it reads of a truth (V), its offset drawn as `share`: within accuracy x |truth| + counts x resolution, to its
 // last digit (Stage 151: on the range the truth is in)
-double volts_reading(const Multimeter &meter, double truth_v, double share);
+double volts_reading(const Multimeter &meter, double truth_v, double share, bool rounds = true);
 // (Stage 151) what its mA input reads of a truth (A), alike; nothing past its top range (over: its display's "OL")
-std::optional<double> amps_reading(const Multimeter &meter, double truth_a, double share);
+std::optional<double> amps_reading(const Multimeter &meter, double truth_a, double share, bool rounds = true);
 // (Stage 151) a bench supply: what it can be set to and in what steps; its output within accuracy x setting + offset
 // of its setting (and read back alike); its output's resistance
 struct Supply {
 	double range_v = 30.0, range_a = 3.0, step_v = 0.01, step_a = 0.001, accuracy_v = 0.005, offset_v = 0.02, accuracy_a = 0.005, offset_a = 0.005, output_ohms = 0.001;
 };
 Supply supply();
+// (Stage 423, GAME_SPEC §13 rack) a test-tube rack: the widest tube its holes take, its top ring's height over its foot,
+// its wire, mm
+struct Rack {
+	double hole_mm = 30.0, height_mm = 68.0, wire_mm = 3.0;
+};
+Rack rack();
 // (Stage 140) a red LED: Shockley's junction behind its series resistance; its light's spectrum and its intensity at its
 // test current
 struct Led {
@@ -102,7 +109,7 @@ double conventional_g(double mass_g, double volume_cm3, double air_kg_m3);
 // at its capacity; `share` is its draw
 double linearity_g(const Balance &model, double gross_g, double share);
 // What a balance shows: the gross less the tare, each with its linearity, to its readability
-double display_g(const Balance &model, double gross_g, double tare_g, double share);
+double display_g(const Balance &model, double gross_g, double tare_g, double share, bool rounds = true);
 // What marks read of a volume: the volume scaled by 1 + error × share, to the nearest mark
 double marks_ml(double ml, double spacing_ml, double error, double share);
 

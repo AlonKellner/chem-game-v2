@@ -726,6 +726,10 @@ double level_of(const glass::Vessel &vessel, double turn, double cm3) {
 }
 
 Cut cut(const glass::Vessel &vessel, double turn, double level) {
+	return cut(vessel, turn, level, false);
+}
+
+Cut cut(const glass::Vessel &vessel, double turn, double level, bool walked) {
 	const Frame f = frame(turn);
 	const Section &sec = section_of(vessel);
 	Cut out;
@@ -734,17 +738,58 @@ Cut cut(const glass::Vessel &vessel, double turn, double level) {
 		x = level * f.up_x() + tau * f.c;
 		y = level * f.up_y() + tau * f.s;
 	};
+	// (Stage 412) upright, the line is level across the section: every point of it is at the one height, whose radius
+	// is read once (a sediment's search cuts some 750 times a frame, each 560 points; the same values, the same bits)
+	const bool level_line = !walked && f.s == 0.0;
+	const double y_line = level * f.up_y();
+	const double r_line = level_line ? sec.at(y_line) : 0.0;
+	const bool in_line = y_line >= sec.floor && y_line <= sec.height;
 	const auto inside = [&](double tau) {
 		double x, y;
 		place(tau, x, y);
+		if (level_line) {
+			return in_line && std::fabs(x) <= r_line;
+		}
 		return y >= sec.floor && y <= sec.height && std::fabs(x) <= sec.at(y);
 	};
 	const double reach_of = chem::portable::hypot(vessel.diameter, vessel.height) + 1.0;
 	constexpr int N = 384;
 	// the longest stretch of the line inside the vessel
 	double best0 = 0.0, best1 = -1.0;
+	if (level_line) {
+		// (Stage 412) upright, x goes one way along the line (cos is 1 or -1), so its inside is one stretch: the points
+		// short of it, in it and past it come in that order, and the stretch's first and last are found by halving
+		// among the same points the walk along them reads (its stretch, the same bits)
+		const auto where = [&](int i) { // -1 short of the inside, 0 in it, 1 past it
+			double x, y;
+			place(-reach_of + 2.0 * reach_of * i / N, x, y);
+			if (std::fabs(x) <= r_line) {
+				return 0;
+			}
+			return (x < 0.0) == (f.c > 0.0) ? -1 : 1;
+		};
+		const auto first_from = [&](int least) { // the first point at `least` or beyond it along the order; N + 1: none
+			int lo = 0, hi = N + 1;
+			while (lo < hi) {
+				const int mid = (lo + hi) / 2;
+				if (where(mid) >= least) {
+					hi = mid;
+				} else {
+					lo = mid + 1;
+				}
+			}
+			return lo;
+		};
+		if (in_line) {
+			const int first = first_from(0), past = first_from(1);
+			if (first < past) {
+				best0 = -reach_of + 2.0 * reach_of * first / N;
+				best1 = -reach_of + 2.0 * reach_of * (past - 1) / N;
+			}
+		}
+	}
 	int run = -1;
-	for (int i = 0; i <= N + 1; ++i) {
+	for (int i = 0; !level_line && i <= N + 1; ++i) {
 		const double tau = -reach_of + 2.0 * reach_of * i / N;
 		const bool in = i <= N && inside(tau);
 		if (in && run < 0) {
@@ -790,7 +835,7 @@ Cut cut(const glass::Vessel &vessel, double turn, double level) {
 	for (int i = 0; i <= M; ++i) {
 		double x, y;
 		place(tau0 + (tau1 - tau0) * i / M, x, y);
-		const double r = sec.at(y), chord = 2.0 * std::sqrt(std::max(r * r - x * x, 0.0));
+		const double r = level_line ? r_line : sec.at(y), chord = 2.0 * std::sqrt(std::max(r * r - x * x, 0.0));
 		sum += chord * (i == 0 || i == M ? 1.0 : i % 2 == 1 ? 4.0 : 2.0);
 	}
 	out.area = sum * (tau1 - tau0) / (3.0 * M);

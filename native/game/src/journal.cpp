@@ -34,6 +34,29 @@ std::string sha256_of(const std::string &text) {
 	return h.hex();
 }
 
+// (Stage 404) a run's watches as the journal writes them, and read back
+nlohmann::json watches_json(const std::vector<Watch> &until) {
+	nlohmann::json out = nlohmann::json::array();
+	for (const Watch &w : until) {
+		out.push_back({ { "item", w.quantity.item }, { "what", w.quantity.what }, { "measure", w.quantity.measure }, { "op", static_cast<int>(w.comparison.op) },
+				{ "a", w.comparison.a }, { "b", w.comparison.b } });
+	}
+	return out;
+}
+
+std::vector<Watch> watches_of(const nlohmann::json &j) {
+	std::vector<Watch> out;
+	for (const nlohmann::json &w : j) {
+		Watch x;
+		x.quantity = Quantity{ w.at("item").get<std::string>(), w.at("what").get<std::string>(), w.at("measure").get<std::string>() };
+		x.comparison.op = static_cast<Comparison::Op>(w.at("op").get<int>());
+		x.comparison.a = w.at("a").get<double>();
+		x.comparison.b = w.at("b").get<double>();
+		out.push_back(std::move(x));
+	}
+	return out;
+}
+
 } // namespace
 
 // ---------------------------------------------------------------- the writer
@@ -56,7 +79,11 @@ void Journal::line(std::string text) {
 void Journal::flush_run() {
 	if (open_run_) {
 		open_run_ = false;
-		line(json{ { "r", "run" }, { "ticks", run_ticks_ }, { "longest", run_longest_ } }.dump());
+		json r{ { "r", "run" }, { "ticks", run_ticks_ }, { "longest", run_longest_ } };
+		if (!run_until_.empty()) {
+			r["until"] = watches_json(run_until_); // (Stage 404)
+		}
+		line(r.dump());
 	}
 }
 
@@ -169,7 +196,8 @@ void Journal::ran(int64_t ticks, const Lab::RunOptions &o, int64_t done) {
 	if (o.whole) {
 		// whole steps: a function of the state and the longest alone, so one run at a longest after another, nothing
 		// between, is the run straight through (D1)
-		if (open_run_ && run_longest_ == o.longest) {
+		// (Stage 404) and its watches: a watched run's steps are cut by what it watches, and remember it from run to run
+		if (open_run_ && run_longest_ == o.longest && run_until_ == o.until) {
 			run_ticks_ += done;
 			return;
 		}
@@ -178,6 +206,7 @@ void Journal::ran(int64_t ticks, const Lab::RunOptions &o, int64_t done) {
 			open_run_ = true;
 			run_ticks_ = done;
 			run_longest_ = o.longest;
+			run_until_ = o.until;
 		}
 		return;
 	}
@@ -188,6 +217,9 @@ void Journal::ran(int64_t ticks, const Lab::RunOptions &o, int64_t done) {
 	}
 	if (o.stop_on_ring) {
 		r["ring"] = true;
+	}
+	if (!o.until.empty()) {
+		r["until"] = watches_json(o.until); // (Stage 404)
 	}
 	line(r.dump());
 }
@@ -396,13 +428,22 @@ bool Replay::apply(size_t n) {
 		const int64_t ticks = r.at("ticks").get<int64_t>();
 		int64_t done = 0;
 		bool ok = true;
+		if (r.contains("until")) {
+			o.until = watches_of(r.at("until")); // (Stage 404)
+		}
 		if (r.contains("asked")) {
 			o.most_steps = r.value("most", INT64_MAX);
 			o.stop_on_ring = r.value("ring", false);
 			ok = lab_->run(r.at("asked").get<int64_t>(), why, o, &done);
 		} else {
 			o.whole = true;
-			ok = lab_->run(ticks, why, o, &done);
+			// (Stage 404) runs held open as one may have stopped where their watches were met, and gone on
+			for (int64_t ran = 0; ok && done < ticks; done += ran) {
+				ok = lab_->run(ticks - done, why, o, &ran);
+				if (ran == 0) {
+					break;
+				}
+			}
 		}
 		if (!ok) {
 			return differs(n, "the run failed: " + why);

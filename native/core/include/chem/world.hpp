@@ -52,12 +52,15 @@ inline constexpr const char *PROCESS_NAMES[PROCESS_PARTS] = { "reaction", "heat"
 // phenomenon at its limit, never a part held off. Transport: a grain's surface sets its pace, its transport none (the
 // surface law alone). Barrier: a supersaturated solution nucleates its first crystal at once. Secondary: stirring breeds
 // no crystals. Bubbling: the gas a cell's reactions make stirs nothing. Mixed (a column's top): its miscible layers one
-// liquid. Diffusion (a column's top): nothing dissolved crosses between its layers, nor its sides, by diffusion
-enum class Ideal : uint8_t { Transport = 0, Barrier = 1, Secondary = 2, Bubbling = 3, Mixed = 4, Diffusion = 5 };
-inline constexpr size_t IDEALS = 6;
+// liquid. Diffusion (a column's top): nothing dissolved crosses between its layers, nor its sides, by diffusion.
+// (Stage 386) Concentrations: a rate in solution goes with its concentrations, its activity factor 1 (no primary salt
+// effect: the knob K6). (Stage 402) Kohlrausch: its liquid conducts at Kohlrausch's limit, each ion at its own limiting
+// conductivity (no relaxation, no electrophoresis: the knob S5), in a circuit's current and the meter's reading alike
+enum class Ideal : uint8_t { Transport = 0, Barrier = 1, Secondary = 2, Bubbling = 3, Mixed = 4, Diffusion = 5, Concentrations = 6, Kohlrausch = 7 };
+inline constexpr size_t IDEALS = 8;
 inline constexpr uint16_t ideal_bit(Ideal i) { return static_cast<uint16_t>(1u << static_cast<unsigned>(i)); }
 inline constexpr uint16_t ALL_IDEALS = (1u << IDEALS) - 1u;
-inline constexpr const char *IDEAL_NAMES[IDEALS] = { "transport", "barrier", "secondary", "bubbling", "mixed", "diffusion" };
+inline constexpr const char *IDEAL_NAMES[IDEALS] = { "transport", "barrier", "secondary", "bubbling", "mixed", "diffusion", "concentrations", "kohlrausch" };
 
 // A copy of one cell's state: plain data, for traces, tests and saves.
 struct CellState {
@@ -175,6 +178,9 @@ inline uint16_t link_kinds(const Edge &e) {
 struct CellMeta;
 double column_height(const CellMeta &meta, double volume);
 double column_area(const CellMeta &meta, double height);
+// (Stage 420, GAME_SPEC §6 Its field) a column's field `depth` metres under its liquid's surface, m/s^2, by its
+// top's meta: its surface's where it has no gradient (exactly: standard gravity's own bits, unless set)
+double field_at(const CellMeta &top, double depth);
 
 // What a cell is, beside its state. A reservoir is an energy account at a
 // fixed temperature (GAME_SPEC §4.2): it holds no matter, and its energy is
@@ -236,6 +242,11 @@ struct CellMeta {
 	// what it entrains of the layers under it up into the top. Set by whoever
 	// pours, before each step; a rate the column reads, not state.
 	double landing = 0.0;
+	// (Stage 420, GAME_SPEC §6 Its field) A column's acceleration down its depth, on its top: `field` at its liquid's
+	// surface, m/s^2, and `field_gradient` its rise a metre deeper, 1/s^2 (a swing bucket's w^2 sin^2 theta). Set by
+	// whoever holds the vessel, before each step; a rate the column reads, not state. Standard gravity until set.
+	double field = STANDARD_GRAVITY;
+	double field_gradient = 0.0;
 	// A rigid cell with no gas path to an elastic cell (Stage 28): kept by the
 	// world from its edges, not set (V3).
 	bool sealed = false;
@@ -734,6 +745,10 @@ public:
 	};
 
 	const SpeciesTable &species() const { return *table_; }
+	// (Stage 362, GAME_SPEC §13.19 "Model knobs") the world read by another table of the same species (one of its
+	// model's variants, SpeciesTable::idealised): every cell touched, so what was kept of a state by its revision is
+	// worked out again. Refused (false) for a table of another count of species
+	bool set_species(const SpeciesTable &table);
 	int cell_count() const { return static_cast<int>(cells_.size()); }
 	const std::string &cell_name(CellId cell) const { return names_[static_cast<size_t>(cell.index)]; }
 	Amount amount(CellId cell, SpeciesId species) const;
@@ -961,6 +976,9 @@ public:
 	Refusal set_stirring(CellId cell, double watts);
 	// the speed what drains into a cell lands at, m/s (Stage 51): at any time (a rate, as a drain's)
 	Refusal set_landing(CellId cell, double speed);
+	// (Stage 420) a column's field on its top: `surface` m/s^2 at its liquid's surface (above nought, finite), rising by
+	// `gradient` 1/s^2 a metre deeper (at least nought, finite): at any time (a rate, as a stirrer's)
+	Refusal set_field(CellId top, double surface, double gradient);
 	// (Stage 264, GAME_SPEC §6 Overflow) what an open rigid cell's liquid may stand over its volume, m^3: at any time
 	// (a rate's kind of setting, as a stirrer's); and its own spill, an elastic cell that is no reservoir (none: an
 	// invalid id, the world's)

@@ -40,7 +40,7 @@ BUILD_CORE := native/build-core
 BUILD_EXT := native/build
 BUILD_ASAN := native/build-asan
 
-.PHONY: web-serve pass-study pass-ab pass-cpu-profile pass-coverage shader-profile compile-cost pass-times local-waits remote remote-check remote-wait ci-compare asan-run core-run core-config lab-tests chem-tests chem-tool land land-check land-status pre-land play-ready cov-build impact-map pictures pass-cost prism prism-shots core check quick gate-clear-cache native native-debug native-asan asan-build asan-gate ctest gates gate gates-full test run godot-data demo demo-bench sessions sessions-check verify-check verify-record times-record times-check shares-record shares-check schema screenshots
+.PHONY: web-serve pass-study pass-ab pass-cpu-profile pass-coverage shader-profile compile-cost pass-times local-waits remote remote-check remote-wait ci-compare asan-run core-run core-config lab-tests chem-tests chem-tool land land-priority land-check land-status pre-land play-ready cov-build impact-map pictures pass-cost prism prism-shots core check quick gate-clear-cache native native-debug native-asan asan-build asan-gate ctest gates gate gates-full test run godot-data demo demo-bench sessions sessions-check verify-check verify-record times-record times-check shares-record shares-check shares-pending shares-smoke records schema screenshots
 
 # ---------------------------------------------------------------- native (C++)
 # The three trees (docs/WORKFLOW.md):
@@ -167,8 +167,9 @@ endif
 #   make remote CMD='native/build-core/chem_tool verify {item}' ITEMS=@experiments   # a command per item, in shards
 #   make remote-wait [RUN=ref|sha]             # a run's outcome (the newest of this worktree's)
 remote_os = $(if $(OS),--os $(OS),) $(if $(SHARDS),--shards $(SHARDS),) $(if $(filter 0,$(WAIT)),--no-wait,)
+# (Stage 417) with no filter, the branch's own commit gate waited for; THOROUGH=1: every entry at every sample, no cache
 remote-check:
-	@python3 -I tools/remote.py check $(remote_os) $(if $(filter 1,$(ASAN)),--asan,) $(if $(filter-out all,$(AREA)),--area $(AREA),) \
+	@REMOTE_THOROUGH=$(THOROUGH) python3 -I tools/remote.py check $(remote_os) $(if $(filter 1,$(ASAN)),--asan,) $(if $(filter-out all,$(AREA)),--area $(AREA),) \
 		$(if $(RE),--regex '$(RE)',) $(if $(TC),--tc '$(TC)',) $(if $(LTC),--ltc '$(LTC)',) $(if $(LSF),--lsf '$(LSF)',) \
 		$(if $(SPARSE),--sparse $(SPARSE),)
 remote:
@@ -215,6 +216,8 @@ native:
 # (Stage 93) Kept in a store every worktree shares, by key (~/Library/Caches/chem-game-v2/pictures; PICTURES_STORE
 # over it): a tree captures only what no tree has, each missing picture alone, side by side, and its file (gitignored,
 # what the Godot host reads) is assembled from the store (tools/pictures.py). Only chem_tool is built for it.
+# (Stage 373) Asked first on two slots with --stored (most runs find every picture stored and take a second or two);
+# the six slots of a whole run only when a picture is missing.
 PICTURES_FILE ?= $(GODOT_PROJECT)/pictures/supplies.json
 PICTURE_BENCHES := $(wildcard data/benches/*.json)
 pictures:
@@ -222,6 +225,8 @@ pictures:
 		-DCHEM_BUILD_EXTENSION=OFF -DCHEM_BUILD_TESTS=ON
 	LOCAL=gpu $(SLOT) --slots $(JOBS) --kind build --name chem_tool --build $(BUILD_CORE) --targets chem_tool -- \
 		$(CMAKE) --build $(BUILD_CORE) -j $(JOBS) --target chem_tool
+	LOCAL=gpu $(SLOT) --slots 2 --kind pictures --name pictures-stored -- \
+		python3 -I tools/pictures.py --stored --tool $(BUILD_CORE)/chem_tool --out $(PICTURES_FILE) --jobs 2 $(PICTURE_BENCHES) || \
 	LOCAL=gpu $(SLOT) --slots $(JOBS) --kind pictures --name pictures -- \
 		python3 -I tools/pictures.py --tool $(BUILD_CORE)/chem_tool --out $(PICTURES_FILE) --jobs $(JOBS) $(PICTURE_BENCHES)
 
@@ -322,14 +327,33 @@ impact-map: cov-build
 # into a scratch copy and its fast tier run (in the background, while the user tests); at the sign-off, main
 land-check:
 	@python3 -I tools/land.py check
+# (Stage 358) the shader's budgets written again on this tree's source (after a merge marked them: tools/merge_budget.sh)
+.PHONY: budgets
+budgets:
+	@python3 -I tools/check_shader_budget.py --write && python3 -I tools/pass_compile.py --write && tools/merge_budget.sh --clear
+# (Stage 359) the experiments a merge marked (both sides made their records: tools/merge_records.py), their golden
+# records (within their readings' resolutions), times and pace floors made again on this tree's build, the mark emptied
+.PHONY: remake
+remake:
+	@python3 -I tools/land.py remake
 # (Stage 277) the land queue, the train on its way, the last day's outcomes
 land-status:
 	@python3 -I tools/train.py queue
+# (Stage 361) the dev cycle's KPI: hours wasted per landed stage over the last HOURS (72), by part, recorded
+# (make kpi-trend: its history); docs/TDD_361_DEV_KPI.md
+.PHONY: kpi kpi-trend
+kpi:
+	@python3 -I tools/dev_kpi.py --hours $(or $(HOURS),72) --record
+kpi-trend:
+	@python3 -I tools/dev_kpi.py --trend
 # (Stage 193) the slots are taken by land.py around its local tier alone: the wait for CI's full gate holds none
 pre-land:
 	JOBS=$(JOBS) python3 -I tools/land.py pre
 land:
-	JOBS=$(JOBS) python3 -I tools/land.py land
+	JOBS=$(JOBS) LAND_PRIORITY=$(PRIORITY) LAND_LANE_OF=$(LANE) python3 -I tools/land.py land
+# (Stage 371) a queued branch's priority, the user's say: the highest queued make the next train of their own
+land-priority:
+	@python3 -I tools/train.py priority $(B) $(P)
 # (Stage 192) CI in shadow: each pre-land's local verdict beside CI's on the same merge, and main's (tools/ci.py)
 ci-compare:
 	@python3 -I tools/ci.py compare
@@ -396,6 +420,23 @@ shares-record: core
 	@python3 -I tools/shares.py record $(if $(ID),--ids $(ID)) $(if $(filter only,$(LOCAL)),--local)
 shares-check: core
 	@python3 -I tools/shares.py check $(if $(ID),--ids $(ID)) $(if $(filter only,$(LOCAL)),--local)
+# (Stage 416, docs/TDD_416_SHARES_AFTER_THE_LAND.md) the experiments whose golden record moved past their shares named
+# in bench/verify/shares_pending.txt (ID=a,b: among those; ALL=1 every kept one, the default): measured again on main
+# after the land (the conductor's follow-up, on the runners), ctest shares_drift holding them to D34 alone till then.
+# shares-smoke: the pending ones measured once over on the runners (one player, a minute's budget; nothing kept): the
+# measure played through on the branch's code
+shares-pending: core
+	@python3 -I tools/shares.py pending $(if $(ID),--ids $(ID))
+shares-smoke: core
+	@python3 -I tools/shares.py smoke $(if $(ID),--ids $(ID)) $(if $(filter only,$(LOCAL)),--local)
+# (Stage 416) a behaviour stage's records in one chain: the golden records (APPROVED=1 as verify-record's), pace's
+# parts, the times, the shares named pending (measured after the land) and smoked on the runners (SMOKE=0: not)
+records:
+	@$(MAKE) -s verify-record LOCAL=only REASON='records' $(if $(APPROVED),APPROVED=$(APPROVED)) \
+		&& $(MAKE) -s pace-parts LOCAL=only REASON='records' \
+		&& $(MAKE) -s times-record LOCAL=only REASON='records' \
+		&& $(MAKE) -s shares-pending \
+		&& $(if $(filter 0,$(SMOKE)),true,$(MAKE) -s shares-smoke)
 # (Stage 299) pace's parts of bench/verify/parts.json's experiments, each played from its points side by side and
 # recorded in data/pace.json (after make verify-record: a record made again makes its points again)
 pace-parts: core

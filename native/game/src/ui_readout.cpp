@@ -5,14 +5,17 @@ namespace lab {
 
 auto Ui::Impl::at_view(const std::vector<OpticsBody> &bodies, float s) const -> std::vector<OpticsBody> {
 	relays_at_view.clear();
+	prints_at_view.clear();
 	std::vector<OpticsBody> out;
 	out.reserve(bodies.size());
 	for (OpticsBody b : bodies) {
 		// (Stage 290) a body by where its middle is: the view's within VIEWED, the panels' (and what is in hand over them)
 		// as they are
 		// (Stage 320) a bar by its ends' middle: its rectangle is none
+		// (Stage 369) a cloud by its foot's middle, its mouth: its box reaches far over it, and by its own middle it went
+		// in and out of the view's part as it grew, drawn at the view and then not, a frame to the next
 		const bool bar = b.shape == OpticsBody::Bar;
-		const bool by_view = bar ? in_view(0.5f * (b.x0 + b.x1), 0.5f * (b.y0 + b.y1)) : in_view(b.x + b.w / 2.0f, b.y + b.h / 2.0f);
+		const bool by_view = bar ? in_view(0.5f * (b.x0 + b.x1), 0.5f * (b.y0 + b.y1)) : in_view(b.x + b.w / 2.0f, b.field_cloud ? b.y + b.h : b.y + b.h / 2.0f);
 		const float scale = (by_view ? vw.scale : 1.0f) * s;
 		const auto qx = [&](float x) { return s * (by_view ? sx(x) : x); };
 		const auto qy = [&](float y) { return s * (by_view ? sy(y) : y); };
@@ -37,6 +40,14 @@ auto Ui::Impl::at_view(const std::vector<OpticsBody> &bodies, float s) const -> 
 			relays_at_view.back().frame_x = qx(b.relay->frame_x);
 			relays_at_view.back().frame_y = qy(b.relay->frame_y);
 			b.relay = &relays_at_view.back();
+		}
+		if (b.print != nullptr) {
+			// (Stage 345) a vessel's print: its strokes where the view puts them
+			OpticsPrint &at = prints_at_view.emplace_back(*b.print);
+			for (std::array<float, 5> &st : at.strokes) {
+				st = { qx(st[0]), qy(st[1]), qx(st[2]), qy(st[3]), st[4] * scale };
+			}
+			b.print = &at;
 		}
 		out.push_back(b); // (Stage 46: every body, on the screen or off it: a sensor's frame may be anywhere in the room)
 	}
@@ -125,13 +136,24 @@ auto Ui::Impl::colour_item() const -> int {
 
 auto Ui::Impl::colour_point(int index, float &x, float &y) const -> bool {
 	const ItemView &v = view.items[static_cast<size_t>(index)];
-	const double mid = 0.5;
+	double mid = 0.5;
 	double depth = 0.5; // (its body's middle, empty)
 	if (const glass::Vessel *g = v.glassware.empty() ? nullptr : glass::find(v.glassware, v.nominal_ml); g != nullptr && g->height > 0.0) {
 		const double held = v.liquid_ml + v.solid_ml;
 		if (held > 0.0) {
 			const double top = std::min(g->level(held), g->height); // (cm over its base)
-			depth = 1.0 - 0.5 * (g->floor + top) / g->height; // (the middle of what it holds)
+			const double middle = 0.5 * (g->floor + top);
+			depth = 1.0 - middle / g->height; // (the middle of what it holds)
+			// (Stage 345) beside its print, not through it: the scale's lines start half a label left of its middle and
+			// run right, so it is read halfway between its inside's left and where they start, through clear glass
+			const Rect r = drawn(index);
+			if (!g->marks.empty() && !g->print.ink.empty() && !g->print.ring && r.w > 0.0f) {
+				const double outside = std::max(g->radius_outside(middle), 1e-6), starts = -outside * chem::portable::sin(std::min(0.5 * g->print.label / outside, 0.5 * M_PI)) - 0.5 * g->print.line;
+				const double at = 0.5 * (-g->radius_inside(middle) + starts);
+				if (at < starts) {
+					mid = 0.5 + at * static_cast<double>(r.h) / g->height / static_cast<double>(r.w);
+				}
+			}
 		}
 	}
 	place_on(index, mid, depth, x, y);
@@ -487,8 +509,9 @@ auto Ui::Impl::paint_readout() -> void {
 				return line;
 			};
 			if (measured) {
-				row(joined({ v.read_c && !limits.withholds("celsius") ? text_of("thermometer %.1f C", *v.read_c) : std::string(),
-						v.read_ph && !limits.withholds("ph") ? text_of("pH meter %.2f", *v.read_ph) : std::string(),
+				// (Stage 405, I1b off: two places more)
+				row(joined({ v.read_c && !limits.withholds("celsius") ? text_of(v.read_exact ? "thermometer %.3f C" : "thermometer %.1f C", *v.read_c) : std::string(),
+						v.read_ph && !limits.withholds("ph") ? text_of(v.read_exact ? "pH meter %.4f" : "pH meter %.2f", *v.read_ph) : std::string(),
 						v.read_us_cm && !limits.withholds("us_cm") ? shown(Quantity{ v.id, "us_cm", "g" }, *v.read_us_cm) : std::string() })); // (Stage 65: its conductivity meter's)
 			} else {
 				row(joined({ !limits.withholds("celsius") ? text_of("%.2f C", v.celsius) : std::string(),
@@ -521,19 +544,19 @@ auto Ui::Impl::paint_readout() -> void {
 				row(std::isfinite(v.gives_way_kpa) ? text_of("sealed: it gives way past %.0f kPa", v.gives_way_kpa) : std::string("sealed: its glass unbreakable"), v.pressure_kpa > 0.8 * v.gives_way_kpa ? WARN : DIM, 15);
 			}
 			if (v.syringe) { // (Stage 79) its plunger: where it stands, held or free
-				const std::string at = measured && v.read_ml ? text_of("plunger at %.1f mL", *v.read_ml) : text_of("plunger at %.2f mL", v.plunger_ml);
+				const std::string at = measured && v.read_ml ? text_of(v.read_exact ? "plunger at %.3f mL" : "plunger at %.1f mL", *v.read_ml) : text_of("plunger at %.2f mL", v.plunger_ml);
 				row(at + (v.plunger_held ? text_of(", held: the hand %.0f N", std::fabs(v.plunger_force_n)) : std::string(", free")) + (v.tube >= 0 ? ", tubed" : ""), INK, 16);
 			}
 			// volumetric glass (Stage 52): a burette's reading from its zero line; a mark, and how the liquid stands to it
 			if (v.scale_ml) {
-				row(measured && v.read_ml ? text_of("reads %.2f mL from its zero line", *v.read_ml) + text_of(" (class A, +-%.2f)", v.tolerance_ml)
+				row(measured && v.read_ml ? text_of(v.read_exact ? "reads %.4f mL from its zero line" : "reads %.2f mL from its zero line", *v.read_ml) + (v.glass_true ? std::string(" (true)") : text_of(" (class A, +-%.2f)", v.tolerance_ml))
 										  : text_of("%.3f mL from its zero line", *v.scale_ml),
 						INK, 16);
 			}
 			if (v.mark_ml) {
 				const double off = v.condensed_ml - *v.mark_ml;
 				const double near = 0.002; // (as close as an eye sets a meniscus on a mark)
-				std::string says = std::fabs(off) <= near ? (measured ? text_of("at its mark: %.2f mL", v.nominal_ml) + text_of(" (class A, +-%.2f)", v.tolerance_ml) : text_of("at its mark: %.4f mL", *v.mark_ml))
+				std::string says = std::fabs(off) <= near ? (measured ? text_of("at its mark: %.2f mL", v.nominal_ml) + (v.glass_true ? std::string(" (true)") : text_of(" (class A, +-%.2f)", v.tolerance_ml)) : text_of("at its mark: %.4f mL", *v.mark_ml))
 						: off < 0.0 ? (measured ? std::string("under its mark") : text_of("%.3f mL under its mark", -off))
 									: (measured ? std::string("over its mark") : text_of("%.3f mL over its mark", off));
 				if (!(v.condensed_ml > 0.0)) {
@@ -546,9 +569,12 @@ auto Ui::Impl::paint_readout() -> void {
 				if (v.read_ml && v.graduation_ml > 0.0 && !v.scale_ml) {
 					// (Stage 288: its places by the format, text_of's arguments being doubles; "%.*f" read its int from
 					// what a register held, on x86-64 a precision in the millions: a frame of minutes)
-					row(text_of(v.graduation_ml >= 1.0 ? "reads %.1f mL" : "reads %.2f mL", *v.read_ml) + text_of(" (divisions of %g mL)", v.graduation_ml), DIM, 15);
+					row(text_of(v.read_exact ? (v.graduation_ml >= 1.0 ? "reads %.3f mL" : "reads %.4f mL") : v.graduation_ml >= 1.0 ? "reads %.1f mL" : "reads %.2f mL", *v.read_ml) +
+									text_of(" (divisions of %g mL)", v.graduation_ml),
+							DIM, 15);
 				} else if (v.read_ml && !v.scale_ml && !v.mark_ml) {
 					row(!(v.liquid_ml > 0.0) ? "no liquid"
+							: v.read_exact && *v.read_ml > 0.0 ? text_of("liquid to %.2f mL by its marks", *v.read_ml) + text_of(" (every %.0f mL)", v.marks_ml)
 							: *v.read_ml > 0.0 ? text_of("liquid to about %.0f mL by its marks", *v.read_ml) + text_of(" (every %.0f mL)", v.marks_ml)
 											   : text_of("liquid under its first mark (%.0f mL)", v.marks_ml),
 							DIM, 15);

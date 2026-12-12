@@ -13,6 +13,7 @@
 #include "lab/lamps.hpp"
 #include "lab/contents.hpp"
 #include "lab/glassware.hpp"
+#include "lab/optics_print.hpp"
 #include "lab/instruments.hpp"
 #include "lab/journal.hpp"
 #include "lab/library.hpp"
@@ -543,6 +544,40 @@ struct Ui::Impl {
 	// (Stage 270) the knobs' group the settings and the inspector show (knobs::GROUP_IDS), one at a time
 	std::string knob_group = "heat";
 	bool knob_shown(const knobs::Def &d) const { return knobs::group_of(d) == knob_group; }
+	// (Stage 386, GAME_SPEC §7 "Instant and inert reactions", §13.13) each reaction's law, the bench's: from the kinetics'
+	// tab ("settings:laws"), the list shown in place of its knobs (`knob_group` LAWS_TAB): a search typed, a page, a row
+	// each, pressed in turn rated, instant, inert and its table's again (a fast equilibrium: instant, inert)
+	static constexpr const char *LAWS_TAB = "laws";
+	bool laws_typing = false;
+	std::string laws_typed;
+	int laws_page = 0;
+	std::vector<LabView::LawView> laws_listed() const; // (those set first, then the rated, then the fast; the search's)
+	size_t laws_per_page() const;
+	float knobs_top() const; // (where the knobs' rows begin in the settings)
+	void set_law(const std::string &id);
+	// (Stage 360, GAME_SPEC §13.19) the knob rows' scope, the settings' and the inspector's: -1 the bench's, N the bench's
+	// area N's (src/ui_areas.cpp); its areas on the bench, a faint outline each, hovered by their outline (its label, a
+	// tint), tinted while their knobs are shown; the brush that makes one: a rectangle of squares pressed and let go (or
+	// a corner pressed and let go in place, in hand, and the next press ends it: the keys' twin, D30)
+	int knob_scope = -1;
+	bool brushing = false, brush_down = false, brush_in_hand = false, brush_from_settings = false;
+	int brush_col = -1, brush_row = -1;
+	int hover_area = -1;
+	const std::vector<LabView::AreaView> &areas_now() const;
+	int scope_shown() const; // knob_scope where there is that area, else -1
+	void start_brush();
+	bool brush_pointer(float x, float y, bool pressed, bool released);
+	bool brush_square(float x, float y, int &col, int &row) const;
+	void make_area(int col0, int row0, int col1, int row1);
+	void remove_area();
+	Rect area_rect(int col, int row, int w, int h) const;
+	std::string area_label(const LabView::AreaView &a) const;
+	int area_edge_at(float x, float y) const;
+	bool area_edited(int a) const;
+	void paint_areas();
+	// (Stage 360) a knob's or a preset's press where the scope is an area: the area's own, as the bench's is set
+	void set_area_knob(const std::string &id);
+	void set_area_preset(const std::string &id);
 	void rules_taken(const LevelView &level);
 	bool settings_press(float x, float y);
 	bool type_settings(Ui::Key key, uint32_t codepoint);
@@ -615,8 +650,9 @@ struct Ui::Impl {
 	// (Stage 148, GAME_SPEC §13, A lab's tables) the lab's own species table and reactions (lab/tables.hpp): what the
 	// screen and its study aids look up of a species or a reaction; read while the lab stands, never kept over a
 	// change of lab
-	const chem::SpeciesTable &lab_table() const { return *lab.held->tables().species; } // (the tables stand while steps run: Stage 164)
-	std::span<const chem::Reaction> lab_reactions() const { return lab.held->tables().reactions; }
+	// (Stage 362: the model's the lab runs on, what the study aids answer by)
+	const chem::SpeciesTable &lab_table() const { return *lab.held->model_tables().species; } // (the tables stand while steps run: Stage 164)
+	std::span<const chem::Reaction> lab_reactions() const { return lab.held->model_tables().reactions; }
 	std::string bench; // to open it again
 	LabView view;
 	DrawList list;
@@ -810,6 +846,16 @@ struct Ui::Impl {
 		bool moving = false; // (Stage 314) whether it has a cycle (any harmonic not none)
 	};
 	std::map<std::string, FlameField> flame_fields;
+	struct CloudField { // (Stage 369) each vessel's steam: its cloud at what its mouth sends out (rounded), and its key
+		uint64_t key = 0;
+		cloud::Cloud cloud;
+		bool moving = false;
+	};
+	std::map<std::string, CloudField> cloud_fields;
+	std::map<std::string, OpticsPrint> prints; // (Stage 345) each vessel's print as the pass is given it (its body's own)
+	// (Stage 401) each piece's print in its own frame, by the piece (glass::find's: the table's, for the program's life)
+	// and its print's scale: made once, not at every frame (a burette's fifty marks and their numbers)
+	std::map<std::pair<const glass::Vessel *, double>, std::vector<print::Stroke>> print_cm;
 	std::map<std::string, std::vector<std::pair<double, double>>> flame_spikes; // (Stage 82) and where it spikes
 	// a thermal camera's (Stage 48): its search, what it last read, the span it shows, what its screen is given
 	struct CameraState {
@@ -824,6 +870,7 @@ struct Ui::Impl {
 	};
 	std::map<std::string, CameraState> cameras;
 	mutable std::deque<OpticsRelay> relays_at_view; // (its relay at the view: the scene points at these)
+	mutable std::deque<OpticsPrint> prints_at_view; // (Stage 345) each print where the view puts it (a deque: its bodies point into it)
 	static constexpr int CAMERA_READS = 600; // a frame's reads of the scene for a camera's search
 	// a camera's frame in hand (Stage 48): which camera's, and where on it the pointer took it
 	int framing = -1;
@@ -877,7 +924,9 @@ struct Ui::Impl {
 	// - Back, by the lab's clock: let go while it runs, what runs dies away over BACK_SECONDS
 	// - Return, by the screen's clock: upright and back to the hand, slow from where it poured and faster after
 	//   (`return_share`, the approach's mirror)
-	enum class Hand { Approach, Pours, Back, Return };
+	// - (Stage 345) Waits, by the lab's clock: at the pouring place, nothing meant to run (what ran dies away as Back's
+	//   does, the vessel staying), until the pour bar's target has held for its second; then Pours to it
+	enum class Hand { Approach, Pours, Back, Return, Waits };
 	Hand hand = Hand::Approach;
 	static constexpr double MOVE_SECONDS = 0.5, FOLLOW_RATE = 12.0;
 	double go_tilt = 1.0; // where what it holds first leaves its lip, the approach's end
@@ -910,13 +959,78 @@ struct Ui::Impl {
 	// (and what is behind or ahead of that plan is made up over POUR_CATCHES seconds: by the pour's end all of it is
 	// out but what its lip keeps)
 	static constexpr double POUR_CATCHES = 0.25;
+	// (Stage 345, GAME_SPEC §13, To a mark) a segment of a pour leaves `pour_to` mL in it (0: all of it out, as a pour
+	// was before): what it pours is what was in it at the segment's start over that, in the same five seconds
+	double pour_to = 0.0;
 	double pour_means(double left_ml) const {
 		const double half = 0.5 * POUR_SECONDS, on = std::min(std::max(pour_since / half, 0.0), 1.0), off = std::min(std::max((POUR_SECONDS - pour_since) / half, 0.0), 1.0);
-		const double at = std::min(on, off);
+		const double at = std::min(on, off), poured = std::max(pour_ml - pour_to, 0.0);
 		// what the plan has out by now: the step's own integral, up and then down
 		const double out = pour_since < half ? on * on * on - 0.5 * on * on * on * on : 1.0 - (off * off * off - 0.5 * off * off * off * off);
-		return std::max(pour_ml / half * at * at * (3.0 - 2.0 * at) + (left_ml - pour_ml * (1.0 - out)) / POUR_CATCHES, 0.0);
+		return std::max(poured / half * at * at * (3.0 - 2.0 * at) + (left_ml - pour_to - poured * (1.0 - out)) / POUR_CATCHES, 0.0);
 	}
+	// (Stage 345, GAME_SPEC §13, To a mark; the user, 2026-12-08) The pour bar: pressed over a vessel, a column in mL
+	// stands with its foot at the press (`bar_x`, `bar_y`, the layout's pixels), BAR_PX tall for what the vessel holds to
+	// its brim, linear in mL; the pointer's height on it is what is to be left in the vessel (`bar_ml`, true mL), drawn
+	// to the vessel's own marks within SNAP_PX. Held there STILL_S of the screen's clock (`bar_still_s`: since `bar_ml`
+	// last changed), the pour runs to it; moved, it waits again. Only a liquid's pour has a bar.
+	bool bar_on = false;
+	float bar_x = 0, bar_y = 0; // the press on the screen
+	float pointer_screen_y = 0; // the pointer's height on the screen, as last given (the bar follows a move of it)
+	double bar_ml = 0.0, bar_still_s = 0.0;
+	static constexpr float BAR_PX = 300, BAR_W = 28, BAR_GAP = 18, SNAP_PX = 6, BAR_LABELS = 40;
+	static constexpr uint32_t BAR_WRITING = 0xffffffff, BAR_EDGE = 0x000000ff; // (the user, 2026-12-09: white edged in black)
+	static constexpr double STILL_S = 1.0;
+	// within this of its target what is in it is at it (mL): a segment begins only for more
+	static constexpr double BAR_NEAR_ML = 0.05;
+	// the bar's colours, from the bottom up: its liquid's layers as the pass has them (captured where the scene is made)
+	std::vector<uint32_t> bar_colours;
+	// (Stage 381, GAME_SPEC §13, To a mark; the user, 2026-12-09) The target bar, the pour bar's companion: the vessel
+	// poured into, as the pour bar is the vessel in hand, its target line what it will hold after the pour
+	// (`into_expected`: what it held at the press and what the pour moves, added). The pour bar stands beside the vessel
+	// in hand, its foot at the pivot it turns about, on its side away from what it pours into, clear of it at any turn
+	// (`bar_turn_r`: its farthest corner from the pivot); the target bar beside what it pours into, its top at that
+	// vessel's top, on its other side. Their heights never overlap: the pointer's height says which it drives
+	// (`bar_target`), once it has left the press's height by more than SNAP_PX (`bar_armed`: a hand's shake is no choice).
+	struct Bar {
+		float left = 0, foot = 0; // the screen's pixels: its left side, its foot (nothing in it)
+		int out = 1; // the side it is written on, away from its vessel: 1 its right, -1 its left
+		int item = -1; // the vessel it is a view of
+		double capacity = 0.0, scale = 1.0; // to its brim, true mL; its print's scale
+		const glass::Vessel *g = nullptr;
+		float y_of(double ml) const { return capacity > 0.0 ? foot - static_cast<float>(ml / capacity) * BAR_PX : foot; }
+		double ml_at(float y) const { return static_cast<double>(foot - y) / BAR_PX * capacity; }
+		float top() const { return foot - BAR_PX; }
+		Rect box() const { return Rect{ left, foot - BAR_PX, BAR_W, BAR_PX }; }
+		bool marked() const { return g != nullptr && g->zero <= 0.0 && !g->syringe; } // (its marks are its volumes)
+	};
+	bool bar_armed = false;
+	float bar_pivot_x = 0, bar_pivot_y = 0, bar_turn_r = 0; // (the layout's pixels, taken at the press)
+	double from0 = 0.0, into0 = 0.0; // what the vessel in hand and what it pours into held at the press, true mL
+	std::vector<uint32_t> into_colours; // the target bar's, as `bar_colours`
+	void bar_anchor(); // (at the press) the pivot and the turn's reach
+	std::optional<Bar> pour_bar() const;
+	std::optional<Bar> into_bar() const; // (none: what it pours into has no glass of a known shape)
+	double into_expected() const { return into0 + from0 - bar_ml; }
+	bool into_spills(double &over_ml) const; // the pour's expected volume past its target's brim (a powder in it taking its room)
+	double bar_capacity() const; // what the vessel in hand holds to its brim, mL (0: no bar)
+	double bar_scale() const; // its print's scale: a value printed stands at its true volume over it
+	float bar_y_of(double ml) const; // the pour bar's height for a true volume, the screen's pixels
+	float bar_target_y() const; // the target's line's height on the bar: on what the vessel holds
+	float into_target_y() const; // the target bar's line's height: what it is expected to hold, to its brim
+	double bar_target(float y) const; // the target at the pointer's height: true mL, drawn to a mark within SNAP_PX
+	void bar_follow(float y); // the pointer at a height: the target, and the second's count again if it moved
+	void bar_step(int way); // (the keys) the target to its next mark up (1) or down (-1), said
+	std::vector<double> bar_stops() const; // (the keys' and the lock's) every target a mark of either bar gives, and its ends
+	static float lock_px(const std::vector<float> &ys, size_t k); // how near to stop k (of those at heights ys) the pointer locks onto it
+	void paint_pour_bar();
+	void paint_bar(const Bar &bar, double target_ml, const std::string &says, uint32_t line, uint32_t frame, const std::vector<uint32_t> &colours);
+	void bar_capture(const std::vector<OpticsBody> &bodies); // (in compose) the bars' colours
+	static uint32_t ink_colour(const std::string &ink);
+	const float *scene_row(int set, int which) const; // a set's row of the scene made (null: none)
+	int body_set(size_t b) const; // the set of the scene's body b (-1: none)
+	// (and Waits: what ran dies away over BACK_SECONDS from `back_ml_s`, as let go, at the pouring place)
+	double wait_since = -1.0;
 	// and back, let go (the user, 2026-12-04: "I expect the liquid to simulate as if it's tilted back, slowing down
 	// with the appropriate flow at each angle"): the hand turns it back so that what runs dies away as a smooth step
 	// down over BACK_SECONDS of the lab's clock, from what ran as it was let go (`back_ml_s`; `back_since` the lab's
@@ -1438,6 +1552,8 @@ struct Ui::Impl {
 		std::map<std::string, std::vector<std::pair<double, double>>> flame_spikes;
 		std::map<std::string, CameraState> cameras;
 		std::deque<OpticsRelay> relays_at_view;
+		std::map<std::string, OpticsPrint> prints; // (Stage 345)
+		std::deque<OpticsPrint> prints_at_view;
 		OpticsScene reading;
 		double reading_ms = -1.0e30;
 		OpticsRoom room_was, room_drawn;
@@ -1671,6 +1787,11 @@ struct Ui::Impl {
 	static constexpr float TALL_MOST = 400; // the tallest glassware is drawn (Stage 52: a burette over a flask, under the top bar)
 	// (Stage 71) glassware's one scale, pixels a centimetre: the 250 mL beaker as wide as it was drawn before (90 px)
 	static constexpr float GLASS_PX_PER_CM = 11.75f;
+	// (Stage 319, GAME_SPEC §12.3) the bench's depth: a laboratory bench's (EN 13150's 750 mm; docs/DATA_SOURCES.md,
+	// "The bench's depth"), its placed layer in the middle of it and the wall flush at its back; so the wall stands half
+	// of it behind the bench's plane, at the bench's scale (pixels at 1x)
+	static constexpr double BENCH_DEPTH_CM = 75.0;
+	double wall_px() const { return 0.5 * BENCH_DEPTH_CM * glass_px_per_cm(); }
 	// (Stage 183) the drawn sizes, the displays and the jacks of the kinds written as components: their entries
 	// (ui_kinds.cpp; Stage 185 the instruments': a balance, a spectrophotometer, a viewer, a thermal camera)
 	static bool jack_at(const std::string &kind, const Rect &r, std::string_view name, Jack &out) {
@@ -1730,6 +1851,8 @@ struct Ui::Impl {
 	// (Stage 320, GAME_SPEC §12.5 "Under a floor") the gap from burner i's bore to that lowest bottom over its free flame
 	// (m, to a 20th of a millimetre: a pixel keeps its history while its flame is the same), or 0: nothing over it
 	double flame_gap_m(int i) const;
+	// (Stage 319) the half width of what stands over a burner's flame (m, at the flame's scale; 0: nothing)
+	double flame_over_m(int i) const;
 	// letting go of a probe: on its own screen it reads that (a frame late); on the rest of its viewer it goes home;
 	// on an item or a part it is fixed there, at that place of it (Stage 90: on a lit burner's flame, on the burner, at
 	// that place over it); on the room, there; anywhere else, home

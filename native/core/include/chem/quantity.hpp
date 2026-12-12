@@ -11,6 +11,9 @@ namespace chem {
 
 inline constexpr double MOL_PER_QUANTUM = 1e-12;
 inline constexpr double JOULE_PER_QUANTUM = 1e-9;
+// (Stage 420, GAME_SPEC §6 Its field) standard gravity, m/s^2: the CGPM's (1901), exact by definition. A column's
+// field unless whoever holds its vessel sets another; what joins vessels and falls through the room reads it alone.
+inline constexpr double STANDARD_GRAVITY = 9.80665;
 
 struct Amount {
 	int64_t quanta = 0;

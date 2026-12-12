@@ -1,0 +1,258 @@
+#!/usr/bin/env python3
+"""(Stage 364) Whether a branch's push runs its commit gate, and on how many shards (stage.yml's `decide` job;
+docs/TDD_364_GATES_YIELD.md).
+
+    commit_gate.py decide SHA BEFORE      # prints go=true|false and shards=N for $GITHUB_OUTPUT, why on stderr
+    commit_gate.py --self-test
+
+- **Nothing to gate** where main holds the commit already (make land's push of a landed branch).
+- **A tree already gated:** where every commit since an earlier one changed documents alone (docs/, CHANGELOG.md;
+  none at all: a sign-off), and that one's gate passed or is still running, there is nothing new to gate. A gate
+  cancelled (or never run: a push skipped here) judged nothing: the one before it is looked at, back to LOOK_BACK
+  commits. A gate that failed below gates this one. Before (Stage 275), only the push's own `before` was looked at
+  and only a gate that had passed counted, and an empty commit (no files) ran a whole gate: 2026-12-07 to 09, 57
+  such runs, 20 runner-hours (tools/dev_kpi.py's measure, Stage 361).
+- **A train first:** while a train's gate (preland.yml on land/train*) runs or waits, a commit gate runs on
+  YIELD_SHARDS shards at most, not SHARDS: the same work, longer, so the train meets free runners. GitHub's free Linux
+  runners are about twenty at once; while the trains waited for runners on 2026-12-09, branch gates held 46 % of the
+  busy ones (one gate: up to 12 shards, a build and the Godot job).
+- **(Stage 408) One share for every run but a train's** (`share_now`; docs/TDD_408_TRAIN_FIRST.md): a yield a run
+  left each run its own few shards, and three to five branch gates at once held 11 to 20 of the twenty runners while
+  a train's shards waited (2026-12-09/10: a train's last shard started 14 to 34 minutes after its build). While a
+  train runs or waits, a run off land/* takes what the others leave of RUNNERS less TRAIN_NEEDS: the Linux jobs every
+  other run holds or waits for (a train's own aside) are counted when it plans, at least one shard. ci.py's
+  parallel_of (every gate.yml run: branches, main, its verification, dispatch) and remote.py's parallel_now ask it.
+"""
+import json
+import subprocess
+import sys
+
+VERDICT = "gate (commit) / verdict"
+DOCS = ("docs/",)
+DOC_FILES = ("CHANGELOG.md",)
+LOOK_BACK = 8
+SHARDS = 12
+YIELD_SHARDS = 4
+RUNNERS = 20  # (Stage 408) GitHub's free Linux runners at once (a public repository's)
+TRAIN_NEEDS = 14  # a train's full gate at once: its 12 shards, its build (a stacked train's) and the Godot job
+
+
+def gh_api(repo):
+    def api(path):
+        r = subprocess.run(["gh", "api", f"repos/{repo}/{path}"], capture_output=True, text=True)
+        if r.returncode != 0:
+            raise RuntimeError(r.stderr.strip()[:200])
+        return json.loads(r.stdout)
+    return api
+
+
+def documents(files):
+    return all(f.startswith(DOCS) or f in DOC_FILES for f in files)
+
+
+def verdict_of(api, sha):
+    """The commit gate's verdict on SHA: 'passed', 'running', 'failed' or None (none, or cancelled: it judged nothing)."""
+    runs = api(f"commits/{sha}/check-runs?per_page=100").get("check_runs", [])
+    mine = [r for r in runs if (r.get("name") or "").endswith(VERDICT)]
+    if not mine:
+        return None
+    r = max(mine, key=lambda r: r.get("started_at") or "")
+    if r.get("status") != "completed":
+        return "running"
+    return {"success": "passed", "failure": "failed", "timed_out": "failed"}.get(r.get("conclusion"))
+
+
+def gated_tree(api, sha, before):
+    """(an earlier commit whose gate covers SHA's tree but its documents, or None; why)."""
+    candidate = before if before and set(before) != {"0"} else None
+    if candidate is None:
+        parents = api(f"commits/{sha}").get("parents", [])
+        candidate = parents[0]["sha"] if parents else None
+    for _ in range(LOOK_BACK):
+        if candidate is None:
+            return None, "no earlier commit to look at"
+        files = [f["filename"] for f in api(f"compare/{candidate}...{sha}").get("files", [])]
+        if not documents(files):
+            return None, f"code or data changed since {candidate[:9]}"
+        v = verdict_of(api, candidate)
+        if v in ("passed", "running"):
+            return candidate, f"documents alone ({len(files)} files) since {candidate[:9]}, whose gate {v}"
+        if v == "failed":
+            return None, f"the gate failed on {candidate[:9]}: this one gates again"
+        parents = api(f"commits/{candidate}").get("parents", [])
+        candidate = parents[0]["sha"] if parents else None
+    return None, f"no gate in the last {LOOK_BACK} commits"
+
+
+def train_running(api):
+    """Whether a train's gate runs or waits now (preland.yml on land/train*)."""
+    for status in ("in_progress", "queued"):
+        runs = api(f"actions/workflows/preland.yml/runs?status={status}&per_page=20").get("workflow_runs", [])
+        if any((r.get("head_branch") or "").startswith("land/train") for r in runs):
+            return True
+    return False
+
+
+def linux(job):
+    return any("ubuntu" in (label or "") for label in job.get("labels") or [])
+
+
+def held_by_others(api, own_run=None):
+    """(Stage 408) The Linux jobs that every run but a train's (land/train*) and OWN_RUN holds or waits for now:
+    (their count, {workflow file: count})."""
+    held, seen = {}, set()
+    for status in ("in_progress", "queued"):
+        for r in api(f"actions/runs?status={status}&per_page=100").get("workflow_runs", []):
+            if r.get("id") in seen or str(r.get("id")) == str(own_run or ""):
+                continue
+            seen.add(r.get("id"))
+            if (r.get("head_branch") or "").startswith("land/train"):
+                continue
+            jobs = api(f"actions/runs/{r.get('id')}/jobs?filter=latest&per_page=100").get("jobs", [])
+            n = sum(1 for j in jobs if j.get("status") in ("in_progress", "queued") and linux(j))
+            if n:
+                w = (r.get("path") or r.get("name") or "?").split("/")[-1]
+                held[w] = held.get(w, 0) + n
+    return sum(held.values()), held
+
+
+def share_now(n, api=None, own_run=None, most=None, train=None, held=None):
+    """(Stage 408) How many of a run's N shards (off land/*) run at once: all of them with no train's gate running
+    or waiting; with one (MOST at most), what the others (HELD(): (count, by workflow)) leave of RUNNERS less TRAIN_NEEDS,
+    at least one. (shards, why). GitHub's API refused: all of them, as before."""
+    n = max(1, n)
+    train = train or (lambda: train_running(api))
+    held = held or (lambda: held_by_others(api, own_run))
+    try:
+        if not train():
+            return n, "no train's gate runs"
+        others, by = held()
+    except Exception as e:
+        return n, f"the runners could not be counted ({str(e)[:120]}): every shard at once"
+    free = RUNNERS - TRAIN_NEEDS - others
+    k = max(1, min(n, free, most or n))
+    said = ", ".join(f"{w} {c}" for w, c in sorted(by.items(), key=lambda x: -x[1])) or "none"
+    return k, (f"a train's gate runs or waits: {k} of {n} shards at once ({others} Linux jobs held by the others: {said};"
+               f" {RUNNERS} runners, the train's {TRAIN_NEEDS})")
+
+
+def decide(api, sha, before):
+    """(go, shards, why)."""
+    try:
+        status = api(f"compare/main...{sha}").get("status")
+    except RuntimeError:
+        status = "unknown"
+    if status in ("behind", "identical"):
+        return False, 0, f"main holds {sha[:9]} already: nothing to gate"
+    try:
+        covered, why = gated_tree(api, sha, before)
+    except RuntimeError as e:  # (GitHub's API: gate, as before)
+        covered, why = None, f"not known ({e}): gated"
+    if covered:
+        return False, 0, why
+    try:
+        train = train_running(api)
+    except RuntimeError:
+        train = False
+    if train:
+        return True, YIELD_SHARDS, f"{why}; a train's gate runs: {YIELD_SHARDS} shards at most, the train first"
+    return True, SHARDS, why
+
+
+def self_test():
+    bad = []
+
+    def fake(commits, files, verdicts, trains=()):
+        def api(path):
+            if path.startswith("compare/main..."):
+                return {"status": "ahead"}
+            if path.startswith("compare/"):
+                base = path[len("compare/"):].split("...")[0]
+                return {"files": [{"filename": f} for f in files[base]]}
+            if path.startswith("commits/") and path.endswith("check-runs?per_page=100"):
+                v = verdicts.get(path.split("/")[1])
+                return {"check_runs": [] if v is None else [
+                    {"name": "gate (commit) / verdict", "started_at": "t", **v}]}
+            if path.startswith("commits/"):
+                p = commits.get(path.split("/")[1])
+                return {"parents": [{"sha": p}] if p else []}
+            if path.startswith("actions/workflows/preland.yml/runs"):
+                st = path.split("status=")[1].split("&")[0]
+                return {"workflow_runs": [{"head_branch": b} for b, s in trains if s == st]}
+            raise AssertionError(path)
+        return api
+    commits = {"d": "c", "c": "b", "b": "a", "a": None}
+    passed, failed = {"status": "completed", "conclusion": "success"}, {"status": "completed", "conclusion": "failure"}
+    cancelled, running = {"status": "completed", "conclusion": "cancelled"}, {"status": "in_progress"}
+    cases = [
+        # (name, files from each base to d, verdicts, trains, expect go, expect shards)
+        ("a sign-off over a passed gate", {"c": []}, {"c": passed}, (), False, 0),
+        ("documents over a running gate", {"c": ["docs/TDD_1.md", "CHANGELOG.md"]}, {"c": running}, (), False, 0),
+        ("documents over a cancelled gate, a passed one before", {"c": ["docs/x.md"], "b": ["docs/x.md"]},
+         {"c": cancelled, "b": passed}, (), False, 0),
+        ("documents over a failed gate", {"c": ["docs/x.md"]}, {"c": failed}, (), True, 12),
+        ("code", {"c": ["native/x.cpp"]}, {"c": passed}, (), True, 12),
+        ("documents, then code before them", {"c": ["docs/x.md"], "b": ["docs/x.md", "data/a.json"]},
+         {"b": passed}, (), True, 12),
+        ("code while a train waits", {"c": ["tools/x.py"]}, {}, [("land/train", "queued")], True, 4),
+        ("code while a branch's pre-land runs (no train)", {"c": ["tools/x.py"]}, {}, [("land/stage-9", "in_progress")],
+         True, 12),
+    ]
+    for name, files, verdicts, trains, go, shards in cases:
+        got = decide(fake(commits, files, verdicts, trains), "d", "c")
+        if got[:2] != (go, shards):
+            bad.append(f"{name}: {got}")
+    got = decide(fake(commits, {"c": []}, {"c": passed}), "d", "0" * 40)  # (a new branch: its parent looked at)
+    if got[0]:
+        bad.append(f"a new branch's sign-off: {got}")
+    behind = lambda path: {"status": "behind"} if path.startswith("compare/main...") else {}
+    if decide(behind, "d", "c")[0]:
+        bad.append("a commit main holds: gated")
+
+    def down(path):
+        raise RuntimeError("503")
+    if decide(down, "d", "c")[:2] != (True, 12):
+        bad.append("GitHub's API down: not gated as before")
+    # (Stage 408) one share for every run but a train's
+    for n, train_on, others, most, want in [(12, False, 30, None, 12), (12, True, 0, None, 6), (12, True, 4, None, 2),
+                                            (12, True, 11, None, 1), (4, True, 0, None, 4), (10, True, 0, 3, 3),
+                                            (0, True, 0, None, 1), (10, False, 0, 3, 10)]:
+        got = share_now(n, train=lambda: train_on, held=lambda: (others, {"stage.yml": others}), most=most)[0]
+        if got != want:
+            bad.append(f"share_now({n}, train {train_on}, others {others}, most {most}): {got}, wanted {want}")
+    if share_now(8, train=lambda: True, held=lambda: (_ for _ in ()).throw(RuntimeError("no token")))[0] != 8:
+        bad.append("share_now: runners not counted, not every shard")
+
+    def runs_api(path):
+        if path.startswith("actions/runs?status=in_progress"):
+            return {"workflow_runs": [{"id": 1, "head_branch": "land/train", "path": ".github/workflows/preland.yml"},
+                                      {"id": 2, "head_branch": "stage-9", "path": ".github/workflows/stage.yml"},
+                                      {"id": 3, "head_branch": "main", "path": ".github/workflows/verify-main.yml"},
+                                      {"id": 4, "head_branch": "stage-8", "path": ".github/workflows/stage.yml"}]}
+        if path.startswith("actions/runs?status=queued"):
+            return {"workflow_runs": [{"id": 2, "head_branch": "stage-9", "path": ".github/workflows/stage.yml"},
+                                      {"id": 5, "head_branch": "run/x", "path": ".github/workflows/remote.yml"}]}
+        u, q, d, mac = ["ubuntu-24.04"], "queued", "completed", ["macos-26"]
+        jobs = {1: [(u, q)] * 9, 2: [(u, "in_progress"), (u, q), (u, d)], 3: [(u, "in_progress")] * 4 + [(mac, q)],
+                4: [(u, "in_progress")], 5: [(u, q)] * 2}[int(path.split("/")[2])]
+        return {"jobs": [{"labels": l, "status": st} for l, st in jobs]}
+    got = held_by_others(runs_api, own_run=4)
+    if got != (8, {"stage.yml": 2, "verify-main.yml": 4, "remote.yml": 2}):
+        bad.append(f"held_by_others: {got}")
+    print("commit_gate --self-test:", "ok" if not bad else "; ".join(bad))
+    return 1 if bad else 0
+
+
+if __name__ == "__main__":
+    a = sys.argv[1:]
+    if a == ["--self-test"]:
+        sys.exit(self_test())
+    if len(a) == 3 and a[0] == "decide":
+        import os
+        go, shards, why = decide(gh_api(os.environ["GITHUB_REPOSITORY"]), a[1], a[2])
+        print(why, file=sys.stderr)
+        print(f"go={'true' if go else 'false'}")
+        print(f"shards={shards or SHARDS}")
+        sys.exit(0)
+    print(__doc__)
+    sys.exit(2)

@@ -111,9 +111,9 @@ the save and digest effect.
 | S1 | `activity.electrolyte` | model | γ = 1, or Debye–Hückel only | anytime | world |
 | S2 | `activity.liquids` | model | ideal mixing; every pair miscible | anytime | world |
 | S3 | `activity.born` | model | salts as in water | anytime (verify T dependence) | world |
-| S5 | `conductivity.onsager` | observation | Kohlrausch's limit | anytime | world or meter |
-| V1 | `volume.expansion` | model | 25 °C volumes | open only | world (vessel if open) |
-| V2 | `volume.compressibility` | model | incompressible | while no vessel is pressed | world |
+| S5 | `conductivity.onsager` | process (Stage 402: a circuit's current reads it too, Stage 110) | Kohlrausch's limit | anytime | vessel |
+| V1 | `volume.expansion` | model | 25 °C volumes | anytime, warned of while a vessel is sealed (Stage 370) | world |
+| V2 | `volume.compressibility` | model | incompressible, of constant density (Stage 413: a thousandth of each compressibility, V1's densities with it) | anytime, warned (Stage 413) | world |
 | V3 | `surface.capillarity` | model (flag) | no pull at a meniscus | anytime | world or tube |
 | H1 | `loss.room` (plus radiation and convection) | process | adiabatic outside | anytime | vessel or area |
 | H2 | `wall.capacity` | process | massless wall: rings frozen, a direct edge to the room | anytime (ringed vessels) | vessel or area |
@@ -124,12 +124,12 @@ the save and digest effect.
 | H7 | `stir.heat` | process | mixing without heat | anytime | vessel |
 | H8 | `probe.capacity` | process | massless thermometer | anytime | item |
 | H9 | `burner.losses` | process | all the heat to the vessel | anytime | item |
-| K1 | `reaction.<id>.law` | process | instant (a fast equilibrium) or inert | anytime | world, per reaction |
+| K1 | `kinetics.instant` and `reaction.<id>.law` | process | instant (a fast equilibrium) or inert (Stage 386: one knob, the bench's, for every crystallization and dissolution; each reaction's law over it, the `law` command) | anytime | world, per reaction |
 | K2 | `kinetics.transport` | process | infinite transport (reaction-controlled) | anytime | vessel |
 | K3 | `kinetics.nucleation` | process | no barrier, or none (seeded growth only) | anytime | vessel |
 | K4 | `kinetics.secondary` | process | stirring breeds no crystals | anytime | vessel |
 | K5 | `kinetics.bubbling` | process | a cell's own gas stirs nothing | anytime | vessel |
-| K6 | `kinetics.salt_effect` | process | rate activity factor 1 | anytime | world or vessel |
+| K6 | `kinetics.salt_effect` | process | rate activity factor 1 (Stage 386: a vessel's, as H1-M8 are) | anytime | world or vessel |
 | M1 | `mixing.column` | process | well mixed (one miscible layer) | anytime | vessel |
 | M2 | `mixing.diffusion` | process | no Fick exchange between layers | anytime | vessel |
 | M3 | `mixing.jet` | process | a pour lands as a layer | anytime | vessel |
@@ -137,10 +137,10 @@ the save and digest effect.
 | M5 | `exchange.buoyancy` | process | no buoyant exchange at the mouth | anytime | vessel or area |
 | M7 | `mixing.settling` | process | grains settle at once | anytime | vessel |
 | M8 | `mixing.sides` | process | exists today as `held` | anytime | vessel |
-| W1 | `piston.losses` | process | frictionless and slow (reversible) | anytime | vessel |
+| W1 | `piston.losses` | process | frictionless (Stage 402: its drag a thousandth; isothermal with H6, not by a slower hand) | anytime | vessel |
 | W2 | `pump.efficiency` | process | an ideal pump | anytime | item |
 | W3 | `safety.burst` | process | unbreakable glass | anytime | vessel |
-| I1 | `readings` (a–g: error, resolution, lag, glass tolerance, wavelength, a hand's miss, and repeatability noise once T-TOOL-1 adds it) | observation | the truth | anytime | world → per instrument |
+| I1 | `readings` (a–g: error, resolution, lag, glass tolerance, wavelength, a hand's miss, and repeatability noise once T-TOOL-1 adds it). Stage 405: a–f, `reading.error`, `.resolution`, `.lag`, `.tolerance`, `.wavelength`, `.hand`, each an item's (an instrument, a vessel), an area's or the bench's | observation | the truth | anytime | world → per instrument |
 
 **Deliberately not knobs.** Each is stated in the panel as a standing assumption:
 - Arrhenius (K7): "k at 25 °C everywhere" is no physical limit.
@@ -155,7 +155,7 @@ the save and digest effect.
 - H2 off must add the direct edge to the room, or H1 is silently off too. Every heater's edge moves from the floor
   ring to the column's lowest cell.
 - V1 off breaks the mercury thermometer: exempt mercury from the variant, or force the thermometer to the truth.
-  R5 recommends the first.
+  R5 recommends the first. (Stage 370, the user: neither. No exception: its thread stands at its 25 C mark.)
 - K1 inert on water's vaporisation stops boiling and evaporation entirely. It is offered for isolation, never in a
   preset.
 - H6 is a reservoir added between steps, and a new set point is a new bath cell (`reservoir_temperature` has no
@@ -230,7 +230,7 @@ area.
 | Ideal solution | S1, S2, S3, K6 | Raoult, Henry, Ksp in concentrations (a shadow lab for side by side) |
 | Instant equilibrium | K1 instant for every reversible rated reaction, K2, K3 no barrier, M1 | the thermodynamic end state at once |
 | Closed system | M4, M5 | no exchange with the room's air |
-| Perfect instruments | I1 | the truth on every dial (exists today) |
+| Perfect instruments | I1 | the truth on every dial (Stage 405: `perfect_instruments`, I1a–f) |
 | Reversible mechanics | W1, W2 | Boyle; isothermal work |
 | Isothermal | H6 at the room's temperature | equilibria at a fixed temperature |
 

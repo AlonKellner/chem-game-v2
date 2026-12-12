@@ -289,6 +289,7 @@ struct Exact {
 	double m_share = 0.0;
 	Line m_line;
 	std::vector<Branch> branches; // (Stage 133) the later clear surfaces' branches on its own surfaces
+	double gas = -1.0; // (Stage 382) a member standing in another: the gas its traced way crossed (cm; -1: its layer's)
 };
 
 // A body's frame (Stage 30): cm from its axis, y up from its foot, turned about its pivot (upside down is half a turn;
@@ -313,7 +314,8 @@ struct Frame {
 // liquid (0), the air over it (1) or glass all through (2: a cylinder's floor; glassware's floor is in its shape).
 struct Built {
 	int body = -1;
-	bool liquid = false, prism = false;
+	bool liquid = false, prism = false, lies = false; // (Stage 382: lies, what lies in it traced)
+	int core = 0;
 	trace::Shape own;
 	trace::Inside inside;
 	trace::Member member;
@@ -333,6 +335,8 @@ void build(Built &out, int body, int core, double nm, double z_axis) {
 	// (what lies in it is traced where the scene gives it: its liquid's surface, its sediment)
 	const bool turned = block != nullptr && block[3] != 0.0, lies = block != nullptr && block[2] > 0.5;
 	out.liquid = core == 0 || lies;
+	out.lies = lies;
+	out.core = core;
 	out.prism = form.x > 1.5;
 	const double cm = form.y, rr = rect_w * 0.5 * cm, rt = scene_vec(at + 5).x;
 	const double axis = rect_x + rect_w * 0.5 + (out.prism ? scene_vec(at + 3).z : 0.0), foot = rect_y + rect_h;
@@ -566,6 +570,9 @@ ExactGroup exact_group(int root, double row, double nm, Line &line, bool alone =
 		e.absorbed = l.absorbed[m];
 		e.turned = l.turned[m];
 		e.chord = built[m].liquid && !built[m].prism ? l.chord[m] : 0.0;
+		// (Stage 382) a member standing in another: the gas its traced way crossed (what lies in it, the gas over that; a
+		// plain core of air at the ray's row, all of it); the outermost read where the ray met the group, as the pass does
+		e.gas = m == 0 ? -1.0 : (built[m].lies ? l.gas[m] : (built[m].core == 1 && !built[m].prism ? l.chord[m] : 0.0));
 		e.out = l.left;
 		e.route = l.route[m];
 		e.solid = l.solid == static_cast<int>(m);
@@ -632,6 +639,7 @@ struct Met {
 	std::vector<Branch> branches = {}; // (Stage 133) its later clear surfaces' branches (Exact's)
 	int first = 0, hi = 0; // (Stage 133) its layer's bodies, where a branch's walk goes on from
 	bool through_hand = false; // (and whether it was seen through what is in hand)
+	double gas = -1.0; // (Stage 382) Exact's
 };
 // (Stage 109) where a mirror's own ray starts its walk: the line the first clear surface turned it back along, that
 // body's layer (its bodies first to hi), and the walk's state there
@@ -754,6 +762,7 @@ ExactRay exact_ray(double x, double y, double nm, int way = 0, const MirrorStart
 			const double zb = z_of(b), cx = arrive.x + (zb - arrive.z) * arrive.ux / arrive.uz, cy = arrive.y + (zb - arrive.z) * arrive.uy / arrive.uz;
 			note_mirror(e, first, hi);
 			out.met.push_back(Met{ b, cx, cy, true, e.pass, e.chord, e.route + (gone ? 0x80000000u : 0u), core_at(b, cy), e.solid, e.absorbed, from == nullptr ? e.m_share : 0.0, 0.0, from == nullptr ? e.branches : std::vector<Branch>{}, first, hi, through_hand });
+			out.met.back().gas = e.gas;
 		}
 	};
 	// (Stage 114, the user's rules) from the eye in, a layer at a time and each layer once: in a layer the complex the line
@@ -781,6 +790,7 @@ ExactRay exact_ray(double x, double y, double nm, int way = 0, const MirrorStart
 				const Exact &e = g.met[i];
 				spans_met |= span_bit(g.bodies[i]);
 				out.met.push_back(Met{ g.bodies[i], start.x, start.y, true, e.pass, e.chord, e.route, core_at(g.bodies[i], start.y), e.solid, e.absorbed });
+				out.met.back().gas = e.gas;
 			}
 			done = !g.out;
 		}
@@ -877,6 +887,7 @@ ExactRay exact_ray(double x, double y, double nm, int way = 0, const MirrorStart
 					spans_met |= span_bit(g_best.bodies[i]);
 					note_mirror(e, first, hi);
 					out.met.push_back(Met{ g_best.bodies[i], where_x, where_y, true, e.pass, e.chord, e.route, core_at(g_best.bodies[i], where_y), e.solid, e.absorbed, from == nullptr ? e.m_share : 0.0, 0.0, from == nullptr ? e.branches : std::vector<Branch>{}, first, hi, through_hand });
+					out.met.back().gas = e.gas;
 				}
 				line = line_best;
 				// it ended in it, or heads away again (the layers behind were all walked): the room
@@ -1158,6 +1169,9 @@ double exact_through(const shader::vec2 &p, double size, double nm, bool every =
 			double chord = m.chord;
 			if (m.bent) {
 				l.haze = shader::haze_along(m.body, m.chord, m.cross, m.cross_y); // along its own path through the liquid (Stage 26)
+				if (m.gas >= 0.0) {
+					l.gas_cm = m.gas; // (Stage 382: a member's gas along its traced way)
+				}
 				if (shader::lies_in(m.body)) {
 					// what lies in it is traced (Stage 30): its sediment is where the ray ended, lit by the room
 					// through the liquid there and back
@@ -1172,7 +1186,7 @@ double exact_through(const shader::vec2 &p, double size, double nm, bool every =
 				glow = truth_image_glow(*shader::current, m.body, m.cross, m.cross_y, size, size, nm, l.solid); // a screen's: its image's (Stage 42)
 			}
 			const shader::vec2 does = shader::body_does(l, shader::row_at(start + optics_layout::ROW, nm), shader::haze_colour(m.body, start, m.cross, m.cross_y, m.chord, nm), glow, shader::row_at(start + 2 * optics_layout::ROW, nm),
-					per_cm * (m.bent ? chord : l.depth_cm + l.glowing), m.pass, m.absorbed, room, shader::vec2(m.m_share, m.m_share * m.m_light), shader::heat_of(m.body, start, shader::vec2(m.cross, m.cross_y), nm));
+					per_cm * (m.bent ? chord : l.depth_cm + l.glowing) + shader::gas_depth(l, start, nm), m.pass, m.absorbed, room, shader::vec2(m.m_share, m.m_share * m.m_light), shader::heat_of(m.body, start, shader::vec2(m.cross, m.cross_y), nm));
 			b += a * does.y;
 			a *= does.x;
 		}
@@ -1383,6 +1397,11 @@ std::string check_O18(const OpticsScene &whole, const OpticsScene &zoomed, doubl
 						}
 					}
 					const double mean = sum / (n * n);
+					// (Stage 319) and at the point the pass's pixel itself is read at: through a lens (a jar's glass) a
+					// layout's pixels' rays may all miss a line on the wall that the pass's, between them, meets
+					const double own = optics_point_drawn(whole, ox + (u + 0.47 - rx) / scale, oy + (v + 0.47 - ry) / scale, nm, -1.0);
+					least = std::min(least, own);
+					most = std::max(most, own);
 					if (most - least > 2e-3 * std::max(1.0, std::fabs(mean))) {
 						continue; // (an edge within the pass's pixel)
 					}
@@ -2293,6 +2312,14 @@ void OpticsFrames::shown(const OpticsScene &scene, int x, int y, double rgba[4])
 	core_->shown(scene, x, y, rgba);
 }
 
+void OpticsFrames::bend(const OpticsScene &scene, double x, double y, double out[2]) const {
+	core_->bend(scene, x, y, out);
+}
+
+void OpticsFrames::seen_box(const OpticsScene &scene, double x, double y, double size, double out[4]) const {
+	core_->seen_box(scene, x, y, size, out);
+}
+
 void OpticsFrames::resample(const OpticsFrames &anchor, const OpticsScene &scene, const double now[3], const double from[3], bool full_key, const double *view) {
 	const double n[4] = { now[0], now[1], now[2], 0.0 }, f[4] = { from[0], from[1], from[2], 0.0 };
 	core_->resample(scene, *anchor.core_, n, f, full_key, view);
@@ -2427,8 +2454,11 @@ std::string check_O37(const OpticsFrames &whole, const OpticsFrames &apart, cons
 			apart.colour(scene, x, y, c1);
 			bool same = true;
 			for (int k = 0; k < 4; ++k) {
-				same = same && near(h0[k], h1[k]) && near(p0[k], p1[k]) && near(a0[k], a1[k]);
+				same = same && near(h0[k], h1[k]) && near(p0[k], p1[k]) && (k == 0 || near(a0[k], a1[k]));
 			}
+			// (Stage 345) its noise, the square of the eye's distance between two estimates near each other (history_take):
+			// the estimates' rounding divided by that distance, held to it (a print's thin strokes: 1.1e-12 of 1.5)
+			same = same && std::abs(a0[0] - a1[0]) <= 1.0e-10 * std::max({ 1.0, std::abs(a0[0]), std::abs(a1[0]) });
 			for (int k = 0; k < 3; ++k) {
 				same = same && near(c0[k], c1[k]);
 			}

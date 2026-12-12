@@ -106,6 +106,23 @@ const Object &knob_settings() {
 	return o;
 }
 
+// (Stage 386, GAME_SPEC §7 "Instant and inert reactions") each reaction's law where it is set, by its id
+const Object &law_settings() {
+	static const Object o{ .name = "laws", .free = STRING, .doc = "a reaction's id (the lab's tables): \"rated\" (at its rate, K1 or not), \"instant\" (a fast equilibrium) or \"inert\" (never run)" };
+	return o;
+}
+
+// (Stage 360, GAME_SPEC §13.19) an area of a bench: a rectangle of its squares, its knobs over the bench's
+const Object &area() {
+	static const Object o{ .name = "an area",
+		.keys = {
+			K("at", ARRAY).req().el(INTEGER).len(2).d("its top-left square [column, row]"),
+			K("size", ARRAY).req().el(INTEGER).len(2).d("its squares [columns, rows], at least one each way"),
+			K("knobs", OBJECT).of_(knob_settings()).d("its knobs, over the bench's for what stands in it (an item's own over them)"),
+		} };
+	return o;
+}
+
 // (Stage 300, GAME_SPEC §13.20) how a pair's ideal lab is made: a preset's knobs off, and knobs of its own
 const Object &shadow_made() {
 	static const Object o{ .name = "shadow",
@@ -183,6 +200,7 @@ const Object &item() {
 	static const Object multimeter{ .name = "a multimeter" };
 	static const Object led{ .name = "an LED" };
 	static const Object resistor{ .name = "a resistor", .keys = { K("ohms", NUMBER).u("ohm").d("(Stage 140) its resistance") } };
+	static const Object rack{ .name = "a test-tube rack" }; // (Stage 423)
 	static const Object supply{ .name = "a bench supply",
 		.keys = {
 			K("volts", NUMBER).u("V").d("(Stage 151) its voltage at the start, 0 to 30"),
@@ -213,6 +231,7 @@ const Object &item() {
 			{ "supply", &supply },
 			{ "led", &led },
 			{ "resistor", &resistor },
+			{ "rack", &rack },
 		},
 		.doc = "an item of equipment (GAME_SPEC §13), by its kind" };
 	return o;
@@ -234,6 +253,20 @@ const Object &goal_term() {
 			K("compare", STRING).req().words({ COMPARES }).d("how it compares (a goal refuses reaches)"),
 			K("value", NUMBER).d("the bound (one-value comparisons)"),
 			K("values", ARRAY).el(NUMBER).len(2).d("[low, high] (between, outside)"),
+		} };
+	return o;
+}
+
+// (Stage 404) what a run watches for (lab::Watch): it ends where they first all hold
+const Object &watch() {
+	static const Object o{ .name = "a run's watch",
+		.keys = {
+			K("item", STRING).req().d("the item read"),
+			K("what", STRING).req().d("what of it: celsius, a volume, or a species' id"),
+			K("measure", STRING).req().d("a species' measure: g, count, size, purity"),
+			K("op", INTEGER).req().d("lab::Comparison::Op: 0 above, 1 below, 2 at least, 3 at most, 4 reaches, 5 between, 6 outside"),
+			K("a", NUMBER).req().d("the value"),
+			K("b", NUMBER).req().d("the second value (between, outside)"),
 		} };
 	return o;
 }
@@ -294,6 +327,8 @@ const Object &bench() {
 			K("setup", ARRAY).el(OBJECT).of_(command()).d("(Stage 79) commands run once it is set out"),
 			K("limits", OBJECT).of_(limits()).d("(Stage 214) what it keeps from view while it is open"),
 			K("knobs", OBJECT).of_(knob_settings()).d("(Stage 269, §13.19) its knobs: each phenomenon on, or off as its ideal limit"),
+			K("areas", ARRAY).el(OBJECT).of_(area()).d("(Stage 360, §13.19) its areas: knobs over the bench's for what stands in each; the later over one it overlaps"),
+			K("laws", OBJECT).of_(law_settings()).d("(Stage 386, §7) its reactions' laws where it sets them, over its tables' and K1's"),
 			K("shadow", OBJECT).of_(shadow_made()).d("(Stage 300, §13.20) it begins as a pair: its ideal lab so made once its setup has run"),
 		},
 		.doc = "chem-bench/2 (GAME_SPEC §13): the room, the items and what they hold" };
@@ -434,6 +469,18 @@ const Object &command() {
 		} };
 	static const Object unweigh{ .name = "unweigh", .keys = { K("balance", STRING).req().d("the balance") } };
 	static const Object remove{ .name = "remove", .keys = { K("spectrophotometer", STRING).req().d("the spectrophotometer") } };
+	static const Object load{ .name = "load", // (Stage 423)
+		.keys = {
+			K("rack", STRING).req().d("the rack"),
+			K("item", STRING).req().d("the vessel stood in it"),
+			K("place", INTEGER).d("its place, from 1 (none: the first free one)"),
+		} };
+	static const Object unload{ .name = "unload",
+		.keys = {
+			K("rack", STRING).req().d("the rack"),
+			K("place", INTEGER).d("the place whose vessel is set beside it, from 1"),
+			K("item", STRING).d("or the vessel"),
+		} };
 	static const Object tune{ .name = "tune",
 		.keys = {
 			K("spectrophotometer", STRING).req().d("the spectrophotometer"),
@@ -612,6 +659,7 @@ const Object &command() {
 			K("id", STRING).req().d("(Stage 269, §13.19) the knob (data/knobs.json's id)"),
 			K("on", BOOL).req().d("on, or off: its ideal limit"),
 			K("item", STRING).d("an item's own; none: the bench's"),
+			K("area", INTEGER).d("(Stage 360) an area's own (its place in the bench's areas, from 0)"),
 			K("lab", STRING).words({ "real", "ideal" }).d("(Stage 300, §13.20) a pair's lab it is given to alone (none: both)"),
 		} };
 	static const Object preset{ .name = "preset",
@@ -619,6 +667,25 @@ const Object &command() {
 			K("id", STRING).req().d("(Stage 271, §13.19) the preset (data/knobs.json's presets' id)"),
 			K("on", BOOL).req().d("its knobs on again, or off"),
 			K("item", STRING).d("an item's own; none: the bench's"),
+			K("area", INTEGER).d("(Stage 360) an area's own (its place in the bench's areas, from 0)"),
+			K("lab", STRING).words({ "real", "ideal" }).d("(Stage 300, §13.20) a pair's lab it is given to alone (none: both)"),
+		} };
+	static const Object area_made{ .name = "area",
+		.keys = {
+			K("at", ARRAY).req().el(INTEGER).len(2).d("(Stage 360, §13.19) its top-left square [column, row]"),
+			K("size", ARRAY).req().el(INTEGER).len(2).d("its squares [columns, rows]"),
+			K("knobs", OBJECT).of_(knob_settings()).d("its knobs, over the bench's"),
+			K("lab", STRING).words({ "real", "ideal" }).d("(Stage 300, §13.20) a pair's lab it is given to alone (none: both)"),
+		} };
+	static const Object unarea{ .name = "unarea",
+		.keys = {
+			K("area", INTEGER).req().d("(Stage 360, §13.19) the area taken away (its place in the bench's areas, from 0)"),
+			K("lab", STRING).words({ "real", "ideal" }).d("(Stage 300, §13.20) a pair's lab it is given to alone (none: both)"),
+		} };
+	static const Object law{ .name = "law",
+		.keys = {
+			K("reaction", STRING).req().d("(Stage 386, §7) the reaction (its id in the lab's tables)"),
+			K("law", STRING).req().words({ "rated", "instant", "inert", "table" }).d("at its rate (K1 or not), a fast equilibrium, never run, or its table's again"),
 			K("lab", STRING).words({ "real", "ideal" }).d("(Stage 300, §13.20) a pair's lab it is given to alone (none: both)"),
 		} };
 	static const Object shadow{ .name = "shadow",
@@ -694,6 +761,8 @@ const Object &command() {
 			{ "insert", &insert },
 			{ "unweigh", &unweigh },
 			{ "remove", &remove },
+			{ "load", &load },
+			{ "unload", &unload },
 			{ "tune", &tune },
 			{ "holder", &holder },
 			{ "blank", &blank },
@@ -732,6 +801,9 @@ const Object &command() {
 			{ "rules", &rules },
 			{ "knob", &knob },
 			{ "preset", &preset },
+			{ "area", &area_made }, // (Stage 360)
+			{ "unarea", &unarea },
+			{ "law", &law }, // (Stage 386)
 			{ "shadow", &shadow },
 			{ "record", &record },
 			{ "log", &log },
@@ -1074,7 +1146,7 @@ const Object &knobs_catalogue() {
 			K("id", STRING).req().d("its id, as a bench's knobs name it"),
 			K("code", STRING).req().d("its code in the design's catalogue (docs/roadmap/FEATURE_KNOBS.md)"),
 			K("kind", STRING).req().words({ "process", "model", "observation" }).d("what it changes: a rate, what a state means, what is read"),
-			K("when", STRING).req().words({ "anytime", "open", "build" }).d("when it may change: any time, while no vessel is sealed, as a bench is built"),
+			K("when", STRING).req().words({ "anytime", "warns", "open", "build" }).d("when it may change: any time; any time, a warning naming each vessel whose temperature it moves (Stage 370); while no vessel is sealed; as a bench is built"),
 			K("acts_on", STRING).req().d("the kind of item it acts on"),
 			K("label", STRING).req().d("its name on the screen"),
 			K("off", STRING).req().d("what off means: its ideal limit"),
@@ -1261,6 +1333,7 @@ const Object &journal_record() {
 			K("asked", UNSIGNED).d("the ticks asked, where steps were cut to them (none: whole steps)"),
 			K("most", UNSIGNED).d("the most steps asked"),
 			K("ring", BOOL).d("whether a ring stopped it"),
+			K("until", ARRAY).el(OBJECT).of_(watch()).d("(Stage 404) what it watched for: it ended where they first all held"),
 		} };
 	static const Object adv{ .name = "adv", .keys = { K("steps", UNSIGNED).req().d("the steps that ran") } };
 	static const Object pace{ .name = "pace", .keys = { K("step_ticks", INTEGER).req().d("the step's length set") } };

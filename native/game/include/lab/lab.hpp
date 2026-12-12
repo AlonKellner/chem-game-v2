@@ -1,5 +1,6 @@
 #pragma once
 
+#include "lab/cloud.hpp"
 #include "lab/limits.hpp"
 #include "lab/reasons.hpp"
 #include "lab/signals.hpp"
@@ -86,6 +87,10 @@ struct ItemView {
 	int w = 1, h = 1; // its footprint, in squares
 	int on = -1; // index of the vessel whose mouth it is on
 	int under = -1; // a burner, a balance (Stage 50): index of the vessel over it
+	// (Stage 423, GAME_SPEC §13 rack) what holds it (index; -1: nothing) and at which of its places (from 1); a holder's
+	// places, each what it holds there (index; -1: none)
+	int held_by = -1, held_at = 0;
+	std::vector<int> places;
 	int holds = -1; // a vessel: index of what is on its mouth
 	int drains_to = -1; // a vessel: index of what stands under its outlet
 	// pouring (GAME_SPEC §13, Stage 27): the vessel it pours into (index; -1: none), held or upside down with a
@@ -196,6 +201,13 @@ struct ItemView {
 	// (Stage 302, GAME_SPEC §13.20 Where the heat went) a spirit burner's account since it was made, kJ: what its burning
 	// released (the table's, to steam), what went into the vessel over it, what its plume took to the air, its light to the room
 	double released_kj = 0.0, vessel_kj = 0.0, plume_kj = 0.0, light_kj = 0.0;
+	// (Stage 319, GAME_SPEC §12.5 Heat shimmer) a burner's heat over the last step, W: what went into the vessel over it;
+	// a spirit burner's what its burning released and what its plume carried to the room's air (what its shimmer carries)
+	double vessel_w = 0.0, released_w = 0.0, plume_w = 0.0;
+	// (Stage 380, GAME_SPEC §12.5 Heat shimmer) a vessel's outside over the last step: what its sides and its floor's base
+	// gave the room's air by convection, W (its rings' loss to the room less what they radiated; a cold one's negative),
+	// and its sides' mean temperature, K (0: none known)
+	double outside_air_w = 0.0, floor_air_w = 0.0, outside_k = 0.0;
 	// its liquid's pH (GAME_SPEC §9, Stage 43): -log10 a(H+); none without a liquid
 	std::optional<double> ph;
 	// (Stage 246) a dry supply's (in the cabinet, no liquid): the pH of 1 g of it in 100 g of water at 25 C (a supplier's
@@ -222,6 +234,10 @@ struct ItemView {
 	// number (its bubbles the gas's size and rise: the same departure in the same liquid)
 	double bubble_number = 0.0, bubble_radius_cm = 0.0, bubble_rise_cm_s = 0.0;
 	double gas_number = 0.0, gas_radius_cm = 0.0, gas_rise_cm_s = 0.0, plume_number = 0.0;
+	// (Stage 369, GAME_SPEC §11 Steam over a mouth) what its open mouth sends out into the room, derived from the state
+	// (the step's exchange at the mouth's law, and what its last step's settling drove out), not state: each liquid's
+	// vapour, the heat its gases carry and their lightness; what the picture draws its steam by (none: no vapour leaves)
+	cloud::Source cloud;
 	// (Stage 79) a gas syringe: what its scale reads (mL over its plunger fully in, the truth) and its last mark; its
 	// plunger held by a hand toward `plunger_target_ml`, or free; the hand's force, N (outward); the syringe its nozzle
 	// is joined to by a tube (index)
@@ -283,11 +299,18 @@ struct ItemView {
 	std::optional<double> read_c, read_ph, read_ml, read_kpa; // (read_kpa: its gauge, Stage 54)
 	double read_lag_k = 0.0; // (Stage 111) how far its thermometer still lags what it follows, K (by the truth: none)
 	std::optional<double> read_us_cm; // its conductivity meter's (Stage 65)
+	// (Stage 405, GAME_SPEC §13.19 "The readings' knobs") its readings to every digit (I1b off), its instruments without
+	// their offsets (I1a off), its glass's marks and scale true (I1d off): its stated uncertainty's parts nought, the
+	// screen's digits more
+	bool read_exact = false, read_true = false, glass_true = false;
 	double marks_ml = 0.0;
 	// volumetric glass (Stage 52): its class A tolerance and its scale's divisions, mL; a mark's true volume (a pipette's,
 	// a volumetric flask's); a burette's reading down from its zero line, the truth (`read_ml` the instrument's)
 	double tolerance_ml = 0.0, graduation_ml = 0.0;
 	std::optional<double> mark_ml, scale_ml;
+	// (Stage 345, GAME_SPEC §12.3, A vessel's print) its print's scale: a value printed on it stands at its true volume
+	// over this, as its readings by its marks have it (its marks' error, its class's tolerance, from the seed); 1: true
+	double print_scale = 1.0;
 	// a balance (Stage 50): its model and what it states; its load's conventional mass (what I1 holds its display
 	// to), its tare; its display (none: off the bench), and whether its load is past its capacity
 	std::string model;
@@ -435,6 +458,22 @@ struct LabView {
 	double air_kg_m3 = 0.0;
 	Limits limits; // (Stage 214, GAME_SPEC §13.10) what the files it was opened from keep from view
 	std::map<std::string, bool> knobs; // (Stage 269, GAME_SPEC §13.19) the bench's knobs: those off
+	// (Stage 360, GAME_SPEC §13.19) the bench's areas: a rectangle of its squares each, its knobs over the bench's for
+	// what stands in it; the later listed over one it overlaps
+	struct AreaView {
+		int col = 0, row = 0, w = 1, h = 1;
+		std::map<std::string, bool> knobs;
+	};
+	std::vector<AreaView> areas;
+	// (Stage 386, GAME_SPEC §7 "Instant and inert reactions") each reaction's law where it is set ("rated", "instant",
+	// "inert"), by its id; and the reactions the simulation is given, each as it runs: its id, its law ("rated",
+	// "instant" or "inert") and what "table" gives it again (its table's, K1's over it)
+	std::map<std::string, std::string> laws;
+	struct LawView {
+		std::string id, law, table;
+		bool rated = false; // (it has a rate in its table: rated is a law of its)
+	};
+	std::vector<LawView> reaction_laws;
 	// the equipment, then the signal parts, in the order they were made (one restored from the trash comes last),
 	// then the parts in the trash (Stage 34: place "trash"; with a circuit, what it holds, their `part.in` its id)
 	std::vector<ItemView> items;
@@ -530,6 +569,9 @@ public:
 	static std::unique_ptr<Lab> open(std::string_view bench_json, std::string &why, const Tables &tables);
 	// the lab's own: its species table, and its reactions in the order it was given them (while the lab lives)
 	Tables tables() const;
+	// (Stage 362, GAME_SPEC §13.19 "Model knobs") the tables it runs on now: those it was opened on, or their model's
+	// where the bench's model knobs are off (an ideal solution): what a study aid answers by (while the lab lives)
+	Tables model_tables() const;
 	~Lab();
 
 	// One command, a JSON object with a "do" (GAME_SPEC §13 lists them).
@@ -553,6 +595,7 @@ public:
 		int64_t longest = INT64_MAX;
 		bool whole = false;
 		int64_t most_steps = INT64_MAX;
+		std::vector<Watch> until; // (Stage 404) the run ends where these first all hold, its steps cut to land there
 	};
 	bool run(int64_t ticks, std::string &why, const RunOptions &options, int64_t *done = nullptr);
 	bool run(int64_t ticks, std::string &why) { return run(ticks, why, RunOptions{}); }

@@ -84,7 +84,7 @@ std::string limit_of(const SpeciesTable &table, const World &world, CellId cell,
 		return text_of("among gases, %.3g mol/s", burns) + text_of(" at %.0f C", kelvin - 273.15) + (burns < 1e-12 ? std::string(": too cold to burn") : std::string());
 	}
 	if (k.law == Kinetics::Law::Solution) { // (Stage 87) in solution: what its rate goes with, and what catalyses it
-		std::string says = text_of("in solution, %.3g mol/kg/s: ", chem::solution_rate(table, state, k, kelvin) * f);
+		std::string says = text_of("in solution, %.3g mol/kg/s: ", chem::solution_rate(table, state, k, kelvin, (world.meta(cell).ideal & chem::ideal_bit(chem::Ideal::Concentrations)) == 0) * f); // (Stage 386, K6)
 		std::string catalysts;
 		for (int32_t o = 0; o < k.order_count; ++o) {
 			const RateOrder &order = k.orders[static_cast<size_t>(o)];
@@ -423,8 +423,9 @@ std::string Lab::report() const {
 			if (double p = 0.0; chem::ph(table, real, kelvin, p)) {
 				j["ph"] = p; // Stage 43
 			}
-			if (double kappa = 0.0; chem::conductivity(table, real, kelvin, kappa)) {
-				j["us_cm"] = kappa * 1e4; // Stage 65
+			const bool limiting = (m.world().meta(item.cell).ideal & chem::ideal_bit(chem::Ideal::Kohlrausch)) != 0; // (Stage 402, S5)
+			if (double kappa = 0.0, limit = 0.0; chem::conductivity(table, real, kelvin, kappa, &limit)) {
+				j["us_cm"] = (limiting ? limit : kappa) * 1e4; // Stage 65
 			}
 		}
 		j["gas_ml"] = fill.gas * 1e6;

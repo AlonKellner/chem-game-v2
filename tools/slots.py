@@ -19,9 +19,11 @@ REASON (a profiler, a reading of this machine's own CPU): they wait as long as t
                [--estimate S] [--most S] -- COMMAND...
       (Stage 307: --estimate, the run's length if its caller knows it; --most, its bound if under LOCAL_MOST_S: its
       wait and run past it refused at once, its wait given up past it less the run, no grace)
-  slots.py gpu [--name NAME] -- COMMAND...   # (Stage 224) the GPU alone: one run at a time times or pictures it
-  slots.py status            # who holds slots, who waits, who holds the GPU
-  slots.py report [HOURS]    # every run's wait and length by kind (24 h): those over LOCAL_MOST_S, the 90th percentile
+  slots.py gpu [--name NAME] [--class short|long] -- COMMAND...   # (Stage 224) the GPU alone: one run at a time times
+      or pictures it; (Stage 373) its waiters queued, short runs before long ones (SLOTS_GPU_CLASS: the class)
+  slots.py status            # who holds slots, who waits, who holds the GPU, who waits for it
+  slots.py report [HOURS]    # every run's wait and length by kind (24 h): those over LOCAL_MOST_S, the 90th percentile;
+                             # the GPU's waits by class, its queue now
   slots.py --self-test
 
 Its state: ~/Library/Caches/chem-game-v2/slots/ (a lock file a slot, held by flock so a run that dies frees its slots;
@@ -206,7 +208,8 @@ def report_rows(history, since):
         if h.get("at", 0) < since:
             continue
         total = h.get("wait_s", 0) + h.get("run_s", 0)
-        r = rows.setdefault(h.get("kind", "?") + (f" ({h['local']})" if h.get("local") else ""), [])
+        r = rows.setdefault(h.get("kind", "?") + (f" {h['class']}" if h.get("class") else "")
+                            + (f" ({h['local']})" if h.get("local") else ""), [])
         r.append(total)
     out = []
     for kind, totals in sorted(rows.items()):
@@ -214,6 +217,19 @@ def report_rows(history, since):
         p90 = totals[min(len(totals) - 1, int(0.9 * len(totals)))]
         out.append((kind, len(totals), sum(1 for t in totals if t > MOST_S), p90, totals[-1]))
     return out
+
+
+def gpu_waits(history, since):
+    """(Stage 373) The GPU's runs by class since SINCE: (class, hours waited, hours run, runs); a record from before
+    Stage 373 has none ("unclassed")."""
+    by = {}
+    for h in history:
+        if h.get("kind") == "gpu" and h.get("at", 0) >= since:
+            r = by.setdefault(h.get("class") or "unclassed", [0.0, 0.0, 0])
+            r[0] += (h.get("wait_s") or 0) / 3600
+            r[1] += (h.get("run_s") or 0) / 3600
+            r[2] += 1
+    return [(c, w, r, n) for c, (w, r, n) in sorted(by.items())]
 
 
 # ---------------------------------------------------------------- admission
@@ -483,18 +499,161 @@ def other_godots(own=None):
             if is_godot(cmd) and not (own and under(pid, own))]
 
 
+# (Stage 373) The GPU's queue: short runs (a look someone waits for) before long measurements (batches of timings),
+# each class in the order it asked; a long one passed over no longer than GPU_STARVE_S, nor by more than GPU_PASS_MOST
+# short runs that asked after it. The hold itself stays the one exclusive flock: nothing runs beside a measurement.
+GPU_SHORT = ("screenshots", "gpu-parity", "prism-shots")  # the Makefile's targets: one look, waited for
+GPU_LONG = ("pass-times", "pass-cost", "compile-cost")    # measurements, run in batches (census: pass-times)
+GPU_SHORT_S = 120.0   # a name neither lists: short when its past runs' median is under this
+GPU_STARVE_S = float(os.environ.get("SLOTS_GPU_STARVE_S") or 900)
+GPU_PASS_MOST = int(os.environ.get("SLOTS_GPU_PASS_MOST") or 3)
+GPU_POLL_S = float(os.environ.get("SLOTS_GPU_POLL_S") or POLL_S)
+
+
+def gpu_class(name, given=None, hist=()):
+    """(Stage 373) A GPU run's class: GIVEN (--class, SLOTS_GPU_CLASS), else its name's first word's (the Makefile's
+    target, or the tool's), else short when its name's past runs' median is under GPU_SHORT_S, else long."""
+    if given in ("short", "long"):
+        return given
+    word = (name or "").split(" ")[0]
+    if word in GPU_SHORT:
+        return "short"
+    if word in GPU_LONG:
+        return "long"
+    runs = [h["run_s"] for h in hist if h.get("kind") == "gpu" and h.get("rc") == 0 and h.get("run_s") is not None
+            and (h.get("key") or "").split(" ")[0] == word][-20:]
+    return "short" if runs and statistics.median(runs) < GPU_SHORT_S else "long"
+
+
+def gpu_ranks_short(t, now):
+    """(Stage 373) Whether a ticket ranks with the short ones: short, or long and passed over long enough (waited past
+    GPU_STARVE_S, or GPU_PASS_MOST runs asked after it and went first)."""
+    return (t.get("class") == "short" or now - t.get("asked", now) > GPU_STARVE_S
+            or t.get("passed", 0) >= GPU_PASS_MOST)
+
+
+def gpu_order(tickets, now):
+    """(Stage 373) The GPU's waiters in the order they take it: short rank first, then the order they asked."""
+    return sorted(tickets, key=lambda t: (0 if gpu_ranks_short(t, now) else 1, t.get("asked", now), t.get("pid", 0)))
+
+
+class GpuQueue:
+    """(Stage 373) The GPU's waiters, a ticket a file under gpu_queue/, every change made under gpu_queue.lock."""
+
+    def __init__(self, d):
+        self.dir = os.path.join(d, "gpu_queue")
+        os.makedirs(self.dir, exist_ok=True)
+        self.lock_path = os.path.join(d, "gpu_queue.lock")
+
+    def locked(self):
+        q = self
+
+        class Held:
+            def __enter__(self):
+                self.fd = os.open(q.lock_path, os.O_CREAT | os.O_RDWR, 0o644)
+                fcntl.flock(self.fd, fcntl.LOCK_EX)  # held a few milliseconds at a time
+
+            def __exit__(self, *_):
+                os.close(self.fd)
+        return Held()
+
+    def write(self, t):
+        path = os.path.join(self.dir, t["file"])
+        tmp = f"{path}.{os.getpid()}.tmp"
+        with open(tmp, "w") as f:
+            json.dump({k: v for k, v in t.items() if k != "file"}, f)
+        os.replace(tmp, path)
+
+    def tickets(self, drop=True):
+        """The live tickets ({..., file}); a dead waiter's dropped (DROP: under the lock)."""
+        out = []
+        try:
+            names = sorted(os.listdir(self.dir))
+        except OSError:
+            return out
+        for f in names:
+            if not f.endswith(".json"):
+                continue
+            t = read_json(os.path.join(self.dir, f))
+            if t and alive(t.get("pid")):
+                out.append(dict(t, file=f))
+            elif drop:
+                try:
+                    os.unlink(os.path.join(self.dir, f))
+                except OSError:
+                    pass
+        return out
+
+    def ask(self, name, cls):
+        asked = time.time()
+        t = {"pid": os.getpid(), "name": name, "class": cls, "asked": asked, "passed": 0,
+             "worktree": os.path.basename(ROOT), "file": f"{asked:.6f}-{os.getpid()}.json"}
+        with self.locked():
+            self.write(t)
+        return t
+
+    def leave(self, t):
+        with self.locked():
+            try:
+                os.unlink(os.path.join(self.dir, t["file"]))
+            except OSError:
+                pass
+
+    def take(self, me, fd):
+        """At the queue's head, the GPU's lock taken without waiting: the ticket gone, each waiter that asked before it
+        counted as passed over once (GPU_PASS_MOST). (True, passed) when taken; (False, place) when not."""
+        with self.locked():
+            now = time.time()
+            order = gpu_order(self.tickets(), now)
+            place = next((i for i, t in enumerate(order) if t["file"] == me["file"]), None)
+            if place is None:  # (removed from under it by hand: asked again, as of its first asking)
+                self.write(me)
+                order = gpu_order(self.tickets(), now)
+                place = next(i for i, t in enumerate(order) if t["file"] == me["file"])
+            if place != 0:
+                return False, place
+            try:
+                fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            except OSError:
+                return False, 0
+            passed = order[0].get("passed", 0)
+            for t in order[1:]:
+                if t.get("asked", now) < me["asked"]:
+                    t["passed"] = t.get("passed", 0) + 1
+                    self.write(t)
+            try:
+                os.unlink(os.path.join(self.dir, me["file"]))
+            except OSError:
+                pass
+            return True, passed
+
+
+def gpu_queue_lines(d, now=None):
+    """(Stage 373) The GPU's waiters as `slots.py status` and `report` show them, in the order they take it."""
+    now = time.time() if now is None else now
+    out = []
+    for i, t in enumerate(gpu_order(GpuQueue(d).tickets(drop=False), now)):
+        ranked = "" if t.get("class") == "short" or not gpu_ranks_short(t, now) else ", ranked short: passed over enough"
+        out.append(f"  GPU queue {i + 1}: {t.get('name', '?')} in {t.get('worktree', '?')} ({t.get('class', '?')}{ranked}; "
+                   f"pid {t.get('pid', '?')}, waiting {now - t.get('asked', now):.0f} s, passed over {t.get('passed', 0)})")
+    return out
+
+
 def gpu(argv):
     """(Stage 224) The GPU alone: a run that times or pictures the optical pass holds this machine's one GPU lock (a
     peer's timings overlapped another's screenshots unnoticed, 2026-12-05). It waits as long as it must (the GPU is
-    the rule's exception), says who holds the lock, and says when a Godot outside the lock (make run) shares the GPU."""
-    name, i = None, 0
+    the rule's exception), says who holds the lock, and says when a Godot outside the lock (make run) shares the GPU.
+    (Stage 373) Its waiters take it from a queue, short runs before long ones (GpuQueue, gpu_order)."""
+    name, given, i = None, os.environ.get("SLOTS_GPU_CLASS"), 0
     while i < len(argv) and argv[i] != "--":
         if argv[i] == "--name" and i + 1 < len(argv):
             name, i = argv[i + 1], i + 2
+        elif argv[i] == "--class" and i + 1 < len(argv):
+            given, i = argv[i + 1], i + 2
         else:
             i += 1
     cmd = argv[i + 1:]
-    if not cmd:
+    if not cmd or given not in (None, "", "short", "long"):
         print(__doc__)
         return 2
     if os.environ.get("GPU_HELD"):
@@ -504,21 +663,36 @@ def gpu(argv):
     holder = os.path.join(d, "gpu.json")
     fd = os.open(os.path.join(d, "gpu.lock"), os.O_CREAT | os.O_RDWR, 0o644)
     t0 = time.time()
+    hist = history()
+    cls = gpu_class(name, given, hist)
+    queue = GpuQueue(d)
+    me = queue.ask(name, cls)
+    taken, said = False, False
     try:
-        fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
-    except OSError:
-        h = read_json(holder, {}) or {}
-        # (Stage 283) with the holder's time left, from its past runs: a batch's end can be planned for
-        est = history_estimate([x for x in history() if x.get("kind") == "gpu"], h.get("name"))
-        left = est - (time.time() - h.get("started", time.time())) if est else None
-        print(f"slots: {name}: waiting for the GPU (held by {h.get('name', '?')} in {h.get('worktree', '?')}, "
-              f"pid {h.get('pid', '?')}" + ("" if left is None else f", about {left / 60:.0f} min left by its past runs"
-                                                if left > 0 else f", over its usual {est / 60:.0f} min") + ")",
-              file=sys.stderr, flush=True)
-        fcntl.flock(fd, fcntl.LOCK_EX)
+        while True:
+            taken, got = queue.take(me, fd)
+            if taken:
+                passed = got
+                break
+            if not said:
+                h = read_json(holder, {}) or {}
+                # (Stage 283) with the holder's time left, from its past runs: a batch's end can be planned for
+                est = history_estimate([x for x in hist if x.get("kind") == "gpu"], h.get("name"))
+                left = est - (time.time() - h.get("started", time.time())) if est else None
+                print(f"slots: {name}: waiting for the GPU (held by {h.get('name', '?')} in {h.get('worktree', '?')}, "
+                      f"pid {h.get('pid', '?')}" + ("" if left is None else f", about {left / 60:.0f} min left by its past runs"
+                                                        if left > 0 else f", over its usual {est / 60:.0f} min")
+                      + f"; {cls}, {got} ahead of it in the GPU's queue)", file=sys.stderr, flush=True)
+                said = True
+            time.sleep(GPU_POLL_S)
+    finally:
+        if not taken:
+            queue.leave(me)
+            os.close(fd)
     waited = time.time() - t0
     with open(holder, "w") as f:
-        json.dump({"pid": os.getpid(), "name": name, "worktree": os.path.basename(ROOT), "started": time.time()}, f)
+        json.dump({"pid": os.getpid(), "name": name, "worktree": os.path.basename(ROOT), "started": time.time(),
+                   "class": cls}, f)
     shared = other_godots()
     if shared:
         print(f"!! slots: {name}: the GPU is shared with Godot outside the lock: "
@@ -535,7 +709,7 @@ def gpu(argv):
             pass
         os.close(fd)
     log({"at": int(t0), "key": name, "kind": "gpu", "slots": 0, "wait_s": waited, "run_s": time.time() - t1, "rc": rc,
-         "local": "gpu", "shared": len(shared), "worktree": os.path.basename(ROOT)})
+         "local": "gpu", "shared": len(shared), "worktree": os.path.basename(ROOT), "class": cls, "passed": passed})
     return rc
 
 
@@ -551,7 +725,10 @@ def status():
         print(f"  waits for {q['slots']}: {q['name']} (pid {q['pid']}, for {time.time() - q['asked']:.0f} s)")
     g = read_json(os.path.join(s.d, "gpu.json"), None)
     if g:
-        print(f"  the GPU: {g['name']} in {g['worktree']} (pid {g['pid']}, for {time.time() - g['started']:.0f} s)")
+        print(f"  the GPU: {g['name']} in {g['worktree']} (pid {g['pid']}, for {time.time() - g['started']:.0f} s"
+              + (f", {g['class']})" if g.get("class") else ")"))
+    for line in gpu_queue_lines(s.d):
+        print(line)
     return 0
 
 
@@ -568,7 +745,119 @@ def report(hours=24.0):
         # (Stage 283) a refusal costs what was waited first: at once is the rule's aim
         print(f"refused (sent to GitHub's runners): {len(refused)}, {len(refused) - len(late)} at once, {len(late)} "
               f"after waiting ({sum(late) / 60:.0f} min waited for nothing)")
+    # (Stage 373) the GPU's waits by class, and who waits for it now
+    for cls, wait_h, run_h, n in gpu_waits(history(), time.time() - hours * 3600):
+        print(f"the GPU, {cls}: {n} runs waited {wait_h:.1f} h for {run_h:.1f} h of running")
+    lines = gpu_queue_lines(state_dir())
+    if lines:
+        print("the GPU's queue now:")
+        for line in lines:
+            print(line)
     return 0
+
+
+def gpu_self_test():
+    """(Stage 373) The GPU's queue: real runs in a slots directory of their own, a few tenths of a second each."""
+    import tempfile
+    me = [sys.executable, "-I", os.path.abspath(__file__), "gpu"]
+    # the pure parts: a class by its given word, its name, its past runs; the order by rank, then asking
+    assert gpu_class("x", "long") == "long" and gpu_class("pass-times the tree 1 (s)", "short") == "short"
+    assert gpu_class("screenshots (stage-1)") == "short" and gpu_class("prism-shots (s)") == "short"
+    assert gpu_class("pass-times the tree 1 (s)") == "long" and gpu_class("compile-cost base (s)") == "long"
+    quick = [{"kind": "gpu", "key": "look (a)", "run_s": 30, "rc": 0}] * 3 + [{"kind": "gpu", "key": "slow", "run_s": 400, "rc": 0}]
+    assert gpu_class("look (b)", None, quick) == "short" and gpu_class("slow", None, quick) == "long"
+    assert gpu_class("never seen", None, quick) == "long"
+    now = 10000.0
+    long_old = {"pid": 1, "class": "long", "asked": now - GPU_STARVE_S - 1}
+    long_new = {"pid": 2, "class": "long", "asked": now - 10}
+    long_passed = {"pid": 3, "class": "long", "asked": now - 20, "passed": GPU_PASS_MOST}
+    short = {"pid": 4, "class": "short", "asked": now - 5}
+    # (d) a long ticket waiting past the starvation limit, or passed over GPU_PASS_MOST times, ranks as short
+    assert gpu_ranks_short(long_old, now) and gpu_ranks_short(long_passed, now) and not gpu_ranks_short(long_new, now)
+    assert [t["pid"] for t in gpu_order([short, long_new, long_passed, long_old], now)] == [1, 3, 4, 2]
+    assert [t["pid"] for t in gpu_order([long_new, short], now)] == [4, 2]
+
+    def scenario(d, runs, env_more=None, hold_s=0.0):
+        """RUNS: (name, class, seconds), each asked once the one before is in the queue (the first, once it holds
+        the GPU); the first holds it until every one has asked, and HOLD_S more. The names in the order they held
+        it; the spans never cross (nothing runs beside another)."""
+        marks, go = os.path.join(d, "marks"), os.path.join(d, "go")
+        env = dict(os.environ, SLOTS_DIR=d, SLOTS_GPU_POLL_S="0.02", **(env_more or {}))
+        for k in ("GPU_HELD", "SLOTS_GPU_CLASS"):
+            env.pop(k, None)
+        ps = []
+        for i, (name, cls, secs) in enumerate(runs):
+            hold = (f"import os; e = time.time() + 20\nwhile not os.path.exists({go!r}) and time.time() < e: time.sleep(0.01)\n"
+                    if i == 0 else f"time.sleep({secs})\n")
+            step = (f"import time; open({marks!r},'a').write('s {name} %f\\n' % time.time())\n" + hold +
+                    f"open({marks!r},'a').write('e {name} %f\\n' % time.time())")
+            ps.append(subprocess.Popen(me + ["--name", name, "--class", cls, "--", sys.executable, "-c", step], env=env,
+                                       stderr=subprocess.DEVNULL))
+            end = time.time() + 10
+            while time.time() < end:  # (bounded) its ticket asked, or the GPU held
+                held = (read_json(os.path.join(d, "gpu.json"), {}) or {}).get("name") == name
+                asked = any(t.get("name") == name for t in GpuQueue(d).tickets(drop=False))
+                if (held if i == 0 else asked or held):
+                    break
+                time.sleep(0.01)
+        time.sleep(hold_s)
+        open(go, "w").close()
+        assert all(p.wait(timeout=30) == 0 for p in ps)
+        ev = sorted((float(t), k, n) for k, n, t in (l.split() for l in open(marks)))
+        assert [k for _, k, _ in ev] == ["s", "e"] * len(runs), ev
+        return [n for _, k, n in ev if k == "s"]
+
+    # (a) a long holder; a long waiter, then a short one: the short runs first; (b) two shorts keep their order
+    with tempfile.TemporaryDirectory() as d:
+        assert scenario(d, [("H", "long", 0), ("L", "long", 0.05), ("S1", "short", 0.05), ("S2", "short", 0.05)]) == \
+            ["H", "S1", "S2", "L"]
+        logged = {h["key"]: h for h in history_of(d)}
+        assert logged["L"]["class"] == "long" and logged["L"]["passed"] == 2 and logged["S1"]["class"] == "short"
+    # the count bound: past GPU_PASS_MOST short runs ahead of it, the long one goes next
+    with tempfile.TemporaryDirectory() as d:
+        assert scenario(d, [("H", "long", 0), ("L", "long", 0.05), ("S1", "short", 0.05), ("S2", "short", 0.05),
+                            ("S3", "short", 0.05)], {"SLOTS_GPU_PASS_MOST": "2"}) == ["H", "S1", "S2", "L", "S3"]
+    # (d) the time bound: a long one waiting past SLOTS_GPU_STARVE_S goes before a short one asked after it
+    with tempfile.TemporaryDirectory() as d:
+        env_more = {"SLOTS_GPU_STARVE_S": "0.3"}
+        assert scenario(d, [("H", "long", 0), ("L", "long", 0.05), ("S", "short", 0.05)], env_more, 0.4) == ["H", "L", "S"]
+    # (c) a dead waiter's ticket is dropped; (e) a run alone takes the GPU at once, its wait none
+    with tempfile.TemporaryDirectory() as d:
+        dead = subprocess.Popen([sys.executable, "-c", "pass"])
+        dead.wait()
+        q = GpuQueue(d)
+        ghost = {"pid": dead.pid, "name": "ghost", "class": "short", "asked": time.time() - 60, "passed": 0,
+                 "file": f"{time.time() - 60:.6f}-{dead.pid}.json"}
+        q.write(ghost)
+        env = dict(os.environ, SLOTS_DIR=d)
+        for k in ("GPU_HELD", "SLOTS_GPU_CLASS", "SLOTS_GPU_POLL_S"):
+            env.pop(k, None)
+        t0 = time.time()
+        r = subprocess.run(me + ["--name", "alone", "--", "true"], env=env, capture_output=True, timeout=30)
+        assert r.returncode == 0 and b"waiting" not in r.stderr and time.time() - t0 < 5, r
+        assert not os.path.exists(os.path.join(q.dir, ghost["file"])) and q.tickets() == []
+        assert history_of(d)[-1]["wait_s"] < 0.5, history_of(d)
+        # the class given by the environment; a class not known refused
+        env["SLOTS_GPU_CLASS"] = "short"
+        assert subprocess.run(me + ["--name", "pass-times x", "--", "true"], env=env, capture_output=True).returncode == 0
+        assert history_of(d)[-1]["class"] == "short"
+        assert subprocess.run(me + ["--class", "soon", "--", "true"], env=env, capture_output=True).returncode == 2
+    # the report's rows of the GPU by class; the queue as status shows it
+    assert gpu_waits([{"kind": "gpu", "at": 5, "class": "short", "wait_s": 3600, "run_s": 1800},
+                      {"kind": "gpu", "at": 5, "wait_s": 0, "run_s": 3600}, {"kind": "test", "at": 5}], 0) == \
+        [("short", 1.0, 0.5, 1), ("unclassed", 0.0, 1.0, 1)]
+    with tempfile.TemporaryDirectory() as d:
+        GpuQueue(d).write({"pid": os.getpid(), "name": "pass-times", "class": "long", "asked": time.time() - 2000,
+                           "passed": 0, "worktree": "w", "file": "1-1.json"})
+        lines = gpu_queue_lines(d)
+        assert len(lines) == 1 and "ranked short" in lines[0] and "pass-times in w (long" in lines[0], lines
+
+
+def history_of(d):
+    try:
+        return [json.loads(l) for l in open(os.path.join(d, "history.jsonl")) if l.strip()]
+    except OSError:
+        return []
 
 
 def self_test():
@@ -659,6 +948,7 @@ def self_test():
         ev = sorted((float(t), k) for k, t in (l.split() for l in open(marks)))
         assert [k for _, k in ev] == ["s", "e", "s", "e"], ev
         assert not os.path.exists(os.path.join(d, "gpu.json"))
+    gpu_self_test()
     # Godot outside a run's own processes: a process of its tree is not counted
     assert all(pid != os.getpid() for pid, _ in other_godots(os.getpid()))
     assert is_godot("godot --disable-vsync --path engines/godot -s tools/play.gd") and is_godot("/Applications/Godot.app/Contents/MacOS/Godot --path x")

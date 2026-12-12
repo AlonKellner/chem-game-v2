@@ -93,20 +93,45 @@ struct SolventPoint {
 };
 
 // Pitzer's parameters of one cation and one anion (GAME_SPEC §10).
+// (Stage 341, GAME_SPEC §10) a parameter's change with temperature from its 25 °C value, as PHREEQC's pitzer.dat
+// writes it: A1 (1/T - 1/Tr) + A2 ln(T/Tr) + A3 (T - Tr) + A4 (T^2 - Tr^2) + A5 (1/T^2 - 1/Tr^2), Tr 298.15 K; a slope
+// alone is A3. All nought: none
+using Tempered = std::array<double, 5>;
+// (Stage 341) its change at T
+double tempered_change(const Tempered &t, double kelvin);
+// (Stage 341, GAME_SPEC §10, The excess with temperature) T's two functions every change of the excess is taken in,
+// about 25 °C: u = T0^2 (1/T - 1/T0) + 2 T0 ln(T/T0) and v = T0^3 (1/T - 1/T0) + T0^2 ln(T/T0), each nought at 25 °C,
+// u' 1 and u'' 0 there, v' 0 and v'' 1. A change c_u u + c_v v of ln gamma is one whose heat is straight in T
+// (Gibbs-Helmholtz): what keeps a cell's temperature a closed form of its energy.
+double warm_u(double kelvin);
+double warm_v(double kelvin);
+// (Stage 341) a change's coefficients (c_u, c_v): least squares over the liquid's range, 0 to 100 °C (WARM_FROM,
+// WARM_TO), at the points given; a Tempered change at every 5 °C of it. Its slope at 25 °C is c_u, its curve c_v
+using Warm = std::array<double, 2>;
+inline constexpr double WARM_FROM = 273.15, WARM_TO = 373.15;
+Warm warm_fit(const std::vector<std::pair<double, double>> &kelvin_change);
+Warm warm_fit(const Tempered &t);
+
 struct PairDef {
 	int32_t cation = -1, anion = -1; // ions
 	double beta0 = 0.0, beta1 = 0.0, beta2 = 0.0, c_phi = 0.0;
 	double alpha1 = 2.0, alpha2 = 12.0;
+	Tempered t_beta0{}, t_beta1{}, t_beta2{}, t_c_phi{}; // (Stage 341)
+	Warm w_beta0{}, w_beta1{}, w_beta2{}, w_c_phi{}; // (Stage 341) their fits (warm_fit), when the table is made
 };
 
 // (Stage 321, GAME_SPEC §10, Mixed electrolytes) theta: two ions of one sign; psi: those two and one of the other sign
 struct ThetaDef {
 	int32_t a = -1, b = -1; // ions
 	double theta = 0.0;
+	Tempered t{}; // (Stage 341)
+	Warm w{}; // (Stage 341) its fit (warm_fit), when the table is made
 };
 struct PsiDef {
 	int32_t a = -1, b = -1, c = -1; // a and b of one sign, c of the other
 	double psi = 0.0;
+	Tempered t{}; // (Stage 341)
+	Warm w{}; // (Stage 341) its fit (warm_fit), when the table is made
 };
 
 // (Stage 108) The liquids a table knows apart from water (GAME_SPEC §10, Each liquid's own): water is liquid 0 (its
@@ -152,6 +177,11 @@ struct LiquidPairDef {
 
 // The electrolyte model of a table (GAME_SPEC §10): the Debye-Hückel term and
 // the pairs, at 25 C, used at every temperature.
+struct SolutionDef;
+// (Stage 341) Every change with temperature the model holds fitted to (u, v) (warm_fit): A_phi's from its table by
+// temperature, as a share of the table's own at 25 C, and each pair's, theta's and psi's; when a table is made
+void warm_terms(SolutionDef &model);
+
 struct SolutionDef {
 	double a_phi = 0.392;
 	double b = 1.2;
@@ -192,6 +222,13 @@ struct SolutionDef {
 	std::vector<ThetaDef> thetas{};
 	std::vector<PsiDef> psis{};
 	bool unsymmetrical = true;
+	// (Stage 341) A_phi by temperature (Archer and Wang's table: kelvin, A_phi), and its change's fit (warm_fit) as a
+	// share of a_phi, (kg/mol)^1/2 per K and per K^2: worked out when a table is made (SpeciesTable::make); none: nought
+	std::vector<std::pair<double, double>> a_phi_by_temperature{};
+	double a_phi_slope = 0.0, a_phi_curve = 0.0;
+	// (Stage 370, GAME_SPEC §10 "Ideal volumes") false: no pull at a liquid's end along glass (chem/thermo.hpp,
+	// liquid_wetting): no capillary rise, no depression of mercury; its tension is its own still
+	bool capillarity = true;
 };
 
 struct SpeciesDef {
@@ -422,6 +459,24 @@ constexpr bool all_balanced(std::span<const SpeciesDef> species, std::span<const
 
 // The elements and species of a world. Immutable once made. The string views
 // of its definitions must outlive it (the build's tables are static).
+// (Stage 362, GAME_SPEC §10, §13.19 "Model knobs") the parts of the solution model an ideal one leaves out, each its
+// model knob off: the electrolyte's (S1), the liquids' (S2), Born's (S3)
+// (Stage 413, V2) what an incompressible liquid keeps of its compressibility: a thousandth (IdealParts::compressibility,
+// which holds every density at its 25 C value too: an incompressible liquid is one of constant density)
+inline constexpr double IDEAL_COMPRESSIBILITY = 1e-3;
+
+struct IdealParts {
+	bool electrolyte = false, liquids = false, born = false;
+	// (Stage 370, GAME_SPEC §10 "Ideal volumes") V1: every liquid at its 25 C density; V2: none gives under pressure;
+	// V3: no pull at a liquid's end
+	bool expansion = false, compressibility = false, capillarity = false;
+	bool any() const { return electrolyte || liquids || born || expansion || compressibility || capillarity; }
+	// one bit a part, in this order (a lab's store of the variants it made)
+	int bits() const {
+		return (electrolyte ? 1 : 0) | (liquids ? 2 : 0) | (born ? 4 : 0) | (expansion ? 8 : 0) | (compressibility ? 16 : 0) | (capillarity ? 32 : 0);
+	}
+};
+
 class SpeciesTable {
 public:
 	// Refuses (nullopt, the reason in *why): no or too many elements, a repeated
@@ -457,6 +512,20 @@ public:
 	// the particles in solution and their interactions (GAME_SPEC §10)
 	const SolutionDef &solution() const { return solution_; }
 	int particle_count() const { return static_cast<int>(solution_.ions.size()); }
+	// (Stage 362, GAME_SPEC §10 "Ideal solutions") this table with an ideal solution's parts: the electrolyte's (gamma 1,
+	// the solvent's activity Raoult's: no Debye-Hückel term, no pairs, no mixing of like ions), the liquids' (every pair
+	// mixes ideally, none splits), Born's (salts in a solvent of other liquids as in water). Every species, ion and number
+	// else as this one's: what a world holds of one it holds of the other, index for index. Each part's parameters are
+	// held at 25 C at every temperature, so neither table carries a heat of mixing the other lacks: a state's energy
+	// means the same temperature in both (FEATURE_KNOBS §3). (Stage 370, "Ideal volumes") and the volumes' parts: every
+	// liquid at its 25 C density at every temperature (its row a constant: nothing expands), none giving under pressure
+	// (Stage 413: every compressibility row a thousandth, IDEAL_COMPRESSIBILITY, its density held at 25 C's as by
+	// `expansion`: C_v = C_p - T V alpha^2 / kappa stays positive only so), no pull at a liquid's end (`capillarity` false). These do enter a sealed or
+	// pressed cell's energy: there one state means another temperature in each (the lab warns of it)
+	SpeciesTable idealised(IdealParts parts) const;
+	// (Stage 383) which table this is: a number of its own, drawn when it is made and again for each copy (a copy may be
+	// changed after, as idealised() changes one's model): what a memo of a function of the table and amounts is keyed by
+	uint64_t serial() const { return serial_.value; }
 
 private:
 	SpeciesTable() = default;
@@ -464,6 +533,23 @@ private:
 	std::vector<SpeciesDef> species_;
 	std::vector<int64_t> molar_mass_;
 	SolutionDef solution_;
+	// (Stage 383) a number no other table has had: new with each table, copied or moved
+	struct Serial {
+		uint64_t value = next();
+		Serial() = default;
+		Serial(const Serial &) : value(next()) {}
+		Serial(Serial &&) noexcept : value(next()) {}
+		Serial &operator=(const Serial &) {
+			value = next();
+			return *this;
+		}
+		Serial &operator=(Serial &&) noexcept {
+			value = next();
+			return *this;
+		}
+		static uint64_t next();
+	};
+	Serial serial_;
 };
 
 // A balanced reaction over one species table. There is no other kind: make()

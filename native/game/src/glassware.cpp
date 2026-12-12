@@ -1,6 +1,7 @@
 // A vessel in its whole shape (GAME_SPEC §12.3, Stage 24): profiles of straight pieces and arcs.
 #include "lab/glassware.hpp"
 #include "chem/math.hpp"
+#include "chem/quantity.hpp"
 
 #include "lab/glassware_data.hpp"
 
@@ -361,13 +362,27 @@ double Vessel::level(double cm3) const {
 	// every step and every frame) takes the same first turns at the same midpoints: their volumes are read back, and
 	// from where it turns otherwise they are computed. The same turns, the same level, to the bit (composing ksp's
 	// scene spent 5 % of its time here, a quarter once the rest was kept).
+	// (Stage 412) Several searches kept for an inside, and the last answers: test tubes of one shape asked in turn
+	// (activity series' rack: the scene, the drawn item, its light and its bubbles each ask each tube) each took up
+	// the search the tube before left, which parted from theirs within a few turns, and computed the rest again. A
+	// search is taken up where it goes furthest with this one's turns; one that parts early is another vessel's, kept,
+	// and an empty or the longest unasked one is taken in its place. The same turns, the same level.
+	constexpr size_t SEARCHES = 8, ANSWERS = 16, SAME_FROM = 12; // (a search parted after SAME_FROM turns: the same vessel's)
+	struct Path {
+		std::vector<std::pair<double, double>> steps; // (each step's midpoint, and the volume under it)
+		uint64_t asked = 0;
+	};
 	struct Search {
 		Chain inside;
 		double floor = 0.0, height = 0.0, capacity = 0.0;
-		std::vector<std::pair<double, double>> steps; // (each step's midpoint, and the volume under it)
+		std::array<Path, SEARCHES> paths;
+		std::array<std::pair<double, double>, ANSWERS> answers{}; // (a volume and its level; volume 0: none)
+		size_t answer_next = 0;
 	};
 	thread_local std::array<Search, 32> kept;
 	thread_local size_t next = 0;
+	thread_local uint64_t clock = 0;
+	++clock;
 	Search *s = nullptr;
 	for (Search &k : kept) {
 		if (!k.inside.empty() && k.floor == floor && k.height == height && k.inside == inside) {
@@ -382,11 +397,57 @@ double Vessel::level(double cm3) const {
 		s->floor = floor;
 		s->height = height;
 		s->capacity = capacity();
-		s->steps.clear();
+		for (Path &p : s->paths) {
+			p.steps.clear();
+			p.asked = 0;
+		}
+		s->answers.fill({ 0.0, 0.0 });
+		s->answer_next = 0;
 	}
 	if (cm3 >= s->capacity) {
 		return height;
 	}
+	for (const auto &[asked, answer] : s->answers) {
+		if (asked == cm3) {
+			return answer;
+		}
+	}
+	// the search that goes furthest with this one's turns
+	const auto along = [&](const Path &p) {
+		double lo = floor, hi = height;
+		size_t i = 0;
+		for (; i < p.steps.size(); ++i) {
+			const double mid = 0.5 * (lo + hi);
+			if (p.steps[i].first != mid) {
+				break;
+			}
+			(p.steps[i].second < cm3 ? lo : hi) = mid;
+		}
+		return i;
+	};
+	Path *path = &s->paths[0];
+	size_t furthest = 0;
+	for (Path &p : s->paths) {
+		const size_t n = along(p);
+		if (n > furthest || (n == furthest && p.asked > path->asked)) {
+			path = &p;
+			furthest = n;
+		}
+	}
+	if (furthest < path->steps.size() && furthest < SAME_FROM) {
+		// another vessel's search: kept, and its first turns taken into an empty one or the longest unasked
+		Path *spare = &s->paths[0];
+		for (Path &p : s->paths) {
+			if (p.asked < spare->asked) {
+				spare = &p;
+			}
+		}
+		if (spare != path) {
+			spare->steps.assign(path->steps.begin(), path->steps.begin() + static_cast<std::ptrdiff_t>(furthest));
+			path = spare;
+		}
+	}
+	path->asked = clock;
 	// (Stage 68) the volume under each height from one table of the pieces' running sum, the same numbers as
 	// volume_below's; and once the midpoint is an end, the search stands still: that step's choice is made and every
 	// later one would make it again, so it stops there, at the same answer
@@ -396,22 +457,25 @@ double Vessel::level(double cm3) const {
 		const double mid = 0.5 * (lo + hi);
 		const bool still = mid == lo || mid == hi;
 		double v = 0.0;
-		if (i < s->steps.size() && s->steps[i].first == mid) {
-			v = s->steps[i].second;
+		if (i < path->steps.size() && path->steps[i].first == mid) {
+			v = path->steps[i].second;
 		} else {
 			if (!below) {
 				below.emplace(inside);
 			}
 			v = (*below)(mid);
-			s->steps.resize(i);
-			s->steps.emplace_back(mid, v);
+			path->steps.resize(i);
+			path->steps.emplace_back(mid, v);
 		}
 		(v < cm3 ? lo : hi) = mid;
 		if (still) {
 			break;
 		}
 	}
-	return 0.5 * (lo + hi);
+	const double answer = 0.5 * (lo + hi);
+	s->answers[s->answer_next] = { cm3, answer };
+	s->answer_next = (s->answer_next + 1) % ANSWERS;
+	return answer;
 }
 
 void Vessel::make_paths() {
@@ -605,7 +669,51 @@ const Vessel *find(std::string_view kind, double nominal_ml) {
 	return made.back().get();
 }
 
+namespace {
+
+// its kind's row and its size's in data/glassware.json; null where there is none
+std::pair<const nlohmann::json *, const nlohmann::json *> rows_of(std::string_view kind, double nominal_ml) {
+	for (const nlohmann::json &k : table().at("kinds")) {
+		if (k.at("name").get<std::string>() == kind) {
+			for (const nlohmann::json &size : k.at("sizes")) {
+				if (size.at("ml").get<double>() == nominal_ml) {
+					return { &k, &size };
+				}
+			}
+			return { &k, nullptr };
+		}
+	}
+	return { nullptr, nullptr };
+}
+
+std::optional<Vessel> shaped(std::string_view kind, double nominal_ml, std::string &why);
+
+} // namespace
+
 std::optional<Vessel> make(std::string_view kind, double nominal_ml, std::string &why) {
+	std::optional<Vessel> v = shaped(kind, nominal_ml, why);
+	if (!v) {
+		return v;
+	}
+	// (Stage 345, GAME_SPEC §12.3, A vessel's print) what is printed on it, once its shape is made
+	const auto [k, row] = rows_of(kind, nominal_ml);
+	if (k != nullptr && row != nullptr && k->contains("print")) {
+		const nlohmann::json &p = k->at("print");
+		v->print.ink = p.at("ink").get<std::string>();
+		v->print.ring = p.value("ring", false);
+		v->print.minor = p.value("minor_mm", 0.0) / 10.0;
+		v->print.major = p.value("major_mm", 0.0) / 10.0;
+		v->print.label = p.value("label_mm", 0.0) / 10.0;
+		v->print.line = p.at("line_mm").get<double>() / 10.0;
+		v->print.digit = p.value("digit_mm", 0.0) / 10.0;
+		v->make_marks(row->value("label_ml", v->marks_ml), row->value("major_ml", 0.0));
+	}
+	return v;
+}
+
+namespace {
+
+std::optional<Vessel> shaped(std::string_view kind, double nominal_ml, std::string &why) {
 	const nlohmann::json *k = nullptr;
 	for (const nlohmann::json &each : table().at("kinds")) {
 		if (each.at("name").get<std::string>() == kind) {
@@ -891,6 +999,11 @@ std::optional<Vessel> make(std::string_view kind, double nominal_ml, std::string
 	} else if (kind == "test_tube") {
 		// (Stage 71) ISO 4142: a round floor, its corner the tube's own radius, a straight tube to a plain rim
 		c = { { { 0.0, 0.0 }, 0.0, f }, { { R, 0.0 }, row->at("corner").get<double>() * v.diameter, t }, { { R, H }, 0.0, t } };
+	} else if (kind == "centrifuge_tube") {
+		// (Stage 423) a conical centrifuge tube: a round tip `tip_mm` across, a cone up to its bore `cone_mm` over its foot,
+		// a straight tube to its threaded rim
+		const double tip = mm("tip_mm") / 2.0, cone = mm("cone_mm");
+		c = { { { 0.0, 0.0 }, 0.0, f }, { { tip, 0.0 }, tip, t }, { { R, cone }, 0.5 * R, t }, { { R, H }, 0.0, t } };
 	} else if (kind == "cuvette") {
 		// a round cell (Stage 55): a flat floor, a straight tube to an open top; its inside across is its path
 		c = { { { 0.0, 0.0 }, 0.0, f }, { { R, 0.0 }, row->at("corner").get<double>() * v.diameter, t }, { { R, H }, 0.0, t } };
@@ -946,12 +1059,60 @@ std::optional<Vessel> make(std::string_view kind, double nominal_ml, std::string
 		double integral = 0.0; // the integral of A(y) dy / sqrt(2 g y), s * cm^2
 		for (int i = 0; i < SLICES; ++i) {
 			const double y = to + (from - to) * (i + 0.5) / SLICES, r = v.radius_inside(y);
-			integral += pi * r * r * (from - to) / SLICES / std::sqrt(2.0 * 980.665 * y);
+			integral += pi * r * r * (from - to) / SLICES / std::sqrt(2.0 * (100.0 * chem::STANDARD_GRAVITY) * y);
 		}
 		const double area = integral / (0.61 * v.delivery_s); // cm^2 (the orifice's Cd, as the lab's)
 		v.tip_bore = 2.0 * std::sqrt(area / pi);
 	}
 	return v;
+}
+
+} // namespace
+
+void Vessel::make_marks(double label_ml, double major_ml) {
+	marks.clear();
+	const double spacing = graduation_ml > 0.0 ? graduation_ml : marks_ml;
+	// the height a value printed on it stands at, cm: a burette's reading counted down from its zero line, a syringe's
+	// volume from its plunger fully in, any other's volume in it from its floor
+	const auto at_height = [&](double value) {
+		if (zero > 0.0) {
+			return level(volume_below(zero) - value);
+		}
+		if (syringe) {
+			return plunger_y(volume_below(plunger_least) + value);
+		}
+		return level(value);
+	};
+	const auto add = [&](double value, int rank, double label) {
+		Mark m;
+		m.ml = value;
+		m.y = at_height(value);
+		m.slope = (at_height(value * 1.0001) - at_height(value * 0.9999)) / 0.0002; // (value times dy/dvalue)
+		m.rank = rank;
+		m.label = label;
+		marks.push_back(m);
+	};
+	if (print.ink.empty()) {
+		return;
+	}
+	if (print.ring) {
+		add(nominal_ml, 2, -1.0); // (a pipette's, a volumetric flask's: one mark, at its nominal volume)
+		return;
+	}
+	if (!(spacing > 0.0)) {
+		return;
+	}
+	const auto multiple = [](double value, double of) { return of > 0.0 && std::fabs(value / of - std::round(value / of)) < 1e-6; };
+	const int last = static_cast<int>(std::floor(nominal_ml / spacing + 1e-9));
+	// a scale read from its zero (a burette's, a syringe's) has its zero line; a vessel's volume has none at its floor
+	for (int i = zero > 0.0 || syringe ? 0 : 1; i <= last; ++i) {
+		const double value = i * spacing;
+		const bool numbered = multiple(value, label_ml);
+		add(value, numbered ? 2 : multiple(value, major_ml) ? 1 : 0, numbered ? value : -1.0);
+	}
+	if (zero > 0.0) {
+		std::reverse(marks.begin(), marks.end()); // (from the lowest up: a burette's last reading is lowest)
+	}
 }
 
 double Vessel::plunger_area() const {

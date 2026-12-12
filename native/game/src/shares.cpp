@@ -546,6 +546,12 @@ bool measure(std::string_view catalogue_json, const std::function<std::optional<
 			const Ran &real = ran[0], &ideal = ran[reasons_mask];
 			for (const size_t i : left) {
 				const Ran &alone = ran[bit(i)];
+				if (!alone.ok) { // (Stage 405) a reason off alone that stops it, though all off play: unmeasured, as a player's run that does not play (its values none)
+					out.unmeasured = "with " + out.reasons[i] + " off, it does not play: " + alone.why;
+					out.players.clear();
+					out.runs = static_cast<int>(ran.size());
+					return true;
+				}
 				double e = 0.0;
 				bool moved = false;
 				for (size_t q = 0; q < asked.size(); ++q) {
@@ -672,6 +678,29 @@ bool measure(std::string_view catalogue_json, const std::function<std::optional<
 		out.untouched.clear();
 	}
 	return true;
+}
+
+std::set<std::string> pending_ids(std::string_view text) {
+	std::set<std::string> out;
+	std::size_t at = 0;
+	while (at < text.size()) {
+		std::size_t end = text.find('\n', at);
+		if (end == std::string_view::npos) {
+			end = text.size();
+		}
+		std::string_view line = text.substr(at, end - at);
+		at = end + 1;
+		if (const std::size_t hash = line.find('#'); hash != std::string_view::npos) {
+			line = line.substr(0, hash);
+		}
+		const std::size_t first = line.find_first_not_of(" \t\r");
+		if (first == std::string_view::npos) {
+			continue;
+		}
+		line = line.substr(first);
+		out.emplace(line.substr(0, line.find_first_of(" \t\r")));
+	}
+	return out;
 }
 
 std::string drift(const Experiment &kept, std::string_view report_line) {

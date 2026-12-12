@@ -5,7 +5,9 @@
 
 #include <doctest/doctest.h>
 
+#include <bit>
 #include <cmath>
+#include <cstdint>
 #include <thread>
 #include <vector>
 
@@ -301,4 +303,39 @@ TEST_CASE("lying: answers kept for several vessels asked in turn are each the an
 	// (the last two questions differ by the stream alone, and so do their answers: a kept answer not asked by it would
 	// have been the other's)
 	CHECK(numbers(fresh(beaker, 1.1, 60.0, 0.0, 0.0, 1, running)) != numbers(fresh(beaker, 1.1, 60.0, 0.0, 0.0, 1, water)));
+}
+
+TEST_CASE("contents: an upright vessel's level line read once is its every point read, bit for bit, in every piece of glass (Stage 412)") {
+	// (the sediment's search cuts an upright vessel hundreds of times a frame: its line's radius is read once and its
+	// inside found by halving, where the walk read each of 385 points; the shortcut is held to the walk at every level)
+	const auto bits = [](double d) { return std::bit_cast<uint64_t>(d); };
+	int cuts = 0, inside = 0;
+	for (const lab::glass::Offer &o : lab::glass::offered()) {
+		for (const double ml : o.ml) {
+			const Vessel *g = lab::glass::find(o.kind, ml);
+			REQUIRE(g != nullptr);
+			for (const double turn : { 0.0, -0.0 }) {
+				for (int i = -2; i <= 202; ++i) {
+					const double level = g->floor + (g->height - g->floor) * i / 200.0;
+					CAPTURE(o.kind);
+					CAPTURE(ml);
+					CAPTURE(level);
+					const lab::contents::Cut once = lab::contents::cut(*g, turn, level), walked = lab::contents::cut(*g, turn, level, true);
+					++cuts;
+					inside += walked.any ? 1 : 0;
+					REQUIRE(once.any == walked.any);
+					CHECK(bits(once.x0) == bits(walked.x0));
+					CHECK(bits(once.y0) == bits(walked.y0));
+					CHECK(bits(once.x1) == bits(walked.x1));
+					CHECK(bits(once.y1) == bits(walked.y1));
+					CHECK(bits(once.mid_x) == bits(walked.mid_x));
+					CHECK(bits(once.mid_y) == bits(walked.mid_y));
+					CHECK(bits(once.half) == bits(walked.half));
+					CHECK(bits(once.area) == bits(walked.area));
+				}
+			}
+		}
+	}
+	CHECK(cuts > 1000);
+	CHECK(inside > cuts / 2); // (most levels are within the glass: the shortcut is held where it finds a stretch)
 }

@@ -176,13 +176,14 @@ Record<Item::Aloft::Part> make_aloft_part_record() {
 	return unread<T>("what liquid in the air is made of", { text<T>("species", &T::species, "species").always().req(), num<T>("mol", &T::mol, "mol").always().req() });
 }
 
-// (Stage 265, GAME_SPEC §11 The floor and its puddles) a puddle: its cell, its heat's edge to the room, its centre along
-// the bench (cm) and whether it holds anything
+// (Stage 265, GAME_SPEC §11 The floor and its puddles) a puddle: its cell, its heat's edge to the room, its gas's to
+// the room's air (Stage 350: made at its first evaporation), its centre along the bench (cm) and whether it holds anything
 Record<Lab::Impl::Puddle> make_puddle_record() {
 	using T = Lab::Impl::Puddle;
 	std::vector<Field<T>> f;
 	f.push_back(ref<T>("cell", &T::cell, "cell").always().req());
 	f.push_back(ref<T>("heat", &T::heat, "heat").always().req());
+	f.push_back(ref<T>("vapour", &T::vapour, "vapour").when([](const T &p) { return p.vapour.index >= 0; }).since(350));
 	f.push_back(num<T>("x_cm", &T::x_cm, "x_cm").always().req());
 	f.push_back(truth<T>("used", &T::used, "used").always().req());
 	return Record<T>("a puddle on the floor", std::move(f));
@@ -285,6 +286,8 @@ Record<Item> make_item_record() {
 	f.push_back(truth<Item>("retired", ITEM(retired)).since(61));
 	f.push_back(whole<Item>("landed", ITEM(landed)).since(47));
 	f.push_back(whole<Item>("stands_in", ITEM(stands_in)).since(71));
+	// (Stage 423, GAME_SPEC §13 rack) what holds it and at which place: a lab with nothing held saves as before
+	f.push_back(tuple<Item>("held", { whole<Item>("by", ITEM(held_by)), whole<Item>("at", ITEM(held_at)) }).when([](const Item &x) { return x.held_by >= 0; }).since(423));
 	f.push_back(rings());
 	f.push_back(bypass());
 	f.push_back(truth<Item>("nucleating", ITEM(floor_nucleating)).when([](const Item &x) { return !x.rings.empty() && x.floor_nucleating; }).since(53));
@@ -652,6 +655,7 @@ Record<SavedCell> make_cell_record() {
 	}
 	f.push_back(derived<C>({ "meta.room" }, "the room's pressure, set by the world for every cell from the bench's (Stage 101)"));
 	f.push_back(derived<C>({ "meta.stirring", "meta.landing" }, "a stirrer's power and a stream's landing: set before each step by whoever acts (Stage 49, 51)"));
+	f.push_back(derived<C>({ "meta.field", "meta.field_gradient" }, "a column's field (its acceleration and its rise with depth): set before each step by whoever holds the vessel, standard gravity until set (Stage 420)"));
 	f.push_back(derived<C>({ "meta.brim" }, "what a vessel's liquid may stand over its brim: set by the lab before each step from the liquid it holds (Stage 264)"));
 	f.push_back(derived<C>({ "meta.sealed" }, "kept by the world from its edges (V3, Stage 28)"));
 	f.push_back(derived<C>({ "meta.height" }, "a floor's height, set by the lab from where its vessel stands (Stage 94)"));
@@ -1082,6 +1086,47 @@ Record<Lab::Impl> make_bench_record() {
 			return true;
 		}).since(117));
 	f.back().absent([](M &m) { m.guide = chem::STEP_TICKS; });
+	// (Stage 404) a watched run's last step: its watches, what they read before it, its length (Lab::Impl::run_for)
+	f.push_back(custom<M>(
+		"watched", { "last_watch" }, schema::OBJECT, [](const M &m) { return !m.last_watch.until.empty(); },
+		[](const M &m, const Ctx &) {
+			json until = json::array(), before = json::array();
+			for (const Watch &w : m.last_watch.until) {
+				until.push_back({ w.quantity.item, w.quantity.what, w.quantity.measure, static_cast<int>(w.comparison.op), bits(w.comparison.a), bits(w.comparison.b) });
+			}
+			for (const double v : m.last_watch.before) {
+				before.push_back(bits(v));
+			}
+			return json{ { "until", until }, { "before", before }, { "h", m.last_watch.h } };
+		},
+		[](const json &j, M &m, const Ctx &) {
+			if (!j.is_object() || !j.contains("until") || !j.at("until").is_array() || !j.contains("before") || !j.at("before").is_array() || !j.contains("h") ||
+					!j.at("h").is_number_integer()) {
+				return false;
+			}
+			M::LastWatch w;
+			for (const json &e : j.at("until")) {
+				Watch x;
+				if (!e.is_array() || e.size() != 6 || !e.at(0).is_string() || !e.at(1).is_string() || !e.at(2).is_string() || !e.at(3).is_number_integer() ||
+						!from_bits(e.at(4), x.comparison.a) || !from_bits(e.at(5), x.comparison.b)) {
+					return false;
+				}
+				x.quantity = Quantity{ e.at(0).get<std::string>(), e.at(1).get<std::string>(), e.at(2).get<std::string>() };
+				x.comparison.op = static_cast<Comparison::Op>(e.at(3).get<int>());
+				w.until.push_back(std::move(x));
+			}
+			for (const json &e : j.at("before")) {
+				double v = 0.0;
+				if (!from_bits(e, v)) {
+					return false;
+				}
+				w.before.push_back(v);
+			}
+			w.h = j.at("h").get<int64_t>();
+			m.last_watch = std::move(w);
+			return true;
+		}).since(404));
+	f.back().absent([](M &m) { m.last_watch = M::LastWatch{}; });
 	f.push_back(ref<M>("air", LAB(air)).always().req());
 	f.push_back(ref<M>("room", LAB(room)).always().req());
 	f.push_back(custom<M>(
@@ -1104,7 +1149,76 @@ Record<Lab::Impl> make_bench_record() {
 			return j.is_string();
 		}).since(50));
 	f.push_back(whole<M>("seed", LAB(seed)).when(readings).since(50));
+	// (Stage 340) the hand's count of amounts, its misses' key: a lab without one saves as before
+	f.push_back(whole<M>("hands", LAB(hands)).when([](const M &m) { return m.hands != 0; }).since(340));
 	f.push_back(knobs_field<M>().since(269)); // (Stage 269, GAME_SPEC §13.19) the bench's knobs: a lab with none saves as before
+	// (Stage 360, GAME_SPEC §13.19) the bench's areas, in their order (the later over one it overlaps): a lab with none
+	// saves as before
+	f.push_back(custom<M>(
+		"areas", { "areas" }, schema::ARRAY, [](const M &m) { return !m.areas.empty(); },
+		[](const M &m, const Ctx &) {
+			json out = json::array();
+			for (const M::Area &a : m.areas) {
+				json one{ { "at", { a.col, a.row } }, { "size", { a.w, a.h } } };
+				if (!a.knobs.empty()) {
+					one["knobs"] = knobs::to_json(a.knobs);
+				}
+				out.push_back(std::move(one));
+			}
+			return out;
+		},
+		[](const json &j, M &m, const Ctx &) {
+			if (!j.is_array()) {
+				return false;
+			}
+			m.areas.clear();
+			for (const json &one : j) {
+				M::Area a;
+				if (!one.is_object() || !one.contains("at") || !one.contains("size")) {
+					return false;
+				}
+				a.col = one.at("at").at(0).get<int>();
+				a.row = one.at("at").at(1).get<int>();
+				a.w = one.at("size").at(0).get<int>();
+				a.h = one.at("size").at(1).get<int>();
+				std::string why;
+				if (one.contains("knobs") && !knobs::read(one.at("knobs"), a.knobs, why)) {
+					return false;
+				}
+				m.areas.push_back(std::move(a));
+			}
+			return true;
+		})
+			.refused_as("the save's areas are not rectangles of squares with data/knobs.json's knobs")
+			.since(360));
+	// (Stage 386, GAME_SPEC §7 "Instant and inert reactions") each reaction's law where a person set it, by its id: a lab
+	// with none saves as before
+	f.push_back(custom<M>(
+		"laws", { "laws" }, schema::OBJECT, [](const M &m) { return !m.laws.empty(); },
+		[](const M &m, const Ctx &) {
+			json out = json::object();
+			for (const auto &[id, law] : m.laws) {
+				out[id] = Lab::Impl::law_name(law);
+			}
+			return out;
+		},
+		[](const json &j, M &m, const Ctx &) {
+			if (!j.is_object()) {
+				return false;
+			}
+			m.laws.clear();
+			for (auto it = j.begin(); it != j.end(); ++it) {
+				const std::optional<Lab::Impl::Law> law = it->is_string() ? Lab::Impl::law_of(it->get<std::string>()) : std::nullopt;
+				const bool known = std::any_of(m.opened_reactions.begin(), m.opened_reactions.end(), [&](const Reaction &r) { return r.id() == it.key(); });
+				if (!law || !known) {
+					return false;
+				}
+				m.laws[it.key()] = *law;
+			}
+			return true;
+		})
+			.refused_as("the save's laws are not reactions of its tables, each \"rated\", \"instant\" or \"inert\"")
+			.since(386));
 	// (Stage 214, GAME_SPEC §13.10) a file's limits: the screen's change only what is shown, not digested; `sensing`
 	// changes what parts read, digested
 	f.push_back(custom<M>(
@@ -1301,7 +1415,9 @@ Record<Lab::Impl> make_bench_record() {
 			.not_digested());
 	// not saved (D6): what a lab is made of as it loads, the host's settings and measures, and what a step works out
 	f.push_back(derived<M>({ "sim" }, "the simulation: made of the save's cells, edges and remainders"));
-	f.push_back(derived<M>({ "own_table", "own_reactions" }, "the tables the lab is opened on (Stage 148): the caller's, named by the save's ids"));
+	f.push_back(derived<M>({ "opened_table", "opened_reactions" }, "the tables the lab is opened on (Stage 148): the caller's, named by the save's ids"));
+	f.push_back(derived<M>({ "own_table", "own_reactions", "models", "own_laws" },
+		"(Stage 362) the tables it runs on: those opened on, or their model's, from the bench's model knobs (saved); (Stage 386) each reaction at its law, from K1 and `laws` (saved)"));
 	f.push_back(derived<M>({ "check", "cost_lab", "cost_check", "stamp", "trial", "journal" }, "the host's settings and measures, and a copy's own name and role: of the lab object, not of what it holds"));
 	f.push_back(derived<M>({ "broken" }, "an invariant failed: the lab takes no more commands; a save of it loads as the state it holds"));
 	f.push_back(derived<M>({ "untraced", "rang", "step_trace", "stems_busy" }, "the last step's: worked out at each step"));

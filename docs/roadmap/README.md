@@ -40,6 +40,7 @@ players' replays loaded at once and navigated; nothing tied to a class, such as 
 | `EXPORTS_AND_REPLAY.md` | Data exports, the lab report, the exact activity journal and its replay (the instructor's view and the LMS: retired or dropped in Stage 231), privacy |
 | `TEACHING.md` | Tools without lessons (kept) and the trust page (kept); the classroom direction, **retired 2026-12-06**: assessment, analytics and lecture mode dropped or retired; accessibility, localisation and deployment moved to `COMMUNITY.md` |
 | `BURNERS.md` | **Ideas (2026-12-08):** a Bunsen's gas and air apart, its limits (flashback, lift-off), and other burners and torches (Meker, Teclu, Tirrill, safety, cartridge, oxy-fuel, wing-top); what they would need; not yet approved (T-BURN) |
+| `SEPARATION.md` | **Approved (2026-12-12):** separation in a field: one law for a true solution's gradient, a sol, grains and drops; the bench centrifuge and the ultracentrifuge; volumes that mix, the head, potential energy; experiments for the first to third years (T-SEP) |
 | `REDESIGN.md` | The redesign under all of it (Stage 146): one equation of state for a cell, three solves on shared links, a lab of declared parts; what every stage keeps; which roadmap stages stand on which of its stages |
 | `research/R1`–`R8` | The research notes behind each document, with sources, kept as gathered (not reviewed line by line) |
 
@@ -58,6 +59,7 @@ players' replays loaded at once and navigated; nothing tied to a class, such as 
 | Extensive exports of the bench's data and of the activity's replay | R-EXP-1 to R-EXP-6 | `EXPORTS_AND_REPLAY.md` |
 | "The rest of your ideas were good, so include them" | R-TEACH-1 to R-TEACH-11 (the class's: dropped or rewritten 2026-12-06) | `TEACHING.md` |
 | The community pivot (2026-12-06): replays, levels to edit and load, side by side, settings, many players' replays; nothing tied to a class | R-COM-1 to R-COM-5; R-EXP-5, R-TEACH-3 rewritten; R-EXP-6, R-TEACH-1, R-TEACH-2, R-TEACH-10, R-TEACH-11 dropped | `COMMUNITY.md` |
+| Gravity and acceleration on separation and equilibrium with entropy; a centrifuge; density-settling experiments of the first to third years; a true solution's continuous gradient "simulated correctly" (2026-12-12) | R-SEP-1 to R-SEP-8 | `SEPARATION.md` |
 | "Refactor and optimize this repo in a way which will make it more sustainable and scalable for its long term ambitious goals" (2026-12-02; approved 2026-12-03) | R-CORE-1 to R-CORE-3, R-LAB-1, R-DEV-1 | `REDESIGN.md` |
 
 ## Where things stand

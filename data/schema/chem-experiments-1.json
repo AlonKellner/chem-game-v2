@@ -174,6 +174,17 @@
           "description": "(Stage 269, §13.19) its knobs: each phenomenon on, or off as its ideal limit",
           "$ref": "#/$defs/knobs"
         },
+        "areas": {
+          "description": "(Stage 360, §13.19) its areas: knobs over the bench's for what stands in each; the later over one it overlaps",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/area"
+          }
+        },
+        "laws": {
+          "description": "(Stage 386, §7) its reactions' laws where it sets them, over its tables' and K1's",
+          "$ref": "#/$defs/laws"
+        },
         "shadow": {
           "description": "(Stage 300, §13.20) it begins as a pair: its ideal lab so made once its setup has run",
           "$ref": "#/$defs/shadow"
@@ -1130,6 +1141,46 @@
             "id"
           ],
           "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "description": "a test-tube rack",
+          "properties": {
+            "kind": {
+              "const": "rack"
+            },
+            "id": {
+              "description": "its name, unique among the items and goals, and among the supplies (Stage 220: an item may bear a supply's, as the first copy taken out of it does)",
+              "type": "string"
+            },
+            "at": {
+              "description": "the square [column, row] it stands on; none: a supply (Stage 61)",
+              "type": "array",
+              "items": {
+                "type": "integer"
+              },
+              "minItems": 2,
+              "maxItems": 2
+            },
+            "size": {
+              "description": "its footprint [columns, rows] (chem-bench/2)",
+              "type": "array",
+              "items": {
+                "type": "integer"
+              },
+              "minItems": 2,
+              "maxItems": 2
+            },
+            "knobs": {
+              "description": "(Stage 269, §13.19) its own knobs, over its bench's",
+              "$ref": "#/$defs/knobs"
+            }
+          },
+          "required": [
+            "kind",
+            "id"
+          ],
+          "additionalProperties": false
         }
       ]
     },
@@ -2078,6 +2129,59 @@
           "required": [
             "do",
             "spectrophotometer"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "description": "load",
+          "properties": {
+            "do": {
+              "const": "load"
+            },
+            "rack": {
+              "description": "the rack",
+              "type": "string"
+            },
+            "item": {
+              "description": "the vessel stood in it",
+              "type": "string"
+            },
+            "place": {
+              "description": "its place, from 1 (none: the first free one)",
+              "type": "integer"
+            }
+          },
+          "required": [
+            "do",
+            "rack",
+            "item"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "description": "unload",
+          "properties": {
+            "do": {
+              "const": "unload"
+            },
+            "rack": {
+              "description": "the rack",
+              "type": "string"
+            },
+            "place": {
+              "description": "the place whose vessel is set beside it, from 1",
+              "type": "integer"
+            },
+            "item": {
+              "description": "or the vessel",
+              "type": "string"
+            }
+          },
+          "required": [
+            "do",
+            "rack"
           ],
           "additionalProperties": false
         },
@@ -3052,6 +3156,10 @@
               "description": "an item's own; none: the bench's",
               "type": "string"
             },
+            "area": {
+              "description": "(Stage 360) an area's own (its place in the bench's areas, from 0)",
+              "type": "integer"
+            },
             "lab": {
               "description": "(Stage 300, §13.20) a pair's lab it is given to alone (none: both)",
               "type": "string",
@@ -3087,6 +3195,10 @@
               "description": "an item's own; none: the bench's",
               "type": "string"
             },
+            "area": {
+              "description": "(Stage 360) an area's own (its place in the bench's areas, from 0)",
+              "type": "integer"
+            },
             "lab": {
               "description": "(Stage 300, §13.20) a pair's lab it is given to alone (none: both)",
               "type": "string",
@@ -3100,6 +3212,114 @@
             "do",
             "id",
             "on"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "description": "area",
+          "properties": {
+            "do": {
+              "const": "area"
+            },
+            "at": {
+              "description": "(Stage 360, §13.19) its top-left square [column, row]",
+              "type": "array",
+              "items": {
+                "type": "integer"
+              },
+              "minItems": 2,
+              "maxItems": 2
+            },
+            "size": {
+              "description": "its squares [columns, rows]",
+              "type": "array",
+              "items": {
+                "type": "integer"
+              },
+              "minItems": 2,
+              "maxItems": 2
+            },
+            "knobs": {
+              "description": "its knobs, over the bench's",
+              "$ref": "#/$defs/knobs"
+            },
+            "lab": {
+              "description": "(Stage 300, §13.20) a pair's lab it is given to alone (none: both)",
+              "type": "string",
+              "enum": [
+                "real",
+                "ideal"
+              ]
+            }
+          },
+          "required": [
+            "do",
+            "at",
+            "size"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "description": "unarea",
+          "properties": {
+            "do": {
+              "const": "unarea"
+            },
+            "area": {
+              "description": "(Stage 360, §13.19) the area taken away (its place in the bench's areas, from 0)",
+              "type": "integer"
+            },
+            "lab": {
+              "description": "(Stage 300, §13.20) a pair's lab it is given to alone (none: both)",
+              "type": "string",
+              "enum": [
+                "real",
+                "ideal"
+              ]
+            }
+          },
+          "required": [
+            "do",
+            "area"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "description": "law",
+          "properties": {
+            "do": {
+              "const": "law"
+            },
+            "reaction": {
+              "description": "(Stage 386, §7) the reaction (its id in the lab's tables)",
+              "type": "string"
+            },
+            "law": {
+              "description": "at its rate (K1 or not), a fast equilibrium, never run, or its table's again",
+              "type": "string",
+              "enum": [
+                "rated",
+                "instant",
+                "inert",
+                "table"
+              ]
+            },
+            "lab": {
+              "description": "(Stage 300, §13.20) a pair's lab it is given to alone (none: both)",
+              "type": "string",
+              "enum": [
+                "real",
+                "ideal"
+              ]
+            }
+          },
+          "required": [
+            "do",
+            "reaction",
+            "law"
           ],
           "additionalProperties": false
         },
@@ -3431,6 +3651,47 @@
       "properties": {},
       "additionalProperties": {
         "type": "boolean"
+      }
+    },
+    "area": {
+      "type": "object",
+      "description": "an area",
+      "properties": {
+        "at": {
+          "description": "its top-left square [column, row]",
+          "type": "array",
+          "items": {
+            "type": "integer"
+          },
+          "minItems": 2,
+          "maxItems": 2
+        },
+        "size": {
+          "description": "its squares [columns, rows], at least one each way",
+          "type": "array",
+          "items": {
+            "type": "integer"
+          },
+          "minItems": 2,
+          "maxItems": 2
+        },
+        "knobs": {
+          "description": "its knobs, over the bench's for what stands in it (an item's own over them)",
+          "$ref": "#/$defs/knobs"
+        }
+      },
+      "required": [
+        "at",
+        "size"
+      ],
+      "additionalProperties": false
+    },
+    "laws": {
+      "type": "object",
+      "description": "a reaction's id (the lab's tables): \"rated\" (at its rate, K1 or not), \"instant\" (a fast equilibrium) or \"inert\" (never run)",
+      "properties": {},
+      "additionalProperties": {
+        "type": "string"
       }
     },
     "shadow": {

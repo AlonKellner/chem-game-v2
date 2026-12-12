@@ -298,30 +298,36 @@ auto Lab::Impl::aired(Air &x, const std::string &name, CellId liquid, const Outf
 	}
 	// (Stage 208) what `m3` of liquid leaving takes with it: of each liquid or dissolved species of the cell it leaves
 	// from, the share of that cell's liquid it is (at its temperature, as the drain reckons it), added to what `a` is
-	// made of
+	// made of; (Stage 345) more than that cell holds, the rest of it from the layer under it, which comes up as it
+	// empties within the step, and so on down its column
 	const auto made_of = [&](Item::Aloft &a, double m3) {
-		const CellState &cell = world().snapshot_cell(from);
-		const double t = kelvin(from);
-		double runs = 0.0;
-		for (size_t s = 0; s < cell.amount.size(); ++s) {
-			const SpeciesDef &def = table().species(SpeciesId{ static_cast<int32_t>(s) });
-			if (cell.amount[s] > 0 && def.phase == Phase::Liquid && !def.wall) {
-				runs += static_cast<double>(cell.amount[s]) * MOL_PER_QUANTUM * molar_volume_at(table(), def, t > 0.0 ? t : T0);
+		CellId cell_id = from;
+		for (int depth = 0; m3 > 0.0 && cell_id.index >= 0 && depth < 64; ++depth) {
+			const CellState &cell = world().snapshot_cell(cell_id);
+			const double t = kelvin(cell_id);
+			double runs = 0.0;
+			for (size_t s = 0; s < cell.amount.size(); ++s) {
+				const SpeciesDef &def = table().species(SpeciesId{ static_cast<int32_t>(s) });
+				if (cell.amount[s] > 0 && def.phase == Phase::Liquid && !def.wall) {
+					runs += static_cast<double>(cell.amount[s]) * MOL_PER_QUANTUM * molar_volume_at(table(), def, t > 0.0 ? t : T0);
+				}
 			}
-		}
-		const double share = runs > 0.0 ? std::min(m3 / runs, 1.0) : 0.0;
-		for (size_t s = 0; s < cell.amount.size() && share > 0.0; ++s) {
-			const SpeciesDef &def = table().species(SpeciesId{ static_cast<int32_t>(s) });
-			if (cell.amount[s] <= 0 || def.wall || (def.phase != Phase::Liquid && def.phase != Phase::Aqueous)) {
-				continue;
+			const double share = runs > 0.0 ? std::min(m3 / runs, 1.0) : 0.0;
+			for (size_t s = 0; s < cell.amount.size() && share > 0.0; ++s) {
+				const SpeciesDef &def = table().species(SpeciesId{ static_cast<int32_t>(s) });
+				if (cell.amount[s] <= 0 || def.wall || (def.phase != Phase::Liquid && def.phase != Phase::Aqueous)) {
+					continue;
+				}
+				const double mol = static_cast<double>(cell.amount[s]) * MOL_PER_QUANTUM * share;
+				auto part = std::find_if(a.made.begin(), a.made.end(), [&](const Item::Aloft::Part &p) { return p.species == def.id; });
+				if (part == a.made.end()) {
+					a.made.push_back(Item::Aloft::Part{ std::string(def.id), mol });
+				} else {
+					part->mol += mol;
+				}
 			}
-			const double mol = static_cast<double>(cell.amount[s]) * MOL_PER_QUANTUM * share;
-			auto part = std::find_if(a.made.begin(), a.made.end(), [&](const Item::Aloft::Part &p) { return p.species == def.id; });
-			if (part == a.made.end()) {
-				a.made.push_back(Item::Aloft::Part{ std::string(def.id), mol });
-			} else {
-				part->mol += mol;
-			}
+			m3 -= runs;
+			cell_id = column_under(cell_id);
 		}
 	};
 	// what leaves as a stream this step: on the length that is leaving still, if it is short yet; else a new one,
@@ -884,6 +890,17 @@ auto Lab::Impl::column_edge(CellId lower, CellId upper) const -> EdgeId {
 	return EdgeId{};
 }
 
+// (Stage 345) the layer under a column's cell: the cell its column edge comes up from (none: none under it)
+auto Lab::Impl::column_under(CellId upper) const -> CellId {
+	const std::span<const Edge> edges = world().edges();
+	for (size_t i = 0; i < edges.size(); ++i) {
+		if (edges[i].open && edges[i].column && edges[i].b == upper) {
+			return edges[i].a;
+		}
+	}
+	return CellId{};
+}
+
 auto Lab::Impl::push_surface(Item &t) -> void {
 	if (!(world().meta(t.cell).column_volume > 0.0) || !(liquid_m3(t.cell) > 0.0) || split_share(t) > 0.0) {
 		return; // (Stage 112: what lands on a split vessel is shared out into its sides by the step)
@@ -950,7 +967,8 @@ auto Lab::Impl::follow_thermometers() -> void {
 			continue;
 		}
 		const double t = kelvin(x);
-		x.read_kelvin = std::isnan(x.read_kelvin) ? t : instruments::lagged(x.read_kelvin, t, sim->step_seconds(), tau);
+		// (Stage 405, I1c off: at its contents' temperature at once)
+		x.read_kelvin = std::isnan(x.read_kelvin) || !knob_on(x, knobs::Knob::ReadingLag) ? t : instruments::lagged(x.read_kelvin, t, sim->step_seconds(), tau);
 	}
 }
 

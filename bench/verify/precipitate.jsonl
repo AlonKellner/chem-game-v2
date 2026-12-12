@@ -1,8 +1,8 @@
-{"digest":"7c7986fbae76169b4be7861802ed9d53da55634b9d2ca951c13ce0c87f9d74d5","do":"step 1: A little base into the copper sulfate","i":0,"step":41}
-{"digest":"291424ce6d6b05d4f626aeb5408532cd81cd41b92135213ee341ea0af3a323ef","do":"step 2: Base to spare","i":1,"step":102}
-{"digest":"b603a4a53e985437712c27e12718d671e5f7de00a210d41bb339129f7dd7c72c","do":"step 3: A burner under it","i":2,"step":102}
-{"digest":"5013492751d0235bfbbaf9b52a788eb21ded1a31aeaf2cc4e23b72e1f2211699","do":"step 4: Full flame","i":3,"step":102}
-{"digest":"105081ca94451a5f715b25ac57dac885d603323e24a9460c18079c2041574b7c","do":"step 5: It turns black","i":4,"step":1658}
-{"digest":"fc5f7798b62f537b296887968352bb4b4ae39f9814c99515eddb1c100f62daf6","do":"step 6: Flame off","i":5,"step":4577}
-{"digest":"83b0aa93a25a8f68009a8b32da4f9a0105a46435169868cc9efd11b5ad02556a","do":"step 7: Acid on the oxide","i":6,"step":4751}
-{"digest":"83b0aa93a25a8f68009a8b32da4f9a0105a46435169868cc9efd11b5ad02556a","do":"the report","i":7,"step":4751}
+{"digest":"fbbe6cc57f395e3ce161e9840135230d3c2b75741de00863ac9b67b8e02b5e1d","do":"step 1: A little base into the copper sulfate","i":0,"step":41}
+{"digest":"ebff710f74208603fdf91cc6b8fb2d3b62133f0f6d2c2b2d8ec0bfb3570d520c","do":"step 2: Base to spare","i":1,"step":102}
+{"digest":"c7bbe8aab136f901e0f0c1056d46e5729a87c22aa5dcc36b49d3cf2937565f88","do":"step 3: A burner under it","i":2,"step":102}
+{"digest":"e41abf693177c214d47880a0d260aecdd6dc40158774207e959c5fbe542c3c59","do":"step 4: Full flame","i":3,"step":102}
+{"digest":"00e29cfe9636bbe1b9d963d0ddc63d21916671ce11e91dd321b7e40cc8a5cdb7","do":"step 5: It turns black","i":4,"step":1316}
+{"digest":"e8079192fa9237bbc967b9c1b7071643dcdf2752dd71387e289c2ddf12e8f94d","do":"step 6: Flame off","i":5,"step":4202}
+{"digest":"da117ae7d09f4325303f3328738dcb6c6d669bc7ef9fc7adafbedf8cd19e66c0","do":"step 7: Acid on the oxide","i":6,"step":4386}
+{"digest":"da117ae7d09f4325303f3328738dcb6c6d669bc7ef9fc7adafbedf8cd19e66c0","do":"the report","i":7,"step":4386}

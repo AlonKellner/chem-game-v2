@@ -581,6 +581,7 @@ std::unique_ptr<Lab> Lab::load(std::string_view save_json, std::string &why, con
 		return nullptr;
 	}
 	impl->sim.emplace(std::move(*world), impl->own_reactions); // (a copy: the lab keeps its own, in their order)
+	impl->retable(); // (Stage 362) its model's tables, as its knobs say
 	impl->sim->set_guiding(true); // (Stage 117)
 	impl->sim->set_checking(false);
 	impl->sim->set_solving(solve_asked()); // (Stage 158)

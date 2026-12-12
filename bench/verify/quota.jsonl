@@ -1,17 +1,17 @@
-{"digest":"4a02f9a4515840707c63dda25139780f43c7d6b9a8ec70bc253ef08ffcad4625","do":"step 1: Your guess","i":0,"step":0}
-{"digest":"4a02f9a4515840707c63dda25139780f43c7d6b9a8ec70bc253ef08ffcad4625","do":"step 2: Worked back from 3.00 g","i":1,"step":0}
-{"digest":"c171abbdb465908c260e296d3612170079003cd93a4173346436ae8b3e762672","do":"step 3: The beaker on the balance","i":2,"step":0}
-{"digest":"8785da4c4ea6b721d9c5132d8f1dde5a20f0bdf1ed1b9c6670ee9a03b22207ae","do":"step 4: About 1.90 g of malachite","i":3,"step":0}
-{"digest":"34c61a864fbbe27afa092839c491f36bf452144371f685ea42a10169c20ac237","do":"step 5: The acid","i":4,"step":89}
-{"digest":"3b4bae7a69440a7bca5fbb110e2e14ff6d5265640ff233faeb8ac3fc41ace30f","do":"step 6: Until the green is gone","i":5,"step":638}
-{"digest":"0697b2f8b34bb9d0c874c656c51c98ed0049f4428c65fb3687363a413b704f99","do":"step 7: Boil it down","i":6,"step":638}
-{"digest":"ccb97d9448a867828ae1b681c0c74163031345987e9b16fe67461207b822838c","do":"step 8: To about 7 mL","i":7,"step":1799}
-{"digest":"ea05cdf6027ff4d782e700bf7f1b05a624e4efd99609f1eba11e9c2880560def","do":"step 9: Off, to cool","i":8,"step":1799}
-{"digest":"0fbb3c901a415f6078a31b3e171caed8dffe2ead851cc78eb75af2573a2b6558","do":"step 10: Until the crop has grown","i":9,"step":3046}
-{"digest":"babb4951d16191a4731ee9c59f18f6297e261781480bad1bbfed6e2729bbf4a6","do":"step 11: The funnel on the flask","i":10,"step":3046}
-{"digest":"3e7daf15cde3b07a92a05c48d2153b94a2dee838f06bbbedb3a6d342ee9d9b79","do":"step 12: The liquor through","i":11,"step":3061}
-{"digest":"007df57b9cb7833457474b73d74491547174f1c9f382a7f9a210e7e3a2668471","do":"step 13: The crystals onto the paper","i":12,"step":3061}
-{"digest":"012479897b166c1c46261c226a0673fae0841402a5a86999eabe468399ab1be5","do":"step 14: Drained","i":13,"step":3240}
-{"digest":"8dffc2ba1c2f1b659cc1766f13e537d74b9783fb97c50cff41232b8a14923406","do":"step 15: Into the dish","i":14,"step":3240}
-{"digest":"8dffc2ba1c2f1b659cc1766f13e537d74b9783fb97c50cff41232b8a14923406","do":"step 16: Hand them in","i":15,"step":3240}
-{"digest":"8dffc2ba1c2f1b659cc1766f13e537d74b9783fb97c50cff41232b8a14923406","do":"the report","i":16,"step":3240}
+{"digest":"c9e16eadd77f86c70843c9c5993f28e013f6dd432995c39b07191998ca1ab6e5","do":"step 1: Your guess","i":0,"step":0}
+{"digest":"c9e16eadd77f86c70843c9c5993f28e013f6dd432995c39b07191998ca1ab6e5","do":"step 2: Worked back from 3.00 g","i":1,"step":0}
+{"digest":"493802f9d3cc4b4e0553247861f90d7f8d83834f176b902d87412318c67bc11a","do":"step 3: The beaker on the balance","i":2,"step":0}
+{"digest":"33a52ea7fda111fb28a0b80d722719dbaf16502986dd7862b3b76805150bbad8","do":"step 4: About 1.90 g of malachite","i":3,"step":0}
+{"digest":"85587ec9f90398d747da7b68ad49f5431495f8cef16a7f99805fcde8c02f7f56","do":"step 5: The acid","i":4,"step":89}
+{"digest":"3907a4abdc3b2ac7c6d0b92a4669a242bb7d6c31dda59108a55e3fc337c52592","do":"step 6: Until the green is gone","i":5,"step":652}
+{"digest":"1cc4cb158822a7c5eccf93aed5488245cbd519be4f8043203186385289aed1b0","do":"step 7: Boil it down","i":6,"step":652}
+{"digest":"26e11558bad6c3e6c80130b26b4de716685b31af318312a2058b50c22ef83cfc","do":"step 8: To about 7 mL","i":7,"step":1821}
+{"digest":"e830861a424614935f4efcb022102300a84ef199e3726d4f23bf6370c01a9b67","do":"step 9: Off, to cool","i":8,"step":1821}
+{"digest":"d1f488a8abe39df6e27261ebf460743dae0bee6af8d461708ab29c200088369e","do":"step 10: Until the crop has grown","i":9,"step":3014}
+{"digest":"a91d736a4abec091590f525b753fe83e56625f363a2890362f25ccae067aaa73","do":"step 11: The funnel on the flask","i":10,"step":3014}
+{"digest":"4e91f03bbf5105b28f688dd285190072a187b90cf4a13234a1c1607917d4528c","do":"step 12: The liquor through","i":11,"step":3029}
+{"digest":"d6acb31fe99a01ca6bcf2f9dffc2889a54904f8ef449d4f4759451095bcb8073","do":"step 13: The crystals onto the paper","i":12,"step":3029}
+{"digest":"479d6473f36efce8887ac9e0e63f4556b0f32e4b1114988e46ac6ad52c31ef2c","do":"step 14: Drained","i":13,"step":3193}
+{"digest":"e1c1d549e4fe80ca868e7dc4ec49551135cff163daa240e4f670c64dd93fc69d","do":"step 15: Into the dish","i":14,"step":3193}
+{"digest":"e1c1d549e4fe80ca868e7dc4ec49551135cff163daa240e4f670c64dd93fc69d","do":"step 16: Hand them in","i":15,"step":3193}
+{"digest":"e1c1d549e4fe80ca868e7dc4ec49551135cff163daa240e4f670c64dd93fc69d","do":"the report","i":16,"step":3193}

@@ -17,7 +17,7 @@ namespace {
 
 using namespace chem;
 
-constexpr double PI = 3.14159265358979323846, GRAVITY = 9.80665, CM = 1e-2, MM = 1e-3, CM2 = 1e-4;
+constexpr double PI = 3.14159265358979323846, GRAVITY = chem::STANDARD_GRAVITY, CM = 1e-2, MM = 1e-3, CM2 = 1e-4;
 
 Amount mol(double n) {
 	bool ok = false;

@@ -174,6 +174,39 @@ try:
     check("a commit run: its own level's pass", gate_cache.passed(cache, "ctest:build-core:a", "k1"))
 finally:
     gate_cache.LEVEL, gate_cache.ANY_LEVEL = saved_level, saved_any
+
+# (Stage 390) an entry's reach and its binary: passed at either; a pass kept at both, the reach the newest; a failure
+# takes both away
+saved_level = gate_cache.LEVEL
+try:
+    gate_cache.LEVEL = "commit"
+    cache = {"ctest:build-core:a": ["bin-a"]}
+    both = ["reach:new", "bin-a"]
+    check("two keys: passed at the binary's where the reach moved (a new map)", gate_cache.passed(cache, "ctest:build-core:a", both))
+    check("two keys: neither passed is not passed", not gate_cache.passed(cache, "ctest:build-core:a", ["reach:x", "bin-x"]))
+    check("one key: as before", gate_cache.passed(cache, "ctest:build-core:a", "bin-a"))
+    gate_cache.record(cache, "ctest:build-core:b", ["reach:b", "bin-b"], True)
+    check("a pass kept at both keys, the reach first", cache["ctest:build-core:b"] == ["reach:b", "bin-b"])
+    gate_cache.record(cache, "ctest:build-core:b", ["reach:b2", "bin-b"], True)
+    check("a pass again: the binary's not kept twice", cache["ctest:build-core:b"] == ["reach:b2", "bin-b", "reach:b"])
+    gate_cache.record(cache, "ctest:build-core:b", ["reach:b2", "bin-b"], False)
+    check("a failure takes both away", cache["ctest:build-core:b"] == ["reach:b"]
+          and "bin-b" not in cache.get("merge|ctest:build-core:b", []))
+    check("KEEP holds sixteen passes of two keys", gate_cache.KEEP >= 32)
+finally:
+    gate_cache.LEVEL = saved_level
+# (Stage 390) the files an entry read outside data/ and bench/ (the map's): in its binary's key; none, no change
+saved_fp = gate_cache.fingerprint
+try:
+    gate_cache.fingerprint = lambda paths, root=None: "fp:" + ",".join(paths)
+    gate_cache._outside.clear()
+    imap = {"t": {"data": ["data/x.json", "native/tests/data/c.jsonl", "bench/s.json"]}, "u": {"data": ["data/y.json"]}}
+    check("read outside: the files the map has outside data/ and bench/",
+          gate_cache.read_outside("t", imap) == ["fp:native/tests/data/c.jsonl"])
+    check("read outside: none, nothing (the binary's key as before)", gate_cache.read_outside("u", imap) == []
+          and gate_cache.read_outside("not.mapped", imap) == [])
+finally:
+    gate_cache.fingerprint = saved_fp
 # (Stage 308) CI's plan by an entry's median recent seconds (GATE_PLAN_COST=median), its quietest otherwise
 import types
 saved_hist = gate_cache.history_path
@@ -187,6 +220,12 @@ with tempfile.TemporaryDirectory() as h:
         planned = types.SimpleNamespace(build="/x/build-core", listing={"tests": [{"name": "a"}, {"name": "b"}]},
                                         run=["a", "b"], ident={"a": "a", "b": "b"}, costs_for=lambda k: {"a": 10.0, "b": 5.0})
         check("the plan: the quietest by default", gate_cache.plan_costs(planned, "build-core")["a"] == 10.0)
+        # (Stage 363) an entry neither measured nor seeded: planned at its binary's median, its limit made from nothing
+        guessed = types.SimpleNamespace(build="/x/build-core", listing={"tests": [{"name": "a"}, {"name": "c"}]},
+                                        run=["a", "c"], ident={"a": "a", "c": "c"}, costs_for=lambda k: {"a": 10.0})
+        check("the plan: a guess at the binary's median", gate_cache.plan_costs(guessed, "build-core").get("c") == 10.0)
+        check("a limit's costs: the guess left out (the most, not ten times a median)",
+              "c" not in gate_cache.plan_costs(guessed, "build-core", known_only=True))
         os.environ["GATE_PLAN_COST"] = "median"
         check("the plan on CI: the median", gate_cache.plan_costs(planned, "build-core")["a"] == 50.0)
     finally:
@@ -216,6 +255,18 @@ with tempfile.TemporaryDirectory() as home:
     check("merged: what failed is not", not cache.get("ctest:build-core:c"))
     check("merged: the history by case", gate_cache.quiet_costs("build-core").get("case:b") == 1.5)
     check("merged: the shared costs", gate_cache.costs_of(gate_cache.shared_costs("build-core")).get("c") == 1.5)
+    # (Stage 379) an entry of no runs ("0 0": it never passed, a timeout) is not measured: never 0 s, and never in
+    # place of a measured cost (the sanitizers' 16 entries held at 300 s, main's verification at f5a58d90e)
+    zero = os.path.join(home, "zero.json")
+    json.dump({"version": 1, "kind": "build-core", "level": "merge", "ran": ["c"], "ok": [], "keys": {"c": "k-c"},
+               "times": {}, "costs": {"c": [0, 0.0]}}, open(zero, "w"))
+    gate_cache.merge_state([zero])
+    check("merged: a cost of no runs leaves the measured one",
+          gate_cache.costs_of(gate_cache.shared_costs("build-core")).get("c") == 1.5)
+    zero_txt = os.path.join(home, "zero.txt")
+    open(zero_txt, "w").write("m 3 40\nz 0 0\n---\nz\n")
+    check("costs: an entry of no runs is not measured", gate_cache.costs_of(zero_txt) == {"m": 40.0}
+          and gate_cache.read_cost_file(zero_txt)[0] == {"m": (3, 40.0)})
     summary = open(os.path.join(home, "summary.md")).read()
     check("merged: the summary names the failure and the missing", "`c`" in summary and "never ran: `d`" in summary)
     check("merged: every entry passed, the plan whole: passes",
@@ -257,11 +308,39 @@ with tempfile.TemporaryDirectory() as home:
     check("a shard on its plan's kit: runs (its empty shard passes)", run_with() == 0)
     check("a shard on another binary: refused", run_with(binaries={"tool": "0" * 64}) == 2)
     check("a shard in another environment: refused", run_with(env=[["LAB_SPARSE", "99"]]) == 2)
+    # (Stage 364) the runner's image alone differs: run as the build's
+    saved_image = os.environ.get("CHEM_CI_IMAGE")
+    os.environ["CHEM_CI_IMAGE"] = "ubuntu-new"
+    try:
+        built = [list(e) for e in gate_cache.rc_env() if e[0] != "CHEM_CI_IMAGE"] + [["CHEM_CI_IMAGE", "ubuntu-old"]]
+        check("a shard on another runner image alone: runs as the build's",
+              run_with(env=sorted(built)) == 0 and os.environ["CHEM_CI_IMAGE"] == "ubuntu-old")
+        os.environ["CHEM_CI_IMAGE"] = "ubuntu-new"
+        other = sorted(built + [["LAB_SPARSE", "99"]])
+        check("another image and another variable: refused", run_with(env=other) == 2)
+    finally:
+        if saved_image is None:
+            os.environ.pop("CHEM_CI_IMAGE", None)
+        else:
+            os.environ["CHEM_CI_IMAGE"] = saved_image
     check("a shard at another level: refused", run_with(level="other") == 2)
     check("a shard of another tree: refused", run_with(kind="build-asan") == 2)
     check("a shard the plan has not: refused", run_with(shards=[]) == 2)
 
+# (Stage 372) an entry over the commit gate's limit that the change reaches runs all the same, the cheapest first
+cost = {"a.1": 30.0, "b.1": 200.0, "c.1": 60.0, "d.1": 900.0}.get
+chosen, over, took = gate_cache.reached_chosen([("b.1", "k"), ("a.1", "k"), ("d.1", "k"), ("c.1", "k")], cost, 300.0)
+check("reached: the cheapest first within the budget", (chosen, over, took) == (["a.1", "c.1", "b.1"], ["d.1"], 290.0))
+check("reached: none within a budget of nothing", gate_cache.reached_chosen([("a.1", "k")], cost, 0.0)[0] == [])
+check("reached: an entry that sets up or needs a fixture is not run alone",
+      gate_cache.reached_key("f.1", {}, {"FIXTURES_SETUP": ["demo"]}, ["/x"], "/b", None, {}, [], {}, True) is None
+      and gate_cache.reached_key("f.2", {}, {"FIXTURES_REQUIRED": ["demo"]}, ["/x"], "/b", None, {}, [], {}, True) is None)
+check("reached: a script entry (no binary of the tree) is not",
+      gate_cache.reached_key("s.1", {}, {}, ["/usr/bin/python3"], "/b", None, {}, [], {}, True) is None)
+
 # (Stage 346) each entry's own time limit, from its cost: written at the end of ctest's file, made again each run
+# (Stage 379) the limits' bounds as the release tree's: the sanitizers' tree runs this with GATE_LIMIT_MAX_S=7200
+gate_cache.LIMIT_FACTOR, gate_cache.LIMIT_MIN_S, gate_cache.LIMIT_MAX_S = 10.0, 300.0, 900.0
 with tempfile.TemporaryDirectory() as home:
     check("limit: ten times its seconds, 300 to 900", (gate_cache.limit_of(1.0), gate_cache.limit_of(60.0),
           gate_cache.limit_of(500.0), gate_cache.limit_of(None)) == (300.0, 600.0, 900.0, 900.0))
@@ -301,7 +380,7 @@ with tempfile.TemporaryDirectory() as home:
             def fake(build_, names, jobs, tag="", first=first, again=again):
                 calls.append(list(names))
                 ok = first if not tag else again & set(names)
-                return (0 if set(names) <= ok else 8), set(names), set(ok) & set(names), {n: 1.0 for n in ok}
+                return (0 if set(names) <= ok else 8), set(names), set(ok) & set(names), {n: 1.0 for n in ok}, {}
             gate_cache.run_ctest, gate_cache.RETRY, gate_cache.RETRY_MOST = fake, retry, most
             out = os.path.join(home, "results.json")
             status = gate_cache.execute(build, ["a", "b", "c"], {n: "k-" + n for n in "abc"}, {}, 1, out)
@@ -323,6 +402,55 @@ with tempfile.TemporaryDirectory() as home:
     finally:
         gate_cache.CACHE, gate_cache.COSTS, gate_cache.run_ctest, gate_cache.RETRY, gate_cache.RETRY_MOST = saved
 
+# (Stage 385) an entry cut at its time limit: its cost's floor the seconds it was cut at, until it passes
+with tempfile.TemporaryDirectory() as home:
+    import json
+    saved = (gate_cache.CACHE, gate_cache.COSTS, gate_cache.run_ctest, gate_cache.RETRY, gate_cache.LIMITS_ON,
+             gate_cache.LIMIT_FACTOR, gate_cache.LIMIT_MIN_S, gate_cache.LIMIT_MAX_S)
+    gate_cache.CACHE, gate_cache.COSTS = os.path.join(home, "gate_cache.json"), os.path.join(home, "costs")
+    gate_cache.RETRY, gate_cache.LIMITS_ON = "0", "1"
+    gate_cache.LIMIT_FACTOR, gate_cache.LIMIT_MIN_S, gate_cache.LIMIT_MAX_S = 10.0, 300.0, 7200.0
+    build = os.path.join(home, "build-asan")
+    os.makedirs(build)
+    open(os.path.join(build, "CTestTestfile.cmake"), "w").write('add_test([=[a.1]=] "x")\nadd_test([=[b.1]=] "x")\n')
+    try:
+        check("timeouts: a failure at its limit is one, one well inside it is not",
+              gate_cache.timed_out({"a.1": 599.0, "b.1": 100.0, "c.1": 9.0}, {"a.1": 606.0, "b.1": 606.0}) == {"a.1": 599.0})
+        outcome = {"ok": set(), "times": {}, "failed": {"a.1": 606.1, "b.1": 5.0}}
+
+        def fake(build_, names, jobs, tag=""):
+            return (8 if outcome["failed"] else 0), set(names), set(outcome["ok"]), dict(outcome["times"]), dict(outcome["failed"])
+        gate_cache.run_ctest = fake
+        out = os.path.join(home, "results.json")
+        gate_cache.execute(build, ["a.1", "b.1"], {"a.1": "k-a", "b.1": "k-b"}, {"a.1": "case:a"}, 1, out,
+                           cost={"a.1": 60.6, "b.1": 30.0})
+        check("timeouts: the cut entry's floor, by its case; the failure inside its limit none",
+              gate_cache.timeouts_of("build-asan") == {"case:a": 606.1})
+        check("timeouts: in the shard's results", json.load(open(out))["timeouts"] == {"case:a": 606.1})
+        cost = gate_cache.floored({"a.1": 60.6, "b.1": 30.0}, {"a.1": "case:a", "b.1": "b.1"}, "build-asan")
+        check("timeouts: the cost floored, and the next limit from it (ten times, at most the tree's most)",
+              cost == {"a.1": 606.1, "b.1": 30.0} and gate_cache.limit_of(cost["a.1"]) == 6061.0)
+        outcome.update(ok={"a.1", "b.1"}, times={"a.1": 1500.0, "b.1": 20.0}, failed={})
+        gate_cache.execute(build, ["a.1", "b.1"], {"a.1": "k-a", "b.1": "k-b"}, {"a.1": "case:a"}, 1, None,
+                           cost=cost)
+        check("timeouts: a pass clears its floor", gate_cache.timeouts_of("build-asan") == {})
+        res = os.path.join(home, "shard.json")
+        json.dump({"version": 1, "kind": "build-asan", "level": "full", "ran": ["c.1"], "ok": [], "keys": {"c.1": "k-c"},
+                   "times": {}, "costs": {}, "timeouts": {"case:c": 900.0}}, open(res, "w"))
+        gate_cache.merge_state([res])
+        json.dump({"version": 1, "kind": "build-asan", "level": "full", "ran": ["c.1"], "ok": [], "keys": {"c.1": "k-c"},
+                   "times": {}, "costs": {}, "timeouts": {"case:c": 800.0}}, open(res, "w"))
+        gate_cache.merge_state([res])
+        check("timeouts: merged from a shard, the most kept", gate_cache.timeouts_of("build-asan") == {"case:c": 900.0})
+        json.dump({"version": 1, "kind": "build-asan", "level": "full", "ran": ["c.1"], "ok": ["c.1"], "keys": {"c.1": "k-c"},
+                   "times": {"case:c": 2000.0}, "costs": {}}, open(res, "w"))
+        gate_cache.merge_state([res])
+        check("timeouts: a shard's pass clears it (an older shard's results, no timeouts key)",
+              gate_cache.timeouts_of("build-asan") == {})
+    finally:
+        (gate_cache.CACHE, gate_cache.COSTS, gate_cache.run_ctest, gate_cache.RETRY, gate_cache.LIMITS_ON,
+         gate_cache.LIMIT_FACTOR, gate_cache.LIMIT_MIN_S, gate_cache.LIMIT_MAX_S) = saved
+
 # (Stage 346) another state's entry times taken where ours have none: a new entry planned by its own time
 with tempfile.TemporaryDirectory() as home:
     import json
@@ -340,5 +468,13 @@ with tempfile.TemporaryDirectory() as home:
         check("times: the same again takes nothing", gate_cache.union_history([os.path.join(other, "gate_cache.json")]) == 0)
     finally:
         gate_cache.CACHE, gate_cache.COSTS = saved
+
+# (Stage 414) the local gates run the release tree's failed entries once more (GATE_RETRY=1 unless said), as CI's and
+# the train's do; the sanitizers' tree never (make asan-gate, its own target)
+gates_sh = open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "gates.sh")).read()
+release = [l for l in gates_sh.splitlines() if "gate_cache.py ctest native/build-core" in l]
+check("gates.sh: the release ctest retries by default", len(release) == 1 and 'GATE_RETRY="${GATE_RETRY:-1}"' in release[0])
+check("gates.sh: the sanitizers' gate is not given a retry",
+      not any("GATE_RETRY" in l for l in gates_sh.splitlines() if "asan" in l and not l.lstrip().startswith("#")))
 
 sys.exit(1 if failed else 0)

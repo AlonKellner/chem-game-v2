@@ -441,9 +441,155 @@ auto Ui::Impl::paint() -> void {
 	paint_room_overlays();
 	room_paint = 0; // (the room seen closer: what of it lies past the view's part of the screen is not drawn, Stage 290)
 	paint_screen_own();
+	paint_pour_bar(); // (Stage 345: over everything while a hand pours)
+}
+
+// (Stage 345, GAME_SPEC §13, To a mark; the user, 2026-12-08: "Basically it's a simplified view of the vessel itself,
+// including the markings") The pour bar: a straight column beside the vessel in hand, linear in mL from nothing at its
+// foot to the vessel's brim at its top; its liquid's layers in their colours, each to its own volume; the vessel's own
+// marks in its own enamel at their true volumes, numbered as on the glass (none past its last); the target. (Stage 381)
+// And its companion, the target bar: the vessel poured into, drawn the same, its target what it will hold after.
+auto Ui::Impl::paint_pour_bar() -> void {
+	const std::optional<Bar> pour = pour_bar();
+	if (!pour) {
+		return;
+	}
+	// the target: waiting its second, or pouring to it
+	const bool held_back = hand != Hand::Pours;
+	const uint32_t mark = held_back ? GOOD : BAR_WRITING;
+	const double held = std::max(view.items[static_cast<size_t>(drag)].liquid_ml, 0.0);
+	paint_bar(*pour, std::min(bar_ml, held), bar_ml <= 0.0 ? std::string("all") : text_of("%.0f mL left", bar_ml * pour->scale), mark, GUIDE, bar_colours);
+	const std::optional<Bar> into = into_bar();
+	if (!into) {
+		return;
+	}
+	// (Stage 381; the user, 2026-12-09: "If the liquid will overflow, the target line should visually indicate so") past
+	// its brim, the line at the brim in red, the bar's outline red, a warning over it and what spills; past its last
+	// printed mark, amber (its marks will not read it)
+	double over = 0.0;
+	const bool spills = into_spills(over);
+	const double expected = into_expected();
+	const bool unmarked = !spills && into->g->nominal_ml > 0.0 && expected > into->g->nominal_ml / into->scale + 1e-9;
+	const uint32_t line = spills ? BAD : unmarked ? WARN : mark;
+	paint_bar(*into, std::min(expected, into->capacity), spills ? text_of("spills %.0f mL", over) : text_of("%.0f mL after", expected * into->scale), line, spills ? BAD : GUIDE, into_colours);
+	if (spills) {
+		const float cx = into->left + 0.5f * BAR_W, top = into->top();
+		polygon({ cx, top - 26, cx - 12, top - 5, cx + 12, top - 5 }, BAR_EDGE);
+		polygon({ cx, top - 23, cx - 9.5f, top - 6.5f, cx + 9.5f, top - 6.5f }, BAD);
+		text(cx - 2.5f, top - 9, "!", BAR_EDGE, 14);
+	}
+}
+
+auto Ui::Impl::paint_bar(const Bar &bar, double target_ml, const std::string &says, uint32_t line, uint32_t frame, const std::vector<uint32_t> &colours) -> void {
+	const ItemView &v = view.items[static_cast<size_t>(bar.item)];
+	const glass::Vessel *g = bar.g;
+	const double capacity = bar.capacity;
+	// (the user, 2026-12-09: "Only keep the bar outline and the liquid colors. The bar fill should be see through where
+	// it's empty", and its text "white with a black outline") Nothing behind it: what is written is white edged in
+	// black, what is marked edged in black, so each is read on the wall and on the bench alike
+	const float left = bar.left, top = bar.top();
+	// (Stage 381) its writing on its side away from its vessel: a bar left of it is written to its left, its marks
+	// from its right side, as in a mirror (a text's width as the screen's font has it, near enough: 0.58 of its size a
+	// character)
+	const bool right = bar.out > 0;
+	const auto out_x = [&](float off, const std::string &s, float size) {
+		return right ? left + BAR_W + off : left - off - 0.58f * size * static_cast<float>(s.size());
+	};
+	const auto edged_text = [&](float x, float y, const std::string &s, uint32_t colour, float size) {
+		for (int dx = -1; dx <= 1; ++dx) {
+			for (int dy = -1; dy <= 1; ++dy) {
+				if (dx != 0 || dy != 0) {
+					text(x + static_cast<float>(dx), y + static_cast<float>(dy), s, BAR_EDGE, size);
+				}
+			}
+		}
+		text(x, y, s, colour, size);
+	};
+	const auto edged_line = [&](float x, float y, float w, uint32_t colour) {
+		rect_fill(Rect{ x - 1, y - 1.5f, w + 2, 3 }, BAR_EDGE);
+		rect_fill(Rect{ x, y - 0.5f, w, 1 }, colour);
+	};
+	outline(Rect{ left, top, BAR_W, BAR_PX }, frame, 1); // (first: what follows is the bar's own)
+	// its liquid: its layers from the bottom (the view's are from the top), each its colour as the pass has it
+	std::vector<double> layers;
+	if (!v.layers.empty()) {
+		for (auto it = v.layers.rbegin(); it != v.layers.rend(); ++it) {
+			layers.push_back(it->liquid_ml);
+		}
+	} else {
+		layers.push_back(v.liquid_ml);
+	}
+	double under = 0.0;
+	std::vector<double> bounds; // (each layer's top: the boundaries between its liquids, and its surface)
+	for (size_t k = 0; k < layers.size(); ++k) {
+		// (Stage 381) each layer its band's colour from the bottom; where the scene was made with a layer more or fewer
+		// (a step's change since), the nearest band to its place from the bottom, never the top's for all of them
+		const uint32_t colour = !colours.empty() ? colours[std::min(k, colours.size() - 1)] : 0xc8dcf0ffu;
+		const float lo = bar.y_of(under), hi = bar.y_of(std::min(under + layers[k], capacity));
+		if (lo - hi > 0.0f) {
+			rect_fill(Rect{ left + 1, hi, BAR_W - 2, lo - hi }, colour);
+		}
+		under += layers[k];
+		if (layers[k] > 0.0) {
+			bounds.push_back(std::min(under, capacity));
+		}
+	}
+	// the target: a level line across the bar, inside it (the user, 2026-12-09: "always horizontal ... on the bar, along
+	// its width")
+	const float ty = bar.y_of(target_ml);
+	edged_line(left + 1, ty, BAR_W - 2, line);
+	// (the user, 2026-12-09) beyond its numbers: the target's volume, each boundary between its liquids and its surface,
+	// and what it holds to its brim; each as its marks read it, the nearer to another left out (the target's first)
+	struct Note {
+		float y;
+		std::string says;
+		uint32_t colour;
+	};
+	std::vector<Note> notes;
+	const auto note = [&](float y, const std::string &said, uint32_t colour) {
+		for (const Note &n : notes) {
+			if (std::fabs(n.y - y) < 14.0f) {
+				return;
+			}
+		}
+		notes.push_back(Note{ y, said, colour });
+	};
+	note(ty, says, line == BAD ? BAD : BAR_WRITING); // (its line says whether it waits)
+	// (the user, 2026-12-09) its capacity as it is printed on it (250 on a 250 mL beaker), where its print has it
+	if (g->nominal_ml > 0.0) {
+		note(bar.y_of(g->nominal_ml / bar.scale), text_of("max %g mL", g->nominal_ml), BAR_WRITING);
+	}
+	for (auto it = bounds.rbegin(); it != bounds.rend(); ++it) {
+		note(bar.y_of(*it), text_of("%.0f mL", *it * bar.scale), BAR_WRITING);
+	}
+	for (const Note &n : notes) {
+		if (n.y != ty) {
+			edged_line(right ? left + BAR_W : left - 4, n.y, 4, BAR_WRITING); // (a stub out of the bar: never over its numbers)
+		}
+		edged_text(out_x(BAR_LABELS, n.says, 13), n.y + 5, n.says, n.colour, 13);
+	}
+	// (the user, 2026-12-09: "The extra markers can hide the base markers") its own marks last, over all of the above
+	// its marks, in its enamel, as printed: a plain line, a longer, the longest numbered (a vessel's volumes alone)
+	const uint32_t ink = ink_colour(g->print.ink);
+	if (bar.marked()) {
+		const float px_apart = g->marks.size() > 1 ? std::fabs(bar.y_of(g->marks[1].ml) - bar.y_of(g->marks[0].ml)) : BAR_PX;
+		for (const glass::Vessel::Mark &m : g->marks) {
+			const float y = bar.y_of(m.ml / bar.scale);
+			const float long_px = m.rank == 2 ? BAR_W * 0.6f : m.rank == 1 ? BAR_W * 0.42f : BAR_W * 0.25f;
+			if (m.rank == 0 && px_apart < 2.0f) {
+				continue; // (lines closer than two pixels: the longer ones alone)
+			}
+			edged_line(right ? left : left + BAR_W - long_px, y, long_px, ink);
+			if (m.label >= 0.0) {
+				const std::string number = text_of("%g", m.label);
+				edged_text(out_x(5, number, 12), y + 4, number, BAR_WRITING, 12);
+			}
+		}
+	}
 }
 
 auto Ui::Impl::paint_room_overlays() -> void {
+	paint_areas(); // (Stage 360) the knobs' areas, under the items
 	// the items, those in hand last
 	for (int i = 0; i < static_cast<int>(view.items.size()); ++i) {
 		if (view.items[static_cast<size_t>(i)].kind == "tray" || i == drag || view.items[static_cast<size_t>(i)].place == "circuit" || hidden(i)) {
@@ -562,6 +708,37 @@ auto Ui::Impl::signal_rect(std::string_view what, Rect &out) const -> bool {
 		return true;
 	};
 	std::string_view rest;
+	if (what == "pourbar" || what == "pourbar:target" || after("pourbar:mark@", rest) || what == "intobar" || what == "intobar:target" || what == "intobar:spill" ||
+			after("intobar:mark@", rest)) {
+		// (Stage 345) a hand's pour bar: the bar; its target's line; a mark, by the volume printed on it; (Stage 381) and
+		// the target bar's, and its warning where the pour would spill
+		const bool into = what.substr(0, 7) == "intobar";
+		const std::optional<Bar> bar = into ? into_bar() : pour_bar();
+		if (!bar) {
+			return false;
+		}
+		if (what == "pourbar" || what == "intobar") {
+			return found(bar->box());
+		}
+		if (what == "pourbar:target") {
+			return found(Rect{ bar->left + 1, bar_target_y() - 1, BAR_W - 2, 2 });
+		}
+		if (what == "intobar:target") {
+			return found(Rect{ bar->left + 1, into_target_y() - 1, BAR_W - 2, 2 });
+		}
+		if (what == "intobar:spill") {
+			double over = 0.0;
+			return into_spills(over) && found(Rect{ bar->left + 0.5f * BAR_W - 12, bar->top() - 26, 24, 21 });
+		}
+		const double printed = std::atof(std::string(rest).c_str());
+		for (size_t k = 0; bar->marked() && k < bar->g->marks.size(); ++k) {
+			if (std::fabs(bar->g->marks[k].ml - printed) < 1e-9) {
+				const float y = bar->y_of(bar->g->marks[k].ml / bar->scale);
+				return found(Rect{ bar->left, y - 1, BAR_W, 2 });
+			}
+		}
+		return false;
+	}
 	if (after("drawer:", rest)) { // (Stage 241) a part's box in the cabinet (named for the drawer it was in)
 		for (int k = 0; k < DRAWN_KINDS; ++k) {
 			if (rest == DRAWN[k]) {

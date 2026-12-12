@@ -64,6 +64,11 @@ inline constexpr double GUIDE_DISSOLVED_GAS = 0.01;
 // reading resolves (the room's water as dew on a cold wall or on ice, growing and freezing by turns) changes by `share`
 // of this part a step. 0: of itself, as until then. Not a solid: its first grains are what its salt grows on
 inline constexpr double GUIDE_TRACE = 0.01;
+// (Stage 342) the same for a gas: the part of a cell's gas under which a gas is held by that part, not by itself. A
+// trace no reading resolves (two parts per million of ethanol in a dish's air, brought in by its mouth from the room's
+// as the dish cools, gone out by it, a third of itself each step) changes by its share of this part a step; the room's
+// carbon dioxide (four hundred) and what a reaction makes keep their own
+inline constexpr double GUIDE_GAS_TRACE = 1.0e-4;
 // (Stage 178) the most of a step's conducted heat a cell's transforms are taken to hide of the next step's
 inline constexpr double MOST_HIDDEN_SHARE = 0.999;
 inline constexpr double GUIDE_FLOOR = 1.0e-6;
@@ -117,12 +122,13 @@ SurfaceSteps surface_steps(const SpeciesTable &table, const CellState &cell, con
 // (Stage 87, GAME_SPEC §7) A solution law's rate, mol per kg of the cell's solvent per second, without its affinity
 // factor: k(T) prod_j m_j^order_j times their activity factor (`rate_activity`, Brønsted and Bjerrum's), the molalities as
 // `molality` reads them; 0 with no liquid.
-double solution_rate(const SpeciesTable &table, const CellState &cell, const Kinetics &kinetics, double temperature);
+double solution_rate(const SpeciesTable &table, const CellState &cell, const Kinetics &kinetics, double temperature, bool salt_effect = true);
 // Its extent over a step of `seconds`, in quanta, in the direction `forward`: `factor` the affinity factor's size and
 // `nu` the size of `in`'s coefficient. Forward, exact in `in`'s molality with the other species held (order 1:
 // m e^(-nu k' t); order n: (m^(1-n) + (n-1) nu k' t)^(1/(1-n)), nought where that comes to nothing); backward, the
 // rate as it is at the step's start.
-double solution_extent(const SpeciesTable &table, const CellState &cell, const Kinetics &kinetics, int32_t nu, double rt, double factor, bool forward, double seconds);
+double solution_extent(const SpeciesTable &table, const CellState &cell, const Kinetics &kinetics, int32_t nu, double rt, double factor, bool forward, double seconds,
+		bool salt_effect = true);
 // (Stage 108, GAME_SPEC §7) A gas law's rate, mol/s (at its affinity factor 1), in the cell's gas at `pressure` (Pa); and
 // its extent over a step in quanta, as solution_extent's: exact in `in`, the others held
 double gas_rate(const SpeciesTable &table, const CellState &cell, const Kinetics &kinetics, double temperature, double pressure);
@@ -182,6 +188,10 @@ public:
 	// order: those with a rate law, and those of the equilibrium law (the
 	// others are ignored). They must be reactions of the world's species table.
 	explicit Simulation(World world, std::vector<Reaction> reactions = {});
+	// (Stage 362, GAME_SPEC §13.19 "Model knobs") the world read by another table of its species (World::set_species)
+	// and these reactions of it, between steps: what the constructor makes of its reactions made again. False, nothing
+	// changed: a table of another count of species
+	bool retable(const SpeciesTable &table, std::vector<Reaction> reactions);
 
 	World &world() { return world_; }
 	const World &world() const { return world_; }
@@ -522,6 +532,7 @@ private:
 		CellId layer;
 		EdgeId edge;
 		double height = 0.0; // m: how much of the rod is in the layer's liquid
+		double field = STANDARD_GRAVITY; // m/s^2: (Stage 420) the column's field at the middle of that length
 	};
 	std::vector<Contact> contacts_; // the step's
 	void touch_layers(); // each standing electrode's contacts with the layers its rod is in
@@ -652,6 +663,8 @@ private:
 	std::vector<std::vector<uint64_t>> sized_;
 
 	World world_;
+	void take_reactions(std::vector<Reaction> reactions); // (Stage 362) the constructor's sorting, and retable()'s
+	void remap_rated(const std::vector<std::string> &was_rated, const std::vector<std::string> &was_fast); // (Stage 386)
 	std::vector<Reaction> reactions_; // with a rate law
 	std::vector<Reaction> equilibria_; // of the equilibrium law
 	std::vector<int> seen_; // project()'s scratch: the cell's version at each equilibrium's last probe

@@ -187,6 +187,9 @@ void Ui::Impl::step_batch() {
 		o.longest = b.longest;
 		o.whole = true;
 		o.most_steps = first && !b.check_all ? 1 : std::max<int64_t>(fits(), 1);
+		if (b.guided && tutorial) {
+			o.until = tutorial->watches(); // (Stage 404) a wait ends where what it waits for is met
+		}
 		b.ok = l.run(b.guided ? std::min(b.owed - b.done, static_cast<int64_t>(TICKS_PER_SECOND)) : b.owed - b.done, b.why, o, &ran);
 		l.set_checking(false);
 		first = false;
@@ -413,6 +416,7 @@ void Ui::pointer(float x, float y, bool down, int mods) {
 			return;
 		}
 		// over the room, a point of the view: where it is in the room's layout (Stage 42; at 1x, itself)
+		const float screen_y = y; // (Stage 345: the pour bar is the screen's, unzoomed)
 		if (m.zoomed() && m.room_at(x, y)) {
 			x = layout_x(m.vw, Impl::VIEW_ROOM, x);
 			y = layout_y(m.vw, Impl::VIEW_ROOM, y);
@@ -423,12 +427,24 @@ void Ui::pointer(float x, float y, bool down, int mods) {
 			m.press_x = x;
 			m.press_y = y;
 		}
+		if (m.brushing) { // (Stage 360, GAME_SPEC §13.19) an area being drawn takes every press and let-go
+			m.px = x;
+			m.py = y;
+			m.down = down;
+			m.brush_pointer(x, y, pressed, released);
+			return;
+		}
 		if (m.drag >= 0 && !m.carrying && down && (std::fabs(x - m.press_x) > 4 || std::fabs(y - m.press_y) > 4)) {
 			m.moved = true; // a drag, not a click: a hand shakes a little
 		}
 		m.px = x;
 		m.py = y;
 		m.down = down;
+		const float was_y = m.pointer_screen_y;
+		m.pointer_screen_y = screen_y;
+		if (m.pouring && m.bar_on && down && screen_y != was_y) {
+			m.bar_follow(screen_y); // (Stage 345) a hand's pour: the bar's target at the pointer's height on the screen, as it moves
+		}
 		if (pressed) {
 			m.press(x, y);
 		} else if (down) {
@@ -551,6 +567,7 @@ void Ui::pointer(float x, float y, bool down, int mods) {
 			if (at >= 0) {
 				m.hover = at;
 			}
+			m.hover_area = m.area_edge_at(x, y); // (Stage 360) an area's outline under the pointer
 		}
 		m.follow();
 	}();
@@ -822,6 +839,9 @@ void Ui::frame(double seconds) {
 			o.longest = longest;
 			o.whole = true;
 			o.most_steps = first && !m.check_every_step ? 1 : std::max<int64_t>(most, 1);
+			if (m.tutorial) {
+				o.until = m.tutorial->watches(); // (Stage 404) a wait ends where what it waits for is met
+			}
 			ok = m.lab->run(ticks, why, o, &ran);
 			m.lab->set_checking(false);
 			first = false;
@@ -1495,6 +1515,12 @@ void Ui::key(Key key, uint32_t codepoint) {
 	}
 	if (!impl_->keep_question.empty()) {
 		return; // (Stage 200: no key while the closing question stands)
+	}
+	if (impl_->pouring && impl_->bar_on && (key == KeyUp || key == KeyDown)) {
+		// (Stage 345) a hand's pour bar: its target a mark up or down, its second again (recorded: a replay's pour is it)
+		impl_->recorded("k", { static_cast<double>(key), static_cast<double>(codepoint) });
+		impl_->bar_step(key == KeyUp ? 1 : -1);
+		return;
 	}
 	if (impl_->a11y_key(*this, key, codepoint)) {
 		return; // (Stage 262) the keyboard's focus moved, or pressed (its press the pointer's, and recorded as it)

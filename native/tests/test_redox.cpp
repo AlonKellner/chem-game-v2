@@ -206,11 +206,11 @@ TEST_CASE("redox: an iodine clock's iodine comes when its thiosulfate is spent, 
 			REQUIRE_MESSAGE(v.empty(), v.front());
 		}
 		// the iodine stays nought while thiosulfate is left
-		const double iodine = mol_of(sim.world(), cell, iodine_aq) + mol_of(sim.world(), cell, triiodide_ion);
-		if (iodine > 1e-6) {
+		const double dissolved = mol_of(sim.world(), cell, iodine_aq) + mol_of(sim.world(), cell, triiodide_ion);
+		if (dissolved > 1e-6) {
 			clock = step * STEP_SECONDS;
 		} else if (step * STEP_SECONDS < 0.9 * expected) {
-			REQUIRE(iodine < 1e-9);
+			REQUIRE(dissolved < 1e-9);
 		}
 	}
 	MESSAGE("the clock: " << clock << " s against " << expected << " s (k " << k << " kg/mol/s)");
@@ -246,15 +246,15 @@ TEST_CASE("redox: permanganate takes five iron(II) each, to the end point and no
 		std::string why;
 		auto world = build_settled(b, builtin_reactions(), &why);
 		REQUIRE_MESSAGE(world.has_value(), why);
-		const double iodine = mol_of(*world, cell, iodine_aq) + mol_of(*world, cell, triiodide_ion);
-		MESSAGE(s << " mol thiosulfate: iodine " << iodine << ", triiodide's share " << mol_of(*world, cell, triiodide_ion) / std::max(iodine, 1e-30));
+		const double dissolved = mol_of(*world, cell, iodine_aq) + mol_of(*world, cell, triiodide_ion);
+		MESSAGE(s << " mol thiosulfate: iodine " << dissolved << ", triiodide's share " << mol_of(*world, cell, triiodide_ion) / std::max(dissolved, 1e-30));
 		if (s < 0.002) {
-			CHECK(iodine == testing_support::within(0.001 - s / 2.0, 1e-6, 10.0 * MOL_PER_QUANTUM)); // (two species of whole quanta, and the thiosulfate's remainder at equilibrium: Stage 128)
+			CHECK(dissolved == testing_support::within(0.001 - s / 2.0, 1e-6, 10.0 * MOL_PER_QUANTUM)); // (two species of whole quanta, and the thiosulfate's remainder at equilibrium: Stage 128)
 			// at 0.1 M iodide, 698 x 0.1: nearly all of it triiodide
-			CHECK(mol_of(*world, cell, triiodide_ion) / iodine == doctest::Approx(69.8 / 70.8).epsilon(0.02));
+			CHECK(mol_of(*world, cell, triiodide_ion) / dissolved == doctest::Approx(69.8 / 70.8).epsilon(0.02));
 		} else {
 			// (a few dozen quanta, the settling's last rounds' remainder: 0.05 nM, nothing a cell's colour shows)
-			CHECK(iodine < 1e-9);
+			CHECK(dissolved < 1e-9);
 			CHECK(mol_of(*world, cell, thiosulfate_ion) == doctest::Approx(s - 0.002).epsilon(1e-6));
 		}
 	}

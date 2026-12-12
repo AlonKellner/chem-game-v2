@@ -43,7 +43,7 @@ constexpr double THINNEST = 2.5e-4; // m: no layer is split below twice this (a 
 // (Linden 1979: the mixing efficiency of stirred stratified fluids, at most 0.2 +- 0.05; Osborn 1980's 0.2;
 // docs/DATA_SOURCES.md)
 constexpr double MIXING_EFFICIENCY = 0.2;
-constexpr double GRAVITY = 9.80665; // m/s^2, standard
+// (Stage 420) each law of a column reads the column's own field (field_at), never standard gravity
 // A pour's stream (Stage 51; docs/DATA_SOURCES.md): a round turbulent jet's volume flux grows as 0.32 Q0 x / d0
 // (Ricou and Spalding 1961), so by 0.32 sqrt(pi / 4) sqrt(M) a metre of its path, M = Q0 u0 its momentum flux; one
 // driven into a denser liquid rises no further than 2.46 M^(3/4) B^(-1/2) (Turner 1966's forced fountain), B its
@@ -607,44 +607,57 @@ void diffusion_moves(const SpeciesTable &table, const CellState &upper, const Ce
 		}
 	}
 	// each direction made neutral by a carrier that moves both ways: the charged species of the sign each lacks that
-	// both layers hold the most of
+	// both layers hold the most of, as much of the charge as it can carry; (Stage 351) what it cannot (a quantum or
+	// two of a charge its own does not divide: sulfate's 2 under an odd charge), by the next that both hold the most of.
+	// Before, an odd charge passed the most-held over whole, to a trace ion (hydrogen sulfate) that then moved far past
+	// its own gradient: the world's entropy fell (T2, the layers bench at the screen's pace).
 	const auto carry = [&](std::vector<SpeciesAmount> &moves, const CellState &from) {
 		int64_t q = 0;
 		for (const SpeciesAmount &m : moves) {
 			q += table.species(m.species).charge * m.amount.quanta;
 		}
-		if (q == 0) {
-			return;
-		}
-		size_t best = species_n;
-		int64_t most = 0;
-		for (size_t s = 0; s < species_n; ++s) {
-			const SpeciesDef &def = table.species(SpeciesId{ static_cast<int32_t>(s) });
-			if (def.phase != Phase::Aqueous || def.charge * q >= 0 || (q % def.charge) != 0) {
-				continue;
-			}
-			int64_t held = std::min(upper.amount[s], lower.amount[s]);
-			for (const SpeciesAmount &m : moves) {
-				if (static_cast<size_t>(m.species.index) == s) {
-					held = std::min(held, from.amount[s] - m.amount.quanta);
+		std::vector<char> used(species_n, 0);
+		while (q != 0) {
+			size_t best = species_n;
+			int64_t most = 0;
+			for (size_t s = 0; s < species_n; ++s) {
+				const SpeciesDef &def = table.species(SpeciesId{ static_cast<int32_t>(s) });
+				if (used[s] || def.phase != Phase::Aqueous || def.charge * q >= 0 || (q < 0 ? -q : q) < (def.charge < 0 ? -def.charge : def.charge)) {
+					continue;
+				}
+				int64_t held = std::min(upper.amount[s], lower.amount[s]);
+				for (const SpeciesAmount &m : moves) {
+					if (static_cast<size_t>(m.species.index) == s) {
+						held = std::min(held, from.amount[s] - m.amount.quanta);
+					}
+				}
+				if (held > most) {
+					most = held;
+					best = s;
 				}
 			}
-			if (held > most) {
-				most = held;
-				best = s;
+			if (best == species_n) {
+				return; // what is left is trimmed as it moves
+			}
+			used[best] = 1;
+			const int64_t z = table.species(SpeciesId{ static_cast<int32_t>(best) }).charge;
+			const int64_t k = std::min(q / -z, most);
+			if (k <= 0) {
+				continue;
+			}
+			q += z * k;
+			bool found = false;
+			for (SpeciesAmount &m : moves) {
+				if (static_cast<size_t>(m.species.index) == best) {
+					m.amount.quanta += k;
+					found = true;
+					break;
+				}
+			}
+			if (!found) {
+				moves.push_back(SpeciesAmount{ SpeciesId{ static_cast<int32_t>(best) }, Amount{ k } });
 			}
 		}
-		if (best == species_n) {
-			return; // what is left is trimmed as it moves
-		}
-		const int64_t k = std::min(q / -static_cast<int64_t>(table.species(SpeciesId{ static_cast<int32_t>(best) }).charge), most);
-		for (SpeciesAmount &m : moves) {
-			if (static_cast<size_t>(m.species.index) == best) {
-				m.amount.quanta += k;
-				return;
-			}
-		}
-		moves.push_back(SpeciesAmount{ SpeciesId{ static_cast<int32_t>(best) }, Amount{ k } });
 	};
 	carry(down_moves, upper);
 	carry(up_moves, lower);
@@ -690,7 +703,7 @@ void Simulation::stratify(const Column &col) {
 	double moved_m3 = 0.0; // what the last amounts asked of carried_from take, at their giver's state
 	// (at the temperature given: read where it was read before this stage, so an open vessel's is the same to the bit)
 	const auto carried_from = [&](size_t from, std::span<const SpeciesAmount> amounts, double at_kelvin) {
-		Energy energy = enthalpy_carried(table, amounts, at_kelvin);
+		Energy energy = enthalpy_carried(table, state(from), amounts, at_kelvin); // (Stage 341: each species' own excess in its giver)
 		moved_m3 = 0.0;
 		if (pressed) {
 			const double pressure = thermal(col.cells[from]).pressure, over = pressure - world_.room_pressure(); // (its top's own; a layer's where it stands)
@@ -871,7 +884,9 @@ void Simulation::stratify(const Column &col) {
 			}
 			const double whole = vu * vl / (vu + vl); // the volume exchanged that makes them one
 			const Levels at = levels_of(world_, col.top, col.cells, [this](CellId c) { return column_kelvin(c); }, [this](CellId c, double t) { return column_m3(c, t); }, col.share);
-			const double per_m3 = GRAVITY * (down > up ? down - up : 0.0) * (at.middle[i] - at.middle[i + 1]); // J a m^3 exchanged
+			// J a m^3 exchanged: (Stage 420) the field at the depth between the two middles (exact for one linear in depth)
+			const double field = field_at(world_.meta(col.top), at.top[0] - 0.5 * (at.middle[i] + at.middle[i + 1]));
+			const double per_m3 = field * (down > up ? down - up : 0.0) * (at.middle[i] - at.middle[i + 1]);
 			const double pays = per_m3 > 0.0 ? budget / per_m3 : whole;
 			if (pays >= whole) {
 				// one: the lower up into the upper, the layers under it up a place
@@ -953,12 +968,15 @@ void Simulation::stratify(const Column &col) {
 				}
 				const double h = at.thick(k);
 				if (d > mixture && reach < 0.0) {
-					const double buoyancy = GRAVITY * (d - mixture) / d * flux;
+					// (Stage 420) the field where the stream meets the denser layer
+					const double buoyancy = field_at(world_.meta(col.top), at.top[0] - at.top[k]) * (d - mixture) / d * flux;
 					reach = fountain_reach(momentum, buoyancy);
 				}
 				const double length = reach < 0.0 ? h : std::min(h, reach);
 				// what it entrains of this layer, as far as the work pays to lift it to the top's middle
-				const double per_m3 = std::max(GRAVITY * (d * between_h - between_mass + (d - top_density) * 0.5 * top_h), 0.0);
+				// (Stage 420) the field halfway along the lift, from this layer's middle to the top's
+				const double lift_field = field_at(world_.meta(col.top), at.top[0] - 0.5 * (at.middle[k] + at.middle[0]));
+				const double per_m3 = std::max(lift_field * (d * between_h - between_mass + (d - top_density) * 0.5 * top_h), 0.0);
 				double lift = std::min(per_metre * length * step_seconds_, v);
 				if (per_m3 > 0.0) {
 					lift = std::min(lift, budget / per_m3);
@@ -2045,12 +2063,20 @@ void Simulation::sideways() {
 					}
 					return nullptr;
 				};
+				// (Stage 420) the vessel's field, a(d) = a0 + w2 d under the higher surface: the head over z is the
+				// integral of rho a down to it, a0 sum(rho dh) and, where the field grows with depth, w2 sum(rho dh d_mid)
+				const CellMeta &held = world_.meta(sd.top);
+				const double level = std::max(surface[0], surface[1]);
 				const auto pressure = [&](int k, double z) {
-					double p = 0.0;
+					double p = 0.0, deeper = 0.0;
 					for (const Piece &q : pieces[k]) {
-						p += q.rho * std::max(std::min(q.top, surface[k]) - std::max(q.bottom, z), 0.0);
+						const double hi = std::min(q.top, surface[k]), lo = std::max(q.bottom, z), dh = std::max(hi - lo, 0.0);
+						p += q.rho * dh;
+						if (held.field_gradient != 0.0 && dh > 0.0) {
+							deeper += q.rho * dh * (level - 0.5 * (hi + lo));
+						}
 					}
-					return GRAVITY * p;
+					return held.field_gradient != 0.0 ? held.field * p + held.field_gradient * deeper : held.field * p;
 				};
 				struct Slice {
 					double dp, width; // Pa (the left's over the right's), m^2 (its height times the partition's length there)
@@ -2081,7 +2107,7 @@ void Simulation::sideways() {
 					}
 					return q;
 				};
-				if (rho > 0.0 && hi - lo > OVERTURN_BELOW * rho * GRAVITY * depth) {
+				if (rho > 0.0 && hi - lo > OVERTURN_BELOW * rho * field_at(held, 0.5 * depth) * depth) {
 					// the offset that leaves no net flow (the flow falls as the offset rises)
 					double a = lo, b = hi;
 					for (int it = 0; it < 80; ++it) {
@@ -2378,11 +2404,11 @@ void Simulation::cross_tubes() {
 		diffusion_moves(table, world_.snapshot_cell(a), world_.snapshot_cell(b), va, vb, dz, across, 0.5 * (ka + kb), dt, flux, scaled, d_of, ab, ba, age, 0.0,
 				[this, edge](size_t sp, double quanta) { return carry_over(carry_key(Process::Column, edge.index, static_cast<int32_t>(sp)), quanta); });
 		if (!ab.empty()) {
-			const Refusal r = transfer(edge, a, ab, enthalpy_carried(table, ab, ka));
+			const Refusal r = transfer(edge, a, ab, enthalpy_carried(table, world_.snapshot_cell(a), ab, ka));
 			CHEM_ASSERT(r == Refusal::None, refusal_text(r));
 		}
 		if (!ba.empty()) {
-			const Refusal r = transfer(edge, b, ba, enthalpy_carried(table, ba, kb));
+			const Refusal r = transfer(edge, b, ba, enthalpy_carried(table, world_.snapshot_cell(b), ba, kb));
 			CHEM_ASSERT(r == Refusal::None, refusal_text(r));
 		}
 		crossed.push_back(edge);

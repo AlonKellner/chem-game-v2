@@ -206,6 +206,7 @@ inline constexpr int GROUP_MOST = 4;
 struct GroupLanding {
 	std::array<double, GROUP_MOST> pass{ 1.0, 1.0, 1.0, 1.0 }, absorbed{}, turned{}, chord{};
 	std::array<std::array<double, SLUGS_MOST>, GROUP_MOST> slug{}; // (Stage 96) a tube member's chord in each of its slugs
+	std::array<double, GROUP_MOST> gas{}; // (Stage 382) its core's chord in the gas over what lies in it (CORE_AIR), its own cm
 	std::array<uint32_t, GROUP_MOST> route{};
 	std::array<int, GROUP_MOST> meetings{};
 	std::array<int, GROUP_MOST> order{ -1, -1, -1, -1 }; // the members it met, the first first

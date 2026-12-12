@@ -7,6 +7,7 @@
 #include "lab/drops.hpp"
 #include "lab/rivulet.hpp"
 #include "lab/surface.hpp"
+#include "lab/shimmer.hpp"
 #include "chem/math.hpp"
 
 #include <atomic>
@@ -129,12 +130,15 @@ auto Lab::Impl::light_into(const Item &vessel, ItemView &v) const -> void {
 	v.lightness = to_lab(optics::colour(through)).l;
 }
 
-auto Lab::Impl::by_hand(const json &c, const std::string &what, const Item &from, const Item &to) const -> double {
+auto Lab::Impl::by_hand(const json &c, const std::string &what, const Item &from, const Item &to) -> double {
 	if (!c.value("about", false)) {
 		return 1.0;
 	}
-	const std::string key = "hand:" + what + ":" + std::to_string(world().step()) + ":" + from.id + ":" + to.id;
-	return 1.0 + instruments::hand() * instruments::share(seed, key);
+	// (Stage 340) the hand's count, not the world's step: a change to the chemistry that changes the steps the world
+	// takes no longer draws every hand's miss again
+	// (Stage 405, I1f off: the aim exact, the count still kept, so that a later miss is drawn as it was)
+	const std::string key = "hand:" + what + ":" + std::to_string(hands++) + ":" + from.id + ":" + to.id;
+	return 1.0 + instruments::hand() * drawn(from, knobs::Knob::ReadingHand, key);
 }
 
 auto Lab::Impl::step_kinds() -> void {
@@ -259,6 +263,8 @@ auto Lab::Impl::item_view(const Item &item, bool shaped, bool bubbling, bool lit
 	v.h = item.h;
 	v.on = item.on;
 	v.under = item.under;
+	v.held_by = item.held_by; // (Stage 423)
+	v.held_at = item.held_at;
 	v.holds = item.holds;
 	v.drains_to = item.drains_to;
 	v.pours_into = item.pours_into;
@@ -448,6 +454,10 @@ auto Lab::Impl::item_view(const Item &item, bool shaped, bool bubbling, bool lit
 	v.hold_n = item.hold_n;
 	v.lid_mm = item.lid_mm; // (Stage 111)
 	v.knobs = std::map<std::string, bool>(item.knobs.begin(), item.knobs.end()); // (Stage 269)
+	// (Stage 405) its readings' knobs: every digit (I1b), its instruments' offsets nought (I1a), its glass true (I1d)
+	v.read_exact = !m.knob_on(item, knobs::Knob::ReadingResolution);
+	v.read_true = !m.knob_on(item, knobs::Knob::ReadingError);
+	v.glass_true = !m.knob_on(item, knobs::Knob::ReadingTolerance);
 	if (item.kind == Kind::Vessel) {
 		v.pressure_kpa = m.pressure_pa(item) / 1000.0;
 		v.sealed = m.sealed(item);
@@ -478,6 +488,15 @@ auto Lab::Impl::item_view(const Item &item, bool shaped, bool bubbling, bool lit
 	v.flame_load = item.flame_load; // (Stage 82)
 	v.lamp = item.lamp; // (Stage 85)
 	v.oven = item.oven;
+	if (item.kind == Kind::Burner) {
+		v.vessel_w = m.vessel_w(item); // (Stage 319)
+	}
+	if (!item.rings.empty()) {
+		const std::array<double, 3> outside = m.outside_air(item); // (Stage 380)
+		v.outside_air_w = outside[0];
+		v.floor_air_w = outside[1];
+		v.outside_k = outside[2];
+	}
 	v.capacity_ml = item.capacity * 1e6;
 	v.wall_mm = item.wall_mm;
 	v.floor_mm = item.floor_mm;
@@ -527,8 +546,10 @@ auto Lab::Impl::item_view(const Item &item, bool shaped, bool bubbling, bool lit
 			if (double p = 0.0; ml >= instruments::ph_meter().least_ml && chem::ph(table, real, kelvin, p)) {
 				v.ph = p;
 			}
-			if (double kappa = 0.0; ml >= instruments::conductivity_meter().least_ml && chem::conductivity(table, real, kelvin, kappa)) {
-				v.us_cm = kappa * 1e4; // (Stage 65: S/m to uS/cm)
+			// (Stage 402, S5 off: at Kohlrausch's limit, as a circuit through it conducts)
+			const bool limiting = (m.world().meta(item.cell).ideal & chem::ideal_bit(chem::Ideal::Kohlrausch)) != 0;
+			if (double kappa = 0.0, limit = 0.0; ml >= instruments::conductivity_meter().least_ml && chem::conductivity(table, real, kelvin, kappa, &limit)) {
+				v.us_cm = (limiting ? limit : kappa) * 1e4; // (Stage 65: S/m to uS/cm)
 			}
 		}
 		if (item.kind == Kind::Vessel && lit) {
@@ -536,6 +557,7 @@ auto Lab::Impl::item_view(const Item &item, bool shaped, bool bubbling, bool lit
 		}
 		if (item.kind == Kind::Vessel && (shaped || bubbling)) {
 			m.bubbles_into(item, kelvin, v);
+			m.cloud_into(item, v); // (Stage 369)
 		}
 		v.gas_ml = fill.gas * 1e6;
 		v.condensed_ml = fill.condensed * 1e6;
@@ -626,28 +648,35 @@ auto Lab::Impl::item_view(const Item &item, bool shaped, bool bubbling, bool lit
 		}
 		if (item.kind == Kind::Vessel) {
 			// its instruments' readings (GAME_SPEC §13, Readings; Stage 50): the truth and an offset drawn from the seed
+			// (Stage 405, §13.19 "The readings' knobs": its offsets nought where I1a is off, its glass's where I1d is, every
+			// digit where I1b is, no lag where I1c is)
 			v.label = item.label;
+			using knobs::Knob;
 			const instruments::Meter t = instruments::thermometer(), ph = instruments::ph_meter();
-			const double reads_c = m.instruments && !std::isnan(item.read_kelvin) ? item.read_kelvin - 273.15 : v.celsius; // (its lag, Stage 52)
-			v.read_c = instruments::rounded(reads_c + t.accuracy * instruments::share(m.seed, item.id + ":thermometer"), t.resolution);
+			const bool lags = m.knob_on(item, Knob::ReadingLag);
+			const double reads_c = m.instruments && lags && !std::isnan(item.read_kelvin) ? item.read_kelvin - 273.15 : v.celsius; // (its lag, Stage 52)
+			v.read_c = instruments::rounded(reads_c + t.accuracy * m.drawn(item, Knob::ReadingError, item.id + ":thermometer"), m.digits(item, t.resolution));
 			v.read_lag_k = reads_c - v.celsius; // (Stage 111)
 			if (v.ph) {
-				v.read_ph = instruments::rounded(*v.ph + ph.accuracy * instruments::share(m.seed, item.id + ":ph"), ph.resolution);
+				v.read_ph = instruments::rounded(*v.ph + ph.accuracy * m.drawn(item, Knob::ReadingError, item.id + ":ph"), m.digits(item, ph.resolution));
 			}
 			if (v.us_cm) { // (Stage 65)
-				v.read_us_cm = instruments::conductivity_reading(instruments::conductivity_meter(), *v.us_cm, instruments::share(m.seed, item.id + ":conductivity"));
+				v.read_us_cm = instruments::conductivity_reading(instruments::conductivity_meter(), *v.us_cm, m.drawn(item, Knob::ReadingError, item.id + ":conductivity"), nullptr, !v.read_exact);
 			}
 			const instruments::Meter gauge = instruments::gauge(); // (Stage 54)
-			v.read_kpa = instruments::rounded(v.pressure_kpa + gauge.accuracy * instruments::share(m.seed, item.id + ":gauge"), gauge.resolution);
+			v.read_kpa = instruments::rounded(v.pressure_kpa + gauge.accuracy * m.drawn(item, Knob::ReadingError, item.id + ":gauge"), m.digits(item, gauge.resolution));
 			const glass::Vessel *g = item.glassware.empty() ? nullptr : glass::find(item.glassware, item.nominal_ml);
 			if (g != nullptr && g->marks_ml > 0.0) {
 				v.marks_ml = g->marks_ml;
-				v.read_ml = instruments::marks_ml(v.liquid_ml, g->marks_ml, g->marks_error, instruments::share(m.seed, item.id + ":marks"));
+				const double marks = m.drawn(item, Knob::ReadingTolerance, item.id + ":marks");
+				v.read_ml = instruments::marks_ml(v.liquid_ml, m.digits(item, g->marks_ml), g->marks_error, marks);
+				v.print_scale = 1.0 + g->marks_error * marks; // (Stage 345: its print, as read)
 			}
 			if (g != nullptr && g->syringe) {
 				// (Stage 79) a syringe's scale at its plunger, read to half a division
 				v.graduation_ml = g->graduation_ml;
-				v.read_ml = instruments::rounded(v.plunger_ml, 0.5 * g->graduation_ml);
+				v.read_ml = instruments::rounded(v.plunger_ml, m.digits(item, 0.5 * g->graduation_ml));
+				v.print_scale = 1.0; // (its scale true)
 			}
 			// volumetric glass (Stage 52): its class's tolerance; a mark's true volume; a burette's scale, read down from
 			// its zero line; a graduated cylinder's; each read by instruments with its scale's error, in proportion to
@@ -658,13 +687,15 @@ auto Lab::Impl::item_view(const Item &item, bool shaped, bool bubbling, bool lit
 				if (g->mark) {
 					v.mark_ml = m.mark_ml(item);
 				}
-				const double share = instruments::share(m.seed, item.id + ":scale");
+				const double share = m.drawn(item, Knob::ReadingTolerance, item.id + ":scale");
+				// (Stage 345) its print where its readings have it: a mark's at its true volume; a scale's off in proportion
+				v.print_scale = g->mark && v.mark_ml && *v.mark_ml > 0.0 ? g->nominal_ml / *v.mark_ml : 1.0 + g->tolerance_ml * share / g->nominal_ml;
 				if (g->zero > 0.0) {
 					v.scale_ml = g->volume_below(g->zero) - v.condensed_ml;
-					v.read_ml = instruments::rounded(*v.scale_ml + g->tolerance_ml * share * std::clamp(*v.scale_ml / g->nominal_ml, 0.0, 1.0), g->graduation_ml / 10.0);
+					v.read_ml = instruments::rounded(*v.scale_ml + g->tolerance_ml * share * std::clamp(*v.scale_ml / g->nominal_ml, 0.0, 1.0), m.digits(item, g->graduation_ml / 10.0));
 					v.marks_ml = g->graduation_ml;
 				} else if (g->graduation_ml > 0.0) {
-					v.read_ml = instruments::rounded(v.condensed_ml + g->tolerance_ml * share * std::clamp(v.condensed_ml / g->nominal_ml, 0.0, 1.0), g->graduation_ml / 10.0);
+					v.read_ml = instruments::rounded(v.condensed_ml + g->tolerance_ml * share * std::clamp(v.condensed_ml / g->nominal_ml, 0.0, 1.0), m.digits(item, g->graduation_ml / 10.0));
 					v.marks_ml = g->graduation_ml;
 				}
 			}
@@ -685,6 +716,8 @@ auto Lab::Impl::item_view(const Item &item, bool shaped, bool bubbling, bool lit
 			// (Stage 313) what it burns, a share of what its wick gives: its flame's size
 			const double kg_mol = static_cast<double>(table.molar_mass_ug(builtin::ethanol)) * 1e-9;
 			v.burning = m.released_w(item.cell) / (flame::wick_kg_s(flame::spirit()) / kg_mol * m.spirit_heat_j_mol());
+			v.released_w = m.released_w(item.cell); // (Stage 319)
+			v.plume_w = m.edge_w(item.spirit.plume, item.cell);
 		}
 		std::map<int32_t, int64_t> held;
 		double kelvin = 0.0;
@@ -856,6 +889,136 @@ auto Lab::Impl::bubbles_into(const Item &item, double kelvin, ItemView &v) const
 	}
 }
 
+// (Stage 369, GAME_SPEC §11 Steam over a mouth) what an open mouth sends out into the room, a second: each gas by the
+// step's own law at the mouth (Simulation::exchange_gases: by diffusion and by buoyancy, D c G + c_q Q, times its
+// fractions' difference, the rate the step's relaxation starts at) and what the last step's settling drove out (the
+// vessel's gas, as it is mixed); the liquids' vapours among them, the heat they carry over the room's, and how much
+// lighter they are than as much of the room's air. Derived from the state: a load draws the same steam
+auto Lab::Impl::cloud_into(const Item &x, ItemView &v) const -> void {
+	v.cloud = cloud::Source{};
+	if (x.kind != Kind::Vessel || x.burst || x.mouth.index < 0 || x.glassware.empty() || x.cell.index < 0) {
+		return;
+	}
+	const Edge &e = world().edges()[static_cast<size_t>(x.mouth.index)];
+	if (!e.open || e.conduit.count > 0 || (e.a != air && e.b != air) || (e.a != x.cell && e.b != x.cell)) {
+		return; // (shut, a nozzle, or a mouth on anything but the room)
+	}
+	const glass::Vessel *g = glass::find(x.glassware, x.nominal_ml);
+	if (g == nullptr) {
+		return;
+	}
+	const chem::SpeciesTable &t = table();
+	const CellState &in = world().snapshot_cell(x.cell), &out = world().snapshot_cell(air);
+	const double tin = kelvin(x.cell), tout = kelvin(air);
+	double na = 0.0, nb = 0.0, m_in = 0.0, m_out = 0.0, cp_out = 0.0, cp_in = 0.0;
+	for (size_t s = 0; s < in.amount.size(); ++s) {
+		const chem::SpeciesDef &d = t.species(SpeciesId{ static_cast<int32_t>(s) });
+		if (d.phase == Phase::Gas) {
+			const double mass = static_cast<double>(t.molar_mass_ug(SpeciesId{ static_cast<int32_t>(s) })) * 1e-9; // kg/mol
+			na += static_cast<double>(in.amount[s]) * MOL_PER_QUANTUM;
+			nb += static_cast<double>(out.amount[s]) * MOL_PER_QUANTUM;
+			m_in += static_cast<double>(in.amount[s]) * MOL_PER_QUANTUM * mass;
+			m_out += static_cast<double>(out.amount[s]) * MOL_PER_QUANTUM * mass;
+			cp_out += static_cast<double>(out.amount[s]) * MOL_PER_QUANTUM * d.cp;
+			cp_in += static_cast<double>(in.amount[s]) * MOL_PER_QUANTUM * d.cp;
+		}
+	}
+	if (!(na > 0.0) || !(nb > 0.0) || !(tin > 0.0) || !(tout > 0.0)) {
+		return;
+	}
+	const double mean_k = 0.5 * (tin + tout), c = chem::P_ATMOSPHERE / (chem::GAS_CONSTANT * mean_k);
+	const double pa_in = pressure_pa(x), pa_out = world().room_pressure();
+	const double c_q = 0.5 * ((pa_in > 0.0 ? pa_in : pa_out) + pa_out) / (chem::GAS_CONSTANT * mean_k);
+	// what settling drove out, mol/s of the vessel's gas as it is mixed
+	double settled = 0.0;
+	const StepFlows &flows = sim->flows();
+	const size_t slot = static_cast<size_t>(x.mouth.index) * PROCESSES + static_cast<size_t>(Process::Settle);
+	if (slot < flows.grams.size() && sim->flows_seconds() > 0.0 && m_in > 0.0) {
+		const double out_g = (e.a == x.cell ? 1.0 : -1.0) * flows.grams[slot];
+		settled = std::max(out_g, 0.0) * 1e-3 / sim->flows_seconds() / (m_in / na);
+	}
+	cloud::Source &src = v.cloud;
+	src.mouth_m = 0.01 * g->mouth();
+	if (x.holds >= 0 && items[static_cast<size_t>(x.holds)].kind == Kind::Stopper && items[static_cast<size_t>(x.holds)].bore_mm > 0.0) {
+		src.mouth_m = 0.5e-3 * items[static_cast<size_t>(x.holds)].bore_mm; // (through its stopper's bore)
+	}
+	src.mouth_k = tin;
+	src.room_k = tout;
+	src.pressure_pa = pa_out;
+	src.air_kg_m3 = gas_density(air);
+	src.air_cp = m_out > 0.0 ? cp_out / m_out : src.air_cp;
+	const double air_molar = m_out / nb;
+	// (Stage 382) the buoyant exchange: as many moles out at the vessel's gas as come in at the room's, so its heat over
+	// the room's and its lightness are its whole gas's (the room's air it carries out warm rises too; counted by the
+	// gases it sends out on net alone, a flask of iodine's heavy vapour sank)
+	const double swapped = c_q * e.convection;
+	src.sensible_w += swapped * (cp_in / na) * (tin - tout);
+	src.light_kg_s += swapped * (air_molar - m_in / na);
+	// (GAME_SPEC §11, "The heat it rises by") the heater under it: what its burning's gas carries past the vessel joins
+	// the plume, its heat, its gas and the water it made
+	const int self = static_cast<int>(&x - items.data());
+	for (const Item &burner : items) {
+		if (burner.kind != Kind::Burner || burner.under != self) {
+			continue;
+		}
+		if (burner.spirit.on) {
+			if (!spirit_lit(burner)) {
+				continue;
+			}
+			// ethanol burnt with the air it takes: C2H5OH + 3 O2 (+ 11.28 N2) -> 2 CO2 + 3 H2O (+ 11.28 N2)
+			const double mol_s = spirit_heat_j_mol() > 0.0 ? released_w(burner.cell) / spirit_heat_j_mol() : 0.0;
+			src.heater_w += std::max(edge_w(burner.spirit.plume, burner.cell), 0.0);
+			src.heater_mol_s += 16.28 * mol_s;
+			src.heater_water_mol_s += 3.0 * mol_s;
+		} else {
+			// methane burnt with the air it takes: CH4 + 2 O2 (+ 7.52 N2) -> CO2 + 2 H2O (+ 7.52 N2)
+			const shimmer::Heat heat = shimmer::bunsen_heat(burner.valve, t, vessel_w(burner));
+			const double j_mol = -(t.species(builtin::carbon_dioxide).hf + 2.0 * t.species(builtin::steam).hf - shimmer::constants().methane_hf_j_mol - 2.0 * t.species(builtin::oxygen).hf);
+			const double mol_s = j_mol > 0.0 ? heat.released_w / j_mol : 0.0;
+			src.heater_w += heat.plume_w;
+			src.heater_mol_s += 10.52 * mol_s;
+			src.heater_water_mol_s += 2.0 * mol_s;
+		}
+	}
+	for (size_t s = 0; s < in.amount.size(); ++s) {
+		const SpeciesId id{ static_cast<int32_t>(s) };
+		const chem::SpeciesDef &d = t.species(id);
+		if (d.phase != Phase::Gas || (in.amount[s] == 0 && out.amount[s] == 0)) {
+			continue;
+		}
+		const double xa = static_cast<double>(in.amount[s]) * MOL_PER_QUANTUM / na, xb = static_cast<double>(out.amount[s]) * MOL_PER_QUANTUM / nb;
+		const double diffusion = e.exchange > 0.0 ? chem::gas_diffusion(t, id, mean_k) : 0.0;
+		const double mol_s = ((diffusion > 0.0 ? diffusion * c * e.exchange : 0.0) + c_q * e.convection) * (xa - xb) + settled * xa;
+		if (!(mol_s > 0.0)) {
+			continue;
+		}
+		const double mass = static_cast<double>(t.molar_mass_ug(id)) * 1e-9;
+		// (Stage 382) its heat and lightness by diffusion and settling; the buoyant exchange's are its whole gas's, below
+		const double own = std::max(mol_s - c_q * e.convection * (xa - xb), 0.0);
+		src.sensible_w += own * d.cp * (tin - tout);
+		src.light_kg_s += own * (air_molar - mass);
+		src.gases.push_back(cloud::Source::Gas{ id.index, mol_s, xa, xb });
+		// a liquid's vapour: the table's liquid of the same atoms
+		for (size_t l = 0; l < in.amount.size(); ++l) {
+			const chem::SpeciesDef &liquid = t.species(SpeciesId{ static_cast<int32_t>(l) });
+			if (liquid.phase == Phase::Liquid && !liquid.wall && liquid.has_thermo && d.has_thermo && liquid.atoms == d.atoms && liquid.molar_volume > 0.0) {
+				cloud::Vapour vapour;
+				vapour.mol_s = mol_s;
+				vapour.x_mouth = xa;
+				vapour.x_room = xb;
+				vapour.dh = d.hf - liquid.hf;
+				vapour.ds = d.s0 - liquid.s0;
+				vapour.dcp = d.cp - liquid.cp;
+				vapour.molar_kg = mass;
+				vapour.liquid_kg_m3 = mass / liquid.molar_volume;
+				vapour.water = id == builtin::steam;
+				src.vapours.push_back(vapour);
+				break;
+			}
+		}
+	}
+}
+
 auto Lab::Impl::pressure_pa(const Item &x) const -> double {
 	if (x.kind == Kind::Burner || x.cell.index < 0) {
 		return world().room_pressure();
@@ -886,8 +1049,11 @@ auto Lab::Impl::fit_piston(const Item &x, bool held, double target, double most)
 	}
 	Piston p;
 	p.area = g->plunger_area() * 1e-4;
-	p.friction = g->plunger_friction;
-	p.drag = g->plunger_drag;
+	// (Stage 402, W1 off) a frictionless plunger, its drag a thousandth: its losses at a hand's pace some 1e-4 of the
+	// compression's work (a drag of none the closure could not solve: a free plunger's speed is its force over it)
+	const bool losses = knob_on(x, knobs::Knob::PistonLosses);
+	p.friction = losses ? g->plunger_friction : 0.0;
+	p.drag = losses ? g->plunger_drag : g->plunger_drag * 1e-3;
 	p.least = g->volume_below(g->plunger_least) * 1e-6;
 	p.most = g->volume_below(g->plunger_most) * 1e-6;
 	p.held = held;

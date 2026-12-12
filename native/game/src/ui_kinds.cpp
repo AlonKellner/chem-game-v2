@@ -74,9 +74,10 @@ void body_meter(Ui::Impl &ui, const KindBody &b) {
 void readout_meter(Ui::Impl &ui, const KindReadout &o) {
 	const auto &[row, y, v, showing] = o;
 	// (Stage 110) what it reads, and what its leads are clipped to
-	row(v.place != "bench" ? "off: put it on the bench to read" : v.volts ? text_of("reads %.3f V", *v.volts) : "a lead off: it reads nothing", v.volts ? INK : DIM, 18);
+	// (Stage 405, I1b off: two places more)
+	row(v.place != "bench" ? "off: put it on the bench to read" : v.volts ? text_of(v.read_exact ? "reads %.5f V" : "reads %.3f V", *v.volts) : "a lead off: it reads nothing", v.volts ? INK : DIM, 18);
 	if (v.amps) {
-		row(text_of("on its mA input: %.2f mA", 1000.0 * *v.amps), INK, 18); // (Stage 151)
+		row(text_of(v.read_exact ? "on its mA input: %.4f mA" : "on its mA input: %.2f mA", 1000.0 * *v.amps), INK, 18); // (Stage 151)
 	}
 	for (const char *end : { "com", "v", "a" }) {
 		std::string led;
@@ -209,7 +210,7 @@ void readout_supply(Ui::Impl &ui, const KindReadout &o) {
 		y += 42;
 		row(ui.supply_text.empty() ? "type a number, then set volts or set amps" : "typed: " + ui.supply_text, ui.supply_text.empty() ? DIM : INK, 15);
 	}
-	row(v.place != "bench" ? "off: put it on the bench" : text_of("reads %.2f V, ", v.volts ? *v.volts : 0.0) + text_of("%.3f A", v.amps ? *v.amps : 0.0), INK, 18);
+	row(v.place != "bench" ? "off: put it on the bench" : text_of(v.read_exact ? "reads %.4f V, " : "reads %.2f V, ", v.volts ? *v.volts : 0.0) + text_of(v.read_exact ? "%.5f A" : "%.3f A", v.amps ? *v.amps : 0.0), INK, 18);
 	row(text_of("set to %.2f V, ", v.set_volts) + text_of("its current held under %.3f A", v.set_amps), DIM, 15);
 	for (const char *end : { "pos", "neg" }) {
 		std::string led;
@@ -423,7 +424,9 @@ void readout_balance(Ui::Impl &ui, const KindReadout &o) {
 		y += 42;
 	}
 	const instruments::Balance *model = instruments::balance(v.model);
-	const std::string says = model != nullptr ? instruments::display_text(*model, v.display_g, v.overload) : std::string();
+	instruments::Balance finer = model != nullptr ? *model : instruments::Balance{};
+	finer.readability_g *= v.read_exact ? 0.01 : 1.0; // (Stage 405, I1b off: two places more than its display's)
+	const std::string says = model != nullptr ? instruments::display_text(finer, v.display_g, v.overload) : std::string();
 	row(says.empty() ? "off: put it on the bench to weigh" : v.overload ? text_of("OL: past its %.0f g", v.capacity_g) : "reads " + says, v.overload ? WARN : INK, 18);
 	row(v.under >= 0 ? "on its pan: " + ui.view.items[static_cast<size_t>(v.under)].id : "set a vessel on its pan to weigh it", DIM, 15);
 	std::string name = v.model;
@@ -473,7 +476,7 @@ void readout_spectro(Ui::Impl &ui, const KindReadout &o) {
 	const auto &[row, y, v, showing] = o;
 	// (Stage 55) what it reads, against what blank, what is in its well
 	const bool on = v.place == "bench" || v.place == "under";
-	row(!on ? "off: put it on the bench to read" : !v.blanked ? "no blank yet: a cuvette of the solvent in its well, then blank" : v.overload ? "OL: past its range of absorbance" : text_of("absorbance %.3f", *v.absorbance),
+	row(!on ? "off: put it on the bench to read" : !v.blanked ? "no blank yet: a cuvette of the solvent in its well, then blank" : v.overload ? "OL: past its range of absorbance" : text_of(v.read_exact ? "absorbance %.5f" : "absorbance %.3f", *v.absorbance),
 		on && v.blanked && !v.overload ? INK : DIM, 18);
 	if (v.blanked && v.blank_nm != v.nm) {
 		row(text_of("blanked at %.0f nm, set to ", v.blank_nm) + text_of("%.0f nm: blank again", v.nm), WARN, 15);
@@ -490,6 +493,40 @@ void readout_spectro(Ui::Impl &ui, const KindReadout &o) {
 	row(text_of("%.0f to ", model.first_nm) + text_of("%.0f nm,", model.last_nm) + text_of(" band %.0f nm,", model.band_nm) + text_of(" stray light %g%%", 100.0 * model.stray), DIM, 14);
 }
 
+// ------------------------------------------------------------- a rack (Stage 423)
+
+// (Stage 423, GAME_SPEC §13 rack) a test-tube rack of steel wire, 20.4 by 6.8 cm (six places a square each, two squares
+// tall): its two ends, a rail along its top ring and one halfway, in front of what stands in it, its foot's rail; at
+// 11.75 pixels a centimetre, as every instrument's
+constexpr float RACK_W = 240, RACK_H = 80;
+
+void body_rack(Ui::Impl &, const KindBody &b) {
+	const auto &[thing, bar, bodies, who, v, r, ks, in_hand, index] = b;
+	const instruments::Rack rack = instruments::rack();
+	const float s = r.w / RACK_W, wire = static_cast<float>(rack.wire_mm) * 1.175f * s;
+	const float front = -0.5f * static_cast<float>(rack.hole_mm) * 1.175f * s - wire; // (pixels nearer the eye: before its tubes' axes)
+	for (const float x : { r.x + 0.5f * wire, r.x + r.w - 0.5f * wire }) {
+		bar(who, x < r.cx() ? "left" : "right", x, r.y, x, r.y + r.h, wire, "burner_metal", in_hand);
+	}
+	bar(who, "foot", r.x, r.y + r.h - 0.5f * wire, r.x + r.w, r.y + r.h - 0.5f * wire, wire, "burner_metal", in_hand);
+	for (const auto &[role, y] : { std::pair<const char *, float>{ "top", r.y + 0.5f * wire }, std::pair<const char *, float>{ "middle", r.y + 0.45f * r.h } }) {
+		bar(who, role, r.x, y, r.x + r.w, y, wire, "burner_metal", in_hand);
+		bodies.back().depth = front;
+	}
+}
+
+void readout_rack(Ui::Impl &ui, const KindReadout &o) {
+	const auto &[row, y, v, showing] = o;
+	// (Stage 423) each place and what stands in it
+	bool any = false;
+	for (size_t p = 0; p < v.places.size(); ++p) {
+		const int held = v.places[p];
+		any = any || held >= 0;
+		row(text_of("place %.0f: ", static_cast<double>(p + 1)) + (held >= 0 ? ui.view.items[static_cast<size_t>(held)].id : std::string("free")), held >= 0 ? INK : DIM, 15);
+	}
+	row(any ? "carry a tube off it to take it out; carry the rack and they go with it" : "carry a tube onto it to stand it in the place under it", DIM, 14);
+}
+
 // the kinds' screen entries, in their lab entries' order
 const UiKind KINDS[] = {
 	{ .name = "viewer", .w = VIEWER_W, .h = VIEWER_H, .body = body_viewer, .readout = readout_viewer, .screen = viewer_screen, .bare = true },
@@ -502,6 +539,7 @@ const UiKind KINDS[] = {
 	{ .name = "supply", .w = SUPPLY_W, .h = SUPPLY_H, .jacks = jacks_supply, .body = body_supply, .readout = readout_supply },
 	{ .name = "led", .w = LED_W, .h = LED_H, .jacks = jacks_led, .body = body_led, .readout = readout_led },
 	{ .name = "resistor", .w = RESISTOR_W, .h = RESISTOR_H, .jacks = jacks_resistor, .body = body_resistor, .readout = readout_resistor },
+	{ .name = "rack", .w = RACK_W, .h = RACK_H, .body = body_rack, .readout = readout_rack }, // (Stage 423)
 };
 
 } // namespace

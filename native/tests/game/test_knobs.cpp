@@ -34,10 +34,13 @@ std::string bench(const std::string &bench_extra = "", const std::string &hot_ex
 }
 
 // every knob set, at `on`
-std::string all_knobs(bool on) {
+// every knob at `on` (an item's: the process's alone, Stage 362: the model's are the bench's)
+std::string all_knobs(bool on, bool item = false) {
 	json k = json::object();
 	for (const char *id : lab::knobs::KNOB_IDS) {
-		k[id] = on;
+		if (!item || !lab::knobs::is_model(id)) {
+			k[id] = on;
+		}
 	}
 	return k.dump();
 }
@@ -121,8 +124,14 @@ TEST_CASE("knobs: data/knobs.json is the knobs the lab acts on, in its order, ea
 		CHECK_FALSE(c[k].code.empty());
 		CHECK_FALSE(c[k].label.empty());
 		CHECK_FALSE(c[k].off.empty());
-		CHECK(c[k].kind == "process");
-		CHECK(c[k].when == "anytime");
+		const bool model = c[k].code.front() == 'S' || c[k].code.front() == 'V';
+		const bool reading = c[k].code.front() == 'I';
+		// (Stage 362: the model's, S; Stage 370: V; Stage 402: S5 a process of the model's group, a vessel's; Stage 405:
+		// the readings' own, I, what is read)
+		CHECK(c[k].kind == (reading ? "observation" : model && c[k].acts_on == "world" ? "model" : "process"));
+		CHECK((lab::knobs::group_of(c[k]) == "model") == model);
+		CHECK((lab::knobs::group_of(c[k]) == "readings") == reading);
+		CHECK((c[k].when == "anytime" || (model && c[k].when == "warns"))); // (Stage 370: a switch warned of, never refused)
 		CHECK(lab::knobs::find(c[k].id) == &c[k]);
 	}
 	CHECK(lab::knobs::find("loss.nowhere") == nullptr);
@@ -147,14 +156,19 @@ TEST_CASE("knobs: a bench's or an item's knob of no such id, or not on or off, i
 TEST_CASE("knobs: every knob set on, the bench's and an item's, from the bench or by the command, and one set off and on again before a step, is a lab with none: saved and digested as before (Stage 269)") {
 	const std::string on = all_knobs(true);
 	auto none = open(bench());
-	auto set = open(bench(R"("knobs": )" + on + ",", R"(, "knobs": )" + on));
+	auto set = open(bench(R"("knobs": )" + on + ",", R"(, "knobs": )" + all_knobs(true, true)));
 	auto toggled = open(bench());
 	for (const char *id : lab::knobs::KNOB_IDS) {
+		const bool model = lab::knobs::is_model(id); // (Stage 362: the bench's alone)
 		ok(*set, json{ { "do", "knob" }, { "id", id }, { "on", true } }.dump());
-		ok(*set, json{ { "do", "knob" }, { "id", id }, { "on", true }, { "item", "cold" } }.dump());
+		if (!model) {
+			ok(*set, json{ { "do", "knob" }, { "id", id }, { "on", true }, { "item", "cold" } }.dump());
+		}
 		ok(*toggled, json{ { "do", "knob" }, { "id", id }, { "on", false } }.dump());
-		ok(*toggled, json{ { "do", "knob" }, { "id", id }, { "on", false }, { "item", "hot" } }.dump());
-		ok(*toggled, json{ { "do", "knob" }, { "id", id }, { "on", true }, { "item", "hot" } }.dump());
+		if (!model) {
+			ok(*toggled, json{ { "do", "knob" }, { "id", id }, { "on", false }, { "item", "hot" } }.dump());
+			ok(*toggled, json{ { "do", "knob" }, { "id", id }, { "on", true }, { "item", "hot" } }.dump());
+		}
 		ok(*toggled, json{ { "do", "knob" }, { "id", id }, { "on", true } }.dump());
 	}
 	CHECK(none->save().find("\"knobs\"") == std::string::npos);

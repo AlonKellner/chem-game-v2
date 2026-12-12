@@ -3,13 +3,15 @@
 // draws it where its fall has brought it.
 #pragma once
 
+#include "chem/quantity.hpp"
+
 namespace lab::glass {
 struct Vessel;
 }
 
 namespace lab::stream {
 
-inline constexpr double GRAVITY = 980.665; // cm/s^2, standard
+inline constexpr double GRAVITY = 100.0 * chem::STANDARD_GRAVITY; // cm/s^2, standard (Stage 420: one constant; 980.665 to its bit)
 
 // Where a stream leaves and the way it goes (cm, radians). Its section there is an ellipse, `a0` into the depth and
 // `b0` across; its speed there is that of a fall through `head` (v^2 = 2 g head). Its path, from the place it leaves:

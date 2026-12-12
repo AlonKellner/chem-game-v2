@@ -240,7 +240,7 @@ auto Ui::Impl::inspector_layout() const -> std::vector<InspectWidget> {
 	const auto knob_tabs = [&](const std::string &prefix, float at) {
 		for (size_t g = 0; g <= knobs::KNOB_GROUPS; ++g) { // (Stage 271: and the presets' after them)
 			const char *id = g < knobs::KNOB_GROUPS ? knobs::GROUP_IDS[g] : knobs::PRESETS_TAB;
-			pressable(prefix + id, Rect{ x + 16 + 98 * static_cast<float>(g), at, 94, 30 }, id, knob_group == id);
+			pressable(prefix + id, Rect{ x + 16 + 72 * static_cast<float>(g), at, 68, 30 }, id, knob_group == id); // (Stage 362: six; Stage 405: seven)
 		}
 	};
 	// (Stage 271) the presets' rows, while their tab is shown: each set (all its knobs off in `knobs_of`) or not
@@ -290,23 +290,36 @@ auto Ui::Impl::inspector_layout() const -> std::vector<InspectWidget> {
 			field("inspect:bench:limit:speed_most", Rect{ x + 200, y, 304, 32 }, v.empty() ? "no limit" : v, v);
 		}
 		// (Stage 269, GAME_SPEC §13.19) its knobs: each phenomenon on, or off as its ideal limit
-		y += 62;
-		text_at(x + 16, y, "knobs: each on, or off as its ideal limit", INK, 16);
-		y += 14;
+		y += 46;
+		// (Stage 360, GAME_SPEC §13.19) the knobs of: the bench, or one of its areas (its own over the bench's)
+		const int scope = scope_shown();
+		const json *area = scope >= 0 && file.contains("areas") && file.at("areas").is_array() && scope < static_cast<int>(file.at("areas").size())
+			? &file.at("areas").at(static_cast<size_t>(scope))
+			: nullptr;
+		text_at(x + 16, y + 22, "knobs of", INK, 16);
+		pressable("inspect:bench:scope", Rect{ x + 100, y, 150, 32 }, area == nullptr ? std::string("the bench") : "area " + std::to_string(scope + 1) + " of " + std::to_string(file.at("areas").size()), area != nullptr);
+		pressable("inspect:bench:scope:new", Rect{ x + 256, y, 120, 32 }, "+ an area", brushing);
+		if (area != nullptr) {
+			pressable("inspect:bench:scope:remove", Rect{ x + 382, y, 122, 32 }, "remove");
+		}
+		y += 44;
 		knob_tabs("inspect:bench:knobs:", y); // (Stage 270: a group at a time)
 		y += 42;
-		preset_rows("inspect:bench:preset:", y, [&](const std::string &k) {
-			const json v = knob_in(file, k);
+		// a knob as the scope has it: the area's own, else the bench's
+		const auto off_in = [&](const std::string &k) {
+			const json v = area != nullptr && knob_in(*area, k).is_boolean() ? knob_in(*area, k) : knob_in(file, k);
 			return v.is_boolean() && !v.get<bool>();
-		});
+		};
+		// (Stage 362) an area's preset leaves the model's knobs to the bench: all its own off is all off
+		preset_rows("inspect:bench:preset:", y, [&](const std::string &k) { return (area != nullptr && knobs::is_model(k)) || off_in(k); });
 		for (const knobs::Def &d : knobs::catalogue()) {
 			if (!knob_shown(d)) {
 				continue;
 			}
-			const json k = knob_in(file, d.id);
-			const bool on = !k.is_boolean() || k.get<bool>();
+			const bool on = !off_in(d.id);
+			const bool its = area == nullptr || knob_in(*area, d.id).is_boolean();
 			text_at(x + 16, y + 22, d.label, INK, 15);
-			pressable("inspect:bench:knob:" + d.id, Rect{ x + 330, y, 174, 32 }, on ? "on" : "off: ideal", !on);
+			pressable("inspect:bench:knob:" + d.id, Rect{ x + 330, y, 174, 32 }, std::string(on ? "on" : "off: ideal") + (its ? "" : " (bench)"), !on);
 			y += 38;
 		}
 		return out;
@@ -341,11 +354,14 @@ auto Ui::Impl::inspector_layout() const -> std::vector<InspectWidget> {
 		knob_tabs("inspect:knobs:", y); // (Stage 270: a group at a time)
 		y += 42;
 		preset_rows("inspect:preset:", y, [&](const std::string &k) {
-			const json v = knob_in(spec, k);
+			const json v = knobs::is_model(k) ? knob_in(author.file, k) : knob_in(spec, k); // (Stage 362: the model's, the bench's)
 			return v.is_boolean() && !v.get<bool>();
 		});
+		if (knob_group == knobs::GROUP_IDS[4]) { // (Stage 362) the model's: the bench's alone
+			text_at(x + 16, y + 22, "the model's knobs are the whole bench's: set them on the bench", DIM, 14);
+		}
 		for (const knobs::Def &d : knobs::catalogue()) {
-			if (!knob_shown(d)) {
+			if (!knob_shown(d) || knobs::is_model(d)) {
 				continue;
 			}
 			const json own = knob_in(spec, d.id), bench_k = knob_in(author.file, d.id);
@@ -523,18 +539,95 @@ auto Ui::Impl::inspect_button(const std::string &name) -> bool {
 	}
 	// (Stage 271) a preset: each of its knobs off (the bench's, or the item's own), or, all off already, each as it was
 	// before (the bench's left out; the item's as the bench)
+	// (Stage 360) the knobs' scope: the bench's, then each area's in turn; a new area by the brush; the area taken away
+	if (name == "inspect:bench:scope") {
+		const int n = static_cast<int>(areas_now().size());
+		knob_scope = n == 0 ? -1 : scope_shown() + 1 >= n ? -1 : scope_shown() + 1;
+		return true;
+	}
+	if (name == "inspect:bench:scope:new") {
+		start_brush();
+		return true;
+	}
+	if (name == "inspect:bench:scope:remove") {
+		remove_area();
+		return true;
+	}
+	// (Stage 360) the scope's area's knobs (the bench's rows, where the scope is an area): the file's areas[N]
+	const int scope = part.size() >= 3 && part[1] == "bench" ? scope_shown() : -1;
+	const auto area_edit = [&](const std::function<bool(json &area, const json &file)> &change) {
+		return file_edit([&](json &file, std::string &) {
+			if (!file.contains("areas") || !file.at("areas").is_array() || scope >= static_cast<int>(file.at("areas").size())) {
+				return false;
+			}
+			const json whole = file;
+			return change(file["areas"][static_cast<size_t>(scope)], whole);
+		});
+	};
+	// an area's knob set off, or on: on over nothing off (the bench's, another area's) is none, as the lab keeps it
+	const auto area_flip = [scope](json &area, const json &file, const std::string &id, bool off) {
+		json k = area.contains("knobs") && area.at("knobs").is_object() ? area.at("knobs") : json::object();
+		const json bench_k = knob_in(file, id);
+		bool under = bench_k.is_boolean() && !bench_k.get<bool>();
+		for (size_t a = 0; a < file.at("areas").size(); ++a) {
+			const json other = knob_in(file.at("areas").at(a), id);
+			under = under || (static_cast<int>(a) != scope && other.is_boolean() && !other.get<bool>());
+		}
+		if (!off && !under) {
+			k.erase(id);
+		} else {
+			k[id] = !off;
+		}
+		if (k.empty()) {
+			area.erase("knobs");
+		} else {
+			area["knobs"] = k;
+		}
+	};
+	if (scope >= 0 && part.size() == 4 && part[2] == "knob" && !knobs::is_model(part[3])) { // (Stage 362: the model's, the bench's)
+		const std::string id = part[3];
+		return area_edit([&](json &area, const json &file) {
+			const json own = knob_in(area, id), bench_k = knob_in(file, id);
+			const bool on = own.is_boolean() ? own.get<bool>() : !bench_k.is_boolean() || bench_k.get<bool>();
+			area_flip(area, file, id, on);
+			return true;
+		});
+	}
+	if (scope >= 0 && part.size() == 4 && part[2] == "preset") {
+		const knobs::Preset *p = knobs::find_preset(part[3]);
+		if (p == nullptr) {
+			return false;
+		}
+		return area_edit([&](json &area, const json &file) {
+			bool all_off = true;
+			for (const std::string &id : p->off) {
+				const json own = knob_in(area, id), bench_k = knob_in(file, id);
+				all_off = all_off && (knobs::is_model(id) || !(own.is_boolean() ? own.get<bool>() : !bench_k.is_boolean() || bench_k.get<bool>()));
+			}
+			for (const std::string &id : p->off) {
+				if (!knobs::is_model(id)) { // (Stage 362) the model's left to the bench
+					area_flip(area, file, id, !all_off);
+				}
+			}
+			return true;
+		});
+	}
 	if (part.size() >= 3 && part[part.size() - 2] == "preset" && (part.size() == 3 || part[1] == "bench")) {
 		const knobs::Preset *p = knobs::find_preset(part.back());
 		if (p == nullptr) {
 			return false;
 		}
+		const bool item_s = part[1] != "bench"; // (Stage 362) an item's preset leaves the model's knobs to the bench
 		const auto toggle = [&](json &target) {
 			json k = target.contains("knobs") && target.at("knobs").is_object() ? target.at("knobs") : json::object();
 			bool all_off = true;
 			for (const std::string &id : p->off) {
-				all_off = all_off && k.contains(id) && k.at(id).is_boolean() && !k.at(id).get<bool>();
+				all_off = all_off && ((item_s && knobs::is_model(id)) || (k.contains(id) && k.at(id).is_boolean() && !k.at(id).get<bool>()));
 			}
 			for (const std::string &id : p->off) {
+				if (item_s && knobs::is_model(id)) {
+					continue;
+				}
 				if (all_off) {
 					k.erase(id);
 				} else {
@@ -577,6 +670,9 @@ auto Ui::Impl::inspect_button(const std::string &name) -> bool {
 	}
 	if (part.size() == 3 && part[1] == "knob") {
 		const std::string id = part[2];
+		if (knobs::is_model(id)) {
+			return false; // (Stage 362) the model's knobs are the bench's alone
+		}
 		const json bench_k = knob_in(author.file, id);
 		const bool bench_on = !bench_k.is_boolean() || bench_k.get<bool>();
 		return inspect_edit([&](json &spec, std::string &) {

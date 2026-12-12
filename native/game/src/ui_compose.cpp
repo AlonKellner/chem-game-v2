@@ -2,6 +2,9 @@
 #include "lab/drops.hpp"
 #include "chem/math.hpp"
 #include "lab/rivulet.hpp"
+#include "lab/shimmer.hpp"
+#include "lab/tables.hpp"
+#include "lab/optics_print.hpp"
 #include "ui_kinds.hpp"
 #include <cstdlib>
 #include <algorithm>
@@ -206,7 +209,7 @@ auto Ui::Impl::compose() -> void {
 	// emitters, its soot by heat (Kirchhoff's: it darkens what is behind it as it glows); its hot gas the mantle's
 	// long-wave, its soot the soot's. Each channel at its look's light. Its mantle's body is the one returned.
 	// (Stage 320, GAME_SPEC §12.5 "Under a floor") under what stands over it, its field at that gap, its box's top there
-	const auto flame_bodies = [&](const std::string &who, const ItemView &v, const Rect &r, bool in_hand, double gap) -> size_t {
+	const auto flame_bodies = [&](const std::string &who, const ItemView &v, const Rect &r, bool in_hand, double gap, double over_m) -> size_t {
 		const flame_field::Look &look = flame_field::look(flame_kind(v));
 		FlameField &held = flame_fields[v.id];
 		const double param = flame_param(v);
@@ -255,6 +258,14 @@ auto Ui::Impl::compose() -> void {
 			return k;
 		};
 		const size_t mantle = body("flame", flame_field::MANTLE, flame_field::HOT, "flame_blue");
+		{
+			// (Stage 319, GAME_SPEC §12.5 Heat shimmer) what its shimmer is drawn by, on its first body: the heat its gas
+			// carries to the room's air (a spirit burner's the lab's account; a Bunsen's its gas burnt, less its light and
+			// the vessel's), its plume rising from the vessel over it as wide as it
+			shimmer::Heat heat = v.spirit ? shimmer::Heat{ v.released_w, v.plume_w, 2.0 * flame::spirit().wick_radius, 0.0 } : shimmer::bunsen_heat(v.valve, table_of(v.table), v.vessel_w);
+			heat.vessel_radius_m = gap > 0.0 ? over_m : 0.0;
+			bodies[mantle].shimmer = shimmer::of(held.field, look, view.room_celsius + 273.15, heat).slots();
+		}
 		if (held.field.total(flame_field::SOOT) > 0.0) {
 			body("flame_soot", flame_field::SOOT, flame_field::SOOT, "flame_soot");
 		}
@@ -262,6 +273,51 @@ auto Ui::Impl::compose() -> void {
 			body("flame_inner", flame_field::INNER, -1, nullptr);
 		}
 		return mantle;
+	};
+	// (Stage 369, GAME_SPEC §11 Steam over a mouth) a vessel's steam: the cloud over its mouth from what the mouth sends
+	// out (lab/cloud.hpp), made again only where its key moved (cloud::rounded: a cloud's pixels keep their history while
+	// what is sent moves by less); one Cone over its box, its fog
+	// the haze it turns the room's light back by, its puffs at its mouth's frequency
+	const auto cloud_bodies = [&](const std::string &who, const ItemView &v, const Rect &r, float ks, bool in_hand) {
+		CloudField &held = cloud_fields[v.id];
+		const cloud::Source src = cloud::rounded(v.cloud);
+		const uint64_t h = cloud::key(src);
+		if (held.key != h) {
+			held.cloud = cloud::make(src, std::hash<std::string>{}(v.id));
+			held.key = h;
+			held.moving = false;
+			for (const auto &g : held.cloud.field.wave) {
+				held.moving = held.moving || std::any_of(g.begin(), g.end(), [](float x) { return x != 0.0f; });
+			}
+		}
+		if (held.cloud.empty()) {
+			return;
+		}
+		const float px_m = ks * GLASS_PX_PER_CM * 100.0f;
+		const float wide = static_cast<float>(held.cloud.field.half_width_m) * px_m, high = static_cast<float>(held.cloud.field.height_m) * px_m;
+		const Rect box{ r.cx() - wide, r.y - high, 2.0f * wide, high };
+		const auto field_body = [&](const char *name, int channel, double scale) -> OpticsBody & {
+			OpticsBody &b = bodies[thing(who, name, OpticsBody::Cone, box, 0.0f, nullptr, nullptr, in_hand)];
+			b.field = &held.cloud.field.grid;
+			b.field_hash = held.key;
+			b.field_channel = channel;
+			b.field_lwir = -1;
+			b.field_scale = scale;
+			b.field_wave = held.moving ? &held.cloud.field.wave : nullptr;
+			b.field_hz = held.cloud.hz;
+			b.field_weights[static_cast<size_t>(channel)] = 1.0f;
+			b.field_cloud = true;
+			b.field_foot = held.cloud.foot;
+			return b;
+		};
+		if (held.cloud.fog) {
+			field_body("steam", flame_field::INNER, 1.0).scatter = "fog";
+		}
+		// (Stage 382, GAME_SPEC §11 A coloured gas) its tint: a second body over the same box and field, its channel the
+		// column of what rises, what it takes from the light its set's gas row
+		if (!held.cloud.absorb.empty()) {
+			field_body("vapour", flame_field::MANTLE, held.cloud.absorb_most).field_absorb = &held.cloud.absorb;
+		}
 	};
 	// a signal part's bodies (Stage 22): its face (its kind's colour), a timer's strip of the time left (`left`, a share; under
 	// nought: none), its lamp, its signal port and its sensing port where it has them; (Stage 246) the bench's and the
@@ -307,6 +363,13 @@ auto Ui::Impl::compose() -> void {
 				body.side = side_of(i);
 			}
 			body.vortex = static_cast<float>(v.vortex); // a stirred liquid's (Stage 32)
+			if (const glass::Vessel *g = glass_of(v); g != nullptr && i < supply_base && !in_hand && !body.flipped && body.angle == 0.0f && v.outside_k > 0.0) {
+				// (Stage 380, GAME_SPEC §12.5 Heat shimmer) its outside as a source of heat: its sides' boundary layer and its
+				// plume, from what its rings gave the room's air
+				const double rise = std::min(0.05, 0.25 * g->height);
+				const shimmer::Wall wall{ g->height * 1e-2, g->widest() * 1e-2, g->radius_outside(rise) * 1e-2, g->radius_outside(g->height - rise) * 1e-2, v.outside_k, v.outside_air_w + v.floor_air_w };
+				body.shimmer = shimmer::of_wall(wall, view.room_celsius + 273.15).slots();
+			}
 			if (v.plume_extinction > 0.0 && !v.plume_rod.empty()) { // (Stage 159) its plume about the rod that makes it
 				const int rod = item_index(v.plume_rod);
 				if (rod >= 0 && rod < supply_base) {
@@ -314,6 +377,9 @@ auto Ui::Impl::compose() -> void {
 				}
 			}
 			bodies.push_back(body);
+			if (v.kind == "vessel" && i < supply_base && body.angle == 0.0f && !body.flipped && v.cloud.any()) {
+				cloud_bodies(who, v, r, ks, in_hand); // (Stage 369) its steam
+			}
 			const glass::Vessel *made = glass_of(v);
 			if (v.screwed && made != nullptr && made->syringe) { // (Stage 79) a syringe's nozzle capped, at its foot
 				thing(who, "cap", OpticsBody::Slab, Rect{ r.cx() - 6 * ks, r.y + r.h - 4 * ks, 12 * ks, 9 * ks }, 3.0f * ks, "cap_plastic", nullptr, in_hand);
@@ -332,8 +398,13 @@ auto Ui::Impl::compose() -> void {
 				// (Stage 79) its plunger: a rod of ground glass in its bore from the gas's top up out of the barrel, its
 				// handle across its top
 				const float px_cm = r.h / static_cast<float>(made->height);
-				const float face = plunger_face(r, *made, v.plunger_ml), bore = static_cast<float>(0.5 * made->diameter - made->wall) * 2.0f * px_cm;
-				const Rect handle = handle_of(r, *made, v.plunger_ml);
+				// (Stage 347) drawn where its scale reads to what moves it a 64th of a pixel, as what lies in a vessel is
+				// drawn (Stage 33): riding its gas as it warms (Charles' law), it crept 1/400 of a pixel at every step of the
+				// lab, and every pixel through it was traced again at every step
+				const double grain = 64.0 * static_cast<double>(px_cm) / made->plunger_area();
+				const double ml = grain > 0.0 ? std::round(v.plunger_ml * grain) / grain : v.plunger_ml;
+				const float face = plunger_face(r, *made, ml), bore = static_cast<float>(0.5 * made->diameter - made->wall) * 2.0f * px_cm;
+				const Rect handle = handle_of(r, *made, ml);
 				thing(who, "plunger", OpticsBody::Slab, Rect{ r.cx() - bore / 2 + 0.5f, handle.y + handle.h, bore - 1.0f, face - handle.y - handle.h }, 3.0f * ks, "ground_glass", nullptr, in_hand);
 				thing(who, "handle", OpticsBody::Slab, handle, 3.0f * ks, "ground_glass", nullptr, in_hand);
 			}
@@ -347,9 +418,46 @@ auto Ui::Impl::compose() -> void {
 					const float y = r.y + r.h - static_cast<float>(0.1 + 0.075 * g->height) * px_cm;
 					thing(who, "stopcock", OpticsBody::Slab, Rect{ r.cx() - 2.5f * r.w, y - 3.0f * ks, 5.0f * r.w, 6.0f * ks }, 2.0f * ks, "cap_plastic", nullptr, in_hand);
 				}
-				if (g->mark && v.mark_ml) {
-					const float y = r.y + r.h - static_cast<float>(g->level(*v.mark_ml)) * px_cm, half = static_cast<float>(g->radius_inside(g->level(*v.mark_ml))) * px_cm + 2.0f * ks;
-					bar(who, "mark", r.cx() - half, y, r.cx() + half, y, 1.0f * ks, "lcd_black", in_hand);
+			}
+			if (const glass::Vessel *g = glass_of(v); g != nullptr && !g->marks.empty() && !g->print.ink.empty() && g->height > 0.0) {
+				// (Stage 345, GAME_SPEC §12.3 A vessel's print) its graduations and their numbers, enamel on the outside of its
+				// glass facing the eye, as it stands, is carried or is turned (a mark it is filled to: a ring, at its true volume)
+				OpticsPrint &print = prints[who];
+				// (Stage 401) made once for its piece and scale: at every frame, a burette's fifty marks and their numbers
+				// were most of composing a titration's frame (Stage 345 to 400: redox titration's 0.8 ms to 3 to 4)
+				auto made_cm = print_cm.try_emplace({ g, v.print_scale });
+				if (made_cm.second) {
+					made_cm.first->second = print::strokes(*g, v.print_scale);
+				}
+				const std::vector<print::Stroke> &cm = made_cm.first->second;
+				const double px_cm = static_cast<double>(r.h) / g->height;
+				const bool turn = body.flipped || body.angle != 0.0f;
+				const double a = body.flipped ? M_PI : static_cast<double>(body.angle), c = chem::portable::cos(a), sn = chem::portable::sin(a);
+				const double pivot_x = body.flipped ? static_cast<double>(r.cx()) : static_cast<double>(body.pivot_x), pivot_y = body.flipped ? static_cast<double>(r.cy()) : static_cast<double>(body.pivot_y);
+				const auto seen = [&](double x, double y, float &sx, float &sy) {
+					const double ux = static_cast<double>(r.cx()) + x * px_cm, uy = static_cast<double>(r.y + r.h) - y * px_cm;
+					sx = static_cast<float>(turn ? pivot_x + (ux - pivot_x) * c - (uy - pivot_y) * sn : ux);
+					sy = static_cast<float>(turn ? pivot_y + (ux - pivot_x) * sn + (uy - pivot_y) * c : uy);
+				};
+				print.strokes.clear();
+				float lo_x = 1e30f, lo_y = 1e30f, hi_x = -1e30f, hi_y = -1e30f;
+				for (const print::Stroke &st : cm) {
+					std::array<float, 5> at{};
+					seen(st.x0, st.y0, at[0], at[1]);
+					seen(st.x1, st.y1, at[2], at[3]);
+					at[4] = static_cast<float>(st.half * px_cm);
+					lo_x = std::min({ lo_x, at[0] - at[4], at[2] - at[4] });
+					lo_y = std::min({ lo_y, at[1] - at[4], at[3] - at[4] });
+					hi_x = std::max({ hi_x, at[0] + at[4], at[2] + at[4] });
+					hi_y = std::max({ hi_y, at[1] + at[4], at[3] + at[4] });
+					print.strokes.push_back(at);
+				}
+				print.up_x = static_cast<float>(turn ? sn : 0.0);
+				print.up_y = static_cast<float>(turn ? -c : -1.0);
+				print.hash = std::hash<std::string_view>{}(std::string_view(reinterpret_cast<const char *>(print.strokes.data()), print.strokes.size() * sizeof(std::array<float, 5>)));
+				if (!print.strokes.empty()) {
+					const size_t k = thing(who, "print", OpticsBody::Print, Rect{ lo_x, lo_y, hi_x - lo_x, hi_y - lo_y }, 0.0f, g->print.ink.c_str(), nullptr, in_hand);
+					bodies[k].print = &print;
 				}
 			}
 		} else if (const UiKind *kind = ui_kind(v.kind); kind != nullptr && kind->body != nullptr) {
@@ -390,14 +498,14 @@ auto Ui::Impl::compose() -> void {
 				bar(who, "wick", r.cx(), r.y + 1 * ks, r.cx(), r.y - 4 * ks, 3.0f * ks, "probe_head", in_hand);
 			}
 			if (v.lit) {
-				flame_bodies(who, v, r, in_hand, flame_gap_m(i)); // (Stage 313) its field's (Stage 320: under its floor)
+				flame_bodies(who, v, r, in_hand, flame_gap_m(i), flame_over_m(i)); // (Stage 313) its field's (Stage 320: under its floor)
 			}
 		} else if (v.kind == "burner") {
 			thing(who, "body", OpticsBody::Slab, r, 3.0f * ks, "burner_metal", nullptr, in_hand);
 			if (v.valve > 0.0) {
 				// its flame: from a sooty yellow, barely open, to a blue, wide open (Stage 313: its field's, its mantle the body
 				// its metals glow in)
-				const size_t k = flame_bodies(who, v, r, in_hand, flame_gap_m(i));
+				const size_t k = flame_bodies(who, v, r, in_hand, flame_gap_m(i), flame_over_m(i));
 				if (!v.flame_load.empty()) {
 					// (Stage 82) the metals in it: their light, from their amounts to 5 % (a flame's pixels keep their history
 					// while what fades in it moves by less)
@@ -1193,6 +1301,11 @@ auto Ui::Impl::compose() -> void {
 			// from where its last bit is (leaving still: from within its vessel) to where its first is
 			const double top = leaves_still ? -w.back : drawn_along(exit_of(a), run, run_under, (a.ended_s + ahead), a.falls_s, -1.0);
 			const ItemView::Aloft &oldest = v.aloft[first];
+			// (Stage 353) how long ago a bit of it left, at the frame's clock: landed early (front_s) only where it is its first,
+			// the bit with none ahead of it in the air; one behind another is where the frame's time has it, so the colour
+			// where one layer gives way to the next does not jump to the surface while what poured before it is still
+			// falling below it
+			const auto in_air_s = [&](size_t j) { return j == first ? front_s(v.aloft[j]) : v.aloft[j].began_s + ahead; };
 			const double front = drawn_along(exit_of(oldest), run, run_under, front_s(oldest), oldest.falls_s, -1.0);
 			// its length before it breaks: a lip's from its shoulder's foot, by the thread it is there; a tip's from its tip
 			const double seconds = a.began_s - a.ended_s, ml_s = leaves_still ? (lip ? pours_now(v) : v.inverted ? v.pours_ml_s : v.drains_ml_s) : seconds > 0.0 ? a.ml / seconds : 0.0;
@@ -1213,7 +1326,7 @@ auto Ui::Impl::compose() -> void {
 					along.clear(); // (what left before Stage 208 says not: its vessel's)
 					break;
 				}
-				const double to_cm = w.back + drawn_along(exit_of(bit), run, run_under, front_s(bit), bit.falls_s, -1.0);
+				const double to_cm = w.back + drawn_along(exit_of(bit), run, run_under, in_air_s(j), bit.falls_s, -1.0);
 				if (along.empty() || unlike(along.back().made, *its) > ALIKE) {
 					along.push_back(Along{ to_cm, *its });
 				} else {
@@ -1247,7 +1360,7 @@ auto Ui::Impl::compose() -> void {
 					const ItemView::Aloft &bit = v.aloft[j];
 					const stream::Exit e = exit_of(bit);
 					const double bit_s = bit.began_s - bit.ended_s;
-					const double lo = j == k && leaves_still ? 0.0 : drawn_along(e, run, run_under, (bit.ended_s + ahead), bit.falls_s, -1.0), hi = drawn_along(e, run, run_under, front_s(bit), bit.falls_s, -1.0);
+					const double lo = j == k && leaves_still ? 0.0 : drawn_along(e, run, run_under, (bit.ended_s + ahead), bit.falls_s, -1.0), hi = drawn_along(e, run, run_under, in_air_s(j), bit.falls_s, -1.0);
 					bits.push_back({ 0.5 * (lo + hi), bit_s > 0.0 ? bit.ml / bit_s : 0.0, e.head });
 				}
 				if (leaves_still && !bits.empty()) {
@@ -1824,7 +1937,8 @@ auto Ui::Impl::compose() -> void {
 	room.y = qy(ROOM.y);
 	room.w = ROOM.w * scale;
 	room.h = ROOM.h * scale;
-	room.wall_px *= scale;
+	room.wall_px = wall_px() * scale; // (Stage 319: the bench's depth)
+	room.lwir_px_per_cm = OpticsRoom().wall_px / 20.0 * scale; // (Stage 319: a flame's long-wave at the scale it was calibrated at)
 	room.gap_px *= scale;
 	room.px_per_cm = glass_px_per_cm() * scale; // (Stage 97: a tubing at the glassware's scale; Stage 102: the bench's)
 	room.cube_x = qx(960.0f);
@@ -1919,7 +2033,7 @@ auto Ui::Impl::compose() -> void {
 		room.view_rect[2] = s * VIEWED.w;
 		room.view_rect[3] = s * VIEWED.h;
 		room.panel_pixel = s;
-		room.panel_wall_px = OpticsRoom().wall_px * s;
+		room.panel_wall_px = wall_px() * s;
 		room.panel_gap_px = OpticsRoom().gap_px * s;
 	}
 	// (Stage 61) behind glass the panels are the wall as the bench rules it: its grid continued over them
@@ -1994,6 +2108,7 @@ auto Ui::Impl::compose() -> void {
 		// (Stage 333) and the room past the screen, while zoomed: what a view in motion shows where no view has shown it
 		optics_wall_tiles(scene, zoomed() && !flat ? room_tiles(room, whole) : std::vector<OpticsRoom>{});
 		composed_at = vw;
+		bar_capture(bodies); // (Stage 345) the pour bar's colours, from the scene as made
 	}
 	if (!flat && !(rays_ready && groups_ready)) { // (Stage 349) what may be painted flat over the pass, at the view now
 		flat_bodies = zoomed() ? at_view(bodies) : bodies;

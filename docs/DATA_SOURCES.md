@@ -62,7 +62,7 @@ appendix reproduces the NBS tables (Wagman et al. 1982).
 |---|---|---|---|---|
 | CuSO4·5H2O(s) | −2279.7 | 300.4 | 280 | Atkins. Its ΔGf° there, −1879.7, is not used. Density 2.286 g/cm³: CRC Handbook, 92nd ed., p. 4.62, as cited by Wikipedia |
 | H2SO4(aq) | −909.27 | 20.1 | 138.9 (stand-in) | ΔHf° and S° are Atkins's SO4²⁻(aq) (with H⁺(aq) at zero: the acid fully ionised). **Cp is a stand-in**: Atkins's value for the pure liquid acid, since the game treats the acid as one neutral dissolved species |
-| CuSO4(aq) | −835.990 (fitted) | −51.520 (fitted) | 211.81 (fitted) | **Fitted, not tabulated**, in Stage 19 with the activities of GAME_SPEC §10 (below). Stage 6 fitted −839.382, −10.095 and chose −96.875 for an ideal-dilute neutral solute. For reference, Atkins's ions give Cu²⁺(aq) + SO4²⁻(aq) = −844.50 kJ/mol and −79.5 J/mol·K |
+| CuSO4(aq) | −843.165 (fitted) | −75.626 (fitted) | 15.09 (fitted) | **Fitted, not tabulated**, in Stage 19 with the activities of GAME_SPEC §10 (below), and again in Stage 341 with their temperature terms (Stage 19's: −835.990, −51.520, 211.81). Stage 6 fitted −839.382, −10.095 and chose −96.875 for an ideal-dilute neutral solute. For reference, Atkins's ions give Cu²⁺(aq) + SO4²⁻(aq) = −844.50 kJ/mol and −79.5 J/mol·K |
 
 **The fit of CuSO4(aq) in Stage 6**, replaced in Stage 19. The game treated the dissolved salt as one neutral species in an
 ideal-dilute solution. With the tabulated ionic values that model puts saturation near
@@ -164,13 +164,17 @@ olympiads-xyz-bg.vercel.app (edition not shown). The row is "CuSO4 12.4 14.4 16.
   (as listed by Höffler 2017, Table 12): the transition under the saturated solution is
   **95.9 °C**. Höffler's model puts it at 93.75 °C.
 
-**The fit of CuSO4(aq)**, refitted in Stage 19:
-- Its `Hf`, `S°` and `Cp` are fitted, by least squares in ln m, to make
+**The fit of CuSO4(aq)**, refitted in Stage 19 and again in Stage 341:
+- Its `Hf`, `S°` and `Cp` are fitted, by least squares in ln m (Stage 341: each point's ln K over R T times its own d ln Q / d ln m, 0.90 at 0 °C to 2.22 at 90 °C), to make
   `CuSO4·5H2O(s) ⇌ CuSO4(aq) + 5 H2O(l)` with the activities above reproduce the eleven points
-  from 0 to 90 °C: **−835.990 kJ/mol, −51.520 J/mol·K and 211.81 J/mol·K** (rms 1.49 % in molality).
-- For reference, the ions' sum in NBS is −844.50 kJ/mol and −79.5 J/mol·K.
-- The positive Cp is an effective value. It carries the temperature dependence of the activity
-  coefficients, which the model holds at 25 °C.
+  from 0 to 90 °C.
+- Stage 341, the activities with their temperature terms (Höffler's β′ for the pair, A_φ by Archer and Wang):
+  **−843.165 kJ/mol, −75.626 J/mol·K and 15.09 J/mol·K**. The ions' sum in NBS is −844.50 kJ/mol and −79.5 J/mol·K:
+  with the activity coefficients' own change with temperature, the fit comes to the measured ions within 1 kJ/mol
+  and 3 J/mol·K.
+- Stage 19's, with 25 °C activities at every temperature: −835.990 kJ/mol, −51.520 J/mol·K and 211.81 J/mol·K (rms
+  1.49 % in molality). Its positive Cp was an effective value that carried the activity coefficients' temperature
+  dependence.
 - **Its heats of solution** (Stage 41, `chem_tool study solution_heat`; derived, not fitted, and no new data):
   - CuSO₄(s) → CuSO₄(aq) gives **−64.59 kJ/mol**, so the water warms.
   - CuSO₄·5H₂O(s) → CuSO₄(aq) + 5 H₂O(l) gives **+14.56 kJ/mol**, so the water cools.
@@ -474,7 +478,7 @@ Green nickel sulfate in solution, `nickel_sulfate_aq`: the second coloured liqui
 |---|---|---|---|
 | Ni's atomic weight | 58.693 (abridged; 58.6934(4)) | CIAAW | molar masses |
 | NiSO4 "ai" ΔfH°, S° | −963.2 kJ/mol, −108.8 J/mol·K (ΔfG° −790.3) | NBS 1982, p. 2-167; the sum of Ni²⁺ "ao" (−54.0, −128.9, p. 2-166) and SO₄²⁻ | the cited rows |
-| Its heat capacity | 211.81 J/mol·K, a stand-in | NBS gives none: copper sulfate's (calibrated) | |
+| Its heat capacity | 15.09 J/mol·K, a stand-in (211.81 until Stage 341) | NBS gives none: copper sulfate's (calibrated) | |
 | Pitzer's pair Ni²⁺/SO₄²⁻ | β0 0.1702, β1 2.907, β2 −40.06, Cφ 0.0366, α1 1.4, α2 12 | Pitzer and Mayorga 1974 (LBL-2282, Table I), to 2.5 mol/kg | γ± against the CRC's 0.150, 0.105, 0.063, 0.043 at 0.1, 0.2, 0.5, 1.0 mol/kg, within 5 % |
 | Ni²⁺'s diffusion at infinite dilution | 6.61e-10 m²/s | the CRC (Vanýsek): ½Ni²⁺ λ 49.6, D 0.661e-5 cm²/s, read second-hand (a search snippet); RTλ/zF² gives 6.60e-10 | |
 | Its apparent molar volume | 0.81 cm³/mol | Krumgalz, Pogorelsky and Pitzer 1996 (JPCRD 25, 663), Table 5: V° −15.22 and its Pitzer volume terms, at 1 mol/kg (the game holds one volume; at 0.5 mol/kg the source's is −2.66) | density at 1 mol/kg 1.1504 g/cm³, within 0.3 % |
@@ -710,7 +714,7 @@ standard's capacity rule by `capacity: the standards' own volumes`, and each row
 
 | Kind | Standard | Row used | Rules used |
 |---|---|---|---|
-| Low-form beaker | ISO 3819:1985, *Laboratory glassware — Beakers*, Table "Basic dimensions" (the same figures, heights within 2 mm, in ISO 3819:2015's table as reproduced by Wikipedia's "Beaker (glassware)", citing DIN EN ISO 3819:2015-12) | 50 mL: outside diameter 42, overall height 60, least wall 0.8 mm; 250 mL: 70, 95, 1.1 mm (tolerances ±5 %, §8.2); (Stage 108) 1000 mL: 105 across, at most 148 high, least wall 1.3 mm (ISO 3819:2015's table as Wikipedia's "Beaker (glassware)" reproduces it), taken 145 high as DURAN's 1000 mL low-form beaker to ISO 3819 is sold (105 x 145 mm) | §5: the overflow capacity exceeds the nominal by 10 %, or the nominal level is at least 10 mm under the overflow, whichever is the greater; §7.2: the side "slightly flared near the brim in a smooth and regular curve", the brim's diameter "of the order of 5 to 15 % greater than the diameter of the body", its edge "finished in a plane parallel with that of the base"; §8.3: an external radius at the junction of base and side of 15 to 20 % of the external diameter from 250 mL, at least 5 % below |
+| Low-form beaker | ISO 3819:1985, *Laboratory glassware — Beakers*, Table "Basic dimensions" (the same figures, heights within 2 mm, in ISO 3819:2015's table as reproduced by Wikipedia's "Beaker (glassware)", citing DIN EN ISO 3819:2015-12) | 50 mL: outside diameter 42, overall height 60, least wall 0.8 mm; 250 mL: 70, 95, 1.1 mm (tolerances ±5 %, §8.2); (Stage 108) 1000 mL: 105 across, at most 148 high, least wall 1.3 mm (ISO 3819:2015's table as Wikipedia's "Beaker (glassware)" reproduces it), taken 145 high as DURAN's 1000 mL low-form beaker to ISO 3819 is sold (105 x 145 mm); (Stage 382) 2000 mL: 130 across, at most 188 high, least wall 1.4 mm (the same table, read again 2026-12-10 as Wikipedia's "Beaker (laboratory equipment)", citing ISO 3819:2015-12), taken 185 high, 3 mm under its most as the 1000 mL's is | §5: the overflow capacity exceeds the nominal by 10 %, or the nominal level is at least 10 mm under the overflow, whichever is the greater; §7.2: the side "slightly flared near the brim in a smooth and regular curve", the brim's diameter "of the order of 5 to 15 % greater than the diameter of the body", its edge "finished in a plane parallel with that of the base"; §8.3: an external radius at the junction of base and side of 15 to 20 % of the external diameter from 250 mL, at least 5 % below |
 | Conical flask | ISO 1773:1997, *Laboratory glassware — Narrow-necked boiling flasks*, Table 1 | 250 mL: the body's outside diameter at its widest 85 ± 2, the neck's outside diameter 34 ± 1.5, overall height 145 ± 3, least wall 0.9 mm | §3.2: the nominal capacity is the series value nearest to but not above the real volume to the base of the neck (the series 25, 50, 100, 250, 500 …); §3.4.2: the neck's top "suitably reinforced"; §3.5.2: the neck 1 to 1.25 times its outside diameter long; §3.5.3: the radius where base meets side 15 to 20 % of the greatest outside diameter |
 | Round-bottomed flask (Stage 215) | DWK's DURAN round bottom flask, narrow neck, with beaded rim, "According to DIN ISO 1773": the catalogue's table (Pfaudler NORMAG, *Kapitel 5 Hohlglas*, p. 221, gmmpfaudler.com/file/DURAN-Rundkolben--enghalsig-mit-Boerdelrand.pdf, read 2026-12-05 by eye from the page's picture) | 250 mL, article 21721360: d 85 mm (the body's outside diameter), d1 34 mm (the neck's), h 144 mm; the wall not in the table: ISO 1773 Table 1's least at 250 mL, 0.9 mm (the conical flask's row above: the same body and neck, 145 high) | A sphere to the neck, the neck straight to a beaded rim; standing on its lowest point (a cork ring not modelled). ISO 1773 §3.2's capacity rule (to the neck's base: 250 to 500 mL) holds: `glassware: a round-bottomed flask is DURAN's 250 mL ...` |
 | Screw-neck bottle | ISO 4796-1:2016, *Laboratory glassware — Bottles — Part 1: Screw-neck bottles*, Table 1 | 500 mL: total height 176, height to shoulder 110, outside diameter 86 (all "approx."), least wall 1.5 mm, inside neck diameter at least 27 mm | §3.2: the nominal capacity is what a bottle of average wall holds filled to the turn of the shoulder; §3.3: to the base of the neck about 15 % more; §5.2.2: a radius at the base, the side cylindrical (25 mL to 2 L); §5.2.3: a radius at the shoulder; §5.2.4: the upper portion conical, met by the neck in as small a radius as manufacture allows; §5.2.6: the neck finished with a strengthening lip. A 500 mL bottle's thread is GL 45 (DURAN's catalogue, dwk.com, 500 mL GL 45, 86 mm across) |
@@ -1234,17 +1238,17 @@ and CuOH⁺, each a species of its own. Read 2026-11-26 from PHREEQC v3's databa
 hydroxide, sodium sulfate, nickel sulfate, each cited in its own section) are split into their ions, H⁺(aq) at
 nought by the tables' convention: SO₄²⁻ is the acid's row, Cu²⁺ copper sulfate's less it, Na⁺ half of sodium
 sulfate's less it, OH⁻ sodium hydroxide's less Na⁺, Ni²⁺ nickel sulfate's less SO₄²⁻. Every solution keeps its
-energy, entropy, volume and solubility; the single ions' values are not NBS's own (Cu²⁺'s is Stage 19's fit), and an
+energy, entropy, volume and solubility; the single ions' values are not NBS's own (Cu²⁺'s is copper sulfate's fit, Stage 19's, made again in Stage 341 with the activities' temperature terms; every dissolved copper(II) species whose heat is measured from it, CuOH⁺, the ammines, copper EDTA and copper nitrate, moved with it by ΔfH° −7.175 kJ, S° −24.106 and Cp° −196.72 J/mol·K, so each reaction keeps its measured heat, constant and heat capacity; Cu(OH)₃⁻ and Cu(OH)₄²⁻, whose heat is the hydroxide's (their dissolving in base nought, below), keep their ΔfH° and Cp°, their S° −0.041 J/mol·K, so their constants from Cu²⁺ are MINTEQ's), and an
 ion's apparent volume may be negative.
 
 | Ion | ΔfH° kJ/mol | S° J/mol·K | Cp° J/mol·K | V cm³/mol |
 |---|---|---|---|---|
 | H⁺ | 0 | 0 | 0 | 0 |
 | SO₄²⁻ | −909.27 | 20.1 | 138.9 | 35.7 |
-| Cu²⁺ | 73.28 | −71.62 | 72.91 | −33.0 |
+| Cu²⁺ | 66.105 | −95.726 | −123.81 | −33.0 |
 | Na⁺ | −240.12 | 59.0 | −169.95 | −17.85 |
 | OH⁻ | −229.994 | −10.9 | 67.85 | 17.85 |
-| Ni²⁺ | −53.93 | −128.9 | 72.91 | −34.89 |
+| Ni²⁺ | −53.93 | −128.9 | −123.81 | −34.89 |
 
 Water's ionisation follows from them: H⁺ + OH⁻ → H₂O gives out 55.836 kJ (NBS's), log Kw 14.005 at 25 °C; its heat
 capacity is the formula units' (the old fit's: −7.5 J/K·mol), not the measured −224, so pKw is 12.05 at 100 °C
@@ -1323,7 +1327,7 @@ Stage 63's Na+, OH- and SO4 2-.
   against NBS's 46.4, OH⁻ 67.85 against −148.5), the sulfuric acid's stand-in carried through the split; H⁺ was left
   at nought, so every neutral salt had NBS's heat capacity but every reaction making H⁺ 216.35 J/K too much (water's
   ionisation −7.5 against −223.8). Stage 64 puts H⁺ on the same footing, **−216.35**, and moves the bisulfate's (to
-  161.75, keeping pitzer.dat's 239.2 for its reaction) and CuOH⁺'s (to 364.635, keeping its reaction's nought) with
+  161.75, keeping pitzer.dat's 239.2 for its reaction) and CuOH⁺'s (to 364.635, keeping its reaction's nought; 167.915 since Stage 341, with Cu²⁺'s own) with
   it: water's ionisation then has NBS's −223.8, sulfuric acid's unit −293.8 against NBS's −293. The volumes keep H⁺
   at nought (the acid's apparent volume, 35.7 cm³/mol at its working strength, is right as it is), so an acid's
   volume is off by 16.74 cm³ a hydrogen ion at infinite dilution: a declared simplification.
@@ -1427,8 +1431,10 @@ Phenolphthalein, bromothymol blue and methyl red, and phthalic acid (KHP's). Rea
   (no measurement read); acetic acid's 1.35 × 10⁻⁹ and phosphoric acid's 1.25 × 10⁻⁹ likewise.
 - **Phthalic acid**: Hamer, Pinching and Acree 1945 (J. Res. NBS 35, 539): pK1 2.9496 at 25 C, ΔH −2.665 kJ/mol, ΔS
   −65.4, ΔCp −90.0; Hamer and Acree 1945 (J. Res. NBS 35, 381): pK2 5.4083, ΔH −2.074, ΔS −110.5, ΔCp −293.3 (minteq.v4.dat
-  agrees to 0.001). Its anchor, phthalate's ΔfH −749.62 kJ/mol and S° 89.23 J/K mol, is **calibrated** so that KHP
-  saturates at Hendrixson's 0.558 and 0.710 mol/kg (25 and 35 C): KHP's heat of solution then 28.1 kJ/mol. 0.05 mol/kg
+  agrees to 0.001). Its anchor, phthalate's ΔfH −751.99 kJ/mol and S° 81.06 J/K mol, is **calibrated** so that KHP
+  saturates at Hendrixson's 0.558 and 0.710 mol/kg (25 and 35 C): KHP's heat of solution then 25.7 kJ/mol (Stage 341,
+  with the activities' change with temperature, every phthalate species moved with it; −749.62, 89.23 and 28.1 until
+  then). 0.05 mol/kg
   KHP reads pH 3.987 against IUPAC's primary standard 4.005 (`measured: phthalic acid's constants`), K⁺ with hydrogen
   phthalate given no Pitzer pair.
 
@@ -1440,12 +1446,20 @@ Phenolphthalein, bromothymol blue and methyl red, and phthalic acid (KHP's). Rea
 |---|---|---|---|---|
 | Ice Ih at its melting point (`species.json`, `ice`) | density 0.916721 g/cm³; cp 37.773 J/(mol K); hf −292.7768 kJ/mol and s0 44.6665 J/(mol K) at 298.15 K | IAPWS R10-06(2009), *Revised Release on the Equation of State 2006 for H2O Ice Ih* (Feistel and Wagner, *J. Phys. Chem. Ref. Data* 35, 1021, 2006), Tables 5 and 6: melting at 101 325 Pa at 273.152519 K; there ice's h −333 354.87 J/kg, s −1220.7693 J/(kg K) (the liquid's at the triple point 0), cp 2096.71 J/(kg K), ρ 916.721 kg/m³. With the liquid's (NIST WebBook, IAPWS-95, at 273.16 K and 0.101325 MPa) the heat of fusion is 333.427 kJ/kg, 6006.8 J/mol (M 18.0153). hf and s0 are fitted so that with water's own constant cp (75.375) the model melts at IAPWS's point with its heat: its ice then has IAPWS's absolute entropy at the melting point, 41.36 J/(mol K) (Pauling's residual entropy in), a check, not a fit | `measured: water freezes at IAPWS's point with its heat of fusion, ice its entropy there (Stage 71)`: 273.15227 K, 6006.84 J/mol | high |
 | Ice's thermal conductivity | 2.24 W/(m K) | Carnahan, Wolfenbarger, Jordan and Hesse, *Earth Planet. Sci. Lett.* 563, 116886 (2021; arXiv 2011.12502): "the model k = 612/T fits the data well over temperatures ranging from 30 to 273 K", experimental accuracy about 10 % (Slack 1980's best estimate) | (a powder bed's, Stage 53) | medium |
-| Solutions' freezing points | none: through the water's activity (Pitzer's, §10) | International Critical Tables IV (1928), Hall and Sherrill, "Freezing-point lowerings of aqueous solutions": CuSO₄ p. 256 (Δt/N 2.703 at 0.01 mol/kg to 1.690 at 0.8; the eutectic with the pentahydrate 0.846 mol/kg, −1.43 °C), NaCl p. 258 (3.604 at 0.01 to 3.785 at 4.0; the eutectic with the dihydrate 5.20 mol/kg, −21.12 °C). The model's: CuSO₄ within 1.2 % to 0.8 mol/kg; NaCl within 0.4 % to 0.1, 3 % at 1, 6 % at 2, 9 % at 4 (Pitzer's 25 °C parameters at 0 °C) | `measured: solutions freeze at the International Critical Tables' points (Stage 71)` | high (the tables); the model's NaCl low past 1 mol/kg |
+| Solutions' freezing points | none: through the water's activity (Pitzer's, §10) | International Critical Tables IV (1928), Hall and Sherrill, "Freezing-point lowerings of aqueous solutions": CuSO₄ p. 256 (Δt/N 2.703 at 0.01 mol/kg to 1.690 at 0.8; the eutectic with the pentahydrate 0.846 mol/kg, −1.43 °C), NaCl p. 258 (3.604 at 0.01 to 3.785 at 4.0; the eutectic with the dihydrate 5.20 mol/kg, −21.12 °C). The model's: CuSO₄ within 1.2 % to 0.8 mol/kg; NaCl within 0.4 % to 0.1, 3 % at 1, 6 % at 2, 9 % at 4 with Pitzer's 25 °C parameters at 0 °C; since Stage 341, at their temperature, 0.7 % at 1, 1.0 % at 2, 1.4 % at 4 (held to 2 %); with no dihydrate, ice meets the anhydrous salt near 6 mol/kg, −26 °C | `measured: solutions freeze at the International Critical Tables' points (Stage 71)` | high (the tables) |
 | Water's supercooling: ice's first crystal (`water_freezing`'s nucleation and its barrier) | 1.0588e13 per kg of water per second × e^(−0.23724 / ln² S), S = e^(A/RT) | Wilson and Haymet, *Condens. Matter Phys.* 19, 23602 (2016; arXiv 1603.07126), Table 1: 300 µL of water in borosilicate tubes cooled at 4.5 K/min, at least 300 freezing cycles each, median freezing temperature −9.9, −10.8, −9.4, −9.6, −12.0, −11.0 °C over six tubes (mean −10.45), stirring at 600 or 2000 rpm no matter. The width: one sample's 10–90 % spread of 0.7 K (Wilson, *Supercooling of water*, InTech) is 4.41 per K in a rate e^(b ΔT); Vali (*Atmos. Chem. Phys.* 8, 5017, 2008): 0.4 K colder at six times the rate, alike. Fit: the barrier from the slope 4.41 per K at −10.45 °C on the model's own ln S, the rate from one nucleus in 0.3 g by −10.45 °C at 4.5 K/min. A student's tube in air reaches about −5 °C (Tan et al., *Am. J. Phys.* 84, 293, 2016): a less clean one | `measured: water supercools in a glass tube to Wilson and Haymet's median, colder as it cools faster (Stage 71)`: −10.44 °C at 4.3 K/min | medium: set by the container and the water, scattered (−5 to −16 °C across studies) |
 | Ice's growth and melting (`water_freezing`'s prefactor) | at its surface 1e5 mol/m²/s, Ea 0, in series with the heat its change carries: Nu k / d (T − T_eq) / ΔH, Nu Sano's form with the Prandtl number (2 at rest) | **calibrated**: ice's own attachment is fast (cm/s per kelvin) and set large enough that heat sets the pace. Checks: an 18 mm ice ball in turbulent water melts at h = 5380 W/(m² K) (Machicoane, Bonaventure and Volk, *Phys. Fluids* 25, 125101, 2013); dendrites grow into supercooled water at 0.33–1.2 mm/s at 2 K (Shibkov's data as Grivet et al., *PRL* 128, 254501, 2022, fit them: 4.83e-5 ΔT^2.78 m/s; Lindenmeyer and Chalmers 1966: 0.228 ΔT^2.39 mm/s) | `ice: melting in water is limited by the heat the water carries to it, Nu 2 at rest and more stirred (Stage 71)` | medium |
 | Ice grown into a supercooled liquid (`ice`'s `grain_um`) | a mush of crystals no larger than 100 µm | **calibrated**: dendrites fill a supercooled liquid with ice of a large area, so its freezing plateau stands near its freezing point (a 0.3 g tube within 3 mK while a −40 °C bath draws its heat); no open measured arm spacing found (solutions' spacing grows as the square root of the freezing time, Journal of Glaciology) | `ice: a supercooled tube jumps back to its freezing point and holds there while it freezes, every invariant held (Stage 71)` | low |
 | A test tube (`data/glassware.json`, `test_tube`) | 16 × 150 mm, 18 mL, 1.8 mm wall, a round floor | ISO 4142, a heavy-wall tube: PYREX 1624/12M (DWK's listing: "conforms to ISO 4142", 16 x 150 mm, 18 mL, 1.8 mm wall) | `glassware: a test tube is ISO 4142's, its round floor its own radius (Stage 71)` | medium (a maker's listing) |
 | Ice seen (`data/optics/media.json`, `ice`) | the visible: a diffuse reflectance of 0.9, flat; the long wave: a grey emissivity of 0.97 | Warren and Brandt, *J. Geophys. Res.* 113, D14220 (2008), "Optical constants of ice from the ultraviolet to the microwave: a revised compilation", its table (atmos.uw.edu/ice_optical_constants/IOP_2008_ASCIItable.dat; n 1.3110, k 2.29e-9 at 550 nm): over 8–14 µm the normal emissivity 1 − R from its 32 rows, 0.970 on average (0.94 to 0.99). The visible: Grenfell, Warren and Mullen, *J. Geophys. Res.* 99(D9), 18669 (1994): fine snow's albedo 0.96–0.98 across the UV and visible, nearly independent of grain size; crushed ice's set a little under it (**calibrated**). A clear piece in water is nearly invisible (n 1.31 against 1.33); the pass draws ice as a powder, white | (the optical tests' scenes) | medium (the long wave); calibrated (the visible) |
+
+
+## Holders (Stage 423)
+
+| Value | Used | Source | Test | Confidence |
+|---|---|---|---|---|
+| Centrifuge tubes (`data/glassware.json`, `centrifuge_tube`) | 15 mL: 17 × 134 mm; 50 mL: 29 × 147 mm; conical, glass, a screw cap | The makers' listings, read 2026-12-12: Corning's PYREX 8082-15 ("PYREX 8082-15": 15 mL conical centrifuge tube with white graduations and a screw cap, O.D. 17, length 134 mm approx., a phenolic 15-415 cap, graduated from the tip in 0.1 mL); Kimble's KIMAX 0553832C (Fisher Scientific's listing: 50 mL conical, graduated, a 24-410 screw cap, 29 mm × 147 mm, max RCF 2980). Their wall, cone and tip are not listed: design | `glassware: a centrifuge tube is its maker's, a cone from a round tip to its bore, its brim over its nominal volume (Stage 423)` | medium (a maker's listing); design (wall, cone, tip) |
+| A test-tube rack (`data/instruments.json`, `rack`) | six places, holes to 30 mm, 68 mm tall, 3 mm wire | design (a stainless wire rack that takes a 50 mL centrifuge tube) | `rack: a tube loaded stands at its place, goes with the rack and lets go off it (Stage 423)` | design |
 
 ## The gas syringe (Stage 79)
 
@@ -1847,8 +1861,10 @@ oxidises iodide at Jette and King's rate...`, `measured: triiodide's balance is 
 | Ea | **51.39 kJ/mol** at ionic strength 0.215 (25–40 C), falling to 20.25 at 1.05 | Ahmed, Uddin and Jafri 1979, Pakistan J. Sci. Ind. Res. 22, 128, Table 3; read in the primary (a scan) | medium-low |
 | Triiodide's own | k(I₃⁻) 0.0645 L/mol/min, about half iodide's | Jette and King 1929, pp. 1046–1047, eq. 14 | not modelled |
 
-- **Calibrated in the model's own activities**: k₀ 1.09e-3 /M/s at 25 C (the prefactor 1.09159e6 times e^(−Ea/RT);
-  1.07086e6 until Stage 321's mixing terms, the iodide's E-θ with the persulfate), so
+- **Calibrated in the model's own activities**: k₀ 1.09e-3 /M/s at 25 C (the prefactor 381614 times e^(−Ea/RT), Ea 48.785 kJ/mol: since Stage 341
+  the activities change with temperature, and Ahmed, Uddin and Jafri's 51.39 is the model's apparent one at their 0.215,
+  2.6 kJ of it the activities'; 1.09159e6 and 51.39 until then; 1.07086e6 until Stage 321's mixing terms, the
+  iodide's E-θ with the persulfate), so
   that at Jette and King's solution the model's rate over [S₂O₈²⁻][I⁻] is their 2.08e-3. Its salt effect (two ions of
   like charge, z‡ −3) is Brønsted and Bjerrum's through Pitzer's model; King and Jacobs' zero-salt k is 28 % above the
   model's (24 % until Stage 321): part of the measured salt effect is persulfate's pairing with potassium (KS₂O₈⁻, K about 13 L/mol, Krishnam
@@ -1990,7 +2006,7 @@ gives 0.264 cm/min at 0.1 mol/kg against his 0.20 (+32 %), still liquid alone 0.
   complexes are written that way: Open). Cu(OH)₂ (s) 8.674 and tenorite (CuO) 7.644 beside them (lines 10959, 10963).
 - **The base route** (Cudennec and Lecerf 2003, Solid State Sci. 5, 1471, the abstract: the hydroxide dissolves as
   Cu(OH)₄²⁻ and the oxide precipitates from it, "very fast" in base; no rate found): black copper oxide grows from
-  Cu(OH)₄²⁻ by the surface law, nucleating at 1e12 /kg/s per (S − 1), 1.2e9 mol/m²/s per mol/kg (Stage 321, with the mixing terms; 1.35e9 until then) (Stage 125: a nucleus
+  Cu(OH)₄²⁻ by the surface law, nucleating at 1e12 /kg/s per (S − 1), 9e8 mol/m²/s per mol/kg (Stage 341, with the activities' temperature terms: the hot base holds more of the complex; 1.2e9 in Stage 321, with the mixing terms; 1.35e9 until then) (Stage 125: a nucleus
   a count, calibrated again where the blackening has converged, at 1/240 s: 0.73 black at two minutes; it was 3e9,
   calibrated at 1/60 s, each nucleus a quantum), Ea 60 kJ/mol, all
   **calibrated** to a class's copper cycle (the user's choice): half black within two minutes at 90 C in 0.1 M excess
@@ -2476,6 +2492,103 @@ a Bunsen 155 to 160 mm (Hecht's, Marienfeld's): a gauze some 0 to 7 cm over the 
 Laboratory manuals set it at or near the inner cone's tip (UW-Madison's general chemistry, LibreTexts). Wide open, this
 Bunsen's inner cone is some 5 cm high.
 
+## Heat shimmer (Stage 319)
+
+**Air's refractivity (measured: Edlén's formula).** Edlén, B. (1966), "The refractive index of air", Metrologia 2,
+71-80: standard air (dry, 15 C, 101.325 kPa, 0.03 % CO2), (n - 1) 10^8 = 8342.13 + 2406030 / (130 - sigma^2) + 15997 /
+(38.9 - sigma^2), sigma the vacuum wavenumber in inverse micrometres. Its form read 2026-12-09 from secondary sources
+(SDSU's "Refractivity of air", the arXiv "Terrascope" paper); NIST's metrology toolbox lists it with Ciddor's (1996),
+which supersedes it at the parts in 10^8 nothing here reads. **Used**: at 589.3 nm, n - 1 = 2.77134e-4 at 288.15 K
+(`shimmer.json` `air`), as the density at the room's temperature (Gladstone and Dale's: n - 1 goes as the density; the
+ideal gas's, at one atmosphere). PDG's dry air at 0 C, 1 atm, the Na D line, gives (n - 1) 10^6 = 289; Edlén's at 0 C
+is 292.4, and the common 1.000293. Gate: `measured: dry air's refractivity is Edlen's standard air's ...` (the formula at
+its own conditions within 1e-8; the density's share exact). Confidence: high; humidity and CO2 move it by parts in
+10^6 of n, under a thousandth of the shimmer.
+
+**The bend (derived).** A line of sight through gas of density rho has optical path more than vacuum's by
+integral (n0 - 1) rho / rho_room ds, which is (n0 - 1) (L - C). Here C is the column of 1 - rho / rho_room: the flame's
+field's hot channel (Stage 313's solver: rho from its Burke and Schumann temperature). The ray turns by its gradient
+across the line, theta = -(n0 - 1) grad C. The wall seen moves by theta times its depth behind the flame. **Measured
+here** (`test_shimmer.cpp`): a Bunsen wide open bends by some 0.2 px at 1x, about 1e-3 rad, in its flame's box (its
+field's); over it its plume's bend falls with its contrast as it spreads (0.23 px at 4x just over its box, 0.09 at
+27 cm). That is the order a schlieren picture of a small flame shows (1e-4 to some 1e-3 rad; not a fitted source).
+
+**Buoyant plume (Stage 319)** (`data/plume.json`, `lab/plume.hpp`): what carries a flame's heat into the room, its
+energy kept. For an ideal gas at the room's pressure, rho c_p (T - T_room) = rho_room c_p T_room delta (delta = 1 -
+rho / rho_room), so a plume's heat flux through any height is rho_room c_p T_room times the integral of delta w over
+it; the room's entrained air carries none, so it is the same at every height (held: `plume: its heat flux through
+every height is its source's heat ...`, the check firing on a plume that is not). **Measured** (Heskestad's
+correlations, as NIST TN 1889v1, CFAST's technical reference, gives them, eqs. 3.16 and 3.20 to 3.23; read 2026-12-09):
+the centreline's speed u0 = 3.4 (g / (c_p rho T))^(1/3) Q_c^(1/3) (z - z0)^(-1/3) (`speed`); its temperature's 1/e
+radius 0.14 sqrt(T0 / T) (z - z0) (`width`), its speed's some 1.1 times that (`ratio`); its virtual origin z0 = D (1.4
+Q*^(2/5) - 1.02) (`origin_q`, `origin_bore`; Q* = Q / (rho c_p T sqrt(g D) D^2), Q all the source releases), some
+7 cm over a 1 kW Bunsen's 13 mm bore; its centreline excess 9.1 (T / (g c_p^2 rho^2))^(1/3) Q_c^(2/3) (z - z0)^(-5/3)
+(`excess`), at most 900 K (`most_k`, Heskestad's, CFAST's cap: nearer its source a fire's flame is its own). **Used**:
+the speed and the widths as given, the centreline's deficit solved from the heat at each height, so the heat is
+exact and the excess what the three give: within 5 % of Heskestad's 9.1 law at every height (`plume: Heskestad's
+centreline excess ...`; 876 W at 30 cm, 162 K). Tamanini (2018, on extracting a fire's convective heat release from a
+plume) finds Heskestad's profiles carry some 0.75 of the convective heat in their mean flux, the rest turbulent; here
+the mean carries it all. The width with sqrt(T0 / T) (the non-Boussinesq form) keeps delta under 1 at every height.
+Confidence: high for a fire's far field; the law's start near a small flame is an extrapolation, so it begins where
+the flame's light ends or where its excess falls to 900 K, whichever is higher, and over the flame's box the solved
+field's hot gas is blended into it.
+
+**Its turbulence (measured, calibrated).** A round plume's centreline temperature fluctuation, its rms 0.38 of its
+mean excess (`turbulence.intensity`; George, Alpert and Tamanini 1977, as Shabbir and George 1994, NASA TM 105955,
+report it). Its eddies' integral scale some 0.16 of its temperature's 1/e radius (`turbulence.eddy`; Papantoniou and
+List 1989, J. Fluid Mech. 209, 151, table 4: some 10 % of the large scale, 0.10 to 0.21 of a Gaussian half width; the
+middle taken). A line of sight across it averages over its eddies: its column's fluctuation is the intensity times
+sqrt(2 Lambda sqrt(pi / 2) / (pi b)), 0.136 of its mean's; its eddies some 1.25 cycles a radius, passing at its
+centreline's speed. Held: `plume: a line of sight's share of its turbulence ...`. Its waves are whole hertz, 2 to 90,
+each its share of von Kármán's spectrum (its variance in a band of log frequency x / (1 + x^2)^(5/6), its most where the
+eddies pass; a slower wave a wider eddy, by Taylor's hypothesis): the spectrum's form standard, its waves design. It
+begins where the flame's light ends, as over its box within it. It does not sway: the room's air is taken still (the user, 2026-12-09: a room's
+airflow is another matter).
+
+**Where it is drawn (design).** While it bends a line of sight by more than `least_rad` = 1e-5 rad, its turbulence's
+peaks (2.5 of its rms) included: at the screen's most zoom (16x) a twentieth of a pixel past the wall's depth, so no
+zoom shows where it ends. The angle is the same at every zoom; a Bunsen wide open is drawn some 2.3 m up, a spirit
+burner some 0.8 m, its bend there a hundredth of a pixel at 1x.
+
+**A Bunsen's heat (Stage 319)** (`shimmer.json` `bunsen`). **Measured**: methane's enthalpy of formation, -74.87
+kJ/mol (NIST Chemistry WebBook, Chase 1998); with the table's carbon dioxide and steam its lower heating value is 802.3
+kJ/mol (held: `measured: a Bunsen's heat is its gas burnt ...`). The burner's gas at its valve (Stage 313's stream)
+burnt so gives some 950 W wide open, a laboratory Bunsen's kilowatt. **Calibrated**: its light's share, the radiant
+fraction: 0.12 with no primary air (a methane diffusion flame's 0.10 to 0.14, NIST TN 1926), 0.045 wide open (premixed
+methane-air 2.7 to 6 %, Ranganathan 2018, WPI's thesis on premixed flames), between them as its air's share. Low to
+medium confidence: neither was measured on a Bunsen. What a vessel over it takes (the kernel's flows from its flame's
+cell into the vessel) is not in its plume; a spirit burner's heat, its light (0.22, NIST TN 2082's ethanol 0.19 to
+0.21) and its plume are the kernel's own.
+
+**The bench's depth (design, within a standard).** EN 13150:2020 (workbenches for laboratories in educational
+institutions) gives a clear work surface depth of 600 to 900 mm. **Used**: 750 mm (the user's, 2026-12-09), the placed
+layer in its middle: the wall 37.5 cm behind the bench's plane (`Ui::Impl::BENCH_DEPTH_CM`).
+
+## A vessel's outside (Stage 380)
+
+**Its sides' boundary layer (measured: Squire's integral solution, as Eckert and Holman give it).** A vertical wall in
+still air at a temperature other than the room's grows a laminar boundary layer, its excess (1 - y / delta)^2 across it,
+delta / x = 3.93 Pr^(-1/2) (0.952 + Pr)^(1/4) Gr_x^(-1/4) (`shimmer.json` `layer`: `thickness`, `pr_offset`; Gr_x = g
+beta dT x^3 / nu^2, beta 1 / T_room for an ideal gas, air's properties at the film's temperature from the walls'
+own table, Lienhard's A.6). Its form (the half power of Pr, the quarter powers of 0.952 + Pr and of Gr) read 2026-12-09
+from a University of Glasgow thesis's integral analysis (core.ac.uk) and IIETA's review of Squire's method; its
+coefficient 3.93 is Holman's (Heat Transfer, the integral analysis of free convection on a vertical plate), not read here
+from Squire (1938) himself. **Used**: the layer's thickness at each height (`shimmer::layer_m`), its density deficit at
+the wall 1 - T_room / T_wall, its column across a line of sight past a vessel's side (16/15) sqrt(2 r delta) delta_w
+(1 - s / delta)^(5/2) (the thin layer on a radius r; derived). **Gate**: `measured: a vessel's sides' boundary layer
+...` holds the heat its wall gradient (2 k dT / delta) passes, averaged over a wall 4 to 20 cm tall at -15 to +80 K, to
+Churchill and Chu's laminar correlation (Lienhard eq. 8.13a, the walls' own `walls::into_air`) within 9 %: the
+integral solution's known error against the exact similarity solution and the measurements. Confidence: medium (its
+coefficient's source a textbook's; the gate holds it to measured heat).
+
+**What its plume carries (derived from the kernel).** Each ring's loss to the room is the kernel's (Stage 53:
+convection by Churchill and Chu on its sides, Kadambi and Drake or Raithby and Hollands under its floor, and
+radiation, in parallel through half its glass); the convective share at its own temperature (each film's coefficient
+over its and radiation's) is the heat its outside gives the room's air. Its plume is `lab/plume.hpp`'s on that heat,
+rising from its top as wide as its top (sinking from its floor as wide as its foot, a cold vessel's). Held: `shimmer: a
+warm vessel's plume carries the heat its outside gives the air ...` (read back from what it bends within 3 %), and in
+the game a beaker over a Bunsen's sides to the walls' law at their mean temperature within a tenth.
+
 ## A flame under a floor (Stage 320)
 
 **A cold floor's quench layer (calibrated).** No flame lives within a little of a cold wall: the wall takes its heat
@@ -2680,10 +2793,14 @@ amount). Pitzer's β are water's, held in the mixture (none read).
   **Since Stage 321** (the mixing terms: the alum's K⁺ and Al³⁺ mix unsymmetrically, E-θ(1,3), which read −0.10 at 0 C
   to −0.58 at 90 C) fitted again on the same curve (Gauss–Newton on the eleven points): β0 0.3445, β1 10.57, Cφ −0.0465,
   every point within 0.07 (+0.038 at 0 C, +0.070 at 80, −0.037 at 90).
+  **Since Stage 341** (the activities' change with temperature: K⁺–SO₄²⁻'s, A_φ's) the 25 °C values alone leave 0.19 at
+  80 C; the pair is given a constant heat of its own, A1 for β0 and β1 (no measured one read), and fitted on the same
+  curve: β0 0.3014, β1 10.74, Cφ −0.03073, A1 −482.5 and −3545, every point within 0.071 (−0.071 at 70 C, +0.056 at 80).
 - **Its growth**: Temmel, Eicke, Lorenz and Seidel-Morgenstern (MPI Magdeburg preprint of their Cryst. Growth Des.
   paper, Table 4, online microscopy): G = 1.7e-6 m/s (S − 1)^1.04, S = c/c*, runs to 5 % over saturation, the
-  temperature's effect negligible. A face moves at G/2: the surface step's prefactor **calibrated** to 2.359e-3
-  mol/(m² s), Ea nought, so the model at 1, 2 and 5 % over its own saturation is Temmel's within 7 %. Secondary (a
+  temperature's effect negligible. A face moves at G/2: the surface step's prefactor **calibrated** to 2.477e-3
+  mol/(m² s) (Stage 341, with the pair made again; 2.359e-3 until then), Ea nought, so the model at 1, 2 and 5 % over
+  its own saturation is Temmel's within 7 %. Secondary (a
   preprint). Its nucleation the pentahydrate's (design: none read).
 - **Tetraamminecopper(II) sulfate monohydrate**, [Cu(NH₃)₄]SO₄·H₂O: not in NBS 1982, which has the anhydrous salt
   (−1263.6 kJ/mol) and a 1.5-hydrate (−1698.3), ΔfH° alone (Table 36, p. 2-157). ΔfH° −1553.4 **derived**, the
@@ -2917,6 +3034,39 @@ angle on dry glass Aouad's 36.1 degrees ...` (a puddle of water 1.69 mm thick, o
 angle's hysteresis (one angle advancing, one at wetted glass), its change with what is dissolved (a surfactant) and
 with the glass's cleanliness (Batchelor's 25 to 29° for glass not clean lies under it). Confidence: fair, for washed
 borosilicate glass at room temperature; a sheet's, not a beaker's floor.
+
+## Puddles evaporate (Stage 350)
+
+GAME_SPEC §11, A puddle evaporates. Read 2026-12-09. `data/surface.json`'s `sessile_evaporation`; `lab/surface.hpp`
+(`sessile_rate`, `cap_angle`).
+
+**A sessile drop's rate (measured, through a fit).** H. Hu and R. G. Larson, "Evaporation of a Sessile Droplet on a
+Substrate", J. Phys. Chem. B 106 (2002) 1334–1344. Read from NASA NTRS 20020063555, the grant's final report, which
+reprints it; its text read from the scan's OCR.
+- The premise: evaporation limited by the vapour's diffusion in still air, quasi-steady, since `R²/D t_f = c_v (1 − H)/ρ = 1.4×10⁻⁵`.
+- Eq. 19: `−ṁ = π R D (1 − H) c_v (0.27 θ² + 1.30)`, "for any initial contact angle θ between 0 and π/2", θ in
+  radians, R the contact line's radius. It is their finite elements fitted. §5.1: "the averaged relative error between
+  the two predictions [eq. 19 and Picknett and Bexon's] is less than 1%".
+- Eqs. 20 and 21 are its ends: `2π R D Δc` for a hemisphere and `4 R D Δc` for a flat disc.
+- Figure 9 is a water drop: R = 0.95 mm, h₀ = 0.364 mm, D = 26.1 mm²/s, H = 0.38, c_v = 2.32×10⁻⁸ g/mm³ at 25 °C.
+  §5.1: "The relative error between eq 21 and the experiments is 3.6%", and FEM and Picknett and Bexon's drying times
+  agree "less than 1.3%".
+
+**Used**: 0.27 and 1.30, `angle_squared` and `flat`. Against the exact solution in closed form (Popov 2005, Phys. Rev.
+E 71, 036313), computed in the test, eq. 19 is within 2.3 % at every angle from 0 to 90° (1.5 % on average, 2.1 % at
+the flat disc's end, where 1.30 stands for 4/π). Gates:
+- `surface: derived, a sessile drop's evaporation is Hu and Larson's eq. 19 ...`: within 2.5 % of the exact solution
+  at every angle.
+- `surface: measured, Hu and Larson's water drop ...`: Figure 9's drop dried with its contact line pinned takes 358 s
+  by eq. 19, within 6 % of eq. 21's 379 s. The 6 % is their 3.6 % to the experiment plus the law's own 2.3 %.
+
+A puddle's θ is its cap's angle `2 atan(h/R)`: a drop's own while it is a cap, near nothing for a pancake. There the law
+is the flat disc's, which is exact for a disc of any size.
+
+Not modelled: the air's convection (a puddle centimetres wide in a room evaporates faster: §20), the liquid's cooling
+at its own edge (the puddle has one temperature), and a contact line that recedes or stays pinned (the puddle keeps its
+pool's shape as it dries). Confidence: good for a drop to a few millimetres in still air. For a puddle of centimetres
+it is a lower bound, by a factor of up to a few in a room's air.
 
 ## Drops (Stage 174)
 
@@ -3308,3 +3458,139 @@ three points in acid, as the minimax:
 
 Water's own point, 1.419 mol/kg, reads +0.020 throughout.
 
+
+## Steam over a mouth (Stage 369)
+
+GAME_SPEC §11, Steam over a mouth. Read 2026-12-09. `lab/cloud.hpp`. What a mouth sends out, and the mixture's
+saturation, are the lab's own (the exchange's law, Stage 50 and 111; the table's evaporation, as Stage 45's water);
+the numbers below are the plume's and the fog's. One number is in `data/`: the fog's scatterer.
+
+**The plume (Stage 319's `lab::plume`; and a measured buoyancy).** What rises over a mouth is one plume with all the
+heat that rises: Heskestad's Gaussian plume of Stage 319 (Heat shimmer, above; `data/plume.json`), its heat the same
+through every height. What the mouth sends is a tracer on it, its share on the axis the moles it sends a second over
+the plume's flux by its own profiles (`Rise::share_at`). Its heat: a heater's gas past the vessel (a Bunsen's methane
+burnt with the air it takes, CH₄ + 2 O₂ + 7.52 N₂, 10.52 mol of gas a mol and 2 of water; a spirit burner's ethanol,
+16.28 and 3: stoichiometry), and the mouth's gases' heat and lightness, or water's measured buoyancy where it is more.
+**β = 5.3**: N. Fourcade, F. Poydenot, P. Langlois, F. Barbe, N. Sinnathamby, P. Claudin and B. Andreotti, "Size and
+shape of condensing steam jets and plumes", arXiv:2609.14787 (2026; read in full, its main text, 2026-12-10): a
+condensing steam plume's buoyancy flux B = βgṁ, measured two ways (a horizontal jet's trajectory, the speed profiles'
+collapse), "slightly more than half" its most of 8.5 with all the steam condensed: its heat, its lightness and the
+latent heat its partial condensation releases. As heat for `lab::plume`: βṁc_pT_room. **Their cloud's length** (their
+Eq. 8, a plume's), ℓ = (2ρ∞ṁ² / (3π²βρ_s³λ⁴gΦ³))^(1/5), λ = 0.07 their spread, Φ where the mixture leaves
+saturation: held by `steam: what rises is one plume ...` (`test_steam_cloud.cpp`) at their conditions (pure steam at
+106 °C, 0.15, 0.22 and 0.55 g/s, a room at 20 °C and 45 % RH): the cloud's length goes as their ṁ^(2/5) (the three's
+ratios to theirs within 1 % of each other) and is 0.63 of theirs (held within 40 %). The difference is the plume's
+spread: `lab::plume`'s widths are Heskestad's (a fire plume's, 0.14ζ its temperature's 1/e radius), wider than their
+steam plume's λ, so it takes in the room's air faster and its fog ends lower (GAME_SPEC §20). Confidence: medium.
+
+**The puffs (measured, not read this stage; and design).** The concentration on a round plume's axis fluctuates by
+about **0.4** of its mean (root mean square; P. N. Papanicolaou and E. J. List, J. Fluid Mech. 195 (1988) 341–391, as
+commonly cited; not read this stage). Reached over a mouth's diameter, in three harmonics of amplitudes 1.2, 0.6 and
+0.35 (normalised), and a sway of a quarter of the plume's width: design, for the look. The frequency is Cetegen and
+Ahmed's 1.5/√D at the mouth's diameter (A flame moves, Stage 314, above).
+
+**The fog (theory, and a measured scaling).** Droplets far larger than the wavelength extinguish twice their
+cross-section (the extinction paradox: H. C. van de Hulst, Light Scattering by Small Particles, 1957), and water
+absorbs nothing in the visible (Hale and Querry's k, the lab's own): a single-scattering albedo of 1, g 0.85 as
+bubbles' (above) and as cloud droplets' near 0.85. Their size: each droplet grows on one of the room's air's
+condensation nuclei, so their diameter is the water condensed over their number, d ∼ (ρ_ℓ / (Ψρ_water))^(1/3)
+(Fourcade et al. 2026, above: their Eq. 1, the scaling of their phase Doppler measurements, 0.5 to 22 µm). **Ψ =
+6.4e9 m⁻³**: their filtered chamber's count, the cleaner end of theirs (incense-laden air 1.3e12); the room's air
+brings them (a share 1 − s of the mixture), the steam none. Their measured diameters and the scaling's prefactor are
+in their supplement, not read (its fetch was refused, 2026-12-10): the prefactor taken as 1 (a droplet the condensed
+water's volume over the nuclei's number). Their length (above) does not depend on Ψ; the fog's depth does, as Ψ^(1/3).
+Before (Stage 369's first look): one radius of 5 µm, design, the fog as at a Ψ of some 2e9 at a gram of water a cubic
+metre. **SEEN**, 1e-3 of optical depth: design, what the eye cannot tell from none, where the cloud's box ends.
+
+## Activities with temperature (Stage 341)
+
+The activity model's change with temperature (GAME_SPEC §10, The excess with temperature): the Debye–Hückel slope's,
+each pair's and each mixing term's. Every change is fitted, when a table is made, to the excess's two functions of T,
+u(T) and v(T), over 0 to 100 °C. That keeps the excess's enthalpy straight in T, and with it a cell's temperature a
+closed form of its energy (`docs/TDD_341_ACTIVITIES_WITH_TEMPERATURE.md`).
+
+**A_φ.** Archer and Wang 1990 (J. Phys. Chem. Ref. Data 19, 371), Table 5, at 0.1 MPa: A_φ at 0, 10, 20, 25, 30, 40,
+50, 60, 70, 80, 90 and 100 °C (`data/solutions.json`, `a_phi_by_temperature`). Its change from the 25 °C row is taken
+as a share of the data's a_phi (0.392, Pitzer and Mayorga's: every pair was fitted with it). As the excess takes it,
+A_φ is within 1.5 % of the table's at every row. Water's own A_φ from Malmberg and Maryott's dielectric constant and
+Kell's density was tried first: its slope at 25 °C was 3.6 % under the table's, so it was not used.
+
+**The pairs' and the mixing terms' changes.** Each is its source's own change from 25 °C,
+A1 (1/T − 1/Tr) + A2 ln(T/Tr) + A3 (T − Tr) + A4 (T² − Tr²) + A5 (1/T² − 1/Tr²), Tr 298.15 K (`"t"`: a pair's
+beta0, beta1, beta2 and c_phi; a θ's or ψ's own). The game's 25 °C values are kept as they are.
+- **PHREEQC v3's `pitzer.dat`** (github.com/usgs-coupled/phreeqc3, database/pitzer.dat), -B0, -B1, -B2, -C0,
+  -THETA and -PSI, A1 to A5 as written: 16 pairs (NaCl, KCl, HCl, NaOH, Na₂SO₄, K₂SO₄, the carbonates and
+  bicarbonates, MgCl₂, CaCl₂, LiCl, SrCl₂, BaCl₂, CaSO₄, MgSO₄) and 11 mixing terms.
+- **Silvester and Pitzer 1978** (J. Solution Chem. 7, 327), Tables I and II, through pytzer's transcription: the
+  first derivative at 25 °C, P′, carried as A1 = −P′ Tr² (a slope alone known: its heat held constant, no heat
+  capacity of its own; as A3, linear in T, it implied one no source gave, and took a hot KNO₃ brine's heat capacity
+  below nought), for NH₄Cl, NaNO₃, KNO₃, KI, NaI, KH₂PO₄, the nitrates of Mg, Ca, Sr and Ba, and
+  CuCl₂. Table II's 2:1 salts are unscaled (3/4 for β, 3/2^{5/2} for Cφ); pytzer's Cφ conversion for them is a factor
+  of 2 off and is corrected.
+- **Höffler 2017** (copper sulfate solutions' Pitzer parameters, Table 11): CuSO₄'s β0′, β1′ and β2′ (3.43e-4,
+  1.269e-2 and −0.437 per K), carried as A1 the same way; its Cφ′ is left out.
+
+**The fit.** Least squares to u and v at every 5 °C from 0 to 100 °C (A_φ at the table's rows). Against
+`pitzer.dat`'s own model for NaCl (A_φ from Archer and Wang), ln γ± is within 0.012 from 0.1 to 6 mol/kg and 0 to
+100 °C, about 1 % in γ±. Taking the slope and curve at 25 °C instead puts it 0.06 off at 6 mol/kg and 100 °C. Every
+parameter's fitted change is within 15 % of its own change over the range, or within 1e-4.
+
+**The range.** The temperature fits hold to about I = 6 (pitzer.dat's to about 6 mol/kg of NaCl, Silvester and
+Pitzer's mostly under it). Past them the slope and curve are taken with the solvent made up smoothly to an edge at
+I = 10 (`WARM_MOST_IONIC_STRENGTH`): the water counted is n_eff = (n⁸ + n_edge⁸)^⅛, one function of the amounts, so the
+excess stays a true function of state (Gibbs–Duhem, the second law) as a brine boils down. NaCl at 6 mol/kg is then
+within 0.012 of pitzer.dat's as above, and every neutral salt's brine at I 1, 6, 20 and 60 keeps at least 98 % of its
+own heat capacity, wherever that is positive.
+
+**Pairs with no temperature source** keep their 25 °C values at every temperature
+(`docs/TDD_341_ACTIVITIES_WITH_TEMPERATURE.md`, §7).
+
+## Iodine (Stage 382)
+
+Iodine as crystals and as a violet vapour, and its sublimation (GAME_SPEC §8 Iodine;
+`docs/TDD_382_IODINE.md`). Read 2026-12-10.
+
+**Thermochemistry (measured).** NIST-JANAF tables I-024 (I2(cr), the reference state) and I-027 (I2(g)), Chase 1998
+(janaf.nist.gov/tables/I-024.txt, I-027.txt), the rows at 298.15 K: the crystal's Cp 54.436, S° 116.142 J/(mol K); the
+gas's Cp 36.887, S° 260.685 J/(mol K), ΔfH° 62.421 kJ/mol and ΔfG° 19.325 kJ/mol. The tables melt the crystal at
+386.750 K and give the liquid's fugacity 1 bar at 457.666 K (I-025, I-026). Held constant, the heat capacities give a
+vapour pressure over the crystals of 41.15 Pa at 298.15 K (JANAF's ΔfG: 41.15), 1672 Pa at 350 K (JANAF's ΔfG
+11.910 kJ/mol: 1669) and 12.33 kPa at the melting point (the triple point's measured 12.07 kPa). Against the CRC
+Handbook's vapour pressure table (iodine, solid): 1 mmHg at 38.7 °C (the model 0.94 mmHg at 38.85 °C) and 10 mmHg at
+73.2 °C (the model 10.03). Confidence: high.
+
+**Density (measured).** The crystal's, 4.933 g/cm³ at 20 °C (CRC Handbook, Physical constants of inorganic compounds).
+Confidence: high.
+
+**Diffusion in air (measured).** Takahashi 1966 (J. Nucl. Sci. Technol. 3, 401, "Experiments on adsorption of
+radioactive iodine vapor on small metallic fume particles"), by a diffusion tube in purified, dried air at room
+temperature: "about 0.08 cm²/sec". Langmuir 1918 read Morse's evaporating iodine sphere as 0.053 cm²/s, taking it to be
+hindered by the balance's pan; its re-reading with that hindrance (Langmuir, the journal, 2009, "Evaporation of an
+iodine sphere: hindered diffusion and Langmuir's conjecture") gives 0.072. Marrero and Mason 1972 list air-I2 among the
+pairs measured (Langmuir 1918, Mack 1925, Topley and Whytlaw-Gray 1927) without a correlation. Used: 0.08 cm²/s at
+25 °C, the temperature's exponent 1.75 (Fuller, Schettler and Giddings 1966). Confidence: medium (±15 %).
+
+**Its rate of sublimation (design, on the measured).** The crystals' surface step by Hertz and Knudsen, the flux off a
+surface into vacuum `α P_sat / √(2π M R T)` with a sticking coefficient α of one (none measured for iodine read):
+`P_sat` from the JANAF rows above (ΔH 62.421 kJ/mol, ΔS 144.543 J/(mol K)), the root at 298.15 K, as the surface law's
+prefactor 5.6432e10 mol/(m² s) and activation 62.421 kJ/mol (`reactions.json`, `iodine_sublimation`). It is 4000 to
+18000 times the air's step, the vapour's diffusion from a sphere through still air (Maxwell's law, `2π d D (c_sat −
+c)`, with the diffusion coefficient above), so the rate is Maxwell's, α any value from some 10⁻³ up alike. Morse 1910
+(Proc. Am. Acad. Arts Sci. 45, 363, "On the evaporation from the surface of a solid sphere", read at archive.org) found
+an iodine sphere's loss in still air in proportion to its radius, not its surface, as Maxwell's law has it; his
+numbers give no temperature or times to gate on. The gate: a sealed cell's first step at Maxwell's rate (2 %) and its
+pressure the table's ten minutes on (`test_iodine.cpp`). Confidence: the law high; a real crystal's rate as its shape
+and the air's stillness allow (±50 %).
+
+**Its absorption (measured).** Saiz-Lopez, Saunders, Joseph, Ashworth and Plane 2004 (Atmos. Chem. Phys. 4, 1443,
+"Absolute absorption cross-section and photolysis rate of I2"), by Fourier transform at 4 cm⁻¹ (0.1 nm at 500 nm),
+295 K and 760 Torr, 182 to 750 nm; its supplement (acp-4-1443-2004-supplement.zip, Iodine_xsection.xls, 1474 rows).
+Their peak: σ = (4.24 ± 0.50) × 10⁻¹⁸ cm² at 533.0 nm. Used (`data/optics/iodine_vapour.csv`, `tools/iodine_vapour_csv.py`):
+each nanometre from 380 to 750 the mean of the table's points within half a nanometre, as decadic molar absorptivity,
+ε = σ N_A / (1000 ln 10) (4.24e-18 cm² is 1109 L/mol/cm); its 1 nm means 601 L/mol/cm at 500 nm, 911 at 533, 925 at
+544 (the largest), 615 at 550, 168 at 600, 52 at 650, 27 at 700. Design: past 750 nm, the mean of 741 to 750 nm falling
+in a line to nought at 780 nm (the table's last tens of nanometres are its noise). Its change with temperature is not
+taken: the bands' heads at 295 K. Confidence: high (±12 %, theirs).
+
+**The crystals' look (calibrated).** Grey-black with a violet metallic sheen: a diffuse reflectance of 0.05 with bands
+of 0.04 at 420 nm and 0.02 at 720 nm (`media.json`), the user's eye to judge.

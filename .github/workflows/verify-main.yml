@@ -4,14 +4,23 @@
 # `asan (full) / verdict`. (Stage 263) Beside it, macOS's one automated run: its smoke (`macos smoke`). (Stage 275)
 # And the smoke on Windows and Linux and the determinism probe, once main is quiet, no longer after every land (a land
 # minutes after another made both twice; CI's usage, tools/ci.py usage).
+# (Stage 374) Every two quiet hours the sanitizers run what main's lands reached (keyed by the impact map, as main's
+# gate after a land); once a day (the backstop, before impact.yml's new map) every entry a binary change touches, keyed
+# by its binary as before, and with it the smokes and the determinism probe; Sundays everything, the cache off.
+# (Stage 398) The two-hourly runs the sanitizers' cover of what they reach (gate.yml's `cover`); the backstop all of it.
 name: verify-main
 on:
   schedule:
-    - cron: "23 */2 * * *"   # every two hours: runs only if main is quiet and unverified
+    - cron: "23 */2 * * *"   # every two hours: runs only if main is quiet and unverified; by reach (Stage 374)
+    - cron: "11 1 * * 1-6"   # (Stage 374) the daily backstop, by binary: if main moved in the last day (not Sundays)
     - cron: "41 3 * * 0"     # Sundays: everything, the cache off
   workflow_dispatch:
     inputs:
       uncached:
+        type: boolean
+        default: false
+      backstop:
+        description: (Stage 374) keyed by binary, with the smokes and the determinism probe
         type: boolean
         default: false
 
@@ -30,6 +39,7 @@ jobs:
     outputs:
       go: ${{ steps.d.outputs.go }}
       uncached: ${{ steps.d.outputs.uncached }}
+      backstop: ${{ steps.d.outputs.backstop }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -41,16 +51,24 @@ jobs:
         run: |
           uncached=false
           if [ "${{ github.event.schedule }}" = "41 3 * * 0" ] || [ "${{ inputs.uncached }}" = true ]; then uncached=true; fi
+          # (Stage 374) the backstop: the uncached run, the daily run, one asked for
+          backstop=$uncached
+          if [ "${{ github.event.schedule }}" = "11 1 * * 1-6" ] || [ "${{ inputs.backstop }}" = true ]; then backstop=true; fi
           sha=$(git rev-parse HEAD)
           age=$(( $(date +%s) - $(git log -1 --format=%ct HEAD) ))
           state=$(python3 -I tools/ci.py result "$sha" "asan (full) / verdict" | cut -d' ' -f1 || true)
           go=true
-          if [ "${{ github.event_name }}" = schedule ] && [ "$uncached" = false ]; then
+          if [ "${{ github.event.schedule }}" = "11 1 * * 1-6" ]; then
+            # main unmoved for a day: yesterday's backstop (or Sunday's) ran on what it is
+            [ "$age" -lt 86400 ] || { echo "main unmoved for a day: no backstop"; go=false; }
+          elif [ "${{ github.event_name }}" = schedule ] && [ "$uncached" = false ]; then
             [ "$age" -ge "$QUIET_S" ] || { echo "main moved $age s ago: later"; go=false; }
             case "$state" in ok|failed|running|queued) echo "$sha verified already ($state)"; go=false;; esac
           fi
           echo "go=$go" >> "$GITHUB_OUTPUT"
           echo "uncached=$uncached" >> "$GITHUB_OUTPUT"
+          echo "backstop=$backstop" >> "$GITHUB_OUTPUT"
+          echo "go=$go backstop=$backstop uncached=$uncached on $sha"
 
   asan:
     name: asan (full)
@@ -64,14 +82,18 @@ jobs:
       godot: false
       save-ccache: true
       cache: ${{ needs.decide.outputs.uncached != 'true' }}
-      impact: false  # (Stage 305) the backstop: every entry keyed by its binary, whatever the map says
+      # (Stage 305) the backstop: every entry keyed by its binary, whatever the map says; (Stage 374) once a day, and
+      # every two quiet hours between by reach, as main's gate after a land (a map's miss met by the next backstop)
+      impact: ${{ needs.decide.outputs.backstop != 'true' }}
+      # (Stage 398) and of those by reach, the cover alone (half their seconds): what it leaves, the next backstop runs
+      cover: ${{ needs.decide.outputs.backstop != 'true' }}
 
   # (Stage 263, the user's rule, 2026-12-06) macOS's one automated run: the smoke (smoke.yml's macos job: the release
   # tree, the smoke's entries, the demo digest for digest against its record, the extension, the Godot suite)
   macos-smoke:
     name: macos smoke
     needs: decide
-    if: needs.decide.outputs.go == 'true'
+    if: needs.decide.outputs.go == 'true' && needs.decide.outputs.backstop == 'true'  # (Stage 374) with the backstop alone
     uses: ./.github/workflows/smoke.yml
     with:
       os: macos
@@ -81,7 +103,7 @@ jobs:
   smoke:
     name: smoke
     needs: decide
-    if: needs.decide.outputs.go == 'true'
+    if: needs.decide.outputs.go == 'true' && needs.decide.outputs.backstop == 'true'  # (Stage 374) with the backstop alone
     uses: ./.github/workflows/smoke.yml
     with:
       os: windows-linux
@@ -89,5 +111,5 @@ jobs:
   determinism:
     name: determinism
     needs: decide
-    if: needs.decide.outputs.go == 'true'
+    if: needs.decide.outputs.go == 'true' && needs.decide.outputs.backstop == 'true'  # (Stage 374) with the backstop alone
     uses: ./.github/workflows/determinism.yml

@@ -105,6 +105,8 @@
 			"base": 0.035,
 			"bands": []
 		},
+		"iodine": {"kind": "reflect", "base": 0.05, "bands": [{"centre_nm": 420, "width_nm": 50, "peak": 0.04}, {"centre_nm": 720, "width_nm": 60, "peak": 0.02}]},
+		"iodine_vapour": {"kind": "absorb", "table": "iodine_vapour.csv", "units": "L/mol/cm"},
 		"copper_sulfate_pentahydrate": {
 			"kind": "reflect",
 			"base": 0.05,
@@ -414,6 +416,22 @@
 		"lcd_black": {
 			"base": 0.012
 		},
+		"enamel_white": {
+			"base": 0.8
+		},
+		"enamel_amber": {
+			"base": 0.07,
+			"bands": [
+				{
+					"centre_nm": 630,
+					"width_nm": 110,
+					"peak": 0.5
+				}
+			]
+		},
+		"enamel_black": {
+			"base": 0.04
+		},
 		"probe_head": {
 			"base": 0.35
 		},
@@ -539,9 +557,16 @@
 			]
 		}
 	},
-	"scatterers_note": "What scatters in a liquid and is no species (GAME_SPEC §12, Stage 45): a scatter medium, its single-scattering albedo at each wavelength (base and Gaussian bands in nm, as a reflecting medium's), its extinction efficiency (Q_ext: extinction over geometric cross-section) and its asymmetry parameter g (the mean cosine of its scattering: what it turns away from its path, as a haze, is its extinction times 1 - g). bubbles: gas bubbles in water, boiling's and a reaction's (docs/DATA_SOURCES.md).",
+	"scatterers_note": "What scatters in a liquid and is no species (GAME_SPEC §12, Stage 45): a scatter medium, its single-scattering albedo at each wavelength (base and Gaussian bands in nm, as a reflecting medium's), its extinction efficiency (Q_ext: extinction over geometric cross-section) and its asymmetry parameter g (the mean cosine of its scattering: what it turns away from its path, as a haze, is its extinction times 1 - g). bubbles: gas bubbles in water, boiling's and a reaction's; fog (Stage 369): a vapour's droplets condensed in the room's air over a mouth, a few micrometres across (docs/DATA_SOURCES.md).",
 	"scatterers": {
 		"bubbles": {
+			"kind": "scatter",
+			"base": 1.0,
+			"bands": [],
+			"efficiency": 2.0,
+			"asymmetry": 0.85
+		},
+		"fog": {
 			"kind": "scatter",
 			"base": 1.0,
 			"bands": [],
@@ -590,7 +615,7 @@
 			"copper_sulfate_monohydrate": 0.9,
 			"copper_hydroxide": 0.9,
 			"ice": 0.97, "copper": 0.0082, "silver": 0.0082, "zinc": 0.0242, "iron": 0.0335, "magnesium": 0.0376,
-			"magnesium_oxide": 0.9, "magnesium_nitride": 0.9, "aluminium": 0.03, "lead": 0.05
+			"magnesium_oxide": 0.9, "magnesium_nitride": 0.9, "aluminium": 0.03, "lead": 0.05, "iodine": 0.9
 		},
 		"transmittance": {
 			"latex": 0.3,

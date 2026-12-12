@@ -681,5 +681,72 @@ TEST_CASE("surface: H3, as a round-bottomed flask or a test tube fills nothing o
 	}
 }
 
+namespace {
+
+// (Stage 350) A sessile drop's evaporation by diffusion through still air, exactly (Popov 2005, Phys. Rev. E 71,
+// 036313): pi R D dc f(theta), f = sin(theta) / (1 + cos(theta)) + 4 int_0^inf (1 + cosh 2 theta t) / sinh(2 pi t)
+// tanh((pi - theta) t) dt; 4 / pi for a flat disc, 2 for a hemisphere
+double exact_share(double theta) {
+	const int n = 40000;
+	const double most = 12.0;
+	double sum = 0.0;
+	for (int i = 0; i < n; ++i) {
+		const double t = (i + 0.5) * most / n;
+		sum += (1.0 + std::cosh(2.0 * theta * t)) / std::sinh(2.0 * PI * t) * std::tanh((PI - theta) * t);
+	}
+	return std::sin(theta) / (1.0 + std::cos(theta)) + 4.0 * sum * most / n;
+}
+
+} // namespace
+
+TEST_CASE("surface: derived, a sessile drop's evaporation is Hu and Larson's eq. 19, within 2.5 % of the exact solution at every angle to a hemisphere, and the flat disc's and the hemisphere's at its ends (Stage 350)") {
+	// the exact solution's own ends: 4 / pi and 2
+	CHECK(exact_share(0.0) == doctest::Approx(4.0 / PI).epsilon(1e-6));
+	CHECK(exact_share(0.5 * PI) == doctest::Approx(2.0).epsilon(1e-6));
+	const double r = 1e-3, d = 2.5e-5, dc = 1.0;
+	double worst = 0.0, sum = 0.0;
+	int n = 0;
+	for (int degrees = 0; degrees <= 90; ++degrees) {
+		const double theta = degrees * PI / 180.0;
+		const double rate = S::sessile_rate(r, theta, d, dc);
+		CHECK(rate == doctest::Approx(PI * r * d * dc * (0.27 * theta * theta + 1.30)).epsilon(1e-12));
+		const double off = std::fabs(rate / (PI * r * d * dc * exact_share(theta)) - 1.0);
+		worst = std::max(worst, off);
+		sum += off;
+		++n;
+	}
+	MESSAGE("against the exact solution: at most " << 100.0 * worst << " %, " << 100.0 * sum / n << " % on average");
+	CHECK(worst < 0.025);
+	// the flat disc's 4 R D dc (eq. 21) within 2.1 %, the hemisphere's 2 pi R D dc (eq. 20) within 1.7 %
+	CHECK(S::sessile_rate(r, 0.0, d, dc) == doctest::Approx(4.0 * r * d * dc).epsilon(0.021));
+	CHECK(S::sessile_rate(r, 0.5 * PI, d, dc) == doctest::Approx(2.0 * PI * r * d * dc).epsilon(0.017));
+	// past a hemisphere the law's range ends: held there; condensing, the same rate the other way; none without a radius
+	CHECK(S::sessile_rate(r, 2.0, d, dc) == S::sessile_rate(r, 0.5 * PI, d, dc));
+	CHECK(S::sessile_rate(r, 0.3, d, -dc) == -S::sessile_rate(r, 0.3, d, dc));
+	CHECK(S::sessile_rate(0.0, 0.3, d, dc) == 0.0);
+	CHECK(S::cap_angle(1.0, 1.0) == doctest::Approx(0.5 * PI));
+	CHECK(S::cap_angle(1.0, 0.0) == 0.0);
+}
+
+TEST_CASE("surface: measured, Hu and Larson's water drop (R 0.95 mm, h 0.364 mm, 25 C, 38 %) dries, its contact line pinned, within 6 % of their eq. 21's 379 s, which they find within 3.6 % of their experiment (Stage 350)") {
+	// their Figure 9: R = 0.95 mm, h0 = 0.364 mm, D = 26.1 mm^2/s, H = 0.38, c_v = 2.32e-8 g/mm^3 at 25 C; water
+	// 1 g/cm^3. Pinned (their drops' line held until their angle was 2 to 4 degrees): the cap's height falls, its
+	// volume pi h (3 R^2 + h^2) / 6, its angle 2 atan(h / R)
+	const double r = 0.95e-3, h0 = 0.364e-3, d = 26.1e-6, excess = (1.0 - 0.38) * 23.2, density = 1.0e6; // m, m^2/s, g/m^3
+	CHECK(S::cap_angle(r, h0) * 180.0 / PI == doctest::Approx(41.93).epsilon(1e-3));
+	const int n = 20000;
+	double seconds = 0.0;
+	for (int i = 0; i < n; ++i) {
+		const double h = h0 * (1.0 - (i + 0.5) / n);
+		const double volume_per_h = PI * (r * r + h * h) / 2.0;
+		seconds += density * volume_per_h * (h0 / n) / S::sessile_rate(r, S::cap_angle(r, h), d, excess);
+	}
+	const double eq21 = density * PI * h0 * (3.0 * r * r + h0 * h0) / 6.0 / (4.0 * r * d * excess);
+	MESSAGE("dried in " << seconds << " s; eq. 21: " << eq21 << " s");
+	CHECK(eq21 == doctest::Approx(379.4).epsilon(1e-3));
+	// the source's 3.6 % of eq. 21 against its experiment, and the law's own 2.3 % at most against the exact solution
+	CHECK(seconds == doctest::Approx(eq21).epsilon(0.06));
+}
+
 
 

@@ -90,7 +90,12 @@ def cache_file():
 
 CACHE = cache_file()
 LEVEL = os.environ.get("GATE_LEVEL", "commit")
-KEEP = 16  # passing keys kept per entry (a revert, a branch switch back, another worktree: still cached)
+# (Stage 372) GATE_REACHED_MOST_S=S: an entry over a --limit runs all the same where it is keyed by what it reaches and
+# has not passed at that key (the change reaches it: its sources, headers, data), the cheapest first, S seconds of
+# their measured cost at most; CI's commit gate (tools/ci/gate_env.sh). 0 (the default): every entry over a limit left
+REACHED_MOST_S = float(os.environ.get("GATE_REACHED_MOST_S", "0") or 0)
+KEEP = 32  # passing keys kept per entry (a revert, a branch switch back, another worktree: still cached); (Stage 390)
+#   32, not 16: a pass keeps two keys (its reach and its binary)
 # what the native tests read from the repo (CHEM_REPO_ROOT)
 DATA = ["data", "bench"]
 
@@ -213,8 +218,16 @@ def keys_of(cache, entry):
 ANY_LEVEL = os.environ.get("GATE_ANY_LEVEL") == "1"
 
 
+def key_list(key):
+    """(Stage 390) An entry's keys: one, or its reach and its binary (a list, the reach first)."""
+    return list(key) if isinstance(key, (list, tuple)) else [key]
+
+
 def passed(cache, entry, key):
-    """Passed at this run's level: a merge run takes only a merge-level pass (GATE_ANY_LEVEL: either)."""
+    """Passed at this run's level: a merge run takes only a merge-level pass (GATE_ANY_LEVEL: either). (Stage 390)
+    KEY a list: passed at any of them."""
+    if isinstance(key, (list, tuple)):
+        return any(passed(cache, entry, k) for k in key)
     if LEVEL == "merge" and ANY_LEVEL and key in keys_of(cache, entry):
         return True
     return key in keys_of(cache, ("merge|" if LEVEL == "merge" else "") + entry)
@@ -226,9 +239,10 @@ def record_one(cache, entry, key, ok):
 
 
 def record(cache, entry, key, ok):
-    record_one(cache, entry, key, ok)
-    if LEVEL == "merge" or not ok:
-        record_one(cache, "merge|" + entry, key, ok)
+    for k in reversed(key_list(key)):  # (Stage 390) every key the entry has; the first the newest
+        record_one(cache, entry, k, ok)
+        if LEVEL == "merge" or not ok:
+            record_one(cache, "merge|" + entry, k, ok)
 
 
 def update(changes):
@@ -263,7 +277,9 @@ def shared_costs(kind):
 
 
 def read_cost_file(path):
-    """A CTestCostData.txt: its entries (name -> (runs, seconds)) and what follows its '---' (the last failures)."""
+    """A CTestCostData.txt: its entries (name -> (runs, seconds)) and what follows its '---' (the last failures).
+    (Stage 379) An entry of no runs ("name 0 0": none passed yet) is left out, so it never takes the place of one
+    measured (a shard's, another worktree's) where files are merged."""
     entries, tail = {}, ""
     try:
         text = open(path).read()
@@ -274,7 +290,8 @@ def read_cost_file(path):
         parts = line.split()
         if len(parts) == 3:
             try:
-                entries[parts[0]] = (int(parts[1]), float(parts[2]))
+                if int(parts[1]) > 0:
+                    entries[parts[0]] = (int(parts[1]), float(parts[2]))
             except ValueError:
                 pass
     return entries, (sep + rest if sep else "")
@@ -365,14 +382,16 @@ def quiet_costs(kind):
 
 
 def costs_of(path):
-    """ctest's measured seconds an entry (Testing/Temporary/CTestCostData.txt: name, runs, seconds)."""
+    """ctest's measured seconds an entry (Testing/Temporary/CTestCostData.txt: name, runs, seconds). (Stage 379) An
+    entry of no runs is not measured, not 0 s: ctest writes "name 0 0" for one it has never seen pass (a timeout
+    included), and read as 0 s its limit was the least, 300 s, which it timed out at again, its line kept at 0 0."""
     out = {}
     try:
         for line in open(path):
             if line.startswith("---"):
                 break
             parts = line.split()
-            if len(parts) == 3:
+            if len(parts) == 3 and parts[1] != "0":
                 out[parts[0]] = float(parts[2])
     except OSError:
         pass
@@ -406,6 +425,49 @@ class Selection:
         self.run, self.skipped, self.costs_for = run, skipped, costs_for
 
 
+def reached_chosen(reached, cost_of, most):
+    """(Stage 372) Of REACHED [(name, key)], the cheapest first while their cost stays within MOST seconds:
+    (chosen, the rest, the chosen's seconds)."""
+    took, chosen, over = 0.0, [], []
+    for n, _ in sorted(reached, key=lambda nk: (cost_of(nk[0]), nk[0])):
+        if took + cost_of(n) <= most:
+            took += cost_of(n)
+            chosen.append(n)
+        else:
+            over.append(n)
+    return chosen, over, took
+
+
+def reached_key(name, t, props, cmd, build, deps, impact_map, env, cache, use_cache):
+    """(Stage 372) An entry over a limit, its key where the change reaches it: keyed by what it reaches (the impact
+    map has it), not passed at that key, and setting up no fixture (an entry that needs one runs it). Else None."""
+    import impact
+    if props.get("FIXTURES_SETUP") or props.get("FIXTURES_REQUIRED"):
+        return None
+    if not (cmd and os.path.isfile(cmd[0]) and os.path.abspath(cmd[0]).startswith(build + os.sep)):
+        return None
+    reach = impact.key_of(name, impact_map, deps, cmd[1:], props.get("ENVIRONMENT"), env)
+    if reach is None:
+        return None
+    key = "reach:" + reach
+    return None if use_cache and passed(cache, entry_of(build, name), key) else key
+
+
+_outside = {}
+
+
+def read_outside(name, impact_map):
+    """(Stage 390) The files outside DATA an entry read (the map's: a test of the sources, a corpus under native/tests),
+    as one fingerprint: a binary's key holds them, so a pass at it is a pass of what the entry read. [] where it read
+    none or is not mapped (the key as before Stage 390)."""
+    outside = sorted(d for d in (impact_map.get(name) or {}).get("data", []) if d.split("/")[0] not in DATA)
+    if not outside:
+        return []
+    if tuple(outside) not in _outside:
+        _outside[tuple(outside)] = fingerprint(outside)
+    return [_outside[tuple(outside)]]
+
+
 def select(build, jobs, regex, use_cache, limits=(), budget=0.0, cover=False, local=0.0):
     build = os.path.abspath(build)
     # (Stage 68) --limit FILE:S, as many as asked: no entry that took more than S seconds where FILE measured it
@@ -424,7 +486,7 @@ def select(build, jobs, regex, use_cache, limits=(), budget=0.0, cover=False, lo
         merged.update(costs_of(tree_costs(os.path.join(os.path.dirname(build), spec))))
         quiet = quiet_costs(spec)  # (Stage 118: an entry's quietest recent run, by its case, where it has one)
         merged.update({name: quiet[i] for name, i in ident.items() if i in quiet})
-        return merged
+        return floored(merged, ident, spec)  # (Stage 385) an entry cut at its limit: at least that long
     listing = json.loads(subprocess.run(["ctest", "--test-dir", build, "--show-only=json-v1"], check=True,
                                         capture_output=True, text=True).stdout)
     # (Stage 118) an entry's case by its file and title (its LABELS' case:ID), for its measured costs: its name is its
@@ -465,29 +527,36 @@ def select(build, jobs, regex, use_cache, limits=(), budget=0.0, cover=False, lo
         impact_map = impact.load()
         if impact_map:
             deps = impact.Deps(build)
+    reached = []  # (Stage 372) over a limit, reached by the change: (name, key)
     for t in listing["tests"]:
         name = t["name"]
         if regex and not re.search(regex, name):
             continue
         if name in left_main:
             continue
-        if measured and (too_long(name) or
-                         any(f in gone for f in ({p["name"]: p["value"] for p in t.get("properties", [])}.get("FIXTURES_REQUIRED", []) or []))):
-            left.append(name)
-            continue
         cmd = t.get("command") or []
         props = {p["name"]: p["value"] for p in t.get("properties", [])}
+        if measured and (too_long(name) or any(f in gone for f in (props.get("FIXTURES_REQUIRED", []) or []))):
+            key = reached_key(name, t, props, cmd, build, deps, impact_map, env, cache, use_cache) \
+                if REACHED_MOST_S > 0 and too_long(name) and deps is not None else None
+            if key:
+                reached.append((name, key))
+            else:
+                left.append(name)
+            continue
         if cmd and os.path.isfile(cmd[0]) and os.path.abspath(cmd[0]).startswith(build + os.sep):
             if cmd[0] not in lib_memo:
                 lib_memo[cmd[0]] = [(os.path.relpath(l, build), sha_binary(l)) for l in linked_libs(cmd[0], build)]
-            key = None
+            # (Stage 390) its binary's key always; its reach's beside it where the map has it: passed at either, a pass
+            # kept at both. A new map moves the reach keys of every entry whose reach a day's lands changed, and the
+            # binary's key carries a pass across it (the same binaries, the same data: the same run)
+            binary = hashlib.sha256(json.dumps([sha_binary(cmd[0]), lib_memo[cmd[0]], cmd[1:], props.get("ENVIRONMENT"),
+                                                env, data] + read_outside(name, impact_map)).encode()).hexdigest()
+            key = binary
             if deps is not None:
                 reach = impact.key_of(name, impact_map, deps, cmd[1:], props.get("ENVIRONMENT"), env)
                 if reach is not None:
-                    key, by_reach = "reach:" + reach, by_reach + 1
-            if key is None:
-                key = hashlib.sha256(json.dumps([sha_binary(cmd[0]), lib_memo[cmd[0]], cmd[1:], props.get("ENVIRONMENT"),
-                                                 env, data]).encode()).hexdigest()
+                    key, by_reach = ["reach:" + reach, binary], by_reach + 1
             keys[name] = key
             if use_cache and passed(cache, entry_of(build, name), key):
                 skipped.append(name)
@@ -505,6 +574,16 @@ def select(build, jobs, regex, use_cache, limits=(), budget=0.0, cover=False, lo
                 skipped.append(name)
                 continue
         run.append(name)
+    if reached:  # (Stage 372) the long entries the change reaches: the cheapest first, within GATE_REACHED_MOST_S
+        cost_of = lambda n: max([m.get(n, 0.0) for m, _ in measured] + [UNMEASURED_S])
+        chosen, over, took = reached_chosen(reached, cost_of, REACHED_MOST_S)
+        keys.update({n: k for n, k in reached if n in chosen})
+        left += over
+        run += chosen
+        print(f"gate_cache: {len(chosen)} of the {len(reached)} entries over the limit the change reaches run all the same "
+              f"({took:.0f} s of their measured cost, at most {REACHED_MOST_S:g} s)"
+              + (": " + ", ".join(f"{n} {cost_of(n):.0f}s" for n in chosen[:6]) + (", ..." if len(chosen) > 6 else "") if chosen else ""),
+              flush=True)
     print(f"gate_cache: {len(run)} ctest entries to run, {len(skipped)} unchanged since they passed"
           + (f" at the {LEVEL} level" if use_cache else " (cache off)") + f" ({os.path.basename(build)})"
           + (f"; {by_reach} keyed by what they reach" if by_reach else "")
@@ -514,10 +593,11 @@ def select(build, jobs, regex, use_cache, limits=(), budget=0.0, cover=False, lo
              if left else ""), flush=True)
     # (Stage 123) --cover: of what is to run, the cheapest that between them run every line and branch of the game's
     # code the others run and no entry that passed here at its inputs ran (tools/impact.py, "the cover"); an entry the
-    # cover map does not hold runs. Those left are not recorded: the week's uncached run runs them
+    # cover map does not hold runs. Those left are not recorded: a run keyed by binary runs them ((Stage 398) on CI
+    # verify-main's daily backstop; the week's uncached run)
     if cover and run and deps is not None:
         cover_map = impact.load(impact.cover_file())
-        held = {n: impact.cover_of(n, cover_map) for n in set(run) | set(skipped) if n in keys and keys[n].startswith("reach:")}
+        held = {n: impact.cover_of(n, cover_map) for n in set(run) | set(skipped) if n in keys and key_list(keys[n])[0].startswith("reach:")}
         held = {n: c for n, c in held.items() if c is not None}
         done = set().union(*(held[n] for n in skipped if n in held)) if skipped else set()
         quiet = costs_for(os.path.basename(build))
@@ -532,7 +612,7 @@ def select(build, jobs, regex, use_cache, limits=(), budget=0.0, cover=False, lo
             print(f"gate_cache: the cover: {len(chosen)} of the {len(pool)} entries the cover map holds run every line and "
                   f"branch of the game's code the {len(pool)} run ({sum(map(cost_of, chosen)):.0f} s of their "
                   f"{sum(map(cost_of, pool)):.0f} s" + (f"; the longest {longest} {cost_of(longest):.0f}s" if longest else "")
-                  + f"), {len(run) - len(chosen)} run that it does not hold; {len(spared)} left to the week's run ("
+                  + f"), {len(run) - len(chosen)} run that it does not hold; {len(spared)} left to a run by binary (the backstop: "
                   + ", ".join(f"{n} {cost_of(n):.0f}s" for n in heavy) + (", ..." if len(spared) > len(heavy) else "")
                   + ")", flush=True)
     # (Stage 120) a land's budget (GATE_BUDGET_S, tools/land.py): what fits, the cheapest first; the rest is main's
@@ -588,14 +668,16 @@ def ctest(build, jobs, regex, use_cache, limits=(), budget=0.0, cover=False, res
     if os.environ.get("GATE_DRY_RUN") == "1":  # (Stage 123) what would run, and nothing run
         print("gate_cache: dry run: " + " ".join(chosen.run), flush=True)
         return 0
-    cost = plan_costs(chosen, os.path.basename(chosen.build)) if LIMITS_ON == "1" and chosen.run else None
+    cost = plan_costs(chosen, os.path.basename(chosen.build), known_only=True) if LIMITS_ON == "1" and chosen.run else None
     return execute(chosen.build, chosen.run, chosen.keys, chosen.ident, jobs, results_out, cost)
 
 
 # (Stage 346) Each entry's own time limit, from what it costs: LIMIT_FACTOR times its seconds, LIMIT_MIN_S at least
 # and LIMIT_MAX_S at most (an entry's own TIMEOUT, a verify_keys' 900, kept). An entry that hangs fails in minutes,
 # named, instead of holding its shard until the job's limit (two hours: on 2026-12-08 a train's shard ran half an
-# hour past its eleven others). GATE_LIMITS=1 (CI's gates, tools/ci/gate_env.sh; the train's): on.
+# hour past its eleven others). GATE_LIMITS=1 (CI's gates, tools/ci/gate_env.sh; the train's): on. (Stage 363) The
+# sanitizers' tree's most is its job's two hours (GATE_LIMIT_MAX_S, gate_env.sh): its entries run ten to thirty times
+# the release tree's, alum_lab.4 an hour, and 900 s cut eleven of them in main's verification of 2026-12-09
 LIMITS_ON = os.environ.get("GATE_LIMITS", "0")
 LIMIT_FACTOR = float(os.environ.get("GATE_LIMIT_FACTOR", "10"))
 LIMIT_MIN_S = float(os.environ.get("GATE_LIMIT_MIN_S", "300"))
@@ -640,7 +722,8 @@ def write_limits(build, names, cost):
 
 
 def run_ctest(build, names, jobs, tag=""):
-    """One ctest run of NAMES in BUILD: (its code, the entries seen, those passed, their seconds), from its junit."""
+    """One ctest run of NAMES in BUILD: (its code, the entries seen, those passed, their seconds, (Stage 385) the failed
+    ones' seconds), from its junit."""
     junit = os.path.join(build, "Testing", f"gate_cache_junit{tag}.xml")
     # (Stage 190) the entries by a file of their names, not a regular expression of them: past about 1,500 names
     # ctest's expression is "too big", it finds no tests and returns 0 (main's verification ran no release entry
@@ -659,7 +742,7 @@ def run_ctest(build, names, jobs, tag=""):
     most_load = os.environ.get("GATE_TEST_LOAD", "")
     code = subprocess.run(["ctest", "--test-dir", build, "-j", str(jobs)] + (["--test-load", most_load] if most_load else [])
                           + ["--output-on-failure", "--tests-from-file", listed, "--output-junit", junit]).returncode
-    seen, ok, times = set(), set(), {}
+    seen, ok, times, failed_times = set(), set(), {}, {}
     try:
         text = open(junit).read()
         seen = set(re.findall(r'<testcase name="([^"]+)"', text))
@@ -667,11 +750,11 @@ def run_ctest(build, names, jobs, tag=""):
         ok -= set(re.findall(r'<testcase name="([^"]+)"[^>]*status="fail"', text))
         for tag_ in re.findall(r"<testcase [^>]*>", text):
             n, t = re.search(r'name="([^"]+)"', tag_), re.search(r'time="([\d.]+)"', tag_)
-            if n and t and n.group(1) in ok:
-                times[n.group(1)] = float(t.group(1))
+            if n and t:
+                (times if n.group(1) in ok else failed_times)[n.group(1)] = float(t.group(1))
     except OSError:
         pass
-    return code, seen, ok, times
+    return code, seen, ok, times, failed_times
 
 
 def execute(build, run, keys, ident, jobs, results_out=None, cost=None):
@@ -680,19 +763,20 @@ def execute(build, run, keys, ident, jobs, results_out=None, cost=None):
     merge-state (a CI shard's). (Stage 346) COST, each entry's seconds: their time limits (GATE_LIMITS=1); a failed
     entry run once more (GATE_RETRY=1)."""
     status = 0
-    ok, times, flaky = set(), {}, []
+    ok, times, flaky, cut = set(), {}, [], {}
+    limits = {}
     if run:
         if LIMITS_ON == "1":
             limits = write_limits(build, run, cost)
             if limits:
                 print(f"gate_cache: time limits for {len(limits)} entries, {min(limits.values()):.0f} to "
                       f"{max(limits.values()):.0f} s", flush=True)
-        status, seen, ok, times = run_ctest(build, run, jobs)
+        status, seen, ok, times, failed_times = run_ctest(build, run, jobs)
         failed = [n for n in run if n in seen and n not in ok]
         if RETRY == "1" and failed and len(failed) <= RETRY_MOST:
             print(f"gate_cache: {len(failed)} failed: run once more ({', '.join(failed[:6])}"
                   + (", ..." if len(failed) > 6 else "") + ")", flush=True)
-            _, _, again_ok, _ = run_ctest(build, failed, jobs, tag="_retry")
+            _, _, again_ok, _, _ = run_ctest(build, failed, jobs, tag="_retry")
             flaky = sorted(n for n in failed if n in again_ok)
             for n in flaky:
                 print(f"!! flaky: {n} failed, then passed", flush=True)
@@ -705,6 +789,12 @@ def execute(build, run, keys, ident, jobs, results_out=None, cost=None):
                   + (", ..." if len(missing) > 5 else "") + ")", flush=True)
             status = status or 1
         record_history(build, {ident.get(n, n): t for n, t in times.items()})
+        # (Stage 385) an entry cut at its limit took at least that long: its cost's floor until it passes
+        cut = {ident.get(n, n): t for n, t in timed_out(failed_times, limits).items()}
+        if cut:
+            print(f"!! gate_cache: {len(cut)} cut at their time limits, their next limits from those seconds: "
+                  + ", ".join(f"{n} {t:.0f} s" for n, t in sorted(timed_out(failed_times, limits).items())[:6]), flush=True)
+        record_timeouts(os.path.basename(build), cut, {ident.get(n, n) for n in times})
         def changes(cache):
             for name in run:
                 if name in keys:
@@ -712,7 +802,7 @@ def execute(build, run, keys, ident, jobs, results_out=None, cost=None):
         update(changes)
         share_costs(build)
     if results_out:
-        write_results(results_out, build, run, keys, ident, ok, times, flaky)
+        write_results(results_out, build, run, keys, ident, ok, times, flaky, cut)
     return status
 
 
@@ -761,13 +851,72 @@ def fixture_groups(listing, names):
     return sorted((sorted(g) for g in groups.values()), key=lambda g: g[0])
 
 
-def plan_costs(chosen, kind):
+TIMEOUT_SHARE = 0.97  # (Stage 385) a failed entry that ran this share of its limit or more was cut at it
+
+
+def timed_out(failed_times, limits):
+    """(Stage 385) Of the failed entries' seconds, those cut at their time limit (LIMITS: {entry: seconds})."""
+    return {n: t for n, t in failed_times.items() if n in limits and t >= TIMEOUT_SHARE * limits[n]}
+
+
+def timeouts_path(kind):
+    return os.path.join(COSTS, kind + ".timeouts.json")
+
+
+def timeouts_of(kind):
+    """(Stage 385) Each entry's floor (by its case): the seconds it was last cut at, until it passes."""
+    try:
+        return json.load(open(timeouts_path(kind)))
+    except (OSError, ValueError):
+        return {}
+
+
+def record_timeouts(kind, cut, passed):
+    """(Stage 385) CUT ({case: seconds}) as floors of their costs, the most of the floor and these; the PASSED cases'
+    floors cleared. A timed-out entry records no cost (ctest's file: a pass's alone; the history: a pass's alone), so
+    its limit, made from its cost before, never grew: chem_tests.solution.7 cut at 606 s at every verification once
+    Stage 341 made it three times as long under the sanitizers."""
+    import fcntl
+    floors = timeouts_of(kind)
+    if not cut and not (set(passed) & set(floors)):
+        return
+    os.makedirs(COSTS, exist_ok=True)
+    with open(CACHE + ".lock", "w") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        floors = timeouts_of(kind)
+        for n, t in cut.items():
+            floors[n] = round(max(floors.get(n, 0.0), t), 3)
+        for n in passed:
+            floors.pop(n, None)
+        tmp = f"{timeouts_path(kind)}.{os.getpid()}.tmp"
+        with open(tmp, "w") as f:
+            json.dump(floors, f, sort_keys=True)
+        os.replace(tmp, timeouts_path(kind))
+
+
+def floored(cost, ident, kind):
+    """(Stage 385) COST ({entry: seconds}) with each entry's timeout floor: never less than it was cut at."""
+    floors = timeouts_of(kind)
+    if not floors:
+        return cost
+    out = dict(cost)
+    for n, i in ident.items():
+        if i in floors:
+            out[n] = max(out.get(n, 0.0), floors[i])
+    return out
+
+
+def plan_costs(chosen, kind, known_only=False):
     """Each entry's seconds for a plan: its quietest measured (this machine's history and costs), else the seed's
-    (tools/ci/costs_seed.json, by its case), else the median of its binary's entries, else UNMEASURED_S."""
+    (tools/ci/costs_seed.json, by its case), else the median of its binary's entries, else UNMEASURED_S. (Stage 363)
+    KNOWN_ONLY: the measured and the seed's alone, what a time limit is made from (a guess, a median of a binary's
+    entries, sets none: an entry of `sh` was given ten times the median of the lints, verify_golden.alum.person's
+    2168 s under the sanitizers cut at it)"""
     measured = chosen.costs_for(kind)
     if os.environ.get("GATE_PLAN_COST") == "median":  # (Stage 308) by case, as costs_for's quiet ones
         typical = median_costs(kind)
         measured = dict(measured, **{n: typical[i] for n, i in chosen.ident.items() if i in typical})
+        measured = floored(measured, chosen.ident, kind)  # (Stage 385) the median under a timeout's floor
     seed = seed_of(kind)
     binary = {t["name"]: os.path.basename((t.get("command") or ["?"])[0]) for t in chosen.listing["tests"]}
     cost = {}
@@ -776,6 +925,8 @@ def plan_costs(chosen, kind):
             cost[n] = measured[n]
         elif chosen.ident.get(n, n) in seed:
             cost[n] = seed[chosen.ident.get(n, n)]
+    if known_only:
+        return cost
     for n in chosen.run:
         if n not in cost:
             same = sorted(c for m, c in cost.items() if binary.get(m) == binary.get(n))
@@ -842,7 +993,7 @@ def write_plan(path, chosen, shards, cores):
             "binaries": binaries_of(chosen.build, chosen.listing, chosen.run),
             "keys": {n: chosen.keys[n] for n in chosen.run if n in chosen.keys},
             "ident": {n: chosen.ident.get(n, n) for n in chosen.run},
-            "cost": {n: round(cost[n], 3) for n in chosen.run}, "shards": parts, "loads": [round(l, 1) for l in loads]}
+            "cost": {n: round(c, 3) for n, c in plan_costs(chosen, kind, known_only=True).items()}, "shards": parts, "loads": [round(l, 1) for l in loads]}
     os.makedirs(os.path.dirname(os.path.abspath(path)), exist_ok=True)
     with open(path, "w") as f:
         json.dump(plan, f, indent=0, sort_keys=True)
@@ -884,6 +1035,16 @@ def run_plan(build, path, index, jobs, results_out):
         wrong.append(f"the tree is {os.path.basename(build)}, the plan's {plan['kind']}")
     if plan["level"] != LEVEL:
         wrong.append(f"the level is {LEVEL}, the plan's {plan['level']}")
+    mine, planned = dict(rc_env()), {k: v for k, v in plan["env"]}
+    image = "CHEM_CI_IMAGE"
+    if mine != planned and {k for k in set(mine) | set(planned) if mine.get(k) != planned.get(k)} == {image} \
+            and image in planned:
+        # (Stage 364) the runner's image alone differs (GitHub rolling a new one out: 2026-12-09, a train's shard on
+        # 20261207 under a build on 20261129 refused, the train failed): the image is a key's word for what built the
+        # binaries, read by no entry, so the shard runs as the plan's, its passes kept under the build's image
+        print(f"gate_cache: this runner's image is {mine.get(image)}, the build's {planned[image]}: run as the "
+              f"build's", flush=True)
+        os.environ[image] = planned[image]
     if [list(e) for e in rc_env()] != [list(e) for e in plan["env"]]:
         wrong.append(f"the CHEM_/LAB_ environment is {rc_env()}, the plan's {plan['env']}")
     for rel, sha in plan["binaries"].items():
@@ -964,7 +1125,7 @@ def union(files):
     return len(added)
 
 
-def write_results(path, build, run, keys, ident, ok, times, flaky=()):
+def write_results(path, build, run, keys, ident, ok, times, flaky=(), cut=None):
     """(Stage 191) A run's outcome for merge-state: each entry run, its key, whether it passed; the passed entries'
     seconds by case; the tree's measured costs of what ran. (Stage 346) FLAKY: failed, then passed when run once
     more: passed for the run's verdict (in "ok"), said apart ("flaky"), never cached as passed."""
@@ -972,7 +1133,8 @@ def write_results(path, build, run, keys, ident, ok, times, flaky=()):
     out = {"version": 1, "kind": os.path.basename(build), "level": LEVEL, "ran": list(run), "ok": sorted(set(ok) | set(flaky)),
            "flaky": sorted(flaky),
            "keys": {n: keys[n] for n in run if n in keys}, "times": {ident.get(n, n): t for n, t in times.items()},
-           "costs": {n: list(entries[n]) for n in run if n in entries}}
+           "costs": {n: list(entries[n]) for n in run if n in entries},
+           "timeouts": dict(cut or {})}  # (Stage 385) by case: the seconds each was cut at
     os.makedirs(os.path.dirname(os.path.abspath(path)), exist_ok=True)
     with open(path, "w") as f:
         json.dump(out, f, indent=0, sort_keys=True)
@@ -998,12 +1160,13 @@ def merge_state(files, plan_path=None, summary=None):
         kept = ok - set(r.get("flaky", []))
         update(lambda cache: [record(cache, entry_of(kind, n), r["keys"][n], n in kept) for n in r["ran"] if n in r["keys"]])
         record_history(kind, r["times"])
+        record_timeouts(kind, r.get("timeouts") or {}, r["times"])  # (Stage 385)
         if r["costs"]:
             os.makedirs(COSTS, exist_ok=True)
             with open(CACHE + ".lock", "w") as lock:
                 fcntl.flock(lock, fcntl.LOCK_EX)
                 shared, tail = read_cost_file(shared_costs(kind))
-                shared.update({n: (int(v[0]), float(v[1])) for n, v in r["costs"].items()})
+                shared.update({n: (int(v[0]), float(v[1])) for n, v in r["costs"].items() if int(v[0]) > 0})
                 write_cost_file(shared_costs(kind), shared, tail)
         for n in r["ran"]:
             ran[n] = n in ok

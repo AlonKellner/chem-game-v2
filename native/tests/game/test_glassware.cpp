@@ -1,6 +1,7 @@
 // A vessel in its whole shape (GAME_SPEC §12.3, Stage 24): glassware to its standard, one profile.
 #include "lab/glassware.hpp"
 #include "lab/glassware_data.hpp"
+#include "lab/optics_print.hpp"
 #include "../support/approx.hpp"
 
 #include <doctest/doctest.h>
@@ -60,12 +61,12 @@ double neck_base(const Vessel &v, double r) {
 } // namespace
 
 TEST_CASE("glassware: every kind's rows are its standard's (Stage 24)") {
-	// ISO 3819 Table: 50 mL 42 x 60 mm, 0.8 mm; 250 mL 70 x 95, 1.1 mm; (Stage 108) 1000 mL 105 x 145, 1.3 mm. ISO 1773 Table 1: 250 mL 85, neck 34,
+	// ISO 3819 Table: 50 mL 42 x 60 mm, 0.8 mm; 250 mL 70 x 95, 1.1 mm; (Stage 108) 1000 mL 105 x 145, 1.3 mm; (Stage 382) 2000 mL 130 x 185, 1.4 mm. ISO 1773 Table 1: 250 mL 85, neck 34,
 	// 145 mm, 0.9 mm. ISO 4796-1 Table 1: 500 mL 86 across, 110 to the shoulder, 176 high, 1.5 mm
 	const struct {
 		const char *kind;
 		double ml, diameter, height, wall;
-	} rows[] = { { "beaker", 50, 4.2, 6.0, 0.08 }, { "beaker", 250, 7.0, 9.5, 0.11 }, { "beaker", 1000, 10.5, 14.5, 0.13 }, { "conical_flask", 250, 8.5, 14.5, 0.09 }, { "bottle", 500, 8.6, 17.6, 0.15 } };
+	} rows[] = { { "beaker", 50, 4.2, 6.0, 0.08 }, { "beaker", 250, 7.0, 9.5, 0.11 }, { "beaker", 1000, 10.5, 14.5, 0.13 }, { "beaker", 2000, 13.0, 18.5, 0.14 }, { "conical_flask", 250, 8.5, 14.5, 0.09 }, { "bottle", 500, 8.6, 17.6, 0.15 } };
 	for (const auto &row : rows) {
 		CAPTURE(row.kind);
 		CAPTURE(row.ml);
@@ -151,7 +152,7 @@ TEST_CASE("glassware: volumes against closed forms: a cylinder, and a rounded co
 TEST_CASE("capacity: the standards' own volumes (Stage 24)") {
 	// ISO 3819 §5: a beaker's overflow capacity exceeds its nominal by 10 %, or its nominal level is 10 mm
 	// under the overflow, whichever is the greater
-	for (const double ml : { 50.0, 250.0 }) {
+	for (const double ml : { 50.0, 250.0, 1000.0, 2000.0 }) {
 		CAPTURE(ml);
 		const Vessel v = vessel("beaker", ml);
 		const double nominal_level = v.level(ml);
@@ -244,6 +245,31 @@ TEST_CASE("glassware: a level asked near the last one, of vessels in turn, and o
 			CHECK(v.widest() == widest_afresh(v));
 			CHECK(v.widest() == v.widest_made());
 		}
+	}
+}
+
+TEST_CASE("glassware: test tubes of one shape asked in turn, each a little more or less at every frame, and again within a frame, are each the level a thread that kept nothing finds, to the bit (Stage 412)") {
+	// (activity series' rack: the scene, the drawn item, its light and its bubbles each ask each tube; ten tubes of one
+	// shape, more than the searches kept for it, so some are taken up where another's parted)
+	constexpr int TUBES = 10;
+	std::vector<Vessel> rack;
+	for (int k = 0; k < TUBES; ++k) {
+		rack.push_back(vessel("test_tube", 18.0));
+	}
+	const double most = rack[0].capacity();
+	for (int frame = 0; frame < 20; ++frame) {
+		for (int asker = 0; asker < 3; ++asker) {
+			for (int k = 0; k < TUBES; ++k) {
+				CAPTURE(frame);
+				CAPTURE(k);
+				const double cm3 = most * (0.1 + 0.08 * k) * (1.0 + (k % 2 == 0 ? 1e-5 : -1e-5) * frame);
+				CHECK(rack[static_cast<size_t>(k)].level(cm3) == level_afresh(rack[static_cast<size_t>(k)], cm3));
+			}
+		}
+	}
+	// and one tube asked far from where every search kept went
+	for (const double share : { 1e-6, 0.5, 0.9999999 }) {
+		CHECK(rack[0].level(share * most) == level_afresh(rack[0], share * most));
 	}
 }
 
@@ -376,6 +402,22 @@ TEST_CASE("glassware: every shape made at build time is the one glass::make make
 			CHECK(same_chain(built->outside, made.outside));
 			CHECK(same_chain(built->inside, made.inside));
 			CHECK(built->paths == made.paths);
+			// (Stage 345) its print and its marks
+			CHECK(built->print.ink == made.print.ink);
+			CHECK(built->print.ring == made.print.ring);
+			for (const auto &[a, b] : { std::pair{ built->print.minor, made.print.minor }, { built->print.major, made.print.major }, { built->print.label, made.print.label },
+						 { built->print.line, made.print.line }, { built->print.digit, made.print.digit } }) {
+				CHECK(std::memcmp(&a, &b, sizeof a) == 0);
+			}
+			REQUIRE(built->marks.size() == made.marks.size());
+			for (size_t i = 0; i < made.marks.size(); ++i) {
+				const Vessel::Mark &a = built->marks[i], &b = made.marks[i];
+				CHECK(std::memcmp(&a.ml, &b.ml, sizeof a.ml) == 0);
+				CHECK(std::memcmp(&a.y, &b.y, sizeof a.y) == 0);
+				CHECK(std::memcmp(&a.slope, &b.slope, sizeof a.slope) == 0);
+				CHECK(std::memcmp(&a.label, &b.label, sizeof a.label) == 0);
+				CHECK(a.rank == b.rank);
+			}
 			++shapes;
 		}
 	}
@@ -411,4 +453,114 @@ TEST_CASE("glassware: a round-bottomed flask is DURAN's 250 mL to ISO 1773: a sp
 	CHECK(to_neck >= 250.0);
 	CHECK(to_neck < 500.0);
 	MESSAGE("round-bottomed flask: " << to_neck << " mL to the neck's base, " << flask.capacity() << " mL to the top");
+}
+
+// (Stage 345, GAME_SPEC §12.3, A vessel's print; the user, 2026-12-08: "there should be no mark beyond the last mark of
+// the vessel, in the beaker case 250ml")
+TEST_CASE("glassware: a graduated vessel's marks stand at their volumes' levels, numbered at their labels', none past its nominal volume or the scale's end (Stage 345)") {
+	const Vessel beaker = vessel("beaker", 250);
+	CHECK(beaker.print.ink == "enamel_white");
+	REQUIRE(beaker.marks.size() == 10); // 25, 50, ... 250: none at its floor, none past 250
+	CHECK(beaker.marks.front().ml == testing_support::within(25.0, 1e-15, 1e-12));
+	CHECK(beaker.marks.back().ml == testing_support::within(250.0, 1e-15, 1e-12));
+	CHECK(beaker.marks.back().y < beaker.height); // (its brim holds about a tenth more: unmarked)
+	for (const Vessel::Mark &m : beaker.marks) {
+		CAPTURE(m.ml);
+		CHECK(m.y == testing_support::within(beaker.level(m.ml), 1e-15, 1e-12));
+		const bool numbered = std::fmod(m.ml, 50.0) == 0.0;
+		CHECK(m.rank == (numbered ? 2 : 0));
+		CHECK(m.label == (numbered ? m.ml : -1.0));
+		// the print's scale, to the first order: a value at its true volume over f
+		const double f = 1.04;
+		CHECK(m.y + m.slope * (1.0 / f - 1.0) == testing_support::within(beaker.level(m.ml / f), 1e-15, 2e-3 * beaker.level(m.ml)));
+	}
+	// a burette's scale: its zero line at the top, read down to 50; the lowest up first
+	const Vessel burette = vessel("burette", 50);
+	REQUIRE(burette.marks.size() == 501);
+	CHECK(burette.marks.back().ml == 0.0);
+	CHECK(burette.marks.back().y == testing_support::within(burette.zero, 1e-15, 1e-9));
+	CHECK(burette.marks.front().ml == testing_support::within(50.0, 1e-15, 1e-9));
+	CHECK(burette.marks.front().y == testing_support::within(burette.level(burette.volume_below(burette.zero) - 50.0), 1e-15, 1e-9));
+	for (size_t i = 1; i < burette.marks.size(); ++i) {
+		CHECK(burette.marks[i].y > burette.marks[i - 1].y);
+	}
+	int numbered = 0, majors = 0;
+	for (const Vessel::Mark &m : burette.marks) {
+		numbered += m.rank == 2 ? 1 : 0;
+		majors += m.rank == 1 ? 1 : 0;
+	}
+	CHECK(numbered == 51);
+	CHECK(majors == 50);
+	// a measuring cylinder: none past its nominal; a pipette's one ring at its nominal volume; a round flask none
+	const Vessel cylinder = vessel("measuring_cylinder", 100);
+	CHECK(cylinder.marks.size() == 100);
+	CHECK(cylinder.marks.back().label == 100.0);
+	const Vessel pipette = vessel("pipette", 25);
+	REQUIRE(pipette.marks.size() == 1);
+	CHECK(pipette.print.ring);
+	CHECK(pipette.marks[0].y == testing_support::within(pipette.level(25.0), 1e-15, 1e-12));
+	CHECK(vessel("round_flask", 250).marks.empty());
+	// a syringe's scale on its barrel, from its plunger fully in
+	const Vessel syringe = vessel("gas_syringe", 100);
+	REQUIRE(syringe.marks.size() == 101);
+	CHECK(syringe.marks.front().y == testing_support::within(syringe.plunger_least, 1e-15, 1e-9));
+	CHECK(syringe.marks.back().y == testing_support::within(syringe.plunger_most, 1e-15, 1e-6));
+}
+
+TEST_CASE("glassware: a vessel's print is a line at each mark, as long as its rank's, a number after each numbered one, all on its outside as the eye sees it; a pipette's ring across its whole width; at a piece's print scale, each where its value stands (Stage 345)") {
+	namespace print = lab::print;
+	// the digits: a number's strokes are its digits' (one, eight and nought: 3, 15 and 8 strokes)
+	std::vector<print::Stroke> n;
+	print::number(n, 180.0, 0.0, 0.0, 1.0, 0.05);
+	CHECK(n.size() == 3 + 15 + 8);
+	for (const print::Stroke &st : n) {
+		CHECK(std::min(st.x0, st.x1) >= 0.0);
+		CHECK(std::max(st.x0, st.x1) <= 2.0 * 0.8 + 0.6 + 1e-12); // (three digits, one every 0.8, each 0.6 wide)
+		CHECK(std::min(st.y0, st.y1) >= 0.0);
+		CHECK(std::max(st.y0, st.y1) <= 1.0 + 1e-12);
+	}
+	const lab::glass::Vessel *beaker = lab::glass::find("beaker", 250);
+	REQUIRE(beaker != nullptr);
+	const std::vector<print::Stroke> s = print::strokes(*beaker, 1.0);
+	int lines = 0;
+	for (const print::Stroke &st : s) {
+		CHECK(std::fabs(st.x0) <= beaker->radius_outside(st.y0) + 1e-9); // (on its outside, as seen)
+		CHECK(std::fabs(st.x1) <= beaker->radius_outside(st.y1) + 1e-9);
+		if (st.y0 == st.y1 && st.x1 - st.x0 > 0.5) {
+			++lines;
+			// a line: at a mark, as long as its rank's (its arc's ends, as seen: a little shorter)
+			bool at_mark = false;
+			for (const lab::glass::Vessel::Mark &m : beaker->marks) {
+				if (std::fabs(m.y - st.y0) < 1e-12) {
+					at_mark = true;
+					const double length = m.rank >= 2 ? beaker->print.label : beaker->print.minor;
+					CHECK(st.x1 - st.x0 <= length + 1e-12);
+					CHECK(st.x1 - st.x0 > 0.97 * length);
+				}
+			}
+			CHECK(at_mark);
+		}
+	}
+	CHECK(lines == 10); // 25 to 250 every 25 mL
+	CHECK(s.size() > 10 + 5 * 8); // and 50, 100, 150, 200, 250's digits
+	// at a piece's print scale 1.04, its 100 mark where 100 / 1.04 mL stands
+	const std::vector<print::Stroke> off = print::strokes(*beaker, 1.04);
+	const double y100 = beaker->level(100.0 / 1.04);
+	bool found = false;
+	for (const print::Stroke &st : off) {
+		found = found || (st.y0 == st.y1 && std::fabs(st.y0 - y100) < 2e-3 && st.x1 - st.x0 > 0.97 * beaker->print.label);
+	}
+	CHECK(found);
+	// a pipette: one ring at its mark, across its whole width as seen; a flask with no marks: nothing
+	const lab::glass::Vessel *pipette = lab::glass::find("pipette", 25);
+	REQUIRE(pipette != nullptr);
+	const std::vector<print::Stroke> ring = print::strokes(*pipette, 1.0);
+	REQUIRE(ring.size() == 1);
+	CHECK(ring[0].x0 == doctest::Approx(-pipette->radius_outside(ring[0].y0)));
+	CHECK(ring[0].x1 == doctest::Approx(pipette->radius_outside(ring[0].y0)));
+	CHECK(ring[0].y0 == doctest::Approx(pipette->level(25.0)));
+	const lab::glass::Vessel *flask = lab::glass::find("round_flask", 250);
+	if (flask != nullptr) {
+		CHECK(print::strokes(*flask, 1.0).empty());
+	}
 }

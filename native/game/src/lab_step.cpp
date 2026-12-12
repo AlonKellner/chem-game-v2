@@ -384,15 +384,78 @@ auto Lab::Impl::follow_guide(int64_t h) -> void {
 	guide = std::clamp(guide, GUIDE_LEAST, GUIDE_MOST);
 }
 
-// the clock on by `ticks` in guided steps (Lab::run)
+// the clock on by `ticks` in guided steps (Lab::run). (Stage 404) Watched (`until`): the run ends at the step after
+// which its watches all hold, having not all held before it, and each step is cut to land where the rate of the step
+// before says the last of them will be met (the guide's stretch, guided_step, keeps a step from leaving a sliver
+// before it): where a wait ends is a smooth function of the lab, not a step or a second past what it waits for
 auto Lab::Impl::run_for(int64_t ticks, const Lab::RunOptions &o, std::string &why, int64_t &done) -> bool {
 	done = 0;
+	const size_t n = o.until.size();
+	std::vector<double> now(n);
+	const auto read = [&] {
+		for (size_t k = 0; k < n; ++k) {
+			const std::optional<double> v = watch_reading(o.until[k].quantity);
+			if (!v) {
+				return false;
+			}
+			now[k] = *v;
+		}
+		return true;
+	};
+	const auto met = [&](size_t k) { return meets(o.until[k].comparison, now[k], std::nullopt); };
+	const auto all_met = [&] {
+		for (size_t k = 0; k < n; ++k) {
+			if (!met(k)) {
+				return false;
+			}
+		}
+		return true;
+	};
+	if (last_watch.until != o.until) {
+		last_watch = LastWatch{}; // (what it remembers is of other watches, or of none)
+	}
+	bool watching = n > 0 && read();
+	bool held = watching && all_met();
 	for (int64_t steps = 0; done < ticks && steps < o.most_steps; ++steps) {
+		int64_t longest = o.whole ? o.longest : std::min(o.longest, ticks - done);
+		if (watching && !held && last_watch.h > 0 && last_watch.before.size() == n) {
+			double need = 0.0;
+			bool reached = true;
+			for (size_t k = 0; k < n && reached; ++k) {
+				if (met(k)) {
+					continue;
+				}
+				const double rate = (now[k] - last_watch.before[k]) / static_cast<double>(last_watch.h);
+				const double ahead = (o.until[k].comparison.a - now[k]) / rate;
+				reached = std::isfinite(ahead) && ahead > 0.0;
+				need = std::max(need, ahead);
+			}
+			if (reached && need < static_cast<double>(longest)) {
+				// (just past it, and no shorter than the guide's least: Stage 117's wait_until)
+				longest = std::max<int64_t>(GUIDE_LEAST, static_cast<int64_t>(std::ceil(need)) + 1);
+			}
+		}
 		int64_t h = 0;
-		if (!guided_step(o.whole ? o.longest : std::min(o.longest, ticks - done), why, h)) {
+		if (!guided_step(longest, why, h)) {
 			return false;
 		}
 		done += h;
+		if (watching) {
+			std::vector<double> before = now;
+			if (!read()) {
+				watching = false;
+				last_watch = LastWatch{};
+			} else {
+				last_watch.until = o.until;
+				last_watch.before = std::move(before);
+				last_watch.h = h;
+				const bool all = all_met();
+				if (all && !held) {
+					break;
+				}
+				held = all;
+			}
+		}
 		if (o.stop_on_ring && rang) {
 			break;
 		}
@@ -422,6 +485,7 @@ auto Lab::Impl::step_once(std::string &why) -> bool {
 	set_facings(); // (Stage 71) what stands in another, ring by layer
 	set_stems(); // (Stage 100) a thermometer's glass at its temperature, its stem's thread to what is about it
 	set_knobs(); // (Stage 269, §13.19: last, over the edges every pass above left)
+	set_puddles(); // (Stage 350) what each puddle sends to the room's air over the step, or takes from it: moved now
 	const bool traceable = !(untraced && mid_step);
 	mid_step = false;
 	const double before = now();
@@ -579,6 +643,8 @@ auto Lab::Impl::shatter(size_t i, double kpa) -> void {
 	touched.resize(items.size(), 0);
 	touched[i] = 1;
 	v.burst = true;
+	v.held_by = -1; // (Stage 423) out of its rack
+	v.held_at = 0;
 	forget_trash(v.id); // burst in the trash (Stage 34), it leaves it: broken, in the cabinet, as any
 	to_storage(v);
 	v.col = v.row = -1;
@@ -626,10 +692,10 @@ auto Lab::Impl::burst_balloons() -> void {
 	}
 }
 
-auto Lab::Impl::standing_in(int col, int row, int w, int h, int except) const -> int {
+auto Lab::Impl::standing_in(int col, int row, int w, int h, int except, int also) const -> int {
 	for (size_t i = 0; i < items.size(); ++i) {
 		const Item &o = items[i];
-		if (static_cast<int>(i) == except || o.place != Place::Bench || o.col < 0) {
+		if (static_cast<int>(i) == except || static_cast<int>(i) == also || o.place != Place::Bench || o.col < 0) {
 			continue;
 		}
 		if (col < o.col + o.w && o.col < col + w && row < o.row + o.h && o.row < row + h) {
@@ -665,6 +731,24 @@ auto Lab::Impl::set_beside(int index, const Item &near) -> bool {
 		}
 	}
 	return false;
+}
+
+auto Lab::Impl::at_its_place(const Item &x) const -> bool {
+	if (x.held_by < 0 || x.held_by >= static_cast<int>(items.size()) || x.place != Place::Bench) {
+		return false;
+	}
+	const Item &h = items[static_cast<size_t>(x.held_by)];
+	const KindDef *k = kind_def(h.kind);
+	return !h.retired && h.place == Place::Bench && k != nullptr && x.held_at >= 1 && x.held_at <= k->places && x.col == h.col + x.held_at - 1 && x.row + x.h == h.row + h.h;
+}
+
+auto Lab::Impl::release_held() -> void {
+	for (Item &x : items) {
+		if (x.held_by >= 0 && !at_its_place(x)) {
+			x.held_by = -1;
+			x.held_at = 0;
+		}
+	}
 }
 
 auto Lab::Impl::release_probes() -> void {

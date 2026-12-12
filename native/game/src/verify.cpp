@@ -161,6 +161,9 @@ bool Pupil::watch(const std::function<bool()> &done, double seconds, double each
 			why = ui->message();
 			return false;
 		}
+		if (after_frame) {
+			after_frame(); // (Stage 399)
+		}
 	}
 	return true;
 }
@@ -708,7 +711,8 @@ bool Pupil::drawn(const std::string &text) {
 
 // The lab waited on a third of a second's frame at a time (Stage 68: the screen's view taken once a frame; Stage 117:
 // at 60x, twenty seconds of the clock, how soon a free run sees a step's end and plays the next)
-bool follow_through(Pupil &p, double wait_s, std::string &why, int *played, const std::function<void(int step, const std::string &title)> &passed) {
+bool follow_through(Pupil &p, double wait_s, std::string &why, int *played, const std::function<void(int step, const std::string &title)> &passed,
+		const std::function<void(const Lab &lab, int step, const std::string &title, int what)> &on_wait) {
 	const double frame = 1.0 / 3.0;
 	const int steps = p.tutorial().steps;
 	int made = 0;
@@ -731,7 +735,13 @@ bool follow_through(Pupil &p, double wait_s, std::string &why, int *played, cons
 		if (played != nullptr) {
 			*played = made;
 		}
-		if (!p.watch([&] { return p.tutorial().step != step || p.tutorial().state != TutorialView::Running; }, wait_s, frame, why)) {
+		if (on_wait) { // (Stage 399) where pace samples: the step's gestures made, then each frame of its wait
+			on_wait(p.ui->lab(), step, title, static_cast<int>(made_already ? VerifyOptions::Wait::Resumed : VerifyOptions::Wait::Start));
+			p.after_frame = [&] { on_wait(p.ui->lab(), step, title, static_cast<int>(VerifyOptions::Wait::Frame)); };
+		}
+		const bool waited = p.watch([&] { return p.tutorial().step != step || p.tutorial().state != TutorialView::Running; }, wait_s, frame, why);
+		p.after_frame = nullptr;
+		if (!waited) {
 			return false;
 		}
 		if (p.ended) {
@@ -1105,9 +1115,13 @@ VerifyRun run_in(VerifyMode mode, const std::string &bench, const std::string &t
 	if (options.progress) {
 		options.progress(std::string(verify_mode_name(mode)) + ": playing");
 	}
+	std::function<void(const Lab &, int, const std::string &, int)> strict_waits; // (Stage 399)
+	if (mode == VerifyMode::Strict && options.on_wait) {
+		strict_waits = [&options](const Lab &lab, int step, const std::string &title, int what) { options.on_wait(lab, step, title, static_cast<VerifyOptions::Wait>(what)); };
+	}
 	const bool played = mode == VerifyMode::Person ? play_as_person(*p, options.wait_s, run.why, &run.gestures, passed)
 			: mode == VerifyMode::Keys			   ? play_by_keys(*p, options.wait_s, run.why, &run.gestures, passed)
-												   : follow_through(*p, options.wait_s, run.why, &run.gestures, passed);
+												   : follow_through(*p, options.wait_s, run.why, &run.gestures, passed, strict_waits);
 	run.seconds = seconds_of_ticks(p->ui->lab().ticks());
 	run.screen_s = p->screen_s; // (Stage 229)
 	run.reading_s = reading_seconds(tutorial);

@@ -397,6 +397,9 @@
         "guide": {
           "type": "integer"
         },
+        "watched": {
+          "type": "object"
+        },
         "air": {
           "type": "integer",
           "minimum": -1.0
@@ -418,7 +421,16 @@
         "seed": {
           "type": "integer"
         },
+        "hands": {
+          "type": "integer"
+        },
         "knobs": {
+          "type": "object"
+        },
+        "areas": {
+          "type": "array"
+        },
+        "laws": {
           "type": "object"
         },
         "limits": {
@@ -624,7 +636,8 @@
             "multimeter",
             "supply",
             "led",
-            "resistor"
+            "resistor",
+            "rack"
           ]
         },
         "place": {
@@ -763,6 +776,14 @@
         },
         "stands_in": {
           "type": "integer"
+        },
+        "held": {
+          "type": "array",
+          "items": {
+            "type": "integer"
+          },
+          "minItems": 2,
+          "maxItems": 2
         },
         "rings": {
           "type": "array"
@@ -1321,6 +1342,10 @@
           "minimum": -1.0
         },
         "heat": {
+          "type": "integer",
+          "minimum": -1.0
+        },
+        "vapour": {
           "type": "integer",
           "minimum": -1.0
         },

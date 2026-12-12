@@ -25,6 +25,7 @@ struct Data {
 	ConductivityMeter conductivity; // (Stage 65)
 	Multimeter multimeter; // (Stage 110)
 	Supply supply; // (Stage 151)
+	Rack rack; // (Stage 423)
 	Led led; // (Stage 140)
 	double lead_ohms = 0.0;
 	double hand = 0.1, reference = 8000.0, hand_force = 79.8, hand_speed = 0.3;
@@ -63,6 +64,8 @@ const Data &data() {
 		const json &ld = j.at("led"); // (Stage 140)
 		o.led = Led{ ld.at("saturation_a").get<double>(), ld.at("ideality").get<double>(), ld.at("series_ohms").get<double>(), ld.at("peak_nm").get<double>(), ld.at("fwhm_nm").get<double>(),
 			ld.at("test_a").get<double>(), ld.at("mcd").get<double>() };
+		const json &rk = j.at("rack"); // (Stage 423)
+		o.rack = Rack{ rk.at("hole_mm").get<double>(), rk.at("height_mm").get<double>(), rk.at("wire_mm").get<double>() };
 		const json &ps = j.at("supply"); // (Stage 151)
 		o.supply = Supply{ ps.at("range_v").get<double>(), ps.at("range_a").get<double>(), ps.at("step_v").get<double>(), ps.at("step_a").get<double>(), ps.at("accuracy_v").get<double>(),
 			ps.at("offset_v").get<double>(), ps.at("accuracy_a").get<double>(), ps.at("offset_a").get<double>(), ps.at("output_ohms").get<double>() };
@@ -106,7 +109,7 @@ ConductivityMeter conductivity_meter() {
 	return data().conductivity;
 }
 
-double conductivity_reading(const ConductivityMeter &meter, double truth_us_cm, double share, double *resolution) {
+double conductivity_reading(const ConductivityMeter &meter, double truth_us_cm, double share, double *resolution, bool rounds) {
 	const double offset = truth_us_cm * (1.0 + meter.accuracy * share);
 	double step = meter.ranges.empty() ? 0.01 : meter.ranges.back().second;
 	for (const auto &[top, r] : meter.ranges) {
@@ -118,7 +121,7 @@ double conductivity_reading(const ConductivityMeter &meter, double truth_us_cm, 
 	if (resolution != nullptr) {
 		*resolution = step;
 	}
-	return rounded(offset, step);
+	return rounded(offset, rounds ? step : 0.0);
 }
 
 Meter gauge() {
@@ -133,22 +136,26 @@ double lead_ohms() {
 	return data().lead_ohms;
 }
 
-double volts_reading(const Multimeter &meter, double truth_v, double share) {
+double volts_reading(const Multimeter &meter, double truth_v, double share, bool rounds) {
 	const double step = meter.volts_step(truth_v);
 	const double offset = truth_v + (meter.accuracy * std::abs(truth_v) + static_cast<double>(meter.counts) * step) * share;
-	return rounded(offset, step);
+	return rounded(offset, rounds ? step : 0.0);
 }
 
-std::optional<double> amps_reading(const Multimeter &meter, double truth_a, double share) {
+std::optional<double> amps_reading(const Multimeter &meter, double truth_a, double share, bool rounds) {
 	if (!(std::abs(truth_a) <= meter.range2_a)) {
 		return std::nullopt;
 	}
 	const double step = meter.amps_step(truth_a);
-	return rounded(truth_a + (meter.accuracy_a * std::abs(truth_a) + static_cast<double>(meter.counts_a) * step) * share, step);
+	return rounded(truth_a + (meter.accuracy_a * std::abs(truth_a) + static_cast<double>(meter.counts_a) * step) * share, rounds ? step : 0.0);
 }
 
 Supply supply() {
 	return data().supply;
+}
+
+Rack rack() {
+	return data().rack;
 }
 
 Led led() {
@@ -232,8 +239,8 @@ double linearity_g(const Balance &model, double gross_g, double share) {
 	return share * model.linearity_g * std::clamp(gross_g / model.capacity_g, 0.0, 1.0);
 }
 
-double display_g(const Balance &model, double gross_g, double tare_g, double share) {
-	return rounded(gross_g + linearity_g(model, gross_g, share) - (tare_g + linearity_g(model, tare_g, share)), model.readability_g);
+double display_g(const Balance &model, double gross_g, double tare_g, double share, bool rounds) {
+	return rounded(gross_g + linearity_g(model, gross_g, share) - (tare_g + linearity_g(model, tare_g, share)), rounds ? model.readability_g : 0.0);
 }
 
 double marks_ml(double ml, double spacing_ml, double error, double share) {

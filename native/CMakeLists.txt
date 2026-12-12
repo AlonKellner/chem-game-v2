@@ -159,7 +159,7 @@ if(EMSCRIPTEN)
     add_executable(chem_datagen IMPORTED)
     set_target_properties(chem_datagen PROPERTIES IMPORTED_LOCATION "${CHEM_HOST_TOOLS}/chem_datagen")
 else()
-    add_executable(chem_datagen datagen/datagen.cpp core/src/species.cpp)
+    add_executable(chem_datagen datagen/datagen.cpp core/src/species.cpp core/src/math.cpp) # (Stage 341: species.cpp fits with chem::log)
     target_include_directories(chem_datagen PRIVATE core/include datagen)
     target_include_directories(chem_datagen SYSTEM PRIVATE extern)
     chem_apply_flags(chem_datagen)
@@ -208,6 +208,15 @@ configure_file(game/thermal_data.hpp.in "${CHEM_GEN_DIR}/lab_include/lab/thermal
 file(READ "${CHEM_DATA_DIR}/flame.json" CHEM_FLAME_JSON)
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${CHEM_DATA_DIR}/flame.json")
 configure_file(game/flame_data.hpp.in "${CHEM_GEN_DIR}/lab_include/lab/flame_data.hpp" @ONLY)
+# Heat shimmer's constants (data/shimmer.json, GAME_SPEC §12.5 Heat shimmer, Stage 319), embedded the same way (apart
+# from data/flame.json, so they are not chem_flamegen's: a change to them solves no flame again).
+file(READ "${CHEM_DATA_DIR}/shimmer.json" CHEM_SHIMMER_JSON)
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${CHEM_DATA_DIR}/shimmer.json")
+configure_file(game/shimmer_data.hpp.in "${CHEM_GEN_DIR}/lab_include/lab/shimmer_data.hpp" @ONLY)
+# A buoyant plume's laws (data/plume.json, GAME_SPEC §12.5 Heat shimmer, Stage 319), embedded the same way.
+file(READ "${CHEM_DATA_DIR}/plume.json" CHEM_PLUME_JSON)
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${CHEM_DATA_DIR}/plume.json")
+configure_file(game/plume_data.hpp.in "${CHEM_GEN_DIR}/lab_include/lab/plume_data.hpp" @ONLY)
 # Discharge lamps' lines (data/lamps.json, GAME_SPEC §12.5, Stage 85), embedded the same way.
 file(READ "${CHEM_DATA_DIR}/lamps.json" CHEM_LAMPS_JSON)
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${CHEM_DATA_DIR}/lamps.json")
@@ -270,11 +279,29 @@ else()
     chem_apply_flags(chem_flamegen)
 endif()
 set(CHEM_FLAME_FIELD_BUILT "${CHEM_GEN_DIR}/lab_include/lab/flame_field_built.inc")
-add_custom_command(
-    OUTPUT "${CHEM_FLAME_FIELD_BUILT}"
-    COMMAND chem_flamegen "${CHEM_FLAME_FIELD_BUILT}"
-    DEPENDS chem_flamegen "${CHEM_DATA_DIR}/flame.json"
-    COMMENT "Solving every burner's ladder of flame fields (data/flame.json)")
+# (Stage 354) The solve is the build's longest step on a runner (10 to 13 minutes of 4 cores, every CI build from a
+# clean tree): its output is kept in a cache keyed by chem_flamegen's objects (its sources, the headers they include,
+# data/flame.json's text, the flags and the compiler: the same in every worktree, cmake/cached_gen.cmake), the
+# system and the compiler's name. Inside the compiler cache's directory, so CI's cache of it carries it too.
+# CHEM_GEN_CACHE=off: always solved; check: always solved, and held to the cache's (verify-main's weekly run).
+set(CHEM_GEN_CACHE_DIR "${CHEM_CCACHE_DIR}/chem-gen" CACHE PATH "the generators' outputs kept by their objects (Stage 354)")
+if(EMSCRIPTEN)
+    add_custom_command(
+        OUTPUT "${CHEM_FLAME_FIELD_BUILT}"
+        COMMAND chem_flamegen "${CHEM_FLAME_FIELD_BUILT}"
+        DEPENDS chem_flamegen "${CHEM_DATA_DIR}/flame.json"
+        COMMENT "Solving every burner's ladder of flame fields (data/flame.json)")
+else()
+    add_custom_command(
+        OUTPUT "${CHEM_FLAME_FIELD_BUILT}"
+        COMMAND ${CMAKE_COMMAND} "-DTOOL=$<TARGET_FILE:chem_flamegen>" "-DOUT=${CHEM_FLAME_FIELD_BUILT}"
+            "-DOBJECTS=$<JOIN:$<TARGET_OBJECTS:chem_flamegen>,|>"
+            "-DSALT=${CMAKE_SYSTEM_NAME}-${CMAKE_SYSTEM_PROCESSOR}-${CMAKE_CXX_COMPILER_ID}-${CMAKE_CXX_COMPILER_VERSION}"
+            "-DCACHE=${CHEM_GEN_CACHE_DIR}" -P "${CMAKE_SOURCE_DIR}/cmake/cached_gen.cmake"
+        DEPENDS chem_flamegen "${CHEM_DATA_DIR}/flame.json" "${CMAKE_SOURCE_DIR}/cmake/cached_gen.cmake"
+        COMMENT "Solving every burner's ladder of flame fields (data/flame.json), or taking them from the cache"
+        VERBATIM)
+endif()
 # The renderer's key (Stage 86): a hash of the files a supply's picture is rendered by, in each picture's key, so the
 # pictures built ahead are captured again once the renderer changes (ui.cpp's own part, what bodies a view composes,
 # is the key's version, "pictures"). A new file of the optics is taken in by its name.
@@ -592,8 +619,14 @@ if(CHEM_BUILD_TESTS)
     set_property(TEST chem_tool_trust APPEND PROPERTY LABELS "reads:data")
     # (Stage 332, GAME_SPEC §13.7 Each reason's share, §18 D34) data/shares.json held to the golden records' report lines
     # and to D34, nothing played
-    add_test(NAME shares_drift COMMAND "$<TARGET_FILE:chem_tool>" shares --drift ../../data/shares.json --golden ../../bench/verify)
+    # (Stage 416) but those bench/verify/shares_pending.txt names: their golden record moved on the branch, their shares
+    # are measured again on main after the land (tools/shares.py follow), held to D34 alone till then
+    add_test(NAME shares_drift COMMAND "$<TARGET_FILE:chem_tool>" shares --drift ../../data/shares.json --golden ../../bench/verify --pending ../../bench/verify/shares_pending.txt)
     set_property(TEST shares_drift APPEND PROPERTY LABELS "reads:data" "reads:bench/verify")
+    # (Stage 416) a pending experiment passes with no golden record to hold it to; the same refused without the list, and
+    # a list that cannot be read refused
+    add_test(NAME shares_drift_pending COMMAND sh -c "printf '# why\\nbeer  # moved on stage-416\\n' > shares_pending_beer.txt && \"$<TARGET_FILE:chem_tool>\" shares beer --drift ../../data/shares.json --golden no_such_golden --pending shares_pending_beer.txt | grep -q '^pending  beer:' && ! \"$<TARGET_FILE:chem_tool>\" shares beer --drift ../../data/shares.json --golden no_such_golden && ! \"$<TARGET_FILE:chem_tool>\" shares beer --drift ../../data/shares.json --pending no_such_list.txt")
+    set_property(TEST shares_drift_pending APPEND PROPERTY LABELS "reads:data")
     # (Stage 236, GAME_SPEC §18: D20) each level's identity: a line a level, its id, 64 hex digits and its title; the same twice
     add_test(NAME chem_tool_levels COMMAND sh -c "\"$<TARGET_FILE:chem_tool>\" levels --data ../../data > levels_a.txt && \"$<TARGET_FILE:chem_tool>\" levels --data ../../data > levels_b.txt && cmp levels_a.txt levels_b.txt && test $(wc -l < levels_a.txt) -ge 70 && grep -Eq '^dilution [0-9a-f]{64} Diluting an acid$' levels_a.txt && ! \"$<TARGET_FILE:chem_tool>\" levels --data no_such_folder")
     set_property(TEST chem_tool_levels APPEND PROPERTY LABELS "reads:data")
@@ -617,6 +650,15 @@ if(CHEM_BUILD_TESTS)
     # point (verify --part K, a ctest entry each: verify_golden.ID.K) beside its person run (verify_golden.ID.person)
     file(READ "${CHEM_REPO_ROOT}/bench/verify/parts.json" CHEM_VERIFY_PARTS_JSON)
     set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${CHEM_REPO_ROOT}/bench/verify/parts.json")
+    # (Stage 399, docs/TDD_399_PLAYED_ONCE.md) an experiment with a pace record (data/pace.json) is played once for its
+    # golden record and its pace: its strict run takes pace's samples as it plays (verify --pace-out, the same play digest
+    # for digest), held to the record by tools/check_pace.py --from; a part's alike. Not in a sanitizer's tree (Stage 157:
+    # no pace there): the golden record alone
+    set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${CHEM_REPO_ROOT}/data/pace.json)
+    file(READ ${CHEM_REPO_ROOT}/data/pace.json pace_json)
+    set(chem_paced_ids "")
+    file(MAKE_DIRECTORY ${CMAKE_BINARY_DIR}/pace)
+    set(chem_pace_check "cd \"${CHEM_REPO_ROOT}\" && \"$<TARGET_FILE:Python3::Interpreter>\" -I tools/check_pace.py \"$<TARGET_FILE:chem_tool>\"")
     foreach(k RANGE ${chem_experiments_last})
         string(JSON chem_experiment_id GET "${CHEM_EXPERIMENTS_JSON}" experiments ${k} id)
         string(JSON chem_experiment_tutorial ERROR_VARIABLE chem_no_tutorial TYPE "${CHEM_EXPERIMENTS_JSON}" experiments ${k} tutorial)
@@ -624,18 +666,49 @@ if(CHEM_BUILD_TESTS)
             continue()
         endif()
         string(JSON chem_verify_parts ERROR_VARIABLE chem_not_parted GET "${CHEM_VERIFY_PARTS_JSON}" ${chem_experiment_id})
+        # (Stage 399) its pace record, and in as many parts as its golden record's
+        string(JSON chem_pace_record ERROR_VARIABLE chem_not_paced GET "${pace_json}" experiments ${chem_experiment_id})
+        string(JSON chem_pace_parts ERROR_VARIABLE chem_pace_not_parted LENGTH "${pace_json}" experiments ${chem_experiment_id} parts)
+        if(chem_pace_not_parted)
+            set(chem_pace_parts 0)
+        endif()
+        set(chem_paced OFF)
+        if(NOT chem_not_paced AND NOT CHEM_SANITIZE)
+            if(NOT chem_not_parted AND chem_verify_parts GREATER 1)
+                if(chem_pace_parts EQUAL chem_verify_parts)
+                    set(chem_paced ON)
+                endif()
+            elseif(chem_pace_parts LESS 2)
+                set(chem_paced ON)
+            endif()
+        endif()
+        if(chem_paced)
+            list(APPEND chem_paced_ids ${chem_experiment_id})
+        endif()
         if(NOT chem_not_parted AND chem_verify_parts GREATER 1)
             math(EXPR chem_verify_last "${chem_verify_parts} - 1")
             foreach(part RANGE ${chem_verify_last})
-                add_test(NAME verify_golden.${chem_experiment_id}.${part} COMMAND sh -c "\"$<TARGET_FILE:chem_tool>\" verify ${chem_experiment_id} --catalogue ../../data/experiments.json --check ../../bench/verify --part ${part}; c=$?; [ $c = 0 ] || [ $c = 3 ]")
-                set_property(TEST verify_golden.${chem_experiment_id}.${part} APPEND PROPERTY LABELS "reads:bench/verify" "reads:data")
+                if(chem_paced)
+                    set(chem_pace_file "${CMAKE_BINARY_DIR}/pace/${chem_experiment_id}.${part}.json")
+                    add_test(NAME verify_golden.${chem_experiment_id}.${part} COMMAND sh -c "\"$<TARGET_FILE:chem_tool>\" verify ${chem_experiment_id} --catalogue ../../data/experiments.json --check ../../bench/verify --part ${part} --pace-out \"${chem_pace_file}\"; c=$?; [ $c = 0 ] || [ $c = 3 ] || exit 1; ${chem_pace_check} ${chem_experiment_id} --part ${part} --from \"${chem_pace_file}\"")
+                    set_property(TEST verify_golden.${chem_experiment_id}.${part} APPEND PROPERTY LABELS "reads:bench/verify" "reads:data" "reads:tools/check_pace.py")
+                else()
+                    add_test(NAME verify_golden.${chem_experiment_id}.${part} COMMAND sh -c "\"$<TARGET_FILE:chem_tool>\" verify ${chem_experiment_id} --catalogue ../../data/experiments.json --check ../../bench/verify --part ${part}; c=$?; [ $c = 0 ] || [ $c = 3 ]")
+                    set_property(TEST verify_golden.${chem_experiment_id}.${part} APPEND PROPERTY LABELS "reads:bench/verify" "reads:data")
+                endif()
             endforeach()
             add_test(NAME verify_golden.${chem_experiment_id}.person COMMAND sh -c "\"$<TARGET_FILE:chem_tool>\" verify ${chem_experiment_id} --catalogue ../../data/experiments.json --modes person --times-check ../../data/times.json; c=$?; [ $c = 0 ] || [ $c = 3 ]")
             set_property(TEST verify_golden.${chem_experiment_id}.person APPEND PROPERTY LABELS "reads:bench/verify" "reads:data")
             continue()
         endif()
-        add_test(NAME verify_golden.${chem_experiment_id} COMMAND sh -c "\"$<TARGET_FILE:chem_tool>\" verify ${chem_experiment_id} --catalogue ../../data/experiments.json --check ../../bench/verify --times-check ../../data/times.json; c=$?; [ $c = 0 ] || [ $c = 3 ]")
-        set_property(TEST verify_golden.${chem_experiment_id} APPEND PROPERTY LABELS "reads:bench/verify" "reads:data")
+        if(chem_paced)
+            set(chem_pace_file "${CMAKE_BINARY_DIR}/pace/${chem_experiment_id}.json")
+            add_test(NAME verify_golden.${chem_experiment_id} COMMAND sh -c "\"$<TARGET_FILE:chem_tool>\" verify ${chem_experiment_id} --catalogue ../../data/experiments.json --check ../../bench/verify --times-check ../../data/times.json --pace-out \"${chem_pace_file}\"; c=$?; [ $c = 0 ] || [ $c = 3 ] || exit 1; ${chem_pace_check} ${chem_experiment_id} --from \"${chem_pace_file}\"")
+            set_property(TEST verify_golden.${chem_experiment_id} APPEND PROPERTY LABELS "reads:bench/verify" "reads:data" "reads:tools/check_pace.py")
+        else()
+            add_test(NAME verify_golden.${chem_experiment_id} COMMAND sh -c "\"$<TARGET_FILE:chem_tool>\" verify ${chem_experiment_id} --catalogue ../../data/experiments.json --check ../../bench/verify --times-check ../../data/times.json; c=$?; [ $c = 0 ] || [ $c = 3 ]")
+            set_property(TEST verify_golden.${chem_experiment_id} APPEND PROPERTY LABELS "reads:bench/verify" "reads:data")
+        endif()
         # (Stage 229) and its time at a person's pace against data/times.json (a tenth's move: 3; beyond: a failure)
         # (Stage 288, GAME_SPEC §13.18, D31) and its tutorial played to its end by keys alone, at a person's pace
         add_test(NAME verify_keys.${chem_experiment_id} COMMAND "$<TARGET_FILE:chem_tool>" verify ${chem_experiment_id} --catalogue ../../data/experiments.json --modes keys)
@@ -715,6 +788,9 @@ if(CHEM_BUILD_TESTS)
         set_property(TEST ${t} APPEND PROPERTY LABELS "reads:tools/check_shader_budget.py" "reads:tools/shader_budget.json" "reads:native/game/shader")
     endforeach()
     # (Stage 247) the per-thread globals' statements under their declarations' conditionals: the generator on made-up sources
+    # (Stage 354) a generator's output from the cache: a miss runs it, a hit does not and is the same bytes, an object
+    # changed misses, off and check run it, check stops on a cache that is not what it makes, a failed run keeps nothing
+    add_test(NAME cached_gen_self_test COMMAND ${CMAKE_COMMAND} "-DDIR=${CMAKE_BINARY_DIR}/cached_gen_self_test" "-DGEN=${CMAKE_SOURCE_DIR}/cmake/cached_gen.cmake" -P "${CMAKE_SOURCE_DIR}/cmake/cached_gen_test.cmake")
     add_test(NAME optics_globals_self_test COMMAND ${CMAKE_COMMAND} "-DDIR=${CMAKE_BINARY_DIR}/optics_globals_self_test" "-DGENERATOR=${CMAKE_SOURCE_DIR}/cmake/optics_globals.cmake" -P "${CMAKE_SOURCE_DIR}/cmake/optics_globals_test.cmake")
     set_property(TEST optics_globals_self_test APPEND PROPERTY LABELS "reads:native/cmake/optics_globals.cmake" "reads:native/cmake/optics_globals_test.cmake")
     # (Stage 247) the CPU profile's reading of a sampler's call trees, on a made-up one
@@ -804,6 +880,14 @@ if(CHEM_BUILD_TESTS)
         set_tests_properties(${t} PROPERTIES WORKING_DIRECTORY ${CHEM_REPO_ROOT})
         set_property(TEST ${t} APPEND PROPERTY LABELS "reads:tools/check_lab_kinds.py" "reads:native/game/src")
     endforeach()
+    # (Stage 420, GAME_SPEC §6 Its field) standard gravity is one constant: a column's laws read its own field
+    add_test(NAME one_gravity COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/check_one_gravity.py)
+    add_test(NAME one_gravity_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/check_one_gravity.py --self-test)
+    foreach(t one_gravity one_gravity_self_test)
+        set_tests_properties(${t} PROPERTIES WORKING_DIRECTORY ${CHEM_REPO_ROOT})
+        set_property(TEST ${t} APPEND PROPERTY LABELS "reads:tools/check_one_gravity.py" "reads:native/core" "reads:native/game"
+            "reads:native/capi" "reads:native/datagen" "reads:native/hosts")
+    endforeach()
     foreach(t lab_reasons lab_reasons_self_test)
         set_tests_properties(${t} PROPERTIES WORKING_DIRECTORY ${CHEM_REPO_ROOT})
         set_property(TEST ${t} APPEND PROPERTY LABELS "reads:tools/check_lab_reasons.py" "reads:native/game/src")
@@ -823,8 +907,6 @@ if(CHEM_BUILD_TESTS)
     # (tools/check_pace.py; data/pace.json, recorded from tools/pace_survey.py by `check_pace.py --record`)
     add_test(NAME pace_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/check_pace.py --self-test)
     set_property(TEST pace_self_test APPEND PROPERTY LABELS "reads:tools/check_pace.py")
-    set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${CHEM_REPO_ROOT}/data/pace.json)
-    file(READ ${CHEM_REPO_ROOT}/data/pace.json pace_json)
     string(JSON pace_count LENGTH "${pace_json}" experiments)
     # (Stage 157) none in a sanitizer's tree: its CPU is several times the release build's the record was taken on, and
     # the steps alone are the release tree's to hold (main's verification, 2026-12-03: 24 entries under their floors
@@ -833,6 +915,9 @@ if(CHEM_BUILD_TESTS)
         math(EXPR pace_last "${pace_count} - 1")
         foreach(i RANGE ${pace_last})
             string(JSON pace_id MEMBER "${pace_json}" experiments ${i})
+            if(pace_id IN_LIST chem_paced_ids)
+                continue() # (Stage 399) held in its golden record's play (verify_golden.ID)
+            endif()
             # (Stage 299) a record in parts (the golden record's: bench/verify/parts.json), an entry a part
             string(JSON pace_parts ERROR_VARIABLE pace_not_parted LENGTH "${pace_json}" experiments ${pace_id} parts)
             if(NOT pace_not_parted AND pace_parts GREATER 1)
@@ -863,6 +948,8 @@ if(CHEM_BUILD_TESTS)
     # union leaves it (docs/WORKFLOW.md, "Merging main")
     add_test(NAME merge_drivers COMMAND bash ${CHEM_REPO_ROOT}/tools/test_merge_drivers.sh)
     # (Stage 275) both sides' added lines kept in the documents each stage adds to; an edit by both stays a conflict
+    add_test(NAME merge_changelog_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/merge_changelog.py --self-test)
+    add_test(NAME merge_records_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/merge_records.py --self-test)
     add_test(NAME merge_added_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/merge_added.py --self-test)
     add_test(NAME changelog_form COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/lint_changelog.py)
     add_test(NAME changelog_form_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/lint_changelog.py --self-test)
@@ -872,6 +959,13 @@ if(CHEM_BUILD_TESTS)
     add_test(NAME land_refresh COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/land.py self-test)
     # (Stage 192) tools/ci.py's pure parts: a check's name, a land's gated run, the shadow log's agreement
     add_test(NAME ci_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/ci.py --self-test)
+    # (Stage 396) tools/train_shape.py: a self-test in a train's checkout (one commit, no main) and environment
+    add_test(NAME train_shape_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/train_shape.py --self-test)
+    # (Stage 406) tools/ci/apt_install.sh: a Linux runner's packages, the index read again where its mirror left it empty
+    add_test(NAME apt_install_self_test COMMAND bash ${CHEM_REPO_ROOT}/tools/ci/apt_install.sh --self-test)
+    set_property(TEST apt_install_self_test APPEND PROPERTY LABELS "reads:tools/ci/apt_install.sh")
+    # (Stage 365) tools/gen_cache.py: the generators' cache on GitHub saved only where a build added an entry
+    add_test(NAME gen_cache_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/gen_cache.py --self-test)
     # (Stage 283) tools/docs_only.py: documents alone need no commit gate
     add_test(NAME docs_only_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/docs_only.py --self-test)
     # (Stage 276) tools/train.py's pure parts: the queue's order, halving, a train's outcome
@@ -881,12 +975,15 @@ if(CHEM_BUILD_TESTS)
     add_test(NAME worktrees_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/worktrees.py --self-test)
     # (Stage 210) tools/remote.py's pure parts: what runs where, items to shards, a run's outcome, what stays here
     add_test(NAME remote_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/remote.py --self-test)
+    add_test(NAME dev_kpi_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/dev_kpi.py --self-test)
     # (Stage 332) tools/shares.py: each reason's share merged from the runners' files, by id
     add_test(NAME shares_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/shares.py --self-test)
     # (Stage 194) tools/converge_survey.py: a remote survey's groups, its shards' rows merged, two surveys compared
     add_test(NAME converge_survey_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/converge_survey.py --self-test)
     # (Stage 239) tools/package.py: every res:// file the host reads in each export preset, the tests out; the MSI's version
     add_test(NAME package_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/package.py --self-test)
+    # (Stage 364) tools/commit_gate.py: a push's commit gate run, skipped, or on fewer shards while a train runs
+    add_test(NAME commit_gate_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/commit_gate.py --self-test)
     # (Stage 210) tools/slots.py: the machine's slots taken and freed, a build's and a run's estimates, the report
     add_test(NAME slots_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/slots.py --self-test)
     # an entry's key by what it reached moves exactly when something it reached moved (tools/impact.py)

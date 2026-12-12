@@ -114,6 +114,20 @@ goldens_unchanged() {
 		sed 's/^/   /' "$mark"
 		return 1
 	fi
+	# (Stage 358) the shader's budgets both sides changed (tools/merge_budget.sh): written again on the merged source
+	mark="$(git rev-parse --git-dir)/budget_rewrite"
+	if [ -s "$mark" ]; then
+		echo "!! the shader's budgets to write again on the merged source (make budgets):"
+		sed 's/^/   /' "$mark"
+		return 1
+	fi
+	# (Stage 359) the experiments both sides made records of (tools/merge_records.py): made again on the merged build
+	mark="$(git rev-parse --git-dir)/records_remake"
+	if [ -s "$mark" ]; then
+		echo "!! experiments' records to make again on the merged build (make remake; make land does it on the train):"
+		sed 's/^/   /' "$mark"
+		return 1
+	fi
 }
 
 # the Godot extension, then the Godot host's suite. The commit level keys the
@@ -161,7 +175,11 @@ if [ "$LEVEL" = commit ] && [ -z "${GATE_TEST_BUDGET_S+set}" ]; then
 fi
 [ "${GATE_TEST_BUDGET_S:-0}" = 0 ] && GATE_TEST_BUDGET_S=
 # (Stage 337) GATE_RESULTS_OUT=file: what ran and what passed, as a CI shard's (the train reads a failure's entries)
-gate_bg ctest env LAB_SPARSE="$GATE_SPARSE" python3 -I tools/gate_cache.py ctest native/build-core \
+# (Stage 414, docs/TDD_414_GATE_RETRY.md) a failed entry run once more, as CI's release tree and the train's gates do
+# (Stage 346): one that passes then is said ("!! flaky") and not cached. A pace check's CPU floor missed beside the
+# gate's own parallel jobs (heating_curve: 46-49 lab s a CPU second against 50.4, alone 57-59 at the same load)
+# passes alone; a real slowdown misses alone too. GATE_RETRY=0: none. Never the sanitizers' tree (make asan-gate)
+gate_bg ctest env LAB_SPARSE="$GATE_SPARSE" GATE_RETRY="${GATE_RETRY:-1}" python3 -I tools/gate_cache.py ctest native/build-core \
 	${GATE_FAST_S:+--limit build-core:$GATE_FAST_S} ${GATE_TEST_BUDGET_S:+--budget $GATE_TEST_BUDGET_S} \
 	${GATE_RESULTS_OUT:+--results-out "$GATE_RESULTS_OUT"}
 if [ -z "${SKIP_GODOT:-}" ]; then
@@ -175,7 +193,7 @@ printf "%-10s %6s  %s\n" gate secs result
 for i in "${!NAMES[@]}"; do
 	printf "%-10s %6d  %s\n" "${NAMES[$i]}" "${SECS[$i]}" "${RESULTS[$i]}"
 done
-grep -h "Passing (\|gate_cache:\|^step cost:\|^!! the step" "$LOGDIR"/{ctest,asan,godot,stepcost}.log 2>/dev/null
+grep -h "Passing (\|gate_cache:\|^step cost:\|^!! the step\|^!! flaky" "$LOGDIR"/{ctest,asan,godot,stepcost}.log 2>/dev/null
 # what the time went to (Stage 68): each ctest run's summed seconds and its slowest entries, so a slow new test is
 # seen at its first gate
 for run in ctest asan; do

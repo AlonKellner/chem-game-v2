@@ -480,6 +480,8 @@ int crystals() {
 // beaker of water and stirred: the anhydrous salt warms it, the pentahydrate
 // cools it. Nothing is added by hand: the enthalpies of formation decide, and
 // the closed form is the beaker's heat capacity taking the heat of solution.
+double heat_of_change(const SpeciesTable &table, const CellState &before, const CellState &after, double kelvin); // (below)
+
 int solution_heat() {
 	bool ok = false;
 	const SpeciesTable &table = builtin_species();
@@ -525,6 +527,7 @@ int solution_heat() {
 			Simulation sim(std::move(*world), shipped());
 			sim.set_checking(true);
 			const Totals genesis = totals(table, sim.world().snapshot());
+			const CellState start = sim.world().snapshot_cell(beaker); // (Stage 341) what the closed forms are taken from
 			std::printf("%s, %.4f mol (%.1f g); heat of solution from the tables %+.2f kJ/mol at 25 C, %+.2f at 20 C; %s\n", run.name, n, run.grams, dissolve * 1e-3, at_20 * 1e-3,
 					loss > 0.0 ? "losing heat to the room" : "adiabatic");
 			std::printf("%8s %9s %10s %14s %14s %14s\n", "time s", "beaker C", "salt g", "CuSO4 mol/kg", "closed form C", "other solids g");
@@ -540,8 +543,8 @@ int solution_heat() {
 					done = step * STEP_SECONDS;
 				}
 				if (step % (60 * 60) == 0 && (step <= 60 * 600 || step % (60 * 300) == 0)) {
-					// the closed form: the heat the dissolved part took, over what the beaker holds now
-					const double dissolved = n - sim.world().amount(beaker, run.salt).mol();
+					// the closed form: the heat the dissolved part took, over what the beaker holds now; (Stage 341) the
+					// solution's excess with it: what the beaker's composition now holds at 20 C against what it began as
 					const double capacity = thermal_state(table, sim.world().snapshot_cell(beaker)).heat_capacity;
 					double others = 0.0;
 					for (const SpeciesId s : { builtin::copper_sulfate, builtin::copper_sulfate_monohydrate, builtin::copper_sulfate_trihydrate,
@@ -551,7 +554,7 @@ int solution_heat() {
 						}
 					}
 					std::printf("%8.0f %9.3f %10.4f %14.5f %14.3f %14.5f\n", step * STEP_SECONDS, c, left * run.grams, molality(sim.world(), beaker, builtin::copper_sulfate_aq),
-							20.0 - dissolved * at_20 / capacity, others);
+							20.0 - heat_of_change(table, start, sim.world().snapshot_cell(beaker), 293.15) / capacity, others);
 				}
 				sim.step();
 			}
@@ -563,7 +566,7 @@ int solution_heat() {
 				// adiabatic: all of it dissolved, the beaker is where the closed form puts it (within the little the
 				// steam and the air over the water take: 0.1 K)
 				const double capacity = thermal_state(table, sim.world().snapshot_cell(beaker)).heat_capacity;
-				const double closed = 20.0 - n * at_20 / capacity, off = celsius_of(sim.world(), beaker) - closed;
+				const double closed = 20.0 - heat_of_change(table, start, sim.world().snapshot_cell(beaker), 293.15) / capacity, off = celsius_of(sim.world(), beaker) - closed;
 				std::printf("closed form %.3f C: off by %+.3f K (%s)\n", closed, off, std::fabs(off) < 0.1 && done > 0.0 ? "within 0.1 K" : "MORE THAN 0.1 K, OR NOT ALL DISSOLVED");
 				status |= std::fabs(off) < 0.1 && done > 0.0 ? 0 : 1;
 			}
@@ -574,14 +577,11 @@ int solution_heat() {
 }
 
 // (Stage 63) the heat a step's change of composition gives out at a temperature, from the tables alone: the sum
-// over every species of its change times its enthalpy there (negative: given out)
+// over every species of its change times its enthalpy there (negative: given out); (Stage 341) with each state's
+// solution's excess, L + J (T - T0), as the cell's energy holds it (enthalpy_at)
 double heat_of_change(const SpeciesTable &table, const CellState &before, const CellState &after, double kelvin) {
-	double h = 0.0;
-	for (size_t s = 0; s < before.amount.size(); ++s) {
-		const SpeciesDef &d = table.species(SpeciesId{ static_cast<int32_t>(s) });
-		h += static_cast<double>(after.amount[s] - before.amount[s]) * MOL_PER_QUANTUM * (d.hf + d.cp * (kelvin - T0));
-	}
-	return h;
+	bool ok_before = false, ok_after = false;
+	return enthalpy_at(table, after, kelvin, ok_after) - enthalpy_at(table, before, kelvin, ok_before);
 }
 
 // Stage 43: a titration (GAME_SPEC §9). 25 mL of 1 M sulfuric acid and 1 M sodium hydroxide added to it, mixed

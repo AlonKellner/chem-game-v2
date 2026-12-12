@@ -776,6 +776,22 @@ Refusal World::set_stirring(CellId cell, double watts) {
 	return Refusal::None;
 }
 
+Refusal World::set_field(CellId top, double surface, double gradient) {
+	if (!known(top)) {
+		return Refusal::UnknownCell;
+	}
+	if (!(surface > 0.0) || !good_conductance(surface) || !good_conductance(gradient)) { // (finite; the surface's above nought)
+		return Refusal::BadValue;
+	}
+	CellMeta &m = meta_[static_cast<size_t>(top.index)];
+	if (m.field != surface || m.field_gradient != gradient) {
+		m.field = surface;
+		m.field_gradient = gradient;
+		touch(static_cast<size_t>(top.index));
+	}
+	return Refusal::None;
+}
+
 Refusal World::set_brim(CellId cell, double m3) {
 	if (!known(cell)) {
 		return Refusal::UnknownCell;
@@ -2562,6 +2578,10 @@ double column_height(const CellMeta &m, double volume) {
 	return (static_cast<double>(k) + (span > 0.0 ? (volume - v[k]) / span : 0.0)) * m.column_rise;
 }
 
+double field_at(const CellMeta &top, double depth) {
+	return top.field_gradient != 0.0 ? top.field + top.field_gradient * depth : top.field;
+}
+
 double column_area(const CellMeta &m, double height) {
 	const std::vector<double> &v = m.column_shape;
 	if (v.size() < 2 || !(m.column_rise > 0.0)) {
@@ -2702,6 +2722,15 @@ void World::touch_energy(size_t cell) {
 	if (cell < revision_.size()) {
 		revision_[cell] = next_revision.fetch_add(1, std::memory_order_relaxed);
 	}
+}
+
+bool World::set_species(const SpeciesTable &table) {
+	if (table_ != nullptr && table.species_count() != table_->species_count()) {
+		return false;
+	}
+	table_ = &table;
+	touch_all();
+	return true;
 }
 
 void World::touch_all() {

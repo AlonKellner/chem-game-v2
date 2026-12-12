@@ -412,3 +412,25 @@ TEST_CASE("column: a layered bottle upside down runs its lowest layer out throug
 	CHECK(mol_in(got, "nickel_sulfate_aq") > 0.06);
 	MESSAGE("through the cap: " << got.liquid_ml << " mL");
 }
+
+TEST_CASE("column: the layered bench left alone at the screen's pace (steps of the guide's, 1/60 s at most, a frame's taken whole) keeps every invariant past where its boundary's diffusion once carried an odd charge by hydrogen sulfate alone (Stage 351)") {
+	// The user's game (2026-12-09): T2 at step 7068, the world's entropy fell by 4.9e-8 J/K. A move of nickel ions
+	// down the boundary with one quantum of bicarbonate left an odd charge, which sulfate's 2 does not divide; it went
+	// whole to hydrogen sulfate, a trace, carried far past its own gradient. Now sulfate carries what it can, the
+	// quantum left the next ion.
+	auto l = open(read("data/benches/layers.json"));
+	l->set_checking(true);
+	lab::Lab::RunOptions o;
+	o.longest = 1000000; // 1/60 s in ticks: the screen's step at 1x
+	o.whole = true;
+	int64_t owed = 0, done = 0;
+	std::string why;
+	for (int frame = 0; frame < 7300; ++frame) {
+		owed += 1000000;
+		int64_t ran = 0;
+		REQUIRE_MESSAGE(l->run(owed - done, why, o, &ran), "frame " << frame << ", step " << l->step() << ": " << why);
+		done += ran;
+	}
+	CHECK(l->step() > 7068);
+	CHECK_FALSE(l->failed());
+}

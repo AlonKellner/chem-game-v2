@@ -11,7 +11,11 @@ machine nothing: a person (or a session) goes on working, or waits in the backgr
                   [--tc F | --ltc F] [--lsf FILE] [--sparse N] [--shards N] [--no-wait]
       ctest's entries (the area's, or RE's), every one run (no result cache), at every sample (LAB_SPARSE=1, as
       `make check`) unless --sparse (--entries: the entries a file names, a line each: `make quick`'s rest,
-      tools/gate_cache.py --local); or one doctest filter in chem_tests (--tc) or lab_tests (--ltc, --lsf)
+      tools/gate_cache.py --local); or one doctest filter in chem_tests (--tc) or lab_tests (--ltc, --lsf).
+      (Stage 417) With no filter (no RE, entries, TC, LTC, LSF, sparse, sanitizers; an area at most), the branch's
+      own commit gate on its pushed tip is waited for and said, and nothing more is run: CI's gate on every push runs
+      the fast tier and the long entries the change reaches, on its merge with main, from the passes before it.
+      REMOTE_THOROUGH=1 (make THOROUGH=1): the run as before, every entry at every sample, no cache.
   remote.py cmd [--os auto|linux] [--build TARGET,...|all|none] [--items "A B ..."|@experiments|@surveyed|@sessions]
                 [--shards N] [--no-wait] -- COMMAND...
       COMMAND (bash, at the repository's root, after the build) once for each item, the items spread over the shards:
@@ -37,6 +41,8 @@ In the CI gate (gate.yml, Stage 224):  remote.py share linux|macos BUILD_DIR OUT
 entry, a regex; Stage 299: --leave, a land's gate, leaves FILE's entries and what needs their fixtures to main's gate:
 tools/ci/main_only.txt)
 """
+import contextlib
+import io
 import json
 import os
 import re
@@ -64,6 +70,11 @@ RECORDS = re.compile(r"--record\b|\bverify-record\b|\bmake\b[^;&|]*\bsessions\b(
                      r"\bbench\b[^;&|]*--write|\bAPPROVED=1\b")
 CORES = {"linux": 4, "macos": 3}
 SHARDS_MOST = {"linux": 8, "macos": 3}
+# (Stage 378) While a land train's gate runs or waits (tools/commit_gate.py's train_running: preland.yml on land/train*),
+# a remote run's shards run YIELD_PARALLEL at a time (the matrix's max-parallel), not all at once: the same work, longer,
+# so the train meets free runners. GitHub's free Linux runners are some twenty at once; on 2026-12-09 16:20 to 17:10
+# a train waited for them while remote shards held 6 to 14 (TDD 378).
+YIELD_PARALLEL = 3
 POLL_S = 15
 
 
@@ -209,12 +220,18 @@ def entries_regex(names):
 def out_name(item):
     """(Stage 194) an item's directory of files: its name, or past 100 characters its start and a hash (a group of
     experiments as one item went past the file system's 255: the shard died before it ran)"""
+    import hashlib
     if not item:
         return "out"
-    if len(item) <= 100:
-        return item
-    import hashlib
-    return item[:80] + "-" + hashlib.sha1(item.encode()).hexdigest()[:12]
+    # (Stage 361) what actions/upload-artifact refuses in a path (" : < > | * ? CR LF; a slash makes a directory):
+    # '_', with the item's hash so two items stay apart (2026-12-09: corpus.py's session:demo lost its shard's every
+    # item's files, "died before it ran", three times)
+    safe = re.sub(r'[":<>|*?\r\n\\/]', "_", item)
+    if safe != item:
+        safe = safe[:80] + "-" + hashlib.sha1(item.encode()).hexdigest()[:12]
+    if len(safe) <= 100:
+        return safe
+    return safe[:80] + "-" + hashlib.sha1(item.encode()).hexdigest()[:12]
 
 
 def ref_name(branch, sha):
@@ -318,6 +335,87 @@ def local_listing():
         return json.loads(done.stdout) if done.returncode == 0 else None
     except ValueError:
         return None
+
+
+# (Stage 417, docs/TDD_417_REMOTE_CHECK_IS_THE_GATE.md) an unfiltered check is the branch's own gate: in 48 hours to
+# 12-12 such checks ran 8 times, 26.2 runner-hours (20.9 of them failed or cancelled; one 853 runner-minutes), each every
+# entry at every sample with no cache, while the branch's commit gate on every push ran what its change reaches
+THOROUGH = os.environ.get("REMOTE_THOROUGH", "0")
+GATE_BACK = 10      # how far back the branch's first parent is looked through for a gated commit (a documents' push runs none)
+GATE_POLL_S = 30
+
+
+def unfiltered(o):
+    """(Stage 417) A check that names nothing but an area: every entry, the branch gate's own question."""
+    return not any(o.get(k) for k in ("regex", "entries", "tc", "ltc", "lsf", "asan", "sparse"))
+
+
+def stage_state(sha, runs=None, check=None):
+    """(Stage 417) The branch's commit gate on SHA: (state, url). Its workflow run (stage.yml) is there from the push
+    on, its verdict's check only once that job starts: under way, the run's state; ended, the verdict's ("none" where
+    its decide ran no gate: a documents' push, a tree gated already)."""
+    runs = runs or (lambda sha_: [r for r in json.loads(gh("api", f"repos/{repo()}/actions/runs?head_sha={sha_}&per_page=30"))
+                                   ["workflow_runs"] if r.get("name") == "stage"])
+    check = check or (lambda sha_: ci.result(sha_, ci.STAGE))
+    mine = runs(sha)
+    if not mine:
+        return "none", ""
+    run = max(mine, key=lambda r: r.get("created_at") or "")
+    if run.get("status") != "completed":
+        return ci.state_of(run), run.get("html_url", "")
+    if run.get("conclusion") == "cancelled":
+        return "cancelled", run.get("html_url", "")
+    return check(sha)
+
+
+def branch_gate(no_wait=False, git_=None, result=None, failures=None, sleep=time.sleep, most=None, say=print):
+    """(Stage 417) The branch's commit gate on its pushed tip (or the newest of its first parent's last GATE_BACK
+    commits that one ran on), waited for: 0 passed, 1 failed, 2 nothing to wait for (an uncommitted edit, an unpushed
+    commit: said what to do), 3 GitHub not reached."""
+    git_ = git_ or (lambda *a: subprocess.run(["git", "-C", ROOT, *a], capture_output=True, text=True))
+    result = result or stage_state
+    failures = failures or (lambda url: ci.run_failures(ci.run_id_of(url)))
+    most = float(os.environ.get("REMOTE_WAIT_S", "10800")) if most is None else most
+    dirty = git_("status", "--porcelain", "--", *SOURCE_DIRS).stdout.strip()
+    branch = git_("rev-parse", "--abbrev-ref", "HEAD").stdout.strip()
+    head = git_("rev-parse", "HEAD").stdout.strip()
+    said = "remote: a check of every entry is the branch's own gate (CI's, on every push: the fast tier and the long " \
+           "entries the change reaches, on its merge with main); THOROUGH=1: every entry at every sample, no cache"
+    say(said)
+    if dirty:
+        say("remote: the worktree has edits not committed: commit and push them, and the push's gate runs on them "
+            "(or name what to check: RE=, LTC=, TC=)")
+        return 2
+    if git_("merge-base", "--is-ancestor", head, f"origin/{branch}").returncode != 0:
+        say(f"remote: {head[:9]} is not on origin/{branch}: push the branch, and its gate runs; then this waits for it")
+        return 2
+    for sha in git_("rev-list", "--first-parent", f"--max-count={GATE_BACK}", head).stdout.split():
+        state, url = result(sha)
+        if state not in ("none", "cancelled"):
+            break
+    else:
+        say(f"remote: no gate on {head[:9]} or the {GATE_BACK - 1} commits before it: push again, or THOROUGH=1")
+        return 2
+    end = time.time() + most
+    while state in ("queued", "running") and not no_wait and time.time() < end:
+        sleep(GATE_POLL_S)
+        state, url = result(sha)
+    say(f"remote: the branch's gate on {sha[:9]}" + (f" ({head[:9]}'s newest gated)" if sha != head else "")
+        + f": {state} {url}")
+    if state == "offline":
+        return 3
+    if state == "failed":
+        try:
+            got = failures(url)
+            names = sorted({n for v in got.get("entries", {}).values() for n in v})
+            if names:
+                say(f"remote: failed: {', '.join(names[:12])}" + (", ..." if len(names) > 12 else ""))
+            for w in got.get("why", [])[:6]:
+                say(f"remote: {w}")
+        except (ci.Offline, OSError, ValueError, KeyError) as e:
+            say(f"remote: its failures not read ({e})")
+        return 1
+    return 0 if state == "ok" else (0 if no_wait else 1)
 
 
 def submit(request, wait_after=True):
@@ -546,6 +644,25 @@ def build_tree(tree, targets, jobs, env):
               + "".join(f" --target {t}" for t in targets), env)
 
 
+def parallel_now(shards, train=None, others=None):
+    """(Stage 378) How many of a run's SHARDS (their count) run at once while a train's gate runs or waits (TRAIN()
+    true): (Stage 408) what every other run leaves of the runners (commit_gate.share_now; OTHERS() their Linux jobs),
+    YIELD_PARALLEL at most; else all. A train or runners that cannot be asked (no token, GitHub's error) yield nothing."""
+    sys.path.insert(0, os.path.join(ROOT, "tools"))
+    import commit_gate
+    api = None
+    if train is None or others is None:
+        try:
+            api = commit_gate.gh_api(os.environ.get("GITHUB_REPOSITORY") or repo())
+        except Exception as e:
+            print(f"remote: whether a train runs could not be asked ({str(e)[:120]}): every shard at once", flush=True)
+            return max(1, shards)
+    k, why = commit_gate.share_now(shards, api, own_run=os.environ.get("GITHUB_RUN_ID"), most=YIELD_PARALLEL,
+                                   train=train, held=others)
+    print(f"remote: {why}", flush=True)
+    return k
+
+
 def runner_build(os_):
     r = load_request()
     env = run_env(r, os_)
@@ -580,7 +697,7 @@ def runner_build(os_):
         return rc
     plan = json.load(open(os.path.join(ROOT, ".ci", "plan.json")))
     held = [i for i, s in enumerate(plan["shards"]) if s]
-    output(shards=json.dumps(held), empty="true" if not held else "false")
+    output(shards=json.dumps(held), empty="true" if not held else "false", parallel=parallel_now(len(held)))
     return 0
 
 
@@ -704,7 +821,62 @@ def runner_collect(d):
 
 # ---------------------------------------------------------------- the self-test (ctest remote_self_test)
 
+def self_test_417():
+    """(Stage 417) An unfiltered check is the branch's gate: waited for and said; nothing to wait for, said."""
+    assert unfiltered({}) and unfiltered({"area": "lab", "shards": 4}) and unfiltered({"os": "auto", "no_wait": True})
+    for k in ("regex", "entries", "tc", "ltc", "lsf", "asan", "sparse"):
+        assert not unfiltered({k: 1}), k
+
+    def fake_git(dirty="", pushed=True, parents=("h", "p1", "p2")):
+        def g(*a):
+            out, rc = "", 0
+            if a[0] == "status":
+                out = dirty
+            elif a[0] == "rev-parse":
+                out = "stage-9" if "--abbrev-ref" in a else "h"
+            elif a[0] == "merge-base":
+                rc = 0 if pushed else 1
+            elif a[0] == "rev-list":
+                out = "\n".join(parents)
+            return subprocess.CompletedProcess(a, rc, out, "")
+        return g
+    said = []
+    run = lambda states, **kw: branch_gate(git_=kw.pop("git_", fake_git()), result=lambda sha: states[sha].pop(0)
+                                           if isinstance(states[sha], list) else states[sha],
+                                           failures=lambda url: {"entries": {"core": ["x.1"]}, "why": []},
+                                           sleep=lambda s: None, most=60, say=said.append, **kw)
+    assert run({"h": [("queued", "u"), ("running", "u"), ("ok", "u")]}) == 0
+    assert run({"h": ("failed", "u")}) == 1 and any("x.1" in t for t in said)
+    # a documents' push ran no gate: its newest gated ancestor's
+    said.clear()
+    assert run({"h": ("none", ""), "p1": ("ok", "u1")}) == 0 and any("p1" in t and "newest gated" in t for t in said)
+    assert run({"h": ("none", ""), "p1": ("cancelled", ""), "p2": ("none", "")}) == 2
+    assert run({}, git_=fake_git(dirty=" M native/x.cpp")) == 2   # an edit not committed
+    assert run({}, git_=fake_git(pushed=False)) == 2              # a commit not pushed
+    assert run({"h": [("running", "u")] * 9}, no_wait=True) == 0  # not waited for: said
+    assert run({"h": ("offline", "")}) == 3
+    # the gate's state: its workflow run's under way, its verdict's once ended; ended with no verdict: none ran
+    w = lambda status, conclusion=None: [{"status": status, "conclusion": conclusion, "created_at": "t", "html_url": "w"}]
+    assert stage_state("s", runs=lambda s_: [], check=None) == ("none", "")
+    assert stage_state("s", runs=lambda s_: w("queued"), check=None) == ("queued", "w")
+    assert stage_state("s", runs=lambda s_: w("in_progress"), check=None) == ("running", "w")
+    assert stage_state("s", runs=lambda s_: w("completed", "cancelled"), check=None) == ("cancelled", "w")
+    assert stage_state("s", runs=lambda s_: w("completed", "success"), check=lambda s_: ("none", "")) == ("none", "")
+    assert stage_state("s", runs=lambda s_: w("completed", "failure"), check=lambda s_: ("failed", "v")) == ("failed", "v")
+
+
 def self_test():
+    # (Stage 378) a train's gate under way: a few shards at a time; none, or not to be asked: all
+    with contextlib.redirect_stdout(io.StringIO()):
+        none = lambda: (0, {})
+        assert parallel_now(8, lambda: True, none) == YIELD_PARALLEL and parallel_now(8, lambda: False, none) == 8
+        assert parallel_now(2, lambda: True, none) == 2 and parallel_now(0, lambda: True, none) == 1
+        assert parallel_now(8, lambda: True, lambda: (5, {"stage.yml": 5})) == 1  # (Stage 408) the others' share
+
+        def refused():
+            raise RuntimeError("HTTP 502")
+        assert parallel_now(8, refused, none) == 8 and parallel_now(8, lambda: True, refused) == 8
+    self_test_417()
     pats = ["demo_record", r"lab_tests\.state\."]
     def t(name, setup=None, required=None):
         props = ([{"name": "FIXTURES_SETUP", "value": [setup]}] if setup else []) + \
@@ -753,6 +925,8 @@ def self_test():
     assert expand("a, b c") == ["a", "b", "c"]
     assert len(expand("@experiments")) >= len(expand("@surveyed")) > 0
     assert out_name("") == "out" and out_name("a+b") == "a+b"
+    assert ":" not in out_name("session:demo") and out_name("session:demo").startswith("session_demo-")
+    assert out_name("session:demo") != out_name("session_demo") and "/" not in out_name("a/b")
     long_item = "+".join(expand("@surveyed"))
     assert len(out_name(long_item)) <= 93 and out_name(long_item) != out_name(long_item + "+x")
     assert "demo" in expand("@sessions")
@@ -855,6 +1029,8 @@ def main(argv):
                 raise SystemExit(f"remote: no area {o['area']} ({', '.join(AREAS)})")
             what = "check " + " ".join(f"{k}={v}" for k, v in o.items() if k not in ("no_wait", "regex" if o.get("entries_count") else "")
                                        and v not in (None, ""))
+            if unfiltered(o) and THOROUGH != "1":
+                return branch_gate(no_wait=bool(o.get("no_wait")))
             req = {"version": 1, "kind": "check", "what": what.strip(), **{k: v for k, v in o.items() if k != "no_wait"}}
             return submit(req, not o.get("no_wait"))
         if cmd == "cmd":

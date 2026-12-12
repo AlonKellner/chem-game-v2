@@ -245,7 +245,8 @@ void view_balance(const Lab::Impl &m, const Item &item, ItemView &v) {
 	v.tare_g = item.tare;
 	v.overload = v.gross_g > model.capacity_g;
 	if (item.place == Place::Bench || item.place == Place::Under) {
-		v.display_g = instruments::display_g(model, v.gross_g, item.tare, instruments::share(m.seed, item.id + ":linearity"));
+		// (Stage 405: its linearity nought where I1a is off, every digit where I1b is)
+		v.display_g = instruments::display_g(model, v.gross_g, item.tare, m.drawn(item, knobs::Knob::ReadingError, item.id + ":linearity"), !v.read_exact);
 	}
 }
 
@@ -295,7 +296,9 @@ void view_spectro(const Lab::Impl &m, const Item &item, ItemView &v) {
 		v.holder_c = item.holder_c; // (Stage 56)
 	}
 	if (v.blanked && (item.place == Place::Bench || item.place == Place::Under)) {
-		v.absorbance = spectro::reading(spectro::model(), m.spectro_signal(item), item.blank);
+		spectro::Model model = spectro::model();
+		model.resolution = v.read_exact ? 0.0 : model.resolution;
+		v.absorbance = spectro::reading(model, m.spectro_signal(item), item.blank);
 		v.overload = !v.absorbance;
 	}
 }
@@ -350,6 +353,42 @@ void step_spectro(Lab::Impl &m, Item &x) {
 	m.world().set_power(x.heats, std::clamp(model.holder_gain_w_k * under, 0.0, model.holder_most_w));
 }
 
+// ------------------------------------------------------------- a rack (Stage 423)
+
+} // namespace
+
+// (Stage 423, GAME_SPEC §13 rack) each of its places, what it holds there (an index; -1: none)
+std::vector<int> places_of(const Lab::Impl &m, const Item &x) {
+	const KindDef *k = kind_def(x.kind);
+	std::vector<int> out(static_cast<size_t>(k != nullptr ? k->places : 0), -1);
+	const ptrdiff_t at = &x - m.items.data();
+	if (at < 0 || at >= static_cast<ptrdiff_t>(m.items.size())) {
+		return out; // (not one of the lab's items: a copy)
+	}
+	for (size_t i = 0; i < m.items.size(); ++i) {
+		const Item &o = m.items[i];
+		if (o.held_by == at && o.held_at >= 1 && o.held_at <= static_cast<int>(out.size())) {
+			out[static_cast<size_t>(o.held_at - 1)] = static_cast<int>(i);
+		}
+	}
+	return out;
+}
+
+namespace {
+
+void view_rack(const Lab::Impl &m, const Item &x, ItemView &v) {
+	v.places = places_of(m, x);
+}
+
+void report_rack(const Lab::Impl &m, const Item &x, json &j) {
+	// each place, what it holds
+	json places = json::array();
+	for (const int held : places_of(m, x)) {
+		places.push_back(held >= 0 ? json(m.items[static_cast<size_t>(held)].id) : json(nullptr));
+	}
+	j["places"] = places;
+}
+
 // the kinds written as their components, in the enum's order
 const KindDef KINDS[] = {
 	// (Stage 184) the spectral viewer: its screen, and its probe's holder beside it
@@ -376,6 +415,9 @@ const KindDef KINDS[] = {
 		.view = view_element, .report = report_led, .theme = "instruments" },
 	{ .kind = Kind::Resistor, .name = "resistor", .w = 2, .h = 1, .cell = false, .ports = { "a", "b" }, .reads = { "amps" }, .build = build_resistor,
 		.circuit = circuit_resistor, .view = view_element, .report = report_resistor, .theme = "instruments" },
+	// (Stage 423) a test-tube rack: its six places along its foot; what it holds stands on the bench
+	{ .kind = Kind::Rack, .name = "rack", .w = 6, .h = 2, .cell = false, .build = build_nothing, .view = view_rack, .report = report_rack, .matter = false, .a = "a rack",
+		.commands = { "load", "unload" }, .words = { "rack", "tube", "holder", "stand" }, .theme = "glass", .places = 6 },
 };
 
 } // namespace

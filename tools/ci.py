@@ -55,6 +55,13 @@
       (Stage 348) every train's run since DATE (default: two days ago) so, their medians, and what other shard counts
       would have come to
 
+  ci.py kit-key TREE
+      (Stage 384; gate.yml's build) what a tree's build is made of, as one key: git's trees of every path the build
+      reads (all but KIT_FREE: tools/, docs/, the prose, .github/ but the build's own) and the runner's image
+  ci.py kit-reuse TREE KEY DIR
+      (Stage 384) the newest kit a run built of that key (its artifact kit-key-TREE-KEY) into DIR/kit.tgz: run=<id>,
+      exit 0; none, exit 1. A tooling change gated (a train of the tooling lane, a branch's commit gate) builds nothing
+
 Everything through `gh` (GitHub's command line, logged in): offline, each says so and exits 3.
 """
 import calendar
@@ -68,10 +75,45 @@ import time
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 
-def shards(plan_path):
+def shards(plan_path, tree=None, ref=None, train=None, others=None):
+    """The plan's shards with work, as the build's outputs; (Stage 391) with TREE and REF, how many run at once
+    (TRAIN, OTHERS: parallel_of's, for tests)."""
     plan = json.load(open(plan_path))
     held = [i for i, s in enumerate(plan["shards"]) if s]
-    return f"shards={json.dumps(held)}\nempty={'true' if not held else 'false'}"
+    out = f"shards={json.dumps(held)}\nempty={'true' if not held else 'false'}"
+    if tree is not None:
+        out += f"\nparallel={parallel_of(tree, ref or '', len(held), train, others)}"
+    return out
+
+
+# (Stage 391) main's sanitizer gates (verify-main's, every two hours and the daily backstop; main.yml's short tier after
+# a land) run this many shards at a time while a land train's gate runs or waits: an hour a shard, ten of them, they
+# held the runners a train's shards waited for (TDD 391: 12-10 01:31, ten of verify-main's and four of main's of the
+# seventeen running; 110 of the 369 minutes 63 trains' shards waited, six or more sanitizer shards running)
+SANITIZER_YIELD = 3
+
+
+def parallel_of(tree, ref, n, train=None, held=None):
+    """How many of a gate's N shards run at once. Off a land branch, while a train's gate runs or waits (TRAIN() true):
+    (Stage 408) what every other run leaves of the runners (commit_gate.share_now; HELD() the others' Linux jobs), the
+    sanitizers' tree SANITIZER_YIELD at most (Stage 391); else every one. A train or runners that cannot be asked
+    yield nothing."""
+    n = max(1, n)
+    if ref.startswith("refs/heads/land/"):
+        return n
+    sys.path.insert(0, os.path.join(ROOT, "tools"))
+    import commit_gate
+    api = None
+    if train is None or held is None:
+        try:
+            api = commit_gate.gh_api(os.environ.get("GITHUB_REPOSITORY") or repo())
+        except Exception as e:
+            print(f"ci: whether a train runs could not be asked ({str(e)[:120]}): every shard at once", file=sys.stderr)
+            return n
+    k, why = commit_gate.share_now(n, api, own_run=os.environ.get("GITHUB_RUN_ID"),
+                                   most=SANITIZER_YIELD if tree == "asan" else None, train=train, held=held)
+    print(f"ci: {why}", file=sys.stderr)
+    return k
 
 
 class Offline(Exception):
@@ -211,10 +253,13 @@ def runs_since(since):
 
 
 def jobs_of(run):
-    """A run's jobs as (name, minutes, mac): a finished run's read once and kept."""
+    """A run's jobs as (name, minutes, mac, conclusion): a finished run's read once and kept. (Stage 388) A cancelled
+    run's kept before its jobs' conclusions were (three fields) is read again: what of it was cancelled is its waste."""
     path = os.path.join(usage_dir(), f"{run['id']}.json")
     try:
-        return [tuple(j) for j in json.load(open(path))]
+        kept = [tuple(j) for j in json.load(open(path))]
+        if run.get("conclusion") != "cancelled" or all(len(j) > 3 for j in kept):
+            return kept
     except (OSError, ValueError):
         pass
     jobs, page = [], 1
@@ -223,7 +268,7 @@ def jobs_of(run):
         for j in got.get("jobs", []):
             if j.get("started_at") and j.get("completed_at"):
                 m = max(0.0, minutes_between(j["started_at"], j["completed_at"]))
-                jobs.append((j["name"], m, any("macos" in l for l in j.get("labels", []))))
+                jobs.append((j["name"], m, any("macos" in l for l in j.get("labels", [])), j.get("conclusion") or ""))
         if len(got.get("jobs", [])) < 100:
             break
         page += 1
@@ -231,6 +276,26 @@ def jobs_of(run):
         os.makedirs(usage_dir(), exist_ok=True)
         json.dump(jobs, open(path, "w"))
     return jobs
+
+
+# (Stage 393) the job whose conclusion is verify-main's verdict on main (a run of decide alone judges nothing)
+VERIFY_VERDICT = "asan (full) / verdict"
+
+
+def main_red(runs=None, jobs=None):
+    """(Stage 393) Whether main is red by verify-main: its newest run that judged main (its verdict job passed or
+    failed; a run of `decide` alone, a cancelled one, judge nothing) failed. (red, run's id or None)."""
+    if runs is None:
+        runs = json.loads(gh("api", f"repos/{repo()}/actions/workflows/verify-main.yml/runs?branch=main&status=completed"
+                                    "&per_page=30")).get("workflow_runs", [])
+    # (the jobs read here, not jobs_of's: runs it kept before Stage 388 have no conclusions)
+    jobs = jobs or (lambda run: [(j["name"], 0.0, False, j.get("conclusion") or "") for j in json.loads(gh(
+        "api", f"repos/{repo()}/actions/runs/{run['id']}/jobs?per_page=100")).get("jobs", [])])
+    for run in sorted(runs, key=lambda r: r.get("created_at") or "", reverse=True):
+        for j in jobs(run):
+            if j[0] == VERIFY_VERDICT and len(j) > 3 and j[3] in ("success", "failure"):
+                return j[3] == "failure", run["id"]
+    return False, None
 
 
 def lands_since(since):
@@ -263,7 +328,7 @@ def classify(runs, lands, on_main=lambda sha: False):
         out[r["id"]] = "used"
         if r.get("name") == "preland" and r.get("conclusion") == "success":
             branch = (r.get("head_branch") or "").removeprefix("land/")
-            if branch == "train":
+            if branch.startswith("train"):  # (Stage 361: land/train2 too, a train stacked on another, Stage 309)
                 if not on_main(r.get("head_sha", "")):
                     out[r["id"]] = "superseded"
                 continue
@@ -279,18 +344,51 @@ def classify(runs, lands, on_main=lambda sha: False):
     return out
 
 
-def on_main_of(ref="origin/main"):
-    """(Stage 298) ON_MAIN for classify: a commit main's history holds (the train's runs' commits land as main)."""
-    def on_main(sha):
+def wasted_of(kind, jobs):
+    """(Stage 388) Of a run of KIND (classify's), the runner-minutes its result bought nothing with, by its JOBS
+    (jobs_of's). A cancelled run's are its cancelled jobs' alone: main's gate after a land, whose waiting sanitizers'
+    job a newer land replaced (a concurrency group keeps one waiting), had run its release gate to the end, and that
+    was used (11.6 runner-hours counted as waste in 14 hours, 2026-12-10). A job without its conclusion: all of it."""
+    if kind == "used" or kind == "open":
+        return 0.0
+    if kind == "cancelled":
+        return sum(j[1] for j in jobs if len(j) < 4 or j[3] in ("cancelled", ""))
+    return sum(j[1] for j in jobs)
+
+
+def on_main_of(ref="origin/main", held=None):
+    """(Stage 298) ON_MAIN for classify: a commit main's history holds (the train's runs' commits land as main).
+    (Stage 421) HELD {a train's tip (9 digits): the commit it landed as}: a train whose verdict held on a main the
+    tooling lane moved (train.py's remade_on) lands as another commit, its run used all the same (held_verdicts)."""
+    def ancestor(sha):
         return bool(sha) and subprocess.run(["git", "merge-base", "--is-ancestor", sha, ref], cwd=ROOT,
                                             capture_output=True).returncode == 0
+
+    def on_main(sha):
+        return ancestor(sha) or bool(sha and (held or {}).get(sha[:9]) and ancestor(held[sha[:9]]))
     return on_main
+
+
+HELD = re.compile(r"train: the train ([0-9a-f]{9})'s verdict holds on main's [0-9a-f]+ as ([0-9a-f]{9})")
+
+
+def held_verdicts(lines=None):
+    """(Stage 421) The train log's verdicts that held on a moved main: {the train's tip: the commit it landed as}."""
+    if lines is None:
+        base = os.path.expanduser("~/Library/Caches") if sys.platform == "darwin" else (
+            os.environ.get("XDG_CACHE_HOME") or os.path.expanduser("~/.cache"))
+        land = os.environ.get("LAND_STATE_DIR") or os.path.join(base, "chem-game-v2", "land")
+        try:
+            lines = open(os.path.join(land, "train.log"), errors="replace").read().splitlines()
+        except OSError:
+            lines = []
+    return {m.group(1): m.group(2) for m in map(HELD.search, lines) if m}
 
 
 def usage(since, json_out=None):
     runs = [r for r in runs_since(since) if r.get("status") == "completed"]
     lands = lands_since(since)
-    use = classify(runs, lands, on_main_of())
+    use = classify(runs, lands, on_main_of(held=held_verdicts()))
     table = {}
     for i, r in enumerate(runs):
         jobs = jobs_of(r)
@@ -301,7 +399,7 @@ def usage(since, json_out=None):
         row["minutes"] += m
         row["mac"] += sum(j[1] for j in jobs if j[2])
         if use[r["id"]] != "used":
-            row[use[r["id"]]] += m
+            row[use[r["id"]]] += m if use[r["id"]] == "open" else wasted_of(use[r["id"]], jobs)
         if i % 50 == 49:
             print(f"ci: usage: {i + 1} of {len(runs)} runs read", file=sys.stderr, flush=True)
     total = {k: sum(row[k] for row in table.values()) for k in ("runs", "minutes", "mac", "cancelled", "superseded", "open")}
@@ -456,8 +554,12 @@ def self_test():
                     srun(2, "land/train", "success", "2026-12-06T10:30:00Z", "halved"),
                     srun(3, "land/train", "failure", "2026-12-06T11:00:00Z", "red"),
                     srun(4, "land/stage-8", "success", "2026-12-06T10:00:00Z", "m1"),
-                    srun(5, "land/stage-8", "success", "2026-12-06T11:00:00Z", "m2")], {}, lambda sha: sha == "landed")
-    assert use == {1: "used", 2: "superseded", 3: "used", 4: "superseded", 5: "open"}, use
+                    srun(5, "land/stage-8", "success", "2026-12-06T11:00:00Z", "m2"),
+                    srun(6, "land/train2", "success", "2026-12-06T11:10:00Z", "landed2"),
+                    srun(7, "land/train2", "success", "2026-12-06T11:20:00Z", "stacked")], {},
+                   lambda sha: sha in ("landed", "landed2"))
+    assert use == {1: "used", 2: "superseded", 3: "used", 4: "superseded", 5: "open", 6: "used", 7: "superseded"}, use
+    self_test_421()
     # (Stage 285) a train's stages from its merges since main, and each one's pre-land state joined
     assert train_stages(["Merge Stage 282: x (GAME_SPEC 0.1.0)", "Stage 282: GAME_SPEC 0.1.0", "Stage 289: main merged",
                          "Merge Stage 289: y", "Merge Stage 282: again"]) == [282, 289]
@@ -471,6 +573,7 @@ def self_test():
                                                         {"id": 91, "created_at": "2026-12-08T08:00:00Z"}]},
                # (Stage 309) a stacked train's run, between the two
                "branch=land/train2&": {"workflow_runs": [{"id": 95, "created_at": "2026-12-08T09:00:00Z"}]},
+               "branch=land/train-tools": {},  # (Stage 375) the tooling lane's trains: none here
                # (Stage 346) each stage's own commit gate: a cancelled one passed over, the newest finished taken
                "branch=stage-7&": {"workflow_runs": [{"id": 78, "conclusion": "cancelled"}, {"id": 77, "conclusion": "failure"}]},
                "branch=stage-8&": {"workflow_runs": []}}
@@ -490,12 +593,22 @@ def self_test():
         assert timed == [[os.path.join(d, "times-77", "gate_cache.json")]], timed
     with tempfile.TemporaryDirectory() as d:  # (Stage 298) a pre-land: no stages of its own, the newest trains' states
         api = {"compare": {"commits": [{"commit": {"message": "Stage 9: main merged"}}]},
-               "branch=land/train&": {"workflow_runs": [{"id": 92}]}, "branch=land/train2&": {}}
+               "branch=land/train&": {"workflow_runs": [{"id": 92}]}, "branch=land/train2&": {}, "branch=land/train-tools": {}}
         joined = []
         with contextlib.redirect_stdout(io.StringIO()):
             got = train_states("p", "release", d, lambda path: next(v for k, v in api.items() if k in path), fetch,
                                joined.append, timed=lambda files: None)
         assert got == ([], [("train", 92)]) and joined == [[os.path.join(d, "92", "gate_cache.json")]], (got, joined)
+    with tempfile.TemporaryDirectory() as d:  # (Stage 394) a cancelled train's kept state, the newest, taken too
+        api = {"compare": {"commits": [{"commit": {"message": "Stage 9: main merged"}}]},
+               "branch=land/train&status=cancelled": {"workflow_runs": [{"id": 93, "created_at": "2026-12-08T12:00:00Z"}]},
+               "branch=land/train&": {"workflow_runs": [{"id": 92, "created_at": "2026-12-08T10:00:00Z"}]},
+               "branch=land/train2&": {}, "branch=land/train-tools": {}}
+        joined = []
+        with contextlib.redirect_stdout(io.StringIO()):
+            got = train_states("p", "release", d, lambda path: next(v for k, v in api.items() if k in path), fetch,
+                               joined.append, timed=lambda files: None)
+        assert got == ([], [("train", 93), ("train", 92)]), got
     with tempfile.TemporaryDirectory() as d:  # (Stage 305) a branch's newest state from its runs' artifacts
         api = {"branch=land/stage-9&": {"workflow_runs": [{"id": 50}, {"id": 41}, {"id": 40}]},
                "branch=stage-9&": {"workflow_runs": [{"id": 30}]},
@@ -517,8 +630,25 @@ def self_test():
         assert joined == [[os.path.join(d, n, "gate_cache.json") for n in ("40", "30")]], joined
     self_test_337()
     self_test_348()
+    self_test_384()
+    self_test_391()
+    self_test_393()
     print("ci: self-test ok")
     return 0
+
+
+def self_test_421():
+    """(Stage 421) A train whose verdict held on a moved main landed as another commit: its run used, not superseded."""
+    held = held_verdicts(["12-12 10:29:57 train: the train 9d6355258's verdict holds on main's e7ecf153a as 73e28e6bc "
+                          "(main moved by the tooling lane's 5 files alone, none the train's)",
+                          "12-12 10:29:57 train: the train 73e28e6bc on main's e7ecf153a: stage-407"])
+    assert held == {"9d6355258": "73e28e6bc"}, held
+    head = subprocess.run(["git", "rev-parse", "HEAD"], cwd=ROOT, capture_output=True, text=True).stdout.strip()
+    on_main = on_main_of("HEAD", {"9d6355258": head[:9]})
+    assert on_main(head) and on_main("9d6355258" + "0" * 31) and not on_main("1" * 40), "on_main with held"
+    run = {"name": "preland", "head_branch": "land/train", "conclusion": "success", "created_at": "2026-12-12T10:18:00Z",
+           "id": 1, "head_sha": "9d6355258" + "0" * 31}
+    assert classify([run], {}, on_main) == {1: "used"} and classify([run], {}, on_main_of("HEAD")) == {1: "superseded"}
 
 
 def self_test_348():
@@ -605,6 +735,27 @@ def self_test_337():
             got = run_failures(9, lambda p: next(v for k_, v in api.items() if p.split("?")[0].endswith(k_)),
                                fetcher(results), cache=False)
         assert got["only_tests"] == only and got["entries"] == {"core": ["b"]}, (jobs, got)
+        assert not got["infra"], (jobs, got)  # (an entry failed: never the runner's alone)
+    # (Stage 415) a shard that failed making its runner ready (12-10: apt's mirror, exit 100) is the runner's; a build's
+    # failure, a failed entry or a shard lost after its setup is not
+    ok_results = [{"kind": "build-core", "ran": ["a"], "ok": ["a"]}]
+    setup_failed = job("g / shard-linux (1)", "failure", ["Run ./.github/actions/setup-linux"])
+    for jobs, results, infra in (
+            ([job("g / shard-linux (0)", "success"), setup_failed,
+              job("g / verdict", "failure", ["merge", "verdict"])], ok_results, True),
+            ([job("g / shard-linux (0)", "success"), job("g / shard-linux (1)", "failure", ["Set up job"]),
+              job("g / verdict", "failure", ["verdict"])], ok_results, True),
+            ([job("g / build-linux", "failure", ["build"]), job("g / verdict", "failure", ["verdict"])], [], False),
+            ([job("g / shard-linux (0)", "failure", ["run"]), setup_failed], shard_results[:1], False),
+            ([job("g / shard-linux (0)", "success"), job("g / shard-linux (1)", "failure", ["Run tar -xzf .ci/kit.tgz"])],
+             ok_results, False),
+            ([job("g / shard-linux (0)", "success"), setup_failed,
+              job("g / shard-linux (2)", "failure", ["run"])], ok_results, False),  # (one lost its results past setup)
+            ([job("g / shard-linux (0)", "success")], ok_results, False)):  # (nothing failed: not a failure at all)
+        api = {"runs/9/jobs": {"jobs": jobs}, "runs/9": {"head_sha": "h", "status": "completed"}}
+        got = run_failures(9, lambda p: next(v for k_, v in api.items() if p.split("?")[0].endswith(k_)),
+                           fetcher(results), cache=False)
+        assert got["infra"] == infra, (jobs, got)
     # main's known failures: from the newest finished run of each verification, back to the run that last passed it
     runs = {"main.yml": [{"id": 5, "head_sha": "m5", "conclusion": "failure", "created_at": "2026-12-08T20:00:00Z"},
                          {"id": 4, "head_sha": "m4", "conclusion": "cancelled", "created_at": "2026-12-08T19:00:00Z"},
@@ -635,7 +786,7 @@ def train_stages(messages):
 
 
 RECENT_TRAINS = 2  # (Stage 298) the newest passed trains whose states a land's gate starts from
-TRAIN_REFS = ("land/train", "land/train2")  # (Stage 309) a train, and one stacked on it
+TRAIN_REFS = ("land/train", "land/train2", "land/train-tools", "land/train-tools2")  # (Stage 309) a train, and one stacked on it; (Stage 375) the tooling lane's
 
 
 def train_states(sha, tree, outdir, lookup=None, fetch=None, join=None, recent=RECENT_TRAINS, timed=None):
@@ -701,10 +852,13 @@ def train_states(sha, tree, outdir, lookup=None, fetch=None, join=None, recent=R
     if times:
         timed(times)
     # (Stage 309) a stacked train's runs (land/train2) as well: the newest RECENT of both
+    # (Stage 394) and a cancelled train's (gate.yml's `kept`: what its finished shards passed)
     runs = []
     for ref in TRAIN_REFS:
-        got = lookup(f"repos/{r}/actions/workflows/preland.yml/runs?branch={ref}&status=success&per_page={recent}")
-        runs += [w for w in (got.get("workflow_runs") or [])[:recent] if w.get("id")]
+        for status in ("success", "cancelled"):
+            got = lookup(f"repos/{r}/actions/workflows/preland.yml/runs?branch={ref}&status={status}&per_page={recent}")
+            runs += [w for w in (got.get("workflow_runs") or [])[:recent] if w.get("id")]
+    runs = list({w["id"]: w for w in runs}.values())
     runs.sort(key=lambda w: w.get("created_at", ""), reverse=True)
     for run in [w["id"] for w in runs[:recent]]:
         d = os.path.join(outdir, str(run))
@@ -779,8 +933,181 @@ def branch_states(ref, tree, level, outdir, lookup=None, fetch=None, join=None, 
 # the verdict's merge of the shards' results and the verdict itself; any other (a build, the Godot suite, goldens
 # unchanged, a shard's own set-up) is not an entry's
 ENTRY_STEPS = {"shard-linux": {"run"}, "verdict": {"merge", "verdict"}}
+# (Stage 415) a job's steps that make a runner ready, before anything of the tree runs: a failure there (a mirror's
+# empty index, a runner lost at its start) is the runner's, never the branch's (run_failures' "infra")
+SETUP_STEPS = re.compile(r"^(Set up job|Run \./\.github/actions/(setup-linux|merge-main)|"
+                         r"Run actions/(checkout|cache/restore|download-artifact|setup-[a-z]+)@v\d+)$")
 KNOWN_WORKFLOWS = ("main.yml", "verify-main.yml")  # main's verification: its gate after a land, its sanitizers
 KNOWN_RUNS = 15  # how far back main's runs are read to find where an entry first failed
+
+
+# (Stage 384) what a tree's build does not read: a change to these alone builds the same binaries. CMake reads native/,
+# data/ and bench/ (parts.json, pace.json); the Makefile and gate.yml give its flags; setup-linux its compiler; gen-cache
+# its flame fields. Every other top-level path (a new one too) is the build's.
+KIT_FREE_TOP = {"tools", "docs", ".github", "CHANGELOG.md", "CLAUDE.md", "GAME_SPEC.md", "README.md", ".gitattributes",
+                ".gitignore", "gates.sh", "run_tests_parallel.sh"}
+KIT_GITHUB = (".github/actions/setup-linux", ".github/actions/gen-cache", ".github/workflows/gate.yml")
+KIT_RUNS = 20  # the newest markers of a key looked at (a kit and its marker are kept 3 days, as long as each other)
+
+
+def kit_key(tree, rev="HEAD", image=None, tree_of=None):
+    """(Stage 384) TREE's build at REV as one key: the image (CHEM_CI_IMAGE) and git's object of every path the build
+    reads. TREE_OF(rev, path) -> the object's id or "" (tests)."""
+    import hashlib
+    tree_of = tree_of or (lambda r, p: subprocess.run(["git", "-C", ROOT, "rev-parse", "-q", "--verify", f"{r}:{p}"],
+                                                      capture_output=True, text=True).stdout.strip())
+    top = tree_of(rev, "")
+    names = subprocess.run(["git", "-C", ROOT, "ls-tree", "--name-only", rev], capture_output=True, text=True,
+                           check=True).stdout.split() if top != "-" else []
+    paths = sorted([n for n in names if n not in KIT_FREE_TOP]) + list(KIT_GITHUB)
+    h = hashlib.sha1(f"{tree}\n{image if image is not None else os.environ.get('CHEM_CI_IMAGE', '')}\n".encode())
+    for p in paths:
+        h.update(f"{p} {tree_of(rev, p)}\n".encode())
+    return h.hexdigest()[:20]
+
+
+def kit_reuse(tree, key, outdir, lookup=None, fetch=None, own=None):
+    """(Stage 384) The newest run's kit of TREE built of KEY (its marker artifact kit-key-TREE-KEY; the kit
+    kit-TREE-<level> beside it) into OUTDIR/kit.tgz. Returns the run, or None. LOOKUP(path) -> GitHub's JSON,
+    FETCH(run, name, dir) as branch_states'; OWN this run."""
+    r = os.environ.get("GITHUB_REPOSITORY") or repo()
+    lookup = lookup or (lambda path: json.loads(gh("api", path)))
+
+    def fetch_default(run, name, d):
+        try:
+            done = subprocess.run(["gh", "run", "download", str(run), "-R", r, "-n", name, "-D", d], cwd=ROOT,
+                                  capture_output=True, text=True, timeout=600)
+        except (OSError, subprocess.TimeoutExpired) as e:
+            raise Offline(str(e))
+        if done.returncode != 0:
+            raise Offline(done.stderr.strip() or "gh run download")
+    fetch = fetch or fetch_default
+    own = str(own if own is not None else os.environ.get("GITHUB_RUN_ID", ""))
+    marks = lookup(f"repos/{r}/actions/artifacts?name=kit-key-{tree}-{key}&per_page={KIT_RUNS}").get("artifacts") or []
+    runs = []
+    for a in sorted(marks, key=lambda a: a.get("created_at") or "", reverse=True):
+        run = (a.get("workflow_run") or {}).get("id")
+        if run and not a.get("expired") and str(run) != own and run not in runs:
+            runs.append(run)
+    for run in runs:
+        kits = [a.get("name") for a in lookup(f"repos/{r}/actions/runs/{run}/artifacts").get("artifacts", [])
+                if not a.get("expired") and re.fullmatch(rf"kit-{re.escape(tree)}-\w+", a.get("name") or "")]
+        if not kits:
+            continue
+        try:
+            fetch(run, kits[0], outdir)
+        except Offline as e:
+            print(f"ci: kit-reuse: run {run}'s {kits[0]} not had ({e})", flush=True)
+            continue
+        if os.path.exists(os.path.join(outdir, "kit.tgz")):
+            print(f"ci: kit-reuse: {tree} of {key}: run {run}'s {kits[0]}", flush=True)
+            return run
+    print(f"ci: kit-reuse: {tree} of {key}: none built ({len(runs)} runs marked)", flush=True)
+    return None
+
+
+def self_test_393():
+    """(Stage 393) Main is red by verify-main's newest run that judged it; decide-only and cancelled runs judge nothing."""
+    runs = [{"id": 1, "created_at": "2026-12-10T01:00:00Z"}, {"id": 2, "created_at": "2026-12-10T03:00:00Z"},
+            {"id": 3, "created_at": "2026-12-10T05:00:00Z"}]
+    jobs = {1: [("decide", 0.2, False, "success"), (VERIFY_VERDICT, 1.0, False, "success")],
+            2: [("decide", 0.2, False, "success"), (VERIFY_VERDICT, 1.0, False, "failure")],
+            3: [("decide", 0.2, False, "success")]}  # (main quiet or verified already: decide alone)
+    assert main_red(runs, lambda r: jobs[r["id"]]) == (True, 2)
+    jobs[3] = [("decide", 0.2, False, "success"), (VERIFY_VERDICT, 0.0, False, "cancelled")]
+    assert main_red(runs, lambda r: jobs[r["id"]]) == (True, 2)
+    jobs[3] = [("decide", 0.2, False, "success"), (VERIFY_VERDICT, 1.0, False, "success")]
+    assert main_red(runs, lambda r: jobs[r["id"]]) == (False, 3)
+    assert main_red([], lambda r: []) == (False, None)
+
+
+def self_test_391():
+    """(Stage 391) The sanitizers' shards yield to a train; a train's, a release tree's, a few shards' never."""
+    import contextlib
+    import io
+    import tempfile
+    with contextlib.redirect_stderr(io.StringIO()):
+        none = lambda: (0, {})
+        assert parallel_of("asan", "refs/heads/main", 10, lambda: True, none) == SANITIZER_YIELD
+        assert parallel_of("asan", "refs/heads/main", 10, lambda: False, none) == 10
+        # (Stage 408) every tree yields off land/*: what the others leave of the runners
+        assert parallel_of("core", "refs/heads/main", 12, lambda: True, none) == 6
+        assert parallel_of("core", "refs/heads/stage-9", 4, lambda: True, lambda: (3, {"stage.yml": 3})) == 3
+        assert parallel_of("core", "refs/heads/stage-9", 4, lambda: True, lambda: (9, {"stage.yml": 9})) == 1
+        assert parallel_of("core", "refs/heads/stage-9", 12, lambda: False, lambda: (9, {})) == 12
+        assert parallel_of("asan", "refs/heads/land/train", 10, lambda: True, none) == 10
+        assert parallel_of("asan", "refs/heads/main", 2, lambda: True, none) == 2 and parallel_of("asan", "", 0, lambda: True, none) == 1
+
+        # (Stage 410) a branch's known failures: its newest gate's verdict, skipped and cancelled runs passed over
+        def fake_runs(runs, jobs):
+            def lookup(path):
+                if "/runs?branch=" in path:
+                    return {"workflow_runs": [{"id": i, "conclusion": c, "head_sha": f"{i}" * 9} for i, c in runs]}
+                return {"jobs": [{"name": "gate (commit) / verdict", "conclusion": c} for c in jobs[int(path.split("/runs/")[1].split("/")[0])]]}
+            return lookup
+        fails = {9: {"entries": {"core": ["b.2", "a.1"]}, "only_tests": True, "why": []},
+                 8: {"entries": {"core": ["a.1"]}, "only_tests": False, "why": ["shard (3): setup-linux"]},
+                 7: {"entries": {}, "only_tests": True, "why": []}}
+        look = fake_runs([(10, "success"), (11, "cancelled"), (9, "failure")], {10: ["skipped"], 9: ["failure"]})
+        assert branch_failures("stage-1", lookup=look, failures=fails.get, own=12)[0] == ["a.1", "b.2"]
+        look = fake_runs([(9, "failure")], {9: ["failure"]})
+        assert branch_failures("stage-1", lookup=look, failures=fails.get, own=9)[0] == []  # (its own run)
+        look = fake_runs([(10, "success"), (9, "failure")], {10: ["success"], 9: ["failure"]})
+        assert branch_failures("stage-1", lookup=look, failures=fails.get, own=12)[0] == []  # (passed since)
+        for bad in (8, 7):  # (a runner's setup; no entry)
+            look = fake_runs([(bad, "failure")], {bad: ["failure"]})
+            assert branch_failures("stage-1", lookup=look, failures=fails.get, own=12)[0] == [], bad
+        many = {9: {"entries": {"core": [f"e.{i:02d}" for i in range(40)]}, "only_tests": True, "why": []}}
+        look = fake_runs([(9, "failure")], {9: ["failure"]})
+        assert len(branch_failures("stage-1", lookup=look, failures=many.get, own=12)[0]) == BRANCH_FAILURES_MOST
+
+        def refused():
+            raise RuntimeError("no token")
+        assert parallel_of("asan", "refs/heads/main", 10, refused, none) == 10
+        assert parallel_of("core", "refs/heads/main", 10, lambda: True, refused) == 10  # (Stage 408) the runners not counted
+        with tempfile.TemporaryDirectory() as d:
+            plan = os.path.join(d, "plan.json")
+            json.dump({"shards": [["a"], [], ["b"], ["c"], ["d"]]}, open(plan, "w"))
+            assert shards(plan) == "shards=[0, 2, 3, 4]\nempty=false", shards(plan)
+            got = shards(plan, "asan", "refs/heads/main", lambda: True, none)
+            assert got.endswith("\nparallel=3"), got
+            assert shards(plan, "core", "refs/heads/main", lambda: True, none).endswith("\nparallel=4")
+
+
+def self_test_384():
+    """(Stage 384) A kit's key moves with what the build reads, not with tools/ or docs/; the newest marked run's kit."""
+    import contextlib
+    import io
+    import tempfile
+    objs = {"": "t", "native": "n1", "data": "d1", "Makefile": "m1", ".github/workflows/gate.yml": "g1",
+            ".github/actions/setup-linux": "s1", ".github/actions/gen-cache": "c1"}
+    key = lambda o, image="img", tree="core": kit_key(tree, "HEAD", image, lambda r, p: o.get(p, ""))
+    k = key(objs)
+    assert k == key(dict(objs)) and len(k) == 20
+    for path in ("native", "data", "Makefile", ".github/workflows/gate.yml", ".github/actions/setup-linux"):
+        assert key(dict(objs, **{path: "x"})) != k, path                  # what the build reads moves it
+    assert key(objs, image="img2") != k and key(objs, tree="asan") != k  # another image, another tree
+    assert key(dict(objs, tools="x", docs="y")) == k                     # (tools/, docs/: not in the key at all)
+    with tempfile.TemporaryDirectory() as d:
+        api = {"artifacts?name=kit-key-core-K": {"artifacts": [
+                   {"workflow_run": {"id": 7}, "created_at": "2026-12-09T10:00:00Z"},
+                   {"workflow_run": {"id": 9}, "created_at": "2026-12-09T12:00:00Z"},
+                   {"workflow_run": {"id": 8}, "created_at": "2026-12-09T11:00:00Z", "expired": True},
+                   {"workflow_run": {"id": 5}, "created_at": "2026-12-09T13:00:00Z"}]},
+               "runs/9/artifacts": {"artifacts": [{"name": "gate-state-core-full"}]},
+               "runs/7/artifacts": {"artifacts": [{"name": "kit-core-commit"}, {"name": "kit-asan-full"}]}}
+        got = []
+
+        def kfetch(run, name, out):
+            got.append((run, name))
+            os.makedirs(out, exist_ok=True)
+            open(os.path.join(out, "kit.tgz"), "w").write("k")
+        look = lambda path: next(v for k_, v in api.items() if k_ in path)
+        with contextlib.redirect_stdout(io.StringIO()):
+            run = kit_reuse("core", "K", d, look, kfetch, own=5)
+        assert run == 7 and got == [(7, "kit-core-commit")], (run, got)  # own run, expired and kitless passed over
+        with contextlib.redirect_stdout(io.StringIO()):
+            assert kit_reuse("core", "none", d, lambda path: {"artifacts": []}, kfetch, own=5) is None
 
 
 def failures_dir():
@@ -790,6 +1117,37 @@ def failures_dir():
 def job_kind(name):
     """A gate job's own name (a called workflow's job is "<caller> / <job>"), its index dropped: shard-linux, verdict."""
     return re.sub(r"\s*\(\d+\)$", "", name.rsplit(" / ", 1)[-1])
+
+
+BRANCH_FAILURES_MOST = 30  # (Stage 410) a branch's known failures run first: this many at most
+
+
+def branch_failures(branch, tree="core", lookup=None, failures=None, own=None):
+    """(Stage 410, docs/TDD_410_KNOWN_FIRST.md) The entries BRANCH's newest commit gate failed on, to run first in its
+    next: its newest finished stage.yml run that gave a verdict (a push skipped or cancelled gave none: the one before
+    it is looked at). [] where that verdict passed, or failed on more than entries (a runner's setup, a build, a shard
+    that left no results). On 2026-12-09/10, 22 of 33 branch gates that failed on entries failed again on an entry the
+    branch's gate before had failed on: 19 runner-hours a day of shards whose verdict was known in minutes."""
+    r = os.environ.get("GITHUB_REPOSITORY") or repo()
+    lookup = lookup or (lambda path: json.loads(gh("api", path)))
+    failures = failures or run_failures
+    own = str(own if own is not None else os.environ.get("GITHUB_RUN_ID", ""))
+    runs = lookup(f"repos/{r}/actions/workflows/stage.yml/runs?branch={branch}&status=completed&per_page=10")
+    for w in runs.get("workflow_runs") or []:
+        if str(w.get("id")) == own or w.get("conclusion") in ("cancelled", "skipped"):
+            continue
+        jobs = lookup(f"repos/{r}/actions/runs/{w.get('id')}/jobs?filter=latest&per_page=100").get("jobs", [])
+        if not any((j.get("name") or "").endswith("verdict") and j.get("conclusion") in ("success", "failure")
+                   for j in jobs):
+            continue  # (no gate: nothing new, or documents alone)
+        if w.get("conclusion") != "failure":
+            return [], f"its gate on {(w.get('head_sha') or '')[:9]} passed"
+        d = failures(w.get("id"))
+        got = (d.get("entries") or {}).get(tree, [])
+        if not d.get("only_tests") or not got:
+            return [], f"its gate on {(w.get('head_sha') or '')[:9]} failed on more than entries ({'; '.join(d.get('why') or [])[:120]})"
+        return sorted(got)[:BRANCH_FAILURES_MOST], f"its gate on {(w.get('head_sha') or '')[:9]} failed on {len(got)} entries (run {w.get('id')})"
+    return [], "no gate of the branch's to look at"
 
 
 def results_failed(results):
@@ -820,7 +1178,7 @@ def run_failures(run, lookup=None, fetch=None, cache=True):
     fetch = fetch or (lambda run_, pattern, d: gh("run", "download", str(run_), "-R", r, "-p", pattern, "-D", d))
     info = lookup(f"repos/{r}/actions/runs/{run}")
     jobs = lookup(f"repos/{r}/actions/runs/{run}/jobs?filter=latest&per_page=100").get("jobs", [])
-    why, shards = [], 0
+    why, shards, setup, other = [], 0, 0, 0
     for j in jobs:
         kind = job_kind(j.get("name", ""))
         if kind == "shard-linux" and j.get("conclusion") in ("success", "failure"):
@@ -830,6 +1188,12 @@ def run_failures(run, lookup=None, fetch=None, cache=True):
         steps = {s.get("name") for s in j.get("steps", []) if s.get("conclusion") in ("failure", "timed_out", "cancelled")}
         if j.get("conclusion") != "failure" or kind not in ENTRY_STEPS or not steps <= ENTRY_STEPS[kind]:
             why.append(f"{j.get('name')}: {j.get('conclusion')}" + (f" ({', '.join(sorted(s for s in steps if s))})" if steps else ""))
+            # (Stage 415) failed making its runner ready (a shard so left no results: counted against those missing)
+            if steps and all(SETUP_STEPS.match(s or "") for s in steps):
+                setup += kind == "shard-linux"
+                other += kind != "shard-linux"
+            else:
+                other += 1
     import tempfile
     results = []
     with tempfile.TemporaryDirectory() as d:
@@ -845,11 +1209,16 @@ def run_failures(run, lookup=None, fetch=None, cache=True):
                         results.append(json.load(open(os.path.join(root, f))))
                     except (OSError, ValueError):
                         pass
-    if len(results) < shards:
-        why.append(f"{shards - len(results)} of {shards} shards left no results")
+    missing = max(0, shards - len(results))
+    if missing:
+        why.append(f"{missing} of {shards} shards left no results")
     entries, ran = results_failed(results)
     flaky = sorted({n for r_ in results for n in r_.get("flaky", [])})  # (Stage 346) passed when run once more
-    out = {"entries": entries, "ran": ran, "flaky": flaky, "only_tests": not why, "why": why, "sha": info.get("head_sha", ""),
+    # (Stage 415) the run failed on its runners alone: no entry failed, and every job that failed did so making its
+    # runner ready (a train runs those jobs once more and waits for them: TDD 415)
+    infra = bool(why) and not any(entries.values()) and other == 0 and setup >= missing
+    out = {"entries": entries, "ran": ran, "flaky": flaky, "only_tests": not why, "infra": infra, "why": why,
+           "sha": info.get("head_sha", ""),
            "created_at": info.get("created_at", ""), "conclusion": info.get("conclusion")}
     if cache and info.get("status") == "completed":
         os.makedirs(failures_dir(), exist_ok=True)
@@ -1105,10 +1474,28 @@ def main(argv):
         if argv[0] == "branch-states" and len(argv) == 5:
             branch_states(*argv[1:])
             return 0
+        if argv[0] == "branch-failures" and len(argv) in (2, 3):
+            # (Stage 410) a ctest regex of the entries the branch's last gate failed on (nothing: none), why on stderr
+            got, why = branch_failures(*argv[1:])
+            print(f"ci: {argv[1]}'s last gate: {why}", file=sys.stderr)
+            if got:
+                print("^(" + "|".join(re.escape(n) for n in got) + ")$")
+            return 0
+        if argv[0] == "kit-key" and len(argv) == 2:
+            print(kit_key(argv[1]))
+            return 0
+        if argv[0] == "kit-reuse" and len(argv) == 4:
+            run = kit_reuse(*argv[1:])
+            print(f"run={run or ''}")
+            return 0 if run else 1
+        if argv[0] == "main-red" and len(argv) == 1:
+            red, run = main_red()
+            print(f"red={'true' if red else 'false'}\nrun={run or ''}")
+            return 0
         if argv[0] == "compare" and len(argv) == 1:
             return compare()
-        if argv[0] == "shards" and len(argv) == 2:
-            print(shards(argv[1]))
+        if argv[0] == "shards" and len(argv) in (2, 4):
+            print(shards(*argv[1:]))
             return 0
         if argv[0] == "result" and len(argv) in (2, 3):
             state, url = result(*argv[1:])

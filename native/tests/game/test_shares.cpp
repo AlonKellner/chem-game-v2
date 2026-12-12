@@ -15,6 +15,7 @@
 #include <nlohmann/json.hpp>
 
 #include <cmath>
+#include <set>
 #include <string>
 #include <vector>
 
@@ -136,13 +137,13 @@ TEST_CASE("shares: the thermometer's pair measured: its one reason, the probe's 
 }
 
 // ctest: threads 4
-TEST_CASE("shares: freezing point measured: with nucleation off its tutorial does not play, so nucleation is its subject; its worked answers' errors are measured (Stage 344)") {
+TEST_CASE("shares: freezing point measured: with nucleation off its tutorial does not play, nor (Stage 362) with an ideal electrolyte, nor (Stage 386) with water frozen at once, so those are its subjects; its worked answers' errors are measured (Stage 344)") {
 	Experiment e;
 	std::string why;
 	lab::shares::Options options;
 	options.jobs = 4;
 	REQUIRE_MESSAGE(lab::shares::measure(read("data/experiments.json"), data_file, "freezing_point", options, e, why), why);
-	CHECK(e.subjects == std::vector<std::string>{ "kinetics.nucleation" });
+	CHECK(e.subjects == std::vector<std::string>{ "kinetics.nucleation", "activity.electrolyte", "kinetics.instant" }); // (Stage 362: gamma 1 moves its depression past its check; Stage 386: water frozen at once, no supercooling)
 	CHECK(e.unmeasured.empty());
 	REQUIRE(e.items.size() == 2); // (Stage 344) the freezing point and the constant, each the answer less its truth
 	for (const lab::shares::Item &i : e.items) {
@@ -196,4 +197,12 @@ TEST_CASE("shares: the trust page shows each item's table under its second secti
 	REQUIRE(discussion != std::string::npos);
 	CHECK(md.find("What makes this method miss", discussion) != std::string::npos);
 	CHECK(md.find("| heat lost to the room | +0.5 | 50 % |", discussion) != std::string::npos);
+}
+
+TEST_CASE("shares: the pending list names an experiment a line, its first word, a note after '#' (Stage 416)") {
+	const std::set<std::string> ids = lab::shares::pending_ids(
+			"# experiments whose golden record moved\n\nbeer  # moved on stage-416\n  alum\t# x\r\n# gone  # y\ncell");
+	CHECK(ids == std::set<std::string>{ "alum", "beer", "cell" });
+	CHECK(lab::shares::pending_ids("").empty());
+	CHECK(lab::shares::pending_ids("# a\n   \n#b c\n").empty());
 }

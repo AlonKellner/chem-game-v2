@@ -18,97 +18,97 @@
 			}
 		},
 		"alum": {
-			"all_steps": 42539,
-			"most_steps": 2040,
-			"samples": 338,
-			"worst": 3.0,
+			"all_steps": 27388,
+			"most_steps": 2400,
+			"samples": 320,
+			"worst": 1.7,
 			"x100": {
-				"all_steps": 31259,
-				"most_steps": 2040,
-				"samples": 338,
-				"worst": 3.2
+				"all_steps": 15663,
+				"most_steps": 2400,
+				"samples": 320,
+				"worst": 1.7
 			},
 			"parts": [
 				{
-					"all_steps": 7768,
-					"most_steps": 504,
-					"samples": 98,
+					"all_steps": 11860,
+					"most_steps": 2397,
+					"samples": 93,
 					"x100": {
-						"all_steps": 3781,
-						"most_steps": 504,
-						"samples": 98
+						"all_steps": 7952,
+						"most_steps": 2397,
+						"samples": 93
 					},
-					"points": "85169a8e154be135a300b6ca89893c333a5d"
+					"points": "d710872d46abd977db6b0527e4a657d2cdbb"
 				},
 				{
-					"all_steps": 4324,
-					"most_steps": 572,
-					"samples": 56,
+					"all_steps": 4441,
+					"most_steps": 331,
+					"samples": 67,
 					"x100": {
-						"all_steps": 2422,
-						"most_steps": 572,
-						"samples": 56
+						"all_steps": 3265,
+						"most_steps": 225,
+						"samples": 67
 					},
-					"points": "85169a8e154be135a300b6ca89893c333a5d"
+					"points": "d710872d46abd977db6b0527e4a657d2cdbb"
 				},
 				{
-					"all_steps": 5220,
+					"all_steps": 4200,
 					"most_steps": 60,
-					"samples": 87,
+					"samples": 70,
 					"x100": {
-						"all_steps": 6573,
-						"most_steps": 79,
-						"samples": 87
+						"all_steps": 4277,
+						"most_steps": 74,
+						"samples": 70
 					},
-					"points": "85169a8e154be135a300b6ca89893c333a5d"
+					"points": "d710872d46abd977db6b0527e4a657d2cdbb"
 				},
 				{
-					"all_steps": 9899,
-					"most_steps": 1850,
-					"samples": 100,
+					"all_steps": 6523,
+					"most_steps": 401,
+					"samples": 92,
 					"x100": {
-						"all_steps": 6721,
-						"most_steps": 1850,
-						"samples": 100
+						"all_steps": 4024,
+						"most_steps": 441,
+						"samples": 92
 					},
-					"points": "85169a8e154be135a300b6ca89893c333a5d"
+					"points": "d710872d46abd977db6b0527e4a657d2cdbb"
 				}
 			]
 		},
 		"ammine": {
-			"all_steps": 9642,
-			"most_steps": 1025,
-			"samples": 89,
-			"worst": 11.8,
+			"all_steps": 6963,
+			"most_steps": 385,
+			"samples": 87,
+			"worst": 16.4,
 			"x100": {
-				"all_steps": 6245,
-				"most_steps": 938,
-				"samples": 89,
-				"worst": 13.0
+				"all_steps": 4718,
+				"most_steps": 385,
+				"samples": 87,
+				"worst": 20.4
 			}
 		},
 		"antacid": {
-			"all_steps": 4672,
-			"most_steps": 120,
-			"samples": 74,
-			"worst": 112.3,
+			"all_steps": 4724,
+			"most_steps": 124,
+			"samples": 75,
+			"worst": 94.7,
 			"x100": {
-				"all_steps": 1013,
-				"most_steps": 93,
-				"samples": 74,
-				"worst": 196.5
+				"all_steps": 1011,
+				"most_steps": 117,
+				"samples": 75,
+				"worst": 228.1
 			}
 		},
 		"battery": {
 			"all_steps": 1069,
 			"most_steps": 66,
 			"samples": 17,
-			"worst": 121.0,
+			"worst": 117.7,
 			"x100": {
-				"all_steps": 418,
+				"all_steps": 345,
 				"most_steps": 40,
 				"samples": 17,
-				"worst": 274.3
+				"worst": 246.1
 			}
 		},
 		"beer": {
@@ -208,15 +208,15 @@
 			}
 		},
 		"carbonate_curve": {
-			"all_steps": 1138,
-			"most_steps": 159,
+			"all_steps": 1033,
+			"most_steps": 108,
 			"samples": 15,
-			"worst": 87.8,
+			"worst": 79.1,
 			"x100": {
-				"all_steps": 564,
-				"most_steps": 135,
+				"all_steps": 365,
+				"most_steps": 80,
 				"samples": 15,
-				"worst": 195.0
+				"worst": 174.8
 			}
 		},
 		"charles": {
@@ -268,15 +268,15 @@
 			}
 		},
 		"crystal_violet": {
-			"all_steps": 1250,
-			"most_steps": 120,
+			"all_steps": 1073,
+			"most_steps": 64,
 			"samples": 17,
-			"worst": 171.7,
+			"worst": 178.8,
 			"x100": {
-				"all_steps": 506,
-				"most_steps": 102,
+				"all_steps": 240,
+				"most_steps": 24,
 				"samples": 17,
-				"worst": 312.1
+				"worst": 868.3
 			}
 		},
 		"demo": {
@@ -331,12 +331,12 @@
 			"all_steps": 1064,
 			"most_steps": 67,
 			"samples": 17,
-			"worst": 194.5,
+			"worst": 176.6,
 			"x100": {
-				"all_steps": 243,
+				"all_steps": 197,
 				"most_steps": 16,
 				"samples": 17,
-				"worst": 741.5
+				"worst": 889.7
 			}
 		},
 		"fizz": {
@@ -364,15 +364,15 @@
 			}
 		},
 		"freezing_point": {
-			"all_steps": 2815,
-			"most_steps": 431,
-			"samples": 23,
-			"worst": 80.6,
+			"all_steps": 3253,
+			"most_steps": 477,
+			"samples": 22,
+			"worst": 53.0,
 			"x100": {
-				"all_steps": 2291,
-				"most_steps": 431,
-				"samples": 23,
-				"worst": 89.1
+				"all_steps": 2780,
+				"most_steps": 477,
+				"samples": 22,
+				"worst": 61.6
 			}
 		},
 		"galvanic_cell": {
@@ -448,15 +448,15 @@
 			}
 		},
 		"iodide_electrolysis": {
-			"all_steps": 547,
-			"most_steps": 179,
+			"all_steps": 446,
+			"most_steps": 129,
 			"samples": 5,
-			"worst": 135.2,
+			"worst": 110.2,
 			"x100": {
-				"all_steps": 410,
-				"most_steps": 179,
+				"all_steps": 301,
+				"most_steps": 129,
 				"samples": 5,
-				"worst": 155.3
+				"worst": 145.7
 			}
 		},
 		"iodine_clock": {
@@ -604,15 +604,15 @@
 			}
 		},
 		"precipitate": {
-			"all_steps": 3298,
-			"most_steps": 135,
+			"all_steps": 3339,
+			"most_steps": 183,
 			"samples": 53,
-			"worst": 231.0,
+			"worst": 139.6,
 			"x100": {
-				"all_steps": 708,
-				"most_steps": 115,
+				"all_steps": 736,
+				"most_steps": 163,
 				"samples": 53,
-				"worst": 425.1
+				"worst": 219.9
 			}
 		},
 		"prepare": {
@@ -640,15 +640,15 @@
 			}
 		},
 		"quota": {
-			"all_steps": 2761,
-			"most_steps": 328,
-			"samples": 27,
-			"worst": 60.1,
+			"all_steps": 2627,
+			"most_steps": 306,
+			"samples": 31,
+			"worst": 79.3,
 			"x100": {
-				"all_steps": 1866,
-				"most_steps": 328,
-				"samples": 27,
-				"worst": 75.2
+				"all_steps": 1495,
+				"most_steps": 301,
+				"samples": 31,
+				"worst": 90.3
 			}
 		},
 		"rate": {
@@ -796,15 +796,15 @@
 			}
 		},
 		"standardise": {
-			"all_steps": 1415,
-			"most_steps": 92,
+			"all_steps": 1424,
+			"most_steps": 101,
 			"samples": 22,
-			"worst": 119.8,
+			"worst": 141.1,
 			"x100": {
-				"all_steps": 337,
-				"most_steps": 45,
+				"all_steps": 348,
+				"most_steps": 56,
 				"samples": 22,
-				"worst": 346.2
+				"worst": 473.1
 			}
 		},
 		"syringes": {
@@ -904,15 +904,15 @@
 			}
 		},
 		"yield": {
-			"all_steps": 1755,
-			"most_steps": 156,
+			"all_steps": 1249,
+			"most_steps": 112,
 			"samples": 16,
-			"worst": 76.9,
+			"worst": 82.2,
 			"x100": {
-				"all_steps": 1548,
-				"most_steps": 156,
+				"all_steps": 720,
+				"most_steps": 112,
 				"samples": 16,
-				"worst": 106.1
+				"worst": 128.9
 			}
 		}
 	}

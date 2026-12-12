@@ -29,9 +29,9 @@ uint64_t supply_templates_built() {
 
 auto Lab::Impl::tables_key() const -> std::string {
 	std::string out;
-	put_u64(out, static_cast<uint64_t>(reinterpret_cast<uintptr_t>(own_table)));
-	put_u64(out, own_reactions.size());
-	for (const Reaction &r : own_reactions) {
+	put_u64(out, static_cast<uint64_t>(reinterpret_cast<uintptr_t>(opened_table))); // (Stage 362: a pattern on the tables opened on)
+	put_u64(out, opened_reactions.size());
+	for (const Reaction &r : opened_reactions) {
 		put_u64(out, r.id().size());
 		out.append(r.id());
 		const Kinetics &k = r.kinetics();
@@ -327,11 +327,37 @@ auto Lab::Impl::reading(const Quantity &q) const -> std::optional<double> {
 		const int g = find_goal(q.item);
 		return g >= 0 ? std::optional<double>(goal_met(goals[static_cast<size_t>(g)]) ? 1.0 : 0.0) : std::nullopt;
 	}
-	const int i = find(q.item);
-	if (i < 0) {
+	if (!item_read_view(q)) {
 		return std::nullopt;
 	}
-	// (Stage 53) a view is built once a step for each item and kind: monitors that read one item at one step read one view
+	if (limits.sensing) {
+		// (Stage 214, GAME_SPEC §13.10) a file's sensing by instruments: what an instrument reads, nothing where none does
+		read_view.view.instruments = true;
+		read_view.view.seed = seed;
+		read_view.view.limits = limits;
+		bool instrument = false;
+		return lab::reading(read_view.view, q, instrument);
+	}
+	return measure(read_view.view, q);
+}
+
+// (Stage 404) what a run's watch reads: the quantity itself, as the tutorial's conditions measure it (no instrument's)
+auto Lab::Impl::watch_reading(const Quantity &q) const -> std::optional<double> {
+	if (!item_read_view(q)) {
+		return std::nullopt;
+	}
+	read_view.view.instruments = false;
+	read_view.view.limits = Limits{};
+	return measure(read_view.view, q);
+}
+
+// the view of the one item a quantity reads, built once a step for each item and kind (Stage 53: monitors that read one
+// item at one step read one view); false where there is no such item
+auto Lab::Impl::item_read_view(const Quantity &q) const -> bool {
+	const int i = find(q.item);
+	if (i < 0) {
+		return false;
+	}
 	const bool bubbling = q.what == "bubbles_cm", lit = coloured(q); // (Stage 288: its liquid's light, only where read)
 	if (!read_view.valid || read_view.step != world().step() || read_view.item != i || read_view.bubbling != bubbling || read_view.lit != lit) {
 		read_view.view.table = own_table; // (Stage 148)
@@ -343,15 +369,7 @@ auto Lab::Impl::reading(const Quantity &q) const -> std::optional<double> {
 		read_view.item = i;
 		read_view.bubbling = bubbling;
 	}
-	if (limits.sensing) {
-		// (Stage 214, GAME_SPEC §13.10) a file's sensing by instruments: what an instrument reads, nothing where none does
-		read_view.view.instruments = true;
-		read_view.view.seed = seed;
-		read_view.view.limits = limits;
-		bool instrument = false;
-		return lab::reading(read_view.view, q, instrument);
-	}
-	return measure(read_view.view, q);
+	return true;
 }
 
 auto Lab::Impl::note_reading(const Quantity &q, bool &instrument) const -> std::optional<double> {
