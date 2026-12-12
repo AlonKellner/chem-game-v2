@@ -146,3 +146,22 @@ APPROVED=1`). The most each experiment moved:
 
 - **The beaker's exchange of air at its mouth** (§3): 1e-9 K in the room becomes 1e-5 K in the beaker at the moment
   it parts, and 0.015 g of the ice bath's water after it.
+
+## The train's failure (2026-12-10)
+
+The first train failed on `shares_drift` and, on the runners, on pace. Both came from the re-made records, and both were
+fixed on the branch with no behaviour changed:
+
+- **Shares.** Twelve experiments' shares were measured again on the runners (`make shares-record`): bell_jar,
+  carbonate_curve, combustion_ideal, freezing_point, gravimetric, iodine_clock, seed, sulfate, titration,
+  titration_curve, vapour, vinegar.
+- **Pace.** Alum's four parts were recorded again from its new points (`make pace-parts`). Each wait now ends at its
+  crossing, so the sample that holds a crossing takes more steps:
+
+| Experiment | Most steps in one sample | All steps |
+|---|---|---|
+| precipitate | 135 → 183 | 3298 → 3339 |
+| quota | 261 → 306 | 2586 → 2627 |
+| standardise | 92 → 101 | 1415 → 1424 |
+
+  Every experiment's total steps stayed within 4 %.
