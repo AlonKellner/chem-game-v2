@@ -43,7 +43,8 @@
     "reading.lag",
     "reading.tolerance",
     "reading.wavelength",
-    "reading.hand"
+    "reading.hand",
+    "volume.compressibility"
    ],
    "subjects": [],
    "untouched": [],
@@ -82,7 +83,8 @@
     "reading.lag",
     "reading.tolerance",
     "reading.wavelength",
-    "reading.hand"
+    "reading.hand",
+    "volume.compressibility"
    ],
    "subjects": [
     "loss.room",
@@ -125,11 +127,12 @@
       "activity.liquids",
       "volume.expansion",
       "kinetics.instant",
-      "reading.hand"
+      "reading.hand",
+      "volume.compressibility"
      ]
     }
    ],
-   "runs": 34,
+   "runs": 35,
    "items": [
     {
      "label": "the salt collected",
@@ -206,7 +209,8 @@
     "reading.lag",
     "reading.tolerance",
     "reading.wavelength",
-    "reading.hand"
+    "reading.hand",
+    "volume.compressibility"
    ],
    "subjects": [
     "loss.room"
@@ -261,9 +265,15 @@
      "knobs": [
       "volume.expansion"
      ]
+    },
+    {
+     "id": "volume.compressibility",
+     "knobs": [
+      "volume.compressibility"
+     ]
     }
    ],
-   "runs": 43,
+   "runs": 59,
    "items": [
     {
      "label": "the acid the tablet neutralised",
@@ -275,10 +285,11 @@
      "real": 0.03125254899999996,
      "ideal": 0.02825254899999985,
      "shares": [
-      0.0028333333333332433,
-      0.0028333333333332433,
-      0.0015000000000000568,
-      -0.004166666666666429
+      0.002966666666666562,
+      0.002966666666666562,
+      0.0013000000000000789,
+      -0.0021166666666665446,
+      -0.0021166666666665446
      ]
     },
     {
@@ -291,10 +302,11 @@
      "real": 0.10684719617126248,
      "ideal": 0.09689364607172557,
      "shares": [
-      0.009400575094005898,
-      0.009400575094005898,
-      0.004976775049768456,
-      -0.013824375138243344
+      0.009842955098429643,
+      0.009842955098429643,
+      0.004313205043132839,
+      -0.007022782570227607,
+      -0.007022782570227607
      ]
     }
    ]
@@ -330,7 +342,8 @@
     "reading.lag",
     "reading.tolerance",
     "reading.wavelength",
-    "reading.hand"
+    "reading.hand",
+    "volume.compressibility"
    ],
    "subjects": [
     "activity.electrolyte"
@@ -362,7 +375,8 @@
     "reading.lag",
     "reading.tolerance",
     "reading.wavelength",
-    "reading.hand"
+    "reading.hand",
+    "volume.compressibility"
    ],
    "players": [
     {
@@ -372,7 +386,7 @@
      ]
     }
    ],
-   "runs": 32,
+   "runs": 33,
    "items": [
     {
      "label": "the zinc lost in the discharge",
@@ -420,7 +434,8 @@
     "reading.lag",
     "reading.tolerance",
     "reading.wavelength",
-    "reading.hand"
+    "reading.hand",
+    "volume.compressibility"
    ],
    "subjects": [
     "activity.electrolyte"
@@ -465,9 +480,15 @@
      "knobs": [
       "volume.expansion"
      ]
+    },
+    {
+     "id": "volume.compressibility",
+     "knobs": [
+      "volume.compressibility"
+     ]
     }
    ],
-   "runs": 61,
+   "runs": 66,
    "items": [
     {
      "label": "copper's molar absorptivity at 750 nm",
@@ -479,7 +500,8 @@
      "real": -0.09666666666666579,
      "ideal": -0.046666666666666856,
      "shares": [
-      -0.049999999999998934,
+      -0.04999999999999893,
+      -0.0,
       -0.0
      ]
     },
@@ -493,8 +515,9 @@
      "real": 7.592630922791804e-05,
      "ideal": 0.00013622560655673216,
      "shares": [
-      3.084891032818782e-05,
-      -9.114820765700193e-05
+      1.4482298216896469e-05,
+      -3.739079777285529e-05,
+      -3.739079777285529e-05
      ]
     }
    ]
@@ -530,7 +553,8 @@
     "reading.lag",
     "reading.tolerance",
     "reading.wavelength",
-    "reading.hand"
+    "reading.hand",
+    "volume.compressibility"
    ],
    "subjects": [],
    "untouched": [
@@ -559,7 +583,8 @@
     "reading.lag",
     "reading.tolerance",
     "reading.wavelength",
-    "reading.hand"
+    "reading.hand",
+    "volume.compressibility"
    ],
    "players": [
     {
@@ -581,21 +606,21 @@
      ]
     }
    ],
-   "runs": 9,
+   "runs": 36,
    "items": [
     {
      "label": "the water's temperature",
      "unit": "C",
      "error": false,
      "relative": false,
-     "truth": 29.777611745815705,
+     "truth": 29.460234456991543,
      "tolerance": 1.0,
-     "real": 29.777611745815705,
-     "ideal": 29.66408457290214,
+     "real": 29.460234456991543,
+     "ideal": 29.66517194033287,
      "shares": [
-      -0.2826580430615213,
-      0.41084264473699744,
-      -0.01465742876191219
+      0.16873324389586247,
+      -0.298840650431894,
+      -0.07483007680529377
      ]
     },
     {
@@ -603,14 +628,14 @@
      "unit": "kPa",
      "error": false,
      "relative": false,
-     "truth": 4.1556373992122415,
+     "truth": 4.080364738435988,
      "tolerance": 0.5,
-     "real": 4.1556373992122415,
-     "ideal": 4.021023981351095,
+     "real": 4.080364738435988,
+     "ideal": 4.021134610449917,
      "shares": [
-      0.041187859659022344,
-      0.09704149220407218,
-      -0.0036159340019480775
+      0.14715878686346323,
+      -0.06944146011179578,
+      -0.018487198765596492
      ]
     }
    ]
@@ -655,7 +680,8 @@
     "reading.lag",
     "reading.tolerance",
     "reading.wavelength",
-    "reading.hand"
+    "reading.hand",
+    "volume.compressibility"
    ],
    "subjects": [
     "exchange.diffusion"
@@ -686,7 +712,8 @@
     "reading.lag",
     "reading.tolerance",
     "reading.wavelength",
-    "reading.hand"
+    "reading.hand",
+    "volume.compressibility"
    ],
    "players": [
     {
@@ -702,7 +729,7 @@
      ]
     }
    ],
-   "runs": 33,
+   "runs": 34,
    "items": [
     {
      "label": "how much higher the solution boils",
@@ -766,14 +793,15 @@
     "reading.lag",
     "reading.tolerance",
     "reading.wavelength",
-    "reading.hand"
+    "reading.hand",
+    "volume.compressibility"
    ],
    "subjects": [
     "loss.room"
    ],
    "untouched": [],
    "players": [],
-   "runs": 60,
+   "runs": 62,
    "items": []
   },
   "buffer": {
@@ -787,7 +815,7 @@
   },
   "calorimeter": {
    "against": "textbook",
-   "unmeasured": "with volume.expansion, reading.resolution, reading.tolerance off, it does not play: the report's \"the water the reaction made\": the notebook's answer 0.05381 is off its truth 0.05181 by 0.002002 (its tolerance 0.002)",
+   "unmeasured": "with reading.resolution, reading.tolerance, volume.compressibility off, it does not play: the report's \"the water the reaction made\": the notebook's answer 0.05381 is off its truth 0.05181 by 0.002002 (its tolerance 0.002)",
    "reasons": [
     "loss.room",
     "stir.heat",
@@ -817,7 +845,8 @@
     "reading.lag",
     "reading.tolerance",
     "reading.wavelength",
-    "reading.hand"
+    "reading.hand",
+    "volume.compressibility"
    ],
    "subjects": [],
    "untouched": [
@@ -846,7 +875,7 @@
     "reading.wavelength"
    ],
    "players": [],
-   "runs": 88,
+   "runs": 90,
    "items": []
   },
   "capillary": {
@@ -880,7 +909,8 @@
     "reading.lag",
     "reading.tolerance",
     "reading.wavelength",
-    "reading.hand"
+    "reading.hand",
+    "volume.compressibility"
    ],
    "subjects": [
     "surface.capillarity"
@@ -916,13 +946,19 @@
    ],
    "players": [
     {
+     "id": "volume.compressibility",
+     "knobs": [
+      "volume.compressibility"
+     ]
+    },
+    {
      "id": "volume.expansion",
      "knobs": [
       "volume.expansion"
      ]
     }
    ],
-   "runs": 32,
+   "runs": 34,
    "items": [
     {
      "label": "water kept in the 2 mm tube",
@@ -932,9 +968,10 @@
      "truth": 14.828944031892632,
      "tolerance": 1.0,
      "real": 14.828944031892632,
-     "ideal": 14.846185190767489,
+     "ideal": 14.846184719523555,
      "shares": [
-      -0.017241158874856666
+      -0.008620108193493792,
+      -0.008620579437428333
      ]
     },
     {
@@ -945,9 +982,10 @@
      "truth": 29.657890008990954,
      "tolerance": 1.5,
      "real": 29.657890008990954,
-     "ideal": 29.692374331528484,
+     "ideal": 29.692370180509705,
      "shares": [
-      -0.03448432253752998
+      -0.017238010249986502,
+      -0.01724216126876499
      ]
     },
     {
@@ -958,9 +996,10 @@
      "truth": 60.468527081943904,
      "tolerance": 2.5,
      "real": 60.468527081943904,
-     "ideal": 60.156724705293854,
+     "ideal": 60.15671484691499,
      "shares": [
-      0.31180237665004995
+      0.155911046703892,
+      0.15590118832502498
      ]
     }
    ]
@@ -1005,7 +1044,8 @@
     "reading.lag",
     "reading.tolerance",
     "reading.wavelength",
-    "reading.hand"
+    "reading.hand",
+    "volume.compressibility"
    ],
    "subjects": [],
    "untouched": [
@@ -1054,23 +1094,30 @@
      "knobs": [
       "volume.expansion"
      ]
+    },
+    {
+     "id": "volume.compressibility",
+     "knobs": [
+      "volume.compressibility"
+     ]
     }
    ],
-   "runs": 9,
+   "runs": 43,
    "items": [
     {
      "label": "the first end point",
      "unit": "mL of acid",
      "error": true,
      "relative": false,
-     "truth": 13.823533690194887,
+     "truth": 13.823533548799384,
      "tolerance": 0.4,
-     "real": 0.00896630980511226,
-     "ideal": 0.01848655923402731,
+     "real": 0.02896645120061514,
+     "ideal": -0.004013377340625013,
      "shares": [
-      0.018389560828871332,
-      -0.0158333663281498,
-      -0.01207644392963658
+      0.02609796703382757,
+      0.005624981439299681,
+      0.0006284400340564507,
+      0.0006284400340564507
      ]
     },
     {
@@ -1078,14 +1125,15 @@
      "unit": "mL of acid",
      "error": true,
      "relative": false,
-     "truth": 27.647067380389775,
+     "truth": 27.647067097598768,
      "tolerance": 0.5,
-     "real": 0.01793261961022452,
-     "ideal": 0.03697311846805462,
+     "real": 0.05793290240123028,
+     "ideal": -0.008026754681250026,
      "shares": [
-      0.036779121657742664,
-      -0.0316667326562996,
-      -0.02415288785927316
+      0.05219593406765514,
+      0.011249962878599362,
+      0.0012568800681129013,
+      0.0012568800681129013
      ]
     },
     {
@@ -1093,14 +1141,15 @@
      "unit": "mol/L",
      "error": true,
      "relative": true,
-     "truth": 0.05506798701482173,
-     "tolerance": 0.001652039610444652,
-     "real": 0.00026201298517827126,
-     "ideal": 0.0004259858420730192,
+     "truth": 0.05506798754817408,
+     "tolerance": 0.0016520396264452224,
+     "real": 0.0003420124518259196,
+     "ideal": 0.0003359855925632038,
      "shares": [
-      1.1666994886214373e-05,
-      -6.333324875208134e-05,
-      -0.00011230660302888097
+      4.2500061114752436e-05,
+      2.2500041890841434e-05,
+      -2.9486621871439044e-05,
+      -2.9486621871439044e-05
      ]
     }
    ]
@@ -1136,7 +1185,8 @@
     "reading.lag",
     "reading.tolerance",
     "reading.wavelength",
-    "reading.hand"
+    "reading.hand",
+    "volume.compressibility"
    ],
    "subjects": [],
    "untouched": [
@@ -1166,7 +1216,8 @@
     "reading.lag",
     "reading.tolerance",
     "reading.wavelength",
-    "reading.hand"
+    "reading.hand",
+    "volume.compressibility"
    ],
    "players": [
     {
@@ -1182,7 +1233,7 @@
      ]
     }
    ],
-   "runs": 32,
+   "runs": 33,
    "items": [
     {
      "label": "the volume at 0 C",
@@ -1245,7 +1296,8 @@
     "reading.lag",
     "reading.tolerance",
     "reading.wavelength",
-    "reading.hand"
+    "reading.hand",
+    "volume.compressibility"
    ],
    "subjects": [],
    "untouched": [],
@@ -1274,6 +1326,17 @@
      ]
     },
     {
+     "id": "model",
+     "knobs": [
+      "activity.electrolyte",
+      "activity.liquids",
+      "activity.born",
+      "volume.expansion",
+      "surface.capillarity",
+      "volume.compressibility"
+     ]
+    },
+    {
      "id": "readings",
      "knobs": [
       "reading.error",
@@ -1282,16 +1345,6 @@
       "reading.tolerance",
       "reading.wavelength",
       "reading.hand"
-     ]
-    },
-    {
-     "id": "model",
-     "knobs": [
-      "activity.electrolyte",
-      "activity.liquids",
-      "activity.born",
-      "volume.expansion",
-      "surface.capillarity"
      ]
     },
     {
@@ -1319,9 +1372,9 @@
      "shares": [
       1.2693275135439746,
       -0.0,
-      -0.0,
       0.0015048864066897019,
-      -6.91050180042415e-11
+      -0.0,
+      -6.910501800424147e-11
      ]
     },
     {
@@ -1336,9 +1389,9 @@
      "shares": [
       -0.0372604096427264,
       -0.0,
-      -0.0,
       0.0019456489705505693,
-      -0.005058824841766155
+      -0.0,
+      -0.005058824841766156
      ]
     },
     {
@@ -1351,10 +1404,10 @@
      "real": -240.6557990328914,
      "ideal": -1148.7633626771128,
      "shares": [
-      907.6824296256473,
-      -0.0,
+      907.6824296256472,
       -0.0,
       0.1685334662724311,
+      -0.0,
       0.25660055230164386
      ]
     },
@@ -1370,9 +1423,9 @@
      "shares": [
       -66.3995925110203,
       -0.0,
-      -0.0,
       -0.012328710041874896,
-      -0.018771071858195636
+      -0.0,
+      -0.018771071858195633
      ]
     }
    ]
@@ -1424,14 +1477,14 @@
      "unit": "%",
      "error": false,
      "relative": true,
-     "truth": 23.90136195423687,
-     "tolerance": 5.975340488559217,
-     "real": 23.90136195423687,
-     "ideal": 91.04393479570844,
+     "truth": 23.905077907762376,
+     "tolerance": 5.976269476940594,
+     "real": 23.905077907762376,
+     "ideal": 91.03753704414159,
      "shares": [
-      -13.038681023198627,
-      -54.26526292773967,
-      0.16137110946673394
+      -13.043607353827165,
+      -54.27318884590708,
+      0.1843370633550426
      ]
     },
     {
@@ -1439,14 +1492,14 @@
      "unit": "%",
      "error": false,
      "relative": true,
-     "truth": 32.42000045999394,
-     "tolerance": 8.105000114998486,
-     "real": 32.42000045999394,
+     "truth": 32.42426563383138,
+     "tolerance": 8.106066408457846,
+     "real": 32.42426563383138,
      "ideal": 0.0,
      "shares": [
-      -0.023164765413421644,
-      32.571265379880124,
-      -0.12810015447276038
+      -0.023515408700938895,
+      32.57173917833443,
+      -0.12395813580211741
      ]
     },
     {
@@ -1454,14 +1507,14 @@
      "unit": "%",
      "error": false,
      "relative": true,
-     "truth": 22.155578687208088,
-     "tolerance": 5.538894671802022,
-     "real": 22.155578687208088,
+     "truth": 22.15594696927357,
+     "tolerance": 5.538986742318393,
+     "real": 22.15594696927357,
      "ideal": 0.0,
      "shares": [
-      -0.0016194832070481149,
-      22.158361058321482,
-      -0.001162887906348923
+      -0.0016274997062855807,
+      22.1579645559955,
+      -0.00039008701563976916
      ]
     },
     {
@@ -1469,14 +1522,14 @@
      "unit": "%",
      "error": false,
      "relative": true,
-     "truth": 21.523058898561104,
-     "tolerance": 5.380764724640276,
-     "real": 21.523058898561104,
-     "ideal": 8.956065204291562,
+     "truth": 21.51470948913267,
+     "tolerance": 5.378677372283168,
+     "real": 21.51470948913267,
+     "ideal": 8.962462955858413,
      "shares": [
-      13.063465271819098,
-      -0.46436351046193397,
-      -0.03210806708762466
+      13.068750262234383,
+      -0.45651488842284255,
+      -0.05998884053728423
      ]
     },
     {
@@ -1484,14 +1537,14 @@
      "unit": "kJ",
      "error": false,
      "relative": true,
-     "truth": 2.1290539435686107,
-     "tolerance": 0.3193580915352916,
-     "real": 2.1290539435686107,
-     "ideal": 2.1135713153516478,
+     "truth": 2.133354905609395,
+     "tolerance": 0.3200032358414092,
+     "real": 2.133354905609395,
+     "ideal": 2.1270620071170354,
      "shares": [
-      -0.01408317499865704,
-      -0.06764709202167636,
-      0.09721289523729629
+      -0.013317486195117745,
+      -0.09370872284184804,
+      0.11331910752932517
      ]
     }
    ]
@@ -1536,7 +1589,8 @@
     "reading.lag",
     "reading.tolerance",
     "reading.wavelength",
-    "reading.hand"
+    "reading.hand",
+    "volume.compressibility"
    ],
    "subjects": [],
    "untouched": [
@@ -1584,25 +1638,26 @@
      ]
     },
     {
+     "id": "volume.compressibility",
+     "knobs": [
+      "volume.compressibility"
+     ]
+    },
+    {
      "id": "reading.tolerance",
      "knobs": [
       "reading.tolerance"
      ]
     },
     {
-     "id": "reading.resolution",
+     "id": "the rest",
      "knobs": [
+      "activity.electrolyte",
       "reading.resolution"
-     ]
-    },
-    {
-     "id": "activity.electrolyte",
-     "knobs": [
-      "activity.electrolyte"
      ]
     }
    ],
-   "runs": 88,
+   "runs": 90,
    "items": [
     {
      "label": "how many times hydrochloric acid conducts acetic acid",
@@ -1614,12 +1669,12 @@
      "real": 0.18991978925909692,
      "ideal": -0.0006799881821670795,
      "shares": [
-      0.17299995498444581,
-      0.00013970126040193281,
-      0.01805893301880879,
-      4.012177257095606e-10,
-      0.0026562472740894938,
-      -0.0032550594976997367
+      0.1710721622361412,
+      0.0001397559560017451,
+      0.011027819916976787,
+      0.011027819916976787,
+      -2.401281123572592e-08,
+      -0.002667756572021316
      ]
     },
     {
@@ -1632,12 +1687,12 @@
      "real": 0.006650041477451296,
      "ideal": 0.04154608351949918,
      "shares": [
-      -0.00649999999999995,
-      -0.027991188895711255,
-      0.01179235201853196,
-      0.008417895880052987,
-      -0.020615238604142137,
-      1.375592205180946e-07
+      -0.0043333333333333,
+      -0.02583587185756589,
+      0.006045732694007928,
+      0.006045732694007928,
+      0.006250760633645429,
+      -0.023069062872809992
      ]
     },
     {
@@ -1650,12 +1705,12 @@
      "real": 7.009498819308957e-05,
      "ideal": 0.0003205623788321288,
      "shares": [
-      -2.5999999999999632e-05,
-      -0.00011259357890546715,
-      -7.668814055199082e-06,
-      -2.1744334196764874e-05,
-      -8.246095441656633e-05,
-      2.9093495783801454e-10
+      -1.733333333333309e-05,
+      -0.00010397312076568626,
+      -3.235777124828882e-06,
+      -3.235777124828882e-06,
+      -3.0412872749399405e-05,
+      -9.22765095409627e-05
      ]
     }
    ]
@@ -1691,7 +1746,8 @@
     "reading.lag",
     "reading.tolerance",
     "reading.wavelength",
-    "reading.hand"
+    "reading.hand",
+    "volume.compressibility"
    ],
    "subjects": [
     "loss.room",
@@ -1721,7 +1777,8 @@
     "reading.resolution",
     "reading.lag",
     "reading.tolerance",
-    "reading.wavelength"
+    "reading.wavelength",
+    "volume.compressibility"
    ],
    "players": [
     {
@@ -1743,7 +1800,7 @@
      ]
     }
    ],
-   "runs": 64,
+   "runs": 66,
    "items": [
     {
      "label": "the copper recovered",
@@ -1808,7 +1865,8 @@
     "reading.lag",
     "reading.tolerance",
     "reading.wavelength",
-    "reading.hand"
+    "reading.hand",
+    "volume.compressibility"
    ],
    "subjects": [
     "activity.electrolyte",
@@ -1839,7 +1897,8 @@
     "reading.lag",
     "reading.tolerance",
     "reading.wavelength",
-    "reading.hand"
+    "reading.hand",
+    "volume.compressibility"
    ],
    "players": [
     {
@@ -1855,7 +1914,7 @@
      ]
     }
    ],
-   "runs": 33,
+   "runs": 34,
    "items": [
     {
      "label": "k' at 0.030 M hydroxide",
@@ -1959,7 +2018,8 @@
     "reading.lag",
     "reading.tolerance",
     "reading.wavelength",
-    "reading.hand"
+    "reading.hand",
+    "volume.compressibility"
    ],
    "subjects": [
     "loss.room"
@@ -1992,10 +2052,11 @@
     "reading.lag",
     "reading.tolerance",
     "reading.wavelength",
-    "reading.hand"
+    "reading.hand",
+    "volume.compressibility"
    ],
    "players": [],
-   "runs": 32,
+   "runs": 33,
    "items": [
     {
      "label": "the unknown's molar mass",
@@ -2041,7 +2102,8 @@
     "reading.lag",
     "reading.tolerance",
     "reading.wavelength",
-    "reading.hand"
+    "reading.hand",
+    "volume.compressibility"
    ],
    "subjects": [
     "activity.electrolyte"
@@ -2073,7 +2135,8 @@
     "reading.lag",
     "reading.tolerance",
     "reading.wavelength",
-    "reading.hand"
+    "reading.hand",
+    "volume.compressibility"
    ],
    "players": [
     {
@@ -2083,7 +2146,7 @@
      ]
     }
    ],
-   "runs": 60,
+   "runs": 62,
    "items": [
     {
      "label": "the current the meter read",
@@ -2167,12 +2230,13 @@
     "reading.lag",
     "reading.tolerance",
     "reading.wavelength",
-    "reading.hand"
+    "reading.hand",
+    "volume.compressibility"
    ],
    "subjects": [],
    "untouched": [],
    "players": [],
-   "runs": 31,
+   "runs": 32,
    "items": []
   },
   "free_lab": {
@@ -2229,7 +2293,8 @@
     "reading.lag",
     "reading.tolerance",
     "reading.wavelength",
-    "reading.hand"
+    "reading.hand",
+    "volume.compressibility"
    ],
    "subjects": [
     "kinetics.nucleation",
@@ -2260,7 +2325,8 @@
     "reading.lag",
     "reading.tolerance",
     "reading.wavelength",
-    "reading.hand"
+    "reading.hand",
+    "volume.compressibility"
    ],
    "players": [
     {
@@ -2276,7 +2342,7 @@
      ]
     }
    ],
-   "runs": 33,
+   "runs": 34,
    "items": [
     {
      "label": "the solution's freezing point",
@@ -2285,11 +2351,11 @@
      "relative": false,
      "truth": -1.71,
      "tolerance": 0.4,
-     "real": -0.22795397939044282,
-     "ideal": -0.23945167714399762,
+     "real": -0.2247892258265347,
+     "ideal": -0.23601639870722924,
      "shares": [
-      0.010498536167574457,
-      0.000999161585980346
+      0.01125479551120634,
+      -2.762263051181435e-05
      ]
     },
     {
@@ -2299,11 +2365,11 @@
      "relative": false,
      "truth": 1.71,
      "tolerance": 0.3,
-     "real": 0.22795397939044282,
-     "ideal": 0.23945167714399762,
+     "real": 0.2247892258265347,
+     "ideal": 0.23601639870722924,
      "shares": [
-      -0.010498536167574457,
-      -0.000999161585980346
+      -0.01125479551120634,
+      2.762263051181435e-05
      ]
     }
    ]
@@ -2339,7 +2405,8 @@
     "reading.lag",
     "reading.tolerance",
     "reading.wavelength",
-    "reading.hand"
+    "reading.hand",
+    "volume.compressibility"
    ],
    "subjects": [],
    "untouched": [
@@ -2368,7 +2435,8 @@
     "reading.lag",
     "reading.tolerance",
     "reading.wavelength",
-    "reading.hand"
+    "reading.hand",
+    "volume.compressibility"
    ],
    "players": [
     {
@@ -2390,7 +2458,7 @@
      ]
     }
    ],
-   "runs": 35,
+   "runs": 36,
    "items": [
     {
      "label": "the cell's voltage, copper's lead on v, zinc's on com",
@@ -2440,7 +2508,8 @@
     "reading.lag",
     "reading.tolerance",
     "reading.wavelength",
-    "reading.hand"
+    "reading.hand",
+    "volume.compressibility"
    ],
    "subjects": [
     "loss.room",
@@ -2486,27 +2555,28 @@
      ]
     },
     {
-     "id": "volume.expansion",
+     "id": "the rest",
      "knobs": [
-      "volume.expansion"
+      "volume.expansion",
+      "volume.compressibility"
      ]
     }
    ],
-   "runs": 36,
+   "runs": 38,
    "items": [
     {
      "label": "the chloride's concentration",
      "unit": "mol/L",
      "error": true,
      "relative": true,
-     "truth": 0.10883650410387999,
-     "tolerance": 0.0010883650410388,
-     "real": 3.874010488372215e-05,
-     "ideal": -8.555866105784682e-05,
+     "truth": 0.10883638913656273,
+     "tolerance": 0.0010883638913656273,
+     "real": 1.0945499217512866e-05,
+     "ideal": -8.525360856462272e-05,
      "shares": [
-      0.00012094059627575555,
-      -4.638760071308071e-06,
-      7.996929737121478e-06
+      0.00011607003740981417,
+      -9.192138672210746e-06,
+      -1.0678790955467865e-05
      ]
     }
    ]
@@ -2542,7 +2612,8 @@
     "reading.lag",
     "reading.tolerance",
     "reading.wavelength",
-    "reading.hand"
+    "reading.hand",
+    "volume.compressibility"
    ],
    "subjects": [],
    "untouched": [
@@ -2587,13 +2658,19 @@
      ]
     },
     {
+     "id": "volume.compressibility",
+     "knobs": [
+      "volume.compressibility"
+     ]
+    },
+    {
      "id": "reading.resolution",
      "knobs": [
       "reading.resolution"
      ]
     }
    ],
-   "runs": 35,
+   "runs": 43,
    "items": [
     {
      "label": "its hardness, as calcium carbonate",
@@ -2605,9 +2682,10 @@
      "real": 2.675970685778452,
      "ideal": 1.8439278201232128,
      "shares": [
-      0.8227106325649628,
-      0.04738074050180785,
-      -0.03804850741153132
+      0.5448085596328269,
+      0.15775042281636806,
+      0.15775042281636806,
+      -0.028266539610323587
      ]
     }
    ]
@@ -2643,7 +2721,8 @@
     "reading.lag",
     "reading.tolerance",
     "reading.wavelength",
-    "reading.hand"
+    "reading.hand",
+    "volume.compressibility"
    ],
    "subjects": [],
    "untouched": [
@@ -2672,7 +2751,8 @@
     "reading.lag",
     "reading.tolerance",
     "reading.wavelength",
-    "reading.hand"
+    "reading.hand",
+    "volume.compressibility"
    ],
    "players": [
     {
@@ -2694,7 +2774,7 @@
      ]
     }
    ],
-   "runs": 35,
+   "runs": 36,
    "items": [
     {
      "label": "the heat to melt a gram of ice",
@@ -2753,7 +2833,8 @@
     "reading.lag",
     "reading.tolerance",
     "reading.wavelength",
-    "reading.hand"
+    "reading.hand",
+    "volume.compressibility"
    ],
    "subjects": [
     "loss.room"
@@ -2785,7 +2866,8 @@
     "reading.lag",
     "reading.tolerance",
     "reading.wavelength",
-    "reading.hand"
+    "reading.hand",
+    "volume.compressibility"
    ],
    "players": [
     {
@@ -2795,7 +2877,7 @@
      ]
     }
    ],
-   "runs": 32,
+   "runs": 33,
    "items": [
     {
      "label": "the gas collected",
@@ -2887,7 +2969,8 @@
     "reading.lag",
     "reading.tolerance",
     "reading.wavelength",
-    "reading.hand"
+    "reading.hand",
+    "volume.compressibility"
    ],
    "subjects": [
     "activity.electrolyte",
@@ -2917,7 +3000,8 @@
     "reading.resolution",
     "reading.lag",
     "reading.tolerance",
-    "reading.hand"
+    "reading.hand",
+    "volume.compressibility"
    ],
    "players": [
     {
@@ -2927,14 +3011,19 @@
      ]
     },
     {
-     "id": "the rest",
+     "id": "wall.capacity",
      "knobs": [
-      "wall.capacity",
+      "wall.capacity"
+     ]
+    },
+    {
+     "id": "reading.wavelength",
+     "knobs": [
       "reading.wavelength"
      ]
     }
    ],
-   "runs": 34,
+   "runs": 37,
    "items": [
     {
      "label": "clock time A",
@@ -2943,11 +3032,12 @@
      "relative": true,
      "truth": 131.7,
      "tolerance": 13.17,
-     "real": 3.9248684666666804,
-     "ideal": 3.517705150000012,
+     "real": 4.700000000000017,
+     "ideal": 3.3666666666666742,
      "shares": [
-      0.4119149916666629,
-      -0.004751674999994293
+      1.0,
+      0.3333333333333428,
+      -0.0
      ]
     },
     {
@@ -2957,11 +3047,12 @@
      "relative": true,
      "truth": 261.5,
      "tolerance": 26.150000000000002,
-     "real": 8.858201800000018,
-     "ideal": 7.4510384833333205,
+     "real": 8.633333333333326,
+     "ideal": 7.300000000000011,
      "shares": [
-      0.9119149916666629,
-      0.49524832500003413
+      1.0,
+      0.33333333333331433,
+      -0.0
      ]
     },
     {
@@ -2971,11 +3062,12 @@
      "relative": true,
      "truth": 0.0038,
      "tolerance": 0.00045599999999999997,
-     "real": -0.00011336047988213908,
-     "ideal": -0.00010225938648094268,
+     "real": -0.0001343108504398829,
+     "ideal": -9.812438302073036e-05,
      "shares": [
-      -1.119173725773145e-05,
-      9.064385653504391e-08
+      -2.713968688477261e-05,
+      -9.046780534379935e-06,
+      -0.0
      ]
     },
     {
@@ -2985,11 +3077,12 @@
      "relative": true,
      "truth": 50.6,
      "tolerance": 7.59,
-     "real": -1.9335211118634703,
-     "ideal": -1.4841340124072175,
+     "real": -0.9939202478402223,
+     "ideal": -1.0263736013893165,
      "shares": [
-      -0.5223146659777598,
-      0.072927566521507
+      0.2044476379219861,
+      0.18654360353232724,
+      -0.35853788790521907
      ]
     }
    ]
@@ -3025,7 +3118,8 @@
     "reading.lag",
     "reading.tolerance",
     "reading.wavelength",
-    "reading.hand"
+    "reading.hand",
+    "volume.compressibility"
    ],
    "subjects": [],
    "untouched": [
@@ -3056,7 +3150,8 @@
     "reading.lag",
     "reading.tolerance",
     "reading.wavelength",
-    "reading.hand"
+    "reading.hand",
+    "volume.compressibility"
    ],
    "players": [
     {
@@ -3066,7 +3161,7 @@
      ]
     }
    ],
-   "runs": 31,
+   "runs": 32,
    "items": [
     {
      "label": "Kc of FeSCN2+",
@@ -3114,7 +3209,8 @@
     "reading.lag",
     "reading.tolerance",
     "reading.wavelength",
-    "reading.hand"
+    "reading.hand",
+    "volume.compressibility"
    ],
    "subjects": [],
    "untouched": [],
@@ -3143,14 +3239,14 @@
      ]
     },
     {
-     "id": "readings",
+     "id": "model",
      "knobs": [
-      "reading.error",
-      "reading.resolution",
-      "reading.lag",
-      "reading.tolerance",
-      "reading.wavelength",
-      "reading.hand"
+      "activity.electrolyte",
+      "activity.liquids",
+      "activity.born",
+      "volume.expansion",
+      "surface.capillarity",
+      "volume.compressibility"
      ]
     },
     {
@@ -3160,12 +3256,13 @@
       "exchange.buoyancy",
       "mixing.column",
       "mixing.settling",
-      "activity.electrolyte",
-      "activity.liquids",
-      "activity.born",
-      "volume.expansion",
-      "surface.capillarity",
-      "piston.losses"
+      "piston.losses",
+      "reading.error",
+      "reading.resolution",
+      "reading.lag",
+      "reading.tolerance",
+      "reading.wavelength",
+      "reading.hand"
      ]
     }
    ],
@@ -3181,10 +3278,10 @@
      "real": 0.04124753124028052,
      "ideal": 0.023953478369704465,
      "shares": [
-      -4.0399205818627176e-07,
+      -3.036747401515919e-07,
       -0.0,
-      2.2453691477889817e-07,
-      0.01729423232571946
+      0.017283622517822943,
+      1.0734027493265855e-05
      ]
     },
     {
@@ -3197,10 +3294,10 @@
      "real": 0.03221948277110658,
      "ideal": 0.008121405849013115,
      "shares": [
-      -5.733871267362897e-07,
+      -4.320889201861813e-07,
       -0.0,
-      3.2378739541049488e-06,
-      0.024095412435266098
+      0.024081580223458972,
+      1.6928787554677974e-05
      ]
     }
    ]
@@ -3255,7 +3352,8 @@
     "reading.lag",
     "reading.tolerance",
     "reading.wavelength",
-    "reading.hand"
+    "reading.hand",
+    "volume.compressibility"
    ],
    "subjects": [
     "loss.room",
@@ -3263,7 +3361,7 @@
    ],
    "untouched": [],
    "players": [],
-   "runs": 60,
+   "runs": 62,
    "items": []
   },
   "manometer": {
@@ -3297,7 +3395,8 @@
     "reading.lag",
     "reading.tolerance",
     "reading.wavelength",
-    "reading.hand"
+    "reading.hand",
+    "volume.compressibility"
    ],
    "subjects": [],
    "untouched": [
@@ -3342,13 +3441,19 @@
      ]
     },
     {
+     "id": "volume.compressibility",
+     "knobs": [
+      "volume.compressibility"
+     ]
+    },
+    {
      "id": "volume.expansion",
      "knobs": [
       "volume.expansion"
      ]
     }
    ],
-   "runs": 35,
+   "runs": 43,
    "items": [
     {
      "label": "the open leg's mercury over the flask's",
@@ -3358,11 +3463,12 @@
      "truth": 40.37847363162469,
      "tolerance": 1.5,
      "real": 40.37847363162469,
-     "ideal": 232.29306439119676,
+     "ideal": 232.29328115383356,
      "shares": [
-      -113.11926266038213,
-      -78.94696803842054,
-      0.15163993923060798
+      -113.25978914735654,
+      -78.83434786653439,
+      0.08961170742648208,
+      0.08971778425558163
      ]
     },
     {
@@ -3373,11 +3479,12 @@
      "truth": 5.364361675941026,
      "tolerance": 0.3,
      "real": 5.364361675941026,
-     "ideal": 31.066575095712793,
+     "ideal": 31.066575993568122,
      "shares": [
-      -15.149284745290643,
-      -10.586236161602338,
-      0.033307487121218074
+      -15.16568929391583,
+      -10.569711689754072,
+      0.016592869943562974,
+      0.016593796099243715
      ]
     }
    ]
@@ -3422,7 +3529,8 @@
     "reading.lag",
     "reading.tolerance",
     "reading.wavelength",
-    "reading.hand"
+    "reading.hand",
+    "volume.compressibility"
    ],
    "subjects": [
     "activity.liquids"
@@ -3482,9 +3590,15 @@
      "knobs": [
       "volume.expansion"
      ]
+    },
+    {
+     "id": "volume.compressibility",
+     "knobs": [
+      "volume.compressibility"
+     ]
     }
    ],
-   "runs": 58,
+   "runs": 90,
    "items": [
     {
      "label": "ethanol's boiling point",
@@ -3496,11 +3610,12 @@
      "real": -0.2958152928957105,
      "ideal": -0.005549120414841013,
      "shares": [
-      -0.28882069965251655,
-      0.007156681166816267,
-      0.01308434606114588,
-      -0.019699831997625476,
-      -0.0019866680586896283
+      -0.27930097464749604,
+      0.003846838075029757,
+      0.015085390056615699,
+      -0.01806173831045991,
+      -0.005917843827279511,
+      -0.005917843827279511
      ]
     },
     {
@@ -3513,11 +3628,12 @@
      "real": -0.38159272046736703,
      "ideal": -0.2368537638408128,
      "shares": [
-      -0.1906457395719362,
-      0.027546981432946416,
-      0.00786915322324262,
-      0.0017443962695371813,
-      0.008746252019655763
+      -0.19473995801750832,
+      0.026645824446183984,
+      0.010186837985335727,
+      -0.00043525918194973264,
+      0.006801799070692028,
+      0.006801799070692028
      ]
     },
     {
@@ -3530,11 +3646,12 @@
      "real": -0.127422955390756,
      "ideal": 0.1653381988949434,
      "shares": [
-      -0.248943579510537,
-      -0.025685417512845754,
-      -0.007970664598913877,
-      -0.011971615323222785,
-      0.0018101226598200059
+      -0.24907354772823476,
+      -0.026417470200143116,
+      -0.0047056770894802966,
+      -0.014853409334135863,
+      0.0011444750331473111,
+      0.0011444750331473111
      ]
     }
    ]
@@ -3570,7 +3687,8 @@
     "reading.lag",
     "reading.tolerance",
     "reading.wavelength",
-    "reading.hand"
+    "reading.hand",
+    "volume.compressibility"
    ],
    "subjects": [],
    "untouched": [
@@ -3598,7 +3716,8 @@
     "reading.lag",
     "reading.tolerance",
     "reading.wavelength",
-    "reading.hand"
+    "reading.hand",
+    "volume.compressibility"
    ],
    "players": [
     {
@@ -3626,7 +3745,7 @@
      ]
     }
    ],
-   "runs": 42,
+   "runs": 43,
    "items": [
     {
      "label": "the gas collected",
@@ -3693,7 +3812,8 @@
     "reading.lag",
     "reading.tolerance",
     "reading.wavelength",
-    "reading.hand"
+    "reading.hand",
+    "volume.compressibility"
    ],
    "subjects": [],
    "untouched": [
@@ -3747,9 +3867,15 @@
      "knobs": [
       "volume.expansion"
      ]
+    },
+    {
+     "id": "volume.compressibility",
+     "knobs": [
+      "volume.compressibility"
+     ]
     }
    ],
-   "runs": 42,
+   "runs": 58,
    "items": [
     {
      "label": "the water boils at",
@@ -3761,10 +3887,11 @@
      "real": 89.72341390919445,
      "ideal": 89.7539951939761,
      "shares": [
-      -0.08040994863486142,
-      -0.08401037238937667,
-      0.15080527869704474,
-      -0.016966242454453585
+      -0.07874391378941539,
+      -0.0840794414936956,
+      0.15164780211020834,
+      -0.009702865804372135,
+      -0.009702865804372135
      ]
     }
    ]
@@ -3800,7 +3927,8 @@
     "reading.lag",
     "reading.tolerance",
     "reading.wavelength",
-    "reading.hand"
+    "reading.hand",
+    "volume.compressibility"
    ],
    "subjects": [
     "activity.electrolyte"
@@ -3845,9 +3973,15 @@
      "knobs": [
       "volume.expansion"
      ]
+    },
+    {
+     "id": "volume.compressibility",
+     "knobs": [
+      "volume.compressibility"
+     ]
     }
    ],
-   "runs": 33,
+   "runs": 37,
    "items": [
     {
      "label": "the heat of neutralisation, for each mole of water",
@@ -3859,8 +3993,9 @@
      "real": -1.543899357116679,
      "ideal": -2.433859705280099,
      "shares": [
-      0.9831694225042966,
-      -0.09320907434087644
+      0.9847048978986497,
+      -0.04737227486761478,
+      -0.04737227486761478
      ]
     }
    ]
@@ -3905,7 +4040,8 @@
     "reading.lag",
     "reading.tolerance",
     "reading.wavelength",
-    "reading.hand"
+    "reading.hand",
+    "volume.compressibility"
    ],
    "subjects": [],
    "untouched": [
@@ -3932,7 +4068,8 @@
     "reading.lag",
     "reading.tolerance",
     "reading.wavelength",
-    "reading.hand"
+    "reading.hand",
+    "volume.compressibility"
    ],
    "players": [
     {
@@ -3966,7 +4103,7 @@
      ]
     }
    ],
-   "runs": 57,
+   "runs": 58,
    "items": [
     {
      "label": "the initial rate with the 0.5 M iodide",
@@ -4044,7 +4181,8 @@
     "reading.lag",
     "reading.tolerance",
     "reading.wavelength",
-    "reading.hand"
+    "reading.hand",
+    "volume.compressibility"
    ],
    "subjects": [
     "activity.electrolyte"
@@ -4075,7 +4213,8 @@
     "reading.error",
     "reading.resolution",
     "reading.lag",
-    "reading.wavelength"
+    "reading.wavelength",
+    "volume.compressibility"
    ],
    "players": [
     {
@@ -4091,7 +4230,7 @@
      ]
     }
    ],
-   "runs": 33,
+   "runs": 34,
    "items": [
     {
      "label": "the concentration you made",
@@ -4129,7 +4268,7 @@
   },
   "quota": {
    "against": "textbook",
-   "unmeasured": "with loss.room, stir.heat, exchange.diffusion, kinetics.transport, wall.capacity, boil.floor, volume.expansion off, it does not play: waited too long on step 10 (Until the crop has grown) [open: crystals growing, now 0.000 g]",
+   "unmeasured": "with loss.room, stir.heat, exchange.diffusion, kinetics.transport, wall.capacity, boil.floor, volume.expansion, volume.compressibility off, it does not play: waited too long on step 10 (Until the crop has grown) [open: crystals growing, now 0.000 g]",
    "reasons": [
     "loss.room",
     "stir.heat",
@@ -4159,7 +4298,8 @@
     "reading.lag",
     "reading.tolerance",
     "reading.wavelength",
-    "reading.hand"
+    "reading.hand",
+    "volume.compressibility"
    ],
    "subjects": [],
    "untouched": [
@@ -4182,7 +4322,7 @@
     "reading.wavelength"
    ],
    "players": [],
-   "runs": 89,
+   "runs": 90,
    "items": []
   },
   "rate": {
@@ -4226,14 +4366,15 @@
     "reading.lag",
     "reading.tolerance",
     "reading.wavelength",
-    "reading.hand"
+    "reading.hand",
+    "volume.compressibility"
    ],
    "subjects": [
     "kinetics.instant"
    ],
    "untouched": [],
    "players": [],
-   "runs": 32,
+   "runs": 33,
    "items": []
   },
   "redox_titration": {
@@ -4268,12 +4409,13 @@
     "reading.lag",
     "reading.tolerance",
     "reading.wavelength",
-    "reading.hand"
+    "reading.hand",
+    "volume.compressibility"
    ],
    "subjects": [],
    "untouched": [],
    "players": [],
-   "runs": 31,
+   "runs": 32,
    "items": []
   },
   "round_flask": {
@@ -4325,9 +4467,11 @@
     "reading.lag",
     "reading.tolerance",
     "reading.wavelength",
-    "reading.hand"
+    "reading.hand",
+    "volume.compressibility"
    ],
    "subjects": [
+    "activity.electrolyte",
     "kinetics.instant"
    ],
    "untouched": [
@@ -4355,15 +4499,10 @@
     "reading.lag",
     "reading.tolerance",
     "reading.wavelength",
-    "reading.hand"
+    "reading.hand",
+    "volume.compressibility"
    ],
    "players": [
-    {
-     "id": "activity.electrolyte",
-     "knobs": [
-      "activity.electrolyte"
-     ]
-    },
     {
      "id": "wall.capacity",
      "knobs": [
@@ -4377,21 +4516,20 @@
      ]
     }
    ],
-   "runs": 36,
+   "runs": 34,
    "items": [
     {
      "label": "the crystals in the stirred beaker",
      "unit": "g",
      "error": false,
      "relative": true,
-     "truth": 1.032896535268912,
-     "tolerance": 0.02065793070537824,
-     "real": 1.032896535268912,
-     "ideal": 15.877225767240793,
+     "truth": 1.0326244395214048,
+     "tolerance": 0.020652488790428098,
+     "real": 1.0326244395214048,
+     "ideal": 1.0308269176740519,
      "shares": [
-      -14.844894720124351,
-      -0.0005244067982440223,
-      0.0010898949507145797
+      -0.0009434806959851549,
+      0.002741002543338089
      ]
     }
    ]
@@ -4427,7 +4565,8 @@
     "reading.lag",
     "reading.tolerance",
     "reading.wavelength",
-    "reading.hand"
+    "reading.hand",
+    "volume.compressibility"
    ],
    "subjects": [
     "activity.electrolyte"
@@ -4458,7 +4597,8 @@
     "reading.lag",
     "reading.tolerance",
     "reading.wavelength",
-    "reading.hand"
+    "reading.hand",
+    "volume.compressibility"
    ],
    "players": [
     {
@@ -4474,7 +4614,7 @@
      ]
     }
    ],
-   "runs": 33,
+   "runs": 34,
    "items": [
     {
      "label": "the copper oxide in the mixture",
@@ -4512,7 +4652,7 @@
   },
   "solubility": {
    "against": "textbook",
-   "unmeasured": "with exchange.diffusion, exchange.buoyancy, mixing.column, mixing.settling, activity.electrolyte, activity.liquids, activity.born, volume.expansion, surface.capillarity, piston.losses off, it does not play: waited too long on step 3 (Until the last crystal goes) [open: no crystals left, now 4.861 g]",
+   "unmeasured": "with kinetics.transport, kinetics.nucleation, kinetics.secondary, kinetics.bubbling, activity.electrolyte, activity.liquids, activity.born, volume.expansion, surface.capillarity, kinetics.instant, kinetics.salt_effect, volume.compressibility off, it does not play: waited too long on step 3 (Until the last crystal goes) [open: no crystals left, now 4.882 g]",
    "reasons": [
     "loss.room",
     "stir.heat",
@@ -4542,12 +4682,13 @@
     "reading.lag",
     "reading.tolerance",
     "reading.wavelength",
-    "reading.hand"
+    "reading.hand",
+    "volume.compressibility"
    ],
    "subjects": [],
    "untouched": [],
    "players": [],
-   "runs": 8,
+   "runs": 4,
    "items": []
   },
   "solution_heat": {
@@ -4581,7 +4722,8 @@
     "reading.lag",
     "reading.tolerance",
     "reading.wavelength",
-    "reading.hand"
+    "reading.hand",
+    "volume.compressibility"
    ],
    "subjects": [
     "activity.electrolyte",
@@ -4613,7 +4755,8 @@
     "reading.lag",
     "reading.tolerance",
     "reading.wavelength",
-    "reading.hand"
+    "reading.hand",
+    "volume.compressibility"
    ],
    "players": [
     {
@@ -4623,7 +4766,7 @@
      ]
     }
    ],
-   "runs": 32,
+   "runs": 33,
    "items": [
     {
      "label": "the white salt's heat of solution",
@@ -4684,7 +4827,8 @@
     "reading.lag",
     "reading.tolerance",
     "reading.wavelength",
-    "reading.hand"
+    "reading.hand",
+    "volume.compressibility"
    ],
    "subjects": [],
    "untouched": [
@@ -4746,11 +4890,12 @@
      "knobs": [
       "loss.room",
       "wall.capacity",
-      "volume.expansion"
+      "volume.expansion",
+      "volume.compressibility"
      ]
     }
    ],
-   "runs": 89,
+   "runs": 90,
    "items": [
     {
      "label": "the metal's mass",
@@ -4822,12 +4967,13 @@
     "reading.lag",
     "reading.tolerance",
     "reading.wavelength",
-    "reading.hand"
+    "reading.hand",
+    "volume.compressibility"
    ],
    "subjects": [],
    "untouched": [],
    "players": [],
-   "runs": 31,
+   "runs": 32,
    "items": []
   },
   "standard": {
@@ -4870,7 +5016,8 @@
     "reading.lag",
     "reading.tolerance",
     "reading.wavelength",
-    "reading.hand"
+    "reading.hand",
+    "volume.compressibility"
    ],
    "subjects": [],
    "untouched": [
@@ -4913,6 +5060,12 @@
      ]
     },
     {
+     "id": "volume.compressibility",
+     "knobs": [
+      "volume.compressibility"
+     ]
+    },
+    {
      "id": "reading.tolerance",
      "knobs": [
       "reading.tolerance"
@@ -4931,7 +5084,7 @@
      ]
     }
    ],
-   "runs": 57,
+   "runs": 89,
    "items": [
     {
      "label": "the base's concentration",
@@ -4943,11 +5096,12 @@
      "real": -0.0005350494685729124,
      "ideal": -0.0003654925793972752,
      "shares": [
-      -4.659407222488999e-05,
-      -6.97809390763212e-05,
-      -5.949474564916092e-05,
-      -4.151036850343302e-06,
-      1.0463904625078225e-05
+      -1.7313605951240876e-05,
+      -4.832055002910497e-05,
+      -4.832055002910497e-05,
+      -6.084801820117822e-05,
+      -5.223033331346508e-06,
+      1.046886836633838e-05
      ]
     }
    ]
@@ -4983,7 +5137,8 @@
     "reading.lag",
     "reading.tolerance",
     "reading.wavelength",
-    "reading.hand"
+    "reading.hand",
+    "volume.compressibility"
    ],
    "subjects": [
     "loss.room",
@@ -5014,7 +5169,8 @@
     "reading.error",
     "reading.lag",
     "reading.wavelength",
-    "reading.hand"
+    "reading.hand",
+    "volume.compressibility"
    ],
    "players": [
     {
@@ -5030,20 +5186,20 @@
      ]
     }
    ],
-   "runs": 33,
+   "runs": 34,
    "items": [
     {
      "label": "the sulfate's concentration",
      "unit": "mol/L",
      "error": true,
      "relative": true,
-     "truth": 0.042049635860264736,
-     "tolerance": 0.0004204963586026474,
-     "real": 8.721395830219025e-06,
-     "ideal": -4.141761385151321e-05,
+     "truth": 0.04204931259933403,
+     "tolerance": 0.00042049312599334035,
+     "real": -8.094038127411107e-06,
+     "ideal": -6.12527071570737e-05,
      "shares": [
-      4.8768528128299155e-05,
-      1.3704815534330839e-06
+      4.917522538351246e-05,
+      3.9834436461501366e-06
      ]
     }
    ]
@@ -5088,11 +5244,13 @@
     "reading.lag",
     "reading.tolerance",
     "reading.wavelength",
-    "reading.hand"
+    "reading.hand",
+    "volume.compressibility"
    ],
    "subjects": [
     "probe.capacity",
-    "volume.expansion"
+    "volume.expansion",
+    "volume.compressibility"
    ],
    "untouched": [
     "loss.room",
@@ -5130,7 +5288,7 @@
      ]
     }
    ],
-   "runs": 32,
+   "runs": 33,
    "items": [
     {
      "label": "in the ice water it comes to read",
@@ -5210,7 +5368,8 @@
     "reading.lag",
     "reading.tolerance",
     "reading.wavelength",
-    "reading.hand"
+    "reading.hand",
+    "volume.compressibility"
    ],
    "subjects": [],
    "untouched": [
@@ -5251,6 +5410,12 @@
      ]
     },
     {
+     "id": "volume.compressibility",
+     "knobs": [
+      "volume.compressibility"
+     ]
+    },
+    {
      "id": "wall.capacity",
      "knobs": [
       "wall.capacity"
@@ -5263,20 +5428,15 @@
      ]
     },
     {
-     "id": "activity.electrolyte",
-     "knobs": [
-      "activity.electrolyte"
-     ]
-    },
-    {
      "id": "the rest",
      "knobs": [
       "loss.room",
-      "exchange.diffusion"
+      "exchange.diffusion",
+      "activity.electrolyte"
      ]
     }
    ],
-   "runs": 65,
+   "runs": 90,
    "items": [
     {
      "label": "the base run in",
@@ -5285,15 +5445,15 @@
      "relative": false,
      "truth": 2.592174392,
      "tolerance": 0.05,
-     "real": 0.005825608000000759,
-     "ideal": 0.00943509800000042,
+     "real": 0.007825608000000095,
+     "ideal": 0.010435098000000309,
      "shares": [
-      -0.0012665977333333519,
-      -0.003292788999999887,
-      0.001166666600000051,
-      -0.0003333282333331043,
-      -0.0005833388999999745,
-      0.0006998972666666085
+      -0.0019829545666666466,
+      -0.0008548835666666903,
+      -0.0008548835666666903,
+      -0.00030000016666673605,
+      0.000733338266666735,
+      0.0006498935999998142
      ]
     },
     {
@@ -5303,15 +5463,15 @@
      "relative": false,
      "truth": 0.051843487839999994,
      "tolerance": 0.001,
-     "real": 0.00011651216000001935,
-     "ideal": 0.0001887019600000095,
+     "real": 0.00015651216000001078,
+     "ideal": 0.00020870196000000868,
      "shares": [
-      -2.5331954666667556e-05,
-      -6.585577999999728e-05,
-      2.3333332000002758e-05,
-      -6.6665646666617735e-06,
-      -1.1666777999999598e-05,
-      1.399794533333334e-05
+      -3.965909133333127e-05,
+      -1.7097671333332735e-05,
+      -1.7097671333332735e-05,
+      -6.000003333332208e-06,
+      1.4666765333332685e-05,
+      1.2997871999998375e-05
      ]
     }
    ]
@@ -5347,7 +5507,8 @@
     "reading.lag",
     "reading.tolerance",
     "reading.wavelength",
-    "reading.hand"
+    "reading.hand",
+    "volume.compressibility"
    ],
    "subjects": [],
    "untouched": [
@@ -5391,6 +5552,12 @@
      ]
     },
     {
+     "id": "volume.compressibility",
+     "knobs": [
+      "volume.compressibility"
+     ]
+    },
+    {
      "id": "reading.tolerance",
      "knobs": [
       "reading.tolerance"
@@ -5403,22 +5570,23 @@
      ]
     }
    ],
-   "runs": 17,
+   "runs": 58,
    "items": [
     {
      "label": "the end point",
      "unit": "mL of base",
      "error": true,
      "relative": false,
-     "truth": 23.02737379972175,
+     "truth": 23.027373798505565,
      "tolerance": 0.4,
-     "real": -0.027373799721750913,
-     "ideal": 0.03250898043067707,
+     "real": 0.0576262014944362,
+     "ideal": 0.032513748297127165,
      "shares": [
-      -0.0046781778201969715,
-      -0.04406612474160483,
-      -0.007877245555224437,
-      -0.0032612320354017395
+      0.04060322466754596,
+      -0.006521346529055034,
+      -0.006521346529055034,
+      0.0013126458777379078,
+      -0.003760724289864766
      ]
     },
     {
@@ -5426,15 +5594,16 @@
      "unit": "mol/L",
      "error": true,
      "relative": true,
-     "truth": 0.0460027397999289,
-     "tolerance": 0.001380082193997867,
-     "real": -2.739799928895559e-06,
-     "ideal": 0.00014020719464657994,
+     "truth": 0.0460027397997142,
+     "tolerance": 0.001380082193991426,
+     "real": 0.00016726020028580424,
+     "ideal": 0.00014020772991185648,
      "shares": [
-      -9.432858284865824e-06,
-      -0.0001415813414574358,
-      1.4589669237628312e-05,
-      -6.522464070802166e-06
+      8.113418301750203e-05,
+      -3.9764919733166025e-05,
+      -3.9764919733166025e-05,
+      3.2969575402511454e-05,
+      -7.521448579733691e-06
      ]
     }
    ]
@@ -5470,7 +5639,8 @@
     "reading.lag",
     "reading.tolerance",
     "reading.wavelength",
-    "reading.hand"
+    "reading.hand",
+    "volume.compressibility"
    ],
    "subjects": [
     "loss.room"
@@ -5516,13 +5686,19 @@
      ]
     },
     {
+     "id": "volume.compressibility",
+     "knobs": [
+      "volume.compressibility"
+     ]
+    },
+    {
      "id": "wall.capacity",
      "knobs": [
       "wall.capacity"
      ]
     }
    ],
-   "runs": 64,
+   "runs": 73,
    "items": [
     {
      "label": "the column over the dish, at the room's pressure",
@@ -5532,11 +5708,12 @@
      "truth": 760.7168427177073,
      "tolerance": 2.0,
      "real": 760.7168427177073,
-     "ideal": 763.4480767098814,
+     "ideal": 763.4465515072953,
      "shares": [
-      -2.0179499724799257,
-      -0.7301178535872168,
-      0.01683383389303117
+      -2.018249809596824,
+      -0.3621166578361965,
+      -0.36059532531128485,
+      0.011253003156288816
      ]
     }
    ]
@@ -5590,7 +5767,8 @@
     "reading.lag",
     "reading.tolerance",
     "reading.wavelength",
-    "reading.hand"
+    "reading.hand",
+    "volume.compressibility"
    ],
    "subjects": [
     "loss.room"
@@ -5645,9 +5823,15 @@
      "knobs": [
       "volume.expansion"
      ]
+    },
+    {
+     "id": "volume.compressibility",
+     "knobs": [
+      "volume.compressibility"
+     ]
     }
    ],
-   "runs": 43,
+   "runs": 59,
    "items": [
     {
      "label": "water's heat of vaporisation",
@@ -5656,13 +5840,14 @@
      "relative": true,
      "truth": 41.93,
      "tolerance": 2.5158,
-     "real": -0.7946861330754089,
-     "ideal": -1.265426320335166,
+     "real": -0.23940762098899881,
+     "ideal": -1.0320741941358307,
      "shares": [
-      0.48602310140999094,
-      0.0017766282558113744,
-      -0.004884094724097565,
-      -0.01217544768194756
+      0.5026153890394884,
+      -0.058878511422655336,
+      0.3315915286711331,
+      0.008669083429432806,
+      0.008669083429432806
      ]
     }
    ]
@@ -5698,7 +5883,8 @@
     "reading.lag",
     "reading.tolerance",
     "reading.wavelength",
-    "reading.hand"
+    "reading.hand",
+    "volume.compressibility"
    ],
    "subjects": [],
    "untouched": [
@@ -5736,6 +5922,12 @@
      ]
     },
     {
+     "id": "volume.compressibility",
+     "knobs": [
+      "volume.compressibility"
+     ]
+    },
+    {
      "id": "wall.capacity",
      "knobs": [
       "wall.capacity"
@@ -5754,22 +5946,23 @@
      ]
     }
    ],
-   "runs": 17,
+   "runs": 58,
    "items": [
     {
      "label": "the end point",
      "unit": "mL of base",
      "error": true,
      "relative": false,
-     "truth": 17.74547900585821,
+     "truth": 17.745478893162513,
      "tolerance": 0.4,
-     "real": 0.04952099414179045,
-     "ideal": 0.042381665046569594,
+     "real": 0.029521106837485434,
+     "ideal": 0.10107445434224616,
      "shares": [
-      0.008746354177640175,
-      -0.015853558555883218,
-      0.005797075149942842,
-      0.008449458323521062
+      -0.012497113388025545,
+      -0.012497113388025545,
+      -0.02853112502559796,
+      0.012212739653880256,
+      -0.03024073535699194
      ]
     },
     {
@@ -5777,15 +5970,16 @@
      "unit": "mol/L",
      "error": true,
      "relative": true,
-     "truth": 0.7064871278991026,
-     "tolerance": 0.02119461383697308,
-     "real": 0.005312872100897481,
-     "ideal": 0.008133652301179128,
+     "truth": 0.7064871278964147,
+     "tolerance": 0.02119461383689244,
+     "real": 0.004512872103585308,
+     "ideal": 0.006333661975355787,
      "shares": [
-      -0.0013208254572190288,
-      -0.0011666605577372129,
-      0.00023337024734410017,
-      -0.0005666644326695059
+      -0.00028707836756005815,
+      -0.00028707836756005815,
+      0.0005233305395322907,
+      0.0004900332392619017,
+      -0.0022599969154445546
      ]
     }
    ]
@@ -5821,7 +6015,8 @@
     "reading.lag",
     "reading.tolerance",
     "reading.wavelength",
-    "reading.hand"
+    "reading.hand",
+    "volume.compressibility"
    ],
    "subjects": [
     "activity.electrolyte"
@@ -5853,7 +6048,8 @@
     "reading.lag",
     "reading.tolerance",
     "reading.wavelength",
-    "reading.hand"
+    "reading.hand",
+    "volume.compressibility"
    ],
    "players": [
     {
@@ -5863,7 +6059,7 @@
      ]
     }
    ],
-   "runs": 32,
+   "runs": 33,
    "items": [
     {
      "label": "the percent yield of copper hydroxide",
