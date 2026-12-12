@@ -39,7 +39,7 @@ they mean, and it "should be simulated correctly". Their words and their six dec
 | 418.3 | `ROADMAP.md`: T-SEP-0 to T-SEP-14; T-AP-3's excess volume now T-SEP-5. `README.md`: its rows | Done |
 | 418.4 | `docs/CURRICULUM.md`: tool T11, capability C17, step K | Done |
 | 418.5 | The commit gate | Done |
-| 418.6 | The user's sign-off | Waiting |
+| 418.6 | The user's sign-off (2026-12-12: "Signed off, land it and start T-SEP-1") | Done |
 
 ## Open
 
