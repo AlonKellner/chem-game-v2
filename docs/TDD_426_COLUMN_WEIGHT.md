@@ -74,6 +74,6 @@ track, gave T-SEP-7 to this stage and keeps T-SEP-5. GAME_SPEC §6 "Its weight",
 | 426.1 | spec (§6 Its weight, §18 Z1, §20), the kernel, the tests | done |
 | 426.2 | the gates; the records (digests moved, every reading within its resolution) | done |
 | 426.3 | docs: CHANGELOG, ARCHITECTURE, the roadmap's T-SEP-7 and R-SEP-7 rows | done |
-| 426.4 | the user's sign-off; the land | |
+| 426.4 | the user's sign-off (2026-12-12: "Approved, land and proceed"; no knob, as proposed); the land | done |
 
 ## 5. Open
