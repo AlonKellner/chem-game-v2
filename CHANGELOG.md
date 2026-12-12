@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-12, Stage 423; a rack holds tubes, and centrifuge tubes)
+## 0.424.2 (2026-12-12, Stage 423; a rack holds tubes, and centrifuge tubes)
 
 - `docs/TDD_423_HOLDERS.md` (GAME_SPEC §13; T-SEP-2, R-SEP-4). A test-tube rack holds vessels at its six places, the
   first kind that holds more than one thing (`KindDef::places`).
