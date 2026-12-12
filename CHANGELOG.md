@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-12, Stage 435; the walls' tracing written out once)
+## 0.435.0 (2026-12-12, Stage 435; the walls' tracing written out once)
 
 - `docs/TDD_435_ONE_CALL_SITE.md` (GAME_SPEC §12.3). The lab is as it was: every digest, record and session. A beam's
   footprint is read by one call of `beam_wall` in a loop over its pieces (eight calls before), and a footprint with
