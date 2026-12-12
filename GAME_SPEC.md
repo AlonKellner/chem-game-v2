@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.429.1 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.432.1 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -608,7 +608,8 @@ reactions to the step, gas activities, affinity and the affinity factor.
   leave it (a 1e9 W/K edge at a speck: no difference of large terms). A network runs as far as leaves each of its cells, by its own
   state, within the extremes it began with (Stage 100: a sealed cell, whose energy is no straight line in its
   temperature; Stage 155: every cell, within half of T1's slack, as a thin layer the circuit has heated with the gas its
-  electrode made). (Stage 178, `docs/TDD_178_HEAT_FORETOLD.md`) **A cell at a boil keeps its temperature as heat
+  electrode made; Stage 419: a sealed cell within half of T1's quanta, its heat rounded to whole ones, so a speck sealed
+  over a thermometer's mercury, a few quanta of its vapour at 9 K a quantum, runs none of its network short). (Stage 178, `docs/TDD_178_HEAT_FORETOLD.md`) **A cell at a boil keeps its temperature as heat
   comes, and the solve takes it so.** As a step begins each cell's share of the last step's conducted heat that its
   fast equilibria hid is found from that step's own flows (a boil's, an evaporation's, a condensing's: taken the
   same way as the heat, and no more than came; a save holds the flows, so a loaded lab foretells as the saved one
@@ -3409,7 +3410,9 @@ glowing body is measured against.
   What it takes it gives back at its temperature (Kirchhoff, as a liquid's). The gas is its cell's, one throughout.
 - **Its solids at rest** are a heap at a powder's angle of repose (35°, packing 0.5): a cone until
   it reaches the wall. The heap is seen by the room's light: its reflectance (a mixture's by
-  mass), and, under liquid, the liquid there and back, one chord.
+  mass), and, under liquid, the liquid there and back, one chord. It is drawn to a 1,024th of a pixel (Stage 347),
+  and a heap that grows or dissolves is drawn as it was until it has moved a 64th of a pixel (Stage 431: each drawing
+  anew traces again every beam through its vessel's rows from its floor to the heap's top).
 - **Its solids stirred** are suspended: each particle shades its own cross-section twice over
   (extinction efficiency 2), so the liquid's extinction is `2 N (π d²/4) / V`; light it removes is
   replaced by the room's light off the solid, through half a chord of the liquid.
