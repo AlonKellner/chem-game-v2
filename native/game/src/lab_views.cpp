@@ -263,6 +263,8 @@ auto Lab::Impl::item_view(const Item &item, bool shaped, bool bubbling, bool lit
 	v.h = item.h;
 	v.on = item.on;
 	v.under = item.under;
+	v.held_by = item.held_by; // (Stage 423)
+	v.held_at = item.held_at;
 	v.holds = item.holds;
 	v.drains_to = item.drains_to;
 	v.pours_into = item.pours_into;

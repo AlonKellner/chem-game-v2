@@ -1,5 +1,20 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-12, Stage 423; a rack holds tubes, and centrifuge tubes)
+
+- `docs/TDD_423_HOLDERS.md` (GAME_SPEC §13; T-SEP-2, R-SEP-4). A test-tube rack holds vessels at its six places, the
+  first kind that holds more than one thing (`KindDef::places`).
+  - **Held.** `load {rack, item, place?}` stands a vessel in a place, its foot on the bench under the rack's foot.
+    `unload` sets it beside the rack.
+  - **What holds it is where it stands.** `Item::held_by` and `held_at` are cleared after every command for any vessel
+    no longer at its place.
+  - **The rack carries what it holds.** It moves as one `move` of them all; stowed, it lets go of everything.
+  - **Centrifuge tubes** (glassware `centrifuge_tube`): conical glass tubes with a screw cap, 15 mL (PYREX 8082-15) and
+    50 mL (KIMAX 0553832C).
+  - **On the screen** the rack is steel wire whose rails cross in front of its tubes. A tube carried onto it stands in
+    the place under the pointer.
+  - No digest, record or session moves.
+
 ## 0.421.1 (2026-12-12, Stage 412; composing cut and hashed less)
 
 - `docs/TDD_412_COMPOSING_CUT.md` (GAME_SPEC §19, R-GPU-5; T-GPU-5). Activity series' waiting frame stood at some 12 ms

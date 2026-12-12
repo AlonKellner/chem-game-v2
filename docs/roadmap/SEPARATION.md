@@ -194,8 +194,8 @@ layers:
 - **Test.** At 2 g a stirrer's work per m³ doubles.
 
 **T-SEP-2, holders (Bit).**
-- **The relation "a device holds N vessels":** `Item::held_by`, `Item::slot`, `KindDef::places`. A rack leaves its
-  vessels on the bench; a closed device holds them in a new `Place::Held`.
+- **The relation "a device holds N vessels":** `Item::held_by`, `Item::held_at`, `KindDef::places`. A rack leaves its
+  vessels on the bench (Stage 423); a closed device holds them in a new `Place::Held`, with the centrifuge (T-SEP-3).
 - **The new things:** a `tube_rack`, and centrifuge tubes (15 and 50 mL conical, screw caps; sourced as `test_tube`).
 - **Commands:** `load` and `unload`.
 - **Everything a new kind touches:** declared state, the schema (`make schema`), the palette, `about.json`, the
