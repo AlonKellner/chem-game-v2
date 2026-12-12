@@ -1,28 +1,28 @@
 {
 	"passes": {
 		"BEAMS": {
-			"functions": 291,
-			"instructions": 49790,
-			"reached": 289,
-			"written_out": 1114660
+			"functions": 277,
+			"instructions": 47730,
+			"reached": 275,
+			"written_out": 868452
 		},
 		"BEAMS_GROUPS": {
-			"functions": 311,
-			"instructions": 55390,
-			"reached": 309,
-			"written_out": 1225689
+			"functions": 297,
+			"instructions": 53330,
+			"reached": 295,
+			"written_out": 923967
 		},
 		"BEAMS_GROUPS_LEAN": {
-			"functions": 313,
-			"instructions": 55564,
-			"reached": 209,
-			"written_out": 318954
+			"functions": 299,
+			"instructions": 53504,
+			"reached": 189,
+			"written_out": 207348
 		},
 		"BEAMS_LEAN": {
-			"functions": 293,
-			"instructions": 49964,
-			"reached": 209,
-			"written_out": 318950
+			"functions": 279,
+			"instructions": 47904,
+			"reached": 189,
+			"written_out": 207344
 		},
 		"CORNERS": {
 			"functions": 179,
@@ -65,6 +65,12 @@
 			"instructions": 1156,
 			"reached": 17,
 			"written_out": 1698
+		},
+		"RELAY": {
+			"functions": 237,
+			"instructions": 40783,
+			"reached": 237,
+			"written_out": 326509
 		},
 		"RESAMPLE": {
 			"functions": 69,
