@@ -177,6 +177,7 @@ int retrace_study(int argc, char **argv) {
 			m->read += frames.read();
 			m->lean += frames.lean();
 			m->full += static_cast<int64_t>(work.size());
+			m->corrections += frames.corrections(); // (Stage 422: every pass's; since Stage 407 the lean pass's too, not in `work`)
 			for (int y = step / 2; y < 1080; y += step) {
 				for (int x = step / 2; x < 1920; x += step) {
 					m->restarted += frames.restarted(x, y) ? 1 : 0;
@@ -188,7 +189,6 @@ int retrace_study(int argc, char **argv) {
 					m->corrections_restarted += p.corrections;
 				}
 				m->traced += p.traced ? 1 : 0;
-				m->corrections += p.corrections;
 				if (p.corrections > 0 && have_was) {
 					++m->corrected;
 					m->corrected_rays += p.corrections;

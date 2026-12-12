@@ -999,6 +999,11 @@ std::optional<Vessel> shaped(std::string_view kind, double nominal_ml, std::stri
 	} else if (kind == "test_tube") {
 		// (Stage 71) ISO 4142: a round floor, its corner the tube's own radius, a straight tube to a plain rim
 		c = { { { 0.0, 0.0 }, 0.0, f }, { { R, 0.0 }, row->at("corner").get<double>() * v.diameter, t }, { { R, H }, 0.0, t } };
+	} else if (kind == "centrifuge_tube") {
+		// (Stage 423) a conical centrifuge tube: a round tip `tip_mm` across, a cone up to its bore `cone_mm` over its foot,
+		// a straight tube to its threaded rim
+		const double tip = mm("tip_mm") / 2.0, cone = mm("cone_mm");
+		c = { { { 0.0, 0.0 }, 0.0, f }, { { tip, 0.0 }, tip, t }, { { R, cone }, 0.5 * R, t }, { { R, H }, 0.0, t } };
 	} else if (kind == "cuvette") {
 		// a round cell (Stage 55): a flat floor, a straight tube to an open top; its inside across is its path
 		c = { { { 0.0, 0.0 }, 0.0, f }, { { R, 0.0 }, row->at("corner").get<double>() * v.diameter, t }, { { R, H }, 0.0, t } };

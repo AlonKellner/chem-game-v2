@@ -25,6 +25,7 @@ struct Data {
 	ConductivityMeter conductivity; // (Stage 65)
 	Multimeter multimeter; // (Stage 110)
 	Supply supply; // (Stage 151)
+	Rack rack; // (Stage 423)
 	Led led; // (Stage 140)
 	double lead_ohms = 0.0;
 	double hand = 0.1, reference = 8000.0, hand_force = 79.8, hand_speed = 0.3;
@@ -63,6 +64,8 @@ const Data &data() {
 		const json &ld = j.at("led"); // (Stage 140)
 		o.led = Led{ ld.at("saturation_a").get<double>(), ld.at("ideality").get<double>(), ld.at("series_ohms").get<double>(), ld.at("peak_nm").get<double>(), ld.at("fwhm_nm").get<double>(),
 			ld.at("test_a").get<double>(), ld.at("mcd").get<double>() };
+		const json &rk = j.at("rack"); // (Stage 423)
+		o.rack = Rack{ rk.at("hole_mm").get<double>(), rk.at("height_mm").get<double>(), rk.at("wire_mm").get<double>() };
 		const json &ps = j.at("supply"); // (Stage 151)
 		o.supply = Supply{ ps.at("range_v").get<double>(), ps.at("range_a").get<double>(), ps.at("step_v").get<double>(), ps.at("step_a").get<double>(), ps.at("accuracy_v").get<double>(),
 			ps.at("offset_v").get<double>(), ps.at("accuracy_a").get<double>(), ps.at("offset_a").get<double>(), ps.at("output_ohms").get<double>() };
@@ -149,6 +152,10 @@ std::optional<double> amps_reading(const Multimeter &meter, double truth_a, doub
 
 Supply supply() {
 	return data().supply;
+}
+
+Rack rack() {
+	return data().rack;
 }
 
 Led led() {

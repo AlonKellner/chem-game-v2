@@ -18,6 +18,7 @@ auto Lab::Impl::ideal_parts(const std::function<bool(const char *)> &off) -> che
 		.liquids = is(Knob::ActivityLiquids),
 		.born = is(Knob::ActivityBorn),
 		.expansion = is(Knob::VolumeExpansion),
+		.compressibility = is(Knob::VolumeCompressibility), // (Stage 413)
 		.capillarity = is(Knob::SurfaceCapillarity) };
 }
 

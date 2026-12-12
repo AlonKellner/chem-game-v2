@@ -461,6 +461,10 @@ constexpr bool all_balanced(std::span<const SpeciesDef> species, std::span<const
 // of its definitions must outlive it (the build's tables are static).
 // (Stage 362, GAME_SPEC §10, §13.19 "Model knobs") the parts of the solution model an ideal one leaves out, each its
 // model knob off: the electrolyte's (S1), the liquids' (S2), Born's (S3)
+// (Stage 413, V2) what an incompressible liquid keeps of its compressibility: a thousandth (IdealParts::compressibility,
+// which holds every density at its 25 C value too: an incompressible liquid is one of constant density)
+inline constexpr double IDEAL_COMPRESSIBILITY = 1e-3;
+
 struct IdealParts {
 	bool electrolyte = false, liquids = false, born = false;
 	// (Stage 370, GAME_SPEC §10 "Ideal volumes") V1: every liquid at its 25 C density; V2: none gives under pressure;
@@ -515,7 +519,8 @@ public:
 	// held at 25 C at every temperature, so neither table carries a heat of mixing the other lacks: a state's energy
 	// means the same temperature in both (FEATURE_KNOBS §3). (Stage 370, "Ideal volumes") and the volumes' parts: every
 	// liquid at its 25 C density at every temperature (its row a constant: nothing expands), none giving under pressure
-	// (every compressibility row nought), no pull at a liquid's end (`capillarity` false). These do enter a sealed or
+	// (Stage 413: every compressibility row a thousandth, IDEAL_COMPRESSIBILITY, its density held at 25 C's as by
+	// `expansion`: C_v = C_p - T V alpha^2 / kappa stays positive only so), no pull at a liquid's end (`capillarity` false). These do enter a sealed or
 	// pressed cell's energy: there one state means another temperature in each (the lab warns of it)
 	SpeciesTable idealised(IdealParts parts) const;
 	// (Stage 383) which table this is: a number of its own, drawn when it is made and again for each copy (a copy may be

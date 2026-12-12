@@ -658,6 +658,10 @@ private:
 	// (Stage 316, GAME_SPEC §6 A settling suspension) a column's solids settling through its liquid by its law
 	// (CellMeta::settling): Godunov's flux of phi v(phi) across each interface, an equal volume of liquid up
 	void settle(const Column &column);
+	// (Stage 426, GAME_SPEC §6 Its weight) a column's potential energy, J, its surface's height `surface` (m: as it is,
+	// where negative, and set to it), and what its process moved booked on gravity's edges against `before`
+	double column_potential(const Column &column, double &surface);
+	void weigh_column(const Column &column, double before, double surface, const std::vector<uint64_t> &revisions);
 	std::vector<Column> columns_;
 	uint64_t columns_version_ = UINT64_MAX;
 	// (Stage 92) each cell's bubbles: the gas its reactions made last step rising through its liquid, W/kg (g u)
@@ -708,6 +712,7 @@ private:
 	std::vector<Crossed> crossed_; // the step's crossings (Stage 89)
 	std::vector<Slid> slid_; // and its interfaces' moves (Stage 95)
 	std::vector<Fell> fell_; // and what fell through a lighter slug in a wide bore (Stage 98)
+	std::vector<Weighed> weighed_; // and each column's weight (Stage 426)
 	mutable uint64_t closure_misses_ = 0, closure_nested_ = 0, closure_loaded_ = 0;
 	uint64_t closure_halved_ = 0;
 	// (Stage 132) the halvings a step's closure may take (closure.cpp, close_group), and the count as the step began

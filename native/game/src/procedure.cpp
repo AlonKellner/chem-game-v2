@@ -194,6 +194,15 @@ doc::Runs worded(const json &c) {
 	if (verb == "remove") {
 		return { text("took the cuvette out of "), n("spectrophotometer") };
 	}
+	if (verb == "load") { // (Stage 423)
+		return { text("stood "), n("item"), text(" in "), n("rack") };
+	}
+	if (verb == "unload") {
+		if (c.contains("item")) {
+			return { text("took "), n("item"), text(" out of "), n("rack") };
+		}
+		return { text("took a tube out of "), n("rack") };
+	}
 	if (verb == "tune") {
 		return { text("set "), n("spectrophotometer"), text(" to " + printed("%.0f nm", num(c, "nm").value_or(0.0))) };
 	}

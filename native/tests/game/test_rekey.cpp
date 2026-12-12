@@ -552,3 +552,77 @@ TEST_CASE("rekey: a vessel's print is made once for its piece, not at every fram
 	MESSAGE("prints made by the first person's frame: " << first << "; through the 240 after: " << lab::print::strokes_made() - first);
 	CHECK(lab::print::strokes_made() == first);
 }
+
+TEST_CASE("rekey: a body whose long-wave rows alone moved keeps its tags where nothing reads the long wave, and moves them in the infrared view (ammine's, Stage 422)") {
+	// Ammine's flasks' long-wave rows drift at every step of its waiting (what the liquid holds, by a ten-thousandth):
+	// with neither the infrared view nor a thermal camera in the scene, nothing reads them, and a body's signature (IDS y)
+	// and its light's tag (BUBBLES_DRAWN w) leave them out; in the infrared view they are in, as before. Through the play's
+	// first 240 frames of waiting, a body is taken where its own set's visible rows, its block (but its tags) and its lie
+	// (but its tags before and now) are as the frame before had them, and its set's long-wave rows are not.
+	const auto played = [&](bool infrared, int &long_wave_only, int &tags_kept) {
+		std::string why;
+		std::unique_ptr<lab::Ui> ui = lab::Ui::open(read("data/benches/lab.json"), why);
+		REQUIRE_MESSAGE(ui != nullptr, why);
+		REQUIRE_MESSAGE(ui->experiments(read("data/experiments.json"), why, [](const std::string &path) -> std::optional<std::string> { return read("data/" + path); }), why);
+		std::string text = read("data/plays/census.json");
+		const size_t at = text.find("experiment:capillary");
+		REQUIRE(at != std::string::npos);
+		text.replace(at, std::string("experiment:capillary").size(), "experiment:ammine");
+		lab::Play play;
+		REQUIRE_MESSAGE(lab::Play::read(text, play, why), why);
+		ui->set_infrared(infrared);
+		constexpr double FRAME_S = 1.0 / 120.0;
+		const size_t block = static_cast<size_t>(L::SHAPE_BLOCK) * 4, set_rows = static_cast<size_t>(L::ROWS_PER_SET * L::ROW), set_lw = static_cast<size_t>(L::ROWS_PER_SET * L::LWIR_ROW);
+		lab::OpticsScene was;
+		bool have_was = false;
+		int waiting = 0;
+		for (int i = 0; i < 40000 && waiting < 240 && play.next(*ui, FRAME_S); ++i) {
+			ui->frame(FRAME_S);
+			const lab::OpticsScene &scene = ui->optics();
+			const bool now_waiting = play.mark() == "person: waiting";
+			if (now_waiting && have_was && scene.lies.size() == was.lies.size()) {
+				const size_t count = scene.lies.size() / block, lw = static_cast<size_t>(scene.table[3]), lw_was = static_cast<size_t>(was.table[3]);
+				for (size_t b = 0; b < count; ++b) {
+					const size_t vec = (static_cast<size_t>(L::HEADER_VECS) + b * L::BODY_VECS) * 4;
+					const auto at_vec = [&](const lab::OpticsScene &s, int v, int part) { return s.table[vec + static_cast<size_t>(v) * 4 + static_cast<size_t>(part)]; };
+					bool same = scene.lies[b * block + 2] > 0.5 && !(scene.lies[b * block + L::STRATA_LIE] > 0.5); // (a vessel's contents given, no strata)
+					for (int v = 0; same && v < L::BODY_VECS; ++v) {
+						for (int part = 0; same && part < 4; ++part) {
+							const bool tag = (v == L::IDS && part == 1) || (v == L::BUBBLES_DRAWN && part == 3);
+							same = tag || at_vec(scene, v, part) == at_vec(was, v, part);
+						}
+					}
+					for (size_t k = 0; same && k < block; ++k) {
+						same = k == 30 || k == 31 || scene.lies[b * block + k] == was.lies[b * block + k];
+					}
+					if (!same) {
+						continue;
+					}
+					const size_t set = static_cast<size_t>(at_vec(scene, L::SET, 0));
+					if ((set + 1) * set_rows > lw || (set + 1) * set_rows > lw_was || lw + (set + 1) * set_lw > scene.rows.size() || lw_was + (set + 1) * set_lw > was.rows.size()) {
+						continue;
+					}
+					const auto from = [](const std::vector<float> &v, size_t i) { return v.begin() + static_cast<std::ptrdiff_t>(i); };
+					const bool visible_same = std::equal(from(scene.rows, set * set_rows), from(scene.rows, (set + 1) * set_rows), from(was.rows, set * set_rows));
+					const bool long_wave_same = std::equal(from(scene.rows, lw + set * set_lw), from(scene.rows, lw + (set + 1) * set_lw), from(was.rows, lw_was + set * set_lw));
+					if (visible_same && !long_wave_same) {
+						++long_wave_only;
+						tags_kept += at_vec(scene, L::IDS, 1) == at_vec(was, L::IDS, 1) && at_vec(scene, L::BUBBLES_DRAWN, 3) == at_vec(was, L::BUBBLES_DRAWN, 3) ? 1 : 0;
+					}
+				}
+			}
+			was = scene;
+			have_was = true;
+			waiting += now_waiting ? 1 : 0;
+		}
+		CHECK(waiting == 240);
+	};
+	int off = 0, off_kept = 0, on = 0, on_kept = 0;
+	played(false, off, off_kept);
+	played(true, on, on_kept);
+	MESSAGE("bodies whose long-wave rows alone moved: " << off << " (tags kept " << off_kept << "); in the infrared view " << on << " (tags kept " << on_kept << ")");
+	CHECK(off > 100);
+	CHECK(off_kept == off);
+	CHECK(on > 100);
+	CHECK(on_kept == 0);
+}

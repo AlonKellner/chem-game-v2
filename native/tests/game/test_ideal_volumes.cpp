@@ -71,8 +71,8 @@ const char *const BENCH = R"({"format": "chem-bench/2", "grid": [28, 15], "room"
 
 } // namespace
 
-TEST_CASE("ideal volumes: V1 and V3 are the model's, the group \"model\", in a preset of their own and the textbook's; V1 warns, V3 changes any time; V2 is no knob yet (Stage 370)") {
-	for (const char *id : { "volume.expansion", "surface.capillarity" }) {
+TEST_CASE("ideal volumes: V1, V2 and V3 are the model's, the group \"model\", in a preset of their own and the textbook's; V1 and V2 warn, V3 changes any time (Stage 370; Stage 413: V2)") {
+	for (const char *id : { "volume.expansion", "volume.compressibility", "surface.capillarity" }) {
 		CAPTURE(id);
 		const lab::knobs::Def *d = lab::knobs::find(id);
 		REQUIRE(d != nullptr);
@@ -85,8 +85,6 @@ TEST_CASE("ideal volumes: V1 and V3 are the model's, the group \"model\", in a p
 			CHECK(std::find(p->off.begin(), p->off.end(), id) != p->off.end());
 		}
 	}
-	// (V2 off fails a tube's liquid-full slug, which has no pressure but its squeeze: docs/TDD_370_IDEAL_VOLUMES.md, Open)
-	CHECK(lab::knobs::find("volume.compressibility") == nullptr);
 }
 
 TEST_CASE("ideal volumes: V1 switched while a heated flask is sealed is taken, never refused: the flask's temperature moves (its energy held) and a warning names it and the shift; an open beaker's stays to the bit, unwarned; switched back, the flask is at its temperature again; S1's switch over pure water moves it under a microkelvin and warns of nothing (Stage 370)") {

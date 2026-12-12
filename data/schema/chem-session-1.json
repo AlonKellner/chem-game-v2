@@ -899,6 +899,67 @@
         },
         {
           "type": "object",
+          "description": "load",
+          "properties": {
+            "do": {
+              "const": "load"
+            },
+            "note": {
+              "description": "printed before it runs",
+              "type": "string"
+            },
+            "rack": {
+              "description": "the rack",
+              "type": "string"
+            },
+            "item": {
+              "description": "the vessel stood in it",
+              "type": "string"
+            },
+            "place": {
+              "description": "its place, from 1 (none: the first free one)",
+              "type": "integer"
+            }
+          },
+          "required": [
+            "do",
+            "rack",
+            "item"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "description": "unload",
+          "properties": {
+            "do": {
+              "const": "unload"
+            },
+            "note": {
+              "description": "printed before it runs",
+              "type": "string"
+            },
+            "rack": {
+              "description": "the rack",
+              "type": "string"
+            },
+            "place": {
+              "description": "the place whose vessel is set beside it, from 1",
+              "type": "integer"
+            },
+            "item": {
+              "description": "or the vessel",
+              "type": "string"
+            }
+          },
+          "required": [
+            "do",
+            "rack"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
           "description": "tune",
           "properties": {
             "do": {

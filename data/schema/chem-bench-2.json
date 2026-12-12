@@ -1041,6 +1041,46 @@
             "id"
           ],
           "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "description": "a test-tube rack",
+          "properties": {
+            "kind": {
+              "const": "rack"
+            },
+            "id": {
+              "description": "its name, unique among the items and goals, and among the supplies (Stage 220: an item may bear a supply's, as the first copy taken out of it does)",
+              "type": "string"
+            },
+            "at": {
+              "description": "the square [column, row] it stands on; none: a supply (Stage 61)",
+              "type": "array",
+              "items": {
+                "type": "integer"
+              },
+              "minItems": 2,
+              "maxItems": 2
+            },
+            "size": {
+              "description": "its footprint [columns, rows] (chem-bench/2)",
+              "type": "array",
+              "items": {
+                "type": "integer"
+              },
+              "minItems": 2,
+              "maxItems": 2
+            },
+            "knobs": {
+              "description": "(Stage 269, §13.19) its own knobs, over its bench's",
+              "$ref": "#/$defs/knobs"
+            }
+          },
+          "required": [
+            "kind",
+            "id"
+          ],
+          "additionalProperties": false
         }
       ]
     },
@@ -1989,6 +2029,59 @@
           "required": [
             "do",
             "spectrophotometer"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "description": "load",
+          "properties": {
+            "do": {
+              "const": "load"
+            },
+            "rack": {
+              "description": "the rack",
+              "type": "string"
+            },
+            "item": {
+              "description": "the vessel stood in it",
+              "type": "string"
+            },
+            "place": {
+              "description": "its place, from 1 (none: the first free one)",
+              "type": "integer"
+            }
+          },
+          "required": [
+            "do",
+            "rack",
+            "item"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "description": "unload",
+          "properties": {
+            "do": {
+              "const": "unload"
+            },
+            "rack": {
+              "description": "the rack",
+              "type": "string"
+            },
+            "place": {
+              "description": "the place whose vessel is set beside it, from 1",
+              "type": "integer"
+            },
+            "item": {
+              "description": "or the vessel",
+              "type": "string"
+            }
+          },
+          "required": [
+            "do",
+            "rack"
           ],
           "additionalProperties": false
         },

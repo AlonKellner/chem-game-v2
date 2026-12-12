@@ -87,6 +87,10 @@ struct ItemView {
 	int w = 1, h = 1; // its footprint, in squares
 	int on = -1; // index of the vessel whose mouth it is on
 	int under = -1; // a burner, a balance (Stage 50): index of the vessel over it
+	// (Stage 423, GAME_SPEC §13 rack) what holds it (index; -1: nothing) and at which of its places (from 1); a holder's
+	// places, each what it holds there (index; -1: none)
+	int held_by = -1, held_at = 0;
+	std::vector<int> places;
 	int holds = -1; // a vessel: index of what is on its mouth
 	int drains_to = -1; // a vessel: index of what stands under its outlet
 	// pouring (GAME_SPEC §13, Stage 27): the vessel it pours into (index; -1: none), held or upside down with a

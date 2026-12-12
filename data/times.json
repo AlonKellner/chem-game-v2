@@ -8,12 +8,12 @@
 			"minutes": 7
 		},
 		"alum": {
-			"screen_s": 1774.7,
+			"screen_s": 1768.5,
 			"reading_s": 395.5,
 			"minutes": 36
 		},
 		"ammine": {
-			"screen_s": 589.7,
+			"screen_s": 584.7,
 			"reading_s": 588.0,
 			"minutes": 20
 		},
@@ -78,7 +78,7 @@
 			"minutes": 5
 		},
 		"charles": {
-			"screen_s": 109.7,
+			"screen_s": 105.9,
 			"reading_s": 121.5,
 			"minutes": 4
 		},
@@ -343,7 +343,7 @@
 			"minutes": 4
 		},
 		"thermometer": {
-			"screen_s": 124.7,
+			"screen_s": 119.7,
 			"reading_s": 121.0,
 			"minutes": 4
 		},

@@ -63,6 +63,8 @@ struct KindDef {
 	void (*release)(Lab::Impl &m, Item &x) = nullptr;
 	// (Stage 241) the cabinet's tab it is shown in besides "all" (lab/themes.hpp's key); none: its matter's
 	const char *theme = nullptr;
+	// (Stage 423, GAME_SPEC §13 rack) the vessels it holds, one a square along its foot from its left (`load`); 0: none
+	int places = 0;
 };
 
 // a kind's entry, by the kind or by its name; none for a kind not yet written as components
@@ -72,6 +74,10 @@ const KindDef *kind_def(std::string_view name);
 std::span<const KindDef> kind_defs();
 // (Stage 184) the kind whose entry takes a command (its `commands`); none: no kind's
 const KindDef *kind_taking(std::string_view command);
+
+// (Stage 423, GAME_SPEC §13 rack) a holder's places, each what it holds there (an item's index; -1: none): of a kind with
+// no places, none
+std::vector<int> places_of(const Lab::Impl &m, const Item &x);
 
 // a rod: a kind whose entry says it stands in a vessel as a terminal of its own (an electrode)
 inline bool is_rod(const Item &x) {

@@ -2046,6 +2046,27 @@ Violations check_Z1(const SpeciesTable &, const StepTrace &trace) {
 		owed[static_cast<size_t>(x.cell.index)] += x.weight;
 		any = any || x.weight != 0;
 	}
+	// (Stage 426) and a column's weight: its potential energy as its process began less as it ended, to a quantum,
+	// shared among its cells, each share the way the whole goes
+	for (size_t r = 0; r < trace.weighed.size(); ++r) {
+		const Weighed &x = trace.weighed[r];
+		const double weight = (x.before - x.after) / JOULE_PER_QUANTUM;
+		int64_t sum = 0;
+		bool wrong = x.cells.size() != x.shares.size() || !std::isfinite(weight);
+		for (size_t j = 0; !wrong && j < x.cells.size(); ++j) {
+			if (!cell_in(trace, x.cells[j]) || (x.shares[j] != 0 && (x.shares[j] > 0) != (x.weight > 0))) {
+				wrong = true;
+				break;
+			}
+			owed[static_cast<size_t>(x.cells[j].index)] += x.shares[j];
+			sum += x.shares[j];
+		}
+		if ((wrong || sum != x.weight || std::fabs(static_cast<double>(x.weight) - weight) > 0.5 + 1e-9 * std::fabs(weight)) && out.size() < MAX_MESSAGES) {
+			out.push_back(words("Z1: step %lld: column %lld is given %.9g quanta by gravity, its shares %.9g, its potential energy's fall %.9g", static_cast<long long>(trace.step),
+					static_cast<long long>(r), static_cast<double>(x.weight), static_cast<double>(sum), weight));
+		}
+		any = any || x.weight != 0;
+	}
 	for (size_t c = 0; any && c < along.size() && out.size() < MAX_MESSAGES; ++c) {
 		if (along[c] != owed[c]) {
 			out.push_back(text("Z1: step %lld: a cell took %lld quanta from gravity, its crossings' falls come to %lld", static_cast<long long>(trace.step), static_cast<long long>(along[c]),

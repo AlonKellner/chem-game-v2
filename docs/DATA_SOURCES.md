@@ -1453,6 +1453,14 @@ Phenolphthalein, bromothymol blue and methyl red, and phthalic acid (KHP's). Rea
 | A test tube (`data/glassware.json`, `test_tube`) | 16 × 150 mm, 18 mL, 1.8 mm wall, a round floor | ISO 4142, a heavy-wall tube: PYREX 1624/12M (DWK's listing: "conforms to ISO 4142", 16 x 150 mm, 18 mL, 1.8 mm wall) | `glassware: a test tube is ISO 4142's, its round floor its own radius (Stage 71)` | medium (a maker's listing) |
 | Ice seen (`data/optics/media.json`, `ice`) | the visible: a diffuse reflectance of 0.9, flat; the long wave: a grey emissivity of 0.97 | Warren and Brandt, *J. Geophys. Res.* 113, D14220 (2008), "Optical constants of ice from the ultraviolet to the microwave: a revised compilation", its table (atmos.uw.edu/ice_optical_constants/IOP_2008_ASCIItable.dat; n 1.3110, k 2.29e-9 at 550 nm): over 8–14 µm the normal emissivity 1 − R from its 32 rows, 0.970 on average (0.94 to 0.99). The visible: Grenfell, Warren and Mullen, *J. Geophys. Res.* 99(D9), 18669 (1994): fine snow's albedo 0.96–0.98 across the UV and visible, nearly independent of grain size; crushed ice's set a little under it (**calibrated**). A clear piece in water is nearly invisible (n 1.31 against 1.33); the pass draws ice as a powder, white | (the optical tests' scenes) | medium (the long wave); calibrated (the visible) |
 
+
+## Holders (Stage 423)
+
+| Value | Used | Source | Test | Confidence |
+|---|---|---|---|---|
+| Centrifuge tubes (`data/glassware.json`, `centrifuge_tube`) | 15 mL: 17 × 134 mm; 50 mL: 29 × 147 mm; conical, glass, a screw cap | The makers' listings, read 2026-12-12: Corning's PYREX 8082-15 ("PYREX 8082-15": 15 mL conical centrifuge tube with white graduations and a screw cap, O.D. 17, length 134 mm approx., a phenolic 15-415 cap, graduated from the tip in 0.1 mL); Kimble's KIMAX 0553832C (Fisher Scientific's listing: 50 mL conical, graduated, a 24-410 screw cap, 29 mm × 147 mm, max RCF 2980). Their wall, cone and tip are not listed: design | `glassware: a centrifuge tube is its maker's, a cone from a round tip to its bore, its brim over its nominal volume (Stage 423)` | medium (a maker's listing); design (wall, cone, tip) |
+| A test-tube rack (`data/instruments.json`, `rack`) | six places, holes to 30 mm, 68 mm tall, 3 mm wire | design (a stainless wire rack that takes a 50 mL centrifuge tube) | `rack: a tube loaded stands at its place, goes with the rack and lets go off it (Stage 423)` | design |
+
 ## The gas syringe (Stage 79)
 
 `docs/TDD_79_SYRINGE.md`; GAME_SPEC §6 (Pistons), §13. Fetched 2026-11-27.
