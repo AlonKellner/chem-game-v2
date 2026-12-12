@@ -71,6 +71,25 @@ TEST_CASE("measured: a vertical wall's natural convection is Churchill and Chu's
 	CHECK(between.k / (0.5 * (0.0264 + 0.0300)) == doctest::Approx(1.0).epsilon(1e-12));
 }
 
+TEST_CASE("measured: a face's mass-transfer coefficient is its heat coefficient's by Chilton and Colburn's analogy (Lienhard eq. 11.73): Example 11.13's wet bulb at 15 C in dry air, 43.9 C dry (Stage 425)") {
+	// Lienhard and Lienhard, A Heat Transfer Textbook, 6th ed. (v6.00, 2024), §11.7, eq. 11.73: h / (g_m c_p) = Le^(2/3)
+	// (Chilton and Colburn 1934). Example 11.13 (p. 668): a wet bulb at 15 C, air of 0 % relative humidity, cp,air 1006
+	// J/kg K, hfg 2.466 MJ/kg, Le 0.847 (air and water), m_s 0.01054; the bulb's balance g_m (m_s - m_e) hfg = h (Te -
+	// Twb) gives Te - 15 = 28.86 K, Te = 43.9 C. The air's density cancels: any.
+	const double rho = 1.2, cp = 1006.0, lewis = 0.847, hfg = 2.466e6, ms = 0.01054;
+	for (const double h : { 2.0, 10.0, 50.0 }) {
+		const double g_m = rho * lab::walls::mass_coefficient(h, rho * cp, lewis); // kg/m^2 s
+		const double rise = g_m * ms * hfg / h;
+		CAPTURE(h);
+		CHECK(rise == doctest::Approx(28.86).scale(0.0).epsilon(5e-4));
+		CHECK(15.0 + rise == doctest::Approx(43.9).scale(0.0).epsilon(1e-3));
+	}
+	// in air at a temperature (Table A.6's), for a vapour of a diffusion coefficient: rho c_p = k / alpha, Le = alpha / D
+	const lab::walls::Air a = lab::walls::air_at(300.0);
+	CHECK(lab::walls::mass_coefficient_in_air(10.0, 300.0, 8.1e-6) == doctest::Approx(10.0 * a.alpha / a.k / std::pow(a.alpha / 8.1e-6, 2.0 / 3.0)).scale(0.0).epsilon(1e-12));
+	CHECK(lab::walls::mass_coefficient_in_air(10.0, 300.0, 0.0) == 0.0);
+}
+
 TEST_CASE("measured: a vessel's glass conducts at SCHOTT DURAN's 1.2 W/m K (Stage 53)") {
 	// SCHOTT, DURAN borosilicate glass 3.3, technical data: thermal conductivity at 90 C, 1.2 W/(m K)
 	const chem::SpeciesTable &table = chem::builtin_species();

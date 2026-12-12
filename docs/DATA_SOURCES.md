@@ -3586,3 +3586,26 @@ taken: the bands' heads at 295 K. Confidence: high (±12 %, theirs).
 
 **The crystals' look (calibrated).** Grey-black with a violet metallic sheen: a diffuse reflectance of 0.05 with bands
 of 0.04 at 420 nm and 0.02 at 720 nm (`media.json`), the user's eye to judge.
+
+## A vapour deposits on a cold wall (Stage 425)
+
+What crosses a wall's face to a gas, by the heat that face passes (GAME_SPEC §11 "Deposits";
+`docs/TDD_425_COLD_DEPOSITS.md`). Read 2026-12-12.
+
+**The analogy (measured, a textbook's law).** Lienhard and Lienhard, *A Heat Transfer Textbook* 6.00 (2024,
+ahtt.mit.edu), §11.6 and §11.7: at low rates of mass transfer a heat convection's solution is the mass convection's,
+Nu to Sh and Pr to Sc (eqs. 11.67–11.69, Table 11.2), and the two coefficients of one face are tied by the gas alone,
+`h / (g_m c_p) = Le^(2/3)` (eq. 11.73, p. 667; Chilton and Colburn 1934, as a Reynolds–Colburn analogy), `Le = α / D`.
+So `h_m = g_m / ρ = h / (ρ c_p Le^(2/3))`, with `ρ c_p = k / α` from air's Table A.6 (Stage 53's) and `D` the
+vapour's (iodine's, Stage 382's: 0.08 cm²/s at 25 °C, Le about 2.7 there). `h` is the face's own coefficient as the
+walls have it (Churchill and Chu on a ring's dry span, a dry floor's). The gate: Example 11.13 (p. 668), a wet bulb at
+15 °C in dry air, `c_p` 1006 J/(kg K), `h_fg` 2.466 MJ/kg, Le 0.847, `m_s` 0.01054: `T_e − T_wb = h_fg m_s / (c_p
+Le^(2/3))` = 28.86 K, the dry bulb 43.9 °C (`test_walls.cpp`, "measured: a face's mass-transfer coefficient").
+Lienhard's note on natural convection (p. 661): the analogy with a density-based Rayleigh number holds for Lewis
+numbers near one; iodine in air's 2.7 is not, and the face's flow is the one its heat drives (the vapour's own weight,
+at a few hundred pascals, a few per cent of the air's density, is left out: design). Confidence: the law high; for
+iodine in air, at natural convection, ±30 %.
+
+**Bare glass (design).** It takes the first molecule: no barrier to nucleating on glass (iodine deposits on glass at a
+small supersaturation; no measured barrier read). A deposit's resistance to the wall's heat is left out (iodine's
+0.45 W/(m K) through a tenth of a millimetre is some 0.2 % of a glass wall's). `data/simplifications.json`.
