@@ -18,60 +18,60 @@
 			}
 		},
 		"alum": {
-			"all_steps": 27149,
+			"all_steps": 26941,
 			"most_steps": 2397,
-			"samples": 323,
+			"samples": 330,
 			"worst": 2.2,
 			"x100": {
-				"all_steps": 19700,
+				"all_steps": 14901,
 				"most_steps": 2397,
-				"samples": 323,
-				"worst": 2.3
+				"samples": 330,
+				"worst": 2.2
 			},
 			"parts": [
 				{
-					"all_steps": 11500,
+					"all_steps": 11424,
 					"most_steps": 2397,
-					"samples": 87,
+					"samples": 91,
 					"x100": {
-						"all_steps": 7920,
+						"all_steps": 7629,
 						"most_steps": 2397,
-						"samples": 87
+						"samples": 91
 					},
-					"points": "02eaf323d05d2d9a8c903bec658c95634327"
+					"points": "8580d4baf680e4e881a523f7560d059e759a"
 				},
 				{
-					"all_steps": 4634,
-					"most_steps": 413,
-					"samples": 69,
+					"all_steps": 4997,
+					"most_steps": 457,
+					"samples": 75,
 					"x100": {
-						"all_steps": 3210,
-						"most_steps": 343,
-						"samples": 69
+						"all_steps": 2509,
+						"most_steps": 461,
+						"samples": 75
 					},
-					"points": "02eaf323d05d2d9a8c903bec658c95634327"
+					"points": "8580d4baf680e4e881a523f7560d059e759a"
 				},
 				{
-					"all_steps": 4020,
+					"all_steps": 4320,
 					"most_steps": 60,
-					"samples": 67,
+					"samples": 72,
 					"x100": {
-						"all_steps": 4286,
-						"most_steps": 74,
-						"samples": 67
+						"all_steps": 2373,
+						"most_steps": 39,
+						"samples": 72
 					},
-					"points": "02eaf323d05d2d9a8c903bec658c95634327"
+					"points": "8580d4baf680e4e881a523f7560d059e759a"
 				},
 				{
-					"all_steps": 6935,
-					"most_steps": 397,
-					"samples": 99,
+					"all_steps": 6449,
+					"most_steps": 394,
+					"samples": 91,
 					"x100": {
-						"all_steps": 4245,
-						"most_steps": 443,
-						"samples": 99
+						"all_steps": 2755,
+						"most_steps": 440,
+						"samples": 91
 					},
-					"points": "02eaf323d05d2d9a8c903bec658c95634327"
+					"points": "8580d4baf680e4e881a523f7560d059e759a"
 				}
 			]
 		},
@@ -823,12 +823,12 @@
 			"all_steps": 491,
 			"most_steps": 120,
 			"samples": 6,
-			"worst": 48.8,
+			"worst": 54.9,
 			"x100": {
 				"all_steps": 317,
 				"most_steps": 118,
 				"samples": 6,
-				"worst": 62.0
+				"worst": 63.1
 			}
 		},
 		"titration": {
