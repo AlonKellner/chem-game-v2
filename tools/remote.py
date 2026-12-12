@@ -11,7 +11,11 @@ machine nothing: a person (or a session) goes on working, or waits in the backgr
                   [--tc F | --ltc F] [--lsf FILE] [--sparse N] [--shards N] [--no-wait]
       ctest's entries (the area's, or RE's), every one run (no result cache), at every sample (LAB_SPARSE=1, as
       `make check`) unless --sparse (--entries: the entries a file names, a line each: `make quick`'s rest,
-      tools/gate_cache.py --local); or one doctest filter in chem_tests (--tc) or lab_tests (--ltc, --lsf)
+      tools/gate_cache.py --local); or one doctest filter in chem_tests (--tc) or lab_tests (--ltc, --lsf).
+      (Stage 417) With no filter (no RE, entries, TC, LTC, LSF, sparse, sanitizers; an area at most), the branch's
+      own commit gate on its pushed tip is waited for and said, and nothing more is run: CI's gate on every push runs
+      the fast tier and the long entries the change reaches, on its merge with main, from the passes before it.
+      REMOTE_THOROUGH=1 (make THOROUGH=1): the run as before, every entry at every sample, no cache.
   remote.py cmd [--os auto|linux] [--build TARGET,...|all|none] [--items "A B ..."|@experiments|@surveyed|@sessions]
                 [--shards N] [--no-wait] -- COMMAND...
       COMMAND (bash, at the repository's root, after the build) once for each item, the items spread over the shards:
@@ -331,6 +335,69 @@ def local_listing():
         return json.loads(done.stdout) if done.returncode == 0 else None
     except ValueError:
         return None
+
+
+# (Stage 417, docs/TDD_417_REMOTE_CHECK_IS_THE_GATE.md) an unfiltered check is the branch's own gate: in 48 hours to
+# 12-12 such checks ran 8 times, 26.2 runner-hours (20.9 of them failed or cancelled; one 853 runner-minutes), each every
+# entry at every sample with no cache, while the branch's commit gate on every push ran what its change reaches
+THOROUGH = os.environ.get("REMOTE_THOROUGH", "0")
+GATE_BACK = 10      # how far back the branch's first parent is looked through for a gated commit (a documents' push runs none)
+GATE_POLL_S = 30
+
+
+def unfiltered(o):
+    """(Stage 417) A check that names nothing but an area: every entry, the branch gate's own question."""
+    return not any(o.get(k) for k in ("regex", "entries", "tc", "ltc", "lsf", "asan", "sparse"))
+
+
+def branch_gate(no_wait=False, git_=None, result=None, failures=None, sleep=time.sleep, most=None, say=print):
+    """(Stage 417) The branch's commit gate on its pushed tip (or the newest of its first parent's last GATE_BACK
+    commits that one ran on), waited for: 0 passed, 1 failed, 2 nothing to wait for (an uncommitted edit, an unpushed
+    commit: said what to do), 3 GitHub not reached."""
+    git_ = git_ or (lambda *a: subprocess.run(["git", "-C", ROOT, *a], capture_output=True, text=True))
+    result = result or (lambda sha: ci.result(sha, ci.STAGE))
+    failures = failures or (lambda url: ci.run_failures(ci.run_id_of(url)))
+    most = float(os.environ.get("REMOTE_WAIT_S", "10800")) if most is None else most
+    dirty = git_("status", "--porcelain", "--", *SOURCE_DIRS).stdout.strip()
+    branch = git_("rev-parse", "--abbrev-ref", "HEAD").stdout.strip()
+    head = git_("rev-parse", "HEAD").stdout.strip()
+    said = "remote: a check of every entry is the branch's own gate (CI's, on every push: the fast tier and the long " \
+           "entries the change reaches, on its merge with main); THOROUGH=1: every entry at every sample, no cache"
+    say(said)
+    if dirty:
+        say("remote: the worktree has edits not committed: commit and push them, and the push's gate runs on them "
+            "(or name what to check: RE=, LTC=, TC=)")
+        return 2
+    if git_("merge-base", "--is-ancestor", head, f"origin/{branch}").returncode != 0:
+        say(f"remote: {head[:9]} is not on origin/{branch}: push the branch, and its gate runs; then this waits for it")
+        return 2
+    for sha in git_("rev-list", "--first-parent", f"--max-count={GATE_BACK}", head).stdout.split():
+        state, url = result(sha)
+        if state not in ("none", "cancelled"):
+            break
+    else:
+        say(f"remote: no gate on {head[:9]} or the {GATE_BACK - 1} commits before it: push again, or THOROUGH=1")
+        return 2
+    end = time.time() + most
+    while state in ("queued", "running") and not no_wait and time.time() < end:
+        sleep(GATE_POLL_S)
+        state, url = result(sha)
+    say(f"remote: the branch's gate on {sha[:9]}" + (f" ({head[:9]}'s newest gated)" if sha != head else "")
+        + f": {state} {url}")
+    if state == "offline":
+        return 3
+    if state == "failed":
+        try:
+            got = failures(url)
+            names = sorted({n for v in got.get("entries", {}).values() for n in v})
+            if names:
+                say(f"remote: failed: {', '.join(names[:12])}" + (", ..." if len(names) > 12 else ""))
+            for w in got.get("why", [])[:6]:
+                say(f"remote: {w}")
+        except (ci.Offline, OSError, ValueError, KeyError) as e:
+            say(f"remote: its failures not read ({e})")
+        return 1
+    return 0 if state == "ok" else (0 if no_wait else 1)
 
 
 def submit(request, wait_after=True):
@@ -736,6 +803,42 @@ def runner_collect(d):
 
 # ---------------------------------------------------------------- the self-test (ctest remote_self_test)
 
+def self_test_417():
+    """(Stage 417) An unfiltered check is the branch's gate: waited for and said; nothing to wait for, said."""
+    assert unfiltered({}) and unfiltered({"area": "lab", "shards": 4}) and unfiltered({"os": "auto", "no_wait": True})
+    for k in ("regex", "entries", "tc", "ltc", "lsf", "asan", "sparse"):
+        assert not unfiltered({k: 1}), k
+
+    def fake_git(dirty="", pushed=True, parents=("h", "p1", "p2")):
+        def g(*a):
+            out, rc = "", 0
+            if a[0] == "status":
+                out = dirty
+            elif a[0] == "rev-parse":
+                out = "stage-9" if "--abbrev-ref" in a else "h"
+            elif a[0] == "merge-base":
+                rc = 0 if pushed else 1
+            elif a[0] == "rev-list":
+                out = "\n".join(parents)
+            return subprocess.CompletedProcess(a, rc, out, "")
+        return g
+    said = []
+    run = lambda states, **kw: branch_gate(git_=kw.pop("git_", fake_git()), result=lambda sha: states[sha].pop(0)
+                                           if isinstance(states[sha], list) else states[sha],
+                                           failures=lambda url: {"entries": {"core": ["x.1"]}, "why": []},
+                                           sleep=lambda s: None, most=60, say=said.append, **kw)
+    assert run({"h": [("queued", "u"), ("running", "u"), ("ok", "u")]}) == 0
+    assert run({"h": ("failed", "u")}) == 1 and any("x.1" in t for t in said)
+    # a documents' push ran no gate: its newest gated ancestor's
+    said.clear()
+    assert run({"h": ("none", ""), "p1": ("ok", "u1")}) == 0 and any("p1" in t and "newest gated" in t for t in said)
+    assert run({"h": ("none", ""), "p1": ("cancelled", ""), "p2": ("none", "")}) == 2
+    assert run({}, git_=fake_git(dirty=" M native/x.cpp")) == 2   # an edit not committed
+    assert run({}, git_=fake_git(pushed=False)) == 2              # a commit not pushed
+    assert run({"h": [("running", "u")] * 9}, no_wait=True) == 0  # not waited for: said
+    assert run({"h": ("offline", "")}) == 3
+
+
 def self_test():
     # (Stage 378) a train's gate under way: a few shards at a time; none, or not to be asked: all
     with contextlib.redirect_stdout(io.StringIO()):
@@ -747,6 +850,7 @@ def self_test():
         def refused():
             raise RuntimeError("HTTP 502")
         assert parallel_now(8, refused, none) == 8 and parallel_now(8, lambda: True, refused) == 8
+    self_test_417()
     pats = ["demo_record", r"lab_tests\.state\."]
     def t(name, setup=None, required=None):
         props = ([{"name": "FIXTURES_SETUP", "value": [setup]}] if setup else []) + \
@@ -899,6 +1003,8 @@ def main(argv):
                 raise SystemExit(f"remote: no area {o['area']} ({', '.join(AREAS)})")
             what = "check " + " ".join(f"{k}={v}" for k, v in o.items() if k not in ("no_wait", "regex" if o.get("entries_count") else "")
                                        and v not in (None, ""))
+            if unfiltered(o) and THOROUGH != "1":
+                return branch_gate(no_wait=bool(o.get("no_wait")))
             req = {"version": 1, "kind": "check", "what": what.strip(), **{k: v for k, v in o.items() if k != "no_wait"}}
             return submit(req, not o.get("no_wait"))
         if cmd == "cmd":
