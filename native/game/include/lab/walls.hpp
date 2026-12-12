@@ -59,6 +59,9 @@ double into_water(double height_m, double wall_k, double fluid_k, const chem::Ce
 // within the layer (water's density at its most, about 4 C) the lesser side's span besides: the layer's whole span,
 // nought only where its temperatures meet (no cusp where the film's beta is nought)
 double layer_drive(double wall_k, double fluid_k, double film_beta, const chem::CellState *liquid = nullptr, const chem::SpeciesTable *table = nullptr);
+// (Stage 411) the lesser side's span where a layer's expansion turns within it (water's densest); nought where its ends
+// expand alike, so a wall's Rayleigh number elsewhere is Boussinesq's to the bit
+double densest_span(double wall_k, double fluid_k, const chem::CellState *liquid = nullptr, const chem::SpeciesTable *table = nullptr);
 // (Stage 411) the highest temperature (K) below which some liquid's expansion turns sign in its rows; 0: none does
 double expansion_turns_k(const chem::SpeciesTable &table);
 double into_air(double height_m, double wall_k, double fluid_k);

@@ -347,6 +347,11 @@ TEST_CASE("walls: a liquid's layer is driven by its density's span across it, Bo
 	for (const auto &[wall, fluid] : std::vector<std::pair<double, double>>{ { 333.15, 293.15 }, { 293.15, 343.15 }, { 274.0, 273.5 }, { 300.0, 300.0 } }) {
 		const double film = chem::solvent_at(chem::builtin_species(), 0.5 * (wall + fluid)).beta;
 		CHECK(lab::walls::layer_drive(wall, fluid, film) == std::fabs(film) * std::fabs(wall - fluid));
+		CHECK(lab::walls::densest_span(wall, fluid) == 0.0);
+		// and the wall's convection is the one before Stage 411, bit for bit (its Rayleigh number taken in the same order)
+		const chem::SolventPoint w = chem::solvent_at(chem::builtin_species(), 0.5 * (wall + fluid));
+		const double h = 0.05, ra = 9.80665 * std::fabs(w.beta) * std::fabs(wall - fluid) * h * h * h / (w.nu * w.alpha);
+		CHECK(lab::walls::into_water(h, wall, fluid) == lab::walls::nusselt(ra, w.pr) * w.k / h);
 	}
 	// across water's densest (its expansion turns between 2 and 7 C in its rows): never nought while its ends differ,
 	// and continuous: a wall swept from 0.5 to 14 C over water at 0 C in 1e-4 K moves it by a bounded slope, no cusp
