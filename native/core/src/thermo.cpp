@@ -3088,7 +3088,7 @@ double saturation_fraction(const SpeciesTable &table, std::span<const Term> term
 		}
 		const SpeciesDef &def = table.species(t.species);
 		standard -= static_cast<double>(t.nu) * (def.hf + def.cp * (temperature - T0) - temperature * (def.s0 + def.cp * ln_t));
-		standard -= static_cast<double>(t.nu) * potential_over(table, def, temperature, over);
+		standard -= static_cast<double>(t.nu) * potential_over(table, def, temperature, over, 0.0); // (Stage 427) a pure phase: no volume of mixing
 	}
 	// (the gas's activity its fraction times the pressure over the standard's: at the fraction where the affinity is nought)
 	return chem::exp(std::min(standard / (GAS_CONSTANT * temperature), 700.0)) / ratio;
