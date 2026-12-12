@@ -603,6 +603,12 @@ struct Frames final : OpticsFramesCore {
 				kept_slot = -1;
 				if (q.relay >= 0) {
 					// a sensor's display: its record's step (Stage 46), what it asks for added to the pixel's
+					if (f.fresh && by_rays) {
+						// (Stage 430) on the GPU a beamed display's record is stepped by a pass of its own after the beams'
+						// (the relay pass): an invocation, its globals as declared, its own look at the pixel
+						globals_fresh();
+						at(x, y);
+					}
 					relay_now = states_[i].relay.data();
 					relay_slot = 0;
 					st.aux.z = st.aux.z + relay_step(q, vec2(x + 0.5, y + 0.5), f.number);
