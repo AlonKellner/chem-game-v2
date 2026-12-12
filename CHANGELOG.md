@@ -12,7 +12,8 @@
   outside in the other's. The view lists each ring's deposit and its wall's row; a save keeps an edge's deposit.
 - Drawn: a ring's crystals as a print of needles each its own width, on the glass's side whose gas left them, each
   grown from nothing as the coat grows (`print::deposit`; the print's block takes each stroke's half,
-  `OpticsPrint::own`; a print as before draws the same bits in double). `iodine_deposit` the crystals' surface.
+  `OpticsPrint::own`; a print as before draws the same bits in double), each piece's own (its id's seed, the user's
+  call at the look). `iodine_deposit` the crystals' surface; their sheen is a later stage (T-LIQ-18).
 - The experiment "Iodine on a cold finger" (`data/benches/cold_finger.json`): a warm beaker of iodine over a gentle
   burner, a test tube of ice water stood in it.
 - Behaviour moves only where iodine is: its digests and records (TDD §5).

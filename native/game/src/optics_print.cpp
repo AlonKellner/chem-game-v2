@@ -101,9 +101,9 @@ std::vector<Stroke> strokes(const glass::Vessel &g, double scale) {
 }
 
 namespace {
-// a site's numbers in [0, 1): the ring's and the site's index hashed (splitmix64), `n` the number asked for
-double unit(uint64_t ring, uint64_t site, uint64_t n) {
-	uint64_t z = (ring * 0x9E3779B97F4A7C15ull) ^ (site * 0xBF58476D1CE4E5B9ull) ^ (n * 0x94D049BB133111EBull);
+// a site's numbers in [0, 1): its piece's seed, the ring's and the site's index hashed (splitmix64), `n` the number asked for
+double unit(uint64_t seed, uint64_t ring, uint64_t site, uint64_t n) {
+	uint64_t z = seed ^ (ring * 0x9E3779B97F4A7C15ull) ^ (site * 0xBF58476D1CE4E5B9ull) ^ (n * 0x94D049BB133111EBull);
 	z += 0x9E3779B97F4A7C15ull;
 	z = (z ^ (z >> 30)) * 0xBF58476D1CE4E5B9ull;
 	z = (z ^ (z >> 27)) * 0x94D049BB133111EBull;
@@ -112,7 +112,15 @@ double unit(uint64_t ring, uint64_t site, uint64_t n) {
 }
 } // namespace
 
-std::vector<Stroke> deposit(const glass::Vessel &g, const std::vector<walls::Ring> &rings, const std::vector<Coat> &coats) {
+uint64_t seed_of(std::string_view id) {
+	uint64_t h = 14695981039346656037ull;
+	for (const char c : id) {
+		h = (h ^ static_cast<unsigned char>(c)) * 1099511628211ull;
+	}
+	return h;
+}
+
+std::vector<Stroke> deposit(const glass::Vessel &g, const std::vector<walls::Ring> &rings, const std::vector<Coat> &coats, uint64_t seed) {
 	std::vector<Stroke> out;
 	for (const Coat &c : coats) {
 		if (c.ring >= rings.size() || !(c.cm3 > 0.0)) {
@@ -129,19 +137,19 @@ std::vector<Stroke> deposit(const glass::Vessel &g, const std::vector<walls::Rin
 		// own slice of the ring's height (no slice of the height holds more than its share)
 		const size_t n = static_cast<size_t>(std::ceil(std::min(SITES_CM2 * wide, SITES_CM) * tall));
 		for (size_t j = 0; j < n; ++j) {
-			const double s = (1.0 - GROWN) * unit(c.ring, j, 0); // its share to come at: each full grown at a share of 1
+			const double s = (1.0 - GROWN) * unit(seed, c.ring, j, 0); // its share to come at: each full grown at a share of 1
 			if (s >= share) {
 				continue;
 			}
-			const double y = from + (static_cast<double>(j) + unit(c.ring, j, 1)) / static_cast<double>(n) * tall;
+			const double y = from + (static_cast<double>(j) + unit(seed, c.ring, j, 1)) / static_cast<double>(n) * tall;
 			const double rad = radius(y);
 			if (!(rad > 0.0)) {
 				continue;
 			}
 			// where on the half facing the eye (a place round the arc, seen foreshortened), its needle's way; it grows from
 			// nothing, as long and as wide as the share past its own
-			const double x = rad * chem::portable::sin((unit(c.ring, j, 2) - 0.5) * M_PI);
-			const double way = unit(c.ring, j, 3) * M_PI;
+			const double x = rad * chem::portable::sin((unit(seed, c.ring, j, 2) - 0.5) * M_PI);
+			const double way = unit(seed, c.ring, j, 3) * M_PI;
 			const double grown = std::min(1.0, (share - s) / GROWN);
 			const double dx = 0.5 * NEEDLE_CM * grown * chem::portable::cos(way), dy = 0.5 * NEEDLE_CM * grown * chem::portable::sin(way);
 			out.push_back(Stroke{ std::clamp(x - dx, -rad, rad), y - dy, std::clamp(x + dx, -rad, rad), y + dy, NEEDLE_HALF_CM * grown });

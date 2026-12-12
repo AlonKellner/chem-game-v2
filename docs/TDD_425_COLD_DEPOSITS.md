@@ -62,8 +62,12 @@ in its solid's surface `<solid>_deposit` (`data/optics/media.json`: `iodine_depo
 `print::deposit` (`lab/optics_print.hpp`) makes them:
 
 - **Sites fixed on each ring**: as many as 100 a cm^2 of its face as seen, at most 200 a cm of its height, each in
-  its own slice of the ring's height, across its arc as the eye sees it (foreshortened), its needle's way a hash of
-  the ring and the site. Fixed by the glass alone: a growing coat moves none.
+  its own slice of the ring's height, across its arc as the eye sees it (foreshortened), its needle's way a hash
+  (splitmix64) of its piece, the ring and the site. Fixed by the glass and the piece alone: a growing coat moves none.
+- **Each piece's own** (the user, at the look, 2026-12-12: "add the item id to the hash"): the hash takes the piece's
+  seed, its id's FNV-1a (`print::seed_of`: fixed on every platform, `std::hash`'s is not), so two tubes alike and alike
+  coated are not crystal for crystal alike; the same piece draws the same crystals, bit for bit, at every frame, speed
+  and replay (nothing of the pattern is state: it is a function of the rings' amounts, the glass and the id, all saved).
 - **Grown from nothing (decision 6)**: a ring's share covered is `1 - exp(-V / (A 0.005 cm))` (iodine's crystals some
   50 um: 1.7 mg/cm^2, the tube's after 90 s, covers some 7 % of the glass, as crystals that size would). A site whose hash
   (in [0, 0.8)) is under it shows, its needle growing from nothing to 0.25 cm long and 0.015 cm half wide as the share
@@ -106,7 +110,21 @@ would have kept the beaker at its temperature): the burner instead.
 - **The flat drawing** (no compute) draws each crystal a line no thinner than a pixel: a coat comes there a pixel at a
   time.
 
+## The user's look (2026-12-12)
+
+"It looks alright. The flakes are very dark, they look almost black, is that expected?" Yes: iodine's 0.05 reflectance
+(the powder's, Stage 382) is a violet-black; what a real crystal shows besides is its glint, its faces' mirror, which
+a print's diffuse surface has not (Next: the crystals' sheen). Asked how the pattern is made, whether it is
+deterministic, frame independent, memory efficient and replays: as §3. Their call: the item id in the hash, then land,
+and the sheen a stage of its own.
+
 ## Next
+
+- **A crystal's sheen** (the user, 2026-12-12: "document the sheen stage"): a deposit's crystals glint, each face a small
+  mirror whose way is its needle's hash: the room's light and the lamps' sent to the eye where a face is turned to
+  them, violet-grey, as iodine's lustre (its specular reflectance from its complex index, a source's rows); the print's
+  surface diffuse plus a mirror term, in the GPU's and the truth's one source; continuous in the coat and the view
+  (decision 6: a glint comes and goes as the light's way turns, never as a pop). Roadmap T-LIQ-18.
 
 - **A flask of ice water resting on a beaker's mouth** (the user, 2026-12-12: "Cold finger now, flask next"): a vessel
   resting on a mouth wider than it seals, its floor facing the gas under it, the mouth's exchange through the gap.

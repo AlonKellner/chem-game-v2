@@ -479,14 +479,14 @@ auto Ui::Impl::compose() -> void {
 			}
 			if (const glass::Vessel *g = glass_of(v); g != nullptr && !v.deposits.empty() && g->height > 0.0) {
 				// (Stage 425, GAME_SPEC §11 A vapour on a cold wall) what a vapour left on its wall: each ring's crystals,
-				// grown from nothing as its coat grows, on the side of the glass whose gas left them
+				// grown from nothing as its coat grows, on the side of the glass whose gas left them; its own (its id's seed)
 				std::vector<print::Coat> coats;
 				for (const ItemView::Deposit &d : v.deposits) {
 					coats.push_back(print::Coat{ d.ring, d.cm3, d.outside });
 				}
 				OpticsPrint &coat = prints[who + "/deposit"];
 				coat.own = true;
-				const Rect box = place_print(coat, print::deposit(*g, walls::rings_of(*g), coats), static_cast<double>(r.h) / g->height);
+				const Rect box = place_print(coat, print::deposit(*g, walls::rings_of(*g), coats, print::seed_of(v.id)), static_cast<double>(r.h) / g->height);
 				// its solid's own surface, "<solid>_deposit" (data/optics/media.json's surfaces); a solid without one not drawn
 				const char *ink = interned(v.deposits.front().species + "_deposit");
 				if (!coat.strokes.empty() && chem::optics::surface(ink) != nullptr) {

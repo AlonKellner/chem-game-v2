@@ -148,7 +148,7 @@ TEST_CASE("a deposit's crystals grow from nothing, a little at each step of its 
 	// each stroke by its site's height (fixed: a ring's slice and its hash; to a nm, its middle's last bits aside)
 	const auto by_site = [&](double cm3) {
 		std::map<long long, lab::print::Stroke> out;
-		for (const lab::print::Stroke &st : lab::print::deposit(*g, rings, coats(cm3))) {
+		for (const lab::print::Stroke &st : lab::print::deposit(*g, rings, coats(cm3), lab::print::seed_of("finger"))) {
 			out[std::llround(0.5 * (st.y0 + st.y1) * 1e9)] = st;
 		}
 		return out;
@@ -183,6 +183,36 @@ TEST_CASE("a deposit's crystals grow from nothing, a little at each step of its 
 	}
 }
 
+// (Stage 425, the user: "add the item id to the hash") a piece's crystals are its own: the same piece and coat the same
+// strokes, bit for bit (a replay's); two pieces alike and alike coated, crystals of their own; FNV-1a's value fixed
+TEST_CASE("a deposit's crystals are its piece's own: the same id draws the same, two ids alike draw others (Stage 425)") {
+	const lab::glass::Vessel *g = lab::glass::find("test_tube", 18.0);
+	REQUIRE(g != nullptr);
+	const std::vector<lab::walls::Ring> rings = lab::walls::rings_of(*g);
+	const std::vector<lab::print::Coat> coats{ { 2, 0.03, true }, { 3, 0.06, true } };
+	const auto same = [](const std::vector<lab::print::Stroke> &a, const std::vector<lab::print::Stroke> &b) {
+		if (a.size() != b.size()) {
+			return false;
+		}
+		for (size_t i = 0; i < a.size(); ++i) {
+			if (a[i].x0 != b[i].x0 || a[i].y0 != b[i].y0 || a[i].x1 != b[i].x1 || a[i].y1 != b[i].y1 || a[i].half != b[i].half) {
+				return false;
+			}
+		}
+		return true;
+	};
+	const std::vector<lab::print::Stroke> one = lab::print::deposit(*g, rings, coats, lab::print::seed_of("finger"));
+	const std::vector<lab::print::Stroke> again = lab::print::deposit(*g, rings, coats, lab::print::seed_of("finger"));
+	const std::vector<lab::print::Stroke> other = lab::print::deposit(*g, rings, coats, lab::print::seed_of("finger2"));
+	REQUIRE(one.size() > 50);
+	CHECK(same(one, again));
+	CHECK(!same(one, other));
+	// as many in all, by the share (within a few: the same coat), not the same places
+	CHECK(std::abs(static_cast<double>(one.size()) - static_cast<double>(other.size())) < 0.25 * static_cast<double>(one.size()));
+	CHECK(lab::print::seed_of("") == 14695981039346656037ull);
+	CHECK(lab::print::seed_of("a") == 0xaf63dc4c8601ec8cull);
+}
+
 // (Stage 425) the pass reads up to 96 strokes that begin within the longest's reach of a place along its axis
 // (optics_pixel.glsl PRINT_TRIED): every glassware vessel, each ring wholly coated inside and out, holds fewer
 TEST_CASE("a deposit's crystals: fewer than the pass reads at any place, on every vessel (Stage 425)") {
@@ -199,7 +229,7 @@ TEST_CASE("a deposit's crystals: fewer than the pass reads at any place, on ever
 				for (size_t k = 0; k < rings.size(); ++k) {
 					coats.push_back({ k, 10.0, outside });
 				}
-				const std::vector<lab::print::Stroke> strokes = lab::print::deposit(*g, rings, coats);
+				const std::vector<lab::print::Stroke> strokes = lab::print::deposit(*g, rings, coats, lab::print::seed_of("finger"));
 				if (strokes.empty()) {
 					continue;
 				}

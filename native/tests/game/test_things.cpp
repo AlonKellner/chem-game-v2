@@ -248,7 +248,7 @@ TEST_CASE("things: a print whose strokes are each their own width (a deposit's c
 	REQUIRE(g != nullptr);
 	lab::OpticsPrint coat;
 	coat.own = true;
-	for (const lab::print::Stroke &st : lab::print::deposit(*g, lab::walls::rings_of(*g), { { 2, 0.03, true }, { 3, 0.06, true } })) {
+	for (const lab::print::Stroke &st : lab::print::deposit(*g, lab::walls::rings_of(*g), { { 2, 0.03, true }, { 3, 0.06, true } }, lab::print::seed_of("finger"))) {
 		coat.strokes.push_back({ 300.0f + static_cast<float>(st.x0 * 40.0), 700.0f - static_cast<float>(st.y0 * 40.0), 300.0f + static_cast<float>(st.x1 * 40.0), 700.0f - static_cast<float>(st.y1 * 40.0), static_cast<float>(st.half * 40.0) });
 	}
 	REQUIRE(coat.strokes.size() > 50);
