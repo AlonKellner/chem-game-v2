@@ -16,6 +16,8 @@ to its mark, and prints a mark's median frame by pass.
   pass_times.py ... --rays N                                 # the rays' budget (LAB_RAY_POINTS; the host's 300000)
   pass_times.py ... --fps N                                  # the frames held to N a second (the engine's --max-fps)
   pass_times.py ... --limit S                                # (Stage 311) the window's time limit, S seconds (900)
+  pass_times.py ... --seconds S                              # (Stage 429) the play shortened: no step over S seconds
+                                                             # of the screen (a person's, a step's frames at 120 a second)
   pass_times.py ... --whole                                  # the list whole, waited for once a frame: the passes together
   pass_times.py ... --plain                                  # no pass ended early, nothing waited for: the frame's own
   pass_times.py ... --governed                               # --plain with the governor on: the frame a player has
@@ -58,6 +60,7 @@ PT = re.compile(r"^PT f(-?[0-9]+) screen ([0-9.]+) corners ([0-9.]+) lean ([0-9.
 PM = re.compile(r"^PM (.+)$")
 ROW = re.compile(r"^(.+?) +([0-9]+) frames: a frame +([0-9.]+) ms(?: \(the worst +([0-9.]+)(?:, the mean +([0-9.]+))?\))?$")
 LEAST_MS = 0.1 # a difference under this is no difference: two turns of a quiet mark are within hundredths, and so "apart" by their ranges
+FRAMES_A_SECOND = 120 # (Stage 429) a play's frames a second of the screen (its frame clock, 1/120 s: tools/census.py)
 AFTER = "restart" # the frames after the play: tools/play.gd's, every pixel's history starting again
 
 
@@ -209,6 +212,24 @@ def run(godot, project, play, name, mode, rays, fps=None, limit=LIMIT_S):
 	return done.stdout + done.stderr, done.returncode
 
 
+def shortened(play, seconds):
+	"""(Stage 429) A play no step of which is over `seconds` of the screen: a person's step (its "person" seconds) and a
+	step's frames (FRAMES_A_SECOND to a second). A step whose frames are what its gesture moves by (a zoom's or a pan's
+	a frame) or a key's pace ("until", "arrows_to") is as it was: cut, it would leave the view or the focus elsewhere.
+	Every version and turn plays the same play, so a shortened run compares versions as the whole one does, on fewer
+	frames (a census's A/B: 30 s of a person's 120)."""
+	most = max(1, int(round(seconds * FRAMES_A_SECOND)))
+	steps = []
+	for step in play["steps"]:
+		step = dict(step)
+		if "person" in step:
+			step["person"] = min(step["person"], seconds)
+		elif "frames" in step and not any(k in step for k in ("zoom", "pan", "until", "arrows_to")):
+			step["frames"] = min(step["frames"], most)
+		steps.append(step)
+	return dict(play, steps=steps)
+
+
 def as_printed(form):
 	"""A printf format's line with a value at each place: what the host's line looks like."""
 	for spec, value in (("%.2f", "1.25"), ("%.0f", "30000"), ("%6.2f", "  1.25"), ("%ld", "12"), ("%4d", "  60"), ("%d", "3"), ("%u", "7"), ("%-8s", "settled "), ("%s", "")):
@@ -217,6 +238,12 @@ def as_printed(form):
 
 
 def self_test():
+	play = {"format": "chem-play/1", "steps": [{"frames": 600, "mark": "pour"}, {"frames": 30, "zoom": 1.1}, {"person": 120, "mark": "person"},
+			{"key": "tab", "until": "x", "frames": 999}, {"to": "item:a", "button": "click"}, {"person": 10}]}
+	short = shortened(play, 2)
+	assert [s.get("frames", s.get("person")) for s in short["steps"]] == [240, 30, 2, 999, None, 2], short
+	assert play["steps"][0]["frames"] == 600 and play["steps"][2]["person"] == 120, "the play itself is left as it was"
+	assert shortened(play, 30)["steps"][0]["frames"] == 600, "a step under the seconds is as it was"
 	text = """slots: waiting
 PM -
 PT f1 screen 0.50 corners 0.25 lean 1.00 full 2.00 apart 0.00 meter 0.50 listed 10+0 jobs 0+0 pending 0 budget 0 rays 300000 rects 3 (4000 px) past 0 (0 px)
@@ -313,6 +340,17 @@ def main():
 	rays = value("--rays")
 	fps = value("--fps")
 	limit = int(value("--limit") or LIMIT_S) # (Stage 311: a census's person runs take longer)
+	# (Stage 429) the play shortened: its own copy, beside the logs, named for its seconds (so are the logs and the table)
+	seconds = value("--seconds")
+	name = os.path.splitext(os.path.basename(play))[0]
+	if seconds:
+		name = "%s_%ss" % (name, seconds)
+		short = os.path.join(ROOT, "build", "profile", "pass_times", name + ".json")
+		os.makedirs(os.path.dirname(short), exist_ok=True)
+		with open(short, "w") as out:
+			json.dump(shortened(json.load(open(play)), float(seconds)), out, indent="\t")
+			out.write("\n")
+		play = short
 	here = open(pass_compile.SOURCE).read()
 	# the versions: a base's first (what the tree's is compared with), the tree's, the tree's without some functions
 	asked = []
@@ -346,7 +384,7 @@ def main():
 				log, status = run(godot, project, play, "pass-times %s %d (%s)" % (label, turn + 1, os.path.basename(ROOT)), mode, rays, fps, limit)
 				# (each run's own lines kept: --read reads them again, a frame at a time)
 				os.makedirs(os.path.join(ROOT, "build", "profile", "pass_times"), exist_ok=True)
-				with open(os.path.join(ROOT, "build", "profile", "pass_times", "%s_%s%s_%d_%d.log" % (os.path.splitext(os.path.basename(play))[0], mode, "_%sfps" % fps if fps else "",
+				with open(os.path.join(ROOT, "build", "profile", "pass_times", "%s_%s%s_%d_%d.log" % (name, mode, "_%sfps" % fps if fps else "",
 						[l for l, _ in asked].index(label), turn + 1)), "w") as out:
 					out.write(log)
 				marks, frames, rows = read(log)
@@ -372,7 +410,7 @@ def main():
 		print("\n".join(lines))
 		result["compared"].append({"base": versions[0]["label"], "new": v["label"], "marks": rows})
 	os.makedirs(os.path.join(ROOT, "build", "profile"), exist_ok=True)
-	kept = "pass_times_%s%s%s.json" % (os.path.splitext(os.path.basename(play))[0], "" if mode == "passes" else "_" + mode, "_%sfps" % fps if fps else "")
+	kept = "pass_times_%s%s%s.json" % (name, "" if mode == "passes" else "_" + mode, "_%sfps" % fps if fps else "")
 	with open(os.path.join(ROOT, "build", "profile", kept), "w") as out:
 		json.dump(result, out, indent="\t", sort_keys=True)
 		out.write("\n")

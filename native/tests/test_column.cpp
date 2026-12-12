@@ -750,7 +750,7 @@ TEST_CASE("field: a column feels standard gravity until its field is set; set, i
 	run(b, 30); // (every invariant on every step)
 }
 
-TEST_CASE("field: stirred at twice standard gravity a column mixes as it does at standard gravity with half the turning, to the bit; deeper and stronger, it mixes less (Stage 420)") {
+TEST_CASE("field: stirred at twice standard gravity a column mixes as it does at standard gravity with half the turning, to a few quanta; deeper and stronger, it mixes less (Stage 420)") {
 	// a stirrer's work pays for g (rho_lower - rho_upper) v d: at 2 g each exchange costs twice, so twice the turning
 	// makes the same exchanges (the work and the field both doubled, every quotient's bits as they were)
 	Bench twice = two_liquids(), half = two_liquids(), same = two_liquids(), deep = two_liquids();
@@ -766,10 +766,18 @@ TEST_CASE("field: stirred at twice standard gravity a column mixes as it does at
 	for (Bench *x : { &twice, &half, &same, &deep }) {
 		run(*x, 30);
 	}
+	// (Stage 426) to a few quanta, no longer to the bit: the column's weight is booked as its cells' heat, in proportion
+	// to the field, so at 2 g the same exchanges take twice the heat they take at g (some 31 uJ more here), and the
+	// cells' equilibria at their temperatures move by a quantum or four in 1e9 to 1e13
 	const World &a = twice.sim->world(), &b = half.sim->world();
 	REQUIRE(a.cell_count() == b.cell_count());
 	for (int c = 0; c < a.cell_count(); ++c) {
-		CHECK(a.snapshot_cell(CellId{ c }).amount == b.snapshot_cell(CellId{ c }).amount);
+		const auto &x = a.snapshot_cell(CellId{ c }).amount, &y = b.snapshot_cell(CellId{ c }).amount;
+		REQUIRE(x.size() == y.size());
+		for (size_t s = 0; s < x.size(); ++s) {
+			const double most = 16.0 + 1e-8 * std::fabs(static_cast<double>(x[s]));
+			CHECK(std::fabs(static_cast<double>(x[s] - y[s])) <= most);
+		}
 	}
 	const double ni_same = dissolved(same, lowest(same), "Ni"), ni_twice = dissolved(twice, lowest(twice), "Ni"), ni_deep = dissolved(deep, lowest(deep), "Ni");
 	MESSAGE("nickel down in the blue: " << ni_same * 1e3 << " mmol at g, " << ni_twice * 1e3 << " at 2 g, " << ni_deep * 1e3 << " at 2 g growing with depth");
