@@ -1,5 +1,21 @@
 # GAME_SPEC version history
 
+## 0.429.1 (2026-12-12, Stage 352; the cold compile cut)
+
+- `docs/TDD_352_COLD_COMPILE.md` (GAME_SPEC §12.3 O37, §12.7). The lab is as it was: every digest, record and
+  session. What changes is how long the GPU's passes take to compile cold.
+  - **The two slowest passes compile without their own copy of the corrections' tracing** (TDD 259 §4).
+    Every correction is traced by the parts passes, a beam traced this frame included. The cold compile measured
+    against 349's on the same machine: 507 → 256 s and 538 → 298 s, cut by 45 to 50 % (the full passes by 50 to 63 %).
+  - **A rectangle's passes are ready only with its parts passes**; until then its bodies are drawn flat (Stage 349).
+    The cheap passes compile first, so a bench with nothing stood in a vessel is drawn in full once BEAMS is compiled.
+  - **O37 holds the frames the GPU reads** (no correction in place) to the frames with every correction traced,
+    through the pour play; a sensor's display traces none, and is what it was, bit for bit.
+  - `LAB_APART` (parts apart off) is retired.
+  - **Four passes compile side by side, the two full beams' passes first** with the screen's (two at a time before,
+    the full ones late). Against main's source on 12-12: **424 → 167 s** on the clock, every pass compiled cold (two
+    at a time with this source: 212 s).
+
 ## 0.429.0 (2026-12-12, Stage 429; the GPU's timing plays shortened)
 
 - `docs/TDD_429_SHORTER_PLAYS.md` (T-DEV). `make pass-times SECONDS=S` (`tools/pass_times.py --seconds`) plays the

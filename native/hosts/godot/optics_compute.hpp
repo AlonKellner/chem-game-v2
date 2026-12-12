@@ -37,7 +37,7 @@ public:
 	// of a pass is minutes when its cache has not the source, and Godot's Metal driver keeps no pipeline cache), so the
 	// window opens at once: ready() once the passes over the whole screen are compiled (a frame runs), complete() once
 	// every one is; a rectangle whose own passes are not yet compiled shows what the screen's pass gives it, and each
-	// pass compiled starts every pixel's history again. LAB_COMPILE_THREADS: how many compile at once (2).
+	// pass compiled starts every pixel's history again. LAB_COMPILE_THREADS: how many compile at once (4, Stage 352).
 	// (Stage 255: its pixels width x height, at most the screen's; LAB_PASS_SCALE's probe)
 	bool open(const godot::String &pixel_source, godot::String &why, int width = WIDTH, int height = HEIGHT);
 	// (Stage 255, GAME_SPEC §13.17) a pass of its own beside `programs` (opened, outliving it): its passes are those
