@@ -1935,7 +1935,62 @@ def pre_banner(branch, s, head, now):
     return 0
 
 
-def self_test():
+def self_test(cases=None):
+    # (Stage 424) the whole suite in a land state of its own: a case that forgot its own (397's prepare did) wrote
+    # "stage-1: on its way" and an empty queue into the real one at every gate. A case that lets LAND_STATE_DIR go,
+    # as the restores do, still writes into a folder of the suite's, and the suite fails naming what it wrote.
+    import tempfile
+    with tempfile.TemporaryDirectory() as d:
+        saved_env, real = os.environ.get("LAND_STATE_DIR"), L.cache_dir
+        os.environ["LAND_STATE_DIR"] = os.path.join(d, "state")
+        stray = os.path.join(d, "stray")
+
+        def kept():
+            if os.environ.get("LAND_STATE_DIR"):
+                return real()
+            os.makedirs(stray, exist_ok=True)
+            return stray
+        L.cache_dir = kept
+        try:
+            done = (cases or self_tests)()
+        finally:
+            L.cache_dir = real
+            if saved_env is None:
+                os.environ.pop("LAND_STATE_DIR", None)
+            else:
+                os.environ["LAND_STATE_DIR"] = saved_env
+        strays = sorted(os.listdir(stray)) if os.path.isdir(stray) else []
+        assert not strays, f"train: the self-test wrote into the real land state (424): {strays}"
+    if cases is None:
+        self_test_424()
+        print("train: self-test ok")
+    return done
+
+
+def self_test_424():
+    # a case that writes a state with no LAND_STATE_DIR of its own is caught, its file named, and nothing reaches the
+    # real land state; one that keeps its own passes
+    real = L.cache_dir()
+    before = os.path.exists(L.state_path("stage-424-probe"))
+
+    def careless():
+        saved = os.environ.pop("LAND_STATE_DIR")
+        try:
+            L.save_state("stage-424-probe", {"train": "on its way"})
+        finally:
+            os.environ["LAND_STATE_DIR"] = saved
+        return 0
+    try:
+        self_test(careless)
+        raise RuntimeError("a careless case went unseen")
+    except AssertionError as e:
+        assert "stage-424-probe.json" in str(e), e
+    assert os.path.exists(L.state_path("stage-424-probe")) == before and L.cache_dir() == real
+    assert self_test(lambda: L.save_state("stage-424-probe", {}) or 0) == 0
+    assert os.path.exists(L.state_path("stage-424-probe")) == before
+
+
+def self_tests():
     items = enqueued([], {"branch": "stage-1", "tip": "a", "at": 1})
     items = enqueued(items, {"branch": "stage-2", "tip": "b", "at": 2})
     items = enqueued(items, {"branch": "stage-1", "tip": "c", "at": 3})
@@ -2237,7 +2292,6 @@ def self_test():
     self_test_355()
     self_test_358()
     self_test_367()
-    print("train: self-test ok")
     return 0
 
 

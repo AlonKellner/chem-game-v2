@@ -921,3 +921,6 @@ paragraph: a line break inside one reads as a space.
 - (Stage 421, `docs/TDD_421_KPI_COUNTS_RIGHT.md`) `tools/ci.py`'s `held_verdicts` and `on_main_of`'s `held` (a train's
   verdict that held on a moved main: its run used); `tools/dev_kpi.py`'s `LOCAL_FAILED`, `UNSTACKED` (a local tier's
   failure and a stacked train dropped with its base: failed trains) and `stage_delay`'s "stacked on a train not landed".
+- (Stage 424, `docs/TDD_424_SELF_TEST_OWN_STATE.md`) `tools/train.py`'s `self_test` runs the cases (`self_tests`) in a
+  land state of its own; a case that lets `LAND_STATE_DIR` go writes into a stray folder the suite fails on
+  (`self_test_424`).
