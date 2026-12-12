@@ -164,8 +164,8 @@ The causes fall into four kinds:
   the same: alum's crystals and ammine's salt as before.
 
 **The reports' results.** None of the 340 results in the reports moves more than 0.3 of its resolution. The
-largest: ammine's salt 1.85699 → 1.85554 g (0.29), conductivity's acid concentration 0.04728 → 0.04764 M (0.25),
-an end point 11.82 → 11.91 mL (0.23).
+largest: ammine's salt 1.85699 → 1.85554 g (0.29), conductivity's acid concentration 0.04728 → 0.04764 (0.25),
+an end point 11.82 → 11.91 (0.23).
 
 ## Tests
 
