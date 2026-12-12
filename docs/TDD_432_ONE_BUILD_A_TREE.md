@@ -50,7 +50,7 @@ On this stage's tree, spoiled by the five rounds above (27 objects):
 | Phase | What | State |
 |---|---|---|
 | 432.1 | Reproduced; `tree_lock`, `SLOTS_TREES`, `heal_deps`, the self-test | built |
-| 432.2 | The user's look | to do |
+| 432.2 | The user's look (2026-12-12: "Approved, land and proceed") | done |
 
 ## 5. Tests
 
