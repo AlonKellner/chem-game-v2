@@ -133,7 +133,7 @@ the in-place path is untouched; O37 holds the apart path (§6).
 | 352.1 | `CORRECTIONS_IN_PLACE`; the full passes compiled without it; a beam kept now read apart; `rays_built` waits for the parts passes; the compile order; `LAB_APART` retired; the budgets | built |
 | 352.2 | The CPU's frames read as the GPU's (`parts_frames`); O37 over the pour play; a display's test | built |
 | 352.3 | The cold compile measured against 349's source; main merged, measured against main's; four side by side, the full passes first | built |
-| 352.4 | The user's look | |
+| 352.4 | The user's look (2026-12-12: "Approved, land and proceed") | done |
 
 ## 6. Tests
 
