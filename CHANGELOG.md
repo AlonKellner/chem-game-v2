@@ -1,5 +1,13 @@
 # GAME_SPEC version history
 
+## 0.432.0 (2026-12-12, Stage 432; one build of a tree at a time)
+
+- `docs/TDD_432_ONE_BUILD_A_TREE.md` (T-DEV). No digest, record or session moves. Two builds of one worktree's tree at
+  once (a gate's and a `play-ready`'s) ran two ninjas in it, and some objects were recorded with no headers, never
+  built again when one changed (a stale object: `chem_tool` crashed). Reproduced; now a build holds its tree's lock
+  once it has its slots (`tools/slots.py`'s `tree_lock`), and a second waits for it. Before each build, objects held
+  with no headers are removed, built again, and logged (`~/Library/Caches/chem-game-v2/stale_deps.jsonl`).
+
 ## 0.430.1 (2026-12-12, Stage 419; every experiment's sensitivity to its last bits, and a sealed speck that ran its network short)
 
 - `docs/TDD_419_CHAOS_SURVEY.md` (GAME_SPEC §6, the heat network's limiter; TDD 404's and 411's knife edges).

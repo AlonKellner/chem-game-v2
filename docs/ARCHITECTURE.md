@@ -938,3 +938,6 @@ paragraph: a line break inside one reads as a space.
   (`self_test_424`).
 - (Stage 429, `docs/TDD_429_SHORTER_PLAYS.md`) `tools/pass_times.py`'s `--seconds` (`make pass-times SECONDS=`):
   `shortened()`, the play with no step over so many seconds of the screen, written beside the logs, which take its name.
+- (Stage 432, `docs/TDD_432_ONE_BUILD_A_TREE.md`) `tools/slots.py`'s `tree_lock` (a run with `--build DIR` holds DIR's
+  lock in `slots/trees/` once it has its slots; `SLOTS_TREES`, `tree_env`: a nested run its parent's) and `heal_deps`
+  (`no_deps`: objects ninja's deps log holds with no header removed before a build, logged in `stale_deps.jsonl`).
