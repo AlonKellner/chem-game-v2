@@ -120,7 +120,7 @@ on a quiet machine (load 4 to 5):
 | 430.1 | `body_none`: `ray_met` one copy of the tracer, not two; the budgets | built |
 | 430.2 | The relay pass: the beams' passes' hand-off, its entry point, its dispatch, readiness, the compile order; the CPU's fresh frames | built |
 | 430.3 | Measured: the passes' size, the cold compile against main's, the CPU's frames, the GPU's pictures | built |
-| 430.4 | The user's look | to do |
+| 430.4 | The user's look (2026-12-12: "Approved, land and proceed") | done |
 
 ## 5. Tests
 
