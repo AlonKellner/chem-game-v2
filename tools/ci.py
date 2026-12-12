@@ -356,18 +356,39 @@ def wasted_of(kind, jobs):
     return sum(j[1] for j in jobs)
 
 
-def on_main_of(ref="origin/main"):
-    """(Stage 298) ON_MAIN for classify: a commit main's history holds (the train's runs' commits land as main)."""
-    def on_main(sha):
+def on_main_of(ref="origin/main", held=None):
+    """(Stage 298) ON_MAIN for classify: a commit main's history holds (the train's runs' commits land as main).
+    (Stage 421) HELD {a train's tip (9 digits): the commit it landed as}: a train whose verdict held on a main the
+    tooling lane moved (train.py's remade_on) lands as another commit, its run used all the same (held_verdicts)."""
+    def ancestor(sha):
         return bool(sha) and subprocess.run(["git", "merge-base", "--is-ancestor", sha, ref], cwd=ROOT,
                                             capture_output=True).returncode == 0
+
+    def on_main(sha):
+        return ancestor(sha) or bool(sha and (held or {}).get(sha[:9]) and ancestor(held[sha[:9]]))
     return on_main
+
+
+HELD = re.compile(r"train: the train ([0-9a-f]{9})'s verdict holds on main's [0-9a-f]+ as ([0-9a-f]{9})")
+
+
+def held_verdicts(lines=None):
+    """(Stage 421) The train log's verdicts that held on a moved main: {the train's tip: the commit it landed as}."""
+    if lines is None:
+        base = os.path.expanduser("~/Library/Caches") if sys.platform == "darwin" else (
+            os.environ.get("XDG_CACHE_HOME") or os.path.expanduser("~/.cache"))
+        land = os.environ.get("LAND_STATE_DIR") or os.path.join(base, "chem-game-v2", "land")
+        try:
+            lines = open(os.path.join(land, "train.log"), errors="replace").read().splitlines()
+        except OSError:
+            lines = []
+    return {m.group(1): m.group(2) for m in map(HELD.search, lines) if m}
 
 
 def usage(since, json_out=None):
     runs = [r for r in runs_since(since) if r.get("status") == "completed"]
     lands = lands_since(since)
-    use = classify(runs, lands, on_main_of())
+    use = classify(runs, lands, on_main_of(held=held_verdicts()))
     table = {}
     for i, r in enumerate(runs):
         jobs = jobs_of(r)
@@ -538,6 +559,7 @@ def self_test():
                     srun(7, "land/train2", "success", "2026-12-06T11:20:00Z", "stacked")], {},
                    lambda sha: sha in ("landed", "landed2"))
     assert use == {1: "used", 2: "superseded", 3: "used", 4: "superseded", 5: "open", 6: "used", 7: "superseded"}, use
+    self_test_421()
     # (Stage 285) a train's stages from its merges since main, and each one's pre-land state joined
     assert train_stages(["Merge Stage 282: x (GAME_SPEC 0.1.0)", "Stage 282: GAME_SPEC 0.1.0", "Stage 289: main merged",
                          "Merge Stage 289: y", "Merge Stage 282: again"]) == [282, 289]
@@ -613,6 +635,20 @@ def self_test():
     self_test_393()
     print("ci: self-test ok")
     return 0
+
+
+def self_test_421():
+    """(Stage 421) A train whose verdict held on a moved main landed as another commit: its run used, not superseded."""
+    held = held_verdicts(["12-12 10:29:57 train: the train 9d6355258's verdict holds on main's e7ecf153a as 73e28e6bc "
+                          "(main moved by the tooling lane's 5 files alone, none the train's)",
+                          "12-12 10:29:57 train: the train 73e28e6bc on main's e7ecf153a: stage-407"])
+    assert held == {"9d6355258": "73e28e6bc"}, held
+    head = subprocess.run(["git", "rev-parse", "HEAD"], cwd=ROOT, capture_output=True, text=True).stdout.strip()
+    on_main = on_main_of("HEAD", {"9d6355258": head[:9]})
+    assert on_main(head) and on_main("9d6355258" + "0" * 31) and not on_main("1" * 40), "on_main with held"
+    run = {"name": "preland", "head_branch": "land/train", "conclusion": "success", "created_at": "2026-12-12T10:18:00Z",
+           "id": 1, "head_sha": "9d6355258" + "0" * 31}
+    assert classify([run], {}, on_main) == {1: "used"} and classify([run], {}, on_main_of("HEAD")) == {1: "superseded"}
 
 
 def self_test_348():
@@ -699,6 +735,27 @@ def self_test_337():
             got = run_failures(9, lambda p: next(v for k_, v in api.items() if p.split("?")[0].endswith(k_)),
                                fetcher(results), cache=False)
         assert got["only_tests"] == only and got["entries"] == {"core": ["b"]}, (jobs, got)
+        assert not got["infra"], (jobs, got)  # (an entry failed: never the runner's alone)
+    # (Stage 415) a shard that failed making its runner ready (12-10: apt's mirror, exit 100) is the runner's; a build's
+    # failure, a failed entry or a shard lost after its setup is not
+    ok_results = [{"kind": "build-core", "ran": ["a"], "ok": ["a"]}]
+    setup_failed = job("g / shard-linux (1)", "failure", ["Run ./.github/actions/setup-linux"])
+    for jobs, results, infra in (
+            ([job("g / shard-linux (0)", "success"), setup_failed,
+              job("g / verdict", "failure", ["merge", "verdict"])], ok_results, True),
+            ([job("g / shard-linux (0)", "success"), job("g / shard-linux (1)", "failure", ["Set up job"]),
+              job("g / verdict", "failure", ["verdict"])], ok_results, True),
+            ([job("g / build-linux", "failure", ["build"]), job("g / verdict", "failure", ["verdict"])], [], False),
+            ([job("g / shard-linux (0)", "failure", ["run"]), setup_failed], shard_results[:1], False),
+            ([job("g / shard-linux (0)", "success"), job("g / shard-linux (1)", "failure", ["Run tar -xzf .ci/kit.tgz"])],
+             ok_results, False),
+            ([job("g / shard-linux (0)", "success"), setup_failed,
+              job("g / shard-linux (2)", "failure", ["run"])], ok_results, False),  # (one lost its results past setup)
+            ([job("g / shard-linux (0)", "success")], ok_results, False)):  # (nothing failed: not a failure at all)
+        api = {"runs/9/jobs": {"jobs": jobs}, "runs/9": {"head_sha": "h", "status": "completed"}}
+        got = run_failures(9, lambda p: next(v for k_, v in api.items() if p.split("?")[0].endswith(k_)),
+                           fetcher(results), cache=False)
+        assert got["infra"] == infra, (jobs, got)
     # main's known failures: from the newest finished run of each verification, back to the run that last passed it
     runs = {"main.yml": [{"id": 5, "head_sha": "m5", "conclusion": "failure", "created_at": "2026-12-08T20:00:00Z"},
                          {"id": 4, "head_sha": "m4", "conclusion": "cancelled", "created_at": "2026-12-08T19:00:00Z"},
@@ -876,6 +933,10 @@ def branch_states(ref, tree, level, outdir, lookup=None, fetch=None, join=None, 
 # the verdict's merge of the shards' results and the verdict itself; any other (a build, the Godot suite, goldens
 # unchanged, a shard's own set-up) is not an entry's
 ENTRY_STEPS = {"shard-linux": {"run"}, "verdict": {"merge", "verdict"}}
+# (Stage 415) a job's steps that make a runner ready, before anything of the tree runs: a failure there (a mirror's
+# empty index, a runner lost at its start) is the runner's, never the branch's (run_failures' "infra")
+SETUP_STEPS = re.compile(r"^(Set up job|Run \./\.github/actions/(setup-linux|merge-main)|"
+                         r"Run actions/(checkout|cache/restore|download-artifact|setup-[a-z]+)@v\d+)$")
 KNOWN_WORKFLOWS = ("main.yml", "verify-main.yml")  # main's verification: its gate after a land, its sanitizers
 KNOWN_RUNS = 15  # how far back main's runs are read to find where an entry first failed
 
@@ -1117,7 +1178,7 @@ def run_failures(run, lookup=None, fetch=None, cache=True):
     fetch = fetch or (lambda run_, pattern, d: gh("run", "download", str(run_), "-R", r, "-p", pattern, "-D", d))
     info = lookup(f"repos/{r}/actions/runs/{run}")
     jobs = lookup(f"repos/{r}/actions/runs/{run}/jobs?filter=latest&per_page=100").get("jobs", [])
-    why, shards = [], 0
+    why, shards, setup, other = [], 0, 0, 0
     for j in jobs:
         kind = job_kind(j.get("name", ""))
         if kind == "shard-linux" and j.get("conclusion") in ("success", "failure"):
@@ -1127,6 +1188,12 @@ def run_failures(run, lookup=None, fetch=None, cache=True):
         steps = {s.get("name") for s in j.get("steps", []) if s.get("conclusion") in ("failure", "timed_out", "cancelled")}
         if j.get("conclusion") != "failure" or kind not in ENTRY_STEPS or not steps <= ENTRY_STEPS[kind]:
             why.append(f"{j.get('name')}: {j.get('conclusion')}" + (f" ({', '.join(sorted(s for s in steps if s))})" if steps else ""))
+            # (Stage 415) failed making its runner ready (a shard so left no results: counted against those missing)
+            if steps and all(SETUP_STEPS.match(s or "") for s in steps):
+                setup += kind == "shard-linux"
+                other += kind != "shard-linux"
+            else:
+                other += 1
     import tempfile
     results = []
     with tempfile.TemporaryDirectory() as d:
@@ -1142,11 +1209,16 @@ def run_failures(run, lookup=None, fetch=None, cache=True):
                         results.append(json.load(open(os.path.join(root, f))))
                     except (OSError, ValueError):
                         pass
-    if len(results) < shards:
-        why.append(f"{shards - len(results)} of {shards} shards left no results")
+    missing = max(0, shards - len(results))
+    if missing:
+        why.append(f"{missing} of {shards} shards left no results")
     entries, ran = results_failed(results)
     flaky = sorted({n for r_ in results for n in r_.get("flaky", [])})  # (Stage 346) passed when run once more
-    out = {"entries": entries, "ran": ran, "flaky": flaky, "only_tests": not why, "why": why, "sha": info.get("head_sha", ""),
+    # (Stage 415) the run failed on its runners alone: no entry failed, and every job that failed did so making its
+    # runner ready (a train runs those jobs once more and waits for them: TDD 415)
+    infra = bool(why) and not any(entries.values()) and other == 0 and setup >= missing
+    out = {"entries": entries, "ran": ran, "flaky": flaky, "only_tests": not why, "infra": infra, "why": why,
+           "sha": info.get("head_sha", ""),
            "created_at": info.get("created_at", ""), "conclusion": info.get("conclusion")}
     if cache and info.get("status") == "completed":
         os.makedirs(failures_dir(), exist_ok=True)

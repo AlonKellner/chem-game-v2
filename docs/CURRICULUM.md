@@ -74,6 +74,7 @@ This file is what a stage reads to choose its experiments. The property areas of
 | T8 | Syringe or piston, a gas collected over water, a valve on a tube, a vacuum pump | roadmap area 5 |
 | T9 | Electrodes, a wire, voltmeter, ammeter, power supply, salt bridge, conductivity probe | — |
 | T10 | Separating funnel, fractionating column, melting-point block | Stage 47's layers; roadmap area 9 |
+| T11 | A tube rack, centrifuge tubes, a bench centrifuge, an ultracentrifuge; a sample drawn at a depth, a gradient fractionator, a refractometer, a density meter, a pycnometer | Stage 316's settling column; `docs/roadmap/SEPARATION.md` (T-SEP) |
 
 ### Study aids (S)
 
@@ -104,6 +105,7 @@ This file is what a stage reads to choose its experiments. The property areas of
 | C11 | Realism: heat of dilution, Cp(T), density(T), carbon dioxide taken up by a base, an open vessel drying out, liquid left wetting the glass, a solid that takes water from the air, a reagent's stated purity | 6, and each step |
 | C12 | Conductivity, derived (the ions' mobilities are in `data/solutions.json` already) | new |
 | C13 | Two liquids and a solute shared between them | 9 |
+| C17 | Separation in a field: grains, drops and dissolved matter drifting by their buoyant mass against diffusion, to the sedimentation equilibrium; volumes that mix; a column's head | 8 (`docs/roadmap/SEPARATION.md`) |
 | C14 | Emission lines: flame tests, atomic spectra (the optics have lines; no species has data) | new |
 | C16 | Secondary nucleation: a seed's or a crop's fragments, chipped off by stirring, grow as crystals of their own (Stage 60 found a 10 mg seed in a solution 5 % over saturation growing only to 15 mg in an hour; a real seed sets the excess out in minutes) | the crystals' kinetics (GAME_SPEC §9) |
 | C15 | Crystals that dissolve by mass transfer: through the liquid's film, much faster than they grow (Stage 56 found the pentahydrate dissolving as slowly as it grows: an hour to saturate, its last crystal gone 50 K above its saturation temperature) | the crystals' kinetics (GAME_SPEC §9) |
@@ -200,6 +202,7 @@ Each step is a stage of its own, numbered when it is taken, by `docs/WORKFLOW.md
 | H | **Electrochemistry** | C6; T9 | 48, 49 |
 | I | **Ice, other liquids, burning** (area 4; Stage 71: ice, C8, experiments 26 and 33) | C8 C9 C10; the rest of T7 | 9, 21 (a metal), 25, 26, 29, 33 |
 | J | **Two liquids and a first organic** (area 9, on Stage 47) | C13; T10 | 53 |
+| K | **Separation in a field** (T-SEP, `docs/roadmap/SEPARATION.md`; Stage 418 the plan) | C17; T11 | 1 (density, with the density meter and pycnometer), 3 (decanting after a spin); new: settle or spin, a density column, an emulsion |
 
 Steps A to C need no new chemistry and complete about twenty experiments; from D on, each step adds a unit
 of chemistry with its experiments.

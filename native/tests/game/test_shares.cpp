@@ -15,6 +15,7 @@
 #include <nlohmann/json.hpp>
 
 #include <cmath>
+#include <set>
 #include <string>
 #include <vector>
 
@@ -196,4 +197,12 @@ TEST_CASE("shares: the trust page shows each item's table under its second secti
 	REQUIRE(discussion != std::string::npos);
 	CHECK(md.find("What makes this method miss", discussion) != std::string::npos);
 	CHECK(md.find("| heat lost to the room | +0.5 | 50 % |", discussion) != std::string::npos);
+}
+
+TEST_CASE("shares: the pending list names an experiment a line, its first word, a note after '#' (Stage 416)") {
+	const std::set<std::string> ids = lab::shares::pending_ids(
+			"# experiments whose golden record moved\n\nbeer  # moved on stage-416\n  alum\t# x\r\n# gone  # y\ncell");
+	CHECK(ids == std::set<std::string>{ "alum", "beer", "cell" });
+	CHECK(lab::shares::pending_ids("").empty());
+	CHECK(lab::shares::pending_ids("# a\n   \n#b c\n").empty());
 }
