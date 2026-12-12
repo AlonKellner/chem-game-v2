@@ -1,5 +1,13 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-12, Stage 435; the walls' tracing written out once)
+
+- `docs/TDD_435_ONE_CALL_SITE.md` (GAME_SPEC §12.3). The lab is as it was: every digest, record and session. A beam's
+  footprint is read by one call of `beam_wall` in a loop over its pieces (eight calls before), and a footprint with
+  no height by its rows' call: `swept_wall` is written out 4 times in each beams' pass, not 64. The beams' passes
+  write out half as much; every pass compiled cold, on the clock, **103 to 110 → 55 to 60 s** against main's source.
+  The CPU's frames are the same bits in double precision.
+
 ## 0.430.0 (2026-12-12, Stage 430; the cold compile cut again)
 
 - `docs/TDD_430_RELAY_PASS.md` (GAME_SPEC §12.3, §12.7). The lab is as it was: every digest, record and session.
