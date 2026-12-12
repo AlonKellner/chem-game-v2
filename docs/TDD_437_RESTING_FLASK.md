@@ -31,7 +31,7 @@ but outlets', syringes' and stoppers').
 | 437.2 | The lab: `attach` rests a vessel (its depth, `glass::rests_at`); its height; its rings below the rim facing the other's column; the mouth through the gap; `detach` | Done |
 | 437.3 | The screen: drawn sunk in the mouth; the pour panel's "on its mouth"; a person-paced test | Done |
 | 437.4 | The experiment `cold_flask`, its play | Done |
-| 437.5 | The user's look; records; docs | |
+| 437.5 | The user's look; records; docs | Done |
 
 ## 1. Resting (§13)
 
@@ -68,6 +68,11 @@ of its area (a simplification).
   floor as 40 crystals, at most 2 coming in a frame, none leaving; 0 of 150 of the coat's pixels over the eye's least
   against the truth. Lifted off, it stands on the bench with its crystals.
 - Saved and loaded resting, digest for digest.
+
+## The user's look (2026-12-12)
+
+"Approved, land and proceed": the choices above as they stand (what rests, the 0.2 mm gap, no heat through the
+rim).
 
 ## Open
 
