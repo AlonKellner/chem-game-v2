@@ -1,5 +1,32 @@
 # GAME_SPEC version history
 
+## 0.424.2 (2026-12-12, Stage 423; a rack holds tubes, and centrifuge tubes)
+
+- `docs/TDD_423_HOLDERS.md` (GAME_SPEC §13; T-SEP-2, R-SEP-4). A test-tube rack holds vessels at its six places, the
+  first kind that holds more than one thing (`KindDef::places`).
+  - **Held.** `load {rack, item, place?}` stands a vessel in a place, its foot on the bench under the rack's foot.
+    `unload` sets it beside the rack.
+  - **What holds it is where it stands.** `Item::held_by` and `held_at` are cleared after every command for any vessel
+    no longer at its place.
+  - **The rack carries what it holds.** It moves as one `move` of them all; stowed, it lets go of everything.
+  - **Centrifuge tubes** (glassware `centrifuge_tube`): conical glass tubes with a screw cap, 15 mL (PYREX 8082-15) and
+    50 mL (KIMAX 0553832C).
+  - **On the screen** the rack is steel wire whose rails cross in front of its tubes. A tube carried onto it stands in
+    the place under the pointer.
+  - No digest, record or session moves.
+
+## 0.424.1 (2026-12-12, Stage 413; incompressible liquids, V2)
+
+- `docs/TDD_413_INCOMPRESSIBLE.md` (T-KNOB-2's last knob, R-KNOB-1; Stage 370's Open). `volume.compressibility` (V2),
+  a model knob that warns, as V1:
+  - Off, each liquid a thousandth of its compressibility (`chem::IDEAL_COMPRESSIBILITY`): a sealed vessel full of
+    liquid, a tube's slug, a thermometer's bulb, a thousand times stiffer and still with a pressure (nought left them
+    none, so Stage 370 left V2 out).
+  - And of constant density, V1's densities with it: a liquid that hardly gives but still expands has no stable
+    state sealed (C_v = C_p - T V alpha^2 / kappa_T below nought), as the thermometer's bulb showed.
+  - The presets "ideal volumes" and "textbook ideal" hold it. With V2 on, every digest, golden record and session is
+    unchanged; the shares are measured again.
+
 ## 0.424.0 (2026-12-12, Stage 424; the train's self-test keeps to a land state of its own)
 
 - `docs/TDD_424_SELF_TEST_OWN_STATE.md` (T-DEV; the user's approval). `make land-status` showed "stage-1: on its way"

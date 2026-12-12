@@ -49,6 +49,8 @@ const Command COMMANDS[] = {
 	{ "insert", &Lab::Impl::cmd_weigh, 0 },
 	{ "unweigh", &Lab::Impl::cmd_unweigh, 0 },
 	{ "remove", &Lab::Impl::cmd_unweigh, 0 },
+	{ "load", &Lab::Impl::cmd_load, 0 }, // (Stage 423)
+	{ "unload", &Lab::Impl::cmd_unload, 0 },
 	{ "tune", &Lab::Impl::cmd_tune, 0 },
 	{ "holder", &Lab::Impl::cmd_holder, 0 },
 	{ "blank", &Lab::Impl::cmd_blank, 0 },
@@ -338,6 +340,18 @@ bool Lab::Impl::cmd_place(const json &c, std::string &why) {
 		return false;
 	}
 	const int col = c.at("at").at(0).get<int>(), row = c.at("at").at(1).get<int>();
+	if (x.place == Place::Bench && x.col >= 0) {
+		// (Stage 423, GAME_SPEC §13 rack) a holder along the bench carries what it holds: one move of them all
+		json carried = json::array({ x.id });
+		for (const int held : places_of(*this, x)) {
+			if (held >= 0) {
+				carried.push_back(items[static_cast<size_t>(held)].id);
+			}
+		}
+		if (carried.size() > 1) {
+			return run(json{ { "do", "move" }, { "items", carried }, { "by", { col - x.col, row - x.row } } }, why);
+		}
+	}
 	if (!on_grid(col, row, x.w, x.h)) {
 		why = refuse("off_bench", "that is off the bench");
 		return false;
@@ -392,6 +406,15 @@ bool Lab::Impl::cmd_move(const json &c, std::string &why) {
 			return false;
 		}
 		moving.push_back(thing);
+	}
+	for (size_t k = 0; k < moving.size(); ++k) { // (Stage 423, GAME_SPEC §13 rack) a holder carries what it holds
+		if (moving[k] < n) {
+			for (const int held : places_of(*this, items[static_cast<size_t>(moving[k])])) {
+				if (held >= 0 && std::find(moving.begin(), moving.end(), held) == moving.end()) {
+					moving.push_back(held);
+				}
+			}
+		}
 	}
 	const auto footprint = [&](int thing, int &col, int &row, int &w, int &h) {
 		if (thing >= n) {
@@ -1325,6 +1348,132 @@ bool Lab::Impl::cmd_unweigh(const json &c, std::string &why) {
 	scale.col = scale.row = -1;
 	set_beside(balance, v);
 	scale.under = -1;
+	return true;
+}
+
+// `load` (GAME_SPEC §13 rack, Stage 423)
+bool Lab::Impl::cmd_load(const json &c, std::string &why) {
+	// a vessel stood in a rack's place (the first free one, or the one named, from 1), its foot on the bench under the
+	// rack's foot there; from the bench, or straight from the cabinet
+	int rack = -1, thing = -1;
+	if (!instrument(c, nullptr, rack, why) || !item(c, "item", Kind::Vessel, thing, why)) {
+		return false;
+	}
+	const Item &r = items[static_cast<size_t>(rack)];
+	Item &x = items[static_cast<size_t>(thing)];
+	if (r.place != Place::Bench) {
+		why = refuse("not_standing_bench_hold", "\"{id}\" is not standing on the bench to hold anything", { { "id", r.id } });
+		return false;
+	}
+	const std::vector<int> held = places_of(*this, r);
+	int at = 0;
+	if (c.contains("place")) {
+		if (!c.at("place").is_number_integer() || c.at("place").get<int>() < 1 || c.at("place").get<int>() > static_cast<int>(held.size())) {
+			why = refuse("rack_places_are", "\"{id}\"'s places are 1 to {value}", { { "id", r.id }, { "value", std::to_string(held.size()) } });
+			return false;
+		}
+		at = c.at("place").get<int>();
+		if (const int there = held[static_cast<size_t>(at - 1)]; there >= 0 && there != thing) {
+			why = refuse("rack_place_holds", "place {value} of \"{id}\" holds \"{id2}\"", { { "value", std::to_string(at) }, { "id", r.id }, { "id2", items[static_cast<size_t>(there)].id } });
+			return false;
+		}
+	} else {
+		for (size_t p = 0; p < held.size() && at == 0; ++p) {
+			at = held[p] < 0 || held[p] == thing ? static_cast<int>(p) + 1 : 0;
+		}
+		if (at == 0) {
+			why = refuse("rack_full", "\"{id}\" holds something at every place", { { "id", r.id } });
+			return false;
+		}
+	}
+	const glass::Vessel *g = x.kind == Kind::Vessel && !x.glassware.empty() ? glass::find(x.glassware, x.nominal_ml) : nullptr;
+	const double hole_mm = instruments::rack().hole_mm;
+	if (g == nullptr || g->widest() * 20.0 > hole_mm || x.w != 1) {
+		why = refuse("does_not_fit_rack_holes", "\"{id}\" does not fit \"{id2}\"'s holes: they take a tube up to {value} mm across", { { "id", x.id }, { "id2", r.id }, { "value", text_of("%g", hole_mm) } });
+		return false;
+	}
+	if (x.place == Place::Trash) {
+		on_bench(x, why);
+		return false;
+	}
+	if ((x.place != Place::Cabinet && x.place != Place::Bench && x.place != Place::Outbox && x.place != Place::In) || joined(x) || x.drains_to >= 0) {
+		why = refuse("cannot_moved_joined_something_handed", "\"{id}\" cannot be moved as it is: it is joined to something, or handed in", { { "id", x.id } });
+		return false;
+	}
+	if (x.pours_into >= 0) {
+		why = refuse("pouring_set_upright_first", "\"{id}\" is pouring: set it upright first", { { "id", x.id } });
+		return false;
+	}
+	if (const int fixed = fixed_under(thing); fixed >= 0) {
+		why = refuse("cannot_moved_depends_where_stands", "\"{id}\" cannot be moved as it is: \"{id2}\" depends on where it stands", { { "id", x.id }, { "id2", items[static_cast<size_t>(fixed)].id } });
+		return false;
+	}
+	if (x.stands_in >= 0 && x.place == Place::In && chamber_of(items[static_cast<size_t>(x.stands_in)]) != nullptr && !lifts(items[static_cast<size_t>(x.stands_in)], why)) {
+		return false; // (from under a bell jar, only once the jar is let up to the room's pressure: as `place`)
+	}
+	const int col = r.col + at - 1, row = r.row + r.h - x.h;
+	if (!on_grid(col, row, x.w, x.h)) {
+		why = refuse("does_not_fit_bench_in", "\"{id}\" does not fit on the bench in \"{id2}\"", { { "id", x.id }, { "id2", r.id } });
+		return false;
+	}
+	if (const int there = standing_in(col, row, x.w, x.h, thing, rack); there >= 0) {
+		why = refuse("stands_where_would_stand_in", "\"{value}\" stands where \"{id}\" would stand in \"{id2}\"", { { "value", name_of(there) }, { "id", x.id }, { "id2", r.id } });
+		return false;
+	}
+	if (!take_off_drains(thing, why)) {
+		return false;
+	}
+	forget_trash(x.id);
+	leave_bath(thing);
+	const Item was = x;
+	x.place = Place::Bench;
+	x.col = col;
+	x.row = row;
+	x.held_by = rack;
+	x.held_at = at;
+	leave_balances(thing, was);
+	return true;
+}
+
+// `unload` (GAME_SPEC §13 rack, Stage 423)
+bool Lab::Impl::cmd_unload(const json &c, std::string &why) {
+	// what a rack holds at a place (or the item named) set beside it on the bench, or else in storage
+	int rack = -1;
+	if (!instrument(c, nullptr, rack, why)) {
+		return false;
+	}
+	const std::vector<int> held = places_of(*this, items[static_cast<size_t>(rack)]); // (of the lab's own item: by its place among them)
+	const Item r = items[static_cast<size_t>(rack)];
+	int thing = -1;
+	if (c.contains("place")) {
+		if (!c.at("place").is_number_integer() || c.at("place").get<int>() < 1 || c.at("place").get<int>() > static_cast<int>(held.size())) {
+			why = refuse("rack_places_are", "\"{id}\"'s places are 1 to {value}", { { "id", r.id }, { "value", std::to_string(held.size()) } });
+			return false;
+		}
+		thing = held[static_cast<size_t>(c.at("place").get<int>() - 1)];
+	} else if (c.contains("item") && c.at("item").is_string()) {
+		const int named = find(c.at("item").get<std::string>());
+		thing = named >= 0 && std::find(held.begin(), held.end(), named) != held.end() ? named : -1;
+	} else {
+		why = refuse("unload_place_or_item", "an unload names a \"place\" or an \"item\"");
+		return false;
+	}
+	if (thing < 0) {
+		why = refuse("rack_holds_nothing_there", "\"{id}\" holds nothing there", { { "id", r.id } });
+		return false;
+	}
+	Item &x = items[static_cast<size_t>(thing)];
+	const Item was = x;
+	x.col = x.row = -1; // (its own squares free while a place beside is sought)
+	if (!set_beside(thing, r)) {
+		x.col = was.col;
+		x.row = was.row;
+		why = refuse("no_room_beside", "there is no room on the bench beside \"{id}\"", { { "id", r.id } });
+		return false;
+	}
+	x.held_by = -1;
+	x.held_at = 0;
+	leave_balances(thing, was);
 	return true;
 }
 
@@ -3060,6 +3209,7 @@ bool Lab::command_run(std::string_view command_json, std::string &why) {
 			impl_->follow_tubings(no);
 		}
 		impl_->release_probes();
+		impl_->release_held(); // (Stage 423)
 		// (Stage 198) a command taken while no time has passed is part of the bench as arranged (Lab::bench)
 		if (ran && !impl_->opened.is_null() && impl_->world().step() == 0 && impl_->world().ticks() == 0) {
 			impl_->arranged.push_back(c);

@@ -801,10 +801,20 @@
 			"id": "no_test_tube",
 			"about": "model",
 			"touches": [
-				"glassware:test_tube"
+				"glassware:test_tube",
+				"glassware:centrifuge_tube"
 			],
-			"text": "No test-tube rack (Stage 85)",
-			"error": "Test tubes stand on the bench's squares by themselves"
+			"text": "A tube stands on the bench's squares by itself (Stage 85); a rack holds one where it is loaded (Stage 423)",
+			"error": "A round- or cone-floored tube stands upright on the bench out of a rack, where a real one falls over"
+		},
+		{
+			"id": "rack_carries_no_heat",
+			"about": "model",
+			"touches": [
+				"kind:rack"
+			],
+			"text": "A rack (Stage 423) carries no heat and holds no matter: what it holds stands on the bench, its foot plate not under it",
+			"error": "A hot tube in a steel rack loses a little more heat by its wires than standing alone; its foot stands some millimetres over the bench"
 		},
 		{
 			"id": "display_exposure_display",
