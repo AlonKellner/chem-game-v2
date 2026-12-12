@@ -352,6 +352,22 @@ void Simulation::weigh_column(const Column &col, double before, double surface, 
 	if (weight == 0) {
 		return;
 	}
+	// (Stage 316) a stirred column's rise is its stirrer's work: from the stirrers' reservoir to gravity's, its cells'
+	// heat untouched (a solid lifted off its floor takes no entropy from the liquid: T2)
+	const EdgeId stirs = weight < 0 && world_.meta(col.top).stirring > 0.0 ? world_.stirs_edge() : EdgeId{};
+	if (stirs.index >= 0) {
+		const Refusal paid = transfer(stirs, world_.stirs_cell(), {}, Energy{ -weight });
+		CHEM_ASSERT(paid == Refusal::None, refusal_text(paid));
+		Weighed row;
+		row.top = col.top;
+		row.before = before;
+		row.after = after;
+		row.weight = weight;
+		row.cells.push_back(world_.stirs_cell());
+		row.shares.push_back(weight);
+		weighed_.push_back(std::move(row));
+		return;
+	}
 	// shared by heat capacity among the cells its process changed (largest remainders, the first first on a tie);
 	// none with one: its top's
 	const size_t n = col.cells.size();

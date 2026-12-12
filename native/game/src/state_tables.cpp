@@ -565,6 +565,7 @@ Record<SavedCell> make_cell_record() {
 	f.push_back(truth<C>("passing", META(passing)).since(174)); // (Stage 174: the air of a pour)
 	f.push_back(whole<C>("spill_to", META(spill_to)).when([](const C &c) { return c.meta.spill_to >= 0; }).since(264)); // (Stage 264: its vessel's coat)
 	f.push_back(truth<C>("surface", META(surface)).since(100));
+	f.push_back(truth<C>("stirs", META(stirs)).since(316)); // (Stage 316: the stirrers' work)
 	f.push_back(num<C>("reservoir_temperature", META(reservoir_temperature)).always().req());
 	f.push_back(truth<C>("rigid", META(rigid)).always().req());
 	f.push_back(num<C>("volume", META(volume)).always().req());

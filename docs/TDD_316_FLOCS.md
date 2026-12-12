@@ -385,7 +385,15 @@ The user: the solids' cone changes abruptly (a size, or gone), and "keeping 1/11
   Played again: the cone grows by at most 2.5 % of the solids a quarter second (while the flocs run away, 57-65 s:
   the bed's share falls 25-fold), and what is held rises only where a bed consolidates (its top's share falls under the
   bed's again): 2 % over 7 s on the precipitate bench, 0.02 % in the vortex's; test_vortex's "held never rises" allows
-  a thousandth a second.
+  a thousandth a second. What lies takes the volume of its own share or the bed's, whichever is the more
+  (Σ rests / max(share, bed)): a cone's part of a clear layer is not a layer's whole liquid (flocs_lab's bulk, where
+  the grown flocs' bed falls to 0.4 %).
+- **The records again** (the cone's rule on main through Stages 426, 429 and 352), against main's on the runners: the
+  same 11 as over Stage 404, for the same reasons. magnesium_oxide 144, rates 20 (the a45 cuvette's end 39.4 → 37.4
+  °C), heating_curve 16, separate 9.4, precipitate 9.2 (the beaker's water at "acid" 90.23 → 90.32 g), copper_cycle
+  7.4, freezing_point and freezing_ideal 5.4, sulfate 2.0 and gravimetric 1.2 (the wash water's conductivity 0.761 →
+  0.769 µS/cm), demo 1.1. alum is within resolution. Approved by the user (2026-12-12) and re-made (`make records
+  APPROVED=1`).
 - **The clock.** A frame runs whole steps, each a frame's span at the speed at most (D1), in a 3 ms budget. The
   precipitate bench's step costs 1.6-2.5 ms here against main's 0.5 (its 10-18 layers' cells: per step, check 0.6-0.75
   ms, stratify 0.25-0.35, react 0.25-0.35, equilibria 0.2-0.27; the Pitzer excess the hottest, each layer's

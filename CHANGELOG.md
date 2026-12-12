@@ -29,6 +29,12 @@
     no profile while an outlet drains, a tip takes each layer's share, the guide judges a settling column as one.
   - **Golden records re-made** (the user's approval, 2026-12-12): 12 moved past a reading's resolution, every
     report's answer within its own (the table: `docs/TDD_316_FLOCS.md`); 31 within resolution.
+  - **The cone grows smoothly** (the user's fourth look, 2026-12-12: "changes abruptly, either changes size or just
+    disappears"): what lies is what is under the height where the column's share, read linearly between its layers'
+    middles, first falls under the bed's share (the flocs' gel point), each layer lying by its part under that height.
+    Before, whole layers lay from the floor up, and a layer's share crossing a threshold moved up to 17 % of the solids
+    in a frame. Now the cone grows by at most 2.5 % of the solids a quarter second. The records again on main through
+    Stage 352: the same 11 beyond resolution, approved and re-made.
   - **No black floor**: a thick animated layer's shown-at-the-phase line no longer overflows single precision (inf /
     inf at a mean extinction times chord past 88), and flocs under their liquid's floor are their mean.
 

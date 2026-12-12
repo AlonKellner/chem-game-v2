@@ -308,7 +308,7 @@ TEST_CASE("vortex: on the screen a stirred vessel's liquid has its vortex, a con
 		CHECK(scene.table[static_cast<size_t>(L::HEADER_VECS + body * L::BODY_VECS + L::MORE) * 4] == 0.0f); // no haze
 	}
 	REQUIRE(ui->lab().command(R"({"do": "stir", "vessel": "beaker", "on": true})", why));
-	REQUIRE(ui->lab().advance(60 * 15, why));
+	REQUIRE_MESSAGE(ui->lab().advance(60 * 15, why), why);
 	ui->frame(0.0);
 	{
 		const lab::OpticsScene &scene = ui->optics();
