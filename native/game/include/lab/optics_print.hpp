@@ -1,6 +1,7 @@
 #pragma once
 
 #include "lab/glassware.hpp"
+#include "lab/walls.hpp"
 
 #include <array>
 #include <cstdint>
@@ -27,5 +28,22 @@ int64_t strokes_made();
 // a number's strokes, its digits in a box `height` tall whose bottom left is at (x, y) along `x` across (a digit 0.6 of
 // its height wide, one every 0.8): what the print writes its numbers with
 void number(std::vector<Stroke> &out, double value, double x, double y, double height, double half);
+
+// (Stage 425, GAME_SPEC §11 A vapour on a cold wall) a deposit on a ring of a vessel's wall: the ring (walls::rings_of's
+// index), the crystals' volume, cm^3, and whether on its outside (the gas of a vessel it stands in) or its inside
+struct Coat {
+	size_t ring = 0;
+	double cm3 = 0.0;
+	bool outside = false;
+};
+// a coat's crystals as strokes, needles at sites fixed on each ring (a hash of the ring and the site): a ring's share
+// covered, 1 - exp(-V / (A COAT_CM)) (COAT_CM a deposit's crystals' size, some 50 um: a coat of them covers its
+// share of the glass), shows each site whose hash (in [0, 1 - GROWN)) is under it, its needle growing from nothing to
+// NEEDLE_CM long and NEEDLE_HALF_CM half wide as the share passes on by GROWN (a print of strokes each its own width:
+// OpticsPrint::own). A smooth growth draws a smooth growth (decision 6): nothing comes or goes but through size nought.
+// A ring's sites as many as SITES_CM2 a cm^2 of its face as seen, at most SITES_CM a cm of its height (the pass reads
+// up to 96 strokes that begin within the longest's reach of a place: optics_pixel.glsl PRINT_TRIED)
+constexpr double COAT_CM = 0.005, NEEDLE_CM = 0.25, NEEDLE_HALF_CM = 0.015, GROWN = 0.2, SITES_CM2 = 100.0, SITES_CM = 200.0;
+std::vector<Stroke> deposit(const glass::Vessel &g, const std::vector<walls::Ring> &rings, const std::vector<Coat> &coats);
 
 } // namespace lab::print

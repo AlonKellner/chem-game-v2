@@ -20,8 +20,8 @@ keep theirs (to be checked: a save that lists a ring's species).
 | 425.1 | Spec and data: the analogy (Chilton and Colburn, Lienhard eq. 11.73) and its source's rows, the gate at Example 11.13; `iodine_sublimation` deposits on walls; bare glass takes the first molecule (a simplification) | Done |
 | 425.2 | The kernel: a wall's face (`Edge::deposit`, `LinkKind::Wall`), its coefficient the lab's; the vapour moved along it and made solid in the ring's cell, back where the ring holds it and is warmer than the gas's saturation (`deposit_on_walls`); WD1 | Done |
 | 425.3 | The lab: each ring's face in a gas (its dry span, a dry floor; a stood vessel's outside in the other's gas) its coefficient from its air-side heat coefficient; a deposit in the view; a cold test tube stood in a warm beaker (the cold finger). The user (2026-12-12): "Cold finger now, flask next" | Done |
-| 425.4 | The pass: a ring's deposit drawn on its glass (its solid's colour and thickness), the GPU's and the truth's | |
-| 425.5 | The experiment "Iodine on a cold flask"; a person-paced screen test | |
+| 425.4 | The pass: a ring's deposit drawn as crystals on its glass, a print (Stage 345's) of needles each its own width, grown from nothing; the GPU's and the truth's | Done |
+| 425.5 | The experiment "Iodine on a cold finger" (`data/benches/cold_finger.json`); a person-paced screen test | Done |
 | 425.6 | The user's look; records; docs | |
 
 ## 1. The law (§8, §11)
@@ -53,6 +53,56 @@ at 25 °C: `D` 0.081 cm^2/s, `alpha` 0.22 cm^2/s, `Le` about 2.7, `Le^(-2/3)` ab
 Each ring's contact with its vessel's top cell, over the liquid's surface (the dry span), and each ring's facing gas
 (Stage 71: a vessel stood in another's gas), and a vessel resting on another's mouth: its floor's base faces the gas
 of the vessel under it (no longer the room). The round flask of ice water on a beaker is the demonstration's.
+
+## 3. Drawn (§12.3)
+
+A ring's crystals are a print (Stage 345, `OpticsBody::Print`): straight strokes, each a capsule, on the side of its
+glass whose gas left them (its outside where a stood vessel's facing edge deposits, else its inside), facing the eye,
+in its solid's surface `<solid>_deposit` (`data/optics/media.json`: `iodine_deposit`, the powder's reflectance).
+`print::deposit` (`lab/optics_print.hpp`) makes them:
+
+- **Sites fixed on each ring**: as many as 100 a cm^2 of its face as seen, at most 200 a cm of its height, each in
+  its own slice of the ring's height, across its arc as the eye sees it (foreshortened), its needle's way a hash of
+  the ring and the site. Fixed by the glass alone: a growing coat moves none.
+- **Grown from nothing (decision 6)**: a ring's share covered is `1 - exp(-V / (A 0.005 cm))` (iodine's crystals some
+  50 um: 1.7 mg/cm^2, the tube's after 90 s, covers some 7 % of the glass, as crystals that size would). A site whose hash
+  (in [0, 0.8)) is under it shows, its needle growing from nothing to 0.25 cm long and 0.015 cm half wide as the share
+  passes on by 0.2 (each full grown by a share of 1).
+- **Each stroke its own width**: a print's strokes were one width (the widest's). A crystal that came at a ring's
+  width would come as a dot (0.6 px at 40 px/cm). The print's block takes a count under nought: each stroke's half
+  in a second vec4 after its ends (`optics_pixel.glsl` `print_first`/`print_from`, `OpticsPrint::own`). A print as
+  before reads as before: the same bits in double; in single precision 32 pixels of two plays moved, the worst 1.59
+  on the eye metric, none visible (`make pass-ab BASE=main`). The source grew 3 lines, its written-out step 0.1 %
+  (`tools/shader_budget.json`).
+- **Held**: a coat grown in 1000 steps moves no crystal by more than 0.003 cm a step, and one comes no larger; on every
+  glassware vessel wholly coated inside and out, fewer than 80 strokes begin within the longest's reach of a place
+  (the pass reads 96: `PRINT_TRIED`). Against the truth's 64 rays, a pixel's first estimate where the crystals crowd
+  at a tube's edge, foreshortened, is a few hundredths of its cover from it, nearly black, up to 11.5 on the eye
+  metric (8 visible) at 4 of 830 pixels; its corrections settle it.
+- **On the screen, at a person's pace** (the burner under the beaker at half its valve, the tube stood in it, the clock
+  at 10x for 90 s of the lab's): 58 mg on the tube drawn as 103 crystals on it, at most 2 coming in a frame, none
+  leaving; 0 of 150 of its pixels over the eye's least against the truth.
+
+## 4. The experiment
+
+`cold_finger`: a 250 mL beaker of 2 g of iodine powder at 60 C, a gentle burner (0.01 W/K: some 10 W at half its
+valve), a test tube of 6 g of ice and 4 g of water at 0 C. The burner under the beaker at half its valve holds it near
+63 C; the tube stood in it takes some 100 mg in two minutes and 200 in four, the beaker's own upper walls (cooler than
+its air) some 400; its open mouth lets most of the vapour out, and the crystals are gone in some six minutes. A quarter
+valve: 48 C, 90 mg in four minutes, 180 in ten. Its dense vapour sends a plume past the screen's top: the flat drawing (no compute)
+outlined all of it, off the screen (ctest `lab_tests.flat.5`); its outline is now cut at the top, the row it crosses
+there interpolated (`ui_flat.cpp`). A vessel cannot stand in one that stands in another (a water bath
+would have kept the beaker at its temperature): the burner instead.
+
+## Open
+
+- **A ring's cell does not know its inside from its outside.** A deposit on a stood tube's outside, lifted out into the
+  room, sublimes into the tube's own air as much as into the room's (both its faces' gases read the one ring).
+- **A vessel in a vessel in a vessel** is refused ("cannot take a vessel standing in it now").
+- **One Lewis number a vapour's**: the coefficient's `Le` is iodine's diffusion in air; another vapour depositing
+  takes its own (`air_diffusion`), as the lab already reads it per vapour.
+- **The flat drawing** (no compute) draws each crystal a line no thinner than a pixel: a coat comes there a pixel at a
+  time.
 
 ## Next
 

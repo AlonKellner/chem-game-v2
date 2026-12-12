@@ -100,4 +100,54 @@ std::vector<Stroke> strokes(const glass::Vessel &g, double scale) {
 	return out;
 }
 
+namespace {
+// a site's numbers in [0, 1): the ring's and the site's index hashed (splitmix64), `n` the number asked for
+double unit(uint64_t ring, uint64_t site, uint64_t n) {
+	uint64_t z = (ring * 0x9E3779B97F4A7C15ull) ^ (site * 0xBF58476D1CE4E5B9ull) ^ (n * 0x94D049BB133111EBull);
+	z += 0x9E3779B97F4A7C15ull;
+	z = (z ^ (z >> 30)) * 0xBF58476D1CE4E5B9ull;
+	z = (z ^ (z >> 27)) * 0x94D049BB133111EBull;
+	z ^= z >> 31;
+	return static_cast<double>(z >> 11) * 0x1.0p-53;
+}
+} // namespace
+
+std::vector<Stroke> deposit(const glass::Vessel &g, const std::vector<walls::Ring> &rings, const std::vector<Coat> &coats) {
+	std::vector<Stroke> out;
+	for (const Coat &c : coats) {
+		if (c.ring >= rings.size() || !(c.cm3 > 0.0)) {
+			continue;
+		}
+		const walls::Ring &r = rings[c.ring];
+		// its share covered
+		const double area = std::max(c.outside ? r.outside_cm2 : r.inside_cm2, 1e-6);
+		const double share = 1.0 - chem::portable::exp(-c.cm3 / (area * COAT_CM));
+		const double from = r.floor ? 0.0 : r.from, to = std::max(r.to, from + 1e-6), tall = to - from;
+		const auto radius = [&](double y) { return std::max(c.outside ? g.radius_outside(y) : g.radius_inside(y), 0.0); };
+		const double wide = 2.0 * radius(0.5 * (from + to));
+		// the ring's sites: as many as its face as seen holds (its geometry's alone: fixed as it is covered), each in its
+		// own slice of the ring's height (no slice of the height holds more than its share)
+		const size_t n = static_cast<size_t>(std::ceil(std::min(SITES_CM2 * wide, SITES_CM) * tall));
+		for (size_t j = 0; j < n; ++j) {
+			const double s = (1.0 - GROWN) * unit(c.ring, j, 0); // its share to come at: each full grown at a share of 1
+			if (s >= share) {
+				continue;
+			}
+			const double y = from + (static_cast<double>(j) + unit(c.ring, j, 1)) / static_cast<double>(n) * tall;
+			const double rad = radius(y);
+			if (!(rad > 0.0)) {
+				continue;
+			}
+			// where on the half facing the eye (a place round the arc, seen foreshortened), its needle's way; it grows from
+			// nothing, as long and as wide as the share past its own
+			const double x = rad * chem::portable::sin((unit(c.ring, j, 2) - 0.5) * M_PI);
+			const double way = unit(c.ring, j, 3) * M_PI;
+			const double grown = std::min(1.0, (share - s) / GROWN);
+			const double dx = 0.5 * NEEDLE_CM * grown * chem::portable::cos(way), dy = 0.5 * NEEDLE_CM * grown * chem::portable::sin(way);
+			out.push_back(Stroke{ std::clamp(x - dx, -rad, rad), y - dy, std::clamp(x + dx, -rad, rad), y + dy, NEEDLE_HALF_CM * grown });
+		}
+	}
+	return out;
+}
+
 } // namespace lab::print

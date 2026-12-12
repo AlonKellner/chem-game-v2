@@ -9,8 +9,20 @@
 #include <cstdlib>
 #include <algorithm>
 #include <cstring>
+#include <mutex>
+#include <set>
 
 namespace lab {
+
+namespace {
+// (Stage 425) a name kept for the process: a body's surface outlives the view that named it
+const char *interned(const std::string &name) {
+	static std::mutex lock;
+	static std::set<std::string> names;
+	const std::lock_guard<std::mutex> hold(lock);
+	return names.insert(name).first->c_str();
+}
+} // namespace
 
 auto Ui::Impl::room_continued(OpticsRoom &room, const OpticsRoom &whole, OpticsRoom screen) const -> void {
 	// (Stage 294, the user: in any zoom a bent ray comes to the same background, as bright; what lies past the view's part
@@ -419,18 +431,9 @@ auto Ui::Impl::compose() -> void {
 					thing(who, "stopcock", OpticsBody::Slab, Rect{ r.cx() - 2.5f * r.w, y - 3.0f * ks, 5.0f * r.w, 6.0f * ks }, 2.0f * ks, "cap_plastic", nullptr, in_hand);
 				}
 			}
-			if (const glass::Vessel *g = glass_of(v); g != nullptr && !g->marks.empty() && !g->print.ink.empty() && g->height > 0.0) {
-				// (Stage 345, GAME_SPEC §12.3 A vessel's print) its graduations and their numbers, enamel on the outside of its
-				// glass facing the eye, as it stands, is carried or is turned (a mark it is filled to: a ring, at its true volume)
-				OpticsPrint &print = prints[who];
-				// (Stage 401) made once for its piece and scale: at every frame, a burette's fifty marks and their numbers
-				// were most of composing a titration's frame (Stage 345 to 400: redox titration's 0.8 ms to 3 to 4)
-				auto made_cm = print_cm.try_emplace({ g, v.print_scale });
-				if (made_cm.second) {
-					made_cm.first->second = print::strokes(*g, v.print_scale);
-				}
-				const std::vector<print::Stroke> &cm = made_cm.first->second;
-				const double px_cm = static_cast<double>(r.h) / g->height;
+			// (Stage 345, 425) strokes in a vessel's own frame (cm) where the screen puts them, as it stands, is carried or is
+			// turned: a print's, and the box they take
+			const auto place_print = [&](OpticsPrint &print, const std::vector<print::Stroke> &cm, double px_cm) -> Rect {
 				const bool turn = body.flipped || body.angle != 0.0f;
 				const double a = body.flipped ? M_PI : static_cast<double>(body.angle), c = chem::portable::cos(a), sn = chem::portable::sin(a);
 				const double pivot_x = body.flipped ? static_cast<double>(r.cx()) : static_cast<double>(body.pivot_x), pivot_y = body.flipped ? static_cast<double>(r.cy()) : static_cast<double>(body.pivot_y);
@@ -455,9 +458,40 @@ auto Ui::Impl::compose() -> void {
 				print.up_x = static_cast<float>(turn ? sn : 0.0);
 				print.up_y = static_cast<float>(turn ? -c : -1.0);
 				print.hash = std::hash<std::string_view>{}(std::string_view(reinterpret_cast<const char *>(print.strokes.data()), print.strokes.size() * sizeof(std::array<float, 5>)));
+				return Rect{ lo_x, lo_y, hi_x - lo_x, hi_y - lo_y };
+			};
+			if (const glass::Vessel *g = glass_of(v); g != nullptr && !g->marks.empty() && !g->print.ink.empty() && g->height > 0.0) {
+				// (Stage 345, GAME_SPEC §12.3 A vessel's print) its graduations and their numbers, enamel on the outside of its
+				// glass facing the eye, as it stands, is carried or is turned (a mark it is filled to: a ring, at its true volume)
+				OpticsPrint &print = prints[who];
+				// (Stage 401) made once for its piece and scale: at every frame, a burette's fifty marks and their numbers
+				// were most of composing a titration's frame (Stage 345 to 400: redox titration's 0.8 ms to 3 to 4)
+				auto made_cm = print_cm.try_emplace({ g, v.print_scale });
+				if (made_cm.second) {
+					made_cm.first->second = print::strokes(*g, v.print_scale);
+				}
+				const std::vector<print::Stroke> &cm = made_cm.first->second;
+				const Rect box = place_print(print, cm, static_cast<double>(r.h) / g->height);
 				if (!print.strokes.empty()) {
-					const size_t k = thing(who, "print", OpticsBody::Print, Rect{ lo_x, lo_y, hi_x - lo_x, hi_y - lo_y }, 0.0f, g->print.ink.c_str(), nullptr, in_hand);
+					const size_t k = thing(who, "print", OpticsBody::Print, box, 0.0f, g->print.ink.c_str(), nullptr, in_hand);
 					bodies[k].print = &print;
+				}
+			}
+			if (const glass::Vessel *g = glass_of(v); g != nullptr && !v.deposits.empty() && g->height > 0.0) {
+				// (Stage 425, GAME_SPEC §11 A vapour on a cold wall) what a vapour left on its wall: each ring's crystals,
+				// grown from nothing as its coat grows, on the side of the glass whose gas left them
+				std::vector<print::Coat> coats;
+				for (const ItemView::Deposit &d : v.deposits) {
+					coats.push_back(print::Coat{ d.ring, d.cm3, d.outside });
+				}
+				OpticsPrint &coat = prints[who + "/deposit"];
+				coat.own = true;
+				const Rect box = place_print(coat, print::deposit(*g, walls::rings_of(*g), coats), static_cast<double>(r.h) / g->height);
+				// its solid's own surface, "<solid>_deposit" (data/optics/media.json's surfaces); a solid without one not drawn
+				const char *ink = interned(v.deposits.front().species + "_deposit");
+				if (!coat.strokes.empty() && chem::optics::surface(ink) != nullptr) {
+					const size_t k = thing(who, "deposit", OpticsBody::Print, box, 0.0f, ink, nullptr, in_hand);
+					bodies[k].print = &coat;
 				}
 			}
 		} else if (const UiKind *kind = ui_kind(v.kind); kind != nullptr && kind->body != nullptr) {

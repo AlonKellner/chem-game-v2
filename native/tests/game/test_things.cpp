@@ -225,6 +225,58 @@ TEST_CASE("things: a vessel's print is every place within half a stroke's width 
 	}
 }
 
+TEST_CASE("things: a print whose strokes are each their own width (a deposit's crystals): a stroke as wide as its own half, not the widest's; a coat of crystals against the truth's rays (Stage 425)") {
+	// two strokes across, 20 px long: one 8 px wide, one of no width, 20 px under it
+	lab::OpticsPrint print;
+	print.strokes = { { 300.0f, 300.0f, 320.0f, 300.0f, 4.0f }, { 300.0f, 320.0f, 320.0f, 320.0f, 0.0f } };
+	for (const bool own : { false, true }) {
+		CAPTURE(own);
+		print.own = own;
+		const OpticsScene scene = scene_of({ print_body(print, "iodine_deposit") });
+		CHECK(lab::optics_cover(scene, 310, 302) == doctest::Approx(1.0)); // within the wide one
+		CHECK(lab::optics_cover(scene, 310, 309) == 0.0); // between them
+		// the one of no width: its own, a hairline (its sample's ramp alone); the widest's, wholly ink across its pixel
+		if (own) {
+			CHECK(lab::optics_cover(scene, 310, 320) < 0.3);
+			CHECK(lab::optics_cover(scene, 310, 318) == 0.0);
+		} else {
+			CHECK(lab::optics_cover(scene, 310, 320) > 0.99);
+		}
+	}
+	// a test tube's coat of crystals, at 40 px a cm, half grown: against 64 rays each
+	const lab::glass::Vessel *g = lab::glass::find("test_tube", 18.0);
+	REQUIRE(g != nullptr);
+	lab::OpticsPrint coat;
+	coat.own = true;
+	for (const lab::print::Stroke &st : lab::print::deposit(*g, lab::walls::rings_of(*g), { { 2, 0.03, true }, { 3, 0.06, true } })) {
+		coat.strokes.push_back({ 300.0f + static_cast<float>(st.x0 * 40.0), 700.0f - static_cast<float>(st.y0 * 40.0), 300.0f + static_cast<float>(st.x1 * 40.0), 700.0f - static_cast<float>(st.y1 * 40.0), static_cast<float>(st.half * 40.0) });
+	}
+	REQUIRE(coat.strokes.size() > 50);
+	const OpticsScene scene = scene_of({ print_body(coat, "iodine_deposit") });
+	// a pixel's first estimate (its 4 x 4 places): where the crystals crowd at its edge, foreshortened, a few within 0.03
+	// of their cover and almost black, over the eye's least; its corrections' rays settle each to the truth
+	int compared = 0, over = 0;
+	double worst = 0.0;
+	for (int y = 540; y < 640; y += 2) {
+		for (int x = 260; x < 340; x += 2 * sparse()) {
+			if (lab::optics_cover(scene, x, y) <= 0.0) {
+				continue;
+			}
+			double shown[3], truth[3];
+			lab::optics_truth(scene, x, y, shown);
+			lab::optics_area_truth(scene, x, y, 8, truth);
+			const double e = eye(shown, truth);
+			over += e >= lab::EYE_VISIBLE ? 1 : 0;
+			worst = std::max(worst, e);
+			++compared;
+		}
+	}
+	CHECK(compared > 100 / sparse());
+	CHECK(over * 50 <= compared);
+	CHECK(worst < 2.0 * lab::EYE_VISIBLE);
+	MESSAGE(coat.strokes.size() << " crystals; " << compared << " pixels of a coat against 64 rays each: " << over << " over the eye's least, worst " << worst);
+}
+
 TEST_CASE("things: a lamp's face glows: the room's light off its glass and its own light (Stage 22)") {
 	const OpticsScene lit = scene_of({ slab(300.0f, 200.0f, 12.0f, 12.0f, 6.0f, "lamp_glass", "lamp_green") });
 	const OpticsScene dark = scene_of({ slab(300.0f, 200.0f, 12.0f, 12.0f, 6.0f, "lamp_glass") });

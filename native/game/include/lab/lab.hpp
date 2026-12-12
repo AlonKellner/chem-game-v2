@@ -285,6 +285,8 @@ struct ItemView {
 		size_t ring = 0;
 		std::string species;
 		double mol = 0.0;
+		double cm3 = 0.0; // its crystals' volume (cm^3: the solid's own molar volume)
+		bool outside = false; // on its outside: the gas of the vessel it stands in deposits on that ring, not its own
 	};
 	std::vector<Deposit> deposits;
 	std::map<std::string, bool> knobs; // (Stage 269, GAME_SPEC §13.19) its own knobs, over its bench's

@@ -375,6 +375,7 @@ struct OpticsTube {
 struct OpticsPrint {
 	std::vector<std::array<float, 5>> strokes;
 	float up_x = 0.0f, up_y = -1.0f;
+	bool own = false; // (Stage 425) each stroke as wide as its own half (a deposit's crystals), not the widest's
 	uint64_t hash = 0;
 };
 

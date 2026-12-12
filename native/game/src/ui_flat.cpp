@@ -213,6 +213,10 @@ auto Ui::Impl::paint_flat(bool only_rays) -> void {
 				// (Stage 369) a cloud's grid spans its whole width, its rows at the square root of the height's share
 				const bool cloud = body.field_cloud;
 				std::vector<float> right, left;
+				// (Stage 425) a plume past the screen's top (a warm beaker's dense iodine) cut there: the row it crosses the
+				// top at, the rows over it left out
+				float was_y = 0.0f, was_reach = 0.0f;
+				bool any = false;
 				for (int z = 0; z < GRID_Z && most > 0.0f; ++z) {
 					int x = GRID_X - 1;
 					while (x >= 0 && col(x, z) < most / 6.0f) {
@@ -227,9 +231,23 @@ auto Ui::Impl::paint_flat(bool only_rays) -> void {
 					// (Stage 382: a cloud's rows the wider the higher)
 					const float row = cloud && body.field_foot < 1.0 ? static_cast<float>(body.field_foot + (1.0 - body.field_foot) * u * u) : 1.0f;
 					const float reach = std::max(cloud ? 2.0f * cell - 1.0f : cell, 0.0f) * body.w * 0.5f * row;
-					const float y = body.y + body.h - (cloud ? u * u : u) * body.h;
-					right.insert(right.end(), { body.x + body.w * 0.5f + reach, y });
-					left.insert(left.begin(), { body.x + body.w * 0.5f - reach, y });
+					float y = body.y + body.h - (cloud ? u * u : u) * body.h, at = reach;
+					const bool over = y < 0.0f;
+					if (over) {
+						if (!any || !(was_y > 0.0f)) {
+							break;
+						}
+						at = was_reach + (reach - was_reach) * was_y / (was_y - y);
+						y = 0.0f;
+					}
+					right.insert(right.end(), { body.x + body.w * 0.5f + at, y });
+					left.insert(left.begin(), { body.x + body.w * 0.5f - at, y });
+					if (over) {
+						break;
+					}
+					any = true;
+					was_y = y;
+					was_reach = reach;
 				}
 				right.insert(right.end(), left.begin(), left.end());
 				// (a cloud: a pale haze, the fog's white half seen through; Stage 382: a coloured gas's, what half its most

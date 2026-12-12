@@ -635,7 +635,12 @@ auto Lab::Impl::item_view(const Item &item, bool shaped, bool bubbling, bool lit
 				for (size_t k = 0; k < item.rings.size(); ++k) {
 					const int64_t q = m.world().snapshot_cell(item.rings[k]).amount[static_cast<size_t>(solid.index)];
 					if (q > 0) {
-						v.deposits.push_back(ItemView::Deposit{ k, std::string(table.species(solid).id), static_cast<double>(q) * MOL_PER_QUANTUM });
+						bool outside = false;
+						for (const Item::Contact &f : item.facing) {
+							outside = outside || (f.ring == k && m.world().edges()[static_cast<size_t>(f.edge.index)].deposit > 0.0);
+						}
+						const double mol = static_cast<double>(q) * MOL_PER_QUANTUM;
+						v.deposits.push_back(ItemView::Deposit{ k, std::string(table.species(solid).id), mol, mol * table.species(solid).molar_volume * 1e6, outside });
 						total += q;
 					}
 				}

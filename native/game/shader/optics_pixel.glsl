@@ -300,14 +300,17 @@ float field_up(float up, float kind) {
 // (Stage 345, GAME_SPEC §12.3 A vessel's print) its block from more.x in the images (optics_scene.cpp): a head (how many
 // strokes, the way up its vessel's axis, the longest a stroke reaches along it), a second (half a stroke's width, where
 // its first begins along the axis, its buckets' length, how many), its buckets (each the first stroke that begins at or
-// past its start), then a vec4 a stroke (its ends) in order of where each begins. The first stroke that begins at or
-// past `from` along the axis: its bucket's, then on past those that begin before it
+// past its start), then a vec4 a stroke (its ends) in order of where each begins. (Stage 425) A count under
+// nought: each stroke's own half its width in a second vec4 after its ends (a deposit's crystals, each grown from
+// nothing; the second's half the widest's). The first stroke that begins at or past `from` along the axis: its
+// bucket's, then on past those that begin before it
 const int PRINT_TRIED = 96;
 int print_first(vec4 more, float from) {
 	int start = int(more.x + 0.5);
 	vec4 head = image_vec(start);
 	vec4 more_head = image_vec(start + 1);
-	int count = int(head.x + 0.5);
+	int count = int(abs(head.x) + 0.5);
+	int stride = head.x < 0.0 ? 2 : 1;
 	int buckets = int(more_head.w + 0.5);
 	if (count == 0 || from <= more_head.y) {
 		return 0;
@@ -319,7 +322,7 @@ int print_first(vec4 more, float from) {
 		if (k >= count) {
 			break;
 		}
-		vec4 a = image_vec(strokes + k);
+		vec4 a = image_vec(strokes + k * stride);
 		if (min(a.x * head.y + a.y * head.z, a.z * head.y + a.w * head.z) - more_head.x >= from) {
 			break;
 		}
@@ -334,7 +337,8 @@ float print_from(vec4 more, int first, vec2 p) {
 	int start = int(more.x + 0.5);
 	vec4 head = image_vec(start);
 	vec4 more_head = image_vec(start + 1);
-	int count = int(head.x + 0.5);
+	int count = int(abs(head.x) + 0.5);
+	int stride = head.x < 0.0 ? 2 : 1;
 	int strokes = start + 2 + int(more_head.w + 0.5) / 4;
 	float half_width = more_head.x;
 	float along = p.x * head.y + p.y * head.z;
@@ -344,7 +348,7 @@ float print_from(vec4 more, int first, vec2 p) {
 		if (k >= count) {
 			break;
 		}
-		vec4 a = image_vec(strokes + k);
+		vec4 a = image_vec(strokes + k * stride);
 		float at0 = a.x * head.y + a.y * head.z;
 		float at1 = a.z * head.y + a.w * head.z;
 		if (min(at0, at1) - half_width > along) {
@@ -358,7 +362,8 @@ float print_from(vec4 more, int first, vec2 p) {
 		float t = clamp(((p.x - a.x) * ux + (p.y - a.y) * uy) / max(ux * ux + uy * uy, 1.0e-12), 0.0, 1.0);
 		float ex = p.x - (a.x + t * ux);
 		float ey = p.y - (a.y + t * uy);
-		best = max(best, half_width - sqrt(ex * ex + ey * ey));
+		float own = stride > 1 ? image_vec(strokes + k * stride + 1).x : half_width;
+		best = max(best, own - sqrt(ex * ex + ey * ey));
 	}
 	return best;
 }
