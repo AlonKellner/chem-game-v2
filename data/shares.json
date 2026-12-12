@@ -1015,6 +1015,82 @@
   },
   "carbonate_curve": {
    "against": "textbook",
+   "items": [
+    {
+     "error": true,
+     "ideal": 0.01848655923402731,
+     "label": "the first end point",
+     "real": 0.00896630980511226,
+     "relative": false,
+     "shares": [
+      0.0135978970738256,
+      -0.018541686284472576,
+      -0.002288230109134037,
+      -0.002288230109134037
+     ],
+     "tolerance": 0.4,
+     "truth": 13.823533690194887,
+     "unit": "mL of acid"
+    },
+    {
+     "error": true,
+     "ideal": 0.03697311846805462,
+     "label": "the second end point",
+     "real": 0.01793261961022452,
+     "relative": false,
+     "shares": [
+      0.0271957941476512,
+      -0.03708337256894515,
+      -0.004576460218268074,
+      -0.004576460218268074
+     ],
+     "tolerance": 0.5,
+     "truth": 27.647067380389775,
+     "unit": "mL of acid"
+    },
+    {
+     "error": true,
+     "ideal": 0.0004259858420730192,
+     "label": "the carbonate's concentration",
+     "real": 0.00026201298517825045,
+     "relative": true,
+     "shares": [
+      -7.499681364940669e-06,
+      -7.41666183876778e-05,
+      -4.115327857107514e-05,
+      -4.115327857107514e-05
+     ],
+     "tolerance": 0.0016520396104446526,
+     "truth": 0.055067987014821754,
+     "unit": "mol/L"
+    }
+   ],
+   "players": [
+    {
+     "id": "reading.tolerance",
+     "knobs": [
+      "reading.tolerance"
+     ]
+    },
+    {
+     "id": "wall.capacity",
+     "knobs": [
+      "wall.capacity"
+     ]
+    },
+    {
+     "id": "volume.expansion",
+     "knobs": [
+      "volume.expansion"
+     ]
+    },
+    {
+     "id": "volume.compressibility",
+     "knobs": [
+      "volume.compressibility"
+     ]
+    }
+   ],
    "reasons": [
     "loss.room",
     "stir.heat",
@@ -1047,6 +1123,7 @@
     "reading.hand",
     "volume.compressibility"
    ],
+   "runs": 17,
    "subjects": [],
    "untouched": [
     "loss.room",
@@ -1075,83 +1152,6 @@
     "reading.lag",
     "reading.wavelength",
     "reading.hand"
-   ],
-   "players": [
-    {
-     "id": "reading.tolerance",
-     "knobs": [
-      "reading.tolerance"
-     ]
-    },
-    {
-     "id": "wall.capacity",
-     "knobs": [
-      "wall.capacity"
-     ]
-    },
-    {
-     "id": "volume.expansion",
-     "knobs": [
-      "volume.expansion"
-     ]
-    },
-    {
-     "id": "volume.compressibility",
-     "knobs": [
-      "volume.compressibility"
-     ]
-    }
-   ],
-   "runs": 43,
-   "items": [
-    {
-     "label": "the first end point",
-     "unit": "mL of acid",
-     "error": true,
-     "relative": false,
-     "truth": 13.823533548799384,
-     "tolerance": 0.4,
-     "real": 0.02896645120061514,
-     "ideal": -0.004013377340625013,
-     "shares": [
-      0.02609796703382757,
-      0.005624981439299681,
-      0.0006284400340564507,
-      0.0006284400340564507
-     ]
-    },
-    {
-     "label": "the second end point",
-     "unit": "mL of acid",
-     "error": true,
-     "relative": false,
-     "truth": 27.647067097598768,
-     "tolerance": 0.5,
-     "real": 0.05793290240123028,
-     "ideal": -0.008026754681250026,
-     "shares": [
-      0.05219593406765514,
-      0.011249962878599362,
-      0.0012568800681129013,
-      0.0012568800681129013
-     ]
-    },
-    {
-     "label": "the carbonate's concentration",
-     "unit": "mol/L",
-     "error": true,
-     "relative": true,
-     "truth": 0.05506798754817408,
-     "tolerance": 0.0016520396264452224,
-     "real": 0.0003420124518259196,
-     "ideal": 0.0003359855925632038,
-     "shares": [
-      4.2500061114752436e-05,
-      2.2500041890841434e-05,
-      -2.9486621871439044e-05,
-      -2.9486621871439044e-05
-     ]
-    }
    ]
   },
   "charles": {
@@ -2479,6 +2479,44 @@
   },
   "gravimetric": {
    "against": "textbook",
+   "items": [
+    {
+     "error": true,
+     "ideal": -8.555866676462909e-05,
+     "label": "the chloride's concentration",
+     "real": 3.874008889345748e-05,
+     "relative": true,
+     "shares": [
+      0.0001209405928491424,
+      -4.638763501862523e-06,
+      7.996926310806691e-06
+     ],
+     "tolerance": 0.0010883650411987026,
+     "truth": 0.10883650411987025,
+     "unit": "mol/L"
+    }
+   ],
+   "players": [
+    {
+     "id": "reading.tolerance",
+     "knobs": [
+      "reading.tolerance"
+     ]
+    },
+    {
+     "id": "reading.hand",
+     "knobs": [
+      "reading.hand"
+     ]
+    },
+    {
+     "id": "the rest",
+     "knobs": [
+      "volume.expansion",
+      "volume.compressibility"
+     ]
+    }
+   ],
    "reasons": [
     "loss.room",
     "stir.heat",
@@ -2511,6 +2549,7 @@
     "reading.hand",
     "volume.compressibility"
    ],
+   "runs": 38,
    "subjects": [
     "loss.room",
     "exchange.diffusion",
@@ -2540,45 +2579,6 @@
     "reading.resolution",
     "reading.lag",
     "reading.wavelength"
-   ],
-   "players": [
-    {
-     "id": "reading.tolerance",
-     "knobs": [
-      "reading.tolerance"
-     ]
-    },
-    {
-     "id": "reading.hand",
-     "knobs": [
-      "reading.hand"
-     ]
-    },
-    {
-     "id": "the rest",
-     "knobs": [
-      "volume.expansion",
-      "volume.compressibility"
-     ]
-    }
-   ],
-   "runs": 38,
-   "items": [
-    {
-     "label": "the chloride's concentration",
-     "unit": "mol/L",
-     "error": true,
-     "relative": true,
-     "truth": 0.10883638913656273,
-     "tolerance": 0.0010883638913656273,
-     "real": 1.0945499217512866e-05,
-     "ideal": -8.525360856462272e-05,
-     "shares": [
-      0.00011607003740981417,
-      -9.192138672210746e-06,
-      -1.0678790955467865e-05
-     ]
-    }
    ]
   },
   "hardness": {
@@ -2940,6 +2940,88 @@
   },
   "iodine_clock": {
    "against": "textbook",
+   "items": [
+    {
+     "error": true,
+     "ideal": 3.517705150000012,
+     "label": "clock time A",
+     "real": 3.9248684666666804,
+     "relative": true,
+     "shares": [
+      0.4119149916666629,
+      -0.004751674999994265,
+      -0.0
+     ],
+     "tolerance": 13.17,
+     "truth": 131.7,
+     "unit": "s"
+    },
+    {
+     "error": true,
+     "ideal": 7.4510384833333205,
+     "label": "clock time B",
+     "real": 8.858201800000018,
+     "relative": true,
+     "shares": [
+      0.9119149916666628,
+      0.49524832500003413,
+      -0.0
+     ],
+     "tolerance": 26.150000000000002,
+     "truth": 261.5,
+     "unit": "s"
+    },
+    {
+     "error": true,
+     "ideal": -0.00010225938648094268,
+     "label": "k at 25 C",
+     "real": -0.00011336047988213908,
+     "relative": true,
+     "shares": [
+      -1.1191737257731448e-05,
+      9.064385653504475e-08,
+      -0.0
+     ],
+     "tolerance": 0.00045599999999999997,
+     "truth": 0.0038,
+     "unit": "1/(M s)"
+    },
+    {
+     "error": true,
+     "ideal": -1.4841340124072175,
+     "label": "the activation energy",
+     "real": -1.9335211118634703,
+     "relative": true,
+     "shares": [
+      -0.3413350105643514,
+      -0.31834803336286055,
+      0.21029594447095926
+     ],
+     "tolerance": 7.59,
+     "truth": 50.6,
+     "unit": "kJ/mol"
+    }
+   ],
+   "players": [
+    {
+     "id": "loss.room",
+     "knobs": [
+      "loss.room"
+     ]
+    },
+    {
+     "id": "wall.capacity",
+     "knobs": [
+      "wall.capacity"
+     ]
+    },
+    {
+     "id": "reading.wavelength",
+     "knobs": [
+      "reading.wavelength"
+     ]
+    }
+   ],
    "reasons": [
     "loss.room",
     "stir.heat",
@@ -2972,6 +3054,7 @@
     "reading.hand",
     "volume.compressibility"
    ],
+   "runs": 37,
    "subjects": [
     "activity.electrolyte",
     "kinetics.salt_effect"
@@ -3002,89 +3085,6 @@
     "reading.tolerance",
     "reading.hand",
     "volume.compressibility"
-   ],
-   "players": [
-    {
-     "id": "loss.room",
-     "knobs": [
-      "loss.room"
-     ]
-    },
-    {
-     "id": "wall.capacity",
-     "knobs": [
-      "wall.capacity"
-     ]
-    },
-    {
-     "id": "reading.wavelength",
-     "knobs": [
-      "reading.wavelength"
-     ]
-    }
-   ],
-   "runs": 37,
-   "items": [
-    {
-     "label": "clock time A",
-     "unit": "s",
-     "error": true,
-     "relative": true,
-     "truth": 131.7,
-     "tolerance": 13.17,
-     "real": 4.700000000000017,
-     "ideal": 3.3666666666666742,
-     "shares": [
-      1.0,
-      0.3333333333333428,
-      -0.0
-     ]
-    },
-    {
-     "label": "clock time B",
-     "unit": "s",
-     "error": true,
-     "relative": true,
-     "truth": 261.5,
-     "tolerance": 26.150000000000002,
-     "real": 8.633333333333326,
-     "ideal": 7.300000000000011,
-     "shares": [
-      1.0,
-      0.33333333333331433,
-      -0.0
-     ]
-    },
-    {
-     "label": "k at 25 C",
-     "unit": "1/(M s)",
-     "error": true,
-     "relative": true,
-     "truth": 0.0038,
-     "tolerance": 0.00045599999999999997,
-     "real": -0.0001343108504398829,
-     "ideal": -9.812438302073036e-05,
-     "shares": [
-      -2.713968688477261e-05,
-      -9.046780534379935e-06,
-      -0.0
-     ]
-    },
-    {
-     "label": "the activation energy",
-     "unit": "kJ/mol",
-     "error": true,
-     "relative": true,
-     "truth": 50.6,
-     "tolerance": 7.59,
-     "real": -0.9939202478402223,
-     "ideal": -1.0263736013893165,
-     "shares": [
-      0.2044476379219861,
-      0.18654360353232724,
-      -0.35853788790521907
-     ]
-    }
    ]
   },
   "kc": {
@@ -5114,6 +5114,36 @@
   },
   "sulfate": {
    "against": "textbook",
+   "items": [
+    {
+     "error": true,
+     "ideal": -4.1417491961792674e-05,
+     "label": "the sulfate's concentration",
+     "real": 8.721416262881532e-06,
+     "relative": true,
+     "shares": [
+      4.8769943058760146e-05,
+      1.36896516591406e-06
+     ],
+     "tolerance": 0.00042049635839832075,
+     "truth": 0.042049635839832074,
+     "unit": "mol/L"
+    }
+   ],
+   "players": [
+    {
+     "id": "reading.tolerance",
+     "knobs": [
+      "reading.tolerance"
+     ]
+    },
+    {
+     "id": "reading.resolution",
+     "knobs": [
+      "reading.resolution"
+     ]
+    }
+   ],
    "reasons": [
     "loss.room",
     "stir.heat",
@@ -5146,6 +5176,7 @@
     "reading.hand",
     "volume.compressibility"
    ],
+   "runs": 34,
    "subjects": [
     "loss.room",
     "exchange.diffusion",
@@ -5177,37 +5208,6 @@
     "reading.wavelength",
     "reading.hand",
     "volume.compressibility"
-   ],
-   "players": [
-    {
-     "id": "reading.tolerance",
-     "knobs": [
-      "reading.tolerance"
-     ]
-    },
-    {
-     "id": "reading.resolution",
-     "knobs": [
-      "reading.resolution"
-     ]
-    }
-   ],
-   "runs": 34,
-   "items": [
-    {
-     "label": "the sulfate's concentration",
-     "unit": "mol/L",
-     "error": true,
-     "relative": true,
-     "truth": 0.04204931259933403,
-     "tolerance": 0.00042049312599334035,
-     "real": -8.094038127411107e-06,
-     "ideal": -6.12527071570737e-05,
-     "shares": [
-      4.917522538351246e-05,
-      3.9834436461501366e-06
-     ]
-    }
    ]
   },
   "syringes": {
