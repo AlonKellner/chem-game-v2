@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-12, Stage 424; the train's self-test keeps to a land state of its own)
+## 0.424.0 (2026-12-12, Stage 424; the train's self-test keeps to a land state of its own)
 
 - `docs/TDD_424_SELF_TEST_OWN_STATE.md` (T-DEV; the user's approval). `make land-status` showed "stage-1: on its way"
   for a branch that does not exist: `tools/train.py`'s self-test (ctest `train_self_test`, every gate) wrote it, with
