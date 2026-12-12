@@ -165,6 +165,14 @@ TEST_CASE("column weight: every column's top and layer has gravity's edge, its r
 	// still water, one cell, moves nothing: no weight, no row
 	const StepTrace still = step(b);
 	CHECK(still.weighed.empty());
+	// (as a command leaves it: its transfer already in the step's ledger) the reservoir is made all the same
+	Bench c = beaker([](World::Builder &w, Bench &x) { water(w, x.top, 100.0, 320.0); }); // (warmer than its air: heat leaves it)
+	const EdgeId mouth = c.sim->world().edges_of(c.top).empty() ? EdgeId{} : EdgeId{ c.sim->world().edges_of(c.top).front() };
+	REQUIRE(mouth.index >= 0);
+	REQUIRE(c.sim->world().transfer(mouth, c.top, {}, Energy{ 1000 }) == Refusal::None); // (a little heat out of its mouth)
+	step(c);
+	CHECK(c.sim->world().gravity_cell().index >= 0);
+	CHECK(c.sim->world().gravity_edge(c.top).index >= 0);
 	// a world of cells and no column takes no reservoir
 	World::Builder w(builtin_species());
 	const CellId flask = w.add_rigid_cell("flask", 250e-6);

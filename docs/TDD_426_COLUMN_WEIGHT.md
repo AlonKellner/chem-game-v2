@@ -1,0 +1,64 @@
+# TDD 426: a column's potential energy in the ledger (Stage 426)
+
+T-SEP-7 of the separation track (`docs/roadmap/SEPARATION.md` §6; `docs/TDD_418_SEPARATION_TRACK.md`). The user
+approved it on 2026-12-12 ("Approved, proceed", on the proposal to take game work on T-SEP); Dense, who holds the
+track, gave T-SEP-7 to this stage and keeps T-SEP-5. GAME_SPEC §6 "Its weight", §18 Z1, §20.
+
+## 1. The ask
+
+- **What is missing.** A column's potential energy is not in the ledger (§20 `no_gravitational_energy`): a solid
+  sinking through water, a denser liquid overturning under a lighter, gives up energy that warms nothing; a stir that
+  mixes a stratified column raises its potential energy out of nothing (§20 `stirring_column_mixing`: "the joules
+  raised are not taken from the liquid's heat").
+- **Why now.** T-SEP-8 (the solution's gradient) orders dissolved matter in a field, and T2 (the second law) needs
+  the energy of that ordering booked; in a centrifuge (T-SEP-3) the energies are a few thousand times larger.
+
+## 2. Design
+
+1. **The column's potential energy** (`Simulation::column_potential`, `src/strata.cpp`): Σ over its cells (its top's
+   condensed matter the uppermost) of each one's solids' and liquids' mass (never gas, never a wall:
+   `condensed_kg`) times the mean of ψ over its solution's volume. ψ(h) = a₀ h + w₂ (H h − h²/2) J/kg, h over the
+   floor by the vessel's shape (`height_of`, a split side's at its share), H the surface as the bracket began, a₀
+   and w₂ Stage 420's field on the top: g h under standard gravity, bit for bit. A solid takes no height (the
+   column's heights are its solutions': `column_m3`), so it lies in its solution. The mean is Gauss and Legendre's
+   three points: exact for a cylinder in a linear field.
+2. **The bracket.** `stratify(col)` takes it after its `n < 2` return, with each cell's `matter_revision`, and
+   `weigh_column` takes it again just before the column is sized at its pressure or its top resized. The difference,
+   to a quantum, crosses gravity's edges, shared by heat capacity (`Simulation::thermal`) among the cells whose
+   matter changed (largest remainders, the first on a tie; none with a heat capacity: the top).
+3. **Gravity's edges.** `World::weigh_columns` (in `begin_step`, between steps, after `grow_columns`; in a thermal
+   world) gives every column's top and layer gravity's edge, the reservoir made with the first (Stage 94's `weigh`);
+   nothing where the topology is as it was when it last ran.
+4. **The trace and Z1.** `StepTrace::weighed` (`Weighed`: the top, the energies before and after, the weight, each
+   cell's share). Z1 holds the weight to the energies' difference to half a quantum, the shares adding to it, each
+   the way it goes, each owed its cell; the cell's gravity transfers against what it is owed, as before.
+5. **No knob.** A ledger's term, not a process: what it moves is a cell's heat, by a millionth of a kelvin a step in
+   a beaker. With a knob, every experiment's shares (`data/shares.json`) would be measured again for a reason that
+   moves nothing a reading resolves. (The track's "every new process is a knob": the user may overrule.)
+6. **§20.** `no_gravitational_energy` keeps what falls through the room (a pour's 0.2 J); `stirring_column_mixing`
+   loses its unbooked joules; `column_weight_between` (new): what a reaction, a heating or a sizing does to the
+   heights between two brackets is not booked.
+
+## 3. Verification
+
+- `native/tests/test_column_weight.cpp` (Stage 426):
+  - every column's top and layer has gravity's edge; a world with no column has no reservoir; still water, no row;
+  - copper oxide (3.98 g) sinking from 100 mL of water into 50 mL of copper sulfate solution under it: 857.73 µJ
+    booked, its weight times the fall from the water's middle to the solution's 857.72 µJ; gravity's reservoir gave
+    it, the cells took it;
+  - in a field ten times gravity's, ten times the weight (to 1e-6); with w₂ = 4000 s⁻², the closed form's ratio
+    (to 1e-4);
+  - two layers stirred at 1 mW for six steps: gravity took 19.98 µJ of Linden's 0.2 × 6 s × 1 mW = 20 µJ (Stage 49's
+    measured efficiency, now in the ledger);
+  - Z1 fires on a trace corrupted in each part of a row.
+
+## 4. Phases
+
+| Phase | What | State |
+|---|---|---|
+| 426.1 | spec (§6 Its weight, §18 Z1, §20), the kernel, the tests | done |
+| 426.2 | the gates; the records (digests move: within resolution expected) | in progress |
+| 426.3 | docs: CHANGELOG, ARCHITECTURE, the roadmap's T-SEP-7 row | |
+| 426.4 | the user's sign-off; the land | |
+
+## 5. Open

@@ -1095,6 +1095,7 @@ private:
 	int64_t ticks_ = 0;
 	uint64_t topology_version_ = 0;
 	uint64_t weighed_version_ = UINT64_MAX; // (Stage 426) the topology its columns were last weighed at
+	bool between_ = false; // (Stage 426) weighing its columns between steps: gravity's reservoir may be made
 	CellId spill_;
 };
 
