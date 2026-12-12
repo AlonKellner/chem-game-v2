@@ -2003,6 +2003,9 @@ struct Ui::Impl {
 	// a vessel with an outlet at its foot (Stage 52: a burette, a pipette), and one with a mark it is filled to
 	static const glass::Vessel *glass_of(const ItemView &v) { return v.kind == "vessel" && !v.glassware.empty() ? glass::find(v.glassware, v.nominal_ml) : nullptr; }
 	static bool has_outlet(const ItemView &v) { return glass_of(v) != nullptr && glass_of(v)->outlet; }
+	// (Stage 437) whether a piece of glassware could rest on another's mouth; whether one rests on a mouth now
+	bool could_rest(const ItemView &a, const ItemView &b) const;
+	static bool rests(const ItemView &v);
 	static bool has_mark(const ItemView &v) { return glass_of(v) != nullptr && glass_of(v)->mark; }
 	// a filter funnel drained, its residue on its paper (Stage 59): carried onto a vessel, it is scraped into it, not
 	// stood on it

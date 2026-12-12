@@ -85,6 +85,12 @@ auto Ui::Impl::rect(int index) const -> Rect {
 	}
 	if (v.place == "on" && v.on >= 0) {
 		const Rect holder = rect(v.on);
+		// (Stage 437) a piece of glassware resting on the mouth: sunk in it till its outside meets the mouth
+		const glass::Vessel *own = glass_of(v), *under = glass_of(view.items[static_cast<size_t>(v.on)]);
+		if (rests(v) && own != nullptr && under != nullptr && own->height > 0.0) {
+			const double depth = std::max(glass::rests_at(*own, under->mouth()), 0.0);
+			return Rect{ holder.cx() - w / 2, holder.y - h + static_cast<float>(depth / own->height) * h, w, h };
+		}
 		return Rect{ holder.cx() - w / 2, holder.y - h - 4, w, h };
 	}
 	if (v.place == "in" && !v.stands_in.empty()) {
@@ -391,7 +397,19 @@ auto Ui::Impl::could_join() const -> bool {
 		return false;
 	}
 	const ItemView &a = view.items[static_cast<size_t>(from)], &b = view.items[static_cast<size_t>(to)];
-	return a.syringe && b.kind == "vessel" && !a.screwed && a.tube < 0 && a.on < 0 && (b.syringe ? b.tube < 0 && b.on < 0 && !b.screwed : b.holds < 0);
+	return (a.syringe && b.kind == "vessel" && !a.screwed && a.tube < 0 && a.on < 0 && (b.syringe ? b.tube < 0 && b.on < 0 && !b.screwed : b.holds < 0)) || could_rest(a, b);
+}
+
+auto Ui::Impl::could_rest(const ItemView &a, const ItemView &b) const -> bool {
+	// (Stage 437) a piece of glassware wider than the other's mouth, on the bench, on that free mouth
+	const glass::Vessel *own = glass_of(a), *under = glass_of(b);
+	return own != nullptr && under != nullptr && a.kind == "vessel" && !a.syringe && !own->outlet && a.place == "bench" && a.on < 0 && a.holds < 0 && b.kind == "vessel" &&
+		   b.place == "bench" && b.holds < 0 && !b.syringe && !under->outlet && glass::rests_at(*own, under->mouth()) >= 0.0;
+}
+
+auto Ui::Impl::rests(const ItemView &v) -> bool {
+	const glass::Vessel *own = glass_of(v);
+	return v.place == "on" && v.on >= 0 && v.kind == "vessel" && own != nullptr && !own->outlet && !v.syringe;
 }
 
 auto Ui::Impl::could_stand() const -> bool {

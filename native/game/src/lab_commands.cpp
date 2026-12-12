@@ -2364,6 +2364,66 @@ bool Lab::Impl::cmd_attach(const json &c, std::string &why) {
 			why = refuse("s_neck_holds_stopcock", "\"{id}\"'s neck holds its stopcock", { { "id", v.id } });
 			return false;
 		}
+		// (Stage 437, GAME_SPEC §13 "Places") a piece of glassware wider than the mouth rests on it, sunk till its outside
+		// meets the mouth: its own mouth open, the other's to the room through the gap all round its rim; its outside under
+		// the rim facing what is under it there (set_facings)
+		// (a condenser's open end, no glassware, takes what is put on it as a joint, as before)
+		const glass::Vessel *gx = x.kind == Kind::Vessel && !x.glassware.empty() ? glass::find(x.glassware, x.nominal_ml) : nullptr;
+		const glass::Vessel *gv = v.glassware.empty() ? nullptr : glass::find(v.glassware, v.nominal_ml);
+		if (gx != nullptr && gv != nullptr) {
+			if (glass::rests_at(*gx, gv->mouth()) < 0.0) {
+				why = refuse("would_go_into_stand_it", "\"{id}\" would go into \"{id2}\"'s mouth: stand it in it", { { "id", x.id }, { "id2", v.id } });
+				return false;
+			}
+			if (!on_bench(x, why) || !on_bench(v, why)) {
+				return false;
+			}
+			if (x.place != Place::Bench || joined(x) || x.holds >= 0 || x.pours_into >= 0 || x.inverted || fixed_under(thing) >= 0) {
+				why = refuse("cannot_moved_joined_something", "\"{id}\" cannot be moved as it is: it is joined to something", { { "id", x.id } });
+				return false;
+			}
+			if (v.stands_in >= 0 || v.pours_into >= 0 || v.inverted || v.place == Place::On || v.burst || v.mouth.index < 0) {
+				why = refuse("cannot_take_vessel_resting_now", "\"{id}\" cannot take a vessel resting on its mouth now", { { "id", v.id } });
+				return false;
+			}
+			if (v.holds >= 0) {
+				why = refuse("mouth_taken", "the mouth of \"{id}\" is taken", { { "id", v.id } });
+				return false;
+			}
+			for (const Item &u : items) {
+				if (u.pours_into == to) {
+					why = refuse("pouring_into", "\"{id}\" is pouring into \"{id2}\"", { { "id", u.id }, { "id2", v.id } });
+					return false;
+				}
+			}
+			if (!boundary(why) || !take_off_drains(thing, why)) {
+				return false;
+			}
+			const Item was = x;
+			x.on = to;
+			x.place = Place::On;
+			x.col = x.row = -1;
+			v.holds = thing;
+			leave_balances(thing, was);
+			// each of its rings with each cell of the other's column, as a vessel stood in it (set each step)
+			std::vector<CellId> column{ v.cell };
+			for (const CellId cell : layers_of(v)) {
+				column.push_back(cell);
+			}
+			for (size_t r = 0; r < x.rings.size(); ++r) {
+				for (const CellId cell : column) {
+					EdgeId edge;
+					if (world().connect(x.rings[r], cell, PHASES_NONE, &edge, 0.0) == Refusal::None) {
+						x.facing.push_back(Item::Contact{ r, cell, edge });
+					}
+				}
+			}
+			x.walls_were.clear();
+			v.walls_were.clear();
+			forget_walls(x);
+			forget_walls(v);
+			return true;
+		}
 		// adjacency (Stage 27): its fitting seals a neck, not a wide mouth; (Stage 111) a lid rests on a mouth up to its width
 		if (const glass::Vessel *g = glass::find(v.glassware, v.nominal_ml); g != nullptr && x.lid_mm > 0.0) {
 			if (20.0 * g->mouth() > x.lid_mm) {
@@ -2453,6 +2513,22 @@ bool Lab::Impl::cmd_detach(const json &c, std::string &why) {
 		if (!take_off_drain(static_cast<size_t>(thing), why)) {
 			return false;
 		}
+		v.holds = -1;
+		x.on = -1;
+		to_storage(x);
+		x.col = x.row = -1;
+		set_beside(thing, v);
+		return true;
+	}
+	if (rests_on(x) >= 0) { // (Stage 437) lifted off the mouth it rested on: its faces there gone, that mouth open
+		for (const Item::Contact &f : x.facing) {
+			world().disconnect(f.edge);
+		}
+		x.facing.clear();
+		x.walls_were.clear();
+		v.walls_were.clear();
+		forget_walls(x);
+		forget_walls(v);
 		v.holds = -1;
 		x.on = -1;
 		to_storage(x);
