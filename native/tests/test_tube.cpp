@@ -1489,7 +1489,10 @@ TEST_CASE("capillary: a tube of air lying under water, both its mouths in it: th
 	MESSAGE("300 steps at rest: " << crossed << " crossings, " << small << " under the closure's tolerance (" << small_kg << " kg), " << slid * 1e9 << " uL moved at interfaces, the surface gave " << gave << " J, " << sim.closure_nested() - nested << " nested solves");
 	// (the dish dries into the room's air, a quantum now and then let by; running in and out, three crossings a step)
 	CHECK(crossed <= 6);
-	CHECK(small_kg < 1e-6 * water * density);
+	// (Stage 427: 2e-6, not 1e-6; with volumes that mix the dish's water, its dissolved air's trace ions 9e-18 m^3 of
+	// volume of mixing, lets a few more ghosts by: a parcel carries its own rounded amounts' volume of mixing, not its
+	// giver's partials' share, docs/TDD_427_VOLUMES_THAT_MIX.md, Open)
+	CHECK(small_kg < 2e-6 * water * density);
 	CHECK(slid < 1e-3 * water);
 	CHECK(std::fabs(gave) < 1e-3 * pull * water);
 	CHECK(sim.closure_nested() == nested);
