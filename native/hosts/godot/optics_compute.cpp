@@ -439,6 +439,9 @@ void main() {
 	uint at = 2u * JOBS_MOST * JOB_VECS + k * 2u;
 	vec4 held = job_buffer.v[at];
 	vec4 where = job_buffer.v[at + 1u];
+	if (where.x < 0.0) {
+		return; // (Stage 407: a lean step's that missed, its parts left: the full pass's own are another record)
+	}
 	vec3 brought = vec3(0.0);
 	int job = int(where.z);
 	for (int i = 0; i < 4096; i++) {
@@ -494,11 +497,16 @@ void main() {
 // pixels packed (spread over the rectangles, nearly every group of them held one the full pass must step, and a
 // group runs as long as its slowest). A rectangle past RECTS_MOST is the full pass's as ever, over all of it.
 void lean_leave(ivec2 at) {
+	// (Stage 407) the parts it put apart before it missed are left: its pending record emptied, the finishing pass passes
+	// it by, and the full pass puts its own (as if the lean step had not run)
+	if (pending_now >= 0) {
+		job_buffer.v[2u * JOBS_MOST * JOB_VECS + uint(pending_now) * 2u + 1u] = vec4(-1.0, -1.0, -1.0, 0.0);
+	}
 	if (params.rect >= RECTS_MOST) {
 		return;
 	}
 	uint i = atomicAdd(left_buffer.args[LEFT_LIST].w, 1u);
-	if (i % uint(OPTICS_GROUP_X * OPTICS_GROUP_Y) == 0u) {
+	if (i % uint(OPTICS_FULL_PER) == 0u) {
 		atomicAdd(left_buffer.args[LEFT_LIST].x, uint(OPTICS_FULL_SPREAD));
 	}
 	left_buffer.e[LEFT_LIST == 0u ? i : LEFT_MOST - 1u - i] = uvec4(uint(at.x), uint(at.y), uint(kept_slot + 1), uint(params.rect));
@@ -527,7 +535,11 @@ void main() {
 			return;
 		}
 		uint group = gl_WorkGroupID.x / uint(OPTICS_FULL_SPREAD);
-		uint i = group * uint(OPTICS_GROUP_X * OPTICS_GROUP_Y) + gl_LocalInvocationIndex;
+		// (Stage 407: LAB_FULL_PER=k, a group's first k entries of the list, its other lanes empty, for timing)
+		if (gl_LocalInvocationIndex >= uint(OPTICS_FULL_PER)) {
+			return;
+		}
+		uint i = group * uint(OPTICS_FULL_PER) + gl_LocalInvocationIndex;
 #ifdef OPTICS_FULL_DEAL_ASKED
 		// (Stage 221) LAB_FULL_DEAL: the list dealt to the groups as cards, entry e to group e % G, so neighbours (a
 		// rim's, alike in cost) are in different groups, for timing
@@ -690,11 +702,18 @@ void main() {
 #endif
 	s = step_pixel(q, s, p, params.frame, scale);
 #if defined(OPTICS_COUNT_ASKED) && defined(OPTICS_CORRECTIONS_APART)
-	// (Stage 221) LAB_COUNT: the full pass's band parts and steps, summed and the most of a pixel's (in the jobs' fourth args)
-	atomicAdd(job_buffer.args[3].x, uint(count_parts));
-	atomicMax(job_buffer.args[3].y, uint(count_parts));
-	atomicAdd(job_buffer.args[3].z, uint(count_steps));
-	atomicMax(job_buffer.args[3].w, uint(count_steps));
+	// (Stage 221) LAB_COUNT: the full pass's band parts and steps, summed and the most of a pixel's (in the jobs' fourth args;
+	// Stage 407: a lean step's where it did not miss)
+#ifdef OPTICS_LEAN_PASS
+	if (!lean_missed) {
+#else
+	{
+#endif
+		atomicAdd(job_buffer.args[3].x, uint(count_parts));
+		atomicMax(job_buffer.args[3].y, uint(count_parts));
+		atomicAdd(job_buffer.args[3].z, uint(count_steps));
+		atomicMax(job_buffer.args[3].w, uint(count_steps));
+	}
 #endif
 #ifdef OPTICS_LEAN_PASS
 	if (lean_missed) {
@@ -878,6 +897,7 @@ bool OpticsCompute::open(const godot::String &pixel_source, godot::String &why, 
 						// (Stage 221) LAB_TRACE_MOST: the meetings a ray is allowed in one shape, for timing alone (the picture is not held to the truth)
 						(std::getenv("LAB_TRACE_MOST") != nullptr ? godot::String("#define OPTICS_TRACE_MOST_ASKED ") + godot::String(std::getenv("LAB_TRACE_MOST")) + godot::String("\n") : godot::String()) +
 						godot::String("#define OPTICS_FULL_SPREAD ") + godot::String(std::getenv("LAB_FULL_SPREAD") != nullptr ? std::getenv("LAB_FULL_SPREAD") : "1") + godot::String("\n") +
+						godot::String("#define OPTICS_FULL_PER ") + godot::String(std::getenv("LAB_FULL_PER") != nullptr ? std::getenv("LAB_FULL_PER") : "64") + godot::String("\n") +
 						(std::getenv("LAB_COUNT") != nullptr ? godot::String("#define OPTICS_COUNT_ASKED 1\n") : godot::String()) +
 						(std::getenv("LAB_BATCH_MOST") != nullptr ? godot::String("#define OPTICS_BATCH_MOST_ASKED ") + godot::String(std::getenv("LAB_BATCH_MOST")) + godot::String("\n") : godot::String()) +
 						(std::getenv("LAB_TWICE") != nullptr ? godot::String("#define OPTICS_TWICE_ASKED ") + godot::String(std::getenv("LAB_TWICE")) + godot::String("\n") : godot::String()) +
@@ -889,8 +909,8 @@ bool OpticsCompute::open(const godot::String &pixel_source, godot::String &why, 
 										: pass == CORRECT ? "#define OPTICS_BEAM_PASS 1\n#define OPTICS_CORRECTION_PASS 1\n"
 										: pass == CORRECT_GROUPS ? "#define OPTICS_BEAM_PASS 1\n#define OPTICS_GROUPS 1\n#define OPTICS_CORRECTION_PASS 1\n"
 										: pass == FINISH ? "#define OPTICS_SCREEN_PASS 1\n#define OPTICS_FINISH_PASS 1\n"
-										: pass == BEAMS_LEAN ? "#define OPTICS_BEAM_PASS 1\n#define OPTICS_LEAN_PASS 1\n"
-										: pass == BEAMS_GROUPS_LEAN ? "#define OPTICS_BEAM_PASS 1\n#define OPTICS_GROUPS 1\n#define OPTICS_LEAN_PASS 1\n"
+										: pass == BEAMS_LEAN ? "#define OPTICS_BEAM_PASS 1\n#define OPTICS_LEAN_PASS 1\n#define OPTICS_CORRECTIONS_APART 1\n"
+										: pass == BEAMS_GROUPS_LEAN ? "#define OPTICS_BEAM_PASS 1\n#define OPTICS_GROUPS 1\n#define OPTICS_LEAN_PASS 1\n#define OPTICS_CORRECTIONS_APART 1\n"
 										: pass == BEAMS_GROUPS ? "#define OPTICS_BEAM_PASS 1\n#define OPTICS_GROUPS 1\n#define OPTICS_CORRECTIONS_APART 1\n"
 										: pass == CORNERS ? "#define OPTICS_SCREEN_PASS 1\n#define OPTICS_CORNER_PASS 1\n"
 										: pass == CORNERS_GROUPS ? "#define OPTICS_SCREEN_PASS 1\n#define OPTICS_CORNER_PASS 1\n#define OPTICS_GROUPS 1\n"
@@ -1293,6 +1313,9 @@ void OpticsCompute::run(double budget, bool again) {
 	// (Stage 221) no corrections put apart yet: each list's, the pixels pending. LAB_APART=0: none put apart (every
 	// correction traced in the full pass, as before)
 	static const bool apart = std::getenv("LAB_APART") == nullptr || std::string(std::getenv("LAB_APART")) != "0";
+	// (Stage 407) and the lean pass's too; LAB_LEAN_APART=0: the lean pass puts none apart (a pixel that takes corrections
+	// left to the full pass, as before), for timing the two
+	static const bool lean_apart = std::getenv("LAB_LEAN_APART") == nullptr || std::string(std::getenv("LAB_LEAN_APART")) != "0";
 	if (jobs_.is_valid()) {
 		static const uint32_t none[16] = { 0, 1, 1, 0, 0, 1, 1, 0, 0, 1, 1, 0, 0, 0, 0, 0 };
 		godot::PackedByteArray cleared;
@@ -1347,7 +1370,7 @@ void OpticsCompute::run(double budget, bool again) {
 		return push;
 	};
 	const auto pass_over = [&](int pass, int32_t left, int32_t top, int32_t right, int32_t bottom, int32_t kept = -1, int32_t rect = 0) {
-		const Params params{ frame_, parity_, static_cast<float>(budget), static_cast<float>(width_ * height_), left, top, right, bottom, kept, stamp_, ray_points_, dt, { 1, 0, 0, 0 }, { 1, 0, 0, 0 }, { 0, 0, 0, 0 }, 0, room_level_, rect, 0, pass == SCREEN && plain ? 1 : 0, pass == BEAMS ? int32_t(apart_list[0]) : pass == BEAMS_GROUPS ? int32_t(apart_list[1]) : 0, phase_, phase_moved_ != 0 ? phase_span_ : -1.0f };
+		const Params params{ frame_, parity_, static_cast<float>(budget), static_cast<float>(width_ * height_), left, top, right, bottom, kept, stamp_, ray_points_, dt, { 1, 0, 0, 0 }, { 1, 0, 0, 0 }, { 0, 0, 0, 0 }, 0, room_level_, rect, 0, pass == SCREEN && plain ? 1 : 0, pass == BEAMS || (pass == BEAMS_LEAN && lean_apart) ? int32_t(apart_list[0]) : pass == BEAMS_GROUPS || (pass == BEAMS_GROUPS_LEAN && lean_apart) ? int32_t(apart_list[1]) : 0, phase_, phase_moved_ != 0 ? phase_span_ : -1.0f };
 		godot::PackedByteArray push;
 		push.resize(sizeof params);
 		std::memcpy(push.ptrw(), &params, sizeof params);
