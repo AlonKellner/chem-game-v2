@@ -55,12 +55,13 @@ inline constexpr const char *PROCESS_NAMES[PROCESS_PARTS] = { "reaction", "heat"
 // liquid. Diffusion (a column's top): nothing dissolved crosses between its layers, nor its sides, by diffusion.
 // (Stage 386) Concentrations: a rate in solution goes with its concentrations, its activity factor 1 (no primary salt
 // effect: the knob K6). (Stage 402) Kohlrausch: its liquid conducts at Kohlrausch's limit, each ion at its own limiting
-// conductivity (no relaxation, no electrophoresis: the knob S5), in a circuit's current and the meter's reading alike
-enum class Ideal : uint8_t { Transport = 0, Barrier = 1, Secondary = 2, Bubbling = 3, Mixed = 4, Diffusion = 5, Concentrations = 6, Kohlrausch = 7 };
-inline constexpr size_t IDEALS = 8;
+// conductivity (no relaxation, no electrophoresis: the knob S5), in a circuit's current and the meter's reading alike.
+// (Stage 428) Level (a column's top): one pressure down its column, its layers at its top's, no head over them (the knob V5)
+enum class Ideal : uint8_t { Transport = 0, Barrier = 1, Secondary = 2, Bubbling = 3, Mixed = 4, Diffusion = 5, Concentrations = 6, Kohlrausch = 7, Level = 8 };
+inline constexpr size_t IDEALS = 9;
 inline constexpr uint16_t ideal_bit(Ideal i) { return static_cast<uint16_t>(1u << static_cast<unsigned>(i)); }
 inline constexpr uint16_t ALL_IDEALS = (1u << IDEALS) - 1u;
-inline constexpr const char *IDEAL_NAMES[IDEALS] = { "transport", "barrier", "secondary", "bubbling", "mixed", "diffusion", "concentrations", "kohlrausch" };
+inline constexpr const char *IDEAL_NAMES[IDEALS] = { "transport", "barrier", "secondary", "bubbling", "mixed", "diffusion", "concentrations", "kohlrausch", "level" };
 
 // A copy of one cell's state: plain data, for traces, tests and saves.
 struct CellState {
@@ -279,6 +280,12 @@ struct CellMeta {
 	// work it books is on the second law's side. 0: none set, at its pressure whatever it takes (as it is sealed).
 	bool pressed = false;
 	double over = 0.0, cushion = 0.0;
+	// (Stage 428, GAME_SPEC §6 "The head in a column") A layer's head: the weight of what stands over it in its column's
+	// field, at its mean depth, over its area, Pa (its pressure is its top's and this). Kept by the simulation as each step
+	// begins and before its settling, from its column (Simulation::weigh_heads); none with its column's Level held ideal (V5). What
+	// its chemistry stands at: a gas's activity and each condensed species' potential (potential_over) read it, its
+	// energy and its entropy do not (they stand at its top's pressure; the column's weight is gravity's, Stage 426).
+	double head = 0.0;
 	double column_volume = 0.0, column_area = 0.0;
 	double column_rise = 0.0;
 	std::vector<double> column_shape;
@@ -705,6 +712,7 @@ public:
 		// a cell frozen, or retired (Stage 61: a save's)
 		Builder &set_boundary(CellId cell, bool frozen, bool retired);
 		Builder &set_off(CellId cell, uint16_t off); // (Stage 266: the step's parts held off in it, CellMeta::off)
+		Builder &set_head(CellId layer, double pa); // (Stage 428: a save's layer's head, CellMeta::head)
 		Builder &set_ideal(CellId cell, uint16_t ideal); // (Stage 270: the ideal limits its rates are read at, CellMeta::ideal)
 		// (Stage 94) a reservoir marked gravity's (a saved world's), and a cell's floor's height, m
 		Builder &set_gravity(CellId cell);
@@ -1002,6 +1010,9 @@ public:
 	Refusal set_off(CellId cell, uint16_t off);
 	// (GAME_SPEC §4.7, Stage 270) the ideal limits a cell's rates are read at, between steps (CellMeta::ideal)
 	Refusal set_ideal(CellId cell, uint16_t ideal);
+	// (Stage 428) A layer's head (CellMeta::head): the simulation's own, as a step begins and before its settling; refused (BadValue)
+	// for a cell that is no layer, or a head under nought or not finite
+	Refusal set_head(CellId layer, double pa);
 	bool ideal(Ideal i, CellId cell) const { return (meta_[static_cast<size_t>(cell.index)].ideal & ideal_bit(i)) != 0; }
 	Refusal set_edge_off(EdgeId edge, uint16_t off);
 	// a part held off in the cell, or along the edge (its own bits or either end's)

@@ -656,6 +656,10 @@ private:
 	// where negative, and set to it), and what its process moved booked on gravity's edges against `before`
 	double column_potential(const Column &column, double &surface);
 	void weigh_column(const Column &column, double before, double surface, const std::vector<uint64_t> &revisions);
+	// (Stage 428, GAME_SPEC §6 The head in a column) each layer's head (CellMeta::head) kept from its column, as a step
+	// begins (what a command left) and before its settling (what its processes left)
+	void weigh_heads();
+	void weigh_heads_of(const Column &column);
 	std::vector<Column> columns_;
 	uint64_t columns_version_ = UINT64_MAX;
 	// (Stage 92) each cell's bubbles: the gas its reactions made last step rising through its liquid, W/kg (g u)

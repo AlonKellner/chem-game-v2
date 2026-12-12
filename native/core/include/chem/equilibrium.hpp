@@ -79,8 +79,9 @@ public:
 	explicit EquilibriumSolver(std::vector<Reaction> fast) : fast_(std::move(fast)) {}
 	const std::vector<Reaction> &reactions() const { return fast_; }
 	// `fixed` (a mark each species of the table, or none): the species held at the amounts they have, in no reaction
-	// (a reaction that names one cannot go)
-	Equilibrium open(const SpeciesTable &table, const CellState &cell, double room_pressure = P_ATMOSPHERE, const std::vector<char> *fixed = nullptr);
+	// (a reaction that names one cannot go). (Stage 428) `over`: a layer's head, Pa, in each condensed species' potential
+	// (potential_over, at the cell's mixture as it stands); `room_pressure` its pressure with it
+	Equilibrium open(const SpeciesTable &table, const CellState &cell, double room_pressure = P_ATMOSPHERE, const std::vector<char> *fixed = nullptr, double over = 0.0);
 	Settling settle(const SpeciesTable &table, const CellState &cell, const CellMeta *meta = nullptr);
 	// how many holdings it keeps a plan for
 	size_t plans() const { return plans_.size(); }

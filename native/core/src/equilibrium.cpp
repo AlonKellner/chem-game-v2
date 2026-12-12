@@ -453,8 +453,10 @@ Settling settle_open(const SpeciesTable &table, std::span<const Reaction> fast, 
 	return EquilibriumSolver(std::vector<Reaction>(fast.begin(), fast.end())).settle(table, cell, meta);
 }
 
-Equilibrium EquilibriumSolver::open(const SpeciesTable &table, const CellState &cell, double room_pressure, const std::vector<char> *fixed) {
+Equilibrium EquilibriumSolver::open(const SpeciesTable &table, const CellState &cell, double room_pressure, const std::vector<char> *fixed, double over) {
 	Equilibrium out;
+	// (Stage 428) a layer's head: each species' partial molar volume of mixing, held over the solve (the probe's)
+	const std::vector<double> mixing = over != 0.0 ? mixing_partials(table, cell) : std::vector<double>{};
 	const auto count = static_cast<size_t>(table.species_count());
 	out.quanta.assign(count, 0.0);
 	for (size_t s = 0; s < count && s < cell.amount.size(); ++s) {
@@ -620,6 +622,9 @@ Equilibrium EquilibriumSolver::open(const SpeciesTable &table, const CellState &
 			const SpeciesDef &d = *def[r];
 			const double standard = d.hf + d.cp * (kelvin - T0);
 			g[r] = (standard - kelvin * (d.s0 + d.cp * log(kelvin / T0))) / rt;
+			if (over != 0.0) {
+				g[r] += potential_over(table, d, kelvin, over, mixing[at[r]]) / rt; // (Stage 428: at its head)
+			}
 			// (Stage 341) its partial molar enthalpy, the excess's with its own: what the energy row keeps, and its
 			// potential's change with T (theta = h / R T^2)
 			h[r] = standard + (solid[r] ? 0.0 : excess_enthalpy[at[r]]);
@@ -1056,8 +1061,10 @@ Equilibrium EquilibriumSolver::open(const SpeciesTable &table, const CellState &
 Settling EquilibriumSolver::settle(const SpeciesTable &table, const CellState &cell, const CellMeta *meta) {
 	Settling out;
 	out.after = cell;
-	const double room = meta != nullptr ? meta->room : P_ATMOSPHERE;
-	out.solve = open(table, cell, room);
+	// (Stage 428) a layer at its head: its pressure and each condensed species' potential with it
+	const double head = meta != nullptr && meta->layer && !meta->reservoir ? meta->head : 0.0;
+	const double room = meta != nullptr ? (head != 0.0 ? meta->room + head : meta->room) : P_ATMOSPHERE;
+	out.solve = open(table, cell, room, nullptr, head);
 	if (!out.solve.converged) {
 		out.why = out.solve.why;
 		return out;
@@ -1445,7 +1452,7 @@ Settling EquilibriumSolver::settle(const SpeciesTable &table, const CellState &c
 			first.amount = amounts;
 			const std::shared_ptr<const Plan> second = plan_of(table, first, &fixed);
 			if (!second->live.empty() && second->why.empty()) {
-				const Equilibrium again = open(table, first, room, &fixed);
+				const Equilibrium again = open(table, first, room, &fixed, head);
 				std::vector<int64_t> finer = amounts;
 				std::vector<char> theirs(count, 0);
 				std::string why;
