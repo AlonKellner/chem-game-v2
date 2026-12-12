@@ -41,6 +41,12 @@
     stoppered and stood in a water bath at 80 °C, turns deep violet; a warm open beaker beside it stays pale, its
     plume faint.
     Simplifications `iodine_sublimes` and `coloured_gas_drawn` (§20).
+  - **A close view past the pool of kept beams is held to the rays' budget** (the Godot host's pass): a pixel whose
+    rectangle found no room in the pool (the bath and the flask at six times, 1.29 million pixels) traced in full at
+    every step of the lab, a second's frame and Godot's fence timed out. Now such pixels take turns, as many a frame as
+    the rays' budget holds beams, their lean step (which could only miss) not taken: zoomed in, the iodine play's mean
+    frame 598 ms to 56 governed, the freezing point's 311 to 87 ungoverned. The CPU's frames never take turns: no
+    picture, digest or golden moves.
   - The shader's budgets written again (8057 lines, 350 functions).
 
 ## 0.414.0 (2026-12-12, Stage 414; the local gates run a failed entry once more, as CI's and the train's do)

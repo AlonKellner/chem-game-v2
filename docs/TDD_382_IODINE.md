@@ -22,7 +22,8 @@ headspace and the plume are pictures of the state, never state.
 | 382.4 | The plume: what a mouth sends absorbs as it rises and spreads; the buoyant exchange counted whole; a tint's rows widen with the height | Done |
 | 382.5 | The experiment "Iodine sublimes"; a person-paced screen test | Done |
 | 382.6 | The user's look (§6): a vessel stood in another within its walls; sublimation at the rate its vapour leaves the crystals through the air (§2); the flask stoppered | Done |
-| 382.7 | Docs, records | Planned |
+| 382.7 | The GPU's cost (§6): a kept beam keeps the gas its rays crossed; pixels with no kept record (a close view past the pool) stepped in turns under the rays' budget | Done |
+| 382.8 | Docs, records | Planned |
 
 ## 0. Seen before built (the user, 2026-12-10: "make better judgement as we add more smoke like features")
 
@@ -271,9 +272,34 @@ than air, right?" Approved: the three below.
   play: the experiment set going, pictures at 1x, slowed, sped up and closer, LAB_SHOTS) took the GPU's: as the
   truth's, slowed or not (the frames' flicker at 1x before this was the beams' crop above).
 
-- **The GPU's cost of the flask in the bath** (Open, found on that play): the whole view's frames 22 to 31 ms, and
-  zoomed to 1.25x 600 ms, with Metal's "timeout waiting for fence" (107 of them): what the user saw. The same play
-  headless, no pass, 7 ms. Not yet measured by pass.
+- **The GPU's cost of the flask in the bath** (the user: "Fix the GPU cost within this stage"). Measured by pass
+  (`make pass-times PLAY=data/plays/iodine.json`, M3 Pro; GOVERNED=1 a player's frame), against the freezing point's
+  play (`data/plays/nested.json`, a complex of the same kind) and four of the play's own variants (no flame; the flask
+  beside the bath; the warm beaker taken away):
+  - *Zoomed in* (the play's "close", the view at six times): a frame's mean 620 ms ungoverned, 598 governed, its worst
+    1.6 s; Godot's fence timed out. The freezing point's alike (311 ms), so not iodine's. The cause: the bath's and
+    the flask's rectangles, 1.29 million pixels on the screen there, are past the pool of kept beams (384 MiB, 381,000
+    records, given to a rectangle whole or not at all), so they keep no beam; at each step of the lab (every other frame)
+    every pixel of the bath's rectangle (576,073) was traced in full, and the full pass was never governed. Now (the
+    host's pass, `optics_compute.cpp`'s `unkept_turn`) such pixels take turns: the host counts them (the union of the
+    rectangles with no room), and a frame steps as many as the rays' budget holds beams (`RAY_POINTS_A_BEAM`, 8 points
+    each), the rest waiting as they are; their lean step, which can only miss, is not taken. So the governor's budget
+    holds the full pass too. A pixel with a record, a sensor's display, and every one where the budget holds them all,
+    are stepped at once as before; the CPU's frames have no pool and never take turns (no picture, digest or golden
+    moves). Zoomed in: the mean 152 ms ungoverned, 56 governed (its worst 110); the freezing point's 87 ms; a history
+    starting again 1,003 ms of full pass to 130. What it gives up: there, a pixel settles over its turns (a close view's
+    grain fades over seconds, not frames).
+  - *The whole view at 1x*, governed: the frames alternate 4.5 and 28 ms (the display's pacing over a GPU frame of
+    some 16 ms; the CPU's part 1.5 ms), a mean of 16.7 ms, the budget at or near its floor (30,000 to 47,000 points): as
+    the freezing point's 16.9. Ungoverned, the corrections on the flask in the bath are the cost (26.7 ms of 37.7 at
+    212,000 parts; the flask beside the bath 13.7): a ray through both meets twice the surfaces of one through the
+    flask alone (9.5 meetings to 6.3, 4.1 quartics to 2.1, the CPU's study). The warm beaker's plume costs the screen's
+    pass 1.5 ms (its box over half the screen).
+  - *Open*: while the warm beaker's plume grows (its first minutes), its box and form change at every frame, and the
+    bath's beams reach it (it stands in the bath's rows), so the bath's signature of what stands behind moves and half
+    of its pixels are traced again a frame (the CPU's study: 153,000 of 168,000 full steps by the shape key). A kept beam
+    meets a field where its outline is (O12 holds a kept beam to a fresh trace), so a field's outline is its shape; a
+    field read where a kept ray crosses its plane, at shading, would free it.
 
 Why the plume still rises at all: a warm beaker's air at 60 °C is some 12 % lighter than the room's, and the vapour in
 it, saturated, makes it 4 % heavier: it rises, and its iodine with it, while warm (§4 "Near the balance"). A cool
