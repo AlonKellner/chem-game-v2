@@ -1,5 +1,21 @@
 # GAME_SPEC version history
 
+## 0.421.2 (2026-12-12, Stage 420; a column's field)
+
+- `docs/TDD_420_FIELD.md` (T-SEP-1, R-SEP-1; GAME_SPEC §6 "Its field"). Standard gravity is one constant,
+  `chem::STANDARD_GRAVITY`; its value written again anywhere in the game's code fails ctest `one_gravity`. A column's
+  top carries its field, a₀ + w₂·depth (`CellMeta::field`, `field_gradient`; `World::set_field`; `chem::field_at`),
+  set before each step by whoever holds the vessel. These laws read it at the depth they act at:
+  - a stirrer's mixing;
+  - a stream's plunge;
+  - a split vessel's sides overturning;
+  - bubbles stirring;
+  - an electrode's convection.
+
+  What joins vessels and what falls through the room keep the constant. At 2 g a stirrer mixes as half its turning
+  does at g, to the bit; at 4 g a lock exchange runs twice as fast. Nothing sets a field yet: no digest, record or
+  session moves.
+
 ## 0.421.1 (2026-12-12, Stage 412; composing cut and hashed less)
 
 - `docs/TDD_412_COMPOSING_CUT.md` (GAME_SPEC §19, R-GPU-5; T-GPU-5). Activity series' waiting frame stood at some 12 ms

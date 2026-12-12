@@ -1,6 +1,7 @@
 // A flame's light from what is in it (GAME_SPEC §12, Stage 82).
 #include "lab/flame.hpp"
 #include "chem/math.hpp"
+#include "chem/quantity.hpp"
 #include "lab/walls.hpp"
 
 #include "lab/flame_data.hpp"
@@ -251,7 +252,7 @@ double to_floor_w_k(const Spirit &s, double flame_k, double floor_k) {
 	if (!(flame_k > floor_k) || !(s.flame_diameter > 0.0)) {
 		return 0.0;
 	}
-	constexpr double ROOM_K = 293.15, G = 9.80665, AIR_KG_MOL = 0.028964, R = 8.314462618, P = 101325.0;
+	constexpr double ROOM_K = 293.15, G = chem::STANDARD_GRAVITY, AIR_KG_MOL = 0.028964, R = 8.314462618, P = 101325.0;
 	const double film = 0.5 * (flame_k + floor_k);
 	const walls::Air a = walls::air_at(film);
 	const double rho = P * AIR_KG_MOL / (R * film), mu = rho * a.nu, cp = a.k / (rho * a.alpha);

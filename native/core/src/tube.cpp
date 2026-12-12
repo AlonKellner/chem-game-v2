@@ -19,7 +19,7 @@ namespace chem {
 
 namespace {
 
-constexpr double GRAVITY = 9.80665; // m/s^2, standard (as the column's)
+constexpr double GRAVITY = STANDARD_GRAVITY; // m/s^2: what joins vessels reads standard gravity (Stage 420)
 constexpr double LEAST = 1.0; // Pa: a void's (as the closure's)
 
 struct Kinds {
