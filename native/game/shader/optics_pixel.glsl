@@ -4936,10 +4936,9 @@ float met_turned(BodyMet e, int k) {
 }
 #endif
 
-// (`alone`: the body's own surfaces, none standing in it)
-// (Stage 133: `from_here`, a branch's media, its x negative for none: then lp and lu are where it starts and which way, in
-// the body's frame, and `from_row` the row its cores are read at)
-BodyMet trace_body(int body, int core, float nm, float z_axis, vec3 lp, vec3 lu, bool alone, vec4 from_here, float from_row) {
+// (Stage 430) what meets nothing: a line on through lp along lu. Its own function, so that a search that starts from it
+// (ray_met) holds no copy of the tracer for it
+BodyMet body_none(vec3 lp, vec3 lu) {
 	BodyMet e;
 	e.met = false;
 	e.entry = 0.0;
@@ -4978,6 +4977,14 @@ BodyMet trace_body(int body, int core, float nm, float z_axis, vec3 lp, vec3 lu,
 	e.g_r2 = uint(0);
 	e.g_r3 = uint(0);
 #endif
+	return e;
+}
+
+// (`alone`: the body's own surfaces, none standing in it)
+// (Stage 133: `from_here`, a branch's media, its x negative for none: then lp and lu are where it starts and which way, in
+// the body's frame, and `from_row` the row its cores are read at)
+BodyMet trace_body(int body, int core, float nm, float z_axis, vec3 lp, vec3 lu, bool alone, vec4 from_here, float from_row) {
+	BodyMet e = body_none(lp, lu);
 	int block = body < 0 ? -1 : body * SHAPE_BLOCK;
 	int s = body < 0 ? -1 : int(shape_vec(block).x);
 	if (s < 0) {
@@ -5669,7 +5676,7 @@ RayMet ray_met(vec2 p, float nm, bool lit) {
 			trace_spans = spans;
 			int which = -1;
 			float best = 1.0e30;
-			BodyMet met = trace_body(-1, 0, nm, z, lp, lu, false, vec4(-1.0), 0.0);
+			BodyMet met = body_none(lp, lu);
 			vec2 where_best = vec2(0.0, 0.0);
 			for (int i = 0; i < MAX_BODIES; i++) {
 				int k = first + i;
@@ -6175,6 +6182,13 @@ OPTICS_THREAD int corrections_taken = 0;
 // takes the estimate in the host's finishing pass: a pixel's parts were its lane's, one after another, and the pass
 // waited for its slowest pixel. The reference reads each where it is.
 OPTICS_THREAD int correction_beam = -1;
+// (Stage 352) whether a part that cannot be put apart has its correction traced where it is (the pass's own copy of the
+// corrections' tracing, two thirds of the full pass's cold compile, TDD 259 §4). The GPU's full passes are compiled with
+// it false (the host never runs them before the parts' passes are ready); the CPU's frames read parts apart with it
+// false too, so O37 holds the frames read so to those read in place
+#ifndef CORRECTIONS_IN_PLACE
+#define CORRECTIONS_IN_PLACE true
+#endif
 #ifdef OPTICS_COUNT_ASKED
 OPTICS_THREAD int count_parts = 0; // (Stage 221, LAB_COUNT: a step's band parts read, and their wall and colour steps)
 OPTICS_THREAD int count_steps = 0;
@@ -7425,7 +7439,14 @@ vec3 beam_read(Beam b, float g_lo, float g_hi, float v_lo, float v_hi, int n, fl
 					}
 					float light = beam_band_by(b, sp, true, even, g_lo, g_hi, a.x + 380.0, c.x + 380.0, offset, nm_point, share(0.5 * (lo + hi)).x + 380.0);
 					if (correcting) {
-						light = light + float(stride) * beam_correction_by(b, sp, true, q, place, a.x + 380.0, c.x + 380.0, nm_point, g_lo, g_hi);
+						if (CORRECTIONS_IN_PLACE) {
+							light = light + float(stride) * beam_correction_by(b, sp, true, q, place, a.x + 380.0, c.x + 380.0, nm_point, g_lo, g_hi);
+						} else {
+							// (Stage 352) the full pass compiled without its corrections' tracing (two thirds of its cold
+							// compile): a part that cannot be put apart (a sensor's display, a beam not kept, no room) has
+							// none, and is not counted as one (its pixel asks again); the band's light is read
+							corrections_taken = corrections_taken - 1;
+						}
 					}
 					sum = sum + weight * light;
 				}
@@ -8270,7 +8291,8 @@ BeamPair beam_means(Path q, int n, float offset, Cuts cuts, float u_first, float
 		}
 		if (read_it) {
 			if (n > 0) {
-				correction_beam = beam_kept;
+				// (Stage 352: a beam kept now is read apart from its record too, written above, as a beam kept before is)
+				correction_beam = beam_kept >= 0 ? beam_kept : beam_record;
 				correction_share = read_share;
 				correction_span = vec2(1.0e30, -1.0e30);
 				sum = sum + beam_read(b, read_lo, read_hi, read_lo, read_hi, n, offset, cuts, u_first, u_last, single, 0.0, q, rays) * read_share;

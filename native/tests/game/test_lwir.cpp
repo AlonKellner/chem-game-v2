@@ -12,6 +12,7 @@
 
 #include <doctest/doctest.h>
 
+#include <algorithm>
 #include <cmath>
 #include <vector>
 
@@ -431,6 +432,36 @@ TEST_CASE("long-wave: a sensor's display shows its frame's long-wave light, sett
 		frames.frame(hot);
 	}
 	CHECK(lab::check_O25(hot, frames, 100, 300, 140, 330, step) == "");
+}
+
+TEST_CASE("long-wave: a sensor's display read as the GPU reads it, with no correction traced in its own step, is what it was, settled to its truth (O25, Stage 352)") {
+	// (Stage 352) the GPU's full pass carries no corrections' tracing of its own: a display's parts are never put apart,
+	// so its bands are read without their corrections' rays, and what it shows is held to its truth so read
+	Camera cam;
+	const OpticsScene scene = compose(room(0), cam.bodies());
+	lab::OpticsFrames gpu(100, 300, 40, 30), cpu(100, 300, 40, 30);
+	gpu.split(true);
+	gpu.apart(true);
+	gpu.fresh(true);
+	for (int f = 0; f < 60; ++f) {
+		gpu.frame(scene);
+		cpu.frame(scene);
+	}
+	CHECK(gpu.asked() == 0.0); // settled
+	CHECK(lab::check_O25(scene, gpu, 100, 300, 140, 330, sparse() ? 3 : 1) == "");
+	double most = 0.0, a[4], b[4];
+	for (int y = 300; y < 330; ++y) {
+		for (int x = 100; x < 140; ++x) {
+			gpu.shown(scene, x, y, a);
+			cpu.shown(scene, x, y, b);
+			for (int k = 0; k < 3; ++k) {
+				most = std::max(most, std::fabs(a[k] - b[k]));
+			}
+		}
+	}
+	// (a display's bands are read with no correction's ray at all, where they are or not: it is what it was)
+	CHECK(cpu.corrections() == 0);
+	CHECK(most == 0.0);
 }
 
 TEST_CASE("long-wave: a vessel's glass reads each ring's own temperature, and between two rings what runs between them (Stage 53)") {
