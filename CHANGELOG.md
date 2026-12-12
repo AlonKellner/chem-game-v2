@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-12, Stage 437; a vessel rests on another's mouth)
+## 0.437.0 (2026-12-12, Stage 437; a vessel rests on another's mouth)
 
 - `docs/TDD_437_RESTING_FLASK.md` (Stage 425's Next, T-LIQ-16; the user: "Yes, start T-LIQ-16"). `attach` of a piece
   of glassware wider than another's mouth rests it there, sunk till its outside meets the mouth
