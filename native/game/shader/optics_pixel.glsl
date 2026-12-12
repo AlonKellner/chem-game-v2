@@ -713,11 +713,12 @@ Path path_without(Path q, int flame) {
 }
 
 float bubbles_seen(int body, float x, float y, float chord_cm) {
-	if (body == force_body) {
-		return bubbles_at(body, x, y, chord_cm) * force_w;
-	}
-	if (bubble_phase < 0.0) {
+	if (body == force_body || bubble_phase < 0.0) {
+		// (Stage 436) a forced body's and a frame's with no phase by one call (written out once where this is inlined)
 		float mean = bubbles_at(body, x, y, chord_cm);
+		if (body == force_body) {
+			return mean * force_w;
+		}
 		if (tap_on && mean > 0.0) {
 			tap_note(body, x, y, chord_cm);
 		}
@@ -2115,13 +2116,18 @@ Shade shade_layer(Shade s, Path q, Layer l, Spot spot, int k, float nm) {
 	float glass = exp(-row_at(start + 2 * ROW, nm) * l.wall);
 	float glow = glow_of(body_of(l.body), start, vec2(q.x, q.y), q.size, q.size, nm, l.solid); // what its solids glow with, a multiple of the room's light
 	vec2 heat = heat_read(spot.warm, nm);
-	if (body_of(l.body) == q.refractor && !s.own) {
+	// (Stage 436) its haze as drawn, then what its haze turns back, each read once, before the refractor's own and the
+	// rest part (one white_at, one haze_seen; in the order they were read: the bubbles' memo and tap see the same)
+	bool own = body_of(l.body) == q.refractor && !s.own;
+	float haze = !own && spot.haze >= 2 ? haze_seen(l, q.x, q.y) : l.haze; // (Stage 233: its bubbles as drawn at the frame's phase; its key's, the mean)
+	float scatter = spot.haze >= 2 ? mix(colour, row_at(start + BUBBLE_ROW * ROW, nm), white_at(body_of(l.body), q.x, q.y, l.depth_cm)) : colour;
+	if (own) {
 		s.own = true;
 		s.theta = heat.x;
 		s.theta_wall = heat.y;
 		s.per_cm = per_cm;
 		s.colour = colour;
-		s.scatter = spot.haze >= 2 ? mix(colour, row_at(start + BUBBLE_ROW * ROW, nm), white_at(body_of(l.body), q.x, q.y, l.depth_cm)) : colour;
+		s.scatter = scatter;
 		s.glow = glow;
 		s.glass = glass;
 		s.haze = l.haze;
@@ -2134,9 +2140,7 @@ Shade shade_layer(Shade s, Path q, Layer l, Spot spot, int k, float nm) {
 	// its wall), as a times what reaches it plus b
 	float depth = per_cm * (l.depth_cm + l.glowing) + gas_depth(l, start, nm); // (a glowing thing's absorption is per pixel of its path: Stage 46; Stage 382: its gas's)
 	float through = exp(-depth);
-	float haze = spot.haze >= 2 ? haze_seen(l, q.x, q.y) : l.haze; // (Stage 233: its bubbles as drawn at the frame's phase; its key's, the mean)
 	float a = through * (1.0 - haze) * (1.0 - l.solid) * glass;
-	float scatter = spot.haze >= 2 ? mix(colour, row_at(start + BUBBLE_ROW * ROW, nm), white_at(body_of(l.body), q.x, q.y, l.depth_cm)) : colour; // what its haze turns back
 	float b = (scatter * exp(-depth * 0.5) * haze * (1.0 - l.solid) + colour * through * l.solid + glow * (exp(-depth * 0.5) * l.solid + l.glowing)) * glass;
 	// (Stage 53) what its contents neither pass nor turn back they emit at their temperature, what its wall takes
 	// in at the wall's
@@ -2182,10 +2186,13 @@ Shade shade_by(Path q, Spots sp, float nm) {
 	s.room = room_front();
 	s.theta = 0.0;
 	s.theta_wall = 0.0;
-	s = shade_layer(s, q, q.l0, sp.s0, 0, nm);
-	s = shade_layer(s, q, q.l1, sp.s1, 1, nm);
-	s = shade_layer(s, q, q.l2, sp.s2, 2, nm);
-	s = shade_layer(s, q, q.l3, sp.s3, 3, nm);
+	// (Stage 436) the layers by one call, in a loop (shade_layer written out once where this is inlined, not four times)
+	for (int k = 0; k < 4; k++) {
+		if (k >= q.layers) {
+			break;
+		}
+		s = shade_layer(s, q, k == 0 ? q.l0 : (k == 1 ? q.l1 : (k == 2 ? q.l2 : q.l3)), k == 0 ? sp.s0 : (k == 1 ? sp.s1 : (k == 2 ? sp.s2 : sp.s3)), k, nm);
+	}
 	return s;
 }
 
