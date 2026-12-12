@@ -206,8 +206,11 @@ repository.
   (`--atomic`, `--force-with-lease` on main's tip and on each branch's remote tip), the primary checkout fast-forwarded,
   the verifier told, the others'
   pre-lands refreshed (locally: **a refresh pushes nothing to CI** under the train). Failed: **halved**, the first
-  half gated alone next and the rest waiting for the train after it; a branch failing alone has its failed jobs run
-  once more (a runner's failure), then leaves the queue with its log's command. (Stage 355) A branch pushed or queued
+  half gated alone next and the rest waiting for the train after it; a branch failing alone leaves the queue with its
+  log's command (its shards ran each failed entry once more already, Stage 346). (Stage 415) A run that failed on its
+  runners alone (no entry failed; every failed job failed making its runner ready: `tools/ci.py`'s `SETUP_STEPS`) is
+  neither halved nor made again: its failed jobs run once more on the same run, waited for, and the train settles
+  on that verdict (once a train). (Stage 355) A branch pushed or queued
   again while its train ran is left out of the push, and main lands with the rest. What the train took of it is in
   main. Queued again, its newer tip stays queued for the next train (`make land` says so); only pushed, it is
   "landed", with a note that its newer commits were not. `make land` waits for its branch's
@@ -482,6 +485,9 @@ merge ("Landing" above); a push's commit gate is CI's too (`make gate` before a 
 CI's twenty). (Stage 406) A Linux runner's packages go through `tools/ci/apt_install.sh` (setup-linux, the
 determinism probe, impact's llvm): where the runner's mirror leaves an empty index, every package is "Unable to
 locate" and the job is lost, so the index is read afresh and the install tried again, three tries 15 s apart.
+(Stage 415) setup-linux keeps the packages' files in GitHub's cache (`APT_DEBS`; keyed by the runner's image and the
+packages): a job installs them with dpkg and asks no mirror; only a job on a new image (or a branch whose cache
+has none yet, main's is every branch's) asks the mirror, and keeps them.
 (Stage 410) A branch's commit gate runs first, in its build job, the entries its last gate failed on
 (`tools/ci.py branch-failures`): one that fails again ends the gate there, red, before any shard; the summary names
 them. Fix those and push: the next gate runs every shard.

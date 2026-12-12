@@ -897,3 +897,7 @@ paragraph: a line break inside one reads as a space.
 - (Stage 414, `docs/TDD_414_GATE_RETRY.md`) `gates.sh`: the release tree's ctest with `GATE_RETRY=1` unless said (a
   failed entry run once more, as on CI and in the train), its `!! flaky` lines in the summary; `tools/test_gate_cache.py`
   holds it.
+- (Stage 415, `docs/TDD_415_RUNNERS_NOT_TRAINS.md`) `tools/ci.py`'s `SETUP_STEPS` and `run_failures`' `infra` (a run
+  failed on its runners alone); `tools/train.py`'s `infra_failed`, `rerun_wait` and `RERUNS` (its failed jobs once more
+  on the same run, waited for, settled on); `tools/ci/apt_install.sh`'s `APT_DEBS` and setup-linux's cache of the
+  packages' files; `tools/impact.py`'s `FETCH_RUNS` (the newest run that holds a map).

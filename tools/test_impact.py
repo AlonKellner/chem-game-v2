@@ -107,12 +107,15 @@ try:
     import subprocess
     asked = []
 
-    def fake(ok, artifacts):
+    def fake(ok, artifacts, empty=()):
         def gh(*args, timeout=0):
             asked.append(args)
             if args[:2] == ("run", "list"):
-                return subprocess.CompletedProcess(args, 0, json.dumps([{"databaseId": 7, "createdAt": "2026-12-08"}]) if ok else "", "")
+                runs = [{"databaseId": r, "createdAt": "2026-12-09"} for r in empty] + [{"databaseId": 7, "createdAt": "2026-12-08"}]
+                return subprocess.CompletedProcess(args, 0, json.dumps(runs) if ok else "", "")
             d = args[args.index("-D") + 1]
+            if args[2] in {str(r) for r in empty}:  # (a run that mapped nothing: no artifact)
+                return subprocess.CompletedProcess(args, 1, "", "no valid artifacts found to download")
             for name, content in artifacts.items():
                 if any(args[i] == "-p" and name.startswith(args[i + 1].rstrip("*")) for i in range(len(args) - 1)):
                     os.makedirs(os.path.join(d, name), exist_ok=True)
@@ -125,6 +128,11 @@ try:
         "fetch: the map alone, not the cover")
     say(impact.fetch(True, True, now=1000, gh=fake(True, arts)) == 0 and os.path.exists(impact.cover_file()),
         "fetch: the cover where asked")
+    # (Stage 415) the newest run that mapped nothing (main mapped already): the one before it, which holds a map
+    say(impact.fetch(True, False, now=1000, gh=fake(True, {"impact-0": {"e2": {"at": 1000}}}, empty=(9, 8))) == 0
+        and "e2" in impact.load(), "fetch: past the newest runs that hold no map")
+    say(impact.fetch(True, False, now=1000, gh=fake(True, {}, empty=(9,))) == 1, "fetch: no run holds a map: a failure")
+    os.remove(os.path.join(os.path.dirname(impact.map_file()), "impact_fetched.json"))
     asked.clear()
     say(impact.fetch(False, now=1000 + impact.FETCH_EVERY_S + 1, gh=fake(False, {})) == 1, "fetch: a failure is 1")
     say(impact.fetch(False, now=1000 + impact.FETCH_EVERY_S + 2, gh=fake(False, {})) == 0 and len(asked) == 1,
