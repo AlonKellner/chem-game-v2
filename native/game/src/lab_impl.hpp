@@ -201,7 +201,7 @@ constexpr int64_t GUIDE_LEAST = STEP_TICKS / 4;
 constexpr int64_t GUIDE_MOST = 86400 * 60 * STEP_TICKS;
 constexpr int TRIAL_PER_STEP = 2; // a trial's seconds run at each of the lab's steps (Stage 39): what a step costs is bounded
 constexpr double ORIFICE_CD = 0.61; // a sharp-edged orifice's discharge coefficient (GAME_SPEC §13, Stage 27; docs/DATA_SOURCES.md)
-constexpr double GRAVITY = 9.80665; // m/s^2, standard
+constexpr double GRAVITY = chem::STANDARD_GRAVITY; // m/s^2, standard (Stage 420: one constant)
 constexpr double PI = 3.14159265358979323846; // a controller's trial, at most (GAME_SPEC §13.3, Stage 26)
 // what a hand moves between two vessels: liquid with what is dissolved in it, and solids; never gas
 constexpr PhaseMask HANDLED = static_cast<PhaseMask>(PHASES_LIQUID | phase_bit(Phase::Solid));
@@ -211,7 +211,8 @@ constexpr PhaseMask HANDLED = static_cast<PhaseMask>(PHASES_LIQUID | phase_bit(P
 // a balance (Stage 50): an instrument under a vessel, as a burner is, with no cell and no edge
 // (Stage 110) an electrode: a metal rod, a cell of its metal, that stands in a vessel's liquid; a multimeter: an
 // instrument of two terminals (its com and its v), no cell, no edge
-enum class Kind { Vessel, Bag, Burner, Tray, Stopper, Viewer, Thermal, Balance, Spectro, Electrode, Meter, Supply, Led, Resistor };
+// (Stage 423) a rack: a test-tube rack, an instrument that holds vessels at its places (kinds.cpp: its entry's `places`)
+enum class Kind { Vessel, Bag, Burner, Tray, Stopper, Viewer, Thermal, Balance, Spectro, Electrode, Meter, Supply, Led, Resistor, Rack };
 // On: on a vessel's mouth. Under: a burner or a balance (Stage 50) under a vessel. Trash (Stage 34): put away, to be restored; what it holds stays in the world
 enum class Place { Cabinet, Bench, On, Under, Outbox, Trash, In }; // (Stage 71) In: standing in another vessel
 
@@ -458,6 +459,9 @@ struct Item : Air {
 	double ohms = 0.0; // (Stage 140) a resistor's
 	// (Stage 269, GAME_SPEC §13.19) its own knobs, over its bench's (never one on where the bench's is on too)
 	knobs::Settings knobs;
+	// (Stage 423, GAME_SPEC §13 rack) what holds it (a rack's index; -1: nothing) and at which of its places (from 1):
+	// held exactly while it stands at that place (Lab::Impl::release_held). Saved and digested
+	int held_by = -1, held_at = 0;
 };
 
 // an instrument a vessel stands on, joined to nothing in the world (Stage 50: a balance; Stage 55: a spectrophotometer,
@@ -537,7 +541,7 @@ struct Binned {
 
 // (Stage 177) a double as its bits: bits() and from_bits() are state.hpp's, with the codecs that write the save
 
-const char *const KIND_NAME[] = { "vessel", "balloon", "burner", "tray", "stopper", "viewer", "thermal", "balance", "spectrophotometer", "electrode", "multimeter", "supply", "led", "resistor" };
+const char *const KIND_NAME[] = { "vessel", "balloon", "burner", "tray", "stopper", "viewer", "thermal", "balance", "spectrophotometer", "electrode", "multimeter", "supply", "led", "resistor", "rack" };
 const char *const PLACE_NAME[] = { "cabinet", "bench", "on", "under", "outbox", "trash", "in" };
 
 // A wall's glass (Stage 53): whether it loses to the room by its own outside (its species' conductivity and emittance
@@ -606,10 +610,11 @@ inline double mol_of(const SpeciesTable &table, SpeciesId id, const json &amount
 bool kind_size(std::string_view kind, int &w, int &h);
 inline void default_size(const std::string &kind, double volume_ml, bool condenser, int &w, int &h, const std::string &glassware = "") {
 	// tall glassware (Stage 52): a burette, a pipette, a cylinder, a volumetric flask stand on narrow, tall footprints
-	if (kind == "vessel" && (glassware == "burette" || glassware == "pipette" || glassware == "measuring_cylinder" || glassware == "volumetric_flask" || glassware == "test_tube" || glassware == "thermometer")) {
-		w = glassware == "test_tube" || glassware == "thermometer" ? 1 : 2; // (Stage 71) a test tube: one square wide
+	if (kind == "vessel" && (glassware == "burette" || glassware == "pipette" || glassware == "measuring_cylinder" || glassware == "volumetric_flask" || glassware == "test_tube" || glassware == "thermometer" || glassware == "centrifuge_tube")) {
+		// (Stage 71) a test tube: one square wide; (Stage 423) a centrifuge tube as one
+		w = glassware == "test_tube" || glassware == "thermometer" || glassware == "centrifuge_tube" ? 1 : 2;
 		// (Stage 100) a thermometer: its bulb and its stem over it, 22 cm
-		h = glassware == "burette" ? 12 : glassware == "pipette" ? 11 : glassware == "thermometer" ? 7 : glassware == "test_tube" ? 6 : volume_ml > 50.0 ? 8 : 6;
+		h = glassware == "burette" ? 12 : glassware == "pipette" ? 11 : glassware == "thermometer" ? 7 : glassware == "test_tube" || glassware == "centrifuge_tube" ? 6 : volume_ml > 50.0 ? 8 : 6;
 		return;
 	}
 	if (kind == "vessel" && glassware == "bell_jar") {
@@ -1474,7 +1479,7 @@ struct Lab::Impl {
 
 	// what stands on any of the squares of a footprint at (col, row), other
 	// than `except`; -1 for nothing
-	int standing_in(int col, int row, int w, int h, int except = -1) const;
+	int standing_in(int col, int row, int w, int h, int except = -1, int also = -1) const; // (Stage 423: `also`, a second excepted)
 	bool on_grid(int col, int row, int w, int h) const { return col >= 0 && row >= 0 && col + w <= cols && row + h <= rows; }
 
 	// Sets an item down beside another (GAME_SPEC §13): on the first free
@@ -1487,6 +1492,11 @@ struct Lab::Impl {
 	// emptied), or when the viewer itself leaves the bench (Stage 42). What is in the trash or a closed circuit
 	// keeps it: it comes back with them. (Stage 184) each kind's entry's `release`
 	void release_probes();
+	// (Stage 423, GAME_SPEC §13 rack) a vessel is held exactly while it stands at its holder's place: one that does not
+	// (moved, stowed, trashed, its holder gone from the bench) lets go; after every command
+	void release_held();
+	// (Stage 423) whether a vessel stands at its holder's place: its holder on the bench, it there, its foot at the holder's
+	bool at_its_place(const Item &x) const;
 
 	// A vessel lifted off a balance (Stage 50) leaves the balance where it stood: set down where the vessel was
 	// (`was`, as it was before it moved), or beside it. A balance holds nothing in the world: no boundary.
@@ -1766,6 +1776,8 @@ struct Lab::Impl {
 	bool cmd_unheat(const json &c, std::string &why);
 	bool cmd_weigh(const json &c, std::string &why);
 	bool cmd_unweigh(const json &c, std::string &why);
+	bool cmd_load(const json &c, std::string &why); // (Stage 423)
+	bool cmd_unload(const json &c, std::string &why);
 	bool cmd_tune(const json &c, std::string &why);
 	bool cmd_holder(const json &c, std::string &why);
 	bool cmd_blank(const json &c, std::string &why);

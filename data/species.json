@@ -217,6 +217,8 @@
 		{"id": "brochantite", "formula": "Cu4SO4(OH)6", "phase": "s", "density": 3.988, "grain_um": 0.3, "thermo": {"hf_kj": -2187.1, "cp": 362.08, "s0": 343.1}},
 		{"id": "alum_trihydrate", "formula": "KAl(SO4)2.3H2O", "phase": "s", "density": 2.226, "thermo": {"hf_kj": -3381.1, "cp": 307.49, "s0": 314.0}},
 		{"id": "burnt_alum", "formula": "KAl(SO4)2", "phase": "s", "density": 2.67, "thermo": {"hf_kj": -2470.2, "cp": 192.97, "s0": 204.6}},
-		{"id": "graphite", "formula": "C", "phase": "s", "density": 2.26, "thermo": {"hf_kj": 0, "cp": 8.517, "s0": 5.740}}
+		{"id": "graphite", "formula": "C", "phase": "s", "density": 2.26, "thermo": {"hf_kj": 0, "cp": 8.517, "s0": 5.740}},
+		{"id": "iodine", "formula": "I2", "phase": "s", "density": 4.933, "thermo": {"hf_kj": 0, "cp": 54.436, "s0": 116.142}},
+		{"id": "iodine_vapour", "formula": "I2", "phase": "g", "thermo": {"hf_kj": 62.421, "cp": 36.887, "s0": 260.685}, "air_diffusion": {"cm2_s": 0.08, "exponent": 1.75}}
 	]
 }

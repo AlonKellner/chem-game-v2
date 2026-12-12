@@ -491,7 +491,7 @@ double bubble_rise(double bore, double sine, double density, double lighter, dou
 		return 0.0;
 	}
 	const FlowLaw &law = builtin_flow();
-	const double g = 9.80665;
+	const double g = STANDARD_GRAVITY; // (Stage 420: what joins vessels)
 	const double eotvos = g * density * bore * bore / tension, least = bubble_least(sine);
 	if (!(eotvos > least)) {
 		return 0.0; // (surface tension holds it)

@@ -16,6 +16,7 @@
 #include "lab/flame_field.hpp"
 #include "lab/plume.hpp"
 #include <cstdint>
+#include <utility>
 #include <vector>
 
 namespace lab::cloud {
@@ -68,7 +69,8 @@ struct Source {
 	std::vector<Vapour> vapours;
 	// every gas the mouth sends out, condensable or not (a vapour is here too): its species' index in the table, mol/s
 	// out, its mole fractions in the mouth's gas and the room's. For what reads a gas's composition over a mouth (its
-	// light's bending); the cloud itself reads only the vapours and the sums above, so its key leaves these out
+	// light's bending); (Stage 382) the cloud reads those that absorb light (chem::optics::Kind::Absorb: iodine's
+	// vapour) as a tint of its own, carried as the vapours are
 	struct Gas {
 		int32_t species = -1;
 		double mol_s = 0.0, x_mouth = 0.0, x_room = 0.0;
@@ -83,6 +85,8 @@ struct Rise {
 	double moles_s = 0.0; // the mixture's, a second: the mouth's gas that carries the vapours sent, and the heater's
 	double kelvin = 0.0; // its temperature
 	std::vector<double> x; // each vapour's fraction in it
+	// (Stage 382) each gas that absorbs light: its species' index and its fraction in it over the room's
+	std::vector<std::pair<int32_t, double>> tinted;
 	double heat_w = 0.0; // all the plume rises by: the heater's, the mouth's gases' heat and lightness (water's measured)
 	plume::Plume plume;
 	double origin_m = 0.0; // the mouth's height over the plume's virtual origin (as wide as the mouth there)
@@ -102,11 +106,21 @@ double extinction(const Source &source, double s);
 
 // A cloud: its field over its box (flame_field's: one channel, INNER, its optical depth through each line of sight;
 // its grid across its whole width, -half to +half, not from its axis), its puffs' frequency (its mouth's diameter's,
-// flame_field::puff_hz, fixed: a change of what is sent never shifts the phase), and the share on its axis at its mouth
+// flame_field::puff_hz, fixed: a change of what is sent never shifts the phase), and the share on its axis at its mouth.
+// (Stage 382, GAME_SPEC §11 A coloured gas) Its tint: a second channel, MANTLE, the column of what rises through each
+// line of sight (mol/L cm of the mixture's moles), and what each mol/L cm of it takes from the light at 1 nm
+// (`absorb`: its tinted gases' Σ ε_i ln 10 x_i), as a share of the most it takes anywhere (`absorb_most`, 1/(mol/L cm))
 struct Cloud {
 	flame_field::Field field;
 	double hz = 0.0;
 	double share_mouth = 0.0;
+	bool fog = false; // its INNER channel holds a fog somewhere
+	std::vector<float> absorb; // empty: no tint
+	double absorb_most = 0.0;
+	// (Stage 382) its grid's rows the wider the higher, as a plume is: a row at a share h of its height spans its box's
+	// width times foot + (1 - foot) h (a tint seen high up, where its plume is wide, left its mouth a cell or two
+	// across); a fog's 1, its rows as wide as its box
+	double foot = 1.0;
 	bool empty() const { return field.height_m <= 0.0; }
 };
 // `seed`: the cloud's own sway and puffs' shapes (two vessels' clouds differ)

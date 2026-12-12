@@ -263,6 +263,8 @@ auto Lab::Impl::item_view(const Item &item, bool shaped, bool bubbling, bool lit
 	v.h = item.h;
 	v.on = item.on;
 	v.under = item.under;
+	v.held_by = item.held_by; // (Stage 423)
+	v.held_at = item.held_at;
 	v.holds = item.holds;
 	v.drains_to = item.drains_to;
 	v.pours_into = item.pours_into;
@@ -908,7 +910,7 @@ auto Lab::Impl::cloud_into(const Item &x, ItemView &v) const -> void {
 	const chem::SpeciesTable &t = table();
 	const CellState &in = world().snapshot_cell(x.cell), &out = world().snapshot_cell(air);
 	const double tin = kelvin(x.cell), tout = kelvin(air);
-	double na = 0.0, nb = 0.0, m_in = 0.0, m_out = 0.0, cp_out = 0.0;
+	double na = 0.0, nb = 0.0, m_in = 0.0, m_out = 0.0, cp_out = 0.0, cp_in = 0.0;
 	for (size_t s = 0; s < in.amount.size(); ++s) {
 		const chem::SpeciesDef &d = t.species(SpeciesId{ static_cast<int32_t>(s) });
 		if (d.phase == Phase::Gas) {
@@ -918,6 +920,7 @@ auto Lab::Impl::cloud_into(const Item &x, ItemView &v) const -> void {
 			m_in += static_cast<double>(in.amount[s]) * MOL_PER_QUANTUM * mass;
 			m_out += static_cast<double>(out.amount[s]) * MOL_PER_QUANTUM * mass;
 			cp_out += static_cast<double>(out.amount[s]) * MOL_PER_QUANTUM * d.cp;
+			cp_in += static_cast<double>(in.amount[s]) * MOL_PER_QUANTUM * d.cp;
 		}
 	}
 	if (!(na > 0.0) || !(nb > 0.0) || !(tin > 0.0) || !(tout > 0.0)) {
@@ -945,6 +948,12 @@ auto Lab::Impl::cloud_into(const Item &x, ItemView &v) const -> void {
 	src.air_kg_m3 = gas_density(air);
 	src.air_cp = m_out > 0.0 ? cp_out / m_out : src.air_cp;
 	const double air_molar = m_out / nb;
+	// (Stage 382) the buoyant exchange: as many moles out at the vessel's gas as come in at the room's, so its heat over
+	// the room's and its lightness are its whole gas's (the room's air it carries out warm rises too; counted by the
+	// gases it sends out on net alone, a flask of iodine's heavy vapour sank)
+	const double swapped = c_q * e.convection;
+	src.sensible_w += swapped * (cp_in / na) * (tin - tout);
+	src.light_kg_s += swapped * (air_molar - m_in / na);
 	// (GAME_SPEC §11, "The heat it rises by") the heater under it: what its burning's gas carries past the vessel joins
 	// the plume, its heat, its gas and the water it made
 	const int self = static_cast<int>(&x - items.data());
@@ -984,8 +993,10 @@ auto Lab::Impl::cloud_into(const Item &x, ItemView &v) const -> void {
 			continue;
 		}
 		const double mass = static_cast<double>(t.molar_mass_ug(id)) * 1e-9;
-		src.sensible_w += mol_s * d.cp * (tin - tout);
-		src.light_kg_s += mol_s * (air_molar - mass);
+		// (Stage 382) its heat and lightness by diffusion and settling; the buoyant exchange's are its whole gas's, below
+		const double own = std::max(mol_s - c_q * e.convection * (xa - xb), 0.0);
+		src.sensible_w += own * d.cp * (tin - tout);
+		src.light_kg_s += own * (air_molar - mass);
 		src.gases.push_back(cloud::Source::Gas{ id.index, mol_s, xa, xb });
 		// a liquid's vapour: the table's liquid of the same atoms
 		for (size_t l = 0; l < in.amount.size(); ++l) {

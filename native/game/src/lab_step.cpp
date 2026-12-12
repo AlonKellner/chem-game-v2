@@ -643,6 +643,8 @@ auto Lab::Impl::shatter(size_t i, double kpa) -> void {
 	touched.resize(items.size(), 0);
 	touched[i] = 1;
 	v.burst = true;
+	v.held_by = -1; // (Stage 423) out of its rack
+	v.held_at = 0;
 	forget_trash(v.id); // burst in the trash (Stage 34), it leaves it: broken, in the cabinet, as any
 	to_storage(v);
 	v.col = v.row = -1;
@@ -690,10 +692,10 @@ auto Lab::Impl::burst_balloons() -> void {
 	}
 }
 
-auto Lab::Impl::standing_in(int col, int row, int w, int h, int except) const -> int {
+auto Lab::Impl::standing_in(int col, int row, int w, int h, int except, int also) const -> int {
 	for (size_t i = 0; i < items.size(); ++i) {
 		const Item &o = items[i];
-		if (static_cast<int>(i) == except || o.place != Place::Bench || o.col < 0) {
+		if (static_cast<int>(i) == except || static_cast<int>(i) == also || o.place != Place::Bench || o.col < 0) {
 			continue;
 		}
 		if (col < o.col + o.w && o.col < col + w && row < o.row + o.h && o.row < row + h) {
@@ -729,6 +731,24 @@ auto Lab::Impl::set_beside(int index, const Item &near) -> bool {
 		}
 	}
 	return false;
+}
+
+auto Lab::Impl::at_its_place(const Item &x) const -> bool {
+	if (x.held_by < 0 || x.held_by >= static_cast<int>(items.size()) || x.place != Place::Bench) {
+		return false;
+	}
+	const Item &h = items[static_cast<size_t>(x.held_by)];
+	const KindDef *k = kind_def(h.kind);
+	return !h.retired && h.place == Place::Bench && k != nullptr && x.held_at >= 1 && x.held_at <= k->places && x.col == h.col + x.held_at - 1 && x.row + x.h == h.row + h.h;
+}
+
+auto Lab::Impl::release_held() -> void {
+	for (Item &x : items) {
+		if (x.held_by >= 0 && !at_its_place(x)) {
+			x.held_by = -1;
+			x.held_at = 0;
+		}
+	}
 }
 
 auto Lab::Impl::release_probes() -> void {
