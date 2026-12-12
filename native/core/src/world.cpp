@@ -2520,6 +2520,19 @@ void World::weigh(CellId cell) {
 	}
 }
 
+void World::weigh_columns() {
+	if (weighed_version_ == topology_version_) {
+		return;
+	}
+	for (size_t c = 0; c < meta_.size(); ++c) {
+		const CellMeta &m = meta_[c];
+		if (!m.reservoir && !m.frozen && !m.retired && (m.layer || m.column_volume > 0.0)) {
+			weigh(CellId{ static_cast<int32_t>(c) });
+		}
+	}
+	weighed_version_ = topology_version_;
+}
+
 CellId World::surface_cell() const {
 	for (const int32_t own : cells_of(CellRole::Own)) { // (Stage 268)
 		const auto c = static_cast<size_t>(own);
