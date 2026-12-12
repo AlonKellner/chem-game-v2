@@ -9,7 +9,9 @@
   failed jobs run once more on the same run. The train waits for that verdict and settles on it (once a train),
   neither halved nor made again. A test's failure is not re-run: the shards ran it once more already (Stage 346).
   setup-linux keeps the packages' files in GitHub's cache (`tools/ci/apt_install.sh`'s `APT_DEBS`, keyed by the
-  runner's image) and installs them with dpkg, no mirror asked. No digest, record or session moves.
+  runner's image) and installs them with dpkg, no mirror asked. The impact map's fetch takes the newest impact.yml run
+  that holds a map, not the newest run: 12-12's mapped nothing (main mapped already), and every gate since keyed every
+  entry by its binary. No digest, record or session moves.
 
 ## 0.414.0 (2026-12-12, Stage 414; the local gates run a failed entry once more, as CI's and the train's do)
 

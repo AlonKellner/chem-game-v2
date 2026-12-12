@@ -38,6 +38,15 @@ Two faults lay behind this.
   tries, 15 s apart). Once the mirror was down for longer than that, a shard was lost. FPS's remote run lost a
   shard to the mirror's 403 the same way (12-12).
 
+A third waste was found on the way: a map that was never fetched.
+
+- **What happened.** impact.yml ran on 12-12 at 02:31. Main had been mapped already, so its decide step made no map
+  and the run ended a success with no artifacts.
+- **The effect.** `tools/impact.py fetch` takes the newest successful run. It found no map and said so ("the map not
+  fetched (run 48919660408's artifacts)"), so every gate on the runners since then keyed every entry by its binary.
+  407's train ran 2,313 entries of 2,476; with the map, the trains of 12-10 that touched the lab ran 1,500 to
+  2,100.
+
 ## 2. The design
 
 - **What counts as the runners' failure** (`tools/ci.py`: `SETUP_STEPS`, `run_failures`' `infra`). All three must
@@ -69,6 +78,10 @@ Two faults lay behind this.
   - GitHub's cache is per branch, with main's readable by every branch: main's runs keep the files for everyone.
     A new image asks the mirror once a branch.
 
+- **The newest map, not the newest run** (`tools/impact.py`'s `fetch`, `FETCH_RUNS`). The fetch looks through
+  impact.yml's 5 newest successful runs and takes the newest that holds a map. One already taken stops the search;
+  a run with no artifact, or none with a map, is passed over and named.
+
 ## 3. Tests
 
 - `tools/ci.py --self-test` (ctest `ci_self_test`), `infra`:
@@ -91,6 +104,8 @@ Two faults lay behind this.
   - a failed install names no packages;
   - a failed dpkg asks the mirror;
   - an image with every package installs nothing.
+- `tools/test_impact.py` (ctest `impact_self_test`): the fetch goes past two newer runs that hold no map to the
+  one that does, and with no run holding a map it fails, said.
 - **On GitHub's runners.** The branch's own commit gate is the first run with setup-linux's cache: its build job asks
   the mirror and keeps the files, and its shards install them with dpkg. The run is recorded in phase 415.2.
 
@@ -98,6 +113,6 @@ Two faults lay behind this.
 
 | Phase | What | State |
 |---|---|---|
-| 415.1 | `infra`, the train's re-run and wait, a test's failure not re-run; the kept packages | done |
+| 415.1 | `infra`, the train's re-run and wait, a test's failure not re-run; the kept packages; the map's fetch | done |
 | 415.2 | the branch's gate: the build keeps the files, the shards install them without the mirror | (below) |
 | 415.3 | after the land: a runner's failure re-runs a job, and no train is made again for one | after the land |
