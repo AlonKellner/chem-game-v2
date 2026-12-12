@@ -1,5 +1,21 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-12, Stage 419; every experiment's sensitivity to its last bits, and a sealed speck that ran its network short)
+
+- `docs/TDD_419_CHAOS_SURVEY.md` (GAME_SPEC §6, the heat network's limiter; TDD 404's and 411's knife edges).
+  - **The survey.** All 85 experiments with a bench and a tutorial were played on the runners with the room nudged
+    ±1e-9 K. Their readings were set against the golden records in resolutions: none moved by one. The most was
+    thermometer_ideal at 0.27, then buffer at 0.06; 73 moved by under a thousandth.
+  - **The cause.** The heat solve runs a network a share of its step if it would leave a cell outside its starting
+    extremes (Stages 100, 155). A sealed cell was allowed no slack. The thermometer's stem holds 8 quanta of mercury
+    vapour over its thread (9.4 K a quantum), and its heat, a part of a quantum rounded to one, took it past the
+    network's coldest. The bath and the thermometer then ran three quarters of a step, at steps a billionth of a
+    kelvin chose.
+  - **The change.** A sealed cell is held to the quanta part of T1's slack (a real bulb still to 6e-8 K, Stage 100's
+    0.004 K overshoot still caught). Two labs 1e-9 K apart now stay within 3e-7 K, against 0.058 K before.
+  - **Records.** thermometer_ideal moved within resolution, its thermometer at ten seconds 49.2502 to 49.3166 °C (0.66
+    of one); alum's pace points were made again. The sessions and every other golden record are as they were.
+
 ## 0.426.0 (2026-12-12, Stage 426; a column's potential energy in the ledger)
 
 - `docs/TDD_426_COLUMN_WEIGHT.md` (T-SEP-7; the user's approval). A column's potential energy is in the ledger
