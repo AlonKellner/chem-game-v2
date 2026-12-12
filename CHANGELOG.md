@@ -8,6 +8,56 @@
   The whole suite now runs in a temporary land state, and a case that lets `LAND_STATE_DIR` go fails it, naming what
   it wrote. No digest, record, session or gate moves.
 
+## 0.421.3 (2026-12-10, Stage 382; iodine sublimes, and a gas is seen by what it absorbs)
+
+- `docs/TDD_382_IODINE.md`. A behaviour change only where iodine is; every digest moves all the same (a save lists every
+  species of the table), the sessions made again by their readings, none of which moved.
+  - **Iodine** (§8): `iodine`, I2(s), and `iodine_vapour`, I2(g), from NIST-JANAF; `iodine_sublimation` to
+    41 Pa over the crystals at 25 °C, 0.57 kPa at 60 °C (the CRC's 1 and 10 mmHg within 3 %), as fast as the vapour
+    spreads from the crystals through the air (its diffusion in air Takahashi's 0.08 cm²/s). Its crystals in the
+    cabinet, a jar as every solid's.
+  - **A solid and its own gas** (§7, the surface law): with no driver and nothing dissolved, the gas carried through
+    the gas round the grains (Maxwell's law, Sh 2) from its concentration to the equilibrium's at the surface, the
+    surface's own step Hertz and Knudsen's; the way it goes the affinity's (a supersaturated gas deposits on the
+    grains). Only iodine's sublimation takes it: a sealed flask fills with violet in tens of seconds, an open beaker of
+    a hundred crystals at 60 °C stays pale (its mouth lets the vapour out faster), a powder's holds the table's
+    pressure. (First built as the equilibrium law: the user's look found an open beaker's plume a violet haze a metre
+    high.)
+  - **A vessel stood in another stays within its walls** (a fix to Stage 71): each where it was placed, held where its
+    sides clear the outer's inside at every height it stands to (a conical flask stood through a 1000 mL beaker's
+    wall by 13 mm; Dumas's flask in its bath alike; three test tubes in a beaker keep apart, a tube's round foot
+    clearing its rounded corner).
+  - **A vessel's gas seen through the liquid of the one it stands in** (a fix to 382.3): read along the traced ray,
+    the pass's and the truth's, not at the outer one's entry: a flask in a water bath violet where its bent rays go
+    into its gas, its wall's bright edge beside it, no step at its own outline. A pixel's kept beam keeps it too
+    (`Beam`'s `gas0`, `gas1`; a kept record 66 vec4s, `CG_OPTICS_KEPT_VECS`): what a pixel shows before its
+    corrections settle it was cropped, and so the crop came and went with the clock's speed.
+  - **A 2000 mL beaker** (ISO 3819's low form: 130 mm across, 185 high, a 1.4 mm wall), in the palette; the iodine
+    experiment's bath.
+  - **A gas's colour** (§12): a vessel's headspace dims the light by its gases' absorption (`GAS_ROW`, a layer's
+    `gas_cm`), the GPU's pass and the truth's alike, the flat drawing too; iodine vapour's from Saiz-Lopez et al.'s
+    measured cross-section (`data/optics/iodine_vapour.csv`): a 250 mL beaker of iodine powder at 60 °C passes a third of
+    the green its air would, all of the red: violet.
+  - **A coloured gas over a mouth** (§11): what a mouth sends that absorbs tints the plume it rises in, on Stage
+    369's cloud: a second channel of its grid (the mixture's column), a second body ("vapour") whose gas row is what it
+    takes; the GPU's pass and the truth's alike. Over a 250 mL beaker of iodine powder at 60 °C, a sixth of the green taken
+    over its mouth, a tenth half a metre up. A tint's rows widen with the height (a strong absorber is seen high up,
+    where its plume is wide). R-LIQ-8's row for a coloured gas: what is sent and the mouth's temperature.
+  - **Every plume rises by the mouth's buoyant exchange whole** (a fix to Stage 369): the warm gas it swaps for the
+    room's, its heat and lightness; counted by the gases sent out on net alone, iodine's plume sank. A heavy gas's tint
+    fades in with the plume's net buoyancy over its gross (a sinking plume is not drawn yet).
+  - **The experiment "Iodine sublimes"** (`benches/iodine.json`, no tutorial): a flask of iodine faintly pink at 20 °C,
+    stoppered and stood in a water bath at 80 °C, turns deep violet; a warm open beaker beside it stays pale, its
+    plume faint.
+    Simplifications `iodine_sublimes` and `coloured_gas_drawn` (§20).
+  - **A close view past the pool of kept beams is held to the rays' budget** (the Godot host's pass): a pixel whose
+    rectangle found no room in the pool (the bath and the flask at six times, 1.29 million pixels) traced in full at
+    every step of the lab, a second's frame and Godot's fence timed out. Now such pixels take turns, as many a frame as
+    the rays' budget holds beams, their lean step (which could only miss) not taken: zoomed in, the iodine play's mean
+    frame 598 ms to 56 governed, the freezing point's 311 to 87 ungoverned. The CPU's frames never take turns: no
+    picture, digest or golden moves.
+  - The shader's budgets written again (8057 lines, 350 functions).
+
 ## 0.421.2 (2026-12-12, Stage 420; a column's field)
 
 - `docs/TDD_420_FIELD.md` (T-SEP-1, R-SEP-1; GAME_SPEC §6 "Its field"). Standard gravity is one constant,

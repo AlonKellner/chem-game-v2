@@ -101,7 +101,25 @@ auto Ui::Impl::rect(int index) const -> Rect {
 				const glass::Vessel *g = o.glassware.empty() ? nullptr : glass::find(o.glassware, o.nominal_ml);
 				const float floor_px = g != nullptr ? static_cast<float>(g->floor / g->height) * outer.h : 0.0f;
 				const float share = before == 0 ? 0.28f : before == 1 ? 0.72f : 0.5f;
-				return Rect{ outer.x + outer.w * share - w / 2, outer.y + outer.h - floor_px - h, w, h };
+				float cx = outer.x + outer.w * share;
+				if (g != nullptr && g->widest() > 0.0 && g->height > g->floor) {
+					// (Stage 382) inside the outer one's walls: its centre held where its sides clear the inside at every
+					// height it stands to, its own outside there against the outer's inside there (a test tube's round foot
+					// clears a beaker's rounded corner: the inside at the floor alone squeezed Le Chatelier's three tubes
+					// into one another); centred where none fits
+					const double px_cm = outer.w / (2.0 * g->widest());
+					const glass::Vessel *own = v.glassware.empty() ? nullptr : glass::find(v.glassware, v.nominal_ml);
+					const double tall = own != nullptr ? own->height : h / px_cm, half = own != nullptr ? 0.0 : w / (2.0 * px_cm);
+					const double top = std::fmin(tall, g->height - g->floor);
+					double room_cm = 1e30;
+					for (int s = 0; s <= 32; ++s) {
+						const double y = std::clamp(top * s / 32.0, 1e-3, top - 1e-3); // (over its own base, on the outer's floor)
+						room_cm = std::fmin(room_cm, g->radius_inside(g->floor + y) - (own != nullptr ? own->radius_outside(y) : half));
+					}
+					const float room = static_cast<float>(std::fmax(0.0, room_cm) * px_cm);
+					cx = std::clamp(cx, outer.cx() - room, outer.cx() + room);
+				}
+				return Rect{ cx - w / 2, outer.y + outer.h - floor_px - h, w, h };
 			}
 		}
 	}

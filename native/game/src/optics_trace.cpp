@@ -877,6 +877,8 @@ GroupLanding trace_group(const std::vector<Member> &members, Vec3 o, Vec3 u, con
 		}
 		if (s != nullptr ? s->liquid : medium == CORE) {
 			out.chord[me] += cm;
+		} else if (s == nullptr && medium == CORE_AIR) {
+			out.gas[me] += cm; // (Stage 382)
 		}
 		const double kept = std::exp(-(s != nullptr ? s->absorb : members[me].absorb[static_cast<size_t>(medium)]) * cm);
 		out.absorbed[me] += out.pass[me] * (1.0 - kept);
