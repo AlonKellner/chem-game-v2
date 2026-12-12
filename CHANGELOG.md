@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-12, Stage 419; every experiment's sensitivity to its last bits, and a sealed speck that ran its network short)
+## 0.430.1 (2026-12-12, Stage 419; every experiment's sensitivity to its last bits, and a sealed speck that ran its network short)
 
 - `docs/TDD_419_CHAOS_SURVEY.md` (GAME_SPEC §6, the heat network's limiter; TDD 404's and 411's knife edges).
   - **The survey.** All 85 experiments with a bench and a tutorial were played on the runners with the room nudged
