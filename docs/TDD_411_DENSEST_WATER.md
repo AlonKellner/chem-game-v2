@@ -53,7 +53,29 @@ turns sign (`walls::expansion_turns_k`; water's 7 °C row). Every other call is 
 Where a wall meets water across 4 °C its heat flows faster than before: alum's ring 5 now sits at 2.6 °C, its contact
 with the bath 0.36 W/K, smooth step to step. In the probe, the plain and nudged runs' ring 5 now agree to 3e-8 K.
 
-PENDING: the golden records, the chaos probe.
+**The chaos probe** (404's: the room nudged by 1e-9 K on eight benches each, played on the runners) now finds alum
+within 0.075 of a resolution (1.54 after Stage 404, 354 before it) and ammine within 0.03 (1.4).
+
+**Records.** Every other wall's convection is the same bits as before: Boussinesq's Rayleigh number is taken in its
+own order and the densest's span is a term of its own, added only where it is not nought. (A first version folded the
+two into one product, `G (|β| ΔT)` for `(G |β|) ΔT`, which moved the last bits of every water convection and every
+golden record's digest; a test now holds `into_water` to the old expression bit for bit.) The sessions are as they
+were. Nine golden records moved, re-made with the user's approval (2026-12-12):
+
+| Experiment | Readings moved | The most, in resolutions | Its report's most |
+|---|---|---|---|
+| alum | 2515 | 154 (the bath's ice, 1.1 g more kept) | 0.0022 (the yield 79.7031 to 79.7033 %) |
+| ammine | 8516 | 115 (its ice bath) | 0.014 (the yield 75.469 to 75.472 %) |
+| freezing_point | 172 | 7.07 (the bath's ice) | 0.032 (its constant 1.938 to 1.947) |
+| thermometer | 83 | 5 | 0 |
+| freezing_ideal | 65 | 4.13 | 0.195 (the real water's lowest, -9.53 to -9.65 C) |
+| charles | 143 | 3.86 | 0.00003 |
+| heating_curve | 134 | 0.667 | |
+| bell_jar | 37 | 0.0748 | 0.0005 |
+| torricelli | | within | 0.0007 |
+
+Every strict run passes. Alum's pace parts were made again from its new points; freezing_point's shares measured
+again on the runners.
 
 ## 4. Tests
 
@@ -72,8 +94,8 @@ PENDING: the golden records, the chaos probe.
 |-------|------|-------|
 | P1 | The cause: traces of the mouth, the rings, the heat by edge, the nudged against the plain | done |
 | P2 | `walls::layer_drive`, `walls::expansion_turns_k`; tests | done |
-| P3 | Sessions (demo, pressure) re-recorded within resolution; golden records | PENDING |
-| P4 | The chaos probe again: alum's and ammine's spread | PENDING |
+| P3 | Golden records (approved), alum's pace parts, freezing_point's shares; the sessions unchanged | done |
+| P4 | The chaos probe again: alum 0.075, ammine 0.03 resolutions | done |
 | P5 | Docs: GAME_SPEC §6, CHANGELOG, ARCHITECTURE | done |
 
 ## 6. Open

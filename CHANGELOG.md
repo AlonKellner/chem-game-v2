@@ -12,8 +12,12 @@
     the expansion turns within the layer (water's densest), the lesser side's span is added: the layer's whole span,
     continuous, never nought while its ends differ. A wall at 8.49 °C in ice water passes 218 W/(m² K), where it passed
     17.7.
-  - **Records.** The demo's and pressure's sessions were made again within resolution (the most by 3.75e-7 of one).
-    PENDING: the golden records.
+  - **Measured.** With the room nudged by 1e-9 K eight ways, alum moves by at most 0.075 of a resolution (1.5 after
+    Stage 404) and ammine by 0.03 (1.4).
+  - **Records.** Every other wall's convection is the same bits, and the sessions are as they were. Nine golden
+    records were made again with the user's approval. Six moved beyond resolution, the ice baths keeping more ice: alum
+    154, ammine 115, freezing_point 7.1, thermometer 5, freezing_ideal 4.1, charles 3.9. Every report stays within 0.2
+    of a resolution. bell_jar, heating_curve and torricelli moved within. freezing_point's shares were measured again.
 
 ## 0.417.0 (2026-12-12, Stage 417; a check of every entry on the runners is the branch's own gate)
 
