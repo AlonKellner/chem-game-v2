@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-12, Stage 431; a dissolving heap held)
+## 0.432.1 (2026-12-12, Stage 431; a dissolving heap held)
 
 - `docs/TDD_431_HEAP_HELD.md` (GAME_SPEC §19, §12.2; R-GPU-5, T-GPU-5). The lab is as it was: every digest, record and
   session. What changes is how often a dissolving heap is drawn anew.
