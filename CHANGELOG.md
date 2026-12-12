@@ -21,6 +21,96 @@
     molar volume is 53.6 mL/mol against its own 58.68.
   - **Records.** Every reading that moved is in the TDD's §6, re-made with the user's approval.
 
+## 0.432.2 (2026-12-12, Stage 425; a vapour deposits on a cold wall)
+
+- `docs/TDD_425_COLD_DEPOSITS.md` (Stage 382's Open "A deposit on a cold surface"; the user's choices: any cold wall,
+  iodine first, the cold finger now and the flask on a mouth next, every vapour's condensation one of the next stages).
+  A wall ring's face to a gas (`Edge::deposit`, `LinkKind::Wall`) carries a vapour that deposits on walls
+  (`"walls": true` on its reaction: iodine's sublimation) at `h_m A (c - c_w)`, `c_w` its saturation at the wall's
+  temperature (`saturation_fraction`), made solid in the ring's cell and sublimed back from it (`deposit_on_walls`,
+  the Exchange process); invariant WD1. The lab sets each face's coefficient from its heat coefficient by the
+  Chilton-Colburn analogy (gated at Lienhard's Example 11.13): a ring's dry span in its own gas, a stood vessel's
+  outside in the other's. The view lists each ring's deposit and its wall's row; a save keeps an edge's deposit.
+- Drawn: a ring's crystals as a print of needles each its own width, on the glass's side whose gas left them, each
+  grown from nothing as the coat grows (`print::deposit`; the print's block takes each stroke's half,
+  `OpticsPrint::own`; a print as before draws the same bits in double), each piece's own (its id's seed, the user's
+  call at the look). `iodine_deposit` the crystals' surface; their sheen is a later stage (T-LIQ-18).
+- The experiment "Iodine on a cold finger" (`data/benches/cold_finger.json`): a warm beaker of iodine over a gentle
+  burner, a test tube of ice water stood in it.
+- Behaviour moves only where iodine is: its digests and records (TDD §5).
+
+## 0.432.1 (2026-12-12, Stage 431; a dissolving heap held)
+
+- `docs/TDD_431_HEAP_HELD.md` (GAME_SPEC §19, §12.2; R-GPU-5, T-GPU-5). The lab is as it was: every digest, record and
+  session. What changes is how often a dissolving heap is drawn anew.
+  - **A heap is drawn as it was until it has moved a 64th of a pixel.** Fizz's malachite heap dissolved by some
+    1/800 of a pixel a step and was drawn anew at every step; each time every beam through its flask's lowest rows was
+    traced again (65 sampled pixels a frame, the study). Now 18; a heap that stands is drawn as before, to the bit.
+    On the GPU, fizz's waiting frames 12.6 → 10.0 ms in the mean, those over 8.33 ms 96 → 57 % (the passes that
+    trace, ungoverned, 11.9 → 1.5 ms a frame); what holds it now is the governor's judging of a load in cycles.
+  - **`chem_tool study retrace` runs again** where a vessel holds a gas's row (Stage 382 added the row and the study
+    named one row too few: it crashed on fizz and dumas), and tells a beam traced for its rows as that, not as held.
+
+## 0.432.0 (2026-12-12, Stage 432; one build of a tree at a time)
+
+- `docs/TDD_432_ONE_BUILD_A_TREE.md` (T-DEV). No digest, record or session moves. Two builds of one worktree's tree at
+  once (a gate's and a `play-ready`'s) ran two ninjas in it, and some objects were recorded with no headers, never
+  built again when one changed (a stale object: `chem_tool` crashed). Reproduced; now a build holds its tree's lock
+  once it has its slots (`tools/slots.py`'s `tree_lock`), and a second waits for it. Before each build, objects held
+  with no headers are removed, built again, and logged (`~/Library/Caches/chem-game-v2/stale_deps.jsonl`).
+
+## 0.430.1 (2026-12-12, Stage 419; every experiment's sensitivity to its last bits, and a sealed speck that ran its network short)
+
+- `docs/TDD_419_CHAOS_SURVEY.md` (GAME_SPEC §6, the heat network's limiter; TDD 404's and 411's knife edges).
+  - **The survey.** All 85 experiments with a bench and a tutorial were played on the runners with the room nudged
+    ±1e-9 K. Their readings were set against the golden records in resolutions: none moved by one. The most was
+    thermometer_ideal at 0.27, then buffer at 0.06; 73 moved by under a thousandth.
+  - **The cause.** The heat solve runs a network a share of its step if it would leave a cell outside its starting
+    extremes (Stages 100, 155). A sealed cell was allowed no slack. The thermometer's stem holds 8 quanta of mercury
+    vapour over its thread (9.4 K a quantum), and its heat, a part of a quantum rounded to one, took it past the
+    network's coldest. The bath and the thermometer then ran three quarters of a step, at steps a billionth of a
+    kelvin chose.
+  - **The change.** A sealed cell is held to the quanta part of T1's slack (a real bulb still to 6e-8 K, Stage 100's
+    0.004 K overshoot still caught). Two labs 1e-9 K apart now stay within 3e-7 K, against 0.058 K before.
+  - **Records.** thermometer_ideal moved within resolution, its thermometer at ten seconds 49.2502 to 49.3166 °C (0.66
+    of one); alum's pace points were made again. The sessions and every other golden record are as they were.
+
+## 0.430.0 (2026-12-12, Stage 430; the cold compile cut again)
+
+- `docs/TDD_430_RELAY_PASS.md` (GAME_SPEC §12.3, §12.7). The lab is as it was: every digest, record and session.
+  What changes is how long the GPU's passes take to compile cold.
+  - **A sensor display's record has a pass of its own** (the relay pass, the fourteenth). The beams' passes leave a
+    beamed display's pixel stepped and stamped; the relay pass steps its record, sums what it asks for and shows it,
+    after them. The beams' passes no longer carry a copy of the tracer for a display's rays.
+  - **`ray_met` holds one copy of the tracer, not two** (`body_none`: a search that met nothing, written out once).
+  - **Every pass compiled cold, on the clock: 125 → 83 s** against main's, on a quiet machine (the two full passes a
+    third shorter each; the relay pass's 25 s beside them). The CPU's frames: the same bits in double precision at
+    every mark of the study; the GPU's pictures of a camera framing a flame the same as main's.
+
+## 0.429.1 (2026-12-12, Stage 352; the cold compile cut)
+
+- `docs/TDD_352_COLD_COMPILE.md` (GAME_SPEC §12.3 O37, §12.7). The lab is as it was: every digest, record and
+  session. What changes is how long the GPU's passes take to compile cold.
+  - **The two slowest passes compile without their own copy of the corrections' tracing** (TDD 259 §4).
+    Every correction is traced by the parts passes, a beam traced this frame included. The cold compile measured
+    against 349's on the same machine: 507 → 256 s and 538 → 298 s, cut by 45 to 50 % (the full passes by 50 to 63 %).
+  - **A rectangle's passes are ready only with its parts passes**; until then its bodies are drawn flat (Stage 349).
+    The cheap passes compile first, so a bench with nothing stood in a vessel is drawn in full once BEAMS is compiled.
+  - **O37 holds the frames the GPU reads** (no correction in place) to the frames with every correction traced,
+    through the pour play; a sensor's display traces none, and is what it was, bit for bit.
+  - `LAB_APART` (parts apart off) is retired.
+  - **Four passes compile side by side, the two full beams' passes first** with the screen's (two at a time before,
+    the full ones late). Against main's source on 12-12: **424 → 167 s** on the clock, every pass compiled cold (two
+    at a time with this source: 212 s).
+
+## 0.429.0 (2026-12-12, Stage 429; the GPU's timing plays shortened)
+
+- `docs/TDD_429_SHORTER_PLAYS.md` (T-DEV). `make pass-times SECONDS=S` (`tools/pass_times.py --seconds`) plays the
+  play shortened: no step over S seconds of the screen (a person's step, a step's frames at 120 a second; a zoom's,
+  a pan's and a held key's steps as they were). Every version and turn plays the same shortened play, so an A/B
+  compares as the whole play does, on fewer frames: a census A/B at `SECONDS=30` plays 3,750 of its 14,560 frames.
+  Its logs and table take the shortened play's name. No digest, record or session moves.
+
 ## 0.426.0 (2026-12-12, Stage 426; a column's potential energy in the ledger)
 
 - `docs/TDD_426_COLUMN_WEIGHT.md` (T-SEP-7; the user's approval). A column's potential energy is in the ledger

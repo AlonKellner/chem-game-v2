@@ -300,14 +300,17 @@ float field_up(float up, float kind) {
 // (Stage 345, GAME_SPEC §12.3 A vessel's print) its block from more.x in the images (optics_scene.cpp): a head (how many
 // strokes, the way up its vessel's axis, the longest a stroke reaches along it), a second (half a stroke's width, where
 // its first begins along the axis, its buckets' length, how many), its buckets (each the first stroke that begins at or
-// past its start), then a vec4 a stroke (its ends) in order of where each begins. The first stroke that begins at or
-// past `from` along the axis: its bucket's, then on past those that begin before it
+// past its start), then a vec4 a stroke (its ends) in order of where each begins. (Stage 425) A count under
+// nought: each stroke's own half its width in a second vec4 after its ends (a deposit's crystals, each grown from
+// nothing; the second's half the widest's). The first stroke that begins at or past `from` along the axis: its
+// bucket's, then on past those that begin before it
 const int PRINT_TRIED = 96;
 int print_first(vec4 more, float from) {
 	int start = int(more.x + 0.5);
 	vec4 head = image_vec(start);
 	vec4 more_head = image_vec(start + 1);
-	int count = int(head.x + 0.5);
+	int count = int(abs(head.x) + 0.5);
+	int stride = head.x < 0.0 ? 2 : 1;
 	int buckets = int(more_head.w + 0.5);
 	if (count == 0 || from <= more_head.y) {
 		return 0;
@@ -319,7 +322,7 @@ int print_first(vec4 more, float from) {
 		if (k >= count) {
 			break;
 		}
-		vec4 a = image_vec(strokes + k);
+		vec4 a = image_vec(strokes + k * stride);
 		if (min(a.x * head.y + a.y * head.z, a.z * head.y + a.w * head.z) - more_head.x >= from) {
 			break;
 		}
@@ -334,7 +337,8 @@ float print_from(vec4 more, int first, vec2 p) {
 	int start = int(more.x + 0.5);
 	vec4 head = image_vec(start);
 	vec4 more_head = image_vec(start + 1);
-	int count = int(head.x + 0.5);
+	int count = int(abs(head.x) + 0.5);
+	int stride = head.x < 0.0 ? 2 : 1;
 	int strokes = start + 2 + int(more_head.w + 0.5) / 4;
 	float half_width = more_head.x;
 	float along = p.x * head.y + p.y * head.z;
@@ -344,7 +348,7 @@ float print_from(vec4 more, int first, vec2 p) {
 		if (k >= count) {
 			break;
 		}
-		vec4 a = image_vec(strokes + k);
+		vec4 a = image_vec(strokes + k * stride);
 		float at0 = a.x * head.y + a.y * head.z;
 		float at1 = a.z * head.y + a.w * head.z;
 		if (min(at0, at1) - half_width > along) {
@@ -358,7 +362,8 @@ float print_from(vec4 more, int first, vec2 p) {
 		float t = clamp(((p.x - a.x) * ux + (p.y - a.y) * uy) / max(ux * ux + uy * uy, 1.0e-12), 0.0, 1.0);
 		float ex = p.x - (a.x + t * ux);
 		float ey = p.y - (a.y + t * uy);
-		best = max(best, half_width - sqrt(ex * ex + ey * ey));
+		float own = stride > 1 ? image_vec(strokes + k * stride + 1).x : half_width;
+		best = max(best, own - sqrt(ex * ex + ey * ey));
 	}
 	return best;
 }
@@ -4936,10 +4941,9 @@ float met_turned(BodyMet e, int k) {
 }
 #endif
 
-// (`alone`: the body's own surfaces, none standing in it)
-// (Stage 133: `from_here`, a branch's media, its x negative for none: then lp and lu are where it starts and which way, in
-// the body's frame, and `from_row` the row its cores are read at)
-BodyMet trace_body(int body, int core, float nm, float z_axis, vec3 lp, vec3 lu, bool alone, vec4 from_here, float from_row) {
+// (Stage 430) what meets nothing: a line on through lp along lu. Its own function, so that a search that starts from it
+// (ray_met) holds no copy of the tracer for it
+BodyMet body_none(vec3 lp, vec3 lu) {
 	BodyMet e;
 	e.met = false;
 	e.entry = 0.0;
@@ -4978,6 +4982,14 @@ BodyMet trace_body(int body, int core, float nm, float z_axis, vec3 lp, vec3 lu,
 	e.g_r2 = uint(0);
 	e.g_r3 = uint(0);
 #endif
+	return e;
+}
+
+// (`alone`: the body's own surfaces, none standing in it)
+// (Stage 133: `from_here`, a branch's media, its x negative for none: then lp and lu are where it starts and which way, in
+// the body's frame, and `from_row` the row its cores are read at)
+BodyMet trace_body(int body, int core, float nm, float z_axis, vec3 lp, vec3 lu, bool alone, vec4 from_here, float from_row) {
+	BodyMet e = body_none(lp, lu);
 	int block = body < 0 ? -1 : body * SHAPE_BLOCK;
 	int s = body < 0 ? -1 : int(shape_vec(block).x);
 	if (s < 0) {
@@ -5669,7 +5681,7 @@ RayMet ray_met(vec2 p, float nm, bool lit) {
 			trace_spans = spans;
 			int which = -1;
 			float best = 1.0e30;
-			BodyMet met = trace_body(-1, 0, nm, z, lp, lu, false, vec4(-1.0), 0.0);
+			BodyMet met = body_none(lp, lu);
 			vec2 where_best = vec2(0.0, 0.0);
 			for (int i = 0; i < MAX_BODIES; i++) {
 				int k = first + i;
@@ -6175,6 +6187,13 @@ OPTICS_THREAD int corrections_taken = 0;
 // takes the estimate in the host's finishing pass: a pixel's parts were its lane's, one after another, and the pass
 // waited for its slowest pixel. The reference reads each where it is.
 OPTICS_THREAD int correction_beam = -1;
+// (Stage 352) whether a part that cannot be put apart has its correction traced where it is (the pass's own copy of the
+// corrections' tracing, two thirds of the full pass's cold compile, TDD 259 §4). The GPU's full passes are compiled with
+// it false (the host never runs them before the parts' passes are ready); the CPU's frames read parts apart with it
+// false too, so O37 holds the frames read so to those read in place
+#ifndef CORRECTIONS_IN_PLACE
+#define CORRECTIONS_IN_PLACE true
+#endif
 #ifdef OPTICS_COUNT_ASKED
 OPTICS_THREAD int count_parts = 0; // (Stage 221, LAB_COUNT: a step's band parts read, and their wall and colour steps)
 OPTICS_THREAD int count_steps = 0;
@@ -7425,7 +7444,14 @@ vec3 beam_read(Beam b, float g_lo, float g_hi, float v_lo, float v_hi, int n, fl
 					}
 					float light = beam_band_by(b, sp, true, even, g_lo, g_hi, a.x + 380.0, c.x + 380.0, offset, nm_point, share(0.5 * (lo + hi)).x + 380.0);
 					if (correcting) {
-						light = light + float(stride) * beam_correction_by(b, sp, true, q, place, a.x + 380.0, c.x + 380.0, nm_point, g_lo, g_hi);
+						if (CORRECTIONS_IN_PLACE) {
+							light = light + float(stride) * beam_correction_by(b, sp, true, q, place, a.x + 380.0, c.x + 380.0, nm_point, g_lo, g_hi);
+						} else {
+							// (Stage 352) the full pass compiled without its corrections' tracing (two thirds of its cold
+							// compile): a part that cannot be put apart (a sensor's display, a beam not kept, no room) has
+							// none, and is not counted as one (its pixel asks again); the band's light is read
+							corrections_taken = corrections_taken - 1;
+						}
 					}
 					sum = sum + weight * light;
 				}
@@ -8270,7 +8296,8 @@ BeamPair beam_means(Path q, int n, float offset, Cuts cuts, float u_first, float
 		}
 		if (read_it) {
 			if (n > 0) {
-				correction_beam = beam_kept;
+				// (Stage 352: a beam kept now is read apart from its record too, written above, as a beam kept before is)
+				correction_beam = beam_kept >= 0 ? beam_kept : beam_record;
 				correction_share = read_share;
 				correction_span = vec2(1.0e30, -1.0e30);
 				sum = sum + beam_read(b, read_lo, read_hi, read_lo, read_hi, n, offset, cuts, u_first, u_last, single, 0.0, q, rays) * read_share;
