@@ -18,6 +18,10 @@
     records were made again with the user's approval. Six moved beyond resolution, the ice baths keeping more ice: alum
     154, ammine 115, freezing_point 7.1, thermometer 5, freezing_ideal 4.1, charles 3.9. Every report stays within 0.2
     of a resolution. bell_jar, heating_curve and torricelli moved within. freezing_point's shares were measured again.
+  - **The train's failure.** An open syringe's warm water pushed home in one step (charles's random hands, V2). The
+    overflow's spill, its solutes rounded to whole quanta, moved the rest's temperature by 2.9e-7 K, and its water stood
+    3.6e-11 past the volume. The overflow now reads the cell again at the temperature its spill leaves and spills again
+    while it is over (`test_brim.cpp`). The sessions are unchanged.
 
 ## 0.417.1 (2026-12-12, Stage 416; shares measured again after the land)
 
