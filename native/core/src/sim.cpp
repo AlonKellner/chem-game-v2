@@ -1658,12 +1658,14 @@ bool Simulation::conduct_heat_once() {
 					// straight line either (0.013 K past its network at 0.3 A through potassium iodide)
 					const Thermal &began = thermal(id);
 					const bool sealed = began.sealed;
-					double slack = 0.0;
-					if (!sealed) {
-						const size_t touching = touches[u];
-						const double capacity = began.heat_capacity;
-						slack = 0.5 * (1e-7 * hi + (capacity > 0.0 ? 2.0 * static_cast<double>(touching + nodes_of[root_k].size() + 1) * JOULE_PER_QUANTUM / capacity : 0.0));
-					}
+					// (Stage 419) and a sealed one within its quanta alone: a speck sealed over a thermometer's mercury (8
+					// quanta of its vapour, 1e-10 J/K) is 9 K a quantum, and the heat it is given rounded to one, it ran the
+					// whole network (the bath, the thermometer) as a part of its step, at the steps a billionth of a kelvin
+					// chose
+					const size_t touching = touches[u];
+					const double capacity = began.heat_capacity;
+					const double quanta = capacity > 0.0 ? 2.0 * static_cast<double>(touching + nodes_of[root_k].size() + 1) * JOULE_PER_QUANTUM / capacity : 0.0;
+					const double slack = 0.5 * ((sealed ? 0.0 : 1e-7 * hi) + quanta);
 					const double gain = gains[u]; // J into it over the step
 					if (gain == 0.0) {
 						continue;
