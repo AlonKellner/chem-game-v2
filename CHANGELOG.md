@@ -1,5 +1,14 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-12, Stage 417; a check of every entry on the runners is the branch's own gate)
+
+- `docs/TDD_417_REMOTE_CHECK_IS_THE_GATE.md` (T-DEV; the user's approval). In two days the unfiltered remote checks
+  ran 8 times for 26.2 runner-hours, 20.9 of them in runs that failed or were cancelled (one 853 runner-minutes). Each
+  ran every entry at every sample with no cache, while CI's commit gate on every push already runs the fast tier and
+  the long entries the change reaches, merged with main. `make remote-check` with no filter (an `AREA` at most) now
+  waits for the branch's own gate on its pushed tip and says its verdict and failures. An uncommitted edit or an
+  unpushed commit is said instead. `THOROUGH=1` runs as before. No digest, record or session moves.
+
 ## 0.415.0 (2026-12-12, Stage 415; a runner's failure costs a job, not a train)
 
 - `docs/TDD_415_RUNNERS_NOT_TRAINS.md` (T-DEV; the user's twofold target). In two days four trains of seven failed
