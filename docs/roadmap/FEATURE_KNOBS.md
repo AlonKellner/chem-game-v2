@@ -140,7 +140,7 @@ the save and digest effect.
 | W1 | `piston.losses` | process | frictionless (Stage 402: its drag a thousandth; isothermal with H6, not by a slower hand) | anytime | vessel |
 | W2 | `pump.efficiency` | process | an ideal pump | anytime | item |
 | W3 | `safety.burst` | process | unbreakable glass | anytime | vessel |
-| I1 | `readings` (a–g: error, resolution, lag, glass tolerance, wavelength, a hand's miss, and repeatability noise once T-TOOL-1 adds it) | observation | the truth | anytime | world → per instrument |
+| I1 | `readings` (a–g: error, resolution, lag, glass tolerance, wavelength, a hand's miss, and repeatability noise once T-TOOL-1 adds it). Stage 405: a–f, `reading.error`, `.resolution`, `.lag`, `.tolerance`, `.wavelength`, `.hand`, each an item's (an instrument, a vessel), an area's or the bench's | observation | the truth | anytime | world → per instrument |
 
 **Deliberately not knobs.** Each is stated in the panel as a standing assumption:
 - Arrhenius (K7): "k at 25 °C everywhere" is no physical limit.
@@ -230,7 +230,7 @@ area.
 | Ideal solution | S1, S2, S3, K6 | Raoult, Henry, Ksp in concentrations (a shadow lab for side by side) |
 | Instant equilibrium | K1 instant for every reversible rated reaction, K2, K3 no barrier, M1 | the thermodynamic end state at once |
 | Closed system | M4, M5 | no exchange with the room's air |
-| Perfect instruments | I1 | the truth on every dial (exists today) |
+| Perfect instruments | I1 | the truth on every dial (Stage 405: `perfect_instruments`, I1a–f) |
 | Reversible mechanics | W1, W2 | Boyle; isothermal work |
 | Isothermal | H6 at the room's temperature | equilibria at a fixed temperature |
 

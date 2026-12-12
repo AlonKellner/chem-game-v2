@@ -33,6 +33,19 @@
     wait now ends where it is met. Every report stays within resolution, the most 0.32 of one (bell_jar). The
     sessions are as they were.
 
+## 0.406.1 (2026-12-10, Stage 405; the readings' own knobs)
+
+- `docs/TDD_405_READINGS_KNOBS.md` (T-KNOB-2 part 5, R-KNOB-1). Six knobs, kind "observation", a tab of their own
+  ("readings"), each an item's, an area's or the bench's:
+  - `reading.error` (I1a): each instrument without its offset; `reading.resolution` (I1b): every digit;
+    `reading.lag` (I1c): a vessel's thermometer at once; `reading.tolerance` (I1d): every mark and scale true;
+    `reading.wavelength` (I1e): a spectrophotometer at its wavelength set; `reading.hand` (I1f): an "about" amount
+    the amount aimed at.
+  - The preset "perfect instruments" holds the six, and "textbook ideal" holds them too. A notebook's stated
+    uncertainty loses the parts its knobs take away; the readout shows two places more where a reading is every digit.
+  - The bench's rule "readings: truth | instruments" is as it was. With every knob on, every digest, golden record
+    and session is unchanged; the textbook's shares are measured again.
+
 ## 0.406.0 (2026-12-10, Stage 406; a Linux runner's packages installed again where its mirror's index is empty)
 
 - `docs/TDD_406_APT_RETRIED.md` (T-DEV; the dev-cycle KPI). Three times on 2026-12-10 a runner's `apt-get update`

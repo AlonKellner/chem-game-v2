@@ -509,8 +509,9 @@ auto Ui::Impl::paint_readout() -> void {
 				return line;
 			};
 			if (measured) {
-				row(joined({ v.read_c && !limits.withholds("celsius") ? text_of("thermometer %.1f C", *v.read_c) : std::string(),
-						v.read_ph && !limits.withholds("ph") ? text_of("pH meter %.2f", *v.read_ph) : std::string(),
+				// (Stage 405, I1b off: two places more)
+				row(joined({ v.read_c && !limits.withholds("celsius") ? text_of(v.read_exact ? "thermometer %.3f C" : "thermometer %.1f C", *v.read_c) : std::string(),
+						v.read_ph && !limits.withholds("ph") ? text_of(v.read_exact ? "pH meter %.4f" : "pH meter %.2f", *v.read_ph) : std::string(),
 						v.read_us_cm && !limits.withholds("us_cm") ? shown(Quantity{ v.id, "us_cm", "g" }, *v.read_us_cm) : std::string() })); // (Stage 65: its conductivity meter's)
 			} else {
 				row(joined({ !limits.withholds("celsius") ? text_of("%.2f C", v.celsius) : std::string(),
@@ -543,19 +544,19 @@ auto Ui::Impl::paint_readout() -> void {
 				row(std::isfinite(v.gives_way_kpa) ? text_of("sealed: it gives way past %.0f kPa", v.gives_way_kpa) : std::string("sealed: its glass unbreakable"), v.pressure_kpa > 0.8 * v.gives_way_kpa ? WARN : DIM, 15);
 			}
 			if (v.syringe) { // (Stage 79) its plunger: where it stands, held or free
-				const std::string at = measured && v.read_ml ? text_of("plunger at %.1f mL", *v.read_ml) : text_of("plunger at %.2f mL", v.plunger_ml);
+				const std::string at = measured && v.read_ml ? text_of(v.read_exact ? "plunger at %.3f mL" : "plunger at %.1f mL", *v.read_ml) : text_of("plunger at %.2f mL", v.plunger_ml);
 				row(at + (v.plunger_held ? text_of(", held: the hand %.0f N", std::fabs(v.plunger_force_n)) : std::string(", free")) + (v.tube >= 0 ? ", tubed" : ""), INK, 16);
 			}
 			// volumetric glass (Stage 52): a burette's reading from its zero line; a mark, and how the liquid stands to it
 			if (v.scale_ml) {
-				row(measured && v.read_ml ? text_of("reads %.2f mL from its zero line", *v.read_ml) + text_of(" (class A, +-%.2f)", v.tolerance_ml)
+				row(measured && v.read_ml ? text_of(v.read_exact ? "reads %.4f mL from its zero line" : "reads %.2f mL from its zero line", *v.read_ml) + (v.glass_true ? std::string(" (true)") : text_of(" (class A, +-%.2f)", v.tolerance_ml))
 										  : text_of("%.3f mL from its zero line", *v.scale_ml),
 						INK, 16);
 			}
 			if (v.mark_ml) {
 				const double off = v.condensed_ml - *v.mark_ml;
 				const double near = 0.002; // (as close as an eye sets a meniscus on a mark)
-				std::string says = std::fabs(off) <= near ? (measured ? text_of("at its mark: %.2f mL", v.nominal_ml) + text_of(" (class A, +-%.2f)", v.tolerance_ml) : text_of("at its mark: %.4f mL", *v.mark_ml))
+				std::string says = std::fabs(off) <= near ? (measured ? text_of("at its mark: %.2f mL", v.nominal_ml) + (v.glass_true ? std::string(" (true)") : text_of(" (class A, +-%.2f)", v.tolerance_ml)) : text_of("at its mark: %.4f mL", *v.mark_ml))
 						: off < 0.0 ? (measured ? std::string("under its mark") : text_of("%.3f mL under its mark", -off))
 									: (measured ? std::string("over its mark") : text_of("%.3f mL over its mark", off));
 				if (!(v.condensed_ml > 0.0)) {
@@ -568,9 +569,12 @@ auto Ui::Impl::paint_readout() -> void {
 				if (v.read_ml && v.graduation_ml > 0.0 && !v.scale_ml) {
 					// (Stage 288: its places by the format, text_of's arguments being doubles; "%.*f" read its int from
 					// what a register held, on x86-64 a precision in the millions: a frame of minutes)
-					row(text_of(v.graduation_ml >= 1.0 ? "reads %.1f mL" : "reads %.2f mL", *v.read_ml) + text_of(" (divisions of %g mL)", v.graduation_ml), DIM, 15);
+					row(text_of(v.read_exact ? (v.graduation_ml >= 1.0 ? "reads %.3f mL" : "reads %.4f mL") : v.graduation_ml >= 1.0 ? "reads %.1f mL" : "reads %.2f mL", *v.read_ml) +
+									text_of(" (divisions of %g mL)", v.graduation_ml),
+							DIM, 15);
 				} else if (v.read_ml && !v.scale_ml && !v.mark_ml) {
 					row(!(v.liquid_ml > 0.0) ? "no liquid"
+							: v.read_exact && *v.read_ml > 0.0 ? text_of("liquid to %.2f mL by its marks", *v.read_ml) + text_of(" (every %.0f mL)", v.marks_ml)
 							: *v.read_ml > 0.0 ? text_of("liquid to about %.0f mL by its marks", *v.read_ml) + text_of(" (every %.0f mL)", v.marks_ml)
 											   : text_of("liquid under its first mark (%.0f mL)", v.marks_ml),
 							DIM, 15);

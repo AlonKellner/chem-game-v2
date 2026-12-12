@@ -1283,10 +1283,16 @@ struct Lab::Impl {
 	void follow_thermometers();
 
 	// The true volume at a piece's mark (Stage 52): its nominal, off by its class's tolerance as drawn from the seed
+	// (Stage 405: at its nominal where its glassware's tolerance, I1d, is off)
 	double mark_ml(const Item &x) const {
 		const glass::Vessel *g = x.glassware.empty() ? nullptr : glass::find(x.glassware, x.nominal_ml);
-		return g == nullptr || !g->mark ? 0.0 : g->nominal_ml + g->tolerance_ml * instruments::share(seed, x.id + ":mark");
+		return g == nullptr || !g->mark ? 0.0 : g->nominal_ml + g->tolerance_ml * drawn(x, knobs::Knob::ReadingTolerance, x.id + ":mark");
 	}
+	// (Stage 405, GAME_SPEC §13.19 "The readings' knobs") a reading's draw for `x` under `key`: its share of the seed, or
+	// nought where its knob `k` (I1a, I1d, I1e or I1f) is off; a reading's resolution, or nought (every digit) where
+	// its I1b is off
+	double drawn(const Item &x, knobs::Knob k, const std::string &key) const { return knob_on(x, k) ? instruments::share(seed, key) : 0.0; }
+	double digits(const Item &x, double resolution) const { return knob_on(x, knobs::Knob::ReadingResolution) ? resolution : 0.0; }
 
 	// A vessel with an outlet at its foot on another's mouth (Stage 52) drains into it through its tip, as far open as its
 	// stopcock: Torricelli's under its liquid's head over the tip, through a sharp-edged orifice of the tip's bore
@@ -1512,7 +1518,7 @@ struct Lab::Impl {
 	// its detector's signal now: at its true wavelength, the one set plus its error drawn from the seed
 	double spectro_signal(const Item &x) const {
 		const spectro::Model &model = spectro::model();
-		return spectro::signal(model, x.nm + model.wavelength_error_nm * instruments::share(seed, x.id + ":nm"), spectro_sample(x));
+		return spectro::signal(model, x.nm + model.wavelength_error_nm * drawn(x, knobs::Knob::ReadingWavelength, x.id + ":nm"), spectro_sample(x)); // (I1e, Stage 405)
 	}
 
 	// The hand (GAME_SPEC §13, Readings; Stage 50): what it moves of an amount aimed at, `1 + hand u`, u drawn from

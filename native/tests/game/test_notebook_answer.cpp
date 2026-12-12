@@ -181,3 +181,19 @@ TEST_CASE("notebook answer: a curve against time, a line's slope and intercept, 
 	CHECK(answer(b, "held(flask.celsius, 0.1)") == doctest::Approx(78.4));
 	CHECK(refused(b, "held(flask.celsius, 0)").find("never holds still") != std::string::npos);
 }
+
+TEST_CASE("notebook answer: a burette read to every digit drifts by a hair while its stopcock is shut; the end point is the curve's step, not that hair's (Stage 405)") {
+	lab::LabView v = view_of();
+	// three seconds shut (its reading 2e-9 mL apart, the pH drifting 0.002), then 0.5 mL a second, a step at 10 mL
+	int s = 0;
+	for (; s < 3; ++s) {
+		note(v, "burette", "scale_ml", 2e-9 * s, s * SECOND);
+		note(v, "flask", "ph", 11.0 - 0.001 * s, s * SECOND + SECOND / 3);
+	}
+	for (int k = 1; k <= 40; ++k, ++s) {
+		const double ml = 0.5 * k;
+		note(v, "burette", "scale_ml", ml, s * SECOND);
+		note(v, "flask", "ph", ml < 10.0 ? 11.0 : 7.0, s * SECOND + SECOND / 3);
+	}
+	CHECK(answer(v, "endpoint(burette.scale_ml, flask.ph)") == doctest::Approx(9.75));
+}
