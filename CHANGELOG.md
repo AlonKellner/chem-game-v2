@@ -1,5 +1,21 @@
 # GAME_SPEC version history
 
+## 0.421.1 (2026-12-12, Stage 412; composing cut and hashed less)
+
+- `docs/TDD_412_COMPOSING_CUT.md` (GAME_SPEC §19, R-GPU-5; T-GPU-5). Activity series' waiting frame stood at some 12 ms
+  with the governor's budget at its ceiling: its frame was the CPU's composing (some 5 ms) beside the GPU's, not the
+  rays'. Composing it, at every lab step a test tube's sediment was found again (its search cutting the tube some 750
+  times, 560 points a cut) and its rows hashed again a byte at a time:
+  - **An upright vessel's level line read once** (`contents::cut`): its radius at the one height, its inside's stretch
+    found by halving among the same points. The same bits (a test against the walk, every piece of glass).
+  - **A long run hashed by words** (`fnv`'s runs of 1 KB or more: four lanes of eight bytes, xxHash64's round): the
+    rows' tags are other numbers, the same picture; Stage 312's store of their bytes is gone.
+  - **A level's searches kept by tube** (`Vessel::level`): eight an inside and the last sixteen answers, so the rack's
+    tubes no longer take up one another's. The same level, to the bit.
+  - Composing activity series' waiting frame 39.5 → 21.4 million instructions; on the GPU (governed, turn about) its
+    waiting frame 13.1 → 8.5 ms, acting 5.1 → 3.0. No record moves. Open: the bench's infrared mark in single
+    precision differs from one run to the next of one build (`study pass`).
+
 ## 0.421.0 (2026-12-12, Stage 421; the KPI counts a held verdict as used and a dropped stacked train as failed)
 
 - `docs/TDD_421_KPI_COUNTS_RIGHT.md` (T-DEV; the user's approval). The KPI's "queue" (53 of 150.6 hours over 72) was

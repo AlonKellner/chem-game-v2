@@ -71,62 +71,50 @@ uint64_t fnv_made(const void *data, size_t size, uint64_t h) {
 	}
 	return h;
 }
-// (Stage 312) A long run's hash (a set's rows: 16 KB, and 12 KB of its long-wave's) is kept, on each thread, with the
-// bytes it was made of and the hash it went on from: asked again of the same place, the same bytes and the same hash
-// (a body's rows as they were a frame before), its answer is the one made then, to the bit. The bytes are compared,
-// many a cycle, where hashing them takes several cycles each: composing ksp's scene hashed some 30 KB a body a frame,
-// 18 % of composing. What was not asked since the store last filled is let go when it fills again.
-constexpr size_t FNV_KEPT_LEAST = 1024, FNV_KEPT_MOST = size_t{ 16 } << 20; // bytes
+// (Stage 412) A long run (a set's rows: 16 KB, and 12 KB of its long-wave's) is hashed eight bytes at a time in four
+// lanes (xxHash64's round and mix, from the hash it goes on from), not a byte at a time: FNV's every byte waits on the
+// last byte's multiply. Composing activity series' waiting scene, where a tube's rows change at every step, spent 29 % of
+// its time hashing them (Stage 312's store of the bytes each hash was made of, compared and copied, helps only where
+// they stand still: hashing now costs about what comparing them did). A hash here is asked only to be equal where its
+// bytes are (a tag, GAME_SPEC §12.2): another number for a run, the same scene. Words are read in the machine's order:
+// little-endian on every target (Arm, x86-64, WebAssembly), so a run's hash is the same on each.
+constexpr size_t FNV_RUN_LEAST = 1024; // bytes
+uint64_t run_hash(const unsigned char *b, size_t size, uint64_t h) {
+	constexpr uint64_t P1 = 0x9e3779b185ebca87ull, P2 = 0xc2b2ae3d27d4eb4full, P3 = 0x165667b19e3779f9ull, P4 = 0x85ebca77c2b2ae63ull, P5 = 0x27d4eb2f165667c5ull;
+	const auto rotl = [](uint64_t x, int r) { return (x << r) | (x >> (64 - r)); };
+	const auto round = [&](uint64_t acc, uint64_t in) { return rotl(acc + in * P2, 31) * P1; };
+	const auto word = [](const unsigned char *p) {
+		uint64_t w;
+		std::memcpy(&w, p, sizeof w);
+		return w;
+	};
+	uint64_t lane[4] = { h + P1 + P2, h + P2, h, h - P1 };
+	size_t i = 0;
+	for (; i + 32 <= size; i += 32) {
+		for (int k = 0; k < 4; ++k) {
+			lane[k] = round(lane[k], word(b + i + 8 * static_cast<size_t>(k)));
+		}
+	}
+	uint64_t out = rotl(lane[0], 1) + rotl(lane[1], 7) + rotl(lane[2], 12) + rotl(lane[3], 18);
+	for (const uint64_t l : lane) {
+		out = (out ^ round(0, l)) * P1 + P4;
+	}
+	out += static_cast<uint64_t>(size);
+	for (; i + 8 <= size; i += 8) {
+		out = rotl(out ^ round(0, word(b + i)), 27) * P1 + P4;
+	}
+	for (; i < size; ++i) {
+		out = rotl(out ^ (b[i] * P5), 11) * P1;
+	}
+	out ^= out >> 33;
+	out *= P2;
+	out ^= out >> 29;
+	out *= P3;
+	out ^= out >> 32;
+	return out;
+}
 uint64_t fnv(const void *data, size_t size, uint64_t h = 1469598103934665603ull) {
-	if (size < FNV_KEPT_LEAST) {
-		return fnv_made(data, size, h);
-	}
-	struct Asked {
-		const void *data;
-		size_t size;
-		uint64_t h;
-		bool operator==(const Asked &) const = default;
-	};
-	struct Place {
-		size_t operator()(const Asked &a) const {
-			return std::hash<const void *>{}(a.data) ^ static_cast<size_t>((a.size * 0x9e3779b97f4a7c15ull) ^ (a.h * 0xbf58476d1ce4e5b9ull)); // (Stage 363: size_t is 32 bits on the web)
-		}
-	};
-	struct Kept {
-		std::vector<unsigned char> bytes;
-		uint64_t answer = 0, asked = 0;
-	};
-	thread_local std::unordered_map<Asked, Kept, Place> kept;
-	thread_local size_t held = 0;
-	thread_local uint64_t clock = 0, filled = 0;
-	++clock;
-	const auto *b = static_cast<const unsigned char *>(data);
-	const Asked asked{ data, size, h };
-	auto found = kept.find(asked);
-	if (found != kept.end() && std::memcmp(found->second.bytes.data(), b, size) == 0) {
-		found->second.asked = clock;
-		return found->second.answer;
-	}
-	if (found == kept.end()) {
-		if (held + size > FNV_KEPT_MOST) {
-			const size_t before = kept.size();
-			std::erase_if(kept, [&](const auto &k) { return k.second.asked < filled; });
-			if (kept.size() == before) {
-				kept.clear();
-			}
-			held = 0;
-			for (const auto &k : kept) {
-				held += k.second.bytes.size();
-			}
-			filled = clock;
-		}
-		found = kept.emplace(asked, Kept{}).first;
-		held += size;
-	}
-	found->second.bytes.assign(b, b + size);
-	found->second.answer = fnv_made(data, size, h);
-	found->second.asked = clock;
-	return found->second.answer;
+	return size < FNV_RUN_LEAST ? fnv_made(data, size, h) : run_hash(static_cast<const unsigned char *>(data), size, h);
 }
 
 // what a body at `kelvin` emits, as linear sRGB against the room's white:
