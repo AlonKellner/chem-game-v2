@@ -1,5 +1,15 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-12, Stage 421; the KPI counts a held verdict as used and a dropped stacked train as failed)
+
+- `docs/TDD_421_KPI_COUNTS_RIGHT.md` (T-DEV; the user's approval). The KPI's "queue" (53 of 150.6 hours over 72) was
+  mostly time in trains that had failed but were not read so: a train failed on the conductor's own tier (no CI run),
+  and a stacked train dropped as its base failed. `tools/dev_kpi.py` reads both as failed trains (queue 41.9 hours,
+  failed trains 37.3), and says apart a stacked train whose base passed and did not land. A train whose verdict held on
+  a main the tooling lane moved lands as another commit; `tools/ci.py`'s `classify` counted its run superseded: 3.5 of
+  the last day's 7.2 wasted runner-hours were used. `held_verdicts` reads the train log, and such a run is used. Over
+  the last day the queue cost 0.9 hours: it is not the next lever. No digest, record, session or gate moves.
+
 ## 0.418.0 (2026-12-12, Stage 418; the separation track written down)
 
 - `docs/TDD_418_SEPARATION_TRACK.md` (T-SEP-0; the user's approval). A new track, T-SEP: separation in a field

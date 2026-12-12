@@ -910,3 +910,6 @@ paragraph: a line break inside one reads as a space.
   merge); ctest `shares_drift_pending`. `tools/shares.py`'s `pending`, `follow`, `apply` and `smoke` (`make
   shares-pending`, `make shares-smoke`, `make records`: the records' chain); `tools/land.py`'s `shares_pending` (in
   `records_remade`); `tools/train.py`'s `shares_applied` (after a train's merges) and `start_follow` (after a land).
+- (Stage 421, `docs/TDD_421_KPI_COUNTS_RIGHT.md`) `tools/ci.py`'s `held_verdicts` and `on_main_of`'s `held` (a train's
+  verdict that held on a moved main: its run used); `tools/dev_kpi.py`'s `LOCAL_FAILED`, `UNSTACKED` (a local tier's
+  failure and a stacked train dropped with its base: failed trains) and `stage_delay`'s "stacked on a train not landed".
