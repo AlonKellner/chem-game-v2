@@ -73,6 +73,14 @@ Each run waited for a load under 8 (other sessions' builds); this tree's source 
 - The CPU's work: 0.97 to 1.00 of 435's (the viewer's and the thermal play's 3 and 2 % less: a pixel with fewer than
   four layers no longer calls `shade_layer` for the rest).
 
+### On the GPU
+
+- **The frame's cost** (`make pass-times BASE=stage-435`, the cost play, three turns about): every mark's passes as
+  435's, the turns' ranges overlapping (settled 5.42 → 5.63 ms, pour 16.60 → 16.68, rest 57.91 → 56.15, stir 22.06 →
+  22.01, infrared 3.95 → 3.97); `restart`'s 14 frames vary by turn (9.5 to 29 ms).
+- **The pictures** (`make screenshots`, O4): the same as main's at every shot, its standing visible pixels within one
+  (§6).
+
 ## 4. Phases
 
 | Phase | What | State |
