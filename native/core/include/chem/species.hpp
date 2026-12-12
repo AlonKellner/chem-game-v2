@@ -120,6 +120,16 @@ struct PairDef {
 	Warm w_beta0{}, w_beta1{}, w_beta2{}, w_c_phi{}; // (Stage 341) their fits (warm_fit), when the table is made
 };
 
+// (Stage 427, GAME_SPEC §10, Volumes that mix) Pitzer's volume terms of one cation and one anion: the pressure's
+// derivatives of their beta0, beta1, beta2 and C (C = C^phi / (2 sqrt|z_c z_a|), as the excess's), kg/mol/Pa, at 25 C,
+// with their own exponents (Krumgalz, Pogorelsky and Pitzer 1996's form). Apart from the activities' pairs: the ideal
+// solution (S1) and ideal mixing volumes (V4) are knobs of their own
+struct VolumePairDef {
+	int32_t cation = -1, anion = -1; // ions
+	double beta0 = 0.0, beta1 = 0.0, beta2 = 0.0, c = 0.0;
+	double alpha1 = 2.0, alpha2 = 12.0;
+};
+
 // (Stage 321, GAME_SPEC §10, Mixed electrolytes) theta: two ions of one sign; psi: those two and one of the other sign
 struct ThetaDef {
 	int32_t a = -1, b = -1; // ions
@@ -173,6 +183,13 @@ struct LiquidPairDef {
 	// (Stage 130) the pair's measured dielectric constant at 20 C against a's mole fraction among the two, by rising
 	// fraction (0 to 1); empty: none (a mixture's is its liquids' mole-fraction mean)
 	std::vector<std::pair<double, double>> dielectric{};
+};
+// (Stage 427, GAME_SPEC §10, Volumes that mix) Two liquids' excess volume: V^E = n x_a x_b sum_k A_k (x_a - x_b)^k
+// (Redlich and Kister), x over the cell's liquids (solutes not counted), m^3/mol, at 25 C. Apart from the NRTL pairs: the
+// ideal liquids (S2) and ideal mixing volumes (V4) are knobs of their own
+struct LiquidVolumeDef {
+	int32_t a = -1, b = -1; // species indices
+	std::array<double, 8> coefficients{};
 };
 
 // The electrolyte model of a table (GAME_SPEC §10): the Debye-Hückel term and
@@ -229,6 +246,11 @@ struct SolutionDef {
 	// (Stage 370, GAME_SPEC §10 "Ideal volumes") false: no pull at a liquid's end along glass (chem/thermo.hpp,
 	// liquid_wetting): no capillary rise, no depression of mercury; its tension is its own still
 	bool capillarity = true;
+	// (Stage 427, GAME_SPEC §10, Volumes that mix) the volume of mixing: Debye and Hückel's limiting slope A_V, m^3
+	// kg^1/2 mol^-3/2 at 25 C (0: none), Pitzer's volume terms of the ions' pairs, and the liquids' excess volumes
+	double a_v = 0.0;
+	std::vector<VolumePairDef> volume_pairs{};
+	std::vector<LiquidVolumeDef> liquid_volumes{};
 };
 
 struct SpeciesDef {
@@ -466,10 +488,13 @@ struct IdealParts {
 	// (Stage 370, GAME_SPEC §10 "Ideal volumes") V1: every liquid at its 25 C density; V2: none gives under pressure;
 	// V3: no pull at a liquid's end
 	bool expansion = false, compressibility = false, capillarity = false;
-	bool any() const { return electrolyte || liquids || born || expansion || compressibility || capillarity; }
+	// (Stage 427, GAME_SPEC §10 "Volumes that mix") V4: every liquid and solute at its own volume (a solute's at infinite
+	// dilution): no volume of mixing
+	bool mixing = false;
+	bool any() const { return electrolyte || liquids || born || expansion || compressibility || capillarity || mixing; }
 	// one bit a part, in this order (a lab's store of the variants it made)
 	int bits() const {
-		return (electrolyte ? 1 : 0) | (liquids ? 2 : 0) | (born ? 4 : 0) | (expansion ? 8 : 0) | (compressibility ? 16 : 0) | (capillarity ? 32 : 0);
+		return (electrolyte ? 1 : 0) | (liquids ? 2 : 0) | (born ? 4 : 0) | (expansion ? 8 : 0) | (compressibility ? 16 : 0) | (capillarity ? 32 : 0) | (mixing ? 64 : 0);
 	}
 };
 

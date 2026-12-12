@@ -20,6 +20,10 @@ namespace {
 // A cell's solids' and liquids' volume in two parts (Stage 67): what is fixed (its solids), and what grows with the
 // solvent (its liquids, and its solutes' apparent volumes), at 25 C; m^3. false when a condensed species' molar
 // volume is unknown.
+// (Stage 427, GAME_SPEC §10, Volumes that mix) a mixture's volume of mixing at 25 C into its liquids' groups (below)
+void add_mixing(const SpeciesTable &table, const std::vector<int64_t> &amount, bool electrolyte, Expanding &x);
+void add_mixing(const SpeciesTable &table, std::span<const SpeciesAmount> amounts, bool electrolyte, Expanding &x);
+
 struct Volumes {
 	bool defined = false;
 	double fixed = 0.0;
@@ -28,6 +32,8 @@ struct Volumes {
 
 Volumes volumes_of(const SpeciesTable &table, const CellState &cell) {
 	Volumes out;
+	int liquids = 0;
+	bool aqueous = false;
 	for (size_t s = 0; s < cell.amount.size(); ++s) {
 		if (cell.amount[s] == 0) {
 			continue;
@@ -37,14 +43,19 @@ Volumes volumes_of(const SpeciesTable &table, const CellState &cell) {
 			continue;
 		}
 		const double v = static_cast<double>(cell.amount[s]) * MOL_PER_QUANTUM * def.molar_volume;
-		if (def.phase == Phase::Aqueous) { // its apparent molar volume, if it has one (GAME_SPEC §10)
+		if (def.phase == Phase::Aqueous) { // its volume at infinite dilution (GAME_SPEC §10)
 			out.expanding.by[0] += v;
+			aqueous = aqueous || cell.amount[s] > 0;
 			continue;
 		}
 		if (!(def.molar_volume > 0.0)) {
 			return out;
 		}
 		(def.phase == Phase::Liquid ? out.expanding.by[static_cast<size_t>(def.liquid)] : out.fixed) += v;
+		liquids += def.phase == Phase::Liquid && cell.amount[s] > 0 ? 1 : 0;
+	}
+	if (liquids >= 2 || (aqueous && liquids > 0)) {
+		add_mixing(table, cell.amount, true, out.expanding); // (Stage 427) and its volume of mixing
 	}
 	out.defined = true;
 	return out;
@@ -1897,6 +1908,226 @@ ExcessHeat excess_heat(const SpeciesTable &table, std::span<const SpeciesAmount>
 	return excess_heat_from(table, amount);
 }
 
+// (Stage 427, GAME_SPEC §10, Volumes that mix) The volume of mixing, at 25 C: what a mixture takes beyond the sum of its
+// liquids' own volumes and its solutes' at infinite dilution. Two parts, each the derivative of an excess Gibbs energy by
+// pressure:
+//   its liquids', Redlich and Kister's V^E = n x_a x_b sum_k A_k (x_a - x_b)^k for each pair the table lists, x over the
+//   mixture's liquids (solutes not counted, as NRTL's);
+//   its electrolyte's, Pitzer's: per kg of solvent, A_V (I / b) ln(1 + b sqrt I) + R T0 sum_c sum_a m_c m_a (2 B^V + Z C^V),
+//   B^V = beta0V + beta1V g(alpha1 sqrt I) + beta2V g(alpha2 sqrt I): F's own form (excess_pass) with A_phi and every
+//   parameter its pressure derivative (A_V = -4 R T dA_phi/dP), the mixing terms' (theta, psi, E-theta) none.
+// Each species' partial molar volume of mixing is its derivative by the species' amount; they sum to the whole over the
+// amounts (Euler: each part is of degree one in them). Past an ionic strength of VOLUME_MOST_IONIC_STRENGTH the
+// electrolyte's is the mixture's with its solvent made up smoothly toward that edge, excess_of's n_eff: the fits run to
+// each salt's saturation (CaCl2's I about 22), a film past it extrapolated no further
+constexpr double VOLUME_MOST_IONIC_STRENGTH = 30.0;
+
+struct MixingVolume {
+	bool any = false;
+	std::array<double, MAX_LIQUIDS> by{}; // each liquid group's share, m^3 (the solutes' in water's, 0)
+	std::array<double, MAX_PARTICLES> particle{}; // each particle's partial molar volume of mixing, m^3/mol (the table's own)
+	std::array<double, MAX_LIQUIDS> liquid{}; // each of the mixture's liquids', in mix.liquid_species' order, m^3/mol
+};
+
+bool has_mixing_volume(const SolutionDef &model) {
+	return model.a_v != 0.0 || !model.volume_pairs.empty() || !model.liquid_volumes.empty();
+}
+
+// `electrolyte` false: the liquids' part alone (a cell's liquids without what is dissolved in them)
+MixingVolume mixing_volume(const SpeciesTable &table, const Mix &mix, bool electrolyte) {
+	MixingVolume out;
+	const SolutionDef &model = table.solution();
+	const size_t n = model.ions.size();
+	double solvent_partial = 0.0; // m^3 per mol of the solvent's units (a dissolving liquid's mol times its solvent_weight)
+	if (electrolyte && (model.a_v != 0.0 || !model.volume_pairs.empty()) && mix.solvent > 0.0 && mix.dissolved > 0.0) {
+		double charged = 0.0; // sum of z^2 / 2 over the particles, quanta
+		for (size_t j = 0; j < n; ++j) {
+			const double z = static_cast<double>(model.ions[j].charge);
+			charged += 0.5 * mix.particles[j] * z * z;
+		}
+		if (charged > 0.0) {
+			// the solvent made up toward the edge (excess_of's): share n / n_eff, edge n_edge / n_eff
+			const double r = SOLVENT_MOL_PER_UNIT * charged / VOLUME_MOST_IONIC_STRENGTH / mix.solvent;
+			const auto eighth = [](double x) { return std::sqrt(std::sqrt(std::sqrt(x))); };
+			double share = 1.0, edge = 0.0;
+			if (r > 1.0) {
+				const double q = 1.0 / r, q4 = q * q * q * q;
+				const double over = eighth(1.0 + q4 * q4);
+				share = q / over;
+				edge = 1.0 / over;
+			} else {
+				const double r4 = r * r * r * r;
+				const double grow = eighth(1.0 + r4 * r4);
+				share = 1.0 / grow;
+				edge = r / grow;
+			}
+			std::array<double, MAX_PARTICLES> m{}, d{};
+			double ionic = 0.0, z_sum = 0.0;
+			for (size_t j = 0; j < n; ++j) {
+				if (mix.particles[j] == 0.0) {
+					continue;
+				}
+				m[j] = mix.particles[j] / mix.solvent * SOLVENT_MOL_PER_UNIT * share;
+				const double z = static_cast<double>(model.ions[j].charge);
+				ionic += 0.5 * m[j] * z * z;
+				z_sum += m[j] * (z < 0.0 ? -z : z);
+			}
+			const double s = std::sqrt(ionic), lnp = log(1.0 + model.b * s), rt = GAS_CONSTANT * T0;
+			double f = model.a_v * ionic / model.b * lnp; // m^3 per kg of solvent
+			double d_ionic = model.a_v * (lnp / model.b + 0.5 * s / (1.0 + model.b * s)), d_z = 0.0;
+			for (const VolumePairDef &p : model.volume_pairs) {
+				const auto c = static_cast<size_t>(p.cation), a = static_cast<size_t>(p.anion);
+				const double mm = m[c] * m[a];
+				if (!(mm > 0.0)) {
+					continue;
+				}
+				double g1 = 0.0, h1 = 0.0, g2 = 0.0, h2 = 0.0;
+				pitzer_g(p.alpha1 * s, g1, h1);
+				pitzer_g(p.alpha2 * s, g2, h2);
+				const double b_ca = p.beta0 + p.beta1 * g1 + p.beta2 * g2, b_ionic = (p.beta1 * h1 + p.beta2 * h2) / ionic;
+				const double t = rt * (2.0 * b_ca + z_sum * p.c);
+				f += mm * t;
+				d[c] += m[a] * t;
+				d[a] += m[c] * t;
+				d_ionic += rt * 2.0 * mm * b_ionic;
+				d_z += rt * mm * p.c;
+			}
+			double weighted = 0.0;
+			for (size_t j = 0; j < n; ++j) {
+				const double z = static_cast<double>(model.ions[j].charge);
+				out.particle[j] = d[j] + d_ionic * 0.5 * z * z + d_z * (z < 0.0 ? -z : z);
+				weighted += m[j] * out.particle[j];
+			}
+			// through n_eff: d n_eff / d p_j = edge^7 S (z_j^2 / 2) / I_edge, d n_eff / d n = share^7, the solvent's share per
+			// kg (f - sum m F_j) at each
+			const double share7 = share * share * share * share * share * share * share, edge7 = edge * edge * edge * edge * edge * edge * edge;
+			const double per_kg = f - weighted;
+			if (edge7 != 0.0) {
+				for (size_t j = 0; j < n; ++j) {
+					const double z = static_cast<double>(model.ions[j].charge);
+					out.particle[j] += per_kg * edge7 / VOLUME_MOST_IONIC_STRENGTH * 0.5 * z * z;
+				}
+			}
+			solvent_partial = per_kg * share7 / SOLVENT_MOL_PER_UNIT;
+			for (size_t j = 0; j < n; ++j) {
+				out.by[0] += mix.particles[j] * MOL_PER_QUANTUM * out.particle[j];
+			}
+			out.any = true;
+		}
+	}
+	const int kinds = mix.liquid_kinds;
+	if (!model.liquid_volumes.empty() && kinds >= 2) {
+		double total = 0.0;
+		for (int k = 0; k < kinds; ++k) {
+			total += mix.liquid_amount[static_cast<size_t>(k)];
+		}
+		for (const LiquidVolumeDef &v : model.liquid_volumes) {
+			int ia = -1, ib = -1;
+			for (int k = 0; k < kinds; ++k) {
+				ia = mix.liquid_species[static_cast<size_t>(k)] == v.a ? k : ia;
+				ib = mix.liquid_species[static_cast<size_t>(k)] == v.b ? k : ib;
+			}
+			if (ia < 0 || ib < 0 || !(total > 0.0)) {
+				continue;
+			}
+			const double xa = mix.liquid_amount[static_cast<size_t>(ia)] / total, xb = mix.liquid_amount[static_cast<size_t>(ib)] / total, dx = xa - xb;
+			double poly = 0.0, slope = 0.0; // sum A_k dx^k and its derivative in dx
+			for (size_t k = v.coefficients.size(); k-- > 0;) {
+				slope = slope * dx + poly;
+				poly = poly * dx + v.coefficients[k];
+			}
+			// V^E / n = xa xb P(dx): its derivative by each liquid's amount
+			const double q = xa * xb, own = -q * poly - q * slope * dx;
+			for (int k = 0; k < kinds; ++k) {
+				out.liquid[static_cast<size_t>(k)] += own;
+			}
+			out.liquid[static_cast<size_t>(ia)] += xb * poly + q * slope;
+			out.liquid[static_cast<size_t>(ib)] += xa * poly - q * slope;
+			out.any = true;
+		}
+	}
+	if (solvent_partial != 0.0) {
+		for (int k = 0; k < kinds; ++k) {
+			const SpeciesDef &def = *mix.liquid_def[static_cast<size_t>(k)];
+			if (def.dissolves) {
+				out.liquid[static_cast<size_t>(k)] += solvent_partial * def.solvent_weight;
+			}
+		}
+	}
+	if (out.any) {
+		for (int k = 0; k < kinds; ++k) {
+			const SpeciesDef &def = *mix.liquid_def[static_cast<size_t>(k)];
+			out.by[static_cast<size_t>(def.liquid)] += mix.liquid_amount[static_cast<size_t>(k)] * MOL_PER_QUANTUM * out.liquid[static_cast<size_t>(k)];
+		}
+	}
+	return out;
+}
+
+template <typename Amounts>
+void add_mixing_from(const SpeciesTable &table, const Amounts &amount, bool electrolyte, Expanding &x) {
+	if (!has_mixing_volume(table.solution())) {
+		return;
+	}
+	const MixingVolume v = mixing_volume(table, mix_from(table, amount, NO_EXCESS), electrolyte);
+	if (v.any) {
+		for (size_t k = 0; k < x.by.size(); ++k) {
+			x.by[k] += v.by[k];
+		}
+	}
+}
+
+// a cell's (or a mixture's) volume of mixing into its liquids' groups (volumes_of, groups_of)
+void add_mixing(const SpeciesTable &table, const std::vector<int64_t> &amount, bool electrolyte, Expanding &x) {
+	add_mixing_from(table, amount, electrolyte, x);
+}
+
+// a share's, as one mixture (what crosses: a share of one cell has its cell's state, so its volume is its cell's share)
+void add_mixing(const SpeciesTable &table, std::span<const SpeciesAmount> amounts, bool electrolyte, Expanding &x) {
+	if (!has_mixing_volume(table.solution())) {
+		return;
+	}
+	int liquids = 0;
+	bool aqueous = false;
+	for (const SpeciesAmount &a : amounts) {
+		const SpeciesDef &def = table.species(a.species);
+		liquids += def.phase == Phase::Liquid && a.amount.quanta > 0 ? 1 : 0;
+		aqueous = aqueous || (def.phase == Phase::Aqueous && a.amount.quanta > 0);
+	}
+	if (liquids < 2 && !(aqueous && liquids > 0)) {
+		return;
+	}
+	std::vector<int64_t> amount(static_cast<size_t>(table.species_count()), 0);
+	for (const SpeciesAmount &a : amounts) {
+		amount[static_cast<size_t>(a.species.index)] += a.amount.quanta;
+	}
+	add_mixing_from(table, amount, electrolyte, x);
+}
+
+// a species' partial molar volume of mixing in a mixture, m^3/mol at 25 C: a liquid's, or the sum over a solute's particles
+double mixing_partial(const SpeciesDef &def, int32_t species, const Mix &mix, const MixingVolume &v) {
+	if (!v.any) {
+		return 0.0;
+	}
+	if (def.phase == Phase::Liquid) {
+		for (int k = 0; k < mix.liquid_kinds; ++k) {
+			if (mix.liquid_species[static_cast<size_t>(k)] == species) {
+				return v.liquid[static_cast<size_t>(k)];
+			}
+		}
+		return 0.0;
+	}
+	double sum = 0.0;
+	if (def.phase == Phase::Aqueous) {
+		for (const IonCount &ion : def.ions) {
+			if (ion.count <= 0) {
+				break;
+			}
+			sum += static_cast<double>(ion.count) * v.particle[static_cast<size_t>(ion.ion)];
+		}
+	}
+	return sum;
+}
+
 } // namespace
 
 Energy enthalpy_carried(const SpeciesTable &table, const CellState &giver, std::span<const SpeciesAmount> amounts, double temperature) {
@@ -2464,6 +2695,8 @@ struct Groups {
 
 Groups groups_of(const SpeciesTable &table, const CellState &cell, bool solutes) {
 	Groups g;
+	int liquids = 0;
+	bool aqueous = false;
 	for (size_t s = 0; s < cell.amount.size(); ++s) {
 		if (cell.amount[s] <= 0) {
 			continue;
@@ -2476,11 +2709,20 @@ Groups groups_of(const SpeciesTable &table, const CellState &cell, bool solutes)
 		const double n = static_cast<double>(cell.amount[s]) * MOL_PER_QUANTUM;
 		g.mol[static_cast<size_t>(k)] += def.phase == Phase::Liquid ? n : 0.0;
 		g.volume[static_cast<size_t>(k)] += n * def.molar_volume;
+		liquids += def.phase == Phase::Liquid ? 1 : 0;
+		aqueous = aqueous || def.phase == Phase::Aqueous;
 	}
 	for (int k = 0; k < MAX_LIQUIDS; ++k) {
 		if (g.mol[static_cast<size_t>(k)] > 0.0) {
 			++g.count;
 			g.only = k;
+		}
+	}
+	if (liquids >= 2 || (aqueous && liquids > 0)) { // (Stage 427) and its volume of mixing: without its solutes, its liquids' alone
+		Expanding mixing;
+		add_mixing(table, cell.amount, solutes, mixing);
+		for (int k = 0; k < MAX_LIQUIDS; ++k) {
+			g.volume[static_cast<size_t>(k)] += mixing.by[static_cast<size_t>(k)];
 		}
 	}
 	return g;
@@ -2625,6 +2867,34 @@ double cell_liquid_volume(const SpeciesTable &table, const CellState &cell, doub
 	return volume;
 }
 
+double volume_of_mixing(const SpeciesTable &table, const CellState &cell, double temperature, bool solutes) {
+	if (!has_mixing_volume(table.solution()) || (!solutes && table.solution().liquid_volumes.empty())) {
+		return 0.0;
+	}
+	const MixingVolume v = mixing_volume(table, mix_of(table, cell, NO_EXCESS), solutes);
+	double volume = 0.0;
+	for (size_t k = 0; k < v.by.size() && v.any; ++k) {
+		volume += v.by[k] != 0.0 ? v.by[k] * expansion(table, static_cast<int32_t>(k), temperature) : 0.0;
+	}
+	return volume;
+}
+
+double partial_molar_volume(const SpeciesTable &table, const CellState &cell, SpeciesId species, double temperature) {
+	const SpeciesDef &def = table.species(species);
+	if (def.wall || def.phase == Phase::Gas) {
+		return 0.0;
+	}
+	if (def.phase == Phase::Solid) {
+		return def.molar_volume;
+	}
+	double mixing = 0.0;
+	if (has_mixing_volume(table.solution())) {
+		const Mix mix = mix_of(table, cell, NO_EXCESS);
+		mixing = mixing_partial(def, species.index, mix, mixing_volume(table, mix, true));
+	}
+	return (def.molar_volume + mixing) * expansion(table, def.phase == Phase::Liquid ? def.liquid : 0, temperature);
+}
+
 namespace {
 
 SolventPoint rows_at(const std::vector<SolventPoint> &rows, double temperature) {
@@ -2690,6 +2960,9 @@ double liquid_density(const SpeciesTable &table, const CellState &cell) {
 			m3 += mol * def.molar_volume;
 		}
 	}
+	Expanding mixing; // (Stage 427)
+	add_mixing(table, cell.amount, true, mixing);
+	m3 += mixing.total();
 	return m3 > 0.0 ? kg / m3 : 0.0;
 }
 
@@ -2788,14 +3061,17 @@ double over_room(const CellMeta *meta, double ratio) {
 
 // what a pressure `over` the room's adds to a condensed species' chemical potential, J/mol (Stage 88): a liquid's or a
 // solute's v_i(T) (p - k p^2 / 2), a solid's v_i p; a gas's and a wall's nothing
-double potential_over(const SpeciesTable &table, const SpeciesDef &def, double temperature, double over) {
+// (Stage 427) `mixing`: its partial molar volume of mixing in its cell, m^3/mol at 25 C, grown as its own volume is
+double potential_over(const SpeciesTable &table, const SpeciesDef &def, double temperature, double over, double mixing) {
 	if (over == 0.0 || def.phase == Phase::Gas || def.wall) {
 		return 0.0;
 	}
 	if (def.phase == Phase::Solid) {
 		return def.molar_volume * over;
 	}
-	return molar_volume_at(table, def, temperature) * (over - 0.5 * compressibility(table, def.phase == Phase::Liquid ? def.liquid : 0, temperature) * over * over);
+	const int32_t group = def.phase == Phase::Liquid ? def.liquid : 0;
+	const double v = mixing == 0.0 ? molar_volume_at(table, def, temperature) : (def.molar_volume + mixing) * expansion(table, group, temperature);
+	return v * (over - 0.5 * compressibility(table, group, temperature) * over * over);
 }
 
 } // namespace
@@ -2966,6 +3242,12 @@ bool ion_terms_of(const SpeciesTable &table, const Amounts &amount, double tempe
 		const SpeciesDef &def = table.species(SpeciesId{ static_cast<int32_t>(s) });
 		if (!def.wall && (def.phase == Phase::Liquid || def.phase == Phase::Aqueous)) {
 			volume += static_cast<double>(amount[s]) * MOL_PER_QUANTUM * molar_volume_at(table, def, temperature);
+		}
+	}
+	if (has_mixing_volume(solution)) { // (Stage 427) and its volume of mixing, each group's grown by its own
+		const MixingVolume mixing = mixing_volume(table, mix, true);
+		for (size_t k = 0; k < mixing.by.size() && mixing.any; ++k) {
+			volume += mixing.by[k] != 0.0 ? mixing.by[k] * expansion(table, static_cast<int32_t>(k), temperature) : 0.0;
 		}
 	}
 	if (!(volume > 0.0)) {
@@ -3268,6 +3550,7 @@ Content content_of(const SpeciesTable &table, std::span<const SpeciesAmount> amo
 	const ExcessHeat excess = excess_heat(table, amounts); // (Stage 341)
 	out.formation += excess.enthalpy;
 	out.capacity += excess.capacity;
+	add_mixing(table, amounts, true, out.expanding); // (Stage 427)
 	return out;
 }
 
@@ -3310,6 +3593,7 @@ double volume_at(const SpeciesTable &table, std::span<const SpeciesAmount> amoun
 			(def.phase == Phase::Solid ? fixed : expanding.by[def.phase == Phase::Liquid ? static_cast<size_t>(def.liquid) : 0]) += mol * def.molar_volume;
 		}
 	}
+	add_mixing(table, amounts, true, expanding); // (Stage 427)
 	double volume = fixed;
 	if (expanding.total() != 0.0) {
 		double takes = 0.0;
@@ -3361,6 +3645,7 @@ double enthalpy_over(const SpeciesTable &table, std::span<const SpeciesAmount> a
 		(def.phase == Phase::Solid ? fixed : expanding.by[def.phase == Phase::Liquid ? static_cast<size_t>(def.liquid) : 0]) +=
 				static_cast<double>(a.amount.quanta) * MOL_PER_QUANTUM * def.molar_volume;
 	}
+	add_mixing(table, amounts, true, expanding); // (Stage 427)
 	double joule = fixed * over;
 	if (expanding.total() != 0.0) {
 		const double half = 0.5 * over * over;
@@ -3447,13 +3732,15 @@ double affinity_in(const SpeciesTable &table, const CellState &cell, std::span<c
 	bool made_absent = false;
 	bool consumed_absent = false;
 	const double over = over_room(meta, mix.pressure_ratio);
+	// (Stage 427) at a pressure of its own, each species' partial molar volume of mixing with its own
+	const MixingVolume of_mixing = over != 0.0 && has_mixing_volume(table.solution()) ? mixing_volume(table, mix, true) : MixingVolume{};
 	for (const Term &t : terms) {
 		if (!table.has(t.species) || !table.species(t.species).has_thermo) {
 			return 0.0;
 		}
 		const SpeciesDef &def = table.species(t.species);
 		standard -= static_cast<double>(t.nu) * (def.hf + def.cp * (temperature - T0) - temperature * (def.s0 + def.cp * ln_t));
-		standard -= static_cast<double>(t.nu) * potential_over(table, def, temperature, over); // at the cell's pressure (Stages 67 and 88)
+		standard -= static_cast<double>(t.nu) * potential_over(table, def, temperature, over, mixing_partial(def, t.species.index, mix, of_mixing)); // at the cell's pressure (Stages 67 and 88)
 		double ln = 0.0;
 		switch (log_activity(def, static_cast<double>(cell.amount[static_cast<size_t>(t.species.index)]), mix, ln)) {
 			case Presence::Present:
@@ -3519,12 +3806,21 @@ AffinityProbe::AffinityProbe(const SpeciesTable &table, const CellState &cell, s
 	if (!thermal.defined || !(thermal.temperature > 0.0) || terms.size() > parts_.size()) {
 		return;
 	}
+	// (Stage 427) in a cell at a pressure of its own, each part's volume its partial molar one: its own and its share of
+	// the volume of mixing, at the cell's mixture (held over the extent, as its activity coefficients are)
+	std::optional<Mix> mixed;
+	MixingVolume mixing;
+	if ((is_sealed(meta) || is_pressed(meta)) && has_mixing_volume(table.solution())) {
+		mixed.emplace(mix_from(table, cell.amount, NO_EXCESS));
+		mixing = mixing_volume(table, *mixed, true);
+	}
 	for (const Term &t : terms) {
 		if (!table.has(t.species) || !table.species(t.species).has_thermo) {
 			return;
 		}
 		const SpeciesDef &def = table.species(t.species);
 		Part &part = parts_[count_++];
+		part.mixing = mixed ? mixing_partial(def, t.species.index, *mixed, mixing) : 0.0;
 		part.nu = static_cast<double>(t.nu);
 		part.quanta = static_cast<double>(cell.amount[static_cast<size_t>(t.species.index)]);
 		part.def = &def;
@@ -3534,7 +3830,7 @@ AffinityProbe::AffinityProbe(const SpeciesTable &table, const CellState &cell, s
 		capacity_step_ += part.nu * def.cp * MOL_PER_QUANTUM;
 		formation_step_ += part.nu * def.hf * MOL_PER_QUANTUM;
 		if (def.phase != Phase::Gas && !def.wall) { // what it makes takes room from the gas (Stage 28), growing with temperature or not (Stage 67)
-			(def.phase == Phase::Solid ? fixed_step_ : expanding_step_.by[def.phase == Phase::Liquid ? static_cast<size_t>(def.liquid) : 0]) += part.nu * def.molar_volume * MOL_PER_QUANTUM;
+			(def.phase == Phase::Solid ? fixed_step_ : expanding_step_.by[def.phase == Phase::Liquid ? static_cast<size_t>(def.liquid) : 0]) += part.nu * (def.molar_volume + part.mixing) * MOL_PER_QUANTUM;
 		}
 		if (def.phase == Phase::Gas) {
 			gas_step_ += part.nu;
@@ -3754,7 +4050,7 @@ bool AffinityProbe::at(double extent, double &a) const {
 	for (size_t i = 0; i < count_; ++i) {
 		const Part &part = parts_[i];
 		standard -= part.nu * (part.hf + part.cp * (temperature - T0) - temperature * (part.s0 + part.cp * ln_t));
-		standard -= part.nu * potential_over(*table_, *part.def, temperature, over); // at the cell's pressure (Stages 67 and 88)
+		standard -= part.nu * potential_over(*table_, *part.def, temperature, over, part.mixing); // at the cell's pressure (Stages 67 and 88)
 		double ln = 0.0;
 		switch (log_activity(*part.def, part.quanta + part.nu * extent, mix, ln)) {
 			case Presence::Present:

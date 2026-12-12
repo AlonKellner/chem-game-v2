@@ -312,6 +312,7 @@ auto Lab::Impl::aired(Air &x, const std::string &name, CellId liquid, const Outf
 					runs += static_cast<double>(cell.amount[s]) * MOL_PER_QUANTUM * molar_volume_at(table(), def, t > 0.0 ? t : T0);
 				}
 			}
+			runs += runs > 0.0 ? chem::volume_of_mixing(table(), cell, t > 0.0 ? t : T0, false) : 0.0; // (Stage 427)
 			const double share = runs > 0.0 ? std::min(m3 / runs, 1.0) : 0.0;
 			for (size_t s = 0; s < cell.amount.size() && share > 0.0; ++s) {
 				const SpeciesDef &def = table().species(SpeciesId{ static_cast<int32_t>(s) });

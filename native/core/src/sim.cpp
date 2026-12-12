@@ -616,6 +616,7 @@ SurfaceSteps surface_steps(const SpeciesTable &table, const CellState &cell, con
 		const SpeciesDef &def = table.species(SpeciesId{ static_cast<int32_t>(s) });
 		solvent += def.phase == Phase::Liquid ? static_cast<double>(cell.amount[s]) * MOL_PER_QUANTUM * molar_volume_at(table, def, temperature) : 0.0; // at T (Stage 67)
 	}
+	solvent += solvent > 0.0 ? volume_of_mixing(table, cell, temperature, false) : 0.0; // (Stage 427) its liquids' volume of mixing
 	if (!(solvent > 0.0)) {
 		return steps;
 	}
@@ -2119,6 +2120,7 @@ void Simulation::drain_liquids() {
 				rests += static_cast<double>(upper.amount[s]) * MOL_PER_QUANTUM * def.molar_volume;
 			}
 		}
+		runs += runs > 0.0 ? volume_of_mixing(table, upper, thermal.temperature, false) : 0.0; // (Stage 427) its liquids' volume of mixing
 		// the solids that run by themselves (Stage 31): at most their rate's volume this step, liquid or none
 		double own = rests > 0.0 ? std::min(1.0, edge.solids_rate * step_seconds_ / rests) : 0.0;
 		if (!known || (!(runs > 0.0) && !(own > 0.0))) {
@@ -2226,7 +2228,8 @@ void Simulation::overflow() {
 				// nought (an ion's on the ions' footing: OH-, the carbonates), whose quantum more taken leaves more room
 				const double share = static_cast<double>(state.amount[s]) * fraction;
 				auto out = static_cast<int64_t>(share);
-				out += static_cast<double>(out) < share && !(molar_volume_at(table, def, kelvin) < 0.0) ? 1 : 0;
+				// (Stage 427: its partial molar volume, its own and its share of the volume of mixing fill_of reads)
+				out += static_cast<double>(out) < share && !(partial_molar_volume(table, state, id, kelvin) < 0.0) ? 1 : 0;
 				amounts.push_back(SpeciesAmount{ id, Amount{ out < state.amount[s] ? out : state.amount[s] } });
 			}
 		}

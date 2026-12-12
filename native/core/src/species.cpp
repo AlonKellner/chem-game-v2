@@ -354,6 +354,20 @@ std::optional<SpeciesTable> SpeciesTable::make(std::vector<ElementDef> elements,
 			return std::nullopt;
 		}
 	}
+	// (Stage 427) a volume pair one cation and one anion, its terms finite; A_V finite and not negative
+	for (const VolumePairDef &p : solution.volume_pairs) {
+		const bool cation = p.cation >= 0 && p.cation < ion_count && solution.ions[static_cast<size_t>(p.cation)].charge > 0;
+		const bool anion = p.anion >= 0 && p.anion < ion_count && solution.ions[static_cast<size_t>(p.anion)].charge < 0;
+		if (!cation || !anion || !finite(p.beta0) || !finite(p.beta1) || !finite(p.beta2) || !finite(p.c) || !(p.alpha1 > 0.0) || !(p.alpha2 > 0.0) ||
+				!finite(p.alpha1) || !finite(p.alpha2)) {
+			set_why(why, "a volume pair of the solution model is not one cation and one anion with finite terms and positive alphas");
+			return std::nullopt;
+		}
+	}
+	if (!finite(solution.a_v) || solution.a_v < 0.0) {
+		set_why(why, "the solution model's A_V is not finite or is negative");
+		return std::nullopt;
+	}
 	// (Stage 321) a theta two different ions of one sign; a psi those and one of the other sign
 	const auto charge_of = [&](int32_t i) { return i >= 0 && i < ion_count ? solution.ions[static_cast<size_t>(i)].charge : 0; };
 	for (const ThetaDef &t : solution.thetas) {
@@ -420,6 +434,17 @@ std::optional<SpeciesTable> SpeciesTable::make(std::vector<ElementDef> elements,
 		const auto liquid = [&](int32_t s) { return s >= 0 && static_cast<size_t>(s) < species.size() && species[static_cast<size_t>(s)].phase == Phase::Liquid; };
 		if (!liquid(p.a) || !liquid(p.b) || p.a == p.b || !(p.alpha > 0.0) || !(p.tau_ab - p.tau_ab == 0.0) || !(p.tau_ba - p.tau_ba == 0.0)) {
 			set_why(why, "a pair of liquids is not two liquid species with finite taus and a positive alpha");
+			return std::nullopt;
+		}
+	}
+	for (const LiquidVolumeDef &v : solution.liquid_volumes) { // (Stage 427)
+		const auto liquid = [&](int32_t s) { return s >= 0 && static_cast<size_t>(s) < species.size() && species[static_cast<size_t>(s)].phase == Phase::Liquid; };
+		bool ok = liquid(v.a) && liquid(v.b) && v.a != v.b;
+		for (const double c : v.coefficients) {
+			ok = ok && finite(c);
+		}
+		if (!ok) {
+			set_why(why, "a liquid pair's excess volume is not two liquid species with finite coefficients");
 			return std::nullopt;
 		}
 	}
@@ -506,6 +531,11 @@ SpeciesTable SpeciesTable::idealised(IdealParts parts) const {
 	}
 	if (parts.capillarity) { // (V3) no pull at a liquid's end
 		model.capillarity = false;
+	}
+	if (parts.mixing) { // (V4, Stage 427) no volume of mixing: each liquid's own, each solute's at infinite dilution
+		model.a_v = 0.0;
+		model.volume_pairs.clear();
+		model.liquid_volumes.clear();
 	}
 	return out;
 }

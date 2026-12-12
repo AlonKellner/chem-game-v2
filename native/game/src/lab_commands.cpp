@@ -1773,6 +1773,7 @@ bool Lab::Impl::cmd_tip(const json &c, std::string &why) {
 					volume += static_cast<double>(source.amount[s]) * MOL_PER_QUANTUM * molar_volume_at(table(), def, volume_kelvin(items[static_cast<size_t>(from)].cell));
 				}
 			}
+			volume += volume > 0.0 ? chem::volume_of_mixing(table(), source, volume_kelvin(items[static_cast<size_t>(from)].cell), false) : 0.0; // (Stage 427)
 			double fraction = 1.0;
 			if (!c.value("all", false)) {
 				const double wanted = number(c, "ml", -1.0) * 1e-6;
@@ -1914,22 +1915,46 @@ bool Lab::Impl::cmd_fill(const json &c, std::string &why) {
 			solution += static_cast<double>(source.amount[s]) * MOL_PER_QUANTUM * molar_volume_at(table(), def, volume_kelvin(items[static_cast<size_t>(from)].cell));
 		}
 	}
+	solution += chem::volume_of_mixing(table(), source, volume_kelvin(items[static_cast<size_t>(from)].cell)); // (Stage 427) as one mixture
 	if (want > solution * (1.0 - 1e-12)) {
 		why = refuse("does_not_hold_enough_liquid_fill", "\"{id}\" does not hold enough liquid to fill \"{id2}\" to its mark", { { "id", items[static_cast<size_t>(from)].id }, { "id2", x.id } });
 		return false;
 	}
-	const double fraction = want / solution;
-	std::vector<SpeciesAmount> amounts;
-	for (size_t s = 0; s < source.amount.size(); ++s) {
-		const SpeciesId id{ static_cast<int32_t>(s) };
-		const SpeciesDef &def = table().species(id);
-		if (source.amount[s] > 0 && !def.wall && (def.phase == Phase::Liquid || def.phase == Phase::Aqueous)) {
-			const auto moves = static_cast<int64_t>(std::llround(static_cast<double>(source.amount[s]) * fraction));
-			if (moves > 0) {
-				amounts.push_back(SpeciesAmount{ id, Amount{ std::min(moves, source.amount[s]) } });
+	double fraction = want / solution;
+	const auto share = [&](double f) {
+		std::vector<SpeciesAmount> out;
+		for (size_t s = 0; s < source.amount.size(); ++s) {
+			const SpeciesId id{ static_cast<int32_t>(s) };
+			const SpeciesDef &def = table().species(id);
+			if (source.amount[s] > 0 && !def.wall && (def.phase == Phase::Liquid || def.phase == Phase::Aqueous)) {
+				const auto moves = static_cast<int64_t>(std::llround(static_cast<double>(source.amount[s]) * f));
+				if (moves > 0) {
+					out.push_back(SpeciesAmount{ id, Amount{ std::min(moves, source.amount[s]) } });
+				}
 			}
 		}
+		return out;
+	};
+	// (Stage 427, GAME_SPEC §10, Volumes that mix) a hand pours to the mark: what mixing with what the vessel holds takes
+	// away (or adds) is poured too, the vessel's and the share's own volumes of mixing aside, at the vessel's temperature
+	const CellState &held_cell = world().snapshot_cell(x.cell);
+	const double at = volume_kelvin(x.cell), apart = chem::volume_of_mixing(table(), held_cell, at);
+	if (held.defined && held.condensed > 0.0 && fraction < 1.0) {
+		for (int k = 0; k < 4; ++k) {
+			CellState portion, joined = held_cell;
+			portion.amount.assign(held_cell.amount.size(), 0);
+			for (const SpeciesAmount &a : share(fraction)) {
+				portion.amount[static_cast<size_t>(a.species.index)] += a.amount.quanta;
+				joined.amount[static_cast<size_t>(a.species.index)] += a.amount.quanta;
+			}
+			const double extra = chem::volume_of_mixing(table(), joined, at) - apart - chem::volume_of_mixing(table(), portion, at);
+			if (extra == 0.0) {
+				break;
+			}
+			fraction = std::min((want - extra) / solution, 1.0);
+		}
 	}
+	const std::vector<SpeciesAmount> amounts = share(fraction);
 	touched.resize(items.size(), 0);
 	touched[static_cast<size_t>(thing)] = touched[static_cast<size_t>(from)] = 1; // what a hand moves is not noticed as appearing
 	return move(items[static_cast<size_t>(from)], x, amounts, why);

@@ -615,6 +615,23 @@ int run(const std::filesystem::path &data, const std::filesystem::path &out) {
 				solution.liquid_pairs.push_back(pair);
 			}
 		}
+		// (Stage 427, GAME_SPEC §10, Volumes that mix) two liquids' excess volume at 25 C: Redlich and Kister's A_k, cm^3/mol,
+		// in (x_a - x_b)^k
+		if (liquids_json.contains("volumes")) {
+			for (const json &v : liquids_json.at("volumes")) {
+				chem::LiquidVolumeDef def;
+				def.a = liquid_index(v.at("a").get<std::string>());
+				def.b = liquid_index(v.at("b").get<std::string>());
+				const json &a = v.at("coefficients_cm3");
+				if (def.a == def.b || a.empty() || a.size() > def.coefficients.size()) {
+					fail(liquids_file, "a liquid pair's excess volume names two liquids and one to eight coefficients");
+				}
+				for (size_t k = 0; k < a.size(); ++k) {
+					def.coefficients[k] = a.at(k).get<double>() * 1e-6;
+				}
+				solution.liquid_volumes.push_back(def);
+			}
+		}
 		// (Stage 65) Walden's exponents: `default` for every ion (a neutral solute keeps Stokes and Einstein's 1), or an
 		// ion's own
 		if (solutions_json.contains("walden")) {
@@ -710,6 +727,32 @@ int run(const std::filesystem::path &data, const std::filesystem::path &out) {
 				solution.psis.push_back(chem::PsiDef{ named(p, 0), named(p, 1), named(p, 2), p.at("psi").get<double>(), tempered(p, "t") });
 			}
 			solution.unsymmetrical = mixing.value("unsymmetrical", true);
+		}
+		// (Stage 427, GAME_SPEC §10, Volumes that mix) Debye and Hückel's limiting slope of volume (cm^3 kg^1/2 mol^-3/2) and
+		// each pair's Pitzer volume terms (kg/mol/bar), at 25 C
+		if (solutions_json.contains("volume")) {
+			const json &volume = solutions_json.at("volume");
+			solution.a_v = volume.at("a_v").get<double>() * 1e-6;
+			for (const json &p : volume.at("pairs")) {
+				const auto ion_of = [&](const char *key) {
+					const std::string name = p.at(key).get<std::string>();
+					for (size_t i = 0; i < ions.size(); ++i) {
+						if (ions[i].name == name) {
+							return static_cast<int32_t>(i);
+						}
+					}
+					fail(solutions_file, "a volume pair names ion " + name + ", which no species is made of");
+				};
+				constexpr double PER_BAR = 1e-5; // per bar to per Pa
+				chem::VolumePairDef pair{ ion_of("cation"), ion_of("anion"), p.at("beta0").get<double>() * PER_BAR, p.at("beta1").get<double>() * PER_BAR,
+					p.value("beta2", 0.0) * PER_BAR, p.at("c").get<double>() * PER_BAR, p.value("alpha1", 2.0), p.value("alpha2", 12.0) };
+				for (const chem::VolumePairDef &other : solution.volume_pairs) {
+					if (other.cation == pair.cation && other.anion == pair.anion) {
+						fail(solutions_file, "a volume pair is listed twice");
+					}
+				}
+				solution.volume_pairs.push_back(pair);
+			}
 		}
 	}
 	const std::optional<chem::SpeciesTable> table = chem::SpeciesTable::make(element_defs, species_defs, &why, solution);
@@ -1143,7 +1186,32 @@ int run(const std::filesystem::path &data, const std::filesystem::path &out) {
 	if (solution.psis.empty()) {
 		cpp << "\t{},\n";
 	}
-	cpp << "};\nconstexpr size_t THETA_COUNT = " << solution.thetas.size() << ", PSI_COUNT = " << solution.psis.size() << ";\nconstexpr bool UNSYMMETRICAL = "
+	cpp << "};\n\nconstexpr VolumePairDef VOLUME_PAIRS[] = {\n"; // (Stage 427)
+	for (const chem::VolumePairDef &p : solution.volume_pairs) {
+		char row[240];
+		std::snprintf(row, sizeof row, "\t{ %d, %d, %.17g, %.17g, %.17g, %.17g, %.17g, %.17g },\n", p.cation, p.anion, p.beta0, p.beta1, p.beta2, p.c, p.alpha1, p.alpha2);
+		cpp << row;
+	}
+	if (solution.volume_pairs.empty()) {
+		cpp << "\t{},\n";
+	}
+	cpp << "};\nconstexpr LiquidVolumeDef LIQUID_VOLUMES[] = {\n";
+	for (const chem::LiquidVolumeDef &v : solution.liquid_volumes) {
+		char row[400];
+		std::snprintf(row, sizeof row, "\t{ %d, %d, { %.17g, %.17g, %.17g, %.17g, %.17g, %.17g, %.17g, %.17g } },\n", v.a, v.b, v.coefficients[0], v.coefficients[1],
+				v.coefficients[2], v.coefficients[3], v.coefficients[4], v.coefficients[5], v.coefficients[6], v.coefficients[7]);
+		cpp << row;
+	}
+	if (solution.liquid_volumes.empty()) {
+		cpp << "\t{},\n";
+	}
+	{
+		char row[160];
+		std::snprintf(row, sizeof row, "};\nconstexpr double A_V = %.17g;\nconstexpr size_t VOLUME_PAIR_COUNT = %zu, LIQUID_VOLUME_COUNT = %zu;\n", solution.a_v,
+				solution.volume_pairs.size(), solution.liquid_volumes.size());
+		cpp << row;
+	}
+	cpp << "constexpr size_t THETA_COUNT = " << solution.thetas.size() << ", PSI_COUNT = " << solution.psis.size() << ";\nconstexpr bool UNSYMMETRICAL = "
 		<< (solution.unsymmetrical ? "true" : "false") << ";\n";
 	cpp << "\n" << model << density_text << compressibility_text << ion_size << "constexpr size_t ION_COUNT = " << ions.size() << ", PAIR_COUNT = " << solution.pairs.size() << ", VISCOSITY_COUNT = " << solution.viscosity.size() << ", SOLVENT_COUNT = " << solution.solvent.size()
 		<< ", DIELECTRIC_COUNT = " << solution.dielectric.size() << ", GAS_VISCOSITY_COUNT = " << solution.gas_viscosity.size() << ";\n";
@@ -1238,6 +1306,9 @@ int run(const std::filesystem::path &data, const std::filesystem::path &out) {
 		<< "\t\tsolution.thetas.assign(THETAS, THETAS + THETA_COUNT); // (Stage 321)\n"
 		<< "\t\tsolution.psis.assign(PSIS, PSIS + PSI_COUNT);\n"
 		<< "\t\tsolution.unsymmetrical = UNSYMMETRICAL;\n"
+		<< "\t\tsolution.a_v = A_V; // (Stage 427)\n"
+		<< "\t\tsolution.volume_pairs.assign(VOLUME_PAIRS, VOLUME_PAIRS + VOLUME_PAIR_COUNT);\n"
+		<< "\t\tsolution.liquid_volumes.assign(LIQUID_VOLUMES, LIQUID_VOLUMES + LIQUID_VOLUME_COUNT);\n"
 		<< "\t\tstd::optional<SpeciesTable> made = SpeciesTable::make(std::vector<ElementDef>(std::begin(ELEMENTS), std::end(ELEMENTS)),\n"
 		<< "\t\t\t\tstd::vector<SpeciesDef>(std::begin(SPECIES), std::end(SPECIES)), &why, std::move(solution));\n"
 		<< "\t\tif (!made) {\n\t\t\tbroken(why);\n\t\t}\n"

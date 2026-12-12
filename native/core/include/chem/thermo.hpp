@@ -198,6 +198,13 @@ double cell_liquid_viscosity(const SpeciesTable &table, const CellState &cell, d
 double liquid_viscosity_of(const SpeciesTable &table, std::span<const SpeciesAmount> amounts, double temperature); // (the same of these amounts)
 SolventPoint cell_liquid_at(const SpeciesTable &table, const CellState &cell, double temperature);
 double cell_liquid_volume(const SpeciesTable &table, const CellState &cell, double temperature, bool solutes);
+// (Stage 427, GAME_SPEC §10, Volumes that mix) a cell's volume of mixing at T, m^3: what its liquids and solutes take
+// beyond their own volumes (a solute's at infinite dilution), each liquid group's grown by its own expansion; nought where
+// nothing mixes, or the table has none (V4). `solutes` false: its liquids' alone, without what is dissolved in them
+double volume_of_mixing(const SpeciesTable &table, const CellState &cell, double temperature, bool solutes = true);
+// (Stage 427) a species' partial molar volume in a cell at T, m^3/mol: a liquid's or a solute's own and its share of the
+// volume of mixing, grown as its own volume; a solid's the table's; a gas's and a wall's nought
+double partial_molar_volume(const SpeciesTable &table, const CellState &cell, SpeciesId species, double temperature);
 // The energy, in J, the cell's contents hold at temperature T: open, their enthalpy; sealed (`meta`), E as Thermal has
 // it. false where it has none (a species without thermodynamic data, or sealed with no room for its gas).
 bool energy_at(const SpeciesTable &table, const CellState &cell, const CellMeta *meta, double temperature, double &joule);
@@ -290,6 +297,7 @@ private:
 		double quanta = 0.0; // of the species, before
 		const SpeciesDef *def = nullptr;
 		double hf = 0.0, cp = 0.0, s0 = 0.0;
+		double mixing = 0.0; // (Stage 427) its partial molar volume of mixing in a sealed or pressed cell, m^3/mol at 25 C
 	};
 	std::array<Part, MAX_TERMS> parts_{};
 	size_t count_ = 0;
