@@ -608,7 +608,8 @@ reactions to the step, gas activities, affinity and the affinity factor.
   leave it (a 1e9 W/K edge at a speck: no difference of large terms). A network runs as far as leaves each of its cells, by its own
   state, within the extremes it began with (Stage 100: a sealed cell, whose energy is no straight line in its
   temperature; Stage 155: every cell, within half of T1's slack, as a thin layer the circuit has heated with the gas its
-  electrode made). (Stage 178, `docs/TDD_178_HEAT_FORETOLD.md`) **A cell at a boil keeps its temperature as heat
+  electrode made; Stage 419: a sealed cell within half of T1's quanta, its heat rounded to whole ones, so a speck sealed
+  over a thermometer's mercury, a few quanta of its vapour at 9 K a quantum, runs none of its network short). (Stage 178, `docs/TDD_178_HEAT_FORETOLD.md`) **A cell at a boil keeps its temperature as heat
   comes, and the solve takes it so.** As a step begins each cell's share of the last step's conducted heat that its
   fast equilibria hid is found from that step's own flows (a boil's, an evaporation's, a condensing's: taken the
   same way as the heat, and no more than came; a save holds the flows, so a loaded lab foretells as the saved one
