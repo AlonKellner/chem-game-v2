@@ -73,7 +73,7 @@ T-SEP-3):
 | 420.3 | The lint | Done |
 | 420.4 | The records: the commit gate's goldens and the sessions unchanged (Bit) | In progress |
 | 420.5 | Docs: this, CHANGELOG, ARCHITECTURE, the roadmap's rows | Done |
-| 420.6 | The user's sign-off | Waiting |
+| 420.6 | The user's sign-off | Done (2026-12-12, "Signed off, land it and start T-SEP-2") |
 
 ## Open
 
