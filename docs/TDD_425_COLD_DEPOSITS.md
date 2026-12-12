@@ -17,9 +17,9 @@ keep theirs (to be checked: a save that lists a ring's species).
 
 | Phase | What | Status |
 |---|---|---|
-| 425.1 | Spec and data: the analogy (Chilton and Colburn) and its source's rows, gate tests at the source's conditions; `iodine_sublimation` deposits on walls; bare glass takes the first molecule (a simplification) | |
-| 425.2 | The kernel: a wall's deposit edge, its coefficient the lab's; the vapour moved along it and made solid in the ring's cell, back where the ring holds it and is warmer than the gas's saturation; invariants | |
-| 425.3 | The lab: each ring's face in a gas (the dry span, a facing gas) its coefficient from its air-side heat coefficient; a vessel resting on another's mouth (a round flask of ice water on a beaker), its floor facing the gas below | |
+| 425.1 | Spec and data: the analogy (Chilton and Colburn, Lienhard eq. 11.73) and its source's rows, the gate at Example 11.13; `iodine_sublimation` deposits on walls; bare glass takes the first molecule (a simplification) | Done |
+| 425.2 | The kernel: a wall's face (`Edge::deposit`, `LinkKind::Wall`), its coefficient the lab's; the vapour moved along it and made solid in the ring's cell, back where the ring holds it and is warmer than the gas's saturation (`deposit_on_walls`); WD1 | Done |
+| 425.3 | The lab: each ring's face in a gas (its dry span, a dry floor; a stood vessel's outside in the other's gas) its coefficient from its air-side heat coefficient; a deposit in the view; a cold test tube stood in a warm beaker (the cold finger). The user (2026-12-12): "Cold finger now, flask next" | Done |
 | 425.4 | The pass: a ring's deposit drawn on its glass (its solid's colour and thickness), the GPU's and the truth's | |
 | 425.5 | The experiment "Iodine on a cold flask"; a person-paced screen test | |
 | 425.6 | The user's look; records; docs | |
@@ -55,6 +55,9 @@ Each ring's contact with its vessel's top cell, over the liquid's surface (the d
 of the vessel under it (no longer the room). The round flask of ice water on a beaker is the demonstration's.
 
 ## Next
+
+- **A flask of ice water resting on a beaker's mouth** (the user, 2026-12-12: "Cold finger now, flask next"): a vessel
+  resting on a mouth wider than it seals, its floor facing the gas under it, the mouth's exchange through the gap.
 
 - **Condensation on cold walls, every vapour** (the user: one of the next stages): water's dew on an ice-cold flask in
   the room's 45 % humid air, a liquid film or drops on a ring; the same law, liquid where the wall is over its triple
