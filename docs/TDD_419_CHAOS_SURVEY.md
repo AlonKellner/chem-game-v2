@@ -68,7 +68,17 @@ real thermometer reads 49.338 °C at ten seconds, against 49.272 °C.
 
 ## 3. What it moves
 
-(The records: §5's P3.)
+Only thermometer_ideal's golden record moved, within resolution, and the sessions are as they were. 41 readings moved;
+the most:
+
+| Step | Reading | Before | Now | In resolutions |
+|---|---|---|---|---|
+| "Ten seconds", "Read it, and log it" | the thermometer | 49.2502 °C | 49.3166 °C | 0.66 |
+| "Wait for it" | the thermometer | 55.2869 °C | 55.3110 °C | 0.24 |
+| "Ten seconds" | its pressure | 16.5226 kPa | 16.5350 kPa | 0.12 |
+
+The real thermometer warms as its conductances say: it no longer loses a quarter of its warming on some steps.
+alum's pace points were made again (its golden record is as it was), and no experiment's shares wait.
 
 ## 4. Tests
 
@@ -86,8 +96,8 @@ a quantum, runs none of its network short: what the bath gives the rest is as wi
 |-------|------|-------|
 | P1 | The survey: 85 experiments, nudged ±1e-9 K, on the runners | done |
 | P2 | The largest traced: the limiter cut by the vapour's speck; the rule and its test | done |
-| P3 | Records | in progress |
-| P4 | Docs: GAME_SPEC §6, CHANGELOG, ARCHITECTURE | in progress |
+| P3 | Records: thermometer_ideal within resolution; alum's pace points; main's merged records made again | done |
+| P4 | Docs: GAME_SPEC §6, CHANGELOG, ARCHITECTURE | done |
 
 ## 6. Open
 
