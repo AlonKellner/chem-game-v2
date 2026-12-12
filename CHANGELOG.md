@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-10, Stage 404; a tutorial's wait ends where what it waits for is met)
+## 0.414.1 (2026-12-10, Stage 404; a tutorial's wait ends where what it waits for is met)
 
 - `docs/TDD_404_WAITS_MET.md` (GAME_SPEC §13.2; Stage 257's Open, the lab's sensitivity to its last bits).
   - **The cause.** The screen checked a tutorial's step once per lab-second. A wait ended up to a second after its
