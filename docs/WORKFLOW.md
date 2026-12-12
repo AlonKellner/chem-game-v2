@@ -264,7 +264,8 @@ repository.
   not looked for there, as it cannot fail there (before, it stopped the search, and the train was halved). `LAND_KNOWN=0`, `LAND_CULPRIT=0`: off. The records' merged build waits for the slots (`LOCAL=only`),
   and its failure is the build's, never a move to approve.
 - (Stage 346) **A flake does not fail a train; a stuck entry does not hold one.** `GATE_RETRY=1` (CI's release
-  tree, the train's gates; never the sanitizers'): the failed entries (20 at most) run once more, and one that passes
+  tree, the train's gates, (Stage 414) this Mac's `make gate` and `make gates` too, `GATE_RETRY=0` none; never the
+  sanitizers'): the failed entries (20 at most) run once more, and one that passes
   then is a flake: the run passes, its pass is not cached, and the train says it against the stage that last changed
   its test (`land/flaky.jsonl`, `make land-status`). `GATE_LIMITS=1` (CI's gates, the train's): each entry's own time
   limit, `GATE_LIMIT_FACTOR` (10) times its planned seconds, `GATE_LIMIT_MIN_S` (300) to `GATE_LIMIT_MAX_S` (900),
