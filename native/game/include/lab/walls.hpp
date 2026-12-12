@@ -56,6 +56,14 @@ Air air_at(double kelvin);
 double into_water(double height_m, double wall_k, double fluid_k, const chem::CellState *liquid = nullptr, const chem::SpeciesTable *table = nullptr);
 double into_air(double height_m, double wall_k, double fluid_k);
 
+// (Stage 425, GAME_SPEC §11 "Deposits") a face's mass-transfer coefficient, m/s, from its heat coefficient h (W/m^2 K)
+// into a gas of volumetric heat capacity `rho_cp` (J/m^3 K) and Lewis number `lewis` (its thermal diffusivity over the
+// vapour's diffusion coefficient): the analogy of heat and mass transfer at low rates, Chilton and Colburn's
+// h / (g_m c_p) = Le^(2/3) (Lienhard eq. 11.73), g_m = rho h_m
+double mass_coefficient(double h, double rho_cp, double lewis);
+// the same for a vapour of diffusion coefficient `diffusion` (m^2/s) in air at a temperature (its Table A.6's)
+double mass_coefficient_in_air(double h, double kelvin, double diffusion);
+
 // The Nusselt number of a horizontal plate whose boundary layer is unstable (a floor heated from below, a base
 // colder than the air under it), over L* = A/P, at a Rayleigh and a Prandtl number: Raithby and Hollands as Lienhard
 // gives them, eq. 8.37a below Ra = 1e7 with its thick boundary layers' correction (8.37b), eq. 8.35 above. (Stage 73)

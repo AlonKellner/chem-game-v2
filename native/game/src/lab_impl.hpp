@@ -287,6 +287,7 @@ struct Item : Air {
 	struct ContactRead {
 		std::vector<double> read;
 		double conductance = 0.0;
+		double gas_face = 0.0; // (Stage 425) what it passes into a gas it faces, its glass aside: h A, W/K
 		bool nucleating = false, decides = false;
 	};
 	std::vector<ContactRead> contact_read;

@@ -163,6 +163,15 @@ double into_water(double height_m, double wall_k, double fluid_k, const chem::Ce
 	return nusselt(ra, w.pr) * w.k / height_m;
 }
 
+double mass_coefficient(double h, double rho_cp, double lewis) {
+	return h > 0.0 && rho_cp > 0.0 && lewis > 0.0 ? h / (rho_cp * chem::portable::pow(lewis, 2.0 / 3.0)) : 0.0;
+}
+
+double mass_coefficient_in_air(double h, double kelvin, double diffusion) {
+	const Air a = air_at(kelvin);
+	return diffusion > 0.0 && a.alpha > 0.0 ? mass_coefficient(h, a.k / a.alpha, a.alpha / diffusion) : 0.0;
+}
+
 double into_air(double height_m, double wall_k, double fluid_k) {
 	if (!(height_m > 0.0)) {
 		return 0.0;

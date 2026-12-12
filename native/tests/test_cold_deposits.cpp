@@ -82,7 +82,7 @@ struct Bench {
 	std::vector<EdgeId> faces;
 };
 
-Bench bench(double air_mol, double fraction, double kelvin, const std::vector<Wall> &walls, double face, double step = 0.25) {
+Bench bench(double air_mol, double fraction, double kelvin, const std::vector<Wall> &walls, double face, double step = 0.25, double heat = 0.0) {
 	World::Builder b(builtin_species());
 	const CellId gas = b.add_cell("gas");
 	b.set_amount(gas, builtin::nitrogen, mol(0.79 * air_mol)).set_amount(gas, builtin::oxygen, mol(0.21 * air_mol));
@@ -100,7 +100,7 @@ Bench bench(double air_mol, double fraction, double kelvin, const std::vector<Wa
 		}
 		b.set_temperature(w, walls[i].kelvin);
 		cells.push_back(w);
-		faces.push_back(b.add_edge(w, gas, PHASES_NONE, 0.0));
+		faces.push_back(b.add_edge(w, gas, PHASES_NONE, heat));
 	}
 	std::string why;
 	std::optional<World> world = b.build(&why);
@@ -232,7 +232,7 @@ TEST_CASE("deposits: a gas at a wall's own temperature and saturation moves noth
 
 TEST_CASE("WD1: a wall's face moves its gas down the gas's fraction from its saturation at the wall, as reported, carrying its enthalpy at the giver's temperature; it fires on a corrupted trace (Stage 425)") {
 	const double x0 = table_sublimation(333.15) / P_ATMOSPHERE;
-	Bench b = bench(0.0366, x0, 333.15, { Wall{ 278.15, 0.0, 1.0 } }, 1e-5);
+	Bench b = bench(0.0366, x0, 333.15, { Wall{ 278.15, 0.0, 1.0 } }, 1e-5, 0.25, 0.05); // (its face conducting heat too, as a vessel's)
 	b.sim.set_checking(false);
 	const StepTrace trace = b.sim.step();
 	const SpeciesTable &table = b.sim.world().species();

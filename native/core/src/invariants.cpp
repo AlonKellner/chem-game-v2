@@ -1775,8 +1775,8 @@ Violations check_WD1(const SpeciesTable &table, const StepTrace &trace) {
 	// nothing crossed a wall's face that it did not report
 	for (const LedgerEntry &entry : trace.ledger) {
 		const auto i = static_cast<size_t>(entry.edge.index);
-		if (entry.kind == LedgerEntry::Kind::Transfer && entry.edge.index >= 0 && i < trace.edges.size() && trace.edges[i].deposit > 0.0 && reported[i] == 0) {
-			say("moved what it did not report", entry.edge.index);
+		if (entry.kind == LedgerEntry::Kind::Transfer && !entry.delta.empty() && entry.edge.index >= 0 && i < trace.edges.size() && trace.edges[i].deposit > 0.0 && reported[i] == 0) {
+			say("moved what it did not report", entry.edge.index); // (its heat, which the face also conducts, is T1's)
 		}
 	}
 	return out;

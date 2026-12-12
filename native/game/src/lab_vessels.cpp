@@ -324,6 +324,18 @@ auto Lab::Impl::leave_bath(int inner) -> void {
 }
 
 auto Lab::Impl::set_walls() -> void {
+	// (Stage 425, GAME_SPEC §11 "Deposits") the gases that deposit on a cold wall, each with its solid: a wall's face
+	// passes them where its gas holds one, or the wall its solid (iodine's alone, the user's choice: nothing else moves)
+	std::vector<std::pair<SpeciesId, SpeciesId>> deposits;
+	for (const Reaction &r : opened_reactions) {
+		if (r.kinetics().walls) {
+			SpeciesId vapour, solid;
+			for (const Term &t : r.terms()) {
+				(t.nu > 0 ? vapour : solid) = t.species;
+			}
+			deposits.emplace_back(vapour, solid);
+		}
+	}
 	for (Item &x : items) {
 		if (x.rings.empty() || x.retired || world().meta(x.cell).frozen) {
 			continue; // (frozen in the trash, or out of the world: nothing of it is set, Stage 61)
@@ -523,7 +535,7 @@ auto Lab::Impl::set_walls() -> void {
 			};
 			const auto known = cell_temperature.find(c.cell.index);
 			const double cell_k = known == cell_temperature.end() ? 0.0 : known->second;
-			double conductance = 0.0;
+			double conductance = 0.0, gas_face = 0.0;
 			if (wall_k > 0.0 && cell_k > 0.0 && span.count(c.cell.index) != 0) {
 				const auto [from, to] = span[c.cell.index];
 				// (Stage 80) what it reads, on the grid; the same as when last worked out, the same conductance
@@ -568,6 +580,7 @@ auto Lab::Impl::set_walls() -> void {
 					wet ? static_cast<double>(world().matter_revision(c.cell)) : 0.0 };
 				if (read == m.read) {
 					conductance = m.conductance;
+					gas_face = m.gas_face;
 					if (m.decides) {
 						nucleating = m.nucleating;
 					}
@@ -626,7 +639,9 @@ auto Lab::Impl::set_walls() -> void {
 						m.decides = true;
 						m.nucleating = nucleating;
 					} else if (on_floor(c.cell)) {
-						conductance = across(area, walls::into_air(std::max(dry_m, 1e-3), wall_k, cell_k)); // (dry and bare: the floor under the gas)
+						const double h = walls::into_air(std::max(dry_m, 1e-3), wall_k, cell_k);
+						conductance = across(area, h); // (dry and bare: the floor under the gas)
+						gas_face = area * h;
 					}
 				} else {
 					const double a = std::max(r.from, from), b = std::min(r.to, to);
@@ -636,12 +651,29 @@ auto Lab::Impl::set_walls() -> void {
 						conductance += across((b - a) * per_cm, walls::into_water(depth_m, wall_k, cell_k, &world().snapshot_cell(c.cell), &table()));
 					}
 					if (c.cell == x.cell && std::min(r.to, brim) > surface) {
-						conductance += across((std::min(r.to, brim) - std::max(r.from, surface)) * per_cm, walls::into_air(std::max(dry_m, 1e-3), wall_k, cell_k));
+						const double dry = (std::min(r.to, brim) - std::max(r.from, surface)) * per_cm, h = walls::into_air(std::max(dry_m, 1e-3), wall_k, cell_k);
+						conductance += across(dry, h);
+						gas_face += dry * h;
 					}
 				}
 				m.read = read;
 				m.conductance = conductance;
+				m.gas_face = gas_face;
 				}
+			}
+			// (Stage 425) its face to the gas: h_m A by the analogy (Chilton and Colburn) from its h A there, where the gas
+			// holds a gas that deposits or the ring holds its solid
+			double deposit = 0.0;
+			if (gas_face > 0.0) {
+				const double film = 0.5 * (wall_k + cell_k);
+				for (const auto &[vapour, solid] : deposits) {
+					if (world().snapshot_cell(c.cell).amount[static_cast<size_t>(vapour.index)] > 0 || world().snapshot_cell(x.rings[c.ring]).amount[static_cast<size_t>(solid.index)] > 0) {
+						deposit = std::max(deposit, walls::mass_coefficient_in_air(gas_face, film, chem::gas_diffusion(table(), vapour, film)));
+					}
+				}
+			}
+			if (world().edges()[static_cast<size_t>(c.edge.index)].deposit != deposit && world().set_deposit(c.edge, deposit) != Refusal::None) {
+				all_known = false;
 			}
 			if (world().edges()[static_cast<size_t>(c.edge.index)].conductance != conductance && world().set_conductance(c.edge, conductance) != Refusal::None) {
 				all_known = false; // (refused mid-step: set again at the next)
