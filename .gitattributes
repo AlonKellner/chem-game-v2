@@ -22,6 +22,8 @@ bench/verify/*.jsonl merge=records
 data/pace.json merge=records
 data/times.json merge=records
 data/shares.json merge=records
+# (Stage 416) the experiments whose shares wait for main: a line each, both sides kept (one taken out stays out)
+bench/verify/shares_pending.txt merge=union
 # (Stage 358) The shader's budgets, written from the source: ours kept and marked, written again on the merged source
 # (the train; `make budgets` in a worktree), never a conflict (tools/merge_budget.sh)
 tools/shader_budget.json merge=budget

@@ -187,6 +187,9 @@ void Ui::Impl::step_batch() {
 		o.longest = b.longest;
 		o.whole = true;
 		o.most_steps = first && !b.check_all ? 1 : std::max<int64_t>(fits(), 1);
+		if (b.guided && tutorial) {
+			o.until = tutorial->watches(); // (Stage 404) a wait ends where what it waits for is met
+		}
 		b.ok = l.run(b.guided ? std::min(b.owed - b.done, static_cast<int64_t>(TICKS_PER_SECOND)) : b.owed - b.done, b.why, o, &ran);
 		l.set_checking(false);
 		first = false;
@@ -836,6 +839,9 @@ void Ui::frame(double seconds) {
 			o.longest = longest;
 			o.whole = true;
 			o.most_steps = first && !m.check_every_step ? 1 : std::max<int64_t>(most, 1);
+			if (m.tutorial) {
+				o.until = m.tutorial->watches(); // (Stage 404) a wait ends where what it waits for is met
+			}
 			ok = m.lab->run(ticks, why, o, &ran);
 			m.lab->set_checking(false);
 			first = false;

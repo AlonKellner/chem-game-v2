@@ -31,7 +31,88 @@ struct Step {
 	std::string part, title, text, why;
 	std::vector<Check> checks;
 	std::vector<TutorialGesture> gestures;
+	std::vector<Watch> watches; // (Stage 404)
 };
+
+// (Stage 404) a condition as what a run can watch each step: true, with its watches added, where it is an item's
+// species' mass, its temperature or a quantity of it compared with a value (one or two of these), or all of such;
+// false where it gives any other key
+bool as_watches(const Cond &c, std::vector<Watch> &out) {
+	if (!c.all.empty()) {
+		for (const Cond &a : c.all) {
+			if (!as_watches(a, out)) {
+				return false;
+			}
+		}
+	}
+	const bool other = c.place || c.on || c.under || c.drains_to || c.selected || c.probe_on || c.stands_in || c.logging || c.recorded || c.noted || c.noted_value ||
+		c.noted_count || c.recorded_count || c.goal || c.lead || c.goals_met || c.slot || c.submitted || c.stirred || c.burst || c.conserved || c.broken ||
+		c.divided || c.lit || c.capped || c.pumping || c.caught_up || c.valve_at_least || c.valve_at_most || c.liquid_above_ml || c.liquid_below_ml ||
+		c.purity_above || c.speed_at_least || c.holds_only || c.part || c.wire || c.rig || !c.any.empty() || !c.nots.empty() || !c.extra.empty();
+	if (other) {
+		return false;
+	}
+	const bool leaf = c.above_c || c.below_c || c.above_g || c.below_g || c.quantity;
+	if (!leaf) {
+		return c.item.empty() && c.species.empty() && !c.all.empty(); // (all of them, and nothing of its own)
+	}
+	if ((c.item.empty() && (c.above_c || c.below_c || c.above_g || c.below_g)) || ((c.above_g || c.below_g) && c.species.empty())) {
+		return false;
+	}
+	const auto add = [&](const std::string &what, Comparison::Op op, double value) {
+		Watch w;
+		w.quantity = Quantity{ c.item, what, "g" };
+		w.comparison.op = op;
+		w.comparison.a = value;
+		out.push_back(std::move(w));
+	};
+	if (c.above_c) {
+		add("celsius", Comparison::Above, *c.above_c);
+	}
+	if (c.below_c) {
+		add("celsius", Comparison::Below, *c.below_c);
+	}
+	if (c.above_g) {
+		add(c.species, Comparison::Above, *c.above_g);
+	}
+	if (c.below_g) {
+		add(c.species, Comparison::Below, *c.below_g);
+	}
+	if (c.quantity) {
+		const Comparison::Op op = c.comparison.op;
+		if (op != Comparison::Above && op != Comparison::Below && op != Comparison::AtLeast && op != Comparison::AtMost) {
+			return false;
+		}
+		Watch w;
+		w.quantity = *c.quantity;
+		w.quantity.item = w.quantity.item.empty() ? c.item : w.quantity.item; // (as holds reads it)
+		if (w.quantity.item.empty()) {
+			return false;
+		}
+		w.comparison = c.comparison;
+		out.push_back(std::move(w));
+	}
+	return true;
+}
+
+// (Stage 404) a step's watches: every check it waits on as watches, and those of the rest that can be (a check made by
+// a gesture holds while the lab runs); none where one it waits on cannot be
+std::vector<Watch> watches_of(const Step &s) {
+	std::vector<Watch> out;
+	bool waits = false;
+	for (const Check &c : s.checks) {
+		std::vector<Watch> w;
+		if (!as_watches(c.when, w)) {
+			if (c.wait) {
+				return {};
+			}
+			continue;
+		}
+		waits = waits || c.wait;
+		out.insert(out.end(), w.begin(), w.end());
+	}
+	return waits ? out : std::vector<Watch>();
+}
 
 struct Result {
 	std::string label, item, species;
@@ -417,6 +498,7 @@ std::unique_ptr<Tutorial> Tutorial::open(std::string_view tutorial_json, const L
 				c.wait = true; // a step that asks for no gesture waits on the lab
 			}
 		}
+		s.watches = watches_of(s);
 		impl->steps.push_back(std::move(s));
 	}
 	if (!r.checks(doc.value("fails", json::array()), "fails", impl->fails) || !r.checks(doc.value("goal", json::array()), "goal", impl->goal)) {
@@ -772,6 +854,15 @@ bool Tutorial::waiting() const {
 		open = open || !c.done;
 	}
 	return open;
+}
+
+const std::vector<Watch> &Tutorial::watches() const {
+	static const std::vector<Watch> none;
+	const Impl &m = *impl_;
+	if (m.view.state != TutorialView::Running || m.view.step < 0 || m.view.step >= static_cast<int>(m.steps.size())) {
+		return none;
+	}
+	return m.steps[static_cast<size_t>(m.view.step)].watches;
 }
 
 const std::string &Tutorial::title() const {
