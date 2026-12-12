@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-10, Stage 410; a branch's commit gate runs the entries its last gate failed on first)
+## 0.410.0 (2026-12-10, Stage 410; a branch's commit gate runs the entries its last gate failed on first)
 
 - `docs/TDD_410_KNOWN_FIRST.md` (T-DEV; the dev-cycle KPI). Branch commit gates were CI's largest workflow (24 h:
   164 runs, 65 runner-hours), and their failed runs half of it (31 runner-hours). 22 of the 33 that failed on entries
