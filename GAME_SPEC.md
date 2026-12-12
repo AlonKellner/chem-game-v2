@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.424.0 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.424.4 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -1330,7 +1330,11 @@ transfer"; "adjacent cells should have a gradient between them, not always a cri
   emittance (the foam cup) keeps its bench's `loss`, shared by outside area. It conducts to the ring over it through the glass
   (the wall species' `conductivity`; borosilicate 1.2 W/(m K)). Each step its contact with each cell of the column
   is what it touches there times how fast heat crosses: natural convection on a vertical wall (Churchill and Chu),
-  into the liquid (the liquid's depth its length) or into the gas over it (air: Lienhard's Table A.6). The floor and
+  into the liquid (the liquid's depth its length) or into the gas over it (air: Lienhard's Table A.6). (Stage 411)
+  A liquid's layer is driven by its density's span across it: Boussinesq's `|β| ΔT` at its film's temperature where
+  both its ends expand alike; where its expansion turns within the layer (water's densest, about 4 °C), the lesser
+  side's span besides (β straight between its ends), so its drive is never nought while its temperatures differ and
+  has no cusp a ring could settle on (`walls::layer_drive`). The floor and
   the lowest liquid use Stage 45's heated floor (convection, boiling past its onset). (Stage 160) The floor is the
   liquid's by how much of it the liquid covers: all of it where the liquid would stand a micron deep over it (the
   depth the walls read a level to), its share of that under it; by the rest the floor's heat goes through the
@@ -2421,12 +2425,16 @@ held (`chem_tests.ideal_solution`). Since Stage 341 the real model's excess has 
 a cell's energy) and the ideal's has none, so a solution's held energy is another temperature in each: 2 mol/kg of
 potassium chloride in 20 % ethanol at 25 C reads 0.40 K colder ideal; back, it is as it was, to the bit.
 
-**Ideal volumes** (Stage 370; `docs/TDD_370_IDEAL_VOLUMES.md`; the model knobs V1 and V3, §13.19; V2 the core's alone as yet). The same variant table's
+**Ideal volumes** (Stage 370; `docs/TDD_370_IDEAL_VOLUMES.md`; the model knobs V1 and V3, §13.19; Stage 413, `docs/TDD_413_INCOMPRESSIBLE.md`: V2). The same variant table's
 volumes' parts: every liquid at its 25 C density at every temperature (V1: each Kell row a constant, its value at 25 C,
 water's, mercury's and every liquid's alike: `expansion` 1, its slopes nought; every molar volume its 25 C one, so no
 warm layer stands over a cold one, nothing overflows on warming, and a mercury thermometer's thread stands where its
-25 C volume puts it), none giving under pressure (V2: every compressibility row nought, a liquid's own and the
-solvent's that a liquid without one would take) and no pull at a liquid's end along glass (V3: `capillarity` false,
+25 C volume puts it), none giving under pressure (V2, Stage 413: every compressibility row a thousandth,
+`IDEAL_COMPRESSIBILITY`, a liquid's own and the solvent's that a liquid without one would take, and every density
+held at 25 C as V1 holds it. A liquid that hardly gives but still expands has no stable state in a rigid cell:
+`C_v = C_p − T V α² / κ_T` falls below nought as κ_T does, so an incompressible liquid is one of constant density, as
+a textbook takes it. Nought itself would leave a sealed cell full of liquid, a tube's slug or a thermometer's bulb,
+with no pressure of its own; a thousandth gives it one, a thousand times stiffer) and no pull at a liquid's end along glass (V3: `capillarity` false,
 `liquid_wetting` nought: no capillary rise, no depression of mercury, a meniscus square to the glass; each liquid's
 surface tension its own still). Convection's rows (the solvent's `beta`, §6) stay the table's: how a wall's film and a
 hot floor carry heat are the heat knobs' (H4, H5). Unlike an ideal solution these enter a sealed or pressed cell's
@@ -4601,6 +4609,27 @@ cabinet, unlimited). Items:
   - **Its models** (`data/instruments.json`, design): `top_loading`, 0.01 g to 620 g, linearity 0.02 g; and
     `analytical`, 0.1 mg to 220 g, linearity 0.2 mg.
   - It is in the report; its tare is saved, not digested. Off the bench its display is dark.
+- **rack** (Stage 423, T-SEP-2; `docs/TDD_423_HOLDERS.md`): a test-tube rack of stainless steel wire, an instrument
+  with no cell and no edge that **holds** vessels at its **places**: six, one square each, along its foot (its holes
+  `data/instruments.json`'s `rack`, design). It is the first kind that holds more than one thing (`KindDef::places`;
+  a centrifuge's rotor is the next, T-SEP-3).
+  - **Held.** `load {rack, item, place?}` stands a vessel in a place (the first free one, or the one named, from 1),
+    its foot on the bench under the rack's foot at that place's square, from the bench or straight from the cabinet.
+    A vessel goes in whose outside is no wider than the rack's hole; one joined, pouring, standing in or over
+    something, or with something under it, is refused with the reason, as a balance refuses it. `unload {rack,
+    place}` (or `item`) sets it beside the rack.
+  - **What holds it is where it stands.** A vessel is held exactly while it stands at its place (`Item::held_by`,
+    `Item::held_at`): placed elsewhere, stowed or trashed it lets go, after every command, as a viewer's
+    probe is let go (Stage 42). The rack moved (`place`, `move`) carries what it holds with it, every square checked as one move's;
+    stowed or trashed, it lets go of all it holds, which stand where they stood. A held vessel and its rack share
+    their squares; nothing else stands on them.
+  - It changes nothing in the world: it carries no heat (§20 `rack_carries_no_heat`), and what it holds stands on the
+    bench (its foot plate is not under it). It is in the report (each place and what it holds) and saved; its places
+    are digested (what holds what is the lab's state).
+- **Centrifuge tubes** (Stage 423, glassware `centrifuge_tube`): a conical tube of borosilicate glass with a screw cap
+  (sealed upright, as a bottle's is): 15 mL (PYREX 8082-15, 17 × 134 mm) and 50 mL (KIMAX 0553832C, 29 × 147 mm),
+  a cone from a round tip to its bore, graduated. On the bench it stands on its squares by itself, as a test tube does
+  (§20); in a rack it stands as one stands there.
 - **the tray:** the bench's own, under everything: where what overflows goes (§6).
 
 **Readings** (Stage 50). A bench's `readings` is `truth` (the default) or `instruments`, and its `seed` an
@@ -7345,7 +7374,7 @@ lets no water out, a pump with no losses, glass that never bursts.
 
 - (Stage 362, `docs/TDD_362_MODEL_KNOBS.md`; T-KNOB-2, R-KNOB-1) **Model knobs**: what a state *means*, not a rate.
   Three, the ideal solution (`kind` "model", group "model", code S), and (Stage 370, `docs/TDD_370_IDEAL_VOLUMES.md`)
-  two of the ideal volumes (code V, group "model" too; V2, incompressible liquids, left, Open in the TDD):
+  the ideal volumes (code V, group "model" too; Stage 413, `docs/TDD_413_INCOMPRESSIBLE.md`: V2):
 
   | Id | Code | Off |
   |---|---|---|
@@ -7353,6 +7382,7 @@ lets no water out, a pump with no losses, glass that never bursts.
   | `activity.liquids` | S2 | ideal mixing: each liquid's activity its mole fraction, no NRTL pair, so none splits (water and cyclohexane one liquid) |
   | `activity.born` | S3 | salts in a solvent of other liquids as in water: no Born term at the mixture's dielectric constant (§10, Salts in mixed solvents) |
   | `volume.expansion` | V1 | every liquid at its 25 C volume at every temperature (§10, Ideal volumes): no warm layer over a cold one, no overflow on warming; a mercury thermometer's thread at its 25 C mark (its glass's own growth aside: it reads about 26 C in ice water, 23 C in hot). No liquid is exempt, mercury included (the user, 2026-12-09) |
+  | `volume.compressibility` | V2 | (Stage 413) incompressible liquids, of constant density: each a thousandth of its compressibility (a sealed vessel full of liquid, a tube's slug, a thermometer's bulb a thousand times stiffer, still with a pressure), and V1's densities with it: a liquid that hardly gives but expands has no stable state sealed (§10, Ideal volumes) |
   | `surface.capillarity` | V3 | no pull at a liquid's end along glass: no capillary rise, no depression of mercury, a meniscus square to the glass |
   | `kinetics.instant` | K1 | (Stage 386; `kind` "process", acting on the world: the whole bench's, as a model knob is, in the kinetics' group) every crystallization and dissolution instant (the surface law with its solid dissolving at transport's pace or nucleating: 20 salts', ice's and copper oxide's from its hydroxide), a fast equilibrium (§7, Instant and inert reactions) |
 
@@ -7376,10 +7406,9 @@ lets no water out, a pump with no losses, glass that never bursts.
   Switch the knob back to undo it"): the person decides whether to take the model's break with their vessel. Switched
   back, its temperature is what it was. A load or an open is never warned of: what was made under a model is read by
   it. (The user's rule, 2026-12-09: warn, and let the player decide, rather than refuse.) A thermometer's mercury fill
-  and its marks are facts of its making, the opened tables'. The preset "ideal volumes" holds V1 and V3, and
-  "textbook ideal" holds them too. (V2 is no knob yet: off, a tube's slug full of liquid, a rigid sealed cell with no
-  gas, has no pressure but its liquid's squeeze, so the closure overfills it and V2 of §18 fails; the core's
-  `IdealParts::compressibility` is made and tested, the lab offers it once a slug has a pressure without it.)
+  and its marks are facts of its making, the opened tables'. The preset "ideal volumes" holds V1, V2 and V3, and
+  "textbook ideal" holds them too. (Stage 413) V2 off is constant density: each liquid a thousandth of its
+  compressibility, and V1's densities with it (§10, Ideal volumes); its `when` "warns", as V1's.
 - (Stage 386, `docs/TDD_386_INSTANT_REACTIONS.md`) **A reaction's own law**, over K1 and its table's: a bench's
   `"laws": {"<reaction id>": "rated" | "instant" | "inert"}` and the command `law {reaction, law}` (journalled; "table"
   its table's again, K1's over it). "Rated" holds a crystallization at its rate under K1; a reaction its table makes a
@@ -7465,7 +7494,7 @@ lets no water out, a pump with no losses, glass that never bursts.
 - **Shown where it acts**: a sealed vessel whose glass cannot burst says "sealed: its glass unbreakable" in the readout
   and the report's facts in place of the pressure it gives way past.
 - **Convergence**: under each knob that changes a rate (K2-K5), the lab's guided steps read as short ones (§3).
-- **Later**: a bath's set point of its own (H6 at another temperature); V2 and the readings' own knobs (I1) (T-KNOB-2); a model knob in an area of the
+- **Later**: a bath's set point of its own (H6 at another temperature); the readings' repeatability (I1g, with T-TOOL-1); a model knob in an area of the
   bench (a shadow lab for part of it); the reactions' laws in the author mode's inspector (the settings' list sets them
   in an open bench).
 
@@ -8035,7 +8064,8 @@ Full-model additions (§6): mechanical equilibrium at rest, booked work equals `
 | A flame test's drop is the burner's display state, not matter (Stage 82): its atoms' lines and their molecules' bands by a Boltzmann sum and calibrated shares, the partition function a ground level's g | The drop is not taken from the vessel (0.02 mL, under the hand's resolution); no self-absorption (a strong sodium flame's lines do not reverse); a chloride's own bands (CuCl's blue) and the continuum (potassium's lilac) are not modelled; a solid's grains on the loop are not taken (a solution only) |
 | A discharge lamp's lines are NIST's relative intensities, not a radiometric calibration; a lamp and a drying oven are burners (Stage 85) | A lamp's lines against each other as their sources saw them; no lamp lights the room (its light is seen where it is, as a flame's); an oven is a reservoir with a conductance to what stands in it, drawn as its shelf, not a box around it |
 | A filter crucible's suction is its frit's flow law, not a pressure in its flask; its wet cake's porosity one value (Stage 85) | The flask is not evacuated; the cake holds half its bulk of water, whatever its grains; a funnel's paper residue is still scraped dry as drained (Stage 59) |
-| No test-tube rack (Stage 85) | Test tubes stand on the bench's squares by themselves |
+| A tube stands on the bench's squares by itself (Stage 85); a rack holds one where it is loaded (Stage 423) | A round- or cone-floored tube stands upright on the bench out of a rack, where a real one falls over |
+| A rack (Stage 423) carries no heat and holds no matter: what it holds stands on the bench, its foot plate not under it | A hot tube in a steel rack loses a little more heat by its wires than standing alone; its foot stands some millimetres over the bench |
 | The display's exposure is a display transform, metered over 16 x 9 blocks, its time constants a design (Stage 90) | A view moving carries the picture at the exposure it was shown at; a lamp's lines in eleven stretches of the spectrum, each read at one point a frame: a neon tube's 158 lines at the room's dimmest steps settle within 17 on the eye metric of the truth (TDD 90, Open) |
 | FeSCN2+'s pair with nitrate is calibrated to two quotients in perchlorate, nitrate in perchlorate's place (Stage 85) | Past an ionic strength of 1.0, and in a medium of iron(III) nitrate itself, the quotient is the model's alone: a textbook standard of 0.2 M iron(III) nitrate takes up 84 % of its thiocyanate, not about 95 % |
 | A colour outside sRGB keeps its lightness and hue and loses chroma (OKLCh, onto sRGB, not the display's own gamut); light brighter than the display scaled down by its brightest channel (Stage 82); exposure is fixed | Deep copper blue is drawn as a less saturated blue of the same lightness; a bright flame or a hot body is drawn at the display's brightest of its own colour, no brighter than a white wall |

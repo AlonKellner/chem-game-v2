@@ -478,7 +478,10 @@ SpeciesTable SpeciesTable::idealised(IdealParts parts) const {
 	if (parts.born) { // (S3) salts as in water: no water's dielectric constant, no Born term
 		model.water_dielectric = 0.0;
 	}
-	if (parts.expansion) { // (V1) each liquid's row its value at 25 C: nothing expands, every volume its 25 C one
+	// (V1) each liquid's row its value at 25 C: nothing expands, every volume its 25 C one. (Stage 413) V2 holds it too:
+	// a liquid that hardly gives but still expands has no stable state in a rigid cell (C_v = C_p - T V alpha^2 / kappa
+	// falls below nought), so an incompressible liquid is one of constant density, as a textbook takes it
+	if (parts.expansion || parts.compressibility) {
 		const auto at25 = [](std::array<double, 6> &n, double &b, double low, double high) {
 			if (n[0] == 0.0 && b == 0.0) {
 				return; // (none known: nothing expands already)
@@ -498,10 +501,18 @@ SpeciesTable SpeciesTable::idealised(IdealParts parts) const {
 			at25(l.density, l.density_b, l.density_low, l.density_high);
 		}
 	}
-	if (parts.compressibility) { // (V2) no liquid gives: every row nought (a liquid's own nought is the solvent's)
-		model.compressibility = {};
+	if (parts.compressibility) {
+		// (V2; Stage 413) liquids incompressible as their limit: every row a thousandth of the table's (a liquid's own
+		// nought is the solvent's, so its too). Nought would leave a rigid sealed cell full of liquid (a tube's slug) with
+		// no pressure of its own, for nothing in it gives; a thousandth gives it one, a thousand times stiffer, its volume
+		// moving a thousandth as much (as W1's plunger keeps a thousandth of its drag)
+		for (double &c : model.compressibility) {
+			c *= IDEAL_COMPRESSIBILITY;
+		}
 		for (LiquidDef &l : model.liquids) {
-			l.compressibility = {};
+			for (double &c : l.compressibility) {
+				c *= IDEAL_COMPRESSIBILITY;
+			}
 		}
 	}
 	if (parts.capillarity) { // (V3) no pull at a liquid's end
