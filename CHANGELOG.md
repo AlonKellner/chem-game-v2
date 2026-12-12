@@ -35,6 +35,10 @@
     Before, whole layers lay from the floor up, and a layer's share crossing a threshold moved up to 17 % of the solids
     in a frame. Now the cone grows by at most 2.5 % of the solids a quarter second. The records again on main through
     Stage 352: the same 11 beyond resolution, approved and re-made.
+  - **A stir's lift is the stirrer's work** (T2 after Stage 426; the user's choice, 2026-12-12): a stirred column's
+    potential energy rises from a reservoir of the stirrers' work (the mains) into gravity's, not out of its liquid's
+    heat; a stirrer lifting a powder off a floor no longer lowers the world's entropy. A world with a column has the
+    reservoir, so every digest moves.
   - **No black floor**: a thick animated layer's shown-at-the-phase line no longer overflows single precision (inf /
     inf at a mean extinction times chord past 88), and flocs under their liquid's floor are their mean.
 

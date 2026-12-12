@@ -393,7 +393,8 @@ The user: the solids' cone changes abruptly (a size, or gone), and "keeping 1/11
   °C), heating_curve 16, separate 9.4, precipitate 9.2 (the beaker's water at "acid" 90.23 → 90.32 g), copper_cycle
   7.4, freezing_point and freezing_ideal 5.4, sulfate 2.0 and gravimetric 1.2 (the wash water's conductivity 0.761 →
   0.769 µS/cm), demo 1.1. alum is within resolution. Approved by the user (2026-12-12) and re-made (`make records
-  APPROVED=1`).
+  APPROVED=1`). Checked again with a stir's lift paid by the mains (below), on main through Stage 435: the same 11,
+  each by the same most; the other 76 within resolution or the same. Re-made on that build.
 - **The clock.** A frame runs whole steps, each a frame's span at the speed at most (D1), in a 3 ms budget. The
   precipitate bench's step costs 1.6-2.5 ms here against main's 0.5 (its 10-18 layers' cells: per step, check 0.6-0.75
   ms, stratify 0.25-0.35, react 0.25-0.35, equilibria 0.2-0.27; the Pitzer excess the hottest, each layer's
@@ -403,6 +404,20 @@ The user: the solids' cone changes abruptly (a size, or gone), and "keeping 1/11
   one liquid cell (its liquid is alike from top to floor; only its solids' heights differ), clear over a cloud at its
   own share over a bed, their fronts' heights saved and moved at Kynch's speeds by the law of the step (the cloud's top
   at its hindered fall, the bed's top by the flux's jump), the haze by height and the cone read from them.
+
+### A stir's lift after Stage 426 (2026-12-12)
+
+Merged over Stage 426 (a column's potential energy in the ledger), `lab_tests.vortex.6` failed T2: a stirrer
+starting under 3 g of copper oxide lifts it through 150 mL of water in its first step, and 426 took the rise
+(0.44 mJ) out of the liquid's heat: the world's entropy fell by 1.5 µJ/K. 426's own stirred case passed only by the
+mixing of its two solutions' entropy; a solid lifted mixes nothing. A stirrer's work is not booked as heat (§20), so
+its lift cannot come out of the heat either. The user's choice (2026-12-12): from the mains. A world with a column
+has a reservoir of the stirrers' work beside gravity's (`World::stirs_cell`, WORK_KELVIN, made by `weigh_columns`,
+an edge to gravity's); a stirred column's rise crosses from it to gravity's, its cells' heat untouched, its row
+(`Weighed`) the stirrers' reservoir's alone; a fall, stirred or not, warms the cells as in 426. 426's stirred test
+holds it (gravity takes Linden's 20 µJ, each row the stirrers'), and the reservoir test that a column's world has it
+and a world with no column (a conduit's) does not. Saved as a cell's `stirs` (state's since 316). Every world with a
+column has one cell more, so every digest moves: the records made again on main through Stage 435 (below).
 
 ## Open
 

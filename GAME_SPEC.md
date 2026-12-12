@@ -1269,9 +1269,12 @@ transfer"; "adjacent cells should have a gradient between them, not always a cri
   and again before the column is sized at its pressure (a sealed vessel's) or its top resized; the difference, to a
   quantum, crosses gravity's edges (`World::weigh`: every column's top and layer has one, the world's gravity
   reservoir made with the first), shared by heat capacity among the cells whose matter changed in between (largest
-  remainders; none with a heat capacity: the top's). What sinks warms them; what rises, or a stir that mixes a
-  stratified column, cools them by what it lifts. A trace row (`Weighed`: the top, the two energies, the weight, each
-  cell's share) is held by Z1. What a reaction, a heating or a sizing does to the column's heights between those
+  remainders; none with a heat capacity: the top's). What sinks warms them; what rises in a column with no stirrer
+  cools them by what it lifts. (Stage 316) A stirred column's rise is its stirrer's work: it crosses from the world's
+  reservoir of the stirrers' work (`World::stirs_cell`, at WORK_KELVIN, the lab's mains to a stirrer; made with
+  gravity's by `weigh_columns`) to gravity's, the cells' heat untouched, as a stirrer's work is never booked as heat
+  (a solid lifted off the floor takes no entropy from its liquid: T2). A trace row (`Weighed`: the top, the two
+  energies, the weight, each cell's share, the stirrers' reservoir's alone where it paid) is held by Z1. What a reaction, a heating or a sizing does to the column's heights between those
   two moments is not booked (§20 `column_weight_between`): a millionth of a kelvin a step.
 - **Each step** (the column's process, after the drains and before settling):
   - gas in a layer rises to the layer over it, carrying its enthalpy;
