@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.398.5 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.414.0 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -480,6 +480,7 @@ steps, as its stirring; a layer grown under a cell takes that cell's), read wher
 | mixed | a column's layers (its top's bit, §6) | its miscible liquids one layer: two layers merge wherever their liquids mix, whatever their contrast, and none is split by one; liquids that do not mix still part |
 | diffusion | a column's layers and a split vessel's sides (its top's bit) | nothing dissolved crosses between them by diffusion (they still merge, and mix by work) |
 | concentrations | a rate in solution (§7, Stage 386) | the rate at its concentrations: Brønsted and Bjerrum's activity factor 1 (no salt effect) |
+| kohlrausch | a liquid's conductivity: a circuit's (§9) and its meter's (Stage 402) | Kohlrausch's limit, the sum of each ion's c λ0 |
 
 A limit changes a rate, never a state: every check holds with any of them (the sweeps draw them at random). A cell's
 bits are saved and digested only where they are set (`ideal`).
@@ -1848,8 +1849,9 @@ The solve's answer is made a state, and a step can take it:
   extents of the cell's independent reactions (they make it exactly: the table's reactions reach every such
   change, above), a solid that appears comes as its grains, and the rigid cell's filling follows as it does a
   settling. A sealed or a pressed cell is settled as before, and so is a cell the solve has no answer for: none in
-  64 rounds, or sixteen rounds in a row that take under a thousandth of their step (a liquid alone far over its
-  boiling point: a lit wick's).
+  64 rounds since its phases last changed (a solid joining or going, a liquid or a gas forming, the range's bound
+  holding or letting go: Stage 403), nor in 256 in all, or sixteen rounds in a row that take under a thousandth of
+  their step (a liquid alone far over its boiling point: a lit wick's).
 - **One solver a simulation** (`EquilibriumSolver`): what depends only on which species a cell holds (the reactions
   that can go, their components, what turns a change into extents) is found once for each holding and kept; a
   memo of pure functions, no part of the state. The rounds' slope being an ideal mixture's, a strong solution's
@@ -3569,9 +3571,13 @@ of every ray through its area, and its colour is their average (a box filter).
     pixels the lean pass leaves cost what their slowest batch costs, run serially on one lane (the
     bath seen close: 2,000 pixels, 57 ms). So the full pass reads no part of a kept beam's bands: it
     puts each (its light and its correction's ray) in a list, a thread a part reads them (the parts
-    pass), and a finishing pass sums each pixel's parts and takes its history. A sensor's display, a
-    beam traced in the frame and the lean pass read theirs in place. The same arithmetic in another
-    order (the close-up 57 + 0 ms to 7 + 11). `O37`. A list has room for every part a frame asks at
+    pass), and a finishing pass sums each pixel's parts and takes its history. A sensor's display and a
+    beam traced in the frame read theirs in place. The same arithmetic in another order (the close-up
+    57 + 0 ms to 7 + 11). `O37`. (Stage 407, `docs/TDD_407_LEAN_PARTS_APART.md`) The lean pass puts
+    its parts apart too: a pixel that takes corrections is not left to the full pass for them (in the
+    census's waiting frames, a third to two thirds of the full pass's pixels traced nothing and were
+    there for their corrections). A lean step that put parts apart and then missed empties its pending
+    record, which the finishing pass passes by, and the full pass puts its own. A list has room for every part a frame asks at
     the rays' budget (Stage 287: 393,216 a list, from 131,072): a part past its room is read in
     place, on its pixel's lane, as before the lists (the stood tubes seen close asked 239,000 of one
     list and the full pass took 80 ms of the frame's 126; 2 ms of 73 with the room).
@@ -7302,6 +7308,8 @@ lets no water out, a pump with no losses, glass that never bursts.
   | `burner.losses` | H9 | a spirit burner's whole heat to the vessel over it: its plume's and its light's conductances added to its edge to the vessel's floor, their own edges held off for Heat (alone, it loses as it does) |
   | `burner.exhaust` | H10 | (Stage 302) its gases cooled to what it heats before they leave: its air's edge's exhaust (§6) its edge to the vessel's floor, or, the vessel's wall massless (H2), its massless wall's edge from its zone to that vessel's column with the most conductance. With H9 too (no_losses, textbook), all but some tenth of what it releases reaches the vessel: what boils its fuel at its wick and warms the burner. What its steam carries as vapour still leaves (the table's 1367 kJ/mol is to liquid water) |
   | `kinetics.salt_effect` | K6 | (Stage 386) its rates in solution at their concentrations: the activity factor 1 (§7, Instant and inert reactions; the cell's ideal limit `concentrations`, §4.7) |
+  | `piston.losses` | W1 | (Stage 402) its plunger frictionless, its drag a thousandth of its glass's: a hand's push or pull reversible (its work the gas's and the room's alone, a few parts in 1e4 more at a hand's pace), and a plunger let go stands where its gas is at the room's pressure; not isothermal (with H6 too, Boyle's law) |
+  | `conductivity.onsager` | S5 | (Stage 402; group "model" by its letter, a vessel's) its liquid conducting at Kohlrausch's limit, each ion at its own limiting conductivity: no relaxation, no electrophoresis (§10), its meter's reading and a circuit's current through it alike (the cell's ideal limit `kohlrausch`, §4.7) |
 
 - (Stage 362, `docs/TDD_362_MODEL_KNOBS.md`; T-KNOB-2, R-KNOB-1) **Model knobs**: what a state *means*, not a rate.
   Three, the ideal solution (`kind` "model", group "model", code S), and (Stage 370, `docs/TDD_370_IDEAL_VOLUMES.md`)
@@ -7351,7 +7359,30 @@ lets no water out, a pump with no losses, glass that never bursts.
   reaction's law", a list in the knobs' place: a search typed (each word of its id), a page, a row a reaction
   (those set first, then the rated, then the fast), pressed in turn rated, instant, inert and its table's again (a
   fast equilibrium: instant, inert). The presets: "instant equilibrium" holds K1, "ideal solution" K6, "textbook
-  ideal" both.
+  ideal" both. (Stage 402) "reversible mechanics" and "textbook ideal" hold W1, "ideal solution" S5.
+- (Stage 405, `docs/TDD_405_READINGS_KNOBS.md`; R-KNOB-1) **The readings' knobs**: what an instrument reads, not
+  what is. Six, `kind` "observation", group "readings" (code I, the design's I1 a-f), each an item's, an area's or
+  the bench's (resolved on the instrument read: a vessel for its thermometer, pH, conductivity and pressure meters
+  and its glass; a balance, a multimeter, a supply, a spectrophotometer for their own; the vessel poured or tipped
+  from for a hand's miss):
+
+  | Id | Code | Off |
+  |---|---|---|
+  | `reading.error` | I1a | each instrument without its offset (its draw from the seed nought): a vessel's thermometer, pH, conductivity and pressure meters, a balance's linearity, a multimeter's volts and amps, a supply's output at its setting and its read-back; each still to its last digit |
+  | `reading.resolution` | I1b | every digit: no reading rounded to a display's last digit, a scale's division (a tenth of it, as read) or a beaker's marks; its offset still in it. The readout shows two places more; a balance's and a meter's seven segments stay as their display has them |
+  | `reading.lag` | I1c | a vessel's thermometer at its contents' temperature at once (`read_kelvin` its truth each step): no first-order response (§13, Readings; a thermometer item's own heat is H8) |
+  | `reading.tolerance` | I1d | every mark and scale true: a pipette's or a volumetric flask's mark at its nominal volume (what it holds filled to it), a burette's and a cylinder's scale and a beaker's marks without their class's error; its print where its readings have it |
+  | `reading.wavelength` | I1e | a spectrophotometer measures at the wavelength it is set to: its blank and its sample alike |
+  | `reading.hand` | I1f | an amount poured or tipped "about" is the amount aimed at; the hand's count kept, so each later miss is drawn as it was |
+
+  The bench's rule "readings: truth | instruments" is as it was: the screen shows the truth itself, or what the
+  instruments read; these knobs make what they read the truth, part by part. Each knob of a reading that is shown
+  only by instruments (I1a, I1b, I1c) changes no state but a thermometer's lag (I1c, saved as `read_kelvin`); a mark's
+  true volume (I1d), a hand's miss (I1f) and the light measured (I1e) are the world's, whichever rule. A notebook's
+  stated uncertainty (§13.7) takes its parts away with them: its error where its offsets are nought (a glass's by
+  I1d), its resolution where it is every digit. The preset "perfect instruments" holds the six; "textbook ideal" holds
+  them too (the design's "I1 truth"). Repeatability (I1g) joins them once an instrument has a noise of its own
+  (T-TOOL-1). On the screen they are the settings' and the inspector's seventh tab, "readings".
 - **Where a knob is set**: a bench's `"knobs": {"loss.room": false}` (every item's), an item's own `"knobs"` (over its
   bench's), and the command `knob {id, on, item?}` (journalled). An item's knob is its own, else its bench's, else on.
   What is kept is what differs from on: a bench's only those off; an item's not one on where its bench's is on too (a
@@ -7382,7 +7413,8 @@ lets no water out, a pump with no losses, glass that never bursts.
 - **On the screen**: the author mode's inspector (§13.11) shows the bench's knobs under its rules, a row each, "on"
   or "off: ideal"; a chosen item's "knobs" shows its own in its contents' place ("as the bench", or its own the
   other way). (Stage 270) Each panel shows one group at a time, by a tab a group, the group by its code's letter: heat
-  (H), kinetics (K), mixing (M), mechanics (W), (Stage 362) the model (S); the settings' tab says how many of its group are off. A model knob's row in an area's scope is the bench's ("(bench)"), and sets the bench's; an item's knobs in the inspector show none. The settings (§13.13) show the lab's knobs under its rules, set as the rules are: from the panel in the
+  (H), kinetics (K), mixing (M), mechanics (W), (Stage 362) the model (S), (Stage 405) the readings (I: seven tabs with
+  the presets', narrower to fit); the settings' tab says how many of its group are off. A model knob's row in an area's scope is the bench's ("(bench)"), and sets the bench's; an item's knobs in the inspector show none. The settings (§13.13) show the lab's knobs under its rules, set as the rules are: from the panel in the
   free lab, a level of the player's own and an open bench (the `knob` command, the screen's bench taking them, a
   level so set an edited copy); held in a published challenge ("(held)"), since they are its rules.
   (Stage 360) Both panels' knobs are "knobs of" a scope: the bench's, or each area's in turn (a button that steps
@@ -7401,7 +7433,7 @@ lets no water out, a pump with no losses, glass that never bursts.
 - **Shown where it acts**: a sealed vessel whose glass cannot burst says "sealed: its glass unbreakable" in the readout
   and the report's facts in place of the pressure it gives way past.
 - **Convergence**: under each knob that changes a rate (K2-K5), the lab's guided steps read as short ones (§3).
-- **Later**: a bath's set point of its own (H6 at another temperature); V2 (T-KNOB-2); a model knob in an area of the
+- **Later**: a bath's set point of its own (H6 at another temperature); V2 and the readings' own knobs (I1) (T-KNOB-2); a model knob in an area of the
   bench (a shadow lab for part of it); the reactions' laws in the author mode's inspector (the settings' list sets them
   in an open bench).
 
@@ -7752,7 +7784,7 @@ The Stage column is where an invariant is implemented; every row is implemented.
 | O33 | (Reserved for Stage 170's routes, re-colouring from stored geometry: built on branch `stage-170`, not landed.) | | 170 |
 | O34 | The frame's ray budget is held to what a frame costs (Stage 187; `lab::check_governor`). On a GPU whose frame costs a fixed part and a part in proportion to the rays' budget, run from the ceiling: (a) where the floor's budget keeps the target (a refresh at 120 Hz, a tenth over), nine frames in ten keep it once it has settled; (b) its mean budget is at least six tenths of the most that keeps the target, its ceiling where that does (it does not starve the pass); (c) the budget stays within its floor (30,000 points) and its ceiling, and a frame its CPU's part explains (that part over the target, the GPU's under it) lowers nothing. The same under a load heavy one frame in two or three and light between, whatever the budget (Stage 216: a zoomed bath re-coloured at each lab step). (Stage 293) Where the CPU's part is over the target, the target in (a) and (b) is that part; and (d) a steady load whose rays cost something and whose ceiling misses: its mean frame within a quarter of the frame at the most budget that keeps the target, the floor's where none does (the stood tubes seen close, measured: 28 ms + 0.155 ms a thousand points, the scene 10 ms). (Stage 303) (e) After a heavy spell whatever the budget that ends by itself (the room's view come to rest, measured: five frames of 26 to 44 ms, then 13 at a CPU's 10), its mean budget over the next 60 frames is at least eight tenths of the most that keeps the load that follows. It fires on a governor that raises at every frame it keeps (frames missed two in three), on one that lowers for a CPU's frame, on one that counts misses only in a row under a load that misses every other frame, on Stage 187's rule (a CPU's part over the target lowers nothing) under the tubes, and on one that credits a cut with the frames' own fall after the view's rest | exact (the budget's bounds), a tenth of the frames (the target), a quarter (the mean frame), two tenths (after a spell) | 187, 216, 293, 303 |
 | O35 | The wall under a kept beam is the wall (Stage 201; `lab::check_O35`). At every pixel whose kept beam is held (re-coloured, nothing traced), the fixed estimate read with the walls its record keeps is, value for value, the estimate with every wall found afresh: through a change of colour alone (no wall found again) and a change of the light's energy table (the walls written again for the new steps). It fires on a wall changed in a record and on walls kept for other steps taken for those read now | exact | 201 |
-| O36 | A lean step is the full step (Stage 201; `lab::check_O36`). Frames whose beams' pixels are stepped first by the lean pass, and in full where it missed, are, pixel for pixel, state and colour, value for value, the frames stepped in full alone: settled, at a change of colour alone, at a change of the light, and through a play in motion. It fires on a lean pass whose stub for the wall under a beam does not say the step missed | exact | 201 |
+| O36 | A lean step is the full step (Stage 201; `lab::check_O36`). Frames whose beams' pixels are stepped first by the lean pass, and in full where it missed, are, pixel for pixel, state and colour, value for value, the frames stepped in full alone: settled, at a change of colour alone, at a change of the light, and through a play in motion. With the kept beams' parts read apart on both sides (Stage 407), the same, value for value. It fires on a lean pass whose stub for the wall under a beam does not say the step missed | exact | 201 |
 | O37 | A kept beam's parts read apart are its parts read in place (Stage 221; `lab::check_O37`). Frames whose kept beams' band parts are put apart, read a part at a time and summed in a finish are, pixel for pixel, state and colour, the frames read with the parts in place, to a relative 1e-12: settled, at a change of colour alone, and through a play in motion, with the lean pass first. It fires on parts read apart without their corrections' rays | 1e-12 relative | 221 |
 | O38 | Every body is seen while the pass compiles (Stage 349; `lab::check_O38`, §12.7 "Seen while compiling"). With the host's passes over the bodies read by their own rays ready or not (without groups, with them), where a rectangle's are not, by its groups as the host's pass decides it (every rectangle then left to the screen's pass, where clear glass shows nothing), every body with a rectangle has a command of its own painted flat over the pass, and where they all are ready none is: on every bench, with every combination of the two ready or not, and at every fifth frame of a person-paced play that fills, carries, pours into (a stream standing in a flask: a group) and stirs a flask. And with no pass at all, every body composed is painted flat. It fires on a rectangle's body left unpainted and on bodies painted over passes that are ready | exact | 349 |
 | H1 | What lies in a vessel adds up (Stage 30; `lab/contents.hpp`): the inside under the liquid's surface, less the powder in the part of the pile under it and less the vortex, holds the liquid (Stage 165: with what its surface's edge adds, `surface::band`; Stage 215: upright, the glass under the edge's foot, the column from the foot to the middle and the edge's band); the sediment's flat section and its pile hold the powder's bulk. At any turn, for any vessel | 1e-6 of the vessel | 30 |

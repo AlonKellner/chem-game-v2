@@ -8324,7 +8324,10 @@ BeamPair beam_means(Path q, int n, float offset, Cuts cuts, float u_first, float
 	}
 	if (reading >= 0) {
 		pair.moving = sum; // (its kept beams read: nothing traced, nothing kept anew)
-		beam_same = false; // (Stage 377: not traced, nothing compared; one held through a change, its rays parting, starts again)
+		// (Stage 401) its kept beams read: their geometry is its record's, as it was. One held through a change of what lies
+		// where it looks (Stage 248), its rays parting, keeps its history where step_pixel finds its estimate as it was and
+		// what its corrections found under what an eye sees (Stage 377's rule); else it starts again, as before
+		beam_same = beam_same && record_held;
 		return pair;
 	}
 	ray_way = 0;

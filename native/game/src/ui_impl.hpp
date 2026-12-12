@@ -13,6 +13,7 @@
 #include "lab/lamps.hpp"
 #include "lab/contents.hpp"
 #include "lab/glassware.hpp"
+#include "lab/optics_print.hpp"
 #include "lab/instruments.hpp"
 #include "lab/journal.hpp"
 #include "lab/library.hpp"
@@ -852,6 +853,9 @@ struct Ui::Impl {
 	};
 	std::map<std::string, CloudField> cloud_fields;
 	std::map<std::string, OpticsPrint> prints; // (Stage 345) each vessel's print as the pass is given it (its body's own)
+	// (Stage 401) each piece's print in its own frame, by the piece (glass::find's: the table's, for the program's life)
+	// and its print's scale: made once, not at every frame (a burette's fifty marks and their numbers)
+	std::map<std::pair<const glass::Vessel *, double>, std::vector<print::Stroke>> print_cm;
 	std::map<std::string, std::vector<std::pair<double, double>>> flame_spikes; // (Stage 82) and where it spikes
 	// a thermal camera's (Stage 48): its search, what it last read, the span it shows, what its screen is given
 	struct CameraState {

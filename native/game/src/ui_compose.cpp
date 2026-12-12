@@ -423,7 +423,13 @@ auto Ui::Impl::compose() -> void {
 				// (Stage 345, GAME_SPEC §12.3 A vessel's print) its graduations and their numbers, enamel on the outside of its
 				// glass facing the eye, as it stands, is carried or is turned (a mark it is filled to: a ring, at its true volume)
 				OpticsPrint &print = prints[who];
-				const std::vector<print::Stroke> cm = print::strokes(*g, v.print_scale);
+				// (Stage 401) made once for its piece and scale: at every frame, a burette's fifty marks and their numbers
+				// were most of composing a titration's frame (Stage 345 to 400: redox titration's 0.8 ms to 3 to 4)
+				auto made_cm = print_cm.try_emplace({ g, v.print_scale });
+				if (made_cm.second) {
+					made_cm.first->second = print::strokes(*g, v.print_scale);
+				}
+				const std::vector<print::Stroke> &cm = made_cm.first->second;
 				const double px_cm = static_cast<double>(r.h) / g->height;
 				const bool turn = body.flipped || body.angle != 0.0f;
 				const double a = body.flipped ? M_PI : static_cast<double>(body.angle), c = chem::portable::cos(a), sn = chem::portable::sin(a);

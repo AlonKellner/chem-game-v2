@@ -148,6 +148,53 @@ TEST_CASE("lean: O36 fires on a lean pass whose stub for the wall under a beam d
 	CHECK(pair.o36(lit) != "");
 }
 
+TEST_CASE("lean: with the kept beams' parts read apart, frames stepped first by the lean pass are the frames stepped in full, value for value (O36), and a pixel that takes corrections is the lean pass's (Stage 407)") {
+	std::string why;
+	std::unique_ptr<lab::Ui> ui = lab::Ui::open(read("data/benches/lab.json"), why);
+	REQUIRE_MESSAGE(ui != nullptr, why);
+	lab::Play play;
+	REQUIRE_MESSAGE(lab::Play::read(read("data/plays/cost.json"), play, why), why);
+	for (int i = 0; i < 6000 && play.next(*ui) && play.mark() != "settled"; ++i) {
+		ui->frame(1.0 / 120.0);
+	}
+	// as the GPU's: the parts put apart, by the lean pass too, each invocation begun fresh; beside them, the lean pass
+	// as it was (a pixel taking corrections left to the full pass)
+	Pair pair;
+	pair.whole.apart(true);
+	pair.split.apart(true);
+	pair.whole.fresh(true);
+	pair.split.fresh(true);
+	lab::OpticsFrames before{ STEP / 2, STEP / 2, 1920 / STEP, 1080 / STEP, 16.0, STEP };
+	before.split(true);
+	const lab::OpticsScene scene = ui->optics();
+	for (int f = 0; f < 6; ++f) {
+		pair.frame(scene);
+		before.frame(scene);
+		REQUIRE(pair.o36(scene) == "");
+	}
+	const lab::OpticsScene dark = dyed(scene, 3.0f);
+	pair.frame(dark);
+	before.frame(dark);
+	CHECK(pair.o36(dark) == "");
+	MESSAGE("a change of colour alone: ", pair.split.lean(), " of ", pair.split.read(), " pixels read stepped by the lean pass (", before.lean(), " with its corrections the full pass's)");
+	CHECK(pair.split.lean() > before.lean());
+	CHECK(pair.split.lean() * 5 >= pair.split.read() * 3); // (347 of 545; the rest read the wall under a beam whose walls are not kept)
+	int64_t lean = 0, lean_before = 0;
+	for (int i = 0; i < 6000 && play.next(*ui) && play.mark() != "rest"; ++i) {
+		ui->frame(1.0 / 120.0);
+		if (i % 4 == 0) {
+			const lab::OpticsScene now = ui->optics();
+			pair.frame(now);
+			before.frame(now);
+			lean += pair.split.lean();
+			lean_before += before.lean();
+			REQUIRE(pair.o36(now) == "");
+		}
+	}
+	MESSAGE("through the play: ", lean, " pixels stepped by the lean pass (", lean_before, " with their corrections the full pass's)");
+	CHECK(lean > lean_before);
+}
+
 namespace {
 
 // the lines of the GPU source's heads (what comes before a pass's own defines) that test a define of the OPTICS_ kind:

@@ -499,11 +499,37 @@ struct Frames final : OpticsFramesCore {
 					lean_pass = true;
 					lean_blind = f.lean_blind;
 					lean_missed = false;
-					const PixelState lean = step_pixel(q, st, vec2(x + 0.5, y + 0.5), f.number, ray_scale);
+					// (Stage 407) its parts put apart, as the full step's: a lean step that missed leaves them (the GPU's
+					// lean pass empties its pending record), and the full step puts its own
+					parts_apart = f.apart;
+					parts_blind = f.apart_blind;
+					parts_now.clear();
+					parts_pending = false;
+					PixelState lean = step_pixel(q, st, vec2(x + 0.5, y + 0.5), f.number, ray_scale);
 					lean_pass = false;
 					lean_blind = false;
 					stepped = !lean_missed;
 					lean_missed = false;
+					if (stepped && parts_pending) {
+						// (the step's tallies, read after it, are the step's: the parts' fresh globals leave them)
+						const int took_corrections = corrections_taken;
+						const bool took_traced = beam_deferred;
+						lean = parts_finished(lean, [&] {
+							if (f.fresh) { // (a part is an invocation of the parts pass: its globals as declared)
+								globals_fresh();
+								at(x, y);
+								kept_slot = 0;
+								kept_read = f.keeping;
+								lattice_on = f.sharing;
+							}
+						});
+						corrections_taken = took_corrections;
+						beam_deferred = took_traced;
+					}
+					parts_now.clear();
+					parts_pending = false;
+					parts_apart = false;
+					parts_blind = false;
 					if (stepped) {
 						st = lean;
 						++lean_of[static_cast<size_t>(row)];

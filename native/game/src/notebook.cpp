@@ -91,7 +91,27 @@ double Stated::uncertainty() const {
 	return std::sqrt(error * error / 3.0 + resolution * resolution / 12.0); // (GUM type B, JCGM 100:2008 4.3.7, F.2.2.1)
 }
 
+namespace {
+std::optional<Stated> stated_made(const LabView &view, const Quantity &q, double reading);
+}
+
+// (Stage 405, GAME_SPEC §13.19 "The readings' knobs") what an instrument states, its parts nought where its item's
+// knobs make them so: its error where its offsets are (I1a; a glass's where its tolerance is, I1d), its resolution
+// where its every digit is (I1b)
 std::optional<Stated> stated(const LabView &view, const Quantity &q, double reading) {
+	std::optional<Stated> s = stated_made(view, q, reading);
+	// (a colorimeter's and a mercury thermometer's are an eye's, not an instrument's: as they are)
+	const ItemView *v = s && s->instrument != "colorimeter" && s->instrument != "mercury thermometer" ? find_item(view, q.item) : nullptr;
+	if (v != nullptr) {
+		const bool glass = s->instrument.find("'s scale") != std::string::npos || s->instrument.find("'s marks") != std::string::npos;
+		s->error = (glass ? v->glass_true : v->read_true) ? 0.0 : s->error;
+		s->resolution = v->read_exact ? 0.0 : s->resolution;
+	}
+	return s;
+}
+
+namespace {
+std::optional<Stated> stated_made(const LabView &view, const Quantity &q, double reading) {
 	const double x = std::fabs(reading);
 	// an error that is a share of the truth, `share` of it, stated from a reading to `r`: wide enough for any truth
 	// that reading may be of
@@ -165,6 +185,7 @@ std::optional<Stated> stated(const LabView &view, const Quantity &q, double read
 	}
 	return std::nullopt;
 }
+} // namespace
 
 LineFit fit_line(const std::vector<double> &x, const std::vector<double> &y) {
 	LineFit f;
@@ -585,13 +606,24 @@ struct Parser {
 				v = f == "slope" ? fit.slope : fit.intercept;
 				return true;
 			}
+			// (Stage 405) neighbours closer than a millionth of the curve's span in x are one point, as equal ones are: a
+			// reading to every digit (I1b off) drifts by less (a burette's liquid evaporating, 2e-9 mL), and a step over it
+			// would be the steepest; a rounded reading's neighbours differ by a whole resolution, far more
+			double x_lo = std::numeric_limits<double>::infinity(), x_hi = -x_lo;
+			for (const Point &p : points) {
+				if (p.x >= lo && p.x <= hi) {
+					x_lo = std::min(x_lo, p.x);
+					x_hi = std::max(x_hi, p.x);
+				}
+			}
+			const double apart = x_hi > x_lo ? 1e-6 * (x_hi - x_lo) : 0.0;
 			double steepest = -1.0;
 			const Point *before = nullptr;
 			for (const Point &p : points) {
 				if (p.x < lo || p.x > hi) {
 					continue;
 				}
-				if (before != nullptr && p.x > before->x) {
+				if (before != nullptr && p.x > before->x + apart) {
 					const double slope = std::fabs((p.y - before->y) / (p.x - before->x));
 					if (slope > steepest) {
 						steepest = slope;

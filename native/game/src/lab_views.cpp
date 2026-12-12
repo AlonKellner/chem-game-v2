@@ -136,8 +136,9 @@ auto Lab::Impl::by_hand(const json &c, const std::string &what, const Item &from
 	}
 	// (Stage 340) the hand's count, not the world's step: a change to the chemistry that changes the steps the world
 	// takes no longer draws every hand's miss again
+	// (Stage 405, I1f off: the aim exact, the count still kept, so that a later miss is drawn as it was)
 	const std::string key = "hand:" + what + ":" + std::to_string(hands++) + ":" + from.id + ":" + to.id;
-	return 1.0 + instruments::hand() * instruments::share(seed, key);
+	return 1.0 + instruments::hand() * drawn(from, knobs::Knob::ReadingHand, key);
 }
 
 auto Lab::Impl::step_kinds() -> void {
@@ -451,6 +452,10 @@ auto Lab::Impl::item_view(const Item &item, bool shaped, bool bubbling, bool lit
 	v.hold_n = item.hold_n;
 	v.lid_mm = item.lid_mm; // (Stage 111)
 	v.knobs = std::map<std::string, bool>(item.knobs.begin(), item.knobs.end()); // (Stage 269)
+	// (Stage 405) its readings' knobs: every digit (I1b), its instruments' offsets nought (I1a), its glass true (I1d)
+	v.read_exact = !m.knob_on(item, knobs::Knob::ReadingResolution);
+	v.read_true = !m.knob_on(item, knobs::Knob::ReadingError);
+	v.glass_true = !m.knob_on(item, knobs::Knob::ReadingTolerance);
 	if (item.kind == Kind::Vessel) {
 		v.pressure_kpa = m.pressure_pa(item) / 1000.0;
 		v.sealed = m.sealed(item);
@@ -539,8 +544,10 @@ auto Lab::Impl::item_view(const Item &item, bool shaped, bool bubbling, bool lit
 			if (double p = 0.0; ml >= instruments::ph_meter().least_ml && chem::ph(table, real, kelvin, p)) {
 				v.ph = p;
 			}
-			if (double kappa = 0.0; ml >= instruments::conductivity_meter().least_ml && chem::conductivity(table, real, kelvin, kappa)) {
-				v.us_cm = kappa * 1e4; // (Stage 65: S/m to uS/cm)
+			// (Stage 402, S5 off: at Kohlrausch's limit, as a circuit through it conducts)
+			const bool limiting = (m.world().meta(item.cell).ideal & chem::ideal_bit(chem::Ideal::Kohlrausch)) != 0;
+			if (double kappa = 0.0, limit = 0.0; ml >= instruments::conductivity_meter().least_ml && chem::conductivity(table, real, kelvin, kappa, &limit)) {
+				v.us_cm = (limiting ? limit : kappa) * 1e4; // (Stage 65: S/m to uS/cm)
 			}
 		}
 		if (item.kind == Kind::Vessel && lit) {
@@ -639,29 +646,34 @@ auto Lab::Impl::item_view(const Item &item, bool shaped, bool bubbling, bool lit
 		}
 		if (item.kind == Kind::Vessel) {
 			// its instruments' readings (GAME_SPEC §13, Readings; Stage 50): the truth and an offset drawn from the seed
+			// (Stage 405, §13.19 "The readings' knobs": its offsets nought where I1a is off, its glass's where I1d is, every
+			// digit where I1b is, no lag where I1c is)
 			v.label = item.label;
+			using knobs::Knob;
 			const instruments::Meter t = instruments::thermometer(), ph = instruments::ph_meter();
-			const double reads_c = m.instruments && !std::isnan(item.read_kelvin) ? item.read_kelvin - 273.15 : v.celsius; // (its lag, Stage 52)
-			v.read_c = instruments::rounded(reads_c + t.accuracy * instruments::share(m.seed, item.id + ":thermometer"), t.resolution);
+			const bool lags = m.knob_on(item, Knob::ReadingLag);
+			const double reads_c = m.instruments && lags && !std::isnan(item.read_kelvin) ? item.read_kelvin - 273.15 : v.celsius; // (its lag, Stage 52)
+			v.read_c = instruments::rounded(reads_c + t.accuracy * m.drawn(item, Knob::ReadingError, item.id + ":thermometer"), m.digits(item, t.resolution));
 			v.read_lag_k = reads_c - v.celsius; // (Stage 111)
 			if (v.ph) {
-				v.read_ph = instruments::rounded(*v.ph + ph.accuracy * instruments::share(m.seed, item.id + ":ph"), ph.resolution);
+				v.read_ph = instruments::rounded(*v.ph + ph.accuracy * m.drawn(item, Knob::ReadingError, item.id + ":ph"), m.digits(item, ph.resolution));
 			}
 			if (v.us_cm) { // (Stage 65)
-				v.read_us_cm = instruments::conductivity_reading(instruments::conductivity_meter(), *v.us_cm, instruments::share(m.seed, item.id + ":conductivity"));
+				v.read_us_cm = instruments::conductivity_reading(instruments::conductivity_meter(), *v.us_cm, m.drawn(item, Knob::ReadingError, item.id + ":conductivity"), nullptr, !v.read_exact);
 			}
 			const instruments::Meter gauge = instruments::gauge(); // (Stage 54)
-			v.read_kpa = instruments::rounded(v.pressure_kpa + gauge.accuracy * instruments::share(m.seed, item.id + ":gauge"), gauge.resolution);
+			v.read_kpa = instruments::rounded(v.pressure_kpa + gauge.accuracy * m.drawn(item, Knob::ReadingError, item.id + ":gauge"), m.digits(item, gauge.resolution));
 			const glass::Vessel *g = item.glassware.empty() ? nullptr : glass::find(item.glassware, item.nominal_ml);
 			if (g != nullptr && g->marks_ml > 0.0) {
 				v.marks_ml = g->marks_ml;
-				v.read_ml = instruments::marks_ml(v.liquid_ml, g->marks_ml, g->marks_error, instruments::share(m.seed, item.id + ":marks"));
-				v.print_scale = 1.0 + g->marks_error * instruments::share(m.seed, item.id + ":marks"); // (Stage 345: its print, as read)
+				const double marks = m.drawn(item, Knob::ReadingTolerance, item.id + ":marks");
+				v.read_ml = instruments::marks_ml(v.liquid_ml, m.digits(item, g->marks_ml), g->marks_error, marks);
+				v.print_scale = 1.0 + g->marks_error * marks; // (Stage 345: its print, as read)
 			}
 			if (g != nullptr && g->syringe) {
 				// (Stage 79) a syringe's scale at its plunger, read to half a division
 				v.graduation_ml = g->graduation_ml;
-				v.read_ml = instruments::rounded(v.plunger_ml, 0.5 * g->graduation_ml);
+				v.read_ml = instruments::rounded(v.plunger_ml, m.digits(item, 0.5 * g->graduation_ml));
 				v.print_scale = 1.0; // (its scale true)
 			}
 			// volumetric glass (Stage 52): its class's tolerance; a mark's true volume; a burette's scale, read down from
@@ -673,15 +685,15 @@ auto Lab::Impl::item_view(const Item &item, bool shaped, bool bubbling, bool lit
 				if (g->mark) {
 					v.mark_ml = m.mark_ml(item);
 				}
-				const double share = instruments::share(m.seed, item.id + ":scale");
+				const double share = m.drawn(item, Knob::ReadingTolerance, item.id + ":scale");
 				// (Stage 345) its print where its readings have it: a mark's at its true volume; a scale's off in proportion
 				v.print_scale = g->mark && v.mark_ml && *v.mark_ml > 0.0 ? g->nominal_ml / *v.mark_ml : 1.0 + g->tolerance_ml * share / g->nominal_ml;
 				if (g->zero > 0.0) {
 					v.scale_ml = g->volume_below(g->zero) - v.condensed_ml;
-					v.read_ml = instruments::rounded(*v.scale_ml + g->tolerance_ml * share * std::clamp(*v.scale_ml / g->nominal_ml, 0.0, 1.0), g->graduation_ml / 10.0);
+					v.read_ml = instruments::rounded(*v.scale_ml + g->tolerance_ml * share * std::clamp(*v.scale_ml / g->nominal_ml, 0.0, 1.0), m.digits(item, g->graduation_ml / 10.0));
 					v.marks_ml = g->graduation_ml;
 				} else if (g->graduation_ml > 0.0) {
-					v.read_ml = instruments::rounded(v.condensed_ml + g->tolerance_ml * share * std::clamp(v.condensed_ml / g->nominal_ml, 0.0, 1.0), g->graduation_ml / 10.0);
+					v.read_ml = instruments::rounded(v.condensed_ml + g->tolerance_ml * share * std::clamp(v.condensed_ml / g->nominal_ml, 0.0, 1.0), m.digits(item, g->graduation_ml / 10.0));
 					v.marks_ml = g->graduation_ml;
 				}
 			}
@@ -1035,8 +1047,11 @@ auto Lab::Impl::fit_piston(const Item &x, bool held, double target, double most)
 	}
 	Piston p;
 	p.area = g->plunger_area() * 1e-4;
-	p.friction = g->plunger_friction;
-	p.drag = g->plunger_drag;
+	// (Stage 402, W1 off) a frictionless plunger, its drag a thousandth: its losses at a hand's pace some 1e-4 of the
+	// compression's work (a drag of none the closure could not solve: a free plunger's speed is its force over it)
+	const bool losses = knob_on(x, knobs::Knob::PistonLosses);
+	p.friction = losses ? g->plunger_friction : 0.0;
+	p.drag = losses ? g->plunger_drag : g->plunger_drag * 1e-3;
 	p.least = g->volume_below(g->plunger_least) * 1e-6;
 	p.most = g->volume_below(g->plunger_most) * 1e-6;
 	p.held = held;

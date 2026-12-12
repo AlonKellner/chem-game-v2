@@ -125,7 +125,12 @@ TEST_CASE("knobs: data/knobs.json is the knobs the lab acts on, in its order, ea
 		CHECK_FALSE(c[k].label.empty());
 		CHECK_FALSE(c[k].off.empty());
 		const bool model = c[k].code.front() == 'S' || c[k].code.front() == 'V';
-		CHECK(c[k].kind == (model ? "model" : "process")); // (Stage 362: the model's, S; Stage 370: V)
+		const bool reading = c[k].code.front() == 'I';
+		// (Stage 362: the model's, S; Stage 370: V; Stage 402: S5 a process of the model's group, a vessel's; Stage 405:
+		// the readings' own, I, what is read)
+		CHECK(c[k].kind == (reading ? "observation" : model && c[k].acts_on == "world" ? "model" : "process"));
+		CHECK((lab::knobs::group_of(c[k]) == "model") == model);
+		CHECK((lab::knobs::group_of(c[k]) == "readings") == reading);
 		CHECK((c[k].when == "anytime" || (model && c[k].when == "warns"))); // (Stage 370: a switch warned of, never refused)
 		CHECK(lab::knobs::find(c[k].id) == &c[k]);
 	}
