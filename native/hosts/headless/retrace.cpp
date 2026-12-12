@@ -13,6 +13,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <fstream>
+#include <iterator>
 #include <map>
 #include <memory>
 #include <optional>
@@ -256,7 +257,9 @@ int retrace_study(int argc, char **argv) {
 		// each moved in, and the most it moved by at a wavelength
 		if (rows_was.size() == scene.rows.size()) {
 			namespace L = lab::optics_layout;
-			const char *const NAMES[L::ROWS_PER_SET] = { "liquid", "solid", "wall", "index", "glass", "glow", "bubble", "bands", "k", "temps" };
+			// (one name a row: a row added to a set is named here, or this fails to build; Stage 431: 382's gas row had none)
+			constexpr const char *NAMES[] = { "liquid", "solid", "wall", "index", "glass", "glow", "bubble", "bands", "k", "gas", "temps" };
+			static_assert(std::size(NAMES) == L::ROWS_PER_SET && L::GAS_ROW == 9 && L::TEMPS_ROW == 10);
 			const size_t sets = scene.rows.size() / static_cast<size_t>(L::ROWS_PER_SET * (L::ROW + L::LWIR_ROW));
 			const size_t long_wave = sets * L::ROWS_PER_SET * L::ROW;
 			for (size_t s = 0; s < sets; ++s) {

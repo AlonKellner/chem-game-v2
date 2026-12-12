@@ -3389,7 +3389,9 @@ glowing body is measured against.
   What it takes it gives back at its temperature (Kirchhoff, as a liquid's). The gas is its cell's, one throughout.
 - **Its solids at rest** are a heap at a powder's angle of repose (35°, packing 0.5): a cone until
   it reaches the wall. The heap is seen by the room's light: its reflectance (a mixture's by
-  mass), and, under liquid, the liquid there and back, one chord.
+  mass), and, under liquid, the liquid there and back, one chord. It is drawn to a 1,024th of a pixel (Stage 347),
+  and a heap that grows or dissolves is drawn as it was until it has moved a 64th of a pixel (Stage 431: each drawing
+  anew traces again every beam through its vessel's rows from its floor to the heap's top).
 - **Its solids stirred** are suspended: each particle shades its own cross-section twice over
   (extinction efficiency 2), so the liquid's extinction is `2 N (π d²/4) / V`; light it removes is
   replaced by the room's light off the solid, through half a chord of the liquid.

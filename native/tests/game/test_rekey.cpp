@@ -626,3 +626,63 @@ TEST_CASE("rekey: a body whose long-wave rows alone moved keeps its tags where n
 	CHECK(on > 100);
 	CHECK(on_kept == 0);
 }
+
+TEST_CASE("rekey: a dissolving heap is drawn as it was until it has moved a 64th of a pixel: its vessel's content tag changes once a 64th, not at every step (fizz's, Stage 431)") {
+	// Fizz's malachite heap dissolves in its acid by some 1/800 of a pixel a step, drawn to a 1,024th (Stage 347): its
+	// flask's content tag changed at every step of the waiting, and every beam whose rays pass its rows, from the flask's
+	// floor to the heap's top, was traced again (TDD 431: 65 sampled pixels a frame). Now it is drawn as it was until it
+	// has moved a 64th of a pixel. Through the census's play to its waiting: the frames in which the heap's drawn height
+	// or foot changed, each such change at least a 64th, and the frames its flask's content tag changed.
+	std::string why;
+	std::unique_ptr<lab::Ui> ui = lab::Ui::open(read("data/benches/lab.json"), why);
+	REQUIRE_MESSAGE(ui != nullptr, why);
+	REQUIRE_MESSAGE(ui->experiments(read("data/experiments.json"), why, [](const std::string &path) -> std::optional<std::string> { return read("data/" + path); }), why);
+	std::string text = read("data/plays/census.json");
+	const size_t at = text.find("experiment:capillary");
+	REQUIRE(at != std::string::npos);
+	text.replace(at, std::string("experiment:capillary").size(), "experiment:fizz");
+	lab::Play play;
+	REQUIRE_MESSAGE(lab::Play::read(text, play, why), why);
+	constexpr double FRAME_S = 1.0 / 120.0;
+	const size_t block = static_cast<size_t>(L::SHAPE_BLOCK) * 4;
+	float height_was = -1.0f, foot_was = -1.0f;
+	double tag_was = 0.0;
+	int waiting = 0, compared = 0, moved = 0, small = 0, tagged = 0;
+	for (int i = 0; i < 40000 && waiting < 600 && play.next(*ui, FRAME_S); ++i) {
+		ui->frame(FRAME_S);
+		if (play.mark() != "person: waiting") {
+			continue;
+		}
+		++waiting;
+		const lab::OpticsScene &scene = ui->optics();
+		int heap = -1;
+		for (size_t b = 0; b < scene.heaped.size() && heap < 0; ++b) {
+			heap = scene.heaped[b] != 0 ? static_cast<int>(b) : -1;
+		}
+		if (heap < 0) {
+			height_was = -1.0f;
+			continue;
+		}
+		const size_t t = static_cast<size_t>(L::HEADER_VECS + heap * L::BODY_VECS) * 4;
+		const float height = scene.table[t + L::FORM * 4 + 3], foot = scene.table[t + L::MORE * 4 + 2];
+		const double tag = scene.lies[static_cast<size_t>(heap) * block + 30];
+		if (height_was >= 0.0f) {
+			++compared;
+			if (height != height_was || foot != foot_was) {
+				++moved;
+				small += std::abs(height - height_was) < 1.0f / 64.0f && std::abs(foot - foot_was) < 1.0f / 64.0f ? 1 : 0;
+			}
+			tagged += tag != tag_was ? 1 : 0;
+		}
+		height_was = height;
+		foot_was = foot;
+		tag_was = tag;
+	}
+	CHECK(waiting == 600);
+	MESSAGE("fizz's waiting: the heap drawn anew in " << moved << " of " << compared << " frames, its flask's content tag changed in " << tagged);
+	CHECK(compared > 500);
+	CHECK(moved > 0); // (it dissolves: drawn anew, as it moves)
+	CHECK(small == 0);
+	CHECK(moved * 4 <= compared); // (at every step before)
+	CHECK(tagged * 2 <= compared);
+}
