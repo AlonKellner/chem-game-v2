@@ -492,6 +492,10 @@
 			"design": "pouring and fitting (Stage 27): a held pour's rate at full tilt by the mouth (a beaker's lip faster than a neck), the bore of the cap that fits each mouth, the widest mouth a balloon's or a condenser's fitting seals"
 		},
 		{
+			"data": ["glassware.json/rest_gap_mm"],
+			"design": "(Stage 437, docs/TDD_437_RESTING_FLASK.md) the gap all round a mouth's rim under a vessel resting on it: glass on glass meets along a circle, its rim fire-polished, not ground, so some tenths of a millimetre open between them; the mouth's exchange with the room through it"
+		},
+		{
 			"data": [
 				"benches/pressure.json/grid/#", "benches/pressure.json/room/*", "benches/pressure.json/items/{flask,bottle}/{wall_g,volume_ml}",
 				"benches/pressure.json/items/{flask,bottle}/at/#", "benches/pressure.json/items/{flask,bottle}/contents/**", "benches/pressure.json/items/stopper/{hold_n,wall_g,loss}",

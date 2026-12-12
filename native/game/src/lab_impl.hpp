@@ -344,7 +344,7 @@ struct Item : Air {
 		// drives them
 		double released_j = 0.0, vessel_j = 0.0, plume_j = 0.0, light_j = 0.0;
 	} spirit;
-	int on = -1; // a bag or a condenser: the vessel whose mouth it is on
+	int on = -1; // a bag or a condenser: the vessel whose mouth it is on (Stage 437: or a piece of glassware resting on it)
 	EdgeId joint; // its edge to that vessel
 	int holds = -1; // a vessel: what is on its mouth
 	int drains_to = -1; // a vessel: what stands under its outlet
@@ -682,6 +682,13 @@ struct Lab::Impl {
 	// (Stage 108) whether what is on a vessel's mouth joins it to something: a stopper in its mouth moves with it (a
 	// stoppered flask is carried), what else is on it (a balloon, a syringe, tubing) holds it where it is
 	bool joined(const Item &x) const { return x.holds >= 0 && items[static_cast<size_t>(x.holds)].kind != Kind::Stopper; }
+	// (Stage 437, GAME_SPEC §13 "Places") a piece of glassware resting on another's mouth, neither a drain nor a joint: the
+	// other's index, or -1
+	int rests_on(const Item &x) const {
+		return x.place == Place::On && x.on >= 0 && x.kind == Kind::Vessel && !x.glassware.empty() && x.joint.index < 0 && x.drains_to < 0 ? x.on : -1;
+	}
+	// how deep it sinks into that mouth, cm over its base (glass::rests_at; 0 where it rests on nothing)
+	double rest_depth(const Item &x) const;
 
 	std::optional<Simulation> sim;
 	// (Stage 148, GAME_SPEC §13, A lab's tables) what the lab was opened on: its species table (the caller's to keep
