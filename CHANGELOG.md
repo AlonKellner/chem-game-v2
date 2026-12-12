@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-12, Stage 417; a check of every entry on the runners is the branch's own gate)
+## 0.417.0 (2026-12-12, Stage 417; a check of every entry on the runners is the branch's own gate)
 
 - `docs/TDD_417_REMOTE_CHECK_IS_THE_GATE.md` (T-DEV; the user's approval). In two days the unfiltered remote checks
   ran 8 times for 26.2 runner-hours, 20.9 of them in runs that failed or were cancelled (one 853 runner-minutes). Each
