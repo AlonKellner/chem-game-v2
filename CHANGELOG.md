@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-12, Stage 427; volumes that mix)
+## 0.437.2 (2026-12-12, Stage 427; volumes that mix)
 
 - `docs/TDD_427_VOLUMES_THAT_MIX.md` (GAME_SPEC §10 "Volumes that mix"; T-SEP-5, R-SEP-2). A mixture's volume is its
   species' own volumes and its volume of mixing, the pressure's derivative of its excess Gibbs energy.
