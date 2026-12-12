@@ -3605,9 +3605,8 @@ bool Simulation::equalize(CellId cell, CellId up, EdgeId edge) {
 			}
 		}
 	};
-	// the giver's pressure less the taker's, had the share f run
-	const auto gap = [&](double f) {
-		share(f);
+	// the giver's pressure less the taker's, had the share last taken (`amounts`) run
+	const auto gap_of = [&]() {
 		CellState g = gives, t = takes;
 		for (const SpeciesAmount &x : amounts) {
 			g.amount[static_cast<size_t>(x.species.index)] -= x.amount.quanta;
@@ -3620,12 +3619,44 @@ bool Simulation::equalize(CellId cell, CellId up, EdgeId edge) {
 		return tg.defined && tt.defined ? tg.pressure - tt.pressure : -1.0;
 	};
 	double lo = 0.0, hi = 1.0;
-	if (gap(hi) >= 0.0) {
+	share(hi);
+	if (gap_of() >= 0.0) {
 		lo = hi;
 	} else {
-		for (int i = 0; i < 60; ++i) {
+		// (Stage 438) What runs is whole quanta, each a gas's amount times the share rounded down: never fewer as the
+		// share grows. So a share whose quanta are an end's has that end's gap, measured again by nothing; and once the
+		// two ends' quanta are one, every share between them runs those, and the halving is done. The same share as
+		// the sixty halvings found, quantum for quantum, at a few dozen pressures where it measured 120
+		std::vector<SpeciesAmount> at_lo, at_hi = amounts;
+		share(lo);
+		at_lo = amounts;
+		bool lo_measured = false; // (the empty share's gap is not taken for granted)
+		const auto same = [](const std::vector<SpeciesAmount> &x, const std::vector<SpeciesAmount> &y) {
+			if (x.size() != y.size()) {
+				return false;
+			}
+			for (size_t k = 0; k < x.size(); ++k) {
+				if (x[k].species != y[k].species || x[k].amount.quanta != y[k].amount.quanta) {
+					return false;
+				}
+			}
+			return true;
+		};
+		for (int i = 0; i < 60 && !same(at_lo, at_hi); ++i) {
 			const double middle = 0.5 * (lo + hi);
-			(gap(middle) >= 0.0 ? lo : hi) = middle;
+			share(middle);
+			if (same(amounts, at_hi)) {
+				hi = middle;
+			} else if (lo_measured && same(amounts, at_lo)) {
+				lo = middle;
+			} else if (gap_of() >= 0.0) {
+				lo = middle;
+				at_lo = amounts;
+				lo_measured = true;
+			} else {
+				hi = middle;
+				at_hi = amounts;
+			}
 		}
 	}
 	share(lo);
