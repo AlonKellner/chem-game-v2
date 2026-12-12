@@ -286,6 +286,8 @@ Record<Item> make_item_record() {
 	f.push_back(truth<Item>("retired", ITEM(retired)).since(61));
 	f.push_back(whole<Item>("landed", ITEM(landed)).since(47));
 	f.push_back(whole<Item>("stands_in", ITEM(stands_in)).since(71));
+	// (Stage 423, GAME_SPEC §13 rack) what holds it and at which place: a lab with nothing held saves as before
+	f.push_back(tuple<Item>("held", { whole<Item>("by", ITEM(held_by)), whole<Item>("at", ITEM(held_at)) }).when([](const Item &x) { return x.held_by >= 0; }).since(423));
 	f.push_back(rings());
 	f.push_back(bypass());
 	f.push_back(truth<Item>("nucleating", ITEM(floor_nucleating)).when([](const Item &x) { return !x.rings.empty() && x.floor_nucleating; }).since(53));
@@ -653,6 +655,7 @@ Record<SavedCell> make_cell_record() {
 	}
 	f.push_back(derived<C>({ "meta.room" }, "the room's pressure, set by the world for every cell from the bench's (Stage 101)"));
 	f.push_back(derived<C>({ "meta.stirring", "meta.landing" }, "a stirrer's power and a stream's landing: set before each step by whoever acts (Stage 49, 51)"));
+	f.push_back(derived<C>({ "meta.field", "meta.field_gradient" }, "a column's field (its acceleration and its rise with depth): set before each step by whoever holds the vessel, standard gravity until set (Stage 420)"));
 	f.push_back(derived<C>({ "meta.brim" }, "what a vessel's liquid may stand over its brim: set by the lab before each step from the liquid it holds (Stage 264)"));
 	f.push_back(derived<C>({ "meta.sealed" }, "kept by the world from its edges (V3, Stage 28)"));
 	f.push_back(derived<C>({ "meta.height" }, "a floor's height, set by the lab from where its vessel stands (Stage 94)"));

@@ -22,7 +22,7 @@ namespace lab::bubbles {
 
 namespace {
 
-constexpr double G = 9.80665; // m/s^2
+constexpr double G = chem::STANDARD_GRAVITY; // m/s^2 (Stage 420: one constant)
 constexpr double PI = 3.14159265358979323846;
 constexpr double KELVIN = 273.15;
 

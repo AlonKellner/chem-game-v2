@@ -223,15 +223,21 @@ auto Ui::Impl::paint_flat(bool only_rays) -> void {
 					}
 					const float past = x + 1 < GRID_X ? (col(x, z) - most / 6.0f) / std::max(col(x, z) - col(x + 1, z), 1e-12f) : 0.5f;
 					const float cell = (static_cast<float>(x) + 0.5f + std::clamp(past, 0.0f, 1.0f)) / GRID_X;
-					const float reach = std::max(cloud ? 2.0f * cell - 1.0f : cell, 0.0f) * body.w * 0.5f;
 					const float u = (static_cast<float>(z) + 0.5f) / GRID_Z;
+					// (Stage 382: a cloud's rows the wider the higher)
+					const float row = cloud && body.field_foot < 1.0 ? static_cast<float>(body.field_foot + (1.0 - body.field_foot) * u * u) : 1.0f;
+					const float reach = std::max(cloud ? 2.0f * cell - 1.0f : cell, 0.0f) * body.w * 0.5f * row;
 					const float y = body.y + body.h - (cloud ? u * u : u) * body.h;
 					right.insert(right.end(), { body.x + body.w * 0.5f + reach, y });
 					left.insert(left.begin(), { body.x + body.w * 0.5f - reach, y });
 				}
 				right.insert(right.end(), left.begin(), left.end());
-				// (a cloud: a pale haze, the fog's white half seen through)
-				poly(right, cloud ? 0xeef2f670u : light_code(body.light != nullptr ? body.light : body.thermal, body.glow_add, body.field_channel == MANTLE ? 0xa0u : 0xffu));
+				// (a cloud: a pale haze, the fog's white half seen through; Stage 382: a coloured gas's, what half its most
+				// column takes)
+				const bool tinted = cloud && body.field_absorb != nullptr && body.field_absorb->size() >= static_cast<size_t>(ROW);
+				poly(right, tinted ? through_code(body.field_absorb->data(), 0.5 * most * body.field_scale, 0xc0u)
+						   : cloud ? 0xeef2f670u
+								   : light_code(body.light != nullptr ? body.light : body.thermal, body.glow_add, body.field_channel == MANTLE ? 0xa0u : 0xffu));
 				break;
 			}
 			poly({ body.x, body.y + body.h, body.x + body.w, body.y + body.h, body.x + body.w / 2, body.y }, light_code(body.light));
@@ -319,6 +325,10 @@ auto Ui::Impl::paint_flat(bool only_rays) -> void {
 			} else if (liquid_top > solid_top) {
 				const float *row = row_of(set, LIQUID_ROW);
 				inside(solid_top, liquid_top, row != nullptr ? through_code(row, chord, 0xe0) : 0xc8dcf0a0);
+			}
+			// (Stage 382) the gas over its contents, where it takes any light (iodine's violet)
+			if (const float *gas = row_of(set, GAS_ROW); gas != nullptr && *std::max_element(gas, gas + ROW) > 1e-4f && g->height > liquid_top) {
+				inside(liquid_top, g->height, through_code(gas, 2.0 * g->radius_inside(std::clamp(0.5 * (liquid_top + g->height), g->floor, g->height)), 0xe0));
 			}
 			// its surface: a line, so a clear liquid reads as one
 			const double surface = liquid_top; // (Stage 261: layered too; the top band's top is no end)

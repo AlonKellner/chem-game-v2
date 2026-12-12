@@ -62,14 +62,16 @@ enum class Knob : uint8_t {
 	ReadingTolerance = 35, // I1d: every mark and scale true
 	ReadingWavelength = 36, // I1e: a spectrophotometer at its wavelength set
 	ReadingHand = 37, // I1f: a hand's aim exact
+	// (Stage 413) the model's: liquids incompressible (a thousandth of their compressibility)
+	VolumeCompressibility = 38, // V2
 };
-inline constexpr size_t KNOBS = 38;
+inline constexpr size_t KNOBS = 39;
 inline constexpr const char *KNOB_IDS[KNOBS] = { "loss.room", "stir.heat", "exchange.diffusion", "exchange.buoyancy", "pump.efficiency", "safety.burst",
 	"kinetics.transport", "kinetics.nucleation", "kinetics.secondary", "kinetics.bubbling", "mixing.column", "mixing.diffusion", "mixing.jet",
 	"mixing.settling", "mixing.sides", "wall.capacity", "wall.conduction", "wall.film", "boil.floor", "reaction.heat", "probe.capacity",
 	"burner.losses", "burner.exhaust", "activity.electrolyte", "activity.liquids", "activity.born", "volume.expansion", "surface.capillarity", "kinetics.instant",
 	"kinetics.salt_effect", "piston.losses", "conductivity.onsager", "reading.error", "reading.resolution", "reading.lag", "reading.tolerance", "reading.wavelength",
-	"reading.hand" };
+	"reading.hand", "volume.compressibility" };
 inline constexpr const char *id_of(Knob k) { return KNOB_IDS[static_cast<size_t>(k)]; }
 
 // one entry of the catalogue

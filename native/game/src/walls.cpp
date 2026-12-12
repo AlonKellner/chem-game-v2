@@ -17,7 +17,7 @@ namespace lab::walls {
 namespace {
 
 constexpr double PI = 3.14159265358979323846;
-constexpr double GRAVITY = 9.80665; // m/s^2, standard
+constexpr double GRAVITY = chem::STANDARD_GRAVITY; // m/s^2, standard (Stage 420: one constant)
 constexpr int SAMPLES = 16; // a ring's integrals, at the middles of as many slices
 
 constexpr double SIGMA = 5.670374419e-8; // W/m^2 K^4, Stefan and Boltzmann's (CODATA 2018, exact from h, c, k)
@@ -273,7 +273,7 @@ double exchange_flow(double width_m, double depth_m, double rho_below, double rh
 	if (!(width_m > 0.0) || !(rho_above > rho_below) || !(rho_below > 0.0)) {
 		return 0.0;
 	}
-	constexpr double G = 9.80665;
+	constexpr double G = chem::STANDARD_GRAVITY;
 	const double reduced = G * (rho_above - rho_below) / (0.5 * (rho_above + rho_below));
 	return exchange_fr(depth_m / width_m) * width_m * width_m * std::sqrt(reduced * width_m);
 }
@@ -285,7 +285,7 @@ double exchange_left(double net_m3_s, double width_m, double rho_below, double r
 	if (!(width_m > 0.0) || !(rho_above > rho_below) || !(rho_below > 0.0)) {
 		return 0.0;
 	}
-	constexpr double G = 9.80665, CD = 0.61, CS = 0.754;
+	constexpr double G = chem::STANDARD_GRAVITY, CD = 0.61, CS = 0.754;
 	const double flood = CD * CS * std::sqrt(G * (rho_above - rho_below) * chem::portable::pow(width_m, 5.0) / rho_below);
 	const double share = net_m3_s / flood;
 	return share >= 1.0 ? 0.0 : 1.0 - share * share;

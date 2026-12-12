@@ -225,6 +225,25 @@
 			"error": "A pure steam plume's cloud some 0.63 of its measured length; over a burning burner none, where a real beaker shows wisps at its rim before the burner's gas mixes in; a burner shut clears its hot gas at once; a hot but not boiling vessel shows no steam where a real one shows faint wisps; steam drawn white over a dark ground and faint over a light one, without the bright rim real backlit steam has"
 		},
 		{
+			"id": "iodine_sublimes",
+			"about": "model",
+			"touches": [
+				"species:iodine",
+				"species:iodine_vapour"
+			],
+			"text": "Iodine (Stage 382): its crystals and its vapour ideal, each with a constant heat capacity (NIST-JANAF's at 25 C); the crystals equal spheres giving their vapour as it diffuses from each through still air (Maxwell's law), their surface's own step with a sticking coefficient of one; the cell's gas one mixture, as rich at the crystals as at the mouth; a cell one temperature, so crystals come back only where the whole cell cools; no liquid iodine and no iodine in water",
+			"error": "Its vapour pressure within 0.5 % of JANAF's from 25 to 77 C and 3 % of the triple point's 12.07 kPa; real crystals, flat and clumped, a share slower or faster than spheres of their mass, and stirred or warm air faster than still; no deposit on a cold flask over warm crystals (the demonstration's); crystals heated past 113.6 C stay crystals; crystals in water neither dissolve (0.33 g/L) nor give the water a colour"
+		},
+		{
+			"id": "coloured_gas_drawn",
+			"about": "picture",
+			"touches": [
+				"species:iodine_vapour"
+			],
+			"text": "A gas's colour (Stage 382): a vessel's headspace drawn uniform, the cell's gas at its mean; what a mouth sends out a tracer on Stage 369's plume, its rise counting the mouth's buoyant exchange whole; a heavy gas's tint weighed by the square of the plume's net buoyancy over its gross, and none drawn where the plume would sink; a vapour cooled on its mixing line stays a vapour",
+			"error": "An open beaker's headspace drawn as dark at its mouth as over its crystals; a plume that barely rises shown fainter than its mouth's gas, and one that sinks not at all, where real iodine vapour pours down a vessel's side; no smoke of fine crystals where the plume cools past saturation"
+		},
+		{
 			"id": "bubbles_drawn",
 			"about": "picture",
 			"touches": [
@@ -781,10 +800,20 @@
 			"id": "no_test_tube",
 			"about": "model",
 			"touches": [
-				"glassware:test_tube"
+				"glassware:test_tube",
+				"glassware:centrifuge_tube"
 			],
-			"text": "No test-tube rack (Stage 85)",
-			"error": "Test tubes stand on the bench's squares by themselves"
+			"text": "A tube stands on the bench's squares by itself (Stage 85); a rack holds one where it is loaded (Stage 423)",
+			"error": "A round- or cone-floored tube stands upright on the bench out of a rack, where a real one falls over"
+		},
+		{
+			"id": "rack_carries_no_heat",
+			"about": "model",
+			"touches": [
+				"kind:rack"
+			],
+			"text": "A rack (Stage 423) carries no heat and holds no matter: what it holds stands on the bench, its foot plate not under it",
+			"error": "A hot tube in a steel rack loses a little more heat by its wires than standing alone; its foot stands some millimetres over the bench"
 		},
 		{
 			"id": "display_exposure_display",
