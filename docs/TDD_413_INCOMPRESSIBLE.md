@@ -11,7 +11,7 @@ ideal volumes presets gain V2, so each experiment's shares are measured again.
 | 413.1 | Why nought failed, and why a thousandth alone fails too: C_v | Done |
 | 413.2 | The core: `IdealParts::compressibility` a thousandth of each row (`IDEAL_COMPRESSIBILITY`), every density at 25 C with it | Done |
 | 413.3 | The lab: `volume.compressibility` (V2) back in the catalogue, at its end; the presets | Done |
-| 413.4 | Shares measured again on the runners; the user's look | |
+| 413.4 | Shares measured again on the runners (every experiment but iodine, new on main); the user's look: signed off 2026-12-12 | Done |
 
 ## 1. Why V2 waited
 
@@ -59,4 +59,8 @@ catalogue, the model's, warns, in both presets.
 
 ## Open
 
+- Twelve experiments' golden records moved on main (Stage 382's iodine and others) while their shares were measured
+  on this branch's code: bell_jar, carbonate_curve, combustion_ideal, freezing_point, gravimetric, iodine_clock, seed,
+  sulfate, titration, titration_curve, vapour, vinegar are named in `bench/verify/shares_pending.txt`, measured again
+  on main after the land (Stage 416); iodine's shares (Stage 382's) have no V2 yet.
 - I1g (repeatability) with T-TOOL-1; otherwise T-KNOB-2 is done.
