@@ -98,5 +98,6 @@ compiles this tree's source, then main's; a machine at a load of 6 to 7.
   to read: `pass_compile.py --table BEAMS_GROUPS` and `--table SCREEN` on this source.
 - **Main's `make screenshots` fails O4** (12-12, at 76535230): from `3_pour_panel` on, 1 to 6 pixels of the flask
   over the burner visibly off the truth, the worst 9 to 12 on the eye metric (around (700-780, 520-670)); this stage's
-  pictures are the same. Not this stage's; which land brought it is not yet known (the screenshots are a GPU check,
-  not CI's).
+  pictures are the same. Not this stage's: it fails so already at 73e28e6b (Stage 407's land; Stage 316's baseline), and with
+  431's heap hold off it is the same to the pixel (FPS). Which land brought it is not yet known (the screenshots are
+  a GPU check, not CI's).
