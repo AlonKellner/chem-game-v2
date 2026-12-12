@@ -28,7 +28,7 @@ constexpr double GW[4] = { 0.3478548451374538, 0.6521451548625461, 0.65214515486
 // an inclination under this is none: the surface is level to its edge
 constexpr double LEVEL = 1e-9;
 
-constexpr double G = 9.80665; // m/s^2
+constexpr double G = chem::STANDARD_GRAVITY; // m/s^2 (Stage 420: one constant)
 
 // each liquid's advancing angle with dry glass, as its cosine, by its species' name
 const std::map<std::string, double, std::less<>> &dry() {

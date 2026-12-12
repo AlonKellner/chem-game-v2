@@ -1981,7 +1981,7 @@ Violations check_Z1(const SpeciesTable &, const StepTrace &trace) {
 	if (trace.meta.size() != trace.after.cells.size()) {
 		return out;
 	}
-	constexpr double GRAVITY = 9.80665;
+	constexpr double GRAVITY = STANDARD_GRAVITY; // (Stage 420: what joins vessels)
 	// what each cell took from gravity along its edge, against its crossings' weights
 	std::vector<int64_t> along(trace.meta.size(), 0), owed(trace.meta.size(), 0);
 	std::vector<int> rows(trace.meta.size(), 0);
