@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-12, Stage 430; the cold compile cut again)
+## 0.430.0 (2026-12-12, Stage 430; the cold compile cut again)
 
 - `docs/TDD_430_RELAY_PASS.md` (GAME_SPEC §12.3, §12.7). The lab is as it was: every digest, record and session.
   What changes is how long the GPU's passes take to compile cold.
