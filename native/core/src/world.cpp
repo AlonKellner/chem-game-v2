@@ -1708,8 +1708,8 @@ CellId World::add_cell(const std::string &name, const CellMeta &meta, Refusal *w
 		}
 		return CellId{};
 	};
-	if (stepping()) {
-		return refuse(Refusal::MidStep);
+	if (stepping() && !(between_ && meta.reservoir)) {
+		return refuse(Refusal::MidStep); // ((Stage 426) but an empty reservoir between steps: it changes no total)
 	}
 	if (meta.layer || meta.retired || meta.frozen || (meta.rigid && !(meta.volume > 0.0))) {
 		return refuse(Refusal::BadValue); // (a layer grows under its column; a rigid cell has a volume)
@@ -2518,6 +2518,23 @@ void World::weigh(CellId cell) {
 	if (gravity_edge(cell).index < 0) {
 		connect(gravity, cell, PHASES_NONE);
 	}
+}
+
+void World::weigh_columns() {
+	if (weighed_version_ == topology_version_) {
+		return;
+	}
+	// (between steps, a command's transfers perhaps already in the step's ledger, as `add_layer_under`: an empty
+	// reservoir and an edge change no total, and the step's trace starts with them)
+	between_ = true;
+	for (size_t c = 0; c < meta_.size(); ++c) {
+		const CellMeta &m = meta_[c];
+		if (!m.reservoir && !m.frozen && !m.retired && (m.layer || m.column_volume > 0.0)) {
+			weigh(CellId{ static_cast<int32_t>(c) });
+		}
+	}
+	between_ = false;
+	weighed_version_ = topology_version_;
 }
 
 CellId World::surface_cell() const {

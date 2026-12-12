@@ -196,3 +196,59 @@ TEST_CASE("brim: a column's top holds its column's volume and its brim; L1 holds
 	last.meta[static_cast<size_t>(top.index)].brim = 5e-6;
 	CHECK(!check_L1(w.species(), last).empty());
 }
+
+TEST_CASE("brim: a warm solution far past its vessel (a plunger pushed home) spills to its volume, read again at the temperature the spill leaves: V2 held (Stage 411)") {
+	// (Stage 411) a syringe's 2.8 mL of warm carbonated water pushed home to 0.57 mL: its ions some thousand quanta, each
+	// rounded, the spill's excess heat was not its share's and moved the rest's temperature by some 3e-7 K, its water
+	// grown by it past the volume by 3.6e-11 (V2); here the same spill by a brim lowered to nothing from under a
+	// solution several times the vessel's volume (without the second reading: V2 at 70 C, three times)
+	constexpr double SYRINGE = 0.5732e-6; // m^3 (a syringe fully in: its dead volume)
+	for (const double kelvin : { 329.175, 343.15, 353.15 }) {
+	for (const double times : { 2.0, 3.0, 4.86, 6.0, 10.0 }) {
+		CAPTURE(kelvin);
+		CAPTURE(times);
+		World::Builder b(builtin_species());
+		const CellId syringe = b.add_rigid_cell("syringe", SYRINGE);
+		const CellId jug = b.add_cell("jug");
+		const CellId tray = b.add_cell("tray");
+		const SpeciesDef &water = builtin_species().species(builtin::water);
+		const Amount water_q = mol(times * SYRINGE * 0.99 / water.molar_volume);
+		const auto share = [&](double of) { return static_cast<int64_t>(static_cast<double>(water_q.quanta) * of); };
+		const int64_t bicarbonate = share(3.05e-8), hydroxide = share(7.3e-10); // (neutral: H+ their sum)
+		b.set_amount(jug, builtin::water, water_q)
+		    .set_amount(jug, builtin::carbon_dioxide_aq, Amount{ share(1.12e-7) })
+		    .set_amount(jug, builtin::bicarbonate_ion, Amount{ bicarbonate })
+		    .set_amount(jug, builtin::hydroxide_ion, Amount{ hydroxide })
+		    .set_amount(jug, builtin::hydrogen_ion, Amount{ bicarbonate + hydroxide })
+		    .set_temperature(jug, kelvin);
+		b.set_amount(syringe, builtin::nitrogen, mol(1e-6)).set_temperature(syringe, kelvin);
+		b.set_amount(tray, builtin::nitrogen, mol(1.0)).set_temperature(tray, 298.15);
+		b.add_edge(syringe, tray, PHASES_GAS);
+		b.set_spill(tray);
+		std::string why;
+		auto built = b.build(&why);
+		REQUIRE_MESSAGE(built.has_value(), why);
+		Simulation sim(std::move(*built), {});
+		World &w = sim.world();
+		EdgeId pour;
+		REQUIRE(w.connect_drain(jug, syringe, &pour) == Refusal::None);
+		REQUIRE(w.set_drain(pour, 1e-3, 1.0) == Refusal::None);
+		REQUIRE(w.set_brim(syringe, times * SYRINGE) == Refusal::None);
+		const auto steps = [&](int n) {
+			for (int i = 0; i < n; ++i) {
+				const StepTrace trace = sim.step();
+				const Violations v = check_all(w.species(), trace, sim.equilibria());
+				REQUIRE_MESSAGE(v.empty(), "step " << i << ": " << v[0]);
+			}
+		};
+		steps(20);
+		REQUIRE(w.snapshot_cell(jug).amount[static_cast<size_t>(builtin::water.index)] == 0);
+		REQUIRE(w.set_brim(syringe, 0.0) == Refusal::None);
+		steps(1);
+		const Thermal at = thermal_state(w.species(), w.snapshot_cell(syringe), &w.meta(syringe));
+		const Fill fill = fill_of(w.species(), w.snapshot_cell(syringe), at.temperature, &w.open_meta());
+		CHECK(fill.condensed <= SYRINGE);
+		CHECK(fill.condensed > SYRINGE * (1.0 - 1e-9));
+	}
+	}
+}

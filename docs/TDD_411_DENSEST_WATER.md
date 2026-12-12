@@ -88,6 +88,27 @@ again on the runners.
   layer's cusp (Stage 411)": 3 g of water at 60 °C in a test tube stood in ice water, two labs 1e-9 K apart, 300 s.
   Without the rule its rings parted by 2.4e-5 K; with it, by 8e-9 K.
 
+`native/tests/test_brim.cpp`:
+
+- "brim: a warm solution far past its vessel (a plunger pushed home) spills to its volume, read again at the
+  temperature the spill leaves: V2 held (Stage 411)": 0.57 mL under carbonated water 2 to 10 times its volume at 56,
+  70 and 80 °C, its brim lowered to nothing. Without the second reading, V2 at 70 °C, three times.
+
+### The train's failure
+
+411's first train failed `lab_tests.syringe_lab.12`: in charles's random hands (seed 13) at step 789 V2 fired. The
+rule changed the trajectory, and the kernel edge it reached is older than 411. An open syringe of 2.8 mL of warm
+carbonated water (56 °C) was pushed home to its 0.57 mL dead volume in one step.
+
+- The overflow spills to a ten-billionth under the volume, at the cell's temperature (Stage 65).
+- The spill takes a share of the solution, each solute rounded to whole quanta. Its ions were some thousand quanta, so
+  the parcel's composition, and the excess heat it carries, were not quite the share's.
+- The rest's temperature moved 2.9e-7 K, and its water, grown by it, stood 3.6e-11 past the volume.
+
+Now the overflow reads the cell again at the temperature its spill leaves, and spills again while the cell is over (at
+most three rounds). A cell under its volume after the first spill is read once more and left bit for bit: the
+sessions are unchanged.
+
 ## 5. Phases
 
 | Phase | What | State |
@@ -97,6 +118,7 @@ again on the runners.
 | P3 | Golden records (approved), alum's pace parts, freezing_point's shares; the sessions unchanged | done |
 | P4 | The chaos probe again: alum 0.075, ammine 0.03 resolutions | done |
 | P5 | Docs: GAME_SPEC §6, CHANGELOG, ARCHITECTURE | done |
+| P6 | The train's failure (syringe V2): the overflow read again at the temperature its spill leaves | done |
 
 ## 6. Open
 

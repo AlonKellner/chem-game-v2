@@ -1,6 +1,29 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-10, Stage 411; a liquid's layer at a wall is driven by its density's whole span)
+## 0.426.0 (2026-12-12, Stage 426; a column's potential energy in the ledger)
+
+- `docs/TDD_426_COLUMN_WEIGHT.md` (T-SEP-7; the user's approval). A column's potential energy is in the ledger
+  (GAME_SPEC §6 "Its weight"): taken as its process begins and again before it is sized, the difference crossing
+  gravity's edges, shared by heat capacity among the cells whose matter changed. A solid sinking through water warms
+  it by its weight times its fall (3.98 g of copper oxide through 75 mL: 857.7 µJ, to a hundredth of a microjoule of
+  m g Δh); a stir mixing a stratified column pays the potential energy it raises out of the liquid's heat (19.98 µJ
+  of Linden's 20); a field scales it (Stage 420). Every column's top and layer has gravity's edge (`World::weigh_columns`).
+  Z1 holds each column's row. §20: `no_gravitational_energy` keeps a pour's fall only, `stirring_column_mixing` its
+  unbooked joules gone, `column_weight_between` new. Digests move: 24 experiments' golden records re-made, every reading within its
+  resolution (the most 0.76 of it); a step some 1 % dearer.
+
+## 0.424.4 (2026-12-12, Stage 422; a body's tags leave out the long-wave rows nothing reads)
+
+- `docs/TDD_422_LONG_WAVE_UNREAD.md` (GAME_SPEC §19, §12.2, §12.4; R-GPU-5, T-GPU-5). Ammine's waiting traced again
+  every pixel that looked through three flasks whose long-wave rows drift at every step (what their liquid holds), rows
+  read only by the debug infrared view and a thermal camera's display. Where neither is in the scene, a body's
+  signature and its light's tag leave them out (`long_wave_seen`); with either, as before. Ammine's waiting reads
+  234.5 → 123.7 sampled pixels a frame, activity series' 37.8 → 20.8; on the GPU (governed, turn about) ammine's
+  waiting 10.7 → 10.3 ms, activity series' 8.0 → 7.9. `chem_tool study retrace` counts every pass's corrections (none
+  since Stage 407 put them in the lean pass). Measured and not taken: a tolerance on the light's tag (its most, no
+  rows at all: ammine's waiting unmoved; the governor spends it). No record moves.
+
+## 0.424.3 (2026-12-10, Stage 411; a liquid's layer at a wall is driven by its density's whole span)
 
 - `docs/TDD_411_DENSEST_WATER.md` (GAME_SPEC §6; TDD 404's Open, the lab's sensitivity to its last bits).
   - **The cause.** Not the beaker's mouth. A ring of alum's beaker stood over its warm gas and under the ice bath's
@@ -18,6 +41,10 @@
     records were made again with the user's approval. Six moved beyond resolution, the ice baths keeping more ice: alum
     154, ammine 115, freezing_point 7.1, thermometer 5, freezing_ideal 4.1, charles 3.9. Every report stays within 0.2
     of a resolution. bell_jar, heating_curve and torricelli moved within. freezing_point's shares were measured again.
+  - **The train's failure.** An open syringe's warm water pushed home in one step (charles's random hands, V2). The
+    overflow's spill, its solutes rounded to whole quanta, moved the rest's temperature by 2.9e-7 K, and its water stood
+    3.6e-11 past the volume. The overflow now reads the cell again at the temperature its spill leaves and spills again
+    while it is over (`test_brim.cpp`). The sessions are unchanged.
 
 ## 0.424.2 (2026-12-12, Stage 423; a rack holds tubes, and centrifuge tubes)
 
