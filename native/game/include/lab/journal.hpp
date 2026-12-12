@@ -79,6 +79,7 @@ private:
 	bool open_run_ = false;
 	int64_t digest_every_ = 0, digested_at_ = -1; // (the lab's clock at the last digest written; -1: none)
 	int64_t run_ticks_ = 0, run_longest_ = 0;
+	std::vector<Watch> run_until_; // (Stage 404) what the run held open watches for
 	// (Stage 200) frames held open: a length, how many of it, the ticks a cut one ran (-1: not cut), and so on
 	std::vector<double> frames_;
 	// (Stage 205) the procedure, and the command about to run: its clock and its vessels as they were

@@ -29,4 +29,14 @@ struct Comparison {
 	bool operator==(const Comparison &) const = default;
 };
 
+// (Stage 404) what a run watches for: a quantity's comparison with a value (above, below, at least, at most). A run
+// given some stops at the end of the step after which all of them hold, having not all held before it, and cuts its
+// steps to land on that step: a wait ends where what it waits for is met, not a step or a second past it.
+struct Watch {
+	Quantity quantity;
+	Comparison comparison;
+
+	bool operator==(const Watch &) const = default;
+};
+
 } // namespace lab
