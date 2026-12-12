@@ -2,6 +2,7 @@
 #include "lab/flocs.hpp"
 
 #include "chem/math.hpp"
+#include "chem/quantity.hpp"
 #include "lab/flocs_data.hpp"
 #include "nlohmann/json.hpp"
 
@@ -14,7 +15,7 @@ namespace lab::flocs {
 namespace pm = chem::portable;
 
 namespace {
-constexpr double GRAVITY = 9.80665; // m/s^2, standard
+constexpr double GRAVITY = chem::STANDARD_GRAVITY; // m/s^2 (Stage 420: one constant; a column's field once its law reads it)
 constexpr double BOLTZMANN = 1.380649e-23; // J/K (SI, exact)
 constexpr double PI = 3.14159265358979323846;
 } // namespace
