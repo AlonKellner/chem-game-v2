@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-09, Stage 352; the cold compile cut)
+## Unreleased (2026-12-12, Stage 352; the cold compile cut)
 
 - `docs/TDD_352_COLD_COMPILE.md` (GAME_SPEC §12.3 O37, §12.7). The lab is as it was: every digest, record and
   session. What changes is how long the GPU's passes take to compile cold.
@@ -12,6 +12,10 @@
   - **O37 holds the frames the GPU reads** (no correction in place) to the frames with every correction traced,
     through the pour play; a sensor's display traces none, and is what it was, bit for bit.
   - `LAB_APART` (parts apart off) is retired.
+  - **Four passes compile side by side, the two full beams' passes first** with the screen's (two at a time before,
+    the full ones late). Against main's source on 12-12: **424 → 167 s** on the clock, every pass compiled cold (two
+    at a time with this source: 212 s).
+
 ## 0.424.2 (2026-12-12, Stage 423; a rack holds tubes, and centrifuge tubes)
 
 - `docs/TDD_423_HOLDERS.md` (GAME_SPEC §13; T-SEP-2, R-SEP-4). A test-tube rack holds vessels at its six places, the

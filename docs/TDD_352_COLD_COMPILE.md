@@ -95,6 +95,31 @@ Again an hour later, with another session's GPU timing run beside it: Stage 349 
   CORRECT before BEAMS). Grouped bodies need BEAMS_GROUPS and CORRECT_GROUPS, the last to finish. Until then Stage
   349 draws them flat.
 
+### Against main, and four side by side (12-12, `make compile-cost BASE=origin/main`)
+
+Merged with main (Stages 353 to 426: Stage 407's lean passes put their parts apart too), measured again against
+main's source on the same machine one after the other, then with the compile order changed (below). The passes'
+size against main's: BEAMS 1,702,833 → 1,205,870 written out (−29 %), BEAMS_GROUPS 2,144,658 → 1,426,783 (−33 %).
+
+| Pass | main, two side by side | Stage 352, two | Stage 352, four, the full ones first |
+|---|---|---|---|
+| BEAMS_GROUPS | 349.6 s | 132.4 s | 167.2 s |
+| BEAMS | 293.7 s | 134.6 s | 140.7 s |
+| SCREEN | 32.6 s | 29.9 s | 42.2 s |
+| CORRECT_GROUPS | 22.4 s | 29.7 s | 26.9 s |
+| CORRECT | 24.2 s | 16.1 s | 22.0 s |
+| The other eight | 28.2 s | 33.7 s | 37.8 s |
+| **Summed** | **751 s** | **376 s** | **437 s** |
+| **All 13, on the clock** | **424 s** | **212 s** | **167 s** |
+
+- **The order.** On two threads the two full passes, seven tenths of the summed seconds, ran one after the other:
+  BEAMS_GROUPS began only once BEAMS's thread was free. Now four compile side by side (`LAB_COMPILE_THREADS`, 2
+  before), and the order is SCREEN, BEAMS, BEAMS_GROUPS, then the small ones. The screen's pass is still first, and
+  the parts' passes the full ones wait for (CORRECT, FINISH) are done long before them on the other threads. A
+  schedule from the two-thread seconds gave 165 s, as measured. Each pass takes a little longer beside three others
+  (the screen's 30 → 42 s); the whole is a fifth shorter.
+- **Against main: 2.5 times faster.** Neither machine was quiet (other sessions' builds; Stage 316's game window open).
+
 ### The CPU's frames (`make pass-ab BASE=stage-349`)
 
 The same bits against stage-349's shader: 228 marks of 13 plays, in double and in single precision. The CPU's
@@ -107,7 +132,7 @@ the in-place path is untouched; O37 holds the apart path (§6).
 |---|---|---|
 | 352.1 | `CORRECTIONS_IN_PLACE`; the full passes compiled without it; a beam kept now read apart; `rays_built` waits for the parts passes; the compile order; `LAB_APART` retired; the budgets | built |
 | 352.2 | The CPU's frames read as the GPU's (`parts_frames`); O37 over the pour play; a display's test | built |
-| 352.3 | The cold compile measured against 349's source | built |
+| 352.3 | The cold compile measured against 349's source; main merged, measured against main's; four side by side, the full passes first | built |
 | 352.4 | The user's look | |
 
 ## 6. Tests
@@ -126,5 +151,6 @@ the in-place path is untouched; O37 holds the apart path (§6).
 - **A part past the list's room has no correction.** It is not counted, so its pixel asks again. A bench that filled
   the list every frame would settle such a pixel off its truth. A count of the list's overflows on the GPU
   (`LAB_COUNT`) would say whether any play reaches it.
-- **What is left of the cold compile** is BEAMS_GROUPS and BEAMS, each about a minute. Next by TDD 259 §4's stubs:
-  `trace_body` and `ray_met`, the tracer inside bodies.
+- **What is left of the cold compile** is BEAMS_GROUPS and BEAMS, each two to three minutes on a loaded machine,
+  side by side. Next by TDD 259 §4's stubs: `trace_body` and `ray_met`, the tracer inside bodies, measured again on
+  this source (`make compile-cost STUB=`).

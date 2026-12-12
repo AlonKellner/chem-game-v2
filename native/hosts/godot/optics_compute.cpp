@@ -990,14 +990,17 @@ bool OpticsCompute::open(const godot::String &pixel_source, godot::String &why, 
 	// frame runs once they are), then the corners' and the beams' (Stage 201: the lean, then the full), then their
 	// groups' (a body standing in another; the longest); Godot compiles to SPIR-V and makes the pipeline outside its
 	// device's lock. (Measured cold under a load of 44: all at once, the screen's pass came at 20 s, not 5, and the
-	// whole took as long as one after another)
+	// whole took as long as one after another.) (Stage 352) Four at a time, the two full beams' passes (seven tenths of
+	// the whole's seconds, cold) begun with the screen's: one after another on two threads they were most of the wait,
+	// the small passes go on the other threads meanwhile (docs/TDD_352_COLD_COMPILE.md §4)
 	opened_at_ = clock_s();
 	const char *threads = std::getenv("LAB_COMPILE_THREADS");
-	const int n = std::clamp(threads != nullptr ? std::atoi(threads) : 2, 1, static_cast<int>(PASSES));
+	const int n = std::clamp(threads != nullptr ? std::atoi(threads) : 4, 1, static_cast<int>(PASSES));
 	for (int i = 0; i < n; ++i) {
 		compilers_.emplace_back([this] {
-			// (Stage 352: the parts' passes before the full ones, which wait for them)
-			static constexpr int ORDER[PASSES] = { SCREEN, RESAMPLE, METER, EXPOSE, CORNERS, BEAMS_LEAN, FINISH, CORRECT, BEAMS, CORNERS_GROUPS, BEAMS_GROUPS_LEAN, CORRECT_GROUPS, BEAMS_GROUPS };
+			// (Stage 352: the full beams' passes, the longest, begun first with the screen's; the parts' passes, which they
+			// wait for, long ready before them)
+			static constexpr int ORDER[PASSES] = { SCREEN, BEAMS, BEAMS_GROUPS, RESAMPLE, METER, EXPOSE, CORNERS, BEAMS_LEAN, FINISH, CORRECT, CORNERS_GROUPS, BEAMS_GROUPS_LEAN, CORRECT_GROUPS };
 			for (int k = next_pass_.fetch_add(1); k < PASSES; k = next_pass_.fetch_add(1)) {
 				compile(ORDER[k]);
 			}
