@@ -469,4 +469,12 @@ with tempfile.TemporaryDirectory() as home:
     finally:
         gate_cache.CACHE, gate_cache.COSTS = saved
 
+# (Stage 414) the local gates run the release tree's failed entries once more (GATE_RETRY=1 unless said), as CI's and
+# the train's do; the sanitizers' tree never (make asan-gate, its own target)
+gates_sh = open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "gates.sh")).read()
+release = [l for l in gates_sh.splitlines() if "gate_cache.py ctest native/build-core" in l]
+check("gates.sh: the release ctest retries by default", len(release) == 1 and 'GATE_RETRY="${GATE_RETRY:-1}"' in release[0])
+check("gates.sh: the sanitizers' gate is not given a retry",
+      not any("GATE_RETRY" in l for l in gates_sh.splitlines() if "asan" in l and not l.lstrip().startswith("#")))
+
 sys.exit(1 if failed else 0)

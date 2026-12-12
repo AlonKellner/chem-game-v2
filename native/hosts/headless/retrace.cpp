@@ -146,6 +146,8 @@ int retrace_study(int argc, char **argv) {
 	const int w = 1920 / step, h = 1080 / step;
 	lab::OpticsFrames frames(step / 2, step / 2, w, h, 16.0, step, true);
 	frames.split(true); // (the lean pass's step first, as the GPU's: O36)
+	frames.apart(true); // (Stage 407) its kept beams' parts put apart, by the lean pass too, as the GPU's
+	frames.fresh(true); // and each invocation begun with the source's globals as declared, as a GPU's
 	std::vector<lab::OpticsPixelWork> work;
 	frames.study(&work);
 	const size_t block = static_cast<size_t>(lab::optics_layout::SHAPE_BLOCK) * 4;
