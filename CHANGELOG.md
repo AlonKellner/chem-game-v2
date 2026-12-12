@@ -1,5 +1,16 @@
 # GAME_SPEC version history
 
+## 0.424.4 (2026-12-12, Stage 422; a body's tags leave out the long-wave rows nothing reads)
+
+- `docs/TDD_422_LONG_WAVE_UNREAD.md` (GAME_SPEC §19, §12.2, §12.4; R-GPU-5, T-GPU-5). Ammine's waiting traced again
+  every pixel that looked through three flasks whose long-wave rows drift at every step (what their liquid holds), rows
+  read only by the debug infrared view and a thermal camera's display. Where neither is in the scene, a body's
+  signature and its light's tag leave them out (`long_wave_seen`); with either, as before. Ammine's waiting reads
+  234.5 → 123.7 sampled pixels a frame, activity series' 37.8 → 20.8; on the GPU (governed, turn about) ammine's
+  waiting 10.7 → 10.3 ms, activity series' 8.0 → 7.9. `chem_tool study retrace` counts every pass's corrections (none
+  since Stage 407 put them in the lean pass). Measured and not taken: a tolerance on the light's tag (its most, no
+  rows at all: ammine's waiting unmoved; the governor spends it). No record moves.
+
 ## 0.424.3 (2026-12-10, Stage 411; a liquid's layer at a wall is driven by its density's whole span)
 
 - `docs/TDD_411_DENSEST_WATER.md` (GAME_SPEC §6; TDD 404's Open, the lab's sensitivity to its last bits).
