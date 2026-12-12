@@ -1,5 +1,16 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-12, Stage 422; a body's tags leave out the long-wave rows nothing reads)
+
+- `docs/TDD_422_LONG_WAVE_UNREAD.md` (GAME_SPEC §19, §12.2, §12.4; R-GPU-5, T-GPU-5). Ammine's waiting traced again
+  every pixel that looked through three flasks whose long-wave rows drift at every step (what their liquid holds), rows
+  read only by the debug infrared view and a thermal camera's display. Where neither is in the scene, a body's
+  signature and its light's tag leave them out (`long_wave_seen`); with either, as before. Ammine's waiting reads
+  234.5 → 123.7 sampled pixels a frame, activity series' 37.8 → 20.8; on the GPU (governed, turn about) ammine's
+  waiting 10.7 → 10.3 ms, activity series' 8.0 → 7.9. `chem_tool study retrace` counts every pass's corrections (none
+  since Stage 407 put them in the lean pass). Measured and not taken: a tolerance on the light's tag (its most, no
+  rows at all: ammine's waiting unmoved; the governor spends it). No record moves.
+
 ## 0.424.0 (2026-12-12, Stage 424; the train's self-test keeps to a land state of its own)
 
 - `docs/TDD_424_SELF_TEST_OWN_STATE.md` (T-DEV; the user's approval). `make land-status` showed "stage-1: on its way"

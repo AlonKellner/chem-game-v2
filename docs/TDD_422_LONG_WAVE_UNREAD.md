@@ -64,6 +64,10 @@ person's carrying and pouring, which this does not touch.)
   them in the infrared view" (Stage 422): ammine's census play to its waiting, 240 frames, played twice: where a body's
   block, its lie and its set's visible rows are as the frame before had them and its long-wave rows are not (236 of
   them), both its tags are kept; in the infrared view, neither is.
+- The pass's frames against the commit before (`make pass-ab BASE=HEAD~1 WHOLE=1 PICTURE=1`, 228 marks of 13 plays):
+  the nested play's marks from its settling on moved their bits (fewer restarts), no pixel over 1 on the eye metric;
+  the bench's infrared mark in single precision, which is not the same from one run to the next of one build (TDD 412
+  §7), 13 pixels over 1, none visible (the worst 4.4). Every other mark the same bits.
 
 ## 5. Records
 
@@ -71,7 +75,11 @@ No session's, experiment's or verification's record moves: what the lab does is 
 
 ## 6. Open
 
-- Ammine's full pass, body 5's: its visible rows move at every step by little (its solid's by at most 0.0075).
+- Ammine's full pass, body 5's: its visible rows move at every step by little (its solid's by at most 0.0075). Is a
+  tolerance worth it (a light's tag held while its rows stay within some share of those it was tagged at)? Its most:
+  the light's tag with no visible rows in it at all (a temporary `LAB_422_NOROWS=1`, not kept; the picture wrong), turn
+  about, two turns each (14:23 to 14:41): ammine's waiting 10.32, 10.25 → 10.11, 10.24 ms (median), 10.44, 10.56 →
+  10.20, 10.71 (mean). Nothing: the governor spends what the full pass leaves on the corrections. Not taken.
 
 ## 7. Phases
 
