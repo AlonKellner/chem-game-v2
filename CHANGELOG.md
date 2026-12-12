@@ -1,5 +1,14 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-12, Stage 443; main's sanitizer shard: the cold finger's coat sampled sparsely)
+
+- `docs/TDD_443_COAT_SPARSE.md`. The lab is as it was: every digest, record and session. Main's verification failed at
+  765352308: `lab_tests.things.4` (Stage 425's cold finger at a person's pace, its coat against the truth's rays) timed
+  out at 300 s under ASan. The truth was 55 of the case's 59 s in the release build. Under the sanitizers (`sparse()`,
+  `LAB_SPARSE=3`) it now compares every third of its pixels each way, at most a ninth as many, with half the rays
+  across, as the grating's case does: 4.5 s in the release build at that sparseness. The release ctest compares every
+  pixel as before.
+
 ## 0.437.1 (2026-12-12, Stage 436; the shading and a beam's reads written out once)
 
 - `docs/TDD_436_SHADE_ONCE.md` (GAME_SPEC §12.3). The lab is as it was: every digest, record and session. As in Stage
