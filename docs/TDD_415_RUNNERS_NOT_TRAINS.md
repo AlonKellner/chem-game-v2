@@ -104,7 +104,7 @@ A third waste was found on the way: a map that was never fetched.
   - a failed install names no packages;
   - a failed dpkg asks the mirror;
   - an image with every package installs nothing.
-- `tools/test_impact.py` (ctest `impact_self_test`): the fetch goes past two newer runs that hold no map to the
+- `tools/test_impact.py` (ctest `impact_keys`): the fetch goes past two newer runs that hold no map to the
   one that does, and with no run holding a map it fails, said.
 - **On GitHub's runners.** The branch's own commit gate is the first run with setup-linux's cache: its build job asks
   the mirror and keeps the files, and its shards install them with dpkg. The run is recorded in phase 415.2.
