@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-10, Stage 382; iodine sublimes, and a gas is seen by what it absorbs)
+## 0.421.3 (2026-12-10, Stage 382; iodine sublimes, and a gas is seen by what it absorbs)
 
 - `docs/TDD_382_IODINE.md`. A behaviour change only where iodine is; every digest moves all the same (a save lists every
   species of the table), the sessions made again by their readings, none of which moved.
