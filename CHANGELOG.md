@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-12, Stage 415; a runner's failure costs a job, not a train)
+## 0.415.0 (2026-12-12, Stage 415; a runner's failure costs a job, not a train)
 
 - `docs/TDD_415_RUNNERS_NOT_TRAINS.md` (T-DEV; the user's twofold target). In two days four trains of seven failed
   were lost to apt's mirror in a shard's setup. Each was made again, and every entry was run again: the failed jobs'
