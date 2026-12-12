@@ -121,6 +121,10 @@ auto Ui::Impl::drop(int index, float x, float y) -> void {
 		} else if (t.kind == "burner" && v.kind == "vessel" && v.liquid_ml > 0.0) {
 			// (Stage 82) a vessel of a solution onto a burner: a loop dipped in it, held in the flame (a lit one's)
 			act({ { "do", "flame_test" }, { "burner", t.id }, { "from", v.id } });
+		} else if (const KindDef *holder = kind_def(t.kind); holder != nullptr && holder->places > 0 && v.kind == "vessel" && t.place == "bench") {
+			// (Stage 423, GAME_SPEC §13 rack) a vessel onto a rack: stood in the place under it
+			const int col = static_cast<int>((x - BENCH.x) / square());
+			act({ { "do", "load" }, { holder->name, t.id }, { "item", v.id }, { "place", std::clamp(col - t.col + 1, 1, holder->places) } });
 		} else if (t.kind != "vessel") {
 			message = "\"" + t.id + "\" takes nothing";
 		} else if (v.kind == "balloon" || v.kind == "stopper" || v.condenser) {

@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.424.1 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.424.2 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -4591,6 +4591,27 @@ cabinet, unlimited). Items:
   - **Its models** (`data/instruments.json`, design): `top_loading`, 0.01 g to 620 g, linearity 0.02 g; and
     `analytical`, 0.1 mg to 220 g, linearity 0.2 mg.
   - It is in the report; its tare is saved, not digested. Off the bench its display is dark.
+- **rack** (Stage 423, T-SEP-2; `docs/TDD_423_HOLDERS.md`): a test-tube rack of stainless steel wire, an instrument
+  with no cell and no edge that **holds** vessels at its **places**: six, one square each, along its foot (its holes
+  `data/instruments.json`'s `rack`, design). It is the first kind that holds more than one thing (`KindDef::places`;
+  a centrifuge's rotor is the next, T-SEP-3).
+  - **Held.** `load {rack, item, place?}` stands a vessel in a place (the first free one, or the one named, from 1),
+    its foot on the bench under the rack's foot at that place's square, from the bench or straight from the cabinet.
+    A vessel goes in whose outside is no wider than the rack's hole; one joined, pouring, standing in or over
+    something, or with something under it, is refused with the reason, as a balance refuses it. `unload {rack,
+    place}` (or `item`) sets it beside the rack.
+  - **What holds it is where it stands.** A vessel is held exactly while it stands at its place (`Item::held_by`,
+    `Item::held_at`): placed elsewhere, stowed or trashed it lets go, after every command, as a viewer's
+    probe is let go (Stage 42). The rack moved (`place`, `move`) carries what it holds with it, every square checked as one move's;
+    stowed or trashed, it lets go of all it holds, which stand where they stood. A held vessel and its rack share
+    their squares; nothing else stands on them.
+  - It changes nothing in the world: it carries no heat (§20 `rack_carries_no_heat`), and what it holds stands on the
+    bench (its foot plate is not under it). It is in the report (each place and what it holds) and saved; its places
+    are digested (what holds what is the lab's state).
+- **Centrifuge tubes** (Stage 423, glassware `centrifuge_tube`): a conical tube of borosilicate glass with a screw cap
+  (sealed upright, as a bottle's is): 15 mL (PYREX 8082-15, 17 × 134 mm) and 50 mL (KIMAX 0553832C, 29 × 147 mm),
+  a cone from a round tip to its bore, graduated. On the bench it stands on its squares by itself, as a test tube does
+  (§20); in a rack it stands as one stands there.
 - **the tray:** the bench's own, under everything: where what overflows goes (§6).
 
 **Readings** (Stage 50). A bench's `readings` is `truth` (the default) or `instruments`, and its `seed` an
@@ -8024,7 +8045,8 @@ Full-model additions (§6): mechanical equilibrium at rest, booked work equals `
 | A flame test's drop is the burner's display state, not matter (Stage 82): its atoms' lines and their molecules' bands by a Boltzmann sum and calibrated shares, the partition function a ground level's g | The drop is not taken from the vessel (0.02 mL, under the hand's resolution); no self-absorption (a strong sodium flame's lines do not reverse); a chloride's own bands (CuCl's blue) and the continuum (potassium's lilac) are not modelled; a solid's grains on the loop are not taken (a solution only) |
 | A discharge lamp's lines are NIST's relative intensities, not a radiometric calibration; a lamp and a drying oven are burners (Stage 85) | A lamp's lines against each other as their sources saw them; no lamp lights the room (its light is seen where it is, as a flame's); an oven is a reservoir with a conductance to what stands in it, drawn as its shelf, not a box around it |
 | A filter crucible's suction is its frit's flow law, not a pressure in its flask; its wet cake's porosity one value (Stage 85) | The flask is not evacuated; the cake holds half its bulk of water, whatever its grains; a funnel's paper residue is still scraped dry as drained (Stage 59) |
-| No test-tube rack (Stage 85) | Test tubes stand on the bench's squares by themselves |
+| A tube stands on the bench's squares by itself (Stage 85); a rack holds one where it is loaded (Stage 423) | A round- or cone-floored tube stands upright on the bench out of a rack, where a real one falls over |
+| A rack (Stage 423) carries no heat and holds no matter: what it holds stands on the bench, its foot plate not under it | A hot tube in a steel rack loses a little more heat by its wires than standing alone; its foot stands some millimetres over the bench |
 | The display's exposure is a display transform, metered over 16 x 9 blocks, its time constants a design (Stage 90) | A view moving carries the picture at the exposure it was shown at; a lamp's lines in eleven stretches of the spectrum, each read at one point a frame: a neon tube's 158 lines at the room's dimmest steps settle within 17 on the eye metric of the truth (TDD 90, Open) |
 | FeSCN2+'s pair with nitrate is calibrated to two quotients in perchlorate, nitrate in perchlorate's place (Stage 85) | Past an ionic strength of 1.0, and in a medium of iron(III) nitrate itself, the quotient is the model's alone: a textbook standard of 0.2 M iron(III) nitrate takes up 84 % of its thiocyanate, not about 95 % |
 | A colour outside sRGB keeps its lightness and hue and loses chroma (OKLCh, onto sRGB, not the display's own gamut); light brighter than the display scaled down by its brightest channel (Stage 82); exposure is fixed | Deep copper blue is drawn as a less saturated blue of the same lightness; a bright flame or a hot body is drawn at the display's brightest of its own colour, no brighter than a white wall |

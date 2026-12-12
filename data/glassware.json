@@ -216,6 +216,21 @@
 			"burst_kpa": 200
 		},
 		{
+			"name": "centrifuge_tube",
+			"standard": "(Stage 423) a conical centrifuge tube of borosilicate glass with a screw cap: 15 mL, PYREX 8082-15 (Corning: 17 mm across, 134 mm long, a 15-415 thread, graduated from its tip); 50 mL, KIMAX 0553832C (Kimble: 29 mm across, 147 mm long, a 24-410 thread, graduated, to 2980 x g)",
+			"sizes": [
+				{"ml": 15, "diameter_mm": 17, "height_mm": 134, "wall_mm": 1.2, "cone_mm": 22, "tip_mm": 3, "marks_ml": 1, "label_ml": 5},
+				{"ml": 50, "diameter_mm": 29, "height_mm": 147, "wall_mm": 1.5, "cone_mm": 30, "tip_mm": 4, "marks_ml": 5, "label_ml": 10}
+			],
+			"floor_per_wall": 1.0,
+			"pour_ml_s": 4,
+			"cap_bore_mm": 4,
+			"burst_kpa": 200,
+			"screw_cap": true,
+			"marks_error": 0.02,
+			"print": {"ink": "enamel_white", "minor_mm": 3, "major_mm": 5, "label_mm": 7, "line_mm": 0.4, "digit_mm": 2.5}
+		},
+		{
 			"name": "gas_syringe",
 			"standard": "a ground-glass gas syringe of 100 mL in 1 mL (design: its bore a 120 mm scale's for 100 mL, its body 37 mm across, its nozzle at its foot, its plunger ground to its barrel)",
 			"sizes": [
