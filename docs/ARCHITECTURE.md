@@ -902,3 +902,7 @@ paragraph: a line break inside one reads as a space.
   failed on its runners alone); `tools/train.py`'s `infra_failed`, `rerun_wait` and `RERUNS` (its failed jobs once more
   on the same run, waited for, settled on); `tools/ci/apt_install.sh`'s `APT_DEBS` and setup-linux's cache of the
   packages' files; `tools/impact.py`'s `FETCH_RUNS` (the newest run that holds a map).
+- (Stage 417, `docs/TDD_417_REMOTE_CHECK_IS_THE_GATE.md`) `tools/remote.py`'s `unfiltered`, `stage_state` and
+  `branch_gate`: a check with no filter waits for the branch's own commit gate; `THOROUGH` (`make remote-check
+  THOROUGH=1`) the run as before. `tools/land.py`'s `check` and `merge_conflicts`: every merge driver's mark in a
+  scratch file.
