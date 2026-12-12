@@ -655,3 +655,34 @@ TEST_CASE("measured: what is dissolved crosses between two liquids side by side 
 	MESSAGE("two minutes on: " << across << " mol of ammonia across, against " << expected << " by the closed form (two cells' law alone: " << cells << ")");
 	CHECK(across == doctest::Approx(expected).epsilon(0.03));
 }
+
+TEST_CASE("field: at four times standard gravity a split vessel's current runs twice as fast, Rotunno et al.'s 0.4746 sqrt(g' H) at the vessel's field (Stage 420)") {
+	Bench b = split_beaker(0.5, [](World::Builder &w, Bench &x) {
+		water(w, x.left[0], 50.0, 293.15);
+		w.set_amount(x.left[0], builtin::copper_sulfate_aq, amount_of(0.075));
+		water(w, x.right[0], 50.0, 293.15);
+	});
+	REQUIRE(b.sim->world().set_field(b.top, 4.0 * STANDARD_GRAVITY, 0.0) == Refusal::None);
+	const double rho_h = density(b, b.left[0]), rho_l = density(b, b.right[0]), vh = liquid_m3(b, b.left[0]), vl = liquid_m3(b, b.right[0]);
+	const double mean = 0.5 * (rho_h + rho_l), depth = (vh + vl) / AREA;
+	const double expected = 0.4746 * std::sqrt(4.0 * 9.80665 * (rho_h - rho_l) / mean * depth) * 0.5 * depth * 2.0 * RADIUS * STEP_SECONDS;
+	const double cu = copper(b, b.left[0]);
+	run(b, 1);
+	const auto right = columns(b)[1];
+	REQUIRE(right.size() >= 2);
+	const double under = copper(b, right[1]) / cu * vh;
+	MESSAGE("a step's current at 4 g: " << under * 1e6 << " mL, against " << expected * 1e6 << " mL");
+	CHECK(under == doctest::Approx(expected).epsilon(0.02));
+	// and growing with depth: what runs deeper runs faster still, every invariant held
+	Bench d = split_beaker(0.5, [](World::Builder &w, Bench &x) {
+		water(w, x.left[0], 50.0, 293.15);
+		w.set_amount(x.left[0], builtin::copper_sulfate_aq, amount_of(0.075));
+		water(w, x.right[0], 50.0, 293.15);
+	});
+	REQUIRE(d.sim->world().set_field(d.top, 4.0 * STANDARD_GRAVITY, 4000.0) == Refusal::None);
+	run(d, 1);
+	const auto deeper = columns(d)[1];
+	REQUIRE(deeper.size() >= 2);
+	CHECK(copper(d, deeper[1]) / cu * vh > under);
+	run(d, 60);
+}

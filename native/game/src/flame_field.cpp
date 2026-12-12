@@ -2,6 +2,7 @@
 // the ladders it made, read at a parameter.
 #include "lab/flame_field.hpp"
 #include "chem/math.hpp"
+#include "chem/quantity.hpp"
 #include "chem/optics.hpp"
 
 #include "lab/flame_data.hpp"
@@ -19,7 +20,7 @@ namespace {
 
 namespace pm = chem::portable;
 constexpr double PI = 3.14159265358979323846;
-constexpr double G = 9.80665;
+constexpr double G = chem::STANDARD_GRAVITY; // (Stage 420: one constant)
 
 struct Fuel {
 	double diffusivity = 0.0, molar_mass = 0.0, oxygen_per_fuel = 0.0, air_mol_per_mol = 0.0, adiabatic_k = 0.0, soot_phi = 0.0, boils_k = 0.0;

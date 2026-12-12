@@ -1173,10 +1173,19 @@ void Simulation::react(bool again) {
 					liquid_kg += static_cast<double>(now.amount[s]) * MOL_PER_QUANTUM * static_cast<double>(table.molar_mass_ug(SpeciesId{ static_cast<int32_t>(s) })) * 1e-9;
 				}
 			}
-			double area = 0.0;
+			double area = 0.0, field = STANDARD_GRAVITY;
 			for (const Column &col : columns_) {
-				if (std::find(col.cells.begin(), col.cells.end(), cell) != col.cells.end()) {
-					area = world_.meta(col.top).column_area;
+				const auto at = std::find(col.cells.begin(), col.cells.end(), cell);
+				if (at != col.cells.end()) {
+					const CellMeta &top = world_.meta(col.top);
+					area = top.column_area;
+					field = top.field;
+					if (top.field_gradient != 0.0) { // (Stage 420) the field halfway up their rise, from the cell's middle
+						std::vector<double> bottom, high;
+						column_spans(col, bottom, high);
+						const size_t i = static_cast<size_t>(at - col.cells.begin());
+						field = field_at(top, 0.5 * (high[0] - 0.5 * (bottom[i] + high[i])));
+					}
 				}
 			}
 			if (!(area > 0.0) && liquid_kg > 0.0) {
@@ -1185,7 +1194,7 @@ void Simulation::react(bool again) {
 			double kelvin = 0.0;
 			if (liquid_kg > 0.0 && area > 0.0 && temperature(cell, kelvin)) {
 				const double flux = gas_made * GAS_CONSTANT * kelvin / world_.room_pressure() / step_seconds_; // m^3/s (at the room's)
-				bubbles[c] += 9.80665 * flux / area; // (standard gravity)
+				bubbles[c] += field * flux / area; // (Stage 420: the column's field)
 			}
 		}
 	}

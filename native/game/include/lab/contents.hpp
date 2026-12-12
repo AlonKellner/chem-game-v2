@@ -1,5 +1,6 @@
 #pragma once
 
+#include "chem/quantity.hpp"
 #include "lab/glassware.hpp"
 #include "lab/surface.hpp"
 
@@ -127,7 +128,7 @@ double held_at(const glass::Vessel &vessel, double turn, int side);
 // weirs and orifices are measured to discharge 0.60 to 0.62 of the ideal (docs/DATA_SOURCES.md). Air coming in
 // against the liquid (a full mouth glugs) is not modelled (GAME_SPEC §20).
 inline constexpr double WEIR_CD = 0.6110154703516573;
-inline constexpr double GRAVITY = 980.665; // cm/s^2, standard
+inline constexpr double GRAVITY = 100.0 * chem::STANDARD_GRAVITY; // cm/s^2, standard (Stage 420: one constant; 980.665 to its bit)
 double over_brim(double brim, double turn, double head);
 
 // What a pour by hand asks of a vessel that holds liquid alone, nothing at rest in it and no vortex (Stage 33):
