@@ -448,7 +448,11 @@ re-recorded). Everything else that is long goes to GitHub's runners.
   in the background (`tools/remote.py wait`), or go on working. (Stage 284) A shard that fails has its log fetched as soon as it ends, into the
   run's `early/`, and its failed entries said, while the others run on. (Stage 378) While a land train's gate runs or
   waits when the build ends (`preland.yml` on `land/train*`), the shards run three at a time (`YIELD_PARALLEL`, the
-  matrix's `max-parallel`), not all at once: the same work, longer, so the train meets free runners.
+  matrix's `max-parallel`), not all at once: the same work, longer, so the train meets free runners. (Stage 408)
+  One share for every run but a train's (`tools/commit_gate.py share_now`): a run off `land/*` planned while a train
+  runs or waits counts the Linux jobs every other run holds or waits for, and runs what they leave of the twenty
+  runners less the train's fourteen, at least one shard (three at most here, the sanitizers' tree too). Branch gates,
+  main's gate and its verification, dispatch and remote runs all ask it; its line in the plan's log says the count.
 
 | Command | What runs remotely |
 |---|---|

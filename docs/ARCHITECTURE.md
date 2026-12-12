@@ -882,3 +882,8 @@ paragraph: a line break inside one reads as a space.
 - (Stage 410, `docs/TDD_410_KNOWN_FIRST.md`) a branch's commit gate runs its known failures first: `tools/ci.py`'s
   `branch_failures` (`branch-failures BRANCH`: the entries its newest gate with a verdict failed on, as a ctest regex)
   and gate.yml's build step "the branch's known failures first".
+- (Stage 409, `docs/TDD_409_TRAIN_CPU_FREE.md`) `tools/train.py`'s `local_env`: a train's gates here (`fast_tier`,
+  `full_here`) with `CHEM_PACE_CPU=off`, pace's CPU floor a note as on CI's runners.
+- (Stage 408, `docs/TDD_408_TRAIN_FIRST.md`) one share of CI's runners for every run but a train's:
+  `tools/commit_gate.py`'s `RUNNERS`, `TRAIN_NEEDS`, `held_by_others` (the Linux jobs other runs hold or wait for) and
+  `share_now`; `tools/ci.py parallel_of` (every tree off `land/*`) and `tools/remote.py parallel_now` ask it.
