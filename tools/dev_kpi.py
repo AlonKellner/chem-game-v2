@@ -46,6 +46,10 @@ def cache_root():
 LINE = re.compile(r"^(\d\d)-(\d\d) (\d\d):(\d\d):(\d\d) train: (.*)$")
 MADE = re.compile(r"the train ([0-9a-f]{9}) on (?:main's [0-9a-f]+|the train [0-9a-f]+ \(stacked\)): (.*)$")
 VERDICT = re.compile(r"the train ([0-9a-f]{9}): CI (ok|failed) \S*?/runs/(\d+)")
+# (Stage 421) a train failed on the conductor's own tier (no run), and a stacked train dropped as its base failed (its
+# branches' time in it a failed train's, not the queue's) or did not land
+LOCAL_FAILED = re.compile(r"the train ([0-9a-f]{9}): local tier failed")
+UNSTACKED = re.compile(r"the stacked train ([0-9a-f]{9}): the train ([0-9a-f]{9}) (failed|did not land)")
 LANDED = re.compile(r"landed ((?:stage-\d+(?:, )?)+): main at ([0-9a-f]{9})")
 LEFT = re.compile(r"^(stage-\d+): (conflict|records|build|version) \(")
 PUSHED = re.compile(r"([0-9a-f]{9}) pushed to land/train")
@@ -76,6 +80,10 @@ def parse_train_log(lines, now):
         elif (x := VERDICT.match(text)):
             t = trains.setdefault(x.group(1), {"at": at, "members": [], "result": None, "result_at": None, "run": None})
             t.update(result=x.group(2), result_at=at, run=int(x.group(3)))
+        elif (x := LOCAL_FAILED.match(text)) and x.group(1) in trains:
+            trains[x.group(1)].update(result="failed", result_at=at)
+        elif (x := UNSTACKED.match(text)) and x.group(1) in trains:
+            trains[x.group(1)].update(result="failed" if x.group(3) == "failed" else "unstacked", result_at=at)
         elif (x := LANDED.match(text)):
             landed.append((at, x.group(1).split(", "), x.group(2)))
         elif (x := LEFT.match(text)):
@@ -115,8 +123,11 @@ def stage_delay(b, landed_at, train_sha, queue, trains, left, floor_s):
             key = f"left out: {why[2]}" if why else "left out: by hand"
             out[key] = out.get(key, 0) + (at - gone)
             gone, last_back = None, at
-    failed = sum(min(t["result_at"], landed_at) - t["at"] for t in trains.values()
-                 if b in t["members"] and t["result"] == "failed" and t["result_at"] and start <= t["at"] <= landed_at)
+    def rode(result):
+        return sum(min(t["result_at"], landed_at) - t["at"] for t in trains.values()
+                   if b in t["members"] and t["result"] == result and t["result_at"] and start <= t["at"] <= landed_at)
+    failed = rode("failed")
+    unstacked = rode("unstacked")  # (Stage 421) stacked on a train that passed and did not land
     total = landed_at - start
     floor = min(floor_s, total)
     # the train that landed it: its making (merges, records, the estimate), its CI beyond the floor (the build, the
@@ -128,8 +139,9 @@ def stage_delay(b, landed_at, train_sha, queue, trains, left, floor_s):
         verdict = t.get("result_at") or landed_at
         own = {"train: making": max(0.0, pushed - t["at"]), "train: CI beyond the floor": max(0.0, verdict - pushed - floor),
                "train: landing": max(0.0, landed_at - verdict)}
-    rest = max(0.0, total - floor - sum(out.values()) - failed - sum(own.values()))
-    parts = {**out, "failed trains": failed, **own, "queue": rest}
+    rest = max(0.0, total - floor - sum(out.values()) - failed - unstacked - sum(own.values()))
+    parts = {**out, "failed trains": failed, **own, **({"stacked on a train not landed": unstacked} if unstacked else {}),
+             "queue": rest}
     return {"branch": b, "start": start, "landed": landed_at, "train": train_sha, "total": total, "floor": floor,
             "waste": total - floor, "parts": parts}
 
@@ -372,7 +384,7 @@ def gather(since, until, offline=False):
         day = time.strftime("%Y-%m-%d", time.gmtime(since - 86400))
         every = [r for r in ci.runs_since(day) if r.get("status") == "completed"]
         runs = [r for r in every if since <= ci.iso_s(r["created_at"]) <= until]
-        use = ci.classify(runs, ci.lands_since(day), ci.on_main_of())
+        use = ci.classify(runs, ci.lands_since(day), ci.on_main_of(held=ci.held_verdicts(train_lines)))
         ci_min, by_workflow = ci_waste(runs, use, ci.jobs_of)
         # (Stage 368) main red: its verifications' runs from a day before the window (a red it opened in)
         red = red_spans(main_runs(every, ci.KNOWN_WORKFLOWS, judged_of, infra_of), since, until)
@@ -580,8 +592,40 @@ def self_test():
     if covered_since(log, queue, now) != T(8):  # (the train log's first line, after the queue's first change)
         bad.append(f"the logs' cover: {covered_since(log, queue, now)}")
     bad += self_test_368()
+    bad += self_test_421()
     print("dev_kpi --self-test:", "ok" if not bad else "; ".join(bad))
     return 1 if bad else 0
+
+
+def self_test_421():
+    """(Stage 421) A train failed on the conductor's own tier, and a stacked train dropped as its base failed: their
+    branches' time a failed train's, not the queue's; one stacked on a train not landed said apart."""
+    bad = []
+    now = time.mktime((2026, 12, 9, 12, 0, 0, 0, 0, -1))
+    T = lambda h, m=0: time.mktime((2026, 12, 9, h, m, 0, 0, 0, -1))
+    log = ["12-09 08:00:00 train: the train aaaaaaaaa on main's 000000000: stage-1",
+           "12-09 08:10:00 train: the train bbbbbbbbb on the train aaaaaaaaa (stacked): stage-2",
+           "12-09 08:20:00 train: the stacked train bbbbbbbbb: the train aaaaaaaaa failed: its 1 branches wait for the next train",
+           "12-09 08:20:00 train: the train aaaaaaaaa: local tier failed /x/train.gate.aaaaaaaaa.log",
+           "12-09 08:30:00 train: the train ccccccccc on main's 000000000: stage-2",
+           "12-09 08:40:00 train: the train ddddddddd on the train ccccccccc (stacked): stage-3",
+           "12-09 08:45:00 train: the stacked train ddddddddd: the train ccccccccc did not land: its 1 branches wait for the next train",
+           "12-09 09:00:00 train: the train ccccccccc: CI ok https://github.com/o/r/actions/runs/13",
+           "12-09 09:00:05 train: landed stage-2: main at ccccccccc",
+           "12-09 09:10:00 train: the train eeeeeeeee on main's ccccccccc: stage-3",
+           "12-09 09:30:00 train: the train eeeeeeeee: CI ok https://github.com/o/r/actions/runs/14",
+           "12-09 09:30:05 train: landed stage-3: main at eeeeeeeee"]
+    trains, landed, left = parse_train_log(log, now)
+    if [trains[x]["result"] for x in ("aaaaaaaaa", "bbbbbbbbb", "ddddddddd")] != ["failed", "failed", "unstacked"]:
+        bad.append(f"421: the results read wrong: {trains}")
+    queue = [(T(7, 55), {"stage-1", "stage-2", "stage-3"})]
+    rows = {r["branch"]: r for r in delays(queue, trains, landed, left, lambda sha: 0.0, T(0), now)}
+    two, three = rows["stage-2"]["parts"], rows["stage-3"]["parts"]
+    if abs(two["failed trains"] - 600) > 1e-6 or abs(two["queue"] - 15 * 60 - 600) > 1e-6:
+        bad.append(f"421: stage-2's time in the dropped stacked train is a failed train's: {two}")
+    if abs(three.get("stacked on a train not landed", 0) - 300) > 1e-6:
+        bad.append(f"421: stage-3's time stacked on a train not landed said apart: {three}")
+    return bad
 
 
 def self_test_368():
