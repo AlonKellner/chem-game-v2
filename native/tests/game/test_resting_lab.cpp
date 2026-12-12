@@ -1,14 +1,23 @@
 // A vessel resting on another's mouth (GAME_SPEC §13 "Places", §6, §11 "Deposits"; Stage 437): a round flask of ice
 // water on a warm beaker of iodine, sunk in its mouth till its outside meets it; its cold floor under the rim takes the
 // vapour as crystals, nothing over the rim; the beaker's mouth open to the room through the gap all round its rim.
+#include "chem/optics.hpp"
+#include "lab/a11y.hpp"
+#include "lab/colour.hpp"
 #include "lab/glassware.hpp"
 #include "lab/lab.hpp"
+#include "lab/optics_scene.hpp"
+#include "lab/play.hpp"
+#include "lab/ui.hpp"
 
 #include <doctest/doctest.h>
 
 #include <algorithm>
 #include <cmath>
+#include <fstream>
+#include <functional>
 #include <memory>
+#include <sstream>
 #include <string>
 
 namespace {
@@ -66,6 +75,24 @@ double iodine_in_all(const lab::LabView &view) {
 	REQUIRE(b != nullptr);
 	REQUIRE(f != nullptr);
 	return held(*b, "iodine") + held(*b, "iodine_vapour") + on(*b) + on(*f);
+}
+
+// two linear sRGB colours apart on the eye metric (test_things.cpp's)
+double eye(const double a[3], const double b[3]) {
+	const auto seen = [](const double c[3]) {
+		return lab::shown(chem::optics::Xyz{ 0.4124564 * c[0] + 0.3575761 * c[1] + 0.1804375 * c[2], 0.2126729 * c[0] + 0.7151522 * c[1] + 0.0721750 * c[2],
+				0.0193339 * c[0] + 0.1191920 * c[1] + 0.9503041 * c[2] });
+	};
+	return lab::eye_difference(seen(a), seen(b));
+}
+
+const lab::a11y::Element *element(const std::vector<lab::a11y::Element> &tree, const std::string &name) {
+	for (const lab::a11y::Element &e : tree) {
+		if (e.name == name) {
+			return &e;
+		}
+	}
+	return nullptr;
 }
 
 } // namespace
@@ -169,4 +196,117 @@ TEST_CASE("resting: saved and loaded with a flask resting, the lab goes on as it
 	ok(*again, R"({"do": "wait", "seconds": 10})");
 	CHECK(again->digest() == l->digest());
 	CHECK(find(again->view(), "flask")->place == "on");
+}
+
+// (Stage 437, test at a person's pace) the experiment on the screen: the burner put under the beaker, lit, its valve half
+// open, the flask dropped on the beaker and "on its mouth" chosen, the clock sped up as a person does to watch: the flask
+// drawn sunk in the beaker's mouth, its floor's crystals a print of their own grown from nothing (none leaves while the
+// coat grows), the pass as the truth over them; lifted off, it stands on the bench with them
+TEST_CASE("resting: the flask of ice water experiment at a person's pace: dropped on the warm beaker it rests sunk in its mouth, its floor takes a coat of crystals drawn on it, grown from nothing, frame by frame; the pass as the truth (Stage 437)") {
+	namespace L = lab::optics_layout;
+	std::ifstream in(std::string(CHEM_REPO_ROOT) + "/data/benches/cold_flask.json");
+	REQUIRE(static_cast<bool>(in));
+	std::ostringstream text;
+	text << in.rdbuf();
+	std::string why;
+	auto ui = lab::Ui::open(text.str(), why);
+	REQUIRE_MESSAGE(ui != nullptr, why);
+	const auto pause = [&](double seconds) {
+		for (int k = 0; k < static_cast<int>(seconds * 60.0); ++k) {
+			ui->frame(1.0 / 60.0);
+		}
+	};
+	// the flask's deposit's body (ui_compose.cpp's id "flask/deposit"), a print whose strokes are each their own width
+	const float tag = static_cast<float>(1 + (std::hash<std::string>{}("flask/deposit") % ((1u << 20) - 1)));
+	const auto coat = [&](float rect[4]) {
+		const lab::OpticsScene &scene = ui->optics();
+		if (scene.table.empty()) {
+			return 0;
+		}
+		const int count = static_cast<int>(scene.table[0]);
+		for (int b = 0; b < count; ++b) {
+			const size_t at = static_cast<size_t>(L::HEADER_VECS + b * L::BODY_VECS) * 4;
+			const float *form = &scene.table[at + static_cast<size_t>(L::FORM) * 4];
+			if (scene.table[at + static_cast<size_t>(L::IDS) * 4] != tag || form[0] != 4.0f || form[3] > -0.5f) {
+				continue;
+			}
+			const int start = static_cast<int>(scene.table[at + static_cast<size_t>(L::MORE) * 4] + 0.5f);
+			const float n = scene.images[static_cast<size_t>(start) * 4];
+			if (n < 0.0f) {
+				std::copy_n(&scene.table[at + static_cast<size_t>(L::RECT) * 4], 4, rect);
+				return static_cast<int>(-n);
+			}
+		}
+		return 0;
+	};
+	float rect[4] = {};
+	std::string missed;
+	pause(1.5);
+	REQUIRE_MESSAGE(lab::drag(*ui, "item:burner", "item:beaker", missed), missed);
+	pause(1.5);
+	REQUIRE_MESSAGE(lab::tap(*ui, "item:burner", missed), missed);
+	pause(1.0);
+	REQUIRE_MESSAGE(lab::tap(*ui, "valve:burner@0.5", missed), missed);
+	pause(1.5);
+	REQUIRE_MESSAGE(lab::drag(*ui, "item:flask", "item:beaker", missed), missed);
+	pause(1.0);
+	REQUIRE_MESSAGE(lab::tap(*ui, "panel:attach", missed), missed);
+	pause(1.5);
+	{
+		const lab::LabView view = ui->lab().view();
+		REQUIRE(find(view, "flask")->place == "on");
+		// drawn sunk in the mouth: its floor under the beaker's top by the depth it sinks, a share of its height
+		const std::vector<lab::a11y::Element> tree = ui->elements();
+		const lab::a11y::Element *f = element(tree, "item:flask"), *b = element(tree, "item:beaker");
+		REQUIRE(f != nullptr);
+		REQUIRE(b != nullptr);
+		const lab::glass::Vessel *g = lab::glass::find("round_flask", 250), *gb = lab::glass::find("beaker", 250);
+		const double share = lab::glass::rests_at(*g, gb->mouth()) / g->height;
+		MESSAGE("the flask's foot " << (f->y + f->h) - b->y << " px under the beaker's top, " << share * f->h << " px expected");
+		CHECK(std::fabs((f->y + f->h) - b->y - share * f->h) < 2.0);
+		CHECK(std::fabs((f->x + 0.5 * f->w) - (b->x + 0.5 * b->w)) < 2.0);
+	}
+	REQUIRE_MESSAGE(lab::tap(*ui, "speed:10", missed), missed);
+	int was = coat(rect), most_new = 0, fewer = 0;
+	for (int k = 0; k < 9 * 60; ++k) {
+		ui->frame(1.0 / 60.0);
+		const int now = coat(rect);
+		fewer += now < was ? 1 : 0;
+		most_new = std::max(most_new, now - was);
+		was = now;
+	}
+	const lab::LabView view = ui->lab().view();
+	const lab::ItemView *flask = find(view, "flask");
+	REQUIRE(flask != nullptr);
+	MESSAGE("after 90 s of the lab's: " << on(*flask) * 253.8e3 << " mg on the flask's floor; " << was << " crystals drawn, at most " << most_new << " come in a frame");
+	CHECK(on(*flask, true) * 253.8e3 > 10.0);
+	CHECK(was > 20);
+	CHECK(fewer == 0);
+	CHECK(most_new < 10);
+	// the pass as the truth over the coat (a pixel in four each way, at most 150)
+	const lab::OpticsScene &scene = ui->optics();
+	int compared = 0, over = 0, covered = 0;
+	for (int y = static_cast<int>(rect[1]); y < static_cast<int>(rect[1] + rect[3]) && compared < 150; y += 4) {
+		for (int x = static_cast<int>(rect[0]); x < static_cast<int>(rect[0] + rect[2]) && compared < 150; x += 4) {
+			if (lab::optics_cover(scene, x, y) <= 0.0) {
+				continue;
+			}
+			++covered;
+			double shown[3], truth[3];
+			lab::optics_truth(scene, x, y, shown);
+			lab::optics_area_truth(scene, x, y, 8, truth);
+			over += eye(shown, truth) >= lab::EYE_VISIBLE ? 1 : 0;
+			++compared;
+		}
+	}
+	MESSAGE(covered << " pixels of the coat, " << over << " over the eye's least");
+	CHECK(covered > 0);
+	CHECK(over * 20 <= compared);
+	// picked up and put down on the bench: off the mouth, its crystals with it
+	REQUIRE_MESSAGE(lab::drag(*ui, "item:flask", "square:40,22", missed), missed);
+	pause(1.0);
+	const lab::LabView off = ui->lab().view();
+	CHECK(find(off, "flask")->place == "bench");
+	CHECK(find(off, "beaker")->holds < 0);
+	CHECK(on(*find(off, "flask")) > 0.0);
 }

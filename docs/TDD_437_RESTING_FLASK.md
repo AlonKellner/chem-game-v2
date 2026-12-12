@@ -27,10 +27,10 @@ but outlets', syringes' and stoppers').
 
 | Phase | What | Status |
 |---|---|---|
-| 437.1 | Spec and data: GAME_SPEC §6 (a mouth's exchange), §13 places; `rest_gap_mm`; the simplifications | |
-| 437.2 | The lab: `attach` rests a vessel (its depth, `glass::rests_at`); its height; its rings below the rim facing the other's column; the mouth through the gap; `detach` | |
-| 437.3 | The screen: drawn sunk in the mouth; the pour panel's "on its mouth"; a person-paced test | |
-| 437.4 | The experiment `cold_flask`, its play | |
+| 437.1 | Spec and data: GAME_SPEC §6 (a mouth's exchange), §13 places; `rest_gap_mm`; the simplifications | Done |
+| 437.2 | The lab: `attach` rests a vessel (its depth, `glass::rests_at`); its height; its rings below the rim facing the other's column; the mouth through the gap; `detach` | Done |
+| 437.3 | The screen: drawn sunk in the mouth; the pour panel's "on its mouth"; a person-paced test | Done |
+| 437.4 | The experiment `cold_flask`, its play | Done |
 | 437.5 | The user's look; records; docs | |
 
 ## 1. Resting (§13)
@@ -57,6 +57,25 @@ The other's mouth's exchange with the room, Stefan's and Epstein's, passes the g
 (`pi D g`, `D` the mouth's width) and the rim's depth, as a lid's (Stage 111). A slit's buoyant exchange taken as a hole
 of its area (a simplification).
 
+## 4. Measured (`native/tests/game/test_resting_lab.cpp`)
+
+- A 250 mL round flask sinks 2.14 cm into a 250 mL beaker's mouth (7.38 cm across inside).
+- The beaker at 60 C with no burner, the flask of 60 g of ice and 60 g of water on it: 36 mg of iodine on the flask's
+  floor in two minutes (its floor at 2.3 C), all on its outside, none over the rim; the iodine adds up.
+- Lost to the room in a minute: 161 mg from the open beaker, 0.8 mg under the resting flask (the gap's).
+- On the screen at a person's pace (the burner under the beaker at half its valve, the flask dropped on it, "on its
+  mouth", the clock at 10x for 90 s of the lab's): drawn sunk 46.4 px of its 312 (the depth's share); 73 mg on its
+  floor as 40 crystals, at most 2 coming in a frame, none leaving; 0 of 150 of the coat's pixels over the eye's least
+  against the truth. Lifted off, it stands on the bench with its crystals.
+- Saved and loaded resting, digest for digest.
+
 ## Open
 
+- **Glass on glass passes no heat**: the rim's line contact (a few mW/K) is left out.
+- **The gap is one width all round**; a real flask rocks on a rim.
+- **A flask dipping in a full beaker's liquid**: its floor faces the liquid where the liquid stands under the rim (the
+  stood vessel's law), but displaces none of it (a stood vessel's raises the level: Stage 71's `reshape_bath`).
+
 ## Next
+
+- **Every vapour's condensation** (T-LIQ-17): water's dew on the flask of ice water in the room's 45 % humid air.

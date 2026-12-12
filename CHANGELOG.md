@@ -1,5 +1,17 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-12, Stage 437; a vessel rests on another's mouth)
+
+- `docs/TDD_437_RESTING_FLASK.md` (Stage 425's Next, T-LIQ-16; the user: "Yes, start T-LIQ-16"). `attach` of a piece
+  of glassware wider than another's mouth rests it there, sunk till its outside meets the mouth
+  (`glass::rests_at`: a 250 mL round flask 2.1 cm into a 250 mL beaker); one narrower is refused, to be stood in.
+  Its outside under the rim faces the other's column as a stood vessel's does (a cold disc facing down into the gas),
+  so iodine's vapour deposits on a flask of ice water's floor; the other's mouth exchanges with the room through the
+  gap round its rim (`rest_gap_mm` 0.2, design), in series as a lid's gap. `detach` lifts it off.
+- The screen: drawn sunk in the mouth; the pour panel's "on its mouth" offers it.
+- The experiment "Iodine on a flask of ice water" (`data/benches/cold_flask.json`, its play).
+- No behaviour moves elsewhere: nothing rested on a mouth before.
+
 ## 0.432.2 (2026-12-12, Stage 425; a vapour deposits on a cold wall)
 
 - `docs/TDD_425_COLD_DEPOSITS.md` (Stage 382's Open "A deposit on a cold surface"; the user's choices: any cold wall,
