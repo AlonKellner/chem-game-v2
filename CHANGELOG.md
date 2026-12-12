@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-12, Stage 436; the shading and a beam's reads written out once)
+## 0.437.1 (2026-12-12, Stage 436; the shading and a beam's reads written out once)
 
 - `docs/TDD_436_SHADE_ONCE.md` (GAME_SPEC §12.3). The lab is as it was: every digest, record and session. As in Stage
   435, four functions of the per-pixel source call from one place: a pixel's layers by one call of `shade_layer`, its
