@@ -2551,6 +2551,7 @@ void Simulation::deposit_on_walls() {
 				continue;
 			}
 			const double n_inf = sum_kn / sum_k, dt = step_seconds_, decayed = (n0 - n_inf) * (1.0 - chem::exp(-sum_k * dt)) / sum_k;
+			const double n_end = n_inf + (n0 - n_inf) * chem::exp(-sum_k * dt);
 			for (size_t i = 0; i < list.size(); ++i) {
 				if (!(k[i] > 0.0)) {
 					continue;
@@ -2570,6 +2571,7 @@ void Simulation::deposit_on_walls() {
 					CHEM_ASSERT(refused == Refusal::None, refusal_text(refused));
 					refused = transform(e.a, reaction, -q);
 					CHEM_ASSERT(refused == Refusal::None, refusal_text(refused));
+					deposited_.push_back(Deposited{ EdgeId{ static_cast<int32_t>(at) }, vapour, solid, true, n0 / n_gas, n_end / n_gas, pressure, kelvin[i], tg.temperature, q });
 				} else if (signed_q < 0) {
 					const int64_t q = std::min(-signed_q, world_.snapshot_cell(e.a).amount[xs]);
 					if (q <= 0) {
@@ -2580,6 +2582,7 @@ void Simulation::deposit_on_walls() {
 					CHEM_ASSERT(refused == Refusal::None, refusal_text(refused));
 					refused = transfer(EdgeId{ static_cast<int32_t>(at) }, e.a, as_gas, enthalpy_carried(table, as_gas, kelvin[i]));
 					CHEM_ASSERT(refused == Refusal::None, refusal_text(refused));
+					deposited_.push_back(Deposited{ EdgeId{ static_cast<int32_t>(at) }, vapour, solid, false, n0 / n_gas, n_end / n_gas, pressure, kelvin[i], kelvin[i], q });
 				}
 			}
 		}
@@ -3984,6 +3987,7 @@ void Simulation::begin_step() {
 	crossed_.clear();
 	slid_.clear();
 	pumped_.clear(); // (Stage 101)
+	deposited_.clear(); // (Stage 425)
 	conducted_.clear(); // (Stage 110)
 	fell_.clear();
 	process_ = Process::Reaction;
@@ -4296,6 +4300,11 @@ void Simulation::guide_after() {
 	for (const Pumped &x : pumped_) {
 		read(x.from);
 		read(x.to);
+	}
+	for (const Deposited &x : deposited_) {
+		const Edge &e = world_.edges()[static_cast<size_t>(x.edge.index)];
+		read(e.a);
+		read(e.b);
 	}
 	for (size_t e = 0; e < edges.size() && (e + 1) * PROCESSES <= flows_.grams.size(); ++e) {
 		const auto a = static_cast<size_t>(edges[e].a.index), b = static_cast<size_t>(edges[e].b.index);
@@ -4754,6 +4763,7 @@ void Simulation::step(StepTrace &trace) {
 		trace.slid = slid_;
 		trace.fell = fell_;
 		trace.pumped = pumped_; // (Stage 101)
+		trace.deposited = deposited_; // (Stage 425)
 		trace.conducted = conducted_; // (Stage 110)
 		trace.seconds = step_seconds_;
 	}

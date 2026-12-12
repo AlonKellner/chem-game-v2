@@ -699,6 +699,7 @@ private:
 	std::vector<uint8_t> starved_;
 	std::vector<Exchanged> exchanged_; // the step's (Stage 50)
 	std::vector<Pumped> pumped_; // (Stage 101)
+	std::vector<Deposited> deposited_; // (Stage 425)
 	std::vector<Crossed> crossed_; // the step's crossings (Stage 89)
 	std::vector<Slid> slid_; // and its interfaces' moves (Stage 95)
 	std::vector<Fell> fell_; // and what fell through a lighter slug in a wide bore (Stage 98)

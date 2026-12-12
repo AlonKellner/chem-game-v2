@@ -196,6 +196,12 @@ Violations check_Y1(const SpeciesTable &table, const StepTrace &trace);
 // giver's pressure over its least, carrying its enthalpy at the giver's temperature; its work along its work edge is the
 // compression to the taker's pressure over its efficiency; and nothing else moves along a pump's edges
 Violations check_U1(const SpeciesTable &table, const StepTrace &trace);
+// (Stage 425, GAME_SPEC §11 "Deposits") WD1: what crosses a wall's face (Edge::deposit) is one gas, between the wall's
+// cell and the gas's, made or taken as the wall's solid in the wall's cell (the wall holds none of the gas after); it
+// goes to the wall only where the gas, as the step began or ended, is over its saturation at the wall's temperature as
+// the step began, and back only where it is under it, from a deposit the wall held; it carries the gas's enthalpy at the
+// giver's temperature
+Violations check_WD1(const SpeciesTable &table, const StepTrace &trace);
 
 // Every check, in the order above. A trace of the wrong shape (cell or species
 // counts that disagree) yields one "SHAPE" violation and nothing else.

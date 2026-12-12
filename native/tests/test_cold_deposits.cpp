@@ -2,6 +2,7 @@
 // takes the gas's vapour down its fraction's difference from its saturation at the wall's temperature, as its solid,
 // and gives a deposit back where the gas is under it (Simulation::deposit_on_walls).
 #include "chem/builtin_ids.hpp"
+#include "chem/invariants.hpp"
 #include "chem/sim.hpp"
 #include "chem/thermo.hpp"
 
@@ -226,5 +227,46 @@ TEST_CASE("deposits: a gas at a wall's own temperature and saturation moves noth
 				<< w.amount(b.walls[1], builtin::iodine).mol() * 1e6 << " on the cold (" << temperature(w, b.walls[1]) << " K)");
 		CHECK(w.amount(b.walls[0], builtin::iodine).mol() < 0.05e-4);
 		CHECK(w.amount(b.walls[1], builtin::iodine).mol() > 0.9e-4);
+	}
+}
+
+TEST_CASE("WD1: a wall's face moves its gas down the gas's fraction from its saturation at the wall, as reported, carrying its enthalpy at the giver's temperature; it fires on a corrupted trace (Stage 425)") {
+	const double x0 = table_sublimation(333.15) / P_ATMOSPHERE;
+	Bench b = bench(0.0366, x0, 333.15, { Wall{ 278.15, 0.0, 1.0 } }, 1e-5);
+	b.sim.set_checking(false);
+	const StepTrace trace = b.sim.step();
+	const SpeciesTable &table = b.sim.world().species();
+	REQUIRE(trace.deposited.size() == 1);
+	CHECK(check_WD1(table, trace).empty());
+	CHECK(check_all(table, trace).empty());
+	{
+		StepTrace bad = trace; // the wall read at the gas's temperature: the gas at its saturation there, under it
+		bad.deposited[0].wall_kelvin = 345.0;
+		CHECK_FALSE(check_WD1(table, bad).empty());
+	}
+	{
+		StepTrace bad = trace; // reported as given back
+		bad.deposited[0].taken = false;
+		CHECK_FALSE(check_WD1(table, bad).empty());
+	}
+	{
+		StepTrace bad = trace; // more than its ledger moved
+		bad.deposited[0].quanta += 5;
+		CHECK_FALSE(check_WD1(table, bad).empty());
+	}
+	{
+		StepTrace bad = trace; // the enthalpy at the wall's temperature, not the giver's
+		bad.deposited[0].kelvin = 278.15;
+		CHECK_FALSE(check_WD1(table, bad).empty());
+	}
+	{
+		StepTrace bad = trace; // moved and not reported
+		bad.deposited.clear();
+		CHECK_FALSE(check_WD1(table, bad).empty());
+	}
+	{
+		StepTrace bad = trace; // the gas left in the wall's cell
+		bad.after.cells[static_cast<size_t>(b.walls[0].index)].amount[static_cast<size_t>(builtin::iodine_vapour.index)] += 1;
+		CHECK_FALSE(check_WD1(table, bad).empty());
 	}
 }

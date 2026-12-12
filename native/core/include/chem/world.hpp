@@ -508,6 +508,18 @@ struct Pumped {
 	int64_t carried = 0, work = 0;
 };
 
+// (Stage 425) What a wall's face moved in a step, as the simulation reckoned it: along `edge` (its `a` the wall's cell,
+// its `b` the gas's), of the gas `species` made or taken as the wall's `solid`, to the wall (`taken`) or back; the gas's
+// fraction as the part began and as the face's relaxation left it, the gas's pressure and the wall's temperature its
+// saturation was read at, the giver's temperature (its enthalpy carried at it) and the quanta moved
+struct Deposited {
+	EdgeId edge;
+	SpeciesId species, solid;
+	bool taken = true;
+	double began = 0.0, ended = 0.0, pa = 0.0, wall_kelvin = 0.0, kelvin = 0.0;
+	int64_t quanta = 0;
+};
+
 // One gas's exchange along an edge in a step (Stage 50), as the simulation reckoned it: from the cell where its mole
 // fraction was the higher, the two fractions and the two cells' gas (mol) before it moved, and what moved (quanta).
 struct Exchanged {
@@ -602,6 +614,7 @@ struct StepTrace {
 	std::vector<Fell> fell; // (Stage 98) and what fell through a lighter slug, for Z1
 	std::vector<Pumped> pumped; // (Stage 101) and what each pump moved, for U1
 	std::vector<Conducted> conducted; // (Stage 110) and each circuit as it was solved, for J1 to J4
+	std::vector<Deposited> deposited; // (Stage 425) and what each wall's face moved, for WD1
 };
 
 // Why a call changed nothing.

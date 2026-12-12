@@ -1720,6 +1720,68 @@ Violations check_U1(const SpeciesTable &table, const StepTrace &trace) {
 	return out;
 }
 
+Violations check_WD1(const SpeciesTable &table, const StepTrace &trace) {
+	Violations out;
+	const auto say = [&](const char *what, long long edge) {
+		if (out.size() < MAX_MESSAGES) {
+			out.push_back(text("WD1: step %lld: wall's face %lld ", static_cast<long long>(trace.step), edge) + what);
+		}
+	};
+	const size_t cells = trace.before.cells.size();
+	std::vector<char> reported(trace.edges.size(), 0), given(cells, 0);
+	for (const Deposited &x : trace.deposited) {
+		const auto i = static_cast<size_t>(x.edge.index);
+		const Edge *e = x.edge.index >= 0 && i < trace.edges.size() ? &trace.edges[i] : nullptr;
+		if (e == nullptr || !e->open || !(e->deposit > 0.0) || static_cast<size_t>(e->a.index) >= cells || static_cast<size_t>(e->b.index) >= cells || !table.has(x.species) ||
+				!table.has(x.solid) || table.species(x.species).phase != Phase::Gas || table.species(x.solid).phase != Phase::Solid || x.quanta <= 0) {
+			say("moved along an edge that is no wall's face, or other than a gas made a solid", x.edge.index);
+			continue;
+		}
+		reported[i] = 1;
+		const auto wall = static_cast<size_t>(e->a.index), gas = static_cast<size_t>(e->b.index);
+		// down the gas's fraction from its saturation at the wall, as the face read them
+		const Term terms[] = { Term{ x.solid, -1 }, Term{ x.species, 1 } };
+		const double saturated = saturation_fraction(table, terms, x.wall_kelvin, x.pa, &trace.meta[gas]);
+		if (x.taken ? !(std::max(x.began, x.ended) > saturated * (1.0 - 1e-9)) : !(std::min(x.began, x.ended) < saturated * (1.0 + 1e-9))) {
+			say(x.taken ? "took a gas under its saturation at the wall" : "gave a gas over its saturation at the wall", x.edge.index);
+		}
+		if (!x.taken && trace.before.cells[wall].amount[static_cast<size_t>(x.solid.index)] <= 0 && given[wall] == 0) {
+			say("gave from a wall that held none of its solid", x.edge.index);
+		}
+		given[wall] = x.taken ? 1 : given[wall];
+		if (trace.after.cells[wall].amount[static_cast<size_t>(x.species.index)] != 0) {
+			say("left its gas in the wall's cell", x.edge.index);
+		}
+		// the ledger along it: that gas, that much, its enthalpy at the giver's temperature
+		int64_t moved = 0, energy = 0;
+		bool other = false;
+		for (const LedgerEntry &entry : trace.ledger) {
+			if (entry.kind == LedgerEntry::Kind::Transfer && entry.edge == x.edge && !entry.delta.empty() && entry.delta[0].species == x.species) {
+				other = other || entry.from != (x.taken ? e->b : e->a);
+				energy += entry.energy.quanta;
+				for (const SpeciesAmount &d : entry.delta) {
+					other = other || d.species != x.species;
+					moved += d.amount.quanta;
+				}
+			}
+		}
+		const SpeciesAmount as_gas[] = { SpeciesAmount{ x.species, Amount{ x.quanta } } };
+		if (other || moved != x.quanta) {
+			say("is not what its ledger moved", x.edge.index);
+		} else if (energy != enthalpy_carried(table, as_gas, x.kelvin).quanta) {
+			say("carried other than its gas's enthalpy at the giver's temperature", x.edge.index);
+		}
+	}
+	// nothing crossed a wall's face that it did not report
+	for (const LedgerEntry &entry : trace.ledger) {
+		const auto i = static_cast<size_t>(entry.edge.index);
+		if (entry.kind == LedgerEntry::Kind::Transfer && entry.edge.index >= 0 && i < trace.edges.size() && trace.edges[i].deposit > 0.0 && reported[i] == 0) {
+			say("moved what it did not report", entry.edge.index);
+		}
+	}
+	return out;
+}
+
 // (Stage 79) a message of any arguments
 template <typename... Args>
 std::string words(const char *format, Args... args) {
@@ -2684,7 +2746,7 @@ Violations check_all(const SpeciesTable &table, const StepTrace &trace, std::spa
 			out.insert(out.end(), v.begin(), v.end());
 		}
 	}
-	for (const auto check : { check_C5, check_C6, check_C7, check_C8, check_T1, check_T2, check_T3, check_X1, check_X2, check_X3, check_S1, check_V1, check_V3, check_V4, check_L1, check_L2, check_E1, check_N1, check_W1, check_W2, check_P2, check_F1, check_Z1, check_Y1, check_U1, check_J1, check_J2, check_J3, check_J4, check_K0 }) {
+	for (const auto check : { check_C5, check_C6, check_C7, check_C8, check_T1, check_T2, check_T3, check_X1, check_X2, check_X3, check_S1, check_V1, check_V3, check_V4, check_L1, check_L2, check_E1, check_N1, check_W1, check_W2, check_P2, check_F1, check_Z1, check_Y1, check_U1, check_J1, check_J2, check_J3, check_J4, check_K0, check_WD1 }) {
 		Violations v = check(table, trace);
 		out.insert(out.end(), v.begin(), v.end());
 	}
