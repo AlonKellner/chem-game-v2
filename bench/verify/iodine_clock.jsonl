@@ -3,13 +3,13 @@
 {"digest":"13b5c1ae1e0405b891ed75ee77aa7886916250a2fed33d0d820f7c479448d1c7","do":"step 3: Blank the second","i":2,"step":0}
 {"digest":"9bca6f0239cfab53c0bee04047fea5d52ddc7e0a7f4c54e236bee4883937fc34","do":"step 4: A and B in the wells, held at 25 C","i":3,"step":0}
 {"digest":"9ef3e90e87dccd6b7ac3386f201f6e3811d244ca1005d58f0688c8473cf79b0f","do":"step 5: Warming to 25 C","i":4,"step":620}
-{"digest":"a59e4b97b10e3c45c9c1944d9cf46fc94d1a891fc1fce258792a8ef13207920c","do":"step 6: Run A: pour, start the clock","i":5,"step":636}
-{"digest":"6d876339c55b8b6b8bfa904c84e9407883eb723f80e06ce13c9f7eff9bf33b6a","do":"step 7: Run B: pour, start the clock","i":6,"step":652}
+{"digest":"c106f282aa2088793466abace32f5c36cb61b60e2c274123fdab260f42d9e4f1","do":"step 6: Run A: pour, start the clock","i":5,"step":636}
+{"digest":"5f06e781d005c736a22df2fe2c57b441722af146c079f4dceb28a0e34b89b63d","do":"step 7: Run B: pour, start the clock","i":6,"step":652}
 {"digest":"42acc270f69ad11b6cb8c7cc85c81331ce337d3045787a73c599cb928e616cf3","do":"step 8: The clocks","i":7,"step":17432}
 {"digest":"42acc270f69ad11b6cb8c7cc85c81331ce337d3045787a73c599cb928e616cf3","do":"step 9: Stop the logs","i":8,"step":17432}
 {"digest":"61c18c2f7d4397e92e00580045b7d6999eb46d034c281767315fa5d0c98a8c84","do":"step 10: C and D in the wells","i":9,"step":17432}
 {"digest":"eadbeac9e015b0631cee9fbb447ea2a0981a7a6bf9f70d09622c2c369ff6d58b","do":"step 11: Warming","i":10,"step":18972}
-{"digest":"75b8d8ecb37bda56af65ec7148018554ee5e9ff10ab90a79a12f94072ad669af","do":"step 12: Run C: pour, start the clock","i":11,"step":18988}
-{"digest":"fcb2354ceb3b79a65345abe2c502198bf854e12d076f1fccb6d26cd2e9dc8e96","do":"step 13: Run D: pour, start the clock","i":12,"step":19004}
+{"digest":"80f94d18f138fa845e6e68c8b79f299f43a4335d5f417963941fe528cc0ae382","do":"step 12: Run C: pour, start the clock","i":11,"step":18988}
+{"digest":"4642a812b044506caeccc26a3a487ff89ca8588fd49052faffbb81f9e0cd2dea","do":"step 13: Run D: pour, start the clock","i":12,"step":19004}
 {"digest":"8ed7213658df34c28120db2ccbab5c0e878f174d57335e0beac46ee187e4b479","do":"step 14: The clocks again","i":13,"step":36284}
 {"digest":"8ed7213658df34c28120db2ccbab5c0e878f174d57335e0beac46ee187e4b479","do":"the report","i":14,"step":36284}

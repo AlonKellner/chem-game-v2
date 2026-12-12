@@ -329,7 +329,7 @@ concentrations, the heat to melt a gram of ice, the cryoscopic constant, MgO's f
 | sulfate | 2 | the crucible at "until it is dry" (88.6 → 88.4 °C) |
 | demo | 1.4 | the beaker's water by 0.014 g |
 
-Awaiting the user's approval.
+Approved by the user (2026-12-12) and re-made (`make verify-record APPROVED=1`).
 
 ### The demo's record (9b-9c)
 

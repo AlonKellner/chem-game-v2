@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-10, Stage 316; a precipitate's flocs: born through its liquid, settling in minutes, seen falling)
+## Unreleased (2026-12-12, Stage 316; a precipitate's flocs: born through its liquid, settling in minutes by its column's profile, seen falling)
 
 - `docs/TDD_316_FLOCS.md` (GAME_SPEC §11 A precipitate's flocs, §11 A settling precipitate, seen, §20; the texture
   plan's settling grains; TDD 44's Open "a real precipitate is a cloud of flocs"). **A behaviour change**, the user's
@@ -20,6 +20,15 @@
   - **A haze's light from where it first scatters**: the light a haze turns back crosses its liquid to the mean depth
     of a first scattering (half its chord where thin, a scattering length where thick, `haze_back`), so a cloud in a
     coloured liquid is its own colour, not the liquid's (the user's first look: "nothing changes visually").
+  - **The column profile** (the user's choice at the third look, 2026-12-10: "the full column profile"; GAME_SPEC §6
+    A settling suspension in layers): the lab gives each column its settling law from its flocs, and its layers
+    settle by Kynch's continuity (Godunov's flux), resolved to a sixteenth of its depth, where grains take more than
+    a second to fall through that; faster grains, and a lump of few grains, lie at once. A stirrer lifts what its
+    work pays for at the mixing efficiency (K3). What lies, what is held up and the haze by height (64 heights, the
+    per-pixel source's `held_at`) are read from the layers. A drained sludge joins the liquid over it, cakes merge,
+    no profile while an outlet drains, a tip takes each layer's share, the guide judges a settling column as one.
+  - **Golden records re-made** (the user's approval, 2026-12-12): 12 moved past a reading's resolution, every
+    report's answer within its own (the table: `docs/TDD_316_FLOCS.md`); 31 within resolution.
   - **No black floor**: a thick animated layer's shown-at-the-phase line no longer overflows single precision (inf /
     inf at a mean extinction times chord past 88), and flocs under their liquid's floor are their mean.
 
