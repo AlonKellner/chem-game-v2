@@ -187,7 +187,7 @@ Through floor_through(const Floor &f, double middle_c, double resistance) {
 	}
 	const chem::SpeciesTable *table = &table_of(f.table); // (Stage 148: the floor's lab's)
 	const Water bulk = water_at(f.bulk_c, table);
-	const double floor_pa = f.pressure_pa + bulk.rho * G * f.depth_m;
+	const double floor_pa = f.level ? f.pressure_pa : f.pressure_pa + bulk.rho * G * f.depth_m; // (Stage 428: V5 off, no head)
 	const double a_w = f.water_activity > 0.0 ? f.water_activity : 1.0;
 	// what the floor's surface at a temperature passes: convection, and past the onset Rohsenow's boiling (the onset
 	// found once: no surface warmer than the glass's middle, and under its boiling point there none boils)
@@ -266,7 +266,7 @@ bool floor_nucleates(const Floor &f, double floor_c) {
 		return false;
 	}
 	const chem::SpeciesTable *table = &table_of(f.table); // (Stage 148)
-	const double floor_pa = f.pressure_pa + water_at(f.bulk_c, table).rho * G * f.depth_m;
+	const double floor_pa = f.level ? f.pressure_pa : f.pressure_pa + water_at(f.bulk_c, table).rho * G * f.depth_m; // (Stage 428: V5 off, no head)
 	const double a_w = f.water_activity > 0.0 ? f.water_activity : 1.0;
 	if (a_w * saturation_pressure(floor_c + KELVIN, table) <= floor_pa) {
 		return false; // under its boiling point: its nuclei condense
@@ -288,7 +288,7 @@ Bubbles boil(const Floor &f) {
 	const chem::SpeciesTable *table = &table_of(f.table); // (Stage 148)
 	const double bulk_k = f.bulk_c + KELVIN;
 	const Water bulk = water_at(f.bulk_c, table);
-	const double floor_pa = f.pressure_pa + bulk.rho * G * f.depth_m;
+	const double floor_pa = f.level ? f.pressure_pa : f.pressure_pa + bulk.rho * G * f.depth_m; // (Stage 428: V5 off, no head)
 	const double top_k = boiling_point(f.pressure_pa, f.water_activity, table), floor_k = boiling_point(floor_pa, f.water_activity, table);
 	b.saturation_top_c = top_k - KELVIN;
 	b.saturation_floor_c = floor_k - KELVIN;

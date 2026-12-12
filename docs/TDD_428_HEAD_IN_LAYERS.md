@@ -11,7 +11,7 @@ deep vessel's foot boils hotter by some 0.03 K a centimetre. The records' readin
 | Phase | What | Status |
 |---|---|---|
 | 428.1 | The core: `CellMeta::head`, `World::set_head`, `Simulation::weigh_heads` (as a step begins and before its settling); thermo reads it (a layer's pressure ratio, `over_room`, the affinity probe; `potential_over` public, `mixing_partials`); the joint solve takes it | Done |
-| 428.2 | `Ideal::Level` and knob V5 `pressure.head` (a vessel's); the head saved (`head`, since 428) | Done |
+| 428.2 | `Ideal::Level` and knob V5 `pressure.head` (a vessel's; a hot floor's boiling with it, `Floor::level`); the head saved (`head`, since 428) | Done |
 | 428.3 | P3, the heads rise down a column, with its self-test; P2's text | Done |
 | 428.4 | Tests: `test_head.cpp` (closed forms at 1 g, 2 g and a rising field; the knob; water's boiling under a head by Clausius and Clapeyron; P3) | Done |
 | 428.5 | Records: the readings that moved | In progress |
@@ -45,6 +45,11 @@ What a layer's chemistry stands at, and nothing else:
   head's potential with it (`mixing_partials`, at the cell's mixture as it stands, as the probe), so the solve and the
   settling agree (the corpus's `equilibrium.3`).
 
+- **A hot floor's boiling** (`lab/bubbles.hpp`, Stage 53) already stood at the liquid's surface pressure and its
+  head, ρ g depth (0.26 K under 10 cm of water): what boils a beaker of one liquid, which a column holds in its top
+  cell (no layer, so no head of the core's). V5 off takes that head away too (`Floor::level`), so the knob's limit
+  is one pressure down the column for the floor as for the layers.
+
 Not read: a layer's energy (E = U + P_atm V, its enthalpy at its top's pressure), its entropy (`entropy` at its top's
 pressure: what T2 sums), its volume (squeezed at its top's pressure: Stage 88's sizing of a sealed vessel unchanged).
 The work a column's weight does is gravity's (Stage 426's ledger). A first version put the head in the entropy too;
@@ -76,6 +81,9 @@ textbook preset.
 
 ## Tests
 
+- `native/tests/game/test_head_lab.cpp`: the layers bench's heads saved (five, the first 180 Pa), a lab loaded from the
+  save digesting and stepping as the one played on; V5 off, none saved; a floor under 10 cm of water boiling 0.26 K
+  over its surface, V5 off at its surface's.
 - `native/tests/test_head.cpp`: a cylinder's heads g/A times the mass over each and half its own (water over mercury,
   to 1e-9); twice the field twice the head, a rising field's to its closed form (1e-6); the knob's none; water's
   boiling point under 10 kPa of head by Clausius and Clapeyron (5 %); P3 clean and corrupted.

@@ -1287,8 +1287,10 @@ transfer"; "adjacent cells should have a gradient between them, not always a cri
   tube), and each condensed species' potential takes v (p − k p²/2) over it (`potential_over`, its partial molar
   volume of mixing with it: Stage 427), the joint solve as the settling. Its energy, its entropy and its volume stand
   at its top's pressure (§20 `head_in_chemistry_alone`): the work a column's weight does is gravity's (Its weight).
-  A sealed vessel's layer is sized at its top's pressure (P2), its head over it as an open one's is. Off (the knob V5,
-  `pressure.head`, a vessel's: `Ideal::Level`): one pressure down a column, every head nought.
+  A sealed vessel's layer is sized at its top's pressure (P2), its head over it as an open one's is. A hot floor's
+  nucleate boiling (§7, Stage 53) already stood at its surface's pressure and its liquid's head (ρ g depth: 0.26 K
+  under 10 cm). Off (the knob V5, `pressure.head`, a vessel's: `Ideal::Level`): one pressure down a column, every
+  head nought, its hot floor boiling at its surface's pressure (`bubbles::Floor::level`).
 - **Each step** (the column's process, after the drains and before settling):
   - gas in a layer rises to the layer over it, carrying its enthalpy;
   - the layers in use stay together under the top: one with no liquid over it rises into that place;
