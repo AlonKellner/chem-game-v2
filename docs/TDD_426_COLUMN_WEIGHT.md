@@ -66,6 +66,11 @@ track, gave T-SEP-7 to this stage and keeps T-SEP-5. GAME_SPEC §6 "Its weight",
 - **Its cost** (instructions retired, `chem_tool run`, main's build at 42248aae against this stage's): the demo
   session 71.20e9 → 71.91e9 (+0.99 %), the pressure session 8.84e9 → 8.95e9 (+1.23 %): two passes over each column a
   step.
+- **The train's fix** (CI run 48999132695, 12-12 17:03): Stage 420's `chem_tests.column.19` held a column stirred at
+  2 g with twice the turning to one at g with half, amount for amount, to the bit. The exchanges are still the same,
+  but the column's weight is now booked as its cells' heat in proportion to the field: about 31 uJ more at 2 g here,
+  which moves the cells' equilibria by 1 to 4 quanta in 1e9 to 1e13. The test now holds them to 16 quanta plus 1e-8
+  of each amount; its name says "to a few quanta". The local gate had passed it from its cache.
 
 ## 4. Phases
 
