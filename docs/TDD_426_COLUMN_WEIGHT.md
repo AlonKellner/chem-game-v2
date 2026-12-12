@@ -52,13 +52,28 @@ track, gave T-SEP-7 to this stage and keeps T-SEP-5. GAME_SPEC §6 "Its weight",
     measured efficiency, now in the ledger);
   - Z1 fires on a trace corrupted in each part of a row.
 
+- **The first gate** found a lab exported and loaded back not its own digest (`lab_tests.debug.4`): the live lab
+  never had gravity's reservoir, as `World::add_cell` refuses while a command's transfers wait in the step's ledger
+  (`stepping()`); the loaded one, its ledger empty, made it. `weigh_columns` makes it as `add_layer_under` makes a
+  layer, between steps (an empty reservoir changes no total). The column-weight test with a command's transfer
+  waiting fails without it.
+- **The records** (`make sessions`, `make records`; within resolution, no approval asked):
+  - the demo's and the pressure session's digests moved, every reading as it was (0 moved);
+  - 24 experiments' golden records: 12,537 readings moved, none by its resolution; the most, ammine's bath water,
+    138.6628 → 138.6552 g (0.76 of its 0.01 g, its known chaos: Stage 254's Open); 110 by over a tenth;
+  - pace: alum's parts' steps 11860/4441/4200/6523 → 11500/4652/4020/6881 (the whole 27,024 → 27,053); times as
+    they were; no golden record moved past its shares (`shares pending: none`).
+- **Its cost** (instructions retired, `chem_tool run`, main's build at 42248aae against this stage's): the demo
+  session 71.20e9 → 71.91e9 (+0.99 %), the pressure session 8.84e9 → 8.95e9 (+1.23 %): two passes over each column a
+  step.
+
 ## 4. Phases
 
 | Phase | What | State |
 |---|---|---|
 | 426.1 | spec (§6 Its weight, §18 Z1, §20), the kernel, the tests | done |
-| 426.2 | the gates; the records (digests move: within resolution expected) | in progress |
-| 426.3 | docs: CHANGELOG, ARCHITECTURE, the roadmap's T-SEP-7 row | |
+| 426.2 | the gates; the records (digests moved, every reading within its resolution) | done |
+| 426.3 | docs: CHANGELOG, ARCHITECTURE, the roadmap's T-SEP-7 and R-SEP-7 rows | done |
 | 426.4 | the user's sign-off; the land | |
 
 ## 5. Open

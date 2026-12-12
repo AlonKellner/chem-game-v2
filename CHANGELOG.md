@@ -9,8 +9,8 @@
   m g Δh); a stir mixing a stratified column pays the potential energy it raises out of the liquid's heat (19.98 µJ
   of Linden's 20); a field scales it (Stage 420). Every column's top and layer has gravity's edge (`World::weigh_columns`).
   Z1 holds each column's row. §20: `no_gravitational_energy` keeps a pour's fall only, `stirring_column_mixing` its
-  unbooked joules gone, `column_weight_between` new. Digests move by a millionth of a kelvin a step; every reading
-  as it was.
+  unbooked joules gone, `column_weight_between` new. Digests move: 24 experiments' golden records re-made, every reading within its
+  resolution (the most 0.76 of it); a step some 1 % dearer.
 
 ## 0.424.0 (2026-12-12, Stage 424; the train's self-test keeps to a land state of its own)
 
