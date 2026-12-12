@@ -6,6 +6,7 @@
 		{ "id": "beaker_50ml", "kind": "vessel", "glassware": "beaker", "volume_ml": 50, "wall": "glass", "wall_g": 30 },
 		{ "id": "beaker_250ml", "kind": "vessel", "glassware": "beaker", "volume_ml": 250, "wall": "glass", "wall_g": 100 },
 		{ "id": "beaker_1000ml", "kind": "vessel", "glassware": "beaker", "volume_ml": 1000, "wall": "glass", "wall_g": 350 },
+		{ "id": "beaker_2000ml", "kind": "vessel", "glassware": "beaker", "volume_ml": 2000, "wall": "glass", "wall_g": 580 },
 		{ "id": "conical_flask", "kind": "vessel", "glassware": "conical_flask", "volume_ml": 250, "wall": "glass", "wall_g": 100 },
 		{ "id": "round_flask", "kind": "vessel", "glassware": "round_flask", "volume_ml": 250, "wall": "glass", "wall_g": 60 },
 		{ "id": "bottle", "kind": "vessel", "glassware": "bottle", "volume_ml": 500, "wall": "glass", "wall_g": 250 },

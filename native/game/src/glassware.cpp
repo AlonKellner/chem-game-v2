@@ -1,6 +1,7 @@
 // A vessel in its whole shape (GAME_SPEC §12.3, Stage 24): profiles of straight pieces and arcs.
 #include "lab/glassware.hpp"
 #include "chem/math.hpp"
+#include "chem/quantity.hpp"
 
 #include "lab/glassware_data.hpp"
 
@@ -1058,7 +1059,7 @@ std::optional<Vessel> shaped(std::string_view kind, double nominal_ml, std::stri
 		double integral = 0.0; // the integral of A(y) dy / sqrt(2 g y), s * cm^2
 		for (int i = 0; i < SLICES; ++i) {
 			const double y = to + (from - to) * (i + 0.5) / SLICES, r = v.radius_inside(y);
-			integral += pi * r * r * (from - to) / SLICES / std::sqrt(2.0 * 980.665 * y);
+			integral += pi * r * r * (from - to) / SLICES / std::sqrt(2.0 * (100.0 * chem::STANDARD_GRAVITY) * y);
 		}
 		const double area = integral / (0.61 * v.delivery_s); // cm^2 (the orifice's Cd, as the lab's)
 		v.tip_bore = 2.0 * std::sqrt(area / pi);

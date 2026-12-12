@@ -714,7 +714,7 @@ standard's capacity rule by `capacity: the standards' own volumes`, and each row
 
 | Kind | Standard | Row used | Rules used |
 |---|---|---|---|
-| Low-form beaker | ISO 3819:1985, *Laboratory glassware — Beakers*, Table "Basic dimensions" (the same figures, heights within 2 mm, in ISO 3819:2015's table as reproduced by Wikipedia's "Beaker (glassware)", citing DIN EN ISO 3819:2015-12) | 50 mL: outside diameter 42, overall height 60, least wall 0.8 mm; 250 mL: 70, 95, 1.1 mm (tolerances ±5 %, §8.2); (Stage 108) 1000 mL: 105 across, at most 148 high, least wall 1.3 mm (ISO 3819:2015's table as Wikipedia's "Beaker (glassware)" reproduces it), taken 145 high as DURAN's 1000 mL low-form beaker to ISO 3819 is sold (105 x 145 mm) | §5: the overflow capacity exceeds the nominal by 10 %, or the nominal level is at least 10 mm under the overflow, whichever is the greater; §7.2: the side "slightly flared near the brim in a smooth and regular curve", the brim's diameter "of the order of 5 to 15 % greater than the diameter of the body", its edge "finished in a plane parallel with that of the base"; §8.3: an external radius at the junction of base and side of 15 to 20 % of the external diameter from 250 mL, at least 5 % below |
+| Low-form beaker | ISO 3819:1985, *Laboratory glassware — Beakers*, Table "Basic dimensions" (the same figures, heights within 2 mm, in ISO 3819:2015's table as reproduced by Wikipedia's "Beaker (glassware)", citing DIN EN ISO 3819:2015-12) | 50 mL: outside diameter 42, overall height 60, least wall 0.8 mm; 250 mL: 70, 95, 1.1 mm (tolerances ±5 %, §8.2); (Stage 108) 1000 mL: 105 across, at most 148 high, least wall 1.3 mm (ISO 3819:2015's table as Wikipedia's "Beaker (glassware)" reproduces it), taken 145 high as DURAN's 1000 mL low-form beaker to ISO 3819 is sold (105 x 145 mm); (Stage 382) 2000 mL: 130 across, at most 188 high, least wall 1.4 mm (the same table, read again 2026-12-10 as Wikipedia's "Beaker (laboratory equipment)", citing ISO 3819:2015-12), taken 185 high, 3 mm under its most as the 1000 mL's is | §5: the overflow capacity exceeds the nominal by 10 %, or the nominal level is at least 10 mm under the overflow, whichever is the greater; §7.2: the side "slightly flared near the brim in a smooth and regular curve", the brim's diameter "of the order of 5 to 15 % greater than the diameter of the body", its edge "finished in a plane parallel with that of the base"; §8.3: an external radius at the junction of base and side of 15 to 20 % of the external diameter from 250 mL, at least 5 % below |
 | Conical flask | ISO 1773:1997, *Laboratory glassware — Narrow-necked boiling flasks*, Table 1 | 250 mL: the body's outside diameter at its widest 85 ± 2, the neck's outside diameter 34 ± 1.5, overall height 145 ± 3, least wall 0.9 mm | §3.2: the nominal capacity is the series value nearest to but not above the real volume to the base of the neck (the series 25, 50, 100, 250, 500 …); §3.4.2: the neck's top "suitably reinforced"; §3.5.2: the neck 1 to 1.25 times its outside diameter long; §3.5.3: the radius where base meets side 15 to 20 % of the greatest outside diameter |
 | Round-bottomed flask (Stage 215) | DWK's DURAN round bottom flask, narrow neck, with beaded rim, "According to DIN ISO 1773": the catalogue's table (Pfaudler NORMAG, *Kapitel 5 Hohlglas*, p. 221, gmmpfaudler.com/file/DURAN-Rundkolben--enghalsig-mit-Boerdelrand.pdf, read 2026-12-05 by eye from the page's picture) | 250 mL, article 21721360: d 85 mm (the body's outside diameter), d1 34 mm (the neck's), h 144 mm; the wall not in the table: ISO 1773 Table 1's least at 250 mL, 0.9 mm (the conical flask's row above: the same body and neck, 145 high) | A sphere to the neck, the neck straight to a beaded rim; standing on its lowest point (a cork ring not modelled). ISO 1773 §3.2's capacity rule (to the neck's base: 250 to 500 mL) holds: `glassware: a round-bottomed flask is DURAN's 250 mL ...` |
 | Screw-neck bottle | ISO 4796-1:2016, *Laboratory glassware — Bottles — Part 1: Screw-neck bottles*, Table 1 | 500 mL: total height 176, height to shoulder 110, outside diameter 86 (all "approx."), least wall 1.5 mm, inside neck diameter at least 27 mm | §3.2: the nominal capacity is what a bottle of average wall holds filled to the turn of the shoulder; §3.3: to the base of the neck about 15 % more; §5.2.2: a radius at the base, the side cylindrical (25 mL to 2 L); §5.2.3: a radius at the shoulder; §5.2.4: the upper portion conical, met by the neck in as small a radius as manufacture allows; §5.2.6: the neck finished with a strengthening lip. A 500 mL bottle's thread is GL 45 (DURAN's catalogue, dwk.com, 500 mL GL 45, 86 mm across) |
@@ -3544,3 +3544,53 @@ own heat capacity, wherever that is positive.
 
 **Pairs with no temperature source** keep their 25 °C values at every temperature
 (`docs/TDD_341_ACTIVITIES_WITH_TEMPERATURE.md`, §7).
+
+## Iodine (Stage 382)
+
+Iodine as crystals and as a violet vapour, and its sublimation (GAME_SPEC §8 Iodine;
+`docs/TDD_382_IODINE.md`). Read 2026-12-10.
+
+**Thermochemistry (measured).** NIST-JANAF tables I-024 (I2(cr), the reference state) and I-027 (I2(g)), Chase 1998
+(janaf.nist.gov/tables/I-024.txt, I-027.txt), the rows at 298.15 K: the crystal's Cp 54.436, S° 116.142 J/(mol K); the
+gas's Cp 36.887, S° 260.685 J/(mol K), ΔfH° 62.421 kJ/mol and ΔfG° 19.325 kJ/mol. The tables melt the crystal at
+386.750 K and give the liquid's fugacity 1 bar at 457.666 K (I-025, I-026). Held constant, the heat capacities give a
+vapour pressure over the crystals of 41.15 Pa at 298.15 K (JANAF's ΔfG: 41.15), 1672 Pa at 350 K (JANAF's ΔfG
+11.910 kJ/mol: 1669) and 12.33 kPa at the melting point (the triple point's measured 12.07 kPa). Against the CRC
+Handbook's vapour pressure table (iodine, solid): 1 mmHg at 38.7 °C (the model 0.94 mmHg at 38.85 °C) and 10 mmHg at
+73.2 °C (the model 10.03). Confidence: high.
+
+**Density (measured).** The crystal's, 4.933 g/cm³ at 20 °C (CRC Handbook, Physical constants of inorganic compounds).
+Confidence: high.
+
+**Diffusion in air (measured).** Takahashi 1966 (J. Nucl. Sci. Technol. 3, 401, "Experiments on adsorption of
+radioactive iodine vapor on small metallic fume particles"), by a diffusion tube in purified, dried air at room
+temperature: "about 0.08 cm²/sec". Langmuir 1918 read Morse's evaporating iodine sphere as 0.053 cm²/s, taking it to be
+hindered by the balance's pan; its re-reading with that hindrance (Langmuir, the journal, 2009, "Evaporation of an
+iodine sphere: hindered diffusion and Langmuir's conjecture") gives 0.072. Marrero and Mason 1972 list air-I2 among the
+pairs measured (Langmuir 1918, Mack 1925, Topley and Whytlaw-Gray 1927) without a correlation. Used: 0.08 cm²/s at
+25 °C, the temperature's exponent 1.75 (Fuller, Schettler and Giddings 1966). Confidence: medium (±15 %).
+
+**Its rate of sublimation (design, on the measured).** The crystals' surface step by Hertz and Knudsen, the flux off a
+surface into vacuum `α P_sat / √(2π M R T)` with a sticking coefficient α of one (none measured for iodine read):
+`P_sat` from the JANAF rows above (ΔH 62.421 kJ/mol, ΔS 144.543 J/(mol K)), the root at 298.15 K, as the surface law's
+prefactor 5.6432e10 mol/(m² s) and activation 62.421 kJ/mol (`reactions.json`, `iodine_sublimation`). It is 4000 to
+18000 times the air's step, the vapour's diffusion from a sphere through still air (Maxwell's law, `2π d D (c_sat −
+c)`, with the diffusion coefficient above), so the rate is Maxwell's, α any value from some 10⁻³ up alike. Morse 1910
+(Proc. Am. Acad. Arts Sci. 45, 363, "On the evaporation from the surface of a solid sphere", read at archive.org) found
+an iodine sphere's loss in still air in proportion to its radius, not its surface, as Maxwell's law has it; his
+numbers give no temperature or times to gate on. The gate: a sealed cell's first step at Maxwell's rate (2 %) and its
+pressure the table's ten minutes on (`test_iodine.cpp`). Confidence: the law high; a real crystal's rate as its shape
+and the air's stillness allow (±50 %).
+
+**Its absorption (measured).** Saiz-Lopez, Saunders, Joseph, Ashworth and Plane 2004 (Atmos. Chem. Phys. 4, 1443,
+"Absolute absorption cross-section and photolysis rate of I2"), by Fourier transform at 4 cm⁻¹ (0.1 nm at 500 nm),
+295 K and 760 Torr, 182 to 750 nm; its supplement (acp-4-1443-2004-supplement.zip, Iodine_xsection.xls, 1474 rows).
+Their peak: σ = (4.24 ± 0.50) × 10⁻¹⁸ cm² at 533.0 nm. Used (`data/optics/iodine_vapour.csv`, `tools/iodine_vapour_csv.py`):
+each nanometre from 380 to 750 the mean of the table's points within half a nanometre, as decadic molar absorptivity,
+ε = σ N_A / (1000 ln 10) (4.24e-18 cm² is 1109 L/mol/cm); its 1 nm means 601 L/mol/cm at 500 nm, 911 at 533, 925 at
+544 (the largest), 615 at 550, 168 at 600, 52 at 650, 27 at 700. Design: past 750 nm, the mean of 741 to 750 nm falling
+in a line to nought at 780 nm (the table's last tens of nanometres are its noise). Its change with temperature is not
+taken: the bands' heads at 295 K. Confidence: high (±12 %, theirs).
+
+**The crystals' look (calibrated).** Grey-black with a violet metallic sheen: a diffuse reflectance of 0.05 with bands
+of 0.04 at 420 nm and 0.02 at 720 nm (`media.json`), the user's eye to judge.

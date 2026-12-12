@@ -2,6 +2,7 @@
 // to where it ends.
 #include "lab_impl.hpp"
 #include "chem/math.hpp"
+#include "chem/quantity.hpp"
 
 #include "lab/drops.hpp"
 #include "lab/rivulet.hpp"
@@ -87,7 +88,7 @@ auto Lab::Impl::coat_law(size_t index, const CoatEnd &end) const -> CoatLaw {
 	// (the user, 2026-12-07) over its brim as over a lip: its liquid's drop there (its neck the liquid's own length, as
 	// a lip's: Stage 174) and the rate its drops become a stream at
 	if (of.tension > 0.0 && of.density > 0.0) {
-		const double rim = drops::rim_cm(of, 100.0 * std::sqrt(of.tension / (of.density * 9.80665)));
+		const double rim = drops::rim_cm(of, 100.0 * std::sqrt(of.tension / (of.density * chem::STANDARD_GRAVITY)));
 		out.drop = drops::drop_cm3(of, rim) * 1.0e-6;
 		out.jets = drops::jets_ml_s(of, 2.0 * rim, 2.0 * rim) * 1.0e-6;
 	}
@@ -182,7 +183,7 @@ auto Lab::Impl::set_brims() -> void {
 			// own capillary length), and falls to the bench
 			off(x.coat_lands);
 			const drops::Liquid of = drops::of(table(), world().snapshot_cell(x.coat), kelvin(x.coat));
-			const double neck = of.tension > 0.0 && of.density > 0.0 ? 100.0 * std::sqrt(of.tension / (of.density * 9.80665)) : 0.27;
+			const double neck = of.tension > 0.0 && of.density > 0.0 ? 100.0 * std::sqrt(of.tension / (of.density * chem::STANDARD_GRAVITY)) : 0.27;
 			Outflow o;
 			// (Stage 265) its last arrived, all its coat holds but what hangs at its foot already, to the last of it, as on the
 			// bench (a rounding's leftover kept on would be counted over its brim again a step on, and go round for ever)

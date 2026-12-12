@@ -242,7 +242,7 @@ inside a layer, cells where it is strong. Stage 316 lands before T-SEP-3, 411 be
 | Label | Scope | Size | Needs | Meets |
 |---|---|---|---|---|
 | T-SEP-0 | **The track:** `SEPARATION.md`, R-SEP-1 to 8, this table. Stage 418 (`docs/TDD_418_SEPARATION_TRACK.md`) | S | — | — |
-| T-SEP-1 | **The field as a parameter:** one constant for standard gravity; a column's field (a0, w2) set by the lab each step; per-column laws read it, world-level ones keep the standard. Bit | S | Stage 411 | R-SEP-1 |
+| T-SEP-1 | **The field as a parameter:** one constant for standard gravity; a column's field (a0, w2) set by the lab each step; per-column laws read it, world-level ones keep the standard. Bit. Stage 420 (`docs/TDD_420_FIELD.md`): the kernel's laws; the lab's readers of a vessel's contents with T-SEP-3 | S | Stage 411 | R-SEP-1 |
 | T-SEP-2 | **Holders:** a device holding several vessels (`held_by`, `held_at`; `Place::Held` with the centrifuge, T-SEP-3); a tube rack; centrifuge tubes; `load`, `unload`. Bit. Stage 423 (`docs/TDD_423_HOLDERS.md`) | M | — | R-SEP-4 |
 | T-SEP-3 | **The bench centrifuge:** a swing bucket from data; rpm a closed form with its events; the field from the step's mean ω²; settling at any field, stable at any step; lid, imbalance (warns, trips), windage | L | Stage 316, T-SEP-1, T-SEP-2 | R-SEP-4 |
 | T-SEP-4 | **A column read by height:** samples at a depth, a fractionator, a refractometer, a density meter; `settle_or_spin` (year 1) | M | T-SEP-3 | R-SEP-5, R-SEP-6 |
