@@ -11,6 +11,14 @@
     12.6 ms → 9.1 and 10.0 in the mean; the thermometer's 12.4 and 11.9 → 10.8 and 10.2. Eleven other plays as they
     were (8.65 → 8.55 ms over 56,015 frames). A probe's raise is judged as before (`PROBE_FUTILE`).
 
+## 0.435.0 (2026-12-12, Stage 435; the walls' tracing written out once)
+
+- `docs/TDD_435_ONE_CALL_SITE.md` (GAME_SPEC §12.3). The lab is as it was: every digest, record and session. A beam's
+  footprint is read by one call of `beam_wall` in a loop over its pieces (eight calls before), and a footprint with
+  no height by its rows' call: `swept_wall` is written out 4 times in each beams' pass, not 64. The beams' passes
+  write out half as much; every pass compiled cold, on the clock, **103 to 110 → 55 to 60 s** against main's source.
+  The CPU's frames are the same bits in double precision.
+
 ## 0.432.2 (2026-12-12, Stage 425; a vapour deposits on a cold wall)
 
 - `docs/TDD_425_COLD_DEPOSITS.md` (Stage 382's Open "A deposit on a cold surface"; the user's choices: any cold wall,
