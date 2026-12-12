@@ -116,3 +116,21 @@ A third waste was found on the way: a map that was never fetched.
 | 415.1 | `infra`, the train's re-run and wait, a test's failure not re-run; the kept packages; the map's fetch | done |
 | 415.2 | the branch's gate: the build keeps the files, the shards install them without the mirror | (below) |
 | 415.3 | after the land: a runner's failure re-runs a job, and no train is made again for one | after the land |
+
+## 5. What was measured and dropped
+
+The user's twofold target had two further stages proposed beside this one. Both were measured, and the user
+dropped them (2026-12-12).
+
+- **The train's build reused after its land.** Since Stage 392 (a train's compiler cache) 15 of the 24 trains since
+  12-10 08:00 built in 1 to 3 minutes. The longer builds were stages that recompiled the kernel (386: 18 minutes),
+  plus one cold build in the tooling lane (414's: 12 minutes; its branch scope reads no game train's cache). Main's
+  rebuild after a land (8 to 13 minutes) is past the stage's landing path.
+- **Entries matched to a change by the lines they run, not by file.** The 12-11 cover (impact.yml's `cover-*`: each
+  entry's executed lines) was compared against 13 game stages' diffs (362 to 405).
+  - Matched by file (today's key), the stages re-ran 23,534 entries.
+  - Matched by executed line alone, they would have re-run 12,972: 0.55. That is a ceiling, and unsound: a changed
+    declaration, constant or type runs no line, and a sound key re-runs its file's entries (with that fallback,
+    23,534 again).
+  - Game stages change the shared kernel, which nearly every entry runs: selection cannot halve a train.
+
