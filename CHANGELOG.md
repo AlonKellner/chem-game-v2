@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-12, Stage 422; a body's tags leave out the long-wave rows nothing reads)
+## 0.424.4 (2026-12-12, Stage 422; a body's tags leave out the long-wave rows nothing reads)
 
 - `docs/TDD_422_LONG_WAVE_UNREAD.md` (GAME_SPEC §19, §12.2, §12.4; R-GPU-5, T-GPU-5). Ammine's waiting traced again
   every pixel that looked through three flasks whose long-wave rows drift at every step (what their liquid holds), rows
