@@ -1,5 +1,20 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-10, Stage 411; a liquid's layer at a wall is driven by its density's whole span)
+
+- `docs/TDD_411_DENSEST_WATER.md` (GAME_SPEC §6; TDD 404's Open, the lab's sensitivity to its last bits).
+  - **The cause.** Not the beaker's mouth. A ring of alum's beaker stood over its warm gas and under the ice bath's
+    water. It settled at 8.49 °C, where its film sat at 4.24 °C and water's β, read from its rows, is nought. There
+    Boussinesq's `|β| ΔT` is nought, and the convection falls to its conduction limit with an infinite slope. The ring's
+    contact with the bath jumped ±50 % from step to step, and a billionth of a kelvin in the room grew to 0.36 K at the
+    ring within four seconds.
+  - **The change.** `walls::layer_drive`: where both of a layer's ends expand alike, Boussinesq's, bit for bit. Where
+    the expansion turns within the layer (water's densest), the lesser side's span is added: the layer's whole span,
+    continuous, never nought while its ends differ. A wall at 8.49 °C in ice water passes 218 W/(m² K), where it passed
+    17.7.
+  - **Records.** The demo's and pressure's sessions were made again within resolution (the most by 3.75e-7 of one).
+    PENDING: the golden records.
+
 ## Unreleased (2026-12-10, Stage 404; a tutorial's wait ends where what it waits for is met)
 
 - `docs/TDD_404_WAITS_MET.md` (GAME_SPEC §13.2; Stage 257's Open, the lab's sensitivity to its last bits).

@@ -1305,7 +1305,11 @@ transfer"; "adjacent cells should have a gradient between them, not always a cri
   emittance (the foam cup) keeps its bench's `loss`, shared by outside area. It conducts to the ring over it through the glass
   (the wall species' `conductivity`; borosilicate 1.2 W/(m K)). Each step its contact with each cell of the column
   is what it touches there times how fast heat crosses: natural convection on a vertical wall (Churchill and Chu),
-  into the liquid (the liquid's depth its length) or into the gas over it (air: Lienhard's Table A.6). The floor and
+  into the liquid (the liquid's depth its length) or into the gas over it (air: Lienhard's Table A.6). (Stage 411)
+  A liquid's layer is driven by its density's span across it: Boussinesq's `|β| ΔT` at its film's temperature where
+  both its ends expand alike; where its expansion turns within the layer (water's densest, about 4 °C), the lesser
+  side's span besides (β straight between its ends), so its drive is never nought while its temperatures differ and
+  has no cusp a ring could settle on (`walls::layer_drive`). The floor and
   the lowest liquid use Stage 45's heated floor (convection, boiling past its onset). (Stage 160) The floor is the
   liquid's by how much of it the liquid covers: all of it where the liquid would stand a micron deep over it (the
   depth the walls read a level to), its share of that under it; by the rest the floor's heat goes through the
