@@ -167,6 +167,13 @@ The causes fall into four kinds:
 largest: ammine's salt 1.85699 → 1.85554 g (0.29), conductivity's acid concentration 0.04728 → 0.04764 (0.25),
 an end point 11.82 → 11.91 (0.23).
 
+**The settlings' corpus** (`native/tests/data/corpus/settled.jsonl`), harvested again as Stage 387's was
+(`tools/corpus.py --to ammine=21`: the 78 plays on the runners, the sessions and the pressed scene here, the sample
+selected here): 1,543 lines from 72 experiments, 1,412 open. Under the old corpus, 74 of its cells settled a few
+quanta from their lines (bell_jar's sealed jar, galvanic_cell): the volume of mixing moves a sealed cell's gas.
+The solver on it is within its floors (`equilibrium.3`): 8 not solved, 917 of the 1,404 solved within 2 quanta
+(387's 9 and 918).
+
 ## Tests
 
 - `native/tests/test_volumes_mixing.cpp`:
