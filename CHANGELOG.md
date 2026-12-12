@@ -1,5 +1,17 @@
 # GAME_SPEC version history
 
+## 0.426.0 (2026-12-12, Stage 426; a column's potential energy in the ledger)
+
+- `docs/TDD_426_COLUMN_WEIGHT.md` (T-SEP-7; the user's approval). A column's potential energy is in the ledger
+  (GAME_SPEC §6 "Its weight"): taken as its process begins and again before it is sized, the difference crossing
+  gravity's edges, shared by heat capacity among the cells whose matter changed. A solid sinking through water warms
+  it by its weight times its fall (3.98 g of copper oxide through 75 mL: 857.7 µJ, to a hundredth of a microjoule of
+  m g Δh); a stir mixing a stratified column pays the potential energy it raises out of the liquid's heat (19.98 µJ
+  of Linden's 20); a field scales it (Stage 420). Every column's top and layer has gravity's edge (`World::weigh_columns`).
+  Z1 holds each column's row. §20: `no_gravitational_energy` keeps a pour's fall only, `stirring_column_mixing` its
+  unbooked joules gone, `column_weight_between` new. Digests move: 24 experiments' golden records re-made, every reading within its
+  resolution (the most 0.76 of it); a step some 1 % dearer.
+
 ## 0.424.4 (2026-12-12, Stage 422; a body's tags leave out the long-wave rows nothing reads)
 
 - `docs/TDD_422_LONG_WAVE_UNREAD.md` (GAME_SPEC §19, §12.2, §12.4; R-GPU-5, T-GPU-5). Ammine's waiting traced again

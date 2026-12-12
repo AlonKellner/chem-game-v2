@@ -3846,6 +3846,9 @@ void Simulation::begin_step() {
 	in_step_ = false;
 	halved_at_step_ = closure_halved_; // (Stage 132: the step's budget of halvings)
 	grow_columns(); // (Stage 47: before anything is sized by the cells)
+	if (world_.thermal()) {
+		world_.weigh_columns(); // (Stage 426: gravity's edge to each column's cells)
+	}
 	const auto cells = static_cast<size_t>(world_.cell_count());
 	thermal_.resize(cells);
 	thermal_valid_.assign(cells, 0);
@@ -3873,6 +3876,7 @@ void Simulation::begin_step() {
 	pumped_.clear(); // (Stage 101)
 	conducted_.clear(); // (Stage 110)
 	fell_.clear();
+	weighed_.clear(); // (Stage 426)
 	process_ = Process::Reaction;
 	configure_columns();
 	configure_tubes(); // (Stage 95)
@@ -4640,6 +4644,7 @@ void Simulation::step(StepTrace &trace) {
 		trace.crossed = crossed_;
 		trace.slid = slid_;
 		trace.fell = fell_;
+		trace.weighed = weighed_; // (Stage 426)
 		trace.pumped = pumped_; // (Stage 101)
 		trace.conducted = conducted_; // (Stage 110)
 		trace.seconds = step_seconds_;
