@@ -309,6 +309,7 @@ def make_train(entries, main_tip, scratch, per_entry=None, run=None, hold=None, 
     (prepare: CI's run started on it meanwhile, push_early)."""
     per_entry = POINTS_ONCE == "0" if per_entry is None else per_entry
     tip, carried, left, doubt, marked = merged_train(entries, main_tip, scratch, per_entry, run, hold)
+    tip = shares_applied(scratch, tip) if carried else tip
     if early and carried and not per_entry:
         early(tip, carried)
     if per_entry or not (doubt or marked):
@@ -319,7 +320,56 @@ def make_train(entries, main_tip, scratch, per_entry=None, run=None, hold=None, 
     log(f"the train {tip[:9]}: {why[0][:200]}: made again with its points and records checked at each stage's merge, "
         "to find whose")
     tip, carried, more, _, _ = merged_train([e for e, _ in carried], main_tip, scratch, True, run, hold)
+    tip = shares_applied(scratch, tip) if carried else tip
     return tip, carried, left + more
+
+
+SHARES_FOLLOW = os.environ.get("LAND_SHARES_FOLLOW", "1")  # (Stage 416)
+
+
+def shares_module():
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))  # python3 -I leaves the script's own directory out
+    import shares
+    return shares
+
+
+def shares_applied(scratch, tip, apply=None):
+    """(Stage 416) The train's tip (SCRATCH's HEAD, TIP) with the shares measured on main after their land
+    (tools/shares.py follow) written in, where each one's golden record is the tip's still: one commit. The tip."""
+    if SHARES_FOLLOW == "0":
+        return tip
+    try:
+        done = (apply or shares_module().apply)(scratch)
+    except (OSError, ValueError, KeyError) as err:
+        log(f"the train {tip[:9]}: the shares measured after a land not written in ({type(err).__name__}: {err})")
+        return tip
+    if not done or not L.committed(scratch, ("data/shares.json", "bench/verify/shares_pending.txt"),
+                                   f"{TRAIN_SUBJECT}{', '.join(done)}'s shares, measured on main after their land"):
+        return tip
+    top = L.out("rev-parse", "HEAD", cwd=scratch)
+    log(f"the train {tip[:9]}: {', '.join(done)}'s shares (measured after their land) written in, {top[:9]}")
+    return top
+
+
+def start_follow(tip, pending=None, running=None, start=None):
+    """(Stage 416) After a land: main's (TIP's) pending shares measured on the runners in the background
+    (tools/shares.py follow), where any is named and none is under way. Whether one was started."""
+    if SHARES_FOLLOW == "0":
+        return False
+    sh_ = shares_module()
+    text = pending(tip) if pending else L.git("show", f"{tip}:{sh_.PENDING}", check=False).stdout
+    if not sh_.pending_ids(text) or (running or (lambda: sh_.follow_running(sh_.follow_path())))():
+        return False
+    if start:
+        start(tip)
+        return True
+    logf = open(os.path.join(L.cache_dir(), "shares_follow.log"), "a")
+    subprocess.Popen([sys.executable, "-I", os.path.join(os.path.dirname(os.path.abspath(__file__)), "shares.py"),
+                      "follow", "--main", tip], cwd=ROOT, stdout=logf, stderr=subprocess.STDOUT,
+                     stdin=subprocess.DEVNULL, start_new_session=True)
+    log(f"main {tip[:9]}: {', '.join(sh_.pending_ids(text))}'s shares measured on the runners in the background "
+        f"({os.path.join(L.cache_dir(), 'shares_follow.log')})")
+    return True
 
 
 def merged_train(entries, main_tip, scratch, per_entry, run=None, hold=None):
@@ -1445,6 +1495,10 @@ def settle(tip, main_tip, carried, names, local, state, url, ref, search=None):
             subprocess.run([sys.executable, "-I", os.path.join(primary, "tools", "verify_main.py"), "merged", tip],
                            cwd=primary, check=False, capture_output=True)
             L.start_refresh(primary)  # (the other branches' pre-lands, locally: a refresh pushes nothing to CI)
+            try:
+                start_follow(tip)
+            except (OSError, ValueError) as err:
+                log(f"main {tip[:9]}: the shares' follow-up not started ({type(err).__name__}: {err})")
         return names
     if state in ("offline",):
         log("GitHub cannot be asked: the train waits and tries again")
@@ -2178,6 +2232,7 @@ def self_test():
     self_test_346()
     self_test_409()
     self_test_415()
+    self_test_416()
     self_test_348()
     self_test_355()
     self_test_358()
@@ -2701,6 +2756,45 @@ def self_test_409():
     for fn in ("fast_tier", "full_here"):
         body = src.split(f"def {fn}(")[1].split("\ndef ")[0]
         assert "local_env(" in body and "dict(os.environ" not in body, f"{fn}: its environment not local_env's"
+
+
+def self_test_416():
+    """(Stage 416) The shares measured after a land: written into the train's tip as one commit where any is ready,
+    the tip as it was where none is or apply fails; the follow-up started after a land where main names any pending
+    and none is under way."""
+    import tempfile
+    said = []
+    saved_log = globals()["log"]
+    globals()["log"] = said.append
+    try:
+        with tempfile.TemporaryDirectory() as d:
+            run = lambda *a: subprocess.run(["git", *a], cwd=d, check=True, capture_output=True)
+            run("init", "-q")
+            run("config", "user.name", "t")
+            run("config", "user.email", "t@t")
+            os.makedirs(os.path.join(d, "data"))
+            with open(os.path.join(d, "data", "shares.json"), "w") as f:
+                f.write("{}\n")
+            run("add", "-A")
+            run("commit", "-qm", "x")
+            tip = L.out("rev-parse", "HEAD", cwd=d)
+            assert shares_applied(d, tip, apply=lambda root: []) == tip
+            assert shares_applied(d, tip, apply=lambda root: (_ for _ in ()).throw(OSError("gone"))) == tip
+            assert any("not written in" in t for t in said), said
+
+            def wrote(root):
+                with open(os.path.join(root, "data", "shares.json"), "w") as f:
+                    f.write('{"a": 1}\n')
+                return ["a"]
+            top = shares_applied(d, tip, apply=wrote)
+            assert top != tip and L.out("log", "-1", "--format=%s", cwd=d).startswith(TRAIN_SUBJECT + "a's shares"), top
+        started = []
+        start = started.append
+        assert not start_follow("m", pending=lambda t: "# none\n", running=lambda: None, start=start)
+        assert not start_follow("m", pending=lambda t: "a  # x\n", running=lambda: 42, start=start)
+        assert start_follow("m", pending=lambda t: "a  # x\n", running=lambda: None, start=start) and started == ["m"]
+    finally:
+        globals()["log"] = saved_log
 
 
 def self_test_415():

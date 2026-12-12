@@ -923,6 +923,7 @@ def records_remade(scratch, branch, ids, run=None, commit=True, sides=(), build=
             code, said = run([sys.executable, "-I", "tools/check_pace.py", "--make-parts", tool, *split], scratch)
             if code != 0:
                 return ids, [f"{', '.join(split)}: pace's parts not made: {said[-300:]}"]
+    shares_pending(scratch, ids, f"its record made again on the merged build ({branch})")
     if commit:
         git("add", *[f for f in ("bench/verify", "data/pace.json", "data/times.json")
                      if os.path.exists(os.path.join(scratch, f))], cwd=scratch)
@@ -930,6 +931,20 @@ def records_remade(scratch, branch, ids, run=None, commit=True, sides=(), build=
             git("commit", "-q", "-m", f"Stage {stage_of(branch)}: {', '.join(ids)}'s records made again on the merged "
                 "build (both sides had made them; the golden record within its readings' resolutions)", cwd=scratch)
     return ids, []
+
+
+def shares_pending(scratch, ids, why):
+    """(Stage 416) Those of IDS whose shares the golden record made again left behind named in SCRATCH's
+    bench/verify/shares_pending.txt (tools/shares.py pending): measured on main after the land. The ids named."""
+    tool = os.path.join(scratch, "native", "build-core", "chem_tool")
+    if not ids or not os.path.exists(tool):
+        return []
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))  # python3 -I leaves the script's own directory out
+    import shares
+    added, _ = shares.pending(ids, scratch, why)  # (one failing for another reason: ctest shares_drift says)
+    if added:
+        print(f"land: {', '.join(added)}'s shares wait for main (bench/verify/shares_pending.txt)")
+    return added
 
 
 def remake(args):

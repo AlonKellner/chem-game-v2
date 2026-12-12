@@ -1,0 +1,3 @@
+# (Stage 416, docs/TDD_416_SHARES_AFTER_THE_LAND.md) experiments whose golden record moved on a branch: their shares
+# (data/shares.json) are measured again on main after the land (tools/shares.py follow), the line taken out then.
+# An id a line, its first word; after it, "#" and the branch that moved it. ctest shares_drift holds these to D34 alone.

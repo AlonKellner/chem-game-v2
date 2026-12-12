@@ -906,3 +906,8 @@ paragraph: a line break inside one reads as a space.
   `branch_gate`: a check with no filter waits for the branch's own commit gate; `THOROUGH` (`make remote-check
   THOROUGH=1`) the run as before. `tools/land.py`'s `check` and `merge_conflicts`: every merge driver's mark in a
   scratch file.
+- (Stage 416, `docs/TDD_416_SHARES_AFTER_THE_LAND.md`) `lab::shares::pending_ids`; `chem_tool shares --pending FILE`
+  (those it names held to D34 alone, said `pending`) and `--players N`; `bench/verify/shares_pending.txt` (a union
+  merge); ctest `shares_drift_pending`. `tools/shares.py`'s `pending`, `follow`, `apply` and `smoke` (`make
+  shares-pending`, `make shares-smoke`, `make records`: the records' chain); `tools/land.py`'s `shares_pending` (in
+  `records_remade`); `tools/train.py`'s `shares_applied` (after a train's merges) and `start_follow` (after a land).
