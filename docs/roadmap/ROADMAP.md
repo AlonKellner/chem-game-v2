@@ -232,6 +232,31 @@ point". Each one's scope is the user's when it is taken.
 | T-BURN-4 | **A safety burner**: a pilot, a button, a flame-failure cutoff; unburnt gas from a plain burner whose flame goes out | M | T-BURN-1 | |
 | T-BURN-5 | **An oxy-fuel torch and a wing-top**: two valves (fuel and oxygen), its flames carburizing, neutral or oxidizing; glass softened, bent and sealed (the tubing's) | L | T-BURN-1; the tubing | |
 
+### T-SEP: separation in a field (`SEPARATION.md`; the user, 2026-12-12)
+
+Approved as a track on 2026-12-12; each stage's scope is still the user's when it is taken. One law for everything
+that moves in a field: drift by buoyant mass, with activity, against diffusion, so a true solution's continuous
+gradient, a sol's atmosphere, settling grains and parting drops are its cases. A continuous gradient is a profile
+inside a layer, cells where it is strong. Stage 316 lands before T-SEP-3, 411 before T-SEP-1, 413 before T-SEP-6.
+
+| Label | Scope | Size | Needs | Meets |
+|---|---|---|---|---|
+| T-SEP-0 | **The track:** `SEPARATION.md`, R-SEP-1 to 8, this table. Stage 418 (`docs/TDD_418_SEPARATION_TRACK.md`) | S | — | — |
+| T-SEP-1 | **The field as a parameter:** one constant for standard gravity; a column's field (a0, w2) set by the lab each step; per-column laws read it, world-level ones keep the standard. Bit | S | Stage 411 | R-SEP-1 |
+| T-SEP-2 | **Holders:** a device holding several vessels (`held_by`, `slot`, `Place::Held`); a tube rack; centrifuge tubes; `load`, `unload`. Bit | M | — | R-SEP-4 |
+| T-SEP-3 | **The bench centrifuge:** a swing bucket from data; rpm a closed form with its events; the field from the step's mean ω²; settling at any field, stable at any step; lid, imbalance (warns, trips), windage | L | Stage 316, T-SEP-1, T-SEP-2 | R-SEP-4 |
+| T-SEP-4 | **A column read by height:** samples at a depth, a fractionator, a refractometer, a density meter; `settle_or_spin` (year 1) | M | T-SEP-3 | R-SEP-5, R-SEP-6 |
+| T-SEP-5 | **Volumes that mix:** Redlich–Kister excess volumes for liquid pairs, concentration-dependent apparent molar volumes; partial molar volumes from one model; `partial_molar_volume` (year 2/3). Δ beyond resolution | M | — | R-SEP-2, R-Y3-PHYS (was T-AP-3's excess volume) |
+| T-SEP-6 | **The head in layers:** a layer's pressure its head, P2 restated for a column | M–L | Stage 413 | R-SEP-7 |
+| T-SEP-7 | **A column's potential energy in the ledger:** one booking a column a step on gravity's edge; Z1 widened | M | T-SEP-1 | R-SEP-7 |
+| T-SEP-8 | **The solution's gradient:** the drift by total potential with activity (Scharfetter–Gummel); profiles inside layers; the sedimentation potential; a §18 invariant; `spin_a_solution`, `ethanol_rises` (year 2) | L | T-SEP-5, T-SEP-6, T-SEP-7 | R-SEP-2, R-SEP-6 |
+| T-SEP-9 | **The column drawn graded:** bands blended by their profiles; an index gradient bending rays | M (renderer) | T-SEP-8 | R-SEP-5 |
+| T-SEP-10 | **The ultracentrifuge:** its rotor, its scan; caesium and CsCl; a protein; sedimentation velocity and equilibrium, an isopycnic gradient (year 3) | L | T-SEP-8, T-SEP-9 | R-SEP-4, R-SEP-5, R-SEP-6, R-Y3-PHYS |
+| T-SEP-11 | **Floating and banding:** light grains rising by the law, a bead at its isopycnic height, a sol's atmosphere; `density_column` (year 1), `atmosphere` (year 3) | S–M | Stage 316, T-SEP-8 | R-SEP-3, R-SEP-6 |
+| T-SEP-12 | **Size classes:** several per solid; `size_by_settling`, `batch_settling`, `spin_law` (year 2) | M–L | Stage 316 | R-SEP-3, R-SEP-6 |
+| T-SEP-13 | **Two liquids part in time:** an emulsion's drops by the Kynch flux; shaking; a separating funnel; `emulsion` (year 1) | L | Stage 316, T-SEP-9; weighed with T-ORG-4 | R-SEP-3, R-SEP-6, T10 |
+| T-SEP-14 | **Gas layers** (approved separately): the headspace as stacked gas cells | L–XL | T-SEP-7 | R-SEP-8 |
+
 ### T-LIC: licence
 
 | Label | Scope | Size | Needs | Meets |
@@ -245,7 +270,7 @@ point". Each one's scope is the user's when it is taken.
 | — | Statistics: this is T-TOOL-1 | | | R-Y2-AN |
 | T-AP-1 | Instrument-only spectra (approved by the user 2026-12-02): UV mode, high-resolution visible, FTIR (HITRAN); HCl/DCl, I₂, AAS, fluorescence | L | — | R-Y3-PHYS, R-Y3-INSTR |
 | T-AP-2 | The plate chain: column and TLC of dyes, then GC, then HPLC | L | T-CORE-6 (a fast solve in each plate), T-CORE-11 (bands as profiles) | R-Y2-AN, R-Y3-INSTR, R-Y1-2 |
-| T-AP-3 | Small physical-chemistry terms, each its own stage with a gate: excess volume, viscosity mixing, Butler, Langmuir, measured dye spectra (particle in a box) | S each | — (Langmuir: T-CORE-5 and T-CORE-6, a surface's sites as a phase) | R-Y3-PHYS |
+| T-AP-3 | Small physical-chemistry terms, each its own stage with a gate: excess volume (now T-SEP-5), viscosity mixing, Butler, Langmuir, measured dye spectra (particle in a box) | S each | — (Langmuir: T-CORE-5 and T-CORE-6, a surface's sites as a phase) | R-Y3-PHYS |
 | T-AP-4 | Electroanalysis on Stages 110/139/140: ISE, CV, coulometry, Karl Fischer | M | Stage 110 | R-Y2-AN, R-Y3-INSTR |
 | T-AP-5 | The pressure vessel: a gas cylinder, a bomb calorimeter, a Schlenk line | M | — | R-Y3-PHYS, R-Y2-INORG |
 | T-AP-6 | Inorganic data: the nickel series and crystal fields, a Gouy balance | M | — | R-Y2-INORG |
