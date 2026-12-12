@@ -91,9 +91,9 @@ the lab's state). A lab with nothing held saves without the key.
 | 423.2 | The holding relation, `load`, `unload`, the rack carrying, the save | Done |
 | 423.3 | Centrifuge tubes: data, profile, sources | Done |
 | 423.4 | The screen: the rack's body and readout, a drop loads; palette, about, schema | Done |
-| 423.5 | The records: the commit gate's goldens and the sessions unchanged (Bit) | In progress |
+| 423.5 | The records: the commit gate's goldens and the sessions unchanged (Bit) | Done |
 | 423.6 | Docs: this, CHANGELOG, ARCHITECTURE, the roadmap's rows | Done |
-| 423.7 | The user's sign-off | Waiting |
+| 423.7 | The user's sign-off | Done (2026-12-12, "Signed off, land it and start T-SEP-5") |
 
 ## Open
 
