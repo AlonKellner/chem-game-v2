@@ -62,7 +62,7 @@ SECONDS=30`:
 |---|---|---|
 | 429.1 | `--seconds` / `SECONDS=`, `shortened()`, its self-test (ctest `pass_times_self_test`) | built |
 | 429.2 | One census play timed whole and at `SECONDS=30` on the GPU | done |
-| 429.3 | The user's sign-off | |
+| 429.3 | The user's sign-off (2026-12-12: "Approved, land and proceed") | done |
 
 ## 5. Open
 
