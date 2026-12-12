@@ -17,6 +17,79 @@
   burner, a test tube of ice water stood in it.
 - Behaviour moves only where iodine is: its digests and records (TDD §5).
 
+## 0.426.0 (2026-12-12, Stage 426; a column's potential energy in the ledger)
+
+- `docs/TDD_426_COLUMN_WEIGHT.md` (T-SEP-7; the user's approval). A column's potential energy is in the ledger
+  (GAME_SPEC §6 "Its weight"): taken as its process begins and again before it is sized, the difference crossing
+  gravity's edges, shared by heat capacity among the cells whose matter changed. A solid sinking through water warms
+  it by its weight times its fall (3.98 g of copper oxide through 75 mL: 857.7 µJ, to a hundredth of a microjoule of
+  m g Δh); a stir mixing a stratified column pays the potential energy it raises out of the liquid's heat (19.98 µJ
+  of Linden's 20); a field scales it (Stage 420). Every column's top and layer has gravity's edge (`World::weigh_columns`).
+  Z1 holds each column's row. §20: `no_gravitational_energy` keeps a pour's fall only, `stirring_column_mixing` its
+  unbooked joules gone, `column_weight_between` new. Digests move: 24 experiments' golden records re-made, every reading within its
+  resolution (the most 0.76 of it); a step some 1 % dearer.
+
+## 0.424.4 (2026-12-12, Stage 422; a body's tags leave out the long-wave rows nothing reads)
+
+- `docs/TDD_422_LONG_WAVE_UNREAD.md` (GAME_SPEC §19, §12.2, §12.4; R-GPU-5, T-GPU-5). Ammine's waiting traced again
+  every pixel that looked through three flasks whose long-wave rows drift at every step (what their liquid holds), rows
+  read only by the debug infrared view and a thermal camera's display. Where neither is in the scene, a body's
+  signature and its light's tag leave them out (`long_wave_seen`); with either, as before. Ammine's waiting reads
+  234.5 → 123.7 sampled pixels a frame, activity series' 37.8 → 20.8; on the GPU (governed, turn about) ammine's
+  waiting 10.7 → 10.3 ms, activity series' 8.0 → 7.9. `chem_tool study retrace` counts every pass's corrections (none
+  since Stage 407 put them in the lean pass). Measured and not taken: a tolerance on the light's tag (its most, no
+  rows at all: ammine's waiting unmoved; the governor spends it). No record moves.
+
+## 0.424.3 (2026-12-10, Stage 411; a liquid's layer at a wall is driven by its density's whole span)
+
+- `docs/TDD_411_DENSEST_WATER.md` (GAME_SPEC §6; TDD 404's Open, the lab's sensitivity to its last bits).
+  - **The cause.** Not the beaker's mouth. A ring of alum's beaker stood over its warm gas and under the ice bath's
+    water. It settled at 8.49 °C, where its film sat at 4.24 °C and water's β, read from its rows, is nought. There
+    Boussinesq's `|β| ΔT` is nought, and the convection falls to its conduction limit with an infinite slope. The ring's
+    contact with the bath jumped ±50 % from step to step, and a billionth of a kelvin in the room grew to 0.36 K at the
+    ring within four seconds.
+  - **The change.** `walls::layer_drive`: where both of a layer's ends expand alike, Boussinesq's, bit for bit. Where
+    the expansion turns within the layer (water's densest), the lesser side's span is added: the layer's whole span,
+    continuous, never nought while its ends differ. A wall at 8.49 °C in ice water passes 218 W/(m² K), where it passed
+    17.7.
+  - **Measured.** With the room nudged by 1e-9 K eight ways, alum moves by at most 0.075 of a resolution (1.5 after
+    Stage 404) and ammine by 0.03 (1.4).
+  - **Records.** Every other wall's convection is the same bits, and the sessions are as they were. Nine golden
+    records were made again with the user's approval. Six moved beyond resolution, the ice baths keeping more ice: alum
+    154, ammine 115, freezing_point 7.1, thermometer 5, freezing_ideal 4.1, charles 3.9. Every report stays within 0.2
+    of a resolution. bell_jar, heating_curve and torricelli moved within. freezing_point's shares were measured again.
+  - **The train's failure.** An open syringe's warm water pushed home in one step (charles's random hands, V2). The
+    overflow's spill, its solutes rounded to whole quanta, moved the rest's temperature by 2.9e-7 K, and its water stood
+    3.6e-11 past the volume. The overflow now reads the cell again at the temperature its spill leaves and spills again
+    while it is over (`test_brim.cpp`). The sessions are unchanged.
+
+## 0.424.2 (2026-12-12, Stage 423; a rack holds tubes, and centrifuge tubes)
+
+- `docs/TDD_423_HOLDERS.md` (GAME_SPEC §13; T-SEP-2, R-SEP-4). A test-tube rack holds vessels at its six places, the
+  first kind that holds more than one thing (`KindDef::places`).
+  - **Held.** `load {rack, item, place?}` stands a vessel in a place, its foot on the bench under the rack's foot.
+    `unload` sets it beside the rack.
+  - **What holds it is where it stands.** `Item::held_by` and `held_at` are cleared after every command for any vessel
+    no longer at its place.
+  - **The rack carries what it holds.** It moves as one `move` of them all; stowed, it lets go of everything.
+  - **Centrifuge tubes** (glassware `centrifuge_tube`): conical glass tubes with a screw cap, 15 mL (PYREX 8082-15) and
+    50 mL (KIMAX 0553832C).
+  - **On the screen** the rack is steel wire whose rails cross in front of its tubes. A tube carried onto it stands in
+    the place under the pointer.
+  - No digest, record or session moves.
+
+## 0.424.1 (2026-12-12, Stage 413; incompressible liquids, V2)
+
+- `docs/TDD_413_INCOMPRESSIBLE.md` (T-KNOB-2's last knob, R-KNOB-1; Stage 370's Open). `volume.compressibility` (V2),
+  a model knob that warns, as V1:
+  - Off, each liquid a thousandth of its compressibility (`chem::IDEAL_COMPRESSIBILITY`): a sealed vessel full of
+    liquid, a tube's slug, a thermometer's bulb, a thousand times stiffer and still with a pressure (nought left them
+    none, so Stage 370 left V2 out).
+  - And of constant density, V1's densities with it: a liquid that hardly gives but still expands has no stable
+    state sealed (C_v = C_p - T V alpha^2 / kappa_T below nought), as the thermometer's bulb showed.
+  - The presets "ideal volumes" and "textbook ideal" hold it. With V2 on, every digest, golden record and session is
+    unchanged; the shares are measured again.
+
 ## 0.424.0 (2026-12-12, Stage 424; the train's self-test keeps to a land state of its own)
 
 - `docs/TDD_424_SELF_TEST_OWN_STATE.md` (T-DEV; the user's approval). `make land-status` showed "stage-1: on its way"

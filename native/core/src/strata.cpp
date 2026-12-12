@@ -243,6 +243,135 @@ double Simulation::column_m3(CellId cell, double kelvin) {
 	return m.m3;
 }
 
+// (Stage 426, GAME_SPEC §6 Its weight) A cell's solids and liquids, kg: what its volume holds (never its gas, never a
+// wall: as `volumes_of`)
+namespace {
+
+double condensed_kg(const SpeciesTable &table, const CellState &cell) {
+	double kg = 0.0;
+	for (size_t s = 0; s < cell.amount.size(); ++s) {
+		if (cell.amount[s] <= 0) {
+			continue;
+		}
+		const SpeciesId id{ static_cast<int32_t>(s) };
+		const SpeciesDef &def = table.species(id);
+		if (!def.wall && def.phase != Phase::Gas) {
+			kg += static_cast<double>(cell.amount[s]) * MOL_PER_QUANTUM * static_cast<double>(table.molar_mass_ug(id)) * 1e-9;
+		}
+	}
+	return kg;
+}
+
+} // namespace
+
+double Simulation::column_potential(const Column &col, double &surface) {
+	const SpeciesTable &table = world_.species();
+	const CellMeta &m = world_.meta(col.top);
+	const size_t n = col.cells.size();
+	const double share = col.share;
+	std::vector<double> volume(n), kg(n);
+	double whole = 0.0;
+	for (size_t k = 0; k < n; ++k) {
+		const double scale = k == 0 && share < 1.0 ? share : 1.0; // (a split vessel's top: its film over both sides)
+		volume[k] = column_m3(col.cells[k], column_kelvin(col.cells[k])) * scale;
+		kg[k] = condensed_kg(table, world_.snapshot_cell(col.cells[k])) * scale;
+		whole += volume[k];
+	}
+	if (surface < 0.0) {
+		surface = height_of(m, whole / share);
+	}
+	// psi(h) = a0 h + w2 (H h - h^2 / 2), J/kg: the work the field does on a kilogram from h down to the floor
+	const double a0 = m.field, w2 = m.field_gradient, top = surface;
+	const auto psi = [&](double h) { return w2 != 0.0 ? a0 * h + w2 * (top * h - 0.5 * h * h) : a0 * h; };
+	// its mean over a cell's volume: Gauss and Legendre's three points (exact for a cylinder in a linear field)
+	constexpr double NODE = 0.774596669241483377; // sqrt(3/5)
+	double energy = 0.0, below = 0.0;
+	for (size_t k = n; k-- > 0;) {
+		if (kg[k] > 0.0) {
+			const double mid = below + 0.5 * volume[k], half = 0.5 * volume[k];
+			const double mean = (5.0 * psi(height_of(m, (mid - NODE * half) / share)) + 8.0 * psi(height_of(m, mid / share)) +
+										5.0 * psi(height_of(m, (mid + NODE * half) / share))) /
+					18.0;
+			energy += kg[k] * mean;
+		}
+		below += volume[k];
+	}
+	return energy;
+}
+
+void Simulation::weigh_column(const Column &col, double before, double surface, const std::vector<uint64_t> &revisions) {
+	const CellId gravity = world_.gravity_cell();
+	if (gravity.index < 0) {
+		return;
+	}
+	const double after = column_potential(col, surface);
+	const int64_t weight = std::llround((before - after) / JOULE_PER_QUANTUM);
+	if (weight == 0) {
+		return;
+	}
+	// shared by heat capacity among the cells its process changed (largest remainders, the first first on a tie);
+	// none with one: its top's
+	const size_t n = col.cells.size();
+	std::vector<size_t> took;
+	std::vector<double> capacity;
+	double whole = 0.0;
+	for (size_t i = 0; i < n; ++i) {
+		if (world_.matter_revision(col.cells[i]) == revisions[i]) {
+			continue;
+		}
+		const Thermal &t = thermal(col.cells[i]);
+		if (t.defined && t.heat_capacity > 0.0) {
+			took.push_back(i);
+			capacity.push_back(t.heat_capacity);
+			whole += t.heat_capacity;
+		}
+	}
+	if (took.empty()) {
+		took.push_back(0);
+		capacity.push_back(1.0);
+		whole = 1.0;
+	}
+	const int64_t size = weight < 0 ? -weight : weight;
+	std::vector<int64_t> shares(took.size());
+	std::vector<double> rest(took.size());
+	int64_t given = 0;
+	for (size_t j = 0; j < took.size(); ++j) {
+		const double exact = static_cast<double>(size) * capacity[j] / whole;
+		shares[j] = std::min<int64_t>(size, static_cast<int64_t>(exact));
+		rest[j] = exact - static_cast<double>(shares[j]);
+		given += shares[j];
+	}
+	while (given < size) {
+		size_t best = 0;
+		for (size_t j = 1; j < took.size(); ++j) {
+			if (rest[j] > rest[best]) {
+				best = j;
+			}
+		}
+		++shares[best];
+		rest[best] = -1.0;
+		++given; // (the floors leave fewer over than cells: each takes one at most)
+	}
+	Weighed row;
+	row.top = col.top;
+	row.before = before;
+	row.after = after;
+	row.weight = weight;
+	for (size_t j = 0; j < took.size(); ++j) {
+		if (shares[j] == 0) {
+			continue;
+		}
+		const CellId cell = col.cells[took[j]];
+		const EdgeId edge = world_.gravity_edge(cell);
+		const Refusal weighed = edge.index >= 0 ? (weight > 0 ? transfer(edge, gravity, {}, Energy{ shares[j] }) : transfer(edge, cell, {}, Energy{ shares[j] }))
+												: Refusal::UnknownEdge;
+		CHEM_ASSERT(weighed == Refusal::None, refusal_text(weighed));
+		row.cells.push_back(cell);
+		row.shares.push_back(weight > 0 ? shares[j] : -shares[j]);
+	}
+	weighed_.push_back(std::move(row));
+}
+
 double Simulation::column_density(CellId cell, double kelvin) {
 	const auto c = static_cast<size_t>(cell.index);
 	if (volume_memo_.size() <= c) {
@@ -677,6 +806,17 @@ void Simulation::stratify(const Column &col) {
 	const size_t n = col.cells.size();
 	if (n < 2) {
 		return;
+	}
+	// (Stage 426) its potential energy as its process begins, and what its cells' matter was then
+	const bool weighs = world_.thermal() && world_.gravity_cell().index >= 0;
+	double surface = -1.0;
+	const double weight_before = weighs ? column_potential(col, surface) : 0.0;
+	std::vector<uint64_t> revisions;
+	if (weighs) {
+		revisions.reserve(n);
+		for (const CellId c : col.cells) {
+			revisions.push_back(world_.matter_revision(c));
+		}
 	}
 	const auto state = [&](size_t i) -> const CellState & { return world_.snapshot_cell(col.cells[i]); };
 	const auto kelvin = [&](size_t i) { return thermal(col.cells[i]).temperature; };
@@ -1236,6 +1376,10 @@ void Simulation::stratify(const Column &col) {
 			}
 			move(thick, thick + 1, PHASES_ALL & ~gas, 0.5);
 		}
+	}
+	// (Stage 426) what it moved, by its potential energy, on gravity's edges: before it is sized or its top resized
+	if (weighs) {
+		weigh_column(col, weight_before, surface, revisions);
 	}
 	// (Stage 88) a sealed vessel is sized: its layers at its pressure, its top what they leave there
 	if (pressed) {

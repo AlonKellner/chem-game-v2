@@ -639,7 +639,8 @@
             "multimeter",
             "supply",
             "led",
-            "resistor"
+            "resistor",
+            "rack"
           ]
         },
         "place": {
@@ -778,6 +779,14 @@
         },
         "stands_in": {
           "type": "integer"
+        },
+        "held": {
+          "type": "array",
+          "items": {
+            "type": "integer"
+          },
+          "minItems": 2,
+          "maxItems": 2
         },
         "rings": {
           "type": "array"

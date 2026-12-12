@@ -4,6 +4,7 @@
 // 45's heated floor, the room by the vessel's calibrated loss shared by outside area; a burner heats the floor.
 #include "chem/builtin_ids.hpp"
 #include "chem/species.hpp"
+#include "chem/thermo.hpp"
 #include "lab/glassware.hpp"
 #include "lab/lab.hpp"
 #include "lab/optics_scene.hpp"
@@ -18,6 +19,8 @@
 #include <sstream>
 #include <memory>
 #include <string>
+#include <utility>
+#include <vector>
 
 namespace {
 
@@ -356,4 +359,83 @@ TEST_CASE("walls: water poured into a hot flask cools the ring it wets first, an
 	CHECK(cooled(3) > cooled(far));
 	CHECK(cooled(1) > cooled(2));
 	CHECK(cooled(2) > cooled(3));
+}
+
+TEST_CASE("walls: a liquid's layer is driven by its density's span across it, Boussinesq's where its density is monotonic, never nought across water's densest (Stage 411)") {
+	// (GAME_SPEC §6, Stage 411) |beta(film)| dT where both ends expand alike: the same bits as before
+	for (const auto &[wall, fluid] : std::vector<std::pair<double, double>>{ { 333.15, 293.15 }, { 293.15, 343.15 }, { 274.0, 273.5 }, { 300.0, 300.0 } }) {
+		const double film = chem::solvent_at(chem::builtin_species(), 0.5 * (wall + fluid)).beta;
+		CHECK(lab::walls::layer_drive(wall, fluid, film) == std::fabs(film) * std::fabs(wall - fluid));
+		CHECK(lab::walls::densest_span(wall, fluid) == 0.0);
+		// and the wall's convection is the one before Stage 411, bit for bit (its Rayleigh number taken in the same order)
+		const chem::SolventPoint w = chem::solvent_at(chem::builtin_species(), 0.5 * (wall + fluid));
+		const double h = 0.05, ra = 9.80665 * std::fabs(w.beta) * std::fabs(wall - fluid) * h * h * h / (w.nu * w.alpha);
+		CHECK(lab::walls::into_water(h, wall, fluid) == lab::walls::nusselt(ra, w.pr) * w.k / h);
+	}
+	// across water's densest (its expansion turns between 2 and 7 C in its rows): never nought while its ends differ,
+	// and continuous: a wall swept from 0.5 to 14 C over water at 0 C in 1e-4 K moves it by a bounded slope, no cusp
+	const double turns = lab::walls::expansion_turns_k(chem::builtin_species());
+	CHECK(turns > 275.0);
+	CHECK(turns < 285.0);
+	double was = -1.0, least = 1.0, steepest = 0.0;
+	for (double c = 0.5; c < 14.0; c += 1e-4) {
+		const double wall = 273.15 + c, fluid = 273.15;
+		const double drive = lab::walls::layer_drive(wall, fluid, chem::solvent_at(chem::builtin_species(), 0.5 * (wall + fluid)).beta);
+		least = std::min(least, drive / (wall - fluid));
+		if (was >= 0.0) {
+			steepest = std::max(steepest, std::fabs(drive - was) / 1e-4);
+		}
+		was = drive;
+	}
+	MESSAGE("the least drive per kelvin " << least << ", the steepest slope " << steepest << " per K");
+	CHECK(least > 1e-6); // (the film's beta nought at a wall of about 8.5 C: Boussinesq's alone gives nought there)
+	CHECK(steepest < 1e-3);
+	// so a wall's heat into ice water has no dip to the conduction limit where its film's beta is nought
+	const double at_cusp = lab::walls::into_water(0.05, 273.15 + 8.488, 273.15), warmer = lab::walls::into_water(0.05, 273.15 + 14.0, 273.15);
+	MESSAGE("into ice water over 5 cm: a wall of 8.488 C " << at_cusp << " W/m2 K, of 14 C " << warmer);
+	CHECK(at_cusp > 0.3 * warmer);
+}
+
+TEST_CASE("walls: a warm tube cooling in ice water goes on alike in a room a billionth of a kelvin warmer: no ring held on its layer's cusp (Stage 411)") {
+	// (Stage 404's Open, docs/TDD_411_DENSEST_WATER.md) a ring between warm water and ice water settled where its film's
+	// expansion was nought, its convection there at the conduction limit with an infinite slope: its heat flickered step to
+	// step and a billionth of a kelvin grew to tenths
+	const auto bench = [](double room) {
+		std::ostringstream s;
+		s.precision(17);
+		s << R"({"format": "chem-bench/2", "room": {"celsius": )" << room << R"(, "air_mol": 1000}, "items": [
+			{"id": "bath", "at": [12, 7], "kind": "vessel", "volume_ml": 250, "wall": "glass", "glassware": "beaker", "wall_g": 80, "celsius": 0,
+			 "contents": {"ice": {"g": 80, "particles": 1200}, "water": {"g": 100}}},
+			{"id": "tube", "at": [4, 7], "kind": "vessel", "volume_ml": 18, "wall": "glass", "glassware": "test_tube", "wall_g": 25, "celsius": 60,
+			 "contents": {"water": {"g": 3}}}]})";
+		return s.str();
+	};
+	std::string why;
+	auto a = lab::Lab::open(bench(20.0), why), b = lab::Lab::open(bench(20.0 + 1e-9), why);
+	REQUIRE(a != nullptr);
+	REQUIRE(b != nullptr);
+	for (lab::Lab *l : { a.get(), b.get() }) {
+		REQUIRE_MESSAGE(l->command(R"({"do": "stand", "item": "tube", "in": "bath"})", why), why);
+	}
+	double most = 0.0;
+	for (int s = 0; s < 300; ++s) {
+		for (lab::Lab *l : { a.get(), b.get() }) {
+			REQUIRE_MESSAGE(l->command(R"({"do": "wait", "seconds": 1})", why), why);
+		}
+		const auto rings = [](lab::Lab &l) {
+			for (const lab::ItemView &v : l.view().items) {
+				if (v.id == "tube") {
+					return v.wall_c;
+				}
+			}
+			return std::vector<double>{};
+		};
+		const std::vector<double> ra = rings(*a), rb = rings(*b);
+		REQUIRE(ra.size() == rb.size());
+		for (size_t k = 0; k < ra.size(); ++k) {
+			most = std::max(most, std::fabs(ra[k] - rb[k]));
+		}
+	}
+	MESSAGE("the most any ring of the tube parted in 300 s: " << most << " K");
+	CHECK(most < 1e-6);
 }

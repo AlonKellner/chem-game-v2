@@ -107,7 +107,8 @@ facts of its making. They read the opened tables, whatever the bench's model.
 
 ## Open
 
-- **V2, incompressible liquids, is not yet a knob.** The core makes and tests it (`IdealParts::compressibility`), but
+- (Stage 413: closed, `docs/TDD_413_INCOMPRESSIBLE.md`: a thousandth of each compressibility, of constant density.)
+  **V2, incompressible liquids, is not yet a knob.** The core makes and tests it (`IdealParts::compressibility`), but
   the lab does not offer it. Off, a tube's slug full of liquid fails: it is a rigid sealed cell with no gas, and its
   only pressure is its liquid's squeeze (`fill_of`'s sealed branch: `Sealed::pressure_at` finds none). The closure
   moves liquid into it as if it gave, and V2 of §18 fires ("rigid cell 15 of 7.11e-08 m^3 holds 7.12e-08 m^3", on the
