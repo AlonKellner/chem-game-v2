@@ -1,5 +1,17 @@
 # GAME_SPEC version history
 
+## 0.432.1 (2026-12-12, Stage 431; a dissolving heap held)
+
+- `docs/TDD_431_HEAP_HELD.md` (GAME_SPEC §19, §12.2; R-GPU-5, T-GPU-5). The lab is as it was: every digest, record and
+  session. What changes is how often a dissolving heap is drawn anew.
+  - **A heap is drawn as it was until it has moved a 64th of a pixel.** Fizz's malachite heap dissolved by some
+    1/800 of a pixel a step and was drawn anew at every step; each time every beam through its flask's lowest rows was
+    traced again (65 sampled pixels a frame, the study). Now 18; a heap that stands is drawn as before, to the bit.
+    On the GPU, fizz's waiting frames 12.6 → 10.0 ms in the mean, those over 8.33 ms 96 → 57 % (the passes that
+    trace, ungoverned, 11.9 → 1.5 ms a frame); what holds it now is the governor's judging of a load in cycles.
+  - **`chem_tool study retrace` runs again** where a vessel holds a gas's row (Stage 382 added the row and the study
+    named one row too few: it crashed on fizz and dumas), and tells a beam traced for its rows as that, not as held.
+
 ## 0.432.0 (2026-12-12, Stage 432; one build of a tree at a time)
 
 - `docs/TDD_432_ONE_BUILD_A_TREE.md` (T-DEV). No digest, record or session moves. Two builds of one worktree's tree at

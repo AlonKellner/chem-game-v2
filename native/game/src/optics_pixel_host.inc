@@ -195,7 +195,9 @@ thread_local std::vector<real> beam_stretches;
 // change of what lies there), its rays' rows and the rows changed
 thread_local int keep_why = -1;
 thread_local double keep_span[4] = { 0.0, 0.0, 0.0, 0.0 };
-#define OPTICS_KEEP_HOOK(why, lo, hi, zlo, zhi) (keep_why = (why), keep_span[0] = to_double(lo), keep_span[1] = to_double(hi), keep_span[2] = to_double(zlo), keep_span[3] = to_double(zhi))
+// (Stage 431) a record found held by a step's later read (its second colour's, its batch's) leaves the reason the step's
+// first read traced it for: fizz's beams traced for rows were told as held
+#define OPTICS_KEEP_HOOK(why, lo, hi, zlo, zhi) (keep_why = (why) == 0 && keep_why > 0 ? keep_why : (why), keep_span[0] = to_double(lo), keep_span[1] = to_double(hi), keep_span[2] = to_double(zlo), keep_span[3] = to_double(zhi))
 // the anchor a sample is carried from (Stage 42: a view's change; Frames::resample), its states read through it
 thread_local const OpticsFramesCore *anchor_core = nullptr;
 inline vec4 anchor_vec(int which, int x, int y) {

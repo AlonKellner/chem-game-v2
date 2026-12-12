@@ -309,6 +309,9 @@ struct OpticsScene {
 	// How each body lies (Stage 30), 40 numbers a body, as the shapes' head lays them out: where it stands
 	// upright, how it is turned and about where, and what lies in it (lab/contents.hpp), in its own frame.
 	std::vector<double> lies;
+	// (Stage 431) which bodies drew a heap (their FORM w and MORE z): a heap that has moved less than a 64th of a pixel since
+	// is drawn as the scene before drew it
+	std::vector<char> heaped;
 	// (Stage 137) each body's colour as it was last tagged, by its id: the tag, and the rows of light (every fourth) it was
 	// made from. A body's colour tag is made again only once its rows have moved visibly from those (a liquid cooling by
 	// thousandths of a degree moves their last digits at every step: its pixels were read again at every step)
