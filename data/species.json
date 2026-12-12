@@ -139,7 +139,7 @@
 		{"id": "thiocyanate_ion", "formula": "SCN-1", "phase": "aq", "ions": {"SCN-1": 1}, "volume_cm3": 35.7, "thermo": {"hf_kj": 76.44, "cp": 176.184, "s0": 144.3}},
 		{"id": "iron_thiocyanate", "formula": "FeSCN+2", "phase": "aq", "ions": {"FeSCN+2": 1}, "basis": {"Fe+3": 1, "SCN-1": 1}, "volume_cm3": -1.3, "thermo": {"hf_kj": 21.246, "cp": -550.688, "s0": -134.458}},
 		{"id": "iron_dithiocyanate", "formula": "Fe(SCN)2+1", "phase": "aq", "ions": {"Fe(SCN)2+1": 1}, "basis": {"Fe+3": 1, "SCN-1": 2}, "volume_cm3": 34.4, "thermo": {"hf_kj": 93.38, "cp": -374.504, "s0": 33.146}},
-		{"id": "cobalt_tetrachloro", "formula": "CoCl4-2", "phase": "aq", "ions": {"CoCl4-2": 1}, "basis": {"Co+2": 1, "Cl-1": 4}, "volume_cm3": 45.796, "thermo": {"hf_kj": -704.266, "cp": -92.655, "s0": -65.082}},
+		{"id": "cobalt_tetrachloro", "formula": "CoCl4-2", "phase": "aq", "ions": {"CoCl4-2": 1}, "basis": {"Co+2": 1, "Cl-1": 4}, "volume_cm3": 45.796, "thermo": {"hf_kj": -704.266, "cp": -92.655, "s0": -34.59}},
 		{"id": "chromate_ion", "formula": "CrO4-2", "phase": "aq", "ions": {"CrO4-2": 1}, "volume_cm3": 19.8, "thermo": {"hf_kj": -881.15, "cp": 170.782, "s0": 50.21}},
 		{"id": "hydrogen_chromate_ion", "formula": "HCrO4-1", "phase": "aq", "ions": {"HCrO4-1": 1}, "basis": {"CrO4-2": 1, "H+1": 1}, "volume_cm3": 44.9, "thermo": {"hf_kj": -878.2, "cp": 222.626, "s0": 184.1}},
 		{"id": "dichromate_ion", "formula": "Cr2O7-2", "phase": "aq", "ions": {"Cr2O7-2": 1}, "basis": {"CrO4-2": 2, "H+1": 2}, "volume_cm3": 72.7, "thermo": {"hf_kj": -1490.3, "cp": 310.946, "s0": 261.9}},

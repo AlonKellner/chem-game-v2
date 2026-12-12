@@ -7380,7 +7380,7 @@ lets no water out, a pump with no losses, glass that never bursts.
 
 - (Stage 362, `docs/TDD_362_MODEL_KNOBS.md`; T-KNOB-2, R-KNOB-1) **Model knobs**: what a state *means*, not a rate.
   Three, the ideal solution (`kind` "model", group "model", code S), and (Stage 370, `docs/TDD_370_IDEAL_VOLUMES.md`)
-  the ideal volumes (code V, group "model" too; Stage 413, `docs/TDD_413_INCOMPRESSIBLE.md`: V2):
+  the ideal volumes (code V, group "model" too; Stage 413, `docs/TDD_413_INCOMPRESSIBLE.md`: V2; Stage 427, `docs/TDD_427_VOLUMES_THAT_MIX.md`: V4):
 
   | Id | Code | Off |
   |---|---|---|
@@ -7389,6 +7389,7 @@ lets no water out, a pump with no losses, glass that never bursts.
   | `activity.born` | S3 | salts in a solvent of other liquids as in water: no Born term at the mixture's dielectric constant (§10, Salts in mixed solvents) |
   | `volume.expansion` | V1 | every liquid at its 25 C volume at every temperature (§10, Ideal volumes): no warm layer over a cold one, no overflow on warming; a mercury thermometer's thread at its 25 C mark (its glass's own growth aside: it reads about 26 C in ice water, 23 C in hot). No liquid is exempt, mercury included (the user, 2026-12-09) |
   | `volume.compressibility` | V2 | (Stage 413) incompressible liquids, of constant density: each a thousandth of its compressibility (a sealed vessel full of liquid, a tube's slug, a thermometer's bulb a thousand times stiffer, still with a pressure), and V1's densities with it: a liquid that hardly gives but expands has no stable state sealed (§10, Ideal volumes) |
+  | `volume.mixing` | V4 | (Stage 427) volumes that add: every liquid and dissolved species at its own molar volume at every strength (an ion's at infinite dilution), no Redlich-Kister excess and no Pitzer volume terms (§10, Volumes that mix): 50 mL of ethanol and 50 of water make 100 |
   | `surface.capillarity` | V3 | no pull at a liquid's end along glass: no capillary rise, no depression of mercury, a meniscus square to the glass |
   | `kinetics.instant` | K1 | (Stage 386; `kind` "process", acting on the world: the whole bench's, as a model knob is, in the kinetics' group) every crystallization and dissolution instant (the surface law with its solid dissolving at transport's pace or nucleating: 20 salts', ice's and copper oxide's from its hydroxide), a fast equilibrium (§7, Instant and inert reactions) |
 
@@ -7412,8 +7413,8 @@ lets no water out, a pump with no losses, glass that never bursts.
   Switch the knob back to undo it"): the person decides whether to take the model's break with their vessel. Switched
   back, its temperature is what it was. A load or an open is never warned of: what was made under a model is read by
   it. (The user's rule, 2026-12-09: warn, and let the player decide, rather than refuse.) A thermometer's mercury fill
-  and its marks are facts of its making, the opened tables'. The preset "ideal volumes" holds V1, V2 and V3, and
-  "textbook ideal" holds them too. (Stage 413) V2 off is constant density: each liquid a thousandth of its
+  and its marks are facts of its making, the opened tables'. The preset "ideal volumes" holds V1, V2, V3 and (Stage 427) V4,
+  and "textbook ideal" holds them too. (Stage 413) V2 off is constant density: each liquid a thousandth of its
   compressibility, and V1's densities with it (§10, Ideal volumes); its `when` "warns", as V1's.
 - (Stage 386, `docs/TDD_386_INSTANT_REACTIONS.md`) **A reaction's own law**, over K1 and its table's: a bench's
   `"laws": {"<reaction id>": "rated" | "instant" | "inert"}` and the command `law {reaction, law}` (journalled; "table"

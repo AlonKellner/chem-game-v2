@@ -71,8 +71,8 @@ const char *const BENCH = R"({"format": "chem-bench/2", "grid": [28, 15], "room"
 
 } // namespace
 
-TEST_CASE("ideal volumes: V1, V2 and V3 are the model's, the group \"model\", in a preset of their own and the textbook's; V1 and V2 warn, V3 changes any time (Stage 370; Stage 413: V2)") {
-	for (const char *id : { "volume.expansion", "volume.compressibility", "surface.capillarity" }) {
+TEST_CASE("ideal volumes: V1, V2, V3 and V4 are the model's, the group \"model\", in a preset of their own and the textbook's; V1, V2 and V4 warn, V3 changes any time (Stage 370; Stage 413: V2; Stage 427: V4)") {
+	for (const char *id : { "volume.expansion", "volume.compressibility", "surface.capillarity", "volume.mixing" }) {
 		CAPTURE(id);
 		const lab::knobs::Def *d = lab::knobs::find(id);
 		REQUIRE(d != nullptr);

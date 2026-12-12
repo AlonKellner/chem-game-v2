@@ -114,6 +114,7 @@ the save and digest effect.
 | S5 | `conductivity.onsager` | process (Stage 402: a circuit's current reads it too, Stage 110) | Kohlrausch's limit | anytime | vessel |
 | V1 | `volume.expansion` | model | 25 °C volumes | anytime, warned of while a vessel is sealed (Stage 370) | world |
 | V2 | `volume.compressibility` | model | incompressible, of constant density (Stage 413: a thousandth of each compressibility, V1's densities with it) | anytime, warned (Stage 413) | world |
+| V4 | `volume.mixing` | model | volumes add: no excess volume, each solute at its infinite-dilution volume (Stage 427) | anytime, warned (Stage 427) | world |
 | V3 | `surface.capillarity` | model (flag) | no pull at a meniscus | anytime | world or tube |
 | H1 | `loss.room` (plus radiation and convection) | process | adiabatic outside | anytime | vessel or area |
 | H2 | `wall.capacity` | process | massless wall: rings frozen, a direct edge to the room | anytime (ringed vessels) | vessel or area |

@@ -1,0 +1,15 @@
+{
+	"format": "chem-bench/2",
+	"note": "Ethanol and water take less room together than apart (GAME_SPEC §10 'Volumes that mix', Stage 427; docs/CURRICULUM.md, T-SEP-5): an analytical balance, a 100 mL volumetric flask, a 25 mL bulb pipette, a bottle of ethanol and one of water, at 25 C. Read by instruments: the flask tared, 25 mL of ethanol pipetted in and weighed, water to the mark and weighed again. The two masses over their own densities (0.78509 and 0.99705 g/mL) come to more than the flask's 100 mL: the shortfall is the volume of mixing, and 100 mL less the water's own volume, over the ethanol's moles, is its apparent molar volume, below its own 58.68 mL/mol (Osborne, McKelvy and Bearce 1913).",
+	"readings": "instruments",
+	"seed": 27,
+	"grid": [56, 30],
+	"room": {"celsius": 25, "air_mol": 1000},
+	"items": [
+		{"id": "scale", "kind": "balance", "model": "analytical", "at": [15, 28]},
+		{"id": "flask", "kind": "vessel", "glassware": "volumetric_flask", "volume_ml": 100, "wall": "glass", "wall_g": 60, "at": [21, 21], "label": "100 mL volumetric flask"},
+		{"id": "pipette", "kind": "vessel", "glassware": "pipette", "volume_ml": 25, "wall": "glass", "wall_g": 20, "at": [25, 18], "label": "25 mL pipette"},
+		{"id": "ethanol", "kind": "vessel", "glassware": "bottle", "volume_ml": 500, "wall": "glass", "wall_g": 300, "at": [29, 22], "label": "ethanol", "contents": {"ethanol": {"g": 300}}},
+		{"id": "water", "kind": "vessel", "glassware": "bottle", "volume_ml": 500, "wall": "glass", "wall_g": 300, "at": [33, 22], "label": "water", "contents": {"water": {"g": 450}}}
+	]
+}

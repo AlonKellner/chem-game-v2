@@ -575,6 +575,13 @@
 			"tutorial": "tutorials/specific_heat.json"
 		},
 		{
+			"id": "partial_molar_volume",
+			"title": "Volumes that do not add",
+			"summary": "Measured: 25 mL of ethanol pipetted into a tared 100 mL volumetric flask and weighed, water to the mark and weighed again. The two liquids' masses over their own densities add to some 2 mL more than the flask holds: ethanol and water shrink as they mix, each mole of ethanol in water taking about 5 mL less than on its own.",
+			"bench": "benches/partial_molar_volume.json",
+			"tutorial": "tutorials/partial_molar_volume.json"
+		},
+		{
 			"id": "combustion",
 			"title": "The heat of burning ethanol",
 			"summary": "A spirit burner of ethanol weighed, then heating 100 g of water 20 degrees, and weighed again: the heat the water took over the moles burned, against the table's 1367 kJ/mol, and where the rest went.",
