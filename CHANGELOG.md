@@ -1,5 +1,14 @@
 # GAME_SPEC version history
 
+## 0.437.1 (2026-12-12, Stage 436; the shading and a beam's reads written out once)
+
+- `docs/TDD_436_SHADE_ONCE.md` (GAME_SPEC §12.3). The lab is as it was: every digest, record and session. As in Stage
+  435, four functions of the per-pixel source call from one place: a pixel's layers by one call of `shade_layer`, its
+  haze and its bubbles' share read once each, `bubbles_seen`'s mean by one call, and a beam's batch and fixed estimate
+  by one call of `beam_read`. Every pass smaller (the screen's by a quarter, the beams' by a fifth to a third); every
+  pass compiled cold, on the clock, **57 to 63 → 48 to 52 s** against 435's source (the screen's pass 32 → 25 s).
+  The CPU's frames are the same bits in double precision.
+
 ## 0.437.0 (2026-12-12, Stage 437; a vessel rests on another's mouth)
 
 - `docs/TDD_437_RESTING_FLASK.md` (Stage 425's Next, T-LIQ-16; the user: "Yes, start T-LIQ-16"). `attach` of a piece
