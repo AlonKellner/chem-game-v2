@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-12, Stage 425; a vapour deposits on a cold wall)
+## 0.432.2 (2026-12-12, Stage 425; a vapour deposits on a cold wall)
 
 - `docs/TDD_425_COLD_DEPOSITS.md` (Stage 382's Open "A deposit on a cold surface"; the user's choices: any cold wall,
   iodine first, the cold finger now and the flask on a mouth next, every vapour's condensation one of the next stages).
