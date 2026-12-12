@@ -8336,41 +8336,53 @@ BeamPair beam_means(Path q, int n, float offset, Cuts cuts, float u_first, float
 			}
 		}
 		if (read_it) {
-			if (n > 0) {
-				// (Stage 352: a beam kept now is read apart from its record too, written above, as a beam kept before is)
-				correction_beam = beam_kept >= 0 ? beam_kept : beam_record;
-				correction_share = read_share;
-				correction_span = vec2(1.0e30, -1.0e30);
-				sum = sum + beam_read(b, read_lo, read_hi, read_lo, read_hi, n, offset, cuts, u_first, u_last, single, 0.0, q, rays) * read_share;
-				correction_beam = -1;
-				if (beam_record >= 0 && correction_span.y >= correction_span.x) {
-					// (Stage 248) the rows its corrections' rays passed, taken into its record's (those put apart: the host's
-					// finishing pass takes theirs)
-					vec4 passed = kept_vec(beam_record + 22);
-					kept_put(beam_record + 22, vec4(min(passed.x, correction_span.x), max(passed.y, correction_span.y), passed.z, passed.w));
+			// (Stage 436) the batch's bands, then the fixed estimate's, by one call of beam_read in a loop of two (two calls
+			// before: beam_read, and all it reads, written out twice where this is inlined)
+			for (int reads = 0; reads < 2; reads++) {
+				bool proxy = reads == 1;
+				if (proxy ? !fixed_too : !(n > 0)) {
+					continue;
 				}
-			}
-			if (fixed_too) {
-				fan_quad = true;
-				walls_begin(walls, signature);
-				pair.fixed_estimate = pair.fixed_estimate + beam_read(b, read_lo, read_hi, read_lo, read_hi, PROXY_POINTS, 0.5, cuts, 0.0, 1.0, false, 0.0, q, 0) * read_share;
-				walls_end(signature);
-#ifdef OPTICS_TWICE_ASKED
-				if ((OPTICS_TWICE_ASKED & (16 | 128)) != 0 && !lean_pass) {
-					// (Stage 253) LAB_TWICE's bit 16: the fixed estimate read again, its walls found afresh (none kept),
-					// the second kept only where it cannot be, for timing; bit 128: its walls read from the record the
-					// first wrote or read (where the beam has one)
-					walls_begin((OPTICS_TWICE_ASKED & 128) != 0 ? walls : -1, signature);
-					Path qt = q;
-					qt.x = qt.x + float(shape_vec(0).x > 3.0e38);
-					vec3 t = beam_read(b, read_lo, read_hi, read_lo, read_hi, PROXY_POINTS, 0.5, cuts, 0.0, 1.0, false, 0.0, qt, 0);
+				if (proxy) {
+					fan_quad = true;
+					walls_begin(walls, signature);
+				} else {
+					// (Stage 352: a beam kept now is read apart from its record too, written above, as a beam kept before is)
+					correction_beam = beam_kept >= 0 ? beam_kept : beam_record;
+					correction_share = read_share;
+					correction_span = vec2(1.0e30, -1.0e30);
+				}
+				vec3 got = beam_read(b, read_lo, read_hi, read_lo, read_hi, proxy ? PROXY_POINTS : n, proxy ? 0.5 : offset, cuts, proxy ? 0.0 : u_first,
+						proxy ? 1.0 : u_last, proxy ? false : single, 0.0, q, proxy ? 0 : rays) * read_share;
+				if (proxy) {
+					pair.fixed_estimate = pair.fixed_estimate + got;
 					walls_end(signature);
-					if (t.x == -7.0e30) {
-						pair.fixed_estimate = t;
+#ifdef OPTICS_TWICE_ASKED
+					if ((OPTICS_TWICE_ASKED & (16 | 128)) != 0 && !lean_pass) {
+						// (Stage 253) LAB_TWICE's bit 16: the fixed estimate read again, its walls found afresh (none kept),
+						// the second kept only where it cannot be, for timing; bit 128: its walls read from the record the
+						// first wrote or read (where the beam has one)
+						walls_begin((OPTICS_TWICE_ASKED & 128) != 0 ? walls : -1, signature);
+						Path qt = q;
+						qt.x = qt.x + float(shape_vec(0).x > 3.0e38);
+						vec3 t = beam_read(b, read_lo, read_hi, read_lo, read_hi, PROXY_POINTS, 0.5, cuts, 0.0, 1.0, false, 0.0, qt, 0);
+						walls_end(signature);
+						if (t.x == -7.0e30) {
+							pair.fixed_estimate = t;
+						}
+					}
+#endif
+					fan_quad = false;
+				} else {
+					sum = sum + got;
+					correction_beam = -1;
+					if (beam_record >= 0 && correction_span.y >= correction_span.x) {
+						// (Stage 248) the rows its corrections' rays passed, taken into its record's (those put apart: the host's
+						// finishing pass takes theirs)
+						vec4 passed = kept_vec(beam_record + 22);
+						kept_put(beam_record + 22, vec4(min(passed.x, correction_span.x), max(passed.y, correction_span.y), passed.z, passed.w));
 					}
 				}
-#endif
-				fan_quad = false;
 			}
 		}
 		if (read_it && reading < 0) {
