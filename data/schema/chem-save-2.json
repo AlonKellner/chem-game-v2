@@ -397,6 +397,9 @@
         "guide": {
           "type": "integer"
         },
+        "watched": {
+          "type": "object"
+        },
         "air": {
           "type": "integer",
           "minimum": -1.0
