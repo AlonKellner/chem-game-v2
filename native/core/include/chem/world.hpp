@@ -178,6 +178,9 @@ inline uint16_t link_kinds(const Edge &e) {
 struct CellMeta;
 double column_height(const CellMeta &meta, double volume);
 double column_area(const CellMeta &meta, double height);
+// (Stage 420, GAME_SPEC §6 Its field) a column's field `depth` metres under its liquid's surface, m/s^2, by its
+// top's meta: its surface's where it has no gradient (exactly: standard gravity's own bits, unless set)
+double field_at(const CellMeta &top, double depth);
 
 // What a cell is, beside its state. A reservoir is an energy account at a
 // fixed temperature (GAME_SPEC §4.2): it holds no matter, and its energy is
@@ -274,6 +277,11 @@ struct CellMeta {
 	// (`settles` false): its solids sink to its lowest liquid at once.
 	std::array<double, SETTLING_POINTS> settling{};
 	bool settles = false;
+	// (Stage 420, GAME_SPEC §6 Its field) A column's acceleration down its depth, on its top: `field` at its liquid's
+	// surface, m/s^2, and `field_gradient` its rise a metre deeper, 1/s^2 (a swing bucket's w^2 sin^2 theta). Set by
+	// whoever holds the vessel, before each step; a rate the column reads, not state. Standard gravity until set.
+	double field = STANDARD_GRAVITY;
+	double field_gradient = 0.0;
 	// A rigid cell with no gas path to an elastic cell (Stage 28): kept by the
 	// world from its edges, not set (V3).
 	bool sealed = false;
@@ -1006,6 +1014,9 @@ public:
 	// (Stage 316) how fast a column's solids settle at each of the settling shares, m/s (SETTLING_POINTS of them; none:
 	// they sink at once): at any time (a rate, as a stirrer's)
 	Refusal set_settling(CellId cell, std::span<const double> speeds);
+	// (Stage 420) a column's field on its top: `surface` m/s^2 at its liquid's surface (above nought, finite), rising by
+	// `gradient` 1/s^2 a metre deeper (at least nought, finite): at any time (a rate, as a stirrer's)
+	Refusal set_field(CellId top, double surface, double gradient);
 	// (Stage 264, GAME_SPEC §6 Overflow) what an open rigid cell's liquid may stand over its volume, m^3: at any time
 	// (a rate's kind of setting, as a stirrer's); and its own spill, an elastic cell that is no reservoir (none: an
 	// invalid id, the world's)

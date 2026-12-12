@@ -11,6 +11,7 @@
 #include <doctest/doctest.h>
 
 #include <cmath>
+#include <limits>
 #include <string>
 #include <vector>
 
@@ -723,4 +724,55 @@ TEST_CASE("column: ethanol laid on water is a layer of its own, which the two li
 	CHECK(wet(b).size() == 1);
 	// (less what the room's air took of the two in half a minute, the ethanol more)
 	CHECK(share(b, b.top, builtin::ethanol) == doctest::Approx((20.0 / 46.068) / (20.0 / 46.068 + 60.0 / 18.015)).scale(0.0).epsilon(2e-3));
+}
+
+TEST_CASE("field: a column feels standard gravity until its field is set; set, it is read at each depth; what is no field is refused (Stage 420)") {
+	Bench b = two_liquids();
+	World &w = b.sim->world();
+	CHECK(w.meta(b.top).field == STANDARD_GRAVITY);
+	CHECK(w.meta(b.top).field_gradient == 0.0);
+	for (const double depth : { 0.0, 0.05, -1.0, 1e3 }) {
+		CHECK(field_at(w.meta(b.top), depth) == STANDARD_GRAVITY); // (its own bits: every law as it was)
+	}
+	const double nan = std::nan(""), inf = std::numeric_limits<double>::infinity();
+	CHECK(w.set_field(b.top, 0.0, 0.0) == Refusal::BadValue);
+	CHECK(w.set_field(b.top, -STANDARD_GRAVITY, 0.0) == Refusal::BadValue);
+	CHECK(w.set_field(b.top, nan, 0.0) == Refusal::BadValue);
+	CHECK(w.set_field(b.top, inf, 0.0) == Refusal::BadValue);
+	CHECK(w.set_field(b.top, STANDARD_GRAVITY, -1.0) == Refusal::BadValue);
+	CHECK(w.set_field(b.top, STANDARD_GRAVITY, nan) == Refusal::BadValue);
+	CHECK(w.set_field(CellId{ 100000 }, STANDARD_GRAVITY, 0.0) == Refusal::UnknownCell);
+	CHECK(w.meta(b.top).field == STANDARD_GRAVITY); // (a refusal changes nothing)
+	// a swing bucket's: linear in depth
+	REQUIRE(w.set_field(b.top, 2.0 * STANDARD_GRAVITY, 400.0) == Refusal::None);
+	CHECK(field_at(w.meta(b.top), 0.0) == 2.0 * STANDARD_GRAVITY);
+	CHECK(field_at(w.meta(b.top), 0.05) == doctest::Approx(2.0 * STANDARD_GRAVITY + 20.0));
+	run(b, 30); // (every invariant on every step)
+}
+
+TEST_CASE("field: stirred at twice standard gravity a column mixes as it does at standard gravity with half the turning, to the bit; deeper and stronger, it mixes less (Stage 420)") {
+	// a stirrer's work pays for g (rho_lower - rho_upper) v d: at 2 g each exchange costs twice, so twice the turning
+	// makes the same exchanges (the work and the field both doubled, every quotient's bits as they were)
+	Bench twice = two_liquids(), half = two_liquids(), same = two_liquids(), deep = two_liquids();
+	for (Bench *x : { &twice, &half, &same, &deep }) {
+		run(*x, 2);
+	}
+	REQUIRE(twice.sim->world().set_field(twice.top, 2.0 * STANDARD_GRAVITY, 0.0) == Refusal::None);
+	REQUIRE(deep.sim->world().set_field(deep.top, 2.0 * STANDARD_GRAVITY, 2000.0) == Refusal::None);
+	REQUIRE(twice.sim->world().set_stirring(twice.top, 0.002) == Refusal::None);
+	REQUIRE(half.sim->world().set_stirring(half.top, 0.001) == Refusal::None);
+	REQUIRE(same.sim->world().set_stirring(same.top, 0.002) == Refusal::None);
+	REQUIRE(deep.sim->world().set_stirring(deep.top, 0.002) == Refusal::None);
+	for (Bench *x : { &twice, &half, &same, &deep }) {
+		run(*x, 30);
+	}
+	const World &a = twice.sim->world(), &b = half.sim->world();
+	REQUIRE(a.cell_count() == b.cell_count());
+	for (int c = 0; c < a.cell_count(); ++c) {
+		CHECK(a.snapshot_cell(CellId{ c }).amount == b.snapshot_cell(CellId{ c }).amount);
+	}
+	const double ni_same = dissolved(same, lowest(same), "Ni"), ni_twice = dissolved(twice, lowest(twice), "Ni"), ni_deep = dissolved(deep, lowest(deep), "Ni");
+	MESSAGE("nickel down in the blue: " << ni_same * 1e3 << " mmol at g, " << ni_twice * 1e3 << " at 2 g, " << ni_deep * 1e3 << " at 2 g growing with depth");
+	CHECK(ni_twice < ni_same);
+	CHECK(ni_deep < ni_twice);
 }

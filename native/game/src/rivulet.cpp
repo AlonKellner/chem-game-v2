@@ -1,6 +1,7 @@
 // A rivulet down a vessel's outside (GAME_SPEC §11 Over the brim, Stage 264): lab/rivulet.hpp.
 #include "lab/rivulet.hpp"
 #include "chem/math.hpp"
+#include "chem/quantity.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -9,7 +10,7 @@ namespace lab::rivulet {
 
 namespace {
 constexpr double PI = 3.14159265358979323846;
-constexpr double G = 9.80665; // m/s^2
+constexpr double G = chem::STANDARD_GRAVITY; // m/s^2 (Stage 420: one constant)
 constexpr double LEAST_SIN = 0.05; // a wall no nearer level than this is taken at it
 constexpr int SAMPLES = 24; // points a piece of the profile is walked by
 } // namespace

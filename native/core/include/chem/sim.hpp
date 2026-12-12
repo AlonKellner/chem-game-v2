@@ -542,6 +542,7 @@ private:
 		CellId layer;
 		EdgeId edge;
 		double height = 0.0; // m: how much of the rod is in the layer's liquid
+		double field = STANDARD_GRAVITY; // m/s^2: (Stage 420) the column's field at the middle of that length
 	};
 	std::vector<Contact> contacts_; // the step's
 	void touch_layers(); // each standing electrode's contacts with the layers its rod is in

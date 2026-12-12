@@ -61,12 +61,12 @@ double neck_base(const Vessel &v, double r) {
 } // namespace
 
 TEST_CASE("glassware: every kind's rows are its standard's (Stage 24)") {
-	// ISO 3819 Table: 50 mL 42 x 60 mm, 0.8 mm; 250 mL 70 x 95, 1.1 mm; (Stage 108) 1000 mL 105 x 145, 1.3 mm. ISO 1773 Table 1: 250 mL 85, neck 34,
+	// ISO 3819 Table: 50 mL 42 x 60 mm, 0.8 mm; 250 mL 70 x 95, 1.1 mm; (Stage 108) 1000 mL 105 x 145, 1.3 mm; (Stage 382) 2000 mL 130 x 185, 1.4 mm. ISO 1773 Table 1: 250 mL 85, neck 34,
 	// 145 mm, 0.9 mm. ISO 4796-1 Table 1: 500 mL 86 across, 110 to the shoulder, 176 high, 1.5 mm
 	const struct {
 		const char *kind;
 		double ml, diameter, height, wall;
-	} rows[] = { { "beaker", 50, 4.2, 6.0, 0.08 }, { "beaker", 250, 7.0, 9.5, 0.11 }, { "beaker", 1000, 10.5, 14.5, 0.13 }, { "conical_flask", 250, 8.5, 14.5, 0.09 }, { "bottle", 500, 8.6, 17.6, 0.15 } };
+	} rows[] = { { "beaker", 50, 4.2, 6.0, 0.08 }, { "beaker", 250, 7.0, 9.5, 0.11 }, { "beaker", 1000, 10.5, 14.5, 0.13 }, { "beaker", 2000, 13.0, 18.5, 0.14 }, { "conical_flask", 250, 8.5, 14.5, 0.09 }, { "bottle", 500, 8.6, 17.6, 0.15 } };
 	for (const auto &row : rows) {
 		CAPTURE(row.kind);
 		CAPTURE(row.ml);
@@ -152,7 +152,7 @@ TEST_CASE("glassware: volumes against closed forms: a cylinder, and a rounded co
 TEST_CASE("capacity: the standards' own volumes (Stage 24)") {
 	// ISO 3819 §5: a beaker's overflow capacity exceeds its nominal by 10 %, or its nominal level is 10 mm
 	// under the overflow, whichever is the greater
-	for (const double ml : { 50.0, 250.0 }) {
+	for (const double ml : { 50.0, 250.0, 1000.0, 2000.0 }) {
 		CAPTURE(ml);
 		const Vessel v = vessel("beaker", ml);
 		const double nominal_level = v.level(ml);
@@ -245,6 +245,31 @@ TEST_CASE("glassware: a level asked near the last one, of vessels in turn, and o
 			CHECK(v.widest() == widest_afresh(v));
 			CHECK(v.widest() == v.widest_made());
 		}
+	}
+}
+
+TEST_CASE("glassware: test tubes of one shape asked in turn, each a little more or less at every frame, and again within a frame, are each the level a thread that kept nothing finds, to the bit (Stage 412)") {
+	// (activity series' rack: the scene, the drawn item, its light and its bubbles each ask each tube; ten tubes of one
+	// shape, more than the searches kept for it, so some are taken up where another's parted)
+	constexpr int TUBES = 10;
+	std::vector<Vessel> rack;
+	for (int k = 0; k < TUBES; ++k) {
+		rack.push_back(vessel("test_tube", 18.0));
+	}
+	const double most = rack[0].capacity();
+	for (int frame = 0; frame < 20; ++frame) {
+		for (int asker = 0; asker < 3; ++asker) {
+			for (int k = 0; k < TUBES; ++k) {
+				CAPTURE(frame);
+				CAPTURE(k);
+				const double cm3 = most * (0.1 + 0.08 * k) * (1.0 + (k % 2 == 0 ? 1e-5 : -1e-5) * frame);
+				CHECK(rack[static_cast<size_t>(k)].level(cm3) == level_afresh(rack[static_cast<size_t>(k)], cm3));
+			}
+		}
+	}
+	// and one tube asked far from where every search kept went
+	for (const double share : { 1e-6, 0.5, 0.9999999 }) {
+		CHECK(rack[0].level(share * most) == level_afresh(rack[0], share * most));
 	}
 }
 

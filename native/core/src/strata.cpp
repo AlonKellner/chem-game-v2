@@ -44,7 +44,7 @@ constexpr double RESOLVED = SETTLING_RESOLVED;
 constexpr double STIRRED_RESOLVED = SETTLING_STIRRED_RESOLVED; // (and a stirred one's)
 constexpr double THINNEST = 2.5e-4; // m: no layer is split below twice this (a diffusion zone is sub-millimetre for minutes)
 // (Stirred, Stage 49: MIXING_EFFICIENCY, chem/world.hpp)
-constexpr double GRAVITY = 9.80665; // m/s^2, standard
+// (Stage 420) each law of a column reads the column's own field (field_at), never standard gravity
 // A pour's stream (Stage 51; docs/DATA_SOURCES.md): a round turbulent jet's volume flux grows as 0.32 Q0 x / d0
 // (Ricou and Spalding 1961), so by 0.32 sqrt(pi / 4) sqrt(M) a metre of its path, M = Q0 u0 its momentum flux; one
 // driven into a denser liquid rises no further than 2.46 M^(3/4) B^(-1/2) (Turner 1966's forced fountain), B its
@@ -160,7 +160,7 @@ double lifting_w(const SpeciesTable &table, const CellState &c, double kelvin, c
 		if (c.amount[s] > 0 && !d.wall && d.phase == Phase::Solid && d.molar_volume > 0.0 && !lump(c, s)) {
 			const double v = static_cast<double>(c.amount[s]) * MOL_PER_QUANTUM * d.molar_volume;
 			const double heavier = static_cast<double>(table.molar_mass_ug(SpeciesId{ static_cast<int32_t>(s) })) * 1e-9 / d.molar_volume - rho;
-			weight += heavier > 0.0 ? heavier * GRAVITY * v : 0.0;
+			weight += heavier > 0.0 ? heavier * STANDARD_GRAVITY * v : 0.0; // (Stage 420: standard gravity until its column's field is read here)
 			solid += v;
 		}
 	}
@@ -1076,7 +1076,9 @@ void Simulation::stratify(const Column &col) {
 			}
 			const double whole = vu * vl / (vu + vl); // the volume exchanged that makes them one
 			const Levels at = levels_of(world_, col.top, col.cells, [this](CellId c) { return column_kelvin(c); }, [this](CellId c, double t) { return column_m3(c, t); }, col.share);
-			const double per_m3 = GRAVITY * (down > up ? down - up : 0.0) * (at.middle[i] - at.middle[i + 1]); // J a m^3 exchanged
+			// J a m^3 exchanged: (Stage 420) the field at the depth between the two middles (exact for one linear in depth)
+			const double field = field_at(world_.meta(col.top), at.top[0] - 0.5 * (at.middle[i] + at.middle[i + 1]));
+			const double per_m3 = field * (down > up ? down - up : 0.0) * (at.middle[i] - at.middle[i + 1]);
 			const double pays = per_m3 > 0.0 ? budget / per_m3 : whole;
 			if (pays >= whole) {
 				// one: the lower up into the upper, the layers under it up a place
@@ -1183,12 +1185,15 @@ void Simulation::stratify(const Column &col) {
 				}
 				const double h = at.thick(k);
 				if (d > mixture && reach < 0.0) {
-					const double buoyancy = GRAVITY * (d - mixture) / d * flux;
+					// (Stage 420) the field where the stream meets the denser layer
+					const double buoyancy = field_at(world_.meta(col.top), at.top[0] - at.top[k]) * (d - mixture) / d * flux;
 					reach = fountain_reach(momentum, buoyancy);
 				}
 				const double length = reach < 0.0 ? h : std::min(h, reach);
 				// what it entrains of this layer, as far as the work pays to lift it to the top's middle
-				const double per_m3 = std::max(GRAVITY * (d * between_h - between_mass + (d - top_density) * 0.5 * top_h), 0.0);
+				// (Stage 420) the field halfway along the lift, from this layer's middle to the top's
+				const double lift_field = field_at(world_.meta(col.top), at.top[0] - 0.5 * (at.middle[k] + at.middle[0]));
+				const double per_m3 = std::max(lift_field * (d * between_h - between_mass + (d - top_density) * 0.5 * top_h), 0.0);
 				double lift = std::min(per_metre * length * step_seconds_, v);
 				if (per_m3 > 0.0) {
 					lift = std::min(lift, budget / per_m3);
@@ -2606,12 +2611,20 @@ void Simulation::sideways() {
 					}
 					return nullptr;
 				};
+				// (Stage 420) the vessel's field, a(d) = a0 + w2 d under the higher surface: the head over z is the
+				// integral of rho a down to it, a0 sum(rho dh) and, where the field grows with depth, w2 sum(rho dh d_mid)
+				const CellMeta &held = world_.meta(sd.top);
+				const double level = std::max(surface[0], surface[1]);
 				const auto pressure = [&](int k, double z) {
-					double p = 0.0;
+					double p = 0.0, deeper = 0.0;
 					for (const Piece &q : pieces[k]) {
-						p += q.rho * std::max(std::min(q.top, surface[k]) - std::max(q.bottom, z), 0.0);
+						const double hi = std::min(q.top, surface[k]), lo = std::max(q.bottom, z), dh = std::max(hi - lo, 0.0);
+						p += q.rho * dh;
+						if (held.field_gradient != 0.0 && dh > 0.0) {
+							deeper += q.rho * dh * (level - 0.5 * (hi + lo));
+						}
 					}
-					return GRAVITY * p;
+					return held.field_gradient != 0.0 ? held.field * p + held.field_gradient * deeper : held.field * p;
 				};
 				struct Slice {
 					double dp, width; // Pa (the left's over the right's), m^2 (its height times the partition's length there)
@@ -2642,7 +2655,7 @@ void Simulation::sideways() {
 					}
 					return q;
 				};
-				if (rho > 0.0 && hi - lo > OVERTURN_BELOW * rho * GRAVITY * depth) {
+				if (rho > 0.0 && hi - lo > OVERTURN_BELOW * rho * field_at(held, 0.5 * depth) * depth) {
 					// the offset that leaves no net flow (the flow falls as the offset rises)
 					double a = lo, b = hi;
 					for (int it = 0; it < 80; ++it) {

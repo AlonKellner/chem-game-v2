@@ -158,7 +158,7 @@
 			"minutes": 3
 		},
 		"gravimetric": {
-			"screen_s": 424.5,
+			"screen_s": 417.0,
 			"reading_s": 295.0,
 			"minutes": 12
 		},
@@ -168,7 +168,7 @@
 			"minutes": 9
 		},
 		"heating_curve": {
-			"screen_s": 140.2,
+			"screen_s": 135.2,
 			"reading_s": 241.5,
 			"minutes": 6
 		},
@@ -273,9 +273,9 @@
 			"minutes": 4
 		},
 		"rates": {
-			"screen_s": 1055.0,
+			"screen_s": 783.7,
 			"reading_s": 476.5,
-			"minutes": 26
+			"minutes": 21
 		},
 		"redox_titration": {
 			"screen_s": 120.2,
@@ -303,7 +303,7 @@
 			"minutes": 3
 		},
 		"solubility": {
-			"screen_s": 4289.5,
+			"screen_s": 4294.5,
 			"reading_s": 378.0,
 			"minutes": 78
 		},
@@ -333,7 +333,7 @@
 			"minutes": 5
 		},
 		"sulfate": {
-			"screen_s": 427.0,
+			"screen_s": 419.5,
 			"reading_s": 298.5,
 			"minutes": 12
 		},

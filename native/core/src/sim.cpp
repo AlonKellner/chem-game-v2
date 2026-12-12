@@ -520,6 +520,45 @@ SurfaceSteps surface_steps(const SpeciesTable &table, const CellState &cell, con
 		return steps;
 	}
 	if (!table.has(carried)) {
+		// (Stage 382, GAME_SPEC §7 Surface law) nothing dissolved and no driver, a gas among its terms: a solid giving off
+		// a gas or a gas depositing on it (iodine's sublimation). The gas carried through the cell's gas round the grains
+		// by diffusion (Sh 2: Maxwell's law for a sphere in still gas), from its concentration there to the equilibrium's
+		// at the surface, c_eq = c e^(A / (nu RT)) (an ideal gas's activity its fraction), per its coefficient
+		SpeciesId vapour{};
+		int32_t nu_vapour = 0, gases = 0;
+		for (const Term &t : reaction.terms()) {
+			if (table.species(t.species).phase == Phase::Gas) {
+				vapour = t.species;
+				nu_vapour = t.nu;
+				++gases;
+			}
+		}
+		if (gases == 1 && nu_vapour != 0) {
+			const double dg = gas_diffusion(table, vapour, temperature);
+			double gas = 0.0;
+			for (size_t s = 0; s < cell.amount.size(); ++s) {
+				gas += table.species(SpeciesId{ static_cast<int32_t>(s) }).phase == Phase::Gas ? static_cast<double>(cell.amount[s]) : 0.0;
+			}
+			if (!(dg > 0.0) || !(gas > 0.0)) {
+				return steps; // (no gas round the grains to carry it: the surface sets the pace)
+			}
+			const auto x = static_cast<size_t>(vapour.index);
+			CellState here = cell;
+			here.amount[x] = here.amount[x] > 0 ? here.amount[x] : 1; // (none of it yet: from one quantum's worth)
+			bool defined = false;
+			const double at = affinity(table, here, reaction.terms(), temperature, defined, meta);
+			if (!defined || at != at || at == HUGE_VAL || at == -HUGE_VAL) {
+				return steps;
+			}
+			const double per_quantum = pressure / rt / (gas + static_cast<double>(here.amount[x] - cell.amount[x])); // mol/m^3 a quantum of its fraction
+			const double c = static_cast<double>(cell.amount[x]) * per_quantum;
+			const double c_eq = static_cast<double>(here.amount[x]) * per_quantum * exp(at / (static_cast<double>(nu_vapour) * rt));
+			const double gap = c > c_eq ? c - c_eq : c_eq - c;
+			steps.transport = 2.0 * dg / d * gap / static_cast<double>(nu_vapour < 0 ? -nu_vapour : nu_vapour);
+			steps.transported = true;
+			steps.both = steps.surface > 0.0 && steps.transport > 0.0 ? steps.surface * steps.transport / (steps.surface + steps.transport) : 0.0;
+			return steps;
+		}
 		// (Stage 71) nothing dissolved to carry: a pure substance changing phase at its surface, limited by the heat its
 		// change carries between the surface and the liquid round it
 		double liquid = 0.0, dh = 0.0;
@@ -1173,10 +1212,19 @@ void Simulation::react(bool again) {
 					liquid_kg += static_cast<double>(now.amount[s]) * MOL_PER_QUANTUM * static_cast<double>(table.molar_mass_ug(SpeciesId{ static_cast<int32_t>(s) })) * 1e-9;
 				}
 			}
-			double area = 0.0;
+			double area = 0.0, field = STANDARD_GRAVITY;
 			for (const Column &col : columns_) {
-				if (std::find(col.cells.begin(), col.cells.end(), cell) != col.cells.end()) {
-					area = world_.meta(col.top).column_area;
+				const auto at = std::find(col.cells.begin(), col.cells.end(), cell);
+				if (at != col.cells.end()) {
+					const CellMeta &top = world_.meta(col.top);
+					area = top.column_area;
+					field = top.field;
+					if (top.field_gradient != 0.0) { // (Stage 420) the field halfway up their rise, from the cell's middle
+						std::vector<double> bottom, high;
+						column_spans(col, bottom, high);
+						const size_t i = static_cast<size_t>(at - col.cells.begin());
+						field = field_at(top, 0.5 * (high[0] - 0.5 * (bottom[i] + high[i])));
+					}
 				}
 			}
 			if (!(area > 0.0) && liquid_kg > 0.0) {
@@ -1185,7 +1233,7 @@ void Simulation::react(bool again) {
 			double kelvin = 0.0;
 			if (liquid_kg > 0.0 && area > 0.0 && temperature(cell, kelvin)) {
 				const double flux = gas_made * GAS_CONSTANT * kelvin / world_.room_pressure() / step_seconds_; // m^3/s (at the room's)
-				bubbles[c] += 9.80665 * flux / area; // (standard gravity)
+				bubbles[c] += field * flux / area; // (Stage 420: the column's field)
 			}
 		}
 	}

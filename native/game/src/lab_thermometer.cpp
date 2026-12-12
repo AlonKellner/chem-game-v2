@@ -3,6 +3,7 @@
 // and warmed by what is about it, its scale and what it reads (docs/TDD_100_LIQUID_IN_GLASS.md)
 #include "lab_impl.hpp"
 #include "chem/math.hpp"
+#include "chem/quantity.hpp"
 #include "lab/reasons.hpp"
 
 namespace lab {
@@ -51,7 +52,7 @@ auto Lab::Impl::thread_at(const glass::Vessel &g, double kelvin, const SpeciesTa
 	const double gives = compressibility(t, hg.liquid, kelvin);
 	double thread = (mol * molar - bulb_m3(g, kelvin)) / section; // m
 	for (int round = 0; round < 3; ++round) {
-		const double pressure = push + density * 9.80665 * (thread + 0.5 * (g.height - g.floor) * 1e-2);
+		const double pressure = push + density * chem::STANDARD_GRAVITY * (thread + 0.5 * (g.height - g.floor) * 1e-2);
 		thread = (mol * molar * (1.0 - gives * (pressure - world().room_pressure())) - bulb_m3(g, kelvin)) / section;
 	}
 	return 100.0 * thread;

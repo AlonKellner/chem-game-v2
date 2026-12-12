@@ -18,60 +18,60 @@
 			}
 		},
 		"alum": {
-			"all_steps": 27274,
-			"most_steps": 2397,
-			"samples": 324,
-			"worst": 2.6,
+			"all_steps": 27388,
+			"most_steps": 2400,
+			"samples": 320,
+			"worst": 1.7,
 			"x100": {
-				"all_steps": 19797,
-				"most_steps": 2397,
-				"samples": 324,
-				"worst": 2.6
+				"all_steps": 15663,
+				"most_steps": 2400,
+				"samples": 320,
+				"worst": 1.7
 			},
 			"parts": [
 				{
-					"all_steps": 11675,
+					"all_steps": 11860,
 					"most_steps": 2397,
-					"samples": 90,
+					"samples": 93,
 					"x100": {
-						"all_steps": 7933,
+						"all_steps": 7952,
 						"most_steps": 2397,
-						"samples": 90
+						"samples": 93
 					},
-					"points": "b7fb2109c213b3852d9b77b3fb2d25b58b83"
+					"points": "d710872d46abd977db6b0527e4a657d2cdbb"
 				},
 				{
-					"all_steps": 3928,
-					"most_steps": 338,
-					"samples": 60,
+					"all_steps": 4441,
+					"most_steps": 331,
+					"samples": 67,
 					"x100": {
-						"all_steps": 2545,
-						"most_steps": 324,
-						"samples": 60
+						"all_steps": 3265,
+						"most_steps": 225,
+						"samples": 67
 					},
-					"points": "b7fb2109c213b3852d9b77b3fb2d25b58b83"
+					"points": "d710872d46abd977db6b0527e4a657d2cdbb"
 				},
 				{
-					"all_steps": 4260,
+					"all_steps": 4200,
 					"most_steps": 60,
-					"samples": 71,
+					"samples": 70,
 					"x100": {
-						"all_steps": 4666,
+						"all_steps": 4277,
 						"most_steps": 74,
-						"samples": 71
+						"samples": 70
 					},
-					"points": "b7fb2109c213b3852d9b77b3fb2d25b58b83"
+					"points": "d710872d46abd977db6b0527e4a657d2cdbb"
 				},
 				{
-					"all_steps": 7181,
-					"most_steps": 400,
-					"samples": 103,
+					"all_steps": 6523,
+					"most_steps": 401,
+					"samples": 92,
 					"x100": {
-						"all_steps": 4399,
-						"most_steps": 431,
-						"samples": 103
+						"all_steps": 4024,
+						"most_steps": 441,
+						"samples": 92
 					},
-					"points": "b7fb2109c213b3852d9b77b3fb2d25b58b83"
+					"points": "d710872d46abd977db6b0527e4a657d2cdbb"
 				}
 			]
 		},

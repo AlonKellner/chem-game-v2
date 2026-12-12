@@ -826,6 +826,22 @@ Refusal World::set_settling(CellId cell, std::span<const double> speeds) {
 	return Refusal::None;
 }
 
+Refusal World::set_field(CellId top, double surface, double gradient) {
+	if (!known(top)) {
+		return Refusal::UnknownCell;
+	}
+	if (!(surface > 0.0) || !good_conductance(surface) || !good_conductance(gradient)) { // (finite; the surface's above nought)
+		return Refusal::BadValue;
+	}
+	CellMeta &m = meta_[static_cast<size_t>(top.index)];
+	if (m.field != surface || m.field_gradient != gradient) {
+		m.field = surface;
+		m.field_gradient = gradient;
+		touch(static_cast<size_t>(top.index));
+	}
+	return Refusal::None;
+}
+
 Refusal World::set_brim(CellId cell, double m3) {
 	if (!known(cell)) {
 		return Refusal::UnknownCell;
@@ -2610,6 +2626,10 @@ double column_height(const CellMeta &m, double volume) {
 	const size_t k = std::min<size_t>(static_cast<size_t>(std::upper_bound(v.begin(), v.end(), volume) - v.begin()), v.size() - 1) - 1;
 	const double span = v[k + 1] - v[k];
 	return (static_cast<double>(k) + (span > 0.0 ? (volume - v[k]) / span : 0.0)) * m.column_rise;
+}
+
+double field_at(const CellMeta &top, double depth) {
+	return top.field_gradient != 0.0 ? top.field + top.field_gradient * depth : top.field;
 }
 
 double column_area(const CellMeta &m, double height) {
