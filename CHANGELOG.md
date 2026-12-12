@@ -16,6 +16,21 @@
   does at g, to the bit; at 4 g a lock exchange runs twice as fast. Nothing sets a field yet: no digest, record or
   session moves.
 
+## 0.418.0 (2026-12-12, Stage 418; the separation track written down)
+
+- `docs/TDD_418_SEPARATION_TRACK.md` (T-SEP-0; the user's approval). A new track, T-SEP: separation in a field
+  (`docs/roadmap/SEPARATION.md`, R-SEP-1 to R-SEP-8, T-SEP-0 to T-SEP-14). One law covers a true solution's
+  continuous gradient (salt in water, ethanol and water), a sol's atmosphere, settling grains and parting drops: each
+  species drifts by its buoyant mass, with its activity, against diffusion, to the sedimentation equilibrium. It is
+  held as a profile inside a layer, and as cells where it is strong. Its stages:
+  - the field as a parameter;
+  - holders and the bench centrifuge, with a column read by height;
+  - volumes that mix, the head in layers, and potential energy in the ledger;
+  - the gradient itself, the column drawn graded, and the ultracentrifuge;
+  - then banding, size classes, emulsions and, approved apart, gas layers.
+
+  Docs only: no digest, record or session moves.
+
 ## 0.417.1 (2026-12-12, Stage 416; shares measured again after the land)
 
 - `docs/TDD_416_SHARES_AFTER_THE_LAND.md` (T-DEV; the user's approval). From 12-08 to 12-12 the branches measured
