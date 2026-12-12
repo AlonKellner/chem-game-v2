@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-12, Stage 429; the GPU's timing plays shortened)
+## 0.429.0 (2026-12-12, Stage 429; the GPU's timing plays shortened)
 
 - `docs/TDD_429_SHORTER_PLAYS.md` (T-DEV). `make pass-times SECONDS=S` (`tools/pass_times.py --seconds`) plays the
   play shortened: no step over S seconds of the screen (a person's step, a step's frames at 120 a second; a zoom's,
