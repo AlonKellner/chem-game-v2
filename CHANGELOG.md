@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-12, Stage 416; shares measured again after the land)
+## 0.417.1 (2026-12-12, Stage 416; shares measured again after the land)
 
 - `docs/TDD_416_SHARES_AFTER_THE_LAND.md` (T-DEV; the user's approval). From 12-08 to 12-12 the branches measured
   shares again on the runners 26 times (10 to 130 minutes each, typically 40; eight stages twice or more), each on the
