@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-10, Stage 411; a liquid's layer at a wall is driven by its density's whole span)
+## 0.424.3 (2026-12-10, Stage 411; a liquid's layer at a wall is driven by its density's whole span)
 
 - `docs/TDD_411_DENSEST_WATER.md` (GAME_SPEC §6; TDD 404's Open, the lab's sensitivity to its last bits).
   - **The cause.** Not the beaker's mouth. A ring of alum's beaker stood over its warm gas and under the ice bath's
