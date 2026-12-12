@@ -32,6 +32,60 @@
   - **No black floor**: a thick animated layer's shown-at-the-phase line no longer overflows single precision (inf /
     inf at a mean extinction times chord past 88), and flocs under their liquid's floor are their mean.
 
+## 0.418.0 (2026-12-12, Stage 418; the separation track written down)
+
+- `docs/TDD_418_SEPARATION_TRACK.md` (T-SEP-0; the user's approval). A new track, T-SEP: separation in a field
+  (`docs/roadmap/SEPARATION.md`, R-SEP-1 to R-SEP-8, T-SEP-0 to T-SEP-14). One law covers a true solution's
+  continuous gradient (salt in water, ethanol and water), a sol's atmosphere, settling grains and parting drops: each
+  species drifts by its buoyant mass, with its activity, against diffusion, to the sedimentation equilibrium. It is
+  held as a profile inside a layer, and as cells where it is strong. Its stages:
+  - the field as a parameter;
+  - holders and the bench centrifuge, with a column read by height;
+  - volumes that mix, the head in layers, and potential energy in the ledger;
+  - the gradient itself, the column drawn graded, and the ultracentrifuge;
+  - then banding, size classes, emulsions and, approved apart, gas layers.
+
+  Docs only: no digest, record or session moves.
+
+## 0.417.1 (2026-12-12, Stage 416; shares measured again after the land)
+
+- `docs/TDD_416_SHARES_AFTER_THE_LAND.md` (T-DEV; the user's approval). From 12-08 to 12-12 the branches measured
+  shares again on the runners 26 times (10 to 130 minutes each, typically 40; eight stages twice or more), each on the
+  stage's land path after its sign-off, and a train whose records moved could fail on `shares_drift` (404's). An
+  experiment whose golden record moved past its shares is now named in `bench/verify/shares_pending.txt` (`make
+  shares-pending`; the train and `make remake` name those they make again), and `shares_drift` (`chem_tool shares
+  --pending`) holds it to D34 alone. After a land the conductor measures main's pending experiments on the runners in
+  the background (`tools/shares.py follow`), and the next train writes them in and takes them out of the list, each
+  where its golden record is still the one measured. `make shares-smoke` measures the pending ones once over on the
+  runners (one player, nothing kept), so a crash shows on the branch. `make records` runs the chain: golden records,
+  pace's parts, times, shares pending, smoke. Approval of a reading beyond its resolution is as before. No digest,
+  record or session moves.
+
+## 0.417.0 (2026-12-12, Stage 417; a check of every entry on the runners is the branch's own gate)
+
+- `docs/TDD_417_REMOTE_CHECK_IS_THE_GATE.md` (T-DEV; the user's approval). In two days the unfiltered remote checks
+  ran 8 times for 26.2 runner-hours, 20.9 of them in runs that failed or were cancelled (one 853 runner-minutes). Each
+  ran every entry at every sample with no cache, while CI's commit gate on every push already runs the fast tier and
+  the long entries the change reaches, merged with main. `make remote-check` with no filter (an `AREA` at most) now
+  waits for the branch's own gate on its pushed tip and says its verdict and failures. An uncommitted edit or an
+  unpushed commit is said instead. `THOROUGH=1` runs as before. `make land-check`'s merge probe (every gate's) and
+  the train's `merge_conflicts` send the records and budgets drivers' marks to scratch files, as the golden driver's
+  already went: they wrote `records_remake` into the worktree, and its next gate failed "goldens" on a merge never
+  made (316, 12-12). No digest, record or session moves.
+
+## 0.415.0 (2026-12-12, Stage 415; a runner's failure costs a job, not a train)
+
+- `docs/TDD_415_RUNNERS_NOT_TRAINS.md` (T-DEV; the user's twofold target). In two days four trains of seven failed
+  were lost to apt's mirror in a shard's setup. Each was made again, and every entry was run again: the failed jobs'
+  re-run was cancelled by the same train's new push. One stage was put out of the queue. A CI run that failed on its
+  runners alone (no entry failed, every failed job failed making its runner ready: `tools/ci.py`'s `infra`) now has its
+  failed jobs run once more on the same run. The train waits for that verdict and settles on it (once a train),
+  neither halved nor made again. A test's failure is not re-run: the shards ran it once more already (Stage 346).
+  setup-linux keeps the packages' files in GitHub's cache (`tools/ci/apt_install.sh`'s `APT_DEBS`, keyed by the
+  runner's image) and installs them with dpkg, no mirror asked. The impact map's fetch takes the newest impact.yml run
+  that holds a map, not the newest run: 12-12's mapped nothing (main mapped already), and every gate since keyed every
+  entry by its binary. No digest, record or session moves.
+
 ## 0.414.1 (2026-12-10, Stage 404; a tutorial's wait ends where what it waits for is met)
 
 - `docs/TDD_404_WAITS_MET.md` (GAME_SPEC §13.2; Stage 257's Open, the lab's sensitivity to its last bits).

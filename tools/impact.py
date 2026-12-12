@@ -476,6 +476,9 @@ MAP_OLD_S = 2 * 86400  # (Stage 305) a map older than this is said: a key by rea
                        # entry has come to reach since
 
 
+FETCH_RUNS = 5  # (Stage 415) how many of impact.yml's newest runs are looked through for a map
+
+
 def fetch(force=False, cover=False, now=None, gh=None):
     """(Stage 210) The newest map impact.yml made into this machine's (IMPACT_FILE, the runners' gates: their own):
     main's verification no longer runs here. (Stage 305) The map alone, unless COVER; returns 0, or 1 where it was not
@@ -499,18 +502,26 @@ def fetch(force=False, cover=False, now=None, gh=None):
         json.dump({**last, "failed": now}, open(stamp, "w"))
         return 1
     try:
-        r = gh("run", "list", "--workflow", "impact.yml", "--branch", "main", "--status", "success", "--limit", "1",
-               "--json", "databaseId,createdAt")
+        # (Stage 415) the newest run that holds a map: a night whose main was mapped already ends with no map made, its
+        # run a success (impact.yml's decide); 12-12's was taken as the newest, and every gate that day keyed every entry
+        # by its binary (407's train ran 2,313 entries of 2,476)
+        r = gh("run", "list", "--workflow", "impact.yml", "--branch", "main", "--status", "success", "--limit",
+               str(FETCH_RUNS), "--json", "databaseId,createdAt")
         runs = json.loads(r.stdout) if r.returncode == 0 else []
         if not runs:
             return failed("no map made on GitHub's runners yet (impact.yml), or GitHub not reached")
-        run = runs[0]["databaseId"]
-        if run != last.get("run") or force:
+        tried, took = [], None
+        for one in runs:
+            run = one["databaseId"]
+            if run == last.get("run") and not force:
+                took = one  # (the newest with a map is the one here already)
+                break
             import tempfile
             with tempfile.TemporaryDirectory() as d:
                 pattern = ["-p", "impact-*"] + (["-p", "cover-*"] if cover else [])
                 if gh("run", "download", str(run), *pattern, "-D", d, timeout=FETCH_DOWNLOAD_S).returncode != 0:
-                    return failed(f"run {run}'s artifacts")
+                    tried.append(f"run {run}'s artifacts")
+                    continue
                 maps, covers = {}, {}
                 for root, _, files in os.walk(d):
                     if "impact.json" in files:
@@ -518,15 +529,21 @@ def fetch(force=False, cover=False, now=None, gh=None):
                     if "cover.json" in files:
                         covers.update(load(os.path.join(root, "cover.json")))
                 if not maps:
-                    return failed(f"run {run} holds no map")
+                    tried.append(f"run {run} holds no map")
+                    continue
                 m = newer(maps, load())
                 save(m)
                 if covers:
                     save(newer(covers, load(cover_file())), cover_file())
-                print(f"impact: run {run}'s map ({runs[0].get('createdAt', '')}): {len(m)} entries, {len(maps)} in "
-                      f"the run" + (f", the cover's {len(covers)}" if covers else ""))
+                print(f"impact: run {run}'s map ({one.get('createdAt', '')}): {len(m)} entries, {len(maps)} in "
+                      f"the run" + (f", the cover's {len(covers)}" if covers else "")
+                      + (f" (newer, without one: {', '.join(tried)})" if tried else ""))
+                took = one
+                break
+        if took is None:
+            return failed("; ".join(tried))
         os.makedirs(os.path.dirname(stamp), exist_ok=True)
-        json.dump({"checked": now, "run": run, "made": runs[0].get("createdAt", "")}, open(stamp, "w"))
+        json.dump({"checked": now, "run": took["databaseId"], "made": took.get("createdAt", "")}, open(stamp, "w"))
     except (OSError, ValueError, subprocess.TimeoutExpired) as e:
         return failed(e)
     return 0

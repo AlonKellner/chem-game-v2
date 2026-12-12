@@ -900,3 +900,16 @@ paragraph: a line break inside one reads as a space.
 - (Stage 414, `docs/TDD_414_GATE_RETRY.md`) `gates.sh`: the release tree's ctest with `GATE_RETRY=1` unless said (a
   failed entry run once more, as on CI and in the train), its `!! flaky` lines in the summary; `tools/test_gate_cache.py`
   holds it.
+- (Stage 415, `docs/TDD_415_RUNNERS_NOT_TRAINS.md`) `tools/ci.py`'s `SETUP_STEPS` and `run_failures`' `infra` (a run
+  failed on its runners alone); `tools/train.py`'s `infra_failed`, `rerun_wait` and `RERUNS` (its failed jobs once more
+  on the same run, waited for, settled on); `tools/ci/apt_install.sh`'s `APT_DEBS` and setup-linux's cache of the
+  packages' files; `tools/impact.py`'s `FETCH_RUNS` (the newest run that holds a map).
+- (Stage 417, `docs/TDD_417_REMOTE_CHECK_IS_THE_GATE.md`) `tools/remote.py`'s `unfiltered`, `stage_state` and
+  `branch_gate`: a check with no filter waits for the branch's own commit gate; `THOROUGH` (`make remote-check
+  THOROUGH=1`) the run as before. `tools/land.py`'s `check` and `merge_conflicts`: every merge driver's mark in a
+  scratch file.
+- (Stage 416, `docs/TDD_416_SHARES_AFTER_THE_LAND.md`) `lab::shares::pending_ids`; `chem_tool shares --pending FILE`
+  (those it names held to D34 alone, said `pending`) and `--players N`; `bench/verify/shares_pending.txt` (a union
+  merge); ctest `shares_drift_pending`. `tools/shares.py`'s `pending`, `follow`, `apply` and `smoke` (`make
+  shares-pending`, `make shares-smoke`, `make records`: the records' chain); `tools/land.py`'s `shares_pending` (in
+  `records_remade`); `tools/train.py`'s `shares_applied` (after a train's merges) and `start_follow` (after a land).

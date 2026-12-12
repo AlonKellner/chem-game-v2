@@ -40,7 +40,7 @@ BUILD_CORE := native/build-core
 BUILD_EXT := native/build
 BUILD_ASAN := native/build-asan
 
-.PHONY: web-serve pass-study pass-ab pass-cpu-profile pass-coverage shader-profile compile-cost pass-times local-waits remote remote-check remote-wait ci-compare asan-run core-run core-config lab-tests chem-tests chem-tool land land-priority land-check land-status pre-land play-ready cov-build impact-map pictures pass-cost prism prism-shots core check quick gate-clear-cache native native-debug native-asan asan-build asan-gate ctest gates gate gates-full test run godot-data demo demo-bench sessions sessions-check verify-check verify-record times-record times-check shares-record shares-check schema screenshots
+.PHONY: web-serve pass-study pass-ab pass-cpu-profile pass-coverage shader-profile compile-cost pass-times local-waits remote remote-check remote-wait ci-compare asan-run core-run core-config lab-tests chem-tests chem-tool land land-priority land-check land-status pre-land play-ready cov-build impact-map pictures pass-cost prism prism-shots core check quick gate-clear-cache native native-debug native-asan asan-build asan-gate ctest gates gate gates-full test run godot-data demo demo-bench sessions sessions-check verify-check verify-record times-record times-check shares-record shares-check shares-pending shares-smoke records schema screenshots
 
 # ---------------------------------------------------------------- native (C++)
 # The three trees (docs/WORKFLOW.md):
@@ -167,8 +167,9 @@ endif
 #   make remote CMD='native/build-core/chem_tool verify {item}' ITEMS=@experiments   # a command per item, in shards
 #   make remote-wait [RUN=ref|sha]             # a run's outcome (the newest of this worktree's)
 remote_os = $(if $(OS),--os $(OS),) $(if $(SHARDS),--shards $(SHARDS),) $(if $(filter 0,$(WAIT)),--no-wait,)
+# (Stage 417) with no filter, the branch's own commit gate waited for; THOROUGH=1: every entry at every sample, no cache
 remote-check:
-	@python3 -I tools/remote.py check $(remote_os) $(if $(filter 1,$(ASAN)),--asan,) $(if $(filter-out all,$(AREA)),--area $(AREA),) \
+	@REMOTE_THOROUGH=$(THOROUGH) python3 -I tools/remote.py check $(remote_os) $(if $(filter 1,$(ASAN)),--asan,) $(if $(filter-out all,$(AREA)),--area $(AREA),) \
 		$(if $(RE),--regex '$(RE)',) $(if $(TC),--tc '$(TC)',) $(if $(LTC),--ltc '$(LTC)',) $(if $(LSF),--lsf '$(LSF)',) \
 		$(if $(SPARSE),--sparse $(SPARSE),)
 remote:
@@ -419,6 +420,23 @@ shares-record: core
 	@python3 -I tools/shares.py record $(if $(ID),--ids $(ID)) $(if $(filter only,$(LOCAL)),--local)
 shares-check: core
 	@python3 -I tools/shares.py check $(if $(ID),--ids $(ID)) $(if $(filter only,$(LOCAL)),--local)
+# (Stage 416, docs/TDD_416_SHARES_AFTER_THE_LAND.md) the experiments whose golden record moved past their shares named
+# in bench/verify/shares_pending.txt (ID=a,b: among those; ALL=1 every kept one, the default): measured again on main
+# after the land (the conductor's follow-up, on the runners), ctest shares_drift holding them to D34 alone till then.
+# shares-smoke: the pending ones measured once over on the runners (one player, a minute's budget; nothing kept): the
+# measure played through on the branch's code
+shares-pending: core
+	@python3 -I tools/shares.py pending $(if $(ID),--ids $(ID))
+shares-smoke: core
+	@python3 -I tools/shares.py smoke $(if $(ID),--ids $(ID)) $(if $(filter only,$(LOCAL)),--local)
+# (Stage 416) a behaviour stage's records in one chain: the golden records (APPROVED=1 as verify-record's), pace's
+# parts, the times, the shares named pending (measured after the land) and smoked on the runners (SMOKE=0: not)
+records:
+	@$(MAKE) -s verify-record LOCAL=only REASON='records' $(if $(APPROVED),APPROVED=$(APPROVED)) \
+		&& $(MAKE) -s pace-parts LOCAL=only REASON='records' \
+		&& $(MAKE) -s times-record LOCAL=only REASON='records' \
+		&& $(MAKE) -s shares-pending \
+		&& $(if $(filter 0,$(SMOKE)),true,$(MAKE) -s shares-smoke)
 # (Stage 299) pace's parts of bench/verify/parts.json's experiments, each played from its points side by side and
 # recorded in data/pace.json (after make verify-record: a record made again makes its points again)
 pace-parts: core

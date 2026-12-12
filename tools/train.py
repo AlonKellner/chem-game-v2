@@ -309,6 +309,7 @@ def make_train(entries, main_tip, scratch, per_entry=None, run=None, hold=None, 
     (prepare: CI's run started on it meanwhile, push_early)."""
     per_entry = POINTS_ONCE == "0" if per_entry is None else per_entry
     tip, carried, left, doubt, marked = merged_train(entries, main_tip, scratch, per_entry, run, hold)
+    tip = shares_applied(scratch, tip) if carried else tip
     if early and carried and not per_entry:
         early(tip, carried)
     if per_entry or not (doubt or marked):
@@ -319,7 +320,56 @@ def make_train(entries, main_tip, scratch, per_entry=None, run=None, hold=None, 
     log(f"the train {tip[:9]}: {why[0][:200]}: made again with its points and records checked at each stage's merge, "
         "to find whose")
     tip, carried, more, _, _ = merged_train([e for e, _ in carried], main_tip, scratch, True, run, hold)
+    tip = shares_applied(scratch, tip) if carried else tip
     return tip, carried, left + more
+
+
+SHARES_FOLLOW = os.environ.get("LAND_SHARES_FOLLOW", "1")  # (Stage 416)
+
+
+def shares_module():
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))  # python3 -I leaves the script's own directory out
+    import shares
+    return shares
+
+
+def shares_applied(scratch, tip, apply=None):
+    """(Stage 416) The train's tip (SCRATCH's HEAD, TIP) with the shares measured on main after their land
+    (tools/shares.py follow) written in, where each one's golden record is the tip's still: one commit. The tip."""
+    if SHARES_FOLLOW == "0":
+        return tip
+    try:
+        done = (apply or shares_module().apply)(scratch)
+    except (OSError, ValueError, KeyError) as err:
+        log(f"the train {tip[:9]}: the shares measured after a land not written in ({type(err).__name__}: {err})")
+        return tip
+    if not done or not L.committed(scratch, ("data/shares.json", "bench/verify/shares_pending.txt"),
+                                   f"{TRAIN_SUBJECT}{', '.join(done)}'s shares, measured on main after their land"):
+        return tip
+    top = L.out("rev-parse", "HEAD", cwd=scratch)
+    log(f"the train {tip[:9]}: {', '.join(done)}'s shares (measured after their land) written in, {top[:9]}")
+    return top
+
+
+def start_follow(tip, pending=None, running=None, start=None):
+    """(Stage 416) After a land: main's (TIP's) pending shares measured on the runners in the background
+    (tools/shares.py follow), where any is named and none is under way. Whether one was started."""
+    if SHARES_FOLLOW == "0":
+        return False
+    sh_ = shares_module()
+    text = pending(tip) if pending else L.git("show", f"{tip}:{sh_.PENDING}", check=False).stdout
+    if not sh_.pending_ids(text) or (running or (lambda: sh_.follow_running(sh_.follow_path())))():
+        return False
+    if start:
+        start(tip)
+        return True
+    logf = open(os.path.join(L.cache_dir(), "shares_follow.log"), "a")
+    subprocess.Popen([sys.executable, "-I", os.path.join(os.path.dirname(os.path.abspath(__file__)), "shares.py"),
+                      "follow", "--main", tip], cwd=ROOT, stdout=logf, stderr=subprocess.STDOUT,
+                     stdin=subprocess.DEVNULL, start_new_session=True)
+    log(f"main {tip[:9]}: {', '.join(sh_.pending_ids(text))}'s shares measured on the runners in the background "
+        f"({os.path.join(L.cache_dir(), 'shares_follow.log')})")
+    return True
 
 
 def merged_train(entries, main_tip, scratch, per_entry, run=None, hold=None):
@@ -901,11 +951,54 @@ def run_of(url):
 
 
 def rerun_failed(url):
-    """A train of one whose run failed: its failed jobs once more (a runner's failure is not the branch's)."""
+    """A train whose run failed on its runners alone (infra_failed): its failed jobs once more."""
     run = run_of(url)
     if not run:
         return False
     return subprocess.run(["gh", "run", "rerun", str(run), "--failed"], cwd=ROOT, capture_output=True).returncode == 0
+
+
+def infra_failed(url):
+    """(Stage 415) The train's CI run failed on its runners alone: no entry failed, every failed job failed making its
+    runner ready (ci.run_failures' "infra"). False where it cannot be read."""
+    if not run_of(url):
+        return False
+    try:
+        return bool(ci.run_failures(run_of(url), cache=False).get("infra"))
+    except (ci.Offline, OSError, ValueError, KeyError):
+        return False
+
+
+RERUN_LEAVE_S = 180  # (Stage 415) how long a run re-run may still read as failed before GitHub shows it again under way
+RERUNS = set()       # (Stage 415) the tips whose run was re-run once: never twice
+
+
+def rerun_wait(tip, url, rerun=None, state_of=None, poll_s=None, leave_s=RERUN_LEAVE_S, wait_s=None):
+    """(Stage 415) TIP's run re-run (its failed jobs) and waited for, the train kept as it is: (state, url). Until
+    Stage 415 a train of one re-ran them and returned; the conductor then made the same train again, a new commit,
+    whose push to land/train cancelled the re-run (preland.yml's concurrency), and every entry ran again: 12-10's four
+    trains lost to apt's mirror. None where the re-run could not be asked."""
+    if tip in RERUNS or not (rerun or rerun_failed)(url):
+        return None
+    RERUNS.add(tip)
+    try:  # (the first attempt's failures, kept by ci.run_failures once read: the re-run's are read afresh)
+        os.remove(os.path.join(ci.failures_dir(), f"{run_of(url)}.json"))
+    except OSError:
+        pass
+    state_of = state_of or L.ci_state
+    poll_s = L.CI_POLL_S if poll_s is None else poll_s
+    start = time.time()
+    end = start + (WAIT_S if wait_s is None else wait_s)
+    left = False
+    while True:
+        state, now_url = state_of(tip)
+        left = left or state in ("running", "queued")
+        # (the old attempt's verdict until GitHub has the re-run under way; past LEAVE_S it is the new one's)
+        if left or time.time() - start >= leave_s:
+            if state in ("ok", "failed", "cancelled") or time.time() >= end:
+                return state, now_url or url
+        if poll_s:
+            time.sleep(poll_s)
 
 
 # ------------------------------------------------------------------------------------------------ landed
@@ -1402,17 +1495,26 @@ def settle(tip, main_tip, carried, names, local, state, url, ref, search=None):
             subprocess.run([sys.executable, "-I", os.path.join(primary, "tools", "verify_main.py"), "merged", tip],
                            cwd=primary, check=False, capture_output=True)
             L.start_refresh(primary)  # (the other branches' pre-lands, locally: a refresh pushes nothing to CI)
+            try:
+                start_follow(tip)
+            except (OSError, ValueError) as err:
+                log(f"main {tip[:9]}: the shares' follow-up not started ({type(err).__name__}: {err})")
         return names
     if state in ("offline",):
         log("GitHub cannot be asked: the train waits and tries again")
         time.sleep(300)
         return []
+    # (Stage 415) failed on its runners alone (a mirror, a runner lost at its start): its failed jobs once more, on the
+    # same run, and waited for here; whatever the train carries, not made again, not halved, no branch out
+    if local == "ok" and state == "failed" and tip not in RERUNS and infra_failed(url):
+        log(f"the train {tip[:9]}: CI failed making its runners ready, not on its tests: its failed jobs run once more "
+            "and waited for")
+        again = rerun_wait(tip, url)
+        if again is not None:
+            log(f"the train {tip[:9]}: once more: CI {again[0]} {again[1]}")
+            return settle(tip, main_tip, carried, names, local, again[0], again[1], ref, search=search)
     if len(carried) == 1:
         e = carried[0][0]
-        if local == "ok" and not L.load_state(e["branch"]).get("train_rerun") and rerun_failed(url):
-            outcome(e["branch"], "on its way", train_rerun=url)
-            log(f"{e['branch']}: its failed jobs run once more")
-            return []
         with Queue() as q:
             q.items = dequeued(q.items, {e["branch"]})
         outcome(e["branch"], "failed", train_url=url, train_rerun=None,
@@ -2129,6 +2231,8 @@ def self_test():
     self_test_337()
     self_test_346()
     self_test_409()
+    self_test_415()
+    self_test_416()
     self_test_348()
     self_test_355()
     self_test_358()
@@ -2654,6 +2758,107 @@ def self_test_409():
         assert "local_env(" in body and "dict(os.environ" not in body, f"{fn}: its environment not local_env's"
 
 
+def self_test_416():
+    """(Stage 416) The shares measured after a land: written into the train's tip as one commit where any is ready,
+    the tip as it was where none is or apply fails; the follow-up started after a land where main names any pending
+    and none is under way."""
+    import tempfile
+    said = []
+    saved_log = globals()["log"]
+    globals()["log"] = said.append
+    try:
+        with tempfile.TemporaryDirectory() as d:
+            run = lambda *a: subprocess.run(["git", *a], cwd=d, check=True, capture_output=True)
+            run("init", "-q")
+            run("config", "user.name", "t")
+            run("config", "user.email", "t@t")
+            os.makedirs(os.path.join(d, "data"))
+            with open(os.path.join(d, "data", "shares.json"), "w") as f:
+                f.write("{}\n")
+            run("add", "-A")
+            run("commit", "-qm", "x")
+            tip = L.out("rev-parse", "HEAD", cwd=d)
+            assert shares_applied(d, tip, apply=lambda root: []) == tip
+            assert shares_applied(d, tip, apply=lambda root: (_ for _ in ()).throw(OSError("gone"))) == tip
+            assert any("not written in" in t for t in said), said
+
+            def wrote(root):
+                with open(os.path.join(root, "data", "shares.json"), "w") as f:
+                    f.write('{"a": 1}\n')
+                return ["a"]
+            top = shares_applied(d, tip, apply=wrote)
+            assert top != tip and L.out("log", "-1", "--format=%s", cwd=d).startswith(TRAIN_SUBJECT + "a's shares"), top
+        started = []
+        start = started.append
+        assert not start_follow("m", pending=lambda t: "# none\n", running=lambda: None, start=start)
+        assert not start_follow("m", pending=lambda t: "a  # x\n", running=lambda: 42, start=start)
+        assert start_follow("m", pending=lambda t: "a  # x\n", running=lambda: None, start=start) and started == ["m"]
+    finally:
+        globals()["log"] = saved_log
+
+
+def self_test_415():
+    """(Stage 415) A train whose run failed on its runners alone: its failed jobs re-run once on the same run and
+    waited for, the train neither made again nor halved; a failure of its tests is not re-run."""
+    import tempfile
+    # the wait: the old attempt's "failed" until the re-run is under way, then its own verdict
+    RERUNS.clear()
+    seen = iter([("failed", "u1"), ("queued", "u2"), ("running", "u2"), ("ok", "u2")])
+    assert rerun_wait("t1", "u1", rerun=lambda url: True, state_of=lambda tip: next(seen), poll_s=0) == ("ok", "u2")
+    assert rerun_wait("t1", "u1", rerun=lambda url: True, state_of=lambda tip: ("ok", "u"), poll_s=0) is None  # once a tip
+    assert rerun_wait("t2", "u", rerun=lambda url: False, state_of=lambda tip: ("ok", "u"), poll_s=0) is None  # refused
+    assert "t2" not in RERUNS
+    # a re-run GitHub never shows under way: its old verdict, once the leave has passed
+    assert rerun_wait("t3", "u", rerun=lambda url: True, state_of=lambda tip: ("failed", "u"), poll_s=0,
+                      leave_s=0) == ("failed", "u")
+    with tempfile.TemporaryDirectory() as d:
+        saved_dir = os.environ.get("LAND_STATE_DIR")
+        os.environ["LAND_STATE_DIR"] = d
+        saved = {n: globals()[n] for n in ("conduct_once", "log", "flakes_of", "infra_failed", "rerun_wait", "land_train")}
+        try:
+            said = []
+            globals()["log"] = said.append
+            globals()["flakes_of"] = lambda *a, **k: []
+            carried = [({"branch": f"stage-{i}", "tip": "b" * 40, "stage": i}, "c") for i in (1, 2)]
+            with Queue() as q:
+                for e, _ in carried:
+                    q.items = enqueued(q.items, {**e, "at": e["stage"]})
+            made = []
+            globals()["conduct_once"] = lambda entries, which="game": made.append([e["branch"] for e in entries]) or []
+            # the runners' failure, then the re-run's: the train settles on its second verdict (here, failed again on
+            # its tests: halved as before, one re-run only)
+            infra = iter([True])
+            globals()["infra_failed"] = lambda url: next(infra, False)
+            waits = []
+            globals()["rerun_wait"] = lambda tip, url: waits.append(tip) or RERUNS.add(tip) or ("failed", "u2")
+            RERUNS.clear()
+            settle("T", "M", carried, ["stage-1", "stage-2"], "ok", "failed", "https://x/actions/runs/5/job/1",
+                   train_ref(0), search=lambda *a: None)
+            assert waits == ["T"] and made == [["stage-1"]], (waits, made)
+            assert any("making its runners ready" in t for t in said), said
+            # a test's failure: no re-run; a train of one is out of the queue at once (its shards ran each failed
+            # entry once more already, Stage 346)
+            made.clear(), waits.clear()
+            globals()["infra_failed"] = lambda url: False
+            RERUNS.clear()
+            settle("T2", "M", carried[:1], ["stage-1"], "ok", "failed", "https://x/actions/runs/6/job/1", train_ref(0))
+            assert waits == [] and made == [] and L.load_state("stage-1")["train"] == "failed", (waits, made)
+            with Queue() as q:
+                assert [i["branch"] for i in q.items] == ["stage-2"], q.items
+            # a local tier's failure is never the runners'
+            globals()["infra_failed"] = lambda url: True
+            settle("T3", "M", [({"branch": "stage-2", "tip": "b" * 40, "stage": 2}, "c")], ["stage-2"], "fail", "failed",
+                   "log", train_ref(0))
+            assert waits == [], waits
+        finally:
+            globals().update(saved)
+            RERUNS.clear()
+            if saved_dir is None:
+                os.environ.pop("LAND_STATE_DIR")
+            else:
+                os.environ["LAND_STATE_DIR"] = saved_dir
+
+
 def self_test_346():
     """(Stage 346) A flake's test and its stage; a train's flakes read and noted."""
     import tempfile
@@ -2703,10 +2908,11 @@ def self_test_337():
     with tempfile.TemporaryDirectory() as d:
         saved_dir = os.environ.get("LAND_STATE_DIR")
         os.environ["LAND_STATE_DIR"] = d
-        saved = {n: globals()[n] for n in ("conduct_once", "prefixes", "main_known", "log", "flakes_of")}
+        saved = {n: globals()[n] for n in ("conduct_once", "prefixes", "main_known", "log", "flakes_of", "infra_failed")}
         try:
             globals()["log"] = lambda text: None
             globals()["flakes_of"] = lambda *a, **k: []
+            globals()["infra_failed"] = lambda url: False  # (Stage 415: its own test, self_test_415)
             # a local gate's failures: its ctest entries, and whether ctest's was its only failed gate
             tip = "t" * 40
             json.dump({"kind": "build-core", "ran": ["x.1", "x.2", "k.1"], "ok": ["x.2"]}, open(results_path(tip), "w"))

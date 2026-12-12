@@ -7,6 +7,7 @@
 #include <filesystem>
 #include <fstream>
 #include <optional>
+#include <set>
 #include <sstream>
 #include <string>
 #include <thread>
@@ -67,16 +68,19 @@ double magnitude(double x) {
 
 } // namespace
 
-// shares [ID...] [--data DIR] [--record FILE | --check FILE | --drift FILE] [--golden DIR] [--jobs N] [--budget S]:
+// shares [ID...] [--data DIR] [--record FILE | --check FILE | --drift FILE] [--golden DIR] [--pending FILE] [--jobs N] [--budget S] [--players N]:
 // each experiment of DIR's catalogue named (all where none is) measured and said, a line each.
 // --record FILE: kept in FILE (chem-shares/1; the others it holds as they were; an experiment kept there with the same
 // reasons keeps its players). --check FILE: measured with its players kept and held to it (0 the same; 3 every value
 // within a tenth of its gap or a hundredth of its tolerance; 1 beyond). --drift FILE: nothing played: each kept
 // experiment held to its golden record's report line (DIR/ID.readings.jsonl, bench/verify where none) and to D34
-// (ctest shares_drift). 2: the arguments, the catalogue or a file refused.
+// (ctest shares_drift). (Stage 416) --pending FILE: those it names (bench/verify/shares_pending.txt, lab::shares::
+// pending_ids) are held to D34 alone and said "pending": measured again on main after the land. --players N: at most N
+// players (the budget's; 1, a smoke: the measure played through, two runs). 2: the arguments, the catalogue or a file
+// refused.
 int shares(int argc, char **argv) {
 	std::filesystem::path data = "data", golden = "bench/verify";
-	std::string record, check, drift_file;
+	std::string record, check, drift_file, pending_file;
 	std::vector<std::string> ids;
 	lab::shares::Options options;
 	options.jobs = std::max(1, static_cast<int>(std::thread::hardware_concurrency()));
@@ -92,12 +96,16 @@ int shares(int argc, char **argv) {
 			check = argv[++i];
 		} else if (std::strcmp(argv[i], "--drift") == 0 && more) {
 			drift_file = argv[++i];
+		} else if (std::strcmp(argv[i], "--pending") == 0 && more) {
+			pending_file = argv[++i];
+		} else if (std::strcmp(argv[i], "--players") == 0 && more) {
+			options.budget.most_players = std::max(1, std::atoi(argv[++i]));
 		} else if (std::strcmp(argv[i], "--jobs") == 0 && more) {
 			options.jobs = std::max(1, std::atoi(argv[++i]));
 		} else if (std::strcmp(argv[i], "--budget") == 0 && more) {
 			options.budget.cpu_s = std::atof(argv[++i]);
 		} else if (argv[i][0] == '-') {
-			std::fprintf(stderr, "usage: chem_tool shares [ID...] [--data DIR] [--record FILE | --check FILE | --drift FILE] [--golden DIR] [--jobs N] [--budget S]\n");
+			std::fprintf(stderr, "usage: chem_tool shares [ID...] [--data DIR] [--record FILE | --check FILE | --drift FILE] [--golden DIR] [--pending FILE] [--jobs N] [--budget S] [--players N]\n");
 			return 2;
 		} else {
 			ids.push_back(argv[i]);
@@ -123,17 +131,31 @@ int shares(int argc, char **argv) {
 	}
 
 	if (!drift_file.empty()) { // (ctest shares_drift: nothing played)
+		std::set<std::string> pending;
+		if (!pending_file.empty()) {
+			const std::optional<std::string> text = read_file(pending_file);
+			if (!text) {
+				std::fprintf(stderr, "chem_tool shares: cannot read %s\n", pending_file.c_str());
+				return 2;
+			}
+			pending = lab::shares::pending_ids(*text);
+		}
 		int code = 0;
 		for (const auto &[id, e] : kept) {
 			if (!ids.empty() && std::find(ids.begin(), ids.end(), id) == ids.end()) {
 				continue;
 			}
 			std::string wrong = lab::shares::check_D34(e);
+			if (wrong.empty() && pending.contains(id)) { // (Stage 416) measured again on main after the land
+				std::printf("%-8s %s: its golden record moved; measured again after the land (%s)\n", "pending", id.c_str(),
+						pending_file.c_str());
+				continue;
+			}
 			if (wrong.empty() && e.unmeasured.empty()) {
 				const std::optional<std::string> readings = read_file(golden / (id + ".readings.jsonl"));
 				wrong = !readings ? "no golden record" : lab::shares::drift(e, last_line(*readings));
 				if (!wrong.empty()) {
-					wrong += ": its golden record moved; measure it again (make shares-record ID=" + id + ")";
+					wrong += ": its golden record moved; mark it pending (make shares-pending), measured again on main after the land";
 				}
 			} else if (!wrong.empty()) {
 				wrong = "D34: " + wrong;

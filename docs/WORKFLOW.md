@@ -96,7 +96,16 @@ a stage, nearly all of it bookkeeping. The files two stages both change now merg
   golden record, time and pace floor again on the merged build (`tools/land.py`'s `records_remade`: the record within
   its readings' resolutions of the kept one, else left out for the user) and commits them; in a worktree, `make
   remake` does, and the gate fails while the mark stands. Shares are not measured on a merge: `shares_drift` holds
-  them, and `make shares-record ID=...` measures them again on the runners.
+  them. (Stage 416) An experiment whose record moved past its shares is named in `bench/verify/shares_pending.txt`
+  (the train and `make remake` name those they made again), and `shares_drift` holds it to D34 alone.
+- (Stage 416) **Shares are measured on main, after the land.** A behaviour stage makes its records with `make records`
+  (`APPROVED=1` as `verify-record`'s): the golden records, pace's parts, the times (the Mac's, `LOCAL=only`), then
+  `make shares-pending` (each experiment whose golden record moved past its shares named in the list) and `make
+  shares-smoke` (those measured once over on the runners, one player, nothing kept: a crash shows on the branch;
+  `SMOKE=0` not). After the land the conductor measures main's pending experiments on the runners in the background
+  (`tools/shares.py follow`, its log `shares_follow.log` in the land's cache), and the next train writes them in and
+  takes them out of the list, each where its golden record is still the one measured. `make shares-record ID=...`
+  still measures them on the branch, for a stage that wants them before it lands.
 - **CLAUDE.md** is a map; what each directory holds, stage by stage, is `docs/ARCHITECTURE.md`, a clause a line, so
   two stages add different lines.
 - (Stage 275) **`docs/ARCHITECTURE.md` and `docs/roadmap/REQUIREMENTS.md`** by `tools/merge_added.py`: git's own
@@ -206,8 +215,11 @@ repository.
   (`--atomic`, `--force-with-lease` on main's tip and on each branch's remote tip), the primary checkout fast-forwarded,
   the verifier told, the others'
   pre-lands refreshed (locally: **a refresh pushes nothing to CI** under the train). Failed: **halved**, the first
-  half gated alone next and the rest waiting for the train after it; a branch failing alone has its failed jobs run
-  once more (a runner's failure), then leaves the queue with its log's command. (Stage 355) A branch pushed or queued
+  half gated alone next and the rest waiting for the train after it; a branch failing alone leaves the queue with its
+  log's command (its shards ran each failed entry once more already, Stage 346). (Stage 415) A run that failed on its
+  runners alone (no entry failed; every failed job failed making its runner ready: `tools/ci.py`'s `SETUP_STEPS`) is
+  neither halved nor made again: its failed jobs run once more on the same run, waited for, and the train settles
+  on that verdict (once a train). (Stage 355) A branch pushed or queued
   again while its train ran is left out of the push, and main lands with the rest. What the train took of it is in
   main. Queued again, its newer tip stays queued for the next train (`make land` says so); only pushed, it is
   "landed", with a note that its newer commits were not. `make land` waits for its branch's
@@ -457,7 +469,8 @@ re-recorded). Everything else that is long goes to GitHub's runners.
 
 | Command | What runs remotely |
 |---|---|
-| `make remote-check [AREA=core\|lab] [RE=...] [ASAN=1] [SPARSE=n]` | every entry of the area (long ones too, the cache off), at every sample unless `SPARSE` (the sanitizers' every third) |
+| `make remote-check [AREA=core\|lab]` | (Stage 417) the branch's own commit gate on its pushed tip, waited for and said (its failures named): CI's gate on every push runs the fast tier and the long entries the change reaches, merged with main; nothing more is run. An edit not committed, or a commit not pushed: said, nothing waited for |
+| `make remote-check [AREA=core\|lab] [RE=...] [ASAN=1] [SPARSE=n]` | named entries (RE, ASAN, SPARSE; or `THOROUGH=1` with none): every entry of the area (long ones too, the cache off), at every sample unless `SPARSE` (the sanitizers' every third) |
 | `make remote-check LTC='journal*' [LSF=test_ui.cpp] [ASAN=1]` / `TC=...` | one doctest filter in lab_tests / chem_tests |
 | `tools/remote.py check --entries FILE` | the entries a file names (`make quick`'s rest) |
 | `make remote CMD='native/build-core/chem_tool verify {item}' ITEMS=@experiments` | a command for each item, the items dealt to the shards (`@experiments`, `@surveyed`, `@sessions`, or a list); `$OUT` a directory whose files come back; `BUILD=chem_tool,lab_tests\|all\|none` |
@@ -482,6 +495,9 @@ merge ("Landing" above); a push's commit gate is CI's too (`make gate` before a 
 CI's twenty). (Stage 406) A Linux runner's packages go through `tools/ci/apt_install.sh` (setup-linux, the
 determinism probe, impact's llvm): where the runner's mirror leaves an empty index, every package is "Unable to
 locate" and the job is lost, so the index is read afresh and the install tried again, three tries 15 s apart.
+(Stage 415) setup-linux keeps the packages' files in GitHub's cache (`APT_DEBS`; keyed by the runner's image and the
+packages): a job installs them with dpkg and asks no mirror; only a job on a new image (or a branch whose cache
+has none yet, main's is every branch's) asks the mirror, and keeps them.
 (Stage 410) A branch's commit gate runs first, in its build job, the entries its last gate failed on
 (`tools/ci.py branch-failures`): one that fails again ends the gate there, red, before any shard; the summary names
 them. Fix those and push: the next gate runs every shard.
