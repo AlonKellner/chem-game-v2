@@ -1,0 +1,103 @@
+# TDD 415: a runner's failure costs a job, not a train (Stage 415)
+
+The roadmap's T-DEV track. The user asked for twofold gains on the stage's landing path that keep every test and do
+not lengthen main's red (2026-12-12: "Approved, proceed"). This stage changes:
+
+- how the train acts on a CI run that failed on its runners;
+- how a Linux runner gets its packages.
+
+Every digest, record and session is as it was.
+
+## 1. What was found
+
+In the 48 hours to 12-12 10:47, 7 of about 25 trains failed. Three failures were the branches':
+
+- 369's shimmer;
+- 386's `model_knobs.3`, twice;
+- 404's `shares_drift`.
+
+Four were the runners'. A shard's setup-linux exited 100 (apt's mirror) before any test ran:
+
+| Train | Carried | CI | What followed |
+|---|---|---|---|
+| b3f5002dc | 377 | 14 min, 86 runner-min (shards 5, 7: apt) | a new train, bedbf5e4c |
+| bedbf5e4c | 377 | 18 min, 112 runner-min (shard 8: apt) | 377 **out of the queue**, queued again by hand |
+| e68c011e6 | 387 | 26 min, 108 runner-min (shard 0: apt) | a new train, 0ca706773, with 402 (26 min) |
+| 1752cbe45 | 405 | 21 min, 106 runner-min (shard 1: apt, after 406's retries) | a new train, a9d268a0f, with 404 |
+
+Two faults lay behind this.
+
+- **The re-run was thrown away.** A train of one whose run failed had its failed jobs re-run (`rerun_failed`), and
+  `settle` returned. The branch was still queued, so the conductor made the same train again: a new merge commit,
+  pushed to `land/train`.
+  - `preland.yml`'s concurrency (`cancel-in-progress`) cancelled the re-run. Every one of the four runs' second
+    attempts shows its shards "cancelled" at "Set up job".
+  - The new train then ran every entry again, 1,500 to 2,300 of them.
+  - A train of two or more was halved instead: its culprit search found no entry to look for.
+- **Every job asked the mirror.** Each of a train's 12 shards ran `apt-get update` and `install` (Stage 406: three
+  tries, 15 s apart). Once the mirror was down for longer than that, a shard was lost. FPS's remote run lost a
+  shard to the mirror's 403 the same way (12-12).
+
+## 2. The design
+
+- **What counts as the runners' failure** (`tools/ci.py`: `SETUP_STEPS`, `run_failures`' `infra`). All three must
+  hold:
+  - no entry failed;
+  - every job that failed did so in a step that makes its runner ready: "Set up job", checkout, setup-linux,
+    merge-main, a cache's restore, an artifact's download;
+  - the shards that left no results are at most those that failed so.
+
+  A build's failure, a kit that would not unpack, a shard lost past its setup and any failed entry are not
+  `infra`.
+- **The train re-runs and waits** (`tools/train.py`: `infra_failed`, `rerun_wait`, `RERUNS`).
+  - When the run failed on its runners alone, the train runs `gh run rerun RUN --failed` on the same run and waits
+    for its verdict there. Until the re-run shows as under way, the old attempt's "failed" is not taken as the
+    verdict (at most `RERUN_LEAVE_S`, 180 s).
+  - The train then settles on the new verdict, whatever it carries: landed, or failed as before (halved, or the
+    culprit out).
+  - Only once a train: a second failure is acted on as any failure is.
+  - The first attempt's failures, kept by `run_failures`, are dropped, so the culprit search reads the re-run's.
+- **A test's failure is not re-run.** A train of one that failed on an entry leaves the queue at once. Its shards
+  already ran each failed entry once more (Stage 346, `GATE_RETRY`), and 386's re-run failed the same entry again.
+- **The packages' files are kept** (`tools/ci/apt_install.sh`: `APT_DEBS`; setup-linux).
+  - setup-linux restores a directory of `.deb` files from GitHub's cache. The key is the runner's image
+    (`ImageOS`, `ImageVersion`) and a hash of the package list. Where the directory's `packages` names this list,
+    the files are installed with `dpkg -i` and no mirror is asked.
+  - Otherwise apt installs from the mirror (Stage 406's tries), downloading into the directory
+    (`Dir::Cache::archives`), and writes `packages`. The job then saves the cache.
+  - A dpkg that fails falls back to the mirror.
+  - GitHub's cache is per branch, with main's readable by every branch: main's runs keep the files for everyone.
+    A new image asks the mirror once a branch.
+
+## 3. Tests
+
+- `tools/ci.py --self-test` (ctest `ci_self_test`), `infra`:
+  - true where a shard failed in setup-linux, or at "Set up job";
+  - false for a build's failure, a failed entry beside a setup failure, a kit's unpacking, a shard lost after its
+    setup, and a run with no failure at all.
+- `tools/train.py --self-test` (ctest `train_self_test`), `self_test_415`:
+  - `rerun_wait` takes the old attempt's "failed" only past its leave;
+  - a tip is re-run only once; a refused re-run is no re-run;
+  - `settle` on a train of two that failed on its runners re-runs once and settles on the second verdict (here
+    halved), where before it would halve at once;
+  - a test's failure is not re-run, and a train of one leaves the queue;
+  - a local tier's failure is never the runners'.
+
+  With `settle`'s check taken out, the test fails.
+- `tools/ci/apt_install.sh --self-test` (ctest `apt_install_self_test`), with a fake apt and dpkg:
+  - the first job asks the mirror and keeps the image's missing packages' files;
+  - the next installs them with the mirror down;
+  - other packages than those kept ask the mirror;
+  - a failed install names no packages;
+  - a failed dpkg asks the mirror;
+  - an image with every package installs nothing.
+- **On GitHub's runners.** The branch's own commit gate is the first run with setup-linux's cache: its build job asks
+  the mirror and keeps the files, and its shards install them with dpkg. The run is recorded in phase 415.2.
+
+## 4. Phases
+
+| Phase | What | State |
+|---|---|---|
+| 415.1 | `infra`, the train's re-run and wait, a test's failure not re-run; the kept packages | done |
+| 415.2 | the branch's gate: the build keeps the files, the shards install them without the mirror | (below) |
+| 415.3 | after the land: a runner's failure re-runs a job, and no train is made again for one | after the land |

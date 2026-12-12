@@ -1,5 +1,16 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-12, Stage 415; a runner's failure costs a job, not a train)
+
+- `docs/TDD_415_RUNNERS_NOT_TRAINS.md` (T-DEV; the user's twofold target). In two days four trains of seven failed
+  were lost to apt's mirror in a shard's setup. Each was made again, and every entry was run again: the failed jobs'
+  re-run was cancelled by the same train's new push. One stage was put out of the queue. A CI run that failed on its
+  runners alone (no entry failed, every failed job failed making its runner ready: `tools/ci.py`'s `infra`) now has its
+  failed jobs run once more on the same run. The train waits for that verdict and settles on it (once a train),
+  neither halved nor made again. A test's failure is not re-run: the shards ran it once more already (Stage 346).
+  setup-linux keeps the packages' files in GitHub's cache (`tools/ci/apt_install.sh`'s `APT_DEBS`, keyed by the
+  runner's image) and installs them with dpkg, no mirror asked. No digest, record or session moves.
+
 ## 0.414.0 (2026-12-12, Stage 414; the local gates run a failed entry once more, as CI's and the train's do)
 
 - `docs/TDD_414_GATE_RETRY.md` (T-DEV; TDD 409's Open, the user's choice). A branch's `make gate` on a busy Mac failed
