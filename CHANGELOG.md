@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-12, Stage 420; a column's field)
+## 0.421.2 (2026-12-12, Stage 420; a column's field)
 
 - `docs/TDD_420_FIELD.md` (T-SEP-1, R-SEP-1; GAME_SPEC §6 "Its field"). Standard gravity is one constant,
   `chem::STANDARD_GRAVITY`; its value written again anywhere in the game's code fails ctest `one_gravity`. A column's
