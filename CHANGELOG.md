@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-12, Stage 421; the KPI counts a held verdict as used and a dropped stacked train as failed)
+## 0.421.0 (2026-12-12, Stage 421; the KPI counts a held verdict as used and a dropped stacked train as failed)
 
 - `docs/TDD_421_KPI_COUNTS_RIGHT.md` (T-DEV; the user's approval). The KPI's "queue" (53 of 150.6 hours over 72) was
   mostly time in trains that had failed but were not read so: a train failed on the conductor's own tier (no CI run),
