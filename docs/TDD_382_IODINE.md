@@ -23,7 +23,7 @@ headspace and the plume are pictures of the state, never state.
 | 382.5 | The experiment "Iodine sublimes"; a person-paced screen test | Done |
 | 382.6 | The user's look (§6): a vessel stood in another within its walls; sublimation at the rate its vapour leaves the crystals through the air (§2); the flask stoppered | Done |
 | 382.7 | The GPU's cost (§6): a kept beam keeps the gas its rays crossed; pixels with no kept record (a close view past the pool) stepped in turns under the rays' budget | Done |
-| 382.8 | Docs, records | Planned |
+| 382.8 | Docs, records: every golden record, pace part and time made again on the merged build (`make records`), none beyond its resolution | Done |
 
 ## 0. Seen before built (the user, 2026-12-10: "make better judgement as we add more smoke like features")
 
