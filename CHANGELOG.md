@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-12, Stage 418; the separation track written down)
+## 0.418.0 (2026-12-12, Stage 418; the separation track written down)
 
 - `docs/TDD_418_SEPARATION_TRACK.md` (T-SEP-0; the user's approval). A new track, T-SEP: separation in a field
   (`docs/roadmap/SEPARATION.md`, R-SEP-1 to R-SEP-8, T-SEP-0 to T-SEP-14). One law covers a true solution's
