@@ -1,52 +1,52 @@
 {
 	"passes": {
 		"BEAMS": {
-			"functions": 290,
-			"instructions": 49792,
-			"reached": 288,
-			"written_out": 1205870
+			"functions": 291,
+			"instructions": 49790,
+			"reached": 289,
+			"written_out": 1114660
 		},
 		"BEAMS_GROUPS": {
-			"functions": 310,
-			"instructions": 55392,
-			"reached": 308,
-			"written_out": 1426783
+			"functions": 311,
+			"instructions": 55390,
+			"reached": 309,
+			"written_out": 1225689
 		},
 		"BEAMS_GROUPS_LEAN": {
-			"functions": 312,
-			"instructions": 55566,
+			"functions": 313,
+			"instructions": 55564,
 			"reached": 209,
-			"written_out": 318961
+			"written_out": 318954
 		},
 		"BEAMS_LEAN": {
-			"functions": 292,
-			"instructions": 49966,
+			"functions": 293,
+			"instructions": 49964,
 			"reached": 209,
-			"written_out": 318957
+			"written_out": 318950
 		},
 		"CORNERS": {
-			"functions": 178,
-			"instructions": 30940,
-			"reached": 178,
-			"written_out": 195619
+			"functions": 179,
+			"instructions": 30938,
+			"reached": 179,
+			"written_out": 150014
 		},
 		"CORNERS_GROUPS": {
-			"functions": 198,
-			"instructions": 36540,
-			"reached": 198,
-			"written_out": 306075
+			"functions": 199,
+			"instructions": 36538,
+			"reached": 199,
+			"written_out": 205528
 		},
 		"CORRECT": {
-			"functions": 208,
-			"instructions": 36186,
-			"reached": 208,
-			"written_out": 439849
+			"functions": 209,
+			"instructions": 36184,
+			"reached": 209,
+			"written_out": 394244
 		},
 		"CORRECT_GROUPS": {
-			"functions": 228,
-			"instructions": 41786,
-			"reached": 228,
-			"written_out": 550305
+			"functions": 229,
+			"instructions": 41784,
+			"reached": 229,
+			"written_out": 449758
 		},
 		"EXPOSE": {
 			"functions": 3,
@@ -73,10 +73,10 @@
 			"written_out": 18740
 		},
 		"SCREEN": {
-			"functions": 312,
-			"instructions": 52575,
-			"reached": 264,
-			"written_out": 550656
+			"functions": 313,
+			"instructions": 52573,
+			"reached": 265,
+			"written_out": 505051
 		}
 	},
 	"tools": "glslang 11:16.7.0, spirv-opt v2026.4"

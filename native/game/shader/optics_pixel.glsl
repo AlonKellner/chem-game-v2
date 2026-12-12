@@ -4936,10 +4936,9 @@ float met_turned(BodyMet e, int k) {
 }
 #endif
 
-// (`alone`: the body's own surfaces, none standing in it)
-// (Stage 133: `from_here`, a branch's media, its x negative for none: then lp and lu are where it starts and which way, in
-// the body's frame, and `from_row` the row its cores are read at)
-BodyMet trace_body(int body, int core, float nm, float z_axis, vec3 lp, vec3 lu, bool alone, vec4 from_here, float from_row) {
+// (Stage 430) what meets nothing: a line on through lp along lu. Its own function, so that a search that starts from it
+// (ray_met) holds no copy of the tracer for it
+BodyMet body_none(vec3 lp, vec3 lu) {
 	BodyMet e;
 	e.met = false;
 	e.entry = 0.0;
@@ -4978,6 +4977,14 @@ BodyMet trace_body(int body, int core, float nm, float z_axis, vec3 lp, vec3 lu,
 	e.g_r2 = uint(0);
 	e.g_r3 = uint(0);
 #endif
+	return e;
+}
+
+// (`alone`: the body's own surfaces, none standing in it)
+// (Stage 133: `from_here`, a branch's media, its x negative for none: then lp and lu are where it starts and which way, in
+// the body's frame, and `from_row` the row its cores are read at)
+BodyMet trace_body(int body, int core, float nm, float z_axis, vec3 lp, vec3 lu, bool alone, vec4 from_here, float from_row) {
+	BodyMet e = body_none(lp, lu);
 	int block = body < 0 ? -1 : body * SHAPE_BLOCK;
 	int s = body < 0 ? -1 : int(shape_vec(block).x);
 	if (s < 0) {
@@ -5669,7 +5676,7 @@ RayMet ray_met(vec2 p, float nm, bool lit) {
 			trace_spans = spans;
 			int which = -1;
 			float best = 1.0e30;
-			BodyMet met = trace_body(-1, 0, nm, z, lp, lu, false, vec4(-1.0), 0.0);
+			BodyMet met = body_none(lp, lu);
 			vec2 where_best = vec2(0.0, 0.0);
 			for (int i = 0; i < MAX_BODIES; i++) {
 				int k = first + i;

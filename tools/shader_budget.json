@@ -17,16 +17,16 @@
 	"calls:step_pixel": 0,
 	"calls:stream_meet": 1,
 	"calls:torus_meet": 3,
-	"calls:trace_body": 2,
+	"calls:trace_body": 1,
 	"calls:trace_group": 3,
 	"calls:trace_one": 3,
 	"calls:tube_along": 2,
 	"calls:wall_at": 5,
 	"calls:wall_mean": 2,
-	"code_lines": 8137,
-	"functions": 354,
+	"code_lines": 8141,
+	"functions": 355,
 	"thread_globals": 61,
-	"written_out:corner_step": 41778,
-	"written_out:relay_step": 53038,
-	"written_out:step_pixel": 565671
+	"written_out:corner_step": 28624,
+	"written_out:relay_step": 39884,
+	"written_out:step_pixel": 460439
 }
