@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-12, Stage 412; composing cut and hashed less)
+## 0.421.1 (2026-12-12, Stage 412; composing cut and hashed less)
 
 - `docs/TDD_412_COMPOSING_CUT.md` (GAME_SPEC §19, R-GPU-5; T-GPU-5). Activity series' waiting frame stood at some 12 ms
   with the governor's budget at its ceiling: its frame was the CPU's composing (some 5 ms) beside the GPU's, not the
