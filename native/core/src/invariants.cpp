@@ -693,7 +693,7 @@ Violations check_C7(const SpeciesTable &table, const StepTrace &trace) {
 				out.push_back(text("C7: step %lld: transfer %lld moves a species the table does not have", step, index));
 			} else if (d.amount.quanta < 0) {
 				out.push_back(text("C7: step %lld: transfer %lld moves a negative amount", step, index));
-			} else if (d.amount.quanta > 0 && (edge.pumps ? table.species(d.species).phase != Phase::Gas : (edge.phases & phase_bit(table.species(d.species).phase)) == 0)) {
+			} else if (d.amount.quanta > 0 && (edge.pumps || edge.deposit > 0.0 ? table.species(d.species).phase != Phase::Gas : (edge.phases & phase_bit(table.species(d.species).phase)) == 0)) {
 				out.push_back(text("C7: step %lld: transfer %lld moves ", step, index) + std::string(table.species(d.species).id) +
 						" along an edge that does not let its phase through");
 			}
@@ -971,6 +971,8 @@ Violations check_T1(const SpeciesTable &table, const StepTrace &trace) {
 				// (Stage 95: what a crossing at a tube's end carries along the tube's row to or from its end slug: F1's)
 			} else if (entry.edge.index >= 0 && static_cast<size_t>(entry.edge.index) < trace.edges.size() && trace.edges[static_cast<size_t>(entry.edge.index)].pumps) {
 				// (Stage 101: a pump's, up the pressures by its work: U1's)
+			} else if (entry.edge.index >= 0 && static_cast<size_t>(entry.edge.index) < trace.edges.size() && trace.edges[static_cast<size_t>(entry.edge.index)].deposit > 0.0) {
+				// (Stage 425: a wall's face, down the gas's fraction from its saturation at the wall: W1's)
 			} else if (gas_only && trace.meta[from].sealed && trace.meta[to].sealed && an_exchange(entry)) {
 				// (Stage 101: an exchange between two cells sealed together, down its mole fraction: E1's)
 			} else if (gas_only && trace.meta[from].sealed && trace.meta[to].sealed) {

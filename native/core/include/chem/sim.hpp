@@ -571,6 +571,13 @@ private:
 	bool evaluate(closure::Closing &group, bool record) const;
 	void drain_liquids();
 	void exchange_gases(); // (Stage 50) each gas down its mole fraction along an edge that exchanges it
+	// (Stage 425, GAME_SPEC §11 "Deposits") each gas of a reaction that deposits on walls, down its fraction's difference
+	// from its saturation at each wall's temperature, along each wall's face to it (Edge::deposit): made the wall's solid
+	// where it is over it, the wall's deposit sublimed back where it is under it; a gas's walls relaxed together, from the
+	// gas as the part began (part of the Exchange)
+	void deposit_on_walls();
+	// (Stage 425) a wall's cell: one with a face to a gas (Edge::deposit, its `a`)
+	bool wall_face(CellId cell) const;
 	void pump_gases(); // (Stage 101) each pump's sweep of its a's gas into its b, its work the mains'
 	void overflow();
 	void settle();

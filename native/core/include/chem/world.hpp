@@ -157,19 +157,26 @@ struct Edge {
 	// leave it: the heat its enthalpy would carry over the colder cell's is conducted along that edge, hot to cold, and
 	// the gas leaves with the rest. -1: none (a gas leaves at its cell's temperature)
 	int32_t exhaust = -1;
+	// (Stage 425, GAME_SPEC §11 "Deposits") a wall's face to a gas: `a` the wall's cell (a ring of a vessel's glass), `b`
+	// the gas's; its mass-transfer coefficient times the face's area, m^3/s (h_m A; 0: none). Each gas of a reaction that
+	// deposits on walls (Kinetics::walls) crosses down its mole fraction's difference from its saturation over its solid
+	// at the wall's temperature, made the wall's solid; the wall's deposit sublimes back where the gas is under it
+	// (Simulation::deposit_on_walls). An edge of no phase: the gas it takes or gives alone crosses it, its change of
+	// phase the wall's cell's
+	double deposit = 0.0;
 };
 
 // (GAME_SPEC §4.8, Stage 267) What an edge is a link of, from its own fields: a drain's, a stirrer's work, a column's, a
 // split vessel's side, a mouth's exchange, a conduit's, a tube's (its runs and its ends), a pump's. One edge may be several
 // (a tube's run is a conduit's too). Heat is any edge's: the heat network takes every edge with a conductance
-enum class LinkKind : uint8_t { Drain = 0, Work = 1, Column = 2, Side = 3, Mouth = 4, Conduit = 5, Tube = 6, Pump = 7 };
-inline constexpr size_t LINK_KINDS = 8;
+enum class LinkKind : uint8_t { Drain = 0, Work = 1, Column = 2, Side = 3, Mouth = 4, Conduit = 5, Tube = 6, Pump = 7, Wall = 8 };
+inline constexpr size_t LINK_KINDS = 9;
 inline constexpr uint16_t link_bit(LinkKind k) { return static_cast<uint16_t>(1u << static_cast<unsigned>(k)); }
-inline constexpr const char *LINK_NAMES[LINK_KINDS] = { "drain", "work", "column", "side", "mouth", "conduit", "tube", "pump" };
+inline constexpr const char *LINK_NAMES[LINK_KINDS] = { "drain", "work", "column", "side", "mouth", "conduit", "tube", "pump", "wall" };
 inline uint16_t link_kinds(const Edge &e) {
 	return static_cast<uint16_t>((e.drain ? link_bit(LinkKind::Drain) : 0) | (e.power != 0.0 ? link_bit(LinkKind::Work) : 0) | (e.column ? link_bit(LinkKind::Column) : 0) |
 		(e.side ? link_bit(LinkKind::Side) : 0) | (e.exchange > 0.0 || e.convection > 0.0 ? link_bit(LinkKind::Mouth) : 0) | (e.conduit.count > 0 ? link_bit(LinkKind::Conduit) : 0) |
-		(e.tube >= 0 ? link_bit(LinkKind::Tube) : 0) | (e.pumps ? link_bit(LinkKind::Pump) : 0));
+		(e.tube >= 0 ? link_bit(LinkKind::Tube) : 0) | (e.pumps ? link_bit(LinkKind::Pump) : 0) | (e.deposit > 0.0 ? link_bit(LinkKind::Wall) : 0));
 }
 
 // (Stage 94) A column's heights (Stage 51): the height over its floor under which its inside holds a volume, and its
@@ -896,6 +903,9 @@ public:
 	Refusal set_exchange(EdgeId edge, double exchange);
 	// (Stage 111) an edge's gas exchange by buoyancy, m^3/s each way (0: none); between steps
 	Refusal set_convection(EdgeId edge, double convection);
+	// (Stage 425) a wall's face to a gas (Edge::deposit), m^3/s (0: none); between steps; refused on an edge with a
+	// phase, or one that is a column's, a side's, a tube's, a conduit's or a pump's
+	Refusal set_deposit(EdgeId edge, double deposit);
 	// (Stage 302) a mouth's exhaust (Edge::exhaust): the edge `along`, which joins its `a` to another cell, that a gas
 	// leaving its `a` gives its heat along first; none (an invalid id) to clear it. Between steps; refused for an edge
 	// `along` that is not open or does not meet the mouth's `a` (UnknownEdge), or is the mouth itself (BadValue)

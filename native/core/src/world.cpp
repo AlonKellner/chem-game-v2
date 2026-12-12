@@ -1177,8 +1177,9 @@ Refusal World::transfer(EdgeId edge, CellId from, std::span<const SpeciesAmount>
 		if (table_->species(item.species).wall) {
 			return Refusal::Wall;
 		}
-		if ((e.phases & phase_bit(table_->species(item.species).phase)) == 0 && !(e.pumps && table_->species(item.species).phase == Phase::Gas)) {
-			return Refusal::PhaseNotAllowed; // (Stage 101: a pump's edge passes the gas it pumps)
+		if ((e.phases & phase_bit(table_->species(item.species).phase)) == 0 && !(e.pumps && table_->species(item.species).phase == Phase::Gas) &&
+				!(e.deposit > 0.0 && table_->species(item.species).phase == Phase::Gas)) {
+			return Refusal::PhaseNotAllowed; // (Stage 101: a pump's edge passes the gas it pumps; Stage 425: a wall's face, the gas it takes or gives)
 		}
 		bool merged = false;
 		for (SpeciesAmount &m : moved) {
@@ -2406,6 +2407,22 @@ Refusal World::set_convection(EdgeId edge, double convection) {
 		return Refusal::BadValue;
 	}
 	edges_[static_cast<size_t>(edge.index)].convection = convection;
+	relink(static_cast<size_t>(edge.index));
+	return Refusal::None;
+}
+
+Refusal World::set_deposit(EdgeId edge, double deposit) {
+	if (stepping()) {
+		return Refusal::MidStep;
+	}
+	if (edge.index < 0 || static_cast<size_t>(edge.index) >= edges_.size() || !edges_[static_cast<size_t>(edge.index)].open) {
+		return Refusal::UnknownEdge;
+	}
+	Edge &e = edges_[static_cast<size_t>(edge.index)];
+	if (!(deposit >= 0.0) || deposit > 1.0e3 || (deposit > 0.0 && (e.phases != PHASES_NONE || e.column || e.side || e.tube >= 0 || e.conduit.count != 0 || e.pumps))) {
+		return Refusal::BadValue;
+	}
+	e.deposit = deposit;
 	relink(static_cast<size_t>(edge.index));
 	return Refusal::None;
 }

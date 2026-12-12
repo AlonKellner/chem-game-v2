@@ -1,0 +1,230 @@
+// A vapour deposits on a cold wall (GAME_SPEC §11 "Deposits", Stage 425): a wall's face to a gas (Edge::deposit, h_m A)
+// takes the gas's vapour down its fraction's difference from its saturation at the wall's temperature, as its solid,
+// and gives a deposit back where the gas is under it (Simulation::deposit_on_walls).
+#include "chem/builtin_ids.hpp"
+#include "chem/sim.hpp"
+#include "chem/thermo.hpp"
+
+#include <doctest/doctest.h>
+
+#include <cmath>
+#include <optional>
+#include <utility>
+#include <vector>
+
+using namespace chem;
+
+namespace {
+
+Amount mol(double n) {
+	bool ok = false;
+	const Amount a = amount_from_mol(n, ok);
+	REQUIRE(ok);
+	return a;
+}
+
+double temperature(const World &world, CellId cell) {
+	double kelvin = 0.0;
+	REQUIRE(world.temperature(cell, kelvin));
+	return kelvin;
+}
+
+std::vector<Reaction> shipped() {
+	return std::vector<Reaction>(builtin_reactions().begin(), builtin_reactions().end());
+}
+
+const Reaction &sublimation() {
+	for (const Reaction &r : builtin_reactions()) {
+		if (r.id() == "iodine_sublimation") {
+			return r;
+		}
+	}
+	FAIL("no iodine_sublimation");
+	return builtin_reactions().front();
+}
+
+// the vapour pressure over the crystals the table implies, Pa (test_iodine.cpp's)
+double table_sublimation(double t) {
+	const SpeciesDef &crystal = builtin_species().species(builtin::iodine), &vapour = builtin_species().species(builtin::iodine_vapour);
+	const double dh = (vapour.hf - crystal.hf) + (vapour.cp - crystal.cp) * (t - T0);
+	const double ds = (vapour.s0 - crystal.s0) + (vapour.cp - crystal.cp) * std::log(t / T0);
+	return P_STANDARD * std::exp(-(dh - t * ds) / (GAS_CONSTANT * t));
+}
+
+double gas_mol(const World &world, CellId cell) {
+	double gas = 0.0;
+	for (int s = 0; s < world.species().species_count(); ++s) {
+		if (world.species().species(SpeciesId{ s }).phase == Phase::Gas) {
+			gas += world.amount(cell, SpeciesId{ s }).mol();
+		}
+	}
+	return gas;
+}
+
+double iodine_fraction(const World &world, CellId cell) {
+	const double gas = gas_mol(world, cell);
+	return gas > 0.0 ? world.amount(cell, builtin::iodine_vapour).mol() / gas : 0.0;
+}
+
+struct Wall {
+	double kelvin = 298.15;
+	double deposit = 0.0; // mol of crystals on it
+	double glass = 1.0; // mol
+};
+
+// a cell of air (with iodine's vapour at a fraction) at a temperature, and walls of glass each with a face to it of
+// h_m A = `face` m^3/s
+struct Bench {
+	Simulation sim;
+	CellId gas;
+	std::vector<CellId> walls;
+	std::vector<EdgeId> faces;
+};
+
+Bench bench(double air_mol, double fraction, double kelvin, const std::vector<Wall> &walls, double face, double step = 0.25) {
+	World::Builder b(builtin_species());
+	const CellId gas = b.add_cell("gas");
+	b.set_amount(gas, builtin::nitrogen, mol(0.79 * air_mol)).set_amount(gas, builtin::oxygen, mol(0.21 * air_mol));
+	if (fraction > 0.0) {
+		b.set_amount(gas, builtin::iodine_vapour, mol(fraction / (1.0 - fraction) * air_mol));
+	}
+	b.set_temperature(gas, kelvin);
+	std::vector<CellId> cells;
+	std::vector<EdgeId> faces;
+	for (size_t i = 0; i < walls.size(); ++i) {
+		const CellId w = b.add_cell("wall" + std::to_string(i));
+		b.set_amount(w, builtin::glass, mol(walls[i].glass));
+		if (walls[i].deposit > 0.0) {
+			b.set_amount(w, builtin::iodine, mol(walls[i].deposit)).set_particles(w, builtin::iodine, 1);
+		}
+		b.set_temperature(w, walls[i].kelvin);
+		cells.push_back(w);
+		faces.push_back(b.add_edge(w, gas, PHASES_NONE, 0.0));
+	}
+	std::string why;
+	std::optional<World> world = b.build(&why);
+	REQUIRE_MESSAGE(world.has_value(), why);
+	for (const EdgeId f : faces) {
+		REQUIRE(world->set_deposit(f, face) == Refusal::None);
+	}
+	Bench out{ Simulation(std::move(*world), shipped()), gas, cells, faces };
+	out.sim.set_checking(true);
+	out.sim.set_step_seconds(step);
+	return out;
+}
+
+// what a face passes over a step, mol: h_m A c (x - x_w), c at the face's mean temperature
+double law(double face, double gas_k, double wall_k, double x) {
+	const double c = P_ATMOSPHERE / (GAS_CONSTANT * 0.5 * (gas_k + wall_k));
+	return face * c * (x - table_sublimation(wall_k) / P_ATMOSPHERE);
+}
+
+} // namespace
+
+TEST_CASE("deposits: a sublimation's saturation fraction is the table's vapour pressure over the pressure, and only a sublimation may deposit on walls (Stage 425)") {
+	const Reaction &r = sublimation();
+	CHECK(r.kinetics().walls);
+	for (const double t : { 263.15, 298.15, 333.15, 373.15 }) {
+		CAPTURE(t);
+		CHECK(saturation_fraction(builtin_species(), r.terms(), t, P_ATMOSPHERE) == doctest::Approx(table_sublimation(t) / P_ATMOSPHERE).scale(0.0).epsilon(1e-9));
+		CHECK(saturation_fraction(builtin_species(), r.terms(), t, 2.0 * P_ATMOSPHERE) == doctest::Approx(table_sublimation(t) / (2.0 * P_ATMOSPHERE)).scale(0.0).epsilon(1e-9));
+	}
+	int walls = 0;
+	for (const Reaction &each : builtin_reactions()) {
+		walls += each.kinetics().walls ? 1 : 0;
+	}
+	CHECK(walls == 1); // (iodine first, the user's choice: every other vapour with the stage of condensation)
+}
+
+TEST_CASE("deposits: a wall's face is set between steps, on an edge of no phase alone (Stage 425)") {
+	Bench b = bench(0.04, 0.0, 298.15, { Wall{} }, 0.0);
+	World &w = b.sim.world();
+	CHECK(w.set_deposit(b.faces[0], -1.0) == Refusal::BadValue);
+	CHECK(w.set_deposit(b.faces[0], std::nan("")) == Refusal::BadValue);
+	CHECK(w.set_deposit(EdgeId{ 99 }, 1e-5) == Refusal::UnknownEdge);
+	CHECK(w.set_deposit(b.faces[0], 1e-5) == Refusal::None);
+	CHECK(w.links(LinkKind::Wall).size() == 1);
+	CHECK(w.set_deposit(b.faces[0], 0.0) == Refusal::None);
+	CHECK(w.links(LinkKind::Wall).empty());
+	EdgeId gassy;
+	REQUIRE(w.connect(b.walls[0], b.gas, PHASES_GAS, &gassy) == Refusal::None);
+	CHECK(w.set_deposit(gassy, 1e-5) == Refusal::BadValue);
+}
+
+TEST_CASE("deposits: iodine's vapour over its saturation at a cold wall deposits on it at h_m A c (x - x_w), the wall warmed by what the vapour carried, until the gas holds the wall's saturation (Stage 425)") {
+	// a litre of air at 60 C saturated with iodine (570 Pa), a wall of glass at 5 C (8 Pa), its face 1e-5 m^3/s (h_m 5
+	// mm/s over 20 cm^2)
+	const double face = 1e-5, x0 = table_sublimation(333.15) / P_ATMOSPHERE;
+	Bench b = bench(0.0366, x0, 333.15, { Wall{ 278.15, 0.0, 1.0 } }, face);
+	World &w = b.sim.world();
+	const double before = w.amount(b.gas, builtin::iodine_vapour).mol();
+	const int64_t wall_energy = w.snapshot_cell(b.walls[0]).energy;
+	b.sim.step();
+	const double taken = before - w.amount(b.gas, builtin::iodine_vapour).mol();
+	const double expected = law(face, 333.15, 278.15, x0) * b.sim.step_seconds();
+	MESSAGE("the first step: " << taken / b.sim.step_seconds() * 1e9 << " nmol/s (the law's " << expected / b.sim.step_seconds() * 1e9 << ")");
+	CHECK(taken == doctest::Approx(expected).scale(0.0).epsilon(0.01));
+	CHECK(w.amount(b.walls[0], builtin::iodine).mol() == doctest::Approx(taken).scale(0.0).epsilon(1e-6));
+	CHECK(w.amount(b.walls[0], builtin::iodine_vapour).quanta == 0); // (made the wall's solid, at once)
+	const SpeciesAmount moved[] = { SpeciesAmount{ builtin::iodine_vapour, w.amount(b.walls[0], builtin::iodine) } };
+	CHECK(w.snapshot_cell(b.walls[0]).energy - wall_energy == enthalpy_carried(builtin_species(), moved, 333.15).quanta);
+	// some thirty of its time constants (V / h_m A c... about 90 s): the gas at the wall's saturation
+	for (int i = 0; i < 12000; ++i) {
+		b.sim.step();
+	}
+	const double wall_k = temperature(w, b.walls[0]);
+	MESSAGE("after 50 min: the gas at " << iodine_fraction(w, b.gas) * P_ATMOSPHERE << " Pa, the wall at " << wall_k << " K (its saturation " << table_sublimation(wall_k) << " Pa), "
+			<< w.amount(b.walls[0], builtin::iodine).mol() * 253.809e3 << " mg on it");
+	CHECK(wall_k > 278.15); // (the latent heat the wall's)
+	CHECK(iodine_fraction(w, b.gas) * P_ATMOSPHERE == doctest::Approx(table_sublimation(wall_k)).scale(0.0).epsilon(0.01));
+}
+
+TEST_CASE("deposits: bare glass under the gas's saturation takes nothing and gives nothing; a warm wall's deposit sublimes back at the law's rate, the wall cooled, never in the wall's own cell (Stage 425)") {
+	{
+		Bench b = bench(0.04, 1e-5, 298.15, { Wall{ 333.15, 0.0, 1.0 } }, 1e-5);
+		const double before = b.sim.world().amount(b.gas, builtin::iodine_vapour).mol();
+		for (int i = 0; i < 400; ++i) {
+			b.sim.step();
+		}
+		CHECK(b.sim.world().amount(b.gas, builtin::iodine_vapour).mol() == before);
+		CHECK(b.sim.world().amount(b.walls[0], builtin::iodine).quanta == 0);
+	}
+	{
+		const double face = 1e-5;
+		Bench b = bench(0.04, 0.0, 298.15, { Wall{ 333.15, 1e-4, 1.0 } }, face);
+		World &w = b.sim.world();
+		const double held = w.amount(b.walls[0], builtin::iodine).mol();
+		b.sim.step();
+		const double given = held - w.amount(b.walls[0], builtin::iodine).mol();
+		const double expected = -law(face, 298.15, 333.15, 0.0) * b.sim.step_seconds();
+		MESSAGE("a deposit at 60 C into air at 25 C: " << given / b.sim.step_seconds() * 1e9 << " nmol/s (the law's " << expected / b.sim.step_seconds() * 1e9 << ")");
+		CHECK(given == doctest::Approx(expected).scale(0.0).epsilon(0.01));
+		CHECK(w.amount(b.gas, builtin::iodine_vapour).mol() == doctest::Approx(given).scale(0.0).epsilon(1e-6));
+		CHECK(w.amount(b.walls[0], builtin::iodine_vapour).quanta == 0);
+		CHECK(temperature(w, b.walls[0]) < 333.15);
+	}
+}
+
+TEST_CASE("deposits: a gas at a wall's own temperature and saturation moves nothing; two walls of one gas take from the warmer and give to the colder (a sublimation's still) (Stage 425)") {
+	{
+		const double x = table_sublimation(298.15) / P_ATMOSPHERE;
+		Bench b = bench(0.04, x, 298.15, { Wall{ 298.15, 1e-4, 1.0 } }, 1e-5);
+		const double before = b.sim.world().amount(b.walls[0], builtin::iodine).mol();
+		for (int i = 0; i < 400; ++i) {
+			b.sim.step();
+		}
+		CHECK(std::fabs(b.sim.world().amount(b.walls[0], builtin::iodine).mol() - before) < 1e-3 * before);
+	}
+	{
+		// a warm wall with 0.1 mmol on it, a cold one bare, the air between at 25 C: in an hour the deposit has gone over
+		Bench b = bench(0.04, table_sublimation(298.15) / P_ATMOSPHERE, 298.15, { Wall{ 318.15, 1e-4, 50.0 }, Wall{ 268.15, 0.0, 50.0 } }, 1e-4);
+		for (int i = 0; i < 14400; ++i) {
+			b.sim.step();
+		}
+		const World &w = b.sim.world();
+		MESSAGE("after an hour: " << w.amount(b.walls[0], builtin::iodine).mol() * 1e6 << " umol on the warm wall (" << temperature(w, b.walls[0]) << " K), "
+				<< w.amount(b.walls[1], builtin::iodine).mol() * 1e6 << " on the cold (" << temperature(w, b.walls[1]) << " K)");
+		CHECK(w.amount(b.walls[0], builtin::iodine).mol() < 0.05e-4);
+		CHECK(w.amount(b.walls[1], builtin::iodine).mol() > 0.9e-4);
+	}
+}
