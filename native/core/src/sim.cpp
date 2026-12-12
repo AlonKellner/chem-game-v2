@@ -892,8 +892,9 @@ void Simulation::react(bool again) {
 				const RateOrder &order = kinetics.orders[static_cast<size_t>(o)];
 				unordered = unordered || (order.order > 0.0 && state.amount[static_cast<size_t>(order.species.index)] == 0);
 			}
-			// nothing of the solid, and nothing to nucleate it from: no probe needed
-			if (unordered || (have == 0 && !(surface && kinetics.nucleation > 0.0 && feasible_extent(state, reaction.terms(), true) > 0))) {
+			// nothing of the solid, and nothing to nucleate it from: no probe needed. (Stage 425) A wall's deposit sublimes by the
+			// wall's face to a gas (deposit_on_walls), never in the wall's own cell, which holds no gas
+			if (unordered || (kinetics.walls && have > 0 && wall_face(cell)) || (have == 0 && !(surface && kinetics.nucleation > 0.0 && feasible_extent(state, reaction.terms(), true) > 0))) {
 				remainder = 0.0;
 				nucleation_remainder = 0.0;
 				continue;
@@ -2473,6 +2474,130 @@ void Simulation::exchange_gases() {
 			exchanged_.push_back(Exchanged{ EdgeId{ static_cast<int32_t>(i) }, from, down ? e.b : e.a, id, down ? xa : xb, down ? xb : xa, down ? na : nb, down ? nb : na, q });
 		}
 	}
+	deposit_on_walls(); // (Stage 425: a wall's face is the gas's exchange with it)
+}
+
+// (Stage 425, GAME_SPEC §11 "Deposits") A gas's vapour X meets each wall's face (Edge::deposit: h_m A, the lab's, from
+// the face's heat coefficient by Chilton and Colburn's analogy) and crosses it down its mole fraction's difference from
+// x_w, its saturation over X(s) at the wall's temperature: h_m A c (x - x_w) mol/s, c the gas's molar density at the
+// face (its pressure, the gas's and the wall's mean temperature). A gas's walls together, from its amount n as the part
+// began: dn/dt = -sum k_i (n - n_i), k_i = h_m A c / n_gas and n_i = x_wi n_gas, solved over the step (n_inf =
+// sum k_i n_i / K, K = sum k_i), each wall taking k_i times the integral of (n - n_i). Over its saturation X is made the
+// wall's solid, its enthalpy at the gas's temperature carried to the wall (the latent heat the wall's); under it, the
+// wall's deposit sublimes back, the gas's enthalpy at the wall's temperature taken from the wall. Bare glass takes the
+// first molecule (no barrier) and gives nothing.
+bool Simulation::wall_face(CellId cell) const {
+	const std::span<const Edge> edges = world_.edges();
+	for (const int32_t at : world_.links(LinkKind::Wall)) {
+		if (edges[static_cast<size_t>(at)].a == cell) {
+			return true;
+		}
+	}
+	return false;
+}
+
+void Simulation::deposit_on_walls() {
+	const std::span<const int32_t> faces = world_.links(LinkKind::Wall);
+	if (faces.empty()) {
+		return;
+	}
+	const SpeciesTable &table = world_.species();
+	const std::span<const Edge> edges = world_.edges();
+	std::map<int32_t, std::vector<int32_t>> by_gas; // (each gas cell's faces, in the edges' order)
+	for (const int32_t at : faces) {
+		const Edge &e = edges[static_cast<size_t>(at)];
+		if (e.open && e.deposit > 0.0 && !world_.held_off(Process::Exchange, e) && !world_.meta(e.a).reservoir && !world_.meta(e.b).reservoir && !world_.meta(e.a).frozen &&
+				!world_.meta(e.b).frozen) {
+			by_gas[e.b.index].push_back(at);
+		}
+	}
+	for (const auto &[gas_index, list] : by_gas) {
+		const CellId gas{ gas_index };
+		const Thermal tg = thermal(gas);
+		if (!tg.defined || !(tg.temperature > 0.0)) {
+			continue;
+		}
+		const double pressure = tg.pressure > 0.0 ? tg.pressure : world_.room_pressure();
+		const CellState began = world_.snapshot_cell(gas);
+		double n_gas = 0.0;
+		for (size_t s = 0; s < began.amount.size(); ++s) {
+			n_gas += table.species(SpeciesId{ static_cast<int32_t>(s) }).phase == Phase::Gas ? static_cast<double>(began.amount[s]) * MOL_PER_QUANTUM : 0.0;
+		}
+		if (!(n_gas > 0.0)) {
+			continue;
+		}
+		std::vector<double> kelvin(list.size(), 0.0);
+		for (size_t i = 0; i < list.size(); ++i) {
+			const Thermal &tw = thermal(edges[static_cast<size_t>(list[i])].a);
+			kelvin[i] = tw.defined ? tw.temperature : 0.0;
+		}
+		for (const Reaction &reaction : reactions_) {
+			if (!reaction.kinetics().walls) {
+				continue;
+			}
+			SpeciesId vapour, solid;
+			for (const Term &t : reaction.terms()) {
+				(t.nu > 0 ? vapour : solid) = t.species;
+			}
+			const auto x = static_cast<size_t>(vapour.index), xs = static_cast<size_t>(solid.index);
+			const double n0 = static_cast<double>(began.amount[x]) * MOL_PER_QUANTUM;
+			std::vector<double> k(list.size(), 0.0), held(list.size(), 0.0);
+			double sum_k = 0.0, sum_kn = 0.0;
+			for (size_t i = 0; i < list.size(); ++i) {
+				const Edge &e = edges[static_cast<size_t>(list[i])];
+				if (!(kelvin[i] > 0.0)) {
+					continue;
+				}
+				held[i] = saturation_fraction(table, reaction.terms(), kelvin[i], pressure, &world_.meta(gas)) * n_gas;
+				const bool holds = world_.snapshot_cell(e.a).amount[xs] > 0;
+				if (!(n0 > held[i]) && !holds) {
+					continue; // (bare glass under the gas's saturation: nothing to give)
+				}
+				const double c = pressure / (GAS_CONSTANT * 0.5 * (tg.temperature + kelvin[i]));
+				k[i] = e.deposit * c / n_gas;
+				sum_k += k[i];
+				sum_kn += k[i] * held[i];
+			}
+			if (!(sum_k > 0.0)) {
+				continue;
+			}
+			const double n_inf = sum_kn / sum_k, dt = step_seconds_, decayed = (n0 - n_inf) * (1.0 - chem::exp(-sum_k * dt)) / sum_k;
+			const double n_end = n_inf + (n0 - n_inf) * chem::exp(-sum_k * dt);
+			for (size_t i = 0; i < list.size(); ++i) {
+				if (!(k[i] > 0.0)) {
+					continue;
+				}
+				const auto at = static_cast<size_t>(list[i]);
+				const Edge &e = edges[at];
+				const double mol = k[i] * ((n_inf - held[i]) * dt + decayed); // over nought: deposited
+				const int64_t signed_q = carry_over(carry_key(Process::Exchange, static_cast<int32_t>(at), static_cast<int32_t>(x)), mol / MOL_PER_QUANTUM);
+				// (the change of phase in the wall's cell, at the wall's temperature: only the gas crosses the face)
+				if (signed_q > 0) {
+					const int64_t q = std::min(signed_q, world_.snapshot_cell(gas).amount[x]);
+					if (q <= 0) {
+						continue;
+					}
+					const SpeciesAmount as_gas[] = { SpeciesAmount{ vapour, Amount{ q } } };
+					Refusal refused = transfer(EdgeId{ static_cast<int32_t>(at) }, gas, as_gas, enthalpy_carried(table, as_gas, tg.temperature));
+					CHEM_ASSERT(refused == Refusal::None, refusal_text(refused));
+					refused = transform(e.a, reaction, -q);
+					CHEM_ASSERT(refused == Refusal::None, refusal_text(refused));
+					deposited_.push_back(Deposited{ EdgeId{ static_cast<int32_t>(at) }, vapour, solid, true, n0 / n_gas, n_end / n_gas, pressure, kelvin[i], tg.temperature, q });
+				} else if (signed_q < 0) {
+					const int64_t q = std::min(-signed_q, world_.snapshot_cell(e.a).amount[xs]);
+					if (q <= 0) {
+						continue;
+					}
+					const SpeciesAmount as_gas[] = { SpeciesAmount{ vapour, Amount{ q } } };
+					Refusal refused = transform(e.a, reaction, q);
+					CHEM_ASSERT(refused == Refusal::None, refusal_text(refused));
+					refused = transfer(EdgeId{ static_cast<int32_t>(at) }, e.a, as_gas, enthalpy_carried(table, as_gas, kelvin[i]));
+					CHEM_ASSERT(refused == Refusal::None, refusal_text(refused));
+					deposited_.push_back(Deposited{ EdgeId{ static_cast<int32_t>(at) }, vapour, solid, false, n0 / n_gas, n_end / n_gas, pressure, kelvin[i], kelvin[i], q });
+				}
+			}
+		}
+	}
 }
 
 // (Stage 101, GAME_SPEC §13, A bell jar) Each pump sweeps its volume a second of its a's gas at a's pressure, less
@@ -3876,6 +4001,7 @@ void Simulation::begin_step() {
 	crossed_.clear();
 	slid_.clear();
 	pumped_.clear(); // (Stage 101)
+	deposited_.clear(); // (Stage 425)
 	conducted_.clear(); // (Stage 110)
 	fell_.clear();
 	weighed_.clear(); // (Stage 426)
@@ -4189,6 +4315,11 @@ void Simulation::guide_after() {
 	for (const Pumped &x : pumped_) {
 		read(x.from);
 		read(x.to);
+	}
+	for (const Deposited &x : deposited_) {
+		const Edge &e = world_.edges()[static_cast<size_t>(x.edge.index)];
+		read(e.a);
+		read(e.b);
 	}
 	for (size_t e = 0; e < edges.size() && (e + 1) * PROCESSES <= flows_.grams.size(); ++e) {
 		const auto a = static_cast<size_t>(edges[e].a.index), b = static_cast<size_t>(edges[e].b.index);
@@ -4648,6 +4779,7 @@ void Simulation::step(StepTrace &trace) {
 		trace.fell = fell_;
 		trace.weighed = weighed_; // (Stage 426)
 		trace.pumped = pumped_; // (Stage 101)
+		trace.deposited = deposited_; // (Stage 425)
 		trace.conducted = conducted_; // (Stage 110)
 		trace.seconds = step_seconds_;
 	}

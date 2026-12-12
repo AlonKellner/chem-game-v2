@@ -367,6 +367,10 @@ struct Kinetics {
 	// Solution (Stage 87): the species its rate goes with, each to its order
 	std::array<RateOrder, MAX_ORDERS> orders{};
 	int32_t order_count = 0;
+	// Surface (Stage 425, GAME_SPEC §11 "Deposits"): one solid to one gas, each once (a sublimation): its gas deposits as
+	// its solid on any wall colder than the gas's saturation over it, and a wall's deposit sublimes back into a gas under
+	// it (Simulation::deposit_on_walls; the lab sets each wall's coefficient, World::set_deposit)
+	bool walls = false;
 };
 
 constexpr Kinetics first_order(SpeciesId in, double prefactor, double activation) {

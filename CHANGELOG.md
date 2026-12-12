@@ -1,5 +1,23 @@
 # GAME_SPEC version history
 
+## 0.432.2 (2026-12-12, Stage 425; a vapour deposits on a cold wall)
+
+- `docs/TDD_425_COLD_DEPOSITS.md` (Stage 382's Open "A deposit on a cold surface"; the user's choices: any cold wall,
+  iodine first, the cold finger now and the flask on a mouth next, every vapour's condensation one of the next stages).
+  A wall ring's face to a gas (`Edge::deposit`, `LinkKind::Wall`) carries a vapour that deposits on walls
+  (`"walls": true` on its reaction: iodine's sublimation) at `h_m A (c - c_w)`, `c_w` its saturation at the wall's
+  temperature (`saturation_fraction`), made solid in the ring's cell and sublimed back from it (`deposit_on_walls`,
+  the Exchange process); invariant WD1. The lab sets each face's coefficient from its heat coefficient by the
+  Chilton-Colburn analogy (gated at Lienhard's Example 11.13): a ring's dry span in its own gas, a stood vessel's
+  outside in the other's. The view lists each ring's deposit and its wall's row; a save keeps an edge's deposit.
+- Drawn: a ring's crystals as a print of needles each its own width, on the glass's side whose gas left them, each
+  grown from nothing as the coat grows (`print::deposit`; the print's block takes each stroke's half,
+  `OpticsPrint::own`; a print as before draws the same bits in double), each piece's own (its id's seed, the user's
+  call at the look). `iodine_deposit` the crystals' surface; their sheen is a later stage (T-LIQ-18).
+- The experiment "Iodine on a cold finger" (`data/benches/cold_finger.json`): a warm beaker of iodine over a gentle
+  burner, a test tube of ice water stood in it.
+- Behaviour moves only where iodine is: its digests and records (TDD §5).
+
 ## 0.432.1 (2026-12-12, Stage 431; a dissolving heap held)
 
 - `docs/TDD_431_HEAP_HELD.md` (GAME_SPEC §19, §12.2; R-GPU-5, T-GPU-5). The lab is as it was: every digest, record and
