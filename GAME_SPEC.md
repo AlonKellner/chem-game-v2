@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.435.0 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.435.1 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -3601,7 +3601,9 @@ of every ray through its area, and its colour is their average (a box filter).
     tubes seen close, their scene composed in 10 ms, kept the whole budget at 60 to 100 ms a frame);
     a frame its CPU's part explains lowers nothing. The cut is judged by the frames after it that
     still miss (eight, after the two that are still the budget's before it: Stage 293), taken back
-    and held where it bought under a quarter of what it would buy a frame that is all rays; a hold
+    and held where it bought under 0.15 of what it would buy a frame that is all rays (Stage 434,
+    `docs/TDD_434_FUTILE_CUT.md`: Stage 216's quarter took back the cuts fizz's frames paid for, whose
+    rays are a fifth of them, the frames between its heap's asking under the budget); a hold
     ends where the frames grow half again (a new load). Where the frames after a cut fell by all it
     could buy a frame that is all rays, down to their CPU's part (their median past it under a
     quarter of what the frames before the cut took past theirs), the GPU hides under the CPU and

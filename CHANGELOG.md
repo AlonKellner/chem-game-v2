@@ -12,6 +12,17 @@
 - The experiment "Iodine on a flask of ice water" (`data/benches/cold_flask.json`, its play).
 - No behaviour moves elsewhere: nothing rested on a mouth before.
 
+## 0.435.1 (2026-12-12, Stage 434; a cut the frames pay for kept)
+
+- `docs/TDD_434_FUTILE_CUT.md` (GAME_SPEC §12.2, §19; R-GPU-5, T-GPU-4). The lab is as it was: every digest, record
+  and session. What changes is the budget of rays the governor gives a frame.
+  - **A cut is taken back where it buys under 0.15 of what it would buy a frame that is all rays** (Stage 216's
+    quarter). Fizz's heap asks the whole budget one frame in five or so, its frames between some 110k points: halving
+    the budget bought its missed frames a fifth of what it would buy a frame of rays, and the cut was taken back and
+    the budget held at its ceiling 120 frames at a time. Fizz's waiting on the GPU, governed, two turns: 10.7 and
+    12.6 ms → 9.1 and 10.0 in the mean; the thermometer's 12.4 and 11.9 → 10.8 and 10.2. Eleven other plays as they
+    were (8.65 → 8.55 ms over 56,015 frames). A probe's raise is judged as before (`PROBE_FUTILE`).
+
 ## 0.435.0 (2026-12-12, Stage 435; the walls' tracing written out once)
 
 - `docs/TDD_435_ONE_CALL_SITE.md` (GAME_SPEC §12.3). The lab is as it was: every digest, record and session. A beam's
