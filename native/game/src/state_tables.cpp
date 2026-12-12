@@ -1088,6 +1088,47 @@ Record<Lab::Impl> make_bench_record() {
 			return true;
 		}).since(117));
 	f.back().absent([](M &m) { m.guide = chem::STEP_TICKS; });
+	// (Stage 404) a watched run's last step: its watches, what they read before it, its length (Lab::Impl::run_for)
+	f.push_back(custom<M>(
+		"watched", { "last_watch" }, schema::OBJECT, [](const M &m) { return !m.last_watch.until.empty(); },
+		[](const M &m, const Ctx &) {
+			json until = json::array(), before = json::array();
+			for (const Watch &w : m.last_watch.until) {
+				until.push_back({ w.quantity.item, w.quantity.what, w.quantity.measure, static_cast<int>(w.comparison.op), bits(w.comparison.a), bits(w.comparison.b) });
+			}
+			for (const double v : m.last_watch.before) {
+				before.push_back(bits(v));
+			}
+			return json{ { "until", until }, { "before", before }, { "h", m.last_watch.h } };
+		},
+		[](const json &j, M &m, const Ctx &) {
+			if (!j.is_object() || !j.contains("until") || !j.at("until").is_array() || !j.contains("before") || !j.at("before").is_array() || !j.contains("h") ||
+					!j.at("h").is_number_integer()) {
+				return false;
+			}
+			M::LastWatch w;
+			for (const json &e : j.at("until")) {
+				Watch x;
+				if (!e.is_array() || e.size() != 6 || !e.at(0).is_string() || !e.at(1).is_string() || !e.at(2).is_string() || !e.at(3).is_number_integer() ||
+						!from_bits(e.at(4), x.comparison.a) || !from_bits(e.at(5), x.comparison.b)) {
+					return false;
+				}
+				x.quantity = Quantity{ e.at(0).get<std::string>(), e.at(1).get<std::string>(), e.at(2).get<std::string>() };
+				x.comparison.op = static_cast<Comparison::Op>(e.at(3).get<int>());
+				w.until.push_back(std::move(x));
+			}
+			for (const json &e : j.at("before")) {
+				double v = 0.0;
+				if (!from_bits(e, v)) {
+					return false;
+				}
+				w.before.push_back(v);
+			}
+			w.h = j.at("h").get<int64_t>();
+			m.last_watch = std::move(w);
+			return true;
+		}).since(404));
+	f.back().absent([](M &m) { m.last_watch = M::LastWatch{}; });
 	f.push_back(ref<M>("air", LAB(air)).always().req());
 	f.push_back(ref<M>("room", LAB(room)).always().req());
 	f.push_back(custom<M>(

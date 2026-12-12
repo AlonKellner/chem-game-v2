@@ -867,6 +867,16 @@ struct Lab::Impl {
 	// (Stage 117, GAME_SPEC §3, The step's length) the guide's next step, in ticks: grown while what happens is slow,
 	// cut where it is fast; 1/60 s again after a command. State: a save holds it, the digest takes it
 	int64_t guide = STEP_TICKS;
+	// (Stage 404) what the last step of a watched run read of its watches before it, and how long it was: the rate
+	// that tells the next step where they will be met. Saved as the guide is: a run in pieces, or from a save, steps
+	// as the run straight through does
+	struct LastWatch {
+		std::vector<Watch> until;
+		std::vector<double> before;
+		int64_t h = 0;
+		bool operator==(const LastWatch &) const = default;
+	};
+	LastWatch last_watch;
 	// goals (GAME_SPEC §13.5): the bench's, then the player's; `met` as last noticed
 	std::vector<Goal> goals;
 	int64_t goals_made = 0;
@@ -901,6 +911,8 @@ struct Lab::Impl {
 
 	// a monitor's reading of one item, from what the view would show of it
 	std::optional<double> reading(const Quantity &q) const;
+	std::optional<double> watch_reading(const Quantity &q) const; // (Stage 404)
+	bool item_read_view(const Quantity &q) const;
 	// the view a monitor read last, and of what at which step (a command between steps does not change the step: it
 	// is dropped there, below)
 	struct ReadView {

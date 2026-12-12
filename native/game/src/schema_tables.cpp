@@ -255,6 +255,20 @@ const Object &goal_term() {
 	return o;
 }
 
+// (Stage 404) what a run watches for (lab::Watch): it ends where they first all hold
+const Object &watch() {
+	static const Object o{ .name = "a run's watch",
+		.keys = {
+			K("item", STRING).req().d("the item read"),
+			K("what", STRING).req().d("what of it: celsius, a volume, or a species' id"),
+			K("measure", STRING).req().d("a species' measure: g, count, size, purity"),
+			K("op", INTEGER).req().d("lab::Comparison::Op: 0 above, 1 below, 2 at least, 3 at most, 4 reaches, 5 between, 6 outside"),
+			K("a", NUMBER).req().d("the value"),
+			K("b", NUMBER).req().d("the second value (between, outside)"),
+		} };
+	return o;
+}
+
 const Object &goal() {
 	static const Object o{ .name = "a goal",
 		.keys = {
@@ -1303,6 +1317,7 @@ const Object &journal_record() {
 			K("asked", UNSIGNED).d("the ticks asked, where steps were cut to them (none: whole steps)"),
 			K("most", UNSIGNED).d("the most steps asked"),
 			K("ring", BOOL).d("whether a ring stopped it"),
+			K("until", ARRAY).el(OBJECT).of_(watch()).d("(Stage 404) what it watched for: it ended where they first all held"),
 		} };
 	static const Object adv{ .name = "adv", .keys = { K("steps", UNSIGNED).req().d("the steps that ran") } };
 	static const Object pace{ .name = "pace", .keys = { K("step_ticks", INTEGER).req().d("the step's length set") } };
