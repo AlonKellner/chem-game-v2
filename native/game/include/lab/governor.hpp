@@ -27,12 +27,14 @@ public:
 	static constexpr double LEAST_CUT = 0.5, MOST_CUT = 0.9; // a lowering's factor, within these
 	static constexpr double RAISE = 1.25;
 	static constexpr int RAISE_AFTER = 8, RAISE_AFTER_MOST = 128; // frames kept before a raise; doubled when a raise misses, halved when one holds
-	// a cut is judged by the frames after it: where they are shorter by less than a quarter of what the cut would buy a
+	// a cut is judged by the frames after it: where they are shorter by less than FUTILE of what the cut would buy a
 	// frame that is all rays (a settled bench's re-keying, the CPU's steps), it is taken back and the budget held so
 	// (Stage 293: eight, from four, after the first two, which are the budget's before it: the GPU a frame or two behind,
 	// and the tubes seen close 14 to 100 ms a frame by turns, where four took back good cuts by chance)
 	static constexpr int PROBE_FRAMES = 8, JUDGE_SKIP = 2;
-	static constexpr double FUTILE = 0.25;
+	// (Stage 434: 0.15, from a quarter: fizz's cuts bought a fifth, its frames between its heap's asking under the budget)
+	static constexpr double FUTILE = 0.15;
+	static constexpr double PROBE_FUTILE = 0.125; // a probe's raise taken back where it costs this share (Stage 293's half a quarter)
 	static constexpr int HOLD = 120;
 	static constexpr double HOLD_BROKEN = 1.5; // (Stage 293) the last four frames' mean over the judged ones' by this: a new load
 	// (Stage 303) frames after a cut that take past their CPU's part under this share of what the frames before it took:
@@ -52,6 +54,7 @@ public:
 		bool judges = true; // a cut that shortens nothing is taken back
 		bool falls = true; // (Stage 303) a cut whose frames came down to their CPU's part tries the budget before it again
 		bool in_a_row = false; // (Stage 216's self-test: misses counted only in a row, as Stage 187 counted them)
+		double futile = FUTILE; // (Stage 434's test: Stage 293's quarter)
 	};
 
 	// target_ms 0 or less: off, the budget always the ceiling

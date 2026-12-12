@@ -198,7 +198,7 @@ void Governor::judge() {
 		// (what it would cost a frame that is all rays; a raise buys only a quicker settling, so it is taken back at half
 		// the cut's measure)
 		const double could = before_ms_ * (points_ / before_points_ - 1.0);
-		if (could > 0.0 && sum / PROBE_FRAMES - before_past_ms_ >= 0.5 * FUTILE * could) {
+		if (could > 0.0 && sum / PROBE_FRAMES - before_past_ms_ >= PROBE_FUTILE * could) {
 			points_ = before_points_;
 			probe_wait_ = std::min(2 * probe_wait_, RAISE_AFTER_MOST); // (its own wait: a kept frame's raise not slowed)
 		} else {
@@ -220,7 +220,7 @@ void Governor::judge() {
 	if (missed > 0) {
 		const double after = sum / missed;
 		const double could = before_ms_ * (1.0 - cut_); // (what the cut buys a frame that is all rays)
-		if (could > 0.0 && (before_ms_ - after) < FUTILE * could) {
+		if (could > 0.0 && (before_ms_ - after) < rules_.futile * could) {
 			points_ = before_points_; // (it bought nothing: taken back, and held)
 			hold_ = HOLD;
 			hold_ms_ = after;

@@ -361,6 +361,33 @@ TEST_CASE("governor: O34 under a load that misses every other frame: a zoomed ba
 	CHECK(kept >= 0.6 * (lab::Governor::TARGET_MS * lab::Governor::SLACK - 2.0) * 1000.0 / 0.1);
 }
 
+// (measured on the M3 Pro after Stage 431, fizz waiting governed: halving the budget from 300,000 points bought its
+// missed frames some 2 ms of 16.5, a fifth of what it would buy a frame that is all rays; under Stage 293's quarter
+// the cut was taken back and the budget held at its ceiling 120 frames at a time, docs/TDD_434_FUTILE_CUT.md §1)
+TEST_CASE("governor: a load whose rays are a fifth of its frame keeps a cut that buys a fifth of what it would buy a frame of rays; one whose rays are a tenth is held at its ceiling (Stage 434)") {
+	// (13 ms + 0.012 a thousand points: 16.6 ms at the ceiling, 14.8 at half of it, 13.4 at the floor)
+	const auto mean_points = [&](lab::Governor g, double base_ms, double per_k) {
+		double points = g.points(), spent = 0.0;
+		for (int i = 0; i < 600; ++i) {
+			points = g.frame(std::max(base_ms + per_k * points / 1000.0, 3.0), 3.0);
+			spent += i >= 120 ? points : 0.0;
+		}
+		return spent / 480.0;
+	};
+	// (where it comes to: cuts kept down to where the rays are 0.15 of its frame, 191k points; a probe's raise kept up to
+	// where they are an eighth, 155k)
+	const double fifth = mean_points(lab::Governor(CEILING), 13.0, 0.012);
+	MESSAGE("a fifth in its rays: a mean budget of " << fifth);
+	CHECK(fifth < 0.7 * CEILING);
+	CHECK(lab::check_governor(lab::Governor(CEILING), 13.0, 0.012, 3.0) == "");
+	// (Stage 293's quarter: the cut taken back, the budget at its ceiling)
+	lab::Governor::Rules quarter;
+	quarter.futile = 0.25;
+	CHECK(mean_points(lab::Governor(CEILING, lab::Governor::TARGET_MS, quarter), 13.0, 0.012) > 0.8 * CEILING);
+	// a settled bath, a tenth in its rays (13 ms + 0.005): what a cut buys it is not worth the rays
+	CHECK(mean_points(lab::Governor(CEILING), 13.0, 0.005) > 0.8 * CEILING);
+}
+
 TEST_CASE("governor: O34 fires on a governor that counts misses only in a row, under a load that misses every other frame (Stage 216)") {
 	lab::Governor::Rules row;
 	row.in_a_row = true;
