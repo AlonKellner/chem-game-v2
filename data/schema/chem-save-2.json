@@ -104,6 +104,9 @@
         "surface": {
           "type": "boolean"
         },
+        "stirs": {
+          "type": "boolean"
+        },
         "reservoir_temperature": {
           "type": "string"
         },
