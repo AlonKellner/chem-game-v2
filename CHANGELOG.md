@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-12, Stage 414; the local gates run a failed entry once more, as CI's and the train's do)
+## 0.414.0 (2026-12-12, Stage 414; the local gates run a failed entry once more, as CI's and the train's do)
 
 - `docs/TDD_414_GATE_RETRY.md` (T-DEV; TDD 409's Open, the user's choice). A branch's `make gate` on a busy Mac failed
   on `verify_golden.heating_curve`'s pace CPU floor beside the gate's own parallel jobs (46-49 lab s a CPU second
