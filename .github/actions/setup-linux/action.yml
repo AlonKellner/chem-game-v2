@@ -17,12 +17,35 @@ inputs:
 runs:
   using: composite
   steps:
-    - shell: bash
+    # (Stage 415, docs/TDD_415_RUNNERS_NOT_TRAINS.md) the packages' files kept in GitHub's cache, keyed by the runner's
+    # image and the packages: a job installs them with dpkg, no mirror asked (12-10: four trains lost to the mirror,
+    # a whole train made again each time); a job whose image is new asks the mirror once and keeps them
+    - id: debs
+      shell: bash
       run: |
         v=$(clang++ --version | grep -oE 'version [0-9]+' | cut -d' ' -f2)
         # (Stage 259: glslang-tools and spirv-tools, the shading language's compiler and SPIR-V's optimizer: ctest shader_compiles)
-        # (Stage 406) retried: a mirror's empty index fails every package, not a job
-        bash tools/ci/apt_install.sh ninja-build ccache glslang-tools spirv-tools "libc++-$v-dev" "libc++abi-$v-dev"
+        packages="ninja-build ccache glslang-tools spirv-tools libc++-$v-dev libc++abi-$v-dev"
+        echo "packages=$packages" >> "$GITHUB_OUTPUT"
+        echo "key=debs-${ImageOS:-linux}-${ImageVersion:-0}-$(echo "$packages" | sha256sum | cut -c1-12)" >> "$GITHUB_OUTPUT"
+    - uses: actions/cache/restore@v4
+      id: debs-kept
+      with:
+        path: ~/.cache/chem-game-v2/debs
+        key: ${{ steps.debs.outputs.key }}
+    - shell: bash
+      run: |
+        # (Stage 406) retried: a mirror's empty index fails every package, not a job; (Stage 415) from the kept files
+        APT_DEBS=~/.cache/chem-game-v2/debs bash tools/ci/apt_install.sh ${{ steps.debs.outputs.packages }}
+    - uses: actions/cache/save@v4
+      # (a job that asked the mirror; jobs side by side that all did: the first's kept, the others' save refused, a warning)
+      if: steps.debs-kept.outputs.cache-hit != 'true'
+      continue-on-error: true
+      with:
+        path: ~/.cache/chem-game-v2/debs
+        key: ${{ steps.debs.outputs.key }}
+    - shell: bash
+      run: |
         {
           echo "CC=clang"
           echo "CXX=clang++"
