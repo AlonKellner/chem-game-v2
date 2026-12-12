@@ -331,6 +331,23 @@ concentrations, the heat to melt a gram of ice, the cryoscopic constant, MgO's f
 
 Approved by the user (2026-12-12) and re-made (`make verify-record APPROVED=1`).
 
+**Again over Stage 404** (each wait ends where it is met), which landed meanwhile and made every record again too:
+`make remake` found 11 beyond both sides' records on the merged build. Against main's (404's), on the runners:
+
+| experiment | most | what moved |
+|---|---|---|
+| magnesium_oxide | 145 | the crucible at "dry" (423 → 408 °C), as above |
+| heating_curve | 16 | the cubes at "all of it melted" (12.4 → 13.9 °C), as above |
+| precipitate | 11 | the beaker's water at "flame off" by 0.1 g, as above |
+| separate | 9.4 | the filtrate's water at "until filtered" (40.58 → 40.68 g): the funnel's solids settle by the column profile, and 404's wait ends where that is met (within resolution over the old waits) |
+| alum | 8.6 | its bath's ice by 0.09 g (404 took the dish's 350 away) |
+| copper_cycle | 7.4 | the funnel (69.1 → 68.4 °C), as above |
+| freezing_point, freezing_ideal | 5.4 | their bath's water by 0.05 g, as above |
+| gravimetric, sulfate | 1.2 | the wash water's conductivity (0.760 → 0.765 µS/cm; 95 against the old main's) |
+| demo | 1.1 | the flask's water by 0.011 g |
+
+Approved by the user (2026-12-12) and re-made on the merged build (`make records APPROVED=1`).
+
 ### The demo's record (9b-9c)
 
 The demo's session moved within resolution (`chem_tool bench data/sessions/demo.json --check`: 637 readings moved,
