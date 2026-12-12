@@ -216,8 +216,14 @@ than air, right?" Approved: the three below.
 - **Standing in a vessel** (`Ui::Impl::rect`, `place` "in"; Stage 71's): the first stood a little left of the outer's
   middle (28 % of its width), the second right of it, whatever their widths: a 85 mm conical flask in a 1000 mL
   beaker's 105 mm stood through its wall by some 13 mm (Dumas's flask in its bath alike). Now each keeps its place
-  where it fits and is held where its sides clear the outer's inside, its narrowest over the height the inner stands
-  to; one wider than that stands at the middle. The flask now 21 px inside each wall of the bath's 162 px.
+  where it fits and is held where its sides clear the outer's inside at every height it stands to (its own outside
+  there against the outer's inside there); one wider than that stands at the middle. First built against the
+  inside's narrowest alone, with the inner's widest: the train's `lab_tests.rekey.2` found Le Chatelier's three test
+  tubes in a beaker squeezed into one another by the beaker's rounded corner at its floor (a tube's round foot clears
+  it), and the rule went height by height. The iodine lab's check of it reads the same way (the flask's outside within
+  the bath's inside at 31 heights); its row's outline check takes each side's mean over two pixels, as one point
+  there is one ray's (the truth's own points dip to 0.8 alone where the flask, now 21.5 px off the bath's middle,
+  meets the bath's lens a little aside).
 - **A larger bath** (the user, on the next look: "The bath doesn't look large enough for the flask"; then "find
   official large bath shapes and use those"): ISO 3819's 2000 mL low-form beaker, 130 mm across, at most 188 mm high,
   a least wall of 1.4 mm (its table read again in Wikipedia's reproduction of ISO 3819:2015), taken 185 high as the

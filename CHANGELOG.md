@@ -16,8 +16,9 @@
     pressure. (First built as the equilibrium law: the user's look found an open beaker's plume a violet haze a metre
     high.)
   - **A vessel stood in another stays within its walls** (a fix to Stage 71): each where it was placed, held where its
-    sides clear the outer's inside (a conical flask stood through a 1000 mL beaker's wall by 13 mm; Dumas's flask in
-    its bath alike).
+    sides clear the outer's inside at every height it stands to (a conical flask stood through a 1000 mL beaker's
+    wall by 13 mm; Dumas's flask in its bath alike; three test tubes in a beaker keep apart, a tube's round foot
+    clearing its rounded corner).
   - **A vessel's gas seen through the liquid of the one it stands in** (a fix to 382.3): read along the traced ray,
     the pass's and the truth's, not at the outer one's entry: a flask in a water bath violet where its bent rays go
     into its gas, its wall's bright edge beside it, no step at its own outline. A pixel's kept beam keeps it too

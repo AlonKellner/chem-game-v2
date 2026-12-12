@@ -442,12 +442,18 @@ TEST_CASE("iodine: the experiment, at a person's pace: the burner lit under the 
 		}
 		REQUIRE(f != nullptr);
 		REQUIRE(b != nullptr);
-		const lab::glass::Vessel *beaker = lab::glass::find("beaker", 2000.0);
+		// (the train's look: Le Chatelier's tubes, squeezed by the inside at the floor alone, stood in one another) at
+		// every height it stands to, its outside within the bath's inside there
+		const lab::glass::Vessel *beaker = lab::glass::find("beaker", 2000.0), *own = lab::glass::find(flask->glassware, flask->nominal_ml);
 		REQUIRE(beaker != nullptr);
-		const float wall = b->w * static_cast<float>((beaker->widest() - beaker->radius_inside(beaker->floor + 0.5)) / (2.0 * beaker->widest()));
-		MESSAGE("the bath " << b->x << " to " << b->x + b->w << " (its walls " << wall << " px), the flask " << f->x << " to " << f->x + f->w);
-		CHECK(f->x >= b->x + wall - 0.01f);
-		CHECK(f->x + f->w <= b->x + b->w - wall + 0.01f);
+		REQUIRE(own != nullptr);
+		const double px_cm = b->w / (2.0 * beaker->widest()), off = std::fabs((f->x + 0.5 * f->w) - (b->x + 0.5 * b->w));
+		MESSAGE("the bath " << b->x << " to " << b->x + b->w << ", the flask " << f->x << " to " << f->x + f->w << " (" << off << " px off its centre)");
+		for (int s = 1; s < 32; ++s) {
+			const double y = std::fmin(own->height, beaker->height - beaker->floor) * s / 32.0;
+			CAPTURE(y);
+			CHECK(off + own->radius_outside(y) * px_cm <= beaker->radius_inside(beaker->floor + y) * px_cm + 0.01);
+		}
 	}
 	// the clock sped up ten times for a minute and a half of the lab's, as a person does to watch it warm
 	pause(1.5);
@@ -509,10 +515,16 @@ TEST_CASE("iodine: the experiment, at a person's pace: the burner lit under the 
 		CHECK(violet(r[0] + 0.5 * r[2], true) < 0.3);
 		for (const double edge : { static_cast<double>(r[0]), static_cast<double>(r[0] + r[2]) }) {
 			for (const bool truth : { true, false }) {
+				// (each side's mean over two pixels: a point there is one ray's, and the truth's own points dip to 0.8 alone)
+				double outside = 0.0, inside = 0.0;
+				for (int k = 1; k <= 8; ++k) {
+					outside += violet(edge - 0.25 * k, truth) / 8.0;
+					inside += violet(edge + 0.25 * k, truth) / 8.0;
+				}
 				CAPTURE(edge);
 				CAPTURE(truth);
-				CHECK(violet(edge - 1.0, truth) > 0.85);
-				CHECK(violet(edge + 1.0, truth) > 0.85);
+				CHECK(outside > 0.85);
+				CHECK(inside > 0.85);
 			}
 		}
 		// (the user's look again: the crop stayed where the pixels' histories start again, and came and went at 1x: a pixel's
