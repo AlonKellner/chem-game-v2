@@ -40,17 +40,28 @@ mark against whole runs before anyone acted on it. It is in §5, Open, for the n
 
 ## 3. Results
 
-| Run (`census_<id>`, governed) | Frames | Seconds |
-|---|---|---|
-| whole play | 14,560 | 113–127 |
-| `SECONDS=30` | | |
+`census_molar_volume`, governed, on the M3 Pro (12-12). The whole play's row comes from FPS's kept log and the last
+twelve census runs' lengths in the GPU queue's history. The shortened rows are two runs of `make pass-times GOVERNED=1
+SECONDS=30`:
+
+| Run | Frames | Opening, acting, waiting (median ms) | The run's seconds |
+|---|---|---|---|
+| The whole play | 14,560 | (FPS's log) | 113–127 |
+| `SECONDS=30`, the source cold | 3,751 | 8.34, 8.34, 10.91 | 440 |
+| `SECONDS=30`, warm | 3,751 | 8.35, 8.34, 11.15 | 37.8 |
+
+- **A run is 3.2 times shorter**, so an A/B of two versions and three turns takes about 4 minutes instead of 12.
+  The two shortened runs agree mark by mark, to within the machine's spread.
+- **The first run of a source the device has not seen is its compile.** 400 of the 440 s compiled main's source
+  cold (`LAB_COMPILE_WAIT`). That cost belongs to every GPU tool's first run after a shader change, and Stage 352
+  cuts it (424 → 167 s against main).
 
 ## 4. Phases
 
 | Phase | What | State |
 |---|---|---|
 | 429.1 | `--seconds` / `SECONDS=`, `shortened()`, its self-test (ctest `pass_times_self_test`) | built |
-| 429.2 | One census play timed whole and at `SECONDS=30` on the GPU | |
+| 429.2 | One census play timed whole and at `SECONDS=30` on the GPU | done |
 | 429.3 | The user's sign-off | |
 
 ## 5. Open
