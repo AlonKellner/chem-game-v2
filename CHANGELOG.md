@@ -1,5 +1,15 @@
 # GAME_SPEC version history
 
+## 0.410.0 (2026-12-10, Stage 410; a branch's commit gate runs the entries its last gate failed on first)
+
+- `docs/TDD_410_KNOWN_FIRST.md` (T-DEV; the dev-cycle KPI). Branch commit gates were CI's largest workflow (24 h:
+  164 runs, 65 runner-hours), and their failed runs half of it (31 runner-hours). 22 of the 33 that failed on entries
+  failed again on an entry the branch's gate before had failed on (19 runner-hours): each push of a branch being
+  fixed ran every shard to learn it again.
+  - **Known failures first:** `tools/ci.py branch-failures` finds the entries the branch's newest gate with a verdict
+    failed on (none where it passed, or failed on more than entries; 30 at most). gate.yml's build job runs them
+    before any shard. One that fails again fails the gate there, its summary naming them; else the shards run as before.
+
 ## 0.409.0 (2026-12-10, Stage 409; a train's gates here hold pace's steps, not this Mac's CPU)
 
 - `docs/TDD_409_TRAIN_CPU_FREE.md` (T-DEV; the dev-cycle KPI). Every flake a train noted on 12-09 and 12-10 (five:
