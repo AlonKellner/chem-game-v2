@@ -2209,15 +2209,24 @@ void Simulation::overflow() {
 		if (meta.sealed || meta.frozen || world_.held_off(Process::Overflow, cell)) {
 			continue; // a sealed cell lets nothing out (Stage 28); a frozen one does nothing (Stage 61); nor one it is held off in (Stage 266)
 		}
-		const Thermal &at = thermal(cell);
-		const double kelvin = at.defined ? at.temperature : T0; // its liquids grown to its temperature (Stage 67)
-		const Fill fill = fill_of(table, world_.snapshot_cell(cell), kelvin, &world_.open_meta());
 		// (Stage 264) and what stands over its brim
 		const double holds = meta.volume + meta.brim;
-		if (fill.defined && fill.condensed > holds) {
+		// (Stage 411) read again at the temperature a spill leaves: its solutes rounded to whole quanta, what runs
+		// out is not quite a share of the solution, nor its excess heat the share's; where most of a small vessel's
+		// warm water runs out at once (a syringe's plunger pushed home) the rest's temperature moves by some 3e-7 K, and
+		// its water grown by it passes the ten-billionth the spill leaves
+		for (int round = 0; round < 3; ++round) {
+			const Thermal &at = thermal(cell);
+			const double kelvin = at.defined ? at.temperature : T0; // its liquids grown to its temperature (Stage 67)
+			const Fill fill = fill_of(table, world_.snapshot_cell(cell), kelvin, &world_.open_meta());
+			if (!fill.defined || !(fill.condensed > holds)) {
+				break;
+			}
 			// (Stage 65) to a ten-billionth under its volume: a solution's solutes carried out leave its temperature a
 			// hundred-millionth of a kelvin other, and its liquid grown by it, past its volume by a part in 1e12
-			spill_from(cell, fill.condensed - holds + meta.volume * 1e-10, kelvin, spill_of(cell));
+			if (!(spill_from(cell, fill.condensed - holds + meta.volume * 1e-10, kelvin, spill_of(cell)) > 0.0)) {
+				break;
+			}
 		}
 	}
 	// (Stage 71) a column that holds more than its vessel (another stood in it, its liquids grown): its excess spills
