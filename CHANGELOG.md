@@ -1,5 +1,17 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-12, Stage 430; the cold compile cut again)
+
+- `docs/TDD_430_RELAY_PASS.md` (GAME_SPEC §12.3, §12.7). The lab is as it was: every digest, record and session.
+  What changes is how long the GPU's passes take to compile cold.
+  - **A sensor display's record has a pass of its own** (the relay pass, the fourteenth). The beams' passes leave a
+    beamed display's pixel stepped and stamped; the relay pass steps its record, sums what it asks for and shows it,
+    after them. The beams' passes no longer carry a copy of the tracer for a display's rays.
+  - **`ray_met` holds one copy of the tracer, not two** (`body_none`: a search that met nothing, written out once).
+  - **Every pass compiled cold, on the clock: 125 → 83 s** against main's, on a quiet machine (the two full passes a
+    third shorter each; the relay pass's 25 s beside them). The CPU's frames: the same bits in double precision at
+    every mark of the study; the GPU's pictures of a camera framing a flame the same as main's.
+
 ## 0.429.1 (2026-12-12, Stage 352; the cold compile cut)
 
 - `docs/TDD_352_COLD_COMPILE.md` (GAME_SPEC §12.3 O37, §12.7). The lab is as it was: every digest, record and
