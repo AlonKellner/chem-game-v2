@@ -2419,6 +2419,30 @@ hot floor carry heat are the heat knobs' (H4, H5). Unlike an ideal solution thes
 energy (its `−T V_c′(T)(P − P_atm)` and its cushion's terms), so there one state is another temperature in each; in an
 open cell they do not, to the bit (`chem_tests.ideal_volumes`).
 
+**Volumes that mix** (Stage 427; `docs/TDD_427_VOLUMES_THAT_MIX.md`; T-SEP-5, R-SEP-2; the model knob V4, §13.19). A
+mixture takes its liquids' own volumes and its solutes' at infinite dilution, and the **volume of mixing**: the pressure's
+derivative of its excess Gibbs energy, in two parts.
+- Its liquids': Redlich and Kister's `V^E = n x_a x_b Σ_k A_k (x_a − x_b)^k` for each pair `liquids.json` lists
+  (`volumes`), the x over the mixture's liquids (solutes not counted, as NRTL's). Ethanol and water contract by up to 3.6 %
+  (50 mL of each make 96.5 mL), acetone and water by up to 1.5 %; a pair not listed mixes at its liquids' own volumes.
+- Its electrolyte's: Pitzer's excess with `A_φ` and every pair's parameters their pressure derivatives, per kilogram of
+  solvent `A_V (I/b) ln(1 + b√I) + R T₀ Σ_c Σ_a m_c m_a (2 B^V + Z C^V)`, `B^V = β⁰ⱽ + β¹ⱽ g(α₁√I) + β²ⱽ g(α₂√I)`
+  (`solutions.json` `volume`: Krumgalz, Pogorelsky and Pitzer 1996, 17 salts at 25 °C, each to its saturation); a pair
+  without terms has Debye and Hückel's `A_V` alone. Each ion's own volume is its conventional partial molar volume at
+  infinite dilution (V̄⁰(H⁺) nought), so a salt's apparent molar volume rises with its strength as measured (NaCl's
+  16.6 cm³/mol at infinite dilution, 20.0 at 3 mol/kg).
+
+Every species' **partial molar volume** is its own and its derivative of the volume of mixing; they sum to the mixture's
+volume (Euler), and one function gives them all (`partial_molar_volume`, `volume_of_mixing`, `chem/thermo.hpp`). Every
+volume of a cell reads it: its fill and level, a column's layers and their densities, a sealed or pressed cell's pressure
+and energy (its parts' `v̄ (p − k p²/2)` in the chemical potential, held over a solve's extent as its activity
+coefficients are), its conductivity's concentrations, a pour's and a spill's shares; a hand filling to a mark pours what
+mixing takes away. The volume of mixing is at 25 °C, grown with each liquid's own expansion. Past an ionic strength of 30
+the electrolyte's is the mixture's with its solvent made up smoothly to that edge (the excess's `n_eff`, Stage 341).
+V4 off (`volume.mixing`): no volume of mixing, every liquid at its own volume and every solute at its infinite dilution's.
+Gated at the sources' conditions (`native/tests/test_volumes_mixing.cpp`): Osborne's ethanol–water densities at 25 °C,
+Estrada-Baltazar's acetone–water, Pitzer, Peiper and Busey's NaCl to 6 mol/kg, and each salt's Eq. 15.
+
 **Conductivity** (Stage 65; `docs/TDD_65_TITRATIONS.md`; `chem/thermo.hpp`, `conductivity`). A solution's, read from its
 ions, no state of its own: `κ = Σ c_i λ_i` over its ions, `c_i` per litre of the liquid at its temperature.
 - Each ion's limiting molar conductivity is Nernst and Einstein's from its diffusion coefficient, `λ°_i = z_i² F² D_i /
@@ -7987,7 +8011,7 @@ Full-model additions (§6): mechanical equilibrium at rest, booked work equals `
 | Copper hydroxide turns to oxide at the dry solid's rate, in water too (Stage 44) | In a strong base the real one dissolves as Cu(OH)₄²⁻ and comes back as the oxide in minutes; here a boiled suspension takes half an hour, as in water |
 | A solution's pH only to 6 mol/kg of acid or base left over (Stage 44) | Beyond the activity model's fits a boiled-down base reads no pH, where a real one reads about 15 |
 | Sodium hydroxide and sodium sulfate exist only in solution, and take no room (Stage 43) | No solid NaOH to dissolve, no salt crystallising from a boiled-down solution: it stays dissolved at any strength; their volumes are left out (NaOH's is near zero) |
-| A dissolved species takes a constant volume, its apparent molar volume from densities at 20 °C (low confidence) | The acid's 35.7 cm³/mol is 1.8 mL in 50 mL of its solution; the true apparent volumes vary by a few cm³/mol over the range |
+| (Stage 427) Volumes that mix at 25 °C: the volume of mixing (the liquids' Redlich–Kister excess, the electrolyte's Pitzer volume terms) taken at 25 °C and grown with each liquid group's own expansion, given to pressure as its group's liquid; a mixture of three or more liquids as the sum of its pairs at the mixture's mole fractions; no volume for the mixing of like ions (θ, ψ, Eθ's) nor for a neutral solute's concentration; a pair of ions without Krumgalz's terms (the acid's H⁺ with sulfate and bisulfate, chlorides of copper, nickel, iron, zinc) has Debye and Hückel's term alone; the hydroxide's volume keeps NaOH's at nought and the bisulfate's is its stand-in 35.7; the complexes' volumes are their parts' (a hydrolysis's ΔV nought); what crosses between vessels is added at its own volume until its cell's next state | Krumgalz's sets reproduce measured densities within 1e-4 to 6e-4 g/mL to each salt's saturation; ethanol–water's fit within 1.5e-4 g/mL at 25 °C, its excess at 80 °C about a tenth larger than 25 °C's (so a hot mixture's volume is off by about 0.3 mL in 100); sulfuric acid at 1 mol/kg takes about 30 cm³/mol where it is about 35 (0.5 % of its volume); NaOH's own V° is about −5 cm³/mol |
 | The hydrates lose their water in three first-order steps | Each step's activation energy is Cheng's (n-th order fits, abstract only), its prefactor put where the fastest rate falls at Yu's thermogravimetric peak (90, 120 and 256 °C at 10 °C/min); the two sources' own prefactors agree within a factor of 1.3 to 5 |
 | Ice (Stage 71): its growth into a supercooled liquid a mush of 100 µm grains, not dendrites; a floating solid drawn as a sediment on the floor and counted whole in its vessel; no sublimation; no hydrohalite; (Stage 341) Pitzer's parameters below 0 °C as their fit over 0 to 100 °C extends | A tube's recalescence takes seconds where a dendrite's takes less; a brim-full glass with ice spills 9 % of the ice's volume more than it would; ice and salt meet at −26 °C, not −21.1 (with no hydrohalite, the anhydrous salt's own eutectic, near 6 mol/kg); sodium chloride's freezing points 1 % off to 2 mol/kg, 1.4 % at 4 (Stage 341; 3 % and 9 % before) |
 | Particles of a solid are equal spheres, counted per cell | No size distribution; crystals do not move with a liquid that is poured off. Stage 66: a seed's fragments share its mass at once (a 2 mm seed and its first thousand 6 µm fragments are a thousand crystals of 0.2 mm), so a bred crop's area is overstated at first and the seed itself is not seen apart; the calibrated breeding rate takes it in |
