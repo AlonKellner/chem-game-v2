@@ -480,6 +480,12 @@ paragraph: a line break inside one reads as a space.
   `step_pixel`'s `same_now` decides its history as for a beam traced again as it was.
 - (Stage 401) `src/ui_impl.hpp` `print_cm`: each piece's print in its own frame (`print::strokes`), kept by the piece and
   its print's scale, made once; `optics_print.hpp` `print::strokes_made` (how many made: a test's count).
+- (Stage 407) The lean pass puts its parts apart (GAME_SPEC §12.3): `godot/optics_compute.cpp` compiles `BEAMS_LEAN` and
+  `BEAMS_GROUPS_LEAN` with `OPTICS_CORRECTIONS_APART` and gives them the frame's `apart` (`LAB_LEAN_APART=0`: none);
+  `lean_leave` empties the pending record of a lean step that missed (its place -1), which the finishing pass passes
+  by; `LAB_FULL_PER` (a full pass's group takes that many entries, for timing). `src/optics_pixel_host.inc`: the CPU's
+  lean step puts its parts apart and finishes them where it did not miss. `hosts/headless/retrace.cpp`: its frames put
+  parts apart and begin fresh, as the GPU's.
 - (Stage 271) `knobs.hpp`: seven more knobs (H2-H6, H8, H9), `Preset`, `presets`, `find_preset`, `PRESETS_TAB`. `src/lab_knobs.cpp`: `wall_knobs`, `massless_k` (a massless ring's steady temperature), `set_bypass` (H2: each ring taken out of the network as a star, its column's cells joined to what is outside it), `set_bath` and `bath_cell` (H6: a reservoir "(thermostat)" at the room's temperature), `probe_k` (H8), the masks of H2, H8 and H9, `cmd_preset`. `src/lab_impl.hpp`: `IDEAL_W_K`, `WallIdeal`, `ring_link_w_k`, `outside_of`'s glass. `src/lab_vessels.cpp` `set_walls` and `set_facings`: H2-H5. `src/lab_thermometer.cpp` `thread_cm` (H8), `src/lab_spirit.cpp` (H9). `src/ui_settings.cpp` `set_preset` and `src/ui_inspector.cpp` the presets' tab (`settings:preset:`, `inspect:preset:`, `inspect:bench:preset:`).
 - (Stage 345) A vessel's print and a hand's pour to a mark (GAME_SPEC §12.3 A vessel's print, §13 To a mark): `glassware.hpp` `Vessel::Print`, `Vessel::Mark`, `Vessel::marks`, `make_marks` (`src/glassware.cpp`: `make` reads `print`, `label_ml`, `major_ml`); `ItemView::print_scale` (`src/lab_views.cpp`); `optics_print.hpp`, `src/optics_print.cpp`: `print::Stroke`, `strokes`, `number` (the digits' strokes); `optics_scene.hpp` `OpticsPrint`, `OpticsBody::Print`, `OpticsBody::print` (`src/optics_scene.cpp`: a bar of many strokes, FORM.w -1, its block in the images written apart); the per-pixel source's `print_at` (`thing_at`); `src/ui_compose.cpp` the print body after its vessel (the Stage 52 mark bar gone), `Impl::prints`, `prints_at_view` (`at_view`, `src/ui_readout.cpp`; swapped with a face, `src/ui_shadow.cpp`); `src/ui_flat.cpp` its strokes as lines, `scene_row`, `body_set`, `bar_capture`, `ink_colour`; `src/ui_impl.hpp` `Hand::Waits`, `pour_to`, `pour_means` to a target, the bar's state (`bar_on`, `bar_ml`, `bar_still_s`, `BAR_PX`, `SNAP_PX`, `STILL_S`) and `bar_capacity`, `bar_scale`, `bar_y_of`, `bar_target`, `bar_follow`, `bar_step` (`src/ui_controls.cpp`), `paint_pour_bar` (`src/ui_paint.cpp`), the arrows (`Ui::key`) and the pointer (`Ui::pointer`, `src/ui.cpp`).
 - (Stage 381) The target bar (GAME_SPEC §13 To a mark): `Ui::Impl::Bar` (one bar's place on the screen, its vessel, its scale; `y_of`, `ml_at`), `pour_bar`, `into_bar`, `bar_anchor` (the pivot and the turn's reach, at the press), `into_expected`, `into_spills`, `bar_stops` and `lock_px` (both vessels' marks, the lock a third of the way to the next), `paint_bar` (either bar, its writing mirrored on its vessel's other side) (`ui_controls.cpp`, `ui_paint.cpp`); `bar_capture` takes both vessels' colours (`ui_flat.cpp`); the locators `intobar`, `intobar:target`, `intobar:mark@N`, `intobar:spill`.
@@ -881,3 +887,14 @@ paragraph: a line break inside one reads as a space.
   `pace_on_wait`, `pace_json` (pace's samples from those calls, `chem_tool pace`'s rules), `chem_tool verify ID
   --pace-out FILE`; `tools/check_pace.py ... --from FILE`; in ctest a paced experiment's `verify_golden.ID[.K]` runs
   both, and no `pace_ID` entry is made.
+- (Stage 410, `docs/TDD_410_KNOWN_FIRST.md`) a branch's commit gate runs its known failures first: `tools/ci.py`'s
+  `branch_failures` (`branch-failures BRANCH`: the entries its newest gate with a verdict failed on, as a ctest regex)
+  and gate.yml's build step "the branch's known failures first".
+- (Stage 409, `docs/TDD_409_TRAIN_CPU_FREE.md`) `tools/train.py`'s `local_env`: a train's gates here (`fast_tier`,
+  `full_here`) with `CHEM_PACE_CPU=off`, pace's CPU floor a note as on CI's runners.
+- (Stage 408, `docs/TDD_408_TRAIN_FIRST.md`) one share of CI's runners for every run but a train's:
+  `tools/commit_gate.py`'s `RUNNERS`, `TRAIN_NEEDS`, `held_by_others` (the Linux jobs other runs hold or wait for) and
+  `share_now`; `tools/ci.py parallel_of` (every tree off `land/*`) and `tools/remote.py parallel_now` ask it.
+- (Stage 414, `docs/TDD_414_GATE_RETRY.md`) `gates.sh`: the release tree's ctest with `GATE_RETRY=1` unless said (a
+  failed entry run once more, as on CI and in the train), its `!! flaky` lines in the summary; `tools/test_gate_cache.py`
+  holds it.
