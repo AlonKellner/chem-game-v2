@@ -1,5 +1,3 @@
-#include <cstdio>
-#include <cstdlib>
 #include "chem/sim.hpp"
 
 #include "chem/equilibrium.hpp"
@@ -3584,12 +3582,9 @@ void Simulation::build_tree() {
 // composition and temperature, carrying its enthalpy, as much as leaves the
 // giver at no lower a pressure than the taker (to the last quantum: a
 // bisection on the share of its gas). true when any moved.
-bool Simulation::equalize(CellId cell, CellId up, EdgeId edge, double wanted, int64_t *moved, double *gap) {
+bool Simulation::equalize(CellId cell, CellId up, EdgeId edge, double wanted, int64_t *moved) {
 	const SpeciesTable &table = world_.species();
 	const Thermal a = thermal(cell), b = thermal(up);
-	if (gap != nullptr) {
-		*gap = a.defined && b.defined ? a.pressure - b.pressure : 0.0;
-	}
 	if (moved != nullptr) {
 		*moved = 0;
 	}
@@ -3687,7 +3682,6 @@ bool Simulation::equalize(CellId cell, CellId up, EdgeId edge, double wanted, in
 		}
 		*moved = out ? ran : -ran;
 	}
-	if (std::getenv("PROBE438") != nullptr) { int64_t tot = 0; for (const SpeciesAmount &x : amounts) { tot += x.amount.quanta; } std::fprintf(stderr, "E438 cell=%d up=%d out=%d moved=%lld pa=%.3f pb=%.3f ta=%.4f tb=%.4f\n", cell.index, up.index, (int)out, (long long)tot, a.pressure, b.pressure, a.temperature, b.temperature); }
 	const Refusal refused = transfer(edge, giver, amounts, exhaust(edge, giver, amounts, enthalpy_carried(table, amounts, t_giver), t_giver)); // (Stage 302)
 	CHEM_ASSERT(refused == Refusal::None, refusal_text(refused));
 	return true;
@@ -3752,10 +3746,14 @@ void Simulation::settle_cells() {
 			}
 		}
 	}
-	// the sealed cells (Stage 28): each at its equilibria, and a group at one pressure, deepest first, until no gas runs
+	// the sealed cells (Stage 28): each at its equilibria, and a group at one pressure, deepest first, until no gas runs.
+	// (Stage 438) A round's run closes its gap as the gas alone would; the projections then give some of it back (a liquid
+	// under its vapour makes up what left: a beaker of warm water under a pumped bell jar, each round 3 % less than the
+	// last, 300 to 1000 rounds to one pressure, its boiling held to what eight rounds a step ran). So from the second round
+	// a pair runs what the last run says closes the rest: the gap the projections left over what a quantum run closed of
+	// it (a secant on the rounds' own map). The same balance as the rounds' end, in a few of them
 	for (const auto &[begin, end] : sealed_groups_) {
-		static const int ROUNDS = std::getenv("ROUNDS438") != nullptr ? std::atoi(std::getenv("ROUNDS438")) : 8;
-		static const bool AITKEN = std::getenv("AITKEN438") != nullptr;
+		constexpr int ROUNDS = 8;
 		std::vector<int64_t> ran(end - begin, 0);
 		std::vector<double> gaps(end - begin, 0.0);
 		for (int round = 0; round < ROUNDS; ++round) {
@@ -3771,20 +3769,18 @@ void Simulation::settle_cells() {
 					double wanted = 0.0;
 					const int64_t last = ran[k - begin];
 					const double was = gaps[k - begin];
-					if (AITKEN && last != 0 && was != 0.0 && (g > 0.0) == (was > 0.0) && (g > 0.0) == (last > 0)) {
+					if (last != 0 && was != 0.0 && (g > 0.0) == (was > 0.0) && (g > 0.0) == (last > 0)) {
 						const double slope = (was - g) / static_cast<double>(last); // Pa a quantum run
 						if (slope > 0.0) {
 							wanted = g / slope;
 						}
 					}
 					int64_t now = 0;
-					double met = 0.0;
-					moved = equalize(cid, uid, EdgeId{ parent_edge_[c] }, wanted, &now, &met) || moved;
-					gaps[k - begin] = met;
+					moved = equalize(cid, uid, EdgeId{ parent_edge_[c] }, wanted, &now) || moved;
+					gaps[k - begin] = g;
 					ran[k - begin] = now;
 				}
 			}
-			if (std::getenv("PROBE438") != nullptr) { std::fprintf(stderr, "S438 round=%d moved=%d\n", round + 1, (int)moved); }
 			if (!moved) {
 				break;
 			}
@@ -4157,12 +4153,6 @@ void Simulation::guide_before() {
 
 // what the step changed, as a share of what a step may (GUIDE_*): the largest, and where
 void Simulation::guide_after() {
-	if (const char *tight = std::getenv("TIGHT438"); tight != nullptr) {
-		const double k = std::atof(tight);
-		GuideLimits d;
-		d.kelvin /= k; d.hidden /= k; d.share /= k; d.hidden_share /= k; d.hidden_joules /= k; d.apart /= k; d.rate /= k; d.measured /= k; d.pinned /= k; d.gas /= k; d.dissolved_gas /= k;
-		guide_limits_ = d;
-	}
 	const double KELVIN = guide_limits_.kelvin, HIDDEN = guide_limits_.hidden, SHARE = guide_limits_.share;
 	const auto dissolved_gas = [&](size_t s) { return s < guide_dissolved_gas_.size() && guide_dissolved_gas_[s] != 0; };
 	changed_ = Change{};

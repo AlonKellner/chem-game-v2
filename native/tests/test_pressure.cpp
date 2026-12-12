@@ -258,3 +258,28 @@ TEST_CASE("invariants: a cell's seal is checked against its edges, and room for 
 		CHECK_FALSE(has(v, "C5"));
 	}
 }
+
+TEST_CASE("pressure: warm water sealed under a cool jar steams into it, and the two stand at one pressure as every step ends: its steam made up as it runs out, the group balanced in its rounds, not a few per cent of the gap a round (Stage 438)") {
+	// a bell jar's beaker: 30 g of water at 40 C in 50 mL, under 3 L of nitrogen at 5 kPa held at 20 C by the room. Its
+	// steam runs into the jar and the water makes it up: each round some 3 % less than the last,
+	// so eight plain rounds left the pair some hundred pascals apart at every step
+	World::Builder b(builtin_species());
+	const CellId jar = b.add_rigid_cell("jar", 3e-3);
+	const CellId beaker = b.add_rigid_cell("beaker", 50e-6);
+	const CellId room = b.add_reservoir("room", 293.15);
+	b.set_amount(jar, builtin::nitrogen, mol(5000.0 * 3e-3 / (GAS_CONSTANT * 293.15))).set_amount(jar, builtin::glass, mol(1.0)).set_temperature(jar, 293.15);
+	b.set_amount(beaker, builtin::water, mol(30.0 / 18.015)).set_amount(beaker, builtin::nitrogen, mol(5000.0 * 20e-6 / (GAS_CONSTANT * 313.15)));
+	b.set_amount(beaker, builtin::glass, mol(0.2)).set_temperature(beaker, 313.15);
+	b.add_edge(jar, room, PHASES_NONE, 2.0);
+	std::string why;
+	auto built = b.build(&why);
+	REQUIRE_MESSAGE(built.has_value(), why);
+	Simulation sim(std::move(*built), equilibria());
+	REQUIRE(sim.world().connect(beaker, jar, PHASES_GAS) == Refusal::None);
+	run(sim, 60 * 30); // half a minute: the first steps carry the beaker's first excess over, a few rounds' worth a step
+	const Thermal w = state(sim.world(), beaker), j = state(sim.world(), jar);
+	MESSAGE("after 30 s: the beaker " << w.pressure << " Pa at " << w.temperature - 273.15 << " C, the jar " << j.pressure << " Pa at " << j.temperature - 273.15 << " C");
+	CHECK(w.pressure == doctest::Approx(j.pressure).epsilon(1e-7)); // (eight plain rounds: 2e-6 apart; balanced, 3e-9)
+	CHECK(sim.world().amount(jar, builtin::steam).quanta > 0); // its steam came over
+	CHECK(w.temperature < 313.15); // and the water cooled as it made it up
+}
