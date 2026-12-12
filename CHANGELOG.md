@@ -1,5 +1,17 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-12, Stage 413; incompressible liquids, V2)
+
+- `docs/TDD_413_INCOMPRESSIBLE.md` (T-KNOB-2's last knob, R-KNOB-1; Stage 370's Open). `volume.compressibility` (V2),
+  a model knob that warns, as V1:
+  - Off, each liquid a thousandth of its compressibility (`chem::IDEAL_COMPRESSIBILITY`): a sealed vessel full of
+    liquid, a tube's slug, a thermometer's bulb, a thousand times stiffer and still with a pressure (nought left them
+    none, so Stage 370 left V2 out).
+  - And of constant density, V1's densities with it: a liquid that hardly gives but still expands has no stable
+    state sealed (C_v = C_p - T V alpha^2 / kappa_T below nought), as the thermometer's bulb showed.
+  - The presets "ideal volumes" and "textbook ideal" hold it. With V2 on, every digest, golden record and session is
+    unchanged; the shares are measured again.
+
 ## 0.409.0 (2026-12-10, Stage 409; a train's gates here hold pace's steps, not this Mac's CPU)
 
 - `docs/TDD_409_TRAIN_CPU_FREE.md` (T-DEV; the dev-cycle KPI). Every flake a train noted on 12-09 and 12-10 (five:

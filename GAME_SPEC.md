@@ -2377,12 +2377,16 @@ held (`chem_tests.ideal_solution`). Since Stage 341 the real model's excess has 
 a cell's energy) and the ideal's has none, so a solution's held energy is another temperature in each: 2 mol/kg of
 potassium chloride in 20 % ethanol at 25 C reads 0.40 K colder ideal; back, it is as it was, to the bit.
 
-**Ideal volumes** (Stage 370; `docs/TDD_370_IDEAL_VOLUMES.md`; the model knobs V1 and V3, §13.19; V2 the core's alone as yet). The same variant table's
+**Ideal volumes** (Stage 370; `docs/TDD_370_IDEAL_VOLUMES.md`; the model knobs V1 and V3, §13.19; Stage 413, `docs/TDD_413_INCOMPRESSIBLE.md`: V2). The same variant table's
 volumes' parts: every liquid at its 25 C density at every temperature (V1: each Kell row a constant, its value at 25 C,
 water's, mercury's and every liquid's alike: `expansion` 1, its slopes nought; every molar volume its 25 C one, so no
 warm layer stands over a cold one, nothing overflows on warming, and a mercury thermometer's thread stands where its
-25 C volume puts it), none giving under pressure (V2: every compressibility row nought, a liquid's own and the
-solvent's that a liquid without one would take) and no pull at a liquid's end along glass (V3: `capillarity` false,
+25 C volume puts it), none giving under pressure (V2, Stage 413: every compressibility row a thousandth,
+`IDEAL_COMPRESSIBILITY`, a liquid's own and the solvent's that a liquid without one would take, and every density
+held at 25 C as V1 holds it. A liquid that hardly gives but still expands has no stable state in a rigid cell:
+`C_v = C_p − T V α² / κ_T` falls below nought as κ_T does, so an incompressible liquid is one of constant density, as
+a textbook takes it. Nought itself would leave a sealed cell full of liquid, a tube's slug or a thermometer's bulb,
+with no pressure of its own; a thousandth gives it one, a thousand times stiffer) and no pull at a liquid's end along glass (V3: `capillarity` false,
 `liquid_wetting` nought: no capillary rise, no depression of mercury, a meniscus square to the glass; each liquid's
 surface tension its own still). Convection's rows (the solvent's `beta`, §6) stay the table's: how a wall's film and a
 hot floor carry heat are the heat knobs' (H4, H5). Unlike an ideal solution these enter a sealed or pressed cell's
@@ -7274,7 +7278,7 @@ lets no water out, a pump with no losses, glass that never bursts.
 
 - (Stage 362, `docs/TDD_362_MODEL_KNOBS.md`; T-KNOB-2, R-KNOB-1) **Model knobs**: what a state *means*, not a rate.
   Three, the ideal solution (`kind` "model", group "model", code S), and (Stage 370, `docs/TDD_370_IDEAL_VOLUMES.md`)
-  two of the ideal volumes (code V, group "model" too; V2, incompressible liquids, left, Open in the TDD):
+  the ideal volumes (code V, group "model" too; Stage 413, `docs/TDD_413_INCOMPRESSIBLE.md`: V2):
 
   | Id | Code | Off |
   |---|---|---|
@@ -7282,6 +7286,7 @@ lets no water out, a pump with no losses, glass that never bursts.
   | `activity.liquids` | S2 | ideal mixing: each liquid's activity its mole fraction, no NRTL pair, so none splits (water and cyclohexane one liquid) |
   | `activity.born` | S3 | salts in a solvent of other liquids as in water: no Born term at the mixture's dielectric constant (§10, Salts in mixed solvents) |
   | `volume.expansion` | V1 | every liquid at its 25 C volume at every temperature (§10, Ideal volumes): no warm layer over a cold one, no overflow on warming; a mercury thermometer's thread at its 25 C mark (its glass's own growth aside: it reads about 26 C in ice water, 23 C in hot). No liquid is exempt, mercury included (the user, 2026-12-09) |
+  | `volume.compressibility` | V2 | (Stage 413) incompressible liquids, of constant density: each a thousandth of its compressibility (a sealed vessel full of liquid, a tube's slug, a thermometer's bulb a thousand times stiffer, still with a pressure), and V1's densities with it: a liquid that hardly gives but expands has no stable state sealed (§10, Ideal volumes) |
   | `surface.capillarity` | V3 | no pull at a liquid's end along glass: no capillary rise, no depression of mercury, a meniscus square to the glass |
   | `kinetics.instant` | K1 | (Stage 386; `kind` "process", acting on the world: the whole bench's, as a model knob is, in the kinetics' group) every crystallization and dissolution instant (the surface law with its solid dissolving at transport's pace or nucleating: 20 salts', ice's and copper oxide's from its hydroxide), a fast equilibrium (§7, Instant and inert reactions) |
 
@@ -7305,10 +7310,9 @@ lets no water out, a pump with no losses, glass that never bursts.
   Switch the knob back to undo it"): the person decides whether to take the model's break with their vessel. Switched
   back, its temperature is what it was. A load or an open is never warned of: what was made under a model is read by
   it. (The user's rule, 2026-12-09: warn, and let the player decide, rather than refuse.) A thermometer's mercury fill
-  and its marks are facts of its making, the opened tables'. The preset "ideal volumes" holds V1 and V3, and
-  "textbook ideal" holds them too. (V2 is no knob yet: off, a tube's slug full of liquid, a rigid sealed cell with no
-  gas, has no pressure but its liquid's squeeze, so the closure overfills it and V2 of §18 fails; the core's
-  `IdealParts::compressibility` is made and tested, the lab offers it once a slug has a pressure without it.)
+  and its marks are facts of its making, the opened tables'. The preset "ideal volumes" holds V1, V2 and V3, and
+  "textbook ideal" holds them too. (Stage 413) V2 off is constant density: each liquid a thousandth of its
+  compressibility, and V1's densities with it (§10, Ideal volumes); its `when` "warns", as V1's.
 - (Stage 386, `docs/TDD_386_INSTANT_REACTIONS.md`) **A reaction's own law**, over K1 and its table's: a bench's
   `"laws": {"<reaction id>": "rated" | "instant" | "inert"}` and the command `law {reaction, law}` (journalled; "table"
   its table's again, K1's over it). "Rated" holds a crystallization at its rate under K1; a reaction its table makes a
@@ -7394,7 +7398,7 @@ lets no water out, a pump with no losses, glass that never bursts.
 - **Shown where it acts**: a sealed vessel whose glass cannot burst says "sealed: its glass unbreakable" in the readout
   and the report's facts in place of the pressure it gives way past.
 - **Convergence**: under each knob that changes a rate (K2-K5), the lab's guided steps read as short ones (§3).
-- **Later**: a bath's set point of its own (H6 at another temperature); V2 and the readings' own knobs (I1) (T-KNOB-2); a model knob in an area of the
+- **Later**: a bath's set point of its own (H6 at another temperature); the readings' repeatability (I1g, with T-TOOL-1); a model knob in an area of the
   bench (a shadow lab for part of it); the reactions' laws in the author mode's inspector (the settings' list sets them
   in an open bench).
 
