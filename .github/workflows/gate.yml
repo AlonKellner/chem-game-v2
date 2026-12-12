@@ -264,6 +264,26 @@ jobs:
       - name: the self-tests in a train's shape
         if: inputs.merge-main != '' && inputs.tree == 'core'
         run: python3 -I tools/train_shape.py native/build-core --since "${{ inputs.merge-main }}"
+      # (Stage 410, docs/TDD_410_KNOWN_FIRST.md) a branch's commit gate: the entries its last gate failed on, first (its
+      # newest finished run with a verdict, tools/ci.py branch-failures; 30 at most). One that fails again fails the
+      # gate here, before a shard starts: 22 of 33 red branch gates on 12-09/10 failed again on an entry the one before
+      # had failed on (19 runner-hours a day of shards). After the kit, which a later run may take
+      - name: the branch's known failures first
+        if: inputs.merge-main != '' && inputs.tree == 'core' && inputs.level == 'commit'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          re=$(python3 -I tools/ci.py branch-failures "${{ github.ref_name }}" core || true)
+          [ -n "$re" ] || exit 0
+          . tools/ci/gate_env.sh core commit
+          if (cd native/build-core && ctest -R "$re" -j "$CTEST_JOBS" --timeout 900 --output-on-failure); then
+            echo "The branch's last gate's failures pass now: the shards run." >> "$GITHUB_STEP_SUMMARY"
+          else
+            { echo "### Stopped at the branch's known failures"
+              echo "Entries the branch's last gate failed on fail again, so no shard ran (Stage 410): \`$re\`"
+            } >> "$GITHUB_STEP_SUMMARY"
+            exit 1
+          fi
 
   shard-linux:
     needs: build-linux

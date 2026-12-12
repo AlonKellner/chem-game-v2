@@ -264,7 +264,8 @@ repository.
   not looked for there, as it cannot fail there (before, it stopped the search, and the train was halved). `LAND_KNOWN=0`, `LAND_CULPRIT=0`: off. The records' merged build waits for the slots (`LOCAL=only`),
   and its failure is the build's, never a move to approve.
 - (Stage 346) **A flake does not fail a train; a stuck entry does not hold one.** `GATE_RETRY=1` (CI's release
-  tree, the train's gates; never the sanitizers'): the failed entries (20 at most) run once more, and one that passes
+  tree, the train's gates, (Stage 414) this Mac's `make gate` and `make gates` too, `GATE_RETRY=0` none; never the
+  sanitizers'): the failed entries (20 at most) run once more, and one that passes
   then is a flake: the run passes, its pass is not cached, and the train says it against the stage that last changed
   its test (`land/flaky.jsonl`, `make land-status`). `GATE_LIMITS=1` (CI's gates, the train's): each entry's own time
   limit, `GATE_LIMIT_FACTOR` (10) times its planned seconds, `GATE_LIMIT_MIN_S` (300) to `GATE_LIMIT_MAX_S` (900),
@@ -448,7 +449,11 @@ re-recorded). Everything else that is long goes to GitHub's runners.
   in the background (`tools/remote.py wait`), or go on working. (Stage 284) A shard that fails has its log fetched as soon as it ends, into the
   run's `early/`, and its failed entries said, while the others run on. (Stage 378) While a land train's gate runs or
   waits when the build ends (`preland.yml` on `land/train*`), the shards run three at a time (`YIELD_PARALLEL`, the
-  matrix's `max-parallel`), not all at once: the same work, longer, so the train meets free runners.
+  matrix's `max-parallel`), not all at once: the same work, longer, so the train meets free runners. (Stage 408)
+  One share for every run but a train's (`tools/commit_gate.py share_now`): a run off `land/*` planned while a train
+  runs or waits counts the Linux jobs every other run holds or waits for, and runs what they leave of the twenty
+  runners less the train's fourteen, at least one shard (three at most here, the sanitizers' tree too). Branch gates,
+  main's gate and its verification, dispatch and remote runs all ask it; its line in the plan's log says the count.
 
 | Command | What runs remotely |
 |---|---|
@@ -477,6 +482,9 @@ merge ("Landing" above); a push's commit gate is CI's too (`make gate` before a 
 CI's twenty). (Stage 406) A Linux runner's packages go through `tools/ci/apt_install.sh` (setup-linux, the
 determinism probe, impact's llvm): where the runner's mirror leaves an empty index, every package is "Unable to
 locate" and the job is lost, so the index is read afresh and the install tried again, three tries 15 s apart.
+(Stage 410) A branch's commit gate runs first, in its build job, the entries its last gate failed on
+(`tools/ci.py branch-failures`): one that fails again ends the gate there, red, before any shard; the summary names
+them. Fix those and push: the next gate runs every shard.
 
 | When | Workflow | The check | What |
 |---|---|---|---|
