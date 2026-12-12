@@ -350,12 +350,30 @@ def unfiltered(o):
     return not any(o.get(k) for k in ("regex", "entries", "tc", "ltc", "lsf", "asan", "sparse"))
 
 
+def stage_state(sha, runs=None, check=None):
+    """(Stage 417) The branch's commit gate on SHA: (state, url). Its workflow run (stage.yml) is there from the push
+    on, its verdict's check only once that job starts: under way, the run's state; ended, the verdict's ("none" where
+    its decide ran no gate: a documents' push, a tree gated already)."""
+    runs = runs or (lambda sha_: [r for r in json.loads(gh("api", f"repos/{repo()}/actions/runs?head_sha={sha_}&per_page=30"))
+                                   ["workflow_runs"] if r.get("name") == "stage"])
+    check = check or (lambda sha_: ci.result(sha_, ci.STAGE))
+    mine = runs(sha)
+    if not mine:
+        return "none", ""
+    run = max(mine, key=lambda r: r.get("created_at") or "")
+    if run.get("status") != "completed":
+        return ci.state_of(run), run.get("html_url", "")
+    if run.get("conclusion") == "cancelled":
+        return "cancelled", run.get("html_url", "")
+    return check(sha)
+
+
 def branch_gate(no_wait=False, git_=None, result=None, failures=None, sleep=time.sleep, most=None, say=print):
     """(Stage 417) The branch's commit gate on its pushed tip (or the newest of its first parent's last GATE_BACK
     commits that one ran on), waited for: 0 passed, 1 failed, 2 nothing to wait for (an uncommitted edit, an unpushed
     commit: said what to do), 3 GitHub not reached."""
     git_ = git_ or (lambda *a: subprocess.run(["git", "-C", ROOT, *a], capture_output=True, text=True))
-    result = result or (lambda sha: ci.result(sha, ci.STAGE))
+    result = result or stage_state
     failures = failures or (lambda url: ci.run_failures(ci.run_id_of(url)))
     most = float(os.environ.get("REMOTE_WAIT_S", "10800")) if most is None else most
     dirty = git_("status", "--porcelain", "--", *SOURCE_DIRS).stdout.strip()
@@ -837,6 +855,14 @@ def self_test_417():
     assert run({}, git_=fake_git(pushed=False)) == 2              # a commit not pushed
     assert run({"h": [("running", "u")] * 9}, no_wait=True) == 0  # not waited for: said
     assert run({"h": ("offline", "")}) == 3
+    # the gate's state: its workflow run's under way, its verdict's once ended; ended with no verdict: none ran
+    w = lambda status, conclusion=None: [{"status": status, "conclusion": conclusion, "created_at": "t", "html_url": "w"}]
+    assert stage_state("s", runs=lambda s_: [], check=None) == ("none", "")
+    assert stage_state("s", runs=lambda s_: w("queued"), check=None) == ("queued", "w")
+    assert stage_state("s", runs=lambda s_: w("in_progress"), check=None) == ("running", "w")
+    assert stage_state("s", runs=lambda s_: w("completed", "cancelled"), check=None) == ("cancelled", "w")
+    assert stage_state("s", runs=lambda s_: w("completed", "success"), check=lambda s_: ("none", "")) == ("none", "")
+    assert stage_state("s", runs=lambda s_: w("completed", "failure"), check=lambda s_: ("failed", "v")) == ("failed", "v")
 
 
 def self_test():
