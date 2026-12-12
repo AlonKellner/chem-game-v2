@@ -1,5 +1,19 @@
 # GAME_SPEC version history
 
+## 0.417.1 (2026-12-12, Stage 416; shares measured again after the land)
+
+- `docs/TDD_416_SHARES_AFTER_THE_LAND.md` (T-DEV; the user's approval). From 12-08 to 12-12 the branches measured
+  shares again on the runners 26 times (10 to 130 minutes each, typically 40; eight stages twice or more), each on the
+  stage's land path after its sign-off, and a train whose records moved could fail on `shares_drift` (404's). An
+  experiment whose golden record moved past its shares is now named in `bench/verify/shares_pending.txt` (`make
+  shares-pending`; the train and `make remake` name those they make again), and `shares_drift` (`chem_tool shares
+  --pending`) holds it to D34 alone. After a land the conductor measures main's pending experiments on the runners in
+  the background (`tools/shares.py follow`), and the next train writes them in and takes them out of the list, each
+  where its golden record is still the one measured. `make shares-smoke` measures the pending ones once over on the
+  runners (one player, nothing kept), so a crash shows on the branch. `make records` runs the chain: golden records,
+  pace's parts, times, shares pending, smoke. Approval of a reading beyond its resolution is as before. No digest,
+  record or session moves.
+
 ## 0.417.0 (2026-12-12, Stage 417; a check of every entry on the runners is the branch's own gate)
 
 - `docs/TDD_417_REMOTE_CHECK_IS_THE_GATE.md` (T-DEV; the user's approval). In two days the unfiltered remote checks

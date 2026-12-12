@@ -619,8 +619,14 @@ if(CHEM_BUILD_TESTS)
     set_property(TEST chem_tool_trust APPEND PROPERTY LABELS "reads:data")
     # (Stage 332, GAME_SPEC §13.7 Each reason's share, §18 D34) data/shares.json held to the golden records' report lines
     # and to D34, nothing played
-    add_test(NAME shares_drift COMMAND "$<TARGET_FILE:chem_tool>" shares --drift ../../data/shares.json --golden ../../bench/verify)
+    # (Stage 416) but those bench/verify/shares_pending.txt names: their golden record moved on the branch, their shares
+    # are measured again on main after the land (tools/shares.py follow), held to D34 alone till then
+    add_test(NAME shares_drift COMMAND "$<TARGET_FILE:chem_tool>" shares --drift ../../data/shares.json --golden ../../bench/verify --pending ../../bench/verify/shares_pending.txt)
     set_property(TEST shares_drift APPEND PROPERTY LABELS "reads:data" "reads:bench/verify")
+    # (Stage 416) a pending experiment passes with no golden record to hold it to; the same refused without the list, and
+    # a list that cannot be read refused
+    add_test(NAME shares_drift_pending COMMAND sh -c "printf '# why\\nbeer  # moved on stage-416\\n' > shares_pending_beer.txt && \"$<TARGET_FILE:chem_tool>\" shares beer --drift ../../data/shares.json --golden no_such_golden --pending shares_pending_beer.txt | grep -q '^pending  beer:' && ! \"$<TARGET_FILE:chem_tool>\" shares beer --drift ../../data/shares.json --golden no_such_golden && ! \"$<TARGET_FILE:chem_tool>\" shares beer --drift ../../data/shares.json --pending no_such_list.txt")
+    set_property(TEST shares_drift_pending APPEND PROPERTY LABELS "reads:data")
     # (Stage 236, GAME_SPEC §18: D20) each level's identity: a line a level, its id, 64 hex digits and its title; the same twice
     add_test(NAME chem_tool_levels COMMAND sh -c "\"$<TARGET_FILE:chem_tool>\" levels --data ../../data > levels_a.txt && \"$<TARGET_FILE:chem_tool>\" levels --data ../../data > levels_b.txt && cmp levels_a.txt levels_b.txt && test $(wc -l < levels_a.txt) -ge 70 && grep -Eq '^dilution [0-9a-f]{64} Diluting an acid$' levels_a.txt && ! \"$<TARGET_FILE:chem_tool>\" levels --data no_such_folder")
     set_property(TEST chem_tool_levels APPEND PROPERTY LABELS "reads:data")

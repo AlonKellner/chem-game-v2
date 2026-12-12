@@ -96,7 +96,16 @@ a stage, nearly all of it bookkeeping. The files two stages both change now merg
   golden record, time and pace floor again on the merged build (`tools/land.py`'s `records_remade`: the record within
   its readings' resolutions of the kept one, else left out for the user) and commits them; in a worktree, `make
   remake` does, and the gate fails while the mark stands. Shares are not measured on a merge: `shares_drift` holds
-  them, and `make shares-record ID=...` measures them again on the runners.
+  them. (Stage 416) An experiment whose record moved past its shares is named in `bench/verify/shares_pending.txt`
+  (the train and `make remake` name those they made again), and `shares_drift` holds it to D34 alone.
+- (Stage 416) **Shares are measured on main, after the land.** A behaviour stage makes its records with `make records`
+  (`APPROVED=1` as `verify-record`'s): the golden records, pace's parts, the times (the Mac's, `LOCAL=only`), then
+  `make shares-pending` (each experiment whose golden record moved past its shares named in the list) and `make
+  shares-smoke` (those measured once over on the runners, one player, nothing kept: a crash shows on the branch;
+  `SMOKE=0` not). After the land the conductor measures main's pending experiments on the runners in the background
+  (`tools/shares.py follow`, its log `shares_follow.log` in the land's cache), and the next train writes them in and
+  takes them out of the list, each where its golden record is still the one measured. `make shares-record ID=...`
+  still measures them on the branch, for a stage that wants them before it lands.
 - **CLAUDE.md** is a map; what each directory holds, stage by stage, is `docs/ARCHITECTURE.md`, a clause a line, so
   two stages add different lines.
 - (Stage 275) **`docs/ARCHITECTURE.md` and `docs/roadmap/REQUIREMENTS.md`** by `tools/merge_added.py`: git's own

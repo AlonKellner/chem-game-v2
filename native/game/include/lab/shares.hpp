@@ -3,6 +3,7 @@
 #include <functional>
 #include <map>
 #include <optional>
+#include <set>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -94,6 +95,11 @@ bool measure(std::string_view catalogue_json, const std::function<std::optional<
 // (ctest shares_drift) an experiment's kept shares against its golden record's report line: "" where each item's real
 // value is within a tenth of its gap (or a hundredth of its tolerance, the larger) of the record's; else what moved
 std::string drift(const Experiment &kept, std::string_view report_line);
+
+// (Stage 416, docs/TDD_416_SHARES_AFTER_THE_LAND.md) the experiments whose shares wait to be measured again after their
+// golden record moved (bench/verify/shares_pending.txt): an id a line, its first word; `#` begins a note, a line of
+// none is blank. shares_drift holds them to D34 alone; the land's follow-up measures them on main (tools/shares.py)
+std::set<std::string> pending_ids(std::string_view text);
 
 // The table a page shows for one item: a row a reason (its label from data/knobs.json, a group's its knobs' labels),
 // its share in the item's unit and of the whole; the method's own last. The whole: an error's, the real error (the
