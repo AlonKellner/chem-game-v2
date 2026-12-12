@@ -122,8 +122,17 @@
 			"touches": [
 				"all"
 			],
-			"text": "No gravitational energy in the ledger",
-			"error": "About 0.2 J per pour"
+			"text": "No gravitational energy for what falls through the room (a pour's stream, a drop, a rivulet: kinematic); a column's in its own process alone (Stage 426), and what joins vessels (Stage 94)",
+			"error": "About 0.2 J per pour, not taken from the stream's fall into the liquid's heat"
+		},
+		{
+			"id": "column_weight_between",
+			"about": "model",
+			"touches": [
+				"phase:liquid"
+			],
+			"text": "A column's potential energy booked over its own process alone (Stage 426): what a reaction, a heating or a sizing at its pressure does to its heights between two of those is not",
+			"error": "Under a microjoule a step in a beaker (a millionth of a kelvin); a cell's gas has no weight in it"
 		},
 		{
 			"id": "liquid_surface_shape",
@@ -315,8 +324,8 @@
 			"touches": [
 				"phase:liquid"
 			],
-			"text": "Stirring a column (Stage 49): the mixing efficiency a constant, Linden's maximum (0.2); the stirring's work spent from the bottom up, at the interfaces alone; the potential energy it raises not in the ledger",
-			"error": "A weakly stratified column mixes faster than it would (its efficiency would be lower); the layer the stirrer stirs deepens up the column, the top's mixed last; the joules raised (under a millijoule) are not taken from the liquid's heat"
+			"text": "Stirring a column (Stage 49): the mixing efficiency a constant, Linden's maximum (0.2); the stirring's work spent from the bottom up, at the interfaces alone",
+			"error": "A weakly stratified column mixes faster than it would (its efficiency would be lower); the layer the stirrer stirs deepens up the column, the top's mixed last"
 		},
 		{
 			"id": "one_temperature_per",
