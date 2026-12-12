@@ -362,13 +362,27 @@ double Vessel::level(double cm3) const {
 	// every step and every frame) takes the same first turns at the same midpoints: their volumes are read back, and
 	// from where it turns otherwise they are computed. The same turns, the same level, to the bit (composing ksp's
 	// scene spent 5 % of its time here, a quarter once the rest was kept).
+	// (Stage 412) Several searches kept for an inside, and the last answers: test tubes of one shape asked in turn
+	// (activity series' rack: the scene, the drawn item, its light and its bubbles each ask each tube) each took up
+	// the search the tube before left, which parted from theirs within a few turns, and computed the rest again. A
+	// search is taken up where it goes furthest with this one's turns; one that parts early is another vessel's, kept,
+	// and an empty or the longest unasked one is taken in its place. The same turns, the same level.
+	constexpr size_t SEARCHES = 8, ANSWERS = 16, SAME_FROM = 12; // (a search parted after SAME_FROM turns: the same vessel's)
+	struct Path {
+		std::vector<std::pair<double, double>> steps; // (each step's midpoint, and the volume under it)
+		uint64_t asked = 0;
+	};
 	struct Search {
 		Chain inside;
 		double floor = 0.0, height = 0.0, capacity = 0.0;
-		std::vector<std::pair<double, double>> steps; // (each step's midpoint, and the volume under it)
+		std::array<Path, SEARCHES> paths;
+		std::array<std::pair<double, double>, ANSWERS> answers{}; // (a volume and its level; volume 0: none)
+		size_t answer_next = 0;
 	};
 	thread_local std::array<Search, 32> kept;
 	thread_local size_t next = 0;
+	thread_local uint64_t clock = 0;
+	++clock;
 	Search *s = nullptr;
 	for (Search &k : kept) {
 		if (!k.inside.empty() && k.floor == floor && k.height == height && k.inside == inside) {
@@ -383,11 +397,57 @@ double Vessel::level(double cm3) const {
 		s->floor = floor;
 		s->height = height;
 		s->capacity = capacity();
-		s->steps.clear();
+		for (Path &p : s->paths) {
+			p.steps.clear();
+			p.asked = 0;
+		}
+		s->answers.fill({ 0.0, 0.0 });
+		s->answer_next = 0;
 	}
 	if (cm3 >= s->capacity) {
 		return height;
 	}
+	for (const auto &[asked, answer] : s->answers) {
+		if (asked == cm3) {
+			return answer;
+		}
+	}
+	// the search that goes furthest with this one's turns
+	const auto along = [&](const Path &p) {
+		double lo = floor, hi = height;
+		size_t i = 0;
+		for (; i < p.steps.size(); ++i) {
+			const double mid = 0.5 * (lo + hi);
+			if (p.steps[i].first != mid) {
+				break;
+			}
+			(p.steps[i].second < cm3 ? lo : hi) = mid;
+		}
+		return i;
+	};
+	Path *path = &s->paths[0];
+	size_t furthest = 0;
+	for (Path &p : s->paths) {
+		const size_t n = along(p);
+		if (n > furthest || (n == furthest && p.asked > path->asked)) {
+			path = &p;
+			furthest = n;
+		}
+	}
+	if (furthest < path->steps.size() && furthest < SAME_FROM) {
+		// another vessel's search: kept, and its first turns taken into an empty one or the longest unasked
+		Path *spare = &s->paths[0];
+		for (Path &p : s->paths) {
+			if (p.asked < spare->asked) {
+				spare = &p;
+			}
+		}
+		if (spare != path) {
+			spare->steps.assign(path->steps.begin(), path->steps.begin() + static_cast<std::ptrdiff_t>(furthest));
+			path = spare;
+		}
+	}
+	path->asked = clock;
 	// (Stage 68) the volume under each height from one table of the pieces' running sum, the same numbers as
 	// volume_below's; and once the midpoint is an end, the search stands still: that step's choice is made and every
 	// later one would make it again, so it stops there, at the same answer
@@ -397,22 +457,25 @@ double Vessel::level(double cm3) const {
 		const double mid = 0.5 * (lo + hi);
 		const bool still = mid == lo || mid == hi;
 		double v = 0.0;
-		if (i < s->steps.size() && s->steps[i].first == mid) {
-			v = s->steps[i].second;
+		if (i < path->steps.size() && path->steps[i].first == mid) {
+			v = path->steps[i].second;
 		} else {
 			if (!below) {
 				below.emplace(inside);
 			}
 			v = (*below)(mid);
-			s->steps.resize(i);
-			s->steps.emplace_back(mid, v);
+			path->steps.resize(i);
+			path->steps.emplace_back(mid, v);
 		}
 		(v < cm3 ? lo : hi) = mid;
 		if (still) {
 			break;
 		}
 	}
-	return 0.5 * (lo + hi);
+	const double answer = 0.5 * (lo + hi);
+	s->answers[s->answer_next] = { cm3, answer };
+	s->answer_next = (s->answer_next + 1) % ANSWERS;
+	return answer;
 }
 
 void Vessel::make_paths() {

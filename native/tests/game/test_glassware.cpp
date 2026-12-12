@@ -248,6 +248,31 @@ TEST_CASE("glassware: a level asked near the last one, of vessels in turn, and o
 	}
 }
 
+TEST_CASE("glassware: test tubes of one shape asked in turn, each a little more or less at every frame, and again within a frame, are each the level a thread that kept nothing finds, to the bit (Stage 412)") {
+	// (activity series' rack: the scene, the drawn item, its light and its bubbles each ask each tube; ten tubes of one
+	// shape, more than the searches kept for it, so some are taken up where another's parted)
+	constexpr int TUBES = 10;
+	std::vector<Vessel> rack;
+	for (int k = 0; k < TUBES; ++k) {
+		rack.push_back(vessel("test_tube", 18.0));
+	}
+	const double most = rack[0].capacity();
+	for (int frame = 0; frame < 20; ++frame) {
+		for (int asker = 0; asker < 3; ++asker) {
+			for (int k = 0; k < TUBES; ++k) {
+				CAPTURE(frame);
+				CAPTURE(k);
+				const double cm3 = most * (0.1 + 0.08 * k) * (1.0 + (k % 2 == 0 ? 1e-5 : -1e-5) * frame);
+				CHECK(rack[static_cast<size_t>(k)].level(cm3) == level_afresh(rack[static_cast<size_t>(k)], cm3));
+			}
+		}
+	}
+	// and one tube asked far from where every search kept went
+	for (const double share : { 1e-6, 0.5, 0.9999999 }) {
+		CHECK(rack[0].level(share * most) == level_afresh(rack[0], share * most));
+	}
+}
+
 TEST_CASE("glassware: a mouth's path for a gas is its table's, the integral of dz / A(z) from what it holds to its brim (Stage 50)") {
 	for (const lab::glass::Offer &o : lab::glass::offered()) {
 		for (const double ml : o.ml) {

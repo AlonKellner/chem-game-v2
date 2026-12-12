@@ -88,6 +88,9 @@ Lip lip_of(const glass::Vessel &vessel, int side);
 double below(const glass::Vessel &vessel, double turn, double level);
 double level_of(const glass::Vessel &vessel, double turn, double cm3);
 Cut cut(const glass::Vessel &vessel, double turn, double level);
+// (Stage 412) `walked`: every point of the level's line read, as before an upright vessel's line was read once (what the
+// tests hold that shortcut to, bit for bit)
+Cut cut(const glass::Vessel &vessel, double turn, double level, bool walked);
 
 // The angle of repose's tangent (35 degrees), and how much of a heap of powder is powder (the rest is what it
 // lies in): as the heap was drawn before (GAME_SPEC §12.3).
