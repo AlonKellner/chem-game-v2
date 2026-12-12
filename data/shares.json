@@ -2847,6 +2847,15 @@
    "runs": 0,
    "items": []
   },
+  "iodine": {
+   "unmeasured": "it has no tutorial to play",
+   "reasons": [],
+   "subjects": [],
+   "untouched": [],
+   "players": [],
+   "runs": 0,
+   "items": []
+  },
   "iodine_clock": {
    "against": "textbook",
    "reasons": [

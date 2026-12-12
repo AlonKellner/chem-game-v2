@@ -1,6 +1,7 @@
 // GAME_SPEC §11 Steam over a mouth (Stage 369): the fog on a plume's mixing line, and its field
 #include "lab/cloud.hpp"
 #include "chem/math.hpp"
+#include "chem/optics.hpp"
 #include <algorithm>
 #include <array>
 #include <cmath>
@@ -114,6 +115,11 @@ double read(const std::vector<double> &table, double s) {
 	const double f = at - static_cast<double>(i);
 	return table[i] + f * (table[i + 1] - table[i]);
 }
+
+// (Stage 382) a gas that absorbs light: a tint of the cloud's
+bool tints(int32_t species) {
+	return species >= 0 && chem::optics::kind(chem::SpeciesId{ species }) == chem::optics::Kind::Absorb;
+}
 } // namespace
 
 double Vapour::saturation_pa(double kelvin) const {
@@ -128,6 +134,11 @@ double Vapour::latent_j_mol(double kelvin) const {
 bool Source::any() const {
 	for (const Vapour &v : vapours) {
 		if (v.mol_s > 0.0 && v.x_mouth > v.x_room) {
+			return mouth_m > 0.0 && mouth_k > 0.0 && room_k > 0.0;
+		}
+	}
+	for (const Gas &g : gases) {
+		if (g.mol_s > 0.0 && g.x_mouth > g.x_room && tints(g.species)) {
 			return mouth_m > 0.0 && mouth_k > 0.0 && room_k > 0.0;
 		}
 	}
@@ -151,7 +162,7 @@ Cloud make(const Source &source, uint64_t seed) {
 		return out;
 	}
 	const Rise p = rise_of(source);
-	if (!(p.heat_w > 0.0) || p.x.empty()) {
+	if (!(p.heat_w > 0.0) || !(p.moles_s > 0.0)) {
 		return out; // (a plume that sinks: none drawn yet)
 	}
 	// the share of what rises on the axis at a height over the mouth
@@ -176,11 +187,48 @@ Cloud make(const Source &source, uint64_t seed) {
 			break;
 		}
 	}
-	if (on >= 1.0) {
-		return out; // no fog anywhere on the line: the mixture never passes saturation
+	// (Stage 382) its tint: what each mol/L cm of the mixture takes from the light at 1 nm, its tinted gases' excess over
+	// the room's each at its molar absorptivity (decadic, so ln 10); and the mixture's moles a litre along the line, its
+	// column through the plume's Gaussian width as the fog's is (no fog's edge: the whole width)
+	double absorb_most = 0.0;
+	std::vector<double> absorb;
+	if (!p.tinted.empty()) {
+		absorb.assign(chem::optics::COUNT, 0.0);
+		for (const auto &[species, excess] : p.tinted) {
+			const chem::optics::Spectrum &e = chem::optics::spectrum(chem::SpeciesId{ species });
+			for (size_t i = 0; i < absorb.size(); ++i) {
+				absorb[i] += e[i] * 2.302585092994046 * excess;
+			}
+		}
+		for (const double a : absorb) {
+			absorb_most = std::max(absorb_most, a);
+		}
+	}
+	const bool fog = on < 1.0; // (else the mixture never passes saturation on the line)
+	if (!fog && !(absorb_most > 0.0)) {
+		return out;
+	}
+	std::vector<double> gas_column(COLUMN + 1, 0.0); // mol/L of the mixture times its width's share, by s0
+	if (absorb_most > 0.0) {
+		std::vector<double> litre(LINE + 1);
+		for (int k = 0; k <= LINE; ++k) {
+			const double s = static_cast<double>(k) / LINE;
+			litre[static_cast<size_t>(k)] = s * source.pressure_pa / (R * line_kelvin(source, p, s)) * 1e-3;
+		}
+		for (int k = 1; k <= COLUMN; ++k) {
+			const double s0 = static_cast<double>(k) / COLUMN;
+			constexpr int N = 96;
+			constexpr double REACH = 3.5; // (exp(-u^2) under 5e-6 past it)
+			double sum = 0.0;
+			for (int j = 0; j < N; ++j) {
+				const double u = (static_cast<double>(j) + 0.5) / N * REACH;
+				sum += read(litre, s0 * pm::exp(-u * u));
+			}
+			gas_column[static_cast<size_t>(k)] = 2.0 * sum * REACH / N;
+		}
 	}
 	std::vector<double> column(COLUMN + 1, 0.0);
-	for (int k = 1; k <= COLUMN; ++k) {
+	for (int k = 1; k <= COLUMN && fog; ++k) {
 		const double s0 = static_cast<double>(k) / COLUMN;
 		if (s0 <= on) {
 			continue;
@@ -209,7 +257,11 @@ Cloud make(const Source &source, uint64_t seed) {
 	norm = 1.0 / std::sqrt(norm);
 	// its box: as high and as wide as a line of sight through it, at its puffs' most, is deeper than SEEN
 	const double most = 1.0 + INTENSITY * norm * peak;
-	const auto deepest = [&](double z, double xi) { return p.radius_at(z) * read(column, std::min(axis(z) * most, 1.0) * pm::exp(-xi * xi)); };
+	// (a line of sight's optical depth: its fog's, or its tint's at its most, the larger)
+	const auto deepest = [&](double z, double xi) {
+		const double s0 = std::min(axis(z) * most, 1.0) * pm::exp(-xi * xi);
+		return p.radius_at(z) * std::max(read(column, s0), absorb_most * 100.0 * read(gas_column, s0));
+	};
 	constexpr int HEIGHTS = 256, ACROSS = 64;
 	// (each edge found on a scan, then to where it crosses by halving: an edge at a scan's step moved the box, and every
 	// row of its grid with it, in jumps as what is sent changed smoothly; R-LIQ-8)
@@ -230,6 +282,7 @@ Cloud make(const Source &source, uint64_t seed) {
 		return out;
 	}
 	double half = 0.0;
+	std::array<double, ACROSS + 1> need{}; // each height's half width
 	for (int k = 0; k <= ACROSS; ++k) {
 		const double z = height * k / ACROSS;
 		for (int j = ACROSS; j >= 0; --j) {
@@ -240,12 +293,24 @@ Cloud make(const Source &source, uint64_t seed) {
 					const double mid = 0.5 * (lo + hi);
 					(deepest(z, mid) > SEEN ? lo : hi) = mid;
 				}
-				half = std::max(half, p.radius_at(z) * (lo + 2.0 * SWAY));
+				need[static_cast<size_t>(k)] = p.radius_at(z) * (lo + 2.0 * SWAY) * 1.05;
+				half = std::max(half, need[static_cast<size_t>(k)]);
 				break;
 			}
 		}
 	}
-	half = std::max(half * 1.05, source.mouth_m);
+	half = std::max(half, source.mouth_m);
+	// (Stage 382) a tint's rows the wider the higher: the narrowest foot whose straight widening holds every height's
+	double foot = 1.0;
+	if (!fog) {
+		foot = std::max(source.mouth_m / half, 0.02);
+		for (int k = 0; k < ACROSS; ++k) {
+			const double h = static_cast<double>(k) / ACROSS;
+			foot = std::max(foot, (need[static_cast<size_t>(k)] / half - h) / (1.0 - h));
+		}
+		foot = std::min(foot, 1.0);
+	}
+	out.foot = foot;
 	out.field.half_width_m = half;
 	out.field.height_m = height;
 	out.hz = flame_field::puff_hz(2.0 * source.mouth_m);
@@ -287,15 +352,17 @@ Cloud make(const Source &source, uint64_t seed) {
 			}
 			sway[static_cast<size_t>(k)] = SWAY * b * intensity / INTENSITY * pm::sin(theta + sway_phase);
 		}
+		const double row_half = half * (foot + (1.0 - foot) * z / height);
 		for (int i = 0; i < flame_field::GRID_X; ++i) {
-			const double x = ((static_cast<double>(i) + 0.5) / flame_field::GRID_X * 2.0 - 1.0) * half;
+			const double x = ((static_cast<double>(i) + 0.5) / flame_field::GRID_X * 2.0 - 1.0) * row_half;
 			const double xi = x / b;
 			std::array<double, flame_field::HARMONICS> slant_c{}, slant_s{};
 			for (int n = 0; n < flame_field::HARMONICS; ++n) {
 				slant_c[static_cast<size_t>(n)] = pm::cos(slant[static_cast<size_t>(n)] * xi);
 				slant_s[static_cast<size_t>(n)] = pm::sin(slant[static_cast<size_t>(n)] * xi);
 			}
-			std::array<double, PHASES> tau{};
+			// the fog's optical depth (INNER) and the tint's mixture's column, mol/L cm (MANTLE), at each phase
+			std::array<double, PHASES> tau{}, tau_gas{};
 			for (int k = 0; k < PHASES; ++k) {
 				double puff = 0.0;
 				for (size_t n = 0; n < static_cast<size_t>(flame_field::HARMONICS); ++n) {
@@ -304,31 +371,49 @@ Cloud make(const Source &source, uint64_t seed) {
 				const double off = (x - sway[static_cast<size_t>(k)]) / b;
 				const double s0 = std::clamp(s_axis * std::max(1.0 + intensity * norm * puff, 0.0) * pm::exp(-off * off), 0.0, 1.0);
 				tau[static_cast<size_t>(k)] = b * read(column, s0);
+				tau_gas[static_cast<size_t>(k)] = b * 100.0 * read(gas_column, s0);
 			}
-			const size_t at = static_cast<size_t>((j * flame_field::GRID_X + i) * flame_field::CHANNELS + flame_field::INNER);
-			double mean = 0.0;
-			for (const double t : tau) {
-				mean += t;
-			}
-			out.field.grid[at] = static_cast<float>(mean / PHASES);
-			double drawn_most = mean / PHASES; // (the mean and each harmonic as drawn, at their most)
-			for (int n = 0; n < flame_field::HARMONICS; ++n) {
-				double c = 0.0, s = 0.0;
-				for (size_t k = 0; k < static_cast<size_t>(PHASES); ++k) {
-					c += tau[k] * dft_c[static_cast<size_t>(n)][k];
-					s += tau[k] * dft_s[static_cast<size_t>(n)][k];
+			// (each channel's mean and harmonics; the mean and each harmonic as drawn at their most, as an optical depth)
+			const auto put = [&](const std::array<double, PHASES> &each, int channel, double depth) {
+				const size_t at = static_cast<size_t>((j * flame_field::GRID_X + i) * flame_field::CHANNELS + channel);
+				double mean = 0.0;
+				for (const double t : each) {
+					mean += t;
 				}
-				out.field.wave[static_cast<size_t>(2 * n)][at] = static_cast<float>(held[static_cast<size_t>(n)] * 2.0 * c / PHASES);
-				out.field.wave[static_cast<size_t>(2 * n + 1)][at] = static_cast<float>(held[static_cast<size_t>(n)] * 2.0 * s / PHASES);
-				drawn_most += held[static_cast<size_t>(n)] * 2.0 * std::sqrt(c * c + s * s) / PHASES;
+				out.field.grid[at] = static_cast<float>(mean / PHASES);
+				double drawn_most = mean / PHASES;
+				for (int n = 0; n < flame_field::HARMONICS; ++n) {
+					double c = 0.0, s = 0.0;
+					for (size_t k = 0; k < static_cast<size_t>(PHASES); ++k) {
+						c += each[k] * dft_c[static_cast<size_t>(n)][k];
+						s += each[k] * dft_s[static_cast<size_t>(n)][k];
+					}
+					out.field.wave[static_cast<size_t>(2 * n)][at] = static_cast<float>(held[static_cast<size_t>(n)] * 2.0 * c / PHASES);
+					out.field.wave[static_cast<size_t>(2 * n + 1)][at] = static_cast<float>(held[static_cast<size_t>(n)] * 2.0 * s / PHASES);
+					drawn_most += held[static_cast<size_t>(n)] * 2.0 * std::sqrt(c * c + s * s) / PHASES;
+				}
+				deepest_drawn = std::max(deepest_drawn, drawn_most * depth);
+			};
+			if (fog) {
+				put(tau, flame_field::INNER, 1.0);
 			}
-			deepest_drawn = std::max(deepest_drawn, drawn_most);
+			if (absorb_most > 0.0) {
+				put(tau_gas, flame_field::MANTLE, absorb_most);
+			}
 		}
 	}
 	// (a box its puffs' most reach, its grid at no phase deeper than SEEN: its puffs faded near the mouth, or a row's
 	// sampling past a thin band; the pass and the flat outline would draw nothing in it) none
 	if (!(deepest_drawn > SEEN)) {
 		return Cloud{};
+	}
+	out.fog = fog;
+	if (absorb_most > 0.0) {
+		out.absorb_most = absorb_most;
+		out.absorb.resize(absorb.size());
+		for (size_t i = 0; i < absorb.size(); ++i) {
+			out.absorb[i] = static_cast<float>(absorb[i] / absorb_most);
+		}
 	}
 	return out;
 }
@@ -344,6 +429,13 @@ Rise rise_of(const Source &source) {
 			sent += std::max(v.mol_s, 0.0);
 			excess += v.x_mouth - v.x_room;
 			water_sent += v.water ? std::max(v.mol_s, 0.0) : 0.0;
+		}
+	}
+	// (Stage 382) and the gases that tint it, sent the same way
+	for (const Source::Gas &g : source.gases) {
+		if (g.x_mouth > g.x_room && tints(g.species)) {
+			sent += std::max(g.mol_s, 0.0);
+			excess += g.x_mouth - g.x_room;
 		}
 	}
 	const double mouth = excess > 0.0 ? sent / excess : 0.0;
@@ -365,6 +457,19 @@ Rise rise_of(const Source &source) {
 	const double own = source.sensible_w + source.light_kg_s * source.air_cp * source.room_k;
 	const double measured = STEAM_BETA * water_sent * WATER_KG_MOL * source.air_cp * source.room_k;
 	r.heat_w = std::max(source.heater_w, 0.0) + std::max(own, measured);
+	// (Stage 382) each gas that tints it, its fraction over the room's; a gas heavier than the room's air (iodine's) by
+	// the square of its plume's net buoyancy over its gross, so that near the balance, where a plume would rise as much
+	// as it sank (a sinking one is not drawn yet), its tint fades to nothing, flat there, rather than vanish at once (a
+	// plume barely rising is its mouth's gas a long way up: by the share alone its tint came in some 0.06 a step of a
+	// four-hundredth of its temperatures; design, TDD_382 §4)
+	const double heavy = std::max(-source.light_kg_s, 0.0) * source.air_cp * source.room_k;
+	const double net = r.heat_w > 0.0 ? r.heat_w / (r.heat_w + heavy) : 0.0, rising = net * net;
+	for (const Source::Gas &g : source.gases) {
+		const double over = mouth * g.x_mouth / r.moles_s - g.x_room; // (the heater's gas brings none)
+		if (g.x_mouth > g.x_room && over > 0.0 && rising > 0.0 && tints(g.species)) {
+			r.tinted.emplace_back(g.species, over * rising);
+		}
+	}
 	r.plume = plume::Plume{ r.heat_w, source.room_k, source.pressure_pa };
 	r.origin_m = r.heat_w > 0.0 ? plume::zeta_for_radius(r.plume, source.mouth_m) : 0.0;
 	return r;
@@ -417,6 +522,11 @@ Source rounded(const Source &source) {
 		v.x_mouth = share(v.x_mouth, FRACTION_STEP);
 		v.x_room = share(v.x_room, FRACTION_STEP);
 	}
+	for (Source::Gas &g : out.gases) {
+		g.mol_s = share(g.mol_s, FLOW_STEP);
+		g.x_mouth = share(g.x_mouth, FRACTION_STEP);
+		g.x_room = share(g.x_room, FRACTION_STEP);
+	}
 	return out;
 }
 
@@ -435,6 +545,13 @@ uint64_t key(const Source &src) {
 	for (const Vapour &v : src.vapours) {
 		for (const double x : { v.mol_s, v.x_mouth, v.x_room, v.dh, v.ds, v.dcp, v.molar_kg, v.liquid_kg_m3, v.water ? 1.0 : 0.0 }) {
 			mix(x);
+		}
+	}
+	for (const Source::Gas &g : src.gases) { // (Stage 382: those that tint it)
+		if (tints(g.species)) {
+			for (const double x : { static_cast<double>(g.species), g.mol_s, g.x_mouth, g.x_room }) {
+				mix(x);
+			}
 		}
 	}
 	return h | 1u; // (never nought: nought is none)

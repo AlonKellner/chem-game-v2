@@ -148,8 +148,11 @@ inline constexpr int LWIR_ROW = 301;
 // signature of them (what a pixel's history follows, in place of the body's one temperature).
 // And (Stage 78) its liquid's k, the imaginary part of its index (LIQUID_K_ROW: a metal's; nought for a clear liquid):
 // a ray that comes to a liquid with k is turned back by its complex Fresnel reflectance and never goes in.
-inline constexpr int ROWS_PER_SET = 10;
-inline constexpr int LIQUID_ROW = 0, SOLID_ROW = 1, WALL_ROW = 2, LIQUID_INDEX_ROW = 3, WALL_INDEX_ROW = 4, GLOW_ROW = 5, BUBBLE_ROW = 6, BANDS_ROW = 7, LIQUID_K_ROW = 8, TEMPS_ROW = 9;
+// And (Stage 382, GAME_SPEC §12 A gas's colour) what the gas over its contents takes from the light, 1/cm (GAS_ROW: its
+// cell's gases' Σ ε c ln 10, c the gas's moles over its volume; nought for a clear gas), crossed along a layer's
+// `gas_cm`. (The temperatures' row stays the last: a body's colour tag is made of the rows before it.)
+inline constexpr int ROWS_PER_SET = 11;
+inline constexpr int LIQUID_ROW = 0, SOLID_ROW = 1, WALL_ROW = 2, LIQUID_INDEX_ROW = 3, WALL_INDEX_ROW = 4, GLOW_ROW = 5, BUBBLE_ROW = 6, BANDS_ROW = 7, LIQUID_K_ROW = 8, GAS_ROW = 9, TEMPS_ROW = 10;
 inline constexpr int TEMPS_CONTENTS = 49, TEMPS_HOTTEST = 399, MAX_RINGS = 24;
 inline constexpr int MAX_BANDS = 133; // (1 + 3 a band in a row of 401)
 // narrow lines of the liquids: centre (nm), full width at half maximum (nm), optical depth per centimetre at the peak, unused
@@ -190,7 +193,7 @@ inline constexpr int PRINT_BUCKETS = 256; // (Stage 345) a print's buckets along
 // corrections over a few frames, none of them long.
 inline constexpr double RAY_POINTS = 300000.0;
 // A pixel's kept beams (Stage 33): the vec4s of one pixel's record (the per-pixel source says what they hold).
-inline constexpr int KEPT_VECS = 64; // (Stage 109: 26 and the beam's mirror; Stage 169: its later branches as geometry, 12 more; Stage 201: the wall under it, 17 more; Stage 281: the body its later branch met next, 5 more)
+inline constexpr int KEPT_VECS = 66; // (Stage 109: 26 and the beam's mirror; Stage 169: its later branches as geometry, 12 more; Stage 201: the wall under it, 17 more; Stage 281: the body its later branch met next, 5 more; Stage 382: the gas its rays crossed, 2 more)
 // The images things emit by (GAME_SPEC §12.1: image weights; Stage 42, the spectral viewer's screen), in vec4s
 // of their own buffer, one image after another: its head (its pixels across and down, how much of its third of
 // a pixel each subpixel fills across, how much of the pixel it fills down) and (where its channels' spectra
@@ -461,6 +464,12 @@ struct OpticsBody {
 	// scatterer's of data/optics/media.json, its set's colour) and glows with nothing
 	bool field_cloud = false;
 	const char *scatter = nullptr;
+	// (Stage 382, GAME_SPEC §11 A coloured gas) a cloud whose gas absorbs: its column times field_scale the optical depth
+	// at its most, and what it takes at each nm as a share of that (lab::cloud::Cloud::absorb), its set's GAS_ROW; null:
+	// a fog's
+	const std::vector<float> *field_absorb = nullptr;
+	// (Stage 382) a cloud's rows the wider the higher (lab::cloud::Cloud::foot): its bottom row's share of its width
+	double field_foot = 1.0;
 	// (Stage 319, GAME_SPEC §12.5 Heat shimmer; Stage 380: any body's) what its shimmer is drawn by, a source's block as
 	// lab/shimmer.hpp's Shape::slots gives it (the header's SOURCE_BASE: S_PLUME, S_MORE, S_WHERE's y to w, S_SIDE's y and
 	// z; all 0: none): on a flame's first body, or a vessel's

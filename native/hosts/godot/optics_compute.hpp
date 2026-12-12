@@ -149,6 +149,7 @@ private:
 	godot::RID relay_; // the sensor displays' pixels' records (Stage 46)
 	int64_t relay_capacity_ = 0, relay_pool_ = -1;
 	std::vector<int32_t> kept_base_;
+	int64_t unkept_ = 0, unkept_sent_ = 0; // (Stage 382) the pixels with no record in the pool, and the count the pass has
 	// a pass's groups of pixels, across and down: pixels of a group wait for the one with most to do
 	static constexpr int GROUP_X = 2, GROUP_Y = 32;
 	std::vector<float> rectangles_; // where pixels are read by their own rays: left, top, right, bottom
