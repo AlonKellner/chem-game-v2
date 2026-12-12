@@ -71,8 +71,10 @@ in its solid's surface `<solid>_deposit` (`data/optics/media.json`: `iodine_depo
 - **Each stroke its own width**: a print's strokes were one width (the widest's). A crystal that came at a ring's
   width would come as a dot (0.6 px at 40 px/cm). The print's block takes a count under nought: each stroke's half
   in a second vec4 after its ends (`optics_pixel.glsl` `print_first`/`print_from`, `OpticsPrint::own`). A print as
-  before reads as before: the same bits in double; in single precision 32 pixels of two plays moved, the worst 1.59
-  on the eye metric, none visible (`make pass-ab BASE=main`). The source grew 3 lines, its written-out step 0.1 %
+  before reads as before: every play's every mark the same bits in double (`make pass-ab BASE=main`); in single
+  precision 30 pixels of the bench's and the tubes' plays moved from their infrared and whole marks on, the worst
+  1.59 on the eye metric, none visible, and the bench's moves as much against this tree's own source (`BASE=HEAD`:
+  12 pixels, 1.26): that build's own noise at that mark, not this change. The source grew 3 lines, its written-out step 0.1 %
   (`tools/shader_budget.json`).
 - **Held**: a coat grown in 1000 steps moves no crystal by more than 0.003 cm a step, and one comes no larger; on every
   glassware vessel wholly coated inside and out, fewer than 80 strokes begin within the longest's reach of a place
