@@ -411,6 +411,15 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 		}
 	}
 	const std::vector<OpticsBody> &bodies = spread;
+	// (Stage 422) whether anything reads the long-wave rows: a band past 7000 nm is read in the debug infrared view and at
+	// a sensor's display (a thermal camera's), nowhere else. Where neither is in the scene, a body's signature and its
+	// light's tag leave its long-wave rows out: they drift with what a liquid holds and how warm it is (ammine's flasks at
+	// every step, by a ten-thousandth), and every pixel that looked through it started again and was traced again for a
+	// change it could not show. With either in, they are in, as before.
+	bool long_wave_seen = room.range != 0;
+	for (const OpticsBody &b : bodies) {
+		long_wave_seen = long_wave_seen || (b.shape == OpticsBody::Sensor && b.relay != nullptr);
+	}
 	std::vector<float> t(static_cast<size_t>(SIZE_VECS) * 4, 0.0f), rows, lines(static_cast<size_t>(MAX_LINES) * 4, 0.0f);
 	std::vector<float> lwir; // each set's long-wave rows (Stage 46), appended to `rows` at the end
 	const LwirMedia &media = lwir_media();
@@ -828,7 +837,9 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 			put(at + SET, 0, found->second);
 			put(at + IDS, 0, tag(body.id != 0 ? body.id : fnv(made.data(), made.size())));
 			uint64_t h_sig = fnv(&rows[static_cast<size_t>(found->second * ROWS_PER_SET * ROW)], ROWS_PER_SET * ROW * sizeof(float));
-			h_sig = fnv(&lwir[static_cast<size_t>(found->second * ROWS_PER_SET * LWIR_ROW)], ROWS_PER_SET * LWIR_ROW * sizeof(float), h_sig);
+			if (long_wave_seen) { // (Stage 422)
+				h_sig = fnv(&lwir[static_cast<size_t>(found->second * ROWS_PER_SET * LWIR_ROW)], ROWS_PER_SET * LWIR_ROW * sizeof(float), h_sig);
+			}
 			h_sig = fnv(&t[static_cast<size_t>(at) * 4], 3 * 4 * sizeof(float), h_sig);
 			h_sig = fnv(&wall_key, sizeof wall_key, h_sig);
 			if (screen) {
@@ -1585,10 +1596,14 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 		// which body this is, and a signature of what it holds and sees: a pixel's history follows them (GAME_SPEC §12.2)
 		put(at + IDS, 0, body.named != nullptr ? tag(fnv(body.named, std::strlen(body.named))) : tag(fnv(v.id.data(), v.id.size()))); // (Stage 61: its own name, a supply's box)
 		uint64_t h = fnv(liquid, (ROWS_PER_SET - 1) * ROW * sizeof(float)); // (its temperatures not: its key follows them where they show, Stage 53)
-		h = fnv(lw, ROWS_PER_SET * LWIR_ROW * sizeof(float), h);
+		if (long_wave_seen) { // (Stage 422)
+			h = fnv(lw, ROWS_PER_SET * LWIR_ROW * sizeof(float), h);
+		}
 		for (const int other : right_sets) { // (Stage 112) a split vessel's right's table, and each band's own rows
 			h = fnv(&rows[static_cast<size_t>(other * ROWS_PER_SET * ROW)], (ROWS_PER_SET - 1) * ROW * sizeof(float), h);
-			h = fnv(&lwir[static_cast<size_t>(other * ROWS_PER_SET * LWIR_ROW)], ROWS_PER_SET * LWIR_ROW * sizeof(float), h);
+			if (long_wave_seen) { // (Stage 422)
+				h = fnv(&lwir[static_cast<size_t>(other * ROWS_PER_SET * LWIR_ROW)], ROWS_PER_SET * LWIR_ROW * sizeof(float), h);
+			}
 		}
 		h = fnv(&t[static_cast<size_t>(at + REFRACT) * 4], 4 * sizeof(float), h);
 		h = fnv(&wall_key, sizeof wall_key, h); // what it sees behind it
@@ -2174,7 +2189,7 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 			if ((its + 1) * static_cast<size_t>(ROWS_PER_SET * ROW) <= rows.size()) {
 				h = fnv(&rows[its * ROWS_PER_SET * ROW], static_cast<size_t>((warm ? ROWS_PER_SET : TEMPS_ROW) * ROW) * sizeof(float), h);
 			}
-			if ((its + 1) * static_cast<size_t>(ROWS_PER_SET * LWIR_ROW) <= lwir.size()) {
+			if (long_wave_seen && (its + 1) * static_cast<size_t>(ROWS_PER_SET * LWIR_ROW) <= lwir.size()) { // (Stage 422: where it is read)
 				h = fnv(&lwir[its * ROWS_PER_SET * LWIR_ROW], static_cast<size_t>(ROWS_PER_SET * LWIR_ROW) * sizeof(float), h);
 			}
 		};
