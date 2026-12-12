@@ -565,6 +565,17 @@ struct Fell {
 	int64_t weight = 0;
 };
 
+// (Stage 426, GAME_SPEC §6 Its weight) What a column's process moved, by its potential energy: as the process began
+// (`before`, J) and as it ended (`after`), the quanta gravity gave for the difference (`weight`: negative, what it
+// took), and each cell's share of it (`cells`, `shares`: they add to `weight`, each the way it goes).
+struct Weighed {
+	CellId top;
+	double before = 0.0, after = 0.0;
+	int64_t weight = 0;
+	std::vector<CellId> cells;
+	std::vector<int64_t> shares;
+};
+
 // One step as the invariants see it (chem/invariants.hpp).
 struct StepTrace {
 	uint64_t step = 0;
@@ -593,6 +604,7 @@ struct StepTrace {
 	std::vector<Tube> tubes; // (Stage 95) the world's tubes during the step, for V4
 	std::vector<Slid> slid; // (Stage 95) set by the simulation: every interface's move this step, for F1 and Z1
 	std::vector<Fell> fell; // (Stage 98) and what fell through a lighter slug, for Z1
+	std::vector<Weighed> weighed; // (Stage 426) and each column's weight, for Z1
 	std::vector<Pumped> pumped; // (Stage 101) and what each pump moved, for U1
 	std::vector<Conducted> conducted; // (Stage 110) and each circuit as it was solved, for J1 to J4
 };
@@ -949,6 +961,9 @@ public:
 	// (Stage 94) gravity's reservoir (none: an invalid id) and its edge to a cell (none: an invalid id)
 	CellId gravity_cell() const;
 	EdgeId gravity_edge(CellId cell) const;
+	// (Stage 426, GAME_SPEC §6 Its weight) gravity's edge to every column's top and layer (its reservoir made with the
+	// first), between steps; nothing where the topology is as it was when they last were
+	void weigh_columns();
 	// (Stage 100) the surface's reservoir and its edge to a tube's cell, as gravity's
 	CellId surface_cell() const;
 	EdgeId surface_edge(CellId cell) const;
@@ -1079,6 +1094,8 @@ private:
 	uint64_t step_ = 0;
 	int64_t ticks_ = 0;
 	uint64_t topology_version_ = 0;
+	uint64_t weighed_version_ = UINT64_MAX; // (Stage 426) the topology its columns were last weighed at
+	bool between_ = false; // (Stage 426) weighing its columns between steps: gravity's reservoir may be made
 	CellId spill_;
 };
 
