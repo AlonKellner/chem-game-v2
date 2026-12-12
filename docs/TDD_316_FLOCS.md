@@ -366,7 +366,41 @@ and the next none: a drop landing as it settled.
 precision lost 6e-8 of 1/tau in each (4e-5 of the half at 1e-3 on the CPU's float, more on a GPU's log). Below a haze
 of 0.39 (tau 0.49) it is now its series to tau^5 (1e-8); above it, the exact form, well conditioned.
 
+### The third look (2026-12-12): a cone that jumped, a clock that flickered
+
+The user: the solids' cone changes abruptly (a size, or gone), and "keeping 1/112x" flickers at any speed.
+
+- **The cone.** The kernel's layers change smoothly; the view's split of them into what lies (the cone) and what is
+  held (the haze) did not: whole layers from the floor up, the lowest one lying where its grains fell through it within
+  a second at its own share. Its share rising, hindered settling slowed them and it stopped lying; the lowest layer
+  held up to 17 % of the solids. Played frame by frame on the precipitate bench (10 mL of the base), what was held
+  stepped 0.53 → 0.62 in a quarter second at 78 s, and 1.00 → 0.82 at 59 s.
+  Now (`cloud_of`) what lies is what is under the height at which the column's share first falls under the bed's
+  (the flocs' network: their gel point), each layer's share read at its middle and between middles linearly, the line
+  through the lowest two carried to the floor (and the highest two to the top); within a layer, its own solids by the
+  part of it under that height. It is continuous in the layers' shares and in the bed's (which falls as the flocs
+  grow), and a layer parted or merged moves it little. Two rules tried first failed: the excess over the layer above
+  (a layer parted into two alike halves had none: the cone lost 8 % at 47 s), and a part linear in the share from
+  three quarters of the bed's (the vortex's cloud stands at 84-91 % of its gel point: most of it lay).
+  Played again: the cone grows by at most 2.5 % of the solids a quarter second (while the flocs run away, 57-65 s:
+  the bed's share falls 25-fold), and what is held rises only where a bed consolidates (its top's share falls under the
+  bed's again): 2 % over 7 s on the precipitate bench, 0.02 % in the vortex's; test_vortex's "held never rises" allows
+  a thousandth a second.
+- **The clock.** A frame runs whole steps, each a frame's span at the speed at most (D1), in a 3 ms budget. The
+  precipitate bench's step costs 1.6-2.5 ms here against main's 0.5 (its 10-18 layers' cells: per step, check 0.6-0.75
+  ms, stratify 0.25-0.35, react 0.25-0.35, equilibria 0.2-0.27; the Pitzer excess the hottest, each layer's
+  composition its own). One step fits a frame; a frame longer than 1/60 s loses its rest: "keeping 1/112x" is a frame
+  of 18.7 ms. The user's choice (2026-12-12): a speed stage after this one. Asked why settling needs 18 cells where a
+  gradient across two would do, the user chose (2026-12-12) that stage to replace the layer cells with Kynch's zones:
+  one liquid cell (its liquid is alike from top to floor; only its solids' heights differ), clear over a cloud at its
+  own share over a bed, their fronts' heights saved and moved at Kynch's speeds by the law of the step (the cloud's top
+  at its hindered fall, the bed's top by the flux's jump), the haze by height and the cone read from them.
+
 ## Open
+
+- **A column's layers cost a cell each** (the third look): the precipitate bench's step 3-4x main's, so a frame fits
+  one and the clock flickers under a slow frame. The stage after this one, by the user's choice: one liquid cell with
+  Kynch's zones in place of the layer cells.
 
 - **One floc size.** Real flocs span sizes, and a settling cloud has a blurred top and a range of fronts (Kynch's);
   here the column's profile has them, but every layer's flocs are the vessel's one size. A population of sizes would

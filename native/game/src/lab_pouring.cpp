@@ -341,18 +341,63 @@ auto Lab::Impl::cloud_of(const Item &x, const std::array<double, chem::SETTLING_
 		bulk = lies / k.packing;
 		lying = lies > 0.0 ? 1 : 0;
 	}
-	for (size_t i = lying; i < layers.size() && !stirred_one; ++i) {
-		const Layer &l = layers[i];
-		const double phi = l.solid / (l.liquid + l.solid);
-		// (through it within a second; one layer, through its column's finest: grains its column does not part for)
-		const double through = layers.size() < 2 ? std::min(l.liquid + l.solid, volume / chem::SETTLING_RESOLVED) : l.liquid + l.solid;
-		const bool falls = lying == 0 && l.solid > 0.0 && (law == nullptr || !(area > 0.0) || chem::settling_speed(*law, phi) * chem::SETTLING_HELD_S >= through / area);
-		if (!(l.solid > 0.0) || (phi < bed && !falls)) {
-			break;
+	// what lies: what is under the height at which its column's share, from the floor up, first falls under the bed's
+	// share, each layer's share read at its middle and between them linearly (Kynch's: the bed is where its flocs fill
+	// their network; within a layer, its own solids by the part of it under that height): so the bed grows as its column
+	// fills and as its flocs grow (their bed's share falls), and holds as its layers part and merge
+	std::vector<double> rests(layers.size(), 0.0);
+	if (stirred_one) {
+		rests[0] = lies;
+	} else if (layers.size() < 2) {
+		// (one layer: grains its column does not part for lie where they fall through its finest within a second, or
+		// all of them where it has no law)
+		const Layer &l = layers[0];
+		const double whole = l.liquid + l.solid, phi = l.solid / whole;
+		const bool falls = law == nullptr || !(area > 0.0) || chem::settling_speed(*law, phi) * chem::SETTLING_HELD_S >= std::min(whole, volume / chem::SETTLING_RESOLVED) / area;
+		if (l.solid > 0.0 && (phi >= bed || falls)) {
+			lying = 1;
+			lies = rests[0] = l.solid;
+			bulk = phi >= bed ? whole : l.solid / k.packing;
 		}
-		++lying;
-		lies += l.solid;
-		bulk += falls && phi < bed ? l.solid / k.packing : l.liquid + l.solid;
+	} else {
+		const auto share_of = [&](size_t i) { return layers[i].solid / (layers[i].liquid + layers[i].solid); };
+		const auto middle_of = [&](size_t i) {
+			double below = 0.0;
+			for (size_t j = 0; j < i; ++j) {
+				below += layers[j].liquid + layers[j].solid;
+			}
+			return below + 0.5 * (layers[i].liquid + layers[i].solid);
+		};
+		// (under its lowest layer's middle and over its highest's, the line through the two nearest: at its floor and its
+		// top, the share they lean to)
+		const size_t n = layers.size();
+		const double floor_share = share_of(0) + (share_of(0) - share_of(1)) * middle_of(0) / (middle_of(1) - middle_of(0));
+		double height = -1.0;
+		if (share_of(0) < bed) {
+			height = floor_share > bed ? middle_of(0) * (floor_share - bed) / (floor_share - share_of(0)) : 0.0;
+		} else {
+			for (size_t i = 1; i < n && height < 0.0; ++i) {
+				if (share_of(i) < bed) {
+					height = middle_of(i - 1) + (middle_of(i) - middle_of(i - 1)) * (share_of(i - 1) - bed) / (share_of(i - 1) - share_of(i));
+				}
+			}
+			if (height < 0.0) {
+				const double slope = (share_of(n - 1) - share_of(n - 2)) / (middle_of(n - 1) - middle_of(n - 2));
+				height = slope < 0.0 ? std::min(middle_of(n - 1) + (bed - share_of(n - 1)) / slope, volume) : volume;
+			}
+		}
+		if (height > 0.0) {
+			double below = 0.0;
+			for (size_t i = 0; i < layers.size(); ++i) {
+				const double whole = layers[i].liquid + layers[i].solid;
+				const double part = std::clamp((height - below) / whole, 0.0, 1.0);
+				rests[i] = layers[i].solid * part;
+				lies += rests[i];
+				lying += part >= 1.0 ? 1 : 0;
+				below += whole;
+			}
+			bulk = std::min(height, volume);
+		}
 	}
 	// (under a millionth of them: the last of a haze, nothing to see)
 	const double held = solids - lies > 1e-6 * solids ? solids - lies : 0.0;
@@ -364,8 +409,10 @@ auto Lab::Impl::cloud_of(const Item &x, const std::array<double, chem::SETTLING_
 	double under = 0.0, cloud_liquid = 0.0;
 	for (size_t i = 0; i < layers.size(); ++i) {
 		under += layers[i].liquid + layers[i].solid;
-		out.by_height.emplace_back(under / volume, i >= lying ? layers[i].solid / (layers[i].liquid + layers[i].solid) / (held / volume) : 0.0);
-		cloud_liquid += i >= lying || stirred_one ? layers[i].liquid : 0.0;
+		const double whole = layers[i].liquid + layers[i].solid;
+		out.by_height.emplace_back(under / volume, stirred_one || i >= lying ? (layers[i].solid - (stirred_one ? 0.0 : rests[i])) / whole / (held / volume) : 0.0);
+		// (a layer the bed rests in part of: the liquid over it, the bed's own its pores')
+		cloud_liquid += stirred_one ? layers[i].liquid : i >= lying ? std::max(layers[i].liquid - (rests[i] > 0.0 ? rests[i] / bed - rests[i] : 0.0), 0.0) : 0.0;
 	}
 	if (layers.size() < 2) {
 		out.by_height.clear(); // (one layer: mixed through)
