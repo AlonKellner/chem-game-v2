@@ -337,6 +337,18 @@ The demo's session moved within resolution (`chem_tool bench data/sessions/demo.
 the most by 0.918 of one): its beaker's and flask's water by 0.009 g (0.918 of a balance's 0.01 g), the flask's conductivity by 0.064 of one, the
 pentahydrate left by 0.027 of one. Re-recorded (`make sessions`); the pressure session is as it was.
 
+### The GPU's picture (9d, 2026-12-12)
+
+`make screenshots` (O4: the GPU's settled picture against the truth) on this branch and on main at 73e28e6b, the same
+Mac: each shot's largest difference and visible pixels are main's to within one or two (both fail O4 at the demo's
+flask: 3_pour_panel 4 visible, 4_infrared 6-7, 14_held 5; its frames themselves part between double and single
+precision there, main's own, not this stage's). One run's 4_infrared had 126 visible at the receiving beaker's floor
+and the next none: a drop landing as it settled.
+
+`haze_back` read the exact form `1/tau - u/(1 - u)` from a haze of 1e-3: two terms near 1/tau, a half apart, so single
+precision lost 6e-8 of 1/tau in each (4e-5 of the half at 1e-3 on the CPU's float, more on a GPU's log). Below a haze
+of 0.39 (tau 0.49) it is now its series to tau^5 (1e-8); above it, the exact form, well conditioned.
+
 ## Open
 
 - **One floc size.** Real flocs span sizes, and a settling cloud has a blurred top and a range of fronts (Kynch's);
