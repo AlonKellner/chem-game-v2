@@ -389,7 +389,7 @@ static bool size_part(const SpeciesTable &table, Node &node, size_t i, double ro
 	return true;
 }
 
-constexpr double GRAVITY = 9.80665; // m/s^2, standard (as the column's)
+constexpr double GRAVITY = STANDARD_GRAVITY; // m/s^2: what joins vessels reads standard gravity (Stage 420)
 
 // (Stage 94) A port's height over its vessel's floor as it counts: the top is the brim; a vessel with no shape has
 // no heights.

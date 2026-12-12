@@ -50,6 +50,63 @@
     picture, digest or golden moves.
   - The shader's budgets written again (8057 lines, 350 functions).
 
+## 0.421.2 (2026-12-12, Stage 420; a column's field)
+
+- `docs/TDD_420_FIELD.md` (T-SEP-1, R-SEP-1; GAME_SPEC §6 "Its field"). Standard gravity is one constant,
+  `chem::STANDARD_GRAVITY`; its value written again anywhere in the game's code fails ctest `one_gravity`. A column's
+  top carries its field, a₀ + w₂·depth (`CellMeta::field`, `field_gradient`; `World::set_field`; `chem::field_at`),
+  set before each step by whoever holds the vessel. These laws read it at the depth they act at:
+  - a stirrer's mixing;
+  - a stream's plunge;
+  - a split vessel's sides overturning;
+  - bubbles stirring;
+  - an electrode's convection.
+
+  What joins vessels and what falls through the room keep the constant. At 2 g a stirrer mixes as half its turning
+  does at g, to the bit; at 4 g a lock exchange runs twice as fast. Nothing sets a field yet: no digest, record or
+  session moves.
+
+## 0.421.1 (2026-12-12, Stage 412; composing cut and hashed less)
+
+- `docs/TDD_412_COMPOSING_CUT.md` (GAME_SPEC §19, R-GPU-5; T-GPU-5). Activity series' waiting frame stood at some 12 ms
+  with the governor's budget at its ceiling: its frame was the CPU's composing (some 5 ms) beside the GPU's, not the
+  rays'. Composing it, at every lab step a test tube's sediment was found again (its search cutting the tube some 750
+  times, 560 points a cut) and its rows hashed again a byte at a time:
+  - **An upright vessel's level line read once** (`contents::cut`): its radius at the one height, its inside's stretch
+    found by halving among the same points. The same bits (a test against the walk, every piece of glass).
+  - **A long run hashed by words** (`fnv`'s runs of 1 KB or more: four lanes of eight bytes, xxHash64's round): the
+    rows' tags are other numbers, the same picture; Stage 312's store of their bytes is gone.
+  - **A level's searches kept by tube** (`Vessel::level`): eight an inside and the last sixteen answers, so the rack's
+    tubes no longer take up one another's. The same level, to the bit.
+  - Composing activity series' waiting frame 39.5 → 21.4 million instructions; on the GPU (governed, turn about) its
+    waiting frame 13.1 → 8.5 ms, acting 5.1 → 3.0. No record moves. Open: the bench's infrared mark in single
+    precision differs from one run to the next of one build (`study pass`).
+
+## 0.421.0 (2026-12-12, Stage 421; the KPI counts a held verdict as used and a dropped stacked train as failed)
+
+- `docs/TDD_421_KPI_COUNTS_RIGHT.md` (T-DEV; the user's approval). The KPI's "queue" (53 of 150.6 hours over 72) was
+  mostly time in trains that had failed but were not read so: a train failed on the conductor's own tier (no CI run),
+  and a stacked train dropped as its base failed. `tools/dev_kpi.py` reads both as failed trains (queue 41.9 hours,
+  failed trains 37.3), and says apart a stacked train whose base passed and did not land. A train whose verdict held on
+  a main the tooling lane moved lands as another commit; `tools/ci.py`'s `classify` counted its run superseded: 3.5 of
+  the last day's 7.2 wasted runner-hours were used. `held_verdicts` reads the train log, and such a run is used. Over
+  the last day the queue cost 0.9 hours: it is not the next lever. No digest, record, session or gate moves.
+
+## 0.418.0 (2026-12-12, Stage 418; the separation track written down)
+
+- `docs/TDD_418_SEPARATION_TRACK.md` (T-SEP-0; the user's approval). A new track, T-SEP: separation in a field
+  (`docs/roadmap/SEPARATION.md`, R-SEP-1 to R-SEP-8, T-SEP-0 to T-SEP-14). One law covers a true solution's
+  continuous gradient (salt in water, ethanol and water), a sol's atmosphere, settling grains and parting drops: each
+  species drifts by its buoyant mass, with its activity, against diffusion, to the sedimentation equilibrium. It is
+  held as a profile inside a layer, and as cells where it is strong. Its stages:
+  - the field as a parameter;
+  - holders and the bench centrifuge, with a column read by height;
+  - volumes that mix, the head in layers, and potential energy in the ledger;
+  - the gradient itself, the column drawn graded, and the ultracentrifuge;
+  - then banding, size classes, emulsions and, approved apart, gas layers.
+
+  Docs only: no digest, record or session moves.
+
 ## 0.417.1 (2026-12-12, Stage 416; shares measured again after the land)
 
 - `docs/TDD_416_SHARES_AFTER_THE_LAND.md` (T-DEV; the user's approval). From 12-08 to 12-12 the branches measured

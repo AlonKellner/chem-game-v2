@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.417.1 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.421.2 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -1247,6 +1247,17 @@ transfer"; "adjacent cells should have a gradient between them, not always a cri
   never reused). The bounds: no layer is split below half a millimetre, and (Stage 116) a column (a side) grows to
   32 layers at most, its resolution at any step (a split vessel's sides, a layer split a step faster than alike ones
   merged, grew without end at steps of a tenth of a second); past it a steep step waits for a layer to come free.
+- **Its field** (Stage 420; T-SEP-1, `docs/roadmap/SEPARATION.md`; `docs/TDD_420_FIELD.md`). A column feels its
+  own acceleration down its depth, a(d) = a₀ + w₂ d, d the depth under its top's liquid surface:
+  `CellMeta::field` (a₀, m/s²) and `CellMeta::field_gradient` (w₂, 1/s²) on its top, set by whoever holds the
+  vessel before each step (`World::set_field`; a rate the column reads, not state, as `stirring` is), standard
+  gravity (`chem::STANDARD_GRAVITY`, 9.80665 m/s², the CGPM's of 1901) and none until set. A swing-bucket rotor's is
+  exactly linear in depth: a₀ = g cos θ + ω² R sin θ, w₂ = ω² sin² θ (R the surface's radius, θ the bucket's swing).
+  Every law of a column's own reads it at the depth it acts at: a stirrer's mixing and a stream's plunge (the
+  potential energy they pay for), a split vessel's sides overturning (their head, ∫ρ a dd), bubbles stirring as they
+  rise, an electrode's convection (Grashof's number). What joins vessels (a conduit's or a tube's head, a crossing's
+  fall, Z1) and what falls through the room (streams, drops, rivulets, flames) keep standard gravity; a vessel in a
+  holder takes no conduit or tube. Every law at a₀ = g, w₂ = 0 computes what it did, bit for bit.
 - **Each step** (the column's process, after the drains and before settling):
   - gas in a layer rises to the layer over it, carrying its enthalpy;
   - the layers in use stay together under the top: one with no liquid over it rises into that place;

@@ -1,6 +1,7 @@
 // the cabinet, rectangles, buttons, choosing, circuits' panel, pouring's stop (Stage 121: ui.cpp split by area, docs/TDD_121_UI_SPLIT.md; GAME_SPEC §13)
 #include "ui_kinds.hpp"
 #include "chem/math.hpp"
+#include "chem/quantity.hpp"
 #include "lab/reasons.hpp"
 
 namespace lab {
@@ -680,7 +681,7 @@ auto Ui::Impl::breaks_of(const ItemView &v, double across_cm, double cm_s) -> do
 	if (!(v.capillary_cm > 0.0)) {
 		return 0.0;
 	}
-	const double tension = 1000.0 * 9.80665 * v.capillary_cm * v.capillary_cm * 1.0e-4;
+	const double tension = 1000.0 * chem::STANDARD_GRAVITY * v.capillary_cm * v.capillary_cm * 1.0e-4;
 	return drops::breaks_cm(drops::Liquid{ tension, 1000.0, std::sqrt(v.viscous_cm * 1.0e-2 * 1000.0 * tension) }, across_cm, cm_s);
 }
 

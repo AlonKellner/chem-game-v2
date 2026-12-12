@@ -356,18 +356,39 @@ def wasted_of(kind, jobs):
     return sum(j[1] for j in jobs)
 
 
-def on_main_of(ref="origin/main"):
-    """(Stage 298) ON_MAIN for classify: a commit main's history holds (the train's runs' commits land as main)."""
-    def on_main(sha):
+def on_main_of(ref="origin/main", held=None):
+    """(Stage 298) ON_MAIN for classify: a commit main's history holds (the train's runs' commits land as main).
+    (Stage 421) HELD {a train's tip (9 digits): the commit it landed as}: a train whose verdict held on a main the
+    tooling lane moved (train.py's remade_on) lands as another commit, its run used all the same (held_verdicts)."""
+    def ancestor(sha):
         return bool(sha) and subprocess.run(["git", "merge-base", "--is-ancestor", sha, ref], cwd=ROOT,
                                             capture_output=True).returncode == 0
+
+    def on_main(sha):
+        return ancestor(sha) or bool(sha and (held or {}).get(sha[:9]) and ancestor(held[sha[:9]]))
     return on_main
+
+
+HELD = re.compile(r"train: the train ([0-9a-f]{9})'s verdict holds on main's [0-9a-f]+ as ([0-9a-f]{9})")
+
+
+def held_verdicts(lines=None):
+    """(Stage 421) The train log's verdicts that held on a moved main: {the train's tip: the commit it landed as}."""
+    if lines is None:
+        base = os.path.expanduser("~/Library/Caches") if sys.platform == "darwin" else (
+            os.environ.get("XDG_CACHE_HOME") or os.path.expanduser("~/.cache"))
+        land = os.environ.get("LAND_STATE_DIR") or os.path.join(base, "chem-game-v2", "land")
+        try:
+            lines = open(os.path.join(land, "train.log"), errors="replace").read().splitlines()
+        except OSError:
+            lines = []
+    return {m.group(1): m.group(2) for m in map(HELD.search, lines) if m}
 
 
 def usage(since, json_out=None):
     runs = [r for r in runs_since(since) if r.get("status") == "completed"]
     lands = lands_since(since)
-    use = classify(runs, lands, on_main_of())
+    use = classify(runs, lands, on_main_of(held=held_verdicts()))
     table = {}
     for i, r in enumerate(runs):
         jobs = jobs_of(r)
@@ -538,6 +559,7 @@ def self_test():
                     srun(7, "land/train2", "success", "2026-12-06T11:20:00Z", "stacked")], {},
                    lambda sha: sha in ("landed", "landed2"))
     assert use == {1: "used", 2: "superseded", 3: "used", 4: "superseded", 5: "open", 6: "used", 7: "superseded"}, use
+    self_test_421()
     # (Stage 285) a train's stages from its merges since main, and each one's pre-land state joined
     assert train_stages(["Merge Stage 282: x (GAME_SPEC 0.1.0)", "Stage 282: GAME_SPEC 0.1.0", "Stage 289: main merged",
                          "Merge Stage 289: y", "Merge Stage 282: again"]) == [282, 289]
@@ -613,6 +635,20 @@ def self_test():
     self_test_393()
     print("ci: self-test ok")
     return 0
+
+
+def self_test_421():
+    """(Stage 421) A train whose verdict held on a moved main landed as another commit: its run used, not superseded."""
+    held = held_verdicts(["12-12 10:29:57 train: the train 9d6355258's verdict holds on main's e7ecf153a as 73e28e6bc "
+                          "(main moved by the tooling lane's 5 files alone, none the train's)",
+                          "12-12 10:29:57 train: the train 73e28e6bc on main's e7ecf153a: stage-407"])
+    assert held == {"9d6355258": "73e28e6bc"}, held
+    head = subprocess.run(["git", "rev-parse", "HEAD"], cwd=ROOT, capture_output=True, text=True).stdout.strip()
+    on_main = on_main_of("HEAD", {"9d6355258": head[:9]})
+    assert on_main(head) and on_main("9d6355258" + "0" * 31) and not on_main("1" * 40), "on_main with held"
+    run = {"name": "preland", "head_branch": "land/train", "conclusion": "success", "created_at": "2026-12-12T10:18:00Z",
+           "id": 1, "head_sha": "9d6355258" + "0" * 31}
+    assert classify([run], {}, on_main) == {1: "used"} and classify([run], {}, on_main_of("HEAD")) == {1: "superseded"}
 
 
 def self_test_348():
