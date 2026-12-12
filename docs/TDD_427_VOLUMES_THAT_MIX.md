@@ -175,6 +175,12 @@ quanta from their lines (bell_jar's sealed jar, galvanic_cell): the volume of mi
 The solver on it is within its floors (`equilibrium.3`): 8 not solved, 917 of the 1,404 solved within 2 quanta
 (387's 9 and 918).
 
+**Pace** (`data/pace.json`, found by the train's full gate): mixtures' steps moved, its ethanol and water a
+smaller volume as the burner goes off. At 100x's cap 270 steps in all (294 before), the most in one sample 42 at
+"The burner off" (30 before, past the 10 % margin); at 10x's 1,122 (1,136), the most 64 (66). Still above 100x
+at its worst sample (551 lab s a CPU second). Its row re-recorded from two surveys (`check_pace.py --update`);
+every other experiment's steps as they were.
+
 ## Tests
 
 - `native/tests/test_volumes_mixing.cpp`:

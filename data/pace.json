@@ -532,15 +532,15 @@
 			}
 		},
 		"mixtures": {
-			"all_steps": 1136,
-			"most_steps": 66,
+			"all_steps": 1122,
+			"most_steps": 64,
 			"samples": 18,
-			"worst": 182.9,
+			"worst": 144.7,
 			"x100": {
-				"all_steps": 294,
-				"most_steps": 30,
+				"all_steps": 270,
+				"most_steps": 42,
 				"samples": 18,
-				"worst": 693.5
+				"worst": 551.1
 			}
 		},
 		"molar_volume": {
