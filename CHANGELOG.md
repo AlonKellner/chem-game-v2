@@ -15,6 +15,19 @@
   - **Records.** The demo's and pressure's sessions were made again within resolution (the most by 3.75e-7 of one).
     PENDING: the golden records.
 
+## 0.415.0 (2026-12-12, Stage 415; a runner's failure costs a job, not a train)
+
+- `docs/TDD_415_RUNNERS_NOT_TRAINS.md` (T-DEV; the user's twofold target). In two days four trains of seven failed
+  were lost to apt's mirror in a shard's setup. Each was made again, and every entry was run again: the failed jobs'
+  re-run was cancelled by the same train's new push. One stage was put out of the queue. A CI run that failed on its
+  runners alone (no entry failed, every failed job failed making its runner ready: `tools/ci.py`'s `infra`) now has its
+  failed jobs run once more on the same run. The train waits for that verdict and settles on it (once a train),
+  neither halved nor made again. A test's failure is not re-run: the shards ran it once more already (Stage 346).
+  setup-linux keeps the packages' files in GitHub's cache (`tools/ci/apt_install.sh`'s `APT_DEBS`, keyed by the
+  runner's image) and installs them with dpkg, no mirror asked. The impact map's fetch takes the newest impact.yml run
+  that holds a map, not the newest run: 12-12's mapped nothing (main mapped already), and every gate since keyed every
+  entry by its binary. No digest, record or session moves.
+
 ## 0.414.1 (2026-12-10, Stage 404; a tutorial's wait ends where what it waits for is met)
 
 - `docs/TDD_404_WAITS_MET.md` (GAME_SPEC §13.2; Stage 257's Open, the lab's sensitivity to its last bits).
