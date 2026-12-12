@@ -1,5 +1,17 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-12, Stage 426; a column's potential energy in the ledger)
+
+- `docs/TDD_426_COLUMN_WEIGHT.md` (T-SEP-7; the user's approval). A column's potential energy is in the ledger
+  (GAME_SPEC §6 "Its weight"): taken as its process begins and again before it is sized, the difference crossing
+  gravity's edges, shared by heat capacity among the cells whose matter changed. A solid sinking through water warms
+  it by its weight times its fall (3.98 g of copper oxide through 75 mL: 857.7 µJ, to a hundredth of a microjoule of
+  m g Δh); a stir mixing a stratified column pays the potential energy it raises out of the liquid's heat (19.98 µJ
+  of Linden's 20); a field scales it (Stage 420). Every column's top and layer has gravity's edge (`World::weigh_columns`).
+  Z1 holds each column's row. §20: `no_gravitational_energy` keeps a pour's fall only, `stirring_column_mixing` its
+  unbooked joules gone, `column_weight_between` new. Digests move by a millionth of a kelvin a step; every reading
+  as it was.
+
 ## 0.424.0 (2026-12-12, Stage 424; the train's self-test keeps to a land state of its own)
 
 - `docs/TDD_424_SELF_TEST_OWN_STATE.md` (T-DEV; the user's approval). `make land-status` showed "stage-1: on its way"
