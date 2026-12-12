@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-12, Stage 432; one build of a tree at a time)
+## 0.432.0 (2026-12-12, Stage 432; one build of a tree at a time)
 
 - `docs/TDD_432_ONE_BUILD_A_TREE.md` (T-DEV). No digest, record or session moves. Two builds of one worktree's tree at
   once (a gate's and a `play-ready`'s) ran two ninjas in it, and some objects were recorded with no headers, never
