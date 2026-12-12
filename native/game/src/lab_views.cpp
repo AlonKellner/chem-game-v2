@@ -629,6 +629,28 @@ auto Lab::Impl::item_view(const Item &item, bool shaped, bool bubbling, bool lit
 				row.g = row.mol * static_cast<double>(table.molar_mass_ug(SpeciesId{ s })) * 1e-6;
 				v.contents.push_back(row);
 			}
+			// (Stage 425) a deposit on its wall: each ring's of each solid a gas deposits as, and a row of its wall
+			for (const auto &[vapour, solid] : m.deposit_gases()) {
+				int64_t total = 0;
+				for (size_t k = 0; k < item.rings.size(); ++k) {
+					const int64_t q = m.world().snapshot_cell(item.rings[k]).amount[static_cast<size_t>(solid.index)];
+					if (q > 0) {
+						v.deposits.push_back(ItemView::Deposit{ k, std::string(table.species(solid).id), static_cast<double>(q) * MOL_PER_QUANTUM });
+						total += q;
+					}
+				}
+				if (total > 0) {
+					const SpeciesDef &def = table.species(solid);
+					SubstanceView row;
+					row.species = std::string(def.id);
+					row.formula = chem::written(def.formula);
+					row.phase = PHASE[static_cast<int>(def.phase)];
+					row.wall = true;
+					row.mol = static_cast<double>(total) * MOL_PER_QUANTUM;
+					row.g = row.mol * static_cast<double>(table.molar_mass_ug(solid)) * 1e-6;
+					v.contents.push_back(row);
+				}
+			}
 		}
 		// a vessel with a coolant is a condenser: one of its edges goes to a reservoir that is neither the room nor a burner
 		// (nor gravity's, Stage 94: the first conduit makes it, and a syringe stood uncapped in a beaker made condensers

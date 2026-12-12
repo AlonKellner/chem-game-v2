@@ -1368,6 +1368,12 @@ struct Lab::Impl {
 	// air, in series with half its glass; its floor's base the other's lowest cell. Its rings lose to the room only by
 	// what of them stands over the other's brim. Ring by cell, never vessel by vessel.
 	void set_facings();
+	// (Stage 425, GAME_SPEC §11 "Deposits") the gases that deposit on a cold wall, each with its solid (the opened
+	// reactions' that say so: iodine's alone, the user's choice)
+	std::vector<std::pair<SpeciesId, SpeciesId>> deposit_gases() const;
+	// a face's h_m A to a gas cell (m^3/s) from its h A there (W/K), at its film's temperature: where the gas holds a gas
+	// that deposits or the ring its solid; nought elsewhere (nothing else moves)
+	double deposit_of(const std::vector<std::pair<SpeciesId, SpeciesId>> &gases, double gas_face, double film_k, CellId gas, CellId ring) const;
 	// a vessel's contacts found from the world's edges (a lab loaded: Stage 53), and its rings' edges to the room
 	void find_contacts(Item &x, const std::vector<CellId> &column);
 	// An open vessel's gas exchanges with the room's air by diffusion through its mouth (GAME_SPEC §6, Stage 50): its

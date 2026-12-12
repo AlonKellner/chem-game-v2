@@ -323,19 +323,36 @@ auto Lab::Impl::leave_bath(int inner) -> void {
 	}
 }
 
-auto Lab::Impl::set_walls() -> void {
-	// (Stage 425, GAME_SPEC §11 "Deposits") the gases that deposit on a cold wall, each with its solid: a wall's face
-	// passes them where its gas holds one, or the wall its solid (iodine's alone, the user's choice: nothing else moves)
-	std::vector<std::pair<SpeciesId, SpeciesId>> deposits;
+auto Lab::Impl::deposit_gases() const -> std::vector<std::pair<SpeciesId, SpeciesId>> {
+	std::vector<std::pair<SpeciesId, SpeciesId>> out;
 	for (const Reaction &r : opened_reactions) {
 		if (r.kinetics().walls) {
 			SpeciesId vapour, solid;
 			for (const Term &t : r.terms()) {
 				(t.nu > 0 ? vapour : solid) = t.species;
 			}
-			deposits.emplace_back(vapour, solid);
+			out.emplace_back(vapour, solid);
 		}
 	}
+	return out;
+}
+
+auto Lab::Impl::deposit_of(const std::vector<std::pair<SpeciesId, SpeciesId>> &gases, double gas_face, double film_k, CellId gas, CellId ring) const -> double {
+	double deposit = 0.0;
+	if (!(gas_face > 0.0) || !(film_k > 0.0)) {
+		return 0.0;
+	}
+	for (const auto &[vapour, solid] : gases) {
+		if (world().snapshot_cell(gas).amount[static_cast<size_t>(vapour.index)] > 0 || world().snapshot_cell(ring).amount[static_cast<size_t>(solid.index)] > 0) {
+			// (h_m is h's times a property of the gas alone: h A in, h_m A out)
+			deposit = std::max(deposit, walls::mass_coefficient_in_air(gas_face, film_k, chem::gas_diffusion(table(), vapour, film_k)));
+		}
+	}
+	return deposit;
+}
+
+auto Lab::Impl::set_walls() -> void {
+	const std::vector<std::pair<SpeciesId, SpeciesId>> deposits = deposit_gases(); // (Stage 425)
 	for (Item &x : items) {
 		if (x.rings.empty() || x.retired || world().meta(x.cell).frozen) {
 			continue; // (frozen in the trash, or out of the world: nothing of it is set, Stage 61)
@@ -663,15 +680,7 @@ auto Lab::Impl::set_walls() -> void {
 			}
 			// (Stage 425) its face to the gas: h_m A by the analogy (Chilton and Colburn) from its h A there, where the gas
 			// holds a gas that deposits or the ring holds its solid
-			double deposit = 0.0;
-			if (gas_face > 0.0) {
-				const double film = 0.5 * (wall_k + cell_k);
-				for (const auto &[vapour, solid] : deposits) {
-					if (world().snapshot_cell(c.cell).amount[static_cast<size_t>(vapour.index)] > 0 || world().snapshot_cell(x.rings[c.ring]).amount[static_cast<size_t>(solid.index)] > 0) {
-						deposit = std::max(deposit, walls::mass_coefficient_in_air(gas_face, film, chem::gas_diffusion(table(), vapour, film)));
-					}
-				}
-			}
+			const double deposit = deposit_of(deposits, gas_face, 0.5 * (wall_k + cell_k), c.cell, x.rings[c.ring]);
 			if (world().edges()[static_cast<size_t>(c.edge.index)].deposit != deposit && world().set_deposit(c.edge, deposit) != Refusal::None) {
 				all_known = false;
 			}
@@ -688,6 +697,7 @@ auto Lab::Impl::set_walls() -> void {
 }
 
 auto Lab::Impl::set_facings() -> void {
+	const std::vector<std::pair<SpeciesId, SpeciesId>> deposits = deposit_gases(); // (Stage 425)
 	for (size_t index = 0; index < items.size(); ++index) {
 		Item &x = items[index];
 		if (x.stands_in < 0 || x.retired || x.rings.empty()) {
@@ -771,7 +781,7 @@ auto Lab::Impl::set_facings() -> void {
 				return area_m2 > 0.0 && h > 0.0 ? area_m2 / (half + 1.0 / h) : 0.0;
 			};
 			const double k = cell_k.count(f.cell.index) != 0 ? cell_k[f.cell.index] : 0.0;
-			double conductance = 0.0;
+			double conductance = 0.0, gas_face = 0.0;
 			if (ring_k > 0.0 && k > 0.0 && span.count(f.cell.index) != 0) {
 				const auto [from, to] = span[f.cell.index];
 				if (r.floor) {
@@ -788,13 +798,20 @@ auto Lab::Impl::set_facings() -> void {
 					if (f.cell == o.cell) { // over the other's liquid, within its walls: its gas
 						const double dry_from = std::max(rf, surface), dry_to = std::min(rt, go->height);
 						if (dry_to > dry_from) {
-							conductance += across((dry_to - dry_from) * per_cm, walls::into_air(std::max(dry_m, 1e-3), ring_k, k));
+							const double h = walls::into_air(std::max(dry_m, 1e-3), ring_k, k);
+							conductance += across((dry_to - dry_from) * per_cm, h);
+							gas_face += (dry_to - dry_from) * per_cm * h;
 						}
 					}
 				}
 			}
 			if (world().edges()[static_cast<size_t>(f.edge.index)].conductance != conductance) {
 				world().set_conductance(f.edge, conductance);
+			}
+			// (Stage 425) its outside's face to the other's gas: what deposits there, as a wall's inside to its own
+			const double deposit = deposit_of(deposits, gas_face, 0.5 * (ring_k + k), f.cell, x.rings[f.ring]);
+			if (world().edges()[static_cast<size_t>(f.edge.index)].deposit != deposit) {
+				world().set_deposit(f.edge, deposit);
 			}
 		}
 		// its own outside to the room: only what stands over the other's brim

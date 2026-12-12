@@ -276,6 +276,9 @@
         "convection": {
           "type": "string"
         },
+        "deposit": {
+          "type": "string"
+        },
         "conduit": {
           "type": "array"
         },

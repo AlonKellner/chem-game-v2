@@ -731,6 +731,7 @@ Record<chem::Edge> make_edge_record() {
 	f.push_back(num<E>("power", EDGE(power)).when([](const E &e) { return e.power != 0.0; }).since(32));
 	f.push_back(num<E>("exchange", EDGE(exchange)).when([](const E &e) { return e.exchange > 0.0; }).since(50));
 	f.push_back(num<E>("convection", EDGE(convection)).when([](const E &e) { return e.convection > 0.0; }).since(111));
+	f.push_back(num<E>("deposit", EDGE(deposit)).when([](const E &e) { return e.deposit > 0.0; }).since(425)); // (a wall's face to a gas)
 	f.push_back(conduit());
 	// (read only: a save from before Stage 89 kept a tube as Poiseuille's one number) its pieces again from the
 	// glassware: the one syringe there is, nozzle to nozzle on a tube where both ends are feet, else its nozzle alone
