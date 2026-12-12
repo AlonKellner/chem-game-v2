@@ -926,3 +926,5 @@ paragraph: a line break inside one reads as a space.
 - (Stage 424, `docs/TDD_424_SELF_TEST_OWN_STATE.md`) `tools/train.py`'s `self_test` runs the cases (`self_tests`) in a
   land state of its own; a case that lets `LAND_STATE_DIR` go writes into a stray folder the suite fails on
   (`self_test_424`).
+- (Stage 429, `docs/TDD_429_SHORTER_PLAYS.md`) `tools/pass_times.py`'s `--seconds` (`make pass-times SECONDS=`):
+  `shortened()`, the play with no step over so many seconds of the screen, written beside the logs, which take its name.
