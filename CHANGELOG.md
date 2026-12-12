@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-12, Stage 413; incompressible liquids, V2)
+## 0.424.1 (2026-12-12, Stage 413; incompressible liquids, V2)
 
 - `docs/TDD_413_INCOMPRESSIBLE.md` (T-KNOB-2's last knob, R-KNOB-1; Stage 370's Open). `volume.compressibility` (V2),
   a model knob that warns, as V1:
