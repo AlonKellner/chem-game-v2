@@ -1,0 +1,20 @@
+{"format": "chem-play/1", "note": "Stage 425: the cold finger experiment: the burner under the warm beaker of iodine at half its valve, the test tube of ice water stood in it, four minutes of the lab's; the tube's crystals and the beaker's at 1x (three frames in a row), sped up a hundred times, and closer; pictures (LAB_SHOTS) of what the GPU's pass draws.", "steps": [
+	{"to": "menu:experiments", "button": "click"},
+	{"to": "experiment:cold_finger", "button": "click"},
+	{"frames": 20},
+	{"do": {"do": "heat", "burner": "burner", "vessel": "beaker"}},
+	{"do": {"do": "valve", "burner": "burner", "to": 0.5}},
+	{"do": {"do": "stand", "item": "finger", "in": "beaker"}},
+	{"do": {"do": "wait", "seconds": 240}},
+	{"frames": 240, "mark": "settled", "shot": "cold-finger-0-1x"},
+	{"frames": 1, "mark": "settled", "shot": "cold-finger-1-1x-next"},
+	{"frames": 1, "mark": "settled", "shot": "cold-finger-2-1x-next"},
+	{"to": "speed:60", "button": "click"},
+	{"frames": 240, "mark": "fast", "shot": "cold-finger-3-fast"},
+	{"to": "speed:1", "button": "click"},
+	{"to": "item:finger@0.5,0.6", "frames": 20},
+	{"frames": 8, "zoom": 1.25, "mark": "zoom"},
+	{"frames": 8, "zoom": 1.25, "mark": "zoom"},
+	{"rest": true, "frames": 240, "mark": "close", "shot": "cold-finger-4-close"},
+	{"frames": 1, "mark": "close", "shot": "cold-finger-5-close-next"}
+]}

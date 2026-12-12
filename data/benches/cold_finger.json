@@ -1,0 +1,53 @@
+{
+	"format": "chem-bench/2",
+	"note": "Iodine on a cold finger (GAME_SPEC §11 A vapour on a cold wall, §8 Iodine; Stage 425, docs/TDD_425_COLD_DEPOSITS.md): a 250 mL beaker with two grams of iodine crystals warmed to 60 C, a burner to keep it warm (a gentle one: some 10 W with its valve half open), and a test tube of ice and water at 0 C. Put the burner under the beaker, light it low, and stand the tube in the beaker: the violet air over the crystals is saturated at the beaker's temperature, the tube's glass at 0 C holds the vapour's pressure at some 4 Pa, and the vapour deposits on it as grey-black crystals as fast as the air carries it there (the Chilton-Colburn analogy from the tube's free convection). The beaker's own upper walls, cooler than its air, take crystals too; its open mouth lets most of the vapour out, so the crystals run out within minutes at half the valve. Not here: a flask of ice water resting on the beaker's mouth (the next stage), liquid iodine past 113.6 C.",
+	"grid": [56, 30],
+	"room": {
+		"celsius": 20,
+		"air_mol": 1000
+	},
+	"items": [
+		{
+			"id": "beaker",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 250,
+			"wall": "glass",
+			"wall_g": 80,
+			"at": [26, 22],
+			"label": "iodine, 2 g, warmed to 60 C",
+			"celsius": 60,
+			"contents": {
+				"iodine": {
+					"g": 2,
+					"particles": 1000000
+				}
+			}
+		},
+		{
+			"id": "burner",
+			"kind": "burner",
+			"celsius": 1927,
+			"conductance": 0.01
+		},
+		{
+			"id": "finger",
+			"kind": "vessel",
+			"glassware": "test_tube",
+			"volume_ml": 18,
+			"wall": "glass",
+			"wall_g": 25,
+			"at": [34, 22],
+			"label": "ice water, 0 C: the cold finger",
+			"celsius": 0,
+			"contents": {
+				"ice": {
+					"g": 6
+				},
+				"water": {
+					"g": 4
+				}
+			}
+		}
+	]
+}

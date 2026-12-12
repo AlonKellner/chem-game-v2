@@ -283,3 +283,54 @@ TEST_CASE("thermometer: taken from ice into a bath at 50 C its bulb follows as a
 	CHECK(thread_share == doctest::Approx(share).epsilon(0.03));
 	CHECK(t.sim.closure_misses() == 0);
 }
+
+TEST_CASE("thermometer: a speck sealed over its mercury, a few quanta of its vapour at 9 K a quantum, runs none of its network short: what the bath gives the rest is as with no speck (Stage 419)") {
+	// (Stage 419) the lab's thermometer: the space over its thread holds 8 quanta of mercury's vapour, a few kelvin off
+	// what it touches. The heat it gives in a step is a part of a quantum, rounded to one, and that left it past the
+	// network's extremes: the network (the bath, the bulb) ran a part of its step, three quarters, at steps a billionth
+	// of a kelvin chose. A sealed cell is now held to its quanta's slack, as T1 holds every cell
+	std::vector<double> gained;
+	for (const bool speck : { false, true }) {
+		CAPTURE(speck);
+		World::Builder b(builtin_species());
+		const CellId bath = b.add_reservoir("bath", 333.15);
+		const CellId bulb = b.add_rigid_cell("bulb", 0.62 * ML);
+		b.set_amount(bulb, builtin::mercury, mol(0.6 * ML / mercury_m3(290.0))).set_temperature(bulb, 290.0);
+		b.add_edge(bulb, bath, PHASES_NONE, 1.0);
+		CellId over;
+		if (speck) {
+			over = b.add_rigid_cell("over", 1e-8);
+			const auto species = static_cast<size_t>(builtin_species().species_count());
+			CellState s{ std::vector<int64_t>(species, 0), 0, std::vector<int64_t>(species, 0) };
+			s.amount[static_cast<size_t>(builtin::mercury_vapour.index)] = 8;
+			CellMeta m;
+			m.rigid = true;
+			m.sealed = true;
+			m.volume = 1e-8;
+			double joule = 0.0;
+			REQUIRE(energy_at(builtin_species(), s, &m, 296.65, joule)); // (its energy's quanta put it at 23.6 C)
+			b.set_amount(over, builtin::mercury_vapour, Amount{ 8 }).set_energy(over, Energy{ std::llround(joule / JOULE_PER_QUANTUM) });
+			b.add_edge(over, bulb, PHASES_NONE, 1e-3);
+		}
+		std::string why;
+		auto built = b.build(&why);
+		REQUIRE_MESSAGE(built.has_value(), why);
+		Simulation sim(std::move(*built), {});
+		REQUIRE(sim.world().meta(bulb).sealed);
+		if (speck) {
+			REQUIRE(sim.world().meta(over).sealed);
+			// a quantum, rounded from what it gives the bulb, takes it past the bulb: under the network's least
+			const Thermal at = thermal_state(sim.world().species(), sim.world().snapshot_cell(over), &sim.world().meta(over));
+			REQUIRE(at.defined);
+			const double per_quantum = JOULE_PER_QUANTUM / at.heat_capacity, over_bulb = at.temperature - 290.0;
+			MESSAGE("the speck " << over_bulb << " K over the bulb, " << per_quantum << " K a quantum");
+			REQUIRE(over_bulb > 0.5 * per_quantum);
+			REQUIRE(over_bulb < per_quantum);
+		}
+		const int64_t before = sim.world().energy(bulb).quanta;
+		run(sim, 1);
+		gained.push_back(static_cast<double>(sim.world().energy(bulb).quanta - before) * JOULE_PER_QUANTUM);
+	}
+	MESSAGE("the bulb's heat from the bath in a step: " << gained[0] << " J alone, " << gained[1] << " J under the speck");
+	CHECK(gained[1] == doctest::Approx(gained[0]).epsilon(1e-6));
+}
