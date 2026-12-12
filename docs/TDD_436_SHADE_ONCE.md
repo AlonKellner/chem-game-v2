@@ -56,7 +56,7 @@ Each run waited for a load under 8 (other sessions' builds); this tree's source 
 | SCREEN | 32.3, 32.1 s | 25.7, 24.6 s |
 | RELAY | 28.6, 25.5 s | 26.2, 23.3 s |
 | CORRECT_GROUPS, CORRECT | 32.7, 27.4 s | 28.3, 24.8 s |
-| The other seven | 31.9, 29.2 s | 24.2, 23.9 s |
+| The other eight | 32.0, 28.9 s | 24.7, 24.0 s |
 | **Summed** | **216, 194 s** | **168, 156 s** |
 | **All, on the clock** | **63, 57 s** | **52, 48 s** |
 
