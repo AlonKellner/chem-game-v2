@@ -88,7 +88,7 @@ Each run waited for a load under 8 (other sessions' builds); this tree's source 
 | 436.1 | `bubbles_seen`, `shade_layer`, `shade_by`: one call site each; the budgets | built |
 | 436.2 | `beam_means`: one call of `beam_read`; the budgets | built |
 | 436.3 | Measured: the passes' size, the cold compile, the CPU's frames; main merged (434) | built |
-| 436.4 | The user's look | to do |
+| 436.4 | The user's look (2026-12-12: "Approved, land and proceed") | done |
 
 ## 5. Tests
 
