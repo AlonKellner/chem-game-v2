@@ -795,6 +795,18 @@ int run(const std::filesystem::path &data, const std::filesystem::path &out) {
 					}
 					row.kinetics.dissolves_by_transport = true;
 				}
+				if (k.value("walls", false)) { // (Stage 425) its gas deposits on a cold wall
+					bool solid = false, gas = false;
+					for (const chem::Term &t : row.terms) {
+						const chem::Phase phase = species[static_cast<size_t>(t.species.index)].phase->phase;
+						solid = solid || (t.nu == -1 && phase == chem::Phase::Solid);
+						gas = gas || (t.nu == 1 && phase == chem::Phase::Gas);
+					}
+					if (row.terms.size() != 2 || !solid || !gas || k.contains("driver")) {
+						fail(reactions_file, "reaction " + row.id + ": a reaction that deposits on walls is one solid to one gas, each once, with no driver");
+					}
+					row.kinetics.walls = true;
+				}
 			} else if (law == "solution" || law == "gas") { // (Stage 87) its rate in dissolved species' molalities, each to its order; (Stage 108) a gas law's in gases' concentrations
 				row.kinetics.law = law == "gas" ? chem::Kinetics::Law::Gas : chem::Kinetics::Law::Solution;
 				row.kinetics.prefactor = k.at("prefactor").get<double>();
@@ -1214,7 +1226,7 @@ int run(const std::filesystem::path &data, const std::filesystem::path &out) {
 					row.kinetics.orders[static_cast<size_t>(o)].order);
 			orders += one;
 		}
-		cpp << " } }, " << row.terms.size() << kinetics << orders << " } }, " << row.kinetics.order_count << " } },\n";
+		cpp << " } }, " << row.terms.size() << kinetics << orders << " } }, " << row.kinetics.order_count << (row.kinetics.walls ? ", true" : "") << " } },\n";
 	}
 	cpp << "};\n\n"
 		<< "// The compiler's own proof, independent of the generator's: no build holds an\n"

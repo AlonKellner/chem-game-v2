@@ -447,6 +447,12 @@ re-recorded). Everything else that is long goes to GitHub's runners.
   The GPU's lock and `slots.py status` say each holder's time left by its past runs. **`make gate` with documents
   alone** changed since the gate last passed (`docs/`, `CHANGELOG.md`; `tools/docs_only.py`) takes no slots: nothing
   to gate; a gate refused for slots says to commit and push, CI's commit gate (`stage.yml`) gating the commit.
+- (Stage 432) **One build of a tree at a time.** A run with `--build DIR` (every build of the Makefile) holds DIR's
+  lock while it builds, taken once it has its slots (a nested build's at once: its parent holds them), and a second
+  build of the same tree (a gate's and a `play-ready`'s in one worktree) waits for it, said once. Two ninjas in one
+  tree record objects with no headers at all, never built again when a header changes (a stale object, a crash).
+  Before each build such objects are removed, so they are built again, and logged in
+  `~/Library/Caches/chem-game-v2/stale_deps.jsonl`.
 - **`make quick`** runs here what fits `LOCAL_MOST_S` (the cheapest first, `gate_cache.py --local`) and names the
   rest in `native/build-core/Testing/local_rest.txt` with the command that runs them remotely
   (`tools/remote.py check --entries ...`; `LOCAL_REST=remote` starts it at once).

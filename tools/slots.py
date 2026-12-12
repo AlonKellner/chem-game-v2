@@ -28,8 +28,16 @@ REASON (a profiler, a reading of this machine's own CPU): they wait as long as t
 
 Its state: ~/Library/Caches/chem-game-v2/slots/ (a lock file a slot, held by flock so a run that dies frees its slots;
 the queue; the history, history.jsonl).
+
+(Stage 432) One build of a tree at a time: a run with --build DIR holds DIR's lock (slots/trees/) while it builds, taken
+once it has its slots (a nested run's, its parent's), so whoever holds a tree waits for nothing; a second build of the
+tree waits for it. Two ninjas in one tree (a gate's and a play-ready's) each record their objects' headers in one deps
+log, and one reads a depfile the other's compile has just begun: an object recorded with no headers at all, never built
+again when one changes. Before building, such objects are removed (ninja builds them again, their headers recorded),
+each logged in ~/Library/Caches/chem-game-v2/stale_deps.jsonl.
 """
 import fcntl
+import hashlib
 import json
 import os
 import re
@@ -138,6 +146,90 @@ def dry_run_outputs(build, targets):
             outs.append(os.path.relpath(os.path.join(build, m.group(1)), build) if not os.path.isabs(m.group(1))
                         else os.path.relpath(m.group(1), build))
     return outs
+
+
+# ---------------------------------------------------------------- a build tree, one build at a time (Stage 432)
+
+DEPS_ENTRY = re.compile(r"^(\S.*): #deps (\d+), deps mtime (\d+) \((VALID|STALE)\)$")
+TREES_ENV = "SLOTS_TREES"  # the trees this run's parents hold, os.pathsep between them
+
+
+def no_deps(text):
+    """(Stage 432) The objects ninja's deps log (ninja -t deps) holds with no header at all: [(output, mtime ns)]. A C or
+    C++ object compiled with -MD names at least its source, so none is so but by two ninjas in one tree."""
+    out = []
+    for line in text.splitlines():
+        m = DEPS_ENTRY.match(line)
+        if m and m.group(2) == "0" and m.group(1).endswith((".o", ".obj")):
+            out.append((m.group(1), int(m.group(3))))
+    return out
+
+
+def stale_deps_path():
+    return os.path.join(os.path.dirname(state_dir()), "stale_deps.jsonl")
+
+
+def heal_deps(build, name):
+    """(Stage 432) Removes the objects held with no header, so this build makes them again; logged. Their outputs."""
+    if not os.path.exists(os.path.join(build, ".ninja_deps")):
+        return []
+    try:
+        done = subprocess.run(["ninja", "-C", build, "-t", "deps"], capture_output=True, text=True, timeout=60)
+    except (OSError, subprocess.TimeoutExpired):
+        return []
+    bad = no_deps(done.stdout)
+    for out, _ in bad:
+        try:
+            os.unlink(out if os.path.isabs(out) else os.path.join(build, out))
+        except OSError:
+            pass  # (gone already: built again all the same)
+    if bad:
+        print(f"slots: {name}: {len(bad)} object(s) held with no headers, built again (two builds of the tree at once "
+              f"before Stage 432's lock; {stale_deps_path()}): {', '.join(os.path.basename(o) for o, _ in bad[:4])}"
+              + (", ..." if len(bad) > 4 else ""), file=sys.stderr, flush=True)
+        try:
+            with open(stale_deps_path(), "a") as f:
+                f.write(json.dumps({"at": int(time.time()), "worktree": os.path.basename(ROOT),
+                                    "build": os.path.realpath(build), "by": name,
+                                    "objects": [o for o, _ in bad], "mtimes_ns": [t for _, t in bad]}) + "\n")
+        except OSError:
+            pass
+    return [o for o, _ in bad]
+
+
+def tree_lock_path(build, d=None):
+    d = os.path.join(d or state_dir(), "trees")
+    os.makedirs(d, exist_ok=True)
+    return os.path.join(d, hashlib.sha1(os.path.realpath(build).encode()).hexdigest()[:16] + ".lock")
+
+
+def tree_lock(build, name, d=None):
+    """(Stage 432) DIR's lock, waited for (said once): its fd, or None where a parent run holds it."""
+    key = os.path.realpath(build)
+    if key in os.environ.get(TREES_ENV, "").split(os.pathsep):
+        return None
+    path = tree_lock_path(build, d)
+    fd = os.open(path, os.O_CREAT | os.O_RDWR, 0o644)
+    try:
+        fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except BlockingIOError:
+        who = read_json(path + ".who", {}) or {}
+        print(f"slots: {name}: waiting for another build of {os.path.relpath(key, ROOT)} ({who.get('name', '?')}, "
+              f"pid {who.get('pid', '?')}): one build a tree (Stage 432)", file=sys.stderr, flush=True)
+        fcntl.flock(fd, fcntl.LOCK_EX)
+    try:
+        with open(path + ".who", "w") as f:
+            json.dump({"pid": os.getpid(), "name": name, "tree": key, "since": time.time()}, f)
+    except OSError:
+        pass
+    return fd
+
+
+def tree_env(build, env=None):
+    env = dict(os.environ if env is None else env)
+    held = [t for t in env.get(TREES_ENV, "").split(os.pathsep) if t]
+    env[TREES_ENV] = os.pathsep.join(held + [os.path.realpath(build)])
+    return env
 
 
 def history_estimate(history, key):
@@ -348,7 +440,16 @@ def run(argv):
         print(__doc__)
         return 2
     if os.environ.get("SLOTS_HELD"):  # nested: the outer run holds them
-        return subprocess.run(cmd).returncode
+        if not opts["build"]:
+            return subprocess.run(cmd).returncode
+        name = opts["name"] or " ".join(cmd)[:80]
+        fd = tree_lock(opts["build"], name)  # (Stage 432) its parent holds the slots: the tree's lock at once
+        try:
+            heal_deps(opts["build"], name)
+            return subprocess.run(cmd, env=tree_env(opts["build"])).returncode
+        finally:
+            if fd is not None:
+                os.close(fd)
     local = os.environ.get("LOCAL", "")
     if local == "only" and not os.environ.get("REASON"):
         print("!! slots: LOCAL=only needs REASON='why this must run on this machine'", file=sys.stderr)
@@ -441,12 +542,21 @@ def run(argv):
     with open(hpath, "w") as f:
         json.dump({"pid": os.getpid(), "name": name, "slots": need, "started": time.time(), "estimate": est,
                    "kind": opts["kind"]}, f)
+    tree = None
     t1 = time.time()
     try:
-        rc = subprocess.run(cmd, env=dict(os.environ, SLOTS_HELD=str(need))).returncode
+        env = dict(os.environ, SLOTS_HELD=str(need))
+        if opts["build"]:
+            # (Stage 432) the tree's lock, once the slots are held: whoever holds a tree waits for nothing more
+            tree = tree_lock(opts["build"], name)
+            heal_deps(opts["build"], name)
+            env = tree_env(opts["build"], env)
+        rc = subprocess.run(cmd, env=env).returncode
     except KeyboardInterrupt:
         rc = 130
     finally:
+        if tree is not None:
+            os.close(tree)
         s.release()
         try:
             os.unlink(hpath)
@@ -956,6 +1066,34 @@ def self_test():
     # (Stage 272) a tool that names Godot or the project's folder in its line is not one
     assert not is_godot("python3 -I tools/pass_times.py --godot godot --project /x/engines/godot --play data/plays/cost.json")
     assert not is_godot("/opt/conda/bin/python3 -I /x/tools/slots.py gpu --name t -- perl -e alarm 9 /Applications/Godot.app/Contents/MacOS/Godot --path x")
+    # (Stage 432) the objects held with no header: an object's alone, VALID or STALE; a deps entry with some, not
+    deps = ("CMakeFiles/l.dir/a.cpp.o: #deps 0, deps mtime 1797081489174376550 (VALID)\n"
+            "CMakeFiles/l.dir/b.cpp.o: #deps 12, deps mtime 1797081489175120011 (VALID)\n    ../b.cpp\n\n"
+            "gen/ids.hpp: #deps 0, deps mtime 17 (VALID)\n"
+            "/abs/c.cpp.o: #deps 0, deps mtime 9 (STALE)\n")
+    assert no_deps(deps) == [("CMakeFiles/l.dir/a.cpp.o", 1797081489174376550), ("/abs/c.cpp.o", 9)], no_deps(deps)
+    # one build a tree: held here, a second process cannot take it; a run whose parent holds it does not wait for it
+    with tempfile.TemporaryDirectory() as d:
+        tree = os.path.join(d, "build")
+        os.makedirs(tree)
+        fd = tree_lock(tree, "self-test", d)
+        probe = ("import fcntl, os, sys\nfd = os.open(sys.argv[1], os.O_RDWR)\n"
+                 "try:\n    fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB); print('taken')\n"
+                 "except BlockingIOError:\n    print('held')\n")
+        held = subprocess.run([sys.executable, "-I", "-c", probe, tree_lock_path(tree, d)], capture_output=True, text=True)
+        assert held.stdout.strip() == "held", held
+        assert read_json(tree_lock_path(tree, d) + ".who")["name"] == "self-test"
+        saved = os.environ.get(TREES_ENV)
+        os.environ[TREES_ENV] = tree_env(tree, {})[TREES_ENV]
+        assert tree_lock(tree, "nested", d) is None  # (its parent's: taken again it would wait for itself)
+        if saved is None:
+            os.environ.pop(TREES_ENV)
+        else:
+            os.environ[TREES_ENV] = saved
+        os.close(fd)
+        free = subprocess.run([sys.executable, "-I", "-c", probe, tree_lock_path(tree, d)], capture_output=True, text=True)
+        assert free.stdout.strip() == "taken", free
+        assert tree_env(tree, {TREES_ENV: "/x"})[TREES_ENV] == os.pathsep.join(["/x", os.path.realpath(tree)])
     print("slots: self-test ok")
     return 0
 

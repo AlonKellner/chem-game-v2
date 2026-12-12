@@ -303,14 +303,17 @@ float field_up(float up, float kind) {
 // (Stage 345, GAME_SPEC §12.3 A vessel's print) its block from more.x in the images (optics_scene.cpp): a head (how many
 // strokes, the way up its vessel's axis, the longest a stroke reaches along it), a second (half a stroke's width, where
 // its first begins along the axis, its buckets' length, how many), its buckets (each the first stroke that begins at or
-// past its start), then a vec4 a stroke (its ends) in order of where each begins. The first stroke that begins at or
-// past `from` along the axis: its bucket's, then on past those that begin before it
+// past its start), then a vec4 a stroke (its ends) in order of where each begins. (Stage 425) A count under
+// nought: each stroke's own half its width in a second vec4 after its ends (a deposit's crystals, each grown from
+// nothing; the second's half the widest's). The first stroke that begins at or past `from` along the axis: its
+// bucket's, then on past those that begin before it
 const int PRINT_TRIED = 96;
 int print_first(vec4 more, float from) {
 	int start = int(more.x + 0.5);
 	vec4 head = image_vec(start);
 	vec4 more_head = image_vec(start + 1);
-	int count = int(head.x + 0.5);
+	int count = int(abs(head.x) + 0.5);
+	int stride = head.x < 0.0 ? 2 : 1;
 	int buckets = int(more_head.w + 0.5);
 	if (count == 0 || from <= more_head.y) {
 		return 0;
@@ -322,7 +325,7 @@ int print_first(vec4 more, float from) {
 		if (k >= count) {
 			break;
 		}
-		vec4 a = image_vec(strokes + k);
+		vec4 a = image_vec(strokes + k * stride);
 		if (min(a.x * head.y + a.y * head.z, a.z * head.y + a.w * head.z) - more_head.x >= from) {
 			break;
 		}
@@ -337,7 +340,8 @@ float print_from(vec4 more, int first, vec2 p) {
 	int start = int(more.x + 0.5);
 	vec4 head = image_vec(start);
 	vec4 more_head = image_vec(start + 1);
-	int count = int(head.x + 0.5);
+	int count = int(abs(head.x) + 0.5);
+	int stride = head.x < 0.0 ? 2 : 1;
 	int strokes = start + 2 + int(more_head.w + 0.5) / 4;
 	float half_width = more_head.x;
 	float along = p.x * head.y + p.y * head.z;
@@ -347,7 +351,7 @@ float print_from(vec4 more, int first, vec2 p) {
 		if (k >= count) {
 			break;
 		}
-		vec4 a = image_vec(strokes + k);
+		vec4 a = image_vec(strokes + k * stride);
 		float at0 = a.x * head.y + a.y * head.z;
 		float at1 = a.z * head.y + a.w * head.z;
 		if (min(at0, at1) - half_width > along) {
@@ -361,7 +365,8 @@ float print_from(vec4 more, int first, vec2 p) {
 		float t = clamp(((p.x - a.x) * ux + (p.y - a.y) * uy) / max(ux * ux + uy * uy, 1.0e-12), 0.0, 1.0);
 		float ex = p.x - (a.x + t * ux);
 		float ey = p.y - (a.y + t * uy);
-		best = max(best, half_width - sqrt(ex * ex + ey * ey));
+		float own = stride > 1 ? image_vec(strokes + k * stride + 1).x : half_width;
+		best = max(best, own - sqrt(ex * ex + ey * ey));
 	}
 	return best;
 }
@@ -5020,10 +5025,9 @@ float met_turned(BodyMet e, int k) {
 }
 #endif
 
-// (`alone`: the body's own surfaces, none standing in it)
-// (Stage 133: `from_here`, a branch's media, its x negative for none: then lp and lu are where it starts and which way, in
-// the body's frame, and `from_row` the row its cores are read at)
-BodyMet trace_body(int body, int core, float nm, float z_axis, vec3 lp, vec3 lu, bool alone, vec4 from_here, float from_row) {
+// (Stage 430) what meets nothing: a line on through lp along lu. Its own function, so that a search that starts from it
+// (ray_met) holds no copy of the tracer for it
+BodyMet body_none(vec3 lp, vec3 lu) {
 	BodyMet e;
 	e.met = false;
 	e.entry = 0.0;
@@ -5062,6 +5066,14 @@ BodyMet trace_body(int body, int core, float nm, float z_axis, vec3 lp, vec3 lu,
 	e.g_r2 = uint(0);
 	e.g_r3 = uint(0);
 #endif
+	return e;
+}
+
+// (`alone`: the body's own surfaces, none standing in it)
+// (Stage 133: `from_here`, a branch's media, its x negative for none: then lp and lu are where it starts and which way, in
+// the body's frame, and `from_row` the row its cores are read at)
+BodyMet trace_body(int body, int core, float nm, float z_axis, vec3 lp, vec3 lu, bool alone, vec4 from_here, float from_row) {
+	BodyMet e = body_none(lp, lu);
 	int block = body < 0 ? -1 : body * SHAPE_BLOCK;
 	int s = body < 0 ? -1 : int(shape_vec(block).x);
 	if (s < 0) {
@@ -5753,7 +5765,7 @@ RayMet ray_met(vec2 p, float nm, bool lit) {
 			trace_spans = spans;
 			int which = -1;
 			float best = 1.0e30;
-			BodyMet met = trace_body(-1, 0, nm, z, lp, lu, false, vec4(-1.0), 0.0);
+			BodyMet met = body_none(lp, lu);
 			vec2 where_best = vec2(0.0, 0.0);
 			for (int i = 0; i < MAX_BODIES; i++) {
 				int k = first + i;
@@ -7017,13 +7029,13 @@ float wall_one(float x_lo, float x_hi, float y_lo, float y_hi) {
 float beam_wall(float top, float bottom, vec4 xa, vec4 xb, float taper) {
 	float lo = min(top, bottom);
 	float hi = max(top, bottom);
-	if (hi - lo < 1.0e-6) {
-		return swept_wall(beam_profile(top), 0.5 * (xa.x + xa.z), 0.5 * (xa.y + xa.w), 0.5 * (xb.x + xb.z), 0.5 * (xb.y + xb.w));
-	}
+	// (Stage 435) a footprint with no height is read at its one row by the same call as each row of one with height:
+	// swept_wall written out once where this is inlined, not twice
+	bool line = hi - lo < 1.0e-6;
 	int first = int(floor(lo));
 	int rows = int(floor(hi)) - first + 1;
 	bool whole = rows <= 8;
-	int n = whole ? rows : 8;
+	int n = line ? 1 : (whole ? rows : 8);
 	float sum = 0.0;
 	for (int i = 0; i < 8; i++) {
 		if (i >= n) {
@@ -7031,18 +7043,23 @@ float beam_wall(float top, float bottom, vec4 xa, vec4 xb, float taper) {
 		}
 		float ya = whole ? max(lo, float(first + i)) : mix(lo, hi, float(i) / 8.0);
 		float yb = whole ? min(hi, float(first + i + 1)) : mix(lo, hi, float(i + 1) / 8.0);
-		if (!(yb > ya)) {
+		if (!line && !(yb > ya)) {
 			continue;
 		}
 		float ym = 0.5 * (ya + yb);
-		float f = (ym - top) / (bottom - top);
+		float f = line ? 0.5 : (ym - top) / (bottom - top);
 		// (a piece that narrows to a point is a triangle of the pixel: its rows weigh by their width there,
 		// which falls straight to nothing at the point. Stage 35: each row weighed alike, a thin line under the
 		// point's end of a piece was counted for more than its share of the pixel, and a pixel's mean was not its
 		// rays' mean by a part in fifteen of such a line.)
 		float weight = taper > 0.5 ? 2.0 * (1.0 - f) : (taper < -0.5 ? 2.0 * f : 1.0);
-		int piece = lo >= 0.5 * FACE_Y ? face_profile(ya, yb) : beam_profile(ym); // (a face's: the piece's own lines across, Stage 78)
-		sum = sum + (yb - ya) * weight * swept_wall(piece, mix(xa.x, xa.z, f), mix(xa.y, xa.w, f), mix(xb.x, xb.z, f), mix(xb.y, xb.w, f));
+		int piece = line ? beam_profile(top) : (lo >= 0.5 * FACE_Y ? face_profile(ya, yb) : beam_profile(ym)); // (a face's: the piece's own lines across, Stage 78)
+		float wall = swept_wall(piece, line ? 0.5 * (xa.x + xa.z) : mix(xa.x, xa.z, f), line ? 0.5 * (xa.y + xa.w) : mix(xa.y, xa.w, f),
+				line ? 0.5 * (xb.x + xb.z) : mix(xb.x, xb.z, f), line ? 0.5 * (xb.y + xb.w) : mix(xb.y, xb.w, f));
+		if (line) {
+			return wall;
+		}
+		sum = sum + (yb - ya) * weight * wall;
 	}
 	return sum / (hi - lo);
 }
@@ -7073,48 +7090,77 @@ float beam_fan(Beam b, vec4 wa, vec4 wb, vec4 wp) {
 	float ac = dot(b.cx, wa);
 	float bc = dot(b.cx, wb);
 	float yc = dot(b.cy, wp);
-	if (b.form == 2) {
-		return beam_wall(yc, yc, vec4(ac), vec4(bc), 0.0);
-	}
-	float a0 = dot(b.x0, wa);
-	float a1 = dot(b.x1, wa);
-	float b0 = dot(b.x0, wb);
-	float b1 = dot(b.x1, wb);
-	float y0 = dot(b.y0, wp);
-	float y1 = dot(b.y1, wp);
-	float a2 = dot(b.x2, wa);
-	float a3 = dot(b.x3, wa);
-	float b2 = dot(b.x2, wb);
-	float b3 = dot(b.x3, wb);
-	float y2 = dot(b.y2, wp);
-	float y3 = dot(b.y3, wp);
-	// where the wall is one under the whole of the step's footprint, it is that (Stage 33: most steps of most
-	// beams, even of those that cross an edge of the wall's drawing somewhere in the spectrum)
-	float one = wall_one(min(min(min(a0, a1), min(a2, a3)), min(min(b0, b1), min(min(b2, b3), min(ac, bc)))) - 1.0e-3, max(max(max(a0, a1), max(a2, a3)), max(max(b0, b1), max(max(b2, b3), max(ac, bc)))) + 1.0e-3,
-			min(min(y0, y1), min(min(y2, y3), yc)) - 1.0e-3, max(max(y0, y1), max(max(y2, y3), yc)) + 1.0e-3);
-	if (one >= 0.0) {
-		return one;
-	}
-	if (fan_quad) {
+	// (Stage 435) every piece read by one call of beam_wall, in a loop (eight calls before: beam_wall, and the two of
+	// swept_wall in it, written out eight times where this is inlined); each piece's reading kept, summed as before
+	int pieces = 1;
+	float a0 = 0.0, a1 = 0.0, a2 = 0.0, a3 = 0.0, b0 = 0.0, b1 = 0.0, b2 = 0.0, b3 = 0.0;
+	float y0 = 0.0, y1 = 0.0, y2 = 0.0, y3 = 0.0;
+	if (b.form != 2) {
+		a0 = dot(b.x0, wa);
+		a1 = dot(b.x1, wa);
+		b0 = dot(b.x0, wb);
+		b1 = dot(b.x1, wb);
+		y0 = dot(b.y0, wp);
+		y1 = dot(b.y1, wp);
+		a2 = dot(b.x2, wa);
+		a3 = dot(b.x3, wa);
+		b2 = dot(b.x2, wb);
+		b3 = dot(b.x3, wb);
+		y2 = dot(b.y2, wp);
+		y3 = dot(b.y3, wp);
+		// where the wall is one under the whole of the step's footprint, it is that (Stage 33: most steps of most
+		// beams, even of those that cross an edge of the wall's drawing somewhere in the spectrum)
+		float one = wall_one(min(min(min(a0, a1), min(a2, a3)), min(min(b0, b1), min(min(b2, b3), min(ac, bc)))) - 1.0e-3, max(max(max(a0, a1), max(a2, a3)), max(max(b0, b1), max(max(b2, b3), max(ac, bc)))) + 1.0e-3,
+				min(min(y0, y1), min(min(y2, y3), yc)) - 1.0e-3, max(max(y0, y1), max(max(y2, y3), yc)) + 1.0e-3);
+		if (one >= 0.0) {
+			return one;
+		}
 		// the fixed estimate's footprint (Stage 33): its four corners' alone, from its top edge to its bottom
 		// one. (Stage 35: a beam whose middle ray lands near the mean of its corners' was read so in its batches
 		// too; near is not at, and a thin line's light through two vessels was 1 to 6% out, where O8 asks 1.)
-		return beam_wall(0.5 * (y0 + y1), 0.5 * (y2 + y3), vec4(a0, a1, a2, a3), vec4(b0, b1, b2, b3), 0.0);
+		// Else above the middle and below it; to its left, from the left edge to the middle, above the middle's
+		// height and below; and to its right.
+		pieces = fan_quad ? 1 : 6;
 	}
-	// above the middle, and below it
-	float wall = 0.25 * (beam_wall(0.5 * (y0 + y1), yc, vec4(a0, a1, ac, ac), vec4(b0, b1, bc, bc), 1.0) + beam_wall(yc, 0.5 * (y2 + y3), vec4(ac, ac, a2, a3), vec4(bc, bc, b2, b3), -1.0));
-	// to its left: from the left edge to the middle, above the middle's height and below
-	float f = abs(y2 - y0) > 1.0e-9 ? clamp((yc - y0) / (y2 - y0), 0.0, 1.0) : 0.5;
-	float ym = mix(y0, y2, f);
-	float ae = mix(a0, a2, f);
-	float be = mix(b0, b2, f);
-	wall = wall + 0.25 * (f * beam_wall(y0, ym, vec4(a0, a0, ae, ac), vec4(b0, b0, be, bc), -1.0) + (1.0 - f) * beam_wall(ym, y2, vec4(ae, ac, a2, a2), vec4(be, bc, b2, b2), 1.0));
-	// and to its right
-	f = abs(y3 - y1) > 1.0e-9 ? clamp((yc - y1) / (y3 - y1), 0.0, 1.0) : 0.5;
-	ym = mix(y1, y3, f);
-	ae = mix(a1, a3, f);
-	be = mix(b1, b3, f);
-	return wall + 0.25 * (f * beam_wall(y1, ym, vec4(a1, a1, ac, ae), vec4(b1, b1, bc, be), -1.0) + (1.0 - f) * beam_wall(ym, y3, vec4(ac, ae, a3, a3), vec4(bc, be, b3, b3), 1.0));
+	float fl = abs(y2 - y0) > 1.0e-9 ? clamp((yc - y0) / (y2 - y0), 0.0, 1.0) : 0.5;
+	float yl = mix(y0, y2, fl);
+	float al = mix(a0, a2, fl);
+	float bl = mix(b0, b2, fl);
+	float fr = abs(y3 - y1) > 1.0e-9 ? clamp((yc - y1) / (y3 - y1), 0.0, 1.0) : 0.5;
+	float yr = mix(y1, y3, fr);
+	float ar = mix(a1, a3, fr);
+	float br = mix(b1, b3, fr);
+	float read[6];
+	for (int k = 0; k < 6; k++) {
+		if (k >= pieces) {
+			break;
+		}
+		float top = yc, bottom = yc, taper = 0.0;
+		vec4 xa = vec4(ac), xb = vec4(bc);
+		if (b.form == 2) {
+		} else if (pieces == 1) {
+			top = 0.5 * (y0 + y1); bottom = 0.5 * (y2 + y3); xa = vec4(a0, a1, a2, a3); xb = vec4(b0, b1, b2, b3);
+		} else if (k == 0) {
+			top = 0.5 * (y0 + y1); xa = vec4(a0, a1, ac, ac); xb = vec4(b0, b1, bc, bc); taper = 1.0;
+		} else if (k == 1) {
+			bottom = 0.5 * (y2 + y3); xa = vec4(ac, ac, a2, a3); xb = vec4(bc, bc, b2, b3); taper = -1.0;
+		} else if (k == 2) {
+			top = y0; bottom = yl; xa = vec4(a0, a0, al, ac); xb = vec4(b0, b0, bl, bc); taper = -1.0;
+		} else if (k == 3) {
+			top = yl; bottom = y2; xa = vec4(al, ac, a2, a2); xb = vec4(bl, bc, b2, b2); taper = 1.0;
+		} else if (k == 4) {
+			top = y1; bottom = yr; xa = vec4(a1, a1, ac, ar); xb = vec4(b1, b1, bc, br); taper = -1.0;
+		} else {
+			top = yr; bottom = y3; xa = vec4(ac, ar, a3, a3); xb = vec4(bc, br, b3, b3); taper = 1.0;
+		}
+		read[k] = beam_wall(top, bottom, xa, xb, taper);
+	}
+	if (pieces == 1) {
+		return read[0];
+	}
+	float wall = 0.25 * (read[0] + read[1]);
+	wall = wall + 0.25 * (fl * read[2] + (1.0 - fl) * read[3]);
+	return wall + 0.25 * (fr * read[4] + (1.0 - fr) * read[5]);
 }
 
 // (lo, hi) widened to hold the four of v

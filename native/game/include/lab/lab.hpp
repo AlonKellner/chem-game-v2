@@ -295,6 +295,16 @@ struct ItemView {
 	// its wall's temperatures (Stage 53), °C: its floor first, then its rings up to its brim; empty for a vessel whose
 	// wall is in its own cell (one made as no glassware)
 	std::vector<double> wall_c;
+	// (Stage 425, GAME_SPEC §11 "Deposits") what its rings hold besides their glass, a vapour's deposit: each ring's (as
+	// wall_c's, the floor first) of each solid, mol; none where they hold none
+	struct Deposit {
+		size_t ring = 0;
+		std::string species;
+		double mol = 0.0;
+		double cm3 = 0.0; // its crystals' volume (cm^3: the solid's own molar volume)
+		bool outside = false; // on its outside: the gas of the vessel it stands in deposits on that ring, not its own
+	};
+	std::vector<Deposit> deposits;
 	std::map<std::string, bool> knobs; // (Stage 269, GAME_SPEC §13.19) its own knobs, over its bench's
 	Part part; // a signal part (§13.3): its settings and state
 	// a spectral viewer (§13, Stage 42): where its probe is fixed: on an item or a part (probe_on, its id), at

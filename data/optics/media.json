@@ -432,6 +432,13 @@
 		"enamel_black": {
 			"base": 0.04
 		},
+		"iodine_deposit": {
+			"base": 0.05,
+			"bands": [
+				{"centre_nm": 420, "width_nm": 50, "peak": 0.04},
+				{"centre_nm": 720, "width_nm": 60, "peak": 0.02}
+			]
+		},
 		"probe_head": {
 			"base": 0.35
 		},

@@ -323,7 +323,36 @@ auto Lab::Impl::leave_bath(int inner) -> void {
 	}
 }
 
+auto Lab::Impl::deposit_gases() const -> std::vector<std::pair<SpeciesId, SpeciesId>> {
+	std::vector<std::pair<SpeciesId, SpeciesId>> out;
+	for (const Reaction &r : opened_reactions) {
+		if (r.kinetics().walls) {
+			SpeciesId vapour, solid;
+			for (const Term &t : r.terms()) {
+				(t.nu > 0 ? vapour : solid) = t.species;
+			}
+			out.emplace_back(vapour, solid);
+		}
+	}
+	return out;
+}
+
+auto Lab::Impl::deposit_of(const std::vector<std::pair<SpeciesId, SpeciesId>> &gases, double gas_face, double film_k, CellId gas, CellId ring) const -> double {
+	double deposit = 0.0;
+	if (!(gas_face > 0.0) || !(film_k > 0.0)) {
+		return 0.0;
+	}
+	for (const auto &[vapour, solid] : gases) {
+		if (world().snapshot_cell(gas).amount[static_cast<size_t>(vapour.index)] > 0 || world().snapshot_cell(ring).amount[static_cast<size_t>(solid.index)] > 0) {
+			// (h_m is h's times a property of the gas alone: h A in, h_m A out)
+			deposit = std::max(deposit, walls::mass_coefficient_in_air(gas_face, film_k, chem::gas_diffusion(table(), vapour, film_k)));
+		}
+	}
+	return deposit;
+}
+
 auto Lab::Impl::set_walls() -> void {
+	const std::vector<std::pair<SpeciesId, SpeciesId>> deposits = deposit_gases(); // (Stage 425)
 	for (Item &x : items) {
 		if (x.rings.empty() || x.retired || world().meta(x.cell).frozen) {
 			continue; // (frozen in the trash, or out of the world: nothing of it is set, Stage 61)
@@ -523,7 +552,7 @@ auto Lab::Impl::set_walls() -> void {
 			};
 			const auto known = cell_temperature.find(c.cell.index);
 			const double cell_k = known == cell_temperature.end() ? 0.0 : known->second;
-			double conductance = 0.0;
+			double conductance = 0.0, gas_face = 0.0;
 			if (wall_k > 0.0 && cell_k > 0.0 && span.count(c.cell.index) != 0) {
 				const auto [from, to] = span[c.cell.index];
 				// (Stage 80) what it reads, on the grid; the same as when last worked out, the same conductance
@@ -568,6 +597,7 @@ auto Lab::Impl::set_walls() -> void {
 					wet ? static_cast<double>(world().matter_revision(c.cell)) : 0.0 };
 				if (read == m.read) {
 					conductance = m.conductance;
+					gas_face = m.gas_face;
 					if (m.decides) {
 						nucleating = m.nucleating;
 					}
@@ -626,7 +656,9 @@ auto Lab::Impl::set_walls() -> void {
 						m.decides = true;
 						m.nucleating = nucleating;
 					} else if (on_floor(c.cell)) {
-						conductance = across(area, walls::into_air(std::max(dry_m, 1e-3), wall_k, cell_k)); // (dry and bare: the floor under the gas)
+						const double h = walls::into_air(std::max(dry_m, 1e-3), wall_k, cell_k);
+						conductance = across(area, h); // (dry and bare: the floor under the gas)
+						gas_face = area * h;
 					}
 				} else {
 					const double a = std::max(r.from, from), b = std::min(r.to, to);
@@ -636,12 +668,21 @@ auto Lab::Impl::set_walls() -> void {
 						conductance += across((b - a) * per_cm, walls::into_water(depth_m, wall_k, cell_k, &world().snapshot_cell(c.cell), &table()));
 					}
 					if (c.cell == x.cell && std::min(r.to, brim) > surface) {
-						conductance += across((std::min(r.to, brim) - std::max(r.from, surface)) * per_cm, walls::into_air(std::max(dry_m, 1e-3), wall_k, cell_k));
+						const double dry = (std::min(r.to, brim) - std::max(r.from, surface)) * per_cm, h = walls::into_air(std::max(dry_m, 1e-3), wall_k, cell_k);
+						conductance += across(dry, h);
+						gas_face += dry * h;
 					}
 				}
 				m.read = read;
 				m.conductance = conductance;
+				m.gas_face = gas_face;
 				}
+			}
+			// (Stage 425) its face to the gas: h_m A by the analogy (Chilton and Colburn) from its h A there, where the gas
+			// holds a gas that deposits or the ring holds its solid
+			const double deposit = deposit_of(deposits, gas_face, 0.5 * (wall_k + cell_k), c.cell, x.rings[c.ring]);
+			if (world().edges()[static_cast<size_t>(c.edge.index)].deposit != deposit && world().set_deposit(c.edge, deposit) != Refusal::None) {
+				all_known = false;
 			}
 			if (world().edges()[static_cast<size_t>(c.edge.index)].conductance != conductance && world().set_conductance(c.edge, conductance) != Refusal::None) {
 				all_known = false; // (refused mid-step: set again at the next)
@@ -656,6 +697,7 @@ auto Lab::Impl::set_walls() -> void {
 }
 
 auto Lab::Impl::set_facings() -> void {
+	const std::vector<std::pair<SpeciesId, SpeciesId>> deposits = deposit_gases(); // (Stage 425)
 	for (size_t index = 0; index < items.size(); ++index) {
 		Item &x = items[index];
 		if (x.stands_in < 0 || x.retired || x.rings.empty()) {
@@ -739,7 +781,7 @@ auto Lab::Impl::set_facings() -> void {
 				return area_m2 > 0.0 && h > 0.0 ? area_m2 / (half + 1.0 / h) : 0.0;
 			};
 			const double k = cell_k.count(f.cell.index) != 0 ? cell_k[f.cell.index] : 0.0;
-			double conductance = 0.0;
+			double conductance = 0.0, gas_face = 0.0;
 			if (ring_k > 0.0 && k > 0.0 && span.count(f.cell.index) != 0) {
 				const auto [from, to] = span[f.cell.index];
 				if (r.floor) {
@@ -756,13 +798,20 @@ auto Lab::Impl::set_facings() -> void {
 					if (f.cell == o.cell) { // over the other's liquid, within its walls: its gas
 						const double dry_from = std::max(rf, surface), dry_to = std::min(rt, go->height);
 						if (dry_to > dry_from) {
-							conductance += across((dry_to - dry_from) * per_cm, walls::into_air(std::max(dry_m, 1e-3), ring_k, k));
+							const double h = walls::into_air(std::max(dry_m, 1e-3), ring_k, k);
+							conductance += across((dry_to - dry_from) * per_cm, h);
+							gas_face += (dry_to - dry_from) * per_cm * h;
 						}
 					}
 				}
 			}
 			if (world().edges()[static_cast<size_t>(f.edge.index)].conductance != conductance) {
 				world().set_conductance(f.edge, conductance);
+			}
+			// (Stage 425) its outside's face to the other's gas: what deposits there, as a wall's inside to its own
+			const double deposit = deposit_of(deposits, gas_face, 0.5 * (ring_k + k), f.cell, x.rings[f.ring]);
+			if (world().edges()[static_cast<size_t>(f.edge.index)].deposit != deposit) {
+				world().set_deposit(f.edge, deposit);
 			}
 		}
 		// its own outside to the room: only what stands over the other's brim

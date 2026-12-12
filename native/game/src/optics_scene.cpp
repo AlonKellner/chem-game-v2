@@ -63,6 +63,7 @@ constexpr double PACKING = 0.5; // how much of a heap is solid
 double bulky(const lab::ItemView &v) {
 	return v.bed_share > 0.0 && v.bed_share < PACKING ? std::exp(std::round(1000.0 * std::log(PACKING / v.bed_share)) / 1000.0) : 1.0;
 }
+constexpr float HEAP_HELD_PX = 1.0f / 64.0f; // (Stage 431) a heap's move under which it is drawn as it was
 constexpr double EXTINCTION_EFFICIENCY = 2.0; // of a particle much larger than the wavelength
 constexpr double GREY = 0.5; // the reflectance of a solid with no spectrum
 
@@ -673,6 +674,7 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 	};
 	std::vector<PrintAt> print_blocks;
 	constexpr int FIELD_VECS = 16 * 48 * FIELD_BLOCKS; // (Stage 314: its mean and its harmonics)
+	std::vector<char> heaped(static_cast<size_t>(MAX_BODIES), 0); // (Stage 431) the bodies that drew a heap (FORM w, MORE z)
 	for (const OpticsBody *each : ordered) {
 		const OpticsBody &body = *each;
 		const bool thing = body.shape != OpticsBody::Item;
@@ -786,7 +788,7 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 				put(at + MORE, 0, image_next);
 				put(at + FORM, 3, -1.0);
 				print_blocks.push_back(PrintAt{ body.print, image_next });
-				image_next += 2 + PRINT_BUCKETS / 4 + static_cast<int>(body.print->strokes.size());
+				image_next += 2 + PRINT_BUCKETS / 4 + static_cast<int>(body.print->strokes.size()) * (body.print->own ? 2 : 1);
 			}
 			if (body.shape == OpticsBody::Cone && body.field != nullptr) {
 				// (Stage 313) a flame's field: where its grid begins in the images' buffer (one for the bodies that share it)
@@ -1637,6 +1639,7 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 				// every step. (A 64th, the vessel's grain, moved pixels of the study's plays: this one moves none.)
 				put(at + FORM, 3, std::round(r_base * REPOSE / cm_per_px * 1024.0) / 1024.0);
 				put(at + MORE, 2, std::round(r_base / cm_per_px * 1024.0) / 1024.0);
+				heaped[static_cast<size_t>((at - HEADER_VECS) / BODY_VECS)] = 1;
 			}
 		}
 		if (solid_g > 0.0) {
@@ -1941,8 +1944,9 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 			std::stable_sort(order.begin(), order.end(), [&](size_t a, size_t b) { return lo[a] < lo[b]; });
 			const float base = n > 0 ? lo[order[0]] : 0.0f, last = n > 0 ? lo[order[n - 1]] : 0.0f;
 			const float step = std::max({ longest, (last - base) / static_cast<float>(PRINT_BUCKETS - 1), 1e-3f });
-			std::vector<float> block(static_cast<size_t>(2 + PRINT_BUCKETS / 4 + static_cast<int>(n)) * 4, 0.0f);
-			block[0] = static_cast<float>(n);
+			const size_t stride = print.own ? 2 : 1; // (Stage 425) each stroke's own half after its ends
+			std::vector<float> block(static_cast<size_t>(2 + PRINT_BUCKETS / 4) * 4 + n * stride * 4, 0.0f);
+			block[0] = print.own ? -static_cast<float>(n) : static_cast<float>(n);
 			block[1] = print.up_x;
 			block[2] = print.up_y;
 			block[3] = longest;
@@ -1958,7 +1962,11 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 				block[8 + static_cast<size_t>(i)] = static_cast<float>(k);
 			}
 			for (size_t j = 0; j < n; ++j) {
-				std::copy(print.strokes[order[j]].begin(), print.strokes[order[j]].begin() + 4, &block[(2 + PRINT_BUCKETS / 4 + j) * 4]);
+				const size_t to = (2 + PRINT_BUCKETS / 4 + j * stride) * 4;
+				std::copy(print.strokes[order[j]].begin(), print.strokes[order[j]].begin() + 4, &block[to]);
+				if (print.own) {
+					block[to + 4] = print.strokes[order[j]][4];
+				}
 			}
 			float *to = &scene.images[static_cast<size_t>(pr.start) * 4];
 			if (!std::equal(block.begin(), block.end(), to)) {
@@ -2339,6 +2347,31 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 			const size_t at = static_cast<size_t>(HEADER_VECS + b * BODY_VECS) * 4;
 			const double *lie = lie_of(lies, b);
 			const bool given = lie[2] > 0.5; // what lies in it is traced: its liquid's surface and its heap are not the glass's
+			// (Stage 347) the n-th body with its id is the n-th with it before: bodies of one thing share its id (a
+			// thermometer's), and each found the first's, its content's tag before never its own, and every pixel through it
+			// was traced again at every step of the lab
+			int nth = 0;
+			for (int e = 0; e < b; ++e) {
+				nth += t[static_cast<size_t>(HEADER_VECS + e * BODY_VECS + IDS) * 4] == t[at + IDS * 4] ? 1 : 0;
+			}
+			for (int o = 0; o < count_was; ++o) {
+				if (scene.table[static_cast<size_t>(HEADER_VECS + o * BODY_VECS + IDS) * 4] == t[at + IDS * 4] && nth-- == 0) {
+					before[static_cast<size_t>(b)] = o;
+					break;
+				}
+			}
+			const int o = before[static_cast<size_t>(b)];
+			// (Stage 431) a heap drawn as it was until it has moved a 64th of a pixel (its height and its foot's radius): a
+			// heap that dissolves by a 1,024th a step (fizz's malachite) changed its vessel's rows from its foot to its top at
+			// every step, and every beam through them was traced again. One that stands is drawn as it is, to the bit.
+			if (o >= 0 && heaped[static_cast<size_t>(b)] != 0 && static_cast<size_t>(o) < scene.heaped.size() && scene.heaped[static_cast<size_t>(o)] != 0) {
+				const size_t was_at = static_cast<size_t>(HEADER_VECS + o * BODY_VECS) * 4;
+				const float height_was = scene.table[was_at + FORM * 4 + 3], foot_was = scene.table[was_at + MORE * 4 + 2];
+				if (std::abs(t[at + FORM * 4 + 3] - height_was) < HEAP_HELD_PX && std::abs(t[at + MORE * 4 + 2] - foot_was) < HEAP_HELD_PX) {
+					t[at + FORM * 4 + 3] = height_was;
+					t[at + MORE * 4 + 2] = foot_was;
+				}
+			}
 			uint64_t h = fnv(&t[at + RECT * 4], 4 * sizeof(float));
 			h = fnv(&t[at + FORM * 4], (given ? 2 : 4) * sizeof(float), h);
 			if (!given) {
@@ -2393,20 +2426,6 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 			// follows the vessel's condensed volume, not what lies in it, so a level that stands while the volume
 			// moves left a kept ray's route as it was)
 			content_tag[static_cast<size_t>(b)] = given ? tag(fnv(&t[at + FORM * 4 + 2], sizeof(float), lying)) : 0.0f;
-			// (Stage 347) the n-th body with its id is the n-th with it before: bodies of one thing share its id (a
-			// thermometer's), and each found the first's, its content's tag before never its own, and every pixel through it
-			// was traced again at every step of the lab
-			int nth = 0;
-			for (int e = 0; e < b; ++e) {
-				nth += t[static_cast<size_t>(HEADER_VECS + e * BODY_VECS + IDS) * 4] == t[at + IDS * 4] ? 1 : 0;
-			}
-			for (int o = 0; o < count_was; ++o) {
-				if (scene.table[static_cast<size_t>(HEADER_VECS + o * BODY_VECS + IDS) * 4] == t[at + IDS * 4] && nth-- == 0) {
-					before[static_cast<size_t>(b)] = o;
-					break;
-				}
-			}
-			const int o = before[static_cast<size_t>(b)];
 			as_before = as_before && o == b && static_cast<float>(lie_of(scene.lies, o)[30]) == content_tag[static_cast<size_t>(b)];
 		}
 		for (int b = 0; b < count && !as_before; ++b) {
@@ -2616,6 +2635,7 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 		}
 	}
 	scene.lies = std::move(lies);
+	scene.heaped = std::move(heaped);
 	scene.groups = groups;
 	// the long-wave rows after the visible ones (Stage 46), and where they begin
 	put(0, 3, static_cast<double>(rows.size()));
