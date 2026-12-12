@@ -394,9 +394,11 @@ auto Lab::Impl::cloud_of(const Item &x, const std::array<double, chem::SETTLING_
 				rests[i] = layers[i].solid * part;
 				lies += rests[i];
 				lying += part >= 1.0 ? 1 : 0;
+				// (its bulk: what of it lies, at its own share where that is the bed's or over, else at the bed's; a
+				// clear layer the line reaches into, none)
+				bulk += rests[i] > 0.0 ? rests[i] / std::max(layers[i].solid / whole, bed) : 0.0;
 				below += whole;
 			}
-			bulk = std::min(height, volume);
 		}
 	}
 	// (under a millionth of them: the last of a haze, nothing to see)
