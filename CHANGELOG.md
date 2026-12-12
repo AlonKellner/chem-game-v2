@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-12, Stage 434; a cut the frames pay for kept)
+## 0.435.1 (2026-12-12, Stage 434; a cut the frames pay for kept)
 
 - `docs/TDD_434_FUTILE_CUT.md` (GAME_SPEC §12.2, §19; R-GPU-5, T-GPU-4). The lab is as it was: every digest, record
   and session. What changes is the budget of rays the governor gives a frame.
