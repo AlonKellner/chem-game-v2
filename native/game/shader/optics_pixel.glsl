@@ -6940,13 +6940,13 @@ float wall_one(float x_lo, float x_hi, float y_lo, float y_hi) {
 float beam_wall(float top, float bottom, vec4 xa, vec4 xb, float taper) {
 	float lo = min(top, bottom);
 	float hi = max(top, bottom);
-	if (hi - lo < 1.0e-6) {
-		return swept_wall(beam_profile(top), 0.5 * (xa.x + xa.z), 0.5 * (xa.y + xa.w), 0.5 * (xb.x + xb.z), 0.5 * (xb.y + xb.w));
-	}
+	// (Stage 435) a footprint with no height is read at its one row by the same call as each row of one with height:
+	// swept_wall written out once where this is inlined, not twice
+	bool line = hi - lo < 1.0e-6;
 	int first = int(floor(lo));
 	int rows = int(floor(hi)) - first + 1;
 	bool whole = rows <= 8;
-	int n = whole ? rows : 8;
+	int n = line ? 1 : (whole ? rows : 8);
 	float sum = 0.0;
 	for (int i = 0; i < 8; i++) {
 		if (i >= n) {
@@ -6954,18 +6954,23 @@ float beam_wall(float top, float bottom, vec4 xa, vec4 xb, float taper) {
 		}
 		float ya = whole ? max(lo, float(first + i)) : mix(lo, hi, float(i) / 8.0);
 		float yb = whole ? min(hi, float(first + i + 1)) : mix(lo, hi, float(i + 1) / 8.0);
-		if (!(yb > ya)) {
+		if (!line && !(yb > ya)) {
 			continue;
 		}
 		float ym = 0.5 * (ya + yb);
-		float f = (ym - top) / (bottom - top);
+		float f = line ? 0.5 : (ym - top) / (bottom - top);
 		// (a piece that narrows to a point is a triangle of the pixel: its rows weigh by their width there,
 		// which falls straight to nothing at the point. Stage 35: each row weighed alike, a thin line under the
 		// point's end of a piece was counted for more than its share of the pixel, and a pixel's mean was not its
 		// rays' mean by a part in fifteen of such a line.)
 		float weight = taper > 0.5 ? 2.0 * (1.0 - f) : (taper < -0.5 ? 2.0 * f : 1.0);
-		int piece = lo >= 0.5 * FACE_Y ? face_profile(ya, yb) : beam_profile(ym); // (a face's: the piece's own lines across, Stage 78)
-		sum = sum + (yb - ya) * weight * swept_wall(piece, mix(xa.x, xa.z, f), mix(xa.y, xa.w, f), mix(xb.x, xb.z, f), mix(xb.y, xb.w, f));
+		int piece = line ? beam_profile(top) : (lo >= 0.5 * FACE_Y ? face_profile(ya, yb) : beam_profile(ym)); // (a face's: the piece's own lines across, Stage 78)
+		float wall = swept_wall(piece, line ? 0.5 * (xa.x + xa.z) : mix(xa.x, xa.z, f), line ? 0.5 * (xa.y + xa.w) : mix(xa.y, xa.w, f),
+				line ? 0.5 * (xb.x + xb.z) : mix(xb.x, xb.z, f), line ? 0.5 * (xb.y + xb.w) : mix(xb.y, xb.w, f));
+		if (line) {
+			return wall;
+		}
+		sum = sum + (yb - ya) * weight * wall;
 	}
 	return sum / (hi - lo);
 }
@@ -6996,48 +7001,77 @@ float beam_fan(Beam b, vec4 wa, vec4 wb, vec4 wp) {
 	float ac = dot(b.cx, wa);
 	float bc = dot(b.cx, wb);
 	float yc = dot(b.cy, wp);
-	if (b.form == 2) {
-		return beam_wall(yc, yc, vec4(ac), vec4(bc), 0.0);
-	}
-	float a0 = dot(b.x0, wa);
-	float a1 = dot(b.x1, wa);
-	float b0 = dot(b.x0, wb);
-	float b1 = dot(b.x1, wb);
-	float y0 = dot(b.y0, wp);
-	float y1 = dot(b.y1, wp);
-	float a2 = dot(b.x2, wa);
-	float a3 = dot(b.x3, wa);
-	float b2 = dot(b.x2, wb);
-	float b3 = dot(b.x3, wb);
-	float y2 = dot(b.y2, wp);
-	float y3 = dot(b.y3, wp);
-	// where the wall is one under the whole of the step's footprint, it is that (Stage 33: most steps of most
-	// beams, even of those that cross an edge of the wall's drawing somewhere in the spectrum)
-	float one = wall_one(min(min(min(a0, a1), min(a2, a3)), min(min(b0, b1), min(min(b2, b3), min(ac, bc)))) - 1.0e-3, max(max(max(a0, a1), max(a2, a3)), max(max(b0, b1), max(max(b2, b3), max(ac, bc)))) + 1.0e-3,
-			min(min(y0, y1), min(min(y2, y3), yc)) - 1.0e-3, max(max(y0, y1), max(max(y2, y3), yc)) + 1.0e-3);
-	if (one >= 0.0) {
-		return one;
-	}
-	if (fan_quad) {
+	// (Stage 435) every piece read by one call of beam_wall, in a loop (eight calls before: beam_wall, and the two of
+	// swept_wall in it, written out eight times where this is inlined); each piece's reading kept, summed as before
+	int pieces = 1;
+	float a0 = 0.0, a1 = 0.0, a2 = 0.0, a3 = 0.0, b0 = 0.0, b1 = 0.0, b2 = 0.0, b3 = 0.0;
+	float y0 = 0.0, y1 = 0.0, y2 = 0.0, y3 = 0.0;
+	if (b.form != 2) {
+		a0 = dot(b.x0, wa);
+		a1 = dot(b.x1, wa);
+		b0 = dot(b.x0, wb);
+		b1 = dot(b.x1, wb);
+		y0 = dot(b.y0, wp);
+		y1 = dot(b.y1, wp);
+		a2 = dot(b.x2, wa);
+		a3 = dot(b.x3, wa);
+		b2 = dot(b.x2, wb);
+		b3 = dot(b.x3, wb);
+		y2 = dot(b.y2, wp);
+		y3 = dot(b.y3, wp);
+		// where the wall is one under the whole of the step's footprint, it is that (Stage 33: most steps of most
+		// beams, even of those that cross an edge of the wall's drawing somewhere in the spectrum)
+		float one = wall_one(min(min(min(a0, a1), min(a2, a3)), min(min(b0, b1), min(min(b2, b3), min(ac, bc)))) - 1.0e-3, max(max(max(a0, a1), max(a2, a3)), max(max(b0, b1), max(max(b2, b3), max(ac, bc)))) + 1.0e-3,
+				min(min(y0, y1), min(min(y2, y3), yc)) - 1.0e-3, max(max(y0, y1), max(max(y2, y3), yc)) + 1.0e-3);
+		if (one >= 0.0) {
+			return one;
+		}
 		// the fixed estimate's footprint (Stage 33): its four corners' alone, from its top edge to its bottom
 		// one. (Stage 35: a beam whose middle ray lands near the mean of its corners' was read so in its batches
 		// too; near is not at, and a thin line's light through two vessels was 1 to 6% out, where O8 asks 1.)
-		return beam_wall(0.5 * (y0 + y1), 0.5 * (y2 + y3), vec4(a0, a1, a2, a3), vec4(b0, b1, b2, b3), 0.0);
+		// Else above the middle and below it; to its left, from the left edge to the middle, above the middle's
+		// height and below; and to its right.
+		pieces = fan_quad ? 1 : 6;
 	}
-	// above the middle, and below it
-	float wall = 0.25 * (beam_wall(0.5 * (y0 + y1), yc, vec4(a0, a1, ac, ac), vec4(b0, b1, bc, bc), 1.0) + beam_wall(yc, 0.5 * (y2 + y3), vec4(ac, ac, a2, a3), vec4(bc, bc, b2, b3), -1.0));
-	// to its left: from the left edge to the middle, above the middle's height and below
-	float f = abs(y2 - y0) > 1.0e-9 ? clamp((yc - y0) / (y2 - y0), 0.0, 1.0) : 0.5;
-	float ym = mix(y0, y2, f);
-	float ae = mix(a0, a2, f);
-	float be = mix(b0, b2, f);
-	wall = wall + 0.25 * (f * beam_wall(y0, ym, vec4(a0, a0, ae, ac), vec4(b0, b0, be, bc), -1.0) + (1.0 - f) * beam_wall(ym, y2, vec4(ae, ac, a2, a2), vec4(be, bc, b2, b2), 1.0));
-	// and to its right
-	f = abs(y3 - y1) > 1.0e-9 ? clamp((yc - y1) / (y3 - y1), 0.0, 1.0) : 0.5;
-	ym = mix(y1, y3, f);
-	ae = mix(a1, a3, f);
-	be = mix(b1, b3, f);
-	return wall + 0.25 * (f * beam_wall(y1, ym, vec4(a1, a1, ac, ae), vec4(b1, b1, bc, be), -1.0) + (1.0 - f) * beam_wall(ym, y3, vec4(ac, ae, a3, a3), vec4(bc, be, b3, b3), 1.0));
+	float fl = abs(y2 - y0) > 1.0e-9 ? clamp((yc - y0) / (y2 - y0), 0.0, 1.0) : 0.5;
+	float yl = mix(y0, y2, fl);
+	float al = mix(a0, a2, fl);
+	float bl = mix(b0, b2, fl);
+	float fr = abs(y3 - y1) > 1.0e-9 ? clamp((yc - y1) / (y3 - y1), 0.0, 1.0) : 0.5;
+	float yr = mix(y1, y3, fr);
+	float ar = mix(a1, a3, fr);
+	float br = mix(b1, b3, fr);
+	float read[6];
+	for (int k = 0; k < 6; k++) {
+		if (k >= pieces) {
+			break;
+		}
+		float top = yc, bottom = yc, taper = 0.0;
+		vec4 xa = vec4(ac), xb = vec4(bc);
+		if (b.form == 2) {
+		} else if (pieces == 1) {
+			top = 0.5 * (y0 + y1); bottom = 0.5 * (y2 + y3); xa = vec4(a0, a1, a2, a3); xb = vec4(b0, b1, b2, b3);
+		} else if (k == 0) {
+			top = 0.5 * (y0 + y1); xa = vec4(a0, a1, ac, ac); xb = vec4(b0, b1, bc, bc); taper = 1.0;
+		} else if (k == 1) {
+			bottom = 0.5 * (y2 + y3); xa = vec4(ac, ac, a2, a3); xb = vec4(bc, bc, b2, b3); taper = -1.0;
+		} else if (k == 2) {
+			top = y0; bottom = yl; xa = vec4(a0, a0, al, ac); xb = vec4(b0, b0, bl, bc); taper = -1.0;
+		} else if (k == 3) {
+			top = yl; bottom = y2; xa = vec4(al, ac, a2, a2); xb = vec4(bl, bc, b2, b2); taper = 1.0;
+		} else if (k == 4) {
+			top = y1; bottom = yr; xa = vec4(a1, a1, ac, ar); xb = vec4(b1, b1, bc, br); taper = -1.0;
+		} else {
+			top = yr; bottom = y3; xa = vec4(ac, ar, a3, a3); xb = vec4(bc, br, b3, b3); taper = 1.0;
+		}
+		read[k] = beam_wall(top, bottom, xa, xb, taper);
+	}
+	if (pieces == 1) {
+		return read[0];
+	}
+	float wall = 0.25 * (read[0] + read[1]);
+	wall = wall + 0.25 * (fl * read[2] + (1.0 - fl) * read[3]);
+	return wall + 0.25 * (fr * read[4] + (1.0 - fr) * read[5]);
 }
 
 // (lo, hi) widened to hold the four of v
