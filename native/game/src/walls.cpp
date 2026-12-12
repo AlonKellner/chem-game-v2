@@ -167,6 +167,15 @@ double into_water(double height_m, double wall_k, double fluid_k, const chem::Ce
 	return nusselt(ra, w.pr) * w.k / height_m;
 }
 
+double mass_coefficient(double h, double rho_cp, double lewis) {
+	return h > 0.0 && rho_cp > 0.0 && lewis > 0.0 ? h / (rho_cp * chem::portable::pow(lewis, 2.0 / 3.0)) : 0.0;
+}
+
+double mass_coefficient_in_air(double h, double kelvin, double diffusion) {
+	const Air a = air_at(kelvin);
+	return diffusion > 0.0 && a.alpha > 0.0 ? mass_coefficient(h, a.k / a.alpha, a.alpha / diffusion) : 0.0;
+}
+
 double layer_drive(double wall_k, double fluid_k, double film_beta, const chem::CellState *liquid, const chem::SpeciesTable *table) {
 	return std::fabs(film_beta) * std::fabs(wall_k - fluid_k) + densest_span(wall_k, fluid_k, liquid, table);
 }

@@ -2800,6 +2800,24 @@ double potential_over(const SpeciesTable &table, const SpeciesDef &def, double t
 
 } // namespace
 
+double saturation_fraction(const SpeciesTable &table, std::span<const Term> terms, double temperature, double pressure, const CellMeta *meta) {
+	if (!(temperature > 0.0) || !(pressure > 0.0)) {
+		return 0.0;
+	}
+	const double ln_t = log(temperature / T0), ratio = pressure / P_STANDARD, over = over_room(meta, ratio);
+	double standard = 0.0; // -sum of nu_i mu_i at unit activity, as affinity_in's
+	for (const Term &t : terms) {
+		if (!table.has(t.species) || !table.species(t.species).has_thermo) {
+			return 0.0;
+		}
+		const SpeciesDef &def = table.species(t.species);
+		standard -= static_cast<double>(t.nu) * (def.hf + def.cp * (temperature - T0) - temperature * (def.s0 + def.cp * ln_t));
+		standard -= static_cast<double>(t.nu) * potential_over(table, def, temperature, over);
+	}
+	// (the gas's activity its fraction times the pressure over the standard's: at the fraction where the affinity is nought)
+	return chem::exp(std::min(standard / (GAS_CONSTANT * temperature), 700.0)) / ratio;
+}
+
 double activity(const SpeciesTable &table, const CellState &cell, SpeciesId species, const CellMeta *meta) {
 	double ln = 0.0;
 	// (Stage 341) at its temperature where its cell is known; a state alone, at 25 °C

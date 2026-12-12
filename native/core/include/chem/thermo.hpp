@@ -255,6 +255,10 @@ double dissipation_per_kg(const SpeciesTable &table, const CellState &cell, doub
 // How fast a gas diffuses through the room's air at 1 atm (GAME_SPEC §6, Stage 50), m^2/s: its coefficient at
 // 298.15 K times (T / 298.15)^n. 0 for a species that is not a gas, or has none.
 double gas_diffusion(const SpeciesTable &table, SpeciesId species, double temperature);
+// (Stage 425, GAME_SPEC §11 "Deposits") a sublimation's (one solid to one gas, each once: Kinetics::walls) gas fraction
+// at which it stands at `temperature` and `pressure` (Pa) over its solid: its saturation, the affinity's nought as a cell
+// of that meta (its pressure over the room's, a sealed cell's) has it; 0 where the table has no thermo for it
+double saturation_fraction(const SpeciesTable &table, std::span<const Term> terms, double temperature, double pressure, const CellMeta *meta = nullptr);
 
 // true when the cell holds a dissolved species and no liquid to hold it: not a
 // state a solution can be in (GAME_SPEC §9).
