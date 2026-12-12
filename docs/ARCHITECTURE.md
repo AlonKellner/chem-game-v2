@@ -893,3 +893,6 @@ paragraph: a line break inside one reads as a space.
 - (Stage 408, `docs/TDD_408_TRAIN_FIRST.md`) one share of CI's runners for every run but a train's:
   `tools/commit_gate.py`'s `RUNNERS`, `TRAIN_NEEDS`, `held_by_others` (the Linux jobs other runs hold or wait for) and
   `share_now`; `tools/ci.py parallel_of` (every tree off `land/*`) and `tools/remote.py parallel_now` ask it.
+- (Stage 414, `docs/TDD_414_GATE_RETRY.md`) `gates.sh`: the release tree's ctest with `GATE_RETRY=1` unless said (a
+  failed entry run once more, as on CI and in the train), its `!! flaky` lines in the summary; `tools/test_gate_cache.py`
+  holds it.

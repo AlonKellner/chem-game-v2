@@ -1,5 +1,14 @@
 # GAME_SPEC version history
 
+## 0.414.0 (2026-12-12, Stage 414; the local gates run a failed entry once more, as CI's and the train's do)
+
+- `docs/TDD_414_GATE_RETRY.md` (T-DEV; TDD 409's Open, the user's choice). A branch's `make gate` on a busy Mac failed
+  on `verify_golden.heating_curve`'s pace CPU floor beside the gate's own parallel jobs (46-49 lab s a CPU second
+  against 50.4; alone, at the same load, 57-59). `gates.sh` runs the release tree's failed entries once more
+  (`GATE_RETRY=1` unless said, Stage 346's mechanism), as CI's release tree and the train's gates do: a pass then is
+  said ("!! flaky", in the gate's summary) and not cached; a real slowdown misses alone too. The sanitizers' gate never
+  retries. No digest, record or session moves.
+
 ## 0.410.1 (2026-12-11, Stage 407; the lean pass puts its parts apart)
 
 - `docs/TDD_407_LEAN_PARTS_APART.md` (GAME_SPEC §12.3, §19, R-GPU-5; T-GPU-5). The census's GPU group (dumas, fizz,
