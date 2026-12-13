@@ -4293,7 +4293,9 @@ what it holds lies along it.
     along for two layers' gap): one straight toward the eye is seen along its bore, a dark spot of the solution's
     whole depth.
 - **A pixel's history** (`O12`): a tube's shape tag takes its path, bore and wall, never its slugs; its content tag
-  its interfaces and which slugs are liquid. Where an interface has moved, the rows that stand again are those of
+  its interfaces and which slugs are liquid. An interface is drawn to a 16th of a pixel along the path (Stage 445; a
+  64th until then: a thermometer's column creeping in its bath crossed one every other frame, and its bath's pixels
+  whose rays pass the column's end had their beams traced again before their histories settled). Where an interface has moved, the rows that stand again are those of
   the stretch of the path between where it was and where it is, the tube's width about it: a front rising in an
   upright run reads again only the rows it has passed.
 - **Limits.** A shape from a path holds 64 pieces at most (the pass's loop), a tube 16 slugs (§6: its row of
