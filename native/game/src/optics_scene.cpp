@@ -1201,7 +1201,11 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 			};
 			if (body.tubing != nullptr) {
 				// (Stage 96) a tube's section: what lies in it is given, along its path: its slugs, each end drawn to a
-				// sixty-fourth of a pixel (a front that creeps keeps its pixels' histories between steps)
+				// sixteenth of a pixel (a front that creeps keeps its pixels' histories between steps). (Stage 445) Not a
+				// sixty-fourth: a thermometer's column creeping a hundred-and-twenty-eighth of a pixel a frame crossed one every
+				// other frame, and each time the beams of its bath's pixels whose rays pass the column's end were traced
+				// again, their histories halved before they settled (Stage 440), their corrections asked again at every
+				// frame. A sixteenth of a pixel's front (a 32nd's error at most, a pixel's coverage) shows nothing.
 				double *lie = &lies[static_cast<size_t>((at - HEADER_VECS) / BODY_VECS) * SHAPE_BLOCK * 4];
 				const trace::Shape &shape = tube_shapes[static_cast<size_t>(each - resolved.data())];
 				OpticsSection section;
@@ -1212,7 +1216,7 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 				section.stream = body.tubing->stream;
 				section.from = shape.from / 100.0;
 				section.to = (shape.from + shape.length) / 100.0;
-				const double grain = 1.0 / (px_per_cm * 64.0), whole = 100.0 * body.tubing->path.length();
+				const double grain = 1.0 / (px_per_cm * 16.0), whole = 100.0 * body.tubing->path.length();
 				bool wet = false;
 				for (const OpticsTube::Slug &slug : body.tubing->slugs) {
 					const double to = std::min(std::round(100.0 * slug.to / grain) * grain, whole);

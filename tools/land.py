@@ -1059,11 +1059,26 @@ def land(args):
                 return 1
         if git("remote", check=False).stdout.strip():
             git("push", "-q", "origin", b, check=False)
+        # (Stage 447) the branch's own gate (CI's commit gate on its tip, or below it through documents alone): failed,
+        # it boards no train (LAND_RED=1: queued all the same, e.g. a failure the branch knows is not its own)
+        red = os.environ.get("LAND_RED", "") == "1"
+        if not red:
+            got = train.own_gate(tip)
+            if got[0] == "failed":
+                print(f"land: {train.own_gate_said(b, got)}")
+                print("land: a branch whose own gate failed boards no train: fix it and push; once its gate passes, "
+                      "make land again (LAND_RED=1: queued all the same)")
+                return 1
+            if got[0] == "running":
+                print(f"land: its own gate runs on {(got[1] or '')[:9]}: the conductor holds it until it passes "
+                      f"(at most {train.OWN_GATE_WAIT_S / 60:.0f} min)")
+            elif got[0] == "main":
+                print(f"land: its own gate failed on main's known failures alone ({got[3]}): boarded")
         since = int(time.time())
         pr = os.environ.get("LAND_PRIORITY", "").strip()  # (Stage 371) make land PRIORITY=n: the user's say
         lane = os.environ.get("LAND_LANE_OF", "").strip()  # (Stage 375) make land LANE=game: kept off the tooling lane
         place = train.enqueue(b, tip, trees.get(b, ROOT), int(pr) if re.fullmatch(r"-?\d+", pr) else None,
-                              lane if lane in train.LANES else None)
+                              lane if lane in train.LANES else None, red=red)
         print(f"land: {b} at {tip[:9]} queued, {place} in the queue (tools/train.py queue); the conductor "
               + ("starts" if train.start_conductor() else "runs already") + f" (its log: {cache_dir()}/train.log)")
         if os.environ.get("LAND_WAIT", "1") == "0":
@@ -1161,8 +1176,21 @@ def start_refresh(primary, exclude=None):
     subprocess.Popen([sys.executable, "-I", os.path.join(primary, "tools", "land.py"), "refresh"]
                      + (["--exclude", exclude] if exclude else []), cwd=primary, stdout=log, stderr=subprocess.STDOUT,
                      stdin=subprocess.DEVNULL, start_new_session=True)
-    print("land: the other branches' pre-lands made again on the new main, in the background "
-          f"({os.path.join(cache_dir(), 'refresh.log')})")
+    print("land: the land records of branches gone forgotten" + (", the other branches' pre-lands made again on the new main"
+          if os.environ.get("LAND_REFRESH_PRE", "0") == "1" else "") + f", in the background ({os.path.join(cache_dir(), 'refresh.log')})")
+
+
+# (Stage 451) the land directory's files that are no branch's record: the queue (a list), the shares' follow-up
+# (tools/shares.py), the train's results and estimates; a refresh that read them as records of branches gone deleted
+# them, and failed on the queue, from 2026-12-08 on
+NOT_STATES = ("queue.json", "shares_follow.json")
+TRAIN_FILES = ("train.",)
+
+
+def a_state(f, s):
+    """Whether F (its JSON S) is a branch's land record."""
+    name = os.path.basename(f)
+    return isinstance(s, dict) and name not in NOT_STATES and not name.startswith(TRAIN_FILES)
 
 
 def forget_state(f):
@@ -1202,7 +1230,8 @@ def refresh_plan(states, main_tip, exists, merged, alive):
 
 def refresh(args):
     """Every other branch's pre-land made again on main's tip, one at a time (a land's after it, in the background).
-    One refresh at a time on the machine: a later one waits, then finds main's newest tip."""
+    One refresh at a time on the machine: a later one waits, then finds main's newest tip. (Stage 451) The records
+    of branches merged or gone forgotten; the pre-lands made again only with LAND_REFRESH_PRE=1."""
     lock = open(os.path.join(cache_dir(), "refresh.lock"), "w")
     fcntl.flock(lock, fcntl.LOCK_EX)
     trees, _ = worktrees()
@@ -1215,6 +1244,10 @@ def refresh(args):
         try:
             s = json.load(open(f))
         except (OSError, ValueError):
+            continue
+        if not a_state(f, s):  # (Stage 451) the queue, the shares' follow-up, the train's files: never a branch's
+            if os.path.basename(f).startswith(TRAIN_FILES) and time.time() - os.path.getmtime(f) > 7 * 24 * 3600:
+                forget_state(f)
             continue
         b = next((t for t in trees if state_path(t) == f), None)
         if b is None:  # (no worktree: forgotten once its branch is merged or gone, or after a week)
@@ -1230,6 +1263,14 @@ def refresh(args):
     again, forget = refresh_plan(states, main_tip, lambda b: os.path.isdir(trees.get(b, "")), merged, pid_alive)
     for b in forget:
         forget_state(state_path(b))
+    if os.environ.get("LAND_REFRESH_PRE", "0") != "1":
+        # (Stage 451) the other branches' pre-lands are not made again: the train's gate is a land's (Stage 306), and
+        # from 2026-12-08 to 13 every refresh failed before it made one (the queue's list read as a branch's record)
+        # with nothing missed; LAND_REFRESH_PRE=1 makes them again
+        if again:
+            print(f"{time.strftime('%m-%d %H:%M:%S')} refresh: {len(forget)} records forgotten; pre-lands not made "
+                  f"again ({', '.join(again)}; LAND_REFRESH_PRE=1 makes them)", flush=True)
+        return 0
     for b in again:
         tree = trees[b]
         script = os.path.join(tree, "tools", "land.py")
@@ -1257,6 +1298,12 @@ def self_test(args):
     assert again == ["a", "d", "e"], again  # stale ones, a dead run's, a conflict's; not b (current), not c (running)
     assert forget == ["f", "g"], forget     # f's worktree gone, g merged
     assert refresh_plan({}, "m", lambda b: True, lambda b: False, lambda p: False) == ([], [])
+    # (Stage 451) the queue, the shares' follow-up and the train's files are no branch's record: never forgotten as one
+    d = os.path.join("x", "land")
+    assert a_state(os.path.join(d, "stage-1.json"), {"main_tip": "m"}) and a_state(os.path.join(d, "a_b.json"), {})
+    assert not a_state(os.path.join(d, "queue.json"), []) and not a_state(os.path.join(d, "queue.json"), {})
+    assert not a_state(os.path.join(d, "shares_follow.json"), {"main": "m", "shares": {}})
+    assert not a_state(os.path.join(d, "train.results.abc.json"), {"ran": []}) and not a_state(os.path.join(d, "x.json"), [])
     # (Stage 296) a train's outcome of the last day is kept though its branch merged or its tree went; an older one not
     now = time.time()
     kept = {"h": {"main_tip": "m1", "train": "landed", "train_at": now - 60}, "i": {"train": "landed", "train_at": now - 60},

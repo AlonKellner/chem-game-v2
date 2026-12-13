@@ -46,6 +46,102 @@
   - **No black floor**: a thick animated layer's shown-at-the-phase line no longer overflows single precision (inf /
     inf at a mean extinction times chord past 88), and flocs under their liquid's floor are their mean.
 
+## 0.451.2 (2026-12-13, Stage 444; what is dissolved in a field)
+
+- `docs/TDD_444_SOLUTION_GRADIENT.md` (GAME_SPEC §6 "What is dissolved in a field"; T-SEP-8, R-SEP-2, R-SEP-7). A true
+  solution orders itself in its column's field: each species moves down its own total potential, its activity and its
+  buoyant weight, M − v̄ρ, in the field.
+  - **The drift.** Between layers, Scharfetter and Gummel's flux on Φ = (M − v̄ρ) a dz / RT − Δ ln γ: its rest exactly
+    the sedimentation equilibrium at any step, Fick's at no drift. Ions carry no current (the field that holds a salt
+    together, by Newton's root). Each gap moves no further than half the way to its rest. Liquids cross by the same
+    law on their activities (ethanol rises from water); a split vessel's sides and a tube's slugs by activity alone.
+  - **A layer the field orders splits** past a step's worth (1 M NaCl does not at 1 g, nor at 4,000 g over 5 cm; 3 M
+    does at 4,000 g); alike layers do not merge where their field would order them as one.
+  - **Each layer's profile** by height, Mason and Weaver's closed form from its column's last mixing
+    (`CellMeta::mixed_ticks`: saved, not digested), and **the sedimentation potential** top to foot
+    (`Simulation::profile`, `Simulation::sedimentation_potential`).
+  - **SD1** (a settled column at its sedimentation equilibrium, a convergence check) and **SD2** (a profile's age
+    never in the future, as the step ends where it mixed), with their self-tests.
+  - **Knob M9** `mixing.sedimentation` (a vessel's, `Ideal::Sedimentation`; in the textbook preset): off, no field
+    pulls on what is dissolved, and the column's ledger weighs none of it.
+  - **Gates** at 1 g to 100,000 g against the closed forms (`native/tests/test_sedimentation.cpp`); Lamm's rising field
+    and a measured CsCl gradient wait for the ultracentrifuge (T-SEP-10).
+  - §20: `sedimentation_cross_terms`, `sedimentation_half_way`, `layer_profile_ideal`, `conventional_ion_volumes`.
+  - **Records.** Every reading within its instrument's resolution: eight golden records made again as they are
+    (syringes, siphon, oil_and_water, capillary, galvanic_cell, electroplating, iodide_electrolysis, battery; the most
+    a reading moved, 0.02 of its resolution, a syringe's); the other 70 and the sessions digest for digest.
+
+## 0.451.1 (2026-12-13, Stage 438; a sealed group settles in its eight rounds)
+
+- `docs/TDD_438_SEALED_GROUP_PACE.md` (GAME_SPEC §6 "Cells sealed together", T1; the pace, R-CORE-1).
+  - **Equalize's cut.** A sealed cell's equalizing halves its share only until both ends run the same quanta, and
+    measures no share whose quanta are an end's. The run is the same, bit for bit. Bell_jar's strict run went 10.1 to
+    4.9 s.
+  - **A secant step.** From the second round, a sealed group's run is what the last run says closes the rest of the
+    gap (the gap over the pressure a quantum closed), at most all the giver's gas. A beaker steaming under a pumped
+    bell jar now stands at the jar's pressure as each step ends, where its eight rounds left it short and its boiling
+    ran at the rounds' rate. Bell_jar's third step went 709 to 381 steps (12.7 to 33.7 lab s a CPU s); its strict run
+    went 4.9 to 3.1 s.
+  - **Records.** Bell_jar's golden record re-made with the user's approval (its readings moved past their resolution);
+    torricelli's moved within resolution; `data/pace.json` re-made.
+  - TDD 411 §6 corrected: hot baths' walls do reach the Nusselt join's Ra 1e9 (Stage 433, dropped).
+
+## 0.451.0 (2026-12-13, Stage 451; a land's refresh reads only branches' records)
+
+- `docs/TDD_451_REFRESH_READS_RECORDS.md` (T-DEV). The lab is as it was: every digest, record and session.
+  - **The refresh after a land deleted the shares' follow-up state** (`shares_follow.json`), taking it for a record of
+    a branch gone, so each land's follow-up measured again what the last had measured: 47 of 213 runner-minutes.
+    It also failed at every land since 2026-12-08, on the train's queue (a list). It now reads a file as a branch's
+    record only where it is one (`land.a_state`): never the queue, the follow-up or the train's files.
+  - **A refresh no longer makes the other branches' pre-lands again** (`LAND_REFRESH_PRE=1` does): it forgets the
+    records of branches merged or gone. In effect none was made since 2026-12-08, and nothing was missed.
+
+## 0.448.0 (2026-12-13, Stage 448; sessions told without a message: stage claims, land news, a GPU hold)
+
+- `docs/TDD_448_SESSIONS_TOLD.md` (T-DEV). The lab is as it was: every digest, record and session.
+  - **Stage numbers are claimed from one file** that every worktree shares (`make claim TOPIC=`, `make claims`;
+    `tools/peers.py`). A number is free where no claim, branch, worktree, main's history or TDD holds it.
+  - **Each land is written down by the train**: its stages, main's commit, and what a branch must do once it merges
+    main. Every make in a worktree prints the lands since its last make, once each (`make news`: the last day's).
+  - **A study of many GPU runs holds the GPU once** (`make gpu-study RUN=`, `slots.py gpu --most S --quiet S`): the
+    GPU runs it makes pass straight through. A hold has a hard limit (two hours by default; `slots.py renew` moves
+    it) and an optional quiet start, headless Godots counted. `slots.py holder` says who holds the GPU in one line;
+    `slots.py foreign` whether a Godot outside the hold runs.
+
+## 0.447.0 (2026-12-13, Stage 447; a branch whose own gate failed boards no train)
+
+- `docs/TDD_447_RED_BOARDS_NOT.md` (T-DEV). The lab is as it was. The last four trains that failed (Stages 411, 382,
+  426, 427, 2026-12-12) each carried a branch whose own CI gate had failed before it was queued. Each found the same
+  failure again at a train's cost (some 105 runner-minutes, the trains stacked on it, the branch out of the queue).
+  - **`make land`** reads the branch's own gate (its tip's, or one below it through documents alone). Failed, it names
+    the failures and queues nothing (`LAND_RED=1`: queued all the same).
+  - **The conductor** holds a branch while its gate runs (45 minutes at most), and takes one whose gate fails out of
+    the queue.
+  - **Main's known failures** are not the branch's.
+  - **The KPI** says why a branch was out of the queue: a failure the conductor found, or its own gate. Before, it
+    counted them "by hand": Stage 404's 35.7 h of 41.
+  - **The commit gate** reads a gate under way as running before its verdict's job is made.
+
+## 0.446.1 (2026-12-13, Stage 445; a tube's slug's end drawn to a 16th of a pixel)
+
+- `docs/TDD_445_SLUG_GRAIN.md` (GAME_SPEC §12.3; R-GPU-5, T-GPU-4). The lab is as it was: every digest, record and
+  session. What changes is where a tube's liquid's end is drawn.
+  - **A tube's slug's end is drawn to a 16th of a pixel along its path**, not a 64th (Stage 96). A thermometer's
+    column creeping in its bath crossed a 64th every other frame; each time, the beams of its bath's pixels whose rays
+    pass the column's end were traced again, their histories halved before they settled, and their corrections
+    asked again at every frame: the most of thermometer's waiting work. On the CPU, thermometer's waiting a sampled
+    frame: corrections 1,088 → 393, beams traced again 22.2 → 7.6, histories started again 13.7 → 1.0. Its pictures
+    moved where those histories did, and are nearer the truth (the acting mark: 2 visible pixels before, none now).
+
+## 0.446.0 (2026-12-13, Stage 446; the optical pass's Metal source without forced inlining)
+
+- `docs/TDD_446_UNFORCED_INLINE.md` (GAME_SPEC §12.3). The lab is as it was: every digest, record and session, and the
+  per-pixel source too. SPIRV-Cross writes every function of a pass's Metal source "always inline", and Metal's front
+  end spent most of a cold compile writing out every call. The Godot host now rewrites the source inside Godot's shader
+  container (`native/hosts/godot/msl_unforced.hpp`). Every function longer than 80 lines is left to the compiler; the
+  corners' passes keep the old forcing. Anything not as read falls back to the old way, and `LAB_MSL_FORCED=1` keeps it.
+  Every pass compiled cold, on the clock, **76 → 22 to 29 s**; the GPU's frames are as they were.
+
 ## 0.443.0 (2026-12-12, Stage 443; main's sanitizer shard: the cold finger's coat sampled sparsely)
 
 - `docs/TDD_443_COAT_SPARSE.md`. The lab is as it was: every digest, record and session. Main's verification failed at

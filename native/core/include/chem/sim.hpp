@@ -213,6 +213,19 @@ public:
 	// nothing is filled, sized or closed; the world is left mid-step, as `equilibrate` leaves it. true when it moved.
 	// (Stage 428) Its head is the one it stands at (a corpus line's), not its column's weighed again.
 	bool settle_cell(CellId cell);
+	// (Stage 444, GAME_SPEC §6 "What is dissolved in a field") A layer's profile: species s's concentration `height` m over the
+	// layer's floor, over the layer's mean. Mason and Weaver's closed form (chem::mason_weaver) for the layer as a closed one
+	// of its own thickness in its column's field at its middle, uniform when its column was last mixed
+	// (CellMeta::mixed_ticks); a liquid's diffusion Stokes and Einstein's as its crossing's. 1 for a cell in no column, a
+	// species it does not hold, or with M9 or M1 off. What a reading by height reads (the profile's mean is the layer's).
+	double profile(CellId layer, SpeciesId s, double height);
+	// (Stage 444) the layer's thickness in its column, m (0 for a cell in none): what `profile`'s heights run over
+	double layer_thickness(CellId layer);
+	// (Stage 444) A column's sedimentation potential, V: its liquid's potential at its foot over its top's, the field each
+	// gap between its layers holds so that its ions carry no current (summed down it; nought with one layer). A salt's
+	// lighter ion held to its heavier: what electrodes at the two ends would read of the liquid (Tolman's). Its ions'
+	// volumes are the table's conventional ones (H+ nought): the value is the convention's, the moves are not
+	double sedimentation_potential(CellId top);
 	// (Stage 149) An observer of every settling that moved its cell, in a step, in `equilibrate` and in `settle_cell`:
 	// the cell as it was met and as it was left, read while the call lasts. Not state: no save, digest or trace
 	// holds it, and with none set the settling does nothing more (the state before is copied only while one is set).
@@ -592,7 +605,9 @@ private:
 	bool project(CellId cell);
 	bool solve_together(CellId cell); // (Stage 63) the solution's fast equilibria at once, an accelerator for project()
 	bool fill(CellId cell, CellId up, EdgeId edge, bool may_draw = true);
-	bool equalize(CellId cell, CellId up, EdgeId edge);
+	// (Stage 438) `wanted`: the quanta to run, signed (> 0: out of `cell`), where more than the share that equalises the
+	// two runs (at most all the giver's gas; 0: that share); `moved`: the quanta it ran, signed
+	bool equalize(CellId cell, CellId up, EdgeId edge, double wanted = 0.0, int64_t *moved = nullptr);
 	// (Stage 302, GAME_SPEC §6, H10 off) a gas `moved` leaving `from` along `edge`, carrying `carried` at `kelvin`: where the
 	// edge has an exhaust (Edge::exhaust) and `from` is its a, the heat it carries over its exhaust's colder cell's
 	// temperature conducted there first, along the exhaust; what it then carries
@@ -661,7 +676,7 @@ private:
 	// (Stage 426, GAME_SPEC §6 Its weight) a column's potential energy, J, its surface's height `surface` (m: as it is,
 	// where negative, and set to it), and what its process moved booked on gravity's edges against `before`
 	double column_potential(const Column &column, double &surface);
-	void weigh_column(const Column &column, double before, double surface, const std::vector<uint64_t> &revisions);
+	void weigh_column(const Column &column, double before, double surface, const std::vector<uint64_t> &revisions, double unweighed = 0.0);
 	// (Stage 428, GAME_SPEC §6 The head in a column) each layer's head (CellMeta::head) kept from its column, as a step
 	// begins (what a command left) and before its settling (what its processes left)
 	void weigh_heads();

@@ -34,7 +34,7 @@ import pass_compile # noqa: E402
 import gpu_snapshot # noqa: E402
 
 ROOT = pass_compile.ROOT
-LINE = re.compile(r"^compile pass ([0-9]+): to SPIR-V ([0-9.]+) s, the device's ([0-9.]+) s, the pipeline ([0-9.]+) s; SPIR-V ([0-9]+) bytes; ([0-9]+) of ([0-9]+) at ([0-9.]+) s")
+LINE = re.compile(r"^compile pass ([0-9]+): to SPIR-V ([0-9.]+) s, the device's ([0-9.]+) s, the pipeline ([0-9.]+) s; SPIR-V ([0-9]+) bytes; (?:[0-9]+ functions unforced; )?([0-9]+) of ([0-9]+) at ([0-9.]+) s")
 LIMIT_S = 900 # the window's time limit: a hung script on the engine's thread never holds a window (CLAUDE.md)
 PLAY = os.path.join("data", "plays", "barometer.json") # a short play: the passes compile before its first frame
 
@@ -93,7 +93,7 @@ def run(godot, project, cold, name):
 def self_test():
 	os.environ.pop("LAB_COMPILE_THREADS", None) # (the host's own number in the table's line)
 	text = """slots: waiting
-compile pass 3: to SPIR-V 0.1 s, the device's 0.0 s, the pipeline 0.2 s; SPIR-V 109408 bytes; 1 of 3 at 0.3 s
+compile pass 3: to SPIR-V 0.1 s, the device's 0.0 s, the pipeline 0.2 s; SPIR-V 109408 bytes; 12 functions unforced; 1 of 3 at 0.3 s
 compile pass 1: to SPIR-V 0.1 s, the device's 0.4 s, the pipeline 127.1 s; SPIR-V 810656 bytes; 2 of 3 at 130.7 s
  compile pass 6: to SPIR-V 0.1 s, the device's 0.4 s, the pipeline 174.7 s; SPIR-V 907736 bytes; 3 of 3 at 189.0 s
 settled    60 frames: a frame   4.53 ms (the worst   4.75)

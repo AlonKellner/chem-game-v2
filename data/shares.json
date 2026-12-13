@@ -301,6 +301,36 @@
   },
   "battery": {
    "against": "textbook",
+   "items": [
+    {
+     "error": true,
+     "ideal": -0.013828914223762645,
+     "label": "the zinc lost in the discharge",
+     "real": 0.09999999999952802,
+     "relative": false,
+     "shares": [
+      0.08382478076107702,
+      0.030004133462213645
+     ],
+     "tolerance": 1.0,
+     "truth": 6.2,
+     "unit": "mg"
+    }
+   ],
+   "players": [
+    {
+     "id": "volume.mixing",
+     "knobs": [
+      "volume.mixing"
+     ]
+    },
+    {
+     "id": "reading.resolution",
+     "knobs": [
+      "reading.resolution"
+     ]
+    }
+   ],
    "reasons": [
     "loss.room",
     "stir.heat",
@@ -331,8 +361,11 @@
     "reading.tolerance",
     "reading.wavelength",
     "reading.hand",
-    "volume.compressibility"
+    "volume.compressibility",
+    "volume.mixing",
+    "pressure.head"
    ],
+   "runs": 36,
    "subjects": [
     "activity.electrolyte"
    ],
@@ -356,39 +389,16 @@
     "activity.born",
     "volume.expansion",
     "surface.capillarity",
+    "kinetics.instant",
     "kinetics.salt_effect",
     "piston.losses",
     "reading.error",
-    "reading.resolution",
     "reading.lag",
     "reading.tolerance",
     "reading.wavelength",
     "reading.hand",
-    "volume.compressibility"
-   ],
-   "players": [
-    {
-     "id": "kinetics.instant",
-     "knobs": [
-      "kinetics.instant"
-     ]
-    }
-   ],
-   "runs": 33,
-   "items": [
-    {
-     "label": "the zinc lost in the discharge",
-     "unit": "mg",
-     "error": true,
-     "relative": false,
-     "truth": 6.2,
-     "tolerance": 1.0,
-     "real": -2.389199948993337e-13,
-     "ideal": 0.09999999999952802,
-     "shares": [
-      -0.09999999999976694
-     ]
-    }
+    "volume.compressibility",
+    "pressure.head"
    ]
   },
   "beer": {
@@ -515,40 +525,32 @@
    "items": [
     {
      "error": false,
-     "ideal": 29.63320063939983,
+     "ideal": 29.221067408969134,
      "label": "the water's temperature",
-     "real": 29.7774276096456,
+     "real": 29.632912629825,
      "relative": false,
      "shares": [
-      0.4117558886884183,
-      -0.26752891844265037
+      0.4118452208558665
      ],
      "tolerance": 1.0,
-     "truth": 29.7774276096456,
+     "truth": 29.632912629825,
      "unit": "C"
     },
     {
      "error": false,
-     "ideal": 4.013339736285267,
+     "ideal": 4.054042143725865,
      "label": "the jar's pressure",
-     "real": 4.155596447887177,
+     "real": 4.2668248183704645,
      "relative": false,
      "shares": [
-      0.09731451531492752,
-      0.04494219628698293
+      0.21278267464459955
      ],
      "tolerance": 0.5,
-     "truth": 4.155596447887177,
+     "truth": 4.2668248183704645,
      "unit": "kPa"
     }
    ],
    "players": [
-    {
-     "id": "exchange.diffusion",
-     "knobs": [
-      "exchange.diffusion"
-     ]
-    },
     {
      "id": "wall.capacity",
      "knobs": [
@@ -587,10 +589,13 @@
     "reading.wavelength",
     "reading.hand",
     "volume.compressibility",
-    "volume.mixing"
+    "volume.mixing",
+    "pressure.head"
    ],
-   "runs": 34,
-   "subjects": [],
+   "runs": 66,
+   "subjects": [
+    "exchange.diffusion"
+   ],
    "untouched": [
     "loss.room",
     "stir.heat",
@@ -620,7 +625,8 @@
     "reading.wavelength",
     "reading.hand",
     "volume.compressibility",
-    "volume.mixing"
+    "volume.mixing",
+    "pressure.head"
    ]
   },
   "boiling": {

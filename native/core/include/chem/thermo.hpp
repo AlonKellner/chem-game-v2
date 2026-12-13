@@ -212,6 +212,26 @@ double potential_over(const SpeciesTable &table, const SpeciesDef &def, double t
 // (Stage 428) each species' partial molar volume of mixing in a cell, m^3/mol at 25 C, at its mixture as it stands (what
 // the affinity probe holds over an extent; the solver over a solve): all nought where nothing mixes
 std::vector<double> mixing_partials(const SpeciesTable &table, const CellState &cell);
+// (Stage 444, GAME_SPEC §6 "What is dissolved in a field") What a cell's matter drifts by, each species at T, the
+// mixture read once: `ln_gamma`, a dissolved species' ln a - ln c, c its mol/m^3 in `volume` (its activity coefficient
+// on the concentration's scale: what Fick's drive is short of the potential's), nought where it is absent or not
+// dissolved; `partial`, each condensed species' partial molar volume at T, m^3/mol (partial_molar_volume's)
+struct DriftTerms {
+	std::vector<double> ln_gamma, partial;
+};
+void drift_terms(const SpeciesTable &table, const CellState &cell, double temperature, double volume, DriftTerms &out);
+// (Stage 444) each species' rest exponent in a cell's liquid in a field `field` m/s^2, 1/m: sigma = (M - v rho) a / RT,
+// its buoyant weight a metre down over RT (its rest, c ~ e^(-sigma z) up from a floor); an ion's with the field that holds
+// its salt together, sum z c sigma / sum z^2 c (a 1:1 salt's ions each half the salt's); nought for what is not
+// dissolved nor liquid, and all nought with no liquid
+std::vector<double> rest_exponents(const SpeciesTable &table, const CellState &cell, double temperature, double volume, double field);
+// (Stage 444, GAME_SPEC §6 "What is dissolved in a field") Mason and Weaver's closed form (1924): a closed layer of
+// height h, uniform when it was last mixed `age` seconds ago, of a species of rest exponent sigma (1/m) and diffusion d
+// (m^2/s): its concentration `z` m over the layer's floor, over its mean. Its rest, sigma h e^(-sigma z) / (1 - e^(-sigma h)),
+// and the modes that relax to it, e^(-sigma z / 2) A_n e^(-lambda_n t) (k_n cos k_n z - sigma / 2 sin k_n z), k_n = n pi / h,
+// lambda_n = d (k_n^2 + sigma^2 / 4), A_n = 2 sigma k_n ((-1)^n e^(sigma h / 2) - 1) / (h (sigma^2 / 4 + k_n^2)^2). Each
+// mode's mean is nought, so the profile's mean is 1 at every age. 1 at age nought, or with no diffusion.
+double mason_weaver(double sigma, double d, double h, double age, double z);
 // The energy, in J, the cell's contents hold at temperature T: open, their enthalpy; sealed (`meta`), E as Thermal has
 // it. false where it has none (a species without thermodynamic data, or sealed with no room for its gas).
 bool energy_at(const SpeciesTable &table, const CellState &cell, const CellMeta *meta, double temperature, double &joule);

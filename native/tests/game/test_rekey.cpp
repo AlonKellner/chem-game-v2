@@ -735,3 +735,48 @@ TEST_CASE("rekey: a settled pixel whose rays moved and whose estimate did not ha
 	// (146 % before, on this Mac: 11,009 for 7,548; 108 % with Stage 440, 8,132 for 7,549)
 	CHECK(restarted * 100 <= 125 * traced);
 }
+
+TEST_CASE("rekey: a tube's slug's end is drawn to a 16th of a pixel: a thermometer's creeping column is drawn anew in some frames, not every other (thermometer's, Stage 445)") {
+	// A thermometer's column creeps up or down in its bath by some 1/128 of a pixel a frame. Its end drawn to a 64th of a
+	// pixel (Stage 96) moved every other frame, and the beams of its bath's pixels whose rays pass the end's rows were
+	// traced again each time: their histories halved before they settled (Stage 440), their corrections asked at every
+	// frame (TDD 445: thermometer's waiting, 1,088 corrections a sampled frame). Drawn to a 16th, it moves a quarter as
+	// often where it creeps slowly. Through the census's play to its waiting: the frames in which a section's slugs' ends changed.
+	std::string why;
+	std::unique_ptr<lab::Ui> ui = lab::Ui::open(read("data/benches/lab.json"), why);
+	REQUIRE_MESSAGE(ui != nullptr, why);
+	REQUIRE_MESSAGE(ui->experiments(read("data/experiments.json"), why, [](const std::string &path) -> std::optional<std::string> { return read("data/" + path); }), why);
+	std::string text = read("data/plays/census.json");
+	const size_t at = text.find("experiment:capillary");
+	REQUIRE(at != std::string::npos);
+	text.replace(at, std::string("experiment:capillary").size(), "experiment:thermometer");
+	lab::Play play;
+	REQUIRE_MESSAGE(lab::Play::read(text, play, why), why);
+	constexpr double FRAME_S = 1.0 / 120.0;
+	std::vector<std::vector<std::pair<double, bool>>> was;
+	int waiting = 0, compared = 0, moved = 0;
+	for (int i = 0; i < 40000 && waiting < 600 && play.next(*ui, FRAME_S); ++i) {
+		ui->frame(FRAME_S);
+		if (play.mark() != "person: waiting") {
+			was.clear();
+			continue;
+		}
+		++waiting;
+		const lab::OpticsScene &scene = ui->optics();
+		std::vector<std::vector<std::pair<double, bool>>> now;
+		for (const lab::OpticsSection &section : scene.sections) {
+			now.push_back(section.slugs);
+		}
+		if (!was.empty()) {
+			++compared;
+			moved += now != was ? 1 : 0;
+		}
+		was = std::move(now);
+	}
+	CHECK(waiting == 600);
+	MESSAGE("thermometer's waiting: its sections' slugs drawn anew in " << moved << " of " << compared << " frames");
+	CHECK(compared > 500);
+	CHECK(moved > 0); // (it creeps: drawn anew, as it moves)
+	// (299 of 599 before, on this Mac; 160 with Stage 445: early in the waiting it creeps faster)
+	CHECK(moved * 3 <= compared);
+}

@@ -181,6 +181,17 @@ Violations check_P2(const SpeciesTable &table, const StepTrace &trace);
 // (Stage 428) P3: a column's heads rise down it: each layer's head none under nought, and none under the head of the
 // layer over it (the weight over a layer is more than any head above it), to a billionth
 Violations check_P3(const SpeciesTable &table, const StepTrace &trace);
+// (Stage 444, GAME_SPEC §6 "What is dissolved in a field") SD1: a column settled in its field stands at its sedimentation
+// equilibrium: between each two of its layers that hold liquid (its top's first), for each liquid and each dissolved
+// species with no charge, and each cation with each anion as a neutral pair (the field between ions cancels in it), RT
+// d ln a down the gap is its buoyant weight there, (M - v rho) a dz, within `within` of it (relative) and 1e-3 J/mol.
+// v is its two layers' mean partial molar volume, rho the liquid's density over the gap, a the column's field between
+// their middles; the layers' thicknesses a cylinder's of its area. A species under a millionth of either layer's liquid
+// is a trace's, passed over. A convergence check (M4's kind), on a world's state: the gates hold a settled column to it.
+Violations check_SD1(const SpeciesTable &table, const World &world, CellId top, double within);
+// (Stage 444) SD2: a layer's profile is aged from its column's last mixing, never from the future: each column's top was
+// last mixed no later than the step's end (StepTrace::ticks), and as it ends where the step stirred it or poured into it
+Violations check_SD2(const SpeciesTable &table, const StepTrace &trace);
 // (Stage 88) W2: work between cells (LedgerEntry::work) is energy alone along a sealed vessel's column, to or from a
 // layer that stands at its pressure
 Violations check_W2(const SpeciesTable &table, const StepTrace &trace);
