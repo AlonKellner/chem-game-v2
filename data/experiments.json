@@ -486,6 +486,13 @@
 			"tutorial": null
 		},
 		{
+			"id": "cold_flask",
+			"title": "Iodine on a flask of ice water",
+			"summary": "A warm beaker of iodine with a round flask of ice water resting on its mouth: the violet vapour comes back to grey-black crystals on the flask's cold floor, the purification of iodine by sublimation. The flask nearly closes the mouth, so the vapour stays to deposit; lift it off to see its floor.",
+			"bench": "benches/cold_flask.json",
+			"tutorial": null
+		},
+		{
 			"id": "round_flask",
 			"title": "A liquid's surface, from a drop to a level",
 			"summary": "Round-bottomed flasks: a little water pooled on the round floor, a bead of mercury, and an empty one to fill from the beaker beside them; a test tube with a gram of water; and beakers of pink, blue, green and orange solutions to pour. Pour slowly into the empty flask and watch its pool spread up the curve and become a meniscus with no step.",
@@ -580,6 +587,13 @@
 			"summary": "A foam cup's constant by warm and cold water, then an unknown metal lump heated in a boiling bath and dropped in: its specific heat, and Dulong and Petit name the metal.",
 			"bench": "benches/specific_heat.json",
 			"tutorial": "tutorials/specific_heat.json"
+		},
+		{
+			"id": "partial_molar_volume",
+			"title": "Volumes that do not add",
+			"summary": "Measured: 25 mL of ethanol pipetted into a tared 100 mL volumetric flask and weighed, water to the mark and weighed again. The two liquids' masses over their own densities add to some 2 mL more than the flask holds: ethanol and water shrink as they mix, each mole of ethanol in water taking about 5 mL less than on its own.",
+			"bench": "benches/partial_molar_volume.json",
+			"tutorial": "tutorials/partial_molar_volume.json"
 		},
 		{
 			"id": "combustion",

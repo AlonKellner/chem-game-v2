@@ -713,11 +713,12 @@ Path path_without(Path q, int flame) {
 }
 
 float bubbles_seen(int body, float x, float y, float chord_cm) {
-	if (body == force_body) {
-		return bubbles_at(body, x, y, chord_cm) * force_w;
-	}
-	if (bubble_phase < 0.0) {
+	if (body == force_body || bubble_phase < 0.0) {
+		// (Stage 436) a forced body's and a frame's with no phase by one call (written out once where this is inlined)
 		float mean = bubbles_at(body, x, y, chord_cm);
+		if (body == force_body) {
+			return mean * force_w;
+		}
 		if (tap_on && mean > 0.0) {
 			tap_note(body, x, y, chord_cm);
 		}
@@ -2115,13 +2116,18 @@ Shade shade_layer(Shade s, Path q, Layer l, Spot spot, int k, float nm) {
 	float glass = exp(-row_at(start + 2 * ROW, nm) * l.wall);
 	float glow = glow_of(body_of(l.body), start, vec2(q.x, q.y), q.size, q.size, nm, l.solid); // what its solids glow with, a multiple of the room's light
 	vec2 heat = heat_read(spot.warm, nm);
-	if (body_of(l.body) == q.refractor && !s.own) {
+	// (Stage 436) its haze as drawn, then what its haze turns back, each read once, before the refractor's own and the
+	// rest part (one white_at, one haze_seen; in the order they were read: the bubbles' memo and tap see the same)
+	bool own = body_of(l.body) == q.refractor && !s.own;
+	float haze = !own && spot.haze >= 2 ? haze_seen(l, q.x, q.y) : l.haze; // (Stage 233: its bubbles as drawn at the frame's phase; its key's, the mean)
+	float scatter = spot.haze >= 2 ? mix(colour, row_at(start + BUBBLE_ROW * ROW, nm), white_at(body_of(l.body), q.x, q.y, l.depth_cm)) : colour;
+	if (own) {
 		s.own = true;
 		s.theta = heat.x;
 		s.theta_wall = heat.y;
 		s.per_cm = per_cm;
 		s.colour = colour;
-		s.scatter = spot.haze >= 2 ? mix(colour, row_at(start + BUBBLE_ROW * ROW, nm), white_at(body_of(l.body), q.x, q.y, l.depth_cm)) : colour;
+		s.scatter = scatter;
 		s.glow = glow;
 		s.glass = glass;
 		s.haze = l.haze;
@@ -2134,9 +2140,7 @@ Shade shade_layer(Shade s, Path q, Layer l, Spot spot, int k, float nm) {
 	// its wall), as a times what reaches it plus b
 	float depth = per_cm * (l.depth_cm + l.glowing) + gas_depth(l, start, nm); // (a glowing thing's absorption is per pixel of its path: Stage 46; Stage 382: its gas's)
 	float through = exp(-depth);
-	float haze = spot.haze >= 2 ? haze_seen(l, q.x, q.y) : l.haze; // (Stage 233: its bubbles as drawn at the frame's phase; its key's, the mean)
 	float a = through * (1.0 - haze) * (1.0 - l.solid) * glass;
-	float scatter = spot.haze >= 2 ? mix(colour, row_at(start + BUBBLE_ROW * ROW, nm), white_at(body_of(l.body), q.x, q.y, l.depth_cm)) : colour; // what its haze turns back
 	float b = (scatter * exp(-depth * 0.5) * haze * (1.0 - l.solid) + colour * through * l.solid + glow * (exp(-depth * 0.5) * l.solid + l.glowing)) * glass;
 	// (Stage 53) what its contents neither pass nor turn back they emit at their temperature, what its wall takes
 	// in at the wall's
@@ -2182,10 +2186,13 @@ Shade shade_by(Path q, Spots sp, float nm) {
 	s.room = room_front();
 	s.theta = 0.0;
 	s.theta_wall = 0.0;
-	s = shade_layer(s, q, q.l0, sp.s0, 0, nm);
-	s = shade_layer(s, q, q.l1, sp.s1, 1, nm);
-	s = shade_layer(s, q, q.l2, sp.s2, 2, nm);
-	s = shade_layer(s, q, q.l3, sp.s3, 3, nm);
+	// (Stage 436) the layers by one call, in a loop (shade_layer written out once where this is inlined, not four times)
+	for (int k = 0; k < 4; k++) {
+		if (k >= q.layers) {
+			break;
+		}
+		s = shade_layer(s, q, k == 0 ? q.l0 : (k == 1 ? q.l1 : (k == 2 ? q.l2 : q.l3)), k == 0 ? sp.s0 : (k == 1 ? sp.s1 : (k == 2 ? sp.s2 : sp.s3)), k, nm);
+	}
 	return s;
 }
 
@@ -8329,41 +8336,53 @@ BeamPair beam_means(Path q, int n, float offset, Cuts cuts, float u_first, float
 			}
 		}
 		if (read_it) {
-			if (n > 0) {
-				// (Stage 352: a beam kept now is read apart from its record too, written above, as a beam kept before is)
-				correction_beam = beam_kept >= 0 ? beam_kept : beam_record;
-				correction_share = read_share;
-				correction_span = vec2(1.0e30, -1.0e30);
-				sum = sum + beam_read(b, read_lo, read_hi, read_lo, read_hi, n, offset, cuts, u_first, u_last, single, 0.0, q, rays) * read_share;
-				correction_beam = -1;
-				if (beam_record >= 0 && correction_span.y >= correction_span.x) {
-					// (Stage 248) the rows its corrections' rays passed, taken into its record's (those put apart: the host's
-					// finishing pass takes theirs)
-					vec4 passed = kept_vec(beam_record + 22);
-					kept_put(beam_record + 22, vec4(min(passed.x, correction_span.x), max(passed.y, correction_span.y), passed.z, passed.w));
+			// (Stage 436) the batch's bands, then the fixed estimate's, by one call of beam_read in a loop of two (two calls
+			// before: beam_read, and all it reads, written out twice where this is inlined)
+			for (int reads = 0; reads < 2; reads++) {
+				bool proxy = reads == 1;
+				if (proxy ? !fixed_too : !(n > 0)) {
+					continue;
 				}
-			}
-			if (fixed_too) {
-				fan_quad = true;
-				walls_begin(walls, signature);
-				pair.fixed_estimate = pair.fixed_estimate + beam_read(b, read_lo, read_hi, read_lo, read_hi, PROXY_POINTS, 0.5, cuts, 0.0, 1.0, false, 0.0, q, 0) * read_share;
-				walls_end(signature);
-#ifdef OPTICS_TWICE_ASKED
-				if ((OPTICS_TWICE_ASKED & (16 | 128)) != 0 && !lean_pass) {
-					// (Stage 253) LAB_TWICE's bit 16: the fixed estimate read again, its walls found afresh (none kept),
-					// the second kept only where it cannot be, for timing; bit 128: its walls read from the record the
-					// first wrote or read (where the beam has one)
-					walls_begin((OPTICS_TWICE_ASKED & 128) != 0 ? walls : -1, signature);
-					Path qt = q;
-					qt.x = qt.x + float(shape_vec(0).x > 3.0e38);
-					vec3 t = beam_read(b, read_lo, read_hi, read_lo, read_hi, PROXY_POINTS, 0.5, cuts, 0.0, 1.0, false, 0.0, qt, 0);
+				if (proxy) {
+					fan_quad = true;
+					walls_begin(walls, signature);
+				} else {
+					// (Stage 352: a beam kept now is read apart from its record too, written above, as a beam kept before is)
+					correction_beam = beam_kept >= 0 ? beam_kept : beam_record;
+					correction_share = read_share;
+					correction_span = vec2(1.0e30, -1.0e30);
+				}
+				vec3 got = beam_read(b, read_lo, read_hi, read_lo, read_hi, proxy ? PROXY_POINTS : n, proxy ? 0.5 : offset, cuts, proxy ? 0.0 : u_first,
+						proxy ? 1.0 : u_last, proxy ? false : single, 0.0, q, proxy ? 0 : rays) * read_share;
+				if (proxy) {
+					pair.fixed_estimate = pair.fixed_estimate + got;
 					walls_end(signature);
-					if (t.x == -7.0e30) {
-						pair.fixed_estimate = t;
+#ifdef OPTICS_TWICE_ASKED
+					if ((OPTICS_TWICE_ASKED & (16 | 128)) != 0 && !lean_pass) {
+						// (Stage 253) LAB_TWICE's bit 16: the fixed estimate read again, its walls found afresh (none kept),
+						// the second kept only where it cannot be, for timing; bit 128: its walls read from the record the
+						// first wrote or read (where the beam has one)
+						walls_begin((OPTICS_TWICE_ASKED & 128) != 0 ? walls : -1, signature);
+						Path qt = q;
+						qt.x = qt.x + float(shape_vec(0).x > 3.0e38);
+						vec3 t = beam_read(b, read_lo, read_hi, read_lo, read_hi, PROXY_POINTS, 0.5, cuts, 0.0, 1.0, false, 0.0, qt, 0);
+						walls_end(signature);
+						if (t.x == -7.0e30) {
+							pair.fixed_estimate = t;
+						}
+					}
+#endif
+					fan_quad = false;
+				} else {
+					sum = sum + got;
+					correction_beam = -1;
+					if (beam_record >= 0 && correction_span.y >= correction_span.x) {
+						// (Stage 248) the rows its corrections' rays passed, taken into its record's (those put apart: the host's
+						// finishing pass takes theirs)
+						vec4 passed = kept_vec(beam_record + 22);
+						kept_put(beam_record + 22, vec4(min(passed.x, correction_span.x), max(passed.y, correction_span.y), passed.z, passed.w));
 					}
 				}
-#endif
-				fan_quad = false;
 			}
 		}
 		if (read_it && reading < 0) {

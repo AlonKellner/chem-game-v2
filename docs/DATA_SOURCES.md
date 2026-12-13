@@ -1643,7 +1643,7 @@ measured; water's part its molar volume, 18.069 cm³). Gate: `measured: each com
 | Al(OH)₄⁻ | −22.688 (4 H₂O, 4 H⁺) | 173.24 | MINTEQ v4 line 710 (NIST 46.3); NBS's row (−1502.5, 102.9) beside the model's −1501.1, 104.8 |
 | FeSCN²⁺ | **3.1128, calibrated** (Stage 321, with the mixing terms; Stage 85's 2.8909; 2.981 by Davies; Stage 81's 3.5085) | −6.694 | Below, Connick and Coppel 1958 (JACS 80, 2961, pp. 2963, 2965): Q₁ = 146 ± 5 at μ = 0.40 and 123 at 1.00 (perchlorate), 25 C, ΔH₁ −1600 cal. To μ = 0 by Davies (A 0.5091, Δz² −6) it is 2.981. Stage 81 calibrated the constant alone at 0.40, iron(III) with no pair of its own (Debye–Hückel alone): 45 at 1.00. **Stage 85**: iron(III)'s pairs (with nitrate chromium(III) nitrate's, Pitzer and Mayorga 1973 Table VIII, its own not measured; with chloride Millero and Pierrot 2007's), and FeSCN²⁺'s with nitrate (Ca(NO₃)₂'s β1 and Cφ, β0 **calibrated** to 0.587, with Stage 321's mixing terms 0.118, the one that gives Below et al.'s 0.84 between the two strengths); the constant then the one that gives 146 at 0.40: 123.0 at 1.00 (Below et al.'s at both, nitrate in place of perchlorate). Past 1.0 (a standard of 0.1–0.2 M iron(III) nitrate, μ 1.2–1.7) there is no measurement: the model takes up 84 % of the thiocyanate there (a real standard about 95 %), so experiment 43 is Benesi and Hildebrand's (iron at 2–20 mM, μ about 0.5) |
 | Fe(SCN)₂⁺ | **5.0844, calibrated** (Stage 321, with the mixing terms; Stage 85's 4.5923; Stage 81: 5.6655) | −11.0 | Calibrated (Stage 85: again, with iron(III)'s and FeSCN²⁺'s pairs) to Lister and Rivington's Q₂ = 15.5 at μ = 0.5, 25 C (spectrophotometric; Below et al.'s Table I; Laurence's e.m.f. 20.5 at 0.5, Betts and Dainton's 20 at 1.28 beside it). Its heat Ozutsumi et al. 1992's ΔH₂ −11.0 kJ (p. 524) |
-| CoCl₄²⁻ | **−13.256, calibrated** (ThermoChimie −2.09) | 22.57 | ThermoChimie, PHREEQC's sit.dat line 2971 (Blanc et al. 2006): −2.09 and 22.57 kJ, with which the model put all of the cobalt blue from 7 M HCl (its chloride's activity that far past Pitzer's range rises steeply). **Calibrated** to Bjerrum, Halonin and Skibsted 1975 (Acta Chem. Scand. A 29, 326), Table 1 p. 328, α₄ = 0.496 in 8.23 M HCl at 25.0 C (their HCl rows 5.13 to 12.13 M: 0.166 at 7.12 M, 0.765 at 9.17 M); the model gives 0.0085 and 0.986 there, its rise about three times steeper (Open). Molarity to molality by the model's own volume. CoCl⁺, CoCl₂ and CoCl₃⁻ (lines 2953 to 2965) are left out: with the model's Debye–Hückel alone for complexes and Pitzer and Mayorga's CoCl₂ pair (fitted as wholly dissociated) the four together did not settle in strong hydrochloric acid |
+| CoCl₄²⁻ | **−11.663, calibrated** (ThermoChimie −2.09; −13.256 before Stage 427) | 22.57 | ThermoChimie, PHREEQC's sit.dat line 2971 (Blanc et al. 2006): −2.09 and 22.57 kJ, with which the model put all of the cobalt blue from 7 M HCl (its chloride's activity that far past Pitzer's range rises steeply). **Calibrated** to Bjerrum, Halonin and Skibsted 1975 (Acta Chem. Scand. A 29, 326), Table 1 p. 328, α₄ = 0.496 in 8.23 M HCl at 25.0 C (their HCl rows 5.13 to 12.13 M: 0.166 at 7.12 M, 0.765 at 9.17 M); the model gives 0.023 and 0.962 there, its rise about three times steeper (Open). Molarity to molality by the model's own volume: (Stage 427) calibrated again (S° −65.082 to −34.59 J/K mol, its heat kept) when hydrochloric acid's volume became Krumgalz's (V° 17.824 and Pitzer's volume terms) from Stage 63's footing's 34.5 cm³/mol: 8.23 M is 9.93 mol/kg of it now (its density 1.13 gives 9.92), not about 11.5, and at the old constant α₄ fell to 0.025. CoCl⁺, CoCl₂ and CoCl₃⁻ (lines 2953 to 2965) are left out: with the model's Debye–Hückel alone for complexes and Pitzer and Mayorga's CoCl₂ pair (fitted as wholly dissociated) the four together did not settle in strong hydrochloric acid |
 | HCrO₄⁻ | 6.477 (MINTEQ 6.51) | 2.95 | NBS's rows, p. 2-197 (CrO₄²⁻ −881.15, 50.21; HCrO₄⁻ −878.2, 184.1); MINTEQ v4 line 4984 |
 | Cr₂O₇²⁻ (2 CrO₄²⁻ + 2 H⁺) | 14.51 (MINTEQ 14.56) | −13.83 | NBS's row (−1490.3, 261.9); MINTEQ v4 line 5000 |
 
@@ -3617,3 +3617,77 @@ iodine in air, at natural convection, ±30 %.
 **Bare glass (design).** It takes the first molecule: no barrier to nucleating on glass (iodine deposits on glass at a
 small supersaturation; no measured barrier read). A deposit's resistance to the wall's heat is left out (iodine's
 0.45 W/(m K) through a tenth of a millimetre is some 0.2 % of a glass wall's). `data/simplifications.json`.
+
+## Volumes that mix (Stage 427)
+
+The volume of mixing (GAME_SPEC §10, "Volumes that mix"; `docs/TDD_427_VOLUMES_THAT_MIX.md`): what a mixture takes beyond
+its liquids' own volumes and its solutes' at infinite dilution. Read 2026-12-12. Gated in
+`native/tests/test_volumes_mixing.cpp`.
+
+**Ethanol and water.** Osborne, McKelvy and Bearce, "Density and thermal expansion of ethyl alcohol and of its mixtures
+with water", *Bull. Bur. Standards* 9 (1913) 327, Table XLIX, pp. 424–425 (nvlpubs.nist.gov, read from the scanned
+pages): D₄²⁵ by mass % ethanol, 5 to 95 % in steps of 5 (0.98817, 0.98043, 0.97334, 0.96639, 0.95895, 0.95067, 0.94146,
+0.93148, 0.92085, 0.90985, 0.89850, 0.88699, 0.87527, 0.86340, 0.85134, 0.83911, 0.82660, 0.81362, 0.79991; ρ = D₄ ×
+0.999972 g/mL). **Fitted** (measured): Redlich and Kister's V^E = n x_e x_w Σ A_k (x_e − x_w)^k, seven terms, least squares
+in V^E, against the game's own pure volumes (water 0.997048, ethanol 0.78513 g/mL at 25 °C; the table's ethanol 0.78504):
+
+| A₀ | A₁ | A₂ | A₃ | A₄ | A₅ | A₆ |
+|---|---|---|---|---|---|---|
+| −4.26943 | 0.934905 | −0.784343 | 1.42611 | −4.20952 | −1.9217 | 6.28146 |
+
+cm³/mol. Every row within 1.5e-4 g/mL (σ 0.007 cm³/mol); six terms left 5.4e-4, and fewer oscillate further. Ethanol's
+partial molar volume is 55.3 cm³/mol at infinite dilution in water and least, 53.1, near x 0.06 (its pure 58.7): the
+known minimum. 50 mL of each make 96.54 mL (the table's 96.56). Danahy, Minnick and Shiflett 2018 (*Fermentation* 4, 72,
+Table 1, fitted to the International Critical Tables 283–313 K) give A₀ −4.367 at 298.15 K, a three-term fit, as a check.
+
+**Acetone and water.** Estrada-Baltazar et al., *J. Chem. Eng. Data* 48 (2003) 1425, 298.15 K, 101.325 kPa (TRC ThermoML
+`je030102f`): ρ kg/m³ at x acetone 0.0988 957.313, 0.2193 919.968, 0.2973 899.375, 0.3998 874.098, 0.4986 853.436, 0.5903
+837.135, 0.6984 820.292, 0.7934 807.383, 0.8916 796.13. **Fitted**, four terms, as ethanol's: A₀..A₃ −5.83673, 2.31916,
+−0.248111, −1.0566 cm³/mol; every row within 4.7e-4 g/mL. **Medium confidence**: Acosta-Esquijarosa et al. 2006
+(*Thermochim. Acta* 443, 93) lie 1.5 to 2 kg/m³ higher below x 0.25.
+
+**Salts: Pitzer's volume terms.** Krumgalz, Pogorelsky and Pitzer, "Volumetric properties of single aqueous electrolytes
+from zero to saturation concentration at 298.15 K represented by Pitzer's ion-interaction equations", *J. Phys. Chem.
+Ref. Data* 25 (1996) 663 (srd.nist.gov reprint; its erratum, JPCRD 25, 1389, changes no table value). Eq. 15:
+φ_V = V̄⁰ + ν|z_M z_X|(A_V/2b) ln(1 + b√I) + 2RT ν_M ν_X (m B^V + m² ν_M z_M C^V), B^V = β⁽⁰⁾ⱽ + β⁽¹⁾ⱽ g(α₁√I) +
+β⁽²⁾ⱽ g(α₂√I); A_V 1.875 cm³ kg^½ mol^−3/2, b 1.2; α₁ 2 (1:1, 1:2, 2:1), 1.4 and α₂ 12 (2:2). β in kg mol⁻¹ bar⁻¹ (the
+tables print β⁽⁰⁾ⱽ and β⁽¹⁾ⱽ × 10⁵, β⁽²⁾ⱽ × 10², C^V × 10⁶ kg² mol⁻² bar⁻¹). The recommended sets ("e" in Table 2;
+Table 5's restricted fits for KNO₃, Ca(NO₃)₂, Ba(NO₃)₂, MgSO₄, CuSO₄, NiSO₄):
+
+| Salt | V⁰ | β⁽⁰⁾ⱽ ×10⁵ | β⁽¹⁾ⱽ ×10⁵ | β⁽²⁾ⱽ ×10² | C^V ×10⁶ | to mol/kg |
+|---|---|---|---|---|---|---|
+| HCl | 17.824 | 0.0550 | −0.7401 | | 0.02398 | 17.5 |
+| NaCl | 16.620 | 1.2335 | 0.43543 | | −0.6578 | 6.1 |
+| KCl | 26.848 | 1.2793 | 0.8948 | | −0.7131 | 4.7 |
+| NH₄Cl | 36.069 | 0.7905 | −1.7655 | | −0.4833 | 7.4 |
+| MgCl₂ | 14.083 | 1.6933 | −5.2068 | | −0.5698 | 5.8 |
+| CaCl₂ | 17.612 | 1.3107 | −2.4575 | | −0.1265 | 7.7 |
+| BaCl₂ | 22.975 | 0.1921 | 6.7563 | | 4.982 | 1.5 |
+| NaNO₃ | 28.007 | 2.0388 | −0.0426 | | −1.6140 | 5.8 |
+| AgNO₃ | 27.558 | 0.5458 | 11.051 | | −0.0728 | 12.7 |
+| KNO₃ | 38.24 | 0.70025 | 3.7168 | | 0.4637 | 3.4 |
+| Ca(NO₃)₂ | 40.39 | 2.4026 | −5.9216 | | −0.5749 | 13.0 |
+| Ba(NO₃)₂ | 45.75 | −3.2269 | 57.867 | | (none) | 0.4 |
+| Na₂SO₄ | 11.776 | 5.3250 | 12.932 | | −2.914 | 1.5 |
+| Na₂CO₃ | −6.48 | 5.98 | 8.16 | | −3.25 | 1.7 |
+| MgSO₄ | −7.38 | 4.9809 | 14.491 | 1.4346 | 0.3969 | 2.5 |
+| CuSO₄ | −12.89 | 22.037 | −48.993 | 4.2329 | −31.22 | 1.4 |
+| NiSO₄ | −15.22 | 5.9619 | 23.967 | 1.8039 | −0.1446 | 2.0 |
+
+In a mixture of ions the same terms are Pitzer's excess with A_φ and every parameter its pressure derivative (A_V =
+−4RT ∂A_φ/∂P; the mixture form's C is C^V), so each salt alone is Eq. 15 to the bit's order (`measured: each salt's
+apparent molar volume is Krumgalz, Pogorelsky and Pitzer's Eq. 15`). The mixing terms' volumes (θ, ψ, Eθ's) are none.
+
+**Checks against measured densities.** Pitzer, Peiper and Busey, *J. Phys. Chem. Ref. Data* 13 (1984) 1, Table A-15
+(25 °C, 1 bar): NaCl 1.00117, 1.01710, 1.03623, 1.07228, 1.10577, 1.13705, 1.16644, 1.19423 g/cm³ at 0.1, 0.5, 1, 2, 3,
+4, 5, 6 mol/kg; Krumgalz's set runs within 1.5e-4 of them. Al Ghafri, Maitland and Trusler 2012 (*J. Chem. Eng. Data* 57,
+1288, at about 1 MPa) put KCl, MgCl₂ and NaCl within 0.45 kg/m³ of the set and CaCl₂ 1 to 2 kg/m³ under it at 3 and 6
+mol/kg (beyond its stated deviation, 0.6 kg/m³).
+
+**The ions' volumes at infinite dilution.** Each ion's `volume_cm3` is its conventional partial molar volume at infinite
+dilution (V̄⁰(H⁺) nought), from the salts above: Cl⁻ HCl's 17.824; Na⁺ NaCl's less it, −1.204; K⁺ 9.024; NH₄⁺ 18.245;
+Mg²⁺ −21.565; Ca²⁺ −18.036; Ba²⁺ −12.673; NO₃⁻ NaNO₃'s less Na⁺, 29.211; Ag⁺ −1.653; SO₄²⁻ Na₂SO₄'s less two Na⁺, 14.184;
+Cu²⁺ −27.074; Ni²⁺ −29.404; CO₃²⁻ −4.072 cm³/mol. The other salts of the list follow within 0.01 (KNO₃ 38.235,
+Ca(NO₃)₂ 40.386, Ba(NO₃)₂ 45.749, MgSO₄ −7.381 and MgCl₂ 14.083 from one Mg²⁺). Until Stage 427 the ions held a mixture of
+footings (each salt's apparent volume at a working strength, or at infinite dilution split with H⁺ at −16.7): HCl took
+34.53, twice its own.

@@ -202,7 +202,7 @@ Each step is a stage of its own, numbered when it is taken, by `docs/WORKFLOW.md
 | H | **Electrochemistry** | C6; T9 | 48, 49 |
 | I | **Ice, other liquids, burning** (area 4; Stage 71: ice, C8, experiments 26 and 33) | C8 C9 C10; the rest of T7 | 9, 21 (a metal), 25, 26, 29, 33 |
 | J | **Two liquids and a first organic** (area 9, on Stage 47) | C13; T10 | 53 |
-| K | **Separation in a field** (T-SEP, `docs/roadmap/SEPARATION.md`; Stage 418 the plan) | C17; T11 | 1 (density, with the density meter and pycnometer), 3 (decanting after a spin); new: settle or spin, a density column, an emulsion |
+| K | **Separation in a field** (T-SEP, `docs/roadmap/SEPARATION.md`; Stage 418 the plan) | C17; T11 | 1 (density, with the density meter and pycnometer), 3 (decanting after a spin); new: settle or spin, a density column, an emulsion; volumes that do not add (`partial_molar_volume`, Stage 427: ethanol and water in a volumetric flask, weighed) |
 
 Steps A to C need no new chemistry and complete about twenty experiments; from D on, each step adds a unit
 of chemistry with its experiments.
