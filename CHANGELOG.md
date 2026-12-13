@@ -1,5 +1,16 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-13, Stage 445; a tube's slug's end drawn to a 16th of a pixel)
+
+- `docs/TDD_445_SLUG_GRAIN.md` (GAME_SPEC §12.3; R-GPU-5, T-GPU-4). The lab is as it was: every digest, record and
+  session. What changes is where a tube's liquid's end is drawn.
+  - **A tube's slug's end is drawn to a 16th of a pixel along its path**, not a 64th (Stage 96). A thermometer's
+    column creeping in its bath crossed a 64th every other frame; each time, the beams of its bath's pixels whose rays
+    pass the column's end were traced again, their histories halved before they settled, and their corrections
+    asked again at every frame: the most of thermometer's waiting work. On the CPU, thermometer's waiting a sampled
+    frame: corrections 1,088 → 393, beams traced again 22.2 → 7.6, histories started again 13.7 → 1.0. Its pictures
+    moved where those histories did, and are nearer the truth (the acting mark: 2 visible pixels before, none now).
+
 ## Unreleased (2026-12-12, Stage 440; a history halved where its rays moved and its estimate did not)
 
 - `docs/TDD_440_HALVED_HISTORY.md` (GAME_SPEC §12.3, §19; R-GPU-5, T-GPU-4). The lab is as it was: every digest,

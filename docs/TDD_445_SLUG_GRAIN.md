@@ -83,11 +83,64 @@ truth is. The study's own plays with tubes (tubing, free) are the same bits: no 
 
 ### 3.3 Every experiment
 
-(to come: the runners' retrace study, both grains)
+The retrace study over every experiment on the runners (86, Linux; each run at a 64th and at a 16th by the temporary
+switch; run/stage-445/de8a7b005). Three experiments move at all; every mark of the other 83 is as it was to the
+digit:
+
+| experiment, mark | frames | corrections a frame | beams traced again | histories started again |
+|---|---|---|---|---|
+| thermometer, waiting | 3,205 | 1,087.8 → 392.9 | 22.2 → 7.6 | 13.7 → 1.0 |
+| thermometer, acting | 1,596 | 209.8 → 191.7 | 10.8 → 10.5 | 4.5 → 4.5 |
+| manometer, acting | 1,328 | 397.8 → 267.7 | 14.1 → 13.7 | 7.3 → 6.3 |
+| manometer, waiting | 300 | 1,568.7 → 1,566.0 | 16.8 → 16.8 | 43.6 → 42.1 |
+| capillary, opening | 150 | 478.5 → 489.2 | 29.4 → 27.9 | 39.5 → 40.0 |
+| capillary, acting | 268 | 27.3 → 29.0 | 58.2 → 58.2 | 4.0 → 4.0 |
+| capillary, waiting | 750 | 1,273.3 → 1,248.6 | 13.9 → 11.7 | 37.9 → 36.7 |
+
+Over every experiment's frames: corrections 266.0 → 259.0 a frame, beams traced again 16.36 → 16.22. (Capillary's
+opening and acting take 2 to 6 % more: its histories fall otherwise, not fewer.)
+
+The pictures of the other two, judged by the truth as thermometer's (§3.2; each way round, the same numbers):
+
+| play, mark | over 1 | nearer a 16th's / a 64th's | from the truth: a 16th | a 64th |
+|---|---|---|---|---|
+| manometer, 1 | 53 | 39 / 14 | 95.3 (0 visible) | 119.1 (0 visible) |
+| manometer, 2 | 14 | 7 / 7 | 24.6 (0) | 26.1 (0) |
+| manometer, 3 | 2 | 1 / 1 | 1.7 (0) | 1.5 (0) |
+| capillary, the opening | 14 | 4 / 10 | 47.0 (1 visible) | 24.3 (0) |
+| capillary, 1 | 45 | 20 / 25 | 121.6 (1) | 118.7 (2) |
+| capillary, 2 | 8 | 3 / 5 | 486.5 (7) | 488.3 (7) |
+| capillary, 3 | 32 | 16 / 16 | 532.9 (7) | 533.4 (7) |
+
+Capillary's opening mark is 150 frames into a scene still settling: at a 16th one pixel, (772, 436), is 10.9 from the 64th's
+picture and visible from the truth (a history at another age at that frame, its likeliest reading; not followed), and
+the marks after are as near the truth either way. Its seven visible pixels at its last two marks are capillary's with either grain.
 
 ### 3.4 On the GPU
 
-(to come)
+`make pass-times` on the census's thermometer play (`build/census/plays/census_thermometer.json`, `SECONDS=60`),
+the slugs' grain a temporary switch built into the extension (`LAB_445_SLUG`), the two grains turn about
+(64, 16, 16, 64), every run after 90 quiet seconds with no other Godot open.
+
+Each pass ended and waited for (ms a frame, the mark's median):
+
+| mark | a 64th, turn 1 / 2 | a 16th, turn 1 / 2 | the corrections' pass (apart) | the corrections' jobs |
+|---|---|---|---|---|
+| acting | 6.03 / 5.70 | 5.90 / 5.64 | 2.59 / 2.38 → 2.63 / 2.52 | 36,261 → 34,711 |
+| **waiting** | **23.63 / 21.91** | **18.81 / 18.67** | 15.99 / 14.62 → 13.69 / 13.66 | 63,363 → 27,427 |
+| restart | 76.28 / 71.66 | 76.11 / 72.41 | | |
+
+(At a 16th the waiting's screen pass is 0.6 ms longer and the meter's 0.3: what the corrections spare is not all
+spared, as the pixels listed for them fall 1,014 → 351. Not looked into further.)
+
+A player's frames (`GOVERNED=1`, the waiting mark's 5,605 frames; `LAB_PLAY_SERIES=1`):
+
+| the grain | median | mean | over 8.33 ms | the rays' budget, median |
+|---|---|---|---|---|
+| a 64th, turn 1 / 2 | 10.00 / 8.60 | 10.62 / 9.86 | 62 % / 53 % | 106k / 90k |
+| **a 16th, turn 1 / 2** | **5.70 / 6.60** | **7.41 / 7.87** | **27 % / 27 %** | 73k / 47k |
+
+The other marks of the play as they were (acting 4.88 / 4.85 → 4.69 / 5.12 ms mean).
 
 ## 4. Tests
 
@@ -98,9 +151,14 @@ truth is. The study's own plays with tubes (tubing, free) are the same bits: no 
 
 ## 5. Records
 
-(to come: the gate's goldens)
+None moves: the lab is as it was (`make gate`'s goldens unchanged at ef68b69b). The grain is the picture's alone.
 
 ## 6. Open
+
+- **Capillary's corrections** do not fall (§3.3), and its opening and acting take 2 to 6 % more: where its histories
+  start again was not looked into.
+- **Manometer's waiting** (1,566 corrections a sampled frame, 43 histories started again) is not a slug's: not looked
+  into.
 
 ## 7. Phases
 
@@ -108,4 +166,5 @@ truth is. The study's own plays with tubes (tubing, free) are the same bits: no 
 |---|---|---|
 | 445.1 | Where thermometer's waiting corrections go (a map by pixel, the restarts' reasons, one pixel followed) | done (§1) |
 | 445.2 | The slugs' grain by a temporary switch; the pictures against the truth; the test | done (§2, §3.1, §3.2, §4) |
-| 445.3 | Every experiment on the runners; the GPU turn about; the gate; the look | in progress |
+| 445.3 | Every experiment on the runners; the GPU turn about | done (§3.3, §3.4) |
+| 445.4 | Main merged; the gate; the screenshots against O4's record; the look | in progress |
