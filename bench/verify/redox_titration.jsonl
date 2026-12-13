@@ -1,24 +1,24 @@
-{"digest":"6b5677bf687e5b7bc78d0f605456ec27a9205543e47c8ecf73f8a6e06cad9eff","do":"step 1: Your guess","i":0,"step":0}
-{"digest":"7d65617c7142575ec8b204b8ed1fb82d81092c3371b570452c437752b3d952b6","do":"step 2: Fill the burette with permanganate","i":1,"step":220}
-{"digest":"58f4970a2fa95e7e722d288f967f82e3c87a40dac413da4a6e103ba00d7168e2","do":"step 3: 25 mL of the iron(II) sulfate","i":2,"step":220}
-{"digest":"88c6ff1b817c53a49286eb8782318e85b1455d539495ad150da9df94dd4b8dbc","do":"step 4: Into the flask","i":3,"step":221}
-{"digest":"efbaca620b19c298004e26b86770ea7ac60ab2ae27a8ed34110386df49e0dca2","do":"step 5: Until it is empty","i":4,"step":2339}
-{"digest":"66a7c6f6cb796a68d08706a2aae52c15eddc54d89f65e00a1cd59a4cbf29de93","do":"step 6: The burette over the flask, stirred","i":5,"step":2339}
-{"digest":"9c38066fab362487db8568f29f0b4cf84f04e16821ed20e8ed8f734b379fbeb1","do":"step 7: Open the tap","i":6,"step":2339}
-{"digest":"5a8946138b1f063c4ef0435fb757a45deebef68dbfe47cc1020a154606a91915","do":"step 8: Nearly there","i":7,"step":2423}
-{"digest":"af7c48dbb83c0939ad2adf15c311accc9f3a3d185e689563f729ed36b728680d","do":"step 9: Shut it","i":8,"step":2423}
-{"digest":"f5d1bfb3fd1e54cd7ed6a86ef238e1e5c95eef27c6cb6a7bdf1eeec39e07aa78","do":"step 10: Drop by drop","i":9,"step":2423}
-{"digest":"f7e17ee75674ad5b0c17bac2e60204803156107403a2067f38aa56116616c222","do":"step 11: The end point","i":10,"step":2581}
-{"digest":"408014f49e6be7df958c2d69b857967d0a23c1851c1f2af084167df7b6529745","do":"step 12: Shut it, read it","i":11,"step":2581}
-{"digest":"5e03b0d3443c0e4d25f32f1b29d88cda972014d1449dee5c41ebb4edba4de4d5","do":"step 13: Fill the burette with thiosulfate","i":12,"step":2795}
-{"digest":"47034aeec893c6cdcd4600bf288fe355204d21c1f0df3095333c53f5e21d00b8","do":"step 14: 25 mL of the iodine solution","i":13,"step":2795}
-{"digest":"9176b3557bc4be8876ff42c74d53f53f742e51ca4bd540b77c06410e949b5577","do":"step 15: Into the flask","i":14,"step":2796}
-{"digest":"ce7b2967ff067ebba57e784519f57cef5697205d14c94047ba803675c5714685","do":"step 16: Until it is empty","i":15,"step":3112}
-{"digest":"506335c9e2c7253f5089b8b585c9c86a8c09b9909e0d488fb26d4e7c68921eab","do":"step 17: The burette over the flask, stirred","i":16,"step":3112}
-{"digest":"817547fda11f14e0d7b8fc8e068d75ec29dcc00907388472fca956ee9c26bd34","do":"step 18: Open the tap","i":17,"step":3112}
-{"digest":"6e4723fae9b4fcdca6d3da40b284d60bb6d12e5f87662cf3fe23f78830187376","do":"step 19: Nearly there","i":18,"step":3151}
-{"digest":"f37d658da449cc727a070e1abc032ba9aa0fa032028827b6af034b17b18d0172","do":"step 20: Shut it","i":19,"step":3151}
-{"digest":"040278d212d525c7d486e2fe2c8d58c7c6bc7eeda0fad0d140396e01a347e0c6","do":"step 21: Drop by drop","i":20,"step":3151}
-{"digest":"361c6920a6c7a3ca2615d7a98589504756d9e2cdd341f70bb7845edc48acc99b","do":"step 22: The end point","i":21,"step":3350}
-{"digest":"18623600c8ef5751fc32011a984a37e5b8ad7fff0042c2638f5512d93c25959d","do":"step 23: Shut it, read it","i":22,"step":3350}
-{"digest":"18623600c8ef5751fc32011a984a37e5b8ad7fff0042c2638f5512d93c25959d","do":"the report","i":23,"step":3350}
+{"digest":"97e942095d6db1d6bea35fe93c2841e59ef2c08a85788a08e235dc621240b1cf","do":"step 1: Your guess","i":0,"step":0}
+{"digest":"5c1db14cdd28a202a5eac15f980489e9b317f276feec8ac34b0fdcf445f109c6","do":"step 2: Fill the burette with permanganate","i":1,"step":220}
+{"digest":"877e5a3c1f204eda4d5dd555611d61b430def4933bc63042f98806df88fcd201","do":"step 3: 25 mL of the iron(II) sulfate","i":2,"step":220}
+{"digest":"3556f2231e2fdceb85d13ab861764744d59c28526ed1079c0daa115c3347f2a1","do":"step 4: Into the flask","i":3,"step":221}
+{"digest":"86523b908ede048d224553075802183d7aa577e0f2532c1cbbc960c47b960f13","do":"step 5: Until it is empty","i":4,"step":2338}
+{"digest":"6f8fdff2ebbe4f5c50d70034f836a9dca1b2eea252745ecef3d2cfeb8dd998b8","do":"step 6: The burette over the flask, stirred","i":5,"step":2338}
+{"digest":"71f23ca5059c4b11604258cadcd9376afc47c962dfc662024ef93cd171286405","do":"step 7: Open the tap","i":6,"step":2338}
+{"digest":"6aa135adeb11a9e9d893637e566976e8f92f04a32099cc782853afef49891091","do":"step 8: Nearly there","i":7,"step":2422}
+{"digest":"08a5a80d282d06d40edf56f27d0d7cb073e88e1ca145d96c93257529a5004f49","do":"step 9: Shut it","i":8,"step":2422}
+{"digest":"55249eb6ba4a25ff03b2d41841958c61b1d3027fd14408b0eb9ba782d8cb1d91","do":"step 10: Drop by drop","i":9,"step":2422}
+{"digest":"80fcf107d1e91ea91d005766e4e943c338b7c2ee274fe930ef6a50f9aa430890","do":"step 11: The end point","i":10,"step":2581}
+{"digest":"a13e934f507b9b7e868a22e73cfeda40f3cab318e35786b0795a834c55007569","do":"step 12: Shut it, read it","i":11,"step":2581}
+{"digest":"6ad431ba1ba7416ee9af78702281f40292fb614150a863ed3c4216845da8bb45","do":"step 13: Fill the burette with thiosulfate","i":12,"step":2795}
+{"digest":"8424175a881073f304e13a9b2fe511efaf3229531ad962cf3808d51867972539","do":"step 14: 25 mL of the iodine solution","i":13,"step":2795}
+{"digest":"234f783ccbfa37f7f62f25a13342e9b077f73e276ec192b7aae049f703ae0413","do":"step 15: Into the flask","i":14,"step":2796}
+{"digest":"efe30067ee8fd31f5503b844316527c40fc184ae85e8d0a5f8316fbaa1cf9e36","do":"step 16: Until it is empty","i":15,"step":3112}
+{"digest":"da9889fa96909ee07edb0583a687517562979133ce96e0620cbd2c4672df3954","do":"step 17: The burette over the flask, stirred","i":16,"step":3112}
+{"digest":"e3b545f9c36a75f60fc2059548230aadb0f536e521a92b1a0992ca6ad4430650","do":"step 18: Open the tap","i":17,"step":3112}
+{"digest":"b049a505445ea9834c26760e4b3b90596a1c4efc78fd676bf528edd764659e61","do":"step 19: Nearly there","i":18,"step":3151}
+{"digest":"dc18f2d817d2a2ab8970153ae338d854806e9e13c82c1cd4498f0a1628da8380","do":"step 20: Shut it","i":19,"step":3151}
+{"digest":"257071b02444f3652b138a69ad0f98aab6bd0cb8e99b6b23f5fb0bce8cc07bce","do":"step 21: Drop by drop","i":20,"step":3151}
+{"digest":"26100813b8dc700196fd205783a68e308ec2169b802b95c0ba305298e42fe313","do":"step 22: The end point","i":21,"step":3351}
+{"digest":"8f37cf236968194cce4835df3394f6ba03fcfda8d116a669d9e8a655d11d5a59","do":"step 23: Shut it, read it","i":22,"step":3351}
+{"digest":"8f37cf236968194cce4835df3394f6ba03fcfda8d116a669d9e8a655d11d5a59","do":"the report","i":23,"step":3351}
