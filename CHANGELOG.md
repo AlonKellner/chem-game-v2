@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-12, Stage 443; main's sanitizer shard: the cold finger's coat sampled sparsely)
+## 0.443.0 (2026-12-12, Stage 443; main's sanitizer shard: the cold finger's coat sampled sparsely)
 
 - `docs/TDD_443_COAT_SPARSE.md`. The lab is as it was: every digest, record and session. Main's verification failed at
   765352308: `lab_tests.things.4` (Stage 425's cold finger at a person's pace, its coat against the truth's rays) timed
