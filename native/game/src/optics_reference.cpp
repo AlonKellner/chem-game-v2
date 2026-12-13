@@ -1168,7 +1168,7 @@ double exact_through(const shader::vec2 &p, double size, double nm, bool every =
 			shader::Layer l = shader::layer_at(m.body, shader::vec2(m.cross, m.cross_y), size, size);
 			double chord = m.chord;
 			if (m.bent) {
-				l.haze = shader::haze_along(m.body, m.chord, m.cross, m.cross_y); // along its own path through the liquid (Stage 26)
+				l.haze = shader::haze_along(m.body, m.chord, m.cross, m.cross_y, shader::held_at(shader::HEADER_VECS + m.body * shader::BODY_VECS, m.cross_y)); // along its own path through the liquid (Stage 26)
 				if (m.gas >= 0.0) {
 					l.gas_cm = m.gas; // (Stage 382: a member's gas along its traced way)
 				}

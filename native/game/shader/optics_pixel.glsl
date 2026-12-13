@@ -495,15 +495,16 @@ float held_at(int at, float y) {
 	int base = set_of((at - HEADER_VECS) / BODY_VECS) * ROWS_PER_SET * ROW + BANDS_ROW * ROW + HELD_AT;
 	return mix(row_value(base + j), row_value(base + j + 1), h - float(j));
 }
-// its flocs' extinction a centimetre at y, in the mean: its held-up solids', under their front, where they are drawn as
-// flocs (FLOCS_DRAWN's x); 0 where they are not
-float flocs_at(int body, float y) {
+// its flocs' extinction a centimetre at a height where `held` is held_at's there, in the mean: its held-up solids',
+// where they are drawn as flocs (FLOCS_DRAWN's x); 0 where they are not. (Each caller reads held_at once and gives it:
+// a call of held_at in here was written out in every copy of bubbles_seen, 52 in the screen's pass)
+float flocs_at(int body, float held) {
 	int at = HEADER_VECS + body * BODY_VECS;
-	return scene_vec(at + FLOCS_DRAWN).x > 0.0 ? scene_vec(at + 2).x * held_at(at, y) : 0.0;
+	return scene_vec(at + FLOCS_DRAWN).x > 0.0 ? scene_vec(at + 2).x * held : 0.0;
 }
 // what is drawn moving in it, in the mean: its bubbles and its flocs
-float animated_at(int body, float x, float y, float chord_cm) {
-	return bubbles_at(body, x, y, chord_cm) + flocs_at(body, y);
+float animated_at(int body, float x, float y, float chord_cm, float held) {
+	return bubbles_at(body, x, y, chord_cm) + flocs_at(body, held);
 }
 
 // ---- Bubbles as a texture (GAME_SPEC §11, Stage 233)
@@ -743,9 +744,9 @@ Path path_without(Path q, int flame) {
 	return q;
 }
 
-float bubbles_seen(int body, float x, float y, float chord_cm) {
-	// (Stage 316) its flocs' mean at y, read once: the mean's and the lattice's (one copy of it where there were two)
-	float floc_mean = flocs_at(body, y);
+float bubbles_seen(int body, float x, float y, float chord_cm, float held) {
+	// (Stage 316) its flocs' mean at y (`held`: held_at's there), read once: the mean's and the lattice's
+	float floc_mean = flocs_at(body, held);
 	if (body == force_body || bubble_phase < 0.0) {
 		// (Stage 436) a forced body's and a frame's with no phase by one call (written out once where this is inlined)
 		float mean = bubbles_at(body, x, y, chord_cm);
@@ -884,7 +885,8 @@ float haze_seen(Layer l, float x, float y) {
 	if (bubble_phase < 0.0 && body != force_body && !tap_on) {
 		return l.haze;
 	}
-	float extra = bubbles_seen(body, x, y, l.depth_cm) - animated_at(body, x, y, l.depth_cm);
+	float held = held_at(HEADER_VECS + body * BODY_VECS, y);
+	float extra = bubbles_seen(body, x, y, l.depth_cm, held) - animated_at(body, x, y, l.depth_cm, held);
 	if (extra == 0.0) {
 		return l.haze; // (the mean's, to the bit: 1 - (1 - h) is not h in floating point, and a kept beam is held to the bit, O12)
 	}
@@ -895,9 +897,10 @@ float haze_seen(Layer l, float x, float y) {
 // stirred-up solids, which turn it back in their colour
 float white_at(int body, float x, float y, float chord_cm) {
 	int at = HEADER_VECS + body * BODY_VECS;
-	float solids = scene_vec(at + 2).x * held_at(at, y);
+	float held = held_at(at, y);
+	float solids = scene_vec(at + 2).x * held;
 	// (Stage 316: where its flocs are drawn, its bubbles' share in the mean: what is drawn holds both)
-	float bubbles = scene_vec(at + FLOCS_DRAWN).x > 0.0 ? bubbles_at(body, x, y, chord_cm) : bubbles_seen(body, x, y, chord_cm);
+	float bubbles = scene_vec(at + FLOCS_DRAWN).x > 0.0 ? bubbles_at(body, x, y, chord_cm) : bubbles_seen(body, x, y, chord_cm, held);
 	return solids + bubbles > 0.0 ? bubbles / (solids + bubbles) : 0.0;
 }
 
@@ -1817,12 +1820,12 @@ vec4 thirds_weights(float g) {
 // liquid as long as `chord_cm`: its extinction (MORE.x, a centimetre) over that path (Stage 26: along the path its
 // ray takes, the vessel's own shape, not its rectangle as a cylinder: a conical flask's stirred suspension was a
 // grey rectangle past the cone's sides)
-float haze_along(int body, float chord_cm, float x, float y) {
+float haze_along(int body, float chord_cm, float x, float y, float held) {
 	int at = HEADER_VECS + body * BODY_VECS;
-	// (Stage 233: as drawn; Stage 316: its solids under their front, and none where they are drawn as flocs: those are
-	// in what is drawn moving)
-	float solids = scene_vec(at + FLOCS_DRAWN).x > 0.0 ? 0.0 : scene_vec(at + 2).x * held_at(at, y);
-	return scene_vec(at + 1).x < 0.5 ? 1.0 - exp(-(solids + bubbles_seen(body, x, y, chord_cm)) * max(chord_cm, 0.0)) : 0.0;
+	// (Stage 233: as drawn; Stage 316: its solids under their front (`held`: held_at's at y), and none where they are
+	// drawn as flocs: those are in what is drawn moving)
+	float solids = scene_vec(at + FLOCS_DRAWN).x > 0.0 ? 0.0 : scene_vec(at + 2).x * held;
+	return scene_vec(at + 1).x < 0.5 ? 1.0 - exp(-(solids + bubbles_seen(body, x, y, chord_cm, held)) * max(chord_cm, 0.0)) : 0.0;
 }
 
 float chord_of_part(float c0, float c1, float per_cm) {
@@ -2028,8 +2031,9 @@ float spot_haze(Spot s, int body, float chord_cm, float x, float y) {
 	// (Stage 316: its solids under their front, and none where they are drawn as flocs, in what is drawn moving: a
 	// body whose flocs are drawn is bubbly, haze 3)
 	int at = HEADER_VECS + body * BODY_VECS;
-	float solids = scene_vec(at + FLOCS_DRAWN).x > 0.0 ? 0.0 : s.solids * held_at(at, y);
-	return 1.0 - exp(-(solids + (s.haze == 3 ? bubbles_seen(body, x, y, chord_cm) : 0.0)) * max(chord_cm, 0.0));
+	float held = held_at(at, y);
+	float solids = scene_vec(at + FLOCS_DRAWN).x > 0.0 ? 0.0 : s.solids * held;
+	return 1.0 - exp(-(solids + (s.haze == 3 ? bubbles_seen(body, x, y, chord_cm, held) : 0.0)) * max(chord_cm, 0.0));
 }
 
 // a pixel's or a beam's layers' spots: four named fields, as the layers are (an array written at a runtime index lives
@@ -2296,8 +2300,9 @@ float shaded(Shade s, Path q, float pass, float c0, float c1, bool liquid, float
 		float through = exp(-depth);
 		seen = seen * through;
 		// its haze along these rays' own path through its liquid; none through its core as air
-		float k = scene_vec(HEADER_VECS + s.body * BODY_VECS + 2).x + bubbles_seen(s.body, q.x, q.y, max(c0, c1));
-		float haze = liquid ? haze_along(s.body, chord_of_part(c0, c1, max(k, 1.0e-6)), q.x, q.y) : 0.0;
+		float held = held_at(HEADER_VECS + s.body * BODY_VECS, q.y);
+		float k = scene_vec(HEADER_VECS + s.body * BODY_VECS + 2).x + bubbles_seen(s.body, q.x, q.y, max(c0, c1), held);
+		float haze = liquid ? haze_along(s.body, chord_of_part(c0, c1, max(k, 1.0e-6)), q.x, q.y, held) : 0.0;
 		float back = exp(-depth * haze_back(haze));
 		seen = mix(seen, s.scatter * back, haze);
 		seen = mix(seen, s.colour * through + s.glow * exp(-depth * 0.5), s.solid);
@@ -7351,7 +7356,7 @@ vec2 slot_does(vec4 slot, vec2 where, float absorbed, vec2 mirror, float nm, flo
 	Layer l = layer_at(body, where, 1.0e-3, 1.0e-3);
 	vec2 seen_at = bubble_place(body, where); // (Stage 233)
 	if (bent) {
-		l.haze = haze_along(body, slot.w, seen_at.x, seen_at.y);
+		l.haze = haze_along(body, slot.w, seen_at.x, seen_at.y, held_at(HEADER_VECS + body * BODY_VECS, seen_at.y));
 		if (gas >= 0.0) {
 			l.gas_cm = gas; // (Stage 382: a member's gas along its traced way, not its layer's where the complex was met)
 		}
@@ -8958,7 +8963,8 @@ vec3 bubbles_shown(PixelState s) {
 		return flame_shown(s, body); // (Stage 314)
 	}
 	float chord = s.tap.w;
-	float mean = animated_at(body, s.tap.x, s.tap.y, chord);
+	float held = held_at(HEADER_VECS + body * BODY_VECS, s.tap.y);
+	float mean = animated_at(body, s.tap.x, s.tap.y, chord, held);
 	if (!(mean * chord > 0.0)) {
 		return vec3(0.0);
 	}
@@ -8966,7 +8972,7 @@ vec3 bubbles_shown(PixelState s) {
 	bubble_phase = display_phase;
 	bubble_sigma = s.tap.z;
 	bubbles_forget();
-	float drawn = bubbles_seen(body, s.tap.x, s.tap.y, chord);
+	float drawn = bubbles_seen(body, s.tap.x, s.tap.y, chord, held);
 	bubbles_forget();
 	bubble_sigma = -1.0;
 	bubble_phase = phase_was;

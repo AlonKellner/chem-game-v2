@@ -493,6 +493,17 @@ cause, and the step's cost (the third look's clock) with them.
 - **The stirred, tilted beaker** (`pour.3`) holds up 99.1 % of its oxide, not all: the stirrer's work at its settling
   law's speed (K3), not Stage 32's Stokes grains.
 
+**The cold compile** (the user, 2026-12-13: "did you make the shader compile time worse? … optimize your
+additions"). Measured on the GPU (`make compile-cost`, main at 57fcd34e): 195 s summed over the passes against main's
+183 s (+6.6 %), 64 s against 56 s on the clock (four side by side). Each pass's written-out size (`pass_compile.py
+--print`, what the device compiles) was +8 to +13 % against main before the trims, +5 to +7 % after the first (one
+call of the flocs' lattice, `held_at`'s scale read once); a third trim gives `bubbles_seen`, `animated_at` and
+`haze_along` the caller's `held_at` (it was written out in every inlined copy of `bubbles_seen`: 52 in the screen's
+pass), 0.9 to 1.4 % more: SCREEN 375852 → 393852 (+4.8 %), BEAMS_LEAN 136222 → 144268 (+5.9 %), CORRECT 267636 →
+283370 (+5.9 %). `make pass-ab` against the commit before it: every mark of the 13 plays the same bits in double
+precision; in single, the bench play from its ninth mark 88 pixels of 32400 not the same bits (9 over 1.0 on the eye
+metric, the worst 1.72, none visible: a history's rounding, as the first trim's).
+
 ## Open
 
 - **One floc size.** Real flocs span sizes, and a settling cloud has a blurred top and a range of fronts (Kynch's);
