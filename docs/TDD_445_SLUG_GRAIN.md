@@ -152,6 +152,8 @@ The other marks of the play as they were (acting 4.88 / 4.85 → 4.69 / 5.12 ms 
 ## 5. Records
 
 None moves: the lab is as it was (`make gate`'s goldens unchanged at ef68b69b). The grain is the picture's alone.
+With main merged (Stages 442, 443), the gate as before, and `make screenshots` within O4's record (Stage 442): 15 shots,
+23 pixels visibly off, 38 recorded.
 
 ## 6. Open
 
@@ -167,4 +169,5 @@ None moves: the lab is as it was (`make gate`'s goldens unchanged at ef68b69b). 
 | 445.1 | Where thermometer's waiting corrections go (a map by pixel, the restarts' reasons, one pixel followed) | done (§1) |
 | 445.2 | The slugs' grain by a temporary switch; the pictures against the truth; the test | done (§2, §3.1, §3.2, §4) |
 | 445.3 | Every experiment on the runners; the GPU turn about | done (§3.3, §3.4) |
-| 445.4 | Main merged; the gate; the screenshots against O4's record; the look | in progress |
+| 445.4 | Main merged; the gate; the screenshots against O4's record | done (§5) |
+| 445.5 | The look | in progress |
