@@ -14,7 +14,8 @@ deep vessel's foot boils hotter by some 0.03 K a centimetre. The records' readin
 | 428.2 | `Ideal::Level` and knob V5 `pressure.head` (a vessel's; a hot floor's boiling with it, `Floor::level`); the head saved (`head`, since 428) | Done |
 | 428.3 | P3, the heads rise down a column, with its self-test; P2's text | Done |
 | 428.4 | Tests: `test_head.cpp` (closed forms at 1 g, 2 g and a rising field; the knob; water's boiling under a head by Clausius and Clapeyron; P3) | Done |
-| 428.5 | Records: the readings that moved | In progress |
+| 428.5 | Records: the readings that moved, all within resolution; the corpus with the head; shares' masks past 32 reasons | Done |
+| 428.6 | The user's test | Waiting |
 
 ## 1. The law
 
@@ -77,7 +78,39 @@ textbook preset.
 
 ## 5. Records
 
-(Filled from `make sessions-check` and `make verify-check`.)
+Every reading within its instrument's resolution (`make verify-check` on the runners, the branch at 3017cf2e):
+the records made again as they are (`make sessions`, `make records`; no approval needed). The sessions, digest for
+digest, as they were. The digests that moved, by the most a reading moved, of its resolution:
+
+| Experiment | Readings moved | The most, of its resolution |
+|---|---|---|
+| thermometer_ideal | 42 | 0.278 |
+| thermometer | 26 | 0.0196 |
+| alum | 865 | 0.0125 |
+| ammine | 3,234 | 0.00643 |
+| electroplating | 42 | 0.000343 |
+| copper_cycle | 518 | 6.75e-05 |
+| iodide_electrolysis | 34 | 8.49e-06 |
+| battery | 154 | 1.15e-07 |
+| divider | 28 | 8.86e-08 |
+| oil_and_water | 27 | 3.88e-08 |
+
+and 20 more whose digests moved with no reading moved at all (dilution, neutralisation, precipitate, calorimeter,
+yield, standardise, carbonate_curve, buffer, antacid, conductivity, ksp, hardness, lechatelier, qualitative,
+gravimetric, sulfate, crystal_violet, peroxide, iodine_clock, specific_heat). Mixtures and the rest as they were.
+Alum's points moved, so its pace parts were recorded again (`make pace-parts`).
+
+**The settlings' corpus.** A layer's head is now part of what its chemistry reads, so a corpus line carries it
+(`meta.head`, where it is not nought: `chem_tool pace --corpus`), the corpus's tests read it (`test_corpus.cpp`'s
+cell made again with it; `test_equilibrium.cpp`'s solves at room plus head), and `Simulation::settle_cell` keeps a
+cell's head as it stands (its `begin_step` would weigh the lone layer's column again). Harvested again (the plays on
+the runners, the layered ones and the sessions here): 1,542 lines, 40 with a head; `equilibrium.3`'s solves 915
+of the 1,403 within 2 quanta (427's 917 of 1,404).
+
+**Shares.** V5 made the textbook preset's reasons 32: `shares::measure` held a set of reasons in 32 bits, and its
+mask of them all, `1 << 32`, was undefined (nought on this machine): every measure against the textbook failed D34
+("loss.room is named 0 times"). The masks are 64 bits now (a static assertion: every knob fits); a test measures
+vinegar against the textbook as the smoke does. The pending experiments' smoke passes.
 
 ## Tests
 

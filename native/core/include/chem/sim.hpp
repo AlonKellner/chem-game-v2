@@ -211,6 +211,7 @@ public:
 	// (Stage 149) One cell to its fast equilibria now and nothing else, for tools and tests (the corpus's: a settling
 	// made again alone, native/tests/test_corpus.cpp): the step's own settling of a cell, by itself. No time passes,
 	// nothing is filled, sized or closed; the world is left mid-step, as `equilibrate` leaves it. true when it moved.
+	// (Stage 428) Its head is the one it stands at (a corpus line's), not its column's weighed again.
 	bool settle_cell(CellId cell);
 	// (Stage 149) An observer of every settling that moved its cell, in a step, in `equilibrate` and in `settle_cell`:
 	// the cell as it was met and as it was left, read while the call lasts. Not state: no save, digest or trace

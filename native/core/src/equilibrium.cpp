@@ -445,8 +445,8 @@ std::shared_ptr<const EquilibriumSolver::Plan> EquilibriumSolver::plan_of(const 
 	return plan;
 }
 
-Equilibrium equilibrium_open(const SpeciesTable &table, std::span<const Reaction> fast, const CellState &cell, double room_pressure) {
-	return EquilibriumSolver(std::vector<Reaction>(fast.begin(), fast.end())).open(table, cell, room_pressure);
+Equilibrium equilibrium_open(const SpeciesTable &table, std::span<const Reaction> fast, const CellState &cell, double room_pressure, double head) {
+	return EquilibriumSolver(std::vector<Reaction>(fast.begin(), fast.end())).open(table, cell, head != 0.0 ? room_pressure + head : room_pressure, nullptr, head);
 }
 
 Settling settle_open(const SpeciesTable &table, std::span<const Reaction> fast, const CellState &cell, const CellMeta *meta) {

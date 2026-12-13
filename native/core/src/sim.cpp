@@ -3409,7 +3409,11 @@ bool Simulation::settle_cell(CellId cell) {
 		return false;
 	}
 	cost_begin();
+	const double head = world_.meta(cell).head;
 	begin_step();
+	if (world_.meta(cell).head != head) { // (Stage 428) the cell as it stands: its head as given, not its column weighed again
+		world_.set_head(cell, head);
+	}
 	process_ = Process::Settle;
 	const bool moved = project(cell);
 	cost_lap(Cost::Equilibria);

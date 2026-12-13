@@ -11,6 +11,11 @@
     `head_in_chemistry_alone`).
   - **Knob V5** `pressure.head` (a vessel's, `Ideal::Level`): off, one pressure down a column. In the textbook preset.
   - **P3**: a column's heads rise down it, with its self-test. P2's text names the head.
+  - **Records.** Every reading within its instrument's resolution (the most, thermometer_ideal's, 0.28 of one): the
+    golden records made again as they are; the sessions as they were. The settlings' corpus carries a layer's head
+    (`meta.head`), and `Simulation::settle_cell` keeps a cell's head as it stands.
+  - **Shares past 32 reasons.** V5 made the textbook preset's reasons 32, and a 32-bit mask of them all was undefined:
+    every measure against the textbook failed D34. `shares::measure`'s masks are 64 bits.
 
 ## Unreleased (2026-12-12, Stage 427; volumes that mix)
 

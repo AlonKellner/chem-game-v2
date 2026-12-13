@@ -136,6 +136,22 @@ TEST_CASE("shares: the thermometer's pair measured: its one reason, the probe's 
 	CHECK(rows[1].own);
 }
 
+// (Stage 428: V5 made the textbook's reasons 32; a 32-bit mask of them all, 1 << 32, was undefined and off nothing:
+// every smoke against the textbook failed D34, "loss.room is named 0 times") Vinegar against the textbook, as the
+// smoke measures it (one player, a minute's budget): its reasons past 31, each named once
+TEST_CASE("shares: an experiment against the textbook's 32 reasons or more is measured with each named once (Stage 428)") {
+	Experiment e;
+	std::string why;
+	lab::shares::Options options;
+	options.jobs = 2;
+	options.budget.most_players = 1;
+	options.budget.cpu_s = 60.0;
+	REQUIRE_MESSAGE(lab::shares::measure(read("data/experiments.json"), data_file, "vinegar", options, e, why), why);
+	CHECK(e.reasons.size() >= 32);
+	CHECK(e.unmeasured.empty());
+	CHECK(lab::shares::check_D34(e) == "");
+}
+
 // ctest: threads 4
 TEST_CASE("shares: freezing point measured: with nucleation off its tutorial does not play, nor (Stage 362) with an ideal electrolyte, nor (Stage 386) with water frozen at once, so those are its subjects; its worked answers' errors are measured (Stage 344)") {
 	Experiment e;
