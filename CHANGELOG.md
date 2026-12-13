@@ -1,5 +1,24 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-13, Stage 452; a column solved implicitly)
+
+- `docs/TDD_452_IMPLICIT_COLUMN.md` (GAME_SPEC §6 "What is dissolved in a field"; Stage 444's Open, before T-SEP-3;
+  R-SEP-2). A column's exchange of what is dissolved and of its liquids that mix is one implicit (backward Euler) step:
+  each gap's flux at the step's end amounts, every species through the whole column at once (Thomas's algorithm), the
+  ions together with each gap's no-current field (Newton's on the block-tridiagonal system), applied in the flow's
+  order. Each mode decays by 1/(1 + λ dt): a centrifuge's long steps bring a column to rest at diffusion's pace, not
+  the explicit gaps' caps' (a column of n layers relaxed by some 1/n² a step).
+  - **The head's P dv̄.** A species' drift down a gap takes the change of its partial molar volume under the two layers'
+    mean head, P (v̄ₗ − v̄ᵤ), as the column's weight books it: Stage 444's left it out (T2 found it at long steps).
+    SD1 holds the same rest; the sedimentation potential is the closed form's to the fourth figure.
+  - **Where a step moves far** (a ten-thousandth of a cell's matter), the drift and the volumes are read again at its
+    end, twice at most.
+  - §20 `column_implicit_step` (was `sedimentation_half_way`: a split vessel's sides and a tube's slugs keep their
+    capped explicit exchange).
+  - **Records.** Every reading within its instrument's resolution: three golden records made again as they are
+    (oil_and_water, electroplating, iodide_electrolysis; the most a reading moved, 1.3e-5 of its resolution); the other
+    75 and the sessions digest for digest.
+
 ## Unreleased (2026-12-13, Stage 444; what is dissolved in a field)
 
 - `docs/TDD_444_SOLUTION_GRADIENT.md` (GAME_SPEC §6 "What is dissolved in a field"; T-SEP-8, R-SEP-2, R-SEP-7). A true
