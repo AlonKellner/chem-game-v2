@@ -127,4 +127,4 @@ before.
 | 440.1 | What fizz's waiting spends points on (the census, two pixels followed) | done (§1) |
 | 440.2 | Three rules by temporary switches; the halved history kept | done (§1, §2) |
 | 440.3 | The study's plays against the truth; the test | done (§3, §4) |
-| 440.4 | The GPU turn about; the gate; the look | in progress |
+| 440.4 | The GPU turn about; the gate; the look | done: signed off by the user, 2026-12-13 |
