@@ -15,6 +15,42 @@
     torricelli's moved within resolution; `data/pace.json` re-made.
   - TDD 411 §6 corrected: hot baths' walls do reach the Nusselt join's Ra 1e9 (Stage 433, dropped).
 
+## 0.451.0 (2026-12-13, Stage 451; a land's refresh reads only branches' records)
+
+- `docs/TDD_451_REFRESH_READS_RECORDS.md` (T-DEV). The lab is as it was: every digest, record and session.
+  - **The refresh after a land deleted the shares' follow-up state** (`shares_follow.json`), taking it for a record of
+    a branch gone, so each land's follow-up measured again what the last had measured: 47 of 213 runner-minutes.
+    It also failed at every land since 2026-12-08, on the train's queue (a list). It now reads a file as a branch's
+    record only where it is one (`land.a_state`): never the queue, the follow-up or the train's files.
+  - **A refresh no longer makes the other branches' pre-lands again** (`LAND_REFRESH_PRE=1` does): it forgets the
+    records of branches merged or gone. In effect none was made since 2026-12-08, and nothing was missed.
+
+## 0.448.0 (2026-12-13, Stage 448; sessions told without a message: stage claims, land news, a GPU hold)
+
+- `docs/TDD_448_SESSIONS_TOLD.md` (T-DEV). The lab is as it was: every digest, record and session.
+  - **Stage numbers are claimed from one file** that every worktree shares (`make claim TOPIC=`, `make claims`;
+    `tools/peers.py`). A number is free where no claim, branch, worktree, main's history or TDD holds it.
+  - **Each land is written down by the train**: its stages, main's commit, and what a branch must do once it merges
+    main. Every make in a worktree prints the lands since its last make, once each (`make news`: the last day's).
+  - **A study of many GPU runs holds the GPU once** (`make gpu-study RUN=`, `slots.py gpu --most S --quiet S`): the
+    GPU runs it makes pass straight through. A hold has a hard limit (two hours by default; `slots.py renew` moves
+    it) and an optional quiet start, headless Godots counted. `slots.py holder` says who holds the GPU in one line;
+    `slots.py foreign` whether a Godot outside the hold runs.
+
+## 0.447.0 (2026-12-13, Stage 447; a branch whose own gate failed boards no train)
+
+- `docs/TDD_447_RED_BOARDS_NOT.md` (T-DEV). The lab is as it was. The last four trains that failed (Stages 411, 382,
+  426, 427, 2026-12-12) each carried a branch whose own CI gate had failed before it was queued. Each found the same
+  failure again at a train's cost (some 105 runner-minutes, the trains stacked on it, the branch out of the queue).
+  - **`make land`** reads the branch's own gate (its tip's, or one below it through documents alone). Failed, it names
+    the failures and queues nothing (`LAND_RED=1`: queued all the same).
+  - **The conductor** holds a branch while its gate runs (45 minutes at most), and takes one whose gate fails out of
+    the queue.
+  - **Main's known failures** are not the branch's.
+  - **The KPI** says why a branch was out of the queue: a failure the conductor found, or its own gate. Before, it
+    counted them "by hand": Stage 404's 35.7 h of 41.
+  - **The commit gate** reads a gate under way as running before its verdict's job is made.
+
 ## 0.446.1 (2026-12-13, Stage 445; a tube's slug's end drawn to a 16th of a pixel)
 
 - `docs/TDD_445_SLUG_GRAIN.md` (GAME_SPEC §12.3; R-GPU-5, T-GPU-4). The lab is as it was: every digest, record and

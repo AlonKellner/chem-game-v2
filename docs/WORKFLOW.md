@@ -138,6 +138,12 @@ repository.
   one at a time and a little below a land (`LAND_NICE`, 5); one pre-land of a branch at a time (a lock: a land or an
   agent's `make pre-land` waits for a refresh's, then takes it). So a sign-off after another stage landed still finds
   its pre-land on main's tip (2026-11-30: a pre-land on a main that had just moved, 509 s).
+  (Stage 451, `docs/TDD_451_REFRESH_READS_RECORDS.md`) **A refresh no longer makes pre-lands again** unless
+  `LAND_REFRESH_PRE=1`: it forgets the land records of branches merged or gone, and that is all. From 2026-12-08 to
+  13 every refresh failed before making one, reading the train's queue (a list) as a branch's record, with nothing
+  missed; the train's gate is a land's. On its way it deleted the shares' follow-up (Stage 416), and each land's
+  follow-up measured again what the last had measured. A refresh reads a file as a branch's record only where it is
+  one (`land.a_state`: never the queue, `shares_follow.json` or the train's `train.*.json`, those pruned after a week).
 - **On a budget** (Stage 120; the user's rule, 2026-11-30: a land needs enough confidence that nothing is broken for
   most cases, not all; the full check ten minutes after a land is for the rest): of the entries the merge changed,
   the cheapest first, as many as fit `GATE_TEST_BUDGET_S` (30) seconds of the machine's cores by their quietest
@@ -214,7 +220,7 @@ repository.
   passed runs nothing again). Passed: main and every branch pushed at once
   (`--atomic`, `--force-with-lease` on main's tip and on each branch's remote tip), the primary checkout fast-forwarded,
   the verifier told, the others'
-  pre-lands refreshed (locally: **a refresh pushes nothing to CI** under the train). Failed: **halved**, the first
+  records of branches gone forgotten (Stage 451; pre-lands refreshed only with `LAND_REFRESH_PRE=1`). Failed: **halved**, the first
   half gated alone next and the rest waiting for the train after it; a branch failing alone leaves the queue with its
   log's command (its shards ran each failed entry once more already, Stage 346). (Stage 415) A run that failed on its
   runners alone (no entry failed; every failed job failed making its runner ready: `tools/ci.py`'s `SETUP_STEPS`) is
@@ -343,6 +349,14 @@ repository.
   main or with a branch queued ahead is not queued, and is told the files, the branch, and what to do (merge main; or
   wait for that branch to land, merge main, then make land again; the sign-off stands). About a second a branch;
   `LAND_CONFLICTS=0` queues it all the same.
+  (Stage 447) **A branch whose own gate failed boards no train.** Its own gate is CI's commit gate on its tip (stage.yml,
+  the branch merged with main), or on the nearest commit below it whose gate judged something, every commit since it
+  documents alone (a sign-off). Failed, `make land` names the failures and the run and queues nothing: fix them, push,
+  and make land again once the gate passes (`LAND_RED=1`: queued all the same, e.g. a failure the branch knows is not
+  its own). A failure on main's known failures alone (Stage 337) is not the branch's. Still running, the branch is
+  queued and the conductor holds it until it passes (45 minutes at most, `LAND_OWN_GATE_WAIT_S`), taking it out of
+  the queue if it fails. Before, a train found the same failure again: the last four trains that failed (Stages 411,
+  382, 426, 427) each carried a branch whose own gate had already failed. `LAND_OWN_GATE=0`: never asked.
 - **Main's verification** (`tools/verify_main.py`, a daemon `make land` starts): `LEVEL=full ./gates.sh` on main,
   every entry, in `.claude/worktrees/verify-main`, niced. It starts ten minutes (Stage 189: thirty) after the last
   merge; a merge while it runs neither stops it nor starts another; when it ends, the next starts at once if main has
@@ -587,6 +601,22 @@ them. Fix those and push: the next gate runs every shard.
   tree edits, builds and runs `make native` while a batch waits for the GPU and plays, and what plays is what was asked.
   `pass-times` and `compile-cost` put their versions' sources into the snapshot's copy, never the tree's. The snapshot
   keeps the project's name, so Godot's shader cache stays warm across it.
+  (Stage 448, `docs/TDD_448_SESSIONS_TOLD.md`) **A study of many runs holds the GPU once**: `make gpu-study
+  RUN='./study.sh' NAME=...` (`slots.py gpu --class long --most 7200 --quiet 90 -- ...`). Inside it `GPU_HELD` is set,
+  and every GPU target the script runs (`make pass-times`, `screenshots`, ...) runs at once, no other session's run
+  between two of its turns. Every hold has a hard limit (`--most`, `SLOTS_GPU_MOST_S`, two hours; the longest GPU run
+  so far took 95 minutes): past it the run is ended. `slots.py renew --for S` from inside moves it. `--quiet S`
+  starts the run once no Godot outside it (a headless one too) has run for S seconds, ten minutes at most.
+  `slots.py holder` says who holds the GPU and until when, in one line. `make run` never waits for the GPU:
+  `slots.py foreign` (exit 0 where a Godot outside the holder runs) lets a study decide for itself.
+- **Stage numbers and lands** (Stage 448, `tools/peers.py`):
+  - **A stage's number** is claimed with `make claim TOPIC='...'` (`N=`: one asked), never by a message. A number is
+    free where no claim, branch (local or origin's) or worktree `stage-N`, "Stage N" in main's history, or
+    `docs/TDD_N_*` holds it. `make claims` lists the last 14 days' claims.
+  - **Each land is news.** The train writes it down at the land, and every make in a worktree prints the lands since
+    that worktree's last make (`!! news: ...`), with what to do after merging main: `make budgets` after a shader
+    change, main's record files whole where they conflict, merge main soon after a tools change. `make news` lists
+    the last day's. A peer is messaged only for what the news does not say.
 - Pushing a workflow needs `gh`'s `workflow` scope (`gh auth refresh -h github.com -s workflow`).
 
 ## Packages
