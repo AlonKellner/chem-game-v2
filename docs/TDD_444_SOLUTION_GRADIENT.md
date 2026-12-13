@@ -24,7 +24,7 @@ of a concentrated layer's diffusion) and by the field's (about 1e-5). The record
 | 444.5 | Knob M9 `mixing.sedimentation`; invariants SD1 and SD2 with their self-tests | Done (SD2 in `check_all`; SD1 a convergence check) |
 | 444.6 | Gates: Boltzmann's rest state, Mason and Weaver's transient, Svedberg's and Lamm's boundary; at 1 g, 4,000 g and 100,000 g | Done but Lamm's rising field (T-SEP-10): `native/tests/test_sedimentation.cpp`, 12 cases |
 | 444.7 | Records | Done: eight made again within resolution (§6) |
-| 444.8 | The user's review | |
+| 444.8 | The user's review | Signed off by the user (2026-12-13) on the headless report |
 
 ## 1. The law
 
