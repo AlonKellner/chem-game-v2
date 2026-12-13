@@ -170,4 +170,4 @@ With main merged (Stages 442, 443), the gate as before, and `make screenshots` w
 | 445.2 | The slugs' grain by a temporary switch; the pictures against the truth; the test | done (§2, §3.1, §3.2, §4) |
 | 445.3 | Every experiment on the runners; the GPU turn about | done (§3.3, §3.4) |
 | 445.4 | Main merged; the gate; the screenshots against O4's record | done (§5) |
-| 445.5 | The look | in progress |
+| 445.5 | The look | done: signed off by the user, 2026-12-13 |
