@@ -3,6 +3,7 @@
 // their hold and the rest run back; nothing made or lost.
 #include "chem/optics.hpp"
 #include "lab/colour.hpp"
+#include "lab/conditions.hpp"
 #include "lab/glassware.hpp"
 #include "lab/lab.hpp"
 #include "lab/optics_print.hpp"
@@ -179,6 +180,28 @@ TEST_CASE("condensation: a beaker of hot water: its steam condenses on its own c
 			CHECK(d.cm3 <= 1.5 * rings[d.ring].inside_cm2 * hold_m * 1e2);
 		}
 	}
+}
+
+// (Stage 441, found by the demo's golden run: its monitor closed the valve "below 12 g of water" counting the flask's
+// walls' 2 g of dew, so it boiled 2 g further and its crystals overheated) a vessel's water as a tutorial, a monitor or
+// a readout reads it is its contents', not what its walls hold
+TEST_CASE("condensation: a vessel's water as its checks and monitors read it is its contents', not its walls' dew (Stage 441)") {
+	auto l = open(bench(R"({"water": {"g": 100}})", 90.0));
+	ok(*l, R"({"do": "wait", "seconds": 120})");
+	const lab::LabView view = l->view();
+	const lab::ItemView *b = find(view, "beaker");
+	REQUIRE(b != nullptr);
+	REQUIRE(on(*b, "water", -1) > 0.0);
+	double contents = 0.0, mol = 0.0;
+	for (const lab::SubstanceView &s : b->contents) {
+		contents += s.species == "water" && !s.wall ? s.g : 0.0;
+		mol += s.species == "water" && !s.wall ? s.mol : 0.0;
+	}
+	CHECK(lab::grams(*b, "water") == contents);
+	CHECK(lab::mol_of(b->contents, "water") == mol);
+	const lab::SubstanceView *row = lab::substance(*b, "water");
+	REQUIRE(row != nullptr);
+	CHECK(!row->wall);
 }
 
 TEST_CASE("condensation: a beaker of ice at -15 C takes frost, not dew, on its outside (Stage 441)") {

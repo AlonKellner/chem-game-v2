@@ -105,7 +105,7 @@ double mol_of(const std::vector<SubstanceView> &contents, const std::string &spe
 	}
 	double mol = 0.0;
 	for (const SubstanceView &s : contents) {
-		mol += s.species == species ? s.mol : 0.0;
+		mol += s.species == species && !s.wall ? s.mol : 0.0; // (Stage 441: what its walls hold, dew or crystals, is not in it)
 	}
 	return mol;
 }
@@ -126,7 +126,7 @@ double grams(const ItemView &v, const std::string &species) {
 	}
 	double g = 0.0;
 	for (const SubstanceView &s : v.contents) {
-		if (s.species == species) {
+		if (s.species == species && !s.wall) { // (Stage 441: what its walls hold is not in it)
 			g += s.g;
 		}
 	}
@@ -135,7 +135,7 @@ double grams(const ItemView &v, const std::string &species) {
 
 const SubstanceView *substance(const ItemView &v, const std::string &species) {
 	for (const SubstanceView &s : v.contents) {
-		if (s.species == species) {
+		if (s.species == species && !s.wall) { // (Stage 441)
 			return &s;
 		}
 	}
@@ -343,7 +343,7 @@ std::optional<double> measure(const LabView &view, const Quantity &q) {
 		ml = mol * chem::molar_volume_at(table, table.species(id), v->celsius + 273.15) * 1e6; // at its temperature (Stage 67)
 	}
 	for (const SubstanceView &s : v->contents) {
-		if (s.species == q.what) {
+		if (s.species == q.what && !s.wall) { // (Stage 441: a vessel's water is its contents', not its walls' dew)
 			g += s.g;
 			mol += s.mol;
 			ml += s.ml;
