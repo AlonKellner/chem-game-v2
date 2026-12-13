@@ -241,7 +241,7 @@ TEST_CASE("equilibrium: the corpus's open cells, each solved from the cell the s
 		if (const char *only = std::getenv("CHEM_EQ_ONLY"); only != nullptr && std::atoi(only) != number) {
 			continue;
 		}
-		const Equilibrium e = equilibrium_open(table, fast, cell, line.at("meta").at("room").get<double>());
+		const Equilibrium e = equilibrium_open(table, fast, cell, line.at("meta").at("room").get<double>(), line.at("meta").value("head", 0.0)); // (Stage 428: a layer's head)
 		Line out;
 		out.where = line.at("experiment").get<std::string>() + " " + line.at("at").dump();
 		out.rounds = e.rounds;
@@ -386,6 +386,8 @@ TEST_CASE("equilibrium: the solve's answer as a state: whole amounts that keep e
 		cell.energy = std::stoll(line.at("energy").get<std::string>());
 		CellMeta meta;
 		meta.room = line.at("meta").at("room").get<double>();
+		meta.head = line.at("meta").value("head", 0.0); // (Stage 428) a layer's, which its chemistry reads
+		meta.layer = meta.head != 0.0;
 		const Settling s = settle_open(table, fast, cell, &meta);
 		// one solver for every cell (what a simulation holds) gives what a new one gives, to the bit
 		{

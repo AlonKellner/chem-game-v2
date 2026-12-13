@@ -211,6 +211,7 @@ public:
 	// (Stage 149) One cell to its fast equilibria now and nothing else, for tools and tests (the corpus's: a settling
 	// made again alone, native/tests/test_corpus.cpp): the step's own settling of a cell, by itself. No time passes,
 	// nothing is filled, sized or closed; the world is left mid-step, as `equilibrate` leaves it. true when it moved.
+	// (Stage 428) Its head is the one it stands at (a corpus line's), not its column's weighed again.
 	bool settle_cell(CellId cell);
 	// (Stage 149) An observer of every settling that moved its cell, in a step, in `equilibrate` and in `settle_cell`:
 	// the cell as it was met and as it was left, read while the call lasts. Not state: no save, digest or trace
@@ -658,6 +659,10 @@ private:
 	// where negative, and set to it), and what its process moved booked on gravity's edges against `before`
 	double column_potential(const Column &column, double &surface);
 	void weigh_column(const Column &column, double before, double surface, const std::vector<uint64_t> &revisions);
+	// (Stage 428, GAME_SPEC §6 The head in a column) each layer's head (CellMeta::head) kept from its column, as a step
+	// begins (what a command left) and before its settling (what its processes left)
+	void weigh_heads();
+	void weigh_heads_of(const Column &column);
 	std::vector<Column> columns_;
 	uint64_t columns_version_ = UINT64_MAX;
 	// (Stage 92) each cell's bubbles: the gas its reactions made last step rising through its liquid, W/kg (g u)

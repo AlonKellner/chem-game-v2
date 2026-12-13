@@ -73,6 +73,14 @@ public:
 	// (Stage 90) the display's exposure the pixels are shown at, read back from the GPU (1 before any frame), for a
 	// comparison of the picture with the truth
 	float exposure() const;
+	// (Stage 442) what the last frame left unsettled, read back from the GPU (the device waited for): the asks it summed
+	// (the pixels' and the rays') and the beams it put off; none, nothing stepped asked for more (-1: no pass)
+	int64_t unsettled() const;
+	// (Stage 442) asked once a frame: whether the pass has settled, nothing unsettled for SETTLED_FRAMES frames in a
+	// row (a change shows in the asks within a frame or two), and a turn's frames more where pixels with no kept record
+	// wait their turns (unkept_turn: not stepped, they ask nothing); true with no pass (nothing to wait for)
+	bool settled();
+	static constexpr int SETTLED_FRAMES = 8;
 	// A view's change (Stage 42; GAME_SPEC §12.3): the pixels as they stand kept as the anchor (when the view starts
 	// to move); and what each pixel shows carried from the anchor's, made at the view `from`, to the view `now` (each
 	// (scale, x, y, 0)), tracing nothing; `rest`: its state too, as it starts again at the view now. `room`: the room's
@@ -149,6 +157,7 @@ private:
 	godot::RID relay_; // the sensor displays' pixels' records (Stage 46)
 	int64_t relay_capacity_ = 0, relay_pool_ = -1;
 	std::vector<int32_t> kept_base_;
+	int settle_frame_ = -1, settle_run_ = 0; // (Stage 442) the last frame settled() read, and how many in a row asked nothing
 	int64_t unkept_ = 0, unkept_sent_ = 0; // (Stage 382) the pixels with no record in the pool, and the count the pass has
 	// a pass's groups of pixels, across and down: pixels of a group wait for the one with most to do
 	static constexpr int GROUP_X = 2, GROUP_Y = 32;

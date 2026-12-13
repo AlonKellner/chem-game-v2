@@ -11,6 +11,7 @@
 #include "lab/play.hpp"
 #include "lab/ui.hpp"
 #include "lab/walls.hpp"
+#include "sparse.hpp"
 
 #include <doctest/doctest.h>
 
@@ -344,18 +345,21 @@ TEST_CASE("deposits: the cold finger experiment at a person's pace: the tube sto
 	CHECK(rect[2] > 0.0f);
 	CHECK(rect[3] > 0.0f);
 	// the pass as the truth over the coat (a pixel in four each way, at most 150: the truth's rays cross both vessels'
-	// glass): a pixel's first estimate within the eye's least almost everywhere
+	// glass): a pixel's first estimate within the eye's least almost everywhere. (Stage 443) Under the sanitizers
+	// sparsely (sparse.hpp): every third of those pixels each way, at most a ninth as many, a half of the rays across
+	// (the truth was 55 of the case's 59 s in the release build, past 300 s under ASan)
 	const lab::OpticsScene &scene = ui->optics();
+	const int stride = 4 * sparse(), most = 150 / (sparse() * sparse()), rays = 8 / std::min(sparse(), 2);
 	int compared = 0, over = 0, covered = 0;
-	for (int y = static_cast<int>(rect[1]); y < static_cast<int>(rect[1] + rect[3]) && compared < 150; y += 4) {
-		for (int x = static_cast<int>(rect[0]); x < static_cast<int>(rect[0] + rect[2]) && compared < 150; x += 4) {
+	for (int y = static_cast<int>(rect[1]); y < static_cast<int>(rect[1] + rect[3]) && compared < most; y += stride) {
+		for (int x = static_cast<int>(rect[0]); x < static_cast<int>(rect[0] + rect[2]) && compared < most; x += stride) {
 			if (lab::optics_cover(scene, x, y) <= 0.0) {
 				continue;
 			}
 			++covered;
 			double shown[3], truth[3];
 			lab::optics_truth(scene, x, y, shown);
-			lab::optics_area_truth(scene, x, y, 8, truth);
+			lab::optics_area_truth(scene, x, y, rays, truth);
 			over += eye(shown, truth) >= lab::EYE_VISIBLE ? 1 : 0;
 			++compared;
 		}
