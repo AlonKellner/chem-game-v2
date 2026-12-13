@@ -108,7 +108,7 @@ Its files are shared by every worktree, under one lock, in `~/Library/Caches/che
 |---|---|---|
 | 448.1 | The GPU hold: `--most`, `renew`, `--quiet`, `holder`, `foreign`, `GPU_HELD`; `make gpu-study` | built |
 | 448.2 | `tools/peers.py`: claims, news, the banner; the train's hooks; `make claim`, `claims`, `news` | built |
-| 448.3 | The user's look | |
+| 448.3 | The user's look | signed off (2026-12-13) |
 
 ## 6. Open
 
