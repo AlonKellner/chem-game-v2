@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-13, Stage 438; a sealed group settles in its eight rounds)
+## 0.451.1 (2026-12-13, Stage 438; a sealed group settles in its eight rounds)
 
 - `docs/TDD_438_SEALED_GROUP_PACE.md` (GAME_SPEC §6 "Cells sealed together", T1; the pace, R-CORE-1).
   - **Equalize's cut.** A sealed cell's equalizing halves its share only until both ends run the same quanta, and
