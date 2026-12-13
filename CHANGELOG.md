@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-13, Stage 451; a land's refresh reads only branches' records)
+## 0.451.0 (2026-12-13, Stage 451; a land's refresh reads only branches' records)
 
 - `docs/TDD_451_REFRESH_READS_RECORDS.md` (T-DEV). The lab is as it was: every digest, record and session.
   - **The refresh after a land deleted the shares' follow-up state** (`shares_follow.json`), taking it for a record of
