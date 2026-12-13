@@ -901,8 +901,7 @@ auto Lab::Impl::set_holds() -> void {
 			if (!chem::liquid_density(table(), st, t, density)) {
 				density = 0.0;
 			}
-			const double own = tension > 0.0 ? chem::cell_liquid_wetting(table(), st, t) / tension : 1.0;
-			const double c = walls::dew_cos(table().species(SpeciesId{ most }).id, std::clamp(own, -1.0, 1.0));
+			const double c = dew_cos(ring, SpeciesId{ most }, t);
 			// (a liquid that wets it wholly holds none: a film runs as it comes; a nanolitre at least, for the kernel's brim)
 			const double hold = std::max((inside ? r.inside_cm2 : r.outside_cm2) * 1e-4 * walls::dew_hold_m(tension, density, c), 1e-12);
 			if (world().meta(ring).brim != hold) {
@@ -927,6 +926,15 @@ auto Lab::Impl::set_holds() -> void {
 			}
 		}
 	}
+}
+
+// (Stage 441) the cosine of the angle a ring's liquid condensate meets its glass at: its own (data/walls.json dew's by its
+// id, else its wetting over its tension at the ring's temperature)
+auto Lab::Impl::dew_cos(CellId ring, SpeciesId liquid, double kelvin) const -> double {
+	const CellState &st = world().snapshot_cell(ring);
+	const double tension = chem::cell_liquid_tension(table(), st, kelvin);
+	const double own = tension > 0.0 ? chem::cell_liquid_wetting(table(), st, kelvin) / tension : 1.0;
+	return walls::dew_cos(table().species(liquid).id, std::clamp(own, -1.0, 1.0));
 }
 
 // (Stage 441) the side a ring's condensate is on, and runs down: the face whose gas holds the most of its vapour (the ring one

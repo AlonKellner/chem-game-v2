@@ -3,12 +3,14 @@
 // their hold and the rest run back; nothing made or lost.
 #include "lab/glassware.hpp"
 #include "lab/lab.hpp"
+#include "lab/optics_print.hpp"
 #include "lab/walls.hpp"
 
 #include <doctest/doctest.h>
 
 #include <algorithm>
 #include <cmath>
+#include <map>
 #include <memory>
 #include <string>
 
@@ -146,4 +148,141 @@ TEST_CASE("condensation: saved and loaded with dew on its walls, the lab goes on
 	ok(*l, R"({"do": "wait", "seconds": 30})");
 	ok(*again, R"({"do": "wait", "seconds": 30})");
 	CHECK(again->digest() == l->digest());
+}
+
+// (Stage 441, decision 6; the user's "beads growing from mist") a ring of dew on a test tube grown in small steps of its depth
+// from nothing to past its hold: every site's drop moves, widens and clears a little at each step, none comes but from
+// nothing; what the face stops (its drops' area by how much each stops) whitens fast as a mist, then clears as its drops
+// grow to beads; at the hold its drops are beads of their mean radius, fewer than its sites
+TEST_CASE("dew's drops: a smooth change of its depth is a smooth change of every drop, from a whitening mist to fewer, larger, clearer beads (R-LIQ-8's row for dew) (Stage 441)") {
+	const lab::glass::Vessel *g = lab::glass::find("test_tube", 18.0);
+	REQUIRE(g != nullptr);
+	const std::vector<lab::walls::Ring> rings = lab::walls::rings_of(*g);
+	REQUIRE(rings.size() > 3);
+	const lab::walls::Ring &r = rings[2];
+	const double c = std::cos(27.0 * 3.14159265358979323846 / 180.0);
+	const double hold_cm = lab::walls::dew_hold_m(0.0728, 998.2, c) * 100.0;
+	const double area = r.outside_cm2;
+	const auto by_site = [&](double depth_cm) {
+		std::map<long long, lab::print::Stroke> out;
+		for (const lab::print::Stroke &st : lab::print::deposit(*g, rings, { { 2, depth_cm * area, true, true, c } }, lab::print::seed_of("tube"))) {
+			out[std::llround(st.y0 * 1e9)] = st;
+		}
+		return out;
+	};
+	// what the face as seen stops: each drop's disc by what it stops, over the face's width by its height
+	const double seen = 2.0 * g->radius_outside(0.5 * (r.from + r.to)) * (r.to - r.from);
+	const auto stopped = [&](const std::map<long long, lab::print::Stroke> &drops) {
+		double sum = 0.0;
+		for (const auto &[y, st] : drops) {
+			CHECK(st.clear > 0.0); // (every drop lets some light through)
+			CHECK(st.clear <= 1.0);
+			sum += M_PI * st.half * st.half * (1.0 - st.clear);
+		}
+		return sum / seen;
+	};
+	CHECK(by_site(0.0).empty());
+	// from a nm to twice the hold, each step `factor` times the last's depth
+	struct Sweep {
+		double peak = 0.0, peak_at = 0.0, last = 0.0, move = 0.0, came = 0.0, gone = 0.0, step = 0.0;
+	};
+	const auto sweep = [&](double factor) {
+		Sweep out;
+		std::map<long long, lab::print::Stroke> was;
+		for (double depth = 1e-7; depth < 2.0 * hold_cm; depth *= factor) {
+			const std::map<long long, lab::print::Stroke> now = by_site(depth);
+			for (const auto &[y, st] : now) {
+				const auto before = was.find(y);
+				if (before == was.end()) {
+					out.came = was.empty() ? out.came : std::max(out.came, (1.0 - st.clear) * st.half); // one that comes: as faint and small as a step's growth
+					continue;
+				}
+				const lab::print::Stroke &b = before->second;
+				out.move = std::max({ out.move, std::abs(st.x0 - b.x0), std::abs(st.y0 - b.y0), std::abs(st.half - b.half), std::abs(st.clear - b.clear) });
+			}
+			for (const auto &[y, st] : was) {
+				if (now.find(y) == now.end()) {
+					out.gone = std::max(out.gone, (1.0 - st.clear) * st.half); // one that leaves: through nothing
+				}
+			}
+			const double s = stopped(now);
+			out.step = std::max(out.step, std::abs(s - out.last));
+			if (s > out.peak) {
+				out.peak = s;
+				out.peak_at = depth;
+			}
+			out.last = s;
+			was = now;
+		}
+		return out;
+	};
+	const Sweep coarse = sweep(1.004), fine = sweep(1.002);
+	MESSAGE("dew on a test tube's ring: whitest " << coarse.peak << " of the face stopped at " << coarse.peak_at * 1e4 << " g/m^2; at twice its hold " << coarse.last << "; the most a step of 0.4 % moves a drop " << coarse.move << " cm (of 0.2 %: " << fine.move << "), one comes " << coarse.came << ", one goes " << coarse.gone);
+	// a step moves a drop by an eighth of a pixel at most (6 px a cm), and half the step half as far: continuous
+	CHECK(coarse.move < 0.02);
+	CHECK(fine.move < 0.6 * coarse.move);
+	CHECK(coarse.came < 0.002);
+	CHECK(fine.came <= 0.6 * coarse.came);
+	CHECK(coarse.gone < 0.002);
+	CHECK(fine.gone <= 0.6 * coarse.gone);
+	CHECK(coarse.step < 0.01);
+	CHECK(fine.step < 0.6 * coarse.step);
+	CHECK(coarse.peak > 0.3); // a whitening mist
+	CHECK(coarse.peak_at < 0.1 * hold_cm); // early
+	CHECK(coarse.last < 0.5 * coarse.peak); // then clearer beads
+	// at the hold: beads of the mean radius (1 mm), fewer than the sites the mist was
+	const std::map<long long, lab::print::Stroke> mist = by_site(0.01 * hold_cm), beads = by_site(hold_cm);
+	CHECK(beads.size() < mist.size());
+	double widest = 0.0;
+	for (const auto &[y, st] : beads) {
+		widest = std::max(widest, st.half);
+	}
+	CHECK(widest == doctest::Approx(lab::walls::dew_radius_m(hold_cm * 0.01, c) * 100.0).epsilon(0.05));
+}
+
+// (Stage 441) the pass reads up to 96 strokes that begin within the longest's reach of a place (PRINT_TRIED): every
+// glassware vessel's dew, each ring held full inside and out, holds fewer
+TEST_CASE("dew's drops: fewer than the pass reads at any place, on every vessel, at every depth to its hold (Stage 441)") {
+	const double c = std::cos(27.0 * 3.14159265358979323846 / 180.0);
+	const double hold_cm = lab::walls::dew_hold_m(0.0728, 998.2, c) * 100.0;
+	size_t vessels = 0;
+	for (const lab::glass::Offer &o : lab::glass::offered()) {
+		for (const double ml : o.ml) {
+			const lab::glass::Vessel *g = lab::glass::find(o.kind, ml);
+			if (g == nullptr || g->height <= 0.0) {
+				continue;
+			}
+			const std::vector<lab::walls::Ring> rings = lab::walls::rings_of(*g);
+			for (const bool outside : { false, true }) {
+				for (const double share : { 0.01, 0.3, 1.0 }) {
+					std::vector<lab::print::Coat> coats;
+					for (size_t k = 0; k < rings.size(); ++k) {
+						coats.push_back({ k, share * hold_cm * (outside ? rings[k].outside_cm2 : rings[k].inside_cm2), outside, true, c });
+					}
+					const std::vector<lab::print::Stroke> strokes = lab::print::deposit(*g, rings, coats, lab::print::seed_of("tube"));
+					if (strokes.empty()) {
+						continue;
+					}
+					++vessels;
+					std::vector<double> lo;
+					double longest = 0.0;
+					for (const lab::print::Stroke &st : strokes) {
+						lo.push_back(std::min(st.y0, st.y1) - st.half);
+						longest = std::max(longest, std::abs(st.y1 - st.y0) + 2.0 * st.half);
+					}
+					std::sort(lo.begin(), lo.end());
+					size_t most = 0;
+					for (size_t a = 0, b = 0; b < lo.size(); ++b) {
+						while (lo[b] - lo[a] > longest) {
+							++a;
+						}
+						most = std::max(most, b - a + 1);
+					}
+					INFO(o.kind << " " << ml << " mL, " << (outside ? "outside" : "inside") << ", " << share << " of its hold: " << strokes.size() << " drops");
+					CHECK(most < 80);
+				}
+			}
+		}
+	}
+	CHECK(vessels > 30);
 }

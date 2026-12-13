@@ -44,8 +44,8 @@ auto Ui::Impl::at_view(const std::vector<OpticsBody> &bodies, float s) const -> 
 		if (b.print != nullptr) {
 			// (Stage 345) a vessel's print: its strokes where the view puts them
 			OpticsPrint &at = prints_at_view.emplace_back(*b.print);
-			for (std::array<float, 5> &st : at.strokes) {
-				st = { qx(st[0]), qy(st[1]), qx(st[2]), qy(st[3]), st[4] * scale };
+			for (PrintStroke &st : at.strokes) {
+				st = { qx(st[0]), qy(st[1]), qx(st[2]), qy(st[3]), st[4] * scale, st[5] };
 			}
 			b.print = &at;
 		}

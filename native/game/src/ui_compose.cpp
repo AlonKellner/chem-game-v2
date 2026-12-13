@@ -445,10 +445,11 @@ auto Ui::Impl::compose() -> void {
 				print.strokes.clear();
 				float lo_x = 1e30f, lo_y = 1e30f, hi_x = -1e30f, hi_y = -1e30f;
 				for (const print::Stroke &st : cm) {
-					std::array<float, 5> at{};
+					PrintStroke at{};
 					seen(st.x0, st.y0, at[0], at[1]);
 					seen(st.x1, st.y1, at[2], at[3]);
 					at[4] = static_cast<float>(st.half * px_cm);
+					at[5] = static_cast<float>(st.clear);
 					lo_x = std::min({ lo_x, at[0] - at[4], at[2] - at[4] });
 					lo_y = std::min({ lo_y, at[1] - at[4], at[3] - at[4] });
 					hi_x = std::max({ hi_x, at[0] + at[4], at[2] + at[4] });
@@ -457,7 +458,7 @@ auto Ui::Impl::compose() -> void {
 				}
 				print.up_x = static_cast<float>(turn ? sn : 0.0);
 				print.up_y = static_cast<float>(turn ? -c : -1.0);
-				print.hash = std::hash<std::string_view>{}(std::string_view(reinterpret_cast<const char *>(print.strokes.data()), print.strokes.size() * sizeof(std::array<float, 5>)));
+				print.hash = std::hash<std::string_view>{}(std::string_view(reinterpret_cast<const char *>(print.strokes.data()), print.strokes.size() * sizeof(PrintStroke)));
 				return Rect{ lo_x, lo_y, hi_x - lo_x, hi_y - lo_y };
 			};
 			if (const glass::Vessel *g = glass_of(v); g != nullptr && !g->marks.empty() && !g->print.ink.empty() && g->height > 0.0) {
@@ -496,7 +497,7 @@ auto Ui::Impl::compose() -> void {
 					std::vector<print::Coat> coats;
 					for (const ItemView::Deposit &d : v.deposits) {
 						if (d.species == species) {
-							coats.push_back(print::Coat{ d.ring, d.cm3, d.outside });
+							coats.push_back(print::Coat{ d.ring, d.cm3, d.outside, d.liquid, d.cos_theta });
 						}
 					}
 					OpticsPrint &coat = prints[who + "/deposit/" + species];

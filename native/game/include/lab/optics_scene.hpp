@@ -375,8 +375,11 @@ struct OpticsTube {
 
 // (Stage 345, GAME_SPEC §12.3 A vessel's print) a vessel's print on the screen: each stroke's ends and half its width
 // (pixels; lab/optics_print.hpp lays them out in the vessel's frame), and the way up its axis as seen (a unit vector)
+// a print's stroke as the screen has it: its ends (pixels), its half width, and (Stage 441) how much of the light behind
+// it passes where it covers (0: it is opaque, as ink and crystals are; a drop of dew lets most through)
+using PrintStroke = std::array<float, 6>;
 struct OpticsPrint {
-	std::vector<std::array<float, 5>> strokes;
+	std::vector<PrintStroke> strokes;
 	float up_x = 0.0f, up_y = -1.0f;
 	bool own = false; // (Stage 425) each stroke as wide as its own half (a deposit's crystals), not the widest's
 	uint64_t hash = 0;

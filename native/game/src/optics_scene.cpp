@@ -1894,14 +1894,14 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 			const OpticsPrint &print = *pr.print;
 			const size_t n = print.strokes.size();
 			float half = 0.0f;
-			for (const std::array<float, 5> &st : print.strokes) {
+			for (const PrintStroke &st : print.strokes) {
 				half = std::max(half, st[4]);
 			}
 			std::vector<size_t> order(n);
 			std::vector<float> lo(n);
 			float longest = 0.0f;
 			for (size_t k = 0; k < n; ++k) {
-				const std::array<float, 5> &st = print.strokes[k];
+				const PrintStroke &st = print.strokes[k];
 				const float a = st[0] * print.up_x + st[1] * print.up_y, b = st[2] * print.up_x + st[3] * print.up_y;
 				lo[k] = std::min(a, b) - half;
 				longest = std::max(longest, std::max(a, b) + half - lo[k]);
@@ -1932,6 +1932,7 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 				std::copy(print.strokes[order[j]].begin(), print.strokes[order[j]].begin() + 4, &block[to]);
 				if (print.own) {
 					block[to + 4] = print.strokes[order[j]][4];
+					block[to + 5] = print.strokes[order[j]][5]; // (Stage 441) how much of the light behind it passes
 				}
 			}
 			float *to = &scene.images[static_cast<size_t>(pr.start) * 4];

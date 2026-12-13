@@ -302,7 +302,8 @@ float field_up(float up, float kind) {
 // its first begins along the axis, its buckets' length, how many), its buckets (each the first stroke that begins at or
 // past its start), then a vec4 a stroke (its ends) in order of where each begins. (Stage 425) A count under
 // nought: each stroke's own half its width in a second vec4 after its ends (a deposit's crystals, each grown from
-// nothing; the second's half the widest's). The first stroke that begins at or past `from` along the axis: its
+// nothing; the second's half the widest's; Stage 441: its y how much of the light behind it the stroke lets through,
+// a drop of dew's). The first stroke that begins at or past `from` along the axis: its
 // bucket's, then on past those that begin before it
 const int PRINT_TRIED = 96;
 int print_first(vec4 more, float from) {
@@ -331,9 +332,12 @@ int print_first(vec4 more, float from) {
 	return k;
 }
 
-// how far within its nearest stroke a place is (pixels; under nought, outside every one): of the strokes from `first`
-// on, those that begin before it and end past it along the axis (up to PRINT_TRIED)
-float print_from(vec4 more, int first, vec2 p) {
+// how much of a place the print covers and how much of the light behind it it stops (x, y), a place's ramp `fine` wide
+// (pixels): of the strokes from `first` on, those that begin before it and end past it along the axis (up to
+// PRINT_TRIED). An opaque stroke's ramp is how far within its nearest stroke the place is, both alike; (Stage 441) a
+// stroke that lets `clear` of the light behind it through (a drop of dew: its second vec4's y) stops the rest of what
+// its own ramp covers, one such stroke over another, over what the opaque ones leave
+vec2 print_from(vec4 more, int first, vec2 p, float fine) {
 	int start = int(more.x + 0.5);
 	vec4 head = image_vec(start);
 	vec4 more_head = image_vec(start + 1);
@@ -343,6 +347,8 @@ float print_from(vec4 more, int first, vec2 p) {
 	float half_width = more_head.x;
 	float along = p.x * head.y + p.y * head.z;
 	float best = -1.0e30;
+	float bare = 1.0; // what the strokes that let light through leave uncovered
+	float passes = 1.0; // and what they let through
 	for (int i = 0; i < PRINT_TRIED; i++) {
 		int k = first + i;
 		if (k >= count) {
@@ -362,16 +368,24 @@ float print_from(vec4 more, int first, vec2 p) {
 		float t = clamp(((p.x - a.x) * ux + (p.y - a.y) * uy) / max(ux * ux + uy * uy, 1.0e-12), 0.0, 1.0);
 		float ex = p.x - (a.x + t * ux);
 		float ey = p.y - (a.y + t * uy);
-		float own = stride > 1 ? image_vec(strokes + k * stride + 1).x : half_width;
-		best = max(best, own - sqrt(ex * ex + ey * ey));
+		vec4 own = stride > 1 ? image_vec(strokes + k * stride + 1) : vec4(half_width, 0.0, 0.0, 0.0);
+		float within = own.x - sqrt(ex * ex + ey * ey);
+		if (own.y > 0.0) {
+			float c = clamp(within / fine + 0.5, 0.0, 1.0);
+			bare = bare * (1.0 - c);
+			passes = passes * (1.0 - (1.0 - own.y) * c);
+		} else {
+			best = max(best, within);
+		}
 	}
-	return best;
+	float cover = clamp(best / fine + 0.5, 0.0, 1.0);
+	return bare < 1.0 ? vec2(1.0 - (1.0 - cover) * bare, 1.0 - (1.0 - cover) * passes) : vec2(cover, cover);
 }
 
-// how far within its nearest stroke one place is (a stroke that reaches a place begins within the longest below it)
-float print_at(vec4 more, vec2 p) {
+// what of one place the print covers and stops (a stroke that reaches a place begins within the longest below it)
+vec2 print_at(vec4 more, vec2 p, float fine) {
 	vec4 head = image_vec(int(more.x + 0.5));
-	return print_from(more, print_first(more, p.x * head.y + p.y * head.z - head.w), p);
+	return print_from(more, print_first(more, p.x * head.y + p.y * head.z - head.w), p, fine);
 }
 
 vec2 thing_at(vec4 form, vec4 rect, vec4 more, vec2 p) {
@@ -881,22 +895,26 @@ Layer layer_at(int i, vec2 p, float across, float up) {
 				return l;
 			}
 			if (margin < 0.01) {
-				l.cover = clamp(print_at(more, p) / fine + 0.5, 0.0, 1.0);
-				l.solid = l.cover;
+				vec2 seen = print_at(more, p, fine);
+				l.cover = seen.x;
+				l.solid = seen.y;
 				return l;
 			}
 			// its 4 x 4 places, from one search for them all: the first stroke that can reach the lowest of them along the axis
 			vec4 head = image_vec(int(more.x + 0.5));
 			float spread = 0.375 * (abs(across * head.y) + abs(up * head.z));
 			int first = print_first(more, p.x * head.y + p.y * head.z - spread - head.w);
+			float stopped = 0.0;
 			for (int j = 0; j < 4; j++) {
 				for (int k = 0; k < 4; k++) {
 					vec2 at_k = vec2(p.x + (float(k) - 1.5) * 0.25 * across, p.y + (float(j) - 1.5) * 0.25 * up);
-					covered = covered + clamp(print_from(more, first, at_k) / fine + 0.5, 0.0, 1.0);
+					vec2 seen = print_from(more, first, at_k, fine);
+					covered = covered + seen.x;
+					stopped = stopped + seen.y;
 				}
 			}
 			l.cover = covered / 16.0;
-			l.solid = l.cover;
+			l.solid = stopped / 16.0;
 			return l;
 		}
 		// (Stage 314) a flame's field: read at the phase where one is drawn; its flame (its first body) noted where its
@@ -1020,7 +1038,7 @@ float column_open(Layer l, Path q, int c) {
 		float x = q.x + (float(c) - 1.5) * fine;
 		int first = print_first(more, x * head.y + q.y * head.z - 1.5 * fine * abs(head.z) - head.w);
 		for (int j = 0; j < 4; j++) {
-			covered = covered + clamp(print_from(more, first, vec2(x, q.y + (float(j) - 1.5) * fine)) / fine + 0.5, 0.0, 1.0);
+			covered = covered + print_from(more, first, vec2(x, q.y + (float(j) - 1.5) * fine), fine).y;
 		}
 		return 1.0 - 0.25 * covered;
 	}

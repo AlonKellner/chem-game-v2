@@ -1382,6 +1382,7 @@ struct Lab::Impl {
 	void find_room_faces(Item &x);
 	void set_holds();
 	bool dew_inside(const Item &x, size_t k, SpeciesId vapour) const;
+	double dew_cos(CellId ring, SpeciesId liquid, double kelvin) const;
 	// (Stage 441) a ring's outside's convection to the room's air, h A, W/K: its side's as a wall's, its base's as a disc's
 	// facing down
 	static double room_face_of(const walls::Ring &r, const glass::Vessel &v, double wall_k, double air_k);
