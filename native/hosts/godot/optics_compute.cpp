@@ -1,5 +1,8 @@
 #include "optics_compute.hpp"
+#include "msl_unforced.hpp"
 
+#include <godot_cpp/classes/file_access.hpp>
+#include <godot_cpp/classes/hashing_context.hpp>
 #include <godot_cpp/classes/rd_shader_source.hpp>
 #include <godot_cpp/classes/rd_shader_spirv.hpp>
 #include <godot_cpp/classes/rd_texture_format.hpp>
@@ -19,6 +22,8 @@
 #include <climits>
 #include <cstdint>
 #include <utility>
+#include <optional>
+#include <vector>
 
 namespace chem_godot {
 
@@ -1080,6 +1085,40 @@ bool OpticsCompute::open(const godot::String &pixel_source, godot::String &why, 
 }
 
 // (Stage 197) One pass compiled, on a compiler thread: its shader and pipeline written, then its flag
+// (Stage 446) a pass's container (shader_compile_binary_from_spirv's bytes) again, its Metal source without SPIRV-Cross's
+// forced inlining (msl_unforced.hpp: half the cold compile); nothing where it is not as read there (another driver,
+// another Godot, a source whose hash is not the container's), and the shader is then made from its SPIR-V as before
+static godot::PackedByteArray unforced_bytecode(const godot::PackedByteArray &bytes, int &count) {
+	count = 0;
+	const std::optional<msl_unforced::Found> found = msl_unforced::locate(bytes.ptr(), static_cast<size_t>(bytes.size()));
+	if (!found) return {};
+	godot::PackedByteArray code = bytes.slice(static_cast<int64_t>(found->code_at), static_cast<int64_t>(found->code_at + found->code_size));
+	if (found->flags == msl_unforced::FLAG_ZSTD) code = code.decompress(found->source_size, godot::FileAccess::COMPRESSION_ZSTD);
+	if (code.size() != static_cast<int64_t>(found->source_size)) return {};
+	const auto sha256 = [](const godot::PackedByteArray &data) {
+		godot::Ref<godot::HashingContext> hashing;
+		hashing.instantiate();
+		hashing->start(godot::HashingContext::HASH_SHA256);
+		hashing->update(data);
+		return hashing->finish();
+	};
+	const godot::PackedByteArray was = sha256(code);
+	if (was.size() != 32 || std::memcmp(was.ptr(), found->hash, 32) != 0) return {};
+	int n = 0;
+	const std::string source = msl_unforced::unforced(std::string_view(reinterpret_cast<const char *>(code.ptr()), static_cast<size_t>(code.size())), &n);
+	if (n == 0) return {};
+	godot::PackedByteArray text;
+	text.resize(static_cast<int64_t>(source.size()));
+	std::memcpy(text.ptrw(), source.data(), source.size());
+	const godot::PackedByteArray hash = sha256(text);
+	const std::vector<uint8_t> out = msl_unforced::rebuilt(bytes.ptr(), *found, source, hash.ptr());
+	godot::PackedByteArray result;
+	result.resize(static_cast<int64_t>(out.size()));
+	std::memcpy(result.ptrw(), out.data(), out.size());
+	count = n;
+	return result;
+}
+
 void OpticsCompute::compile(int pass) {
 	const double t0 = clock_s();
 	const godot::Ref<godot::RDShaderSPIRV> spirv = rd_->shader_compile_spirv_from_source(sources_[pass]);
@@ -1108,7 +1147,17 @@ void OpticsCompute::compile(int pass) {
 		next_pass_.store(PASSES);
 		return;
 	}
-	shader_[pass] = rd_->shader_create_from_spirv(spirv, pass == BEAMS ? "chem optical pass: the beams" : pass == CORNERS ? "chem optical pass: the corners" : pass == BEAMS_GROUPS ? "chem optical pass: the beams, with groups" : pass == BEAMS_LEAN ? "chem optical pass: the beams, lean" : pass == BEAMS_GROUPS_LEAN ? "chem optical pass: the beams, lean, with groups" : pass == CORNERS_GROUPS ? "chem optical pass: the corners, with groups" : pass == CORRECT ? "chem optical pass: the corrections" : pass == CORRECT_GROUPS ? "chem optical pass: the corrections, with groups" : pass == FINISH ? "chem optical pass: the corrected pixels finished" : pass == RELAY ? "chem optical pass: the displays' records" : pass == RESAMPLE ? "chem optical pass: a view's change" : pass == METER ? "chem optical pass: the meter" : pass == EXPOSE ? "chem optical pass: the exposure" : "chem optical pass");
+	const godot::String name = pass == BEAMS ? "chem optical pass: the beams" : pass == CORNERS ? "chem optical pass: the corners" : pass == BEAMS_GROUPS ? "chem optical pass: the beams, with groups" : pass == BEAMS_LEAN ? "chem optical pass: the beams, lean" : pass == BEAMS_GROUPS_LEAN ? "chem optical pass: the beams, lean, with groups" : pass == CORNERS_GROUPS ? "chem optical pass: the corners, with groups" : pass == CORRECT ? "chem optical pass: the corrections" : pass == CORRECT_GROUPS ? "chem optical pass: the corrections, with groups" : pass == FINISH ? "chem optical pass: the corrected pixels finished" : pass == RELAY ? "chem optical pass: the displays' records" : pass == RESAMPLE ? "chem optical pass: a view's change" : pass == METER ? "chem optical pass: the meter" : pass == EXPOSE ? "chem optical pass: the exposure" : "chem optical pass";
+	// (Stage 446) the Metal source unforced (LAB_MSL_FORCED=1: as SPIRV-Cross wrote it, every function inlined by force)
+	int unforced = 0;
+	if (std::getenv("LAB_MSL_FORCED") == nullptr) {
+		const godot::PackedByteArray bytecode = unforced_bytecode(rd_->shader_compile_binary_from_spirv(spirv, name), unforced);
+		if (unforced > 0) shader_[pass] = rd_->shader_create_from_bytecode(bytecode);
+	}
+	if (!shader_[pass].is_valid()) {
+		unforced = 0;
+		shader_[pass] = rd_->shader_create_from_spirv(spirv, name);
+	}
 	if (!shader_[pass].is_valid()) {
 		const std::lock_guard<std::mutex> hold(failed_mutex_);
 		failed_ = "the optical pass's shader was not created";
@@ -1120,8 +1169,8 @@ void OpticsCompute::compile(int pass) {
 	const int count = built_count_.fetch_add(1) + 1;
 	built_[pass].store(true, std::memory_order_release);
 	if (timed_) {
-		std::printf("compile pass %d: to SPIR-V %.1f s, the device's %.1f s, the pipeline %.1f s; SPIR-V %lld bytes; %d of %d at %.1f s\n", pass, t1 - t0, t2 - t1, clock_s() - t2,
-				static_cast<long long>(spirv->get_stage_bytecode(RenderingDevice::SHADER_STAGE_COMPUTE).size()), count, static_cast<int>(PASSES), clock_s() - opened_at_);
+		std::printf("compile pass %d: to SPIR-V %.1f s, the device's %.1f s, the pipeline %.1f s; SPIR-V %lld bytes; %d functions unforced; %d of %d at %.1f s\n", pass, t1 - t0, t2 - t1, clock_s() - t2,
+				static_cast<long long>(spirv->get_stage_bytecode(RenderingDevice::SHADER_STAGE_COMPUTE).size()), unforced, count, static_cast<int>(PASSES), clock_s() - opened_at_);
 		std::fflush(stdout);
 	}
 }
