@@ -135,6 +135,15 @@
 			"error": "Under a microjoule a step in a beaker (a millionth of a kelvin); a cell's gas has no weight in it"
 		},
 		{
+			"id": "head_in_chemistry_alone",
+			"about": "model",
+			"touches": [
+				"phase:liquid"
+			],
+			"text": "A layer's head (Stage 428) is in what its chemistry stands at alone (a gas's activity, a condensed species' potential): its energy, its entropy and its volume stand at its top's pressure, and its head is weighed as a step begins and before its settling, not as each process moves the column",
+			"error": "A layer's volume squeezed by its head, k rho g h: under a millionth at 1 g, a ten-thousandth in a 5 cm tube at 4,000 g; its enthalpy's V (1 - alpha T) dp a few millijoules a litre at 1 g; a head a step stale, a few pascals in a pour"
+		},
+		{
 			"id": "liquid_surface_shape",
 			"about": "model",
 			"touches": [

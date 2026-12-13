@@ -278,6 +278,13 @@ World::Builder &World::Builder::set_off(CellId cell, uint16_t off) {
 	return *this;
 }
 
+World::Builder &World::Builder::set_head(CellId layer, double pa) {
+	if (layer.index >= 0 && static_cast<size_t>(layer.index) < meta_.size() && meta_[static_cast<size_t>(layer.index)].layer && good_conductance(pa)) {
+		meta_[static_cast<size_t>(layer.index)].head = pa;
+	}
+	return *this;
+}
+
 World::Builder &World::Builder::set_ideal(CellId cell, uint16_t ideal) {
 	if (cell.index >= 0 && static_cast<size_t>(cell.index) < meta_.size()) {
 		meta_[static_cast<size_t>(cell.index)].ideal = ideal;
@@ -880,6 +887,22 @@ Refusal World::set_off(CellId cell, uint16_t off) {
 
 // (GAME_SPEC §4.7, Stage 270) the ideal limits a cell's rates are read at: between steps, as its stirring; a rate, no
 // part of what the step's parts walk
+// (Stage 428) a layer's head: the simulation's own, as a step begins and ends (no MidStep refusal, as press_layer)
+Refusal World::set_head(CellId layer, double pa) {
+	if (!known(layer)) {
+		return Refusal::UnknownCell;
+	}
+	CellMeta &m = meta_[static_cast<size_t>(layer.index)];
+	if (!m.layer || !good_conductance(pa)) {
+		return Refusal::BadValue;
+	}
+	if (m.head != pa) {
+		m.head = pa;
+		touch(static_cast<size_t>(layer.index));
+	}
+	return Refusal::None;
+}
+
 Refusal World::set_ideal(CellId cell, uint16_t ideal) {
 	if (stepping()) {
 		return Refusal::MidStep;

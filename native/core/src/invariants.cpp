@@ -1838,6 +1838,37 @@ Violations check_P2(const SpeciesTable &table, const StepTrace &trace) {
 	return out;
 }
 
+// (Stage 428, GAME_SPEC §6 The head in a column) A column's heads rise down it: a layer's head is the weight over its
+// mean depth, more than the weight over the layer above it and so more than that layer's head.
+Violations check_P3(const SpeciesTable &, const StepTrace &trace) {
+	Violations out;
+	if (trace.meta.size() != trace.after.cells.size()) {
+		return out;
+	}
+	const size_t n = trace.meta.size();
+	std::vector<int32_t> above(n, -1);
+	for (const Edge &e : trace.edges) {
+		if (e.open && e.column && cell_in(trace, e.a) && cell_in(trace, e.b)) {
+			above[static_cast<size_t>(e.a.index)] = e.b.index;
+		}
+	}
+	for (size_t c = 0; c < n && out.size() < MAX_MESSAGES; ++c) {
+		const CellMeta &meta = trace.meta[c];
+		if (!meta.layer) {
+			continue;
+		}
+		const int32_t up = above[c];
+		const double over = up >= 0 && trace.meta[static_cast<size_t>(up)].layer ? trace.meta[static_cast<size_t>(up)].head : 0.0;
+		if (!(meta.head >= 0.0) || meta.head < over - 1e-9 * std::max(over, 1.0)) {
+			char buffer[200];
+			std::snprintf(buffer, sizeof buffer, "P3: step %lld: layer %lld's head %.9g Pa is under the %.9g Pa of the layer over it", static_cast<long long>(trace.step),
+					static_cast<long long>(c), meta.head, over);
+			out.push_back(buffer);
+		}
+	}
+	return out;
+}
+
 // (Stage 88, GAME_SPEC §6, Liquids that give) Work between cells is a sealed vessel's own: an entry marked work moves
 // energy alone, along a column's edge, from or to a layer that stands at its vessel's pressure.
 Violations check_W2(const SpeciesTable &, const StepTrace &trace) {
@@ -2767,7 +2798,7 @@ Violations check_all(const SpeciesTable &table, const StepTrace &trace, std::spa
 			out.insert(out.end(), v.begin(), v.end());
 		}
 	}
-	for (const auto check : { check_C5, check_C6, check_C7, check_C8, check_T1, check_T2, check_T3, check_X1, check_X2, check_X3, check_S1, check_V1, check_V3, check_V4, check_L1, check_L2, check_E1, check_N1, check_W1, check_W2, check_P2, check_F1, check_Z1, check_Y1, check_U1, check_J1, check_J2, check_J3, check_J4, check_K0, check_WD1 }) {
+	for (const auto check : { check_C5, check_C6, check_C7, check_C8, check_T1, check_T2, check_T3, check_X1, check_X2, check_X3, check_S1, check_V1, check_V3, check_V4, check_L1, check_L2, check_E1, check_N1, check_W1, check_W2, check_P2, check_P3, check_F1, check_Z1, check_Y1, check_U1, check_J1, check_J2, check_J3, check_J4, check_K0, check_WD1 }) {
 		Violations v = check(table, trace);
 		out.insert(out.end(), v.begin(), v.end());
 	}

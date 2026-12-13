@@ -385,6 +385,70 @@ void Simulation::weigh_column(const Column &col, double before, double surface, 
 	weighed_.push_back(std::move(row));
 }
 
+// (Stage 428, GAME_SPEC §6 "The head in a column") Each layer's head: what stands over it in its column's field, at its
+// mean depth, over its area. At a height h in a layer of density rho, p(h) = the cells over it, each rho_j (psi(top_j) -
+// psi(floor_j)), and rho (psi(top) - psi(h)); psi the field's work on a kilogram from h down to the floor (column_potential's,
+// so a(depth) = a0 + w2 depth); its mean over the layer's volume by Gauss and Legendre's three points (exact for a
+// cylinder in a linear field). None in a column whose Level is held ideal (V5), nor in a world with no temperatures.
+void Simulation::weigh_heads() {
+	if (!world_.thermal()) {
+		return;
+	}
+	find_columns();
+	for (const Column &col : columns_) {
+		weigh_heads_of(col);
+	}
+}
+
+void Simulation::weigh_heads_of(const Column &col) {
+	const SpeciesTable &table = world_.species();
+	const CellMeta &m = world_.meta(col.top);
+	const size_t n = col.cells.size();
+	if (n < 2 || m.frozen) {
+		return;
+	}
+	const bool level = (m.ideal & ideal_bit(Ideal::Level)) != 0;
+	const double share = col.share;
+	std::vector<double> volume(n), kg(n);
+	double whole = 0.0;
+	for (size_t k = 0; k < n; ++k) {
+		const double scale = k == 0 && share < 1.0 ? share : 1.0; // (a split vessel's top: its film over both sides)
+		if (!level) {
+			volume[k] = column_m3(col.cells[k], column_kelvin(col.cells[k])) * scale;
+			kg[k] = condensed_kg(table, world_.snapshot_cell(col.cells[k])) * scale;
+		}
+		whole += volume[k];
+	}
+	const double top = level ? 0.0 : height_of(m, whole / share);
+	const double a0 = m.field, w2 = m.field_gradient;
+	const auto psi = [&](double v) {
+		const double h = height_of(m, v / share);
+		return w2 != 0.0 ? a0 * h + w2 * (top * h - 0.5 * h * h) : a0 * h;
+	};
+	constexpr double NODE = 0.774596669241483377; // sqrt(3/5)
+	std::vector<double> under(n, 0.0); // each cell's floor, as the volume under it
+	for (size_t k = n - 1; k-- > 0;) {
+		under[k] = under[k + 1] + volume[k + 1];
+	}
+	double above = 0.0; // Pa: the weight of the cells over this one
+	for (size_t k = 0; k < n; ++k) {
+		const double rho = volume[k] > 0.0 ? kg[k] / volume[k] : 0.0;
+		const double lo = under[k], hi = lo + volume[k];
+		const double at_top = psi(hi);
+		if (k > 0) {
+			double head = 0.0;
+			if (!level) {
+				const double mid = lo + 0.5 * volume[k], half = 0.5 * volume[k];
+				const double mean = (5.0 * psi(mid - NODE * half) + 8.0 * psi(mid) + 5.0 * psi(mid + NODE * half)) / 18.0;
+				head = std::max(above + rho * (at_top - mean), 0.0);
+			}
+			const Refusal set = world_.set_head(col.cells[k], head);
+			CHEM_ASSERT(set == Refusal::None, refusal_text(set));
+		}
+		above += rho * (at_top - psi(lo));
+	}
+}
+
 double Simulation::column_density(CellId cell, double kelvin) {
 	const auto c = static_cast<size_t>(cell.index);
 	if (volume_memo_.size() <= c) {

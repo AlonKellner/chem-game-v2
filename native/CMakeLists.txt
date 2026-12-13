@@ -812,6 +812,9 @@ if(CHEM_BUILD_TESTS)
     # (the device's cold compile of each pass, read from the host's lines: make compile-cost, on a GPU)
     add_test(NAME compile_cost_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/compile_cost.py --self-test)
     set_property(TEST compile_cost_self_test APPEND PROPERTY LABELS "reads:tools/compile_cost.py" "reads:tools/gpu_snapshot.py")
+    # (Stage 442) the screenshots' O4 against the record of the pixels that stand off
+    add_test(NAME o4_record_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/o4_record.py --self-test)
+    set_property(TEST o4_record_self_test APPEND PROPERTY LABELS "reads:tools/o4_record.py" "reads:bench/o4/screenshots.json")
     # (Stage 286) a GPU run's snapshot of the project: taken, its path given, removed after, old ones pruned
     add_test(NAME gpu_snapshot_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/gpu_snapshot.py --self-test)
     set_property(TEST gpu_snapshot_self_test APPEND PROPERTY LABELS "reads:tools/gpu_snapshot.py")
