@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-13, Stage 444; what is dissolved in a field)
+## 0.451.2 (2026-12-13, Stage 444; what is dissolved in a field)
 
 - `docs/TDD_444_SOLUTION_GRADIENT.md` (GAME_SPEC §6 "What is dissolved in a field"; T-SEP-8, R-SEP-2, R-SEP-7). A true
   solution orders itself in its column's field: each species moves down its own total potential, its activity and its
