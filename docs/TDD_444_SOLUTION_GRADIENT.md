@@ -23,7 +23,7 @@ of a concentrated layer's diffusion) and by the field's (about 1e-5). The record
 | 444.4 | The sedimentation potential, a column's top to its foot | Done (`Simulation::sedimentation_potential`) |
 | 444.5 | Knob M9 `mixing.sedimentation`; invariants SD1 and SD2 with their self-tests | Done (SD2 in `check_all`; SD1 a convergence check) |
 | 444.6 | Gates: Boltzmann's rest state, Mason and Weaver's transient, Svedberg's and Lamm's boundary; at 1 g, 4,000 g and 100,000 g | Done but Lamm's rising field (T-SEP-10): `native/tests/test_sedimentation.cpp`, 12 cases |
-| 444.7 | Records | |
+| 444.7 | Records | Done: eight made again within resolution (§6) |
 | 444.8 | The user's review | |
 
 ## 1. The law
@@ -141,6 +141,24 @@ convention's (§20 `conventional_ion_volumes`). 1 M NaCl at rest at 100,000 g in
   `mixing.brownian` (off: everything settles) has nothing to act on until grains drift by this law: T-SEP-11.
 
 ## 6. Records
+
+`make verify-check` (on the runners, Linux) and `make sessions-check`: 70 experiments and both sessions the same, digest
+for digest. Eight digests moved, every reading within its instrument's resolution, so their records are made again as
+they are (`make records`):
+
+| Experiment | Readings moved | The most, of its resolution |
+|---|---|---|
+| syringes | 58 | 0.0196 |
+| battery | 141 | 6.95e-6 |
+| galvanic_cell | 40 | 9.59e-5 |
+| electroplating | 33 | 3.16e-5 |
+| siphon | 14 | 5.9e-6 |
+| iodide_electrolysis | 17 | 3.26e-6 |
+| oil_and_water | 0 | 0 |
+| capillary | 0 | 0 |
+
+What moves them is the activity's part of the drift between layers and sides (Δ ln γ: a strong solution beside a weak
+one), not the field's (1 g orders no layer). The experiments with one uniform solution a vessel are untouched.
 
 ## 7. Open
 

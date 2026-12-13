@@ -21,7 +21,9 @@
   - **Gates** at 1 g to 100,000 g against the closed forms (`native/tests/test_sedimentation.cpp`); Lamm's rising field
     and a measured CsCl gradient wait for the ultracentrifuge (T-SEP-10).
   - §20: `sedimentation_cross_terms`, `sedimentation_half_way`, `layer_profile_ideal`, `conventional_ion_volumes`.
-  - **Records.** RECORDS_TBD
+  - **Records.** Every reading within its instrument's resolution: eight golden records made again as they are
+    (syringes, siphon, oil_and_water, capillary, galvanic_cell, electroplating, iodide_electrolysis, battery; the most
+    a reading moved, 0.02 of its resolution, a syringe's); the other 70 and the sessions digest for digest.
 
 ## 0.446.1 (2026-12-13, Stage 445; a tube's slug's end drawn to a 16th of a pixel)
 
