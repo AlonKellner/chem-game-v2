@@ -117,7 +117,7 @@ std::string top_costs(const nlohmann::json &shares, int most) {
 // (Stage 149) The corpus: the settlings a play makes, a JSON line each, with all that makes the cell again alone
 // (native/tests/test_corpus.cpp makes each again and holds it to what was left). Species by their ids; amounts and the
 // energy as decimal strings (they pass 2^53); the meta's fields that a cell's thermal state and its equilibria read
-// (thermo.cpp: is_sealed, is_pressed, thermal_state, AffinityProbe).
+// (thermo.cpp: is_sealed, is_pressed, thermal_state, AffinityProbe; Stage 428: a layer's head, where it has one).
 struct Corpus {
 	std::ofstream out;
 	std::string experiment, at;
@@ -144,6 +144,9 @@ struct Corpus {
 		j["standing"] = standing(m);
 		j["meta"] = { { "rigid", m.rigid }, { "sealed", m.sealed }, { "layer", m.layer }, { "pressed", m.pressed }, { "tube", m.tube >= 0 },
 			{ "volume", m.volume }, { "room", m.room }, { "over", m.over }, { "cushion", m.cushion } };
+		if (m.head != 0.0) {
+			j["meta"]["head"] = m.head; // (Stage 428) a layer's head, Pa: its chemistry reads it
+		}
 		j["energy"] = std::to_string(s.before->energy);
 		if (s.after->energy != s.before->energy) {
 			j["energy_after"] = std::to_string(s.after->energy); // (none is expected: a settling moves no energy)

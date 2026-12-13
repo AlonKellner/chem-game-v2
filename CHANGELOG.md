@@ -1,5 +1,22 @@
 # GAME_SPEC version history
 
+## 0.437.3 (2026-12-12, Stage 428; the head in layers)
+
+- `docs/TDD_428_HEAD_IN_LAYERS.md` (GAME_SPEC §6 "Its head"; T-SEP-6, R-SEP-7). Each layer of a column stands at its
+  top's pressure and its head: the weight over its mean depth in the column's own field (Stage 420's), by Stage 426's
+  potential, kept as a step begins and before its settling, and saved.
+  - **What reads it.** A layer's chemistry alone: a gas's activity there (water at a deep column's foot boils hotter,
+    0.27 K under 10 cm at 1 g), each condensed species' potential (`potential_over` with its partial molar volume of
+    mixing), and the joint solve as the settling. Its energy, entropy and volume stand at its top's pressure (§20
+    `head_in_chemistry_alone`).
+  - **Knob V5** `pressure.head` (a vessel's, `Ideal::Level`): off, one pressure down a column. In the textbook preset.
+  - **P3**: a column's heads rise down it, with its self-test. P2's text names the head.
+  - **Records.** Every reading within its instrument's resolution (the most, thermometer_ideal's, 0.28 of one): the
+    golden records made again as they are; the sessions as they were. The settlings' corpus carries a layer's head
+    (`meta.head`), and `Simulation::settle_cell` keeps a cell's head as it stands.
+  - **Shares past 32 reasons.** V5 made the textbook preset's reasons 32, and a 32-bit mask of them all was undefined:
+    every measure against the textbook failed D34. `shares::measure`'s masks are 64 bits.
+
 ## 0.437.2 (2026-12-12, Stage 427; volumes that mix)
 
 - `docs/TDD_427_VOLUMES_THAT_MIX.md` (GAME_SPEC §10 "Volumes that mix"; T-SEP-5, R-SEP-2). A mixture's volume is its

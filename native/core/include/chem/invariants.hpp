@@ -178,6 +178,9 @@ Violations check_W1(const SpeciesTable &table, const StepTrace &trace);
 // (Stage 88) P2: a sealed vessel is at one pressure: each layer of it that holds anything stands at its top's, within
 // what the step's last equilibria moved after its last sizing
 Violations check_P2(const SpeciesTable &table, const StepTrace &trace);
+// (Stage 428) P3: a column's heads rise down it: each layer's head none under nought, and none under the head of the
+// layer over it (the weight over a layer is more than any head above it), to a billionth
+Violations check_P3(const SpeciesTable &table, const StepTrace &trace);
 // (Stage 88) W2: work between cells (LedgerEntry::work) is energy alone along a sealed vessel's column, to or from a
 // layer that stands at its pressure
 Violations check_W2(const SpeciesTable &table, const StepTrace &trace);

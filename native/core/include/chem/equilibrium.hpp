@@ -41,7 +41,7 @@ struct Equilibrium {
 // A mixture that is not there forms where it would: a liquid in a dry cell, pure, past its saturation; a gas in a cell
 // that holds none where the gases that could be there would together press harder than the cell's pressure. The
 // ionic strength stays within the activity model's range (`bounded`).
-Equilibrium equilibrium_open(const SpeciesTable &table, std::span<const Reaction> fast, const CellState &cell, double room_pressure = P_ATMOSPHERE);
+Equilibrium equilibrium_open(const SpeciesTable &table, std::span<const Reaction> fast, const CellState &cell, double room_pressure = P_ATMOSPHERE, double head = 0.0); // (Stage 428) a layer's head over the room
 
 // The solve's answer as a state (GAME_SPEC §8, A cell settled by its solve; docs/TDD_158_SETTLED.md): whole amounts
 // that keep exactly what the cell's fast reactions conserve, as near the solve's as whole numbers come (made whole
@@ -79,8 +79,9 @@ public:
 	explicit EquilibriumSolver(std::vector<Reaction> fast) : fast_(std::move(fast)) {}
 	const std::vector<Reaction> &reactions() const { return fast_; }
 	// `fixed` (a mark each species of the table, or none): the species held at the amounts they have, in no reaction
-	// (a reaction that names one cannot go)
-	Equilibrium open(const SpeciesTable &table, const CellState &cell, double room_pressure = P_ATMOSPHERE, const std::vector<char> *fixed = nullptr);
+	// (a reaction that names one cannot go). (Stage 428) `over`: a layer's head, Pa, in each condensed species' potential
+	// (potential_over, at the cell's mixture as it stands); `room_pressure` its pressure with it
+	Equilibrium open(const SpeciesTable &table, const CellState &cell, double room_pressure = P_ATMOSPHERE, const std::vector<char> *fixed = nullptr, double over = 0.0);
 	Settling settle(const SpeciesTable &table, const CellState &cell, const CellMeta *meta = nullptr);
 	// how many holdings it keeps a plan for
 	size_t plans() const { return plans_.size(); }
