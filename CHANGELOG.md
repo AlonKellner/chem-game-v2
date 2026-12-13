@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-12, Stage 316; a precipitate's flocs: born through its liquid, settling in minutes by its column's profile, seen falling)
+## Unreleased (2026-12-13, Stage 316; a precipitate's flocs: born through its liquid, settling in minutes by Kynch's zones, seen falling)
 
 - `docs/TDD_316_FLOCS.md` (GAME_SPEC §11 A precipitate's flocs, §11 A settling precipitate, seen, §20; the texture
   plan's settling grains; TDD 44's Open "a real precipitate is a cloud of flocs"). **A behaviour change**, the user's
@@ -14,27 +14,23 @@
   - **Zone settling** (the user's second look: "very much not smooth and abrupt"; their choice): crowded flocs settle
     together, hindered (Richardson and Zaki's `(1 − φ)^4.65`) or as their network drains (Kozeny and Carman), so the
     cloud stands some four minutes, thinning as it clumps, and its top sinks over some 2.5 minutes onto a bulky sludge
-    (`Item::bed_share`, saved, not digested) that packs over tens of minutes (before, it lay on the floor at once).
+    (`Item::bed_share`) that packs over tens of minutes (before, it lay on the floor at once).
   - **Seen**: clear over the settling front, as hazy as it was held up under it; the flocs drawn falling under it on
     Stage 233's lattice at their true size (a body's vec4 11, `FLOCS_DRAWN`).
   - **A haze's light from where it first scatters**: the light a haze turns back crosses its liquid to the mean depth
     of a first scattering (half its chord where thin, a scattering length where thick, `haze_back`), so a cloud in a
     coloured liquid is its own colour, not the liquid's (the user's first look: "nothing changes visually").
-  - **The column profile** (the user's choice at the third look, 2026-12-10: "the full column profile"; GAME_SPEC §6
-    A settling suspension in layers): the lab gives each column its settling law from its flocs, and its layers
-    settle by Kynch's continuity (Godunov's flux), resolved to a sixteenth of its depth, where grains take more than
-    a second to fall through that; faster grains, and a lump of few grains, lie at once. A stirrer lifts what its
-    work pays for at the mixing efficiency (K3). What lies, what is held up and the haze by height (64 heights, the
-    per-pixel source's `held_at`) are read from the layers. A drained sludge joins the liquid over it, cakes merge,
-    no profile while an outlet drains, a tip takes each layer's share, the guide judges a settling column as one.
-  - **Golden records re-made** (the user's approval, 2026-12-12): 12 moved past a reading's resolution, every
-    report's answer within its own (the table: `docs/TDD_316_FLOCS.md`); 31 within resolution.
-  - **The cone grows smoothly** (the user's fourth look, 2026-12-12: "changes abruptly, either changes size or just
-    disappears"): what lies is what is under the height where the column's share, read linearly between its layers'
-    middles, first falls under the bed's share (the flocs' gel point), each layer lying by its part under that height.
-    Before, whole layers lay from the floor up, and a layer's share crossing a threshold moved up to 17 % of the solids
-    in a frame. Now the cone grows by at most 2.5 % of the solids a quarter second. The records again on main through
-    Stage 352: the same 11 beyond resolution, approved and re-made.
+  - **Kynch's zones** (the user's fourth look, 2026-12-13: "it just flickers from 1 layer to 3 layers, to 2 layers,
+    back to 1, the solids cone grows larger, becomes smaller"; their choice; GAME_SPEC §6 A settling suspension:
+    Kynch's zones). Phase 9's column of layer cells parted and merged several times a second, each time moving 3 % of
+    the solids between the cloud and the cone. Now a vessel's suspension is three zones in its one liquid cell (a clear
+    top, a cloud at one share, a bed: `Item::lying_m3`, `cloud_m3`, `bed_share`, saved and digested), the cloud's top
+    sinking at its flocs' speed and the bed's rising by the shock between them; a cloud at its flocs' gel point lies
+    as a network, and the bed packs as it drains. Played frame by frame at 1x after the precipitate bench's pour, what
+    is held up moves at most 0.024 % of the solids a frame and what lies 0.014 %, never back and forth. A stirrer lifts
+    what its work pays for at the mixing efficiency (K3); a stream landing keeps a cloud mixed to the level while it
+    holds it all; a pour takes its top slice's solids. The kernel is main's again (no settling between layers), but
+    for the stirrers' reservoir below.
   - **A stir's lift is the stirrer's work** (T2 after Stage 426; the user's choice, 2026-12-12): a stirred column's
     potential energy rises from a reservoir of the stirrers' work (the mains) into gravity's, not out of its liquid's
     heat; a stirrer lifting a powder off a floor no longer lowers the world's entropy. A world with a column has the

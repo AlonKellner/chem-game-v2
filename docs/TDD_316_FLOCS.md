@@ -56,7 +56,7 @@ grains clump into flocs that settle in minutes, drawn falling at their true size
 | 7 | Zone settling: hindered fall (Richardson and Zaki), a network's drainage (Kozeny and Carman), D 2.2 and the cap 0.995 mm recalibrated, a bulky sludge that packs (`Item::bed_share`), the haze thinned as it clumps; the test `flocs: zone settling: a cloud's top sinks steadily …` every 5 s | in progress |
 | 8 | The records again (the evidence judged on the runners: 66 of 77 within resolution); the user's third look (2026-12-10): failed, "far from smooth … unrealistic". Causes: the 60x the tutorial asks for; births resetting the front (fixed); a sludge drawn as a powder heap. The user chose **the full column profile** (below) | done |
 | 9 | The column profile: a precipitate as its solids' share φ(z) over Stage 47's column layers (design below); the user's fourth look (2026-12-13): failed, "flickers from 1 layer to 3 layers … the solids cone grows larger, becomes smaller". The cause: the layer cells chatter (below). The user chose **Kynch's zones in one cell** | done |
-| 10 | Kynch's zones: a vessel's suspension as a clear zone over a cloud at one share over a bed, their fronts saved, in place of the layer cells (design below) | in progress |
+| 10 | Kynch's zones: a vessel's suspension as a clear zone over a cloud at one share over a bed, their fronts saved, in place of the layer cells (design and what was built below) | done |
 
 ## What the golden records say (phase 3)
 
@@ -465,25 +465,50 @@ cause, and the step's cost (the third look's clock) with them.
   top), §20; and the column's weight of solids settling within one cell (Stage 426's books what crosses between
   cells: a precipitate's settling, some microjoules, is not booked), §20.
 
+**What was built** (phase 10). As designed, with what the tests found:
+- **The kernel is main's** but for the stirrers' reservoir, `landed_kg` and `MIXING_EFFICIENCY` shared; the settling
+  law's helpers moved to `lab/flocs.hpp` (`Law`, `settling_speed`), `lifting_w` and `many_grains` gone (a lump is a
+  species of fewer than 1000 grains, per species), `test_settling.cpp` with them.
+- **`lying_m3` below 0 is "all of it lies"**: an Item's default, so a bench set out, a dry vessel and a save older than
+  the zones all lie without a step at open; a clear liquid's is 0 (a precipitate born in it is a cloud); dry or empty, -1
+  again. Saved whenever it is 0 or more, so a save and its load go on bit for bit.
+- **The cloud is mixed to its level while its liquid turns** (a stirrer, and its swirl dying down: as before, what it
+  holds settles toward what the turning pays for) **or while a stream landing in it holds all it holds up**: the first
+  build left the cloud's top where the precipitate was first born while the pour went on raising the level (clear
+  liquid over it during the pour). And with a dying swirl the cloud fell faster than M7 off's (`knobs_rates.8`); now
+  both hold what the turning pays for. A stream lifts nothing off a bed (a decanting pour into a beaker with a
+  sediment stirs none of it up).
+- **Traces born with no cloud lie** (under a millionth of the solids, as a thinning cloud's last does): after the cloud
+  had settled, the equilibrium's last nanomoles born every few frames made a whole-depth cloud that vanished again 13
+  frames later (invisible, a flicker all the same; the frame test found it).
+- **The flocs form in some 15 s under the pour's stream** (8 µm at 5.7 s, 125 µm at 10 s, the cap at 15.7 s: the
+  stream's shear, G 30-170 s⁻¹, at 0.25 % solids, orthokinetic), against 65 s in phase 9, whose pour landed as a
+  layer on the copper solution and made its precipitate at their interface. The precipitate bench with 10 mL of base:
+  the cloud's top sinks 0.84 → 0.41 of the depth over 85 s while the sludge rises to 0.36 to meet it at 110 s, the
+  sludge at 0.6 % packing to 6.4 % in 20 minutes; with 25 mL the cloud reaches its gel point and lies as a network that
+  sinks under half its depth at 4.75 minutes, under a quarter at 10.75. Played frame by frame at 1x for four minutes
+  (25 mL, `flocs: Kynch's zones played frame by frame`): held up moves at most 0.024 % of the solids a frame, what lies
+  0.014 %, its seen top one of 64 samples, nothing back and forth, at most one of sixteen heights' colour changing in a
+  second.
+- **The stirred, tilted beaker** (`pour.3`) holds up 99.1 % of its oxide, not all: the stirrer's work at its settling
+  law's speed (K3), not Stage 32's Stokes grains.
+
 ## Open
 
-- **A column's layers cost a cell each** (the third look): the precipitate bench's step 3-4x main's, so a frame fits
-  one and the clock flickers under a slow frame. The stage after this one, by the user's choice: one liquid cell with
-  Kynch's zones in place of the layer cells.
-
 - **One floc size.** Real flocs span sizes, and a settling cloud has a blurred top and a range of fronts (Kynch's);
-  here the column's profile has them, but every layer's flocs are the vessel's one size. A population of sizes would
+  here one share from the bed to a sharp top, and the vessel's one floc size. A population of sizes would
   take the runaway's last quarter minute away (now in the first minute after the pour, as the flocs form).
 - **A pour from a command lands in one step**: its stream's energy is given up over SWIRL_SECONDS after it, as a
   hand's pour's over its seconds; the flocs grow alike to within the first minute.
+- **One share a zone.** The cloud is at one share from the bed to its top (Kynch's rarefaction under it, where the
+  share rises toward the bed's, is not drawn), and the bed at one, its mean (a sludge is packed deeper than at its
+  top). Each front is sharp; what a range of sizes would blur is the open item above.
+- **The solids' weight settling within one cell is not booked** (§20): Stage 426 books what crosses between a
+  column's cells; a precipitate's settling, some microjoules, stays in the liquid's heat.
 - **A floc's turbidity for the instruments.** The haze drawn thins as its grains clump; the spectrophotometer still
   reads the grains (it moves `rates`' readings through a settling cloud), so a stage of its own.
 - **One floc size, like meeting like**, grows by its own falling past some 20 µm faster and faster (15 s from 75 µm
   to the cap), where flocs of every size would grow over a longer while.
-- **The guide's group** counts a settling column's layers as one, its top cell too (since 9c), by its amounts, its
-  temperature and its hidden heat, each over the whole; a rate's driver is still judged a cell at a time.
-- **What lies is derived** from the layers by the gel share at the flocs' size: a layer crossing it moves its solids
-  from the haze to the sediment's bulk at once (drawn alike in colour, the sediment's top steps by a layer).
 - **One floc size a vessel**: a sediment of sand and a fresh precipitate settle at their volume's mean speed.
 - **Tambo and Watanabe's (1979) floc density function** for aluminium flocs and Jarvis's (2004) ferric flocs' fractal
   dimensions could not be read (scans, a 403). D is design; the cap is calibrated with it to the measured fall.
