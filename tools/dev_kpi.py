@@ -52,8 +52,12 @@ LOCAL_FAILED = re.compile(r"the train ([0-9a-f]{9}): local tier failed")
 UNSTACKED = re.compile(r"the stacked train ([0-9a-f]{9}): the train ([0-9a-f]{9}) (failed|did not land)")
 LANDED = re.compile(r"landed ((?:stage-\d+(?:, )?)+): main at ([0-9a-f]{9})")
 LEFT = re.compile(r"^(stage-\d+): (conflict|records|build|version) \(")
+# (Stage 447) out of the queue for a failure the conductor found (a train that failed with it alone, or its merge the
+# failures' culprit; 2026-12-10: Stage 404's 35.7 h fixing one counted "by hand"), and for its own gate's failure
+FAILED_OUT = re.compile(r"^(stage-\d+): (?:failed alone|its merge brings the failures): out of the queue")
+OWN_RED = re.compile(r"^(stage-\d+): its own gate failed on ")
 PUSHED = re.compile(r"([0-9a-f]{9}) pushed to land/train")
-REASONS = ("conflict", "records", "build", "version")
+REASONS = ("conflict", "records", "build", "version", "failed", "its own gate")
 
 
 def when(mo, d, h, mi, s, now):
@@ -88,6 +92,10 @@ def parse_train_log(lines, now):
             landed.append((at, x.group(1).split(", "), x.group(2)))
         elif (x := LEFT.match(text)):
             left.append((at, x.group(1), x.group(2)))
+        elif (x := FAILED_OUT.match(text)):
+            left.append((at, x.group(1), "failed"))
+        elif (x := OWN_RED.match(text)):
+            left.append((at, x.group(1), "its own gate"))
         elif (x := PUSHED.match(text)) and x.group(1) in trains:
             trains[x.group(1)]["pushed"] = at
     return trains, landed, left
@@ -593,8 +601,23 @@ def self_test():
         bad.append(f"the logs' cover: {covered_since(log, queue, now)}")
     bad += self_test_368()
     bad += self_test_421()
+    bad += self_test_447()
     print("dev_kpi --self-test:", "ok" if not bad else "; ".join(bad))
     return 1 if bad else 0
+
+
+def self_test_447():
+    """(Stage 447) A branch the conductor took out for a failure, or for its own gate's, is out for that reason, not
+    "by hand"."""
+    bad = []
+    now = time.mktime((2026, 12, 9, 12, 0, 0, 0, 0, -1))
+    log = ["12-09 08:00:00 train: stage-4: failed alone: out of the queue",
+           "12-09 08:01:00 train: stage-5: its merge brings the failures: out of the queue; stage-6 made a train again",
+           "12-09 08:02:00 train: stage-7: its own gate failed on abcdef123 (lab_tests.x.1) https://x: out of the queue"]
+    _, _, left = parse_train_log(log, now)
+    if [(b, why) for _, b, why in left] != [("stage-4", "failed"), ("stage-5", "failed"), ("stage-7", "its own gate")]:
+        bad.append(f"447: the reasons out of the queue: {left}")
+    return bad
 
 
 def self_test_421():

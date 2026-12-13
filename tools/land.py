@@ -1059,11 +1059,26 @@ def land(args):
                 return 1
         if git("remote", check=False).stdout.strip():
             git("push", "-q", "origin", b, check=False)
+        # (Stage 447) the branch's own gate (CI's commit gate on its tip, or below it through documents alone): failed,
+        # it boards no train (LAND_RED=1: queued all the same, e.g. a failure the branch knows is not its own)
+        red = os.environ.get("LAND_RED", "") == "1"
+        if not red:
+            got = train.own_gate(tip)
+            if got[0] == "failed":
+                print(f"land: {train.own_gate_said(b, got)}")
+                print("land: a branch whose own gate failed boards no train: fix it and push; once its gate passes, "
+                      "make land again (LAND_RED=1: queued all the same)")
+                return 1
+            if got[0] == "running":
+                print(f"land: its own gate runs on {(got[1] or '')[:9]}: the conductor holds it until it passes "
+                      f"(at most {train.OWN_GATE_WAIT_S / 60:.0f} min)")
+            elif got[0] == "main":
+                print(f"land: its own gate failed on main's known failures alone ({got[3]}): boarded")
         since = int(time.time())
         pr = os.environ.get("LAND_PRIORITY", "").strip()  # (Stage 371) make land PRIORITY=n: the user's say
         lane = os.environ.get("LAND_LANE_OF", "").strip()  # (Stage 375) make land LANE=game: kept off the tooling lane
         place = train.enqueue(b, tip, trees.get(b, ROOT), int(pr) if re.fullmatch(r"-?\d+", pr) else None,
-                              lane if lane in train.LANES else None)
+                              lane if lane in train.LANES else None, red=red)
         print(f"land: {b} at {tip[:9]} queued, {place} in the queue (tools/train.py queue); the conductor "
               + ("starts" if train.start_conductor() else "runs already") + f" (its log: {cache_dir()}/train.log)")
         if os.environ.get("LAND_WAIT", "1") == "0":

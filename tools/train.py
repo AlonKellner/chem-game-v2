@@ -251,15 +251,103 @@ def log(text):
     print(f"{time.strftime('%m-%d %H:%M:%S')} train: {text}", flush=True)
 
 
-def enqueue(b, tip, worktree, priority=None, lane_given=None):
+def enqueue(b, tip, worktree, priority=None, lane_given=None, red=False):
     """B queued at TIP; (Stage 371) PRIORITY; (Stage 375) LANE_GIVEN, a lane given (make land LANE=game), else its
-    change's."""
+    change's; (Stage 447) RED, queued past its own gate's failure (make land LAND_RED=1)."""
     with Queue() as q:
         q.items = enqueued(q.items, {"branch": b, "tip": tip, "worktree": worktree, "stage": L.stage_of(b),
-                                     "at": int(time.time()), "priority": priority, **({"lane": lane_given} if lane_given else {})})
+                                     "at": int(time.time()), "tip_at": int(time.time()), "priority": priority, "red": bool(red),
+                                     **({"lane": lane_given} if lane_given else {})})
         place = [it["branch"] for it in q.items].index(b) + 1
     outcome(b, "queued", train_tip=tip, train_partly=None)
     return place
+
+
+# (Stage 447, docs/TDD_447_RED_BOARDS_NOT.md) A branch's own gate (stage.yml's commit gate, on the branch merged with
+# main) judges it before a train does: the last four trains that failed (2026-12-12: Stages 411, 382, 426, 427) each
+# carried a branch whose own gate had failed before it was queued, and found the same failure again at a train's cost
+# (some 105 runner-minutes, the trains stacked on it, the branch out of the queue). A branch whose own gate failed
+# boards no train: `make land` says so and queues nothing (LAND_RED=1: queued all the same), and the conductor takes
+# one whose gate fails while queued out of the queue. One whose gate still runs waits for it, OWN_GATE_WAIT_S at most
+# from its queuing at that tip; a failure every entry of which is main's known one (Stage 337) is not the branch's.
+# GitHub not answering: boarded as before (LAND_OWN_GATE=0: never asked).
+LAND_OWN_GATE = os.environ.get("LAND_OWN_GATE", "1")
+OWN_GATE_WAIT_S = float(os.environ.get("LAND_OWN_GATE_WAIT_S", "2700"))
+OWN_GATE_ASK_S = 60.0  # a tip's verdict asked again no sooner (the conductor polls every few seconds)
+OWN_GATE = {}  # tip -> (asked at, (verdict, commit judged, url, note))
+
+
+def own_gate(tip, api=None, now=None, failures=None, known=None):
+    """(Stage 447) TIP's own gate: (verdict, the commit judged, its page, note) with verdict 'passed', 'running',
+    'failed', 'main' (failed on main's known failures alone: not the branch's) or None (no gate judges it, GitHub not
+    answering, or not asked)."""
+    now = time.time() if now is None else now
+    if LAND_OWN_GATE == "0" or DRY:
+        return None, None, None, "not asked"
+    got = OWN_GATE.get(tip)
+    if got and now - got[0] < OWN_GATE_ASK_S and api is None:
+        return got[1]
+    try:
+        import commit_gate
+        v, judged_sha, url = commit_gate.judged(api or commit_gate.gh_api(os.environ.get("GITHUB_REPOSITORY") or ci.repo()), tip)
+    except (RuntimeError, OSError, ValueError, KeyError, ci.Offline) as e:
+        v, judged_sha, url = None, None, None
+        out = (None, None, None, f"GitHub not answering ({str(e)[:80]})")
+        OWN_GATE[tip] = (now, out)
+        return out
+    note = ""
+    if v == "failed":
+        try:
+            got_f = (failures or ci.run_failures)(run_of(url or ""))
+            entries = {n for vs in got_f.get("entries", {}).values() for n in vs}
+            note = ", ".join(sorted(entries)[:6]) + (f" and {len(entries) - 6} more" if len(entries) > 6 else "")
+            if forgiven(entries, got_f.get("only_tests"), known if known is not None else main_known()):
+                v = "main"
+        except (ci.Offline, OSError, ValueError, KeyError, RuntimeError):
+            pass
+    out = (v, judged_sha, url, note)
+    OWN_GATE[tip] = (now, out)
+    return out
+
+
+def own_gate_said(b, got):
+    v, judged_sha, url, note = got
+    return (f"{b}: its own gate failed on {(judged_sha or '')[:9]}" + (f" ({note})" if note else "") + f" {url or ''}").rstrip()
+
+
+HELD_SAID = {}  # (Stage 447) a branch held for its own gate: said once a tip
+
+
+def boarding(entries, gate=None, now=None):
+    """(Stage 447) ENTRIES split by their own gates: (those that board, those held while their gate runs, those out:
+    [(entry, said)]). An entry queued past its red gate (its "red") boards."""
+    gate = gate or own_gate
+    now = time.time() if now is None else now
+    board, held, out = [], [], []
+    for e in entries:
+        if e.get("red"):
+            board.append(e)
+            continue
+        got = gate(e["tip"])
+        v = got[0]
+        if v == "failed":
+            out.append((e, own_gate_said(e["branch"], got)))
+        elif v == "running" and now - float(e.get("tip_at") or e.get("at") or now) < OWN_GATE_WAIT_S:
+            held.append(e)
+        else:
+            board.append(e)
+    return board, held, out
+
+
+def take_out_red(out):
+    """(Stage 447) Each (entry, said) whose own gate failed: out of the queue, its wait ended, logged."""
+    if not out:
+        return
+    with Queue() as q:
+        q.items = dequeued(q.items, {e["branch"] for e, _ in out})
+    for e, said in out:
+        log(f"{said}: out of the queue (make land again once it passes; LAND_RED=1: queued past it)")
+        outcome(e["branch"], "failed", train_hint=said + ": fix it, push, and make land again once it passes")
 
 
 # ------------------------------------------------------------------------------------------------ the train made
@@ -1649,6 +1737,7 @@ def conduct(args=None, restart=None, poll_s=None, lane_of=None):
         if not items and not alive:
             log("the queue is empty")
             return 1 if stops else 0
+        started_any = False
         if not moved:
             main = main_now()
             busy = {e["branch"] for w in alive for e in workers[w].entries}
@@ -1657,6 +1746,13 @@ def conduct(args=None, restart=None, poll_s=None, lane_of=None):
                     continue
                 entries = in_lane([e for e in items if e["branch"] not in busy], which,
                                   lane_of or (lambda e: lane_of_entry(e, main) if main else "game"))
+                # (Stage 447) a branch whose own gate failed: out; one whose gate runs: held for it
+                entries, held, out = boarding(entries)
+                take_out_red(out)
+                for e in held:
+                    if HELD_SAID.get(e["branch"]) != e["tip"]:
+                        HELD_SAID[e["branch"]] = e["tip"]
+                        log(f"{e['branch']}: its own gate runs on {e['tip'][:9]}: held for it (at most {OWN_GATE_WAIT_S / 60:.0f} min)")
                 if not entries:
                     continue
                 rounds += 1
@@ -1664,13 +1760,14 @@ def conduct(args=None, restart=None, poll_s=None, lane_of=None):
                 t.entries = entries
                 workers[which] = t
                 t.start()
+                started_any = True
                 busy |= {e["branch"] for e in entries}
         for t in list(workers.values()):
             if t.is_alive():
                 t.join(poll_s)
                 break
-        else:
-            time.sleep(min(poll_s, 0.05) if items else 0)
+        else:  # (Stage 447: nothing started, every branch held for its own gate: the poll's wait, not a busy loop)
+            time.sleep((min(poll_s, 0.05) if started_any else poll_s) if items else 0)
     return 0
 
 
@@ -2298,6 +2395,7 @@ def self_tests():
     self_test_409()
     self_test_415()
     self_test_416()
+    self_test_447()
     self_test_348()
     self_test_355()
     self_test_358()
@@ -2802,6 +2900,48 @@ def self_test_348():
                 os.environ.pop("LAND_STATE_DIR")
             else:
                 os.environ["LAND_STATE_DIR"] = saved_dir
+
+
+def self_test_447():
+    """(Stage 447) A branch whose own gate failed boards no train; one whose gate runs is held, OWN_GATE_WAIT_S at
+    most; one queued past its red gate boards; a failure on main's known failures alone is not the branch's."""
+    verdicts = {"a": ("failed", "a0", "https://x/actions/runs/5/job/1", "lab_tests.x.1"), "b": ("running", "b", "u", ""),
+                "c": ("passed", "c", "u", ""), "d": (None, None, None, "GitHub not answering"),
+                "e": ("failed", "e", "u", ""), "f": ("main", "f", "u", "")}
+    now = 10000.0
+    entries = [{"branch": "stage-1", "tip": "a", "at": now - 60}, {"branch": "stage-2", "tip": "b", "at": 1, "tip_at": now - 60},
+               {"branch": "stage-3", "tip": "c"}, {"branch": "stage-4", "tip": "d"},
+               {"branch": "stage-5", "tip": "e", "red": True}, {"branch": "stage-6", "tip": "f"},
+               {"branch": "stage-7", "tip": "b", "tip_at": now - OWN_GATE_WAIT_S - 1}]
+    board, held, out = boarding(entries, gate=lambda tip: verdicts[tip], now=now)
+    assert [e["branch"] for e in board] == ["stage-3", "stage-4", "stage-5", "stage-6", "stage-7"], board
+    assert [e["branch"] for e in held] == ["stage-2"], held
+    assert [(e["branch"], said) for e, said in out] == [
+        ("stage-1", "stage-1: its own gate failed on a0 (lab_tests.x.1) https://x/actions/runs/5/job/1")], out
+    # own_gate: a failure every entry of which is main's known one is 'main'; another is 'failed' with its entries
+    import commit_gate
+    real = commit_gate.judged
+    try:
+        commit_gate.judged = lambda api, tip: ("failed", tip, "https://x/actions/runs/9/job/2")
+        known = {"lab_tests.k.1": {"since": "abc", "expired": False}}
+        mains = lambda run: {"entries": {"shard": ["lab_tests.k.1"]}, "only_tests": True}
+        mine = lambda run: {"entries": {"shard": ["lab_tests.k.1", "lab_tests.y.2"]}, "only_tests": True}
+        global DRY
+        dry, DRY = DRY, False
+        try:
+            got = own_gate("t1", api=lambda p: {}, failures=mains, known=known)
+            assert got[0] == "main", got
+            got = own_gate("t2", api=lambda p: {}, failures=mine, known=known)
+            assert got[0] == "failed" and got[3] == "lab_tests.k.1, lab_tests.y.2", got
+            def down(api, tip):
+                raise RuntimeError("503")
+            commit_gate.judged = down
+            got = own_gate("t3", api=lambda p: {})
+            assert got[0] is None and "not answering" in got[3], got
+        finally:
+            DRY = dry
+    finally:
+        commit_gate.judged = real
 
 
 def self_test_409():

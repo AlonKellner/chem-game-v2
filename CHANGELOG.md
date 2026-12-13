@@ -12,6 +12,20 @@
     it) and an optional quiet start, headless Godots counted. `slots.py holder` says who holds the GPU in one line;
     `slots.py foreign` whether a Godot outside the hold runs.
 
+## 0.447.0 (2026-12-13, Stage 447; a branch whose own gate failed boards no train)
+
+- `docs/TDD_447_RED_BOARDS_NOT.md` (T-DEV). The lab is as it was. The last four trains that failed (Stages 411, 382,
+  426, 427, 2026-12-12) each carried a branch whose own CI gate had failed before it was queued. Each found the same
+  failure again at a train's cost (some 105 runner-minutes, the trains stacked on it, the branch out of the queue).
+  - **`make land`** reads the branch's own gate (its tip's, or one below it through documents alone). Failed, it names
+    the failures and queues nothing (`LAND_RED=1`: queued all the same).
+  - **The conductor** holds a branch while its gate runs (45 minutes at most), and takes one whose gate fails out of
+    the queue.
+  - **Main's known failures** are not the branch's.
+  - **The KPI** says why a branch was out of the queue: a failure the conductor found, or its own gate. Before, it
+    counted them "by hand": Stage 404's 35.7 h of 41.
+  - **The commit gate** reads a gate under way as running before its verdict's job is made.
+
 ## 0.446.1 (2026-12-13, Stage 445; a tube's slug's end drawn to a 16th of a pixel)
 
 - `docs/TDD_445_SLUG_GRAIN.md` (GAME_SPEC §12.3; R-GPU-5, T-GPU-4). The lab is as it was: every digest, record and

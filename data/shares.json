@@ -301,6 +301,36 @@
   },
   "battery": {
    "against": "textbook",
+   "items": [
+    {
+     "error": true,
+     "ideal": -0.013828914223762645,
+     "label": "the zinc lost in the discharge",
+     "real": 0.09999999999952802,
+     "relative": false,
+     "shares": [
+      0.08382478076107702,
+      0.030004133462213645
+     ],
+     "tolerance": 1.0,
+     "truth": 6.2,
+     "unit": "mg"
+    }
+   ],
+   "players": [
+    {
+     "id": "volume.mixing",
+     "knobs": [
+      "volume.mixing"
+     ]
+    },
+    {
+     "id": "reading.resolution",
+     "knobs": [
+      "reading.resolution"
+     ]
+    }
+   ],
    "reasons": [
     "loss.room",
     "stir.heat",
@@ -331,8 +361,11 @@
     "reading.tolerance",
     "reading.wavelength",
     "reading.hand",
-    "volume.compressibility"
+    "volume.compressibility",
+    "volume.mixing",
+    "pressure.head"
    ],
+   "runs": 36,
    "subjects": [
     "activity.electrolyte"
    ],
@@ -356,39 +389,16 @@
     "activity.born",
     "volume.expansion",
     "surface.capillarity",
+    "kinetics.instant",
     "kinetics.salt_effect",
     "piston.losses",
     "reading.error",
-    "reading.resolution",
     "reading.lag",
     "reading.tolerance",
     "reading.wavelength",
     "reading.hand",
-    "volume.compressibility"
-   ],
-   "players": [
-    {
-     "id": "kinetics.instant",
-     "knobs": [
-      "kinetics.instant"
-     ]
-    }
-   ],
-   "runs": 33,
-   "items": [
-    {
-     "label": "the zinc lost in the discharge",
-     "unit": "mg",
-     "error": true,
-     "relative": false,
-     "truth": 6.2,
-     "tolerance": 1.0,
-     "real": -2.389199948993337e-13,
-     "ideal": 0.09999999999952802,
-     "shares": [
-      -0.09999999999976694
-     ]
-    }
+    "volume.compressibility",
+    "pressure.head"
    ]
   },
   "beer": {
