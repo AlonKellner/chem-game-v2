@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-12, Stage 428; the head in layers)
+## 0.437.3 (2026-12-12, Stage 428; the head in layers)
 
 - `docs/TDD_428_HEAD_IN_LAYERS.md` (GAME_SPEC §6 "Its head"; T-SEP-6, R-SEP-7). Each layer of a column stands at its
   top's pressure and its head: the weight over its mean depth in the column's own field (Stage 420's), by Stage 426's
