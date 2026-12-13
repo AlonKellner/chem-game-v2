@@ -70,6 +70,9 @@ make gates-full                 # before a release: every sample, every entry un
 make pre-land                   # optional (Stage 306): main merged into a scratch copy, its fast tier, then CI's full gate on it, before the sign-off (15-30 min); for a stage whose merge with main is in doubt
 make land                       # at the user's sign-off: the branch queued (Stage 276); a conductor lands every queued branch together, merged on main, on one CI full gate, the stage's only one (Stage 306; none again where a pre-land's merge passed), halved on a failure; the sessions' records re-made on the train within resolution (Stage 277); LAND_TRAIN=0: one land alone, LAND_CI=0, GitHub down: the local fast tier alone
 make land-status                # (Stage 277) the land queue, the train on its way, the last day's outcomes (every make says its branch's)
+make claim TOPIC='...'          # (Stage 448) the next free stage number, claimed (N=: one asked); make claims lists them: no message needed
+make news                       # (Stage 448) the lands of the last day and what to do after merging main (every make says those since its last)
+make gpu-study RUN='./s.sh'     # (Stage 448) a study of many GPU runs holding the GPU once (MOST=7200 its limit, slots.py renew; QUIET=90); slots.py holder: who holds it
 make land-check                 # what merging main would leave (every gate prints it as a line)
 make remote-check AREA=lab      # (Stage 210) the same on GitHub's runners (LTC=, TC=, RE=, ASAN=1; Linux): what would take this machine past 5 min; (Stage 417) with no filter, the branch's own CI gate waited for (THOROUGH=1: every entry at every sample)
 make remote CMD='...{item}' ITEMS=@experiments   # a command per item in shards on the runners; files back in wip/remote/

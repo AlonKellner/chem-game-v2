@@ -1491,6 +1491,11 @@ def settle(tip, main_tip, carried, names, local, state, url, ref, search=None):
         log(f"landed {', '.join(names)}: main at {tip[:9]}" + (f" (past main's known failures: {FORGIVEN[tip]})"
                                                               if tip in FORGIVEN else ""))
         if L.MAIN == "main":
+            try:  # (Stage 448) every session told at its next make (tools/peers.py), not by a message each
+                import peers
+                peers.told([L.stage_of(b) for b in names if L.stage_of(b)], tip, before=main_tip)
+            except (OSError, ValueError) as err:
+                log(f"the news not written ({err})")
             _, primary = L.worktrees()
             subprocess.run([sys.executable, "-I", os.path.join(primary, "tools", "verify_main.py"), "merged", tip],
                            cwd=primary, check=False, capture_output=True)
@@ -1841,6 +1846,11 @@ def banner(args=None, branch=None, head=None, state=None, now=None):
     once (then marked said); a conflict, a records' move or a failure while the branch stands where it was queued."""
     if branch is None:
         stalled_banner()
+        try:  # (Stage 448) the lands since this worktree's last make (tools/peers.py)
+            import peers
+            peers.banner()
+        except (OSError, ValueError):
+            pass
         r = subprocess.run(["git", "symbolic-ref", "--short", "-q", "HEAD"], cwd=ROOT, capture_output=True, text=True)
         branch = r.stdout.strip()
         if not branch or branch == "main":

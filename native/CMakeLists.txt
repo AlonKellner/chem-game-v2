@@ -989,6 +989,8 @@ if(CHEM_BUILD_TESTS)
     add_test(NAME commit_gate_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/commit_gate.py --self-test)
     # (Stage 210) tools/slots.py: the machine's slots taken and freed, a build's and a run's estimates, the report
     add_test(NAME slots_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/slots.py --self-test)
+    # (Stage 448) tools/peers.py: a stage number claimed once, the lands said once at a worktree's make
+    add_test(NAME peers_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/peers.py --self-test)
     # an entry's key by what it reached moves exactly when something it reached moved (tools/impact.py)
     add_test(NAME impact_keys COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/test_impact.py)
     # the API file godot-cpp generates its bindings from describes the installed binary

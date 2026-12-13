@@ -21,6 +21,15 @@ REASON (a profiler, a reading of this machine's own CPU): they wait as long as t
       wait and run past it refused at once, its wait given up past it less the run, no grace)
   slots.py gpu [--name NAME] [--class short|long] -- COMMAND...   # (Stage 224) the GPU alone: one run at a time times
       or pictures it; (Stage 373) its waiters queued, short runs before long ones (SLOTS_GPU_CLASS: the class)
+      (Stage 448) --most S: the run's hard limit (SLOTS_GPU_MOST_S, two hours): past it, ended (renew moves it);
+      --quiet S: once it holds the GPU, it starts after S seconds with no Godot outside it (a headless one too: a
+      train's Godot suite is in no queue), 10 minutes at most. A study of many runs (a script, an A/B) holds the GPU
+      once for them all: the runs it makes through the Makefile's GPU targets pass straight through (GPU_HELD).
+  slots.py renew [--for S]   # (Stage 448) from inside a hold: its limit S seconds from now (its --most again)
+  slots.py holder [--json]   # (Stage 448) one line: who holds the GPU, since when, until when; "free"
+  slots.py foreign [--windows]  # (Stage 448) exit 0 and their lines where a Godot outside the GPU's holder runs (a
+                             # window, or with --headless; --windows: windows alone); exit 1 where none (make run
+                             # never waits for the GPU: a holder asks this and stops its own turn)
   slots.py status            # who holds slots, who waits, who holds the GPU, who waits for it
   slots.py report [HOURS]    # every run's wait and length by kind (24 h): those over LOCAL_MOST_S, the 90th percentile;
                              # the GPU's waits by class, its queue now
@@ -581,13 +590,14 @@ def run(argv):
     return rc
 
 
-def is_godot(cmd):
-    """Whether a process's command is Godot's own, in a window. (Stage 272) By the program it runs, not by any word of
-    its line: a tool given the project's folder (`--project .../engines/godot`) was counted as a Godot sharing the GPU."""
-    return re.match(r"(\S*/)?[Gg]odot[^/ ]*( |$)", cmd) is not None and "--headless" not in cmd
+def is_godot(cmd, headless=False):
+    """Whether a process's command is Godot's own, in a window (HEADLESS: or headless, Stage 448). (Stage 272) By the
+    program it runs, not by any word of its line: a tool given the project's folder (`--project .../engines/godot`)
+    was counted as a Godot sharing the GPU."""
+    return re.match(r"(\S*/)?[Gg]odot[^/ ]*( |$)", cmd) is not None and (headless or "--headless" not in cmd)
 
 
-def other_godots(own=None):
+def other_godots(own=None, headless=False):
     """(Stage 224) Godot's processes on this machine outside OWN's tree of processes: what shares the GPU with a run."""
     try:
         out = subprocess.run(["ps", "-axo", "pid=,ppid=,command="], capture_output=True, text=True, timeout=10).stdout
@@ -606,7 +616,7 @@ def other_godots(own=None):
             pid, seen = procs[pid][0], seen + 1
         return False
     return [(pid, cmd) for pid, (_, cmd) in procs.items()
-            if is_godot(cmd) and not (own and under(pid, own))]
+            if is_godot(cmd, headless) and not (own and under(pid, own))]
 
 
 # (Stage 373) The GPU's queue: short runs (a look someone waits for) before long measurements (batches of timings),
@@ -755,11 +765,16 @@ def gpu(argv):
     the rule's exception), says who holds the lock, and says when a Godot outside the lock (make run) shares the GPU.
     (Stage 373) Its waiters take it from a queue, short runs before long ones (GpuQueue, gpu_order)."""
     name, given, i = None, os.environ.get("SLOTS_GPU_CLASS"), 0
+    most, quiet = GPU_MOST_S, 0.0
     while i < len(argv) and argv[i] != "--":
         if argv[i] == "--name" and i + 1 < len(argv):
             name, i = argv[i + 1], i + 2
         elif argv[i] == "--class" and i + 1 < len(argv):
             given, i = argv[i + 1], i + 2
+        elif argv[i] == "--most" and i + 1 < len(argv):
+            most, i = float(argv[i + 1]), i + 2
+        elif argv[i] == "--quiet" and i + 1 < len(argv):
+            quiet, i = float(argv[i + 1]), i + 2
         else:
             i += 1
     cmd = argv[i + 1:]
@@ -800,16 +815,22 @@ def gpu(argv):
             queue.leave(me)
             os.close(fd)
     waited = time.time() - t0
-    with open(holder, "w") as f:
-        json.dump({"pid": os.getpid(), "name": name, "worktree": os.path.basename(ROOT), "started": time.time(),
-                   "class": cls}, f)
+    now = time.time()
+    write_holder(holder, {"pid": os.getpid(), "name": name, "worktree": os.path.basename(ROOT), "started": now,
+                          "class": cls, "until": now + most, "most": most})
+    if quiet > 0:  # (Stage 448) a quiet start: no Godot outside this run for QUIET seconds, GPU_QUIET_MOST_S at most
+        got = quiet_start(quiet, lambda: other_godots(own=os.getpid(), headless=True))
+        if got:
+            print(f"!! slots: {name}: not quiet after {GPU_QUIET_MOST_S / 60:.0f} min, started all the same: "
+                  + ", ".join(f"{p} ({c[:60]})" for p, c in got[:3]), file=sys.stderr, flush=True)
     shared = other_godots()
     if shared:
         print(f"!! slots: {name}: the GPU is shared with Godot outside the lock: "
               + ", ".join(f"{p} ({c[:60]})" for p, c in shared[:3]) + " (its timings read both)", file=sys.stderr, flush=True)
     t1 = time.time()
     try:
-        rc = subprocess.run(cmd, env=dict(os.environ, GPU_HELD="1")).returncode
+        rc = held_run(cmd, holder, name)
+        rc = 128 - rc if rc < 0 else rc  # (a run ended by a signal: as a shell says it, 128 and the signal)
     except KeyboardInterrupt:
         rc = 130
     finally:
@@ -821,6 +842,100 @@ def gpu(argv):
     log({"at": int(t0), "key": name, "kind": "gpu", "slots": 0, "wait_s": waited, "run_s": time.time() - t1, "rc": rc,
          "local": "gpu", "shared": len(shared), "worktree": os.path.basename(ROOT), "class": cls, "passed": passed})
     return rc
+
+
+# (Stage 448, docs/TDD_448_SESSIONS_TOLD.md) A hold's hard limit (renew moves it), and a quiet start's longest wait
+GPU_MOST_S = float(os.environ.get("SLOTS_GPU_MOST_S") or 7200)
+GPU_QUIET_MOST_S = float(os.environ.get("SLOTS_GPU_QUIET_MOST_S") or 600)
+GPU_END_GRACE_S = 30.0  # past its limit: ended (SIGTERM), then killed this long after
+
+
+def write_holder(path, h):
+    tmp = f"{path}.{os.getpid()}.tmp"
+    with open(tmp, "w") as f:
+        json.dump(h, f)
+    os.replace(tmp, path)
+
+
+def quiet_start(quiet, others, now=time.time, sleep=time.sleep, most=None):
+    """(Stage 448) Waits until OTHERS() (Godots outside the run) has been empty QUIET seconds running, MOST
+    (GPU_QUIET_MOST_S) at most: [] once quiet, else what was last seen."""
+    most = GPU_QUIET_MOST_S if most is None else most
+    t0 = now()
+    quiet_since = t0
+    while True:
+        seen = others()
+        if seen:
+            quiet_since = now()
+        elif now() - quiet_since >= quiet:
+            return []
+        if now() - t0 >= most:
+            return seen or []
+        sleep(min(5.0, max(0.5, quiet / 10)))
+
+
+def held_run(cmd, holder, name, popen=subprocess.Popen, now=time.time, poll_s=5.0):
+    """(Stage 448) CMD run holding the GPU (GPU_HELD: the runs it makes pass straight through), ended past the
+    holder's "until" (renew moves it): its return code."""
+    p = popen(cmd, env=dict(os.environ, GPU_HELD="1", GPU_HOLDER=holder))
+    ending = None
+    while True:
+        try:
+            return p.wait(timeout=poll_s)
+        except subprocess.TimeoutExpired:
+            pass
+        until = (read_json(holder, {}) or {}).get("until")
+        if ending is None and until and now() > until:
+            print(f"!! slots: {name}: past its limit ({time.strftime('%H:%M', time.localtime(until))}; slots.py renew "
+                  "moves it): ended", file=sys.stderr, flush=True)
+            p.terminate()
+            ending = now()
+        elif ending is not None and now() - ending > GPU_END_GRACE_S:
+            p.kill()
+
+
+def renew(argv):
+    """(Stage 448) From inside a hold (GPU_HOLDER): its limit FOR seconds from now (its --most)."""
+    path = os.environ.get("GPU_HOLDER")
+    h = read_json(path, None) if path else None
+    if not h:
+        print("slots renew: not inside a run that holds the GPU (GPU_HOLDER)", file=sys.stderr)
+        return 1
+    s = float(argv[argv.index("--for") + 1]) if "--for" in argv and argv.index("--for") + 1 < len(argv) else float(h.get("most") or GPU_MOST_S)
+    h["until"] = time.time() + s
+    write_holder(path, h)
+    print(f"slots renew: {h.get('name')} holds the GPU until {time.strftime('%H:%M', time.localtime(h['until']))}")
+    return 0
+
+
+def holder_line(h, now=None):
+    """(Stage 448) Who holds the GPU, in one line; "free"."""
+    now = time.time() if now is None else now
+    if not h or not h.get("pid") or not alive(h["pid"]):
+        return "free"
+    until = h.get("until")
+    return (f"{h.get('name', '?')} in {h.get('worktree', '?')}, pid {h.get('pid')}, since "
+            f"{time.strftime('%H:%M:%S', time.localtime(h.get('started', now)))} ({now - h.get('started', now):.0f} s)"
+            + (f", until {time.strftime('%H:%M', time.localtime(until))}" if until else ""))
+
+
+def holder_cmd(argv):
+    h = read_json(os.path.join(state_dir(), "gpu.json"), None)
+    if "--json" in argv:
+        print(json.dumps(h if h and h.get("pid") and alive(h["pid"]) else None))
+    else:
+        print(holder_line(h))
+    return 0
+
+
+def foreign(argv):
+    """(Stage 448) Godots outside the GPU's holder's tree (none holding: every one): exit 0 with their lines, else 1."""
+    h = read_json(os.path.join(state_dir(), "gpu.json"), None) or {}
+    own = h.get("pid") if h and h.get("pid") and alive(h["pid"]) else None
+    seen = other_godots(own=own, headless="--windows" not in argv)
+    for pid, cmd in seen:
+        print(f"{pid} {cmd[:120]}")
+    return 0 if seen else 1
 
 
 def status():
@@ -836,7 +951,8 @@ def status():
     g = read_json(os.path.join(s.d, "gpu.json"), None)
     if g:
         print(f"  the GPU: {g['name']} in {g['worktree']} (pid {g['pid']}, for {time.time() - g['started']:.0f} s"
-              + (f", {g['class']})" if g.get("class") else ")"))
+              + (f", {g['class']}" if g.get("class") else "")
+              + (f", until {time.strftime('%H:%M', time.localtime(g['until']))})" if g.get("until") else ")"))
     for line in gpu_queue_lines(s.d):
         print(line)
     return 0
@@ -864,6 +980,70 @@ def report(hours=24.0):
         for line in lines:
             print(line)
     return 0
+
+
+def hold_self_test():
+    """(Stage 448) A hold's parts: a headless Godot counted where asked, a quiet start, the limit and renew, one line."""
+    import tempfile
+    assert is_godot("/opt/homebrew/bin/godot --path x") and not is_godot("godot --headless --path x")
+    assert is_godot("godot --headless --path x", headless=True) and not is_godot("python3 tools/x.py --project godot")
+    # a quiet start: quiet once nothing was seen QUIET seconds running; past MOST, what was last seen
+    clock = [0.0]
+    seen = iter([[1], [1], [], [], [], [], [], [], [], [], [], [], [], [], []])
+    got = quiet_start(10, lambda: next(seen, []), now=lambda: clock[0], sleep=lambda s: clock.__setitem__(0, clock[0] + 5),
+                      most=600)
+    assert got == [] and clock[0] >= 15, (got, clock)
+    clock[0] = 0.0
+    got = quiet_start(10, lambda: [(7, "godot")], now=lambda: clock[0], sleep=lambda s: clock.__setitem__(0, clock[0] + 5),
+                      most=30)
+    assert got == [(7, "godot")] and clock[0] >= 30, (got, clock)
+    # the limit: a run past its holder's "until" ended, then killed; a renewed one goes on
+    with tempfile.TemporaryDirectory() as d:
+        path = os.path.join(d, "gpu.json")
+
+        class Fake:
+            def __init__(self, ends_at):
+                self.ends_at, self.terminated, self.killed, self.t = ends_at, None, None, 0.0
+
+            def wait(self, timeout):
+                self.t += timeout
+                if self.killed is not None or (self.terminated is not None and self.t - self.terminated > 10) \
+                        or self.t >= self.ends_at:
+                    return -9 if self.killed is not None else (-15 if self.terminated is not None else 0)
+                raise subprocess.TimeoutExpired("x", timeout)
+
+            def terminate(self):
+                self.terminated = self.t
+
+            def kill(self):
+                self.killed = self.t
+        write_holder(path, {"name": "s", "until": 100.0})
+        fake = Fake(ends_at=1000)
+        import io
+        err, sys.stderr = sys.stderr, io.StringIO()
+        try:
+            rc = held_run(["x"], path, "s", popen=lambda cmd, env: fake, now=lambda: fake.t, poll_s=5.0)
+        finally:
+            sys.stderr = err
+        assert rc == -15 and 100 <= fake.terminated <= 110, (rc, fake.terminated)
+        write_holder(path, {"name": "s", "until": 100.0})
+        fake = Fake(ends_at=60)
+        assert held_run(["x"], path, "s", popen=lambda cmd, env: fake, now=lambda: fake.t) == 0 and fake.terminated is None
+        # renew, from inside: the limit moved
+        os.environ["GPU_HOLDER"] = path
+        try:
+            out, sys.stdout = sys.stdout, io.StringIO()
+            try:
+                assert renew(["--for", "3600"]) == 0
+            finally:
+                sys.stdout = out
+            assert read_json(path)["until"] > time.time() + 3500
+        finally:
+            os.environ.pop("GPU_HOLDER", None)
+    assert holder_line(None) == "free" and holder_line({"pid": 0}) == "free"
+    line = holder_line({"pid": os.getpid(), "name": "study", "worktree": "stage-1", "started": 1000.0, "until": 8200.0},
+                       now=1100.0)
+    assert line.startswith("study in stage-1, pid ") and "(100 s)" in line and ", until " in line, line
 
 
 def gpu_self_test():
@@ -1059,6 +1239,7 @@ def self_test():
         assert [k for _, k in ev] == ["s", "e", "s", "e"], ev
         assert not os.path.exists(os.path.join(d, "gpu.json"))
     gpu_self_test()
+    hold_self_test()
     # Godot outside a run's own processes: a process of its tree is not counted
     assert all(pid != os.getpid() for pid, _ in other_godots(os.getpid()))
     assert is_godot("godot --disable-vsync --path engines/godot -s tools/play.gd") and is_godot("/Applications/Godot.app/Contents/MacOS/Godot --path x")
@@ -1110,6 +1291,12 @@ def main(argv):
         return gpu(argv[1:])
     if argv[0] == "status":
         return status()
+    if argv[0] == "renew":
+        return renew(argv[1:])
+    if argv[0] == "holder":
+        return holder_cmd(argv[1:])
+    if argv[0] == "foreign":
+        return foreign(argv[1:])
     if argv[0] == "report":
         return report(float(argv[1]) if len(argv) > 1 else 24.0)
     print(__doc__)

@@ -587,6 +587,22 @@ them. Fix those and push: the next gate runs every shard.
   tree edits, builds and runs `make native` while a batch waits for the GPU and plays, and what plays is what was asked.
   `pass-times` and `compile-cost` put their versions' sources into the snapshot's copy, never the tree's. The snapshot
   keeps the project's name, so Godot's shader cache stays warm across it.
+  (Stage 448, `docs/TDD_448_SESSIONS_TOLD.md`) **A study of many runs holds the GPU once**: `make gpu-study
+  RUN='./study.sh' NAME=...` (`slots.py gpu --class long --most 7200 --quiet 90 -- ...`). Inside it `GPU_HELD` is set,
+  and every GPU target the script runs (`make pass-times`, `screenshots`, ...) runs at once, no other session's run
+  between two of its turns. Every hold has a hard limit (`--most`, `SLOTS_GPU_MOST_S`, two hours; the longest GPU run
+  so far took 95 minutes): past it the run is ended. `slots.py renew --for S` from inside moves it. `--quiet S`
+  starts the run once no Godot outside it (a headless one too) has run for S seconds, ten minutes at most.
+  `slots.py holder` says who holds the GPU and until when, in one line. `make run` never waits for the GPU:
+  `slots.py foreign` (exit 0 where a Godot outside the holder runs) lets a study decide for itself.
+- **Stage numbers and lands** (Stage 448, `tools/peers.py`):
+  - **A stage's number** is claimed with `make claim TOPIC='...'` (`N=`: one asked), never by a message. A number is
+    free where no claim, branch (local or origin's) or worktree `stage-N`, "Stage N" in main's history, or
+    `docs/TDD_N_*` holds it. `make claims` lists the last 14 days' claims.
+  - **Each land is news.** The train writes it down at the land, and every make in a worktree prints the lands since
+    that worktree's last make (`!! news: ...`), with what to do after merging main: `make budgets` after a shader
+    change, main's record files whole where they conflict, merge main soon after a tools change. `make news` lists
+    the last day's. A peer is messaged only for what the news does not say.
 - Pushing a workflow needs `gh`'s `workflow` scope (`gh auth refresh -h github.com -s workflow`).
 
 ## Packages
