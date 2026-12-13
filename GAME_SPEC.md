@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.432.2 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.437.2 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -1493,7 +1493,9 @@ gas also exchanges with the room's air by **diffusion** through its mouth.
   its gas is lighter than the room's air (hotter, or richer in steam), Epstein's buoyant exchange through a horizontal
   opening, `Q = Fr D² (g D Δρ / ρ̄)^½`, `D` its mouth's width, `ρ̄` the two gases' mean density, `Fr` his fit over
   the opening's depth over its width (0.055 for a thin rim; `lab::walls::exchange_flow`); through a stopper's bore or
-  a lid's gap, the smaller of the mouth's and the bore's; a net outflow through it (boiling's steam) cuts it as
+  a lid's gap, the smaller of the mouth's and the bore's (Stage 437: under a vessel resting on the mouth, the gap all
+  round its rim, `rest_gap_mm`, as a bore of its area `π D g` and the rim's depth, in series for diffusion as a bore
+  is); a net outflow through it (boiling's steam) cuts it as
   Cooper's combined model has it, to nothing at flooding (`lab::walls::exchange_left`). A vessel that holds a liquid
   keeps to diffusion (the user's choice, 2026-12-01): its gas is held at its liquid's saturation, a real one's far
   from it, and buoyancy would carry that away many times faster than water evaporates (a liquid's evaporation at its
@@ -2442,6 +2444,30 @@ hot floor carry heat are the heat knobs' (H4, H5). Unlike an ideal solution thes
 energy (its `−T V_c′(T)(P − P_atm)` and its cushion's terms), so there one state is another temperature in each; in an
 open cell they do not, to the bit (`chem_tests.ideal_volumes`).
 
+**Volumes that mix** (Stage 427; `docs/TDD_427_VOLUMES_THAT_MIX.md`; T-SEP-5, R-SEP-2; the model knob V4, §13.19). A
+mixture takes its liquids' own volumes and its solutes' at infinite dilution, and the **volume of mixing**: the pressure's
+derivative of its excess Gibbs energy, in two parts.
+- Its liquids': Redlich and Kister's `V^E = n x_a x_b Σ_k A_k (x_a − x_b)^k` for each pair `liquids.json` lists
+  (`volumes`), the x over the mixture's liquids (solutes not counted, as NRTL's). Ethanol and water contract by up to 3.6 %
+  (50 mL of each make 96.5 mL), acetone and water by up to 1.5 %; a pair not listed mixes at its liquids' own volumes.
+- Its electrolyte's: Pitzer's excess with `A_φ` and every pair's parameters their pressure derivatives, per kilogram of
+  solvent `A_V (I/b) ln(1 + b√I) + R T₀ Σ_c Σ_a m_c m_a (2 B^V + Z C^V)`, `B^V = β⁰ⱽ + β¹ⱽ g(α₁√I) + β²ⱽ g(α₂√I)`
+  (`solutions.json` `volume`: Krumgalz, Pogorelsky and Pitzer 1996, 17 salts at 25 °C, each to its saturation); a pair
+  without terms has Debye and Hückel's `A_V` alone. Each ion's own volume is its conventional partial molar volume at
+  infinite dilution (V̄⁰(H⁺) nought), so a salt's apparent molar volume rises with its strength as measured (NaCl's
+  16.6 cm³/mol at infinite dilution, 20.0 at 3 mol/kg).
+
+Every species' **partial molar volume** is its own and its derivative of the volume of mixing; they sum to the mixture's
+volume (Euler), and one function gives them all (`partial_molar_volume`, `volume_of_mixing`, `chem/thermo.hpp`). Every
+volume of a cell reads it: its fill and level, a column's layers and their densities, a sealed or pressed cell's pressure
+and energy (its parts' `v̄ (p − k p²/2)` in the chemical potential, held over a solve's extent as its activity
+coefficients are), its conductivity's concentrations, a pour's and a spill's shares; a hand filling to a mark pours what
+mixing takes away. The volume of mixing is at 25 °C, grown with each liquid's own expansion. Past an ionic strength of 30
+the electrolyte's is the mixture's with its solvent made up smoothly to that edge (the excess's `n_eff`, Stage 341).
+V4 off (`volume.mixing`): no volume of mixing, every liquid at its own volume and every solute at its infinite dilution's.
+Gated at the sources' conditions (`native/tests/test_volumes_mixing.cpp`): Osborne's ethanol–water densities at 25 °C,
+Estrada-Baltazar's acetone–water, Pitzer, Peiper and Busey's NaCl to 6 mol/kg, and each salt's Eq. 15.
+
 **Conductivity** (Stage 65; `docs/TDD_65_TITRATIONS.md`; `chem/thermo.hpp`, `conductivity`). A solution's, read from its
 ions, no state of its own: `κ = Σ c_i λ_i` over its ions, `c_i` per litre of the liquid at its temperature.
 - Each ion's limiting molar conductivity is Nernst and Einstein's from its diffusion coefficient, `λ°_i = z_i² F² D_i /
@@ -3000,7 +3026,9 @@ gas's vapour by the same flow:
   enthalpy at the ring's temperature taken from the ring. Bare glass takes the first molecule and gives nothing.
 - **One law:** a gas's rings relax together (`Simulation::deposit_on_walls`, the Exchange part), so a warm wall's
   deposit goes over to a cold one through the gas between (a still); a beaker's upper walls, cooler than its warm
-  air, take crystals; and a flask of ice water resting on its mouth takes them on its floor.
+  air, take crystals; and a flask of ice water resting on its mouth takes them on its floor (Stage 437: its outside
+  under the rim faces the beaker's gas there, a cold surface facing down, Raithby and Hollands' disc over the mouth's
+  width).
 - **Which vapours:** a reaction's data says so (`"walls": true` on a sublimation, one solid to one gas): iodine's
   alone (the user's choice). Every vapour's condensing on cold walls, water's dew among them, liquid or solid, is
   one of the next stages (the user: "generalized condensation should be one of the next stages").
@@ -3597,7 +3625,9 @@ of every ray through its area, and its colour is their average (a box filter).
     tubes seen close, their scene composed in 10 ms, kept the whole budget at 60 to 100 ms a frame);
     a frame its CPU's part explains lowers nothing. The cut is judged by the frames after it that
     still miss (eight, after the two that are still the budget's before it: Stage 293), taken back
-    and held where it bought under a quarter of what it would buy a frame that is all rays; a hold
+    and held where it bought under 0.15 of what it would buy a frame that is all rays (Stage 434,
+    `docs/TDD_434_FUTILE_CUT.md`: Stage 216's quarter took back the cuts fizz's frames paid for, whose
+    rays are a fifth of them, the frames between its heap's asking under the budget); a hold
     ends where the frames grow half again (a new load). Where the frames after a cut fell by all it
     could buy a frame that is all rays, down to their CPU's part (their median past it under a
     quarter of what the frames before the cut took past theirs), the GPU hides under the CPU and
@@ -5092,6 +5122,14 @@ like a balance, its own kind (`spectrophotometer`, a footprint of 5 × 3).
   Footprints never overlap; `at` is the footprint's top-left square.
 - **Places.** An item is on the bench, on a vessel's mouth, under a vessel (a burner), in Storage (the outbox),
   or in the trash; or it has left the world (`retired`, Stage 61).
+- **Resting on a mouth** (Stage 437, docs/TDD_437_RESTING_FLASK.md). A piece of glassware (not an outlet's, a
+  syringe's) whose outside is wider than another's mouth rests on it, sunk till its outside meets the mouth's inside
+  (`glass::rests_at`: a sphere's `R − √(R² − m²)`, a flat floor wider than the mouth on its rim); one narrower would
+  go in, and is stood in instead. Its cells stand that far down; its own mouth is open to the room; the other's mouth
+  exchanges with the room through the gap round its rim (§6). Each of its rings faces each cell of the other's
+  column over the span they share under the rim (as a vessel stood in another, §6), a flat floor's base disc over the
+  mouth the gas under it; what is over the rim faces the room. Glass on glass along the rim passes no heat (a line).
+  It rests on neither a vessel that rests or stands in another, nor one that pours or is poured into.
 - **Supplies** (Stage 61; the cabinet before it). What the bench gives without a square (`at`) is a **supply**: a
   template, made once in a world of its own (a bench of it alone, never stepped), and **no part of the room's
   world**: no cell, no edge, no step. A supply never runs out. **Taking one out** (`take`) grafts a copy into the
@@ -5164,7 +5202,7 @@ input to them, and a session script is a list of them.
 | `probe` | `viewer`, `on`, `at` | (Stage 42) fixes a viewer's probe: `on` an item or a part (its id; the viewer itself too: it reads its own screen, a frame late), at `at` [u, v] of it in its own frame (0 to 1 across and down its rectangle upright; 0.5, 0.5 without); with `at` alone, on the room at that point (in squares from the bench's top-left corner); with neither, back in its holder. Refused for a viewer off the bench, or on what is in the trash or is not there. It goes back to its holder when what it is on leaves the lab (a part scrapped, the trash emptied) or the viewer leaves the bench. Saved; not digested: it acts on nothing in the world |
 | `frame` | `item`, `room` or `home` | (Stage 48) fixes a thermal camera's frame on the room, its top-left at `room` [x, y] in squares from the bench's top-left corner; or sends it `home`, over the camera's own screen. Refused for a camera off the bench. Saved; not digested |
 | `thermal` | `item`, any of `palette`, `emissivity`, `reflected_c` (a number, or "room"), `markers`, `range` ("auto", "lock"), `level_c`, `span_c`, `gain` ("auto", "high", "low") | (Stage 48) a thermal camera's settings, each checked first (a refused command changes none of them). Saved; not digested |
-| `attach` | `item`, `to` | puts a balloon or a condenser on a vessel's mouth (from the bench or straight from the cabinet): a gas connection, and the mouth closed to the room |
+| `attach` | `item`, `to` | puts a balloon or a condenser on a vessel's mouth (from the bench or straight from the cabinet): a gas connection, and the mouth closed to the room; (Stage 437) a piece of glassware wider than the mouth rests on it (Places) |
 | `detach` | `item` | takes it off and sets it down beside the vessel: the vessel's mouth open to the room again; a balloon is then sealed |
 | `under` | `item`, `of` | stands a vessel under another's outlet: a drain (§6). The drain comes off when either vessel is placed elsewhere, moved apart from the other, stowed or handed in (at a step boundary); moved together, they stay joined |
 | `undrain` | `of` | takes away what a vessel's outlet runs into (Stage 34): the drain comes off, both vessels stay where they are |
@@ -7399,7 +7437,7 @@ lets no water out, a pump with no losses, glass that never bursts.
 
 - (Stage 362, `docs/TDD_362_MODEL_KNOBS.md`; T-KNOB-2, R-KNOB-1) **Model knobs**: what a state *means*, not a rate.
   Three, the ideal solution (`kind` "model", group "model", code S), and (Stage 370, `docs/TDD_370_IDEAL_VOLUMES.md`)
-  the ideal volumes (code V, group "model" too; Stage 413, `docs/TDD_413_INCOMPRESSIBLE.md`: V2):
+  the ideal volumes (code V, group "model" too; Stage 413, `docs/TDD_413_INCOMPRESSIBLE.md`: V2; Stage 427, `docs/TDD_427_VOLUMES_THAT_MIX.md`: V4):
 
   | Id | Code | Off |
   |---|---|---|
@@ -7408,6 +7446,7 @@ lets no water out, a pump with no losses, glass that never bursts.
   | `activity.born` | S3 | salts in a solvent of other liquids as in water: no Born term at the mixture's dielectric constant (§10, Salts in mixed solvents) |
   | `volume.expansion` | V1 | every liquid at its 25 C volume at every temperature (§10, Ideal volumes): no warm layer over a cold one, no overflow on warming; a mercury thermometer's thread at its 25 C mark (its glass's own growth aside: it reads about 26 C in ice water, 23 C in hot). No liquid is exempt, mercury included (the user, 2026-12-09) |
   | `volume.compressibility` | V2 | (Stage 413) incompressible liquids, of constant density: each a thousandth of its compressibility (a sealed vessel full of liquid, a tube's slug, a thermometer's bulb a thousand times stiffer, still with a pressure), and V1's densities with it: a liquid that hardly gives but expands has no stable state sealed (§10, Ideal volumes) |
+  | `volume.mixing` | V4 | (Stage 427) volumes that add: every liquid and dissolved species at its own molar volume at every strength (an ion's at infinite dilution), no Redlich-Kister excess and no Pitzer volume terms (§10, Volumes that mix): 50 mL of ethanol and 50 of water make 100 |
   | `surface.capillarity` | V3 | no pull at a liquid's end along glass: no capillary rise, no depression of mercury, a meniscus square to the glass |
   | `kinetics.instant` | K1 | (Stage 386; `kind` "process", acting on the world: the whole bench's, as a model knob is, in the kinetics' group) every crystallization and dissolution instant (the surface law with its solid dissolving at transport's pace or nucleating: 20 salts', ice's and copper oxide's from its hydroxide), a fast equilibrium (§7, Instant and inert reactions) |
 
@@ -7431,8 +7470,8 @@ lets no water out, a pump with no losses, glass that never bursts.
   Switch the knob back to undo it"): the person decides whether to take the model's break with their vessel. Switched
   back, its temperature is what it was. A load or an open is never warned of: what was made under a model is read by
   it. (The user's rule, 2026-12-09: warn, and let the player decide, rather than refuse.) A thermometer's mercury fill
-  and its marks are facts of its making, the opened tables'. The preset "ideal volumes" holds V1, V2 and V3, and
-  "textbook ideal" holds them too. (Stage 413) V2 off is constant density: each liquid a thousandth of its
+  and its marks are facts of its making, the opened tables'. The preset "ideal volumes" holds V1, V2, V3 and (Stage 427) V4,
+  and "textbook ideal" holds them too. (Stage 413) V2 off is constant density: each liquid a thousandth of its
   compressibility, and V1's densities with it (§10, Ideal volumes); its `when` "warns", as V1's.
 - (Stage 386, `docs/TDD_386_INSTANT_REACTIONS.md`) **A reaction's own law**, over K1 and its table's: a bench's
   `"laws": {"<reaction id>": "rated" | "instant" | "inert"}` and the command `law {reaction, law}` (journalled; "table"
@@ -8032,6 +8071,7 @@ Full-model additions (§6): mechanical equilibrium at rest, booked work equals `
 | Steam over a mouth (Stage 369): what the mouth sends out rises in one Heskestad plume with all the heat that rises over it (the heater's gas past the vessel, fully mixed in at once; water's buoyancy at its measured β), a fire plume's spread, wider than a steam plume's; it mixes with the room's air on a straight line, condensing at equilibrium where that passes saturation, one droplet on each of the room's nuclei (one count, 6.4e9 a cubic metre), scattering the room's light once, white; its puffs a fluctuation of 0.4 about the mean in three harmonics; the long-wave sees none of it. The plume over a mouth at the source's conditions now, not as it left the mouth some seconds before. Below a boil an open vessel's vapour leaves by diffusion alone (Stage 111's choice), so its steam is far thinner than a real one's | A pure steam plume's cloud some 0.63 of its measured length; over a burning burner none, where a real beaker shows wisps at its rim before the burner's gas mixes in; a burner shut clears its hot gas at once; a hot but not boiling vessel shows no steam where a real one shows faint wisps; steam drawn white over a dark ground and faint over a light one, without the bright rim real backlit steam has |
 | Iodine (Stage 382): its crystals and its vapour ideal, each with a constant heat capacity (NIST-JANAF's at 25 C); the crystals equal spheres giving their vapour as it diffuses from each through still air (Maxwell's law), their surface's own step with a sticking coefficient of one; the cell's gas one mixture, as rich at the crystals as at the mouth; no liquid iodine and no iodine in water | Its vapour pressure within 0.5 % of JANAF's from 25 to 77 C and 3 % of the triple point's 12.07 kPa; real crystals, flat and clumped, a share slower or faster than spheres of their mass, and stirred or warm air faster than still; crystals heated past 113.6 C stay crystals; crystals in water neither dissolve (0.33 g/L) nor give the water a colour |
 | A vapour on a cold wall (Stage 425): each ring of a vessel's wall that faces a gas takes the gas's vapour down its fraction from its saturation at the ring's temperature, at the mass-transfer coefficient Chilton and Colburn's analogy gives from the ring's own heat coefficient (Lienhard eq. 11.73); bare glass takes the first molecule (no barrier to nucleating); a deposit adds nothing to the wall's resistance to heat; the vapour's own weight drives no flow at the wall; iodine's alone (every other vapour, water's dew too, with a later stage) | The analogy at natural convection within some 30 % for iodine in air (a Lewis number of 2.7, not near one); a real deposit starts at a small supersaturation, so a wall barely under the gas's saturation takes a little too soon; water's dew on an ice-cold flask is not made |
+| A vessel resting on another's mouth (Stage 437): it sinks till its outside meets the mouth and stays there, its weight and the gas's pressure under it never lifting or tipping it; the rim it rests on passes no heat between the two glasses (they meet along a line); the gap round the rim one width all round (0.2 mm, design), its buoyant exchange that of a round hole of its area; its outside under the rim faces the gas there as a cold or warm disc facing down over the mouth's width | A real flask rocks on a rim and leaves a gap that varies from a contact to half a millimetre, so what leaves the mouth may be some times more or less; a slit's buoyant exchange is smaller than a hole's of its area, so a little too much escapes; the rim's contact passes a few milliwatts a kelvin, nothing beside the faces' convection |
 | A gas's colour (Stage 382): a vessel's headspace drawn uniform, the cell's gas at its mean; what a mouth sends out a tracer on Stage 369's plume, its rise counting the mouth's buoyant exchange whole; a heavy gas's tint weighed by the square of the plume's net buoyancy over its gross, and none drawn where the plume would sink; a vapour cooled on its mixing line stays a vapour | An open beaker's headspace drawn as dark at its mouth as over its crystals; a plume that barely rises shown fainter than its mouth's gas, and one that sinks not at all, where real iodine vapour pours down a vessel's side; no smoke of fine crystals where the plume cools past saturation |
 | Bubbles are drawn as a texture on their haze (Stage 233): each a soft disc at its true size, born on a lattice of lanes and birth times fixed in the vessel, through its volume (more seen through its middle than at its sides), rising at the model's speed and shrinking as it says, as many as it counts on average; the picture's phase the lab's clock, wrapped at 64 s | A real bubble is a sphere that refracts and glints (here a disc of haze, white where it is dense; TDD_159's glints still Open); real bubbles come from nucleation sites fixed in the floor and wobble as they rise (here hashed places on lanes, rising straight); two vessels boiling alike show the same bubbles at the same places, and the pattern repeats every 64 s; a bubble slower than some 2 cm/s is drawn from fewer birth times than reach it (none of the model's are); a vessel's own bubbles are drawn where the pixel looks into it, not magnified by its curved wall; seen through another vessel that bends the light, they are placed by where its beams meet them, not by every ray (up to half of what an eye tells apart); instruments read the mean haze, not the bubbles in front of them at a moment (docs/TDD_233_BUBBLE_TEXTURE.md) |
 | The long-wave range (Stage 46): the room one temperature, its wall, cube and room in front a black body; fused silica for the lab's glass; grey emissivities; a flame a grey gas and its soot, calibrated; the sensor's response flat over 8–14 µm | A camera sees no hot thing in a glass's reflection; borosilicate's weaker Reststrahlen band reads a few per cent more emissive than silica's 0.79; a real flame's CO₂ and H₂O bands are lines, not grey |
@@ -8058,7 +8098,7 @@ Full-model additions (§6): mechanical equilibrium at rest, booked work equals `
 | Copper hydroxide turns to oxide at the dry solid's rate, in water too (Stage 44) | In a strong base the real one dissolves as Cu(OH)₄²⁻ and comes back as the oxide in minutes; here a boiled suspension takes half an hour, as in water |
 | A solution's pH only to 6 mol/kg of acid or base left over (Stage 44) | Beyond the activity model's fits a boiled-down base reads no pH, where a real one reads about 15 |
 | Sodium hydroxide and sodium sulfate exist only in solution, and take no room (Stage 43) | No solid NaOH to dissolve, no salt crystallising from a boiled-down solution: it stays dissolved at any strength; their volumes are left out (NaOH's is near zero) |
-| A dissolved species takes a constant volume, its apparent molar volume from densities at 20 °C (low confidence) | The acid's 35.7 cm³/mol is 1.8 mL in 50 mL of its solution; the true apparent volumes vary by a few cm³/mol over the range |
+| (Stage 427) Volumes that mix at 25 °C: the volume of mixing (the liquids' Redlich–Kister excess, the electrolyte's Pitzer volume terms) taken at 25 °C and grown with each liquid group's own expansion, given to pressure as its group's liquid; a mixture of three or more liquids as the sum of its pairs at the mixture's mole fractions; no volume for the mixing of like ions (θ, ψ, Eθ's) nor for a neutral solute's concentration; a pair of ions without Krumgalz's terms (the acid's H⁺ with sulfate and bisulfate, chlorides of copper, nickel, iron, zinc) has Debye and Hückel's term alone; the hydroxide's volume keeps NaOH's at nought and the bisulfate's is its stand-in 35.7; the complexes' volumes are their parts' (a hydrolysis's ΔV nought); what crosses between vessels is added at its own volume until its cell's next state | Krumgalz's sets reproduce measured densities within 1e-4 to 6e-4 g/mL to each salt's saturation; ethanol–water's fit within 1.5e-4 g/mL at 25 °C, its excess at 80 °C about a tenth larger than 25 °C's (so a hot mixture's volume is off by about 0.3 mL in 100); sulfuric acid at 1 mol/kg takes about 30 cm³/mol where it is about 35 (0.5 % of its volume); NaOH's own V° is about −5 cm³/mol |
 | The hydrates lose their water in three first-order steps | Each step's activation energy is Cheng's (n-th order fits, abstract only), its prefactor put where the fastest rate falls at Yu's thermogravimetric peak (90, 120 and 256 °C at 10 °C/min); the two sources' own prefactors agree within a factor of 1.3 to 5 |
 | Ice (Stage 71): its growth into a supercooled liquid a mush of 100 µm grains, not dendrites; a floating solid drawn as a sediment on the floor and counted whole in its vessel; no sublimation; no hydrohalite; (Stage 341) Pitzer's parameters below 0 °C as their fit over 0 to 100 °C extends | A tube's recalescence takes seconds where a dendrite's takes less; a brim-full glass with ice spills 9 % of the ice's volume more than it would; ice and salt meet at −26 °C, not −21.1 (with no hydrohalite, the anhydrous salt's own eutectic, near 6 mol/kg); sodium chloride's freezing points 1 % off to 2 mol/kg, 1.4 % at 4 (Stage 341; 3 % and 9 % before) |
 | Particles of a solid are equal spheres, counted per cell | No size distribution; crystals do not move with a liquid that is poured off. Stage 66: a seed's fragments share its mass at once (a 2 mm seed and its first thousand 6 µm fragments are a thousand crystals of 0.2 mm), so a bred crop's area is overstated at first and the seed itself is not seen apart; the calibrated breeding rate takes it in |

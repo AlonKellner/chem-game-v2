@@ -118,7 +118,7 @@ TEST_CASE("measured: triiodide's balance is Palmer, Ramette and Mesmer's, iodine
 	CHECK(log_k(shipped(reaction::persulfate_iodide)) > 30.0);
 }
 
-TEST_CASE("measured: the new rows are NBS's, the ions' heat capacities and volumes OBIGT's on the model's footing (Stage 91)") {
+TEST_CASE("measured: the new rows are NBS's, the ions' heat capacities and volumes OBIGT's on the model's footing (Stage 91; Stage 427: volumes conventional)") {
 	using namespace builtin;
 	const SpeciesTable &t = builtin_species();
 	struct Row {
@@ -127,7 +127,7 @@ TEST_CASE("measured: the new rows are NBS's, the ions' heat capacities and volum
 		int z;
 	};
 	// NBS 1982 pp. 2-52, 2-57, 2-191; OBIGT (CHNOSZ inorganic_aq.csv: Shock and Helgeson 1988; Shock, Sassani, Willis and
-	// Sverjensky 1997), Cp in cal x 4.184; the footing Cp - 216.35 z, V - 16.74 z
+	// Sverjensky 1997), Cp in cal x 4.184; the footing Cp - 216.35 z; V conventional (H+ nought), the model's since Stage 427
 	for (const Row &r : { Row{ thiosulfate_ion, -648.5, 67.0, -57.3 * 4.184, 28.5, -2 }, Row{ tetrathionate_ion, -1224.2, 257.3, -26.4 * 4.184, 56.5, -2 },
 				 Row{ persulfate_ion, -1344.7, 244.3, -25.0 * 4.184, 79.0, -2 }, Row{ permanganate_ion, -541.4, 191.2, -1.8 * 4.184, 42.0, -1 },
 				 Row{ manganese_ion, -220.75, -73.6, -4.1 * 4.184, -17.1, 2 } }) {
@@ -135,7 +135,7 @@ TEST_CASE("measured: the new rows are NBS's, the ions' heat capacities and volum
 		CHECK(d.hf == doctest::Approx(r.hf_kj * 1e3).epsilon(1e-12));
 		CHECK(d.s0 == doctest::Approx(r.s0).epsilon(1e-12));
 		CHECK(d.cp == doctest::Approx(r.cp_conventional - 216.35 * r.z).epsilon(1e-9));
-		CHECK(d.molar_volume == doctest::Approx((r.v_conventional - 16.74 * r.z) * 1e-6).epsilon(1e-9));
+		CHECK(d.molar_volume == doctest::Approx(r.v_conventional * 1e-6).epsilon(1e-9));
 	}
 	// p. 2-52: I2(ao) 22.6 kJ, S 137.2; I3-(ao) -51.5, its S 239.3 calibrated to 239.52 (Palmer's K, above)
 	CHECK(t.species(iodine_aq).hf == doctest::Approx(22.6e3).epsilon(1e-12));

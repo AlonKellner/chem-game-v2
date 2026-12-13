@@ -155,13 +155,19 @@ TEST_CASE("spectro lab: its cell holder warms the cuvette in its well to a set t
 	auto loaded = lab::Lab::load(l->save(), why);
 	REQUIRE_MESSAGE(loaded != nullptr, why);
 	CHECK(loaded->digest() == l->digest());
-	must(*l, R"({"do": "wait", "seconds": 240})");
-	must(*loaded, R"({"do": "wait", "seconds": 240})");
+	// (Stage 427) four minutes read every half minute: the heater's reading swings some 0.3 K about its mean, a step
+	// behind; its mean under the set point (its loss to the room against its gain), each reading within a kelvin
+	double sum = 0.0, held = 0.0;
+	for (int k = 0; k < 8; ++k) {
+		must(*l, R"({"do": "wait", "seconds": 30})");
+		must(*loaded, R"({"do": "wait", "seconds": 30})");
+		held = item(*l, "c1").celsius;
+		sum += held;
+		CHECK(held == doctest::Approx(50.0).epsilon(0.02));
+	}
 	CHECK(loaded->digest() == l->digest());
-	const double held = item(*l, "c1").celsius;
-	MESSAGE("held at " << held << " C");
-	CHECK(held == doctest::Approx(50.0).epsilon(0.02)); // within a kelvin of it: its loss to the room against its gain
-	CHECK(held < 50.0);
+	MESSAGE("held at " << sum / 8.0 << " C on the mean, " << held << " C last");
+	CHECK(sum / 8.0 < 50.0);
 	// lifted out, it cools; off, the holder takes its edge away
 	must(*l, R"({"do": "remove", "spectrophotometer": "spec"})");
 	must(*l, R"({"do": "wait", "seconds": 120})");

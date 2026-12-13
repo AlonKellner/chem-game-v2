@@ -1,10 +1,10 @@
 {
 	"calls:beam_fan": 1,
 	"calls:beam_means": 2,
-	"calls:beam_read": 4,
+	"calls:beam_read": 3,
 	"calls:beam_trace": 4,
 	"calls:body_does": 2,
-	"calls:bubbles_at": 5,
+	"calls:bubbles_at": 4,
 	"calls:inside_medium": 9,
 	"calls:layer_at": 6,
 	"calls:liquid_at": 2,
@@ -12,7 +12,7 @@
 	"calls:path_along": 1,
 	"calls:path_of": 3,
 	"calls:ray_met": 5,
-	"calls:shade_layer": 4,
+	"calls:shade_layer": 1,
 	"calls:slot_does": 2,
 	"calls:step_pixel": 0,
 	"calls:stream_meet": 1,
@@ -23,10 +23,10 @@
 	"calls:tube_along": 2,
 	"calls:wall_at": 5,
 	"calls:wall_mean": 2,
-	"code_lines": 8144,
+	"code_lines": 8188,
 	"functions": 355,
 	"thread_globals": 61,
-	"written_out:corner_step": 28696,
-	"written_out:relay_step": 39986,
-	"written_out:step_pixel": 461093
+	"written_out:corner_step": 28264,
+	"written_out:relay_step": 35516,
+	"written_out:step_pixel": 233069
 }
