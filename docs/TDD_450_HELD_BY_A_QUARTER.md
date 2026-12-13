@@ -64,7 +64,11 @@ Alum's pace (`chem_tool pace alum -v --part 2`, its step 19):
 | Before | 39 | about 100 (36x) |
 | After | 17 | about 245 (88x) |
 
-PACE
+The pace record (`data/pace.json`, made again by `make records`): alum's samples at 100x's cap take 12,338 steps
+where they took 14,857 (its four parts' 7,619, 1,397, 2,782 and 3,059; now 7,591, 1,419, 973 and 2,355). The parts
+begin at other points now (their points are placed by the CPU's time), so a part's own steps compare loosely: the
+third, which holds the drying, went 2,782 to 973, its most in a sample 39 to 21. At the 10x cap the steps are as they
+were (26,920; 26,863): there a step is a sixth of a second at most, under where the film is used up.
 
 ## 4. Tests
 
@@ -84,9 +88,9 @@ an hour of the experiment's own drying.
 |---|---|---|
 | P1 | The trace: the held rule's sawtooth, the crucible's take a second | done |
 | P2 | The quarter bound; every golden record on the runners | done |
-| P3 | Records: alum's and precipitate's (within resolution), alum's pace | RECORDS |
-| P4 | Docs: GAME_SPEC §3, CHANGELOG, ARCHITECTURE | |
-| P5 | The user's look and sign-off | |
+| P3 | Records: alum's and precipitate's (within resolution), alum's pace | done |
+| P4 | Docs: GAME_SPEC §3, CHANGELOG, ARCHITECTURE | done |
+| P5 | The user's look and sign-off | waiting |
 
 ## 6. Open
 
