@@ -198,6 +198,8 @@ bool CondReader::cond(const json &j, Cond &c) {
 			ok = flag(v, "capped", c.capped);
 		} else if (key == "pumping") {
 			ok = flag(v, "pumping", c.pumping);
+		} else if (key == "walls") { // (Stage 441)
+			ok = flag(v, "walls", c.walls);
 		} else if (key == "caught_up") { // (Stage 111)
 			ok = flag(v, "caught_up", c.caught_up);
 		} else if (key == "lead") { // (Stage 140) a lead joins two terminals
@@ -353,6 +355,9 @@ bool CondReader::cond(const json &j, Cond &c) {
 	}
 	if (!c.species.empty() && !c.above_g && !c.below_g && !c.purity_above) {
 		return fail("a condition names \"" + c.species + "\" but no \"above_g\", \"below_g\" or \"purity_above\"");
+	}
+	if (c.walls && !c.above_g && !c.below_g) {
+		return fail("a condition's \"walls\" counts an amount: it wants \"above_g\" or \"below_g\""); // (Stage 441)
 	}
 	if ((c.above_g || c.below_g || c.purity_above) && c.species.empty()) {
 		return fail("a condition on an amount names no \"species\"");

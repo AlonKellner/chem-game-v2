@@ -133,6 +133,14 @@ double grams(const ItemView &v, const std::string &species) {
 	return g;
 }
 
+double grams_on_walls(const ItemView &v, const std::string &species) {
+	double g = 0.0;
+	for (const SubstanceView &s : v.contents) {
+		g += s.species == species && s.wall ? s.g : 0.0;
+	}
+	return g;
+}
+
 const SubstanceView *substance(const ItemView &v, const std::string &species) {
 	for (const SubstanceView &s : v.contents) {
 		if (s.species == species && !s.wall) { // (Stage 441)
@@ -1057,7 +1065,7 @@ bool holds(const Cond &c, const CondContext &x) {
 		return false;
 	}
 	if (!c.species.empty()) {
-		const double g = grams(v, c.species);
+		const double g = grams(v, c.species) + (c.walls.value_or(false) ? grams_on_walls(v, c.species) : 0.0);
 		if ((c.above_g && !(g > *c.above_g)) || (c.below_g && !(g < *c.below_g)) || (c.purity_above && !(purity(v, c.species) > *c.purity_above))) {
 			return false;
 		}
@@ -1114,7 +1122,7 @@ std::string now_of(const Cond &c, const CondContext &x) {
 				return fmt("%.3f%%", 100.0 * purity(*v, c.species));
 			}
 			if (!c.species.empty() && (c.above_g || c.below_g)) {
-				return fmt("%.3f g", grams(*v, c.species));
+				return fmt("%.3f g", grams(*v, c.species) + (c.walls.value_or(false) ? grams_on_walls(*v, c.species) : 0.0));
 			}
 			if (c.above_c || c.below_c) {
 				return fmt("%.1f C", v->celsius);

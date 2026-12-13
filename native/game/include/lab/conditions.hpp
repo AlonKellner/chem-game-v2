@@ -66,6 +66,8 @@ bool meets(const Comparison &c, double now, std::optional<double> before);
 // 63: copper sulfate, sulfuric acid, sodium hydroxide, sodium sulfate, nickel sulfate, held as their ions) measures
 // as many of it as the item's dissolved matter could make, element by element.
 double grams(const ItemView &v, const std::string &species);
+// (Stage 441) what its walls hold of a species, g (its dew, its crystals: none of it in grams')
+double grams_on_walls(const ItemView &v, const std::string &species);
 // the moles of a species in what an item (or a layer of it) holds, a retired formula unit's as above
 // (Stage 148: `table`, the one its item names, ItemView::table; none: the built-in one)
 double mol_of(const std::vector<SubstanceView> &contents, const std::string &species, const chem::SpeciesTable *table = nullptr);
@@ -126,6 +128,9 @@ struct Cond {
 	std::optional<bool> caught_up; // (Stage 111) a vessel's thermometer has caught up with it: within 0.05 K
 	std::optional<double> valve_at_least, valve_at_most, above_c, below_c, liquid_above_ml, liquid_below_ml, above_g, below_g, purity_above, speed_at_least;
 	std::string species;
+	// (Stage 441) above_g and below_g count what its walls hold too (dew, crystals): a vessel dry to its glass; else its
+	// contents alone (what its walls hold cannot be poured out or boiled down)
+	std::optional<bool> walls;
 	std::optional<std::vector<std::string>> holds_only; // (Stage 63: with water listed, its own ions, H+ and OH-, are water's)
 	// any quantity of the item, compared: {"quantity": {"what", "measure"}, "compare", "value" | "values"}
 	std::optional<Quantity> quantity;

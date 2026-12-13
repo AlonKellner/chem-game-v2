@@ -4026,6 +4026,10 @@
           "description": "the species of above_g, below_g, purity_above",
           "type": "string"
         },
+        "walls": {
+          "description": "(Stage 441) above_g and below_g count what its walls hold too (dew, crystals): dry to its glass",
+          "type": "boolean"
+        },
         "holds_only": {
           "description": "(Stage 63) it holds only these species",
           "type": "array",

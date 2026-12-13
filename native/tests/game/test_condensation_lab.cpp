@@ -185,7 +185,7 @@ TEST_CASE("condensation: a beaker of hot water: its steam condenses on its own c
 // (Stage 441, found by the demo's golden run: its monitor closed the valve "below 12 g of water" counting the flask's
 // walls' 2 g of dew, so it boiled 2 g further and its crystals overheated) a vessel's water as a tutorial, a monitor or
 // a readout reads it is its contents', not what its walls hold
-TEST_CASE("condensation: a vessel's water as its checks and monitors read it is its contents', not its walls' dew (Stage 441)") {
+TEST_CASE("condensation: a vessel's water as its checks and monitors read it is its contents', not its walls' dew; with \"walls\", its walls' too (Stage 441)") {
 	auto l = open(bench(R"({"water": {"g": 100}})", 90.0));
 	ok(*l, R"({"do": "wait", "seconds": 120})");
 	const lab::LabView view = l->view();
@@ -202,6 +202,9 @@ TEST_CASE("condensation: a vessel's water as its checks and monitors read it is 
 	const lab::SubstanceView *row = lab::substance(*b, "water");
 	REQUIRE(row != nullptr);
 	CHECK(!row->wall);
+	// and with "walls": a vessel dry to its glass (a crucible dried for weighing: the gravimetric experiment's "dry")
+	CHECK(lab::grams_on_walls(*b, "water") == doctest::Approx(on(*b, "water", 0) * WATER_G).epsilon(1e-4)); // (the table's 18.015 g/mol)
+	CHECK(lab::grams_on_walls(*b, "water") > 0.0);
 }
 
 TEST_CASE("condensation: a beaker of ice at -15 C takes frost, not dew, on its outside (Stage 441)") {
