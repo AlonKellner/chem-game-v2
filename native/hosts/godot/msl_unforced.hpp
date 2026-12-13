@@ -4,8 +4,8 @@
 // Godot's Metal driver turns a pass's SPIR-V into the Metal Shading Language with SPIRV-Cross, which writes every
 // function `static inline __attribute__((always_inline))`: Metal's front end then writes out every call where it is
 // made before its back end makes the GPU's code, most of a pass's cold compile (BEAMS_GROUPS: 16.8 s of 24.6). Without
-// the attribute the front end leaves the choice to the back end, which inlines as before (its own seconds the same):
-// the whole 117 → 54 s summed over the passes, measured with Metal's own compiler.
+// the attribute on its large functions (KEEP_LINES) the front end leaves them to the back end: the passes' cold compile
+// 76 → 22 s on the clock (TDD 446 §3).
 //
 // SPIRV-Cross reads no option for it and ignores SPIR-V's DontInline, so the host rewrites the source where Godot keeps
 // it: the bytes RenderingDevice::shader_compile_binary_from_spirv returns (a RenderingShaderContainer in Metal's format,
@@ -74,17 +74,29 @@ inline std::optional<Found> locate(const uint8_t *bytes, size_t size) {
 	return std::nullopt;
 }
 
-// The source with every forced inlining left to the compiler; how many were
-inline std::string unforced(std::string_view source, int *count = nullptr) {
+// A function's body (from its line "{" to its line "}", SPIRV-Cross's layout) of at most this many lines keeps its forced
+// inlining: the screen's pass with every function left to the back end ran 5 to 14 % slower on the GPU (TDD 446 §3),
+// and small functions cost the front end little written out (the passes' compile as with none kept)
+inline constexpr int KEEP_LINES = 80;
+
+// The source with the forced inlining of every function longer than keep_lines left to the compiler; how many were
+inline std::string unforced(std::string_view source, int *count = nullptr, int keep_lines = KEEP_LINES) {
 	std::string out;
 	out.reserve(source.size());
 	int n = 0;
 	size_t from = 0;
 	for (size_t at = source.find(FORCED); at != std::string_view::npos; at = source.find(FORCED, from)) {
+		// the body's lines: "\n{\n" after the signature to the next "\n}\n"
+		const size_t open = source.find("\n{\n", at), close = open == std::string_view::npos ? open : source.find("\n}\n", open + 2);
+		int lines = 0;
+		if (close != std::string_view::npos)
+			for (size_t i = open + 3; i < close; ++i) lines += source[i] == '\n' ? 1 : 0;
+		// (a body not laid out so keeps it too, as SPIRV-Cross wrote it; keep_lines 0: none kept)
+		const bool keep = keep_lines > 0 && (close == std::string_view::npos || lines + 1 <= keep_lines);
 		out.append(source.substr(from, at - from));
-		out.append(FREE);
+		out.append(keep ? FORCED : FREE);
 		from = at + FORCED.size();
-		++n;
+		n += keep ? 0 : 1;
 	}
 	out.append(source.substr(from));
 	if (count != nullptr) *count = n;

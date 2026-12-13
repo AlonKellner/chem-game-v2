@@ -51,12 +51,25 @@ TEST_CASE("a Metal container's compute stage is found, its source unforced and t
 	CHECK(found->hash[0] == 0xA0);
 
 	int count = -1;
-	const std::string source = msl_unforced::unforced(SOURCE, &count);
+	CHECK(msl_unforced::unforced(SOURCE, &count) == SOURCE); // small functions keep their forced inlining
+	CHECK(count == 0);
+	const std::string source = msl_unforced::unforced(SOURCE, &count, 0);
 	CHECK(count == 2);
 	CHECK(source.find("always_inline") == std::string::npos);
 	CHECK(source == "#include <metal_stdlib>\nstatic inline\nfloat f(float x) { return x; }\nstatic inline\nfloat g(float x) { return f(x) * 2.0; }\nkernel void main0() {}\n");
-	CHECK(msl_unforced::unforced(source, &count) == source);
+	CHECK(msl_unforced::unforced(source, &count, 0) == source);
 	CHECK(count == 0);
+	// a function's body by its lines: g's three, f's one
+	const std::string longer = "static inline __attribute__((always_inline))\nfloat f(float x)\n{\n    return x;\n}\n\n"
+			"static inline __attribute__((always_inline))\nfloat g(float x)\n{\n    float y = f(x);\n    y *= 2.0;\n    return y;\n}\n\n"
+			"kernel void main0()\n{\n}\n";
+	CHECK(msl_unforced::unforced(longer, &count, 2) == "static inline __attribute__((always_inline))\nfloat f(float x)\n{\n    return x;\n}\n\n"
+			"static inline\nfloat g(float x)\n{\n    float y = f(x);\n    y *= 2.0;\n    return y;\n}\n\nkernel void main0()\n{\n}\n");
+	CHECK(count == 1);
+	CHECK(msl_unforced::unforced(longer, &count, 3) == longer);
+	CHECK(count == 0);
+	CHECK(msl_unforced::unforced(longer, &count, 0).find("always_inline") == std::string::npos);
+	CHECK(count == 2);
 
 	uint8_t sha[32];
 	for (int i = 0; i < 32; ++i) sha[i] = static_cast<uint8_t>(i);
