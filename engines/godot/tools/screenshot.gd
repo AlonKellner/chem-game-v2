@@ -41,10 +41,11 @@ func _watch(done: Callable, what: String, most: int = 2000) -> bool:
 	push_error("screenshot.gd: gave up waiting for " + what); return false
 
 func _shoot(dir: String, name: String) -> void:
-	# the game is paused: the optical pass settles (each pixel's history), in a bounded number of frames (Stage 37:
-	# 40 counted pixels not yet settled under the rays' budget)
-	for i in 240:
+	# the game is paused: the optical pass settles (each pixel's history), until its frames ask for nothing more (Stage
+	# 442; 240 frames before, Stage 37), in a bounded number of frames
+	for i in 480:
 		await process_frame
+		if _lab.optics_settled(): break
 	if DisplayServer.get_name() == "headless": return # it paints nothing
 	var image := _view.get_texture().get_image()
 	image.save_png(dir.path_join(name + ".png"))
@@ -56,13 +57,12 @@ func _shoot(dir: String, name: String) -> void:
 	alone.convert(Image.FORMAT_RGBA8)
 	var parity := _lab.optics_parity(alone.get_data())
 	_lab.set_flat_visible(true)
-	if parity.size() != 5 or parity[0] == 0 or parity[2] > 0:
+	if parity.size() != 5 or parity[0] == 0: # (Stage 442) the pixels visibly off: held to their record by tools/o4_record.py
 		_failed = true
-		push_error("screenshot.gd: O4: the GPU's settled picture is visibly not what it should be at " + name)
+		push_error("screenshot.gd: O4: no comparison of the GPU's settled picture with the truth at " + name)
 	if parity.size() == 5:
 		print("O4 %s: %d pixels in bodies, the largest difference %d on the eye metric (at %d, %d), %d visible" % [name, parity[0], parity[1], parity[3], parity[4], parity[2]])
-		if parity[2] > 0:
-			alone.save_png(dir.path_join(name + "_optics_alone.png"))
+		if parity[2] > 0: alone.save_png(dir.path_join(name + "_optics_alone.png"))
 
 func _infrared(dir: String, name: String) -> void: # the moment as an 8-14 um camera sees it (Stage 46), held to O4
 	for what in ["debug", "debug:infrared"]: _click(what)

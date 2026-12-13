@@ -23,6 +23,102 @@
   - Records: the pressure session's stoppered flask cools to 70 C in 779 s (1306 s): its steam condenses on its
     walls. The demo's flask keeps 0.7 g more water; its distillate is 0.5 g more.
 
+## 0.448.0 (2026-12-13, Stage 448; sessions told without a message: stage claims, land news, a GPU hold)
+
+- `docs/TDD_448_SESSIONS_TOLD.md` (T-DEV). The lab is as it was: every digest, record and session.
+  - **Stage numbers are claimed from one file** that every worktree shares (`make claim TOPIC=`, `make claims`;
+    `tools/peers.py`). A number is free where no claim, branch, worktree, main's history or TDD holds it.
+  - **Each land is written down by the train**: its stages, main's commit, and what a branch must do once it merges
+    main. Every make in a worktree prints the lands since its last make, once each (`make news`: the last day's).
+  - **A study of many GPU runs holds the GPU once** (`make gpu-study RUN=`, `slots.py gpu --most S --quiet S`): the
+    GPU runs it makes pass straight through. A hold has a hard limit (two hours by default; `slots.py renew` moves
+    it) and an optional quiet start, headless Godots counted. `slots.py holder` says who holds the GPU in one line;
+    `slots.py foreign` whether a Godot outside the hold runs.
+
+## 0.447.0 (2026-12-13, Stage 447; a branch whose own gate failed boards no train)
+
+- `docs/TDD_447_RED_BOARDS_NOT.md` (T-DEV). The lab is as it was. The last four trains that failed (Stages 411, 382,
+  426, 427, 2026-12-12) each carried a branch whose own CI gate had failed before it was queued. Each found the same
+  failure again at a train's cost (some 105 runner-minutes, the trains stacked on it, the branch out of the queue).
+  - **`make land`** reads the branch's own gate (its tip's, or one below it through documents alone). Failed, it names
+    the failures and queues nothing (`LAND_RED=1`: queued all the same).
+  - **The conductor** holds a branch while its gate runs (45 minutes at most), and takes one whose gate fails out of
+    the queue.
+  - **Main's known failures** are not the branch's.
+  - **The KPI** says why a branch was out of the queue: a failure the conductor found, or its own gate. Before, it
+    counted them "by hand": Stage 404's 35.7 h of 41.
+  - **The commit gate** reads a gate under way as running before its verdict's job is made.
+
+## 0.446.1 (2026-12-13, Stage 445; a tube's slug's end drawn to a 16th of a pixel)
+
+- `docs/TDD_445_SLUG_GRAIN.md` (GAME_SPEC §12.3; R-GPU-5, T-GPU-4). The lab is as it was: every digest, record and
+  session. What changes is where a tube's liquid's end is drawn.
+  - **A tube's slug's end is drawn to a 16th of a pixel along its path**, not a 64th (Stage 96). A thermometer's
+    column creeping in its bath crossed a 64th every other frame; each time, the beams of its bath's pixels whose rays
+    pass the column's end were traced again, their histories halved before they settled, and their corrections
+    asked again at every frame: the most of thermometer's waiting work. On the CPU, thermometer's waiting a sampled
+    frame: corrections 1,088 → 393, beams traced again 22.2 → 7.6, histories started again 13.7 → 1.0. Its pictures
+    moved where those histories did, and are nearer the truth (the acting mark: 2 visible pixels before, none now).
+
+## 0.446.0 (2026-12-13, Stage 446; the optical pass's Metal source without forced inlining)
+
+- `docs/TDD_446_UNFORCED_INLINE.md` (GAME_SPEC §12.3). The lab is as it was: every digest, record and session, and the
+  per-pixel source too. SPIRV-Cross writes every function of a pass's Metal source "always inline", and Metal's front
+  end spent most of a cold compile writing out every call. The Godot host now rewrites the source inside Godot's shader
+  container (`native/hosts/godot/msl_unforced.hpp`). Every function longer than 80 lines is left to the compiler; the
+  corners' passes keep the old forcing. Anything not as read falls back to the old way, and `LAB_MSL_FORCED=1` keeps it.
+  Every pass compiled cold, on the clock, **76 → 22 to 29 s**; the GPU's frames are as they were.
+
+## 0.443.0 (2026-12-12, Stage 443; main's sanitizer shard: the cold finger's coat sampled sparsely)
+
+- `docs/TDD_443_COAT_SPARSE.md`. The lab is as it was: every digest, record and session. Main's verification failed at
+  765352308: `lab_tests.things.4` (Stage 425's cold finger at a person's pace, its coat against the truth's rays) timed
+  out at 300 s under ASan. The truth was 55 of the case's 59 s in the release build. Under the sanitizers (`sparse()`,
+  `LAB_SPARSE=3`) it now compares every third of its pixels each way, at most a ninth as many, with half the rays
+  across, as the grating's case does: 4.5 s in the release build at that sparseness. The release ctest compares every
+  pixel as before.
+
+## 0.442.0 (2026-12-12, Stage 442; the screenshots wait for the pass, O4 against a record)
+
+- `docs/TDD_442_SHOTS_SETTLED.md` (GAME_SPEC §18: O4; T-DEV). The lab is as it was: every digest, record and session.
+  - **Each shot waits for the pass to settle.** It used to wait a fixed 240 frames; now it waits until the pass's frames
+    ask for nothing more, 8 frames in a row (`ChemLab.optics_settled`, a read-back of the asks' totals; at most 480).
+    The headless run no longer waits at all. A warm `make screenshots` takes **137 → 82 to 100 s** (the headless run 35 →
+    11.5 s). Each shot's O4 at the wait's end and 240 frames later was identical in all fifteen shots.
+  - **O4 is held to a record of the pixels that stand off** (`bench/o4/screenshots.json`, `tools/o4_record.py`, ctest
+    `o4_record_self_test`). Every run had failed since Stage 290 on the flask over the burner (TDD 294). A run now fails
+    where a shot has more pixels off than its record, or where a recorded shot was not reached. The record is each
+    shot's most over six runs, because the count varies from run to run; `O4_WRITE=1` adds a run's counts.
+
+## 0.440.0 (2026-12-12, Stage 440; a history halved where its rays moved and its estimate did not)
+
+- `docs/TDD_440_HALVED_HISTORY.md` (GAME_SPEC §12.3, §19; R-GPU-5, T-GPU-4). The lab is as it was: every digest,
+  record and session. What changes is when a pixel's history starts again.
+  - **A settled pixel whose rays moved and whose estimate did not keeps its history, halved** (Stage 77 started it
+    again). Fizz's heap, drawn anew once it has moved a 64th of a pixel, moves the rays of the rims about it by a
+    hair; their estimates came out as they were, and each started again and asked its corrections afresh, the most
+    of fizz's waiting work. On the CPU, fizz's waiting a sampled frame: corrections 1,346 → 990, histories started
+    again 27.0 → 18.7. On the GPU, fizz's waiting passes waited for: 14.9 to 15.9 ms → 13.4 to 13.6, the
+    corrections' jobs 12 % fewer. The study's plays' corrections 2 to 15 % fewer; their pictures moved, and where they moved
+    over 1 on the eye metric they are nearer the truth (the tubes' 7th mark: 9 visible pixels before, none now).
+
+## 0.437.3 (2026-12-12, Stage 428; the head in layers)
+
+- `docs/TDD_428_HEAD_IN_LAYERS.md` (GAME_SPEC §6 "Its head"; T-SEP-6, R-SEP-7). Each layer of a column stands at its
+  top's pressure and its head: the weight over its mean depth in the column's own field (Stage 420's), by Stage 426's
+  potential, kept as a step begins and before its settling, and saved.
+  - **What reads it.** A layer's chemistry alone: a gas's activity there (water at a deep column's foot boils hotter,
+    0.27 K under 10 cm at 1 g), each condensed species' potential (`potential_over` with its partial molar volume of
+    mixing), and the joint solve as the settling. Its energy, entropy and volume stand at its top's pressure (§20
+    `head_in_chemistry_alone`).
+  - **Knob V5** `pressure.head` (a vessel's, `Ideal::Level`): off, one pressure down a column. In the textbook preset.
+  - **P3**: a column's heads rise down it, with its self-test. P2's text names the head.
+  - **Records.** Every reading within its instrument's resolution (the most, thermometer_ideal's, 0.28 of one): the
+    golden records made again as they are; the sessions as they were. The settlings' corpus carries a layer's head
+    (`meta.head`), and `Simulation::settle_cell` keeps a cell's head as it stands.
+  - **Shares past 32 reasons.** V5 made the textbook preset's reasons 32, and a 32-bit mask of them all was undefined:
+    every measure against the textbook failed D34. `shares::measure`'s masks are 64 bits.
+
 ## 0.437.2 (2026-12-12, Stage 427; volumes that mix)
 
 - `docs/TDD_427_VOLUMES_THAT_MIX.md` (GAME_SPEC §10 "Volumes that mix"; T-SEP-5, R-SEP-2). A mixture's volume is its

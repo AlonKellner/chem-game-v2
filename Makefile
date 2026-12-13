@@ -340,6 +340,20 @@ remake:
 # (Stage 277) the land queue, the train on its way, the last day's outcomes
 land-status:
 	@python3 -I tools/train.py queue
+# (Stage 448) what one session tells the others without a message (tools/peers.py): a stage number claimed (the next
+# free, or N=; TOPIC=, WHO=), the numbers claimed, the lands (every make says those since its last)
+.PHONY: claim claims news gpu-study
+claim:
+	@python3 -I tools/peers.py claim $(if $(TOPIC),--topic "$(TOPIC)",) $(if $(N),--n $(N),) $(if $(WHO),--who "$(WHO)",)
+claims:
+	@python3 -I tools/peers.py claims
+news:
+	@python3 -I tools/peers.py news $(if $(HOURS),--hours $(HOURS),)
+# (Stage 448) a study of many GPU runs holding the GPU once: make gpu-study RUN='./study.sh' NAME='...' (MOST=7200 its
+# limit, slots.py renew moves it; QUIET=90 its quiet start); the Makefile's GPU targets inside it pass straight through
+gpu-study:
+	@test -n "$(RUN)" || (echo "make gpu-study RUN='COMMAND' [NAME=...] [MOST=s] [QUIET=s]"; exit 2)
+	python3 -I tools/slots.py gpu --class long --name "$(or $(NAME),study) ($(notdir $(CURDIR)))" --most $(or $(MOST),7200) --quiet $(or $(QUIET),90) -- sh -c '$(RUN)'
 # (Stage 361) the dev cycle's KPI: hours wasted per landed stage over the last HOURS (72), by part, recorded
 # (make kpi-trend: its history); docs/TDD_361_DEV_KPI.md
 .PHONY: kpi kpi-trend
@@ -497,7 +511,12 @@ pass-cost: native
 # time for a frame. It opens a window for a few seconds (a headless Godot
 # paints nothing), played headless first and under a time limit: a script on
 # the engine's thread must never be able to hang a window.
+# (Stage 442) O4 is held to a record of the pixels that stand off (bench/o4/screenshots.json, tools/o4_record.py): a
+# run fails where a shot has more; O4_WRITE=1 writes the record from the run.
 screenshots gpu-parity: native
 	mkdir -p build/screenshots
-	$(SNAP) sh -c 'perl -e "alarm 120; exec @ARGV" $(GODOT) --headless --path "$$GPU_PROJECT" -s tools/screenshot.gd -- $(CURDIR)/build/screenshots && \
-		LAB_COMPILE_WAIT=1 $(GPU) perl -e "alarm 600; exec @ARGV" $(GODOT) --disable-vsync --path "$$GPU_PROJECT" -s tools/screenshot.gd -- $(CURDIR)/build/screenshots'
+	rm -f build/screenshots/run.status
+	( $(SNAP) sh -c 'perl -e "alarm 120; exec @ARGV" $(GODOT) --headless --path "$$GPU_PROJECT" -s tools/screenshot.gd -- $(CURDIR)/build/screenshots && \
+		LAB_COMPILE_WAIT=1 $(GPU) perl -e "alarm 600; exec @ARGV" $(GODOT) --disable-vsync --path "$$GPU_PROJECT" -s tools/screenshot.gd -- $(CURDIR)/build/screenshots'; \
+		echo $$? > build/screenshots/run.status ) 2>&1 | tee build/screenshots/run.log
+	python3 -I tools/o4_record.py $(if $(O4_WRITE),write,check) build/screenshots/run.log --status $$(cat build/screenshots/run.status)

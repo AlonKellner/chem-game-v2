@@ -53,6 +53,7 @@ Made make(const json &line) {
 	const json &m = line.at("meta");
 	const bool rigid = m.at("rigid").get<bool>(), sealed = m.at("sealed").get<bool>(), layer = m.at("layer").get<bool>(), pressed = m.at("pressed").get<bool>();
 	const double volume = m.at("volume").get<double>(), room = m.at("room").get<double>(), over = m.at("over").get<double>(), cushion = m.at("cushion").get<double>();
+	const double head = m.value("head", 0.0); // (Stage 428) a layer's head, as it was weighed in its column
 	Made out;
 	World::Builder b(table);
 	b.set_room_pressure(room);
@@ -66,6 +67,9 @@ Made make(const json &line) {
 			b.set_layer_pressure(out.cell, over, volume, cushion);
 		} else {
 			b.add_edge(top, b.add_cell("room"), PHASES_GAS);
+		}
+		if (head != 0.0) {
+			b.set_head(out.cell, head); // (settle_cell keeps a cell's head as it stands: the line's)
 		}
 	} else if (rigid) {
 		out.cell = b.add_rigid_cell("cell", volume);
@@ -97,7 +101,7 @@ Made make(const json &line) {
 		// the world's own record of the cell is the line's: what its settling reads of it
 		const CellMeta &made = out.world->meta(out.cell);
 		if (made.rigid != rigid || made.sealed != sealed || made.layer != layer || made.pressed != pressed || made.volume != volume || made.room != room || made.over != over ||
-				made.cushion != cushion) {
+				made.cushion != cushion || made.head != head) {
 			out.why = "the cell made again does not stand as the line's";
 			out.world.reset();
 		}

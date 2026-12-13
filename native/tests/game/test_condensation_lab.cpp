@@ -11,6 +11,7 @@
 #include "lab/play.hpp"
 #include "lab/ui.hpp"
 #include "lab/walls.hpp"
+#include "sparse.hpp"
 
 #include <doctest/doctest.h>
 
@@ -423,17 +424,19 @@ TEST_CASE("condensation: the dew experiment at a person's pace: dew drawn on the
 	}
 	CHECK(was > 0.0);
 	CHECK(most < 0.05 * was); // a little at each frame
-	// the pass as the truth over the dew (a pixel in four each way, at most 150)
+	// the pass as the truth over the dew (a pixel in four each way, at most 150; under the sanitizers sparsely, as Stage
+	// 443's coat: every third of those each way, at most a ninth as many, half the rays across)
 	const lab::OpticsScene &scene = ui->optics();
+	const int stride = 4 * sparse(), sampled = 150 / (sparse() * sparse()), rays = 8 / std::min(sparse(), 2);
 	int compared = 0, over = 0;
-	for (int y = static_cast<int>(dew.rect[1]); y < static_cast<int>(dew.rect[1] + dew.rect[3]) && compared < 150; y += 4) {
-		for (int x = static_cast<int>(dew.rect[0]); x < static_cast<int>(dew.rect[0] + dew.rect[2]) && compared < 150; x += 4) {
+	for (int y = static_cast<int>(dew.rect[1]); y < static_cast<int>(dew.rect[1] + dew.rect[3]) && compared < sampled; y += stride) {
+		for (int x = static_cast<int>(dew.rect[0]); x < static_cast<int>(dew.rect[0] + dew.rect[2]) && compared < sampled; x += stride) {
 			if (lab::optics_cover(scene, x, y) <= 0.0) {
 				continue;
 			}
 			double shown[3], truth[3];
 			lab::optics_truth(scene, x, y, shown);
-			lab::optics_area_truth(scene, x, y, 8, truth);
+			lab::optics_area_truth(scene, x, y, rays, truth);
 			over += eye(shown, truth) >= lab::EYE_VISIBLE ? 1 : 0;
 			++compared;
 		}
