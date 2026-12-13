@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.451.0 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.451.1 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -768,6 +768,12 @@ is sealed; the world keeps the mark as its edges change (V3).
   each step, after their equilibria, gas runs from the higher pressure to the lower, at the
   giver's composition and temperature and carrying its enthalpy, until they are equal (T1). The
   gas left behind cools as it expands; the gas pushed in warms.
+  *(Stage 438; `docs/TDD_438_SEALED_GROUP_PACE.md`)* A group is settled in eight rounds, deepest
+  cell first. A round's run is first the share that equalises the two alone; from the second round
+  on, where the gap kept its sign, the run is what the last round says closes the rest: the gap
+  left over the pressure a quantum run closed (a secant step, at most all the giver's gas). A
+  beaker steaming under a pumped jar ends each step at the jar's pressure, where its rounds left
+  it short and its boiling ran at the rounds' rate.
 - **Opened**, a sealed cell is read as an open one: `E`, its enthalpy at 1 atm, is what a sudden
   expansion against the room leaves (cooler, from above 1 atm; warmer, from below); then it is
   settled as any open cell, within the step.
