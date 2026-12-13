@@ -372,6 +372,70 @@ void Simulation::weigh_column(const Column &col, double before, double surface, 
 	weighed_.push_back(std::move(row));
 }
 
+// (Stage 428, GAME_SPEC §6 "The head in a column") Each layer's head: what stands over it in its column's field, at its
+// mean depth, over its area. At a height h in a layer of density rho, p(h) = the cells over it, each rho_j (psi(top_j) -
+// psi(floor_j)), and rho (psi(top) - psi(h)); psi the field's work on a kilogram from h down to the floor (column_potential's,
+// so a(depth) = a0 + w2 depth); its mean over the layer's volume by Gauss and Legendre's three points (exact for a
+// cylinder in a linear field). None in a column whose Level is held ideal (V5), nor in a world with no temperatures.
+void Simulation::weigh_heads() {
+	if (!world_.thermal()) {
+		return;
+	}
+	find_columns();
+	for (const Column &col : columns_) {
+		weigh_heads_of(col);
+	}
+}
+
+void Simulation::weigh_heads_of(const Column &col) {
+	const SpeciesTable &table = world_.species();
+	const CellMeta &m = world_.meta(col.top);
+	const size_t n = col.cells.size();
+	if (n < 2 || m.frozen) {
+		return;
+	}
+	const bool level = (m.ideal & ideal_bit(Ideal::Level)) != 0;
+	const double share = col.share;
+	std::vector<double> volume(n), kg(n);
+	double whole = 0.0;
+	for (size_t k = 0; k < n; ++k) {
+		const double scale = k == 0 && share < 1.0 ? share : 1.0; // (a split vessel's top: its film over both sides)
+		if (!level) {
+			volume[k] = column_m3(col.cells[k], column_kelvin(col.cells[k])) * scale;
+			kg[k] = condensed_kg(table, world_.snapshot_cell(col.cells[k])) * scale;
+		}
+		whole += volume[k];
+	}
+	const double top = level ? 0.0 : height_of(m, whole / share);
+	const double a0 = m.field, w2 = m.field_gradient;
+	const auto psi = [&](double v) {
+		const double h = height_of(m, v / share);
+		return w2 != 0.0 ? a0 * h + w2 * (top * h - 0.5 * h * h) : a0 * h;
+	};
+	constexpr double NODE = 0.774596669241483377; // sqrt(3/5)
+	std::vector<double> under(n, 0.0); // each cell's floor, as the volume under it
+	for (size_t k = n - 1; k-- > 0;) {
+		under[k] = under[k + 1] + volume[k + 1];
+	}
+	double above = 0.0; // Pa: the weight of the cells over this one
+	for (size_t k = 0; k < n; ++k) {
+		const double rho = volume[k] > 0.0 ? kg[k] / volume[k] : 0.0;
+		const double lo = under[k], hi = lo + volume[k];
+		const double at_top = psi(hi);
+		if (k > 0) {
+			double head = 0.0;
+			if (!level) {
+				const double mid = lo + 0.5 * volume[k], half = 0.5 * volume[k];
+				const double mean = (5.0 * psi(mid - NODE * half) + 8.0 * psi(mid) + 5.0 * psi(mid + NODE * half)) / 18.0;
+				head = std::max(above + rho * (at_top - mean), 0.0);
+			}
+			const Refusal set = world_.set_head(col.cells[k], head);
+			CHEM_ASSERT(set == Refusal::None, refusal_text(set));
+		}
+		above += rho * (at_top - psi(lo));
+	}
+}
+
 double Simulation::column_density(CellId cell, double kelvin) {
 	const auto c = static_cast<size_t>(cell.index);
 	if (volume_memo_.size() <= c) {
@@ -1004,6 +1068,47 @@ void Simulation::stratify(const Column &col) {
 	// or from the top down (a stream lands on the surface): where it pays for less, the two exchange what it pays for,
 	// and the work is spent.
 	const double area_m2 = world_.meta(col.top).column_area;
+	// (Stage 427) the work beyond the additive volumes' of exchanging p m^3 between layers i and i + 1 (a merge where
+	// p is the whole), J: each layer's change of volume of mixing over the column's area lifts its own mass by half of
+	// it and what lies above it by all of it
+	const auto mixing_work = [&](size_t i, double p, double whole, double vu, double vl, double up, double down, double field) {
+		if (!(p > 0.0) || !(area_m2 > 0.0)) {
+			return 0.0;
+		}
+		const CellState &u = state(i), &l = state(i + 1);
+		const double tu = volume_kelvin(i), tl = volume_kelvin(i + 1);
+		double above = 0.0; // kg over the upper layer
+		for (size_t k = 0; k < i; ++k) {
+			double d = 0.0;
+			const double v = solution_m3(table, state(k), volume_kelvin(k));
+			if (v > 0.0 && liquid_density(table, state(k), kelvin(k), d)) {
+				above += d * v;
+			}
+		}
+		const double mu = up * vu, ml = down * vl;
+		if (p >= whole) {
+			CellState joined = u;
+			for (size_t s = 0; s < joined.amount.size(); ++s) {
+				joined.amount[s] += l.amount[s];
+			}
+			const double shrink = volume_of_mixing(table, joined, tu) - volume_of_mixing(table, u, tu) - volume_of_mixing(table, l, tl);
+			return shrink == 0.0 ? 0.0 : field * (0.5 * (mu + ml) + above) * shrink / area_m2;
+		}
+		const PhaseMask wet = phase_bit(Phase::Liquid) | phase_bit(Phase::Aqueous);
+		CellState pu = u, pl = l, u2 = u, l2 = l;
+		for (size_t s = 0; s < u.amount.size(); ++s) {
+			const SpeciesDef &d = table.species(SpeciesId{ static_cast<int32_t>(s) });
+			const bool moves = !d.wall && (wet & phase_bit(d.phase)) != 0;
+			pu.amount[s] = moves ? static_cast<int64_t>(static_cast<double>(u.amount[s]) * (p / vu)) : 0;
+			pl.amount[s] = moves ? static_cast<int64_t>(static_cast<double>(l.amount[s]) * (p / vl)) : 0;
+			u2.amount[s] += pl.amount[s] - pu.amount[s];
+			l2.amount[s] += pu.amount[s] - pl.amount[s];
+		}
+		const double of_pu = volume_of_mixing(table, pu, tu), of_pl = volume_of_mixing(table, pl, tl);
+		const double du = volume_of_mixing(table, u2, tu) - volume_of_mixing(table, u, tu) + of_pu - of_pl;
+		const double dl = volume_of_mixing(table, l2, tl) - volume_of_mixing(table, l, tl) + of_pl - of_pu;
+		return du == 0.0 && dl == 0.0 ? 0.0 : field * ((0.5 * ml + mu + above) * dl + (0.5 * mu + above) * du) / area_m2;
+	};
 	const auto mix = [&](double budget, bool from_top) {
 		for (size_t guard = 0; budget > 0.0 && area_m2 > 0.0 && guard < 2 * n; ++guard) {
 			size_t i = n; // the interface: between i and i + 1, both liquid
@@ -1026,7 +1131,18 @@ void Simulation::stratify(const Column &col) {
 			const Levels at = levels_of(world_, col.top, col.cells, [this](CellId c) { return column_kelvin(c); }, [this](CellId c, double t) { return column_m3(c, t); }, col.share);
 			// J a m^3 exchanged: (Stage 420) the field at the depth between the two middles (exact for one linear in depth)
 			const double field = field_at(world_.meta(col.top), at.top[0] - 0.5 * (at.middle[i] + at.middle[i + 1]));
-			const double per_m3 = field * (down > up ? down - up : 0.0) * (at.middle[i] - at.middle[i + 1]);
+			double per_m3 = field * (down > up ? down - up : 0.0) * (at.middle[i] - at.middle[i + 1]);
+			// (Stage 427, GAME_SPEC §10 Volumes that mix) what is exchanged takes another volume in its new layer: each
+			// layer thickens or thins by its change of volume of mixing, lifting or lowering its own mass by half of it and
+			// all above by the whole. At the exchange the work would pay for alone (or the whole), once over: nought where
+			// nothing mixes, the same bits
+			if (per_m3 > 0.0) {
+				const double p = std::min(budget / per_m3, whole);
+				const double extra = mixing_work(i, p, whole, vu, vl, up, down, field) / p;
+				if (extra != 0.0) {
+					per_m3 = std::max(per_m3 + extra, 0.0);
+				}
+			}
 			const double pays = per_m3 > 0.0 ? budget / per_m3 : whole;
 			if (pays >= whole) {
 				// one: the lower up into the upper, the layers under it up a place
@@ -1116,8 +1232,26 @@ void Simulation::stratify(const Column &col) {
 				// what it entrains of this layer, as far as the work pays to lift it to the top's middle
 				// (Stage 420) the field halfway along the lift, from this layer's middle to the top's
 				const double lift_field = field_at(world_.meta(col.top), at.top[0] - 0.5 * (at.middle[k] + at.middle[0]));
-				const double per_m3 = std::max(lift_field * (d * between_h - between_mass + (d - top_density) * 0.5 * top_h), 0.0);
+				double raises = lift_field * (d * between_h - between_mass + (d - top_density) * 0.5 * top_h);
 				double lift = std::min(per_metre * length * step_seconds_, v);
+				// (Stage 427, GAME_SPEC §10 Volumes that mix) what it lifts takes another volume mixed into the top (a strong
+				// solution diluted shrinks): the top's surface falls or rises by it, its liquid's middle half of that, at
+				// the entrained lift's share (nought where nothing mixes: the same bits)
+				if (lift > 0.0) {
+					const CellState &from = state(k), &into = state(0);
+					CellState part = from, joined = into;
+					for (size_t s = 0; s < from.amount.size(); ++s) {
+						part.amount[s] = static_cast<int64_t>(static_cast<double>(from.amount[s]) * (lift / v));
+						joined.amount[s] += part.amount[s];
+					}
+					const double t = volume_kelvin(0);
+					const double shrink = volume_of_mixing(table, joined, t) - volume_of_mixing(table, into, t) - volume_of_mixing(table, part, t);
+					if (shrink != 0.0) {
+						const double top_field = field_at(world_.meta(col.top), at.top[0] - at.middle[0]);
+						raises += top_field * top_density * 0.5 * (top_h + lift / area_m2) * shrink / lift;
+					}
+				}
+				const double per_m3 = std::max(raises, 0.0);
 				if (per_m3 > 0.0) {
 					lift = std::min(lift, budget / per_m3);
 				}

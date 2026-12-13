@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.437.1 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.442.0 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -481,8 +481,10 @@ steps, as its stirring; a layer grown under a cell takes that cell's), read wher
 | diffusion | a column's layers and a split vessel's sides (its top's bit) | nothing dissolved crosses between them by diffusion (they still merge, and mix by work) |
 | concentrations | a rate in solution (§7, Stage 386) | the rate at its concentrations: Brønsted and Bjerrum's activity factor 1 (no salt effect) |
 | kohlrausch | a liquid's conductivity: a circuit's (§9) and its meter's (Stage 402) | Kohlrausch's limit, the sum of each ion's c λ0 |
+| level | a column's heads (its top's bit, §6 Its head; Stage 428) | one pressure down the column: every layer's head nought |
 
-A limit changes a rate, never a state: every check holds with any of them (the sweeps draw them at random). A cell's
+A limit changes a rate, never a state: every check holds with any of them (the sweeps draw them at random). (Stage
+428) `level` alone moves where a layer's equilibria stand, by its heads; P1 reads them as the settling did, either way. A cell's
 bits are saved and digested only where they are set (`ideal`).
 
 ### 4.8 Links by kind (Stage 267)
@@ -1273,6 +1275,22 @@ transfer"; "adjacent cells should have a gradient between them, not always a cri
   stratified column, cools them by what it lifts. A trace row (`Weighed`: the top, the two energies, the weight, each
   cell's share) is held by Z1. What a reaction, a heating or a sizing does to the column's heights between those
   two moments is not booked (§20 `column_weight_between`): a millionth of a kelvin a step.
+- **Its head** (Stage 428; T-SEP-6, `docs/TDD_428_HEAD_IN_LAYERS.md`). Each layer stands at its top's pressure and
+  its head: the weight over its mean depth, `CellMeta::head` (Pa). In the column's own field (Its field), at a height
+  h in a layer of density ρ, p(h) = Σ over the cells over it of ρⱼ (ψ(topⱼ) − ψ(floorⱼ)), and ρ (ψ(top) − ψ(h)), ψ
+  the weight's (Its weight); its mean over the layer's volume by the same three points (exact for a cylinder in a
+  linear field: g/A times the mass over it and half its own). The simulation keeps it as a step begins (what a
+  command left) and again before the step's settling (what its processes left), and it is saved, so a lab loaded
+  reads what one played on reads (`Simulation::weigh_heads`). What a layer's chemistry stands at reads it: a gas's
+  activity there is its share of the top's pressure and the head (water at the foot of a deep column boils hotter:
+  Clausius and Clapeyron's R T²/L ln(P/P₀), 0.3 K under 10 cm of water at 1 g; near 210 °C at 4,000 g in a 5 cm
+  tube), and each condensed species' potential takes v (p − k p²/2) over it (`potential_over`, its partial molar
+  volume of mixing with it: Stage 427), the joint solve as the settling. Its energy, its entropy and its volume stand
+  at its top's pressure (§20 `head_in_chemistry_alone`): the work a column's weight does is gravity's (Its weight).
+  A sealed vessel's layer is sized at its top's pressure (P2), its head over it as an open one's is. A hot floor's
+  nucleate boiling (§7, Stage 53) already stood at its surface's pressure and its liquid's head (ρ g depth: 0.26 K
+  under 10 cm). Off (the knob V5, `pressure.head`, a vessel's: `Ideal::Level`): one pressure down a column, every
+  head nought, its hot floor boiling at its surface's pressure (`bubbles::Floor::level`).
 - **Each step** (the column's process, after the drains and before settling):
   - gas in a layer rises to the layer over it, carrying its enthalpy;
   - the layers in use stay together under the top: one with no liquid over it rises into that place;
@@ -2444,6 +2462,30 @@ hot floor carry heat are the heat knobs' (H4, H5). Unlike an ideal solution thes
 energy (its `−T V_c′(T)(P − P_atm)` and its cushion's terms), so there one state is another temperature in each; in an
 open cell they do not, to the bit (`chem_tests.ideal_volumes`).
 
+**Volumes that mix** (Stage 427; `docs/TDD_427_VOLUMES_THAT_MIX.md`; T-SEP-5, R-SEP-2; the model knob V4, §13.19). A
+mixture takes its liquids' own volumes and its solutes' at infinite dilution, and the **volume of mixing**: the pressure's
+derivative of its excess Gibbs energy, in two parts.
+- Its liquids': Redlich and Kister's `V^E = n x_a x_b Σ_k A_k (x_a − x_b)^k` for each pair `liquids.json` lists
+  (`volumes`), the x over the mixture's liquids (solutes not counted, as NRTL's). Ethanol and water contract by up to 3.6 %
+  (50 mL of each make 96.5 mL), acetone and water by up to 1.5 %; a pair not listed mixes at its liquids' own volumes.
+- Its electrolyte's: Pitzer's excess with `A_φ` and every pair's parameters their pressure derivatives, per kilogram of
+  solvent `A_V (I/b) ln(1 + b√I) + R T₀ Σ_c Σ_a m_c m_a (2 B^V + Z C^V)`, `B^V = β⁰ⱽ + β¹ⱽ g(α₁√I) + β²ⱽ g(α₂√I)`
+  (`solutions.json` `volume`: Krumgalz, Pogorelsky and Pitzer 1996, 17 salts at 25 °C, each to its saturation); a pair
+  without terms has Debye and Hückel's `A_V` alone. Each ion's own volume is its conventional partial molar volume at
+  infinite dilution (V̄⁰(H⁺) nought), so a salt's apparent molar volume rises with its strength as measured (NaCl's
+  16.6 cm³/mol at infinite dilution, 20.0 at 3 mol/kg).
+
+Every species' **partial molar volume** is its own and its derivative of the volume of mixing; they sum to the mixture's
+volume (Euler), and one function gives them all (`partial_molar_volume`, `volume_of_mixing`, `chem/thermo.hpp`). Every
+volume of a cell reads it: its fill and level, a column's layers and their densities, a sealed or pressed cell's pressure
+and energy (its parts' `v̄ (p − k p²/2)` in the chemical potential, held over a solve's extent as its activity
+coefficients are), its conductivity's concentrations, a pour's and a spill's shares; a hand filling to a mark pours what
+mixing takes away. The volume of mixing is at 25 °C, grown with each liquid's own expansion. Past an ionic strength of 30
+the electrolyte's is the mixture's with its solvent made up smoothly to that edge (the excess's `n_eff`, Stage 341).
+V4 off (`volume.mixing`): no volume of mixing, every liquid at its own volume and every solute at its infinite dilution's.
+Gated at the sources' conditions (`native/tests/test_volumes_mixing.cpp`): Osborne's ethanol–water densities at 25 °C,
+Estrada-Baltazar's acetone–water, Pitzer, Peiper and Busey's NaCl to 6 mol/kg, and each salt's Eq. 15.
+
 **Conductivity** (Stage 65; `docs/TDD_65_TITRATIONS.md`; `chem/thermo.hpp`, `conductivity`). A solution's, read from its
 ions, no state of its own: `κ = Σ c_i λ_i` over its ions, `c_i` per litre of the liquid at its temperature.
 - Each ion's limiting molar conductivity is Nernst and Einstein's from its diffusion coefficient, `λ°_i = z_i² F² D_i /
@@ -3223,7 +3265,11 @@ For each light:
    history; a jump, a pour, a body arriving or leaving start it again. (Stage 77) A pixel read by its own
    rays whose rays moved (its beam traced again: what lies in its vessel changed on rows they pass) starts
    again too: what its corrections found was found along the rays it had (a pile lowered slowly, a
-   fraction of a pixel a frame, left its old shape behind, `docs/TDD_77_GHOST.md`). A spectral line in a light
+   fraction of a pixel a frame, left its old shape behind, `docs/TDD_77_GHOST.md`). (Stage 440) Not one that has
+   settled (128 points) and whose fixed estimate came out within a quarter on the eye metric: its history is kept,
+   aged as the drift rule ages it, and halved besides, so what its corrections found along the old rays weighs half
+   against the fresh points that take it over (a dissolving heap drawn anew under a rim's rays,
+   `docs/TDD_440_HALVED_HISTORY.md`; nearer the truth than a history started again). A spectral line in a light
    is just a share of its energy (one line with 30% of the energy owns 30% of the bands, however
    narrow it is), so nothing is special-cased and nothing is lost.
    **Bubbles cached as two colours** (Stage 233, §11 Bubbles as a texture): a pixel is stepped, keyed and settled in
@@ -7410,10 +7456,11 @@ lets no water out, a pump with no losses, glass that never bursts.
   | `kinetics.salt_effect` | K6 | (Stage 386) its rates in solution at their concentrations: the activity factor 1 (§7, Instant and inert reactions; the cell's ideal limit `concentrations`, §4.7) |
   | `piston.losses` | W1 | (Stage 402) its plunger frictionless, its drag a thousandth of its glass's: a hand's push or pull reversible (its work the gas's and the room's alone, a few parts in 1e4 more at a hand's pace), and a plunger let go stands where its gas is at the room's pressure; not isothermal (with H6 too, Boyle's law) |
   | `conductivity.onsager` | S5 | (Stage 402; group "model" by its letter, a vessel's) its liquid conducting at Kohlrausch's limit, each ion at its own limiting conductivity: no relaxation, no electrophoresis (§10), its meter's reading and a circuit's current through it alike (the cell's ideal limit `kohlrausch`, §4.7) |
+  | `pressure.head` | V5 | (Stage 428; group "model" by its letter, a vessel's, as S5 is) one pressure down its column: each layer at its top's, no head over it (§6, Its head; the cell's ideal limit `level`, §4.7): a deep beaker's foot boils at the room's boiling point. Its entropy and its energy stand at its top's either way, so it may change between steps as a process knob does |
 
 - (Stage 362, `docs/TDD_362_MODEL_KNOBS.md`; T-KNOB-2, R-KNOB-1) **Model knobs**: what a state *means*, not a rate.
   Three, the ideal solution (`kind` "model", group "model", code S), and (Stage 370, `docs/TDD_370_IDEAL_VOLUMES.md`)
-  the ideal volumes (code V, group "model" too; Stage 413, `docs/TDD_413_INCOMPRESSIBLE.md`: V2):
+  the ideal volumes (code V, group "model" too; Stage 413, `docs/TDD_413_INCOMPRESSIBLE.md`: V2; Stage 427, `docs/TDD_427_VOLUMES_THAT_MIX.md`: V4):
 
   | Id | Code | Off |
   |---|---|---|
@@ -7422,6 +7469,7 @@ lets no water out, a pump with no losses, glass that never bursts.
   | `activity.born` | S3 | salts in a solvent of other liquids as in water: no Born term at the mixture's dielectric constant (§10, Salts in mixed solvents) |
   | `volume.expansion` | V1 | every liquid at its 25 C volume at every temperature (§10, Ideal volumes): no warm layer over a cold one, no overflow on warming; a mercury thermometer's thread at its 25 C mark (its glass's own growth aside: it reads about 26 C in ice water, 23 C in hot). No liquid is exempt, mercury included (the user, 2026-12-09) |
   | `volume.compressibility` | V2 | (Stage 413) incompressible liquids, of constant density: each a thousandth of its compressibility (a sealed vessel full of liquid, a tube's slug, a thermometer's bulb a thousand times stiffer, still with a pressure), and V1's densities with it: a liquid that hardly gives but expands has no stable state sealed (§10, Ideal volumes) |
+  | `volume.mixing` | V4 | (Stage 427) volumes that add: every liquid and dissolved species at its own molar volume at every strength (an ion's at infinite dilution), no Redlich-Kister excess and no Pitzer volume terms (§10, Volumes that mix): 50 mL of ethanol and 50 of water make 100 |
   | `surface.capillarity` | V3 | no pull at a liquid's end along glass: no capillary rise, no depression of mercury, a meniscus square to the glass |
   | `kinetics.instant` | K1 | (Stage 386; `kind` "process", acting on the world: the whole bench's, as a model knob is, in the kinetics' group) every crystallization and dissolution instant (the surface law with its solid dissolving at transport's pace or nucleating: 20 salts', ice's and copper oxide's from its hydroxide), a fast equilibrium (§7, Instant and inert reactions) |
 
@@ -7445,8 +7493,8 @@ lets no water out, a pump with no losses, glass that never bursts.
   Switch the knob back to undo it"): the person decides whether to take the model's break with their vessel. Switched
   back, its temperature is what it was. A load or an open is never warned of: what was made under a model is read by
   it. (The user's rule, 2026-12-09: warn, and let the player decide, rather than refuse.) A thermometer's mercury fill
-  and its marks are facts of its making, the opened tables'. The preset "ideal volumes" holds V1, V2 and V3, and
-  "textbook ideal" holds them too. (Stage 413) V2 off is constant density: each liquid a thousandth of its
+  and its marks are facts of its making, the opened tables'. The preset "ideal volumes" holds V1, V2, V3 and (Stage 427) V4,
+  and "textbook ideal" holds them too. (Stage 413) V2 off is constant density: each liquid a thousandth of its
   compressibility, and V1's densities with it (§10, Ideal volumes); its `when` "warns", as V1's.
 - (Stage 386, `docs/TDD_386_INSTANT_REACTIONS.md`) **A reaction's own law**, over K1 and its table's: a bench's
   `"laws": {"<reaction id>": "rated" | "instant" | "inert"}` and the command `law {reaction, law}` (journalled; "table"
@@ -7783,7 +7831,8 @@ The Stage column is where an invariant is implemented; every row is implemented.
 | C4 | World charge is constant | exact | 1 |
 | W1 | A piston's work is its hand's alone (Stage 79; `chem/invariants.hpp`): each piston stands within its stops, its hand's force within its most (none when let go), and the energy along its work edge in the step is that force over its move, to a quantum. It fires on a hand past its most, a piston past its stops, a let-go hand with a force, and a quantum more along the edge than the work | exact | 79 |
 | W2 | Work between cells is a sealed vessel's own (Stage 88; `chem/invariants.hpp`): a ledger entry marked work moves energy alone, along a column's edge, to or from a layer that stands at its vessel's pressure | exact | 88 |
-| P2 | A sealed vessel is at one pressure (Stage 88; `chem/invariants.hpp`): as a step ends, each of its layers that holds anything stands at its top's pressure, within what the step's last equilibria moved after its last sizing (a hundredth of it, or 200 Pa) | 1 % or 200 Pa | 88 |
+| P3 | A column's heads rise down it (Stage 428; `chem/invariants.hpp`): each layer's head is none under nought and none under the head of the layer over it (the weight over a layer is more than any head above it) | a billionth | 428 |
+| P2 | A sealed vessel is at one pressure (Stage 88; `chem/invariants.hpp`): as a step ends, each of its layers that holds anything stands at its top's pressure (its head over that its chemistry's alone, Stage 428), within what the step's last equilibria moved after its last sizing (a hundredth of it, or 200 Pa) | 1 % or 200 Pa | 88 |
 | F1 | A crossing between vessels is the closure's (Stage 89; `chem/invariants.hpp`): each crossing of a conduit in the step's trace runs from the higher of the two pressures it was solved at to the lower, at no more than its conduit's law passes there (recomputed from the conduit's pieces), for no longer than the step, moving the phase that stood at its port and carrying those amounts' enthalpy at the giver's temperature and pressure, to a quantum; and each ledger entry marked a crossing is one of them; (Stage 110) none runs along a gel's tube | 1e-9 of the law, a quantum of energy | 89 |
 | Z1 | Gravity's work is the weight's fall (Stage 94; `chem/invariants.hpp`): what a cell takes along its edge from gravity's reservoir in a step is the sum of what its crossings were given, each its mass times `g` times the fall from its giver's surface to its taker's, to a quantum; and nothing but energy crosses gravity's edges. (Stage 98) And what fell through a lighter slug in a tube's wide bore: its mass times `g` times its fall, never upward; it fires on a row's weight changed and on a fall upward. (Stage 426) And a column's weight: what its process moved, its potential energy as the process began less as it ended, to a quantum, shared among its cells, each share the way the whole goes; it fires on a row's weight or energies changed, on shares that do not add to it, on a share against it, and on a cell given other than its share | exact (half a quantum a crossing) | 94 |
 | Y1 | The surface's work is a liquid's end's pull over the volume moved (Stage 100; `chem/invariants.hpp`; Young and Laplace): each interface's move in the step's trace was given its pull times the volume moved by the surface's reservoir, to the slug it moved toward, to a quantum; the pull is no more than a liquid's end can have in its tube's bore (`4 σ / D` with the greatest surface tension a liquid has, mercury's, under 0.5 N/m); what each cell took along the surface's edge is what its interfaces' moves come to, and nothing but energy crosses it. With it F1's drive of an interface takes the pull. They fire on a row's surface work changed, on a pull of 4 kPa in a bore of 1 mm, on the surface's entry left out of the ledger, and (F1) on the pull left out of a move it alone drove | exact (half a quantum a move) | 100 |
@@ -7853,7 +7902,7 @@ The Stage column is where an invariant is implemented; every row is implemented.
 | O1 | Transmittance is within [0, 1]: in the renderer's scene every optical depth is at least 0, every reflectance within [0, 1], every line has a width | exact | 10 |
 | O2 | No wavelength of a pixel (each nanometre from 380 to 780, the spectra's own points; Stage 40) comes out brighter than the brightest of the backdrop, what is drawn on it, the room in front and the room's white, and what the scene's bodies emit there (a glowing solid's or a lamp's light where it is seen, glowing gas's for each pixel of the longest path through it, a flame's field's its most column; Stage 22: emission is in the pass; Stage 313: and what each gives off by heat, Planck's law at its temperature or its parts' hottest) | exact | 10, 22, 40, 313 |
 | O3 | Random spectra of every shape (§12.2's test set, 1,500, deterministic) are shown within the eye's threshold: settled, none visible and a mean of at most 0.25; the first frame after a change, at most 1 in 200 visible. It fires on batches of 2 points | tolerance | 10 |
-| O4 | The GPU's settled picture of the optical pass is the truth: wherever a body covers at least a fiftieth of a pixel, no pixel is visibly different (eye metric above 8). It needs a GPU, so it is checked by `make screenshots`, not by the commit gate. (Open: none to twelve pixels a picture of 28,000 to 73,000 are visibly off once settled; `docs/TDD_37_RIGHT.md`, `docs/TDD_42_VIEWER.md`) | tolerance | 10 |
+| O4 | The GPU's settled picture of the optical pass is the truth: wherever a body covers at least a fiftieth of a pixel, no pixel is visibly different (eye metric above 8). It needs a GPU, so it is checked by `make screenshots`, not by the commit gate. (Open: none to twelve pixels a picture of 28,000 to 73,000 are visibly off once settled; `docs/TDD_37_RIGHT.md`, `docs/TDD_42_VIEWER.md`. Stage 442: those that stand are recorded, a count a shot, `bench/o4/screenshots.json`, and a run fails on a shot with more, `tools/o4_record.py`) | tolerance | 10 |
 | O5 | Where every index is 1, refraction changes nothing: each pixel's light is the average of its straight rays, with nothing reflected, at a rim too, where some miss the vessel (Stage 20: until then, its centre's ray, exactly); it fires on water's own index | tolerance (0.002 of the room's white against the truth's rays; 0.0002 against the straight path in the vessel's middle half) | 11, 20 |
 | O6 | Fresnel conserves light: at each surface what is reflected, what gets through and (at a metal) what is absorbed sum to what arrives, for a complex index too (Stage 78); so in a room as bright in front as behind, clear glass and water change nothing; and no wavelength comes out brighter than the brightest of the wall, its drawn shapes and the room in front (`check_O2`) | tolerance (the scene's float32 radiances) | 11, 78 |
 | O7 | A uniform wall seen through any clear geometry is the wall's radiance: with absorption and reflection turned off, every pixel a body covers shows the wall's radiance (the radiance theorem). It fires on a renderer that weights the wall by the area its rays land on | tolerance (float32) | 20 |
@@ -8034,6 +8083,7 @@ Full-model additions (§6): mechanical equilibrium at rest, booked work equals `
 | Every open cell at 1 atm; balloon is a slack membrane; gas between connected cells flows at once (infinite conductance); a sealed cell's solids and liquids are incompressible, their Gibbs energy `G0(T) + V(T) (P - P_atm)` (Stage 67: their enthalpy depends on the pressure only through their expansion); solids do not expand, and a solute's volume grows with the solvent's | Ignores about 2 J of elastic energy against 2.35 kJ of reaction heat; a sealed cell opened is at 1 atm within the step, its gas mixed as one (the gas left in a real vessel cools more, the gas let out less) |
 | No gravitational energy for what falls through the room (a pour's stream, a drop, a rivulet: kinematic); a column's in its own process alone (Stage 426), and what joins vessels (Stage 94) | About 0.2 J per pour, not taken from the stream's fall into the liquid's heat |
 | A column's potential energy booked over its own process alone (Stage 426): what a reaction, a heating or a sizing at its pressure does to its heights between two of those is not | Under a microjoule a step in a beaker (a millionth of a kelvin); a cell's gas has no weight in it |
+| A layer's head (Stage 428) is in what its chemistry stands at alone (a gas's activity, a condensed species' potential): its energy, its entropy and its volume stand at its top's pressure, and its head is weighed as a step begins and before its settling, not as each process moves the column | A layer's volume squeezed by its head, k rho g h: under a millionth at 1 g, a ten-thousandth in a 5 cm tube at 4,000 g; its enthalpy's V (1 - alpha T) dp a few millijoules a litre at 1 g; a head a step stale, a few pascals in a pour |
 | A liquid's surface's shape (Stage 165, §11): its edge an arc of a circle of the law's height and inclination; around a turned vessel's surface, between its two ends' by a cosine; the glass taken upright over the edge's height; its footprint an ellipse of the cut's area; at every turn (Stage 215 upright, Stage 226 turned), one surface whose two feet slide apart along the inside's outline (a loop round the glass and across the mouth) from a mean of its lowest place weighted by the rise, its angle between dry glass's and wetted glass's by the glass's slope, a corner turned through by half a degree at a time, its middle held where Laplace's would fall (rising by half what its foot does), a mouth leaning over the liquid holding a foot at its lip and a mouth facing down a floor; one advancing angle and one at wetted glass, no hysteresis; a layered vessel's top takes the whole column's liquid; within 0.005 mm of the glass an edge stands as at that distance (the wedge it makes there is never thinner than single precision tells apart); the simulation reads the level surface (a pour's head, the wetted floor, the evaporating surface); the tray's liquid is not drawn | The true profile is longer than the arc (a tenth of its height is left two capillary lengths from a wall; the arc ends at 1.4) and overhangs for mercury on a floor; what stands beyond the cut over a leaning wall is some h² cot β; a real pool lies where it was put and runs to the low side when its floor tips past a degree or so (here it creeps from the first milliradian, Stage 226), past its side a real liquid stays in its hollow of the glass until it flows over the ridge (here it moves to the lowest hollow at once, as the level the simulation reads does), and water reaching a beaker's corner wicks up it at once (the middle falls, here it is held: Stage 215), a drop hangs on a washed wall at 12° receding; a pool wets less of its floor and shows less surface than the level film the simulation reads, so a few millilitres warm and dry faster here than they would (`docs/TDD_165_SURFACE.md`, `docs/TDD_226_ONE_SHAPE_TURNED.md`, Open) |
 | A pile and a vortex are cones, each centred on its own level surface; no sloshing; a liquid's surface is level at once as its vessel turns | A real vortex is a paraboloid in a rigid turning and flatter beyond it: the cone has its volume and its depth's order, not its outline; a carried liquid does not swing |
 | A stirrer's work (0.01 W) and a liquid's turning time (1.5 s) are the game's choices; the work is heat in the liquid at once, not when the turning dies | 0.015 J of a liquid's turning, against the joules a minute of stirring adds |
@@ -8073,7 +8123,7 @@ Full-model additions (§6): mechanical equilibrium at rest, booked work equals `
 | Copper hydroxide turns to oxide at the dry solid's rate, in water too (Stage 44) | In a strong base the real one dissolves as Cu(OH)₄²⁻ and comes back as the oxide in minutes; here a boiled suspension takes half an hour, as in water |
 | A solution's pH only to 6 mol/kg of acid or base left over (Stage 44) | Beyond the activity model's fits a boiled-down base reads no pH, where a real one reads about 15 |
 | Sodium hydroxide and sodium sulfate exist only in solution, and take no room (Stage 43) | No solid NaOH to dissolve, no salt crystallising from a boiled-down solution: it stays dissolved at any strength; their volumes are left out (NaOH's is near zero) |
-| A dissolved species takes a constant volume, its apparent molar volume from densities at 20 °C (low confidence) | The acid's 35.7 cm³/mol is 1.8 mL in 50 mL of its solution; the true apparent volumes vary by a few cm³/mol over the range |
+| (Stage 427) Volumes that mix at 25 °C: the volume of mixing (the liquids' Redlich–Kister excess, the electrolyte's Pitzer volume terms) taken at 25 °C and grown with each liquid group's own expansion, given to pressure as its group's liquid; a mixture of three or more liquids as the sum of its pairs at the mixture's mole fractions; no volume for the mixing of like ions (θ, ψ, Eθ's) nor for a neutral solute's concentration; a pair of ions without Krumgalz's terms (the acid's H⁺ with sulfate and bisulfate, chlorides of copper, nickel, iron, zinc) has Debye and Hückel's term alone; the hydroxide's volume keeps NaOH's at nought and the bisulfate's is its stand-in 35.7; the complexes' volumes are their parts' (a hydrolysis's ΔV nought); what crosses between vessels is added at its own volume until its cell's next state | Krumgalz's sets reproduce measured densities within 1e-4 to 6e-4 g/mL to each salt's saturation; ethanol–water's fit within 1.5e-4 g/mL at 25 °C, its excess at 80 °C about a tenth larger than 25 °C's (so a hot mixture's volume is off by about 0.3 mL in 100); sulfuric acid at 1 mol/kg takes about 30 cm³/mol where it is about 35 (0.5 % of its volume); NaOH's own V° is about −5 cm³/mol |
 | The hydrates lose their water in three first-order steps | Each step's activation energy is Cheng's (n-th order fits, abstract only), its prefactor put where the fastest rate falls at Yu's thermogravimetric peak (90, 120 and 256 °C at 10 °C/min); the two sources' own prefactors agree within a factor of 1.3 to 5 |
 | Ice (Stage 71): its growth into a supercooled liquid a mush of 100 µm grains, not dendrites; a floating solid drawn as a sediment on the floor and counted whole in its vessel; no sublimation; no hydrohalite; (Stage 341) Pitzer's parameters below 0 °C as their fit over 0 to 100 °C extends | A tube's recalescence takes seconds where a dendrite's takes less; a brim-full glass with ice spills 9 % of the ice's volume more than it would; ice and salt meet at −26 °C, not −21.1 (with no hydrohalite, the anhydrous salt's own eutectic, near 6 mol/kg); sodium chloride's freezing points 1 % off to 2 mol/kg, 1.4 % at 4 (Stage 341; 3 % and 9 % before) |
 | Particles of a solid are equal spheres, counted per cell | No size distribution; crystals do not move with a liquid that is poured off. Stage 66: a seed's fragments share its mass at once (a 2 mm seed and its first thousand 6 µm fragments are a thousand crystals of 0.2 mm), so a bred crop's area is overstated at first and the seed itself is not seen apart; the calibrated breeding rate takes it in |

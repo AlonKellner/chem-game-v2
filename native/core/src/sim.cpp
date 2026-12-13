@@ -616,6 +616,7 @@ SurfaceSteps surface_steps(const SpeciesTable &table, const CellState &cell, con
 		const SpeciesDef &def = table.species(SpeciesId{ static_cast<int32_t>(s) });
 		solvent += def.phase == Phase::Liquid ? static_cast<double>(cell.amount[s]) * MOL_PER_QUANTUM * molar_volume_at(table, def, temperature) : 0.0; // at T (Stage 67)
 	}
+	solvent += solvent > 0.0 ? volume_of_mixing(table, cell, temperature, false) : 0.0; // (Stage 427) its liquids' volume of mixing
 	if (!(solvent > 0.0)) {
 		return steps;
 	}
@@ -2122,6 +2123,7 @@ void Simulation::drain_liquids() {
 				rests += static_cast<double>(upper.amount[s]) * MOL_PER_QUANTUM * def.molar_volume;
 			}
 		}
+		runs += runs > 0.0 ? volume_of_mixing(table, upper, thermal.temperature, false) : 0.0; // (Stage 427) its liquids' volume of mixing
 		// the solids that run by themselves (Stage 31): at most their rate's volume this step, liquid or none
 		double own = rests > 0.0 ? std::min(1.0, edge.solids_rate * step_seconds_ / rests) : 0.0;
 		if (!known || (!(runs > 0.0) && !(own > 0.0))) {
@@ -2229,7 +2231,8 @@ void Simulation::overflow() {
 				// nought (an ion's on the ions' footing: OH-, the carbonates), whose quantum more taken leaves more room
 				const double share = static_cast<double>(state.amount[s]) * fraction;
 				auto out = static_cast<int64_t>(share);
-				out += static_cast<double>(out) < share && !(molar_volume_at(table, def, kelvin) < 0.0) ? 1 : 0;
+				// (Stage 427: its partial molar volume, its own and its share of the volume of mixing fill_of reads)
+				out += static_cast<double>(out) < share && !(partial_molar_volume(table, state, id, kelvin) < 0.0) ? 1 : 0;
 				amounts.push_back(SpeciesAmount{ id, Amount{ out < state.amount[s] ? out : state.amount[s] } });
 			}
 		}
@@ -3386,7 +3389,9 @@ void Simulation::equilibrate() {
 std::vector<double> Simulation::speciation(const CellState &state, const CellMeta &meta) const {
 	const bool pressed = meta.pressed && meta.layer && (meta.over != 0.0 || meta.cushion > 0.0);
 	if (solving_ && world_.thermal() && !meta.sealed && !pressed && !meta.reservoir) {
-		Equilibrium answer = solver_.open(world_.species(), state, meta.room);
+		// (Stage 428) a layer at its head: its pressure and each condensed species' potential with it
+		const double head = meta.layer ? meta.head : 0.0;
+		Equilibrium answer = head != 0.0 ? solver_.open(world_.species(), state, meta.room + head, nullptr, head) : solver_.open(world_.species(), state, meta.room);
 		if (answer.converged) {
 			return std::move(answer.quanta);
 		}
@@ -3404,7 +3409,11 @@ bool Simulation::settle_cell(CellId cell) {
 		return false;
 	}
 	cost_begin();
+	const double head = world_.meta(cell).head;
 	begin_step();
+	if (world_.meta(cell).head != head) { // (Stage 428) the cell as it stands: its head as given, not its column weighed again
+		world_.set_head(cell, head);
+	}
 	process_ = Process::Settle;
 	const bool moved = project(cell);
 	cost_lap(Cost::Equilibria);
@@ -3973,6 +3982,7 @@ void Simulation::begin_step() {
 	in_step_ = false;
 	halved_at_step_ = closure_halved_; // (Stage 132: the step's budget of halvings)
 	grow_columns(); // (Stage 47: before anything is sized by the cells)
+	weigh_heads(); // (Stage 428: each layer's head, from its column as it stands)
 	if (world_.thermal()) {
 		world_.weigh_columns(); // (Stage 426: gravity's edge to each column's cells)
 	}
@@ -4706,6 +4716,7 @@ void Simulation::run_processes() {
 		{ Process::Column, Process::Column, &Simulation::stratify, Cost::Stratify },
 		{ Process::Column, Process::Column, &Simulation::tend_tubes, Cost::Tubes }, // (Stage 95)
 		{ Process::Column, Process::Column, &Simulation::cross_tubes, Cost::Ports }, // (Stage 110)
+		{ Process::Settle, Process::Settle, &Simulation::weigh_heads, Cost::Equilibria }, // (Stage 428: the heads the settling stands at)
 		{ Process::Settle, Process::Settle, &Simulation::settle, Cost::Equilibria }, // (the closure's cost apart, within)
 		{ Process::Overflow, Process::Overflow, &Simulation::overflow, Cost::Overflow },
 		{ Process::Reaction, Process::Reaction, &Simulation::close_rates, Cost::React }, // (Stage 175)

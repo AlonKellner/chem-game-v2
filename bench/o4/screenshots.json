@@ -1,0 +1,20 @@
+{
+	"note": "The pixels each of make screenshots' shots shows visibly off (O4, above 8 on the eye metric) and that stand (Stage 442; tools/o4_record.py): a run fails only where a shot has more. Since Stage 290 the rim of the flask held over the burner (TDD 294). Each shot's most over the runs it was written from (the count varies from run to run); make screenshots O4_WRITE=1 adds a run's.",
+	"shots": {
+		"10_notices": 1,
+		"11_writer": 0,
+		"12_goal_editor": 0,
+		"13_debug": 1,
+		"14_held": 6,
+		"1_set_up": 0,
+		"2_decomposing": 0,
+		"3_pour_panel": 16,
+		"4_boiling": 2,
+		"4_infrared": 7,
+		"5_crystals": 1,
+		"6_monitor_editor": 4,
+		"7_chosen": 0,
+		"8_circuit": 0,
+		"9_circuit_open": 0
+	}
+}

@@ -606,6 +606,9 @@ auto Lab::Impl::item_view(const Item &item, bool shaped, bool bubbling, bool lit
 			}
 			v.contents.push_back(row);
 		}
+		if (v.liquid_ml > 0.0) { // (Stage 427) and its liquids' volume of mixing (ethanol in water takes less than the two apart)
+			v.liquid_ml += chem::volume_of_mixing(table, cell, kelvin > 0.0 ? kelvin : T0, false) * 1e6;
+		}
 		// its wall, in its rings (Stage 53): a row of each wall species, as when its glass was in its own cell
 		if (!item.rings.empty()) {
 			if (item.wall_amounts.empty()) {
@@ -813,6 +816,7 @@ auto Lab::Impl::bubbles_into(const Item &item, double kelvin, ItemView &v) const
 	f.pressure_pa = pressure_pa(item);
 	f.water_activity = activity(table(), cell, builtin::water, &world().meta(item.cell));
 	f.nucleating = item.floor_nucleating;
+	f.level = !knob_on(item, knobs::Knob::PressureHead); // (Stage 428)
 	const StepFlows &flows = sim->flows();
 	const std::span<const Edge> edges = world().edges();
 	for (const Item::Contact &c : item.contacts) { // (Stage 53) what its floor passed into its column

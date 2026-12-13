@@ -198,6 +198,20 @@ double cell_liquid_viscosity(const SpeciesTable &table, const CellState &cell, d
 double liquid_viscosity_of(const SpeciesTable &table, std::span<const SpeciesAmount> amounts, double temperature); // (the same of these amounts)
 SolventPoint cell_liquid_at(const SpeciesTable &table, const CellState &cell, double temperature);
 double cell_liquid_volume(const SpeciesTable &table, const CellState &cell, double temperature, bool solutes);
+// (Stage 427, GAME_SPEC §10, Volumes that mix) a cell's volume of mixing at T, m^3: what its liquids and solutes take
+// beyond their own volumes (a solute's at infinite dilution), each liquid group's grown by its own expansion; nought where
+// nothing mixes, or the table has none (V4). `solutes` false: its liquids' alone, without what is dissolved in them
+double volume_of_mixing(const SpeciesTable &table, const CellState &cell, double temperature, bool solutes = true);
+// (Stage 427) a species' partial molar volume in a cell at T, m^3/mol: a liquid's or a solute's own and its share of the
+// volume of mixing, grown as its own volume; a solid's the table's; a gas's and a wall's nought
+double partial_molar_volume(const SpeciesTable &table, const CellState &cell, SpeciesId species, double temperature);
+// (Stages 88, 427) what a pressure `over` the room's adds to a condensed species' chemical potential, J/mol: a liquid's or
+// a solute's v(T) (p - k p^2 / 2), v its own volume and `mixing` (its partial molar volume of mixing, m^3/mol at 25 C),
+// a solid's v p; a gas's and a wall's nought
+double potential_over(const SpeciesTable &table, const SpeciesDef &def, double temperature, double over, double mixing);
+// (Stage 428) each species' partial molar volume of mixing in a cell, m^3/mol at 25 C, at its mixture as it stands (what
+// the affinity probe holds over an extent; the solver over a solve): all nought where nothing mixes
+std::vector<double> mixing_partials(const SpeciesTable &table, const CellState &cell);
 // The energy, in J, the cell's contents hold at temperature T: open, their enthalpy; sealed (`meta`), E as Thermal has
 // it. false where it has none (a species without thermodynamic data, or sealed with no room for its gas).
 bool energy_at(const SpeciesTable &table, const CellState &cell, const CellMeta *meta, double temperature, double &joule);
@@ -294,6 +308,7 @@ private:
 		double quanta = 0.0; // of the species, before
 		const SpeciesDef *def = nullptr;
 		double hf = 0.0, cp = 0.0, s0 = 0.0;
+		double mixing = 0.0; // (Stage 427) its partial molar volume of mixing in a sealed or pressed cell, m^3/mol at 25 C
 	};
 	std::array<Part, MAX_TERMS> parts_{};
 	size_t count_ = 0;
@@ -326,6 +341,7 @@ private:
 	bool pressed_ = false;
 	double over_ = 0.0, cushion_ = 0.0, pressure_ = P_ATMOSPHERE; // its pressure as it was sized, its cushion, its pressure now
 	double room_ = P_ATMOSPHERE; // (Stage 101) its room's pressure
+	double head_ = 0.0; // (Stage 428) a layer's head over it, Pa
 	double energy_ = 0.0, formation_ = 0.0, cp_ = 0.0, gas_mol_ = 0.0, volume_ = 0.0, fixed_ = 0.0;
 	double fixed_step_ = 0.0;
 	Expanding expanding_, expanding_step_; // (Stage 108: each liquid's own)

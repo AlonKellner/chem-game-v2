@@ -92,7 +92,7 @@ TEST_CASE("measured: each complex's constant is its source's at 25 C (Stage 81)"
 		// cobalt's tetrachloro: calibrated in the model's own activities to Bjerrum, Halonin and Skibsted 1975's alpha4
 		// = 0.496 in 8.23 M HCl (ThermoChimie's -2.09 at nought, sit.dat 2971, with the model's activities that far
 		// past Pitzer's range, put all of it blue); its heat ThermoChimie's
-		{ "CoCl4 2-", { { cobalt_ion, -1 }, { chloride_ion, -4 }, { cobalt_tetrachloro, 1 } }, -13.256, 0.001, 22.57 },
+		{ "CoCl4 2-", { { cobalt_ion, -1 }, { chloride_ion, -4 }, { cobalt_tetrachloro, 1 } }, -11.663, 0.001, 22.57 },
 		// chromium(VI): NBS's rows (p. 2-197) against MINTEQ v4's constants (lines 4984, 5000; NIST 46.4)
 		{ "HCrO4-", { { chromate_ion, -1 }, { hydrogen_ion, -1 }, { hydrogen_chromate_ion, 1 } }, 6.51, 0.05, 2.0 },
 		{ "Cr2O7 2-", { { chromate_ion, -2 }, { hydrogen_ion, -2 }, { dichromate_ion, 1 }, { water, 1 } }, 14.56, 0.06, -15.0 },
@@ -172,7 +172,7 @@ TEST_CASE("measured: iron(III) thiocyanate at Below, Connick and Coppel's and Li
 		}
 		const CellState e = testing::settled(Cell().put(hydrochloric_acid_aq, m).put(cobalt_chloride_aq, 0.0004).state, T0);
 		const double a = mol_of(e, cobalt_tetrachloro) / (mol_of(e, cobalt_tetrachloro) + mol_of(e, cobalt_ion));
-		MESSAGE("cobalt as CoCl4 2- in " << molar << " M HCl: " << a << " (Bjerrum et al.: " << alpha << ")");
+		MESSAGE("cobalt as CoCl4 2- in " << molar << " M HCl (" << m << " mol/kg): " << a << " (Bjerrum et al.: " << alpha << ")");
 		CHECK(a > last);
 		if (molar == 8.23) {
 			CHECK(a == doctest::Approx(alpha).epsilon(0.03));
@@ -227,9 +227,9 @@ TEST_CASE("measured: the complexes' absorption is their sources' (Stage 81)") {
 	CHECK(at(iron_thiocyanate, 470) > 5.0 * at(iron_thiocyanate, 650));
 }
 
-TEST_CASE("measured: chromate's, the chromates' and thiocyanate's heat capacities and volumes are OBIGT's on the model's footing (Stage 81)") {
+TEST_CASE("measured: chromate's, the chromates' and thiocyanate's heat capacities and volumes are OBIGT's on the model's footing (Stage 81; Stage 427: volumes conventional)") {
 	using namespace builtin;
-	// OBIGT (CHNOSZ inorganic_aq.csv; Shock, Sassani, Willis and Sverjensky 1997), cal and cm3, then Cp - 216.35 z, V - 16.74 z
+	// OBIGT (CHNOSZ inorganic_aq.csv; Shock, Sassani, Willis and Sverjensky 1997), cal and cm3, then Cp - 216.35 z; V conventional (H+ nought), the model's since Stage 427
 	struct Row {
 		SpeciesId s;
 		double cp_cal, v, z;
@@ -238,7 +238,7 @@ TEST_CASE("measured: chromate's, the chromates' and thiocyanate's heat capacitie
 		const SpeciesDef &d = builtin_species().species(r.s);
 		CAPTURE(d.id);
 		CHECK(d.cp == doctest::Approx(r.cp_cal * 4.184 - 216.35 * r.z).epsilon(1e-4));
-		CHECK(d.molar_volume * 1e6 == doctest::Approx(r.v - 16.74 * r.z).epsilon(1e-4));
+		CHECK(d.molar_volume * 1e6 == doctest::Approx(r.v).epsilon(1e-4));
 	}
 	// and SCN-'s against NBS's own Cp, -40.2 J (p. 2-92), on the same footing
 	CHECK(builtin_species().species(thiocyanate_ion).cp == doctest::Approx(-40.2 + 216.35).epsilon(1e-3));

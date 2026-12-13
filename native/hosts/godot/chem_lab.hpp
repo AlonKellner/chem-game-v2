@@ -117,6 +117,9 @@ public:
 	// [pixels a body covers, the largest difference on the eye metric (rounded up), pixels visibly
 	// different (above 8), where the largest is: x, y].
 	godot::PackedInt32Array optics_parity(const godot::PackedByteArray &rgba) const;
+	// (Stage 442) asked once a frame while the game is at rest: whether the optical pass has settled (its last frames
+	// asked for nothing more); true with no pass
+	bool optics_settled();
 	// Whether the pass runs here (a GPU with a RenderingDevice), and why not.
 	bool optics_running() const;
 	// (Stage 197) the optical pass still compiling for the GPU (the window and the lab work meanwhile): a play or a
