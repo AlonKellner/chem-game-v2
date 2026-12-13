@@ -1,8 +1,8 @@
 {"digest":"619418a661fc86975151bd4bfabefcd9c8b4084cc080b9fa67735599e416b236","do":"step 1: Four samples of the unknown","i":0,"step":32}
-{"digest":"d5eaa8b6677b86d4152ff8320310bbeb7177c215d5c5cd99272e057f7bdaffad","do":"step 2: Chloride: silver nitrate","i":1,"step":35}
-{"digest":"0e894bb8ffdcb8bda463b912388a0434de73fb30bb995de9ddee340820588bbf","do":"step 3: Sulfate: barium chloride","i":2,"step":38}
-{"digest":"2a9c07e8b9524e9d1f5c290f7e99d9da0316795e23a7cef2fe74ab8b24831afd","do":"step 4: Carbonate: acid","i":3,"step":41}
-{"digest":"e060bd8fe22959c93b4ada94feee574f181b86b577e1839db875dec68328e3f6","do":"step 5: Sodium hydroxide","i":4,"step":44}
-{"digest":"2b6bb35a5569b167dd50e82b6bf7c4d5111a57b895905962253ce7da81ed097e","do":"step 6: Light the burner","i":5,"step":44}
-{"digest":"b66e4fbb9d3aa0d57fdb3d5a7aa83ae842e174f140b4dd2b0225f20dd22e300c","do":"step 7: The flame test","i":6,"step":44}
-{"digest":"b66e4fbb9d3aa0d57fdb3d5a7aa83ae842e174f140b4dd2b0225f20dd22e300c","do":"the report","i":7,"step":44}
+{"digest":"38e60669fbfd5f144f32dc7642b4450ce4cddf992bf7a03249d49351b721abc9","do":"step 2: Chloride: silver nitrate","i":1,"step":35}
+{"digest":"406480eedfec49a9cb32610431a03602762c3cbc2590b0eac9b46bc6a8461b48","do":"step 3: Sulfate: barium chloride","i":2,"step":38}
+{"digest":"b1f88b7483529657fdb9348ceacb72ea16c0156f7f8eb2a26cd0eb284a28789f","do":"step 4: Carbonate: acid","i":3,"step":41}
+{"digest":"38d49269d4ef877b93ca7138368ad4d55cab1c7f2a55032069d5fd5c08f50e61","do":"step 5: Sodium hydroxide","i":4,"step":44}
+{"digest":"05ab4267d6d76add5eb421b44d01e7c6015d46c84c52f258142c66249a23bba4","do":"step 6: Light the burner","i":5,"step":44}
+{"digest":"bdc3d7ca9af8f673b2b9eec037a7a0828f24f0e609dc7df11a2ceb35b004b341","do":"step 7: The flame test","i":6,"step":44}
+{"digest":"bdc3d7ca9af8f673b2b9eec037a7a0828f24f0e609dc7df11a2ceb35b004b341","do":"the report","i":7,"step":44}
