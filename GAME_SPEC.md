@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.437.2 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.446.1 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -3300,7 +3300,11 @@ For each light:
    history; a jump, a pour, a body arriving or leaving start it again. (Stage 77) A pixel read by its own
    rays whose rays moved (its beam traced again: what lies in its vessel changed on rows they pass) starts
    again too: what its corrections found was found along the rays it had (a pile lowered slowly, a
-   fraction of a pixel a frame, left its old shape behind, `docs/TDD_77_GHOST.md`). A spectral line in a light
+   fraction of a pixel a frame, left its old shape behind, `docs/TDD_77_GHOST.md`). (Stage 440) Not one that has
+   settled (128 points) and whose fixed estimate came out within a quarter on the eye metric: its history is kept,
+   aged as the drift rule ages it, and halved besides, so what its corrections found along the old rays weighs half
+   against the fresh points that take it over (a dissolving heap drawn anew under a rim's rays,
+   `docs/TDD_440_HALVED_HISTORY.md`; nearer the truth than a history started again). A spectral line in a light
    is just a share of its energy (one line with 30% of the energy owns 30% of the bands, however
    narrow it is), so nothing is special-cased and nothing is lost.
    **Bubbles cached as two colours** (Stage 233, §11 Bubbles as a texture): a pixel is stepped, keyed and settled in
@@ -4342,7 +4346,9 @@ what it holds lies along it.
     along for two layers' gap): one straight toward the eye is seen along its bore, a dark spot of the solution's
     whole depth.
 - **A pixel's history** (`O12`): a tube's shape tag takes its path, bore and wall, never its slugs; its content tag
-  its interfaces and which slugs are liquid. Where an interface has moved, the rows that stand again are those of
+  its interfaces and which slugs are liquid. An interface is drawn to a 16th of a pixel along the path (Stage 445; a
+  64th until then: a thermometer's column creeping in its bath crossed one every other frame, and its bath's pixels
+  whose rays pass the column's end had their beams traced again before their histories settled). Where an interface has moved, the rows that stand again are those of
   the stretch of the path between where it was and where it is, the tube's width about it: a front rising in an
   upright run reads again only the rows it has passed.
 - **Limits.** A shape from a path holds 64 pieces at most (the pass's loop), a tube 16 slugs (§6: its row of
@@ -7936,7 +7942,7 @@ The Stage column is where an invariant is implemented; every row is implemented.
 | O1 | Transmittance is within [0, 1]: in the renderer's scene every optical depth is at least 0, every reflectance within [0, 1], every line has a width | exact | 10 |
 | O2 | No wavelength of a pixel (each nanometre from 380 to 780, the spectra's own points; Stage 40) comes out brighter than the brightest of the backdrop, what is drawn on it, the room in front and the room's white, and what the scene's bodies emit there (a glowing solid's or a lamp's light where it is seen, glowing gas's for each pixel of the longest path through it, a flame's field's its most column; Stage 22: emission is in the pass; Stage 313: and what each gives off by heat, Planck's law at its temperature or its parts' hottest) | exact | 10, 22, 40, 313 |
 | O3 | Random spectra of every shape (§12.2's test set, 1,500, deterministic) are shown within the eye's threshold: settled, none visible and a mean of at most 0.25; the first frame after a change, at most 1 in 200 visible. It fires on batches of 2 points | tolerance | 10 |
-| O4 | The GPU's settled picture of the optical pass is the truth: wherever a body covers at least a fiftieth of a pixel, no pixel is visibly different (eye metric above 8). It needs a GPU, so it is checked by `make screenshots`, not by the commit gate. (Open: none to twelve pixels a picture of 28,000 to 73,000 are visibly off once settled; `docs/TDD_37_RIGHT.md`, `docs/TDD_42_VIEWER.md`) | tolerance | 10 |
+| O4 | The GPU's settled picture of the optical pass is the truth: wherever a body covers at least a fiftieth of a pixel, no pixel is visibly different (eye metric above 8). It needs a GPU, so it is checked by `make screenshots`, not by the commit gate. (Open: none to twelve pixels a picture of 28,000 to 73,000 are visibly off once settled; `docs/TDD_37_RIGHT.md`, `docs/TDD_42_VIEWER.md`. Stage 442: those that stand are recorded, a count a shot, `bench/o4/screenshots.json`, and a run fails on a shot with more, `tools/o4_record.py`) | tolerance | 10 |
 | O5 | Where every index is 1, refraction changes nothing: each pixel's light is the average of its straight rays, with nothing reflected, at a rim too, where some miss the vessel (Stage 20: until then, its centre's ray, exactly); it fires on water's own index | tolerance (0.002 of the room's white against the truth's rays; 0.0002 against the straight path in the vessel's middle half) | 11, 20 |
 | O6 | Fresnel conserves light: at each surface what is reflected, what gets through and (at a metal) what is absorbed sum to what arrives, for a complex index too (Stage 78); so in a room as bright in front as behind, clear glass and water change nothing; and no wavelength comes out brighter than the brightest of the wall, its drawn shapes and the room in front (`check_O2`) | tolerance (the scene's float32 radiances) | 11, 78 |
 | O7 | A uniform wall seen through any clear geometry is the wall's radiance: with absorption and reflection turned off, every pixel a body covers shows the wall's radiance (the radiance theorem). It fires on a renderer that weights the wall by the area its rays land on | tolerance (float32) | 20 |

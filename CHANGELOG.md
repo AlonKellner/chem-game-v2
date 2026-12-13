@@ -23,7 +23,60 @@
   - §20: `sedimentation_cross_terms`, `sedimentation_half_way`, `layer_profile_ideal`, `conventional_ion_volumes`.
   - **Records.** RECORDS_TBD
 
-## Unreleased (2026-12-12, Stage 428; the head in layers)
+## 0.446.1 (2026-12-13, Stage 445; a tube's slug's end drawn to a 16th of a pixel)
+
+- `docs/TDD_445_SLUG_GRAIN.md` (GAME_SPEC §12.3; R-GPU-5, T-GPU-4). The lab is as it was: every digest, record and
+  session. What changes is where a tube's liquid's end is drawn.
+  - **A tube's slug's end is drawn to a 16th of a pixel along its path**, not a 64th (Stage 96). A thermometer's
+    column creeping in its bath crossed a 64th every other frame; each time, the beams of its bath's pixels whose rays
+    pass the column's end were traced again, their histories halved before they settled, and their corrections
+    asked again at every frame: the most of thermometer's waiting work. On the CPU, thermometer's waiting a sampled
+    frame: corrections 1,088 → 393, beams traced again 22.2 → 7.6, histories started again 13.7 → 1.0. Its pictures
+    moved where those histories did, and are nearer the truth (the acting mark: 2 visible pixels before, none now).
+
+## 0.446.0 (2026-12-13, Stage 446; the optical pass's Metal source without forced inlining)
+
+- `docs/TDD_446_UNFORCED_INLINE.md` (GAME_SPEC §12.3). The lab is as it was: every digest, record and session, and the
+  per-pixel source too. SPIRV-Cross writes every function of a pass's Metal source "always inline", and Metal's front
+  end spent most of a cold compile writing out every call. The Godot host now rewrites the source inside Godot's shader
+  container (`native/hosts/godot/msl_unforced.hpp`). Every function longer than 80 lines is left to the compiler; the
+  corners' passes keep the old forcing. Anything not as read falls back to the old way, and `LAB_MSL_FORCED=1` keeps it.
+  Every pass compiled cold, on the clock, **76 → 22 to 29 s**; the GPU's frames are as they were.
+
+## 0.443.0 (2026-12-12, Stage 443; main's sanitizer shard: the cold finger's coat sampled sparsely)
+
+- `docs/TDD_443_COAT_SPARSE.md`. The lab is as it was: every digest, record and session. Main's verification failed at
+  765352308: `lab_tests.things.4` (Stage 425's cold finger at a person's pace, its coat against the truth's rays) timed
+  out at 300 s under ASan. The truth was 55 of the case's 59 s in the release build. Under the sanitizers (`sparse()`,
+  `LAB_SPARSE=3`) it now compares every third of its pixels each way, at most a ninth as many, with half the rays
+  across, as the grating's case does: 4.5 s in the release build at that sparseness. The release ctest compares every
+  pixel as before.
+
+## 0.442.0 (2026-12-12, Stage 442; the screenshots wait for the pass, O4 against a record)
+
+- `docs/TDD_442_SHOTS_SETTLED.md` (GAME_SPEC §18: O4; T-DEV). The lab is as it was: every digest, record and session.
+  - **Each shot waits for the pass to settle.** It used to wait a fixed 240 frames; now it waits until the pass's frames
+    ask for nothing more, 8 frames in a row (`ChemLab.optics_settled`, a read-back of the asks' totals; at most 480).
+    The headless run no longer waits at all. A warm `make screenshots` takes **137 → 82 to 100 s** (the headless run 35 →
+    11.5 s). Each shot's O4 at the wait's end and 240 frames later was identical in all fifteen shots.
+  - **O4 is held to a record of the pixels that stand off** (`bench/o4/screenshots.json`, `tools/o4_record.py`, ctest
+    `o4_record_self_test`). Every run had failed since Stage 290 on the flask over the burner (TDD 294). A run now fails
+    where a shot has more pixels off than its record, or where a recorded shot was not reached. The record is each
+    shot's most over six runs, because the count varies from run to run; `O4_WRITE=1` adds a run's counts.
+
+## 0.440.0 (2026-12-12, Stage 440; a history halved where its rays moved and its estimate did not)
+
+- `docs/TDD_440_HALVED_HISTORY.md` (GAME_SPEC §12.3, §19; R-GPU-5, T-GPU-4). The lab is as it was: every digest,
+  record and session. What changes is when a pixel's history starts again.
+  - **A settled pixel whose rays moved and whose estimate did not keeps its history, halved** (Stage 77 started it
+    again). Fizz's heap, drawn anew once it has moved a 64th of a pixel, moves the rays of the rims about it by a
+    hair; their estimates came out as they were, and each started again and asked its corrections afresh, the most
+    of fizz's waiting work. On the CPU, fizz's waiting a sampled frame: corrections 1,346 → 990, histories started
+    again 27.0 → 18.7. On the GPU, fizz's waiting passes waited for: 14.9 to 15.9 ms → 13.4 to 13.6, the
+    corrections' jobs 12 % fewer. The study's plays' corrections 2 to 15 % fewer; their pictures moved, and where they moved
+    over 1 on the eye metric they are nearer the truth (the tubes' 7th mark: 9 visible pixels before, none now).
+
+## 0.437.3 (2026-12-12, Stage 428; the head in layers)
 
 - `docs/TDD_428_HEAD_IN_LAYERS.md` (GAME_SPEC §6 "Its head"; T-SEP-6, R-SEP-7). Each layer of a column stands at its
   top's pressure and its head: the weight over its mean depth in the column's own field (Stage 420's), by Stage 426's
