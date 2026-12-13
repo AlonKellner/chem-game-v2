@@ -3013,11 +3013,19 @@ gas's vapour by the same flow:
   side whose gas holds the more of its vapour, and is given back to that side alone (taken on either): what one
   side's gas left there never crosses the glass.
 - **Held, then runs** (Stage 441, the user's choice): the condensate of a liquid stays on the glass up to its hold,
-  `ε r_slide depth(θ)` over the face's area: drops covering `ε = 1 − θ/180°` of it (Beysens), caps of the liquid's
+  `ε r_slide depth(θ)` over the face's area: drops covering `ε = 1 − 0.005 θ` of it (θ in degrees; Beysens), caps of the liquid's
   angle `θ` with glass, sliding at a base radius `r_slide` of 0.3745 of its capillary length (Leonard and
   Vandewalle): 108 g/m² for water at 27°. What is past it runs at once (`Simulation::run_off`, before the step's
   settling): from an inside, into its own vessel; from an outside, into what the vessel stands in or rests on, or to
   the bench's puddle under it (Stage 265's). A liquid that wets glass wholly holds none: it runs as it comes.
+- **Drawn as drops** (Stage 441, the user's "beads growing from mist"): a liquid's condensate is a print of drops at
+  fixed sites (§12.3, Stage 425's), each a disc that stops part of the light behind it and turns it back in its
+  surface's colour (`water_deposit`). Its depth `h` covers `c = ε (1 − e^(−h / 1 µm))` of the glass by drops of mean
+  radius `R = h / (c f(θ))`, each stopping `0.15 + 0.65 · 50 µm / (50 µm + R)`: a fog of drops far under a pixel
+  whitens the glass, a bead of a millimetre is a clear lens. While the drops outnumber the sites, each site is a patch
+  of mist as wide as the sites leave room for; past that, a share of the sites is kept as drops of `R` and the rest
+  shrink to nothing: fewer, larger, clearer beads, continuous in `h` (decision 6). Frost is white crystals
+  (`ice_deposit`), as iodine's are.
 - Invariant WD1 (§18), a liquid's condensate as a solid's; P1 and T1 leave a wall's ring to it.
 
 **Demo subset:** what lies in a vessel, as above. Crystals nucleate in the bulk cell.

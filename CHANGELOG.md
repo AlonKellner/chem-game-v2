@@ -1,5 +1,28 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-13, Stage 441; every vapour condenses on a cold wall)
+
+- `docs/TDD_441_CONDENSATION.md` (GAME_SPEC §11 Deposits; T-LIQ-17, R-LIQ-13; the user's choices: held then runs,
+  every one by its phase, the room too, beads growing from mist).
+  - **Every vapour by its phase.** Every reaction of one condensed species to its own gas, whatever its law, is a
+    wall's pair (datagen): a vapour deposits on a wall colder than its saturation as the liquid or the solid whose
+    saturation is the least there. Water's dew over 0 C, frost under it; iodine as Stage 425 had it, to the bit.
+    `ice_sublimation` has no law of its own: only at a wall's face.
+  - **The room's air on every outside.** Each ring's outside is a face to the room's 45 % humid air. A 250 mL beaker
+    of ice water takes 89 mg of dew in ten minutes, and the room's air loses as much.
+  - **Held, then runs.** A ring's liquid condensate is held up to some 0.1 mm (Beysens's coverage, caps sliding at
+    0.37 of the capillary length: water's 108 g/m^2, its beads 1 mm). The rest runs (`run_off`, a step part before
+    the settling): from an inside into its vessel; from an outside into what it stands in, or to the bench's puddle.
+    A ring's condensate is on the side whose gas holds the more of its vapour, and only that side gives it back.
+  - **Drawn as drops.** A print's stroke may let light through (the pass's print read: what it covers and what it
+    stops). Dew is drops at fixed sites: a whitening mist that grows into fewer, larger, clearer beads, continuous in
+    its depth. Frost is white crystals.
+  - **The experiment "Dew, frost and a steamed glass"**: ice water sweating, the freezer's ice frosting, hot water's
+    steam on its own walls.
+  - A sealed vessel's sizing memo is saved: a loaded lab no longer sizes it again an ulp apart.
+  - Records: the pressure session's stoppered flask cools to 70 C in 779 s (1306 s): its steam condenses on its
+    walls. The demo's flask keeps 0.7 g more water; its distillate is 0.5 g more.
+
 ## 0.435.1 (2026-12-12, Stage 434; a cut the frames pay for kept)
 
 - `docs/TDD_434_FUTILE_CUT.md` (GAME_SPEC §12.2, §19; R-GPU-5, T-GPU-4). The lab is as it was: every digest, record
