@@ -5,7 +5,8 @@ The user, 2026-12-12: "perhaps there are ways to improved the shader compile tim
 
 GAME_SPEC §12.3. **In short:** no behaviour of the lab changes, so every digest, record and session stays as it was;
 the per-pixel source is not touched. The Godot host gives Metal the passes' source with most functions no longer
-inlined by force. Every pass's cold compile on the clock went **76 → 22 to 29 s**, with the GPU's frames as they were.
+inlined by force. Every pass's cold compile on the clock went **76 → 22 to 29 s**, the same day and machine (Stage 436's
+48 to 52 s were a quiet machine's), with the GPU's frames as they were.
 
 ## 1. What was found
 
@@ -103,7 +104,27 @@ frame, a mark's median; the tree turn about with `LAB_MSL_FORCED=1`, two turns e
 - **The parts' passes' "apart"** moved either way between the sets (restart 5.3 to 5.9 ms in each), as the machine
   does.
 
-The final set, with the corners' passes forced: §5 (446.3).
+**The final set** (the stage as it lands: bodies of at most 80 lines and the corners' passes kept forced; main merged
+with Stage 442; three turns each, 2026-12-13 20:15):
+
+- **The cold compile:** 28 s on the clock, 101 s summed (BEAMS_GROUPS 16.2 s, BEAMS 14.5, SCREEN 13.6, RELAY 12.0,
+  CORNERS_GROUPS forced 11.5).
+- **The frames:** every mark's sum overlaps the forced one's range:
+
+| Mark | Forced | Stage 446 |
+|---|---|---|
+| settled | 5.35–5.81 | 5.40–5.77 |
+| carry | 7.98–8.24 | 7.36–8.00 |
+| pour | 16.46–16.61 | 15.98–16.51 |
+| rest | 55.32–57.40 | 50.06–56.67 |
+| stir | 21.58–21.81 | 21.47–21.60 |
+| fast | 7.58–7.92 | 7.71–7.84 |
+| infrared | 3.75–4.15 | 4.05–4.19 |
+| restart | 8.82–9.54 | 9.17–9.28 |
+
+- **By pass**, one is apart: the full pass in the stir is faster, 10.91–11.20 ms against 11.67–11.82. The screen's
+  pass is 0.03 to 0.08 ms slower in the infrared (0.79–0.80 against 0.71–0.76) and as fast or faster elsewhere.
+- **`make screenshots`:** O4 within the record, 15 shots, 24 pixels visibly off, 38 recorded.
 
 ## 4. Tests
 
@@ -124,7 +145,7 @@ The final set, with the corners' passes forced: §5 (446.3).
 |---|---|---|
 | 446.1 | The cause found: SPIRV-Cross's `always_inline`, measured pass by pass with Metal's runtime compiler | built |
 | 446.2 | `msl_unforced.hpp`, the host's `unforced_bytecode`, `LAB_MSL_FORCED`; the device's compile and frames measured | built |
-| 446.3 | Bodies of at most 80 lines and the corners' passes kept forced; measured again; screenshots | in progress |
+| 446.3 | Bodies of at most 80 lines and the corners' passes kept forced; measured again; screenshots; main merged (442) | built |
 | 446.4 | The user's look | |
 
 ## 6. Open
