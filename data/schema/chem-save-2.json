@@ -150,6 +150,9 @@
           "minItems": 2,
           "maxItems": 2
         },
+        "head": {
+          "type": "string"
+        },
         "frozen": {
           "type": "boolean"
         },

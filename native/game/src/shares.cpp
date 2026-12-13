@@ -20,6 +20,9 @@ namespace lab::shares {
 
 using json = nlohmann::json;
 using ojson = nlohmann::ordered_json;
+// a set of an experiment's reasons, bit i its i-th: every knob of the catalogue fits (Stage 428: 32 bits did not)
+using Mask = uint64_t;
+static_assert(knobs::KNOBS <= 64, "a reasons' mask holds every knob");
 
 namespace {
 
@@ -368,12 +371,12 @@ bool measure(std::string_view catalogue_json, const std::function<std::optional<
 
 	// one strict run with the reasons of `mask` off (bit i: reasons[i])
 	std::mutex lock;
-	std::map<uint32_t, Ran> ran;
-	const auto play = [&](uint32_t mask) {
+	std::map<Mask, Ran> ran;
+	const auto play = [&](Mask mask) {
 		json b = bench;
 		json k = bench_knobs;
 		for (size_t i = 0; i < n_reasons; ++i) {
-			if ((mask & (uint32_t{ 1 } << i)) != 0) {
+			if ((mask & (Mask{ 1 } << i)) != 0) {
 				k[out.reasons[i]] = false;
 			}
 		}
@@ -421,9 +424,9 @@ bool measure(std::string_view catalogue_json, const std::function<std::optional<
 			options.progress(id + ": run " + std::to_string(ran.size()) + (ran[mask].ok ? "" : " (not played)"));
 		}
 	};
-	const auto play_all = [&](const std::vector<uint32_t> &masks) {
-		std::vector<uint32_t> todo;
-		for (const uint32_t m : masks) {
+	const auto play_all = [&](const std::vector<Mask> &masks) {
+		std::vector<Mask> todo;
+		for (const Mask m : masks) {
 			if (ran.count(m) == 0 && std::find(todo.begin(), todo.end(), m) == todo.end()) {
 				todo.push_back(m);
 			}
@@ -444,8 +447,9 @@ bool measure(std::string_view catalogue_json, const std::function<std::optional<
 			t.join();
 		}
 	};
-	const auto bit = [](size_t i) { return uint32_t{ 1 } << i; };
-	const uint32_t every = (uint32_t{ 1 } << n_reasons) - 1;
+	const auto bit = [](size_t i) { return Mask{ 1 } << i; };
+	// (Stage 428: 32 reasons in the textbook's, with V5: a 32-bit mask's every-bit shift was undefined, and gave none)
+	const Mask every = n_reasons >= 64 ? ~Mask{ 0 } : (Mask{ 1 } << n_reasons) - 1;
 
 	play_all({ 0, every });
 	if (!ran[0].ok) {
@@ -455,7 +459,7 @@ bool measure(std::string_view catalogue_json, const std::function<std::optional<
 	}
 	const double run_s = std::max(ran[0].cpu_s, 1e-3);
 	// the subjects: where it does not play with every reason off, each reason off alone that stops it
-	uint32_t reasons_mask = every;
+	Mask reasons_mask = every;
 	bool solos = false;
 	if (!ran[every].ok) {
 		if (double(n_reasons) * run_s > 4.0 * options.budget.cpu_s) {
@@ -464,7 +468,7 @@ bool measure(std::string_view catalogue_json, const std::function<std::optional<
 			return true;
 		}
 		// a reason off alone that stops it is a subject
-		std::vector<uint32_t> each;
+		std::vector<Mask> each;
 		for (size_t i = 0; i < n_reasons; ++i) {
 			each.push_back(bit(i));
 		}
@@ -481,7 +485,7 @@ bool measure(std::string_view catalogue_json, const std::function<std::optional<
 		// back to the room's temperature): the first, in the catalogue's order, whose being on lets it play is a subject;
 		// at most three rounds
 		for (int round = 0; round < 3 && !ran[reasons_mask].ok; ++round) {
-			std::vector<uint32_t> on_alone;
+			std::vector<Mask> on_alone;
 			for (size_t i = 0; i < n_reasons; ++i) {
 				if ((reasons_mask & bit(i)) != 0) {
 					on_alone.push_back(reasons_mask & ~bit(i));
@@ -495,7 +499,7 @@ bool measure(std::string_view catalogue_json, const std::function<std::optional<
 					break;
 				}
 			}
-			if (on_alone.empty() || std::none_of(on_alone.begin(), on_alone.end(), [&](uint32_t m) { return ran[m].ok; })) {
+			if (on_alone.empty() || std::none_of(on_alone.begin(), on_alone.end(), [&](Mask m) { return ran[m].ok; })) {
 				break; // (no one reason on lets it play)
 			}
 		}
@@ -533,7 +537,7 @@ bool measure(std::string_view catalogue_json, const std::function<std::optional<
 		out.untouched = kept->untouched;
 	} else {
 		if (!solos && double(left.size() + 2) <= budget_runs / 2.0) {
-			std::vector<uint32_t> each;
+			std::vector<Mask> each;
 			for (const size_t i : left) {
 				each.push_back(bit(i));
 			}
@@ -624,7 +628,7 @@ bool measure(std::string_view catalogue_json, const std::function<std::optional<
 
 	// every set of the players, each a mask of the reasons
 	const int n = static_cast<int>(out.players.size());
-	std::vector<uint32_t> masks(size_t{ 1 } << n, 0);
+	std::vector<Mask> masks(size_t{ 1 } << n, 0);
 	for (uint32_t set = 0; set < masks.size(); ++set) {
 		for (int pl = 0; pl < n; ++pl) {
 			if ((set & (uint32_t{ 1 } << pl)) != 0) {
@@ -636,7 +640,7 @@ bool measure(std::string_view catalogue_json, const std::function<std::optional<
 	}
 	play_all(masks);
 	out.runs = static_cast<int>(ran.size());
-	for (const uint32_t m : masks) {
+	for (const Mask m : masks) {
 		if (!ran[m].ok) {
 			std::string with;
 			for (size_t i = 0; i < n_reasons; ++i) {
@@ -649,7 +653,7 @@ bool measure(std::string_view catalogue_json, const std::function<std::optional<
 			return true;
 		}
 	}
-	const uint32_t all_players = masks.back();
+	const Mask all_players = masks.back();
 	for (size_t q = 0; q < asked.size(); ++q) {
 		std::vector<double> f(masks.size());
 		for (size_t s = 0; s < masks.size(); ++s) {
