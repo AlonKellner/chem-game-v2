@@ -71,7 +71,7 @@ T-DEV. **In short:** no behaviour of the lab changes.
 |---|---|---|
 | 451.1 | The study: the follow-up's measurements again, its state deleted, the refresh failing since 2026-12-08 | done |
 | 451.2 | `a_state`; the refresh's pre-lands off by default (`LAND_REFRESH_PRE=1`); the train's files pruned | built |
-| 451.3 | The user's look | |
+| 451.3 | The user's look | signed off (2026-12-13) |
 | 451.4 | After the land: the next follow-ups measure no record twice (`shares_follow.log`) | after the land |
 
 ## 6. Open
