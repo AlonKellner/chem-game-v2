@@ -73,9 +73,11 @@ Bell_jar, step 3 ("It boils, and cools"). The readings that moved by a twentieth
 Before, the beaker ended the step 33 Pa above its jar (4.189 against 4.156 kPa). Now the two read 4.267. The beaker's
 pH follows the carbon dioxide it kept: its gas left more slowly through the rounds, which did not converge. The
 report's answers are the same. Torricelli's readings moved by under a twentieth of their resolutions. Alum's points
-(`alum.points.jsonl`) were taken again and its parts' steps recorded (11784, 4729, 4380, 5729); its readings are as
-they were. Its points are placed by the CPU's time (a part a quarter of it), and the equalize cut shortened that
-time; its second part's most steps in a sample went 457 to 109. `data/pace.json` was re-made by `make records`. No golden record moved past its shares.
+(`alum.points.jsonl`) were taken again on the tree with main merged (Stage 428's records), and its parts' steps
+recorded (11124, 5057, 4260, 6643); its readings are as they were. Its points are placed by the CPU's time (a part a
+quarter of it), so they move with any change of pace, and with them which part holds the second wash's slow steps.
+`data/pace.json` was re-made by `make records`. Bell_jar's shares are named in `bench/verify/shares_pending.txt`,
+measured again on main after the land (Stage 416).
 
 Only bell_jar's readings moved past their resolution. The rounds' old answer was short of one pressure, so the new
 numbers are the closer to T1. Two converged runs (the secant and 2000 plain rounds) still differ at the third step
