@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-13, Stage 447; a branch whose own gate failed boards no train)
+## 0.447.0 (2026-12-13, Stage 447; a branch whose own gate failed boards no train)
 
 - `docs/TDD_447_RED_BOARDS_NOT.md` (T-DEV). The lab is as it was. The last four trains that failed (Stages 411, 382,
   426, 427, 2026-12-12) each carried a branch whose own CI gate had failed before it was queued. Each found the same
