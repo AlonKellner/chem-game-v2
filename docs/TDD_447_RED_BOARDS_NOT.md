@@ -94,7 +94,7 @@ hand".
 |---|---|---|
 | 447.1 | The study: the KPI's parts, the failed trains, their branches' own gates | built |
 | 447.2 | `judged`, `own_gate`, `boarding`, `make land`'s refusal, the conductor's hold; the KPI's reasons | built |
-| 447.3 | The user's look | |
+| 447.3 | The user's look | signed off (2026-12-13) |
 
 ## 6. Open
 
