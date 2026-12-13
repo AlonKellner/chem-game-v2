@@ -1897,7 +1897,7 @@ Violations check_SD1(const SpeciesTable &table, const World &world, CellId top, 
 	// its cells top down, those that hold liquid: each its state, temperature, thickness, density and middle's depth
 	struct Held {
 		CellId cell;
-		double kelvin = 0.0, thick = 0.0, rho = 0.0, liquid = 0.0, middle = 0.0;
+		double kelvin = 0.0, thick = 0.0, rho = 0.0, liquid = 0.0, middle = 0.0, head = 0.0;
 	};
 	std::vector<Held> held;
 	double depth = 0.0;
@@ -1924,6 +1924,13 @@ Violations check_SD1(const SpeciesTable &table, const World &world, CellId top, 
 		}
 		at = next;
 	}
+	// (Stage 452) each one's mean head: the weight over its mean depth
+	double over = 0.0;
+	for (Held &h : held) {
+		const double own = h.rho * field_at(column, h.middle) * h.thick;
+		h.head = over + 0.5 * own;
+		over += own;
+	}
 	const auto kg = [&](size_t s) { return static_cast<double>(table.molar_mass_ug(SpeciesId{ static_cast<int32_t>(s) })) * 1e-9; };
 	for (size_t i = 0; i + 1 < held.size() && out.size() < MAX_MESSAGES; ++i) {
 		const Held &u = held[i], &l = held[i + 1];
@@ -1947,8 +1954,8 @@ Violations check_SD1(const SpeciesTable &table, const World &world, CellId top, 
 			}
 			there[s] = 1;
 			potential[s] = GAS_CONSTANT * kelvin * log(al / au);
-			const double v = 0.5 * (partial_molar_volume(table, su, id, u.kelvin) + partial_molar_volume(table, sl, id, l.kelvin));
-			weight[s] = (kg(s) - v * rho) * a * dz;
+			const double vu = partial_molar_volume(table, su, id, u.kelvin), vl = partial_molar_volume(table, sl, id, l.kelvin);
+			weight[s] = (kg(s) - 0.5 * (vu + vl) * rho) * a * dz - 0.5 * (u.head + l.head) * (vl - vu);
 		}
 		const auto judge = [&](double p, double w, const char *what, long long one, long long other) {
 			if (std::fabs(p - w) > within * std::fabs(w) + 1e-3 && out.size() < MAX_MESSAGES) {
