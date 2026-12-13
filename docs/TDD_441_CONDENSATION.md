@@ -101,13 +101,78 @@ settling runs where it rested.
 
 ## Records
 
-Beyond their instruments' resolution (the user's approval asked before re-recording):
+Every experiment's strict run passes (`make remote CMD='make verify-check'`, run 49163529490): 39 within their
+readings' resolutions, 39 beyond (the user's approval asked before re-recording, 2026-12-13). The largest move of
+each, by cause:
 
-- `pressure`: the stoppered flask cools from boiling to 70 C in 779 s (1306 s before): its steam condenses on its
-  walls, which run near its water's temperature, and its outside loses the more; every later event 515 s sooner. Its
-  water at 70 C 92.45 g (94.09): 1.6 g of dew held on its walls.
-- `demo`: the flask's water after an hour's dissolving 39.58 g (38.86: its steam condenses on its walls and runs back
-  rather than leaving by its mouth); the distillate 27.29 g (26.81) at 41.4 C (45.4 C).
+**Steam held on a heated vessel's cooler walls** (up to 108 g/m^2 of its inside above the liquid; run back past it):
+its liquid reads the less by what its walls hold.
+
+| Experiment | Reading | Recorded | Now | Resolutions |
+|---|---|---|---|---|
+| boiling_point | step 10: the water's water, g (the solution's 101.0 C reached 4 g later: the water boils 0.06 K lower, its condensate run back cooler) | 80.18 | 76.16 | 402 |
+| vapour | step 8: the flask's water, g | 99.40 | 97.42 | 198 |
+| antacid | step 14: the flask's water, g | 37.35 | 35.55 | 180 |
+| copper_cycle | step 15: the flask's water, g (its beaker 77 -> 59 C, its funnel 69 -> 42 C at step 12: wet glass, emptied, cools by its walls' water evaporating) | 51.83 | 50.13 | 170 |
+| rate | step 10: the hot water, g | 47.98 | 46.38 | 160 |
+| precipitate | step 7: the beaker's water, g | 90.23 | 89.47 | 75 |
+| demo | step 15: the flask's water, g | 38.86 | 39.59 | 73 |
+| boiling | step 5: the beaker's water, g | 198.58 | 197.86 | 72 |
+| mountain | step 3: the beaker's water, g | 199.26 | 198.63 | 63 |
+| combustion | step 8: the flask's water, g | 99.98 | 99.64 | 34 |
+| lechatelier | step 8: the bath's water, g | 149.87 | 149.71 | 16 |
+| charles | step 6: the cold water, g | 162.30 | 162.44 | 14 |
+| hydrogen_volume | step 5: the flask's water, g | 19.30 | 19.17 | 12 |
+| solution_heat | step 13: the warm water, g | 49.99 | 49.96 | 3.5 |
+| combustion_ideal | step 5: the flask's water, g | 99.995 | 99.979 | 1.7 |
+| redox_titration | step 22: the flask's water, g | 49.144 | 49.132 | 1.2 |
+| iodine_clock | step 14: c4's water, g | 3.9986 | 3.9877 | 1.1 |
+
+**The room's dew on a cold vessel's outside**: its latent heat into the glass (the analogy's 37 W/m^2 beside some 100
+of convection at 0 C), so an ice bath melts the sooner.
+
+| Experiment | Reading | Recorded | Now | Resolutions |
+|---|---|---|---|---|
+| alum | step 26: the bath's ice, g (hours of an ice bath) | 35.81 | 3.20 | 3261 |
+| ammine | step 31: the bath's ice, g | 322.04 | 314.86 | 718 |
+| freezing_point | step 14: the bath's water, g | 97.86 | 101.24 | 339 |
+| freezing_ideal | step 9: the bath's ice, g | 62.98 | 61.89 | 109 |
+| thermometer | step 5: the cold bath's ice, g | 59.16 | 59.02 | 13 |
+| heating_curve | step 10: the cubes, C | 7.17 | 8.18 | 10 |
+
+**Steam carrying a sealed or wet vessel's heat to its glass** (a heat pipe: the sealed flask's upper walls near its
+water's temperature, so it loses heat the faster).
+
+| Experiment | Reading | Recorded | Now | Resolutions |
+|---|---|---|---|---|
+| vacuum | step 15: the stopper's warning, s (sooner) | 5029 | 3485 | 1544 |
+| activity_series | step 7: a1, C | 47.45 | 41.94 | 55 |
+| quota | step 14: the beaker, C | 30.62 | 34.68 | 41 |
+| bell_jar | step 3: the jar, C | 28.94 | 28.24 | 7 |
+| pressure (session) | the stoppered flask from boiling to 70 C, s; its water at 70 C 92.45 g (94.09) | 1306 | 779 | |
+
+**A tutorial's step, its wait moved:**
+
+| Experiment | Reading | Recorded | Now | Resolutions |
+|---|---|---|---|---|
+| solubility | step 12: b7's crystals, g (regrown as it cools: its walls hold 0.64 g of its 12 g of water; b8's flame 0.95 -> 1.15 %) | 0 | 3.07 | 307 |
+| gravimetric | step 21: the wash water, uS/cm ("dry" now its walls too: 14,100 s of the lab's, 3,200 before) | 0.760 | 0.928 | 36 |
+| sulfate | step 21: the wash water, uS/cm (the same) | 0.761 | 0.927 | 36 |
+| magnesium_oxide | step 17: the crucible, C | 422.92 | 423.92 | 10 |
+| hydrate | step 7: the dish, C | 394.58 | 394.96 | 3.8 |
+| rates | step 28: a45, C | 39.42 | 39.12 | 3.0 |
+| carbonate | step 5: the dish, C | 458.43 | 458.72 | 3.0 |
+| peroxide | step 6: f1, C | 23.04 | 22.81 | 2.3 |
+| titration | step 10: the flask's pH | 7.153 | 7.173 | 2.0 |
+| specific_heat, mixtures | a step that passed at once now waits (step 7; step 12): a command more, not compared reading by reading | | | |
+
+The demo session (`make sessions-check`): the flask's water after an hour's dissolving 39.58 g (38.86); the distillate
+27.29 g (26.81) at 41.4 C (45.4 C).
+
+**Found by the records, fixed:** a vessel's water as its tutorial checks and monitors read it counted its walls' dew
+(the demo's monitor closed its valve "below 12 g" at 9.95 g of liquid: its crystals overheated; quota's "the liquor
+poured" waited for its walls' 1.8 g). Its contents now, and a species condition's `"walls": true` counts its walls'
+too: the crucibles' "dry" in gravimetric, sulfate, ammine and alum (dried to the glass, as weighed).
 
 ## Open
 
