@@ -285,6 +285,13 @@ World::Builder &World::Builder::set_head(CellId layer, double pa) {
 	return *this;
 }
 
+World::Builder &World::Builder::set_mixed(CellId top, int64_t ticks) {
+	if (top.index >= 0 && static_cast<size_t>(top.index) < meta_.size()) {
+		meta_[static_cast<size_t>(top.index)].mixed_ticks = ticks;
+	}
+	return *this;
+}
+
 World::Builder &World::Builder::set_ideal(CellId cell, uint16_t ideal) {
 	if (cell.index >= 0 && static_cast<size_t>(cell.index) < meta_.size()) {
 		meta_[static_cast<size_t>(cell.index)].ideal = ideal;
@@ -893,6 +900,14 @@ Refusal World::set_head(CellId layer, double pa) {
 		m.head = pa;
 		touch(static_cast<size_t>(layer.index));
 	}
+	return Refusal::None;
+}
+
+Refusal World::set_mixed(CellId top, int64_t ticks) {
+	if (!known(top)) {
+		return Refusal::UnknownCell;
+	}
+	meta_[static_cast<size_t>(top.index)].mixed_ticks = ticks;
 	return Refusal::None;
 }
 

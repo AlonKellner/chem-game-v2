@@ -3097,6 +3097,103 @@ std::vector<double> mixing_partials(const SpeciesTable &table, const CellState &
 	return out;
 }
 
+void drift_terms(const SpeciesTable &table, const CellState &cell, double temperature, double volume, DriftTerms &out) {
+	const size_t n = cell.amount.size();
+	out.ln_gamma.assign(n, 0.0);
+	out.partial.assign(n, 0.0);
+	const bool mixes = has_mixing_volume(table.solution());
+	const Mix volumes = mixes ? mix_from(table, cell.amount, NO_EXCESS) : Mix(size_t{ 0 });
+	const MixingVolume v = mixes ? mixing_volume(table, volumes, true) : MixingVolume{};
+	const Mix mix = mix_of(table, cell, temperature);
+	for (size_t s = 0; s < n; ++s) {
+		const SpeciesDef &def = table.species(SpeciesId{ static_cast<int32_t>(s) });
+		if (def.wall || def.phase == Phase::Gas) {
+			continue;
+		}
+		if (def.phase == Phase::Solid) {
+			out.partial[s] = def.molar_volume;
+			continue;
+		}
+		const double mixing = mixes ? mixing_partial(def, static_cast<int32_t>(s), volumes, v) : 0.0;
+		out.partial[s] = (def.molar_volume + mixing) * expansion(table, def.phase == Phase::Liquid ? def.liquid : 0, temperature);
+		if (def.phase != Phase::Aqueous || cell.amount[s] <= 0 || !(volume > 0.0)) {
+			continue;
+		}
+		double ln = 0.0;
+		if (log_activity(def, static_cast<double>(cell.amount[s]), mix, ln) == Presence::Present) {
+			out.ln_gamma[s] = ln - log(static_cast<double>(cell.amount[s]) * MOL_PER_QUANTUM / volume);
+		}
+	}
+}
+
+std::vector<double> rest_exponents(const SpeciesTable &table, const CellState &cell, double temperature, double volume, double field) {
+	const size_t n = cell.amount.size();
+	std::vector<double> sigma(n, 0.0);
+	double rho = 0.0;
+	if (!(temperature > 0.0) || !(field > 0.0) || !liquid_density(table, cell, temperature, rho) || !(rho > 0.0)) {
+		return sigma;
+	}
+	DriftTerms terms;
+	drift_terms(table, cell, temperature, volume, terms);
+	const double scale = field / (GAS_CONSTANT * temperature);
+	double zc = 0.0, zzc = 0.0;
+	for (size_t s = 0; s < n; ++s) {
+		const SpeciesId id{ static_cast<int32_t>(s) };
+		const SpeciesDef &d = table.species(id);
+		if (cell.amount[s] <= 0 || d.wall || (d.phase != Phase::Aqueous && d.phase != Phase::Liquid)) {
+			continue;
+		}
+		sigma[s] = (static_cast<double>(table.molar_mass_ug(id)) * 1e-9 - terms.partial[s] * rho) * scale;
+		if (d.phase == Phase::Aqueous && d.charge != 0) {
+			const double q = static_cast<double>(cell.amount[s]);
+			zc += d.charge * q * sigma[s];
+			zzc += static_cast<double>(d.charge * d.charge) * q;
+		}
+	}
+	const double held = zzc > 0.0 ? zc / zzc : 0.0;
+	for (size_t s = 0; s < n && held != 0.0; ++s) {
+		const SpeciesDef &d = table.species(SpeciesId{ static_cast<int32_t>(s) });
+		if (cell.amount[s] > 0 && d.phase == Phase::Aqueous && d.charge != 0) {
+			sigma[s] -= d.charge * held;
+		}
+	}
+	return sigma;
+}
+
+double mason_weaver(double sigma, double d, double h, double age, double z) {
+	if (!(h > 0.0)) {
+		return 1.0;
+	}
+	z = z < 0.0 ? 0.0 : (z > h ? h : z);
+	const double a = sigma * h;
+	if (!(std::fabs(a) < 600.0)) {
+		return 1.0; // (no such field: a layer splits far sooner)
+	}
+	// the rest: a e^(-sigma z) / (1 - e^(-a)), by its series near a nought
+	double rest = 1.0;
+	if (std::fabs(a) < 1e-6) {
+		rest = 1.0 + sigma * (0.5 * h - z);
+	} else {
+		rest = a * exp(-sigma * z) / (1.0 - exp(-a));
+	}
+	if (!(age > 0.0) || !(d > 0.0)) {
+		return 1.0; // uniform as it was mixed (with no diffusion, it stays so)
+	}
+	constexpr double PI = 3.14159265358979323846;
+	const double b = 0.5 * sigma, decay = exp(-b * z), grow = exp(b * h);
+	double sum = 0.0;
+	for (int n = 1; n <= 4096; ++n) {
+		const double k = n * PI / h, kk = k * k + b * b;
+		const double fade = d * kk * age;
+		if (fade > 745.0) {
+			break; // (every later mode fainter still)
+		}
+		const double amplitude = 4.0 * b * k * ((n % 2 == 0 ? grow : -grow) - 1.0) / (h * kk * kk);
+		sum += amplitude * exp(-fade) * (k * cos(k * z) - b * sin(k * z));
+	}
+	return rest + decay * sum;
+}
+
 double saturation_fraction(const SpeciesTable &table, std::span<const Term> terms, double temperature, double pressure, const CellMeta *meta) {
 	if (!(temperature > 0.0) || !(pressure > 0.0)) {
 		return 0.0;
