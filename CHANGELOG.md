@@ -1,5 +1,14 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-13, Stage 446; the optical pass's Metal source without forced inlining)
+
+- `docs/TDD_446_UNFORCED_INLINE.md` (GAME_SPEC §12.3). The lab is as it was: every digest, record and session, and the
+  per-pixel source too. SPIRV-Cross writes every function of a pass's Metal source "always inline", and Metal's front
+  end spent most of a cold compile writing out every call. The Godot host now rewrites the source inside Godot's shader
+  container (`native/hosts/godot/msl_unforced.hpp`). Every function longer than 80 lines is left to the compiler; the
+  corners' passes keep the old forcing. Anything not as read falls back to the old way, and `LAB_MSL_FORCED=1` keeps it.
+  Every pass compiled cold, on the clock, **76 → 22 to 29 s**; the GPU's frames are as they were.
+
 ## 0.437.2 (2026-12-12, Stage 427; volumes that mix)
 
 - `docs/TDD_427_VOLUMES_THAT_MIX.md` (GAME_SPEC §10 "Volumes that mix"; T-SEP-5, R-SEP-2). A mixture's volume is its
