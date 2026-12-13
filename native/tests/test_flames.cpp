@@ -19,11 +19,11 @@ TEST_CASE("measured: lithium's and strontium's ions are NBS's and OBIGT's, their
 	CHECK(li.s0 == doctest::Approx(13.4));
 	CHECK(sr.hf == doctest::Approx(-545800.0));
 	CHECK(sr.s0 == doctest::Approx(-32.6));
-	// OBIGT on the model's footing: Cp - 216.35 z, V - 16.74 z
+	// OBIGT on the model's footing: Cp - 216.35 z; V conventional (H+ nought, Stage 427)
 	CHECK(li.cp == doctest::Approx(14.2 * 4.184 - 216.35).epsilon(1e-5));
 	CHECK(sr.cp == doctest::Approx(-10.05 * 4.184 - 2.0 * 216.35).epsilon(1e-5));
-	CHECK(li.molar_volume * 1e6 == doctest::Approx(-0.87 - 16.74).epsilon(1e-5));
-	CHECK(sr.molar_volume * 1e6 == doctest::Approx(-17.41 - 2.0 * 16.74).epsilon(1e-5));
+	CHECK(li.molar_volume * 1e6 == doctest::Approx(-0.87).epsilon(1e-5));
+	CHECK(sr.molar_volume * 1e6 == doctest::Approx(-17.41).epsilon(1e-5));
 	// Pitzer and Mayorga 1973's pairs as the model reads them; and the CRC Handbook's diffusion (Vanysek)
 	const SolutionDef &solution = builtin_species().solution();
 	bool li_cl = false, sr_cl = false;

@@ -1,0 +1,22 @@
+{"format": "chem-play/1", "note": "Stage 437: the flask of ice water experiment: the burner under the warm beaker of iodine at half its valve, the round flask of ice water resting on its mouth, four minutes of the lab's; the flask's crystals at 1x (three frames in a row), sped up sixty times, closer, then the flask lifted off to show its floor; pictures (LAB_SHOTS) of what the GPU's pass draws.", "steps": [
+	{"to": "menu:experiments", "button": "click"},
+	{"to": "experiment:cold_flask", "button": "click"},
+	{"frames": 20},
+	{"do": {"do": "heat", "burner": "burner", "vessel": "beaker"}},
+	{"do": {"do": "valve", "burner": "burner", "to": 0.5}},
+	{"do": {"do": "attach", "item": "flask", "to": "beaker"}},
+	{"do": {"do": "wait", "seconds": 240}},
+	{"frames": 240, "mark": "settled", "shot": "cold-flask-0-1x"},
+	{"frames": 1, "mark": "settled", "shot": "cold-flask-1-1x-next"},
+	{"frames": 1, "mark": "settled", "shot": "cold-flask-2-1x-next"},
+	{"to": "speed:60", "button": "click"},
+	{"frames": 240, "mark": "fast", "shot": "cold-flask-3-fast"},
+	{"to": "speed:1", "button": "click"},
+	{"to": "item:flask@0.5,0.9", "frames": 20},
+	{"frames": 8, "zoom": 1.25, "mark": "zoom"},
+	{"frames": 8, "zoom": 1.25, "mark": "zoom"},
+	{"rest": true, "frames": 240, "mark": "close", "shot": "cold-flask-4-close"},
+	{"frames": 1, "mark": "close", "shot": "cold-flask-5-close-next"},
+	{"do": {"do": "detach", "item": "flask"}},
+	{"frames": 240, "mark": "lifted", "shot": "cold-flask-6-lifted"}
+]}

@@ -324,8 +324,8 @@ TEST_CASE("measured: iodide's and hydrogen peroxide's rows are NBS's, iodide's o
 	CHECK(iodide.hf == doctest::Approx(-55.19e3).epsilon(1e-12));
 	CHECK(iodide.s0 == doctest::Approx(111.3).epsilon(1e-12));
 	CHECK(iodide.cp == doctest::Approx(-142.3 + 216.35).epsilon(1e-12));
-	// Krumgalz, Pogorelsky and Pitzer 1996, Table 4: V(I-) 36.202 cm3/mol, conventional; the footing V - 16.74 z
-	CHECK(iodide.molar_volume == doctest::Approx((36.202 + 16.74) * 1e-6).epsilon(1e-12));
+	// Krumgalz, Pogorelsky and Pitzer 1996, Table 4: V(I-) 36.202 cm3/mol, conventional, the model's own since Stage 427
+	CHECK(iodide.molar_volume == doctest::Approx(36.202 * 1e-6).epsilon(1e-12));
 	// p. 2-38: H2O2(ao) dfH -191.17 kJ, S 143.9; its decomposition 2 H2O2 -> 2 H2O + O2, -94.66 kJ a peroxide with the
 	// model's water and oxygen
 	const SpeciesDef &peroxide = t.species(hydrogen_peroxide_aq);

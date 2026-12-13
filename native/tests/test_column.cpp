@@ -189,7 +189,7 @@ TEST_CASE("column: a denser solution under water stays under it, and what is dis
 				v += static_cast<double>(c.amount[s]) * MOL_PER_QUANTUM * d.molar_volume;
 			}
 		}
-		return v;
+		return v + volume_of_mixing(table, c, T0); // (Stage 427) with its volume of mixing
 	};
 	const double area = PI * RADIUS * RADIUS, vu = volume(top), vl = volume(low), dz = 0.5 * (vu + vl) / area;
 	const double expected = diffusion(table, builtin::copper_sulfate_aq, 293.15) * area * (0.075 / vl) / dz * STEP_SECONDS;
@@ -285,6 +285,9 @@ double potential(const Bench &b) {
 			if (c.amount[s] > 0 && !d.wall && (d.phase == Phase::Liquid || d.phase == Phase::Aqueous)) {
 				v += static_cast<double>(c.amount[s]) * MOL_PER_QUANTUM * d.molar_volume;
 			}
+		}
+		if (v > 0.0) { // (Stage 427) and its volume of mixing, as its density has it
+			v += volume_of_mixing(table, c, T0);
 		}
 		if (!(v > 0.0)) {
 			continue;

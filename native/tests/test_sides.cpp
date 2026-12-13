@@ -214,7 +214,7 @@ double liquid_m3(const Bench &b, CellId c) {
 		}
 	}
 	double t = 0.0;
-	return v != 0.0 && b.sim->world().temperature(c, t) ? v * expansion(table, t) : 0.0;
+	return v != 0.0 && b.sim->world().temperature(c, t) ? v * expansion(table, t) + volume_of_mixing(table, x, t) : 0.0; // (Stage 427: with its volume of mixing)
 }
 
 double state_kpa(const Bench &b, CellId c) {

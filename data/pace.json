@@ -18,60 +18,60 @@
 			}
 		},
 		"alum": {
-			"all_steps": 27149,
+			"all_steps": 26941,
 			"most_steps": 2397,
-			"samples": 323,
+			"samples": 330,
 			"worst": 2.2,
 			"x100": {
-				"all_steps": 19700,
+				"all_steps": 14901,
 				"most_steps": 2397,
-				"samples": 323,
-				"worst": 2.3
+				"samples": 330,
+				"worst": 2.2
 			},
 			"parts": [
 				{
-					"all_steps": 12506,
+					"all_steps": 11424,
 					"most_steps": 2397,
-					"samples": 96,
+					"samples": 91,
 					"x100": {
-						"all_steps": 8533,
+						"all_steps": 7629,
 						"most_steps": 2397,
-						"samples": 96
+						"samples": 91
 					},
-					"points": "e0ae212b72ad73d3344470b39dec4441bc87"
+					"points": "8580d4baf680e4e881a523f7560d059e759a"
 				},
 				{
-					"all_steps": 4412,
-					"most_steps": 152,
+					"all_steps": 4997,
+					"most_steps": 457,
+					"samples": 75,
+					"x100": {
+						"all_steps": 2509,
+						"most_steps": 461,
+						"samples": 75
+					},
+					"points": "8580d4baf680e4e881a523f7560d059e759a"
+				},
+				{
+					"all_steps": 4320,
+					"most_steps": 60,
 					"samples": 72,
 					"x100": {
-						"all_steps": 3619,
-						"most_steps": 129,
+						"all_steps": 2373,
+						"most_steps": 39,
 						"samples": 72
 					},
-					"points": "e0ae212b72ad73d3344470b39dec4441bc87"
+					"points": "8580d4baf680e4e881a523f7560d059e759a"
 				},
 				{
-					"all_steps": 3600,
-					"most_steps": 60,
-					"samples": 60,
+					"all_steps": 6449,
+					"most_steps": 394,
+					"samples": 91,
 					"x100": {
-						"all_steps": 3572,
-						"most_steps": 74,
-						"samples": 60
+						"all_steps": 2755,
+						"most_steps": 440,
+						"samples": 91
 					},
-					"points": "e0ae212b72ad73d3344470b39dec4441bc87"
-				},
-				{
-					"all_steps": 6627,
-					"most_steps": 393,
-					"samples": 94,
-					"x100": {
-						"all_steps": 4091,
-						"most_steps": 433,
-						"samples": 94
-					},
-					"points": "e0ae212b72ad73d3344470b39dec4441bc87"
+					"points": "8580d4baf680e4e881a523f7560d059e759a"
 				}
 			]
 		},
@@ -532,15 +532,15 @@
 			}
 		},
 		"mixtures": {
-			"all_steps": 1121,
+			"all_steps": 1122,
 			"most_steps": 64,
 			"samples": 18,
-			"worst": 184.6,
+			"worst": 144.7,
 			"x100": {
-				"all_steps": 261,
-				"most_steps": 28,
+				"all_steps": 270,
+				"most_steps": 42,
 				"samples": 18,
-				"worst": 878.6
+				"worst": 551.1
 			}
 		},
 		"molar_volume": {
@@ -823,12 +823,12 @@
 			"all_steps": 491,
 			"most_steps": 120,
 			"samples": 6,
-			"worst": 48.8,
+			"worst": 54.9,
 			"x100": {
 				"all_steps": 317,
 				"most_steps": 118,
 				"samples": 6,
-				"worst": 62.0
+				"worst": 63.1
 			}
 		},
 		"titration": {

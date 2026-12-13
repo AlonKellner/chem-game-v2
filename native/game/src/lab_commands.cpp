@@ -1929,6 +1929,7 @@ bool Lab::Impl::cmd_tip(const json &c, std::string &why) {
 					volume += static_cast<double>(source.amount[s]) * MOL_PER_QUANTUM * molar_volume_at(table(), def, volume_kelvin(items[static_cast<size_t>(from)].cell));
 				}
 			}
+			volume += volume > 0.0 ? chem::volume_of_mixing(table(), source, volume_kelvin(items[static_cast<size_t>(from)].cell), false) : 0.0; // (Stage 427)
 			double fraction = 1.0;
 			if (!c.value("all", false)) {
 				const double wanted = number(c, "ml", -1.0) * 1e-6;
@@ -2094,22 +2095,46 @@ bool Lab::Impl::cmd_fill(const json &c, std::string &why) {
 			solution += static_cast<double>(source.amount[s]) * MOL_PER_QUANTUM * molar_volume_at(table(), def, volume_kelvin(items[static_cast<size_t>(from)].cell));
 		}
 	}
+	solution += chem::volume_of_mixing(table(), source, volume_kelvin(items[static_cast<size_t>(from)].cell)); // (Stage 427) as one mixture
 	if (want > solution * (1.0 - 1e-12)) {
 		why = refuse("does_not_hold_enough_liquid_fill", "\"{id}\" does not hold enough liquid to fill \"{id2}\" to its mark", { { "id", items[static_cast<size_t>(from)].id }, { "id2", x.id } });
 		return false;
 	}
-	const double fraction = want / solution;
-	std::vector<SpeciesAmount> amounts;
-	for (size_t s = 0; s < source.amount.size(); ++s) {
-		const SpeciesId id{ static_cast<int32_t>(s) };
-		const SpeciesDef &def = table().species(id);
-		if (source.amount[s] > 0 && !def.wall && (def.phase == Phase::Liquid || def.phase == Phase::Aqueous)) {
-			const auto moves = static_cast<int64_t>(std::llround(static_cast<double>(source.amount[s]) * fraction));
-			if (moves > 0) {
-				amounts.push_back(SpeciesAmount{ id, Amount{ std::min(moves, source.amount[s]) } });
+	double fraction = want / solution;
+	const auto share = [&](double f) {
+		std::vector<SpeciesAmount> out;
+		for (size_t s = 0; s < source.amount.size(); ++s) {
+			const SpeciesId id{ static_cast<int32_t>(s) };
+			const SpeciesDef &def = table().species(id);
+			if (source.amount[s] > 0 && !def.wall && (def.phase == Phase::Liquid || def.phase == Phase::Aqueous)) {
+				const auto moves = static_cast<int64_t>(std::llround(static_cast<double>(source.amount[s]) * f));
+				if (moves > 0) {
+					out.push_back(SpeciesAmount{ id, Amount{ std::min(moves, source.amount[s]) } });
+				}
 			}
 		}
+		return out;
+	};
+	// (Stage 427, GAME_SPEC §10, Volumes that mix) a hand pours to the mark: what mixing with what the vessel holds takes
+	// away (or adds) is poured too, the vessel's and the share's own volumes of mixing aside, at the vessel's temperature
+	const CellState &held_cell = world().snapshot_cell(x.cell);
+	const double at = volume_kelvin(x.cell), apart = chem::volume_of_mixing(table(), held_cell, at);
+	if (held.defined && held.condensed > 0.0 && fraction < 1.0) {
+		for (int k = 0; k < 4; ++k) {
+			CellState portion, joined = held_cell;
+			portion.amount.assign(held_cell.amount.size(), 0);
+			for (const SpeciesAmount &a : share(fraction)) {
+				portion.amount[static_cast<size_t>(a.species.index)] += a.amount.quanta;
+				joined.amount[static_cast<size_t>(a.species.index)] += a.amount.quanta;
+			}
+			const double extra = chem::volume_of_mixing(table(), joined, at) - apart - chem::volume_of_mixing(table(), portion, at);
+			if (extra == 0.0) {
+				break;
+			}
+			fraction = std::min((want - extra) / solution, 1.0);
+		}
 	}
+	const std::vector<SpeciesAmount> amounts = share(fraction);
 	touched.resize(items.size(), 0);
 	touched[static_cast<size_t>(thing)] = touched[static_cast<size_t>(from)] = 1; // what a hand moves is not noticed as appearing
 	return move(items[static_cast<size_t>(from)], x, amounts, why);
@@ -2395,6 +2420,66 @@ bool Lab::Impl::cmd_attach(const json &c, std::string &why) {
 			why = refuse("s_neck_holds_stopcock", "\"{id}\"'s neck holds its stopcock", { { "id", v.id } });
 			return false;
 		}
+		// (Stage 437, GAME_SPEC §13 "Places") a piece of glassware wider than the mouth rests on it, sunk till its outside
+		// meets the mouth: its own mouth open, the other's to the room through the gap all round its rim; its outside under
+		// the rim facing what is under it there (set_facings)
+		// (a condenser's open end, no glassware, takes what is put on it as a joint, as before)
+		const glass::Vessel *gx = x.kind == Kind::Vessel && !x.glassware.empty() ? glass::find(x.glassware, x.nominal_ml) : nullptr;
+		const glass::Vessel *gv = v.glassware.empty() ? nullptr : glass::find(v.glassware, v.nominal_ml);
+		if (gx != nullptr && gv != nullptr) {
+			if (glass::rests_at(*gx, gv->mouth()) < 0.0) {
+				why = refuse("would_go_into_stand_it", "\"{id}\" would go into \"{id2}\"'s mouth: stand it in it", { { "id", x.id }, { "id2", v.id } });
+				return false;
+			}
+			if (!on_bench(x, why) || !on_bench(v, why)) {
+				return false;
+			}
+			if (x.place != Place::Bench || joined(x) || x.holds >= 0 || x.pours_into >= 0 || x.inverted || fixed_under(thing) >= 0) {
+				why = refuse("cannot_moved_joined_something", "\"{id}\" cannot be moved as it is: it is joined to something", { { "id", x.id } });
+				return false;
+			}
+			if (v.stands_in >= 0 || v.pours_into >= 0 || v.inverted || v.place == Place::On || v.burst || v.mouth.index < 0) {
+				why = refuse("cannot_take_vessel_resting_now", "\"{id}\" cannot take a vessel resting on its mouth now", { { "id", v.id } });
+				return false;
+			}
+			if (v.holds >= 0) {
+				why = refuse("mouth_taken", "the mouth of \"{id}\" is taken", { { "id", v.id } });
+				return false;
+			}
+			for (const Item &u : items) {
+				if (u.pours_into == to) {
+					why = refuse("pouring_into", "\"{id}\" is pouring into \"{id2}\"", { { "id", u.id }, { "id2", v.id } });
+					return false;
+				}
+			}
+			if (!boundary(why) || !take_off_drains(thing, why)) {
+				return false;
+			}
+			const Item was = x;
+			x.on = to;
+			x.place = Place::On;
+			x.col = x.row = -1;
+			v.holds = thing;
+			leave_balances(thing, was);
+			// each of its rings with each cell of the other's column, as a vessel stood in it (set each step)
+			std::vector<CellId> column{ v.cell };
+			for (const CellId cell : layers_of(v)) {
+				column.push_back(cell);
+			}
+			for (size_t r = 0; r < x.rings.size(); ++r) {
+				for (const CellId cell : column) {
+					EdgeId edge;
+					if (world().connect(x.rings[r], cell, PHASES_NONE, &edge, 0.0) == Refusal::None) {
+						x.facing.push_back(Item::Contact{ r, cell, edge });
+					}
+				}
+			}
+			x.walls_were.clear();
+			v.walls_were.clear();
+			forget_walls(x);
+			forget_walls(v);
+			return true;
+		}
 		// adjacency (Stage 27): its fitting seals a neck, not a wide mouth; (Stage 111) a lid rests on a mouth up to its width
 		if (const glass::Vessel *g = glass::find(v.glassware, v.nominal_ml); g != nullptr && x.lid_mm > 0.0) {
 			if (20.0 * g->mouth() > x.lid_mm) {
@@ -2484,6 +2569,22 @@ bool Lab::Impl::cmd_detach(const json &c, std::string &why) {
 		if (!take_off_drain(static_cast<size_t>(thing), why)) {
 			return false;
 		}
+		v.holds = -1;
+		x.on = -1;
+		to_storage(x);
+		x.col = x.row = -1;
+		set_beside(thing, v);
+		return true;
+	}
+	if (rests_on(x) >= 0) { // (Stage 437) lifted off the mouth it rested on: its faces there gone, that mouth open
+		for (const Item::Contact &f : x.facing) {
+			world().disconnect(f.edge);
+		}
+		x.facing.clear();
+		x.walls_were.clear();
+		v.walls_were.clear();
+		forget_walls(x);
+		forget_walls(v);
 		v.holds = -1;
 		x.on = -1;
 		to_storage(x);
