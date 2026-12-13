@@ -26,11 +26,11 @@ The release ctest is unchanged: `sparse()` is 1 there, and the case compares 150
 |---|---|---|
 | release, `LAB_SPARSE=1` | 150, none over the eye's least | 50.5 s |
 | release, `LAB_SPARSE=3` | 16, none over the eye's least | 4.5 s |
-| ASan on the runners | to come | to come |
+| ASan on the runners (run 49043155238) | 16 | 24 s for the filter, passed |
 
 ## 4. Phases
 
 | Phase | What | State |
 |---|---|---|
 | P1 | The case sampled by `sparse()` | done |
-| P2 | Under ASan on the runners | in progress |
+| P2 | Under ASan on the runners | done |
