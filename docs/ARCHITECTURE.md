@@ -971,3 +971,5 @@ paragraph: a line break inside one reads as a space.
   `~/Library/Caches/chem-game-v2/peers/`): stage numbers claimed (`make claim`, `claims`: `next_free` over claims,
   branches, worktrees, main's history and TDDs) and the lands' news (`told`, from `train.py`'s `settle` on main;
   `banner`, from `train.py banner` at every make; `make news`).
+- (Stage 451, `docs/TDD_451_REFRESH_READS_RECORDS.md`) `tools/land.py`'s `a_state` (a branch's land record: never the
+  queue, `shares_follow.json` or the train's `train.*.json`) and `refresh`'s pre-lands only with `LAND_REFRESH_PRE=1`.
