@@ -1002,6 +1002,10 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 		// ---- what is in it, at 1 nm, and its liquid's narrow lines
 		Spectrum reflectance{};
 		double solid_g = 0.0, cross_section_cm2 = 0.0;
+		// (Stage 316) its solids' long-wave reflectance by mass, summed in double as the visible's: summed in float, a mixture
+		// of like reflectances (a hydroxide turning oxide by a quantum a step) moved its row's last bit, and its tag with it,
+		// every few steps: every pixel through it started its history again
+		double solid_lw = 0.0;
 		bool glass = false;
 		const int first_line = line_count;
 		for (const SubstanceView &s : v.contents) {
@@ -1078,9 +1082,7 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 				for (size_t i = 0; i < reflectance.size(); ++i) {
 					reflectance[i] += s.g * (kind == Kind::Reflect ? darker * chem::optics::spectrum(id)[i] : GREY);
 				}
-				for (int i = 0; i < LWIR_ROW; ++i) {
-					lw[SOLID_ROW * LWIR_ROW + i] += static_cast<float>(s.g * lwir_reflectance(s.species)); // (by mass, below)
-				}
+				solid_lw += s.g * lwir_reflectance(s.species); // (by mass, below)
 				solid_g += s.g;
 				const double cm = s.size_um * 1e-4;
 				cross_section_cm2 += static_cast<double>(s.particles) * PI * cm * cm / 4.0;
@@ -1092,7 +1094,7 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 				solid[i] = static_cast<float>(reflectance[i]);
 			}
 			for (int i = 0; i < LWIR_ROW; ++i) {
-				lw[SOLID_ROW * LWIR_ROW + i] = static_cast<float>(lw[SOLID_ROW * LWIR_ROW + i] / solid_g);
+				lw[SOLID_ROW * LWIR_ROW + i] = static_cast<float>(solid_lw / solid_g);
 			}
 		}
 		const double solid_ml = v.solid_ml; // its solids alone: a solute's volume is the solution's (Stage 26)

@@ -57,6 +57,7 @@ grains clump into flocs that settle in minutes, drawn falling at their true size
 | 8 | The records again (the evidence judged on the runners: 66 of 77 within resolution); the user's third look (2026-12-10): failed, "far from smooth … unrealistic". Causes: the 60x the tutorial asks for; births resetting the front (fixed); a sludge drawn as a powder heap. The user chose **the full column profile** (below) | done |
 | 9 | The column profile: a precipitate as its solids' share φ(z) over Stage 47's column layers (design below); the user's fourth look (2026-12-13): failed, "flickers from 1 layer to 3 layers … the solids cone grows larger, becomes smaller". The cause: the layer cells chatter (below). The user chose **Kynch's zones in one cell** | done |
 | 10 | Kynch's zones: a vessel's suspension as a clear zone over a cloud at one share over a bed, their fronts saved, in place of the layer cells (design and what was built below) | done |
+| 11 | The fifth look (0.1x, the cone's edge jumping): water's vapour drawn as bubbles, the long-wave row in float, and Stage 440's halving for any history with points (below) | done |
 
 ## What the golden records say (phase 3)
 
@@ -523,6 +524,49 @@ pass), 0.9 to 1.4 % more: SCREEN 375852 → 393852 (+4.8 %), BEAMS_LEAN 136222 �
 283370 (+5.9 %). `make pass-ab` against the commit before it: every mark of the 13 plays the same bits in double
 precision; in single, the bench play from its ninth mark 88 pixels of 32400 not the same bits (9 over 1.0 on the eye
 metric, the worst 1.72, none visible: a history's rounding, as the first trim's).
+
+## The fifth look: the cone's edge at 0.1x (phase 11, 2026-12-13)
+
+**What the user saw.** "Smoother, but there's still this strange solid cone size flicker … as if the size grows
+suddenly and then immediately shrinks back to be slightly larger than before. This happens with a 10x slowdown. Below
+that it's consistently smaller, and above that it's consistently larger." From their save (the precipitate bench at
+56 s, 0.1x), played frame by frame: the lab's zones and the composed scene grow smoothly (the heap's height by
+0.012 px every 8-9 frames). The pass, on the CPU as the GPU runs it (single precision), over a column through the
+beaker: the bed's pixels were started again every 2-4 frames, and each time showed their fixed estimate alone for a
+frame, 12 % of the light from the truth at the bed's edge (it reads the held-up solids where its beam enters the
+beaker; its corrections read them along the bent rays, a row lower). At 0.1x one frame in six or so; faster, every
+frame (consistently one way); slower, few. Three causes:
+- **Water's vapour drawn as a gas's bubbles.** The hydroxide's slow dehydration (`hydroxide_dehydration`, Cu(OH)2 →
+  CuO + H2O(g)) made a quantum of water vapour every other step, and `bubbles_into` drew it as a reaction's gas leaving
+  in bubbles: the beaker's bubble row on and off every frame, its tag with it. A vapour of the vessel's own liquid
+  condenses in it under its boiling point (`condenses`): no bubble of its own; what boils is the heat's.
+- **The solids' long-wave row summed in float**: a mixture of like reflectances (hydroxide and oxide, 0.1 each)
+  moved its last bit as the masses moved, and the beaker's tag with it, every few frames. Summed in double, as the
+  visible reflectance is.
+- **The first frame of a restarted history** (the cause of what was seen). The bed grows by a 64th of a pixel every few
+  frames (Stage 431's grain), and its pixels' rays move with it: Stage 440 halves a settled history whose estimate
+  did not move, but these never settled. Now a young one (under 128 points) that has taken a batch since its rays last
+  moved (half a point: the heap's height and its lying shape move on neighbouring frames), its fixed estimate moved by
+  under a hundredth on the eye metric, keeps what its corrections found at one point's weight (half of one where it was
+  re-keyed the frame before), and the next frame's fresh points outweigh it (GAME_SPEC §12.2). The test `flocs: a
+  settling bed's edge at a tenth of the clock`, over 240 frames of the pass on a column through the beaker: a row's most
+  from one frame to the next 1.6 % of the light (10 % with the old rule), the worst 1.6 % from the truth (unsettled
+  pixels' noise, both ways; 9.5 %), 32 histories started again (8,068). O12 (`test_kept`: the picture with beams kept
+  against none kept) holds, its worst 3.58 (the bound 4); `pass-ab`'s tubes carried, 7 pixels visibly from the truth
+  against main's 6.
+- **Tried and given up**: any history with points halved, settled or not (the bed 0.8 %, but a carried tube's
+  neighbours, re-keyed at every frame, kept corrections found along rays that had moved: `pass-ab`'s tubes, carried,
+  42 pixels visibly from the truth against 19, Stage 77's ghost); a bound on the estimate's move alone (a hundredth, a
+  twentieth: the carry's estimates move as little); the batch's rule with a twentieth's bound (O12 broken, kept beams
+  5.2 on the eye metric from none kept in the bench's play, its bound 4) or a thousandth's (the bed's re-keys move its
+  estimate by more: 909 started again); what the pixel sees of its layers unchanged (the carry's pixels
+  see theirs unchanged too); the beam's rays within a 16th of a pixel of its record (the bed's did not hold, and it
+  added code to every pass). What tells the two apart is a batch taken between re-keys: the bed's pixels take one
+  every few frames, a carried tube's neighbours none.
+
+The user's other note, "a lighter green-blue layer at the bottom which appears suddenly with significant thickness",
+is not in the save's moment (the truth across the beaker there: the bed's rows as light as the cloud's); a save at
+that moment is asked for.
 
 ## Open
 

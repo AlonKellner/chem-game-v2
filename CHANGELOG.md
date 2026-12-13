@@ -31,6 +31,14 @@
     what its work pays for at the mixing efficiency (K3); a stream landing keeps a cloud mixed to the level while it
     holds it all; a pour takes its top slice's solids. The kernel is main's again (no settling between layers), but
     for the stirrers' reservoir below.
+  - **A bed's edge steady at any speed of the clock** (the user's fifth look, 2026-12-13: at 0.1x "the size grows
+    suddenly and then immediately shrinks back"). A pixel traced again showed its fixed estimate alone for a frame, a
+    row off at the bed's edge, every few frames as the bed grew. Now a pixel not yet settled keeps what its corrections
+    found at one point's weight through such a change (Stage 440's rule, GAME_SPEC §12.2): a row's most from one frame
+    to the next 1.6 % of the light, 10 % before. Two
+    things that started the beaker's histories oftener are gone: water's vapour from a hydroxide's dehydration drawn as
+    a gas's bubbles (a vapour of the vessel's own liquid condenses in it), and the solids' long-wave row summed in
+    float.
   - **A stir's lift is the stirrer's work** (T2 after Stage 426; the user's choice, 2026-12-12): a stirred column's
     potential energy rises from a reservoir of the stirrers' work (the mains) into gravity's, not out of its liquid's
     heat; a stirrer lifting a powder off a floor no longer lowers the world's entropy. A world with a column has the

@@ -14,6 +14,7 @@
 #include <cstdlib>
 #include <memory>
 #include <string>
+#include <vector>
 
 namespace {
 
@@ -361,4 +362,80 @@ TEST_CASE("flocs: Kynch's zones played frame by frame at 1x: what is held up, se
 	CHECK(turns_held == 0);
 	CHECK(turns_lies == 0);
 	CHECK(most_at_once <= HEIGHTS / 4);
+}
+
+TEST_CASE("flocs: a settling bed's edge at a tenth of the clock, through the pass's own frames: a frame its pixels are traced again shows what the frames before did, no row jumping (Stage 316)") {
+	// The user's fifth look (2026-12-13): at 0.1x the bed's cone grew for a frame and shrank back, again and again. Its
+	// bed grows by a 64th of a pixel every few frames, and each time the pixels whose rays pass it were traced again and
+	// their histories started again: the first frame of one shows its fixed estimate alone, which reads the held-up
+	// solids where its beam enters the beaker, a row from where its bent rays cross them (12 % of the light at the bed's
+	// edge). Now a young history whose rays moved and whose estimate did not keeps what its corrections found at one
+	// point's weight (Stage 440's rule halves a settled one), and shows it. (Two things restarted them oftener, both gone: water's vapour from the hydroxide's
+	// slow dehydration drawn as a gas's bubbles every other step, and the solids' long-wave row summed in float.)
+	std::string why;
+	std::unique_ptr<lab::Ui> ui = lab::Ui::open(pupil::read("data/benches/precipitate.json"), why);
+	REQUIRE_MESSAGE(ui != nullptr, why);
+	ok(ui->lab(), R"({"do": "pour", "from": "base", "to": "beaker", "ml": 10})");
+	ok(ui->lab(), R"({"do": "wait", "seconds": 55})");
+	{
+		float x = 0, y = 0;
+		REQUIRE(ui->locate("speed:0.1", x, y));
+		ui->pointer(x, y, false);
+		ui->pointer(x, y, true);
+		ui->pointer(x, y, false);
+	}
+	namespace L = lab::optics_layout;
+	ui->frame(1.0 / 60.0);
+	lab::OpticsScene scene = ui->optics();
+	const int body = lab::optics_body(scene, "beaker");
+	REQUIRE(body >= 0);
+	const auto vec = [&](int k, int part) { return static_cast<double>(scene.table[static_cast<size_t>(L::HEADER_VECS + body * L::BODY_VECS + k) * 4 + static_cast<size_t>(part)]); };
+	const double floor_row = vec(L::RECT, 1) + vec(L::RECT, 3) - vec(L::REFRACT, 2) / vec(L::FORM, 1), level = vec(L::FORM, 2);
+	const int cx = static_cast<int>(vec(L::RECT, 0) + vec(L::RECT, 2) * 0.5), x0 = cx - 3, y0 = static_cast<int>(level), y1 = static_cast<int>(floor_row) + 2;
+	lab::OpticsFrames frames(x0, y0, 7, y1 - y0, 16.0, 1, true); // (single precision, as the GPU)
+	frames.split(true);
+	const auto lum = [](const double *c) { return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]; };
+	double heap_was = vec(L::FORM, 3), worst = 0.0, most_jump = 0.0;
+	std::vector<double> rows_were;
+	int moved = 0, restarts = 0, worst_row = -1, worst_frame = -1;
+	constexpr int WARM = 60, FRAMES = 240;
+	for (int f = 0; f < WARM + FRAMES; ++f) {
+		ui->frame(1.0 / 60.0);
+		scene = ui->optics();
+		frames.frame(scene);
+		if (f < WARM) {
+			continue; // (its histories as a person's frames leave them)
+		}
+		moved += vec(L::FORM, 3) != heap_was ? 1 : 0;
+		heap_was = vec(L::FORM, 3);
+		std::vector<double> rows_now;
+		for (int y = y0; y < y1; ++y) {
+			double pass = 0.0, truth = 0.0;
+			for (int x = x0; x < x0 + 7; ++x) {
+				double rgb[3];
+				frames.colour(scene, x, y, rgb);
+				pass += lum(rgb);
+				lab::optics_truth(scene, x, y, rgb);
+				truth += lum(rgb);
+				restarts += frames.restarted(x, y) ? 1 : 0;
+			}
+			rows_now.push_back(pass / 7.0);
+			if (!rows_were.empty()) {
+				most_jump = std::max(most_jump, std::fabs(pass / 7.0 - rows_were[static_cast<size_t>(y - y0)]));
+			}
+			if (std::fabs(pass - truth) / 7.0 > worst) {
+				worst = std::fabs(pass - truth) / 7.0;
+				worst_row = y - y0;
+				worst_frame = f;
+			}
+		}
+		rows_were = rows_now;
+	}
+	MESSAGE("the bed drawn anew in " << moved << " of " << FRAMES << " frames; " << restarts << " pixel histories started again; a row's most from one frame to the next " << most_jump << "; the worst row " << worst << " of the light from the truth's (row " << worst_row << " of " << y1 - y0 << ", frame " << worst_frame << ")");
+	CHECK(moved >= 10); // (it grows: drawn anew every few frames)
+	// (before: a row 10 % of the light from one frame to the next and back, 9.5 % from the truth, 8,068 histories
+	// started again; now 1.2 %, 1.5 % (unsettled pixels' noise, both ways, for frames together) and 10)
+	CHECK(most_jump < 0.02);
+	CHECK(worst < 0.025);
+	CHECK(restarts < 100);
 }

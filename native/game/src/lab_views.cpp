@@ -858,7 +858,19 @@ auto Lab::Impl::bubbles_into(const Item &item, double kelvin, ItemView &v) const
 			f.heat_w += (e.b == item.cell ? 1.0 : -1.0) * static_cast<double>(flows.energy[slot]) * JOULE_PER_QUANTUM / sim->flows_seconds();
 		}
 	}
-	// the gas its rated reactions made this step in the liquid, at its temperature and pressure
+	// the gas its rated reactions made this step in the liquid, at its temperature and pressure. (Stage 316) A vapour of
+	// its own liquid (water's from a hydroxide's dehydration) condenses in it under its boiling point and leaves in no
+	// bubble of its own: what boils is the heat's (bubbles::boil)
+	const auto condenses = [&](SpeciesId gas) {
+		const std::string_view formula = table().species(gas).formula;
+		for (int k = 0; k < table().species_count(); ++k) {
+			const chem::SpeciesDef &d = table().species(SpeciesId{ k });
+			if (d.phase == Phase::Liquid && d.formula == formula && static_cast<size_t>(k) < cell.amount.size() && cell.amount[static_cast<size_t>(k)] > 0) {
+				return true;
+			}
+		}
+		return false;
+	};
 	double gas_mol = 0.0;
 	for (size_t k = 0; k < sim->rated().size(); ++k) {
 		const size_t slot = static_cast<size_t>(item.cell.index) * flows.reactions + k;
@@ -866,7 +878,7 @@ auto Lab::Impl::bubbles_into(const Item &item, double kelvin, ItemView &v) const
 			continue;
 		}
 		for (const Term &t : sim->rated()[k].terms()) {
-			if (table().species(t.species).phase == Phase::Gas) {
+			if (table().species(t.species).phase == Phase::Gas && !condenses(t.species)) {
 				gas_mol += std::max(static_cast<double>(flows.extent[slot]) * t.nu, 0.0) * MOL_PER_QUANTUM;
 			}
 		}
