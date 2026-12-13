@@ -28,6 +28,7 @@ import subprocess
 import sys
 
 VERDICT = "gate (commit) / verdict"
+GATE_JOBS = "gate (commit) / "  # (Stage 447) the gate's jobs, the verdict's among them
 DOCS = ("docs/",)
 DOC_FILES = ("CHANGELOG.md",)
 LOOK_BACK = 8
@@ -52,14 +53,46 @@ def documents(files):
 
 def verdict_of(api, sha):
     """The commit gate's verdict on SHA: 'passed', 'running', 'failed' or None (none, or cancelled: it judged nothing)."""
+    return verdict_url_of(api, sha)[0]
+
+
+def verdict_url_of(api, sha):
+    """(Stage 447) verdict_of's verdict and its check's page (its run's: .../actions/runs/N/job/M), or (None, None)."""
     runs = api(f"commits/{sha}/check-runs?per_page=100").get("check_runs", [])
     mine = [r for r in runs if (r.get("name") or "").endswith(VERDICT)]
     if not mine:
-        return None
+        # (Stage 447) the verdict's job is made once the shards end: a gate under way is its other jobs (and stage.yml's
+        # decide, before them), one of them not ended
+        going = [r for r in runs if ((r.get("name") or "").startswith(GATE_JOBS) or r.get("name") == "decide")
+                 and r.get("status") != "completed"]
+        if going:
+            return "running", going[0].get("details_url") or going[0].get("html_url")
+        return None, None
     r = max(mine, key=lambda r: r.get("started_at") or "")
+    url = r.get("details_url") or r.get("html_url")
     if r.get("status") != "completed":
-        return "running"
-    return {"success": "passed", "failure": "failed", "timed_out": "failed"}.get(r.get("conclusion"))
+        return "running", url
+    return {"success": "passed", "failure": "failed", "timed_out": "failed"}.get(r.get("conclusion")), url
+
+
+def judged(api, sha, look_back=LOOK_BACK):
+    """(Stage 447, docs/TDD_447_RED_BOARDS_NOT.md) The commit gate's verdict that judges SHA's tree, for a train:
+    SHA's own, else the nearest commit below it whose gate judged something (passed, running or failed), every commit
+    since it documents alone (a sign-off: none at all). (verdict, the commit judged, its check's page); (None, None,
+    None) where no gate judges it (code since a commit no gate judged, or none in LOOK_BACK)."""
+    candidate = sha
+    for _ in range(look_back + 1):
+        v, url = verdict_url_of(api, candidate)
+        if v is not None:
+            return v, candidate, url
+        parents = api(f"commits/{candidate}").get("parents", [])
+        if not parents:
+            return None, None, None
+        parent = parents[0]["sha"]
+        if not documents([f["filename"] for f in api(f"compare/{parent}...{sha}").get("files", [])]):
+            return None, None, None
+        candidate = parent
+    return None, None, None
 
 
 def gated_tree(api, sha, before):
@@ -171,6 +204,8 @@ def self_test():
                 return {"files": [{"filename": f} for f in files[base]]}
             if path.startswith("commits/") and path.endswith("check-runs?per_page=100"):
                 v = verdicts.get(path.split("/")[1])
+                if isinstance(v, list):  # (Stage 447) the gate's jobs as they are
+                    return {"check_runs": v}
                 return {"check_runs": [] if v is None else [
                     {"name": "gate (commit) / verdict", "started_at": "t", **v}]}
             if path.startswith("commits/"):
@@ -213,6 +248,33 @@ def self_test():
         raise RuntimeError("503")
     if decide(down, "d", "c")[:2] != (True, 12):
         bad.append("GitHub's API down: not gated as before")
+    # (Stage 447) the verdict that judges a tip: its own, or one below it through documents alone
+    page = {"details_url": "https://github.com/o/r/actions/runs/77/job/1"}
+    for name, files, verdicts, want in [
+            ("the tip's own", {}, {"d": {**failed, **page}}, ("failed", "d")),
+            ("a sign-off over a failed gate", {"c": []}, {"c": {**failed, **page}}, ("failed", "c")),
+            ("documents over a running one", {"c": ["docs/x.md"]}, {"c": {**running, **page}}, ("running", "c")),
+            ("documents over a cancelled one, a passed one before", {"c": ["docs/x.md"], "b": ["docs/x.md"]},
+             {"c": {**cancelled, **page}, "b": {**passed, **page}}, ("passed", "b")),
+            ("code since a commit no gate judged", {"c": ["tools/x.py"]}, {"b": passed}, (None, None))]:
+        got = judged(fake(commits, files, verdicts), "d")
+        if got[:2] != want:
+            bad.append(f"judged: {name}: {got}")
+    shards_going = [{"name": "decide", "status": "completed", "conclusion": "success"},
+                    {"name": "gate (commit) / build-linux", "status": "completed", "conclusion": "success"},
+                    {"name": "gate (commit) / shard-linux (0)", "status": "in_progress", **page}]
+    deciding = [{"name": "decide", "status": "in_progress", **page}]
+    nothing = [{"name": "decide", "status": "completed", "conclusion": "success"}]
+    for name, files, verdicts, want in [
+            ("a gate under way, its verdict's job not made", {}, {"d": shards_going}, ("running", "d")),
+            ("stage.yml deciding", {}, {"d": deciding}, ("running", "d")),
+            ("decided nothing to gate, documents over a passed one", {"c": ["docs/x.md"]}, {"d": nothing, "c": passed},
+             ("passed", "c"))]:
+        got = judged(fake(commits, files, verdicts), "d")
+        if got[:2] != want:
+            bad.append(f"judged: {name}: {got}")
+    if judged(fake(commits, {"c": []}, {"c": {**failed, **page}}), "d")[2] != page["details_url"]:
+        bad.append("judged: the check's page not given")
     # (Stage 408) one share for every run but a train's
     for n, train_on, others, most, want in [(12, False, 30, None, 12), (12, True, 0, None, 6), (12, True, 4, None, 2),
                                             (12, True, 11, None, 1), (4, True, 0, None, 4), (10, True, 0, 3, 3),
