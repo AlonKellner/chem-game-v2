@@ -1,0 +1,62 @@
+{
+	"format": "chem-bench/2",
+	"note": "Dew, frost and a steamed glass (GAME_SPEC §11 Deposits; Stage 441, docs/TDD_441_CONDENSATION.md): three 250 mL beakers on the bench in the room's air at 20 C and 45 % humidity (its dew point some 8 C). Ice and water at 0 C: its glass, under the room's dew point, takes the room's water as dew on its outside, a whitening mist of drops far under a pixel that grows into fewer, larger, clear beads, held on the glass up to some 0.1 mm and the rest run down to the bench. Ice at -15 C, from a freezer: its glass under 0 C takes frost, white crystals, where it is coldest, and dew higher up. Hot water at 90 C: its steam condenses on its own cooler upper walls inside, held there up to its hold and the rest run back into it. Each is as fast as the air carries the vapour to the glass (the Chilton-Colburn analogy from the glass's free convection). Not here: a flask resting on a beaker's mouth (Stage 437), a dew point hygrometer.",
+	"grid": [56, 30],
+	"room": {
+		"celsius": 20,
+		"air_mol": 1000
+	},
+	"items": [
+		{
+			"id": "sweating",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 250,
+			"wall": "glass",
+			"wall_g": 80,
+			"at": [16, 22],
+			"label": "ice and water, 0 C",
+			"celsius": 0,
+			"contents": {
+				"ice": {
+					"g": 60
+				},
+				"water": {
+					"g": 60
+				}
+			}
+		},
+		{
+			"id": "frosted",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 250,
+			"wall": "glass",
+			"wall_g": 80,
+			"at": [28, 22],
+			"label": "ice from the freezer, -15 C",
+			"celsius": -15,
+			"contents": {
+				"ice": {
+					"g": 120
+				}
+			}
+		},
+		{
+			"id": "steamed",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 250,
+			"wall": "glass",
+			"wall_g": 80,
+			"at": [40, 22],
+			"label": "hot water, 90 C",
+			"celsius": 90,
+			"contents": {
+				"water": {
+					"g": 100
+				}
+			}
+		}
+	]
+}

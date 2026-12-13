@@ -1,17 +1,25 @@
 // Every vapour condenses on a cold wall (GAME_SPEC §11 "Deposits", Stage 441): the room's humid air on a cold vessel's
 // outside (dew), as frost under 0 C; a hot vessel's steam on its own cooler upper walls, its drops held on the glass up to
 // their hold and the rest run back; nothing made or lost.
+#include "chem/optics.hpp"
+#include "lab/colour.hpp"
 #include "lab/glassware.hpp"
 #include "lab/lab.hpp"
 #include "lab/optics_print.hpp"
+#include "lab/optics_scene.hpp"
+#include "lab/play.hpp"
+#include "lab/ui.hpp"
 #include "lab/walls.hpp"
 
 #include <doctest/doctest.h>
 
 #include <algorithm>
 #include <cmath>
+#include <fstream>
+#include <functional>
 #include <map>
 #include <memory>
+#include <sstream>
 #include <string>
 
 namespace {
@@ -62,6 +70,51 @@ void ok(lab::Lab &l, const std::string &command) {
 }
 
 constexpr double WATER_G = 18.01528;
+
+// two linear sRGB colours apart on the eye metric (test_things.cpp's)
+double eye(const double a[3], const double b[3]) {
+	const auto seen = [](const double c[3]) {
+		return lab::shown(chem::optics::Xyz{ 0.4124564 * c[0] + 0.3575761 * c[1] + 0.1804375 * c[2], 0.2126729 * c[0] + 0.7151522 * c[1] + 0.0721750 * c[2],
+				0.0193339 * c[0] + 0.1191920 * c[1] + 0.9503041 * c[2] });
+	};
+	return lab::eye_difference(seen(a), seen(b));
+}
+
+// a print's strokes in the scene, by its body's id (ui_compose.cpp's `thing`, its tag optics_scene.cpp's): each one's half
+// width and how much it lets through (none: no such body); its rectangle
+struct Drawn {
+	std::vector<std::pair<float, float>> strokes;
+	float rect[4] = {};
+	bool found = false;
+};
+Drawn drawn(const lab::OpticsScene &scene, const std::string &id) {
+	namespace L = lab::optics_layout;
+	Drawn out;
+	const float tag = static_cast<float>(1 + (std::hash<std::string>{}(id) % ((1u << 20) - 1)));
+	if (scene.table.empty()) {
+		return out;
+	}
+	const int count = static_cast<int>(scene.table[0]);
+	for (int b = 0; b < count; ++b) {
+		const size_t at = static_cast<size_t>(L::HEADER_VECS + b * L::BODY_VECS) * 4;
+		const float *form = &scene.table[at + static_cast<size_t>(L::FORM) * 4];
+		if (scene.table[at + static_cast<size_t>(L::IDS) * 4] != tag || form[0] != 4.0f || form[3] > -0.5f) {
+			continue;
+		}
+		const int start = static_cast<int>(scene.table[at + static_cast<size_t>(L::MORE) * 4] + 0.5f);
+		const float n = scene.images[static_cast<size_t>(start) * 4];
+		if (n < 0.0f) {
+			out.found = true;
+			std::copy_n(&scene.table[at + static_cast<size_t>(L::RECT) * 4], 4, out.rect);
+			const size_t strokes = static_cast<size_t>(start + 2 + L::PRINT_BUCKETS / 4);
+			for (int k = 0; k < static_cast<int>(-n); ++k) {
+				const float *own = &scene.images[(strokes + static_cast<size_t>(k) * 2 + 1) * 4];
+				out.strokes.emplace_back(own[0], own[1]);
+			}
+		}
+	}
+	return out;
+}
 
 } // namespace
 
@@ -285,4 +338,81 @@ TEST_CASE("dew's drops: fewer than the pass reads at any place, on every vessel,
 		}
 	}
 	CHECK(vessels > 30);
+}
+
+// (Stage 441, test at a person's pace) the experiment on the screen, watched as a person does: the clock sped up to 10x for
+// a minute and a half of the lab's. The ice water's outside takes dew, drawn as drops that let light through, whitening
+// a little at each frame and never at once; the freezer's ice takes white frost, opaque crystals; the hot water's steam
+// its own upper walls inside; the pass draws the dew as the truth
+TEST_CASE("condensation: the dew experiment at a person's pace: dew drawn on the ice water's outside, whitening a little each frame; frost on the freezer's ice; the steam on the hot beaker's walls inside; the pass as the truth (Stage 441)") {
+	std::ifstream in(std::string(CHEM_REPO_ROOT) + "/data/benches/dew.json");
+	REQUIRE(static_cast<bool>(in));
+	std::ostringstream text;
+	text << in.rdbuf();
+	std::string why;
+	auto ui = lab::Ui::open(text.str(), why);
+	REQUIRE_MESSAGE(ui != nullptr, why);
+	const auto pause = [&](double seconds) {
+		for (int k = 0; k < static_cast<int>(seconds * 60.0); ++k) {
+			ui->frame(1.0 / 60.0);
+		}
+	};
+	// what a print stops of the face it is on, in px^2: each drop's disc by what it stops
+	const auto stopped = [](const Drawn &d) {
+		double sum = 0.0;
+		for (const auto &[half, clear] : d.strokes) {
+			sum += 3.14159265358979323846 * half * half * (1.0 - clear);
+		}
+		return sum;
+	};
+	std::string missed;
+	pause(1.5);
+	REQUIRE_MESSAGE(lab::tap(*ui, "speed:10", missed), missed);
+	double was = stopped(drawn(ui->optics(), "sweating/deposit/water")), most = 0.0;
+	for (int k = 0; k < 9 * 60; ++k) {
+		ui->frame(1.0 / 60.0);
+		const double now = stopped(drawn(ui->optics(), "sweating/deposit/water"));
+		most = std::max(most, std::abs(now - was));
+		was = now;
+	}
+	const lab::LabView view = ui->lab().view();
+	const lab::ItemView *sweating = find(view, "sweating"), *frosted = find(view, "frosted"), *steamed = find(view, "steamed");
+	REQUIRE(sweating != nullptr);
+	REQUIRE(frosted != nullptr);
+	REQUIRE(steamed != nullptr);
+	const Drawn dew = drawn(ui->optics(), "sweating/deposit/water"), frost = drawn(ui->optics(), "frosted/deposit/ice"), steam = drawn(ui->optics(), "steamed/deposit/water");
+	MESSAGE("after 90 s of the lab's: " << on(*sweating, "water", 1) * WATER_G * 1e3 << " mg of dew on the ice water's outside (" << dew.strokes.size() << " drops, " << was << " px^2 stopped, at most " << most << " a frame); "
+			<< on(*frosted, "ice", 1) * WATER_G * 1e3 << " mg of frost (" << frost.strokes.size() << " crystals); " << on(*steamed, "water", -1) * WATER_G * 1e3 << " mg inside the hot beaker (" << steam.strokes.size() << " drops)");
+	CHECK(on(*sweating, "water", 1) > 0.0);
+	CHECK(on(*frosted, "ice", 1) > 0.0);
+	CHECK(on(*steamed, "water", -1) > 0.0);
+	REQUIRE(dew.found);
+	REQUIRE(frost.found);
+	CHECK(steam.found);
+	for (const auto &[half, clear] : dew.strokes) {
+		CHECK(clear > 0.0f); // dew lets light through
+	}
+	for (const auto &[half, clear] : frost.strokes) {
+		CHECK(clear == 0.0f); // frost is opaque
+	}
+	CHECK(was > 0.0);
+	CHECK(most < 0.05 * was); // a little at each frame
+	// the pass as the truth over the dew (a pixel in four each way, at most 150)
+	const lab::OpticsScene &scene = ui->optics();
+	int compared = 0, over = 0;
+	for (int y = static_cast<int>(dew.rect[1]); y < static_cast<int>(dew.rect[1] + dew.rect[3]) && compared < 150; y += 4) {
+		for (int x = static_cast<int>(dew.rect[0]); x < static_cast<int>(dew.rect[0] + dew.rect[2]) && compared < 150; x += 4) {
+			if (lab::optics_cover(scene, x, y) <= 0.0) {
+				continue;
+			}
+			double shown[3], truth[3];
+			lab::optics_truth(scene, x, y, shown);
+			lab::optics_area_truth(scene, x, y, 8, truth);
+			over += eye(shown, truth) >= lab::EYE_VISIBLE ? 1 : 0;
+			++compared;
+		}
+	}
+	MESSAGE(compared << " pixels of the dew, " << over << " over the eye's least");
+	CHECK(compared > 0);
+	CHECK(over * 20 <= compared);
 }
