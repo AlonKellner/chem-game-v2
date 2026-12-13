@@ -15,7 +15,7 @@ deep vessel's foot boils hotter by some 0.03 K a centimetre. The records' readin
 | 428.3 | P3, the heads rise down a column, with its self-test; P2's text | Done |
 | 428.4 | Tests: `test_head.cpp` (closed forms at 1 g, 2 g and a rising field; the knob; water's boiling under a head by Clausius and Clapeyron; P3) | Done |
 | 428.5 | Records: the readings that moved, all within resolution; the corpus with the head; shares' masks past 32 reasons | Done |
-| 428.6 | The user's test | Waiting |
+| 428.6 | The user's test | Signed off (2026-12-13) |
 
 ## 1. The law
 
