@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.437.3 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.440.0 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -3265,7 +3265,11 @@ For each light:
    history; a jump, a pour, a body arriving or leaving start it again. (Stage 77) A pixel read by its own
    rays whose rays moved (its beam traced again: what lies in its vessel changed on rows they pass) starts
    again too: what its corrections found was found along the rays it had (a pile lowered slowly, a
-   fraction of a pixel a frame, left its old shape behind, `docs/TDD_77_GHOST.md`). A spectral line in a light
+   fraction of a pixel a frame, left its old shape behind, `docs/TDD_77_GHOST.md`). (Stage 440) Not one that has
+   settled (128 points) and whose fixed estimate came out within a quarter on the eye metric: its history is kept,
+   aged as the drift rule ages it, and halved besides, so what its corrections found along the old rays weighs half
+   against the fresh points that take it over (a dissolving heap drawn anew under a rim's rays,
+   `docs/TDD_440_HALVED_HISTORY.md`; nearer the truth than a history started again). A spectral line in a light
    is just a share of its energy (one line with 30% of the energy owns 30% of the bands, however
    narrow it is), so nothing is special-cased and nothing is lost.
    **Bubbles cached as two colours** (Stage 233, §11 Bubbles as a texture): a pixel is stepped, keyed and settled in
