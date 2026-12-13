@@ -343,6 +343,14 @@ repository.
   main or with a branch queued ahead is not queued, and is told the files, the branch, and what to do (merge main; or
   wait for that branch to land, merge main, then make land again; the sign-off stands). About a second a branch;
   `LAND_CONFLICTS=0` queues it all the same.
+  (Stage 447) **A branch whose own gate failed boards no train.** Its own gate is CI's commit gate on its tip (stage.yml,
+  the branch merged with main), or on the nearest commit below it whose gate judged something, every commit since it
+  documents alone (a sign-off). Failed, `make land` names the failures and the run and queues nothing: fix them, push,
+  and make land again once the gate passes (`LAND_RED=1`: queued all the same, e.g. a failure the branch knows is not
+  its own). A failure on main's known failures alone (Stage 337) is not the branch's. Still running, the branch is
+  queued and the conductor holds it until it passes (45 minutes at most, `LAND_OWN_GATE_WAIT_S`), taking it out of
+  the queue if it fails. Before, a train found the same failure again: the last four trains that failed (Stages 411,
+  382, 426, 427) each carried a branch whose own gate had already failed. `LAND_OWN_GATE=0`: never asked.
 - **Main's verification** (`tools/verify_main.py`, a daemon `make land` starts): `LEVEL=full ./gates.sh` on main,
   every entry, in `.claude/worktrees/verify-main`, niced. It starts ten minutes (Stage 189: thirty) after the last
   merge; a merge while it runs neither stops it nor starts another; when it ends, the next starts at once if main has
