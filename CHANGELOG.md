@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-13, Stage 448; sessions told without a message: stage claims, land news, a GPU hold)
+## 0.448.0 (2026-12-13, Stage 448; sessions told without a message: stage claims, land news, a GPU hold)
 
 - `docs/TDD_448_SESSIONS_TOLD.md` (T-DEV). The lab is as it was: every digest, record and session.
   - **Stage numbers are claimed from one file** that every worktree shares (`make claim TOPIC=`, `make claims`;
