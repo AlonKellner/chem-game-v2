@@ -3693,9 +3693,12 @@ void Simulation::build_tree() {
 // composition and temperature, carrying its enthalpy, as much as leaves the
 // giver at no lower a pressure than the taker (to the last quantum: a
 // bisection on the share of its gas). true when any moved.
-bool Simulation::equalize(CellId cell, CellId up, EdgeId edge) {
+bool Simulation::equalize(CellId cell, CellId up, EdgeId edge, double wanted, int64_t *moved) {
 	const SpeciesTable &table = world_.species();
 	const Thermal a = thermal(cell), b = thermal(up);
+	if (moved != nullptr) {
+		*moved = 0;
+	}
 	if (!a.defined || !b.defined || a.pressure == b.pressure) {
 		return false;
 	}
@@ -3716,9 +3719,8 @@ bool Simulation::equalize(CellId cell, CellId up, EdgeId edge) {
 			}
 		}
 	};
-	// the giver's pressure less the taker's, had the share f run
-	const auto gap = [&](double f) {
-		share(f);
+	// the giver's pressure less the taker's, had the share last taken (`amounts`) run
+	const auto gap_of = [&]() {
 		CellState g = gives, t = takes;
 		for (const SpeciesAmount &x : amounts) {
 			g.amount[static_cast<size_t>(x.species.index)] -= x.amount.quanta;
@@ -3731,17 +3733,65 @@ bool Simulation::equalize(CellId cell, CellId up, EdgeId edge) {
 		return tg.defined && tt.defined ? tg.pressure - tt.pressure : -1.0;
 	};
 	double lo = 0.0, hi = 1.0;
-	if (gap(hi) >= 0.0) {
+	share(hi);
+	if (gap_of() >= 0.0) {
 		lo = hi;
 	} else {
-		for (int i = 0; i < 60; ++i) {
+		// (Stage 438) What runs is whole quanta, each a gas's amount times the share rounded down: never fewer as the
+		// share grows. So a share whose quanta are an end's has that end's gap, measured again by nothing; and once the
+		// two ends' quanta are one, every share between them runs those, and the halving is done. The same share as
+		// the sixty halvings found, quantum for quantum, at a few dozen pressures where it measured 120
+		std::vector<SpeciesAmount> at_lo, at_hi = amounts;
+		share(lo);
+		at_lo = amounts;
+		bool lo_measured = false; // (the empty share's gap is not taken for granted)
+		const auto same = [](const std::vector<SpeciesAmount> &x, const std::vector<SpeciesAmount> &y) {
+			if (x.size() != y.size()) {
+				return false;
+			}
+			for (size_t k = 0; k < x.size(); ++k) {
+				if (x[k].species != y[k].species || x[k].amount.quanta != y[k].amount.quanta) {
+					return false;
+				}
+			}
+			return true;
+		};
+		for (int i = 0; i < 60 && !same(at_lo, at_hi); ++i) {
 			const double middle = 0.5 * (lo + hi);
-			(gap(middle) >= 0.0 ? lo : hi) = middle;
+			share(middle);
+			if (same(amounts, at_hi)) {
+				hi = middle;
+			} else if (lo_measured && same(amounts, at_lo)) {
+				lo = middle;
+			} else if (gap_of() >= 0.0) {
+				lo = middle;
+				at_lo = amounts;
+				lo_measured = true;
+			} else {
+				hi = middle;
+				at_hi = amounts;
+			}
 		}
 	}
 	share(lo);
+	if (wanted != 0.0 && (wanted > 0.0) == out && !amounts.empty()) {
+		int64_t plain = 0;
+		for (const SpeciesAmount &x : amounts) {
+			plain += x.amount.quanta;
+		}
+		if (std::fabs(wanted) > static_cast<double>(plain)) {
+			share(std::min(1.0, lo * std::fabs(wanted) / static_cast<double>(plain)));
+		}
+	}
 	if (amounts.empty()) {
 		return false;
+	}
+	if (moved != nullptr) {
+		int64_t ran = 0;
+		for (const SpeciesAmount &x : amounts) {
+			ran += x.amount.quanta;
+		}
+		*moved = out ? ran : -ran;
 	}
 	const Refusal refused = transfer(edge, giver, amounts, exhaust(edge, giver, amounts, enthalpy_carried(table, amounts, t_giver), t_giver)); // (Stage 302)
 	CHEM_ASSERT(refused == Refusal::None, refusal_text(refused));
@@ -3819,16 +3869,39 @@ void Simulation::settle_cells() {
 			}
 		}
 	}
-	// the sealed cells (Stage 28): each at its equilibria, and a group at one pressure, deepest first, until no gas runs
+	// the sealed cells (Stage 28): each at its equilibria, and a group at one pressure, deepest first, until no gas runs.
+	// (Stage 438) A round's run closes its gap as the gas alone would; the projections then give some of it back (a liquid
+	// under its vapour makes up what left: a beaker of warm water under a pumped bell jar, each round 3 % less than the
+	// last, 300 to 1000 rounds to one pressure, its boiling held to what eight rounds a step ran). So from the second round
+	// a pair runs what the last run says closes the rest: the gap the projections left over what a quantum run closed of
+	// it (a secant on the rounds' own map). The same balance as the rounds' end, in a few of them
 	for (const auto &[begin, end] : sealed_groups_) {
 		constexpr int ROUNDS = 8;
+		std::vector<int64_t> ran(end - begin, 0);
+		std::vector<double> gaps(end - begin, 0.0);
 		for (int round = 0; round < ROUNDS; ++round) {
 			bool moved = false;
 			for (size_t k = end; k-- > begin;) {
 				const size_t c = sealed_order_[k];
 				project(CellId{ static_cast<int32_t>(c) });
 				if (parent_[c] >= 0) {
-					moved = equalize(CellId{ static_cast<int32_t>(c) }, CellId{ parent_[c] }, EdgeId{ parent_edge_[c] }) || moved;
+					// the gap now, as the projections left it: what the last run closed of it, a quantum, says how many close the rest
+					const CellId cid{ static_cast<int32_t>(c) }, uid{ parent_[c] };
+					const Thermal &ta = thermal(cid), &tb = thermal(uid);
+					const double g = ta.defined && tb.defined ? ta.pressure - tb.pressure : 0.0;
+					double wanted = 0.0;
+					const int64_t last = ran[k - begin];
+					const double was = gaps[k - begin];
+					if (last != 0 && was != 0.0 && (g > 0.0) == (was > 0.0) && (g > 0.0) == (last > 0)) {
+						const double slope = (was - g) / static_cast<double>(last); // Pa a quantum run
+						if (slope > 0.0) {
+							wanted = g / slope;
+						}
+					}
+					int64_t now = 0;
+					moved = equalize(cid, uid, EdgeId{ parent_edge_[c] }, wanted, &now) || moved;
+					gaps[k - begin] = g;
+					ran[k - begin] = now;
 				}
 			}
 			if (!moved) {

@@ -138,6 +138,12 @@ repository.
   one at a time and a little below a land (`LAND_NICE`, 5); one pre-land of a branch at a time (a lock: a land or an
   agent's `make pre-land` waits for a refresh's, then takes it). So a sign-off after another stage landed still finds
   its pre-land on main's tip (2026-11-30: a pre-land on a main that had just moved, 509 s).
+  (Stage 451, `docs/TDD_451_REFRESH_READS_RECORDS.md`) **A refresh no longer makes pre-lands again** unless
+  `LAND_REFRESH_PRE=1`: it forgets the land records of branches merged or gone, and that is all. From 2026-12-08 to
+  13 every refresh failed before making one, reading the train's queue (a list) as a branch's record, with nothing
+  missed; the train's gate is a land's. On its way it deleted the shares' follow-up (Stage 416), and each land's
+  follow-up measured again what the last had measured. A refresh reads a file as a branch's record only where it is
+  one (`land.a_state`: never the queue, `shares_follow.json` or the train's `train.*.json`, those pruned after a week).
 - **On a budget** (Stage 120; the user's rule, 2026-11-30: a land needs enough confidence that nothing is broken for
   most cases, not all; the full check ten minutes after a land is for the rest): of the entries the merge changed,
   the cheapest first, as many as fit `GATE_TEST_BUDGET_S` (30) seconds of the machine's cores by their quietest
@@ -214,7 +220,7 @@ repository.
   passed runs nothing again). Passed: main and every branch pushed at once
   (`--atomic`, `--force-with-lease` on main's tip and on each branch's remote tip), the primary checkout fast-forwarded,
   the verifier told, the others'
-  pre-lands refreshed (locally: **a refresh pushes nothing to CI** under the train). Failed: **halved**, the first
+  records of branches gone forgotten (Stage 451; pre-lands refreshed only with `LAND_REFRESH_PRE=1`). Failed: **halved**, the first
   half gated alone next and the rest waiting for the train after it; a branch failing alone leaves the queue with its
   log's command (its shards ran each failed entry once more already, Stage 346). (Stage 415) A run that failed on its
   runners alone (no entry failed; every failed job failed making its runner ready: `tools/ci.py`'s `SETUP_STEPS`) is

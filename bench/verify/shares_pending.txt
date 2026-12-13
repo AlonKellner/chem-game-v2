@@ -13,3 +13,5 @@ neutralisation  # moved on stage-441
 peroxide  # moved on stage-441
 solution_heat  # moved on stage-441
 sulfate  # moved on stage-441
+battery  # moved on stage-427
+bell_jar  # moved on stage-438

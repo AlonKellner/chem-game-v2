@@ -1587,7 +1587,7 @@ def settle(tip, main_tip, carried, names, local, state, url, ref, search=None):
             _, primary = L.worktrees()
             subprocess.run([sys.executable, "-I", os.path.join(primary, "tools", "verify_main.py"), "merged", tip],
                            cwd=primary, check=False, capture_output=True)
-            L.start_refresh(primary)  # (the other branches' pre-lands, locally: a refresh pushes nothing to CI)
+            L.start_refresh(primary)  # (the land records of branches gone forgotten; Stage 451: pre-lands only with LAND_REFRESH_PRE=1)
             try:
                 start_follow(tip)
             except (OSError, ValueError) as err:

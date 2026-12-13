@@ -123,7 +123,9 @@ sessions are unchanged.
 ## 6. Open
 
 - `walls::nusselt` joins Churchill and Chu's two forms at Ra = 1e9 with a jump: for Pr 7, Nu is 109.5 by (8.13a) and
-  152.5 by (8.13b). Water reaches Ra 1e9 over 10 cm at about 70 K, a hot bath's height. No experiment was seen there,
-  but such a wall would flicker as ring 5 did.
+  152.5 by (8.13b). (Corrected by Stage 438.) Hot water baths' walls do sit between Ra 1e9 and 1e10 (water, 50 K over
+  10 cm, is some 2e9): Stage 433's join of the two forms moved six golden records past their resolutions (mixtures,
+  heating_curve, specific_heat, dumas, charles, alum), and was dropped by the user. Stage 419's survey found the jump
+  amplifies nothing past a resolution; any continuous join moves records, and wants a measured transition.
 - The mouth's 1e-3 hysteresis (`set_exchange`, `set_convection`) is a step function of the vessel's state. It was not
   the cause here, but it may be a knife edge elsewhere.
