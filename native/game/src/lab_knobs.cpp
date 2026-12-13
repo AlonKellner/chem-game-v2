@@ -510,7 +510,8 @@ auto Lab::Impl::set_knobs() -> void {
 		static constexpr std::pair<Knob, Ideal> LIMITS[] = { { Knob::Transport, Ideal::Transport }, { Knob::Nucleation, Ideal::Barrier },
 			{ Knob::Secondary, Ideal::Secondary }, { Knob::Bubbling, Ideal::Bubbling }, { Knob::Column, Ideal::Mixed }, { Knob::Diffusion, Ideal::Diffusion },
 			{ Knob::SaltEffect, Ideal::Concentrations }, // (Stage 386, K6)
-			{ Knob::ConductivityOnsager, Ideal::Kohlrausch } }; // (Stage 402, S5)
+			{ Knob::ConductivityOnsager, Ideal::Kohlrausch }, // (Stage 402, S5)
+			{ Knob::PressureHead, Ideal::Level } }; // (Stage 428, V5)
 		for (const Item &x : items) {
 			if (x.kind != Kind::Vessel || x.retired || x.cell.index < 0) {
 				continue;

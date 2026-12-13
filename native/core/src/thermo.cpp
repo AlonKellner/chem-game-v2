@@ -81,6 +81,12 @@ bool is_pressed(const CellMeta *meta) {
 	return meta != nullptr && meta->pressed && meta->layer && !meta->reservoir && (meta->over != 0.0 || meta->cushion > 0.0);
 }
 
+// (Stage 428, GAME_SPEC §6 "The head in a column") a layer's head over its top's pressure, Pa: what its chemistry
+// stands at besides (its energy and its volume stand at its top's)
+double head_of(const CellMeta *meta) {
+	return meta != nullptr && meta->layer && !meta->reservoir ? meta->head : 0.0;
+}
+
 // A sealed cell's energy by its temperature (GAME_SPEC §6, Stages 67 and 88). Its solids incompressible; its liquids
 // (and its solutes' apparent volumes) growing with temperature and giving to pressure: with p = P - P_atm, their
 // Gibbs energy G0(T) + V_s p + V_l(T) (p - k(T) p^2 / 2), V_l(T) = expanding e(T), k the solvent's compressibility: at
@@ -448,13 +454,14 @@ bool layer_pressure(const SpeciesTable &table, Pressed model, const Cushion &c, 
 }
 
 // a sealed vessel's layer's pressure over the standard's at a temperature; INFINITE where it has none
-double pressed_ratio(const SpeciesTable &table, const CellState &cell, const CellMeta &meta, double temperature) {
+// (Stage 428) `head`: with its head (what its chemistry stands at), or without (what its entropy does)
+double pressed_ratio(const SpeciesTable &table, const CellState &cell, const CellMeta &meta, double temperature, bool head = true) {
 	const Volumes volumes = volumes_of(table, cell);
 	double pressure = 0.0;
 	if (!volumes.defined || !layer_pressure(table, Pressed{ 0.0, 0.0, gas_mol(table, cell), volumes.fixed, volumes.expanding, 0.0 }, Cushion(meta), temperature, pressure)) {
 		return std::numeric_limits<double>::infinity();
 	}
-	return pressure / P_STANDARD;
+	return (head ? pressure + meta.head : pressure) / P_STANDARD; // (Stage 428: and its head)
 }
 
 } // namespace
@@ -3055,9 +3062,11 @@ double sealed_ratio(const SpeciesTable &table, const CellState &cell, const Cell
 
 // a sealed cell's pressure off the room's, Pa (0 open, or with no pressure): what its condensed species' potentials
 // rise by (Stages 67 and 88)
-double over_room(const CellMeta *meta, double ratio) {
-	return (is_sealed(meta) || is_pressed(meta)) && ratio < INFINITE ? ratio * P_STANDARD - meta->room : 0.0;
+double over_room(const CellMeta *meta, double ratio, bool head = true) { // (Stage 428: `head`, an open layer's with it)
+	return (is_sealed(meta) || is_pressed(meta)) && ratio < INFINITE ? ratio * P_STANDARD - meta->room : head ? head_of(meta) : 0.0; // (Stage 428: an open layer's, its head)
 }
+
+} // namespace
 
 // what a pressure `over` the room's adds to a condensed species' chemical potential, J/mol (Stage 88): a liquid's or a
 // solute's v_i(T) (p - k p^2 / 2), a solid's v_i p; a gas's and a wall's nothing
@@ -3074,7 +3083,19 @@ double potential_over(const SpeciesTable &table, const SpeciesDef &def, double t
 	return v * (over - 0.5 * compressibility(table, group, temperature) * over * over);
 }
 
-} // namespace
+std::vector<double> mixing_partials(const SpeciesTable &table, const CellState &cell) {
+	std::vector<double> out(cell.amount.size(), 0.0);
+	if (!has_mixing_volume(table.solution())) {
+		return out;
+	}
+	const Mix mix = mix_from(table, cell.amount, NO_EXCESS); // (the probe's: held over the extent)
+	const MixingVolume v = mixing_volume(table, mix, true);
+	for (size_t s = 0; s < out.size(); ++s) {
+		const SpeciesDef &def = table.species(SpeciesId{ static_cast<int32_t>(s) });
+		out[s] = def.phase == Phase::Gas || def.wall ? 0.0 : mixing_partial(def, static_cast<int32_t>(s), mix, v);
+	}
+	return out;
+}
 
 double saturation_fraction(const SpeciesTable &table, std::span<const Term> terms, double temperature, double pressure, const CellMeta *meta) {
 	if (!(temperature > 0.0) || !(pressure > 0.0)) {
@@ -3101,9 +3122,9 @@ double activity(const SpeciesTable &table, const CellState &cell, SpeciesId spec
 	if (is_sealed(meta)) {
 		mix.pressure_ratio = thermal_state(table, cell, meta).pressure / P_STANDARD;
 	} else if (is_pressed(meta)) {
-		mix.pressure_ratio = thermal_state(table, cell, meta).pressure / P_STANDARD;
+		mix.pressure_ratio = (thermal_state(table, cell, meta).pressure + meta->head) / P_STANDARD; // (Stage 428: and its head)
 	} else if (meta != nullptr) {
-		mix.pressure_ratio = meta->room / P_STANDARD; // (Stage 101: open, at its room's)
+		mix.pressure_ratio = head_of(meta) != 0.0 ? (meta->room + meta->head) / P_STANDARD : meta->room / P_STANDARD; // (Stage 101: open, at its room's; Stage 428: and its head)
 	}
 	const Presence presence = log_activity(table.species(species), static_cast<double>(cell.amount[static_cast<size_t>(species.index)]), mix, ln);
 	return presence == Presence::Present ? exp(ln) : 0.0;
@@ -3687,9 +3708,9 @@ double entropy(const SpeciesTable &table, const CellState &cell, double temperat
 	if (is_sealed(meta)) {
 		mix.pressure_ratio = sealed_ratio(table, cell, *meta, temperature, mix.gas);
 	} else if (is_pressed(meta)) {
-		mix.pressure_ratio = pressed_ratio(table, cell, *meta, temperature); // (Stage 88: a sealed vessel's layer, at its pressure)
+		mix.pressure_ratio = pressed_ratio(table, cell, *meta, temperature, false); // (Stage 88: a sealed vessel's layer, at its pressure; Stage 428: its entropy at its top's, no head)
 	} else if (meta != nullptr) {
-		mix.pressure_ratio = meta->room / P_STANDARD; // (Stage 101: open, at its room's)
+		mix.pressure_ratio = meta->room / P_STANDARD; // (Stage 101: open, at its room's; Stage 428: its entropy at it, no head)
 	}
 	double total = 0.0;
 	for (size_t s = 0; s < cell.amount.size(); ++s) {
@@ -3710,7 +3731,7 @@ double entropy(const SpeciesTable &table, const CellState &cell, double temperat
 		const double l = -GAS_CONSTANT * T0 * T0 * mix.lambda, j = -2.0 * GAS_CONSTANT * T0 * mix.lambda - GAS_CONSTANT * T0 * T0 * mix.kappa;
 		total += (l + j * (temperature - T0)) / temperature;
 	}
-	const double over = over_room(meta, mix.pressure_ratio);
+	const double over = over_room(meta, mix.pressure_ratio, false); // (Stage 428: its entropy without its head)
 	if (over != 0.0) { // - V_l' (p - k p^2 / 2) + V_l k' p^2 / 2: its liquids at a pressure off the room's (Stages 67 and 88)
 		const Expanding expanding = volumes_of(table, cell).expanding;
 		double held = 0.0;
@@ -3782,7 +3803,7 @@ Mix mix_at(const SpeciesTable &table, const CellState &cell, double temperature,
 	} else if (is_pressed(meta)) {
 		mix.pressure_ratio = pressed_ratio(table, cell, *meta, temperature); // (Stage 88: a sealed vessel's layer, at its pressure)
 	} else if (meta != nullptr) {
-		mix.pressure_ratio = meta->room / P_STANDARD; // (Stage 101: open, at its room's)
+		mix.pressure_ratio = head_of(meta) != 0.0 ? (meta->room + meta->head) / P_STANDARD : meta->room / P_STANDARD; // (Stage 101: open, at its room's; Stage 428: and its head)
 	}
 	return mix;
 }
@@ -3828,7 +3849,7 @@ AffinityProbe::AffinityProbe(const SpeciesTable &table, const CellState &cell, s
 	// the volume of mixing, at the cell's mixture (held over the extent, as its activity coefficients are)
 	std::optional<Mix> mixed;
 	MixingVolume mixing;
-	if ((is_sealed(meta) || is_pressed(meta)) && has_mixing_volume(table.solution())) {
+	if ((is_sealed(meta) || is_pressed(meta) || head_of(meta) != 0.0) && has_mixing_volume(table.solution())) { // (Stage 428: or a head)
 		mixed.emplace(mix_from(table, cell.amount, NO_EXCESS));
 		mixing = mixing_volume(table, *mixed, true);
 	}
@@ -3942,6 +3963,7 @@ AffinityProbe::AffinityProbe(const SpeciesTable &table, const CellState &cell, s
 	sealed_ = thermal.sealed && is_sealed(meta);
 	pressed_ = is_pressed(meta);
 	room_ = meta != nullptr ? meta->room : P_ATMOSPHERE; // (Stage 101)
+	head_ = head_of(meta); // (Stage 428)
 	if (pressed_) {
 		over_ = meta->over;
 		cushion_ = meta->cushion;
@@ -4012,8 +4034,8 @@ bool AffinityProbe::at(double extent, double &a) const {
 	// at fixed enthalpy, what the reaction takes as formation enthalpy it takes
 	// from the heat: C (T - T0) falls by extent * formation_step
 	double temperature = temperature_;
-	double ratio = room_ / P_STANDARD;
-	double over = 0.0; // Pa: a sealed cell's pressure off the room's
+	double ratio = head_ != 0.0 ? (room_ + head_) / P_STANDARD : room_ / P_STANDARD; // (Stage 428: an open layer's head)
+	double over = head_; // Pa: a sealed cell's pressure off the room's (an open layer's: its head)
 	if (sealed_) {
 		// at fixed E (Sealed): what the extent makes, at the temperature that holds E with it
 		const double gas = gas_mol_ + extent * gas_step_ * MOL_PER_QUANTUM;
@@ -4045,8 +4067,8 @@ bool AffinityProbe::at(double extent, double &a) const {
 			}
 			temperature = state.temperature;
 		}
-		ratio = pressure / P_STANDARD;
-		over = pressure - room_;
+		ratio = (pressure + head_) / P_STANDARD; // (Stage 428: and its head)
+		over = pressure - room_ + head_;
 	} else if (extent != 0.0) {
 		const double capacity = capacity_ + extent * capacity_step_ + excess_capacity_step;
 		if (!(capacity > 0.0)) {

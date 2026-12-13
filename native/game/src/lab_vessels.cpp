@@ -649,6 +649,7 @@ auto Lab::Impl::set_walls() -> void {
 						f.bulk_c = cell_k - 273.15;
 						f.pressure_pa = pressure_read;
 						f.water_activity = activity_read;
+						f.level = !knob_on(x, knobs::Knob::PressureHead); // (Stage 428)
 						// its inside surface, half its glass under the middle it stands for: boiling there (or not) is
 						// decided at that surface, with its nuclei as they were; then again as they are now
 						f.nucleating = x.floor_nucleating;

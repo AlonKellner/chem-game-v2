@@ -497,7 +497,12 @@ pass-cost: native
 # time for a frame. It opens a window for a few seconds (a headless Godot
 # paints nothing), played headless first and under a time limit: a script on
 # the engine's thread must never be able to hang a window.
+# (Stage 442) O4 is held to a record of the pixels that stand off (bench/o4/screenshots.json, tools/o4_record.py): a
+# run fails where a shot has more; O4_WRITE=1 writes the record from the run.
 screenshots gpu-parity: native
 	mkdir -p build/screenshots
-	$(SNAP) sh -c 'perl -e "alarm 120; exec @ARGV" $(GODOT) --headless --path "$$GPU_PROJECT" -s tools/screenshot.gd -- $(CURDIR)/build/screenshots && \
-		LAB_COMPILE_WAIT=1 $(GPU) perl -e "alarm 600; exec @ARGV" $(GODOT) --disable-vsync --path "$$GPU_PROJECT" -s tools/screenshot.gd -- $(CURDIR)/build/screenshots'
+	rm -f build/screenshots/run.status
+	( $(SNAP) sh -c 'perl -e "alarm 120; exec @ARGV" $(GODOT) --headless --path "$$GPU_PROJECT" -s tools/screenshot.gd -- $(CURDIR)/build/screenshots && \
+		LAB_COMPILE_WAIT=1 $(GPU) perl -e "alarm 600; exec @ARGV" $(GODOT) --disable-vsync --path "$$GPU_PROJECT" -s tools/screenshot.gd -- $(CURDIR)/build/screenshots'; \
+		echo $$? > build/screenshots/run.status ) 2>&1 | tee build/screenshots/run.log
+	python3 -I tools/o4_record.py $(if $(O4_WRITE),write,check) build/screenshots/run.log --status $$(cat build/screenshots/run.status)

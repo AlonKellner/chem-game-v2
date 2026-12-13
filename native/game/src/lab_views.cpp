@@ -816,6 +816,7 @@ auto Lab::Impl::bubbles_into(const Item &item, double kelvin, ItemView &v) const
 	f.pressure_pa = pressure_pa(item);
 	f.water_activity = activity(table(), cell, builtin::water, &world().meta(item.cell));
 	f.nucleating = item.floor_nucleating;
+	f.level = !knob_on(item, knobs::Knob::PressureHead); // (Stage 428)
 	const StepFlows &flows = sim->flows();
 	const std::span<const Edge> edges = world().edges();
 	for (const Item::Contact &c : item.contacts) { // (Stage 53) what its floor passed into its column

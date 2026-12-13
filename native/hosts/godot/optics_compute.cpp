@@ -14,6 +14,7 @@
 #include <godot_cpp/variant/typed_array.hpp>
 
 #include <algorithm>
+#include <cmath>
 #include <cstdio>
 #include <cstdlib>
 #include <string>
@@ -1441,6 +1442,34 @@ void OpticsCompute::upload(const cg_optics &optics) {
 		}
 	}
 	have_scene_ = true;
+}
+
+int64_t OpticsCompute::unsettled() const {
+	if (rd_ == nullptr || !asked_.is_valid() || !ready()) {
+		return -1;
+	}
+	const godot::PackedByteArray bytes = rd_->buffer_get_data(asked_, 0, 28);
+	uint32_t total[7] = {};
+	if (bytes.size() != 28) {
+		return -1;
+	}
+	std::memcpy(total, bytes.ptr(), 28);
+	// (run() turns the parity at the frame's end: the frame just run summed into the totals it names now)
+	return int64_t(total[parity_]) + total[2 + parity_] + total[4 + parity_];
+}
+
+bool OpticsCompute::settled() {
+	const int64_t left = unsettled();
+	if (left < 0) {
+		return true;
+	}
+	if (frame_ != settle_frame_) {
+		settle_frame_ = frame_;
+		settle_run_ = left == 0 ? settle_run_ + 1 : 0;
+	}
+	// (unkept_turn's stride: the shader's RAY_POINTS_A_BEAM, 8 points a beam)
+	const double beams = std::max(static_cast<double>(ray_points_) / 8.0, 1.0);
+	return settle_run_ >= SETTLED_FRAMES + static_cast<int>(std::ceil(static_cast<double>(unkept_) / beams));
 }
 
 float OpticsCompute::exposure() const {

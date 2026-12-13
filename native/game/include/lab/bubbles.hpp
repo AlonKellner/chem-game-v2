@@ -84,6 +84,9 @@ struct Floor {
 	// nucleating floor boils from its boiling point, not from the onset (boiling's hysteresis: a cavity that has
 	// nucleated keeps its vapour)
 	bool nucleating = false;
+	// (Stage 428, GAME_SPEC §6 Its head) its column held at one pressure (the knob V5 off): the floor at its surface's
+	// pressure, no head of liquid over it
+	bool level = false;
 	const chem::SpeciesTable *table = nullptr; // (Stage 148) its lab's species table; none: the built-in one
 };
 
