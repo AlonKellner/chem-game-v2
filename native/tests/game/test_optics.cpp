@@ -282,7 +282,7 @@ TEST_CASE("optics: settling, a cloud is drawn by height: clear where its layers 
 	namespace L = lab::optics_layout;
 	const auto vec = [&](int k, int part) { return static_cast<double>(settling.table[static_cast<size_t>(L::HEADER_VECS + k) * 4 + static_cast<size_t>(part)]); };
 	const double level = vec(L::FORM, 2), floor_row = vec(L::RECT, 1) + vec(L::RECT, 3) - vec(L::REFRACT, 2) / vec(L::FORM, 1);
-	CHECK(vec(L::FLOCS_DRAWN, 3) == 1.0);
+	CHECK(vec(L::FLOCS_DRAWN, 3) == doctest::Approx(ItemView::HELD_SAMPLES / (floor_row - level)).epsilon(1e-6)); // (its samples a row: held_at reads its level alone)
 	const int over = static_cast<int>(level + 0.25 * (floor_row - level)), under = static_cast<int>(floor_row - 0.3 * (floor_row - level));
 	MESSAGE("level " << level << ", floor " << floor_row << ": over the cloud at " << over << ", in it at " << under);
 	CHECK(lab::difference(seen(settling, MIDDLE, over), reference(0.2 * DIAMETER_CM)) <= TRUTH_FIT);

@@ -1572,7 +1572,11 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 						const double x = v.held_by_height[static_cast<size_t>(k) * v.held_by_height.size() / HELD_SAMPLES];
 						held[k] = x > 1e-4 ? static_cast<float>(std::exp(std::round(std::log(x) / 0.03) * 0.03)) : 0.0f;
 					}
-					put(at + FLOCS_DRAWN, 3, 1.0);
+					// its w its samples a row (> 0: drawn by height): HELD_SAMPLES over its liquid's depth in rows, its floor's
+					// row and its level's as the pass reads them (so held_at reads its level alone)
+					const auto got = [&](int vec, int part) { return t[static_cast<size_t>(vec) * 4 + static_cast<size_t>(part)]; };
+					const float floor_row = got(at + RECT, 1) + got(at + RECT, 3) - got(at + REFRACT, 2) / got(at + FORM, 1);
+					put(at + FLOCS_DRAWN, 3, static_cast<float>(HELD_SAMPLES) / std::max(floor_row - got(at + FORM, 2), 1.0e-3f));
 				}
 				// (zone settling) clumped, its fine grains shade less than apart: a floc of fractal dimension D over 2 shades its
 				// own cross-section, (d/a)^(2 - D) of its grains' (to a hundredth in the exponent: a floc growing by a hair keeps
