@@ -149,16 +149,28 @@ TEST_CASE("sources: molar masses are IUPAC's atomic weights, and molar volumes t
 	CHECK(near(grams_per_mol(builtin::copper_sulfate_pentahydrate), 249.677, 1e-5));
 }
 
-TEST_CASE("sources: the solutes' apparent molar volumes follow from the densities of their 10 % solutions at 20 C (Stage 23)") {
-	// Engineering Toolbox (low confidence): CuSO4 10 % 1.107, H2SO4 10 % 1.0661 g/cm^3; water 0.99820 at 20 C
-	const auto apparent = [](double density, double grams_per_mol) {
-		return (100.0 / density - 90.0 / 0.99820) / (10.0 / grams_per_mol); // cm^3/mol
-	};
+TEST_CASE("sources: the 10 % solutions of copper sulfate and sulfuric acid are as dense at 20 C as measured (Stage 23; Stage 427: by volumes that mix)") {
+	// Engineering Toolbox (low confidence): CuSO4 10 % 1.107, H2SO4 10 % 1.0661 g/cm^3 at 20 C. Stage 23 fitted each a
+	// constant apparent molar volume to them (2.7 and 35.7 cm^3/mol); since Stage 427 a salt's volume is its ions' at
+	// infinite dilution and Pitzer's volume terms (Krumgalz, Pogorelsky and Pitzer 1996). Sulfuric acid at this
+	// strength is mostly H+ and HSO4- (its second step a quarter or so, and no H+/SO4 or H+/HSO4 volume terms: GAME_SPEC
+	// §20), so it is held as its first step alone
 	const SpeciesTable &t = builtin_species();
-	CHECK(near(t.species(builtin::copper_sulfate_aq).molar_volume * 1e6, 2.7, 1e-9));
-	CHECK(near(t.species(builtin::sulfuric_acid_aq).molar_volume * 1e6, 35.7, 1e-9));
-	CHECK(near(apparent(1.107, CU + S + 4 * O), 2.7, 0.03));
-	CHECK(near(apparent(1.0661, 2 * H + S + 4 * O), 35.7, 0.01));
+	const auto density = [&](std::initializer_list<std::pair<SpeciesId, double>> solutes) {
+		const auto n = static_cast<size_t>(t.species_count());
+		CellState c{ std::vector<int64_t>(n, 0), 0, std::vector<int64_t>(n, 0) };
+		bool ok = false;
+		c.amount[static_cast<size_t>(builtin::water.index)] = amount_from_mol(90.0 / 18.015, ok).quanta;
+		for (const auto &[s, mol] : solutes) {
+			put_amount(t, c, s, amount_from_mol(mol, ok).quanta);
+		}
+		double d = 0.0;
+		REQUIRE(liquid_density(t, c, 293.15, d));
+		return d * 1e-3; // g/cm^3
+	};
+	const double cu = 10.0 / (CU + S + 4 * O), acid = 10.0 / (2 * H + S + 4 * O);
+	CHECK(std::abs(density({ { builtin::copper_sulfate_aq, cu } }) - 1.107) < 1e-3);
+	CHECK(std::abs(density({ { builtin::hydrogen_ion, acid }, { builtin::hydrogen_sulfate_ion, acid } }) - 1.0661) < 2e-3);
 }
 
 TEST_CASE("sources: the hydrates' dissociation pressures at 25 C follow from the table, as NBS's free energies give them and near Cotti's measurement (Stage 23)") {

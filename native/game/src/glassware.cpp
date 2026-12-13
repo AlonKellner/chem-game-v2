@@ -543,6 +543,35 @@ double seals() {
 	return table().at("seals_mm").get<double>() / 10.0;
 }
 
+double rests_at(const Vessel &v, double mouth_cm) {
+	if (!(mouth_cm > 0.0) || !(v.height > 0.0)) {
+		return -1.0;
+	}
+	// the first step up its outside where it reaches the mouth, then that step halved down to a micrometre
+	const int steps = static_cast<int>(v.height / 0.05) + 1;
+	double below = 0.0;
+	for (int k = 0; k <= steps; ++k) {
+		const double y = std::min(v.height, v.height * k / steps);
+		if (v.radius_outside(std::clamp(y, 1e-6, v.height - 1e-6)) >= mouth_cm) {
+			if (k == 0) {
+				return 0.0;
+			}
+			double lo = below, hi = y;
+			for (int i = 0; i < 40 && hi - lo > 1e-6; ++i) {
+				const double mid = 0.5 * (lo + hi);
+				(v.radius_outside(mid) >= mouth_cm ? hi : lo) = mid;
+			}
+			return hi;
+		}
+		below = y;
+	}
+	return -1.0;
+}
+
+double rest_gap() {
+	return table().at("rest_gap_mm").get<double>() / 10.0;
+}
+
 GlassTubing tubing_of(double bore) {
 	const GlassTubing &stock = glass_tubing();
 	if (bore == stock.bore) {

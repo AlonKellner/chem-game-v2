@@ -1,0 +1,53 @@
+{
+	"format": "chem-bench/2",
+	"note": "Iodine on a flask of ice water (GAME_SPEC §11 A vapour on a cold wall, §13 Places; Stage 437, docs/TDD_437_RESTING_FLASK.md): a 250 mL beaker with two grams of iodine crystals warmed to 60 C, a burner to keep it warm (a gentle one: some 10 W with its valve half open), and a 250 mL round flask of ice and water at 0 C. Put the burner under the beaker, light it low, and drop the flask on the beaker: it rests on its mouth, its round floor sunk some 2 cm in it. The violet air under it is saturated at the beaker's temperature, the flask's glass at 0 C holds the vapour's pressure at some 4 Pa, and the vapour deposits on its floor as grey-black crystals, the purification by sublimation's. The flask nearly closes the mouth: the room's air comes in only through the gap all round its rim, and the vapour stays to deposit. Lift the flask off to see its floor.",
+	"grid": [56, 30],
+	"room": {
+		"celsius": 20,
+		"air_mol": 1000
+	},
+	"items": [
+		{
+			"id": "beaker",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 250,
+			"wall": "glass",
+			"wall_g": 80,
+			"at": [26, 22],
+			"label": "iodine, 2 g, warmed to 60 C",
+			"celsius": 60,
+			"contents": {
+				"iodine": {
+					"g": 2,
+					"particles": 1000000
+				}
+			}
+		},
+		{
+			"id": "burner",
+			"kind": "burner",
+			"celsius": 1927,
+			"conductance": 0.01
+		},
+		{
+			"id": "flask",
+			"kind": "vessel",
+			"glassware": "round_flask",
+			"volume_ml": 250,
+			"wall": "glass",
+			"wall_g": 60,
+			"at": [34, 22],
+			"label": "ice water, 0 C",
+			"celsius": 0,
+			"contents": {
+				"ice": {
+					"g": 60
+				},
+				"water": {
+					"g": 60
+				}
+			}
+		}
+	]
+}
