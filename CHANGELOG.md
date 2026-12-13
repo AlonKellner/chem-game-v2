@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-12, Stage 442; the screenshots wait for the pass, O4 against a record)
+## 0.442.0 (2026-12-12, Stage 442; the screenshots wait for the pass, O4 against a record)
 
 - `docs/TDD_442_SHOTS_SETTLED.md` (GAME_SPEC §18: O4; T-DEV). The lab is as it was: every digest, record and session.
   - **Each shot waits for the pass to settle.** It used to wait a fixed 240 frames; now it waits until the pass's frames
