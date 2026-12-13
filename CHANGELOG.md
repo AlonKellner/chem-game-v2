@@ -1,5 +1,17 @@
 # GAME_SPEC version history
 
+## 0.442.0 (2026-12-12, Stage 442; the screenshots wait for the pass, O4 against a record)
+
+- `docs/TDD_442_SHOTS_SETTLED.md` (GAME_SPEC §18: O4; T-DEV). The lab is as it was: every digest, record and session.
+  - **Each shot waits for the pass to settle.** It used to wait a fixed 240 frames; now it waits until the pass's frames
+    ask for nothing more, 8 frames in a row (`ChemLab.optics_settled`, a read-back of the asks' totals; at most 480).
+    The headless run no longer waits at all. A warm `make screenshots` takes **137 → 82 to 100 s** (the headless run 35 →
+    11.5 s). Each shot's O4 at the wait's end and 240 frames later was identical in all fifteen shots.
+  - **O4 is held to a record of the pixels that stand off** (`bench/o4/screenshots.json`, `tools/o4_record.py`, ctest
+    `o4_record_self_test`). Every run had failed since Stage 290 on the flask over the burner (TDD 294). A run now fails
+    where a shot has more pixels off than its record, or where a recorded shot was not reached. The record is each
+    shot's most over six runs, because the count varies from run to run; `O4_WRITE=1` adds a run's counts.
+
 ## 0.440.0 (2026-12-12, Stage 440; a history halved where its rays moved and its estimate did not)
 
 - `docs/TDD_440_HALVED_HISTORY.md` (GAME_SPEC §12.3, §19; R-GPU-5, T-GPU-4). The lab is as it was: every digest,

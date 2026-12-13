@@ -1467,6 +1467,10 @@ void ChemLab::set_optics_visible(bool on) {
 	}
 }
 
+bool ChemLab::optics_settled() {
+	return compute_.settled();
+}
+
 godot::PackedInt32Array ChemLab::optics_parity(const godot::PackedByteArray &rgba) const {
 	godot::PackedInt32Array out;
 	cg_optics_parity parity;
@@ -1852,6 +1856,7 @@ void ChemLab::_bind_methods() {
 	godot::ClassDB::bind_method(godot::D_METHOD("set_flat_visible", "on"), &ChemLab::set_flat_visible);
 	godot::ClassDB::bind_method(godot::D_METHOD("set_optics_visible", "on"), &ChemLab::set_optics_visible);
 	godot::ClassDB::bind_method(godot::D_METHOD("optics_parity", "rgba"), &ChemLab::optics_parity);
+	godot::ClassDB::bind_method(godot::D_METHOD("optics_settled"), &ChemLab::optics_settled);
 	godot::ClassDB::bind_method(godot::D_METHOD("optics_running"), &ChemLab::optics_running);
 	godot::ClassDB::bind_method(godot::D_METHOD("optics_preparing"), &ChemLab::optics_preparing);
 	godot::ClassDB::bind_method(godot::D_METHOD("optics_why"), &ChemLab::optics_why);
