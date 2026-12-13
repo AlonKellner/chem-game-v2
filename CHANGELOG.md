@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-12, Stage 440; a history halved where its rays moved and its estimate did not)
+## 0.440.0 (2026-12-12, Stage 440; a history halved where its rays moved and its estimate did not)
 
 - `docs/TDD_440_HALVED_HISTORY.md` (GAME_SPEC §12.3, §19; R-GPU-5, T-GPU-4). The lab is as it was: every digest,
   record and session. What changes is when a pixel's history starts again.
