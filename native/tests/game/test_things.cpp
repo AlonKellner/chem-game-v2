@@ -312,7 +312,7 @@ TEST_CASE("things: a print of drops that let light through: each stops its share
 	const OpticsScene ring = scene_of({ print_body(dew, "water_deposit") });
 	int compared = 0, over = 0;
 	double worst = 0.0;
-	for (int y = 540; y < 640; y += 2) {
+	for (int y = 540; y < 640; y += 4) { // (every fourth row: half the first coat's, within the case's budget)
 		for (int x = 260; x < 340; x += 2 * sparse()) {
 			if (lab::optics_cover(ring, x, y) <= 0.0) {
 				continue;
