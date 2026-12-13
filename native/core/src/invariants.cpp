@@ -1869,6 +1869,120 @@ Violations check_P3(const SpeciesTable &, const StepTrace &trace) {
 	return out;
 }
 
+Violations check_SD2(const SpeciesTable &, const StepTrace &trace) {
+	Violations out;
+	for (size_t c = 0; c < trace.meta.size() && out.size() < MAX_MESSAGES; ++c) {
+		const CellMeta &m = trace.meta[c];
+		if (!(m.column_area > 0.0) || m.layer) {
+			continue;
+		}
+		const bool mixed = m.stirring > 0.0 || m.landing > 0.0;
+		if (m.mixed_ticks > trace.ticks || (mixed && m.mixed_ticks != trace.ticks)) {
+			char buffer[200];
+			std::snprintf(buffer, sizeof buffer, "SD2: step %lld: column %lld was last mixed at tick %lld, the step ending at %lld%s", static_cast<long long>(trace.step),
+					static_cast<long long>(c), static_cast<long long>(m.mixed_ticks), static_cast<long long>(trace.ticks), mixed ? " (stirred or poured into in it)" : "");
+			out.push_back(buffer);
+		}
+	}
+	return out;
+}
+
+Violations check_SD1(const SpeciesTable &table, const World &world, CellId top, double within) {
+	Violations out;
+	const CellMeta &column = world.meta(top);
+	const double area = column.column_area;
+	if (!(area > 0.0)) {
+		return out;
+	}
+	// its cells top down, those that hold liquid: each its state, temperature, thickness, density and middle's depth
+	struct Held {
+		CellId cell;
+		double kelvin = 0.0, thick = 0.0, rho = 0.0, liquid = 0.0, middle = 0.0;
+	};
+	std::vector<Held> held;
+	double depth = 0.0;
+	for (CellId at = top; at.index >= 0;) {
+		const CellState &s = world.snapshot_cell(at);
+		const Thermal t = thermal_state(table, s, &world.meta(at));
+		const double kelvin = t.defined && t.temperature > 0.0 ? t.temperature : T0;
+		const double v = cell_liquid_volume(table, s, kelvin, true);
+		Held h{ at, kelvin, v / area, 0.0, 0.0, 0.0 };
+		if (v > 0.0 && liquid_density(table, s, kelvin, h.rho)) {
+			for (size_t k = 0; k < s.amount.size(); ++k) {
+				const SpeciesDef &d = table.species(SpeciesId{ static_cast<int32_t>(k) });
+				h.liquid += d.phase == Phase::Liquid && !d.wall && s.amount[k] > 0 ? static_cast<double>(s.amount[k]) : 0.0;
+			}
+			h.middle = depth + 0.5 * h.thick;
+			depth += h.thick;
+			held.push_back(h);
+		}
+		CellId next{};
+		for (const Edge &e : world.edges()) {
+			if (e.open && e.column && e.b == at) {
+				next = e.a;
+			}
+		}
+		at = next;
+	}
+	const auto kg = [&](size_t s) { return static_cast<double>(table.molar_mass_ug(SpeciesId{ static_cast<int32_t>(s) })) * 1e-9; };
+	for (size_t i = 0; i + 1 < held.size() && out.size() < MAX_MESSAGES; ++i) {
+		const Held &u = held[i], &l = held[i + 1];
+		const CellState &su = world.snapshot_cell(u.cell), &sl = world.snapshot_cell(l.cell);
+		const double dz = l.middle - u.middle, kelvin = 0.5 * (u.kelvin + l.kelvin);
+		const double rho = (u.rho * u.thick + l.rho * l.thick) / (u.thick + l.thick);
+		const double a = field_at(column, 0.5 * (u.middle + l.middle));
+		const size_t n = su.amount.size();
+		std::vector<double> potential(n, 0.0), weight(n, 0.0);
+		std::vector<char> there(n, 0);
+		for (size_t s = 0; s < n; ++s) {
+			const SpeciesId id{ static_cast<int32_t>(s) };
+			const SpeciesDef &d = table.species(id);
+			if (d.wall || (d.phase != Phase::Liquid && d.phase != Phase::Aqueous) || !(static_cast<double>(su.amount[s]) > 1e-6 * u.liquid) ||
+					!(static_cast<double>(sl.amount[s]) > 1e-6 * l.liquid)) {
+				continue;
+			}
+			const double au = activity(table, su, id, &world.meta(u.cell)), al = activity(table, sl, id, &world.meta(l.cell));
+			if (!(au > 0.0) || !(al > 0.0)) {
+				continue;
+			}
+			there[s] = 1;
+			potential[s] = GAS_CONSTANT * kelvin * log(al / au);
+			const double v = 0.5 * (partial_molar_volume(table, su, id, u.kelvin) + partial_molar_volume(table, sl, id, l.kelvin));
+			weight[s] = (kg(s) - v * rho) * a * dz;
+		}
+		const auto judge = [&](double p, double w, const char *what, long long one, long long other) {
+			if (std::fabs(p - w) > within * std::fabs(w) + 1e-3 && out.size() < MAX_MESSAGES) {
+				char buffer[240];
+				std::snprintf(buffer, sizeof buffer, "SD1: column %lld's layers %lld and %lld: %s %lld/%lld's RT d ln a %.9g J/mol, its buoyant weight %.9g", static_cast<long long>(top.index),
+						static_cast<long long>(u.cell.index), static_cast<long long>(l.cell.index), what, one, other, p, w);
+				out.push_back(buffer);
+			}
+		};
+		for (size_t s = 0; s < n; ++s) {
+			const SpeciesDef &d = table.species(SpeciesId{ static_cast<int32_t>(s) });
+			if (!there[s]) {
+				continue;
+			}
+			if (d.phase == Phase::Liquid || d.charge == 0) {
+				judge(potential[s], weight[s], "species", static_cast<long long>(s), static_cast<long long>(s));
+				continue;
+			}
+			if (d.charge < 0) {
+				continue;
+			}
+			for (size_t r = 0; r < n; ++r) { // a cation with each anion, |z_a| of the one and z_c of the other
+				const SpeciesDef &e = table.species(SpeciesId{ static_cast<int32_t>(r) });
+				if (!there[r] || e.phase != Phase::Aqueous || e.charge >= 0) {
+					continue;
+				}
+				const double nc = -e.charge, na = d.charge;
+				judge(nc * potential[s] + na * potential[r], nc * weight[s] + na * weight[r], "the pair", static_cast<long long>(s), static_cast<long long>(r));
+			}
+		}
+	}
+	return out;
+}
+
 // (Stage 88, GAME_SPEC §6, Liquids that give) Work between cells is a sealed vessel's own: an entry marked work moves
 // energy alone, along a column's edge, from or to a layer that stands at its vessel's pressure.
 Violations check_W2(const SpeciesTable &, const StepTrace &trace) {
@@ -2145,7 +2259,7 @@ Violations check_Z1(const SpeciesTable &, const StepTrace &trace) {
 	// shared among its cells, each share the way the whole goes
 	for (size_t r = 0; r < trace.weighed.size(); ++r) {
 		const Weighed &x = trace.weighed[r];
-		const double weight = (x.before - x.after) / JOULE_PER_QUANTUM;
+		const double weight = (x.before - x.after - x.unweighed) / JOULE_PER_QUANTUM; // (Stage 444: less what M9 left unweighed)
 		int64_t sum = 0;
 		bool wrong = x.cells.size() != x.shares.size() || !std::isfinite(weight);
 		for (size_t j = 0; !wrong && j < x.cells.size(); ++j) {
@@ -2798,7 +2912,7 @@ Violations check_all(const SpeciesTable &table, const StepTrace &trace, std::spa
 			out.insert(out.end(), v.begin(), v.end());
 		}
 	}
-	for (const auto check : { check_C5, check_C6, check_C7, check_C8, check_T1, check_T2, check_T3, check_X1, check_X2, check_X3, check_S1, check_V1, check_V3, check_V4, check_L1, check_L2, check_E1, check_N1, check_W1, check_W2, check_P2, check_P3, check_F1, check_Z1, check_Y1, check_U1, check_J1, check_J2, check_J3, check_J4, check_K0, check_WD1 }) {
+	for (const auto check : { check_C5, check_C6, check_C7, check_C8, check_T1, check_T2, check_T3, check_X1, check_X2, check_X3, check_S1, check_V1, check_V3, check_V4, check_L1, check_L2, check_E1, check_N1, check_W1, check_W2, check_P2, check_P3, check_F1, check_Z1, check_SD2, check_Y1, check_U1, check_J1, check_J2, check_J3, check_J4, check_K0, check_WD1 }) {
 		Violations v = check(table, trace);
 		out.insert(out.end(), v.begin(), v.end());
 	}

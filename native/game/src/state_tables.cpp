@@ -595,6 +595,9 @@ Record<SavedCell> make_cell_record() {
 	// (Stage 428, GAME_SPEC §6 The head in a column) a layer's head, kept by the simulation as a step begins and ends: saved,
 	// so a lab loaded reads what one played on reads (a save with none saves and digests as before)
 	f.push_back(num<C>("head", META(head)).when([](const C &c) { return c.meta.layer && c.meta.head != 0.0; }).since(428));
+	// (Stage 444, GAME_SPEC §6 "What is dissolved in a field") when a column was last mixed, the world's ticks: what its layers'
+	// profiles are aged from (a reading's, Simulation::profile); saved, not digested (the step reads none of it)
+	f.push_back(whole<C>("mixed", META(mixed_ticks)).when([](const C &c) { return c.meta.mixed_ticks != 0; }).not_digested().since(444));
 	f.push_back(truth<C>("frozen", META(frozen)).when(bounded).since(61));
 	// (Stage 266, GAME_SPEC §4.7) the step's parts held off in it: a save with none set saves and digests as before
 	f.push_back(whole<C>("off", META(off)).when([](const C &c) { return c.meta.off != 0; }).since(266));
