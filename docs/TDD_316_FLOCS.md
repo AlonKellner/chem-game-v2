@@ -493,6 +493,26 @@ cause, and the step's cost (the third look's clock) with them.
 - **The stirred, tilted beaker** (`pour.3`) holds up 99.1 % of its oxide, not all: the stirrer's work at its settling
   law's speed (K3), not Stage 32's Stokes grains.
 
+**The records** (phase 10, against main's at 57fcd34e, `make verify-check` on the runners). Every strict run passes;
+eight moved beyond their resolution, each by the stirrers' reservoir (a stirred column's rise is the mains' work, not
+its heat, so a stirred ice-salt bath melts and dissolves otherwise):
+
+| Experiment | Most moved (resolutions) | The reading |
+|---|---|---|
+| freezing_point | 541 | step 14 ("all ice", above 9.9 g): the record's water fully frozen at -3.75 C, now met with under 0.1 g still liquid at 0.00 C, so its pH reads 5.41 (none before); its bath 1.7 g more ice, 0.56 g more salt undissolved |
+| alum | 199 | its ice bath, some 2 g of ice at step 19 |
+| freezing_ideal | 41.8 | its bath's ice, +0.42 g |
+| copper_cycle | 16.4 | the funnel 34.72 -> 36.36 C |
+| heating_curve | 15.9 | the cubes 12.35 -> 13.94 C at step 12 |
+| ammine | 5.18 | its bath's water, -0.05 g |
+| precipitate | 3.21 | the beaker's water, +0.03 g |
+| demo | 1.22 | the flask's water, +0.012 g |
+
+`rates` is not compared command for command (its "Stirred up" steps pass at once: 26 commands, not 30), as in phase 3;
+its time moved (about 25 min). Approved by the user (2026-12-13) and re-made (`make records APPROVED=1`, `make sessions
+APPROVED=1`: the demo's session within resolution of the moves above, the pressure session's within it); no golden
+record moved past its shares; the shares' smoke passed on the runners.
+
 **The cold compile** (the user, 2026-12-13: "did you make the shader compile time worse? … optimize your
 additions"). Measured on the GPU (`make compile-cost`, main at 57fcd34e): 195 s summed over the passes against main's
 183 s (+6.6 %), 64 s against 56 s on the clock (four side by side). Each pass's written-out size (`pass_compile.py
