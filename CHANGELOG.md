@@ -1,5 +1,27 @@
 # GAME_SPEC version history
 
+## 0.451.0 (2026-12-13, Stage 451; a land's refresh reads only branches' records)
+
+- `docs/TDD_451_REFRESH_READS_RECORDS.md` (T-DEV). The lab is as it was: every digest, record and session.
+  - **The refresh after a land deleted the shares' follow-up state** (`shares_follow.json`), taking it for a record of
+    a branch gone, so each land's follow-up measured again what the last had measured: 47 of 213 runner-minutes.
+    It also failed at every land since 2026-12-08, on the train's queue (a list). It now reads a file as a branch's
+    record only where it is one (`land.a_state`): never the queue, the follow-up or the train's files.
+  - **A refresh no longer makes the other branches' pre-lands again** (`LAND_REFRESH_PRE=1` does): it forgets the
+    records of branches merged or gone. In effect none was made since 2026-12-08, and nothing was missed.
+
+## 0.448.0 (2026-12-13, Stage 448; sessions told without a message: stage claims, land news, a GPU hold)
+
+- `docs/TDD_448_SESSIONS_TOLD.md` (T-DEV). The lab is as it was: every digest, record and session.
+  - **Stage numbers are claimed from one file** that every worktree shares (`make claim TOPIC=`, `make claims`;
+    `tools/peers.py`). A number is free where no claim, branch, worktree, main's history or TDD holds it.
+  - **Each land is written down by the train**: its stages, main's commit, and what a branch must do once it merges
+    main. Every make in a worktree prints the lands since its last make, once each (`make news`: the last day's).
+  - **A study of many GPU runs holds the GPU once** (`make gpu-study RUN=`, `slots.py gpu --most S --quiet S`): the
+    GPU runs it makes pass straight through. A hold has a hard limit (two hours by default; `slots.py renew` moves
+    it) and an optional quiet start, headless Godots counted. `slots.py holder` says who holds the GPU in one line;
+    `slots.py foreign` whether a Godot outside the hold runs.
+
 ## 0.447.0 (2026-12-13, Stage 447; a branch whose own gate failed boards no train)
 
 - `docs/TDD_447_RED_BOARDS_NOT.md` (T-DEV). The lab is as it was. The last four trains that failed (Stages 411, 382,

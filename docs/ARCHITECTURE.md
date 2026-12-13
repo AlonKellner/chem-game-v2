@@ -964,3 +964,12 @@ paragraph: a line break inside one reads as a space.
 - (Stage 432, `docs/TDD_432_ONE_BUILD_A_TREE.md`) `tools/slots.py`'s `tree_lock` (a run with `--build DIR` holds DIR's
   lock in `slots/trees/` once it has its slots; `SLOTS_TREES`, `tree_env`: a nested run its parent's) and `heal_deps`
   (`no_deps`: objects ninja's deps log holds with no header removed before a build, logged in `stale_deps.jsonl`).
+- (Stage 448, `docs/TDD_448_SESSIONS_TOLD.md`) `tools/slots.py gpu`'s hold: `--most` (a hard limit, `held_run`: the run
+  ended past the holder's `until`; `renew` moves it from inside, `GPU_HOLDER`), `--quiet` (`quiet_start`: no Godot
+  outside it, headless counted), `GPU_HELD` (a `slots.py gpu` inside a hold runs at once), `holder` (one line) and
+  `foreign` (a Godot outside the holder); `make gpu-study`. `tools/peers.py` (ctest `peers_self_test`; its files in
+  `~/Library/Caches/chem-game-v2/peers/`): stage numbers claimed (`make claim`, `claims`: `next_free` over claims,
+  branches, worktrees, main's history and TDDs) and the lands' news (`told`, from `train.py`'s `settle` on main;
+  `banner`, from `train.py banner` at every make; `make news`).
+- (Stage 451, `docs/TDD_451_REFRESH_READS_RECORDS.md`) `tools/land.py`'s `a_state` (a branch's land record: never the
+  queue, `shares_follow.json` or the train's `train.*.json`) and `refresh`'s pre-lands only with `LAND_REFRESH_PRE=1`.
