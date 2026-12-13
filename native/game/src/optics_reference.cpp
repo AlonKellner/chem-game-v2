@@ -21,6 +21,10 @@
 #include <unordered_map>
 #include <vector>
 
+extern "C" long long *g445_map = nullptr; // TEMP445
+extern "C" int g449_on = std::getenv("LAB_449") != nullptr ? 1 : 0; // TEMP449
+extern "C" long long g445_why[16] = {}; // TEMP445
+extern "C" int g445_px[2] = { -1, -1 }; // TEMP445
 namespace lab {
 
 namespace shader {

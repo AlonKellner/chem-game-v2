@@ -9,6 +9,10 @@
 //   OPTICS_HOST_BETWEEN        how far a ray between two nodes may be from their cubic before a stretch is halved
 //   OPTICS_HOST_NAMESPACE      the namespace it is included in
 //   TRACE_NEAR, TRACE_NUDGE, TRACE_SLACK, TRACE_FINE (and TRACE_ROUGH, if not the source's own)
+extern "C" long long *g445_map; // TEMP445
+extern "C" int g449_on; // TEMP449
+extern "C" long long g445_why[16]; // TEMP445
+extern "C" int g445_px[2]; // TEMP445
 using uint = std::uint32_t;
 struct vec2 {
 	real x = 0.0, y = 0.0;
@@ -624,6 +628,12 @@ struct Frames final : OpticsFramesCore {
 				most_of[static_cast<size_t>(row)] = std::max(most_of[static_cast<size_t>(row)], followed);
 				// a history that had points and is now one frame old (or none) started again
 				restarted[i] = before > 0.0 && to_double(st.aux.y) <= 1.0 ? 1 : 0;
+				if (g445_map != nullptr && by_rays) { // TEMP445
+					g445_map[i * 4 + 0] += corrections_taken;
+					g445_map[i * 4 + 1] += restarted[i];
+					g445_map[i * 4 + 2] += beam_deferred ? 1 : 0;
+					g445_map[i * 4 + 3] += stepped ? 1 : 0;
+				}
 				asked += to_double(st.aux.z);
 				ray_asked_of[static_cast<size_t>(row)] += by_rays ? to_double(st.aux.z) : 0.0;
 				traced_of[static_cast<size_t>(row)] += beam_deferred ? 1.0 : 0.0;

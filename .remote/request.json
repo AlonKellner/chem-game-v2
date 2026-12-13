@@ -1,0 +1,17 @@
+{
+ "branch": "stage-449",
+ "build": [
+  "chem_tool"
+ ],
+ "command": "for g in 64 16; do LAB_449_GRAIN=$g native/build-core/chem_tool study retrace --experiment {item} --seconds 60 2>/dev/null | grep \"^retrace\" | sed \"s/ moved:.*//; s/^/g$g /\" > $OUT/g$g.txt; done",
+ "items": "@experiments",
+ "kind": "cmd",
+ "made": 1797200180,
+ "os_split": {
+  "linux": null
+ },
+ "shards": 21,
+ "version": 1,
+ "what": "for g in 64 16; do LAB_449_GRAIN=$g native/build-core/chem_tool study retrace --experiment {item} --seconds 60 2>/dev/nu",
+ "worktree": "stage-242"
+}

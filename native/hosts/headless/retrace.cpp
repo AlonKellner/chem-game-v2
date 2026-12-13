@@ -25,6 +25,9 @@
 #define CHEM_REPO_ROOT "."
 #endif
 
+extern "C" long long *g445_map; // TEMP445
+extern "C" long long g445_why[16]; // TEMP445
+extern "C" int g445_px[2]; // TEMP445
 namespace {
 
 std::string read_repo(const std::string &relative) {
@@ -163,7 +166,28 @@ int retrace_study(int argc, char **argv) {
 		clock_ms += 1000.0 * FRAME_S;
 		ui->frame(FRAME_S);
 		const lab::OpticsScene &scene = ui->optics();
+		if (i == 0 && std::getenv("LAB_445_PX") != nullptr) std::sscanf(std::getenv("LAB_445_PX"), "%d,%d", &g445_px[0], &g445_px[1]); // TEMP445
+		static std::vector<long long> map445(std::getenv("LAB_445_MAP") != nullptr ? static_cast<size_t>(w * h * 4) : 0); // TEMP445
+		g445_map = !map445.empty() && play.mark() == std::getenv("LAB_445_MARK") ? map445.data() : nullptr; // TEMP445
+		if (std::getenv("LAB_445_BODIES") != nullptr && i == std::atoi(std::getenv("LAB_445_BODIES"))) { // TEMP445
+			namespace L = lab::optics_layout;
+			const int count = static_cast<int>(scene.table[0]);
+			std::fprintf(stderr, "T445 mark %s bodies %d\n", play.mark().c_str(), count);
+			for (int b = 0; b < count; ++b) {
+				auto g445 = [&](int v, int c) { return scene.table[static_cast<size_t>(L::HEADER_VECS + b * L::BODY_VECS + v) * 4 + static_cast<size_t>(c)]; };
+				std::fprintf(stderr, "T445 body %d rect %.0f %.0f %.0f %.0f form %.2f %.2f %.2f %.2f set %.0f %.1f %.0f %.0f refract %.2f %.0f %.2f %.0f\n", b, g445(0,0), g445(0,1), g445(0,2), g445(0,3), g445(1,0), g445(1,1), g445(1,2), g445(1,3), g445(7,0), g445(7,1), g445(7,2), g445(7,3), g445(5,0), g445(5,1), g445(5,2), g445(5,3));
+			}
+		}
 		frames.frame(scene);
+		if (!map445.empty() && i % 500 == 0) { // TEMP445
+			if (FILE *o = std::fopen(std::getenv("LAB_445_MAP"), "w")) {
+				std::fprintf(o, "%d %d\n", w, h);
+				for (long long v : map445) std::fprintf(o, "%lld\n", v);
+				for (int k = 0; k < 16; ++k) std::fprintf(stderr, "%s%lld", k ? " " : "T445 why ", g445_why[k]);
+				std::fprintf(stderr, "\n");
+				std::fclose(o);
+			}
+		}
 		if (marks.empty() || marks.back().name != play.mark()) {
 			auto found = std::find_if(marks.begin(), marks.end(), [&](const Mark &m) { return m.name == play.mark(); });
 			if (found == marks.end()) {
@@ -222,6 +246,7 @@ int retrace_study(int argc, char **argv) {
 			if (lies_was.size() == scene.lies.size()) {
 				for (size_t k = 0; k < scene.lies.size(); ++k) {
 					const size_t field = k % block;
+					if (scene.lies[k] != lies_was[k] && std::getenv("LAB_449_LIES") != nullptr && play.mark() == std::getenv("LAB_449_LIES") && (k / block == 5 || k / block == 9)) std::fprintf(stderr, "T449lie f%d b%zu[%zu] %.9g -> %.9g\n", i, k / block, field, lies_was[k], scene.lies[k]); // TEMP449
 					if (scene.lies[k] != lies_was[k] && (field < 28 || field >= 38)) { // (not the tags and zones they make)
 						++m->moved["b" + std::to_string(k / block) + "[" + std::to_string(field) + "]"];
 					}

@@ -9067,6 +9067,11 @@ PixelState step_pixel(Path q, PixelState s, vec2 p, int frame, float scale) {
 				// sees: a dissolving heap drawn anew by a 64th of a pixel under rays that pass it) has its history halved,
 				// not started again: what its corrections found along its old rays weighs half, and its fresh points take
 				// it over as they come (a rim whose corrections reach far found again in some frames, not at once).
+#if defined(OPTICS_HOST_NAMESPACE) // TEMP449
+				if (g449_on != 0 && rays_moved && apart(prox, now) < 0.25 && apart(prox, prox + d) < 1.0) {
+					rays_moved = false;
+				}
+#endif
 				bool halved = rays_moved && points >= SETTLED_POINTS && apart(prox, now) < 0.25;
 				rays_moved = rays_moved && !halved;
 				if (s.key.z == q.key.z && points > 0.0) {
@@ -9083,6 +9088,30 @@ PixelState step_pixel(Path q, PixelState s, vec2 p, int frame, float scale) {
 						frames = min(frames, SETTLED_FRAMES);
 					}
 				}
+#if defined(OPTICS_HOST_NAMESPACE) // TEMP445
+				if (g445_map != nullptr && int(p.x) == g445_px[0] && int(p.y) == g445_px[1]) {
+					std::fprintf(stderr, "T445px f%d held %d same %d oneway %d pts %.1f fr %.0f drift %.3f apart %.4f reach %.3f now %.5f %.5f %.5f keep %d moved %d halved %d keyz %d\n", frame, int(beam_held), int(beam_same), int(beam_one_way), to_double(points), to_double(frames), to_double(drift), to_double(apart(prox, now)), to_double(apart(prox, prox + d)), to_double(now.x), to_double(now.y), to_double(now.z), int(keep), int(rays_moved), int(halved), int(s.key.z != q.key.z));
+				}
+				if (g445_map != nullptr && points > 0.0 && (!keep || s.key.z != q.key.z)) {
+					__atomic_fetch_add(&g445_why[0], 1, __ATOMIC_RELAXED);
+					if (s.key.z != q.key.z) __atomic_fetch_add(&g445_why[1], 1, __ATOMIC_RELAXED);
+					else if (!both) __atomic_fetch_add(&g445_why[2], 1, __ATOMIC_RELAXED);
+					else if (beam_held) __atomic_fetch_add(&g445_why[3], 1, __ATOMIC_RELAXED);
+					else {
+						bool same_est = prox.x == now.x && prox.y == now.y && prox.z == now.z;
+						if (!beam_same) __atomic_fetch_add(&g445_why[4], 1, __ATOMIC_RELAXED);
+						else if (!same_est) __atomic_fetch_add(&g445_why[5], 1, __ATOMIC_RELAXED);
+						else __atomic_fetch_add(&g445_why[6], 1, __ATOMIC_RELAXED);
+						if (points < SETTLED_POINTS) __atomic_fetch_add(&g445_why[7], 1, __ATOMIC_RELAXED);
+						else if (apart(prox, now) >= 0.25) __atomic_fetch_add(&g445_why[8], 1, __ATOMIC_RELAXED);
+						else __atomic_fetch_add(&g445_why[9], 1, __ATOMIC_RELAXED);
+						if (!beam_same && apart(prox, now) < 0.25) __atomic_fetch_add(&g445_why[10], 1, __ATOMIC_RELAXED);
+						if (!beam_one_way) __atomic_fetch_add(&g445_why[11], 1, __ATOMIC_RELAXED);
+						int pb = points < 64.0 ? 12 : points < 128.0 ? 13 : 14;
+						__atomic_fetch_add(&g445_why[pb], 1, __ATOMIC_RELAXED);
+					}
+				}
+#endif
 				if (!keep) {
 					d = vec3(0.0);
 					points = 0.0;
