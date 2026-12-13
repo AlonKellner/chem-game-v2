@@ -1,5 +1,20 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-13, Stage 438; a sealed group settles in its eight rounds)
+
+- `docs/TDD_438_SEALED_GROUP_PACE.md` (GAME_SPEC §6 "Cells sealed together", T1; the pace, R-CORE-1).
+  - **Equalize's cut.** A sealed cell's equalizing halves its share only until both ends run the same quanta, and
+    measures no share whose quanta are an end's. The run is the same, bit for bit. Bell_jar's strict run went 10.1 to
+    4.9 s.
+  - **A secant step.** From the second round, a sealed group's run is what the last run says closes the rest of the
+    gap (the gap over the pressure a quantum closed), at most all the giver's gas. A beaker steaming under a pumped
+    bell jar now stands at the jar's pressure as each step ends, where its eight rounds left it short and its boiling
+    ran at the rounds' rate. Bell_jar's third step went 709 to 381 steps (12.7 to 33.7 lab s a CPU s); its strict run
+    went 4.9 to 3.1 s.
+  - **Records.** Bell_jar's golden record re-made with the user's approval (its readings moved past their resolution);
+    torricelli's moved within resolution; `data/pace.json` re-made.
+  - TDD 411 §6 corrected: hot baths' walls do reach the Nusselt join's Ra 1e9 (Stage 433, dropped).
+
 ## 0.437.2 (2026-12-12, Stage 427; volumes that mix)
 
 - `docs/TDD_427_VOLUMES_THAT_MIX.md` (GAME_SPEC §10 "Volumes that mix"; T-SEP-5, R-SEP-2). A mixture's volume is its
