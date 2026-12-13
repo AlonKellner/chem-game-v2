@@ -1,0 +1,116 @@
+{
+	"format": "chem-tutorial/1",
+	"note": "An experiment (GAME_SPEC §10 'Volumes that mix', §13.7, Stage 427; docs/CURRICULUM.md, T-SEP-5) on data/benches/partial_molar_volume.json: ethanol and water shrink as they mix. 25 mL of ethanol pipetted into a tared 100 mL flask and weighed, water to the mark and weighed again: the masses over the pure liquids' densities at 25 C (ethanol 0.78509, water 0.99705 g/mL) add to more than 100 mL. Ethanol's apparent molar volume, (100 mL - m_water / 0.99705) / (m_ethanol / 46.068), comes out near 53.6 mL/mol against its own 58.68.",
+	"title": "Experiment: ethanol and water, volumes that do not add",
+	"bench": "../benches/partial_molar_volume.json",
+	"steps": [
+		{
+			"part": "Weighing",
+			"title": "The flask on the balance",
+			"text": "Click the volumetric flask to pick it up, then click the balance. Then right-click the balance and click \"tare\".",
+			"why": "Tared, the balance reads only what goes into the flask: first the ethanol, then the ethanol and the water together.",
+			"checks": [
+				{
+					"text": "the flask tared on the balance",
+					"when": {
+						"all": [
+							{"item": "scale", "under": "flask"},
+							{"quantity": {"item": "scale", "what": "reads_g"}, "compare": "between", "values": [-0.0002, 0.0002]}
+						]
+					}
+				}
+			],
+			"play": [
+				{"drag": ["item:flask", "item:scale"]},
+				{"click": "item:scale"},
+				{"click": "tare:scale"}
+			]
+		},
+		{
+			"title": "25 mL of ethanol in the pipette",
+			"text": "Pick up the pipette, then click the ethanol bottle: it draws up to its mark.",
+			"why": "A 25 mL bulb pipette delivers 25 mL within 0.03 mL. Ethanol is 0.78509 g/mL at 25 C: about 19.6 g of it.",
+			"checks": [
+				{
+					"text": "the pipette at its mark",
+					"when": {"quantity": {"item": "pipette", "what": "mark_off_ml"}, "compare": "between", "values": [-0.002, 0.002]}
+				}
+			],
+			"play": [
+				{"drag": ["item:pipette", "item:ethanol"]}
+			]
+		},
+		{
+			"title": "Into the flask",
+			"text": "Pick up the pipette and click the flask: it stands in its neck and runs out.",
+			"checks": [
+				{
+					"text": "the pipette on the flask",
+					"when": {"item": "pipette", "on": "flask"}
+				}
+			],
+			"play": [
+				{"drag": ["item:pipette", "item:flask"]}
+			]
+		},
+		{
+			"title": "Until it is empty",
+			"text": "Wait until the pipette has run out, about half a minute.",
+			"checks": [
+				{
+					"text": "the pipette empty",
+					"wait": true,
+					"when": {"quantity": {"item": "pipette", "what": "condensed_ml"}, "compare": "below", "value": 0.0005}
+				}
+			]
+		},
+		{
+			"title": "The ethanol's mass",
+			"text": "Pick up the pipette and click a free square. Write down what the balance reads: the ethanol's mass.",
+			"why": "Weighed, not taken from the pipette's 25 mL: the balance's reading over 46.068 g/mol is the ethanol's moles, and over 0.78509 g/mL the room it took on its own.",
+			"checks": [
+				{
+					"text": "ethanol in the flask, the pipette away",
+					"when": {
+						"all": [
+							{"item": "flask", "species": "ethanol", "above_g": 15},
+							{"item": "scale", "under": "flask"},
+							{"not": {"item": "pipette", "on": "flask"}}
+						]
+					}
+				}
+			],
+			"play": [
+				{"drag": ["item:pipette", "square:38,18"]}
+			]
+		},
+		{
+			"part": "Making it up",
+			"title": "Water to the mark",
+			"text": "Pick up the water bottle, right-click the flask and click \"to the mark\". Write down what the balance reads now: the ethanol and the water.",
+			"why": "The flask holds its 100 mL (within 0.10 mL; the ethanol's vapour over it before the water came falls back in, a hundredth of a mL). The water's mass is the second reading less the first; over 0.99705 g/mL it is the room the water took on its own. Add the ethanol's: more than 100 mL. The two took less room together than apart: about 2 mL less. Ethanol's apparent molar volume, (100 mL less the water's own volume) over the ethanol's moles, is about 53.6 mL/mol, not its own 58.68: in water each mole of it takes some 5 mL less.",
+			"checks": [
+				{
+					"text": "made up to its mark",
+					"when": {"quantity": {"item": "flask", "what": "mark_off_ml"}, "compare": "between", "values": [-0.02, 0.02]}
+				}
+			],
+			"play": [
+				{"drag": ["item:water", "item:flask"]},
+				{"click": "panel:mark"}
+			]
+		}
+	],
+	"results": [
+		{
+			"label": "ethanol in the flask (the truth)",
+			"quantity": {"item": "flask", "what": "ethanol", "measure": "mol"},
+			"show": ["now"]
+		},
+		{
+			"label": "water in the flask (the truth)",
+			"quantity": {"item": "flask", "what": "water"},
+			"show": ["now"]
+		}
+	]
+}

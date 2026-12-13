@@ -642,6 +642,7 @@ TEST_CASE("over the brim: as a hand's pour into a layered beaker runs over and s
 	Box was;
 	float most_x = 0.0f, most_w = 0.0f;
 	int held = 0, lengths = 0;
+	std::vector<double> begun; // (each length's start: those that began over the pour, not only those at once)
 	for (int f = 0; f < 420; ++f) {
 		ui->frame(1.0 / 60.0);
 		const lab::OpticsScene &scene = ui->optics();
@@ -657,6 +658,11 @@ TEST_CASE("over the brim: as a hand's pour into a layered beaker runs over and s
 			}
 		}
 		lengths = std::max(lengths, static_cast<int>(d.coat.size()));
+		for (const lab::ItemView::Coat &c : d.coat) {
+			if (std::find(begun.begin(), begun.end(), c.began_s) == begun.end()) {
+				begun.push_back(c.began_s);
+			}
+		}
 		// (one body coming over, down to the bench, this frame and the last, as the bottle pours)
 		const bool one = pours && drawn == 1 && now.y < beaker.y + 3.0f && now.foot() > beaker.foot() - 3.0f;
 		if (one && was.body >= 0) {
@@ -666,9 +672,10 @@ TEST_CASE("over the brim: as a hand's pour into a layered beaker runs over and s
 		}
 		was = one ? now : Box{};
 	}
-	MESSAGE("the rivulet as one body " << held << " frames, its lengths at most " << lengths << " at once; its left edge moved at most " << most_x << " px in a frame, its width " << most_w);
+	MESSAGE("the rivulet as one body " << held << " frames, " << begun.size() << " lengths begun, at most " << lengths << " at once; its left edge moved at most " << most_x << " px in a frame, its width " << most_w);
 	CHECK(held > 30);
-	CHECK(lengths >= 2); // (the rate moved on and new lengths began)
+	CHECK(begun.size() >= 2); // (the rate moved on and new lengths began; Stage 427: begun, not at once, as the moment two
+	                          // overlap is a frame or two either way)
 	CHECK(most_x < 1.25f);
 	CHECK(most_w < 1.25f);
 }
