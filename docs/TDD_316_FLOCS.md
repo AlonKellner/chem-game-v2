@@ -55,7 +55,8 @@ grains clump into flocs that settle in minutes, drawn falling at their true size
 | 6 | Docs; the user's second look (2026-12-10): failed, "bubbles can stop abruptly … the transition from colored to transparent and animating is very much not smooth and abrupt". The user chose zone settling (below) | done |
 | 7 | Zone settling: hindered fall (Richardson and Zaki), a network's drainage (Kozeny and Carman), D 2.2 and the cap 0.995 mm recalibrated, a bulky sludge that packs (`Item::bed_share`), the haze thinned as it clumps; the test `flocs: zone settling: a cloud's top sinks steadily …` every 5 s | in progress |
 | 8 | The records again (the evidence judged on the runners: 66 of 77 within resolution); the user's third look (2026-12-10): failed, "far from smooth … unrealistic". Causes: the 60x the tutorial asks for; births resetting the front (fixed); a sludge drawn as a powder heap. The user chose **the full column profile** (below) | done |
-| 9 | The column profile: a precipitate as its solids' share φ(z) over Stage 47's column layers (design below) | in progress |
+| 9 | The column profile: a precipitate as its solids' share φ(z) over Stage 47's column layers (design below); the user's fourth look (2026-12-13): failed, "flickers from 1 layer to 3 layers … the solids cone grows larger, becomes smaller". The cause: the layer cells chatter (below). The user chose **Kynch's zones in one cell** | done |
+| 10 | Kynch's zones: a vessel's suspension as a clear zone over a cloud at one share over a bed, their fronts saved, in place of the layer cells (design below) | in progress |
 
 ## What the golden records say (phase 3)
 
@@ -418,6 +419,51 @@ an edge to gravity's); a stirred column's rise crosses from it to gravity's, its
 holds it (gravity takes Linden's 20 µJ, each row the stirrers'), and the reservoir test that a column's world has it
 and a world with no column (a conduit's) does not. Saved as a cell's `stirs` (state's since 316). Every world with a
 column has one cell more, so every digest moves: the records made again on main through Stage 435 (below).
+
+## The fourth look and Kynch's zones (phase 10, 2026-12-13)
+
+**What the user saw.** "It just flickers from 1 layer to 3 layers, to 2 layers, back to 1, the solids cone grows
+larger, becomes smaller." From their save (the precipitate bench at 233 s), played frame by frame at 1x: the column
+parts and merges its layer cells several times a second (7, 8, 9, 7 …: a layer parted for resolution, its halves
+merged again as alike), and each time what lies moves by 3 % of the solids (held 34.0 % → 37.1 % → 34.0 % in half a
+second) and the bed's share with it (1.02 % ↔ 1.12 %: the lowest layers merged or parted). Its profile is not
+monotone either (a 2.35 % layer over two of 1.18 %), so the cone's rule ("what lies under the height where the share
+first falls under the bed's") jumps by whole layers as the bed's share crosses one of theirs. The layer cells are the
+cause, and the step's cost (the third look's clock) with them.
+
+**The user's choice** (2026-12-13): Kynch's zones in place of the layer cells, in this stage.
+
+**The design.**
+- **The kernel as main's.** A column's sinking solids go to its lowest liquid at once (Stage 47); 316's settling
+  between layers goes (`Simulation::settle`, the parting for resolution, `CellMeta::settling`, `lay_solids`), and a
+  settling vessel is one liquid cell again. The stirrers' work's reservoir stays (a stirred column's rise, the user's
+  choice: Stage 426's mixing of two liquids is still a rise).
+- **The zones are the vessel's** (`Item`, saved and digested, as Stage 32's held-up share was): a profile within its
+  one liquid cell, which the pours, the picture and the flocs read. Of its sinking solids (those of many grains; a
+  lump lies whole), `held_m3` are held up in the cloud, the rest lie in the bed. Heights are volumes from the floor
+  (its liquid's and solids' bulk under them): the bed's top is what lies over the bed's share (`bed_share`, the
+  flocs' gel point, packing as it drains), the cloud's top `cloud_m3`; the cloud holds `held_m3` at one share
+  φc = held / (cloud − bed); clear liquid over it.
+- **Each step** (the lab's, after the kernel's), at its flocs' law v(φ) (`law_of`, as phase 9):
+  - the cloud's top sinks at v(φc) (the shock between clear liquid and the cloud: f(φc)/φc), the bed's top rises by
+    the shock between the cloud and the bed, the bed taking f(φc) φb/(φb − φc) of solids a unit of area a second;
+    where the cloud's top meets the bed's, all lies;
+  - solids born (a precipitate, a powder poured in) join the cloud; where there is none, a cloud through the whole
+    liquid (its top at the level: as thin as they are few, so its haze grows from nothing);
+  - solids lost (dissolved) leave the cloud and the bed by their shares;
+  - the level falling past the cloud's top (a pour, evaporation) takes the cloud's top with it;
+  - stirred (K3): the cloud's top at the level, and the bed lifted into it as far as the stirrer's work pays
+    (MIXING_EFFICIENCY of it against the cloud's `lifting_w`), as fast as the liquid turns; what the work cannot
+    hold settles back by the law.
+- **A pour from the top** takes the solids of the slice it takes: none of the clear zone, φc of the cloud, φb of the
+  bed; a drain from the floor takes the bed first.
+- **The picture** reads them: the held-up solids by height (0 under the bed's top, φc over their mean between the
+  fronts, 0 over the cloud's top: each sample its height's mean, so a front moving by a hair moves a sample by a
+  hair), the cone what lies at the bed's share. Every one of those is continuous in the fronts, and the fronts move
+  continuously: nothing parts or merges.
+- **What is given up**: a profile inside the cloud (Kynch's rarefaction under it: one share from the bed to its
+  top), §20; and the column's weight of solids settling within one cell (Stage 426's books what crosses between
+  cells: a precipitate's settling, some microjoules, is not booked), §20.
 
 ## Open
 

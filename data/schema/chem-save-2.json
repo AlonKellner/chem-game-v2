@@ -852,6 +852,15 @@
           "minItems": 4,
           "maxItems": 4
         },
+        "lying_m3": {
+          "type": "string"
+        },
+        "cloud_m3": {
+          "type": "string"
+        },
+        "bed_share": {
+          "type": "string"
+        },
         "floc_m": {
           "type": "string"
         },

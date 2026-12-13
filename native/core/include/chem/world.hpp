@@ -204,6 +204,11 @@ double field_at(const CellMeta &top, double depth);
 // crosses an edge to it is work, not heat (T1 holds heat alone), either way.
 inline constexpr double WORK_KELVIN = 1.0e300;
 
+// Stirred (Stage 49): of the work a stirrer's turning dissipates, this share raises the column's potential energy
+// (Linden 1979: the mixing efficiency of stirred stratified fluids, at most 0.2 +- 0.05; Osborn 1980's 0.2;
+// docs/DATA_SOURCES.md); a vessel's held-up solids too (Stage 316, the lab's zones)
+inline constexpr double MIXING_EFFICIENCY = 0.2;
+
 // (Stage 79, GAME_SPEC §6) A plunger in a rigid cell (or a column's top), overdamped: each step it moves at the speed
 // its forces give, c v = F + (P - P_atm) A - f sgn v, outward positive, P its space's pressure after the move; held
 // still while they are within its friction; between its stops. Its hand, held, pulls it toward `target`, with what
@@ -229,35 +234,6 @@ struct Piston {
 // that are measured at a pressure are measured at (a gas's diffusivity, the air's properties)
 inline constexpr double P_ATMOSPHERE = 101325.0;
 
-// (Stage 316, GAME_SPEC §6 A settling suspension) the solids' shares by volume a column's settling law is given at:
-// SETTLING_POINTS of them, evenly in their logarithm from SETTLING_LEAST to SETTLING_MOST (a heap's packing: none
-// settles into a layer that full)
-inline constexpr size_t SETTLING_POINTS = 24;
-inline constexpr double SETTLING_LEAST = 1e-5, SETTLING_MOST = 0.5;
-double settling_share(size_t k);
-// the speed a settling law gives at a share phi, m/s: between its points by phi's logarithm, its first under them
-double settling_speed(const std::array<double, SETTLING_POINTS> &law, double phi);
-// whether a cell's solids are a suspension: many grains (SETTLING_GRAINS or more), which a settling column takes as a
-// continuum; a few crystals, a seed, a lump are each whole, and lie (they are never parted between layers)
-inline constexpr int64_t SETTLING_GRAINS = 1000;
-// (Stage 316) a settling column's depth in so many layers at the finest; a layer's solids want a profile where they
-// take more than SETTLING_HELD_S to fall through it (those that fall through it sooner lie under its liquid)
-inline constexpr double SETTLING_RESOLVED = 16.0, SETTLING_HELD_S = 1.0;
-// and a stirred column's, where its stirrer's work alone holds them up
-inline constexpr double SETTLING_STIRRED_RESOLVED = 4.0;
-bool many_grains(const SpeciesTable &table, const CellState &c);
-// (Stage 316) a solid of fewer grains than that in a cell is a lump (a granule, turnings, a few crystals): whole, it
-// lies on the floor under the lowest liquid whatever a suspension beside it does, and is no part of one
-inline bool lump(const CellState &c, size_t s) {
-	return !(s < c.particles.size() && c.particles[s] >= SETTLING_GRAINS);
-}
-// (Stage 316, K3) what holding a cell's solids up takes, W: their weight in its liquid times the speed its law gives
-// them at their share (what they give up falling, which a stirrer's work lifts again); of a stirrer's work this share
-// raises a column's potential energy (Stage 49: Linden 1979's mixing efficiency of stirred stratified fluids, at most
-// 0.2 +- 0.05; Osborn 1980's 0.2; docs/DATA_SOURCES.md)
-inline constexpr double MIXING_EFFICIENCY = 0.2;
-double lifting_w(const SpeciesTable &table, const CellState &c, double kelvin, const std::array<double, SETTLING_POINTS> &law);
-
 struct CellMeta {
 	// (Stage 101, GAME_SPEC §6, The room's pressure) its world's room pressure, Pa: what an open cell stands at and what
 	// a sealed cell's energy is reckoned from (E = U + P_room V). Set by the world for every cell.
@@ -278,12 +254,6 @@ struct CellMeta {
 	// what it entrains of the layers under it up into the top. Set by whoever
 	// pours, before each step; a rate the column reads, not state.
 	double landing = 0.0;
-	// (Stage 316, GAME_SPEC §6 A settling suspension) A column's top: how fast its liquid's solids settle where they
-	// are `settling_share(k)` of a layer's volume, m/s (hindered by their crowding, or as their network drains). Set by
-	// whoever holds what they are (the lab: its flocs), before each step; a rate the column reads, not state. None set
-	// (`settles` false): its solids sink to its lowest liquid at once.
-	std::array<double, SETTLING_POINTS> settling{};
-	bool settles = false;
 	// (Stage 420, GAME_SPEC §6 Its field) A column's acceleration down its depth, on its top: `field` at its liquid's
 	// surface, m/s^2, and `field_gradient` its rise a metre deeper, 1/s^2 (a swing bucket's w^2 sin^2 theta). Set by
 	// whoever holds the vessel, before each step; a rate the column reads, not state. Standard gravity until set.
@@ -1057,9 +1027,6 @@ public:
 	Refusal set_stirring(CellId cell, double watts);
 	// the speed what drains into a cell lands at, m/s (Stage 51): at any time (a rate, as a drain's)
 	Refusal set_landing(CellId cell, double speed);
-	// (Stage 316) how fast a column's solids settle at each of the settling shares, m/s (SETTLING_POINTS of them; none:
-	// they sink at once): at any time (a rate, as a stirrer's)
-	Refusal set_settling(CellId cell, std::span<const double> speeds);
 	// (Stage 420) a column's field on its top: `surface` m/s^2 at its liquid's surface (above nought, finite), rising by
 	// `gradient` 1/s^2 a metre deeper (at least nought, finite): at any time (a rate, as a stirrer's)
 	Refusal set_field(CellId top, double surface, double gradient);
@@ -1112,9 +1079,6 @@ public:
 	// Makes the present state the start of the step in progress, for a trace
 	// after skipped steps. Only between steps.
 	void rebase();
-	// (Stage 316) what was set out between steps (moved by transfer, as a bench's solids laid on its floor at its
-	// opening) is no step's: its moves forgotten, the present state the next step's start. Only between steps.
-	void set_out();
 
 private:
 	World() = default;

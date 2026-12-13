@@ -244,7 +244,7 @@ TEST_CASE("pour: by hand, a liquid is decanted off its sediment, which runs once
 		const double oxide = grams(*l, "muddy", "copper_oxide"), water = liquid(*l, "muddy");
 		ok(*l, pour_at("muddy", tilt_to_lip(*beaker, item(l->view(), "muddy").condensed_ml) + 0.2));
 		REQUIRE(l->advance(90, why));
-		REQUIRE(item(l->view(), "muddy").suspended == 1.0);
+		REQUIRE(item(l->view(), "muddy").suspended > 0.98); // (Stage 316: tilted, less liquid; the stirrer's work holds up what it pays for)
 		double ran = liquid(*l, "beaker") / water;
 		CHECK(ran > 0.2);
 		CHECK(grams(*l, "beaker", "copper_oxide") == doctest::Approx(ran * oxide).epsilon(0.01));

@@ -10,6 +10,8 @@
 // and settles to a sludge that packs ever slower as its mesh closes (Stage 316's zone settling).
 // What a vessel's flocs are is its state (lab's `Item::floc_m`, `bed_share`); this is their laws. Pure.
 
+#include <array>
+#include <cstddef>
 #include <cstdint>
 
 namespace lab::flocs {
@@ -88,5 +90,18 @@ double sludge_share(double floc_m, const Suspension &s);
 // settles as its network drains, ever slower as its mesh closes; the packing's at most. Closed form: d(share)/dt =
 // share^2 w(share) / solids, w = c share^(1 - 2 / (3 - D))
 double packed_share(double share, double seconds, double solids_m, const Suspension &s);
+
+// A settling law (Kynch's zones, a vessel's: lab/lab_pouring.cpp): how fast its solids settle together at each share of
+// the volume they are in, at SETTLING_POINTS shares evenly in their logarithm from SETTLING_LEAST to SETTLING_MOST (a
+// heap's packing: none settles into a layer that full)
+inline constexpr size_t SETTLING_POINTS = 24;
+inline constexpr double SETTLING_LEAST = 1e-5, SETTLING_MOST = 0.5;
+using Law = std::array<double, SETTLING_POINTS>;
+double settling_share(size_t k);
+// the speed a law gives at a share `phi`, m/s: between its points by phi's logarithm, its first under them
+double settling_speed(const Law &law, double phi);
+// a solid of fewer grains than this in a vessel is a lump (a granule, turnings, a few crystals): whole, it lies on the
+// floor whatever a suspension beside it does, and is no part of one
+inline constexpr int64_t SETTLING_GRAINS = 1000;
 
 } // namespace lab::flocs

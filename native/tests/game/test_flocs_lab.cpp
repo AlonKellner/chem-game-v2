@@ -62,6 +62,13 @@ double cloud_top(const lab::ItemView &v) {
 	return 0.0;
 }
 
+// the top of what is seen of its solids, a share of its condensed height: its cloud's, or its sludge's where that stands
+// higher (what lies, at its bed's share)
+double seen_top(const lab::ItemView &v) {
+	const double sludge = v.condensed_ml > 0.0 && v.bed_share > 0.0 ? (1.0 - v.suspended) * v.solid_ml / v.bed_share / v.condensed_ml : 0.0;
+	return std::max(cloud_top(v), std::min(sludge, 1.0));
+}
+
 } // namespace
 
 TEST_CASE("flocs: copper hydroxide made unstirred is a cloud through its liquid that flocs and settles over minutes; the bench's own solids lie (Stage 316)") {
@@ -75,25 +82,30 @@ TEST_CASE("flocs: copper hydroxide made unstirred is a cloud through its liquid 
 	const double born = item(*l, "copper").suspended;
 	MESSAGE("held up as it is made: " << born << ", its grains " << item(*l, "copper").grain_um << " um");
 	CHECK(born > 0.9);
-	double half = -1.0, cleared = -1.0;
-	for (int k = 1; k <= 60; ++k) {
-		wait(*l, 30);
+	// (Stage 316, Kynch's zones) its cloud's top falls as its sludge rises; where its flocs fill the liquid, it is a sludge
+	// that packs as its network drains: what is seen of it sinks over minutes
+	double half = -1.0, quarter = -1.0, was = 1.0, most_fell = 0.0;
+	for (int k = 1; k <= 120; ++k) {
+		wait(*l, 15);
 		const lab::ItemView v = item(*l, "copper");
-		if (k <= 10 || k % 10 == 0) {
-			const double minutes = k * 0.5;
-			MESSAGE((minutes) << " min: held up " << v.suspended << ", flocs " << v.floc_um << " um falling " << v.floc_mm_s << " mm/s; grains " << v.grain_um << " um, solid " << v.solid_ml << " mL");
+		const double top = seen_top(v);
+		if (k <= 12 || k % 8 == 0) {
+			MESSAGE((k * 0.25) << " min: held up " << v.suspended << ", seen to " << top << " of its depth, its sludge at " << v.bed_share << "; flocs " << v.floc_um << " um falling " << v.floc_mm_s << " mm/s");
 		}
-		if (half < 0.0 && v.suspended < 0.5 * born) {
-			half = k * 0.5;
+		if (half < 0.0 && top < 0.5) {
+			half = k * 0.25;
 		}
-		if (cleared < 0.0 && v.suspended == 0.0) {
-			cleared = k * 0.5;
+		if (quarter < 0.0 && top < 0.25) {
+			quarter = k * 0.25;
 		}
+		most_fell = std::max(most_fell, was - top);
+		was = top;
 	}
-	MESSAGE("half settled at " << half << " min, all at " << cleared << " min");
-	CHECK(half > 1.0); // (a cloud for minutes: Guerra and others' flocs, a centimetre a few seconds' fall at their most)
-	CHECK(cleared > 0.0);
-	CHECK(cleared < 30.0); // (not the grains' day)
+	MESSAGE("seen under half its depth at " << half << " min, under a quarter at " << quarter << " min; the most it fell in 15 s " << most_fell);
+	CHECK(half > 1.0); // (minutes: Guerra and others' flocs, a centimetre a few seconds' fall at their most, hindered)
+	CHECK(quarter > 0.0);
+	CHECK(quarter < 30.0); // (not the grains' day)
+	CHECK(most_fell < 0.25); // (it sinks, never vanishes)
 }
 
 TEST_CASE("flocs: a little base makes a thinner cloud whose flocs grow slower, then sweep each other down; drawn as they grow (Stage 316)") {
@@ -249,8 +261,8 @@ TEST_CASE("flocs: zone settling: a cloud settles by height onto a bulky sludge t
 			most_at_once = changed;
 			most_at = k * 5.0;
 		}
-		if (k % 12 == 0) {
-			MESSAGE((k * 5) << " s: its top " << cloud_top(v) << ", flocs " << v.floc_um << " um at " << v.floc_mm_s << " mm/s, its sludge at " << v.bed_share << "; " << changed << " of its heights changed, its middle L " << now[HEIGHTS / 2].l);
+		if (k % 12 == 0 || k <= 24) {
+			MESSAGE((k * 5) << " s: held " << v.suspended << ", seen to " << seen_top(v) << ", its cloud's top " << cloud_top(v) << ", flocs " << v.floc_um << " um at " << v.floc_mm_s << " mm/s, its sludge at " << v.bed_share << "; " << changed << " of its heights changed, its middle L " << now[HEIGHTS / 2].l);
 		}
 		if (cleared < 0.0 && v.suspended == 0.0) {
 			cleared = k * 5.0;
@@ -264,8 +276,89 @@ TEST_CASE("flocs: zone settling: a cloud settles by height onto a bulky sludge t
 	}
 	MESSAGE("the most of its " << HEIGHTS << " heights changed in 5 s: " << most_at_once << " (at " << most_at << " s); cleared at " << cleared / 60.0 << " min, its sludge at " << sludge << ", packed to " << bed_was);
 	CHECK(most_at_once <= HEIGHTS / 2);
-	CHECK(cleared > 180.0); // (minutes, not seconds)
+	CHECK(cleared > 90.0); // (Stage 316, Kynch's zones: its flocs formed under the pour's stream in some 15 s, its cloud's top sinks
+	// to the sludge rising to meet it over a minute and a half, not seconds)
 	CHECK(sludge < 0.05); // (bulky: a tenth of a heap's packing at most)
 	CHECK(bed_was > sludge); // (and packing)
 	CHECK(bed_was < 0.5);
+}
+
+// The user's fourth look (2026-12-13): "it just flickers from 1 layer to 3 layers, to 2 layers, back to 1, the solids
+// cone grows larger, becomes smaller". Kynch's zones in one cell: played frame by frame at 1x (60 frames a second) for
+// four minutes after 25 mL of the base is poured, what is held up, what is seen of it (its cloud's top, its sludge's) and
+// what lies (its bulk, drawn) move by a hair a frame and never back and forth; its colour at sixteen heights, each second,
+// never all of it at once
+// ctest: threads 2
+TEST_CASE("flocs: Kynch's zones played frame by frame at 1x: what is held up, seen and lying moves by a hair a frame, never back and forth (Stage 316)") {
+	std::string why;
+	std::unique_ptr<lab::Ui> ui = lab::Ui::open(pupil::read("data/benches/precipitate.json"), why);
+	REQUIRE_MESSAGE(ui != nullptr, why);
+	ok(ui->lab(), R"({"do": "pour", "from": "base", "to": "beaker", "ml": 25})");
+	namespace L = lab::optics_layout;
+	constexpr int HEIGHTS = 16;
+	const auto seen = [&]() {
+		const lab::OpticsScene scene = ui->optics();
+		const int body = lab::optics_body(scene, "beaker");
+		REQUIRE(body >= 0);
+		const auto vec = [&](int k, int part) { return static_cast<double>(scene.table[static_cast<size_t>(L::HEADER_VECS + body * L::BODY_VECS + k) * 4 + static_cast<size_t>(part)]); };
+		const double level = vec(L::FORM, 2), floor_row = vec(L::RECT, 1) + vec(L::RECT, 3) - vec(L::REFRACT, 2) / vec(L::FORM, 1);
+		std::array<lab::CieLab, HEIGHTS> out{};
+		for (int h = 0; h < HEIGHTS; ++h) {
+			double rgb[3];
+			const double row = floor_row - (h + 0.5) / HEIGHTS * (floor_row - level);
+			lab::optics_truth(scene, static_cast<int>(vec(L::RECT, 0) + vec(L::RECT, 2) * 0.5), static_cast<int>(row), rgb);
+			out[static_cast<size_t>(h)] = lab::to_lab(chem::optics::Xyz{ 0.4124564 * rgb[0] + 0.3575761 * rgb[1] + 0.1804375 * rgb[2], 0.2126729 * rgb[0] + 0.7151522 * rgb[1] + 0.0721750 * rgb[2],
+				0.0193339 * rgb[0] + 0.1191920 * rgb[1] + 0.9503041 * rgb[2] });
+		}
+		return out;
+	};
+	const auto lies_of = [](const lab::ItemView &v) { // (what lies, drawn: its bulk, a share of its condensed volume)
+		return v.condensed_ml > 0.0 && v.bed_share > 0.0 ? (1.0 - v.suspended) * v.solid_ml / v.bed_share / v.condensed_ml : 0.0;
+	};
+	const int64_t began = ui->lab().view().ticks;
+	ui->frame(1.0 / 60.0);
+	lab::ItemView was = item(ui->lab(), "beaker");
+	std::array<lab::CieLab, HEIGHTS> colour_was = seen();
+	double most_held = 0.0, most_top = 0.0, most_lies = 0.0;
+	int most_top_at = 0;
+	int turns_held = 0, turns_lies = 0, most_at_once = 0;
+	double last_held_step = 0.0, last_lies_step = 0.0;
+	constexpr int FRAMES = 60 * 240;
+	for (int f = 1; f <= FRAMES; ++f) {
+		ui->frame(1.0 / 60.0);
+		const lab::ItemView v = item(ui->lab(), "beaker");
+		const double held_step = v.suspended - was.suspended, lies_step = lies_of(v) - lies_of(was);
+		most_held = std::max(most_held, std::fabs(held_step));
+		if (std::fabs(seen_top(v) - seen_top(was)) > most_top) {
+			most_top = std::fabs(seen_top(v) - seen_top(was));
+			most_top_at = f;
+		}
+		most_lies = std::max(most_lies, std::fabs(lies_step));
+		// (back and forth: a step of over a thousandth one way right after one the other way)
+		turns_held += std::fabs(held_step) > 1e-3 && std::fabs(last_held_step) > 1e-3 && (held_step > 0.0) != (last_held_step > 0.0) ? 1 : 0;
+		turns_lies += std::fabs(lies_step) > 1e-3 && std::fabs(last_lies_step) > 1e-3 && (lies_step > 0.0) != (last_lies_step > 0.0) ? 1 : 0;
+		last_held_step = std::fabs(held_step) > 1e-3 ? held_step : last_held_step;
+		last_lies_step = std::fabs(lies_step) > 1e-3 ? lies_step : last_lies_step;
+		if (f % 60 == 0) {
+			const std::array<lab::CieLab, HEIGHTS> colour = seen();
+			int changed = 0;
+			for (int h = 0; h < HEIGHTS; ++h) {
+				changed += lab::eye_difference(colour[static_cast<size_t>(h)], colour_was[static_cast<size_t>(h)]) > 10.0 ? 1 : 0;
+			}
+			most_at_once = std::max(most_at_once, changed);
+			colour_was = colour;
+			if (f % (60 * 15) == 0) {
+				MESSAGE((f / 60) << " s: held " << v.suspended << ", seen to " << seen_top(v) << ", lying " << lies_of(v) << " of it at " << v.bed_share << "; " << changed << " heights changed in 1 s");
+			}
+		}
+		was = v;
+	}
+	const double seconds = static_cast<double>(ui->lab().view().ticks - began) / 6.0e7 /* (the clock's ticks a second) */;
+	MESSAGE(seconds << " s played; the most a frame moved: held " << most_held << ", seen " << most_top << ", lying " << most_lies << "; turned back: held " << turns_held << ", lying " << turns_lies << "; the most heights changed in 1 s " << most_at_once << "; seen moved most at frame " << most_top_at);
+	CHECK(seconds > 0.9 * FRAMES / 60.0); // (at 1x)
+	CHECK(most_top <= 1.0 / lab::ItemView::HELD_SAMPLES + 1e-9); // (a front moves, a sample of its height a frame at most)
+	CHECK(most_lies < 0.01);
+	CHECK(turns_held == 0);
+	CHECK(turns_lies == 0);
+	CHECK(most_at_once <= HEIGHTS / 4);
 }

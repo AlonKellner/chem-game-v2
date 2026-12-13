@@ -1862,7 +1862,7 @@ bool Lab::Impl::cmd_pour(const json &c, std::string &why) {
 		x.gentle = gentle; // (down the wall: it lands at no speed, Stage 51)
 		const int64_t most = static_cast<int64_t>((wanted / full_rate + 60.0) / sim->step_seconds());
 		x.tilt = full_rate / tilted;
-		double ran = 0.0; // what the drain ran: its rate's volume each step, not what evaporation took
+		double ran = 0.0; // what the drain was given to run: its rate's volume each step, not what evaporation took
 		for (int64_t k = 0; k < most; ++k) {
 			Item &y = items[static_cast<size_t>(from)];
 			const double left = wanted - ran, there = liquid_m3(y);
@@ -1870,14 +1870,10 @@ bool Lab::Impl::cmd_pour(const json &c, std::string &why) {
 				break;
 			}
 			y.pour_left_m3 = left;
-			const double given = std::min({ full_rate * sim->step_seconds(), left, there });
-			const bool layers = layered(y);
+			ran += std::min({ full_rate * sim->step_seconds(), left, there });
 			if (!step_once(why)) {
 				return false;
 			}
-			// (Stage 316) at most what left it: a layered vessel's drain runs short of its rate where its top layer
-			// holds less than a step's (what evaporates besides is not counted)
-			ran += layers ? std::clamp(there - liquid_m3(items[static_cast<size_t>(from)]), 0.0, given) : given;
 		}
 		items[static_cast<size_t>(from)].pour_left_m3 = -1.0;
 		items[static_cast<size_t>(from)].tilt = 0.0;
@@ -1915,10 +1911,7 @@ bool Lab::Impl::cmd_tip(const json &c, std::string &why) {
 			why = refuse("sealed_open_first", "\"{id}\" is sealed: open it first", { { "id", items[static_cast<size_t>(sealed(items[static_cast<size_t>(from)]) ? from : to)].id } });
 			return false;
 		}
-		// (Stage 316) a tip's solids, of its whole column: a layered vessel's lie in its layers
-		const Item &giver = items[static_cast<size_t>(from)];
-		const bool of_layers = what == "tip" && layered(giver);
-		const CellState source = of_layers ? whole(giver) : world().snapshot_cell(giver.cell);
+		const CellState &source = world().snapshot_cell(items[static_cast<size_t>(from)].cell);
 		std::vector<SpeciesAmount> amounts;
 		if (what == "pour") {
 			// the liquid, with what is dissolved in it: a volume of it, or all
@@ -2020,30 +2013,6 @@ bool Lab::Impl::cmd_tip(const json &c, std::string &why) {
 			if (moves > 0) {
 				amounts.push_back(SpeciesAmount{ id, Amount{ moves } });
 			}
-		}
-		if (of_layers) {
-			// each cell its share of each solid (all of it where all is tipped)
-			std::vector<std::pair<CellId, std::vector<SpeciesAmount>>> shares;
-			std::vector<CellId> column{ giver.cell };
-			for (const CellId layer : layers_of(giver)) {
-				if (layered_cell(layer)) {
-					column.push_back(layer);
-				}
-			}
-			for (const CellId at : column) {
-				const CellState &held = world().snapshot_cell(at);
-				std::vector<SpeciesAmount> part;
-				for (const SpeciesAmount &a : amounts) {
-					const auto s = static_cast<size_t>(a.species.index);
-					const int64_t here = s < held.amount.size() ? held.amount[s] : 0, all = source.amount[s];
-					const int64_t takes = a.amount.quanta >= all ? here : static_cast<int64_t>(static_cast<double>(here) * (static_cast<double>(a.amount.quanta) / static_cast<double>(all)));
-					if (takes > 0) {
-						part.push_back(SpeciesAmount{ a.species, Amount{ takes } });
-					}
-				}
-				shares.emplace_back(at, std::move(part));
-			}
-			return move(giver, items[static_cast<size_t>(to)], shares, why);
 		}
 		return move(items[static_cast<size_t>(from)], items[static_cast<size_t>(to)], amounts, why);
 	}

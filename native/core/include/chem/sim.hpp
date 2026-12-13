@@ -350,11 +350,6 @@ public:
 	const GuideLimits &guide_limits() const { return guide_limits_; }
 	bool guiding() const { return guiding_; }
 	const Change &changed() const { return changed_; }
-	// (Stage 316, GAME_SPEC §6 A settling suspension) what a bench sets out lies: the column under `top`'s sinking solids
-	// laid in its lowest layer at a heap's packing, with as much of its liquid as fills their pores (a layer grown under
-	// it where it has none), by transfers down its own edges. Between steps. false where `top` heads no single column or
-	// it holds no liquid
-	bool lay_solids(CellId top);
 	// (Stage 316) what landed in `top` from a pour's stream in the last step, kg (at meta(top).landing). Not state: read
 	// between steps
 	double landed_kg(CellId top) const {
@@ -662,9 +657,6 @@ private:
 	void configure_tubes(); // at the step's start: the conductances along a tube's runs, liquid to liquid
 	void sweep_tube(int tube); // what rounding left of energy in a cell of the row with no span and nothing in it, to the nearest slug
 	void stratify(const Column &column);
-	// (Stage 316, GAME_SPEC §6 A settling suspension) a column's solids settling through its liquid by its law
-	// (CellMeta::settling): Godunov's flux of phi v(phi) across each interface, an equal volume of liquid up
-	void settle(const Column &column);
 	// (Stage 426, GAME_SPEC §6 Its weight) a column's potential energy, J, its surface's height `surface` (m: as it is,
 	// where negative, and set to it), and what its process moved booked on gravity's edges against `before`
 	double column_potential(const Column &column, double &surface);

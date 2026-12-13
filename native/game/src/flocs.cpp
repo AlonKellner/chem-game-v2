@@ -156,4 +156,18 @@ double grown_m(double floc_m, double seconds, const Suspension &s) {
 	return std::min(s.grain_m * pm::pow(k, 1.0 / c.fractal), most);
 }
 
+double settling_share(size_t k) {
+	return SETTLING_LEAST * pm::pow(SETTLING_MOST / SETTLING_LEAST, static_cast<double>(k) / static_cast<double>(SETTLING_POINTS - 1));
+}
+
+double settling_speed(const Law &law, double phi) {
+	if (!(phi > SETTLING_LEAST)) {
+		return law[0];
+	}
+	const double x = pm::log(phi / SETTLING_LEAST) / pm::log(SETTLING_MOST / SETTLING_LEAST) * static_cast<double>(SETTLING_POINTS - 1);
+	const size_t k = std::min(static_cast<size_t>(x), SETTLING_POINTS - 2);
+	const double f = std::min(x - static_cast<double>(k), 1.0);
+	return law[k] * (1.0 - f) + law[k + 1] * f;
+}
+
 } // namespace lab::flocs

@@ -1,8 +1,6 @@
 #include "chem/world.hpp"
 #include "chem/circuit.hpp"
 
-#include "chem/math.hpp"
-
 #include <algorithm>
 #include <atomic>
 
@@ -781,54 +779,6 @@ Refusal World::set_stirring(CellId cell, double watts) {
 	if (meta_[static_cast<size_t>(cell.index)].stirring != watts) {
 		meta_[static_cast<size_t>(cell.index)].stirring = watts;
 		touch(static_cast<size_t>(cell.index)); // (Stage 75: set again as it was, it draws none)
-	}
-	return Refusal::None;
-}
-
-double settling_share(size_t k) {
-	return SETTLING_LEAST * chem::pow(SETTLING_MOST / SETTLING_LEAST, static_cast<double>(k) / static_cast<double>(SETTLING_POINTS - 1));
-}
-
-bool many_grains(const SpeciesTable &table, const CellState &c) {
-	int64_t grains = 0;
-	for (size_t s = 0; s < c.amount.size() && s < c.particles.size(); ++s) {
-		const SpeciesDef &d = table.species(SpeciesId{ static_cast<int32_t>(s) });
-		if (c.amount[s] > 0 && !d.wall && d.phase == Phase::Solid) {
-			grains += c.particles[s];
-		}
-	}
-	return grains >= SETTLING_GRAINS;
-}
-
-double settling_speed(const std::array<double, SETTLING_POINTS> &law, double phi) {
-	if (!(phi > SETTLING_LEAST)) {
-		return law[0];
-	}
-	const double x = chem::log(phi / SETTLING_LEAST) / chem::log(SETTLING_MOST / SETTLING_LEAST) * static_cast<double>(SETTLING_POINTS - 1);
-	const size_t k = std::min(static_cast<size_t>(x), SETTLING_POINTS - 2);
-	const double f = std::min(x - static_cast<double>(k), 1.0);
-	return law[k] * (1.0 - f) + law[k + 1] * f;
-}
-
-Refusal World::set_settling(CellId cell, std::span<const double> speeds) {
-	if (!known(cell)) {
-		return Refusal::UnknownCell;
-	}
-	if (!speeds.empty() && speeds.size() != SETTLING_POINTS) {
-		return Refusal::BadValue;
-	}
-	for (const double v : speeds) {
-		if (!good_conductance(v)) { // (at least 0 and finite)
-			return Refusal::BadValue;
-		}
-	}
-	CellMeta &m = meta_[static_cast<size_t>(cell.index)];
-	const bool settles = !speeds.empty();
-	if (settles != m.settles || (settles && !std::equal(speeds.begin(), speeds.end(), m.settling.begin()))) {
-		m.settles = settles;
-		m.settling = {};
-		std::copy(speeds.begin(), speeds.end(), m.settling.begin());
-		touch(static_cast<size_t>(cell.index));
 	}
 	return Refusal::None;
 }
@@ -2887,11 +2837,6 @@ void World::rebase() {
 	moved_volumes_.clear();
 	moved_overs_.clear();
 	before_.cells = cells_;
-}
-
-void World::set_out() {
-	ledger_.clear();
-	rebase();
 }
 
 StepTrace World::close_step() {
