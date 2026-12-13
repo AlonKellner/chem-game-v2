@@ -1,5 +1,15 @@
 # GAME_SPEC version history
 
+## 0.451.0 (2026-12-13, Stage 451; a land's refresh reads only branches' records)
+
+- `docs/TDD_451_REFRESH_READS_RECORDS.md` (T-DEV). The lab is as it was: every digest, record and session.
+  - **The refresh after a land deleted the shares' follow-up state** (`shares_follow.json`), taking it for a record of
+    a branch gone, so each land's follow-up measured again what the last had measured: 47 of 213 runner-minutes.
+    It also failed at every land since 2026-12-08, on the train's queue (a list). It now reads a file as a branch's
+    record only where it is one (`land.a_state`): never the queue, the follow-up or the train's files.
+  - **A refresh no longer makes the other branches' pre-lands again** (`LAND_REFRESH_PRE=1` does): it forgets the
+    records of branches merged or gone. In effect none was made since 2026-12-08, and nothing was missed.
+
 ## 0.448.0 (2026-12-13, Stage 448; sessions told without a message: stage claims, land news, a GPU hold)
 
 - `docs/TDD_448_SESSIONS_TOLD.md` (T-DEV). The lab is as it was: every digest, record and session.
