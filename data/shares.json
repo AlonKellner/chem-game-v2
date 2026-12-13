@@ -525,40 +525,32 @@
    "items": [
     {
      "error": false,
-     "ideal": 29.63320063939983,
+     "ideal": 29.221067408969134,
      "label": "the water's temperature",
-     "real": 29.7774276096456,
+     "real": 29.632912629825,
      "relative": false,
      "shares": [
-      0.4117558886884183,
-      -0.26752891844265037
+      0.4118452208558665
      ],
      "tolerance": 1.0,
-     "truth": 29.7774276096456,
+     "truth": 29.632912629825,
      "unit": "C"
     },
     {
      "error": false,
-     "ideal": 4.013339736285267,
+     "ideal": 4.054042143725865,
      "label": "the jar's pressure",
-     "real": 4.155596447887177,
+     "real": 4.2668248183704645,
      "relative": false,
      "shares": [
-      0.09731451531492752,
-      0.04494219628698293
+      0.21278267464459955
      ],
      "tolerance": 0.5,
-     "truth": 4.155596447887177,
+     "truth": 4.2668248183704645,
      "unit": "kPa"
     }
    ],
    "players": [
-    {
-     "id": "exchange.diffusion",
-     "knobs": [
-      "exchange.diffusion"
-     ]
-    },
     {
      "id": "wall.capacity",
      "knobs": [
@@ -597,10 +589,13 @@
     "reading.wavelength",
     "reading.hand",
     "volume.compressibility",
-    "volume.mixing"
+    "volume.mixing",
+    "pressure.head"
    ],
-   "runs": 34,
-   "subjects": [],
+   "runs": 66,
+   "subjects": [
+    "exchange.diffusion"
+   ],
    "untouched": [
     "loss.room",
     "stir.heat",
@@ -630,7 +625,8 @@
     "reading.wavelength",
     "reading.hand",
     "volume.compressibility",
-    "volume.mixing"
+    "volume.mixing",
+    "pressure.head"
    ]
   },
   "boiling": {
