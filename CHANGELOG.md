@@ -1,5 +1,17 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-12, Stage 440; a history halved where its rays moved and its estimate did not)
+
+- `docs/TDD_440_HALVED_HISTORY.md` (GAME_SPEC §12.3, §19; R-GPU-5, T-GPU-4). The lab is as it was: every digest,
+  record and session. What changes is when a pixel's history starts again.
+  - **A settled pixel whose rays moved and whose estimate did not keeps its history, halved** (Stage 77 started it
+    again). Fizz's heap, drawn anew once it has moved a 64th of a pixel, moves the rays of the rims about it by a
+    hair; their estimates came out as they were, and each started again and asked its corrections afresh, the most
+    of fizz's waiting work. On the CPU, fizz's waiting a sampled frame: corrections 1,346 → 990, histories started
+    again 27.0 → 18.7. On the GPU, fizz's waiting passes waited for: 14.9 to 15.9 ms → 13.4 to 13.6, the
+    corrections' jobs 12 % fewer. The study's plays' corrections 2 to 15 % fewer; their pictures moved, and where they moved
+    over 1 on the eye metric they are nearer the truth (the tubes' 7th mark: 9 visible pixels before, none now).
+
 ## Unreleased (2026-12-12, Stage 434; a cut the frames pay for kept)
 
 - `docs/TDD_434_FUTILE_CUT.md` (GAME_SPEC §12.2, §19; R-GPU-5, T-GPU-4). The lab is as it was: every digest, record

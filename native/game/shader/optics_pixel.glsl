@@ -9044,6 +9044,12 @@ PixelState step_pixel(Path q, PixelState s, vec2 p, int frame, float scale) {
 				// tubes; nor one whose estimate moved, the colour along its rays changed: TDD 377 §5.)
 				bool same_now = beam_same && prox.x == now.x && prox.y == now.y && prox.z == now.z && apart(prox, prox + d) < 1.0;
 				bool rays_moved = both && !beam_held && !same_now;
+				// (Stage 440) A settled pixel whose rays moved and whose estimate did not (under a quarter of what an eye
+				// sees: a dissolving heap drawn anew by a 64th of a pixel under rays that pass it) has its history halved,
+				// not started again: what its corrections found along its old rays weighs half, and its fresh points take
+				// it over as they come (a rim whose corrections reach far found again in some frames, not at once).
+				bool halved = rays_moved && points >= SETTLED_POINTS && apart(prox, now) < 0.25;
+				rays_moved = rays_moved && !halved;
 				if (s.key.z == q.key.z && points > 0.0) {
 					float moved = apart(prox, now);
 					drift = drift + moved;
@@ -9054,7 +9060,7 @@ PixelState step_pixel(Path q, PixelState s, vec2 p, int frame, float scale) {
 						d = d * (was > 1.0e-6 ? clamp(is / was, 0.0, 4.0) : 1.0);
 						drift = min(drift, DRIFT_MOST);
 					} else if (keep) {
-						points = points * pow(0.5, moved);
+						points = points * pow(0.5, moved) * (halved ? 0.5 : 1.0);
 						frames = min(frames, SETTLED_FRAMES);
 					}
 				}

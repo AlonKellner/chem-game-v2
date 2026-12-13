@@ -2,27 +2,27 @@
 	"passes": {
 		"BEAMS": {
 			"functions": 277,
-			"instructions": 47960,
+			"instructions": 47988,
 			"reached": 275,
-			"written_out": 389142
+			"written_out": 391411
 		},
 		"BEAMS_GROUPS": {
 			"functions": 297,
-			"instructions": 53560,
+			"instructions": 53588,
 			"reached": 295,
-			"written_out": 444657
+			"written_out": 446926
 		},
 		"BEAMS_GROUPS_LEAN": {
 			"functions": 299,
-			"instructions": 53734,
+			"instructions": 53762,
 			"reached": 189,
-			"written_out": 208202
+			"written_out": 210471
 		},
 		"BEAMS_LEAN": {
 			"functions": 279,
-			"instructions": 48134,
+			"instructions": 48162,
 			"reached": 189,
-			"written_out": 208198
+			"written_out": 210467
 		},
 		"CORNERS": {
 			"functions": 179,
@@ -80,9 +80,9 @@
 		},
 		"SCREEN": {
 			"functions": 313,
-			"instructions": 52803,
+			"instructions": 52831,
 			"reached": 265,
-			"written_out": 506599
+			"written_out": 506612
 		}
 	},
 	"tools": "glslang 11:16.7.0, spirv-opt v2026.4"
