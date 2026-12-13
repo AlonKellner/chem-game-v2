@@ -262,6 +262,16 @@
 			"error": "The analogy at natural convection within some 30 % for iodine in air (a Lewis number of 2.7, not near one); a real deposit starts at a small supersaturation, so a wall barely under the gas's saturation takes a little too soon; water's dew on an ice-cold flask is not made"
 		},
 		{
+			"id": "resting_on_a_mouth",
+			"about": "model",
+			"touches": [
+				"glassware:round_flask",
+				"glassware:beaker"
+			],
+			"text": "A vessel resting on another's mouth (Stage 437): it sinks till its outside meets the mouth and stays there, its weight and the gas's pressure under it never lifting or tipping it; the rim it rests on passes no heat between the two glasses (they meet along a line); the gap round the rim one width all round (0.2 mm, design), its buoyant exchange that of a round hole of its area; its outside under the rim faces the gas there as a cold or warm disc facing down over the mouth's width",
+			"error": "A real flask rocks on a rim and leaves a gap that varies from a contact to half a millimetre, so what leaves the mouth may be some times more or less; a slit's buoyant exchange is smaller than a hole's of its area, so a little too much escapes; the rim's contact passes a few milliwatts a kelvin, nothing beside the faces' convection"
+		},
+		{
 			"id": "coloured_gas_drawn",
 			"about": "picture",
 			"touches": [

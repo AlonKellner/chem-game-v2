@@ -140,6 +140,12 @@ struct Vessel {
 };
 // the widest mouth a balloon's or a condenser's fitting seals, cm (data/glassware.json: seals_mm)
 double seals();
+// (Stage 437, GAME_SPEC §13 "Places") a vessel resting on a mouth of an inside radius (cm): the least height over its base
+// where its outside reaches that radius, cm (how deep it sinks in: a sphere's R - sqrt(R^2 - m^2), a flat floor wider
+// than the mouth nought); below nought where its outside never does (it would go in)
+double rests_at(const Vessel &vessel, double mouth_cm);
+// (Stage 437) the gap all round a mouth's rim under a vessel resting on it, cm (data/glassware.json: rest_gap_mm)
+double rest_gap();
 // (Stage 79) the tubing that joins two syringes' nozzles: its bore and length, cm (data/glassware.json: tubing)
 double tubing_bore();
 // (Stage 94) the side of one of the bench's squares, cm (data/glassware.json: square_mm): a vessel's height on the

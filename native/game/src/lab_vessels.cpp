@@ -185,6 +185,9 @@ auto Lab::Impl::set_heights() -> void {
 				const Item &under = items[static_cast<size_t>(x.on)];
 				const glass::Vessel *g = under.glassware.empty() ? nullptr : glass::find(under.glassware, under.nominal_ml);
 				height[k] = height[static_cast<size_t>(x.on)] + (g != nullptr ? (g->height - g->floor) * 0.01 : 0.0);
+				if (rests_on(x) >= 0) { // (Stage 437) resting on its mouth: its base that far down in it, its inside's floor over that
+					height[k] += floor_of(k) - rest_depth(x) * 0.01;
+				}
 			}
 		}
 	}
@@ -291,6 +294,16 @@ auto Lab::Impl::dipped(const Item &x) const -> bool {
 	}
 	const Edge &e = sim->world().edges()[static_cast<size_t>(x.mouth.index)];
 	return e.open && e.conduit.count > 0;
+}
+
+auto Lab::Impl::rest_depth(const Item &x) const -> double {
+	const int under = rests_on(x);
+	if (under < 0) {
+		return 0.0;
+	}
+	const Item &o = items[static_cast<size_t>(under)];
+	const glass::Vessel *g = glass::find(x.glassware, x.nominal_ml), *go = glass::find(o.glassware, o.nominal_ml);
+	return g != nullptr && go != nullptr ? std::max(glass::rests_at(*g, go->mouth()), 0.0) : 0.0;
 }
 
 auto Lab::Impl::leave_bath(int inner) -> void {
@@ -701,16 +714,19 @@ auto Lab::Impl::set_facings() -> void {
 	const std::vector<std::pair<SpeciesId, SpeciesId>> deposits = deposit_gases(); // (Stage 425)
 	for (size_t index = 0; index < items.size(); ++index) {
 		Item &x = items[index];
-		if (x.stands_in < 0 || x.retired || x.rings.empty()) {
+		// (Stage 437) or resting on its mouth: its outside under the other's rim faces what is there
+		const int under = x.stands_in >= 0 ? x.stands_in : rests_on(x);
+		const bool resting = x.stands_in < 0;
+		if (under < 0 || x.retired || x.rings.empty()) {
 			continue;
 		}
-		const Item &o = items[static_cast<size_t>(x.stands_in)];
+		const Item &o = items[static_cast<size_t>(under)];
 		const glass::Vessel *g = glass::find(x.glassware, x.nominal_ml), *go = glass::find(o.glassware, o.nominal_ml);
 		if (g == nullptr || go == nullptr || world().meta(o.cell).frozen) {
 			continue;
 		}
 		const Shape &shape = shape_of(g);
-		const Shape outer = shape_with(x.stands_in, go);
+		const Shape outer = shape_with(under, go);
 		if (shape.rings.size() != x.rings.size()) {
 			continue;
 		}
@@ -767,7 +783,13 @@ auto Lab::Impl::set_facings() -> void {
 			const SpeciesDef &def = table().species(SpeciesId{ static_cast<int32_t>(s) });
 			wall = def.wall && world().snapshot_cell(x.rings.front()).amount[s] > 0 ? &def : nullptr;
 		}
-		const double foot = go->floor; // its base on the other's floor: its heights over the other's base
+		// its base on the other's floor, or (Stage 437) sunk in its mouth: its heights over the other's base
+		const double mouth = go->mouth(), foot = resting ? go->height - rest_depth(x) : go->floor;
+		// (Stage 437) a flat floor wider than the mouth, on its rim: the disc of its base over the mouth faces the gas under it
+		const auto disc_cm2 = [&](const walls::Ring &r) {
+			const double base = std::sqrt(r.base_cm2 / 3.14159265358979323846);
+			return resting && r.floor && foot + r.from >= go->height - 1e-9 ? 3.14159265358979323846 * std::min(base, mouth) * std::min(base, mouth) : 0.0;
+		};
 		const uint32_t wk = wall_knobs(x); // (Stage 271: its own wall's knobs, as set_walls reads them)
 		for (const Item::Contact &f : x.facing) {
 			const walls::Ring &r = shape.rings[f.ring];
@@ -785,7 +807,7 @@ auto Lab::Impl::set_facings() -> void {
 			double conductance = 0.0, gas_face = 0.0;
 			if (ring_k > 0.0 && k > 0.0 && span.count(f.cell.index) != 0) {
 				const auto [from, to] = span[f.cell.index];
-				if (r.floor) {
+				if (r.floor && !resting) {
 					if (f.cell == lowest) {
 						const double area = r.outside_cm2 * 1e-4, scale = std::max(2.0 * r.radius * 1e-2, 1e-3);
 						conductance = wet ? across(area, walls::into_water(scale, ring_k, k, &world().snapshot_cell(f.cell), &table())) : across(area, walls::into_air(scale, ring_k, k));
@@ -798,10 +820,12 @@ auto Lab::Impl::set_facings() -> void {
 					}
 					if (f.cell == o.cell) { // over the other's liquid, within its walls: its gas
 						const double dry_from = std::max(rf, surface), dry_to = std::min(rt, go->height);
-						if (dry_to > dry_from) {
-							const double h = walls::into_air(std::max(dry_m, 1e-3), ring_k, k);
-							conductance += across((dry_to - dry_from) * per_cm, h);
-							gas_face += (dry_to - dry_from) * per_cm * h;
+						// (Stage 437) a resting vessel's outside there faces down into it, over the mouth's width (a disc)
+						const double h = resting ? walls::under_disc(2.0 * mouth * 1e-2, ring_k, k) : walls::into_air(std::max(dry_m, 1e-3), ring_k, k);
+						const double area = (dry_to > dry_from ? (dry_to - dry_from) * per_cm : 0.0) + (surface < go->height ? disc_cm2(r) * 1e-4 : 0.0);
+						if (area > 0.0) {
+							conductance += across(area, h);
+							gas_face += area * h;
 						}
 					}
 				}
@@ -820,7 +844,7 @@ auto Lab::Impl::set_facings() -> void {
 		for (size_t k = 0; wall != nullptr && k < x.outside.size() && k < shape.rings.size(); ++k) {
 			const walls::Ring &r = shape.rings[k];
 			const double rf = foot + r.from, rt = foot + r.to;
-			const double share = r.floor ? 0.0 : std::clamp((rt - std::max(rf, go->height)) / std::max(rt - rf, 1e-9), 0.0, 1.0);
+			const double share = r.floor && !resting ? 0.0 : std::max(std::clamp((rt - std::max(rf, go->height)) / std::max(rt - rf, 1e-9), 0.0, 1.0) - disc_cm2(r) / std::max(r.outside_cm2, 1e-9), 0.0);
 			double ring_k = 0.0;
 			world().temperature(x.rings[k], ring_k);
 			ring_k = (wk & WALL_MASSLESS) && ring_k > 0.0 ? massless_k(x, k) : ring_k;
@@ -877,10 +901,20 @@ auto Lab::Impl::set_exchanges() -> void {
 		}
 		const double path = g->mouth_path(held); // 1/cm, from its table
 		double exchange = knob_on(x, knobs::Knob::ExchangeDiffusion) ? 0.01 / path : 0.0; // cm to m (Stage 269, M4 off: none)
-		if (exchange > 0.0 && x.holds >= 0 && items[static_cast<size_t>(x.holds)].kind == Kind::Stopper && items[static_cast<size_t>(x.holds)].bore_mm > 0.0) {
-			// (Stage 108) through a stopper's bore, in series with its own mouth's path: pi r^2 / L, m
-			const Item &s = items[static_cast<size_t>(x.holds)];
-			const double r = 0.5e-3 * s.bore_mm, bore = 3.14159265358979323846 * r * r / (1e-3 * s.bore_length_mm);
+		// what its mouth passes through, m (0: open): a stopper's bore, a lid's gap (Stage 108, 111), or (Stage 437) the gap
+		// all round its rim under a vessel resting on it, as a bore of its area (pi D g) and the rim's depth
+		double bore_mm = 0.0, bore_length_mm = 0.0;
+		if (x.holds >= 0 && items[static_cast<size_t>(x.holds)].kind == Kind::Stopper && items[static_cast<size_t>(x.holds)].bore_mm > 0.0) {
+			bore_mm = items[static_cast<size_t>(x.holds)].bore_mm;
+			bore_length_mm = items[static_cast<size_t>(x.holds)].bore_length_mm;
+		} else if (x.holds >= 0 && rests_on(items[static_cast<size_t>(x.holds)]) >= 0) {
+			const double rim = g->height - 1e-6;
+			bore_mm = 20.0 * std::sqrt(2.0 * g->mouth() * glass::rest_gap()); // (pi d^2 / 4 = pi D g)
+			bore_length_mm = 10.0 * std::max(g->radius_outside(rim) - g->radius_inside(rim), 1e-2);
+		}
+		if (exchange > 0.0 && bore_mm > 0.0) {
+			// through it, in series with its own mouth's path: pi r^2 / L, m
+			const double r = 0.5e-3 * bore_mm, bore = 3.14159265358979323846 * r * r / (1e-3 * bore_length_mm);
 			exchange = 1.0 / (1.0 / exchange + 1.0 / bore);
 		}
 		const double now = world().edges()[static_cast<size_t>(x.mouth.index)].exchange;
@@ -903,12 +937,11 @@ auto Lab::Impl::set_exchanges() -> void {
 		const double inside = wet ? 0.0 : gas_density(x.cell), outside = gas_density(air);
 		const bool buoyant = knob_on(x, knobs::Knob::ExchangeBuoyancy); // (Stage 269, M5 off: none)
 		double width = 0.02 * g->mouth(), flow = buoyant ? walls::exchange_flow(width, 0.0, inside, outside) : 0.0;
-		if (x.holds >= 0 && items[static_cast<size_t>(x.holds)].kind == Kind::Stopper && items[static_cast<size_t>(x.holds)].bore_mm > 0.0) {
-			const Item &s = items[static_cast<size_t>(x.holds)];
-			const double bore = walls::exchange_flow(1e-3 * s.bore_mm, 1e-3 * s.bore_length_mm, inside, outside);
+		if (bore_mm > 0.0) {
+			const double bore = walls::exchange_flow(1e-3 * bore_mm, 1e-3 * bore_length_mm, inside, outside);
 			if (bore < flow) {
 				flow = bore;
-				width = 1e-3 * s.bore_mm;
+				width = 1e-3 * bore_mm;
 			}
 		}
 		// what a net outflow through it leaves of that (Cooper's): the gas its last step drove out, by volume
