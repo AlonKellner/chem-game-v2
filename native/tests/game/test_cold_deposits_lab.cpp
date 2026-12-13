@@ -101,10 +101,10 @@ TEST_CASE("deposits: a cold test tube stood in a warm beaker of iodine takes its
 	MESSAGE("in two minutes: " << tube << " mg on the tube (" << f->wall_c.front() << " C at its floor), " << walls << " mg on the beaker's walls (" << b->wall_c.back()
 			<< " C at its brim, its air " << b->celsius << " C); the iodine in all " << before * 253.809e3 << " mg then, " << total(view) * 253.809e3 << " now");
 	CHECK(tube > 0.1);
-	// the tube's rings over the beaker's brim face the room, which takes nothing
+	// the tube's rings over the beaker's brim face the room, which takes no iodine (its water: the room's dew, Stage 441)
 	size_t over = 0;
 	for (const lab::ItemView::Deposit &d : f->deposits) {
-		over = std::max(over, d.ring);
+		over = d.species == "iodine" ? std::max(over, d.ring) : over;
 	}
 	CHECK(over + 1 < f->wall_c.size());
 	// what left is what its mouth let out: no more than it had
@@ -118,15 +118,14 @@ TEST_CASE("deposits: a cold test tube stood in a warm beaker of iodine takes its
 	CHECK(row);
 }
 
-TEST_CASE("deposits: with no iodine nothing deposits and no face is set: the save as it was (Stage 425)") {
+TEST_CASE("deposits: with no iodine no iodine deposits: what its walls take is the room's water (Stage 441)") {
 	auto l = open(false);
 	ok(*l, R"({"do": "stand", "item": "finger", "in": "beaker"})");
 	ok(*l, R"({"do": "wait", "seconds": 30})");
-	const std::string saved = l->save();
-	REQUIRE(!saved.empty());
-	CHECK(saved.find("\"deposit\"") == std::string::npos);
 	for (const lab::ItemView &v : l->view().items) {
-		CHECK(v.deposits.empty());
+		for (const lab::ItemView::Deposit &d : v.deposits) {
+			CHECK(d.species != "iodine");
+		}
 	}
 }
 
@@ -274,10 +273,10 @@ TEST_CASE("deposits: the cold finger experiment at a person's pace: the tube sto
 			ui->frame(1.0 / 60.0);
 		}
 	};
-	// the tube's deposit's body: its id "finger/deposit"'s (ui_compose.cpp's `thing`, its tag optics_scene.cpp's), a print
+	// the tube's deposit's body: its id "finger/deposit/iodine"'s (ui_compose.cpp's `thing`, its tag optics_scene.cpp's), a print
 	// (FORM.x 4, FORM.w under nought) whose strokes are each their own width (its block's count under nought); its
 	// crystals, and its rectangle
-	const float tube = static_cast<float>(1 + (std::hash<std::string>{}("finger/deposit") % ((1u << 20) - 1)));
+	const float tube = static_cast<float>(1 + (std::hash<std::string>{}("finger/deposit/iodine") % ((1u << 20) - 1)));
 	const auto coat = [&](float rect[4]) {
 		const lab::OpticsScene &scene = ui->optics();
 		if (scene.table.empty()) {

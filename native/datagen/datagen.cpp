@@ -795,17 +795,8 @@ int run(const std::filesystem::path &data, const std::filesystem::path &out) {
 					}
 					row.kinetics.dissolves_by_transport = true;
 				}
-				if (k.value("walls", false)) { // (Stage 425) its gas deposits on a cold wall
-					bool solid = false, gas = false;
-					for (const chem::Term &t : row.terms) {
-						const chem::Phase phase = species[static_cast<size_t>(t.species.index)].phase->phase;
-						solid = solid || (t.nu == -1 && phase == chem::Phase::Solid);
-						gas = gas || (t.nu == 1 && phase == chem::Phase::Gas);
-					}
-					if (row.terms.size() != 2 || !solid || !gas || k.contains("driver")) {
-						fail(reactions_file, "reaction " + row.id + ": a reaction that deposits on walls is one solid to one gas, each once, with no driver");
-					}
-					row.kinetics.walls = true;
+				if (k.contains("walls")) { // (Stage 425; Stage 441: every such pair's, not a reaction's flag)
+					fail(reactions_file, "reaction " + row.id + ": \"walls\" is no reaction's flag since Stage 441: every condensed species to its own gas deposits on walls");
 				}
 			} else if (law == "solution" || law == "gas") { // (Stage 87) its rate in dissolved species' molalities, each to its order; (Stage 108) a gas law's in gases' concentrations
 				row.kinetics.law = law == "gas" ? chem::Kinetics::Law::Gas : chem::Kinetics::Law::Solution;
@@ -892,6 +883,18 @@ int run(const std::filesystem::path &data, const std::filesystem::path &out) {
 			if (!whole) {
 				fail(reactions_file, "reaction " + row.id + ": written \"" + written + "\" is not the reaction in formula units");
 			}
+		}
+		// (Stage 441, GAME_SPEC §11 "Deposits") its gas deposits on a cold wall: one condensed species (a liquid, a solid) to
+		// a gas of its own formula, each once, with no driver, whatever its law (or none: one only a wall's face runs, ice's): every vapour, by its phase
+		if (row.terms.size() == 2 && row.kinetics.driver.index < 0) {
+			const SpeciesRow *condensed = nullptr, *gas = nullptr;
+			for (const chem::Term &t : row.terms) {
+				const SpeciesRow &sp = species[static_cast<size_t>(t.species.index)];
+				const chem::Phase phase = sp.phase->phase;
+				condensed = t.nu == -1 && !sp.wall && (phase == chem::Phase::Solid || phase == chem::Phase::Liquid) ? &sp : condensed;
+				gas = t.nu == 1 && phase == chem::Phase::Gas ? &sp : gas;
+			}
+			row.kinetics.walls = condensed != nullptr && gas != nullptr && condensed->formula == gas->formula;
 		}
 		reactions.push_back(row);
 	}

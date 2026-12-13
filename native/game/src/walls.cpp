@@ -28,6 +28,8 @@ struct Data {
 	std::vector<std::pair<double, Air>> air; // by kelvin
 	std::vector<std::pair<std::string, std::vector<std::pair<double, double>>>> emittance; // by wall, by kelvin
 	Divider divider;
+	double dew_per_degree = 0.005, dew_slide = 0.3745; // (Stage 441)
+	std::vector<std::pair<std::string, double>> dew_contact; // (Stage 441) by liquid, cos
 };
 
 const Data &data() {
@@ -43,6 +45,12 @@ const Data &data() {
 		}
 		const nlohmann::json &dv = j.at("divider");
 		d.divider = Divider{ dv.at("thickness_mm").get<double>() * 1e-3, dv.at("porosity").get<double>(), dv.at("formation_factor").get<double>() };
+		const nlohmann::json &dew = j.at("dew");
+		d.dew_per_degree = dew.at("coverage_per_degree").get<double>();
+		d.dew_slide = dew.at("slide_over_capillary").get<double>();
+		for (const auto &[liquid, deg] : dew.at("contact_deg").items()) {
+			d.dew_contact.emplace_back(liquid, chem::portable::cos(deg.get<double>() * PI / 180.0));
+		}
 		for (const auto &[wall, rows] : j.at("emittance").items()) {
 			std::vector<std::pair<double, double>> table;
 			for (const nlohmann::json &row : rows) {
@@ -312,6 +320,43 @@ double bed_conductivity(double fluid, double solid, double porosity, double shap
 	const double n = 1.0 - lambda * b, root = std::sqrt(1.0 - porosity);
 	const double core = (1.0 - lambda) * b / (n * n) * chem::portable::log(1.0 / (lambda * b)) - 0.5 * (b + 1.0) - (b - 1.0) / n;
 	return fluid * (1.0 - root + 2.0 * root / n * core);
+}
+
+// (Stage 441) a cap of contact angle theta: its volume over its base's area, over its base's radius
+namespace {
+double cap_depth(double cos_theta) {
+	const double c = std::clamp(cos_theta, -0.999, 1.0), sin2 = 1.0 - c * c, sin3 = sin2 * std::sqrt(sin2);
+	return sin3 > 0.0 ? (2.0 - 3.0 * c + c * c * c) / (3.0 * sin3) : 0.0;
+}
+double degrees(double cos_theta) {
+	return chem::portable::acos(std::clamp(cos_theta, -1.0, 1.0)) * 180.0 / PI;
+}
+} // namespace
+
+double dew_coverage(double cos_theta) {
+	return std::clamp(1.0 - data().dew_per_degree * degrees(cos_theta), 0.0, 1.0);
+}
+
+double dew_hold_m(double tension, double density, double cos_theta) {
+	if (!(tension > 0.0) || !(density > 0.0)) {
+		return 0.0;
+	}
+	const double slide = data().dew_slide * std::sqrt(tension / (density * GRAVITY));
+	return dew_coverage(cos_theta) * slide * cap_depth(cos_theta);
+}
+
+double dew_radius_m(double depth_m, double cos_theta) {
+	const double per = dew_coverage(cos_theta) * cap_depth(cos_theta);
+	return per > 0.0 && depth_m > 0.0 ? depth_m / per : 0.0;
+}
+
+double dew_cos(std::string_view liquid, double own) {
+	for (const auto &[id, c] : data().dew_contact) {
+		if (id == liquid) {
+			return c;
+		}
+	}
+	return own;
 }
 
 } // namespace lab::walls

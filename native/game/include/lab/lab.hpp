@@ -466,6 +466,8 @@ struct LabView {
 	bool instruments = false;
 	uint64_t seed = 0;
 	double air_kg_m3 = 0.0;
+	// (Stage 441) what the room's air holds, mol of each gas (what its dew comes from)
+	std::map<std::string, double> air_mol;
 	Limits limits; // (Stage 214, GAME_SPEC §13.10) what the files it was opened from keep from view
 	std::map<std::string, bool> knobs; // (Stage 269, GAME_SPEC §13.19) the bench's knobs: those off
 	// (Stage 360, GAME_SPEC §13.19) the bench's areas: a rectangle of its squares each, its knobs over the bench's for

@@ -753,3 +753,22 @@ TEST_CASE("measured: sodium chloride solutions boil at Clarke and Glew's points,
 		CHECK(boils(m[0]) - water == doctest::Approx(m[1]).epsilon(0.03));
 	}
 }
+
+// (Stage 441, GAME_SPEC §11 Deposits) frost on a wall takes the vapour down to ice's saturation: the species table's
+// ice and steam give ice's vapour pressure as Murphy and Koop's fit does (Q. J. R. Meteorol. Soc. 131 (2005) 1539,
+// eq. 7, from 110 K: their p_ice at each temperature here, to the Pa), within 0.2 % from the triple point to -30 C
+TEST_CASE("measured: ice's vapour pressure from the tables is Murphy and Koop's, within 0.2 % from 0 to -30 C (Stage 441)") {
+	const SpeciesTable &t = builtin_species();
+	const Term terms[] = { Term{ builtin::ice, -1 }, Term{ builtin::steam, 1 } };
+	const struct {
+		double kelvin, pa;
+	} rows[] = { { 273.16, 611.657 }, { 263.15, 259.892 }, { 253.15, 103.252 }, { 243.15, 38.0122 } };
+	for (const auto &r : rows) {
+		const double pa = saturation_fraction(t, terms, r.kelvin, 101325.0) * 101325.0;
+		MESSAGE(r.kelvin << " K: " << pa << " Pa, Murphy and Koop's " << r.pa);
+		CHECK(std::fabs(pa / r.pa - 1.0) < 2e-3);
+	}
+	// and it lies under water's there (supercooled): frost, not dew, on a wall under 0 C
+	const Term liquid[] = { Term{ builtin::water, -1 }, Term{ builtin::steam, 1 } };
+	CHECK(saturation_fraction(t, liquid, 263.15, 101325.0) > saturation_fraction(t, terms, 263.15, 101325.0));
+}

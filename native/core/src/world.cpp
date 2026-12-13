@@ -576,8 +576,9 @@ std::optional<World> World::Builder::build(std::string *why) const {
 		world.spill_ = spill_;
 	}
 	for (const CellMeta &m : meta_) {
-		// (Stage 264) a cell's own spill is an elastic cell, no reservoir, and not itself
-		if (m.spill_to >= 0 && (!known_cell(CellId{ m.spill_to }) || meta_[static_cast<size_t>(m.spill_to)].rigid || meta_[static_cast<size_t>(m.spill_to)].reservoir || &meta_[static_cast<size_t>(m.spill_to)] == &m)) {
+		// (Stage 264) a cell's own spill is an elastic cell, no reservoir, and not itself; (Stage 441) an elastic cell's (a
+		// wall's) may be a rigid one, its drops' own vessel
+		if (m.spill_to >= 0 && (!known_cell(CellId{ m.spill_to }) || (meta_[static_cast<size_t>(m.spill_to)].rigid && m.rigid) || meta_[static_cast<size_t>(m.spill_to)].reservoir || &meta_[static_cast<size_t>(m.spill_to)] == &m)) {
 			return refuse("what overflows goes into an elastic cell");
 		}
 	}
@@ -810,7 +811,9 @@ Refusal World::set_spill_to(CellId cell, CellId to) {
 	if (!known(cell) || (to.index >= 0 && !known(to))) {
 		return Refusal::UnknownCell;
 	}
-	if (to.index >= 0 && (to.index == cell.index || meta_[static_cast<size_t>(to.index)].rigid || meta_[static_cast<size_t>(to.index)].reservoir)) {
+	// (Stage 441: an elastic cell's, a wall's, a rigid one too, its drops' own vessel: what is past its own brim the same
+	// overflow spills on)
+	if (to.index >= 0 && (to.index == cell.index || (meta_[static_cast<size_t>(to.index)].rigid && meta_[static_cast<size_t>(cell.index)].rigid) || meta_[static_cast<size_t>(to.index)].reservoir)) {
 		return Refusal::BadValue;
 	}
 	const int32_t index = to.index >= 0 ? to.index : -1;

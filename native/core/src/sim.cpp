@@ -47,12 +47,16 @@ void Simulation::take_reactions(std::vector<Reaction> reactions) {
 	}
 	reactions_.clear();
 	equilibria_.clear();
+	walls_.clear();
 	dry_rated_.clear();
 	dry_slot_.clear();
 	dry_solver_ = EquilibriumSolver();
 	for (Reaction &r : reactions) {
 		if (r.table() != &world_.species()) {
 			continue;
+		}
+		if (r.kinetics().walls) {
+			walls_.push_back(r);
 		}
 		if (r.kinetics().law == Kinetics::Law::FirstOrder || r.kinetics().law == Kinetics::Law::Surface || r.kinetics().law == Kinetics::Law::Solution ||
 				r.kinetics().law == Kinetics::Law::Gas) {
@@ -2181,6 +2185,96 @@ void Simulation::drain_liquids() {
 	}
 }
 
+// What of a cell's solution runs out to spill `excess` m^3 of its condensed volume (at `kelvin`) into `into`: a share of
+// the solution, what is dissolved in it as much as its liquid, of the solution's own volume (its solutes' volume with
+// it), so that what runs out is the excess (Stage 27: of the liquid's alone, a solution spilled more than its excess,
+// and left its vessel under-full); what it took, m^3. (Stage 441: the overflow's, and a wall's run-off's)
+double Simulation::spill_out(CellId cell, double excess, double kelvin, CellId into, std::vector<int32_t> &spilled) {
+	const SpeciesTable &table = world_.species();
+	if (into.index < 0 || world_.held_off(Process::Overflow, into)) {
+		return 0.0; // (Stage 266: held off where it would land, nothing spills)
+	}
+	const CellState &state = world_.snapshot_cell(cell);
+	const Fill fill = fill_of(table, state, kelvin, &world_.open_meta());
+	double liquid = 0.0, solids = 0.0, walls = 0.0; // m^3 (Stage 441: a wall's cell's glass, which runs nowhere)
+	for (size_t s = 0; s < state.amount.size(); ++s) {
+		const SpeciesDef &def = table.species(SpeciesId{ static_cast<int32_t>(s) });
+		if (state.amount[s] > 0 && (def.phase == Phase::Liquid || def.phase == Phase::Solid)) {
+			(def.wall ? walls : def.phase == Phase::Liquid ? liquid : solids) += static_cast<double>(state.amount[s]) * MOL_PER_QUANTUM * molar_volume_at(table, def, kelvin);
+		}
+	}
+	if (!fill.defined || !(liquid > 0.0) || !(excess > 0.0)) {
+		return 0.0; // solids alone: nothing can run out (V2 reports it)
+	}
+	const double solution = std::max(fill.condensed - solids - walls, liquid);
+	const double fraction = excess < solution ? excess / solution : 1.0;
+	std::vector<SpeciesAmount> amounts;
+	for (size_t s = 0; s < state.amount.size(); ++s) {
+		const SpeciesId id{ static_cast<int32_t>(s) };
+		const SpeciesDef &def = table.species(id);
+		if (state.amount[s] > 0 && !def.wall && (def.phase == Phase::Liquid || def.phase == Phase::Aqueous)) {
+			// rounded so that what is left fits: up, or (Stage 65) down for a solute whose apparent volume is below
+			// nought (an ion's on the ions' footing: OH-, the carbonates), whose quantum more taken leaves more room
+			const double share = static_cast<double>(state.amount[s]) * fraction;
+			auto out = static_cast<int64_t>(share);
+			out += static_cast<double>(out) < share && !(molar_volume_at(table, def, kelvin) < 0.0) ? 1 : 0;
+			amounts.push_back(SpeciesAmount{ id, Amount{ out < state.amount[s] ? out : state.amount[s] } });
+		}
+	}
+	EdgeId edge;
+	const std::span<const Edge> edges = world_.edges();
+	for (const int32_t i : world_.edges_of(cell)) { // (Stage 267: the cell's own, in order; the last found)
+		const Edge &e = edges[static_cast<size_t>(i)];
+		if (e.open && !e.drain && e.phases == PHASES_LIQUID && ((e.a == cell && e.b == into) || (e.a == into && e.b == cell))) {
+			edge = EdgeId{ i };
+		}
+	}
+	if (edge.index < 0 && world_.connect(cell, into, PHASES_LIQUID, &edge) != Refusal::None) {
+		return 0.0;
+	}
+	if (world_.held_off(Process::Overflow, world_.edges()[static_cast<size_t>(edge.index)])) {
+		return 0.0; // (Stage 266)
+	}
+	const Refusal refused = transfer(edge, cell, amounts, enthalpy_carried(table, amounts, thermal(cell).temperature));
+	CHEM_ASSERT(refused == Refusal::None, refusal_text(refused));
+	if (std::find(spilled.begin(), spilled.end(), into.index) == spilled.end()) {
+		spilled.push_back(into.index);
+	}
+	return fraction * solution;
+}
+
+// (Stage 441, GAME_SPEC §11 "Deposits") What lies on a wall past its hold runs off before the step's settling: into its own
+// vessel or what it stands in, which the settling makes up to its gas and the overflow spills on from (a vessel's gas
+// made up after it took its drops: an open vessel at the room's pressure as the step ends)
+void Simulation::run_off() {
+	const SpeciesTable &table = world_.species();
+	std::vector<int32_t> spilled;
+	// a wall's cell (one that holds a wall: a vessel's ring of glass) given a brim and
+	// a spill: what liquid it holds over its brim (its condensate's hold on the glass) runs to its spill
+	for (int32_t c = 0; c < world_.cell_count(); ++c) {
+		const CellId cell{ c };
+		const CellMeta &meta = world_.meta(cell);
+		if (meta.rigid || !(meta.brim > 0.0) || meta.spill_to < 0 || meta.frozen || meta.reservoir || world_.held_off(Process::Overflow, cell)) {
+			continue;
+		}
+		const CellState &state = world_.snapshot_cell(cell);
+		const Thermal &at = thermal(cell);
+		const double kelvin = at.defined ? at.temperature : T0;
+		bool wall = false;
+		double held = 0.0; // m^3 of what is not its wall
+		for (size_t s = 0; s < state.amount.size(); ++s) {
+			const SpeciesDef &def = table.species(SpeciesId{ static_cast<int32_t>(s) });
+			if (state.amount[s] > 0) {
+				wall = wall || def.wall;
+				held += !def.wall && (def.phase == Phase::Liquid || def.phase == Phase::Solid) ? static_cast<double>(state.amount[s]) * MOL_PER_QUANTUM * molar_volume_at(table, def, kelvin) : 0.0;
+			}
+		}
+		if (wall && held > meta.brim) {
+			spill_out(cell, held - meta.brim, kelvin, CellId{ meta.spill_to }, spilled);
+		}
+	}
+}
+
 // Overflow (GAME_SPEC §6): a rigid cell that holds more solids and liquids
 // than its volume spills the excess of its liquid, with what is dissolved in
 // it, into the world's spill cell. After settling, which has by then pushed
@@ -2202,58 +2296,7 @@ void Simulation::overflow() {
 	// solution, what is dissolved in it as much as its liquid, of the solution's own volume (its solutes' volume with
 	// it), so that what runs out is the excess (Stage 27: of the liquid's alone, a solution spilled more than its
 	// excess, and left its vessel under-full); what it took, m^3
-	const auto spill_from = [&](CellId cell, double excess, double kelvin, CellId into) {
-		if (into.index < 0 || world_.held_off(Process::Overflow, into)) {
-			return 0.0; // (Stage 266: held off where it would land, nothing spills)
-		}
-		const CellState &state = world_.snapshot_cell(cell);
-		const Fill fill = fill_of(table, state, kelvin, &world_.open_meta());
-		double liquid = 0.0, solids = 0.0; // m^3
-		for (size_t s = 0; s < state.amount.size(); ++s) {
-			const SpeciesDef &def = table.species(SpeciesId{ static_cast<int32_t>(s) });
-			if (state.amount[s] > 0 && !def.wall && (def.phase == Phase::Liquid || def.phase == Phase::Solid)) {
-				(def.phase == Phase::Liquid ? liquid : solids) += static_cast<double>(state.amount[s]) * MOL_PER_QUANTUM * molar_volume_at(table, def, kelvin);
-			}
-		}
-		if (!fill.defined || !(liquid > 0.0) || !(excess > 0.0)) {
-			return 0.0; // solids alone: nothing can run out (V2 reports it)
-		}
-		const double solution = std::max(fill.condensed - solids, liquid);
-		const double fraction = excess < solution ? excess / solution : 1.0;
-		std::vector<SpeciesAmount> amounts;
-		for (size_t s = 0; s < state.amount.size(); ++s) {
-			const SpeciesId id{ static_cast<int32_t>(s) };
-			const SpeciesDef &def = table.species(id);
-			if (state.amount[s] > 0 && !def.wall && (def.phase == Phase::Liquid || def.phase == Phase::Aqueous)) {
-				// rounded so that what is left fits: up, or (Stage 65) down for a solute whose apparent volume is below
-				// nought (an ion's on the ions' footing: OH-, the carbonates), whose quantum more taken leaves more room
-				const double share = static_cast<double>(state.amount[s]) * fraction;
-				auto out = static_cast<int64_t>(share);
-				out += static_cast<double>(out) < share && !(molar_volume_at(table, def, kelvin) < 0.0) ? 1 : 0;
-				amounts.push_back(SpeciesAmount{ id, Amount{ out < state.amount[s] ? out : state.amount[s] } });
-			}
-		}
-		EdgeId edge;
-		const std::span<const Edge> edges = world_.edges();
-		for (const int32_t i : world_.edges_of(cell)) { // (Stage 267: the cell's own, in order; the last found)
-			const Edge &e = edges[static_cast<size_t>(i)];
-			if (e.open && !e.drain && e.phases == PHASES_LIQUID && ((e.a == cell && e.b == into) || (e.a == into && e.b == cell))) {
-				edge = EdgeId{ i };
-			}
-		}
-		if (edge.index < 0 && world_.connect(cell, into, PHASES_LIQUID, &edge) != Refusal::None) {
-			return 0.0;
-		}
-		if (world_.held_off(Process::Overflow, world_.edges()[static_cast<size_t>(edge.index)])) {
-			return 0.0; // (Stage 266)
-		}
-		const Refusal refused = transfer(edge, cell, amounts, enthalpy_carried(table, amounts, thermal(cell).temperature));
-		CHEM_ASSERT(refused == Refusal::None, refusal_text(refused));
-		if (std::find(spilled.begin(), spilled.end(), into.index) == spilled.end()) {
-			spilled.push_back(into.index);
-		}
-		return fraction * solution;
-	};
+	const auto spill_from = [&](CellId cell, double excess, double kelvin, CellId into) { return spill_out(cell, excess, kelvin, into, spilled); };
 	for (const int32_t c : world_.cells_of(CellRole::Rigid)) { // (GAME_SPEC §4.9, Stage 268)
 		const CellId cell{ c };
 		const CellMeta &meta = world_.meta(cell);
@@ -2511,6 +2554,36 @@ void Simulation::deposit_on_walls() {
 			by_gas[e.b.index].push_back(at);
 		}
 	}
+	// (Stage 441) every vapour's pairs (a condensed species to it: a liquid's or a solid's, whatever its law)
+	std::map<int32_t, std::vector<const Reaction *>> pairs;
+	for (const Reaction &reaction : walls_) {
+		for (const Term &t : reaction.terms()) {
+			if (t.nu > 0) {
+				pairs[t.species.index].push_back(&reaction);
+			}
+		}
+	}
+	// (Stage 441) a wall's condensate of a vapour is on one side of its glass: the face whose gas holds the most of that
+	// vapour (its fraction; the first such in the edges' order), the side it gives back to. One cell holds a ring's
+	// glass and what lies on both its sides: what one side's gas left there is never given to the other's
+	std::map<std::pair<int32_t, int32_t>, std::pair<double, int32_t>> wet; // (ring, vapour) -> (its fraction, the face)
+	for (const auto &[gas_index, list] : by_gas) {
+		const CellState &g = world_.snapshot_cell(CellId{ gas_index });
+		double n = 0.0;
+		for (size_t s = 0; s < g.amount.size(); ++s) {
+			n += table.species(SpeciesId{ static_cast<int32_t>(s) }).phase == Phase::Gas ? static_cast<double>(g.amount[s]) : 0.0;
+		}
+		for (const auto &[vapour_index, group] : pairs) {
+			const double share = n > 0.0 ? static_cast<double>(g.amount[static_cast<size_t>(vapour_index)]) / n : 0.0;
+			for (const int32_t at : list) {
+				const auto key = std::make_pair(edges[static_cast<size_t>(at)].a.index, vapour_index);
+				const auto found = wet.find(key);
+				if (found == wet.end() || share > found->second.first || (share == found->second.first && at < found->second.second)) {
+					wet[key] = { share, at };
+				}
+			}
+		}
+	}
 	for (const auto &[gas_index, list] : by_gas) {
 		const CellId gas{ gas_index };
 		const Thermal tg = thermal(gas);
@@ -2531,28 +2604,44 @@ void Simulation::deposit_on_walls() {
 			const Thermal &tw = thermal(edges[static_cast<size_t>(list[i])].a);
 			kelvin[i] = tw.defined ? tw.temperature : 0.0;
 		}
-		for (const Reaction &reaction : reactions_) {
-			if (!reaction.kinetics().walls) {
-				continue;
-			}
-			SpeciesId vapour, solid;
-			for (const Term &t : reaction.terms()) {
-				(t.nu > 0 ? vapour : solid) = t.species;
-			}
-			const auto x = static_cast<size_t>(vapour.index), xs = static_cast<size_t>(solid.index);
+		// (Stage 441) each vapour relaxed once over its faces toward its saturation over the pair stable at each wall's
+		// temperature (the least: ice's under 0 C, water's over it); one pair alone (iodine's) is Stage 425's to the bit.
+		// A face gives back only where its wall's condensate is (its wet face); it takes on any
+		for (const auto &[vapour_index, group] : pairs) {
+			const SpeciesId vapour{ vapour_index };
+			const auto condensed_of = [](const Reaction &r) {
+				SpeciesId c;
+				for (const Term &t : r.terms()) {
+					c = t.nu < 0 ? t.species : c;
+				}
+				return c;
+			};
+			const auto x = static_cast<size_t>(vapour.index);
 			const double n0 = static_cast<double>(began.amount[x]) * MOL_PER_QUANTUM;
 			std::vector<double> k(list.size(), 0.0), held(list.size(), 0.0);
+			std::vector<char> gives_back(list.size(), 0);
+			std::vector<size_t> stable(list.size(), 0);
 			double sum_k = 0.0, sum_kn = 0.0;
 			for (size_t i = 0; i < list.size(); ++i) {
 				const Edge &e = edges[static_cast<size_t>(list[i])];
 				if (!(kelvin[i] > 0.0)) {
 					continue;
 				}
-				held[i] = saturation_fraction(table, reaction.terms(), kelvin[i], pressure, &world_.meta(gas)) * n_gas;
-				const bool holds = world_.snapshot_cell(e.a).amount[xs] > 0;
-				if (!(n0 > held[i]) && !holds) {
-					continue; // (bare glass under the gas's saturation: nothing to give)
+				bool holds = false;
+				for (size_t p = 0; p < group.size(); ++p) {
+					const double h = saturation_fraction(table, group[p]->terms(), kelvin[i], pressure, &world_.meta(gas)) * n_gas;
+					if (p == 0 || h < held[i]) {
+						held[i] = h;
+						stable[i] = p;
+					}
+					holds = holds || world_.snapshot_cell(e.a).amount[static_cast<size_t>(condensed_of(*group[p]).index)] > 0;
 				}
+				const auto w = wet.find(std::make_pair(e.a.index, vapour_index));
+				const bool gives = holds && w != wet.end() && w->second.second == list[i];
+				if (!(n0 > held[i]) && !gives) {
+					continue; // (bare glass under the gas's saturation, or its condensate the other side's: nothing to give)
+				}
+				gives_back[i] = gives ? 1 : 0;
 				const double c = pressure / (GAS_CONSTANT * 0.5 * (tg.temperature + kelvin[i]));
 				k[i] = e.deposit * c / n_gas;
 				sum_k += k[i];
@@ -2573,6 +2662,8 @@ void Simulation::deposit_on_walls() {
 				const int64_t signed_q = carry_over(carry_key(Process::Exchange, static_cast<int32_t>(at), static_cast<int32_t>(x)), mol / MOL_PER_QUANTUM);
 				// (the change of phase in the wall's cell, at the wall's temperature: only the gas crosses the face)
 				if (signed_q > 0) {
+					const Reaction &reaction = *group[stable[i]]; // (as the phase stable there)
+					const SpeciesId solid = condensed_of(reaction);
 					const int64_t q = std::min(signed_q, world_.snapshot_cell(gas).amount[x]);
 					if (q <= 0) {
 						continue;
@@ -2583,17 +2674,25 @@ void Simulation::deposit_on_walls() {
 					refused = transform(e.a, reaction, -q);
 					CHEM_ASSERT(refused == Refusal::None, refusal_text(refused));
 					deposited_.push_back(Deposited{ EdgeId{ static_cast<int32_t>(at) }, vapour, solid, true, n0 / n_gas, n_end / n_gas, pressure, kelvin[i], tg.temperature, q });
-				} else if (signed_q < 0) {
-					const int64_t q = std::min(-signed_q, world_.snapshot_cell(e.a).amount[xs]);
-					if (q <= 0) {
-						continue;
+				} else if (signed_q < 0 && gives_back[i] != 0) {
+					// given back from what the wall holds: the stable phase's first, then the others' in their order
+					int64_t left = -signed_q;
+					for (size_t turn = 0; turn < group.size() && left > 0; ++turn) {
+						const size_t p = turn == 0 ? stable[i] : (turn <= stable[i] ? turn - 1 : turn);
+						const Reaction &reaction = *group[p];
+						const SpeciesId solid = condensed_of(reaction);
+						const int64_t q = std::min(left, world_.snapshot_cell(e.a).amount[static_cast<size_t>(solid.index)]);
+						if (q <= 0) {
+							continue;
+						}
+						left -= q;
+						const SpeciesAmount as_gas[] = { SpeciesAmount{ vapour, Amount{ q } } };
+						Refusal refused = transform(e.a, reaction, q);
+						CHEM_ASSERT(refused == Refusal::None, refusal_text(refused));
+						refused = transfer(EdgeId{ static_cast<int32_t>(at) }, e.a, as_gas, enthalpy_carried(table, as_gas, kelvin[i]));
+						CHEM_ASSERT(refused == Refusal::None, refusal_text(refused));
+						deposited_.push_back(Deposited{ EdgeId{ static_cast<int32_t>(at) }, vapour, solid, false, n0 / n_gas, n_end / n_gas, pressure, kelvin[i], kelvin[i], q });
 					}
-					const SpeciesAmount as_gas[] = { SpeciesAmount{ vapour, Amount{ q } } };
-					Refusal refused = transform(e.a, reaction, q);
-					CHEM_ASSERT(refused == Refusal::None, refusal_text(refused));
-					refused = transfer(EdgeId{ static_cast<int32_t>(at) }, e.a, as_gas, enthalpy_carried(table, as_gas, kelvin[i]));
-					CHEM_ASSERT(refused == Refusal::None, refusal_text(refused));
-					deposited_.push_back(Deposited{ EdgeId{ static_cast<int32_t>(at) }, vapour, solid, false, n0 / n_gas, n_end / n_gas, pressure, kelvin[i], kelvin[i], q });
 				}
 			}
 		}
@@ -2689,9 +2788,10 @@ bool Simulation::project(CellId cell) {
 	}
 	const auto at_rest = [&] { rest_key_[c].keep(world_, cell); };
 	bool changed = false;
-	// (Stage 53) a cell of nothing but wall (a vessel's ring of glass) has no equilibrium to be at
+	// (Stage 53) a cell of nothing but wall (a vessel's ring of glass) has no equilibrium to be at; (Stage 441) nor one with
+	// a face to a gas: its condensate goes to and from its gas across the face (deposit_on_walls), never boiled in it
 	const bool any = present(cell).matter; // (Stage 168)
-	if (!any) {
+	if (!any || (static_cast<size_t>(cell.index) < faces_.size() ? faces_[static_cast<size_t>(cell.index)] != 0 : wall_face(cell))) {
 		at_rest();
 		return false;
 	}
@@ -3406,6 +3506,7 @@ bool Simulation::settle_cell(CellId cell) {
 	cost_begin();
 	begin_step();
 	process_ = Process::Settle;
+	mark_faces();
 	const bool moved = project(cell);
 	cost_lap(Cost::Equilibria);
 	return moved;
@@ -3456,6 +3557,7 @@ std::optional<World> build_settled(World::Builder builder, std::span<const React
 void Simulation::settle() {
 	const auto cells = static_cast<size_t>(world_.cell_count());
 	starved_.assign(cells, 0);
+	mark_faces();
 	if (!tree_built_ || tree_version_ != world_.topology_version()) {
 		build_tree();
 	}
@@ -3665,6 +3767,18 @@ Energy Simulation::exhaust(EdgeId edge, CellId from, std::span<const SpeciesAmou
 	const Refusal r = transfer(EdgeId{ e.exhaust }, e.a, {}, given);
 	CHEM_ASSERT(r == Refusal::None, refusal_text(r));
 	return left;
+}
+
+// (Stage 441) which cells face a gas they take a deposit from (a wall's ring: nothing boils in it, project()), as the
+// links stand: made again at every settling's start, before the closure's
+void Simulation::mark_faces() {
+	faces_.assign(static_cast<size_t>(world_.cell_count()), 0);
+	for (const int32_t at : world_.links(LinkKind::Wall)) {
+		const Edge &e = world_.edges()[static_cast<size_t>(at)];
+		if (static_cast<size_t>(e.a.index) < faces_.size()) {
+			faces_[static_cast<size_t>(e.a.index)] = 1;
+		}
+	}
 }
 
 void Simulation::settle_cells() {
@@ -4316,10 +4430,10 @@ void Simulation::guide_after() {
 		read(x.from);
 		read(x.to);
 	}
+	// (Stage 425) a wall's face reads the condensate on its wall; (Stage 441) of its gas, only the vapour's fraction (the
+	// gas's own measure, below): the gas's cell's condensed matter (a flask's solution under its air) none
 	for (const Deposited &x : deposited_) {
-		const Edge &e = world_.edges()[static_cast<size_t>(x.edge.index)];
-		read(e.a);
-		read(e.b);
+		read(world_.edges()[static_cast<size_t>(x.edge.index)].a);
 	}
 	for (size_t e = 0; e < edges.size() && (e + 1) * PROCESSES <= flows_.grams.size(); ++e) {
 		const auto a = static_cast<size_t>(edges[e].a.index), b = static_cast<size_t>(edges[e].b.index);
@@ -4433,7 +4547,11 @@ void Simulation::guide_after() {
 			const auto s = static_cast<size_t>(either[k]);
 			matter_changed = now[s] != g.amount[s];
 		}
-		if (t.defined && g.kelvin > 0.0 && matter_changed && tubed[c] == 0) {
+		// (Stage 441) a wall's ring with a face to a gas: what crosses its face is a vapour taken or given at its own
+		// temperature, its heat the change of phase's, which the hidden heat below measures; its temperature the
+		// network's, as a cell's that only conducts
+		const bool face = c < faces_.size() && faces_[c] != 0;
+		if (t.defined && g.kelvin > 0.0 && matter_changed && tubed[c] == 0 && !face) {
 			note(std::fabs(t.temperature - g.kelvin) / KELVIN, -1);
 		}
 		if (g.capacity > 0.0 && t.defined && g.kelvin > 0.0 && tubed[c] == 0) {
@@ -4706,6 +4824,7 @@ void Simulation::run_processes() {
 		{ Process::Column, Process::Column, &Simulation::stratify, Cost::Stratify },
 		{ Process::Column, Process::Column, &Simulation::tend_tubes, Cost::Tubes }, // (Stage 95)
 		{ Process::Column, Process::Column, &Simulation::cross_tubes, Cost::Ports }, // (Stage 110)
+		{ Process::Overflow, Process::Overflow, &Simulation::run_off, Cost::Overflow }, // (Stage 441: a wall's drops past its hold)
 		{ Process::Settle, Process::Settle, &Simulation::settle, Cost::Equilibria }, // (the closure's cost apart, within)
 		{ Process::Overflow, Process::Overflow, &Simulation::overflow, Cost::Overflow },
 		{ Process::Reaction, Process::Reaction, &Simulation::close_rates, Cost::React }, // (Stage 175)

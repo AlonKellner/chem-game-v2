@@ -23,6 +23,8 @@
 		"porosity": 0.40,
 		"formation_factor": 3.4
 	},
+	"dew_note": "(Stage 441, GAME_SPEC §11 Deposits; docs/TDD_441_CONDENSATION.md) what a face holds of a liquid condensed on it before its drops run: the drops cover a share 1 - coverage_per_degree theta of it (theta the liquid's angle with the glass in degrees: Beysens, C. R. Physique 7 (2006) 1082, eq. 24, 55 % for hemispheres), each a cap of that angle, and run when their base's radius passes slide_over_capillary of the liquid's capillary length sqrt(gamma / rho g) (Leonard and Vandewalle, arXiv 2602.17390, section III: 1 mm, their water's at 2.67 mm). contact_deg: a liquid's angle with glass as it comes (not cleaned) as its dew meets it, degrees: water's 27 (borosilicate slides as received, 27 +- 6 degrees: SPIE 8351, 83512N, 2012); a liquid not listed meets it at its own (liquids.json's contact_glass_deg; none: 0)",
+	"dew": {"coverage_per_degree": 0.005, "slide_over_capillary": 0.3745, "contact_deg": {"water": 27}},
 	"emittance_note": "A wall's total hemispherical emittance, by its species, at its temperature (Stage 53: each ring radiates to the room at its own). Lienhard and Lienhard, A Heat Transfer Textbook, 6th ed. v6.00 (2024), Table 10.1, p. 546: glass, smooth, 0.94 at 40 C; Pyrex 0.94 to 0.74 over 260 to 540 C (read as linear between its ends).",
 	"emittance": {
 		"glass": [

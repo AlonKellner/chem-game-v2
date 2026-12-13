@@ -403,7 +403,7 @@ Record<Item> make_item_record() {
 	f.push_back(knobs_field<Item>().since(269)); // (Stage 269, GAME_SPEC §13.19) its own knobs: an item with none saves as before
 	// not saved: made again as a lab loads, or worked out at each step (D6)
 	f.push_back(derived<Item>({ "walls_knobs" }, "its wall's knobs as its walls were last worked out at (Stage 271): worked out again at a loaded lab's first step"));
-	f.push_back(derived<Item>({ "contacts", "contact_read", "outside", "outside_read", "wall_amounts", "walls_were", "facing" },
+	f.push_back(derived<Item>({ "contacts", "contact_read", "outside", "outside_read", "wall_amounts", "walls_were", "facing", "room_faces" },
 		"a vessel's wall's contacts, found again from the world's edges at its first step (Stage 53, 71, 80)"));
 	f.push_back(derived<Item>({ "share", "share_energy", "share_for", "share_held_up" }, "a vortex's share as last worked out, and for what (a cache)"));
 	f.push_back(derived<Item>({ "gentle", "pour_left_m3" }, "a scripted pour's while: a command waits it out, so no save is made in it"));
@@ -820,6 +820,8 @@ Record<SavedLab> make_saved_record() {
 			nums<L>("bubbling", &L::bubbling, "bubbling")
 				.when([](const L &l) { return std::any_of(l.bubbling.begin(), l.bubbling.end(), [](double b) { return b != 0.0; }); })
 				.since(202),
+			// (Stage 441) the sealed vessels sized as they stand (Simulation::sized_tops): written where any is
+			plain<L>("sized", &L::sized, "sized", schema::ARRAY).when([](const L &l) { return !l.sized.empty(); }).since(441),
 			custom<L>(
 				"carried", { "carried" }, schema::ARRAY, [](const L &l) { return !l.carried.empty(); },
 				[](const L &l, const Ctx &) {

@@ -3617,3 +3617,36 @@ iodine in air, at natural convection, ±30 %.
 **Bare glass (design).** It takes the first molecule: no barrier to nucleating on glass (iodine deposits on glass at a
 small supersaturation; no measured barrier read). A deposit's resistance to the wall's heat is left out (iodine's
 0.45 W/(m K) through a tenth of a millimetre is some 0.2 % of a glass wall's). `data/simplifications.json`.
+
+## Every vapour condenses on a cold wall (Stage 441)
+
+Dew and frost on glass, held there up to a hold and then run (GAME_SPEC §11 "Deposits";
+`docs/TDD_441_CONDENSATION.md`). Read 2026-12-12. The face's coefficient is Stage 425's analogy, unchanged; a ring
+takes each vapour as the condensed species stable at its temperature, the one whose saturation is the lower.
+
+**Ice's vapour pressure (measured, as the tables give it).** No new number: ice's and steam's formation enthalpies,
+entropies and heat capacities, already in `species.json`, give ice's saturation over steam. Murphy and Koop, *Q. J. R.
+Meteorol. Soc.* 131 (2005) 1539, eq. 7 (`ln p = 9.550426 − 5723.265/T + 3.53068 ln T − 0.00728332 T`, Pa, from 110 K):
+611.657 Pa at 273.16 K, 259.892 at 263.15, 103.252 at 253.15, 38.0122 at 243.15; the tables give 612.033, 260.167,
+103.380 and 38.045, within 0.12 % (`test_measured.cpp`, "measured: ice's vapour pressure"). Under 0 °C it lies under
+supercooled water's: frost, not dew, on a wall there. `ice_sublimation` (`reactions.json`) has no rate law: it runs
+only at a wall's face (in a vessel, ice and water go by freezing and evaporating). Confidence: high.
+
+**What a face holds before its drops run (measured, two papers; design between them).** `walls.json` `dew`:
+
+- *Coverage.* Beysens, *C. R. Physique* 7 (2006) 1082, eq. 24: breath figures cover `ε ≈ 1 − θ/180°` of a surface
+  for a contact angle `θ`, 55 % for hemispheres (θ 90°), so `coverage_per_degree` 0.005 (his 55 % at 90° gives
+  0.0050; the linear form is his). Water at 27° covers 86.5 %.
+- *Each drop a cap of its angle*, `depth = r_base (2 − 3 cos θ + cos³ θ) / (3 sin³ θ)` (a spherical cap's volume over
+  its base), and *drops slide at a base radius* of 0.3745 of the liquid's capillary length `sqrt(γ / ρ g)`:
+  Leonard and Vandewalle, arXiv 2602.17390, §III: dew on a vertical glass slide slides at 1 mm, their water's
+  capillary length 2.67 mm. The hold: `ε r_slide depth(θ)`, 108 g/m² for water at 27° at 20 °C (its mean drop 1.02
+  mm across, `test_condensation_lab.cpp`, "measured: the hold of a liquid's dew on glass"). A liquid that wets
+  glass wholly (θ 0) holds none: it runs as a film.
+- *Water's angle with glass as it comes*: 27 ± 6° (borosilicate slides as received, not cleaned: SPIE 8351, 83512N,
+  2012). `contact_deg`; a liquid not listed meets glass at its own (`liquids.json`).
+
+Confidence: the hold ±40 % (the coverage's linear form and the sliding radius are each a fit to one surface's
+drops). Design: one hold a ring, its drops all of a mean size (no size distribution); the drops past it run down
+the side the condensate is on (the face whose gas holds the most of its vapour), into the vessel or what it stands
+in, or to the bench's puddle.
