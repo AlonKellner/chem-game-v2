@@ -1,5 +1,18 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-13, Stage 449; the waiting marks' frames, read by their rate)
+
+- `docs/TDD_449_WAITING_FRAMES.md` (the 8 ms frame). Findings only: the game is as it was.
+  - **A frame's median misreads a heavy mark on this Mac.** Its frames alternate long and short, two in 16.7 to 17 ms,
+    so the median and the share over 8.33 ms read the long half. By their mean, four of the census's ten waiting marks
+    run at 120 frames a second or more, three within 10 % of it (dumas, ksp, ammine at 109), three short of it:
+    siphon (72), fizz (86), capillary (87).
+  - **Ammine's waiting** has nothing to spare: its beaker's solid dissolves, its vortex deepens and its bath's ice
+    melts. A content grain of a 16th, held tags, rounded temperatures and a scene sent every third frame left its frames
+    as they were.
+  - **Siphon's levels drawn to a quarter of a pixel** would take it from 73 to 87 frames a second (governed): a change
+    of the picture, put to the user, not built.
+
 ## 0.451.1 (2026-12-13, Stage 438; a sealed group settles in its eight rounds)
 
 - `docs/TDD_438_SEALED_GROUP_PACE.md` (GAME_SPEC §6 "Cells sealed together", T1; the pace, R-CORE-1).
