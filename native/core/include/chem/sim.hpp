@@ -600,7 +600,9 @@ private:
 	bool project(CellId cell);
 	bool solve_together(CellId cell); // (Stage 63) the solution's fast equilibria at once, an accelerator for project()
 	bool fill(CellId cell, CellId up, EdgeId edge, bool may_draw = true);
-	bool equalize(CellId cell, CellId up, EdgeId edge);
+	// (Stage 438) `wanted`: the quanta to run, signed (> 0: out of `cell`), where more than the share that equalises the
+	// two runs (at most all the giver's gas; 0: that share); `moved`: the quanta it ran, signed
+	bool equalize(CellId cell, CellId up, EdgeId edge, double wanted = 0.0, int64_t *moved = nullptr);
 	// (Stage 302, GAME_SPEC §6, H10 off) a gas `moved` leaving `from` along `edge`, carrying `carried` at `kelvin`: where the
 	// edge has an exhaust (Edge::exhaust) and `from` is its a, the heat it carries over its exhaust's colder cell's
 	// temperature conducted there first, along the exhaust; what it then carries

@@ -18,60 +18,60 @@
 			}
 		},
 		"alum": {
-			"all_steps": 26941,
+			"all_steps": 26955,
 			"most_steps": 2397,
 			"samples": 330,
-			"worst": 2.2,
+			"worst": 2.6,
 			"x100": {
-				"all_steps": 14901,
+				"all_steps": 14890,
 				"most_steps": 2397,
 				"samples": 330,
-				"worst": 2.2
+				"worst": 2.6
 			},
 			"parts": [
 				{
-					"all_steps": 11544,
+					"all_steps": 11364,
 					"most_steps": 2397,
-					"samples": 93,
-					"x100": {
-						"all_steps": 7649,
-						"most_steps": 2397,
-						"samples": 93
-					},
-					"points": "8eeff0b302e05b4617ce9421384dab2da4d0"
-				},
-				{
-					"all_steps": 4576,
-					"most_steps": 327,
-					"samples": 71,
-					"x100": {
-						"all_steps": 2193,
-						"most_steps": 324,
-						"samples": 71
-					},
-					"points": "8eeff0b302e05b4617ce9421384dab2da4d0"
-				},
-				{
-					"all_steps": 4440,
-					"most_steps": 60,
-					"samples": 74,
-					"x100": {
-						"all_steps": 2449,
-						"most_steps": 39,
-						"samples": 74
-					},
-					"points": "8eeff0b302e05b4617ce9421384dab2da4d0"
-				},
-				{
-					"all_steps": 6403,
-					"most_steps": 401,
 					"samples": 90,
 					"x100": {
-						"all_steps": 2705,
-						"most_steps": 448,
+						"all_steps": 7619,
+						"most_steps": 2397,
 						"samples": 90
 					},
-					"points": "8eeff0b302e05b4617ce9421384dab2da4d0"
+					"points": "dbe72b58d6fc156801077155644f2c6eee59"
+				},
+				{
+					"all_steps": 3693,
+					"most_steps": 214,
+					"samples": 57,
+					"x100": {
+						"all_steps": 1397,
+						"most_steps": 205,
+						"samples": 57
+					},
+					"points": "dbe72b58d6fc156801077155644f2c6eee59"
+				},
+				{
+					"all_steps": 4620,
+					"most_steps": 60,
+					"samples": 77,
+					"x100": {
+						"all_steps": 2782,
+						"most_steps": 39,
+						"samples": 77
+					},
+					"points": "dbe72b58d6fc156801077155644f2c6eee59"
+				},
+				{
+					"all_steps": 7243,
+					"most_steps": 401,
+					"samples": 104,
+					"x100": {
+						"all_steps": 3059,
+						"most_steps": 448,
+						"samples": 104
+					},
+					"points": "dbe72b58d6fc156801077155644f2c6eee59"
 				}
 			]
 		},
