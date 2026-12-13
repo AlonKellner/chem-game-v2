@@ -891,7 +891,11 @@ make pass-ab BASE=<commit> WHOLE=1    # BASE built whole as its commit has it (S
   holds the reading to the lines the host and `tools/play.gd` print.
 - The digests are not kept in the repository: both sides are made on one machine, so a machine's own sine and a
   scene composed otherwise are on both sides alike. Nothing here says the GPU's picture stands: that is O4's
-  (`make screenshots`), after any change of the source or of the Godot host.
+  (`make screenshots`), after any change of the source or of the Godot host. (Stage 442) Its shots wait for the pass
+  to settle (`ChemLab.optics_settled`), and O4 is held to a record of the pixels that stand off
+  (`bench/o4/screenshots.json`, `tools/o4_record.py`): a run fails only where a shot has more pixels off than its
+  record. A shot's count varies from run to run; a run's counts go into the record with `O4_WRITE=1`, which keeps each
+  shot's most. Look at the shot's `_optics_alone.png` first.
 - Bits that moved are not a failure by themselves: `PICTURE=1` prints, mark by mark, how many pixels are not the
   same bits, how many are over the threshold and the worst, and passes when none is over. A change beyond that is a
   change of the picture: the evidence goes to the user.

@@ -3389,7 +3389,9 @@ void Simulation::equilibrate() {
 std::vector<double> Simulation::speciation(const CellState &state, const CellMeta &meta) const {
 	const bool pressed = meta.pressed && meta.layer && (meta.over != 0.0 || meta.cushion > 0.0);
 	if (solving_ && world_.thermal() && !meta.sealed && !pressed && !meta.reservoir) {
-		Equilibrium answer = solver_.open(world_.species(), state, meta.room);
+		// (Stage 428) a layer at its head: its pressure and each condensed species' potential with it
+		const double head = meta.layer ? meta.head : 0.0;
+		Equilibrium answer = head != 0.0 ? solver_.open(world_.species(), state, meta.room + head, nullptr, head) : solver_.open(world_.species(), state, meta.room);
 		if (answer.converged) {
 			return std::move(answer.quanta);
 		}
@@ -3407,7 +3409,11 @@ bool Simulation::settle_cell(CellId cell) {
 		return false;
 	}
 	cost_begin();
+	const double head = world_.meta(cell).head;
 	begin_step();
+	if (world_.meta(cell).head != head) { // (Stage 428) the cell as it stands: its head as given, not its column weighed again
+		world_.set_head(cell, head);
+	}
 	process_ = Process::Settle;
 	const bool moved = project(cell);
 	cost_lap(Cost::Equilibria);
@@ -3976,6 +3982,7 @@ void Simulation::begin_step() {
 	in_step_ = false;
 	halved_at_step_ = closure_halved_; // (Stage 132: the step's budget of halvings)
 	grow_columns(); // (Stage 47: before anything is sized by the cells)
+	weigh_heads(); // (Stage 428: each layer's head, from its column as it stands)
 	if (world_.thermal()) {
 		world_.weigh_columns(); // (Stage 426: gravity's edge to each column's cells)
 	}
@@ -4709,6 +4716,7 @@ void Simulation::run_processes() {
 		{ Process::Column, Process::Column, &Simulation::stratify, Cost::Stratify },
 		{ Process::Column, Process::Column, &Simulation::tend_tubes, Cost::Tubes }, // (Stage 95)
 		{ Process::Column, Process::Column, &Simulation::cross_tubes, Cost::Ports }, // (Stage 110)
+		{ Process::Settle, Process::Settle, &Simulation::weigh_heads, Cost::Equilibria }, // (Stage 428: the heads the settling stands at)
 		{ Process::Settle, Process::Settle, &Simulation::settle, Cost::Equilibria }, // (the closure's cost apart, within)
 		{ Process::Overflow, Process::Overflow, &Simulation::overflow, Cost::Overflow },
 		{ Process::Reaction, Process::Reaction, &Simulation::close_rates, Cost::React }, // (Stage 175)
