@@ -97,7 +97,10 @@ a stage, nearly all of it bookkeeping. The files two stages both change now merg
   its readings' resolutions of the kept one, else left out for the user) and commits them; in a worktree, `make
   remake` does, and the gate fails while the mark stands. Shares are not measured on a merge: `shares_drift` holds
   them. (Stage 416) An experiment whose record moved past its shares is named in `bench/verify/shares_pending.txt`
-  (the train and `make remake` name those they made again), and `shares_drift` holds it to D34 alone.
+  (the train and `make remake` name those they made again), and `shares_drift` holds it to D34 alone. (Stage 456)
+  The list merges by experiment (`tools/merge_lines.py`, the driver `pending`): an id either side took out stays out,
+  one either side added or marked again is kept. git's union, before, brought back an id a train had taken out where
+  a branch added another beside it, and its shares were measured again after the next land.
 - (Stage 416) **Shares are measured on main, after the land.** A behaviour stage makes its records with `make records`
   (`APPROVED=1` as `verify-record`'s): the golden records, pace's parts, the times (the Mac's, `LOCAL=only`), then
   `make shares-pending` (each experiment whose golden record moved past its shares named in the list) and `make
@@ -613,6 +616,7 @@ them. Fix those and push: the next gate runs every shard.
   - **A stage's number** is claimed with `make claim TOPIC='...'` (`N=`: one asked), never by a message. A number is
     free where no claim, branch (local or origin's) or worktree `stage-N`, "Stage N" in main's history, or
     `docs/TDD_N_*` holds it. `make claims` lists the last 14 days' claims.
+    (Stage 453) In a `stage-N` worktree, `make claim` claims N: its own branch and worktree do not hold it against it.
   - **Each land is news.** The train writes it down at the land, and every make in a worktree prints the lands since
     that worktree's last make (`!! news: ...`), with what to do after merging main: `make budgets` after a shader
     change, main's record files whole where they conflict, merge main soon after a tools change. `make news` lists

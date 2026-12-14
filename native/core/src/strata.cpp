@@ -853,10 +853,31 @@ double bernoulli_slope(double x) {
 	return (m - x * e) / (m * m);
 }
 
+// (Stage 452) each of a column's cells' mean head under its top's liquid surface (Pa): the weight over its mean depth in the
+// column's field, each cell's density `rho` (nought: none), by its thickness and the field at its middle (Stage 428's
+// for a cylinder in a linear field)
+std::vector<double> mean_heads(const CellMeta &top, const Levels &at, const std::vector<double> &rho) {
+	std::vector<double> out(rho.size(), 0.0);
+	double over = 0.0;
+	for (size_t i = 0; i < rho.size(); ++i) {
+		if (!(rho[i] > 0.0)) {
+			continue;
+		}
+		const double own = rho[i] * field_at(top, at.top[0] - at.middle[i]) * at.thick(i);
+		out[i] = over + 0.5 * own;
+		over += own;
+	}
+	return out;
+}
+
 // (Stage 444, GAME_SPEC §6 "What is dissolved in a field") the drift down a column's gap, a species each: (M - v rho) `weight`,
 // its buoyant weight down the gap over RT (`weight` a dz / RT; nought with M9 off), v the two layers' mean partial molar
-// volume, rho the liquid's over the gap; less the rise of its ln gamma down it, where both layers hold it
-void drift_down(const SpeciesTable &table, const CellState &u, const CellState &l, const DriftTerms &tu, const DriftTerms &tl, double rho, double weight, std::vector<double> &drift) {
+// volume, rho the liquid's over the gap; less the rise of its ln gamma down it, where both layers hold it. (Stage 452)
+// And less P (v_lower - v_upper) / RT (`over` the two layers' mean head over RT, mol/m3; nought with M9 off): its
+// potential's head, v P, differs down the gap by v dP (the buoyancy's) and by P dv, its partial molar volume's change
+// with the strength (Stage 427), as the column's weight has it (what moving it down lifts or lowers over it)
+void drift_down(const SpeciesTable &table, const CellState &u, const CellState &l, const DriftTerms &tu, const DriftTerms &tl, double rho, double weight, double over,
+		std::vector<double> &drift) {
 	drift.assign(u.amount.size(), 0.0);
 	for (size_t s = 0; s < drift.size(); ++s) {
 		const SpeciesDef &def = table.species(SpeciesId{ static_cast<int32_t>(s) });
@@ -864,7 +885,7 @@ void drift_down(const SpeciesTable &table, const CellState &u, const CellState &
 			continue;
 		}
 		const double partial = 0.5 * (tu.partial[s] + tl.partial[s]);
-		drift[s] = weight != 0.0 ? (static_cast<double>(table.molar_mass_ug(SpeciesId{ static_cast<int32_t>(s) })) * 1e-9 - partial * rho) * weight : 0.0;
+		drift[s] = weight != 0.0 ? (static_cast<double>(table.molar_mass_ug(SpeciesId{ static_cast<int32_t>(s) })) * 1e-9 - partial * rho) * weight - over * (tl.partial[s] - tu.partial[s]) : 0.0;
 		if (def.phase == Phase::Aqueous && u.amount[s] > 0 && l.amount[s] > 0) {
 			drift[s] -= tl.ln_gamma[s] - tu.ln_gamma[s];
 		}
@@ -882,6 +903,75 @@ void activity_drift(const SpeciesTable &table, const CellState &a, double ka, do
 		if (a.amount[s] > 0 && b.amount[s] > 0) {
 			drift[s] = ta.ln_gamma[s] - tb.ln_gamma[s];
 		}
+	}
+}
+
+// (Stage 452) A gap's moves made neutral: each direction (`down_moves` from `upper`, `up_moves` from `lower`) by a
+// carrier that moves both ways, then trimmed to its neutral part (Stage 444's `diffusion_moves`' tail, the column's
+// implicit solve's too)
+void neutral_moves(const SpeciesTable &table, const CellState &upper, const CellState &lower, std::vector<SpeciesAmount> &down_moves, std::vector<SpeciesAmount> &up_moves) {
+	const size_t species_n = static_cast<size_t>(table.species_count());
+	// each direction made neutral by a carrier that moves both ways: the charged species of the sign each lacks that
+	// both layers hold the most of, as much of the charge as it can carry; (Stage 351) what it cannot (a quantum or
+	// two of a charge its own does not divide: sulfate's 2 under an odd charge), by the next that both hold the most of.
+	// Before, an odd charge passed the most-held over whole, to a trace ion (hydrogen sulfate) that then moved far past
+	// its own gradient: the world's entropy fell (T2, the layers bench at the screen's pace).
+	const auto carry = [&](std::vector<SpeciesAmount> &moves, const CellState &from) {
+		int64_t q = 0;
+		for (const SpeciesAmount &m : moves) {
+			q += table.species(m.species).charge * m.amount.quanta;
+		}
+		std::vector<char> used(species_n, 0);
+		while (q != 0) {
+			size_t best = species_n;
+			int64_t most = 0;
+			for (size_t s = 0; s < species_n; ++s) {
+				const SpeciesDef &def = table.species(SpeciesId{ static_cast<int32_t>(s) });
+				if (used[s] || def.phase != Phase::Aqueous || def.charge * q >= 0 || (q < 0 ? -q : q) < (def.charge < 0 ? -def.charge : def.charge)) {
+					continue;
+				}
+				int64_t held = std::min(upper.amount[s], lower.amount[s]);
+				for (const SpeciesAmount &m : moves) {
+					if (static_cast<size_t>(m.species.index) == s) {
+						held = std::min(held, from.amount[s] - m.amount.quanta);
+					}
+				}
+				if (held > most) {
+					most = held;
+					best = s;
+				}
+			}
+			if (best == species_n) {
+				return; // what is left is trimmed as it moves
+			}
+			used[best] = 1;
+			const int64_t z = table.species(SpeciesId{ static_cast<int32_t>(best) }).charge;
+			const int64_t k = std::min(q / -z, most);
+			if (k <= 0) {
+				continue;
+			}
+			q += z * k;
+			bool found = false;
+			for (SpeciesAmount &m : moves) {
+				if (static_cast<size_t>(m.species.index) == best) {
+					m.amount.quanta += k;
+					found = true;
+					break;
+				}
+			}
+			if (!found) {
+				moves.push_back(SpeciesAmount{ SpeciesId{ static_cast<int32_t>(best) }, Amount{ k } });
+			}
+		}
+	};
+	carry(down_moves, upper);
+	carry(up_moves, lower);
+	// (Stage 88) what moves is what is neutral of them (a transfer moves ions only as neutral matter): trimmed here,
+	// so that the energy carried is what moves' own. Trimmed as it moved, the energy of all of it went with the
+	// part of it, and where nothing of it was neutral, alone: heat between two layers, whichever was the warmer (T1)
+	for (std::vector<SpeciesAmount> *moves : { &down_moves, &up_moves }) {
+		neutral_part(table, *moves);
+		std::erase_if(*moves, [](const SpeciesAmount &m) { return m.amount.quanta == 0; });
 	}
 }
 
@@ -1012,68 +1102,275 @@ void diffusion_moves(const SpeciesTable &table, const CellState &upper, const Ce
 			(signed_q > 0 ? down_moves : up_moves).push_back(SpeciesAmount{ SpeciesId{ static_cast<int32_t>(s) }, Amount{ q } });
 		}
 	}
-	// each direction made neutral by a carrier that moves both ways: the charged species of the sign each lacks that
-	// both layers hold the most of, as much of the charge as it can carry; (Stage 351) what it cannot (a quantum or
-	// two of a charge its own does not divide: sulfate's 2 under an odd charge), by the next that both hold the most of.
-	// Before, an odd charge passed the most-held over whole, to a trace ion (hydrogen sulfate) that then moved far past
-	// its own gradient: the world's entropy fell (T2, the layers bench at the screen's pace).
-	const auto carry = [&](std::vector<SpeciesAmount> &moves, const CellState &from) {
-		int64_t q = 0;
-		for (const SpeciesAmount &m : moves) {
-			q += table.species(m.species).charge * m.amount.quanta;
+	neutral_moves(table, upper, lower, down_moves, up_moves);
+}
+
+// (Stage 452, GAME_SPEC §6 "What is dissolved in a field") A tridiagonal system by Thomas's algorithm: row i is
+// lo[i] x[i-1] + mid[i] x[i] + hi[i] x[i+1] = rhs[i]. False where a pivot is none (never for a column's M-matrix).
+bool thomas(const std::vector<double> &lo, std::vector<double> mid, const std::vector<double> &hi, std::vector<double> rhs, std::vector<double> &x) {
+	const size_t n = mid.size();
+	x.assign(n, 0.0);
+	for (size_t i = 1; i < n; ++i) {
+		if (!(mid[i - 1] != 0.0)) {
+			return false;
 		}
-		std::vector<char> used(species_n, 0);
-		while (q != 0) {
-			size_t best = species_n;
-			int64_t most = 0;
-			for (size_t s = 0; s < species_n; ++s) {
-				const SpeciesDef &def = table.species(SpeciesId{ static_cast<int32_t>(s) });
-				if (used[s] || def.phase != Phase::Aqueous || def.charge * q >= 0 || (q < 0 ? -q : q) < (def.charge < 0 ? -def.charge : def.charge)) {
-					continue;
-				}
-				int64_t held = std::min(upper.amount[s], lower.amount[s]);
-				for (const SpeciesAmount &m : moves) {
-					if (static_cast<size_t>(m.species.index) == s) {
-						held = std::min(held, from.amount[s] - m.amount.quanta);
-					}
-				}
-				if (held > most) {
-					most = held;
-					best = s;
-				}
+		const double w = lo[i] / mid[i - 1];
+		mid[i] -= w * hi[i - 1];
+		rhs[i] -= w * rhs[i - 1];
+	}
+	if (n == 0) {
+		return true;
+	}
+	if (!(mid[n - 1] != 0.0)) {
+		return false;
+	}
+	x[n - 1] = rhs[n - 1] / mid[n - 1];
+	for (size_t i = n - 1; i-- > 0;) {
+		x[i] = (rhs[i] - hi[i] * x[i + 1]) / mid[i];
+	}
+	return true;
+}
+
+// (Stage 452) One species through a column's gaps in one backward Euler step: what goes down gap i is a[i] N_i -
+// b[i] N_{i+1} a second (mol/s), N its amounts at the step's end; `start` its amounts as the step begins (mol, a cell
+// each). `down` what each gap moves down in dt. Each cell's N - N0 = dt (J_{i-1} - J_i): its columns sum to one, an
+// M-matrix (a, b no less than nought): nothing under nought, and its fixed point every J nought.
+bool linear_step(const std::vector<double> &a, const std::vector<double> &b, const std::vector<double> &start, double dt, std::vector<double> &down) {
+	const size_t n = start.size();
+	down.assign(n > 0 ? n - 1 : 0, 0.0);
+	if (n < 2) {
+		return true;
+	}
+	std::vector<double> lo(n, 0.0), mid(n, 1.0), hi(n, 0.0), end;
+	for (size_t i = 0; i + 1 < n; ++i) {
+		mid[i] += dt * a[i];
+		hi[i] = -dt * b[i];
+		lo[i + 1] = -dt * a[i];
+		mid[i + 1] += dt * b[i];
+	}
+	if (!thomas(lo, mid, hi, start, end)) {
+		return false;
+	}
+	for (size_t i = 0; i + 1 < n; ++i) {
+		down[i] = dt * (a[i] * end[i] - b[i] * end[i + 1]);
+	}
+	return true;
+}
+
+// (Stage 452) A small dense system m x = r by Gauss's elimination with partial pivoting: m k x k, r k x c (row-major),
+// r its solution. False where it is singular.
+bool dense_solve(std::vector<double> &m, std::vector<double> &r, size_t k, size_t c) {
+	for (size_t col = 0; col < k; ++col) {
+		size_t pivot = col;
+		for (size_t row = col + 1; row < k; ++row) {
+			if (std::fabs(m[row * k + col]) > std::fabs(m[pivot * k + col])) {
+				pivot = row;
 			}
-			if (best == species_n) {
-				return; // what is left is trimmed as it moves
+		}
+		if (!(m[pivot * k + col] != 0.0)) {
+			return false;
+		}
+		if (pivot != col) {
+			for (size_t j = 0; j < k; ++j) {
+				std::swap(m[pivot * k + j], m[col * k + j]);
 			}
-			used[best] = 1;
-			const int64_t z = table.species(SpeciesId{ static_cast<int32_t>(best) }).charge;
-			const int64_t k = std::min(q / -z, most);
-			if (k <= 0) {
+			for (size_t j = 0; j < c; ++j) {
+				std::swap(r[pivot * c + j], r[col * c + j]);
+			}
+		}
+		for (size_t row = col + 1; row < k; ++row) {
+			const double w = m[row * k + col] / m[col * k + col];
+			if (w == 0.0) {
 				continue;
 			}
-			q += z * k;
-			bool found = false;
-			for (SpeciesAmount &m : moves) {
-				if (static_cast<size_t>(m.species.index) == best) {
-					m.amount.quanta += k;
-					found = true;
-					break;
-				}
+			for (size_t j = col; j < k; ++j) {
+				m[row * k + j] -= w * m[col * k + j];
 			}
-			if (!found) {
-				moves.push_back(SpeciesAmount{ SpeciesId{ static_cast<int32_t>(best) }, Amount{ k } });
+			for (size_t j = 0; j < c; ++j) {
+				r[row * c + j] -= w * r[col * c + j];
 			}
 		}
-	};
-	carry(down_moves, upper);
-	carry(up_moves, lower);
-	// (Stage 88) what moves is what is neutral of them (a transfer moves ions only as neutral matter): trimmed here,
-	// so that the energy carried is what moves' own. Trimmed as it moved, the energy of all of it went with the
-	// part of it, and where nothing of it was neutral, alone: heat between two layers, whichever was the warmer (T1)
-	for (std::vector<SpeciesAmount> *moves : { &down_moves, &up_moves }) {
-		neutral_part(table, *moves);
-		std::erase_if(*moves, [](const SpeciesAmount &m) { return m.amount.quanta == 0; });
 	}
+	for (size_t col = k; col-- > 0;) {
+		for (size_t j = 0; j < c; ++j) {
+			double v = r[col * c + j];
+			for (size_t q = col + 1; q < k; ++q) {
+				v -= m[col * k + q] * r[q * c + j];
+			}
+			r[col * c + j] = v / m[col * k + col];
+		}
+	}
+	return true;
+}
+
+// (Stage 452) An ion of a column, for its implicit step: its charge, each gap's D A / dz (nought where it crosses none)
+// and drift (Stage 444's), its amounts as the step begins (mol), and an amount to measure it by (its mean a cell)
+struct IonLaw {
+	double z = 0.0, ref = 0.0;
+	std::vector<double> g, phi, start;
+};
+
+// (Stage 452, GAME_SPEC §6 "What is dissolved in a field") A column's ions in one backward Euler step together with each
+// gap's no-current field: unknowns each cell's amounts and each gap's field (F (phi_lower - phi_upper) / RT), equations
+// each ion's step in each cell and each gap's sum z J nought; block-tridiagonal, by Newton's (12 rounds at most, from
+// `field` as given: the start's) and block Thomas's algorithm. `volume` each cell's solution (m3), `ohm` each gap's
+// sum z^2 G c at the start (its current's scale; nought: a gap no ion crosses, its field nought). `field` the gaps'
+// fields found; `down` each ion's moves down each gap in dt (mol). False where it did not converge.
+bool ions_step(const std::vector<IonLaw> &ions, const std::vector<double> &volume, const std::vector<double> &ohm, double dt, std::vector<double> &field,
+		std::vector<std::vector<double>> &down) {
+	const size_t n = volume.size(), m = ions.size(), k = m + 1;
+	if (n < 2 || m == 0 || field.size() + 1 != n) {
+		return false;
+	}
+	field.push_back(0.0); // (the last cell's: no gap under it, its row's unknown held at nought)
+	std::vector<double> amount(m * n);
+	for (size_t q = 0; q < m; ++q) {
+		for (size_t i = 0; i < n; ++i) {
+			amount[q * n + i] = ions[q].start[i];
+		}
+	}
+	const auto conc = [&](size_t q, size_t i) { return volume[i] > 0.0 ? amount[q * n + i] / volume[i] : 0.0; };
+	// an ion's flux down gap i, and its slopes in the amounts over and under it and in the gap's field
+	struct Flux {
+		double j = 0.0, over = 0.0, under = 0.0, by_field = 0.0;
+	};
+	const auto flux = [&](size_t q, size_t i) {
+		Flux f;
+		const double g = ions[q].g[i];
+		if (!(g > 0.0)) {
+			return f;
+		}
+		const double x = ions[q].phi[i] - ions[q].z * field[i], cu = conc(q, i), cl = conc(q, i + 1);
+		const double bu = bernoulli(-x), bl = bernoulli(x);
+		f.j = g * (bu * cu - bl * cl);
+		f.over = g * bu / volume[i];
+		f.under = -g * bl / volume[i + 1];
+		f.by_field = ions[q].z * g * (bernoulli_slope(-x) * cu + bernoulli_slope(x) * cl);
+		return f;
+	};
+	std::vector<double> lower(n * k * k), mid(n * k * k), upper(n * k * k), rhs(n * k), sideways(n * k * k), carried(n * k), delta(n * k);
+	std::vector<Flux> fl(m * n);
+	bool done = false;
+	for (int round = 0; round < 12 && !done; ++round) {
+		std::fill(lower.begin(), lower.end(), 0.0);
+		std::fill(mid.begin(), mid.end(), 0.0);
+		std::fill(upper.begin(), upper.end(), 0.0);
+		for (size_t q = 0; q < m; ++q) {
+			for (size_t i = 0; i + 1 < n; ++i) {
+				fl[q * n + i] = flux(q, i);
+			}
+		}
+		for (size_t i = 0; i < n; ++i) {
+			double *lo = &lower[i * k * k], *mi = &mid[i * k * k], *up = &upper[i * k * k];
+			for (size_t q = 0; q < m; ++q) {
+				const double ref = ions[q].ref;
+				double f = amount[q * n + i] - ions[q].start[i];
+				mi[q * k + q] = 1.0;
+				if (i > 0) {
+					const Flux &a = fl[q * n + i - 1];
+					f -= dt * a.j;
+					lo[q * k + q] = -dt * a.over;
+					mi[q * k + q] -= dt * a.under;
+					lo[q * k + m] = -dt * a.by_field / ref;
+				}
+				if (i + 1 < n) {
+					const Flux &b = fl[q * n + i];
+					f += dt * b.j;
+					mi[q * k + q] += dt * b.over;
+					up[q * k + q] = dt * b.under;
+					mi[q * k + m] = dt * b.by_field / ref;
+				}
+				rhs[i * k + q] = -f / ref;
+			}
+			if (i + 1 < n && ohm[i] > 0.0) {
+				double current = 0.0, slope = 0.0;
+				for (size_t q = 0; q < m; ++q) {
+					const Flux &b = fl[q * n + i];
+					current += ions[q].z * b.j;
+					slope += ions[q].z * b.by_field;
+					mi[m * k + q] = ions[q].z * b.over * ions[q].ref / ohm[i];
+					up[m * k + q] = ions[q].z * b.under * ions[q].ref / ohm[i];
+				}
+				mi[m * k + m] = slope / ohm[i];
+				rhs[i * k + m] = -current / ohm[i];
+			} else {
+				mi[m * k + m] = 1.0;
+				rhs[i * k + m] = -field[i];
+			}
+		}
+		// block Thomas: forward, each block's sideways (its inverse times the block over it) and its carried right side
+		std::vector<double> block(k * k), sides(k * (k + 1));
+		for (size_t i = 0; i < n; ++i) {
+			std::copy(mid.begin() + static_cast<std::ptrdiff_t>(i * k * k), mid.begin() + static_cast<std::ptrdiff_t>((i + 1) * k * k), block.begin());
+			for (size_t r = 0; r < k; ++r) {
+				for (size_t c = 0; c < k; ++c) {
+					sides[r * (k + 1) + c] = i + 1 < n ? upper[i * k * k + r * k + c] : 0.0;
+				}
+				sides[r * (k + 1) + k] = rhs[i * k + r];
+			}
+			if (i > 0) {
+				const double *lo = &lower[i * k * k], *x = &sideways[(i - 1) * k * k], *w = &carried[(i - 1) * k];
+				for (size_t r = 0; r < k; ++r) {
+					for (size_t t = 0; t < k; ++t) {
+						const double l = lo[r * k + t];
+						if (l == 0.0) {
+							continue;
+						}
+						for (size_t c = 0; c < k; ++c) {
+							block[r * k + c] -= l * x[t * k + c];
+						}
+						sides[r * (k + 1) + k] -= l * w[t];
+					}
+				}
+			}
+			if (!dense_solve(block, sides, k, k + 1)) {
+				field.pop_back();
+				return false;
+			}
+			for (size_t r = 0; r < k; ++r) {
+				for (size_t c = 0; c < k; ++c) {
+					sideways[i * k * k + r * k + c] = sides[r * (k + 1) + c];
+				}
+				carried[i * k + r] = sides[r * (k + 1) + k];
+			}
+		}
+		for (size_t i = n; i-- > 0;) {
+			for (size_t r = 0; r < k; ++r) {
+				double v = carried[i * k + r];
+				if (i + 1 < n) {
+					for (size_t c = 0; c < k; ++c) {
+						v -= sideways[i * k * k + r * k + c] * delta[(i + 1) * k + c];
+					}
+				}
+				delta[i * k + r] = v;
+			}
+		}
+		double most = 0.0;
+		for (size_t i = 0; i < n; ++i) {
+			for (size_t q = 0; q < m; ++q) {
+				amount[q * n + i] += delta[i * k + q] * ions[q].ref;
+				most = std::max(most, std::fabs(delta[i * k + q]));
+			}
+			field[i] += delta[i * k + m];
+			most = std::max(most, std::fabs(delta[i * k + m]));
+		}
+		if (!(most == most) || !(most < 1e300)) {
+			field.pop_back();
+			return false;
+		}
+		done = most < 1e-12;
+	}
+	field.pop_back();
+	if (!done) {
+		return false;
+	}
+	down.assign(m, std::vector<double>(n - 1, 0.0));
+	for (size_t q = 0; q < m; ++q) {
+		for (size_t i = 0; i + 1 < n; ++i) {
+			down[q][i] = dt * flux(q, i).j;
+		}
+	}
+	return true;
 }
 
 } // namespace
@@ -1091,6 +1388,14 @@ double Simulation::sedimentation_potential(CellId top) {
 		}
 		const bool sediments = !world_.ideal(Ideal::Sedimentation, col.top);
 		const Levels at = levels_of(world_, col.top, col.cells, [this](CellId c) { return column_kelvin(c); }, [this](CellId c, double t) { return column_m3(c, t); }, col.share);
+		std::vector<double> rho(col.cells.size(), 0.0);
+		for (size_t i = 0; i < col.cells.size(); ++i) {
+			const double k = column_kelvin(col.cells[i]) > 0.0 ? column_kelvin(col.cells[i]) : T0;
+			if (!(solution_m3(table, world_.snapshot_cell(col.cells[i]), k) > 0.0) || !liquid_density(table, world_.snapshot_cell(col.cells[i]), k, rho[i])) {
+				rho[i] = 0.0;
+			}
+		}
+		const std::vector<double> heads = mean_heads(world_.meta(col.top), at, rho);
 		double volts = 0.0;
 		for (size_t i = 0; i + 1 < col.cells.size(); ++i) {
 			const CellState &u = world_.snapshot_cell(col.cells[i]), &l = world_.snapshot_cell(col.cells[i + 1]);
@@ -1104,9 +1409,9 @@ double Simulation::sedimentation_potential(CellId top) {
 			drift_terms(table, u, ku, vu, tu);
 			drift_terms(table, l, kl, vl, tl);
 			const double hu = 0.5 * at.thick(i), hl = 0.5 * at.thick(i + 1), t = 0.5 * (ku + kl);
-			const double rho = (ru * hu + rl * hl) / (hu + hl);
+			const double mean_rho = (ru * hu + rl * hl) / (hu + hl);
 			const double weight = sediments ? field_at(world_.meta(col.top), at.top[0] - 0.5 * (at.middle[i] + at.middle[i + 1])) * dz / (GAS_CONSTANT * t) : 0.0;
-			drift_down(table, u, l, tu, tl, rho, weight, drift);
+			drift_down(table, u, l, tu, tl, mean_rho, weight, sediments ? 0.5 * (heads[i] + heads[i + 1]) / (GAS_CONSTANT * t) : 0.0, drift);
 			double field = 0.0;
 			diffusion_moves(table, u, l, vu, vl, dz, at.across[i], t, step_seconds_, flux, scaled, d_of, down, up, -1.0, 0.0, {}, &drift, &field);
 			volts += field * GAS_CONSTANT * t / FARADAY;
@@ -1732,6 +2037,58 @@ void Simulation::stratify(const Column &col) {
 			}
 		}
 	};
+	// (Stage 452) the same crossing between layers that mix, linear in each liquid's amounts at the step's end: its activity
+	// in a layer gamma_k N / N_k (N_k the layer's liquids, gamma_k as the step begins), so what goes down a second is
+	// la N_upper - lb N_lower (mol/s, N in mol), la = D A / dz C B(-phi) gamma_u / (gamma N_u), lb the same of the lower
+	const auto liquid_law = [&](const CellState &u, const CellState &l, double vu, double vl, double dz, double across, double t, const std::vector<double> &drift,
+			std::vector<double> &la, std::vector<double> &lb) {
+		la.assign(species_n, 0.0);
+		lb.assign(species_n, 0.0);
+		int kinds = 0;
+		for (size_t s = 0; s < species_n; ++s) {
+			const SpeciesDef &d = table.species(SpeciesId{ static_cast<int32_t>(s) });
+			kinds += d.phase == Phase::Liquid && !d.wall && (u.amount[s] > 0 || l.amount[s] > 0) ? 1 : 0;
+		}
+		if (kinds < 2) {
+			return;
+		}
+		const CellState alone_u = liquids_alone(table, u), alone_l = liquids_alone(table, l);
+		double total_u = 0.0, total_l = 0.0; // quanta of liquid
+		for (size_t s = 0; s < species_n; ++s) {
+			total_u += static_cast<double>(alone_u.amount[s]);
+			total_l += static_cast<double>(alone_l.amount[s]);
+		}
+		if (!(total_u > 0.0) || !(total_l > 0.0)) {
+			return;
+		}
+		const double eta = 0.5 * (cell_liquid_viscosity(table, u, t) + cell_liquid_viscosity(table, l, t));
+		const double conc = 0.5 * (total_u / vu + total_l / vl) * MOL_PER_QUANTUM; // mol/m^3
+		const auto among = [&](const CellState &alone, double total, size_t s) {
+			if (alone.amount[s] > 0) {
+				return activity(table, alone, SpeciesId{ static_cast<int32_t>(s) }) * total / static_cast<double>(alone.amount[s]);
+			}
+			CellState trial = alone;
+			trial.amount[s] = std::max<int64_t>(1, std::llround(1e-12 * total));
+			return activity(table, trial, SpeciesId{ static_cast<int32_t>(s) }) * (total + static_cast<double>(trial.amount[s])) / static_cast<double>(trial.amount[s]);
+		};
+		for (size_t s = 0; s < species_n; ++s) {
+			const SpeciesDef &d = table.species(SpeciesId{ static_cast<int32_t>(s) });
+			if (d.phase != Phase::Liquid || d.wall || (u.amount[s] <= 0 && l.amount[s] <= 0) || !(d.molar_volume > 0.0) || !(eta > 0.0)) {
+				continue;
+			}
+			const double gu = among(alone_u, total_u, s), gl = among(alone_l, total_l, s);
+			const double gamma = std::max(gu, gl);
+			if (!(gamma > 0.0)) {
+				continue;
+			}
+			constexpr double BOLTZMANN = 1.380649e-23, AVOGADRO = 6.02214076e23, PI = 3.14159265358979323846;
+			const double radius = cbrt(3.0 * d.molar_volume / (4.0 * PI * AVOGADRO)); // (chem/math.hpp's: the core has no libm)
+			const double diffuses = BOLTZMANN * t / (6.0 * PI * eta * radius); // m^2/s
+			const double g = diffuses * across / dz * conc / gamma;
+			la[s] = g * bernoulli(-drift[s]) * gu / (total_u * MOL_PER_QUANTUM);
+			lb[s] = g * bernoulli(drift[s]) * gl / (total_l * MOL_PER_QUANTUM);
+		}
+	};
 	std::vector<double> flux(species_n);
 	std::vector<char> scaled(species_n);
 	std::vector<double> d_of(species_n); // (Stage 75) each species' diffusion at the interface's temperature, once
@@ -1749,53 +2106,312 @@ void Simulation::stratify(const Column &col) {
 		}
 		return terms[i];
 	};
-	std::vector<double> drift(species_n, 0.0);
 	// (Stage 444) M9 off: what diffuses weighs nothing in the column's ledger
 	const bool unweighs = weighs && !sediments && !still && area > 0.0;
 	const double diffusing_from = unweighs ? column_potential(col, surface) : 0.0;
-	for (size_t i = 0; i + 1 < n && area > 0.0 && !still; ++i) {
-		if (!liquid(i) || !liquid(i + 1)) {
-			continue;
-		}
-		const double vu = solution_m3(table, state(i), volume_kelvin(i)), vl = solution_m3(table, state(i + 1), volume_kelvin(i + 1));
-		if (!(vu > 0.0) || !(vl > 0.0)) {
-			continue;
-		}
+	// (Stage 452, GAME_SPEC §6 "What is dissolved in a field") the column's exchange in one implicit step (backward Euler):
+	// each gap's flux linear in the step's end amounts, its drift, each layer's volume and temperature and each gap's
+	// geometry as the step begins; what is dissolved (the ions together with each gap's no-current field) and the liquids
+	// that mix, each through the whole column at once. Its rest Stage 444's; its slowest mode at diffusion's pace at any
+	// step (gap by gap, each capped half the way, it relaxed by some 1/n^2 a step). Across a boundary between liquids
+	// that do not mix, the liquids' explicit crossing (Stage 99).
+	if (area > 0.0 && !still && n >= 2) {
 		const Levels at = levels_of(world_, col.top, col.cells, [this](CellId c) { return column_kelvin(c); }, [this](CellId c, double t) { return column_m3(c, t); }, col.share);
-		const double dz = at.middle[i] - at.middle[i + 1], across = at.across[i], t = 0.5 * (kelvin(i) + kelvin(i + 1));
-		if (!(dz > 0.0)) {
-			continue;
+		std::vector<double> volume(n, 0.0);
+		for (size_t i = 0; i < n; ++i) {
+			if (liquid(i)) {
+				volume[i] = solution_m3(table, state(i), volume_kelvin(i));
+				volume[i] = volume[i] > 0.0 ? volume[i] : 0.0;
+			}
 		}
-		std::vector<SpeciesAmount> down_moves, up_moves;
-		const int32_t interface = col.up[i].index;
-		{
-			const DriftTerms &tu = terms_of(i, vu), &tl = terms_of(i + 1, vl);
+		struct Opening {
+			bool open = false, apart = false;
+			double dz = 0.0, across = 0.0, t = 0.0;
+		};
+		std::vector<Opening> gap(n - 1);
+		std::vector<std::vector<double>> drifts(n - 1);
+		std::vector<std::vector<SpeciesAmount>> downs(n - 1), ups(n - 1);
+		std::vector<double> rho_of(n - 1, 0.0), weight_of(n - 1, 0.0), over_of(n - 1, 0.0);
+		std::vector<double> densities(n, 0.0);
+		for (size_t i = 0; i < n; ++i) {
+			densities[i] = volume[i] > 0.0 ? density_of(i) : 0.0;
+		}
+		const std::vector<double> heads = mean_heads(world_.meta(col.top), at, densities);
+		for (size_t i = 0; i + 1 < n; ++i) {
+			if (!(volume[i] > 0.0) || !(volume[i + 1] > 0.0)) {
+				continue;
+			}
+			Opening &o = gap[i];
+			o.dz = at.middle[i] - at.middle[i + 1];
+			o.across = at.across[i];
+			o.t = 0.5 * (kelvin(i) + kelvin(i + 1));
+			if (!(o.dz > 0.0)) {
+				continue;
+			}
+			o.open = true;
+			// (Stage 99) what is dissolved does not cross a boundary (its partition between two liquids is Open); liquids
+			// do, by their explicit crossing
+			o.apart = boundary(i);
+			const DriftTerms &tu = terms_of(i, volume[i]), &tl = terms_of(i + 1, volume[i + 1]);
 			// the liquid's density over the gap: each layer's over its half
 			const double hu = 0.5 * at.thick(i), hl = 0.5 * at.thick(i + 1);
-			const double rho = hu + hl > 0.0 ? (density_of(i) * hu + density_of(i + 1) * hl) / (hu + hl) : 0.0;
+			rho_of[i] = hu + hl > 0.0 ? (density_of(i) * hu + density_of(i + 1) * hl) / (hu + hl) : 0.0;
 			// (Stage 420) the field at the depth between the two middles (exact for one linear in depth)
-			const double weight = sediments ? field_at(world_.meta(col.top), at.top[0] - 0.5 * (at.middle[i] + at.middle[i + 1])) * dz / (GAS_CONSTANT * t) : 0.0;
-			drift_down(table, state(i), state(i + 1), tu, tl, rho, weight, drift);
+			weight_of[i] = sediments ? field_at(world_.meta(col.top), at.top[0] - 0.5 * (at.middle[i] + at.middle[i + 1])) * o.dz / (GAS_CONSTANT * o.t) : 0.0;
+			over_of[i] = sediments ? 0.5 * (heads[i] + heads[i + 1]) / (GAS_CONSTANT * o.t) : 0.0;
+			drift_down(table, state(i), state(i + 1), tu, tl, rho_of[i], weight_of[i], over_of[i], drifts[i]);
+			if (o.apart) {
+				liquids_cross(i, volume[i], volume[i + 1], o.dz, o.across, o.t, downs[i], ups[i], drifts[i]);
+			}
 		}
-		// (Stage 99) what is dissolved does not cross a boundary (its partition between two liquids is Open); liquids do
-		if (!boundary(i)) {
-			diffusion_moves(table, state(i), state(i + 1), vu, vl, dz, across, t, dt, flux, scaled, d_of, down_moves, up_moves, -1.0, 0.0,
-					[this, interface](size_t s, double quanta) { return carry_over(carry_key(Process::Column, interface, static_cast<int32_t>(s)), quanta); }, &drift);
+		const auto amounts_of = [&](size_t s) {
+			std::vector<double> out(n, 0.0);
+			for (size_t i = 0; i < n; ++i) {
+				out[i] = volume[i] > 0.0 ? static_cast<double>(state(i).amount[s]) * MOL_PER_QUANTUM : 0.0;
+			}
+			return out;
+		};
+		const auto held = [&](size_t s) {
+			for (size_t i = 0; i < n; ++i) {
+				if (volume[i] > 0.0 && state(i).amount[s] > 0) {
+					return true;
+				}
+			}
+			return false;
+		};
+		// the species that move, as the step begins: neutral species, ions (by their share of the column's conductance:
+		// those that carry a thousandth or more of it solved together with each gap's field, the traces after, each alone
+		// at that field), liquids
+		std::vector<size_t> neutrals, ions_of, liquids;
+		std::vector<double> conducts(species_n, 0.0);
+		double conductance = 0.0;
+		for (size_t s = 0; s < species_n; ++s) {
+			const SpeciesDef &def = table.species(SpeciesId{ static_cast<int32_t>(s) });
+			if (def.wall || !held(s)) {
+				continue;
+			}
+			if (def.phase == Phase::Liquid) {
+				liquids.push_back(s);
+			} else if (def.phase == Phase::Aqueous && def.charge == 0) {
+				neutrals.push_back(s);
+			} else if (def.phase == Phase::Aqueous) {
+				for (size_t i = 0; i < n; ++i) {
+					if (volume[i] > 0.0) {
+						conducts[s] += static_cast<double>(def.charge * def.charge) * diffusion(table, SpeciesId{ static_cast<int32_t>(s) }, kelvin(i) > 0.0 ? kelvin(i) : T0) *
+								static_cast<double>(state(i).amount[s]);
+					}
+				}
+				conductance += conducts[s];
+				ions_of.push_back(s);
+			}
 		}
-		liquids_cross(i, vu, vl, dz, across, t, down_moves, up_moves, drift);
-		if (!down_moves.empty()) {
-			const Energy energy = carried_from(i, down_moves, kelvin(i));
+		std::vector<size_t> major_of, minor_of;
+		for (const size_t s : ions_of) {
+			(conducts[s] >= TRACE_SHARE * conductance ? major_of : minor_of).push_back(s);
+		}
+		// one solve at the given cells' states, volumes and drifts (the start's, then the step's end as the last solve
+		// left it): each gap's moves down, a species each (mol)
+		std::vector<double> a(n - 1), b(n - 1), down;
+		const auto solve = [&](const std::vector<const CellState *> &cells, const std::vector<double> &vol, const std::vector<std::vector<double>> &dr,
+				std::vector<std::vector<double>> &moving) {
+			moving.assign(n - 1, std::vector<double>(species_n, 0.0));
+			const auto g_of = [&](size_t s, size_t i) {
+				const Opening &o = gap[i];
+				const double d = o.open && !o.apart ? diffusion(table, SpeciesId{ static_cast<int32_t>(s) }, o.t) : 0.0;
+				return d > 0.0 ? d * o.across / o.dz : 0.0;
+			};
+			const auto alone = [&](size_t s, const std::vector<double> &start, double z, const std::vector<double> &field) {
+				for (size_t i = 0; i + 1 < n; ++i) {
+					const double g = g_of(s, i);
+					const double x = g > 0.0 ? dr[i][s] - z * field[i] : 0.0;
+					a[i] = g > 0.0 ? g * bernoulli(-x) / vol[i] : 0.0;
+					b[i] = g > 0.0 ? g * bernoulli(x) / vol[i + 1] : 0.0;
+				}
+				if (linear_step(a, b, start, dt, down)) {
+					for (size_t i = 0; i + 1 < n; ++i) {
+						moving[i][s] = down[i];
+					}
+				}
+			};
+			std::vector<double> field(n - 1, 0.0);
+			for (const size_t s : neutrals) {
+				alone(s, amounts_of(s), 0.0, field);
+			}
+			std::vector<IonLaw> majors;
+			for (const size_t s : major_of) {
+				IonLaw law;
+				law.z = table.species(SpeciesId{ static_cast<int32_t>(s) }).charge;
+				law.g.assign(n - 1, 0.0);
+				law.phi.assign(n - 1, 0.0);
+				law.start = amounts_of(s);
+				size_t filled = 0;
+				for (size_t i = 0; i < n; ++i) {
+					law.ref += law.start[i];
+					filled += vol[i] > 0.0 ? 1 : 0;
+				}
+				law.ref = filled > 0 ? law.ref / static_cast<double>(filled) : 0.0;
+				for (size_t i = 0; i + 1 < n; ++i) {
+					law.g[i] = g_of(s, i);
+					law.phi[i] = dr[i].empty() ? 0.0 : dr[i][s];
+				}
+				majors.push_back(std::move(law));
+			}
+			std::vector<size_t> after = minor_of;
+			if (!majors.empty()) {
+				// each gap's current's scale, and its field at the cells' states (Stage 444's root): Newton's start
+				std::vector<double> ohm(n - 1, 0.0);
+				for (size_t i = 0; i + 1 < n; ++i) {
+					const Opening &o = gap[i];
+					if (!o.open || o.apart) {
+						continue;
+					}
+					for (const IonLaw &law : majors) {
+						ohm[i] += law.z * law.z * law.g[i] * 0.5 * (law.start[i] / vol[i] + law.start[i + 1] / vol[i + 1]);
+					}
+					std::vector<SpeciesAmount> scratch_down, scratch_up;
+					diffusion_moves(table, *cells[i], *cells[i + 1], vol[i], vol[i + 1], o.dz, o.across, o.t, dt, flux, scaled, d_of, scratch_down, scratch_up, -1.0, 0.0, {}, &dr[i], &field[i]);
+				}
+				std::vector<std::vector<double>> ion_down;
+				std::vector<double> solved = field;
+				if (ions_step(majors, vol, ohm, dt, solved, ion_down)) {
+					field = solved;
+					for (size_t q = 0; q < majors.size(); ++q) {
+						for (size_t i = 0; i + 1 < n; ++i) {
+							moving[i][major_of[q]] = ion_down[q][i];
+						}
+					}
+				} else {
+					// not converged: each ion alone at the start's field (its current made neutral as it moves, Stage 351)
+					after.insert(after.end(), major_of.begin(), major_of.end());
+				}
+			}
+			for (const size_t s : after) {
+				alone(s, amounts_of(s), table.species(SpeciesId{ static_cast<int32_t>(s) }).charge, field);
+			}
+			// the liquids that mix, each alone (Stage 99's crossing, its activities linear in its amounts at the gammas given)
+			std::vector<std::vector<double>> la(n - 1), lb(n - 1);
+			for (size_t i = 0; i + 1 < n; ++i) {
+				if (gap[i].open && !gap[i].apart) {
+					liquid_law(*cells[i], *cells[i + 1], vol[i], vol[i + 1], gap[i].dz, gap[i].across, gap[i].t, dr[i], la[i], lb[i]);
+				}
+			}
+			for (const size_t s : liquids) {
+				bool any = false;
+				for (size_t i = 0; i + 1 < n; ++i) {
+					a[i] = la[i].empty() ? 0.0 : la[i][s];
+					b[i] = lb[i].empty() ? 0.0 : lb[i][s];
+					any = any || a[i] > 0.0 || b[i] > 0.0;
+				}
+				if (any && linear_step(a, b, amounts_of(s), dt, down)) {
+					for (size_t i = 0; i + 1 < n; ++i) {
+						moving[i][s] = down[i];
+					}
+				}
+			}
+		};
+		std::vector<const CellState *> cells(n);
+		for (size_t i = 0; i < n; ++i) {
+			cells[i] = &state(i);
+		}
+		std::vector<std::vector<double>> moving;
+		solve(cells, volume, drifts, moving);
+		// (Stage 452) a step that moves far: solved again at the step's end as the last solve has it, its drift (ln gamma,
+		// the partial volumes) and volumes read there, twice at most. Backward Euler is the second law's (T2) only with
+		// the potentials at its end: a free energy convex in the amounts falls by at least what its end's gradient says.
+		// A step that moves no species by a ten-thousandth of a cell's liquid and dissolved matter is solved once.
+		std::vector<CellState> finals(n);
+		std::vector<DriftTerms> end_terms(n);
+		std::vector<double> end_volume(n, 0.0);
+		std::vector<std::vector<double>> end_drifts(n - 1);
+		std::vector<double> whole_of(n, 0.0); // each cell's liquid and dissolved matter (mol)
+		for (size_t i = 0; i < n; ++i) {
+			for (size_t s = 0; s < species_n && volume[i] > 0.0; ++s) {
+				const Phase ph = table.species(SpeciesId{ static_cast<int32_t>(s) }).phase;
+				whole_of[i] += ph == Phase::Liquid || ph == Phase::Aqueous ? static_cast<double>(state(i).amount[s]) * MOL_PER_QUANTUM : 0.0;
+			}
+		}
+		const auto change_of = [&](size_t i, size_t s) { return (i > 0 ? moving[i - 1][s] : 0.0) - (i + 1 < n ? moving[i][s] : 0.0); };
+		for (int again = 0; again < 2; ++again) {
+			bool far = false;
+			for (size_t i = 0; i < n && !far; ++i) {
+				for (size_t s = 0; s < species_n && volume[i] > 0.0 && !far; ++s) {
+					far = std::fabs(change_of(i, s)) > 1e-4 * whole_of[i];
+				}
+			}
+			if (!far) {
+				break;
+			}
+			for (size_t i = 0; i < n; ++i) {
+				finals[i] = state(i);
+				for (size_t s = 0; s < species_n && volume[i] > 0.0; ++s) {
+					const double change = change_of(i, s);
+					if (change != 0.0) {
+						finals[i].amount[s] = std::llround(std::max(0.0, static_cast<double>(state(i).amount[s]) * MOL_PER_QUANTUM + change) / MOL_PER_QUANTUM);
+					}
+				}
+			}
+			for (size_t i = 0; i < n; ++i) {
+				cells[i] = &finals[i];
+				if (volume[i] > 0.0) {
+					end_volume[i] = solution_m3(table, finals[i], volume_kelvin(i));
+					end_volume[i] = end_volume[i] > 0.0 ? end_volume[i] : volume[i];
+					drift_terms(table, finals[i], kelvin(i) > 0.0 ? kelvin(i) : T0, end_volume[i], end_terms[i]);
+				}
+			}
+			for (size_t i = 0; i + 1 < n; ++i) {
+				if (gap[i].open) {
+					drift_down(table, finals[i], finals[i + 1], end_terms[i], end_terms[i + 1], rho_of[i], weight_of[i], over_of[i], end_drifts[i]);
+				}
+			}
+			solve(cells, end_volume, end_drifts, moving);
+		}
+		// in whole quanta (what is under one carried), each direction neutral
+		for (size_t i = 0; i + 1 < n; ++i) {
+			if (!gap[i].open) {
+				continue;
+			}
+			const int32_t interface = col.up[i].index;
+			for (size_t s = 0; s < species_n; ++s) {
+				if (moving[i][s] == 0.0) {
+					continue;
+				}
+				const int64_t signed_q = carry_over(carry_key(Process::Column, interface, static_cast<int32_t>(s)), moving[i][s] / MOL_PER_QUANTUM);
+				const int64_t q = signed_q < 0 ? -signed_q : signed_q;
+				if (q > 0) {
+					(signed_q > 0 ? downs[i] : ups[i]).push_back(SpeciesAmount{ SpeciesId{ static_cast<int32_t>(s) }, Amount{ q } });
+				}
+			}
+			neutral_moves(table, state(i), state(i + 1), downs[i], ups[i]);
+		}
+		// applied in the flow's order: what goes down top to bottom, then what goes up bottom to top (a cell that passes on
+		// what it is given in the step is given it first); each held to what its giver holds then
+		const auto apply = [&](size_t from, size_t to, size_t i, std::vector<SpeciesAmount> &moves) {
+			bool held_back = false;
+			for (SpeciesAmount &m : moves) {
+				const int64_t has = state(from).amount[static_cast<size_t>(m.species.index)];
+				if (m.amount.quanta > has) {
+					m.amount.quanta = has;
+					held_back = true;
+				}
+			}
+			if (held_back) {
+				neutral_part(table, moves);
+			}
+			std::erase_if(moves, [](const SpeciesAmount &m) { return m.amount.quanta <= 0; });
+			if (moves.empty()) {
+				return;
+			}
+			const Energy energy = carried_from(from, moves, kelvin(from));
 			const double m3 = moved_m3;
-			const Refusal refused = transfer(col.up[i], col.cells[i], down_moves, energy);
+			const Refusal refused = transfer(col.up[i], col.cells[from], moves, energy);
 			CHEM_ASSERT(refused == Refusal::None, refusal_text(refused));
-			moved_with(i, i + 1, m3);
+			moved_with(from, to, m3);
+		};
+		for (size_t i = 0; i + 1 < n; ++i) {
+			apply(i, i + 1, i, downs[i]);
 		}
-		if (!up_moves.empty()) {
-			const Energy energy = carried_from(i + 1, up_moves, kelvin(i + 1));
-			const double m3 = moved_m3;
-			const Refusal refused = transfer(col.up[i], col.cells[i + 1], up_moves, energy);
-			CHEM_ASSERT(refused == Refusal::None, refusal_text(refused));
-			moved_with(i + 1, i, m3);
+		for (size_t i = n - 1; i-- > 0;) {
+			apply(i + 1, i, i, ups[i]);
 		}
 	}
 	unweighed += unweighs ? diffusing_from - column_potential(col, surface) : 0.0;
