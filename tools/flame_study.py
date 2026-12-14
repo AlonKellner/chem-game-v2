@@ -27,7 +27,7 @@ def parse_variant(text):
     if text == "base":
         return {}
     out = {}
-    for part in text.split(","):
+    for part in re.split(r"[,+]", text):
         k, v = part.split("=")
         out[k] = int(v) if re.fullmatch(r"-?\d+", v) else float(v)
     return out
@@ -133,7 +133,8 @@ def read(run):
 
 def run(variants, kinds, no_wait):
     data = json.load(open(os.path.join(ROOT, "data", "flame.json")))
-    items = [f"{v}@{c}" for v in variants for c in columns(data, kinds)]
+    # remote.py splits items on commas: a variant's keys go joined by '+'
+    items = [f"{v.replace(',', '+')}@{c}" for v in variants for c in columns(data, kinds)]
     cmd = [sys.executable, "-I", REMOTE, "cmd", "--build", "chem_flamegen", "--items", " ".join(items),
            "--shards", str(min(len(items), 20)), "--no-wait", "--", 'python3 -I tools/flame_study.py shard "{item}"']
     r = subprocess.run(cmd, capture_output=True, text=True)
@@ -148,6 +149,7 @@ def run(variants, kinds, no_wait):
 def self_test():
     assert parse_variant("base") == {}
     assert parse_variant("cells=8,settle_s=0.8") == {"cells": 8, "settle_s": 0.8}
+    assert parse_variant("cells=8+settle_s=0.8") == {"cells": 8, "settle_s": 0.8}
     d = {"field": {"cells": 6, "bunsen": {"ladder": [0.05, 1.0], "floors": [0.5]}, "spirit": {"ladder": [1.35]}}}
     v = variant_data(d, {"cells": 8})
     assert v["field"]["cells"] == 8 and "floors" not in v["field"]["bunsen"] and d["field"]["cells"] == 6
