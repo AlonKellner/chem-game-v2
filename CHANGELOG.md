@@ -1,5 +1,11 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-14, Stage 491; a flame's dark path darkens only the path's own layers)
+
+- `docs/TDD_491_FLAME_DARK_LAYERS.md` (main's verification at 49e053829: `iodine_lab.6` under ASan). `path_without`
+  (Stage 314) darkened all four of a pixel's layers, one past its count unset (on the CPU, the stack's numbers: a body
+  past the scene's table). Now only its own. No behaviour or picture changes.
+
 ## 0.486.0 (2026-12-14, Stage 486; CI's cost counts only the jobs a runner ran)
 
 - `docs/TDD_486_JOBS_A_RUNNER_RAN.md` (T-DEV). No behaviour of the lab changes, and no record does.
