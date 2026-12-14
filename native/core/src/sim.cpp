@@ -16,6 +16,7 @@
 #include <cmath>
 #include <bit>
 #include <cstdlib>
+#include <cstdio>
 #include <cstdint>
 #include <utility>
 #include <vector>
@@ -4558,7 +4559,11 @@ void Simulation::guide_after() {
 			// against `pinned` of the drive, and the hidden heat's own floors under it: a vessel of water at rest, the
 			// room's heat paying for its evaporation milliwatt for milliwatt, is foretold whole and held by nothing)
 			if (foretold > 0.0 && guide_limits_.pinned > 0.0) {
-				note(foretold * std::fabs(guide_heat_[c]) / g.capacity / std::max({ HIDDEN, guide_limits_.pinned * drive, guide_limits_.hidden_joules / g.capacity }), -3);
+				static const double d471p = std::getenv("D471P") ? std::atof(std::getenv("D471P")) : 1.0; // (debug 471)
+				note(foretold * std::fabs(guide_heat_[c]) / g.capacity / std::max({ HIDDEN, guide_limits_.pinned * drive, guide_limits_.hidden_joules / g.capacity }) / d471p, -3);
+			}
+			if (std::getenv("D471") && world_.cell_name(id) == "jar") { // (debug 471)
+				std::fprintf(stderr, "D471 h %.4f taken %.4g foretold %.4g heat %.4g cap %.4g drive %.4g least %.4g T %.3f\n", step_seconds_, taken, foretold, guide_heat_[c], g.capacity, drive, least, t.temperature);
 			}
 		}
 		const size_t n = std::min(now.size(), g.amount.size());
