@@ -3812,6 +3812,8 @@ the rendered page; data sheet p. 8):
 
 **Gated:** `measured: the centrifuge's rotor` (its force at its tip and its ramps, as the manual gives them).
 **Calibrated:** the windage's power to a tube at 4000 rpm (`windage_w`), so that a 15 mL tube of water held in it warms
-10 K in an hour of the game's own heat losses (`measured: a 15 mL tube of water spun at 4000 rpm`).
+10 K in an hour of the game's own heat losses (`measured: a 15 mL tube of water spun at 4000 rpm`): **0.52 W**, read
+off the trend of thirteen runs from 0.1 to 1 W (TDD 468 §5: 9.90 K at 0.52 W; neighbours jitter ±0.15 K with the
+guide's steps), held within 5 %.
 **Design:** an imbalance shakes the machine over 2 g and trips its drive over 10 g (no maker's figure); unbraked it
 coasts down in 120 s from 4000 rpm (the lid's wait after a fault: the manual does not give brake step 0's time).

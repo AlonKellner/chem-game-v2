@@ -530,7 +530,7 @@ void readout_rack(Ui::Impl &ui, const KindReadout &o) {
 // ------------------------------------------------------------- a centrifuge (Stage 468)
 
 // (Stage 468, GAME_SPEC §13 centrifuge) a bench centrifuge, 366 mm wide and 257 mm tall (data/centrifuges.json) at 11.75
-// pixels a centimetre: its housing and its lid of white-enamelled metal, its panel in front and the display in it (its
+// pixels a centimetre: its housing and its lid of powder-coated metal, its panel in front and the display in it (its
 // speed, or its force); shaking while out of balance, a closed form of the clock (5 Hz, 2 mm)
 constexpr float CENTRIFUGE_W = 430, CENTRIFUGE_H = 302;
 Rect centrifuge_housing(const Rect &r) { return Rect{ r.x, r.y + 0.22f * r.h, r.w, 0.78f * r.h }; }
@@ -545,11 +545,11 @@ void body_centrifuge(Ui::Impl &ui, const KindBody &b) {
 		const double t = static_cast<double>(ui.view.ticks) / chem::TICKS_PER_SECOND;
 		r.x += 2.35f * s * static_cast<float>(chem::portable::sin(2.0 * 3.14159265358979323846 * 5.0 * t));
 	}
-	thing(who, "housing", OpticsBody::Slab, centrifuge_housing(r), 10.0f * s, "enamel_white", nullptr, in_hand);
+	thing(who, "housing", OpticsBody::Slab, centrifuge_housing(r), 10.0f * s, "powder_grey", nullptr, in_hand);
 	if (v.spin.lid_open) { // raised on its hinge at the back: seen standing up over the housing
-		thing(who, "lid", OpticsBody::Slab, Rect{ r.x + 0.08f * r.w, r.y, 0.84f * r.w, 0.22f * r.h }, 4.0f * s, "enamel_white", nullptr, in_hand);
+		thing(who, "lid", OpticsBody::Slab, Rect{ r.x + 0.08f * r.w, r.y, 0.84f * r.w, 0.22f * r.h }, 4.0f * s, "powder_dark", nullptr, in_hand);
 	} else {
-		thing(who, "lid", OpticsBody::Slab, Rect{ r.x + 0.04f * r.w, r.y + 0.14f * r.h, 0.92f * r.w, 0.08f * r.h }, 6.0f * s, "enamel_white", nullptr, in_hand);
+		thing(who, "lid", OpticsBody::Slab, Rect{ r.x + 0.04f * r.w, r.y + 0.14f * r.h, 0.92f * r.w, 0.08f * r.h }, 6.0f * s, "powder_dark", nullptr, in_hand);
 	}
 	thing(who, "panel", OpticsBody::Slab, centrifuge_panel(r), 2.0f * s, "viewer_case", nullptr, in_hand);
 	Picture &shows = ui.spectro_shows[v.id + ":rpm"]; // (a display's picture, by its item's id, as a spectrophotometer's)

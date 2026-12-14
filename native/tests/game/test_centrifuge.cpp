@@ -4,12 +4,18 @@
 #include "lab/centrifuge.hpp"
 #include "lab/glassware.hpp"
 #include "lab/lab.hpp"
+#include "lab/optics_scene.hpp"
 #include "lab/ui.hpp"
 
 #include <doctest/doctest.h>
 #include <nlohmann/json.hpp>
 
+#include <algorithm>
+#include <atomic>
 #include <cmath>
+#include <cstdio>
+#include <cstdlib>
+#include <thread>
 #include <memory>
 #include <string>
 #include <vector>
@@ -411,4 +417,52 @@ TEST_CASE("centrifuge: by hand at a person's pace: two tubes carried onto it are
 	CHECK(item(ui->lab(), "a").place == "bench");
 	CHECK(item(ui->lab(), "b").place == "bench");
 	CHECK(ui->locate("item:a", x, y));
+}
+
+TEST_CASE("centrifuge: a picture of it, its lid open beside one shut and turning, by the truth's own rays (written where LAB_PICTURE names a file, as a PPM) (Stage 468)") {
+	const char *path = std::getenv("LAB_PICTURE");
+	if (path == nullptr) {
+		return;
+	}
+	std::string why;
+	auto ui = lab::Ui::open(R"({"format": "chem-bench/2", "grid": [28, 15], "room": {"celsius": 20, "air_mol": 1000}, "items": [{"id": "open", "kind": "centrifuge", "at": [1, 7]}, {"id": "shut", "kind": "centrifuge", "at": [14, 7]}, )" +
+		tube("a", 26, R"({"water": {"g": 10}})") + "]}", why);
+	REQUIRE_MESSAGE(ui != nullptr, why);
+	ui->whole_view();
+	ok(ui->lab(), { { "do", "lid" }, { "centrifuge", "shut" }, { "open", false } });
+	ok(ui->lab(), { { "do", "spin" }, { "centrifuge", "shut" }, { "rpm", 4000 } });
+	for (int k = 0; k < 10; ++k) {
+		ui->frame(1.0 / 60.0);
+	}
+	std::string waited;
+	REQUIRE(ui->lab().command(R"({"do": "wait", "seconds": 30})", waited));
+	ui->frame(1.0 / 60.0);
+	float rx = 0, ry = 0, sx = 0, sy = 0;
+	REQUIRE(ui->locate("item:open", rx, ry));
+	REQUIRE(ui->locate("item:shut", sx, sy));
+	const lab::OpticsScene scene = ui->optics();
+	const int w = static_cast<int>(sx - rx) + 560, h = 420, x0 = static_cast<int>(rx) - 280, y0 = static_cast<int>(ry) - 220;
+	std::vector<double> rgb(static_cast<size_t>(w) * h * 3, 0.0);
+	std::vector<std::thread> threads;
+	std::atomic<int> next{ 0 };
+	for (unsigned t = 0; t < std::max(1u, std::thread::hardware_concurrency()); ++t) {
+		threads.emplace_back([&] {
+			for (int y = next.fetch_add(1); y < h; y = next.fetch_add(1)) {
+				for (int x = 0; x < w; ++x) {
+					lab::optics_area_truth(scene, x0 + x, y0 + y, 1, &rgb[(static_cast<size_t>(y) * w + x) * 3]);
+				}
+			}
+		});
+	}
+	for (std::thread &t : threads) {
+		t.join();
+	}
+	std::FILE *out = std::fopen(path, "wb");
+	REQUIRE(out != nullptr);
+	std::fprintf(out, "P6\n%d %d\n255\n", w, h);
+	for (size_t i = 0; i < rgb.size(); ++i) {
+		const double v = std::min(std::max(rgb[i], 0.0), 1.0), encoded = v <= 0.0031308 ? 12.92 * v : 1.055 * std::pow(v, 1.0 / 2.4) - 0.055;
+		std::fputc(static_cast<int>(encoded * 255.0 + 0.5), out);
+	}
+	std::fclose(out);
 }

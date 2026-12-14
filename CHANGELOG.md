@@ -1,5 +1,26 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-14, Stage 468; a bench centrifuge: tubes spun in a swing-out rotor, their precipitate settling by depth in its field)
+
+- `docs/TDD_468_BENCH_CENTRIFUGE.md` (GAME_SPEC §13 centrifuge, §6 Its field, §11 In a field, §18 CF1, §20; T-SEP-3,
+  R-SEP-1, R-SEP-4). The lab is as it was on every bench without one: every session digest for digest.
+  - **A bench centrifuge**, the maker's Hettich ROTOFIX 32 A with its swing-out rotor 1619 (`data/centrifuges.json`,
+    its operating instructions and data sheet): six places, 500 to 4000 rpm, 2701 × g at its tubes' tip, a run-up of
+    22 s to 97 %, a run-down of 25 s, a timer of 1 to 99 min. Its speed a closed form of the time since it started;
+    its ramps' ends and its timer's are the step's events.
+  - **Held tubes**: with its lid open, `load` holds a centrifuge tube inside (`Place::Held`: off the bench, out of
+    view, out of a hand's reach but `unload`); `lid` (locked while it turns), `spin {rpm, seconds?}`, `stop`.
+  - **Its field**: before each step each held tube's column takes the rotor's field at the step's mean ω², its bucket
+    along the resultant at its middle, linear in depth (CF1); a precipitate's settling reads it, each of Kynch's fronts
+    at the field where it stands. Copper hydroxide spun at 4000 rpm is down within 90 s; beside it on the bench 93 %
+    is still held up.
+  - **Out of balance** it shakes (over 2 g, warned of), and past 10 g its drive cuts out on the way up and it coasts
+    to rest: warned, never refused. **Windage** warms its tubes from the mains, (rpm/4000)³ of 0.52 W, calibrated to
+    the maker's 10 K in an hour; knob `rotor.windage` (W4).
+  - On the screen: its body (grey powder-coated housing, its lid, its display), a tube carried onto it loaded, its
+    readout's lid, start and stop, a tube out, its speed and timer. The rig word `spin`, condition `spinning`,
+    quantities `rpm` and `rcf`; in the cabinet's instruments.
+
 ## Unreleased (2026-12-13, Stage 316; a precipitate's flocs: born through its liquid, settling in minutes by Kynch's zones, seen falling)
 
 - `docs/TDD_316_FLOCS.md` (GAME_SPEC §11 A precipitate's flocs, §11 A settling precipitate, seen, §20; the texture
