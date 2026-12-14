@@ -90,6 +90,17 @@ def taken_in_repo(cwd=ROOT):
     """{number: what holds it} from the repository: branches (local, origin's), worktrees, main's history, main's
     TDDs."""
     held = {}
+    # (Stage 459) main's first: a number landed reads as landed, never as a branch's alone (Stage 453's own branch is
+    # not a holder; a landed one is, whatever branch or worktree holds it too)
+    for ref in (MAIN, f"origin/{MAIN}"):
+        for line in git("log", "--format=%s", "-n", "3000", ref, cwd=cwd).splitlines():
+            m = re.match(r"(?:Merge )?Stage (\d+)\b", line)
+            if m:
+                held.setdefault(int(m.group(1)), "main's history")
+        for line in git("ls-tree", "--name-only", f"{ref}:docs", cwd=cwd).splitlines():
+            m = re.match(r"TDD_(\d+)_", line)
+            if m:
+                held.setdefault(int(m.group(1)), f"docs/{line}")
     for line in git("branch", "-a", "--format=%(refname:short)", cwd=cwd).splitlines():
         m = re.search(r"(?:^|/)stage-(\d+)$", line.strip())
         if m:
@@ -98,14 +109,6 @@ def taken_in_repo(cwd=ROOT):
         m = re.match(r"worktree .*/stage-(\d+)$", line)
         if m:
             held.setdefault(int(m.group(1)), f"worktree stage-{m.group(1)}")
-    for line in git("log", "--format=%s", "-n", "3000", MAIN, cwd=cwd).splitlines():
-        m = re.match(r"(?:Merge )?Stage (\d+)\b", line)
-        if m:
-            held.setdefault(int(m.group(1)), "main's history")
-    for line in git("ls-tree", "--name-only", f"{MAIN}:docs", cwd=cwd).splitlines():
-        m = re.match(r"TDD_(\d+)_", line)
-        if m:
-            held.setdefault(int(m.group(1)), f"docs/{line}")
     return held
 
 
@@ -320,6 +323,11 @@ def self_test():
         held = taken_in_repo()
         if 300 not in held:
             bad.append("the repository's numbers not read")
+        # (Stage 459) a landed number whose branch and worktree are still here reads as landed: its worktree cannot
+        # claim it again (Stage 456's, 2026-12-14, claimed from its old worktree at main)
+        landed = lambda why: why == "main's history" or (why or "").startswith("docs/TDD_")  # (a shallow clone: its TDD)
+        if not landed(held.get(300)) or not landed(own_held(held, 300).get(300)):
+            bad.append(f"a landed number read as its branch's: {held.get(300)}")
     print("peers --self-test:", "ok" if not bad else "; ".join(bad))
     return 1 if bad else 0
 

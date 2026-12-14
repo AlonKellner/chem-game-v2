@@ -1,5 +1,14 @@
 # GAME_SPEC version history
 
+## 0.459.0 (2026-12-14, Stage 459; the commit gate runs the tool entries of a branch that changed the tooling)
+
+- `docs/TDD_459_TOOLS_TESTED.md` (T-DEV). The lab is as it was: every digest, record and session.
+  - **A branch that changed the tooling** (`tools/`, `.gitattributes`, the Makefile, `gates.sh`, `.github/`,
+    `native/CMakeLists.txt`) **runs every entry of a tool's script in its commit gate, whatever the budget**: 66
+    entries, some 90 s of CPU. Stage 456's own CI gate failed on `merge_drivers`, an entry its local gate had left to
+    CI by the budget. `GATE_TOOL_MOST_S` (60 s): the costliest such entry run; 0: never.
+  - **A landed stage's number is never claimed again** from its old worktree: main's history and TDDs are read first.
+
 ## 0.458.1 (2026-12-14, Stage 454; siphon's moving level at a quarter of a pixel: measured, dropped)
 
 - `docs/TDD_454_QUARTER_LEVEL.md` (GAME_SPEC §12.3; the 8 ms frame; after TDD 449 §3). Findings only: the game is as it

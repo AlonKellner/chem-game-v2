@@ -982,6 +982,9 @@ paragraph: a line break inside one reads as a space.
   side stays out.
 - (Stage 453, `docs/TDD_453_CLAIM_OWN_BRANCH.md`) `tools/peers.py`'s `own_stage` and `own_held`: in a `stage-N`
   worktree, `claim` takes N, its own branch and worktree not holding it; one's own claim again kept once.
+- (Stage 459, `docs/TDD_459_TOOLS_TESTED.md`) `tools/gate_cache.py`'s `tooling_changed`, `is_tool_entry` and
+  `tools_first` (`GATE_TOOL_MOST_S`): a branch that changed the tooling runs its tool entries outside the commit
+  gate's budget; `tools/peers.py`'s `taken_in_repo` reads main's history first.
 - (Stage 458, `docs/TDD_458_RECORDS_SIDE_BY_SIDE.md`) `tools/records_fan.py` (ctest `records_fan_self_test`): `make
   verify-record` and `times-record` as one `chem_tool verify ID` an experiment, `RECORD_JOBS` at a time, the times'
   copies merged into `data/times.json`.
