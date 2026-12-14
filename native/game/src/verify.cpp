@@ -1483,7 +1483,9 @@ int golden_compare(const VerifyRun &run, std::string_view whole_digests, std::st
 	char head[160];
 	std::snprintf(head, sizeof head, "%s (%zu readings moved, the most by %.3g of its resolution)\n", d.beyond == 0 ? "a digest moved, every reading within its resolution of the record's" : "A READING MOVED BEYOND ITS RESOLUTION",
 			d.moved.size(), d.worst);
-	report = head + record_table(d);
+	// (Stage 463) CHEM_RECORD_ROWS=n: n rows of the readings that moved, not the first few (a behaviour change's evidence)
+	const char *rows = std::getenv("CHEM_RECORD_ROWS");
+	report = head + (rows != nullptr && std::atoi(rows) > 0 ? record_table(d, static_cast<size_t>(std::atoi(rows))) : record_table(d));
 	return d.beyond == 0 ? 3 : 1;
 }
 
