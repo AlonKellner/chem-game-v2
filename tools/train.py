@@ -518,6 +518,54 @@ def start_follow(tip, pending=None, running=None, start=None):
     return True
 
 
+# (Stage 492, docs/TDD_492_VERSION_LINE_SETTLED.md) A merge whose only conflict is GAME_SPEC.md's Version line: a
+# branch that merged main while another lane's train ran carries main's newer Version line, and a train stacked on
+# that one (made on the main before) carries its own; the line is written again for each stage the train versions
+# (`versioned`, from the train's tip so far), so the train's is kept. 2026-12-14: Stage 491 left out twice so, its
+# merge with main holding 0.489.0 against the train's 0.482.0.
+VERSION_LINE = re.compile(r"^Version \d+\.\d+\.\d+\b")
+
+
+def version_hunks_settled(text):
+    """TEXT with conflict markers, each hunk's lines both sides' Version lines alone: the text with the train's side
+    (the merge's theirs: the train's tip merged in) in each; else None."""
+    out, i, lines, settled = [], 0, text.split("\n"), False
+    while i < len(lines):
+        if not lines[i].startswith("<<<<<<< "):
+            out.append(lines[i])
+            i += 1
+            continue
+        try:
+            mid = lines.index("=======", i)
+            end = next(k for k in range(mid, len(lines)) if lines[k].startswith(">>>>>>> "))
+        except (ValueError, StopIteration):
+            return None
+        ours, theirs = lines[i + 1:mid], lines[mid + 1:end]
+        base = next((k for k, x in enumerate(ours) if x.startswith("||||||| ")), None)  # (diff3's base, if shown)
+        if base is not None:
+            ours = ours[:base] + ours[base + 1:]
+        if not ours or not theirs or not all(VERSION_LINE.match(x) for x in ours + theirs):
+            return None
+        out += theirs
+        settled = True
+        i = end + 1
+    return "\n".join(out) if settled else None
+
+
+def versions_settled(scratch):
+    """(Stage 492) Whether a merge in SCRATCH stopped on GAME_SPEC.md's Version line alone: settled to the train's line
+    and added (the merge left to commit), or nothing touched (False)."""
+    files = L.out("diff", "--name-only", "--diff-filter=U", cwd=scratch).split()
+    if files != ["GAME_SPEC.md"]:
+        return False
+    path = os.path.join(scratch, "GAME_SPEC.md")
+    text = version_hunks_settled(open(path, encoding="utf-8").read())
+    if text is None:
+        return False
+    open(path, "w", encoding="utf-8").write(text)
+    return L.git("add", "GAME_SPEC.md", cwd=scratch, check=False).returncode == 0
+
+
 def merged_train(entries, main_tip, scratch, per_entry, run=None, hold=None):
     """make_train's merges: (tip, carried, left, doubt, marked); (Stage 367) DOUBT [(entry, parted ids its merge put
     in doubt)] and MARKED [(entry, ids its merge marked records of)], collected where not PER_ENTRY."""
@@ -547,6 +595,9 @@ def merged_train(entries, main_tip, scratch, per_entry, run=None, hold=None):
             msg = f"Stage {n}: main merged" + (f" (Stages {', '.join(landed)})" if landed else "")
             # (Stage 359) by the train's attributes, the branch's own aside: the newest rules, the drivers registered
             r = sh(*L.attrs(scratch, tip), "merge", "--no-ff", "--no-edit", "-m", msg, tip, cwd=scratch)
+            if r.returncode != 0 and versions_settled(scratch):
+                log(f"{b}: its merge met the train's Version line alone (GAME_SPEC.md): the train's kept")
+                r = sh("commit", "-q", "--no-edit", cwd=scratch)
             if r.returncode != 0:
                 files = L.out("diff", "--name-only", "--diff-filter=U", cwd=scratch).split()
                 sh("merge", "--abort", cwd=scratch)
@@ -2547,6 +2598,7 @@ def self_tests():
     self_test_415()
     self_test_416()
     self_test_447()
+    self_test_492()
     self_test_348()
     self_test_355()
     self_test_358()
@@ -3086,6 +3138,47 @@ def self_test_348():
                 os.environ.pop("LAND_STATE_DIR")
             else:
                 os.environ["LAND_STATE_DIR"] = saved_dir
+
+
+def self_test_492():
+    """(Stage 492) A merge whose only conflict is GAME_SPEC.md's Version line is settled to the train's line (its
+    other edits kept); one with any other conflict is not."""
+    assert version_hunks_settled("a\n<<<<<<< b\nVersion 0.489.0 (h).\n=======\nVersion 0.482.0 (h).\n>>>>>>> t\nc") == \
+        "a\nVersion 0.482.0 (h).\nc"
+    assert version_hunks_settled("<<<<<<< b\nVersion 0.2.0\n||||||| base\nVersion 0.1.0\n=======\nVersion 0.3.0\n"
+                                 ">>>>>>> t") == "Version 0.3.0"
+    assert version_hunks_settled("<<<<<<< b\nVersion 0.2.0\nmore\n=======\nVersion 0.3.0\n>>>>>>> t") is None
+    assert version_hunks_settled("no conflict") is None
+    import shutil
+    import tempfile
+    d = tempfile.mkdtemp()
+    try:
+        g = lambda *a: subprocess.run(["git", "-C", d, *a], capture_output=True, text=True)
+        g("init", "-q", "-b", "main")
+        g("config", "user.email", "t@t"); g("config", "user.name", "t")
+        put = lambda text: open(os.path.join(d, "GAME_SPEC.md"), "w").write(text)
+        put("# s\n\nVersion 0.1.0 (h).\n\n" + "x\n" * 20 + "end\n")
+        g("add", "-A"); g("commit", "-qm", "base")
+        g("checkout", "-qb", "train"); put("# s\n\nVersion 0.3.0 (h).\n\n" + "x\n" * 20 + "end\n")
+        g("commit", "-qam", "train")
+        g("checkout", "-q", "main"); g("checkout", "-qb", "branch")
+        put("# s\n\nVersion 0.2.0 (h).\n\n" + "x\n" * 20 + "end, edited\n")
+        g("commit", "-qam", "branch")
+        assert g("merge", "--no-ff", "--no-edit", "-m", "m", "train").returncode != 0
+        assert versions_settled(d), "a Version line alone: not settled"
+        assert g("commit", "-q", "--no-edit").returncode == 0
+        got = open(os.path.join(d, "GAME_SPEC.md")).read()
+        assert "Version 0.3.0" in got and "end, edited" in got and "<<<" not in got, got
+        g("checkout", "-q", "main"); g("checkout", "-qb", "both")
+        put("# s\n\nVersion 0.2.0 (h).\n\n" + "x\n" * 20 + "end, mine\n")
+        g("commit", "-qam", "both")
+        g("checkout", "-q", "train"); put("# s\n\nVersion 0.3.0 (h).\n\n" + "x\n" * 20 + "end, theirs\n")
+        g("commit", "-qam", "train 2"); g("checkout", "-q", "both")
+        assert g("merge", "--no-ff", "--no-edit", "-m", "m", "train").returncode != 0
+        assert not versions_settled(d), "another conflict beside the Version line: settled"
+        g("merge", "--abort")
+    finally:
+        shutil.rmtree(d, ignore_errors=True)
 
 
 def self_test_447():

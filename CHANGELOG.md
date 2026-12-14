@@ -1,5 +1,12 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-14, Stage 492; a train keeps its own Version line where a branch's merge meets it)
+
+- `docs/TDD_492_VERSION_LINE_SETTLED.md` (T-DEV). No behaviour of the lab changes, and no record does.
+  - **A merge into a train that stops on GAME_SPEC.md's Version line alone** keeps the train's line and goes on: the
+    train writes it again for each stage it versions. Before, a branch that merged main while the other lane's train
+    ran (main's line newer than that train's) was left out of the train stacked on it: Stage 491, twice.
+
 ## 0.489.0 (2026-12-14, Stage 489; a branch that rides alone boards at once)
 
 - `docs/TDD_489_ALONE_BOARDS.md` (T-DEV). No behaviour of the lab changes, and no record does.
