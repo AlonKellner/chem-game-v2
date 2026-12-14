@@ -18,60 +18,60 @@
 			}
 		},
 		"alum": {
-			"all_steps": 26955,
+			"all_steps": 27311,
 			"most_steps": 2397,
-			"samples": 330,
-			"worst": 2.6,
+			"samples": 329,
+			"worst": 1.8,
 			"x100": {
-				"all_steps": 14890,
+				"all_steps": 15436,
 				"most_steps": 2397,
-				"samples": 330,
-				"worst": 2.7
+				"samples": 329,
+				"worst": 1.8
 			},
 			"parts": [
 				{
-					"all_steps": 11244,
+					"all_steps": 10903,
 					"most_steps": 2397,
-					"samples": 88,
+					"samples": 83,
 					"x100": {
-						"all_steps": 7599,
+						"all_steps": 7510,
 						"most_steps": 2397,
-						"samples": 88
+						"samples": 83
 					},
-					"points": "33e0dcca81073f74e3cd30e7308771ab3b83"
+					"points": "8cfd7e09558b9a256cd867b4a9b3695f9ad2"
 				},
 				{
-					"all_steps": 4849,
-					"most_steps": 435,
-					"samples": 73,
+					"all_steps": 4678,
+					"most_steps": 491,
+					"samples": 69,
 					"x100": {
-						"all_steps": 2302,
-						"most_steps": 431,
-						"samples": 73
+						"all_steps": 2106,
+						"most_steps": 491,
+						"samples": 69
 					},
-					"points": "33e0dcca81073f74e3cd30e7308771ab3b83"
+					"points": "8cfd7e09558b9a256cd867b4a9b3695f9ad2"
 				},
 				{
-					"all_steps": 4200,
+					"all_steps": 4560,
 					"most_steps": 60,
-					"samples": 70,
+					"samples": 76,
 					"x100": {
-						"all_steps": 2343,
+						"all_steps": 2605,
 						"most_steps": 39,
-						"samples": 70
+						"samples": 76
 					},
-					"points": "33e0dcca81073f74e3cd30e7308771ab3b83"
+					"points": "8cfd7e09558b9a256cd867b4a9b3695f9ad2"
 				},
 				{
-					"all_steps": 6823,
-					"most_steps": 401,
-					"samples": 97,
+					"all_steps": 7132,
+					"most_steps": 403,
+					"samples": 99,
 					"x100": {
-						"all_steps": 2936,
-						"most_steps": 448,
-						"samples": 97
+						"all_steps": 3237,
+						"most_steps": 439,
+						"samples": 99
 					},
-					"points": "33e0dcca81073f74e3cd30e7308771ab3b83"
+					"points": "8cfd7e09558b9a256cd867b4a9b3695f9ad2"
 				}
 			]
 		},
@@ -331,12 +331,12 @@
 			"all_steps": 1064,
 			"most_steps": 67,
 			"samples": 17,
-			"worst": 188.5,
+			"worst": 154.4,
 			"x100": {
 				"all_steps": 197,
 				"most_steps": 16,
 				"samples": 17,
-				"worst": 914.4
+				"worst": 794.0
 			}
 		},
 		"fizz": {
@@ -451,12 +451,12 @@
 			"all_steps": 446,
 			"most_steps": 129,
 			"samples": 5,
-			"worst": 133.6,
+			"worst": 133.0,
 			"x100": {
 				"all_steps": 301,
 				"most_steps": 129,
 				"samples": 5,
-				"worst": 146.5
+				"worst": 147.6
 			}
 		},
 		"iodine_clock": {
@@ -583,12 +583,12 @@
 			"all_steps": 255,
 			"most_steps": 66,
 			"samples": 4,
-			"worst": 89.3,
+			"worst": 97.0,
 			"x100": {
 				"all_steps": 51,
 				"most_steps": 15,
 				"samples": 4,
-				"worst": 456.6
+				"worst": 512.8
 			}
 		},
 		"peroxide": {
