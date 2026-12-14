@@ -55,6 +55,13 @@ A requirement is closed only by the user's sign-off on the stage that meets it, 
   seperated in density with a strong enough gravitational field, it's a continuous concentration gradient, but still
   a sort of density separation. That's what I'm talking about, and that should be simulated correctly." Their
   decisions are in `SEPARATION.md` §1.
+- **U8:** the user, 2026-12-14, asking for "a realistic sandbox with open extensibility": "generalized mechanisms
+  which allow any situation to be simulated, even if there was no data about it ... Fitted data and sources should
+  still be the source of truth", and "a modding oriented attitude", the game's own data and extras "treated as if
+  they are community added features". Their decisions the same day are in `PACKS.md` §1: sandboxed wasm for what a
+  player downloads, pull requests bundled as native code accepted by an automation that holds a standard, base data
+  overridden by declared patches, rendering by general primitives first, four layers, a knob and a preset for every
+  unit of content.
 - **C:** `docs/CURRICULUM.md` (the user, 2026-11-24): the first-year canon and its principles.
 
 ## GPU quality (`GPU_QUALITY.md`)
@@ -120,7 +127,7 @@ Constraint on R-TOOL-1 to R-TOOL-3: tools only, with no teaching yet (U1). R-TOO
 |---|---|---|---|---|
 | R-Y1-1 | Every first-year canon experiment | U1, C | The 54 shipped, each played in three modes | **Partial: 47 shipped, 3 partial, 4 missing** (Stage 282) (`EXPERIMENTS_FIRST_YEAR.md` §1) |
 | R-Y1-2 | Other reasonable experiments, reverse osmosis among them | U1 | `EXPERIMENTS_FIRST_YEAR.md` §2's list shipped, or cut by the user | Unmet |
-| R-Y2-ORG | Second-year organic labs | U1, U2 | `UPPER_YEARS_ORGANIC_BIO_POLYMER.md` §4 | Unmet. Isomers cannot exist |
+| R-Y2-ORG | Second-year organic labs | U1, U2 | `UPPER_YEARS_ORGANIC_BIO_POLYMER.md` §4 | Unmet. Isomers can exist since Stage 470 (a species is its id); the organic liquid phase and the labs are not built |
 | R-Y2-AN | Second-year analytical labs | U1 | `UPPER_YEARS_ANALYTICAL_PHYSICAL.md` §2.1–2.4 | Partial. Titrations, EDTA and Beer exist; no statistics or chromatography |
 | R-Y2-INORG | Inorganic labs | U2 | `UPPER_YEARS_ANALYTICAL_PHYSICAL.md` §2.7 | Partial. Complexes and colours exist (Stages 81, 130) |
 | R-Y3-PHYS | Physical chemistry labs | U1 | `UPPER_YEARS_ANALYTICAL_PHYSICAL.md` §2.5–2.6 | Partial. Azeotrope, Kohlrausch, surface tension, Clausius–Clapeyron and Balmer exist |
@@ -181,14 +188,35 @@ The user's 2026-12-06 asks (U6). Constraint on all of them: nothing tied to a cl
 
 | Id | Requirement | Source | Met when | Status |
 |---|---|---|---|---|
-| R-SEP-1 | **A field per vessel:** gravity or an acceleration (a rotor's ω²r) acts on everything in a vessel that answers to it, one parameter, not a constant in each file | U7 | A column's field set by the lab each step and read by every per-column law; at 1 g every digest as it was (T-SEP-1) | Partial. Stage 420 (`docs/TDD_420_FIELD.md`): one constant; a column's field on its top, read by the kernel's laws of a column at their depths (Bit). The lab's readers of a vessel's contents take it with T-SEP-3 |
+| R-SEP-1 | **A field per vessel:** gravity or an acceleration (a rotor's ω²r) acts on everything in a vessel that answers to it, one parameter, not a constant in each file | U7 | A column's field set by the lab each step and read by every per-column law; at 1 g every digest as it was (T-SEP-1) | Partial. Stage 420 (`docs/TDD_420_FIELD.md`): one constant; a column's field on its top, read by the kernel's laws of a column at their depths (Bit). The lab's readers of a vessel's contents take it with T-SEP-3: Stage 468, a precipitate's settling (its floc laws and Kynch's fronts at the field where they stand); a held tube's wall convection keeps g's (§20) |
 | R-SEP-2 | **A true solution separates in a field:** a continuous concentration gradient at every field (salt in water, ethanol and water), its rest state the sedimentation equilibrium (gravity against the entropy of mixing), its transient Mason and Weaver's or Lamm's; "simulated correctly" | U7 | The drift by each species' total potential with its activity, real partial molar volumes and the head (T-SEP-5 to T-SEP-8); held to the closed forms and a measured salt gradient; at rest μ + Mψ uniform down a column (a §18 invariant) | Partial: real partial molar volumes from one model (Stage 427: Redlich–Kister and Pitzer's volume terms); the drift by total potential with activity, a layer split where its field orders it, each layer's Mason–Weaver profile, the sedimentation potential, SD1 and SD2, knob M9 (Stage 444); held to Mason and Weaver's closed form and Tolman's; the measured CsCl gradient, a centrifuge and the experiments to come (T-SEP-3, 4, 10) |
 | R-SEP-3 | **A layer separates in time into layers:** with a gradient between them that may sharpen to a stable state; layers that split again | U7 | Grains and flocs settling as a column (Stage 316), floating and banding (T-SEP-11), size classes (T-SEP-12), drops of one liquid in another parting in time (T-SEP-13) | Partial on Stage 316's branch (one floc size). Two liquids part in one step |
-| R-SEP-4 | **A centrifuge** that speeds a separation, or makes one possible that 1 g does not: a bench centrifuge and an ultracentrifuge | U7 | Holders (T-SEP-2), the bench centrifuge (T-SEP-3), the ultracentrifuge with its scan (T-SEP-10) | Partial: a rack holds tubes and centrifuge tubes exist (Stage 423); no centrifuge yet |
+| R-SEP-4 | **A centrifuge** that speeds a separation, or makes one possible that 1 g does not: a bench centrifuge and an ultracentrifuge | U7 | Holders (T-SEP-2), the bench centrifuge (T-SEP-3), the ultracentrifuge with its scan (T-SEP-10) | Partial: a rack holds tubes and centrifuge tubes exist (Stage 423); a bench centrifuge, the maker's ROTOFIX 32 A, spins them, each tube's field its rotor's and its precipitate settling by depth in it (Stage 468); the ultracentrifuge to come (T-SEP-10) |
 | R-SEP-5 | **A column read by height:** a sample drawn at a depth, fractions dripped from a pierced tube, a refractometer, a density meter, a scan against radius; the gradient seen (an index gradient bending light) | U7 | T-SEP-4, T-SEP-9, T-SEP-10 | Partly met (Stage 455): a resolved gradient drawn graded; (Stage 460) an index gradient bends the view's rays, a solution's index from its ions' measured molar refractions (the refractometer's to read, T-SEP-4) |
 | R-SEP-6 | **Experiments of the first to third years**, at 1 g and spun: settle or spin, a density column, an emulsion; settling curves, partial molar volumes, a solution spun to its gradient; a sol's atmosphere, sedimentation velocity and equilibrium, an isopycnic gradient | U7 | Each experiment played strict, at a person's pace and free, with its golden record (`SEPARATION.md` §6) | Unmet |
 | R-SEP-7 | **Energy and entropy kept:** a column's potential energy in the ledger; T2 holding where a field orders matter; a layer's pressure its head | U7 | T-SEP-6, T-SEP-7; Z1 widened | Partly: a column's potential energy in the ledger, Z1 widened (Stage 426); a layer's head in its chemistry, P3 (Stage 428); T2 holding where a field orders dissolved matter, its weight in the ledger (Stage 444). §20 `column_weight_between`, `head_in_chemistry_alone` |
 | R-SEP-8 | **Gas in a vessel stratifies** (a heavy gas pools) | U7 (planned at the user's choice, approved separately) | T-SEP-14 | Unmet. A vessel's gas is one cell |
+
+## The general laws (`GENERAL_LAWS.md`, T-GEN)
+
+| Id | Requirement | Source | Met when | Status |
+|---|---|---|---|---|
+| R-GEN-1 | **Any combination of materials is simulated reasonably,** by general rules of chemistry, where no data exists: no pair for which "nothing happens" only because no row is listed | U8 | Estimators fill a species' missing rows and reaction families generate the network, at the bake (T-GEN-2 to T-GEN-10); a product the tables lack is made as a species | Unmet. 144 reactions, each listed; where none is listed nothing happens; a missing property has an ad hoc default (`GENERAL_LAWS.md` §2) |
+| R-GEN-2 | **Fitted data and sources stay the source of truth:** a measured value outranks every estimate, and every value says where it came from | U8 | A resolution chain per value (a patch, measured, calibrated, estimated, the ideal default), its provenance carried and shown; the class `estimated` in every `sources.json` (T-FND-3, T-GEN-1, T-GEN-12) | Unmet. Three classes (measured, calibrated, design); no provenance in the tables |
+| R-GEN-3 | **"Reasonable" is measured:** each estimator's error on what is measured, and each family's score against qualitative rules (solubility, the activity series, acids' strengths, flame colours), are kept and held | derived | The hold-out (`estimates_holdout`), the oracles' scores and the blind survey, each a ratchet (T-GEN-1, T-GEN-11) | Unmet |
+| R-GEN-4 | **Every invariant holds and the solver ends for any combination,** at the pace the experiments hold | derived (GAME_SPEC principle 5, R-CORE-1) | `chem_tool mix-survey` over random sets of substances, vessels, heat and electrodes; a table ten times the size costs a step nothing (T-FND-5, T-GEN-11) | Unmet |
+
+## The engine and its packs (`PACKS.md`, T-PACK, T-FND)
+
+| Id | Requirement | Source | Met when | Status |
+|---|---|---|---|---|
+| R-PACK-1 | **An engine, and everything else added to it:** the engine holds what every chemical simulation shares; materials, reactions, vessels, instruments, effects and levels, ours included, are packs loaded by one loader, in four layers (the engine; official packs, on; community packs bundled, off; packs a player adds) | U8 | The engine builds and passes its tests with no pack (ctest `engine_no_base`); the game cut into official packs (T-PACK-1, T-PACK-2, T-PACK-10) | Unmet. Tables embedded at build; a pack holds levels only (Stage 245) |
+| R-PACK-2 | **A pack adds or patches data of every kind without a rebuild;** a value of another pack is changed only by a declared patch with its source | U8 | Tables loaded in play, the bake, patches (T-FND-1, T-FND-2, T-PACK-2, T-PACK-3, T-PACK-5, T-PACK-6); meets R-ED-4's "species, reactions and new conditions still need C++ or a rebuild" | Unmet. Stage 470: a species is named by its id in every data file, and isomers may stand side by side (T-FND-1) |
+| R-PACK-3 | **A pack adds code through one interface,** sandboxed where nobody reviewed it; conservation, the second law and the same bits hold under any plugin | U8 | `chem_pack.h`, its three tiers, the twin gate; a plugin proposes and the engine disposes (T-FND-6, T-FND-7, T-PACK-8, T-PACK-9) | Unmet. No interface, registry or dynamic loading |
+| R-PACK-4 | **The set of packs is identity:** a level, a journal and a save say which packs they were made with; a missing pack is warned of, never refused | derived (R-COM-1, R-CORE-3) | The ordered set (id, version, SHA-256) in each; a save carrying the rows of foreign species (T-PACK-1, T-PACK-13) | Unmet |
+| R-PACK-5 | **Every pack has a knob and a preset of its own,** beside the knobs it declares; the engine has its own | U8 | Knobs by layer, the kind `source`, today's 42 ids kept (T-PACK-7) | Unmet. 42 knobs as an enum mirrored in `data/knobs.json` |
+| R-PACK-6 | **A rendering effect is an instance of a general primitive** a pack fills with data and baked fields; per-pixel source from a pack later | U8 | The scene from one description; a field medium, a particle lattice, a bend field, a print layer; the same bits and the same frame (T-PACK-11) | Unmet |
+| R-PACK-7 | **A community pull request that keeps the standard is accepted by an automation;** anything else has the normal review | U8 | `docs/PACK_STANDARD.md`, `tools/pack_check.py`, `pack-pr.yml`; a first pull request through it (T-PACK-12, T-PACK-14) | Unmet |
 
 ## The redesign (`REDESIGN.md`)
 

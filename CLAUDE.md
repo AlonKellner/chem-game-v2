@@ -25,7 +25,7 @@ work in before changing it.
   `transfer`, `transform` and `conduct`, pistons, conduits, tubes, circuits, the ledger), `thermo.hpp` (what state
   implies), `conduit.hpp` and `path.hpp` (flow and a tube's path), `circuit.hpp` (electrodes' materials and their
   kinetics), `optics.hpp` (spectra), `sim.hpp` (the step and its processes, settling, the closure, a circuit's
-  current), `invariants.hpp` (the checks, GAME_SPEC §18), `math.hpp` (no libm: ctest `core_no_libm`; `chem::portable`, the C library's functions for the lab: ctest `lab_no_libm`).
+  current), `invariants.hpp` (the checks, GAME_SPEC §18), `math.hpp` (no libm: ctest `core_no_libm`; `chem::portable`, the C library's functions for the lab: ctest `lab_no_libm`), `formula.hpp` and `smiles.hpp` (namespace `chemdata`: formulas, equations, a species' names and its structure as the data spells them; read at build).
 - `native/datagen/` — `chem_datagen`: the data's JSON embedded in the core at build time, an unbalanced reaction
   refused (ctest `datagen_refuses_*`); generates `chem/builtin_ids.hpp`.
 - `native/game/include/lab/` — the engine-free lab, namespace `lab` (GAME_SPEC §13): `lab.hpp` (`Lab`: a bench

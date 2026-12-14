@@ -57,6 +57,12 @@ on:
       cover:
         type: boolean
         default: false
+      # (Stage 472, the user) tools/ci/main_only.txt's long entries: "leave" them (main.yml's full gate after a land, as a
+      # land's gate leaves them), or run them "only" (verify-main.yml's six-hourly run, beside the sanitizers); "": as the
+      # ref says (a land's full gate leaves them)
+      main-only:
+        type: string
+        default: ""
 
 env:
   GATE_CACHE_FILE: ${{ github.workspace }}/.ci/gate-state/gate_cache.json
@@ -142,9 +148,12 @@ jobs:
           path: .ci/gate-state
       # (Stage 285) a train's full gate starts from its branches' pre-lands too (their states are artifacts: a cache is
       # its branch's alone): it runs only what they did not pass on what the train reaches; (Stage 298) every land's
-      # full gate, a pre-land's too, from the newest passed trains' states as well (main's cache comes later)
+      # full gate, a pre-land's too, from the newest passed trains' states as well (main's cache comes later);
+      # (Stage 467) main's full gate too, where no run passed on what landed (state-run ''): a train's verdict carried
+      # over a tooling land (train.py carried_over) was gated on a tip main does not hold, so main's run ran every entry
+      # its merges reached again (2026-12-14, 455's: 1,996 entries, 12 shards)
       - name: the train's pre-lands' states
-        if: startsWith(github.ref, 'refs/heads/land/') && inputs.level == 'full'
+        if: (startsWith(github.ref, 'refs/heads/land/') || (github.ref == 'refs/heads/main' && inputs.state-run == '')) && inputs.level == 'full'
         env:
           GH_TOKEN: ${{ github.token }}
         run: python3 -I tools/ci.py train-states "${{ github.sha }}" "${{ inputs.tree }}" .ci/train-states || true
@@ -227,6 +236,9 @@ jobs:
           # gate, which starts from this run's state and so runs them after the land
           leave=""
           if [ "${{ startsWith(github.ref, 'refs/heads/land/') && inputs.level == 'full' }}" = true ]; then leave="--leave tools/ci/main_only.txt"; fi
+          # (Stage 472) main's full gate leaves them too; verify-main's six-hourly run takes them alone
+          if [ "${{ inputs.main-only }}" = leave ]; then leave="--leave tools/ci/main_only.txt"; fi
+          if [ "${{ inputs.main-only }}" = only ]; then leave="--only tools/ci/main_only.txt"; fi
           python3 -I tools/remote.py share linux native/build-${{ inputs.tree }} .ci/share.txt $leave
           . tools/ci/gate_env.sh "${{ inputs.tree }}" "${{ inputs.level }}"
           # (Stage 398) the cover chosen at the plan alone: the shards run the plan's entries
@@ -514,9 +526,12 @@ jobs:
           path: .ci/gate-state
       # (Stage 285) a train's full gate starts from its branches' pre-lands too (their states are artifacts: a cache is
       # its branch's alone): it runs only what they did not pass on what the train reaches; (Stage 298) every land's
-      # full gate, a pre-land's too, from the newest passed trains' states as well (main's cache comes later)
+      # full gate, a pre-land's too, from the newest passed trains' states as well (main's cache comes later);
+      # (Stage 467) main's full gate too, where no run passed on what landed (state-run ''): a train's verdict carried
+      # over a tooling land (train.py carried_over) was gated on a tip main does not hold, so main's run ran every entry
+      # its merges reached again (2026-12-14, 455's: 1,996 entries, 12 shards)
       - name: the train's pre-lands' states
-        if: startsWith(github.ref, 'refs/heads/land/') && inputs.level == 'full'
+        if: (startsWith(github.ref, 'refs/heads/land/') || (github.ref == 'refs/heads/main' && inputs.state-run == '')) && inputs.level == 'full'
         env:
           GH_TOKEN: ${{ github.token }}
         run: python3 -I tools/ci.py train-states "${{ github.sha }}" "${{ inputs.tree }}" .ci/train-states || true
