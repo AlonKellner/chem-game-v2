@@ -62,6 +62,10 @@ A requirement is closed only by the user's sign-off on the stage that meets it, 
   player downloads, pull requests bundled as native code accepted by an automation that holds a standard, base data
   overridden by declared patches, rendering by general primitives first, four layers, a knob and a preset for every
   unit of content.
+- **U9:** the user, 2026-12-14: "I want to start the torch/burner track, making flames look better, and making
+  torches and burners more realistic and extensive". Their decisions the same day are in `BURNERS.md` §7: the looks
+  first; the Bunsen that burns moves its benches' records, its reservoir kept as a knob's ideal limit; a flame lights
+  what is around it, late; glass working a track of its own.
 - **C:** `docs/CURRICULUM.md` (the user, 2026-11-24): the first-year canon and its principles.
 
 ## GPU quality (`GPU_QUALITY.md`)
@@ -127,7 +131,7 @@ Constraint on R-TOOL-1 to R-TOOL-3: tools only, with no teaching yet (U1). R-TOO
 |---|---|---|---|---|
 | R-Y1-1 | Every first-year canon experiment | U1, C | The 54 shipped, each played in three modes | **Partial: 47 shipped, 3 partial, 4 missing** (Stage 282) (`EXPERIMENTS_FIRST_YEAR.md` §1) |
 | R-Y1-2 | Other reasonable experiments, reverse osmosis among them | U1 | `EXPERIMENTS_FIRST_YEAR.md` §2's list shipped, or cut by the user | Unmet |
-| R-Y2-ORG | Second-year organic labs | U1, U2 | `UPPER_YEARS_ORGANIC_BIO_POLYMER.md` §4 | Unmet. Isomers cannot exist |
+| R-Y2-ORG | Second-year organic labs | U1, U2 | `UPPER_YEARS_ORGANIC_BIO_POLYMER.md` §4 | Unmet. Isomers can exist since Stage 470 (a species is its id); the organic liquid phase and the labs are not built |
 | R-Y2-AN | Second-year analytical labs | U1 | `UPPER_YEARS_ANALYTICAL_PHYSICAL.md` §2.1–2.4 | Partial. Titrations, EDTA and Beer exist; no statistics or chromatography |
 | R-Y2-INORG | Inorganic labs | U2 | `UPPER_YEARS_ANALYTICAL_PHYSICAL.md` §2.7 | Partial. Complexes and colours exist (Stages 81, 130) |
 | R-Y3-PHYS | Physical chemistry labs | U1 | `UPPER_YEARS_ANALYTICAL_PHYSICAL.md` §2.5–2.6 | Partial. Azeotrope, Kohlrausch, surface tension, Clausius–Clapeyron and Balmer exist |
@@ -197,6 +201,15 @@ The user's 2026-12-06 asks (U6). Constraint on all of them: nothing tied to a cl
 | R-SEP-7 | **Energy and entropy kept:** a column's potential energy in the ledger; T2 holding where a field orders matter; a layer's pressure its head | U7 | T-SEP-6, T-SEP-7; Z1 widened | Partly: a column's potential energy in the ledger, Z1 widened (Stage 426); a layer's head in its chemistry, P3 (Stage 428); T2 holding where a field orders dissolved matter, its weight in the ledger (Stage 444). §20 `column_weight_between`, `head_in_chemistry_alone` |
 | R-SEP-8 | **Gas in a vessel stratifies** (a heavy gas pools) | U7 (planned at the user's choice, approved separately) | T-SEP-14 | Unmet. A vessel's gas is one cell |
 
+## Burners and torches (`BURNERS.md`, T-BURN)
+
+| Id | Requirement | Source | Met when | Status |
+|---|---|---|---|---|
+| R-BURN-1 | **A flame looks as a real one does:** its shape converged to measured heights and puffing, its light from measured spectra, its soot modelled, against what it meets as a real one is, and lighting what is around it | U9 | T-BURN-1, T-BURN-2, T-BURN-6, T-BURN-11, T-BURN-12 | Unmet. A flame's shape solved ahead (Stages 313, 314, 320, 336), 12 to 35 % short of Roper's height; its cone's light placed by eye; its soot calibrated; it lights nothing |
+| R-BURN-2 | **A gas burner burns its gas:** its fuel from its supply, its air, its products into the room and its heat, kept by the ledger | U9 | T-BURN-3 | Unmet. The Bunsen is a reservoir at 1927 C; the spirit burner burns (Stage 124) |
+| R-BURN-3 | **A burner's controls and limits are a real one's:** gas and air apart, flashback, lift-off and blow-off, a flame that goes out, soot on what a sooty flame touches | U9 | T-BURN-4, T-BURN-5, T-BURN-7 | Unmet. One valve moves gas and air together |
+| R-BURN-4 | **More burners and torches:** other fuels and a cartridge, a Meker, a safety burner, a hand torch and an oxy-fuel torch | U9 | T-BURN-8, T-BURN-9, T-BURN-10, T-BURN-13 | Unmet. A Bunsen and a spirit burner |
+
 ## The general laws (`GENERAL_LAWS.md`, T-GEN)
 
 | Id | Requirement | Source | Met when | Status |
@@ -211,7 +224,7 @@ The user's 2026-12-06 asks (U6). Constraint on all of them: nothing tied to a cl
 | Id | Requirement | Source | Met when | Status |
 |---|---|---|---|---|
 | R-PACK-1 | **An engine, and everything else added to it:** the engine holds what every chemical simulation shares; materials, reactions, vessels, instruments, effects and levels, ours included, are packs loaded by one loader, in four layers (the engine; official packs, on; community packs bundled, off; packs a player adds) | U8 | The engine builds and passes its tests with no pack (ctest `engine_no_base`); the game cut into official packs (T-PACK-1, T-PACK-2, T-PACK-10) | Unmet. Tables embedded at build; a pack holds levels only (Stage 245) |
-| R-PACK-2 | **A pack adds or patches data of every kind without a rebuild;** a value of another pack is changed only by a declared patch with its source | U8 | Tables loaded in play, the bake, patches (T-FND-1, T-FND-2, T-PACK-2, T-PACK-3, T-PACK-5, T-PACK-6); meets R-ED-4's "species, reactions and new conditions still need C++ or a rebuild" | Unmet |
+| R-PACK-2 | **A pack adds or patches data of every kind without a rebuild;** a value of another pack is changed only by a declared patch with its source | U8 | Tables loaded in play, the bake, patches (T-FND-1, T-FND-2, T-PACK-2, T-PACK-3, T-PACK-5, T-PACK-6); meets R-ED-4's "species, reactions and new conditions still need C++ or a rebuild" | Unmet. Stage 470: a species is named by its id in every data file, and isomers may stand side by side (T-FND-1) |
 | R-PACK-3 | **A pack adds code through one interface,** sandboxed where nobody reviewed it; conservation, the second law and the same bits hold under any plugin | U8 | `chem_pack.h`, its three tiers, the twin gate; a plugin proposes and the engine disposes (T-FND-6, T-FND-7, T-PACK-8, T-PACK-9) | Unmet. No interface, registry or dynamic loading |
 | R-PACK-4 | **The set of packs is identity:** a level, a journal and a save say which packs they were made with; a missing pack is warned of, never refused | derived (R-COM-1, R-CORE-3) | The ordered set (id, version, SHA-256) in each; a save carrying the rows of foreign species (T-PACK-1, T-PACK-13) | Unmet |
 | R-PACK-5 | **Every pack has a knob and a preset of its own,** beside the knobs it declares; the engine has its own | U8 | Knobs by layer, the kind `source`, today's 42 ids kept (T-PACK-7) | Unmet. 42 knobs as an enum mirrored in `data/knobs.json` |

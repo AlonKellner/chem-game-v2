@@ -39,7 +39,7 @@ players' replays loaded at once and navigated; nothing tied to a class, such as 
 | `EDITOR.md` | The in-game editor, validated formats, verification of authored work, packs, a level's rules (limits a file declares); a player edits a copy |
 | `EXPORTS_AND_REPLAY.md` | Data exports, the lab report, the exact activity journal and its replay (the instructor's view and the LMS: retired or dropped in Stage 231), privacy |
 | `TEACHING.md` | Tools without lessons (kept) and the trust page (kept); the classroom direction, **retired 2026-12-06**: assessment, analytics and lecture mode dropped or retired; accessibility, localisation and deployment moved to `COMMUNITY.md` |
-| `BURNERS.md` | **Ideas (2026-12-08):** a Bunsen's gas and air apart, its limits (flashback, lift-off), and other burners and torches (Meker, Teclu, Tirrill, safety, cartridge, oxy-fuel, wing-top); what they would need; not yet approved (T-BURN) |
+| `BURNERS.md` | **Approved (2026-12-14):** flames that look better (converged, measured spectra, soot modelled, lighting what is around them), a Bunsen that burns its gas, gas and air apart and a flame's limits, more burners and torches; the ideas of 2026-12-08 kept (T-BURN) |
 | `SEPARATION.md` | **Approved (2026-12-12):** separation in a field: one law for a true solution's gradient, a sol, grains and drops; the bench centrifuge and the ultracentrifuge; volumes that mix, the head, potential energy; experiments for the first to third years (T-SEP) |
 | `GENERAL_LAWS.md` | **Approved (2026-12-14):** any combination of materials simulated reasonably where no data exists: a resolution chain per value, estimators, reaction families, anchors, all at the bake; how "reasonable" is measured (T-GEN) |
 | `PACKS.md` | **Approved (2026-12-14):** the game as an engine and its packs, ours included: four layers, `chem-pack/1`, knobs by layer, one plugin interface in three tiers, rendering primitives, the standard and the pull-request automation; the foundations both tracks stand on; what the sessions at work said (T-PACK, T-FND) |
@@ -63,6 +63,7 @@ players' replays loaded at once and navigated; nothing tied to a class, such as 
 | The community pivot (2026-12-06): replays, levels to edit and load, side by side, settings, many players' replays; nothing tied to a class | R-COM-1 to R-COM-5; R-EXP-5, R-TEACH-3 rewritten; R-EXP-6, R-TEACH-1, R-TEACH-2, R-TEACH-10, R-TEACH-11 dropped | `COMMUNITY.md` |
 | Gravity and acceleration on separation and equilibrium with entropy; a centrifuge; density-settling experiments of the first to third years; a true solution's continuous gradient "simulated correctly" (2026-12-12) | R-SEP-1 to R-SEP-8 | `SEPARATION.md` |
 | "A realistic sandbox with open extensibility": general mechanisms where no data exists, fitted data still the source of truth; an engine, and data and code "treated as if they are community added features" (2026-12-14) | R-GEN-1 to R-GEN-4, R-PACK-1 to R-PACK-7 | `GENERAL_LAWS.md`, `PACKS.md` |
+| "Start the torch/burner track, making flames look better, and making torches and burners more realistic and extensive" (2026-12-14) | R-BURN-1 to R-BURN-4 | `BURNERS.md` |
 | "Refactor and optimize this repo in a way which will make it more sustainable and scalable for its long term ambitious goals" (2026-12-02; approved 2026-12-03) | R-CORE-1 to R-CORE-3, R-LAB-1, R-DEV-1 | `REDESIGN.md` |
 
 ## Where things stand
@@ -80,6 +81,7 @@ players' replays loaded at once and navigated; nothing tied to a class, such as 
 | Community (5) | — | — | all five (R-COM-1 to R-COM-5) |
 | General laws (4) | — | — | all four (R-GEN-1 to R-GEN-4): the tracks written down, Stage 466 |
 | Packs (7) | — | — | all seven (R-PACK-1 to R-PACK-7); a pack of levels alone since Stage 245 |
+| Burners and torches (4) | — | — | all four (R-BURN-1 to R-BURN-4): the track written down, Stage 480 |
 | The redesign (5) | R-DEV-1 (Stage 147) | R-CORE-3 (no fused multiply-add, no libm; one architecture checked) | R-CORE-1 (100x in every experiment: 10 of 71 there, 6 under 10x), R-CORE-2, R-LAB-1 |
 | Housekeeping and cross-cutting (3) | — | R-DOC-1 (pointers landed with Stage 141; the status rewrite is not done), R-SEED-1 (the bench seed exists) | R-LIC-1 |
 

@@ -11,6 +11,7 @@
 #include <type_traits>
 #include <iterator>
 #include <map>
+#include <numeric>
 #include <optional>
 #include <array>
 #include <cmath>
@@ -813,6 +814,111 @@ int64_t Simulation::settled_reach(CellId cell, const Reaction &reaction, bool fo
 	return 0;
 }
 
+// (Stage 463, GAME_SPEC §7) A rated reaction that used up a species of its cell took all of it, and asked more: where a
+// fast equilibrium of the cell makes that species from others the cell holds, those are the species' store, as the
+// equilibrium keeps it, and the reaction goes on through them. The sulfate a crystal of potassium sulfate grew from in
+// alum's ethanol wash was a ten-thousandth of the cell's, the rest hydrogen sulfate: it took the sulfate each step and
+// the equilibrium made it again from the hydrogen sulfate before the next, so the salt grew by the sulfate a step, an
+// amount in proportion to the steps, not to the time, and its guide held the step at its least for half a minute.
+// Taken through the equilibrium as one reaction, a·rated + b·fast with the species gone from it (2 K+ + HSO4- ->
+// K2SO4 + H+), its affinity the rated reaction's where the equilibrium stands at its balance, it goes on to the
+// combined reaction's own end or what the cell holds of its reactants, as far as the rate asked; the cell's solve
+// then takes the equilibrium to its balance again.
+int64_t Simulation::buffered_take(CellId cell, const Reaction &reaction, bool forward, int64_t asked, int64_t size) {
+	const SpeciesTable &table = world_.species();
+	const CellState &state = world_.snapshot_cell(cell);
+	const int32_t way = forward ? 1 : -1;
+	const int64_t wanted = asked - size;
+	int64_t took = 0;
+	for (const Term &gone : reaction.terms()) {
+		const int32_t per = way * gone.nu; // < 0: what this direction consumes
+		// what the step asked of it was more than the cell held as it began: the species' amount, not the step, bound it
+		const auto at = static_cast<size_t>(gone.species.index);
+		const int64_t held = state.amount[at] - per * size;
+		if (per >= 0 || wanted - took <= 0 || !(asked > held / -per)) {
+			continue;
+		}
+		for (const Reaction &fast : equilibria_) {
+			const int32_t made = fast.nu(gone.species);
+			if (made == 0 || wanted - took <= 0) {
+				continue;
+			}
+			// a solution's own balance alone (its speciation: an acid's, a complex's), at once in its phase; not a phase's
+			// change (a vapour condensing to a film), which goes by a surface (a liquid's trace: Stage 256)
+			if (std::any_of(fast.terms().begin(), fast.terms().end(), [&](const Term &t) {
+					const Phase phase = table.species(t.species).phase;
+					return phase == Phase::Gas || phase == Phase::Solid;
+				})) {
+				continue;
+			}
+			const int32_t d = made > 0 ? 1 : -1; // the fast reaction's direction that makes it
+			const int32_t g = std::gcd(-per, made * d);
+			const int32_t a = made * d / g, b = -per / g; // a·rated takes as much of it as b·fast makes
+			std::vector<Term> terms;
+			const auto add = [&](SpeciesId species, int32_t nu) {
+				for (Term &t : terms) {
+					if (t.species == species) {
+						t.nu += nu;
+						return;
+					}
+				}
+				terms.push_back(Term{ species, nu });
+			};
+			for (const Term &t : reaction.terms()) {
+				add(t.species, a * way * t.nu);
+			}
+			for (const Term &t : fast.terms()) {
+				add(t.species, b * d * t.nu);
+			}
+			std::erase_if(terms, [](const Term &t) { return t.nu == 0; });
+			const int32_t solid = a * way * reaction.nu(reaction.kinetics().in);
+			if (terms.empty() || std::none_of(terms.begin(), terms.end(), [&](const Term &t) { return t.species == reaction.kinetics().in && t.nu * solid > 0; })) {
+				continue; // (its own reverse, or nothing of what the rated reaction moves)
+			}
+			// and the fast reaction's store of it, what the cell holds of what it is made from, is more than it was
+			const int64_t store = feasible_extent(state, fast.terms(), d > 0);
+			if (store <= 0 || static_cast<double>(store) * std::abs(made) <= static_cast<double>(held)) {
+				continue;
+			}
+			const int64_t most = std::min(feasible_extent(state, terms, true), (wanted - took) / a);
+			if (most <= 0) {
+				continue;
+			}
+			const AffinityProbe probe(table, state, terms, thermal(cell), &world_.meta(cell), mixtures(cell));
+			double at_none = 0.0;
+			if (!probe.at(0.0, at_none) || !(at_none > 0.0)) {
+				continue;
+			}
+			const int64_t s = reach(probe, true, most, at_none);
+			if (s <= 0) {
+				continue;
+			}
+			// one transform, the combined reaction's (down its own affinity, as T1 asks of each); its parts counted as theirs
+			const std::optional<Reaction> combined = Reaction::make(table, reaction.id(), terms);
+			if (!combined) {
+				continue;
+			}
+			thermal_valid_[static_cast<size_t>(cell.index)] = 0;
+			const Refusal refused = world_.transform(cell, *combined, s);
+			CHEM_ASSERT(refused == Refusal::None, refusal_text(refused));
+			if (refused != Refusal::None) {
+				continue;
+			}
+			const size_t r = static_cast<size_t>(&reaction - reactions_.data()), f = static_cast<size_t>(&fast - equilibria_.data());
+			const size_t at_r = static_cast<size_t>(cell.index) * reactions_.size() + r;
+			if (tally_.size() <= at_r) {
+				tally_.resize(static_cast<size_t>(world_.cell_count()) * reactions_.size(), 0);
+			}
+			tally_[at_r] += way * a * s;
+			flows_.extent[static_cast<size_t>(cell.index) * flows_.reactions + r] += way * a * s;
+			flows_.extent[static_cast<size_t>(cell.index) * flows_.reactions + reactions_.size() + f] += d * b * s;
+			flowed(static_cast<size_t>(cell.index));
+			took += a * s;
+		}
+	}
+	return took;
+}
+
 void Simulation::react(bool again) {
 	const SpeciesTable &table = world_.species();
 	const auto cells = static_cast<size_t>(world_.cell_count());
@@ -1078,9 +1184,12 @@ void Simulation::react(bool again) {
 					took_before_[c * reactions_.size() + r] = forward ? size : -size;
 				}
 			}
+			const bool drained = size < asked; // (Stage 463: held by what the cell held of a species, or by its affinity's end)
+			size_t held_at = SIZE_MAX;
 			if (size < asked) {
 				if (guiding_) { // (Stage 117) held short of what its rate asked, by what the cell holds or its affinity's end
 					Short x{ static_cast<int32_t>(c), static_cast<int32_t>(r), asked, size, asked > most };
+					held_at = held_.size();
 					// (Stage 256) what ran out: a liquid's trace of its cell (the guide's `trace`) is held by the cell's
 					// measure, as the guide holds it (guide_after), and no shorter step reads it better. Not a solid's:
 					// a crystal used up in a long step leaves its salt to nucleate again
@@ -1198,6 +1307,15 @@ void Simulation::react(bool again) {
 					const SpeciesDef &def = table.species(reaction.terms()[t].species);
 					if (appears[t] && def.phase == Phase::Solid && !def.wall) {
 						world_.set_particles(cell, reaction.terms()[t].species, grains);
+					}
+				}
+			}
+			if (drained && !again) {
+				const int64_t more = buffered_take(cell, reaction, forward, asked, size);
+				if (more > 0 && held_at < held_.size()) {
+					held_[held_at].took += more;
+					if (held_[held_at].took >= asked) {
+						held_.erase(held_.begin() + static_cast<std::ptrdiff_t>(held_at));
 					}
 				}
 			}
@@ -4558,7 +4676,16 @@ void Simulation::guide_after() {
 			// against `pinned` of the drive, and the hidden heat's own floors under it: a vessel of water at rest, the
 			// room's heat paying for its evaporation milliwatt for milliwatt, is foretold whole and held by nothing)
 			if (foretold > 0.0 && guide_limits_.pinned > 0.0) {
-				note(foretold * std::fabs(guide_heat_[c]) / g.capacity / std::max({ HIDDEN, guide_limits_.pinned * drive, guide_limits_.hidden_joules / g.capacity }), -3);
+				// (Stage 471) It grows with the step: where it would pass 1 at the lab's least step (STEP_TICKS / 4) no
+				// step it allows is there to take, and it holds none. The jar over bell_jar's boiling beaker, its gas
+				// 0.23 J/K, took the steam's condensing at 31 W, 0.13 J a step of 1/240 s against 0.1 J: held at the
+				// least for fifteen seconds, its readings within a resolution of themselves without it
+				// (docs/TDD_471_PINNED_AT_THE_LEAST.md)
+				const double pinned_share = foretold * std::fabs(guide_heat_[c]) / g.capacity / std::max({ HIDDEN, guide_limits_.pinned * drive, guide_limits_.hidden_joules / g.capacity });
+				const double least_step = static_cast<double>(STEP_TICKS) / 4.0 / TICKS_PER_SECOND;
+				if (pinned_share * least_step <= step_seconds_) {
+					note(pinned_share, -3);
+				}
 			}
 		}
 		const size_t n = std::min(now.size(), g.amount.size());

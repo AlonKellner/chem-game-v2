@@ -325,6 +325,15 @@
 			"error": "A powder really slides at once past its angle of repose, and not at all before it"
 		},
 		{
+			"id": "sediment_one_bed",
+			"about": "model",
+			"touches": [
+				"phase:solid"
+			],
+			"text": "A vessel's settled solids are one bed, and run over its lip only once none of its liquid does (Stage 475)",
+			"error": "Two powders put in one after the other lie mixed, not as strata, and pour together; a real wet bed slides with liquid still running over it"
+		},
+		{
 			"id": "boiling_bubbles_are",
 			"about": "model",
 			"touches": [
@@ -405,6 +414,18 @@
 			],
 			"text": "A settling precipitate is seen hazy by height, its held-up solids drawn at 64 heights from its floor to its level as its zones hold them; its flocs drawn falling on the bubbles' lattice, at their true size, their clock 256 times slower than the bubbles' (Stage 316)",
 			"error": "The haze by height is its zones', a sharp front at each, not the blurred edge a range of floc sizes gives; the haze thins as its grains clump, but the instruments read the grains; flocs are drawn only where the cohesive share is past half and they are more than twice their grains, so a coarse powder settles as a haze that clears from the top (docs/TDD_316_FLOCS.md)"
+		},
+		{
+			"id": "thin_haze",
+			"about": "picture",
+			"touches": [
+				[
+					"phase:solid",
+					"phase:liquid"
+				]
+			],
+			"text": "A haze in a liquid sends the room's light by Kubelka and Munk's two fluxes over its depth, its grains' deep reflectance their row (a thin haze its grains' own light, paler; a deep one the row), its depth their Mie extinction at 550 nm δ-scaled for what they throw forward; a powder under a liquid is darker, its grains' absorption from its dry row and their scattering against the liquid's index by Mie (Stage 457)",
+			"error": "The room's light a haze diffuses is the room's, not a blurred picture of what lies behind it, and within 0.11 of a Monte Carlo slab's; a haze is grey in its depth; grains are spheres of one size, their index one number; a solid with no sourced index keeps its dry row, and an opaque grain's wet brightening (Zhang and Voss) is not drawn; a heap partly out of its liquid is its wet colour throughout (docs/TDD_457_THIN_HAZE.md)"
 		},
 		{
 			"id": "long_wave_range",

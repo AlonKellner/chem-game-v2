@@ -1,7 +1,9 @@
 # (Stage 192, docs/WORKFLOW.md "CI") A merge to main: the full release gate, started from the gate state of the
 # pre-land run that passed on what landed (tools/ci.py landed: main differs from it only by the version), so it runs
 # only what the version changed and saves main's compiler caches and gate state, which every branch's run starts
-# from; then the sanitizers' short tier. The checks `main (full) / verdict`, `main (asan) / verdict`.
+# from. The check `main (full) / verdict`. (Stage 469, the user: no sanitizers' short tier after each land: some 9
+# runner-hours in two days, its entries verify-main's, every six hours; Stage 472: nor tools/ci/main_only.txt's long
+# entries, which verify-main runs too.)
 name: main
 on:
   push:
@@ -66,17 +68,6 @@ jobs:
       level: full
       save-ccache: true
       state-run: ${{ needs.landed.outputs.run }}
-
-  asan:
-    name: main (asan)
-    needs: full
-    if: ${{ !cancelled() }}
-    concurrency:
-      group: main-asan
-      cancel-in-progress: false
-    uses: ./.github/workflows/gate.yml
-    with:
-      level: commit
-      tree: asan
-      linux-shards: 4  # (Stage 235) on Linux; (Stage 263) the Mac share on this Mac by hand
-      save-ccache: true
+      # (Stage 472, the user) the long entries (tools/ci/main_only.txt) every six hours with the sanitizers
+      # (verify-main.yml), not after every land: some 33 runner-minutes a land
+      main-only: leave

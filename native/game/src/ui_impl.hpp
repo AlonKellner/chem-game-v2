@@ -943,10 +943,6 @@ struct Ui::Impl {
 	double lead_cm(int index) const; // the reach of its stream as the lab's model has it now (lab/stream.hpp), cm
 	void hand_frame(double seconds); // the frame's turn and move of a vessel poured by hand
 	void begin_move(Hand goal, double rate);
-	// The powder's own pace once it is at its pouring place (Stage 172), a share of the full tilt a second of the lab's
-	// clock: on by what it is short of a slow stream (TILT_SLOW), and a vessel holding nothing at TILT_FAST.
-	static constexpr double TILT_FAST = 1.0, TILT_SLOW = 0.06;
-	double tilt_pace() const;
 	// (Stage 174, GAME_SPEC §13, A hand's pace; the user, 2026-12-04: "a full pour from any vessel with any liquid
 	// quantity should take 5 seconds of lab time until no liquid comes out ... starts slow, increases for 2.5 seconds,
 	// then decreases for 2.5 seconds until empty"; 2026-12-05: "from the moment I press the mouse button") The hand
@@ -973,7 +969,8 @@ struct Ui::Impl {
 	// stands with its foot at the press (`bar_x`, `bar_y`, the layout's pixels), BAR_PX tall for what the vessel holds to
 	// its brim, linear in mL; the pointer's height on it is what is to be left in the vessel (`bar_ml`, true mL), drawn
 	// to the vessel's own marks within SNAP_PX. Held there STILL_S of the screen's clock (`bar_still_s`: since `bar_ml`
-	// last changed), the pour runs to it; moved, it waits again. Only a liquid's pour has a bar.
+	// last changed), the pour runs to it; moved, it waits again. (Stage 475) Every pour has a bar: its volumes are what
+	// the vessel holds as its marks read it (ItemView::held_ml: its liquids over its bed, the bed's gaps and all).
 	bool bar_on = false;
 	float bar_x = 0, bar_y = 0; // the press on the screen
 	float pointer_screen_y = 0; // the pointer's height on the screen, as last given (the bar follows a move of it)
@@ -1008,6 +1005,9 @@ struct Ui::Impl {
 	float bar_pivot_x = 0, bar_pivot_y = 0, bar_turn_r = 0; // (the layout's pixels, taken at the press)
 	double from0 = 0.0, into0 = 0.0; // what the vessel in hand and what it pours into held at the press, true mL
 	std::vector<uint32_t> into_colours; // the target bar's, as `bar_colours`
+	// (Stage 475) each bar's bed, its settled solids' colour as the flat picture's sediment (none known: a sand's)
+	static constexpr uint32_t BED_COLOUR = 0xb8b0a0ffu;
+	uint32_t bar_bed = BED_COLOUR, into_bed = BED_COLOUR;
 	void bar_anchor(); // (at the press) the pivot and the turn's reach
 	std::optional<Bar> pour_bar() const;
 	std::optional<Bar> into_bar() const; // (none: what it pours into has no glass of a known shape)
@@ -1024,7 +1024,7 @@ struct Ui::Impl {
 	std::vector<double> bar_stops() const; // (the keys' and the lock's) every target a mark of either bar gives, and its ends
 	static float lock_px(const std::vector<float> &ys, size_t k); // how near to stop k (of those at heights ys) the pointer locks onto it
 	void paint_pour_bar();
-	void paint_bar(const Bar &bar, double target_ml, const std::string &says, uint32_t line, uint32_t frame, const std::vector<uint32_t> &colours);
+	void paint_bar(const Bar &bar, double target_ml, const std::string &says, uint32_t line, uint32_t frame, const std::vector<uint32_t> &colours, uint32_t bed);
 	void bar_capture(const std::vector<OpticsBody> &bodies); // (in compose) the bars' colours
 	static uint32_t ink_colour(const std::string &ink);
 	const float *scene_row(int set, int which) const; // a set's row of the scene made (null: none)
@@ -2219,7 +2219,8 @@ struct Ui::Impl {
 	// (Stage 265) a vessel poured by hand at the frame's time: its head over its lip and what runs, the step's less what
 	// has run since
 	double head_now(const ItemView &v) const { return v.head_cm + v.head_cm_ml * v.pours_ml_s * ahead_s(); }
-	double pours_now(const ItemView &v) const { return std::max(v.pours_ml_s + v.pours_ml_s_ml * v.pours_ml_s * ahead_s(), 0.0); }
+	// (Stage 475) and a bed's as it runs alone, its gaps and all, as it stands (never while its liquid runs)
+	double pours_now(const ItemView &v) const { return std::max(v.pours_ml_s + v.pours_ml_s_ml * v.pours_ml_s * ahead_s(), 0.0) + v.pours_solid_ml_s / contents::PACKING; }
 	double bench_cm_z(float at) const { return static_cast<double>(BENCH.y + static_cast<float>(view.rows) * square() - stand_px() - at) / glass_px_per_cm(); }
 	// the vessel on the bench whose hollow holds a place (-1: none), and that vessel's brim's height
 	int vessel_holding(double x, double z, double *brim = nullptr) const;
