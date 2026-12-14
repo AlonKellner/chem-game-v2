@@ -131,4 +131,4 @@ more is a rule already measured and rejected (Stage 440's variants) or a change 
 | 449.3 | Ammine on the GPU: the grain, the tags, the temperatures, the sends | done (§2): nothing to spare |
 | 449.4 | Siphon and fizz (Stage 445's branch, then this one): the levels' grain on the CPU and the GPU | done (§3, §4) |
 | 449.5 | The census by its rate; the user's options | done (§1, §5) |
-| 449.6 | The look (findings) | awaiting the user |
+| 449.6 | The look (findings) | done: signed off by the user, 2026-12-14; siphon's quarter-pixel level to be built as its own stage (the user, §5.2) |
