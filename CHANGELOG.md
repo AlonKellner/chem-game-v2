@@ -5,10 +5,11 @@
 - `docs/TDD_483_COMBUSTION_FLAME.md` (R-CORE-1, pace; GAME_SPEC §5, §13). Combustion held every step at 1/240 s: the
   lamp's zone, 0.028 J/K burning 83 W, its hidden heat 1.29 of its limit at the least step. Two splits of the step
   made the zone's and the wick's state the step's own:
-  - **A rated reaction's heat over the step**: the heat solve starts a cell at its temperature without what its
-    rated reactions released in the step, and takes that heat as a source over it (it was all at the start: the
-    flask under the lamp read 1.36 resolutions cooler at 1/30 s than at 1/240 s; 0.785 now). The guide counts it
-    foretold.
+  - **A rated reaction's heat over the step, in a passing cell**: the heat solve starts a passing cell at its
+    temperature without what its rated reactions released in the step, and takes that heat as a source over it (it
+    was all at the start: the flask under the lamp read 1.36 resolutions cooler at 1/30 s than at 1/240 s; 0.785 now).
+    A cell the guide measures keeps it at the start: taken over the step everywhere, six experiments' records moved
+    past their resolution, none nearer its converged run.
   - **A spirit burner's zone and wick top are passing cells**: the wick's top boils its step's fuel at once, 739 K at
     1/240 s and 594 K at 1/60 s; the guide measures what they heat and burn, not them.
   - Combustion at 100x: 27,789 steps → 6,839, its worst sample 24.6 → 65.4 lab s a CPU s. The new converge case

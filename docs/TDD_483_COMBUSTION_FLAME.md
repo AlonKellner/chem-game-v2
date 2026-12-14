@@ -53,19 +53,46 @@ A probe of the zone and the wick's top every step (taken out):
 
 ## 4. The rules
 
-### 4.1 A rated reaction's heat over the step (§5)
+### 4.1 A rated reaction's heat over the step, in a passing cell (§5)
 
-The heat a cell's rated reactions released in the step (their extents, from `react()`, times their enthalpies at
+The heat a passing cell's (§4.2) rated reactions released in the step (their extents, from `react()`, times their enthalpies at
 the cell's temperature) is released over the step, as their extents are integrated over it: the heat solve starts the
 cell at its temperature without that heat (`ts`) and takes the heat as a constant source in its flow (`f0 += Q / h`).
 The links' heat is from `ts`; each node's change by its links alone has the source taken out (`ended −= Q / C`), so
 the balance along the network's tree (Stage 116) and the bound (Stage 100) read what the links carried; the bound's
 extremes take both temperatures; the extrapolation's entropy check leaves the source's own entropy out. In networks
-the direct solve takes (up to 64 nodes; a larger one, edge by edge, keeps the heat at the start). The guide's hidden
-note counts what the solve took as a source foretold (`sourced_`): what the cell's settling and the reactions asked
-again after the heat hid it still counts.
+the direct solve takes (up to 64 nodes; a larger one, edge by edge, keeps the heat at the start). Not a cell at a
+phase change (its hidden heat foretold, Stage 178): the solve's capacity C / (1 − share) already takes what its
+reactions take of the step's heat.
 
-With it alone, at fixed steps: 1/120 s 0.105, 1/60 s 0.302, 1/30 s 0.785 resolutions (from 0.182, 0.533, 1.36).
+With it, at fixed steps: 1/120 s 0.105, 1/60 s 0.302, 1/30 s 0.785 resolutions (from 0.182, 0.533, 1.36).
+
+### 4.3 Why a passing cell's alone
+
+The source was first taken in every cell, and the guide's hidden note counted it foretold:
+
+- **The note**: in freezing_point's ice bath, the heat conducted in and the melting's heat (rated, endothermic) cancel
+  in `taken + sourced`, so the note fell: the bath's converge case (`data/converge/freezing_point.json`) took 886
+  steps and read 3.15 resolutions off its 1/120 s run (main: 1,537 steps, 1.35). The note is as it was.
+- **Every cell**: with the note as it was, six golden records moved past their resolution (the runners' strict
+  runs): alum 1.21, copper_cycle 16.5, freezing_ideal 1.02, freezing_point 541, magnesium_oxide 14.8, separate
+  9.55. None came nearer its converged run (`LAB_GUIDE_SCALE=0.1`, the guide's limits a tenth):
+
+| Experiment | Main's record off the converged run | Every cell's source off it |
+|---|---|---|
+| copper_cycle | 38.6 | 40.1 |
+| separate | 4.21 | 5.34 |
+| freezing_ideal | 0.619 | 1.44 |
+| magnesium_oxide | 10.8 | 8.69 |
+
+  freezing_point's 541 is its tube's last ice: step 14 waits on 9.9 g of it, step 13 on the solution's first crystal,
+  a nucleation steep in its supercooling, so a small change in the step's path takes the tube past it frozen whole. A
+  probe of its two tubes in the salted bath, guided, read 4.78 resolutions off 1/120 s on main and 4.79 with the source.
+
+A cell the guide measures holds its step to what its reactions change of it (the rated driver's rule, the hidden heat),
+so their heat a step is small and the step's start is close enough; the flame's zone is passing, its step held by
+nothing of it, and its burning's heat a step large. In a passing cell alone, every one of those six is digest for
+digest as it was, and combustion reads as with the source everywhere (12,655 steps, 0.299 resolutions).
 
 ### 4.2 What a spirit burner's fuel passes through (§13)
 
@@ -110,6 +137,7 @@ RECORDS.
 | P2 | Stage 471's bound tried: a relaxation oscillation, 2.81 resolutions off | done (rejected) |
 | P3 | The user's choices: an implicit flame, then a lit flame's step held | done (2026-12-14) |
 | P4 | The burning's heat over the step (§4.1); the zone and wick passing (§4.2) | done |
+| P4b | The source in every cell moved six goldens past their resolution, no nearer converged: a passing cell's alone (§4.3) | done |
 | P5 | Tests; converge; the goldens | in progress |
 | P6 | Records | waiting |
 | P7 | The user's look and sign-off | waiting |

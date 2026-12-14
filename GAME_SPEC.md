@@ -636,13 +636,16 @@ reactions to the step, gas activities, affinity and the affinity factor.
   An edge moves `UA` times its difference's integral over the step; on the tree of each network's strongest edges (to
   a reservoir where it meets one, else to its largest cell) what the cells' own changes, `C ΔT`, and the other edges
   leave it (a 1e9 W/K edge at a speck: no difference of large terms). (Stage 483, `docs/TDD_483_COMBUSTION_FLAME.md`)
-  **A rated reaction's heat over the step**: the heat a cell's rated reactions released in the step (they run before
-  the heat, §4.7) is released over it, as their extents are integrated over it, not all as it began: the solve starts
+  **A rated reaction's heat over the step, in a passing cell**: the heat a passing cell's rated reactions released in
+  the step (they run before the heat, §4.7) is released over it, as their extents are integrated over it, not all as it began: the solve starts
   the cell at its temperature without that heat and takes the heat as a constant source, `r` (a network the direct
   solve takes; a larger one keeps it at the start). Each edge moves what its ends' temperatures from there make; the
   cells' own changes on the tree are their links' alone. A spirit burner's zone, 0.028 J/K burning 83 W, given its
   heat all at the start, was conducted from 12 K hotter at 1/240 s and 50 K at 1/60 s, and the flask over it read
-  1.36 resolutions cooler at 1/30 s than at 1/240 s; it reads 0.785. A network runs as far as leaves each of its cells, by its own
+  1.36 resolutions cooler at 1/30 s than at 1/240 s; it reads 0.785. A cell the guide measures holds its step to what
+  its reactions change of it, so their heat a step is small: there the heat stays at the step's start (taken over the
+  step in every cell, six experiments' records moved past their resolution and none nearer its run at a tenth of the
+  guide's limits), as it does in a cell at a phase change, whose capacity C / (1 − share) already takes it. A network runs as far as leaves each of its cells, by its own
   state, within the extremes it began with (Stage 100: a sealed cell, whose energy is no straight line in its
   temperature; Stage 155: every cell, within half of T1's slack, as a thin layer the circuit has heated with the gas its
   electrode made; Stage 419: a sealed cell within half of T1's quanta, its heat rounded to whole ones, so a speck sealed
