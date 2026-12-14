@@ -55,6 +55,13 @@ A requirement is closed only by the user's sign-off on the stage that meets it, 
   seperated in density with a strong enough gravitational field, it's a continuous concentration gradient, but still
   a sort of density separation. That's what I'm talking about, and that should be simulated correctly." Their
   decisions are in `SEPARATION.md` §1.
+- **U8:** the user, 2026-12-14, asking for "a realistic sandbox with open extensibility": "generalized mechanisms
+  which allow any situation to be simulated, even if there was no data about it ... Fitted data and sources should
+  still be the source of truth", and "a modding oriented attitude", the game's own data and extras "treated as if
+  they are community added features". Their decisions the same day are in `PACKS.md` §1: sandboxed wasm for what a
+  player downloads, pull requests bundled as native code accepted by an automation that holds a standard, base data
+  overridden by declared patches, rendering by general primitives first, four layers, a knob and a preset for every
+  unit of content.
 - **C:** `docs/CURRICULUM.md` (the user, 2026-11-24): the first-year canon and its principles.
 
 ## GPU quality (`GPU_QUALITY.md`)
@@ -189,6 +196,27 @@ The user's 2026-12-06 asks (U6). Constraint on all of them: nothing tied to a cl
 | R-SEP-6 | **Experiments of the first to third years**, at 1 g and spun: settle or spin, a density column, an emulsion; settling curves, partial molar volumes, a solution spun to its gradient; a sol's atmosphere, sedimentation velocity and equilibrium, an isopycnic gradient | U7 | Each experiment played strict, at a person's pace and free, with its golden record (`SEPARATION.md` §6) | Unmet |
 | R-SEP-7 | **Energy and entropy kept:** a column's potential energy in the ledger; T2 holding where a field orders matter; a layer's pressure its head | U7 | T-SEP-6, T-SEP-7; Z1 widened | Partly: a column's potential energy in the ledger, Z1 widened (Stage 426); a layer's head in its chemistry, P3 (Stage 428); T2 holding where a field orders dissolved matter, its weight in the ledger (Stage 444). §20 `column_weight_between`, `head_in_chemistry_alone` |
 | R-SEP-8 | **Gas in a vessel stratifies** (a heavy gas pools) | U7 (planned at the user's choice, approved separately) | T-SEP-14 | Unmet. A vessel's gas is one cell |
+
+## The general laws (`GENERAL_LAWS.md`, T-GEN)
+
+| Id | Requirement | Source | Met when | Status |
+|---|---|---|---|---|
+| R-GEN-1 | **Any combination of materials is simulated reasonably,** by general rules of chemistry, where no data exists: no pair for which "nothing happens" only because no row is listed | U8 | Estimators fill a species' missing rows and reaction families generate the network, at the bake (T-GEN-2 to T-GEN-10); a product the tables lack is made as a species | Unmet. 144 reactions, each listed; where none is listed nothing happens; a missing property has an ad hoc default (`GENERAL_LAWS.md` §2) |
+| R-GEN-2 | **Fitted data and sources stay the source of truth:** a measured value outranks every estimate, and every value says where it came from | U8 | A resolution chain per value (a patch, measured, calibrated, estimated, the ideal default), its provenance carried and shown; the class `estimated` in every `sources.json` (T-FND-3, T-GEN-1, T-GEN-12) | Unmet. Three classes (measured, calibrated, design); no provenance in the tables |
+| R-GEN-3 | **"Reasonable" is measured:** each estimator's error on what is measured, and each family's score against qualitative rules (solubility, the activity series, acids' strengths, flame colours), are kept and held | derived | The hold-out (`estimates_holdout`), the oracles' scores and the blind survey, each a ratchet (T-GEN-1, T-GEN-11) | Unmet |
+| R-GEN-4 | **Every invariant holds and the solver ends for any combination,** at the pace the experiments hold | derived (GAME_SPEC principle 5, R-CORE-1) | `chem_tool mix-survey` over random sets of substances, vessels, heat and electrodes; a table ten times the size costs a step nothing (T-FND-5, T-GEN-11) | Unmet |
+
+## The engine and its packs (`PACKS.md`, T-PACK, T-FND)
+
+| Id | Requirement | Source | Met when | Status |
+|---|---|---|---|---|
+| R-PACK-1 | **An engine, and everything else added to it:** the engine holds what every chemical simulation shares; materials, reactions, vessels, instruments, effects and levels, ours included, are packs loaded by one loader, in four layers (the engine; official packs, on; community packs bundled, off; packs a player adds) | U8 | The engine builds and passes its tests with no pack (ctest `engine_no_base`); the game cut into official packs (T-PACK-1, T-PACK-2, T-PACK-10) | Unmet. Tables embedded at build; a pack holds levels only (Stage 245) |
+| R-PACK-2 | **A pack adds or patches data of every kind without a rebuild;** a value of another pack is changed only by a declared patch with its source | U8 | Tables loaded in play, the bake, patches (T-FND-1, T-FND-2, T-PACK-2, T-PACK-3, T-PACK-5, T-PACK-6); meets R-ED-4's "species, reactions and new conditions still need C++ or a rebuild" | Unmet |
+| R-PACK-3 | **A pack adds code through one interface,** sandboxed where nobody reviewed it; conservation, the second law and the same bits hold under any plugin | U8 | `chem_pack.h`, its three tiers, the twin gate; a plugin proposes and the engine disposes (T-FND-6, T-FND-7, T-PACK-8, T-PACK-9) | Unmet. No interface, registry or dynamic loading |
+| R-PACK-4 | **The set of packs is identity:** a level, a journal and a save say which packs they were made with; a missing pack is warned of, never refused | derived (R-COM-1, R-CORE-3) | The ordered set (id, version, SHA-256) in each; a save carrying the rows of foreign species (T-PACK-1, T-PACK-13) | Unmet |
+| R-PACK-5 | **Every pack has a knob and a preset of its own,** beside the knobs it declares; the engine has its own | U8 | Knobs by layer, the kind `source`, today's 42 ids kept (T-PACK-7) | Unmet. 42 knobs as an enum mirrored in `data/knobs.json` |
+| R-PACK-6 | **A rendering effect is an instance of a general primitive** a pack fills with data and baked fields; per-pixel source from a pack later | U8 | The scene from one description; a field medium, a particle lattice, a bend field, a print layer; the same bits and the same frame (T-PACK-11) | Unmet |
+| R-PACK-7 | **A community pull request that keeps the standard is accepted by an automation;** anything else has the normal review | U8 | `docs/PACK_STANDARD.md`, `tools/pack_check.py`, `pack-pr.yml`; a first pull request through it (T-PACK-12, T-PACK-14) | Unmet |
 
 ## The redesign (`REDESIGN.md`)
 
