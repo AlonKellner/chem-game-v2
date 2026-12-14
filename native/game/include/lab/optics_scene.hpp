@@ -2,6 +2,7 @@
 
 #include "chem/optics.hpp"
 #include "chem/path.hpp"
+#include "lab/contents.hpp"
 #include "lab/glassware.hpp"
 #include "lab/lab.hpp"
 #include "lab/optics_trace.hpp"
@@ -603,6 +604,13 @@ void optics_screen_drive(const uint8_t code[3], float weights[3]);
 // again to the bit). Stage 312: what else on the screen asks for its surface (where a stream lands) asks this, so the
 // two are the one question and the answer is made once.
 surface::Liquid optics_liquid(double capillary_cm, double wall_cos, double dry_cos, bool runs);
+
+// (Stage 473, GAME_SPEC §11 A sediment as strata) how a vessel's sediment of `sediment_cm3` lies as its strata stack
+// (`contents::stack_of`), its level apportioned to that: none kept, one heap at its middle at `slope`
+struct SedimentLie {
+	double slope = 0.7, apex = 0.0, level_cm3 = 0.0;
+};
+SedimentLie sediment_lie(const glass::Vessel &vessel, const ItemView &v, double sediment_cm3, double slope);
 
 // Fills the scene from the state (bodies in painting order, a nearer layer's over a further one's; those
 // past MAX_BODIES are left out). The revision moves only if the scene did.

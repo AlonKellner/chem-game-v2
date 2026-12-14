@@ -221,6 +221,59 @@ TEST_CASE("contents: a pile stands where its grains arrived, its base within the
 	}
 }
 
+TEST_CASE("contents: what lies level under a pile raises the pile's floor; the liquid over them stands as before (Stage 473)") {
+	const Vessel &v = made("beaker", 250);
+	for (const double solid : { 0.5, 4.0 }) { // (piles short of the walls: one that reaches them stands as it would on the floor)
+		CAPTURE(solid);
+		const Lying heap = lab::contents::lying(v, 0.0, 50.0, solid, 0.0, 1);
+		const Lying flat = lab::contents::lying(v, 0.0, 50.0, solid, 0.0, 1, {}, 0.0);
+		const Lying all = lab::contents::lying(v, 0.0, 50.0, solid, 0.0, 1, {}, lab::contents::REPOSE, 0.0, solid);
+		CHECK(all.pile.height == 0.0); // (all of it level: a sludge's)
+		CHECK(all.solid_level == doctest::Approx(flat.solid_level).epsilon(1e-9));
+		double was = heap.solid_level, tall = heap.pile.height;
+		for (const double share : { 0.25, 0.5, 0.75 }) {
+			CAPTURE(share);
+			const Lying under = lab::contents::lying(v, 0.0, 50.0, solid, 0.0, 1, {}, lab::contents::REPOSE, 0.0, share * solid);
+			CHECK(under.solid_level > was); // (its floor rises)
+			CHECK(under.solid_level < flat.solid_level);
+			CHECK(under.pile.height < tall); // (less of it heaped)
+			CHECK(under.pile.height > 0.0);
+			CHECK(under.liquid_level == doctest::Approx(heap.liquid_level).epsilon(1e-4)); // (as much under the liquid)
+			was = under.solid_level;
+			tall = under.pile.height;
+		}
+	}
+}
+
+TEST_CASE("contents: strata stacked: points heap at their mean place, rain at a slope drapes a pile, a sludge's rain buries it (Stage 473)") {
+	using lab::contents::Deposit;
+	const Vessel &v = made("beaker", 250);
+	const double s = lab::contents::REPOSE;
+	// two points: one pile at their volumes' mean place
+	const auto two = lab::contents::stack_of(v, { Deposit{ 1.0, -0.5, s, false }, Deposit{ 3.0, 0.5, s, false } });
+	CHECK(two.solid_cm3 == doctest::Approx(4.0));
+	CHECK(two.level_cm3 == 0.0);
+	CHECK(two.apex == doctest::Approx(0.25));
+	CHECK(two.slope == s);
+	// rain first: level, the point on it
+	const auto on = lab::contents::stack_of(v, { Deposit{ 2.0, 0.0, 0.0, true }, Deposit{ 1.0, 0.3, s, false } });
+	CHECK(on.level_cm3 == doctest::Approx(2.0));
+	CHECK(on.apex == doctest::Approx(0.3));
+	// rain at a slope over a pile drapes it: the level takes it, the pile as it was
+	const auto draped = lab::contents::stack_of(v, { Deposit{ 1.0, 0.0, s, false }, Deposit{ 2.0, 0.0, s, true } });
+	CHECK(draped.level_cm3 == doctest::Approx(2.0));
+	// a sludge's rain buries it: the level takes the rain and what of the pile it covers
+	const auto buried = lab::contents::stack_of(v, { Deposit{ 1.0, 0.0, s, false }, Deposit{ 2.0, 0.0, 0.0, true } });
+	CHECK(buried.level_cm3 > 2.0);
+	CHECK(buried.level_cm3 < 3.0);
+	CHECK(buried.solid_cm3 == doctest::Approx(3.0));
+	const auto deep = lab::contents::stack_of(v, { Deposit{ 0.1, 0.0, s, false }, Deposit{ 40.0, 0.0, 0.0, true } });
+	CHECK(deep.level_cm3 == doctest::Approx(40.1)); // (all of it under)
+	CHECK(deep.slope == 0.0);
+	// none
+	CHECK(lab::contents::stack_of(v, {}).solid_cm3 == 0.0);
+}
+
 TEST_CASE("contents: the more a vessel is turned the less it holds below its lip, to nothing at its full tilt; the liquid stands over the lip when there is more (Stage 30)") {
 	for (const auto &[kind, ml] : std::vector<std::pair<const char *, double>>{ { "beaker", 250 }, { "conical_flask", 250 }, { "bottle", 500 } }) {
 		const Vessel &v = made(kind, ml);

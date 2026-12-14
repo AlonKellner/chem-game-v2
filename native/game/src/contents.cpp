@@ -922,6 +922,63 @@ double held_at(const glass::Vessel &vessel, double turn, int side) {
 	return below(vessel, turn, f.level((side < 0 ? -1.0 : 1.0) * lip.r, lip.y));
 }
 
+Stack stack_of(const glass::Vessel &vessel, const std::vector<Deposit> &deposits) {
+	// (Stage 473, GAME_SPEC §11 A sediment as strata) upright: a level, and a pile at its slope on it (a free cone's
+	// bulk pi h^3 / (3 s^2), the walls not counted where a level buries it)
+	Stack st;
+	double pile = 0.0, pile_slope = REPOSE;
+	const Frame f = frame(0.0);
+	double lowest = 0.0, highest = 0.0;
+	reach(vessel, f, lowest, highest);
+	const auto height_of = [&](double bulk) {
+		double lo = lowest, hi = highest;
+		for (int i = 0; i < 48 && hi - lo > 1e-12 * (highest - lowest); ++i) {
+			const double mid = 0.5 * (lo + hi);
+			(below(vessel, 0.0, mid) < bulk ? lo : hi) = mid;
+		}
+		return 0.5 * (lo + hi);
+	};
+	const auto cone_under = [](double bulk, double slope, double z) { // a free cone's bulk under z over its base
+		if (!(bulk > 0.0) || !(slope > 0.0) || !(z > 0.0)) {
+			return 0.0;
+		}
+		const double h = chem::portable::cbrt(3.0 * bulk * slope * slope / 3.14159265358979323846);
+		if (z >= h) {
+			return bulk;
+		}
+		const double over = h - z;
+		return bulk - 3.14159265358979323846 * over * over * over / (3.0 * slope * slope);
+	};
+	for (const Deposit &d : deposits) {
+		if (!(d.cm3 > 0.0)) {
+			continue;
+		}
+		st.solid_cm3 += d.cm3;
+		if (!d.rain) {
+			st.apex = pile > 0.0 ? (st.apex * pile + d.apex * d.cm3) / (pile + d.cm3) : d.apex;
+			pile_slope = pile > 0.0 ? std::min(pile_slope, d.slope) : d.slope;
+			pile += d.cm3;
+		} else if (d.slope > 0.0 || !(pile > 0.0)) {
+			st.level_cm3 += d.cm3; // (draped, or level on a level)
+		} else {
+			// buried: the level rises to where the floor round the pile holds it, and what of the pile is under it is level
+			const double base = height_of(st.level_cm3 / PACKING);
+			double lo = base, hi = highest;
+			for (int i = 0; i < 48 && hi - lo > 1e-12 * (highest - lowest); ++i) {
+				const double mid = 0.5 * (lo + hi);
+				const double held = below(vessel, 0.0, mid) - cone_under(pile / PACKING, pile_slope, mid - base);
+				(held < (st.level_cm3 + d.cm3) / PACKING ? lo : hi) = mid;
+			}
+			const double covered = std::min(cone_under(pile / PACKING, pile_slope, 0.5 * (lo + hi) - base) * PACKING, pile);
+			pile -= covered;
+			st.level_cm3 += d.cm3 + covered;
+		}
+	}
+	st.slope = pile > 0.0 ? pile_slope : 0.0;
+	st.apex = pile > 0.0 ? st.apex : 0.0;
+	return st;
+}
+
 double full_tilt(const glass::Vessel &vessel, int side) {
 	// the least turn (toward the side poured from) at which nothing is held below the lip; found once for a
 	// vessel (a pour asks every step)
@@ -1092,7 +1149,7 @@ Swirl swirl(const glass::Vessel &vessel, double turn, double liquid_cm3, double 
 }
 
 namespace {
-Lying lying_made(const glass::Vessel &vessel, double turn, double liquid_cm3, double solid_cm3, double vortex, int side, const surface::Liquid &of, double slope, double apex);
+Lying lying_made(const glass::Vessel &vessel, double turn, double liquid_cm3, double solid_cm3, double vortex, int side, const surface::Liquid &of, double slope, double apex, double level_cm3);
 } // namespace
 
 // (What was asked last is kept, on each thread: a vessel held turned over another is asked at every step of the
@@ -1101,10 +1158,10 @@ Lying lying_made(const glass::Vessel &vessel, double turn, double liquid_cm3, do
 // hand at 600x ran at ten frames a second. Stage 312: the last KEPT, not the last one: the scene is composed a frame
 // at a time and asks it of every vessel on the bench in turn, so the last alone was never the one asked, and the
 // searches were 44 % of composing ksp's scene (TDD 312).)
-Lying lying(const glass::Vessel &vessel, double turn, double liquid_cm3, double solid_cm3, double vortex, int side, const surface::Liquid &of, double slope, double apex) {
+Lying lying(const glass::Vessel &vessel, double turn, double liquid_cm3, double solid_cm3, double vortex, int side, const surface::Liquid &of, double slope, double apex, double level_cm3) {
 	struct Asked {
 		const glass::Vessel *vessel = nullptr;
-		double turn = 0.0, liquid = 0.0, solid = 0.0, vortex = 0.0, slope = REPOSE, apex = 0.0;
+		double turn = 0.0, liquid = 0.0, solid = 0.0, vortex = 0.0, slope = REPOSE, apex = 0.0, level = 0.0;
 		int side = 0;
 		surface::Liquid of;
 		Lying answer;
@@ -1112,17 +1169,18 @@ Lying lying(const glass::Vessel &vessel, double turn, double liquid_cm3, double 
 	thread_local std::array<Asked, KEPT> kept;
 	thread_local size_t next = 0;
 	for (const Asked &a : kept) {
-		if (a.vessel == &vessel && a.turn == turn && a.liquid == liquid_cm3 && a.solid == solid_cm3 && a.vortex == vortex && a.slope == slope && a.apex == apex && a.side == side && a.of.length == of.length &&
+		if (a.vessel == &vessel && a.turn == turn && a.liquid == liquid_cm3 && a.solid == solid_cm3 && a.vortex == vortex && a.slope == slope && a.apex == apex && a.level == level_cm3 && a.side == side && a.of.length == of.length &&
 				a.of.wall_cos == of.wall_cos && a.of.dry_cos == of.dry_cos && a.of.runs == of.runs) { // (Stage 312: and runs, which the answer reads)
 			return a.answer;
 		}
 	}
 	Asked &a = kept[next];
 	next = (next + 1) % KEPT;
-	a.answer = lying_made(vessel, turn, liquid_cm3, solid_cm3, vortex, side, of, slope, apex);
+	a.answer = lying_made(vessel, turn, liquid_cm3, solid_cm3, vortex, side, of, slope, apex, level_cm3);
 	a.of = of;
 	a.slope = slope;
 	a.apex = apex;
+	a.level = level_cm3;
 	a.vessel = &vessel;
 	a.turn = turn;
 	a.liquid = liquid_cm3;
@@ -1143,7 +1201,9 @@ struct Settled {
 	double level = 0.0;
 	Cone pile;
 };
-Settled settled_made(const glass::Vessel &vessel, double turn, double solid_cm3, double lowest, double highest, double slope) {
+// (Stage 473) `on_level`: `lowest` is a level its sediment's lowest deposits lie flat to (what lies under it is the bulk
+// to there), the pile over it
+Settled settled_made(const glass::Vessel &vessel, double turn, double solid_cm3, double lowest, double highest, double slope, bool on_level) {
 	Settled out;
 	const double span = highest - lowest;
 	const double bulk = solid_cm3 > 0.0 ? solid_cm3 / PACKING : 0.0;
@@ -1198,14 +1258,14 @@ Settled settled_made(const glass::Vessel &vessel, double turn, double solid_cm3,
 		struct Table {
 			const glass::Vessel *vessel = nullptr;
 			double turn = 0.0;
-			double slope = REPOSE;
+			double slope = REPOSE, lowest = 0.0;
 			std::array<double, PEAKS + 1> bulk{};
 		};
 		thread_local std::array<Table, KEPT> tables; // (Stage 312: KEPT)
 		thread_local size_t next = 0;
 		const Table *t = nullptr;
 		for (const Table &k : tables) {
-			if (k.vessel == &vessel && k.turn == turn && k.slope == slope) {
+			if (k.vessel == &vessel && k.turn == turn && k.slope == slope && k.lowest == lowest) {
 				t = &k;
 			}
 		}
@@ -1217,8 +1277,9 @@ Settled settled_made(const glass::Vessel &vessel, double turn, double solid_cm3,
 			k.vessel = &vessel;
 			k.turn = turn;
 			k.slope = slope;
+			k.lowest = lowest;
 			for (int i = 0; i <= PEAKS; ++i) {
-				k.bulk[static_cast<size_t>(i)] = i == 0 ? 0.0 : heap(lowest + span * i / PEAKS, flat, pile);
+				k.bulk[static_cast<size_t>(i)] = i == 0 ? (on_level ? below(vessel, turn, lowest) : 0.0) : heap(lowest + span * i / PEAKS, flat, pile);
 			}
 			t = &k;
 		}
@@ -1261,16 +1322,16 @@ Settled settled_made(const glass::Vessel &vessel, double turn, double solid_cm3,
 	}
 	return out;
 }
-Settled settled(const glass::Vessel &vessel, double turn, double solid_cm3, double lowest, double highest, double slope) {
+Settled settled(const glass::Vessel &vessel, double turn, double solid_cm3, double lowest, double highest, double slope, double level_cm3) {
 	struct Asked {
 		const glass::Vessel *vessel = nullptr;
-		double turn = 0.0, solid = 0.0, slope = REPOSE;
+		double turn = 0.0, solid = 0.0, slope = REPOSE, level = 0.0;
 		Settled answer;
 	};
 	thread_local std::array<Asked, KEPT> kept; // (Stage 312: KEPT)
 	thread_local size_t next = 0;
 	for (const Asked &a : kept) {
-		if (a.vessel == &vessel && a.turn == turn && a.solid == solid_cm3 && a.slope == slope) {
+		if (a.vessel == &vessel && a.turn == turn && a.solid == solid_cm3 && a.slope == slope && a.level == level_cm3) {
 			return a.answer;
 		}
 	}
@@ -1280,11 +1341,25 @@ Settled settled(const glass::Vessel &vessel, double turn, double solid_cm3, doub
 	a.turn = turn;
 	a.solid = solid_cm3;
 	a.slope = slope;
-	a.answer = settled_made(vessel, turn, solid_cm3, lowest, highest, slope);
+	a.level = level_cm3;
+	const double level = std::min(level_cm3, solid_cm3);
+	if (level > 0.0 && slope > 0.0 && level < solid_cm3) {
+		// (Stage 473) its lowest deposits level (a sludge's rain, a pile buried): the height the floor holds their bulk to,
+		// then the rest a heap on it
+		const double bulk = level / PACKING;
+		double lo = lowest, hi = highest;
+		for (int i = 0; i < 48 && hi - lo > 1e-12 * (highest - lowest); ++i) {
+			const double mid = 0.5 * (lo + hi);
+			(below(vessel, turn, mid) < bulk ? lo : hi) = mid;
+		}
+		a.answer = settled_made(vessel, turn, solid_cm3, 0.5 * (lo + hi), highest, slope, true);
+	} else {
+		a.answer = settled_made(vessel, turn, solid_cm3, lowest, highest, level >= solid_cm3 && level > 0.0 ? 0.0 : slope, false);
+	}
 	return a.answer;
 }
 
-Lying lying_made(const glass::Vessel &vessel, double turn, double liquid_cm3, double solid_cm3, double vortex, int side, const surface::Liquid &of, double slope, double apex) {
+Lying lying_made(const glass::Vessel &vessel, double turn, double liquid_cm3, double solid_cm3, double vortex, int side, const surface::Liquid &of, double slope, double apex, double level_cm3) {
 	Lying l;
 	const Frame f = frame(turn);
 	l.turn = turn;
@@ -1301,7 +1376,7 @@ Lying lying_made(const glass::Vessel &vessel, double turn, double liquid_cm3, do
 	l.lip_level = f.level(l.lip_x, l.lip_y);
 
 	// ---- the sediment: as peaked as the angle of repose allows; its peak's height is what holds its bulk
-	const Settled sediment = settled(vessel, turn, solid_cm3, l.lowest, l.highest, slope);
+	const Settled sediment = settled(vessel, turn, solid_cm3, l.lowest, l.highest, slope, level_cm3);
 	l.solid = sediment.solid;
 	l.solid_level = sediment.level;
 	l.pile = sediment.pile;

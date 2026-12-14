@@ -434,6 +434,29 @@ void optics_screen_drive(const uint8_t code[3], float weights[3]) {
 	}
 }
 
+SedimentLie sediment_lie(const glass::Vessel &vessel, const ItemView &v, double sediment_cm3, double slope) {
+	SedimentLie out;
+	out.slope = slope;
+	if (v.strata.empty() || !(sediment_cm3 > 0.0)) {
+		return out;
+	}
+	std::vector<contents::Deposit> deposits;
+	deposits.reserve(v.strata.size());
+	for (const ItemView::Stratum &s : v.strata) {
+		deposits.push_back(contents::Deposit{ s.cm3, s.apex, s.slope, s.rain });
+	}
+	const contents::Stack st = contents::stack_of(vessel, deposits);
+	if (!(st.solid_cm3 > 0.0)) {
+		return out;
+	}
+	// (to a 1024th of what lies, and its apex to a 1024th of its room: a deposit growing by a hair keeps its pixels)
+	const double level = std::round(1024.0 * std::clamp(st.level_cm3 / st.solid_cm3, 0.0, 1.0)) / 1024.0;
+	out.level_cm3 = level * sediment_cm3;
+	out.apex = std::round(1024.0 * st.apex) / 1024.0;
+	out.slope = slope <= 0.0 || level >= 1.0 ? 0.0 : st.slope; // (a sludge level, as before)
+	return out;
+}
+
 surface::Liquid optics_liquid(double capillary_cm, double wall_cos, double dry_cos, bool runs) {
 	const auto stepped = [](double x) { return std::round(x * 1000.0) / 1000.0; };
 	return surface::Liquid{ capillary_cm > 0.0 ? std::exp(stepped(std::log(capillary_cm))) : 0.0, stepped(wall_cos), stepped(dry_cos), runs };
@@ -1426,7 +1449,8 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 				// angles' cosines: a liquid warming keeps its pixels' histories between steps)
 				const surface::Liquid of = optics_liquid(v.capillary_cm, v.wall_cos, v.dry_cos,
 						v.pours_into >= 0 && !v.inverted && (v.pours_ml_s > 0.0 || v.drips_ml_s > 0.0)); // (Stage 172: a lip a stream runs over; Stage 174: or drops leave)
-				const contents::Lying l = contents::lying(*made, lie[3], std::max(v.condensed_ml - sediment, 0.0) + v.displaced_ml, sediment, body.vortex, body.side, of, slope_of(v));
+				const SedimentLie lies_as = sediment_lie(*made, v, sediment, slope_of(v)); // (Stage 473: its strata)
+				const contents::Lying l = contents::lying(*made, lie[3], std::max(v.condensed_ml - sediment, 0.0) + v.displaced_ml, sediment, body.vortex, body.side, of, lies_as.slope, lies_as.apex, lies_as.level_cm3);
 				// Drawn to a sixty-fourth of a pixel (Stage 33): what lies in a vessel moves by less at every step of
 				// the lab (a vortex nearing its size, a liquid losing vapour), and a pixel's rays are followed again
 				// whenever what it looks through has moved at all. Nothing a sixty-fourth of a pixel can show is lost.
@@ -1472,7 +1496,7 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 								const LayerView &layer = side[side.size() - 1 - k]; // (the view lists them from the top)
 								const int band_set = band_set_of(layer);
 								below += layer.liquid_ml;
-								const double over = k + 1 == bands ? 1e9 : drawn(contents::lying(*made, lie[3], (share < 1.0 ? below / share : below) * scale, sediment, 0.0, body.side, of, slope_of(v)).liquid_level);
+								const double over = k + 1 == bands ? 1e9 : drawn(contents::lying(*made, lie[3], (share < 1.0 ? below / share : below) * scale, sediment, 0.0, body.side, of, lies_as.slope, lies_as.apex, lies_as.level_cm3).liquid_level);
 								table[1 + BAND_STRIDE * k] = static_cast<float>(band_set);
 								table[2 + BAND_STRIDE * k] = static_cast<float>(under);
 								table[3 + BAND_STRIDE * k] = static_cast<float>(std::max(over, under));

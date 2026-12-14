@@ -10,11 +10,11 @@ form as well, right?" (Einstein's tea leaves); at Stage 457's sign-off, "proceed
 |---|---|---|
 | 0 | What a sediment is today, what makes a cone or a level, the scope (the user's choice: shapes first) | done |
 | 1 | The shape (`contents`): a pile its own size at its slope where it arrived (its apex off the axis, its base no wider than its height over its slope, clipped by the walls), on a level; held to its volume | done (contents tests on the runners) |
-| 2 | The lab: a sediment's strata (`Item::strata`, saved): each deposit's bulk, footprint (a point across the floor, or rain) and slope; arrivals (a spatula's tip, a stream's landing, a cloud's rain); like neighbours merged | |
-| 3 | The stack's surface: a level and one pile over it (rain drapes a pile with a slope and buries one without); the lab's levels and pours read it | |
+| 2 | The lab: a sediment's strata (`Item::strata`, saved): each deposit's bulk, footprint (a point across the floor, or rain) and slope; arrivals (a spatula's tip, a stream's landing, a cloud's rain); like neighbours merged | built (tests on the runners) |
+| 3 | The stack's surface: a level and one pile over it (rain drapes a pile with a slope and buries one without); the picture reads it (the lab's pour does not: §20) | built (the tilted picture; the upright one is phase 5's) |
 | 4 | Tea leaves: as a swirl slows, what lies with a slope is swept to the middle, a mound at its repose; a sludge stays level | |
 | 5 | The picture: the pile's apex off the axis in the per-pixel source and the truth (one value a body); the flat view | |
-| 6 | Records (a behaviour change: levels over a sediment move), `pass-ab`, the look | |
+| 6 | Records (none expected: the strata are not digested and no step reads them), `pass-ab`, the look | |
 
 ## Phase 0: what a sediment is today
 
@@ -88,16 +88,40 @@ footprint and slope are the top's, else stacks a new one; a stack of more than a
 base. What leaves (dissolved, reacted, scooped) leaves from the top down. The sediment's total is the cell's, as
 today: the strata apportion it.
 
+As built (phase 2): `Item::strata` (each its solids' m³, `u`, `slope`, `rain`) and `Item::point_m3`/`point_u` (what a
+tip brought that has not yet lain, and where it landed), saved (`strata`, `point`, since 473) but not digested: no
+step and no reading reads them (phase 3 decides whether the lab's levels do). `cmd_tip` adds to the point (u 0: a hand
+over the middle). After each step's settle (`lab_pouring.cpp`, the vessels' loop) `follow_strata` makes the strata
+hold what lies (`lying_m3`, or all its sinking solids where all lie): a gain is first what was tipped, as a point
+where the vessel is dry or its grains coarse (fine share ≤ ½); then, dry or set out, a point at the middle; in a
+liquid holding nothing up, growth in place on the top stratum; else rain (level where its grains floc, at repose
+where not). A loss leaves from the top down and turns what is owed to a point into rain (lifted). Like neighbours
+merge (two points at their volumes' mean place); past eight, the lowest two become one level rain. A powder
+poured from a tilted vessel (`Item::Aloft`) rains for now (Open). Tests: `test_strata_lab.cpp`.
+
 **The stack's surface**: a level and one pile above it. Rain onto a pile with a slope drapes it (the level rises
 under it, the pile's height the same); rain with none buries it (the level rises, the pile above it shorter). Points
 at two places merge into one pile at their volumes' mean place (§20). The lab's levels (what a pour leaves, what is
 under the lip) read the same surface.
+
+As built (phase 3, the picture): `contents::stack_of` makes a vessel's strata (upright) a level and one pile on it, by
+the rules above (a burial's level found where the floor round a free cone holds the rain and the level under it,
+the pile less by what of it is under the new level); `contents::lying` takes `level_cm3`, the solids lying level
+under the pile (`settled` finds the level's height, then the heap over it from there: its peaks' table keyed by its
+floor). The scene (`sediment_lie`: what is level as a share of what lies, and the apex, each to a 1024th; a sludge
+level as before) and where a stream lands read it. **The lab does not**: its pour reads its solids as a heap at the
+middle, as it did (GAME_SPEC §20; the pour under a lip sees the bulk, not its shape), so the strata stay out of the
+digest and no record moves. The upright picture's heap (`FORM`, `MORE`: a cone on the axis, a sludge level) is phase
+5's: a level under it and its apex off the axis.
 
 **Tea leaves** (Einstein 1926): while the liquid turns and slows, the floor's boundary layer runs inward, carrying
 what lies loose to the middle; what lies with a slope gathers there into a mound at its repose, at a rate the
 swirl's decay sets; a sludge of no slope is carried level.
 
 ## Open
+
+- A powder poured from a tilted vessel's mouth (`Item::Aloft`, solid) lands at its stream's foot: it rains over the
+  floor for now; a point at the foot's place is a later refinement (phase 3 or 4).
 
 - Coordination: Stage 468 (the centrifuge, another session) reads 316's `settle` and `zones_of`; a stratum's settling
   goes through them.
