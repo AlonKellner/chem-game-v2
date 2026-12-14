@@ -1422,6 +1422,7 @@ void Simulation::conduct_heat() {
 
 bool Simulation::conduct_heat_once() {
 	const std::span<const Edge> edges = world_.edges();
+	sourced_.assign(static_cast<size_t>(world_.cell_count()), 0.0); // (Stage 483)
 	heat_remainder_.resize(edges.size(), 0.0);
 	const double h = step_seconds_;
 	std::vector<double> heat(edges.size(), 0.0); // J along each edge, a to b
@@ -1504,10 +1505,47 @@ bool Simulation::conduct_heat_once() {
 		for (size_t k = 0; k < n; ++k) {
 			++size[static_cast<size_t>(find(static_cast<int32_t>(k)))];
 		}
+		// (Stage 483) The heat a cell's rated reactions released this step (react() ran before the heat) is released
+		// over the step, as their extents are integrated over it, not all as it began: the solve starts each such cell
+		// at its temperature without that heat (`ts`) and takes the heat as a source over the step. A flame's zone,
+		// 0.028 J/K burning 83 W, stood 7.6 K cooler for each 1/240 s of its step with the heat all at the start, and
+		// what it gave the flask with it (docs/TDD_483_COMBUSTION_FLAME.md). `t0` stays each cell's own temperature.
+		std::vector<double> ts = t0, source(n, 0.0); // source: J over the step
+		if (flows_.reactions > 0 && !reactions_.empty()) {
+			const SpeciesTable &table = world_.species();
+			for (size_t u = 0; u < n; ++u) {
+				const auto at = static_cast<size_t>(cell_of[u]);
+				if (size[static_cast<size_t>(find(static_cast<int32_t>(u)))] > 64 || at >= flowed_.size() || flowed_[at] == 0 || (at + 1) * flows_.reactions > flows_.extent.size()) {
+					continue;
+				}
+				double released = 0.0; // J
+				for (size_t r = 0; r < reactions_.size() && r < flows_.reactions; ++r) {
+					const int64_t extent = flows_.extent[at * flows_.reactions + r];
+					if (extent == 0) {
+						continue;
+					}
+					double enthalpy = 0.0; // J/mol of extent, at the cell's temperature
+					for (const Term &term : reactions_[r].terms()) {
+						const SpeciesDef &def = table.species(term.species);
+						enthalpy += static_cast<double>(term.nu) * (def.hf + def.cp * (t0[u] - T0));
+					}
+					released -= enthalpy * static_cast<double>(extent) * MOL_PER_QUANTUM;
+				}
+				const double capacity = thermal(CellId{ cell_of[u] }).heat_capacity;
+				if (released != 0.0 && capacity > 0.0 && t0[u] - released / capacity > 0.0) {
+					source[u] = released;
+					ts[u] = t0[u] - released / capacity;
+					sourced_[at] = released;
+				}
+			}
+		}
 		// f0 = -K T0 + r: each node's flow as the step begins (W); the diagonal of K, each node's conductances
 		std::vector<double> f0(n, 0.0), diag(n, 0.0);
+		for (size_t u = 0; u < n; ++u) {
+			f0[u] = source[u] / h;
+		}
 		for (const Link &l : links) {
-			const double ta = l.a >= 0 ? t0[static_cast<size_t>(l.a)] : l.ta, tb = l.b >= 0 ? t0[static_cast<size_t>(l.b)] : l.tb;
+			const double ta = l.a >= 0 ? ts[static_cast<size_t>(l.a)] : l.ta, tb = l.b >= 0 ? ts[static_cast<size_t>(l.b)] : l.tb;
 			const double q = l.g * (ta - tb);
 			if (l.a >= 0) {
 				f0[static_cast<size_t>(l.a)] -= q;
@@ -1717,13 +1755,21 @@ bool Simulation::conduct_heat_once() {
 				double lo = 1e300, hi = -1e300;
 				for (const size_t k : ls) {
 					const Link &l = links[k];
-					const double ta = l.a >= 0 ? t0[static_cast<size_t>(l.a)] : l.ta, tb = l.b >= 0 ? t0[static_cast<size_t>(l.b)] : l.tb;
+					const double ta = l.a >= 0 ? ts[static_cast<size_t>(l.a)] : l.ta, tb = l.b >= 0 ? ts[static_cast<size_t>(l.b)] : l.tb;
 					lo = std::min({ lo, ta, tb });
 					hi = std::max({ hi, ta, tb });
+					if (l.a >= 0) {
+						lo = std::min(lo, t0[static_cast<size_t>(l.a)]);
+						hi = std::max(hi, t0[static_cast<size_t>(l.a)]);
+					}
+					if (l.b >= 0) {
+						lo = std::min(lo, t0[static_cast<size_t>(l.b)]);
+						hi = std::max(hi, t0[static_cast<size_t>(l.b)]);
+					}
 				}
 				bool within = true;
 				for (size_t i = 0; i < z && within; ++i) {
-					const double end = t0[m[i]] + 2.0 * (first[i] + second[i]) - full[i];
+					const double end = ts[m[i]] + 2.0 * (first[i] + second[i]) - full[i];
 					within = end >= lo && end <= hi;
 				}
 				// and nor may it make less entropy than nothing: the cells' C ln(T1 / T0), the reservoirs' heat over their
@@ -1731,8 +1777,8 @@ bool Simulation::conduct_heat_once() {
 				if (within) {
 					double made = 0.0;
 					for (size_t i = 0; i < z; ++i) {
-						const double end = t0[m[i]] + 2.0 * (first[i] + second[i]) - full[i];
-						made += c[m[i]] * log(end / t0[m[i]]);
+						const double end = ts[m[i]] + 2.0 * (first[i] + second[i]) - full[i];
+						made += c[m[i]] * log(end / ts[m[i]]) - source[m[i]] / (0.5 * (ts[m[i]] + end)); // (a source's own entropy, Stage 483: not the links')
 					}
 					for (const size_t k2 : ls) {
 						const Link &l = links[k2];
@@ -1741,7 +1787,7 @@ bool Simulation::conduct_heat_once() {
 							const auto i = static_cast<size_t>(place[static_cast<size_t>(k)]);
 							const double res = l.a >= 0 ? l.tb : l.ta;
 							const double integral = 2.0 * (h / 2.0 * first[i] + h / 2.0 * (first[i] + second[i])) - h * full[i];
-							made += l.g * ((t0[static_cast<size_t>(k)] - res) * h + integral) / res; // into the reservoir
+							made += l.g * ((ts[static_cast<size_t>(k)] - res) * h + integral) / res; // into the reservoir
 						}
 					}
 					within = made >= 0.0;
@@ -1754,9 +1800,15 @@ bool Simulation::conduct_heat_once() {
 			}
 		}
 		for (const Link &l : links) {
-			const double ta = l.a >= 0 ? t0[static_cast<size_t>(l.a)] : l.ta, tb = l.b >= 0 ? t0[static_cast<size_t>(l.b)] : l.tb;
+			const double ta = l.a >= 0 ? ts[static_cast<size_t>(l.a)] : l.ta, tb = l.b >= 0 ? ts[static_cast<size_t>(l.b)] : l.tb;
 			const double ma = l.a >= 0 ? moved[static_cast<size_t>(l.a)] : 0.0, mb = l.b >= 0 ? moved[static_cast<size_t>(l.b)] : 0.0;
 			heat[l.edge] = l.g * ((ta - tb) * h + (ma - mb));
+		}
+		// (Stage 483) each node's change by its links alone: what its links carried, its source apart
+		for (size_t u = 0; u < n; ++u) {
+			if (source[u] != 0.0) {
+				ended[u] -= source[u] / c[u];
+			}
 		}
 		// A network whose step would carry an account past the energy integers' range, or move more than 1e18 quanta
 		// (1e9 J) along an edge (GAME_SPEC §3: far beyond any lab), runs as far as it can: its every edge and every
@@ -1801,6 +1853,9 @@ bool Simulation::conduct_heat_once() {
 					const double ta = l.a >= 0 ? t0[static_cast<size_t>(l.a)] : l.ta, tb = l.b >= 0 ? t0[static_cast<size_t>(l.b)] : l.tb;
 					lo = std::min({ lo, ta, tb });
 					hi = std::max({ hi, ta, tb });
+					const double sa = l.a >= 0 ? ts[static_cast<size_t>(l.a)] : l.ta, sb = l.b >= 0 ? ts[static_cast<size_t>(l.b)] : l.tb; // (Stage 483)
+					lo = std::min({ lo, sa, sb });
+					hi = std::max({ hi, sa, sb });
 				}
 				// (Stage 168) each node's heat in over the step, J, and the links that touch it: one pass of the network's
 				// links, each node's sum in the links' order as it always was
@@ -4678,7 +4733,9 @@ void Simulation::guide_after() {
 			// it: past `pinned` of it the solve's bound (no cell past its network's extremes, by the cell's own state)
 			// would cut the heat a phase change takes.
 			const double foretold = c < hides_.size() ? hides_[c] : 0.0;
-			note(std::fabs(taken - foretold * guide_heat_[c]) / g.capacity / least, -2);
+			// (Stage 483) less what its rated reactions released that the heat solve took as a source over the step
+			const double sourced = c < sourced_.size() ? sourced_[c] : 0.0;
+			note(std::fabs(taken + sourced - foretold * guide_heat_[c]) / g.capacity / least, -2);
 			// (in kelvin, as the hidden heat is counted: the foretold part of the step's heat over the cell's capacity,
 			// against `pinned` of the drive, and the hidden heat's own floors under it: a vessel of water at rest, the
 			// room's heat paying for its evaporation milliwatt for milliwatt, is foretold whole and held by nothing)
