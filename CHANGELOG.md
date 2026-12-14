@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-14, Stage 463; a rated reaction through a solution's own balance)
+## 0.472.3 (2026-12-14, Stage 463; a rated reaction through a solution's own balance)
 
 - `docs/TDD_463_BUFFERED_TAKE.md` (GAME_SPEC §7 "Through a solution's own balance"; §3, the guide; R-CORE-1). A rated
   reaction held short, where the step asked more of a species than the cell held, goes on through a fast equilibrium
