@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-14, Stage 454; siphon's moving level at a quarter of a pixel: measured, dropped)
+## 0.458.1 (2026-12-14, Stage 454; siphon's moving level at a quarter of a pixel: measured, dropped)
 
 - `docs/TDD_454_QUARTER_LEVEL.md` (GAME_SPEC §12.3; the 8 ms frame; after TDD 449 §3). Findings only: the game is as it
   was. An upright vessel's contents drawn to a quarter of a pixel while they move (drawn anew at a 64th twice within 60
