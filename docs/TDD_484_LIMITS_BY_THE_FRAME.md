@@ -226,4 +226,4 @@ A look's aid: `LAB_LEVEL_PRINT=1 make run` says each change of level in the term
 | 2 | The lifts' tag in the shape key; a change of level on the CPU (the limits' build changes level between frames) | Done (§3): a lift traces again, a lowering keeps |
 | 3 | `lab::Detail` and O40 on modelled frames; the C API; the host | Done (§1, §5) |
 | 4 | The GPU: the plays governed, levels by mark; the rules changed for what the frames showed | Done (§4), three runs |
-| 5 | The user's look and the sign-off | |
+| 5 | The user's look and the sign-off | Signed off (2026-12-14) |
