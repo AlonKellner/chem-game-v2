@@ -217,3 +217,31 @@ TEST_CASE("float: in water over a salt solution a powder rests at its band: poly
 	CHECK(c.cream_ml > 1.0);
 	CHECK(c.cream_top == doctest::Approx(1.0));
 }
+
+TEST_CASE("float: a pipette's tip under the surface of a creamed powder draws its cream, at the foot only water (Stage 485)") {
+	// polyethylene's powder in its cream under the surface, as a bench sets it out (draw by height, Stage 474: a rising
+	// set's bed at the top of its region)
+	const std::string bench = R"({"format": "chem-bench/2", "grid": [56, 30], "room": {"celsius": 20, "air_mol": 1000}, "items": [
+		{"id": "pipette", "kind": "vessel", "glassware": "pipette", "volume_ml": 5, "wall": "glass", "wall_g": 10, "at": [4, 0]},
+		{"id": "beaker", "kind": "vessel", "glassware": "beaker", "volume_ml": 250, "wall": "glass", "wall_g": 80, "at": [26, 22], "contents": {"water": {"g": 200}, "polyethylene": {"g": 2, "particles": 4000000}}}]})";
+	const auto held = [](const lab::ItemView &v, const std::string &id) {
+		double m = 0.0;
+		for (const lab::SubstanceView &s : v.contents) {
+			m += s.species == id ? s.mol : 0.0;
+		}
+		return m;
+	};
+	double at_top = 0.0, at_foot = 0.0;
+	for (const double at_mm : { 2.0, 1000.0 }) {
+		auto l = open(bench);
+		REQUIRE(item(*l, "beaker").cream_ml > 2.0);
+		const double before = held(item(*l, "beaker"), "polyethylene");
+		ok(*l, json{ { "do", "fill" }, { "item", "pipette" }, { "from", "beaker" }, { "at_mm", at_mm } });
+		const double drawn = held(item(*l, "pipette"), "polyethylene");
+		CHECK(drawn + held(item(*l, "beaker"), "polyethylene") == doctest::Approx(before).epsilon(1e-9));
+		(at_mm > 100.0 ? at_top : at_foot) = drawn / before;
+	}
+	MESSAGE("drawn of its polyethylene: at the top " << at_top << ", at the foot " << at_foot);
+	CHECK(at_foot == 0.0);
+	CHECK(at_top > 0.99); // (its cream some 4 mL: a 5 mL draw from the top takes it whole)
+}
