@@ -1,5 +1,12 @@
 # GAME_SPEC version history
 
+## 0.458.0 (2026-12-14, Stage 458; the Mac's records made with the experiments side by side)
+
+- `docs/TDD_458_RECORDS_SIDE_BY_SIDE.md` (T-DEV). The lab is as it was: every digest, record and session.
+  - **`make verify-record` and `make times-record` run the experiments side by side** (`tools/records_fan.py`,
+    `RECORD_JOBS`, the longest first): the same records in 8.7 and 5.4 minutes, where they took 16 to 27 and 12 to 20
+    one at a time. Their times are each run's copy of `data/times.json`, merged back as `chem_tool` writes it.
+
 ## 0.456.0 (2026-12-14, Stage 456; the shares' pending list merged by experiment, one taken out staying out)
 
 - `docs/TDD_456_PENDING_STAYS_OUT.md` (T-DEV). The lab is as it was: every digest, record and session.
