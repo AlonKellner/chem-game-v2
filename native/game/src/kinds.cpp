@@ -389,6 +389,51 @@ void report_rack(const Lab::Impl &m, const Item &x, json &j) {
 	j["places"] = places;
 }
 
+// ------------------------------------------------------------- a centrifuge (Stage 468)
+
+void view_centrifuge(const Lab::Impl &m, const Item &x, ItemView &v) {
+	namespace cf = centrifuge;
+	v.places = places_of(m, x);
+	ItemView::Spin &s = v.spin;
+	const double now = m.spun_s(x, m.world().ticks());
+	s.lid_open = x.lid_open;
+	s.rpm = x.run.running() ? cf::rpm_at(x.run, now) : 0.0;
+	s.rcf = cf::rcf(cf::omega2_of(s.rpm));
+	s.turning = s.rpm > 0.0;
+	s.set_rpm = x.run.rpm;
+	s.timer_s = x.run.timer_s;
+	s.tripped = x.run.coast && s.turning;
+	s.imbalance_g = s.turning ? m.imbalance_g(x) : 0.0;
+	s.shaking = s.turning && s.imbalance_g > cf::rotor().shakes_g;
+	if (s.turning && cf::stops_at(x.run) < cf::NEVER) {
+		s.left_s = std::max(0.0, cf::stops_at(x.run) - now);
+	}
+}
+
+void report_centrifuge(const Lab::Impl &m, const Item &x, json &j) {
+	json places = json::array();
+	for (const int held : places_of(m, x)) {
+		places.push_back(held >= 0 ? json(m.items[static_cast<size_t>(held)].id) : json(nullptr));
+	}
+	j["places"] = places;
+	j["lid"] = x.lid_open ? "open" : "shut";
+	if (x.run.running()) {
+		const double now = m.spun_s(x, m.world().ticks());
+		j["rpm"] = centrifuge::rpm_at(x.run, now);
+		j["set_rpm"] = x.run.rpm;
+		if (x.run.timer_s > 0.0) {
+			j["timer_s"] = x.run.timer_s;
+		}
+		if (x.run.coast) {
+			j["tripped"] = true;
+		}
+	}
+}
+
+std::optional<double> measure_centrifuge(const ItemView &v, std::string_view what) {
+	return what == "rpm" ? std::optional<double>(v.spin.rpm) : what == "rcf" ? std::optional<double>(v.spin.rcf) : std::nullopt;
+}
+
 // the kinds written as their components, in the enum's order
 const KindDef KINDS[] = {
 	// (Stage 184) the spectral viewer: its screen, and its probe's holder beside it
@@ -418,6 +463,10 @@ const KindDef KINDS[] = {
 	// (Stage 423) a test-tube rack: its six places along its foot; what it holds stands on the bench
 	{ .kind = Kind::Rack, .name = "rack", .w = 6, .h = 2, .cell = false, .build = build_nothing, .view = view_rack, .report = report_rack, .matter = false, .a = "a rack",
 		.commands = { "load", "unload" }, .words = { "rack", "tube", "holder", "stand" }, .theme = "glass", .places = 6 },
+	// (Stage 468) a bench centrifuge: its housing and lid, six places in its swing-out rotor (data/centrifuges.json)
+	{ .kind = Kind::Centrifuge, .name = "centrifuge", .w = 11, .h = 8, .cell = false, .reads = { "rpm", "rcf" }, .build = build_nothing, .view = view_centrifuge,
+		.report = report_centrifuge, .matter = false, .a = "a centrifuge", .commands = { "load", "unload", "lid", "spin", "stop" },
+		.words = { "centrifuge", "spin", "rotor", "separate", "sediment" }, .measure = measure_centrifuge, .theme = "instruments", .places = 6 },
 };
 
 } // namespace

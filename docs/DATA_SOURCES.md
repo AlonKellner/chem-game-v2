@@ -3728,6 +3728,56 @@ Ca(NO₃)₂ 40.386, Ba(NO₃)₂ 45.749, MgSO₄ −7.381 and MgCl₂ 14.083 fr
 footings (each salt's apparent volume at a working strength, or at infinite dilution split with H⁺ at −16.7): HCl took
 34.53, twice its own.
 
+## Grains' indices (Stage 457)
+
+A precipitate's grains' refractive index, for their scattering in their liquid and in air by Mie's series (GAME_SPEC
+§12, Stage 457; `lab/mie.hpp`, `data/grains.json`): how much darker a powder lies under a liquid than dry. The real
+part at the sodium D line, a randomly turned crystal's mean ((2 n_ω + n_ε) / 3 uniaxial, (n_α + n_β + n_γ) / 3
+biaxial), a range's middle. Read from each mineral's sheet of the Handbook of Mineralogy (Anthony, Bideaux, Bladh and
+Nichols, Mineralogical Society of America, handbookofmineralogy.org), but periclase's and ice's.
+
+| Solid | Mineral, indices | Used | Confidence |
+|---|---|---|---|
+| copper_hydroxide | spertiniite: n_α 1.720, n_γ > 1.800, n_β not determined | 1.76 (a lower bound; webmineral's Gladstone–Dale estimate 1.79) | estimated |
+| silver_chloride | chlorargyrite: isotropic 2.071 | 2.071 | measured |
+| barium_sulfate | baryte: 1.636, 1.637, 1.648 | 1.640 | measured |
+| barium_carbonate | witherite: 1.529, 1.676, 1.677 | 1.627 | measured |
+| calcium_carbonate | calcite: n_ω 1.658, n_ε 1.486 | 1.601 | measured |
+| gypsum | gypsum: 1.521, 1.523, 1.530 | 1.525 | measured |
+| calcium_hydroxide | portlandite: n_ω 1.575, n_ε 1.547 | 1.566 | measured |
+| magnesium_hydroxide | brucite: n_ω 1.56–1.59, n_ε 1.58–1.60 | 1.580 | measured (a range) |
+| iron_ii_hydroxide | amakinite, (Fe₀.₇₃Mg₀.₂₂Mn₀.₀₅)(OH)₂, the nearest: n_ω 1.707, n_ε 1.722 | 1.712 | measured on the nearest |
+| zinc_hydroxide | wülfingite: 1.5722, 1.5781, 1.5801 | 1.577 | measured |
+| aluminium_hydroxide | gibbsite: 1.56–1.58, 1.56–1.58, 1.58–1.60 | 1.577 | measured (a range) |
+| brochantite | brochantite: 1.728, 1.771, 1.800 | 1.766 | measured |
+| magnesium_oxide | periclase: 1.7375 at 589 nm, Stephens and Malitson's Sellmeier fit (1952), *J. Res. NBS* 49, 249 | 1.7375 | measured |
+| ice | 1.3097 at 590 nm, Warren and Brandt (2008), *J. Geophys. Res.* 113, D14220 | 1.310 | measured |
+
+Not given one (each keeps its dry powder's reflectance under a liquid): silver oxide (no visible index found; dark),
+cobalt hydroxide (none found), iron(III) hydroxide (ferrihydrite's not determined; goethite, the nearest, 2.26–2.52 and
+strongly absorbing), magnesium nitride (films only, 2.3–2.75 with absorption), the metals (opaque).
+
+**Mie's series** (`lab::mie::sphere`, Bohren and Huffman's BHMIE, *Absorption and Scattering of Light by Small
+Particles*, 1983, appendix A) is held to their sample (x 5.213, m 1.55: Q_ext = Q_sca = 3.10543; its asymmetry 0.63314,
+miepython's) and to Zhang and Voss's table 1 (2006, *Applied Optics* 45, 8753: spheres of a mean radius of 100 µm at
+633 nm, n 1.2 and 1.6, k 10⁻⁸ to 10⁻⁴: their albedo within 0.01 % to 0.4 %, apart as their radii are a distribution and
+the grains absorb, their asymmetry within 0.5 %): `mie: Bohren and Huffman's sample sphere ...`, `mie: Zhang and Voss's
+spheres ...`.
+
+**Under a liquid.** Zhang and Voss measured sands dry, wet and submerged: opaque smooth grains are some 16 % brighter
+submerged than dry, translucent ones darker (crushed glass the most), the two crossing at some 80 % translucent grains;
+most of a wetted powder's darkening in air is light held in by the liquid's surface (Lekner and Dorf 1988, *Applied
+Optics* 27, 1278). A precipitate's grains are fine and clear: their darkening under a liquid is the index's (each
+grain's transport scattering by Mie in air and in the liquid, its absorption the same), `mie: a powder under a liquid
+is darker ...`; what a vessel's wall holds in, and opaque grains' brightening, are not drawn (TDD 457, Open).
+
+**What a colour row was placed in** (`grains.json`'s `placed_in`, design). Copper hydroxide's, iron(II) hydroxide's
+and brochantite's colour rows were placed by eye so the precipitate is its described colour (`optics/media.json`'s
+sources, Stages 44 and 256), that is as it is seen in water: placed in water's index at the sodium D line, 1.333
+(water's row, 1.3330). The white precipitates' 0.85 is a white crystalline powder's, magnesium oxide's a reflectance
+standard's, ice's fine snow's: placed in air. Gate: `mie: a precipitate's row placed in water is as placed under water
+and paler dry; a dry powder's darker under water (Stage 457)`.
+
 ## Ionic molar refractions (Stage 460)
 
 A solution's index (GAME_SPEC §12.3, "A solution's index"; `docs/TDD_460_GRADED_RAYS.md`): by Lorentz and Lorenz,
@@ -3795,3 +3845,33 @@ water's within 5e-4 of the measured rise: NaCl and CuSO₄ within about 1 %, KNO
 
 **Dispersion.** A solute's refraction is the D line's; across the visible it runs as water's (n² − 1)/(n² + 2) does,
 and in the long wave a solution's index is water's (§20): no solute's dispersion is read.
+
+## A bench centrifuge (Stage 468)
+
+The bench centrifuge (GAME_SPEC §13 centrifuge; `docs/TDD_468_BENCH_CENTRIFUGE.md`): `data/centrifuges.json`. Read
+2026-12-14.
+
+**The machine.** Andreas Hettich GmbH & Co. KG, *ROTOFIX 32 A Operating Instructions*, AB1206DEENFRIT, Rev. 00 /
+12.09 (a copy of Hettich's own document hosted by its UK distributor DJB Labcare), and Hettich's data sheet *ROTOFIX 32
+A*, DS.0625-EN. Type 1206, not cooled; its swing-out rotor 1619 (6 places, 90°: operating instructions p. 76, read from
+the rendered page; data sheet p. 8):
+- the 15 mL conical tube (17 × 120 mm, adapter 1462-A) and the 50 mL (29 × 115 mm): 6 a rotor, 4000 rpm, **RCF 2701 at
+  a radius of 151 mm** (to the tube's bottom; 1.118e-5 × 15.1 × 4000² = 2701, the manual's own law, p. 28);
+- **run-up 22 s to 97 %** of its speed, **run-down 25 s** at brake step 1 (the rotor table's symbols; the data sheet's
+  "run-up | run-down, braked in sec 22 | 25");
+- speed **500 rpm** up to the rotor's most, **in steps of 100**; a running time of **1 to 99 minutes** or continuous
+  (§12.2, p. 26);
+- the lid opens only with the rotor at rest; after a speed sensor's fault "only after approx. **120 seconds**" (p. 33);
+- an imbalance past what it permits switches the drive off **during the run-up**, error -3- (§15, p. 27); the weight
+  difference it permits is **not stated**;
+- the **sample's warming 10 K** at its most speed after an hour, without cooling (the rotor table's row and its
+  footnote, pp. 65, 76);
+- 366 × 430 × 257 mm, 23 kg, 300 VA; housing and lid metal (the data sheet).
+
+**Gated:** `measured: the centrifuge's rotor` (its force at its tip and its ramps, as the manual gives them).
+**Calibrated:** the windage's power to a tube at 4000 rpm (`windage_w`), so that a 15 mL tube of water held in it warms
+10 K in an hour of the game's own heat losses (`measured: a 15 mL tube of water spun at 4000 rpm`): **0.52 W**, read
+off the trend of thirteen runs from 0.1 to 1 W (TDD 468 §5: 9.90 K at 0.52 W; neighbours jitter ±0.15 K with the
+guide's steps), held within 5 %.
+**Design:** an imbalance shakes the machine over 2 g and trips its drive over 10 g (no maker's figure); unbraked it
+coasts down in 120 s from 4000 rpm (the lid's wait after a fault: the manual does not give brake step 0's time).

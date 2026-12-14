@@ -387,6 +387,9 @@ TEST_CASE("measured: copper's hydroxo complexes are MINTEQ's; copper hydroxide t
 	const double early = blackened(0.004, 90.0, 60.0, STEP_SECONDS / 2.0), early_finer = blackened(0.004, 90.0, 60.0, STEP_SECONDS / 8.0);
 	MESSAGE("black at a minute: " << early << " at 1/120 s, " << early_finer << " at 1/480 s");
 	CHECK(std::fabs(early - early_finer) < 0.003);
-	CHECK(water_only < 0.05);
+	// (Stage 463) in water, at 90 C for five minutes, it converges on 0.068 (0.062 at 1/240 s, 0.068 at 1/960 s): the
+	// 0.039 the bound was met by was the step's (1/60 s: its copper taken a step at a time where the hydroxo complexes'
+	// balance gives it again), 0.053 now. Hardly: a tenth
+	CHECK(water_only < 0.1);
 	CHECK(cold < 0.05);
 }

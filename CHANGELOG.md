@@ -13,6 +13,60 @@
   - **The liquids first, then the bed**: settled solids run over the lip only while none of the liquid does.
   - **A powder's stream** leaves the lip along a liquid's path, as wide as it runs, its grains a cloud through it.
 
+## 0.472.4 (2026-12-14, Stage 457; a thin haze by two fluxes, a powder darker under a liquid)
+
+- `docs/TDD_457_THIN_HAZE.md` (GAME_SPEC §11 "A thin haze and a wet powder", §20; T-LIQ-19, narrowed by the user at
+  Stage 316's sixth look). **A change of the picture**: no reading of an instrument moves.
+  - **Two fluxes**: a haze's light is Kubelka and Munk's slab over its depth, its grains' deep reflectance their row:
+    a thin haze its grains' own light, paler than a heap of them (`4r/(1 + r)²` of its haze against r), a deep one
+    the row as before, a white one (bubbles) as before. Held to a Monte Carlo slab within 0.11 of the room's light
+    (0.04 where τ′ ≤ 0.5), nearer than the old `r · haze` at each depth.
+  - **Its depth**: its grains' Mie extinction at 550 nm in the liquid, δ-scaled (Q_ext − g Q_sca), where their index
+    is sourced (`data/grains.json`, 14 solids); else the old efficiency of 2.
+  - **Wet**: a powder under a liquid scatters less against the liquid's index while it absorbs as much: its row
+    darker (copper hydroxide's 0.3 µm grains at a dry 0.5: 0.24 under water). A row placed by eye as its precipitate
+    is seen in water (copper hydroxide's, iron(II) hydroxide's, brochantite's) is as placed under water and paler dry.
+  - Mie's series (`lab/mie.hpp`), held to Bohren and Huffman's sample, its limits and Zhang and Voss's table.
+
+## 0.472.3 (2026-12-14, Stage 463; a rated reaction through a solution's own balance)
+
+- `docs/TDD_463_BUFFERED_TAKE.md` (GAME_SPEC §7 "Through a solution's own balance"; §3, the guide; R-CORE-1). A rated
+  reaction held short, where the step asked more of a species than the cell held, goes on through a fast equilibrium
+  of the solution (no gas, no solid) that makes it from a larger store, as one reaction: `2 K⁺ + HSO₄⁻ → K₂SO₄ + H⁺`.
+  - **Why.** Potassium sulfate in alum's second ethanol wash took the free sulfate each step, a ten-thousandth of the
+    hydrogen sulfate the equilibrium made it again from: it grew by an amount a step, not a second, and the held rule
+    kept the guide at 1/240 s for half a minute, half of alum's steps at 100x.
+  - **How.** `Simulation::buffered_take`: the combined reaction `a·rated + b·fast` to its own affinity's end, its
+    reactants or the rest of the rate's asking, one transform (T1 holds each to its own affinity), counted as its
+    parts in the tallies and flows. A phase change (a vapour condensing to a film) is left to its surface.
+  - **Test.** Alum's wash grows the same potassium sulfate in two lab seconds at 1/240 s and 1/6 s steps (342.8 and
+    343.0 µmol), more than thirteen times the free sulfate. `CHEM_RECORD_ROWS=n`: every moved reading of a check.
+  - **Records.** alum beyond its resolutions, approved by the user: the mid-wash pH 1.28 → 0.88 (a step later
+    within 1.5 resolutions), the bath's ice 0.34 g more melted (a run 18 s longer), the alum collected 7.005 → 7.028
+    g; copper_cycle within; every other experiment digest for digest. Alum's parts at 100x: 12,352 steps → 6,370,
+    the wash's worst sample 2,397 → 421.
+
+## 0.472.2 (2026-12-14, Stage 468; a bench centrifuge: tubes spun in a swing-out rotor, their precipitate settling by depth in its field)
+
+- `docs/TDD_468_BENCH_CENTRIFUGE.md` (GAME_SPEC §13 centrifuge, §6 Its field, §11 In a field, §18 CF1, §20; T-SEP-3,
+  R-SEP-1, R-SEP-4). The lab is as it was on every bench without one: every session digest for digest.
+  - **A bench centrifuge**, the maker's Hettich ROTOFIX 32 A with its swing-out rotor 1619 (`data/centrifuges.json`,
+    its operating instructions and data sheet): six places, 500 to 4000 rpm, 2701 × g at its tubes' tip, a run-up of
+    22 s to 97 %, a run-down of 25 s, a timer of 1 to 99 min. Its speed a closed form of the time since it started;
+    its ramps' ends and its timer's are the step's events.
+  - **Held tubes**: with its lid open, `load` holds a centrifuge tube inside (`Place::Held`: off the bench, out of
+    view, out of a hand's reach but `unload`); `lid` (locked while it turns), `spin {rpm, seconds?}`, `stop`.
+  - **Its field**: before each step each held tube's column takes the rotor's field at the step's mean ω², its bucket
+    along the resultant at its middle, linear in depth (CF1); a precipitate's settling reads it, each of Kynch's fronts
+    at the field where it stands. Copper hydroxide spun at 4000 rpm is down within 90 s; beside it on the bench 93 %
+    is still held up.
+  - **Out of balance** it shakes (over 2 g, warned of), and past 10 g its drive cuts out on the way up and it coasts
+    to rest: warned, never refused. **Windage** warms its tubes from the mains, (rpm/4000)³ of 0.52 W, calibrated to
+    the maker's 10 K in an hour; knob `rotor.windage` (W4).
+  - On the screen: its body (grey powder-coated housing, its lid, its display), a tube carried onto it loaded, its
+    readout's lid, start and stop, a tube out, its speed and timer. The rig word `spin`, condition `spinning`,
+    quantities `rpm` and `rcf`; in the cabinet's instruments.
+
 ## 0.472.1 (2026-12-14, Stage 470; a species is its id)
 
 - `docs/TDD_470_SPECIES_BY_ID.md` (T-FND-1, which is T-ORG-1; GAME_SPEC §4.1; R-PACK-2, R-Y2-ORG). The lab is as it
