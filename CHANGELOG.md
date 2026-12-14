@@ -1,5 +1,14 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-14, Stage 471; the pinned note at the least step)
+
+- `docs/TDD_471_PINNED_AT_THE_LEAST.md` (R-CORE-1, pace). The guide's pinned note (Stage 178: a cell the heat solve
+  foretells may be warmed by 0.025 of its driving difference a step) grows with the step; where it would pass 1 even
+  at the lab's least step (1/240 s), no step is there to take, and it holds none. bell_jar's jar, its gas 0.23 J/K
+  over the boiling beaker, the steam condensing on its wall at 31 W, held the guide at its least for fifteen seconds:
+  its 100x pace 3,721 steps → 2,085, its readings within a resolution of themselves. The demo's condenser, which the
+  note was calibrated on, meets it at longer steps and holds as it did.
+
 ## 0.467.0 (2026-12-14, Stage 467; main's full gate after a carried train starts from the trains' states)
 
 - `docs/TDD_467_MAIN_STARTS_FROM_TRAINS.md` (T-DEV). The lab is as it was: every digest, record and session.
