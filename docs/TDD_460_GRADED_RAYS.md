@@ -125,6 +125,8 @@ within 5e-4: NaCl and CuSO₄ within about 1 %, KNO₃ 3 to 7 % over.
   salts within 0.05 cm³ an equivalent, 24 of Heydweiller's within 0.25.
 - `measured: a salt solution's index is …`: the model at the sources' densities (NaCl within 6.0e-4, KNO₃ 3.5e-4, CuSO₄
   2.6e-4); the lab's beakers as §4's table.
+- Stage 255's O18 at half (`test_view.cpp`) fires on a room not at half through the acid's jar, the lens that shows the
+  wall's depth: with the acid's index its solution's, the wider square's rays moved fell to a hundredth (its limit).
 - Stage 455's graded-colour test reads its colour with the flag off (its straight rays: a bent ray reads a band's colour
   from another height).
 
@@ -132,7 +134,20 @@ within 5e-4: NaCl and CuSO₄ within about 1 %, KNO₃ 3 to 7 % over.
 
 - `tools/shader_budget.json`: 8461 lines (+226), 358 functions (+4); step_pixel written out +4 %.
 - `tools/pass_compile.json`: each pass +3 to 4 % in instructions.
-- The pass's cost on the GPU: (to be measured: `make pass-times BASE=main`).
+- The pass's cost on the GPU (`make pass-times BASE=main`, data/plays/cost.json, no graded body in it: what the bends
+  cost where nothing bends), each mark's passes summed, its median over three turns each:
+
+| Mark | main, ms | 460, ms | Change | The turns' ranges |
+|---|---|---|---|---|
+| settled | 5.25 | 5.63 | +7 % | overlap |
+| carry | 7.73 | 7.99 | +3 % | overlap |
+| pour | 16.40 | 16.69 | +2 % | apart |
+| rest | 52.09 | 55.92 | +7 % | overlap (frame mean 71.1 → 75.0) |
+| stir | 22.17 | 22.49 | +1 % | apart |
+| fast, infrared, restart | | | 0 | overlap |
+
+  The bend's own work is behind a test of the body's flag; what it costs where nothing bends is the loop's larger body
+  (a `Bend` live through each meeting: its registers) in the corners' and the full passes.
 
 ## Open
 
