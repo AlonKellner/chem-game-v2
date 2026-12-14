@@ -96,6 +96,11 @@ def main():
 		print('%s is missing: the one file that names the built-in tables' % ALLOWED)
 		bad += 1
 	print('game_tables: %d files, %d calls of a built-in table outside %s' % (files, bad, ALLOWED))
+	if bad:
+		# (Stage 478) what to write in its place
+		print('  read the lab\'s table\'s: table.media().spectrum(id) (kind, lines, fine, refractive_index, ...) for chem::optics::spectrum(id);')
+		print('  table.electrodes() (halves(), materials(), material_of(id), convection()) for the built-in electrodes;')
+		print('  lab::reaction_note(r) and lab::written_terms(r) for a reaction\'s texts; the table: Lab::tables(), a view\'s `table`, lab::table_of')
 	return 1 if bad else 0
 
 
