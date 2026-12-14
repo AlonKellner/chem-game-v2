@@ -1,5 +1,14 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-14, Stage 493; a train failed on its build leaves out the branch that brought the error)
+
+- `docs/TDD_493_BUILD_CULPRIT.md` (T-DEV). No behaviour of the lab changes, and no record does.
+  - **A train that failed on its build** (CI's build or Godot job) reads the compiler's errors from the failed jobs'
+    logs, matches the files they name to the branch whose merge changed them (where two did, `git blame` of the lines
+    in error says whose commits wrote them), and leaves that branch out; the rest make a train again at once. Before,
+    it was halved: train 5123dd02b's six branches waited some three more CI rounds for stage-474's missing `<cmath>`.
+  - None named, or no single branch: halved as before.
+
 ## 0.489.0 (2026-12-14, Stage 489; a branch that rides alone boards at once)
 
 - `docs/TDD_489_ALONE_BOARDS.md` (T-DEV). No behaviour of the lab changes, and no record does.
