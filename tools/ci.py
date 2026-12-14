@@ -250,21 +250,34 @@ def runs_since(since):
         page += 1
 
 
+JOBS_KEPT = 2  # (Stage 486) the kept files' form: <id>.v2.json, {"v": 2, "jobs": [...]}, beside the older <id>.json
+# (the cache is every worktree's: a tree not merged with main yet reads and writes the older one as before)
+
+
+def ran(job):
+    """(Stage 486, docs/TDD_486_JOBS_A_RUNNER_RAN.md) Whether a job ran on a runner. A job waiting in a concurrency
+    group (main's gate behind the one before it, a remote run behind its worktree's) and replaced there is completed
+    'cancelled' with a start and an end, but no runner and no step: it cost nothing. 2026-12-11 to 14 such jobs were
+    35.9 of 488 runner-hours counted, most of what was called main's and remote's waste."""
+    return bool(job.get("runner_id") or job.get("runner_name") or job.get("steps"))
+
+
 def jobs_of(run):
     """A run's jobs as (name, minutes, mac, conclusion): a finished run's read once and kept. (Stage 388) A cancelled
-    run's kept before its jobs' conclusions were (three fields) is read again: what of it was cancelled is its waste."""
-    path = os.path.join(usage_dir(), f"{run['id']}.json")
+    run's kept before its jobs' conclusions were (three fields) is read again: what of it was cancelled is its waste.
+    (Stage 486) Only jobs a runner ran (`ran`), kept in a file of their own (JOBS_KEPT)."""
+    path = os.path.join(usage_dir(), f"{run['id']}.v{JOBS_KEPT}.json")
     try:
-        kept = [tuple(j) for j in json.load(open(path))]
-        if run.get("conclusion") != "cancelled" or all(len(j) > 3 for j in kept):
-            return kept
+        kept = json.load(open(path))
+        if isinstance(kept, dict) and kept.get("v") == JOBS_KEPT:
+            return [tuple(j) for j in kept["jobs"]]
     except (OSError, ValueError):
         pass
     jobs, page = [], 1
     while True:
         got = json.loads(gh("api", f"repos/{repo()}/actions/runs/{run['id']}/jobs?per_page=100&page={page}&filter=all"))
         for j in got.get("jobs", []):
-            if j.get("started_at") and j.get("completed_at"):
+            if j.get("started_at") and j.get("completed_at") and ran(j):
                 m = max(0.0, minutes_between(j["started_at"], j["completed_at"]))
                 jobs.append((j["name"], m, any("macos" in l for l in j.get("labels", [])), j.get("conclusion") or ""))
         if len(got.get("jobs", [])) < 100:
@@ -272,7 +285,7 @@ def jobs_of(run):
         page += 1
     if run.get("status") == "completed":
         os.makedirs(usage_dir(), exist_ok=True)
-        json.dump(jobs, open(path, "w"))
+        json.dump({"v": JOBS_KEPT, "jobs": jobs}, open(path, "w"))
     return jobs
 
 
@@ -643,6 +656,7 @@ def self_test():
     self_test_384()
     self_test_391()
     self_test_393()
+    self_test_486()
     print("ci: self-test ok")
     return 0
 
@@ -1024,6 +1038,37 @@ def kit_reuse(tree, key, outdir, lookup=None, fetch=None, own=None):
             return run
     print(f"ci: kit-reuse: {tree} of {key}: none built ({len(runs)} runs marked)", flush=True)
     return None
+
+
+def self_test_486():
+    """(Stage 486) A job no runner ran (waited in a concurrency group, replaced) counts no minutes; a file kept in the
+    older form is read again."""
+    import shutil
+    import tempfile
+    global gh, usage_dir, repo
+    saved = gh, usage_dir, repo
+    d = tempfile.mkdtemp()
+    asked = []
+    jobs = {"jobs": [
+        {"name": "main (full) / build-linux", "started_at": "2026-12-14T17:38:42Z", "completed_at": "2026-12-14T18:43:17Z",
+         "conclusion": "cancelled", "runner_name": None, "runner_id": None, "steps": [], "labels": ["ubuntu-24.04"]},
+        {"name": "landed", "started_at": "2026-12-14T17:38:33Z", "completed_at": "2026-12-14T17:39:33Z",
+         "conclusion": "success", "runner_name": "GitHub Actions 1", "runner_id": 1, "steps": [{}], "labels": []},
+        {"name": "shard", "started_at": "2026-12-14T17:40:00Z", "completed_at": "2026-12-14T17:50:00Z",
+         "conclusion": "cancelled", "runner_name": "GitHub Actions 2", "runner_id": 2, "steps": [{}], "labels": []}]}
+    try:
+        gh = lambda *a: asked.append(a) or json.dumps(jobs)
+        usage_dir = lambda: d
+        repo = lambda: "o/r"
+        json.dump([["x", 99.0, False, "cancelled"]], open(os.path.join(d, "7.json"), "w"))  # the older form, not read
+        run = {"id": 7, "status": "completed", "conclusion": "cancelled"}
+        got = jobs_of(run)
+        assert [(n, round(m)) for n, m, _, _ in got] == [("landed", 1), ("shard", 10)], got
+        assert len(asked) == 1 and jobs_of(run) == got and len(asked) == 1  # kept in the new form: not asked again
+        assert wasted_of("cancelled", got) == 10.0, wasted_of("cancelled", got)
+    finally:
+        gh, usage_dir, repo = saved
+        shutil.rmtree(d, ignore_errors=True)
 
 
 def self_test_393():
