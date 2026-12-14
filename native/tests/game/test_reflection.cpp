@@ -16,6 +16,7 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <numbers>
 #include <string>
 #include <vector>
 
@@ -501,6 +502,18 @@ ItemView three_liquids(double oil_ml, double water_ml, double mercury_ml, bool a
 
 constexpr double OIL_ML = 40.0, WATER_ML = 60.0, MERCURY_ML = 70.0; // (the mercury deep enough to stand over the floor's fillet)
 
+// (Stage 460) the scene with no body's liquid graded: each read with its strata's index, or its own (a column of layers
+// that do not stand apart is graded by its bands' own index, O39; Stage 127's strata read with their mean index are this)
+OpticsScene ungraded(OpticsScene scene) {
+	namespace layout = lab::optics_layout;
+	for (size_t at = layout::SURFACE_LIE + 3; at < scene.lies.size(); at += static_cast<size_t>(layout::SHAPE_BLOCK) * 4) {
+		scene.lies[at] = 0.0;
+		if (at < scene.shapes_exact.size()) scene.shapes_exact[at] = 0.0;
+		if (at < scene.shapes.size()) scene.shapes[at] = 0.0f;
+	}
+	return scene;
+}
+
 // a stratum's index and k at a wavelength, as the scene holds them (its set's rows); and the body's glass's
 struct Media {
 	double n = 1.0, k = 0.0;
@@ -546,14 +559,14 @@ TEST_CASE("strata: a beaker of dodecane over water over mercury is three strata,
 	}
 	CHECK(n_oil[170] > n_water[170] + 0.05);
 	// layers that do not say they stand apart are one liquid, as before
-	const OpticsScene mixed = scene_of(three_liquids(OIL_ML, WATER_ML, MERCURY_ML, false));
+	const OpticsScene mixed = ungraded(scene_of(three_liquids(OIL_ML, WATER_ML, MERCURY_ML, false)));
 	CHECK(mixed.shapes_exact[layout::STRATA_LIE] == 0.0);
 	// and a beaker of one liquid has none
 	CHECK(scene_of(beaker(150.0, false)).shapes_exact[layout::STRATA_LIE] == 0.0);
 }
 
 TEST_CASE("invariant O32: straight in, each stratum is its own lens and the mercury under them a mirror at the glass: chords by Bouguer with the stratum's index, in the pass and in the truth; it fires on strata read with their mean index (Stage 127)") {
-	const OpticsScene scene = scene_of(three_liquids(OIL_ML, WATER_ML, MERCURY_ML)), mixed = scene_of(three_liquids(OIL_ML, WATER_ML, MERCURY_ML, false));
+	const OpticsScene scene = scene_of(three_liquids(OIL_ML, WATER_ML, MERCURY_ML)), mixed = ungraded(scene_of(three_liquids(OIL_ML, WATER_ML, MERCURY_ML, false)));
 	const lab::glass::Vessel *g = lab::glass::find("beaker", 250);
 	const double cm = 2.0 * g->widest() / W, m = level_cm(MERCURY_ML), w = level_cm(MERCURY_ML + WATER_ML), o = level_cm(MERCURY_ML + WATER_ML + OIL_ML);
 	const double heights[3] = { 0.8 * m, 0.5 * (m + w), 0.5 * (w + o) }; // (the mercury's: where the wall stands upright)
@@ -596,7 +609,7 @@ TEST_CASE("invariant O32: straight in, each stratum is its own lens and the merc
 
 TEST_CASE("invariant O32: a ray aslant down the beaker bends at each boundary by Snell and is turned back by the mercury with the reflectance from water, not from air: what it passes, its chord, the way it leaves, in the pass's tracer and the truth's; it fires on strata read with their mean index (Stage 127)") {
 	namespace layout = lab::optics_layout;
-	const OpticsScene scene = scene_of(three_liquids(OIL_ML, WATER_ML, MERCURY_ML)), mixed = scene_of(three_liquids(OIL_ML, WATER_ML, MERCURY_ML, false));
+	const OpticsScene scene = scene_of(three_liquids(OIL_ML, WATER_ML, MERCURY_ML)), mixed = ungraded(scene_of(three_liquids(OIL_ML, WATER_ML, MERCURY_ML, false)));
 	const lab::glass::Vessel *g = lab::glass::find("beaker", 250);
 	const double *lie = scene.shapes_exact.data();
 	const double m = lie[layout::STRATA_LIE + 1], w = lie[layout::STRATA_LIE + 2], o = lie[15]; // the levels as drawn
@@ -652,6 +665,121 @@ TEST_CASE("invariant O32: a ray aslant down the beaker bends at each boundary by
 	plain.slug_count = 0;
 	const lab::trace::Landing q = lab::trace::trace(lab::trace::revolved_of(*g), lab::trace::Vec3{ from[0], from[1], from[2] }, lab::trace::Vec3{ heading[0], heading[1], heading[2] }, 1.0e9, index, &plain);
 	CHECK(std::fabs(q.pass - expected) > 1.0e-3);
+}
+
+namespace {
+
+// (Stage 460) a graded liquid of three bands from the bottom, each a centimetre, whose index's square is `n2` at their
+// middles and runs on between them (`on`: both ways between each two; else a step at each boundary)
+lab::trace::Inside graded(const std::array<double, 3> &n2, bool on) {
+	lab::trace::Inside in;
+	in.liquid = true;
+	in.liquid_level = 1.0e6;
+	in.band_count = 3;
+	for (size_t k = 0; k < 3; ++k) {
+		in.band_from[k] = k == 0 ? -1.0e9 : static_cast<double>(k);
+		in.band_to[k] = k == 2 ? 1.0e9 : static_cast<double>(k + 1);
+		in.band_middle[k] = static_cast<double>(k) + 0.5;
+		in.band_n2[k] = n2[k];
+		in.band_down[k] = on && k > 0 ? 1.0 : 0.0;
+		in.band_up[k] = on && k < 2 ? 1.0 : 0.0;
+	}
+	return in;
+}
+
+// its way, chord by chord, from o along u (each chord's end, and its way on there), as the tracers go; `as_chord`:
+// the way on taken as the chord's (what O39 fires on)
+struct Walked {
+	std::vector<lab::trace::Vec3> at, way;
+	int turned = 0;
+};
+Walked walk(const lab::trace::Inside &in, lab::trace::Vec3 o, lab::trace::Vec3 u, int most, bool as_chord = false) {
+	Walked w;
+	for (int i = 0; i < most; ++i) {
+		const double level = o.y, rising = u.y;
+		const lab::trace::Graded g = lab::trace::graded_at(in, level + (rising > 0.0 ? 1.0e-7 : rising < 0.0 ? -1.0e-7 : 0.0), -1.0e300, 1.0e300);
+		const lab::trace::Bend b = lab::trace::bend_of(in, g, o, u);
+		if (!(b.length < 1.0e299)) {
+			break;
+		}
+		o = lab::trace::Vec3{ o.x + b.chord.x * b.length, o.y + b.chord.y * b.length, o.z + b.chord.z * b.length };
+		bool back = false;
+		u = as_chord ? b.chord : b.knot ? lab::trace::bend_on(in, b, o, -1.0e300, 1.0e300, 1.0e-7, back) : lab::trace::bend_way(b, 1.0);
+		w.turned += back ? 1 : 0;
+		w.at.push_back(o);
+		w.way.push_back(u);
+	}
+	return w;
+}
+
+// the index there
+double index_at(const lab::trace::Inside &in, double level) {
+	const lab::trace::Graded g = lab::trace::graded_at(in, level, -1.0e300, 1.0e300);
+	return std::sqrt(g.a + g.b * level);
+}
+
+} // namespace
+
+TEST_CASE("invariant O39: in a liquid whose index's square is linear in the level the truth's ray goes along its parabola, its momentum along the level kept; rising into a falling index it turns back where the index is that momentum; at a step by Snell, or back whole; it fires on a way taken as its chord's (Stage 460)") {
+	using lab::trace::Vec3;
+	// n^2 = 1.80 - 0.02 h between the lowest band's middle (0.5) and the highest's (2.5), level past them
+	const lab::trace::Inside in = graded({ 1.79, 1.77, 1.75 }, true);
+	CHECK(index_at(in, 1.0) == doctest::Approx(std::sqrt(1.78)).epsilon(1e-14));
+	CHECK(index_at(in, 0.2) == doctest::Approx(std::sqrt(1.79)).epsilon(1e-14));
+	CHECK(index_at(in, 2.9) == doctest::Approx(std::sqrt(1.75)).epsilon(1e-14));
+	const double A = 1.80, B = -0.02, phi = 3.0 * std::numbers::pi / 180.0, n0 = std::sqrt(A + B * 1.0);
+	const Vec3 o{ 0.0, 1.0, 0.0 }, u{ 0.0, std::sin(phi), std::cos(phi) };
+	const double beta = n0 * std::cos(phi), rise = n0 * std::sin(phi); // its momentum along the level, and up
+	const double turns_at = (beta * beta - A) / B; // where n = beta
+	const Walked w = walk(in, o, u, 200);
+	REQUIRE(w.at.size() > 6);
+	double highest = -1.0e9, worst_place = 0.0, worst_beta = 0.0;
+	bool down = false;
+	for (size_t i = 0; i < w.at.size(); ++i) {
+		const Vec3 &p = w.at[i];
+		highest = std::max(highest, p.y);
+		if (p.y > 0.5 + 1.0e-9 && (i == 0 || w.at[i - 1].y > 0.5 + 1.0e-9)) {
+			// in the linear stretch: h(z) = h0 + (rise / beta) z + (B / 4) (z / beta)^2
+			const double z = p.z;
+			worst_place = std::max(worst_place, std::fabs(p.y - (1.0 + rise / beta * z + 0.25 * B * z * z / (beta * beta))));
+		}
+		// n cos(elevation) = beta wherever it is (the level's momentum: its way along the level times its index)
+		worst_beta = std::max(worst_beta, std::fabs(index_at(in, p.y) * std::hypot(w.way[i].x, w.way[i].z) - beta));
+		down = down || w.way[i].y < 0.0;
+	}
+	MESSAGE(w.at.size() << " chords; it turned at " << highest << " cm, the closed form's " << turns_at << "; the place off its parabola by " << worst_place << ", the momentum by " << worst_beta);
+	CHECK(down);
+	CHECK(worst_place < 1.0e-9);
+	CHECK(worst_beta < 1.0e-12);
+	CHECK(highest <= turns_at + 1.0e-12);
+	CHECK(highest > turns_at - lab::trace::BEND_SAG);
+	CHECK(w.turned == 0);
+	// it fires: the way on taken as its chord's (its momentum drifts at each chord's end)
+	const Walked chords = walk(in, o, u, 40, true);
+	double drift = 0.0;
+	for (size_t i = 0; i < chords.at.size(); ++i) {
+		drift = std::max(drift, std::fabs(index_at(in, chords.at[i].y) * std::hypot(chords.way[i].x, chords.way[i].z) - beta));
+	}
+	CHECK(drift > 1.0e-5);
+	// a step (no band runs on): 1.80 under 1.75 at a level of 1; rising at 20 degrees it passes, by Snell, at 8 back
+	const lab::trace::Inside step = graded({ 1.80, 1.75, 1.75 }, false);
+	for (const double degrees : { 20.0, 8.0 }) {
+		CAPTURE(degrees);
+		const double a = degrees * std::numbers::pi / 180.0, b0 = std::sqrt(1.80) * std::cos(a);
+		const Walked s = walk(step, Vec3{ 0.0, 0.5, 0.0 }, Vec3{ 0.0, std::sin(a), std::cos(a) }, 3);
+		REQUIRE(!s.at.empty());
+		CHECK(s.at[0].y == doctest::Approx(1.0).epsilon(1e-12));
+		const Vec3 &on = s.way[0];
+		if (b0 < std::sqrt(1.75)) {
+			CHECK(s.turned == 0);
+			CHECK(on.y > 0.0);
+			CHECK(std::sqrt(1.75) * on.z == doctest::Approx(b0).epsilon(1e-12)); // n1 cos 1 = n2 cos 2
+		} else {
+			CHECK(s.turned == 1);
+			CHECK(on.y == doctest::Approx(-std::sin(a)).epsilon(1e-12));
+			CHECK(on.z == doctest::Approx(std::cos(a)).epsilon(1e-12));
+		}
+	}
 }
 
 TEST_CASE("O9, O15: through a beaker of dodecane over water over mercury, upright and tipped, the pass's rays are the truth's, and in single precision its own (Stage 127)") {
