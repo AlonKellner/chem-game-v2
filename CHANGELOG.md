@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-14, Stage 473; a sediment as strata: a pile its own size where it arrived)
+## 0.489.2 (2026-12-14, Stage 473; a sediment as strata: a pile its own size where it arrived)
 
 - `docs/TDD_473_SEDIMENT_STRATA.md` (GAME_SPEC §11 "A sediment as strata", §20; T-LIQ-20; the user's scope: shapes
   first, one colour). **A change of the picture**: no reading, digest or record moves.
