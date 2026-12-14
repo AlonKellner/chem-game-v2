@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-14, Stage 461; a train's records kept by what they are made from)
+## 0.461.0 (2026-12-14, Stage 461; a train's records kept by what they are made from)
 
 - `docs/TDD_461_TRAIN_RECORDS_KEPT.md` (T-DEV). The lab is as it was: every digest, record and session.
   - **A train's records made again on its tip are kept by what they are made from** (`tools/train.py`
