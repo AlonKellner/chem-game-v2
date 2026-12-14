@@ -1181,6 +1181,46 @@
             "id"
           ],
           "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "description": "a bench centrifuge",
+          "properties": {
+            "kind": {
+              "const": "centrifuge"
+            },
+            "id": {
+              "description": "its name, unique among the items and goals, and among the supplies (Stage 220: an item may bear a supply's, as the first copy taken out of it does)",
+              "type": "string"
+            },
+            "at": {
+              "description": "the square [column, row] it stands on; none: a supply (Stage 61)",
+              "type": "array",
+              "items": {
+                "type": "integer"
+              },
+              "minItems": 2,
+              "maxItems": 2
+            },
+            "size": {
+              "description": "its footprint [columns, rows] (chem-bench/2)",
+              "type": "array",
+              "items": {
+                "type": "integer"
+              },
+              "minItems": 2,
+              "maxItems": 2
+            },
+            "knobs": {
+              "description": "(Stage 269, §13.19) its own knobs, over its bench's",
+              "$ref": "#/$defs/knobs"
+            }
+          },
+          "required": [
+            "kind",
+            "id"
+          ],
+          "additionalProperties": false
         }
       ]
     },
@@ -1867,14 +1907,15 @@
               "type": "string"
             },
             "control": {
-              "description": "the control",
+              "description": "the control (Stage 468: spin, a centrifuge's speed as a share of 4000 rpm, none stopped)",
               "type": "string",
               "enum": [
                 "valve",
                 "stir",
                 "cap",
                 "pump",
-                "reset"
+                "reset",
+                "spin"
               ]
             },
             "on": {
@@ -2140,7 +2181,11 @@
               "const": "load"
             },
             "rack": {
-              "description": "the rack",
+              "description": "the rack (one of a rack and a centrifuge)",
+              "type": "string"
+            },
+            "centrifuge": {
+              "description": "(Stage 468) or the centrifuge, its lid open: a centrifuge tube held in its rotor",
               "type": "string"
             },
             "item": {
@@ -2154,7 +2199,6 @@
           },
           "required": [
             "do",
-            "rack",
             "item"
           ],
           "additionalProperties": false
@@ -2167,7 +2211,11 @@
               "const": "unload"
             },
             "rack": {
-              "description": "the rack",
+              "description": "the rack (one of a rack and a centrifuge)",
+              "type": "string"
+            },
+            "centrifuge": {
+              "description": "(Stage 468) or the centrifuge, its lid open",
               "type": "string"
             },
             "place": {
@@ -2180,8 +2228,78 @@
             }
           },
           "required": [
+            "do"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "description": "lid",
+          "properties": {
+            "do": {
+              "const": "lid"
+            },
+            "centrifuge": {
+              "description": "the centrifuge",
+              "type": "string"
+            },
+            "open": {
+              "description": "its lid opened (only while its rotor is still) or shut",
+              "type": "boolean"
+            }
+          },
+          "required": [
             "do",
-            "rack"
+            "centrifuge",
+            "open"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "description": "spin",
+          "properties": {
+            "do": {
+              "const": "spin"
+            },
+            "centrifuge": {
+              "description": "the centrifuge, its lid shut and its rotor still",
+              "type": "string"
+            },
+            "rpm": {
+              "description": "its speed, 500 to 4000 in steps of 100 (data/centrifuges.json) [rpm]",
+              "type": "number"
+            },
+            "seconds": {
+              "description": "its timer from its start, 60 to 5940 (none: continuous) [s]",
+              "type": [
+                "number",
+                "null"
+              ]
+            }
+          },
+          "required": [
+            "do",
+            "centrifuge",
+            "rpm"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "description": "stop",
+          "properties": {
+            "do": {
+              "const": "stop"
+            },
+            "centrifuge": {
+              "description": "the centrifuge: it runs down, braked",
+              "type": "string"
+            }
+          },
+          "required": [
+            "do",
+            "centrifuge"
           ],
           "additionalProperties": false
         },
@@ -3864,7 +3982,7 @@
           "type": "string"
         },
         "place": {
-          "description": "where the item is",
+          "description": "where the item is (Stage 468: held, in a centrifuge)",
           "type": "string",
           "enum": [
             "cabinet",
@@ -3872,7 +3990,8 @@
             "on",
             "under",
             "outbox",
-            "in"
+            "in",
+            "held"
           ]
         },
         "stands_in": {
@@ -3925,6 +4044,10 @@
         },
         "stirred": {
           "description": "it is stirred",
+          "type": "boolean"
+        },
+        "spinning": {
+          "description": "(Stage 468) a centrifuge's rotor turns",
           "type": "boolean"
         },
         "lit": {

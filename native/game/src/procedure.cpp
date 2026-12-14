@@ -194,14 +194,25 @@ doc::Runs worded(const json &c) {
 	if (verb == "remove") {
 		return { text("took the cuvette out of "), n("spectrophotometer") };
 	}
-	if (verb == "load") { // (Stage 423)
-		return { text("stood "), n("item"), text(" in "), n("rack") };
+	if (verb == "load") { // (Stage 423; Stage 468: or a centrifuge)
+		return c.contains("centrifuge") ? doc::Runs{ text("loaded "), n("item"), text(" into "), n("centrifuge") } : doc::Runs{ text("stood "), n("item"), text(" in "), n("rack") };
 	}
 	if (verb == "unload") {
+		const char *holder = c.contains("centrifuge") ? "centrifuge" : "rack";
 		if (c.contains("item")) {
-			return { text("took "), n("item"), text(" out of "), n("rack") };
+			return { text("took "), n("item"), text(" out of "), n(holder) };
 		}
-		return { text("took a tube out of "), n("rack") };
+		return { text("took a tube out of "), n(holder) };
+	}
+	if (verb == "lid") { // (Stage 468)
+		return { text(c.value("open", false) ? "opened the lid of " : "shut the lid of "), n("centrifuge") };
+	}
+	if (verb == "spin") {
+		const std::optional<double> seconds = num(c, "seconds");
+		return { text("spun "), n("centrifuge"), text(" at " + printed("%.0f rpm", num(c, "rpm").value_or(0.0)) + (seconds ? " for " + printed("%.0f s", *seconds) : std::string())) };
+	}
+	if (verb == "stop") {
+		return { text("stopped "), n("centrifuge") };
 	}
 	if (verb == "tune") {
 		return { text("set "), n("spectrophotometer"), text(" to " + printed("%.0f nm", num(c, "nm").value_or(0.0))) };

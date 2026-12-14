@@ -51,6 +51,9 @@ const Command COMMANDS[] = {
 	{ "remove", &Lab::Impl::cmd_unweigh, 0 },
 	{ "load", &Lab::Impl::cmd_load, 0 }, // (Stage 423)
 	{ "unload", &Lab::Impl::cmd_unload, 0 },
+	{ "lid", &Lab::Impl::cmd_lid, 0 }, // (Stage 468)
+	{ "spin", &Lab::Impl::cmd_spin, 0 },
+	{ "stop", &Lab::Impl::cmd_stop, 0 },
 	{ "tune", &Lab::Impl::cmd_tune, 0 },
 	{ "holder", &Lab::Impl::cmd_holder, 0 },
 	{ "blank", &Lab::Impl::cmd_blank, 0 },
@@ -321,6 +324,10 @@ bool Lab::Impl::cmd_place(const json &c, std::string &why) {
 		why = refuse("broken_glass_burst", "\"{id}\" is broken: its glass burst", { { "id", x.id } });
 		return false;
 	}
+	if (x.place == Place::Held) { // (Stage 468)
+		why = refuse("in_centrifuge_unload_first", "\"{id}\" is in a centrifuge: unload it first", { { "id", x.id } });
+		return false;
+	}
 	if (x.kind == Kind::Tray || (x.place != Place::Cabinet && x.place != Place::Bench && x.place != Place::Trash && x.place != Place::Outbox && x.place != Place::In) || joined(x)) {
 		why = refuse("cannot_moved_joined_something_handed", "\"{id}\" cannot be moved as it is: it is joined to something, or handed in", { { "id", x.id } });
 		return false;
@@ -410,7 +417,7 @@ bool Lab::Impl::cmd_move(const json &c, std::string &why) {
 	for (size_t k = 0; k < moving.size(); ++k) { // (Stage 423, GAME_SPEC §13 rack) a holder carries what it holds
 		if (moving[k] < n) {
 			for (const int held : places_of(*this, items[static_cast<size_t>(moving[k])])) {
-				if (held >= 0 && std::find(moving.begin(), moving.end(), held) == moving.end()) {
+				if (held >= 0 && items[static_cast<size_t>(held)].place == Place::Bench && std::find(moving.begin(), moving.end(), held) == moving.end()) { // (Stage 468: a centrifuge's inside goes with it)
 					moving.push_back(held);
 				}
 			}
@@ -1359,6 +1366,9 @@ bool Lab::Impl::cmd_load(const json &c, std::string &why) {
 	if (!instrument(c, nullptr, rack, why) || !item(c, "item", Kind::Vessel, thing, why)) {
 		return false;
 	}
+	if (items[static_cast<size_t>(rack)].kind == Kind::Centrifuge) {
+		return load_centrifuge(c, rack, thing, why); // (Stage 468)
+	}
 	const Item &r = items[static_cast<size_t>(rack)];
 	Item &x = items[static_cast<size_t>(thing)];
 	if (r.place != Place::Bench) {
@@ -1441,6 +1451,9 @@ bool Lab::Impl::cmd_unload(const json &c, std::string &why) {
 	int rack = -1;
 	if (!instrument(c, nullptr, rack, why)) {
 		return false;
+	}
+	if (items[static_cast<size_t>(rack)].kind == Kind::Centrifuge) {
+		return unload_centrifuge(c, rack, why); // (Stage 468)
 	}
 	const std::vector<int> held = places_of(*this, items[static_cast<size_t>(rack)]); // (of the lab's own item: by its place among them)
 	const Item r = items[static_cast<size_t>(rack)];
@@ -2753,7 +2766,7 @@ bool Lab::Impl::cmd_plunger(const json &c, std::string &why) {
 		why = refuse("plunger_held_ml_scale_0_let", "a plunger is held at \"ml\" on its scale, 0 to {value}, let go: {{\"free\": true}}, or locked: {{\"lock\": true}}", { { "value", text_of("%.0f", g->nominal_ml) } });
 		return false;
 	}
-	if (x.place == Place::Cabinet || x.place == Place::Outbox || x.place == Place::Trash) {
+	if (x.place == Place::Cabinet || x.place == Place::Outbox || x.place == Place::Trash || x.place == Place::Held) {
 		why = refuse("not_room", "\"{id}\" is not in the room", { { "id", x.id } });
 		return false;
 	}
