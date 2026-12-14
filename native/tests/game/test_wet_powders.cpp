@@ -92,30 +92,25 @@ TEST_CASE("wet powders: crushed ice a little frost settles on keeps its pieces; 
 	CHECK(pieces < 2000 + 100000); // (what grew as crystals of 100 um: a few, not the whole mass again)
 }
 
-TEST_CASE("wet powders: a little water in crushed ice wets it as high as it fills the pores and rises in them by Jurin's law, dry over (Stage 490)") {
+TEST_CASE("wet powders: a little water in crushed ice wets it as high as it fills the pores, dry over; a trace of meltwater wets none of it (Stage 490)") {
 	// 110 g of crushed ice (its bulk some 240 mL at half packing, 120 mL of pores) and 10 g of water: its pores full to the
-	// 20 mL of bulk that holds it (some 0.6 cm in a 250 mL beaker), and the water risen over that by 2 l^2 / r, r the pores'
-	// radius (D / 3 at half packing, D 4.9 mm): 2 x (0.27 cm)^2 / 0.16 cm, some 0.9 cm
-	std::string why;
-	std::unique_ptr<lab::Ui> ui = lab::Ui::open(bench(R"({"ice": {"g": 110, "particles": 2000}, "water": {"g": 10}})"), why);
-	REQUIRE_MESSAGE(ui != nullptr, why);
-	ui->frame(1.0 / 60.0);
-	const lab::OpticsScene &scene = ui->optics();
-	const int body = lab::optics_body(scene, "beaker");
-	namespace L = lab::optics_layout;
-	const auto vec = [&](int k, int part) { return static_cast<double>(scene.table[static_cast<size_t>(L::HEADER_VECS + body * L::BODY_VECS + k) * 4 + static_cast<size_t>(part)]); };
-	const double cm_per_px = vec(L::FORM, 1), floor_row = vec(L::RECT, 1) + vec(L::RECT, 3) - vec(L::REFRACT, 2) / cm_per_px;
-	const double wet_cm = (floor_row - vec(L::FORM, 2)) * cm_per_px;
-	const lab::ItemView v = [&] {
-		for (const lab::ItemView &i : ui->lab().view().items) {
-			if (i.id == "beaker") {
-				return i;
-			}
-		}
-		return lab::ItemView{};
-	}();
-	MESSAGE("wet to " << wet_cm << " cm over its floor; its liquid's capillary length " << v.capillary_cm << " cm");
-	CHECK(v.capillary_cm == doctest::Approx(0.27).epsilon(0.05));
-	CHECK(wet_cm > 1.2);
-	CHECK(wet_cm < 2.2);
+	// 20 mL of bulk that holds it, some 0.6 cm in a 250 mL beaker (its capillary fringe within that: a vessel does not drain)
+	const auto wet_cm = [](const std::string &contents) {
+		std::string why;
+		std::unique_ptr<lab::Ui> ui = lab::Ui::open(bench(contents), why);
+		REQUIRE_MESSAGE(ui != nullptr, why);
+		ui->frame(1.0 / 60.0);
+		const lab::OpticsScene &scene = ui->optics();
+		const int body = lab::optics_body(scene, "beaker");
+		namespace L = lab::optics_layout;
+		const auto vec = [&](int k, int part) { return static_cast<double>(scene.table[static_cast<size_t>(L::HEADER_VECS + body * L::BODY_VECS + k) * 4 + static_cast<size_t>(part)]); };
+		const double cm_per_px = vec(L::FORM, 1), floor_row = vec(L::RECT, 1) + vec(L::RECT, 3) - vec(L::REFRACT, 2) / cm_per_px;
+		return (floor_row - vec(L::FORM, 2)) * cm_per_px;
+	};
+	const double some = wet_cm(R"({"ice": {"g": 110, "particles": 2000}, "water": {"g": 10}})");
+	const double trace = wet_cm(R"({"ice": {"g": 110, "particles": 2000}})"); // (its meltwater, a trace)
+	MESSAGE("10 g of water: wet to " << some << " cm over its floor; a trace: " << trace << " cm");
+	CHECK(some > 0.45);
+	CHECK(some < 0.8);
+	CHECK(trace < 0.05);
 }

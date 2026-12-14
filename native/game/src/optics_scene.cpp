@@ -1815,17 +1815,9 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 				// them (the bed's bulk that holds it), dry over it (an opaque bed hid the liquid wherever it was)
 				const double resting = (1.0 - std::min(std::max(v.suspended, 0.0), 1.0)) * solid_ml, bulk = resting * bulky(v) / PACKING, pores = bulk - resting;
 				if (bed > 0.0 && made && !body.flipped && pores > 0.0 && v.liquid_ml < pores) {
-					// and over it as high as it rises in the pores (Jurin's law, 2 l^2 cos theta / r: l its capillary length, its
-					// grains wet, cos theta 1; r the pores' radius, D (1 - phi) / (3 phi), twice their hydraulic radius), no higher
-					// than the bed (as the bulk would fill the vessel)
-					double grain_cm = 0.0, grain_count = 0.0;
-					for (const Grains &gr : grains) {
-						grain_cm += gr.particles * gr.size_um * 1e-4;
-						grain_count += gr.particles;
-					}
-					const double phi = PACKING / bulky(v), r_cm = grain_count > 0.0 ? grain_cm / grain_count * (1.0 - phi) / (3.0 * phi) : 0.0;
-					const double rise_cm = r_cm > 0.0 ? 2.0 * v.capillary_cm * v.capillary_cm / r_cm : 0.0;
-					level_row = bottom - std::min(made->level(v.liquid_ml * bulk / pores) + rise_cm, made->level(bulk)) / cm_per_px;
+					// (its capillary fringe within that: in a vessel that does not drain, Jurin's rise is over a water table its
+					// pores' water stands over, not over this level; a drained bed's, a filter cake's, is its liquid's, the lab's)
+					level_row = bottom - std::min(made->level(v.liquid_ml * bulk / pores), made->level(bulk)) / cm_per_px;
 				}
 				put(at + FORM, 2, std::round(level_row * 64.0) / 64.0);
 			}

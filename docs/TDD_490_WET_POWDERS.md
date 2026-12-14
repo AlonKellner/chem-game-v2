@@ -13,7 +13,7 @@ with data and create the correct general (and specific if required) solution"; t
 | 1 | A grain's scattering as its surface's (Mie against what is around it) and its inner scatterers' (bubbles, inclusions: the same in any medium); ice's bubbles | done: `mie::inner_per_um`, `data/grains.json` `inner`; a freezer cube's 0.85 lies at 0.66 under water (0.31 without its bubbles) |
 | 1b | (found in phase 2, the user's choices 2026-12-14) a grain's absorption from its k where sourced (ice's, Warren and Brandt); the kernel's mush keeps a growing solid's pieces | done: `mie::grain_reflectance`, `absorption_share`; `sim.cpp`'s Stage 71 rule by area |
 | 2 | A sediment as a bed of finite depth: the ray passes through it as through a haze, its depth by its grains' transport scattering; opaque where that is deep (every bed today, to the bit) | done: `bed_code` (MORE w), `bed_depth`; crushed ice in water L 92 against the water's 88, out of it 96-98 |
-| 3 | A damp bed (out of its liquid, within its capillary rise) | done as capillary rise (Jurin); the film's trap is not seen from the side (below) |
+| 3 | A damp bed (out of its liquid, within its capillary rise) | done as the level its liquid fills its pores to; no rise over it, no film's trap from the side (below) |
 | 4 | Records, pictures, the look | |
 
 ## Phase 0: why ice is grey, and what wet powders do (2026-12-14)
@@ -82,7 +82,12 @@ no sediment to the tracer (its lie's sediment flag off), so no tracer changes: e
 `haze_along`, `spot_haze`, `white_at`) adds `bed_depth`, its scattering along the line of sight's chord through the heap
 (a cone on the floor clipped by the vessel; a sludge level), wet under FORM's z, dry over it. FORM's z, the level of the
 liquid and the solid together, was wrong for a bed its liquid does not fill (hidden while the bed was opaque): it is the
-level the liquid fills the pores to, plus Jurin's rise 2 l² / r, r = D (1 − φ) / (3 φ).
+level the liquid fills the pores to. Jurin's rise (2 l² cos θ / r, some 0.9 cm in crushed ice) was tried over it and
+taken out: in a vessel that does not drain, the water stands in the pores to the level its volume fills and the
+capillary fringe lies within that; the rise is over a water table, which lies under the saturated zone's top. It
+showed as a pile with a trace of meltwater wet 0.9 cm up. A drained bed's fringe (a filter cake's) is its liquid's,
+the lab's. Traced pixels read the bed no lower than its floor: rays bent up through a thick base meet its foot, as they
+ended in an opaque bed there.
 
 **The film's trap is not drawn.** Lekner and Dorf's darkening is light a damp surface's grains turn back that its free
 liquid surface holds in by total reflection. The bench is seen from the side, through glass against the bed: no free
@@ -91,7 +96,7 @@ matter for a bed seen from above; none is.
 
 **Measured.** `wet powders: crushed ice in its meltwater is seen through ...`: water L 88.2; crushed ice in it 92.3 under
 the water, 96.2 over it; dry 97.6; a fine baryte bed opaque (its code 0). Frost on crushed ice for 2 s: 0.35 mg, its pieces
-2,000 → 2,120. 10 g of water in 110 g of crushed ice: wet to 1.63 cm.
+2,000 → 2,120. 10 g of water in 110 g of crushed ice: wet to 0.68 cm; a trace of meltwater: none of it.
 
 ## Open
 

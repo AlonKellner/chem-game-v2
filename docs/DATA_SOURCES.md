@@ -3813,12 +3813,6 @@ across with its bubbles: 0.99, 0.94 and 0.83 at 450, 550 and 700 nm in air (fine
 Warren and Mullen 1994: its grains finer), 0.97, 0.87 and 0.65 under water. Its row in `optics/media.json` (0.9,
 calibrated) is now the long wave's and a source's of no grains alone.
 
-**A bed's pores wet by capillarity**: Jurin's law, a rise h = 2 l² cos θ / r over the free level (l the liquid's
-capillary length, Stage 165's; r the pores' radius taken as twice their hydraulic radius, D (1 − φ) / (3 φ), Carman's
-form for a bed of spheres); the grains wetted, cos θ 1 (design: water wets ice and mineral grains, their contact
-angles a few degrees to some 20°). Crushed ice (D 4.9 mm, φ 0.5): r 1.6 mm, h 0.9 cm (`wet powders: a little water in
-crushed ice wets it ...`).
-
 **Measured dry against wet** (the model's checks; docs/TDD_490_WET_POWDERS.md): sand in the field 0.182 dry, 0.091
 wet, black mould 0.141 and 0.084 (Ångström 1925, as Lekner and Dorf 1988, *Appl. Opt.* 27, 1278 give them); opaque
 ooid sand some 10 % darker wetted, 16 % brighter submerged, translucent sands darker, crushed glass the most (Zhang and

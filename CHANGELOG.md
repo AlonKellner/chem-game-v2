@@ -10,8 +10,8 @@
     sphere's α (2D/3) m²(1 − (1 − 1/m²)^(3/2)) (Mie within 6 %): crushed ice 0.99 / 0.94 / 0.83 at 450 / 550 / 700 nm in
     air, 0.97 / 0.87 / 0.65 under water (its calibrated 0.9 row read as absorption made it 0.48).
   - **A bed seen through** where its grains turn aside little (1.5 φ t / D under e^(−16) within a millimetre): a haze of
-    its grains along the line of sight's chord through its heap, wet under its liquid, dry over it, its pore water risen
-    by Jurin's law. Crushed ice in its meltwater L 92 against the water's 88; out of it white (96-98). Every
+    its grains along the line of sight's chord through its heap, wet under its liquid (or the level it fills its pores
+    to), dry over it. Crushed ice in its meltwater L 92 against the water's 88; out of it white (96-98). Every
     precipitate's bed stays opaque, to the bit.
   - **The kernel's mush keeps a growing solid's pieces** (Stage 71's rule counted all of it again as 100 µm crystals: an
     ice bath's 2,000 pieces were 229 million one frame in, melting on 38 times their area): only what grows past the
