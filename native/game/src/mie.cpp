@@ -1,0 +1,114 @@
+#include "lab/mie.hpp"
+
+#include "chem/math.hpp"
+#include "lab/grains_data.hpp"
+#include "nlohmann/json.hpp"
+
+#include <algorithm>
+#include <map>
+#include <string>
+#include <vector>
+
+namespace lab::mie {
+
+namespace {
+
+// a complex number of its own: std::complex's functions reach the C library's (ctest lab_no_libm)
+struct C {
+	double re = 0.0, im = 0.0;
+};
+C operator+(C a, C b) { return { a.re + b.re, a.im + b.im }; }
+C operator-(C a, C b) { return { a.re - b.re, a.im - b.im }; }
+C operator*(C a, C b) { return { a.re * b.re - a.im * b.im, a.re * b.im + a.im * b.re }; }
+C operator*(double s, C a) { return { s * a.re, s * a.im }; }
+C operator/(C a, C b) {
+	const double d = b.re * b.re + b.im * b.im;
+	return { (a.re * b.re + a.im * b.im) / d, (a.im * b.re - a.re * b.im) / d };
+}
+C operator/(double s, C b) { return C{ s, 0.0 } / b; }
+double norm(C a) { return a.re * a.re + a.im * a.im; }
+double re_conj(C a, C b) { return a.re * b.re + a.im * b.im; } // Re(a conj b)
+
+} // namespace
+
+Scattering sphere(double x, double n, double k) {
+	// (Bohren and Huffman's BHMIE, its terms to x + 4 x^(1/3) + 2, the logarithmic derivative D_n(mx) from far past them
+	// downward: stable for any index)
+	Scattering out;
+	if (!(x > 0.0)) {
+		return out;
+	}
+	const C m{ n, k }, y = x * m;
+	const double ymod = chem::portable::hypot(y.re, y.im);
+	const int nstop = static_cast<int>(x + 4.0 * chem::portable::cbrt(x) + 2.0);
+	const int nmx = static_cast<int>(std::max(static_cast<double>(nstop), ymod)) + 15;
+	std::vector<C> d(static_cast<size_t>(nmx) + 1);
+	for (int j = nmx; j >= 2; --j) {
+		const C en_y = static_cast<double>(j) / y;
+		d[static_cast<size_t>(j - 1)] = en_y - 1.0 / (d[static_cast<size_t>(j)] + en_y);
+	}
+	double psi0 = chem::portable::cos(x), psi1 = chem::portable::sin(x);
+	double chi0 = -chem::portable::sin(x), chi1 = chem::portable::cos(x);
+	C xi1{ psi1, -chi1 };
+	C an1{}, bn1{};
+	double qsca = 0.0, qext = 0.0, gsca = 0.0;
+	for (int j = 1; j <= nstop; ++j) {
+		const double en = j;
+		const double psi = (2.0 * en - 1.0) * psi1 / x - psi0;
+		const double chi = (2.0 * en - 1.0) * chi1 / x - chi0;
+		const C xi{ psi, -chi };
+		const C da = d[static_cast<size_t>(j)] / m + C{ en / x, 0.0 };
+		const C db = m * d[static_cast<size_t>(j)] + C{ en / x, 0.0 };
+		const C an = (psi * da - C{ psi1, 0.0 }) / (da * xi - xi1);
+		const C bn = (psi * db - C{ psi1, 0.0 }) / (db * xi - xi1);
+		qsca += (2.0 * en + 1.0) * (norm(an) + norm(bn));
+		qext += (2.0 * en + 1.0) * (an.re + bn.re);
+		gsca += (2.0 * en + 1.0) / (en * (en + 1.0)) * re_conj(an, bn);
+		if (j > 1) {
+			gsca += (en - 1.0) * (en + 1.0) / en * (re_conj(an1, an) + re_conj(bn1, bn));
+		}
+		psi0 = psi1;
+		psi1 = psi;
+		chi0 = chi1;
+		chi1 = chi;
+		xi1 = C{ psi1, -chi1 };
+		an1 = an;
+		bn1 = bn;
+	}
+	out.q_sca = 2.0 / (x * x) * qsca;
+	out.q_ext = 2.0 / (x * x) * qext;
+	out.g = out.q_sca > 0.0 ? 4.0 / (x * x) * gsca / out.q_sca : 0.0;
+	return out;
+}
+
+double index_of(const char *species) {
+	static const std::map<std::string, double> grains = [] {
+		std::map<std::string, double> out;
+		const nlohmann::json j = nlohmann::json::parse(GRAINS_JSON);
+		for (const auto &[id, n] : j.at("grains").items()) {
+			out[id] = n.get<double>();
+		}
+		return out;
+	}();
+	const auto it = grains.find(species);
+	return it == grains.end() ? 0.0 : it->second;
+}
+
+double under_liquid(double dry, double d_um, double nm, double n, double liquid) {
+	if (!(n > 0.0) || !(liquid > 1.0) || !(d_um > 0.0) || !(nm > 0.0) || !(dry > 0.0) || !(dry < 1.0)) {
+		return dry; // (no index, no liquid: as dry; black or white the same under any)
+	}
+	const double pi = 3.14159265358979323846;
+	const Scattering air = sphere(pi * d_um * 1000.0 / nm, n), wet = sphere(pi * d_um * 1000.0 * liquid / nm, n / liquid);
+	const double t_air = air.q_sca * (1.0 - air.g), t_wet = wet.q_sca * (1.0 - wet.g); // (over the same grain's shadow)
+	const double s_dry = (1.0 - dry) / (1.0 + dry), s2 = s_dry * s_dry;
+	const double takes = t_air * s2 / (1.0 - s2); // (its absorption, in the dry grain's cross-sections)
+	if (!(t_wet > 0.0)) {
+		return 0.0;
+	}
+	const double s_wet = chem::portable::pow(takes / (takes + t_wet), 0.5);
+	return (1.0 - s_wet) / (1.0 + s_wet);
+}
+
+} // namespace lab::mie
+

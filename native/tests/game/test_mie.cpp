@@ -1,0 +1,67 @@
+// A sphere's scattering by Mie's series (Stage 457): held to Bohren and Huffman's own sample and to its limits.
+#include "lab/mie.hpp"
+
+#include <doctest/doctest.h>
+
+#include <cmath>
+
+TEST_CASE("mie: Bohren and Huffman's sample sphere, a 0.525 um radius of index 1.55 in light of 0.6328 um: Q_ext = Q_sca = 3.10543 (Stage 457)") {
+	// (BHMIE's own run, Absorption and Scattering of Light by Small Particles, 1983, appendix A: x = 5.213, m = 1.55)
+	const double x = 2.0 * 3.14159265358979323846 * 0.525 / 0.6328;
+	const lab::mie::Scattering s = lab::mie::sphere(x, 1.55);
+	CHECK(s.q_ext == doctest::Approx(3.10543).epsilon(1e-5));
+	CHECK(s.q_sca == doctest::Approx(3.10543).epsilon(1e-5));
+	CHECK(s.g > 0.5);
+	CHECK(s.g < 0.9);
+}
+
+TEST_CASE("mie: a small sphere scatters as Rayleigh's dipole, its asymmetry none; a large one's extinction is twice its shadow (Stage 457)") {
+	const double x = 0.01, m = 1.5, f = (m * m - 1.0) / (m * m + 2.0);
+	const lab::mie::Scattering small = lab::mie::sphere(x, m);
+	CHECK(small.q_sca == doctest::Approx(8.0 / 3.0 * x * x * x * x * f * f).epsilon(1e-4));
+	CHECK(std::fabs(small.g) < 1e-3);
+	const lab::mie::Scattering large = lab::mie::sphere(400.0, 1.2);
+	CHECK(large.q_ext == doctest::Approx(2.0).epsilon(0.02)); // (the extinction paradox)
+	CHECK(large.g > 0.85); // (a weak refractor scatters forward)
+	// absorbing: what it does not scatter it takes, and it scatters less
+	const lab::mie::Scattering dark = lab::mie::sphere(10.0, 1.5, 0.1);
+	CHECK(dark.q_sca < dark.q_ext);
+}
+
+TEST_CASE("mie: Zhang and Voss's spheres, 100 um across in radius at 633 nm: their albedo and asymmetry (Stage 457)") {
+	// (Zhang and Voss 2006, Applied Optics 45, 8753, table 1: Mie spheres of a mean radius of 100 um at 633 nm, (n, k):
+	// single-scattering albedo, asymmetry)
+	const double x = 2.0 * 3.14159265358979323846 * 100.0 / 0.633;
+	struct Row {
+		double n, k, albedo, g;
+	};
+	for (const Row r : { Row{ 1.6, 1e-8, 0.999981, 0.7995 }, Row{ 1.2, 1e-8, 0.999984, 0.9305 }, Row{ 1.6, 1e-6, 0.998184, 0.8000 }, Row{ 1.2, 1e-6, 0.998388, 0.9307 },
+			 Row{ 1.6, 1e-5, 0.982443, 0.8045 }, Row{ 1.2, 1e-5, 0.984285, 0.9321 }, Row{ 1.6, 1e-4, 0.858256, 0.8396 }, Row{ 1.2, 1e-4, 0.867680, 0.9434 } }) {
+		const lab::mie::Scattering s = lab::mie::sphere(x, r.n, r.k);
+		CAPTURE(r.n);
+		CAPTURE(r.k);
+		CHECK(s.q_sca / s.q_ext == doctest::Approx(r.albedo).epsilon(r.k > 5e-5 ? 5e-3 : r.k > 5e-6 ? 1e-3 : 1e-4)); // (their radii a distribution about 100 um: the more a grain takes, the further apart, 0.4 % where it takes a tenth)
+		CHECK(s.g == doctest::Approx(r.g).epsilon(5e-3));
+	}
+	// (and Bohren and Huffman's sample's asymmetry, miepython's: 0.63314)
+	CHECK(lab::mie::sphere(2.0 * 3.14159265358979323846 * 0.525 / 0.6328, 1.55).g == doctest::Approx(0.6331368).epsilon(1e-5));
+}
+
+TEST_CASE("mie: a powder under a liquid is darker than dry where its grains' index is near the liquid's, the darker the nearer; white and black as they were (Stage 457)") {
+	// copper hydroxide's grains (0.3 um, index 1.76) under water: each band darker; under a liquid matching them, black
+	for (const double dry : { 0.2, 0.5, 0.8 }) {
+		const double wet = lab::mie::under_liquid(dry, 0.3, 550.0, 1.76, 1.333);
+		CAPTURE(dry);
+		CHECK(wet < dry);
+		CHECK(wet > 0.0);
+		CHECK(lab::mie::under_liquid(dry, 0.3, 550.0, 1.76, 1.5) < wet); // (a liquid nearer the grain's index)
+		CHECK(lab::mie::under_liquid(dry, 0.3, 550.0, 1.76, 1.0) == dry); // (air: as dry)
+		CHECK(lab::mie::under_liquid(dry, 0.3, 550.0, 0.0, 1.333) == dry); // (no index: as dry)
+	}
+	CHECK(lab::mie::under_liquid(1.0, 0.3, 550.0, 1.76, 1.333) == 1.0);
+	CHECK(lab::mie::under_liquid(0.0, 0.3, 550.0, 1.76, 1.333) == 0.0);
+	CHECK(lab::mie::index_of("copper_hydroxide") == 1.76);
+	CHECK(lab::mie::index_of("copper") == 0.0);
+	MESSAGE("copper hydroxide 0.3 um under water at 550 nm: dry 0.5 -> " << lab::mie::under_liquid(0.5, 0.3, 550.0, 1.76, 1.333) << ", 0.8 -> " << lab::mie::under_liquid(0.8, 0.3, 550.0, 1.76, 1.333)
+			<< "; 1 um: 0.5 -> " << lab::mie::under_liquid(0.5, 1.0, 550.0, 1.76, 1.333) << "; 10 um: 0.5 -> " << lab::mie::under_liquid(0.5, 10.0, 550.0, 1.76, 1.333));
+}
