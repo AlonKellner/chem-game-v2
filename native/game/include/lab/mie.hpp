@@ -4,6 +4,8 @@
 // Scattering of Light by Small Particles, 1983, appendix A), its logarithmic derivative by downward recurrence. The
 // lab's grains in their liquid and in air: what they turn away from the light's path, and how far forward. Pure, no
 // libm (chem::portable): every machine the same bits.
+#include <vector>
+
 namespace lab::mie {
 
 struct Scattering {
@@ -24,5 +26,13 @@ double index_of(const char *species);
 // grain takes over what it takes and turns aside (its transport scattering, Q_sca (1 - g), by Mie): what it takes the
 // same in air and in the liquid, what it turns aside less where its index is nearer the liquid's.
 double under_liquid(double dry, double d_um, double nm, double n, double liquid);
+
+// The same by a grain's scattering in the liquid over in air (`ratio`, Q_sca (1 - g) each): the dry reflectance's
+// similarity s^2 becomes s^2 / (s^2 + (1 - s^2) ratio)
+double wet_reflectance(double dry, double ratio);
+
+// That ratio at each nm from `first_nm`, `count` of them (Mie at every 20 nm, read between linearly), kept for the
+// grain's index, its size to a 200th and the liquid's index to a thousandth: a scene asks it of each solid every frame
+const std::vector<double> &scatter_ratio(double n, double d_um, double liquid, double first_nm, int count);
 
 } // namespace lab::mie

@@ -94,6 +94,58 @@ double index_of(const char *species) {
 	return it == grains.end() ? 0.0 : it->second;
 }
 
+namespace {
+double transport(double x, double m) {
+	const Scattering s = sphere(x, m);
+	return s.q_sca * (1.0 - s.g);
+}
+} // namespace
+
+double wet_reflectance(double dry, double ratio) {
+	if (!(dry > 0.0) || !(dry < 1.0) || !(ratio >= 0.0)) {
+		return dry;
+	}
+	const double s = (1.0 - dry) / (1.0 + dry), s2 = s * s;
+	const double wet2 = s2 / (s2 + (1.0 - s2) * ratio);
+	const double s_wet = chem::portable::pow(wet2, 0.5);
+	return (1.0 - s_wet) / (1.0 + s_wet);
+}
+
+const std::vector<double> &scatter_ratio(double n, double d_um, double liquid, double first_nm, int count) {
+	struct Kept {
+		double n = 0.0, d = 0.0, liquid = 0.0, first = 0.0;
+		int count = 0;
+		std::vector<double> ratio;
+	};
+	thread_local std::vector<Kept> kept;
+	const double d = chem::portable::exp(static_cast<double>(static_cast<long long>(chem::portable::log(d_um) * 200.0 + (d_um >= 1.0 ? 0.5 : -0.5))) / 200.0);
+	const double lq = static_cast<double>(static_cast<long long>(liquid * 1000.0 + 0.5)) / 1000.0;
+	for (const Kept &k : kept) {
+		if (k.n == n && k.d == d && k.liquid == lq && k.first == first_nm && k.count == count) {
+			return k.ratio;
+		}
+	}
+	if (kept.size() >= 64) {
+		kept.erase(kept.begin());
+	}
+	Kept k{ n, d, lq, first_nm, count, std::vector<double>(static_cast<size_t>(count), 1.0) };
+	const double pi = 3.14159265358979323846, step = 20.0;
+	const int points = static_cast<int>((count - 1) / step) + 2;
+	std::vector<double> at(static_cast<size_t>(points));
+	for (int j = 0; j < points; ++j) {
+		const double nm = first_nm + step * j, air = transport(pi * d * 1000.0 / nm, n);
+		at[static_cast<size_t>(j)] = air > 0.0 ? transport(pi * d * 1000.0 * lq / nm, n / lq) / air : 1.0;
+	}
+	for (int i = 0; i < count; ++i) {
+		const double u = i / step;
+		const int j = std::min(static_cast<int>(u), points - 2);
+		const double f = u - j;
+		k.ratio[static_cast<size_t>(i)] = at[static_cast<size_t>(j)] * (1.0 - f) + at[static_cast<size_t>(j + 1)] * f;
+	}
+	kept.push_back(std::move(k));
+	return kept.back().ratio;
+}
+
 double under_liquid(double dry, double d_um, double nm, double n, double liquid) {
 	if (!(n > 0.0) || !(liquid > 1.0) || !(d_um > 0.0) || !(nm > 0.0) || !(dry > 0.0) || !(dry < 1.0)) {
 		return dry; // (no index, no liquid: as dry; black or white the same under any)

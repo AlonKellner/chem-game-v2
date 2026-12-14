@@ -11,6 +11,7 @@
 #include "lab/colour.hpp"
 #include "lab/contents.hpp"
 #include "lab/flocs.hpp"
+#include "lab/mie.hpp"
 #include "lab/optics_trace.hpp"
 #include "lab/tables.hpp"
 #include "lab/walls.hpp"
@@ -1013,6 +1014,12 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 		// of like reflectances (a hydroxide turning oxide by a quantum a step) moved its row's last bit, and its tag with it,
 		// every few steps: every pixel through it started its history again
 		double solid_lw = 0.0;
+		// (Stage 457) each reflecting solid with its grains' index, by mass: under a liquid, its colour its wet one (below)
+		struct Grains {
+			chem::SpeciesId id;
+			double g = 0.0, darker = 1.0, size_um = 0.0, n = 0.0;
+		};
+		std::vector<Grains> grains;
 		bool glass = false;
 		const int first_line = line_count;
 		for (const SubstanceView &s : v.contents) {
@@ -1091,6 +1098,9 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 				}
 				solid_lw += s.g * lwir_reflectance(s.species); // (by mass, below)
 				solid_g += s.g;
+				if (kind == Kind::Reflect) {
+					grains.push_back({ id, s.g, darker, s.size_um, mie::index_of(s.species.c_str()) });
+				}
 				const double cm = s.size_um * 1e-4;
 				cross_section_cm2 += static_cast<double>(s.particles) * PI * cm * cm / 4.0;
 			}
@@ -1141,6 +1151,32 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 			// in the long-wave water's; a metal, known only in the visible, its reddest measured index there (Stage 78,
 			// GAME_SPEC §20: liquid mercury turns back 0.78 at 780 nm, more in the long-wave)
 			const bool metal = liquid_k[water_n.size() - 1] > 0.0f;
+			// (Stage 457, docs/TDD_457_THIN_HAZE.md) under a liquid, a powder whose grains' index is known is its wet colour:
+			// each grain turns aside less where its index is nearer the liquid's (Mie, at the liquid's index at the sodium D
+			// line), what it takes the same. Mixed by mass as dry
+			const double liquid_n = liquid_index[static_cast<size_t>(589 - chem::optics::FIRST_NM)];
+			bool wet = false;
+			for (const Grains &gr : grains) {
+				wet = wet || (gr.n > 0.0 && gr.size_um > 0.0);
+			}
+			if (v.liquid_ml > 0.0 && !metal && solid_g > 0.0 && wet) {
+				Spectrum mixed{};
+				for (const Grains &gr : grains) {
+					const Spectrum &dry = chem::optics::spectrum(gr.id);
+					const std::vector<double> *ratio = gr.n > 0.0 && gr.size_um > 0.0 ? &mie::scatter_ratio(gr.n, gr.size_um, liquid_n, static_cast<double>(chem::optics::FIRST_NM), static_cast<int>(dry.size())) : nullptr;
+					for (size_t i = 0; i < dry.size(); ++i) {
+						const double r = gr.darker * dry[i];
+						mixed[i] += gr.g * (ratio != nullptr ? mie::wet_reflectance(r, (*ratio)[i]) : r);
+					}
+				}
+				double grey_g = solid_g; // (what reflects as no species: its grey, as dry)
+				for (const Grains &gr : grains) {
+					grey_g -= gr.g;
+				}
+				for (size_t i = 0; i < mixed.size(); ++i) {
+					solid[i] = static_cast<float>((mixed[i] + std::max(grey_g, 0.0) * GREY) / solid_g);
+				}
+			}
 			for (int i = 0; i < LWIR_ROW; ++i) {
 				lw[LIQUID_INDEX_ROW * LWIR_ROW + i] = metal ? liquid_index[water_n.size() - 1] : static_cast<float>(media.water_n[static_cast<size_t>(i)]);
 				lw[LIQUID_K_ROW * LWIR_ROW + i] = metal ? liquid_k[water_n.size() - 1] : 0.0f;
