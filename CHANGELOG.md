@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-14, Stage 472; main's long entries every six hours with the sanitizers)
+## 0.472.0 (2026-12-14, Stage 472; main's long entries every six hours with the sanitizers)
 
 - `docs/TDD_472_LONG_ENTRIES_SIX_HOURLY.md` (T-DEV; the user's choice). The lab is as it was: every digest, record and
   session.
