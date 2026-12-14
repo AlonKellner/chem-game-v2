@@ -1186,7 +1186,7 @@ double exact_through(const shader::vec2 &p, double size, double nm, bool every =
 			shader::Layer l = shader::layer_at(m.body, shader::vec2(m.cross, m.cross_y), size, size);
 			double chord = m.chord;
 			if (m.bent) {
-				l.haze = shader::haze_along(m.body, m.chord, m.cross, m.cross_y); // along its own path through the liquid (Stage 26)
+				l.haze = shader::haze_along(m.body, m.chord, m.cross, m.cross_y, shader::held_at(shader::HEADER_VECS + m.body * shader::BODY_VECS, m.cross_y)); // along its own path through the liquid (Stage 26)
 				if (m.gas >= 0.0) {
 					l.gas_cm = m.gas; // (Stage 382: a member's gas along its traced way)
 				}
@@ -2959,6 +2959,16 @@ std::string check_O1(const OpticsScene &scene) {
 				if (bands < 0 || bands > MAX_BANDS) {
 					std::snprintf(text, sizeof text, "O1: body %d: %d bands", i, bands);
 					return text;
+				}
+				// (Stage 316) its held-up solids by height: each a share of their mean, none below nothing
+				if (table == own && scene.table[static_cast<size_t>(HEADER_VECS + i * BODY_VECS + FLOCS_DRAWN) * 4 + 3] > 0.0f) {
+					for (int k = 0; k < HELD_SAMPLES; ++k) {
+						const double share = scene.rows[table + HELD_AT + static_cast<size_t>(k)];
+						if (!(share >= 0.0) || !std::isfinite(share)) {
+							std::snprintf(text, sizeof text, "O1: body %d: its held-up solids at sample %d are %g of their mean", i, k, share);
+							return text;
+						}
+					}
 				}
 				// its parts' temperatures by height (Stage 53): within their counts, rising, each a temperature, none over
 				// the hottest (a right side's: its contents' alone)

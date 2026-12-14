@@ -258,6 +258,7 @@ auto Lab::Impl::until_event() const -> int64_t {
 	for (const NoteLogger &l : loggers) {
 		most = std::min(most, std::max<int64_t>(1, l.next - world().ticks()));
 	}
+	most = std::min(most, centrifuge_until()); // (Stage 468)
 	return std::max<int64_t>(1, most);
 }
 
@@ -338,7 +339,7 @@ auto Lab::Impl::guided_step(int64_t longest, std::string &why, int64_t &h) -> bo
 				std::fprintf(stderr, "held %s in %s %s: %lld of %lld\n", std::string(sim->rated()[static_cast<size_t>(x.reaction)].id()).c_str(), world().cell_name(CellId{ x.cell }).c_str(),
 						x.used_up ? "used_up" : "reach", static_cast<long long>(x.took), static_cast<long long>(x.asked));
 			}
-			std::fprintf(stderr, "t %.4f h %.4f share %.3f cell %d (%s) species %s -> %.4f\n", seconds_of_ticks(world().ticks()), seconds_of_ticks(h), c.share, c.cell,
+			std::fprintf(stderr, "t %.4f h %.4f share %.3f cell %d (%s) species %s -> %.4f\n",seconds_of_ticks(world().ticks()), seconds_of_ticks(h), c.share, c.cell,
 					c.cell >= 0 ? world().cell_name(CellId{ c.cell }).c_str() : "", c.species >= 0 ? std::string(table().species(SpeciesId{ c.species }).id).c_str() : c.species == -1 ? "T" : c.species == -3 ? "pinned" : "hidden", seconds_of_ticks(guide));
 		}
 	}
@@ -477,6 +478,7 @@ auto Lab::Impl::step_once(std::string &why) -> bool {
 	const double began = now();
 	set_circuit(); // (Stage 110) the electrodes and leads as they stand (Stage 139: first, before anything moves)
 	set_heights(); // (Stage 94: where everything stands now)
+	set_fields(); // (Stage 468: a centrifuge's field on each tube it holds, before anything reads it: settling first)
 	set_stirring();
 	step_kinds(); // (Stage 56: a spectrophotometer's cell holder; Stage 184: each kind's entry's step)
 	follow_columns(); // (Stage 49: before the pours' rates are set, a drain it moves among them)
@@ -513,6 +515,7 @@ auto Lab::Impl::step_once(std::string &why) -> bool {
 		}
 	}
 	follow_coats(); // (Stage 264) what ran over a brim in the step, on its wall
+	follow_jets(); // (Stage 316) what a stream that landed left turning
 	follow_puddles(); // (Stage 265) what came to the floor: puddles that touch, one
 	if (!tubings.empty() && !follow_tubings(why)) { // (Stage 97: ends follow the bench; its ledger empty)
 		return false;
@@ -738,17 +741,23 @@ auto Lab::Impl::set_beside(int index, const Item &near) -> bool {
 }
 
 auto Lab::Impl::at_its_place(const Item &x) const -> bool {
-	if (x.held_by < 0 || x.held_by >= static_cast<int>(items.size()) || x.place != Place::Bench) {
+	if (x.held_by < 0 || x.held_by >= static_cast<int>(items.size()) || (x.place != Place::Bench && x.place != Place::Held)) {
 		return false;
 	}
 	const Item &h = items[static_cast<size_t>(x.held_by)];
 	const KindDef *k = kind_def(h.kind);
+	if (x.place == Place::Held) { // (Stage 468) inside a centrifuge on the bench
+		return !h.retired && h.place == Place::Bench && h.kind == Kind::Centrifuge && k != nullptr && x.held_at >= 1 && x.held_at <= k->places;
+	}
 	return !h.retired && h.place == Place::Bench && k != nullptr && x.held_at >= 1 && x.held_at <= k->places && x.col == h.col + x.held_at - 1 && x.row + x.h == h.row + h.h;
 }
 
 auto Lab::Impl::release_held() -> void {
 	for (Item &x : items) {
 		if (x.held_by >= 0 && !at_its_place(x)) {
+			if (x.place == Place::Held) { // (Stage 468) its centrifuge stowed or trashed: what it held to storage
+				to_storage(x);
+			}
 			x.held_by = -1;
 			x.held_at = 0;
 		}

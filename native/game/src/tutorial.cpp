@@ -46,7 +46,7 @@ bool as_watches(const Cond &c, std::vector<Watch> &out) {
 		}
 	}
 	const bool other = c.place || c.on || c.under || c.drains_to || c.selected || c.probe_on || c.stands_in || c.logging || c.recorded || c.noted || c.noted_value ||
-		c.noted_count || c.recorded_count || c.goal || c.lead || c.goals_met || c.slot || c.submitted || c.stirred || c.burst || c.conserved || c.broken ||
+		c.noted_count || c.recorded_count || c.goal || c.lead || c.goals_met || c.slot || c.submitted || c.stirred || c.spinning || c.burst || c.conserved || c.broken ||
 		c.divided || c.lit || c.capped || c.pumping || c.caught_up || c.valve_at_least || c.valve_at_most || c.liquid_above_ml || c.liquid_below_ml ||
 		c.purity_above || c.speed_at_least || c.holds_only || c.part || c.wire || c.rig || !c.any.empty() || !c.nots.empty() || !c.extra.empty();
 	if (other) {

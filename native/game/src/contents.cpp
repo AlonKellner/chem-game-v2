@@ -1092,7 +1092,7 @@ Swirl swirl(const glass::Vessel &vessel, double turn, double liquid_cm3, double 
 }
 
 namespace {
-Lying lying_made(const glass::Vessel &vessel, double turn, double liquid_cm3, double solid_cm3, double vortex, int side, const surface::Liquid &of);
+Lying lying_made(const glass::Vessel &vessel, double turn, double liquid_cm3, double solid_cm3, double vortex, int side, const surface::Liquid &of, double slope);
 } // namespace
 
 // (What was asked last is kept, on each thread: a vessel held turned over another is asked at every step of the
@@ -1101,10 +1101,10 @@ Lying lying_made(const glass::Vessel &vessel, double turn, double liquid_cm3, do
 // hand at 600x ran at ten frames a second. Stage 312: the last KEPT, not the last one: the scene is composed a frame
 // at a time and asks it of every vessel on the bench in turn, so the last alone was never the one asked, and the
 // searches were 44 % of composing ksp's scene (TDD 312).)
-Lying lying(const glass::Vessel &vessel, double turn, double liquid_cm3, double solid_cm3, double vortex, int side, const surface::Liquid &of) {
+Lying lying(const glass::Vessel &vessel, double turn, double liquid_cm3, double solid_cm3, double vortex, int side, const surface::Liquid &of, double slope) {
 	struct Asked {
 		const glass::Vessel *vessel = nullptr;
-		double turn = 0.0, liquid = 0.0, solid = 0.0, vortex = 0.0;
+		double turn = 0.0, liquid = 0.0, solid = 0.0, vortex = 0.0, slope = REPOSE;
 		int side = 0;
 		surface::Liquid of;
 		Lying answer;
@@ -1112,15 +1112,16 @@ Lying lying(const glass::Vessel &vessel, double turn, double liquid_cm3, double 
 	thread_local std::array<Asked, KEPT> kept;
 	thread_local size_t next = 0;
 	for (const Asked &a : kept) {
-		if (a.vessel == &vessel && a.turn == turn && a.liquid == liquid_cm3 && a.solid == solid_cm3 && a.vortex == vortex && a.side == side && a.of.length == of.length &&
+		if (a.vessel == &vessel && a.turn == turn && a.liquid == liquid_cm3 && a.solid == solid_cm3 && a.vortex == vortex && a.slope == slope && a.side == side && a.of.length == of.length &&
 				a.of.wall_cos == of.wall_cos && a.of.dry_cos == of.dry_cos && a.of.runs == of.runs) { // (Stage 312: and runs, which the answer reads)
 			return a.answer;
 		}
 	}
 	Asked &a = kept[next];
 	next = (next + 1) % KEPT;
-	a.answer = lying_made(vessel, turn, liquid_cm3, solid_cm3, vortex, side, of);
+	a.answer = lying_made(vessel, turn, liquid_cm3, solid_cm3, vortex, side, of, slope);
 	a.of = of;
+	a.slope = slope;
 	a.vessel = &vessel;
 	a.turn = turn;
 	a.liquid = liquid_cm3;
@@ -1141,7 +1142,7 @@ struct Settled {
 	double level = 0.0;
 	Cone pile;
 };
-Settled settled_made(const glass::Vessel &vessel, double turn, double solid_cm3, double lowest, double highest) {
+Settled settled_made(const glass::Vessel &vessel, double turn, double solid_cm3, double lowest, double highest, double slope) {
 	Settled out;
 	const double span = highest - lowest;
 	const double bulk = solid_cm3 > 0.0 ? solid_cm3 / PACKING : 0.0;
@@ -1152,11 +1153,11 @@ Settled settled_made(const glass::Vessel &vessel, double turn, double solid_cm3,
 		const auto heap = [&](double peak, double &flat, Cone &pile) {
 			const auto short_of = [&](double h) { // how far the steepest pile on the section at h falls short of the peak
 				const Cut c = cut(vessel, turn, h);
-				return (peak - h) - REPOSE * (c.any ? std::min(c.half, c.deep()) : 0.0);
+				return (peak - h) - slope * (c.any ? std::min(c.half, c.deep()) : 0.0);
 			};
 			const double first = lowest + 1e-6 * span;
-			flat = first;
-			if (short_of(first) > 0.0) {
+			flat = slope > 0.0 ? first : peak; // (level: no pile)
+			if (slope > 0.0 && short_of(first) > 0.0) {
 				double lo = first, hi = peak;
 				constexpr int N = 24;
 				for (int i = 1; i <= N; ++i) {
@@ -1192,13 +1193,14 @@ Settled settled_made(const glass::Vessel &vessel, double turn, double solid_cm3,
 		struct Table {
 			const glass::Vessel *vessel = nullptr;
 			double turn = 0.0;
+			double slope = REPOSE;
 			std::array<double, PEAKS + 1> bulk{};
 		};
 		thread_local std::array<Table, KEPT> tables; // (Stage 312: KEPT)
 		thread_local size_t next = 0;
 		const Table *t = nullptr;
 		for (const Table &k : tables) {
-			if (k.vessel == &vessel && k.turn == turn) {
+			if (k.vessel == &vessel && k.turn == turn && k.slope == slope) {
 				t = &k;
 			}
 		}
@@ -1209,6 +1211,7 @@ Settled settled_made(const glass::Vessel &vessel, double turn, double solid_cm3,
 			next = (next + 1) % tables.size();
 			k.vessel = &vessel;
 			k.turn = turn;
+			k.slope = slope;
 			for (int i = 0; i <= PEAKS; ++i) {
 				k.bulk[static_cast<size_t>(i)] = i == 0 ? 0.0 : heap(lowest + span * i / PEAKS, flat, pile);
 			}
@@ -1253,16 +1256,16 @@ Settled settled_made(const glass::Vessel &vessel, double turn, double solid_cm3,
 	}
 	return out;
 }
-Settled settled(const glass::Vessel &vessel, double turn, double solid_cm3, double lowest, double highest) {
+Settled settled(const glass::Vessel &vessel, double turn, double solid_cm3, double lowest, double highest, double slope) {
 	struct Asked {
 		const glass::Vessel *vessel = nullptr;
-		double turn = 0.0, solid = 0.0;
+		double turn = 0.0, solid = 0.0, slope = REPOSE;
 		Settled answer;
 	};
 	thread_local std::array<Asked, KEPT> kept; // (Stage 312: KEPT)
 	thread_local size_t next = 0;
 	for (const Asked &a : kept) {
-		if (a.vessel == &vessel && a.turn == turn && a.solid == solid_cm3) {
+		if (a.vessel == &vessel && a.turn == turn && a.solid == solid_cm3 && a.slope == slope) {
 			return a.answer;
 		}
 	}
@@ -1271,11 +1274,12 @@ Settled settled(const glass::Vessel &vessel, double turn, double solid_cm3, doub
 	a.vessel = &vessel;
 	a.turn = turn;
 	a.solid = solid_cm3;
-	a.answer = settled_made(vessel, turn, solid_cm3, lowest, highest);
+	a.slope = slope;
+	a.answer = settled_made(vessel, turn, solid_cm3, lowest, highest, slope);
 	return a.answer;
 }
 
-Lying lying_made(const glass::Vessel &vessel, double turn, double liquid_cm3, double solid_cm3, double vortex, int side, const surface::Liquid &of) {
+Lying lying_made(const glass::Vessel &vessel, double turn, double liquid_cm3, double solid_cm3, double vortex, int side, const surface::Liquid &of, double slope) {
 	Lying l;
 	const Frame f = frame(turn);
 	l.turn = turn;
@@ -1292,7 +1296,7 @@ Lying lying_made(const glass::Vessel &vessel, double turn, double liquid_cm3, do
 	l.lip_level = f.level(l.lip_x, l.lip_y);
 
 	// ---- the sediment: as peaked as the angle of repose allows; its peak's height is what holds its bulk
-	const Settled sediment = settled(vessel, turn, solid_cm3, l.lowest, l.highest);
+	const Settled sediment = settled(vessel, turn, solid_cm3, l.lowest, l.highest, slope);
 	l.solid = sediment.solid;
 	l.solid_level = sediment.level;
 	l.pile = sediment.pile;

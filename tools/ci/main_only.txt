@@ -3,6 +3,8 @@
 # the land; one failing there is main's verification failing (fixed on a branch). Each one still long on CI's runners
 # after Stage 299's parts, with what it took there in the 296 train (run 48032236471; three jobs a 4-vCPU runner).
 # Nothing here is left out of a stage's pushes beyond their own limit, `make remote-check`, or the sanitizer runs.
+# (Stage 472, the user) Main's full gate leaves them too: verify-main.yml runs them every six hours beside the
+# sanitizers (`long (full)`, by reach; a failure there makes main red).
 # A regex a line, a comment after #. A lab_tests entry is its case's number in its file: a case inserted before one
 # moves it (the case then at that number is left instead, until this file follows).
 #

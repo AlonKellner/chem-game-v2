@@ -1,5 +1,161 @@
 # GAME_SPEC version history
 
+## 0.472.3 (2026-12-14, Stage 463; a rated reaction through a solution's own balance)
+
+- `docs/TDD_463_BUFFERED_TAKE.md` (GAME_SPEC §7 "Through a solution's own balance"; §3, the guide; R-CORE-1). A rated
+  reaction held short, where the step asked more of a species than the cell held, goes on through a fast equilibrium
+  of the solution (no gas, no solid) that makes it from a larger store, as one reaction: `2 K⁺ + HSO₄⁻ → K₂SO₄ + H⁺`.
+  - **Why.** Potassium sulfate in alum's second ethanol wash took the free sulfate each step, a ten-thousandth of the
+    hydrogen sulfate the equilibrium made it again from: it grew by an amount a step, not a second, and the held rule
+    kept the guide at 1/240 s for half a minute, half of alum's steps at 100x.
+  - **How.** `Simulation::buffered_take`: the combined reaction `a·rated + b·fast` to its own affinity's end, its
+    reactants or the rest of the rate's asking, one transform (T1 holds each to its own affinity), counted as its
+    parts in the tallies and flows. A phase change (a vapour condensing to a film) is left to its surface.
+  - **Test.** Alum's wash grows the same potassium sulfate in two lab seconds at 1/240 s and 1/6 s steps (342.8 and
+    343.0 µmol), more than thirteen times the free sulfate. `CHEM_RECORD_ROWS=n`: every moved reading of a check.
+  - **Records.** alum beyond its resolutions, approved by the user: the mid-wash pH 1.28 → 0.88 (a step later
+    within 1.5 resolutions), the bath's ice 0.34 g more melted (a run 18 s longer), the alum collected 7.005 → 7.028
+    g; copper_cycle within; every other experiment digest for digest. Alum's parts at 100x: 12,352 steps → 6,370,
+    the wash's worst sample 2,397 → 421.
+
+## 0.472.2 (2026-12-14, Stage 468; a bench centrifuge: tubes spun in a swing-out rotor, their precipitate settling by depth in its field)
+
+- `docs/TDD_468_BENCH_CENTRIFUGE.md` (GAME_SPEC §13 centrifuge, §6 Its field, §11 In a field, §18 CF1, §20; T-SEP-3,
+  R-SEP-1, R-SEP-4). The lab is as it was on every bench without one: every session digest for digest.
+  - **A bench centrifuge**, the maker's Hettich ROTOFIX 32 A with its swing-out rotor 1619 (`data/centrifuges.json`,
+    its operating instructions and data sheet): six places, 500 to 4000 rpm, 2701 × g at its tubes' tip, a run-up of
+    22 s to 97 %, a run-down of 25 s, a timer of 1 to 99 min. Its speed a closed form of the time since it started;
+    its ramps' ends and its timer's are the step's events.
+  - **Held tubes**: with its lid open, `load` holds a centrifuge tube inside (`Place::Held`: off the bench, out of
+    view, out of a hand's reach but `unload`); `lid` (locked while it turns), `spin {rpm, seconds?}`, `stop`.
+  - **Its field**: before each step each held tube's column takes the rotor's field at the step's mean ω², its bucket
+    along the resultant at its middle, linear in depth (CF1); a precipitate's settling reads it, each of Kynch's fronts
+    at the field where it stands. Copper hydroxide spun at 4000 rpm is down within 90 s; beside it on the bench 93 %
+    is still held up.
+  - **Out of balance** it shakes (over 2 g, warned of), and past 10 g its drive cuts out on the way up and it coasts
+    to rest: warned, never refused. **Windage** warms its tubes from the mains, (rpm/4000)³ of 0.52 W, calibrated to
+    the maker's 10 K in an hour; knob `rotor.windage` (W4).
+  - On the screen: its body (grey powder-coated housing, its lid, its display), a tube carried onto it loaded, its
+    readout's lid, start and stop, a tube out, its speed and timer. The rig word `spin`, condition `spinning`,
+    quantities `rpm` and `rcf`; in the cabinet's instruments.
+
+## 0.472.1 (2026-12-14, Stage 470; a species is its id)
+
+- `docs/TDD_470_SPECIES_BY_ID.md` (T-FND-1, which is T-ORG-1; GAME_SPEC §4.1; R-PACK-2, R-Y2-ORG). The lab is as it
+  was: the tables the build generates from `data/` are the same bytes, so every digest, record and session stays.
+  - **Every data file names a species one way** (`chemdata::Names`, `chem/formula.hpp`): by its id, or by its formula
+    and phase while one species alone has them. A formula two species share is refused with their ids. The 144
+    equations stay as they are written; an isomer is named by its id.
+  - **Two species may share a formula and a phase** where a `smiles` each, of different constitutions, or a `form`
+    tells them apart: ethanol beside dimethyl ether, calcite beside aragonite. With neither, the second is refused.
+  - **A structure is a subset of SMILES** (`chem/smiles.hpp`), read at build only and held to the formula's atoms and
+    charge. One constitution is one structure however it is written (aromatic or with its double bonds, either
+    resonance form). Ten species have theirs: ethanol, acetone, cyclohexane and dodecane with their vapours, acetic
+    acid and the acetate ion.
+  - **A dissolved species that names no ions is a particle of its own by its id,** an ion with its charge too, and
+    `ions` and a `basis` may name it by that id: two isomeric ions are two particles.
+  - ctests: `datagen_refuses_ambiguous_species`, `_same_structure`, `_isomer_untold`, `_smiles_not_its_formula`,
+    `_smiles_malformed`, `_ion_not_a_particle`; `datagen_takes_isomers`.
+
+## 0.472.0 (2026-12-14, Stage 472; main's long entries every six hours with the sanitizers)
+
+- `docs/TDD_472_LONG_ENTRIES_SIX_HOURLY.md` (T-DEV; the user's choice). The lab is as it was: every digest, record and
+  session.
+  - **`tools/ci/main_only.txt`'s eight long entries run in verify-main every six hours** (`long (full)`, the release
+    tree, by reach), not in main's full gate after every land (some 33 runner-minutes a land). A failure there makes
+    main red as the sanitizers' does (`tools/ci.py main_red`).
+
+## 0.469.1 (2026-12-13, Stage 316; a precipitate's flocs: born through its liquid, settling in minutes by Kynch's zones, seen falling)
+
+- `docs/TDD_316_FLOCS.md` (GAME_SPEC §11 A precipitate's flocs, §11 A settling precipitate, seen, §20; the texture
+  plan's settling grains; TDD 44's Open "a real precipitate is a cloud of flocs"). **A behaviour change**, the user's
+  choice (2026-12-10).
+  - **Born held up**: what a vessel's sinking solids gain while it holds a liquid is born through it (a precipitate,
+    a powder poured in); what a bench sets out or a lab loads lies; what floats never.
+  - **Flocs**: a vessel's fine grains clump by Smoluchowski's Brownian, shear and settling rates into one fractal floc
+    size (D 2.2, Kranenburg), capped by the shear (0.995 mm to 30 s⁻¹) or a gel, and fall at Ferguson and Church's
+    speed in the liquid's viscosity at its temperature. Calibrated to Guerra et al.'s flocs (1.42 mm/s settling
+    together at 100 mg/L), `data/flocs.json`, its gate `measured: a metal hydroxide's flocs`.
+  - **Zone settling** (the user's second look: "very much not smooth and abrupt"; their choice): crowded flocs settle
+    together, hindered (Richardson and Zaki's `(1 − φ)^4.65`) or as their network drains (Kozeny and Carman), so the
+    cloud stands some four minutes, thinning as it clumps, and its top sinks over some 2.5 minutes onto a bulky sludge
+    (`Item::bed_share`) that packs over tens of minutes (before, it lay on the floor at once).
+  - **Seen**: clear over the settling front, as hazy as it was held up under it; the flocs drawn falling under it on
+    Stage 233's lattice at their true size (a body's vec4 11, `FLOCS_DRAWN`).
+  - **A haze's light from where it first scatters**: the light a haze turns back crosses its liquid to the mean depth
+    of a first scattering (half its chord where thin, a scattering length where thick, `haze_back`), so a cloud in a
+    coloured liquid is its own colour, not the liquid's (the user's first look: "nothing changes visually").
+  - **Kynch's zones** (the user's fourth look, 2026-12-13: "it just flickers from 1 layer to 3 layers, to 2 layers,
+    back to 1, the solids cone grows larger, becomes smaller"; their choice; GAME_SPEC §6 A settling suspension:
+    Kynch's zones). Phase 9's column of layer cells parted and merged several times a second, each time moving 3 % of
+    the solids between the cloud and the cone. Now a vessel's suspension is three zones in its one liquid cell (a clear
+    top, a cloud at one share, a bed: `Item::lying_m3`, `cloud_m3`, `bed_share`, saved and digested), the cloud's top
+    sinking at its flocs' speed and the bed's rising by the shock between them; a cloud at its flocs' gel point lies
+    as a network, and the bed packs as it drains. Played frame by frame at 1x after the precipitate bench's pour, what
+    is held up moves at most 0.024 % of the solids a frame and what lies 0.014 %, never back and forth. A stirrer lifts
+    what its work pays for at the mixing efficiency (K3); a stream landing keeps a cloud mixed to the level while it
+    holds it all; a pour takes its top slice's solids. The kernel is main's again (no settling between layers), but
+    for the stirrers' reservoir below.
+  - **A bed's edge steady at any speed of the clock** (the user's fifth look, 2026-12-13: at 0.1x "the size grows
+    suddenly and then immediately shrinks back"). A pixel traced again showed its fixed estimate alone for a frame, a
+    row off at the bed's edge, every few frames as the bed grew. Now a pixel not yet settled keeps what its corrections
+    found at one point's weight through such a change (Stage 440's rule, GAME_SPEC §12.2): a row's most from one frame
+    to the next 1.6 % of the light, 10 % before. Two
+    things that started the beaker's histories oftener are gone: water's vapour from a hydroxide's dehydration drawn as
+    a gas's bubbles (a vapour of the vessel's own liquid condenses in it), and the solids' long-wave row summed in
+    float.
+  - **A sludge lies level** (the user's sixth look, 2026-12-14: "a clear section both above and below the cloud"): a
+    precipitate's sludge was drawn as a dry powder's cone (35°) of its bulk, with clear liquid beside it under the
+    cloud and its peak in the cloud; it is drawn level across the floor, its top the bed's front, as it settled
+    (`contents::lying`'s `slope`; the lab's pour reads its solids as a heap's, as before). A cloud's colour against its
+    sludge's is T-LIQ-19 (Stage 457).
+  - **A stir's lift is the stirrer's work** (T2 after Stage 426; the user's choice, 2026-12-12): a stirred column's
+    potential energy rises from a reservoir of the stirrers' work (the mains) into gravity's, not out of its liquid's
+    heat; a stirrer lifting a powder off a floor no longer lowers the world's entropy. A world with a column has the
+    reservoir, so every digest moves.
+  - **No black floor**: a thick animated layer's shown-at-the-phase line no longer overflows single precision (inf /
+    inf at a mean extinction times chord past 88), and flocs under their liquid's floor are their mean.
+
+## 0.469.0 (2026-12-14, Stage 469; main's sanitizers every six hours, none after each land)
+
+- `docs/TDD_469_SANITIZERS_EVERY_SIX_HOURS.md` (T-DEV; the user's choice). The lab is as it was: every digest, record
+  and session.
+  - **verify-main runs every six hours where main is unverified** (no wait for a quiet main), not every two:
+    some 420 runner-minutes a run, 53.6 runner-hours in two days, CI's largest cost.
+  - **No sanitizers' short tier after each land** (`main (asan)`, about 9 runner-hours in two days): verify-main's
+    runs are main's sanitizers. A sanitizer failure is seen within about seven hours of its land.
+
+## 0.467.0 (2026-12-14, Stage 467; main's full gate after a carried train starts from the trains' states)
+
+- `docs/TDD_467_MAIN_STARTS_FROM_TRAINS.md` (T-DEV). The lab is as it was: every digest, record and session.
+  - **Main's full gate after a land with no run gated on what landed** (a train's verdict carried over a tooling land,
+    Stage 375) starts from the newest six passed trains' gate states (`gate.yml`, `tools/ci.py recent_trains`), as a
+    land's gate does since Stage 298. Three such lands in two days ran 1,996 entries again (140, 133 and 41
+    runner-minutes, against 33 for a land found).
+
+## 0.466.0 (2026-12-14, Stage 466; the general laws and the packs written down)
+
+- `docs/TDD_466_GENERAL_LAWS_AND_PACKS.md` (T-PACK-0; the user's approval). Three new tracks from the user's ask for
+  "a realistic sandbox with open extensibility":
+  - **T-GEN, the general laws** (`docs/roadmap/GENERAL_LAWS.md`, R-GEN-1 to R-GEN-4, T-GEN-1 to T-GEN-12): any
+    combination of materials simulated reasonably where no data exists. A resolution chain per value (a patch,
+    measured, calibrated, estimated, the ideal default) with its provenance; estimators that fill a species' missing
+    rows; reaction families that generate the network; anchors; all at the bake, never in play. A measured value
+    outranks every estimate, and "reasonable" is scored (a hold-out, qualitative oracles, a blind survey).
+  - **T-PACK, the engine and its packs** (`docs/roadmap/PACKS.md`, R-PACK-1 to R-PACK-7, T-PACK-0 to T-PACK-14):
+    four layers (the engine; official packs, on; community packs bundled, off; packs a player adds), `chem-pack/1`
+    holding every kind of content, declared patches, knobs by layer with a knob and a preset for every pack, one
+    plugin interface in three tiers (a plugin proposes, the engine disposes), rendering primitives, and the standard
+    a pull-request automation holds.
+  - **T-FND, the foundations both stand on** (T-FND-1 to T-FND-7): species by id, tables loaded in play, provenance,
+    roles in place of names, cost by what a cell holds, and the kernel's laws, models, processes and checks behind
+    interfaces and registries.
+
+  What the seven sessions at work asked of the order is in both documents. `EDITOR.md` §2.5's "a pack never overrides
+  a built-in number" is now the declared patch; open questions 9 and 26 are answered.
+
+  Docs only: no digest, record or session moves.
+
 ## 0.462.0 (2026-12-14, Stage 462; a parted experiment's points taken in its record's own run)
 
 - `docs/TDD_462_POINTS_IN_ONE_RUN.md` (T-DEV). The lab is as it was: every digest, record and session.

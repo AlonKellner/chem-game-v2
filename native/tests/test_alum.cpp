@@ -496,3 +496,45 @@ TEST_CASE("measured: burnt alum and alum's trihydrate have NBS's Gibbs energies 
 		CHECK(std::abs(g - row.nbs_kj) < 0.5);
 	}
 }
+
+TEST_CASE("a crystal grows from a solution whose ion a fast balance keeps: potassium sulfate in alum's ethanol wash grows as much in a second of steps of 1/240 s as of 1/6 s (Stage 463)") {
+	// the crucible of alum's second wash (docs/TDD_463_BUFFERED_TAKE.md): 2.6 g of water and 11 g of ethanol holding
+	// 0.78 mmol of potassium, 0.96 of hydrogen sulfate and 0.17 of hydrogen ion, on 0.38 mmol of potassium sulfate's
+	// crystals, at 10 C, as fine crystals (1e15). The free sulfate is a ten-thousandth of the hydrogen sulfate: the crystals took
+	// all of it each step and grew by it, an amount a step, so a second of short steps grew them forty times a second
+	// of long ones'
+	using namespace builtin;
+	constexpr auto second = static_cast<int64_t>(TICKS_PER_SECOND);
+	double free_sulfate = 0.0; // (mol, as it was settled)
+	const auto grown = [&](int64_t ticks) {
+		World::Builder b(builtin_species());
+		const CellId cell = b.add_cell("crucible");
+		const CellId bath = b.add_reservoir("bath", 283.15);
+		b.add_edge(cell, bath, PHASES_NONE, 1e6);
+		const int64_t h = quanta(1.73e-4), hso4 = quanta(9.57e-4);
+		b.set_amount(cell, water, Amount{ quanta(0.1457) }).set_amount(cell, ethanol, Amount{ quanta(0.2412) });
+		b.set_amount(cell, hydrogen_ion, Amount{ h }).set_amount(cell, hydrogen_sulfate_ion, Amount{ hso4 }).set_amount(cell, potassium_ion, Amount{ hso4 - h });
+		b.set_amount(cell, potassium_sulfate, Amount{ quanta(3.78e-4) }).set_particles(cell, potassium_sulfate, 1000000000000000);
+		b.set_temperature(cell, 283.15);
+		std::string why;
+		auto world = b.build(&why);
+		REQUIRE_MESSAGE(world.has_value(), why);
+		Simulation sim(std::move(*world), std::vector<Reaction>(builtin_reactions().begin(), builtin_reactions().end()));
+		const auto amount = [&](SpeciesId s) { return static_cast<double>(sim.world().snapshot_cell(cell).amount[static_cast<size_t>(s.index)]) * MOL_PER_QUANTUM; };
+		const double before = amount(potassium_sulfate);
+		free_sulfate = amount(sulfate_ion);
+		sim.set_step_ticks(ticks);
+		for (int64_t t = 0; t < 2 * second; t += ticks) {
+			const StepTrace trace = sim.step();
+			const Violations v = check_all(builtin_species(), trace, sim.equilibria());
+			REQUIRE_MESSAGE(v.empty(), (v.empty() ? std::string() : v.front()));
+		}
+		MESSAGE(ticks << " ticks a step: K2SO4 grew by " << (amount(potassium_sulfate) - before) * 1e6 << " umol, SO4 " << amount(sulfate_ion) * 1e9 << " nmol, HSO4 " << amount(hydrogen_sulfate_ion) * 1e6 << " umol");
+		return amount(potassium_sulfate) - before;
+	};
+	const double fine = grown(second / 240), coarse = grown(second / 6);
+	CHECK(fine > 0.0);
+	CHECK(coarse == doctest::Approx(fine).epsilon(0.1));
+	// more than the free sulfate each of its twelve steps: what a take of the species alone could not give
+	CHECK(coarse > 13.0 * free_sulfate);
+}

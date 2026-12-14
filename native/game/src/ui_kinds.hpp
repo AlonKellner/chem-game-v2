@@ -99,7 +99,7 @@ inline bool settable_kind(std::string_view kind) {
 // settings, a balance's tare, a spectrophotometer's blank)
 inline bool kind_takes(std::string_view kind, std::string_view command) {
 	const KindDef *k = kind_def(kind);
-	return k != nullptr && kind_taking(command) == k;
+	return k != nullptr && std::any_of(k->commands.begin(), k->commands.end(), [&](const char *c) { return command == c; }); // (Stage 468: a command several kinds take)
 }
 
 // (Stage 185) a kind a vessel stands on, as its lab entry says (`under`): its screen entry, its stand's commands
