@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-13, Stage 450; a held reaction cuts the step by a quarter at most)
+## 0.459.2 (2026-12-13, Stage 450; a held reaction cuts the step by a quarter at most)
 
 - `docs/TDD_450_HELD_BY_A_QUARTER.md` (GAME_SPEC §3, the guide; §19, R-CORE-1). Stage 125's held rule (a rated
   reaction asking more than twice what its cell held shortens the next step by what it took against what it asked)
