@@ -58,7 +58,7 @@ grains clump into flocs that settle in minutes, drawn falling at their true size
 | 9 | The column profile: a precipitate as its solids' share φ(z) over Stage 47's column layers (design below); the user's fourth look (2026-12-13): failed, "flickers from 1 layer to 3 layers … the solids cone grows larger, becomes smaller". The cause: the layer cells chatter (below). The user chose **Kynch's zones in one cell** | done |
 | 10 | Kynch's zones: a vessel's suspension as a clear zone over a cloud at one share over a bed, their fronts saved, in place of the layer cells (design and what was built below) | done |
 | 11 | The fifth look (0.1x, the cone's edge jumping): water's vapour drawn as bubbles, the long-wave row in float, and Stage 440's halving for any history with points (below) | done |
-| 12 | The sixth look: a settled sludge drawn level across the floor, its top the bed's front (the cloud resting on it); the cloud's colour T-LIQ-19 (Stage 457) | done |
+| 12 | The sixth look: a settled sludge drawn level across the floor, its top the bed's front (the cloud resting on it); the cloud's colour T-LIQ-19 (Stage 457) | done; signed off by the user 2026-12-14 |
 
 ## What the golden records say (phase 3)
 
