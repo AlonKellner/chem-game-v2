@@ -217,6 +217,10 @@ configure_file(game/shimmer_data.hpp.in "${CHEM_GEN_DIR}/lab_include/lab/shimmer
 file(READ "${CHEM_DATA_DIR}/flocs.json" CHEM_FLOCS_JSON)
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${CHEM_DATA_DIR}/flocs.json")
 configure_file(game/flocs_data.hpp.in "${CHEM_GEN_DIR}/lab_include/lab/flocs_data.hpp" @ONLY)
+# The bench centrifuge (data/centrifuges.json, GAME_SPEC §13 centrifuge, Stage 468), embedded the same way.
+file(READ "${CHEM_DATA_DIR}/centrifuges.json" CHEM_CENTRIFUGES_JSON)
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${CHEM_DATA_DIR}/centrifuges.json")
+configure_file(game/centrifuges_data.hpp.in "${CHEM_GEN_DIR}/lab_include/lab/centrifuges_data.hpp" @ONLY)
 # A buoyant plume's laws (data/plume.json, GAME_SPEC §12.5 Heat shimmer, Stage 319), embedded the same way.
 file(READ "${CHEM_DATA_DIR}/plume.json" CHEM_PLUME_JSON)
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${CHEM_DATA_DIR}/plume.json")

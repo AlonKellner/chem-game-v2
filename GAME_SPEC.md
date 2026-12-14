@@ -1270,7 +1270,10 @@ transfer"; "adjacent cells should have a gradient between them, not always a cri
   potential energy they pay for), a split vessel's sides overturning (their head, ∫ρ a dd), bubbles stirring as they
   rise, an electrode's convection (Grashof's number). What joins vessels (a conduit's or a tube's head, a crossing's
   fall, Z1) and what falls through the room (streams, drops, rivulets, flames) keep standard gravity; a vessel in a
-  holder takes no conduit or tube. Every law at a₀ = g, w₂ = 0 computes what it did, bit for bit.
+  holder takes no conduit or tube. Every law at a₀ = g, w₂ = 0 computes what it did, bit for bit. (Stage 468) A bench
+  centrifuge sets it on each tube it holds before each step (§13 centrifuge), and the lab's laws of a vessel read it:
+  its sinking solids' fronts by their depth (§11, Kynch's zones) and its wall's convection (Rayleigh's number, at its
+  liquid's mean depth).
 - **Its weight** (Stage 426; T-SEP-7, `docs/TDD_426_COLUMN_WEIGHT.md`). A column's potential energy is in the
   ledger. It is Σ over its cells (its top's condensed matter the uppermost) of each one's mass, its solids and liquids
   (never its gas, never a wall), times the mean of ψ over its solution's volume (a solid takes none of a column's
@@ -2698,6 +2701,11 @@ any angle about the eye's axis:
   cloud's share reaches the gel point (its flocs fill the liquid: a network), all of it lies. The bed packs as its
   network drains (`flocs::packed_share`), so its top sinks ever slower. Every front moves continuously: nothing parts
   or merges.
+  - (Stage 468) **In a field** (a tube spinning, §6 Its field) each front moves at the field where it stands: the law
+    tabulated at the field at its liquid's surface and at its foot, a front's speed between the two by its depth on a
+    log–log line (exact for a power of the field: Stokes's a¹, Newton's a^½); a coarse grain's fall, a floc's growth
+    by its falling, and the bed's packing as its network drains at the field at the bed's top. At g everywhere the two
+    laws are one and every front moves as before, bit for bit. A capped tube settles as an open one.
   - Solids born in it (a precipitate, a powder poured in) join the cloud, or make one through the whole liquid where
     there is none, as thin as they are few (under a millionth of its solids with no cloud: they lie, as the last of a
     haze does); solids lost (dissolved) leave the cloud first; the level falling past the cloud's top takes it down.
@@ -4863,6 +4871,40 @@ cabinet, unlimited). Items:
   - It changes nothing in the world: it carries no heat (§20 `rack_carries_no_heat`), and what it holds stands on the
     bench (its foot plate is not under it). It is in the report (each place and what it holds) and saved; its places
     are digested (what holds what is the lab's state).
+- **centrifuge** (Stage 468, T-SEP-3; `docs/TDD_468_BENCH_CENTRIFUGE.md`): a bench centrifuge, a Hettich ROTOFIX 32 A
+  with its swing-out rotor 1619 (`data/centrifuges.json`, from the maker's operating instructions and data sheet: six
+  places for 15 and 50 mL conical tubes, 500 to 4000 rpm in steps of 100, 2701 × g at its tubes' tip, 151 mm from
+  the axis; a run-up of 22 s to 97 % of 4000 rpm, a run-down of 25 s, a timer of 1 to 99 min or continuous; its
+  housing and lid metal; 366 × 430 × 257 mm). An instrument with no cell of its own that **holds** tubes in its
+  rotor's places, as a rack does, under a lid.
+  - **Loaded.** With its lid open, `load {centrifuge, item, place?}` puts a centrifuge tube (a vessel whose glassware
+    is `centrifuge_tube`) in a place (the first free one, or the one named, 1 to 6, round the rotor), from the bench or
+    the cabinet: it is **held** inside (`Place::Held`), off the bench and out of view, its cells and everything in
+    them as they were; `unload {centrifuge, place}` (or `item`) sets it beside the centrifuge. Moved, the centrifuge
+    carries what it holds; stowed or trashed, it sets what it holds beside it first.
+  - **The lid** (`lid {centrifuge, open}`) opens only while the rotor is still, as the machine's lock does; the
+    rotor starts only with it shut.
+  - **The run.** `spin {centrifuge, rpm, seconds?}` sets its speed (500 to 4000 rpm, in steps of 100) and its timer
+    (60 to 5940 s, none: continuous) and starts it; `stop {centrifuge}` brakes it. Its speed is a closed form of the
+    time since: it runs up at a constant 176.4 rpm/s (97 % of 4000 rpm in 22 s), runs at its speed, and at the timer's
+    end (counted from the start) or a stop runs down at 160 rpm/s (4000 rpm in 25 s). Each ramp's end and the timer's
+    are the step's events: no step passes one (§3).
+  - **Its field.** Before each step, on each tube it holds, the column's field (§6 Its field) is the swing-out
+    rotor's at the step's mean ω² (the mean of the closed form's square over the step): the bucket hangs along the
+    resultant of g and ω² r at its middle, tan θ = ω² r_c / g (r_c the tube's middle, its tip at 151 mm), a₀ = g cos θ +
+    ω² R sin θ, w₂ = ω² sin² θ, R the radius of its liquid's surface (the tip's less its liquid's height along it,
+    sin θ). Still, g and none. The relative centrifugal force it shows is ω² r / g at the tip.
+  - **Unbalanced.** Its load's imbalance is the sum of its tubes' masses round the rotor (each at its place's angle,
+    60° apart), in grams (design: the maker gives none): over 2 g the machine shakes, drawn shaking and warned of;
+    over 10 g during a run-up its drive cuts out ("error -3-", as the maker's) and the rotor coasts down unbraked at
+    33.3 rpm/s (4000 rpm in 120 s: the lid's wait after a fault, the maker's), warned of, never refused.
+  - **Windage.** The turning air warms its tubes: each gets ω³-proportional work from the mains, P (rpm / 4000)³,
+    P calibrated so that a 15 mL tube of water at 4000 rpm warms 10 K in an hour (the maker's figure for a centrifuge
+    without cooling). Knob `heat.windage` off: none.
+  - On the screen a spectral body (its metal housing and lid, its panel), drawn shaking when unbalanced; its readout
+    the speed (rpm), the force (× g) and the time left, each place and what it holds. The rig word `spin` sets its
+    speed as a share of 4000 rpm (§13.3); conditions `spinning` (a centrifuge turning) and its quantities `rpm` and
+    `rcf`. In the report, saved and digested (its lid, its run's start, speed, timer and state, what it holds).
 - **Centrifuge tubes** (Stage 423, glassware `centrifuge_tube`): a conical tube of borosilicate glass with a screw cap
   (sealed upright, as a bottle's is): 15 mL (PYREX 8082-15, 17 × 134 mm) and 50 mL (KIMAX 0553832C, 29 × 147 mm),
   a cone from a round tip to its bore, graduated. On the bench it stands on its squares by itself, as a test tube does
@@ -7995,6 +8037,7 @@ The Stage column is where an invariant is implemented; every row is implemented.
 | P3 | A column's heads rise down it (Stage 428; `chem/invariants.hpp`): each layer's head is none under nought and none under the head of the layer over it (the weight over a layer is more than any head above it) | a billionth | 428 |
 | SD1 | A column settled in its field stands at its sedimentation equilibrium (Stage 444; `chem/invariants.hpp`; a convergence check on a world's state, M4's kind: the gates hold a settled column to it): between each two of its layers that hold liquid, for each liquid and each dissolved species with no charge, and each cation with each anion as a neutral pair, RT d ln a down the gap is its buoyant weight there, (M − v̄ ρ) a dz − P (v̄ₗ − v̄ᵤ) (Stage 452: P the two layers' mean head). It fires on a column spun from uniform before it has settled | a tolerance given, and 1e-3 J/mol | 444 |
 | SD2 | A layer's profile is aged from its column's last mixing (Stage 444; `chem/invariants.hpp`): each column's top was last mixed no later than the step's end, and as it ends where the step stirred it or poured into it. It fires on a mixing in the future and on one left behind a stir | exact | 444 |
+| CF1 | A held tube's field is its rotor's (Stage 468; `lab::check_CF1`, §13 centrifuge): as each step begins, each tube a centrifuge holds has its column's field (a₀, w₂) the swing-out rotor's at the step's mean ω² over the run's closed form and its liquid's surface radius; a vessel held by none, or by a still rotor, g and none. The run's speed is continuous, within 0 and its setting, and the step's mean ω² lies between the least and the most of ω² over the step. It fires on a tube left at g while its rotor turns, and on a speed past its setting | 1e-12 relative | 468 |
 | P2 | A sealed vessel is at one pressure (Stage 88; `chem/invariants.hpp`): as a step ends, each of its layers that holds anything stands at its top's pressure (its head over that its chemistry's alone, Stage 428), within what the step's last equilibria moved after its last sizing (a hundredth of it, or 200 Pa) | 1 % or 200 Pa | 88 |
 | F1 | A crossing between vessels is the closure's (Stage 89; `chem/invariants.hpp`): each crossing of a conduit in the step's trace runs from the higher of the two pressures it was solved at to the lower, at no more than its conduit's law passes there (recomputed from the conduit's pieces), for no longer than the step, moving the phase that stood at its port and carrying those amounts' enthalpy at the giver's temperature and pressure, to a quantum; and each ledger entry marked a crossing is one of them; (Stage 110) none runs along a gel's tube | 1e-9 of the law, a quantum of energy | 89 |
 | Z1 | Gravity's work is the weight's fall (Stage 94; `chem/invariants.hpp`): what a cell takes along its edge from gravity's reservoir in a step is the sum of what its crossings were given, each its mass times `g` times the fall from its giver's surface to its taker's, to a quantum; and nothing but energy crosses gravity's edges. (Stage 98) And what fell through a lighter slug in a tube's wide bore: its mass times `g` times its fall, never upward; it fires on a row's weight changed and on a fall upward. (Stage 426) And a column's weight: what its process moved, its potential energy as the process began less as it ended, to a quantum, shared among its cells, each share the way the whole goes; it fires on a row's weight or energies changed, on shares that do not add to it, on a share against it, and on a cell given other than its share | exact (half a quantum a crossing) | 94 |
