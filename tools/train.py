@@ -39,6 +39,7 @@ conductor is started again by any waiter, and said at every make in every worktr
 """
 import fcntl
 import glob
+import hashlib
 import json
 import os
 import re
@@ -575,6 +576,86 @@ def ids_of(pairs, carried):
     return list(dict.fromkeys(i for e, ids in pairs if e["branch"] in on for i in ids))
 
 
+# (Stage 461) A train's tip's records put right, kept by what they are made from (records_key): a train made again
+# where main moved by files no record reads (remade_on: the tooling lane's land) takes them as they were made, not
+# made again (2026-12-13: alum's 1259 s, then 1168 s more on a main moved by five tool files). Its CI full gate holds
+# the records still (verify_golden.*). LAND_RECORDS_REUSE=0: made again each time, as before.
+RECORDS_REUSE = os.environ.get("LAND_RECORDS_REUSE", "1")
+RECORDS_TOOLS = ("tools/pace_survey.py", "tools/check_pace.py", "tools/shares.py")  # what records_remade runs
+REMADE_MOST = 16
+REMADE_LOCK = threading.Lock()  # (the lanes' threads: one writer at a time)
+
+
+def remade_path():
+    """(Stage 461) The records kept, {records_key: [the tip they were made on, the commit that made them or None: they
+    held]}, in a file: a conductor started again on main's new tools (OWN_TOOLS) keeps them (2026-12-13's did not)."""
+    return os.path.join(L.cache_dir(), "train.records.json")
+
+
+def remade():
+    try:
+        kept = json.load(open(remade_path()))
+        return kept if isinstance(kept, dict) else {}
+    except (OSError, ValueError):
+        return {}
+
+
+def records_key(scratch, ids, rev="HEAD"):
+    """(Stage 461) What SCRATCH's REV's records are made from: its tree but for the tooling lane's files (the records'
+    own tools kept; native/CMakeLists.txt without its tools' self-tests), and IDS."""
+    lines = []
+    for line in L.out("ls-tree", "-r", rev, cwd=scratch).splitlines():
+        path = line.split("\t", 1)[-1]
+        if path == SELF_TEST_CMAKE:
+            text = L.git("show", f"{rev}:{path}", cwd=scratch).stdout
+            kept = "\n".join(t for t in text.splitlines() if not SELF_TEST_LINE.fullmatch(t))
+            line = f"{hashlib.sha256(kept.encode()).hexdigest()}\t{path}"
+        elif tooling_path(path) and path not in RECORDS_TOOLS:
+            continue
+        lines.append(line)
+    return hashlib.sha256(json.dumps([lines, ids]).encode()).hexdigest()
+
+
+def records_kept(key, tip, top):
+    """(Stage 461) KEY's records as TIP's: made by commit TOP (None: they held)."""
+    if key is None:
+        return
+    with REMADE_LOCK:
+        kept = remade()
+        kept.pop(key, None)
+        kept[key] = [tip, top]
+        while len(kept) > REMADE_MOST:
+            kept.pop(next(iter(kept)))
+        path = remade_path()
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        with open(path + ".new", "w") as f:
+            json.dump(kept, f)
+        os.replace(path + ".new", path)
+
+
+def records_reused(scratch, tip, was, checked):
+    """(Stage 461) The records of an earlier train WAS (its tip, the commit that made them or None) taken on SCRATCH's
+    HEAD (TIP), what they are made from the same: (tip, []) as points_once's."""
+    old, top = was
+    if top is None:
+        log(f"{checked}: held, as on the train {old[:9]} (what its records are made from the same)")
+        return tip, []
+    files = [f for f in L.out("diff", "--name-only", f"{top}^", top, cwd=scratch).splitlines() if f]
+    there = set(L.out("ls-tree", "-r", "--name-only", top, "--", *files, cwd=scratch).splitlines()) if files else set()
+    if there:
+        L.git("checkout", top, "--", *sorted(there), cwd=scratch)
+    gone = [f for f in files if f not in there]
+    if gone:
+        L.git("rm", "-q", "--ignore-unmatch", "--", *gone, cwd=scratch)
+    subject = L.out("log", "-1", "--format=%B", top, cwd=scratch)
+    if not files or not L.committed(scratch, files, subject):
+        log(f"{checked}: made again the same as on the train {old[:9]}")
+        return tip, []
+    made = L.out("rev-parse", "HEAD", cwd=scratch)
+    log(f"{checked}: taken as the train {old[:9]} made them ({top[:9]}; what they are made from the same), {made[:9]}")
+    return made, []
+
+
 def points_once(scratch, main_tip, carried, doubt, marked, run=None, hold=None):
     """(Stage 367) The train's tip (SCRATCH's HEAD, every merge made) put right once: one build; the records its merges
     marked (MARKED) made again (records_remade, held to main's tip's and each carried branch's); the parted
@@ -585,6 +666,11 @@ def points_once(scratch, main_tip, carried, doubt, marked, run=None, hold=None):
     records, points = ids_of(marked, carried), ids_of(doubt, carried)
     if not records and not points:
         return tip, []
+    key = records_key(scratch, [records, points]) if RECORDS_REUSE != "0" else None
+    was = remade().get(key) if key else None
+    if was and L.git("cat-file", "-e", f"{was[1] or was[0]}^{{commit}}", cwd=scratch, check=False).returncode == 0:
+        return records_reused(scratch, tip, was, f"the train {tip[:9]}: "
+                              + ", ".join(dict.fromkeys(records + points)) + " on its tip")
     t0 = time.time()
     code, said = (run or L.records_run)(["make", "-s", "core"], scratch)
     if code != 0:
@@ -601,6 +687,7 @@ def points_once(scratch, main_tip, carried, doubt, marked, run=None, hold=None):
                         + ([f"{', '.join(stale)}'s points and pace parts"] if stale else []))
     if not what:
         log(f"{checked}: held")
+        records_kept(key, tip, None)
         return tip, []
     if not L.committed(scratch, ("bench/verify", "data/pace.json", "data/times.json"), f"{TRAIN_SUBJECT}{what} made "
                        "again on the merged build (each record within its readings' resolutions)"):
@@ -608,6 +695,7 @@ def points_once(scratch, main_tip, carried, doubt, marked, run=None, hold=None):
         return tip, []
     top = L.out("rev-parse", "HEAD", cwd=scratch)
     log(f"{checked}: {what} made again, {top[:9]}")
+    records_kept(key, tip, top)
     return top, []
 
 
@@ -2715,6 +2803,8 @@ def self_test_367():
     said = []
     os.environ.update({k: ("t@t" if "EMAIL" in k else "t") for k in names})
     globals()["log"] = said.append
+    saved_reuse = globals()["RECORDS_REUSE"]
+    globals()["RECORDS_REUSE"] = "0"  # (Stage 461) the cases below each make their records ((f): kept and reused)
     try:
         with tempfile.TemporaryDirectory() as d:
             g = lambda *a: subprocess.run(["git", *a], cwd=d, check=True, capture_output=True, text=True).stdout.strip()
@@ -2754,7 +2844,7 @@ def self_test_367():
                     if argv[1:2] == ["verify"]:
                         if beyond(cwd):
                             return 1, "MOVED"
-                        for i in argv[2:argv.index("--record")]:
+                        for i in argv[2:argv.index("--record")] if "--record" in argv else ():
                             open(os.path.join(cwd, "bench", "verify", f"{i}.points.jsonl"), "w").write(i + " again\n")
                     return 0, ""
 
@@ -2818,22 +2908,55 @@ def self_test_367():
             e1, e2, e9 = carried[0][0], carried[1][0], {"branch": "stage-9", "tip": base}
 
             def run_records(argv, cwd):
-                if argv[1:2] == ["verify"] and "--times" in argv:
+                if argv[1:2] == ["verify"] and "--record" in argv:
                     calls.append(" ".join(argv[1:]))
                     open(os.path.join(cwd, "bench", "verify", "ksp.jsonl"), "w").write("k2\n")
                     return 0, ""
                 return run(argv, cwd)
             top, moved = points_once(d, main_tip, carried, [(e1, ["alum", "ksp"])], [(e1, ["ksp"]), (e2, ["ksp", "dry"]), (e9, ["one"])],
                                      run_records, hold)
-            assert not moved and calls[:3] == ["make -s core", "verify ksp dry --record bench/verify --times data/times.json", "hold alum 4"], calls
+            assert not moved and calls[0] == "make -s core" and "verify ksp dry --record bench/verify" in calls, calls
+            assert "chem_tool verify ksp dry --times data/times.json" in calls and calls[3] == "hold alum 4", calls
             assert L.git("log", "-1", "--format=%s", top, cwd=d).stdout.startswith("The train: ksp, dry's records and alum's points"), top
             assert L.git("rev-parse", f"{top}^", cwd=d).stdout.strip() == tip
             # its build failed: nothing committed, said
             g("checkout", "-q", "--detach", tip)
             top, moved = points_once(d, main_tip, carried, [(e1, ["alum"])], [], lambda argv, cwd: (2, "no cmake"), hold)
             assert top == tip and L.build_failed(moved) and g("rev-parse", "HEAD") == tip, moved
+            # (f) (Stage 461) the records made once, kept by what they are made from: the train made again on a main
+            # moved by a tool's file takes them as they were made (nothing run): the same files, the same subject
+            globals()["RECORDS_REUSE"] = "1"
+            if os.path.exists(remade_path()):
+                os.remove(remade_path())
+            g("checkout", "-q", "--detach", tip)
+            run, hold, calls = fakes(stale=("alum",))
+            top, moved = points_once(d, main_tip, carried, [(e1, ["alum"])], [], run, hold)
+            assert not moved and top != tip and calls[:2] == ["make -s core", "hold alum 4"], calls
+            g("checkout", "-q", "--detach", tip)
+            put("tools/other.py", "x"); put("docs/n.md", "n"); g("commit", "-qm", "main's tools")
+            tip2 = g("rev-parse", "HEAD")
+            run, hold, calls = fakes(stale=("alum",))
+            top2, moved = points_once(d, main_tip, carried, [(e1, ["alum"])], [], run, hold)
+            assert not moved and calls == [] and g("rev-parse", f"{top2}^") == tip2, (calls, said[-1])
+            assert g("diff", top, top2, "--", "bench", "data") == "" and g("show", "-s", "--format=%B", top2) == g("show", "-s", "--format=%B", top)
+            assert "taken as the train" in said[-1], said[-1]
+            # one that held: held again, nothing run; a lab's file changed (or one of the records' own tools): made again
+            g("checkout", "-q", "--detach", top2)
+            run, hold, calls = fakes()
+            assert points_once(d, main_tip, carried, [(e1, ["alum"])], [], run, hold) == (top2, []) and calls, calls
+            put("docs/m.md", "m"); g("commit", "-qm", "docs"); tip3 = g("rev-parse", "HEAD")
+            run, hold, calls = fakes()
+            assert points_once(d, main_tip, carried, [(e1, ["alum"])], [], run, hold) == (tip3, []) and not calls, calls
+            assert "held, as on the train" in said[-1], said[-1]
+            for path in ("data/tables.json", "tools/check_pace.py"):
+                g("checkout", "-q", "--detach", tip3)
+                put(path, "changed"); g("commit", "-qm", path)
+                run, hold, calls = fakes()
+                points_once(d, main_tip, carried, [(e1, ["alum"])], [], run, hold)
+                assert calls[:1] == ["make -s core"], (path, calls)
     finally:
         globals()["log"], L.out = saved_log, saved_out
+        globals()["RECORDS_REUSE"] = saved_reuse
         for k, v in saved_env.items():
             if v is None:
                 os.environ.pop(k, None)
