@@ -588,14 +588,15 @@
               "type": "string"
             },
             "control": {
-              "description": "the control",
+              "description": "the control (Stage 468: spin, a centrifuge's speed as a share of 4000 rpm, none stopped)",
               "type": "string",
               "enum": [
                 "valve",
                 "stir",
                 "cap",
                 "pump",
-                "reset"
+                "reset",
+                "spin"
               ]
             },
             "on": {

@@ -2278,6 +2278,18 @@ bool Ui::Impl::locate_area(std::string_view what, float &x, float &y, Rect *area
 		Rect light, snuff;
 		return i >= 0 && m.spirit_rects(i, light, snuff) && centre(lights ? light : snuff);
 	}
+	for (const char *f : { "lid:", "spin:", "unload:", "rpm:", "timer:" }) { // (Stage 468) a centrifuge's controls
+		if (after(f, rest)) {
+			const bool minus = rest.size() > 2 && rest.substr(rest.size() - 2) == ":-", plus = rest.size() > 2 && rest.substr(rest.size() - 2) == ":+";
+			const int i = index_of(minus || plus ? rest.substr(0, rest.size() - 2) : rest);
+			Ui::Impl::SpinControls c;
+			if (i < 0 || !m.spin_rects(i, c)) {
+				return false;
+			}
+			const std::string_view which(f);
+			return centre(which == "lid:" ? c.lid : which == "spin:" ? c.start : which == "unload:" ? c.unload : which == "rpm:" ? (minus ? c.slower : c.faster) : (minus ? c.shorter : c.longer));
+		}
+	}
 	if (after("tare:", rest)) { // (Stage 50)
 		const int i = index_of(rest);
 		Rect r;

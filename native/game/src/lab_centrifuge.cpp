@@ -205,6 +205,13 @@ auto Lab::Impl::cmd_spin(const json &c, std::string &why) -> bool {
 	if (!boundary(why)) {
 		return false;
 	}
+	start_spin(m, rpm, timer);
+	return true;
+}
+
+// a run started (its lid shut, its rotor still): its speed and timer
+auto Lab::Impl::start_spin(Item &m, double rpm, double timer) -> void {
+	const cf::Rotor &r = cf::rotor();
 	m.run = cf::Run{ rpm, timer, -1.0, false };
 	m.spun_from = world().ticks();
 	// (Unbalanced) over its shaking's grams it shakes, warned of; over its trip's its drive cuts out as it passes its least
@@ -217,7 +224,6 @@ auto Lab::Impl::cmd_spin(const json &c, std::string &why) -> bool {
 	} else if (off > r.shakes_g) {
 		note(Notice::Warning, m.id, m.id + text_of(" is out of balance by %.1f g: it shakes as it turns", off));
 	}
-	return true;
 }
 
 // `stop` (GAME_SPEC §13 centrifuge, The run): it runs down, braked

@@ -432,7 +432,7 @@ const Object &command() {
 		.keys = {
 			K("from", STRING).req().d("the part whose signal drives it"),
 			K("item", STRING).req().d("the item (a timer, for reset) whose control it drives"),
-			K("control", STRING).req().words({ "valve", "stir", "cap", "pump", "reset" }).d("the control"),
+			K("control", STRING).req().words({ "valve", "stir", "cap", "pump", "reset", "spin" }).d("the control (Stage 468: spin, a centrifuge's speed as a share of 4000 rpm, none stopped)"),
 			K("on", ANY).d("its setting at the signal's on (null: as it is)"),
 			K("off", ANY).d("its setting at the signal's off"),
 			K("change", ANY).d("its setting at either change"),

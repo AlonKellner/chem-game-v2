@@ -317,6 +317,79 @@ auto Ui::Impl::tare_rect(int index, Rect &r) const -> bool {
 	return true;
 }
 
+auto Ui::Impl::spin_rects(int index, SpinControls &r) const -> bool {
+	const ItemView &v = view.items[static_cast<size_t>(index)];
+	if (index != selected || !kind_takes(v.kind, "spin") || v.place != "bench" || draft.edit != Draft::None) {
+		return false;
+	}
+	const float top = readout_top() + 90;
+	r.lid = Rect{ READOUT.x + 16, top, 110, 30 };
+	r.start = Rect{ READOUT.x + 136, top, 90, 30 };
+	r.unload = Rect{ READOUT.x + 236, top, 130, 30 };
+	r.slower = Rect{ READOUT.x + 16, top + 40, 30, 30 };
+	r.faster = Rect{ READOUT.x + 176, top + 40, 30, 30 };
+	r.shorter = Rect{ READOUT.x + 236, top + 40, 30, 30 };
+	r.longer = Rect{ READOUT.x + 396, top + 40, 30, 30 };
+	return true;
+}
+
+auto Ui::Impl::spin_chosen(const std::string &id) const -> std::pair<double, double> {
+	const auto at = spin_set.find(id);
+	return at != spin_set.end() ? at->second : std::pair<double, double>{ centrifuge::rotor().most_rpm, 0.0 };
+}
+
+// (Stage 468) a press on a centrifuge's controls: true where it was one of them
+auto Ui::Impl::press_spin(int i, float x, float y) -> bool {
+	SpinControls r;
+	if (!spin_rects(i, r)) {
+		return false;
+	}
+	const ItemView &v = view.items[static_cast<size_t>(i)];
+	const centrifuge::Rotor &rotor = centrifuge::rotor();
+	auto [rpm, seconds] = spin_chosen(v.id);
+	// its timer's steps (s; 0: continuous), as its dial's
+	static constexpr double TIMES[] = { 0.0, 60.0, 120.0, 300.0, 600.0, 900.0, 1800.0, 3600.0, 5940.0 };
+	size_t t = 0;
+	for (size_t k = 0; k < std::size(TIMES); ++k) {
+		t = TIMES[k] == seconds ? k : t;
+	}
+	if (r.lid.has(x, y)) {
+		if (allowed_click("lid:" + v.id)) {
+			act({ { "do", "lid" }, { "centrifuge", v.id }, { "open", !v.spin.lid_open } });
+		}
+	} else if (r.start.has(x, y)) {
+		if (allowed_click("spin:" + v.id)) {
+			if (v.spin.turning) {
+				act({ { "do", "stop" }, { "centrifuge", v.id } });
+			} else {
+				act({ { "do", "spin" }, { "centrifuge", v.id }, { "rpm", rpm }, { "seconds", seconds > 0.0 ? json(seconds) : json(nullptr) } });
+			}
+		}
+	} else if (r.unload.has(x, y)) {
+		if (allowed_click("unload:" + v.id)) {
+			for (size_t p = 0; p < v.places.size(); ++p) {
+				if (v.places[p] >= 0) {
+					act({ { "do", "unload" }, { "centrifuge", v.id }, { "place", static_cast<int>(p) + 1 } });
+					break;
+				}
+			}
+		}
+	} else if (r.slower.has(x, y) || r.faster.has(x, y)) {
+		if (allowed_click((r.slower.has(x, y) ? "rpm:" + v.id + ":-" : "rpm:" + v.id + ":+"))) {
+			rpm = std::clamp(rpm + (r.slower.has(x, y) ? -500.0 : 500.0), rotor.least_rpm, rotor.most_rpm);
+			spin_set[v.id] = { rpm, seconds };
+		}
+	} else if (r.shorter.has(x, y) || r.longer.has(x, y)) {
+		if (allowed_click((r.shorter.has(x, y) ? "timer:" + v.id + ":-" : "timer:" + v.id + ":+"))) {
+			t = r.shorter.has(x, y) ? (t > 0 ? t - 1 : 0) : std::min(t + 1, std::size(TIMES) - 1);
+			spin_set[v.id] = { rpm, TIMES[t] };
+		}
+	} else {
+		return false;
+	}
+	return true;
+}
+
 auto Ui::Impl::supply_rects(int index, Rect &volts, Rect &amps) const -> bool {
 	const ItemView &v = view.items[static_cast<size_t>(index)];
 	if (index != selected || !settable_kind(v.kind) || v.place != "bench" || draft.edit != Draft::None) { // (Stage 183: its lab entry's settings)

@@ -4,6 +4,7 @@
 #include "lab/centrifuge.hpp"
 #include "lab/glassware.hpp"
 #include "lab/lab.hpp"
+#include "lab/ui.hpp"
 
 #include <doctest/doctest.h>
 #include <nlohmann/json.hpp>
@@ -312,4 +313,102 @@ TEST_CASE("measured: a 15 mL tube of water spun at 4000 rpm warms by its windage
 			CHECK(std::abs(warmed) < 0.05);
 		}
 	}
+}
+
+TEST_CASE("centrifuge: rigged, a signal starts it at a share of its most speed and stops it; the rig word spin (Stage 468)") {
+	const std::string water = R"({"water": {"g": 10}})";
+	auto l = open(bench(tube("a", 14, water) + ", " + tube("b", 16, water)));
+	ok(*l, { { "do", "load" }, { "centrifuge", "spinner" }, { "item", "a" } });
+	ok(*l, { { "do", "load" }, { "centrifuge", "spinner" }, { "item", "b" }, { "place", 4 } });
+	ok(*l, { { "do", "lid" }, { "centrifuge", "spinner" }, { "open", false } });
+	ok(*l, { { "do", "part" }, { "kind", "timer" }, { "at", { 0, 0 } } });
+	ok(*l, { { "do", "set" }, { "part", "timer1" }, { "seconds", 5 } });
+	ok(*l, { { "do", "rig" }, { "from", "timer1" }, { "item", "spinner" }, { "control", "spin" }, { "on", 0.5 } });
+	ok(*l, { { "do", "part" }, { "kind", "timer" }, { "at", { 1, 0 } } });
+	ok(*l, { { "do", "set" }, { "part", "timer2" }, { "seconds", 60 } });
+	ok(*l, { { "do", "rig" }, { "from", "timer2" }, { "item", "spinner" }, { "control", "spin" }, { "on", 0 } });
+	wait(*l, 4.0);
+	CHECK(!item(*l, "spinner").spin.turning);
+	wait(*l, 30.0);
+	CHECK(item(*l, "spinner").spin.rpm == 2000.0);
+	wait(*l, 30.0); // (the second timer's end: it runs down, 2000 rpm in 12.5 s)
+	CHECK(item(*l, "spinner").spin.rpm < 2000.0);
+	wait(*l, 15.0);
+	CHECK(!item(*l, "spinner").spin.turning);
+}
+
+TEST_CASE("centrifuge: by hand at a person's pace: two tubes carried onto it are loaded, its lid shut, its speed and timer set, started; it runs its minute, and opened its tubes come out (Stage 468)") {
+	const std::string water = R"({"water": {"g": 10}})";
+	std::string why;
+	auto ui = lab::Ui::open(bench(tube("a", 14, water) + ", " + tube("b", 16, water)), why);
+	REQUIRE_MESSAGE(ui != nullptr, why);
+	ui->whole_view();
+	const auto at = [&](const std::string &what, float &x, float &y) { REQUIRE_MESSAGE(ui->locate(what, x, y), "not on the screen: " << what); };
+	const auto click = [&](const std::string &what) {
+		float x = 0, y = 0;
+		at(what, x, y);
+		ui->pointer(x, y, false);
+		ui->frame(1.0 / 30.0);
+		ui->pointer(x, y, true);
+		ui->pointer(x, y, false);
+		for (int k = 0; k < 10; ++k) { // (a third of a second between a person's clicks)
+			ui->frame(1.0 / 30.0);
+		}
+	};
+	// a click to pick it up, frames while it is carried, a click to put it down (as test_rack.cpp's)
+	const auto carry = [&](const std::string &what, const std::string &to) {
+		float x0 = 0, y0 = 0, x1 = 0, y1 = 0;
+		at(what, x0, y0);
+		at(to, x1, y1);
+		ui->pointer(x0, y0, false);
+		ui->pointer(x0, y0, true);
+		ui->pointer(x0, y0, false);
+		for (int k = 1; k <= 20; ++k) {
+			const float s = static_cast<float>(k) / 20.0f;
+			ui->pointer(x0 + s * (x1 - x0), y0 + s * (y1 - y0), false);
+			ui->frame(1.0 / 30.0);
+		}
+		ui->pointer(x1, y1, true);
+		ui->pointer(x1, y1, false);
+		ui->frame(1.0 / 30.0);
+	};
+	carry("item:a", "item:spinner");
+	carry("item:b", "item:spinner");
+	CHECK(item(ui->lab(), "a").place == "held");
+	CHECK(item(ui->lab(), "b").place == "held");
+	CHECK(item(ui->lab(), "b").held_at == 2);
+	float x = 0, y = 0;
+	CHECK_FALSE(ui->locate("item:a", x, y)); // (inside it, out of sight)
+	click("item:spinner");
+	click("lid:spinner");
+	CHECK_FALSE(item(ui->lab(), "spinner").spin.lid_open);
+	click("rpm:spinner:-");
+	click("rpm:spinner:-");
+	click("timer:spinner:+");
+	click("spin:spinner");
+	const lab::ItemView started = item(ui->lab(), "spinner");
+	CHECK(started.spin.turning);
+	CHECK(started.spin.set_rpm == 3000.0);
+	CHECK(started.spin.timer_s == 60.0);
+	// at 1x for two seconds: running up, its speed rising frame by frame, never back
+	double last = 0.0;
+	for (int k = 0; k < 60; ++k) {
+		ui->frame(1.0 / 30.0);
+		const double rpm = item(ui->lab(), "spinner").spin.rpm;
+		CHECK(rpm >= last);
+		last = rpm;
+	}
+	CHECK(last > 100.0);
+	CHECK(last < 3000.0);
+	click("lid:spinner"); // (locked while it turns: refused, said)
+	CHECK_FALSE(item(ui->lab(), "spinner").spin.lid_open);
+	std::string w;
+	REQUIRE(ui->lab().command(R"({"do": "wait", "seconds": 90})", w));
+	CHECK_FALSE(item(ui->lab(), "spinner").spin.turning);
+	click("lid:spinner");
+	click("unload:spinner");
+	click("unload:spinner");
+	CHECK(item(ui->lab(), "a").place == "bench");
+	CHECK(item(ui->lab(), "b").place == "bench");
+	CHECK(ui->locate("item:a", x, y));
 }

@@ -2027,6 +2027,16 @@ struct Ui::Impl {
 
 	// a balance's tare (Stage 50), while it is selected on the bench or under a vessel
 	bool tare_rect(int index, Rect &r) const;
+	// (Stage 468, GAME_SPEC §13 centrifuge) a centrifuge's controls in its readout: its lid, start or stop, a tube out;
+	// its speed and its timer a step down and up. What each is set to before it starts: the screen's own (its speed
+	// 4000 rpm, its timer none: continuous), a `spin` command's when it starts
+	struct SpinControls {
+		Rect lid, start, unload, slower, faster, shorter, longer;
+	};
+	bool spin_rects(int index, SpinControls &r) const;
+	std::map<std::string, std::pair<double, double>> spin_set; // each centrifuge's speed (rpm) and timer (s; 0: continuous) chosen
+	std::pair<double, double> spin_chosen(const std::string &id) const;
+	bool press_spin(int index, float x, float y);
 	// (Stage 124) a spirit burner's buttons while it is selected: a match struck at its wick, its cap put on
 	bool spirit_rects(int index, Rect &light, Rect &snuff) const;
 

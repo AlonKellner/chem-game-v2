@@ -1869,6 +1869,7 @@ struct Lab::Impl {
 	bool cmd_lid(const json &c, std::string &why);
 	bool cmd_spin(const json &c, std::string &why);
 	bool cmd_stop(const json &c, std::string &why);
+	void start_spin(Item &m, double rpm, double timer);
 	double spun_s(const Item &m, int64_t tick) const;
 	bool turning(const Item &m) const;
 	double imbalance_g(const Item &m) const;

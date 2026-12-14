@@ -40,6 +40,10 @@ auto Lab::Impl::control_now(const std::string &item_id, const std::string &contr
 	if (control == "pump" && i >= 0 && chamber_of(items[static_cast<size_t>(i)]) != nullptr) { // (Stage 101)
 		return items[static_cast<size_t>(i)].pumping ? 1.0 : 0.0;
 	}
+	if (control == "spin" && i >= 0 && items[static_cast<size_t>(i)].kind == Kind::Centrifuge) { // (Stage 468) its speed set, a share of its most
+		const Item &m = items[static_cast<size_t>(i)];
+		return turning(m) && spun_s(m, world().ticks()) < centrifuge::stops_at(m.run) ? m.run.rpm / centrifuge::rotor().most_rpm : 0.0;
+	}
 	return std::nullopt;
 }
 
@@ -372,6 +376,28 @@ auto Lab::Impl::set_control(const std::string &item_id, const std::string &contr
 		record(item_id, control, on ? 1.0 : 0.0, by);
 		return true;
 	}
+	if (control == "spin" && x.kind == Kind::Centrifuge) { // (Stage 468) its speed, a share of its most, to its step; none: stopped
+		const centrifuge::Rotor &r = centrifuge::rotor();
+		const double now = spun_s(x, world().ticks());
+		const bool driven = turning(x) && now < centrifuge::stops_at(x.run);
+		if (!(value > 0.0)) {
+			if (driven) {
+				x.run.stop_s = now;
+			}
+			record(item_id, control, 0.0, by);
+			return true;
+		}
+		const double rpm = std::clamp(std::round(value * r.most_rpm / r.step_rpm) * r.step_rpm, r.least_rpm, r.most_rpm);
+		if (driven) {
+			return x.run.rpm == rpm; // (running: at that speed already, or not changed while it runs)
+		}
+		if (x.lid_open || turning(x) || x.place != Place::Bench) {
+			return false; // (its lid open, or still running down)
+		}
+		start_spin(x, rpm, 0.0);
+		record(item_id, control, rpm / r.most_rpm, by);
+		return true;
+	}
 	if (control == "valve" && x.kind == Kind::Burner && !x.spirit.on) { // (Stage 124: a spirit burner has none)
 		if (x.under >= 0) {
 			world().set_conductance(x.heats, x.full * value);
@@ -463,6 +489,7 @@ auto Lab::Impl::signals_step(std::string &why) -> bool {
 			note(Notice::Detail, rig.item,
 					rig.from + (rig.control == "valve" ? text_of(" set the valve of " + rig.item + " to %.0f%%", 100.0 * a.value)
 									: rig.control == "stir" ? (a.value > 0.5 ? " started stirring " : " stopped stirring ") + rig.item
+									: rig.control == "spin" ? (a.value > 0.0 ? text_of(" started " + rig.item + " at %.0f rpm", control_now(rig.item, "spin").value_or(0.0) * centrifuge::rotor().most_rpm) : " stopped " + rig.item)
 															: " reset " + rig.item));
 		}
 	}
@@ -487,7 +514,7 @@ auto Lab::Impl::setting_of(const std::string &control, const json &j, std::optio
 		out = (j.is_boolean() ? j.get<bool>() : j == "stir") ? 1.0 : 0.0;
 		return true;
 	}
-	if ((control == "valve" || control == "cap") && j.is_number() && j.get<double>() >= 0.0 && j.get<double>() <= 1.0) {
+	if ((control == "valve" || control == "cap" || control == "spin") && j.is_number() && j.get<double>() >= 0.0 && j.get<double>() <= 1.0) { // (Stage 468: a share of a centrifuge's most speed)
 		out = j.get<double>();
 		return true;
 	}
@@ -495,7 +522,7 @@ auto Lab::Impl::setting_of(const std::string &control, const json &j, std::optio
 		out = 1.0;
 		return true;
 	}
-	why = refuse("set_null_leave", "a {control} is set {value}, or null to leave it", { { "control", control }, { "value", (control == "stir" ? "to true (stir) or false (stop)" : control == "valve" ? "between 0 and 1" : "to true (reset)") } });
+	why = refuse("set_null_leave", "a {control} is set {value}, or null to leave it", { { "control", control }, { "value", (control == "stir" ? "to true (stir) or false (stop)" : control == "valve" || control == "spin" ? "between 0 and 1" : "to true (reset)") } });
 	return false;
 }
 

@@ -565,7 +565,21 @@ void body_centrifuge(Ui::Impl &ui, const KindBody &b) {
 void readout_centrifuge(Ui::Impl &ui, const KindReadout &o) {
 	const auto &[row, y, v, showing] = o;
 	const ItemView::Spin &s = v.spin;
-	// (Stage 468) its speed and force, its time left, its lid, its balance, each place and what it holds
+	// (Stage 468) its controls: its lid, start or stop, a tube out; its speed and timer to start at
+	if (Ui::Impl::SpinControls c; ui.spin_rects(showing, c)) {
+		const auto [rpm, seconds] = ui.spin_chosen(v.id);
+		ui.button(c.lid, s.lid_open ? "shut lid" : "open lid", false, 15);
+		ui.button(c.start, s.turning ? "stop" : "start", s.turning, 15);
+		ui.button(c.unload, "take a tube out", false, 15);
+		ui.button(c.slower, "-", false, 15);
+		ui.text(c.slower.x + 40, c.slower.y + 6, text_of("%.0f rpm", rpm), INK, 15);
+		ui.button(c.faster, "+", false, 15);
+		ui.button(c.shorter, "-", false, 15);
+		ui.text(c.shorter.x + 40, c.shorter.y + 6, seconds > 0.0 ? text_of("%.0f min", seconds / 60.0) : std::string("continuous"), INK, 15);
+		ui.button(c.longer, "+", false, 15);
+		y += 82;
+	}
+	// its speed and force, its time left, its lid, its balance, each place and what it holds
 	row(s.turning ? text_of("%.0f rpm, ", s.rpm) + text_of("%.0f x g", s.rcf) : std::string("still"), s.turning ? INK : DIM, 18);
 	if (s.turning) {
 		row(s.left_s ? text_of("set to %.0f rpm, ", s.set_rpm) + text_of("%.0f s left", *s.left_s) : text_of("set to %.0f rpm, continuous", s.set_rpm), DIM, 15);
