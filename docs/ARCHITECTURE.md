@@ -1033,3 +1033,7 @@ paragraph: a line break inside one reads as a space.
 - (Stage 477, `docs/TDD_477_GATE_WHEN_ASKED.md`) `stage.yml` on `workflow_dispatch` alone; `tools/commit_gate.py ask`
   (a tip no gate judges: its gate dispatched); `tools/train.py ask_gate` (the conductor asks and holds),
   `tools/land.py` asks at a land, `tools/remote.py branch_gate` asks and waits, `make play-ready` asks.
+- (Stage 489, `docs/TDD_489_ALONE_BOARDS.md`) `tools/train.py boarding`: the only entry left boards at once;
+  `ask_waiting`: the gates of the entries behind a train under way asked; `tools/land.py` no longer asks.
+- (Stage 486, `docs/TDD_486_JOBS_A_RUNNER_RAN.md`) `tools/ci.py ran` (a job a runner ran); `jobs_of` counts only those,
+  kept as `ci_usage/<id>.v2.json`.
