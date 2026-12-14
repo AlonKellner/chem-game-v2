@@ -191,6 +191,8 @@ window's frames were paced to the display's refresh: 8.33 ms is the floor, and a
 Per frame (`LAB_PLAY_SERIES=1 LAB_PLAY_LEVELS=1 make pass-cost PLAY=...`: the level under each frame's time): a lift's
 own frames are one late frame (11.9 ms at the bottle's fit, 13.5 at 1.6x), no more.
 
+A look's aid: `LAB_LEVEL_PRINT=1 make run` says each change of level in the terminal.
+
 ## 5. Tests
 
 - `native/tests/game/test_detail.cpp` (8 cases): the limits at each level; **O40** (`lab::check_detail`) on five
