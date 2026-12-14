@@ -422,6 +422,9 @@ std::vector<Quantity> quantities_of(const ItemView &item) {
 		if (item.thermometer) {
 			out.push_back(Quantity{ item.id, "reading_c", "g" }); // Stage 100
 		}
+		if (item.solid_ml > 0.0) {
+			out.push_back(Quantity{ item.id, "suspended", "g" }); // (Stage 474) the share of its solids held up
+		}
 	}
 	if (item.kind == "balloon") {
 		out.push_back(Quantity{ item.id, "fill", "g" });
@@ -474,7 +477,7 @@ std::vector<std::string> quantities_of_kind(const ItemView &item, QuantityKind k
 		}
 	}
 	if (kind == QuantityKind::Vessel) { // in the editor's order: the temperature, what it holds, then by phase
-		static const char *const ORDER[] = { "celsius", "reading_c", "kpa", "plunger_ml", "ph", "us_cm", "bubbles_cm", "lightness", "absorbance_at", "scale_ml", "mark_off_ml", "mass_g", "liquid_ml", "solid_ml", "condensed_ml", "gas_ml" };
+		static const char *const ORDER[] = { "celsius", "reading_c", "kpa", "plunger_ml", "ph", "us_cm", "bubbles_cm", "lightness", "absorbance_at", "scale_ml", "mark_off_ml", "mass_g", "liquid_ml", "solid_ml", "suspended", "condensed_ml", "gas_ml" };
 		std::vector<std::string> ordered;
 		for (const char *w : ORDER) {
 			if (std::find(out.begin(), out.end(), w) != out.end()) {

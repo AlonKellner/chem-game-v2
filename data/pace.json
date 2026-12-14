@@ -21,12 +21,12 @@
 			"all_steps": 21948,
 			"most_steps": 420,
 			"samples": 330,
-			"worst": 7.0,
+			"worst": 8.4,
 			"x100": {
 				"all_steps": 6426,
 				"most_steps": 445,
 				"samples": 330,
-				"worst": 6.8
+				"worst": 9.7
 			},
 			"parts": [
 				{

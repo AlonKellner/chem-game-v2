@@ -2173,7 +2173,7 @@
               "type": "string"
             },
             "place": {
-              "description": "its place, from 1 (none: the first free one)",
+              "description": "its place, from 1 (none: a rack's first free one; a centrifuge's free one that balances its load best, Stage 474)",
               "type": "integer"
             }
           },
