@@ -1,0 +1,47 @@
+# TDD 476: each stratum its own solids and colour
+
+T-LIQ-20, part 2 (GAME_SPEC §11 A sediment as strata). Stage 473 kept what lies as strata (each its volume, where it
+arrived, its slope) and drew them as a level and one pile, the whole sediment one colour: the user's choice at 473's
+scope ("shapes first"), colours by stratum and each stratum's own solids a later stage. This is that stage: sand
+under a precipitate's blue sludge, copper oxide over copper hydroxide (the copper cycle), each its own colour.
+
+## Phases
+
+| Phase | What | State |
+|---|---|---|
+| 0 | What a sediment's colour is today; what a stratum's own solids need; the scope (to be chosen) | done |
+| 1 | The lab: each stratum its solids (per species), arrivals by what newly lies, losses from the strata holding them, a change in place where nothing is held up | |
+| 2 | The picture: the level's strata as bands by height (each its rows), the pile its own; the per-pixel source and the truth | |
+| 3 | Records, the look | |
+
+## Phase 0: what a sediment's colour is today
+
+- **One row a vessel.** Its solids' reflectance (`SOLID_ROW`) is mixed by mass from every solid its cell holds
+  (`optics_scene.cpp`, Stage 457: each solid's share remixed under its liquid), and read for the heap (`shade_layer`'s
+  `row_at(start + ROW)`) and the haze alike. A heap of sand with a blue sludge on it is one greenish colour.
+- **What is held up is one share of all its solids** (Stage 316's `suspended`), not a share each: so what newly lies in
+  a step is a share of each solid's amount, and what lies of a species is its amount times one less that share.
+- **A pour takes solids only from the cloud** (`carried`: the slice of its cloud a pour reaches), as a share of the mix;
+  a heap over the lip pours as the mix too. Nothing takes the top of a sediment first.
+
+## What a stratum's own solids need
+
+- **Its solids** (each species' volume in it). What newly lies of each species (its lying amount less what the strata
+  already hold of it) is the arrival's composition; a species that lies less leaves the strata holding it, from the
+  top. Where nothing is held up and one solid turns into another (copper hydroxide to copper oxide, heated), what one
+  stratum lost of one is given back to it of the other: the change in place, a black layer where the blue one was.
+- **Its colour** is its solids' row, mixed as a vessel's is today. The picture draws the level's strata as bands by
+  height (each stratum's bulk over the floor's area, the liquid's layers' way: Stage 47's band table, its rows a set
+  each), and the pile in its own points' colour.
+- **In the lab** (a choice): a decant or a heap over the lip taking the top stratum first is a behaviour change (its
+  solids are not the mix): records move where a sediment pours.
+
+## The scope (to be chosen)
+
+1. The picture alone (each stratum's solids saved, not digested, as 473's strata; the lab's pour as it is), or the lab
+   too (a pour of solids takes the top stratum's, the records judged).
+2. Bands by height for the level and one colour for the pile, or two colours only (the level's mix and the pile's).
+
+## Open
+
+- Each stratum its own grain size and packing (T-SEP-12's size classes) is not this stage's.
