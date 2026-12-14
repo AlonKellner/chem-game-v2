@@ -1,5 +1,16 @@
 # GAME_SPEC version history
 
+## 0.459.2 (2026-12-13, Stage 450; a held reaction cuts the step by a quarter at most)
+
+- `docs/TDD_450_HELD_BY_A_QUARTER.md` (GAME_SPEC §3, the guide; §19, R-CORE-1). Stage 125's held rule (a rated
+  reaction asking more than twice what its cell held shortens the next step by what it took against what it asked)
+  now cuts the step by a quarter of itself at most, the bound the guide keeps for any step's change. Alum's drying
+  cake used up its film's aluminium at 1.07 s steps, asking 4,000 times what it took, and was cut to 1/240 s; it grew
+  back over eight steps, though the crystals took about as much a second at every step from 0.13 s up. Alum's drying
+  at 100x: 39 steps a sample to 17, some 36x to 88x.
+  - **Records.** Alum's and precipitate's golden records made again, every reading within its resolution (the most
+    0.25 and 0.005 of one); alum's pace recorded.
+
 ## 0.459.1 (2026-12-14, Stage 455; a column drawn graded)
 
 - `docs/TDD_455_COLUMN_DRAWN_GRADED.md` (GAME_SPEC §12.1 "A column drawn graded"; T-SEP-9's colour, R-SEP-5). A
