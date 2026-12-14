@@ -10,8 +10,8 @@ greyish blue, the heap's black in it. The user's choice (2026-12-14): this stage
 | Phase | What | State |
 |---|---|---|
 | 0 | What the haze's colour is today; what is held up of each solid | done |
-| 1 | The scene: what is held up its own set (its strata's table's cloud key); the per-pixel source and the truth | in progress |
-| 2 | Records (none should move: a cloud of the whole's mix is keyed 0, traced as it was), the look | |
+| 1 | The scene: what is held up its own set (its strata's table's cloud key); the per-pixel source and the truth | done |
+| 2 | Records (none move: a cloud of the whole's mix is keyed 0, traced as it was), the look | done: signed off by the user, 2026-12-14 |
 
 ## Phase 0: the haze's colour today
 
