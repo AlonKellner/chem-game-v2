@@ -827,26 +827,6 @@ auto Ui::Impl::compose() -> void {
 		}
 		return stream;
 	};
-	// a column from `top` to `land` on the axis x: in lengths, each as wide as the stream is there, `fell` cm under
-	// where it left at the speed `leaves`
-	const auto column = [&](const ItemView &v, const std::string &id, float x, float top, float land, double runs, double leaves, double fell, double px_per_cm, bool powder, int layer) {
-		if (land <= top + 2.0f) {
-			return;
-		}
-		const int lengths = std::max(1, std::min(STREAM_LENGTHS, static_cast<int>((land - top) / 8.0f)));
-		for (int k = 0; k < lengths && streams.size() < streams.capacity(); ++k) {
-			const float y0 = top + (land - top) * static_cast<float>(k) / static_cast<float>(lengths), y1 = top + (land - top) * static_cast<float>(k + 1) / static_cast<float>(lengths);
-			const double fallen = fell + 0.5 * (y0 + y1 - 2.0f * top) / px_per_cm;
-			const double radius = std::sqrt(runs / (STREAM_PI * std::sqrt(leaves * leaves + 2.0 * contents::GRAVITY * fallen)));
-			const float width = static_cast<float>(std::max(2.0 * radius * px_per_cm, 1.0));
-			// a column full of it, as thick as it is wide
-			const double across = width / px_per_cm;
-			streams.push_back(of_stream(v, id + (k > 0 ? std::to_string(k) : std::string()), powder, STREAM_PI * across * across / 4.0 * (y1 - y0) / px_per_cm));
-			OpticsBody body{ &streams.back(), x - width / 2.0f, y0, width, y1 - y0 };
-			body.layer = layer;
-			bodies.push_back(body);
-		}
-	};
 	// (Stage 174, GAME_SPEC §12.3, The air between) What is seen of a liquid in the air is what the lab has aloft
 	// (ItemView::aloft) and nothing else: each stretch that left with no time between is one body along its stream's own
 	// path (lab/stream.hpp: the lab's model of how it leaves and falls), from where its last bit is to where its first
@@ -1056,8 +1036,17 @@ auto Ui::Impl::compose() -> void {
 			}
 		}
 	};
+	// (Stage 475) a powder in the air: its stream's own body, its grains a cloud through it (held up in nothing, so bending
+	// nothing: of no liquid's index), as wide as it runs as it stands
+	const auto of_powder = [&](const ItemView &v, const std::string &id, double cm3) {
+		ItemView stream = of_stream(v, id, true, cm3);
+		stream.liquid_ml = cm3;
+		stream.solid_ml = contents::PACKING * cm3;
+		stream.suspended = 1.0;
+		return stream;
+	};
 	const auto run_of = [&](const ItemView &v, const std::string &id, const chem::Path &path, trace::Stream form, double begins, double ends, int layer, bool apart, const LayerView *made = nullptr,
-								const std::vector<Along> *along = nullptr) {
+								const std::vector<Along> *along = nullptr, bool powder = false) {
 		const double whole = path.good() ? 100.0 * path.length() : 0.0;
 		ends = std::min(ends, whole);
 		begins = std::max(begins, 0.0);
@@ -1098,7 +1087,8 @@ auto Ui::Impl::compose() -> void {
 			tube.slugs.push_back(all);
 		}
 		stream_tubes.push_back(std::move(tube));
-		streams.push_back(of_stream(v, id, false, STREAM_PI * form.a0 * form.b0 * (ends - begins), along != nullptr && !along->empty() ? &along->front().made : made));
+		const double cm3 = STREAM_PI * form.a0 * form.b0 * (ends - begins);
+		streams.push_back(powder ? of_powder(v, id, cm3) : of_stream(v, id, false, cm3, along != nullptr && !along->empty() ? &along->front().made : made));
 		for (size_t j = 0; banded && j < along->size(); ++j) {
 			streams.back().layers.push_back((*along)[j].made);
 		}
@@ -1278,12 +1268,21 @@ auto Ui::Impl::compose() -> void {
 			const float exit_row = row_at(a.turn);
 			const double exit_z = bench_cm_z(exit_row), under_cm = static_cast<double>(land - exit_row) / ppc;
 			if (a.solid) {
-				// a powder's: a column of it from its top to its front
-				const stream::Exit e = stream::tip(1.0, 0.0);
-				const float top = exit_row + static_cast<float>(drawn_along(e, e, under_cm, (a.ended_s + ahead), a.falls_s, 0.0) * ppc), front = exit_row + static_cast<float>(drawn_along(e, e, under_cm, front_s(a), a.falls_s, 0.0) * ppc);
-				const double seconds = a.began_s - a.ended_s;
-				column(v, v.id + (a.open ? "~stream" : "~tail" + std::to_string(tails++)), lip ? axis - static_cast<float>(side * stream::lip(*made, side, a.turn, a.head_cm, 0.0).reach * ppc) : axis, top, front,
-						seconds > 0.0 ? a.ml / seconds / contents::PACKING : 0.0, stream_speed(0.3), static_cast<double>(top - exit_row) / ppc, ppc, true, layer);
+				// (Stage 475; the user, 2026-12-14: "the pouring animation should look similar for now") a powder's: as a
+				// liquid's stream, along the path it takes from where it left (leaving still: from the lip as it is now), as
+				// wide as it ran as it stands (its gaps and all), from its top to its front
+				const double seconds = a.began_s - a.ended_s, ml_s = seconds > 0.0 ? a.ml / seconds / contents::PACKING : 0.0;
+				const stream::Exit e = lip ? stream::lip(*made, side, a.turn, a.head_cm, ml_s) : stream::tip(tip_bore, ml_s);
+				const bool leaves_still = a.open && lip && at_lip;
+				const stream::Exit run = leaves_still ? stream::lip(*made, side, v.turn, head_now(v), pours_now(v)) : e;
+				const float run_row = leaves_still ? row_at(v.turn) : exit_row;
+				const double run_under = static_cast<double>(land - run_row) / ppc;
+				const Way w = way_of(run, lip, run_row);
+				const double top = leaves_still ? -w.back : drawn_along(e, run, run_under, (a.ended_s + ahead), a.falls_s, -1.0);
+				const double front = drawn_along(e, run, run_under, front_s(a), a.falls_s, -1.0);
+				if (w.path.good()) {
+					run_of(v, v.id + (a.open ? "~stream" : "~tail" + std::to_string(tails++)), w.path, form_of(run, w), w.back + top, w.back + front, layer, false, nullptr, nullptr, true);
+				}
 				continue;
 			}
 			if (a.drop) {
