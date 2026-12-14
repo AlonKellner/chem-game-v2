@@ -169,6 +169,12 @@ inline constexpr int MAX_BANDS = 55; // (1 + 6 a band in a row of 401, under HEL
 // (Stage 316) a vessel's held-up solids by height, in its own set's BANDS_ROW (vec4 11's w), before its last place, a split's
 inline constexpr int HELD_AT = 336, HELD_SAMPLES = 64;
 static_assert(1 + BAND_STRIDE * MAX_BANDS <= HELD_AT && HELD_AT + HELD_SAMPLES < ROW);
+// (Stage 476, GAME_SPEC §11 A sediment's strata coloured) a vessel's strata's table, in its own set's TEMPS_ROW after its
+// contents' temperatures: how many sets they have (0: none, its own set's colour; its level's bands and then its pile),
+// the first of them (each a copy of its own set but for its solids' rows), and each band's top in its lie's frame (cm,
+// as SHAPE_BLOCK's sediment level). A ray that ended in its sediment is coloured by the one it ended in
+inline constexpr int STRATA_AT = 160, STRATA_SETS = 9;
+static_assert(TEMPS_CONTENTS + 1 + 2 * MAX_BANDS <= STRATA_AT && STRATA_AT + 2 + STRATA_SETS <= TEMPS_HOTTEST);
 // narrow lines of the liquids: centre (nm), full width at half maximum (nm), optical depth per centimetre at the peak, unused
 inline constexpr int MAX_LINES = 256;
 // the lights: the room's, 4,097 entries of (nm - 380, the colour up to it: X, Y, Z)
@@ -607,11 +613,22 @@ void optics_screen_drive(const uint8_t code[3], float weights[3]);
 surface::Liquid optics_liquid(double capillary_cm, double wall_cos, double dry_cos, bool runs);
 
 // (Stage 473, GAME_SPEC §11 A sediment as strata) how a vessel's sediment of `sediment_cm3` lies as its strata stack
-// (`contents::stack_of`), its level apportioned to that: none kept, one heap at its middle at `slope`
+// (`contents::stack_of`), its level apportioned to that: none kept, one heap at its middle at `slope`. (Stage 476, GAME_SPEC
+// §11 A sediment's strata coloured) With `bands`, what each part of it is made of: its level's strata from the floor up,
+// each the share of the level under its top (to a 1024th) and its solids (cm^3; a rain that buried a pile with what it
+// buried of it), and its pile's solids (its points' less what was buried). All level (a sludge, or nothing over its
+// level), every stratum a band in the order it arrived, the pile none.
 struct SedimentLie {
 	double slope = 0.7, apex = 0.0, level_cm3 = 0.0;
+	using Solids = std::vector<std::pair<std::string, double>>;
+	struct Band {
+		double top = 0.0;
+		Solids solids;
+	};
+	std::vector<Band> bands;
+	Solids pile;
 };
-SedimentLie sediment_lie(const glass::Vessel &vessel, const ItemView &v, double sediment_cm3, double slope);
+SedimentLie sediment_lie(const glass::Vessel &vessel, const ItemView &v, double sediment_cm3, double slope, bool bands = false);
 
 // Fills the scene from the state (bodies in painting order, a nearer layer's over a further one's; those
 // past MAX_BODIES are left out). The revision moves only if the scene did.
