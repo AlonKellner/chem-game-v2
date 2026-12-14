@@ -1,5 +1,23 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-14, Stage 460; a gradient bends light, a solution's index)
+
+- `docs/TDD_460_GRADED_RAYS.md` (GAME_SPEC §12.3 "A gradient bends light", "A solution's index"; T-SEP-9's rays,
+  R-SEP-5). A graded column bends the light through it, toward its denser liquid.
+  - **The index varies within each band** (n² linear in each half, by Stage 455's shares, now fitted over the colour and
+    the index), since the view's rays run along the layers and a step at a band's plane would bend none.
+  - **A ray goes along the ray equation's parabola**, walked in chords (to a half's end or a 2e-3 cm sag, 24 a shape at
+    most), the along-level momentum kept, turned back whole where it cannot enter (a mirage). The truth and the
+    per-pixel source alike (invariant O39, new). A boundary of liquids that do not mix stays a step; a body not graded
+    is traced as before, bit for bit.
+  - **A solution's index** by Lorentz and Lorenz: each ion's molar refraction (Fajans and Luehdemann 1935, Pacák 1989,
+    Heydweiller 1925; copper's fitted to Urrejola 2010 and Hervello 2007) over the solution's volume, its solutes'
+    volume of mixing included (`ItemView`/`LayerView::solutes_mixing_ml`). Gated: 47 salts' refractions at infinite
+    dilution, and NaCl, KNO₃ and CuSO₄ solutions' measured index; the lab's rise within 5e-4 of the measured.
+  - §20: `picture_liquids_that` (the index graded, chords bounded), `solution_index` (new). The pass +3 to 4 % in each
+    pass's instructions (`tools/pass_budget.json`, `tools/shader_budget.json`).
+  - **Records.** None move: the picture alone (no digest reads it).
+
 ## 0.459.2 (2026-12-13, Stage 450; a held reaction cuts the step by a quarter at most)
 
 - `docs/TDD_450_HELD_BY_A_QUARTER.md` (GAME_SPEC §3, the guide; §19, R-CORE-1). Stage 125's held rule (a rated

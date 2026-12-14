@@ -526,6 +526,14 @@ paragraph: a line break inside one reads as a space.
   out within a quarter on the eye metric kept by the drift rule, its points halved, not started again.
 - (Stage 445) `src/optics_scene.cpp`: a tube's section's slugs' ends drawn to a 16th of a pixel along the path (Stage
   96's 64th).
+- (Stage 460) A gradient bends light; a solution's index (GAME_SPEC §12.3, T-SEP-9): `chem/optics.hpp`
+  `molar_refraction` (`data/optics/media.json` `refractions`, emitted by `chem_datagen`); `lab.hpp`
+  `ItemView::solutes_mixing_ml`, `LayerView::solutes_mixing_ml` (`src/lab_views.cpp`); `src/optics_scene.cpp`
+  `Solutes`, `count_solutes`, `add_solutes`, the graded flag (`SURFACE_LIE + 3`), the αs over colour and index;
+  `optics_trace.hpp` `Inside`'s band table, `Graded`, `graded_at`, `Bend`, `bend_of`, `bend_way`, `bend_on`,
+  `BEND_SAG`, `BENDS_MOST` (`src/optics_trace.cpp` `trace_group`); `src/optics_reference.cpp` the band table into
+  `Inside`; `shader/optics_pixel.glsl` `graded_at`, `Bend`, `bend_from`, `bend_way`, `BendOn`, `bend_on`,
+  `TRACE_BENDS`, `trace_one` and `trace_group` bent.
 - (Stage 455) A column drawn graded (GAME_SPEC §12.1 "A column drawn graded", T-SEP-9): `optics_scene.hpp`
   `BAND_STRIDE` (a band's set, bottom, top, middle, its two `alpha`s), `MAX_BANDS` 64; `src/optics_scene.cpp`
   `bands_of` (each band's profile: minmod's slope at each wavelength, its αs their fit); `shader/optics_pixel.glsl`
