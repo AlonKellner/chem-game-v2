@@ -1180,8 +1180,12 @@ Settled settled_made(const glass::Vessel &vessel, double turn, double solid_cm3,
 				pile.height = peak - flat;
 				pile.x = c.mid_x;
 				pile.y = c.mid_y;
-				pile.across = c.half;
-				pile.deep = c.deep();
+				// (Stage 473) a pile at its slope, its base no wider than its height over it: a small dose a small steep
+				// cone, as a spatula's lies, not one as wide as the floor; clipped by the walls (today's, once it reaches
+				// them)
+				const double free = slope > 0.0 ? pile.height / slope : 0.0;
+				pile.across = slope > 0.0 ? std::min(c.half, free) : c.half;
+				pile.deep = slope > 0.0 ? std::min(c.deep(), free) : c.deep();
 			}
 			return below(vessel, turn, flat) + pile.volume();
 		};

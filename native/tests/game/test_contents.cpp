@@ -141,15 +141,14 @@ TEST_CASE("H1, H2: what lies in a vessel adds up, at any turn: liquid, sediment,
 	CHECK(lab::contents::check_H2(wrong).rfind("H2", 0) == 0);
 }
 
-TEST_CASE("contents: a little powder on a flat floor is a low cone across the floor; more raises a flat section under a pile at repose (Stage 30)") {
+TEST_CASE("contents: a little powder on a flat floor is a cone at repose on the floor (Stage 473: no longer one across it); more raises a flat section under a pile at repose (Stage 30)") {
 	const Vessel &v = made("beaker", 250);
 	const Lying little = lab::contents::lying(v, 0.0, 0.0, 1.0, 0.0, 1);
 	REQUIRE(little.solid);
 	CHECK(little.solid_level - little.lowest < 0.02);
-	// (across the floor's flat: the glass rounds up to the wall beyond it)
-	CHECK(little.pile.across > 0.6 * v.radius_inside(v.floor + 0.3 * v.height));
+	// (Stage 473: at its repose, its base its height over its slope, within the floor's flat)
 	CHECK(little.pile.across < v.radius_inside(v.floor + 0.3 * v.height));
-	CHECK(little.pile.height < lab::contents::REPOSE * little.pile.across);
+	CHECK(little.pile.height == doctest::Approx(lab::contents::REPOSE * little.pile.across).epsilon(1e-6));
 	CHECK(little.pile.volume() == doctest::Approx(1.0 / lab::contents::PACKING).epsilon(0.02));
 	const Lying more = lab::contents::lying(v, 0.0, 0.0, 40.0, 0.0, 1);
 	CHECK(more.solid_level - more.lowest > 0.5);
@@ -176,6 +175,28 @@ TEST_CASE("contents: a sludge of no slope lies level, holding the bulk a pile at
 	const Lying turned = lab::contents::lying(v, 0.5, 30.0, 10.0, 0.0, 1, {}, 0.0);
 	CHECK(turned.pile.height == 0.0);
 	CHECK(lab::contents::below(v, 0.5, turned.solid_level) == doctest::Approx(10.0 / lab::contents::PACKING).epsilon(1e-6));
+}
+
+TEST_CASE("contents: a small dose is a small cone at its repose, its base its height over its slope; more reaches the walls and is today's flat section and pile (Stage 473)") {
+	// (a spatula's few grains lie as a steep little cone where they landed, not one as wide as the floor)
+	const Vessel &v = made("beaker", 250);
+	const double s = lab::contents::REPOSE, pi = 3.14159265358979323846;
+	double half = 0.0;
+	for (double solid : { 0.01, 0.1, 0.5 }) {
+		CAPTURE(solid);
+		const Lying l = lab::contents::lying(v, 0.0, 30.0, solid, 0.0, 1);
+		REQUIRE(l.solid);
+		REQUIRE(l.pile.height > 0.0);
+		const double bulk = solid / lab::contents::PACKING;
+		CHECK(l.pile.across == doctest::Approx(l.pile.height / s).epsilon(1e-6)); // (at its repose)
+		CHECK(l.pile.deep == doctest::Approx(l.pile.across).epsilon(1e-6)); // (round, upright)
+		CHECK(l.pile.height == doctest::Approx(std::cbrt(3.0 * bulk * s * s / pi)).epsilon(5e-3)); // (all of it in the cone, but the floor's thinnest slice)
+		CHECK(lab::contents::check_H1(v, l, 30.0, solid) == "");
+		half = l.pile.across;
+	}
+	const Lying wide = lab::contents::lying(v, 0.0, 30.0, 40.0, 0.0, 1);
+	CHECK(wide.pile.across > half); // (enough to reach the walls: its base the floor's, as before)
+	CHECK(wide.pile.height == doctest::Approx(s * std::min(wide.pile.across, wide.pile.deep)).epsilon(1e-3));
 }
 
 TEST_CASE("contents: the more a vessel is turned the less it holds below its lip, to nothing at its full tilt; the liquid stands over the lip when there is more (Stage 30)") {
