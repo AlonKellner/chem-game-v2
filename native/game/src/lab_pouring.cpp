@@ -205,7 +205,10 @@ auto Lab::Impl::whole_of(const Item &x) const -> Whole {
 	out.state = layered(x) ? whole(x) : world().snapshot_cell(x.cell);
 	out.kelvin = kelvin(x);
 	out.liquid_m3 = liquid_m3(out.state, out.kelvin);
-	out.density = out.liquid_m3 > 0.0 ? liquid_g(out.state) * 1e-3 / out.liquid_m3 : 0.0;
+	// (Stage 485) its liquid's density as the kernel reads it, what is dissolved in it with its volume (Stage 316's was
+	// the mass of both over its solvent's volume alone)
+	double rho = 0.0;
+	out.density = out.liquid_m3 > 0.0 && chem::liquid_density(table(), out.state, out.kelvin, rho) ? rho : 0.0;
 	return out;
 }
 
@@ -392,6 +395,8 @@ auto Lab::Impl::gel_share(const Set &x) const -> double {
 
 auto Lab::Impl::zones_of(const Set &x, const Whole &all) const -> Zones {
 	Zones z;
+	z.rising = x.rising;
+	z.beyond = x.beyond_m3;
 	z.solids = sinking_of(all, nullptr, x.rising);
 	z.bed_share = x.bed_share > 0.0 ? x.bed_share : gel_share(x);
 	if (!(all.liquid_m3 > 0.0) || !(z.solids > 0.0)) {
@@ -413,18 +418,126 @@ auto Lab::Impl::zones_of(const Set &x, const Whole &all) const -> Zones {
 auto Lab::Impl::held_by_height(const Zones &z, int samples) -> std::vector<float> {
 	// (Stage 316, GAME_SPEC §6 A settling suspension) none in the bed, the cloud's share between the fronts, none over the
 	// cloud: each sample its height's mean, so that a front moving by a hair moves a sample by a hair
+	// (Stage 485) from its floor up, through the bulk past its band too: a sinking set's cloud over its band, a rising
+	// set's under it
 	std::vector<float> out;
-	if (!(z.held > 0.0) || !(z.bulk > 0.0) || samples < 1 || (z.bed <= 0.0 && z.top >= z.bulk)) {
+	if (!(z.held > 0.0) || !(z.bulk > 0.0) || samples < 1 || (z.beyond <= 0.0 && z.bed <= 0.0 && z.top >= z.bulk)) {
 		return out;
 	}
 	out.resize(static_cast<size_t>(samples));
-	const double over_mean = z.bulk / std::max(z.top - z.bed, 1e-12 * z.bulk);
+	const double total = z.beyond + z.bulk;
+	const double over_mean = total / std::max(z.top - z.bed, 1e-12 * total);
+	const double lo = z.rising ? z.bulk - z.top : z.beyond + z.bed, hi = z.rising ? z.bulk - z.bed : z.beyond + z.top;
 	for (int k = 0; k < samples; ++k) {
-		const double from = z.bulk * k / samples, to = z.bulk * (k + 1) / samples;
-		const double in = std::max(std::min(to, z.top) - std::max(from, z.bed), 0.0);
+		const double from = total * k / samples, to = total * (k + 1) / samples;
+		const double in = std::max(std::min(to, hi) - std::max(from, lo), 0.0);
 		out[static_cast<size_t>(k)] = static_cast<float>(in / (to - from) * over_mean);
 	}
 	return out;
+}
+
+auto Lab::Impl::band_of(const Item &x, const Whole &all, bool rising) const -> Band {
+	// (Stage 485, GAME_SPEC §6 Floating and banding) where the kernel holds each of its solids (Stage 71's moves: in the
+	// layer whose liquid is lighter and the one under it denser), which of them are this set's by that layer's liquid,
+	// and the bulk past their band
+	Band b;
+	b.region = all;
+	const std::vector<std::vector<CellId>> chains = layered(x) ? chains_of(x) : std::vector<std::vector<CellId>>{};
+	if (chains.size() != 1) { // (one cell, or split side by side: its whole)
+		b.any = sinking_of(all, nullptr, rising) > 0.0;
+		return b;
+	}
+	std::vector<CellId> cells{ x.cell };
+	cells.insert(cells.end(), chains[0].begin(), chains[0].end());
+	const size_t n = cells.size();
+	std::vector<double> bulk(n, 0.0), rho(n, 0.0); // (each layer's liquid's density as the kernel reads it; 0: none)
+	for (size_t k = 0; k < n; ++k) {
+		const CellState &state = world().snapshot_cell(cells[k]);
+		const double kel = kelvin(cells[k]);
+		bulk[k] = liquid_m3(state, kel) + solid_m3(state);
+		double d = 0.0;
+		rho[k] = liquid_m3(state, kel) > 0.0 && chem::liquid_density(table(), state, kel, d) ? d : 0.0;
+	}
+	// each of its solids: its band past the layers it still crosses (a sinking one's the first liquid under it denser
+	// than it, a rising one's the first over it lighter), the bulk past that band
+	double every = 0.0, past = 0.0;
+	size_t far = rising ? n - 1 : 0;
+	for (size_t k = 0; k < n; ++k) {
+		if (!(rho[k] > 0.0)) {
+			continue; // (what lies in no liquid falls into the liquid under it)
+		}
+		const CellState &state = world().snapshot_cell(cells[k]);
+		for (size_t s = 0; s < state.amount.size(); ++s) {
+			const SpeciesId id{ static_cast<int32_t>(s) };
+			const SpeciesDef &def = table().species(id);
+			if (state.amount[s] <= 0 || def.wall || def.phase != Phase::Solid || !(def.molar_volume > 0.0) || lump(state, s)) {
+				continue;
+			}
+			const double own = static_cast<double>(table().molar_mass_ug(id)) * 1e-9 / def.molar_volume;
+			if (!(buoyant(own, rho[k], rising) > 0.0)) {
+				continue;
+			}
+			const double m3 = static_cast<double>(state.amount[s]) * MOL_PER_QUANTUM * def.molar_volume;
+			size_t band = k; // (the last layer it crosses)
+			double beyond = 0.0;
+			if (rising) {
+				for (size_t j = k; j-- > 0;) {
+					if (rho[j] > 0.0 && rho[j] < own) {
+						for (size_t i = 0; i <= j; ++i) {
+							beyond += bulk[i];
+						}
+						break;
+					}
+					band = j;
+				}
+			} else {
+				for (size_t j = k + 1; j < n; ++j) {
+					if (rho[j] > own) {
+						for (size_t i = j; i < n; ++i) {
+							beyond += bulk[i];
+						}
+						break;
+					}
+					band = j;
+				}
+			}
+			every += m3;
+			past += m3 * beyond;
+			far = rising ? std::min(far, band) : std::max(far, band);
+		}
+	}
+	if (!(every > 0.0)) {
+		return b;
+	}
+	b.any = true;
+	b.beyond_m3 = past / every;
+	if (rising ? far == 0 || (far == 1 && !(bulk[0] > 0.0)) : far == n - 1) {
+		return b; // (its band reaches its whole: its surface's layer, or its floor's)
+	}
+	// the layers on its side of its band, as one
+	CellState region = world().snapshot_cell(cells[rising ? far : 0]);
+	for (size_t k = rising ? far + 1 : 1; k < (rising ? n : far + 1); ++k) {
+		const CellState &l = world().snapshot_cell(cells[k]);
+		for (size_t s = 0; s < region.amount.size(); ++s) {
+			region.amount[s] += l.amount[s];
+			region.particles[s] += l.particles[s];
+		}
+		region.energy += l.energy;
+	}
+	b.region.state = std::move(region);
+	b.region.liquid_m3 = liquid_m3(b.region.state, b.region.kelvin);
+	double region_rho = 0.0;
+	b.region.density = b.region.liquid_m3 > 0.0 && chem::liquid_density(table(), b.region.state, b.region.kelvin, region_rho) ? region_rho : 0.0;
+	return b;
+}
+
+auto Lab::Impl::zoned(const Item &x, const Whole &all, bool rising, Set &s, Whole &region) const -> Zones {
+	s = set_of(x, rising);
+	const Band b = band_of(x, all, rising);
+	region = b.region;
+	s.beyond_m3 = b.beyond_m3;
+	solids_are(s, region);
+	return zones_of(s, region);
 }
 
 auto Lab::Impl::settle(Item &x, double gives, double keeps) -> void {
@@ -432,13 +545,17 @@ auto Lab::Impl::settle(Item &x, double gives, double keeps) -> void {
 	// rising ones' alike, mirrored. What is held up of both, of all its solids, is `suspended`
 	const Whole all = whole_of(x);
 	const double every = solid_m3(all.state);
+	const Band down = band_of(x, all, false);
 	Set sinking = set_of(x, false);
-	const double held = settle_set(x, sinking, all, gives, keeps);
+	sinking.beyond_m3 = down.beyond_m3;
+	const double held = settle_set(x, sinking, down.region, gives, keeps);
 	put_set(x, sinking);
 	double rising_held = 0.0;
-	if (sinking_of(all, nullptr, true) > 0.0) {
+	const Band up = band_of(x, all, true);
+	if (up.any) {
 		Set rising = set_of(x, true);
-		rising_held = settle_set(x, rising, all, gives, keeps);
+		rising.beyond_m3 = up.beyond_m3;
+		rising_held = settle_set(x, rising, up.region, gives, keeps);
 		put_set(x, rising);
 	} else {
 		x.rise = Item::Rise{}; // (none rises: as a bench sets them out, all of what comes to rise lies in its cream)
@@ -485,8 +602,11 @@ auto Lab::Impl::settle_set(Item &x, Set &s, const Whole &all, double gives, doub
 	const auto height_m = [&](double m3) {
 		return shape != nullptr ? shape->level(m3 * 1e6) * 1e-2 : (column_area > 0.0 ? m3 / column_area : 0.0);
 	};
-	const double surface_m = fielded ? height_m(z.bulk) : 0.0;
-	const auto depth_m = [&](double m3) { return s.rising ? surface_m - height_m(std::max(z.bulk - m3, 0.0)) : surface_m - height_m(m3); };
+	// (Stage 485) a front `m3` from its set's start, from its floor: a sinking set's start its band over the bulk past
+	// it, a rising set's region reaching its floor from its band down
+	const auto from_floor = [&](double m3) { return s.rising ? std::max(z.bulk - m3, 0.0) : z.beyond + m3; };
+	const double surface_m = fielded ? height_m(z.beyond + z.bulk) : 0.0;
+	const auto depth_m = [&](double m3) { return surface_m - height_m(from_floor(m3)); };
 	const auto field_at = [&](double m3) { return field.surface + field.gradient * std::max(depth_m(m3), 0.0); };
 	if (fielded) {
 		sus.field = field_at(s.lying_m3 > 0.0 && z.bed_share > 0.0 ? std::min(s.lying_m3, z.solids) / z.bed_share : 0.0); // (its bed's top's)
@@ -525,8 +645,7 @@ auto Lab::Impl::settle_set(Item &x, Set &s, const Whole &all, double gives, doub
 	// tip): a front moves up or down by what crosses it over that area
 	const chem::CellMeta &column = world().meta(x.cell);
 	const auto area_at = [&](double m3) {
-		const double from_floor = s.rising ? std::max(z.bulk - m3, 0.0) : std::max(m3, 0.0);
-		const double a = column.column_area > 0.0 ? chem::column_area(column, chem::column_height(column, from_floor)) : 0.0;
+		const double a = column.column_area > 0.0 ? chem::column_area(column, chem::column_height(column, std::max(from_floor(m3), 0.0))) : 0.0;
 		return a > 0.0 ? a : area;
 	};
 	// what the turning holds up (K3; a stream landing in it too): what lifting them takes, their weight in the liquid times
@@ -636,13 +755,13 @@ auto Lab::Impl::carried(const Item &x, double slice_m3) const -> double {
 	if (!rises) {
 		return std::min(sinking * all.liquid_m3 / every, 1.0);
 	}
-	Set up = set_of(x, true);
-	solids_are(up, all);
-	const Zones r = zones_of(up, all);
+	Set up;
+	Whole region;
+	const Zones r = zoned(x, all, true, up, region);
 	double rising = 0.0;
 	if (r.solids > 0.0) {
-		const double depth = slice_m3 > 0.0 ? std::min(slice_m3, r.bulk) : 1e-9 * r.bulk; // (from its surface down)
-		const auto over = [&](double from, double to) { return std::max(std::min(to, depth) - std::max(from, 0.0), 0.0); };
+		const double depth = slice_m3 > 0.0 ? std::min(slice_m3, r.beyond + r.bulk) : 1e-9 * r.bulk; // (from its surface down)
+		const auto over = [&](double from, double to) { return std::max(std::min(r.beyond + to, depth) - std::max(r.beyond + from, 0.0), 0.0); };
 		const double solids = over(0.0, r.bed) * r.bed_share + over(r.bed, r.top) * r.share;
 		rising = depth > solids ? solids / (depth - solids) : 1e300;
 	}

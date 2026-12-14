@@ -179,3 +179,41 @@ TEST_CASE("float: a fine plastic powder stirred into water rises once the stirre
 	CHECK(item(*s, "beaker").rise_by_height.empty());
 	CHECK(item(*s, "beaker").cream_ml == 0.0);
 }
+
+namespace {
+
+// a 250 mL beaker of 100 g of water over 100 g of a 20 % sodium chloride solution (1.148 g/cm3), the water's layer
+// with `top` more and the solution's with `bottom` more
+std::string layered_bench(const std::string &top, const std::string &bottom) {
+	return R"({"format": "chem-bench/2", "grid": [28, 15], "room": {"celsius": 20, "air_mol": 1000}, "items": [
+		{"id": "beaker", "kind": "vessel", "glassware": "beaker", "volume_ml": 250, "wall": "glass", "wall_g": 80, "at": [10, 7],
+		"layers": [{"water": {"g": 100})" + top + R"(}, {"water": {"g": 80}, "sodium_chloride_aq": {"mol": 0.34222})" + bottom + "}]}]}";
+}
+
+} // namespace
+
+TEST_CASE("float: in water over a salt solution a powder rests at its band: polystyrene's bed on the interface, PET's on the floor, polypropylene's cream under the surface (Stage 485)") {
+	const auto steps = [](lab::Lab &l) { wait(l, 1); };
+	// the salt solution's own bulk: 100 g at 1.148 g/cm3, some 87 mL
+	auto ps = open(layered_bench(R"(, "polystyrene": {"g": 1, "particles": 2000000})", ""));
+	steps(*ps);
+	const lab::ItemView a = item(*ps, "beaker");
+	// (the solution's share of the liquid: 87 mL of 188; the interface a little blurred by then, polystyrene resting where
+	// the liquid is as dense as it)
+	MESSAGE("polystyrene: its bed's foot at " << a.bed_base << " of its bulk, held up " << a.suspended);
+	CHECK(a.bed_base > 0.40);
+	CHECK(a.bed_base < 0.48);
+	CHECK(a.suspended == 0.0);
+	CHECK(a.cream_ml == 0.0);
+	auto pet = open(layered_bench(R"(, "pet": {"g": 1, "particles": 2000000})", ""));
+	steps(*pet);
+	const lab::ItemView b = item(*pet, "beaker");
+	MESSAGE("PET: its bed's foot at " << b.bed_base);
+	CHECK(b.bed_base == 0.0);
+	auto pp = open(layered_bench("", R"(, "polypropylene": {"g": 1, "particles": 2000000})"));
+	steps(*pp);
+	const lab::ItemView c = item(*pp, "beaker");
+	MESSAGE("polypropylene: its cream " << c.cream_ml << " mL, its top at " << c.cream_top << " of its bulk");
+	CHECK(c.cream_ml > 1.0);
+	CHECK(c.cream_top == doctest::Approx(1.0));
+}

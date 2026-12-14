@@ -190,6 +190,10 @@ struct ItemView {
 	// under its surface as it stands, mL (0: none), and the share of that bulk they fill
 	std::vector<float> rise_by_height;
 	double cream_ml = 0.0, cream_share = 0.5;
+	// and where each set rests, its band, a share of its condensed bulk from its floor: its rising solids' cream's top
+	// (1: its surface, or the interface over the layer it floats in; 0: none) and its sinking solids' bed's foot (0: its
+	// floor, or the interface under the layer it sinks to)
+	double cream_top = 0.0, bed_base = 0.0;
 	// (Stage 468, GAME_SPEC §6 Its field) its column's field: at its liquid's surface, m/s^2, and its rise a metre deeper,
 	// 1/s^2 (a centrifuge's on a tube it holds; else g and none)
 	double field = chem::STANDARD_GRAVITY, field_gradient = 0.0;

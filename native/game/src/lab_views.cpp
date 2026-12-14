@@ -470,13 +470,20 @@ auto Lab::Impl::item_view(const Item &item, bool shaped, bool bubbling, bool lit
 		// (Stage 485, GAME_SPEC §6 Floating and banding) its rising solids' zones, from its surface down: read from its
 		// floor up (as a bench sets them out, before its first step: all in its cream)
 		const Whole all = whole_of(item);
-		Set rising = set_of(item, true);
-		solids_are(rising, all);
-		const Zones z = zones_of(rising, all);
+		Set rising;
+		Whole region;
+		const Zones z = zoned(item, all, true, rising, region);
 		v.rise_by_height = held_by_height(z, ItemView::HELD_SAMPLES);
-		std::reverse(v.rise_by_height.begin(), v.rise_by_height.end());
-		v.cream_ml = z.bed * 1e6;
+		v.cream_ml = z.solids > 0.0 ? z.bed * 1e6 : 0.0;
 		v.cream_share = z.bed_share;
+		v.cream_top = z.solids > 0.0 && z.beyond + z.bulk > 0.0 ? z.bulk / (z.beyond + z.bulk) : 0.0;
+	}
+	if (item.cell.index >= 0 && item.kind == Kind::Vessel && layered(item)) {
+		// (Stage 485) its sinking solids' band: the share of its bulk under it
+		const Whole all = whole_of(item);
+		const Band b = band_of(item, all, false);
+		const double bulk = b.region.liquid_m3 + sinking_of(b.region);
+		v.bed_base = b.any && b.beyond_m3 + bulk > 0.0 ? b.beyond_m3 / (b.beyond_m3 + bulk) : 0.0;
 	}
 	if (item.cell.index >= 0 && item.kind == Kind::Vessel) { // (Stage 468)
 		v.field = world().meta(item.cell).field;

@@ -1694,7 +1694,19 @@ struct Lab::Impl {
 		bool rising = false;
 		double lying_m3 = -1.0, cloud_m3 = 0.0, bed_share = 0.0, floc_m = 0.0;
 		double grain_m = 0.0, grain_excess = 0.0, fine_share = 0.0, coarse_fall = 0.0;
+		double beyond_m3 = 0.0; // (its band: the bulk past it, under a sinking set's, over a rising set's; derived)
 	};
+	// (Stage 485, GAME_SPEC §6 Floating and banding) where a set rests: its solids (those of many grains each heavier,
+	// rising: lighter, than the liquid of the layer the kernel holds it in), the bulk past their band (their mean, by
+	// volume, where they band at several interfaces: under a sinking set, over a rising one), and the whole of the
+	// layers on their side of it, from their band to its surface (sinking) or its floor (rising). Not layered: its whole,
+	// and nothing past
+	struct Band {
+		Whole region;
+		double beyond_m3 = 0.0;
+		bool any = false;
+	};
+	Band band_of(const Item &x, const Whole &all, bool rising) const;
 	Set set_of(const Item &x, bool rising) const;
 	void put_set(Item &x, const Set &s) const;
 	flocs::Suspension suspension(const Set &s, double gives_w, double cloud, const Whole &all) const;
@@ -1716,9 +1728,14 @@ struct Lab::Impl {
 	// it) and its bed's
 	struct Zones {
 		double solids = 0.0, held = 0.0, bulk = 0.0, bed = 0.0, top = 0.0, share = 0.0, bed_share = 0.0;
+		// (Stage 485) a rising set's (its heights from its band down), and the bulk past its band (Set::beyond_m3)
+		bool rising = false;
+		double beyond = 0.0;
 	};
 	Zones zones_of(const Set &s, const Whole &all) const;
 	Zones zones_of(const Item &x, const Whole &all) const { return zones_of(set_of(x, false), all); }
+	// a set's zones where it rests: its state, its band, what its solids are
+	Zones zoned(const Item &x, const Whole &all, bool rising, Set &s, Whole &region) const;
 	// (Stage 474, GAME_SPEC §13 `fill` at a height) a draw of `m3` (what it holds once drawn, at `x`'s temperature: its
 	// liquid with what is dissolved, and its solids) from a slab of `x`'s contents about a tip `at_m` over its inside
 	// floor: from each cell it crosses, its liquid by its profile there, its sinking solids by its zones (lab_draw.cpp)
