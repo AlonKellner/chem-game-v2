@@ -110,7 +110,10 @@ solution, then recover pure water and grow copper sulfate crystals.
     rate asked, each one's driver is measured, as the step began against as it ends: it may change by 2 % of
     itself, counted by how much of the cell the step's extent was (in full where it moved 2 % of a species of the
     reaction or more: a reaction near its balance has a driver that is a small difference, changing by all of
-    itself, and an extent of nothing), and its nuclei a second alike, by how many the step's were of the particles
+    itself, and an extent of nothing; Stage 479, `docs/TDD_479_SOLID_BY_ITS_CELL.md`: a solid of the reaction by a
+    hundredth of its cell at least, as a liquid's trace is, but the grains a surface law grows on or wears away: alum's
+    trihydrate, made from nothing as the crucible warmed, grew by the driver's own share a step and held it there),
+    and its nuclei a second alike, by how many the step's were of the particles
     there. What is condensed in such a cell is then read by no rate: it may change by a tenth, not a fiftieth
     (its heat, its volumes and its mouth still read it), and the gases its measured reactions make or take are
     read by those drivers, so they keep the fraction or the whole as a vessel's other gases do. A cell where a
