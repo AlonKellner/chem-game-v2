@@ -9,7 +9,7 @@ form as well, right?" (Einstein's tea leaves); at Stage 457's sign-off, "proceed
 | Phase | What | State |
 |---|---|---|
 | 0 | What a sediment is today, what makes a cone or a level, the scope (the user's choice: shapes first) | done |
-| 1 | The shape (`contents`): a pile its own size at its slope where it arrived (its apex off the axis, its base no wider than its height over its slope, clipped by the walls), on a level; held to its volume | |
+| 1 | The shape (`contents`): a pile its own size at its slope where it arrived (its apex off the axis, its base no wider than its height over its slope, clipped by the walls), on a level; held to its volume | done (contents tests on the runners) |
 | 2 | The lab: a sediment's strata (`Item::strata`, saved): each deposit's bulk, footprint (a point across the floor, or rain) and slope; arrivals (a spatula's tip, a stream's landing, a cloud's rain); like neighbours merged | |
 | 3 | The stack's surface: a level and one pile over it (rain drapes a pile with a slope and buries one without); the lab's levels and pours read it | |
 | 4 | Tea leaves: as a swirl slows, what lies with a slope is swept to the middle, a mound at its repose; a sludge stays level | |
@@ -69,6 +69,18 @@ its slope s (tan θ) holds V = π h³ / (3 s²) standing free: h = (3 V s² / π
 dose is a small steep cone where it landed; as it grows its base meets the walls and is clipped by them, and past that
 it is today's flat section and pile. Its apex is where its grains arrived, across the floor (u, −1 to 1 of the
 floor's half width), held in from the walls by what its base needs.
+
+As built (phase 1): `contents::lying`'s pile has a base of min(the cut's, its height over its slope) and an `apex`
+(−1 to 1 of the room its base leaves between the walls, along the level's line). The upright picture already drew a
+heap its own size (`optics_scene.cpp`: r = ∛(3V / (π s)), a cone until it reaches the wall); the lab's levels and the
+traced pass (`lie[23..27]`, the pile's middle among them) read `lying`, whose pile was the floor's: they now agree.
+Stage 30's test of "a low cone across the floor" now holds the cone at repose.
+
+**Where arrivals come from in the lab** (read for phase 2). Since Stage 316 what a vessel gains in a liquid is born
+held up and settles out of its cloud (Kynch's zones, `settle`), a precipitate's and a tipped powder's alike; what a
+bench lays out lies at once (`lying_m3` −1). So a footprint is kept with what is held up until it lies: a gesture's
+landing (a spatula's tip, a stream of a powder) a point where its grains are coarse (they fall as a clump, faster than
+they spread), rain where they are fine and cohesive (they cloud, as a precipitate born through the liquid does).
 
 **Strata** (`Item::strata`): each deposit its solids' bulk (m³), its footprint (a point at u, or rain over the floor)
 and its slope (its solids' repose, a powder's; a sludge's none). An arrival adds to the top stratum where its
