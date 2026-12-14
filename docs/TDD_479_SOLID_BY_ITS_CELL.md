@@ -88,4 +88,4 @@ sessions`: 839 readings moved, the most by 0.0424 of its resolution). No time in
 | P2 | A solid's measure, a trace of its cell, but a surface law's grains | done |
 | P3 | The test; converge; the goldens | done |
 | P4 | Records: alum, hydrate, demo, carbonate (within); alum's pace; demo's session (within) | done |
-| P5 | The user's look and sign-off | waiting |
+| P5 | The user's look and sign-off (2026-12-14) | done |
