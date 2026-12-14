@@ -536,6 +536,9 @@ private:
 	Refusal transform(CellId cell, const Reaction &reaction, int64_t extent);
 	// (Stage 178) `again`: once more after the step's heat, for the reactions that found nothing to do before it
 	void react(bool again = false);
+	// (Stage 463) what a rated reaction that used up a species asked beyond it, taken through a fast equilibrium of
+	// the cell that makes that species: the extent of the rated reaction it took
+	int64_t buffered_take(CellId cell, const Reaction &reaction, bool forward, int64_t wanted);
 	void react_first(); // (Stage 266: the step's parts' table, STEP_PARTS)
 	void react_again();
 	// (Stage 110, GAME_SPEC §9 "Cells and circuits"; src/circuit.cpp) each circuit's current over the step: solved at the

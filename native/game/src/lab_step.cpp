@@ -338,7 +338,7 @@ auto Lab::Impl::guided_step(int64_t longest, std::string &why, int64_t &h) -> bo
 				std::fprintf(stderr, "held %s in %s %s: %lld of %lld\n", std::string(sim->rated()[static_cast<size_t>(x.reaction)].id()).c_str(), world().cell_name(CellId{ x.cell }).c_str(),
 						x.used_up ? "used_up" : "reach", static_cast<long long>(x.took), static_cast<long long>(x.asked));
 			}
-			std::fprintf(stderr, "t %.4f h %.4f share %.3f cell %d (%s) species %s -> %.4f\n", seconds_of_ticks(world().ticks()), seconds_of_ticks(h), c.share, c.cell,
+			std::fprintf(stderr, "t %.4f h %.4f share %.3f cell %d (%s) species %s -> %.4f\n",seconds_of_ticks(world().ticks()), seconds_of_ticks(h), c.share, c.cell,
 					c.cell >= 0 ? world().cell_name(CellId{ c.cell }).c_str() : "", c.species >= 0 ? std::string(table().species(SpeciesId{ c.species }).id).c_str() : c.species == -1 ? "T" : c.species == -3 ? "pinned" : "hidden", seconds_of_ticks(guide));
 		}
 	}
