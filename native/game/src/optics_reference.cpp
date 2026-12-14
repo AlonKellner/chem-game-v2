@@ -2488,12 +2488,18 @@ std::string check_O37(const OpticsFrames &whole, const OpticsFrames &apart, cons
 			// (Stage 345) its noise, the square of the eye's distance between two estimates near each other (history_take):
 			// the estimates' rounding divided by that distance, held to it (a print's thin strokes: 1.1e-12 of 1.5)
 			same = same && std::abs(a0[0] - a1[0]) <= 1.0e-10 * std::max({ 1.0, std::abs(a0[0]), std::abs(a1[0]) });
+			// (Stage 473) its colour shown: its history and proximity (held above) and its bubbles at the display's phase, whose
+			// lattice turns a tap's rounding at a bubble's edge into more (a flask fizzing over malachite: 1.7e-13 of its
+			// history, 8e-9 of its colour): held to a millionth, far under what a screen shows
 			for (int k = 0; k < 3; ++k) {
-				same = same && near(c0[k], c1[k]);
+				same = same && std::abs(c0[k] - c1[k]) <= 1.0e-6 * std::max({ 1.0, std::abs(c0[k]), std::abs(c1[k]) });
 			}
 			if (!same) {
-				char buffer[200];
-				std::snprintf(buffer, sizeof buffer, "O37: pixel (%d, %d) with its parts read apart is not as it is read with them in place", x, y);
+				// (Stage 473) and what of it differs: its history, points, ages and colour, in place and apart
+				char buffer[1200];
+				std::snprintf(buffer, sizeof buffer,
+						"O37: pixel (%d, %d) with its parts read apart is not as it is read with them in place (h %.17g %.17g %.17g %.17g / %.17g %.17g %.17g %.17g; p %.17g %.17g / %.17g %.17g; a %.17g %.17g / %.17g %.17g; c %.17g %.17g %.17g / %.17g %.17g %.17g)",
+						x, y, h0[0], h0[1], h0[2], h0[3], h1[0], h1[1], h1[2], h1[3], p0[0], p0[1], p1[0], p1[1], a0[0], a0[1], a1[0], a1[1], c0[0], c0[1], c0[2], c1[0], c1[1], c1[2]);
 				return buffer;
 			}
 		}

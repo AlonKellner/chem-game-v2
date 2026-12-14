@@ -176,6 +176,18 @@ Record<Item::Aloft::Part> make_aloft_part_record() {
 	return unread<T>("what liquid in the air is made of", { text<T>("species", &T::species, "species").always().req(), num<T>("mol", &T::mol, "mol").always().req() });
 }
 
+// (Stage 473, GAME_SPEC §11 A sediment as strata) a deposit of what lies: its solids' volume, where it arrived (a point
+// across the floor, or rain), how steep it stands
+Record<Item::Stratum> make_stratum_record() {
+	using T = Item::Stratum;
+	std::vector<Field<T>> f;
+	f.push_back(num<T>("m3", &T::m3, "m3").always().req());
+	f.push_back(num<T>("u", &T::u, "u").always().req());
+	f.push_back(num<T>("slope", &T::slope, "slope").always().req());
+	f.push_back(truth<T>("rain", &T::rain, "rain").always().req());
+	return Record<T>("a deposit of what lies", std::move(f));
+}
+
 // (Stage 265, GAME_SPEC §11 The floor and its puddles) a puddle: its cell, its heat's edge to the room, its gas's to
 // the room's air (Stage 350: made at its first evaporation), its centre along the bench (cm) and whether it holds anything
 Record<Lab::Impl::Puddle> make_puddle_record() {
@@ -319,6 +331,10 @@ Record<Item> make_item_record() {
 	f.push_back(num<Item>("bed_share", ITEM(bed_share)).when([](const Item &x) { return x.bed_share > 0.0; }).since(316));
 	f.push_back(num<Item>("floc_m", ITEM(floc_m)).when([](const Item &x) { return x.floc_m > 0.0; }).since(316));
 	f.push_back(num<Item>("jet_j", ITEM(jet_j)).when([](const Item &x) { return x.jet_j > 0.0; }).since(316));
+	// (Stage 473) its sediment's strata, and what of its held-up solids arrived at a point: its shape, what the eye sees
+	// (no step and no reading reads them, so the digest does not)
+	f.push_back(list<Item>("strata", ITEM(strata), stratum_record).when([](const Item &x) { return !x.strata.empty(); }).since(473).not_digested());
+	f.push_back(tuple<Item>("point", { num<Item>("m3", ITEM(point_m3)), num<Item>("u", ITEM(point_u)) }).when([](const Item &x) { return x.point_m3 > 0.0; }).since(473).not_digested());
 
 	// each instrument's own settings: a balance (Stage 50), an electrode (Stage 110), a resistor (Stage 140), a
 	// supply (Stage 151), a spectrophotometer (Stage 55) and its holder (Stage 56)
@@ -1505,6 +1521,10 @@ void migrate_save(json &saved, const TableIds &ids) {
 
 const Record<Item::Aloft> &aloft_record() {
 	static const Record<Item::Aloft> record = make_aloft_record();
+	return record;
+}
+const Record<Item::Stratum> &stratum_record() {
+	static const Record<Item::Stratum> record = make_stratum_record();
 	return record;
 }
 const Record<Item::Aloft::Part> &aloft_part_record() {

@@ -1042,7 +1042,8 @@ Layer layer_at(int i, vec2 p, float across, float up) {
 	// a sample half under the surface is half as deep in it: T^coverage
 	float below = clamp((p.y - form.z) / up + 0.5, 0.0, 1.0);
 	float wet = form.x < 0.5 ? max(below - under, 0.0) * side : below * cover;
-	float heap = form.x > 1.5 ? 0.0 : form.w * max(1.0 - abs(from_axis) / max(more.z, 0.001), 0.0);
+	// (Stage 473) a level under its heap (more.w: 0, none): the heap over it, its foot more.z from the axis
+	float heap = form.x > 1.5 ? 0.0 : more.w + (form.w - more.w) * max(1.0 - abs(from_axis) / max(more.z, 0.001), 0.0);
 	l.depth_cm = cm * wet;
 	// (Stage 382) the gas over its contents: in it, over its surface and its floor, under its rim (upside down, pouring:
 	// none)

@@ -1,5 +1,16 @@
 # GAME_SPEC version history
 
+## 0.489.2 (2026-12-14, Stage 473; a sediment as strata: a pile its own size where it arrived)
+
+- `docs/TDD_473_SEDIMENT_STRATA.md` (GAME_SPEC §11 "A sediment as strata", §20; T-LIQ-20; the user's scope: shapes
+  first, one colour). **A change of the picture**: no reading, digest or record moves.
+  - **A pile its own size**: at its slope its base is no wider than its height over it (a spatula's dose a small cone
+    at its repose, not a low one across the floor), clipped by the walls once it reaches them; its apex where its
+    grains arrived.
+  - **Strata**: a vessel keeps what lies as the deposits it arrived in (saved, not digested): a tip a point where its
+    grains are coarse or the vessel dry, a cloud's rain over the floor, growth in place; losses from the top down.
+    Drawn as a level and one pile: rain at a slope drapes a pile, a sludge's buries it.
+
 ## 0.489.1 (2026-12-14, Stage 465; the zoom's cost measured, and the picture drawn with five limits on a ray)
 
 - `docs/TDD_465_ZOOM_MEASURED.md` (T-REN-ZOOM-1; GAME_SPEC §12.3 "The limits the picture is drawn with", §20; R-GPU-5;
