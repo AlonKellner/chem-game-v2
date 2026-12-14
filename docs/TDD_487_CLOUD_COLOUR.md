@@ -39,6 +39,13 @@ greyish blue, the heap's black in it. The user's choice (2026-12-14): this stage
   the sediment, else 1; straight, 3 where its layer is solid, else 1.
 - **A cloud of the whole's mix** (strata built of what rained, the common case) is keyed 0: its rows, its table and its
   signature are what they were.
+- **Copper hydroxide made over copper oxide lying** (`test_strata_lab.cpp`), a second after: 61 % of the solids held up,
+  all of it hydroxide (the oxide one stratum, a point). Its solids' row 450 nm over 650 nm 3.81 against 3.35 for the
+  whole; the truth in the cloud over the heap (0.073, 0.516, 0.715) linear RGB, against (0.068, 0.287, 0.384) coloured
+  by the mix.
+- **Against 476** (`make pass-ab BASE=40c580054 WHOLE=1`, 228 marks of 13 plays, double and single): the same bits but
+  the bench's infrared mark in single precision (9 pixels, none visible, the worst 1.26), the mark TDD 476 found
+  varying run to run. The work 1.003 of 476's (tubes 1.008: `layer_at`'s read of the cloud's key where it has haze).
 
 ## Open
 
