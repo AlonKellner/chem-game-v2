@@ -15,7 +15,7 @@ drain and what 473/476 lacked are kept here. The parallel build is on the branch
 | 0 | What 473/476 hold and lack; the user's choices (graded by fall speed; one cell, strata follow) | done |
 | 1 | The kernel: a drain's solids each by itself, up to what it is given (`Edge::solids_from`) | done |
 | 2 | The lab: a hand's pour gives its drain the top stratum's quanta; arrivals graded by flux; the least neighbours joined | done |
-| 3 | Records, the look | in progress |
+| 3 | Records (the commit gate's sessions and goldens as they were), the look | done: signed off by the user, 2026-12-14 |
 
 ## Phase 0: what 473/476 hold and lack
 
@@ -69,7 +69,9 @@ given more than there is, at most what is there; none given, the mix as before).
 
 ## Records
 
-(Phase 3.)
+The commit gate's sessions and goldens are unchanged: no session pours a sediment of more than one solid by hand.
+The experiments' golden records and times were sent to the runners (verify-check, times-check); GitHub's API limit
+held their outcome at the sign-off, and the train's gate holds them.
 
 ## Open
 
