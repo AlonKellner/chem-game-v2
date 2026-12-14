@@ -1,5 +1,14 @@
 # GAME_SPEC version history
 
+## 0.475.1 (2026-12-14, Stage 471; the pinned note at the least step)
+
+- `docs/TDD_471_PINNED_AT_THE_LEAST.md` (R-CORE-1, pace). The guide's pinned note (Stage 178: a cell the heat solve
+  foretells may be warmed by 0.025 of its driving difference a step) grows with the step; where it would pass 1 even
+  at the lab's least step (1/240 s), no step is there to take, and it holds none. bell_jar's jar, its gas 0.23 J/K
+  over the boiling beaker, the steam condensing on its wall at 31 W, held the guide at its least for fifteen seconds:
+  its 100x pace 3,721 steps → 2,085, its readings within a resolution of themselves. The demo's condenser, which the
+  note was calibrated on, meets it at longer steps and holds as it did.
+
 ## 0.475.0 (2026-12-14, Stage 475; solids poured by hand as liquids are: the bar counts them as they stand, the liquids first and then the bed, the stream a liquid's)
 
 - `docs/TDD_475_SOLID_POURS.md` (GAME_SPEC §13 To a mark, A hand's pace, decanting; §12.3 a powder's stream; §20

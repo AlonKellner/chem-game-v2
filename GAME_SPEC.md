@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.475.0 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.475.1 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -131,7 +131,9 @@ solution, then recover pure water and grow copper sulfate crystals.
     that share did not foretell: that is what is counted, the share's part of the step's conducted heat taken
     off; and a cell so foretold may be warmed, in the solve's own account, by 0.025 of the difference driving it
     a step (its links' conductance times the step over its capacity): past it the solve's bound would cut the
-    heat a boil takes). The next step is the last's, scaled to bring the largest of these to
+    heat a boil takes; Stage 471, `docs/TDD_471_PINNED_AT_THE_LEAST.md`: that limit grows with the step, and where it
+    would be passed even at the least step, no step is there to take and it holds none: a bell jar's few millimoles
+    of gas over a boiling beaker, the steam condensing on its wall). The next step is the last's, scaled to bring the largest of these to
     0.8 of its limit: twice at most, a quarter at least; a step cut short grows it no more; 1/240 s the least, a day the
     most. Back to 1/60 s after a step in which a signal part's output changed (what reads it does so a step later); and
     (Stage 125) where a rated reaction asked more than twice what its cell held (a precipitate growing from a solute
