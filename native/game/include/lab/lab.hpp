@@ -73,6 +73,9 @@ struct ThermalSettings {
 // volume and its solids', its temperature, and what it holds
 struct LayerView {
 	double liquid_ml = 0.0, solid_ml = 0.0, celsius = 0.0;
+	// (Stage 460) what its solutes take beyond their volumes at infinite dilution (Stage 427's volume of mixing, its
+	// solutes' part, mL): its solution's volume is its liquids', theirs and this (a solution's index, §12.3)
+	double solutes_mixing_ml = 0.0;
 	std::vector<SubstanceView> contents;
 	// (Stage 127) it meets the liquid under it (the next layer down that holds any) at a boundary of liquids that do not
 	// mix (GAME_SPEC §6): the picture's strata (§12.3), the quantity `liquids`
@@ -263,6 +266,7 @@ struct ItemView {
 	double displaced_ml = 0.0;
 	double liquid_ml = 0.0;
 	double solid_ml = 0.0; // its solids, not its wall: what rests on its floor (Stage 26: not what is condensed less what is liquid, which counts a solute's volume as solid)
+	double solutes_mixing_ml = 0.0; // (Stage 460) as a layer's (LayerView), the whole of it
 	std::vector<SubstanceView> contents;
 	// a vessel's column while it is layered (Stage 47), from the top down (its own cell's liquid first); empty while
 	// it is mixed. `contents` and the rest are the whole column's.

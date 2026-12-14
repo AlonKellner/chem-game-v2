@@ -1,6 +1,8 @@
 // The vertical dimension in the lab (GAME_SPEC §6, §13, Stage 47): a vessel layered from its bench, by a gentle
 // pour, mixed by a fast pour or a stirrer; a burner under its lowest layer; read as a whole and layer by layer; saved
 // and loaded as it is; and on the screen, a band of each layer's own colour.
+#include "chem/optics.hpp"
+#include "chem/species.hpp"
 #include "lab/colour.hpp"
 #include "lab/conditions.hpp"
 #include "lab/lab.hpp"
@@ -11,11 +13,14 @@
 
 #include <doctest/doctest.h>
 
+#include <algorithm>
+#include <array>
 #include <cmath>
 #include <fstream>
 #include <memory>
 #include <sstream>
 #include <string>
+#include <utility>
 
 namespace {
 
@@ -504,8 +509,16 @@ TEST_CASE("column: on the screen a graded column's colour runs on through its la
 	std::unique_ptr<lab::Ui> ui = lab::Ui::open(graded_bench(graded, 20.0), why);
 	REQUIRE_MESSAGE(ui != nullptr, why);
 	ui->frame(0.0);
-	const lab::OpticsScene &scene = ui->optics();
+	// (Stage 460: its colour read with its rays straight through its liquid, as its colour alone is held here; its
+	// index's gradient bends them, O39)
+	lab::OpticsScene scene = ui->optics();
 	REQUIRE(lab::check_O1(scene) == "");
+	{
+		const size_t flag = static_cast<size_t>(lab::optics_body(scene, "beaker") * L::SHAPE_BLOCK * 4 + L::SURFACE_LIE + 3);
+		REQUIRE(scene.lies[flag] > 0.5);
+		scene.lies[flag] = scene.shapes_exact[flag] = 0.0;
+		scene.shapes[flag] = 0.0f;
+	}
 	const std::vector<BandEntry> bands = bands_of(scene, "beaker");
 	REQUIRE(bands.size() == 8);
 	// the ends a step (none past the column), every band between them runs on both ways: one colour's amount varies,
@@ -648,4 +661,246 @@ TEST_CASE("column: on the screen oil over water meets it at a step, its band run
 	}
 	MESSAGE(layered << " boundaries of liquids that do not mix");
 	CHECK(layered >= 1);
+}
+
+namespace {
+
+// (Stage 460) a beaker of so many grams of water with so many moles of a salt dissolved, as the layers bench's beaker
+std::string solution_bench(const std::string &salt, double mol, double water_g) {
+	std::string bench = graded_bench({ 0.0 }, water_g);
+	const size_t at = bench.find("\"layers\": [");
+	REQUIRE(at != std::string::npos);
+	const size_t close = bench.find('}', bench.find("\"water\"", at));
+	REQUIRE(close != std::string::npos);
+	std::ostringstream with;
+	with.precision(17);
+	with << ", \"" << salt << "\": {\"mol\": " << mol << "}";
+	bench.insert(close + 1, with.str());
+	return bench;
+}
+
+// its liquid's index at the sodium D line, as the scene holds it (its own set's index row, 589.3 nm)
+double index_d(const lab::OpticsScene &scene, const std::string &id) {
+	namespace L = lab::optics_layout;
+	const int body = lab::optics_body(scene, id);
+	REQUIRE(body >= 0);
+	const int set = static_cast<int>(scene.table[static_cast<size_t>(L::HEADER_VECS + body * L::BODY_VECS + L::SET) * 4]);
+	const float *n = &scene.rows[static_cast<size_t>((set * L::ROWS_PER_SET + L::LIQUID_INDEX_ROW) * L::ROW)];
+	return n[209] + 0.3 * (n[210] - n[209]);
+}
+
+double lorenz(double n) {
+	return (n * n - 1.0) / (n * n + 2.0);
+}
+
+// a measured solution: so many moles of its salt a kilogram of water, its density (g/cm3) and its index at the D line
+struct Measured {
+	double m, rho, n;
+};
+
+} // namespace
+
+TEST_CASE("measured: a salt solution's index is its water's and its ions' molar refractions by Lorentz and Lorenz, at the sources' own solutions: sodium chloride (CRC, 20 C), potassium nitrate (Kao and Tu 2009, 25 C), copper sulfate (Urrejola 2010, Hervello 2007, 25 C); and the lab's own index rises with the salt as they measured it, at the volumes the lab gives the solution (Stage 427's, its solutes' volume of mixing with them) (Stage 460)") {
+	const chem::SpeciesTable &table = chem::builtin_species();
+	const auto r = [&](const char *id) { return chem::optics::molar_refraction(table.find(id)); };
+	struct Salt {
+		const char *name, *aq;
+		double molar_mass, refraction; // g/mol, its ions' cm3/mol
+		double water_n, water_rho; // the source's own pure water
+		std::vector<Measured> rows;
+	};
+	// (sodium chloride's by mass per cent, 2 to 22: m = 1000 w / ((100 - w) M))
+	std::vector<Measured> sodium;
+	for (const auto &[w, rho, n] : std::vector<std::array<double, 3>>{ { 2, 1.0125, 1.3365 }, { 5, 1.0340, 1.3418 }, { 10, 1.0707, 1.3505 }, { 14, 1.1008, 1.3576 }, { 18, 1.1319, 1.3648 }, { 22, 1.1640, 1.3721 } }) {
+		sodium.push_back({ 1000.0 * w / ((100.0 - w) * 58.443), rho, n });
+	}
+	const std::vector<Salt> salts{
+		{ "sodium chloride", "sodium_chloride_aq", 58.443, r("sodium_ion") + r("chloride_ion"), 1.33299, 0.998207, sodium },
+		{ "potassium nitrate", "potassium_nitrate_aq", 101.103, r("potassium_ion") + r("nitrate_ion"), 1.33277, 0.99700,
+				{ { 0.3799, 1.02003, 1.33593 }, { 1.14, 1.06291, 1.34205 }, { 1.9, 1.10240, 1.34751 }, { 2.66, 1.13902, 1.35253 }, { 3.821, 1.18924, 1.35915 } } },
+		{ "copper sulfate", "copper_sulfate_aq", 159.609, r("copper_ion") + r("sulfate_ion"), 1.33248, 0.997047,
+				{ { 0.3007, 1.04485, 1.34125 }, { 0.5896, 1.08933, 1.34915 }, { 1.016, 1.15285, 1.36002 }, { 1.4565, 1.21625, 1.37060 } } },
+	};
+	for (const Salt &salt : salts) {
+		CAPTURE(salt.name);
+		// the model at the source's solutions, by their measured density: (n^2 - 1) / (n^2 + 2) = (N_w R_w + m R) / V a
+		// kilogram of water, R_w from the source's own water
+		const double r_water = lorenz(salt.water_n) * 18.0153 / salt.water_rho;
+		double worst = 0.0;
+		for (const Measured &row : salt.rows) {
+			const double v = (1000.0 + row.m * salt.molar_mass) / row.rho, l = (1000.0 / 18.0153 * r_water + row.m * salt.refraction) / v;
+			const double n = std::sqrt((1.0 + 2.0 * l) / (1.0 - l));
+			worst = std::max(worst, std::fabs(n - row.n));
+		}
+		MESSAGE(salt.name << ": its ions' refraction " << salt.refraction << " cm3/mol; the index off the measured by " << worst << " at most");
+		CHECK(worst < 7.0e-4); // (the CRC's index to four places; sodium chloride at 22 % a little past additive, Fajans 1935)
+		// the lab's own: a beaker of the source's solution (100 g of water): its index the model at its own volumes (its
+		// liquids' own, its solutes' apparent at infinite dilution and their volume of mixing, as the lab gives them), to
+		// the scene's rounding; and its rise over its water's the measured, within the model's own error and the lab's
+		// volumes' (Pitzer's, Stage 427: a few tenths of a per cent)
+		std::string why;
+		std::unique_ptr<lab::Ui> plain = lab::Ui::open(graded_bench({ 0.0 }, 100.0), why);
+		REQUIRE_MESSAGE(plain != nullptr, why);
+		plain->frame(0.0);
+		const double water = index_d(plain->optics(), "beaker");
+		for (const Measured &row : salt.rows) {
+			if (row.m > 1.5) {
+				continue;
+			}
+			std::unique_ptr<lab::Ui> ui = lab::Ui::open(solution_bench(salt.aq, row.m * 0.1, 100.0), why);
+			REQUIRE_MESSAGE(ui != nullptr, why);
+			ui->frame(0.0);
+			double liquid_ml = 0.0, solute_ml = 0.0, refraction = 0.0;
+			for (const lab::ItemView &v : ui->lab().view().items) {
+				solute_ml += v.id == "beaker" ? v.solutes_mixing_ml : 0.0;
+				for (const lab::SubstanceView &sv : v.id == "beaker" ? v.contents : std::vector<lab::SubstanceView>{}) {
+					const double each = sv.phase == 'a' && !sv.wall ? chem::optics::molar_refraction(table.find(sv.species)) : 0.0;
+					liquid_ml += sv.phase == 'l' && !sv.wall ? sv.ml : 0.0;
+					solute_ml += each != 0.0 ? sv.ml : 0.0;
+					refraction += each * sv.mol;
+				}
+			}
+			REQUIRE(liquid_ml > 0.0);
+			const double l = lorenz(water) * liquid_ml / (liquid_ml + solute_ml) + refraction / (liquid_ml + solute_ml);
+			const double own = std::sqrt((1.0 + 2.0 * l) / (1.0 - l)), drawn = index_d(ui->optics(), "beaker");
+			const double rise = drawn - water, measured = row.n - salt.water_n;
+			MESSAGE(row.m << " mol/kg: the lab's index " << drawn << " (the model at its volumes " << own << "); its rise " << rise << ", measured " << measured << " (its volume "
+							<< liquid_ml + solute_ml << " ml, the source's " << (100.0 + row.m * 0.1 * salt.molar_mass) / row.rho << ")");
+			CHECK(drawn == doctest::Approx(own).scale(0.0).epsilon(1.0e-4));
+			CHECK(rise > 0.0);
+			CHECK(std::fabs(rise - measured) < 5.0e-4);
+		}
+	}
+}
+
+TEST_CASE("measured: each salt's molar refraction at infinite dilution is the sum of its ions', as Fajans and Luehdemann measured the salts (1935, Tabelle 3: 25 C, the D line) and Heydweiller (1925, Tabelle VII: 18 C, m = 0) (Stage 460)") {
+	const chem::SpeciesTable &table = chem::builtin_species();
+	struct Salt {
+		std::vector<std::pair<const char *, int>> ions; // each and how many in a formula
+		double measured; // cm3 a mole of the salt (Fajans' per equivalent times the equivalents)
+		double within;
+	};
+	// Fajans and Luehdemann's own: their ions' sums meet their salts to 0.04 cm3 an equivalent
+	const auto fajans = [](std::vector<std::pair<const char *, int>> ions, double per_equivalent, int equivalents) {
+		return Salt{ std::move(ions), per_equivalent * equivalents, 0.05 * equivalents };
+	};
+	// Heydweiller's at 18 C, his salts' routes to an ion apart by up to 0.4 cm3 (nickel's): the mean taken, each within a quarter
+	const auto heydweiller = [](std::vector<std::pair<const char *, int>> ions, double measured) { return Salt{ std::move(ions), measured, 0.25 }; };
+	const std::vector<Salt> salts{
+		fajans({ { "hydrogen_ion", 1 }, { "chloride_ion", 1 } }, 8.54, 1),
+		fajans({ { "lithium_ion", 1 }, { "chloride_ion", 1 } }, 8.76, 1),
+		fajans({ { "sodium_ion", 1 }, { "chloride_ion", 1 } }, 9.265, 1),
+		fajans({ { "potassium_ion", 1 }, { "chloride_ion", 1 } }, 11.32, 1),
+		fajans({ { "ammonium_ion", 1 }, { "chloride_ion", 1 } }, 13.375, 1),
+		fajans({ { "calcium_ion", 1 }, { "chloride_ion", 2 } }, 9.42, 2),
+		fajans({ { "strontium_ion", 1 }, { "chloride_ion", 2 } }, 10.01, 2),
+		fajans({ { "barium_ion", 1 }, { "chloride_ion", 2 } }, 11.245, 2),
+		fajans({ { "aluminium_ion", 1 }, { "chloride_ion", 3 } }, 8.21, 3),
+		fajans({ { "hydrogen_ion", 1 }, { "iodide_ion", 1 } }, 18.74, 1),
+		fajans({ { "sodium_ion", 1 }, { "iodide_ion", 1 } }, 19.38, 1),
+		fajans({ { "potassium_ion", 1 }, { "iodide_ion", 1 } }, 21.465, 1),
+		fajans({ { "lithium_ion", 1 }, { "hydroxide_ion", 1 } }, 4.82, 1),
+		fajans({ { "sodium_ion", 1 }, { "hydroxide_ion", 1 } }, 5.36, 1),
+		fajans({ { "hydrogen_ion", 1 }, { "nitrate_ion", 1 } }, 10.51, 1),
+		fajans({ { "sodium_ion", 1 }, { "nitrate_ion", 1 } }, 11.21, 1),
+		fajans({ { "potassium_ion", 1 }, { "nitrate_ion", 1 } }, 13.25, 1),
+		fajans({ { "ammonium_ion", 1 }, { "nitrate_ion", 1 } }, 15.31, 1),
+		fajans({ { "sodium_ion", 2 }, { "carbonate_ion", 1 } }, 6.27, 2),
+		fajans({ { "lithium_ion", 2 }, { "sulfate_ion", 1 } }, 7.08, 2),
+		fajans({ { "sodium_ion", 2 }, { "sulfate_ion", 1 } }, 7.56, 2),
+		fajans({ { "ammonium_ion", 2 }, { "sulfate_ion", 1 } }, 11.70, 2),
+		fajans({ { "zinc_ion", 1 }, { "sulfate_ion", 1 } }, 7.665, 2),
+		heydweiller({ { "magnesium_ion", 1 }, { "chloride_ion", 2 } }, 16.52),
+		heydweiller({ { "magnesium_ion", 1 }, { "nitrate_ion", 2 } }, 20.38),
+		heydweiller({ { "manganese_ion", 1 }, { "chloride_ion", 2 } }, 19.33),
+		heydweiller({ { "manganese_ion", 1 }, { "nitrate_ion", 2 } }, 23.22),
+		heydweiller({ { "iron_ii_ion", 1 }, { "chloride_ion", 2 } }, 19.34),
+		heydweiller({ { "iron_iii_ion", 1 }, { "chloride_ion", 3 } }, 29.92),
+		heydweiller({ { "iron_iii_ion", 1 }, { "nitrate_ion", 3 } }, 35.93),
+		heydweiller({ { "cobalt_ion", 1 }, { "chloride_ion", 2 } }, 19.22),
+		heydweiller({ { "cobalt_ion", 1 }, { "nitrate_ion", 2 } }, 23.10),
+		heydweiller({ { "nickel_ion", 1 }, { "chloride_ion", 2 } }, 18.62),
+		heydweiller({ { "nickel_ion", 1 }, { "nitrate_ion", 2 } }, 22.91),
+		heydweiller({ { "silver_ion", 1 }, { "nitrate_ion", 1 } }, 15.65), // (Pacak's 4.79 for silver: Heydweiller's gives 4.64)
+		heydweiller({ { "sodium_ion", 1 }, { "thiocyanate_ion", 1 } }, 17.97),
+		heydweiller({ { "potassium_ion", 1 }, { "thiocyanate_ion", 1 } }, 20.07),
+		heydweiller({ { "lithium_ion", 1 }, { "thiocyanate_ion", 1 } }, 17.57),
+		heydweiller({ { "ammonium_ion", 1 }, { "thiocyanate_ion", 1 } }, 21.95),
+		heydweiller({ { "sodium_ion", 1 }, { "acetate_ion", 1 } }, 14.57),
+		heydweiller({ { "potassium_ion", 1 }, { "acetate_ion", 1 } }, 16.53),
+		heydweiller({ { "lithium_ion", 1 }, { "acetate_ion", 1 } }, 13.97),
+		heydweiller({ { "sodium_ion", 2 }, { "chromate_ion", 1 } }, 27.18),
+		heydweiller({ { "potassium_ion", 2 }, { "chromate_ion", 1 } }, 30.97),
+		heydweiller({ { "lithium_ion", 2 }, { "chromate_ion", 1 } }, 26.19),
+		heydweiller({ { "potassium_ion", 2 }, { "dichromate_ion", 1 } }, 48.70),
+		heydweiller({ { "lithium_ion", 2 }, { "dichromate_ion", 1 } }, 43.43),
+	};
+	for (const Salt &salt : salts) {
+		double sum = 0.0;
+		std::string name;
+		for (const auto &[ion, count] : salt.ions) {
+			const chem::SpeciesId id = table.find(ion);
+			REQUIRE_MESSAGE(id.index >= 0, ion);
+			const double r = chem::optics::molar_refraction(id);
+			CHECK_MESSAGE(r != 0.0, ion << " has a refraction");
+			sum += count * r;
+			name += std::to_string(count) + " " + ion + " ";
+		}
+		CAPTURE(name);
+		CHECK(std::fabs(sum - salt.measured) <= salt.within + 1.0e-9);
+	}
+}
+
+TEST_CASE("invariant O39: a graded column bends light: copper sulfate under water spread through eight layers is graded, its bands' index rising to its foot; a level ray across it is bent down toward the denser liquid, the pass's rays the truth's; it fires on the column read as not graded (Stage 460)") {
+	namespace L = lab::optics_layout;
+	std::string why;
+	std::vector<double> graded;
+	for (int k = 0; k < 8; ++k) {
+		graded.push_back(0.028 * k / 7.0);
+	}
+	std::unique_ptr<lab::Ui> ui = lab::Ui::open(graded_bench(graded, 20.0), why);
+	REQUIRE_MESSAGE(ui != nullptr, why);
+	ui->frame(0.0);
+	const lab::OpticsScene &scene = ui->optics();
+	REQUIRE(lab::check_O1(scene) == "");
+	const int body = lab::optics_body(scene, "beaker");
+	REQUIRE(body >= 0);
+	const size_t flag = static_cast<size_t>(body * L::SHAPE_BLOCK * 4 + L::SURFACE_LIE + 3);
+	const int set = static_cast<int>(scene.table[static_cast<size_t>(L::HEADER_VECS + body * L::BODY_VECS + L::SET) * 4]);
+	CHECK(scene.lies[flag] == set + 1);
+	REQUIRE(scene.shapes_exact.size() > flag);
+	CHECK(scene.shapes_exact[flag] == set + 1);
+	// its bands' index at the D line, from the top to the foot (the table lists them from the foot)
+	const std::vector<BandEntry> bands = bands_of(scene, "beaker");
+	REQUIRE(bands.size() == 8);
+	for (size_t k = 1; k < bands.size(); ++k) {
+		const float *lo = &scene.rows[static_cast<size_t>((bands[k - 1].set * L::ROWS_PER_SET + L::LIQUID_INDEX_ROW) * L::ROW)], *hi = &scene.rows[static_cast<size_t>((bands[k].set * L::ROWS_PER_SET + L::LIQUID_INDEX_ROW) * L::ROW)];
+		CHECK(lo[209] > hi[209]);
+	}
+	// not graded: the same scene with its spare number nought (its rays straight through its liquid, as before)
+	lab::OpticsScene straight = scene;
+	straight.lies[flag] = 0.0;
+	straight.shapes_exact[flag] = 0.0;
+	straight.shapes[flag] = 0.0f;
+	const float *rect = &scene.table[static_cast<size_t>(L::HEADER_VECS + body * L::BODY_VECS) * 4];
+	const double cm = scene.table[static_cast<size_t>(L::HEADER_VECS + body * L::BODY_VECS + 1) * 4 + 1];
+	const double x = rect[0] + rect[2] / 2.0 - rect[2] * 0.1;
+	// a level ray at the middle of the column's fourth band, in the pass and the truth
+	const double y = rect[1] + rect[3] - bands[3].middle / cm;
+	for (const bool truth : { false, true }) {
+		CAPTURE(truth);
+		const auto ray = [&](const lab::OpticsScene &of) { return truth ? lab::optics_exact_ray(of, x, y, 589.0) : lab::optics_ray(of, x, y, 589.0); };
+		const lab::OpticsRay bent = ray(scene), level = ray(straight);
+		MESSAGE("the ray lands at (" << bent.x << ", " << bent.y << "), not graded at (" << level.x << ", " << level.y << ")");
+		CHECK(bent.lands);
+		CHECK(bent.y - level.y > 0.5); // (down the screen: toward the denser foot)
+	}
+	const lab::OpticsRay pass = lab::optics_ray(scene, x, y, 589.0), exact = lab::optics_exact_ray(scene, x, y, 589.0);
+	CHECK(pass.x == doctest::Approx(exact.x).epsilon(1e-6));
+	CHECK(pass.y == doctest::Approx(exact.y).epsilon(1e-6));
+	// O9: the pass's rays are the truth's over the column
+	const int foot = static_cast<int>(rect[1] + rect[3]) + 2, top = static_cast<int>(rect[1] + rect[3] - bands.back().top / cm) - 4;
+	const std::string held = lab::check_O9(scene, static_cast<int>(rect[0]) - 2, std::max(top, static_cast<int>(rect[1])), static_cast<int>(rect[0] + rect[2]) + 2, foot, 3);
+	CHECK_MESSAGE(held == "", held);
+	CHECK(lab::check_O2(scene, static_cast<int>(x), static_cast<int>(y)) == "");
 }
