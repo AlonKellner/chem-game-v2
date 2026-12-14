@@ -8,8 +8,8 @@
 # sign-off: none) over commits whose gate passed or still runs; and while a train's gate runs or waits, 4 shards at
 # most, so the train meets free runners. (Stage 372) Gated on the branch merged with main (where it merges cleanly),
 # as the train will merge it, with the long entries the change reaches (tools/ci/gate_env.sh). (Stage 477,
-# docs/TDD_477_GATE_WHEN_ASKED.md) Run when asked, never on a push: make land (and the conductor, a branch queued that no
-# gate judges), make play-ready and make remote-check ask it on the branch's pushed tip (tools/commit_gate.py ask). On
+# docs/TDD_477_GATE_WHEN_ASKED.md) Run when asked, never on a push: the conductor (a branch queued that no gate judges, where
+# it would share a train or waits behind one: Stage 489), make play-ready and make remote-check ask it on the branch's pushed tip (tools/commit_gate.py ask). On
 # every push, 2026-12-12 to 14 held 270 runs, 151 gates, 103 runner-hours; each branch's newest gate alone was 32 % of it.
 name: stage
 on:

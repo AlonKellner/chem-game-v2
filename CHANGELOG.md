@@ -47,6 +47,50 @@
     where 16 are recorded, the boiling flask 7 to 8 where 2), with the limits unasked as with them: not re-recorded
     here (§7).
 
+## 0.489.0 (2026-12-14, Stage 489; a branch that rides alone boards at once)
+
+- `docs/TDD_489_ALONE_BOARDS.md` (T-DEV). No behaviour of the lab changes, and no record does.
+  - **Alone, at once:** a queued branch that would ride a train alone boards with no commit gate asked or waited for:
+    its train's full gate holds all a commit gate would. Stage 477's land waited 57 minutes for its own gate.
+  - **Beside others, as before:** a branch no gate judges has its gate asked and waits for it (Stage 447); while a
+    train runs, the gates of the branches queued behind it are asked, so they run beside it.
+  - `make land` no longer asks the gate; the conductor does, knowing who else boards.
+
+## 0.486.0 (2026-12-14, Stage 486; CI's cost counts only the jobs a runner ran)
+
+- `docs/TDD_486_JOBS_A_RUNNER_RAN.md` (T-DEV). No behaviour of the lab changes, and no record does.
+  - **`tools/ci.py usage` and the KPI** count a job's minutes only where a runner ran it. A job that waited in a
+    concurrency group and was replaced (main's gate behind the one before it, a remote run) has a start and an end
+    but cost nothing: 35.9 runner-hours in the 72 hours to 2026-12-14.
+  - **The KPI over those 72 hours:** 2.332 → 1.879 hours wasted per landed stage; CI that bought nothing 61.0 → 30.1
+    runner-hours (main's 17.7 → 0, remote's 13.0 → 0.2). The measure corrected, not the cycle made faster.
+  - TDD 477's 477.1 corrected: GitHub took a branch's gate before the land.
+
+## 0.480.2 (2026-12-14, Stage 479; a solid a rated reaction makes, by its cell)
+
+- `docs/TDD_479_SOLID_BY_ITS_CELL.md` (R-CORE-1, pace). The guide holds a rated reaction's driver to 2 % of itself a
+  step, counted by how much of a species the step's extent was (Stage 175). A solid of the reaction is now measured
+  by a hundredth of its cell at least, as a liquid's trace is (Stage 256), but the grains a surface law grows on or
+  wears away. Alum heated in its crucible: its trihydrate, made from nothing by a first order as the crucible warmed,
+  grew by the driver's share a step and held every step of the warming (201 steps a sample of 10 s, 87 now). At
+  100x: hydrate 2,689 → 2,137 steps, carbonate 2,533 → 2,237, alum's heating 2,201 → 1,971. Four golden records
+  moved within their resolutions (hydrate 0.644 the most); every converge case as it was or nearer (freezing_point
+  2 → 1.35).
+
+## 0.480.1 (2026-12-14, Stage 464; pixels whose kept record moved traced again in turns on the GPU)
+
+- `docs/TDD_464_MOVED_IN_TURNS.md` (R-GPU-5; the user's approval, a change of the GPU's picture). A census of every
+  experiment on main ranked freezing_point's waiting the heaviest mark (18.6 ms, 54 fps): its two test tubes' ice grows
+  a fifth of a pixel a frame, and some 15,000 pixels traced their beams again every frame, work the rays' budget does
+  not hold.
+  - **On the GPU, a pixel whose own kept record no longer holds** (what its rays found moved: shape, rows, a light) is
+    traced again at most 4,096 a frame and at least one frame in four; the rest show what they showed, at most three
+    frames behind. A restart, a new exposure, a pixel newly covered, a panned view and a sensor's display are stepped
+    at once. The CPU's frames never take turns: no digest, golden or record moves.
+  - freezing_point's waiting, a player's mean frame turn about: 19.8-20.6 ms to 15.1-15.3 (66 fps); its full pass
+    waited 30.9 ms to 10.2. Bell_jar's waiting 4-8 % shorter; siphon's (its corrections) as it was.
+  - Drawn coarser (the heap and the contents to a quarter pixel) gained nothing: 238 beams traced again a frame to 204.
+
 ## 0.480.0 (2026-12-14, Stage 480; the burners and torches track written down)
 
 - `docs/TDD_480_BURNERS_TRACK.md` (the user's approval). The track T-BURN (`docs/roadmap/BURNERS.md` §6 to §8,
