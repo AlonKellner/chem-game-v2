@@ -30,6 +30,25 @@
   - Records: the pressure session's stoppered flask cools to 70 C in 779 s (1306 s): its steam condenses on its
     walls. The demo's flask keeps 0.7 g more water; its distillate is 0.5 g more.
 
+## 0.489.0 (2026-12-14, Stage 489; a branch that rides alone boards at once)
+
+- `docs/TDD_489_ALONE_BOARDS.md` (T-DEV). No behaviour of the lab changes, and no record does.
+  - **Alone, at once:** a queued branch that would ride a train alone boards with no commit gate asked or waited for:
+    its train's full gate holds all a commit gate would. Stage 477's land waited 57 minutes for its own gate.
+  - **Beside others, as before:** a branch no gate judges has its gate asked and waits for it (Stage 447); while a
+    train runs, the gates of the branches queued behind it are asked, so they run beside it.
+  - `make land` no longer asks the gate; the conductor does, knowing who else boards.
+
+## 0.486.0 (2026-12-14, Stage 486; CI's cost counts only the jobs a runner ran)
+
+- `docs/TDD_486_JOBS_A_RUNNER_RAN.md` (T-DEV). No behaviour of the lab changes, and no record does.
+  - **`tools/ci.py usage` and the KPI** count a job's minutes only where a runner ran it. A job that waited in a
+    concurrency group and was replaced (main's gate behind the one before it, a remote run) has a start and an end
+    but cost nothing: 35.9 runner-hours in the 72 hours to 2026-12-14.
+  - **The KPI over those 72 hours:** 2.332 → 1.879 hours wasted per landed stage; CI that bought nothing 61.0 → 30.1
+    runner-hours (main's 17.7 → 0, remote's 13.0 → 0.2). The measure corrected, not the cycle made faster.
+  - TDD 477's 477.1 corrected: GitHub took a branch's gate before the land.
+
 ## 0.480.2 (2026-12-14, Stage 479; a solid a rated reaction makes, by its cell)
 
 - `docs/TDD_479_SOLID_BY_ITS_CELL.md` (R-CORE-1, pace). The guide holds a rated reaction's driver to 2 % of itself a

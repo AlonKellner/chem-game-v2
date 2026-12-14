@@ -345,29 +345,56 @@ HELD_SAID = {}  # (Stage 447) a branch held for its own gate: said once a tip
 
 
 def boarding(entries, gate=None, now=None, asker=None):
-    """(Stage 447) ENTRIES split by their own gates: (those that board, those held while their gate runs, those out:
-    [(entry, said)]). An entry queued past its red gate (its "red") boards. (Stage 477) One that no gate judges has its
-    gate asked (ASKER(branch, tip)) and is held for it."""
+    """(Stage 447) ENTRIES (one lane's) split by their own gates: (those that board, those held while their gate runs,
+    those out: [(entry, said)]). An entry queued past its red gate (its "red") boards. (Stage 477) One that no gate
+    judges has its gate asked (ASKER(branch, tip)) and is held for it. (Stage 489, docs/TDD_489_ALONE_BOARDS.md) But
+    one that would ride alone (the only entry whose gate has not failed) boards at once, its gate asked or running or
+    not: its train's full gate holds all a commit gate would, and the gate it would wait for judges only it."""
     gate = gate or own_gate
     asker = asker or ask_gate
     now = time.time() if now is None else now
-    board, held, out = [], [], []
+    out, rest = [], []
     for e in entries:
-        if e.get("red"):
-            board.append(e)
-            continue
-        got = gate(e["tip"])
-        v = got[0]
-        if v == "failed":
+        got = (None, None, None, "red") if e.get("red") else gate(e["tip"])
+        if got[0] == "failed":
             out.append((e, own_gate_said(e["branch"], got)))
-        elif v == "running" and now - float(e.get("tip_at") or e.get("at") or now) < OWN_GATE_WAIT_S:
+        else:
+            rest.append((e, got))
+    if len(rest) == 1:
+        e, got = rest[0]
+        if got[0] in ("running", None) and not got[3] and ALONE_SAID.get(e["branch"]) != e["tip"]:
+            ALONE_SAID[e["branch"]] = e["tip"]
+            log(f"{e['branch']}: its gate on {e['tip'][:9]} " + ("still runs" if got[0] else "not asked")
+                + ", and it rides alone: boards, its train's gate its own")
+        return [e], [], out
+    board, held = [], []
+    for e, got in rest:
+        v = got[0]
+        if v == "running" and now - float(e.get("tip_at") or e.get("at") or now) < OWN_GATE_WAIT_S:
             held.append(e)
-        elif v is None and not got[3] and (e["tip"] in OWN_GATE_ASKED or asker(e["branch"], e["tip"])) \
-                and now - OWN_GATE_ASKED.get(e["tip"], now) < OWN_GATE_ASKED_S:
-            held.append(e)  # (Stage 477) asked, its run not seen yet
+        elif v is None and not got[3] and e["tip"] in OWN_GATE_ASKED:
+            (held if now - OWN_GATE_ASKED[e["tip"]] < OWN_GATE_ASKED_S else board).append(e)  # (asked, not seen yet)
+        elif v is None and not got[3]:
+            (held if asker(e["branch"], e["tip"]) else board).append(e)
         else:
             board.append(e)
     return board, held, out
+
+
+def ask_waiting(entries, gate=None, asker=None):
+    """(Stage 489) While a lane's train runs, the gates of the entries queued behind it that no gate judges are asked,
+    so they run beside the train: at its end each has a verdict, or rides alone."""
+    gate = gate or own_gate
+    asker = asker or ask_gate
+    for e in entries:
+        if e.get("red") or e["tip"] in OWN_GATE_ASKED:
+            continue
+        got = gate(e["tip"])
+        if got[0] is None and not got[3]:
+            asker(e["branch"], e["tip"])
+
+
+ALONE_SAID = {}  # (Stage 489) a branch boarded alone, its gate not judging it yet: said once a tip
 
 
 def take_out_red(out):
@@ -1860,10 +1887,11 @@ def conduct(args=None, restart=None, poll_s=None, lane_of=None):
             main = main_now()
             busy = {e["branch"] for w in alive for e in workers[w].entries}
             for which in LANES:
-                if which in alive:
-                    continue
                 entries = in_lane([e for e in items if e["branch"] not in busy], which,
                                   lane_of or (lambda e: lane_of_entry(e, main) if main else "game"))
+                if which in alive:
+                    ask_waiting(entries)  # (Stage 489) their gates beside the train under way
+                    continue
                 # (Stage 447) a branch whose own gate failed: out; one whose gate runs: held for it
                 entries, held, out = boarding(entries)
                 take_out_red(out)
@@ -3095,6 +3123,29 @@ def self_test_447():
             (board, held)
     assert asked == ["stage-8", "stage-9", "stage-9"], asked
     OWN_GATE_ASKED.clear()
+    # (Stage 489) the only entry whose gate has not failed boards at once, nothing asked, its gate running or not;
+    # beside one that boards, or another unjudged, each asked and held; while a train runs, the waiting ones asked
+    asked.clear()
+    always = lambda b, tip: asked.append(b) or True
+    one = [{"branch": "stage-11", "tip": "g"}]
+    both = {**unjudged, **verdicts}
+    board, held, out = boarding(one, gate=lambda tip: both[tip], now=now, asker=always)
+    assert [e["branch"] for e in board] == ["stage-11"] and not held and not asked, (board, held, asked)
+    running_alone = [{"branch": "stage-2", "tip": "b", "tip_at": now - 60}, {"branch": "stage-1", "tip": "a"}]
+    board, held, out = boarding(running_alone, gate=lambda tip: both[tip], now=now, asker=always)
+    assert [e["branch"] for e in board] == ["stage-2"] and not held and [e["branch"] for e, _ in out] == ["stage-1"]
+    with_held = one + [{"branch": "stage-2", "tip": "b", "tip_at": now - 60}]
+    board, held, out = boarding(with_held, gate=lambda tip: both[tip], now=now, asker=always)
+    assert not board and [e["branch"] for e in held] == ["stage-11", "stage-2"], (board, held)
+    beside = one + [{"branch": "stage-3", "tip": "c"}]
+    board, held, out = boarding(beside, gate=lambda tip: both[tip], now=now, asker=always)
+    assert [e["branch"] for e in board] == ["stage-3"] and [e["branch"] for e in held] == ["stage-11"], (board, held)
+    assert asked == ["stage-11", "stage-11"], asked
+    asked.clear()
+    ask_waiting(one + [{"branch": "stage-3", "tip": "c"}, {"branch": "stage-13", "tip": "h", "red": True}],
+                gate=lambda tip: both[tip], asker=always)
+    assert asked == ["stage-11"], asked
+    ALONE_SAID.clear()
     # own_gate: a failure every entry of which is main's known one is 'main'; another is 'failed' with its entries
     import commit_gate
     real = commit_gate.judged
