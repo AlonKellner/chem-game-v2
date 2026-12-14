@@ -1,0 +1,111 @@
+#pragma once
+// A flame's fields solved (GAME_SPEC §12.5, A flame's fields; Stage 313): the solver chem_flamegen runs at build time,
+// apart from the ladders' reading in play (lab/flame_field.hpp; Stage 481). Pure, and given everything it reads (its
+// `Data`): a rung is a function of its inputs and of this solver's source alone, so its key in the generator's cache is
+// those (chem_flamegen; docs/TDD_481_FLAME_SOLVE_KEYS.md). It includes nothing of the lab's but the core's portable math.
+
+#include <array>
+#include <string>
+#include <utility>
+#include <vector>
+
+namespace lab::flame_field {
+
+// what lies along a line of sight through a flame, a channel each: its premixed inner cone (a Bunsen's, open to its
+// air), its mantle (the sheet where its fuel meets the air: its light the chemiluminescence of what burns there), its
+// soot (what glows by heat), and its hot gas (what the long-wave sees; later its shimmer)
+enum Channel : int { INNER = 0, MANTLE = 1, SOOT = 2, HOT = 3 };
+inline constexpr int CHANNELS = 4;
+inline constexpr int GRID_X = 16; // across: half its width, from its axis out
+inline constexpr int GRID_Z = 48; // up: its height, from its burner
+inline constexpr int GRID = GRID_X * GRID_Z * CHANNELS; // [z][x][channel]
+// (Stage 314) a flame's cycle (its puffs) as its harmonics over its mean: the n-th's cosine and sine grids at 2 (n - 1)
+// and 2 (n - 1) + 1, its phase nought where its light rises through its mean (so every rung's puff leaves at the same
+// phase, and a shape morphs into the next as the parameter moves)
+inline constexpr int HARMONICS = 3;
+inline constexpr int WAVES = 2 * HARMONICS;
+
+// one rung of a ladder: its parameter, its box (m), its columns over the box (each channel's emission per volume
+// times the path, its own units: a flame's light reads them by its calibration), and what was measured of it
+struct Rung {
+	double param = 0.0;
+	double half_width_m = 0.0, height_m = 0.0;
+	double flicker_hz = 0.0; // its light's cycle (0: it did not flicker)
+	double stoichiometric_m = 0.0; // the mean height on its axis where its mixture is stoichiometric (Roper's flame height)
+	double steps = 0.0; // the solver's steps
+	double floor = 0.0; // (Stage 320) its floor's share of its free rung's box's height (0: none: free)
+	std::array<float, GRID> mean{};
+	std::array<std::array<float, GRID>, WAVES> wave{}; // (Stage 314) its cycle's harmonics (none where it stands still)
+	// (Stage 314) the share of its fluctuation the first n harmonics hold, n = 1, 2, ... (none: it did not flicker)
+	// (what no harmonic holds: its truncation and its cycles' differences from one another)
+	std::vector<double> captured;
+	float at(int x, int z, int c) const { return mean[static_cast<size_t>((z * GRID_X + x) * CHANNELS + c)]; }
+};
+
+// ---- the solver (chem_flamegen's; tests read what it made)
+
+// what the solver reads of data/flame.json ("field", and "spirit"'s wick), to its last bit (Stage 481: given, never
+// read by the solver from the embedded data, so its source is the key and the data is the rung's)
+struct Fuel {
+	double diffusivity = 0.0, molar_mass = 0.0, oxygen_per_fuel = 0.0, air_mol_per_mol = 0.0, adiabatic_k = 0.0, soot_phi = 0.0, boils_k = 0.0;
+	std::vector<double> speed_phi, speed_cm_s;
+	double rich_limit = 0.0, cone_fade = 0.0;
+};
+
+struct Data {
+	int cells = 4;
+	double across = 5, least_high = 16, most_high = 48, corner = 0.01, coflow = 0.02, sponge = 0.2, settle = 0.3, average = 0.4;
+	double air_k = 300, air_m = 28.97, air_o = 0.233, nu = 1.6e-5, exponent = 1.7, courant = 1.5;
+	double sheet = 0.25;
+	double soot_form = 40, soot_burn = 300, soot_from = 1350, soot_over = 300;
+	Fuel methane, ethanol;
+	double bore_mm = 10, gas_ml_min = 600, least = 0.2, primary_air = 0.85, cone_mm = 0.3;
+	double puff_hz_sqrt_m = 1.5, cycle_near = 0.3; // (Stage 314) Cetegen and Ahmed's; (Stage 336) how near it a cycle puffs
+	double wick_kg_s = 0.0, wick_radius = 0.0;
+	double floor_across = 16, quench_m = 0.00095; // (Stage 320) a floored domain's width (bore radii); a cold wall's quench
+	double gravity = 9.80665; // (Stage 481) m/s^2: chem::STANDARD_GRAVITY, given (Stage 420: one constant)
+};
+// data/flame.json's text read into what the solver reads; (Stage 481) `read`, if given, gets every value it read, in
+// order, as its JSON pointer and its text (an absent optional one with no text): a rung's key holds them, and nothing
+// else of the file, so a change the solver never reads (a flame's look, its metals' lines) solves no rung again
+using Read = std::vector<std::pair<std::string, std::string>>;
+Data data_of(const std::string &flame_json, Read *read = nullptr);
+
+// A stream leaving a round bore into still air: what is in it, and how it burns
+struct Stream {
+	double bore_radius_m = 0.0;
+	double speed_m_s = 0.0; // its mean speed as it leaves (Poiseuille's profile across the bore)
+	double kelvin = 300.0, molar_mass = 16.04; // as it leaves
+	double fuel = 1.0, oxygen = 0.0; // its fuel's and oxygen's mass fractions, unburnt
+	double oxygen_per_fuel = 4.0; // stoichiometric, by mass
+	double adiabatic_k = 2226.0; // its fuel's with air, at stoichiometric
+	double soot_phi = 2.0; // where its mixture is this rich and hot, soot forms
+	double diffusivity = 2.2e-5; // its fuel's in air at the room, m^2/s
+	// the premixed inner cone (a Bunsen's, open to its air): the cold stream's mean speed and its laminar flame speed
+	// (m/s; 0: none), its brightness's share of the full (a ramp to nothing at the rich limit)
+	double cold_speed_m_s = 0.0, flame_speed_m_s = 0.0, cone_light = 0.0;
+	double air_oxygen = 0.233; // (Stage 481) the air's oxygen, its mass fraction (Data's air_o)
+	double stoichiometric_z() const; // its mixture fraction at stoichiometric
+	double phi(double z) const; // a mixture's equivalence ratio, unburnt
+};
+// a Bunsen's stream at its valve, a spirit burner's at its burning's share of its wick's (data/flame.json "field")
+Stream bunsen(const Data &d, double valve);
+Stream spirit(const Data &d, double share);
+// a stream solved to its rung (its frames, if asked: every `frame_hz` of a second after it settles, each projected)
+// (Stage 320) `floor_m` over the bore (0: none): a wall across its top there, its domain wider (`floor_across`), its
+// flame's light faded to nothing within its quench layer of the wall; its box's top the floor
+Rung solve(const Data &d, const Stream &s, double param, double floor_m = 0.0);
+
+// (Stage 320) what of a flame's light lives at a distance from a cold wall (m): nothing at it, all of it from its quench
+// layer on (half of methane in air's quenching distance), smoothly between
+double quench_share(const Data &d, double from_wall_m);
+// methane's laminar flame speed at an equivalence ratio (m/s): a parabola in its logarithm through the measured points
+// (data/flame.json "field"), nought past the rich limit
+double flame_speed(const Data &d, double phi);
+// a factor sinc(pi x), exact near nought
+double sinc_pi(double x);
+// a channel's column at (across, up), shares of the box's half width and height, of a grid: bilinear between cell
+// centres, nought outside the box (Field::read; chem_flamegen's preview)
+double read_grid(const std::array<float, GRID> &grid, int c, double across, double up);
+
+} // namespace lab::flame_field

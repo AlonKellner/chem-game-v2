@@ -18,9 +18,16 @@ PREFIX = "chem-gen-linux-"
 
 
 def entries(d):
+    """Every entry under D, by its path from D ('/' between), its subdirectories' too (Stage 481: the flame's rungs,
+    chem-gen/flame-rungs/<key>.rung); a half-written '.part' is none."""
     if not os.path.isdir(d):
         return []
-    return sorted(n for n in os.listdir(d) if not n.endswith(".part") and os.path.isfile(os.path.join(d, n)))
+    out = []
+    for top, dirs, files in os.walk(d):
+        dirs.sort()
+        rel = os.path.relpath(top, d)
+        out += [n if rel == "." else f"{rel.replace(os.sep, '/')}/{n}" for n in files if not n.endswith(".part")]
+    return sorted(out)
 
 
 def key_of(now, before, prefix=PREFIX):
@@ -38,6 +45,9 @@ def self_test():
             open(os.path.join(t, n), "w").write(n)
         os.mkdir(os.path.join(t, "sub"))
         assert entries(t) == ["aa-flame.inc", "bb-flame.inc"], entries(t)
+        for n in ("k1.rung", "k2.rung.123.part"):
+            open(os.path.join(t, "sub", n), "w").write(n)
+        assert entries(t) == ["aa-flame.inc", "bb-flame.inc", "sub/k1.rung"], entries(t)  # (Stage 481: its rungs too)
     k, added = key_of(["a", "b"], ["a"])
     assert k and k.startswith(PREFIX) and added == ["b"]
     assert key_of(["a", "b"], ["b", "a"]) == (None, [])
@@ -60,8 +70,8 @@ def main(argv):
         before = open(argv[2]).read().split() if os.path.exists(argv[2]) else []
         k, added = key_of(entries(argv[1]), before, *argv[3:])
         print(f"key={k or ''}")
-        print(f"gen_cache: {', '.join(added) + ' added: saved as ' + k if k else 'nothing added: nothing saved'}",
-              file=sys.stderr)
+        said = ", ".join(added[:6]) + (f" and {len(added) - 6} more" if len(added) > 6 else "")
+        print(f"gen_cache: {said + ' added: saved as ' + k if k else 'nothing added: nothing saved'}", file=sys.stderr)
         return 0
     print(__doc__, file=sys.stderr)
     return 2
