@@ -44,4 +44,4 @@ can still claim N from inside it. Before, the number's own branch held it, and `
 | Phase | What | State |
 |---|---|---|
 | 453.1 | `own_stage`, `own_held`; a claim again kept; the answers | built |
-| 453.2 | The user's look | |
+| 453.2 | The user's look | signed off (2026-12-14) |
