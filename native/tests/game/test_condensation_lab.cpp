@@ -2,6 +2,7 @@
 // outside (dew), as frost under 0 C; a hot vessel's steam on its own cooler upper walls, its drops held on the glass up to
 // their hold and the rest run back; nothing made or lost.
 #include "chem/optics.hpp"
+#include "lab/coat.hpp"
 #include "lab/colour.hpp"
 #include "lab/conditions.hpp"
 #include "lab/glassware.hpp"
@@ -16,6 +17,7 @@
 #include <doctest/doctest.h>
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <fstream>
 #include <functional>
@@ -82,10 +84,10 @@ double eye(const double a[3], const double b[3]) {
 	return lab::eye_difference(seen(a), seen(b));
 }
 
-// a print's strokes in the scene, by its body's id (ui_compose.cpp's `thing`, its tag optics_scene.cpp's): each one's half
-// width and how much it lets through (none: no such body); its rectangle
+// a coat texture's block in the scene, by its body's id (ui_compose.cpp's `thing`, its tag optics_scene.cpp's), and its
+// rectangle (none: no such body, or not a texture)
 struct Drawn {
-	std::vector<std::pair<float, float>> strokes;
+	std::vector<float> block;
 	float rect[4] = {};
 	bool found = false;
 };
@@ -96,27 +98,52 @@ Drawn drawn(const lab::OpticsScene &scene, const std::string &id) {
 	if (scene.table.empty()) {
 		return out;
 	}
-	const int count = static_cast<int>(scene.table[0]);
-	for (int b = 0; b < count; ++b) {
-		const size_t at = static_cast<size_t>(L::HEADER_VECS + b * L::BODY_VECS) * 4;
-		const float *form = &scene.table[at + static_cast<size_t>(L::FORM) * 4];
-		if (scene.table[at + static_cast<size_t>(L::IDS) * 4] != tag || form[0] != 4.0f || form[3] > -0.5f) {
-			continue;
-		}
-		const int start = static_cast<int>(scene.table[at + static_cast<size_t>(L::MORE) * 4] + 0.5f);
-		const float n = scene.images[static_cast<size_t>(start) * 4];
-		if (n < 0.0f) {
-			out.found = true;
-			std::copy_n(&scene.table[at + static_cast<size_t>(L::RECT) * 4], 4, out.rect);
-			const size_t strokes = static_cast<size_t>(start + 2 + L::PRINT_BUCKETS / 4);
-			for (int k = 0; k < static_cast<int>(-n); ++k) {
-				const float *own = &scene.images[(strokes + static_cast<size_t>(k) * 2 + 1) * 4];
-				out.strokes.emplace_back(own[0], own[1]);
-			}
-		}
+	int b = static_cast<int>(scene.table[0]) - 1;
+	while (b >= 0 && scene.table[static_cast<size_t>(L::HEADER_VECS + b * L::BODY_VECS + L::IDS) * 4] != tag) {
+		--b;
 	}
+	if (b < 0) {
+		return out;
+	}
+	const size_t at = static_cast<size_t>(L::HEADER_VECS + b * L::BODY_VECS) * 4;
+	const float *form = &scene.table[at + static_cast<size_t>(L::FORM) * 4];
+	if (form[0] != 4.0f || form[3] > -1.5f) {
+		return out;
+	}
+	const size_t start = static_cast<size_t>(scene.table[at + static_cast<size_t>(L::MORE) * 4] + 0.5f) * 4;
+	const size_t rings = static_cast<size_t>(scene.images[start + 1]);
+	out.block.assign(scene.images.begin() + static_cast<std::ptrdiff_t>(start),
+			scene.images.begin() + static_cast<std::ptrdiff_t>(start + static_cast<size_t>(lab::coat::HEAD_VECS + lab::coat::RING_VECS * static_cast<int>(rings)) * 4));
+	std::copy_n(&scene.table[at + static_cast<size_t>(L::RECT) * 4], 4, out.rect);
+	out.found = true;
 	return out;
 }
+
+// what a coat's texture is at a place of the screen: cover, stopped, its turn of a ray (across, down)
+struct Seen {
+	double cover = 0.0, stopped = 0.0, tx = 0.0, ty = 0.0;
+};
+Seen seen(const std::vector<float> &block, double x, double y, double fine = 0.25) {
+	double o[4];
+	lab::optics_coat(block, x, y, fine, o);
+	return { o[0], o[1], o[2], o[3] };
+}
+
+// a beaker's dew as a block: every ring of its outside (or inside) holding `depth_cm` of water, its foot at the screen's
+// (0, 0), `px_cm` pixels a cm, upright; `above`: an inside's liquid's top, cm over its foot
+std::vector<float> dew_block(const lab::glass::Vessel &g, double depth_cm, double px_cm, bool outside = true, double above = 0.0) {
+	const double c = std::cos(27.0 * 3.14159265358979323846 / 180.0);
+	const std::vector<lab::walls::Ring> rings = lab::walls::rings_of(g);
+	std::vector<lab::print::Coat> coats;
+	for (size_t k = 0; k < rings.size(); ++k) {
+		coats.push_back({ k, depth_cm * (outside ? rings[k].outside_cm2 : rings[k].inside_cm2), outside, true, c });
+	}
+	const lab::coat::Texture t = lab::coat::of(g, rings, coats, lab::coat::Kind::Drops, 12345u, above, 1.333, 0.0);
+	lab::coat::Placed p;
+	p.px_cm = px_cm;
+	return lab::coat::block(t, p);
+}
+
 
 } // namespace
 
@@ -230,148 +257,169 @@ TEST_CASE("condensation: saved and loaded with dew on its walls, the lab goes on
 	CHECK(again->digest() == l->digest());
 }
 
-// (Stage 441, decision 6; the user's "beads growing from mist") a ring of dew on a test tube grown in small steps of its depth
-// from nothing to past its hold: every site's drop moves, widens and clears a little at each step, none comes but from
-// nothing; what the face stops (its drops' area by how much each stops) whitens fast as a mist, then clears as its drops
-// grow to beads; at the hold its drops are beads of their mean radius, fewer than its sites
-TEST_CASE("dew's drops: a smooth change of its depth is a smooth change of every drop, from a whitening mist to fewer, larger, clearer beads (R-LIQ-8's row for dew) (Stage 441)") {
-	const lab::glass::Vessel *g = lab::glass::find("test_tube", 18.0);
+// (Stage 441, decision 6; the user's "tiny drops that grow, merge and grow fewer") a beaker's dew grown in small steps of
+// its depth, from nothing to past its hold, read on the screen at pixels across its face as the pass reads one (4 x 4
+// places): every place's cover, what it stops and its turn of a ray change a little at each step, and less at
+// half the step (no snap: a drop never comes or
+// goes at once; at an octave's end its winner is its parent cell's drop); and its drops coarsen: the edges between them
+// along a line are fewer as their mean radius grows, about as one over it
+TEST_CASE("dew's drops: a smooth change of its depth is a smooth change of every place, from a mist to fewer, larger drops that turn light (R-LIQ-8's row for dew) (Stage 441)") {
+	const lab::glass::Vessel *g = lab::glass::find("beaker", 250.0);
 	REQUIRE(g != nullptr);
-	const std::vector<lab::walls::Ring> rings = lab::walls::rings_of(*g);
-	REQUIRE(rings.size() > 3);
-	const lab::walls::Ring &r = rings[2];
 	const double c = std::cos(27.0 * 3.14159265358979323846 / 180.0);
 	const double hold_cm = lab::walls::dew_hold_m(0.0728, 998.2, c) * 100.0;
-	const double area = r.outside_cm2;
-	const auto by_site = [&](double depth_cm) {
-		std::map<long long, lab::print::Stroke> out;
-		for (const lab::print::Stroke &st : lab::print::deposit(*g, rings, { { 2, depth_cm * area, true, true, c } }, lab::print::seed_of("tube"))) {
-			out[std::llround(st.y0 * 1e9)] = st;
+	const double px_cm = 60.0; // (zoomed some 7 times: drops from under a pixel to some 60 across)
+	// points across a 1 cm square at the face's front, 2 to 3 cm up
+	std::vector<std::pair<double, double>> at;
+	for (int j = 0; j < 20; ++j) {
+		for (int i = 0; i < 20; ++i) {
+			at.emplace_back((-0.5 + 0.05 * i + 0.013) * px_cm, -(2.0 + 0.05 * j + 0.007) * px_cm);
+		}
+	}
+	const auto read = [&](double depth) {
+		const std::vector<float> block = dew_block(*g, depth, px_cm);
+		std::vector<Seen> out;
+		for (const auto &[x, y] : at) {
+			// (a pixel as the pass reads it: 4 x 4 places, each one's edge a quarter of a pixel wide)
+			Seen pixel;
+			for (int j = 0; j < 4; ++j) {
+				for (int i = 0; i < 4; ++i) {
+					const Seen one = seen(block, x + (i - 1.5) * 0.25, y + (j - 1.5) * 0.25, 0.25);
+					pixel.cover += one.cover / 16.0;
+					pixel.stopped += one.stopped / 16.0;
+					pixel.tx += one.tx / 16.0;
+					pixel.ty += one.ty / 16.0;
+				}
+			}
+			out.push_back(pixel);
 		}
 		return out;
 	};
-	// what the face as seen stops: each drop's disc by what it stops, over the face's width by its height
-	const double seen = 2.0 * g->radius_outside(0.5 * (r.from + r.to)) * (r.to - r.from);
-	const auto stopped = [&](const std::map<long long, lab::print::Stroke> &drops) {
-		double sum = 0.0;
-		for (const auto &[y, st] : drops) {
-			CHECK(st.clear > 0.0); // (every drop lets some light through)
-			CHECK(st.clear <= 1.0);
-			sum += M_PI * st.half * st.half * (1.0 - st.clear);
-		}
-		return sum / seen;
-	};
-	CHECK(by_site(0.0).empty());
-	// from a nm to twice the hold, each step `factor` times the last's depth
+	CHECK(read(0.0)[0].cover == 0.0);
 	struct Sweep {
-		double peak = 0.0, peak_at = 0.0, last = 0.0, move = 0.0, came = 0.0, gone = 0.0, step = 0.0;
+		double cover = 0.0, stop = 0.0, turn = 0.0, turned = 0.0, at_depth = 0.0;
+		size_t at_place = 0;
 	};
 	const auto sweep = [&](double factor) {
 		Sweep out;
-		std::map<long long, lab::print::Stroke> was;
-		for (double depth = 1e-7; depth < 2.0 * hold_cm; depth *= factor) {
-			const std::map<long long, lab::print::Stroke> now = by_site(depth);
-			for (const auto &[y, st] : now) {
-				const auto before = was.find(y);
-				if (before == was.end()) {
-					out.came = was.empty() ? out.came : std::max(out.came, (1.0 - st.clear) * st.half); // one that comes: as faint and small as a step's growth
-					continue;
+		std::vector<Seen> was = read(1e-6);
+		for (double depth = 1e-6 * factor; depth < 2.0 * hold_cm; depth *= factor) {
+			const std::vector<Seen> now = read(depth);
+			for (size_t k = 0; k < now.size(); ++k) {
+				if (std::hypot(now[k].tx - was[k].tx, now[k].ty - was[k].ty) > out.turn) {
+					out.at_depth = depth;
+					out.at_place = k;
 				}
-				const lab::print::Stroke &b = before->second;
-				out.move = std::max({ out.move, std::abs(st.x0 - b.x0), std::abs(st.y0 - b.y0), std::abs(st.half - b.half), std::abs(st.clear - b.clear) });
+				out.cover = std::max(out.cover, std::abs(now[k].cover - was[k].cover));
+				out.stop = std::max(out.stop, std::abs(now[k].stopped - was[k].stopped));
+				out.turn = std::max(out.turn, std::hypot(now[k].tx - was[k].tx, now[k].ty - was[k].ty));
+				out.turned = std::max(out.turned, std::hypot(now[k].tx, now[k].ty));
 			}
-			for (const auto &[y, st] : was) {
-				if (now.find(y) == now.end()) {
-					out.gone = std::max(out.gone, (1.0 - st.clear) * st.half); // one that leaves: through nothing
-				}
-			}
-			const double s = stopped(now);
-			out.step = std::max(out.step, std::abs(s - out.last));
-			if (s > out.peak) {
-				out.peak = s;
-				out.peak_at = depth;
-			}
-			out.last = s;
 			was = now;
 		}
 		return out;
 	};
-	const Sweep coarse = sweep(1.004), fine = sweep(1.002);
-	MESSAGE("dew on a test tube's ring: whitest " << coarse.peak << " of the face stopped at " << coarse.peak_at * 1e4 << " g/m^2; at twice its hold " << coarse.last << "; the most a step of 0.4 % moves a drop " << coarse.move << " cm (of 0.2 %: " << fine.move << "), one comes " << coarse.came << ", one goes " << coarse.gone);
-	// a step moves a drop by an eighth of a pixel at most (6 px a cm), and half the step half as far: continuous
-	CHECK(coarse.move < 0.02);
-	CHECK(fine.move < 0.6 * coarse.move);
-	CHECK(coarse.came < 0.002);
-	CHECK(fine.came <= 0.6 * coarse.came);
-	CHECK(coarse.gone < 0.002);
-	CHECK(fine.gone <= 0.6 * coarse.gone);
-	CHECK(coarse.step < 0.01);
-	CHECK(fine.step < 0.6 * coarse.step);
-	CHECK(coarse.peak > 0.3); // a whitening mist
-	CHECK(coarse.peak_at < 0.1 * hold_cm); // early
-	CHECK(coarse.last < 0.5 * coarse.peak); // then clearer beads
-	// at the hold: beads of the mean radius (1 mm), fewer than the sites the mist was
-	const std::map<long long, lab::print::Stroke> mist = by_site(0.01 * hold_cm), beads = by_site(hold_cm);
-	CHECK(beads.size() < mist.size());
-	double widest = 0.0;
-	for (const auto &[y, st] : beads) {
-		widest = std::max(widest, st.half);
-	}
-	CHECK(widest == doctest::Approx(lab::walls::dew_radius_m(hold_cm * 0.01, c) * 100.0).epsilon(0.05));
+	const Sweep coarse = sweep(1.02), fine = sweep(1.01);
+	MESSAGE("dew on a beaker, its depth in steps of 2 %: the most a place's cover changes " << coarse.cover << " (of 1 %: " << fine.cover << "), what it stops " << coarse.stop << " (" << fine.stop << "), its turn " << coarse.turn << " rad (" << fine.turn << "); the most turned " << coarse.turned << " rad; its turn's most at " << fine.at_depth * 1e4 << " um, place " << fine.at_place << " (" << at[fine.at_place].first << ", " << at[fine.at_place].second << ")");
+	CHECK(coarse.turned > 0.1); // its drops turn light, as lenses
+	// (a drop's edge moves 2 % of its radius a step: past the hold, drops some 100 px across, more than a pixel, so a pixel's
+	// cover may pass from none to whole; what it stops and its turn are held, and every change halves with the step)
+	CHECK(coarse.stop < 0.25);
+	CHECK(coarse.turn < 0.25);
+	CHECK(fine.cover < 0.65 * coarse.cover);
+	CHECK(fine.stop < 0.65 * coarse.stop);
+	CHECK(fine.turn < 0.65 * coarse.turn);
+	// coarsening: along lines up the face, sampled finer than any drop's edge, the edges between drops (a jump in the
+	// turn) a cm, at three depths whose mean radii are 0.2, 0.4 and 0.8 mm
+	const auto edges = [&](double radius_cm) {
+		const double depth = hold_cm * radius_cm / (lab::walls::dew_radius_m(hold_cm * 0.01, c) * 100.0);
+		const double px = 400.0;
+		const std::vector<float> block = dew_block(*g, depth, px);
+		double count = 0.0, cm = 0.0;
+		for (int line = 0; line < 8; ++line) {
+			const double x = (-0.4 + 0.1 * line) * px;
+			Seen last = seen(block, x, -2.0 * px, 0.5);
+			for (double y = 2.0025; y < 7.0; y += 0.0025) {
+				const Seen now = seen(block, x, -y * px, 0.5);
+				count += std::hypot(now.tx - last.tx, now.ty - last.ty) > 0.15 ? 1.0 : 0.0;
+				last = now;
+			}
+			cm += 5.0;
+		}
+		return count / cm;
+	};
+	const double small = edges(0.02), middle = edges(0.04), large = edges(0.08);
+	MESSAGE("edges between drops a cm, at a mean radius of 0.2, 0.4, 0.8 mm: " << small << ", " << middle << ", " << large);
+	CHECK(small > 1.4 * middle);
+	CHECK(middle > 1.4 * large);
+	CHECK(large > 0.0);
 }
 
-// (Stage 441) the pass reads up to 96 strokes that begin within the longest's reach of a place (PRINT_TRIED): every
-// glassware vessel's dew, each ring held full inside and out, holds fewer
-TEST_CASE("dew's drops: fewer than the pass reads at any place, on every vessel, at every depth to its hold (Stage 441)") {
+// (Stage 441; the user's "the fog below the water") a hot beaker's steam on its walls inside: none of its drops under its
+// liquid's top, where the glass is the liquid's, and its drops there from just over it
+TEST_CASE("dew's drops: a coat inside never reaches under its liquid's top (Stage 441)") {
+	const lab::glass::Vessel *g = lab::glass::find("beaker", 250.0);
+	REQUIRE(g != nullptr);
 	const double c = std::cos(27.0 * 3.14159265358979323846 / 180.0);
 	const double hold_cm = lab::walls::dew_hold_m(0.0728, 998.2, c) * 100.0;
-	size_t vessels = 0;
-	for (const lab::glass::Offer &o : lab::glass::offered()) {
-		for (const double ml : o.ml) {
-			const lab::glass::Vessel *g = lab::glass::find(o.kind, ml);
-			if (g == nullptr || g->height <= 0.0) {
-				continue;
-			}
-			const std::vector<lab::walls::Ring> rings = lab::walls::rings_of(*g);
-			for (const bool outside : { false, true }) {
-				for (const double share : { 0.01, 0.3, 1.0 }) {
-					std::vector<lab::print::Coat> coats;
-					for (size_t k = 0; k < rings.size(); ++k) {
-						coats.push_back({ k, share * hold_cm * (outside ? rings[k].outside_cm2 : rings[k].inside_cm2), outside, true, c });
-					}
-					const std::vector<lab::print::Stroke> strokes = lab::print::deposit(*g, rings, coats, lab::print::seed_of("tube"));
-					if (strokes.empty()) {
-						continue;
-					}
-					++vessels;
-					std::vector<double> lo;
-					double longest = 0.0;
-					for (const lab::print::Stroke &st : strokes) {
-						lo.push_back(std::min(st.y0, st.y1) - st.half);
-						longest = std::max(longest, std::abs(st.y1 - st.y0) + 2.0 * st.half);
-					}
-					std::sort(lo.begin(), lo.end());
-					size_t most = 0;
-					for (size_t a = 0, b = 0; b < lo.size(); ++b) {
-						while (lo[b] - lo[a] > longest) {
-							++a;
-						}
-						most = std::max(most, b - a + 1);
-					}
-					INFO(o.kind << " " << ml << " mL, " << (outside ? "outside" : "inside") << ", " << share << " of its hold: " << strokes.size() << " drops");
-					CHECK(most < 80);
-				}
-			}
+	const double px_cm = 100.0, above = 3.5;
+	const std::vector<float> block = dew_block(*g, hold_cm, px_cm, false, above);
+	double under = 0.0, over = 0.0;
+	for (int i = 0; i < 200; ++i) {
+		for (int j = 0; j < 60; ++j) {
+			const double x = (-3.0 + 0.03 * i) * px_cm, y_cm = above - 0.6 + 0.02 * j + 0.001;
+			const Seen s = seen(block, x, -y_cm * px_cm);
+			(y_cm < above ? under : over) += s.cover + std::hypot(s.tx, s.ty);
 		}
 	}
-	CHECK(vessels > 30);
+	MESSAGE("inside a hot beaker: under its water " << under << ", over it " << over);
+	CHECK(under == 0.0);
+	CHECK(over > 0.0);
 }
 
+// (Stage 441; the user's "frost like iodine's, as ice crystals, with some refraction") a frost's texture: six-armed
+// crystals on the glass, each letting some light through and turning it, more of the glass as more is grown
+TEST_CASE("frost's crystals: translucent, turning light; more of the glass as more is grown (Stage 441)") {
+	const lab::glass::Vessel *g = lab::glass::find("beaker", 250.0);
+	REQUIRE(g != nullptr);
+	const std::vector<lab::walls::Ring> rings = lab::walls::rings_of(*g);
+	const auto block_of = [&](double cm3_per_cm2) {
+		std::vector<lab::print::Coat> coats;
+		for (size_t k = 0; k < rings.size(); ++k) {
+			coats.push_back({ k, cm3_per_cm2 * rings[k].outside_cm2, true, false, 1.0 });
+		}
+		const lab::coat::Texture t = lab::coat::of(*g, rings, coats, lab::coat::Kind::Crystals, 777u, 0.0, 1.31, lab::coat::FROST_CLEAR);
+		lab::coat::Placed p;
+		p.px_cm = 400.0;
+		return lab::coat::block(t, p);
+	};
+	const auto read = [&](const std::vector<float> &block) {
+		double cover = 0.0, stopped = 0.0, turned = 0.0;
+		int n = 0;
+		for (int i = 0; i < 120; ++i) {
+			for (int j = 0; j < 120; ++j) {
+				const Seen s = seen(block, (-0.6 + 0.01 * i) * 400.0, -(3.0 + 0.01 * j) * 400.0, 0.5);
+				cover += s.cover;
+				stopped += s.stopped;
+				turned += std::hypot(s.tx, s.ty) > 0.01 ? 1.0 : 0.0;
+				++n;
+			}
+		}
+		return std::array<double, 3>{ cover / n, stopped / n, turned / n };
+	};
+	const std::array<double, 3> thin = read(block_of(2e-4)), thick = read(block_of(2e-3));
+	MESSAGE("frost: covering " << thin[0] << " then " << thick[0] << " of the glass, stopping " << thin[1] << " then " << thick[1] << ", turning light at " << thin[2] << " then " << thick[2]);
+	CHECK(thin[0] > 0.0);
+	CHECK(thick[0] > 1.5 * thin[0]);
+	CHECK(thick[1] < 0.9 * thick[0]); // (translucent: each lets some through)
+	CHECK(thick[1] > 0.0);
+	CHECK(thick[2] > 0.0); // and turns it
+}
 // (Stage 441, test at a person's pace) the experiment on the screen, watched as a person does: the clock sped up to 10x for
-// a minute and a half of the lab's. The ice water's outside takes dew, drawn as drops that let light through, whitening
-// a little at each frame and never at once; the freezer's ice takes white frost, opaque crystals; the hot water's steam
-// its own upper walls inside; the pass draws the dew as the truth
-TEST_CASE("condensation: the dew experiment at a person's pace: dew drawn on the ice water's outside, whitening a little each frame; frost on the freezer's ice; the steam on the hot beaker's walls inside; the pass as the truth (Stage 441)") {
+// a minute and a half of the lab's. The ice water's outside takes dew, drawn as drops that let light through and turn it,
+// its mist a little more at each frame and never at once; the freezer's ice takes frost, translucent crystals; the hot
+// water's steam its own upper walls inside, none under its water's top; the pass draws the dew as the truth
+TEST_CASE("condensation: the dew experiment at a person's pace: dew drawn on the ice water's outside, a little more each frame; frost on the freezer's ice; the steam on the hot beaker's walls inside, over its water; the pass as the truth (Stage 441)") {
 	std::ifstream in(std::string(CHEM_REPO_ROOT) + "/data/benches/dew.json");
 	REQUIRE(static_cast<bool>(in));
 	std::ostringstream text;
@@ -384,22 +432,27 @@ TEST_CASE("condensation: the dew experiment at a person's pace: dew drawn on the
 			ui->frame(1.0 / 60.0);
 		}
 	};
-	// what a print stops of the face it is on, in px^2: each drop's disc by what it stops
+	// what a coat stops over its rectangle, px^2: its texture read at a pixel in three each way
 	const auto stopped = [](const Drawn &d) {
 		double sum = 0.0;
-		for (const auto &[half, clear] : d.strokes) {
-			sum += 3.14159265358979323846 * half * half * (1.0 - clear);
+		for (float y = d.rect[1]; y < d.rect[1] + d.rect[3]; y += 3.0f) {
+			for (float x = d.rect[0]; x < d.rect[0] + d.rect[2]; x += 3.0f) {
+				sum += 9.0 * seen(d.block, x + 0.5, y + 0.5, 1.0).stopped;
+			}
 		}
 		return sum;
 	};
 	std::string missed;
 	pause(1.5);
 	REQUIRE_MESSAGE(lab::tap(*ui, "speed:10", missed), missed);
-	double was = stopped(drawn(ui->optics(), "sweating/deposit/water")), most = 0.0;
+	double was = 0.0, most = 0.0;
 	for (int k = 0; k < 9 * 60; ++k) {
 		ui->frame(1.0 / 60.0);
+		if (k % 6 != 5) {
+			continue; // (read every tenth of a second's frame: a person's glance)
+		}
 		const double now = stopped(drawn(ui->optics(), "sweating/deposit/water"));
-		most = std::max(most, std::abs(now - was));
+		most = std::max(most, std::abs(now - was) / 6.0);
 		was = now;
 	}
 	const lab::LabView view = ui->lab().view();
@@ -407,23 +460,31 @@ TEST_CASE("condensation: the dew experiment at a person's pace: dew drawn on the
 	REQUIRE(sweating != nullptr);
 	REQUIRE(frosted != nullptr);
 	REQUIRE(steamed != nullptr);
-	const Drawn dew = drawn(ui->optics(), "sweating/deposit/water"), frost = drawn(ui->optics(), "frosted/deposit/ice"), steam = drawn(ui->optics(), "steamed/deposit/water");
-	MESSAGE("after 90 s of the lab's: " << on(*sweating, "water", 1) * WATER_G * 1e3 << " mg of dew on the ice water's outside (" << dew.strokes.size() << " drops, " << was << " px^2 stopped, at most " << most << " a frame); "
-			<< on(*frosted, "ice", 1) * WATER_G * 1e3 << " mg of frost (" << frost.strokes.size() << " crystals); " << on(*steamed, "water", -1) * WATER_G * 1e3 << " mg inside the hot beaker (" << steam.strokes.size() << " drops)");
+	const Drawn dew = drawn(ui->optics(), "sweating/deposit/water"), frost = drawn(ui->optics(), "frosted/deposit/ice"), steam = drawn(ui->optics(), "steamed/deposit/water/in");
+	MESSAGE("after 90 s of the lab's: " << on(*sweating, "water", 1) * WATER_G * 1e3 << " mg of dew on the ice water's outside (" << was << " px^2 stopped, at most " << most << " a frame); "
+			<< on(*frosted, "ice", 1) * WATER_G * 1e3 << " mg of frost; " << on(*steamed, "water", -1) * WATER_G * 1e3 << " mg inside the hot beaker");
 	CHECK(on(*sweating, "water", 1) > 0.0);
 	CHECK(on(*frosted, "ice", 1) > 0.0);
 	CHECK(on(*steamed, "water", -1) > 0.0);
 	REQUIRE(dew.found);
 	REQUIRE(frost.found);
-	CHECK(steam.found);
-	for (const auto &[half, clear] : dew.strokes) {
-		CHECK(clear > 0.0f); // dew lets light through
-	}
-	for (const auto &[half, clear] : frost.strokes) {
-		CHECK(clear == 0.0f); // frost is opaque
-	}
+	REQUIRE(steam.found);
+	CHECK(dew.block[0] == 1.0f); // drops
+	CHECK(steam.block[0] == 1.0f); // drops, as the dew's
+	CHECK(frost.block[0] == 2.0f); // crystals
+	CHECK(frost.block[13] > 0.0f); // (translucent)
 	CHECK(was > 0.0);
 	CHECK(most < 0.05 * was); // a little at each frame
+	// the hot beaker's drops: none under its water's top (its block's, over its foot), on the screen
+	const double above = steam.block[7], foot = steam.block[5], px_cm = steam.block[6], axis = steam.block[4];
+	CHECK(above > 1.0);
+	double under = 0.0;
+	for (double y_cm = 0.1; y_cm < above; y_cm += 0.05) {
+		for (double x = -3.0; x <= 3.0; x += 0.1) {
+			under += seen(steam.block, axis + x * px_cm, foot - y_cm * px_cm).cover;
+		}
+	}
+	CHECK(under == 0.0);
 	// the pass as the truth over the dew (a pixel in four each way, at most 150; under the sanitizers sparsely, as Stage
 	// 443's coat: every third of those each way, at most a ninth as many, half the rays across)
 	const lab::OpticsScene &scene = ui->optics();

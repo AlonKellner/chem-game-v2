@@ -170,6 +170,17 @@ double optics_bubble_weight(double x_cm, double z_cm, double t, double n, double
 	return shader::bubble_weight(x_cm, z_cm, t, n, chord_cm, r0, u, end_cm, shrink, sigma, section_cm, seed);
 }
 
+void optics_coat(const std::vector<float> &block, double x, double y, double fine, double out[4]) {
+	OpticsScene alone; // (the block is all coat_seen reads)
+	alone.images = block;
+	const shader::Use use(alone);
+	const shader::CoatSeen o = shader::coat_seen(0, shader::vec2(x, y), fine);
+	out[0] = o.cover;
+	out[1] = o.stopped;
+	out[2] = o.tx;
+	out[3] = o.ty;
+}
+
 double optics_cover(const OpticsScene &scene, int x, int y) {
 	if (!shader::ready(scene)) {
 		return 0.0;

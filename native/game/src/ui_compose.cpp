@@ -5,6 +5,7 @@
 #include "lab/shimmer.hpp"
 #include "lab/tables.hpp"
 #include "lab/optics_print.hpp"
+#include "lab/coat.hpp"
 #include "ui_kinds.hpp"
 #include <cstdlib>
 #include <algorithm>
@@ -445,11 +446,10 @@ auto Ui::Impl::compose() -> void {
 				print.strokes.clear();
 				float lo_x = 1e30f, lo_y = 1e30f, hi_x = -1e30f, hi_y = -1e30f;
 				for (const print::Stroke &st : cm) {
-					PrintStroke at{};
+					std::array<float, 5> at{};
 					seen(st.x0, st.y0, at[0], at[1]);
 					seen(st.x1, st.y1, at[2], at[3]);
 					at[4] = static_cast<float>(st.half * px_cm);
-					at[5] = static_cast<float>(st.clear);
 					lo_x = std::min({ lo_x, at[0] - at[4], at[2] - at[4] });
 					lo_y = std::min({ lo_y, at[1] - at[4], at[3] - at[4] });
 					hi_x = std::max({ hi_x, at[0] + at[4], at[2] + at[4] });
@@ -458,7 +458,7 @@ auto Ui::Impl::compose() -> void {
 				}
 				print.up_x = static_cast<float>(turn ? sn : 0.0);
 				print.up_y = static_cast<float>(turn ? -c : -1.0);
-				print.hash = std::hash<std::string_view>{}(std::string_view(reinterpret_cast<const char *>(print.strokes.data()), print.strokes.size() * sizeof(PrintStroke)));
+				print.hash = std::hash<std::string_view>{}(std::string_view(reinterpret_cast<const char *>(print.strokes.data()), print.strokes.size() * sizeof(std::array<float, 5>)));
 				return Rect{ lo_x, lo_y, hi_x - lo_x, hi_y - lo_y };
 			};
 			if (const glass::Vessel *g = glass_of(v); g != nullptr && !g->marks.empty() && !g->print.ink.empty() && g->height > 0.0) {
@@ -494,18 +494,78 @@ auto Ui::Impl::compose() -> void {
 					if (chem::optics::surface(ink) == nullptr) {
 						continue;
 					}
-					std::vector<print::Coat> coats;
+					bool liquid = true;
 					for (const ItemView::Deposit &d : v.deposits) {
-						if (d.species == species) {
-							coats.push_back(print::Coat{ d.ring, d.cm3, d.outside, d.liquid, d.cos_theta });
-						}
+						liquid = liquid && (d.species != species || d.liquid);
 					}
-					OpticsPrint &coat = prints[who + "/deposit/" + species];
-					coat.own = true;
-					const Rect box = place_print(coat, print::deposit(*g, walls::rings_of(*g), coats, print::seed_of(v.id)), static_cast<double>(r.h) / g->height);
-					if (!coat.strokes.empty()) {
-						const size_t k = thing(who, interned("deposit/" + species), OpticsBody::Print, box, 0.0f, ink, nullptr, in_hand);
-						bodies[k].print = &coat;
+					const bool texture = liquid || walls::hexagonal(species);
+					// (Stage 441) a texture a face (its outside's, its inside's: "/in"); crystals of needles, one print
+					for (const bool outside : { true, false }) {
+						std::vector<print::Coat> coats;
+						for (const ItemView::Deposit &d : v.deposits) {
+							if (d.species == species && (!texture || d.outside == outside)) {
+								coats.push_back(print::Coat{ d.ring, d.cm3, d.outside, d.liquid, d.cos_theta });
+							}
+						}
+						if (coats.empty() || (!texture && !outside)) {
+							continue;
+						}
+						const std::string named = "deposit/" + species + (texture && !outside ? "/in" : "");
+						OpticsPrint &coat = prints[who + "/" + named];
+						coat.own = true;
+						Rect box{};
+						if (texture) {
+							// (Stage 441, lab/coat.hpp) dew's drops, frost's six-armed crystals: a texture the pass makes at each
+							// place, on the face as the vessel is drawn; an inside coat's from where its liquid meets the glass
+							double above = 0.0;
+							if (!coats.front().outside && v.liquid_ml > 0.0) {
+								const double sediment = (1.0 - std::min(std::max(v.suspended, 0.0), 1.0)) * v.solid_ml;
+								const contents::Lying l = contents::lying(*g, 0.0, std::max(v.condensed_ml - sediment, 0.0) + v.displaced_ml, sediment, v.vortex, 1,
+										optics_liquid(v.capillary_cm, v.wall_cos, v.dry_cos, false));
+								above = l.liquid ? l.liquid_level + std::max({ l.edge_lo.height, l.edge_hi.height, 0.0 }) : 0.0;
+							}
+							const chem::SpeciesId id = lab_table().find(species);
+							const double index = id.index >= 0 ? chem::optics::refractive_index(id)[589 - 380] : 1.333;
+							const coat::Texture t = coat::of(*g, walls::rings_of(*g), coats, liquid ? coat::Kind::Drops : coat::Kind::Crystals,
+									static_cast<uint32_t>(print::seed_of(v.id) ^ (print::seed_of(v.id) >> 32)), above, index, coat::FROST_CLEAR);
+							coat::Placed at;
+							const double px_cm = static_cast<double>(r.h) / g->height;
+							at.axis_x = static_cast<double>(r.cx());
+							at.foot_y = static_cast<double>(r.y + r.h);
+							at.px_cm = px_cm;
+							const double a = body.flipped ? M_PI : static_cast<double>(body.angle);
+							at.pivot_x = body.flipped ? static_cast<double>(r.cx()) : static_cast<double>(body.pivot_x);
+							at.pivot_y = body.flipped ? static_cast<double>(r.cy()) : static_cast<double>(body.pivot_y);
+							at.cos_turn = chem::portable::cos(a);
+							at.sin_turn = chem::portable::sin(a);
+							coat.strokes.clear();
+							coat.coat = coat::block(t, at);
+							// its box: the face's, as the screen turns it
+							double widest = 0.0;
+							for (const coat::Ring &ring : t.rings) {
+								widest = std::max({ widest, ring.r_from, ring.r_to });
+							}
+							float lo_x = 1e30f, lo_y = 1e30f, hi_x = -1e30f, hi_y = -1e30f;
+							for (const double cx : { -widest, widest }) {
+								for (const double cy : { 0.0, g->height }) {
+									const double ux = at.axis_x + cx * px_cm - at.pivot_x, uy = at.foot_y - cy * px_cm - at.pivot_y;
+									const float sx = static_cast<float>(at.pivot_x + ux * at.cos_turn - uy * at.sin_turn), sy = static_cast<float>(at.pivot_y + ux * at.sin_turn + uy * at.cos_turn);
+									lo_x = std::min(lo_x, sx);
+									hi_x = std::max(hi_x, sx);
+									lo_y = std::min(lo_y, sy);
+									hi_y = std::max(hi_y, sy);
+								}
+							}
+							box = Rect{ lo_x - 1.0f, lo_y - 1.0f, hi_x - lo_x + 2.0f, hi_y - lo_y + 2.0f };
+							coat.hash = std::hash<std::string_view>{}(std::string_view(reinterpret_cast<const char *>(coat.coat.data()), coat.coat.size() * sizeof(float)));
+						} else {
+							coat.coat.clear();
+							box = place_print(coat, print::deposit(*g, walls::rings_of(*g), coats, print::seed_of(v.id)), static_cast<double>(r.h) / g->height);
+						}
+						if (!coat.strokes.empty() || !coat.coat.empty()) {
+							const size_t k = thing(who, interned(named), OpticsBody::Print, box, 0.0f, ink, nullptr, in_hand);
+							bodies[k].print = &coat;
+						}
 					}
 				}
 			}

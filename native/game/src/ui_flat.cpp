@@ -182,7 +182,7 @@ auto Ui::Impl::paint_flat(bool only_rays) -> void {
 			line(body.x0, body.y0, body.x1, body.y1, surface_colour(body.surface), std::max(body.size, 1.0f));
 			break;
 		case OpticsBody::Print: // (Stage 345) a vessel's print: its strokes, each a line no thinner than a pixel
-			for (const PrintStroke &st : body.print != nullptr ? body.print->strokes : std::vector<PrintStroke>{}) {
+			for (const std::array<float, 5> &st : body.print != nullptr ? body.print->strokes : std::vector<std::array<float, 5>>{}) {
 				line(st[0], st[1], st[2], st[3], surface_colour(body.surface), std::max(2.0f * st[4], 1.0f));
 			}
 			break;

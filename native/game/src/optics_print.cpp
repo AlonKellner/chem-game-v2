@@ -137,28 +137,7 @@ std::vector<Stroke> deposit(const glass::Vessel &g, const std::vector<walls::Rin
 		// own slice of the ring's height (no slice of the height holds more than its share)
 		const size_t n = static_cast<size_t>(std::ceil(std::min(SITES_CM2 * wide, SITES_CM) * tall));
 		if (c.liquid) {
-			// (Stage 441) its drops: a patch of mist at each site, then fewer, larger beads
-			const double h = c.cm3 / area, eps = walls::dew_coverage(c.cos_theta);
-			const double covered = eps * (1.0 - chem::portable::exp(-h / DEW_FILM_CM));
-			if (!(eps > 0.0) || !(covered > 0.0) || n == 0) {
-				continue;
-			}
-			const double mean = walls::dew_radius_m(h * 0.01, c.cos_theta) * 100.0 * eps / covered; // R, cm
-			const double sites = static_cast<double>(n) / (M_PI * std::max(0.5 * wide, 1e-6) * tall); // S: on the half facing the eye
-			const double rho0 = std::sqrt(eps / (M_PI * sites));
-			const double stop = (DEW_STOP_BEAD + (DEW_STOP_MIST - DEW_STOP_BEAD) * DEW_MIST_CM / (DEW_MIST_CM + mean)) * covered / eps;
-			const double kept = mean > rho0 ? (rho0 / mean) * (rho0 / mean) : 1.0;
-			for (size_t j = 0; j < n; ++j) {
-				const double grown = std::clamp((kept - (1.0 - DEW_FADE) * unit(seed, c.ring, j, 0)) / (DEW_FADE * kept), 0.0, 1.0);
-				const double y = from + (static_cast<double>(j) + unit(seed, c.ring, j, 1)) / static_cast<double>(n) * tall;
-				const double rad = radius(y), drop = std::min(std::max(mean, rho0) * grown, rad); // (none wider than its glass there)
-				if (!(drop > 0.0)) {
-					continue;
-				}
-				const double x = std::clamp(rad * chem::portable::sin((unit(seed, c.ring, j, 2) - 0.5) * M_PI), drop - rad, rad - drop);
-				out.push_back(Stroke{ x, y, x, y, drop, 1.0 - stop * grown });
-			}
-			continue;
+			continue; // (Stage 441: dew is drawn as a texture, lab/coat.hpp)
 		}
 		for (size_t j = 0; j < n; ++j) {
 			const double s = (1.0 - GROWN) * unit(seed, c.ring, j, 0); // its share to come at: each full grown at a share of 1

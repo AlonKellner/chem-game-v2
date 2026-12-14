@@ -30,6 +30,7 @@ struct Data {
 	Divider divider;
 	double dew_per_degree = 0.005, dew_slide = 0.3745; // (Stage 441)
 	std::vector<std::pair<std::string, double>> dew_contact; // (Stage 441) by liquid, cos
+	std::vector<std::string> hexagonal; // (Stage 441) the species whose deposit is drawn as six-armed crystals
 };
 
 const Data &data() {
@@ -50,6 +51,11 @@ const Data &data() {
 		d.dew_slide = dew.at("slide_over_capillary").get<double>();
 		for (const auto &[liquid, deg] : dew.at("contact_deg").items()) {
 			d.dew_contact.emplace_back(liquid, chem::portable::cos(deg.get<double>() * PI / 180.0));
+		}
+		for (const auto &[species, habit] : j.at("crystals").items()) {
+			if (habit.get<std::string>() == "hexagonal") {
+				d.hexagonal.push_back(species);
+			}
 		}
 		for (const auto &[wall, rows] : j.at("emittance").items()) {
 			std::vector<std::pair<double, double>> table;
@@ -348,6 +354,10 @@ double dew_hold_m(double tension, double density, double cos_theta) {
 double dew_radius_m(double depth_m, double cos_theta) {
 	const double per = dew_coverage(cos_theta) * cap_depth(cos_theta);
 	return per > 0.0 && depth_m > 0.0 ? depth_m / per : 0.0;
+}
+
+bool hexagonal(std::string_view species) {
+	return std::find(data().hexagonal.begin(), data().hexagonal.end(), species) != data().hexagonal.end();
 }
 
 double dew_cos(std::string_view liquid, double own) {

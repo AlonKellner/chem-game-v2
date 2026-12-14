@@ -44,9 +44,10 @@ auto Ui::Impl::at_view(const std::vector<OpticsBody> &bodies, float s) const -> 
 		if (b.print != nullptr) {
 			// (Stage 345) a vessel's print: its strokes where the view puts them
 			OpticsPrint &at = prints_at_view.emplace_back(*b.print);
-			for (PrintStroke &st : at.strokes) {
-				st = { qx(st[0]), qy(st[1]), qx(st[2]), qy(st[3]), st[4] * scale, st[5] };
+			for (std::array<float, 5> &st : at.strokes) {
+				st = { qx(st[0]), qy(st[1]), qx(st[2]), qy(st[3]), st[4] * scale };
 			}
+			coat::move_block(at.coat, scale, qx(0.0f), qy(0.0f)); // (Stage 441) a coat's texture: its place on the screen
 			b.print = &at;
 		}
 		out.push_back(b); // (Stage 46: every body, on the screen or off it: a sensor's frame may be anywhere in the room)

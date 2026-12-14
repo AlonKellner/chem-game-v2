@@ -160,7 +160,7 @@ lab::OpticsPrint beaker_print(float x, float y, double px_cm, double turn) {
 			ox = x + static_cast<float>(ux * c - uy * sn);
 			oy = y + static_cast<float>(ux * sn + uy * c);
 		};
-		lab::PrintStroke at{};
+		std::array<float, 5> at{};
 		seen(st.x0, st.y0, at[0], at[1]);
 		seen(st.x1, st.y1, at[2], at[3]);
 		at[4] = static_cast<float>(st.half * px_cm);
@@ -177,7 +177,7 @@ OpticsBody print_body(const lab::OpticsPrint &print, const char *ink) {
 	b.print = &print;
 	b.surface = ink;
 	float lo_x = 1e30f, lo_y = 1e30f, hi_x = -1e30f, hi_y = -1e30f;
-	for (const lab::PrintStroke &st : print.strokes) {
+	for (const std::array<float, 5> &st : print.strokes) {
 		lo_x = std::min({ lo_x, st[0] - st[4], st[2] - st[4] });
 		lo_y = std::min({ lo_y, st[1] - st[4], st[3] - st[4] });
 		hi_x = std::max({ hi_x, st[0] + st[4], st[2] + st[4] });
@@ -197,7 +197,7 @@ TEST_CASE("things: a vessel's print is every place within half a stroke's width 
 		const OpticsScene scene = scene_of({ print_body(print, "enamel_amber") });
 		// every stroke is there: the middle of each, of the ink (a stroke 0.6 mm wide, 2.4 px: its middle wholly ink)
 		int strokes = 0, inked = 0;
-		for (const lab::PrintStroke &st : print.strokes) {
+		for (const std::array<float, 5> &st : print.strokes) {
 			const int x = static_cast<int>(std::floor(0.5f * (st[0] + st[2]))), y = static_cast<int>(std::floor(0.5f * (st[1] + st[3])));
 			++strokes;
 			inked += lab::optics_cover(scene, x, y) > 0.0 ? 1 : 0;
@@ -275,61 +275,6 @@ TEST_CASE("things: a print whose strokes are each their own width (a deposit's c
 	CHECK(over * 50 <= compared);
 	CHECK(worst < 2.0 * lab::EYE_VISIBLE);
 	MESSAGE(coat.strokes.size() << " crystals; " << compared << " pixels of a coat against 64 rays each: " << over << " over the eye's least, worst " << worst);
-}
-
-// (Stage 441) a print of drops that let light through: a drop stops what it does not let through of what its disc covers,
-// over the wall behind it; an opaque stroke as it was; and a ring of dew against the truth's rays
-TEST_CASE("things: a print of drops that let light through: each stops its share of what it covers, one over another; a ring of dew against the truth's rays (Stage 441)") {
-	lab::OpticsPrint print;
-	print.own = true;
-	// a drop 8 px wide letting 0.6 through, another over half of it letting 0.5, an opaque stroke apart
-	print.strokes = { { 300.0f, 300.0f, 300.0f, 300.0f, 8.0f, 0.6f }, { 306.0f, 300.0f, 306.0f, 300.0f, 8.0f, 0.5f }, { 340.0f, 300.0f, 350.0f, 300.0f, 4.0f, 0.0f } };
-	const OpticsScene scene = scene_of({ print_body(print, "water_deposit") });
-	const OpticsScene bare = scene_of({});
-	for (const double nm : { 450.0, 550.0, 650.0 }) {
-		const double wall = lab::optics_through(bare, 297, 300, nm);
-		// within the first alone: 0.4 of its surface, 0.6 of the wall
-		CHECK(lab::optics_through(scene, 297, 300, nm) == doctest::Approx(0.4 * surface_at("water_deposit", nm) + 0.6 * wall).epsilon(0.02));
-		// within both: 1 - 0.6 x 0.5 stopped
-		CHECK(lab::optics_through(scene, 303, 300, nm) == doctest::Approx(0.7 * surface_at("water_deposit", nm) + 0.3 * lab::optics_through(bare, 303, 300, nm)).epsilon(0.02));
-		CHECK(lab::optics_through(scene, 345, 300, nm) == doctest::Approx(surface_at("water_deposit", nm)).epsilon(1e-5));
-	}
-	CHECK(lab::optics_cover(scene, 297, 300) == doctest::Approx(1.0));
-	// a test tube's ring of dew, a third of its hold (its mist turning to beads), at 40 px a cm: against 64 rays each
-	const lab::glass::Vessel *g = lab::glass::find("test_tube", 18.0);
-	REQUIRE(g != nullptr);
-	const std::vector<lab::walls::Ring> rings = lab::walls::rings_of(*g);
-	const double c = std::cos(27.0 * M_PI / 180.0);
-	lab::OpticsPrint dew;
-	dew.own = true;
-	for (const size_t k : { size_t{ 2 }, size_t{ 3 } }) {
-		const double depth = (k == 2 ? 0.3 : 0.02) * lab::walls::dew_hold_m(0.0728, 998.2, c) * 100.0;
-		for (const lab::print::Stroke &st : lab::print::deposit(*g, rings, { { k, depth * rings[k].outside_cm2, true, true, c } }, lab::print::seed_of("tube"))) {
-			dew.strokes.push_back({ 300.0f + static_cast<float>(st.x0 * 40.0), 700.0f - static_cast<float>(st.y0 * 40.0), 300.0f + static_cast<float>(st.x1 * 40.0), 700.0f - static_cast<float>(st.y1 * 40.0), static_cast<float>(st.half * 40.0), static_cast<float>(st.clear) });
-		}
-	}
-	REQUIRE(dew.strokes.size() > 50);
-	const OpticsScene ring = scene_of({ print_body(dew, "water_deposit") });
-	int compared = 0, over = 0;
-	double worst = 0.0;
-	for (int y = 540; y < 640; y += 4) { // (every fourth row: half the first coat's, within the case's budget)
-		for (int x = 260; x < 340; x += 2 * sparse()) {
-			if (lab::optics_cover(ring, x, y) <= 0.0) {
-				continue;
-			}
-			double shown[3], truth[3];
-			lab::optics_truth(ring, x, y, shown);
-			lab::optics_area_truth(ring, x, y, 8, truth);
-			const double e = eye(shown, truth);
-			over += e >= lab::EYE_VISIBLE ? 1 : 0;
-			worst = std::max(worst, e);
-			++compared;
-		}
-	}
-	CHECK(compared > 100 / sparse());
-	CHECK(over * 50 <= compared);
-	CHECK(worst < 2.0 * lab::EYE_VISIBLE);
-	MESSAGE(dew.strokes.size() << " drops; " << compared << " pixels of dew against 64 rays each: " << over << " over the eye's least, worst " << worst);
 }
 
 TEST_CASE("things: a lamp's face glows: the room's light off its glass and its own light (Stage 22)") {

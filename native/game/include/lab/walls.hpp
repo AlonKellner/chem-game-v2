@@ -84,6 +84,8 @@ double dew_radius_m(double depth_m, double cos_theta);
 // (Stage 441) a liquid's angle with glass as its dew meets it, its cosine: data/walls.json's dew contact_deg by its species'
 // id, else `own` (its contact_cos)
 double dew_cos(std::string_view liquid, double own);
+// (Stage 441) whether a species' deposit is drawn as six-armed crystals (data/walls.json crystals: ice's), not needles
+bool hexagonal(std::string_view species);
 
 // The Nusselt number of a horizontal plate whose boundary layer is unstable (a floor heated from below, a base
 // colder than the air under it), over L* = A/P, at a Rayleigh and a Prandtl number: Raithby and Hollands as Lienhard

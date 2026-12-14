@@ -6,6 +6,7 @@
 // `lab_kinds`); where the lab's entry already says it (a rod, its ports, its settings, its readings), the screen asks
 // that one.
 #include "kinds.hpp"
+#include "lab/coat.hpp"
 #include "ui_impl.hpp"
 
 #include <functional>

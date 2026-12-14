@@ -780,9 +780,10 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 				// (Stage 345) a vessel's print: read as a bar of many strokes (its dash under nought), from where its block
 				// begins in the images' buffer (written below)
 				put(at + MORE, 0, image_next);
-				put(at + FORM, 3, -1.0);
+				put(at + FORM, 3, body.print->coat.empty() ? -1.0 : -2.0);
 				print_blocks.push_back(PrintAt{ body.print, image_next });
-				image_next += 2 + PRINT_BUCKETS / 4 + static_cast<int>(body.print->strokes.size()) * (body.print->own ? 2 : 1);
+				// (Stage 441) a coat's texture: its block (lab/coat.hpp), its vec4s
+				image_next += !body.print->coat.empty() ? static_cast<int>(body.print->coat.size() / 4) : 2 + PRINT_BUCKETS / 4 + static_cast<int>(body.print->strokes.size()) * (body.print->own ? 2 : 1);
 			}
 			if (body.shape == OpticsBody::Cone && body.field != nullptr) {
 				// (Stage 313) a flame's field: where its grid begins in the images' buffer (one for the bodies that share it)
@@ -1896,16 +1897,25 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 		// then a vec4 a stroke (its ends) in order of where each begins
 		for (const PrintAt &pr : print_blocks) {
 			const OpticsPrint &print = *pr.print;
+			if (!print.coat.empty()) {
+				// (Stage 441) a coat's texture: its block as it is
+				float *to = &scene.images[static_cast<size_t>(pr.start) * 4];
+				if (!std::equal(print.coat.begin(), print.coat.end(), to)) {
+					std::copy(print.coat.begin(), print.coat.end(), to);
+					changed = true;
+				}
+				continue;
+			}
 			const size_t n = print.strokes.size();
 			float half = 0.0f;
-			for (const PrintStroke &st : print.strokes) {
+			for (const std::array<float, 5> &st : print.strokes) {
 				half = std::max(half, st[4]);
 			}
 			std::vector<size_t> order(n);
 			std::vector<float> lo(n);
 			float longest = 0.0f;
 			for (size_t k = 0; k < n; ++k) {
-				const PrintStroke &st = print.strokes[k];
+				const std::array<float, 5> &st = print.strokes[k];
 				const float a = st[0] * print.up_x + st[1] * print.up_y, b = st[2] * print.up_x + st[3] * print.up_y;
 				lo[k] = std::min(a, b) - half;
 				longest = std::max(longest, std::max(a, b) + half - lo[k]);
@@ -1936,7 +1946,6 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 				std::copy(print.strokes[order[j]].begin(), print.strokes[order[j]].begin() + 4, &block[to]);
 				if (print.own) {
 					block[to + 4] = print.strokes[order[j]][4];
-					block[to + 5] = print.strokes[order[j]][5]; // (Stage 441) how much of the light behind it passes
 				}
 			}
 			float *to = &scene.images[static_cast<size_t>(pr.start) * 4];
