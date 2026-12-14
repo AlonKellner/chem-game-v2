@@ -37,7 +37,7 @@ stands over the lip. The screen's hand counted only liquid:
 | 475.3 | The bars draw the bed: its band at its foot in its sediment's colour, the liquids over it less its gaps, its top a boundary; `pourbar:bed`, `intobar:bed` | Done |
 | 475.4 | A powder's stream along a liquid's path from the lip, its grains a cloud through it | Done |
 | 475.5 | Tests; records; docs | Done |
-| 475.6 | The user's look and sign-off | |
+| 475.6 | The user's look and sign-off | Done (2026-12-14: "Approved, land it") |
 
 ## 1. What a vessel holds, as it stands (475.1)
 
