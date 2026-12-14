@@ -1,5 +1,14 @@
 # GAME_SPEC version history
 
+## 0.489.0 (2026-12-14, Stage 489; a branch that rides alone boards at once)
+
+- `docs/TDD_489_ALONE_BOARDS.md` (T-DEV). No behaviour of the lab changes, and no record does.
+  - **Alone, at once:** a queued branch that would ride a train alone boards with no commit gate asked or waited for:
+    its train's full gate holds all a commit gate would. Stage 477's land waited 57 minutes for its own gate.
+  - **Beside others, as before:** a branch no gate judges has its gate asked and waits for it (Stage 447); while a
+    train runs, the gates of the branches queued behind it are asked, so they run beside it.
+  - `make land` no longer asks the gate; the conductor does, knowing who else boards.
+
 ## 0.486.0 (2026-12-14, Stage 486; CI's cost counts only the jobs a runner ran)
 
 - `docs/TDD_486_JOBS_A_RUNNER_RAN.md` (T-DEV). No behaviour of the lab changes, and no record does.
