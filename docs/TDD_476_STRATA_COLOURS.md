@@ -87,7 +87,11 @@ it copper hydroxide and the oxide its hydroxide turned to in the cloud (some 10 
   moved in single precision from its infrared mark on (81 of 32,400 pixels, 10 over 1 on the eye metric, the worst
   1.7, none visible; rays 599,793 to 603,234): its sediment is one solid, its parts' rows the vessel's but for the
   last bits, and a ray's route counting its part split its beams. Hence the keys: a part of the vessel's own colour
-  is its key 0.
+  is its key 0. With them, 12 of the 13 plays and every mark of the bench's in double precision are the same bits;
+  the bench's last mark (infrared, at 600 times) in single precision is not (91 pixels, 11 over 1, the worst 1.7, none
+  visible). That mark is not reproducible from run to run of one source: this stage's tip gave digest 910a… in one
+  run and 6f3b… in the next (the commits apart by docs alone), while one run's two builds of it agree (`make pass-ab
+  BASE=92805846 WHOLE=1 ONLY=bench`: same bits). Its difference from 473 is not this stage's to tell (Open).
 - **The truth** finds the same stratum from where its exact ray ended (`exact_group`), and colours by it.
 - **Tipped**, the bands are levels in the room (the lie's frame), as the sediment's level is.
 - **Copper oxide under copper hydroxide** (`test_strata_lab.cpp`): the hydroxide's sludge buries the oxide's heap
@@ -97,6 +101,8 @@ it copper hydroxide and the oxide its hydroxide turned to in the cloud (some 10 
 ## Open
 
 - Each stratum its own grain size and packing (T-SEP-12's size classes) is not this stage's.
+- The study's bench play, its infrared mark in single precision: its digest moves between runs of one source (above);
+  why (a thread's order, a cache the runs share) is not found.
 - The flat tier (`ui_flat.cpp`) draws the sediment in the vessel's one colour.
 - What is held up (the haze, the flocs) is the vessel's mix, as before; a cloud's own solids (what is held up less what
   lies) would colour it alone.
