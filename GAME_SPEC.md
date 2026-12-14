@@ -2749,6 +2749,18 @@ any angle about the eye's axis:
     log–log line (exact for a power of the field: Stokes's a¹, Newton's a^½; a coarse grain's fall is in both tables);
     a floc's growth by its falling and the bed's packing as its network drains at the field at the bed's top. At g everywhere the two
     laws are one and every front moves as before, bit for bit. A capped tube settles as an open one.
+  - (Stage 485, T-SEP-11) **Floating and banding.** A solid of grains lighter than the liquid it is in rises by the
+    same law, mirrored: a second set of zones (`Item::rise_lying_m3`, `rise_cloud_m3`, `rise_bed_share`,
+    `rise_floc_m`, saved), heights measured down from the surface: a cream packed under it, the cloud's foot rising
+    by v(φ) at the grains' buoyancy `|ρ_s − ρ_l|`, clear liquid under it; in a field its grains move toward the axis.
+    Each set rests at its **band**: where the column's liquid is in layers the kernel holds a solid in the layer whose
+    liquid is lighter and the one under it denser (its isopycnic interface, Stage 71's moves); a sinking set's bed
+    rests on that interface, a rising set's cream under it, the set's heights shifted by the bulk beyond its band
+    (`base_m3`, derived each step), and its law reads the liquid it crosses. A set whose solids band at several
+    interfaces rests at their mean, by volume (§20). A **lump** (fewer than `SETTLING_GRAINS`) rests at once at its
+    band: on the floor, at an interface, or floating under the surface (its share above it `1 − ρ_s/ρ_l`), and is
+    drawn there. `suspended` is both sets' held-up share of every solid. **FL1** (§18): at rest, a vessel's solids
+    lie at their bands, the liquid under each denser and over it lighter.
   - Solids born in it (a precipitate, a powder poured in) join the cloud, or make one through the whole liquid where
     there is none, as thin as they are few (under a millionth of its solids with no cloud: they lie, as the last of a
     haze does); solids lost (dissolved) leave the cloud first; the level falling past the cloud's top takes it down.
