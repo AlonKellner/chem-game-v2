@@ -54,6 +54,10 @@ double index_density(SpeciesId species);
 // Its extinction coefficient k at 1 nm, the imaginary part of its index n + ik (Stage 78: a metal's, measured; GAME_SPEC
 // §12.3): zeros for a clear dielectric or none known.
 const Spectrum &extinction_index(SpeciesId species);
+// (Stage 460, GAME_SPEC §12.3 "A solution's index") A dissolved species' molar refraction at the sodium D line (589.3 nm),
+// cm3/mol: what it adds to a solution's (n^2 - 1) / (n^2 + 2) a mole in each cm3 (Lorentz-Lorenz; data/optics/media.json
+// "refractions"); 0 where none is known.
+double molar_refraction(SpeciesId species);
 // An optical material that is no species (the prism demo's flint glass, "n_sf11"), or nullptr.
 const Spectrum *material_index(std::string_view name);
 // What the lab's things that are no substance reflect (a part's face, a wire, a burner's metal: a reflectance),
