@@ -196,6 +196,29 @@ CG_API int64_t cg_ui_waits(cg_ui *ui);
 CG_API void cg_ui_set_governor(cg_ui *ui, double target_ms, double ceiling);
 CG_API double cg_ui_frame_cost(cg_ui *ui, double frame_ms, double cpu_ms);
 CG_API int32_t cg_ui_governor_lowered(cg_ui *ui);
+/* (Stage 484, GAME_SPEC §12.3 "Lifted while the frame holds"; lab::Detail) The limits on a ray the picture is drawn
+ * with, held to the frame beside the rays' budget. The picture starts with five limits (level 0: Stage 465's); a
+ * level lifts some, the last (CG_RAY_LEVELS - 1) is the picture with none. cg_ui_frame_detail: a host gives each
+ * frame's time and its CPU's part, as to cg_ui_frame_cost and before it, with the frame's load (the pixels read by
+ * their own rays); the level returned is the next frame's: lifted after frames kept for a wait while the rays'
+ * budget is whole, taken back where its frames miss (and tried ever more rarely under that load), lowered at once
+ * under a load come by itself. While the level is over 0, cg_ui_frame_cost leaves the rays' budget as it is: a
+ * missed frame lowers the level first. Off while the governor is off (cg_ui_set_governor): level 0.
+ * cg_ui_ray_limits: the limits now, for the passes' parameters. `lifts` counts the lifts made: what a pixel keeps of
+ * its rays is another lift's where it moved, and is traced again (a lowering traces nothing again). */
+#define CG_RAY_LEVELS 5
+typedef struct cg_ray_limits {
+	uint32_t size; /* sizeof(cg_ray_limits), set by the caller */
+	int32_t level; /* 0 to CG_RAY_LEVELS - 1 */
+	int32_t lifts;
+	int32_t legs; /* the legs of a ray walked: 2 (no branch inside a vessel), 3 */
+	int32_t wavelengths; /* a ray traced at: 1, 4 */
+	int32_t turns; /* turnings back inside a body: 0, 4 */
+	int32_t meetings; /* a body's surfaces a ray may meet: 4, 16 */
+	int32_t one_way; /* the eighths of its corrections a pixel whose rays go one way asks: 0, 1 */
+} cg_ray_limits;
+CG_API int32_t cg_ui_frame_detail(cg_ui *ui, double frame_ms, double cpu_ms, double load);
+CG_API cg_status cg_ui_ray_limits(cg_ui *ui, cg_ray_limits *out);
 /* (Stage 197) The host's optical pass still compiling for its GPU: `ready` of `total` passes so far. The screen
  * notes it while ready < total; total 0: no note (lab::Ui::set_preparing). */
 CG_API void cg_ui_set_preparing(cg_ui *ui, int32_t ready, int32_t total);

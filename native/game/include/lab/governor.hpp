@@ -114,4 +114,84 @@ private:
 constexpr int FALLEN_FRAMES = 60;
 std::string check_governor(Governor governor, double base_ms, double per_k, double cpu_ms, int frames = 600, int settle = 120, int period = 1, double light_ms = 0.0, int heavy = 0, double heavy_ms = 0.0);
 
+// The limits on a ray the picture is drawn with (GAME_SPEC §12.3 "The limits the picture is drawn with", Stage 465;
+// docs/TDD_484_LIMITS_BY_THE_FRAME.md): the legs of a ray walked, the wavelengths it is traced at, how often it may be
+// turned back inside a body and how many of a body's surfaces it may meet, and the eighths of its corrections a pixel
+// whose rays go one way asks. As made: Stage 465's five, the picture's level 0.
+struct RayLimits {
+	int legs = 2, wavelengths = 1, turns = 0, meetings = 4, one_way = 0;
+};
+
+// The level of detail the picture's rays are traced at, held to the frame (Stage 484, the user's ask: the limits
+// turned on and off by the frame rate, as the passes are shown while others compile). The picture starts with the
+// five limits (level 0); a level lifts some, in the order of what lifting shows for what it costs; the last is the
+// picture with none, the truth's. A host gives each frame's time and its CPU's part, as to the rays' governor, with
+// whether that governor's budget is whole (a lift is tried only then: a frame that cannot afford its rays affords no
+// detail), and the frame's load (the pixels read by rays: what a view's cost follows, TDD 465 §2).
+// A frame's time tells no room under the target (a display hands out whole refreshes), so a lift is a trial: after
+// frames kept for a wait the next level is tried, and taken back where its frames miss; a lift taken back makes its
+// wait four times as long (to two minutes), so a steady load tries a level it cannot afford ever more rarely, and a
+// load that falls by a quarter is a new one, tried at once. Frames missed with no lift to blame lower the level by
+// what they missed by (each step's usual cost, STEP), to level 0, where the rays' governor takes over.
+class Detail {
+public:
+	static constexpr int LEVELS = 5;
+	// the frames after a change that are not the new level's: the GPU a frame or two behind, and the frame in which every
+	// pixel a lift changed is traced again
+	static constexpr int SKIP = 3;
+	static constexpr double LIFT_AFTER_MS = 500.0; // frames kept for this long before a lift is tried
+	static constexpr double WAIT_GROWS = 4.0, WAIT_MOST_MS = 120000.0; // a lift taken back: its wait, the longest
+	// a lowering within this of a lift (or twice its wait), under the load the lift was made under (within MOVED of
+	// it), is that lift's; under another (a view come closer) it is the load's
+	static constexpr double BLAME_MS = 5000.0;
+	static constexpr double MOVED = 0.25; // a load moved by this share is another load
+	// what each lift multiplies a frame's rays by, about (TDD 465 §3, the tubes seen close): a lowering's aim alone
+	static constexpr double STEP[LEVELS - 1] = { 1.3, 1.35, 1.5, 1.4 };
+
+	// The tunables, for the check's self-tests: a Detail made wrong on purpose.
+	struct Rules {
+		bool lifts = true;
+		bool lowers = true;
+		bool backs_off = true; // a lift taken back waits longer before the next
+	};
+
+	// The limits at a level: 0, Stage 465's five; 1, the meetings (sixteen a body, four turnings back); 2, the branch
+	// inside a vessel; 3, the four wavelengths; 4, the one-way pixels' corrections: none
+	static RayLimits limits(int level);
+
+	// target_ms 0 or less: off, the level as it is (0 as made)
+	explicit Detail(double target_ms = 0.0) : Detail(target_ms, Rules{}) {}
+	Detail(double target_ms, Rules rules);
+
+	// One frame's measure. Returns the level the next frame's rays are traced at.
+	int frame(double frame_ms, double cpu_ms, bool whole, double load);
+	int level() const { return level_; }
+	// how many lifts were made: a pixel's kept rays are another lift's where this moved (they are traced again; a
+	// lowering traces nothing again: what was traced with fewer limits holds)
+	int lifts() const { return lifts_; }
+	double target_ms() const { return target_ms_; }
+
+private:
+	double target_ms_;
+	Rules rules_;
+	int level_ = 0, lifts_ = 0, skip_ = 0;
+	int lifted_to_ = -1; // the level the last lift made, while no lowering has answered it
+	double since_lift_ms_ = 0.0, kept_ms_ = 0.0, lift_load_ = 0.0;
+	double wait_ms_[LEVELS - 1], fail_load_[LEVELS - 1] = {};
+	bool recent_missed_[Governor::WINDOW] = {};
+	double recent_over_[Governor::WINDOW] = {}; // a missed frame's time over what it could reach
+	int recent_at_ = 0;
+	void forget();
+};
+
+// O40 (GAME_SPEC §18): a Detail on a GPU whose frame at level k costs base_ms + rays_ms * mult[k] (mult[0] 1; a CPU's
+// part of cpu_ms; `vsync`: handed out in whole refreshes of the target) holds the frame and shows what it affords.
+// Over `frames` frames from level 0, the load `rays_ms` until frame `change` and `rays2_ms` after (change 0: one
+// load), judged on the frames after the first `settle` of the last load: (a) where level 0 keeps the target, at least
+// nine frames in ten keep it; (b) the mean level is within half a level of the highest that keeps the target; (c) no
+// more than LIFTS_MOST lifts are made there (a steady load is not tried again and again); (d) the level never leaves
+// [0, LEVELS). "" when it holds, else what failed, starting "O40".
+constexpr int DETAIL_LIFTS_MOST = 2;
+std::string check_detail(Detail detail, double base_ms, double rays_ms, const double mult[Detail::LEVELS], double cpu_ms, bool vsync = true, int frames = 14400, int settle = 3600, int change = 0, double rays2_ms = 0.0);
+
 } // namespace lab

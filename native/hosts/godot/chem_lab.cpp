@@ -869,10 +869,25 @@ void ChemLab::_process(double delta) {
 			t->pass_ms.push_back(pass_ms_);
 			t->paint_ms.push_back(paint_ms_);
 			t->rays.push_back(compute_.ray_points());
+			t->levels.push_back(ray_level_);
 		}
 		// (Stage 187) the frame's time and its CPU's part to the governor, which gives the next frame's rays
 		if (last_usec_ != 0 && compute_.ready()) {
-			compute_.set_ray_points(cg_ui_frame_cost(ui_, static_cast<double>(now - last_usec_) / 1000.0, ui_ms_ + scene_ms_ + pass_ms_ + paint_ms_));
+			// (Stage 484) and to the level of the rays' limits, first: a frame missed at a level over 0 lowers the level, not the rays
+			const double frame_ms = static_cast<double>(now - last_usec_) / 1000.0, cpu_ms = ui_ms_ + scene_ms_ + pass_ms_ + paint_ms_;
+			ray_level_ = cg_ui_frame_detail(ui_, frame_ms, cpu_ms, compute_.ray_load());
+			compute_.set_ray_points(cg_ui_frame_cost(ui_, frame_ms, cpu_ms));
+		}
+		// (Stage 484) the passes' limits: the level's (before any frame is measured, and with the governor off: level 0's)
+		cg_ray_limits limits{};
+		limits.size = sizeof limits;
+		if (cg_ui_ray_limits(ui_, &limits) == CG_OK) {
+			compute_.set_ray_limits(limits.legs, limits.wavelengths, limits.turns, limits.meetings, limits.one_way, limits.lifts);
+			for (int k = 0; k < 2; ++k) {
+				if (side_compute_[k]) {
+					side_compute_[k]->set_ray_limits(limits.legs, limits.wavelengths, limits.turns, limits.meetings, limits.one_way, limits.lifts);
+				}
+			}
 		}
 		paint_ms_ = 0.0;
 		last_usec_ = now;
@@ -1539,7 +1554,7 @@ ChemLab::Timed *ChemLab::timed_for(const godot::String &mark) {
 			return &t;
 		}
 	}
-	timed_.push_back(Timed{ mark, {}, {}, {}, {}, {}, {} });
+	timed_.push_back(Timed{ mark, {}, {}, {}, {}, {}, {}, {} });
 	return &timed_.back();
 }
 
@@ -1585,7 +1600,20 @@ godot::Array ChemLab::played() const {
 			for (size_t i = 0; i < t.rays.size(); ++i) {
 				std::printf("%s%.0f", i % 30 == 0 ? "\n  " : " ", t.rays[i] / 1000.0);
 			}
+			std::printf("\n the level of the rays' limits (Stage 484: 0 the five, 4 none):");
+			for (size_t i = 0; i < t.levels.size(); ++i) {
+				std::printf("%s%d", i % 60 == 0 ? "\n  " : "", t.levels[i]);
+			}
 			std::printf("\n");
+		}
+		if (std::getenv("LAB_PLAY_LEVELS") != nullptr && !t.levels.empty()) { // (Stage 484) the mark's level of the rays' limits
+			double level_sum = 0.0;
+			int changes = 0;
+			for (size_t i = 0; i < t.levels.size(); ++i) {
+				level_sum += t.levels[i];
+				changes += i > 0 && t.levels[i] != t.levels[i - 1] ? 1 : 0;
+			}
+			std::printf("level %s: mean %.2f, last %d, %d changes in %d frames\n", t.mark.utf8().get_data(), level_sum / static_cast<double>(t.levels.size()), t.levels.back(), changes, static_cast<int>(t.levels.size()));
 		}
 		godot::Array row;
 		row.push_back(t.mark);
