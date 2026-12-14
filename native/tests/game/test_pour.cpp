@@ -274,6 +274,65 @@ TEST_CASE("pour: a dry powder is poured by hand: nothing until its flat section 
 	CHECK_FALSE(l->failed());
 }
 
+TEST_CASE("pour: by hand, the liquid first and then its bed: at the full tilt the oxide waits under the water while any of it runs, and then all of it runs (Stage 475)") {
+	auto l = muddy();
+	std::string why;
+	ok(*l, R"({"do": "hold", "item": "muddy", "over": "beaker"})");
+	const double oxide = grams(*l, "muddy", "copper_oxide"), water = liquid(*l, "muddy");
+	REQUIRE(oxide == doctest::Approx(12.0).epsilon(1e-6));
+	ok(*l, pour_at("muddy", 1.0));
+	// step by step: the first step the bed runs in, nothing of the liquid runs, and the most of it is out
+	bool began = false;
+	for (int k = 0; k < 60 * 30 && !began; ++k) {
+		const lab::ItemView &v = item(l->view(), "muddy");
+		if (v.pours_solid_ml_s > 0.0) {
+			began = true;
+			CHECK_FALSE(v.pours_ml_s > 0.0);
+			CHECK(v.liquid_ml < 0.05 * water); // (what its lip and its bed's gaps keep)
+			CHECK(v.head_cm > 0.0); // (the bed's own head: its stream leaves the lip as a liquid's does)
+			CHECK(grams(*l, "muddy", "copper_oxide") == doctest::Approx(oxide).epsilon(1e-5));
+		} else {
+			CHECK(grams(*l, "muddy", "copper_oxide") == doctest::Approx(oxide).epsilon(1e-5));
+		}
+		REQUIRE(l->advance(1, why));
+	}
+	CHECK(began);
+	REQUIRE(l->advance(60 * 30, why));
+	CHECK(grams(*l, "beaker", "copper_oxide") == doctest::Approx(oxide).epsilon(1e-3));
+	CHECK(item(l->view(), "muddy").held_ml() < 0.5);
+	CHECK_FALSE(l->failed());
+}
+
+TEST_CASE("pour: a dry powder's tilt for a rate: the tilt pour_tilt gives runs that much of it as it stands, its gaps and all (Stage 475)") {
+	auto l = demo();
+	ok(*l, R"({"do": "hold", "item": "jar", "over": "beaker"})");
+	for (const double ml_s : { 0.25, 0.5, 2.0 }) { // (the jar holds 2.5 mL as it stands)
+		const double tilt = l->pour_tilt("jar", ml_s);
+		REQUIRE(tilt > 0.0);
+		REQUIRE(tilt < 1.0);
+		ok(*l, pour_at("jar", tilt));
+		const double runs = item(l->view(), "jar").pours_solid_ml_s / lab::contents::PACKING;
+		CHECK(runs == doctest::Approx(ml_s).epsilon(0.01));
+		MESSAGE(ml_s << " mL/s of malachite as it stands: tilt " << tilt << ", " << runs << " mL/s");
+	}
+}
+
+TEST_CASE("pour: what a vessel holds as a hand pours it: a dry powder its heap, gaps and all; under water its liquid and its solids; a liquid alone its liquid (Stage 475)") {
+	auto l = demo();
+	const lab::ItemView jar = item(l->view(), "jar");
+	REQUIRE(jar.solid_ml > 0.0);
+	CHECK(jar.liquid_ml == 0.0);
+	CHECK(jar.bed_ml() == doctest::Approx(jar.solid_ml / 0.5));
+	CHECK(jar.held_ml() == doctest::Approx(jar.bed_ml()));
+	auto m = muddy();
+	const lab::ItemView muddy_view = item(m->view(), "muddy");
+	CHECK(muddy_view.bed_ml() > muddy_view.solid_ml);
+	CHECK(muddy_view.held_ml() == doctest::Approx(muddy_view.liquid_ml + muddy_view.solid_ml));
+	const lab::ItemView acid = item(l->view(), "acid");
+	REQUIRE(acid.solid_ml == 0.0);
+	CHECK(acid.held_ml() == acid.liquid_ml);
+}
+
 TEST_CASE("pour: upside down, its cap is an orifice under the head of liquid over it: Q = open x 0.61 x a sqrt(2 g h) (Torricelli; a sharp-edged orifice's discharge coefficient) (Stage 27)") {
 	auto l = demo();
 	ok(*l, R"({"do": "invert", "item": "acid", "over": "flask"})");
