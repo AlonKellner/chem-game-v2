@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-14, Stage 467; main's full gate after a carried train starts from the trains' states)
+## 0.467.0 (2026-12-14, Stage 467; main's full gate after a carried train starts from the trains' states)
 
 - `docs/TDD_467_MAIN_STARTS_FROM_TRAINS.md` (T-DEV). The lab is as it was: every digest, record and session.
   - **Main's full gate after a land with no run gated on what landed** (a train's verdict carried over a tooling land,
