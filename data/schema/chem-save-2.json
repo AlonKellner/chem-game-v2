@@ -153,6 +153,9 @@
         "head": {
           "type": "string"
         },
+        "mixed": {
+          "type": "integer"
+        },
         "frozen": {
           "type": "boolean"
         },

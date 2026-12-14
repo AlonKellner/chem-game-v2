@@ -4985,6 +4985,7 @@ void Simulation::step(StepTrace &trace) {
 		trace.deposited = deposited_; // (Stage 425)
 		trace.conducted = conducted_; // (Stage 110)
 		trace.seconds = step_seconds_;
+		trace.ticks = world_.ticks(); // (Stage 444: the clock as it ends)
 	}
 	if (checking_) {
 		const Violations violations = check_all(world_.species(), trace, equilibria_);

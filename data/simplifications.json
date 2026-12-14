@@ -144,6 +144,45 @@
 			"error": "A layer's volume squeezed by its head, k rho g h: under a millionth at 1 g, a ten-thousandth in a 5 cm tube at 4,000 g; its enthalpy's V (1 - alpha T) dp a few millijoules a litre at 1 g; a head a step stale, a few pascals in a pour"
 		},
 		{
+			"id": "sedimentation_cross_terms",
+			"about": "model",
+			"touches": [
+				"phase:liquid",
+				"phase:aqueous"
+			],
+			"text": "What is dissolved drifts in a field (Stage 444) each species down its own total potential at its own diffusion coefficient (Fick's diagonal, Nernst and Planck's for ions): the cross terms between species (Maxwell and Stefan's) are neglected; between a split vessel's sides and along a tube's slugs its activity alone drives it",
+			"error": "Where it rests is exact (each species' total potential, its activity included); how fast it gets there, in a concentrated salt or a mixed liquid, some tens of percent"
+		},
+		{
+			"id": "sedimentation_half_way",
+			"about": "model",
+			"touches": [
+				"phase:liquid",
+				"phase:aqueous"
+			],
+			"text": "No gap of a column moves more than half the way to its rest split in a step (Stage 444, as Stage 47's half the way to the mean): each gap's flux is explicit",
+			"error": "A column of thin layers at steps far past dz²/D (a centrifuge's long steps) approaches its rest by the cap, not by D: the same end state (M4), reached some times slower (TDD 444 Open: an implicit column solve)"
+		},
+		{
+			"id": "layer_profile_ideal",
+			"about": "model",
+			"touches": [
+				"phase:liquid",
+				"phase:aqueous"
+			],
+			"text": "A layer's profile (Stage 444) is Mason and Weaver's: ideal within the layer, the layer closed at its ends, uniform from its column's last mixing (a stir, a pour landing, an overturn), in the field at its middle and at its mean diffusion coefficient (Stokes and Einstein's for a liquid)",
+			"error": "Under a step's worth (a thousandth of its mass share) from its top to its floor, or the layer splits; what crosses its ends between layers is read from the layers' means, not the profile's ends"
+		},
+		{
+			"id": "conventional_ion_volumes",
+			"about": "model",
+			"touches": [
+				"phase:aqueous"
+			],
+			"text": "A single ion's partial molar volume is the table's conventional one (H⁺'s nought): the sedimentation potential (Stage 444) is read on it",
+			"error": "A salt's own rest is the same on any convention (its ions' together); the potential's size, and for NaCl its sign, rests on it: the proton's absolute volume, some −5 cm³/mol, moves NaCl's buoyant difference by more than itself"
+		},
+		{
 			"id": "liquid_surface_shape",
 			"about": "model",
 			"touches": [
@@ -326,7 +365,7 @@
 			"touches": [
 				"phase:liquid"
 			],
-			"text": "A vessel's column (Stage 47): layers homogeneous, its volumes the table's at 25 °C; a layer's middle by volume (Stage 51)",
+			"text": "A vessel's column (Stage 47): layers homogeneous in their chemistry (Stage 444: a profile within one is read by height, never stepped), its volumes the table's at 25 °C; a layer's middle by volume (Stage 51)",
 			"error": "A layer's buoyancy reads the solvent's measured expansion, but its volume does not change with it (roadmap area 8c); an overturn mixes the two layers whole (no plume); water does not diffuse back against a solute; a band ignores the narrow lines of its liquid; in a narrowing column a layer's centre of mass is a little under its middle by volume"
 		},
 		{

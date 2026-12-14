@@ -23,6 +23,31 @@
   - Records: the pressure session's stoppered flask cools to 70 C in 779 s (1306 s): its steam condenses on its
     walls. The demo's flask keeps 0.7 g more water; its distillate is 0.5 g more.
 
+## 0.451.2 (2026-12-13, Stage 444; what is dissolved in a field)
+
+- `docs/TDD_444_SOLUTION_GRADIENT.md` (GAME_SPEC §6 "What is dissolved in a field"; T-SEP-8, R-SEP-2, R-SEP-7). A true
+  solution orders itself in its column's field: each species moves down its own total potential, its activity and its
+  buoyant weight, M − v̄ρ, in the field.
+  - **The drift.** Between layers, Scharfetter and Gummel's flux on Φ = (M − v̄ρ) a dz / RT − Δ ln γ: its rest exactly
+    the sedimentation equilibrium at any step, Fick's at no drift. Ions carry no current (the field that holds a salt
+    together, by Newton's root). Each gap moves no further than half the way to its rest. Liquids cross by the same
+    law on their activities (ethanol rises from water); a split vessel's sides and a tube's slugs by activity alone.
+  - **A layer the field orders splits** past a step's worth (1 M NaCl does not at 1 g, nor at 4,000 g over 5 cm; 3 M
+    does at 4,000 g); alike layers do not merge where their field would order them as one.
+  - **Each layer's profile** by height, Mason and Weaver's closed form from its column's last mixing
+    (`CellMeta::mixed_ticks`: saved, not digested), and **the sedimentation potential** top to foot
+    (`Simulation::profile`, `Simulation::sedimentation_potential`).
+  - **SD1** (a settled column at its sedimentation equilibrium, a convergence check) and **SD2** (a profile's age
+    never in the future, as the step ends where it mixed), with their self-tests.
+  - **Knob M9** `mixing.sedimentation` (a vessel's, `Ideal::Sedimentation`; in the textbook preset): off, no field
+    pulls on what is dissolved, and the column's ledger weighs none of it.
+  - **Gates** at 1 g to 100,000 g against the closed forms (`native/tests/test_sedimentation.cpp`); Lamm's rising field
+    and a measured CsCl gradient wait for the ultracentrifuge (T-SEP-10).
+  - §20: `sedimentation_cross_terms`, `sedimentation_half_way`, `layer_profile_ideal`, `conventional_ion_volumes`.
+  - **Records.** Every reading within its instrument's resolution: eight golden records made again as they are
+    (syringes, siphon, oil_and_water, capillary, galvanic_cell, electroplating, iodide_electrolysis, battery; the most
+    a reading moved, 0.02 of its resolution, a syringe's); the other 70 and the sessions digest for digest.
+
 ## 0.451.1 (2026-12-13, Stage 438; a sealed group settles in its eight rounds)
 
 - `docs/TDD_438_SEALED_GROUP_PACE.md` (GAME_SPEC §6 "Cells sealed together", T1; the pace, R-CORE-1).

@@ -221,6 +221,45 @@ bool liquids_apart(const SpeciesTable &table, const CellState &a, const CellStat
 	return apart(table, a, b);
 }
 
+// (Stage 444, GAME_SPEC §6 "What is dissolved in a field") How far a layer's rest state in its field differs from its top
+// to its foot, in the contrast's units (a thousandth of its mass in what is dissolved, as `contrast` reads two layers'):
+// each dissolved species' share of its mass times |phi|, phi = (M - v rho) a h / RT its buoyant weight over the layer's
+// height (an ion's with the field that holds its salt together, sum z c phi / sum z^2 c: `rest_exponents`); each liquid's
+// share of the liquids' mass times how far its phi is from their mean. To first order in phi: at 1 g, a part in 1e3 of the unit.
+double field_contrast(const SpeciesTable &table, const CellState &c, double kelvin, double volume, double height, double field) {
+	if (!(height > 0.0) || !(volume > 0.0)) {
+		return 0.0;
+	}
+	const std::vector<double> sigma = rest_exponents(table, c, kelvin, volume, field);
+	const size_t n = c.amount.size();
+	double liquid_kg = 0.0, liquid_sigma = 0.0;
+	for (size_t s = 0; s < n; ++s) {
+		const SpeciesId id{ static_cast<int32_t>(s) };
+		const SpeciesDef &d = table.species(id);
+		if (c.amount[s] > 0 && !d.wall && d.phase == Phase::Liquid) {
+			const double kg = static_cast<double>(c.amount[s]) * static_cast<double>(table.molar_mass_ug(id)) * 1e-9;
+			liquid_kg += kg;
+			liquid_sigma += kg * sigma[s];
+		}
+	}
+	const double mean = liquid_kg > 0.0 ? liquid_sigma / liquid_kg : 0.0;
+	const std::vector<double> w = fractions(table, c);
+	double out = 0.0;
+	for (size_t s = 0; s < n; ++s) {
+		const SpeciesId id{ static_cast<int32_t>(s) };
+		const SpeciesDef &d = table.species(id);
+		if (c.amount[s] <= 0 || d.wall) {
+			continue;
+		}
+		if (d.phase == Phase::Aqueous) {
+			out += w[s] * std::fabs(sigma[s]);
+		} else if (d.phase == Phase::Liquid && liquid_kg > 0.0) {
+			out += static_cast<double>(c.amount[s]) * static_cast<double>(table.molar_mass_ug(id)) * 1e-9 / liquid_kg * std::fabs(sigma[s] - mean);
+		}
+	}
+	return out * height / FRACTION_UNIT;
+}
+
 void Simulation::column_spans(const Column &column, std::vector<double> &bottom, std::vector<double> &top) {
 	const Levels at = levels_of(world_, column.top, column.cells, [this](CellId c) { return column_kelvin(c); }, [this](CellId c, double t) { return column_m3(c, t); }, column.share);
 	bottom = at.bottom;
@@ -299,13 +338,13 @@ double Simulation::column_potential(const Column &col, double &surface) {
 	return energy;
 }
 
-void Simulation::weigh_column(const Column &col, double before, double surface, const std::vector<uint64_t> &revisions) {
+void Simulation::weigh_column(const Column &col, double before, double surface, const std::vector<uint64_t> &revisions, double unweighed) {
 	const CellId gravity = world_.gravity_cell();
 	if (gravity.index < 0) {
 		return;
 	}
 	const double after = column_potential(col, surface);
-	const int64_t weight = std::llround((before - after) / JOULE_PER_QUANTUM);
+	const int64_t weight = std::llround((before - after - unweighed) / JOULE_PER_QUANTUM);
 	if (weight == 0) {
 		return;
 	}
@@ -356,6 +395,7 @@ void Simulation::weigh_column(const Column &col, double before, double surface, 
 	row.top = col.top;
 	row.before = before;
 	row.after = after;
+	row.unweighed = unweighed;
 	row.weight = weight;
 	for (size_t j = 0; j < took.size(); ++j) {
 		if (shares[j] == 0) {
@@ -434,6 +474,55 @@ void Simulation::weigh_heads_of(const Column &col) {
 		}
 		above += rho * (at_top - psi(lo));
 	}
+}
+
+double Simulation::layer_thickness(CellId layer) {
+	find_columns();
+	for (const Column &col : columns_) {
+		for (size_t i = 0; i < col.cells.size(); ++i) {
+			if (col.cells[i] == layer) {
+				const Levels at = levels_of(world_, col.top, col.cells, [this](CellId c) { return column_kelvin(c); }, [this](CellId c, double t) { return column_m3(c, t); }, col.share);
+				return at.thick(i);
+			}
+		}
+	}
+	return 0.0;
+}
+
+double Simulation::profile(CellId layer, SpeciesId s, double height) {
+	find_columns();
+	const SpeciesTable &table = world_.species();
+	for (const Column &col : columns_) {
+		for (size_t i = 0; i < col.cells.size(); ++i) {
+			if (col.cells[i] != layer) {
+				continue;
+			}
+			if (world_.ideal(Ideal::Sedimentation, col.top) || world_.ideal(Ideal::Mixed, col.top)) {
+				return 1.0;
+			}
+			const CellState &c = world_.snapshot_cell(layer);
+			const size_t k = static_cast<size_t>(s.index);
+			if (k >= c.amount.size() || c.amount[k] <= 0) {
+				return 1.0;
+			}
+			const Levels at = levels_of(world_, col.top, col.cells, [this](CellId x) { return column_kelvin(x); }, [this](CellId x, double t) { return column_m3(x, t); }, col.share);
+			const double kelvin = column_kelvin(layer) > 0.0 ? column_kelvin(layer) : T0;
+			const double field = field_at(world_.meta(col.top), at.top[0] - at.middle[i]);
+			const double sigma = rest_exponents(table, c, kelvin, solution_m3(table, c, kelvin), field)[k];
+			const SpeciesDef &def = table.species(s);
+			double d = 0.0;
+			if (def.phase == Phase::Aqueous) {
+				d = diffusion(table, s, kelvin);
+			} else if (def.phase == Phase::Liquid && def.molar_volume > 0.0) { // (Stokes and Einstein's, as liquids_cross's)
+				constexpr double BOLTZMANN = 1.380649e-23, AVOGADRO = 6.02214076e23, PI = 3.14159265358979323846;
+				const double eta = cell_liquid_viscosity(table, c, kelvin);
+				d = eta > 0.0 ? BOLTZMANN * kelvin / (6.0 * PI * eta * cbrt(3.0 * def.molar_volume / (4.0 * PI * AVOGADRO))) : 0.0;
+			}
+			const double age = ticks_seconds(world_.ticks() - world_.meta(col.top).mixed_ticks);
+			return mason_weaver(sigma, d, at.thick(i), age, height);
+		}
+	}
+	return 1.0;
 }
 
 double Simulation::column_density(CellId cell, double kelvin) {
@@ -615,6 +704,18 @@ void Simulation::grow_columns() {
 				break;
 			}
 		}
+		// (Stage 444) or a layer its field orders more than a step's worth
+		if (grow.empty() || grow.back() != col.cells[n - 1]) {
+			for (size_t i = 0; i < n && area > 0.0 && !world_.ideal(Ideal::Sedimentation, col.top); ++i) {
+				const CellState &c = world_.snapshot_cell(col.cells[i]);
+				const Thermal t = thermal_state(table, c, i == 0 ? &world_.meta(col.cells[i]) : &world_.open_meta());
+				if (t.defined && holds(table, c, Phase::Liquid) && at.thick(i) > 2.0 * THINNEST &&
+						field_contrast(table, c, t.temperature, solution_m3(table, c, t.temperature), at.thick(i), field_at(world_.meta(col.top), at.top[0] - at.middle[i])) > SPLIT_ABOVE) {
+					grow.push_back(col.cells[n - 1]);
+					break;
+				}
+			}
+		}
 	}
 	for (CellId bottom : grow) {
 		for (int k = 0; k < COLUMN_BLOCK; ++k) {
@@ -695,6 +796,12 @@ void Simulation::stratify() {
 		}
 	}
 	for (const Column &col : columns_) {
+		// (Stage 444) a column stirred or poured into mixes as the step ends, its process held off or not: its layers'
+		// profiles uniform from there (SD2)
+		const int64_t ends = world_.ticks() + step_ticks_;
+		if ((world_.meta(col.top).stirring > 0.0 || world_.meta(col.top).landing > 0.0) && world_.meta(col.top).mixed_ticks != ends) {
+			world_.set_mixed(col.top, ends);
+		}
 		if (!held_off(Process::Column, col)) { // (Stage 266)
 			stratify(col);
 		}
@@ -705,6 +812,65 @@ void Simulation::stratify() {
 }
 
 namespace {
+
+// (Stage 444) Bernoulli's function, x / (e^x - 1): 1 at nought exactly, by its series near it (the core's own exp
+// past it, the same bits everywhere); and its slope, (e^x - 1 - x e^x) / (e^x - 1)^2
+double bernoulli(double x) {
+	if (x == 0.0) {
+		return 1.0;
+	}
+	if (std::fabs(x) < 1e-3) {
+		const double x2 = x * x;
+		return 1.0 - 0.5 * x + x2 / 12.0 - x2 * x2 / 720.0;
+	}
+	if (x > 700.0) {
+		return x * exp(-x);
+	}
+	return x / (exp(x) - 1.0);
+}
+
+double bernoulli_slope(double x) {
+	if (std::fabs(x) < 1e-3) {
+		return -0.5 + x / 6.0 - x * x * x / 180.0;
+	}
+	if (x > 700.0) {
+		return (1.0 - x) * exp(-x);
+	}
+	const double e = exp(x), m = e - 1.0;
+	return (m - x * e) / (m * m);
+}
+
+// (Stage 444, GAME_SPEC §6 "What is dissolved in a field") the drift down a column's gap, a species each: (M - v rho) `weight`,
+// its buoyant weight down the gap over RT (`weight` a dz / RT; nought with M9 off), v the two layers' mean partial molar
+// volume, rho the liquid's over the gap; less the rise of its ln gamma down it, where both layers hold it
+void drift_down(const SpeciesTable &table, const CellState &u, const CellState &l, const DriftTerms &tu, const DriftTerms &tl, double rho, double weight, std::vector<double> &drift) {
+	drift.assign(u.amount.size(), 0.0);
+	for (size_t s = 0; s < drift.size(); ++s) {
+		const SpeciesDef &def = table.species(SpeciesId{ static_cast<int32_t>(s) });
+		if ((def.phase != Phase::Aqueous && def.phase != Phase::Liquid) || def.wall || (u.amount[s] <= 0 && l.amount[s] <= 0)) {
+			continue;
+		}
+		const double partial = 0.5 * (tu.partial[s] + tl.partial[s]);
+		drift[s] = weight != 0.0 ? (static_cast<double>(table.molar_mass_ug(SpeciesId{ static_cast<int32_t>(s) })) * 1e-9 - partial * rho) * weight : 0.0;
+		if (def.phase == Phase::Aqueous && u.amount[s] > 0 && l.amount[s] > 0) {
+			drift[s] -= tl.ln_gamma[s] - tu.ln_gamma[s];
+		}
+	}
+}
+
+// (Stage 444) the drift between two cells across no field (a split vessel's sides, a tube's slugs): each dissolved
+// species' fall of ln gamma from `a` to `b`, where both hold it
+void activity_drift(const SpeciesTable &table, const CellState &a, double ka, double va, const CellState &b, double kb, double vb, std::vector<double> &drift) {
+	DriftTerms ta, tb;
+	drift_terms(table, a, ka > 0.0 ? ka : T0, va, ta);
+	drift_terms(table, b, kb > 0.0 ? kb : T0, vb, tb);
+	drift.assign(a.amount.size(), 0.0);
+	for (size_t s = 0; s < drift.size(); ++s) {
+		if (a.amount[s] > 0 && b.amount[s] > 0) {
+			drift[s] = ta.ln_gamma[s] - tb.ln_gamma[s];
+		}
+	}
+}
 
 // What is dissolved moves down its gradient between two layers (Fick's law across the distance dz between their
 // middles, through `across`; Nernst and Planck's at no current): the neutral matter that goes down (from `upper` to
@@ -719,7 +885,7 @@ namespace {
 // divider's, m at D) in series. Each species then as at a path of its own.
 void diffusion_moves(const SpeciesTable &table, const CellState &upper, const CellState &lower, double vu, double vl, double dz, double across, double t, double dt,
 		std::vector<double> &flux, std::vector<char> &scaled, std::vector<double> &d_of, std::vector<SpeciesAmount> &down_moves, std::vector<SpeciesAmount> &up_moves,
-		double age = -1.0, double slab = 0.0, const std::function<int64_t(size_t, double)> &whole = {}) {
+		double age = -1.0, double slab = 0.0, const std::function<int64_t(size_t, double)> &whole = {}, const std::vector<double> *drift = nullptr, double *field_out = nullptr) {
 	constexpr double ROOT_PI = 1.7724538509055160273; // sqrt(pi)
 	const double grown = age >= 0.0 ? std::sqrt(age + dt) - std::sqrt(age) : 0.0;
 	// a species' diffusion as at the layers' middles' distance: over its own path, the profile's (or dz) and the slab's
@@ -729,6 +895,11 @@ void diffusion_moves(const SpeciesTable &table, const CellState &upper, const Ce
 	};
 	const size_t species_n = static_cast<size_t>(table.species_count());
 	const auto conc = [&](const CellState &c, size_t s, double v) { return static_cast<double>(c.amount[s]) * MOL_PER_QUANTUM / v; };
+	const auto phi_of = [&](size_t s) { return drift != nullptr ? (*drift)[s] : 0.0; };
+	// (Stage 444) Scharfetter and Gummel's flux down, a unit of D A / dz, at a drive x (its total potential's fall down the
+	// gap over RT), and its slope in x
+	const auto sg = [](double x, double cu, double cl) { return bernoulli(-x) * cu - bernoulli(x) * cl; };
+	const auto sg_slope = [](double x, double cu, double cl) { return -bernoulli_slope(-x) * cu - bernoulli_slope(x) * cl; };
 	double field_num = 0.0, field_den = 0.0;
 	// (Stage 75) a species neither layer holds adds nothing (its terms are signed zeros, its move none): it is passed
 	// over, and what diffuses has its diffusion worked out once
@@ -753,10 +924,38 @@ void diffusion_moves(const SpeciesTable &table, const CellState &upper, const Ce
 			continue;
 		}
 		const double cu = conc(upper, s, vu), cl = conc(lower, s, vl), z = def.charge;
-		field_num += z * d * (cu - cl);
+		field_num += z * d * (cu - cl + 0.5 * (cu + cl) * phi_of(s));
 		field_den += z * z * d * 0.5 * (cu + cl);
 	}
-	const double phi = field_den > 0.0 ? field_num / field_den : 0.0;
+	// (Stage 444) the field that carries no current, F (phi_lower - phi_upper) / RT: the root of sum z_i J_i, which falls
+	// as it rises; from its first order (Stage 63's Nernst and Planck's) by Newton's steps, at most a fixed number
+	double phi = field_den > 0.0 ? field_num / field_den : 0.0;
+	if (field_den > 0.0) {
+		for (int round = 0; round < 12; ++round) {
+			double current = 0.0, slope = 0.0;
+			for (size_t s = 0; s < species_n; ++s) {
+				const SpeciesDef &def = table.species(SpeciesId{ static_cast<int32_t>(s) });
+				const double d = d_of[s];
+				if (def.phase != Phase::Aqueous || def.charge == 0 || !(d > 0.0)) {
+					continue;
+				}
+				const double cu = conc(upper, s, vu), cl = conc(lower, s, vl), z = def.charge, x = phi_of(s) - z * phi;
+				current += z * d * sg(x, cu, cl);
+				slope -= z * z * d * sg_slope(x, cu, cl);
+			}
+			if (!(slope < 0.0)) {
+				break;
+			}
+			const double step = current / slope;
+			phi -= step;
+			if (!(std::fabs(step) > 1e-15 * (1.0 + std::fabs(phi)))) {
+				break;
+			}
+		}
+	}
+	if (field_out != nullptr) {
+		*field_out = phi;
+	}
 	double ions_scale = 1.0;
 	for (size_t s = 0; s < species_n; ++s) {
 		const SpeciesId id{ static_cast<int32_t>(s) };
@@ -768,23 +967,24 @@ void diffusion_moves(const SpeciesTable &table, const CellState &upper, const Ce
 		if (!(d > 0.0)) {
 			continue;
 		}
-		const double cu = conc(upper, s, vu), cl = conc(lower, s, vl), z = def.charge;
-		const double drive = (cu - cl) - z * 0.5 * (cu + cl) * phi;
-		const double mol = d * across * drive / dz * dt; // downward
-		const double most = std::fabs(cu - cl) / (1.0 / vu + 1.0 / vl) * 0.5; // half the way to equal
+		const double cu = conc(upper, s, vu), cl = conc(lower, s, vl), z = def.charge, x = phi_of(s) - z * phi;
+		const double mol = d * across * sg(x, cu, cl) / dz * dt; // downward
+		// (Stage 444) no further than half the way to its rest split, c_lower = c_upper e^x of what the two hold (x nought:
+		// half the way to equal)
+		const double held = cu * vu + cl * vl;
+		const double rest_upper = x > 700.0 ? 0.0 : held / (vu + exp(x) * vl);
+		const double to_rest = (cu - rest_upper) * vu; // mol down
+		const double most = mol * to_rest > 0.0 ? 0.5 * std::fabs(to_rest) : 0.0;
 		// an ion that carries a share of the current under TRACE_SHARE (a trace: H+ and OH- in a salt) is held to its
 		// own bound, as a neutral species is; the rest by the one factor, so no current runs
 		const bool trace = !(z * z * d * 0.5 * (cu + cl) >= TRACE_SHARE * field_den);
 		if (def.charge == 0 || trace) {
-			const double bound = mol * (cu - cl) >= 0.0 ? most : static_cast<double>((mol > 0.0 ? upper : lower).amount[s]) * MOL_PER_QUANTUM * 0.5;
-			flux[s] = mol > 0.0 ? std::min(mol, bound) : -std::min(-mol, bound);
+			flux[s] = mol > 0.0 ? std::min(mol, most) : -std::min(-mol, most);
 		} else {
 			flux[s] = mol;
 			scaled[s] = 1;
-			// down its own gradient: no further than half the way; against it (pulled by the field): what it holds
-			const double cap = mol * (cu - cl) > 0.0 ? most : static_cast<double>((mol > 0.0 ? upper : lower).amount[s]) * MOL_PER_QUANTUM * 0.5;
-			if (std::fabs(mol) > cap) {
-				ions_scale = std::min(ions_scale, cap / std::fabs(mol));
+			if (std::fabs(mol) > most) {
+				ions_scale = std::min(ions_scale, most / std::fabs(mol));
 			}
 		}
 	}
@@ -865,9 +1065,48 @@ void diffusion_moves(const SpeciesTable &table, const CellState &upper, const Ce
 
 } // namespace
 
+double Simulation::sedimentation_potential(CellId top) {
+	find_columns();
+	const SpeciesTable &table = world_.species();
+	const size_t species_n = static_cast<size_t>(table.species_count());
+	std::vector<double> flux(species_n), d_of(species_n), drift(species_n);
+	std::vector<char> scaled(species_n);
+	std::vector<SpeciesAmount> down, up;
+	for (const Column &col : columns_) {
+		if (col.top != top || !(world_.meta(col.top).column_area > 0.0)) {
+			continue;
+		}
+		const bool sediments = !world_.ideal(Ideal::Sedimentation, col.top);
+		const Levels at = levels_of(world_, col.top, col.cells, [this](CellId c) { return column_kelvin(c); }, [this](CellId c, double t) { return column_m3(c, t); }, col.share);
+		double volts = 0.0;
+		for (size_t i = 0; i + 1 < col.cells.size(); ++i) {
+			const CellState &u = world_.snapshot_cell(col.cells[i]), &l = world_.snapshot_cell(col.cells[i + 1]);
+			const double ku = column_kelvin(col.cells[i]) > 0.0 ? column_kelvin(col.cells[i]) : T0, kl = column_kelvin(col.cells[i + 1]) > 0.0 ? column_kelvin(col.cells[i + 1]) : T0;
+			const double vu = solution_m3(table, u, ku), vl = solution_m3(table, l, kl), dz = at.middle[i] - at.middle[i + 1];
+			double ru = 0.0, rl = 0.0;
+			if (!(vu > 0.0) || !(vl > 0.0) || !(dz > 0.0) || !liquid_density(table, u, ku, ru) || !liquid_density(table, l, kl, rl) || liquids_apart(table, u, l)) {
+				continue;
+			}
+			DriftTerms tu, tl;
+			drift_terms(table, u, ku, vu, tu);
+			drift_terms(table, l, kl, vl, tl);
+			const double hu = 0.5 * at.thick(i), hl = 0.5 * at.thick(i + 1), t = 0.5 * (ku + kl);
+			const double rho = (ru * hu + rl * hl) / (hu + hl);
+			const double weight = sediments ? field_at(world_.meta(col.top), at.top[0] - 0.5 * (at.middle[i] + at.middle[i + 1])) * dz / (GAS_CONSTANT * t) : 0.0;
+			drift_down(table, u, l, tu, tl, rho, weight, drift);
+			double field = 0.0;
+			diffusion_moves(table, u, l, vu, vl, dz, at.across[i], t, step_seconds_, flux, scaled, d_of, down, up, -1.0, 0.0, {}, &drift, &field);
+			volts += field * GAS_CONSTANT * t / FARADAY;
+		}
+		return volts;
+	}
+	return 0.0;
+}
+
 void Simulation::stratify(const Column &col) {
 	const SpeciesTable &table = world_.species();
 	const size_t n = col.cells.size();
+	const int64_t ends = world_.ticks() + step_ticks_;
 	if (n < 2) {
 		return;
 	}
@@ -875,6 +1114,12 @@ void Simulation::stratify(const Column &col) {
 	const bool weighs = world_.thermal() && world_.gravity_cell().index >= 0;
 	double surface = -1.0;
 	const double weight_before = weighs ? column_potential(col, surface) : 0.0;
+	// (Stage 444) M9 off: what is dissolved weighs nothing in the column's ledger (the field pulls on none of it), so what its
+	// diffusion and the merging of two layers alike in it change of the column's potential energy is no work of gravity's
+	const bool sediments = !world_.ideal(Ideal::Sedimentation, col.top);
+	double unweighed = 0.0;
+	// (Stage 444) whether a layer of it overturns this step (its layers' profiles from uniform again)
+	bool stirs_it = false;
 	std::vector<uint64_t> revisions;
 	if (weighs) {
 		revisions.reserve(n);
@@ -1033,6 +1278,21 @@ void Simulation::stratify(const Column &col) {
 	const size_t first = split ? 1 : 0; // (Stage 112: a split vessel's film merges with neither side's layer)
 	// (Stage 270, M1 off) well mixed: two layers merge wherever their liquids mix, whatever their contrast
 	const bool mixed = world_.ideal(Ideal::Mixed, col.top);
+	// (Stage 444) layers i and i + 1 as one: would their field order it past a step's worth?
+	const auto ordered_as_one = [&](size_t i) {
+		const double field = world_.meta(col.top).field;
+		if (!(field > 0.0)) {
+			return false;
+		}
+		CellState both = state(i);
+		for (size_t s = 0; s < both.amount.size(); ++s) {
+			both.amount[s] += state(i + 1).amount[s];
+		}
+		const double t = volume_kelvin(i), v = solution_m3(table, both, t), a = world_.meta(col.top).column_area;
+		const Levels at = levels_of(world_, col.top, col.cells, [this](CellId c) { return column_kelvin(c); }, [this](CellId c, double k) { return column_m3(c, k); }, col.share);
+		const double depth = at.top[0] - 0.5 * (at.top[i] + at.bottom[i + 1]);
+		return a > 0.0 && field_contrast(table, both, t, v, v / (a * col.share), field_at(world_.meta(col.top), depth)) > SPLIT_ABOVE;
+	};
 	for (int round = 0; round < static_cast<int>(n) * 2; ++round) {
 		bool merged = false;
 		for (size_t i = first; i + 1 < n && !merged; ++i) {
@@ -1045,14 +1305,24 @@ void Simulation::stratify(const Column &col) {
 			}
 			// (a part in a billion: what rounding leaves between two halves of one layer is no instability)
 			const bool overturns = down < up * (1.0 - OVERTURN_BELOW);
-			const bool alike = contrast(table, state(i), kelvin(i), state(i + 1), kelvin(i + 1)) < MERGE_BELOW && !(i > 0 && steep(i - 1)) && !steep(i + 1);
+			bool alike = contrast(table, state(i), kelvin(i), state(i + 1), kelvin(i + 1)) < MERGE_BELOW && !(i > 0 && steep(i - 1)) && !steep(i + 1);
+			// (Stage 444) nor two that their field would order, as one, past a step's worth (a field's split halves)
+			if (alike && sediments && !overturns) {
+				alike = !ordered_as_one(i);
+			}
 			if (overturns || alike || (mixed && !boundary(i))) {
+				stirs_it = stirs_it || overturns; // (Stage 444) an overturn mixes its column
+				const bool weightless = weighs && !sediments && alike && !overturns && !(mixed && !boundary(i));
+				const double from = weightless ? column_potential(col, surface) : 0.0;
 				move(i + 1, i, PHASES_ALL, 1.0);
 				// the layers under it rise a place
 				for (size_t k = i + 2; k < n; ++k) {
 					if (!empty(state(k))) {
 						move(k, k - 1, PHASES_ALL, 1.0);
 					}
+				}
+				if (weightless) {
+					unweighed += from - column_potential(col, surface);
 				}
 				merged = true;
 			}
@@ -1383,7 +1653,10 @@ void Simulation::stratify(const Column &col) {
 	// D Stokes and Einstein's for a sphere of its molar volume in the two layers' mean viscosity; no further than half the
 	// way. Between layers that mix this is Fick's law on mole fractions; across a boundary the other liquid fills to its
 	// saturation. Two layers of one liquid species (water over water) cross nothing of it: as before, to the bit.
-	const auto liquids_cross = [&](size_t i, double vu, double vl, double dz, double across, double t, std::vector<SpeciesAmount> &down, std::vector<SpeciesAmount> &up) {
+	// (Stage 444) with the field's drift: B(-phi) a_upper - B(phi) a_lower, phi a liquid species' buoyant weight down the
+	// gap over RT (`drift`), as what is dissolved
+	const auto liquids_cross = [&](size_t i, double vu, double vl, double dz, double across, double t, std::vector<SpeciesAmount> &down, std::vector<SpeciesAmount> &up,
+			const std::vector<double> &drift) {
 		const CellState &u = state(i), &l = state(i + 1);
 		int kinds = 0;
 		for (size_t s = 0; s < species_n; ++s) {
@@ -1426,14 +1699,18 @@ void Simulation::stratify(const Column &col) {
 			among(alone_u, total_u, s, au, gu);
 			among(alone_l, total_l, s, al, gl);
 			const double gamma = std::max(gu, gl);
-			if (!(gamma > 0.0) || au == al) {
+			if (!(gamma > 0.0)) {
 				continue;
 			}
 			constexpr double BOLTZMANN = 1.380649e-23, AVOGADRO = 6.02214076e23, PI = 3.14159265358979323846;
 			const double radius = cbrt(3.0 * d.molar_volume / (4.0 * PI * AVOGADRO)); // (chem/math.hpp's: the core has no libm)
 			const double diffuses = BOLTZMANN * t / (6.0 * PI * eta * radius); // m^2/s
-			double mol = diffuses * across / dz * conc * (au - al) / gamma * dt; // downward
-			const double most = 0.5 * std::fabs(au - al) / gamma * harmonic;
+			const double drive = bernoulli(-drift[s]) * au - bernoulli(drift[s]) * al;
+			if (drive == 0.0) {
+				continue;
+			}
+			double mol = diffuses * across / dz * conc * drive / gamma * dt; // downward
+			const double most = 0.5 * std::fabs(drive) / gamma * harmonic;
 			mol = std::clamp(mol, -most, most);
 			const int64_t signed_q = carry_over(carry_key(Process::Column, col.up[i].index, static_cast<int32_t>(s)), mol / MOL_PER_QUANTUM);
 			const int64_t q = std::min(signed_q < 0 ? -signed_q : signed_q, (signed_q > 0 ? u : l).amount[s]);
@@ -1447,6 +1724,22 @@ void Simulation::stratify(const Column &col) {
 	std::vector<double> d_of(species_n); // (Stage 75) each species' diffusion at the interface's temperature, once
 	// (Stage 270, M2 off) nothing crosses between its layers by diffusion
 	const bool still = world_.ideal(Ideal::Diffusion, col.top);
+	// (Stage 444, GAME_SPEC §6 "What is dissolved in a field") each layer's drift terms, read once a step where a gap needs
+	// them; each gap's drift, a species each: (M - v rho) a dz / RT, its buoyant weight down the gap in the column's field
+	// (M9 off: none), less the rise of its ln gamma down it (where both layers hold it)
+	std::vector<DriftTerms> terms(n);
+	std::vector<char> termed(n, 0);
+	const auto terms_of = [&](size_t i, double v) -> const DriftTerms & {
+		if (!termed[i]) {
+			drift_terms(table, state(i), kelvin(i) > 0.0 ? kelvin(i) : T0, v, terms[i]);
+			termed[i] = 1;
+		}
+		return terms[i];
+	};
+	std::vector<double> drift(species_n, 0.0);
+	// (Stage 444) M9 off: what diffuses weighs nothing in the column's ledger
+	const bool unweighs = weighs && !sediments && !still && area > 0.0;
+	const double diffusing_from = unweighs ? column_potential(col, surface) : 0.0;
 	for (size_t i = 0; i + 1 < n && area > 0.0 && !still; ++i) {
 		if (!liquid(i) || !liquid(i + 1)) {
 			continue;
@@ -1462,12 +1755,21 @@ void Simulation::stratify(const Column &col) {
 		}
 		std::vector<SpeciesAmount> down_moves, up_moves;
 		const int32_t interface = col.up[i].index;
+		{
+			const DriftTerms &tu = terms_of(i, vu), &tl = terms_of(i + 1, vl);
+			// the liquid's density over the gap: each layer's over its half
+			const double hu = 0.5 * at.thick(i), hl = 0.5 * at.thick(i + 1);
+			const double rho = hu + hl > 0.0 ? (density_of(i) * hu + density_of(i + 1) * hl) / (hu + hl) : 0.0;
+			// (Stage 420) the field at the depth between the two middles (exact for one linear in depth)
+			const double weight = sediments ? field_at(world_.meta(col.top), at.top[0] - 0.5 * (at.middle[i] + at.middle[i + 1])) * dz / (GAS_CONSTANT * t) : 0.0;
+			drift_down(table, state(i), state(i + 1), tu, tl, rho, weight, drift);
+		}
 		// (Stage 99) what is dissolved does not cross a boundary (its partition between two liquids is Open); liquids do
 		if (!boundary(i)) {
 			diffusion_moves(table, state(i), state(i + 1), vu, vl, dz, across, t, dt, flux, scaled, d_of, down_moves, up_moves, -1.0, 0.0,
-					[this, interface](size_t s, double quanta) { return carry_over(carry_key(Process::Column, interface, static_cast<int32_t>(s)), quanta); });
+					[this, interface](size_t s, double quanta) { return carry_over(carry_key(Process::Column, interface, static_cast<int32_t>(s)), quanta); }, &drift);
 		}
-		liquids_cross(i, vu, vl, dz, across, t, down_moves, up_moves);
+		liquids_cross(i, vu, vl, dz, across, t, down_moves, up_moves, drift);
 		if (!down_moves.empty()) {
 			const Energy energy = carried_from(i, down_moves, kelvin(i));
 			const double m3 = moved_m3;
@@ -1483,6 +1785,7 @@ void Simulation::stratify(const Column &col) {
 			moved_with(i + 1, i, m3);
 		}
 	}
+	unweighed += unweighs ? diffusing_from - column_potential(col, surface) : 0.0;
 	// a steep step and a spare layer: the thicker neighbour splits in two halves (one split a step); the steepest
 	// step whose thicker neighbour can still be halved (Stage 63: a step resolved to the thinnest layers beside it
 	// leaves the next steepest its turn)
@@ -1501,6 +1804,20 @@ void Simulation::stratify(const Column &col) {
 				}
 			}
 		}
+		// (Stage 444, GAME_SPEC §6 "What is dissolved in a field") or a layer whose rest in its field differs from its top to
+		// its foot by more than a step's worth: it splits in halves, which its drift then takes apart (none at 1 g: a
+		// salt's 1e-6 of a unit over 10 cm). M9 off: none
+		for (size_t i = first; i < n && sediments; ++i) {
+			if (liquid(i) && levels.thick(i) > 2.0 * THINNEST) {
+				const double c = field_contrast(table, state(i), volume_kelvin(i), solution_m3(table, state(i), volume_kelvin(i)), levels.thick(i),
+						field_at(world_.meta(col.top), levels.top[0] - levels.middle[i]));
+				if (c > steepest) {
+					steepest = c;
+					at = i;
+					thick = i;
+				}
+			}
+		}
 		if (at < n) {
 			// every layer under it down a place, then half of it into the place it leaves
 			for (size_t k = n - 1; k > thick + 1; --k) {
@@ -1513,7 +1830,10 @@ void Simulation::stratify(const Column &col) {
 	}
 	// (Stage 426) what it moved, by its potential energy, on gravity's edges: before it is sized or its top resized
 	if (weighs) {
-		weigh_column(col, weight_before, surface, revisions);
+		weigh_column(col, weight_before, surface, revisions, unweighed);
+	}
+	if (stirs_it && world_.meta(col.top).mixed_ticks != ends) {
+		world_.set_mixed(col.top, ends);
 	}
 	// (Stage 88) a sealed vessel is sized: its layers at its pressure, its top what they leave there
 	if (pressed) {
@@ -2269,7 +2589,7 @@ void Simulation::sideways() {
 	const SpeciesTable &table = world_.species();
 	const double dt = step_seconds_;
 	const size_t species_n = static_cast<size_t>(table.species_count());
-	std::vector<double> flux(species_n), d_of(species_n);
+	std::vector<double> flux(species_n), d_of(species_n), drift(species_n); // (Stage 444: drift)
 	std::vector<char> scaled(species_n);
 	const auto kelvin_of = [this](CellId c) { return column_kelvin(c); };
 	for (const Sides &sd : sides_) {
@@ -2537,9 +2857,10 @@ void Simulation::sideways() {
 				const EdgeId e = edge_of(i, j);
 				const double age = world_.edges()[static_cast<size_t>(e.index)].age;
 				if (!world_.ideal(Ideal::Diffusion, sd.top)) { // (Stage 270, M2 off: none across its sides)
+					activity_drift(table, state(0, i), kelvin(0, i), volume(0, i), state(1, j), kelvin(1, j), volume(1, j), drift); // (Stage 444)
 					diffusion_moves(table, state(0, i), state(1, j), volume(0, i), volume(1, j), whole / (2.0 * chord), (hi - lo) * chord, 0.5 * (kelvin(0, i) + kelvin(1, j)), dt,
 							flux, scaled, d_of, to_right, to_left, age, divider.thickness * divider.formation,
-							[this, e](size_t s, double quanta) { return carry_over(carry_key(Process::Column, e.index, static_cast<int32_t>(s)), quanta); });
+							[this, e](size_t s, double quanta) { return carry_over(carry_key(Process::Column, e.index, static_cast<int32_t>(s)), quanta); }, &drift);
 				}
 				across(0, i, j, to_right);
 				across(1, j, i, to_left);
@@ -2688,7 +3009,7 @@ void Simulation::cross_tubes() {
 	process_ = Process::Column;
 	const double dt = step_seconds();
 	const size_t n = static_cast<size_t>(table.species_count());
-	std::vector<double> flux(n), d_of(n);
+	std::vector<double> flux(n), d_of(n), drift(n); // (Stage 444: drift)
 	std::vector<char> scaled(n);
 	std::vector<SpeciesAmount> ab, ba;
 	std::vector<EdgeId> crossed;
@@ -2709,8 +3030,9 @@ void Simulation::cross_tubes() {
 			return;
 		}
 		const double age = world_.edges()[static_cast<size_t>(edge.index)].age;
+		activity_drift(table, world_.snapshot_cell(a), ka, va, world_.snapshot_cell(b), kb, vb, drift); // (Stage 444)
 		diffusion_moves(table, world_.snapshot_cell(a), world_.snapshot_cell(b), va, vb, dz, across, 0.5 * (ka + kb), dt, flux, scaled, d_of, ab, ba, age, 0.0,
-				[this, edge](size_t sp, double quanta) { return carry_over(carry_key(Process::Column, edge.index, static_cast<int32_t>(sp)), quanta); });
+				[this, edge](size_t sp, double quanta) { return carry_over(carry_key(Process::Column, edge.index, static_cast<int32_t>(sp)), quanta); }, &drift);
 		if (!ab.empty()) {
 			const Refusal r = transfer(edge, a, ab, enthalpy_carried(table, world_.snapshot_cell(a), ab, ka));
 			CHEM_ASSERT(r == Refusal::None, refusal_text(r));
