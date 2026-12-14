@@ -843,6 +843,14 @@ int64_t Simulation::buffered_take(CellId cell, const Reaction &reaction, bool fo
 			if (made == 0 || wanted - took <= 0) {
 				continue;
 			}
+			// a solution's own balance alone (its speciation: an acid's, a complex's), at once in its phase; not a phase's
+			// change (a vapour condensing to a film), which goes by a surface (a liquid's trace: Stage 256)
+			if (std::any_of(fast.terms().begin(), fast.terms().end(), [&](const Term &t) {
+					const Phase phase = table.species(t.species).phase;
+					return phase == Phase::Gas || phase == Phase::Solid;
+				})) {
+				continue;
+			}
 			const int32_t d = made > 0 ? 1 : -1; // the fast reaction's direction that makes it
 			const int32_t g = std::gcd(-per, made * d);
 			const int32_t a = made * d / g, b = -per / g; // a·rated takes as much of it as b·fast makes
