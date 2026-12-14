@@ -78,6 +78,25 @@ they bring a frame is to be shown by T-REN-LEAN-0.
 | T-REN-LEAN-4 | Work done once a pixel, not once a wavelength; one "what a body does at a wavelength"; the same picture. **Stage 287** (its first part, the same bits): a layer's place found once for the bands read there (the CPU's work 0.963 of what it was; the room's view's frames 8 to 14 % shorter on the GPU, the heavy marks as they were: a part read apart is one band), and a parts' list given room for what a frame asks (the stood tubes close 126 ms to 73). **Stage 295** (findings only, L4 complete): a pixel's path once a frame would save at most 0.1 ms of the tubes close's 48 (its path found twice per part, measured on the GPU); one formula for a flat pixel's layer and a traced ray's body is the same bits and work but compiles slightly larger; neither built. What is left of a heavy frame is its rays (class C: the user's to open) | L | LEAN-2 | R-GPU-5 |
 | T-REN-LEAN-5 | The passes and their builds decided again by what they cost | S | LEAN-2, LEAN-3 | R-GPU-5 |
 
+### T-REN-ZOOM: the pass's cost made independent of how close the view is (approved 2026-12-14)
+
+Zooming into a vessel drops the frame rate (Le Chatelier's tubes at 6x: 60 ms a frame ungoverned against 11.5 at the
+fit) and leaves the picture grainy. Stage 465 measured why (`docs/TDD_465_ZOOM_MEASURED.md`): the work follows the
+vessels' area on the screen, because every cache is keyed by the screen's pixel, every refracting pixel asks its
+corrections whether its rays part or not, and a changing vessel is coloured again whole at every step of the lab;
+the rays' budget reaches the corrections alone. The user (2026-12-14): limits on what a ray may do are judged by how
+the picture looks on its own, not against the truth; those that gain are shown, and the user chooses the trade.
+
+| Label | Scope | Size | Needs | Meets |
+|---|---|---|---|---|
+| T-REN-ZOOM-1 | The zoom measured, and what limits on a ray would spare. **Stage 465**: two plays that zoom, the frames a view takes to settle, seven limits on a ray (the one-way pixels' asks among them) as a study's knobs (off unless asked), each timed on the GPU and its pictures set beside today's (`build/limits/index.html`) for the user's choice; a lattice by the rays' geometry studied and found wanting where the frame is worst. The user's choice (2026-12-14): five limits are the GPU's default (no branch inside a vessel, one wavelength, no ray turned back, four meetings, no corrections for one-way pixels), the inner vessels drawn flat refused; `make run FULL=1` the picture with none | M | — | R-GPU-5 |
+| T-REN-ZOOM-2 | The limits lifted while the frame holds (the user's ask, 2026-12-14; TDD 465 §11): the limits values a frame carries (the scene's header), not defines, one compiled pass for every level; the governor sets them from the frame's mean and what limits it, the picture starting with them on and each lifted in its order when the frame has room and the view rests; the pixels a change touches started again within the budget | L | ZOOM-1 | R-GPU-5, R-GPU-1 |
+| T-REN-ZOOM-3 | A pixel whose rays go one way asks no corrections (audited by tiles); the frame's budget in milliseconds over what is traced, coloured and corrected, pixels past it waiting as they are | L | ZOOM-1 | R-GPU-5 |
+| T-REN-ZOOM-4 | Keys that do not follow the zoom: what lies in a vessel drawn in its own units; a body's colour tag moved only by a visible change | M | ZOOM-1 | R-GPU-5 |
+| T-REN-ZOOM-5 | The kept beams in the vessel's own frame, not the screen's pixel: a zoom or a pan traces nothing it has, a vessel's memory bounded | L | ZOOM-3; T-REN-1 where it has landed | R-GPU-5 |
+| T-REN-ZOOM-6 | A one-way beam's colour by a table of its liquid against its chord | M | ZOOM-5 | R-GPU-5 |
+| T-REN-ZOOM-7 | Render scale with an upscaler (T-GPU-3), only if marks are still over 8.33 ms | M | ZOOM-3 to 6 | R-GPU-1, R-GPU-5 |
+
 ### T-KNOB: feature knobs (`FEATURE_KNOBS.md`)
 
 | Label | Scope | Size | Needs | Meets |

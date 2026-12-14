@@ -1018,6 +1018,15 @@
 			"error": "A glass rim's inner glints show the room's mean, not a reflected image; a tube in a coloured bath shows its own glints a little darker than they are (the bath's back wall and liquid between); a pixel on a rim, a liquid's surface or a fold is grainy for some frames after what it looks through moves, and right once it rests (`O4`); light held in the glass of a rim is not followed to its end (1 to 2% of the pixels read by rays differ visibly from rays followed without limit)"
 		},
 		{
+			"id": "picture_ray_limits",
+			"about": "picture",
+			"touches": [
+				"all"
+			],
+			"text": "The picture is drawn with five limits on a ray (Stage 465, the user's choice; §12.3): no reflection inside a vessel past its first clear surface's is followed (its share crosses its vessel as the ray did and shows the wall's light at the pixel); a ray is traced at one wavelength, 550 nm, and every colour lands where it does (a prism's and a grating's rays at four); a ray turned back inside a body, or one that has met four of its surfaces, goes straight on; a pixel whose rays all go one way shows its beam's estimate, with no chance rays to correct it. The truth, the CPU's frames and `make run FULL=1` are the picture with none",
+			"error": "Under 1 % of a picture's pixels differ visibly from the picture with no limit (the most, of thirteen scenes: 0.7 %, tubes in a bath carried): faint second reflections in glass are a share of the wall's light, a rim's colour fringes are gone, the light held in a rim ends sooner"
+		},
+		{
 			"id": "solution_index_liquids",
 			"about": "picture",
 			"touches": [
