@@ -3545,6 +3545,34 @@ own heat capacity, wherever that is positive.
 **Pairs with no temperature source** keep their 25 °C values at every temperature
 (`docs/TDD_341_ACTIVITIES_WITH_TEMPERATURE.md`, §7).
 
+## Flocs (Stage 316)
+
+A precipitate's fine grains clump into flocs, which fall in minutes where the grains alone would take a day
+(GAME_SPEC §11, A precipitate's flocs; `lab/flocs.hpp`, `data/flocs.json`).
+
+| What | Value | Source | Held by |
+|---|---|---|---|
+| A metal hydroxide's flocs' fall | iron(III) hydroxide's 0.90 to 1.89 mm/s (1.42 ± 0.30, n 12); aluminium's 0.29 to 1.61 mm/s; 50 and 100 mg/L of the metal brought to pH 4.5 to 6.5 by 2 M NaOH, 30 s at 300 rpm, 30 min at 50 rpm in a 2 L jar, settled about 20 °C in a 65 × 65 mm column, the interface's fastest fall | Guerra, Valenzuela, Rámila and Cattaneo (2022), *Water* 14, 2231, §2.2–2.3, §3.1 and figure 2 | `measured: a metal hydroxide's flocs fall at what Guerra and others measured them to, 20 C` |
+| The floc's cap | 0.995 mm: where flocs of the lab's iron(III) hydroxide grains (0.3 µm, 3.65 g/cm³), of fractal dimension 2.2, settle together at 100 mg/L of iron (hindered, the row below) at iron's mean, 1.42 mm/s (calibrated); aluminium's flocs that size settle at 0.66 mm/s, within its range | from the row above | the same |
+| The slow stir's shear | 30 s⁻¹: a 2 L jar's paddle at 50 rpm, the order jar testers' G-against-rpm charts give (design) | — | the same |
+| A floc's fractal dimension | 2.2 (design: reaction-limited cluster aggregation's 2.1 to 2.2, within Kranenburg's 1 to 3 for natural flocs; 2.1 left a cloud's flocs to run away to their cap in seconds, the user's second look) | Lin, Lindsay, Weitz, Ball, Klein, Klein and Meakin (1989), *Nature* 339, 360; Kranenburg (1994), *Estuarine, Coastal and Shelf Science* 39, 451 | `flocs: a grain's fall is Stokes' ...` |
+| The cap against stirring | as G^−0.5 past the slow stir's (design) | Parker, Kaufman and Jenkins (1972), *J. Sanit. Eng. Div. ASCE* 98, 79 | `flocs: Smoluchowski's Brownian rate alone ...` |
+| Cohesive grains | finer than some 20 µm stick when they meet; 1 / (1 + (d / 20 µm)⁴) of meetings (design) | Winterwerp and van Kesteren (2004), *Introduction to the physics of cohesive sediment in the marine environment* | the same |
+| Differential settling | a floc falls past its like neighbours at half its speed (design) | Smoluchowski's kernel, π (d/2 + d/2)² Δv | the same |
+| A grain's or floc's fall | w = R g D² / (C1 ν + (0.75 C2 R g D³)^½), C1 18, C2 1.0 (natural grains) | Ferguson and Church (2004), *J. Sedimentary Research* 74, 933 | `flocs: a grain's fall is Stokes' ...` |
+| Hindered settling | flocs filling φ of the liquid settle together at (1 − φ)^4.65 of their free fall (Re < 0.2), φ = φ_s (d/d₀)^(3−D) their own share | Richardson and Zaki (1954), *Trans. Inst. Chem. Eng.* 32, 35 | `flocs: zone settling: crowded flocs are hindered ...` |
+| A network's drainage | near filling the liquid, its flocs settle as Darcy's flow drains up through their network: w = κ Δρ₀ φ_s g / μ, κ = ε³ m² / (180 (1 − ε)²) a randomly packed bed's (ε 0.37), its mesh m the flocs' size where they fill the liquid, d₀ φ_s^(−1/(3−D)); weighted φ^4.65 against the hindered fall's (1 − φ)^4.65, the faster taken | Kozeny (1927), Carman (1937), *Trans. Inst. Chem. Eng.* 15, 150; ε of random close packing of spheres | the same |
+| A sludge's bulk and packing | flocs come to lie at their own share (d/d₀)^(D−3), and their sludge packs as its network drains (its top h = S/φ falls at w(φ)), to a heap's packing 0.5 at most (design: lab/contents.hpp's heap) | from the row above | the same; `flocs: zone settling: a cloud settles by height ...` |
+| A clumped cloud's haze | a floc of fractal dimension D over 2 shades its own cross-section, (d/d₀)^(2−D) of its grains' apart (design: a fractal's projected area, D > 2) | — (a fractal's projection: its grains' cross-sections add where D < 2, its own disc's where D > 2) | `flocs: zone settling: a cloud settles by height ...` |
+
+Smoluchowski's rates for like flocs: Brownian 8kT/3μ, the shear's (4/3) G d³, the falling's π d² × 0.5 v; a floc of k
+grains gains ½ × sticks × rate × n grains a second (n the liquid's grains a m³); its size d₀ k^(1/D), its excess
+density Δρ₀ (d/d₀)^(D−3) (Kranenburg). It grows to the smaller of the shear's cap and where its flocs fill the liquid,
+φ (d/d₀)^(3−D) = 1 (a gel). Crowded, they settle together (zone settling, the user's choice at the second look): hindered,
+or as their network drains, onto a sludge as bulky as they are, which packs ever slower. Tambo and Watanabe's (1979) floc density function for aluminium flocs and the Jarvis (2004)
+thesis's ferric flocs' fractal dimensions were sought and could not be read (scans; a 403): the fractal dimension is
+design, and the cap is calibrated to the measured fall with it.
+
 ## Iodine (Stage 382)
 
 Iodine as crystals and as a violet vapour, and its sublimation (GAME_SPEC §8 Iodine;
@@ -3724,3 +3752,71 @@ Confidence: the hold ±40 % (the coverage's linear form and the sliding radius a
 drops). Design: one hold a ring, its drops all of a mean size (no size distribution); the drops past it run down
 the side the condensate is on (the face whose gas holds the most of its vapour), into the vessel or what it stands
 in, or to the bench's puddle.
+
+## Ionic molar refractions (Stage 460)
+
+A solution's index (GAME_SPEC §12.3, "A solution's index"; `docs/TDD_460_GRADED_RAYS.md`): by Lorentz and Lorenz,
+(n² − 1)/(n² + 2) of a solution is its liquids' by their share of its volume plus Σ Nᵢ Rᵢ / V, each solute's molar
+refraction Rᵢ a mole over the solution's volume V (its liquids', its solutes' at infinite dilution and their volume of
+mixing, Stage 427). `data/optics/media.json` `refractions`, cm³/mol at the sodium D line. Read 2026-12-14. Gated in
+`native/tests/game/test_column_lab.cpp`.
+
+**Fajans and Luehdemann.** K. Fajans und R. Lühdemann, "Zur Frage der Nichtadditivität der Äquivalentrefraktion starker
+Elektrolyte bei grösseren Konzentrationen", *Z. physik. Chem. (B)* 29 (1935) 150–158, Tabelle 2, p. 152 (the Internet
+Archive's scan, `sim_zeitschrift-fuer-physikalische-chemie-abt-b_1935-06_29_2`, leaf n75): ions in water at infinite
+dilution, the D line, 25 °C, on Fajans' split, R(Na⁺) = 0.200 (H⁺ −0.52: no ion is nought). A multivalent ion is printed
+per equivalent; its molar value is z times it (½ Ca²⁺ 0.35₅ → 0.71).
+
+| Ion | cm³/mol | Ion | cm³/mol | Ion | cm³/mol |
+|---|---|---|---|---|---|
+| H⁺ | −0.52 | Ca²⁺ | 0.71 | Cl⁻ | 9.06 |
+| Li⁺ | −0.32 | Sr²⁺ | 1.89 | I⁻ | 19.22 |
+| Na⁺ | 0.200 | Ba²⁺ | 4.37 | OH⁻ | 5.15 |
+| K⁺ | 2.255 | Zn²⁺ | 0.61 | NO₃⁻ | 11.015 |
+| NH₄⁺ | 4.315 | Al³⁺ | −2.49 | CO₃²⁻ | 12.14 |
+| | | | | SO₄²⁻ | 14.72 |
+
+Their Tabelle 3 (p. 153) holds the split to the salts they measured: each salt's refraction extrapolated to C = 0 against
+its ions' sum, 0.04 cm³ an equivalent at most. **Gated** (`measured: each salt's molar refraction at infinite dilution is
+the sum of its ions'`): 23 of those salts (HCl, LiCl, NaCl 9.26₅, KCl 11.32, NH₄Cl, ½ CaCl₂ 9.42, ½ SrCl₂, ½ BaCl₂,
+⅓ AlCl₃, HI, NaI, KI, LiOH, NaOH, HNO₃, NaNO₃, KNO₃ 13.25, NH₄NO₃, ½ Na₂CO₃ 6.27, ½ Li₂SO₄, ½ Na₂SO₄ 7.56, ½ (NH₄)₂SO₄,
+½ ZnSO₄ 7.66₅), each within 0.05 an equivalent. **High confidence.**
+
+**Silver.** P. Pacák, "Molar refractivity and interactions in solutions. I.", *Chem. Papers* 43 (1989) 489, Table 1,
+p. 491: Ag⁺ 4.79 on the same split (its source unnamed there; Heydweiller's AgNO₃ gives 4.64). **Medium confidence.**
+
+**Heydweiller.** A. Heydweiller, "Optische Untersuchungen an wässerigen Elektrolytlösungen", *Physik. Z.* 26 (1925)
+526–556, Tabelle VII 1–6, pp. 537–540: each salt's molar refraction, Na light, 18 °C, at m = 0. An ion is its salts' less
+their Fajans counter-ions (Cl⁻ 9.06, NO₃⁻ 11.015, Na⁺ 0.200, K⁺ 2.255, Li⁺ −0.32, NH₄⁺ 4.315), the mean of its routes:
+Mg²⁺ −1.62 (MgCl₂ 16.52, Mg(NO₃)₂ 20.38), Mn²⁺ 1.20 (19.33, 23.22), Fe²⁺ 1.22 (FeCl₂ 19.34), Fe³⁺ 2.81 (FeCl₃ 29.92,
+Fe(NO₃)₃ 35.93), Co²⁺ 1.09 (19.22, 23.10), Ni²⁺ 0.69 (18.62, 22.91), SCN⁻ 17.8 (NaSCN 17.97, KSCN 20.07, LiSCN 17.57,
+NH₄SCN 21.95), acetate 14.32 (Na 14.57, K 16.53, Li 13.97), CrO₄²⁻ 26.62 (Na₂ 27.18, K₂ 30.97, Li₂ 26.19), Cr₂O₇²⁻ 44.13
+(K₂ 48.70, Li₂ 43.43). **Gated** by the same test: each of those salts within 0.25 cm³/mol (18 °C against Fajans' 25 °C;
+nickel's routes 0.38 apart). **Medium confidence**: a coloured ion's D-line value carries its band's anomalous dispersion.
+
+**Copper(II).** **Fitted** (calibrated) to copper sulfate's measured index, S. Urrejola, A. Sánchez, M. F. Hervello,
+*J. Chem. Eng. Data* 55 (2010) 482, and density, M. F. Hervello, A. Sánchez, *J. Chem. Eng. Data* 52 (2007) 906, at
+25 °C (TRC ThermoML `je900266h`, `je060495t`; the series' water n 1.33248, ρ 0.997047, so R(water) 3.7114 cm³/mol): the
+salt's mean apparent refraction from 0.3 to 1.5 mol/kg, 16.249, less SO₄²⁻'s 14.72: **Cu²⁺ 1.53**. Heydweiller's CuCl₂
+and Cu(NO₃)₂ give 0.24 and 0.53 at infinite dilution; a sulfate of a few tenths molar (the game's columns) is paired, and
+its own measured solution is taken. **Medium confidence.**
+
+**Not found.** HSO₄⁻, HCO₃⁻, the phosphates, MnO₄⁻, S₂O₃²⁻ and the table's other complexes: a solute without a refraction is
+left out of its solution's index, its volume too (§20).
+
+**The model against measured solutions** (`measured: a salt solution's index is its water's and its ions' molar
+refractions`), each at its source's measured density, a kilogram of the source's own water (R from its n and ρ):
+
+- NaCl, 20 °C: CRC *Handbook* 86th ed. (2005) pp. 8-71, 8-116 through Wikipedia's "Sodium chloride (data page)", 2 to 22
+  mass % (ρ 1.0125 … 1.1640, n 1.3365 … 1.3721). Within 6.0e-4 (the CRC's four places; NaCl past 14 % a little below
+  additive, as Fajans and Luehdemann find).
+- KNO₃, 25 °C: Y.-C. Kao, C.-H. Tu, *J. Chem. Eng. Data* 54 (2009) 1927 (ThermoML `je800637t`), 0.38 to 3.82 mol/kg.
+  Within 3.5e-4.
+- CuSO₄, 25 °C: Urrejola 2010 and Hervello 2007 as above, 0.30 to 1.46 mol/kg. Within 2.6e-4.
+
+The lab's own beakers of the same solutions (to 1.5 mol/kg; its volumes its own, Pitzer's, Stage 427) rise over their
+water's within 5e-4 of the measured rise: NaCl and CuSO₄ within about 1 %, KNO₃ 3 to 7 % over (F&L's own KNO₃ sum is
+0.02 over their measured salt; the rest the model's).
+
+**Dispersion.** A solute's refraction is the D line's; across the visible it runs as water's (n² − 1)/(n² + 2) does,
+and in the long wave a solution's index is water's (§20): no solute's dispersion is read.

@@ -10,6 +10,7 @@
 #include "chem/species.hpp"
 #include "lab/colour.hpp"
 #include "lab/contents.hpp"
+#include "lab/flocs.hpp"
 #include "lab/optics_trace.hpp"
 #include "lab/tables.hpp"
 #include "lab/walls.hpp"
@@ -57,7 +58,19 @@ constexpr double PI = 3.14159265358979323846;
 constexpr double LN10 = 2.302585092994046;
 constexpr double REPOSE = 0.7; // a heap's slope: tan 35 degrees, a dry powder's angle of repose
 constexpr double PACKING = 0.5; // how much of a heap is solid
+// (Stage 316, zone settling) how much bulkier than a heap of grains what lies in it is: a sludge of flocs, at its own share
+// (ItemView::bed_share), packing as it drains; to a thousandth in its log, so a sludge packing by a hair keeps its pixels
+double bulky(const lab::ItemView &v) {
+	return v.bed_share > 0.0 && v.bed_share < PACKING ? std::exp(std::round(1000.0 * std::log(PACKING / v.bed_share)) / 1000.0) : 1.0;
+}
+// (Stage 316, the sixth look) the steepest what lies in it stands: a dry powder's angle of repose; a sludge of flocs none,
+// level across the floor, as it settled (rained onto the whole floor, and flowing: Kynch's bed, its top the bed's front,
+// the cloud resting on it). The lab's pour reads its solids as a heap's, as it reads their bulk (GAME_SPEC §20)
+double slope_of(const lab::ItemView &v) {
+	return bulky(v) > 1.0 ? 0.0 : REPOSE;
+}
 constexpr float HEAP_HELD_PX = 1.0f / 64.0f; // (Stage 431) a heap's move under which it is drawn as it was
+constexpr float SLUDGE_FOOT_PX = 65536.0f; // (Stage 316) a level sludge's foot: its height over it falls by a 65,536th of itself a pixel
 constexpr double EXTINCTION_EFFICIENCY = 2.0; // of a particle much larger than the wavelength
 constexpr double GREY = 0.5; // the reflectance of a solid with no spectrum
 
@@ -218,6 +231,54 @@ void add_metal(const chem::SpeciesTable &species_table, const SubstanceView &s, 
 // again (the index is of the body's shape tag): a beaker of oil over water was never read to the end.
 double index_share(double ml, double all) {
 	return all > 0.0 ? std::round(1000.0 * ml / all) / 1000.0 : 0.0;
+}
+
+// (Stage 460, GAME_SPEC §12.3 "A solution's index") What a liquid's solutes add to its index, by Lorentz and Lorenz: the
+// solution's (n^2 - 1) / (n^2 + 2) is its liquids' (as they are mixed) by their volume, and each solute's molar refraction
+// a mole, over the solution's volume (its liquids' own, its solutes' apparent at infinite dilution, and what they take
+// beyond: Stage 427's volume of mixing, its solutes' part).
+// A solute's refraction is measured at the sodium D line (chem::optics::molar_refraction) and runs across the visible
+// as water's (n^2 - 1) / (n^2 + 2) does; one with none known is left out, its volume too (it is as though water).
+struct Solutes {
+	double refraction = 0.0, solute_ml = 0.0, liquid_ml = 0.0; // cm3 (mol x cm3/mol), and ml
+};
+void count_solutes(const chem::SpeciesTable &table, const std::vector<SubstanceView> &contents, double mixing_ml, Solutes &into) {
+	const double refraction = into.refraction;
+	for (const SubstanceView &s : contents) {
+		if (s.wall) {
+			continue;
+		}
+		if (s.phase == 'l' && s.ml > 0.0) {
+			into.liquid_ml += s.ml;
+		} else if (s.phase == 'a' && s.mol > 0.0) {
+			const chem::SpeciesId id = table.find(s.species);
+			const double r = id.index >= 0 ? chem::optics::molar_refraction(id) : 0.0;
+			if (r != 0.0) {
+				into.refraction += s.mol * r;
+				into.solute_ml += s.ml;
+			}
+		}
+	}
+	if (into.refraction != refraction) {
+		into.solute_ml += mixing_ml;
+	}
+}
+// `n`: the liquids' index, made the solution's. The liquids' share of its volume to a ten-thousandth and the solutes'
+// refraction a cm3 to 2.5e-5 (an index's 5e-5: a gradient spreading slowly keeps its pixels' histories between steps).
+void add_solutes(const Solutes &with, const Spectrum &water_n, float *n) {
+	const double all_ml = with.liquid_ml + with.solute_ml;
+	if (with.refraction == 0.0 || !(with.liquid_ml > 0.0) || !(all_ml > 0.0)) {
+		return;
+	}
+	const auto lorenz = [](double v) { return (v * v - 1.0) / (v * v + 2.0); };
+	// water's at 589.3 nm (the table is a nanometre a place from 380 nm)
+	const double water_d = lorenz(water_n[209] + 0.3 * (water_n[210] - water_n[209]));
+	const double liquids = std::round(with.liquid_ml / all_ml * 1.0e4) / 1.0e4;
+	const double strength = std::round(with.refraction / all_ml / 2.5e-5) * 2.5e-5;
+	for (size_t i = 0; i < water_n.size(); ++i) {
+		const double l = lorenz(static_cast<double>(n[i])) * liquids + strength * lorenz(water_n[i]) / water_d;
+		n[i] = static_cast<float>(std::sqrt((1.0 + 2.0 * l) / (1.0 - l)));
+	}
 }
 
 // a surface's or a solid's long-wave reflectance: what it does not emit (a non-metal's 0.9 where none is tabled)
@@ -997,6 +1058,10 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 		// ---- what is in it, at 1 nm, and its liquid's narrow lines
 		Spectrum reflectance{};
 		double solid_g = 0.0, cross_section_cm2 = 0.0;
+		// (Stage 316) its solids' long-wave reflectance by mass, summed in double as the visible's: summed in float, a mixture
+		// of like reflectances (a hydroxide turning oxide by a quantum a step) moved its row's last bit, and its tag with it,
+		// every few steps: every pixel through it started its history again
+		double solid_lw = 0.0;
 		bool glass = false;
 		const int first_line = line_count;
 		for (const SubstanceView &s : v.contents) {
@@ -1073,9 +1138,7 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 				for (size_t i = 0; i < reflectance.size(); ++i) {
 					reflectance[i] += s.g * (kind == Kind::Reflect ? darker * chem::optics::spectrum(id)[i] : GREY);
 				}
-				for (int i = 0; i < LWIR_ROW; ++i) {
-					lw[SOLID_ROW * LWIR_ROW + i] += static_cast<float>(s.g * lwir_reflectance(s.species)); // (by mass, below)
-				}
+				solid_lw += s.g * lwir_reflectance(s.species); // (by mass, below)
 				solid_g += s.g;
 				const double cm = s.size_um * 1e-4;
 				cross_section_cm2 += static_cast<double>(s.particles) * PI * cm * cm / 4.0;
@@ -1087,7 +1150,7 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 				solid[i] = static_cast<float>(reflectance[i]);
 			}
 			for (int i = 0; i < LWIR_ROW; ++i) {
-				lw[SOLID_ROW * LWIR_ROW + i] = static_cast<float>(lw[SOLID_ROW * LWIR_ROW + i] / solid_g);
+				lw[SOLID_ROW * LWIR_ROW + i] = static_cast<float>(solid_lw / solid_g);
 			}
 		}
 		const double solid_ml = v.solid_ml; // its solids alone: a solute's volume is the solution's (Stage 26)
@@ -1127,6 +1190,11 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 			// in the long-wave water's; a metal, known only in the visible, its reddest measured index there (Stage 78,
 			// GAME_SPEC §20: liquid mercury turns back 0.78 at 780 nm, more in the long-wave)
 			const bool metal = liquid_k[water_n.size() - 1] > 0.0f;
+			if (!metal) { // (Stage 460) and its solutes' share (in the visible)
+				Solutes solutes;
+				count_solutes(species_table, v.contents, v.solutes_mixing_ml, solutes);
+				add_solutes(solutes, water_n, liquid_index);
+			}
 			for (int i = 0; i < LWIR_ROW; ++i) {
 				lw[LIQUID_INDEX_ROW * LWIR_ROW + i] = metal ? liquid_index[water_n.size() - 1] : static_cast<float>(media.water_n[static_cast<size_t>(i)]);
 				lw[LIQUID_K_ROW * LWIR_ROW + i] = metal ? liquid_k[water_n.size() - 1] : 0.0f;
@@ -1160,7 +1228,9 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 				lw = &lwir[static_cast<size_t>(set * ROWS_PER_SET * LWIR_ROW)]; // (the resize moves it)
 				float *band_lw = &lwir[static_cast<size_t>(band_set * ROWS_PER_SET * LWIR_ROW)];
 				for (int i = 0; i < LWIR_ROW; ++i) {
-					band_lw[LIQUID_INDEX_ROW * LWIR_ROW + i] = band_lw[WALL_INDEX_ROW * LWIR_ROW + i] = 1.0f; // (only its liquid row is read)
+					// (only its liquid's rows are read: Stage 460, its index too, water's in the long-wave as the body's)
+					band_lw[LIQUID_INDEX_ROW * LWIR_ROW + i] = static_cast<float>(media.water_n[static_cast<size_t>(i)]);
+					band_lw[WALL_INDEX_ROW * LWIR_ROW + i] = 1.0f;
 				}
 				float *band_liquid = &rows[static_cast<size_t>((band_set * ROWS_PER_SET + LIQUID_ROW) * ROW)];
 				for (int i = 0; i < ROW; ++i) {
@@ -1189,6 +1259,36 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 							band_liquid[i] += static_cast<float>(e[i] * LN10 * kept);
 						}
 					}
+					// (Stage 460) its index: its clear liquids' by their volumes (to a thousandth each, as the body's), and its
+					// solutes' share; water's where it holds no clear liquid of an index known (a metal's layer is its stratum's)
+					const Spectrum &water_n = chem::optics::refractive_index(species_table.find("water"));
+					Spectrum n_sum{};
+					double clear_ml = 0.0, weight = 0.0;
+					const auto clear = [&](const SubstanceView &sv) {
+						const chem::SpeciesId id = sv.wall || sv.phase != 'l' || !(sv.ml > 0.0) ? chem::SpeciesId{ -1 } : species_table.find(sv.species);
+						return id.index < 0 || chem::optics::refractive_index(id)[0] == 1.0 || is_metal(id) ? chem::SpeciesId{ -1 } : id;
+					};
+					for (const SubstanceView &sv : layer.contents) {
+						clear_ml += clear(sv).index >= 0 ? sv.ml : 0.0;
+					}
+					for (const SubstanceView &sv : layer.contents) {
+						const chem::SpeciesId id = clear(sv);
+						if (id.index >= 0) {
+							const double share = index_share(sv.ml, clear_ml);
+							const Spectrum &n = chem::optics::refractive_index(id);
+							for (size_t i = 0; i < n.size(); ++i) {
+								n_sum[i] += share * n[i];
+							}
+							weight += share;
+						}
+					}
+					float *band_n = &band_liquid[LIQUID_INDEX_ROW * ROW];
+					for (size_t i = 0; i < water_n.size(); ++i) {
+						band_n[i] = static_cast<float>(weight > 0.0 ? n_sum[i] / weight : water_n[i]);
+					}
+					Solutes solutes;
+					count_solutes(species_table, layer.contents, layer.solutes_mixing_ml, solutes);
+					add_solutes(solutes, water_n, band_n);
 				}
 				return band_set;
 			};
@@ -1272,13 +1372,15 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 				// the vortex hanging from it, its sediment's flat section and pile. What is stirred up is in the
 				// liquid, not on the floor.
 				double *lie = &lies[static_cast<size_t>((at - HEADER_VECS) / BODY_VECS) * SHAPE_BLOCK * 4];
-				const double sediment = (1.0 - (v.liquid_ml > 0.0 ? std::min(std::max(v.suspended, 0.0), 1.0) : 0.0)) * v.solid_ml;
+				// (Stage 316, zone settling) a sludge of flocs is bulkier than a heap of grains: drawn as the heap its bulk would
+				// make (its liquid in its pores; what is condensed, and so the level, as it is)
+				const double sediment = (1.0 - (v.liquid_ml > 0.0 ? std::min(std::max(v.suspended, 0.0), 1.0) : 0.0)) * v.solid_ml * bulky(v);
 				// (Stage 71) what stands in it displaces its liquid: the level the beaker alone would have with that more
 				// (Stage 165) with its surface's shape, its liquid's own (to a part in a thousand of its length and of its
 				// angles' cosines: a liquid warming keeps its pixels' histories between steps)
 				const surface::Liquid of = optics_liquid(v.capillary_cm, v.wall_cos, v.dry_cos,
 						v.pours_into >= 0 && !v.inverted && (v.pours_ml_s > 0.0 || v.drips_ml_s > 0.0)); // (Stage 172: a lip a stream runs over; Stage 174: or drops leave)
-				const contents::Lying l = contents::lying(*made, lie[3], std::max(v.condensed_ml - sediment, 0.0) + v.displaced_ml, sediment, body.vortex, body.side, of);
+				const contents::Lying l = contents::lying(*made, lie[3], std::max(v.condensed_ml - sediment, 0.0) + v.displaced_ml, sediment, body.vortex, body.side, of, slope_of(v));
 				// Drawn to a sixty-fourth of a pixel (Stage 33): what lies in a vessel moves by less at every step of
 				// the lab (a vortex nearing its size, a liquid losing vapour), and a pixel's rays are followed again
 				// whenever what it looks through has moved at all. Nothing a sixty-fourth of a pixel can show is lost.
@@ -1289,6 +1391,7 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 				// under it, as the surface is the one that holds all of it (in its frame, as lie[15]); tipped to pour,
 				// its top layer is the one at the lip, and each under it reaches the lip as the level falls to it.
 				std::vector<std::pair<double, double>> held; // (Stage 53) each layer's middle and its temperature, from the bottom
+				int graded_set = 0; // (Stage 460) its band table's set and one, where its liquid's index is graded
 				std::vector<std::pair<double, double>> right_kelvin; // (Stage 112) a split vessel's right's
 				if (v.layers.size() > 1 && l.liquid) {
 					// (Stage 112) a split vessel: its left's bands in its own set's table, its right's in a table of their
@@ -1323,7 +1426,7 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 								const LayerView &layer = side[side.size() - 1 - k]; // (the view lists them from the top)
 								const int band_set = band_set_of(layer);
 								below += layer.liquid_ml;
-								const double over = k + 1 == bands ? 1e9 : drawn(contents::lying(*made, lie[3], (share < 1.0 ? below / share : below) * scale, sediment, 0.0, body.side, of).liquid_level);
+								const double over = k + 1 == bands ? 1e9 : drawn(contents::lying(*made, lie[3], (share < 1.0 ? below / share : below) * scale, sediment, 0.0, body.side, of, slope_of(v)).liquid_level);
 								table[1 + BAND_STRIDE * k] = static_cast<float>(band_set);
 								table[2 + BAND_STRIDE * k] = static_cast<float>(under);
 								table[3 + BAND_STRIDE * k] = static_cast<float>(std::max(over, under));
@@ -1350,8 +1453,10 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 									continue;
 								}
 								double fit_up = 0.0, norm_up = 0.0, fit_down = 0.0, norm_down = 0.0;
-								for (int i = 0; i < ROW; ++i) {
-									const double d_up = (static_cast<double>(hi[i]) - at[i]) / (m_hi - m), d_down = (static_cast<double>(at[i]) - lo[i]) / (m - m_lo);
+								// (Stage 460: over its index's row too, after its colour's: a colourless gradient's profile is its index's)
+								for (int i = 0; i < 2 * ROW; ++i) {
+									const int j = i < ROW ? i : LIQUID_INDEX_ROW * ROW + i - ROW;
+									const double d_up = (static_cast<double>(hi[j]) - at[j]) / (m_hi - m), d_down = (static_cast<double>(at[j]) - lo[j]) / (m - m_lo);
 									const double slope = d_up * d_down > 0.0 ? (std::fabs(d_up) < std::fabs(d_down) ? d_up : d_down) : 0.0; // (minmod)
 									fit_up += slope * d_up;
 									norm_up += d_up * d_up;
@@ -1368,6 +1473,20 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 					bands_of(v.layers, split ? v.split : 1.0, table, held);
 					float *band_table = &rows[static_cast<size_t>((set * ROWS_PER_SET + BANDS_ROW) * ROW)];
 					std::copy(table.begin(), table.end(), band_table);
+					// (Stage 460, GAME_SPEC §12.3 "A gradient bends light") graded where two bands of one liquid (no boundary of
+					// liquids that do not mix between them, neither a metal) differ in index: its rays then go by its bands' index
+					for (size_t k = 1; BAND_STRIDE * (k + 1) < table.size() && graded_set == 0; ++k) {
+						const LayerView &layer = v.layers[v.layers.size() - 1 - k], &beneath = v.layers[v.layers.size() - k];
+						if (!(layer.liquid_ml > 0.0) || !(beneath.liquid_ml > 0.0) || layer.apart) {
+							continue;
+						}
+						const size_t a = static_cast<size_t>(table[1 + BAND_STRIDE * k]) * ROWS_PER_SET * ROW, b = static_cast<size_t>(table[1 + BAND_STRIDE * (k - 1)]) * ROWS_PER_SET * ROW;
+						const float *k_a = &rows[a + LIQUID_K_ROW * ROW], *k_b = &rows[b + LIQUID_K_ROW * ROW];
+						if (std::any_of(k_a, k_a + ROW, [](float x) { return x > 0.0f; }) || std::any_of(k_b, k_b + ROW, [](float x) { return x > 0.0f; })) {
+							continue;
+						}
+						graded_set = std::equal(&rows[a + LIQUID_INDEX_ROW * ROW], &rows[a + LIQUID_INDEX_ROW * ROW] + ROW, &rows[b + LIQUID_INDEX_ROW * ROW]) ? 0 : set + 1;
+					}
 					// (Stage 127, GAME_SPEC §12.3: A vessel's liquids, each its own medium) its strata, from the bottom: a new one
 					// where a layer meets the liquid under it at a boundary of liquids that do not mix (the layer's `apart`);
 					// each one's index its own liquids' mean by volume, in its lowest band's set (its index row and its k row).
@@ -1378,6 +1497,7 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 							std::vector<std::pair<chem::SpeciesId, double>> ml;
 							double all = 0.0, top = 0.0;
 							int set = -1;
+							Solutes solutes; // (Stage 460)
 						};
 						std::vector<Stratum> strata;
 						for (size_t k = 0; BAND_STRIDE * (k + 1) < table.size(); ++k) {
@@ -1391,6 +1511,7 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 							}
 							Stratum &stratum = strata.back();
 							stratum.top = table[3 + BAND_STRIDE * k];
+							count_solutes(species_table, layer.contents, layer.solutes_mixing_ml, stratum.solutes);
 							for (const SubstanceView &sv : layer.contents) {
 								const chem::SpeciesId id = sv.wall || sv.phase != 'l' || !(sv.ml > 0.0) ? chem::SpeciesId{ -1 } : species_table.find(sv.species);
 								if (id.index < 0) {
@@ -1431,6 +1552,9 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 								for (size_t i = 0; i < water_n.size(); ++i) {
 									stratum_n[i] = static_cast<float>(is ? metal_n[i] / metal : clear > 0.0 ? clear_n[i] / clear : water_n[i]);
 									stratum_k[i] = static_cast<float>(is ? metal_k[i] / metal : 0.0);
+								}
+								if (!is) {
+									add_solutes(stratum.solutes, water_n, stratum_n); // (Stage 460)
 								}
 								// (in the long-wave water's; a metal's its reddest measured, as the body's own: Stage 78)
 								float *stratum_lw = &lwir[static_cast<size_t>(stratum.set * ROWS_PER_SET * LWIR_ROW)];
@@ -1531,6 +1655,7 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 					// (and whether it holds liquid says which: 2 a surface nowhere under its level, 3 one that may be)
 					lie[14] = l.pooled || surface[1] < 0.0 ? 3.0 : 2.0;
 				}
+				surface[3] = static_cast<double>(graded_set); // (Stage 460: its spare number)
 				// (Stage 53) its parts' temperatures by height: its wall's rings, each at its own; its layers, each at its
 				// own (a vessel of one layer: its one temperature, the body's)
 				if (!(body.kelvin > 0.0)) {
@@ -1595,10 +1720,40 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 				put(at + FORM, 2, std::round(level_row * 64.0) / 64.0);
 			}
 			// what the liquid holds up of its solids (Stage 32), and what lies at rest
-			const double held_up = v.liquid_ml > 0.0 ? std::min(std::max(v.suspended, 0.0), 1.0) : 0.0, at_rest = (1.0 - held_up) * solid_ml;
+			const double held_up = v.liquid_ml > 0.0 ? std::min(std::max(v.suspended, 0.0), 1.0) : 0.0, at_rest = (1.0 - held_up) * solid_ml * bulky(v); // (a sludge's bulk, above)
 			if (solid_ml > 0.0 && held_up > 0.0) {
-				// stirred up: every particle shades its own cross-section, twice over
-				put(at + MORE, 0, EXTINCTION_EFFICIENCY * held_up * cross_section_cm2 / v.liquid_ml);
+				// stirred up: every particle shades its own cross-section, twice over. (Stage 316) Let go, they settle as
+				// their column's layers hold them: by height, each sample a share of their mean (to 3 % in its logarithm,
+				// none under a ten-thousandth: a cloud settling by a hair keeps its pixels' histories)
+				if (!v.held_by_height.empty() && !body.flipped) {
+					float *held = &rows[static_cast<size_t>((set * ROWS_PER_SET + BANDS_ROW) * ROW + HELD_AT)];
+					for (int k = 0; k < HELD_SAMPLES; ++k) {
+						const double x = v.held_by_height[static_cast<size_t>(k) * v.held_by_height.size() / HELD_SAMPLES];
+						held[k] = x > 1e-4 ? static_cast<float>(std::exp(std::round(std::log(x) / 0.03) * 0.03)) : 0.0f;
+					}
+					// its w its samples a row (> 0: drawn by height): HELD_SAMPLES over its liquid's depth in rows, its floor's
+					// row and its level's as the pass reads them (so held_at reads its level alone)
+					const auto got = [&](int vec, int part) { return t[static_cast<size_t>(vec) * 4 + static_cast<size_t>(part)]; };
+					const float floor_row = got(at + RECT, 1) + got(at + RECT, 3) - got(at + REFRACT, 2) / got(at + FORM, 1);
+					put(at + FLOCS_DRAWN, 3, static_cast<float>(HELD_SAMPLES) / std::max(floor_row - got(at + FORM, 2), 1.0e-3f));
+				}
+				// (zone settling) clumped, its fine grains shade less than apart: a floc of fractal dimension D over 2 shades its
+				// own cross-section, (d/a)^(2 - D) of its grains' (to a hundredth in the exponent: a floc growing by a hair keeps
+				// its pixels' histories)
+				const double clumped = v.floc_um > v.grain_um && v.grain_um > 0.0 ? std::exp(std::round(100.0 * (2.0 - lab::flocs::constants().fractal) * std::log(v.floc_um / v.grain_um)) / 100.0) : 1.0;
+				const double shades = 1.0 - std::clamp(v.fine_share, 0.0, 1.0) * (1.0 - std::min(clumped, 1.0));
+				const double haze = EXTINCTION_EFFICIENCY * held_up * shades * cross_section_cm2 / v.liquid_ml;
+				// (Stage 316, GAME_SPEC §11 A precipitate's flocs) clumped, its flocs drawn falling, each at its true size: its
+				// solids' haze (MORE's x, under its front) is then theirs, drawn as bubbles are, at their number, radius and
+				// fall (as finely as bubbles')
+				const double floc_cm = v.floc_um * 1e-4;
+				if (!body.flipped && v.flocs_per_ml > 0.0 && v.floc_um > 2.0 * v.grain_um && v.fine_share > 0.5 && v.floc_mm_s > 0.0) {
+					const auto fine = [](double x) { return x > 0.0 ? std::exp(std::round(std::log(x) / 0.001) * 0.001) : 0.0; };
+					put(at + FLOCS_DRAWN, 0, fine(v.flocs_per_ml));
+					put(at + FLOCS_DRAWN, 1, std::round(0.5 * floc_cm * 1e5) / 1e5);
+					put(at + FLOCS_DRAWN, 2, std::round(v.floc_mm_s * 0.1 * 1e5) / 1e5);
+				}
+				put(at + MORE, 0, haze);
 			}
 			// boiling's bubbles (Stage 45): steam's from the floor up to where they end, a reaction's gas's all the way
 			// up; each a haze, white, of their extinction times 1 - g (they scatter mostly forward). Quantised (steps of 3 % in extinction, a twentieth in the exponent, a hundredth
@@ -1636,17 +1791,20 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 				put(at + GAS_DRAWN, 3, v.plume_extinction > 0.0 && body.plume_x > 0.0f ? fine(v.plume_number) : 0.0);
 			}
 			if (at_rest > 0.0) {
-				// at rest: a heap at its angle of repose, a cone until it reaches the wall
+				// at rest: a heap at its angle of repose, a cone until it reaches the wall; (Stage 316) a sludge level, a
+				// heap whose foot is past any vessel (SLUDGE_FOOT_PX), as high as the inside holds it
 				const double heap_ml = at_rest / PACKING, r_wall = made ? made->radius_inside(made->floor + 0.25 * made->height) : d_cm / 2.0;
+				const bool flat = slope_of(v) <= 0.0;
 				double r_base = std::cbrt(3.0 * heap_ml / (PI * REPOSE));
 				if (r_base > r_wall) {
 					r_base = (heap_ml / (2.0 * PI * REPOSE) + r_wall * r_wall * r_wall / 3.0) * 2.0 / (r_wall * r_wall);
 				}
+				const double height_cm = flat ? (made ? made->level(heap_ml) - made->floor : heap_ml / floor_cm2) : r_base * REPOSE;
 				// (Stage 347) drawn to a 1,024th of a pixel, as what lies in a vessel is drawn to a grain (Stage 33): a heap that
 				// grows by a hair at every step of the lab (a seed crystal) had every pixel whose rays pass it traced again at
 				// every step. (A 64th, the vessel's grain, moved pixels of the study's plays: this one moves none.)
-				put(at + FORM, 3, std::round(r_base * REPOSE / cm_per_px * 1024.0) / 1024.0);
-				put(at + MORE, 2, std::round(r_base / cm_per_px * 1024.0) / 1024.0);
+				put(at + FORM, 3, std::round(height_cm / cm_per_px * 1024.0) / 1024.0);
+				put(at + MORE, 2, flat ? SLUDGE_FOOT_PX : std::round(r_base / cm_per_px * 1024.0) / 1024.0);
 				heaped[static_cast<size_t>((at - HEADER_VECS) / BODY_VECS)] = 1;
 			}
 		}
@@ -2280,6 +2438,7 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 		h = fnv(&t[vec + 8 * 4], 4 * sizeof(float), h); // (an electrode's plume, Stage 159)
 		h = fnv(&t[vec + BUBBLES_DRAWN * 4], 3 * sizeof(float), h);
 		h = fnv(&t[vec + GAS_DRAWN * 4], 4 * sizeof(float), h);
+		h = fnv(&t[vec + FLOCS_DRAWN * 4], 4 * sizeof(float), h); // (Stage 316: its flocs and its solids' front)
 		if (warm) {
 			h = fnv(&t[vec + KELVIN_VEC * 4 + KELVIN_PART], sizeof(float), h);
 		}
@@ -2407,6 +2566,17 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 				if ((its + 1) * static_cast<size_t>(ROWS_PER_SET * ROW) <= rows.size()) {
 					h = fnv(&rows[(its * ROWS_PER_SET + LIQUID_INDEX_ROW) * ROW], ROW * sizeof(float), h);
 					h = fnv(&rows[(its * ROWS_PER_SET + LIQUID_K_ROW) * ROW], ROW * sizeof(float), h);
+				}
+			}
+			// (Stage 460) a graded liquid's bands and their indices: the way its rays bend
+			if (given && lie[SURFACE_LIE + 3] > 0.5) {
+				const size_t its = static_cast<size_t>(lie[SURFACE_LIE + 3]) - 1, table = (its * ROWS_PER_SET + BANDS_ROW) * ROW;
+				h = fnv(&rows[table], ROW * sizeof(float), h);
+				for (int k = 0; k < static_cast<int>(rows[table]) && k < MAX_BANDS; ++k) {
+					const size_t band = static_cast<size_t>(rows[table + 1 + static_cast<size_t>(BAND_STRIDE * k)]);
+					if ((band + 1) * static_cast<size_t>(ROWS_PER_SET * ROW) <= rows.size()) {
+						h = fnv(&rows[(band * ROWS_PER_SET + LIQUID_INDEX_ROW) * ROW], ROW * sizeof(float), h);
+					}
 				}
 			}
 			h = fnv(lie + 2, (given ? 12 : 26) * sizeof(double), h);

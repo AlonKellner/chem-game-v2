@@ -81,12 +81,17 @@ inline constexpr int SHIMMER_VEC = 11, SOURCE_BASE = 12, SOURCE_VECS = 5, SOURCE
 inline constexpr int S_RECT = 0, S_PLUME = 1, S_MORE = 2, S_WHERE = 3, S_SIDE = 4;
 inline constexpr int HEADER_VECS = SOURCE_BASE + SOURCES_MOST * SOURCE_VECS; // (the sixth's w, Stage 61: where the wall behind glass begins in the wall's table)
 inline constexpr double FACE_X = 131072.0, FACE_STRIDE = 65536.0, FACE_Y = 131072.0;
-inline constexpr int BODY_VECS = 11; // (Stage 159: its vec4 8, a vessel's bubble plume; Stage 233: 9 and 10, its bubbles drawn)
+inline constexpr int BODY_VECS = 12; // (Stage 159: its vec4 8, a vessel's bubble plume; Stage 233: 9 and 10, its bubbles drawn; Stage 316: 11, its flocs)
 // (Stage 233, GAME_SPEC §11 Bubbles as a texture) its vec4 9: its steam bubbles' number a cubic centimetre at its floor,
 // their radius there (cm) and their rise (cm/s), and (Stage 281, every body's) its light's tag: everything of it the
 // pass's shading reads, which a kept beam that brought its light as light is held to; its vec4 10: a reaction's gas's bubbles' number a cubic
 // centimetre, their radius and rise, and the plume's number (its bubbles the gas's). 0 for any other body.
 inline constexpr int BUBBLES_DRAWN = 9, GAS_DRAWN = 10;
+// (Stage 316, GAME_SPEC §11 A precipitate's flocs) its vec4 11: its flocs' number a cubic centimetre where they are, their
+// radius (cm) and fall (cm/s), drawn as its haze is (its solids' extinction then not MORE's x but its bubbles'); and 1
+// where its held-up solids are drawn by height (its set's BANDS_ROW from HELD_AT: HELD_SAMPLES from its floor to its
+// level, each a share of MORE's x there, their mean one), 0 where they are mixed through. 0 for any other body.
+inline constexpr int FLOCS_DRAWN = 11;
 // (Stage 314, GAME_SPEC §12.5 "A flame moves") A flame's field's Cone: FLAME_CYCLE (BUBBLES_DRAWN's x, y, z) its flame's
 // first body (the one a pixel's cache names for all of them), how fast it puffs (Hz), and 0; FLAME_WEIGHTS (GAS_DRAWN)
 // each channel's light a unit of its column (its luminance: inner, mantle, soot, hot), what its cache's ratio weighs by.
@@ -158,8 +163,10 @@ inline constexpr int TEMPS_CONTENTS = 49, TEMPS_HOTTEST = 399, MAX_RINGS = 24;
 // the shares of the differences to the band's under it and over it its colour runs on into, from its middle to theirs
 // (0: a step; across liquids that do not mix, a slug's, a column's ends)
 inline constexpr int BAND_STRIDE = 6;
-inline constexpr int MAX_BANDS = 64; // (1 + 6 a band in a row of 401, its last place a split's: a column holds 32 layers)
-static_assert(1 + BAND_STRIDE * MAX_BANDS < ROW - 1);
+inline constexpr int MAX_BANDS = 55; // (1 + 6 a band in a row of 401, under HELD_AT: a column holds 32 layers)
+// (Stage 316) a vessel's held-up solids by height, in its own set's BANDS_ROW (vec4 11's w), before its last place, a split's
+inline constexpr int HELD_AT = 336, HELD_SAMPLES = 64;
+static_assert(1 + BAND_STRIDE * MAX_BANDS <= HELD_AT && HELD_AT + HELD_SAMPLES < ROW);
 // narrow lines of the liquids: centre (nm), full width at half maximum (nm), optical depth per centimetre at the peak, unused
 inline constexpr int MAX_LINES = 256;
 // the lights: the room's, 4,097 entries of (nm - 380, the colour up to it: X, Y, Z)

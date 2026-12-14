@@ -149,6 +149,7 @@ paragraph: a line break inside one reads as a space.
   Stage 403 (a solve's rounds by its phases): `src/equilibrium.cpp`'s solve counts `ROUNDS` (64) from `phases_from`, the round its phases last changed (a solid joins, goes or is used up, a liquid or a gas forms, the range's bound holds or lets go), to `ROUNDS_MOST` (256) in all; its reasons say which ran out.
   Stage 351 (a layer's diffusion, an odd charge): `src/strata.cpp`'s `diffusion_moves` makes each direction neutral by carriers in turn: the ion of the other sign both layers hold the most of, as much of the charge as it divides, then the next for what is left.
   Stage 353 (a layered stream's last band): `ui_compose.cpp`'s stretch reads each bit's time in the air by `in_air_s`: the stretch's first bit by `front_s` (landed within a step, Stage 264), every other at the frame's clock.
+  Stage 316 (Kynch's zones are the lab's): `chem/world.hpp`'s `MIXING_EFFICIENCY` (Stage 49's, shared with the lab), `CellMeta::stirs` and `World::stirs_cell`/`stirs_edge` (the stirrers' work's reservoir, made by `weigh_columns` where a column is: a stirred column's rise is paid from it, `src/strata.cpp`'s `weigh_column`); `Simulation::landed_kg` (what a stream landed in a cell in the step).
   Stage 420 (a column's field; T-SEP-1, `docs/TDD_420_FIELD.md`): `quantity.hpp`'s `STANDARD_GRAVITY` (the one copy of its value: ctest `one_gravity`, `tools/check_one_gravity.py`); `world.hpp`'s `CellMeta::field` and `field_gradient` (a column's top's, set before each step, derived: `src/state_tables.cpp`), `World::set_field`, `field_at(top, depth)` (its surface's own bits where it has no gradient); read by `src/strata.cpp`'s stirred mixing (at the depth between two layers' middles), a stream's plunge and lift, a split vessel's sides (their head as the field's integral down to each height), `src/sim.cpp`'s bubbles stirring (halfway up their rise) and `src/circuit.cpp`'s Grashof number (`Simulation::Contact::field`, at the wetted length's middle); `closure.cpp`, `tube.cpp`, `conduit.cpp`, `invariants.cpp` and the lab's readers keep the constant.
   Stage 427 (volumes that mix; T-SEP-5, `docs/TDD_427_VOLUMES_THAT_MIX.md`): `species.hpp`'s `VolumePairDef`, `LiquidVolumeDef`, `SolutionDef::a_v`, `volume_pairs`, `liquid_volumes` (from `data/solutions.json` "volume" and `data/liquids.json` "volumes" by `chem_datagen`), `IdealParts::mixing` (bit 64); `thermo.hpp`'s `volume_of_mixing` and `partial_molar_volume`, `AffinityProbe::Part::mixing`; `src/thermo.cpp`'s `MixingVolume`, `mixing_volume` (Redlich-Kister and Pitzer's volume terms, each species' partial), `add_mixing` into every volume sum, `potential_over`'s v-bar with it; `src/sim.cpp`'s surface and drain runs, `spill_from`'s rounding by v-bar's sign.
   Stage 425 (a vapour on a cold wall, `docs/TDD_425_COLD_DEPOSITS.md`): `species.hpp`'s `Kinetics::walls` (datagen's `"walls": true`: one solid, its own gas, no driver); `world.hpp`'s `Edge::deposit` (h_m A, m^3/s: a ring's face to a gas; only the vapour crosses it), `LinkKind::Wall`, `World::set_deposit`, `Deposited`, `StepTrace::deposited`; `thermo.hpp`'s `saturation_fraction`; `sim.cpp`'s `deposit_on_walls` (the Exchange process's last: a gas cell's walls relaxed together in closed form, the solid made or sublimed in the ring's cell), `wall_face` (`react` leaves a walls reaction to it in a ring's cell); `invariants.cpp`'s `check_WD1` (C7 and T1 leave deposit edges to it).
@@ -488,6 +489,10 @@ paragraph: a line break inside one reads as a space.
   from, `memcmp`, 16 MB a thread; since Stage 412 hashed by words, `run_hash`, and not kept) and the images made when their key moves or never were; `optics_liquid` (a vessel's
   liquid as the scene draws it: `lands_at` asks it too). `src/ui_readout.cpp` `read_colour`: at rest once settled,
   `COLOUR_RAYS_FRAME` and its millisecond a frame.
+- (Stage 316) A precipitate's flocs (GAME_SPEC §11 A precipitate's flocs, §12.3): `flocs.hpp`, `src/flocs.cpp` (`Constants`, `fall_m_s`, `excess_kg_m3`, `sticks`, `cap_m`, `Suspension`, `grown_m`, `floc_fall_m_s`, zone settling's `floc_share`, `grains_share`, `network_m_s`, `settling_m_s`, `sludge_share`, `packed_share`; `data/flocs.json`, embedded by `flocs_data.hpp.in`); `src/lab_pouring.cpp` `sinking_m3`, `suspension` and `set_stirring`'s births and settling (an `Item`'s `floc_m`, `solids_was`, `held_from`, `bed_share` and its solids' tuple `solids_are`); `ItemView::bed_share` (the scene's `bulky`: a sludge drawn as bulky as it lies; its haze clumped), `floc_um`, `floc_mm_s`, `grain_um`, `front`, `held_from`, `flocs_per_ml`, `fine_share`. `optics_scene.hpp` `BODY_VECS` 12, `FLOCS_DRAWN` (11); `optics_pixel.glsl`'s `under_front`, `flocs_at`, `animated_at` (the mean drawn moving), `FLOC_SLOW`, `bubbles_seen`'s sources 3 and 4; `haze_back` (a haze's light from the mean depth of its first scattering), `bubbles_shown`'s line past a thick layer's overflow.
+- (Stage 316) The per-pixel source's `step_pixel`: Stage 440's `halved` for a young pixel too (`young`: under SETTLED_POINTS) that has taken a batch since its rays last moved and whose estimate moved under a hundredth, its corrections kept at one point's weight (then half of one). `src/lab_views.cpp` `bubbles_into`: a rated reaction's vapour of the vessel's own liquid (`condenses`) draws no gas bubbles. `src/optics_scene.cpp`: the solids' long-wave row summed in double.
+- (Stage 316) `contents::lying`'s `slope` (the steepest its sediment's pile stands; `REPOSE` by default, 0: a flat section alone); `src/optics_scene.cpp` `slope_of`: a sludge of flocs (`bulky` over 1) level, its heap's foot `SLUDGE_FOOT_PX`.
+- (Stage 316, phase 10) Kynch's zones in the lab (GAME_SPEC §6 A settling suspension: Kynch's zones): `Item::lying_m3`, `cloud_m3`, `bed_share` (saved and digested); `src/lab_pouring.cpp`'s `zones_of`, `settle` (each step, from `set_stirring`: the fronts by the shocks, the network, the bed's packing, K3's lift, M7 off), `carried` (a pour's top slice), `held_by_height`, `gel_share`, `sinking_of`, `law_of`, `holds`; `flocs.hpp`'s settling law (`SETTLING_POINTS`, `Law`, `settling_share`, `settling_speed`, `SETTLING_GRAINS`); `Item::jet_j` (a stream's shear); `ItemView::held_by_height`, `optics_scene.cpp`'s scale of samples a row and the per-pixel source's `held_at`.
 - (Stage 347) What a frame traces again (GAME_SPEC §19): `src/optics_scene.cpp` a heap's `FORM` w and `MORE` z drawn to a
   1,024th of a pixel; each body's place in the scene before by its id and its place among those sharing it (`before`);
   a change of what a clear vessel's reflection may meet on that body's rows (the signature of what stands behind, lie
@@ -528,8 +533,16 @@ paragraph: a line break inside one reads as a space.
   out within a quarter on the eye metric kept by the drift rule, its points halved, not started again.
 - (Stage 445) `src/optics_scene.cpp`: a tube's section's slugs' ends drawn to a 16th of a pixel along the path (Stage
   96's 64th).
+- (Stage 460) A gradient bends light; a solution's index (GAME_SPEC §12.3, T-SEP-9): `chem/optics.hpp`
+  `molar_refraction` (`data/optics/media.json` `refractions`, emitted by `chem_datagen`); `lab.hpp`
+  `ItemView::solutes_mixing_ml`, `LayerView::solutes_mixing_ml` (`src/lab_views.cpp`); `src/optics_scene.cpp`
+  `Solutes`, `count_solutes`, `add_solutes`, the graded flag (`SURFACE_LIE + 3`), the αs over colour and index;
+  `optics_trace.hpp` `Inside`'s band table, `Graded`, `graded_at`, `Bend`, `bend_of`, `bend_way`, `bend_on`,
+  `BEND_SAG`, `BENDS_MOST` (`src/optics_trace.cpp` `trace_group`); `src/optics_reference.cpp` the band table into
+  `Inside`; `shader/optics_pixel.glsl` `graded_at`, `Bend`, `bend_from`, `bend_way`, `BendOn`, `bend_on`,
+  `TRACE_BENDS`, `trace_one` and `trace_group` bent.
 - (Stage 455) A column drawn graded (GAME_SPEC §12.1 "A column drawn graded", T-SEP-9): `optics_scene.hpp`
-  `BAND_STRIDE` (a band's set, bottom, top, middle, its two `alpha`s), `MAX_BANDS` 64; `src/optics_scene.cpp`
+  `BAND_STRIDE` (a band's set, bottom, top, middle, its two `alpha`s), `MAX_BANDS` 64 (55 since Stage 316: under `HELD_AT`); `src/optics_scene.cpp`
   `bands_of` (each band's profile: minmod's slope at each wavelength, its αs their fit); `shader/optics_pixel.glsl`
   `Band`, `band_in` (a band and the neighbour it runs on into, its share), `Wet::a_on`/`b_on`, `band_read`;
   `src/ui_flat.cpp` its bands in slices; `src/optics_reference.cpp` O1 on the αs.
@@ -996,7 +1009,14 @@ paragraph: a line break inside one reads as a space.
 - (Stage 458, `docs/TDD_458_RECORDS_SIDE_BY_SIDE.md`) `tools/records_fan.py` (ctest `records_fan_self_test`): `make
   verify-record` and `times-record` as one `chem_tool verify ID` an experiment, `RECORD_JOBS` at a time, the times'
   copies merged into `data/times.json`.
+- (Stage 462, `docs/TDD_462_POINTS_IN_ONE_RUN.md`) `lab::VerifyOptions::take_at_of` (an experiment's own places to
+  take points at); `chem_tool verify --record` takes a parted experiment's kept points in the record's run
+  (`POINTS_SHARE_HELD`), a second run only where they do not hold.
 - (Stage 461, `docs/TDD_461_TRAIN_RECORDS_KEPT.md`) `tools/train.py`'s `records_key`, `records_kept` and
   `records_reused` (`land/train.records.json`): `points_once`'s result kept by what the records are made from and taken
   again on a train with the same; `tools/land.py`'s `records_remade` runs the record (`recorded_held`), the person run
   and the pace survey side by side.
+- (Stage 467, `docs/TDD_467_MAIN_STARTS_FROM_TRAINS.md`) `.github/workflows/gate.yml`'s "the train's pre-lands' states" on
+  main's full gate where no run passed on what landed; `tools/ci.py recent_trains` (main: `RECENT_MAIN`, six).
+- (Stage 469, `docs/TDD_469_SANITIZERS_EVERY_SIX_HOURS.md`) `.github/workflows/verify-main.yml` every six hours, no
+  quiet wait; `main.yml` without its sanitizers' tier; `tools/train_shape.py`'s shapes without it.

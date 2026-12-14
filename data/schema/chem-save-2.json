@@ -104,6 +104,9 @@
         "surface": {
           "type": "boolean"
         },
+        "stirs": {
+          "type": "boolean"
+        },
         "reservoir_temperature": {
           "type": "string"
         },
@@ -857,6 +860,21 @@
           },
           "minItems": 4,
           "maxItems": 4
+        },
+        "lying_m3": {
+          "type": "string"
+        },
+        "cloud_m3": {
+          "type": "string"
+        },
+        "bed_share": {
+          "type": "string"
+        },
+        "floc_m": {
+          "type": "string"
+        },
+        "jet_j": {
+          "type": "string"
         },
         "balance": {
           "$ref": "#/$defs/item_s_balance"

@@ -419,6 +419,24 @@ void build(Built &out, int body, int core, double nm, double z_axis) {
 			inside.slugs[static_cast<size_t>(j)] = trace::Slug{ j + 1 < inside.slug_count ? block[optics_layout::STRATA_LIE + 1 + j] : block[15], true, row_at(its + optics_layout::LIQUID_INDEX_ROW * optics_layout::ROW, nm), 0.0,
 				row_at(its + optics_layout::LIQUID_K_ROW * optics_layout::ROW, nm) };
 		}
+		// (Stage 460) its liquid's index graded by its bands (its surface's spare number: its band table's set and one)
+		inside.band_count = 0;
+		const int graded = static_cast<int>(block[optics_layout::SURFACE_LIE + 3] + 0.5);
+		if (graded > 0) {
+			const int table = (graded - 1) * optics_layout::ROWS_PER_SET * optics_layout::ROW + optics_layout::BANDS_ROW * optics_layout::ROW;
+			inside.band_count = std::min(static_cast<int>(shader::row_value(table)), trace::BANDS_MOST);
+			for (int j = 0; j < inside.band_count; ++j) {
+				const int e = table + 1 + optics_layout::BAND_STRIDE * j;
+				const size_t k = static_cast<size_t>(j);
+				const double n = row_at(static_cast<int>(shader::row_value(e)) * optics_layout::ROWS_PER_SET * optics_layout::ROW + optics_layout::LIQUID_INDEX_ROW * optics_layout::ROW, nm);
+				inside.band_from[k] = shader::row_value(e + 1);
+				inside.band_to[k] = shader::row_value(e + 2);
+				inside.band_middle[k] = shader::row_value(e + 3);
+				inside.band_down[k] = shader::row_value(e + 4);
+				inside.band_up[k] = shader::row_value(e + 5);
+				inside.band_n2[k] = n * n;
+			}
+		}
 		out.member.inside = &out.inside;
 	}
 	// the body's frame: turned (Stage 30; upside down is half a turn), the line is turned back about the pivot first, and
@@ -1179,7 +1197,7 @@ double exact_through(const shader::vec2 &p, double size, double nm, bool every =
 			shader::Layer l = shader::layer_at(m.body, shader::vec2(m.cross, m.cross_y), size, size);
 			double chord = m.chord;
 			if (m.bent) {
-				l.haze = shader::haze_along(m.body, m.chord, m.cross, m.cross_y); // along its own path through the liquid (Stage 26)
+				l.haze = shader::haze_along(m.body, m.chord, m.cross, m.cross_y, shader::held_at(shader::HEADER_VECS + m.body * shader::BODY_VECS, m.cross_y)); // along its own path through the liquid (Stage 26)
 				if (m.gas >= 0.0) {
 					l.gas_cm = m.gas; // (Stage 382: a member's gas along its traced way)
 				}
@@ -2945,6 +2963,16 @@ std::string check_O1(const OpticsScene &scene) {
 				if (bands < 0 || bands > MAX_BANDS) {
 					std::snprintf(text, sizeof text, "O1: body %d: %d bands", i, bands);
 					return text;
+				}
+				// (Stage 316) its held-up solids by height: each a share of their mean, none below nothing
+				if (table == own && scene.table[static_cast<size_t>(HEADER_VECS + i * BODY_VECS + FLOCS_DRAWN) * 4 + 3] > 0.0f) {
+					for (int k = 0; k < HELD_SAMPLES; ++k) {
+						const double share = scene.rows[table + HELD_AT + static_cast<size_t>(k)];
+						if (!(share >= 0.0) || !std::isfinite(share)) {
+							std::snprintf(text, sizeof text, "O1: body %d: its held-up solids at sample %d are %g of their mean", i, k, share);
+							return text;
+						}
+					}
 				}
 				// its parts' temperatures by height (Stage 53): within their counts, rising, each a temperature, none over
 				// the hottest (a right side's: its contents' alone)

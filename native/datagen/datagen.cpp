@@ -1763,6 +1763,27 @@ int run(const std::filesystem::path &data, const std::filesystem::path &out) {
 		optics << "\t\tcase " << index << ":\n\t\t\treturn EXTINCTION_" << index << ";\n";
 	}
 	optics << "\t\tdefault:\n\t\t\treturn ZEROS;\n\t}\n}\n\n";
+	// (Stage 460) a solute's molar refraction at the sodium D line, cm3/mol (Lorentz-Lorenz): what it adds to a solution's
+	// index; a species, dissolved
+	optics << "double molar_refraction(SpeciesId species) {\n\tswitch (species.index) {\n";
+	const json refraction_entries = media.value("refractions", json::object());
+	for (const auto &[name, m] : refraction_entries.items()) {
+		int index = -1;
+		for (size_t i = 0; i < species.size(); ++i) {
+			index = species[i].id == name ? static_cast<int>(i) : index;
+		}
+		if (index < 0) {
+			fail(media_file, "a refraction for \"" + name + "\", which is not a species");
+		}
+		const double r = m.at("cm3_mol").get<double>();
+		if (!(r > -10.0 && r < 200.0)) { // (an ion's may be under nought: its split's share of the water it orders, Fajans')
+			fail(media_file, "\"" + name + "\": a molar refraction is between -10 and 200 cm3/mol");
+		}
+		char text[96];
+		std::snprintf(text, sizeof text, "\t\tcase %d:\n\t\t\treturn %.17g;\n", index, r);
+		optics << text;
+	}
+	optics << "\t\tdefault:\n\t\t\treturn 0.0;\n\t}\n}\n\n";
 	// optical materials that are no species: by name
 	const json material_entries = media.value("materials", json::object());
 	int material_count = 0;

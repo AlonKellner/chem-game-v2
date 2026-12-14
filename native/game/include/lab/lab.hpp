@@ -73,6 +73,9 @@ struct ThermalSettings {
 // volume and its solids', its temperature, and what it holds
 struct LayerView {
 	double liquid_ml = 0.0, solid_ml = 0.0, celsius = 0.0;
+	// (Stage 460) what its solutes take beyond their volumes at infinite dilution (Stage 427's volume of mixing, its
+	// solutes' part, mL): its solution's volume is its liquids', theirs and this (a solution's index, §12.3)
+	double solutes_mixing_ml = 0.0;
 	std::vector<SubstanceView> contents;
 	// (Stage 127) it meets the liquid under it (the next layer down that holds any) at a boundary of liquids that do not
 	// mix (GAME_SPEC §6): the picture's strata (§12.3), the quantity `liquids`
@@ -170,6 +173,18 @@ struct ItemView {
 	// vortex's share (0 to 1) of the largest that fits; and the share of its solids the liquid holds up (the rest
 	// lies as sediment)
 	double swirl_j = 0.0, swirl_most_j = 0.0, vortex = 0.0, suspended = 0.0;
+	// (Stage 316, GAME_SPEC §11 A precipitate's flocs) what it holds up: its fine grains' flocs' diameter (um; 0: none)
+	// and how fast they fall, and its grains' (um, mm/s)
+	double floc_um = 0.0, floc_mm_s = 0.0, grain_um = 0.0;
+	// how many flocs a mL where they are, and the share of its solids that floc
+	double flocs_per_ml = 0.0, fine_share = 0.0;
+	// (Stage 316, GAME_SPEC §6 A settling suspension) what it holds up by height: HELD_SAMPLES shares of its condensed
+	// height from its floor up, each the held-up solids there over theirs mixed through it (their mean); none: mixed
+	// through
+	static constexpr int HELD_SAMPLES = 64;
+	std::vector<float> held_by_height;
+	// (zone settling) the share of its bulk what lies in it fills (a sludge's; a heap's packing where none: 0.5)
+	double bed_share = 0.5;
 	// (Stage 165, GAME_SPEC §11, lab/surface.hpp) its liquid's surface's: its capillary length (cm; 0: none), and the
 	// cosines of its angles of contact with glass it has wetted and with dry glass
 	double capillary_cm = 0.0, wall_cos = 1.0, dry_cos = 1.0;
@@ -263,6 +278,7 @@ struct ItemView {
 	double displaced_ml = 0.0;
 	double liquid_ml = 0.0;
 	double solid_ml = 0.0; // its solids, not its wall: what rests on its floor (Stage 26: not what is condensed less what is liquid, which counts a solute's volume as solid)
+	double solutes_mixing_ml = 0.0; // (Stage 460) as a layer's (LayerView), the whole of it
 	std::vector<SubstanceView> contents;
 	// a vessel's column while it is layered (Stage 47), from the top down (its own cell's liquid first); empty while
 	// it is mixed. `contents` and the rest are the whole column's.

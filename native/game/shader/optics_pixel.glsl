@@ -31,7 +31,8 @@
 //                            linear); x and y clamped to the screen (below: a view's change)
 
 const int HEADER_VECS = 52; // (Stage 319: its twelfth, how many sources of heat shimmer; Stage 380: from its thirteenth, their blocks)
-const int BODY_VECS = 11; // (Stage 159: its vec4 8, a vessel's bubble plume; Stage 233: 9 and 10, its bubbles drawn)
+const int BODY_VECS = 12; // (Stage 159: its vec4 8, a vessel's bubble plume; Stage 233: 9 and 10, its bubbles drawn; Stage 316: 11, its flocs)
+const int FLOCS_DRAWN = 11;
 const int MAX_BODIES = 256;
 const float GRID_SQUARE = 40.0;
 const int GRID_COLS = 48;
@@ -50,12 +51,14 @@ const int ROWS_PER_SET = 11;
 const int BUBBLE_ROW = 6; // what a vessel's bubbles turn back, their albedo (Stage 45)
 const int BANDS_ROW = 7; // a layered vessel's bands (Stage 47)
 const int BAND_STRIDE = 6; // (Stage 455) a band's entry: its set, bottom, top, middle, the shares it runs on into its neighbours by
-const int MAX_BANDS = 64;
+const int MAX_BANDS = 55; // (Stage 316: under HELD_AT)
 const int LIQUID_K_ROW = 8; // its liquid's k: a metal's (Stage 78)
 const int GAS_ROW = 9; // (Stage 382) what the gas over its contents takes from the light, 1/cm: iodine's violet
 const int TEMPS_ROW = 10; // a vessel's temperatures by height, its wall's and its contents' (Stage 53)
 const int TEMPS_CONTENTS = 49; // where its contents' begin in that row (after its wall's, at most 24 points)
 const int TEMPS_HOTTEST = 399; // its hottest
+const int HELD_AT = 336; // (Stage 316) where its held-up solids by height begin in its BANDS_ROW
+const int HELD_SAMPLES = 64;
 const int LIGHT_ENTRIES = 4097;
 const int LIGHT_SIZE = LIGHT_ENTRIES + ROW; // a light's table, then the way back (Stage 46: two lights, one a range)
 const int MAX_LAYERS = 4; // bodies one pixel looks through
@@ -481,6 +484,31 @@ float bubbles_at(int body, float x, float y, float chord_cm) {
 	return steam + b.w + column;
 }
 
+// (Stage 316, GAME_SPEC §6 A settling suspension) its vessel's held-up solids at row y, a share of their mean (MORE's
+// x): read by height where they are drawn so (FLOCS_DRAWN's w; HELD_SAMPLES from its floor to its level, each a
+// sample's mean, between their middles linearly), 1 where they are mixed through
+float held_at(int at, float y) {
+	float per_row = scene_vec(at + FLOCS_DRAWN).w; // (its samples a row, from its floor up to its level: the scene's)
+	if (!(per_row > 0.0)) {
+		return 1.0;
+	}
+	float h = clamp(float(HELD_SAMPLES) - 0.5 - (y - scene_vec(at + 1).z) * per_row, 0.0, float(HELD_SAMPLES - 1));
+	int j = min(int(h), HELD_SAMPLES - 2);
+	int base = set_of((at - HEADER_VECS) / BODY_VECS) * ROWS_PER_SET * ROW + BANDS_ROW * ROW + HELD_AT;
+	return mix(row_value(base + j), row_value(base + j + 1), h - float(j));
+}
+// its flocs' extinction a centimetre at a height where `held` is held_at's there, in the mean: its held-up solids',
+// where they are drawn as flocs (FLOCS_DRAWN's x); 0 where they are not. (Each caller reads held_at once and gives it:
+// a call of held_at in here was written out in every copy of bubbles_seen, 52 in the screen's pass)
+float flocs_at(int body, float held) {
+	int at = HEADER_VECS + body * BODY_VECS;
+	return scene_vec(at + FLOCS_DRAWN).x > 0.0 ? scene_vec(at + 2).x * held : 0.0;
+}
+// what is drawn moving in it, in the mean: its bubbles and its flocs
+float animated_at(int body, float x, float y, float chord_cm, float held) {
+	return bubbles_at(body, x, y, chord_cm) + flocs_at(body, held);
+}
+
 // ---- Bubbles as a texture (GAME_SPEC §11, Stage 233)
 // The animation's phase: the lab's simulated seconds at the frame's clock, wrapped at BUBBLE_PERIOD_S (a frame's own
 // setting, never state); negative, nothing is animated and every bubble is the haze it was (Stage 45).
@@ -496,6 +524,10 @@ const float BUBBLE_SLOT_S = 0.0078125; // 1/128 s: BUBBLE_SLOTS of them a period
 const int BUBBLE_SLOTS = 8192;
 const float BUBBLE_LANE_CM = 0.5;
 const int BUBBLE_EACH = 6;
+// (Stage 316) flocs fall slowly: their lattice's clock runs FLOC_SLOW times slower (its slots that much longer), so a
+// pixel's window holds every floc that reaches it down to a fiftieth of a mm/s; it is drawn twice, half a period apart,
+// each faded out where its clock wraps with the phase (their sum's mean one, and no jump)
+const float FLOC_SLOW = 256.0;
 const int BUBBLE_WINDOW = 24; // slots a pixel reads, at most (a bubble that rises slower than its own size and a
 // pixel's in this many slots, under some 2 cm/s, is drawn from the nearest of them: none of the model's do)
 const float BUBBLE_EASE = 0.1; // a bubble grows from nothing as its slot's share rises this much of itself past its hash
@@ -714,13 +746,16 @@ Path path_without(Path q, int flame) {
 	return q;
 }
 
-float bubbles_seen(int body, float x, float y, float chord_cm) {
+float bubbles_seen(int body, float x, float y, float chord_cm, float held) {
+	// (Stage 316) its flocs' mean at y (`held`: held_at's there), read once: the mean's and the lattice's
+	float floc_mean = flocs_at(body, held);
 	if (body == force_body || bubble_phase < 0.0) {
 		// (Stage 436) a forced body's and a frame's with no phase by one call (written out once where this is inlined)
 		float mean = bubbles_at(body, x, y, chord_cm);
 		if (body == force_body) {
 			return mean * force_w;
 		}
+		mean = mean + floc_mean;
 		if (tap_on && mean > 0.0) {
 			tap_note(body, x, y, chord_cm);
 		}
@@ -746,8 +781,9 @@ float bubbles_seen(int body, float x, float y, float chord_cm) {
 	int at = HEADER_VECS + body * BODY_VECS;
 	vec4 b = scene_vec(at + 6);
 	vec4 plume = scene_vec(at + 8);
+	vec4 flocs = scene_vec(at + FLOCS_DRAWN);
 	float value = 0.0;
-	if ((b.x > 0.0 || b.w > 0.0 || plume.x > 0.0) && !(scene_vec(at + 1).x > 0.5) && !flipped(body)) {
+	if ((b.x > 0.0 || b.w > 0.0 || plume.x > 0.0 || flocs.x > 0.0) && !(scene_vec(at + 1).x > 0.5) && !flipped(body)) {
 		vec4 rect = scene_vec(at);
 		vec4 form = scene_vec(at + 1);
 		vec4 steam_drawn = scene_vec(at + 9);
@@ -756,11 +792,13 @@ float bubbles_seen(int body, float x, float y, float chord_cm) {
 		float x_cm = (x - (rect.x + rect.z * 0.5)) * form.y;
 		float sigma = bubble_sigma >= 0.0 ? bubble_sigma : form.y;
 		float section = rect.z * 0.5 * form.y; // (a cylinder's: its section the same at every height)
-		// its three sources (steam's, a gas's through the liquid, an electrode's plume), each its own lattice, by one
-		// call of the weight (the GPU writes a call out where it is made: one copy where there were three)
-		for (int source = 0; source < 3; source++) {
-			if (z < 0.0) {
-				break;
+		// its three sources (steam's, a gas's through the liquid, an electrode's plume), each its own lattice, and (Stage
+		// 316) its flocs', twice, by one call of the weight (the GPU writes a call out where it is made: one copy where
+		// there were five)
+		for (int source = 0; source < 5; source++) {
+			if (z < 0.0 && source < 3) {
+				continue; // (under its floor no bubble is born; (Stage 316) its flocs' mean reaches its floor, and there
+				// they are their mean: their lattice's weight one past their fall's end)
 			}
 			float amount = 0.0;
 			float across = x_cm;
@@ -770,7 +808,27 @@ float bubbles_seen(int body, float x, float y, float chord_cm) {
 			float end_cm = 1.0e6;
 			float shrink = 0.0;
 			float own_section = section;
-			if (source == 0) {
+			float t = bubble_phase;
+			vec2 size_rise = source == 0 ? vec2(steam_drawn.y, steam_drawn.z) : vec2(gas_drawn.y, gas_drawn.z);
+			if (source >= 3) {
+				// (Stage 316) its flocs: born at its surface, falling at their speed through its depth, drawn under its
+				// solids' front; on a clock FLOC_SLOW times slower, each copy faded out where its clock wraps
+				if (!(flocs.x > 0.0)) {
+					break;
+				}
+				float shifted = source == 3 ? bubble_phase : bubble_phase + 0.5 * BUBBLE_PERIOD_S;
+				shifted = shifted >= BUBBLE_PERIOD_S ? shifted - BUBBLE_PERIOD_S : shifted;
+				float fade = 1.0 - abs(shifted - 0.5 * BUBBLE_PERIOD_S) / (0.5 * BUBBLE_PERIOD_S);
+				amount = floc_mean * fade;
+				if (!(amount > 0.0)) {
+					continue;
+				}
+				up = (y - form.z) * form.y;
+				end_cm = (rect.y + rect.w - scene_vec(at + 5).z / form.y - form.z) * form.y;
+				number = flocs.x;
+				t = shifted / FLOC_SLOW;
+				size_rise = vec2(flocs.y, flocs.z * FLOC_SLOW);
+			} else if (source == 0) {
 				if (!(b.y > 0.0 && z < b.y && b.x > 0.0)) {
 					continue;
 				}
@@ -799,8 +857,7 @@ float bubbles_seen(int body, float x, float y, float chord_cm) {
 				chord = 2.0 * half_cm;
 				own_section = plume.z * form.y;
 			}
-			vec2 size_rise = source == 0 ? vec2(steam_drawn.y, steam_drawn.z) : vec2(gas_drawn.y, gas_drawn.z);
-			value = value + amount * bubble_weight(across, up, bubble_phase, number, chord, size_rise.x, size_rise.y, end_cm, shrink, sigma, own_section, source);
+			value = value + amount * bubble_weight(across, up, t, number, chord, size_rise.x, size_rise.y, end_cm, shrink, sigma, own_section, source);
 		}
 	}
 	if (seen_next == 0) {
@@ -830,7 +887,8 @@ float haze_seen(Layer l, float x, float y) {
 	if (bubble_phase < 0.0 && body != force_body && !tap_on) {
 		return l.haze;
 	}
-	float extra = bubbles_seen(body, x, y, l.depth_cm) - bubbles_at(body, x, y, l.depth_cm);
+	float held = held_at(HEADER_VECS + body * BODY_VECS, y);
+	float extra = bubbles_seen(body, x, y, l.depth_cm, held) - animated_at(body, x, y, l.depth_cm, held);
 	if (extra == 0.0) {
 		return l.haze; // (the mean's, to the bit: 1 - (1 - h) is not h in floating point, and a kept beam is held to the bit, O12)
 	}
@@ -840,8 +898,11 @@ float haze_seen(Layer l, float x, float y) {
 // the share of a body's haze at height y that is bubbles, which turn the room's light back white, rather than its
 // stirred-up solids, which turn it back in their colour
 float white_at(int body, float x, float y, float chord_cm) {
-	float solids = scene_vec(HEADER_VECS + body * BODY_VECS + 2).x;
-	float bubbles = bubbles_seen(body, x, y, chord_cm);
+	int at = HEADER_VECS + body * BODY_VECS;
+	float held = held_at(at, y);
+	float solids = scene_vec(at + 2).x * held;
+	// (Stage 316: where its flocs are drawn, its bubbles' share in the mean: what is drawn holds both)
+	float bubbles = scene_vec(at + FLOCS_DRAWN).x > 0.0 ? bubbles_at(body, x, y, chord_cm) : bubbles_seen(body, x, y, chord_cm, held);
 	return solids + bubbles > 0.0 ? bubbles / (solids + bubbles) : 0.0;
 }
 
@@ -1528,7 +1589,7 @@ Layer layer_at(int i, vec2 p, float across, float up) {
 	// (Stage 382) the gas over its contents: in it, over its surface and its floor, under its rim (upside down, pouring:
 	// none)
 	l.gas_cm = form.x < 0.5 ? (flipped(i) ? 0.0 : cm * max(1.0 - clamp((rect.y - p.y) / up + 0.5, 0.0, 1.0) - max(below, under), 0.0) * side) : cm * (cover - wet);
-	l.haze = form.x > 1.5 ? 0.0 : 1.0 - exp(-(more.x + bubbles_at(i, p.x, p.y, cm)) * cm * wet);
+	l.haze = form.x > 1.5 ? 0.0 : 1.0 - exp(-(more.x * held_at(at, p.y) + bubbles_at(i, p.x, p.y, cm)) * cm * wet);
 	l.solid = form.w <= 0.0 ? 0.0 : (form.x < 0.5 ? max(clamp((p.y - (ground - heap)) / up + 0.5, 0.0, 1.0) - under, 0.0) * side : clamp((p.y - (ground - heap)) / up + 0.5, 0.0, 1.0) * cover);
 	l.wall = wall * cover;
 	l.cover = cover;
@@ -2356,9 +2417,12 @@ vec4 thirds_weights(float g) {
 // liquid as long as `chord_cm`: its extinction (MORE.x, a centimetre) over that path (Stage 26: along the path its
 // ray takes, the vessel's own shape, not its rectangle as a cylinder: a conical flask's stirred suspension was a
 // grey rectangle past the cone's sides)
-float haze_along(int body, float chord_cm, float x, float y) {
+float haze_along(int body, float chord_cm, float x, float y, float held) {
 	int at = HEADER_VECS + body * BODY_VECS;
-	return scene_vec(at + 1).x < 0.5 ? 1.0 - exp(-(scene_vec(at + 2).x + bubbles_seen(body, x, y, chord_cm)) * max(chord_cm, 0.0)) : 0.0; // (Stage 233: as drawn)
+	// (Stage 233: as drawn; Stage 316: its solids under their front (`held`: held_at's at y), and none where they are
+	// drawn as flocs: those are in what is drawn moving)
+	float solids = scene_vec(at + FLOCS_DRAWN).x > 0.0 ? 0.0 : scene_vec(at + 2).x * held;
+	return scene_vec(at + 1).x < 0.5 ? 1.0 - exp(-(solids + bubbles_seen(body, x, y, chord_cm, held)) * max(chord_cm, 0.0)) : 0.0;
 }
 
 float chord_of_part(float c0, float c1, float per_cm) {
@@ -2554,7 +2618,7 @@ Spot spot_at(int body, int start, vec2 p, bool long_wave) {
 	s.warm = heat_place(body, start, p, long_wave);
 	int at = HEADER_VECS + body * BODY_VECS;
 	vec4 steam = scene_vec(at + 6);
-	bool bubbly = !(steam.x <= 0.0 && steam.w <= 0.0 && scene_vec(at + 8).x <= 0.0);
+	bool bubbly = !(steam.x <= 0.0 && steam.w <= 0.0 && scene_vec(at + 8).x <= 0.0 && scene_vec(at + FLOCS_DRAWN).x <= 0.0);
 	s.solids = scene_vec(at + 2).x;
 	s.haze = (scene_vec(at + 1).x < 0.5 ? 1 : 0) + (bubbly ? 2 : 0);
 	return s;
@@ -2565,7 +2629,12 @@ float spot_haze(Spot s, int body, float chord_cm, float x, float y) {
 	if (s.haze != 1 && s.haze != 3) {
 		return 0.0;
 	}
-	return 1.0 - exp(-(s.solids + (s.haze == 3 ? bubbles_seen(body, x, y, chord_cm) : 0.0)) * max(chord_cm, 0.0));
+	// (Stage 316: its solids under their front, and none where they are drawn as flocs, in what is drawn moving: a
+	// body whose flocs are drawn is bubbly, haze 3)
+	int at = HEADER_VECS + body * BODY_VECS;
+	float held = held_at(at, y);
+	float solids = scene_vec(at + FLOCS_DRAWN).x > 0.0 ? 0.0 : s.solids * held;
+	return 1.0 - exp(-(solids + (s.haze == 3 ? bubbles_seen(body, x, y, chord_cm, held) : 0.0)) * max(chord_cm, 0.0));
 }
 
 // a pixel's or a beam's layers' spots: four named fields, as the layers are (an array written at a runtime index lives
@@ -2701,6 +2770,26 @@ float glow_of(int body, int start, vec2 p, float across, float up, float nm, flo
 	return glow < 0.0 ? image_glow(body, p, across, up, nm, cover) : glow;
 }
 
+// (Stage 316, GAME_SPEC §12.2) how far into its liquid a haze turns the room's light back, a share of the liquid
+// crossed: the mean depth of a first scattering, 1/tau - 1/(e^tau - 1) for its optical depth tau. Where it is thin, a
+// half (Stage 45's "from half way in"); where it is thick, a scattering length: a cloud is its own colour from its first
+// tenth of a millimetre, not its liquid's through half its chord. tau is read from the haze, 1 - haze kept to 1e-7 (so
+// at most 16, what single precision holds of it: the same in the truth's double). Below tau a half its series (to
+// 1e-8): the exact form there is two terms near 1/tau apart by a half, single precision's 6e-8 of 1/tau lost in each
+// (at a haze of 1e-3, 0.06 of the half)
+float haze_back(float haze) {
+	if (haze < 1.0e-3) {
+		return 0.5 - haze / 12.0; // (none: a half, to the bit)
+	}
+	if (haze < 0.39) {
+		float tau = -log(1.0 - haze);
+		float t2 = tau * tau;
+		return 0.5 - tau * (1.0 / 12.0 - t2 * (1.0 / 720.0 - t2 / 30240.0));
+	}
+	float u = max(1.0 - haze, 1.0e-7);
+	return 1.0 / -log(u) - u / (1.0 - u);
+}
+
 // (Stage 382) the optical depth of the gas a layer crosses over its contents: its row read only where it crosses some
 float gas_depth(Layer l, int start, float nm) {
 	return l.gas_cm > 0.0 ? row_at(start + GAS_ROW * ROW, nm) * l.gas_cm : 0.0;
@@ -2737,15 +2826,16 @@ Shade shade_layer(Shade s, Path q, Layer l, Spot spot, int k, float nm) {
 		return s;
 	}
 	// what one body does to the light that reaches it (Beer-Lambert through its liquid; what is suspended in it
-	// turns the room's light back from half way in; what lies in it is lit and seen there and back; it glows; and
+	// turns the room's light back from where it first scatters (haze_back); what lies in it is lit and seen there and back; it glows; and
 	// its wall), as a times what reaches it plus b
 	float depth = per_cm * (l.depth_cm + l.glowing) + gas_depth(l, start, nm); // (a glowing thing's absorption is per pixel of its path: Stage 46; Stage 382: its gas's)
 	float through = exp(-depth);
 	float a = through * (1.0 - haze) * (1.0 - l.solid) * glass;
-	float b = (scatter * exp(-depth * 0.5) * haze * (1.0 - l.solid) + colour * through * l.solid + glow * (exp(-depth * 0.5) * l.solid + l.glowing)) * glass;
+	float back = exp(-depth * haze_back(haze)); // (what its haze turns back crossed, Stage 316)
+	float b = (scatter * back * haze * (1.0 - l.solid) + colour * through * l.solid + glow * (exp(-depth * 0.5) * l.solid + l.glowing)) * glass;
 	// (Stage 53) what its contents neither pass nor turn back they emit at their temperature, what its wall takes
 	// in at the wall's
-	b = b + heat.x * (glass - a - (scatter * exp(-depth * 0.5) * haze * (1.0 - l.solid) + colour * through * l.solid) * glass) + heat.y * (1.0 - glass);
+	b = b + heat.x * (glass - a - (scatter * back * haze * (1.0 - l.solid) + colour * through * l.solid) * glass) + heat.y * (1.0 - glass);
 	if (s.own) {
 		s.b_front = a * s.b_front + b;
 		s.a_front = a * s.a_front;
@@ -2811,14 +2901,16 @@ float shaded(Shade s, Path q, float pass, float c0, float c1, bool liquid, float
 		float through = exp(-depth);
 		seen = seen * through;
 		// its haze along these rays' own path through its liquid; none through its core as air
-		float k = scene_vec(HEADER_VECS + s.body * BODY_VECS + 2).x + bubbles_seen(s.body, q.x, q.y, max(c0, c1));
-		float haze = liquid ? haze_along(s.body, chord_of_part(c0, c1, max(k, 1.0e-6)), q.x, q.y) : 0.0;
-		seen = mix(seen, s.scatter * exp(-depth * 0.5), haze);
+		float held = held_at(HEADER_VECS + s.body * BODY_VECS, q.y);
+		float k = scene_vec(HEADER_VECS + s.body * BODY_VECS + 2).x + bubbles_seen(s.body, q.x, q.y, max(c0, c1), held);
+		float haze = liquid ? haze_along(s.body, chord_of_part(c0, c1, max(k, 1.0e-6)), q.x, q.y, held) : 0.0;
+		float back = exp(-depth * haze_back(haze));
+		seen = mix(seen, s.scatter * back, haze);
 		seen = mix(seen, s.colour * through + s.glow * exp(-depth * 0.5), s.solid);
 		seen = seen * s.glass;
 		// (Stage 46) what it passes and what it turns back, and the rest it emits
 		float own_a = through * (1.0 - haze) * (1.0 - s.solid) * s.glass;
-		float own_r = ((s.scatter * exp(-depth * 0.5) * haze) * (1.0 - s.solid) + s.colour * through * s.solid) * s.glass;
+		float own_r = ((s.scatter * back * haze) * (1.0 - s.solid) + s.colour * through * s.solid) * s.glass;
 		seen = seen + s.theta * (s.glass - own_a - own_r) + s.theta_wall * (1.0 - s.glass); // (Stage 53: its contents', its wall's)
 	}
 	if (q.refractor >= 0) {
@@ -2903,7 +2995,8 @@ float swept_wall(int profile, float a0, float a, float b0, float b) {
 }
 
 // What one body does to the light that reaches it from behind, at one wavelength: it takes it to x times it
-// plus y. Through `depth` (optical) of its liquid; its haze turns the room's light back from half way in; a
+// plus y. Through `depth` (optical) of its liquid; its haze turns the room's light back from the mean depth of its
+// first scattering (haze_back: half way in where it is thin); a
 // heap in it is lit and seen through it, and glows (`glow`, a multiple of the room's light) through half of
 // it; its wall; and its surfaces pass `pass` of all that, the rest showing the room in front.
 // (Stage 46) What it neither passes nor turns away it emits, `theta` times (Kirchhoff, GAME_SPEC §12.4); and of what
@@ -2915,8 +3008,9 @@ vec2 body_does(Layer l, float colour, float scatter, float glow, float skin_dept
 	float skin = exp(-skin_depth * l.wall);
 	float through = exp(-depth);
 	float a = through * (1.0 - l.haze) * (1.0 - l.solid) * skin;
-	float b = (scatter * exp(-depth * 0.5) * l.haze * (1.0 - l.solid) + colour * through * l.solid + glow * (exp(-depth * 0.5) * l.solid + l.glowing)) * skin;
-	float r = (scatter * exp(-depth * 0.5) * l.haze * (1.0 - l.solid) + colour * through * l.solid) * skin;
+	float back = exp(-depth * haze_back(l.haze)); // (Stage 316: from the mean depth of its first scattering)
+	float b = (scatter * back * l.haze * (1.0 - l.solid) + colour * through * l.solid + glow * (exp(-depth * 0.5) * l.solid + l.glowing)) * skin;
+	float r = (scatter * back * l.haze * (1.0 - l.solid) + colour * through * l.solid) * skin;
 	b = b + heat.x * (skin - a - r) + heat.y * (1.0 - skin);
 	return vec2(pass * a, pass * b + max(1.0 - pass - absorbed - mirror.x, 0.0) * room + mirror.y + absorbed * heat.y);
 }
@@ -3323,24 +3417,191 @@ int inside_medium(int block, vec3 p) {
 	return 3;
 }
 
+// (Stage 460, GAME_SPEC §12.3 "A gradient bends light") A graded liquid: its index by its bands (the head's thirteenth
+// vec4's w: its band table's set and one; 0: none), the truth's own (lab/optics_trace.hpp: Graded, Bend), step for step.
+// In each half of a band the index's square is linear in the level: the band's own at its middle, running on toward
+// its neighbour's as its colour does (band_in): n^2 = a + b * level over [lo, hi]; a half's end at its stratum's
+// boundary is no end of it (that boundary is the strata's surface, met as it is).
+const float BEND_SAG = 2.0e-3; // how far a ray's way bends from one chord of it, cm
+const int TRACE_BENDS = 24; // the chords a ray's way through a graded liquid is allowed in one shape (then straight)
+struct Graded {
+	float a;
+	float b;
+	float lo;
+	float hi;
+};
+
+Graded graded_at(int block, float level, float nm) {
+	Graded g;
+	int table = (int(shape_vec(block + 12).w + 0.5) - 1) * ROWS_PER_SET * ROW + BANDS_ROW * ROW;
+	int count = int(row_value(table));
+	int e = table + 1;
+	for (int j = 0; j < MAX_BANDS; j++) {
+		if (j >= count) {
+			break;
+		}
+		e = table + 1 + BAND_STRIDE * j;
+		if (level < row_value(e + 2)) {
+			break;
+		}
+	}
+	float middle = row_value(e + 3);
+	bool below = level < middle;
+	float alpha = row_value(e + (below ? 4 : 5));
+	float own = row_at(int(row_value(e)) * ROWS_PER_SET * ROW + 3 * ROW, nm);
+	g.a = own * own;
+	g.b = 0.0;
+	if (alpha > 0.0) {
+		int beside = below ? e - BAND_STRIDE : e + BAND_STRIDE; // (a column's ends run on into none)
+		float other = row_at(int(row_value(beside)) * ROWS_PER_SET * ROW + 3 * ROW, nm);
+		g.b = alpha * (other * other - own * own) / (row_value(beside + 3) - middle);
+		g.a = own * own - g.b * middle;
+	}
+	g.lo = below ? row_value(e + 1) : middle;
+	g.hi = below ? middle : row_value(e + 2);
+	vec4 strata = shape_vec(block + 10);
+	for (int j = 1; j < 4; j++) {
+		if (float(j) < strata.x - 0.5) {
+			g.lo = g.lo == strata[j] ? -1.0e30 : g.lo;
+			g.hi = g.hi == strata[j] ? 1.0e30 : g.hi;
+		}
+	}
+	return g;
+}
+
 // (Stage 127, GAME_SPEC §12.3: A vessel's liquids, each its own medium) The index (x) and the k (y) of a body's liquid
 // at a place in it: its stratum's there, where its liquid stands in strata (the head's eleventh vec4: how many, and the
 // levels where they meet from the lowest; the twelfth: each one's set of spectra, whose liquid's index row and k row
-// are its own); else the body's own, as given (`block` under nought: what lies in it is not given).
+// are its own); else the body's own, as given (`block` under nought: what lies in it is not given). (Stage 460) A
+// graded liquid's index is its bands' there, where it is no metal.
 vec2 liquid_media(int block, vec3 p, float nm, float n_core, float k_core) {
 	if (block < 0) {
 		return vec2(n_core, k_core);
 	}
 	vec4 strata = shape_vec(block + 10);
-	if (strata.x < 1.5) {
-		return vec2(n_core, k_core);
-	}
 	vec4 b3 = shape_vec(block + 3);
 	float level = b3.x * p.x + b3.y * p.y;
-	int j = level > strata.y ? (strata.x > 2.5 && level > strata.z ? (strata.x > 3.5 && level > strata.w ? 3 : 2) : 1) : 0;
-	vec4 sets = shape_vec(block + 11);
-	int start = int(sets[j]) * ROWS_PER_SET * ROW;
-	return vec2(row_at(start + 3 * ROW, nm), row_at(start + LIQUID_K_ROW * ROW, nm));
+	vec2 media = vec2(n_core, k_core);
+	if (strata.x > 1.5) {
+		int j = level > strata.y ? (strata.x > 2.5 && level > strata.z ? (strata.x > 3.5 && level > strata.w ? 3 : 2) : 1) : 0;
+		vec4 sets = shape_vec(block + 11);
+		int start = int(sets[j]) * ROWS_PER_SET * ROW;
+		media = vec2(row_at(start + 3 * ROW, nm), row_at(start + LIQUID_K_ROW * ROW, nm));
+	}
+	if (media.y == 0.0 && shape_vec(block + 12).w > 0.5) {
+		Graded g = graded_at(block, level, nm);
+		media.x = sqrt(max(g.a + g.b * level, 1.0e-6));
+	}
+	return media;
+}
+
+// (Stage 460) One chord of a ray's way through a graded liquid: from o along u (a unit vector) it goes along
+// r(tau) = o + p tau + c up tau^2, p = n u, c = b / 4 (the ray equation where n^2 is linear in the level, exactly), to
+// where it reaches an end of its half (`knot`) or has bent BEND_SAG from the chord; `reach` 1e30: none (straight, and
+// it reaches no end). `k`: the core's k where it stands in no strata (a metal is not graded).
+struct Bend {
+	vec3 chord;
+	float reach;
+	vec3 p;
+	float c;
+	float tau;
+	bool knot;
+};
+
+Bend bend_from(int block, vec3 o, vec3 u, float nm, float k) {
+	Bend b;
+	b.chord = u;
+	b.reach = 1.0e30;
+	b.p = u;
+	b.c = 0.0;
+	b.tau = 0.0;
+	b.knot = false;
+	vec4 b3 = shape_vec(block + 3);
+	float level = b3.x * o.x + b3.y * o.y;
+	float rising = b3.x * u.x + b3.y * u.y;
+	vec4 strata = shape_vec(block + 10);
+	if (strata.x > 1.5) {
+		int j = level > strata.y ? (strata.x > 2.5 && level > strata.z ? (strata.x > 3.5 && level > strata.w ? 3 : 2) : 1) : 0;
+		k = row_at(int(shape_vec(block + 11)[j]) * ROWS_PER_SET * ROW + LIQUID_K_ROW * ROW, nm);
+	}
+	if (k > 0.0) {
+		return b;
+	}
+	Graded g = graded_at(block, level + (rising > 0.0 ? TRACE_NUDGE : (rising < 0.0 ? -TRACE_NUDGE : 0.0)), nm);
+	float n = sqrt(max(g.a + g.b * level, 1.0e-6));
+	b.p = vec3(n * u.x, n * u.y, n * u.z);
+	b.c = 0.25 * g.b;
+	float v = n * rising;
+	// the first tau where its level reaches an end of the half: c tau^2 + v tau + (level - end) = 0 (the stable pair)
+	float knot = 1.0e30;
+	for (int i = 0; i < 2; i++) {
+		float end = i == 0 ? g.lo : g.hi;
+		if (!(abs(end) < 1.0e29)) {
+			continue;
+		}
+		float cc = level - end;
+		float r0 = -1.0;
+		float r1 = -1.0;
+		if (abs(b.c) < 1.0e-14) {
+			r0 = abs(v) > 1.0e-14 ? -cc / v : -1.0;
+		} else {
+			float disc = v * v - 4.0 * b.c * cc;
+			if (disc >= 0.0) {
+				float q = -0.5 * (v + (v < 0.0 ? -1.0 : 1.0) * sqrt(disc));
+				r0 = q / b.c;
+				r1 = q != 0.0 ? cc / q : -1.0;
+			}
+		}
+		knot = r0 > TRACE_NEAR && r0 < knot ? r0 : knot;
+		knot = r1 > TRACE_NEAR && r1 < knot ? r1 : knot;
+	}
+	float sag = abs(g.b) > 0.0 ? 4.0 * sqrt(BEND_SAG / abs(g.b)) : 1.0e30;
+	b.knot = knot <= sag;
+	b.tau = min(knot, sag);
+	if (!(b.tau < 1.0e29)) {
+		return b;
+	}
+	float t2 = b.c * b.tau * b.tau;
+	vec3 d = vec3(b.p.x * b.tau + t2 * b3.x, b.p.y * b.tau + t2 * b3.y, b.p.z * b.tau);
+	float chord_cm = sqrt(dot3(d, d));
+	if (chord_cm > TRACE_NEAR) {
+		b.reach = chord_cm;
+		b.chord = vec3(d.x / chord_cm, d.y / chord_cm, d.z / chord_cm);
+	}
+	return b;
+}
+
+// its way at a share of the chord (0 its start, 1 its end), a unit vector
+vec3 bend_way(Bend b, int block, float share) {
+	vec4 b3 = shape_vec(block + 3);
+	float s = 2.0 * b.c * b.tau * share;
+	vec3 q = vec3(b.p.x + s * b3.x, b.p.y + s * b3.y, b.p.z);
+	return q * (1.0 / sqrt(dot3(q, q)));
+}
+
+// its way on past the chord's end `at`, a knot: the momentum along the level kept, across it from the next half's
+// index; turned back whole where that is too little (`back`)
+struct BendOn {
+	vec3 way;
+	bool back;
+};
+
+BendOn bend_on(int block, Bend b, vec3 at, float nm) {
+	vec4 b3 = shape_vec(block + 3);
+	float s = 2.0 * b.c * b.tau;
+	vec3 q = vec3(b.p.x + s * b3.x, b.p.y + s * b3.y, b.p.z);
+	float across = b3.x * q.x + b3.y * q.y;
+	float level = b3.x * at.x + b3.y * at.y;
+	vec3 level_way = vec3(q.x - across * b3.x, q.y - across * b3.y, q.z);
+	Graded next = graded_at(block, level + (across > 0.0 ? TRACE_NUDGE : (across < 0.0 ? -TRACE_NUDGE : 0.0)), nm);
+	float v2 = next.a + next.b * level - dot3(level_way, level_way);
+	bool back = v2 < 0.0;
+	float v = back ? -across : (across < 0.0 ? -sqrt(v2) : (across > 0.0 ? sqrt(v2) : 0.0));
+	vec3 w = vec3(level_way.x + v * b3.x, level_way.y + v * b3.y, level_way.z);
+	BendOn on;
+	on.way = w * (1.0 / sqrt(dot3(w, w)));
+	on.back = back;
+	return on;
 }
 
 // a place along a ray within a core's liquid where two of its strata meet (a level `at`), if the liquid is on both
@@ -4521,8 +4782,12 @@ Traced trace_one(int s, vec3 from, vec3 heading, float n_glass, float n_core, in
 	int count = pieced ? 0 : int(shape_vec(s).x);
 	int here = from_here.x < -0.5 ? 0 : int(from_here.x + 0.5); // (Stage 133: a branch, in the medium it was turned away in)
 	int turned = 0; // how often it has been turned back
+	int bends = 0; // (Stage 460) the chords of its way through a graded liquid
 	float reach = shape_vec(s).y; // how far from its axis the shape reaches
-	for (int m = 0; m < TRACE_MOST; m++) {
+	for (int m = 0; m < TRACE_MOST + TRACE_BENDS; m++) {
+		if (r.meetings >= TRACE_MOST) {
+			break;
+		}
 		float best = 1.0e30;
 #ifdef OPTICS_WORK_HOOK
 		OPTICS_WORK_HOOK(1);
@@ -4534,6 +4799,17 @@ Traced trace_one(int s, vec3 from, vec3 heading, float n_glass, float n_core, in
 		}
 #endif
 		int hit = -1;
+		// (Stage 460) in a graded liquid: its way bent by the index, a chord at a time, each tried as a straight ray is
+		Bend bend;
+		bend.reach = 1.0e30;
+		if (block >= 0 && here == 2 && bends < TRACE_BENDS && shape_vec(block + 12).w > 0.5) {
+			bend = bend_from(block, o, u, nm, k_core);
+			if (bend.reach < 1.0e29) {
+				u = bend.chord;
+				best = bend.reach;
+			}
+		}
+		bool bending = bend.reach < 1.0e29;
 		// Where the ray can meet the shape (Stage 33): within its reach from the axis. The heights it has there, and
 		// the nearest it comes to the axis: a surface wholly above or below those heights, or wholly nearer the
 		// axis, is not tried. (A group of pixels on the GPU pays for every surface any of them tries.)
@@ -4636,6 +4912,9 @@ Traced trace_one(int s, vec3 from, vec3 heading, float n_glass, float n_core, in
 					r.chord = r.chord + crossing.x;
 				}
 				o = ray_point(o, u, crossing.x);
+				if (bending) {
+					u = bend_way(bend, block, crossing.x / bend.reach); // (Stage 460: its way there, not its chord's)
+				}
 				r.meetings = r.meetings + 1;
 				r.span = vec2(min(r.span.x, trace_level.x * o.x + trace_level.y * o.y), max(r.span.y, trace_level.x * o.x + trace_level.y * o.y));
 				int beyond = inside_medium(block, ray_point(o, u, TRACE_NUDGE));
@@ -4708,6 +4987,27 @@ Traced trace_one(int s, vec3 from, vec3 heading, float n_glass, float n_core, in
 				continue;
 			}
 		}
+		if (bending && hit < 0) {
+			// (Stage 460) nothing met along the chord: on to its end, and its way there (past a knot, on into the next half)
+			r.chord = r.chord + bend.reach;
+			float kept_bent = exp(-alpha_core * bend.reach);
+			r.absorbed = r.absorbed + r.pass * (1.0 - kept_bent);
+			r.pass = r.pass * kept_bent;
+			o = ray_point(o, u, bend.reach);
+			bends = bends + 1;
+			r.span = vec2(min(r.span.x, trace_level.x * o.x + trace_level.y * o.y), max(r.span.y, trace_level.x * o.x + trace_level.y * o.y));
+			BendOn on;
+			on.way = bend_way(bend, block, 1.0);
+			on.back = false;
+			if (bend.knot) {
+				on = bend_on(block, bend, o, nm);
+			}
+			u = on.way;
+			if (on.back) {
+				r.route = r.route * uint(31) + uint(219); // (turned back whole at a step)
+			}
+			continue;
+		}
 		if (hit < 0) {
 			break;
 		}
@@ -4740,6 +5040,9 @@ Traced trace_one(int s, vec3 from, vec3 heading, float n_glass, float n_core, in
 			return r;
 		}
 		o = ray_point(o, u, best);
+		if (bending) {
+			u = bend_way(bend, block, best / bend.reach); // (Stage 460: its way there)
+		}
 		r.meetings = r.meetings + 1;
 		r.span = vec2(min(r.span.x, trace_level.x * o.x + trace_level.y * o.y), max(r.span.y, trace_level.x * o.x + trace_level.y * o.y));
 		// the surface's normal, and which medium is beyond it
@@ -4928,10 +5231,11 @@ Traced trace_group(int s, vec3 from, vec3 heading, float n_glass, float n_core, 
 	int turned = 0; // how often it has been turned back
 	int most = TRACE_MOST * members;
 	int turns = TRACE_TURNS * members;
+	int bends = 0; // (Stage 460) the chords of its way through a graded liquid
 	bool any = false; // it has met a surface
 	bool ended = false;
-	for (int step = 0; step < most; step++) {
-		if (ended) {
+	for (int step = 0; step < most + TRACE_BENDS * members; step++) {
+		if (ended || r.meetings >= most) {
 			break;
 		}
 #ifdef OPTICS_WORK_HOOK
@@ -4961,6 +5265,21 @@ Traced trace_group(int s, vec3 from, vec3 heading, float n_glass, float n_core, 
 		float best = 1.0e30;
 		int hit_m = -1;
 		int hit = -1;
+		// (Stage 460) in a graded liquid: its way bent by the index, a chord at a time, each tried as a straight ray is
+		// (in the innermost member's frame)
+		Bend bend;
+		bend.reach = 1.0e30;
+		int bent_in = e >= 0 && here[e] > 1.5 && here[e] < 2.5 && bends < TRACE_BENDS * members ? group_block(root, e, block) : -1;
+		FramePair bent_frames;
+		if (bent_in >= 0 && shape_vec(bent_in + 12).w > 0.5) {
+			bent_frames = group_frames(root, z_root, e);
+			bend = bend_from(bent_in, frames_in(bent_frames, e, o), frames_way_in(bent_frames, e, u), nm, e == 0 ? k_core : member_k(root + e, trace_core(root + e, row), nm));
+			if (bend.reach < 1.0e29) {
+				u = frames_way_out(bent_frames, e, bend.chord);
+				best = bend.reach / group_scale(root, e);
+			}
+		}
+		bool bending = bend.reach < 1.0e29;
 		bool passes = true; // it passes every member by
 		// (to the members it has: a bound the compiler cannot know keeps the loop one loop, not four copies of its
 		// surfaces' loops)
@@ -5115,6 +5434,9 @@ Traced trace_group(int s, vec3 from, vec3 heading, float n_glass, float n_core, 
 				r.g_pass[e] = r.g_pass[e] * kept_in;
 				o = ray_point(o, u, crossing.x / sc);
 				oe = ray_point(oe, ue, crossing.x);
+				if (bending) {
+					u = frames_way_out(fe, e, bend_way(bend, be, crossing.x / bend.reach)); // (Stage 460: its way there)
+				}
 				r.meetings = r.meetings + 1;
 				r = member_met(r, e);
 				r.span = vec2(min(r.span.x, trace_level.x * o.x + trace_level.y * o.y), max(r.span.y, trace_level.x * o.x + trace_level.y * o.y));
@@ -5192,6 +5514,27 @@ Traced trace_group(int s, vec3 from, vec3 heading, float n_glass, float n_core, 
 				continue;
 			}
 		}
+		if (bending && hit < 0) {
+			// (Stage 460) nothing met along the chord: on to its end, and its way there (past a knot, on into the next half)
+			r.g_chord[e] = r.g_chord[e] + bend.reach;
+			float kept_bent = exp(-e_media.w * bend.reach);
+			r.g_absorbed[e] = r.g_absorbed[e] + r.g_pass[e] * (1.0 - kept_bent);
+			r.g_pass[e] = r.g_pass[e] * kept_bent;
+			o = ray_point(o, u, bend.reach / group_scale(root, e));
+			bends = bends + 1;
+			r.span = vec2(min(r.span.x, trace_level.x * o.x + trace_level.y * o.y), max(r.span.y, trace_level.x * o.x + trace_level.y * o.y));
+			BendOn on;
+			on.way = bend_way(bend, bent_in, 1.0);
+			on.back = false;
+			if (bend.knot) {
+				on = bend_on(bent_in, bend, frames_in(bent_frames, e, o), nm);
+			}
+			u = frames_way_out(bent_frames, e, on.way);
+			if (on.back) {
+				r = route_mark(r, e, uint(219)); // (turned back whole at a step)
+			}
+			continue;
+		}
 		if (hit < 0) {
 			break;
 		}
@@ -5228,6 +5571,9 @@ Traced trace_group(int s, vec3 from, vec3 heading, float n_glass, float n_core, 
 			r.first = r.first + best;
 		}
 		o = ray_point(o, u, best);
+		if (bending) {
+			u = frames_way_out(bent_frames, e, bend_way(bend, bent_in, best * group_scale(root, e) / bend.reach)); // (Stage 460: its way there)
+		}
 		any = true;
 		r.meetings = r.meetings + 1;
 		r.span = vec2(min(r.span.x, trace_level.x * o.x + trace_level.y * o.y), max(r.span.y, trace_level.x * o.x + trace_level.y * o.y));
@@ -7896,7 +8242,7 @@ vec2 slot_does(vec4 slot, vec2 where, float absorbed, vec2 mirror, float nm, flo
 	Layer l = layer_at(body, where, 1.0e-3, 1.0e-3);
 	vec2 seen_at = bubble_place(body, where); // (Stage 233)
 	if (bent) {
-		l.haze = haze_along(body, slot.w, seen_at.x, seen_at.y);
+		l.haze = haze_along(body, slot.w, seen_at.x, seen_at.y, held_at(HEADER_VECS + body * BODY_VECS, seen_at.y));
 		if (gas >= 0.0) {
 			l.gas_cm = gas; // (Stage 382: a member's gas along its traced way, not its layer's where the complex was met)
 		}
@@ -9503,7 +9849,8 @@ vec3 bubbles_shown(PixelState s) {
 		return flame_shown(s, body); // (Stage 314)
 	}
 	float chord = s.tap.w;
-	float mean = bubbles_at(body, s.tap.x, s.tap.y, chord);
+	float held = held_at(HEADER_VECS + body * BODY_VECS, s.tap.y);
+	float mean = animated_at(body, s.tap.x, s.tap.y, chord, held);
 	if (!(mean * chord > 0.0)) {
 		return vec3(0.0);
 	}
@@ -9511,11 +9858,15 @@ vec3 bubbles_shown(PixelState s) {
 	bubble_phase = display_phase;
 	bubble_sigma = s.tap.z;
 	bubbles_forget();
-	float drawn = bubbles_seen(body, s.tap.x, s.tap.y, chord);
+	float drawn = bubbles_seen(body, s.tap.x, s.tap.y, chord, held);
 	bubbles_forget();
 	bubble_sigma = -1.0;
 	bubble_phase = phase_was;
-	float t = exp_less_one(-(drawn - mean) * chord) / exp_less_one(mean * chord);
+	// (Stage 316) a thick layer (a held-up precipitate's: its mean chord some hundreds) would overflow single precision
+	// past 88 and show black (inf / inf): past 30 the same line as exp(-drawn chord) - exp(-mean chord), its
+	// denominator's exp(-mean chord) under 1e-13
+	float thick = mean * chord;
+	float t = thick > 30.0 ? exp(-drawn * chord) - exp(-thick) : exp_less_one(-(drawn - mean) * chord) / exp_less_one(thick);
 	return vec3(s.anim.x, s.anim.y, s.anim.z) * t;
 }
 
@@ -9700,8 +10051,17 @@ PixelState step_pixel(Path q, PixelState s, vec2 p, int frame, float scale) {
 				// (Stage 440) A settled pixel whose rays moved and whose estimate did not (under a quarter of what an eye
 				// sees: a dissolving heap drawn anew by a 64th of a pixel under rays that pass it) has its history halved,
 				// not started again: what its corrections found along its old rays weighs half, and its fresh points take
-				// it over as they come (a rim whose corrections reach far found again in some frames, not at once).
-				bool halved = rays_moved && points >= SETTLED_POINTS && apart(prox, now) < 0.25;
+				// it over as they come (a rim whose corrections reach far found again in some frames, not at once). (Stage 316)
+				// One not settled (young) that has taken a batch since its rays last moved (a bed's heap and its lying shape
+				// move on neighbouring frames: its half point is a batch's), its estimate moved by under a hundredth, keeps
+				// what its corrections found at the weight of one point (then half of one), which the next frame's fresh
+				// points outweigh: a sludge's bed growing by a 64th of a
+				// pixel every few frames had its pixels started again before they settled, each showing its fixed estimate
+				// alone for a frame (12 % of the light from the truth at the bed's edge, a row off), the edge jumping and coming
+				// back. (One whose rays move at every frame, beside a carried tube, takes no batch between: the third frame, it starts again)
+				bool young = points < SETTLED_POINTS;
+				float moved_by = apart(prox, now);
+				bool halved = rays_moved && (young ? points >= 0.75 && moved_by < 0.01 : moved_by < 0.25);
 				rays_moved = rays_moved && !halved;
 				if (s.key.z == q.key.z && points > 0.0) {
 					float moved = apart(prox, now);
@@ -9713,7 +10073,7 @@ PixelState step_pixel(Path q, PixelState s, vec2 p, int frame, float scale) {
 						d = d * (was > 1.0e-6 ? clamp(is / was, 0.0, 4.0) : 1.0);
 						drift = min(drift, DRIFT_MOST);
 					} else if (keep) {
-						points = points * pow(0.5, moved) * (halved ? 0.5 : 1.0);
+						points = halved && young ? (points >= 2.0 ? 1.0 : 0.5) : points * pow(0.5, moved) * (halved ? 0.5 : 1.0);
 						frames = min(frames, SETTLED_FRAMES);
 					}
 				}

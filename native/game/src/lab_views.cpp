@@ -445,6 +445,26 @@ auto Lab::Impl::item_view(const Item &item, bool shaped, bool bubbling, bool lit
 		v.vortex = shaped ? vortex(item) : 0.0;
 		v.suspended = item.suspended;
 	}
+	v.bed_share = item.bed_share > 0.0 ? item.bed_share : flocs::constants().packing;
+	if (item.cloud_m3 > 0.0 || item.floc_m > 0.0) {
+		// (Stage 316, GAME_SPEC §6 A settling suspension) its zones as they stand, and its flocs
+		const Whole all = whole_of(item);
+		solids_are(item, all);
+		const Zones z = zones_of(item, all);
+		v.floc_um = item.floc_m * 1e6;
+		v.grain_um = item.grain_m * 1e6;
+		v.fine_share = item.fine_share;
+		v.held_by_height = held_by_height(z, ItemView::HELD_SAMPLES);
+		v.bed_share = z.bed_share;
+		const double cloud = z.share < 1.0 ? z.share / (1.0 - z.share) : 0.0; // (m^3 of its solids a m^3 of its liquid)
+		v.floc_mm_s = item.grain_m > 0.0 ? flocs::settling_m_s(item.floc_m, suspension(item, 0.0, cloud, all)) * 1e3 : 0.0; // (together, hindered)
+		if (item.grain_m > 0.0 && item.floc_m > 0.0) {
+			// its flocs a mL where they are: its cohesive solids in its cloud's liquid, over a floc's grains
+			const double floc_k = chem::portable::pow(item.floc_m / item.grain_m, flocs::constants().fractal);
+			const double grain = 3.14159265358979323846 / 6.0 * item.grain_m * item.grain_m * item.grain_m;
+			v.flocs_per_ml = item.fine_share * cloud * 1e-6 / (floc_k * grain);
+		}
+	}
 	v.submitted = item.submitted;
 	v.slot = item.slot;
 	v.burst = item.burst;
@@ -607,7 +627,9 @@ auto Lab::Impl::item_view(const Item &item, bool shaped, bool bubbling, bool lit
 			v.contents.push_back(row);
 		}
 		if (v.liquid_ml > 0.0) { // (Stage 427) and its liquids' volume of mixing (ethanol in water takes less than the two apart)
-			v.liquid_ml += chem::volume_of_mixing(table, cell, kelvin > 0.0 ? kelvin : T0, false) * 1e6;
+			const double liquids = chem::volume_of_mixing(table, cell, kelvin > 0.0 ? kelvin : T0, false);
+			v.liquid_ml += liquids * 1e6;
+			v.solutes_mixing_ml = (chem::volume_of_mixing(table, cell, kelvin > 0.0 ? kelvin : T0, true) - liquids) * 1e6; // (Stage 460)
 		}
 		// its wall, in its rings (Stage 53): a row of each wall species, as when its glass was in its own cell
 		if (!item.rings.empty()) {
@@ -841,7 +863,19 @@ auto Lab::Impl::bubbles_into(const Item &item, double kelvin, ItemView &v) const
 			f.heat_w += (e.b == item.cell ? 1.0 : -1.0) * static_cast<double>(flows.energy[slot]) * JOULE_PER_QUANTUM / sim->flows_seconds();
 		}
 	}
-	// the gas its rated reactions made this step in the liquid, at its temperature and pressure
+	// the gas its rated reactions made this step in the liquid, at its temperature and pressure. (Stage 316) A vapour of
+	// its own liquid (water's from a hydroxide's dehydration) condenses in it under its boiling point and leaves in no
+	// bubble of its own: what boils is the heat's (bubbles::boil)
+	const auto condenses = [&](SpeciesId gas) {
+		const std::string_view formula = table().species(gas).formula;
+		for (int k = 0; k < table().species_count(); ++k) {
+			const chem::SpeciesDef &d = table().species(SpeciesId{ k });
+			if (d.phase == Phase::Liquid && d.formula == formula && static_cast<size_t>(k) < cell.amount.size() && cell.amount[static_cast<size_t>(k)] > 0) {
+				return true;
+			}
+		}
+		return false;
+	};
 	double gas_mol = 0.0;
 	for (size_t k = 0; k < sim->rated().size(); ++k) {
 		const size_t slot = static_cast<size_t>(item.cell.index) * flows.reactions + k;
@@ -849,7 +883,7 @@ auto Lab::Impl::bubbles_into(const Item &item, double kelvin, ItemView &v) const
 			continue;
 		}
 		for (const Term &t : sim->rated()[k].terms()) {
-			if (table().species(t.species).phase == Phase::Gas) {
+			if (table().species(t.species).phase == Phase::Gas && !condenses(t.species)) {
 				gas_mol += std::max(static_cast<double>(flows.extent[slot]) * t.nu, 0.0) * MOL_PER_QUANTUM;
 			}
 		}
@@ -1202,6 +1236,9 @@ auto Lab::Impl::cell_layer(CellId c) const -> LayerView {
 	LayerView l;
 	const CellState &state = world().snapshot_cell(c);
 	l.liquid_ml = liquid_m3(state, volume_kelvin(c)) * 1e6;
+	if (l.liquid_ml > 0.0) { // (Stage 460)
+		l.solutes_mixing_ml = (chem::volume_of_mixing(table(), state, volume_kelvin(c), true) - chem::volume_of_mixing(table(), state, volume_kelvin(c), false)) * 1e6;
+	}
 	l.solid_ml = solid_m3(state) * 1e6;
 	l.celsius = kelvin(c) - 273.15;
 	for (size_t s = 0; s < state.amount.size(); ++s) {

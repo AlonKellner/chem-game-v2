@@ -207,6 +207,11 @@ double field_at(const CellMeta &top, double depth);
 // crosses an edge to it is work, not heat (T1 holds heat alone), either way.
 inline constexpr double WORK_KELVIN = 1.0e300;
 
+// Stirred (Stage 49): of the work a stirrer's turning dissipates, this share raises the column's potential energy
+// (Linden 1979: the mixing efficiency of stirred stratified fluids, at most 0.2 +- 0.05; Osborn 1980's 0.2;
+// docs/DATA_SOURCES.md); a vessel's held-up solids too (Stage 316, the lab's zones)
+inline constexpr double MIXING_EFFICIENCY = 0.2;
+
 // (Stage 79, GAME_SPEC §6) A plunger in a rigid cell (or a column's top), overdamped: each step it moves at the speed
 // its forces give, c v = F + (P - P_atm) A - f sgn v, outward positive, P its space's pressure after the move; held
 // still while they are within its friction; between its stops. Its hand, held, pulls it toward `target`, with what
@@ -322,6 +327,10 @@ struct CellMeta {
 	// its first tube; at WORK_KELVIN): what wetting the glass gives a liquid's end as it moves along a tube, and takes
 	// back as the liquid draws off it, crosses its edges (Y1).
 	bool surface = false;
+	// (Stage 316, GAME_SPEC §6 Its weight) The reservoir of the stirrers' work (one a world, made with gravity's; at
+	// WORK_KELVIN, the lab's mains to a stirrer): what a stirred column's potential energy rises by crosses from it to
+	// gravity's, never out of the column's heat (a stirrer's work is not booked as heat, §20).
+	bool stirs = false;
 	// (Stage 79, GAME_SPEC §6) A piston: a syringe's plunger, moving the cell's volume (a column's whole) by the forces
 	// on it, each step (Simulation::move_pistons). None while its area is 0.
 	Piston piston;
@@ -367,7 +376,7 @@ inline uint16_t cell_roles(const CellMeta &m) {
 		(!m.reservoir && !m.rigid && !m.layer ? role_bit(CellRole::Elastic) : 0) | (m.layer ? role_bit(CellRole::Layer) : 0) |
 		(m.column_volume > 0.0 ? role_bit(CellRole::Column) : 0) | (m.piston.area > 0.0 ? role_bit(CellRole::Piston) : 0) |
 		(m.tube >= 0 ? role_bit(CellRole::Tube) : 0) | (m.passing ? role_bit(CellRole::Passing) : 0) | (m.share > 0.0 ? role_bit(CellRole::Split) : 0) |
-		(m.gravity || m.surface ? role_bit(CellRole::Own) : 0));
+		(m.gravity || m.surface || m.stirs ? role_bit(CellRole::Own) : 0));
 }
 
 // (Stage 95, GAME_SPEC §6, Tubes) A tube: a path, a bore and a row of cells along it from its end a to its end b,
@@ -731,6 +740,7 @@ public:
 		Builder &set_passing(CellId cell); // (Stage 174) a cell its liquid only passes through (a saved world's)
 		Builder &set_spill_to(CellId cell, CellId to); // (Stage 264) a cell's own spill (a saved world's)
 		Builder &set_surface(CellId cell); // (Stage 100) a reservoir marked the surface's (a saved world's)
+		Builder &set_stirs(CellId cell); // (Stage 316) a reservoir marked the stirrers' work (a saved world's)
 		// (Stage 101, GAME_SPEC §6, The room's pressure) the world's room pressure, Pa (refused at build unless from 1 kPa
 		// to 1 MPa); one atmosphere unless set
 		Builder &set_room_pressure(double pascal);
@@ -1004,6 +1014,9 @@ public:
 	// (Stage 94) gravity's reservoir (none: an invalid id) and its edge to a cell (none: an invalid id)
 	CellId gravity_cell() const;
 	EdgeId gravity_edge(CellId cell) const;
+	// (Stage 316) the stirrers' work's reservoir (none: an invalid id) and its edge to gravity's (none: an invalid id)
+	CellId stirs_cell() const;
+	EdgeId stirs_edge() const;
 	// (Stage 426, GAME_SPEC §6 Its weight) gravity's edge to every column's top and layer (its reservoir made with the
 	// first), between steps; nothing where the topology is as it was when they last were
 	void weigh_columns();
