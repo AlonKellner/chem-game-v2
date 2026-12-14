@@ -9,7 +9,7 @@ ASan, a read in `scene_vec` past the scene's table, from `flame_of_layer` ← `f
 | Phase | What | State |
 |---|---|---|
 | 0 | The cause | done |
-| 1 | The fix; the frames as they were | in progress |
+| 1 | The fix; the frames as they were | done |
 | 2 | Land (no look: no behaviour changes) | |
 
 ## Phase 0: the cause
@@ -25,7 +25,9 @@ ASan, a read in `scene_vec` past the scene's table, from `flame_of_layer` ← `f
 ## Phase 1: the fix
 
 - `path_without` darkens a layer only under the path's count (`flame_in` already stopped there).
-- No pixel changes (`make pass-ab BASE=origin/main`); the shader budgets written again (`make budgets`).
+- No pixel changes (`make pass-ab BASE=origin/main`, 228 marks of 13 plays, double and single): the same bits but the
+  bench's infrared mark in single precision (28 pixels, none visible, the worst 1.59), the mark that varies between
+  runs of one source (TDD 476's Open). The work 1.0004 of main's. The shader budgets written again (`make budgets`).
 
 ## Open
 
