@@ -748,6 +748,11 @@ if(CHEM_BUILD_TESTS)
     # solve off), every invariant checked at every step: the way that stays for what the solve leaves is kept working
     add_test(NAME pressure_session_unsolved COMMAND chem_tool run ../../data/sessions/pressure.json --quiet)
     set_property(TEST pressure_session_unsolved PROPERTY ENVIRONMENT "LAB_SOLVE=0")
+    # (Stage 465) the study's limits on a ray (LAB_NODES and the rest, `chem_tool study pass --limits`): none asked, the
+    # single build's frames; one asked, fewer rays
+    add_test(NAME pass_limits COMMAND bash ${CHEM_REPO_ROOT}/tools/test_pass_limits.sh "$<TARGET_FILE:chem_tool>" ${CHEM_REPO_ROOT}/native/hosts/godot/optics_compute.cpp)
+    set_tests_properties(pass_limits PROPERTIES PROCESSORS 3)
+    set_property(TEST pass_limits APPEND PROPERTY LABELS "reads:tools/test_pass_limits.sh" "reads:data/plays/zoom_beaker.json" "reads:native/hosts/godot/optics_compute.cpp")
     add_test(NAME chem_tool_study_cooling COMMAND chem_tool study cooling)
     add_test(NAME chem_tool_study_decomposition COMMAND chem_tool study decomposition)
     add_test(NAME chem_tool_study_balloon COMMAND chem_tool study balloon)
@@ -838,6 +843,9 @@ if(CHEM_BUILD_TESTS)
     # (Stage 272) each pass's milliseconds by a play's mark (make pass-times, on a GPU): the reading of the host's lines,
     # and those lines as the host and the play's script print them
     add_test(NAME pass_times_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/pass_times.py --self-test)
+    # (Stage 465) the ray limits' page: two pictures' pixels apart, a table's gain, the pairs written
+    add_test(NAME limits_page_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/limits_page.py --self-test)
+    set_property(TEST limits_page_self_test APPEND PROPERTY LABELS "reads:tools/limits_page.py")
     # (Stage 311) every experiment's frames as a person plays it (make census, on a GPU): the series' reading, the census's
     # play from its template, and the host's series as it prints them
     add_test(NAME census_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/census.py --self-test)

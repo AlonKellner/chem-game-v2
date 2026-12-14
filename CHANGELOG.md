@@ -1,5 +1,52 @@
 # GAME_SPEC version history
 
+## 0.489.1 (2026-12-14, Stage 465; the zoom's cost measured, and the picture drawn with five limits on a ray)
+
+- `docs/TDD_465_ZOOM_MEASURED.md` (T-REN-ZOOM-1; GAME_SPEC §12.3 "The limits the picture is drawn with", §20; R-GPU-5;
+  the user's ask and choice). The lab is as it was: every digest, record and session. **The picture on the GPU is
+  drawn with five limits on a ray** (below); the CPU's frames and the truth are the picture with none, as they were
+  (`make pass-ab BASE=main` the same bits).
+  - **Why.** Zooming into a vessel drops the frame rate and leaves the picture grainy. Measured (the GPU's own frame,
+    the governor off): Le Chatelier's tubes in their bath 10.7 ms at the fit, 37 at 2.4x, 61 at 6x; a bottle that does
+    not change 5.5 to 6 ms held at any view, but 22 ms arriving at 6x and 19 settling. The work follows the vessels'
+    area on the screen: a changing vessel never settles (9 % of the screen's pixels read every frame at 6x), and
+    every refracting pixel asks its corrections whether its rays part or not.
+  - **Two plays that zoom** (`data/plays/zoom.json`, `zoom_beaker.json`: the fit and four closer views, each arrived
+    at, settled and held), and `chem_tool study retrace --play FILE --after N` (the frames a view takes to settle).
+  - **Seven limits on a ray as a study's knobs**, off unless asked in the environment (`LAB_TRACE_MOST` of Stage 221,
+    `LAB_TRACE_TURNS`, `LAB_BENT_MOST`, `LAB_MEMBERS_BENT`, `LAB_LEGS`, `LAB_NODES`, `LAB_ONE_WAY`), on the GPU (a define
+    before a pass's source) and on the CPU (`chem_tool study pass --limits`: a third build of the source, the
+    headless host's own). `make pass-times WITH='LAB_LEGS=2 ...' SHOTS=dir OUT=name` times each as a version and keeps
+    its pictures; `tools/limits_page.py` sets each beside today's (`build/limits/index.html`).
+  - **What each spares** (the tubes at 6x, of 61.4 ms): no branch inside a vessel 26 %, one wavelength a ray 32 %, no
+    ray turned back inside a body 20 %, four meetings a body 6 %, the four together 55 % (27 ms) with pictures close
+    to today's; a one-way pixel asking nothing 10 % there, a third at 2.4x, and the bottle's settling from 19 to 5 ms.
+    What stands in a vessel drawn flat spares 44 % and loses its glass; traced alone, 11 %. "One vessel bends a ray"
+    spares nothing on a bench. No set holds 8.33 ms on the tubes at 6x (20.7 ms with all five): the rest is the
+    changing picture's own, the track's later stages'.
+  - **A coarse lattice with the rays' geometry interpolated** was studied (`test_grid.cpp`, `LAB_GRID_STUDY`): a lone
+    bottle at 6x fills 78 to 88 % of its blocks of 4, tubes in a bath 13 to 30 %. Dropped from the track.
+  - **The user's choice (2026-12-14): every limit shown is acceptable but the inner vessels drawn flat.** The five
+    that gain are the host's defaults: no branch inside a vessel, one wavelength a ray (a prism's and a grating's
+    keep four), no ray turned back inside a body, four meetings a body, no corrections for a pixel whose rays go one
+    way. `make run FULL=1` (and `make pass-times FULL=1`) is the picture with none; the screenshots' `O4` is taken so.
+    On the study's thirteen plays the five move under 1 % of the sampled pixels visibly (the most 0.7 %), and the
+    tracer's work is 0.42 to 0.87 of what it was. ctest `pass_limits` holds the game's limits, read from the host's
+    file, within 10 of a thousand pixels of the frames with none.
+  - **The game as it is now, on the GPU, against `FULL`** (each pass waited for): the tubes in their bath held at 6x
+    24.6 ms where 62.1 (19.4 where 40.5 governed, a player's frame), at 2.4x 12.5 where 38.3, at the fit 8.7 where
+    11.0; mercury in a beaker, close, 6.0 where 24.2; the pour and the rest after it as they were (19 and 21 ms). The
+    frame still grows with the view. The passes' cold compile is main's (37 s, 40 s).
+  - **A branch not walked crosses its vessel as the ray did**, then shows the wall's light at the pixel: with the
+    wall's light alone, mercury behind glass showed grey (3 % of that play's pixels visibly apart; 0.5 % now).
+  - §20: `picture_ray_limits` (new). `tools/shader_budget.json` (+1.0 % lines, 3 functions: the taken limits' blocks
+    counted, their `#else` not) and `tools/pass_budget.json` (+1.3 to 1.7 % instructions) rewritten.
+  - Next (TDD §11, the user's ask): the limits lifted while the frame holds, by the governor.
+  - Open: the bench's infrared mark in single precision differs from run to run on main (`study pass`, §7).
+    The screenshots' `O4` is over its record on main's own pass since a354cee6 (the pour panel 17 to 20 visibly off
+    where 16 are recorded, the boiling flask 7 to 8 where 2), with the limits unasked as with them: not re-recorded
+    here (§7).
+
 ## 0.489.0 (2026-12-14, Stage 489; a branch that rides alone boards at once)
 
 - `docs/TDD_489_ALONE_BOARDS.md` (T-DEV). No behaviour of the lab changes, and no record does.
