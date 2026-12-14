@@ -222,7 +222,10 @@ repository.
   tip (or the build fails), the train is made again with the check at each merge, which leaves out the branch whose
   merge moved it (`records`; `LAND_POINTS_ONCE=0`: at each merge always). (Stage 397) CI's run starts on the merged tip
   while the check runs (`push_early`; `LAND_EARLY=0`: after it): a tip that holds is gated by that run, one that moves is
-  pushed again (the ref's run in progress cancelled). A pre-land checks its one merge. The train's fast tier runs here (if the machine's slots are free within a minute,
+  pushed again (the ref's run in progress cancelled). (Stage 461) What a tip's check made (or that it held) is kept by what the records are
+  made from (the tree but for the tooling lane's files; `land/train.records.json`): a train made again where main moved
+  by tools alone takes it as it was, nothing run (`LAND_RECORDS_REUSE=0`: made again). A remake's record, person run
+  and pace survey run side by side. A pre-land checks its one merge. The train's fast tier runs here (if the machine's slots are free within a minute,
   `LAND_TRAIN_SLOTS_WAIT_S`; else left to CI), then **one** CI full gate on `land/train` for them all
   (unless a passed run's tree differs from the train's only by the version lines: a train of one whose pre-land
   passed runs nothing again). Passed: main and every branch pushed at once
@@ -342,7 +345,8 @@ repository.
 - (Stage 299) **A long play in parts, the rest left to main.** An experiment in `bench/verify/parts.json` (alum: 4) has
   its strict run split at points its golden record's run stood at (`bench/verify/ID.points.jsonl`, taken in a step's
   wait where one step is most of the CPU), its parts run side by side: `verify_golden.ID.K`, `pace_ID.K`, the
-  recorder's legs. **A record made again makes its points again** (`make verify-record`), and then pace's parts
+  recorder's legs. **A record made again makes its points again** (`make verify-record`; Stage 462: the kept ones,
+  taken in the record's own run where they still split its CPU evenly within 0.05, else a second run), and then pace's parts
   (`make pace-parts`, records: `LOCAL=only REASON='records'`); until then a part says `MOVED ... make verify-record,
   then make pace-parts`. **A land's gate leaves `tools/ci/main_only.txt`'s entries to main's full gate** (each with its
   reason), which runs them after the land: one failing there is `!! main's verification failed`.

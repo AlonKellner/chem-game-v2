@@ -627,7 +627,9 @@ auto Lab::Impl::item_view(const Item &item, bool shaped, bool bubbling, bool lit
 			v.contents.push_back(row);
 		}
 		if (v.liquid_ml > 0.0) { // (Stage 427) and its liquids' volume of mixing (ethanol in water takes less than the two apart)
-			v.liquid_ml += chem::volume_of_mixing(table, cell, kelvin > 0.0 ? kelvin : T0, false) * 1e6;
+			const double liquids = chem::volume_of_mixing(table, cell, kelvin > 0.0 ? kelvin : T0, false);
+			v.liquid_ml += liquids * 1e6;
+			v.solutes_mixing_ml = (chem::volume_of_mixing(table, cell, kelvin > 0.0 ? kelvin : T0, true) - liquids) * 1e6; // (Stage 460)
 		}
 		// its wall, in its rings (Stage 53): a row of each wall species, as when its glass was in its own cell
 		if (!item.rings.empty()) {
@@ -1231,6 +1233,9 @@ auto Lab::Impl::cell_layer(CellId c) const -> LayerView {
 	LayerView l;
 	const CellState &state = world().snapshot_cell(c);
 	l.liquid_ml = liquid_m3(state, volume_kelvin(c)) * 1e6;
+	if (l.liquid_ml > 0.0) { // (Stage 460)
+		l.solutes_mixing_ml = (chem::volume_of_mixing(table(), state, volume_kelvin(c), true) - chem::volume_of_mixing(table(), state, volume_kelvin(c), false)) * 1e6;
+	}
 	l.solid_ml = solid_m3(state) * 1e6;
 	l.celsius = kelvin(c) - 273.15;
 	for (size_t s = 0; s < state.amount.size(); ++s) {

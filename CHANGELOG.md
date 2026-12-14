@@ -66,6 +66,54 @@
   - **No black floor**: a thick animated layer's shown-at-the-phase line no longer overflows single precision (inf /
     inf at a mean extinction times chord past 88), and flocs under their liquid's floor are their mean.
 
+## 0.462.0 (2026-12-14, Stage 462; a parted experiment's points taken in its record's own run)
+
+- `docs/TDD_462_POINTS_IN_ONE_RUN.md` (T-DEV). The lab is as it was: every digest, record and session.
+  - **`chem_tool verify ID --record` takes a parted experiment's kept points in the record's own run**
+    (`lab::VerifyOptions::take_at_of`), keeping them where each still stands within 0.05 of its share of the run's
+    CPU; else they are chosen again and taken by a second run, as before. alum's record: 315 s, one run, where it
+    took 585 s and two. Its points file is the same where the lab is (`cpu_share`: the share each was chosen at).
+
+## 0.461.1 (2026-12-14, Stage 460; a gradient bends light, a solution's index)
+
+- `docs/TDD_460_GRADED_RAYS.md` (GAME_SPEC §12.3 "A gradient bends light", "A solution's index"; T-SEP-9's rays,
+  R-SEP-5). A graded column bends the light through it, toward its denser liquid.
+  - **The index varies within each band** (n² linear in each half, by Stage 455's shares, now fitted over the colour and
+    the index), since the view's rays run along the layers and a step at a band's plane would bend none.
+  - **A ray goes along the ray equation's parabola**, walked in chords (to a half's end or a 2e-3 cm sag, 24 a shape at
+    most), the along-level momentum kept, turned back whole where it cannot enter (a mirage). The truth and the
+    per-pixel source alike (invariant O39, new). A boundary of liquids that do not mix stays a step; a body not graded
+    is traced as before, bit for bit.
+  - **A solution's index** by Lorentz and Lorenz: each ion's molar refraction (Fajans and Luehdemann 1935, Pacák 1989,
+    Heydweiller 1925; copper's fitted to Urrejola 2010 and Hervello 2007) over the solution's volume, its solutes'
+    volume of mixing included (`ItemView`/`LayerView::solutes_mixing_ml`). Gated: 47 salts' refractions at infinite
+    dilution, and NaCl, KNO₃ and CuSO₄ solutions' measured index; the lab's rise within 5e-4 of the measured.
+  - §20: `picture_liquids_that` (the index graded, chords bounded), `solution_index` (new). The pass +3 to 4 % in each
+    pass's instructions (`tools/pass_budget.json`, `tools/shader_budget.json`).
+  - **Records.** None move: the picture alone (no digest reads it).
+
+## 0.461.0 (2026-12-14, Stage 461; a train's records kept by what they are made from)
+
+- `docs/TDD_461_TRAIN_RECORDS_KEPT.md` (T-DEV). The lab is as it was: every digest, record and session.
+  - **A train's records made again on its tip are kept by what they are made from** (`tools/train.py`
+    `records_key`: the tree without the tooling lane's files, the records' own tools kept; `land/train.records.json`):
+    a train made again where main moved by tools alone takes them as they were made, not made again (2026-12-13:
+    alum's 1,259 s, then 1,168 s more and a second CI full gate on a main moved by five tool files).
+    `LAND_RECORDS_REUSE=0`: made again each time.
+  - **A remake's golden record, person run and pace survey run side by side** (`tools/land.py` `records_remade`),
+    then the pace floor and parts.
+
+## 0.459.2 (2026-12-13, Stage 450; a held reaction cuts the step by a quarter at most)
+
+- `docs/TDD_450_HELD_BY_A_QUARTER.md` (GAME_SPEC §3, the guide; §19, R-CORE-1). Stage 125's held rule (a rated
+  reaction asking more than twice what its cell held shortens the next step by what it took against what it asked)
+  now cuts the step by a quarter of itself at most, the bound the guide keeps for any step's change. Alum's drying
+  cake used up its film's aluminium at 1.07 s steps, asking 4,000 times what it took, and was cut to 1/240 s; it grew
+  back over eight steps, though the crystals took about as much a second at every step from 0.13 s up. Alum's drying
+  at 100x: 39 steps a sample to 17, some 36x to 88x.
+  - **Records.** Alum's and precipitate's golden records made again, every reading within its resolution (the most
+    0.25 and 0.005 of one); alum's pace recorded.
+
 ## 0.459.1 (2026-12-14, Stage 455; a column drawn graded)
 
 - `docs/TDD_455_COLUMN_DRAWN_GRADED.md` (GAME_SPEC §12.1 "A column drawn graded"; T-SEP-9's colour, R-SEP-5). A

@@ -2909,24 +2909,191 @@ int inside_medium(int block, vec3 p) {
 	return 3;
 }
 
+// (Stage 460, GAME_SPEC §12.3 "A gradient bends light") A graded liquid: its index by its bands (the head's thirteenth
+// vec4's w: its band table's set and one; 0: none), the truth's own (lab/optics_trace.hpp: Graded, Bend), step for step.
+// In each half of a band the index's square is linear in the level: the band's own at its middle, running on toward
+// its neighbour's as its colour does (band_in): n^2 = a + b * level over [lo, hi]; a half's end at its stratum's
+// boundary is no end of it (that boundary is the strata's surface, met as it is).
+const float BEND_SAG = 2.0e-3; // how far a ray's way bends from one chord of it, cm
+const int TRACE_BENDS = 24; // the chords a ray's way through a graded liquid is allowed in one shape (then straight)
+struct Graded {
+	float a;
+	float b;
+	float lo;
+	float hi;
+};
+
+Graded graded_at(int block, float level, float nm) {
+	Graded g;
+	int table = (int(shape_vec(block + 12).w + 0.5) - 1) * ROWS_PER_SET * ROW + BANDS_ROW * ROW;
+	int count = int(row_value(table));
+	int e = table + 1;
+	for (int j = 0; j < MAX_BANDS; j++) {
+		if (j >= count) {
+			break;
+		}
+		e = table + 1 + BAND_STRIDE * j;
+		if (level < row_value(e + 2)) {
+			break;
+		}
+	}
+	float middle = row_value(e + 3);
+	bool below = level < middle;
+	float alpha = row_value(e + (below ? 4 : 5));
+	float own = row_at(int(row_value(e)) * ROWS_PER_SET * ROW + 3 * ROW, nm);
+	g.a = own * own;
+	g.b = 0.0;
+	if (alpha > 0.0) {
+		int beside = below ? e - BAND_STRIDE : e + BAND_STRIDE; // (a column's ends run on into none)
+		float other = row_at(int(row_value(beside)) * ROWS_PER_SET * ROW + 3 * ROW, nm);
+		g.b = alpha * (other * other - own * own) / (row_value(beside + 3) - middle);
+		g.a = own * own - g.b * middle;
+	}
+	g.lo = below ? row_value(e + 1) : middle;
+	g.hi = below ? middle : row_value(e + 2);
+	vec4 strata = shape_vec(block + 10);
+	for (int j = 1; j < 4; j++) {
+		if (float(j) < strata.x - 0.5) {
+			g.lo = g.lo == strata[j] ? -1.0e30 : g.lo;
+			g.hi = g.hi == strata[j] ? 1.0e30 : g.hi;
+		}
+	}
+	return g;
+}
+
 // (Stage 127, GAME_SPEC §12.3: A vessel's liquids, each its own medium) The index (x) and the k (y) of a body's liquid
 // at a place in it: its stratum's there, where its liquid stands in strata (the head's eleventh vec4: how many, and the
 // levels where they meet from the lowest; the twelfth: each one's set of spectra, whose liquid's index row and k row
-// are its own); else the body's own, as given (`block` under nought: what lies in it is not given).
+// are its own); else the body's own, as given (`block` under nought: what lies in it is not given). (Stage 460) A
+// graded liquid's index is its bands' there, where it is no metal.
 vec2 liquid_media(int block, vec3 p, float nm, float n_core, float k_core) {
 	if (block < 0) {
 		return vec2(n_core, k_core);
 	}
 	vec4 strata = shape_vec(block + 10);
-	if (strata.x < 1.5) {
-		return vec2(n_core, k_core);
-	}
 	vec4 b3 = shape_vec(block + 3);
 	float level = b3.x * p.x + b3.y * p.y;
-	int j = level > strata.y ? (strata.x > 2.5 && level > strata.z ? (strata.x > 3.5 && level > strata.w ? 3 : 2) : 1) : 0;
-	vec4 sets = shape_vec(block + 11);
-	int start = int(sets[j]) * ROWS_PER_SET * ROW;
-	return vec2(row_at(start + 3 * ROW, nm), row_at(start + LIQUID_K_ROW * ROW, nm));
+	vec2 media = vec2(n_core, k_core);
+	if (strata.x > 1.5) {
+		int j = level > strata.y ? (strata.x > 2.5 && level > strata.z ? (strata.x > 3.5 && level > strata.w ? 3 : 2) : 1) : 0;
+		vec4 sets = shape_vec(block + 11);
+		int start = int(sets[j]) * ROWS_PER_SET * ROW;
+		media = vec2(row_at(start + 3 * ROW, nm), row_at(start + LIQUID_K_ROW * ROW, nm));
+	}
+	if (media.y == 0.0 && shape_vec(block + 12).w > 0.5) {
+		Graded g = graded_at(block, level, nm);
+		media.x = sqrt(max(g.a + g.b * level, 1.0e-6));
+	}
+	return media;
+}
+
+// (Stage 460) One chord of a ray's way through a graded liquid: from o along u (a unit vector) it goes along
+// r(tau) = o + p tau + c up tau^2, p = n u, c = b / 4 (the ray equation where n^2 is linear in the level, exactly), to
+// where it reaches an end of its half (`knot`) or has bent BEND_SAG from the chord; `reach` 1e30: none (straight, and
+// it reaches no end). `k`: the core's k where it stands in no strata (a metal is not graded).
+struct Bend {
+	vec3 chord;
+	float reach;
+	vec3 p;
+	float c;
+	float tau;
+	bool knot;
+};
+
+Bend bend_from(int block, vec3 o, vec3 u, float nm, float k) {
+	Bend b;
+	b.chord = u;
+	b.reach = 1.0e30;
+	b.p = u;
+	b.c = 0.0;
+	b.tau = 0.0;
+	b.knot = false;
+	vec4 b3 = shape_vec(block + 3);
+	float level = b3.x * o.x + b3.y * o.y;
+	float rising = b3.x * u.x + b3.y * u.y;
+	vec4 strata = shape_vec(block + 10);
+	if (strata.x > 1.5) {
+		int j = level > strata.y ? (strata.x > 2.5 && level > strata.z ? (strata.x > 3.5 && level > strata.w ? 3 : 2) : 1) : 0;
+		k = row_at(int(shape_vec(block + 11)[j]) * ROWS_PER_SET * ROW + LIQUID_K_ROW * ROW, nm);
+	}
+	if (k > 0.0) {
+		return b;
+	}
+	Graded g = graded_at(block, level + (rising > 0.0 ? TRACE_NUDGE : (rising < 0.0 ? -TRACE_NUDGE : 0.0)), nm);
+	float n = sqrt(max(g.a + g.b * level, 1.0e-6));
+	b.p = vec3(n * u.x, n * u.y, n * u.z);
+	b.c = 0.25 * g.b;
+	float v = n * rising;
+	// the first tau where its level reaches an end of the half: c tau^2 + v tau + (level - end) = 0 (the stable pair)
+	float knot = 1.0e30;
+	for (int i = 0; i < 2; i++) {
+		float end = i == 0 ? g.lo : g.hi;
+		if (!(abs(end) < 1.0e29)) {
+			continue;
+		}
+		float cc = level - end;
+		float r0 = -1.0;
+		float r1 = -1.0;
+		if (abs(b.c) < 1.0e-14) {
+			r0 = abs(v) > 1.0e-14 ? -cc / v : -1.0;
+		} else {
+			float disc = v * v - 4.0 * b.c * cc;
+			if (disc >= 0.0) {
+				float q = -0.5 * (v + (v < 0.0 ? -1.0 : 1.0) * sqrt(disc));
+				r0 = q / b.c;
+				r1 = q != 0.0 ? cc / q : -1.0;
+			}
+		}
+		knot = r0 > TRACE_NEAR && r0 < knot ? r0 : knot;
+		knot = r1 > TRACE_NEAR && r1 < knot ? r1 : knot;
+	}
+	float sag = abs(g.b) > 0.0 ? 4.0 * sqrt(BEND_SAG / abs(g.b)) : 1.0e30;
+	b.knot = knot <= sag;
+	b.tau = min(knot, sag);
+	if (!(b.tau < 1.0e29)) {
+		return b;
+	}
+	float t2 = b.c * b.tau * b.tau;
+	vec3 d = vec3(b.p.x * b.tau + t2 * b3.x, b.p.y * b.tau + t2 * b3.y, b.p.z * b.tau);
+	float chord_cm = sqrt(dot3(d, d));
+	if (chord_cm > TRACE_NEAR) {
+		b.reach = chord_cm;
+		b.chord = vec3(d.x / chord_cm, d.y / chord_cm, d.z / chord_cm);
+	}
+	return b;
+}
+
+// its way at a share of the chord (0 its start, 1 its end), a unit vector
+vec3 bend_way(Bend b, int block, float share) {
+	vec4 b3 = shape_vec(block + 3);
+	float s = 2.0 * b.c * b.tau * share;
+	vec3 q = vec3(b.p.x + s * b3.x, b.p.y + s * b3.y, b.p.z);
+	return q * (1.0 / sqrt(dot3(q, q)));
+}
+
+// its way on past the chord's end `at`, a knot: the momentum along the level kept, across it from the next half's
+// index; turned back whole where that is too little (`back`)
+struct BendOn {
+	vec3 way;
+	bool back;
+};
+
+BendOn bend_on(int block, Bend b, vec3 at, float nm) {
+	vec4 b3 = shape_vec(block + 3);
+	float s = 2.0 * b.c * b.tau;
+	vec3 q = vec3(b.p.x + s * b3.x, b.p.y + s * b3.y, b.p.z);
+	float across = b3.x * q.x + b3.y * q.y;
+	float level = b3.x * at.x + b3.y * at.y;
+	vec3 level_way = vec3(q.x - across * b3.x, q.y - across * b3.y, q.z);
+	Graded next = graded_at(block, level + (across > 0.0 ? TRACE_NUDGE : (across < 0.0 ? -TRACE_NUDGE : 0.0)), nm);
+	float v2 = next.a + next.b * level - dot3(level_way, level_way);
+	bool back = v2 < 0.0;
+	float v = back ? -across : (across < 0.0 ? -sqrt(v2) : (across > 0.0 ? sqrt(v2) : 0.0));
+	vec3 w = vec3(level_way.x + v * b3.x, level_way.y + v * b3.y, level_way.z);
+	BendOn on;
+	on.way = w * (1.0 / sqrt(dot3(w, w)));
+	on.back = back;
+	return on;
 }
 
 // a place along a ray within a core's liquid where two of its strata meet (a level `at`), if the liquid is on both
@@ -4107,8 +4274,12 @@ Traced trace_one(int s, vec3 from, vec3 heading, float n_glass, float n_core, in
 	int count = pieced ? 0 : int(shape_vec(s).x);
 	int here = from_here.x < -0.5 ? 0 : int(from_here.x + 0.5); // (Stage 133: a branch, in the medium it was turned away in)
 	int turned = 0; // how often it has been turned back
+	int bends = 0; // (Stage 460) the chords of its way through a graded liquid
 	float reach = shape_vec(s).y; // how far from its axis the shape reaches
-	for (int m = 0; m < TRACE_MOST; m++) {
+	for (int m = 0; m < TRACE_MOST + TRACE_BENDS; m++) {
+		if (r.meetings >= TRACE_MOST) {
+			break;
+		}
 		float best = 1.0e30;
 #ifdef OPTICS_WORK_HOOK
 		OPTICS_WORK_HOOK(1);
@@ -4120,6 +4291,17 @@ Traced trace_one(int s, vec3 from, vec3 heading, float n_glass, float n_core, in
 		}
 #endif
 		int hit = -1;
+		// (Stage 460) in a graded liquid: its way bent by the index, a chord at a time, each tried as a straight ray is
+		Bend bend;
+		bend.reach = 1.0e30;
+		if (block >= 0 && here == 2 && bends < TRACE_BENDS && shape_vec(block + 12).w > 0.5) {
+			bend = bend_from(block, o, u, nm, k_core);
+			if (bend.reach < 1.0e29) {
+				u = bend.chord;
+				best = bend.reach;
+			}
+		}
+		bool bending = bend.reach < 1.0e29;
 		// Where the ray can meet the shape (Stage 33): within its reach from the axis. The heights it has there, and
 		// the nearest it comes to the axis: a surface wholly above or below those heights, or wholly nearer the
 		// axis, is not tried. (A group of pixels on the GPU pays for every surface any of them tries.)
@@ -4222,6 +4404,9 @@ Traced trace_one(int s, vec3 from, vec3 heading, float n_glass, float n_core, in
 					r.chord = r.chord + crossing.x;
 				}
 				o = ray_point(o, u, crossing.x);
+				if (bending) {
+					u = bend_way(bend, block, crossing.x / bend.reach); // (Stage 460: its way there, not its chord's)
+				}
 				r.meetings = r.meetings + 1;
 				r.span = vec2(min(r.span.x, trace_level.x * o.x + trace_level.y * o.y), max(r.span.y, trace_level.x * o.x + trace_level.y * o.y));
 				int beyond = inside_medium(block, ray_point(o, u, TRACE_NUDGE));
@@ -4294,6 +4479,27 @@ Traced trace_one(int s, vec3 from, vec3 heading, float n_glass, float n_core, in
 				continue;
 			}
 		}
+		if (bending && hit < 0) {
+			// (Stage 460) nothing met along the chord: on to its end, and its way there (past a knot, on into the next half)
+			r.chord = r.chord + bend.reach;
+			float kept_bent = exp(-alpha_core * bend.reach);
+			r.absorbed = r.absorbed + r.pass * (1.0 - kept_bent);
+			r.pass = r.pass * kept_bent;
+			o = ray_point(o, u, bend.reach);
+			bends = bends + 1;
+			r.span = vec2(min(r.span.x, trace_level.x * o.x + trace_level.y * o.y), max(r.span.y, trace_level.x * o.x + trace_level.y * o.y));
+			BendOn on;
+			on.way = bend_way(bend, block, 1.0);
+			on.back = false;
+			if (bend.knot) {
+				on = bend_on(block, bend, o, nm);
+			}
+			u = on.way;
+			if (on.back) {
+				r.route = r.route * uint(31) + uint(219); // (turned back whole at a step)
+			}
+			continue;
+		}
 		if (hit < 0) {
 			break;
 		}
@@ -4326,6 +4532,9 @@ Traced trace_one(int s, vec3 from, vec3 heading, float n_glass, float n_core, in
 			return r;
 		}
 		o = ray_point(o, u, best);
+		if (bending) {
+			u = bend_way(bend, block, best / bend.reach); // (Stage 460: its way there)
+		}
 		r.meetings = r.meetings + 1;
 		r.span = vec2(min(r.span.x, trace_level.x * o.x + trace_level.y * o.y), max(r.span.y, trace_level.x * o.x + trace_level.y * o.y));
 		// the surface's normal, and which medium is beyond it
@@ -4514,10 +4723,11 @@ Traced trace_group(int s, vec3 from, vec3 heading, float n_glass, float n_core, 
 	int turned = 0; // how often it has been turned back
 	int most = TRACE_MOST * members;
 	int turns = TRACE_TURNS * members;
+	int bends = 0; // (Stage 460) the chords of its way through a graded liquid
 	bool any = false; // it has met a surface
 	bool ended = false;
-	for (int step = 0; step < most; step++) {
-		if (ended) {
+	for (int step = 0; step < most + TRACE_BENDS * members; step++) {
+		if (ended || r.meetings >= most) {
 			break;
 		}
 #ifdef OPTICS_WORK_HOOK
@@ -4547,6 +4757,21 @@ Traced trace_group(int s, vec3 from, vec3 heading, float n_glass, float n_core, 
 		float best = 1.0e30;
 		int hit_m = -1;
 		int hit = -1;
+		// (Stage 460) in a graded liquid: its way bent by the index, a chord at a time, each tried as a straight ray is
+		// (in the innermost member's frame)
+		Bend bend;
+		bend.reach = 1.0e30;
+		int bent_in = e >= 0 && here[e] > 1.5 && here[e] < 2.5 && bends < TRACE_BENDS * members ? group_block(root, e, block) : -1;
+		FramePair bent_frames;
+		if (bent_in >= 0 && shape_vec(bent_in + 12).w > 0.5) {
+			bent_frames = group_frames(root, z_root, e);
+			bend = bend_from(bent_in, frames_in(bent_frames, e, o), frames_way_in(bent_frames, e, u), nm, e == 0 ? k_core : member_k(root + e, trace_core(root + e, row), nm));
+			if (bend.reach < 1.0e29) {
+				u = frames_way_out(bent_frames, e, bend.chord);
+				best = bend.reach / group_scale(root, e);
+			}
+		}
+		bool bending = bend.reach < 1.0e29;
 		bool passes = true; // it passes every member by
 		// (to the members it has: a bound the compiler cannot know keeps the loop one loop, not four copies of its
 		// surfaces' loops)
@@ -4701,6 +4926,9 @@ Traced trace_group(int s, vec3 from, vec3 heading, float n_glass, float n_core, 
 				r.g_pass[e] = r.g_pass[e] * kept_in;
 				o = ray_point(o, u, crossing.x / sc);
 				oe = ray_point(oe, ue, crossing.x);
+				if (bending) {
+					u = frames_way_out(fe, e, bend_way(bend, be, crossing.x / bend.reach)); // (Stage 460: its way there)
+				}
 				r.meetings = r.meetings + 1;
 				r = member_met(r, e);
 				r.span = vec2(min(r.span.x, trace_level.x * o.x + trace_level.y * o.y), max(r.span.y, trace_level.x * o.x + trace_level.y * o.y));
@@ -4778,6 +5006,27 @@ Traced trace_group(int s, vec3 from, vec3 heading, float n_glass, float n_core, 
 				continue;
 			}
 		}
+		if (bending && hit < 0) {
+			// (Stage 460) nothing met along the chord: on to its end, and its way there (past a knot, on into the next half)
+			r.g_chord[e] = r.g_chord[e] + bend.reach;
+			float kept_bent = exp(-e_media.w * bend.reach);
+			r.g_absorbed[e] = r.g_absorbed[e] + r.g_pass[e] * (1.0 - kept_bent);
+			r.g_pass[e] = r.g_pass[e] * kept_bent;
+			o = ray_point(o, u, bend.reach / group_scale(root, e));
+			bends = bends + 1;
+			r.span = vec2(min(r.span.x, trace_level.x * o.x + trace_level.y * o.y), max(r.span.y, trace_level.x * o.x + trace_level.y * o.y));
+			BendOn on;
+			on.way = bend_way(bend, bent_in, 1.0);
+			on.back = false;
+			if (bend.knot) {
+				on = bend_on(bent_in, bend, frames_in(bent_frames, e, o), nm);
+			}
+			u = frames_way_out(bent_frames, e, on.way);
+			if (on.back) {
+				r = route_mark(r, e, uint(219)); // (turned back whole at a step)
+			}
+			continue;
+		}
 		if (hit < 0) {
 			break;
 		}
@@ -4814,6 +5063,9 @@ Traced trace_group(int s, vec3 from, vec3 heading, float n_glass, float n_core, 
 			r.first = r.first + best;
 		}
 		o = ray_point(o, u, best);
+		if (bending) {
+			u = frames_way_out(bent_frames, e, bend_way(bend, bent_in, best * group_scale(root, e) / bend.reach)); // (Stage 460: its way there)
+		}
 		any = true;
 		r.meetings = r.meetings + 1;
 		r.span = vec2(min(r.span.x, trace_level.x * o.x + trace_level.y * o.y), max(r.span.y, trace_level.x * o.x + trace_level.y * o.y));

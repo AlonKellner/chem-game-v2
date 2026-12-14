@@ -532,6 +532,14 @@ paragraph: a line break inside one reads as a space.
   out within a quarter on the eye metric kept by the drift rule, its points halved, not started again.
 - (Stage 445) `src/optics_scene.cpp`: a tube's section's slugs' ends drawn to a 16th of a pixel along the path (Stage
   96's 64th).
+- (Stage 460) A gradient bends light; a solution's index (GAME_SPEC §12.3, T-SEP-9): `chem/optics.hpp`
+  `molar_refraction` (`data/optics/media.json` `refractions`, emitted by `chem_datagen`); `lab.hpp`
+  `ItemView::solutes_mixing_ml`, `LayerView::solutes_mixing_ml` (`src/lab_views.cpp`); `src/optics_scene.cpp`
+  `Solutes`, `count_solutes`, `add_solutes`, the graded flag (`SURFACE_LIE + 3`), the αs over colour and index;
+  `optics_trace.hpp` `Inside`'s band table, `Graded`, `graded_at`, `Bend`, `bend_of`, `bend_way`, `bend_on`,
+  `BEND_SAG`, `BENDS_MOST` (`src/optics_trace.cpp` `trace_group`); `src/optics_reference.cpp` the band table into
+  `Inside`; `shader/optics_pixel.glsl` `graded_at`, `Bend`, `bend_from`, `bend_way`, `BendOn`, `bend_on`,
+  `TRACE_BENDS`, `trace_one` and `trace_group` bent.
 - (Stage 455) A column drawn graded (GAME_SPEC §12.1 "A column drawn graded", T-SEP-9): `optics_scene.hpp`
   `BAND_STRIDE` (a band's set, bottom, top, middle, its two `alpha`s), `MAX_BANDS` 64 (55 since Stage 316: under `HELD_AT`); `src/optics_scene.cpp`
   `bands_of` (each band's profile: minmod's slope at each wavelength, its αs their fit); `shader/optics_pixel.glsl`
@@ -543,6 +551,7 @@ paragraph: a line break inside one reads as a space.
 - (Stage 404) A wait ends where what it waits for is met (GAME_SPEC §13.2): `quantity.hpp` `Watch` (a quantity compared with a value); `lab.hpp` `Lab::RunOptions::until`; `src/lab_step.cpp` `run_for` stops at the step its watches are first all met in and cuts each step to land there by the last step's rate, `src/lab_impl.hpp` `LastWatch` (what that step read, saved as `watched` in `src/state_tables.cpp`), `src/lab_items.cpp` `watch_reading` (the quantity itself, no instrument's); `tutorial.hpp` `Tutorial::watches` (a step's waits as watches, `src/tutorial.cpp` `as_watches`); `src/journal.cpp` a run's `until`; `src/ui.cpp` both run paths pass the step's watches.
 - (Stage 419) A sealed cell is held to the quanta part of T1's slack in the heat solve's limiter (GAME_SPEC §6): `src/sim.cpp` `conduct_heat_once` (a speck of a few quanta ran its whole network short at steps a billionth of a kelvin chose); `tests/test_thermometer.cpp`.
 - (Stage 411) A liquid's layer at a wall is driven by its density's whole span (GAME_SPEC §6): `walls.hpp` `walls::layer_drive` (Boussinesq's where both ends expand alike; the lesser side's span added where the expansion turns within the layer), `walls::expansion_turns_k` (below which some liquid's rows turn sign: the only layers whose ends are read); `src/walls.cpp` `into_water` reads it.
+- (Stage 450, `docs/TDD_450_HELD_BY_A_QUARTER.md`) `src/lab_step.cpp`'s `guided_step`: a held reaction (Stage 125's rule) cuts the guide by a quarter of the step at most.
 ## `native/capi/`
 
 - `chem_api.h`: the game behind a plain C ABI (size-prefixed structs, borrowed views, statuses).
@@ -999,3 +1008,10 @@ paragraph: a line break inside one reads as a space.
 - (Stage 458, `docs/TDD_458_RECORDS_SIDE_BY_SIDE.md`) `tools/records_fan.py` (ctest `records_fan_self_test`): `make
   verify-record` and `times-record` as one `chem_tool verify ID` an experiment, `RECORD_JOBS` at a time, the times'
   copies merged into `data/times.json`.
+- (Stage 462, `docs/TDD_462_POINTS_IN_ONE_RUN.md`) `lab::VerifyOptions::take_at_of` (an experiment's own places to
+  take points at); `chem_tool verify --record` takes a parted experiment's kept points in the record's run
+  (`POINTS_SHARE_HELD`), a second run only where they do not hold.
+- (Stage 461, `docs/TDD_461_TRAIN_RECORDS_KEPT.md`) `tools/train.py`'s `records_key`, `records_kept` and
+  `records_reused` (`land/train.records.json`): `points_once`'s result kept by what the records are made from and taken
+  again on a train with the same; `tools/land.py`'s `records_remade` runs the record (`recorded_held`), the person run
+  and the pace survey side by side.
