@@ -822,6 +822,9 @@ if(CHEM_BUILD_TESTS)
     # (Stage 272) each pass's milliseconds by a play's mark (make pass-times, on a GPU): the reading of the host's lines,
     # and those lines as the host and the play's script print them
     add_test(NAME pass_times_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/pass_times.py --self-test)
+    # (Stage 465) the ray limits' page: two pictures' pixels apart, a table's gain, the pairs written
+    add_test(NAME limits_page_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/limits_page.py --self-test)
+    set_property(TEST limits_page_self_test APPEND PROPERTY LABELS "reads:tools/limits_page.py")
     # (Stage 311) every experiment's frames as a person plays it (make census, on a GPU): the series' reading, the census's
     # play from its template, and the host's series as it prints them
     add_test(NAME census_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/census.py --self-test)

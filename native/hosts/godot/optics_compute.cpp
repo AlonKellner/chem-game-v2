@@ -1030,6 +1030,7 @@ bool OpticsCompute::open(const godot::String &pixel_source, godot::String &why, 
 						(std::getenv("LAB_MEMBERS_BENT") != nullptr ? godot::String("#define OPTICS_MEMBERS_ASKED ") + godot::String(std::getenv("LAB_MEMBERS_BENT")) + godot::String("\n") : godot::String()) +
 						(std::getenv("LAB_LEGS") != nullptr ? godot::String("#define OPTICS_LEGS_ASKED ") + godot::String(std::getenv("LAB_LEGS")) + godot::String("\n") : godot::String()) +
 						(std::getenv("LAB_NODES") != nullptr ? godot::String("#define OPTICS_NODES_ASKED ") + godot::String(std::getenv("LAB_NODES")) + godot::String("\n") : godot::String()) +
+						(std::getenv("LAB_ONE_WAY") != nullptr ? godot::String("#define OPTICS_ONE_WAY_ASKED ") + godot::String(std::getenv("LAB_ONE_WAY")) + godot::String("\n") : godot::String()) +
 						godot::String("#define OPTICS_FULL_SPREAD ") + godot::String(std::getenv("LAB_FULL_SPREAD") != nullptr ? std::getenv("LAB_FULL_SPREAD") : "1") + godot::String("\n") +
 						godot::String("#define OPTICS_FULL_PER ") + godot::String(std::getenv("LAB_FULL_PER") != nullptr ? std::getenv("LAB_FULL_PER") : "64") + godot::String("\n") +
 						(std::getenv("LAB_COUNT") != nullptr ? godot::String("#define OPTICS_COUNT_ASKED 1\n") : godot::String()) +

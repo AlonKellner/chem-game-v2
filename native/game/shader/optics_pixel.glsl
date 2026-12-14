@@ -9316,7 +9316,11 @@ PixelState step_pixel(Path q, PixelState s, vec2 p, int frame, float scale) {
 				// footprint misplaces a little, is found by its corrections alone, and it asks as a rim does)
 				bool in_need = points >= 2.0 * float(LEAST_BATCH) && noise / (TARGET * TARGET) > points;
 				if (record.w > 0.5 && record.z == floor(q.x) + 1920.0 * floor(q.y) && kind - (kind > 7.5 ? 8.0 : 0.0) > 3.5 && !in_need) {
+#ifdef OPTICS_ONE_WAY_ASKED
+					ask = ask * 0.125 * float(OPTICS_ONE_WAY_ASKED); // (Stage 465, a study's knob: LAB_ONE_WAY) the eighths it asks: 0, none
+#else
 					ask = ask * 0.125;
+#endif
 				}
 			}
 			float scaled = ask * scale;

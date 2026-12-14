@@ -149,12 +149,14 @@ static const int limit_bent_most = limit_asked("LAB_BENT_MOST", 1 << 20, 1, 64);
 static const int limit_members = limit_asked("LAB_MEMBERS_BENT", 4, 1, 4);
 static const int limit_legs = limit_asked("LAB_LEGS", 3, 1, 3);
 static const int limit_nodes = limit_asked("LAB_NODES", 4, 1, 4);
+static const int limit_one_way = limit_asked("LAB_ONE_WAY", 1, 0, 8);
 #define OPTICS_TRACE_MOST_ASKED limit_trace_most
 #define OPTICS_TRACE_TURNS_ASKED limit_trace_turns
 #define OPTICS_BENT_MOST_ASKED limit_bent_most
 #define OPTICS_MEMBERS_ASKED limit_members
 #define OPTICS_LEGS_ASKED limit_legs
 #define OPTICS_NODES_ASKED limit_nodes
+#define OPTICS_ONE_WAY_ASKED limit_one_way
 #endif
 #define OPTICS_THREAD thread_local
 // a pixel's kept beams (Stage 33): the record of the pixel being read, for the shared source's kept_vec and kept_put

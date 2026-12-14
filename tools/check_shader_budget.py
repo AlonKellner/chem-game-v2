@@ -33,8 +33,8 @@ LARGE = ["ray_met", "trace_group", "trace_one", "trace_body", "beam_trace", "bea
 # what a pass's main calls for a pixel, a corner and a sensor's display
 ENTRIES = ["step_pixel", "corner_step", "relay_step"]
 # (Stage 465) a study's limits on a ray: defined only where a study asks (LAB_TRACE_TURNS, LAB_BENT_MOST,
-# LAB_MEMBERS_BENT, LAB_LEGS, LAB_NODES)
-STUDY = ["OPTICS_TRACE_TURNS_ASKED", "OPTICS_BENT_MOST_ASKED", "OPTICS_MEMBERS_ASKED", "OPTICS_LEGS_ASKED", "OPTICS_NODES_ASKED"]
+# LAB_MEMBERS_BENT, LAB_LEGS, LAB_NODES), and whether a pixel whose rays go one way asks for corrections (LAB_ONE_WAY)
+STUDY = ["OPTICS_TRACE_TURNS_ASKED", "OPTICS_BENT_MOST_ASKED", "OPTICS_MEMBERS_ASKED", "OPTICS_LEGS_ASKED", "OPTICS_NODES_ASKED", "OPTICS_ONE_WAY_ASKED"]
 DEFINED = re.compile(r"^[A-Za-z_][A-Za-z_0-9]*(?:\[[0-9]*\])? +([A-Za-z_][A-Za-z_0-9]*)\(([^;]*)\) *\{ *$")
 
 
