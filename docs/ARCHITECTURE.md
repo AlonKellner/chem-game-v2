@@ -1025,3 +1025,6 @@ paragraph: a line break inside one reads as a space.
   quiet wait; `main.yml` without its sanitizers' tier; `tools/train_shape.py`'s shapes without it.
 - (Stage 472, `docs/TDD_472_LONG_ENTRIES_SIX_HOURLY.md`) `gate.yml`'s `main-only` input (leave, only); `tools/remote.py
   share --only`; `verify-main.yml`'s `long (full)` job; `tools/ci.py`'s `LONG_VERDICT` in `main_red`.
+- (Stage 477, `docs/TDD_477_GATE_WHEN_ASKED.md`) `stage.yml` on `workflow_dispatch` alone; `tools/commit_gate.py ask`
+  (a tip no gate judges: its gate dispatched); `tools/train.py ask_gate` (the conductor asks and holds),
+  `tools/land.py` asks at a land, `tools/remote.py branch_gate` asks and waits, `make play-ready` asks.

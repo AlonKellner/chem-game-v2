@@ -1,5 +1,16 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-14, Stage 477; a branch's gate when asked, not on every push)
+
+- `docs/TDD_477_GATE_WHEN_ASKED.md` (T-DEV; the user: "Cut the push gates"). No behaviour of the lab changes, and no
+  record does.
+  - **`stage.yml` runs when asked**, never on a push: `make land` and the conductor ask it of a queued tip that no gate
+    judges and hold the branch while it runs; `make play-ready` asks it beside the user's look; `make remote-check`
+    (no filter) asks it and waits; `tools/commit_gate.py ask` alone. A push is a backup and costs nothing.
+  - **Why:** 2026-12-12 to 14, 270 pushes ran 151 gates, 103 runner-hours; each branch's newest gate alone was 32 %.
+    A quiet spell of 20 minutes would have kept 74 %.
+  - **`LAND_OWN_GATE_WAIT_S` 45 → 90 minutes:** a gate asked at the land runs whole while the branch waits.
+
 ## 0.472.4 (2026-12-14, Stage 457; a thin haze by two fluxes, a powder darker under a liquid)
 
 - `docs/TDD_457_THIN_HAZE.md` (GAME_SPEC §11 "A thin haze and a wet powder", §20; T-LIQ-19, narrowed by the user at
