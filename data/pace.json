@@ -18,60 +18,60 @@
 			}
 		},
 		"alum": {
-			"all_steps": 26921,
+			"all_steps": 27312,
 			"most_steps": 2397,
-			"samples": 330,
-			"worst": 1.7,
+			"samples": 329,
+			"worst": 1.5,
 			"x100": {
-				"all_steps": 12295,
+				"all_steps": 12853,
 				"most_steps": 2397,
-				"samples": 330,
-				"worst": 1.7
+				"samples": 329,
+				"worst": 1.5
 			},
 			"parts": [
 				{
-					"all_steps": 11596,
+					"all_steps": 10663,
 					"most_steps": 2397,
-					"samples": 94,
+					"samples": 79,
 					"x100": {
-						"all_steps": 7651,
+						"all_steps": 7455,
 						"most_steps": 2397,
-						"samples": 94
+						"samples": 79
 					},
-					"points": "e6513d152b08c79fd0f293fbe15a8be6e9b5"
+					"points": "ada04b3a35e2b36fc1300ae2a80e03ac48aa"
 				},
 				{
-					"all_steps": 4522,
-					"most_steps": 281,
-					"samples": 71,
+					"all_steps": 4888,
+					"most_steps": 199,
+					"samples": 77,
 					"x100": {
-						"all_steps": 1428,
-						"most_steps": 278,
-						"samples": 71
+						"all_steps": 1278,
+						"most_steps": 175,
+						"samples": 77
 					},
-					"points": "e6513d152b08c79fd0f293fbe15a8be6e9b5"
+					"points": "ada04b3a35e2b36fc1300ae2a80e03ac48aa"
 				},
 				{
-					"all_steps": 4320,
+					"all_steps": 4740,
 					"most_steps": 60,
-					"samples": 72,
+					"samples": 79,
 					"x100": {
-						"all_steps": 1004,
-						"most_steps": 16,
-						"samples": 72
+						"all_steps": 1156,
+						"most_steps": 21,
+						"samples": 79
 					},
-					"points": "e6513d152b08c79fd0f293fbe15a8be6e9b5"
+					"points": "ada04b3a35e2b36fc1300ae2a80e03ac48aa"
 				},
 				{
-					"all_steps": 6445,
-					"most_steps": 392,
-					"samples": 91,
+					"all_steps": 6704,
+					"most_steps": 403,
+					"samples": 92,
 					"x100": {
-						"all_steps": 2269,
-						"most_steps": 439,
-						"samples": 91
+						"all_steps": 2575,
+						"most_steps": 444,
+						"samples": 92
 					},
-					"points": "e6513d152b08c79fd0f293fbe15a8be6e9b5"
+					"points": "ada04b3a35e2b36fc1300ae2a80e03ac48aa"
 				}
 			]
 		},
@@ -607,12 +607,12 @@
 			"all_steps": 3339,
 			"most_steps": 183,
 			"samples": 53,
-			"worst": 103.0,
+			"worst": 116.9,
 			"x100": {
-				"all_steps": 731,
-				"most_steps": 163,
+				"all_steps": 682,
+				"most_steps": 150,
 				"samples": 53,
-				"worst": 156.9
+				"worst": 193.6
 			}
 		},
 		"prepare": {
