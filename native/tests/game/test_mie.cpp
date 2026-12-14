@@ -83,3 +83,32 @@ TEST_CASE("mie: a precipitate's row placed in water is as placed under water and
 		CHECK(lab::mie::wet_reflectance(dry, water[at]) == doctest::Approx(row).epsilon(1e-9)); // (and back under water: as placed)
 	}
 }
+
+TEST_CASE("mie: a freezer's ice's air bubbles scatter as Mullen and Warren's bubbly ice, k_sca = 1.5 V_f / r, g 0.86; the same in air and under water (Stage 490)") {
+	// (Mullen and Warren 1988, J. Geophys. Res. 93, 8403, as Smedley et al. 2019 give it: bubbles of radius r filling V_f
+	// of ice scatter k_sca = 1.5 V_f / r, Q_sca 2 in the geometric limit; their asymmetry about 0.86, Light et al. 2004)
+	const double pi = 3.14159265358979323846, r_um = 43.0, ice = 1.310;
+	const lab::mie::Scattering bubble = lab::mie::sphere(2.0 * pi * r_um * ice / 0.589, 1.0 / ice);
+	CHECK(bubble.q_sca == doctest::Approx(2.0).epsilon(0.01));
+	CHECK(bubble.g > 0.84);
+	CHECK(bubble.g < 0.89);
+	const double vf = 0.002, per_um = lab::mie::inner_per_um(vf, r_um, 1.0, ice);
+	CHECK(per_um == doctest::Approx(1.5 * vf / r_um * (1.0 - bubble.g) * 2.0 / 3.0).epsilon(0.01)); // (k_sca (1 - g) 2D/3 over the shadow, a µm of D)
+	CHECK(lab::mie::inner_per_um("ice") == doctest::Approx(per_um).epsilon(1e-12)); // (data/grains.json's)
+	CHECK(lab::mie::inner_per_um("barium_sulfate") == 0.0);
+	CHECK(lab::mie::inner_per_um(0.0, r_um, 1.0, ice) == 0.0);
+	// a freezer's cube, 4.9 mm across, its dry row snow's 0.85: under water without its bubbles its grains turn aside
+	// almost nothing and it lies grey; with them, its bubbles turn aside what they did dry and it stays pale
+	const double d_um = 4900.0;
+	const size_t at = 550 - 380;
+	const double clear = lab::mie::scatter_ratio(ice, d_um, 1.333, 380.0, 401)[at];
+	const double bubbly = lab::mie::scatter_ratio(ice, d_um, 1.333, 380.0, 401, per_um)[at];
+	CHECK(clear < 0.02);
+	CHECK(bubbly > 5.0 * clear);
+	CHECK(bubbly < 1.0);
+	CHECK(lab::mie::wet_reflectance(0.85, bubbly) > lab::mie::wet_reflectance(0.85, clear) + 0.2);
+	// a grain all inner scatterers (an opaque grain: Zhang and Voss's ooids) is as dry under any liquid
+	CHECK(lab::mie::scatter_ratio(ice, d_um, 1.333, 380.0, 401, 1e3)[at] == doctest::Approx(1.0).epsilon(1e-3));
+	MESSAGE("ice's bubbles: Q_sca " << bubble.q_sca << ", g " << bubble.g << "; a 4.9 mm cube under water: ratio " << clear << " -> " << bubbly << ", 0.85 -> "
+			<< lab::mie::wet_reflectance(0.85, clear) << " -> " << lab::mie::wet_reflectance(0.85, bubbly));
+}

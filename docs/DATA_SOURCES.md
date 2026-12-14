@@ -3778,6 +3778,34 @@ sources, Stages 44 and 256), that is as it is seen in water: placed in water's i
 standard's, ice's fine snow's: placed in air. Gate: `mie: a precipitate's row placed in water is as placed under water
 and paler dry; a dry powder's darker under water (Stage 457)`.
 
+
+## Wet powders (Stage 490)
+
+What a grain turns aside within it, whatever lies around it, and how a bed of grains is seen under a liquid and damp
+(`lab/mie.hpp` `inner_per_um`, `data/grains.json` `inner`; docs/TDD_490_WET_POWDERS.md).
+
+**Bubbly ice** (Mullen and Warren 1988, *J. Geophys. Res.* 93, 8403, as Smedley et al. 2019, *The Cryosphere
+Discuss.* tc-2019-114, eq. 3 give it): bubbles of radius r filling V_f of the ice scatter k_sca = 2πr²N = 1.5 V_f / r
+(Q_sca 2, the geometric limit); their asymmetry about 0.86 (Light et al. 2004, as Frontiers in Marine Science 2022,
+861994 cites it). Mie's series of an air sphere 43 µm in radius in ice (1.310) at 589 nm gives Q_sca 2.002 and g 0.857:
+`mie: a freezer's ice's air bubbles scatter as Mullen and Warren's ...`. A bubble keeps its index against the ice
+(1/1.31) whether the ice lies in air or in water, so this scattering survives immersion; ice's own surface under water
+reflects 8.4e-5 at normal incidence against 0.018 in air (Fresnel, 1.3097 against 1.3330).
+
+| Value | Source | Used | Confidence |
+|---|---|---|---|
+| bubbles in ice frozen from air-saturated water: 6 a mm³ at 0.5 mm/min, 300 at 5 mm/min | Carte 1961, *Proc. Phys. Soc.* 77, 757 (the abstract) | 6 a mm³ (a freezer's cube freezes slower still, its bubbles gathered in its last-frozen core) | estimated |
+| a freezer cube's bubble, 154 × 64 µm | a PNAS paper (2025) on bubbles in freezer ice (search summaries; the page refused access) | the sphere of its volume, r = (77 × 32 × 32)^(1/3) = 43 µm | estimated |
+| V_f | 6 a mm³ × (4/3)π(0.043 mm)³ = 0.0020; at most 0.029 (the air water dissolves at 0 °C, Battino, as Smedley cites it) | 0.002 | estimated |
+
+No measured bubble fraction or size of household ice was found; the scattering formula is measured (high), its
+application to a freezer's ice medium. A grain of ice D across turns aside within it, over its shadow, V_f D Q_sca
+(1 − g) / (2r): k_sca (1 − g) over its mean chord 2D/3.
+
+**Measured dry against wet** (the model's checks; docs/TDD_490_WET_POWDERS.md): sand in the field 0.182 dry, 0.091
+wet, black mould 0.141 and 0.084 (Ångström 1925, as Lekner and Dorf 1988, *Appl. Opt.* 27, 1278 give them); opaque
+ooid sand some 10 % darker wetted, 16 % brighter submerged, translucent sands darker, crushed glass the most (Zhang and
+Voss 2006, *Appl. Opt.* 45, 8753); Spectralon 0.97 dry, 0.99 submerged (Voss and Zhang 2006).
 ## Ionic molar refractions (Stage 460)
 
 A solution's index (GAME_SPEC §12.3, "A solution's index"; `docs/TDD_460_GRADED_RAYS.md`): by Lorentz and Lorenz,

@@ -1066,6 +1066,7 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 		struct Grains {
 			chem::SpeciesId id;
 			double g = 0.0, darker = 1.0, size_um = 0.0, n = 0.0, particles = 0.0, placed = 1.0;
+			double inner = 0.0; // (Stage 490) what it turns aside within it, a µm of its size (`mie::inner_per_um`)
 		};
 		std::vector<Grains> grains;
 		double liquid_n = 0.0; // (its liquid's index at the sodium D line, below; none: 0, a metal: -1)
@@ -1148,7 +1149,7 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 				solid_lw += s.g * lwir_reflectance(s.species); // (by mass, below)
 				solid_g += s.g;
 				if (kind == Kind::Reflect) {
-					grains.push_back({ id, s.g, darker, s.size_um, mie::index_of(s.species.c_str()), static_cast<double>(s.particles), mie::placed_in(s.species.c_str()) });
+					grains.push_back({ id, s.g, darker, s.size_um, mie::index_of(s.species.c_str()), static_cast<double>(s.particles), mie::placed_in(s.species.c_str()), mie::inner_per_um(s.species.c_str()) });
 				}
 				const double cm = s.size_um * 1e-4;
 				cross_section_cm2 += static_cast<double>(s.particles) * PI * cm * cm / 4.0;
@@ -1229,8 +1230,8 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 					const Spectrum &row = chem::optics::spectrum(gr.id);
 					const bool known = gr.n > 0.0 && gr.size_um > 0.0 && gr.placed != around;
 					// (each a grain's scattering in that medium over in air: the one over the other is around's over placed's)
-					const std::vector<double> to = known && around > 1.0 ? mie::scatter_ratio(gr.n, gr.size_um, around, first, nm_count) : std::vector<double>();
-					const std::vector<double> from = known && gr.placed > 1.0 ? mie::scatter_ratio(gr.n, gr.size_um, gr.placed, first, nm_count) : std::vector<double>();
+					const std::vector<double> to = known && around > 1.0 ? mie::scatter_ratio(gr.n, gr.size_um, around, first, nm_count, gr.inner) : std::vector<double>();
+					const std::vector<double> from = known && gr.placed > 1.0 ? mie::scatter_ratio(gr.n, gr.size_um, gr.placed, first, nm_count, gr.inner) : std::vector<double>();
 					for (size_t i = 0; i < mixed.size(); ++i) {
 						const double r = gr.darker * row[i];
 						const double ratio = (to.empty() ? 1.0 : to[i]) / (from.empty() ? 1.0 : from[i]);

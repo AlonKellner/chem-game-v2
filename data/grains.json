@@ -1,5 +1,5 @@
 {
-	"note": "A precipitate's grains' refractive index (real part, the sodium D line), for their scattering in their liquid and in air by Mie's series (GAME_SPEC §12, Stage 457): a randomly turned crystal's mean, (2 n_omega + n_epsilon) / 3 for a uniaxial one, (n_alpha + n_beta + n_gamma) / 3 for a biaxial one; a range's middle. A solid not here keeps its colour row wherever it lies. placed_in: the index of what a solid's colour row was placed in, where not air: a precipitate's row placed by eye as it is seen in its liquid (water's, 1.333), so it is as placed under water and paler dry. docs/DATA_SOURCES.md, 'Grains' indices (Stage 457)'.",
+	"note": "A precipitate's grains' refractive index (real part, the sodium D line), for their scattering in their liquid and in air by Mie's series (GAME_SPEC §12, Stage 457): a randomly turned crystal's mean, (2 n_omega + n_epsilon) / 3 for a uniaxial one, (n_alpha + n_beta + n_gamma) / 3 for a biaxial one; a range's middle. A solid not here keeps its colour row wherever it lies. inner: what a grain holds that scatters within it whatever lies around it (Stage 490): spheres of `index` (air's bubbles: 1) and `radius_um`, `volume_fraction` of the grain; a freezer's ice's bubbles. placed_in: the index of what a solid's colour row was placed in, where not air: a precipitate's row placed by eye as it is seen in its liquid (water's, 1.333), so it is as placed under water and paler dry. docs/DATA_SOURCES.md, 'Grains' indices (Stage 457)'.",
 	"grains": {
 		"copper_hydroxide": 1.76,
 		"silver_chloride": 2.071,
@@ -15,6 +15,9 @@
 		"brochantite": 1.766,
 		"magnesium_oxide": 1.7375,
 		"ice": 1.310
+	},
+	"inner": {
+		"ice": { "volume_fraction": 0.002, "radius_um": 43.0, "index": 1.0 }
 	},
 	"placed_in": {
 		"copper_hydroxide": 1.333,

@@ -116,6 +116,32 @@ double transport(double x, double m) {
 }
 } // namespace
 
+double inner_per_um(double volume_fraction, double radius_um, double inner_n, double grain_n) {
+	if (!(volume_fraction > 0.0) || !(radius_um > 0.0) || !(inner_n > 0.0) || !(grain_n > 0.0)) {
+		return 0.0;
+	}
+	// (Stage 490) a grain D across holds volume_fraction D^3 / (8 r^3) spheres, each turning aside pi r^2 Q_sca (1 - g):
+	// over its shadow pi D^2 / 4, volume_fraction D Q_sca (1 - g) / (2 r), the same as k_sca (1 - g) 2D/3 with
+	// k_sca = 1.5 volume_fraction Q_sca / (2 r) (Mullen and Warren's 1.5 V_f / r where Q_sca is 2)
+	const double pi = 3.14159265358979323846;
+	return volume_fraction * transport(2.0 * pi * radius_um * grain_n / 0.589, inner_n / grain_n) / (2.0 * radius_um);
+}
+
+double inner_per_um(const char *species) {
+	static const std::map<std::string, double> inner = [] {
+		std::map<std::string, double> out;
+		const nlohmann::json j = nlohmann::json::parse(GRAINS_JSON);
+		if (j.contains("inner")) {
+			for (const auto &[id, in] : j.at("inner").items()) {
+				out[id] = inner_per_um(in.at("volume_fraction").get<double>(), in.at("radius_um").get<double>(), in.at("index").get<double>(), j.at("grains").at(id).get<double>());
+			}
+		}
+		return out;
+	}();
+	const auto it = inner.find(species);
+	return it == inner.end() ? 0.0 : it->second;
+}
+
 double wet_reflectance(double dry, double ratio) {
 	if (!(dry > 0.0) || !(dry < 1.0) || !(ratio >= 0.0)) {
 		return dry;
@@ -126,9 +152,9 @@ double wet_reflectance(double dry, double ratio) {
 	return (1.0 - s_wet) / (1.0 + s_wet);
 }
 
-std::vector<double> scatter_ratio(double n, double d_um, double liquid, double first_nm, int count) {
+std::vector<double> scatter_ratio(double n, double d_um, double liquid, double first_nm, int count, double per_um) {
 	struct Kept {
-		double n = 0.0, d = 0.0, liquid = 0.0, first = 0.0;
+		double n = 0.0, d = 0.0, liquid = 0.0, first = 0.0, inner = 0.0;
 		int count = 0;
 		std::vector<double> ratio;
 	};
@@ -136,19 +162,23 @@ std::vector<double> scatter_ratio(double n, double d_um, double liquid, double f
 	const double d = chem::portable::exp(static_cast<double>(static_cast<long long>(chem::portable::log(d_um) * 200.0 + (d_um >= 1.0 ? 0.5 : -0.5))) / 200.0);
 	const double lq = static_cast<double>(static_cast<long long>(liquid * 1000.0 + 0.5)) / 1000.0;
 	for (const Kept &k : kept) {
-		if (k.n == n && k.d == d && k.liquid == lq && k.first == first_nm && k.count == count) {
+		if (k.n == n && k.d == d && k.liquid == lq && k.first == first_nm && k.count == count && k.inner == per_um) {
 			return k.ratio;
 		}
 	}
 	if (kept.size() >= 64) {
 		kept.erase(kept.begin());
 	}
-	Kept k{ n, d, lq, first_nm, count, std::vector<double>(static_cast<size_t>(count), 1.0) };
-	const double pi = 3.14159265358979323846, step = 20.0;
+	Kept k{ n, d, lq, first_nm, per_um, count, std::vector<double>(static_cast<size_t>(count), 1.0) };
+	const double pi = 3.14159265358979323846, step = 20.0, inner = per_um * d;
 	const int points = static_cast<int>((count - 1) / step) + 2;
 	std::vector<double> at(static_cast<size_t>(points));
 	for (int j = 0; j < points; ++j) {
 		const double nm = first_nm + step * j, air = transport(pi * d * 1000.0 / nm, n);
+		if (inner > 0.0) { // (Stage 490: what it turns aside within it, the same in either)
+			at[static_cast<size_t>(j)] = (transport(pi * d * 1000.0 * lq / nm, n / lq) + inner) / (air + inner);
+			continue;
+		}
 		at[static_cast<size_t>(j)] = air > 0.0 ? transport(pi * d * 1000.0 * lq / nm, n / lq) / air : 1.0;
 	}
 	for (int i = 0; i < count; ++i) {
