@@ -366,23 +366,25 @@ int Detail::frame(double frame_ms, double cpu_ms, bool whole, double load) {
 	since_lift_ms_ += frame_ms;
 	// (as the rays' governor: a frame comes down to its CPU's part at best, and misses past a tenth over that)
 	const double reach = std::max(target_ms_, cpu_ms);
-	const bool missed = frame_ms > reach * Governor::SLACK;
-	recent_missed_[recent_at_] = missed;
+	recent_missed_[recent_at_] = frame_ms > reach * Governor::SLACK;
 	recent_over_[recent_at_] = frame_ms / reach;
 	recent_at_ = (recent_at_ + 1) % Governor::WINDOW;
+	// The frames are behind where the last WINDOW took TREND refreshes more than their own: a late frame the next one
+	// makes up (a display's pacing: 9.6 then 7.0 ms) is none, a slow frame alone (a host's own, a picture saved: one
+	// refresh at the most counted) is under it; two dropped refreshes, or every frame an eighth over, are a trend
+	int counted = 0;
+	double over = 0.0, behind = 0.0;
+	for (int k = 0; k < Governor::WINDOW; ++k) {
+		if (recent_over_[k] > 0.0) {
+			behind += std::clamp(recent_over_[k] - 1.0, -0.5, 1.0);
+		}
+		if (recent_missed_[k]) {
+			++counted;
+			over += recent_over_[k];
+		}
+	}
 	const int was = level_;
-	if (missed) {
-		int counted = 0;
-		double over = 0.0;
-		for (int k = 0; k < Governor::WINDOW; ++k) {
-			if (recent_missed_[k]) {
-				++counted;
-				over += recent_over_[k];
-			}
-		}
-		if (counted < Governor::MISSES) {
-			return level_; // (one slow frame is not a trend, and not a frame kept: the wait neither grows nor starts again)
-		}
+	if (behind >= TREND && counted > 0) {
 		kept_ms_ = 0.0;
 		if (level_ == 0 || !rules_.lowers) {
 			return level_; // (at level 0 the rays' governor answers)
@@ -409,7 +411,7 @@ int Detail::frame(double frame_ms, double cpu_ms, bool whole, double load) {
 		}
 		lifted_to_ = -1;
 	} else {
-		kept_ms_ += frame_ms;
+		kept_ms_ += frame_ms; // (a slow frame among them is no frame lost to the wait)
 		if (rules_.lifts && whole && level_ < LEVELS - 1 && kept_ms_ >= wait_ms_[level_]) {
 			// the next step, and every one after it not known to fail under this load: a light bench is at the picture
 			// with none in one lift, its pixels traced again once

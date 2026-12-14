@@ -142,6 +142,10 @@ public:
 	// pixel a lift changed is traced again
 	static constexpr int SKIP = 3;
 	static constexpr double LIFT_AFTER_MS = 500.0; // frames kept for this long before a lift is tried
+	// the frames are missed where the last Governor::WINDOW of them took this many refreshes more than their own (a
+	// frame counted a refresh over at the most, half a refresh under at the least): two dropped refreshes, or every
+	// frame an eighth over; a late frame the next makes up and one slow frame are not
+	static constexpr double TREND = 1.25;
 	static constexpr double WAIT_GROWS = 4.0, WAIT_MOST_MS = 60000.0; // a lift taken back: its wait, the longest
 	// frames missed within this of a lift (or twice its wait), under the load the lift was made under (within MOVED of
 	// it), are that lift's; under another (a view come closer) they are the load's

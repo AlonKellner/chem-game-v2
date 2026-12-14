@@ -176,6 +176,21 @@ TEST_CASE("detail: a host's own slow frame now and then (one in 36 on the M3 Pro
 	}
 	CHECK(level == lab::Detail::LEVELS - 1);
 	CHECK(changes == 1);
+	// a display's pacing (the M3 Pro's window: a frame of 9.6 ms and the next of 7.0, now and then one of 13 and one
+	// of 4.4, and a picture saved in 54): frames late and made up, none lost. Read as misses, two in ten took a lift
+	// back at every view of the bottle
+	lab::Detail paced(TARGET);
+	level = 0;
+	changes = 0;
+	for (int i = 0; i < 1200; ++i) {
+		const int at = i % 40;
+		const double ms = at == 5 || at == 9 || at == 14 ? 9.6 : at == 6 || at == 10 || at == 15 ? 7.0 : at == 25 ? 13.2 : at == 26 ? 4.4 : i == 700 ? 54.0 : i == 701 ? 6.7 : i == 702 ? 5.3 : TARGET;
+		const int next = paced.frame(ms, 3.0, true, 1.0);
+		changes += next != level ? 1 : 0;
+		level = next;
+	}
+	CHECK(level == lab::Detail::LEVELS - 1);
+	CHECK(changes == 1);
 	// and O40 with it, on the loads of the check
 	CHECK(lab::check_detail(lab::Detail(TARGET), 2.0, 1.0, MULT, 3.0, true, 14400, 3600, 0, 0.0, 36) == "");
 	CHECK(lab::check_detail(lab::Detail(TARGET), 2.0, 3.5, MULT, 3.0, true, 14400, 3600, 0, 0.0, 36) == "");
@@ -192,8 +207,9 @@ TEST_CASE("detail: the tag moves with a lift alone: a lowering traces nothing ag
 	REQUIRE(level == lab::Detail::LEVELS - 1);
 	CHECK(d.lifts() == 1);
 	CHECK(d.tag() == 1);
-	// frames a fifth over: the one-way pixels' corrections no longer asked
-	for (int i = 0; i < 2; ++i) {
+	// frames a fifth over (seven of them: a refresh and a quarter behind): the one-way pixels' corrections no longer
+	// asked
+	for (int i = 0; i < 7; ++i) {
 		level = d.frame(1.2 * TARGET, 3.0, true, 1.0);
 	}
 	CHECK(level == lab::Detail::LEVELS - 2);
