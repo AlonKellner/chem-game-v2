@@ -824,14 +824,18 @@ int64_t Simulation::settled_reach(CellId cell, const Reaction &reaction, bool fo
 // K2SO4 + H+), its affinity the rated reaction's where the equilibrium stands at its balance, it goes on to the
 // combined reaction's own end or what the cell holds of its reactants, as far as the rate asked; the cell's solve
 // then takes the equilibrium to its balance again.
-int64_t Simulation::buffered_take(CellId cell, const Reaction &reaction, bool forward, int64_t wanted) {
+int64_t Simulation::buffered_take(CellId cell, const Reaction &reaction, bool forward, int64_t asked, int64_t size) {
 	const SpeciesTable &table = world_.species();
 	const CellState &state = world_.snapshot_cell(cell);
 	const int32_t way = forward ? 1 : -1;
+	const int64_t wanted = asked - size;
 	int64_t took = 0;
 	for (const Term &gone : reaction.terms()) {
 		const int32_t per = way * gone.nu; // < 0: what this direction consumes
-		if (per >= 0 || wanted - took <= 0) {
+		// what the step asked of it was more than the cell held as it began: the species' amount, not the step, bound it
+		const auto at = static_cast<size_t>(gone.species.index);
+		const int64_t held = state.amount[at] - per * size;
+		if (per >= 0 || wanted - took <= 0 || !(asked > held / -per)) {
 			continue;
 		}
 		for (const Reaction &fast : equilibria_) {
@@ -863,8 +867,12 @@ int64_t Simulation::buffered_take(CellId cell, const Reaction &reaction, bool fo
 			if (terms.empty() || std::none_of(terms.begin(), terms.end(), [&](const Term &t) { return t.species == reaction.kinetics().in && t.nu * solid > 0; })) {
 				continue; // (its own reverse, or nothing of what the rated reaction moves)
 			}
-			// (the fast reaction goes first, on what the cell holds of its own reactants)
-			const int64_t most = std::min({ feasible_extent(state, terms, true), (wanted - took) / a, feasible_extent(state, fast.terms(), d > 0) / b });
+			// and the fast reaction's store of it, what the cell holds of what it is made from, is more than it was
+			const int64_t store = feasible_extent(state, fast.terms(), d > 0);
+			if (store <= 0 || static_cast<double>(store) * std::abs(made) <= static_cast<double>(held)) {
+				continue;
+			}
+			const int64_t most = std::min(feasible_extent(state, terms, true), (wanted - took) / a);
 			if (most <= 0) {
 				continue;
 			}
@@ -877,10 +885,26 @@ int64_t Simulation::buffered_take(CellId cell, const Reaction &reaction, bool fo
 			if (s <= 0) {
 				continue;
 			}
-			Refusal refused = transform(cell, fast, d * b * s);
+			// one transform, the combined reaction's (down its own affinity, as T1 asks of each); its parts counted as theirs
+			const std::optional<Reaction> combined = Reaction::make(table, reaction.id(), terms);
+			if (!combined) {
+				continue;
+			}
+			thermal_valid_[static_cast<size_t>(cell.index)] = 0;
+			const Refusal refused = world_.transform(cell, *combined, s);
 			CHEM_ASSERT(refused == Refusal::None, refusal_text(refused));
-			refused = transform(cell, reaction, way * a * s);
-			CHEM_ASSERT(refused == Refusal::None, refusal_text(refused));
+			if (refused != Refusal::None) {
+				continue;
+			}
+			const size_t r = static_cast<size_t>(&reaction - reactions_.data()), f = static_cast<size_t>(&fast - equilibria_.data());
+			const size_t at_r = static_cast<size_t>(cell.index) * reactions_.size() + r;
+			if (tally_.size() <= at_r) {
+				tally_.resize(static_cast<size_t>(world_.cell_count()) * reactions_.size(), 0);
+			}
+			tally_[at_r] += way * a * s;
+			flows_.extent[static_cast<size_t>(cell.index) * flows_.reactions + r] += way * a * s;
+			flows_.extent[static_cast<size_t>(cell.index) * flows_.reactions + reactions_.size() + f] += d * b * s;
+			flowed(static_cast<size_t>(cell.index));
 			took += a * s;
 		}
 	}
@@ -1279,7 +1303,7 @@ void Simulation::react(bool again) {
 				}
 			}
 			if (drained && !again) {
-				const int64_t more = buffered_take(cell, reaction, forward, asked - size);
+				const int64_t more = buffered_take(cell, reaction, forward, asked, size);
 				if (more > 0 && held_at < held_.size()) {
 					held_[held_at].took += more;
 					if (held_[held_at].took >= asked) {
