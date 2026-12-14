@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.458.0 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.459.2 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -139,7 +139,9 @@ solution, then recover pure water and grow copper sulfate crystals.
     that took nothing had nothing of a reactant, which no shorter step gives it) (Stage 175: and something the
     guide counts, 1000 quanta or more: the precipitate's oxide takes a million a step; a dried cake's last film,
     asking a million and taking three as the air's damp refilled it, held alum's and the ammine's crucibles at
-    1/240 s for a third of their plays);
+    1/240 s for a third of their plays) (Stage 450, `docs/TDD_450_HELD_BY_A_QUARTER.md`: by a quarter of the step at
+    most, as a step's change cuts it; alum's drying cake, its film's aluminium used up at 1.07 s and its crystals
+    taking what the film is refilled with whatever the step, was cut to 1/240 s and grew back over eight steps);
   - **the next event's**: a timer's zero, a notice part's hold's end, a controller's PWM edge, a logger's moment;
   - **a hand's**: 1/60 s while a pour by hand runs (a person's pace; the screen's clock is then 1× at most);
   - **the span's**: a frame's span at its speed (1/60 s at 1×; slowed, the speed's share of 1/60 s), what is left of

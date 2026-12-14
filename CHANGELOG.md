@@ -1,6 +1,17 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-14, Stage 455; a column drawn graded)
+## 0.459.2 (2026-12-13, Stage 450; a held reaction cuts the step by a quarter at most)
+
+- `docs/TDD_450_HELD_BY_A_QUARTER.md` (GAME_SPEC §3, the guide; §19, R-CORE-1). Stage 125's held rule (a rated
+  reaction asking more than twice what its cell held shortens the next step by what it took against what it asked)
+  now cuts the step by a quarter of itself at most, the bound the guide keeps for any step's change. Alum's drying
+  cake used up its film's aluminium at 1.07 s steps, asking 4,000 times what it took, and was cut to 1/240 s; it grew
+  back over eight steps, though the crystals took about as much a second at every step from 0.13 s up. Alum's drying
+  at 100x: 39 steps a sample to 17, some 36x to 88x.
+  - **Records.** Alum's and precipitate's golden records made again, every reading within its resolution (the most
+    0.25 and 0.005 of one); alum's pace recorded.
+
+## 0.459.1 (2026-12-14, Stage 455; a column drawn graded)
 
 - `docs/TDD_455_COLUMN_DRAWN_GRADED.md` (GAME_SPEC §12.1 "A column drawn graded"; T-SEP-9's colour, R-SEP-5). A
   column's colour runs on through its layers where the column has resolved a gradient, instead of a stair of bands.
@@ -12,6 +23,25 @@
     the shares. The pass and the truth read it through one source; the flat view in slices.
   - §20: `picture_liquids_that` (a band's colour graded; a slanting ray reads one height).
   - **Records.** None move: the picture alone (no digest reads it).
+
+## 0.459.0 (2026-12-14, Stage 459; the commit gate runs the tool entries of a branch that changed the tooling)
+
+- `docs/TDD_459_TOOLS_TESTED.md` (T-DEV). The lab is as it was: every digest, record and session.
+  - **A branch that changed the tooling** (`tools/`, `.gitattributes`, the Makefile, `gates.sh`, `.github/`,
+    `native/CMakeLists.txt`) **runs every entry of a tool's script in its commit gate, whatever the budget**: 66
+    entries, some 90 s of CPU. Stage 456's own CI gate failed on `merge_drivers`, an entry its local gate had left to
+    CI by the budget. `GATE_TOOL_MOST_S` (60 s): the costliest such entry run; 0: never.
+  - **A landed stage's number is never claimed again** from its old worktree: main's history and TDDs are read first.
+
+## 0.458.1 (2026-12-14, Stage 454; siphon's moving level at a quarter of a pixel: measured, dropped)
+
+- `docs/TDD_454_QUARTER_LEVEL.md` (GAME_SPEC §12.3; the 8 ms frame; after TDD 449 §3). Findings only: the game is as it
+  was. An upright vessel's contents drawn to a quarter of a pixel while they move (drawn anew at a 64th twice within 60
+  frames of the screen) drew siphon's levels anew in 116 of 599 waiting frames, not 299, its pictures as near the truth
+  as the 64th's; on the GPU, against its base in turns, siphon's waiting gained nothing (56 a second with the governor
+  off, 84 to 93 with it on, either way). Dropped by the user. Found on the way (Open): a pool slid to the glass and
+  drawn 0.0007 cm short of it (mercury, zoomed) is traced as air below its surface line, by the pass and the truth
+  alike; and O9's slope, read half a pixel each way, misses a ray grazing a liquid's surface.
 
 ## 0.458.0 (2026-12-14, Stage 458; the Mac's records made with the experiments side by side)
 

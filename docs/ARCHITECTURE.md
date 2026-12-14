@@ -537,6 +537,7 @@ paragraph: a line break inside one reads as a space.
 - (Stage 404) A wait ends where what it waits for is met (GAME_SPEC §13.2): `quantity.hpp` `Watch` (a quantity compared with a value); `lab.hpp` `Lab::RunOptions::until`; `src/lab_step.cpp` `run_for` stops at the step its watches are first all met in and cuts each step to land there by the last step's rate, `src/lab_impl.hpp` `LastWatch` (what that step read, saved as `watched` in `src/state_tables.cpp`), `src/lab_items.cpp` `watch_reading` (the quantity itself, no instrument's); `tutorial.hpp` `Tutorial::watches` (a step's waits as watches, `src/tutorial.cpp` `as_watches`); `src/journal.cpp` a run's `until`; `src/ui.cpp` both run paths pass the step's watches.
 - (Stage 419) A sealed cell is held to the quanta part of T1's slack in the heat solve's limiter (GAME_SPEC §6): `src/sim.cpp` `conduct_heat_once` (a speck of a few quanta ran its whole network short at steps a billionth of a kelvin chose); `tests/test_thermometer.cpp`.
 - (Stage 411) A liquid's layer at a wall is driven by its density's whole span (GAME_SPEC §6): `walls.hpp` `walls::layer_drive` (Boussinesq's where both ends expand alike; the lesser side's span added where the expansion turns within the layer), `walls::expansion_turns_k` (below which some liquid's rows turn sign: the only layers whose ends are read); `src/walls.cpp` `into_water` reads it.
+- (Stage 450, `docs/TDD_450_HELD_BY_A_QUARTER.md`) `src/lab_step.cpp`'s `guided_step`: a held reaction (Stage 125's rule) cuts the guide by a quarter of the step at most.
 ## `native/capi/`
 
 - `chem_api.h`: the game behind a plain C ABI (size-prefixed structs, borrowed views, statuses).
@@ -987,6 +988,9 @@ paragraph: a line break inside one reads as a space.
   side stays out.
 - (Stage 453, `docs/TDD_453_CLAIM_OWN_BRANCH.md`) `tools/peers.py`'s `own_stage` and `own_held`: in a `stage-N`
   worktree, `claim` takes N, its own branch and worktree not holding it; one's own claim again kept once.
+- (Stage 459, `docs/TDD_459_TOOLS_TESTED.md`) `tools/gate_cache.py`'s `tooling_changed`, `is_tool_entry` and
+  `tools_first` (`GATE_TOOL_MOST_S`): a branch that changed the tooling runs its tool entries outside the commit
+  gate's budget; `tools/peers.py`'s `taken_in_repo` reads main's history first.
 - (Stage 458, `docs/TDD_458_RECORDS_SIDE_BY_SIDE.md`) `tools/records_fan.py` (ctest `records_fan_self_test`): `make
   verify-record` and `times-record` as one `chem_tool verify ID` an experiment, `RECORD_JOBS` at a time, the times'
   copies merged into `data/times.json`.
