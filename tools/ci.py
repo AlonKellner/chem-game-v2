@@ -609,6 +609,16 @@ def self_test():
             got = train_states("p", "release", d, lambda path: next(v for k, v in api.items() if k in path), fetch,
                                joined.append, timed=lambda files: None)
         assert got == ([], [("train", 93), ("train", 92)]), got
+    with tempfile.TemporaryDirectory() as d:  # (Stage 467) main's full gate, nothing gated on what landed: the newest
+        # six trains' states (a carried train's among them, its tip not main's), its ref's own
+        trains = [{"id": 170 + k, "created_at": f"2026-12-14T1{k}:00:00Z"} for k in reversed(range(8))]  # (newest first)
+        api = {"compare": {"commits": []}, "branch=land/train&status=success": {"workflow_runs": trains},
+               "branch=land/train&status=cancelled": {}, "branch=land/train2&": {}, "branch=land/train-tools": {}}
+        with contextlib.redirect_stdout(io.StringIO()):
+            got = train_states("m", "release", d, lambda path: next(v for k, v in api.items() if k in path), fetch,
+                               lambda files: None, recent=recent_trains("refs/heads/main"), timed=lambda files: None)
+        assert got == ([], [("train", 170 + k) for k in (7, 6, 5, 4, 3, 2)]), got
+        assert recent_trains("refs/heads/land/train") == RECENT_TRAINS == 2 and recent_trains("refs/heads/main") == 6
     with tempfile.TemporaryDirectory() as d:  # (Stage 305) a branch's newest state from its runs' artifacts
         api = {"branch=land/stage-9&": {"workflow_runs": [{"id": 50}, {"id": 41}, {"id": 40}]},
                "branch=stage-9&": {"workflow_runs": [{"id": 30}]},
@@ -786,6 +796,16 @@ def train_stages(messages):
 
 
 RECENT_TRAINS = 2  # (Stage 298) the newest passed trains whose states a land's gate starts from
+# (Stage 467) main's full gate where no run passed on what landed (a train's verdict carried over a tooling land): the
+# newest six, as it waits in its queue behind main's run before it (2 hours, 2026-12-14) while other trains run
+RECENT_MAIN = 6
+
+
+def recent_trains(ref):
+    """(Stage 467) How many of the newest trains' states a full gate on REF starts from."""
+    return RECENT_MAIN if ref == "refs/heads/main" else RECENT_TRAINS
+
+
 TRAIN_REFS = ("land/train", "land/train2", "land/train-tools", "land/train-tools2")  # (Stage 309) a train, and one stacked on it; (Stage 375) the tooling lane's
 
 
@@ -1469,7 +1489,7 @@ def main(argv):
             print(f"run={landed(argv[1])}")
             return 0
         if argv[0] == "train-states" and len(argv) == 4:
-            train_states(*argv[1:])
+            train_states(*argv[1:], recent=recent_trains(os.environ.get("GITHUB_REF", "")))
             return 0
         if argv[0] == "branch-states" and len(argv) == 5:
             branch_states(*argv[1:])

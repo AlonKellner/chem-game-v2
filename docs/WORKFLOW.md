@@ -334,7 +334,8 @@ repository.
   queued again (a hint in their records). One stacked train at most, gated on CI alone (never Stage 307's gate here beside the first's); `LAND_STACK=0` one at a time.
 - (Stage 298) **Every land's full gate starts from the newest trains' passes**, a pre-land's too (`ci.train_states`:
   the two newest passed `land/train` runs' gate states, joined beside its stages' pre-lands'), so the gate right after
-  a land does not run that land's work again before main's cache is saved. **`tools/ci.py usage`** counts a train's
+  a land does not run that land's work again before main's cache is saved. (Stage 467) Main's full gate too, where no
+  run passed on what landed (a train's verdict carried over a tooling land): the newest six. **`tools/ci.py usage`** counts a train's
   run as used when its commit landed, and reports an open branch's newest pre-land apart ("open").
 - (Stage 308) **CI's shape.** `main.yml`'s full gate and sanitizers' tier queue apart (`main-full`, `main-asan`): a
   land's full gate never waits for the sanitizers of the land before it. Main's compiler caches are saved once in four

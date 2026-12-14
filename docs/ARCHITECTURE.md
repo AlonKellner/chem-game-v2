@@ -998,3 +998,5 @@ paragraph: a line break inside one reads as a space.
   `records_reused` (`land/train.records.json`): `points_once`'s result kept by what the records are made from and taken
   again on a train with the same; `tools/land.py`'s `records_remade` runs the record (`recorded_held`), the person run
   and the pace survey side by side.
+- (Stage 467, `docs/TDD_467_MAIN_STARTS_FROM_TRAINS.md`) `.github/workflows/gate.yml`'s "the train's pre-lands' states" on
+  main's full gate where no run passed on what landed; `tools/ci.py recent_trains` (main: `RECENT_MAIN`, six).
