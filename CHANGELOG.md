@@ -1,5 +1,23 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-14, Stage 463; a rated reaction through a solution's own balance)
+
+- `docs/TDD_463_BUFFERED_TAKE.md` (GAME_SPEC §7 "Through a solution's own balance"; §3, the guide; R-CORE-1). A rated
+  reaction held short, where the step asked more of a species than the cell held, goes on through a fast equilibrium
+  of the solution (no gas, no solid) that makes it from a larger store, as one reaction: `2 K⁺ + HSO₄⁻ → K₂SO₄ + H⁺`.
+  - **Why.** Potassium sulfate in alum's second ethanol wash took the free sulfate each step, a ten-thousandth of the
+    hydrogen sulfate the equilibrium made it again from: it grew by an amount a step, not a second, and the held rule
+    kept the guide at 1/240 s for half a minute, half of alum's steps at 100x.
+  - **How.** `Simulation::buffered_take`: the combined reaction `a·rated + b·fast` to its own affinity's end, its
+    reactants or the rest of the rate's asking, one transform (T1 holds each to its own affinity), counted as its
+    parts in the tallies and flows. A phase change (a vapour condensing to a film) is left to its surface.
+  - **Test.** Alum's wash grows the same potassium sulfate in two lab seconds at 1/240 s and 1/6 s steps (342.8 and
+    343.0 µmol), more than thirteen times the free sulfate. `CHEM_RECORD_ROWS=n`: every moved reading of a check.
+  - **Records.** alum beyond its resolutions, approved by the user: the mid-wash pH 1.28 → 0.88 (a step later
+    within 1.5 resolutions), the bath's ice 0.34 g more melted (a run 18 s longer), the alum collected 7.005 → 7.028
+    g; copper_cycle within; every other experiment digest for digest. Alum's parts at 100x: 12,352 steps → 6,370,
+    the wash's worst sample 2,397 → 421.
+
 ## 0.461.1 (2026-12-14, Stage 460; a gradient bends light, a solution's index)
 
 - `docs/TDD_460_GRADED_RAYS.md` (GAME_SPEC §12.3 "A gradient bends light", "A solution's index"; T-SEP-9's rays,

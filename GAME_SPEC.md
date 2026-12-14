@@ -1728,6 +1728,18 @@ gas also exchanges with the room's air by **diffusion** through its mouth.
   a whole step: salt on an ice bath, the melting read a brine a step saltier and led short steps' by half a step's
   dissolving, an error in proportion to the step (0.0095 g of its water after ten seconds at 100x, a balance's 0.01 g;
   three times the limits, 0.031 g). Together: 0.0002 g, and 0.0007 g.
+- **Through a solution's own balance** (Stage 463, `docs/TDD_463_BUFFERED_TAKE.md`). A rated reaction held short of
+  what its rate asked, where the step asked more of a species it consumes than the cell held, goes on through a fast
+  equilibrium of the cell that makes that species from a larger store: as one reaction, `a·rated + b·fast` with the
+  species gone from it (`2 K⁺ + HSO₄⁻ → K₂SO₄ + H⁺`), its affinity the rated reaction's while the equilibrium stands
+  at its balance, to the combined reaction's own end, what the cell holds of its reactants, or the rest of the rate's
+  asking, whichever is first; the cell's solve then takes the equilibrium to its balance again. Only a solution's own
+  balances (its speciation: no gas, no solid in the fast reaction): a vapour condensing to a film goes by a surface
+  (a liquid's trace, Stage 256). Before, it took the species each step and the equilibrium made it again before the
+  next: potassium sulfate in alum's ethanol wash grew by the free sulfate a step, a ten-thousandth of the hydrogen
+  sulfate, an amount in proportion to the steps, not to the time, and the guide held the step at its least for half a
+  minute. One transform, the combined reaction's (T1 asks each down its own affinity); its parts counted as theirs in
+  the tallies and the flows.
 - **Burning in a flame** (Stage 124: the spirit burner, `native/game/src/lab_spirit.cpp`): a flame burns in a zone of
   its own, a rigid cell of its gases open to the room's air (100 mL: the flame and the hot gas about it). Its bottle
   drains into its wick's top at Spalding's burning rate, `ṁ = 4π r (k/c_p) ln(1 + B)` (B the fuel's mass transfer
