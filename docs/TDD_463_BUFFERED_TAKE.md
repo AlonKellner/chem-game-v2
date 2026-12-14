@@ -62,6 +62,11 @@ the three are as they were, digest for digest.
   1,865 s (as fine crystals, 1e15), two lab seconds at 1/240 s and at 1/6 s steps: 342.79 and 342.97 µmol of
   potassium sulfate grown (within 10 %; 0.05 %), the long steps' more than thirteen times the free sulfate (159 nmol):
   what a take of the species alone could not give (it gave at most the free sulfate a step).
+- `test_displacement.cpp`, copper's hydroxo complexes (Stage 92): in water alone, copper hydroxide's blackening at
+  90 C for five minutes came to 0.0526 (the train's CI gate, run 49333949323) against a bound of 0.05. The steps
+  converge on 0.068 (main: 0.0389 at 1/60 s, 0.0625 at 1/240 s, 0.0682 at 1/960 s; 463: 0.0526, 0.0625, 0.0682): the
+  bound was met only by 1/60 s's lag, a step's copper taken a step at a time where the complexes' balance gives it
+  again. The bound is now 0.1, "hardly: a tenth"; the cold one (< 0.05) stays.
 - The goldens: every experiment's strict run against its record (`make remote ... verify {item} --check`), and
   alum's pace record.
 
