@@ -91,6 +91,30 @@ With the first, copper hydroxide in a 15 mL tube left on the bench (Stage 468's 
 90 s: its flocs, near their gel share, form a network through 9.5 of its 10 mL in some 15 s, which packs slowly. The
 test now holds the beds (the spun one's 0.08 mL, the standing one's over 5 mL), not `suspended`.
 
+## 5. Records
+
+Every experiment's strict run against its golden record (on the runners, at 7ac734969): 68 moved their digests
+alone (six species more in the table), the two sessions within resolution (the demo's most 0.157 of one), and seven
+moved a reading beyond its resolution:
+
+| Experiment | Most, in resolutions | The reading | Recorded | Now | Why |
+|---|---|---|---|---|---|
+| alum | 91.1 | step 19, bath ice (g) | 71.44 | 72.35 | its crushed ice, fine crystals, rises as a set: stirred, some is held up |
+| freezing_point | 30.7 | step 14, bath ice (g) | 28.86 | 28.55 | the same |
+| separate | 9.54 | step 7, flask water (g) | 40.66 | 40.56 | its fronts over their own section |
+| heating_curve | 6.2 | step 12, the cubes (C) | 13.94 | 13.32 | its crushed ice rising as a set |
+| freezing_ideal | 2.3 | step 8, bath water (g) | 57.82 | 57.85 | the settling liquid's own density |
+| precipitate | 1.85 | step 6, beaker water (g) | 70.75 | 70.74 | its fronts over their own section |
+| settle_or_spin | 1.79 | step 9, tube B's copper hydroxide (g) | 0.177 | 0.195 | the same: more of it under the tip's slab |
+
+Measured and dropped: pieces over 2 mm taken as lumps whatever their count. It held freezing_point's bath to 2.85
+resolutions, but alum's and heating_curve's ice is the kernel's fine crystals (208 million in heating_curve's
+beaker once it has melted and frozen again), which it leaves as they are.
+
+A stirred slurry of more solid than its liquid can carry, crushed ice in its meltwater, held all its ice up: what
+a cloud past its network's share costs to lift is nought (its hindered speed is). No stirring now holds up more than
+its liquid carries under that share (`settle_set`'s `most`): freezing_point's move 541 resolutions before it.
+
 ## Open
 
 - A sol's atmosphere (the Brownian counter-flux of fine grains); year 3 `atmosphere`.
