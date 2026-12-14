@@ -92,4 +92,4 @@ bell_jar is in `bench/verify/parts.json`, and no time in `data/times.json` moved
 | P2 | The pinned note holds nothing where the least cannot meet it | done |
 | P3 | The test; converge; the goldens | done |
 | P4 | Records: bell_jar's golden record (within); its pace and times unmoved | done |
-| P5 | The user's look and sign-off | waiting |
+| P5 | The user's look and sign-off (2026-12-14) | done |
