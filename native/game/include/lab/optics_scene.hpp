@@ -321,13 +321,15 @@ struct OpticsScene {
 	// is drawn as the scene before drew it
 	std::vector<char> heaped;
 	// (Stage 454) each vessel's contents as last composed, by its id and its place among the vessels of that id: a
-	// signature of what lies in it as it is (not as drawn), and the scenes composed since it last changed. What lies in a
-	// vessel is drawn to a quarter of a pixel while it moves, and to a sixty-fourth once it has stood (CONTENT_STILL).
+	// signature of what lies in it as drawn at a sixty-fourth, the scenes composed since it last changed, and whether that
+	// change came within CONTENT_STILL scenes of the one before. What lies in a vessel is drawn to a quarter of a pixel
+	// while it moves (changed twice within CONTENT_STILL scenes, not yet stood CONTENT_STILL), else to a sixty-fourth.
 	struct ContentStill {
 		float id = 0.0f;
 		int nth = 0;
 		uint64_t signature = 0;
 		int still = 0;
+		int quick = 0;
 	};
 	std::vector<ContentStill> content_still;
 	// (Stage 137) each body's colour as it was last tagged, by its id: the tag, and the rows of light (every fourth) it was

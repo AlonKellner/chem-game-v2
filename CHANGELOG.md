@@ -1,5 +1,15 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-14, Stage 454; what lies in a vessel drawn to a quarter of a pixel while it moves)
+
+- `docs/TDD_454_QUARTER_LEVEL.md` (GAME_SPEC §12.3; the 8 ms frame; the user's choice after TDD 449 §3). A vessel's
+  contents (level, vortex, sediment, pile, surface, foot) drawn anew at a 64th twice within 60 scenes are drawn to a
+  quarter of a pixel until they have stood 60 scenes, then to a 64th as before: a siphon's falling levels are drawn
+  anew in 116 of 599 waiting frames, not 299. A liquid warming or losing vapour, crossing a 64th now and then, is as
+  it was. A pool's foot slid to the glass stays at a 64th (drawn short of the glass, mercury's pool was not drawn:
+  Open). O9 reads a ray's landing slope a thousandth of a pixel each way too where half a pixel each way left it past
+  the loose allowance (a ray grazing a liquid's surface).
+
 ## 0.451.2 (2026-12-13, Stage 444; what is dissolved in a field)
 
 - `docs/TDD_444_SOLUTION_GRADIENT.md` (GAME_SPEC §6 "What is dissolved in a field"; T-SEP-8, R-SEP-2, R-SEP-7). A true

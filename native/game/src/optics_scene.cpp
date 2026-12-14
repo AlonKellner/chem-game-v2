@@ -1283,10 +1283,16 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 				// Drawn to a grain (Stage 33): what lies in a vessel moves by less at every step of the lab (a vortex nearing
 				// its size, a liquid losing vapour, a siphon's level falling), and a pixel's rays are followed again whenever
 				// what it looks through has moved. (Stage 454) A quarter of a pixel while it moves, a sixty-fourth once it has
-				// stood CONTENT_STILL scenes: its signature as it is, found again by its id and its place among its id's.
+				// stood CONTENT_STILL scenes. It moves where it is drawn anew at a sixty-fourth twice within CONTENT_STILL scenes
+				// (a siphon's falling level, a vortex growing), not where it crosses a sixty-fourth now and then (a liquid warming
+				// or losing vapour, mercury's 1e-10 mL a step: every step moved its exact signature); found from scene to scene by
+				// its id and its place among its id's.
+				const double stood_grain = 2.0 * made->widest() / body.w / CONTENT_STOOD;
 				{
-					const double now[] = { lie[3], v.condensed_ml, l.liquid_level, l.solid_level, l.vortex.height, l.vortex.across, l.vortex.deep, l.vortex.x, l.vortex.y, l.pile.height, l.pile.across, l.pile.deep,
-						l.pile.x, l.pile.y, l.foot_x, l.foot_y, l.foot_across, l.foot_deep, l.edge_lo.height, l.edge_lo.width, l.edge_hi.height, l.edge_hi.width };
+					const auto stood = [&](double cm) { return std::round(cm / stood_grain); };
+					const double now[] = { lie[3], stood(l.liquid_level), stood(l.solid_level), stood(l.vortex.height), stood(l.vortex.across), stood(l.vortex.deep), stood(l.vortex.x), stood(l.vortex.y),
+						stood(l.pile.height), stood(l.pile.across), stood(l.pile.deep), stood(l.pile.x), stood(l.pile.y), stood(l.foot_x), stood(l.foot_y), stood(l.foot_across), stood(l.foot_deep),
+						stood(l.edge_lo.height), stood(l.edge_lo.width), stood(l.edge_hi.height), stood(l.edge_hi.width) };
 					OpticsScene::ContentStill mine;
 					mine.id = body.named != nullptr ? tag(fnv(body.named, std::strlen(body.named))) : tag(fnv(v.id.data(), v.id.size()));
 					mine.signature = fnv(now, sizeof now);
@@ -1296,12 +1302,14 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 					mine.still = CONTENT_STILL; // (one not seen before stands)
 					for (const OpticsScene::ContentStill &was : scene.content_still) {
 						if (was.id == mine.id && was.nth == mine.nth) {
-							mine.still = was.signature == mine.signature ? std::min(was.still + 1, CONTENT_STILL) : 0;
+							const bool same = was.signature == mine.signature;
+							mine.still = same ? std::min(was.still + 1, CONTENT_STILL) : 0;
+							mine.quick = same ? was.quick : was.still < CONTENT_STILL ? 1 : 0;
 							break;
 						}
 					}
 					content_still.push_back(mine);
-					content_parts = mine.still >= CONTENT_STILL ? CONTENT_STOOD : CONTENT_MOVING;
+					content_parts = mine.still < CONTENT_STILL && mine.quick != 0 ? CONTENT_MOVING : CONTENT_STOOD;
 				}
 				const double grain = 2.0 * made->widest() / body.w / content_parts;
 				const auto drawn = [&](double cm) { return std::round(cm / grain) * grain; };
@@ -1498,8 +1506,9 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 					surface[10] = drawn(l.foot_x);
 					surface[11] = drawn(l.foot_y);
 					// (Stage 215: a foot slid to the glass is drawn within it, its grain down, not past it; and its edge no
-					// wider than it, so a narrow vessel's cap ends at its axis)
-					const auto within = [&](double cm) { return l.sliding ? std::floor(cm / grain) * grain : drawn(cm); };
+					// wider than it, so a narrow vessel's cap ends at its axis; Stage 454: to a sixty-fourth while it moves too, as a
+					// pool slid to the glass drawn an eighth of a pixel short of it was not drawn at all: TDD 454 §Open)
+					const auto within = [&](double cm) { return l.sliding ? std::floor(cm / stood_grain) * stood_grain : drawn(cm); };
 					surface[4] = std::max(within(l.foot_across), grain);
 					surface[5] = std::max(within(l.foot_deep), grain);
 					surface[6] = drawn(l.edge_lo.height);
