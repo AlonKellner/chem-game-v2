@@ -318,6 +318,11 @@ Record<Item> make_item_record() {
 	f.push_back(num<Item>("cloud_m3", ITEM(cloud_m3)).when([](const Item &x) { return x.cloud_m3 > 0.0; }).since(316));
 	f.push_back(num<Item>("bed_share", ITEM(bed_share)).when([](const Item &x) { return x.bed_share > 0.0; }).since(316));
 	f.push_back(num<Item>("floc_m", ITEM(floc_m)).when([](const Item &x) { return x.floc_m > 0.0; }).since(316));
+	// (Stage 485) its rising solids' zones, alike (from its liquid's surface down: its cream, its cloud's foot)
+	f.push_back(num<Item>("rise_lying_m3", IN(rise.lying_m3)).when([](const Item &x) { return x.rise.lying_m3 >= 0.0; }).since(485));
+	f.push_back(num<Item>("rise_cloud_m3", IN(rise.cloud_m3)).when([](const Item &x) { return x.rise.cloud_m3 > 0.0; }).since(485));
+	f.push_back(num<Item>("rise_bed_share", IN(rise.bed_share)).when([](const Item &x) { return x.rise.bed_share > 0.0; }).since(485));
+	f.push_back(num<Item>("rise_floc_m", IN(rise.floc_m)).when([](const Item &x) { return x.rise.floc_m > 0.0; }).since(485));
 	f.push_back(num<Item>("jet_j", ITEM(jet_j)).when([](const Item &x) { return x.jet_j > 0.0; }).since(316));
 
 	// each instrument's own settings: a balance (Stage 50), an electrode (Stage 110), a resistor (Stage 140), a

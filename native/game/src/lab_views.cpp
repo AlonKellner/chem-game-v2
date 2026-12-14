@@ -10,6 +10,7 @@
 #include "lab/shimmer.hpp"
 #include "chem/math.hpp"
 
+#include <algorithm>
 #include <atomic>
 
 namespace lab {
@@ -464,6 +465,18 @@ auto Lab::Impl::item_view(const Item &item, bool shaped, bool bubbling, bool lit
 			const double grain = 3.14159265358979323846 / 6.0 * item.grain_m * item.grain_m * item.grain_m;
 			v.flocs_per_ml = item.fine_share * cloud * 1e-6 / (floc_k * grain);
 		}
+	}
+	if (!item.rise.none() || (item.lying_m3 < 0.0 && item.cell.index >= 0 && item.kind == Kind::Vessel)) {
+		// (Stage 485, GAME_SPEC §6 Floating and banding) its rising solids' zones, from its surface down: read from its
+		// floor up (as a bench sets them out, before its first step: all in its cream)
+		const Whole all = whole_of(item);
+		Set rising = set_of(item, true);
+		solids_are(rising, all);
+		const Zones z = zones_of(rising, all);
+		v.rise_by_height = held_by_height(z, ItemView::HELD_SAMPLES);
+		std::reverse(v.rise_by_height.begin(), v.rise_by_height.end());
+		v.cream_ml = z.bed * 1e6;
+		v.cream_share = z.bed_share;
 	}
 	if (item.cell.index >= 0 && item.kind == Kind::Vessel) { // (Stage 468)
 		v.field = world().meta(item.cell).field;

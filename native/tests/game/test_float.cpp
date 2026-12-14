@@ -107,3 +107,75 @@ TEST_CASE("float: a plastic's heat capacity is the ATHAS data bank's (Stage 485)
 	CHECK(cp("pet") == doctest::Approx(223.8).epsilon(1e-6));
 	CHECK(cp("nylon_66") == doctest::Approx(329.2).epsilon(1e-6));
 }
+
+namespace {
+
+// a 250 mL beaker of 200 g of water at 20 C (`at` its column on a 28 x 15 bench) with `contents` more
+std::string beaker_bench(const std::string &more) {
+	return R"({"format": "chem-bench/2", "grid": [28, 15], "room": {"celsius": 20, "air_mol": 1000}, "items": [
+		{"id": "beaker", "kind": "vessel", "glassware": "beaker", "volume_ml": 250, "wall": "glass", "wall_g": 80, "at": [10, 7], "contents": {"water": {"g": 200})" +
+		more + "}}]}";
+}
+void wait(lab::Lab &l, double seconds) {
+	ok(l, json{ { "do", "wait" }, { "seconds", seconds } });
+}
+// the foot of what it holds up of its rising solids, a share of its condensed height from its floor: its lowest sample
+// holding a twentieth of their mean (none held up: 1)
+double cloud_foot(const lab::ItemView &v) {
+	for (size_t k = 0; k < v.rise_by_height.size(); ++k) {
+		if (v.rise_by_height[k] > 0.05f) {
+			return static_cast<double>(k) / static_cast<double>(v.rise_by_height.size());
+		}
+	}
+	return v.rise_by_height.empty() && v.suspended > 0.0 ? 0.0 : 1.0;
+}
+
+} // namespace
+
+TEST_CASE("float: a fine plastic powder stirred into water rises once the stirrer stops, its cloud's foot at its grains' hindered rise, into a cream under the surface; none rises in a liquid it sinks in (Stage 485)") {
+	// 2 g of polyethylene powder, grains some 100 um (4 million of them), in 200 g of water: lighter than the water by
+	// some 48 kg/m^3, they rise at Stokes's 0.26 mm/s alone
+	auto l = open(beaker_bench(R"(, "polyethylene": {"g": 2, "particles": 4000000})"));
+	const lab::ItemView set = item(*l, "beaker");
+	MESSAGE("set out: held up " << set.suspended << ", its cream " << set.cream_ml << " mL");
+	CHECK(set.suspended == 0.0); // (as a bench sets them out: all in its cream)
+	CHECK(set.cream_ml > 2.0);
+	ok(*l, json{ { "do", "stir" }, { "vessel", "beaker" }, { "on", true } });
+	wait(*l, 30);
+	const lab::ItemView stirred = item(*l, "beaker");
+	MESSAGE("stirred: held up " << stirred.suspended);
+	CHECK(stirred.suspended > 0.9);
+	ok(*l, json{ { "do", "stir" }, { "vessel", "beaker" }, { "on", false } });
+	wait(*l, 20); // (its swirl dies down)
+	const double bulk_ml = item(*l, "beaker").condensed_ml;
+	double foot_was = cloud_foot(item(*l, "beaker"));
+	const double t0 = 20.0;
+	double foot_50 = 0.0, foot_140 = 0.0;
+	for (int k = 1; k <= 40; ++k) {
+		wait(*l, 15);
+		const lab::ItemView v = item(*l, "beaker");
+		const double foot = cloud_foot(v);
+		if (k <= 4 || k % 8 == 0) {
+			MESSAGE((t0 + 15 * k) << " s: held up " << v.suspended << ", its cloud's foot at " << foot << " of its depth, its cream " << v.cream_ml << " mL");
+		}
+		CHECK(foot >= foot_was - 1e-9); // (it rises, never sinks)
+		foot_was = foot;
+		foot_50 = k == 2 ? foot : foot_50;
+		foot_140 = k == 8 ? foot : foot_140;
+	}
+	// its foot rose through the beaker's body (ISO 3819's 250 mL: 70 mm across, 1.1 mm walls, 36.1 cm2 inside) at the
+	// grains' speed, hindered at their share (1 % of the liquid: (1 - 0.01)^4.65 of Ferguson and Church's 0.253 mm/s):
+	// 0.241 mm/s
+	const double speed = (foot_140 - foot_50) * bulk_ml / 36.1 * 10.0 / 90.0;
+	MESSAGE("from 50 s to 140 s its foot rose at " << speed << " mm/s");
+	CHECK(speed == doctest::Approx(0.241).epsilon(0.1));
+	const lab::ItemView end = item(*l, "beaker");
+	CHECK(end.suspended < 0.01);
+	CHECK(end.cream_ml > 2.0);
+	// polystyrene's powder sinks in water: none of it rises
+	auto s = open(beaker_bench(R"(, "polystyrene": {"g": 2, "particles": 4000000})"));
+	ok(*s, json{ { "do", "stir" }, { "vessel", "beaker" }, { "on", true } });
+	wait(*s, 30);
+	CHECK(item(*s, "beaker").rise_by_height.empty());
+	CHECK(item(*s, "beaker").cream_ml == 0.0);
+}

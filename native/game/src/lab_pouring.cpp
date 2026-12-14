@@ -209,7 +209,44 @@ auto Lab::Impl::whole_of(const Item &x) const -> Whole {
 	return out;
 }
 
-auto Lab::Impl::suspension(const Item &x, double gives_w, double cloud, const Whole &all) const -> flocs::Suspension {
+auto Lab::Impl::set_of(const Item &x, bool rising) const -> Set {
+	// (Stage 485) the sinking solids' zones are the item's own fields, as Stage 316 kept them; the rising ones' its `rise`
+	Set s;
+	s.rising = rising;
+	if (rising) {
+		s.lying_m3 = x.rise.lying_m3;
+		s.cloud_m3 = x.rise.cloud_m3;
+		s.bed_share = x.rise.bed_share;
+		s.floc_m = x.rise.floc_m;
+	} else {
+		s.lying_m3 = x.lying_m3;
+		s.cloud_m3 = x.cloud_m3;
+		s.bed_share = x.bed_share;
+		s.floc_m = x.floc_m;
+		s.grain_m = x.grain_m;
+		s.grain_excess = x.grain_excess;
+		s.fine_share = x.fine_share;
+		s.coarse_fall = x.coarse_fall;
+	}
+	return s;
+}
+
+auto Lab::Impl::put_set(Item &x, const Set &s) const -> void {
+	if (s.rising) {
+		x.rise = Item::Rise{ s.lying_m3, s.cloud_m3, s.bed_share, s.floc_m };
+		return;
+	}
+	x.lying_m3 = s.lying_m3;
+	x.cloud_m3 = s.cloud_m3;
+	x.bed_share = s.bed_share;
+	x.floc_m = s.floc_m;
+	x.grain_m = s.grain_m;
+	x.grain_excess = s.grain_excess;
+	x.fine_share = s.fine_share;
+	x.coarse_fall = s.coarse_fall;
+}
+
+auto Lab::Impl::suspension(const Set &x, double gives_w, double cloud, const Whole &all) const -> flocs::Suspension {
 	flocs::Suspension sus;
 	if (!(all.liquid_m3 > 0.0) || !(x.grain_m > 0.0)) {
 		return sus;
@@ -226,9 +263,18 @@ auto Lab::Impl::suspension(const Item &x, double gives_w, double cloud, const Wh
 }
 
 auto Lab::Impl::solids_are(const Item &x, const Whole &all) const -> void {
+	Set s = set_of(x, false);
+	solids_are(s, all);
+	x.grain_m = s.grain_m;
+	x.grain_excess = s.grain_excess;
+	x.fine_share = s.fine_share;
+	x.coarse_fall = s.coarse_fall;
+}
+
+auto Lab::Impl::solids_are(Set &x, const Whole &all) const -> void {
 	// what its sinking solids are (Stage 316): its cohesive grains, which floc, by their volume's share that sticks; the
 	// rest, which fall as grains, at their speed (Ferguson and Church's). Read from its whole each step (not saved: what it
-	// holds is)
+	// holds is). (Stage 485) Its rising ones alike, by how much lighter they are than its liquid
 	x.grain_m = x.grain_excess = x.fine_share = x.coarse_fall = 0.0;
 	if (!(all.liquid_m3 > 0.0)) {
 		return;
@@ -243,9 +289,9 @@ auto Lab::Impl::solids_are(const Item &x, const Whole &all) const -> void {
 		if (state.amount[s] <= 0 || def.wall || def.phase != Phase::Solid || !(def.molar_volume > 0.0) || lump(state, s)) {
 			continue; // (a lump lies whole: no part of what settles)
 		}
-		const double heavier = static_cast<double>(table().molar_mass_ug(id)) * 1e-9 / def.molar_volume - density; // kg/m^3
+		const double heavier = buoyant(static_cast<double>(table().molar_mass_ug(id)) * 1e-9 / def.molar_volume, density, x.rising); // kg/m^3
 		if (!(heavier > 0.0)) {
-			continue; // (what floats is no part of what settles)
+			continue; // (what floats is no part of what sinks, and what sinks of what rises)
 		}
 		const double volume = static_cast<double>(state.amount[s]) * MOL_PER_QUANTUM * def.molar_volume; // m^3
 		const double grain = particle_diameter(table(), state, id); // m
@@ -262,8 +308,8 @@ auto Lab::Impl::solids_are(const Item &x, const Whole &all) const -> void {
 	x.coarse_fall = weight > 0.0 ? x.coarse_fall / weight : 0.0;
 }
 
-auto Lab::Impl::coarse_at(const Whole &all, double field) const -> double {
-	// (Stage 468) as solids_are's coarse fall, its grains falling in `field`
+auto Lab::Impl::coarse_at(const Whole &all, double field, bool rising) const -> double {
+	// (Stage 468) as solids_are's coarse fall, its grains falling in `field` (Stage 485: rising, its rising grains')
 	if (!(all.liquid_m3 > 0.0)) {
 		return 0.0;
 	}
@@ -276,7 +322,7 @@ auto Lab::Impl::coarse_at(const Whole &all, double field) const -> double {
 		if (state.amount[s] <= 0 || def.wall || def.phase != Phase::Solid || !(def.molar_volume > 0.0) || lump(state, s)) {
 			continue;
 		}
-		const double heavier = static_cast<double>(table().molar_mass_ug(id)) * 1e-9 / def.molar_volume - all.density;
+		const double heavier = buoyant(static_cast<double>(table().molar_mass_ug(id)) * 1e-9 / def.molar_volume, all.density, rising);
 		if (!(heavier > 0.0)) {
 			continue;
 		}
@@ -293,11 +339,7 @@ auto Lab::Impl::field_of(const Item &x) const -> Field {
 	return Field{ top.field, top.field_gradient };
 }
 
-auto Lab::Impl::law_of(const Item &x, const flocs::Suspension &sus) const -> flocs::Law {
-	return law_of(x, sus, x.coarse_fall);
-}
-
-auto Lab::Impl::law_of(const Item &x, const flocs::Suspension &sus, double coarse) const -> flocs::Law {
+auto Lab::Impl::law_of(const Set &x, const flocs::Suspension &sus, double coarse) const -> flocs::Law {
 	// how fast its solids settle at each share of a layer: its flocs' (lab/flocs.hpp at their size: hindered, or as their
 	// network drains), its coarse grains' at their own fall, hindered (to a thousandth in its logarithm: a law that
 	// changes by less keeps the column's revision)
@@ -316,7 +358,7 @@ auto Lab::Impl::law_of(const Item &x, const flocs::Suspension &sus, double coars
 	return law;
 }
 
-auto Lab::Impl::sinking_of(const Whole &all, double *weight_n) const -> double {
+auto Lab::Impl::sinking_of(const Whole &all, double *weight_n, bool rising) const -> double {
 	double m3 = 0.0, weight = 0.0;
 	const CellState &state = all.state;
 	for (size_t s = 0; s < state.amount.size(); ++s) {
@@ -325,7 +367,7 @@ auto Lab::Impl::sinking_of(const Whole &all, double *weight_n) const -> double {
 		if (state.amount[s] <= 0 || def.wall || def.phase != Phase::Solid || !(def.molar_volume > 0.0) || lump(state, s)) {
 			continue;
 		}
-		const double heavier = static_cast<double>(table().molar_mass_ug(id)) * 1e-9 / def.molar_volume - all.density; // kg/m^3
+		const double heavier = buoyant(static_cast<double>(table().molar_mass_ug(id)) * 1e-9 / def.molar_volume, all.density, rising); // kg/m^3
 		if (heavier > 0.0) {
 			const double volume = static_cast<double>(state.amount[s]) * MOL_PER_QUANTUM * def.molar_volume;
 			m3 += volume;
@@ -338,7 +380,7 @@ auto Lab::Impl::sinking_of(const Whole &all, double *weight_n) const -> double {
 	return m3;
 }
 
-auto Lab::Impl::gel_share(const Item &x) const -> double {
+auto Lab::Impl::gel_share(const Set &x) const -> double {
 	// (Kynch's bed: where its flocs fill the liquid, (d / d0)^(D - 3), at most half a heap's packing; a heap's packing
 	// where its grains do not floc)
 	const flocs::Constants &k = flocs::constants();
@@ -348,9 +390,9 @@ auto Lab::Impl::gel_share(const Item &x) const -> double {
 	return std::min(x.floc_m > x.grain_m ? chem::portable::pow(x.floc_m / x.grain_m, k.fractal - 3.0) : 1.0, 0.5 * k.packing);
 }
 
-auto Lab::Impl::zones_of(const Item &x, const Whole &all) const -> Zones {
+auto Lab::Impl::zones_of(const Set &x, const Whole &all) const -> Zones {
 	Zones z;
-	z.solids = sinking_of(all);
+	z.solids = sinking_of(all, nullptr, x.rising);
 	z.bed_share = x.bed_share > 0.0 ? x.bed_share : gel_share(x);
 	if (!(all.liquid_m3 > 0.0) || !(z.solids > 0.0)) {
 		return z;
@@ -386,36 +428,56 @@ auto Lab::Impl::held_by_height(const Zones &z, int samples) -> std::vector<float
 }
 
 auto Lab::Impl::settle(Item &x, double gives, double keeps) -> void {
+	// (Stage 316, GAME_SPEC §6 A settling suspension) its sinking solids' zones; (Stage 485, Floating and banding) its
+	// rising ones' alike, mirrored. What is held up of both, of all its solids, is `suspended`
+	const Whole all = whole_of(x);
+	const double every = solid_m3(all.state);
+	Set sinking = set_of(x, false);
+	const double held = settle_set(x, sinking, all, gives, keeps);
+	put_set(x, sinking);
+	double rising_held = 0.0;
+	if (sinking_of(all, nullptr, true) > 0.0) {
+		Set rising = set_of(x, true);
+		rising_held = settle_set(x, rising, all, gives, keeps);
+		put_set(x, rising);
+	} else {
+		x.rise = Item::Rise{}; // (none rises: as a bench sets them out, all of what comes to rise lies in its cream)
+	}
+	x.suspended = every > 0.0 && held + rising_held > 0.0 ? std::clamp((held + rising_held) / every, 0.0, 1.0) : 0.0;
+}
+
+auto Lab::Impl::settle_set(Item &x, Set &s, const Whole &all, double gives, double keeps) -> double {
 	// (Stage 316, GAME_SPEC §6 A settling suspension) Kynch's zones over the step: the cloud's top sinks at its flocs'
 	// speed at its share, v(phi); the bed's top rises by the shock between the cloud and the bed, the bed taking
 	// phi v phi_b / (phi_b - phi) a unit of area a second; where the two meet, or the cloud fills its flocs' network, all
 	// lies. Its bed packs as its network drains. Stirred (K3): the cloud's top at the level, and what the stirrer's work
 	// holds up lifted from the bed as fast as the liquid turns, or settling back. M7 off, or an open outlet under it: what
-	// is not held up lies at once
-	const Whole all = whole_of(x);
-	solids_are(x, all);
+	// is not held up lies at once. (Stage 485) A rising set's heights are from its liquid's surface down, its bed its cream
+	solids_are(s, all);
 	double weight = 0.0;
-	const double every = solid_m3(all.state);
-	const Zones z = zones_of(x, all);
-	sinking_of(all, &weight);
+	const Zones z = zones_of(s, all);
+	sinking_of(all, &weight, s.rising);
+	double left_held = 0.0;
 	const auto rest = [&](double lying, double top, double bed_share) {
 		const double held = z.solids - lying;
-		x.lying_m3 = lying;
-		x.cloud_m3 = held > 0.0 ? top : 0.0;
-		x.bed_share = lying > 0.0 ? bed_share : 0.0;
-		x.suspended = every > 0.0 && held > 0.0 ? std::clamp(held / every, 0.0, 1.0) : 0.0;
+		s.lying_m3 = lying;
+		s.cloud_m3 = held > 0.0 ? top : 0.0;
+		s.bed_share = lying > 0.0 ? bed_share : 0.0;
+		left_held = held > 0.0 ? held : 0.0;
 	};
 	if (!(z.solids > 0.0)) {
-		x.floc_m = 0.0; // (no sinking solid in its liquid)
+		s.floc_m = 0.0; // (no sinking solid in its liquid)
 		rest(0.0, 0.0, 0.0);
-		return;
+		return left_held;
 	}
 	const double dt = sim->step_seconds();
 	// (the cloud's held-up solids a m^3 of its liquid: what its flocs grow at)
 	const auto cloud_of = [](double share) { return share < 1.0 ? share / (1.0 - share) : 1e300; };
-	flocs::Suspension sus = suspension(x, gives, cloud_of(z.share), all);
+	flocs::Suspension sus = suspension(s, gives, cloud_of(z.share), all);
 	// (Stage 468, GAME_SPEC §11 In a field) a tube spinning: each front at the field where it stands, its depth under its
-	// liquid's surface; its law at its surface's field and at its foot's, a front's speed between them on a log-log line
+	// liquid's surface; its law at its surface's field and at its foot's, a front's speed between them on a log-log line.
+	// (Stage 485) A rising set's fronts stand at `m3` from its surface: their depth the height that bulk takes over its
+	// level
 	const Field field = field_of(x);
 	const bool fielded = !field.standard();
 	const glass::Vessel *shape = fielded ? glass::find(x.glassware, x.nominal_ml) : nullptr;
@@ -424,26 +486,27 @@ auto Lab::Impl::settle(Item &x, double gives, double keeps) -> void {
 		return shape != nullptr ? shape->level(m3 * 1e6) * 1e-2 : (column_area > 0.0 ? m3 / column_area : 0.0);
 	};
 	const double surface_m = fielded ? height_m(z.bulk) : 0.0;
-	const auto field_at = [&](double m3) { return field.surface + field.gradient * std::max(surface_m - height_m(m3), 0.0); };
+	const auto depth_m = [&](double m3) { return s.rising ? surface_m - height_m(std::max(z.bulk - m3, 0.0)) : surface_m - height_m(m3); };
+	const auto field_at = [&](double m3) { return field.surface + field.gradient * std::max(depth_m(m3), 0.0); };
 	if (fielded) {
-		sus.field = field_at(x.lying_m3 > 0.0 && z.bed_share > 0.0 ? std::min(x.lying_m3, z.solids) / z.bed_share : 0.0); // (its bed's top's)
+		sus.field = field_at(s.lying_m3 > 0.0 && z.bed_share > 0.0 ? std::min(s.lying_m3, z.solids) / z.bed_share : 0.0); // (its bed's top's)
 	}
-	if (x.grain_m > 0.0 && z.held > 0.0) {
-		x.floc_m = flocs::grown_m(x.floc_m, dt, sus);
-	} else if (!(x.grain_m > 0.0)) {
-		x.floc_m = 0.0;
+	if (s.grain_m > 0.0 && z.held > 0.0) {
+		s.floc_m = flocs::grown_m(s.floc_m, dt, sus);
+	} else if (!(s.grain_m > 0.0)) {
+		s.floc_m = 0.0;
 	}
-	const flocs::Law law = fielded ? flocs::Law{} : law_of(x, sus);
+	const flocs::Law law = fielded ? flocs::Law{} : law_of(s, sus);
 	flocs::Law at_surface{}, at_foot{};
 	const double surface_field = field.surface, foot_field = fielded ? field.surface + field.gradient * surface_m : field.surface;
 	if (fielded) {
-		flocs::Suspension s = sus;
-		s.field = surface_field;
-		at_surface = law_of(x, s, coarse_at(all, surface_field));
-		s.field = foot_field;
-		at_foot = law_of(x, s, coarse_at(all, foot_field));
+		flocs::Suspension f = sus;
+		f.field = surface_field;
+		at_surface = law_of(s, f, coarse_at(all, surface_field, s.rising));
+		f.field = foot_field;
+		at_foot = law_of(s, f, coarse_at(all, foot_field, s.rising));
 	}
-	// a front's speed at its share, standing at `m3` of the bulk from the floor
+	// a front's speed at its share, standing at `m3` of the bulk from its start
 	const auto speed_at = [&](double share, double m3) {
 		if (!fielded) {
 			return flocs::settling_speed(law, share);
@@ -455,8 +518,17 @@ auto Lab::Impl::settle(Item &x, double gives, double keeps) -> void {
 		const double t = chem::portable::log(field_at(m3) / surface_field) / chem::portable::log(foot_field / surface_field);
 		return near * chem::portable::exp(t * chem::portable::log(deep / near));
 	};
-	const double gel = gel_share(x);
+	const double gel = gel_share(s);
 	const double area = world().meta(x.cell).column_area > 0.0 ? world().meta(x.cell).column_area : chem::portable::pow(z.bulk, 2.0 / 3.0);
+	// (Stage 485) the cross-section where a front stands, `m3` of the bulk from its start (its floor; a rising set's
+	// surface), by its column's shape (a beaker's rounded foot is narrower than its body; a conical tube narrows to its
+	// tip): a front moves up or down by what crosses it over that area
+	const chem::CellMeta &column = world().meta(x.cell);
+	const auto area_at = [&](double m3) {
+		const double from_floor = s.rising ? std::max(z.bulk - m3, 0.0) : std::max(m3, 0.0);
+		const double a = column.column_area > 0.0 ? chem::column_area(column, chem::column_height(column, from_floor)) : 0.0;
+		return a > 0.0 ? a : area;
+	};
 	// what the turning holds up (K3; a stream landing in it too): what lifting them takes, their weight in the liquid times
 	// the speed they fall at their share, against the share of its work that raises them (MIXING_EFFICIENCY)
 	double most = 0.0;
@@ -485,7 +557,7 @@ auto Lab::Impl::settle(Item &x, double gives, double keeps) -> void {
 		held = std::min(most, z.solids); // (what is not held up lies at once)
 		lying = z.solids - held;
 		rest(lying, z.bulk, bed_share);
-		return;
+		return left_held;
 	}
 	const double floor = mixed ? std::min(most, held) : 0.0;
 	if (mixed && most > held && x.swirl > 0.0) {
@@ -496,7 +568,7 @@ auto Lab::Impl::settle(Item &x, double gives, double keeps) -> void {
 	} else if (held > floor) {
 		// settling, in steps of a twentieth of the cloud at most
 		const double phi = z.share, v = fielded ? flocs::settling_speed(at_foot, phi) : flocs::settling_speed(law, phi);
-		const double moves = phi < gel ? area * v * (1.0 + phi / (gel - phi)) * dt : 0.0;
+		const double moves = phi < gel ? area_at(top) * v * (1.0 + phi / (gel - phi)) * dt : 0.0;
 		const int steps = std::clamp(static_cast<int>(std::ceil(moves / std::max(0.05 * (top - z.bed), 1e-12 * z.bulk))), 1, 32);
 		const double h = dt / steps;
 		for (int i = 0; i < steps && held > floor; ++i) {
@@ -511,13 +583,13 @@ auto Lab::Impl::settle(Item &x, double gives, double keeps) -> void {
 				break;
 			}
 			const double speed = speed_at(share, top), rising = fielded ? speed_at(share, bed) : speed;
-			const double joins = std::min(area * gel * rising * share / (gel - share) * h, held - floor);
+			const double joins = std::min(area_at(bed) * gel * rising * share / (gel - share) * h, held - floor);
 			const double bulk = bed + joins / gel;
 			lying += joins;
 			held -= joins;
 			bed_share = lying / bulk;
 			if (!mixed) {
-				top -= area * speed * h;
+				top -= area_at(top) * speed * h;
 				if (top <= bulk) { // (the cloud's top has met the bed's)
 					lying += held;
 					bed_share = lying / (bulk + held / gel);
@@ -527,32 +599,54 @@ auto Lab::Impl::settle(Item &x, double gives, double keeps) -> void {
 		}
 	}
 	// its bed packs as its network drains (its flocs' own; a heap's at its packing)
-	if (lying > 0.0 && x.grain_m > 0.0 && x.fine_share > 0.5) {
+	if (lying > 0.0 && s.grain_m > 0.0 && s.fine_share > 0.5) {
 		if (fielded) {
 			sus.field = field_at(lying / bed_share);
 		}
-		bed_share = flocs::packed_share(bed_share, dt, lying / area, sus);
+		bed_share = flocs::packed_share(bed_share, dt, lying / area_at(0.5 * lying / bed_share), sus);
 	}
 	// (under a millionth of them: the last of a haze, nothing to see)
 	if (held < 1e-6 * z.solids) {
 		lying = z.solids;
 	}
 	rest(lying, top, bed_share);
+	return left_held;
 }
 
 auto Lab::Impl::carried(const Item &x, double slice_m3) const -> double {
-	// the slice a pour takes from the top: of the clear liquid over the cloud, none; of the cloud, its share
-	if (!(x.cloud_m3 > 0.0)) {
+	// the slice a pour takes from the top: of the clear liquid over the cloud, none; of the cloud, its share. (Stage 485)
+	// Of a rising set's, its cream first, then its cloud: what they hold a m^3 of the slice's liquid
+	const bool rises = !x.rise.none();
+	if (!(x.cloud_m3 > 0.0) && !rises) {
 		return 0.0;
 	}
 	const Whole all = whole_of(x);
-	const Zones z = zones_of(x, all);
 	const double every = solid_m3(all.state);
-	if (!(z.held > 0.0) || !(every > 0.0) || !(all.liquid_m3 > 0.0) || !(z.share < 1.0)) {
+	if (!(every > 0.0) || !(all.liquid_m3 > 0.0)) {
 		return 0.0;
 	}
-	const double in = slice_m3 > 0.0 ? std::clamp((z.top - (z.bulk - slice_m3)) / slice_m3, 0.0, 1.0) : (z.top >= z.bulk ? 1.0 : 0.0);
-	return std::min(in * z.share / (1.0 - z.share) * all.liquid_m3 / every, 1.0);
+	double sinking = 0.0; // (its sinking solids a m^3 of the slice's liquid)
+	if (x.cloud_m3 > 0.0) {
+		const Zones z = zones_of(x, all);
+		if (z.held > 0.0 && z.share < 1.0) {
+			const double in = slice_m3 > 0.0 ? std::clamp((z.top - (z.bulk - slice_m3)) / slice_m3, 0.0, 1.0) : (z.top >= z.bulk ? 1.0 : 0.0);
+			sinking = in * z.share / (1.0 - z.share);
+		}
+	}
+	if (!rises) {
+		return std::min(sinking * all.liquid_m3 / every, 1.0);
+	}
+	Set up = set_of(x, true);
+	solids_are(up, all);
+	const Zones r = zones_of(up, all);
+	double rising = 0.0;
+	if (r.solids > 0.0) {
+		const double depth = slice_m3 > 0.0 ? std::min(slice_m3, r.bulk) : 1e-9 * r.bulk; // (from its surface down)
+		const auto over = [&](double from, double to) { return std::max(std::min(to, depth) - std::max(from, 0.0), 0.0); };
+		const double solids = over(0.0, r.bed) * r.bed_share + over(r.bed, r.top) * r.share;
+		rising = depth > solids ? solids / (depth - solids) : 1e300;
+	}
+	return std::min((sinking + rising) * all.liquid_m3 / every, 1.0);
 }
 
 // (Stage 316) what each stream that landed in a vessel's liquid in the step brought it: half its mass times the speed it
@@ -637,6 +731,9 @@ auto Lab::Impl::set_stirring() -> void {
 			x.lying_m3 = liquid ? 0.0 : -1.0;
 			x.cloud_m3 = x.bed_share = x.suspended = 0.0;
 			x.floc_m = liquid ? 0.0 : x.floc_m; // (dried, its grains are as they were)
+		}
+		if (!(solid && liquid) && !x.rise.none()) {
+			x.rise = Item::Rise{}; // (Stage 485: nothing rises in it)
 		}
 	}
 }

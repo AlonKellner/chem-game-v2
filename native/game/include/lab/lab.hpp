@@ -185,6 +185,11 @@ struct ItemView {
 	// through
 	static constexpr int HELD_SAMPLES = 64;
 	std::vector<float> held_by_height;
+	// (Stage 485, GAME_SPEC §6 Floating and banding) its rising solids alike: held up by height (HELD_SAMPLES, from its
+	// floor up, over theirs mixed through; none: mixed through or none held up), and what lies of them in its cream
+	// under its surface as it stands, mL (0: none), and the share of that bulk they fill
+	std::vector<float> rise_by_height;
+	double cream_ml = 0.0, cream_share = 0.5;
 	// (Stage 468, GAME_SPEC §6 Its field) its column's field: at its liquid's surface, m/s^2, and its rise a metre deeper,
 	// 1/s^2 (a centrifuge's on a tube it holds; else g and none)
 	double field = chem::STANDARD_GRAVITY, field_gradient = 0.0;

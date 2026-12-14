@@ -404,6 +404,14 @@ struct Item : Air {
 	// is read from it each step (not saved): their cohesive grains' mean diameter (m) and excess density (kg/m^3), those
 	// grains' share of their volume, and the rest's fall (m/s over all their volume)
 	double floc_m = 0.0;
+	// (Stage 485, GAME_SPEC §6 Floating and banding) its rising solids' zones (those lighter than its liquid, of many
+	// grains), as its sinking ones' above with heights from its liquid's surface down: what lies in its cream under the
+	// surface (below 0: all of them, as a bench sets them out), its cloud's foot, its cream's share of its bulk, its flocs'
+	// width
+	struct Rise {
+		double lying_m3 = -1.0, cloud_m3 = 0.0, bed_share = 0.0, floc_m = 0.0;
+		bool none() const { return lying_m3 < 0.0 && cloud_m3 == 0.0 && bed_share == 0.0 && floc_m == 0.0; }
+	} rise;
 	// what the streams that landed in it left turning in its liquid, J, given up over SWIRL_SECONDS: the shear its flocs
 	// grow in as a base poured in mixes
 	double jet_j = 0.0;
@@ -1680,13 +1688,28 @@ struct Lab::Impl {
 		double liquid_m3 = 0.0, density = 0.0, kelvin = 0.0;
 	};
 	Whole whole_of(const Item &x) const;
-	flocs::Suspension suspension(const Item &x, double gives_w, double cloud, const Whole &all) const;
+	// (Stage 485, GAME_SPEC §6 Floating and banding) one direction's zones and what its solids are: its sinking solids'
+	// (Item's own fields, its grains Item::grain_m and the rest) or its rising ones' (Item::rise), as a pass reads them
+	struct Set {
+		bool rising = false;
+		double lying_m3 = -1.0, cloud_m3 = 0.0, bed_share = 0.0, floc_m = 0.0;
+		double grain_m = 0.0, grain_excess = 0.0, fine_share = 0.0, coarse_fall = 0.0;
+	};
+	Set set_of(const Item &x, bool rising) const;
+	void put_set(Item &x, const Set &s) const;
+	flocs::Suspension suspension(const Set &s, double gives_w, double cloud, const Whole &all) const;
+	flocs::Suspension suspension(const Item &x, double gives_w, double cloud, const Whole &all) const { return suspension(set_of(x, false), gives_w, cloud, all); }
+	// what a set's solids are (its grains' size and buoyancy, their share that flocs, the rest's fall), from its whole
+	void solids_are(Set &s, const Whole &all) const;
 	// what its sinking solids are (Item::grain_m and the rest), from its whole
 	void solids_are(const Item &x, const Whole &all) const;
 	void solids_are(const Item &x) const { solids_are(x, whole_of(x)); }
-	// its solids that sink in its liquid, those of many grains (each a lump's lies whole: chem::lump), m^3, and their
-	// weight in it, N (dry: every solid's, and its weight)
-	double sinking_of(const Whole &all, double *weight_n = nullptr) const;
+	// its solids that sink in its liquid (rising: that rise in it), those of many grains (each a lump's lies whole:
+	// chem::lump), m^3, and their weight in it, N, its buoyancy for those that rise (dry: every solid's, and its weight)
+	double sinking_of(const Whole &all, double *weight_n = nullptr, bool rising = false) const;
+	// (Stage 485) how much heavier (rising: lighter) a solid's own density is than its liquid's, kg/m^3 (0 or less: none
+	// of this set)
+	static double buoyant(double solid_kg_m3, double liquid_kg_m3, bool rising) { return rising ? liquid_kg_m3 - solid_kg_m3 : solid_kg_m3 - liquid_kg_m3; }
 	// (Stage 316, GAME_SPEC §6 A settling suspension) its zones as they stand (Item::lying_m3 and the rest read against
 	// what it holds now): its sinking solids (m^3) and what of them is held up, its liquid's and their bulk (m^3), its
 	// bed's top and its cloud's (m^3 of that bulk under them, from its floor), its cloud's share (m^3 of solids a m^3 of
@@ -1694,7 +1717,8 @@ struct Lab::Impl {
 	struct Zones {
 		double solids = 0.0, held = 0.0, bulk = 0.0, bed = 0.0, top = 0.0, share = 0.0, bed_share = 0.0;
 	};
-	Zones zones_of(const Item &x, const Whole &all) const;
+	Zones zones_of(const Set &s, const Whole &all) const;
+	Zones zones_of(const Item &x, const Whole &all) const { return zones_of(set_of(x, false), all); }
 	// (Stage 474, GAME_SPEC §13 `fill` at a height) a draw of `m3` (what it holds once drawn, at `x`'s temperature: its
 	// liquid with what is dissolved, and its solids) from a slab of `x`'s contents about a tip `at_m` over its inside
 	// floor: from each cell it crosses, its liquid by its profile there, its sinking solids by its zones (lab_draw.cpp)
@@ -1715,12 +1739,13 @@ struct Lab::Impl {
 	static std::vector<float> held_by_height(const Zones &z, int samples);
 	// the share of its bulk its fresh bed fills: its flocs' gel point (where they fill the liquid), a heap's packing
 	// where its grains do not floc
-	double gel_share(const Item &x) const;
+	double gel_share(const Set &s) const;
+	double gel_share(const Item &x) const { return gel_share(set_of(x, false)); }
 	// how fast its solids settle at each share (its flocs' law)
-	flocs::Law law_of(const Item &x, const flocs::Suspension &sus) const;
+	flocs::Law law_of(const Set &s, const flocs::Suspension &sus) const { return law_of(s, sus, s.coarse_fall); }
 	// (Stage 468) its coarse grains' mean fall in a field (Item::coarse_fall at g), and its law at the suspension's field
-	double coarse_at(const Whole &all, double field) const;
-	flocs::Law law_of(const Item &x, const flocs::Suspension &sus, double coarse) const;
+	double coarse_at(const Whole &all, double field, bool rising = false) const;
+	flocs::Law law_of(const Set &s, const flocs::Suspension &sus, double coarse) const;
 	// (Stage 468, GAME_SPEC §6 Its field) its column's field as its top holds it: a0 at its liquid's surface, w2 deeper
 	struct Field {
 		double surface = chem::STANDARD_GRAVITY, gradient = 0.0;
@@ -1729,6 +1754,8 @@ struct Lab::Impl {
 	Field field_of(const Item &x) const;
 	// its zones moved over a step, its flocs grown (with its stirring: `gives` W of turning, `keeps` the swirl's share kept)
 	void settle(Item &x, double gives, double keeps);
+	// (Stage 485) one set's zones moved over a step: what of them is held up after it (m^3)
+	double settle_set(Item &x, Set &s, const Whole &all, double gives, double keeps);
 	// what a pour from its top takes of its solids with its liquid, `slice_m3` of its bulk from its level down: Drain's
 	// `carried` (its share of the vessel's solids a share of its liquid takes)
 	double carried(const Item &x, double slice_m3) const;
