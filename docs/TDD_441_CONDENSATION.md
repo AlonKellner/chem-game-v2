@@ -120,8 +120,8 @@ So a coat is no longer strokes: it is a texture the pass makes at each place it 
   0.77, 0.21, 0.19 rad a step of 2 %, and 0.47, 0.13, 0.11 at 1 %: every change halves with the step (decision 6; past
   the hold, drops some 100 px across, a 2 % step moves an edge more than a pixel). Edges between drops along lines up the
   face: 22.6, 12.6, 6.3 a cm at mean radii of 0.2, 0.4, 0.8 mm (one over R). Inside a hot beaker with its water at 3.5
-  cm: nothing under it. Frost at 2 and 20 um: 0.0001 then 0.085 of the glass covered, stopping 0.034, turning light at
-  0.086 of it.
+  cm: nothing under it. Frost at 2 and 20 um: 0.070 then 0.60 of the glass covered, stopping 0.017 then 0.29, turning
+  light at 0.008 then 0.23 of it (before its growth as frost's: 0.0001 then 0.085, stopping 0.034 at 20 um).
 - Pictures (the CPU reference, `data/benches/dew.json`): after ten minutes a sweating beaker's drops are 0.07 mm (its
   dew some 30 um deep: under a pixel at 16x); after an hour 0.45 mm, lenses at 16x. A steamed beaker's are 1 mm in ten
   minutes, each showing the wall's grid small and turned.
@@ -130,9 +130,9 @@ So a coat is no longer strokes: it is a texture the pass makes at each place it 
 room, 20 C at 85 % humidity (its dew point 17 C; the user's, after the first look: "make the example more extreme";
 the frost comes twice as fast as at the lab's 45 %, the dew three times): ice water at 0 C, ice from the freezer at
 -15 C, hot water at 90 C. At a person's pace at 10x for 90 s of the lab's:
-24 mg of dew on the ice water's outside, its texture's stop 1692 px^2 over its face, changing by at most 1.1 % a frame
-(read each tenth of a second). 66 mg of frost, a texture of crystals that lets light through. 339 mg inside the hot
-beaker, drops as the dew's, none under its water. The pass is the truth on 150 of 150 of the dew's pixels.
+89 mg of dew on the ice water's outside (24 mg at 45 %), its texture's stop 2133 px^2 over its face, changing by at
+most 58 px^2 a frame (read each tenth of a second). 138 mg of frost (66 at 45 %), a texture of crystals that lets
+light through. 342 mg inside the hot beaker, drops as the dew's, none under its water. The pass is the truth on 150 of 150 of the dew's pixels.
 
 **Measured** (`test_condensation_lab.cpp`). A 250 mL beaker of ice water in the room (20 C, 45 % RH, dew point
 7.7 C): 89 mg of dew on its outside in ten minutes (the analogy's 44 g/m^2/h over its cold glass: some 110 mg), none
