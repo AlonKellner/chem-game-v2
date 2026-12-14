@@ -43,3 +43,37 @@ TEST_CASE("formula: an equation's terms carry their side as the sign (Stage 1)")
 	CHECK_FALSE(chemdata::parse_equation("H2O(l) -> H2O(g) -> H2O(s)", terms, why));
 	CHECK_FALSE(chemdata::parse_equation("H2O(l) ->", terms, why));
 }
+
+TEST_CASE("formula: a species is named by its id, or by its formula and phase where one alone has them (Stage 470)") {
+	chemdata::Names names;
+	REQUIRE(names.add(0, "water", "H2O(l)"));
+	REQUIRE(names.add(1, "steam", "H2O(g)"));
+	REQUIRE(names.add(2, "ethanol", "C2H6O(l)"));
+	REQUIRE(names.add(3, "dimethyl_ether", "C2H6O(l)"));
+	CHECK_FALSE(names.add(4, "water", "D2O(l)")); // an id once
+	CHECK_FALSE(names.add(4, "", "D2O(l)"));
+	std::string why;
+	CHECK(names.find("water", why) == 0);
+	CHECK(names.find("H2O(l)", why) == 0);
+	CHECK(names.find("H2O(g)", why) == 1);
+	CHECK(names.find("ethanol", why) == 2);
+	CHECK(names.find("dimethyl_ether", why) == 3);
+	CHECK(why.empty());
+	// a formula two species share names neither: the reason names both
+	CHECK(names.find("C2H6O(l)", why) == -1);
+	CHECK(why == "names 2 species (ethanol, dimethyl_ether): name one by its id");
+	CHECK(names.find("H2O2(l)", why) == -1);
+	CHECK(why == "is not in the species table");
+	CHECK(names.find("D2O(l)", why) == -1); // a refused species left nothing behind
+	REQUIRE(names.shared().size() == 1);
+	CHECK(names.shared()[0] == std::vector<int>{ 2, 3 });
+
+	// an equation's term may be an id
+	std::vector<chemdata::EquationTerm> terms;
+	REQUIRE(chemdata::parse_equation("dimethyl_ether + 3 O2(g) -> 2 carbon_dioxide + 3 H2O(g)", terms, why));
+	REQUIRE(terms.size() == 4);
+	CHECK(terms[0].species == "dimethyl_ether");
+	CHECK(terms[0].nu == -1);
+	CHECK(terms[2].species == "carbon_dioxide");
+	CHECK(terms[2].nu == 2);
+}

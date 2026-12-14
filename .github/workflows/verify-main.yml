@@ -90,6 +90,21 @@ jobs:
       # (Stage 398) and of those by reach, the cover alone (half their seconds): what it leaves, the next backstop runs
       cover: ${{ needs.decide.outputs.backstop != 'true' }}
 
+  # (Stage 472, the user) the long entries main's gate after a land leaves (tools/ci/main_only.txt: alum's lab, ghost,
+  # column, ...), in the release tree, every six hours beside the sanitizers, by reach: some 33 runner-minutes a land
+  # before. The check `long (full) / verdict`, read with the sanitizers' for main red (tools/ci.py main_red).
+  long:
+    name: long (full)
+    needs: decide
+    if: needs.decide.outputs.go == 'true'
+    uses: ./.github/workflows/gate.yml
+    with:
+      level: full
+      main-only: only
+      linux-shards: 3
+      godot: false
+      cache: ${{ needs.decide.outputs.uncached != 'true' }}
+
   # (Stage 263, the user's rule, 2026-12-06) macOS's one automated run: the smoke (smoke.yml's macos job: the release
   # tree, the smoke's entries, the demo digest for digest against its record, the extension, the Godot suite)
   macos-smoke:

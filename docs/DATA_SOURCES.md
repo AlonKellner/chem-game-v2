@@ -1228,6 +1228,14 @@ overall); the two partly cancel. A laminar quarter turn's excess is taken as kno
 fittings' constants (Hooper's 2-K, Darby's 3-K: `K₁` about 800) are commercial elbows', several times a smooth
 bend's, and are not used. A sharp corner (a mitre) has no primary laminar data found: a tube's turns have a radius.
 
+## Structures (Stage 470)
+
+`data/species.json`'s `smiles` (GAME_SPEC §4.1) is a species' structure, not a number: it has no entry in
+`data/sources.json`. Each is written from the compound's systematic name (ethanol CCO, propan-2-one CC(C)=O,
+cyclohexane C1CCCCC1, n-dodecane, ethanoic acid CC(=O)O and its anion) and held by the build to its formula's atoms
+and charge. Nothing reads a structure in play yet: the first value estimated from one (T-GEN-1) brings its method's
+source and its gate.
+
 ## Ions as species (Stage 63)
 
 Dissolved matter as its ions (GAME_SPEC §9, §10): hydrogen, hydroxide, copper, sulfate, bisulfate, sodium, nickel
