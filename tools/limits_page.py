@@ -21,6 +21,7 @@ import zlib
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 BASE = "the_tree" # the folder of the version with no limit asked (pass_times.py: its label, made a file's name)
 MODES = {"plain": "the frame's own time, the governor off", "governed": "a player's frame, governed", "whole": "the list waited for", "passes": "each pass waited for"}
+FIRST = ["zoom", "zoom_beaker", "nested", "cost"] # the plays in the page's order: the zoom's own first
 SEEN = 8 # a pixel "differs" where a channel is this many of 255 apart: under it, the corrections' own grain
 
 
@@ -219,10 +220,13 @@ def page(shots, times_folder, out):
 						every.append((os.path.join(shots, play, BASE, shot), os.path.join(shots, play, folder, shot)))
 	counts = counted(every, os.path.join(here, "apart.json"))
 	# first, every limit at a glance: a play and a mode a table, a version a row, the marks where the view rests
-	for play in sorted(means):
-		for mode in sorted(means[play]):
+	for play in sorted(means, key=lambda p: (FIRST.index(p) if p in FIRST else len(FIRST), p)):
+		for mode in sorted(means[play], key=lambda m: (m != "plain", m)):
 			base = means[play][mode].get("the tree", {})
-			marks = [m for m in base if m.startswith("hold")] or list(base)
+			# (a table keeps its marks by name: the fitted view first, then the views as they close, then the closest's
+			# arrival and settling, where a picture that does not change pays)
+			marks = [m for m in base if m.startswith("hold")]
+			marks = sorted(marks, key=lambda m: (m != "hold fit", m)) + [m for m in ("arrive 6x", "settle 6x") if m in base and marks] or list(base)
 			rows = ["<tr><th>%s, %s (mean ms a frame)</th>%s</tr>" % (html.escape(play), html.escape(MODES.get(mode, mode)), "".join("<th>%s</th>" % html.escape(m) for m in marks))]
 			for label, of in means[play][mode].items():
 				cells = []
