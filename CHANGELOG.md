@@ -1,5 +1,22 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-14, Stage 490; wet powders as measured)
+
+- `docs/TDD_490_WET_POWDERS.md` (T-LIQ-19 part 2; the user's choices). Ice looked grey under water; the physics and its
+  data behind a wet powder:
+  - **A grain's inner scatterers** turn aside the same light in air and under a liquid: a freezer's ice's air bubbles
+    (0.2 %, 43 µm; Carte 1961), by Mie as Mullen and Warren's bubbly ice (Q_sca 2.002, g 0.857).
+  - **A grain's absorption from its k** where sourced: ice's from Warren and Brandt 2008, a large weakly absorbing
+    sphere's α (2D/3) m²(1 − (1 − 1/m²)^(3/2)) (Mie within 6 %): crushed ice 0.99 / 0.94 / 0.83 at 450 / 550 / 700 nm in
+    air, 0.97 / 0.87 / 0.65 under water (its calibrated 0.9 row read as absorption made it 0.48).
+  - **A bed seen through** where its grains turn aside little (1.5 φ t / D under e^(−16) within a millimetre): a haze of
+    its grains along the line of sight's chord through its heap, wet under its liquid, dry over it, its pore water risen
+    by Jurin's law. Crushed ice in its meltwater L 92 against the water's 88; out of it white (96-98). Every
+    precipitate's bed stays opaque, to the bit.
+  - **The kernel's mush keeps a growing solid's pieces** (Stage 71's rule counted all of it again as 100 µm crystals: an
+    ice bath's 2,000 pieces were 229 million one frame in, melting on 38 times their area): only what grows past the
+    grains' size is new crystals, the count by their area.
+
 ## 0.480.2 (2026-12-14, Stage 479; a solid a rated reaction makes, by its cell)
 
 - `docs/TDD_479_SOLID_BY_ITS_CELL.md` (R-CORE-1, pace). The guide holds a rated reaction's driver to 2 % of itself a
