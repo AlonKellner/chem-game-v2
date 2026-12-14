@@ -198,6 +198,8 @@ struct Job {
 	std::string key;
 	bool cached = false;
 	ff::Rung rung;
+	double seconds = 0.0; // (Stage 488) its solve's wall time
+	ff::Stream stream;
 };
 
 struct Options {
@@ -310,6 +312,29 @@ void write_preview(const char *preview, const std::vector<Job> &jobs, const std:
 	}
 }
 
+// what was solved, a line a rung: its box, its puffing, its height on its axis against Roper's laminar height (Roper
+// 1977: 1330 Q (T_room / T_stream) / ln(1 + 1/S), S the moles of air a mole of the stream needs), its steps and its
+// time; (Stage 488) its stream too, for a study
+void say(const Job &j, const ff::Data &d) {
+	const ff::Rung &r = j.rung;
+	const ff::Stream &s = j.stream;
+	std::string held;
+	for (size_t n = 0; n < r.captured.size(); ++n) {
+		char b[16];
+		std::snprintf(b, sizeof b, "%s%.3f", n == 0 ? "" : " ", r.captured[n]);
+		held += b;
+	}
+	const ff::Fuel &f = j.kind == "bunsen" ? d.methane : d.ethanol;
+	const double air_per_fuel = s.oxygen_per_fuel * f.molar_mass / 31.998 / 0.2095; // (mol of air a mol of fuel needs)
+	const double fuel_mol = s.fuel / f.molar_mass, all_mol = 1.0 / s.molar_mass;
+	const double need = fuel_mol / all_mol * air_per_fuel - (all_mol - fuel_mol) / all_mol;
+	const double q = s.speed_m_s * 3.14159265358979323846 * s.bore_radius_m * s.bore_radius_m;
+	const double roper = need > 0.0 && s.flame_speed_m_s == 0.0 ? 1330.0 * q * (d.air_k / s.kelvin) / std::log(1.0 + 1.0 / need) : 0.0;
+	std::fprintf(stderr, "chem_flamegen: %s %.2f%s: %.1f x %.1f mm, %.1f Hz, stoichiometric %.1f mm (Roper's %.1f), %.0f steps in %.1f s; its first harmonics hold %s\n", j.kind.c_str(), j.param,
+			r.floor > 0.0 ? (" floor " + std::to_string(r.floor).substr(0, 4)).c_str() : "", 2e3 * r.half_width_m, 1e3 * r.height_m, r.flicker_hz, 1e3 * r.stoichiometric_m, 1e3 * roper, r.steps, j.seconds,
+			held.empty() ? "(steady)" : held.c_str());
+}
+
 Report generate(const Options &opt) {
 	Report rep;
 	ff::Read read;
@@ -364,12 +389,20 @@ Report generate(const Options &opt) {
 		std::vector<std::thread> threads;
 		for (Job *j : solve) {
 			threads.emplace_back([j, &data] {
-				j->rung = ff::solve(data, j->kind == "bunsen" ? ff::bunsen(data, j->param) : ff::spirit(data, j->param), j->param, j->floor_m);
+				const auto start = std::chrono::steady_clock::now();
+				j->stream = j->kind == "bunsen" ? ff::bunsen(data, j->param) : ff::spirit(data, j->param);
+				j->rung = ff::solve(data, j->stream, j->param, j->floor_m);
 				j->rung.floor = j->share;
+				j->seconds = std::chrono::duration<double>(std::chrono::steady_clock::now() - start).count();
 			});
 		}
 		for (std::thread &t : threads) {
 			t.join();
+		}
+		for (const Job *j : solve) {
+			if (!opt.quiet) {
+				say(*j, data);
+			}
 		}
 		rep.solved += static_cast<int>(solve.size());
 		for (Job *j : solve) {
@@ -397,7 +430,7 @@ Report generate(const Options &opt) {
 	for (const char *name : { "bunsen", "spirit" }) {
 		for (const auto &p : field.at(name).at("ladder")) {
 			if (wanted(name, p.get<double>())) {
-				jobs.push_back(Job{ name, p.get<double>(), 0.0, 0.0, {}, false, {} });
+				jobs.push_back(Job{ name, p.get<double>(), 0.0, 0.0, {}, false, {}, 0.0, {} });
 			}
 		}
 	}
@@ -413,7 +446,7 @@ Report generate(const Options &opt) {
 		for (const auto &share : field.at(name).at("floors")) {
 			for (const auto &p : field.at(name).at("ladder")) {
 				if (wanted(name, p.get<double>())) {
-					floors.push_back(Job{ name, p.get<double>(), share.get<double>(), 0.0, {}, false, {} });
+					floors.push_back(Job{ name, p.get<double>(), share.get<double>(), 0.0, {}, false, {}, 0.0, {} });
 				}
 			}
 		}
@@ -478,7 +511,7 @@ Report generate(const Options &opt) {
 	std::ostringstream o;
 	o << "// Made by chem_flamegen (native/datagen/flamegen.cpp) from data/flame.json: do not edit.\n";
 	o << "static void built_kinds(std::vector<Kind> &kinds) {\n";
-	const auto write = [&o, &opt](const Job &j, const char *list) {
+	const auto write = [&o](const Job &j, const char *list) {
 		const ff::Rung &r = j.rung;
 		o << "\t{\n\t\tRung r;\n";
 		o << "\t\tr.param = " << hex(r.param) << ";\n";
@@ -515,18 +548,6 @@ Report generate(const Options &opt) {
 			o << " };\n";
 		}
 		o << "\t\tkinds.back()." << list << ".push_back(r);\n\t}\n";
-		std::string held;
-		for (size_t n = 0; n < r.captured.size(); ++n) {
-			char b[16];
-			std::snprintf(b, sizeof b, "%s%.3f", n == 0 ? "" : " ", r.captured[n]);
-			held += b;
-		}
-		if (opt.quiet || j.cached) {
-			return;
-		}
-		std::fprintf(stderr, "chem_flamegen: %s %.2f%s: %.1f x %.1f mm, %.1f Hz, stoichiometric %.1f mm, %.0f steps; its first harmonics hold %s\n", j.kind.c_str(), j.param,
-				r.floor > 0.0 ? (" floor " + std::to_string(r.floor).substr(0, 4)).c_str() : "", 2e3 * r.half_width_m, 1e3 * r.height_m, r.flicker_hz, 1e3 * r.stoichiometric_m, r.steps,
-				held.empty() ? "(steady)" : held.c_str());
 	};
 	for (const char *name : { "bunsen", "spirit" }) {
 		o << "\tkinds.push_back(Kind{ \"" << name << "\", {}, {}, {} });\n";
