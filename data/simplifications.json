@@ -154,14 +154,14 @@
 			"error": "Where it rests is exact (each species' total potential, its activity included); how fast it gets there, in a concentrated salt or a mixed liquid, some tens of percent"
 		},
 		{
-			"id": "sedimentation_half_way",
+			"id": "column_implicit_step",
 			"about": "model",
 			"touches": [
 				"phase:liquid",
 				"phase:aqueous"
 			],
-			"text": "No gap of a column moves more than half the way to its rest split in a step (Stage 444, as Stage 47's half the way to the mean): each gap's flux is explicit",
-			"error": "A column of thin layers at steps far past dz²/D (a centrifuge's long steps) approaches its rest by the cap, not by D: the same end state (M4), reached some times slower (TDD 444 Open: an implicit column solve)"
+			"text": "A column's exchange of what is dissolved and its liquids that mix is one backward Euler step (Stage 452): each gap's drift, each layer's volume and temperature and the column's geometry as the step begins, read again at its end twice at most where the step moves far; a split vessel's sides and a tube's slugs exchange explicitly, each gap capped half the way to its rest (Stage 444)",
+			"error": "First order in the step: a mode faster than the step lands on its rest at once, its way there not followed (at the game's speeds a layer's own relaxation); the salt's mean height at steps ten times a layer's dz²/D within 7 % of Mason and Weaver's early, 3 % late"
 		},
 		{
 			"id": "layer_profile_ideal",

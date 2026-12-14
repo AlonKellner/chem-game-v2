@@ -90,6 +90,17 @@ def taken_in_repo(cwd=ROOT):
     """{number: what holds it} from the repository: branches (local, origin's), worktrees, main's history, main's
     TDDs."""
     held = {}
+    # (Stage 459) main's first: a number landed reads as landed, never as a branch's alone (Stage 453's own branch is
+    # not a holder; a landed one is, whatever branch or worktree holds it too)
+    for ref in (MAIN, f"origin/{MAIN}"):
+        for line in git("log", "--format=%s", "-n", "3000", ref, cwd=cwd).splitlines():
+            m = re.match(r"(?:Merge )?Stage (\d+)\b", line)
+            if m:
+                held.setdefault(int(m.group(1)), "main's history")
+        for line in git("ls-tree", "--name-only", f"{ref}:docs", cwd=cwd).splitlines():
+            m = re.match(r"TDD_(\d+)_", line)
+            if m:
+                held.setdefault(int(m.group(1)), f"docs/{line}")
     for line in git("branch", "-a", "--format=%(refname:short)", cwd=cwd).splitlines():
         m = re.search(r"(?:^|/)stage-(\d+)$", line.strip())
         if m:
@@ -98,14 +109,6 @@ def taken_in_repo(cwd=ROOT):
         m = re.match(r"worktree .*/stage-(\d+)$", line)
         if m:
             held.setdefault(int(m.group(1)), f"worktree stage-{m.group(1)}")
-    for line in git("log", "--format=%s", "-n", "3000", MAIN, cwd=cwd).splitlines():
-        m = re.match(r"(?:Merge )?Stage (\d+)\b", line)
-        if m:
-            held.setdefault(int(m.group(1)), "main's history")
-    for line in git("ls-tree", "--name-only", f"{MAIN}:docs", cwd=cwd).splitlines():
-        m = re.match(r"TDD_(\d+)_", line)
-        if m:
-            held.setdefault(int(m.group(1)), f"docs/{line}")
     return held
 
 
@@ -118,17 +121,43 @@ def next_free(held, claims, asked=None):
     return (max(every) + 1 if every else 1), None
 
 
-def claim(topic="", asked=None, who=None, held=None, now=None):
-    """A number claimed under the lock: (n, None), or (None, what holds the one asked)."""
+def own_stage(cwd=None):
+    """(Stage 453) The stage number of the worktree make runs in: its branch's stage-N, else its directory's; None."""
+    cwd = cwd or os.getcwd()
+    m = re.fullmatch(r"stage-(\d+)", git("symbolic-ref", "--short", "-q", "HEAD", cwd=cwd).strip())
+    m = m or re.fullmatch(r"stage-(\d+)", os.path.basename(os.path.normpath(cwd)))
+    return int(m.group(1)) if m else None
+
+
+def own_held(held, own):
+    """(Stage 453) HELD without what only the caller's own stage-N branch (local or origin's) and worktree hold: a
+    branch made before its claim is the claimer's own, and its number is still its to claim."""
+    if own is None or own not in held or not re.fullmatch(rf"(branch (\S+/)?stage-{own}|worktree stage-{own})", held[own]):
+        return held
+    return {k: v for k, v in held.items() if k != own}
+
+
+def claim(topic="", asked=None, who=None, held=None, now=None, own=None, cwd=None):
+    """A number claimed under the lock: (n, None), or (None, what holds the one asked). (Stage 453) In a worktree whose
+    branch is stage-N (OWN), N is the one asked where none is, and its own branch and worktree do not hold it."""
     now = time.time() if now is None else now
-    who = who or os.environ.get("PEERS_WHO") or os.path.basename(os.getcwd())
+    cwd = cwd or os.getcwd()
+    who = who or os.environ.get("PEERS_WHO") or os.path.basename(cwd)
     held = taken_in_repo() if held is None else held
+    own = own_stage(cwd) if own is None else (own or None)
+    if own is not None and asked is None:
+        asked = own
+    if asked == own:
+        held = own_held(held, own)
     with Locked():
         claims = read_json(path("claims.json"), [])
+        mine = [c for c in claims if c["n"] == asked and (c.get("who") == who or c.get("cwd") == cwd)]
+        if asked is not None and mine:  # (Stage 453) one's own claim again: it stands, nothing written
+            return asked, None
         n, why = next_free(held, claims, asked)
         if n is None:
             return None, why
-        claims.append({"n": n, "who": who, "topic": topic, "at": int(now), "cwd": os.getcwd()})
+        claims.append({"n": n, "who": who, "topic": topic, "at": int(now), "cwd": cwd})
         write_json(path("claims.json"), claims)
     return n, None
 
@@ -224,24 +253,43 @@ def self_test():
         os.environ["PEERS_DIR"] = d
         try:
             held = {440: "branch stage-440", 445: "worktree stage-445", 446: "main's history"}
-            n, why = claim("compile", held=held, who="Dev", now=1000)
+            n, why = claim("compile", held=held, who="Dev", now=1000, own=0, cwd="/w/dev")
             if (n, why) != (447, None):
                 bad.append(f"the next free: {n} {why}")
-            n2, _ = claim("gpu", held=held, who="FPS", now=1001)
+            n2, _ = claim("gpu", held=held, who="FPS", now=1001, own=0, cwd="/w/fps")
             if n2 != 448:
                 bad.append(f"a second claim beside the first: {n2}")
-            n3, why3 = claim("x", asked=445, held=held, who="Haze")
+            n3, why3 = claim("x", asked=445, held=held, who="Haze", own=0, cwd="/w/haze")
             if n3 is not None or "worktree" not in why3:
                 bad.append(f"a number a worktree holds claimed: {n3} {why3}")
-            n4, why4 = claim("x", asked=447, held=held, who="Haze")
+            n4, why4 = claim("x", asked=447, held=held, who="Haze", own=0, cwd="/w/haze")
             if n4 is not None or "claimed by Dev" not in why4:
                 bad.append(f"a number claimed claimed again: {n4} {why4}")
-            n5, _ = claim("y", asked=460, held=held, who="Haze")
+            n5, _ = claim("y", asked=460, held=held, who="Haze", own=0, cwd="/w/haze")
             if n5 != 460:
                 bad.append(f"a free number asked: {n5}")
             lines = claims_lines(read_json(path("claims.json"), []), {447}, now=1002)
             if len(lines) != 3 or "(landed): compile" not in lines[0] or "Stage 448: FPS" not in lines[1]:
                 bad.append(f"the claims' lines: {lines}")
+            # (Stage 453) in a worktree made before its claim: its own branch and worktree do not hold its number
+            n6, why6 = claim("z", held={**held, 470: "branch origin/stage-470"}, who="Flame", own=470, cwd="/w/flame")
+            if (n6, why6) != (470, None):
+                bad.append(f"the worktree's own number, no N given: {n6} {why6}")
+            n7, _ = claim("z", asked=445, held=held, who="Flame", own=445, cwd="/w/flame")
+            if n7 != 445:
+                bad.append(f"the worktree's own number asked: {n7}")
+            if claim("again", asked=447, held=held, who="Dev", own=0, cwd="/w/dev") != (447, None) \
+                    or len(read_json(path("claims.json"), [])) != 5:
+                bad.append("one's own claim again: refused or written twice")
+            n8, why8 = claim("z", asked=447, held=held, who="Flame", own=447, cwd="/w/flame")
+            if n8 is not None or "claimed by Dev" not in why8:
+                bad.append(f"the worktree's own number another's claim: {n8} {why8}")
+            n9, why9 = claim("z", held=held, who="Flame", own=446, cwd="/w/flame")
+            if n9 is not None or "main's history" not in why9:
+                bad.append(f"the worktree's own number landed: {n9} {why9}")
+            n10, why10 = claim("z", asked=440, held=held, who="Flame", own=445, cwd="/w/flame")
+            if n10 is not None or "branch" not in why10:
+                bad.append(f"another's branch's number from a stage worktree: {n10} {why10}")
             if hints_of(["native/game/shader/optics_pixel.glsl", "docs/x.md"]) != [HINTS[0][1]] \
                     or hints_of(["bench/verify/a.jsonl", "tools/train.py"]) != [HINTS[1][1], HINTS[2][1]] \
                     or hints_of(["docs/TDD_1.md", "CHANGELOG.md"]) != []:
@@ -275,6 +323,11 @@ def self_test():
         held = taken_in_repo()
         if 300 not in held:
             bad.append("the repository's numbers not read")
+        # (Stage 459) a landed number whose branch and worktree are still here reads as landed: its worktree cannot
+        # claim it again (Stage 456's, 2026-12-14, claimed from its old worktree at main)
+        landed = lambda why: why == "main's history" or (why or "").startswith("docs/TDD_")  # (a shallow clone: its TDD)
+        if not landed(held.get(300)) or not landed(own_held(held, 300).get(300)):
+            bad.append(f"a landed number read as its branch's: {held.get(300)}")
     print("peers --self-test:", "ok" if not bad else "; ".join(bad))
     return 1 if bad else 0
 
@@ -290,12 +343,14 @@ def main(argv):
         return argv[argv.index(flag) + 1] if flag in argv and argv.index(flag) + 1 < len(argv) else default
     if argv[0] == "claim":
         asked = value("--n")
+        own = own_stage()
         n, why = claim(value("--topic", ""), int(asked) if asked else None, value("--who"))
         if n is None:
-            print(f"peers: Stage {asked} is taken: {why}", file=sys.stderr)
+            print(f"peers: Stage {asked or own} is taken: {why}", file=sys.stderr)
             return 1
-        print(f"Stage {n} claimed (peers.py claims lists them; the branch: git worktree add -b stage-{n} "
-              f".claude/worktrees/stage-{n} origin/main)")
+        print(f"Stage {n} claimed" + (" for this worktree's branch" if n == own else
+                                      f" (the branch: git worktree add -b stage-{n} .claude/worktrees/stage-{n} origin/main)")
+              + "; make claims lists the claims")
         return 0
     if argv[0] == "claims":
         claims = read_json(path("claims.json"), [])
