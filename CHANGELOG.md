@@ -1,5 +1,28 @@
 # GAME_SPEC version history
 
+## 0.466.0 (2026-12-14, Stage 466; the general laws and the packs written down)
+
+- `docs/TDD_466_GENERAL_LAWS_AND_PACKS.md` (T-PACK-0; the user's approval). Three new tracks from the user's ask for
+  "a realistic sandbox with open extensibility":
+  - **T-GEN, the general laws** (`docs/roadmap/GENERAL_LAWS.md`, R-GEN-1 to R-GEN-4, T-GEN-1 to T-GEN-12): any
+    combination of materials simulated reasonably where no data exists. A resolution chain per value (a patch,
+    measured, calibrated, estimated, the ideal default) with its provenance; estimators that fill a species' missing
+    rows; reaction families that generate the network; anchors; all at the bake, never in play. A measured value
+    outranks every estimate, and "reasonable" is scored (a hold-out, qualitative oracles, a blind survey).
+  - **T-PACK, the engine and its packs** (`docs/roadmap/PACKS.md`, R-PACK-1 to R-PACK-7, T-PACK-0 to T-PACK-14):
+    four layers (the engine; official packs, on; community packs bundled, off; packs a player adds), `chem-pack/1`
+    holding every kind of content, declared patches, knobs by layer with a knob and a preset for every pack, one
+    plugin interface in three tiers (a plugin proposes, the engine disposes), rendering primitives, and the standard
+    a pull-request automation holds.
+  - **T-FND, the foundations both stand on** (T-FND-1 to T-FND-7): species by id, tables loaded in play, provenance,
+    roles in place of names, cost by what a cell holds, and the kernel's laws, models, processes and checks behind
+    interfaces and registries.
+
+  What the seven sessions at work asked of the order is in both documents. `EDITOR.md` §2.5's "a pack never overrides
+  a built-in number" is now the declared patch; open questions 9 and 26 are answered.
+
+  Docs only: no digest, record or session moves.
+
 ## 0.462.0 (2026-12-14, Stage 462; a parted experiment's points taken in its record's own run)
 
 - `docs/TDD_462_POINTS_IN_ONE_RUN.md` (T-DEV). The lab is as it was: every digest, record and session.
