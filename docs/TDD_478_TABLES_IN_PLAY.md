@@ -65,6 +65,8 @@ build's index:
 - **Numbers in the classic locale.** A table's cells were read by `std::stod`, which follows the program's locale: a
   host with a decimal comma would have read other numbers. They are read through a stream in the classic locale.
   (JSON's numbers are nlohmann's, which already are.)
+- **A file that is not JSON is refused by its name.** The parser's own words named no file: enough for a build, not
+  for a set a player's folder gives.
 - **The host hands texts over.** The C API's rule is that the library reads no files (§14): a host adds each file by
   name. `chem_tool` reads a folder's `.json` files and its `optics/` folder.
 - **A set is not state,** as a table was not (Stage 148): a save names its species and reactions by id and their
@@ -94,11 +96,11 @@ Its numbers are a test's, not the game's: they enter no file of `data/`.
 |---|---|---|
 | The generated tables | `chem_datagen` of the stage's base and of the stage, built with the build's flags, each run on `data/` | `builtin_ids.hpp` and `builtin_flow.cpp` the same bytes. `builtin_tables.cpp` the same bytes from its first species to the end of its reactions (species, ions, the solution model, the liquids, the reactions); after them its electrodes are in a new form (§2). `builtin_optics.cpp` in a new form: compared value by value below |
 | Every optical value | a dump of each species' kind, spectrum, lines, fine rule, index, density, extinction, refraction and long-wave rows, every named entry and the observer (287,855 numbers), from the base's functions with the portable math and from the stage's `Media` | the same bits |
-| A set read in play against the build's | `test_table_set.cpp`: every field of every species, the solution model, every reaction and its rate law, the texts, the electrodes, the media, each number by its bits | the same (after the zero above) |
-| The sessions | `make sessions-check`; `test_table_set.cpp` plays both on a set read in play against their records | SESSIONS |
+| A set read in play against the build's | `test_table_set.cpp`: every field of every species, the solution model, every reaction and its rate law, the texts, the electrodes, the media, each number by its bits | the same (after §3's zero) |
+| The sessions | `make sessions-check`; `test_table_set.cpp` plays both on a set read in play against their records | both reproduce their record, digest for digest, either way |
 | Benches with electrodes and a spectrophotometer | `test_table_set.cpp`: galvanic cell, electroplating, Beer's law, Kc, stepped side by side on a set and on the build's tables | digest, report and save the same |
 | The golden records | `make verify-check` on the runners | VERIFY |
-| The commit gate | `make gate` | GATE |
+| The commit gate | `make gate` | passed: the core, ctest's fast tier, the Godot suite, the goldens |
 | The sanitizers | the kernel's tests and the new files under ASan and UBSan on the runners | ASAN |
 
 ## 6. What did move
@@ -124,8 +126,8 @@ them before anything else of the stage was written.
 
 ## Open
 
-- **A set's first species are the build's, in the build's order.** The lab still names 46 species by the build's
-  index (`builtin::water`, the room's air, a thermometer's mercury, a burner's fuel, glass). A set read in play must
+- **A set's first species are the build's, in the build's order.** The lab still names species by the build's
+  index in 46 places (`builtin::water`, the room's air, a thermometer's mercury, a burner's fuel, glass). A set read in play must
   hold the build's species first and in order, with its own after them, as the test's does; nothing checks it yet.
   Roles in place of names are T-FND-4's, and the lab's named species T-PACK-10's first part.
 - **An isomer added by a set makes a formula ambiguous for every equation that used it.** `C2H6O(l)` names ethanol
@@ -135,7 +137,7 @@ them before anything else of the stage was written.
   and T-PACK-11's.
 - **No screen opens on a set yet:** `cg_ui_open` is on the build's tables. The pack manager and the bake (T-PACK-2,
   T-PACK-13) bring it; the bake is also where a set is cached by its hash rather than read at each open (reading
-  `data/` takes READ_MS on this machine).
+  `data/` takes some 40 ms on this machine).
 - **A set is read whole.** Merging several packs' files, patches and provenance are T-PACK-2, T-PACK-3 and T-FND-3.
 - **The build's free functions stay** (`chem::optics::spectrum(species)`, `chem::builtin_materials()`): the core's
   tests and the tools call them. They answer by the build's table's media and electrodes, so there is one copy.
