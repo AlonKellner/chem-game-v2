@@ -148,6 +148,8 @@ within 5e-4: NaCl and CuSO₄ within about 1 %, KNO₃ 3 to 7 % over.
 
   The bend's own work is behind a test of the body's flag; what it costs where nothing bends is the loop's larger body
   (a `Bend` live through each meeting: its registers) in the corners' and the full passes.
+- The cold compile (`make compile-cost BASE=main`): 28 s on the clock, 98 s summed over the 14 passes (main 29 s, 104 s):
+  as it was.
 
 ## Open
 
