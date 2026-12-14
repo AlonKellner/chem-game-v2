@@ -113,13 +113,24 @@ Guided, with both: 12,655 steps (from 50,397), 0.299 resolutions against 1/240 s
 
 ## 6. Records
 
-RECORDS.
+Every golden record's strict run on the runners (`make remote CMD='... verify {item} --modes strict --check
+bench/verify' ITEMS=@experiments`): 76 the same, digest for digest; two moved, every reading within its resolution,
+and are made again (CLAUDE.md, step 4):
 
-### Pace (100x, its samples: `chem_tool pace`)
+| Experiment | Readings moved | The most moved |
+|---|---|---|
+| combustion | 80 | 0.156 of its resolution |
+| combustion_ideal | 48 | 0.0238 of its resolution |
 
-| Experiment | Steps (main) | Steps (483) | Most a sample | Worst (lab s / CPU s) |
-|---|---|---|---|---|
-| combustion | 27,789 | 6,839 | 2,400 → 655 | 24.6 → 65.4 |
+The sessions (`make sessions`): the same. Shares: no record moved past them. Times (`data/times.json`, `make
+times-record`): combustion's screen 112.2 → 99.7 s (4 → 3 minutes), combustion_ideal's 36.7 → 33.0 s.
+
+### Pace (`data/pace.json`, `chem_tool pace combustion`, the slower of two)
+
+| Cap | Steps | Most a sample | Worst (lab s / CPU s) |
+|---|---|---|---|
+| 10x | 27,994 → 7,241 | 2,400 → 655 | 23.5 → 51.9 |
+| 100x | 27,789 → 6,836 | 2,400 → 655 | 24.6 → 53.9 |
 
 ## 7. Open
 
@@ -138,6 +149,6 @@ RECORDS.
 | P3 | The user's choices: an implicit flame, then a lit flame's step held | done (2026-12-14) |
 | P4 | The burning's heat over the step (§4.1); the zone and wick passing (§4.2) | done |
 | P4b | The source in every cell moved six goldens past their resolution, no nearer converged: a passing cell's alone (§4.3) | done |
-| P5 | Tests; converge; the goldens | in progress |
-| P6 | Records | waiting |
+| P5 | Tests; converge; the goldens | done |
+| P6 | Records: combustion's and combustion_ideal's (within), times, pace | done |
 | P7 | The user's look and sign-off | waiting |

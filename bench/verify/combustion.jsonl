@@ -1,12 +1,12 @@
-{"digest":"3b3e51bb8cee0fda67df276f85b9647f5eb6847cfbe0ff32e6046fddd31a589c","do":"step 1: The burner on the balance","i":0,"step":0}
-{"digest":"c7208bf14ff95181442a009dd79eb5d73efe505f2a241dc95a704298ff7fb821","do":"step 2: Back to the bench","i":1,"step":0}
-{"digest":"f2ab8a52c6a27910aedb805af6369fe36ff8b249172031a1b119d444e2211a13","do":"step 3: The flask over the burner","i":2,"step":0}
-{"digest":"f2ab8a52c6a27910aedb805af6369fe36ff8b249172031a1b119d444e2211a13","do":"step 4: The water's temperature","i":3,"step":0}
-{"digest":"78dc20ab88e320eebb99e9f838276237d46160b4354d167cc03ac33721700949","do":"step 5: Light it","i":4,"step":154}
-{"digest":"78dc20ab88e320eebb99e9f838276237d46160b4354d167cc03ac33721700949","do":"step 6: Speed up time","i":5,"step":154}
-{"digest":"509f464413936f2ae43ad7428f3af4e74c1b0056e299fb931303c23d8eb9cec1","do":"step 7: Twenty degrees warmer","i":6,"step":127978}
-{"digest":"110eb487a3762e664d06305d045fae650449660cb9116a76f35500e9fa8ecb70","do":"step 8: Cap it","i":7,"step":128446}
-{"digest":"110eb487a3762e664d06305d045fae650449660cb9116a76f35500e9fa8ecb70","do":"step 9: The water's highest temperature","i":8,"step":128446}
-{"digest":"e3a44b2cd76e1703dd665741f6e1f10062552c3ed11fa2d13355187888a274c3","do":"step 10: The burner out","i":9,"step":128446}
-{"digest":"33c62b116150016faef2167881ca5ae3ddf98b095fdafe43169fc87ad002b687","do":"step 11: Weigh it again","i":10,"step":128446}
-{"digest":"33c62b116150016faef2167881ca5ae3ddf98b095fdafe43169fc87ad002b687","do":"the report","i":11,"step":128446}
+{"digest":"33cf609db76dd74402ded594bbfda38c956f3119b2f049fba1ad453db631d7e2","do":"step 1: The burner on the balance","i":0,"step":0}
+{"digest":"5e20239667268c29be683d41d5a902eb79c48678ca10766cdbce436f605fa74f","do":"step 2: Back to the bench","i":1,"step":0}
+{"digest":"59b92fd39a2320a9e5146afa31b73c7033cf022e383a6a5812648627d538af12","do":"step 3: The flask over the burner","i":2,"step":0}
+{"digest":"59b92fd39a2320a9e5146afa31b73c7033cf022e383a6a5812648627d538af12","do":"step 4: The water's temperature","i":3,"step":0}
+{"digest":"2cdfede052ad4103a1912613b59254b3b949f6c15b5339cb4fd3ea3920e92ace","do":"step 5: Light it","i":4,"step":57}
+{"digest":"2cdfede052ad4103a1912613b59254b3b949f6c15b5339cb4fd3ea3920e92ace","do":"step 6: Speed up time","i":5,"step":57}
+{"digest":"106683880b83331b261193da44f19e94169eeea87d22d30dd8457b7226a4e80b","do":"step 7: Twenty degrees warmer","i":6,"step":32143}
+{"digest":"6b618bd9bccd76cad311250f2294589f34b80ee9dc348bc53490794b0aba0ddc","do":"step 8: Cap it","i":7,"step":32314}
+{"digest":"6b618bd9bccd76cad311250f2294589f34b80ee9dc348bc53490794b0aba0ddc","do":"step 9: The water's highest temperature","i":8,"step":32314}
+{"digest":"f351faac237c406360d0cfc7780c66007cfd9612d5269d291cd1cce6a760f440","do":"step 10: The burner out","i":9,"step":32314}
+{"digest":"040ce5ea848799eb9f363892411ee546684e6bb3d59840135eeecd9f2f540c60","do":"step 11: Weigh it again","i":10,"step":32314}
+{"digest":"040ce5ea848799eb9f363892411ee546684e6bb3d59840135eeecd9f2f540c60","do":"the report","i":11,"step":32314}

@@ -232,15 +232,15 @@
 			}
 		},
 		"combustion": {
-			"all_steps": 27994,
-			"most_steps": 2400,
+			"all_steps": 7241,
+			"most_steps": 655,
 			"samples": 19,
-			"worst": 23.5,
+			"worst": 51.9,
 			"x100": {
-				"all_steps": 27789,
-				"most_steps": 2400,
+				"all_steps": 6836,
+				"most_steps": 655,
 				"samples": 19,
-				"worst": 24.6
+				"worst": 53.9
 			}
 		},
 		"conductivity": {

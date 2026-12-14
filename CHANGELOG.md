@@ -12,7 +12,7 @@
     past their resolution, none nearer its converged run.
   - **A spirit burner's zone and wick top are passing cells**: the wick's top boils its step's fuel at once, 739 K at
     1/240 s and 594 K at 1/60 s; the guide measures what they heat and burn, not them.
-  - Combustion at 100x: 27,789 steps → 6,839, its worst sample 24.6 → 65.4 lab s a CPU s. The new converge case
+  - Combustion at 100x: 27,789 steps → 6,836, its worst sample 24.6 → 53.9 lab s a CPU s; its record and combustion_ideal's made again (within 0.156 of a resolution), every other golden the same. The new converge case
     (`data/converge/combustion.json`): guided, 50,397 steps → 12,655, within 0.299 resolutions of 1/240 s.
 
 ## 0.489.0 (2026-12-14, Stage 489; a branch that rides alone boards at once)
