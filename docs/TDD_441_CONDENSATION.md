@@ -104,9 +104,17 @@ So a coat is no longer strokes: it is a texture the pass makes at each place it 
   (`contents::lying`'s level and its edges), none of its drops reaches under it, the glass there being the liquid's.
 - **Frost** (`coat_crystals`, `walls::hexagonal`, `data/walls.json` `crystals`): ice's crystals are hexagonal, so its
   coat is six-armed dendrites (a six-fold fold of the place about each site, arms with side branches) at a hashed
-  lattice of 2 mm cells, each growing from nothing as its ring's share passes its own; a crystal lets 0.6 through
-  (`FROST_CLEAR`) and turns it a little at its edges (`FROST_TILT`). Under a pixel, its mean share. Iodine keeps
-  its needles (Stage 425's strokes, to the bit).
+  lattice of 2 mm cells, turning light a little at their edges (`FROST_TILT`). Under a pixel, its mean share. Iodine
+  keeps its needles (Stage 425's strokes, to the bit). After the user's first look ("barely visible, barely any frost
+  crystals"), frost grows as frost does: it nucleates over the whole cold glass at once, so every site's crystal starts
+  within the ring's first 2 um of ice (`FROST_START_CM`, its own share of it) and grows 1 - exp(-its depth past its
+  start / 8 um) of its most (`FROST_GROW_CM`); a crystal lets 0.6 through thin (`FROST_CLEAR`), falling to 0.2 over
+  15 um (`FROST_CLEAR_THICK`, `FROST_WHITE_CM`: the thickening porous layer scatters more); between the crystals a mat
+  too fine to draw covers 1 - exp(-depth / 30 um) of the rest, stopping half what a crystal does (`FROST_MAT_*`), so a
+  thick frost is white at the bench's zoom and its crystals stand out of it close up. Before, a site took its crystal
+  only once the ring's share passed its own, and at the 20 % a few minutes gave, four in five sites were bare. The ring
+  now gives the pass its ice's depth, its mat's share and a crystal's stop; its mean stop (`coat::frost_cover`, the
+  pass's `frost_mean`) is the flat mode's tint.
 - Measured (`test_condensation_lab.cpp`): a beaker's dew grown from nothing to twice its hold in steps of 2 % and of
   1 % of its depth, each pixel read as the pass reads one: its cover, what it stops and its turn of a ray change at most
   0.77, 0.21, 0.19 rad a step of 2 %, and 0.47, 0.13, 0.11 at 1 %: every change halves with the step (decision 6; past
@@ -118,8 +126,10 @@ So a coat is no longer strokes: it is a texture the pass makes at each place it 
   dew some 30 um deep: under a pixel at 16x); after an hour 0.45 mm, lenses at 16x. A steamed beaker's are 1 mm in ten
   minutes, each showing the wall's grid small and turned.
 
-**The experiment** (`data/benches/dew.json`, "Dew, frost and a steamed glass"): three 250 mL beakers in the room:
-ice water at 0 C, ice from the freezer at -15 C, hot water at 90 C. At a person's pace at 10x for 90 s of the lab's:
+**The experiment** (`data/benches/dew.json`, "Dew, frost and a steamed glass"): three 250 mL beakers in a muggy
+room, 20 C at 85 % humidity (its dew point 17 C; the user's, after the first look: "make the example more extreme";
+the frost comes twice as fast as at the lab's 45 %, the dew three times): ice water at 0 C, ice from the freezer at
+-15 C, hot water at 90 C. At a person's pace at 10x for 90 s of the lab's:
 24 mg of dew on the ice water's outside, its texture's stop 1692 px^2 over its face, changing by at most 1.1 % a frame
 (read each tenth of a second). 66 mg of frost, a texture of crystals that lets light through. 339 mg inside the hot
 beaker, drops as the dew's, none under its water. The pass is the truth on 150 of 150 of the dew's pixels.
@@ -263,7 +273,8 @@ too: the crucibles' "dry" in gravimetric, sulfate, ammine and alum (dried to the
 - **Flat mode** (`ui_flat.cpp`, no compute) draws a coat as each ring's face tinted by its mean stop (found by
   `flat.9`: every body painted): no drops, no crystals.
 - **A drop that slides.** Past the hold the lab runs the excess off at once; the texture's drops grow on past 1 mm
-  rather than one in a while sliding down and sweeping a track.
+  rather than one in a while sliding down and sweeping a track. The user's (2026-12-14): a later stage, its state
+  designed properly (a sliding drop is state the texture's closed form does not hold).
 - **A rated reaction at its balance on long steps tells its notice again.** The demo's crystals, its walls' dew run
   back over its two hours' wait, reach their balance at 150 s steps; a step whose growth Stage 175's correction takes
   back moves nothing, reads "stopped", and the next "growing" again (three times, where the crossing alone is two).
