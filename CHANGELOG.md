@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-14, Stage 455; a column drawn graded)
+## 0.459.1 (2026-12-14, Stage 455; a column drawn graded)
 
 - `docs/TDD_455_COLUMN_DRAWN_GRADED.md` (GAME_SPEC §12.1 "A column drawn graded"; T-SEP-9's colour, R-SEP-5). A
   column's colour runs on through its layers where the column has resolved a gradient, instead of a stair of bands.
