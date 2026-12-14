@@ -1,6 +1,7 @@
 // (Stage 182, GAME_SPEC §13; docs/TDD_182_KINDS.md) The item kinds written as their components: each kind once
 #include "kinds.hpp"
 
+#include "lab/draw.hpp"
 #include "lab/refraction.hpp"
 
 #include <algorithm>
@@ -443,8 +444,7 @@ std::optional<double> measure_centrifuge(const ItemView &v, std::string_view wha
 constexpr double PRISM_AIR_W_K = 0.05; // (design: a few drops between two glass prisms on their metal housing)
 
 bool build_sampler(Lab::Impl &m, const json &, Item &x, KindBuild &k, std::string &) {
-	x.cell = k.b.add_cell(x.id);
-	k.b.set_temperature(x.cell, k.room_kelvin);
+	x.cell = k.b.add_cell(x.id); // (empty: no temperature until a sample comes)
 	k.b.add_edge(x.cell, m.air, PHASES_NONE, x.kind == Kind::DensityMeter ? instruments::density_meter().cell_w_k : PRISM_AIR_W_K);
 	return true;
 }
@@ -453,7 +453,7 @@ void view_refractometer(const Lab::Impl &m, const Item &x, ItemView &v) {
 	// (its sample's index at its line, at its prisms' temperature, against the room's air; nothing under its least drops)
 	const instruments::Refractometer r = instruments::refractometer();
 	const CellState &state = m.world().snapshot_cell(x.cell);
-	v.sample.ml = m.liquid_m3(state, m.kelvin(x.cell)) * 1e6;
+	v.sample.ml = draw::solution_m3(m.table(), state, m.kelvin(x.cell)) * 1e6; // (as it was drawn)
 	if (!(v.sample.ml >= r.least_drops * r.drop_ml * (1.0 - 1e-6)) || !(x.place == Place::Bench)) {
 		return;
 	}
@@ -469,7 +469,7 @@ void view_density_meter(const Lab::Impl &m, const Item &x, ItemView &v) {
 	const instruments::DensityMeter d = instruments::density_meter();
 	const CellState &state = m.world().snapshot_cell(x.cell);
 	const double kelvin = m.kelvin(x.cell);
-	const double liquid = m.liquid_m3(state, kelvin), solid = m.solid_m3(state);
+	const double liquid = draw::solution_m3(m.table(), state, kelvin), solid = m.solid_m3(state); // (as it was drawn)
 	v.sample.ml = (liquid + solid) * 1e6;
 	if (!(x.place == Place::Bench) || !(v.sample.ml > 0.0)) {
 		return;

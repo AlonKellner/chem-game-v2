@@ -884,6 +884,61 @@
         },
         {
           "type": "object",
+          "description": "sample",
+          "properties": {
+            "do": {
+              "const": "sample"
+            },
+            "refractometer": {
+              "description": "the refractometer: three drops on its prism (one of a refractometer and a density meter)",
+              "type": "string"
+            },
+            "density_meter": {
+              "description": "or the density meter: 2 mL by its pump, what it held pushed out onto the tray",
+              "type": "string"
+            },
+            "from": {
+              "description": "the vessel it is drawn from",
+              "type": "string"
+            },
+            "at_mm": {
+              "description": "where it is drawn, over the vessel's inside floor (none: from its top) [mm]",
+              "type": "number"
+            }
+          },
+          "required": [
+            "do",
+            "from"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "description": "empty",
+          "properties": {
+            "do": {
+              "const": "empty"
+            },
+            "refractometer": {
+              "description": "the refractometer: its prism wiped (one of a refractometer and a density meter)",
+              "type": "string"
+            },
+            "density_meter": {
+              "description": "or the density meter: its U-tube pushed out",
+              "type": "string"
+            },
+            "into": {
+              "description": "the vessel it goes into (none: the bench's tray)",
+              "type": "string"
+            }
+          },
+          "required": [
+            "do"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
           "description": "tune",
           "properties": {
             "do": {
@@ -1303,6 +1358,10 @@
             "from": {
               "description": "the vessel it is filled from",
               "type": "string"
+            },
+            "at_mm": {
+              "description": "(Stage 474) where its tip stands, over the vessel's inside floor: drawn from there by height [mm]",
+              "type": "number"
             }
           },
           "required": [

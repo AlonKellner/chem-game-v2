@@ -46,9 +46,9 @@ const std::string BASE = R"({"water": {"g": 4.5}, "sodium_hydroxide_aq": {"mol":
 
 std::string bench() {
 	return R"({"format": "chem-bench/2", "grid": [56, 30], "room": {"celsius": 20, "air_mol": 1000}, "readings": "instruments", "items": [)"
-		   R"({"id": "spinner", "kind": "centrifuge", "at": [4, 20]}, {"id": "meter", "kind": "density_meter", "at": [40, 20]}, {"id": "refractometer", "kind": "refractometer", "at": [44, 20]}, )" +
-		tube("standing", 14, COPPER) + ", " + tube("spun", 16, COPPER) + ", " + tube("balance", 18, R"({"water": {"g": 14.6}})") + ", " + beaker("base_a", 22, BASE) + ", " +
-		beaker("base_b", 26, BASE) + ", " + beaker("tray", 32, "{}") + "]}";
+		   R"({"id": "spinner", "kind": "centrifuge", "at": [4, 20]}, {"id": "meter", "kind": "density_meter", "at": [44, 22]}, {"id": "refractometer", "kind": "refractometer", "at": [48, 22]}, )" +
+		tube("standing", 20, COPPER) + ", " + tube("spun", 22, COPPER) + ", " + tube("balance", 24, R"({"water": {"g": 14.6}})") + ", " + beaker("base_a", 28, BASE) + ", " +
+		beaker("base_b", 32, BASE) + "]}";
 }
 
 } // namespace

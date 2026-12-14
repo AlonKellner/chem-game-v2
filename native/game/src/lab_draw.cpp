@@ -41,11 +41,13 @@ auto Lab::Impl::draw_at(const Item &x, double m3, double at_m, Draw &out, std::s
 	const Whole all = whole_of(x);
 	// its suspension's zones (a divided vessel's are of both its sides: none drawn by them)
 	const Zones z = chains.size() <= 1 ? zones_of(x, all) : Zones{};
+	// a solution's volume as `fill` to a mark has it: its liquids and what is dissolved, each at its molar volume at the
+	// temperature, and their volume of mixing (Stage 427)
+	const auto solution_m3 = [&](const CellState &c, double k) { return draw::solution_m3(table(), c, k); };
 	std::vector<double> liquid(cells.size(), 0.0);
 	double liquids = 0.0;
 	for (size_t i = 0; i < cells.size(); ++i) {
-		const CellState &c = world().snapshot_cell(cells[i]);
-		liquid[i] = liquid_m3(c, kelvin(cells[i]) > 0.0 ? kelvin(cells[i]) : all.kelvin);
+		liquid[i] = solution_m3(world().snapshot_cell(cells[i]), volume_kelvin(cells[i]));
 		liquids += liquid[i];
 	}
 	if (!(liquids > 0.0)) {
@@ -66,18 +68,13 @@ auto Lab::Impl::draw_at(const Item &x, double m3, double at_m, Draw &out, std::s
 	const double in_cloud = top > bed ? std::clamp(z.held / (top - bed), 0.0, 0.999) : 0.0;
 	const auto solids_under = [&](double v) { return in_bed * std::min(v, bed) + in_cloud * std::clamp(v - bed, 0.0, top - bed); };
 	const auto liquid_under = [&](double v) { return v - solids_under(v); };
-	const auto bulk_under = [&](double l) { // (liquid_under's inverse)
-		const double l_bed = bed * (1.0 - in_bed), l_cloud = l_bed + (top - bed) * (1.0 - in_cloud);
-		return l <= l_bed ? l / (1.0 - in_bed) : l <= l_cloud ? bed + (l - l_bed) / (1.0 - in_cloud) : top + (l - l_cloud);
-	};
-	const auto height_cm = [&](double v) { return g->level(v * 1e6); };
 	// each layer's span of the liquid from the floor
 	std::vector<double> from(cells.size(), 0.0);
 	for (size_t i = 1; i < cells.size(); ++i) {
 		from[i] = from[i - 1] + liquid[i - 1];
 	}
 	const double tip = std::clamp(g->volume_below(g->floor + at_m * 100.0) * 1e-6, 0.0, bulk);
-	const double kelvin_x = all.kelvin > 0.0 ? all.kelvin : T0;
+	const double kelvin_x = volume_kelvin(x.cell);
 	// what a slab of `length` (m^3 of the bulk) about the tip takes, and its volume once drawn
 	const auto take = [&](double length, std::vector<Drawn> &d, bool &whole) {
 		d.clear();
@@ -94,8 +91,7 @@ auto Lab::Impl::draw_at(const Item &x, double m3, double at_m, Draw &out, std::s
 			const double o0 = std::max(la, from[i]), o1 = std::min(lb, from[i] + liquid[i]);
 			const bool layer_whole = whole || (o0 <= from[i] && o1 >= from[i] + liquid[i]);
 			const double share = layer_whole ? 1.0 : liquid[i] > 0.0 && o1 > o0 ? (o1 - o0) / liquid[i] : 0.0;
-			// the layer's heights in the glass, and its thickness in its column (what its profile runs over)
-			const double y0 = height_cm(bulk_under(from[i])), y1 = height_cm(bulk_under(from[i] + liquid[i]));
+			// its thickness in its column (what its profile runs over: a column of even section, its height by volume)
 			const double thick = share > 0.0 && !layer_whole ? sim->layer_thickness(cells[i]) : 0.0;
 			bool all_of = true;
 			for (size_t s = 0; s < c.amount.size(); ++s) {
@@ -113,8 +109,7 @@ auto Lab::Impl::draw_at(const Item &x, double m3, double at_m, Draw &out, std::s
 					if (!layer_whole && share > 0.0 && thick > 0.0) {
 						double sum = 0.0;
 						for (int k = 0; k < PROFILE_PARTS; ++k) {
-							const double y = height_cm(bulk_under(o0 + (o1 - o0) * (k + 0.5) / PROFILE_PARTS));
-							const double over = y1 > y0 ? (y - y0) / (y1 - y0) * thick : 0.5 * thick;
+							const double over = (o0 + (o1 - o0) * (k + 0.5) / PROFILE_PARTS - from[i]) / liquid[i] * thick;
 							sum += sim->profile(cells[i], SpeciesId{ static_cast<int32_t>(s) }, std::clamp(over, 0.0, thick));
 						}
 						mean = sum / PROFILE_PARTS;
@@ -141,7 +136,7 @@ auto Lab::Impl::draw_at(const Item &x, double m3, double at_m, Draw &out, std::s
 				d.push_back(std::move(took));
 			}
 		}
-		return liquid_m3(sample, kelvin_x) + solid_m3;
+		return solution_m3(sample, kelvin_x) + solid_m3;
 	};
 	// the whole: as much as it holds
 	bool whole = false;

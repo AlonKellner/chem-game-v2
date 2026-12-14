@@ -22,6 +22,10 @@ struct Held {
 	std::vector<int64_t> amount;
 };
 
+// a solution's volume as `fill` to a mark has it, m^3: its liquids and what is dissolved, each at its molar volume at
+// `kelvin`, and their volume of mixing (Stage 427); a sample is drawn to it and read by it
+double solution_m3(const chem::SpeciesTable &table, const chem::CellState &c, double kelvin);
+
 // DR1: each species taken from each cell is at most what it held and none of a wall; a draw `whole` (its slab the whole
 // of the contents) takes every quantum of each cell's liquid, dissolved and `sinking` species. "" when it holds, else what
 // fails.

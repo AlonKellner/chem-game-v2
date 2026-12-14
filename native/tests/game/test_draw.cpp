@@ -7,6 +7,7 @@
 #include <doctest/doctest.h>
 #include <nlohmann/json.hpp>
 
+#include <algorithm>
 #include <array>
 #include <cmath>
 #include <map>
@@ -52,6 +53,14 @@ double mol(const lab::ItemView &v, const std::string &species) {
 	const auto at = m.find(species);
 	return at == m.end() ? 0.0 : at->second;
 }
+// mol of a metal or of chloride, however it stands in the solution (its salt, its ion)
+double ion(const lab::ItemView &v, const std::string &name) {
+	double n = mol(v, name + "_ion");
+	for (const char *salt : { "_sulfate_aq", "_chloride_aq" }) {
+		n += mol(v, name + salt);
+	}
+	return n;
+}
 // a bench of a 5 mL pipette and the items given
 std::string bench(const std::string &items) {
 	return R"({"format": "chem-bench/2", "grid": [56, 30], "room": {"celsius": 20, "air_mol": 1000}, "items": [{"id": "pipette", "kind": "vessel", "glassware": "pipette", "volume_ml": 5, "wall": "glass", "wall_g": 10, "at": [4, 0]}, )" +
@@ -90,7 +99,7 @@ TEST_CASE("draw: a pipette's tip at the foot of a layered beaker draws its lower
 		const lab::ItemView before = item(*l, "beaker");
 		ok(*l, json{ { "do", "fill" }, { "item", "pipette" }, { "from", "beaker" }, { "at_mm", at_mm } });
 		const lab::ItemView p = item(*l, "pipette"), after = item(*l, "beaker");
-		const double copper = mol(p, "copper_sulfate_aq"), nickel = mol(p, "nickel_sulfate_aq");
+		const double copper = ion(p, "copper"), nickel = ion(p, "nickel");
 		INFO("at " << at_mm << " mm: copper " << copper << ", nickel " << nickel);
 		CHECK(p.condensed_ml == doctest::Approx(5.0).epsilon(0.01));
 		if (lower) {
@@ -100,10 +109,12 @@ TEST_CASE("draw: a pipette's tip at the foot of a layered beaker draws its lower
 			CHECK(nickel > 0.0);
 			CHECK(copper < 1e-3 * nickel);
 		}
-		// what left the beaker is what the pipette holds
-		for (const auto &[species, had] : mol_of(before)) {
-			CHECK(mol(after, species) + mol(p, species) == doctest::Approx(had).epsilon(1e-12));
+		// what left the beaker is what the pipette holds (each metal, and water)
+		for (const std::string metal : { "copper", "nickel" }) {
+			CAPTURE(metal);
+			CHECK(ion(after, metal) + ion(p, metal) == doctest::Approx(ion(before, metal)).epsilon(1e-9));
 		}
+		CHECK(mol(after, "water") + mol(p, "water") == doctest::Approx(mol(before, "water")).epsilon(1e-9));
 	}
 }
 
@@ -115,7 +126,8 @@ TEST_CASE("draw: from a solution mixed through, a pipette draws the same whereve
 		ok(*l, at_mm < 0.0 ? json{ { "do", "fill" }, { "item", "pipette" }, { "from", "beaker" } }
 						   : json{ { "do", "fill" }, { "item", "pipette" }, { "from", "beaker" }, { "at_mm", at_mm } });
 		const lab::ItemView p = item(*l, "pipette");
-		const double s = mol(p, "sodium_chloride_aq") / mol(p, "water");
+		const double s = ion(p, "sodium") / mol(p, "water");
+		REQUIRE(s > 0.0);
 		INFO("at " << at_mm << " mm: " << s);
 		if (share < 0.0) {
 			share = s;
@@ -125,9 +137,9 @@ TEST_CASE("draw: from a solution mixed through, a pipette draws the same whereve
 	}
 }
 
-TEST_CASE("draw: in a settling suspension a pipette's tip over the cloud draws clear liquid, in it the cloud's share of its solids (Stage 474)") {
-	const std::string tube = R"({"id": "tube", "kind": "vessel", "glassware": "centrifuge_tube", "volume_ml": 50, "wall": "glass", "wall_g": 30, "at": [20, 22], "contents": {"water": {"g": 40}, "copper_sulfate_aq": {"mol": 0.004}}},
-		{"id": "base", "kind": "vessel", "glassware": "beaker", "volume_ml": 100, "wall": "glass", "wall_g": 50, "at": [30, 22], "contents": {"water": {"g": 4}, "sodium_hydroxide_aq": {"mol": 0.008}}})";
+TEST_CASE("draw: in a settling suspension a pipette's tip in the cloud draws the cloud's share of its solids; settled, a draw from the top takes of its bed only what the slab reaches (Stage 474)") {
+	const std::string tube = R"({"id": "tube", "kind": "vessel", "glassware": "centrifuge_tube", "volume_ml": 15, "wall": "glass", "wall_g": 15, "at": [20, 22], "contents": {"water": {"g": 10}, "copper_sulfate_aq": {"mol": 0.002}}},
+		{"id": "base", "kind": "vessel", "glassware": "beaker", "volume_ml": 50, "wall": "glass", "wall_g": 50, "at": [30, 22], "contents": {"water": {"g": 4.5}, "sodium_hydroxide_aq": {"mol": 0.0045}}})";
 	auto l = open(bench(tube));
 	ok(*l, json{ { "do", "pour" }, { "from", "base" }, { "to", "tube" }, { "all", true } });
 	ok(*l, json{ { "do", "wait" }, { "seconds", 2.0 } });
@@ -135,18 +147,28 @@ TEST_CASE("draw: in a settling suspension a pipette's tip over the cloud draws c
 	const double solid = mol(v, "copper_hydroxide");
 	REQUIRE(solid > 0.0);
 	REQUIRE(v.suspended > 0.5);
-	// held up through it: a draw from its middle takes about its share (5 mL of some 44)
+	// held up through it: a draw from its middle takes about its share (5 mL of some 14.5)
 	auto mid = l->copy();
-	ok(*mid, json{ { "do", "fill" }, { "item", "pipette" }, { "from", "tube" }, { "at_mm", 40.0 } });
+	ok(*mid, json{ { "do", "fill" }, { "item", "pipette" }, { "from", "tube" }, { "at_mm", 50.0 } });
 	const double drawn = mol(item(*mid, "pipette"), "copper_hydroxide");
-	CHECK(drawn > 0.05 * solid);
-	CHECK(drawn < 0.25 * solid);
-	// let it settle a while: over its cloud's top a draw is clear
-	ok(*l, json{ { "do", "wait" }, { "seconds", 3600.0 } });
+	CHECK(drawn > 0.2 * solid);
+	CHECK(drawn < 0.5 * solid);
+	// let it settle (some hours at most): over its cloud's top a draw is clear
+	for (int k = 0; k < 12 && item(*l, "tube").suspended > 0.05; ++k) {
+		ok(*l, json{ { "do", "wait" }, { "seconds", 1800.0 } });
+	}
 	const lab::ItemView settled = item(*l, "tube");
 	INFO("suspended " << settled.suspended);
+	REQUIRE(settled.suspended <= 0.05);
+	// its bed: its solids (3.93 g/cm^3) fill bed_share of it; a gel's bed is most of the tube. A 5 mL slab from the top
+	// reaches into it by what the clear liquid over it falls short of 5 mL, and takes the bed's share of that
+	const double solid_ml = solid * 97.561 / 3.93, bulk_ml = settled.liquid_ml + solid_ml, bed_ml = solid_ml / settled.bed_share;
+	const double reaches = std::clamp((5.0 - (bulk_ml - bed_ml)) / bed_ml, 0.0, 1.0);
 	ok(*l, json{ { "do", "fill" }, { "item", "pipette" }, { "from", "tube" }, { "at_mm", 1000.0 } });
-	CHECK(mol(item(*l, "pipette"), "copper_hydroxide") < 1e-3 * solid);
+	const double top = mol(item(*l, "pipette"), "copper_hydroxide");
+	MESSAGE("settled: its bed " << bed_ml << " mL of " << bulk_ml << "; a draw from its top takes " << top / solid << " of its solids, the slab's reach " << reaches);
+	CHECK(top / solid == doctest::Approx(reaches).epsilon(0.05));
+	CHECK(top / solid < drawn / solid);
 }
 
 TEST_CASE("draw: a salt solution spun for a day is graded: a pipette at its foot draws it saltier than one at its top, each from where its tip stood, read by the profile of the layer it is in (Stage 474)") {
@@ -167,16 +189,19 @@ TEST_CASE("draw: a salt solution spun for a day is graded: a pipette at its foot
 	ok(*l, json{ { "do", "lid" }, { "centrifuge", "spinner" }, { "open", true } });
 	ok(*l, json{ { "do", "unload" }, { "centrifuge", "spinner" }, { "item", "salt" } });
 	const lab::ItemView spun = item(*l, "salt");
-	const double mean = mol(spun, "sodium_chloride_aq") / mol(spun, "water");
+	const double mean = ion(spun, "sodium") / mol(spun, "water");
+	REQUIRE(mean > 0.0);
 	MESSAGE("its layers: " << spun.layers.size());
 	std::array<double, 2> share{};
 	for (int k = 0; k < 2; ++k) {
 		auto drawn = l->copy();
 		ok(*drawn, json{ { "do", "fill" }, { "item", "pipette" }, { "from", "salt" }, { "at_mm", k == 0 ? 0.0 : 1000.0 } });
 		const lab::ItemView p = item(*drawn, "pipette");
-		share[static_cast<size_t>(k)] = mol(p, "sodium_chloride_aq") / mol(p, "water");
+		share[static_cast<size_t>(k)] = ion(p, "sodium") / mol(p, "water");
 	}
 	MESSAGE("salt a mole of water: at its foot " << share[0] << ", at its top " << share[1] << ", through it " << mean);
-	CHECK(share[0] > mean * (1.0 + 1e-3));
-	CHECK(share[1] < mean * (1.0 - 1e-3));
+	// (a day is some half of its slowest mode's time, h^2 / (pi^2 D): its ends a tenth of a per cent from its mean)
+	CHECK(share[0] > mean * (1.0 + 5e-4));
+	CHECK(share[1] < mean * (1.0 - 5e-4));
+	CHECK(share[0] > share[1] * (1.0 + 1.5e-3));
 }

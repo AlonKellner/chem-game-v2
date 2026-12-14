@@ -1,7 +1,20 @@
 // A draw by height (Stage 474, GAME_SPEC §18 DR1)
 #include "lab/draw.hpp"
 
+#include "chem/thermo.hpp"
+
 namespace lab::draw {
+
+double solution_m3(const chem::SpeciesTable &table, const chem::CellState &c, double kelvin) {
+	double v = 0.0;
+	for (size_t s = 0; s < c.amount.size(); ++s) {
+		const chem::SpeciesDef &def = table.species(chem::SpeciesId{ static_cast<int32_t>(s) });
+		if (c.amount[s] > 0 && !def.wall && (def.phase == chem::Phase::Liquid || def.phase == chem::Phase::Aqueous)) {
+			v += static_cast<double>(c.amount[s]) * chem::MOL_PER_QUANTUM * chem::molar_volume_at(table, def, kelvin);
+		}
+	}
+	return v > 0.0 ? v + chem::volume_of_mixing(table, c, kelvin) : 0.0;
+}
 
 std::string check_DR1(const chem::SpeciesTable &table, const std::vector<Held> &held, const std::vector<Taken> &taken, bool whole,
 		const std::vector<bool> &sinking) {

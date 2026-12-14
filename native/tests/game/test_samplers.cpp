@@ -117,7 +117,7 @@ TEST_CASE("lab: a sample into a refractometer and a density meter and out again:
 	ok(*l, json{ { "do", "sample" }, { "density_meter", "meter" }, { "from", "beaker" } });
 	ok(*l, json{ { "do", "sample" }, { "density_meter", "meter" }, { "from", "beaker" } });
 	CHECK(item(*l, "meter").sample.ml == doctest::Approx(2.0).epsilon(1e-6)); // (the first pushed out)
-	CHECK(item(*l, "tray").liquid_ml == doctest::Approx(2.0).epsilon(0.01));
+	CHECK(item(*l, "tray").condensed_ml == doctest::Approx(2.0).epsilon(0.01)); // (the bench's tray: what lands on it goes on to the floor as a step comes)
 	ok(*l, json{ { "do", "empty" }, { "refractometer", "refractometer" } });
 	ok(*l, json{ { "do", "empty" }, { "density_meter", "meter" }, { "into", "beaker" } });
 	CHECK(item(*l, "refractometer").sample.ml == 0.0);
@@ -125,7 +125,6 @@ TEST_CASE("lab: a sample into a refractometer and a density meter and out again:
 	CHECK(item(*l, "meter").sample.ml == 0.0);
 	std::string why;
 	CHECK(!l->command(json{ { "do", "empty" }, { "density_meter", "meter" } }.dump(), why));
-	ok(*l, json{ { "do", "wait" }, { "seconds", 1.0 } });
 	const auto after = all_mol(*l);
 	for (const auto &[species, mol] : before) {
 		CAPTURE(species);
