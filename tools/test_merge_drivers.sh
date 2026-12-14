@@ -17,7 +17,7 @@ cd repo
 git config user.email t@t
 git config user.name t
 mkdir -p tools data bench/sessions
-cp "$src/tools/merge_tables.py" "$src/tools/merge_golden.sh" "$src/tools/merge_added.py" "$src/tools/merge_changelog.py" "$src/tools/merge_budget.sh" "$src/tools/merge_records.py" "$src/tools/setup_git.sh" tools/
+cp "$src/tools/merge_tables.py" "$src/tools/merge_golden.sh" "$src/tools/merge_added.py" "$src/tools/merge_changelog.py" "$src/tools/merge_budget.sh" "$src/tools/merge_records.py" "$src/tools/merge_lines.py" "$src/tools/setup_git.sh" tools/
 cp "$src/.gitattributes" .
 cat > CHANGELOG.md << 'EOF'
 # Changelog
@@ -166,4 +166,19 @@ grep -q '"c8"' bench/verify/ksp.jsonl || fail "the golden record is not ours"
 marks="$(git rev-parse --git-dir)/records_remake"
 grep -qx "data/pace.json calorimeter" "$marks" && grep -qx "bench/verify/ksp.jsonl ksp" "$marks" || { cat "$marks"; fail "not marked"; }
 [ "$(wc -l < "$marks")" -eq 2 ] || { cat "$marks"; fail "an experiment one side changed is marked"; }
+# (Stage 456) the shares' pending list: main took battery out (its shares written in), the branch added bell_jar beside
+# it: battery stays out (git's union brought it back, Stage 438's merge, 2026-12-13; tools/merge_lines.py)
+git switch -q main
+printf '# pending\nbattery  # moved on stage-427\n' > bench/verify/shares_pending.txt
+git add bench/verify/shares_pending.txt && git commit -qm "battery pending"
+git switch -q -c stage-9
+printf '# pending\nbattery  # moved on stage-427\nbell_jar  # moved on stage-9\n' > bench/verify/shares_pending.txt
+git commit -qam "Stage 9"
+git switch -q main
+printf '# pending\n' > bench/verify/shares_pending.txt
+git commit -qam "battery's shares written in"
+git switch -q stage-9
+git merge -q --no-edit main > merge.out 2>&1 || { cat merge.out; fail "the pending list conflicted"; }
+[ "$(cat bench/verify/shares_pending.txt)" = "$(printf '# pending\nbell_jar  # moved on stage-9')" ] \
+	|| { cat bench/verify/shares_pending.txt; fail "the pending list: an id taken out came back, or one added lost"; }
 echo "merge drivers: ok"

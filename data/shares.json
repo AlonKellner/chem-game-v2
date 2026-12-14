@@ -304,13 +304,13 @@
    "items": [
     {
      "error": true,
-     "ideal": -0.013828914223762645,
+     "ideal": -0.013834994455192096,
      "label": "the zinc lost in the discharge",
      "real": 0.09999999999952802,
      "relative": false,
      "shares": [
-      0.08382478076107702,
-      0.030004133462213645
+      0.08382399621709169,
+      0.030010998237628428
      ],
      "tolerance": 1.0,
      "truth": 6.2,
@@ -363,9 +363,10 @@
     "reading.hand",
     "volume.compressibility",
     "volume.mixing",
-    "pressure.head"
+    "pressure.head",
+    "mixing.sedimentation"
    ],
-   "runs": 36,
+   "runs": 37,
    "subjects": [
     "activity.electrolyte"
    ],
@@ -398,7 +399,8 @@
     "reading.wavelength",
     "reading.hand",
     "volume.compressibility",
-    "pressure.head"
+    "pressure.head",
+    "mixing.sedimentation"
    ]
   },
   "beer": {
