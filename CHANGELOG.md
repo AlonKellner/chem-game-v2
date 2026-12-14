@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-14, Stage 468; a bench centrifuge: tubes spun in a swing-out rotor, their precipitate settling by depth in its field)
+## 0.472.2 (2026-12-14, Stage 468; a bench centrifuge: tubes spun in a swing-out rotor, their precipitate settling by depth in its field)
 
 - `docs/TDD_468_BENCH_CENTRIFUGE.md` (GAME_SPEC §13 centrifuge, §6 Its field, §11 In a field, §18 CF1, §20; T-SEP-3,
   R-SEP-1, R-SEP-4). The lab is as it was on every bench without one: every session digest for digest.
