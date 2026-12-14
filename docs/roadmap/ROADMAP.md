@@ -271,7 +271,7 @@ shown for approval. What the sessions at work asked of the order is `PACKS.md` �
 | Label | Scope | Size | Needs | Meets |
 |---|---|---|---|---|
 | T-PACK-0 | **The tracks:** `GENERAL_LAWS.md`, `PACKS.md`, R-GEN-1 to 4, R-PACK-1 to 7, this table. Stage 466 (`docs/TDD_466_GENERAL_LAWS_AND_PACKS.md`) | S | — | — |
-| T-FND-1 | Species by id (this is T-ORG-1) (Bit) | M | — | R-PACK-2 |
+| T-FND-1 | Species by id (this is T-ORG-1) (Bit). **Stage 470** (`docs/TDD_470_SPECIES_BY_ID.md`): an id names a species everywhere, isomers by a `smiles` or a `form`, isomeric ions; group schemes go with the estimator that reads them (T-GEN-1, T-GEN-2), roles with T-FND-4 | M | — | R-PACK-2 |
 | T-FND-2 | Tables loaded in play: datagen's parsing an engine library; ids owned; data keyed by id (Bit) | L | T-FND-1 | R-PACK-2 |
 | T-FND-3 | Provenance: each value's class, source and pack; `estimated` and `licence` (with T-LIC-1) (Bit) | M | T-FND-2 | R-GEN-2, R-LIC-1 |
 | T-FND-4 | Roles, not names, in the core (Bit) | M | T-FND-1 | R-PACK-1 |
@@ -327,7 +327,7 @@ shown for approval. What the sessions at work asked of the order is `PACKS.md` �
 
 | Label | Scope | Size | Needs | Meets |
 |---|---|---|---|---|
-| T-ORG-1 | **Species identity:** ids in equations, structure plus phase uniqueness, `smiles` and its parser in datagen. It is T-FND-1 of the packs' foundations (`PACKS.md` §9) | M | — | unblocks R-Y2-ORG, R-Y3-BIO, R-Y3-POLY, R-ED-3, R-TOOL-3 |
+| T-ORG-1 | **Species identity:** ids in equations, structure plus phase uniqueness, `smiles` and its parser in datagen. It is T-FND-1 of the packs' foundations (`PACKS.md` §9). **Stage 470** | M | — | unblocks R-Y2-ORG, R-Y3-BIO, R-Y3-POLY, R-ED-3, R-TOOL-3 |
 | T-ORG-2 | Aqueous organic kinetics on existing laws: saponification, chromic acid, t-BuCl (Y modifier) | S–M | — (T-ORG-1 for isomers) | R-Y2-ORG |
 | T-ORG-3 | Biochemistry I: Michaelis–Menten, Goldberg buffers, alkaline phosphatase, catalase, a polarimeter, sucrose inversion | M | T-ORG-1 | R-Y3-BIO |
 | T-ORG-4 | The organic liquid phase: the liquid-mixture law, more liquid slots, UNIFAC, Cp(T); esterification, aspirin; boron | L | T-ORG-1, T-CORE-5 and T-CORE-6 (phases and models as data), T-CORE-7 (the rate laws' interface) | R-Y2-ORG, R-Y1-1 (53) |

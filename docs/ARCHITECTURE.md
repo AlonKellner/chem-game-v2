@@ -9,6 +9,7 @@ paragraph: a line break inside one reads as a space.
 
 - The simulation kernel, namespace `chem` (GAME_SPEC §3–§12).
   `quantity.hpp`: integer amounts (1e-12 mol) and energy (1e-9 J).
+  (Stage 470) `formula.hpp` (namespace `chemdata`: formulas and equations as the data spells them): `Names`, a table's species by id, and by formula and phase where one alone has them (`find`, `shared`); `smiles.hpp`: a species' structure, a subset of SMILES read at build only (`parse_smiles`, `Molecule`, `atom_counts` held to the formula by datagen, `same_constitution`: the same atoms joined the same way, bond orders left out). The kernel holds no structure.
   (Stage 150) `components.hpp`: `components_of` a set of reactions (or a matrix of whole numbers): the independent ones, the sums they conserve (a cell's components), their invariant factors and whether whole extents reach every point (`whole`); whole-number elimination, an overflow refused (GAME_SPEC §8, Components).
   (Stage 152) `equilibrium.hpp`: `equilibrium_open` (an open cell's fast equilibrium as one solve in its components' potentials: `Equilibrium`, its amounts in real numbers, its temperature, what is left of affinity and balance, `bounded` at the activity model's range); `src/thermo_detail.hpp` (`detail::activities`: a composition's ln activities in real amounts, the step's own mixture and excess). Nothing in the step reads it.
   (Stage 158) `equilibrium.hpp`: `settle_open` and `Settling` (the solve's answer as whole amounts that keep every conserved sum, its change as extents of the cell's reactions), `EquilibriumSolver` (a set of fast reactions' solver, a plan kept for each holding: which species are there); `world.hpp`'s `World::settle` (transform's second form: a balanced change of no one reaction, one ledger entry of extent 0); `sim.hpp`'s `Simulation::set_solving`, `solved`, `unsolved` (an open cell settled by its solve; off as a simulation is made); `components.hpp`'s `components_of(..., factors)` (the invariant factors left unfound); `src/thermo_detail.hpp`'s `detail::activities` of listed species; invariant T1's clause for a settling. The lab: `LAB_SOLVE=1` turns solving on in every lab of the process (`lab_impl.hpp`'s `solve_asked`), for measuring; ctest `pressure_session_solved`.
@@ -163,6 +164,7 @@ paragraph: a line break inside one reads as a space.
 
 - `chem_datagen`: embeds `data/elements.json`, `species.json` (with each dissolved species' ions), `reactions.json`, `solutions.json` (Pitzer's parameters), `flow.json` (Stage 89: a conduit's law) and `data/optics/` in the core at build time, deriving atoms from formulas (`formula.hpp`) and refusing an unbalanced reaction (ctest `datagen_refuses_*`).
   Generated: `chem/builtin_ids.hpp` (species and reactions by name).
+  Stage 470 (a species is its id, `docs/TDD_470_SPECIES_BY_ID.md`): every name a data file gives a species goes through `species_named` (`chemdata::Names`: an id, or a formula and phase one species alone has); two species share a formula and a phase where a `smiles` each or a `form` tells them apart; an `ions` or `basis` key may be the id of a dissolved species that is a particle of its own (an ion with its charge too); `tests/data/good_isomers` (ctest `datagen_takes_isomers`).
 - (Stage 313) `chem_flamegen` (`flamegen.cpp`): each burner's ladder of flame fields solved from `data/flame.json` "field" on threads (`flame_field::solve`), written as `lab/flame_field_built.inc` (hex floats); `FLAMEGEN_PREVIEW=path` a picture of its rungs. Under Emscripten an imported host tool (`CHEM_HOST_TOOLS`, as `chem_glassgen`).
 - (Stage 314) `chem_flamegen` writes each rung's cycle too: its harmonics' grids (none where it stands still) and what they hold (`captured`); the log says so for each rung.
 - (Stage 345) `chem_glassgen` writes each shape's print and marks (`VESSEL_SIZE` 592 under libc++, 608 under libstdc++).
@@ -1017,3 +1019,7 @@ paragraph: a line break inside one reads as a space.
   and the pace survey side by side.
 - (Stage 467, `docs/TDD_467_MAIN_STARTS_FROM_TRAINS.md`) `.github/workflows/gate.yml`'s "the train's pre-lands' states" on
   main's full gate where no run passed on what landed; `tools/ci.py recent_trains` (main: `RECENT_MAIN`, six).
+- (Stage 469, `docs/TDD_469_SANITIZERS_EVERY_SIX_HOURS.md`) `.github/workflows/verify-main.yml` every six hours, no
+  quiet wait; `main.yml` without its sanitizers' tier; `tools/train_shape.py`'s shapes without it.
+- (Stage 472, `docs/TDD_472_LONG_ENTRIES_SIX_HOURLY.md`) `gate.yml`'s `main-only` input (leave, only); `tools/remote.py
+  share --only`; `verify-main.yml`'s `long (full)` job; `tools/ci.py`'s `LONG_VERDICT` in `main_red`.
