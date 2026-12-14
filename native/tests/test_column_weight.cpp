@@ -162,6 +162,9 @@ TEST_CASE("column weight: every column's top and layer has gravity's edge, its r
 		CHECK(world.gravity_edge(layer).index >= 0);
 	}
 	CHECK(world.gravity_edge(b.air).index < 0);
+	// (Stage 316) and the stirrers' work's reservoir with it, its edge to gravity's
+	CHECK(world.stirs_cell().index >= 0);
+	CHECK(world.stirs_edge().index >= 0);
 	// still water, one cell, moves nothing: no weight, no row
 	const StepTrace still = step(b);
 	CHECK(still.weighed.empty());
@@ -183,6 +186,7 @@ TEST_CASE("column weight: every column's top and layer has gravity's edge, its r
 	Simulation sim(std::move(*plain), {});
 	sim.step();
 	CHECK(sim.world().gravity_cell().index < 0);
+	CHECK(sim.world().stirs_cell().index < 0);
 }
 
 TEST_CASE("column weight: a solid sinking through water warms it by its weight times its fall, from the water's middle to its solution's; gravity's reservoir gives it (Stage 426)") {
@@ -233,7 +237,7 @@ TEST_CASE("column weight: in a field ten times gravity's the same fall weighs te
 	CHECK(static_cast<double>(w_rising) / static_cast<double>(w_one) == doctest::Approx(ratio).epsilon(1e-4));
 }
 
-TEST_CASE("column weight: a stir mixing a stratified column pays the potential energy it raises, Linden's 0.2 of the turning, out of the liquid's heat (Stage 426)") {
+TEST_CASE("column weight: a stir mixing a stratified column raises its potential energy by Linden's 0.2 of the turning, paid by the stirrers' work, not the liquid's heat (Stage 426, Stage 316)") {
 	// the green nickel sulfate over the blue copper sulfate, 80 g of water each (test_column's two liquids, Stage 49)
 	Bench b = beaker([](World::Builder &w, Bench &x) {
 		water(w, x.top, 80.0, 293.15);
@@ -246,8 +250,16 @@ TEST_CASE("column weight: a stir mixing a stratified column pays the potential e
 	REQUIRE(b.sim->world().set_stirring(b.top, watts) == Refusal::None);
 	const int steps = 6;
 	int64_t taken = 0;
+	const CellId stirs = b.sim->world().stirs_cell();
+	REQUIRE(stirs.index >= 0);
 	for (int s = 0; s < steps; ++s) {
-		taken -= weight_of(step(b));
+		const StepTrace trace = step(b);
+		taken -= weight_of(trace);
+		for (const Weighed &x : trace.weighed) { // (Stage 316) each rise the stirrers' reservoir's, no cell's heat
+			CHECK(x.weight < 0);
+			REQUIRE(x.cells.size() == 1);
+			CHECK(x.cells[0] == stirs);
+		}
 	}
 	const double paid = 0.2 * watts * steps * STEP_SECONDS;
 	MESSAGE("gravity took " << static_cast<double>(taken) * JOULE_PER_QUANTUM * 1e6 << " uJ of " << paid * 1e6 << " uJ the stir paid");

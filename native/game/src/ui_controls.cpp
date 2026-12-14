@@ -51,6 +51,9 @@ auto Ui::Impl::rect(int index) const -> Rect {
 	const ItemView &v = view.items[static_cast<size_t>(index)];
 	float w = 0, h = 0;
 	size_of(v, w, h);
+	if (v.place == "held") {
+		return Rect{ -10000, -10000, 0, 0 }; // (Stage 468) inside a centrifuge, out of view
+	}
 	if (v.place == "trash") {
 		// in the trash's box, the last put there (the others are not on the screen), as small as fits it
 		if (index != trash_top()) {
@@ -311,6 +314,79 @@ auto Ui::Impl::tare_rect(int index, Rect &r) const -> bool {
 		return false;
 	}
 	r = Rect{ READOUT.x + 16, readout_top() + 90, 90, 30 };
+	return true;
+}
+
+auto Ui::Impl::spin_rects(int index, SpinControls &r) const -> bool {
+	const ItemView &v = view.items[static_cast<size_t>(index)];
+	if (index != selected || !kind_takes(v.kind, "spin") || v.place != "bench" || draft.edit != Draft::None) {
+		return false;
+	}
+	const float top = readout_top() + 90;
+	r.lid = Rect{ READOUT.x + 16, top, 110, 30 };
+	r.start = Rect{ READOUT.x + 136, top, 90, 30 };
+	r.unload = Rect{ READOUT.x + 236, top, 130, 30 };
+	r.slower = Rect{ READOUT.x + 16, top + 40, 30, 30 };
+	r.faster = Rect{ READOUT.x + 176, top + 40, 30, 30 };
+	r.shorter = Rect{ READOUT.x + 236, top + 40, 30, 30 };
+	r.longer = Rect{ READOUT.x + 396, top + 40, 30, 30 };
+	return true;
+}
+
+auto Ui::Impl::spin_chosen(const std::string &id) const -> std::pair<double, double> {
+	const auto at = spin_set.find(id);
+	return at != spin_set.end() ? at->second : std::pair<double, double>{ centrifuge::rotor().most_rpm, 0.0 };
+}
+
+// (Stage 468) a press on a centrifuge's controls: true where it was one of them
+auto Ui::Impl::press_spin(int i, float x, float y) -> bool {
+	SpinControls r;
+	if (!spin_rects(i, r)) {
+		return false;
+	}
+	const ItemView &v = view.items[static_cast<size_t>(i)];
+	const centrifuge::Rotor &rotor = centrifuge::rotor();
+	auto [rpm, seconds] = spin_chosen(v.id);
+	// its timer's steps (s; 0: continuous), as its dial's
+	static constexpr double TIMES[] = { 0.0, 60.0, 120.0, 300.0, 600.0, 900.0, 1800.0, 3600.0, 5940.0 };
+	size_t t = 0;
+	for (size_t k = 0; k < std::size(TIMES); ++k) {
+		t = TIMES[k] == seconds ? k : t;
+	}
+	if (r.lid.has(x, y)) {
+		if (allowed_click("lid:" + v.id)) {
+			act({ { "do", "lid" }, { "centrifuge", v.id }, { "open", !v.spin.lid_open } });
+		}
+	} else if (r.start.has(x, y)) {
+		if (allowed_click("spin:" + v.id)) {
+			if (v.spin.turning) {
+				act({ { "do", "stop" }, { "centrifuge", v.id } });
+			} else {
+				act({ { "do", "spin" }, { "centrifuge", v.id }, { "rpm", rpm }, { "seconds", seconds > 0.0 ? json(seconds) : json(nullptr) } });
+			}
+		}
+	} else if (r.unload.has(x, y)) {
+		if (allowed_click("unload:" + v.id)) {
+			for (size_t p = 0; p < v.places.size(); ++p) {
+				if (v.places[p] >= 0) {
+					act({ { "do", "unload" }, { "centrifuge", v.id }, { "place", static_cast<int>(p) + 1 } });
+					break;
+				}
+			}
+		}
+	} else if (r.slower.has(x, y) || r.faster.has(x, y)) {
+		if (allowed_click((r.slower.has(x, y) ? "rpm:" + v.id + ":-" : "rpm:" + v.id + ":+"))) {
+			rpm = std::clamp(rpm + (r.slower.has(x, y) ? -500.0 : 500.0), rotor.least_rpm, rotor.most_rpm);
+			spin_set[v.id] = { rpm, seconds };
+		}
+	} else if (r.shorter.has(x, y) || r.longer.has(x, y)) {
+		if (allowed_click((r.shorter.has(x, y) ? "timer:" + v.id + ":-" : "timer:" + v.id + ":+"))) {
+			t = r.shorter.has(x, y) ? (t > 0 ? t - 1 : 0) : std::min(t + 1, std::size(TIMES) - 1);
+			spin_set[v.id] = { rpm, TIMES[t] };
+		}
+	} else {
+		return false;
+	}
 	return true;
 }
 
@@ -709,9 +785,8 @@ auto Ui::Impl::lead_cm(int index) const -> double {
 	}
 	const ItemView &v = view.items[static_cast<size_t>(index)];
 	const glass::Vessel *g = v.glassware.empty() ? nullptr : glass::find(v.glassware, v.nominal_ml);
-	const bool liquid = v.liquid_ml > 0.0 && !(v.pours_solid_ml_s > 0.0 && !(v.pours_ml_s > 0.0));
-	// (Stage 265: at the frame's time, as its stream is drawn)
-	return g != nullptr && liquid && !v.inverted ? stream::lip(*g, side_of(index), v.turn, head_now(v), pours_now(v) + v.drips_ml_s).reach : 0.0;
+	// (Stage 265: at the frame's time, as its stream is drawn; Stage 475: a bed's as a liquid's)
+	return g != nullptr && v.held_ml() > 0.0 && !v.inverted ? stream::lip(*g, side_of(index), v.turn, head_now(v), pours_now(v) + v.drips_ml_s).reach : 0.0;
 }
 
 auto Ui::Impl::stream_reach(int index) const -> float {
@@ -727,15 +802,6 @@ auto Ui::Impl::stream_reach(int index) const -> float {
 	// (Stage 174: the reach of its stream as the lab's model of it has it, lab/stream.hpp; in hand, as the hand follows it)
 	const double reach = index == drag && pouring ? reach_cm : lead_cm(index);
 	return static_cast<float>(across + side_of(index) * reach * w / (2.0 * g->widest()));
-}
-
-auto Ui::Impl::tilt_pace() const -> double {
-	if (drag < 0 || drag >= static_cast<int>(view.items.size())) {
-		return TILT_FAST;
-	}
-	// a powder alone (which does not stand over a lip before it runs): on by what it is short of a slow stream
-	const ItemView &v = view.items[static_cast<size_t>(drag)];
-	return v.pours_solid_ml_s > 0.0 ? TILT_SLOW * std::max(1.0 - v.pours_solid_ml_s / contents::PACKING / 10.0, -1.0) : v.solid_ml > 0.0 ? 0.25 * TILT_FAST : TILT_FAST;
 }
 
 namespace {
@@ -862,7 +928,7 @@ auto Ui::Impl::into_spills(double &over_ml) const -> bool {
 	if (!into) {
 		return false;
 	}
-	over_ml = into_expected() + std::max(view.items[static_cast<size_t>(into->item)].solid_ml, 0.0) - into->capacity;
+	over_ml = into_expected() - into->capacity; // (Stage 475: what it held at the press, its bed as it stands)
 	return over_ml > 0.0;
 }
 
@@ -873,7 +939,7 @@ auto Ui::Impl::bar_y_of(double ml) const -> float {
 
 auto Ui::Impl::bar_target_y() const -> float {
 	// the target where it is drawn: on what the vessel holds (a pour's last drops may leave a little under the target)
-	const double held = drag >= 0 && drag < static_cast<int>(view.items.size()) ? std::max(view.items[static_cast<size_t>(drag)].liquid_ml, 0.0) : bar_ml;
+	const double held = drag >= 0 && drag < static_cast<int>(view.items.size()) ? view.items[static_cast<size_t>(drag)].held_ml() : bar_ml;
 	return bar_y_of(std::min(bar_ml, held));
 }
 
@@ -890,7 +956,7 @@ auto Ui::Impl::bar_stops() const -> std::vector<double> {
 	if (!pour) {
 		return stops;
 	}
-	const double most = std::min(pour->capacity, std::max(view.items[static_cast<size_t>(drag)].liquid_ml, 0.0));
+	const double most = std::min(pour->capacity, view.items[static_cast<size_t>(drag)].held_ml());
 	stops.push_back(0.0);
 	for (size_t k = 0; pour->marked() && k < pour->g->marks.size(); ++k) {
 		const double at = pour->g->marks[k].ml / pour->scale;
@@ -916,7 +982,7 @@ auto Ui::Impl::bar_target(float y) const -> double {
 		return 0.0;
 	}
 	// (the user, 2026-12-09: "limited to ... 0ml and current ml in vessel")
-	const double most = std::min(pour->capacity, std::max(view.items[static_cast<size_t>(drag)].liquid_ml, 0.0));
+	const double most = std::min(pour->capacity, view.items[static_cast<size_t>(drag)].held_ml());
 	// (Stage 381; the user, 2026-12-09: "if the cursor is at the height of the pouring bar, it should move the pouring
 	// bar target line, if it's at the height of the target bar, it should move the target bar target line ... both
 	// should snap to markers regardless of which is the driver") over the pivot the pour bar is read; under the top of
@@ -1006,12 +1072,15 @@ auto Ui::Impl::bar_step(int way) -> void {
 auto Ui::Impl::hand_frame(double seconds) -> void {
 	const double rate = paused ? 0.0 : clock_speed(), lab_seconds = seconds * rate;
 	const ItemView *v = drag < static_cast<int>(view.items.size()) ? &view.items[static_cast<size_t>(drag)] : nullptr;
-	const bool liquid = v != nullptr && v->liquid_ml > 0.0;
+	// (Stage 475) anything it holds pours as a liquid does: its liquids, then its bed, as they stand
+	const double held = v != nullptr ? v->held_ml() : 0.0;
+	const bool liquid = held > 0.0;
+	const double runs_ml_s = v != nullptr ? v->pours_ml_s + v->drips_ml_s + v->pours_solid_ml_s / contents::PACKING : 0.0;
 	if (down && pour_since < 0.0) {
 		// pressed: it goes to where what it holds first leaves its lip, from wherever it is; (Stage 345) a liquid's bar
 		// stands with its foot at the press, nothing left in it its target, its second counted from now
 		pour_since = 0.0;
-		pour_ml = liquid ? v->liquid_ml : 0.0;
+		pour_ml = held;
 		pour_to = 0.0;
 		bar_on = liquid && bar_capacity() > 0.0;
 		bar_x = sx(px); // (on the screen: the bars are drawn there, unzoomed, and follow the pointer's height there)
@@ -1021,8 +1090,9 @@ auto Ui::Impl::hand_frame(double seconds) -> void {
 		bar_armed = false;
 		bar_colours.clear(); // (Stage 381: taken again from the scene for this pour)
 		into_colours.clear();
+		bar_bed = into_bed = BED_COLOUR;
 		from0 = pour_ml;
-		into0 = pour_over >= 0 && pour_over < static_cast<int>(view.items.size()) ? std::max(view.items[static_cast<size_t>(pour_over)].liquid_ml, 0.0) : 0.0;
+		into0 = pour_over >= 0 && pour_over < static_cast<int>(view.items.size()) ? view.items[static_cast<size_t>(pour_over)].held_ml() : 0.0;
 		bar_anchor();
 		aim_tilt = -1.0;
 		const double go = v != nullptr ? seen().pour_starts(v->id) : -1.0;
@@ -1030,7 +1100,7 @@ auto Ui::Impl::hand_frame(double seconds) -> void {
 		if (eased >= 1.0 && tilt >= go_tilt && (hand == Hand::Back || hand == Hand::Pours || hand == Hand::Waits)) {
 			// (pressed again as what it poured died away: it pours on from there; with a bar, once it has held)
 			if (bar_on) {
-				back_ml_s = v->pours_ml_s + v->drips_ml_s;
+				back_ml_s = runs_ml_s;
 				back_tilt = tilt;
 				wait_since = hand == Hand::Back ? back_since : BACK_SECONDS;
 				hand = Hand::Waits;
@@ -1051,7 +1121,7 @@ auto Ui::Impl::hand_frame(double seconds) -> void {
 		bar_on = false;
 		back_since = 0.0;
 		back_tilt = tilt;
-		back_ml_s = v != nullptr && (hand == Hand::Pours || hand == Hand::Waits) ? v->pours_ml_s + v->drips_ml_s : 0.0;
+		back_ml_s = hand == Hand::Pours || hand == Hand::Waits ? runs_ml_s : 0.0;
 		if (liquid && back_ml_s > 0.0) {
 			hand = Hand::Back;
 			tilt_v = std::min(tilt_v, 0.0); // (let go, it turns on no further: what runs dies away from now)
@@ -1073,7 +1143,7 @@ auto Ui::Impl::hand_frame(double seconds) -> void {
 		// (Stage 345) the bar's target moved: the pour stops (what runs dies away, as let go), until it holds again
 		hand = Hand::Waits;
 		wait_since = 0.0;
-		back_ml_s = v != nullptr ? v->pours_ml_s + v->drips_ml_s : 0.0;
+		back_ml_s = runs_ml_s;
 		back_tilt = tilt;
 	}
 	if (hand == Hand::Waits) {
@@ -1086,12 +1156,12 @@ auto Ui::Impl::hand_frame(double seconds) -> void {
 		} else if (lab_seconds > 0.0) {
 			follow(tilt); // (held as it is: it comes to rest there)
 		}
-		if (bar_still_s >= STILL_S && (wait_since >= BACK_SECONDS || !(back_ml_s > 0.0)) && liquid && v->liquid_ml > bar_ml + BAR_NEAR_ML) {
+		if (bar_still_s >= STILL_S && (wait_since >= BACK_SECONDS || !(back_ml_s > 0.0)) && liquid && held > bar_ml + BAR_NEAR_ML) {
 			// held its second: a segment to it, from what is in it now, its five seconds as a press's were (Stage 174: from the
 			// press, the hand's half second to the lip within them), so that a pour held still runs as it did before the bar
 			hand = Hand::Pours;
 			pour_since = MOVE_SECONDS;
-			pour_ml = v->liquid_ml;
+			pour_ml = held;
 			pour_to = bar_ml;
 		}
 	} else if (hand == Hand::Pours) {
@@ -1100,7 +1170,7 @@ auto Ui::Impl::hand_frame(double seconds) -> void {
 			// to the tilt its law gives the rate the hand means now, never back while it is held to empty it; (Stage 345)
 			// back as well where it is to leave some in it (a rate falling with liquid still in it is a tilt back)
 			const double was = tilt;
-			aim_tilt = seen().pour_tilt(v->id, pour_means(v->liquid_ml), aim_tilt >= 0.0 ? aim_tilt : tilt);
+			aim_tilt = seen().pour_tilt(v->id, pour_means(held), aim_tilt >= 0.0 ? aim_tilt : tilt);
 			if (pour_to > 0.0) {
 				follow(aim_tilt);
 			} else {
@@ -1110,9 +1180,6 @@ auto Ui::Impl::hand_frame(double seconds) -> void {
 					tilt_v = 0.0;
 				}
 			}
-		} else if (lab_seconds > 0.0 && v != nullptr && v->solid_ml > 0.0) {
-			tilt_v = tilt_pace(); // (a powder alone)
-			tilt += lab_seconds * tilt_v;
 		} else if (lab_seconds > 0.0) {
 			const double was = tilt; // (nothing left in it: it comes to rest where it is)
 			follow(tilt);

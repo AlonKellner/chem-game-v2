@@ -2,6 +2,8 @@
 // the helpers and Lab::Impl. Internal to native/game/src: no header of the game includes it.
 #pragma once
 
+#include "lab/centrifuge.hpp"
+#include "lab/flocs.hpp"
 #include "lab/unknowns.hpp"
 #include "lab/lab.hpp"
 #include "lab/bubbles.hpp"
@@ -212,9 +214,9 @@ constexpr PhaseMask HANDLED = static_cast<PhaseMask>(PHASES_LIQUID | phase_bit(P
 // (Stage 110) an electrode: a metal rod, a cell of its metal, that stands in a vessel's liquid; a multimeter: an
 // instrument of two terminals (its com and its v), no cell, no edge
 // (Stage 423) a rack: a test-tube rack, an instrument that holds vessels at its places (kinds.cpp: its entry's `places`)
-enum class Kind { Vessel, Bag, Burner, Tray, Stopper, Viewer, Thermal, Balance, Spectro, Electrode, Meter, Supply, Led, Resistor, Rack };
+enum class Kind { Vessel, Bag, Burner, Tray, Stopper, Viewer, Thermal, Balance, Spectro, Electrode, Meter, Supply, Led, Resistor, Rack, Centrifuge };
 // On: on a vessel's mouth. Under: a burner or a balance (Stage 50) under a vessel. Trash (Stage 34): put away, to be restored; what it holds stays in the world
-enum class Place { Cabinet, Bench, On, Under, Outbox, Trash, In }; // (Stage 71) In: standing in another vessel
+enum class Place { Cabinet, Bench, On, Under, Outbox, Trash, In, Held }; // (Stage 71) In: standing in another vessel; (Stage 468) Held: in a centrifuge, off the bench
 
 // (Stage 174, GAME_SPEC §11 Drops and The air between; Stage 264: a struct of its own, a vessel's and its coat's foot's)
 struct Air {
@@ -388,10 +390,24 @@ struct Item : Air {
 	// mains; its kinetic energy, J; the share of its solids it holds up. And what they were last worked out
 	// for (worked out again when the vessel holds something else; saved with the rest, so a lab loaded goes on
 	// exactly): the most energy it can hold, the power that holds all its solids up, W, how fast they settle
-	// (a share a second).
+	// (a share a second). (Stage 316: the last two no longer read, kept for the saves that hold them; `suspended` is its
+	// zones' held-up share of its solids, set with them each step, GAME_SPEC §6 A settling suspension)
 	EdgeId stirs;
 	double swirl = 0.0, suspended = 0.0;
 	double swirl_for = std::numeric_limits<double>::quiet_NaN(), swirl_most = 0.0, swirl_lifts = 0.0, settles = 0.0;
+	// (Stage 316, GAME_SPEC §6 A settling suspension) its sinking solids' zones in its liquid (Kynch's): what lies in its
+	// bed (m^3 of solids; below 0: all of them, as a bench sets them out and as a dry vessel holds them), its cloud's top
+	// (m^3 of its liquid's and their bulk under it, from its floor; 0: none) and its bed's share of its bulk (0: none yet).
+	// The rest of them are held up in its cloud, at one share between its bed's top and its cloud's, clear liquid over it
+	double lying_m3 = -1.0, cloud_m3 = 0.0, bed_share = 0.0;
+	// (Stage 316, GAME_SPEC §11 A precipitate's flocs) its fine grains' flocs, how wide (m; 0: none); what its solids are
+	// is read from it each step (not saved): their cohesive grains' mean diameter (m) and excess density (kg/m^3), those
+	// grains' share of their volume, and the rest's fall (m/s over all their volume)
+	double floc_m = 0.0;
+	// what the streams that landed in it left turning in its liquid, J, given up over SWIRL_SECONDS: the shear its flocs
+	// grow in as a base poured in mixes
+	double jet_j = 0.0;
+	mutable double grain_m = 0.0, grain_excess = 0.0, fine_share = 0.0, coarse_fall = 0.0;
 	// its vortex's share as last worked out, and for what (a view asks every step while a session waits)
 	mutable double share = 0.0, share_energy = -1.0, share_for = -1.0, share_held_up = -1.0;
 	bool submitted = false;
@@ -463,6 +479,13 @@ struct Item : Air {
 	// (Stage 423, GAME_SPEC §13 rack) what holds it (a rack's index; -1: nothing) and at which of its places (from 1):
 	// held exactly while it stands at that place (Lab::Impl::release_held). Saved and digested
 	int held_by = -1, held_at = 0;
+	// (Stage 468, GAME_SPEC §13 centrifuge) a centrifuge's lid, its run (its times from its start) and the tick it started
+	// at; saved and digested
+	bool lid_open = true;
+	centrifuge::Run run;
+	int64_t spun_from = 0;
+	// (Stage 468) a vessel a centrifuge holds: its windage's edge from the mains (none: none)
+	EdgeId windage;
 };
 
 // an instrument a vessel stands on, joined to nothing in the world (Stage 50: a balance; Stage 55: a spectrophotometer,
@@ -542,8 +565,8 @@ struct Binned {
 
 // (Stage 177) a double as its bits: bits() and from_bits() are state.hpp's, with the codecs that write the save
 
-const char *const KIND_NAME[] = { "vessel", "balloon", "burner", "tray", "stopper", "viewer", "thermal", "balance", "spectrophotometer", "electrode", "multimeter", "supply", "led", "resistor", "rack" };
-const char *const PLACE_NAME[] = { "cabinet", "bench", "on", "under", "outbox", "trash", "in" };
+const char *const KIND_NAME[] = { "vessel", "balloon", "burner", "tray", "stopper", "viewer", "thermal", "balance", "spectrophotometer", "electrode", "multimeter", "supply", "led", "resistor", "rack", "centrifuge" };
+const char *const PLACE_NAME[] = { "cabinet", "bench", "on", "under", "outbox", "trash", "in", "held" };
 
 // A wall's glass (Stage 53): whether it loses to the room by its own outside (its species' conductivity and emittance
 // known); the resistance of half a ring's glass to heat crossing it, m^2 K / W (none where its conductivity is not
@@ -1158,9 +1181,13 @@ struct Lab::Impl {
 	// A pour by hand (GAME_SPEC §13, Stage 31), from what lies in the vessel at its tilt (lab/contents.hpp): what
 	// stands over the lip runs over the brim as over a weir, and never more in a step than stands over the lip.
 	// The liquid takes with it what is dissolved and what is suspended in it; the sediment runs by the same law
-	// once its flat section stands over the lip. m^3/s: of the liquid's own volume, and of the solids' own.
+	// once its flat section stands over the lip, and (Stage 475) only once no liquid runs over it: the liquids
+	// first, then the bed. m^3/s: of the liquid's own volume, and of the solids' own. `solid_head_cm`: how far the
+	// sediment's flat section stands over the lip while it runs (`runs`: the head of what runs, either's).
 	struct ByHand {
 		double turn = 0.0, head_cm = 0.0, liquid = 0.0, carried = 0.0, solids = 0.0, runs_ml_s = 0.0;
+		double solid_head_cm = 0.0;
+		double runs_head_cm() const { return !(liquid > 0.0) && solids > 0.0 ? solid_head_cm : head_cm; }
 		double hold_cm = 0.0; // (Stage 172) what its lip holds back now: nothing once it runs
 	};
 	// (Stage 265: `less_ml`, as it would be with that much less of its mixture)
@@ -1208,6 +1235,7 @@ struct Lab::Impl {
 	CoatLaw coat_law(size_t index, const CoatEnd &end) const;
 	void set_brims();
 	void follow_coats();
+	void follow_jets(); // (Stage 316)
 	// what is aloft of the vessels no tip or lip was seen to this step lands too (a pour ended, an outlet taken off)
 	void air_lands();
 	static constexpr double LIP_BACK_S = 0.2; // a lip's liquid, no longer passed over it, is back behind it within this
@@ -1644,6 +1672,53 @@ struct Lab::Impl {
 	CellState whole(const Item &x) const;
 	double liquid_m3(const Item &x) const { return layered(x) ? liquid_m3(whole(x), kelvin(x)) : liquid_m3(x.cell); }
 	double solid_m3(const Item &x) const { return layered(x) ? solid_m3(whole(x)) : solid_m3(x.cell); }
+	// (Stage 316) what its held-up grains are as flocs grow among them: its cohesive grains, its liquid, its shear, at
+	// its cloud's concentration (`cloud`, m^3 of its sinking solids a m^3 of the cloud's liquid)
+	// (its whole as read once: its state, its liquid's volume (m^3) and density (kg/m^3), its temperature)
+	struct Whole {
+		CellState state;
+		double liquid_m3 = 0.0, density = 0.0, kelvin = 0.0;
+	};
+	Whole whole_of(const Item &x) const;
+	flocs::Suspension suspension(const Item &x, double gives_w, double cloud, const Whole &all) const;
+	// what its sinking solids are (Item::grain_m and the rest), from its whole
+	void solids_are(const Item &x, const Whole &all) const;
+	void solids_are(const Item &x) const { solids_are(x, whole_of(x)); }
+	// its solids that sink in its liquid, those of many grains (each a lump's lies whole: chem::lump), m^3, and their
+	// weight in it, N (dry: every solid's, and its weight)
+	double sinking_of(const Whole &all, double *weight_n = nullptr) const;
+	// (Stage 316, GAME_SPEC §6 A settling suspension) its zones as they stand (Item::lying_m3 and the rest read against
+	// what it holds now): its sinking solids (m^3) and what of them is held up, its liquid's and their bulk (m^3), its
+	// bed's top and its cloud's (m^3 of that bulk under them, from its floor), its cloud's share (m^3 of solids a m^3 of
+	// it) and its bed's
+	struct Zones {
+		double solids = 0.0, held = 0.0, bulk = 0.0, bed = 0.0, top = 0.0, share = 0.0, bed_share = 0.0;
+	};
+	Zones zones_of(const Item &x, const Whole &all) const;
+	// the held-up solids at `samples` heights from its floor to its level, each the mean over its share of the height,
+	// over theirs mixed through (none: mixed through, or none held up)
+	static std::vector<float> held_by_height(const Zones &z, int samples);
+	// the share of its bulk its fresh bed fills: its flocs' gel point (where they fill the liquid), a heap's packing
+	// where its grains do not floc
+	double gel_share(const Item &x) const;
+	// how fast its solids settle at each share (its flocs' law)
+	flocs::Law law_of(const Item &x, const flocs::Suspension &sus) const;
+	// (Stage 468) its coarse grains' mean fall in a field (Item::coarse_fall at g), and its law at the suspension's field
+	double coarse_at(const Whole &all, double field) const;
+	flocs::Law law_of(const Item &x, const flocs::Suspension &sus, double coarse) const;
+	// (Stage 468, GAME_SPEC §6 Its field) its column's field as its top holds it: a0 at its liquid's surface, w2 deeper
+	struct Field {
+		double surface = chem::STANDARD_GRAVITY, gradient = 0.0;
+		bool standard() const { return surface == chem::STANDARD_GRAVITY && gradient == 0.0; }
+	};
+	Field field_of(const Item &x) const;
+	// its zones moved over a step, its flocs grown (with its stirring: `gives` W of turning, `keeps` the swirl's share kept)
+	void settle(Item &x, double gives, double keeps);
+	// what a pour from its top takes of its solids with its liquid, `slice_m3` of its bulk from its level down: Drain's
+	// `carried` (its share of the vessel's solids a share of its liquid takes)
+	double carried(const Item &x, double slice_m3) const;
+	bool holds_solid_in_liquid(const Item &x) const;
+	void holds(const Item &x, bool &solid, bool &liquid) const; // whether it holds a solid, a liquid (its own cell and its layers)
 	double liquid_g(const Item &x) const { return layered(x) ? liquid_g(whole(x)) : liquid_g(x.cell); }
 	double grams(const Item &x, SpeciesId s) const;
 	// its column's layers for the view, from the top down: each one's liquid, solids, temperature and contents
@@ -1792,6 +1867,20 @@ struct Lab::Impl {
 	bool cmd_unweigh(const json &c, std::string &why);
 	bool cmd_load(const json &c, std::string &why); // (Stage 423)
 	bool cmd_unload(const json &c, std::string &why);
+	// (Stage 468, GAME_SPEC §13 centrifuge; lab_centrifuge.cpp) a centrifuge's commands, its run's seconds since its
+	// start at a tick, whether its rotor turns now, its load's imbalance (g), what it holds put in or taken out, its next
+	// event's ticks, and before each step each held tube's field and windage
+	bool cmd_lid(const json &c, std::string &why);
+	bool cmd_spin(const json &c, std::string &why);
+	bool cmd_stop(const json &c, std::string &why);
+	void start_spin(Item &m, double rpm, double timer);
+	double spun_s(const Item &m, int64_t tick) const;
+	bool turning(const Item &m) const;
+	double imbalance_g(const Item &m) const;
+	bool load_centrifuge(const json &c, int holder, int thing, std::string &why);
+	bool unload_centrifuge(const json &c, int holder, std::string &why);
+	int64_t centrifuge_until() const;
+	void set_fields();
 	bool cmd_tune(const json &c, std::string &why);
 	bool cmd_holder(const json &c, std::string &why);
 	bool cmd_blank(const json &c, std::string &why);

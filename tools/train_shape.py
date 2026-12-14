@@ -26,9 +26,9 @@ import tempfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
-# (tree, level, the branch its gate runs on): a train's full gate, main's sanitizer gates (main.yml's commit level,
-# verify-main.yml's full)
-SHAPES = (("core", "full", "land/train"), ("asan", "commit", "main"), ("asan", "full", "main"))
+# (tree, level, the branch its gate runs on): a train's full gate, main's sanitizer gate (verify-main.yml's full;
+# Stage 469: main.yml's commit level gone)
+SHAPES = (("core", "full", "land/train"), ("asan", "full", "main"))
 ENTRY_MOST_S = 300
 # what a self-test's shape is made of: a change elsewhere leaves every self-test as main's gates ran it
 TOOLING = ("tools/", ".github/", "Makefile", "native/CMakeLists.txt", "native/cmake/")

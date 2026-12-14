@@ -1,10 +1,12 @@
 #pragma once
 
+#include "chem/quantity.hpp"
 #include "lab/cloud.hpp"
 #include "lab/limits.hpp"
 #include "lab/reasons.hpp"
 #include "lab/signals.hpp"
 
+#include <algorithm>
 #include <array>
 #include <cstdint>
 #include <functional>
@@ -173,6 +175,30 @@ struct ItemView {
 	// vortex's share (0 to 1) of the largest that fits; and the share of its solids the liquid holds up (the rest
 	// lies as sediment)
 	double swirl_j = 0.0, swirl_most_j = 0.0, vortex = 0.0, suspended = 0.0;
+	// (Stage 316, GAME_SPEC §11 A precipitate's flocs) what it holds up: its fine grains' flocs' diameter (um; 0: none)
+	// and how fast they fall, and its grains' (um, mm/s)
+	double floc_um = 0.0, floc_mm_s = 0.0, grain_um = 0.0;
+	// how many flocs a mL where they are, and the share of its solids that floc
+	double flocs_per_ml = 0.0, fine_share = 0.0;
+	// (Stage 316, GAME_SPEC §6 A settling suspension) what it holds up by height: HELD_SAMPLES shares of its condensed
+	// height from its floor up, each the held-up solids there over theirs mixed through it (their mean); none: mixed
+	// through
+	static constexpr int HELD_SAMPLES = 64;
+	std::vector<float> held_by_height;
+	// (Stage 468, GAME_SPEC §6 Its field) its column's field: at its liquid's surface, m/s^2, and its rise a metre deeper,
+	// 1/s^2 (a centrifuge's on a tube it holds; else g and none)
+	double field = chem::STANDARD_GRAVITY, field_gradient = 0.0;
+	// (zone settling) the share of its bulk what lies in it fills (a sludge's; a heap's packing where none: 0.5)
+	double bed_share = 0.5;
+	// (Stage 475, GAME_SPEC §13 To a mark) its settled solids as they stand, their gaps and all, mL: a heap's at its
+	// packing, a sludge's looser (as the picture draws its bed); and what it holds as a hand pours it, its liquids and
+	// its solids as they stand: its liquid and its solids' own volume, or its bed and what its liquid holds up where
+	// the bed stands higher (a dry powder's gaps hold air, a wet one's its liquid). With no solids, its liquid's.
+	double bed_ml() const { return solid_ml > 0.0 && bed_share > 0.0 ? (1.0 - std::min(std::max(suspended, 0.0), 1.0)) * solid_ml / bed_share : 0.0; }
+	double held_ml() const {
+		const double liquid = std::max(liquid_ml, 0.0);
+		return solid_ml > 0.0 ? std::max(liquid + solid_ml, bed_ml() + std::min(std::max(suspended, 0.0), 1.0) * solid_ml) : liquid;
+	}
 	// (Stage 165, GAME_SPEC §11, lab/surface.hpp) its liquid's surface's: its capillary length (cm; 0: none), and the
 	// cosines of its angles of contact with glass it has wetted and with dry glass
 	double capillary_cm = 0.0, wall_cos = 1.0, dry_cos = 1.0;
@@ -343,6 +369,15 @@ struct ItemView {
 	std::optional<double> absorbance;
 	std::optional<double> holder_c; // its cell holder's set temperature, C (Stage 56); none: off
 	bool overload = false;
+	// (Stage 468, GAME_SPEC §13 centrifuge) a centrifuge: its lid; its rotor's speed now (rpm) and the force at its tubes'
+	// tip (x g); its speed set and its timer (s; 0: continuous), the seconds left of its run (none: continuous, or still);
+	// whether its rotor turns, whether it shakes (out of balance by over its shaking's grams while it turns), whether its
+	// drive cut out; its load's imbalance, g
+	struct Spin {
+		bool lid_open = true, turning = false, shaking = false, tripped = false;
+		double rpm = 0.0, rcf = 0.0, set_rpm = 0.0, timer_s = 0.0, imbalance_g = 0.0;
+		std::optional<double> left_s;
+	} spin;
 	// (Stage 288, GAME_SPEC §13.18) a vessel's liquid as light crosses it at the middle of what it holds: the absorbance
 	// at each nanometre from 380 to 780 (empty: no liquid there); the path, cm; its peak (the first nanometre of the
 	// most) and the absorbance there; the CIE L* of daylight through it. Derived: no save or digest holds it.
@@ -706,6 +741,8 @@ public:
 	// that means to pour at that rate turns it to. 1 where no tilt gives so much; under nought where it is held over
 	// nothing or is no glassware. (Stage 207) `near`: where to look first (the tilt it gave a moment ago: a hand's
 	// rate changes little from one frame to the next), so that it asks the vessel's law at a few tilts, not forty.
+	// (Stage 475) `ml_s` as what it holds stands: its liquid's, or its bed's as it runs alone, gaps and all (the
+	// solids' own volume over their packing).
 	double pour_tilt(const std::string &id, double ml_s, double near = -1.0) const;
 	// (Stage 174) The tilt at which what a vessel held over another first leaves over its lip, its liquid or its
 	// powder, its lip as it is now (a dry lip holds a puddle's thickness back): where a hand's turn to the pouring

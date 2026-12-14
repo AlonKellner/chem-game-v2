@@ -70,14 +70,16 @@ enum class Knob : uint8_t {
 	PressureHead = 40, // V5
 	// (Stage 444) a process's: no field pulls on what is dissolved (a vessel's)
 	MixingSedimentation = 41, // M9
+	// (Stage 468) a process's: a centrifuge's turning air warms nothing (a vessel's: a tube it holds)
+	RotorWindage = 42, // W4
 };
-inline constexpr size_t KNOBS = 42;
+inline constexpr size_t KNOBS = 43;
 inline constexpr const char *KNOB_IDS[KNOBS] = { "loss.room", "stir.heat", "exchange.diffusion", "exchange.buoyancy", "pump.efficiency", "safety.burst",
 	"kinetics.transport", "kinetics.nucleation", "kinetics.secondary", "kinetics.bubbling", "mixing.column", "mixing.diffusion", "mixing.jet",
 	"mixing.settling", "mixing.sides", "wall.capacity", "wall.conduction", "wall.film", "boil.floor", "reaction.heat", "probe.capacity",
 	"burner.losses", "burner.exhaust", "activity.electrolyte", "activity.liquids", "activity.born", "volume.expansion", "surface.capillarity", "kinetics.instant",
 	"kinetics.salt_effect", "piston.losses", "conductivity.onsager", "reading.error", "reading.resolution", "reading.lag", "reading.tolerance", "reading.wavelength",
-	"reading.hand", "volume.compressibility", "volume.mixing", "pressure.head", "mixing.sedimentation" };
+	"reading.hand", "volume.compressibility", "volume.mixing", "pressure.head", "mixing.sedimentation", "rotor.windage" };
 inline constexpr const char *id_of(Knob k) { return KNOB_IDS[static_cast<size_t>(k)]; }
 
 // one entry of the catalogue

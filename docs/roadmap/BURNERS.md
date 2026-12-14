@@ -1,9 +1,13 @@
-# Burners and torches: ideas
+# Burners and torches
 
 The user, 2026-12-08, at Stage 336 (a Bunsen at a laboratory burner's gas): "document the ideas for air and gas
 controls on burners, and the other burner types ... we might introduce some of them into the game at some point".
-These are ideas, not stages: none is approved, and each one's scope is the user's when it is taken. The roadmap's
-track is T-BURN (`ROADMAP.md`).
+§1 to §5 are those ideas, kept as they were written.
+
+**Approved as a track on 2026-12-14** (Stage 480, `docs/TDD_480_BURNERS_TRACK.md`). The user asked to "start the
+torch/burner track, making flames look better, and making torches and burners more realistic and extensive", and
+approved the plan in §6 the same day; their decisions are §7. Each stage's scope is still the user's when it is taken.
+The roadmap's track is T-BURN (`ROADMAP.md`), its requirements R-BURN-1 to R-BURN-4 (`REQUIREMENTS.md`, source U9).
 
 Figures marked *(to source)* are general knowledge, not yet read from a source. Every one must be sourced and held by
 a gate test at its source's conditions before it is used (`data/sources.json`, `docs/DATA_SOURCES.md`).
@@ -81,3 +85,148 @@ a gate test at its source's conditions before it is used (`data/sources.json`, `
 3. **A gas cartridge**: a second fuel, its cartridge emptying.
 4. **The safety burner**: a pilot and a flame-failure cutoff, and unburnt gas when a plain flame goes out.
 5. **An oxy-fuel torch and a wing-top**: glass working, with the tubing.
+
+## 6. The stages (approved 2026-12-14)
+
+### 6.1 What was found (Stage 480's survey)
+
+- **The flame's shape** is solved at build time (`chem_flamegen`, `native/game/src/flame_field.cpp`): an axisymmetric
+  buoyant jet of methane, four channels (inner cone, mantle, soot, hot gas) on a grid 16 across by 48 up, a ladder per
+  burner (a Bunsen's valve, a spirit burner's burning), floors (Stage 320), a flicker of three harmonics (Stage 314),
+  shimmer and a plume over it (Stages 319, 380). The generator takes some 5 minutes and solves every flame again
+  whenever `flame_field.cpp` or its data changes.
+- **What its stages left Open:**
+  - the flames are 12 to 35 % short of Roper's height (the grid not converged, the solve settled too briefly; TDD 313,
+    336), and a lazy Bunsen's puffs are irregular (TDD 336);
+  - the spirit burner's flame stands still (TDD 314);
+  - the hue is off by up to 4 in b* where soot and mantle puff unlike each other (TDD 314);
+  - soot is calibrated by eye, not modelled (TDD 313);
+  - the inner cone's and the mantle's light are Gaussians placed by eye (`data/optics/media.json`, `flame_blue`,
+    `flame_mantle`), not a measured chemiluminescence spectrum;
+  - a narrow floor, a warm floor, a gauze as a mesh and the spirit burner's floors are not modelled (TDD 320);
+  - potassium's lilac and copper chloride's blue are missing (TDD 82);
+  - no flame lights anything around it (GAME_SPEC §20).
+- **The lab's Bunsen burns nothing.** It is a reservoir at 1927 C through 0.25 W/K times its valve (`lab.cpp`, kind
+  `burner`): no gas is used, no oxygen taken, no carbon dioxide or water made. The spirit burner really burns its
+  ethanol in a zone cell (Stage 124), and is the pattern. 30 benches use the Bunsen. Methane is not yet a species.
+
+### 6.2 The stages
+
+In the order the user approved. Each label is claimed as a stage number (`make claim`) when it is taken. "Picture"
+means no reading of an instrument moves: the digests, records and sessions stay; O4 and the GPU's cost are measured.
+
+| Label | Stage | Size | What moves |
+|---|---|---|---|
+| T-BURN-0 | The generator's output cached by its inputs | M | nothing |
+| T-BURN-1 | Converged flames | M-L | the picture |
+| T-BURN-2 | A flame's light from measured spectra | M | the picture |
+| T-BURN-3 | A Bunsen that burns its gas | L | the 30 Bunsen benches' records (the user's approval) |
+| T-BURN-4 | Gas and air apart | L | none: an old journal's one valve is today's coupled line |
+| T-BURN-5 | A flame's limits | M | where a flame goes out |
+| T-BURN-6 | Soot modelled | L | the picture |
+| T-BURN-7 | Soot on what a flame touches | M | where a sooty flame meets glass |
+| T-BURN-8 | Fuels and a gas cartridge burner | M | new kit |
+| T-BURN-9 | A Meker burner | M | new kit |
+| T-BURN-10 | A safety burner | M | new kit |
+| T-BURN-11 | A flame against what it meets | M-L | the picture |
+| T-BURN-12 | A flame lights what is around it | L (renderer) | the picture; the GPU's cost |
+| T-BURN-13 | Torches | L | new kit |
+
+Glass working (a wing-top, softening, bending, sealing and drawing tubing) is a track of its own, T-GLASS, not yet
+written (the user's decision 4, §7); it stands on T-BURN-13.
+
+**T-BURN-0: the generator's output cached by its inputs** (dev). `chem_flamegen`'s ladders kept under a key of its
+source, its data (`data/flame.json` "field") and the solver's code, in the cache every worktree shares
+(`~/Library/Caches/chem-game-v2/`), as the build cache is; a key missing is solved on the runners (`make remote`) and
+fetched, or here where it fits in five minutes. The build reads the cache; nothing about a flame changes. Every later
+stage that solves a flame again stands on it: a grid of gas and air (T-BURN-4) would be some half an hour a solve.
+Gate: a cached build's ladders the same bits as a fresh solve's.
+
+**T-BURN-1: converged flames** (picture; R-BURN-1, R-LIQ-6). The solve at eight cells a radius (six today) and
+settled 0.8 s, averaged 1.0 s (0.3 and 0.4 today: TDD 336 measured both at 2.5 times the time); the drawn grid finer
+where a flame is larger on the screen than its grid's rows (195 px at 1x for 48 rows), its cost in the images'
+buffer measured. Held: Roper's height within 15 % (a third today), the puffing frequency within 30 %, the lazy
+Bunsen's harmonics holding most of its fluctuation. The spirit burner's flame flickers where it is tall (its
+fluctuation a cycle at its bore's frequency), and stands still where it is small, as a small laminar flame does.
+
+**T-BURN-2: a flame's light from measured spectra** (picture; R-BURN-1). The inner cone's and the mantle's light
+from a measured chemiluminescence spectrum of a premixed methane flame (CH* at 431 nm, C₂* Swan bands at 473, 516 and
+563 nm, CO₂*'s continuum) in place of today's Gaussians, the C₂*/CH* ratio by the equivalence ratio (a rich cone
+greener, a lean one bluer), sourced and held at the source's ratios. The hue where soot and mantle puff unlike each
+other: the third read TDD 314 named (the soot dark alone). Potassium's lilac (its continuum and 404 nm doublet) and
+copper chloride's blue bands (TDD 82).
+
+**T-BURN-3: a Bunsen that burns its gas** (lab; R-BURN-2). Methane a species (NIST-JANAF's thermochemistry) and its
+burning a balanced reaction. The Bunsen built as the spirit burner is: its gas from the bench's tap at the burner's
+rating (Stage 336's 105 L/h wide open), its primary air drawn in by the valve as today, a zone cell where it burns,
+its carbon dioxide and water into the room's air (the room's humidity), its heat into what stands over it by a
+premixed flame's impingement (a measured stagnation heat flux, sourced: TDD 124 found none for a lamp) and what its
+radiant fraction sends to the room. Energy, atoms and the ledger kept; no reservoir. Today's reservoir stays as the
+ideal limit of a knob, so a theory-against-reality pair can show it. Every Bunsen bench's record moves: the evidence
+is brought, and the user approves before they are made again (decision 2). With T-GEN-7 (combustion as a role)
+later: this stage lists methane and its reaction; T-GEN-7 makes them a role. Peer Stage 479 (alum's crucible over
+the burner) lands first.
+
+**T-BURN-4: gas and air apart** (lab, picture, screen; R-BURN-3). A needle valve and an air collar in place of one
+valve: gas sets the flame's size, air its colour and stiffness (§2). The lab's heat by both: a luminous flame
+radiates more and heats less, the hottest zone just over the inner cone's tip. The flame's fields a grid of gas and
+air, read bilinearly, smooth both ways (R-LIQ-8; from T-BURN-0's cache). Two controls by their arrows and typed
+(accessibility), the commands' formats, the about card; an old journal's or replay's one valve read as today's
+coupled line, so no record moves.
+
+**T-BURN-5: a flame's limits** (lab; R-BURN-3). Flashback where the stream leaves slower than its flame speed (the
+flame runs down the barrel and burns at the jet: the barrel heats, a roar), lift-off and blow-off where it leaves too
+fast, from Stage 313's `flame_speed` and sourced limits. A flame that goes out: the gas flows on unburnt into the
+room's air, and a match or a striker lights it again (warned of, never refused).
+
+**T-BURN-6: soot modelled** (picture; R-BURN-1). A two-equation soot model (formation from the fuel where rich and
+hot, oxidation by oxygen and OH, each rate sourced) in the solver in place of the calibrated rate; the yellow flame's
+luminous tip; the smoke point, past which a flame sends soot out of its tip (a smoke for T-LIQ-7's cloud). Held: a
+methane diffusion flame's measured soot volume fraction at its source's conditions.
+
+**T-BURN-7: soot on what a flame touches** (lab; R-BURN-3). A sooty flame meeting a floor deposits soot on it (Stage
+425's ring deposits): a black film on glass, its absorptance and emissivity, its weight on a balance; washed off.
+
+**T-BURN-8: fuels and a gas cartridge burner** (kit; R-BURN-4). A fuel's row (propane, butane; each one's flame
+speed, adiabatic temperature, stoichiometry and soot, sourced), so the solver and the lab burn any of them. A gas
+cartridge burner (butane or propane): a cartridge that empties, its pressure its liquid's vapour pressure, so it
+cools and weakens as it runs. The spirit burner's other fuels (methanol, propanol, TDD 124) and its wick raised or
+lowered as its control.
+
+**T-BURN-9: a Meker burner** (kit; R-BURN-4). Many small inner cones over a grid: short, hot and even across its
+mouth, for a crucible's ignition; its fields from one small cone solved and repeated over the grid, its mantle
+merged.
+
+**T-BURN-10: a safety burner** (kit; R-BURN-4). A pilot, a push button, a thermocouple's flame-failure cutoff (its
+time to drop out, sourced); beside a plain burner whose flame goes out (T-BURN-5).
+
+**T-BURN-11: a flame against what it meets** (picture; R-BURN-1, R-LIQ-12). A floor's width as a parameter of the
+ladder (a crucible's bottom narrower than the flame: the flame curls up its sides), a warm floor's thinner quench
+layer, a gauze as a mesh that passes some flame, the spirit burner's flame under a floor; a flame's plume and its
+vessel's merged into one (TDD 380).
+
+**T-BURN-12: a flame lights what is around it** (renderer; R-BURN-1). A flame's light a source in the pass: glass
+glints, the bench and the wall lit by a sooty flame's yellow. GAME_SPEC §20's "no lamp or glowing gas lights the
+scene" goes; a discharge lamp the same. O4, the GPU's cost and the compile cost measured first, against the governor.
+
+**T-BURN-13: torches** (kit; R-BURN-4). A propane hand torch held by the hand and pointed (its jet's momentum over
+its buoyancy, so its field turned along its axis); an oxy-fuel torch: two valves (fuel and oxygen), an oxygen
+cylinder as its supply, its flame carburizing, neutral or oxidizing, its temperature with dissociation (the kernel's
+equilibrium), some 2800 to 3100 C *(to source)*.
+
+## 7. The user's decisions (2026-12-14)
+
+1. **The order:** the looks first (T-BURN-1, T-BURN-2), then the Bunsen that burns.
+2. **The Bunsen that burns** moves the Bunsen benches' records, its reservoir kept as a knob's ideal limit.
+3. **A flame lights what is around it** is in this track, late.
+4. **Glass working** is a track of its own (T-GLASS).
+
+## 8. What every stage keeps
+
+- What a flame looks like is a closed form of simulated time and the burner's state, never state, smooth in every
+  parameter (R-LIQ-8); instruments read the mean scene.
+- What is computed ahead is computed at build time (the generator), never in play.
+- Every number sourced, with a gate test at its source's conditions (`docs/DATA_SOURCES.md`, `data/sources.json`).
+- A simulation's violation is warned of, never refused (a flame that strikes back, gas let into the room).
+- A picture stage measures O4 against `bench/o4`, the pass's cost (`make pass-times`) and its compile cost (`make
+  compile-cost`).
