@@ -351,7 +351,7 @@ no error, and is the better use of the same idea.
 | 5 | The stand-ins made fair (a branch not walked keeps its light; inner vessels each alone, or flat past the outline too); main merged (Stages 460, 462); every limit and the sets timed again, governed too, on four plays; the pictures and the page | Done, §3, §4 |
 | 6 | The user's look and choice | Done, 2026-12-14: every limit but the inner vessels drawn flat is acceptable and is the default |
 | 7 | The five limits the host's defaults (`FULL=1` the picture with none; the CPU's frames and the truth as they were); the five on every study play; a branch not walked crosses its vessel as the ray did (mercury); `pass_limits` holds the game's limits; GAME_SPEC §12.3, §20 | §10 |
-| 8 | The user's look at the game as it is now, and the sign-off | Pending |
+| 8 | The user's look at the game as it is now, and the sign-off | Signed off, 2026-12-14; the frame-rate mechanism (§11) asked for as the next stage |
 
 ## 10. The user's choice: the limits the game is drawn with
 
