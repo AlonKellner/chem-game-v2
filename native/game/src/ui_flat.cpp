@@ -113,7 +113,7 @@ auto Ui::Impl::bar_capture(const std::vector<OpticsBody> &bodies) -> void {
 			const int count = bands != nullptr ? static_cast<int>(bands[0]) : 0;
 			colours.clear();
 			for (int j = 0; j < count && j < MAX_BANDS; ++j) {
-				const float *row = scene_row(static_cast<int>(bands[1 + 3 * j]), LIQUID_ROW);
+				const float *row = scene_row(static_cast<int>(bands[1 + BAND_STRIDE * j]), LIQUID_ROW);
 				colours.push_back(row != nullptr ? through_code(row, chord, 0xff) : 0xc8dcf0ffu);
 			}
 			if (count <= 0) {
@@ -359,14 +359,33 @@ auto Ui::Impl::paint_flat(bool only_rays) -> void {
 			const float *bands = row_of(set, BANDS_ROW);
 			const int band_count = bands != nullptr ? static_cast<int>(bands[0]) : 0;
 			if (band_count > 0) { // its layers, each its own set, from the bottom
-				for (int j = 0; j < band_count && j < MAX_BANDS; ++j) {
-					const int band_set = static_cast<int>(bands[1 + 3 * j]);
+				const int count = std::min(band_count, MAX_BANDS);
+				std::vector<float> blend(static_cast<size_t>(ROW));
+				for (int j = 0; j < count; ++j) {
+					const float *e = bands + 1 + BAND_STRIDE * j;
 					// (Stage 261) its levels over the base, as the tracer reads them; the lowest's bottom and the top one's
 					// top are no end there (-1e9, 1e9): here the sediment's top and the liquid's
-					const double lo = std::clamp(static_cast<double>(bands[2 + 3 * j]), solid_top, liquid_top);
-					const double hi = std::clamp(static_cast<double>(bands[3 + 3 * j]), solid_top, liquid_top);
-					const float *row = row_of(band_set, LIQUID_ROW);
-					inside(lo, hi, row != nullptr ? through_code(row, 2.0 * g->radius_inside(std::clamp(0.5 * (lo + hi), g->floor, g->height)), 0xe0) : 0xc8dcf0a0);
+					const double lo = std::clamp(static_cast<double>(e[1]), solid_top, liquid_top);
+					const double hi = std::clamp(static_cast<double>(e[2]), solid_top, liquid_top);
+					const float *row = row_of(static_cast<int>(e[0]), LIQUID_ROW);
+					// (Stage 455) its colour running on into its neighbours' (its profile about its middle), as the tracer reads
+					// it: in slices, each its blend at its own middle
+					const int slices = row != nullptr && (e[4] > 0.0f || e[5] > 0.0f) ? 8 : 1;
+					for (int k = 0; k < slices; ++k) {
+						const double slice_lo = lo + (hi - lo) * k / slices, slice_hi = lo + (hi - lo) * (k + 1) / slices, z = 0.5 * (slice_lo + slice_hi);
+						const float *seen = row;
+						const float alpha = z < e[3] ? e[4] : e[5];
+						if (slices > 1 && alpha > 0.0f) {
+							const float *beside = z < e[3] ? e - BAND_STRIDE : e + BAND_STRIDE;
+							const float *other = row_of(static_cast<int>(beside[0]), LIQUID_ROW);
+							const double w = other != nullptr ? alpha * std::clamp((z - e[3]) / (beside[3] - e[3]), 0.0, 1.0) : 0.0;
+							for (size_t i = 0; i < blend.size(); ++i) {
+								blend[i] = static_cast<float>((1.0 - w) * row[i] + w * (other != nullptr ? other[i] : row[i]));
+							}
+							seen = blend.data();
+						}
+						inside(slice_lo, slice_hi, seen != nullptr ? through_code(seen, 2.0 * g->radius_inside(std::clamp(z, g->floor, g->height)), 0xe0) : 0xc8dcf0a0);
+					}
 				}
 			} else if (liquid_top > solid_top) {
 				const float *row = row_of(set, LIQUID_ROW);
