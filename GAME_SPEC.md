@@ -3105,14 +3105,19 @@ gas's vapour by the same flow:
   Vandewalle): 108 g/m² for water at 27°. What is past it runs at once (`Simulation::run_off`, before the step's
   settling): from an inside, into its own vessel; from an outside, into what the vessel stands in or rests on, or to
   the bench's puddle under it (Stage 265's). A liquid that wets glass wholly holds none: it runs as it comes.
-- **Drawn as drops** (Stage 441, the user's "beads growing from mist"): a liquid's condensate is a print of drops at
-  fixed sites (§12.3, Stage 425's), each a disc that stops part of the light behind it and turns it back in its
-  surface's colour (`water_deposit`). Its depth `h` covers `c = ε (1 − e^(−h / 1 µm))` of the glass by drops of mean
-  radius `R = h / (c f(θ))`, each stopping `0.15 + 0.65 · 50 µm / (50 µm + R)`: a fog of drops far under a pixel
-  whitens the glass, a bead of a millimetre is a clear lens. While the drops outnumber the sites, each site is a patch
-  of mist as wide as the sites leave room for; past that, a share of the sites is kept as drops of `R` and the rest
-  shrink to nothing: fewer, larger, clearer beads, continuous in `h` (decision 6). Frost is white crystals
-  (`ice_deposit`), as iodine's are.
+- **Drawn as drops** (Stage 441, the user's second look: "drops refracting the light", "many tiny drops merging,
+  fewer and larger"): a liquid's condensate, outside (dew) or inside (steam), is one texture the pass makes at each
+  place (`lab/coat.hpp`, §12.3's `coat_seen`). Its depth `h` covers `c = ε (1 − e^(−h / 1 µm))` of the glass by drops
+  of mean radius `R = h / (c f(θ))`. The drops lie on a nested lattice of octaves, cells `κR` wide (`κ = √(π/ε)`), each
+  cell's site the site of one of its four children: that child grows on as its parent's drop, the other three stop as
+  they meet it, are grown over and shrink away within the octave, so the drops grow fewer and larger continuously in
+  `h` (decision 6), each with a growth of its own (±4 %) so every meeting has its winner. Each drop is a cap of the
+  liquid's angle: a lens that turns the ray from the eye (the vessel, its contents and the wall are seen through it),
+  a disc in the face's own metric (an ellipse as the glass's turn and slope show it), white at its rim. The larger is
+  drawn over the smaller, softly over 4 % of a radius. Under a pixel, their mean: a mist that stops
+  `0.15 + 0.65 · 50 µm / (50 µm + R)` of what it covers. An inside coat lies only over its liquid's top. Frost is a
+  texture of six-armed crystals (ice is hexagonal, `data/walls.json`), each grown from nothing, letting 0.6 through
+  and turning light at its edges; iodine keeps its needles (Stage 425).
 - Invariant WD1 (§18), a liquid's condensate as a solid's; P1 and T1 leave a wall's ring to it.
 
 **Demo subset:** what lies in a vessel, as above. Crystals nucleate in the bulk cell.

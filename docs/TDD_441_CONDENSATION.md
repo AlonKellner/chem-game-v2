@@ -67,27 +67,62 @@ The user's ask: Stage 425's Next and roadmap T-LIQ-17 ("generalized condensation
   hold).
 - `LabView::air_mol`: what the room's air holds. A deposit's print is a species' own (`<species>_deposit`).
 
-**The drawing (`optics_print.cpp`, `optics_pixel.glsl`, the user's "beads growing from mist").**
+**The drawing, the user's second look (`lab/coat.hpp`, `coat.cpp`, `optics_pixel.glsl`'s `coat_*`).** The first look
+drew dew as translucent strokes at Stage 425's sites (white beads growing from a mist). The user's verdict: white beads
+are the wrong effect for all three. Dew and steam are one effect, drops refracting the light as lenses, each an
+ellipse as the glass's turn and slope show it, a little white at its rim; they grow and merge, many tiny drops becoming
+fewer, larger ones, the larger winning where two meet, a little randomness in each drop's size and growth so every tie
+has its winner; frost is crystals, as iodine's, with refraction; and the steamed beaker's fog stood under its water.
+So a coat is no longer strokes: it is a texture the pass makes at each place it reads from a few numbers a ring.
 
-- A print's stroke may let light through (`Stroke::clear`, the scene's `PrintStroke`'s sixth float, the pass's block's
-  second vec4's y). Where it covers, it stops `1 - clear` of the light behind it, one such stroke over another, over
-  what the opaque ones leave (`print_from` returns what it covers and what it stops). An opaque stroke (ink, crystals,
-  frost) is read as before, to the bit.
-- Dew is drops at Stage 425's fixed sites. Its depth h (volume over face) covers c = eps (1 - exp(-h / 1 um)) of the
-  glass (eps Beysens's 1 - 0.005 theta), by drops of mean radius R = h / (c f). A drop stops 0.15 + 0.65 (50 um / (50
-  um + R)) of what it covers: a fog of drops far under a pixel turns the light back white, a bead of a millimetre is a
-  clear lens. While its drops outnumber its sites (R under rho0 = sqrt(eps / (pi S))), each site is a patch of mist
-  rho0 wide stopping that times c / eps. Past it, a site is a drop of R, and the share (rho0 / R)^2 of sites is kept
-  (the rest shrink to nothing): fewer, larger, clearer beads. At R = rho0 the patch is the drop.
-- Measured (`test_condensation_lab.cpp`): on a test tube's ring, the whitest the face is 0.72 stopped at 2.6 g/m^2. At
-  twice the hold it is 0.25. Halving the depth's step halves every drop's move, every one that leaves and the face's
-  change (decision 6). The pass against 64 rays a pixel: none of 848 pixels over the eye's least (`test_things.cpp`).
-- Surfaces: `water_deposit` white 0.85 (what a drop stops it turns back), `ice_deposit` crushed ice's white 0.9.
+- **The block** (`coat::of`, `coat::block`): a head (its kind, drops or crystals; its seed; its side; where its face
+  is on the screen and its pixels a cm; its liquid's top, for an inside; the condensate's index, its crystals' clearness,
+  the drops' contact angle and coverage eps) and two vec4s a ring (its heights and radii, then its mean radius R, its
+  share covered, what its mist stops). `form.w = -2` marks it among the prints (`OpticsPrint::coat`); `move_block`
+  follows the view.
+- **Drops: a nested lattice of octaves** (`coat_drops`). A place goes to the face's own coordinates (s = r φ along its
+  arc, y up it), where every drop is a disc in the face's metric: on the screen an ellipse foreshortened by the arc and
+  slanted by the wall's slope. At a mean radius R the cells are kappa R wide (kappa = sqrt(π / eps): so many drops of R
+  cover eps), at the octave L = floor(log2 kappa R). A cell's site is placed by ten hashed digits of its children, so
+  each cell's site is the site of the one of its four children its hash chooses: that child is its octave's winner.
+  The winner grows on as its parent's drop, its growth (1 ± 4 %, its own) moving to its parent's over the octave; a
+  loser grows until it meets the winner, then stops, the winner grows over it, and what is left shrinks to nothing over
+  the octave's second half. At the octave's end the winners are the next octave's drops, each where it was, as large as
+  it was. Fewer, larger drops, continuous in the depth.
+- **Larger over smaller, softly.** The three largest drops over a place are drawn each over the next, the cells two away
+  read where a drop could reach. Which is over which goes softly over 4 % of a radius (`COAT_ORDER`): each of the six
+  orders of the three is weighed by its pairs' shares, so two drops whose radii pass trade their overlap without a snap.
+- **A drop as a lens** (`coat_lens`): its cap's normal at a share rho of its radius is turned asin(rho sin θ); an outside
+  drop turns light by refraction out of its cap (turned back past the critical angle), an inside one into its cap and
+  out through the glass. Its outer fifth stops up to 0.3 (`DROP_EDGE_STOP`): the rim's white.
+- **The ray turns** (`ray_met`): a ray from the eye crosses each coat's plane in front of its vessel, reads the texture
+  there, and goes on turned: the vessel, its contents and the wall behind are seen through the drops.
+- **Under a pixel**, the drops' mean: what they cover and what of that they stop (the first look's mist), blended into
+  the lattice as R passes from half a pixel to two: at the bench's zoom a sweating glass's 0.1 mm drops are a mist, and
+  close up they are lenses.
+- **Inside, over its liquid** (the user's "fog below the water"): an inside coat's block holds its liquid's top
+  (`contents::lying`'s level and its edges), none of its drops reaches under it, the glass there being the liquid's.
+- **Frost** (`coat_crystals`, `walls::hexagonal`, `data/walls.json` `crystals`): ice's crystals are hexagonal, so its
+  coat is six-armed dendrites (a six-fold fold of the place about each site, arms with side branches) at a hashed
+  lattice of 2 mm cells, each growing from nothing as its ring's share passes its own; a crystal lets 0.6 through
+  (`FROST_CLEAR`) and turns it a little at its edges (`FROST_TILT`). Under a pixel, its mean share. Iodine keeps
+  its needles (Stage 425's strokes, to the bit).
+- Measured (`test_condensation_lab.cpp`): a beaker's dew grown from nothing to twice its hold in steps of 2 % and of
+  1 % of its depth, each pixel read as the pass reads one: its cover, what it stops and its turn of a ray change at most
+  0.77, 0.21, 0.19 rad a step of 2 %, and 0.47, 0.13, 0.11 at 1 %: every change halves with the step (decision 6; past
+  the hold, drops some 100 px across, a 2 % step moves an edge more than a pixel). Edges between drops along lines up the
+  face: 22.6, 12.6, 6.3 a cm at mean radii of 0.2, 0.4, 0.8 mm (one over R). Inside a hot beaker with its water at 3.5
+  cm: nothing under it. Frost at 2 and 20 um: 0.0001 then 0.085 of the glass covered, stopping 0.034, turning light at
+  0.086 of it.
+- Pictures (the CPU reference, `data/benches/dew.json`): after ten minutes a sweating beaker's drops are 0.07 mm (its
+  dew some 30 um deep: under a pixel at 16x); after an hour 0.45 mm, lenses at 16x. A steamed beaker's are 1 mm in ten
+  minutes, each showing the wall's grid small and turned.
 
 **The experiment** (`data/benches/dew.json`, "Dew, frost and a steamed glass"): three 250 mL beakers in the room:
 ice water at 0 C, ice from the freezer at -15 C, hot water at 90 C. At a person's pace at 10x for 90 s of the lab's:
-24 mg of dew on the ice water's outside, drawn as 1906 drops, its picture changing by at most 0.6 % a frame. 66 mg of
-frost as 139 crystals. 339 mg inside the hot beaker. The pass is the truth on 150 of 150 of the dew's pixels.
+24 mg of dew on the ice water's outside, its texture's stop 1692 px^2 over its face, changing by at most 1.1 % a frame
+(read each tenth of a second). 66 mg of frost, a texture of crystals that lets light through. 339 mg inside the hot
+beaker, drops as the dew's, none under its water. The pass is the truth on 150 of 150 of the dew's pixels.
 
 **Measured** (`test_condensation_lab.cpp`). A 250 mL beaker of ice water in the room (20 C, 45 % RH, dew point
 7.7 C): 89 mg of dew on its outside in ten minutes (the analogy's 44 g/m^2/h over its cold glass: some 110 mg), none
@@ -176,11 +211,12 @@ too: the crucibles' "dry" in gravimetric, sulfate, ammine and alum (dried to the
 
 ## Open
 
-- **A wide vessel's dew never reaches its beads.** The pass reads up to 96 strokes near a place (PRINT_TRIED), so a
-  ring has at most 200 sites a cm of its height. On a 250 mL beaker that is 18 a cm^2 of its glass, so its mist's
-  patches are 1.2 mm wide, more than the hold's 1 mm beads. Its dew whitens and clears as a test tube's does, but at
-  patches of 1.2 mm rather than fewer, larger beads. A cure: the sites a cm^2 kept for any width, the pass reading
-  strokes by place across as well as along.
-- Drops near the glass's edge as seen are discs, not foreshortened ellipses.
+- **The back face's coat is not drawn.** The texture is on the face toward the eye; the far wall's drops would be seen
+  through the vessel, turned by it. A second plane, read after the vessel's crossing.
+- **Flat mode** (`ui_flat.cpp`, no compute) draws no coat texture.
+- **A drop that slides.** Past the hold the lab runs the excess off at once; the texture's drops grow on past 1 mm
+  rather than one in a while sliding down and sweeping a track.
+- **A fourth drop over a place.** Only the three largest are composited; where four overlap within their edges the
+  fourth's share is dropped (a speck, rarely).
 
 ## Next

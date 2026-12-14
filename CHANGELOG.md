@@ -14,9 +14,11 @@
     0.37 of the capillary length: water's 108 g/m^2, its beads 1 mm). The rest runs (`run_off`, a step part before
     the settling): from an inside into its vessel; from an outside into what it stands in, or to the bench's puddle.
     A ring's condensate is on the side whose gas holds the more of its vapour, and only that side gives it back.
-  - **Drawn as drops.** A print's stroke may let light through (the pass's print read: what it covers and what it
-    stops). Dew is drops at fixed sites: a whitening mist that grows into fewer, larger, clearer beads, continuous in
-    its depth. Frost is white crystals.
+  - **Drawn as drops that refract.** Dew and a hot vessel's steam are one texture the pass makes at each place
+    (`lab/coat.hpp`): drops on a nested lattice of octaves that grow, meet and merge into fewer, larger ones,
+    continuous in the depth, each a lens that turns the light from behind (an ellipse as the glass shows it, white at
+    its rim), the larger drawn over the smaller. Under a pixel, a mist. Steam lies only over its liquid's top. Frost
+    is a texture of six-armed ice crystals that let light through and turn it at their edges.
   - **The experiment "Dew, frost and a steamed glass"**: ice water sweating, the freezer's ice frosting, hot water's
     steam on its own walls.
   - A sealed vessel's sizing memo is saved: a loaded lab no longer sizes it again an ulp apart.
