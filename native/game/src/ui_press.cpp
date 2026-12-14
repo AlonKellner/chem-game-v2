@@ -98,13 +98,18 @@ auto Ui::Impl::drop(int index, float x, float y) -> void {
 			} else if (const UiKind *on = stand_kind(t.kind); on != nullptr && on->stand->any && v.spirit && t.place == "bench") {
 				act({ { "do", on->stand->on }, { on->name, t.id }, { on->stand->held, v.id }, { "onto", true } }); // (Stage 124) on its pan (Stage 185: a stand's)
 			}
+		} else if ((t.kind == "refractometer" || t.kind == "density_meter") && v.kind == "vessel") {
+			// (Stage 474) a vessel carried onto a refractometer, or a density meter: drops on its prism, or its pump's sample
+			act({ { "do", "sample" }, { t.kind, t.id }, { "from", v.id } });
 		} else if (has_outlet(v) && t.kind == "vessel" && !residue_only(v)) {
 			// (Stage 52) a pipette, empty, draws to its mark from what it is dipped into; full, or a burette, stands on
 			// the vessel, its tip in the mouth, and drains into it. (Stage 85) Empty is no more than its tolerance: what
 			// stays in a drained tip, a few hundredths of a microlitre, is not a pipette to drain again
 			const glass::Vessel *made = v.glassware == "pipette" ? glass::find(v.glassware, v.nominal_ml) : nullptr;
 			if (made != nullptr && !(v.condensed_ml > made->tolerance_ml)) {
-				act({ { "do", "fill" }, { "item", v.id }, { "from", t.id } });
+				// (Stage 474) its tip in the liquid: drawn where it stands
+				const std::optional<double> at = tip_mm(index, target, y - grab_y + rect(index).h); // (its rect's size; it is let go)
+				act(at ? json{ { "do", "fill" }, { "item", v.id }, { "from", t.id }, { "at_mm", *at } } : json{ { "do", "fill" }, { "item", v.id }, { "from", t.id } });
 			} else {
 				act({ { "do", "attach" }, { "item", v.id }, { "to", t.id } });
 			}
@@ -531,6 +536,12 @@ auto Ui::Impl::press(float x, float y) -> void {
 			return;
 		}
 		if (press_spin(i, x, y)) { // (Stage 468) a centrifuge's controls
+			return;
+		}
+		if (wipe_rect(i, r) && r.has(x, y)) { // (Stage 474) a refractometer's prism wiped, a density meter's U-tube pushed out
+			if (allowed_click("wipe:" + id(i))) {
+				act({ { "do", "empty" }, { view.items[static_cast<size_t>(i)].kind, id(i) } });
+			}
 			return;
 		}
 		if (tare_rect(i, r) && r.has(x, y)) {

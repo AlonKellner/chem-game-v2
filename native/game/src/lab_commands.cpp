@@ -54,6 +54,8 @@ const Command COMMANDS[] = {
 	{ "lid", &Lab::Impl::cmd_lid, 0 }, // (Stage 468)
 	{ "spin", &Lab::Impl::cmd_spin, 0 },
 	{ "stop", &Lab::Impl::cmd_stop, 0 },
+	{ "sample", &Lab::Impl::cmd_sample, 0 }, // (Stage 474)
+	{ "empty", &Lab::Impl::cmd_empty, 0 },
 	{ "tune", &Lab::Impl::cmd_tune, 0 },
 	{ "holder", &Lab::Impl::cmd_holder, 0 },
 	{ "blank", &Lab::Impl::cmd_blank, 0 },

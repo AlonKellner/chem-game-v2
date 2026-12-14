@@ -615,6 +615,18 @@ Record<SavedCell> make_cell_record() {
 	// (Stage 444, GAME_SPEC §6 "What is dissolved in a field") when a column was last mixed, the world's ticks: what its layers'
 	// profiles are aged from (a reading's, Simulation::profile); saved, not digested (the step reads none of it)
 	f.push_back(whole<C>("mixed", META(mixed_ticks)).when([](const C &c) { return c.meta.mixed_ticks != 0; }).not_digested().since(444));
+	// (Stage 474, GAME_SPEC §6 "a profile keeps its field") when a column's field last moved, and the field its profiles formed
+	// in before it: what a reading's profile relaxes from; saved, not digested (the step reads none of it)
+	f.push_back(tuple<C>("field", { num<C>("surface", META(field)), num<C>("gradient", META(field_gradient)) })
+			.when([](const C &c) { return c.meta.field != chem::STANDARD_GRAVITY || c.meta.field_gradient != 0.0; })
+			.not_digested()
+			.since(474));
+	f.push_back(whole<C>("field_since", META(field_since)).when([](const C &c) { return c.meta.field_since != 0; }).not_digested().since(474));
+	f.push_back(tuple<C>("held", { num<C>("field", META(held_field)), num<C>("gradient", META(held_gradient)), num<C>("age", META(held_age)) })
+			.when([](const C &c) { return c.meta.held_field != 0.0 || c.meta.held_gradient != 0.0 || c.meta.held_age != 0.0; })
+			.not_digested()
+			.since(474));
+	f.push_back(whole<C>("held_ticks", META(held_ticks)).when([](const C &c) { return c.meta.held_ticks != 0; }).not_digested().since(474));
 	f.push_back(truth<C>("frozen", META(frozen)).when(bounded).since(61));
 	// (Stage 266, GAME_SPEC §4.7) the step's parts held off in it: a save with none set saves and digests as before
 	f.push_back(whole<C>("off", META(off)).when([](const C &c) { return c.meta.off != 0; }).since(266));
@@ -678,7 +690,6 @@ Record<SavedCell> make_cell_record() {
 	}
 	f.push_back(derived<C>({ "meta.room" }, "the room's pressure, set by the world for every cell from the bench's (Stage 101)"));
 	f.push_back(derived<C>({ "meta.stirring", "meta.landing" }, "a stirrer's power and a stream's landing: set before each step by whoever acts (Stage 49, 51)"));
-	f.push_back(derived<C>({ "meta.field", "meta.field_gradient" }, "a column's field (its acceleration and its rise with depth): set before each step by whoever holds the vessel, standard gravity until set (Stage 420)"));
 	f.push_back(derived<C>({ "meta.brim" }, "what a vessel's liquid may stand over its brim: set by the lab before each step from the liquid it holds (Stage 264)"));
 	f.push_back(derived<C>({ "meta.sealed" }, "kept by the world from its edges (V3, Stage 28)"));
 	f.push_back(derived<C>({ "meta.height" }, "a floor's height, set by the lab from where its vessel stands (Stage 94)"));

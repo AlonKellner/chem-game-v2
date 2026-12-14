@@ -171,7 +171,7 @@ auto Lab::Impl::draw_at(const Item &x, double m3, double at_m, Draw &out, std::s
 			taken.push_back(draw::Taken{ d.cell.index, d.amounts });
 		}
 		const std::string fails = draw::check_DR1(table(), held, taken, whole, sinking);
-		CHEM_ASSERT(fails.empty(), fails);
+		CHEM_ASSERT(fails.empty(), fails.c_str());
 		if (!fails.empty()) {
 			why = fails;
 			return false;

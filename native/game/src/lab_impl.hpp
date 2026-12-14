@@ -214,7 +214,7 @@ constexpr PhaseMask HANDLED = static_cast<PhaseMask>(PHASES_LIQUID | phase_bit(P
 // (Stage 110) an electrode: a metal rod, a cell of its metal, that stands in a vessel's liquid; a multimeter: an
 // instrument of two terminals (its com and its v), no cell, no edge
 // (Stage 423) a rack: a test-tube rack, an instrument that holds vessels at its places (kinds.cpp: its entry's `places`)
-enum class Kind { Vessel, Bag, Burner, Tray, Stopper, Viewer, Thermal, Balance, Spectro, Electrode, Meter, Supply, Led, Resistor, Rack, Centrifuge };
+enum class Kind { Vessel, Bag, Burner, Tray, Stopper, Viewer, Thermal, Balance, Spectro, Electrode, Meter, Supply, Led, Resistor, Rack, Centrifuge, Refractometer, DensityMeter };
 // On: on a vessel's mouth. Under: a burner or a balance (Stage 50) under a vessel. Trash (Stage 34): put away, to be restored; what it holds stays in the world
 enum class Place { Cabinet, Bench, On, Under, Outbox, Trash, In, Held }; // (Stage 71) In: standing in another vessel; (Stage 468) Held: in a centrifuge, off the bench
 
@@ -565,7 +565,7 @@ struct Binned {
 
 // (Stage 177) a double as its bits: bits() and from_bits() are state.hpp's, with the codecs that write the save
 
-const char *const KIND_NAME[] = { "vessel", "balloon", "burner", "tray", "stopper", "viewer", "thermal", "balance", "spectrophotometer", "electrode", "multimeter", "supply", "led", "resistor", "rack", "centrifuge" };
+const char *const KIND_NAME[] = { "vessel", "balloon", "burner", "tray", "stopper", "viewer", "thermal", "balance", "spectrophotometer", "electrode", "multimeter", "supply", "led", "resistor", "rack", "centrifuge", "refractometer", "density_meter" };
 const char *const PLACE_NAME[] = { "cabinet", "bench", "on", "under", "outbox", "trash", "in", "held" };
 
 // A wall's glass (Stage 53): whether it loses to the room by its own outside (its species' conductivity and emittance
@@ -1884,6 +1884,11 @@ struct Lab::Impl {
 	bool cmd_lid(const json &c, std::string &why);
 	bool cmd_spin(const json &c, std::string &why);
 	bool cmd_stop(const json &c, std::string &why);
+	// (Stage 474, GAME_SPEC §13 refractometer, density meter) a sample into its cell, drawn from a vessel; its cell emptied
+	bool cmd_sample(const json &c, std::string &why);
+	bool cmd_empty(const json &c, std::string &why);
+	// every quantum `from` holds, into `to` (its energy with it): along an edge of a hand's, made and taken away
+	void move_all(CellId from, CellId to);
 	void start_spin(Item &m, double rpm, double timer);
 	double spun_s(const Item &m, int64_t tick) const;
 	bool turning(const Item &m) const;

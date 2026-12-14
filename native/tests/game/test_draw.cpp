@@ -7,6 +7,7 @@
 #include <doctest/doctest.h>
 #include <nlohmann/json.hpp>
 
+#include <array>
 #include <cmath>
 #include <map>
 #include <memory>
@@ -146,4 +147,36 @@ TEST_CASE("draw: in a settling suspension a pipette's tip over the cloud draws c
 	INFO("suspended " << settled.suspended);
 	ok(*l, json{ { "do", "fill" }, { "item", "pipette" }, { "from", "tube" }, { "at_mm", 1000.0 } });
 	CHECK(mol(item(*l, "pipette"), "copper_hydroxide") < 1e-3 * solid);
+}
+
+TEST_CASE("draw: a salt solution spun for a day is graded: a pipette at its foot draws it saltier than one at its top, each from where its tip stood, read by the profile of the layer it is in (Stage 474)") {
+	// a 50 mL tube of 1 mol/kg sodium chloride, and its balance of water across the rotor, spun at 4000 rpm for a day
+	// (its windage off: the salt's own gradient alone)
+	const std::string items = R"({"id": "spinner", "kind": "centrifuge", "at": [30, 20]},
+		{"id": "salt", "kind": "vessel", "glassware": "centrifuge_tube", "volume_ml": 50, "wall": "glass", "wall_g": 30, "at": [14, 22], "contents": {"water": {"g": 40}, "sodium_chloride_aq": {"mol": 0.04}}},
+		{"id": "water", "kind": "vessel", "glassware": "centrifuge_tube", "volume_ml": 50, "wall": "glass", "wall_g": 30, "at": [18, 22], "contents": {"water": {"g": 42.3}}})";
+	auto l = open(bench(items));
+	ok(*l, json{ { "do", "knob" }, { "id", "rotor.windage" }, { "on", false } });
+	ok(*l, json{ { "do", "load" }, { "centrifuge", "spinner" }, { "item", "salt" } });
+	ok(*l, json{ { "do", "load" }, { "centrifuge", "spinner" }, { "item", "water" }, { "place", 4 } });
+	ok(*l, json{ { "do", "lid" }, { "centrifuge", "spinner" }, { "open", false } });
+	ok(*l, json{ { "do", "spin" }, { "centrifuge", "spinner" }, { "rpm", 4000 } });
+	ok(*l, json{ { "do", "wait" }, { "seconds", 86400.0 } });
+	ok(*l, json{ { "do", "stop" }, { "centrifuge", "spinner" } });
+	ok(*l, json{ { "do", "wait" }, { "seconds", 60.0 } });
+	ok(*l, json{ { "do", "lid" }, { "centrifuge", "spinner" }, { "open", true } });
+	ok(*l, json{ { "do", "unload" }, { "centrifuge", "spinner" }, { "item", "salt" } });
+	const lab::ItemView spun = item(*l, "salt");
+	const double mean = mol(spun, "sodium_chloride_aq") / mol(spun, "water");
+	MESSAGE("its layers: " << spun.layers.size());
+	std::array<double, 2> share{};
+	for (int k = 0; k < 2; ++k) {
+		auto drawn = l->copy();
+		ok(*drawn, json{ { "do", "fill" }, { "item", "pipette" }, { "from", "salt" }, { "at_mm", k == 0 ? 0.0 : 1000.0 } });
+		const lab::ItemView p = item(*drawn, "pipette");
+		share[static_cast<size_t>(k)] = mol(p, "sodium_chloride_aq") / mol(p, "water");
+	}
+	MESSAGE("salt a mole of water: at its foot " << share[0] << ", at its top " << share[1] << ", through it " << mean);
+	CHECK(share[0] > mean * (1.0 + 1e-3));
+	CHECK(share[1] < mean * (1.0 - 1e-3));
 }

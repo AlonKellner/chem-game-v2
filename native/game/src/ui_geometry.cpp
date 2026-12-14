@@ -17,6 +17,27 @@ auto Ui::Impl::body_square(int index, int &c, int &r) const -> void {
 	r = std::clamp(static_cast<int>((static_cast<float>(v.h) * square() - stand_px() - h / 2) / square()), 0, v.h - 1);
 }
 
+auto Ui::Impl::tip_mm(int pipette, int target, float tip_y) const -> std::optional<double> {
+	if (pipette < 0 || target < 0) {
+		return std::nullopt;
+	}
+	const ItemView &p = view.items[static_cast<size_t>(pipette)], &t = view.items[static_cast<size_t>(target)];
+	const glass::Vessel *made = p.glassware == "pipette" ? glass::find(p.glassware, p.nominal_ml) : nullptr;
+	const glass::Vessel *g = t.kind == "vessel" && !t.glassware.empty() ? glass::find(t.glassware, t.nominal_ml) : nullptr;
+	if (made == nullptr || g == nullptr || p.condensed_ml > made->tolerance_ml || !(t.liquid_ml > 0.0)) {
+		return std::nullopt;
+	}
+	// its tip at the foot of its drawing; the vessel's floor over the foot of its own, at its drawing's scale
+	const Rect b = rect(target);
+	const double px_per_cm = b.w / (2.0 * g->widest());
+	const double floor_y = b.y + b.h - g->floor * px_per_cm;
+	const double over_cm = (floor_y - tip_y) / px_per_cm, level_cm = g->level(t.condensed_ml) - g->floor;
+	if (over_cm > level_cm) {
+		return std::nullopt;
+	}
+	return std::round(std::clamp(over_cm, 0.0, level_cm) * 10.0); // (to a millimetre)
+}
+
 auto Ui::Impl::size_of(const ItemView &v, float &w, float &h) const -> void {
 	if (const UiKind *kind = ui_kind(v.kind)) { // (Stage 183) its entry's: a rod, a meter, an LED, a resistor, a supply; (Stage 185) an instrument
 		w = kind->w;

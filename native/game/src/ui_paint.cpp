@@ -606,6 +606,7 @@ auto Ui::Impl::paint_room_overlays() -> void {
 	}
 	if (drag >= 0) {
 		paint_item(drag, drawn(drag));
+		paint_tip_mark(); // (Stage 474)
 	}
 	for (const int i : group) {
 		if (i != drag && visible(i)) {
@@ -618,6 +619,20 @@ auto Ui::Impl::paint_room_overlays() -> void {
 	}
 	paint_tubing(); // (Stage 97)
 	paint_signals();
+}
+
+// (Stage 474, GAME_SPEC §13 `fill` at a height) an empty pipette's tip in a vessel's liquid: a line across the vessel
+// at its height, and the height over its floor, mm (an overlay: flat)
+auto Ui::Impl::paint_tip_mark() -> void {
+	const int target = item_at(px, py, drag, true);
+	const Rect a = rect(drag);
+	const std::optional<double> at = tip_mm(drag, target, a.y + a.h);
+	if (!at) {
+		return;
+	}
+	const Rect b = rect(target);
+	line(b.x - 6, a.y + a.h, b.x + b.w + 6, a.y + a.h, WALL_INK, 1);
+	text(b.x + b.w + 10, a.y + a.h - 8, text_of("%.0f mm", *at), INK, 15);
 }
 
 auto Ui::Impl::paint_speed() -> void {

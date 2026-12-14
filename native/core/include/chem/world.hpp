@@ -211,6 +211,11 @@ inline constexpr double WORK_KELVIN = 1.0e300;
 // (Linden 1979: the mixing efficiency of stirred stratified fluids, at most 0.2 +- 0.05; Osborn 1980's 0.2;
 // docs/DATA_SOURCES.md); a vessel's held-up solids too (Stage 316, the lab's zones)
 inline constexpr double MIXING_EFFICIENCY = 0.2;
+// (Stage 474, GAME_SPEC §6 "a profile keeps its field") A column's field moved by more than this share of itself (at its
+// surface, or its gradient over FIELD_EPOCH_DEPTH) begins a new epoch of its profiles: the one before is held, fading,
+// where it outweighs the one held already (its field times its age, up to FIELD_EPOCH_SECONDS, the one held faded over
+// as long since). Design values
+inline constexpr double FIELD_EPOCH = 0.01, FIELD_EPOCH_DEPTH = 0.1, FIELD_EPOCH_SECONDS = 1.0e6;
 
 // (Stage 79, GAME_SPEC §6) A plunger in a rigid cell (or a column's top), overdamped: each step it moves at the speed
 // its forces give, c v = F + (P - P_atm) A - f sgn v, outward positive, P its space's pressure after the move; held
@@ -297,6 +302,13 @@ struct CellMeta {
 	// was last mixed (stirred, poured into, a layer overturned): what each layer's profile is aged from (Simulation::profile).
 	// Kept by the simulation; saved, not digested (the step reads none of it)
 	int64_t mixed_ticks = 0;
+	// (Stage 474, GAME_SPEC §6 "What is dissolved in a field": a profile keeps its field) A column's top: `field_since`, the
+	// clock when its field last moved (by more than FIELD_EPOCH of itself: World::set_field), its profiles aged from that or
+	// its mixing, whichever is later; `held_field` and `held_gradient`, the field its profiles formed in before (none: 0),
+	// `held_age` how long they formed in it (s), `held_ticks` when they left it (they fade from there). Kept by
+	// World::set_field; saved, not digested (the step reads none of it)
+	int64_t field_since = 0, held_ticks = 0;
+	double held_field = 0.0, held_gradient = 0.0, held_age = 0.0;
 	double column_volume = 0.0, column_area = 0.0;
 	double column_rise = 0.0;
 	std::vector<double> column_shape;
@@ -732,6 +744,8 @@ public:
 		Builder &set_off(CellId cell, uint16_t off); // (Stage 266: the step's parts held off in it, CellMeta::off)
 		Builder &set_head(CellId layer, double pa); // (Stage 428: a save's layer's head, CellMeta::head)
 		Builder &set_mixed(CellId top, int64_t ticks); // (Stage 444: a save's column's mixing, CellMeta::mixed_ticks)
+		// (Stage 474: a save's column's field history: the field it is in, CellMeta::field_since and its held field)
+		Builder &set_held(CellId top, double now, double now_gradient, int64_t field_since, double field, double gradient, double age, int64_t ticks);
 		Builder &set_ideal(CellId cell, uint16_t ideal); // (Stage 270: the ideal limits its rates are read at, CellMeta::ideal)
 		// (Stage 94) a reservoir marked gravity's (a saved world's), and a cell's floor's height, m
 		Builder &set_gravity(CellId cell);
