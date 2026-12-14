@@ -54,7 +54,53 @@ thousandth of the sampled pixels reading anything, eight frames running).
 
 ## 2. The zoom's cost
 
-__ZOOM_COST__
+On main 43d2fd9b, an M3 Pro. The GPU: `make pass-times PLAIN=1` (the governor off, the rays' budget whole at 300,000
+points a frame, nothing waited for), three turns, a mark's mean frame (TDD 449). The CPU: the pass's own frames in
+single precision, every 8th pixel across and down (`study retrace`; a count times 64 is the screen's).
+
+**The GPU's frame, ms** (8.33 is 120 frames a second):
+
+| View | Beaker: arriving | settling | held | Tubes in a bath: arriving | settling | held |
+|---|---|---|---|---|---|---|
+| fit | | 5.5 | 5.7 | | 13.1 | 11.5 |
+| 1.6x | 7.3 | 5.5 | 5.9 | 32.6 | 25.7 | 15.9 |
+| 2.4x | 11.9 | 6.3 | 5.9 | 39.1 | 39.9 | 37.1 |
+| 3.8x | 18.6 | 11.1 | 6.1 | 49.7 | 50.7 | 52.0 |
+| 6x | 21.7 | 19.1 | 9.4 | 64.1 | 59.6 | 60.2 |
+
+**What the frames do, a sampled frame of the hold** (CPU):
+
+| View | Beaker: pixels read | corrections | Tubes: pixels read | stepped in full | beams traced again | corrections |
+|---|---|---|---|---|---|---|
+| fit | 1 | 0 | 84 | 0 | 0 | 11 |
+| 1.6x | 0 | 0 | 318 | 9 | 9 | 507 |
+| 2.4x | 9 | 1 | 1,277 | 25 | 24 | 1,763 |
+| 3.8x | 45 | 11 | 2,374 | 49 | 38 | 1,673 |
+| 6x | 1,384 | 820 | 3,917 | 135 | 114 | 1,406 |
+
+**The frames a view takes to settle** once it rests (`study retrace --after 3000`, the rays' budget whole):
+
+| View | Beaker | Tubes in a bath |
+|---|---|---|
+| fit | 123 frames (1.0 s) | never: 97 pixels read a frame still |
+| 1.6x | 118 (1.0 s) | never: 262 |
+| 2.4x | 138 (1.2 s) | never: 565 |
+| 3.8x | 179 (1.5 s) | never: 1,260 |
+| 6x | 263 (2.2 s) | never: 2,996 (9 % of the screen, every frame) |
+
+What these say:
+
+- **A picture that does not change is cheap once it has settled, at any view**: the held beaker is 5.7 to 6.1 ms up
+  to 3.8x. Its cost is the arrival (every beam traced: 22 ms at 6x) and the settling (every refracting pixel asks its
+  128 points of corrections; at 6x they are still being paid when the hold is timed, 9.4 ms).
+- **A picture that changes never settles, and its cost follows its area on the screen**: the bath steams and the
+  tubes' equilibria move, so at every step of the lab the bodies' colours change and every pixel of them is coloured
+  again (the lean pass), some beams are traced again (at 6x, 114 a sampled frame, 7,300 on the screen: half because
+  what lies on their rays' rows changed, half because the body their inner branch looks into changed colour, Stage
+  133's guard), and their histories start again (266 a sampled frame). 60 ms at 6x against 11.5 at the fit, for 46
+  times the pixels read.
+- The rays' budget (the governor's one lever) reaches the corrections alone; what is coloured again and traced
+  again is outside it.
 
 ## 3. The limits: what each spares
 
@@ -73,7 +119,27 @@ window of 256 x 256 pixels at the middle of the vessels: a block of k pixels is 
 one way and every inner pixel's own ray is within a tolerance of the corners' bilinear one; it is *told* smooth by
 its corners and one ray more, its middle's.
 
-__LATTICE__
+Pixels filled, and the rays traced as a part of one a pixel (under 100 %: the lattice spares rays):
+
+| Scene | Blocks of | within 0.25 px, 0.5 % | within 1 px, 2 % |
+|---|---|---|---|
+| A beaker at 6x | 2 | 90 % filled, 59 % of the rays | 93 %, 55 % |
+| | 4 | 78 %, 34 % | 88 %, 24 % |
+| | 8 | 54 %, 49 % | 75 %, 28 % |
+| A beaker at 2.4x | 4 | 25 %, 86 % | 54 %, 57 % |
+| Tubes in a bath at 6x | 2 | 31 %, 113 % | 46 %, 98 % |
+| | 4 | 13 %, 97 % | 30 %, 81 % |
+| | 8 | 0 %, 102 % | 11 %, 91 % |
+| Tubes in a bath at 2.4x | 4 | 0 %, 109 % | 15 %, 94 % |
+
+(The tolerance: an inner ray's landing in pixels, and what its surfaces passed and its chords as a part of the light.
+A block is told smooth wrongly in 0 to 0.3 % of blocks: the middle ray is a safe test.)
+
+A lone beaker seen close is smooth: blocks of 4 trace a quarter to a third of the rays. Round tubes in a round bath
+are not: the rays through two curved liquids bend too unevenly for four corners to say where the pixels between
+land, and the lattice spares nothing where the frame is worst. A bilinear lattice is not worth a stage for the heavy
+scenes; a cache of the beams themselves, kept in the vessel's frame (the track's Stage 6), spares the same rays with
+no error, and is the better use of the same idea.
 
 ## 6. What this means for the track
 
