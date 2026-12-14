@@ -55,7 +55,7 @@ experiment taken out by either side stays out, so its shares are not measured ag
 | Phase | What | State |
 |---|---|---|
 | 456.1 | `merge_lines.py`, the driver `pending`, `.gitattributes`; 438's merge made again | built |
-| 456.2 | The user's look | |
+| 456.2 | The user's look | signed off (2026-12-14) |
 
 ## 6. Open
 
