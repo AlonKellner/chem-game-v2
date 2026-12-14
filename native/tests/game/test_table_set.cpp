@@ -642,6 +642,48 @@ TEST_CASE("table set: a set with two gases and an equilibrium the build does not
 	CHECK(lab::Lab::load(save, why) == nullptr);
 }
 
+TEST_CASE("table set: a lab is refused a set whose first species are not the build's in their order, with the first that is not (Stage 478)") {
+	const chemdata::Files data = data_files();
+	const auto with_species = [&](const std::function<void(json &)> &change) {
+		chemdata::Files files;
+		files.read = [data, change](std::string_view name, std::string &text) {
+			if (!data.read(name, text)) {
+				return false;
+			}
+			if (name == "species.json") {
+				json j = json::parse(text, nullptr, true, true);
+				change(j.at("species"));
+				text = j.dump();
+			}
+			return true;
+		};
+		return files;
+	};
+	const std::string bench = text_of("data/benches/pressure.json");
+	std::string why;
+	// a species put before the build's: the set is a set (the reader knows nothing of the build's), the lab refuses it
+	const std::shared_ptr<const chemdata::TableSet> shifted = chemdata::load_tables(with_species([](json &species) {
+		species.insert(species.begin(), json::parse(R"j({"id": "dinitrogen_tetroxide", "formula": "N2O4", "phase": "g", "thermo": {"hf_kj": 9.16, "cp": 77.28, "s0": 304.29}})j"));
+	}),
+			why);
+	REQUIRE_MESSAGE(shifted != nullptr, why);
+	CHECK(lab::Lab::open(bench, why, lab::tables_of(*shifted)) == nullptr);
+	CHECK(why.find("does not begin with the build's species") != std::string::npos);
+	CHECK(why.find("its species 0 is dinitrogen_tetroxide, the build's malachite") != std::string::npos);
+	CHECK_FALSE(lab::begins_as_builtin(shifted->table(), why));
+	// two of the build's species in each other's place
+	const std::shared_ptr<const chemdata::TableSet> swapped = chemdata::load_tables(with_species([](json &species) { std::swap(species[3], species[4]); }), why);
+	REQUIRE_MESSAGE(swapped != nullptr, why);
+	CHECK(lab::Lab::open(bench, why, lab::tables_of(*swapped)) == nullptr);
+	CHECK(why.find("its species 3 is") != std::string::npos);
+	// the data's own set, and one with species after the build's, begin as the build's
+	CHECK(lab::begins_as_builtin(data_set()->table(), why));
+	CHECK(lab::begins_as_builtin(chem::builtin_species(), why));
+	const std::shared_ptr<const chemdata::TableSet> more = chemdata::load_tables(with_nitrogen_dioxide(), why);
+	REQUIRE_MESSAGE(more != nullptr, why);
+	CHECK(lab::begins_as_builtin(more->table(), why));
+}
+
 TEST_CASE("table set: what the reader refuses in play it refuses in datagen's words, and makes no set (Stage 478)") {
 	const chemdata::Files data = data_files();
 	const auto with = [&](std::string_view file, const std::function<void(json &)> &change) {

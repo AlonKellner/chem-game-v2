@@ -259,8 +259,9 @@ is shown, no longer its identity:
 - **The files reach the reader by name** (`chemdata::Reader`: a folder, a host's texts): the reader opens none itself.
 - **What is not a set's:** the named things of the room and the glass that are no species (a surface, an emitter, a
   scatterer), the observer and a conduit's law (§6) are the build's.
-- **A set holds the build's species first, in the build's order,** its own after them, while the lab names some by
-  the build's index (the room's air, a thermometer's mercury, glass); nothing checks it yet (Open: T-FND-4's roles).
+- **A set a lab is opened on holds the build's species first, in the build's order,** its own after them, while the
+  lab names some by the build's index (the room's air, a thermometer's mercury, glass). A lab refuses a set that
+  does not, with the first species out of place (`lab::begins_as_builtin`). Roles in place of names lift it (T-FND-4).
 
 Each species has:
 

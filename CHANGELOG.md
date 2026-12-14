@@ -19,8 +19,8 @@
   - **What moved**: the reader computes with `chem::portable` in place of libm, so a set is the same on every
     platform: 735 of the 287,855 embedded optical numbers by at most two units in their last place (3.9e-16). No
     digest, reading or golden moved.
-  - **Open**: a set holds the build's species first and in order (the lab names 46 places by the build's index:
-    T-FND-4); the named optics, the observer and the flow law stay the build's; no screen opens on a set yet
+  - **Open**: a set a lab is opened on holds the build's species first and in order, or the lab refuses it (the lab
+    names 46 places by the build's index: T-FND-4); the named optics, the observer and the flow law stay the build's; no screen opens on a set yet
     (T-PACK-2, T-PACK-13).
 
 ## 0.475.1 (2026-12-14, Stage 471; the pinned note at the least step)

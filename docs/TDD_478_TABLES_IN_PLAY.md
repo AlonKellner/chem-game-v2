@@ -39,6 +39,7 @@ build's index:
 | **The core and the lab read them by the table they work on,** never the build's: the circuit, the electrode check, J2; the scene, a cloud, the spectrophotometer, the kinds, the save | `core/src/circuit.cpp`, `world.cpp`, `invariants.cpp`; `game/src/optics_scene.cpp`, `cloud.cpp`, `spectro.cpp`, `lab_views.cpp`, `kinds.cpp`, `lab_circuit.cpp`, `lab_save.cpp`, `lab_step.cpp`, `lab_knobs.cpp` | ctest `game_tables` (`tools/check_game_tables.py`, extended: no call of the build's per-species optics, electrodes or texts under `native/game` outside `tables.cpp`) |
 | **A lab opens on a set through the C API:** `cg_tables_new`, `cg_tables_add` (a file's name and text: the library reads no files), `cg_tables_load`, `cg_tables_species_count`, `cg_tables_reaction_count`, `cg_tables_hash`, `cg_tables_free`; `cg_lab_open_on(tables, bench)`. The lab keeps its set alive | `chem_api.h` | `capi_c_smoke`; ctest `chem_tool_tables_in_play` |
 | **`chem_tool run\|bench SESSION --tables DIR`** plays a session on a set read then from a folder | `hosts/headless/run.cpp` | ctest `chem_tool_tables_in_play`: the pressure session against the record the build's tables made |
+| **A lab is opened on a set that begins as the build's:** the build's species first, id for id in their order, the set's own after them; else refused with the first out of place | `lab::begins_as_builtin` (`lab/tables.hpp`), `Lab::Impl::take_tables` | `test_table_set.cpp`: a species put first, two swapped |
 | **The reader computes as the kernel does:** `chem::portable`, never libm | `native/tables/` | ctest `tables_no_libm`; `tables_no_engine` |
 
 ## 3. Decisions
@@ -120,16 +121,17 @@ them before anything else of the stage was written.
 | 478.3 | `chem_tables`: `load_tables`, the media, the observer and the flow law; `chem_datagen` a printer of it | Done |
 | 478.4 | The lab by its table: the scene, clouds, the spectrophotometer, the kinds, the circuit, the save, the texts; `tools/check_game_tables.py` extended | Done |
 | 478.5 | The C API (`cg_tables_*`, `cg_lab_open_on`) and `chem_tool --tables` | Done |
-| 478.6 | Tests: `test_table_set.cpp` (five cases), `test_species.cpp` (three), `capi_c_smoke`, ctests `chem_tool_tables_in_play`, `tables_no_libm` | Done |
+| 478.6 | Tests: `test_table_set.cpp` (six cases), `test_species.cpp` (three), `capi_c_smoke`, ctests `chem_tool_tables_in_play`, `tables_no_libm` | Done |
 | 478.7 | The proofs of §5; the commit gate; the runners' full gate and the sanitizers | PHASE7 |
 | 478.8 | The user's sign-off | — |
 
 ## Open
 
 - **A set's first species are the build's, in the build's order.** The lab still names species by the build's
-  index in 46 places (`builtin::water`, the room's air, a thermometer's mercury, a burner's fuel, glass). A set read in play must
-  hold the build's species first and in order, with its own after them, as the test's does; nothing checks it yet.
-  Roles in place of names are T-FND-4's, and the lab's named species T-PACK-10's first part.
+  index in 46 places (`builtin::water`, the room's air, a thermometer's mercury, a burner's fuel, glass). So a set a
+  lab is opened on holds the build's species first and in order, its own after them, and a lab refuses one that does
+  not (§2). A set can add; it cannot yet leave out or reorder. Roles in place of names are T-FND-4's, and the lab's
+  named species T-PACK-10's first part.
 - **An isomer added by a set makes a formula ambiguous for every equation that used it.** `C2H6O(l)` names ethanol
   while ethanol alone has it (Stage 470); a set that adds dimethyl ether as a liquid would have every such equation
   refused until it names ethanol by id. Names looked up pack by pack are T-PACK-1's.

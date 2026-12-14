@@ -45,6 +45,9 @@ auto Lab::Impl::take_tables(const Tables &given, std::string &why) -> bool {
 			return false;
 		}
 	}
+	if (!begins_as_builtin(*given.species, why)) { // (Stage 478: until roles name them, T-FND-4)
+		return false;
+	}
 	own_table = opened_table = given.species;
 	own_reactions.assign(given.reactions.begin(), given.reactions.end());
 	opened_reactions = own_reactions;
