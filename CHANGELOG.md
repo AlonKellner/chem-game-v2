@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-14, Stage 462; a parted experiment's points taken in its record's own run)
+## 0.462.0 (2026-12-14, Stage 462; a parted experiment's points taken in its record's own run)
 
 - `docs/TDD_462_POINTS_IN_ONE_RUN.md` (T-DEV). The lab is as it was: every digest, record and session.
   - **`chem_tool verify ID --record` takes a parted experiment's kept points in the record's own run**
