@@ -1,5 +1,13 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-14, Stage 462; a parted experiment's points taken in its record's own run)
+
+- `docs/TDD_462_POINTS_IN_ONE_RUN.md` (T-DEV). The lab is as it was: every digest, record and session.
+  - **`chem_tool verify ID --record` takes a parted experiment's kept points in the record's own run**
+    (`lab::VerifyOptions::take_at_of`), keeping them where each still stands within 0.05 of its share of the run's
+    CPU; else they are chosen again and taken by a second run, as before. alum's record: 315 s, one run, where it
+    took 585 s and two. Its points file is the same where the lab is (`cpu_share`: the share each was chosen at).
+
 ## 0.459.0 (2026-12-14, Stage 459; the commit gate runs the tool entries of a branch that changed the tooling)
 
 - `docs/TDD_459_TOOLS_TESTED.md` (T-DEV). The lab is as it was: every digest, record and session.

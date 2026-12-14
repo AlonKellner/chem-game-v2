@@ -988,3 +988,6 @@ paragraph: a line break inside one reads as a space.
 - (Stage 458, `docs/TDD_458_RECORDS_SIDE_BY_SIDE.md`) `tools/records_fan.py` (ctest `records_fan_self_test`): `make
   verify-record` and `times-record` as one `chem_tool verify ID` an experiment, `RECORD_JOBS` at a time, the times'
   copies merged into `data/times.json`.
+- (Stage 462, `docs/TDD_462_POINTS_IN_ONE_RUN.md`) `lab::VerifyOptions::take_at_of` (an experiment's own places to
+  take points at); `chem_tool verify --record` takes a parted experiment's kept points in the record's run
+  (`POINTS_SHARE_HELD`), a second run only where they do not hold.
