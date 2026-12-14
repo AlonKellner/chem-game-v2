@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-14, Stage 470; a species is its id)
+## 0.472.1 (2026-12-14, Stage 470; a species is its id)
 
 - `docs/TDD_470_SPECIES_BY_ID.md` (T-FND-1, which is T-ORG-1; GAME_SPEC §4.1; R-PACK-2, R-Y2-ORG). The lab is as it
   was: the tables the build generates from `data/` are the same bytes, so every digest, record and session stays.
