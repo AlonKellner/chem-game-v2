@@ -20,6 +20,7 @@ import zlib
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 BASE = "the_tree" # the folder of the version with no limit asked (pass_times.py: its label, made a file's name)
+MODES = {"plain": "the frame's own time, the governor off", "governed": "a player's frame, governed", "whole": "the list waited for", "passes": "each pass waited for"}
 SEEN = 8 # a pixel "differs" where a channel is this many of 255 apart: under it, the corrections' own grain
 
 
@@ -88,6 +89,37 @@ def apart(a, b):
 			if abs(ra[i] - rb[j]) >= SEEN or abs(ra[i + 1] - rb[j + 1]) >= SEEN or abs(ra[i + 2] - rb[j + 2]) >= SEEN:
 				count += 1
 	return count, wa * ha
+
+
+def stamp(path):
+	one = os.stat(path)
+	return [one.st_mtime_ns, one.st_size]
+
+
+def counted(pairs, kept):
+	"""Each pair's pixels apart ({(a, b): apart's}), read from the kept file where neither picture changed since, the
+	rest counted four at a time: a picture's rows are unpacked in Python, a second or two each."""
+	try:
+		known = json.load(open(kept))
+	except (OSError, ValueError):
+		known = {}
+	out, asked = {}, []
+	for a, b in pairs:
+		was = known.get(a + "|" + b)
+		if was and was[0] == stamp(a) + stamp(b):
+			out[(a, b)] = tuple(was[1]) if was[1] is not None else None
+		else:
+			asked.append((a, b))
+	if asked:
+		import multiprocessing
+		with multiprocessing.Pool(min(4, len(asked))) as pool:
+			for pair, count in zip(asked, pool.starmap(apart, asked)):
+				out[pair] = count
+				known[pair[0] + "|" + pair[1]] = [stamp(pair[0]) + stamp(pair[1]), count]
+		os.makedirs(os.path.dirname(kept), exist_ok=True)
+		with open(kept, "w") as file:
+			json.dump(known, file)
+	return out
 
 
 def times(folder):
@@ -178,6 +210,33 @@ def page(shots, times_folder, out):
 				labels.append(folder)
 	body, nav, pairs = [], [], 0
 	here = os.path.dirname(os.path.abspath(out))
+	every = []
+	for folder in labels:
+		for play in plays:
+			if os.path.isdir(os.path.join(shots, play, folder)):
+				for shot in sorted(f for f in os.listdir(os.path.join(shots, play, BASE)) if f.endswith(".png")):
+					if os.path.exists(os.path.join(shots, play, folder, shot)):
+						every.append((os.path.join(shots, play, BASE, shot), os.path.join(shots, play, folder, shot)))
+	counts = counted(every, os.path.join(here, "apart.json"))
+	# first, every limit at a glance: a play and a mode a table, a version a row, the marks where the view rests
+	for play in sorted(means):
+		for mode in sorted(means[play]):
+			base = means[play][mode].get("the tree", {})
+			marks = [m for m in base if m.startswith("hold")] or list(base)
+			rows = ["<tr><th>%s, %s (mean ms a frame)</th>%s</tr>" % (html.escape(play), html.escape(MODES.get(mode, mode)), "".join("<th>%s</th>" % html.escape(m) for m in marks))]
+			for label, of in means[play][mode].items():
+				cells = []
+				for m in marks:
+					if m not in of:
+						cells.append("<td></td>")
+						continue
+					said = verdicts.get(play, {}).get(mode, {}).get(label, {}).get(m, (0, 0, ""))[2]
+					gain = label != "the tree" and said == "apart" and of[m] < base[m]
+					cells.append('<td class="%s">%.1f</td>' % ("gain" if gain else "", of[m]))
+				rows.append("<tr><td>%s</td>%s</tr>" % ('<a href="#%s">%s</a>' % (html.escape(slug(label)), html.escape(label.replace("with ", "", 1))) if slug(label) in labels else html.escape("today" if label == "the tree" else label.replace("with ", "", 1)), "".join(cells)))
+			body.append("<table>%s</table>" % "".join(rows))
+	if means:
+		body.append('<p class="dim">Green: apart from today beyond the turns\' own spread. 120 frames a second is 8.3 ms.</p>')
 	for folder in labels:
 		name = folder.replace("with_", "", 1)
 		body.append('<h2 id="%s">%s</h2>' % (html.escape(folder), html.escape(name)))
@@ -192,7 +251,7 @@ def page(shots, times_folder, out):
 				verdict = next((v for label, v in verdicts.get(play, {}).get(mode, {}).items() if slug(label) == folder), {})
 				if not new:
 					continue
-				rows = ["<tr><th>%s, %s: mark</th><th>today, ms</th><th>the limit, ms</th><th>difference</th><th></th></tr>" % (html.escape(play), html.escape(mode))]
+				rows = ["<tr><th>%s, %s: mark</th><th>today, ms</th><th>the limit, ms</th><th>difference</th><th></th></tr>" % (html.escape(play), html.escape(MODES.get(mode, mode)))]
 				for mark, value in base.items():
 					if mark not in new:
 						continue
@@ -205,7 +264,7 @@ def page(shots, times_folder, out):
 				a, b = os.path.join(shots, play, BASE, shot), os.path.join(shots, play, folder, shot)
 				if not os.path.exists(b):
 					continue
-				count = apart(a, b)
+				count = counts.get((a, b))
 				said = "pictures of two sizes" if count is None else "the same picture, bit for bit" if count[0] == 0 else "%d of %d pixels differ by %d/255 or more (%.2f %%)" % (count[0], count[1], SEEN, 100.0 * count[0] / count[1])
 				ra, rb = os.path.relpath(a, here), os.path.relpath(b, here)
 				body.append('<div class="shot"><h3>%s: %s</h3><p class="dim">%s</p>' % (html.escape(play), html.escape(shot[:-4]), said)
@@ -264,12 +323,22 @@ def self_test():
 		out = os.path.join(folder, "limits", "index.html")
 		pairs = page(shots, os.path.join(folder, "profile"), out)
 		text = open(out).read()
-		for want in ("LAB_NODES=1", "3 of 16 pixels differ", "-5.00 (-25 %)", 'class="gain"', "../shots/zoom/the_tree/zoom-6x.png"):
+		for want in ("LAB_NODES=1", "3 of 16 pixels differ", "-5.00 (-25 %)", 'class="gain"', "../shots/zoom/the_tree/zoom-6x.png", "time, the governor off", '<td class="gain">15.0</td>'):
 			if want not in text:
 				print("limits_page: self-test: the page lacks %r" % want)
 				return 1
 		if pairs != 1:
 			print("limits_page: self-test: %d pairs, not 1" % pairs)
+			return 1
+		# the counts are kept: a picture changed is counted again
+		kept = json.load(open(os.path.join(folder, "limits", "apart.json")))
+		if len(kept) != 1 or list(kept.values())[0][1] != [3, 16]:
+			print("limits_page: self-test: the kept counts are %s" % kept)
+			return 1
+		png_made(os.path.join(shots, "zoom", "with_LAB_NODES=1", "zoom-6x.png"), 4, 4, lambda x, y: (10 * x + (40 if y == 2 else 0), 20 * y, 7))
+		page(shots, os.path.join(folder, "profile"), out)
+		if "4 of 16 pixels differ" not in open(out).read():
+			print("limits_page: self-test: a picture changed is not counted again")
 			return 1
 	print("limits_page: self-test ok")
 	return 0

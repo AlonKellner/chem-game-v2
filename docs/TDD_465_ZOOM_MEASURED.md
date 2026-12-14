@@ -7,15 +7,15 @@ not refracted again is hard to notice, as one reflection a ray already is; test 
 gain, show me those, and I choose the trade*.
 
 This stage changes nothing a player sees. It builds the measure (two plays that zoom, a count of the frames a view
-takes to settle, six limits on a ray as a study's knobs, each off unless asked), measures, and shows the user the
+takes to settle, seven limits on a ray as a study's knobs, each off unless asked), measures, and shows the user the
 limits that gain. What is taken is Stage 2's of the track (`docs/roadmap/ROADMAP.md`, T-REN-ZOOM), after the user's
 choice.
 
 ## 1. What was built
 
 **The plays.** `data/plays/zoom.json` (Le Chatelier's bench: three stoppered tubes standing in a steaming bath, a
-picture that changes at every step of the lab) and `data/plays/zoom_beaker.json` (one beaker of acid, a picture that
-does not change), each seen at the fit and then four times closer by 1.25 squared (1.6x, 2.4x, 3.8x, 6x), with a mark
+picture that changes at every step of the lab) and `data/plays/zoom_beaker.json` (one 500 mL bottle of acid, a picture
+that does not change), each seen at the fit and then four times closer by 1.25 squared (1.6x, 2.4x, 3.8x, 6x), with a mark
 for each view's arrival (24 frames), its settling (120) and a hold (70), and a shot at each hold.
 
 **The limits** (§3), in the per-pixel source under `#ifdef`s, as Stage 221's `LAB_TRACE_MOST` is: the Godot host
@@ -29,9 +29,10 @@ left out, their `#else` kept) and its counts are main's, to the line.
 | `LAB_TRACE_MOST` (Stage 221) | 16 (the game), fewer | A ray that has met so many surfaces of a body goes straight on with what they passed |
 | `LAB_TRACE_TURNS` | 4 (the game), fewer | The same, for the times a ray is turned back inside a body (total internal reflection) |
 | `LAB_BENT_MOST` | all (the game), 2, 1 | A vessel behind those that have bent the ray is met as it lies: its colour and depth where the straight ray crosses it, as a flat thing is |
-| `LAB_MEMBERS_BENT` | all (the game), 1 | Of a vessel and what stands in it (a tube in a bath), only the first bends the ray; the rest are met as they lie along the ray's line inside it |
-| `LAB_LEGS` | 3 (the game), 2, 1 | 2: no branch inside a vessel (Stage 133's second reflection). 1: no reflection walked at all; a surface's reflected share shows the wall at the pixel |
+| `LAB_MEMBERS_BENT` | all together (the game), 1, 0 | Of a vessel and what stands in it (a tube in a bath). 1: each is traced alone, the ray carried from one to the next (no ray passes from the bath's water into a tube's glass and on in one trace). 0: only the outer vessel bends the ray; what stands in it is met as it lies, flat, along the ray's line |
+| `LAB_LEGS` | 3 (the game), 2, 1 | 2: no branch inside a vessel (Stage 133's second reflection); the branch's share of the light shows the wall at the pixel. 1: no reflection walked at all; a surface's reflected share shows the wall at the pixel too |
 | `LAB_NODES` | 4 (the game), 2, 1 | A ray is traced at 2 wavelengths (or 1, at 550 nm) and the others land where those do (2: between them, linearly); a prism's and a grating's rays keep 4 |
+| `LAB_ONE_WAY` | 1 (the game), 0 | The eighths of its corrections a pixel asks whose rays all go one way (Stage 201: an eighth of 128 points). 0: none, the beam's estimate shown as it is: the plan's third stage, tried early |
 
 **On the CPU**: `chem_tool study pass --play data/plays/zoom.json --limits` steps the pass's frames through a third
 build of the per-pixel source, the headless host's own (`native/hosts/headless/pass_limits.cpp`: `optics_single.cpp`
@@ -60,7 +61,7 @@ single precision, every 8th pixel across and down (`study retrace`; a count time
 
 **The GPU's frame, ms** (8.33 is 120 frames a second):
 
-| View | Beaker: arriving | settling | held | Tubes in a bath: arriving | settling | held |
+| View | Bottle: arriving | settling | held | Tubes in a bath: arriving | settling | held |
 |---|---|---|---|---|---|---|
 | fit | | 5.5 | 5.7 | | 13.1 | 11.5 |
 | 1.6x | 7.3 | 5.5 | 5.9 | 32.6 | 25.7 | 15.9 |
@@ -70,7 +71,7 @@ single precision, every 8th pixel across and down (`study retrace`; a count time
 
 **What the frames do, a sampled frame of the hold** (CPU):
 
-| View | Beaker: pixels read | corrections | Tubes: pixels read | stepped in full | beams traced again | corrections |
+| View | Bottle: pixels read | corrections | Tubes: pixels read | stepped in full | beams traced again | corrections |
 |---|---|---|---|---|---|---|
 | fit | 1 | 0 | 84 | 0 | 0 | 11 |
 | 1.6x | 0 | 0 | 318 | 9 | 9 | 507 |
@@ -80,7 +81,7 @@ single precision, every 8th pixel across and down (`study retrace`; a count time
 
 **The frames a view takes to settle** once it rests (`study retrace --after 3000`, the rays' budget whole):
 
-| View | Beaker | Tubes in a bath |
+| View | Bottle | Tubes in a bath |
 |---|---|---|
 | fit | 123 frames (1.0 s) | never: 97 pixels read a frame still |
 | 1.6x | 118 (1.0 s) | never: 262 |
@@ -90,7 +91,7 @@ single precision, every 8th pixel across and down (`study retrace`; a count time
 
 What these say:
 
-- **A picture that does not change is cheap once it has settled, at any view**: the held beaker is 5.7 to 6.1 ms up
+- **A picture that does not change is cheap once it has settled, at any view**: the held bottle is 5.7 to 6.1 ms up
   to 3.8x. Its cost is the arrival (every beam traced: 22 ms at 6x) and the settling (every refracting pixel asks its
   128 points of corrections; at 6x they are still being paid when the hold is timed, 9.4 ms).
 - **A picture that changes never settles, and its cost follows its area on the screen**: the bath steams and the
@@ -104,7 +105,93 @@ What these say:
 
 ## 3. The limits: what each spares
 
-__LIMITS__
+On main a354cee6 (Stages 460 and 462 merged: a graded column's rays are in the source), the same machine. Each limit is
+a version of the tree's source, timed turn about with none asked (`make pass-times ... WITH=`, two turns, the mark's
+mean frame); bold is apart from today beyond the turns' own spread (their median 0.5 ms). The plan's rule for
+*significant*: a tenth of a heavy mark's mean frame, or 1 ms at a mark over 8.33 ms.
+
+**Tubes in a bath, the frame's own time** (`PLAIN=1`: the governor off, the rays' budget whole), ms:
+
+| Asked | fit | 1.6x | 2.4x | 3.8x | 6x | arriving at 6x |
+|---|---|---|---|---|---|---|
+| none (today) | 10.7 | 15.5 | 37.4 | 52.9 | 61.4 | 65.1 |
+| `LAB_TRACE_MOST=4` | 10.6 | **15.1** | **36.2** | **49.0** | **57.5** | **62.1** |
+| `LAB_TRACE_TURNS=0` | **10.2** | **14.0** | **30.0** | **44.5** | **49.0** | **52.2** |
+| `LAB_MEMBERS_BENT=1` (each alone) | **9.4** | **13.9** | **29.9** | **47.9** | **54.4** | **56.4** |
+| `LAB_MEMBERS_BENT=0` (flat) | **9.1** | **11.7** | **18.9** | **35.5** | **34.1** | **35.6** |
+| `LAB_LEGS=2` | **9.1** | **11.4** | **21.2** | **37.9** | **45.3** | **47.0** |
+| `LAB_NODES=2` | **10.5** | **15.0** | 37.4 | 52.4 | **59.2** | **63.6** |
+| `LAB_NODES=1` | **9.3** | **13.5** | **32.0** | **43.3** | **41.5** | **44.4** |
+| `LAB_ONE_WAY=0` | 11.1 | **14.7** | **25.3** | **41.4** | **55.2** | **61.7** |
+| `LAB_LEGS=2`, `LAB_NODES=2` | **9.0** | **11.1** | **20.6** | **36.6** | **43.9** | **45.2** |
+__GOOD_PLAIN__
+| `LAB_LEGS=2`, `LAB_MEMBERS_BENT=0` | **9.2** | **10.9** | **15.2** | **27.2** | **28.6** | **29.0** |
+| those two, `LAB_NODES=1`, `LAB_TRACE_TURNS=0`, `LAB_TRACE_MOST=4` | **9.1** | **10.7** | **13.8** | **22.2** | **22.4** | **22.1** |
+| all six (`LAB_ONE_WAY=0` too) | **9.1** | **10.5** | **11.1** | **13.7** | **17.4** | **18.2** |
+
+**Tubes in a bath, a player's frame** (`GOVERNED=1`: the governor at work, so today's frame is shorter and its picture
+grainier for longer), ms:
+
+| Asked | fit | 1.6x | 2.4x | 3.8x | 6x | arriving at 6x |
+|---|---|---|---|---|---|---|
+| none (today) | 12.4 | 16.7 | 22.0 | 32.6 | 38.8 | 41.1 |
+| `LAB_LEGS=2` | **9.1** | **12.2** | **17.1** | **22.0** | **31.1** | **30.5** |
+| `LAB_MEMBERS_BENT=0` | **9.1** | **13.4** | **16.4** | **19.8** | **26.2** | **25.0** |
+| `LAB_ONE_WAY=0` | **10.2** | **14.3** | **20.5** | **28.6** | 43.5 | 43.1 |
+| `LAB_LEGS=2`, `LAB_NODES=2` | **9.0** | **12.9** | **16.5** | **22.9** | **30.8** | **28.6** |
+__GOOD_GOVERNED__
+| `LAB_LEGS=2`, `LAB_MEMBERS_BENT=0` | **9.1** | **12.9** | **15.0** | **17.3** | **23.6** | **21.7** |
+| those two, `LAB_NODES=1`, `LAB_TRACE_TURNS=0`, `LAB_TRACE_MOST=4` | **8.7** | **9.9** | **13.1** | **14.3** | **18.4** | **16.0** |
+| all six | **8.7** | **10.2** | **10.9** | **13.4** | **17.1** | **16.9** |
+
+**The bottle** (plain; it holds 5.5 to 5.8 ms up to 3.8x whatever is asked), ms:
+
+| Asked | arriving at 6x | settling at 6x | held at 6x |
+|---|---|---|---|
+| none (today) | 21.5 | 19.1 | 9.2 |
+| `LAB_LEGS=2` | **16.6** | **14.4** | **7.2** |
+| `LAB_NODES=1` | **18.1** | **16.1** | 14.9 (slower: its pixels ask corrections for longer) |
+| `LAB_LEGS=2`, `LAB_NODES=2` | **20.5** | **18.7** | **7.3** |
+| `LAB_ONE_WAY=0` | **10.5** | **5.0** | **5.7** |
+| `LAB_ONE_WAY=0`, `LAB_LEGS=2`, `LAB_NODES=2` | **12.7** | **5.3** | **5.7** |
+__GOOD_BOTTLE__
+
+**Two tubes in an ice bath** (`data/plays/nested.json`, plain), ms:
+
+| Asked | settled, 1x | seen close (16x) | a tube carried | the bench whole |
+|---|---|---|---|---|
+| none (today) | 11.6 | 53.2 | 10.9 | 14.1 |
+| `LAB_LEGS=2` | **9.3** | **43.2** | **8.9** | **10.9** |
+| `LAB_MEMBERS_BENT=1` | 12.3 | **49.9** | 14.8 | 13.8 |
+| `LAB_MEMBERS_BENT=0` | **9.3** | **20.1** | 11.2 | **9.9** |
+| `LAB_NODES=1` | 11.3 | **18.1** | **8.3** | 13.6 |
+| `LAB_TRACE_TURNS=0` | 11.7 | **42.2** | 11.3 | 14.3 |
+| the five of the tubes' table | **8.7** | **10.4** | **8.3** | **8.5** |
+
+**The fitted view's own play** (`data/plays/cost.json`, plain): no limit moves its heavy marks. Pouring is 19.4 ms
+today and 18.2 to 18.6 with any limit, the rest after it 21.0 and 19.7 to 20.2 (differences within the turns'
+spread): that time is not the rays'. Carrying and stirring go from 8.3 to 6.5 to 7.0 with `LAB_LEGS=2`,
+`LAB_NODES=1` or `LAB_TRACE_TURNS=0` alike. `LAB_BENT_MOST=1` moves nothing but the carried marks (7.0), as the CPU
+said it would (§7).
+
+**On the CPU** (`study pass --limits`, the tracer's work as a part of today's over the whole play; at the 6x hold, the
+sampled pixels of 32,400 visibly apart from today's on the eye metric, a context and not the verdict):
+
+| Asked | Tubes: work | visibly apart at 6x | Bottle: work | visibly apart at 6x |
+|---|---|---|---|---|
+| `LAB_TRACE_MOST=4` | 0.98 | 99 | 0.99 | 9 |
+| `LAB_TRACE_TURNS=0` | 0.90 | 127 | 0.97 | 15 |
+| `LAB_BENT_MOST=1` | 1.00 | 0 | 1.00 | 0 |
+| `LAB_MEMBERS_BENT=1` | 0.95 | 603 | 1.04 | 0 |
+| `LAB_MEMBERS_BENT=0` | 0.72 | 1,074 | 1.00 | 0 |
+| `LAB_LEGS=2` | 0.77 | 100 | 0.88 | 5 |
+| `LAB_NODES=2` | 0.88 | 23 | 0.94 | 0 |
+| `LAB_NODES=1` | 0.63 | 85 | 0.86 | 50 |
+| `LAB_ONE_WAY=0` | 0.95 | 39 | 0.71 | 0 |
+| `LAB_LEGS=2`, `LAB_NODES=1`, `LAB_TRACE_TURNS=0`, `LAB_TRACE_MOST=4` | 0.50 | 359 | 0.74 | 40 |
+| those four and `LAB_ONE_WAY=0` | 0.45 | 272 | 0.56 | 16 |
+
+__LIMITS_SAY__
 
 ## 4. The pictures, and the look
 
@@ -123,10 +210,10 @@ Pixels filled, and the rays traced as a part of one a pixel (under 100 %: the la
 
 | Scene | Blocks of | within 0.25 px, 0.5 % | within 1 px, 2 % |
 |---|---|---|---|
-| A beaker at 6x | 2 | 90 % filled, 59 % of the rays | 93 %, 55 % |
+| A bottle at 6x | 2 | 90 % filled, 59 % of the rays | 93 %, 55 % |
 | | 4 | 78 %, 34 % | 88 %, 24 % |
 | | 8 | 54 %, 49 % | 75 %, 28 % |
-| A beaker at 2.4x | 4 | 25 %, 86 % | 54 %, 57 % |
+| A bottle at 2.4x | 4 | 25 %, 86 % | 54 %, 57 % |
 | Tubes in a bath at 6x | 2 | 31 %, 113 % | 46 %, 98 % |
 | | 4 | 13 %, 97 % | 30 %, 81 % |
 | | 8 | 0 %, 102 % | 11 %, 91 % |
@@ -135,7 +222,7 @@ Pixels filled, and the rays traced as a part of one a pixel (under 100 %: the la
 (The tolerance: an inner ray's landing in pixels, and what its surfaces passed and its chords as a part of the light.
 A block is told smooth wrongly in 0 to 0.3 % of blocks: the middle ray is a safe test.)
 
-A lone beaker seen close is smooth: blocks of 4 trace a quarter to a third of the rays. Round tubes in a round bath
+A lone bottle seen close is smooth: blocks of 4 trace a quarter to a third of the rays. Round tubes in a round bath
 are not: the rays through two curved liquids bend too unevenly for four corners to say where the pixels between
 land, and the lattice spares nothing where the frame is worst. A bilinear lattice is not worth a stage for the heavy
 scenes; a cache of the beams themselves, kept in the vessel's frame (the track's Stage 6), spares the same rays with

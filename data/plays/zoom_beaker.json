@@ -1,6 +1,6 @@
 {
 	"format": "chem-play/1",
-	"note": "Stage 465 (T-REN-ZOOM): one beaker of acid on the bench, nothing done to it, seen from its fit and then four times closer by 1.25 squared, each view arrived at, left to settle and held: what a closer view of a picture that does not change costs.",
+	"note": "Stage 465 (T-REN-ZOOM): one 500 mL bottle of acid on the bench, nothing done to it, seen from its fit and then four times closer by 1.25 squared, each view arrived at, left to settle and held: what a closer view of a picture that does not change costs.",
 	"steps": [
 		{"do": {"do": "place", "item": "acid", "at": [26, 21]}},
 		{"frames": 180, "mark": "settle fit"},
