@@ -218,7 +218,10 @@ repository.
   tip (or the build fails), the train is made again with the check at each merge, which leaves out the branch whose
   merge moved it (`records`; `LAND_POINTS_ONCE=0`: at each merge always). (Stage 397) CI's run starts on the merged tip
   while the check runs (`push_early`; `LAND_EARLY=0`: after it): a tip that holds is gated by that run, one that moves is
-  pushed again (the ref's run in progress cancelled). A pre-land checks its one merge. The train's fast tier runs here (if the machine's slots are free within a minute,
+  pushed again (the ref's run in progress cancelled). (Stage 461) What a tip's check made (or that it held) is kept by what the records are
+  made from (the tree but for the tooling lane's files; `land/train.records.json`): a train made again where main moved
+  by tools alone takes it as it was, nothing run (`LAND_RECORDS_REUSE=0`: made again). A remake's record, person run
+  and pace survey run side by side. A pre-land checks its one merge. The train's fast tier runs here (if the machine's slots are free within a minute,
   `LAND_TRAIN_SLOTS_WAIT_S`; else left to CI), then **one** CI full gate on `land/train` for them all
   (unless a passed run's tree differs from the train's only by the version lines: a train of one whose pre-land
   passed runs nothing again). Passed: main and every branch pushed at once

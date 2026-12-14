@@ -1,5 +1,16 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-14, Stage 461; a train's records kept by what they are made from)
+
+- `docs/TDD_461_TRAIN_RECORDS_KEPT.md` (T-DEV). The lab is as it was: every digest, record and session.
+  - **A train's records made again on its tip are kept by what they are made from** (`tools/train.py`
+    `records_key`: the tree without the tooling lane's files, the records' own tools kept; `land/train.records.json`):
+    a train made again where main moved by tools alone takes them as they were made, not made again (2026-12-13:
+    alum's 1,259 s, then 1,168 s more and a second CI full gate on a main moved by five tool files).
+    `LAND_RECORDS_REUSE=0`: made again each time.
+  - **A remake's golden record, person run and pace survey run side by side** (`tools/land.py` `records_remade`),
+    then the pace floor and parts.
+
 ## 0.458.1 (2026-12-14, Stage 454; siphon's moving level at a quarter of a pixel: measured, dropped)
 
 - `docs/TDD_454_QUARTER_LEVEL.md` (GAME_SPEC §12.3; the 8 ms frame; after TDD 449 §3). Findings only: the game is as it
