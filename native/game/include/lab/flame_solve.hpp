@@ -63,7 +63,7 @@ struct Data {
 	double puff_hz_sqrt_m = 1.5, cycle_near = 0.3; // (Stage 314) Cetegen and Ahmed's; (Stage 336) how near it a cycle puffs
 	double wick_kg_s = 0.0, wick_radius = 0.0;
 	double floor_across = 16, quench_m = 0.00095; // (Stage 320) a floored domain's width (bore radii); a cold wall's quench
-	double gravity = 9.80665; // (Stage 481) m/s^2: chem::STANDARD_GRAVITY, given (Stage 420: one constant)
+	double gravity = 0.0; // (Stage 481) m/s^2: data_of gives chem::STANDARD_GRAVITY (Stage 420: one constant, written once)
 };
 // data/flame.json's text read into what the solver reads; (Stage 481) `read`, if given, gets every value it read, in
 // order, as its JSON pointer and its text (an absent optional one with no text): a rung's key holds them, and nothing

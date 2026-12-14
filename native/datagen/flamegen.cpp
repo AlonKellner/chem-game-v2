@@ -358,6 +358,9 @@ Report generate(const Options &opt) {
 		if (opt.missing) {
 			return;
 		}
+		if (!opt.quiet && !solve.empty() && use && opt.mode == "on" && opt.column.empty()) {
+			std::fprintf(stderr, "chem_flamegen: %zu rungs not in the cache (%s), solved here; `make flame-fields` solves them on GitHub's runners\n", solve.size(), opt.cache.string().c_str());
+		}
 		std::vector<std::thread> threads;
 		for (Job *j : solve) {
 			threads.emplace_back([j, &data] {
