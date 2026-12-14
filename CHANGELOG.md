@@ -7,6 +7,8 @@
     an experiment either side took out stays out, and one either side added or marked again is kept. git's union
     brought one back where a train had written its shares in and a branch had added a line beside it. Battery's shares
     were measured again on the runners after Stage 438's land, its golden record unchanged.
+  - **The train's self-test asks GitHub nothing about the tree's own HEAD**: its conductor cases failed in a tree
+    whose HEAD's own gate was red (Stage 447's boarding took their entry out).
 
 ## 0.451.2 (2026-12-13, Stage 444; what is dissolved in a field)
 

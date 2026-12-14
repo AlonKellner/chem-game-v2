@@ -50,6 +50,20 @@ experiment taken out by either side stays out, so its shares are not measured ag
   - ours's last line with no newline;
   - each through the driver's files as git gives them.
 
+- **`merge_drivers`** (`tools/test_merge_drivers.sh`, git's own merges in a scratch repository): copies
+  `merge_lines.py` with the other drivers. A case adds main taking battery out while a branch adds `bell_jar`: after
+  the merge the list is `bell_jar` alone. Under git's union the same merge keeps battery (tried by hand).
+- **`train_self_test`:** the conductor's cases ask no own gate of GitHub (`LAND_OWN_GATE` off around them).
+  - They queue the tree's own HEAD. Stage 447's boarding took the entry out where that commit's gate had failed, and
+    the case failed in any tree whose HEAD's gate was red. That was this branch's after the `merge_drivers` failure.
+
+### The first land
+
+- **The branch's own gate failed** (`merge_drivers`: the scratch repository had no `merge_lines.py` to install), and
+  Stage 447's rule kept it off the train.
+- **The commit gate here had not run the entry.** It runs what fits its budget of 30 s, and leaves the rest to CI's
+  gate. Every entry but the lab's and the kernel's was then run here: 115, all passed.
+
 ## 5. Phases
 
 | Phase | What | State |
