@@ -3259,8 +3259,27 @@ it. With the rows per wavelength the slope is minmod's at each wavelength and α
 to the difference (exact where one colour's amount varies, as in a salt's own gradient), within 0 to 1 and drawn to a
 thousandth. The band table's entry is its set, bottom, top, middle and its two αs (`BAND_STRIDE` 6, `MAX_BANDS` 64:
 a column holds 32 layers); O1 holds a middle within its band and an α in 0 to 1 toward a neighbour beyond it. The pass
-and the truth read it through one source (`band_in`), the flat view in slices (§12.7). The index is the stratum's, as
-before: rays bent by an index gradient are the next stage's.
+and the truth read it through one source (`band_in`), the flat view in slices (§12.7). 
+
+**A gradient bends light** (Stage 460, T-SEP-9). The view's rays run level, along the layers: an index that steps at
+the bands' planes would bend none of them. So in a graded column the index varies within each band as its colour does:
+n² linear in the level in each half of a band, by the same shares, n²(z) = (1 − w) n_a² + w n_b², w = α (z − m) / (m' − m)
+(Stage 455's α fitted over the colour and the index together, so a colourless salt gradient has its own). A ray in a
+linear n² goes along a parabola, r(τ) = o + p τ + (B/4) up τ², p = n u, its along-level momentum kept (Bouguer's
+n sin θ), and is walked as chords, each to a knot (a half's end) or to where it sags 2e-3 cm from its chord, 24 a shape
+at most (then straight). A wall or surface is met along a chord, the way there its tangent; at a knot the along-level
+momentum is kept and a ray that cannot enter (n² < |p_h|²) is turned back whole: a mirage's total reflection, with no
+Fresnel where n is continuous. A boundary of liquids that do not mix stays a step, met as a stratum's (Stage 127); a
+metal bends nothing. A body is **graded** where, within one stratum, two neighbouring bands (liquid, not apart, no k)
+have different indices: its block's spare number is its band set + 1, nought the old way, bit for bit. The pass and the
+truth bend alike (O39).
+
+**A solution's index** (Stage 460). By Lorentz and Lorenz, (n² − 1)/(n² + 2) of a solution is its liquids' (their mean
+index) by their share of its volume, plus each solute's molar refraction a mole over the solution's volume: its liquids',
+its solutes' at infinite dilution and their volume of mixing (§10, "Volumes that mix"). The refractions are the ions'
+at the D line on Fajans' split (`data/optics/media.json` `refractions`; `docs/DATA_SOURCES.md`, "Ionic molar
+refractions (Stage 460)"); across the visible each runs as water's (n² − 1)/(n² + 2) does. A solute with none is left out,
+its volume too. A body's own index, each band's and each stratum's are a solution's; a band's index is its layer's.
 
 **The live composition is a spectral texture.** A cell's species with optical spectra are its
 channels and their concentrations its weights, uniform over a homogeneous cell (§2, principle 8).
@@ -8010,6 +8029,7 @@ The Stage column is where an invariant is implemented; every row is implemented.
 | O36 | A lean step is the full step (Stage 201; `lab::check_O36`). Frames whose beams' pixels are stepped first by the lean pass, and in full where it missed, are, pixel for pixel, state and colour, value for value, the frames stepped in full alone: settled, at a change of colour alone, at a change of the light, and through a play in motion. With the kept beams' parts read apart on both sides (Stage 407), the same, value for value. It fires on a lean pass whose stub for the wall under a beam does not say the step missed | exact | 201 |
 | O37 | A kept beam's parts read apart are its parts read in place (Stage 221; `lab::check_O37`). Frames whose kept beams' band parts are put apart, read a part at a time and summed in a finish are, pixel for pixel, state and colour, the frames read with the parts in place, to a relative 1e-12: settled, at a change of colour alone, and through a play in motion, with the lean pass first. It fires on parts read apart without their corrections' rays. (Stage 352) Frames that read parts apart read no correction in place (the GPU's full passes have no corrections' tracing of their own): a beam kept this frame is read apart from its record too, and a part that cannot be put apart has no correction, so the frames through the play read so are the frames read in place only where none is lost | 1e-12 relative | 221, 352 |
 | O38 | Every body is seen while the pass compiles (Stage 349; `lab::check_O38`, §12.7 "Seen while compiling"). With the host's passes over the bodies read by their own rays ready or not (without groups, with them), where a rectangle's are not, by its groups as the host's pass decides it (every rectangle then left to the screen's pass, where clear glass shows nothing), every body with a rectangle has a command of its own painted flat over the pass, and where they all are ready none is: on every bench, with every combination of the two ready or not, and at every fifth frame of a person-paced play that fills, carries, pours into (a stream standing in a flask: a group) and stirs a flask. And with no pass at all, every body composed is painted flat. It fires on a rectangle's body left unpainted and on bodies painted over passes that are ready | exact | 349 |
+| O39 | A gradient bends a ray as the ray equation does (Stage 460; §12.3 "A gradient bends light"). In a liquid whose n² is linear in the level the truth's ray goes along its parabola, r(τ) = o + p τ + (B/4) up τ², its along-level momentum kept, and turns back at the height where n is that momentum, within the sag of a chord; through a step of index it passes or is turned back as Snell's law has it. A graded column's level ray is bent toward its denser liquid, the per-pixel source's ray the truth's. It fires on a way taken as its chord's, and on the column read as not graded | 1e-9 cm (the parabola), 2e-3 cm (the turn), 1e-6 (pass and truth) | 460 |
 | H1 | What lies in a vessel adds up (Stage 30; `lab/contents.hpp`): the inside under the liquid's surface, less the powder in the part of the pile under it and less the vortex, holds the liquid (Stage 165: with what its surface's edge adds, `surface::band`; Stage 215: upright, the glass under the edge's foot, the column from the foot to the middle and the edge's band); the sediment's flat section and its pile hold the powder's bulk. At any turn, for any vessel | 1e-6 of the vessel | 30 |
 | B1 | A vessel's bubbles lie in its liquid: they end from its floor to its surface, their extinction and holdup are no less than nothing and the holdup under one, and the heat its steam bubbles take is no more than its floor took (Stage 45) | exact | 45 |
 | L1 | A vessel's column holds together: the layers in use are one run under its top (each side's, Stage 112) (nothing under an empty layer), its top is no larger than the vessel, and the column holds no more than fits in it, each layer's at its temperature (Stage 47; 67) | exact | 47, 67 |

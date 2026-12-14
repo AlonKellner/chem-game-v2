@@ -615,7 +615,122 @@ Vec3 inside_normal(const Inside &in, int which, const Vec3 &p) {
 	return Vec3{ 2.0 * q * in.up_y / across - 2.0 * h * slope * in.up_x, -2.0 * q * in.up_x / across - 2.0 * h * slope * in.up_y, 2.0 * w / deep };
 }
 
+// (Stage 460) whether a ray in a member's medium is in a graded liquid: its core's liquid, or a stratum of it that is
+// not a metal (a tube's slugs are not graded)
+bool graded_in(const Inside *in, int medium, double k) {
+	if (in == nullptr || in->band_count <= 0 || in->tube != nullptr || k > 0.0) {
+		return false;
+	}
+	return medium == CORE || (in->slug_count >= 2 && medium >= SLUG && medium - SLUG < std::min(in->slug_count, STRATA_MOST) && in->slugs[static_cast<size_t>(medium - SLUG)].liquid);
+}
+// the levels its stratum lies between (none: its core's liquid, from far under to far over)
+void stratum_range(const Inside &in, int medium, double &floor, double &ceiling) {
+	floor = -1.0e300;
+	ceiling = 1.0e300;
+	if (medium >= SLUG && in.slug_count >= 2) {
+		const int j = medium - SLUG, strata = std::min(in.slug_count, STRATA_MOST);
+		floor = j > 0 ? in.slugs[static_cast<size_t>(j - 1)].to : floor;
+		ceiling = j + 1 < strata ? in.slugs[static_cast<size_t>(j)].to : ceiling;
+	}
+}
+
 } // namespace
+
+Graded graded_at(const Inside &in, double level, double floor, double ceiling) {
+	Graded g;
+	if (in.band_count <= 0) {
+		return g;
+	}
+	// the band that holds the level (the first whose top is over it; the highest past them all), and its half
+	int k = 0;
+	while (k + 1 < in.band_count && !(level < in.band_to[static_cast<size_t>(k)])) {
+		++k;
+	}
+	const size_t i = static_cast<size_t>(k);
+	const double middle = in.band_middle[i];
+	const bool below = level < middle;
+	const double alpha = below ? in.band_down[i] : in.band_up[i];
+	const int j = below ? k - 1 : k + 1;
+	g.a = in.band_n2[i];
+	if (alpha > 0.0 && j >= 0 && j < in.band_count) {
+		g.b = alpha * (in.band_n2[static_cast<size_t>(j)] - in.band_n2[i]) / (in.band_middle[static_cast<size_t>(j)] - middle);
+		g.a = in.band_n2[i] - g.b * middle;
+	}
+	g.lo = below ? in.band_from[i] : middle;
+	g.hi = below ? middle : in.band_to[i];
+	// (a half's end at its stratum's boundary is no end of it: the boundary is the strata's surface)
+	g.lo = g.lo <= floor ? -1.0e300 : g.lo;
+	g.hi = g.hi >= ceiling ? 1.0e300 : g.hi;
+	return g;
+}
+
+Bend bend_of(const Inside &in, const Graded &g, const Vec3 &o, const Vec3 &u) {
+	Bend b;
+	b.up = Vec3{ in.up_x, in.up_y, 0.0 };
+	const double level = dot(b.up, o);
+	const double n = std::sqrt(std::max(g.a + g.b * level, 1.0e-6));
+	b.p = Vec3{ n * u.x, n * u.y, n * u.z };
+	b.c = 0.25 * g.b;
+	const double v = dot(b.up, b.p);
+	// the first tau where its level reaches an end of the half: c tau^2 + v tau + (level - end) = 0 (the stable pair)
+	constexpr double NEAR = 1.0e-9;
+	double knot = 1.0e300;
+	for (const double end : { g.lo, g.hi }) {
+		if (!(std::fabs(end) < 1.0e299)) {
+			continue;
+		}
+		const double cc = level - end;
+		double r0 = -1.0, r1 = -1.0;
+		if (std::fabs(b.c) < 1.0e-14) {
+			r0 = std::fabs(v) > 1.0e-14 ? -cc / v : -1.0;
+		} else {
+			const double disc = v * v - 4.0 * b.c * cc;
+			if (disc >= 0.0) {
+				const double q = -0.5 * (v + (v < 0.0 ? -1.0 : 1.0) * std::sqrt(disc));
+				r0 = q / b.c;
+				r1 = q != 0.0 ? cc / q : -1.0;
+			}
+		}
+		knot = r0 > NEAR && r0 < knot ? r0 : knot;
+		knot = r1 > NEAR && r1 < knot ? r1 : knot;
+	}
+	const double sag = std::fabs(g.b) > 0.0 ? 4.0 * std::sqrt(BEND_SAG / std::fabs(g.b)) : 1.0e300;
+	b.knot = knot <= sag;
+	b.tau = std::min(knot, sag);
+	if (!(b.tau < 1.0e299)) {
+		return b; // straight, and it reaches no end of its half
+	}
+	const double t2 = b.c * b.tau * b.tau;
+	const Vec3 d{ b.p.x * b.tau + t2 * b.up.x, b.p.y * b.tau + t2 * b.up.y, b.p.z * b.tau };
+	b.length = std::sqrt(dot(d, d));
+	if (!(b.length > NEAR)) {
+		b.length = 1.0e300;
+		return b;
+	}
+	b.chord = Vec3{ d.x / b.length, d.y / b.length, d.z / b.length };
+	return b;
+}
+
+Vec3 bend_way(const Bend &b, double share) {
+	const double s = 2.0 * b.c * b.tau * share;
+	const Vec3 q{ b.p.x + s * b.up.x, b.p.y + s * b.up.y, b.p.z };
+	const double length = std::sqrt(dot(q, q));
+	return Vec3{ q.x / length, q.y / length, q.z / length };
+}
+
+Vec3 bend_on(const Inside &in, const Bend &b, const Vec3 &at, double floor, double ceiling, double nudge, bool &turned) {
+	const double s = 2.0 * b.c * b.tau;
+	const Vec3 q{ b.p.x + s * b.up.x, b.p.y + s * b.up.y, b.p.z };
+	const double across = dot(b.up, q), level = dot(b.up, at);
+	const Vec3 flat{ q.x - across * b.up.x, q.y - across * b.up.y, q.z };
+	const Graded next = graded_at(in, level + (across > 0.0 ? nudge : across < 0.0 ? -nudge : 0.0), floor, ceiling);
+	const double v2 = next.a + next.b * level - dot(flat, flat);
+	turned = v2 < 0.0;
+	const double v = turned ? -across : (across < 0.0 ? -1.0 : 1.0) * std::sqrt(v2) * (across == 0.0 ? 0.0 : 1.0);
+	const Vec3 w{ flat.x + v * b.up.x, flat.y + v * b.up.y, flat.z };
+	const double length = std::sqrt(dot(w, w));
+	return Vec3{ w.x / length, w.y / length, w.z / length };
+}
 
 Landing trace(const Shape &shape, Vec3 o, Vec3 u, double wall, const std::array<double, MAX_MEDIA> &index, const Inside *inside, const std::array<double, MAX_MEDIA> *absorb,
 		const std::array<double, MAX_MEDIA> *extinction) {
@@ -890,8 +1005,21 @@ GroupLanding trace_group(const std::vector<Member> &members, Vec3 o, Vec3 u, con
 		}
 	};
 	constexpr double NEAR = 1.0e-9, NUDGE = 1.0e-7;
+	// (Stage 460) a member's medium's index at a place (the group's frame): a graded liquid's there, else its own
+	const auto index_at = [&](int m, int medium, const Vec3 &p) {
+		if (m < 0 || !graded_in(members[static_cast<size_t>(m)].inside, medium, k_of(m, medium))) {
+			return index_of(m, medium);
+		}
+		const Inside &in = *members[static_cast<size_t>(m)].inside;
+		double floor = 0.0, ceiling = 0.0;
+		stratum_range(in, medium, floor, ceiling);
+		const Vec3 q = place_in(m, p);
+		const double level = in.up_x * q.x + in.up_y * q.y;
+		const Graded g = graded_at(in, level, floor, ceiling);
+		return std::sqrt(std::max(g.a + g.b * level, 1.0e-6));
+	};
 	const int MOST = MEETINGS_MOST * count, TURNS = TURNS_MOST * count;
-	int meetings = 0, turned = 0;
+	int meetings = 0, turned = 0, bends = 0;
 	bool ended = false; // in a sediment, or turned back too often
 	bool any = false;
 	for (; meetings < MOST && !ended;) {
@@ -903,8 +1031,24 @@ GroupLanding trace_group(const std::vector<Member> &members, Vec3 o, Vec3 u, con
 			}
 		}
 		const int e = owner();
+		const int ee = e >= 0 ? e : 0;
+		const Member &own = members[static_cast<size_t>(ee)];
+		// (Stage 460) in a graded liquid: its way bent by the index, a chord at a time, each tried as a straight ray is
+		Bend bend;
+		bool bending = false;
+		double floor = 0.0, ceiling = 0.0;
+		if (e >= 0 && bends < BENDS_MOST * count && graded_in(own.inside, here[static_cast<size_t>(e)], k_of(e, here[static_cast<size_t>(e)]))) {
+			stratum_range(*own.inside, here[static_cast<size_t>(e)], floor, ceiling);
+			const Vec3 oe = place_in(e, o), ue = way_in(e, u);
+			const double level = own.inside->up_x * oe.x + own.inside->up_y * oe.y, rising = own.inside->up_x * ue.x + own.inside->up_y * ue.y;
+			bend = bend_of(*own.inside, graded_at(*own.inside, level + (rising > 0.0 ? NUDGE : rising < 0.0 ? -NUDGE : 0.0), floor, ceiling), oe, ue);
+			if (bend.length < 1.0e299) {
+				bending = true;
+				u = way_out(e, bend.chord);
+			}
+		}
 		// the nearest surface of any member (the group's cm), and which
-		double best = 1.0e300;
+		double best = bending ? bend.length / own.scale : 1.0e300;
 		int hit_m = -1, hit = -1;
 		for (int m = 0; m < count; ++m) {
 			const Member &b = members[static_cast<size_t>(m)];
@@ -919,8 +1063,6 @@ GroupLanding trace_group(const std::vector<Member> &members, Vec3 o, Vec3 u, con
 			}
 		}
 		// within the innermost member's core: the nearest place before that where what the ray is in changes
-		const int ee = e >= 0 ? e : 0;
-		const Member &own = members[static_cast<size_t>(ee)];
 		if (e >= 0 && own.inside != nullptr && in_core(here[static_cast<size_t>(e)])) {
 			const Vec3 oe = place_in(e, o), ue = way_in(e, u);
 			double places[INSIDE_MOST];
@@ -939,6 +1081,9 @@ GroupLanding trace_group(const std::vector<Member> &members, Vec3 o, Vec3 u, con
 				const int medium = here[me];
 				goes(e, medium, nearest);
 				o = along(o, u, nearest / own.scale);
+				if (bending) {
+					u = way_out(e, bend_way(bend, nearest / bend.length)); // (Stage 460: its way there, not its chord's)
+				}
 				++meetings;
 				note(e);
 				const Vec3 at = place_in(e, o);
@@ -958,7 +1103,7 @@ GroupLanding trace_group(const std::vector<Member> &members, Vec3 o, Vec3 u, con
 				if (dot(n, u) > 0.0) {
 					n = Vec3{ -n.x, -n.y, -n.z };
 				}
-				const double n1 = index_of(e, medium), n2 = index_of(e, there);
+				const double n1 = index_at(e, medium, along(o, u, -NUDGE)), n2 = index_at(e, there, along(o, u, NUDGE));
 				const double cos_i = -dot(n, u);
 				if (k_of(e, there) > 0.0) {
 					const double r = chem::optics::fresnel_reflectance(n1, 0.0, n2, k_of(e, there), cos_i);
@@ -996,6 +1141,22 @@ GroupLanding trace_group(const std::vector<Member> &members, Vec3 o, Vec3 u, con
 				continue;
 			}
 		}
+		if (bending && hit_m < 0) {
+			// (Stage 460) nothing met along the chord: on to its end, and its way there (past a knot, on into the next half)
+			goes(e, here[static_cast<size_t>(e)], bend.length);
+			o = along(o, u, bend.length / own.scale);
+			++bends;
+			if (bend.knot) {
+				bool back = false;
+				u = way_out(e, bend_on(*own.inside, bend, place_in(e, o), floor, ceiling, NUDGE, back));
+				if (back) {
+					out.route[static_cast<size_t>(e)] = out.route[static_cast<size_t>(e)] * 31u + 219u; // (turned back whole at a step)
+				}
+			} else {
+				u = way_out(e, bend_way(bend, 1.0));
+			}
+			continue;
+		}
 		if (hit_m < 0) {
 			break;
 		}
@@ -1006,6 +1167,9 @@ GroupLanding trace_group(const std::vector<Member> &members, Vec3 o, Vec3 u, con
 			out.first += best;
 		}
 		o = along(o, u, best);
+		if (bending) {
+			u = way_out(e, bend_way(bend, best * own.scale / bend.length)); // (Stage 460: its way there)
+		}
 		++meetings;
 		any = true;
 		const Member &b = members[static_cast<size_t>(hit_m)];
@@ -1074,7 +1238,7 @@ GroupLanding trace_group(const std::vector<Member> &members, Vec3 o, Vec3 u, con
 		}
 		const int before = e, before_medium = e >= 0 ? here[static_cast<size_t>(e)] : 0;
 		Vec3 nu = way_out(hit_m, rising ? Vec3{ -n.x, -n.y, -n.z } : n); // against the ray
-		const double n1 = index_of(before, before_medium), n2 = index_of(after, after_medium);
+		const double n1 = index_at(before, before_medium, along(o, u, -NUDGE)), n2 = index_at(after, after_medium, along(o, u, NUDGE));
 		const double cos_i = -dot(nu, u);
 		if (k_of(after, after_medium) > 0.0) {
 			// onto a metal (Stage 78): turned back by its complex Fresnel reflectance, the rest taken in
