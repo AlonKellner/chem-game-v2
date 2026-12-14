@@ -79,7 +79,7 @@ digest, record or session moves; the flame fields are the same bytes.
 | 1 | The solver apart (`flame_solve.cpp`, `Data` given); the same bytes | done: `0861f61c…` |
 | 2 | Keys by rung, the rung cache in `chem_flamegen`, the CMake rule; ctest `flamegen_self_test` | done |
 | 3 | `make flame-fields` on the runners (`tools/flame_fields.py`); the build says when it solves rungs itself | done |
-| 4 | Docs (WORKFLOW, ARCHITECTURE, CLAUDE.md, CHANGELOG); the commit gate; the user's sign-off | docs done |
+| 4 | Docs (WORKFLOW, ARCHITECTURE, CLAUDE.md, CHANGELOG); the commit gate (the land's); the user's sign-off | signed off by the user 2026-12-14 |
 
 ## 4. Findings
 
