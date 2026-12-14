@@ -6,6 +6,7 @@
 #include "lab/reasons.hpp"
 #include "lab/signals.hpp"
 
+#include <algorithm>
 #include <array>
 #include <cstdint>
 #include <functional>
@@ -198,6 +199,15 @@ struct ItemView {
 		std::vector<std::pair<std::string, double>> solids; // (Stage 476) each species' cm^3 in it
 	};
 	std::vector<Stratum> strata;
+	// (Stage 475, GAME_SPEC §13 To a mark) its settled solids as they stand, their gaps and all, mL: a heap's at its
+	// packing, a sludge's looser (as the picture draws its bed); and what it holds as a hand pours it, its liquids and
+	// its solids as they stand: its liquid and its solids' own volume, or its bed and what its liquid holds up where
+	// the bed stands higher (a dry powder's gaps hold air, a wet one's its liquid). With no solids, its liquid's.
+	double bed_ml() const { return solid_ml > 0.0 && bed_share > 0.0 ? (1.0 - std::min(std::max(suspended, 0.0), 1.0)) * solid_ml / bed_share : 0.0; }
+	double held_ml() const {
+		const double liquid = std::max(liquid_ml, 0.0);
+		return solid_ml > 0.0 ? std::max(liquid + solid_ml, bed_ml() + std::min(std::max(suspended, 0.0), 1.0) * solid_ml) : liquid;
+	}
 	// (Stage 165, GAME_SPEC §11, lab/surface.hpp) its liquid's surface's: its capillary length (cm; 0: none), and the
 	// cosines of its angles of contact with glass it has wetted and with dry glass
 	double capillary_cm = 0.0, wall_cos = 1.0, dry_cos = 1.0;
@@ -740,6 +750,8 @@ public:
 	// that means to pour at that rate turns it to. 1 where no tilt gives so much; under nought where it is held over
 	// nothing or is no glassware. (Stage 207) `near`: where to look first (the tilt it gave a moment ago: a hand's
 	// rate changes little from one frame to the next), so that it asks the vessel's law at a few tilts, not forty.
+	// (Stage 475) `ml_s` as what it holds stands: its liquid's, or its bed's as it runs alone, gaps and all (the
+	// solids' own volume over their packing).
 	double pour_tilt(const std::string &id, double ml_s, double near = -1.0) const;
 	// (Stage 174) The tilt at which what a vessel held over another first leaves over its lip, its liquid or its
 	// powder, its lip as it is now (a dry lip holds a puddle's thickness back): where a hand's turn to the pouring

@@ -297,6 +297,15 @@
 			"error": "A powder really slides at once past its angle of repose, and not at all before it"
 		},
 		{
+			"id": "sediment_one_bed",
+			"about": "model",
+			"touches": [
+				"phase:solid"
+			],
+			"text": "A vessel's settled solids are one bed, and run over its lip only once none of its liquid does (Stage 475)",
+			"error": "Two powders put in one after the other lie mixed, not as strata, and pour together; a real wet bed slides with liquid still running over it"
+		},
+		{
 			"id": "boiling_bubbles_are",
 			"about": "model",
 			"touches": [

@@ -1202,9 +1202,13 @@ struct Lab::Impl {
 	// A pour by hand (GAME_SPEC §13, Stage 31), from what lies in the vessel at its tilt (lab/contents.hpp): what
 	// stands over the lip runs over the brim as over a weir, and never more in a step than stands over the lip.
 	// The liquid takes with it what is dissolved and what is suspended in it; the sediment runs by the same law
-	// once its flat section stands over the lip. m^3/s: of the liquid's own volume, and of the solids' own.
+	// once its flat section stands over the lip, and (Stage 475) only once no liquid runs over it: the liquids
+	// first, then the bed. m^3/s: of the liquid's own volume, and of the solids' own. `solid_head_cm`: how far the
+	// sediment's flat section stands over the lip while it runs (`runs`: the head of what runs, either's).
 	struct ByHand {
 		double turn = 0.0, head_cm = 0.0, liquid = 0.0, carried = 0.0, solids = 0.0, runs_ml_s = 0.0;
+		double solid_head_cm = 0.0;
+		double runs_head_cm() const { return !(liquid > 0.0) && solids > 0.0 ? solid_head_cm : head_cm; }
 		double hold_cm = 0.0; // (Stage 172) what its lip holds back now: nothing once it runs
 	};
 	// (Stage 265: `less_ml`, as it would be with that much less of its mixture)
