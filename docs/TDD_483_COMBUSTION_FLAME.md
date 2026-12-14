@@ -1,51 +1,115 @@
 # TDD 483: combustion's pace, the spirit lamp's flame
 
-GAME_SPEC §3, the guide; R-CORE-1 (pace). After Stage 479, the slowest experiment by its steps: combustion, 27,789
+GAME_SPEC §5 (the heat solve: "A rated reaction's heat over the step"), §13 (a spirit burner: what its fuel passes
+through), §3 (the guide); R-CORE-1 (pace). After Stage 479, the slowest experiment by its steps: combustion, 27,789
 steps at 100x, every sample of its burning 2,400 steps of 1/240 s (the guide's least).
 
-## 1. What holds the flame
+## 1. What held the flame
 
 `CHEM_GUIDE_TRACE=1 chem_tool pace combustion -v`: from "Light it" to "Cap it", every step held by the lamp's own
-cell (cell 2, the flame's gas) by its hidden heat (note −2), its share 1.27 to 1.29 at 1/240 s throughout.
+cell (cell 2, the flame's zone) by its hidden heat (note −2), its share 1.27 to 1.29 at 1/240 s throughout.
 
-The flame's gas holds 0.028 J/K at 1,316 K. `ethanol_combustion`, rated, puts 0.344 J into it a step of 1/240 s
-(82 W); the heat solve conducts 0.293 J out. The hidden heat's limit is its largest floor, a hundredth of the
-difference that drives its heat (954 K: 9.5 K): 0.344 / 0.028 = 12.3 K against 9.5 K, 1.29. The combustion's heat
-grows with the step, and so does the share: no step the lab allows meets it.
+The zone holds 0.028 J/K at 1,316 K. `ethanol_combustion`, rated, puts 0.344 J into it a step of 1/240 s (83 W); the
+heat solve conducts 0.293 J out. The hidden heat's limit is its largest floor, a hundredth of the difference that
+drives its heat (954 K: 9.5 K): 0.344 / 0.028 = 12.3 K against 9.5 K, 1.29. The burning's heat grows with the step,
+and so does the share: no step the lab allows met it.
 
-`data/converge/combustion.json` (new): the lamp under the flask of water, lit, read at 30, 90 and 210 s, guided
-against 1/120 s: the guided run takes 50,397 steps to the reference's 25,200, and reads within 0.182 of a resolution
-(the flask's water 28.027 C against 28.008).
+`data/converge/combustion.json` (new): the lamp under the flask of water, lit, read at 30, 90 and 210 s.
 
-## 2. What was tried
+| Run | Steps | Against 1/240 s (resolutions) |
+|---|---|---|
+| 1/120 s | 25,200 | 0.182 |
+| 1/60 s | 12,600 | 0.533 |
+| 1/30 s | 6,300 | 1.36 |
+| guided | 50,397 | (at 1/240 s throughout) |
+
+## 2. What was tried first
 
 - **Stage 471's bound on the hidden note** (noted only where it would be met at the least): the steps barely fell
-  (49,297), and the flask's water read 27.728 C, 2.81 resolutions off. With the note off, the flame's temperature
-  (note −1, cell 2) and the wick's (cell 3) held every step instead, and the trace showed why: a relaxation
-  oscillation. Each step the guide grows (0.0054 s) kicks the flame's temperature by twenty times its limit (10 K),
-  which then decays by about a third a step, back at the least. The note is not futile here: it keeps a stiff
-  flame stable.
+  (49,297), and the flask's water read 2.81 resolutions off. With the note off, the zone's temperature (note −1) and
+  the wick's top's held instead: every step the guide grew kicked them by ten to twenty times their limit, which
+  decayed over some eight steps, and the guide grew again. The zone, relaxing over some 90 steps and kicked every
+  eight, stood 30 K cooler than at any fixed step, and gave the flask less.
 
-## 3. The cause
+## 3. The causes: two splits of the step
 
-The flame is a cell of 0.028 J/K whose rated combustion (its rate from the state as the step began) and its heat
-(the step's implicit solve) are split: its own time against its links is 0.38 s, and its combustion's rate turns
-with its temperature and with the wick's vapour faster than that. A step past the least is outside the split's
-stability, not outside what the heat solve resolves.
+A probe of the zone and the wick's top every step (taken out):
 
-## 4. Open: what would hold it
+| Fixed step | Zone (K) | Wick's top (K) |
+|---|---|---|
+| 1/240 s | 1,324.7 (1,320.1 without §4.1) | 738.8 |
+| 1/120 s | (1,312.5) | |
+| 1/60 s | 1,319.3 (1,297.6) | 593.5 |
+| 1/30 s | (1,269.5) | |
 
-- **The flame solved with its heat**: the combustion's heat as a source in the heat solve, its rate's dependence on
-  the cell's temperature linearised into the solve's matrix (a source term and its slope, as the conductances are),
-  so the flame's temperature and its burning settle together over a step of any length. A kernel change (§5 the
-  heat solve, §7 rated reactions): every flame (the spirit lamp's, the Bunsen's if it burns by a reaction), its
-  converge case the judge.
-- **The guide's floor for the flame alone**: none: the guide's least is what it already holds.
+- **The burning's heat all at once.** `react()` runs before the heat solve: the step's combustion lifts the zone by
+  83·h / 0.028 K (12 K at 1/240 s, 50 K at 1/60 s), and the heat solve, exact over the step (`phi`, `psi`), conducts
+  from that lifted start as if the heat had been there from its first instant. The zone stood 7.6 K cooler as the
+  step began for each 1/240 s of its length.
+- **The wick's fuel all at once.** The wick's top holds almost no liquid (two quanta): it is a pocket of vapour. Its
+  step's fuel arrives by the drain after the heat solve, and the settling boils it at once, its latent heat taken
+  from the vapour there: a longer step drops a bigger cold plug in. Its temperature is the step's own (739 K at
+  1/240 s, 594 K at 1/60 s), and what it holds as a step ends is the fuel passing through.
+
+## 4. The rules
+
+### 4.1 A rated reaction's heat over the step (§5)
+
+The heat a cell's rated reactions released in the step (their extents, from `react()`, times their enthalpies at
+the cell's temperature) is released over the step, as their extents are integrated over it: the heat solve starts the
+cell at its temperature without that heat (`ts`) and takes the heat as a constant source in its flow (`f0 += Q / h`).
+The links' heat is from `ts`; each node's change by its links alone has the source taken out (`ended −= Q / C`), so
+the balance along the network's tree (Stage 116) and the bound (Stage 100) read what the links carried; the bound's
+extremes take both temperatures; the extrapolation's entropy check leaves the source's own entropy out. In networks
+the direct solve takes (up to 64 nodes; a larger one, edge by edge, keeps the heat at the start). The guide's hidden
+note counts what the solve took as a source foretold (`sourced_`): what the cell's settling and the reactions asked
+again after the heat hid it still counts.
+
+With it alone, at fixed steps: 1/120 s 0.105, 1/60 s 0.302, 1/30 s 0.785 resolutions (from 0.182, 0.533, 1.36).
+
+### 4.2 What a spirit burner's fuel passes through (§13)
+
+The zone and the wick's top are `passing` cells (Stage 174's "the air between"): what they hold as a step ends is
+the flow of the steps, a state of the step's length, and the guide does not measure them. What they heat (the flask,
+its floor) and what they burn (the guide reads every other cell) it does. A lit lamp's step is held to 1/60 s at most
+as before (`hand_longest`).
+
+Guided, with both: 12,655 steps (from 50,397), 0.299 resolutions against 1/240 s.
+
+## 5. Tests
+
+- `test_converge.cpp`: "the spirit lamp under a flask … at steps of 1/30 s as at 1/240 s" (Stage 483): 0.785
+  resolutions (1.36 without §4.1).
+- `test_converge.cpp`: "the spirit lamp in guided steps reads as at 1/240 s in a third of the steps" (Stage 483):
+  12,655 steps of 50,400, 0.299 resolutions.
+- `chem_tool converge`, every case guided against 1/120 s, and the goldens: §6.
+
+## 6. Records
+
+RECORDS.
+
+### Pace (100x, its samples: `chem_tool pace`)
+
+| Experiment | Steps (main) | Steps (483) | Most a sample | Worst (lab s / CPU s) |
+|---|---|---|---|---|
+| combustion | 27,789 | 6,839 | 2,400 → 655 | 24.6 → 65.4 |
+
+## 7. Open
+
+- The wick's fuel is still dropped in a step at a time (§3): its top's temperature is the step's. Folding the feed and
+  its boiling into the heat solve (the fuel a source of cold and of latent heat over the step) would make it its own;
+  the flask reads within 0.3 resolutions at 1/60 s without it.
+- The Bunsen that burns its gas (T-BURN-3) will have a zone of its own: the same two rules apply to it (§4.1 is the
+  kernel's; §4.2 a line where its cells are made).
 
 ## Phases
 
 | Phase | What | State |
 |---|---|---|
-| P1 | The flame traced: the hidden note at 1.29 at the least, the converge case | done |
+| P1 | The flame traced: the hidden note at 1.29 at the least; the converge case | done |
 | P2 | Stage 471's bound tried: a relaxation oscillation, 2.81 resolutions off | done (rejected) |
-| P3 | The user's choice of the remedy | waiting |
+| P3 | The user's choices: an implicit flame, then a lit flame's step held | done (2026-12-14) |
+| P4 | The burning's heat over the step (§4.1); the zone and wick passing (§4.2) | done |
+| P5 | Tests; converge; the goldens | in progress |
+| P6 | Records | waiting |
+| P7 | The user's look and sign-off | waiting |
