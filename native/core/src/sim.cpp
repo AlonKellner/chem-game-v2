@@ -1514,9 +1514,11 @@ bool Simulation::conduct_heat_once() {
 			const SpeciesTable &table = world_.species();
 			for (size_t u = 0; u < n; ++u) {
 				const auto at = static_cast<size_t>(cell_of[u]);
-				// (a cell at a phase change, its hidden heat foretold, is left as it was: the solve's capacity C / (1 - share)
-				// already takes what its reactions take of the step's heat)
-				if (size[static_cast<size_t>(find(static_cast<int32_t>(u)))] > 64 || at >= flowed_.size() || flowed_[at] == 0 || (at + 1) * flows_.reactions > flows_.extent.size() || (at < hides_.size() && hides_[at] > 0.0)) {
+				// (a passing cell's alone: a cell the guide measures holds its step to what its reactions change of it, its
+				// heat a step small; a passing cell's step is not held to it. Every golden record was measured both ways:
+				// docs/TDD_483_COMBUSTION_FLAME.md. And a cell at a phase change, its hidden heat foretold, is left as it was:
+				// the solve's capacity C / (1 - share) already takes what its reactions take of the step's heat)
+				if (size[static_cast<size_t>(find(static_cast<int32_t>(u)))] > 64 || !world_.meta(CellId{ cell_of[u] }).passing || at >= flowed_.size() || flowed_[at] == 0 || (at + 1) * flows_.reactions > flows_.extent.size() || (at < hides_.size() && hides_[at] > 0.0)) {
 					continue;
 				}
 				double released = 0.0; // J
