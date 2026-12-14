@@ -154,7 +154,12 @@ inline constexpr int LWIR_ROW = 301;
 inline constexpr int ROWS_PER_SET = 11;
 inline constexpr int LIQUID_ROW = 0, SOLID_ROW = 1, WALL_ROW = 2, LIQUID_INDEX_ROW = 3, WALL_INDEX_ROW = 4, GLOW_ROW = 5, BUBBLE_ROW = 6, BANDS_ROW = 7, LIQUID_K_ROW = 8, GAS_ROW = 9, TEMPS_ROW = 10;
 inline constexpr int TEMPS_CONTENTS = 49, TEMPS_HOTTEST = 399, MAX_RINGS = 24;
-inline constexpr int MAX_BANDS = 133; // (1 + 3 a band in a row of 401)
+// (Stage 455, GAME_SPEC §12.1 "A column drawn graded") a band's entry: its set, its bottom and its top, its middle, and
+// the shares of the differences to the band's under it and over it its colour runs on into, from its middle to theirs
+// (0: a step; across liquids that do not mix, a slug's, a column's ends)
+inline constexpr int BAND_STRIDE = 6;
+inline constexpr int MAX_BANDS = 64; // (1 + 6 a band in a row of 401, its last place a split's: a column holds 32 layers)
+static_assert(1 + BAND_STRIDE * MAX_BANDS < ROW - 1);
 // narrow lines of the liquids: centre (nm), full width at half maximum (nm), optical depth per centimetre at the peak, unused
 inline constexpr int MAX_LINES = 256;
 // the lights: the room's, 4,097 entries of (nm - 380, the colour up to it: X, Y, Z)

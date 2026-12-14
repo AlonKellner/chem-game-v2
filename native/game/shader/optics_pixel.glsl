@@ -49,6 +49,8 @@ const int LWIR_ROW = 301; // a row's long-wave segment (Stage 46): at 20 nm from
 const int ROWS_PER_SET = 11;
 const int BUBBLE_ROW = 6; // what a vessel's bubbles turn back, their albedo (Stage 45)
 const int BANDS_ROW = 7; // a layered vessel's bands (Stage 47)
+const int BAND_STRIDE = 6; // (Stage 455) a band's entry: its set, bottom, top, middle, the shares it runs on into its neighbours by
+const int MAX_BANDS = 64;
 const int LIQUID_K_ROW = 8; // its liquid's k: a metal's (Stage 78)
 const int GAS_ROW = 9; // (Stage 382) what the gas over its contents takes from the light, 1/cm: iodine's violet
 const int TEMPS_ROW = 10; // a vessel's temperatures by height, its wall's and its contents' (Stage 53)
@@ -1385,10 +1387,24 @@ float erfc_of(float x) {
 bool shape_pieced(int s); // (Stage 96: below, with a path's shape)
 float tube_along(int s, vec2 at);
 
-int band_in(int body, int rows, int table, vec2 p) {
+// (Stage 455, GAME_SPEC §12.1 "A column drawn graded") and its colour run on into a neighbour's: its profile linear about
+// its middle, its slope limited by its neighbours' (lab/optics_scene.cpp), read as its neighbour's share there, the
+// band's `alpha` toward it of (z - middle) / (its middle - the band's); a boundary of liquids that do not mix, a tube's
+// slug against the next and a column's ends a step. `b` the neighbour's set (-1: none), `w` its share.
+struct Band {
+	int a;
+	int b;
+	float w;
+};
+
+Band band_in(int body, int rows, int table, vec2 p) {
+	Band at;
+	at.a = rows;
+	at.b = -1;
+	at.w = 0.0;
 	float n = row_value(table + BANDS_ROW * ROW);
 	if (n < 0.5) {
-		return rows;
+		return at;
 	}
 	vec4 turned = shape_vec(body * SHAPE_BLOCK + 1); // its pivot, the turn's cosine and sine
 	vec4 upright = shape_vec(body * SHAPE_BLOCK + 2); // its rectangle upright
@@ -1401,21 +1417,28 @@ int band_in(int body, int rows, int table, vec2 p) {
 		z = tube_along(made, vec2((p.x - (upright.x + upright.z * 0.5)) * cm, (upright.y + upright.w - p.y) * cm));
 	}
 	int count = int(n);
-	int found = rows;
-	for (int k = 0; k < 133; k++) {
-		if (k >= count) {
+	int e = table + BANDS_ROW * ROW + 1;
+	for (int j = 0; j < MAX_BANDS; j++) {
+		if (j >= count) {
 			break;
 		}
-		int e = table + BANDS_ROW * ROW + 1 + 3 * k;
-		found = int(row_value(e)) * ROWS_PER_SET * ROW;
+		e = table + BANDS_ROW * ROW + 1 + BAND_STRIDE * j;
 		if (z < row_value(e + 2)) {
 			break;
 		}
 	}
-	return found;
+	at.a = int(row_value(e)) * ROWS_PER_SET * ROW;
+	float middle = row_value(e + 3);
+	float alpha = row_value(e + (z < middle ? 4 : 5));
+	if (alpha > 0.0) {
+		int beside = z < middle ? e - BAND_STRIDE : e + BAND_STRIDE; // (a share is none at the column's ends)
+		at.b = int(row_value(beside)) * ROWS_PER_SET * ROW;
+		at.w = alpha * clamp((z - middle) / (row_value(beside + 3) - middle), 0.0, 1.0);
+	}
+	return at;
 }
 
-int band_rows(int body, int rows, vec2 p) {
+Band band_rows(int body, int rows, vec2 p) {
 	return band_in(body, rows, side_rows(body, rows, p), p);
 }
 
@@ -1428,6 +1451,10 @@ struct Wet {
 	int b; // a split vessel's other side's band there (-1: none)
 	float w; // and that side's share of what is read
 	int lines; // the narrow lines added in the visible (the body's)
+	int a_on; // (Stage 455) the band a's colour runs on into there (-1: none), and its share
+	float a_w;
+	int b_on; // and b's
+	float b_w;
 };
 
 Wet liquid_place(int body, int rows, vec2 p) {
@@ -1436,6 +1463,10 @@ Wet liquid_place(int body, int rows, vec2 p) {
 	at.b = -1;
 	at.w = 0.0;
 	at.lines = 0;
+	at.a_on = -1;
+	at.a_w = 0.0;
+	at.b_on = -1;
+	at.b_w = 0.0;
 	// (Stage 112) a split vessel's gradient across: each side's band at the place's height, mixed by the share of the
 	// right's matter the error-function profile puts there (an absorbance is linear in what absorbs): on the left
 	// a * erfc(-x / l), on the right 1 - b * erfc(x / l), a and b the shares of the difference in each side's liquid (a
@@ -1447,12 +1478,21 @@ Wet liquid_place(int body, int rows, vec2 p) {
 		if (l > 0.0) {
 			float x = across_cm(body, rows, p);
 			at.w = x < 0.0 ? row_value(other + 1) * erfc_of(-x / l) : 1.0 - row_value(other + 2) * erfc_of(x / l);
-			at.a = band_in(body, rows, rows, p);
-			at.b = band_in(body, rows, other, p);
+			Band left = band_in(body, rows, rows, p);
+			Band right_band = band_in(body, rows, other, p);
+			at.a = left.a;
+			at.a_on = left.b;
+			at.a_w = left.w;
+			at.b = right_band.a;
+			at.b_on = right_band.b;
+			at.b_w = right_band.w;
 			return at;
 		}
 	}
-	at.a = band_rows(body, rows, p);
+	Band band = band_rows(body, rows, p);
+	at.a = band.a;
+	at.a_on = band.b;
+	at.a_w = band.w;
 	if (at.a == rows) {
 		// (narrow lines are the visible's; a layer's band: its narrow lines are not drawn, GAME_SPEC §20)
 		at.lines = int(scene_vec(HEADER_VECS + body * BODY_VECS + 4).w);
@@ -1461,11 +1501,18 @@ Wet liquid_place(int body, int rows, vec2 p) {
 }
 
 // its optical depth a centimetre there at nm
+// a band's optical depth a centimetre at nm, run on into its neighbour's by its share (an absorbance is linear in what
+// absorbs)
+float band_read(int a, int on, float w, float nm) {
+	float depth = row_at(a, nm);
+	return on >= 0 && w > 0.0 ? mix(depth, row_at(on, nm), w) : depth;
+}
+
 float liquid_read(Wet at, int body, float nm) {
 	if (at.b >= 0) {
-		return mix(row_at(at.a, nm), row_at(at.b, nm), at.w);
+		return mix(band_read(at.a, at.a_on, at.a_w, nm), band_read(at.b, at.b_on, at.b_w, nm), at.w);
 	}
-	float depth = row_at(at.a, nm);
+	float depth = band_read(at.a, at.a_on, at.a_w, nm);
 	if (nm > 7000.0 || at.lines <= 0) {
 		return depth;
 	}
@@ -1939,6 +1986,10 @@ Spot spot_none() {
 	s.wet.b = -1;
 	s.wet.w = 0.0;
 	s.wet.lines = 0;
+	s.wet.a_on = -1;
+	s.wet.a_w = 0.0;
+	s.wet.b_on = -1;
+	s.wet.b_w = 0.0;
 	s.warm.kind = 0;
 	s.warm.k_in = 0.0;
 	s.warm.k_wall = 0.0;

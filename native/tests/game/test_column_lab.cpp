@@ -434,3 +434,196 @@ TEST_CASE("column: the layered bench left alone at the screen's pace (steps of t
 	CHECK(l->step() > 7068);
 	CHECK_FALSE(l->failed());
 }
+
+
+namespace {
+
+// (Stage 455) the layers bench's beaker alone, its layers given: so many grams of water a layer, from the top, each with
+// so many moles of copper sulfate
+std::string graded_bench(const std::vector<double> &copper_mol, double water_g) {
+	std::string bench = read("data/benches/layers.json");
+	const size_t from = bench.find("\"layers\": [");
+	REQUIRE(from != std::string::npos);
+	size_t to = from;
+	for (int depth = 0, k = static_cast<int>(bench.find('[', from)); k < static_cast<int>(bench.size()); ++k) {
+		depth += bench[static_cast<size_t>(k)] == '[' ? 1 : bench[static_cast<size_t>(k)] == ']' ? -1 : 0;
+		if (depth == 0) {
+			to = static_cast<size_t>(k) + 1;
+			break;
+		}
+	}
+	std::ostringstream layers;
+	layers << "\"layers\": [";
+	for (size_t k = 0; k < copper_mol.size(); ++k) {
+		layers << (k > 0 ? ", " : "") << "{\"water\": {\"g\": " << water_g << "}";
+		if (copper_mol[k] > 0.0) {
+			layers << ", \"copper_sulfate_aq\": {\"mol\": " << copper_mol[k] << "}";
+		}
+		layers << "}";
+	}
+	layers << "]";
+	bench.replace(from, to - from, layers.str());
+	return bench;
+}
+
+// a body's bands: each's set, bottom, top, middle, and the shares it runs on into the band under it and over it by
+struct BandEntry {
+	int set;
+	double bottom, top, middle, down, up;
+};
+
+std::vector<BandEntry> bands_of(const lab::OpticsScene &scene, const std::string &id) {
+	namespace L = lab::optics_layout;
+	const int body = lab::optics_body(scene, id);
+	REQUIRE(body >= 0);
+	const int set = static_cast<int>(scene.table[static_cast<size_t>(L::HEADER_VECS + body * L::BODY_VECS + L::SET) * 4]);
+	const float *t = &scene.rows[static_cast<size_t>((set * L::ROWS_PER_SET + L::BANDS_ROW) * L::ROW)];
+	std::vector<BandEntry> out;
+	for (int k = 0; k < static_cast<int>(t[0]); ++k) {
+		const float *e = t + 1 + L::BAND_STRIDE * k;
+		out.push_back({ static_cast<int>(e[0]), e[1], e[2], e[3], e[4], e[5] });
+	}
+	return out;
+}
+
+const float *liquid_row(const lab::OpticsScene &scene, int set) {
+	namespace L = lab::optics_layout;
+	return &scene.rows[static_cast<size_t>((set * L::ROWS_PER_SET + L::LIQUID_ROW) * L::ROW)];
+}
+
+} // namespace
+
+TEST_CASE("column: on the screen a graded column's colour runs on through its layers, each band's mean its own layer's, none past its neighbours; a step and a boundary of liquids that do not mix stay steps; the pass's own the truth's (Stage 455)") {
+	namespace L = lab::optics_layout;
+	std::string why;
+	// eight layers of 20 g of water, copper sulfate from none at the top to 1.4 mol/kg at the foot, evenly
+	std::vector<double> graded;
+	for (int k = 0; k < 8; ++k) {
+		graded.push_back(0.028 * k / 7.0);
+	}
+	std::unique_ptr<lab::Ui> ui = lab::Ui::open(graded_bench(graded, 20.0), why);
+	REQUIRE_MESSAGE(ui != nullptr, why);
+	ui->frame(0.0);
+	const lab::OpticsScene &scene = ui->optics();
+	REQUIRE(lab::check_O1(scene) == "");
+	const std::vector<BandEntry> bands = bands_of(scene, "beaker");
+	REQUIRE(bands.size() == 8);
+	// the ends a step (none past the column), every band between them runs on both ways: one colour's amount varies,
+	// so the slopes' fit is exact, and an even gradient's slope is its differences' (minmod of equal ones: all of each)
+	CHECK(bands.front().down == 0.0);
+	CHECK(bands.back().up == 0.0);
+	for (size_t k = 1; k + 1 < bands.size(); ++k) {
+		CHECK(bands[k].down > 0.5);
+		CHECK(bands[k].up > 0.5);
+	}
+	// each band's mean depth over its height is its own (the profile linear about its middle): at each wavelength
+	for (size_t k = 1; k + 1 < bands.size(); ++k) {
+		const BandEntry &b = bands[k];
+		const float *own = liquid_row(scene, b.set), *lo = liquid_row(scene, bands[k - 1].set), *hi = liquid_row(scene, bands[k + 1].set);
+		double worst = 0.0;
+		for (int i = 0; i < L::ROW; i += 20) {
+			double sum = 0.0;
+			constexpr int N = 400;
+			for (int j = 0; j < N; ++j) {
+				const double z = b.bottom + (b.top - b.bottom) * (j + 0.5) / N;
+				const bool below = z < b.middle;
+				const double w = (below ? b.down : b.up) * std::clamp((z - b.middle) / ((below ? bands[k - 1].middle : bands[k + 1].middle) - b.middle), 0.0, 1.0);
+				sum += (1.0 - w) * own[i] + w * (below ? lo[i] : hi[i]);
+			}
+			worst = std::max(worst, std::fabs(sum / N - own[i]) / std::max(static_cast<double>(own[i]), 1e-9));
+		}
+		MESSAGE("band " << k << ": its middle " << b.middle << " cm in " << b.bottom << " to " << b.top << ", it runs on by " << b.down << " and " << b.up
+						<< "; its mean depth off its own by " << worst << " at worst");
+		CHECK(worst < 0.02); // (its middle a little off its layer's halfway, where the profile's levels are drawn to the grain)
+	}
+	// on the screen (its left, clear of the print on its right): at each boundary of two bands the colour steps less
+	// than the same scene's with no band running on (as it was drawn before), and the bands' own colour is where it was
+	const int body = lab::optics_body(scene, "beaker");
+	const float *rect = &scene.table[static_cast<size_t>(L::HEADER_VECS + body * L::BODY_VECS) * 4];
+	const int x = static_cast<int>(rect[0] + rect[2] / 2.0f - rect[2] * 0.15f);
+	const double cm = scene.table[static_cast<size_t>(L::HEADER_VECS + body * L::BODY_VECS + 1) * 4 + 1];
+	const auto level = [&](int y) { return (rect[1] + rect[3] - (y + 0.5)) * cm; }; // (upright: its level, cm, from its base)
+	lab::OpticsScene stepped = scene;
+	{
+		const int set = static_cast<int>(scene.table[static_cast<size_t>(L::HEADER_VECS + body * L::BODY_VECS + L::SET) * 4]);
+		float *t = &stepped.rows[static_cast<size_t>((set * L::ROWS_PER_SET + L::BANDS_ROW) * L::ROW)];
+		for (size_t k = 0; k < bands.size(); ++k) {
+			t[1 + L::BAND_STRIDE * k + 4] = t[1 + L::BAND_STRIDE * k + 5] = 0.0f;
+		}
+	}
+	REQUIRE(lab::check_O1(stepped) == "");
+	const auto colour = [&](const lab::OpticsScene &of, int y) {
+		double rgb[3];
+		lab::optics_truth(of, x, y, rgb);
+		return lab::to_lab(chem::optics::Xyz{ 0.4124564 * rgb[0] + 0.3575761 * rgb[1] + 0.1804375 * rgb[2], 0.2126729 * rgb[0] + 0.7151522 * rgb[1] + 0.0721750 * rgb[2],
+				0.0193339 * rgb[0] + 0.1191920 * rgb[1] + 0.9503041 * rgb[2] });
+	};
+	const auto delta = [](const lab::CieLab &a, const lab::CieLab &b) { return std::sqrt((a.l - b.l) * (a.l - b.l) + (a.a - b.a) * (a.a - b.a) + (a.b - b.b) * (a.b - b.b)); };
+	double now = 0.0, before = 0.0;
+	for (size_t k = 1; k < bands.size(); ++k) {
+		const int y = static_cast<int>(std::floor(rect[1] + rect[3] - bands[k].bottom / cm)); // (the row the boundary lies in)
+		const int under = level(y) < bands[k].bottom ? y : y + 1, over = under - 1;
+		REQUIRE(level(under) < bands[k].bottom);
+		REQUIRE(level(over) >= bands[k].bottom);
+		const double drawn = delta(colour(scene, under), colour(scene, over)), was = delta(colour(stepped, under), colour(stepped, over));
+		MESSAGE("the boundary " << k << " at " << bands[k].bottom << " cm (rows " << over << ", " << under << "): Delta E " << drawn << " against " << was << " stepped");
+		now += drawn;
+		before += was;
+	}
+	CHECK(now < 0.6 * before);
+	// at a band's middle its own colour, as before
+	for (size_t k = 1; k + 1 < bands.size(); ++k) {
+		const int y = static_cast<int>(std::floor(rect[1] + rect[3] - bands[k].middle / cm));
+		CHECK(delta(colour(scene, y), colour(stepped, y)) < 0.25 * delta(colour(stepped, y), colour(stepped, y - static_cast<int>((bands[k].top - bands[k].bottom) / cm))) + 0.5);
+	}
+	CHECK(lab::check_O2(scene, x, static_cast<int>(std::floor(rect[1] + rect[3] - bands[3].bottom / cm))) == "");
+	CHECK(lab::check_O2(scene, x, static_cast<int>(std::floor(rect[1] + rect[3] - bands[4].middle / cm))) == "");
+	// a step the column holds: two layers, each a band of its own colour to its boundary (its ends' shares none)
+	{
+		std::unique_ptr<lab::Ui> two = lab::Ui::open(graded_bench({ 0.0, 0.112 }, 80.0), why);
+		REQUIRE_MESSAGE(two != nullptr, why);
+		two->frame(0.0);
+		const std::vector<BandEntry> step = bands_of(two->optics(), "beaker");
+		REQUIRE(step.size() == 2);
+		CHECK((step[0].down == 0.0 && step[0].up == 0.0 && step[1].down == 0.0 && step[1].up == 0.0));
+	}
+	// a step beside a gradient: three layers, the middle one with the foot's amount; the middle runs on into neither
+	// (its slope limited by the step over it to none)
+	{
+		std::unique_ptr<lab::Ui> three = lab::Ui::open(graded_bench({ 0.0, 0.03, 0.031 }, 40.0), why);
+		REQUIRE_MESSAGE(three != nullptr, why);
+		three->frame(0.0);
+		const std::vector<BandEntry> by = bands_of(three->optics(), "beaker");
+		REQUIRE(by.size() == 3);
+		MESSAGE("beside a step: the middle band runs on by " << by[1].down << " and " << by[1].up);
+		CHECK(by[1].up < 0.05);
+	}
+}
+
+TEST_CASE("column: on the screen oil over water meets it at a step, its band running on into none (Stage 455)") {
+	std::string why;
+	std::unique_ptr<lab::Ui> ui = lab::Ui::open(read("data/benches/oil_and_water.json"), why);
+	REQUIRE_MESSAGE(ui != nullptr, why);
+	for (const char *c : { R"({"do": "pour", "from": "oil", "to": "blue", "ml": 30})", R"({"do": "wait", "seconds": 20})" }) {
+		REQUIRE_MESSAGE(ui->lab().command(c, why), why);
+	}
+	ui->frame(0.0);
+	REQUIRE(lab::check_O1(ui->optics()) == "");
+	int layered = 0;
+	for (const lab::ItemView &v : ui->lab().view().items) {
+		if (v.layers.size() < 2 || lab::optics_body(ui->optics(), v.id) < 0) {
+			continue;
+		}
+		const std::vector<BandEntry> bands = bands_of(ui->optics(), v.id);
+		for (size_t k = 0; k < bands.size() && k < v.layers.size(); ++k) {
+			const lab::LayerView &layer = v.layers[v.layers.size() - 1 - k];
+			if (layer.apart) {
+				++layered;
+				CHECK(bands[k].down == 0.0);
+				CHECK(bands[k - 1].up == 0.0);
+			}
+		}
+	}
+	MESSAGE(layered << " boundaries of liquids that do not mix");
+	CHECK(layered >= 1);
+}
