@@ -413,11 +413,13 @@ TEST_CASE("sedimentation: a spun salt's sedimentation potential at rest is (RT/F
 	CHECK(volts == doctest::Approx(expected).epsilon(0.1));
 }
 
-TEST_CASE("sedimentation: a spun column's salt sinks as Mason and Weaver's closed form has it, from Svedberg's s a at first to its rest (Stage 444)") {
-	// eight equal pours of 0.5 M salt, one uniform column that a field of 100,000 g keeps in its layers: the salt's mean
-	// height falls as the closed form's for the whole column (its rest exponent half the salt's, each ion's; its diffusion
-	// Nernst and Hartley's of its two ions), within 5 % of its fall; at first at s a (Svedberg's), the profile's ends then
-	// holding it to its rest
+namespace {
+
+// eight equal pours of 0.5 M salt, one uniform column that a field of 100,000 g keeps in its layers: the salt's mean
+// height falls as the closed form's for the whole column (its rest exponent half the salt's, each ion's; its diffusion
+// Nernst and Hartley's of its two ions), within `within` of its fall, in steps of `seconds`; at first at s a
+// (Svedberg's), the profile's ends then holding it to its rest
+void sinks_as_closed_form(double seconds, double within) {
 	std::vector<Pour> pours(8, Pour{ 1.0, 0.0005 });
 	Spun t = tube(pours);
 	const double field = 1e5 * STANDARD_GRAVITY;
@@ -448,13 +450,48 @@ TEST_CASE("sedimentation: a spun column's salt sinks as Mason and Weaver's close
 	double clock = 0.0;
 	for (const double tau : { 0.01, 0.05, 0.2 }) { // in h^2 / d
 		const double until = tau * h * h / d;
-		const int steps = static_cast<int>((until - clock) / 250.0 + 0.5);
-		run(t, steps, 250.0);
-		clock += steps * 250.0;
+		const int steps = static_cast<int>((until - clock) / seconds + 0.5);
+		run(t, steps, seconds);
+		clock += steps * seconds;
 		const double closed = h * mean_over(h, [&](double z) { return z / h * mason_weaver(sigma, d, h, clock, z); });
 		const double now = mean_height();
 		MESSAGE("at " << tau << " h^2/d: the salt's mean height fell " << (start - now) * 1e6 << " um, the closed form's " << (start - closed) * 1e6 << " um (Svedberg's s a t "
 					   << d * sigma * clock * 1e6 << ")");
-		CHECK((start - now) == doctest::Approx(start - closed).epsilon(0.05));
+		CHECK((start - now) == doctest::Approx(start - closed).epsilon(within));
 	}
+}
+
+} // namespace
+
+TEST_CASE("sedimentation: a spun column's salt sinks as Mason and Weaver's closed form has it, from Svedberg's s a at first to its rest (Stage 444)") {
+	sinks_as_closed_form(250.0, 0.05);
+}
+
+TEST_CASE("sedimentation: at steps ten times longer, far past its layers' dz^2 / D, the salt still sinks at diffusion's pace, its column solved implicitly (Stage 452)") {
+	// 2,500 s against a layer's dz^2 / D of some 200 s: the explicit gaps, each capped half the way to its rest, held the
+	// column's slowest mode to some 1/n^2 a step, whatever the step
+	sinks_as_closed_form(2500.0, 0.1);
+}
+
+TEST_CASE("sedimentation: a salt spun in a few long steps lands on the rest the short steps reach (Stage 452)") {
+	// steps of 20,000 s, past every layer's relaxation: backward Euler's fixed point is the rest itself
+	Spun t = tube({ Pour{ 8.0, 0.008 } });
+	const double field = 1e5 * STANDARD_GRAVITY;
+	REQUIRE(t.sim->world().set_field(t.top, field, 0.0) == Refusal::None);
+	run(t, 150, 2e4);
+	CHECK(layered(t) >= 16);
+	at_rest(t, { builtin::sodium_ion, builtin::chloride_ion }, field, 1.0, 0.02);
+}
+
+TEST_CASE("sedimentation: ethanol in a full column of two strengths comes to its rest in long steps (Stage 452)") {
+	// four layers of a fifth ethanol over four of water, 100,000 g: what the explicit gaps' caps held back (Stage 444's
+	// gate started uniform, in a shorter column)
+	std::vector<Pour> pours(4, Pour{ 0.8, 0.0, 0.2 });
+	pours.resize(8, Pour{ 1.0, 0.0, 0.0 });
+	Spun t = tube(pours);
+	const double field = 1e5 * STANDARD_GRAVITY;
+	REQUIRE(t.sim->world().set_field(t.top, field, 0.0) == Refusal::None);
+	run(t, 200, 2e4);
+	CHECK(layered(t) >= 2);
+	at_rest(t, { builtin::ethanol }, field, -1.0, 0.02);
 }
