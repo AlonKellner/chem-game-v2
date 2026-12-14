@@ -61,6 +61,7 @@ const int HELD_AT = 336; // (Stage 316) where its held-up solids by height begin
 const int HELD_SAMPLES = 64;
 const int SEDIMENT_AT = 160; // (Stage 476) where a vessel's strata's table begins in its TEMPS_ROW: its sets, the first, its bands' tops
 const int SEDIMENT_SETS = 9;
+const int SEDIMENT_KEYS = 10; // (each part's key: 0 its own set's colour, k the first set's k-th)
 const int LIGHT_ENTRIES = 4097;
 const int LIGHT_SIZE = LIGHT_ENTRIES + ROW; // a light's table, then the way back (Stage 46: two lights, one a range)
 const int MAX_LAYERS = 4; // bodies one pixel looks through
@@ -5393,13 +5394,13 @@ float met_turned(BodyMet e, int k) {
 
 // (Stage 430) what meets nothing: a line on through lp along lu. Its own function, so that a search that starts from it
 // (ray_met) holds no copy of the tracer for it
-// (Stage 476, GAME_SPEC §11 A sediment's strata coloured) which of a body's strata a ray that ended in its sediment at p
-// (the screen's frame) ended in: by its level in the body's lie, under which band's top (SEDIMENT_AT's), else its pile.
-// 0: it keeps none (its own set's colour); j + 1: its j-th set from the first. Its set: sediment_set
+// (Stage 476, GAME_SPEC §11 A sediment's strata coloured) the colour a ray that ended in a body's sediment at p (the
+// screen's frame) takes: the key of the part it ended in, by its level in the body's lie (the band under whose top it
+// lies, else its pile; SEDIMENT_AT's table). 0: its own set's colour; k: the k-th set from the table's first (sediment_set)
 float stratum_of(int body, vec3 p) {
 	int table = set_of(body) * ROWS_PER_SET * ROW + TEMPS_ROW * ROW + SEDIMENT_AT;
-	float sets = row_value(table);
-	if (!(sets > 0.5)) {
+	float parts = row_value(table);
+	if (!(parts > 0.5)) {
 		return 0.0;
 	}
 	int block = body * SHAPE_BLOCK;
@@ -5414,17 +5415,15 @@ float stratum_of(int body, vec3 p) {
 	float y = (rect.y + rect.w - (pivot.y - (p.x - pivot.x) * sn + (p.y - pivot.y) * c)) * cm;
 	vec4 up = shape_vec(block + 3);
 	float level = up.x * x + up.y * y;
-	for (int j = 0; j < SEDIMENT_SETS - 1; j++) {
-		if (float(j) >= sets - 1.5) {
-			break;
-		}
-		if (level <= row_value(table + 2 + j) + 2.0e-3) {
-			return float(j + 1);
+	int part = int(parts + 0.5) - 1; // (its pile, unless under a band's top)
+	for (int j = SEDIMENT_SETS - 2; j >= 0; j--) {
+		if (float(j) < parts - 1.5 && level <= row_value(table + 2 + j) + 2.0e-3) {
+			part = j;
 		}
 	}
-	return sets;
+	return row_value(table + SEDIMENT_KEYS + part);
 }
-// the set a layer that met a body `how` (met_put's: 3 + its stratum where it ended in its sediment) is coloured by
+// the set a layer that met a body `how` (met_put's: 3 + its key where it ended in its sediment) is coloured by
 int sediment_set(int body, float how) {
 	return how > 3.5 ? int(row_value(set_of(body) * ROWS_PER_SET * ROW + TEMPS_ROW * ROW + SEDIMENT_AT + 1)) + int(how - 3.5) : set_of(body);
 }

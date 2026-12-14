@@ -170,11 +170,12 @@ inline constexpr int MAX_BANDS = 55; // (1 + 6 a band in a row of 401, under HEL
 inline constexpr int HELD_AT = 336, HELD_SAMPLES = 64;
 static_assert(1 + BAND_STRIDE * MAX_BANDS <= HELD_AT && HELD_AT + HELD_SAMPLES < ROW);
 // (Stage 476, GAME_SPEC §11 A sediment's strata coloured) a vessel's strata's table, in its own set's TEMPS_ROW after its
-// contents' temperatures: how many sets they have (0: none, its own set's colour; its level's bands and then its pile),
-// the first of them (each a copy of its own set but for its solids' rows), and each band's top in its lie's frame (cm,
-// as SHAPE_BLOCK's sediment level). A ray that ended in its sediment is coloured by the one it ended in
-inline constexpr int SEDIMENT_AT = 160, SEDIMENT_SETS = 9;
-static_assert(TEMPS_CONTENTS + 1 + 2 * MAX_BANDS <= SEDIMENT_AT && SEDIMENT_AT + 2 + SEDIMENT_SETS <= TEMPS_HOTTEST);
+// contents' temperatures: how many parts its sediment is drawn in (0: one, its own set's colour; its level's bands and
+// then its pile), the first of the sets their colours take, each band's top in its lie's frame (cm, as SHAPE_BLOCK's
+// sediment level), and from SEDIMENT_KEYS each part's key: 0 its own set's colour, k the first set's k-th (each a copy of
+// its own set but for its solids' rows). A ray that ended in its sediment is coloured by the part it ended in
+inline constexpr int SEDIMENT_AT = 160, SEDIMENT_SETS = 9, SEDIMENT_KEYS = 2 + SEDIMENT_SETS - 1, SEDIMENT_TABLE = SEDIMENT_KEYS + SEDIMENT_SETS;
+static_assert(TEMPS_CONTENTS + 1 + 2 * MAX_BANDS <= SEDIMENT_AT && SEDIMENT_AT + SEDIMENT_TABLE <= TEMPS_HOTTEST);
 // narrow lines of the liquids: centre (nm), full width at half maximum (nm), optical depth per centimetre at the peak, unused
 inline constexpr int MAX_LINES = 256;
 // the lights: the room's, 4,097 entries of (nm - 380, the colour up to it: X, Y, Z)

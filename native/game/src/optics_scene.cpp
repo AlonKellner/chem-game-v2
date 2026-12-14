@@ -1986,22 +1986,31 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 				heaped[static_cast<size_t>((at - HEADER_VECS) / BODY_VECS)] = 1;
 			}
 		}
+		bool sediment_keyed = false; // (Stage 476) whether its strata's table holds a set its own colour does not
 		if (!sediment_tops.empty() || !sediment_parts.pile.empty()) {
-			// (Stage 476, GAME_SPEC §11 A sediment's strata coloured) each band of its level, and its pile, a set of its own: a
-			// copy of its own set, its solids' rows theirs, mixed as its own (by mass, each solid's density and grains as the
-			// vessel holds it, seen in what lies around it), each solid's share to a 1024th (a stratum growing alike keeps its
-			// pixels' histories). A pile that is none (all of it under the level's top) its top band's
-			const int sets = static_cast<int>(sediment_tops.size()) + 1;
-			const int first_set = static_cast<int>(rows.size()) / (ROWS_PER_SET * ROW);
-			rows.resize(static_cast<size_t>((first_set + sets) * ROWS_PER_SET * ROW), 0.0f);
-			lwir.resize(static_cast<size_t>((first_set + sets) * ROWS_PER_SET * LWIR_ROW), 0.0f);
+			// (Stage 476, GAME_SPEC §11 A sediment's strata coloured) each band of its level, and its pile, its own solids'
+			// rows, mixed as its own are (by mass, each solid's density and grains as the vessel holds it, seen in what lies
+			// around it), each solid's share to a 1024th (a stratum growing alike keeps its pixels' histories). A pile that is
+			// none (all of it under the level's top) its top band's. A part whose rows are its own's (to a millionth) is
+			// coloured by its own set (its key 0: a sediment of one colour is traced as it was); the others by sets of their
+			// own, one a colour (a copy of its own set, its solids' rows theirs; keys from 1)
 			const size_t own = static_cast<size_t>(set * ROWS_PER_SET * ROW), own_lw = static_cast<size_t>(set * ROWS_PER_SET * LWIR_ROW);
-			for (int k = 0; k < sets; ++k) {
-				const size_t to = static_cast<size_t>((first_set + k) * ROWS_PER_SET * ROW), to_lw = static_cast<size_t>((first_set + k) * ROWS_PER_SET * LWIR_ROW);
-				std::copy_n(rows.begin() + static_cast<std::ptrdiff_t>(own), ROWS_PER_SET * ROW, rows.begin() + static_cast<std::ptrdiff_t>(to));
-				std::copy_n(lwir.begin() + static_cast<std::ptrdiff_t>(own_lw), ROWS_PER_SET * LWIR_ROW, lwir.begin() + static_cast<std::ptrdiff_t>(to_lw));
-				right_sets.push_back(first_set + k); // (its colour in the body's signature)
-				const SedimentLie::Solids &mix = k + 1 < sets ? sediment_parts.bands[static_cast<size_t>(k)].solids : (sediment_parts.pile.empty() ? sediment_parts.bands.back().solids : sediment_parts.pile);
+			const int parts_count = static_cast<int>(sediment_tops.size()) + 1;
+			std::vector<std::vector<float>> colours; // (each set's: its visible solid row, then its long-wave one)
+			std::vector<int> keys;
+			const auto alike = [](const std::vector<float> &a, const float *b) {
+				for (size_t i = 0; i < a.size(); ++i) {
+					if (!(std::abs(static_cast<double>(a[i]) - static_cast<double>(b[i])) <= 1e-6 * std::max(std::abs(static_cast<double>(b[i])), 1e-3))) {
+						return false;
+					}
+				}
+				return true;
+			};
+			std::vector<float> own_colour(static_cast<size_t>(ROW + LWIR_ROW));
+			std::copy_n(&rows[own + static_cast<size_t>(SOLID_ROW * ROW)], ROW, own_colour.begin());
+			std::copy_n(&lwir[own_lw + static_cast<size_t>(SOLID_ROW * LWIR_ROW)], LWIR_ROW, own_colour.begin() + ROW);
+			for (int k = 0; k < parts_count; ++k) {
+				const SedimentLie::Solids &mix = k + 1 < parts_count ? sediment_parts.bands[static_cast<size_t>(k)].solids : (sediment_parts.pile.empty() ? sediment_parts.bands.back().solids : sediment_parts.pile);
 				std::vector<std::pair<const SubstanceView *, double>> parts;
 				double whole_g = 0.0;
 				for (const auto &[species, cm3] : mix) {
@@ -2022,30 +2031,58 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 					}
 				}
 				if (!(part_g > 0.0)) {
-					continue; // (none known: its own colour)
+					keys.push_back(0); // (none known: its own colour)
+					continue;
 				}
-				float *part_solid = &rows[to + static_cast<size_t>(SOLID_ROW * ROW)];
+				std::vector<float> colour(static_cast<size_t>(ROW + LWIR_ROW));
 				for (size_t i = 0; i < part_reflectance.size(); ++i) {
-					part_solid[i] = static_cast<float>(part_reflectance[i] / part_g);
+					colour[i] = static_cast<float>(part_reflectance[i] / part_g);
 				}
 				for (int i = 0; i < LWIR_ROW; ++i) {
-					lwir[to_lw + static_cast<size_t>(SOLID_ROW * LWIR_ROW + i)] = static_cast<float>(part_lw / part_g);
+					colour[static_cast<size_t>(ROW + i)] = static_cast<float>(part_lw / part_g);
 				}
-				wet_powders(part_grains, part_g, liquid_n, v.liquid_ml > 0.0, part_solid);
+				wet_powders(part_grains, part_g, liquid_n, v.liquid_ml > 0.0, colour.data());
+				int key = alike(colour, own_colour.data()) ? 0 : -1;
+				for (size_t c = 0; key < 0 && c < colours.size(); ++c) {
+					key = alike(colour, colours[c].data()) ? static_cast<int>(c) + 1 : -1;
+				}
+				if (key < 0) {
+					colours.push_back(std::move(colour));
+					key = static_cast<int>(colours.size());
+				}
+				keys.push_back(key);
 			}
-			float *table = &rows[own + static_cast<size_t>(TEMPS_ROW * ROW + SEDIMENT_AT)];
-			table[0] = static_cast<float>(sets);
-			table[1] = static_cast<float>(first_set);
-			for (size_t j = 0; j < sediment_tops.size(); ++j) {
-				table[2 + j] = static_cast<float>(sediment_tops[j]);
+			if (!colours.empty()) {
+				sediment_keyed = true;
+				const int first_set = static_cast<int>(rows.size()) / (ROWS_PER_SET * ROW), sets = static_cast<int>(colours.size());
+				rows.resize(static_cast<size_t>((first_set + sets) * ROWS_PER_SET * ROW), 0.0f);
+				lwir.resize(static_cast<size_t>((first_set + sets) * ROWS_PER_SET * LWIR_ROW), 0.0f);
+				for (int c = 0; c < sets; ++c) {
+					const size_t to = static_cast<size_t>((first_set + c) * ROWS_PER_SET * ROW), to_lw = static_cast<size_t>((first_set + c) * ROWS_PER_SET * LWIR_ROW);
+					std::copy_n(rows.begin() + static_cast<std::ptrdiff_t>(own), ROWS_PER_SET * ROW, rows.begin() + static_cast<std::ptrdiff_t>(to));
+					std::copy_n(lwir.begin() + static_cast<std::ptrdiff_t>(own_lw), ROWS_PER_SET * LWIR_ROW, lwir.begin() + static_cast<std::ptrdiff_t>(to_lw));
+					const std::vector<float> &colour = colours[static_cast<size_t>(c)];
+					std::copy_n(colour.begin(), ROW, rows.begin() + static_cast<std::ptrdiff_t>(to + static_cast<size_t>(SOLID_ROW * ROW)));
+					std::copy_n(colour.begin() + ROW, LWIR_ROW, lwir.begin() + static_cast<std::ptrdiff_t>(to_lw + static_cast<size_t>(SOLID_ROW * LWIR_ROW)));
+					right_sets.push_back(first_set + c); // (its colour in the body's signature)
+				}
+				float *table = &rows[own + static_cast<size_t>(TEMPS_ROW * ROW + SEDIMENT_AT)];
+				table[0] = static_cast<float>(parts_count);
+				table[1] = static_cast<float>(first_set);
+				for (size_t j = 0; j < sediment_tops.size(); ++j) {
+					table[2 + j] = static_cast<float>(sediment_tops[j]);
+				}
+				for (size_t k = 0; k < keys.size(); ++k) {
+					table[SEDIMENT_KEYS + k] = static_cast<float>(keys[k]);
+				}
+				// (the rows grew: the body's own rows are where they are now, not where they were)
+				liquid = &rows[static_cast<size_t>((set * ROWS_PER_SET + LIQUID_ROW) * ROW)];
+				solid = &rows[static_cast<size_t>((set * ROWS_PER_SET + SOLID_ROW) * ROW)];
+				wall = &rows[static_cast<size_t>((set * ROWS_PER_SET + WALL_ROW) * ROW)];
+				liquid_index = &rows[static_cast<size_t>((set * ROWS_PER_SET + LIQUID_INDEX_ROW) * ROW)];
+				wall_index = &rows[static_cast<size_t>((set * ROWS_PER_SET + WALL_INDEX_ROW) * ROW)];
+				lw = &lwir[own_lw];
 			}
-			// (the rows grew: the body's own rows are where they are now, not where they were)
-			liquid = &rows[static_cast<size_t>((set * ROWS_PER_SET + LIQUID_ROW) * ROW)];
-			solid = &rows[static_cast<size_t>((set * ROWS_PER_SET + SOLID_ROW) * ROW)];
-			wall = &rows[static_cast<size_t>((set * ROWS_PER_SET + WALL_ROW) * ROW)];
-			liquid_index = &rows[static_cast<size_t>((set * ROWS_PER_SET + LIQUID_INDEX_ROW) * ROW)];
-			wall_index = &rows[static_cast<size_t>((set * ROWS_PER_SET + WALL_INDEX_ROW) * ROW)];
-			lw = &lwir[own_lw];
 		}
 		if (solid_g > 0.0) {
 			double rgb[3];
@@ -2066,8 +2103,8 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 				h = fnv(&lwir[static_cast<size_t>(other * ROWS_PER_SET * LWIR_ROW)], ROWS_PER_SET * LWIR_ROW * sizeof(float), h);
 			}
 		}
-		if (!sediment_tops.empty() || !sediment_parts.pile.empty()) { // (Stage 476) its strata's table (in the temperatures' row, left out above)
-			h = fnv(&rows[static_cast<size_t>((set * ROWS_PER_SET + TEMPS_ROW) * ROW + SEDIMENT_AT)], (2 + SEDIMENT_SETS) * sizeof(float), h);
+		if (sediment_keyed) { // (Stage 476) its strata's table (in the temperatures' row, left out above)
+			h = fnv(&rows[static_cast<size_t>((set * ROWS_PER_SET + TEMPS_ROW) * ROW + SEDIMENT_AT)], SEDIMENT_TABLE * sizeof(float), h);
 		}
 		h = fnv(&t[static_cast<size_t>(at + REFRACT) * 4], 4 * sizeof(float), h);
 		h = fnv(&wall_key, sizeof wall_key, h); // what it sees behind it

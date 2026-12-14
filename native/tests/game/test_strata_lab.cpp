@@ -174,6 +174,9 @@ TEST_CASE("strata: drawn upright: what rained lies level under the heap gathered
 	CHECK(vec(sand, L::FORM, 3) > vec(sand, L::MORE, 3)); // (the gathered heap over it)
 	CHECK(vec(sand, L::MORE, 2) < vec(heap, L::MORE, 2)); // (a smaller heap than all of it)
 	CHECK(vec(sand, L::FORM, 3) < vec(heap, L::FORM, 3)); // (and lower: the rest spread)
+	// (Stage 476) its strata all of one solid: drawn in its own set's colour, no table (traced as before)
+	const int sand_set = static_cast<int>(vec(sand, L::SET, 0));
+	CHECK(scene.rows[static_cast<size_t>((sand_set * L::ROWS_PER_SET + L::TEMPS_ROW) * L::ROW + L::SEDIMENT_AT)] == 0.0f);
 }
 
 namespace {
@@ -245,26 +248,28 @@ TEST_CASE("strata: drawn by their own solids: copper hydroxide's sludge rained o
 	REQUIRE(b >= 0);
 	const int set = static_cast<int>(vec(b, L::SET, 0));
 	const float *table = &scene.rows[static_cast<size_t>((set * L::ROWS_PER_SET + L::TEMPS_ROW) * L::ROW + L::SEDIMENT_AT)];
-	const int sets = static_cast<int>(table[0]), first = static_cast<int>(table[1]);
+	const int parts = static_cast<int>(table[0]), first = static_cast<int>(table[1]);
+	// (each part's set: its key 0 the vessel's own, k the first's k-th)
+	const auto set_of = [&](int part) { const int key = static_cast<int>(table[L::SEDIMENT_KEYS + part]); return key == 0 ? set : first + key - 1; };
 	const double *lie = &scene.lies[static_cast<size_t>(b) * L::SHAPE_BLOCK * 4];
 	const auto reflects = [&](int s, int nm) { return static_cast<double>(scene.rows[static_cast<size_t>((s * L::ROWS_PER_SET + L::SOLID_ROW) * L::ROW + (nm - 380))]); };
 	const auto blue = [&](int s) { return reflects(s, 450) / reflects(s, 650); }; // (copper hydroxide's blue; copper oxide is grey-black)
 	std::string tops;
-	for (int j = 0; j + 1 < sets; ++j) {
+	for (int j = 0; j + 1 < parts; ++j) {
 		tops += " " + std::to_string(table[2 + j]);
 	}
-	MESSAGE(sets << " sets from " << first << "; its bands' tops (cm)" << tops << ", its level " << lie[22] << " cm, its pile " << lie[23] << " cm; blue (450 over 650 nm): all of it " << blue(set) << ", its top band " << (sets > 1 ? blue(first + sets - 2) : 0.0) << ", its pile " << blue(first + sets - 1));
-	REQUIRE(sets >= 3); // (two bands, and the pile: none, its top band's)
-	const int lowest = first, top_band = first + sets - 2, pile = first + sets - 1;
+	REQUIRE(parts >= 3); // (two bands, and the pile: none, its top band's)
+	const int lowest = set_of(0), top_band = set_of(parts - 2), pile = set_of(parts - 1);
+	MESSAGE(parts << " parts, sets from " << first << "; its bands' tops (cm)" << tops << ", its level " << lie[22] << " cm, its pile " << lie[23] << " cm; blue (450 over 650 nm): all of it " << blue(set) << ", its lowest band " << blue(lowest) << ", its top band " << blue(top_band) << ", its pile " << blue(pile));
 	CHECK(blue(top_band) > blue(set)); // (the sludge's band: bluer than all of it mixed)
 	CHECK(blue(lowest) < blue(set)); // (the oxide under it: its own)
 	CHECK(reflects(lowest, 450) < reflects(top_band, 450));
 	CHECK(lie[23] == 0.0); // (buried: no pile over the level)
-	CHECK(blue(pile) == doctest::Approx(blue(top_band))); // (so its set its top band's)
-	for (int j = 0; j + 2 < sets; ++j) {
+	CHECK(pile == top_band); // (so its colour its top band's, one set)
+	for (int j = 0; j + 2 < parts; ++j) {
 		CHECK(table[2 + j] < table[3 + j]);
 	}
-	CHECK(static_cast<double>(table[sets]) == doctest::Approx(lie[22]).epsilon(1e-6)); // (its top band's top the sediment's level)
+	CHECK(static_cast<double>(table[parts]) == doctest::Approx(lie[22]).epsilon(1e-6)); // (its top band's top the sediment's level)
 	// as the truth sees it, beside the axis: under the lowest band's top, black; between the two tops, blue
 	const double cm_per_px = vec(b, L::FORM, 1), base = vec(b, L::RECT, 1) + vec(b, L::RECT, 3), across = vec(b, L::RECT, 0) + 0.7 * vec(b, L::RECT, 2);
 	const int under_row = static_cast<int>(base - (table[2] - 0.08) / cm_per_px), over_row = static_cast<int>(base - 0.5 * (table[2] + table[3]) / cm_per_px);
