@@ -41,6 +41,8 @@ players' replays loaded at once and navigated; nothing tied to a class, such as 
 | `TEACHING.md` | Tools without lessons (kept) and the trust page (kept); the classroom direction, **retired 2026-12-06**: assessment, analytics and lecture mode dropped or retired; accessibility, localisation and deployment moved to `COMMUNITY.md` |
 | `BURNERS.md` | **Ideas (2026-12-08):** a Bunsen's gas and air apart, its limits (flashback, lift-off), and other burners and torches (Meker, Teclu, Tirrill, safety, cartridge, oxy-fuel, wing-top); what they would need; not yet approved (T-BURN) |
 | `SEPARATION.md` | **Approved (2026-12-12):** separation in a field: one law for a true solution's gradient, a sol, grains and drops; the bench centrifuge and the ultracentrifuge; volumes that mix, the head, potential energy; experiments for the first to third years (T-SEP) |
+| `GENERAL_LAWS.md` | **Approved (2026-12-14):** any combination of materials simulated reasonably where no data exists: a resolution chain per value, estimators, reaction families, anchors, all at the bake; how "reasonable" is measured (T-GEN) |
+| `PACKS.md` | **Approved (2026-12-14):** the game as an engine and its packs, ours included: four layers, `chem-pack/1`, knobs by layer, one plugin interface in three tiers, rendering primitives, the standard and the pull-request automation; the foundations both tracks stand on; what the sessions at work said (T-PACK, T-FND) |
 | `REDESIGN.md` | The redesign under all of it (Stage 146): one equation of state for a cell, three solves on shared links, a lab of declared parts; what every stage keeps; which roadmap stages stand on which of its stages |
 | `research/R1`–`R8` | The research notes behind each document, with sources, kept as gathered (not reviewed line by line) |
 
@@ -60,6 +62,7 @@ players' replays loaded at once and navigated; nothing tied to a class, such as 
 | "The rest of your ideas were good, so include them" | R-TEACH-1 to R-TEACH-11 (the class's: dropped or rewritten 2026-12-06) | `TEACHING.md` |
 | The community pivot (2026-12-06): replays, levels to edit and load, side by side, settings, many players' replays; nothing tied to a class | R-COM-1 to R-COM-5; R-EXP-5, R-TEACH-3 rewritten; R-EXP-6, R-TEACH-1, R-TEACH-2, R-TEACH-10, R-TEACH-11 dropped | `COMMUNITY.md` |
 | Gravity and acceleration on separation and equilibrium with entropy; a centrifuge; density-settling experiments of the first to third years; a true solution's continuous gradient "simulated correctly" (2026-12-12) | R-SEP-1 to R-SEP-8 | `SEPARATION.md` |
+| "A realistic sandbox with open extensibility": general mechanisms where no data exists, fitted data still the source of truth; an engine, and data and code "treated as if they are community added features" (2026-12-14) | R-GEN-1 to R-GEN-4, R-PACK-1 to R-PACK-7 | `GENERAL_LAWS.md`, `PACKS.md` |
 | "Refactor and optimize this repo in a way which will make it more sustainable and scalable for its long term ambitious goals" (2026-12-02; approved 2026-12-03) | R-CORE-1 to R-CORE-3, R-LAB-1, R-DEV-1 | `REDESIGN.md` |
 
 ## Where things stand
@@ -75,6 +78,8 @@ players' replays loaded at once and navigated; nothing tied to a class, such as 
 | Upper years (7) | — | R-Y2-AN, R-Y2-INORG, R-Y3-PHYS | R-Y2-ORG, R-Y3-INSTR, R-Y3-BIO, R-Y3-POLY |
 | Teaching (11) | R-TEACH-8 (Stage 223), R-TEACH-9 (Stage 229) | — | R-TEACH-3 (rewritten); R-TEACH-5 to R-TEACH-7 (moved to the community area). Dropped 2026-12-06: R-TEACH-1, R-TEACH-2, R-TEACH-10, R-TEACH-11; R-TEACH-4's mode (its parts to T-COM-3) |
 | Community (5) | — | — | all five (R-COM-1 to R-COM-5) |
+| General laws (4) | — | — | all four (R-GEN-1 to R-GEN-4): the tracks written down, Stage 466 |
+| Packs (7) | — | — | all seven (R-PACK-1 to R-PACK-7); a pack of levels alone since Stage 245 |
 | The redesign (5) | R-DEV-1 (Stage 147) | R-CORE-3 (no fused multiply-add, no libm; one architecture checked) | R-CORE-1 (100x in every experiment: 10 of 71 there, 6 under 10x), R-CORE-2, R-LAB-1 |
 | Housekeeping and cross-cutting (3) | — | R-DOC-1 (pointers landed with Stage 141; the status rewrite is not done), R-SEED-1 (the bench seed exists) | R-LIC-1 |
 
@@ -127,7 +132,9 @@ Gathered from the documents. Each is repeated, with its context, in the document
    only from the files that declare them, authored in the editor by anyone; a teacher mode in the settings only if teacher
    features would clutter the student's screen (`EDITOR.md` §2.7). **Amended 2026-12-06:** no teacher mode; a
    published level's rules are held, a player edits a copy (another challenge).
-9. Is "authored, not verified" acceptable for a pack's physics, or should packs keep to built-in species?
+9. ~~Is "authored, not verified" acceptable for a pack's physics, or should packs keep to built-in species?~~
+   **Answered 2026-12-14 (U8):** a pack carries its own species, reactions and code; every value says where it came
+   from, and an official value is changed only by a declared patch (`PACKS.md` §4).
 
 **Exports (`EXPORTS_AND_REPLAY.md` §8)**
 10. Should the screen layer always be recorded, local only by default?
@@ -156,7 +163,8 @@ Gathered from the documents. Each is repeated, with its context, in the document
 24. ~~Commercial or closed-source?~~ **Answered:** open source for now; the user is open to suggestions if that blocks
     critical data. The suggestion is in R-LIC-1 and `UPPER_YEARS_ORGANIC_BIO_POLYMER.md` §5.
 25. ~~Instrument-only spectra?~~ **Answered: yes.** UV, mid-IR and high-resolution spectra shown on instruments only.
-26. Are estimated thermodynamics allowed, under an `estimated` class?
+26. ~~Are estimated thermodynamics allowed, under an `estimated` class?~~ **Answered 2026-12-14 (U8):** yes, as the
+    fallback under every measured value, each estimator scored against what is measured (`GENERAL_LAWS.md` §3).
 27. For gels: chemistry and flow only, or a mechanics stage?
 28. Is a rigid membrane acceptable as a declared simplification?
 

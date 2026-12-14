@@ -463,6 +463,12 @@
 		"enamel_black": {
 			"base": 0.04
 		},
+		"powder_grey": {
+			"base": 0.42
+		},
+		"powder_dark": {
+			"base": 0.16
+		},
 		"iodine_deposit": {
 			"base": 0.05,
 			"bands": [
@@ -636,6 +642,8 @@
 			"rig": 0.95,
 			"cap_plastic": 0.95,
 			"viewer_case": 0.95,
+			"powder_grey": 0.95,
+			"powder_dark": 0.95,
 			"probe_head": 0.95,
 			"probe_cable": 0.95,
 			"rubber": 0.95,

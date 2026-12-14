@@ -1,0 +1,314 @@
+// A bench centrifuge in the lab (GAME_SPEC §13 centrifuge, §6 Its field; Stage 468): what it holds, its lid, its
+// run, and before each step the field and the windage on each tube it holds.
+#include "lab_impl.hpp"
+#include "kinds.hpp"
+#include "lab/reasons.hpp"
+#include "chem/math.hpp"
+
+#include <cmath>
+#include <limits>
+
+namespace lab {
+
+namespace cf = centrifuge;
+
+namespace {
+constexpr double TICKS = chem::TICKS_PER_SECOND;
+} // namespace
+
+auto Lab::Impl::spun_s(const Item &m, int64_t tick) const -> double {
+	return static_cast<double>(tick - m.spun_from) / TICKS;
+}
+
+auto Lab::Impl::turning(const Item &m) const -> bool {
+	return m.run.running() && spun_s(m, world().ticks()) < cf::rests_at(m.run);
+}
+
+auto Lab::Impl::imbalance_g(const Item &m) const -> double {
+	// the sum of its tubes' masses round the rotor, each at its place's angle (GAME_SPEC §13 centrifuge, Unbalanced)
+	double x = 0.0, y = 0.0;
+	const std::vector<int> held = places_of(*this, m);
+	for (size_t p = 0; p < held.size(); ++p) {
+		if (held[p] < 0) {
+			continue;
+		}
+		double g = 0.0, cm3 = 0.0;
+		load_of(held[p], g, cm3);
+		const double angle = 2.0 * 3.14159265358979323846 * static_cast<double>(p) / static_cast<double>(held.size());
+		x += g * chem::portable::cos(angle);
+		y += g * chem::portable::sin(angle);
+	}
+	return chem::portable::hypot(x, y);
+}
+
+// `load` into a centrifuge (GAME_SPEC §13 centrifuge, Loaded)
+auto Lab::Impl::load_centrifuge(const json &c, int holder, int thing, std::string &why) -> bool {
+	const Item &m = items[static_cast<size_t>(holder)];
+	Item &x = items[static_cast<size_t>(thing)];
+	if (m.place != Place::Bench) {
+		why = refuse("not_standing_bench_hold", "\"{id}\" is not standing on the bench to hold anything", { { "id", m.id } });
+		return false;
+	}
+	if (!m.lid_open) {
+		why = refuse("centrifuge_lid_shut", "\"{id}\"'s lid is shut: open it first", { { "id", m.id } });
+		return false;
+	}
+	if (x.glassware != "centrifuge_tube") {
+		why = refuse("centrifuge_takes_tubes", "\"{id}\" takes centrifuge tubes, and \"{id2}\" is not one", { { "id", m.id }, { "id2", x.id } });
+		return false;
+	}
+	const std::vector<int> held = places_of(*this, m);
+	int at = 0;
+	if (c.contains("place")) {
+		if (!c.at("place").is_number_integer() || c.at("place").get<int>() < 1 || c.at("place").get<int>() > static_cast<int>(held.size())) {
+			why = refuse("rack_places_are", "\"{id}\"'s places are 1 to {value}", { { "id", m.id }, { "value", std::to_string(held.size()) } });
+			return false;
+		}
+		at = c.at("place").get<int>();
+		if (const int there = held[static_cast<size_t>(at - 1)]; there >= 0 && there != thing) {
+			why = refuse("rack_place_holds", "place {value} of \"{id}\" holds \"{id2}\"", { { "value", std::to_string(at) }, { "id", m.id }, { "id2", items[static_cast<size_t>(there)].id } });
+			return false;
+		}
+	} else {
+		for (size_t p = 0; p < held.size() && at == 0; ++p) {
+			at = held[p] < 0 || held[p] == thing ? static_cast<int>(p) + 1 : 0;
+		}
+		if (at == 0) {
+			why = refuse("rack_full", "\"{id}\" holds something at every place", { { "id", m.id } });
+			return false;
+		}
+	}
+	if (x.place == Place::Trash) {
+		on_bench(x, why);
+		return false;
+	}
+	if ((x.place != Place::Cabinet && x.place != Place::Bench && x.place != Place::Outbox && x.place != Place::In && x.place != Place::Held) || joined(x) || x.drains_to >= 0) {
+		why = refuse("cannot_moved_joined_something_handed", "\"{id}\" cannot be moved as it is: it is joined to something, or handed in", { { "id", x.id } });
+		return false;
+	}
+	if (x.pours_into >= 0) {
+		why = refuse("pouring_set_upright_first", "\"{id}\" is pouring: set it upright first", { { "id", x.id } });
+		return false;
+	}
+	if (const int fixed = fixed_under(thing); fixed >= 0) {
+		why = refuse("cannot_moved_depends_where_stands", "\"{id}\" cannot be moved as it is: \"{id2}\" depends on where it stands", { { "id", x.id }, { "id2", items[static_cast<size_t>(fixed)].id } });
+		return false;
+	}
+	if (x.stands_in >= 0 && x.place == Place::In && chamber_of(items[static_cast<size_t>(x.stands_in)]) != nullptr && !lifts(items[static_cast<size_t>(x.stands_in)], why)) {
+		return false;
+	}
+	if (!take_off_drains(thing, why)) {
+		return false;
+	}
+	forget_trash(x.id);
+	leave_bath(thing);
+	const Item was = x;
+	x.place = Place::Held;
+	x.col = x.row = -1;
+	x.held_by = holder;
+	x.held_at = at;
+	leave_balances(thing, was);
+	return true;
+}
+
+// `unload` from a centrifuge: beside it on the bench
+auto Lab::Impl::unload_centrifuge(const json &c, int holder, std::string &why) -> bool {
+	const std::vector<int> held = places_of(*this, items[static_cast<size_t>(holder)]);
+	const Item m = items[static_cast<size_t>(holder)];
+	if (!m.lid_open) {
+		why = refuse("centrifuge_lid_shut", "\"{id}\"'s lid is shut: open it first", { { "id", m.id } });
+		return false;
+	}
+	int thing = -1;
+	if (c.contains("place")) {
+		if (!c.at("place").is_number_integer() || c.at("place").get<int>() < 1 || c.at("place").get<int>() > static_cast<int>(held.size())) {
+			why = refuse("rack_places_are", "\"{id}\"'s places are 1 to {value}", { { "id", m.id }, { "value", std::to_string(held.size()) } });
+			return false;
+		}
+		thing = held[static_cast<size_t>(c.at("place").get<int>() - 1)];
+	} else if (c.contains("item") && c.at("item").is_string()) {
+		const int named = find(c.at("item").get<std::string>());
+		thing = named >= 0 && std::find(held.begin(), held.end(), named) != held.end() ? named : -1;
+	} else {
+		why = refuse("unload_place_or_item", "an unload names a \"place\" or an \"item\"");
+		return false;
+	}
+	if (thing < 0) {
+		why = refuse("rack_holds_nothing_there", "\"{id}\" holds nothing there", { { "id", m.id } });
+		return false;
+	}
+	Item &x = items[static_cast<size_t>(thing)];
+	if (!set_beside(thing, m)) {
+		why = refuse("no_room_beside", "there is no room on the bench beside \"{id}\"", { { "id", m.id } });
+		return false;
+	}
+	x.held_by = -1;
+	x.held_at = 0;
+	return true;
+}
+
+// `lid` (GAME_SPEC §13 centrifuge, The lid): opened only while the rotor is still
+auto Lab::Impl::cmd_lid(const json &c, std::string &why) -> bool {
+	int holder = -1;
+	if (!instrument(c, nullptr, holder, why)) {
+		return false;
+	}
+	if (!c.contains("open") || !c.at("open").is_boolean()) {
+		why = refuse("lid_open_or_shut", "a lid is {{\"open\": true}} or {{\"open\": false}}");
+		return false;
+	}
+	Item &m = items[static_cast<size_t>(holder)];
+	const bool open = c.at("open").get<bool>();
+	if (open && turning(m)) {
+		why = refuse("centrifuge_lid_locked", "\"{id}\"'s lid is locked while its rotor turns", { { "id", m.id } });
+		return false;
+	}
+	m.lid_open = open;
+	return true;
+}
+
+// `spin` (GAME_SPEC §13 centrifuge, The run)
+auto Lab::Impl::cmd_spin(const json &c, std::string &why) -> bool {
+	int holder = -1;
+	if (!instrument(c, nullptr, holder, why)) {
+		return false;
+	}
+	Item &m = items[static_cast<size_t>(holder)];
+	const cf::Rotor &r = cf::rotor();
+	const double rpm = number(c, "rpm", -1.0);
+	if (!(rpm >= r.least_rpm && rpm <= r.most_rpm) || std::fmod(rpm, r.step_rpm) != 0.0) {
+		why = refuse("centrifuge_rpm_within", "a centrifuge is set to \"rpm\" from {value} to {value2}, in steps of {value3}",
+				{ { "value", text_of("%.0f", r.least_rpm) }, { "value2", text_of("%.0f", r.most_rpm) }, { "value3", text_of("%.0f", r.step_rpm) } });
+		return false;
+	}
+	double timer = 0.0;
+	if (c.contains("seconds") && !c.at("seconds").is_null()) {
+		timer = number(c, "seconds", -1.0);
+		if (!(timer >= r.timer_least_s && timer <= r.timer_most_s)) {
+			why = refuse("centrifuge_timer_within", "a centrifuge's timer is set to \"seconds\" from {value} to {value2} (none: continuous)",
+					{ { "value", text_of("%.0f", r.timer_least_s) }, { "value2", text_of("%.0f", r.timer_most_s) } });
+			return false;
+		}
+	}
+	if (m.place != Place::Bench) {
+		on_bench(m, why);
+		return false;
+	}
+	if (m.lid_open) {
+		why = refuse("centrifuge_lid_open", "\"{id}\"'s lid is open: its rotor starts only with it shut", { { "id", m.id } });
+		return false;
+	}
+	if (turning(m)) {
+		why = refuse("centrifuge_turning", "\"{id}\" is turning: stop it, and start it again once it is still", { { "id", m.id } });
+		return false;
+	}
+	if (!boundary(why)) {
+		return false;
+	}
+	start_spin(m, rpm, timer);
+	return true;
+}
+
+// a run started (its lid shut, its rotor still): its speed and timer
+auto Lab::Impl::start_spin(Item &m, double rpm, double timer) -> void {
+	const cf::Rotor &r = cf::rotor();
+	m.run = cf::Run{ rpm, timer, -1.0, false };
+	m.spun_from = world().ticks();
+	// (Unbalanced) over its shaking's grams it shakes, warned of; over its trip's its drive cuts out as it passes its least
+	// speed on the way up, and it coasts down unbraked (the maker's "error -3-"): warned, never refused
+	const double off = imbalance_g(m);
+	if (off > r.trips_g) {
+		m.run.stop_s = std::min(r.least_rpm, rpm) / r.run_up_rpm_s();
+		m.run.coast = true;
+		note(Notice::Warning, m.id, m.id + text_of(" is out of balance by %.1f g: its drive cut out (error -3-), and its rotor coasts to rest", off));
+	} else if (off > r.shakes_g) {
+		note(Notice::Warning, m.id, m.id + text_of(" is out of balance by %.1f g: it shakes as it turns", off));
+	}
+}
+
+// `stop` (GAME_SPEC §13 centrifuge, The run): it runs down, braked
+auto Lab::Impl::cmd_stop(const json &c, std::string &why) -> bool {
+	int holder = -1;
+	if (!instrument(c, nullptr, holder, why)) {
+		return false;
+	}
+	Item &m = items[static_cast<size_t>(holder)];
+	const double now = spun_s(m, world().ticks());
+	if (!m.run.running() || now >= cf::stops_at(m.run)) {
+		why = refuse("centrifuge_not_running", "\"{id}\" is not running", { { "id", m.id } });
+		return false;
+	}
+	m.run.stop_s = now;
+	return true;
+}
+
+// (Stage 468) the ticks until a centrifuge's next event: its run-up's end, its timer's, its rest (§3, The step's length)
+auto Lab::Impl::centrifuge_until() const -> int64_t {
+	int64_t most = std::numeric_limits<int64_t>::max();
+	for (const Item &m : items) {
+		if (m.kind != Kind::Centrifuge || !m.run.running() || m.retired) {
+			continue;
+		}
+		const double now = spun_s(m, world().ticks());
+		const double next = cf::next_event(m.run, now);
+		if (next < cf::NEVER) {
+			const double ticks = std::ceil((next - now) * TICKS);
+			most = std::min(most, std::max<int64_t>(1, static_cast<int64_t>(std::min(ticks, 9.0e18))));
+		}
+	}
+	return most;
+}
+
+// (Stage 468, GAME_SPEC §13 centrifuge, Its field and Windage) before each step: each held tube's field at the step's
+// mean omega^2, and its windage from the mains; every other vessel at g. A rotor come to rest is still again
+auto Lab::Impl::set_fields() -> void {
+	const int64_t t0 = world().ticks(), t1 = t0 + sim->step_ticks();
+	const cf::Rotor &r = cf::rotor();
+	for (Item &m : items) {
+		if (m.kind == Kind::Centrifuge && m.run.running() && spun_s(m, t0) >= cf::rests_at(m.run)) {
+			m.run = cf::Run{};
+		}
+	}
+	for (size_t i = 0; i < items.size(); ++i) {
+		Item &x = items[i];
+		if (x.kind != Kind::Vessel || x.retired || x.cell.index < 0) {
+			continue;
+		}
+		const Item *m = x.place == Place::Held && x.held_by >= 0 && x.held_by < static_cast<int>(items.size()) ? &items[static_cast<size_t>(x.held_by)] : nullptr;
+		m = m != nullptr && m->kind == Kind::Centrifuge ? m : nullptr;
+		const double omega2 = m != nullptr ? cf::mean_omega2(m->run, spun_s(*m, t0), spun_s(*m, t1)) : 0.0;
+		cf::Field f;
+		if (omega2 > 0.0) {
+			const glass::Vessel *g = glass::find(x.glassware, x.nominal_ml);
+			const double length_m = g != nullptr ? g->height * 1e-2 : 0.1;
+			const double liquid_m = g != nullptr ? g->level(liquid_m3(x) * 1e6) * 1e-2 : 0.0;
+			f = cf::field(omega2, liquid_m, 0.5 * length_m);
+		} else {
+			f = cf::Field{ chem::STANDARD_GRAVITY, 0.0 };
+		}
+		world().set_field(x.cell, f.surface, f.gradient);
+		// windage: its work into its lowest layer from the mains, as (omega / omega_most)^3 of its most
+		const double most2 = cf::omega2_of(r.most_rpm);
+		const double watts = omega2 > 0.0 && knob_on(x, knobs::Knob::RotorWindage) ? r.windage_w * omega2 / most2 * std::sqrt(omega2 / most2) : 0.0;
+		CellId lowest = x.cell;
+		for (const CellId c : layers_of(x)) {
+			lowest = layered_cell(c) ? c : lowest;
+		}
+		if (x.windage.index >= 0 && (watts == 0.0 || world().edges()[static_cast<size_t>(x.windage.index)].b.index != lowest.index)) {
+			world().disconnect(x.windage);
+			x.windage = EdgeId{};
+		}
+		if (watts > 0.0 && mains.index >= 0) {
+			if (x.windage.index < 0) {
+				EdgeId edge;
+				if (world().connect(mains, lowest, PHASES_NONE, &edge) != Refusal::None) {
+					continue;
+				}
+				x.windage = edge;
+			}
+			world().set_power(x.windage, watts);
+		}
+	}
+}
+
+} // namespace lab

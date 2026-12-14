@@ -25,6 +25,8 @@ From the curriculum survey (R1). Ten organic courses were seen; biochemistry and
   refused (`native/datagen/datagen.cpp:342-345`). Reactions name species by that key (`datagen.cpp:668-679`).
 - **What it rules out:** ethanol beside dimethyl ether; 1- beside 2-propanol; glucose beside fructose; any two
   enantiomers. Isomers cannot exist.
+- **Done, Stage 470** (`docs/TDD_470_SPECIES_BY_ID.md`): the three steps below, with a `form` for what a constitution
+  does not tell (stereoisomers, a solid's forms); functional groups come with the estimator that reads them.
 - **The fix is small, and comes first:**
   1. Species are named by **id** in reactions. The formula stays only as the ledger's atom vector.
   2. Uniqueness becomes structure plus phase.
@@ -122,6 +124,8 @@ must therefore be pinned to one primary paper and gated at its pH, temperature a
 
 1. ~~Commercial or closed-source?~~ **Answered 2026-12-02:** open source for now; the suggestion is in §5.
 2. ~~Instrument-only spectra?~~ **Answered 2026-12-02: yes.**
-3. **Estimated thermodynamics.** Allowed under an `estimated` class? Or must every offered species have measured
-   data, so a species without it is simply not offered?
+3. ~~**Estimated thermodynamics.** Allowed under an `estimated` class? Or must every offered species have measured
+   data, so a species without it is simply not offered?~~ **Answered 2026-12-14:** allowed, as the fallback under
+   every measured value, scored against what is measured and marked on the screen (`GENERAL_LAWS.md`). §3's "measured
+   for every species a student isolates" stays the aim for official packs.
 4. **Slime and other gels.** Chemistry and flow only, with deformation left open, or a mechanics stage?
