@@ -66,7 +66,7 @@ floating-point flags the base's own optics tables differ in their last digit: th
 | 470.3 | `chem/smiles.hpp`: the parser, the atoms' counts, one constitution or two | Done |
 | 470.4 | Uniqueness by structure or form; ten species' structures | Done |
 | 470.5 | Tests: `test_smiles.cpp`, `test_formula.cpp`, six refusals and `datagen_takes_isomers` | Done |
-| 470.6 | The generated tables byte for byte; the commit gate; the parser under ASan on the runners | — |
+| 470.6 | The generated tables byte for byte; the commit gate; the parser's and the names' tests under ASan and UBSan on the runners (Linux: every shard passed) | Done |
 | 470.7 | The user's sign-off | — |
 
 ## Open
