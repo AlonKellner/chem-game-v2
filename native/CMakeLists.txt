@@ -586,7 +586,13 @@ if(CHEM_BUILD_TESTS)
     set(DATAGEN_REFUSALS
         "unbalanced_element=does not balance in every element"
         "unbalanced_charge=does not balance in every element and in charge"
-        "unknown_species=is not in species.json"
+        "unknown_species=species H2O\\(g\\) is not in the species table"
+        "ambiguous_species=species C2H6O\\(g\\) names 2 species \\(ethanol_vapour, dimethyl_ether\\): name one by its id"
+        "same_structure=species C2H6O\\(g\\) is listed twice \\(ethanol_vapour, spirit\\)"
+        "isomer_untold=isomers are told apart by a smiles each, or by a form"
+        "smiles_not_its_formula=does not hold its formula's atoms and charge"
+        "smiles_malformed=a '\\(' without its '\\)'"
+        "ion_not_a_particle=is no dissolved species that is a particle of its own"
         "bad_formula=unexpected"
         "driver_order_alone=a driver's order is positive"
         "unknown_diffusion=which no species is made of"
@@ -605,6 +611,9 @@ if(CHEM_BUILD_TESTS)
             COMMAND chem_datagen ${CMAKE_SOURCE_DIR}/tests/data/bad_${bad} ${CMAKE_CURRENT_BINARY_DIR}/datagen_refused/${bad})
         set_tests_properties(datagen_refuses_${bad} PROPERTIES PASS_REGULAR_EXPRESSION "${says}")
     endforeach()
+    # (Stage 470) and data that names its species by id builds: isomers, a solid's forms, an isomeric ion in a salt
+    add_test(NAME datagen_takes_isomers
+        COMMAND chem_datagen ${CMAKE_SOURCE_DIR}/tests/data/good_isomers ${CMAKE_CURRENT_BINARY_DIR}/datagen_taken/isomers)
 
     # the C API: a C11 host compiles against chem_api.h and links the shared library
     enable_language(C)

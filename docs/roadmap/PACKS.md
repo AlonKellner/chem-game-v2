@@ -203,7 +203,7 @@ per-pixel source costs the GPU lanes. So the pass does not compile again when th
 
 | Label | Scope | Bit/Δ | Size | Needs |
 |---|---|---|---|---|
-| T-FND-1 | **Species by id** (T-ORG-1): ids in equations, uniqueness by structure and phase, descriptors (`smiles`, groups, roles) | Bit | M | — |
+| T-FND-1 | **Species by id** (T-ORG-1): ids in equations, uniqueness by structure and phase, descriptors (`smiles`, groups, roles). **Stage 470:** ids, `smiles` and `form`, isomeric ions; a group scheme comes with the estimator that reads it (T-GEN-1, T-GEN-2), roles with T-FND-4 | Bit | M | — |
 | T-FND-2 | **Tables loaded in play:** datagen's parsing and its derived scans (a wall's pair for every condensed species with its own gas) as an engine library used at build and in play; owned ids; optics, solutions, liquids and electrodes keyed by id; `cg_lab_open` takes a table set. The embedded tables are that loader's output. Its own proof: every session's digest and `make verify-check` unchanged | Bit | L | T-FND-1 |
 | T-FND-3 | **Provenance:** every value's class, source and pack; `estimated` and `licence` in `sources.json` (T-LIC-1) and `tools/check_sources.py`; `chem_tool tables --provenance`; the trust page and about cards read it | Bit | M | T-FND-2 |
 | T-FND-4 | **Roles, not names, in the core:** the solvent, the proton and hydroxide, the electron's reference, a wall's material; "the first liquid is water" lifted. A liquid stays a phase | Bit | M | T-FND-1 |

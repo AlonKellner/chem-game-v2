@@ -1,5 +1,23 @@
 # GAME_SPEC version history
 
+## 0.472.1 (2026-12-14, Stage 470; a species is its id)
+
+- `docs/TDD_470_SPECIES_BY_ID.md` (T-FND-1, which is T-ORG-1; GAME_SPEC §4.1; R-PACK-2, R-Y2-ORG). The lab is as it
+  was: the tables the build generates from `data/` are the same bytes, so every digest, record and session stays.
+  - **Every data file names a species one way** (`chemdata::Names`, `chem/formula.hpp`): by its id, or by its formula
+    and phase while one species alone has them. A formula two species share is refused with their ids. The 144
+    equations stay as they are written; an isomer is named by its id.
+  - **Two species may share a formula and a phase** where a `smiles` each, of different constitutions, or a `form`
+    tells them apart: ethanol beside dimethyl ether, calcite beside aragonite. With neither, the second is refused.
+  - **A structure is a subset of SMILES** (`chem/smiles.hpp`), read at build only and held to the formula's atoms and
+    charge. One constitution is one structure however it is written (aromatic or with its double bonds, either
+    resonance form). Ten species have theirs: ethanol, acetone, cyclohexane and dodecane with their vapours, acetic
+    acid and the acetate ion.
+  - **A dissolved species that names no ions is a particle of its own by its id,** an ion with its charge too, and
+    `ions` and a `basis` may name it by that id: two isomeric ions are two particles.
+  - ctests: `datagen_refuses_ambiguous_species`, `_same_structure`, `_isomer_untold`, `_smiles_not_its_formula`,
+    `_smiles_malformed`, `_ion_not_a_particle`; `datagen_takes_isomers`.
+
 ## 0.472.0 (2026-12-14, Stage 472; main's long entries every six hours with the sanitizers)
 
 - `docs/TDD_472_LONG_ENTRIES_SIX_HOURLY.md` (T-DEV; the user's choice). The lab is as it was: every digest, record and

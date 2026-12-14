@@ -1,0 +1,7 @@
+{"format": "chem-species/1", "species": [
+	{"id": "oxygen", "formula": "O2", "phase": "g"},
+	{"id": "carbon_dioxide", "formula": "CO2", "phase": "g"},
+	{"id": "steam", "formula": "H2O", "phase": "g"},
+	{"id": "sodium_ion", "formula": "Na+1", "phase": "aq", "ions": {"Na+1": 1}},
+	{"id": "sodium_isobutanoate_aq", "retired": true, "formula": "C4H7O2Na", "phase": "aq", "ions": {"Na+1": 1, "isobutanoate_ion": 1}}
+]}

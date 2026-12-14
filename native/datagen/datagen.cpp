@@ -11,6 +11,7 @@
 //   <out dir>/include/chem/builtin_ids.hpp   the species' and reactions' indices by name
 #include "chem/species.hpp"
 #include "chem/formula.hpp"
+#include "chem/smiles.hpp"
 
 #include <nlohmann/json.hpp>
 
@@ -147,6 +148,11 @@ struct SpeciesRow {
 	bool retired = false; // (Stage 63) a formula unit whose ions are species now: an amount of it is taken as its ions
 	std::vector<std::pair<std::string, int>> basis_names; // (Stage 64) masters by formula, as species.json names them
 	std::vector<std::pair<int, int>> basis; // (Stage 64) (species, count)
+	bool names_ions = false; // it has an "ions" (the rest are particles of their own)
+	std::vector<std::pair<std::string, int>> ion_ids; // (Stage 470) ions named by a dissolved species' id
+	bool has_structure = false; // (Stage 470) its "smiles", read
+	chemdata::Molecule structure;
+	std::string form; // (Stage 470) what tells it from another of its formula, phase and constitution
 };
 
 // An ion as species.json names it: its formula, then its charge, "SO4-2".
@@ -197,7 +203,7 @@ int run(const std::filesystem::path &data, const std::filesystem::path &out) {
 	const json species_json = load(data / "species.json", "chem-species/1");
 	std::vector<SpeciesRow> species;
 	std::vector<IonRow> ions;
-	std::map<std::string, int> by_key; // "H2O(g)" -> index
+	chemdata::Names names; // (Stage 470) each species by its id, and by "H2O(g)" where one alone has it
 	for (const json &s : species_json.at("species")) {
 		SpeciesRow row;
 		row.id = s.at("id").get<std::string>();
@@ -262,10 +268,12 @@ int run(const std::filesystem::path &data, const std::filesystem::path &out) {
 			if (row.phase->phase != chem::Phase::Aqueous) {
 				fail(species_file, "species " + row.id + ": only a dissolved species has ions");
 			}
-			chem::Atoms sum{};
-			int charge = 0;
 			for (const auto &[name, count_json] : s.at("ions").items()) {
 				const int count = count_json.get<int>();
+				if (is_identifier(name) && count > 0) { // (Stage 470) a dissolved species' own particle, by its id
+					row.ion_ids.emplace_back(name, count);
+					continue;
+				}
 				const size_t sign = name.find_last_of("+-");
 				if (sign == std::string::npos || sign == 0 || sign + 1 >= name.size() || count <= 0) {
 					fail(species_file, "species " + row.id + ": ion \"" + name + "\" is not a formula, a sign and a charge, with a positive count");
@@ -295,15 +303,36 @@ int run(const std::filesystem::path &data, const std::filesystem::path &out) {
 					index = static_cast<int>(ions.size());
 					ions.push_back(ion);
 				}
-				for (size_t e = 0; e < sum.size(); ++e) {
-					sum[e] += count * ions[static_cast<size_t>(index)].atoms[e];
-				}
-				charge += count * ions[static_cast<size_t>(index)].charge;
 				row.ions.emplace_back(index, count);
 			}
-			if (sum != row.atoms || charge != row.charge || row.ions.size() > static_cast<size_t>(chem::MAX_IONS)) {
-				fail(species_file, "species " + row.id + ": its ions do not sum to its formula and charge (at most " + std::to_string(chem::MAX_IONS) + " ions)");
+			row.names_ions = !row.ions.empty() || !row.ion_ids.empty();
+		}
+		// (Stage 470) its structure (chem/smiles.hpp): the same atoms and charge as its formula
+		if (s.contains("smiles")) {
+			const std::string smiles = s.at("smiles").get<std::string>();
+			if (!chemdata::parse_smiles(smiles, row.structure, why)) {
+				fail(species_file, "species " + row.id + ": smiles \"" + smiles + "\": " + why);
 			}
+			int structure_charge = 0;
+			chem::Atoms structure_atoms{};
+			for (const auto &[symbol, n] : chemdata::atom_counts(row.structure, &structure_charge)) {
+				size_t e = 0;
+				while (e < symbols.size() && symbols[e] != symbol) {
+					++e;
+				}
+				if (e == symbols.size()) {
+					fail(species_file, "species " + row.id + ": smiles \"" + smiles + "\": element " + symbol + " is not in elements.json");
+				}
+				structure_atoms[e] = n;
+			}
+			if (structure_atoms != row.atoms || structure_charge != row.charge) {
+				fail(species_file, "species " + row.id + ": smiles \"" + smiles + "\" does not hold its formula's atoms and charge");
+			}
+			row.has_structure = true;
+		}
+		row.form = s.value("form", std::string());
+		if (s.contains("form") && !is_identifier(row.form)) {
+			fail(species_file, "species " + row.id + ": form \"" + row.form + "\" is not a lower-case identifier");
 		}
 		if (s.contains("basis")) {
 			// (Stage 64) its masters by their formulas ("CO3-2": 1, "H+1": 1), resolved once every species is read
@@ -361,33 +390,93 @@ int run(const std::filesystem::path &data, const std::filesystem::path &out) {
 			}
 			row.molar_volume = static_cast<double>(mass_ug) * 1e-6 / row.density * 1e-6;
 		}
-		const std::string key = row.formula + "(" + phase + ")";
-		if (!row.wall && !by_key.emplace(key, static_cast<int>(species.size())).second) {
-			fail(species_file, "species " + key + " is listed twice");
+		for (const SpeciesRow &other : species) {
+			if (other.id == row.id) {
+				fail(species_file, "species " + row.id + " is listed twice");
+			}
+		}
+		if (!row.wall) { // a wall's material never reacts: nothing names it
+			names.add(static_cast<int>(species.size()), row.id, row.formula + "(" + phase + ")");
 		}
 		species.push_back(row);
 	}
 
-	// (Stage 64) a dissolved species that names no ions is a neutral particle of its own, named by its id (as the core
-	// would name it), so solutions.json may give it a diffusion coefficient
+	// (Stage 470) two species may share a formula and a phase where something tells them apart: their structures
+	// (each a smiles, of different constitutions) or their forms (an isomer's or a solid form's name)
+	for (const std::vector<int> &set : names.shared()) {
+		for (size_t i = 0; i < set.size(); ++i) {
+			for (size_t j = i + 1; j < set.size(); ++j) {
+				const SpeciesRow &a = species[static_cast<size_t>(set[i])], &b = species[static_cast<size_t>(set[j])];
+				const bool structures = a.has_structure && b.has_structure && !chemdata::same_constitution(a.structure, b.structure);
+				if (!structures && a.form == b.form) {
+					fail(species_file, "species " + a.formula + "(" + a.phase->text + ") is listed twice (" + a.id + ", " + b.id +
+							"): isomers are told apart by a smiles each, or by a form");
+				}
+			}
+		}
+	}
+
+	// (Stage 64) a dissolved species that names no ions is a particle of its own, named by its id (as the core
+	// would name it), so solutions.json may give it a diffusion coefficient; (Stage 470) an ion too, with its charge
 	for (SpeciesRow &row : species) {
-		if (row.phase->phase == chem::Phase::Aqueous && row.ions.empty() && !row.wall) {
+		if (row.phase->phase == chem::Phase::Aqueous && !row.names_ions && !row.wall) {
 			IonRow ion;
 			ion.name = row.id;
+			ion.charge = row.charge;
 			ion.atoms = row.atoms;
 			row.ions.emplace_back(static_cast<int>(ions.size()), 1);
 			ions.push_back(ion);
 		}
 	}
 
-	// (Stage 64) each basis by its masters' indices: dissolved species named by formula
+	// (Stage 470) the ions a species names by id: each a dissolved species that is a particle of its own; then every
+	// species' ions sum to its formula and charge
+	for (SpeciesRow &row : species) {
+		for (const auto &[name, count] : row.ion_ids) {
+			int index = -1;
+			for (size_t i = 0; i < ions.size(); ++i) {
+				index = ions[i].name == name ? static_cast<int>(i) : index;
+			}
+			if (index < 0) {
+				fail(species_file, "species " + row.id + ": ion \"" + name + "\" is no dissolved species that is a particle of its own (one that names no ions)");
+			}
+			row.ions.emplace_back(index, count);
+		}
+		if (!row.names_ions) {
+			continue;
+		}
+		chem::Atoms sum{};
+		int charge = 0;
+		for (const auto &[index, count] : row.ions) {
+			for (size_t e = 0; e < sum.size(); ++e) {
+				sum[e] += count * ions[static_cast<size_t>(index)].atoms[e];
+			}
+			charge += count * ions[static_cast<size_t>(index)].charge;
+		}
+		if (sum != row.atoms || charge != row.charge || row.ions.size() > static_cast<size_t>(chem::MAX_IONS)) {
+			fail(species_file, "species " + row.id + ": its ions do not sum to its formula and charge (at most " + std::to_string(chem::MAX_IONS) + " ions)");
+		}
+	}
+
+	// (Stage 470) a species as a data file names it: by its id, or by its formula and phase where one alone has them
+	const auto species_named = [&](const std::string &name, const std::string &file, const std::string &who) {
+		std::string reason;
+		const int index = names.find(name, reason);
+		if (index < 0) {
+			fail(file, who + ": species " + name + " " + reason);
+		}
+		return index;
+	};
+
+	// (Stage 64) each basis by its masters' indices: dissolved species named by formula, or (Stage 470) by id
 	for (SpeciesRow &row : species) {
 		for (const auto &[name, count] : row.basis_names) {
-			const auto found = by_key.find(name + "(aq)");
-			if (found == by_key.end()) {
-				fail(species_file, "species " + row.id + ": its basis names " + name + ", which is no dissolved species");
+			std::string reason;
+			const int found = names.find(is_identifier(name) ? name : name + "(aq)", reason);
+			if (found < 0 || species[static_cast<size_t>(found)].phase->phase != chem::Phase::Aqueous) {
+				fail(species_file, "species " + row.id + ": its basis names " + name + ", which is no dissolved species" + (reason.empty() ? "" : " (it " + reason + ")"));
 			}
-			row.basis.emplace_back(found->second, count);
+			row.basis.emplace_back(found, count);
 		}
 	}
 
@@ -781,11 +870,7 @@ int run(const std::filesystem::path &data, const std::filesystem::path &out) {
 			fail(reactions_file, "reaction " + row.id + ": \"" + equation + "\": " + why);
 		}
 		for (const chemdata::EquationTerm &t : terms) {
-			const auto found = by_key.find(t.species);
-			if (found == by_key.end()) {
-				fail(reactions_file, "reaction " + row.id + ": species " + t.species + " is not in species.json");
-			}
-			row.terms.push_back(chem::Term{ chem::SpeciesId{ found->second }, t.nu });
+			row.terms.push_back(chem::Term{ chem::SpeciesId{ species_named(t.species, reactions_file, "reaction " + row.id) }, t.nu });
 		}
 		if (r.contains("kinetics")) {
 			const json &k = r.at("kinetics");
@@ -793,29 +878,17 @@ int run(const std::filesystem::path &data, const std::filesystem::path &out) {
 			if (law == "equilibrium") {
 				row.kinetics.law = chem::Kinetics::Law::Equilibrium;
 			} else if (law == "first_order") {
-				const auto found = by_key.find(k.at("in").get<std::string>());
-				if (found == by_key.end()) {
-					fail(reactions_file, "reaction " + row.id + ": kinetics names a species that is not in species.json");
-				}
 				row.kinetics.law = chem::Kinetics::Law::FirstOrder;
-				row.kinetics.in = chem::SpeciesId{ found->second };
+				row.kinetics.in = chem::SpeciesId{ species_named(k.at("in").get<std::string>(), reactions_file, "reaction " + row.id + ": kinetics") };
 				row.kinetics.prefactor = k.at("prefactor").get<double>();
 				row.kinetics.activation = k.at("activation_kj").get<double>() * 1000.0;
 			} else if (law == "surface") {
-				const auto found = by_key.find(k.at("in").get<std::string>());
-				if (found == by_key.end()) {
-					fail(reactions_file, "reaction " + row.id + ": kinetics names a species that is not in species.json");
-				}
 				row.kinetics.law = chem::Kinetics::Law::Surface;
-				row.kinetics.in = chem::SpeciesId{ found->second };
+				row.kinetics.in = chem::SpeciesId{ species_named(k.at("in").get<std::string>(), reactions_file, "reaction " + row.id + ": kinetics") };
 				row.kinetics.prefactor = k.at("prefactor").get<double>();
 				row.kinetics.activation = k.at("activation_kj").get<double>() * 1000.0;
 				if (k.contains("driver")) {
-					const auto driver = by_key.find(k.at("driver").get<std::string>());
-					if (driver == by_key.end()) {
-						fail(reactions_file, "reaction " + row.id + ": kinetics names a driver that is not in species.json");
-					}
-					row.kinetics.driver = chem::SpeciesId{ driver->second };
+					row.kinetics.driver = chem::SpeciesId{ species_named(k.at("driver").get<std::string>(), reactions_file, "reaction " + row.id + ": its driver") };
 				}
 				row.kinetics.nucleation = k.value("nucleation", 0.0);
 				row.kinetics.nucleation_order = k.value("nucleation_order", 0.0);
@@ -859,19 +932,16 @@ int run(const std::filesystem::path &data, const std::filesystem::path &out) {
 					fail(reactions_file, "reaction " + row.id + ": a solution law's orders are a list of one to " + std::to_string(chem::MAX_ORDERS) + " species");
 				}
 				for (const json &o : orders) {
-					const auto found = by_key.find(o.at("species").get<std::string>());
-					if (found == by_key.end()) {
-						fail(reactions_file, "reaction " + row.id + ": an order names a species that is not in species.json");
-					}
+					const int found = species_named(o.at("species").get<std::string>(), reactions_file, "reaction " + row.id + ": an order");
 					const double order = o.at("order").get<double>();
-					row.kinetics.orders[static_cast<size_t>(row.kinetics.order_count++)] = chem::RateOrder{ chem::SpeciesId{ found->second }, order };
+					row.kinetics.orders[static_cast<size_t>(row.kinetics.order_count++)] = chem::RateOrder{ chem::SpeciesId{ found }, order };
 					// a step is exact in the first reactant with an order
 					bool reactant = false;
 					for (const chem::Term &t : row.terms) {
-						reactant = reactant || (t.species.index == found->second && t.nu < 0);
+						reactant = reactant || (t.species.index == found && t.nu < 0);
 					}
 					if (reactant && order > 0.0 && row.kinetics.in.index < 0) {
-						row.kinetics.in = chem::SpeciesId{ found->second };
+						row.kinetics.in = chem::SpeciesId{ found };
 					}
 				}
 			} else {
@@ -904,11 +974,7 @@ int run(const std::filesystem::path &data, const std::filesystem::path &out) {
 				fail(reactions_file, "reaction " + row.id + ": written \"" + written + "\": " + why);
 			}
 			for (const chemdata::EquationTerm &t : wterms) {
-				const auto found = by_key.find(t.species);
-				if (found == by_key.end()) {
-					fail(reactions_file, "reaction " + row.id + ": written: species " + t.species + " is not in species.json");
-				}
-				row.written.push_back(chem::Term{ chem::SpeciesId{ found->second }, t.nu });
+				row.written.push_back(chem::Term{ chem::SpeciesId{ species_named(t.species, reactions_file, "reaction " + row.id + ": written") }, t.nu });
 			}
 			if (!chem::Reaction::make(*table, row.id + "_written", row.written, &why)) {
 				fail(reactions_file, "reaction " + row.id + ": written \"" + written + "\": " + why);
@@ -992,11 +1058,7 @@ int run(const std::filesystem::path &data, const std::filesystem::path &out) {
 					row.electrons += -t.nu;
 					continue;
 				}
-				const auto found = by_key.find(t.species);
-				if (found == by_key.end()) {
-					fail(electrodes_file, "half-reaction " + row.id + ": species " + t.species + " is not in species.json");
-				}
-				row.terms.push_back(chem::Term{ chem::SpeciesId{ found->second }, t.nu });
+				row.terms.push_back(chem::Term{ chem::SpeciesId{ species_named(t.species, electrodes_file, "half-reaction " + row.id) }, t.nu });
 			}
 			if (!chem::HalfReaction::make(*table, row.id, row.terms, row.electrons, &why)) {
 				fail(electrodes_file, "\"" + equation + "\": " + why);
@@ -1010,11 +1072,11 @@ int run(const std::filesystem::path &data, const std::filesystem::path &out) {
 			if (!is_identifier(row.id)) {
 				fail(electrodes_file, "material id \"" + row.id + "\" is not a lower-case identifier");
 			}
-			const auto metal = by_key.find(m.at("metal").get<std::string>());
-			if (metal == by_key.end() || species[static_cast<size_t>(metal->second)].phase->phase != chem::Phase::Solid) {
+			const int metal = species_named(m.at("metal").get<std::string>(), electrodes_file, "material " + row.id + ": its metal");
+			if (species[static_cast<size_t>(metal)].phase->phase != chem::Phase::Solid) {
 				fail(electrodes_file, "material " + row.id + ": its metal is not a solid in species.json");
 			}
-			row.metal = metal->second;
+			row.metal = metal;
 			for (const json &c : m.at("couples")) {
 				CoupleRow k;
 				const std::string half = c.at("half").get<std::string>();
@@ -1043,11 +1105,11 @@ int run(const std::filesystem::path &data, const std::filesystem::path &out) {
 					}
 					if (p.contains("with")) {
 						const json &w = p.at("with");
-						const auto found = by_key.find(w.at("species").get<std::string>());
-						if (found == by_key.end() || species[static_cast<size_t>(found->second)].phase->phase != chem::Phase::Aqueous) {
+						const int found = species_named(w.at("species").get<std::string>(), electrodes_file, "material " + row.id + ": a path's with");
+						if (species[static_cast<size_t>(found)].phase->phase != chem::Phase::Aqueous) {
 							fail(electrodes_file, "material " + row.id + ": a path goes with a dissolved species in species.json");
 						}
-						path.with = found->second;
+						path.with = found;
 						path.with_molal = w.at("molal").get<double>();
 						path.with_order = w.at("order").get<double>();
 						if (!(path.with_molal > 0.0) || !(path.with_order >= 0.0 && path.with_order <= 2.0)) {
