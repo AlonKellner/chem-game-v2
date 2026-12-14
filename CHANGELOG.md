@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-14, Stage 460; a gradient bends light, a solution's index)
+## 0.461.1 (2026-12-14, Stage 460; a gradient bends light, a solution's index)
 
 - `docs/TDD_460_GRADED_RAYS.md` (GAME_SPEC §12.3 "A gradient bends light", "A solution's index"; T-SEP-9's rays,
   R-SEP-5). A graded column bends the light through it, toward its denser liquid.
