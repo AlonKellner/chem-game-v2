@@ -2540,7 +2540,7 @@ struct LayeredPour {
 		namespace L = lab::optics_layout;
 		return static_cast<int>(scene.table[static_cast<size_t>(L::HEADER_VECS + body * L::BODY_VECS + L::SET) * 4]);
 	}
-	// a set's band table: the count, then each band's set, from and to
+	// a set's band table: the count, then each band's set, from and to, its middle and its two shares (Stage 455)
 	static const float *bands(const lab::OpticsScene &scene, int set) {
 		namespace L = lab::optics_layout;
 		return &scene.rows[static_cast<size_t>((set * L::ROWS_PER_SET + L::BANDS_ROW) * L::ROW)];
@@ -2687,7 +2687,7 @@ TEST_CASE("ui: a layered vessel poured by hand: its stream is the layer at its l
 		const float *b = LayeredPour::bands(scene, LayeredPour::set_of(scene, beaker));
 		REQUIRE(b[0] >= 2.0f);
 		blue = LayeredPour::row(scene, static_cast<int>(b[1]));
-		green = LayeredPour::row(scene, static_cast<int>(b[1 + 3 * (static_cast<int>(b[0]) - 1)]));
+		green = LayeredPour::row(scene, static_cast<int>(b[1 + lab::optics_layout::BAND_STRIDE * (static_cast<int>(b[0]) - 1)]));
 		REQUIRE(LayeredPour::unlike(green, blue) > 0.2);
 	}
 	// what the stream is seen as, frame by frame: 1 the green, 2 changing (the blue at the lip, the green under it), 3
@@ -2712,7 +2712,7 @@ TEST_CASE("ui: a layered vessel poured by hand: its stream is the layer at its l
 				now = LayeredPour::unlike(r, green) < 0.03 ? 1 : LayeredPour::unlike(r, blue) < 0.03 ? 3 : 0;
 			} else {
 				// at the lip the bluer, the furthest down the greener
-				const std::vector<float> lip = LayeredPour::row(scene, static_cast<int>(b[1])), down = LayeredPour::row(scene, static_cast<int>(b[1 + 3 * (static_cast<int>(b[0]) - 1)]));
+				const std::vector<float> lip = LayeredPour::row(scene, static_cast<int>(b[1])), down = LayeredPour::row(scene, static_cast<int>(b[1 + lab::optics_layout::BAND_STRIDE * (static_cast<int>(b[0]) - 1)]));
 				CHECK(LayeredPour::unlike(lip, blue) < LayeredPour::unlike(down, blue));
 				CHECK(LayeredPour::unlike(down, green) < LayeredPour::unlike(lip, green));
 				now = 2;

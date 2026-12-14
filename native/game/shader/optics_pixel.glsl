@@ -50,6 +50,8 @@ const int LWIR_ROW = 301; // a row's long-wave segment (Stage 46): at 20 nm from
 const int ROWS_PER_SET = 11;
 const int BUBBLE_ROW = 6; // what a vessel's bubbles turn back, their albedo (Stage 45)
 const int BANDS_ROW = 7; // a layered vessel's bands (Stage 47)
+const int BAND_STRIDE = 6; // (Stage 455) a band's entry: its set, bottom, top, middle, the shares it runs on into its neighbours by
+const int MAX_BANDS = 55; // (Stage 316: under HELD_AT)
 const int LIQUID_K_ROW = 8; // its liquid's k: a metal's (Stage 78)
 const int GAS_ROW = 9; // (Stage 382) what the gas over its contents takes from the light, 1/cm: iodine's violet
 const int TEMPS_ROW = 10; // a vessel's temperatures by height, its wall's and its contents' (Stage 53)
@@ -1446,10 +1448,24 @@ float erfc_of(float x) {
 bool shape_pieced(int s); // (Stage 96: below, with a path's shape)
 float tube_along(int s, vec2 at);
 
-int band_in(int body, int rows, int table, vec2 p) {
+// (Stage 455, GAME_SPEC §12.1 "A column drawn graded") and its colour run on into a neighbour's: its profile linear about
+// its middle, its slope limited by its neighbours' (lab/optics_scene.cpp), read as its neighbour's share there, the
+// band's `alpha` toward it of (z - middle) / (its middle - the band's); a boundary of liquids that do not mix, a tube's
+// slug against the next and a column's ends a step. `b` the neighbour's set (-1: none), `w` its share.
+struct Band {
+	int a;
+	int b;
+	float w;
+};
+
+Band band_in(int body, int rows, int table, vec2 p) {
+	Band at;
+	at.a = rows;
+	at.b = -1;
+	at.w = 0.0;
 	float n = row_value(table + BANDS_ROW * ROW);
 	if (n < 0.5) {
-		return rows;
+		return at;
 	}
 	vec4 turned = shape_vec(body * SHAPE_BLOCK + 1); // its pivot, the turn's cosine and sine
 	vec4 upright = shape_vec(body * SHAPE_BLOCK + 2); // its rectangle upright
@@ -1462,22 +1478,25 @@ int band_in(int body, int rows, int table, vec2 p) {
 		z = tube_along(made, vec2((p.x - (upright.x + upright.z * 0.5)) * cm, (upright.y + upright.w - p.y) * cm));
 	}
 	int count = int(n);
-	int found = rows;
-	for (int k = 0; k < 111; k++) {
-		if (k >= count) {
+	int e = table + BANDS_ROW * ROW + 1;
+	for (int j = 0; j < MAX_BANDS; j++) {
+		if (j >= count) {
 			break;
 		}
-		int e = table + BANDS_ROW * ROW + 1 + 3 * k;
-		found = int(row_value(e)) * ROWS_PER_SET * ROW;
+		e = table + BANDS_ROW * ROW + 1 + BAND_STRIDE * j;
 		if (z < row_value(e + 2)) {
 			break;
 		}
 	}
-	return found;
-}
-
-int band_rows(int body, int rows, vec2 p) {
-	return band_in(body, rows, side_rows(body, rows, p), p);
+	at.a = int(row_value(e)) * ROWS_PER_SET * ROW;
+	float middle = row_value(e + 3);
+	float alpha = row_value(e + (z < middle ? 4 : 5));
+	if (alpha > 0.0) {
+		int beside = z < middle ? e - BAND_STRIDE : e + BAND_STRIDE; // (a share is none at the column's ends)
+		at.b = int(row_value(beside)) * ROWS_PER_SET * ROW;
+		at.w = alpha * clamp((z - middle) / (row_value(beside + 3) - middle), 0.0, 1.0);
+	}
+	return at;
 }
 
 // (Stage 287, GAME_SPEC §12.2 "A place read once") Where a body's liquid is read at a place of the screen: which band's
@@ -1489,6 +1508,10 @@ struct Wet {
 	int b; // a split vessel's other side's band there (-1: none)
 	float w; // and that side's share of what is read
 	int lines; // the narrow lines added in the visible (the body's)
+	int a_on; // (Stage 455) the band a's colour runs on into there (-1: none), and its share
+	float a_w;
+	int b_on; // and b's
+	float b_w;
 };
 
 Wet liquid_place(int body, int rows, vec2 p) {
@@ -1497,36 +1520,60 @@ Wet liquid_place(int body, int rows, vec2 p) {
 	at.b = -1;
 	at.w = 0.0;
 	at.lines = 0;
+	at.a_on = -1;
+	at.a_w = 0.0;
+	at.b_on = -1;
+	at.b_w = 0.0;
 	// (Stage 112) a split vessel's gradient across: each side's band at the place's height, mixed by the share of the
 	// right's matter the error-function profile puts there (an absorbance is linear in what absorbs): on the left
 	// a * erfc(-x / l), on the right 1 - b * erfc(x / l), a and b the shares of the difference in each side's liquid (a
 	// divider's slab holds the rest, a step); none (l = 0), as each side's own
 	float right = row_value(rows + BANDS_ROW * ROW + ROW - 1);
+	int other = -1;
 	if (right > 0.5) {
-		int other = int(right) * ROWS_PER_SET * ROW;
-		float l = row_value(other); // (its set's liquid row: the profile's scale, then each side's share)
+		int set = int(right) * ROWS_PER_SET * ROW;
+		float l = row_value(set); // (its set's liquid row: the profile's scale, then each side's share)
 		if (l > 0.0) {
 			float x = across_cm(body, rows, p);
-			at.w = x < 0.0 ? row_value(other + 1) * erfc_of(-x / l) : 1.0 - row_value(other + 2) * erfc_of(x / l);
-			at.a = band_in(body, rows, rows, p);
-			at.b = band_in(body, rows, other, p);
-			return at;
+			at.w = x < 0.0 ? row_value(set + 1) * erfc_of(-x / l) : 1.0 - row_value(set + 2) * erfc_of(x / l);
+			other = set;
 		}
 	}
-	at.a = band_rows(body, rows, p);
-	if (at.a == rows) {
+	// (Stage 455) each side's band there and the neighbour it runs on into: the one side's, or a gradient across's two
+	for (int k = 0; k < 2; k++) {
+		if (k == 1 && other < 0) {
+			break;
+		}
+		Band band = band_in(body, rows, other < 0 ? side_rows(body, rows, p) : (k == 0 ? rows : other), p);
+		if (k == 0) {
+			at.a = band.a;
+			at.a_on = band.b;
+			at.a_w = band.w;
+		} else {
+			at.b = band.a;
+			at.b_on = band.b;
+			at.b_w = band.w;
+		}
+	}
+	if (other < 0 && at.a == rows) {
 		// (narrow lines are the visible's; a layer's band: its narrow lines are not drawn, GAME_SPEC §20)
 		at.lines = int(scene_vec(HEADER_VECS + body * BODY_VECS + 4).w);
 	}
 	return at;
 }
 
-// its optical depth a centimetre there at nm
+// its optical depth a centimetre there at nm: each band read there by its share (a side's, and its share of the
+// neighbour it runs on into: Stage 455), as an absorbance is linear in what absorbs; and its narrow lines
 float liquid_read(Wet at, int body, float nm) {
-	if (at.b >= 0) {
-		return mix(row_at(at.a, nm), row_at(at.b, nm), at.w);
+	float side = at.b >= 0 ? 1.0 - at.w : 1.0;
+	float depth = 0.0;
+	for (int i = 0; i < 4; i++) {
+		int set = i == 0 ? at.a : (i == 1 ? at.a_on : (i == 2 ? at.b : at.b_on));
+		float share = i == 0 ? side * (1.0 - at.a_w) : (i == 1 ? side * at.a_w : (i == 2 ? at.w * (1.0 - at.b_w) : at.w * at.b_w));
+		if (set >= 0 && share > 0.0) {
+			depth = depth + share * row_at(set, nm);
+		}
 	}
-	float depth = row_at(at.a, nm);
 	if (nm > 7000.0 || at.lines <= 0) {
 		return depth;
 	}
@@ -1919,7 +1966,7 @@ float profile_at(int base, float z) {
 // What a body emits by at a place p of the screen (Stage 53, GAME_SPEC §12.4): its contents' (x) and its wall's
 // (y) Planck ratios. A vessel's wall is its rings, each at its own temperature, read along its axis (the place
 // turned back to where it stands upright, so many cm over its base); its contents are its layers, each at its
-// own, read by the level in the room (as its bands lie, band_rows). Both run continuously between their parts'
+// own, read by the level in the room (as its bands lie, band_in). Both run continuously between their parts'
 // middles: heat crosses from each to the next, and a temperature has no step there. A body without them emits
 // by its one temperature; in the visible nothing under 500 K emits, so a vessel no part of which is that hot
 // reads nothing more.
@@ -2003,6 +2050,10 @@ Spot spot_none() {
 	s.wet.b = -1;
 	s.wet.w = 0.0;
 	s.wet.lines = 0;
+	s.wet.a_on = -1;
+	s.wet.a_w = 0.0;
+	s.wet.b_on = -1;
+	s.wet.b_w = 0.0;
 	s.warm.kind = 0;
 	s.warm.k_in = 0.0;
 	s.warm.k_wall = 0.0;

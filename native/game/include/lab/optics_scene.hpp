@@ -159,9 +159,14 @@ inline constexpr int LWIR_ROW = 301;
 inline constexpr int ROWS_PER_SET = 11;
 inline constexpr int LIQUID_ROW = 0, SOLID_ROW = 1, WALL_ROW = 2, LIQUID_INDEX_ROW = 3, WALL_INDEX_ROW = 4, GLOW_ROW = 5, BUBBLE_ROW = 6, BANDS_ROW = 7, LIQUID_K_ROW = 8, GAS_ROW = 9, TEMPS_ROW = 10;
 inline constexpr int TEMPS_CONTENTS = 49, TEMPS_HOTTEST = 399, MAX_RINGS = 24;
-inline constexpr int MAX_BANDS = 111; // (1 + 3 a band in a row of 401, under HELD_AT)
-// (Stage 316) a vessel's held-up solids by height, in its own set's BANDS_ROW (vec4 11's w)
+// (Stage 455, GAME_SPEC §12.1 "A column drawn graded") a band's entry: its set, its bottom and its top, its middle, and
+// the shares of the differences to the band's under it and over it its colour runs on into, from its middle to theirs
+// (0: a step; across liquids that do not mix, a slug's, a column's ends)
+inline constexpr int BAND_STRIDE = 6;
+inline constexpr int MAX_BANDS = 55; // (1 + 6 a band in a row of 401, under HELD_AT: a column holds 32 layers)
+// (Stage 316) a vessel's held-up solids by height, in its own set's BANDS_ROW (vec4 11's w), before its last place, a split's
 inline constexpr int HELD_AT = 336, HELD_SAMPLES = 64;
+static_assert(1 + BAND_STRIDE * MAX_BANDS <= HELD_AT && HELD_AT + HELD_SAMPLES < ROW);
 // narrow lines of the liquids: centre (nm), full width at half maximum (nm), optical depth per centimetre at the peak, unused
 inline constexpr int MAX_LINES = 256;
 // the lights: the room's, 4,097 entries of (nm - 380, the colour up to it: X, Y, Z)

@@ -1337,11 +1337,15 @@ TEST_CASE("bent scene: each slug of a tube its own liquid's colour: a slug's pix
 		CHECK(bands[1] != static_cast<float>(set));
 		CHECK(bands[2] == 0.0f);
 		CHECK(bands[3] == doctest::Approx(4.0).epsilon(1e-3));
-		CHECK(bands[4] != bands[1]);
-		CHECK(bands[5] == doctest::Approx(6.0).epsilon(1e-3));
-		CHECK(bands[6] == doctest::Approx(9.0).epsilon(1e-3));
-		CHECK(bands[7] == static_cast<float>(set)); // (no layer of its own: the item's liquid)
-		CHECK(bands[9] == doctest::Approx(12.0).epsilon(1e-3));
+		CHECK(bands[4] == doctest::Approx(2.0).epsilon(1e-3)); // (Stage 455: its middle; a slug meets the next at a step)
+		CHECK((bands[5] == 0.0f && bands[6] == 0.0f));
+		CHECK(bands[7] != bands[1]);
+		CHECK(bands[8] == doctest::Approx(6.0).epsilon(1e-3));
+		CHECK(bands[9] == doctest::Approx(9.0).epsilon(1e-3));
+		CHECK((bands[11] == 0.0f && bands[12] == 0.0f));
+		CHECK(bands[13] == static_cast<float>(set)); // (no layer of its own: the item's liquid)
+		CHECK(bands[15] == doctest::Approx(12.0).epsilon(1e-3));
+		CHECK((bands[17] == 0.0f && bands[18] == 0.0f));
 	}
 	// a tube wholly of each liquid
 	lab::OpticsTube whole = tube;

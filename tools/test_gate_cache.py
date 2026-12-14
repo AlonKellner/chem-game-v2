@@ -477,4 +477,18 @@ check("gates.sh: the release ctest retries by default", len(release) == 1 and 'G
 check("gates.sh: the sanitizers' gate is not given a retry",
       not any("GATE_RETRY" in l for l in gates_sh.splitlines() if "asan" in l and not l.lstrip().startswith("#")))
 
+# (Stage 459) a branch that changed the tooling runs its tool entries whatever the budget; one that did not, as before
+cmds = {"merge_drivers": ["bash", "/r/tools/test_merge_drivers.sh"], "train_self_test": ["/usr/bin/python3", "-I", "/r/tools/train.py", "--self-test"],
+        "lab_tests.a.1": ["/r/native/build-core/lab_tests", "-tc=a"], "slow_tool": ["python3", "/r/tools/slow.py"],
+        "verify_golden.x": ["sh", "-c", "chem_tool verify x"]}
+cost = {"merge_drivers": 3.0, "train_self_test": 8.0, "lab_tests.a.1": 1.0, "slow_tool": 120.0, "verify_golden.x": 4.0}.get
+run = list(cmds)
+check("a tool entry is told by its script", gate_cache.is_tool_entry(cmds["merge_drivers"]) and gate_cache.is_tool_entry(cmds["train_self_test"])
+      and not gate_cache.is_tool_entry(cmds["lab_tests.a.1"]) and not gate_cache.is_tool_entry(cmds["verify_golden.x"]))
+own, rest = gate_cache.tools_first(run, cmds, cost, ["tools/merge_lines.py"], most=60)
+check("tooling changed: its tool entries first, none over the most", own == ["merge_drivers", "train_self_test"]
+      and rest == ["lab_tests.a.1", "slow_tool", "verify_golden.x"])
+check("tooling not changed: the budget's as before", gate_cache.tools_first(run, cmds, cost, [], most=60) == ([], run))
+check("GATE_TOOL_MOST_S=0: never", gate_cache.tools_first(run, cmds, cost, ["tools/x.py"], most=0) == ([], run))
+
 sys.exit(1 if failed else 0)
