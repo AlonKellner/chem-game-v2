@@ -1,0 +1,177 @@
+// A sediment as strata in the lab (GAME_SPEC §11 A sediment as strata; Stage 473): what lies, kept as the deposits it
+// arrived in, from the floor up: a tip's point, a cloud's rain, growth where it lies.
+#include "lab/lab.hpp"
+#include "lab/optics_scene.hpp"
+#include "lab/ui.hpp"
+
+#include <doctest/doctest.h>
+#include <nlohmann/json.hpp>
+
+#include <memory>
+#include <string>
+#include <vector>
+
+namespace {
+
+using nlohmann::json;
+
+std::string bench(const std::string &items) {
+	return R"({"format": "chem-bench/2", "grid": [28, 15], "room": {"celsius": 20, "air_mol": 1000}, "items": [)" + items + "]}";
+}
+std::string beaker(const std::string &id, int col, const std::string &contents) {
+	return R"({"id": ")" + id + R"(", "kind": "vessel", "glassware": "beaker", "volume_ml": 250, "wall": "glass", "wall_g": 80, "at": [)" + std::to_string(col) + R"(, 7], "contents": )" + contents + "}";
+}
+std::unique_ptr<lab::Lab> open(const std::string &text) {
+	std::string why;
+	auto l = lab::Lab::open(text, why);
+	REQUIRE_MESSAGE(l != nullptr, why);
+	return l;
+}
+void ok(lab::Lab &l, const std::string &c) {
+	std::string why;
+	REQUIRE_MESSAGE(l.command(c, why), c << ": " << why);
+}
+void wait(lab::Lab &l, double seconds) {
+	ok(l, json{ { "do", "wait" }, { "seconds", seconds } }.dump());
+}
+lab::ItemView item(lab::Lab &l, const std::string &id) {
+	for (const lab::ItemView &v : l.view().items) {
+		if (v.id == id) {
+			return v;
+		}
+	}
+	FAIL("no item " << id);
+	return {};
+}
+// what lies in it: its solids but what it holds up
+double lies(const lab::ItemView &v) {
+	return v.solid_ml * (1.0 - v.suspended);
+}
+double total(const lab::ItemView &v) {
+	double cm3 = 0.0;
+	for (const lab::ItemView::Stratum &s : v.strata) {
+		cm3 += s.cm3;
+	}
+	return cm3;
+}
+std::string told(const lab::ItemView &v) {
+	std::string out;
+	for (const lab::ItemView::Stratum &s : v.strata) {
+		out += (s.rain ? " rain " : " point ") + std::to_string(s.cm3) + " cm3 at " + std::to_string(s.apex) + " slope " + std::to_string(s.slope) + ";";
+	}
+	return out;
+}
+
+// copper oxide's: 79.545 g/mol over its molar volume (6.31 g/cm^3)
+constexpr double OXIDE_CM3_G = 1.0 / 6.31;
+
+} // namespace
+
+TEST_CASE("strata: a heap set out, or tipped into a dry vessel, is one stratum at a point at its repose; tipped into water, a coarse solid falls as a clump onto a point (Stage 473)") {
+	auto l = open(bench(beaker("jar", 4, R"({"copper_oxide": {"g": 4, "particles": 2000}})") + "," + beaker("dry", 10, "{}") + "," + beaker("wet", 16, R"({"water": {"g": 100}})")));
+	wait(*l, 1);
+	const lab::ItemView jar = item(*l, "jar");
+	MESSAGE("set out:" << told(jar));
+	REQUIRE(jar.strata.size() == 1);
+	CHECK(!jar.strata[0].rain);
+	CHECK(jar.strata[0].apex == 0.0);
+	CHECK(jar.strata[0].slope > 0.0);
+	CHECK(total(jar) == doctest::Approx(jar.solid_ml).epsilon(1e-6));
+
+	ok(*l, R"({"do": "tip", "species": "copper_oxide", "from": "jar", "to": "dry", "g": 1})");
+	ok(*l, R"({"do": "tip", "species": "copper_oxide", "from": "jar", "to": "wet", "g": 1})");
+	wait(*l, 120);
+	const lab::ItemView dry = item(*l, "dry"), wet = item(*l, "wet");
+	MESSAGE("dry:" << told(dry) << " wet:" << told(wet) << " (held up " << wet.suspended << ")");
+	REQUIRE(dry.strata.size() == 1);
+	CHECK(!dry.strata[0].rain);
+	CHECK(dry.strata[0].cm3 == doctest::Approx(OXIDE_CM3_G).epsilon(0.02));
+	CHECK(wet.suspended == 0.0);
+	REQUIRE(wet.strata.size() == 1);
+	CHECK(!wet.strata[0].rain);
+	CHECK(wet.strata[0].cm3 == doctest::Approx(OXIDE_CM3_G).epsilon(0.02));
+	CHECK(total(item(*l, "jar")) == doctest::Approx(2.0 * OXIDE_CM3_G).epsilon(0.02)); // (two grams taken from the top)
+	CHECK(total(dry) == doctest::Approx(lies(dry)).epsilon(1e-4));
+	CHECK(total(wet) == doctest::Approx(lies(wet)).epsilon(1e-4));
+}
+
+TEST_CASE("strata: a precipitate made over a heap rains over it as a level layer; stirred up, all of it rains again (Stage 473)") {
+	auto l = open(bench(beaker("copper", 4, R"({"water": {"g": 50}, "copper_sulfate_aq": {"mol": 0.01}, "copper_oxide": {"g": 1, "particles": 700000}})") + "," +
+			beaker("base", 10, R"({"water": {"g": 25}, "sodium_hydroxide_aq": {"mol": 0.025}})")));
+	wait(*l, 1);
+	REQUIRE(item(*l, "copper").strata.size() == 1);
+	ok(*l, R"({"do": "pour", "from": "base", "to": "copper", "ml": 25})");
+	for (int k = 0; k < 8; ++k) {
+		wait(*l, 300);
+	}
+	const lab::ItemView made = item(*l, "copper");
+	MESSAGE("made and settled:" << told(made) << " (held up " << made.suspended << ")");
+	REQUIRE(made.strata.size() >= 2);
+	CHECK(!made.strata[0].rain); // (the heap the bench set out, under it)
+	CHECK(made.strata[0].cm3 == doctest::Approx(OXIDE_CM3_G).epsilon(0.02));
+	CHECK(made.strata.back().rain);
+	CHECK(made.strata.back().slope == 0.0); // (flocs: a sludge, level)
+
+	ok(*l, R"({"do": "stir", "vessel": "copper", "on": true})");
+	wait(*l, 60);
+	ok(*l, R"({"do": "stir", "vessel": "copper", "on": false})");
+	for (int k = 0; k < 8; ++k) {
+		wait(*l, 300);
+	}
+	const lab::ItemView again = item(*l, "copper");
+	MESSAGE("stirred and settled again:" << told(again) << " (held up " << again.suspended << ")");
+	REQUIRE(!again.strata.empty());
+	CHECK(again.strata.back().rain); // (lifted and rained again: the top of it, at least)
+	CHECK(again.strata.size() <= 8);
+	CHECK(total(again) == doctest::Approx(lies(again)).epsilon(1e-4)); // (the strata hold what lies)
+	CHECK(total(made) == doctest::Approx(lies(made)).epsilon(1e-4));
+}
+
+TEST_CASE("strata: tea leaves: sand stirred up and left to spin down gathers into a mound at the middle; a sludge stays level (Stage 473)") {
+	auto l = open(bench(beaker("sand", 4, R"({"water": {"g": 100}, "copper_oxide": {"g": 2, "particles": 700000}})")));
+	wait(*l, 1);
+	ok(*l, R"({"do": "stir", "vessel": "sand", "on": true})");
+	wait(*l, 30);
+	const lab::ItemView up = item(*l, "sand");
+	MESSAGE("stirred: held up " << up.suspended << ";" << told(up));
+	ok(*l, R"({"do": "stir", "vessel": "sand", "on": false})");
+	for (int k = 0; k < 12; ++k) {
+		wait(*l, 5);
+	}
+	const lab::ItemView down = item(*l, "sand");
+	MESSAGE("spun down and settled: held up " << down.suspended << ";" << told(down));
+	CHECK(down.suspended == 0.0);
+	double mound = 0.0;
+	for (const lab::ItemView::Stratum &s : down.strata) {
+		if (!s.rain && s.apex == 0.0) {
+			mound += s.cm3;
+		}
+	}
+	CHECK(mound > 0.15 * lies(down)); // (gathered while it slowed: 28 % at Stage 473, the rest landing as the swirl ended)
+	CHECK(total(down) == doctest::Approx(lies(down)).epsilon(1e-4));
+}
+
+TEST_CASE("strata: drawn upright: what rained lies level under the heap gathered on it; a heap set out alone is drawn as before, on no level (Stage 473)") {
+	std::string why;
+	std::unique_ptr<lab::Ui> ui = lab::Ui::open(bench(beaker("sand", 4, R"({"water": {"g": 100}, "copper_oxide": {"g": 2, "particles": 700000}})") + "," +
+			beaker("heap", 10, R"({"water": {"g": 100}, "copper_oxide": {"g": 2, "particles": 700000}})")), why);
+	REQUIRE_MESSAGE(ui != nullptr, why);
+	ok(ui->lab(), R"({"do": "wait", "seconds": 1})");
+	ok(ui->lab(), R"({"do": "stir", "vessel": "sand", "on": true})");
+	ok(ui->lab(), R"({"do": "wait", "seconds": 30})");
+	ok(ui->lab(), R"({"do": "stir", "vessel": "sand", "on": false})");
+	ok(ui->lab(), R"({"do": "wait", "seconds": 60})");
+	ui->frame(1.0 / 60.0);
+	const lab::OpticsScene scene = ui->optics();
+	namespace L = lab::optics_layout;
+	const auto vec = [&](int body, int k, int part) { return static_cast<double>(scene.table[static_cast<size_t>(L::HEADER_VECS + body * L::BODY_VECS + k) * 4 + static_cast<size_t>(part)]); };
+	const int sand = lab::optics_body(scene, "sand"), heap = lab::optics_body(scene, "heap");
+	REQUIRE(sand >= 0);
+	REQUIRE(heap >= 0);
+	MESSAGE("stirred sand: its top " << vec(sand, L::FORM, 3) << " px, its heap's foot " << vec(sand, L::MORE, 2) << " px from its axis, its level " << vec(sand, L::MORE, 3) << " px; the heap set out: " << vec(heap, L::FORM, 3) << ", " << vec(heap, L::MORE, 2) << ", " << vec(heap, L::MORE, 3));
+	CHECK(vec(heap, L::MORE, 3) == 0.0); // (one heap: no level)
+	CHECK(vec(sand, L::MORE, 3) > 0.0); // (what rained, level)
+	CHECK(vec(sand, L::FORM, 3) > vec(sand, L::MORE, 3)); // (the gathered heap over it)
+	CHECK(vec(sand, L::MORE, 2) < vec(heap, L::MORE, 2)); // (a smaller heap than all of it)
+	CHECK(vec(sand, L::FORM, 3) < vec(heap, L::FORM, 3)); // (and lower: the rest spread)
+}
