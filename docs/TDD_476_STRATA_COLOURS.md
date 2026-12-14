@@ -12,7 +12,7 @@ under a precipitate's blue sludge, copper oxide over copper hydroxide (the coppe
 | 0 | What a sediment's colour is today; what a stratum's own solids need; the scope (the user's: picture only, bands by height) | done |
 | 1 | The lab: each stratum its solids (per species), arrivals by what newly lies, losses from the strata holding them, a change in place where nothing is held up | done |
 | 2 | The picture: the level's strata as bands by height (each its rows), the pile its own; the per-pixel source and the truth | done |
-| 3 | Records (none move: the commit gate's sessions and goldens as they were), the look | in progress |
+| 3 | Records (none move: the commit gate's sessions and goldens as they were), the look | done: signed off by the user, 2026-12-14 |
 
 ## Phase 0: what a sediment's colour is today
 
