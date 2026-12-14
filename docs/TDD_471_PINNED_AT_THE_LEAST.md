@@ -72,7 +72,10 @@ moved within their resolutions (24 readings; the most, 0.373):
 | jar pH | 6.8007 | 6.8003 | 0.041 |
 | (17 more, each under 0.01) | | | |
 
-Its record made again (`make records`), with its points, pace parts and times.
+Its record made again (`make records`, on main with Stage 463 merged: bell_jar's alone moved). Its pace record
+(`data/pace.json`) stays: its three samples fall outside the held stretch (626 steps, at most 381 a sample, the
+beaker's nitrogen, §5); the stretch is in the full run (`chem_tool pace bell_jar -v`, 3,721 → 2,085 steps). No part of
+bell_jar is in `bench/verify/parts.json`, and no time in `data/times.json` moved.
 
 ## 5. Open
 
@@ -88,5 +91,5 @@ Its record made again (`make records`), with its points, pace parts and times.
 | P1 | bell_jar's trace: the jar's pinned and hidden notes at the least | done |
 | P2 | The pinned note holds nothing where the least cannot meet it | done |
 | P3 | The test; converge; the goldens | done |
-| P4 | Records: bell_jar's pace, times | waiting |
+| P4 | Records: bell_jar's golden record (within); its pace and times unmoved | done |
 | P5 | The user's look and sign-off | waiting |
