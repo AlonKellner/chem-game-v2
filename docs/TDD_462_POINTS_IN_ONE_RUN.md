@@ -47,6 +47,7 @@ On main's code (56973868), at a load of some 10 from the other sessions, alum's 
 | Before (Stage 461's remake, the same hour) | 2 | 585 s | `alum.points.jsonl` changed (CPU noise) |
 | The kept points hold (shares now 0.26, 0.52, 0.75) | 1 | 315 s | byte for byte the same |
 | A kept point moved (its ticks + 1): "point 1 not stood at" | 2 | 573 s | the points chosen again |
+| On main with Stage 450 merged (alum's record re-made there): kept (shares now 0.29, 0.52, 0.79) | 1 | 294 s | byte for byte the same |
 
 - **The record is 1.9x shorter**, and its points file stays the same where the lab is. A branch that remakes alum
   without changing it no longer changes the file, so a merge of two such branches marks nothing to remake.
@@ -65,3 +66,5 @@ On main's code (56973868), at a load of some 10 from the other sessions, alum's 
 ## 5. Open
 
 - `cpu_share` now says the share a point was chosen at, not this run's; the run's own are printed.
+- The shares' noise reaches 0.04 (0.29 for 0.25, on a loaded machine): a record past 0.05 takes the second run, as
+  before, and chooses points that sit nearer. Widen `POINTS_SHARE_HELD` if that is seen often.
