@@ -2916,10 +2916,21 @@ std::string check_O1(const OpticsScene &scene) {
 				const int bands = static_cast<int>(scene.rows[table]);
 				double lo = -1e30;
 				for (int k = 0; k < bands && k <= MAX_BANDS; ++k) {
-					const double band_set = scene.rows[table + 1 + 3 * static_cast<size_t>(k)], from = scene.rows[table + 2 + 3 * static_cast<size_t>(k)],
-								 to = scene.rows[table + 3 + 3 * static_cast<size_t>(k)];
+					const size_t e = table + 1 + BAND_STRIDE * static_cast<size_t>(k);
+					const double band_set = scene.rows[e], from = scene.rows[e + 1], to = scene.rows[e + 2], middle = scene.rows[e + 3], down = scene.rows[e + 4],
+								 up = scene.rows[e + 5];
 					if (!(band_set >= 0.0) || band_set >= sets || !(to >= from) || from < lo) {
 						std::snprintf(text, sizeof text, "O1: body %d: its band %d is no set there is, or does not rise (%g, %g to %g)", i, k, band_set, from, to);
+						return text;
+					}
+					// (Stage 455) its middle within it; the shares it runs on into its neighbours by within 0 to 1, none past the
+					// column's ends, and only toward a neighbour whose middle lies beyond its own
+					const auto beyond = [&](int at, double sign) {
+						return at >= 0 && at < bands && sign * (scene.rows[table + 1 + BAND_STRIDE * static_cast<size_t>(at) + 3] - middle) > 0.0;
+					};
+					if (!(middle >= from && middle <= to) || !(down >= 0.0 && down <= 1.0 && up >= 0.0 && up <= 1.0) || (down > 0.0 && !beyond(k - 1, -1.0)) ||
+							(up > 0.0 && !beyond(k + 1, 1.0))) {
+						std::snprintf(text, sizeof text, "O1: body %d: its band %d's middle %g is not within %g to %g, or it runs on by %g and %g", i, k, middle, from, to, down, up);
 						return text;
 					}
 					lo = to;

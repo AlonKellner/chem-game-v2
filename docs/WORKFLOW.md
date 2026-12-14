@@ -102,7 +102,8 @@ a stage, nearly all of it bookkeeping. The files two stages both change now merg
   one either side added or marked again is kept. git's union, before, brought back an id a train had taken out where
   a branch added another beside it, and its shares were measured again after the next land.
 - (Stage 416) **Shares are measured on main, after the land.** A behaviour stage makes its records with `make records`
-  (`APPROVED=1` as `verify-record`'s): the golden records, pace's parts, the times (the Mac's, `LOCAL=only`), then
+  (`APPROVED=1` as `verify-record`'s): the golden records, pace's parts, the times (the Mac's, `LOCAL=only`; Stage 458:
+  the experiments side by side, `RECORD_JOBS` at a time, `tools/records_fan.py`, some 15 minutes in all), then
   `make shares-pending` (each experiment whose golden record moved past its shares named in the list) and `make
   shares-smoke` (those measured once over on the runners, one player, nothing kept: a crash shows on the branch;
   `SMOKE=0` not). After the land the conductor measures main's pending experiments on the runners in the background
@@ -153,6 +154,10 @@ repository.
   measured cost; what is left is named (`left to main's verification`) and main's verification runs it with
   everything else. Where both sides changed what most entries reach (Stage 119 on Stage 116: 787 entries, 250 s
   under a load of 59), a land runs the 30 s of them that tell the most for their cost.
+  (Stage 459, `docs/TDD_459_TOOLS_TESTED.md`) **A branch that changed the tooling runs its tool entries outside the
+  budget**: every entry of a script of `tools/` (66, some 90 s of CPU), each up to `GATE_TOOL_MOST_S` (60 s), where
+  the branch changed `tools/`, `.gitattributes`, the Makefile, `gates.sh`, `.github/` or `native/CMakeLists.txt`.
+  Stage 456's own CI gate failed on an entry the budget had left to CI.
 - (Stage 121) **The commit gate on the same budget** (the user, 2026-11-30: a stage from its start to main in about a
   minute, past the writing): what it leaves, the pre-land's budget takes next where the merge changed it, and main's
   verification runs everything. **A pre-land with nothing to merge takes the branch's own gate's pass**: a gate that

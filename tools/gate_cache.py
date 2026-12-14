@@ -399,6 +399,41 @@ def costs_of(path):
 
 
 UNMEASURED_S = 5.0  # an entry no run has measured: a guess at its cost
+# (Stage 459, docs/TDD_459_TOOLS_TESTED.md) a branch that changed the tooling runs every entry of a tool's script,
+# whatever the budget: 66 entries, some 90 s of CPU, none over 30 s (2026-12-14). Stage 456's own gate failed on
+# merge_drivers, an entry the commit gate had left to CI by its budget (its script copies the drivers it changed)
+TOOLING = ("tools/", ".gitattributes", "Makefile", "gates.sh", ".github/", "native/CMakeLists.txt")
+TOOL_MOST_S = float(os.environ.get("GATE_TOOL_MOST_S", "60") or 0)
+
+
+def tooling_changed(root=None):
+    """(Stage 459) The files of the tooling (TOOLING) the branch changed since it left main, its edits too: []
+    where none (or where it cannot be told)."""
+    bases = [b for b in (git_or_empty("merge-base", "HEAD", ref).strip() for ref in ("main", "origin/main")) if b]
+    if not bases:
+        return []
+    # the newer of the two (a clone's main may stand behind origin's: what it has not seen is not the branch's)
+    newer = len(bases) == 2 and subprocess.run(["git", "merge-base", "--is-ancestor", bases[0], bases[1]], cwd=ROOT,
+                                               capture_output=True).returncode == 0
+    base = bases[1] if newer else bases[0]
+    names = set(git_or_empty("diff", "--name-only", base).split()) | set(git_or_empty("diff", "--name-only").split())
+    names |= {l[3:].strip() for l in git_or_empty("status", "--porcelain").splitlines() if l.startswith("??")}
+    return sorted(n for n in names if n.startswith(TOOLING) or n in TOOLING)
+
+
+def is_tool_entry(cmd):
+    """(Stage 459) An entry that runs a script of tools/ (python3 or a shell with it, or the script itself)."""
+    return any(os.sep + "tools" + os.sep in c and c.endswith((".py", ".sh")) for c in (cmd or [])[:3])
+
+
+def tools_first(run, cmds, cost_of, changed, most=None):
+    """(Stage 459) Of RUN, the tool entries (CMDS {name: its command}) the budget leaves alone where the branch CHANGED
+    the tooling, each no costlier than MOST: (those, the rest)."""
+    most = TOOL_MOST_S if most is None else most
+    if not changed or most <= 0:
+        return [], list(run)
+    own = [n for n in run if is_tool_entry(cmds.get(n)) and cost_of(n) <= most]
+    return own, [n for n in run if n not in own]
 
 
 def budget_select(run, cost_of, budget_s, jobs, share=1.0):
@@ -626,7 +661,14 @@ def select(build, jobs, regex, use_cache, limits=(), budget=0.0, cover=False, lo
             load1 = 0.0
         ncpu = os.cpu_count() or jobs
         share = min(1.0, ncpu / load1) if load1 > ncpu else 1.0
-        run, deferred = budget_select(run, cost_of, budget, jobs, share)
+        changed = tooling_changed()
+        own, rest = tools_first(run, {t["name"]: t.get("command") for t in listing["tests"]}, cost_of, changed)
+        if own:
+            print(f"gate_cache: the branch changed the tooling ({', '.join(changed[:4])}"
+                  + (", ..." if len(changed) > 4 else "") + f"): its {len(own)} tool entries run whatever the budget "
+                  f"({sum(map(cost_of, own)):.0f} s of their quiet cost)", flush=True)
+        run, deferred = budget_select(rest, cost_of, budget, jobs, share)
+        run = own + run
         if deferred:
             heavy = sorted(deferred, key=lambda n: -cost_of(n))[:6]
             print(f"gate_cache: within the land's budget of {budget:g} s on {jobs} cores ({share:.0%} of them free of "

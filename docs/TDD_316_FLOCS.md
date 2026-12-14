@@ -304,7 +304,7 @@ with the time-series test; 9c the picture (R1); 9d the cost, the records, the us
   minute (10 mL of the base: 75 µm at 50 s, the cap at 65 s), and the cloud then settles by height for five.
 - **The picture by height** (R1). A vessel's held-up solids are drawn at HELD_SAMPLES (64) heights from its floor to
   its level, each a share of their mean (`ItemView::held_by_height`, in its set's BANDS_ROW from HELD_AT, to 3 % in
-  the logarithm; MAX_BANDS 133 → 111); the per-pixel source reads them by the pixel's height (`held_at`, in place of
+  the logarithm; MAX_BANDS 133 → 111; after Stage 455's six entries a band, 64 → 55, a column's 32 layers within it); the per-pixel source reads them by the pixel's height (`held_at`, in place of
   the front). What lies is drawn as the sediment, its bulk at its sludge's packing, as before.
 - **The time series** (`flocs: zone settling`): 16 heights of the precipitate bench's liquid down its middle,
   every 5 s for 20 min after 10 mL of the base: at most 3 of the 16 change by more than 10 on the eye metric in any
