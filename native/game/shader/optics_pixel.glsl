@@ -895,14 +895,46 @@ float haze_seen(Layer l, float x, float y) {
 	return clamp(1.0 - (1.0 - l.haze) * exp(-extra * l.depth_cm), 0.0, 1.0);
 }
 
+// (Stage 490, GAME_SPEC §12 A bed seen through) the optical depth of a vessel's bed of grains seen through along the line
+// of sight at (x, y): its transport scattering a centimetre under its liquid's level and over it (MORE's w, as
+// optics_scene's bed_code packs them: 1 + wet + 4096 dry, each from 1e-4 a cm in steps of 0.0035 in its log, 4000
+// opaque; 0: a sediment, as before) along its chord through the heap (a cone standing on the floor, MORE's z its foot's
+// radius and FORM's w its height, pixels; a sludge's foot past any vessel: level) within the vessel's
+float bed_depth(int body, float x, float y) {
+	int at = HEADER_VECS + body * BODY_VECS;
+	vec4 more = scene_vec(at + 2);
+	if (!(more.w > 0.0)) {
+		return 0.0;
+	}
+	vec4 rect = scene_vec(at);
+	vec4 form = scene_vec(at + 1);
+	float up = rect.y + rect.w - scene_vec(at + 5).z / form.y - y; // (over its floor, pixels)
+	if (form.x > 0.5 || !(form.w > 0.0) || up < 0.0 || up > form.w) {
+		return 0.0;
+	}
+	float radius = rect.z * 0.5;
+	float from_axis = x - (rect.x + radius);
+	float heap = more.z * (1.0 - up / form.w);
+	float half = sqrt(max(min(radius * radius, heap * heap) - from_axis * from_axis, 0.0));
+	float dry = floor((more.w - 1.0) / 4096.0);
+	float code = y > form.z ? more.w - 1.0 - 4096.0 * dry : dry; // (under its liquid's surface, or over it)
+	float per_cm = code > 3999.5 ? 1.0e4 : 1.0e-4 * exp((code - 1.0) * 0.0035);
+	return per_cm * 2.0 * half * form.y;
+}
+
 // the share of a body's haze at height y that is bubbles, which turn the room's light back white, rather than its
-// stirred-up solids, which turn it back in their colour
+// stirred-up solids, which turn it back in their colour (Stage 490: and its bed seen through, its solids too)
 float white_at(int body, float x, float y, float chord_cm) {
 	int at = HEADER_VECS + body * BODY_VECS;
 	float held = held_at(at, y);
 	float solids = scene_vec(at + 2).x * held;
 	// (Stage 316: where its flocs are drawn, its bubbles' share in the mean: what is drawn holds both)
 	float bubbles = scene_vec(at + FLOCS_DRAWN).x > 0.0 ? bubbles_at(body, x, y, chord_cm) : bubbles_seen(body, x, y, chord_cm, held);
+	float bed = bed_depth(body, x, y);
+	if (bed > 0.0) {
+		float c = max(chord_cm, 0.0);
+		return bubbles * c > 0.0 ? bubbles * c / ((solids + bubbles) * c + bed) : 0.0;
+	}
 	return solids + bubbles > 0.0 ? bubbles / (solids + bubbles) : 0.0;
 }
 
@@ -1049,6 +1081,11 @@ Layer layer_at(int i, vec2 p, float across, float up) {
 	l.gas_cm = form.x < 0.5 ? (flipped(i) ? 0.0 : cm * max(1.0 - clamp((rect.y - p.y) / up + 0.5, 0.0, 1.0) - max(below, under), 0.0) * side) : cm * (cover - wet);
 	l.haze = form.x > 1.5 ? 0.0 : 1.0 - exp(-(more.x * held_at(at, p.y) + bubbles_at(i, p.x, p.y, cm)) * cm * wet);
 	l.solid = form.w <= 0.0 ? 0.0 : (form.x < 0.5 ? max(clamp((p.y - (ground - heap)) / up + 0.5, 0.0, 1.0) - under, 0.0) * side : clamp((p.y - (ground - heap)) / up + 0.5, 0.0, 1.0) * cover);
+	if (more.w > 0.0 && form.x < 0.5) {
+		// (Stage 490) its bed seen through: a haze of its grains along its chord, no sediment
+		l.haze = 1.0 - (1.0 - l.haze) * exp(-bed_depth(i, p.x, p.y) * side);
+		l.solid = 0.0;
+	}
 	l.wall = wall * cover;
 	l.cover = cover;
 	return l;
@@ -1872,7 +1909,7 @@ float haze_along(int body, float chord_cm, float x, float y, float held) {
 	// (Stage 233: as drawn; Stage 316: its solids under their front (`held`: held_at's at y), and none where they are
 	// drawn as flocs: those are in what is drawn moving)
 	float solids = scene_vec(at + FLOCS_DRAWN).x > 0.0 ? 0.0 : scene_vec(at + 2).x * held;
-	return scene_vec(at + 1).x < 0.5 ? 1.0 - exp(-(solids + bubbles_seen(body, x, y, chord_cm, held)) * max(chord_cm, 0.0)) : 0.0;
+	return scene_vec(at + 1).x < 0.5 ? 1.0 - exp(-(solids + bubbles_seen(body, x, y, chord_cm, held)) * max(chord_cm, 0.0) - bed_depth(body, x, y)) : 0.0;
 }
 
 float chord_of_part(float c0, float c1, float per_cm) {
@@ -2084,7 +2121,7 @@ float spot_haze(Spot s, int body, float chord_cm, float x, float y) {
 	int at = HEADER_VECS + body * BODY_VECS;
 	float held = held_at(at, y);
 	float solids = scene_vec(at + FLOCS_DRAWN).x > 0.0 ? 0.0 : s.solids * held;
-	return 1.0 - exp(-(solids + (s.haze == 3 ? bubbles_seen(body, x, y, chord_cm, held) : 0.0)) * max(chord_cm, 0.0));
+	return 1.0 - exp(-(solids + (s.haze == 3 ? bubbles_seen(body, x, y, chord_cm, held) : 0.0)) * max(chord_cm, 0.0) - bed_depth(body, x, y));
 }
 
 // a pixel's or a beam's layers' spots: four named fields, as the layers are (an array written at a runtime index lives

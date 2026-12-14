@@ -191,6 +191,116 @@ std::vector<double> scatter_ratio(double n, double d_um, double liquid, double f
 	return kept.back().ratio;
 }
 
+namespace {
+struct Absorption {
+	double first = 0.0, step = 0.0;
+	std::vector<double> k;
+};
+const std::map<std::string, Absorption> &absorptions() {
+	static const std::map<std::string, Absorption> out = [] {
+		std::map<std::string, Absorption> m;
+		const nlohmann::json j = nlohmann::json::parse(GRAINS_JSON);
+		if (j.contains("absorption")) {
+			for (const auto &[id, a] : j.at("absorption").items()) {
+				m[id] = Absorption{ a.at("first_nm").get<double>(), a.at("step_nm").get<double>(), a.at("k").get<std::vector<double>>() };
+			}
+		}
+		return m;
+	}();
+	return out;
+}
+double k_at(const Absorption &a, double nm) {
+	const double u = (nm - a.first) / a.step;
+	if (!(u > 0.0)) {
+		return a.k.front();
+	}
+	const size_t j = static_cast<size_t>(u);
+	if (j + 1 >= a.k.size()) {
+		return a.k.back();
+	}
+	const double f = u - static_cast<double>(j);
+	return a.k[j] * (1.0 - f) + a.k[j + 1] * f;
+}
+} // namespace
+
+bool absorbs(const char *species) {
+	return absorptions().count(species) > 0;
+}
+
+double absorption_share(double m) {
+	if (!(m > 1.0)) {
+		return 1.0;
+	}
+	const double c = 1.0 - 1.0 / (m * m);
+	return m * m * (1.0 - c * chem::portable::pow(c, 0.5));
+}
+
+std::vector<double> grain_reflectance(const char *species, double n, double d_um, double around, double first_nm, int count, double per_um) {
+	const auto it = absorptions().find(species);
+	if (it == absorptions().end() || !(n > 0.0) || !(d_um > 0.0) || !(around >= 1.0) || count <= 0) {
+		return {};
+	}
+	struct Kept {
+		std::string id;
+		double d = 0.0, around = 0.0, first = 0.0, per_um = 0.0;
+		int count = 0;
+		std::vector<double> r;
+	};
+	thread_local std::vector<Kept> kept;
+	const double d = chem::portable::exp(static_cast<double>(static_cast<long long>(chem::portable::log(d_um) * 200.0 + (d_um >= 1.0 ? 0.5 : -0.5))) / 200.0);
+	const double lq = static_cast<double>(static_cast<long long>(around * 1000.0 + 0.5)) / 1000.0;
+	for (const Kept &k : kept) {
+		if (k.id == species && k.d == d && k.around == lq && k.first == first_nm && k.count == count && k.per_um == per_um) {
+			return k.r;
+		}
+	}
+	if (kept.size() >= 64) {
+		kept.erase(kept.begin());
+	}
+	const double pi = 3.14159265358979323846, step = 20.0, share = absorption_share(n / lq), chord_cm = 2.0 * d * 1e-4 / 3.0;
+	const int points = static_cast<int>((count - 1) / step) + 2;
+	std::vector<double> at(static_cast<size_t>(points));
+	for (int j = 0; j < points; ++j) {
+		const double nm = first_nm + step * j;
+		const double t = transport(pi * d * 1000.0 * lq / nm, n / lq) + per_um * d;
+		const double takes = 4.0 * pi * k_at(it->second, nm) / (nm * 1e-7) * chord_cm * share;
+		const double s = takes + t > 0.0 ? chem::portable::pow(takes / (takes + t), 0.5) : 1.0;
+		at[static_cast<size_t>(j)] = (1.0 - s) / (1.0 + s);
+	}
+	Kept k{ species, d, lq, first_nm, per_um, count, std::vector<double>(static_cast<size_t>(count)) };
+	for (int i = 0; i < count; ++i) {
+		const double u = i / step;
+		const int j = std::min(static_cast<int>(u), points - 2);
+		const double f = u - j;
+		k.r[static_cast<size_t>(i)] = at[static_cast<size_t>(j)] * (1.0 - f) + at[static_cast<size_t>(j + 1)] * f;
+	}
+	kept.push_back(std::move(k));
+	return kept.back().r;
+}
+
+double grain_transport(double n, double d_um, double around, double per_um) {
+	if (!(n > 0.0) || !(d_um > 0.0) || !(around >= 1.0)) {
+		return 0.0;
+	}
+	struct Kept {
+		double n = 0.0, d = 0.0, around = 0.0, per_um = 0.0, t = 0.0;
+	};
+	thread_local std::vector<Kept> kept;
+	const double d = chem::portable::exp(static_cast<double>(static_cast<long long>(chem::portable::log(d_um) * 200.0 + (d_um >= 1.0 ? 0.5 : -0.5))) / 200.0);
+	const double lq = static_cast<double>(static_cast<long long>(around * 1000.0 + 0.5)) / 1000.0;
+	for (const Kept &k : kept) {
+		if (k.n == n && k.d == d && k.around == lq && k.per_um == per_um) {
+			return k.t;
+		}
+	}
+	if (kept.size() >= 64) {
+		kept.erase(kept.begin());
+	}
+	const double pi = 3.14159265358979323846;
+	kept.push_back({ n, d, lq, per_um, transport(pi * d * 1000.0 * lq / 589.0, n / lq) + per_um * d });
+	return kept.back().t;
+}
+
 double under_liquid(double dry, double d_um, double nm, double n, double liquid) {
 	if (!(n > 0.0) || !(liquid > 1.0) || !(d_um > 0.0) || !(nm > 0.0) || !(dry > 0.0) || !(dry < 1.0)) {
 		return dry; // (no index, no liquid: as dry; black or white the same under any)

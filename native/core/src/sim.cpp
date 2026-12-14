@@ -1255,6 +1255,7 @@ void Simulation::react(bool again) {
 			// new nuclei are particles, and a solid made from a solid keeps its
 			// grains (CuO from malachite).
 			const int64_t grains = table.species(kinetics.in).phase == Phase::Solid ? state.particles[in] : 0;
+			const int64_t had = state.amount[in]; // (Stage 490: what its grains held before it grew)
 			std::array<bool, MAX_TERMS> appears{};
 			for (size_t t = 0; t < reaction.terms().size(); ++t) {
 				const Term &term = reaction.terms()[t];
@@ -1276,14 +1277,27 @@ void Simulation::react(bool again) {
 					world_.set_particles(cell, kinetics.in, born); // (Stage 270, K3 off: its first crystals, each its own grain)
 				}
 				// (Stage 71) a solid with a grain grows as a mush of crystals no larger than it (ice's dendrites in a
-				// supercooled liquid): what it grows into is its grains
+				// supercooled liquid). (Stage 490) What it grew fills its grains up to that size first; only what is
+				// over is new crystals of it, and its grains' count is the equal spheres' that have the area the old
+				// grains and the new crystals have together: crushed ice a few micrograms of frost settle on keeps its
+				// pieces (it was all counted again as crystals of the grain, its area some forty times larger); a
+				// supercooled liquid freezing from its first nucleus is its mush, as before
 				const SpeciesDef &solid = table.species(kinetics.in);
 				if (forward == (reaction.nu(kinetics.in) > 0) && solid.grain > 0.0 && solid.molar_volume > 0.0) {
-					const double volume = static_cast<double>(world_.amount(cell, kinetics.in).quanta) * MOL_PER_QUANTUM * solid.molar_volume;
-					const double needed = volume / (0.5235987755982988 * solid.grain * solid.grain * solid.grain);
+					const double per = MOL_PER_QUANTUM * solid.molar_volume, crystal = 0.5235987755982988 * solid.grain * solid.grain * solid.grain;
+					const double volume = static_cast<double>(world_.amount(cell, kinetics.in).quanta) * per;
+					const double before = static_cast<double>(had > 0 ? had : 0) * per;
 					const int64_t now = world_.particles(cell, kinetics.in);
-					if (needed > static_cast<double>(now) && needed < 1e15) {
-						world_.set_particles(cell, kinetics.in, static_cast<int64_t>(needed) + 1);
+					const double count = static_cast<double>(now > 0 ? now : 1);
+					const double over = volume - std::max(before, count * crystal); // (what its grains cannot hold at the grain's size)
+					if (over > 0.0) {
+						// areas over (36 pi)^(1/3): equal spheres N^(1/3) V^(2/3); spheres of diameter D, 6 V / (D (36 pi)^(1/3))
+						const double held = volume - over;
+						const double area = cbrt(count) * cbrt(held * held) + 6.0 * over / (solid.grain * 4.835975862049409);
+						const double needed = area * area * area / (volume * volume);
+						if (needed > static_cast<double>(now) && needed < 1e15) {
+							world_.set_particles(cell, kinetics.in, static_cast<int64_t>(needed) + 1);
+						}
 					}
 				}
 				// (Stage 92) another solid it makes (copper put out of its solution on zinc) comes as grains no larger

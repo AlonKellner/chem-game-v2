@@ -1,5 +1,5 @@
 {
-	"note": "A precipitate's grains' refractive index (real part, the sodium D line), for their scattering in their liquid and in air by Mie's series (GAME_SPEC §12, Stage 457): a randomly turned crystal's mean, (2 n_omega + n_epsilon) / 3 for a uniaxial one, (n_alpha + n_beta + n_gamma) / 3 for a biaxial one; a range's middle. A solid not here keeps its colour row wherever it lies. inner: what a grain holds that scatters within it whatever lies around it (Stage 490): spheres of `index` (air's bubbles: 1) and `radius_um`, `volume_fraction` of the grain; a freezer's ice's bubbles. placed_in: the index of what a solid's colour row was placed in, where not air: a precipitate's row placed by eye as it is seen in its liquid (water's, 1.333), so it is as placed under water and paler dry. docs/DATA_SOURCES.md, 'Grains' indices (Stage 457)'.",
+	"note": "A precipitate's grains' refractive index (real part, the sodium D line), for their scattering in their liquid and in air by Mie's series (GAME_SPEC §12, Stage 457): a randomly turned crystal's mean, (2 n_omega + n_epsilon) / 3 for a uniaxial one, (n_alpha + n_beta + n_gamma) / 3 for a biaxial one; a range's middle. A solid not here keeps its colour row wherever it lies. absorption: a solid's absorption index k (the imaginary part of its index) every step_nm from first_nm, held at its ends (Stage 490): where given, its grains' deep reflectance in what lies around them is its own (what they take in by k over what they turn aside, Mie's), not its colour row's. inner: what a grain holds that scatters within it whatever lies around it (Stage 490): spheres of `index` (air's bubbles: 1) and `radius_um`, `volume_fraction` of the grain; a freezer's ice's bubbles. placed_in: the index of what a solid's colour row was placed in, where not air: a precipitate's row placed by eye as it is seen in its liquid (water's, 1.333), so it is as placed under water and paler dry. docs/DATA_SOURCES.md, 'Grains' indices (Stage 457)'.",
 	"grains": {
 		"copper_hydroxide": 1.76,
 		"silver_chloride": 2.071,
@@ -15,6 +15,9 @@
 		"brochantite": 1.766,
 		"magnesium_oxide": 1.7375,
 		"ice": 1.310
+	},
+	"absorption": {
+		"ice": { "first_nm": 400, "step_nm": 20, "k": [2.365e-11, 3.135e-11, 6.268e-11, 1.325e-10, 2.861e-10, 5.889e-10, 1.076e-9, 1.813e-9, 2.839e-9, 4.159e-9, 5.730e-9, 8.580e-9, 1.220e-8, 1.660e-8, 2.090e-8, 2.900e-8, 4.030e-8, 4.920e-8, 7.080e-8, 1.020e-7] }
 	},
 	"inner": {
 		"ice": { "volume_fraction": 0.002, "radius_um": 43.0, "index": 1.0 }

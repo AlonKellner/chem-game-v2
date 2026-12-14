@@ -112,3 +112,35 @@ TEST_CASE("mie: a freezer's ice's air bubbles scatter as Mullen and Warren's bub
 	MESSAGE("ice's bubbles: Q_sca " << bubble.q_sca << ", g " << bubble.g << "; a 4.9 mm cube under water: ratio " << clear << " -> " << bubbly << ", 0.85 -> "
 			<< lab::mie::wet_reflectance(0.85, clear) << " -> " << lab::mie::wet_reflectance(0.85, bubbly));
 }
+
+TEST_CASE("mie: a large weakly absorbing sphere takes in alpha (2D/3) m^2 (1 - (1 - 1/m^2)^(3/2)) of its shadow, as Mie's series gives it; ice's grains from Warren and Brandt's k, white and faintly blue (Stage 490)") {
+	// (geometric optics: Bohren and Huffman 1983, section 7.2, the weakly absorbing large sphere; m its index over the medium)
+	const double pi = 3.14159265358979323846;
+	for (const double m : { 1.05, 1.31, 1.6 }) {
+		const double x = 600.0, k = 1e-6, alpha_r = 4.0 * pi * k * x / (2.0 * pi); // (alpha a = 4 pi k a / lambda = 2 k x)
+		const lab::mie::Scattering s = lab::mie::sphere(x, m, k);
+		const double q_abs = s.q_ext - s.q_sca;
+		const double expected = 2.0 * alpha_r * 2.0 / 3.0 * lab::mie::absorption_share(m); // (alpha (2D/3) = alpha (4a/3))
+		CAPTURE(m);
+		CHECK(q_abs == doctest::Approx(expected).epsilon(0.06));
+	}
+	CHECK(lab::mie::absorption_share(1.0) == 1.0);
+	CHECK(lab::mie::absorption_share(0.98) == 1.0);
+	// ice (Warren and Brandt 2008's k): crushed, 4.9 mm with its bubbles, in air white and bluer than red; under water paler
+	// than its 0.9 row made it (0.48 at 100 um), a faint haze; fine (100 um) white in either
+	CHECK(lab::mie::absorbs("ice"));
+	CHECK_FALSE(lab::mie::absorbs("barium_sulfate"));
+	const double per = lab::mie::inner_per_um("ice");
+	const std::vector<double> air = lab::mie::grain_reflectance("ice", 1.310, 4900.0, 1.0, 380.0, 401, per);
+	const std::vector<double> water = lab::mie::grain_reflectance("ice", 1.310, 4900.0, 1.333, 380.0, 401, per);
+	const std::vector<double> fine = lab::mie::grain_reflectance("ice", 1.310, 100.0, 1.333, 380.0, 401, per);
+	REQUIRE(air.size() == 401);
+	const size_t blue = 450 - 380, green = 550 - 380, red = 700 - 380;
+	MESSAGE("crushed ice in air " << air[blue] << " / " << air[green] << " / " << air[red] << "; under water " << water[blue] << " / " << water[green] << " / " << water[red] << "; 100 um under water " << fine[green]);
+	CHECK(air[green] > 0.93);
+	CHECK(air[blue] > air[red]);
+	CHECK(water[green] > 0.8);
+	CHECK(water[green] < air[green]);
+	CHECK(fine[green] > 0.93);
+	CHECK(lab::mie::grain_reflectance("barium_sulfate", 1.64, 1.0, 1.333, 380.0, 401).empty());
+}
