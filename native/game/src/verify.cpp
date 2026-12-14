@@ -1060,6 +1060,9 @@ VerifyRun run_in(VerifyMode mode, const std::string &bench, const std::string &t
 	const auto own_take = options.take_at_of.find(id); // (Stage 462)
 	const std::vector<VerifyOptions::At> &take_at = own_take != options.take_at_of.end() ? own_take->second : options.take_at;
 	std::vector<bool> taken(take_at.size(), false);
+	// (Stage 316) the record's lines so far: a line a step passed, but none for a step its tutorial passed together with
+	// the one before it (its wait met as that one's ended: no frame of its own), so not the steps' count
+	int lines = run.first_line;
 	if (mode == VerifyMode::Strict && options.end_at.step >= 0) {
 		run.part = true;
 		if (!options.end_at.mid) {
@@ -1075,7 +1078,7 @@ VerifyRun run_in(VerifyMode mode, const std::string &bench, const std::string &t
 			if (!taken[k] && take_at[k] == at) {
 				taken[k] = true;
 				if (options.on_point) {
-					options.on_point(id, at.step, at.mid ? at.step : at.step + 1, p->point(at.mid));
+					options.on_point(id, at.step, at.mid ? lines : lines + 1, p->point(at.mid));
 				}
 			}
 		}
@@ -1103,8 +1106,9 @@ VerifyRun run_in(VerifyMode mode, const std::string &bench, const std::string &t
 		if (mode == VerifyMode::Strict && (options.on_at || !take_at.empty())) {
 			stands(VerifyOptions::At{ step, p->ui->lab().ticks(), false }); // (Stage 299)
 		} else if (options.on_point && mode == VerifyMode::Strict) { // (Stage 299: every step's point)
-			options.on_point(id, step, step + 1, p->point()); // (a line a step passed: the record's lines so far)
+			options.on_point(id, step, lines + 1, p->point()); // (the record's lines so far, this step's passing with them)
 		}
+		++lines;
 		if (!recording) {
 			return;
 		}

@@ -371,7 +371,10 @@ TEST_CASE("verify: a strict run's points in a step's wait: taken where the run f
 	take.take_at = { a, b };
 	std::vector<std::string> points;
 	take.on_point = [&](const std::string &, int step, int lines, const std::string &point) {
-		CHECK(lines == step); // (in a wait: the steps before it passed)
+		// (in a wait: the steps before it passed, a line each but a step passed with the one before it: rates' "Stirred up",
+		// its grains held up as the oxide went in, Stage 316)
+		CHECK(lines <= step);
+		CHECK(lines >= step - 4);
 		points.push_back(nlohmann::json{ { "lines", lines }, { "point", nlohmann::json::parse(point) } }.dump());
 	};
 	REQUIRE(verified(text("experiments.json"), take, { id })[0].ok);

@@ -309,6 +309,9 @@ bool build_cells(World::Builder &b, const state::SavedLab &saved, size_t species
 		if (meta.surface) { // (Stage 100)
 			b.set_surface(id);
 		}
+		if (meta.stirs) { // (Stage 316) the stirrers' work
+			b.set_stirs(id);
+		}
 		if (meta.layer && meta.pressed) { // (Stage 88) a sealed vessel's layer, at its pressure
 			b.set_layer_pressure(id, meta.over, meta.volume, meta.cushion);
 		}

@@ -57,6 +57,12 @@ on:
       cover:
         type: boolean
         default: false
+      # (Stage 472, the user) tools/ci/main_only.txt's long entries: "leave" them (main.yml's full gate after a land, as a
+      # land's gate leaves them), or run them "only" (verify-main.yml's six-hourly run, beside the sanitizers); "": as the
+      # ref says (a land's full gate leaves them)
+      main-only:
+        type: string
+        default: ""
 
 env:
   GATE_CACHE_FILE: ${{ github.workspace }}/.ci/gate-state/gate_cache.json
@@ -230,6 +236,9 @@ jobs:
           # gate, which starts from this run's state and so runs them after the land
           leave=""
           if [ "${{ startsWith(github.ref, 'refs/heads/land/') && inputs.level == 'full' }}" = true ]; then leave="--leave tools/ci/main_only.txt"; fi
+          # (Stage 472) main's full gate leaves them too; verify-main's six-hourly run takes them alone
+          if [ "${{ inputs.main-only }}" = leave ]; then leave="--leave tools/ci/main_only.txt"; fi
+          if [ "${{ inputs.main-only }}" = only ]; then leave="--only tools/ci/main_only.txt"; fi
           python3 -I tools/remote.py share linux native/build-${{ inputs.tree }} .ci/share.txt $leave
           . tools/ci/gate_env.sh "${{ inputs.tree }}" "${{ inputs.level }}"
           # (Stage 398) the cover chosen at the plan alone: the shards run the plan's entries

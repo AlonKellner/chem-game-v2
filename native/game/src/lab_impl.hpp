@@ -2,6 +2,7 @@
 // the helpers and Lab::Impl. Internal to native/game/src: no header of the game includes it.
 #pragma once
 
+#include "lab/flocs.hpp"
 #include "lab/unknowns.hpp"
 #include "lab/lab.hpp"
 #include "lab/bubbles.hpp"
@@ -388,10 +389,24 @@ struct Item : Air {
 	// mains; its kinetic energy, J; the share of its solids it holds up. And what they were last worked out
 	// for (worked out again when the vessel holds something else; saved with the rest, so a lab loaded goes on
 	// exactly): the most energy it can hold, the power that holds all its solids up, W, how fast they settle
-	// (a share a second).
+	// (a share a second). (Stage 316: the last two no longer read, kept for the saves that hold them; `suspended` is its
+	// zones' held-up share of its solids, set with them each step, GAME_SPEC §6 A settling suspension)
 	EdgeId stirs;
 	double swirl = 0.0, suspended = 0.0;
 	double swirl_for = std::numeric_limits<double>::quiet_NaN(), swirl_most = 0.0, swirl_lifts = 0.0, settles = 0.0;
+	// (Stage 316, GAME_SPEC §6 A settling suspension) its sinking solids' zones in its liquid (Kynch's): what lies in its
+	// bed (m^3 of solids; below 0: all of them, as a bench sets them out and as a dry vessel holds them), its cloud's top
+	// (m^3 of its liquid's and their bulk under it, from its floor; 0: none) and its bed's share of its bulk (0: none yet).
+	// The rest of them are held up in its cloud, at one share between its bed's top and its cloud's, clear liquid over it
+	double lying_m3 = -1.0, cloud_m3 = 0.0, bed_share = 0.0;
+	// (Stage 316, GAME_SPEC §11 A precipitate's flocs) its fine grains' flocs, how wide (m; 0: none); what its solids are
+	// is read from it each step (not saved): their cohesive grains' mean diameter (m) and excess density (kg/m^3), those
+	// grains' share of their volume, and the rest's fall (m/s over all their volume)
+	double floc_m = 0.0;
+	// what the streams that landed in it left turning in its liquid, J, given up over SWIRL_SECONDS: the shear its flocs
+	// grow in as a base poured in mixes
+	double jet_j = 0.0;
+	mutable double grain_m = 0.0, grain_excess = 0.0, fine_share = 0.0, coarse_fall = 0.0;
 	// its vortex's share as last worked out, and for what (a view asks every step while a session waits)
 	mutable double share = 0.0, share_energy = -1.0, share_for = -1.0, share_held_up = -1.0;
 	bool submitted = false;
@@ -1208,6 +1223,7 @@ struct Lab::Impl {
 	CoatLaw coat_law(size_t index, const CoatEnd &end) const;
 	void set_brims();
 	void follow_coats();
+	void follow_jets(); // (Stage 316)
 	// what is aloft of the vessels no tip or lip was seen to this step lands too (a pour ended, an outlet taken off)
 	void air_lands();
 	static constexpr double LIP_BACK_S = 0.2; // a lip's liquid, no longer passed over it, is back behind it within this
@@ -1644,6 +1660,44 @@ struct Lab::Impl {
 	CellState whole(const Item &x) const;
 	double liquid_m3(const Item &x) const { return layered(x) ? liquid_m3(whole(x), kelvin(x)) : liquid_m3(x.cell); }
 	double solid_m3(const Item &x) const { return layered(x) ? solid_m3(whole(x)) : solid_m3(x.cell); }
+	// (Stage 316) what its held-up grains are as flocs grow among them: its cohesive grains, its liquid, its shear, at
+	// its cloud's concentration (`cloud`, m^3 of its sinking solids a m^3 of the cloud's liquid)
+	// (its whole as read once: its state, its liquid's volume (m^3) and density (kg/m^3), its temperature)
+	struct Whole {
+		CellState state;
+		double liquid_m3 = 0.0, density = 0.0, kelvin = 0.0;
+	};
+	Whole whole_of(const Item &x) const;
+	flocs::Suspension suspension(const Item &x, double gives_w, double cloud, const Whole &all) const;
+	// what its sinking solids are (Item::grain_m and the rest), from its whole
+	void solids_are(const Item &x, const Whole &all) const;
+	void solids_are(const Item &x) const { solids_are(x, whole_of(x)); }
+	// its solids that sink in its liquid, those of many grains (each a lump's lies whole: chem::lump), m^3, and their
+	// weight in it, N (dry: every solid's, and its weight)
+	double sinking_of(const Whole &all, double *weight_n = nullptr) const;
+	// (Stage 316, GAME_SPEC §6 A settling suspension) its zones as they stand (Item::lying_m3 and the rest read against
+	// what it holds now): its sinking solids (m^3) and what of them is held up, its liquid's and their bulk (m^3), its
+	// bed's top and its cloud's (m^3 of that bulk under them, from its floor), its cloud's share (m^3 of solids a m^3 of
+	// it) and its bed's
+	struct Zones {
+		double solids = 0.0, held = 0.0, bulk = 0.0, bed = 0.0, top = 0.0, share = 0.0, bed_share = 0.0;
+	};
+	Zones zones_of(const Item &x, const Whole &all) const;
+	// the held-up solids at `samples` heights from its floor to its level, each the mean over its share of the height,
+	// over theirs mixed through (none: mixed through, or none held up)
+	static std::vector<float> held_by_height(const Zones &z, int samples);
+	// the share of its bulk its fresh bed fills: its flocs' gel point (where they fill the liquid), a heap's packing
+	// where its grains do not floc
+	double gel_share(const Item &x) const;
+	// how fast its solids settle at each share (its flocs' law)
+	flocs::Law law_of(const Item &x, const flocs::Suspension &sus) const;
+	// its zones moved over a step, its flocs grown (with its stirring: `gives` W of turning, `keeps` the swirl's share kept)
+	void settle(Item &x, double gives, double keeps);
+	// what a pour from its top takes of its solids with its liquid, `slice_m3` of its bulk from its level down: Drain's
+	// `carried` (its share of the vessel's solids a share of its liquid takes)
+	double carried(const Item &x, double slice_m3) const;
+	bool holds_solid_in_liquid(const Item &x) const;
+	void holds(const Item &x, bool &solid, bool &liquid) const; // whether it holds a solid, a liquid (its own cell and its layers)
 	double liquid_g(const Item &x) const { return layered(x) ? liquid_g(whole(x)) : liquid_g(x.cell); }
 	double grams(const Item &x, SpeciesId s) const;
 	// its column's layers for the view, from the top down: each one's liquid, solids, temperature and contents

@@ -312,6 +312,13 @@ Record<Item> make_item_record() {
 	f.push_back(tuple<Item>("swirl_holds", { num<Item>("swirl_for", ITEM(swirl_for)), num<Item>("swirl_most", ITEM(swirl_most)), num<Item>("swirl_lifts", ITEM(swirl_lifts)), num<Item>("settles", ITEM(settles)) })
 			.when(swirls)
 			.since(32));
+	// (Stage 316) its sinking solids' zones (below 0: all lie, as a bench sets them out and a dry vessel holds them), and its
+	// fine grains' flocs (what its solids are is read from it each step)
+	f.push_back(num<Item>("lying_m3", ITEM(lying_m3)).when([](const Item &x) { return x.lying_m3 >= 0.0; }).since(316));
+	f.push_back(num<Item>("cloud_m3", ITEM(cloud_m3)).when([](const Item &x) { return x.cloud_m3 > 0.0; }).since(316));
+	f.push_back(num<Item>("bed_share", ITEM(bed_share)).when([](const Item &x) { return x.bed_share > 0.0; }).since(316));
+	f.push_back(num<Item>("floc_m", ITEM(floc_m)).when([](const Item &x) { return x.floc_m > 0.0; }).since(316));
+	f.push_back(num<Item>("jet_j", ITEM(jet_j)).when([](const Item &x) { return x.jet_j > 0.0; }).since(316));
 
 	// each instrument's own settings: a balance (Stage 50), an electrode (Stage 110), a resistor (Stage 140), a
 	// supply (Stage 151), a spectrophotometer (Stage 55) and its holder (Stage 56)
@@ -406,6 +413,7 @@ Record<Item> make_item_record() {
 	f.push_back(derived<Item>({ "contacts", "contact_read", "outside", "outside_read", "wall_amounts", "walls_were", "facing" },
 		"a vessel's wall's contacts, found again from the world's edges at its first step (Stage 53, 71, 80)"));
 	f.push_back(derived<Item>({ "share", "share_energy", "share_for", "share_held_up" }, "a vortex's share as last worked out, and for what (a cache)"));
+	f.push_back(derived<Item>({ "grain_m", "grain_excess", "fine_share", "coarse_fall" }, "(Stage 316) what its solids are, read from it each step its zones settle (a cache)"));
 	f.push_back(derived<Item>({ "gentle", "pour_left_m3" }, "a scripted pour's while: a command waits it out, so no save is made in it"));
 	f.push_back(derived<Item>({ "aired", "drips_m3_s", "streams_m3_s", "drop_for", "drop_m3", "jets_m3_s", "drop_rim_cm", "drop_share" },
 		"what its tip does and what a drop of its liquid is, worked out again at each step (Stage 174)"));
@@ -561,6 +569,7 @@ Record<SavedCell> make_cell_record() {
 	f.push_back(truth<C>("passing", META(passing)).since(174)); // (Stage 174: the air of a pour)
 	f.push_back(whole<C>("spill_to", META(spill_to)).when([](const C &c) { return c.meta.spill_to >= 0; }).since(264)); // (Stage 264: its vessel's coat)
 	f.push_back(truth<C>("surface", META(surface)).since(100));
+	f.push_back(truth<C>("stirs", META(stirs)).since(316)); // (Stage 316: the stirrers' work)
 	f.push_back(num<C>("reservoir_temperature", META(reservoir_temperature)).always().req());
 	f.push_back(truth<C>("rigid", META(rigid)).always().req());
 	f.push_back(num<C>("volume", META(volume)).always().req());

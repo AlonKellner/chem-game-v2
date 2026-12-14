@@ -2,6 +2,7 @@
 // work in the ledger, what the turning holds up of the liquid's solids, and how they settle.
 #include "chem/sim.hpp"
 #include "lab/contents.hpp"
+#include "lab/flocs.hpp"
 #include "lab/glassware.hpp"
 #include "lab/lab.hpp"
 #include "lab/optics_scene.hpp"
@@ -182,7 +183,7 @@ TEST_CASE("vortex: the stirrer's work is in the ledger: the mains give it, and i
 	CHECK_FALSE(l->failed()); // every invariant, each step: the second law among them (T1, T2)
 }
 
-TEST_CASE("vortex: its turning holds a liquid's solids up while its dissipation covers what they would give up falling (their weight in the liquid times Stokes' speed); left alone they settle at that speed, and lie as sediment again (Stage 32)") {
+TEST_CASE("vortex: its turning holds a liquid's solids up while its dissipation covers what they would give up falling (their weight in the liquid times their fall speed); left alone they settle, a fine powder's flocs sooner than its grains alone, and lie as sediment again (Stage 32)") {
 	// a fine powder: 12 g of copper oxide in a thousand million grains
 	auto l = bench(120.0, 12.0, 1.0e9);
 	l->set_checking(true);
@@ -216,18 +217,25 @@ TEST_CASE("vortex: its turning holds a liquid's solids up while its dissipation 
 	MESSAGE("oxide grains " << grain_um << " um across fall " << speed * 1000.0 << " mm/s through water: held " << held_for << " s by the dying turning, then down through " << depth_m * 100.0 << " cm in "
 							<< settles_in << " s");
 	REQUIRE(settles_in > 30.0);
-	REQUIRE(l->advance(static_cast<int64_t>(60.0 * (held_for - 0.5)), why));
-	CHECK(item(*l, "beaker").suspended == 1.0);
-	int seconds = 0;
+	// (Stage 316) let go, its grains clump into flocs that fall faster than they do: held no longer than the grains
+	// would be, down sooner than they would fall (GAME_SPEC §11 A precipitate's flocs)
+	int seconds = 0, held = -1;
 	double last = 1.0;
 	while (seconds < 3600 && item(*l, "beaker").suspended > 0.0) {
 		REQUIRE(l->advance(60, why));
 		++seconds;
 		const double now = item(*l, "beaker").suspended;
-		CHECK(now <= last);
+		CHECK(now <= last + 1e-3); // (a bed's top consolidating under the bed's share again: a thousandth a second at most)
+		held = held < 0 && now < 1.0 ? seconds : held;
 		last = now;
 	}
-	CHECK(seconds == doctest::Approx(settles_in).epsilon(0.05));
+	MESSAGE("held " << held << " s, all down in " << seconds << " s; its flocs " << item(*l, "beaker").floc_um << " um");
+	CHECK(held >= 1);
+	// (Stage 316, GAME_SPEC §6 A settling suspension) let go, it lies once its sludge has formed on the floor: a little
+	// after the turning lets go, within a quarter of the grains' own fall
+	CHECK(held <= held_for + 0.25 * settles_in);
+	CHECK(seconds > 0);
+	CHECK(seconds < held_for + settles_in);
 	// the same mass in coarse grains asks for more power than the stirrer gives: a share of it stays down
 	auto coarse = bench(120.0, 12.0, 1.0e5);
 	ok(*coarse, R"({"do": "stir", "vessel": "beaker", "on": true})");
@@ -237,9 +245,15 @@ TEST_CASE("vortex: its turning holds a liquid's solids up while its dissipation 
 	for (const lab::SubstanceView &c : loaded.contents) {
 		coarse_um = c.species == "copper_oxide" ? c.size_um : coarse_um;
 	}
-	const double coarse_speed = heavier * G * std::pow(coarse_um * 1e-6, 2.0) / (18.0 * WATER_VISCOSITY);
-	CHECK(loaded.suspended == doctest::Approx(STIR_WATTS / (heavier * G * oxide_ml * 1e-6 * coarse_speed)).epsilon(0.02));
-	CHECK(loaded.suspended < 0.5);
+	// (Stage 316) a coarse grain falls slower than Stokes' at its size (Ferguson and Church), and never flocs
+	const double coarse_speed = lab::flocs::fall_m_s(heavier, coarse_um * 1e-6, 120.0 / liquid_ml * 1000.0, WATER_VISCOSITY);
+	CHECK(coarse_speed < heavier * G * std::pow(coarse_um * 1e-6, 2.0) / (18.0 * WATER_VISCOSITY));
+	// (Stage 316, K3) the turning's work lifts what its column's grains give up falling, as far as it pays: a share of
+	// them, under what the whole of its power would hold up (Stage 32's balance), at least what its mixing's share does
+	const double balance = STIR_WATTS / (heavier * G * oxide_ml * 1e-6 * coarse_speed);
+	CHECK(loaded.suspended < 1.0);
+	CHECK(loaded.suspended <= balance + 0.02);
+	CHECK(loaded.suspended >= 0.2 * balance);
 	MESSAGE("in grains " << coarse_um << " um across the turning holds " << loaded.suspended * 100.0 << "% of it up");
 	CHECK_FALSE(l->failed());
 	CHECK_FALSE(coarse->failed());
@@ -294,7 +308,7 @@ TEST_CASE("vortex: on the screen a stirred vessel's liquid has its vortex, a con
 		CHECK(scene.table[static_cast<size_t>(L::HEADER_VECS + body * L::BODY_VECS + L::MORE) * 4] == 0.0f); // no haze
 	}
 	REQUIRE(ui->lab().command(R"({"do": "stir", "vessel": "beaker", "on": true})", why));
-	REQUIRE(ui->lab().advance(60 * 15, why));
+	REQUIRE_MESSAGE(ui->lab().advance(60 * 15, why), why);
 	ui->frame(0.0);
 	{
 		const lab::OpticsScene &scene = ui->optics();
