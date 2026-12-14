@@ -1,5 +1,42 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-14, Stage 484; the limits on a ray lifted while the frame holds)
+
+- `docs/TDD_484_LIMITS_BY_THE_FRAME.md` (T-REN-ZOOM-2; GAME_SPEC §12.3 "Lifted while the frame holds", §18 O40, §20;
+  R-GPU-5, R-GPU-1; the user's ask, 2026-12-14: the limits turned on and off by the frame rate, as the passes are
+  shown while others compile). The lab is as it was: every digest, record and session; the CPU's frames and the truth
+  are the picture with none, as they were. **The picture on the GPU is drawn with as few of Stage 465's five limits
+  as its frame affords.**
+  - **Levels.** Level 0 is Stage 465's five. Level 1 lifts the meetings (sixteen a body, four turnings back), 2 the
+    branch inside a vessel, 3 the four wavelengths, 4 the one-way pixels' corrections: the picture with none. The
+    order is by what lifting shows for what it costs (TDD 465 §3).
+  - **The limits are a frame's values.** The host gives every pass the level's five numbers in its parameters (bits
+    of the push constant's `plain`: no byte more), and the per-pixel source reads each where it read a define: one
+    compiled pass draws every level, and a change of level compiles nothing. Against constants: 2 to 4 % of a heavy
+    frame (0.6 to 0.8 ms of 25 on the tubes at 6x), nothing measurable at the fit; the cold compile as it was (38 s).
+  - **`lab::Detail`** (`lab/governor.hpp`, engine-free, beside the rays' governor) sets the level from each frame's
+    time, its CPU's part, whether the rays' budget is whole, and the pixels read by rays. A kept frame shows no room
+    under the target (a display hands out whole refreshes), so a lift is a trial: after half a second of kept frames
+    the level goes up through every step not known to fail under this load (a light bench is at the picture with none
+    in one lift); frames missed bring it down by what they missed by, each step passed is tried alone after, and a
+    lift taken back waits four times as long (to a minute) under that load. Frames missed under a load come by itself
+    (a closer view, a pour) are not a lift's: no wait grows. One slow frame is no trend. At level 0 the rays'
+    governor answers, as before; while the level is over 0 its budget is left whole.
+  - **A lift's pixels are traced again**: the lifts' tag is in a refracting pixel's shape key (in turns where they
+    are many, Stage 464). **A lowering traces nothing again**: on the CPU the bottle lowered at 6x keeps the better
+    picture (1 sampled pixel visibly apart from the picture with none, where level 0's own has 15) and traces no more
+    rays.
+  - **O40** (`lab::check_detail`, GAME_SPEC §18): on GPUs made of a frame's cost at each level, with whole refreshes
+    and without, nine frames in ten keep the target where level 0 does, the mean level is within half a level of the
+    highest that keeps it, and a steady load makes no more than two lifts in a minute and a half. Self-tested.
+  - C API: `cg_ui_frame_detail`, `cg_ui_ray_limits` (`cg_ray_limits`), `CG_RAY_LEVELS`. `chem_tool study pass --limits
+    --level N --lift MARK --lower MARK`. `make pass-times` and a play's report say each mark's level
+    (`LAB_PLAY_LEVELS`). `make run FULL=1` is the picture with none at every level, as it was.
+__GPU__
+  - **Open** (TDD §6): the load is the vessels' area on the screen, which a pour or a boil does not show (a step that
+    failed while it lasted keeps its longer wait after, a minute at the most); one run of the limits' study in
+    sixteen that differed and was not found again.
+
 ## Unreleased (2026-12-14, Stage 465; the zoom's cost measured, and the picture drawn with five limits on a ray)
 
 - `docs/TDD_465_ZOOM_MEASURED.md` (T-REN-ZOOM-1; GAME_SPEC §12.3 "The limits the picture is drawn with", §20; R-GPU-5;
