@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-14, Stage 475; solids poured by hand as liquids are: the bar counts them as they stand, the liquids first and then the bed, the stream a liquid's)
+## 0.475.0 (2026-12-14, Stage 475; solids poured by hand as liquids are: the bar counts them as they stand, the liquids first and then the bed, the stream a liquid's)
 
 - `docs/TDD_475_SOLID_POURS.md` (GAME_SPEC §13 To a mark, A hand's pace, decanting; §12.3 a powder's stream; §20
   `sediment_one_bed`). **A behaviour change**, the user's request (2026-12-14: "Solids should be pourable just like
