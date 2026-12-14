@@ -8579,6 +8579,7 @@ struct BeamPair {
 // changes colour for minutes (a reaction) must not go without them.
 OPTICS_THREAD int kept_slot = -1;
 OPTICS_THREAD bool beam_deferred = false; // the pixel's beam was traced now, and its first corrections wait
+OPTICS_THREAD bool record_moved = false; // (Stage 464) its kept record was its own, and holds no more (what its rays found moved)
 OPTICS_THREAD bool beam_held = false; // the pixel's beam was kept, and its fixed estimate alone was read
 OPTICS_THREAD bool beam_one_way = false; // and every beam of it is of rays that go one way
 // (Stage 377) it was traced again, and every beam of it came out as its record had it, rays that go one way: what its
@@ -8792,6 +8793,7 @@ BeamPair beam_means(Path q, int n, float offset, Cuts cuts, float u_first, float
 		were = head.z == pixel ? head.w : 0.0;
 		beam_same = were > 0.5;
 		bool held = head.x == q.shape.x && head.y == q.shape.y && head.z == pixel && head.w > 0.5;
+		bool own = head.z == pixel && head.w > 0.5; // (Stage 464: whatever shape its rays found)
 		bool parted_moved = false; // (Stage 248: held through a change of what lies there, its rays parting)
 #ifdef OPTICS_KEEP_HOOK
 		OPTICS_KEEP_HOOK(held ? 0 : head.z != pixel ? 5 : head.w <= 0.5 ? 6 : 1, 0.0, 0.0, q.zone.x, q.zone.y); // (Stage 248: a study's, why a record was not held)
@@ -8847,6 +8849,7 @@ BeamPair beam_means(Path q, int n, float offset, Cuts cuts, float u_first, float
 			}
 		}
 		record_held = held;
+		record_moved = own && !held;
 		if (held && fixed_too) {
 			// its rays go as they went, and only its colour can have changed: its fixed estimate is read again,
 			// and its points are by need, as any pixel's (the history says whether it still holds)
@@ -9599,6 +9602,7 @@ PixelState step_pixel(Path q, PixelState s, vec2 p, int frame, float scale) {
 	float moving_point = fract(seed + 0.6180339887 * float(frame % 8192));
 	bool kept_whole = false;
 	beam_deferred = false;
+	record_moved = false;
 	beam_held = false;
 	beam_one_way = false;
 	bubbles_for(q); // (Stage 233: where its bubbles are read)
