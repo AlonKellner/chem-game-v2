@@ -976,3 +976,6 @@ paragraph: a line break inside one reads as a space.
   `banner`, from `train.py banner` at every make; `make news`).
 - (Stage 451, `docs/TDD_451_REFRESH_READS_RECORDS.md`) `tools/land.py`'s `a_state` (a branch's land record: never the
   queue, `shares_follow.json` or the train's `train.*.json`) and `refresh`'s pre-lands only with `LAND_REFRESH_PRE=1`.
+- (Stage 456, `docs/TDD_456_PENDING_STAYS_OUT.md`) `tools/merge_lines.py` (ctest `merge_lines_self_test`): the merge
+  driver `pending` (`tools/setup_git.sh`) for `bench/verify/shares_pending.txt`, by experiment: one taken out by either
+  side stays out.

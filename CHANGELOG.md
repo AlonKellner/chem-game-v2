@@ -1,5 +1,13 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-14, Stage 456; the shares' pending list merged by experiment, one taken out staying out)
+
+- `docs/TDD_456_PENDING_STAYS_OUT.md` (T-DEV). The lab is as it was: every digest, record and session.
+  - **`bench/verify/shares_pending.txt` merges by experiment** (`tools/merge_lines.py`, the merge driver `pending`):
+    an experiment either side took out stays out, and one either side added or marked again is kept. git's union
+    brought one back where a train had written its shares in and a branch had added a line beside it. Battery's shares
+    were measured again on the runners after Stage 438's land, its golden record unchanged.
+
 ## 0.451.2 (2026-12-13, Stage 444; what is dissolved in a field)
 
 - `docs/TDD_444_SOLUTION_GRADIENT.md` (GAME_SPEC §6 "What is dissolved in a field"; T-SEP-8, R-SEP-2, R-SEP-7). A true
