@@ -3,6 +3,12 @@ table and reaction list in one file alone, native/game/src/tables.cpp. Everythin
 tables of the lab it works for (lab/tables.hpp: Lab::tables(), a view's `table`, table_of), so a lab opened on other
 tables is read by them everywhere. A call written in a comment is not a call.
 
+Stage 478 (GAME_SPEC §4.1 "A table set"; docs/TDD_478_TABLES_IN_PLAY.md): and what goes with a table goes by the lab's
+table: what its species do to light (`table.media()`, never the build's `chem::optics::spectrum(species)` and its like),
+its electrodes' couples and materials (`table.electrodes()`, never `chem::builtin_materials()` and its like), a
+reaction's texts (lab::written_terms, lab::reaction_note). The named things of the room and the glass that are no
+species (`chem::optics::surface("steel")`, an emitter, a scatterer) are the build's still, and pass.
+
     python3 -I tools/check_game_tables.py [--self-test]   (from the repository's root; ctest game_tables)
 """
 import os
@@ -11,7 +17,9 @@ import sys
 
 ROOT = 'native/game'
 ALLOWED = 'native/game/src/tables.cpp'
-NAMED = re.compile(r'\bbuiltin_(species|reactions)\s*\(')
+NAMED = re.compile(r'\bbuiltin_(species|reactions|half_reactions|materials|convection|media|media_shared|reaction_notes|written)\s*\('
+	r'|\bchem::material_of\s*\('
+	r'|\boptics::(kind|spectrum|lines|fine|refractive_index|index_density|extinction_index|molar_refraction|lwir_n|lwir_k)\s*\(')
 SUFFIXES = ('.cpp', '.hpp', '.h', '.inc', '.glsl')
 
 
@@ -60,7 +68,16 @@ def main():
 		assert faults('native/game/src/x.cpp', 'int a;\nfor (const Reaction &r : builtin_reactions ()) {} // all\n')[0][0] == 2
 		assert faults('native/game/include/lab/x.hpp', '/* a\n note */ auto n = chem::builtin_reactions().size();\n')[0][0] == 2
 		assert faults('native/game/src/x.cpp', '// into chem::builtin_reactions()\nint a; /* builtin_species() */\n') == []
-		assert faults('native/game/src/x.cpp', 'auto m = chem::builtin_materials(); auto n = builtin_reaction_notes();\n') == []
+		assert faults('native/game/src/x.cpp', 'auto m = chem::builtin_flow(); auto n = builtin_table();\n') == []
+		# (Stage 478) and on what goes with the build's table: its media by species, its electrodes, its texts; not on a
+		# table's own, nor on a named thing that is no species
+		assert faults('native/game/src/x.cpp', 'auto m = chem::builtin_materials();\n')
+		assert faults('native/game/src/x.cpp', 'auto n = builtin_reaction_notes();\n')
+		assert faults('native/game/src/x.cpp', 'const int m = chem::material_of(id);\n')
+		assert faults('native/game/src/x.cpp', 'const auto &s = chem::optics::spectrum(id);\n')
+		assert faults('native/game/src/x.cpp', 'if (optics::kind (id) == optics::Kind::Absorb) {}\n')
+		assert faults('native/game/src/x.cpp', 'const auto &s = table.media().spectrum(id); const auto &e = lit.refractive_index(id);\n') == []
+		assert faults('native/game/src/x.cpp', 'auto m = table.electrodes().material_of(id); auto *w = chem::optics::surface("steel");\n') == []
 		assert faults('native/game/src/x.cpp', 'const char *s = "// not a comment"; auto &t = builtin_species();\n'), 'a call after a string passed'
 		assert faults(ALLOWED, 'return chem::builtin_species();\n') == []
 		print('game_tables self-test: ok')

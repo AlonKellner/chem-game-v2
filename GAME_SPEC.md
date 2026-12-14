@@ -240,6 +240,26 @@ is shown, no longer its identity:
   as well as a neutral molecule; another species' `ions` and `basis` may name it by that id. So two isomeric ions are
   two particles, each with its own diffusion and its own pairs.
 
+**A table set** (Stage 478; `docs/TDD_478_TABLES_IN_PLAY.md`). The data's files are read by one reader
+(`chemdata::load_tables`, `native/tables`), at build and in play:
+- **A set is what the files say together:** the species table with its solution model and its liquids, the reactions,
+  each with its texts (what it says, why, how it is written), the electrodes (half-reactions, the materials an
+  electrode is made of with their couples, the convection at one, §9) and the media (what each species does to light,
+  §12). It is made whole, or refused with the reason and the file it is in.
+- **The build's tables are that reader's output,** printed as source (`chem_datagen`). A set read in play from the
+  same files is the build's, each number to the bit, on every platform: the reader computes with the kernel's own
+  functions (§3, never the C library's), reads a table's cells in the classic locale whatever the program's is, and
+  holds no negative zero.
+- **What goes with a table is found by it:** `SpeciesTable::media()` and `SpeciesTable::electrodes()`, each given once
+  and shared by the table's copies (a variant table, §10 "Ideal solutions", sees and conducts as the table it was made
+  from); a reaction's texts by the reaction. The kernel reads an electrode's couples by the table its world is on.
+- **A table owns its names:** the texts it was made from may go.
+- **The files reach the reader by name** (`chemdata::Reader`: a folder, a host's texts): the reader opens none itself.
+- **What is not a set's:** the named things of the room and the glass that are no species (a surface, an emitter, a
+  scatterer), the observer and a conduit's law (§6) are the build's.
+- **A set holds the build's species first, in the build's order,** its own after them, while the lab names some by
+  the build's index (the room's air, a thermometer's mercury, glass); nothing checks it yet (Open: T-FND-4's roles).
+
 Each species has:
 
 - an element-count vector, derived by the build from its formula (never entered), and a charge;
@@ -5763,6 +5783,10 @@ input to them, and a session script is a list of them.
   counted (`table_fallbacks`: a lab's own paths make none). Copies of a lab (a supply's, a controller's trial's, a
   refused command's rollback, the screen's) are on its tables. A table is not state: no save, digest or export holds
   which one a lab is on.
+  (Stage 478, §4.1 "A table set") A lab on a set read in play (`lab::tables_of`, `cg_lab_open_on`) sees, conducts and
+  says by it: what a species does to light (the scene, a cloud's tint, the spectrophotometer's sample), an electrode's
+  material and its couples, and a reaction's texts are its table's. Two readings stay the build's, by name: the
+  long-wave range's water and glass, and the colour reader's samples.
 
 ### 13.1 The screen
 
@@ -7943,6 +7967,12 @@ assumes and what happens are seen apart on one experiment, gesture for gesture.
   writes the readings beside them; `--check` ends 0 digest for digest, 3 where a digest differs and every reading
   is within its resolution of the record's (the readings that moved printed, the largest first), 1 beyond.
   **`chem_tool bench SESSION`** plays it unchecked and times it.
+- **A table set through the C API** (Stage 478, §4.1 "A table set"): `cg_tables_new`, `cg_tables_add` (a file's name
+  and its text: the library reads no files), `cg_tables_load` (made, or refused with the reason in `cg_last_error`),
+  `cg_tables_species_count`, `cg_tables_reaction_count`, `cg_tables_hash` (the hash a save names its tables by),
+  `cg_tables_free`; `cg_lab_open_on` opens a lab on one, and the lab keeps its set while it lives. **`chem_tool
+  run|bench SESSION --tables DIR`** plays a session on the set of a folder's files (ctest `chem_tool_tables_in_play`:
+  the pressure session against the record the build's tables made).
 
 - **The screen through the C API:** `cg_ui_open`, `cg_ui_pointer`, `cg_ui_frame`, `cg_ui_draw`
   (a draw list of rectangles, lines, polygons, circles and text, as flat arrays), `cg_ui_message`,

@@ -2121,7 +2121,7 @@ Refusal World::set_circuit(Circuit circuit) {
 		if (e.top.index >= 0 && !known(e.top)) {
 			return Refusal::UnknownCell;
 		}
-		if (e.material < 0 || static_cast<size_t>(e.material) >= builtin_materials().size() || !good(e.radius) || !good(e.length) || !(e.foot >= 0.0) || e.side > 1) {
+		if (e.material < 0 || static_cast<size_t>(e.material) >= table_->electrodes().materials().size() || !good(e.radius) || !good(e.length) || !(e.foot >= 0.0) || e.side > 1) {
 			return Refusal::BadValue;
 		}
 	}

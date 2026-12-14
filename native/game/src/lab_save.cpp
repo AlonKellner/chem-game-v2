@@ -584,6 +584,11 @@ std::unique_ptr<Lab> Lab::load(std::string_view save_json, std::string &why, con
 			why = "the save's items point outside the world";
 			return nullptr;
 		}
+		// (Stage 478) an electrode's material is one of the lab's table's (the save's own check has no table in reach)
+		if (!item.material.empty() && impl->table().electrodes().material_of(item.material) < 0) {
+			why = "the save names an electrode's material that there is not";
+			return nullptr;
+		}
 	}
 	if (impl->air.index < 0 || impl->air.index >= cells || impl->room.index < 0 || impl->room.index >= cells || impl->mains.index >= cells) {
 		why = "the save's room is not in its world";

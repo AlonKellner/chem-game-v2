@@ -7,6 +7,10 @@
 #include <string>
 #include <vector>
 
+namespace chemdata {
+struct TableSet; // chemdata/tables.hpp
+}
+
 // A lab's tables (GAME_SPEC §13, A lab's tables; Stage 148, docs/TDD_148_TABLES.md): the species table and the
 // reaction list a lab is opened on. Everything the lab layer looks up of a species or a reaction it looks up in the
 // tables of the lab it works for: the lab's own (Lab::tables()), or the one a view names (LabView::table,
@@ -23,6 +27,10 @@ struct Tables {
 
 // the build's own (the core's built-in species table and reaction list): what a lab is opened on unless it is given others
 Tables builtin_tables();
+// (Stage 478, GAME_SPEC §4.1 "A table set") a set read in play (chemdata::load_tables), as what a lab is opened on: its
+// table (with its media and its electrodes) and its reactions (each with its texts). The caller keeps the set alive
+// as long as its labs.
+Tables tables_of(const chemdata::TableSet &set);
 
 // (Stage 177, GAME_SPEC §13 Save and load) the tables as a save names them: their species' ids in order, their
 // reactions' ids as a simulation orders them (those with a rate law, then the equilibria: chem::Simulation), and a
@@ -43,11 +51,12 @@ uint64_t table_fallbacks();
 // long-wave media of the optical pass), where no lab is in reach and none is meant.
 const chem::SpeciesTable &builtin_table();
 
-// The built-in texts that go with a reaction, found by its id (text for a reader, never physics):
-// a reaction as a student writes it (chem::builtin_written: in formula units), or its own terms where it has none
-// written or is not a built-in reaction
+// The texts that go with a reaction (text for a reader, never physics): (Stage 478) its own where it has them (a
+// reaction of a set read in play, chem::Reaction::texts), else the built-in texts found by its id:
+// a reaction as a student writes it (in formula units), or its own terms where it has none written and is not a
+// built-in reaction
 std::span<const chem::Term> written_terms(const chem::Reaction &reaction);
-// what the game says of it (chem::builtin_reaction_notes), or null for a reaction that is not built in
+// what the game says of it, or null for a reaction with no texts that is not built in
 const chem::ReactionNote *reaction_note(const chem::Reaction &reaction);
 
 } // namespace lab

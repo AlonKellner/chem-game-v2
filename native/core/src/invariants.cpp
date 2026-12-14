@@ -2394,8 +2394,8 @@ std::string circuit_text(const char *check, const StepTrace &trace, const std::s
 	return std::string(check) + ": step " + std::to_string(trace.step) + ": " + what;
 }
 
-bool half_of(int32_t half, const HalfReaction *&out) {
-	const auto halves = builtin_half_reactions();
+bool half_of(const SpeciesTable &table, int32_t half, const HalfReaction *&out) {
+	const auto halves = table.electrodes().halves(); // (Stage 478: the table's own)
 	if (half < 0 || static_cast<size_t>(half) >= halves.size()) {
 		return false;
 	}
@@ -2537,7 +2537,7 @@ Violations check_J1(const SpeciesTable &table, const StepTrace &trace) {
 	return out;
 }
 
-Violations check_J2(const SpeciesTable &, const StepTrace &trace) {
+Violations check_J2(const SpeciesTable &table, const StepTrace &trace) {
 	Violations out;
 	const CircuitStep c = circuit_step(trace);
 	if (c.record == nullptr) {
@@ -2560,7 +2560,7 @@ Violations check_J2(const SpeciesTable &, const StepTrace &trace) {
 	double rounding = 2.0;
 	for (const Conducted::Interface &i : r.interfaces) {
 		const HalfReaction *half = nullptr;
-		rounding += half_of(i.half, half) ? static_cast<double>(half->electrons()) : 2.0;
+		rounding += half_of(table, i.half, half) ? static_cast<double>(half->electrons()) : 2.0;
 	}
 	for (const Conducted::Segment &g : r.segments) {
 		if (g.amps * (g.drop - g.emf) < -1e-15) {
@@ -2778,7 +2778,7 @@ Violations check_J4(const SpeciesTable &table, const StepTrace &trace) {
 	for (size_t k = 0; k < r.interfaces.size(); ++k) {
 		const Conducted::Interface &i = r.interfaces[k];
 		const HalfReaction *half = nullptr;
-		if (!half_of(i.half, half) || !cell_in(trace, i.liquid)) {
+		if (!half_of(table, i.half, half) || !cell_in(trace, i.liquid)) {
 			say("an interface names a half-reaction or a cell the world does not have");
 			continue;
 		}

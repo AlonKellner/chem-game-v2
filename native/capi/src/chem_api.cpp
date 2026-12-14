@@ -2,6 +2,7 @@
 
 #include "chem/error.hpp"
 #include "chem/species.hpp"
+#include "chemdata/tables.hpp"
 #include "lab/export.hpp"
 #include "lab/governor.hpp"
 #include "lab/lab.hpp"
@@ -10,6 +11,7 @@
 #include "lab/play.hpp"
 #include "lab/record.hpp"
 #include "lab/screen_replay.hpp"
+#include "lab/tables.hpp"
 #include "lab/ui.hpp"
 #include "lab/verify.hpp"
 
@@ -64,6 +66,15 @@ struct cg_demo {
 struct cg_lab {
 	std::unique_ptr<lab::Lab> lab;
 	std::string text; // the last report or digest handed out
+	std::shared_ptr<const chemdata::TableSet> tables; // (Stage 478) the set it was opened on, kept alive (none: the build's)
+	~cg_lab() { lab.reset(); } // (the lab first: it points into its tables)
+};
+
+// (Stage 478) a table set in the making: the files' texts by name, and the set once loaded
+struct cg_tables {
+	std::map<std::string, std::string, std::less<>> files;
+	std::shared_ptr<const chemdata::TableSet> set;
+	std::string text; // the last hash handed out
 };
 
 namespace {
@@ -200,7 +211,96 @@ cg_lab *cg_lab_open(const char *bench_json) {
 			fail(CG_ERR_INVALID_ARGUMENT, why.c_str());
 			return nullptr;
 		}
-		return new cg_lab{ std::move(made), {} };
+		return new cg_lab{ std::move(made), {}, {} };
+	} catch (const std::exception &e) {
+		fail(CG_ERR_INTERNAL, e.what());
+		return nullptr;
+	}
+}
+
+// ---- a table set read in play (Stage 478)
+
+cg_tables *cg_tables_new(void) {
+	return new cg_tables{};
+}
+
+cg_status cg_tables_add(cg_tables *tables, const char *name, const char *text, uint64_t size) {
+	if (tables == nullptr || name == nullptr || (text == nullptr && size > 0)) {
+		return fail(CG_ERR_INVALID_ARGUMENT, "cg_tables_add: null tables, name or text");
+	}
+	try {
+		tables->files[name] = text != nullptr ? std::string(text, static_cast<size_t>(size)) : std::string();
+		return CG_OK;
+	} catch (const std::exception &e) {
+		return fail(CG_ERR_INTERNAL, e.what());
+	}
+}
+
+cg_status cg_tables_load(cg_tables *tables) {
+	if (tables == nullptr) {
+		return fail(CG_ERR_INVALID_ARGUMENT, "cg_tables_load: null tables");
+	}
+	try {
+		chemdata::Files files;
+		files.read = [tables](std::string_view name, std::string &text) {
+			const auto found = tables->files.find(name);
+			if (found == tables->files.end()) {
+				return false;
+			}
+			text = found->second;
+			return true;
+		};
+		std::string why;
+		std::shared_ptr<const chemdata::TableSet> set = chemdata::load_tables(files, why);
+		if (!set) {
+			return fail(CG_ERR_INVALID_ARGUMENT, why.c_str());
+		}
+		tables->set = std::move(set);
+		return CG_OK;
+	} catch (const std::exception &e) {
+		return fail(CG_ERR_INTERNAL, e.what());
+	}
+}
+
+int32_t cg_tables_species_count(const cg_tables *tables) {
+	return tables != nullptr && tables->set ? tables->set->table().species_count() : 0;
+}
+
+int32_t cg_tables_reaction_count(const cg_tables *tables) {
+	return tables != nullptr && tables->set ? static_cast<int32_t>(tables->set->made_reactions().size()) : 0;
+}
+
+const char *cg_tables_hash(cg_tables *tables) {
+	if (tables == nullptr || !tables->set) {
+		fail(CG_ERR_INVALID_ARGUMENT, "cg_tables_hash: the tables are not loaded");
+		return nullptr;
+	}
+	try {
+		tables->text = lab::table_ids(lab::tables_of(*tables->set)).hash;
+		return tables->text.c_str();
+	} catch (const std::exception &e) {
+		fail(CG_ERR_INTERNAL, e.what());
+		return nullptr;
+	}
+}
+
+void cg_tables_free(cg_tables *tables) {
+	delete tables;
+}
+
+cg_lab *cg_lab_open_on(const cg_tables *tables, const char *bench_json) {
+	if (tables == nullptr || !tables->set || bench_json == nullptr) {
+		fail(CG_ERR_INVALID_ARGUMENT, "cg_lab_open_on: the tables are not loaded, or a null bench");
+		return nullptr;
+	}
+	try {
+		std::string why;
+		std::unique_ptr<lab::Lab> made = lab::Lab::open(bench_json, why, lab::tables_of(*tables->set));
+		if (!made) {
+			fail(CG_ERR_INVALID_ARGUMENT, why.c_str());
+			return nullptr;
+		}
+		return new cg_lab{ std::move(made), {}, tables->set };
 	} catch (const std::exception &e) {
 		fail(CG_ERR_INTERNAL, e.what());
 		return nullptr;
@@ -367,7 +467,7 @@ cg_lab *cg_lab_load(const char *save_json) {
 			fail(CG_ERR_INVALID_ARGUMENT, why.c_str());
 			return nullptr;
 		}
-		return new cg_lab{ std::move(made), {} };
+		return new cg_lab{ std::move(made), {}, {} };
 	} catch (const std::exception &e) {
 		fail(CG_ERR_INTERNAL, e.what());
 		return nullptr;
