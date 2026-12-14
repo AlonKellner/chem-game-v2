@@ -86,9 +86,8 @@ def shards(plan_path, tree=None, ref=None, train=None, others=None):
     return out
 
 
-# (Stage 391) main's sanitizer gates (verify-main's, every two hours and the daily backstop; main.yml's short tier after
-# a land) run this many shards at a time while a land train's gate runs or waits: an hour a shard, ten of them, they
-# held the runners a train's shards waited for (TDD 391: 12-10 01:31, ten of verify-main's and four of main's of the
+# (Stage 391) main's sanitizer gates (verify-main's, every six hours since Stage 469, and the daily backstop) run this
+# many shards at a time while a land train's gate runs or waits: an hour a shard, ten of them, they held the runners a train's shards waited for (TDD 391: 12-10 01:31, ten of verify-main's and four of main's of the
 # seventeen running; 110 of the 369 minutes 63 trains' shards waited, six or more sanitizer shards running)
 SANITIZER_YIELD = 3
 
@@ -147,7 +146,6 @@ def state_of(run):
 PRELAND = "gate (full) / verdict"     # preland.yml, on land/<branch>
 STAGE = "gate (commit) / verdict"     # stage.yml, on a branch's push
 MAIN = "main (full) / verdict"        # main.yml
-MAIN_ASAN = "main (asan) / verdict"   # main.yml, the sanitizers' short tier
 VERIFY = "asan (full) / verdict"      # verify-main.yml
 VERSION_ONLY = ("CHANGELOG.md", "GAME_SPEC.md")
 

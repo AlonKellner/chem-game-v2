@@ -1,5 +1,14 @@
 # GAME_SPEC version history
 
+## 0.469.0 (2026-12-14, Stage 469; main's sanitizers every six hours, none after each land)
+
+- `docs/TDD_469_SANITIZERS_EVERY_SIX_HOURS.md` (T-DEV; the user's choice). The lab is as it was: every digest, record
+  and session.
+  - **verify-main runs every six hours where main is unverified** (no wait for a quiet main), not every two:
+    some 420 runner-minutes a run, 53.6 runner-hours in two days, CI's largest cost.
+  - **No sanitizers' short tier after each land** (`main (asan)`, about 9 runner-hours in two days): verify-main's
+    runs are main's sanitizers. A sanitizer failure is seen within about seven hours of its land.
+
 ## 0.467.0 (2026-12-14, Stage 467; main's full gate after a carried train starts from the trains' states)
 
 - `docs/TDD_467_MAIN_STARTS_FROM_TRAINS.md` (T-DEV). The lab is as it was: every digest, record and session.
