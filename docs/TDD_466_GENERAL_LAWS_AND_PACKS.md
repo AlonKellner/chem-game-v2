@@ -25,8 +25,8 @@ Their decisions, in the order they were made (their words are in `PACKS.md` §1)
 | 5 | Each unit has a knob and a preset of its own, beside the knobs it declares. Vessels and instruments are usually units too |
 | 6 | The engine has knobs of its own (asked as a question; `PACKS.md` §5 is the answer) |
 
-**The word is still the user's to confirm.** They asked whether "mod" is the right word. The documents use "pack" for
-the unit and "plugin" for a pack's code (`PACKS.md` §1: the game already has level packs and `chem-pack/1`, and "mod"
+**The word is "pack"** (the user, at the sign-off). They asked whether "mod" is the right word. The documents use
+"pack" for the unit and "plugin" for a pack's code (`PACKS.md` §1: the game already has level packs and `chem-pack/1`, and "mod"
 says a change made from outside, which malachite is not).
 
 ## 2. How the plan was made
@@ -67,12 +67,10 @@ says a change made from outside, which malachite is not).
 | 466.4 | `ROADMAP.md`: T-FND-1 to 7, T-GEN-1 to 12, T-PACK-0 to 14; T-ORG-1 and T-ED-6 pointing to them. `README.md`: its rows, questions 9 and 26 answered | Done |
 | 466.5 | `REDESIGN.md` §3's additions; `EDITOR.md` §2.5 rewritten, §2.6, §2.8 and §4; `COMMUNITY.md` §5; `UPPER_YEARS_ORGANIC_BIO_POLYMER.md` §7's question 3 | Done |
 | 466.6 | The commit gate (engine-free: the stage holds documents alone) | Done |
-| 466.7 | The user's sign-off, with the word | — |
+| 466.7 | The user's sign-off, with the word (2026-12-14: "Signed off, 'pack' it is, land it") | Done |
 
 ## Open
 
-- **The word:** "pack" and "plugin", to be confirmed at the sign-off. Another word is a rename of two documents and
-  of the labels' prefix; no code holds it yet beyond Stage 245's level packs.
 - **Every estimator named is a candidate.** Each is read at its source and scored on the hold-out at its stage, with
   its `DATA_SOURCES.md` rows and its gate at the paper's own worked values (`GENERAL_LAWS.md` §3.2).
 - **The sizes are estimates,** and the cut of the game into official packs is T-PACK-10's to draw from the data's own

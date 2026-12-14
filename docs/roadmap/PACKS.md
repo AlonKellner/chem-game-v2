@@ -31,8 +31,8 @@ The first half of the ask (general mechanisms where no data exists) is `GENERAL_
 5. **Data is always one of these units, ours too.** "Vessels and instruments are definitely usually" such units.
 6. **Every unit has a knob and a preset of its own,** beside any knobs it declares.
 
-**The word: "pack", and "plugin" for a pack's code.** The user asked whether "mod" is the right word. The
-recommendation, theirs to confirm at this stage's sign-off:
+**The word: "pack", and "plugin" for a pack's code.** The user asked whether "mod" is the right word, and confirmed
+this one at Stage 466's sign-off (2026-12-14: "'pack' it is"). Why:
 - "Mod" says a change made from outside to a finished game. Here malachite is one, so the word misleads.
 - The game has the word and the machinery already: level packs (`lab/pack.hpp`, `user://packs/`, `chem_tool pack`),
   and `EDITOR.md` §2.6 designed `chem-pack/1` with `pack.json` and `pack:id` ids. A pack of levels alone stays what
@@ -291,7 +291,7 @@ Each is the user's.
 
 | Stage | Decision |
 |---|---|
-| T-PACK-0 | The word: "pack" and "plugin" (recommended), or another |
+| T-PACK-0 | ~~The word: "pack" and "plugin", or another~~ **Decided 2026-12-14:** "pack" |
 | T-PACK-9 | The wasm runtime |
 | T-PACK-10 | The cut of official packs; when `data/` moves |
 | T-PACK-12 | **A stage's sign-off against the automation.** Today no stage is complete without the user's sign-off. Recommended: a community pack is not a stage; it is off by default, moves no official record and needs no sign-off; whatever would move one stops for the user |
