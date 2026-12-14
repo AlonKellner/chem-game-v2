@@ -184,8 +184,9 @@ Violations check_P3(const SpeciesTable &table, const StepTrace &trace);
 // (Stage 444, GAME_SPEC §6 "What is dissolved in a field") SD1: a column settled in its field stands at its sedimentation
 // equilibrium: between each two of its layers that hold liquid (its top's first), for each liquid and each dissolved
 // species with no charge, and each cation with each anion as a neutral pair (the field between ions cancels in it), RT
-// d ln a down the gap is its buoyant weight there, (M - v rho) a dz, within `within` of it (relative) and 1e-3 J/mol.
-// v is its two layers' mean partial molar volume, rho the liquid's density over the gap, a the column's field between
+// d ln a down the gap is its buoyant weight there, (M - v rho) a dz - P (v_lower - v_upper), within `within` of it
+// (relative) and 1e-3 J/mol. v is its two layers' mean partial molar volume, P their mean head (Stage 452: v P's change
+// down the gap, P dv as well as v dP), rho the liquid's density over the gap, a the column's field between
 // their middles; the layers' thicknesses a cylinder's of its area. A species under a millionth of either layer's liquid
 // is a trace's, passed over. A convergence check (M4's kind), on a world's state: the gates hold a settled column to it.
 Violations check_SD1(const SpeciesTable &table, const World &world, CellId top, double within);
