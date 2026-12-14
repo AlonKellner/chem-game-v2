@@ -124,3 +124,27 @@ TEST_CASE("strata: a precipitate made over a heap rains over it as a level layer
 	CHECK(total(again) == doctest::Approx(lies(again)).epsilon(1e-4)); // (the strata hold what lies)
 	CHECK(total(made) == doctest::Approx(lies(made)).epsilon(1e-4));
 }
+
+TEST_CASE("strata: tea leaves: sand stirred up and left to spin down gathers into a mound at the middle; a sludge stays level (Stage 473)") {
+	auto l = open(bench(beaker("sand", 4, R"({"water": {"g": 100}, "copper_oxide": {"g": 2, "particles": 700000}})")));
+	wait(*l, 1);
+	ok(*l, R"({"do": "stir", "vessel": "sand", "on": true})");
+	wait(*l, 30);
+	const lab::ItemView up = item(*l, "sand");
+	MESSAGE("stirred: held up " << up.suspended << ";" << told(up));
+	ok(*l, R"({"do": "stir", "vessel": "sand", "on": false})");
+	for (int k = 0; k < 12; ++k) {
+		wait(*l, 5);
+	}
+	const lab::ItemView down = item(*l, "sand");
+	MESSAGE("spun down and settled: held up " << down.suspended << ";" << told(down));
+	CHECK(down.suspended == 0.0);
+	double mound = 0.0;
+	for (const lab::ItemView::Stratum &s : down.strata) {
+		if (!s.rain && s.apex == 0.0) {
+			mound += s.cm3;
+		}
+	}
+	CHECK(mound > 0.15 * lies(down)); // (gathered while it slowed: 28 % at Stage 473, the rest landing as the swirl ended)
+	CHECK(total(down) == doctest::Approx(lies(down)).epsilon(1e-4));
+}

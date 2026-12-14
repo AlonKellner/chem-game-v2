@@ -12,7 +12,7 @@ form as well, right?" (Einstein's tea leaves); at Stage 457's sign-off, "proceed
 | 1 | The shape (`contents`): a pile its own size at its slope where it arrived (its apex off the axis, its base no wider than its height over its slope, clipped by the walls), on a level; held to its volume | done (contents tests on the runners) |
 | 2 | The lab: a sediment's strata (`Item::strata`, saved): each deposit's bulk, footprint (a point across the floor, or rain) and slope; arrivals (a spatula's tip, a stream's landing, a cloud's rain); like neighbours merged | built (tests on the runners) |
 | 3 | The stack's surface: a level and one pile over it (rain drapes a pile with a slope and buries one without); the picture reads it (the lab's pour does not: §20) | built (the tilted picture; the upright one is phase 5's) |
-| 4 | Tea leaves: as a swirl slows, what lies with a slope is swept to the middle, a mound at its repose; a sludge stays level | |
+| 4 | Tea leaves: as a swirl slows, what lies with a slope is swept to the middle, a mound at its repose; a sludge stays level | built (tests on the runners) |
 | 5 | The picture: the pile's apex off the axis in the per-pixel source and the truth (one value a body); the flat view | |
 | 6 | Records (none expected: the strata are not digested and no step reads them), `pass-ab`, the look | |
 
@@ -117,6 +117,28 @@ digest and no record moves. The upright picture's heap (`FORM`, `MORE`: a cone o
 **Tea leaves** (Einstein 1926): while the liquid turns and slows, the floor's boundary layer runs inward, carrying
 what lies loose to the middle; what lies with a slope gathers there into a mound at its repose, at a rate the
 swirl's decay sets; a sludge of no slope is carried level.
+
+As built (phase 4): in `follow_strata`, while its liquid turns with no stirrer on it (`swirl` > 0, `stirred` off: the
+user's "as it slows"), the deposits with a slope on the stack's top (down to the first sludge: one over them holds
+them) are gathered a share 1 / `TEA_TURNS` (1, a design value: a cup's leaves gather within a turn or two) of
+themselves a turn of the liquid, its speed a solid body's (ω = √(4 E / (m R²)), its swirl's energy over its mass and
+its floor's radius): a point moves toward the middle by that share of its place, rain gives that share of itself to a
+point at the middle on top; like neighbours then merge. A first try (a share dt / `SWIRL_SECONDS` × √(swirl /
+swirl_most) a step) gathered 14 % of stirred sand: the sand lands 3 to 5 s after the stirrer stops, when that rate had
+died with the spin-down's 1.5 s; by the turning, the liquid still turns about once a second then. By the turning, 28 % of
+2 g of stirred sand (copper oxide, 700,000 grains, in 100 g of water) gathers into the mound: the rest is held up while
+the liquid turns (its cloud's top at its level) and lands as the game's spin-down (`SWIRL_SECONDS` 1.5, a design
+value: a real beaker turns some ten seconds) ends, as a level bed under it. Test: sand stirred up and left to spin
+down lies as a mound at the middle (over 15 % of it).
+
+## O37's colour (CI, phase 1)
+
+Phase 1's gate failed `lab_tests.apart.1` (O37): through the cost play, at pixel (780, 692), the frames read with their
+kept beams' parts apart and in place had their history to 1.7e-13 and their proximity the same, but their colour 8e-9
+apart (0.67206532107897188 against 0.67206531561340221). The colour shown is history, proximity and the bubbles at the
+display's phase (`bubbles_shown`): the flask's fizz (malachite in acid) is drawn on a lattice whose bubbles' edges turn a
+tap's rounding into more, and the smaller pile moved this pixel onto one at one frame. O37 holds the state to 1e-12 as
+before and the colour shown to a millionth (far under a screen's step), its message saying what differs.
 
 ## Open
 

@@ -163,6 +163,9 @@ constexpr double STIRRED_W_KG = 0.1; // a stirred beaker's dissipation, W/kg, fo
 // alone keeps turning, s (dE/dt = P - E / tau). The game's choices: a small stir bar at a few hundred turns a
 // minute; a beaker of water stops turning in a few seconds.
 constexpr double STIR_WATTS = 0.01, SWIRL_SECONDS = 1.5;
+// (Stage 473) tea leaves: the liquid's turns over which what lies loose on its floor is gathered to the middle as it
+// slows (a design value: a cup's leaves gather within a turn or two)
+constexpr double TEA_TURNS = 1.0;
 constexpr std::size_t STRATA_MOST = 8; // (Stage 473) a sediment's strata at most: the lowest two made one past it
 // A source of work is a reservoir so hot that its energy carries no entropy (the limit of a heat reservoir as
 // its temperature grows without bound): what it gives is work, and the second law holds as it is checked (T1, T2).

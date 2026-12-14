@@ -633,6 +633,46 @@ auto Lab::Impl::follow_strata(Item &x, bool solid, bool liquid) -> void {
 			}
 		}
 	}
+	if (liquid && !x.stirred && x.swirl > 0.0 && x.swirl_most > 0.0 && !x.strata.empty()) {
+		// Tea leaves (Einstein 1926): as a turning liquid slows, its floor's boundary layer runs inward and carries what
+		// lies loose to the middle, where it gathers into a mound at its repose. What lies with a slope on top (a sludge
+		// over it holds it) is gathered a share 1 / TEA_TURNS of itself a turn of the liquid: its turning's speed as a solid body's
+		// (its swirl's energy a quarter of its mass times its floor's radius squared times the speed squared), so a swirl
+		// gathers what lies while it turns and little once it is slow. A point is moved toward the middle by as much; rain
+		// gives that share to a point at the middle on top
+		const glass::Vessel *g = glass::find(x.glassware, x.nominal_ml);
+		const double mass_kg = liquid_g(x) * 1e-3, r_m = g != nullptr ? g->radius_inside(g->floor + 0.05 * g->height) * 1e-2 : 0.0;
+		const double omega = mass_kg > 0.0 && r_m > 0.0 ? std::sqrt(4.0 * x.swirl / (mass_kg * r_m * r_m)) : 0.0; // rad/s
+		const double f = std::min(sim->step_seconds() * omega / (2.0 * 3.14159265358979323846 * TEA_TURNS), 1.0);
+		double gathered = 0.0;
+		for (size_t k = x.strata.size(); k-- > 0 && x.strata[k].slope > 0.0;) {
+			Item::Stratum &d = x.strata[k];
+			if (d.rain) {
+				gathered += f * d.m3;
+				d.m3 -= f * d.m3;
+			} else {
+				d.u -= f * d.u;
+			}
+		}
+		if (gathered > 0.0) {
+			x.strata.push_back(Item::Stratum{ gathered, 0.0, contents::REPOSE, false });
+		}
+		// (like neighbours one; none left empty)
+		std::vector<Item::Stratum> kept;
+		for (const Item::Stratum &d : x.strata) {
+			if (!(d.m3 > 1e-15)) {
+				continue;
+			}
+			Item::Stratum *top = kept.empty() ? nullptr : &kept.back();
+			if (top != nullptr && top->rain == d.rain && top->slope == d.slope) {
+				top->u = d.rain ? 0.0 : (top->u * top->m3 + d.u * d.m3) / (top->m3 + d.m3);
+				top->m3 += d.m3;
+			} else {
+				kept.push_back(d);
+			}
+		}
+		x.strata = std::move(kept);
+	}
 	if (!(x.suspended > 0.0) && x.lying_m3 >= 0.0) {
 		x.point_m3 = 0.0; // (all of it arrived: what is still owed dissolved on the way)
 	}
