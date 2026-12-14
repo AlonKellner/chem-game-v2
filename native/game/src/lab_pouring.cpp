@@ -557,6 +557,7 @@ auto Lab::Impl::set_stirring() -> void {
 		}
 		bool solid = false, liquid = false;
 		holds(x, solid, liquid);
+		const bool set_out = x.lying_m3 < 0.0; // (as a bench sets them out, or dry: all of it lies)
 		if (solid && liquid) {
 			settle(x, gives, keeps);
 		} else if (liquid ? x.lying_m3 != 0.0 || x.cloud_m3 > 0.0 || x.floc_m > 0.0 : x.lying_m3 >= 0.0 || x.cloud_m3 > 0.0) {
@@ -564,6 +565,79 @@ auto Lab::Impl::set_stirring() -> void {
 			x.cloud_m3 = x.bed_share = x.suspended = 0.0;
 			x.floc_m = liquid ? 0.0 : x.floc_m; // (dried, its grains are as they were)
 		}
+		follow_strata(x, solid, liquid && !set_out);
+	}
+}
+
+auto Lab::Impl::follow_strata(Item &x, bool solid, bool liquid) -> void {
+	// (Stage 473, GAME_SPEC §11 A sediment as strata)
+	if (!solid) {
+		x.strata.clear();
+		x.point_m3 = x.point_u = 0.0;
+		return;
+	}
+	// what lies: its solids but what its liquid holds up (a lump's and a floater's too: what the picture draws as lying)
+	const double lies = solid_m3(x) * (1.0 - std::clamp(x.suspended, 0.0, 1.0));
+	double held = 0.0;
+	for (const Item::Stratum &s : x.strata) {
+		held += s.m3;
+	}
+	const double close = 1e-12 * std::max(lies, held);
+	if (lies > held + close) {
+		double gain = lies - held;
+		const bool sludge = x.fine_share > 0.5 && x.floc_m > 0.0; // (flocs: a sludge that flows level)
+		const auto add = [&](double m3, bool rain, double u, double slope) {
+			Item::Stratum *top = x.strata.empty() ? nullptr : &x.strata.back();
+			if (top != nullptr && top->rain == rain && (rain ? top->slope == slope : true)) {
+				top->u = rain ? 0.0 : (top->u * top->m3 + u * m3) / (top->m3 + m3);
+				top->slope = std::min(top->slope, slope);
+				top->m3 += m3;
+				return;
+			}
+			x.strata.push_back(Item::Stratum{ m3, rain ? 0.0 : u, slope, rain });
+		};
+		// what was tipped in lies where it landed: dry, or its grains coarse (they fall as a clump, faster than they spread)
+		const double pointed = std::min(gain, x.point_m3);
+		if (pointed > 0.0 && (!liquid || !(x.fine_share > 0.5))) {
+			add(pointed, false, x.point_u, contents::REPOSE);
+			gain -= pointed;
+		}
+		x.point_m3 = x.point_m3 > pointed ? x.point_m3 - pointed : 0.0;
+		if (gain > 0.0) {
+			if (!liquid) {
+				add(gain, false, 0.0, contents::REPOSE); // (set out, or dry: a heap at the middle)
+			} else if (!(x.suspended > 0.0) && !x.strata.empty()) {
+				x.strata.back().m3 += gain; // (grown where it lies: nothing held up rained it)
+			} else {
+				add(gain, true, 0.0, sludge ? 0.0 : contents::REPOSE); // (rained out of its cloud over the floor)
+			}
+		}
+		// (a few at most: the lowest two made one, level)
+		while (x.strata.size() > STRATA_MOST) {
+			Item::Stratum &a = x.strata[0];
+			const Item::Stratum &b = x.strata[1];
+			a = Item::Stratum{ a.m3 + b.m3, 0.0, std::min(a.slope, b.slope), true };
+			x.strata.erase(x.strata.begin() + 1);
+		}
+	} else if (lies < held - close) {
+		x.point_m3 = 0.0; // (what fell where it was tipped and was lifted again: it rains)
+		double loss = held - lies; // (dissolved, lifted, scooped: from the top down)
+		while (loss > 0.0 && !x.strata.empty()) {
+			Item::Stratum &top = x.strata.back();
+			if (top.m3 > loss) {
+				top.m3 -= loss;
+				loss = 0.0;
+			} else {
+				loss -= top.m3;
+				x.strata.pop_back();
+			}
+		}
+	}
+	if (!(x.suspended > 0.0) && x.lying_m3 >= 0.0) {
+		x.point_m3 = 0.0; // (all of it arrived: what is still owed dissolved on the way)
+	}
+	if (!(x.point_m3 > 0.0)) {
+		x.point_m3 = x.point_u = 0.0;
 	}
 }
 
@@ -1048,6 +1122,7 @@ auto Lab::Impl::by_hand(const Item &x, const glass::Vessel &g, double less_ml) c
 	const double near_mixture = mixture < 16.0 * unit ? mixture : std::round(mixture / unit) * unit;
 	const double near_sediment = sediment < 4.0 * unit ? sediment : std::round(sediment / (unit / 4.0)) * (unit / 4.0);
 	const double near_vortex = x.swirl > 0.0 ? std::round(256.0 * vortex(x)) / 256.0 : 0.0;
+	// (Stage 473) as a heap at its middle, whatever its strata (they are what is seen: GAME_SPEC §20)
 	const contents::Lying l = contents::lying(g, p.turn, near_mixture, near_sediment, near_vortex, 1);
 	const double more = l.liquid && l.surface_area > 0.0 ? (mixture - near_mixture) / l.surface_area : 0.0; // cm, up
 	const double head = l.head + more;

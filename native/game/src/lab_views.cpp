@@ -446,6 +446,9 @@ auto Lab::Impl::item_view(const Item &item, bool shaped, bool bubbling, bool lit
 		v.suspended = item.suspended;
 	}
 	v.bed_share = item.bed_share > 0.0 ? item.bed_share : flocs::constants().packing;
+	for (const Item::Stratum &s : item.strata) {
+		v.strata.push_back(ItemView::Stratum{ s.m3 * 1e6, s.u, s.slope, s.rain });
+	}
 	if (item.cloud_m3 > 0.0 || item.floc_m > 0.0) {
 		// (Stage 316, GAME_SPEC §6 A settling suspension) its zones as they stand, and its flocs
 		const Whole all = whole_of(item);

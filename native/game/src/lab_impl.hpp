@@ -163,6 +163,7 @@ constexpr double STIRRED_W_KG = 0.1; // a stirred beaker's dissipation, W/kg, fo
 // alone keeps turning, s (dE/dt = P - E / tau). The game's choices: a small stir bar at a few hundred turns a
 // minute; a beaker of water stops turning in a few seconds.
 constexpr double STIR_WATTS = 0.01, SWIRL_SECONDS = 1.5;
+constexpr std::size_t STRATA_MOST = 8; // (Stage 473) a sediment's strata at most: the lowest two made one past it
 // A source of work is a reservoir so hot that its energy carries no entropy (the limit of a heat reservoir as
 // its temperature grows without bound): what it gives is work, and the second law holds as it is checked (T1, T2).
 // (the mains: chem::WORK_KELVIN, a reservoir of work)
@@ -406,6 +407,17 @@ struct Item : Air {
 	// what the streams that landed in it left turning in its liquid, J, given up over SWIRL_SECONDS: the shear its flocs
 	// grow in as a base poured in mixes
 	double jet_j = 0.0;
+	// (Stage 473, GAME_SPEC §11 A sediment as strata) what lies, as the deposits it arrived in, from the floor up: each its
+	// solids' volume (m^3), where its grains arrived (a point across the floor, `u` -1 to 1 of the room a pile there
+	// leaves, or rain over all of it) and the steepest it stands (tan: a powder's repose; a sludge's none). And what of
+	// the held-up solids arrived at a point (a tip into it), not yet lying, and where: coarse grains fall as a clump and
+	// lie there; fine ones cloud and rain
+	struct Stratum {
+		double m3 = 0.0, u = 0.0, slope = 0.0;
+		bool rain = false;
+	};
+	std::vector<Stratum> strata;
+	double point_m3 = 0.0, point_u = 0.0;
 	mutable double grain_m = 0.0, grain_excess = 0.0, fine_share = 0.0, coarse_fall = 0.0;
 	// its vortex's share as last worked out, and for what (a view asks every step while a session waits)
 	mutable double share = 0.0, share_energy = -1.0, share_for = -1.0, share_held_up = -1.0;
@@ -1693,6 +1705,10 @@ struct Lab::Impl {
 	flocs::Law law_of(const Item &x, const flocs::Suspension &sus) const;
 	// its zones moved over a step, its flocs grown (with its stirring: `gives` W of turning, `keeps` the swirl's share kept)
 	void settle(Item &x, double gives, double keeps);
+	// (Stage 473) its strata made to hold what lies after the step: a gain from the top of what arrived (a point where
+	// it was tipped and its grains are coarse or it is dry, rain out of its cloud, grown in place where nothing is held
+	// up), a loss from the top down
+	void follow_strata(Item &x, bool solid, bool liquid);
 	// what a pour from its top takes of its solids with its liquid, `slice_m3` of its bulk from its level down: Drain's
 	// `carried` (its share of the vessel's solids a share of its liquid takes)
 	double carried(const Item &x, double slice_m3) const;
