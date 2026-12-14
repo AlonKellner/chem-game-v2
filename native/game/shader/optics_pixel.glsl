@@ -915,11 +915,11 @@ float bed_depth(int body, float x, float y) {
 	float radius = rect.z * 0.5;
 	float from_axis = x - (rect.x + radius);
 	float heap = more.z * (1.0 - up / form.w);
-	float half = sqrt(max(min(radius * radius, heap * heap) - from_axis * from_axis, 0.0));
+	float half_chord = sqrt(max(min(radius * radius, heap * heap) - from_axis * from_axis, 0.0));
 	float dry = floor((more.w - 1.0) / 4096.0);
 	float code = y > form.z ? more.w - 1.0 - 4096.0 * dry : dry; // (under its liquid's surface, or over it)
 	float per_cm = code > 3999.5 ? 1.0e4 : 1.0e-4 * exp((code - 1.0) * 0.0035);
-	return per_cm * 2.0 * half * form.y;
+	return per_cm * 2.0 * half_chord * form.y;
 }
 
 // the share of a body's haze at height y that is bubbles, which turn the room's light back white, rather than its
