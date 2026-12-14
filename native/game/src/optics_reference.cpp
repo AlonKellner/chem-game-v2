@@ -288,6 +288,7 @@ struct Exact {
 	bool out = true; // it left the body (not still inside after every meeting allowed)
 	uint32_t route = 0; // the surfaces it crossed
 	bool solid = false; // it ended in the body's sediment (Stage 30)
+	double stratum = 0.0; // (Stage 476) and in which of its strata (the per-pixel source's stratum_of; 0: its own colour)
 	// (Stage 109) its mirror: its first clear surface's share of what was turned away, and the line it turned back along
 	// (the screen's frame): a ray of its own, walked after the ray's (exact_through)
 	double m_share = 0.0;
@@ -633,6 +634,11 @@ ExactGroup exact_group(int root, double row, double nm, Line &line, bool alone =
 	out.out = l.left;
 	out.solid = l.solid >= 0;
 	f0.back(l.at, l.toward, line);
+	for (size_t k = 0; k < out.met.size(); ++k) {
+		if (out.met[k].solid) { // (Stage 476) where it ended, on the screen: which of its strata, as the pass finds it
+			out.met[k].stratum = shader::stratum_of(out.bodies[k], shader::vec3(line.x, line.y, line.z));
+		}
+	}
 	return out;
 }
 
@@ -662,6 +668,7 @@ struct Met {
 	int first = 0, hi = 0; // (Stage 133) its layer's bodies, where a branch's walk goes on from
 	bool through_hand = false; // (and whether it was seen through what is in hand)
 	double gas = -1.0; // (Stage 382) Exact's
+	double stratum = 0.0; // (Stage 476) Exact's
 };
 // (Stage 109) where a mirror's own ray starts its walk: the line the first clear surface turned it back along, that
 // body's layer (its bodies first to hi), and the walk's state there
@@ -785,6 +792,7 @@ ExactRay exact_ray(double x, double y, double nm, int way = 0, const MirrorStart
 			note_mirror(e, first, hi);
 			out.met.push_back(Met{ b, cx, cy, true, e.pass, e.chord, e.route + (gone ? 0x80000000u : 0u), core_at(b, cy), e.solid, e.absorbed, from == nullptr ? e.m_share : 0.0, 0.0, from == nullptr ? e.branches : std::vector<Branch>{}, first, hi, through_hand });
 			out.met.back().gas = e.gas;
+			out.met.back().stratum = e.stratum;
 		}
 	};
 	// (Stage 114, the user's rules) from the eye in, a layer at a time and each layer once: in a layer the complex the line
@@ -813,6 +821,7 @@ ExactRay exact_ray(double x, double y, double nm, int way = 0, const MirrorStart
 				spans_met |= span_bit(g.bodies[i]);
 				out.met.push_back(Met{ g.bodies[i], start.x, start.y, true, e.pass, e.chord, e.route, core_at(g.bodies[i], start.y), e.solid, e.absorbed });
 				out.met.back().gas = e.gas;
+				out.met.back().stratum = e.stratum;
 			}
 			done = !g.out;
 		}
@@ -910,6 +919,7 @@ ExactRay exact_ray(double x, double y, double nm, int way = 0, const MirrorStart
 					note_mirror(e, first, hi);
 					out.met.push_back(Met{ g_best.bodies[i], where_x, where_y, true, e.pass, e.chord, e.route, core_at(g_best.bodies[i], where_y), e.solid, e.absorbed, from == nullptr ? e.m_share : 0.0, 0.0, from == nullptr ? e.branches : std::vector<Branch>{}, first, hi, through_hand });
 					out.met.back().gas = e.gas;
+					out.met.back().stratum = e.stratum;
 				}
 				line = line_best;
 				// it ended in it, or heads away again (the layers behind were all walked): the room
@@ -1201,7 +1211,8 @@ double exact_through(const shader::vec2 &p, double size, double nm, bool every =
 					chord = m.solid ? 2.0 * m.chord : m.chord;
 				}
 			}
-			const int start = shader::set_of(m.body) * optics_layout::ROWS_PER_SET * optics_layout::ROW;
+			// (Stage 476) where it ended in its sediment, its stratum's colour
+			const int start = shader::sediment_set(m.body, m.bent && m.solid && shader::lies_in(m.body) ? 3.0 + m.stratum : 1.0) * optics_layout::ROWS_PER_SET * optics_layout::ROW;
 			const double per_cm = shader::liquid_at(m.body, start, nm, shader::vec2(m.cross, m.cross_y));
 			double glow = shader::row_at(start + optics_layout::GLOW_ROW * optics_layout::ROW, nm);
 			if (glow < 0.0) {

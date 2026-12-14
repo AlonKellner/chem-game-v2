@@ -11,7 +11,7 @@ under a precipitate's blue sludge, copper oxide over copper hydroxide (the coppe
 |---|---|---|
 | 0 | What a sediment's colour is today; what a stratum's own solids need; the scope (the user's: picture only, bands by height) | done |
 | 1 | The lab: each stratum its solids (per species), arrivals by what newly lies, losses from the strata holding them, a change in place where nothing is held up | done |
-| 2 | The picture: the level's strata as bands by height (each its rows), the pile its own; the per-pixel source and the truth | |
+| 2 | The picture: the level's strata as bands by height (each its rows), the pile its own; the per-pixel source and the truth | built |
 | 3 | Records, the look | |
 
 ## Phase 0: what a sediment's colour is today
@@ -61,6 +61,32 @@ the solids (Stage 316), so a heap of copper oxide under a fresh cloud of copper 
 rained back mixed with it. By the strata's own record it stays whole (0.158 cm³ of 0.158), the precipitate's rain over
 it copper hydroxide and the oxide its hydroxide turned to in the cloud (some 10 %).
 
+## As built (phase 2)
+
+- **What each part is made of** (`sediment_lie(..., bands)`, `optics_scene.cpp`): the strata walked as
+  `contents::stack_of` stacks them (its `covered`: what each burying rain covered of the pile). A rain is a band of the
+  level, and a rain that buried the pile holds what it buried of it, by the pile's mix. A point is the pile's. All level
+  (a sludge, or nothing over the level) makes every stratum a band in the order it arrived. Each band's top is its
+  share of the level's bulk (to a 1024th).
+- **Its sets.** Each band, and the pile, gets a set of its own: a copy of the vessel's set, its solids' rows (visible
+  and long-wave) mixed from its own solids as the vessel's are (`add_powder`, `wet_powders`: the vessel's mixing
+  factored out, by mass with each solid's density and grains as the cell holds it, wet under its liquid). Each solid's
+  share is kept to a 1024th. A pile that is none (all of it under the level's top) takes its top band's colour. The
+  strata's table sits in the vessel's own `TEMPS_ROW` from `STRATA_AT` (160, after the contents' temperatures): how
+  many sets, the first, and each band's top in the lie's frame (`contents::level_of` at the vessel's turn, drawn to
+  the vessel's grain; the top band's top is the sediment's level). The table and every stratum's set are in the
+  body's signature.
+- **The per-pixel source.** Where a ray ends in a sediment (`trace_body`), `stratum_of` reads its level along the lie's
+  up from where it ended and picks the band under whose top it lies, else the pile. The ray's slot keeps it as its
+  "how" (3 + the stratum; 3 alone is a sediment of no strata, as before), and so do its route (a beam's rays ending in
+  two strata are two routes) and a beam's branch. `slot_does` and `beam_layer` colour by `sediment_set`. No layer
+  field is added, and a vessel without strata reads its own set, as before.
+- **The truth** finds the same stratum from where its exact ray ended (`exact_group`), and colours by it.
+- **Tipped**, the bands are levels in the room (the lie's frame), as the sediment's level is.
+
 ## Open
 
 - Each stratum its own grain size and packing (T-SEP-12's size classes) is not this stage's.
+- The flat tier (`ui_flat.cpp`) draws the sediment in the vessel's one colour.
+- What is held up (the haze, the flocs) is the vessel's mix, as before; a cloud's own solids (what is held up less what
+  lies) would colour it alone.

@@ -225,3 +225,52 @@ TEST_CASE("strata: each deposit holds the solids that arrived in it: copper oxid
 	CHECK(of(after.strata.back(), "copper_hydroxide") > 0.8 * after.strata.back().cm3); // (the precipitate over it: and the oxide
 	// its hydroxide turned to in the cloud, some 10 % at Stage 476, rained with it)
 }
+
+TEST_CASE("strata: drawn by their own solids: copper hydroxide rained over copper oxide lies a blue band round the black heap; each stratum's set its own solids' colour, its table its bands' tops (Stage 476)") {
+	std::string why;
+	std::unique_ptr<lab::Ui> ui = lab::Ui::open(bench(beaker("copper", 4, R"({"water": {"g": 50}, "copper_sulfate_aq": {"mol": 0.01}, "copper_oxide": {"g": 1, "particles": 700000}})") + "," +
+			beaker("base", 10, R"({"water": {"g": 25}, "sodium_hydroxide_aq": {"mol": 0.025}})")), why);
+	REQUIRE_MESSAGE(ui != nullptr, why);
+	ok(ui->lab(), R"({"do": "wait", "seconds": 1})");
+	ok(ui->lab(), R"({"do": "pour", "from": "base", "to": "copper", "ml": 25})");
+	for (int k = 0; k < 8; ++k) {
+		ok(ui->lab(), R"({"do": "wait", "seconds": 300})");
+	}
+	MESSAGE("strata:" << made_of(item(ui->lab(), "copper")));
+	ui->frame(1.0 / 60.0);
+	const lab::OpticsScene scene = ui->optics();
+	namespace L = lab::optics_layout;
+	const auto vec = [&](int body, int k, int part) { return static_cast<double>(scene.table[static_cast<size_t>(L::HEADER_VECS + body * L::BODY_VECS + k) * 4 + static_cast<size_t>(part)]); };
+	const int b = lab::optics_body(scene, "copper");
+	REQUIRE(b >= 0);
+	const int set = static_cast<int>(vec(b, L::SET, 0));
+	const float *table = &scene.rows[static_cast<size_t>((set * L::ROWS_PER_SET + L::TEMPS_ROW) * L::ROW + L::STRATA_AT)];
+	const int sets = static_cast<int>(table[0]), first = static_cast<int>(table[1]);
+	const double *lie = &scene.lies[static_cast<size_t>(b) * L::SHAPE_BLOCK * 4];
+	const auto reflects = [&](int s, int nm) { return static_cast<double>(scene.rows[static_cast<size_t>((s * L::ROWS_PER_SET + L::SOLID_ROW) * L::ROW + (nm - 380))]); };
+	const auto blue = [&](int s) { return reflects(s, 450) / reflects(s, 650); }; // (copper hydroxide's blue; copper oxide is grey-black)
+	std::string tops;
+	for (int j = 0; j + 1 < sets; ++j) {
+		tops += " " + std::to_string(table[2 + j]);
+	}
+	MESSAGE(sets << " sets from " << first << "; its bands' tops (cm)" << tops << ", its level " << lie[22] << " cm, its pile " << lie[23] << " cm; blue (450 over 650 nm): all of it " << blue(set) << ", its top band " << (sets > 1 ? blue(first + sets - 2) : 0.0) << ", its pile " << blue(first + sets - 1));
+	REQUIRE(sets >= 2);
+	const int top_band = first + sets - 2, pile = first + sets - 1;
+	CHECK(blue(top_band) > blue(set)); // (the rain's band: bluer than all of it mixed)
+	CHECK(blue(pile) < blue(set)); // (the heap: its own oxide)
+	for (int j = 0; j + 2 < sets; ++j) {
+		CHECK(table[2 + j] < table[3 + j]);
+	}
+	CHECK(static_cast<double>(table[sets]) == doctest::Approx(lie[22]).epsilon(1e-6)); // (its top band's top the sediment's level)
+	// as the truth sees it: beside the heap, under the level's top, the band; on the axis, over it, the heap
+	const double cm_per_px = vec(b, L::FORM, 1), base = vec(b, L::RECT, 1) + vec(b, L::RECT, 3), axis = vec(b, L::RECT, 0) + 0.5 * vec(b, L::RECT, 2);
+	if (lie[23] / cm_per_px > 4.0 && lie[22] / cm_per_px > 4.0) {
+		double band_rgb[3], pile_rgb[3];
+		lab::optics_truth(scene, static_cast<int>(axis + 0.35 * vec(b, L::RECT, 2)), static_cast<int>(base - (lie[22] - 0.1) / cm_per_px), band_rgb);
+		lab::optics_truth(scene, static_cast<int>(axis), static_cast<int>(base - (lie[22] + 0.5 * lie[23]) / cm_per_px), pile_rgb);
+		MESSAGE("the truth: the band " << band_rgb[0] << " " << band_rgb[1] << " " << band_rgb[2] << "; the heap " << pile_rgb[0] << " " << pile_rgb[1] << " " << pile_rgb[2]);
+		CHECK(band_rgb[2] / band_rgb[0] > pile_rgb[2] / pile_rgb[0]);
+	} else {
+		MESSAGE("no heap over the level, or no level, to look at");
+	}
+}
