@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-14, Stage 456; the shares' pending list merged by experiment, one taken out staying out)
+## 0.456.0 (2026-12-14, Stage 456; the shares' pending list merged by experiment, one taken out staying out)
 
 - `docs/TDD_456_PENDING_STAYS_OUT.md` (T-DEV). The lab is as it was: every digest, record and session.
   - **`bench/verify/shares_pending.txt` merges by experiment** (`tools/merge_lines.py`, the merge driver `pending`):
