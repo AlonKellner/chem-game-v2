@@ -9,12 +9,12 @@ form as well, right?" (Einstein's tea leaves); at Stage 457's sign-off, "proceed
 | Phase | What | State |
 |---|---|---|
 | 0 | What a sediment is today, what makes a cone or a level, the scope (the user's choice: shapes first) | done |
-| 1 | The shape (`contents`): a pile its own size at its slope where it arrived (its apex off the axis, its base no wider than its height over its slope, clipped by the walls), on a level; held to its volume | done (contents tests on the runners) |
-| 2 | The lab: a sediment's strata (`Item::strata`, saved): each deposit's bulk, footprint (a point across the floor, or rain) and slope; arrivals (a spatula's tip, a stream's landing, a cloud's rain); like neighbours merged | built (tests on the runners) |
-| 3 | The stack's surface: a level and one pile over it (rain drapes a pile with a slope and buries one without); the picture reads it (the lab's pour does not: §20) | built (the tilted picture; the upright one is phase 5's) |
-| 4 | Tea leaves: as a swirl slows, what lies with a slope is swept to the middle, a mound at its repose; a sludge stays level | built (tests on the runners) |
-| 5 | The picture: a level under the upright heap in the per-pixel source and the truth (`MORE` w, one value a body); the apex on the axis (every point lands there) | built (tests on the runners) |
-| 6 | Records (none expected: the strata are not digested and no step reads them), `pass-ab`, the look | |
+| 1 | The shape (`contents`): a pile its own size at its slope where it arrived (its apex off the axis, its base no wider than its height over its slope, clipped by the walls), on a level; held to its volume | done |
+| 2 | The lab: a sediment's strata (`Item::strata`, saved): each deposit's bulk, footprint (a point across the floor, or rain) and slope; arrivals (a spatula's tip, a stream's landing, a cloud's rain); like neighbours merged | done |
+| 3 | The stack's surface: a level and one pile over it (rain drapes a pile with a slope and buries one without); the picture reads it (the lab's pour does not: §20) | done |
+| 4 | Tea leaves: as a swirl slows, what lies with a slope is swept to the middle, a mound at its repose; a sludge stays level | done |
+| 5 | The picture: a level under the upright heap in the per-pixel source and the truth (`MORE` w, one value a body); the apex on the axis (every point lands there) | done |
+| 6 | Records (none: the strata are not digested and no step reads them), the look | signed off by the user (2026-12-14) |
 
 ## Phase 0: what a sediment is today
 
@@ -148,6 +148,12 @@ apart (0.67206532107897188 against 0.67206531561340221). The colour shown is his
 display's phase (`bubbles_shown`): the flask's fizz (malachite in acid) is drawn on a lattice whose bubbles' edges turn a
 tap's rounding into more, and the smaller pile moved this pixel onto one at one frame. O37 holds the state to 1e-12 as
 before and the colour shown to a millionth (far under a screen's step), its message saying what differs.
+
+## Phase 6: the look (2026-12-14)
+
+No record moved: the strata are saved but not digested, and the lab's pour reads its solids as before (§20). CI's
+gate held every digest, record and golden; `apart.1` (O37) moved to the colour's millionth above. The user looked
+(a small dose a small cone, tea leaves as it slows, a heap under a precipitate's level) and signed it off.
 
 ## Open
 
