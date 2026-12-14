@@ -3802,6 +3802,23 @@ No measured bubble fraction or size of household ice was found; the scattering f
 application to a freezer's ice medium. A grain of ice D across turns aside within it, over its shadow, V_f D Q_sca
 (1 − g) / (2r): k_sca (1 − g) over its mean chord 2D/3.
 
+**Ice's absorption** (`data/grains.json` `absorption`): Warren and Brandt 2008, *J. Geophys. Res.* 113, D14220, their
+table (atmos.uw.edu/ice_optical_constants/IOP_2008_ASCIItable.dat, read 2026-12-14), k every 20 nm from 400 to 780 nm:
+2.365e-11, 3.135e-11, 6.268e-11, 1.325e-10, 2.861e-10, 5.889e-10, 1.076e-9, 1.813e-9, 2.839e-9, 4.159e-9, 5.730e-9,
+8.580e-9, 1.220e-8, 1.660e-8, 2.090e-8, 2.900e-8, 4.030e-8, 4.920e-8, 7.080e-8, 1.020e-7 (measured, high). A grain
+takes in, over its shadow, α (2D/3) m²(1 − (1 − 1/m²)^(3/2)), α = 4πk/λ, m its index over what lies around it (1 at
+or under): the large weakly absorbing sphere of geometric optics (Bohren and Huffman 1983, §7.2), held to Mie's series
+within 6 % at x 600 for m 1.05, 1.31 and 1.6 (`mie: a large weakly absorbing sphere takes in ...`). Crushed ice 4.9 mm
+across with its bubbles: 0.99, 0.94 and 0.83 at 450, 550 and 700 nm in air (fine snow's measured 0.96–0.98, Grenfell,
+Warren and Mullen 1994: its grains finer), 0.97, 0.87 and 0.65 under water. Its row in `optics/media.json` (0.9,
+calibrated) is now the long wave's and a source's of no grains alone.
+
+**A bed's pores wet by capillarity**: Jurin's law, a rise h = 2 l² cos θ / r over the free level (l the liquid's
+capillary length, Stage 165's; r the pores' radius taken as twice their hydraulic radius, D (1 − φ) / (3 φ), Carman's
+form for a bed of spheres); the grains wetted, cos θ 1 (design: water wets ice and mineral grains, their contact
+angles a few degrees to some 20°). Crushed ice (D 4.9 mm, φ 0.5): r 1.6 mm, h 0.9 cm (`wet powders: a little water in
+crushed ice wets it ...`).
+
 **Measured dry against wet** (the model's checks; docs/TDD_490_WET_POWDERS.md): sand in the field 0.182 dry, 0.091
 wet, black mould 0.141 and 0.084 (Ångström 1925, as Lekner and Dorf 1988, *Appl. Opt.* 27, 1278 give them); opaque
 ooid sand some 10 % darker wetted, 16 % brighter submerged, translucent sands darker, crushed glass the most (Zhang and

@@ -11,8 +11,9 @@ with data and create the correct general (and specific if required) solution"; t
 |---|---|---|
 | 0 | The physics and its data (below; `docs/DATA_SOURCES.md` "Wet powders, Stage 490") | done |
 | 1 | A grain's scattering as its surface's (Mie against what is around it) and its inner scatterers' (bubbles, inclusions: the same in any medium); ice's bubbles | done: `mie::inner_per_um`, `data/grains.json` `inner`; a freezer cube's 0.85 lies at 0.66 under water (0.31 without its bubbles) |
-| 2 | A sediment as a bed of finite depth: the ray passes through it as through a haze, its depth by its grains' transport scattering; opaque where that is deep (every bed today, to the bit) | |
-| 3 | A damp bed (out of its liquid, within its capillary rise): its film traps what its grains turn back (Lekner and Dorf; MARMIT) | |
+| 1b | (found in phase 2, the user's choices 2026-12-14) a grain's absorption from its k where sourced (ice's, Warren and Brandt); the kernel's mush keeps a growing solid's pieces | done: `mie::grain_reflectance`, `absorption_share`; `sim.cpp`'s Stage 71 rule by area |
+| 2 | A sediment as a bed of finite depth: the ray passes through it as through a haze, its depth by its grains' transport scattering; opaque where that is deep (every bed today, to the bit) | done: `bed_code` (MORE w), `bed_depth`; crushed ice in water L 92 against the water's 88, out of it 96-98 |
+| 3 | A damp bed (out of its liquid, within its capillary rise) | done as capillary rise (Jurin); the film's trap is not seen from the side (below) |
 | 4 | Records, pictures, the look | |
 
 ## Phase 0: why ice is grey, and what wet powders do (2026-12-14)
@@ -58,6 +59,39 @@ S = 1.5 φ t / D. Seen along a chord X through it: τ' = S X / (1 − s²) (Stag
 
 **A damp bed** (phase 3). Its part out of its liquid but within its capillary rise h = 2 γ cos θ / (ρ g r_pore): its
 colour by the film's trapping (MARMIT with a clear film); over it, dry.
+
+## What was built (phases 1b to 3)
+
+**Two causes of grey ice, found in phase 2.** Probing an ice bath's bed (`test_wet_powders.cpp`) showed its 2,000 pieces
+of crushed ice (4.9 mm) were 229 million grains of 100 µm one frame in: Stage 71's mush (a solid with a grain grows as
+crystals no larger than it, for ice's dendrites in a supercooled liquid) counted all of a growing solid again as crystals
+of its grain whenever it grew at all, and a few micrograms of the room's vapour settle on ice at 0 °C every step. Every
+ice bath melted on 38 times its pieces' area. The user chose to fix it here: what grows fills the grains up to the grain's
+size first, only what is over is new crystals, and the count is the equal spheres' with the old and the new area together
+(the same count as before where a supercooled liquid freezes from its first nucleus). Second, ice's row (0.9, calibrated
+under fine snow's 0.96-0.98) read as absorption: under water, where its grains turn aside a seventh of what they do in
+air, that absorption took over (0.48 at 100 µm). The user chose absorption from the data: `grains.json`'s `absorption`,
+Warren and Brandt's k, a large weakly absorbing sphere's Q_abs = α (2D/3) m²(1 − (1 − 1/m²)^(3/2)) (held to Mie within
+6 %), the grain's deep reflectance its own by van de Hulst's similarity.
+
+**The bed seen through.** The scene works out each vessel's bed's transport scattering a centimetre in its liquid and in
+air, 1.5 φ t / D by its grains' counts and sizes (`mie::grain_transport`: Mie at 589 nm plus the inner term), and packs
+both in MORE's w (`bed_code`: two 12-bit codes, 0.35 % in their logs, exact in a float; 0 an opaque bed, as before, which
+every bed past e^(−16) within a millimetre in both is: every precipitate's, so nothing else moves). A bed seen through is
+no sediment to the tracer (its lie's sediment flag off), so no tracer changes: every haze function (`layer_at`,
+`haze_along`, `spot_haze`, `white_at`) adds `bed_depth`, its scattering along the line of sight's chord through the heap
+(a cone on the floor clipped by the vessel; a sludge level), wet under FORM's z, dry over it. FORM's z, the level of the
+liquid and the solid together, was wrong for a bed its liquid does not fill (hidden while the bed was opaque): it is the
+level the liquid fills the pores to, plus Jurin's rise 2 l² / r, r = D (1 − φ) / (3 φ).
+
+**The film's trap is not drawn.** Lekner and Dorf's darkening is light a damp surface's grains turn back that its free
+liquid surface holds in by total reflection. The bench is seen from the side, through glass against the bed: no free
+surface lies between the eye and the bed's grains (the glass's outer face is every vessel's, drawn already). It would
+matter for a bed seen from above; none is.
+
+**Measured.** `wet powders: crushed ice in its meltwater is seen through ...`: water L 88.2; crushed ice in it 92.3 under
+the water, 96.2 over it; dry 97.6; a fine baryte bed opaque (its code 0). Frost on crushed ice for 2 s: 0.35 mg, its pieces
+2,000 → 2,120. 10 g of water in 110 g of crushed ice: wet to 1.63 cm.
 
 ## Open
 
