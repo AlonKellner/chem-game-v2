@@ -18,60 +18,60 @@
 			}
 		},
 		"alum": {
-			"all_steps": 27312,
-			"most_steps": 2397,
-			"samples": 329,
-			"worst": 1.5,
+			"all_steps": 21948,
+			"most_steps": 420,
+			"samples": 330,
+			"worst": 8.3,
 			"x100": {
-				"all_steps": 12853,
-				"most_steps": 2397,
-				"samples": 329,
-				"worst": 1.5
+				"all_steps": 6426,
+				"most_steps": 445,
+				"samples": 330,
+				"worst": 7.8
 			},
 			"parts": [
 				{
-					"all_steps": 6601,
+					"all_steps": 6901,
 					"most_steps": 420,
-					"samples": 91,
+					"samples": 96,
 					"x100": {
-						"all_steps": 2808,
+						"all_steps": 2861,
 						"most_steps": 420,
-						"samples": 91
+						"samples": 96
 					},
-					"points": "abf8c7dd9b3e06949fb6011347fd59db3dae"
+					"points": "32439906cb52d463283bf6ed6989f3aad22e"
 				},
 				{
-					"all_steps": 3780,
+					"all_steps": 4380,
 					"most_steps": 60,
-					"samples": 63,
+					"samples": 73,
 					"x100": {
-						"all_steps": 621,
+						"all_steps": 702,
 						"most_steps": 12,
-						"samples": 63
+						"samples": 73
 					},
-					"points": "abf8c7dd9b3e06949fb6011347fd59db3dae"
+					"points": "32439906cb52d463283bf6ed6989f3aad22e"
 				},
 				{
-					"all_steps": 4440,
+					"all_steps": 4020,
 					"most_steps": 60,
-					"samples": 74,
+					"samples": 67,
 					"x100": {
-						"all_steps": 697,
+						"all_steps": 641,
 						"most_steps": 10,
-						"samples": 74
+						"samples": 67
 					},
-					"points": "abf8c7dd9b3e06949fb6011347fd59db3dae"
+					"points": "32439906cb52d463283bf6ed6989f3aad22e"
 				},
 				{
-					"all_steps": 7067,
+					"all_steps": 6527,
 					"most_steps": 403,
-					"samples": 101,
+					"samples": 92,
 					"x100": {
-						"all_steps": 2291,
+						"all_steps": 2201,
 						"most_steps": 445,
-						"samples": 101
+						"samples": 92
 					},
-					"points": "abf8c7dd9b3e06949fb6011347fd59db3dae"
+					"points": "32439906cb52d463283bf6ed6989f3aad22e"
 				}
 			]
 		},
@@ -259,12 +259,12 @@
 			"all_steps": 3145,
 			"most_steps": 640,
 			"samples": 20,
-			"worst": 30.5,
+			"worst": 28.5,
 			"x100": {
-				"all_steps": 2794,
-				"most_steps": 657,
+				"all_steps": 2758,
+				"most_steps": 640,
 				"samples": 20,
-				"worst": 33.4
+				"worst": 35.9
 			}
 		},
 		"crystal_violet": {
