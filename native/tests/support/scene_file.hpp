@@ -60,12 +60,12 @@ struct Reader {
 
 } // namespace detail
 
-inline constexpr uint64_t MAGIC = 0x3865637332656863ull; // "chem2sce8" (Stage 431: the bodies that drew a heap; Stage 314's span; Stage 233's phase; Stage 244: each body's slot; Stage 61's wall behind glass; Stage 294: the screen's own wall; Stage 333: the wall past the screen)
+inline constexpr uint64_t MAGIC = 0x3965637332656863ull; // "chem2sce9" (Stage 454: each vessel's contents still; Stage 431: the bodies that drew a heap; Stage 314's span; Stage 233's phase; Stage 244: each body's slot; Stage 61's wall behind glass; Stage 294: the screen's own wall; Stage 333: the wall past the screen)
 
 // (lab::OpticsScene's size where this was written: a member added there changes it, and this asks for it here)
 template <size_t N>
 struct SceneSize {
-	static_assert(N == 760, "lab::OpticsScene has changed: write and read its new members here, then set its size");
+	static_assert(N == 784, "lab::OpticsScene has changed: write and read its new members here, then set its size");
 };
 inline constexpr SceneSize<sizeof(lab::OpticsScene)> scene_size{};
 
@@ -119,6 +119,7 @@ inline std::string write(const lab::OpticsScene &s) {
 	put(out, s.shapes_exact);
 	put(out, s.lies);
 	put(out, s.heaped); // (Stage 431)
+	put(out, s.content_still); // (Stage 454)
 	put(out, s.colour_ids); // (Stage 137)
 	put(out, s.colour_tags);
 	put(out, static_cast<uint64_t>(s.colour_rows.size()));
@@ -209,6 +210,7 @@ inline bool read(const std::string &in, lab::OpticsScene &s) {
 	r.get(s.shapes_exact);
 	r.get(s.lies);
 	r.get(s.heaped); // (Stage 431)
+	r.get(s.content_still); // (Stage 454)
 	r.get(s.colour_ids); // (Stage 137)
 	r.get(s.colour_tags);
 	{

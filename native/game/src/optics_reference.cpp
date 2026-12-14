@@ -1745,15 +1745,15 @@ namespace {
 
 // How fast a ray's landing moves as the eye's place does, at a place and a wavelength: pixels of the wall a
 // pixel of the screen, at least 1 (a tolerance on the wall is a tolerance on the screen times this: near a
-// rim one pixel of the screen sees hundreds of the wall's)
-double landing_slope(const OpticsScene &scene, double x, double y, double nm) {
-	const OpticsRay left = optics_ray(scene, x - 0.5, y, nm), right = optics_ray(scene, x + 0.5, y, nm), up = optics_ray(scene, x, y - 0.5, nm), down = optics_ray(scene, x, y + 0.5, nm);
+// rim one pixel of the screen sees hundreds of the wall's), read over `half` of a pixel each way
+double landing_slope(const OpticsScene &scene, double x, double y, double nm, double half = 0.5) {
+	const OpticsRay left = optics_ray(scene, x - half, y, nm), right = optics_ray(scene, x + half, y, nm), up = optics_ray(scene, x, y - half, nm), down = optics_ray(scene, x, y + half, nm);
 	double slope = 1.0;
 	if (left.lands && right.lands) {
-		slope = std::max({ slope, std::fabs(right.x - left.x), std::fabs(right.y - left.y) });
+		slope = std::max({ slope, std::fabs(right.x - left.x) / (2.0 * half), std::fabs(right.y - left.y) / (2.0 * half) });
 	}
 	if (up.lands && down.lands) {
-		slope = std::max({ slope, std::fabs(down.x - up.x), std::fabs(down.y - up.y) });
+		slope = std::max({ slope, std::fabs(down.x - up.x) / (2.0 * half), std::fabs(down.y - up.y) / (2.0 * half) });
 	}
 	return slope;
 }
@@ -1806,7 +1806,14 @@ std::string check_O9(const OpticsScene &scene, int x0, int y0, int x1, int y1, i
 						}
 						continue;
 					}
-					const double reach = PLACE * landing_slope(scene, px, py, nm) + FAR * std::hypot(exact.x - px, exact.y - py);
+					double reach = PLACE * landing_slope(scene, px, py, nm) + FAR * std::hypot(exact.x - px, exact.y - py);
+					// (Stage 454) a ray past the loose allowance: how fast its landing moves read again a thousandth of a pixel each
+					// way, the larger taken. Half a pixel each way misses a ray that grazes a liquid's surface (tubing's siphon,
+					// its level drawn to a quarter of a pixel): a ten-millionth of a pixel moved its landing 0.07 px, the two tracers
+					// 0.01 px apart (where they start, 3e-8 px apart), and its neighbours half a pixel off landed within a pixel
+					if (mine.lands && std::max(std::fabs(mine.x - exact.x), std::fabs(mine.y - exact.y)) > LOOSE * reach) {
+						reach = std::max(reach, PLACE * landing_slope(scene, px, py, nm, 1.0e-3) + FAR * std::hypot(exact.x - px, exact.y - py));
+					}
 					double worst = mine.lands ? std::max(std::fabs(mine.x - exact.x), std::fabs(mine.y - exact.y)) / reach : 0.0;
 					double thrown = 0.0;
 					for (int k = 0; k < mine.bent; ++k) {

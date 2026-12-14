@@ -780,3 +780,50 @@ TEST_CASE("rekey: a tube's slug's end is drawn to a 16th of a pixel: a thermomet
 	// (299 of 599 before, on this Mac; 160 with Stage 445: early in the waiting it creeps faster)
 	CHECK(moved * 3 <= compared);
 }
+
+TEST_CASE("rekey: what lies in a vessel is drawn to a quarter of a pixel: a siphon's falling levels are drawn anew in some frames, not nearly every one (siphon's, Stage 454)") {
+	// A siphon's two beakers' levels fall some 24th of a pixel at every step of the lab. Drawn to a 64th of a pixel
+	// (Stages 33, 171) a level's row moved at nearly every frame, and the beams of the pixels whose rays cross the rows
+	// were traced again each time (TDD 449: siphon's waiting, 53 beams a sampled frame). Drawn to a quarter (the user's
+	// choice, TDD 454), a level moves in steps of a quarter of a pixel. Through the census's play to its waiting: the
+	// frames in which a vessel's surface row changed.
+	std::string why;
+	std::unique_ptr<lab::Ui> ui = lab::Ui::open(read("data/benches/lab.json"), why);
+	REQUIRE_MESSAGE(ui != nullptr, why);
+	REQUIRE_MESSAGE(ui->experiments(read("data/experiments.json"), why, [](const std::string &path) -> std::optional<std::string> { return read("data/" + path); }), why);
+	std::string text = read("data/plays/census.json");
+	const size_t at = text.find("experiment:capillary");
+	REQUIRE(at != std::string::npos);
+	text.replace(at, std::string("experiment:capillary").size(), "experiment:siphon");
+	lab::Play play;
+	REQUIRE_MESSAGE(lab::Play::read(text, play, why), why);
+	constexpr double FRAME_S = 1.0 / 120.0;
+	std::vector<float> was;
+	int waiting = 0, compared = 0, moved = 0;
+	for (int i = 0; i < 40000 && waiting < 600 && play.next(*ui, FRAME_S); ++i) {
+		ui->frame(FRAME_S);
+		if (play.mark() != "person: waiting") {
+			was.clear();
+			continue;
+		}
+		++waiting;
+		const lab::OpticsScene &scene = ui->optics();
+		const int count = static_cast<int>(scene.table[0]);
+		std::vector<float> now;
+		for (int b = 0; b < count; ++b) {
+			now.push_back(scene.table[static_cast<size_t>(L::HEADER_VECS + b * L::BODY_VECS + L::FORM) * 4 + 2]); // (a vessel's surface row)
+		}
+		if (!was.empty()) {
+			++compared;
+			moved += now != was ? 1 : 0;
+		}
+		was = std::move(now);
+	}
+	CHECK(waiting == 600);
+	MESSAGE("siphon's waiting: its vessels' surface rows drawn anew in " << moved << " of " << compared << " frames");
+	CHECK(compared > 500);
+	CHECK(moved > 0); // (its levels fall: drawn anew, as they move)
+	// (299 of 599 at a 64th, on this Mac; 116 with Stage 454: two levels, each moving, so drawn to a quarter, each crossing
+	// a quarter in its own frames)
+	CHECK(moved * 3 <= compared);
+}
