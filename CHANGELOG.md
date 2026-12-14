@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-14, Stage 457; a thin haze by two fluxes, a powder darker under a liquid)
+## 0.472.4 (2026-12-14, Stage 457; a thin haze by two fluxes, a powder darker under a liquid)
 
 - `docs/TDD_457_THIN_HAZE.md` (GAME_SPEC §11 "A thin haze and a wet powder", §20; T-LIQ-19, narrowed by the user at
   Stage 316's sixth look). **A change of the picture**: no reading of an instrument moves.
