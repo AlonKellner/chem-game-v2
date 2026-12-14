@@ -8,6 +8,57 @@
     tree, by reach), not in main's full gate after every land (some 33 runner-minutes a land). A failure there makes
     main red as the sanitizers' does (`tools/ci.py main_red`).
 
+## 0.469.1 (2026-12-13, Stage 316; a precipitate's flocs: born through its liquid, settling in minutes by Kynch's zones, seen falling)
+
+- `docs/TDD_316_FLOCS.md` (GAME_SPEC §11 A precipitate's flocs, §11 A settling precipitate, seen, §20; the texture
+  plan's settling grains; TDD 44's Open "a real precipitate is a cloud of flocs"). **A behaviour change**, the user's
+  choice (2026-12-10).
+  - **Born held up**: what a vessel's sinking solids gain while it holds a liquid is born through it (a precipitate,
+    a powder poured in); what a bench sets out or a lab loads lies; what floats never.
+  - **Flocs**: a vessel's fine grains clump by Smoluchowski's Brownian, shear and settling rates into one fractal floc
+    size (D 2.2, Kranenburg), capped by the shear (0.995 mm to 30 s⁻¹) or a gel, and fall at Ferguson and Church's
+    speed in the liquid's viscosity at its temperature. Calibrated to Guerra et al.'s flocs (1.42 mm/s settling
+    together at 100 mg/L), `data/flocs.json`, its gate `measured: a metal hydroxide's flocs`.
+  - **Zone settling** (the user's second look: "very much not smooth and abrupt"; their choice): crowded flocs settle
+    together, hindered (Richardson and Zaki's `(1 − φ)^4.65`) or as their network drains (Kozeny and Carman), so the
+    cloud stands some four minutes, thinning as it clumps, and its top sinks over some 2.5 minutes onto a bulky sludge
+    (`Item::bed_share`) that packs over tens of minutes (before, it lay on the floor at once).
+  - **Seen**: clear over the settling front, as hazy as it was held up under it; the flocs drawn falling under it on
+    Stage 233's lattice at their true size (a body's vec4 11, `FLOCS_DRAWN`).
+  - **A haze's light from where it first scatters**: the light a haze turns back crosses its liquid to the mean depth
+    of a first scattering (half its chord where thin, a scattering length where thick, `haze_back`), so a cloud in a
+    coloured liquid is its own colour, not the liquid's (the user's first look: "nothing changes visually").
+  - **Kynch's zones** (the user's fourth look, 2026-12-13: "it just flickers from 1 layer to 3 layers, to 2 layers,
+    back to 1, the solids cone grows larger, becomes smaller"; their choice; GAME_SPEC §6 A settling suspension:
+    Kynch's zones). Phase 9's column of layer cells parted and merged several times a second, each time moving 3 % of
+    the solids between the cloud and the cone. Now a vessel's suspension is three zones in its one liquid cell (a clear
+    top, a cloud at one share, a bed: `Item::lying_m3`, `cloud_m3`, `bed_share`, saved and digested), the cloud's top
+    sinking at its flocs' speed and the bed's rising by the shock between them; a cloud at its flocs' gel point lies
+    as a network, and the bed packs as it drains. Played frame by frame at 1x after the precipitate bench's pour, what
+    is held up moves at most 0.024 % of the solids a frame and what lies 0.014 %, never back and forth. A stirrer lifts
+    what its work pays for at the mixing efficiency (K3); a stream landing keeps a cloud mixed to the level while it
+    holds it all; a pour takes its top slice's solids. The kernel is main's again (no settling between layers), but
+    for the stirrers' reservoir below.
+  - **A bed's edge steady at any speed of the clock** (the user's fifth look, 2026-12-13: at 0.1x "the size grows
+    suddenly and then immediately shrinks back"). A pixel traced again showed its fixed estimate alone for a frame, a
+    row off at the bed's edge, every few frames as the bed grew. Now a pixel not yet settled keeps what its corrections
+    found at one point's weight through such a change (Stage 440's rule, GAME_SPEC §12.2): a row's most from one frame
+    to the next 1.6 % of the light, 10 % before. Two
+    things that started the beaker's histories oftener are gone: water's vapour from a hydroxide's dehydration drawn as
+    a gas's bubbles (a vapour of the vessel's own liquid condenses in it), and the solids' long-wave row summed in
+    float.
+  - **A sludge lies level** (the user's sixth look, 2026-12-14: "a clear section both above and below the cloud"): a
+    precipitate's sludge was drawn as a dry powder's cone (35°) of its bulk, with clear liquid beside it under the
+    cloud and its peak in the cloud; it is drawn level across the floor, its top the bed's front, as it settled
+    (`contents::lying`'s `slope`; the lab's pour reads its solids as a heap's, as before). A cloud's colour against its
+    sludge's is T-LIQ-19 (Stage 457).
+  - **A stir's lift is the stirrer's work** (T2 after Stage 426; the user's choice, 2026-12-12): a stirred column's
+    potential energy rises from a reservoir of the stirrers' work (the mains) into gravity's, not out of its liquid's
+    heat; a stirrer lifting a powder off a floor no longer lowers the world's entropy. A world with a column has the
+    reservoir, so every digest moves.
+  - **No black floor**: a thick animated layer's shown-at-the-phase line no longer overflows single precision (inf /
+    inf at a mean extinction times chord past 88), and flocs under their liquid's floor are their mean.
+
 ## 0.469.0 (2026-12-14, Stage 469; main's sanitizers every six hours, none after each land)
 
 - `docs/TDD_469_SANITIZERS_EVERY_SIX_HOURS.md` (T-DEV; the user's choice). The lab is as it was: every digest, record

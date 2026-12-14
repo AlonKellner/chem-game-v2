@@ -39,10 +39,7 @@ constexpr double KELVIN_UNIT = 1.0, FRACTION_UNIT = 1e-3;
 constexpr double OVERTURN_BELOW = 1e-9; // the lower lighter by more than this share overturns
 constexpr double TRACE_SHARE = 1e-3; // (Stage 63) an ion carrying less of a layer's conductance than this is a trace
 constexpr double THINNEST = 2.5e-4; // m: no layer is split below twice this (a diffusion zone is sub-millimetre for minutes)
-// Stirred (Stage 49): of the work a stirrer's turning dissipates, this share raises the column's potential energy
-// (Linden 1979: the mixing efficiency of stirred stratified fluids, at most 0.2 +- 0.05; Osborn 1980's 0.2;
-// docs/DATA_SOURCES.md)
-constexpr double MIXING_EFFICIENCY = 0.2;
+// (Stirred, Stage 49: MIXING_EFFICIENCY, chem/world.hpp)
 // (Stage 420) each law of a column reads the column's own field (field_at), never standard gravity
 // A pour's stream (Stage 51; docs/DATA_SOURCES.md): a round turbulent jet's volume flux grows as 0.32 Q0 x / d0
 // (Ricou and Spalding 1961), so by 0.32 sqrt(pi / 4) sqrt(M) a metre of its path, M = Q0 u0 its momentum flux; one
@@ -346,6 +343,22 @@ void Simulation::weigh_column(const Column &col, double before, double surface, 
 	const double after = column_potential(col, surface);
 	const int64_t weight = std::llround((before - after - unweighed) / JOULE_PER_QUANTUM);
 	if (weight == 0) {
+		return;
+	}
+	// (Stage 316) a stirred column's rise is its stirrer's work: from the stirrers' reservoir to gravity's, its cells'
+	// heat untouched (a solid lifted off its floor takes no entropy from the liquid: T2)
+	const EdgeId stirs = weight < 0 && world_.meta(col.top).stirring > 0.0 ? world_.stirs_edge() : EdgeId{};
+	if (stirs.index >= 0) {
+		const Refusal paid = transfer(stirs, world_.stirs_cell(), {}, Energy{ -weight });
+		CHEM_ASSERT(paid == Refusal::None, refusal_text(paid));
+		Weighed row;
+		row.top = col.top;
+		row.before = before;
+		row.after = after;
+		row.weight = weight;
+		row.cells.push_back(world_.stirs_cell());
+		row.shares.push_back(weight);
+		weighed_.push_back(std::move(row));
 		return;
 	}
 	// shared by heat capacity among the cells its process changed (largest remainders, the first first on a tie);

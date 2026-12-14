@@ -12,7 +12,7 @@
 namespace chem {
 
 // (Stage 266) the world's own cells (gravity's, the surface's): what falls is weighed, whatever moves it; none is held off
-static bool own_cell(const CellMeta &m) { return m.reservoir && (m.gravity || m.surface); }
+static bool own_cell(const CellMeta &m) { return m.reservoir && (m.gravity || m.surface || m.stirs); }
 
 const char *refusal_text(Refusal r) {
 	switch (r) {
@@ -335,6 +335,13 @@ World::Builder &World::Builder::set_spill_to(CellId cell, CellId to) {
 
 World::Builder &World::Builder::set_room_pressure(double pascal) {
 	room_ = pascal;
+	return *this;
+}
+
+World::Builder &World::Builder::set_stirs(CellId cell) {
+	if (cell.index >= 0 && static_cast<size_t>(cell.index) < meta_.size() && meta_[static_cast<size_t>(cell.index)].reservoir) {
+		meta_[static_cast<size_t>(cell.index)].stirs = true;
+	}
 	return *this;
 }
 
@@ -2575,6 +2582,30 @@ void World::weigh(CellId cell) {
 	}
 }
 
+CellId World::stirs_cell() const {
+	for (const int32_t own : cells_of(CellRole::Own)) {
+		const auto c = static_cast<size_t>(own);
+		if (meta_[c].reservoir && meta_[c].stirs) {
+			return CellId{ static_cast<int32_t>(c) };
+		}
+	}
+	return CellId{};
+}
+
+EdgeId World::stirs_edge() const {
+	const CellId stirs = stirs_cell(), gravity = gravity_cell();
+	if (stirs.index < 0 || gravity.index < 0) {
+		return EdgeId{};
+	}
+	for (const int32_t i : edges_of(stirs)) {
+		const Edge &e = edges_[static_cast<size_t>(i)];
+		if (e.open && ((e.a == gravity && e.b == stirs) || (e.b == gravity && e.a == stirs))) {
+			return EdgeId{ i };
+		}
+	}
+	return EdgeId{};
+}
+
 void World::weigh_columns() {
 	if (weighed_version_ == topology_version_) {
 		return;
@@ -2582,10 +2613,27 @@ void World::weigh_columns() {
 	// (between steps, a command's transfers perhaps already in the step's ledger, as `add_layer_under`: an empty
 	// reservoir and an edge change no total, and the step's trace starts with them)
 	between_ = true;
+	bool columns = false;
 	for (size_t c = 0; c < meta_.size(); ++c) {
 		const CellMeta &m = meta_[c];
 		if (!m.reservoir && !m.frozen && !m.retired && (m.layer || m.column_volume > 0.0)) {
 			weigh(CellId{ static_cast<int32_t>(c) });
+			columns = true;
+		}
+	}
+	// (Stage 316) and the stirrers' work's reservoir, its edge to gravity's: what a stirrer raises a column by
+	const CellId gravity = gravity_cell();
+	if (columns && gravity.index >= 0) {
+		CellId stirs = stirs_cell();
+		if (stirs.index < 0) {
+			CellMeta meta;
+			meta.reservoir = true;
+			meta.reservoir_temperature = WORK_KELVIN;
+			meta.stirs = true;
+			stirs = add_cell("stirring", meta);
+		}
+		if (stirs.index >= 0 && stirs_edge().index < 0) {
+			connect(stirs, gravity, PHASES_NONE);
 		}
 	}
 	between_ = false;

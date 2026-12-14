@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.469.0 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.469.1 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -1281,9 +1281,12 @@ transfer"; "adjacent cells should have a gradient between them, not always a cri
   and again before the column is sized at its pressure (a sealed vessel's) or its top resized; the difference, to a
   quantum, crosses gravity's edges (`World::weigh`: every column's top and layer has one, the world's gravity
   reservoir made with the first), shared by heat capacity among the cells whose matter changed in between (largest
-  remainders; none with a heat capacity: the top's). What sinks warms them; what rises, or a stir that mixes a
-  stratified column, cools them by what it lifts. A trace row (`Weighed`: the top, the two energies, the weight, each
-  cell's share) is held by Z1. What a reaction, a heating or a sizing does to the column's heights between those
+  remainders; none with a heat capacity: the top's). What sinks warms them; what rises in a column with no stirrer
+  cools them by what it lifts. (Stage 316) A stirred column's rise is its stirrer's work: it crosses from the world's
+  reservoir of the stirrers' work (`World::stirs_cell`, at WORK_KELVIN, the lab's mains to a stirrer; made with
+  gravity's by `weigh_columns`) to gravity's, the cells' heat untouched, as a stirrer's work is never booked as heat
+  (a solid lifted off the floor takes no entropy from its liquid: T2). A trace row (`Weighed`: the top, the two
+  energies, the weight, each cell's share, the stirrers' reservoir's alone where it paid) is held by Z1. What a reaction, a heating or a sizing does to the column's heights between those
   two moments is not booked (§20 `column_weight_between`): a millionth of a kelvin a step.
 - **Its head** (Stage 428; T-SEP-6, `docs/TDD_428_HEAD_IN_LAYERS.md`). Each layer stands at its top's pressure and
   its head: the weight over its mean depth, `CellMeta::head` (Pa). In the column's own field (Its field), at a height
@@ -2638,7 +2641,8 @@ any angle about the eye's axis:
   height over three whatever the vessel and the turn. The pile is as peaked as the angle of repose
   allows (35°), and its peak is where the two hold the powder's bulk (the powder over its packing,
   0.5). A little powder on a flat floor is a low cone across it; more raises the flat section;
-  turned, it lies in the low corner.
+  turned, it lies in the low corner. (Stage 316) A sludge of flocs stands at no slope: it rained onto the whole floor as
+  it settled and flows, so it is a flat section alone, level in the room.
 - **A vortex** (Stage 32) is a cone hanging from the liquid's surface, centred on it. A stirred
   liquid turns, and for any swirl that turns in columns its kinetic energy is the liquid's weight on
   a unit of its surface times the volume the surface's dip displaces: `E = (M g / A) V` (the slope
@@ -2662,6 +2666,52 @@ any angle about the eye's axis:
   barely turning; coarse heavy grains ask for more than the stirrer gives. Let go, they settle at
   their speed through the liquid's depth. What is held up goes with a poured liquid (§6) and is a
   haze in it (§12.3). Water's viscosity is a row of `docs/DATA_SOURCES.md`.
+- **A precipitate's flocs** (Stage 316; `lab/flocs.hpp`, `data/flocs.json`, `docs/TDD_316_FLOCS.md`). A grain falls at
+  Ferguson and Church's speed, `R g d² / (C1 ν + √(0.75 C2 R g d³))` (Stokes' where it is slow), in its liquid's own
+  viscosity at its temperature. What a vessel's sinking solids gain while it holds a liquid is born in it, held up: a
+  precipitate is made through the liquid, a powder poured in falls through it (what a bench sets out, or a lab loads,
+  lies; a gain that only grows the grains there, a crystal growing where it lies, stays where they are). Its fine grains clump: they meet by their Brownian motion, the liquid's shear (`G = √(P / μ V)`, P the
+  turning's dissipation) and their falling (Smoluchowski's `8kT/3μ`, `(4/3) G d³`, `π d² · ½ v`), and grains under
+  some 20 µm stick (`1 / (1 + (d / 20 µm)⁴)` of their meetings). A floc of `k` grains is fractal (Kranenburg):
+  `d = d₀ k^(1/D)`, its excess density `Δρ₀ (d/d₀)^(D−3)`, D 2.2. It grows until the shear breaks it (0.995 mm up
+  to a slow stir's 30 s⁻¹, as `G^−½` past it) or until the flocs fill the liquid (a gel: `φ (d/d₀)^(3−D) = 1`).
+  Crowded, they settle together (zone settling; the user's choice at the second look, 2026-12-10): filling `φ` of the
+  liquid under the front, hindered to `(1 − φ)^4.65` of their free fall (Richardson and Zaki), or, near filling it,
+  as their network drains (Darcy's flow through a Kozeny–Carman bed of their mesh, weighted `φ^4.65`), the faster of
+  the two; they meet by their falling at the hindered speed. A fine precipitate is a cloud for some minutes, its top
+  then sinks over minutes where its grains alone would take a day. What comes to lie is a sludge at the flocs' own
+  share `(d/d₀)^(D−3)` (`Item::bed_share`, saved and digested), which packs as its network drains, its top ever
+  slower, to a heap's packing at most; the lab reads its solids, not their bulk. Calibrated to Guerra et al.'s
+  measured flocs (iron(III) hydroxide's at 1.42 mm/s, settling together at 100 mg/L of iron). One floc size a vessel,
+  its solids' mean grain; its instruments' turbidity is its grains' (§12.3, §13).
+- **A settling suspension: Kynch's zones** (Stage 316 phase 10, the user's choice at the fourth look, 2026-12-13, in
+  place of phase 9's column of layer cells, which parted and merged and so flickered). A vessel's sinking solids (those
+  heavier than its liquid, of many grains) are in three zones of its one liquid cell, its state (`Item::lying_m3`,
+  `cloud_m3`, `bed_share`, saved and digested): a bed on its floor, what lies at the bed's share of its bulk; a cloud
+  over it to the cloud's top, every held-up solid at one share φ; clear liquid over that. Heights are volumes from the
+  floor, its liquid's and those solids' bulk under them. The lab gives its flocs a settling law (their speed at 24
+  shares from 10⁻⁵ to a heap's packing, `lab/flocs.hpp`) and moves the fronts each step, in sub-steps of a twentieth of
+  the cloud: the cloud's top sinks at v(φ) (the shock between clear liquid and the cloud), the bed's top rises by the
+  shock between the cloud and the bed, the bed taking `φ v(φ) φ_g / (φ_g − φ)` a unit of area a second at its fresh
+  share φ_g, the flocs' gel point `(d/d₀)^(D−3)` (half a heap's packing at most; a heap's packing where the grains do
+  not floc), so φ stays the cloud's as it settles (Kynch's constant-rate period); where the two tops meet, or the
+  cloud's share reaches the gel point (its flocs fill the liquid: a network), all of it lies. The bed packs as its
+  network drains (`flocs::packed_share`), so its top sinks ever slower. Every front moves continuously: nothing parts
+  or merges.
+  - Solids born in it (a precipitate, a powder poured in) join the cloud, or make one through the whole liquid where
+    there is none, as thin as they are few (under a millionth of its solids with no cloud: they lie, as the last of a
+    haze does); solids lost (dissolved) leave the cloud first; the level falling past the cloud's top takes it down.
+    What a bench sets out, a dry vessel holds and an older save holds lies (`lying_m3` below 0: all of it); a clear
+    liquid's is none.
+  - While its liquid turns (a stirrer, and its swirl as it dies down) or while a stream landing in it holds all it
+    holds up, the cloud is mixed to its level, and what is held up goes toward what the turning pays for (K3): their
+    weight in the liquid times their speed at their share is what holding them up takes, of which the dissipation
+    pays `MIXING_EFFICIENCY` (0.2, Stage 49); it is lifted from the bed as fast as the liquid turns (a stirrer's alone:
+    a stream lifts nothing off the bed) and settles back by the shock. M7 off, or while an open outlet drains it, what
+    the turning does not hold up lies at once.
+  - A pour from its top takes the solids of the slice it takes from its level down (`Lab::Impl::carried`): of clear
+    liquid none, of the cloud its share.
+  - Its flocs grow at the cloud's concentration. The picture reads the zones (below, A settling precipitate, seen).
 - **H1, H2** (§18) hold what lies in a vessel to its amounts and to its bounds.
 
 Not built: sloshing, a paraboloid's vortex (a cone has its volume and its place).
@@ -3018,6 +3068,20 @@ their heat to a bulk cooler than their own boiling point until they are gone, or
     the closed form, so a bubble slides or grows as they change, and a falling rate shrinks the last bubbles to nothing.
   - A body's vec4 9 and 10 hold each source's number, radius and rise (§12.3); the pass draws them (§12.2, An animated
     pixel).
+- **A settling precipitate, seen** (Stage 316, `docs/TDD_316_FLOCS.md`; §11 A precipitate's flocs). A vessel whose
+  solids settle is hazy by height: its held-up solids are drawn at 64 heights from its floor to its level, each a share
+  of their mean (`ItemView::held_by_height`, from its zones: none in the bed, the cloud's share between the fronts,
+  none over it, each sample its height's mean, so a front moving by a hair moves a sample by a hair; the per-pixel
+  source's `held_at`), so a cloud's top sinks and clears over it. Its flocs are drawn falling under the front on the
+  bubbles' lattice, as two sources with the rise negative: the number a cubic centimetre, the floc's radius and its fall
+  (a body's vec4 11; its w the front). Their clock runs 256 times slower than the bubbles' (a floc falls a millimetre a
+  second), and the two sources' copies are half that period apart, each fading to nothing where its clock wraps, so
+  their sum's mean is one at every phase and nothing jumps. They are drawn only where they are seen as flocs: a
+  cohesive share past half, flocs more than twice their grains. The haze's mean is the state's, as the bubbles' is,
+  its fine share's clumped: a floc of D over 2 shades its own disc, `(d/d₀)^(2−D)` of its grains' apart (to a
+  hundredth in the exponent), so a cloud thins as it clumps. Its sludge is drawn as bulky as it lies (its
+  solids over `bed_share / 0.5`, its liquid in its pores), sinking as it packs, and level across the floor (the sixth
+  look: it rained onto the whole floor, and flows), its top the bed's front, the cloud resting on it.
 - **Read**: the readout and the debug panel say where the bubbles end and how hot the floor is; a monitor
   reads `bubbles_cm` (§13.3).
 - **B1** (§18) holds the bubbles to the liquid and to the heat the floor took.
@@ -3259,8 +3323,8 @@ A band runs on into a neighbour's as a share of the difference: at a level z the
 (m' − m), m its middle and m' the neighbour's, its `alpha` one toward the band under it and one toward the band over
 it. With the rows per wavelength the slope is minmod's at each wavelength and α the least squares fit of those slopes
 to the difference (exact where one colour's amount varies, as in a salt's own gradient), within 0 to 1 and drawn to a
-thousandth. The band table's entry is its set, bottom, top, middle and its two αs (`BAND_STRIDE` 6, `MAX_BANDS` 64:
-a column holds 32 layers); O1 holds a middle within its band and an α in 0 to 1 toward a neighbour beyond it. The pass
+thousandth. The band table's entry is its set, bottom, top, middle and its two αs (`BAND_STRIDE` 6, `MAX_BANDS` 55,
+under Stage 316's held-up solids by height: a column holds 32 layers); O1 holds a middle within its band and an α in 0 to 1 toward a neighbour beyond it. The pass
 and the truth read it through one source (`band_in`), the flat view in slices (§12.7). 
 
 **A gradient bends light** (Stage 460, T-SEP-9). The view's rays run level, along the layers: an index that steps at
@@ -3358,7 +3422,11 @@ For each light:
    settled (128 points) and whose fixed estimate came out within a quarter on the eye metric: its history is kept,
    aged as the drift rule ages it, and halved besides, so what its corrections found along the old rays weighs half
    against the fresh points that take it over (a dissolving heap drawn anew under a rim's rays,
-   `docs/TDD_440_HALVED_HISTORY.md`; nearer the truth than a history started again). A spectral line in a light
+   `docs/TDD_440_HALVED_HISTORY.md`; nearer the truth than a history started again). (Stage 316) One not settled
+   that has taken a batch since its rays last moved (or a frame before) and whose fixed estimate came out within a
+   hundredth keeps what its corrections found at the weight of one point, which the next frame's fresh points outweigh: a sludge's bed growing by a 64th of a pixel every few frames
+   started its pixels again before they settled, and each showed its fixed estimate alone for a frame, the bed's edge a
+   row off. One whose rays move at every frame takes no batch between, and starts again the third. A spectral line in a light
    is just a share of its energy (one line with 30% of the energy owns 30% of the bands, however
    narrow it is), so nothing is special-cased and nothing is lost.
    **Bubbles cached as two colours** (Stage 233, §11 Bubbles as a texture): a pixel is stepped, keyed and settled in
@@ -3548,7 +3616,8 @@ glowing body is measured against.
   taking the green (Saiz-Lopez et al.'s cross-section, 911 L/mol/cm at 533 nm), shows violet over its warm crystals.
   What it takes it gives back at its temperature (Kirchhoff, as a liquid's). The gas is its cell's, one throughout.
 - **Its solids at rest** are a heap at a powder's angle of repose (35°, packing 0.5): a cone until
-  it reaches the wall. The heap is seen by the room's light: its reflectance (a mixture's by
+  it reaches the wall; a sludge of flocs (Stage 316, §11 A settling suspension) a level layer across the floor, its
+  top the bed's front, so the cloud rests on it. The heap is seen by the room's light: its reflectance (a mixture's by
   mass), and, under liquid, the liquid there and back, one chord. It is drawn to a 1,024th of a pixel (Stage 347),
   and a heap that grows or dissolves is drawn as it was until it has moved a 64th of a pixel (Stage 431: each drawing
   anew traces again every beam through its vessel's rows from its floor to the heap's top).
@@ -8187,7 +8256,8 @@ Full-model additions (§6): mechanical equilibrium at rest, booked work equals `
 | A liquid's surface's shape (Stage 165, §11): its edge an arc of a circle of the law's height and inclination; around a turned vessel's surface, between its two ends' by a cosine; the glass taken upright over the edge's height; its footprint an ellipse of the cut's area; at every turn (Stage 215 upright, Stage 226 turned), one surface whose two feet slide apart along the inside's outline (a loop round the glass and across the mouth) from a mean of its lowest place weighted by the rise, its angle between dry glass's and wetted glass's by the glass's slope, a corner turned through by half a degree at a time, its middle held where Laplace's would fall (rising by half what its foot does), a mouth leaning over the liquid holding a foot at its lip and a mouth facing down a floor; one advancing angle and one at wetted glass, no hysteresis; a layered vessel's top takes the whole column's liquid; within 0.005 mm of the glass an edge stands as at that distance (the wedge it makes there is never thinner than single precision tells apart); the simulation reads the level surface (a pour's head, the wetted floor, the evaporating surface); the tray's liquid is not drawn | The true profile is longer than the arc (a tenth of its height is left two capillary lengths from a wall; the arc ends at 1.4) and overhangs for mercury on a floor; what stands beyond the cut over a leaning wall is some h² cot β; a real pool lies where it was put and runs to the low side when its floor tips past a degree or so (here it creeps from the first milliradian, Stage 226), past its side a real liquid stays in its hollow of the glass until it flows over the ridge (here it moves to the lowest hollow at once, as the level the simulation reads does), and water reaching a beaker's corner wicks up it at once (the middle falls, here it is held: Stage 215), a drop hangs on a washed wall at 12° receding; a pool wets less of its floor and shows less surface than the level film the simulation reads, so a few millilitres warm and dry faster here than they would (`docs/TDD_165_SURFACE.md`, `docs/TDD_226_ONE_SHAPE_TURNED.md`, Open) |
 | A pile and a vortex are cones, each centred on its own level surface; no sloshing; a liquid's surface is level at once as its vessel turns | A real vortex is a paraboloid in a rigid turning and flatter beyond it: the cone has its volume and its depth's order, not its outline; a carried liquid does not swing |
 | A stirrer's work (0.01 W) and a liquid's turning time (1.5 s) are the game's choices; the work is heat in the liquid at once, not when the turning dies | 0.015 J of a liquid's turning, against the joules a minute of stirring adds |
-| Grains settle at Stokes' speed, through water's viscosity at 20 °C whatever the liquid and its temperature | Right for fine powder (a grain's Reynolds number under 1: under about 0.1 mm for the oxide); coarse grains really fall slower than this |
+| Grains settle at Ferguson and Church's speed (Stokes' where it is slow), through their liquid's viscosity at its temperature (Stage 316; Stokes' through water's at 20 °C before it); a vessel's solids settle at their volume's mean speed | Ferguson and Church's drag is fitted to natural sands (C2 1.0 for smooth grains): within some 10 % of a sphere's fall to a Reynolds number of 1000; a vessel's grains of two sizes settle as one, at their mean |
+| A precipitate is born held up through its liquid, and its fine grains clump into one floc size a vessel: fractal (D 2.2), grown by Smoluchowski's three rates for like flocs to a cap of the shear (0.995 mm up to 30 s⁻¹) or of a gel; crowded, they settle together, hindered (Richardson and Zaki) or as their network drains (Kozeny and Carman), onto a sludge at their gel point that packs as it drains; a vessel's suspension is Kynch's three zones in its one liquid cell, a clear top, a cloud at one share and a bed, their fronts moving at the shocks' speeds, and a stirrer lifts what its work pays for at the mixing efficiency (Stage 316) | Real flocs span a range of sizes and the large sweep the small (here one size, like meeting like); the cloud has one share from the bed to its top (no profile inside it: Kynch's rarefaction under it, a blurred top), and its bed one share (the mean of a sludge packed more deeply than at its top); the solids' weight settling within one cell is not booked (Stage 426 books what crosses between cells: a precipitate's settling, some microjoules); a few grains are a lump that lies at once; a filter cake keeps its pores' liquor; the sludge's bulk is drawn but the lab reads its solids as a heap's; D and the cap are calibrated together to one measurement, Guerra et al.'s iron(III) hydroxide flocs at 1.42 mm/s, and other solids' flocs may fall at half or twice that (docs/TDD_316_FLOCS.md) |
 | A lip's hold and a stream as drawn (Stage 172): a lip holds a puddle's thickness whatever its turn and its shape, dry again the moment none stands over it, and lets go at once along its whole wet width; a stream's middle falls straight from its shoulder, which is a quarter of a circle of constant thickness, 1.5 cm at most; an outlet's stream is a thread at once, whatever its rate (no drops: T-LIQ-3) | A real lip's edge pins more than a puddle's thickness (some 3 to 5 mm of water over a sharp rim) and stays wet (the next pour starts at once, a drop hangs); a real stream keeps its sideways speed (an arc: 4 cm out in a fall of 10 cm from a head of 5 mm), clings under a lip at a trickle, and is a sheet as wide as the wet lip before it draws into a thread |
 | A puddle on the floor evaporates by diffusion through still air (Stage 350: a sessile drop's rate, Hu and Larson's), at one temperature through it, its shape its pool's as it dries; the heat of its evaporation in a step past what cools it by 1 K is the room's air's | Right for a drop of a few millimetres in still air; a puddle of centimetres in a room's air evaporates faster, by a factor of up to a few, by its own convection and the room's draughts; a real drop's edge is cooler than its middle and its contact line stays pinned before it recedes |
 | A pour by hand is an ideal jet's: no air coming in against the liquid (a full mouth does not glug), the last of it dribbles as the head falls, the stream falls straight (Stage 172: a dry lip holds, above) | A bottle turned right over empties in about 2 s where a real one takes 5 to 10 |
@@ -8199,6 +8269,7 @@ Full-model additions (§6): mechanical equilibrium at rest, booked work equals `
 | A vessel resting on another's mouth (Stage 437): it sinks till its outside meets the mouth and stays there, its weight and the gas's pressure under it never lifting or tipping it; the rim it rests on passes no heat between the two glasses (they meet along a line); the gap round the rim one width all round (0.2 mm, design), its buoyant exchange that of a round hole of its area; its outside under the rim faces the gas there as a cold or warm disc facing down over the mouth's width | A real flask rocks on a rim and leaves a gap that varies from a contact to half a millimetre, so what leaves the mouth may be some times more or less; a slit's buoyant exchange is smaller than a hole's of its area, so a little too much escapes; the rim's contact passes a few milliwatts a kelvin, nothing beside the faces' convection |
 | A gas's colour (Stage 382): a vessel's headspace drawn uniform, the cell's gas at its mean; what a mouth sends out a tracer on Stage 369's plume, its rise counting the mouth's buoyant exchange whole; a heavy gas's tint weighed by the square of the plume's net buoyancy over its gross, and none drawn where the plume would sink; a vapour cooled on its mixing line stays a vapour | An open beaker's headspace drawn as dark at its mouth as over its crystals; a plume that barely rises shown fainter than its mouth's gas, and one that sinks not at all, where real iodine vapour pours down a vessel's side; no smoke of fine crystals where the plume cools past saturation |
 | Bubbles are drawn as a texture on their haze (Stage 233): each a soft disc at its true size, born on a lattice of lanes and birth times fixed in the vessel, through its volume (more seen through its middle than at its sides), rising at the model's speed and shrinking as it says, as many as it counts on average; the picture's phase the lab's clock, wrapped at 64 s | A real bubble is a sphere that refracts and glints (here a disc of haze, white where it is dense; TDD_159's glints still Open); real bubbles come from nucleation sites fixed in the floor and wobble as they rise (here hashed places on lanes, rising straight); two vessels boiling alike show the same bubbles at the same places, and the pattern repeats every 64 s; a bubble slower than some 2 cm/s is drawn from fewer birth times than reach it (none of the model's are); a vessel's own bubbles are drawn where the pixel looks into it, not magnified by its curved wall; seen through another vessel that bends the light, they are placed by where its beams meet them, not by every ray (up to half of what an eye tells apart); instruments read the mean haze, not the bubbles in front of them at a moment (docs/TDD_233_BUBBLE_TEXTURE.md) |
+| A settling precipitate is seen hazy by height, its held-up solids drawn at 64 heights from its floor to its level as its zones hold them; its flocs drawn falling on the bubbles' lattice, at their true size, their clock 256 times slower than the bubbles' (Stage 316) | The haze by height is its zones', a sharp front at each, not the blurred edge a range of floc sizes gives; the haze thins as its grains clump, but the instruments read the grains; flocs are drawn only where the cohesive share is past half and they are more than twice their grains, so a coarse powder settles as a haze that clears from the top (docs/TDD_316_FLOCS.md) |
 | The long-wave range (Stage 46): the room one temperature, its wall, cube and room in front a black body; fused silica for the lab's glass; grey emissivities; a flame a grey gas and its soot, calibrated; the sensor's response flat over 8–14 µm | A camera sees no hot thing in a glass's reflection; borosilicate's weaker Reststrahlen band reads a few per cent more emissive than silica's 0.79; a real flame's CO₂ and H₂O bands are lines, not grey |
 | A thermal camera (Stage 48): one sensor pixel a layout pixel, every frame; no noise of its own, no lens's blur, no frame rate; its search a few times a second; its overlay a 3 × 5 font | A real camera's 160 × 120 or 320 × 240 pixels, its NETD of about 0.05 K and its 9 Hz are a better experience left out (the user's word: "same resolution and frame rate as the rest of the rendered lab") |
 | A vessel's column (Stage 47): layers homogeneous in their chemistry (Stage 444: a profile within one is read by height, never stepped), its volumes the table's at 25 °C; a layer's middle by volume (Stage 51) | A layer's buoyancy reads the solvent's measured expansion, but its volume does not change with it (roadmap area 8c); an overturn mixes the two layers whole (no plume); water does not diffuse back against a solute; a band ignores the narrow lines of its liquid; in a narrowing column a layer's centre of mass is a little under its middle by volume |
@@ -8250,7 +8321,7 @@ Full-model additions (§6): mechanical equilibrium at rest, booked work equals `
 | A balloon is a ball, whatever it is drawn as; a vessel is its glassware turned about its axis, with no spout, no thread and no cap; its floor is a slab of calibrated thickness, and what a standard leaves open of its curves is calibrated (Stage 24; until then every vessel was a cylinder) | A beaker pours over its whole brim; a bottle stands open |
 | Glass, the acid and gases are perfectly clear; water absorbs as measured, and what it scatters is counted only as lost from the beam; nothing refracts (until Stage 11) | A clear liquid is seen by what it does to the light: it bends the view behind it otherwise than the air above it (until Stage 21 a line was drawn at its surface); metres of water would be blue, but the in-scattered light that makes a pool glow is not added |
 | A heap of mixed powders has the mass-weighted mean of their reflectances | Real powders mix darker than that |
-| Haze is single scattering, with the return path taken as half a chord | A stirred suspension's colour is approximate; its opacity follows the particles' count and size |
+| Haze is single scattering, the light it turns back crossing its liquid to the mean depth of a first scattering: half a chord where it is thin, a scattering length where it is thick (Stage 316; its optical depth read to 16 at most) | A stirred suspension's colour is approximate (light scattered many times in a cloud is taken by its liquid more than once); its opacity follows the particles' count and size; a cloud thicker than an optical depth of 16 shows its liquid's colour through a sixteenth of its chord, not less |
 | A balloon is seen only by the light through it; a flame's shape is solved ahead of time, not by the lab (Stage 313): a jet without chemistry burnt as Burke and Schumann's sheet, its mean and its cycle's first three harmonics (Stage 314), its soot calibrated by eye; under what stands over it a Bunsen's flame is solved again against a cold, endless floor at four gaps and read between them (Stage 320) | No sheen on the rubber; the burner is a hot reservoir with no chemistry; a flame is some quarter shorter than Roper's height (a lazy Bunsen's at a laboratory burner's gas up to a third, a spirit burner's up to two fifths); a flame puffs at its bore's frequency where its solved fluctuation is near it, and draws only what of it repeats (Stage 336), a spirit burner's at a third of its rate standing still (its fluctuation noise), and where soot and mantle mix as it puffs their hue is off by a few units; a floor is as wide as the flame spreads (a narrow crucible's flame does not curl up its sides), cold whatever its temperature, and solid (a gauze's mesh lets no flame through); its quench layer is below the solver's cell (only the wall's cell faded); a spirit burner's flame is not spread by a floor, only cut at it |
 | What is seen past a flame's hot gas, or a warm or cold vessel's air (Stage 380), is bent by it at its true size (Stage 319): Gladstone and Dale's index from its field's hot column, then a plume carrying the heat its flame gives the air, its energy kept at every height (Heskestad's speed and widths, its contrast solved from its heat, so it falls as it spreads), turbulent as waves about its eddies' frequency carried up with it, standing upright in still air, drawn while it bends light by more than 1e-5 rad, as a pixel is shown, a closed form of the time; a vessel's sides' laminar boundary layer (Squire's integral solution) and a plume carrying the heat its outside gives the air by convection, rising from its top or sinking from a cold one's floor | Only the bare wall, and the wall through the flame, are moved (a vessel or the burner at the flame's layer, or glass past it, are not); over a vessel its plume rises from the floor as wide as the vessel, not round its sides; Heskestad's far-field laws are taken near a small flame (begun where its light ends, no hotter than 900 K over the room), its mean carrying all its heat (his profiles some 0.75, the rest turbulent); a Bunsen's radiant fraction is a diffusion and a premixed flame's, not measured on one; the turbulence is a band of waves, not eddies of every size; no draught (the room's air still); a vessel's outside a frustum from its foot to its top (a flask's neck and shoulder not followed), its layer laminar and Squire's (some 8 % from the exact solution), its plume Heskestad's turbulent one from its top however weak, its mouth's outflow not yet its own (Stage 369's cloud), a flame's plume and its vessel's added, not merged; at most eight sources drawn; one index for every wavelength (589.3 nm); the flat tier draws none |
 | A flame test's drop is the burner's display state, not matter (Stage 82): its atoms' lines and their molecules' bands by a Boltzmann sum and calibrated shares, the partition function a ground level's g | The drop is not taken from the vessel (0.02 mL, under the hand's resolution); no self-absorption (a strong sodium flame's lines do not reverse); a chloride's own bands (CuCl's blue) and the continuum (potassium's lilac) are not modelled; a solid's grains on the loop are not taken (a solution only) |
