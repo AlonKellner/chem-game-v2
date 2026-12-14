@@ -61,7 +61,8 @@ within its resolution:
 | demo | 783 | 0.042 |
 | carbonate | 24 | 0.020 |
 
-RECORDS.
+Their records made again (`make records`, with alum's points and pace parts); the demo's session too (`make
+sessions`: 839 readings moved, the most by 0.0424 of its resolution). No time in `data/times.json` moved.
 
 ### Pace (100x, its samples: `chem_tool pace`)
 
@@ -86,5 +87,5 @@ RECORDS.
 | P1 | Alum's crucible traced: the trihydrate made from nothing holds the weight at 1 | done |
 | P2 | A solid's measure, a trace of its cell, but a surface law's grains | done |
 | P3 | The test; converge; the goldens | done |
-| P4 | Records: alum, hydrate, demo, carbonate (within); pace, times, sessions | in progress |
+| P4 | Records: alum, hydrate, demo, carbonate (within); alum's pace; demo's session (within) | done |
 | P5 | The user's look and sign-off | waiting |
