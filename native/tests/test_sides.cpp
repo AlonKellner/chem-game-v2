@@ -528,8 +528,10 @@ TEST_CASE("measured: a porous divider holds two solutions side by side, what is 
 	CHECK(crossed / total < 1e-3);
 	// what crosses in a step once the gradient has spread past the two sides' middles (an old one: as two cells' law):
 	// a 3 mm slab at D / 3.4 in series with the half-widths' distance in the liquid, against a divider of next to no
-	// thickness (the same liquids, nothing running across)
-	Bench thin = divided(1e-9), slab = divided(3e-3);
+	// thickness (the same liquids, nothing running across). (Stage 444) Both from the same state: the drift across is the
+	// activity's too (Δ ln γ between the strong side and the water's trace), so the two water sides hold the same trace
+	// as the step compared begins: the thin divider's first step, then the slab put in one of them
+	Bench thin = divided(1e-9), slab = divided(1e-9);
 	double before[2] = { 0.0, 0.0 };
 	for (Bench *x : { &thin, &slab }) {
 		run(*x, 1); // (its side edges made as its first step starts)
@@ -537,6 +539,9 @@ TEST_CASE("measured: a porous divider holds two solutions side by side, what is 
 			if (x->sim->world().edges()[static_cast<size_t>(e)].side) {
 				REQUIRE(x->sim->world().set_age(EdgeId{ e }, 1e7) == Refusal::None);
 			}
+		}
+		if (x == &slab) {
+			REQUIRE(x->sim->set_divider(x->top, CellMeta::Divider{ 3e-3, 3.4, 0.8 }) == Refusal::None);
 		}
 		before[x == &thin ? 0 : 1] = side_copper(*x, 1);
 		run(*x, 1);

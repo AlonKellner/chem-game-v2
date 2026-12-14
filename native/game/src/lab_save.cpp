@@ -315,6 +315,9 @@ bool build_cells(World::Builder &b, const state::SavedLab &saved, size_t species
 		if (meta.layer && meta.head != 0.0) { // (Stage 428) a layer's head
 			b.set_head(id, meta.head);
 		}
+		if (meta.mixed_ticks != 0) { // (Stage 444) when a column was last mixed
+			b.set_mixed(id, meta.mixed_ticks);
+		}
 		if (meta.layer && meta.share > 0.0) { // (Stage 112) a side of a split vessel
 			b.set_side(id, meta.share, static_cast<uint8_t>(meta.side & 1), meta.held);
 			if (meta.divider.thickness > 0.0) {

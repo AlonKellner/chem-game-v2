@@ -57,11 +57,13 @@ inline constexpr const char *PROCESS_NAMES[PROCESS_PARTS] = { "reaction", "heat"
 // effect: the knob K6). (Stage 402) Kohlrausch: its liquid conducts at Kohlrausch's limit, each ion at its own limiting
 // conductivity (no relaxation, no electrophoresis: the knob S5), in a circuit's current and the meter's reading alike.
 // (Stage 428) Level (a column's top): one pressure down its column, its layers at its top's, no head over them (the knob V5)
-enum class Ideal : uint8_t { Transport = 0, Barrier = 1, Secondary = 2, Bubbling = 3, Mixed = 4, Diffusion = 5, Concentrations = 6, Kohlrausch = 7, Level = 8 };
-inline constexpr size_t IDEALS = 9;
+// (Stage 444) Sedimentation (a column's top): no field pulls on what is dissolved nor on a mixture's liquids, each moving
+// down its activity alone (the knob M9)
+enum class Ideal : uint8_t { Transport = 0, Barrier = 1, Secondary = 2, Bubbling = 3, Mixed = 4, Diffusion = 5, Concentrations = 6, Kohlrausch = 7, Level = 8, Sedimentation = 9 };
+inline constexpr size_t IDEALS = 10;
 inline constexpr uint16_t ideal_bit(Ideal i) { return static_cast<uint16_t>(1u << static_cast<unsigned>(i)); }
 inline constexpr uint16_t ALL_IDEALS = (1u << IDEALS) - 1u;
-inline constexpr const char *IDEAL_NAMES[IDEALS] = { "transport", "barrier", "secondary", "bubbling", "mixed", "diffusion", "concentrations", "kohlrausch", "level" };
+inline constexpr const char *IDEAL_NAMES[IDEALS] = { "transport", "barrier", "secondary", "bubbling", "mixed", "diffusion", "concentrations", "kohlrausch", "level", "sedimentation" };
 
 // A copy of one cell's state: plain data, for traces, tests and saves.
 struct CellState {
@@ -286,6 +288,10 @@ struct CellMeta {
 	// its chemistry stands at: a gas's activity and each condensed species' potential (potential_over) read it, its
 	// energy and its entropy do not (they stand at its top's pressure; the column's weight is gravity's, Stage 426).
 	double head = 0.0;
+	// (Stage 444, GAME_SPEC §6 "What is dissolved in a field") A column's top: the world's clock (World::ticks) when its column
+	// was last mixed (stirred, poured into, a layer overturned): what each layer's profile is aged from (Simulation::profile).
+	// Kept by the simulation; saved, not digested (the step reads none of it)
+	int64_t mixed_ticks = 0;
 	double column_volume = 0.0, column_area = 0.0;
 	double column_rise = 0.0;
 	std::vector<double> column_shape;
@@ -593,10 +599,12 @@ struct Fell {
 
 // (Stage 426, GAME_SPEC §6 Its weight) What a column's process moved, by its potential energy: as the process began
 // (`before`, J) and as it ended (`after`), the quanta gravity gave for the difference (`weight`: negative, what it
-// took), and each cell's share of it (`cells`, `shares`: they add to `weight`, each the way it goes).
+// took), and each cell's share of it (`cells`, `shares`: they add to `weight`, each the way it goes). (Stage 444)
+// `unweighed`, J: what its diffusion moved of it where M9 holds no field on what is dissolved (Ideal::Sedimentation):
+// that matter weighs nothing in its ledger, and gravity gives the rest, before - after - unweighed.
 struct Weighed {
 	CellId top;
-	double before = 0.0, after = 0.0;
+	double before = 0.0, after = 0.0, unweighed = 0.0;
 	int64_t weight = 0;
 	std::vector<CellId> cells;
 	std::vector<int64_t> shares;
@@ -631,6 +639,7 @@ struct StepTrace {
 	std::vector<Slid> slid; // (Stage 95) set by the simulation: every interface's move this step, for F1 and Z1
 	std::vector<Fell> fell; // (Stage 98) and what fell through a lighter slug, for Z1
 	std::vector<Weighed> weighed; // (Stage 426) and each column's weight, for Z1
+	int64_t ticks = 0; // (Stage 444) the world's clock as the step ends, for SD2
 	std::vector<Pumped> pumped; // (Stage 101) and what each pump moved, for U1
 	std::vector<Conducted> conducted; // (Stage 110) and each circuit as it was solved, for J1 to J4
 	std::vector<Deposited> deposited; // (Stage 425) and what each wall's face moved, for WD1
@@ -713,6 +722,7 @@ public:
 		Builder &set_boundary(CellId cell, bool frozen, bool retired);
 		Builder &set_off(CellId cell, uint16_t off); // (Stage 266: the step's parts held off in it, CellMeta::off)
 		Builder &set_head(CellId layer, double pa); // (Stage 428: a save's layer's head, CellMeta::head)
+		Builder &set_mixed(CellId top, int64_t ticks); // (Stage 444: a save's column's mixing, CellMeta::mixed_ticks)
 		Builder &set_ideal(CellId cell, uint16_t ideal); // (Stage 270: the ideal limits its rates are read at, CellMeta::ideal)
 		// (Stage 94) a reservoir marked gravity's (a saved world's), and a cell's floor's height, m
 		Builder &set_gravity(CellId cell);
@@ -1013,6 +1023,9 @@ public:
 	// (Stage 428) A layer's head (CellMeta::head): the simulation's own, as a step begins and before its settling; refused (BadValue)
 	// for a cell that is no layer, or a head under nought or not finite
 	Refusal set_head(CellId layer, double pa);
+	// (Stage 444) When a column was last mixed (CellMeta::mixed_ticks), on its top: the simulation's own (a meta of no rate: no
+	// revision moves)
+	Refusal set_mixed(CellId top, int64_t ticks);
 	bool ideal(Ideal i, CellId cell) const { return (meta_[static_cast<size_t>(cell.index)].ideal & ideal_bit(i)) != 0; }
 	Refusal set_edge_off(EdgeId edge, uint16_t off);
 	// a part held off in the cell, or along the edge (its own bits or either end's)
