@@ -303,7 +303,7 @@ core-run:
 ctest:
 	$(CTEST) --test-dir $(BUILD_CORE) -j $(CTEST_JOBS) $(ctest_load) --output-on-failure
 
-gate_hint = commit and push: CI's commit gate (stage.yml) gates the commit (tools/ci.py result <sha>; make gate again when the machine is free)
+gate_hint = commit and push, then make remote-check: CI's commit gate (stage.yml, asked: Stage 477) gates the commit (make gate again when the machine is free)
 # Every gate before a merge or a stage close (gates.sh LEVEL=merge), with a timed
 # summary; `make gate` is the commit gate (LEVEL=commit).
 gates:
@@ -506,6 +506,8 @@ web-serve:
 play-ready: native
 	@python3 -I tools/play_ready.py stamp
 	@echo "play-ready: built; make run opens the game"
+	@# (Stage 477) the branch's gate asked on its pushed tip (none runs on a push), beside the user's look
+	@python3 -I tools/commit_gate.py ask --no-wait || true
 
 # The optical pass's cost on the GPU (Stage 33): a play (data/plays/cost.json: settled, a vessel carried, poured
 # by hand, stirred), each mark's frames timed, then frames where every pixel's history starts again. Headless

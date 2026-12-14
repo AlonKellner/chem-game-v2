@@ -457,8 +457,8 @@ auto Ui::Impl::paint_pour_bar() -> void {
 	// the target: waiting its second, or pouring to it
 	const bool held_back = hand != Hand::Pours;
 	const uint32_t mark = held_back ? GOOD : BAR_WRITING;
-	const double held = std::max(view.items[static_cast<size_t>(drag)].liquid_ml, 0.0);
-	paint_bar(*pour, std::min(bar_ml, held), bar_ml <= 0.0 ? std::string("all") : text_of("%.0f mL left", bar_ml * pour->scale), mark, GUIDE, bar_colours);
+	const double held = view.items[static_cast<size_t>(drag)].held_ml(); // (Stage 475: its bed as it stands too)
+	paint_bar(*pour, std::min(bar_ml, held), bar_ml <= 0.0 ? std::string("all") : text_of("%.0f mL left", bar_ml * pour->scale), mark, GUIDE, bar_colours, bar_bed);
 	const std::optional<Bar> into = into_bar();
 	if (!into) {
 		return;
@@ -471,7 +471,7 @@ auto Ui::Impl::paint_pour_bar() -> void {
 	const double expected = into_expected();
 	const bool unmarked = !spills && into->g->nominal_ml > 0.0 && expected > into->g->nominal_ml / into->scale + 1e-9;
 	const uint32_t line = spills ? BAD : unmarked ? WARN : mark;
-	paint_bar(*into, std::min(expected, into->capacity), spills ? text_of("spills %.0f mL", over) : text_of("%.0f mL after", expected * into->scale), line, spills ? BAD : GUIDE, into_colours);
+	paint_bar(*into, std::min(expected, into->capacity), spills ? text_of("spills %.0f mL", over) : text_of("%.0f mL after", expected * into->scale), line, spills ? BAD : GUIDE, into_colours, into_bed);
 	if (spills) {
 		const float cx = into->left + 0.5f * BAR_W, top = into->top();
 		polygon({ cx, top - 26, cx - 12, top - 5, cx + 12, top - 5 }, BAR_EDGE);
@@ -480,7 +480,7 @@ auto Ui::Impl::paint_pour_bar() -> void {
 	}
 }
 
-auto Ui::Impl::paint_bar(const Bar &bar, double target_ml, const std::string &says, uint32_t line, uint32_t frame, const std::vector<uint32_t> &colours) -> void {
+auto Ui::Impl::paint_bar(const Bar &bar, double target_ml, const std::string &says, uint32_t line, uint32_t frame, const std::vector<uint32_t> &colours, uint32_t bed) -> void {
 	const ItemView &v = view.items[static_cast<size_t>(bar.item)];
 	const glass::Vessel *g = bar.g;
 	const double capacity = bar.capacity;
@@ -519,8 +519,30 @@ auto Ui::Impl::paint_bar(const Bar &bar, double target_ml, const std::string &sa
 	} else {
 		layers.push_back(v.liquid_ml);
 	}
+	// (Stage 475, GAME_SPEC §13 To a mark) under them its bed as it stands, its gaps and all: the liquid in its gaps is
+	// taken from the lowest layers up, and what stands over it fills the rest to what it holds (its held-up solids
+	// in its liquid with it)
+	const double bed_ml = std::min(v.bed_ml(), v.held_ml()), over_bed = std::max(v.held_ml() - bed_ml, 0.0);
+	double gaps = std::max(bed_ml - (1.0 - std::min(std::max(v.suspended, 0.0), 1.0)) * v.solid_ml, 0.0), liquids = 0.0;
+	for (double &ml : layers) {
+		const double in_gaps = std::min(std::max(ml, 0.0), gaps);
+		ml = std::max(ml, 0.0) - in_gaps;
+		gaps -= in_gaps;
+		liquids += ml;
+	}
+	for (double &ml : layers) {
+		ml = liquids > 0.0 ? ml * over_bed / liquids : 0.0;
+	}
 	double under = 0.0;
 	std::vector<double> bounds; // (each layer's top: the boundaries between its liquids, and its surface)
+	if (bed_ml > 0.0) {
+		const float lo = bar.y_of(0.0), hi = bar.y_of(std::min(bed_ml, capacity));
+		if (lo - hi > 0.0f) {
+			rect_fill(Rect{ left + 1, hi, BAR_W - 2, lo - hi }, bed);
+		}
+		under = bed_ml;
+		bounds.push_back(std::min(under, capacity));
+	}
 	for (size_t k = 0; k < layers.size(); ++k) {
 		// (Stage 381) each layer its band's colour from the bottom; where the scene was made with a layer more or fewer
 		// (a step's change since), the nearest band to its place from the bottom, never the top's for all of them
@@ -709,9 +731,9 @@ auto Ui::Impl::signal_rect(std::string_view what, Rect &out) const -> bool {
 	};
 	std::string_view rest;
 	if (what == "pourbar" || what == "pourbar:target" || after("pourbar:mark@", rest) || what == "intobar" || what == "intobar:target" || what == "intobar:spill" ||
-			after("intobar:mark@", rest)) {
+			after("intobar:mark@", rest) || what == "pourbar:bed" || what == "intobar:bed") {
 		// (Stage 345) a hand's pour bar: the bar; its target's line; a mark, by the volume printed on it; (Stage 381) and
-		// the target bar's, and its warning where the pour would spill
+		// the target bar's, and its warning where the pour would spill; (Stage 475) either's bed, as it stands
 		const bool into = what.substr(0, 7) == "intobar";
 		const std::optional<Bar> bar = into ? into_bar() : pour_bar();
 		if (!bar) {
@@ -725,6 +747,12 @@ auto Ui::Impl::signal_rect(std::string_view what, Rect &out) const -> bool {
 		}
 		if (what == "intobar:target") {
 			return found(Rect{ bar->left + 1, into_target_y() - 1, BAR_W - 2, 2 });
+		}
+		if (what == "pourbar:bed" || what == "intobar:bed") {
+			const ItemView &v = view.items[static_cast<size_t>(bar->item)];
+			const double bed = std::min(std::min(v.bed_ml(), v.held_ml()), bar->capacity);
+			const float lo = bar->y_of(0.0), hi = bar->y_of(bed);
+			return bed > 0.0 && found(Rect{ bar->left + 1, hi, BAR_W - 2, lo - hi });
 		}
 		if (what == "intobar:spill") {
 			double over = 0.0;

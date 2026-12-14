@@ -271,9 +271,14 @@ def enqueue(b, tip, worktree, priority=None, lane_given=None, red=False):
 # boards no train: `make land` says so and queues nothing (LAND_RED=1: queued all the same), and the conductor takes
 # one whose gate fails while queued out of the queue. One whose gate still runs waits for it, OWN_GATE_WAIT_S at most
 # from its queuing at that tip; a failure every entry of which is main's known one (Stage 337) is not the branch's.
-# GitHub not answering: boarded as before (LAND_OWN_GATE=0: never asked).
+# GitHub not answering: boarded as before (LAND_OWN_GATE=0: never asked). (Stage 477, docs/TDD_477_GATE_WHEN_ASKED.md)
+# A push runs no gate: a tip that no gate judges has its gate asked (make land, else here, once a tip) and is held for
+# it as for one running; OWN_GATE_WAIT_S from 45 to 90 minutes (a commit gate's wall time, 2026-12-12 to 14: p50 31,
+# p90 59, the longest 86).
 LAND_OWN_GATE = os.environ.get("LAND_OWN_GATE", "1")
-OWN_GATE_WAIT_S = float(os.environ.get("LAND_OWN_GATE_WAIT_S", "2700"))
+OWN_GATE_WAIT_S = float(os.environ.get("LAND_OWN_GATE_WAIT_S", "5400"))
+OWN_GATE_ASKED_S = 300.0  # (Stage 477) an asked gate not yet seen on its tip: held this long, then boarded
+OWN_GATE_ASKED = {}  # (Stage 477) tip -> when its gate was asked here
 OWN_GATE_ASK_S = 60.0  # a tip's verdict asked again no sooner (the conductor polls every few seconds)
 OWN_GATE = {}  # tip -> (asked at, (verdict, commit judged, url, note))
 
@@ -311,6 +316,26 @@ def own_gate(tip, api=None, now=None, failures=None, known=None):
     return out
 
 
+def ask_gate(b, tip, api=None, ask=None, now=None):
+    """(Stage 477) TIP's own gate asked on B (stage.yml dispatched; once a tip, not waited for): whether it was."""
+    now = time.time() if now is None else now
+    if LAND_OWN_GATE == "0" or DRY or tip in OWN_GATE_ASKED:
+        return tip in OWN_GATE_ASKED
+    try:
+        import commit_gate
+        ask = ask or commit_gate.ask
+        got = ask(api or commit_gate.gh_api(os.environ.get("GITHUB_REPOSITORY") or ci.repo()), b, tip, wait=False)
+    except (RuntimeError, OSError, ValueError, KeyError, ci.Offline) as e:
+        log(f"{b}: its own gate not asked ({str(e)[:80]})")
+        return False
+    log(f"{b}: {got[3]}")
+    if got[0] is None:
+        return False
+    OWN_GATE_ASKED[tip] = now
+    OWN_GATE.pop(tip, None)
+    return True
+
+
 def own_gate_said(b, got):
     v, judged_sha, url, note = got
     return (f"{b}: its own gate failed on {(judged_sha or '')[:9]}" + (f" ({note})" if note else "") + f" {url or ''}").rstrip()
@@ -319,10 +344,12 @@ def own_gate_said(b, got):
 HELD_SAID = {}  # (Stage 447) a branch held for its own gate: said once a tip
 
 
-def boarding(entries, gate=None, now=None):
+def boarding(entries, gate=None, now=None, asker=None):
     """(Stage 447) ENTRIES split by their own gates: (those that board, those held while their gate runs, those out:
-    [(entry, said)]). An entry queued past its red gate (its "red") boards."""
+    [(entry, said)]). An entry queued past its red gate (its "red") boards. (Stage 477) One that no gate judges has its
+    gate asked (ASKER(branch, tip)) and is held for it."""
     gate = gate or own_gate
+    asker = asker or ask_gate
     now = time.time() if now is None else now
     board, held, out = [], [], []
     for e in entries:
@@ -335,6 +362,9 @@ def boarding(entries, gate=None, now=None):
             out.append((e, own_gate_said(e["branch"], got)))
         elif v == "running" and now - float(e.get("tip_at") or e.get("at") or now) < OWN_GATE_WAIT_S:
             held.append(e)
+        elif v is None and not got[3] and (e["tip"] in OWN_GATE_ASKED or asker(e["branch"], e["tip"])) \
+                and now - OWN_GATE_ASKED.get(e["tip"], now) < OWN_GATE_ASKED_S:
+            held.append(e)  # (Stage 477) asked, its run not seen yet
         else:
             board.append(e)
     return board, held, out
@@ -347,8 +377,8 @@ def take_out_red(out):
     with Queue() as q:
         q.items = dequeued(q.items, {e["branch"] for e, _ in out})
     for e, said in out:
-        log(f"{said}: out of the queue (make land again once it passes; LAND_RED=1: queued past it)")
-        outcome(e["branch"], "failed", train_hint=said + ": fix it, push, and make land again once it passes")
+        log(f"{said}: out of the queue (fixed and pushed, make land again: its gate is asked; LAND_RED=1: queued past it)")
+        outcome(e["branch"], "failed", train_hint=said + ": fix it, push, and make land again (its gate is asked)")
 
 
 # ------------------------------------------------------------------------------------------------ the train made
@@ -3046,6 +3076,25 @@ def self_test_447():
     assert [e["branch"] for e in held] == ["stage-2"], held
     assert [(e["branch"], said) for e, said in out] == [
         ("stage-1", "stage-1: its own gate failed on a0 (lab_tests.x.1) https://x/actions/runs/5/job/1")], out
+    # (Stage 477) no gate judges a tip: its gate asked once and the branch held; a refused ask, or the asked gate not
+    # seen in OWN_GATE_ASKED_S, boards
+    asked = []
+    unjudged = {"g": (None, None, None, ""), "h": (None, None, None, ""), "i": (None, None, None, "")}
+    OWN_GATE_ASKED.clear()
+    OWN_GATE_ASKED["i"] = now - OWN_GATE_ASKED_S - 1
+
+    def asker(b, tip):
+        asked.append(b)
+        if tip == "g":
+            OWN_GATE_ASKED[tip] = now
+        return tip == "g"
+    entries = [{"branch": "stage-8", "tip": "g"}, {"branch": "stage-9", "tip": "h"}, {"branch": "stage-10", "tip": "i"}]
+    for _ in range(2):
+        board, held, out = boarding(entries, gate=lambda tip: unjudged[tip], now=now, asker=asker)
+        assert [e["branch"] for e in held] == ["stage-8"] and [e["branch"] for e in board] == ["stage-9", "stage-10"], \
+            (board, held)
+    assert asked == ["stage-8", "stage-9", "stage-9"], asked
+    OWN_GATE_ASKED.clear()
     # own_gate: a failure every entry of which is main's known one is 'main'; another is 'failed' with its entries
     import commit_gate
     real = commit_gate.judged

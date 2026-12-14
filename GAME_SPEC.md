@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.472.4 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.480.1 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -131,7 +131,9 @@ solution, then recover pure water and grow copper sulfate crystals.
     that share did not foretell: that is what is counted, the share's part of the step's conducted heat taken
     off; and a cell so foretold may be warmed, in the solve's own account, by 0.025 of the difference driving it
     a step (its links' conductance times the step over its capacity): past it the solve's bound would cut the
-    heat a boil takes). The next step is the last's, scaled to bring the largest of these to
+    heat a boil takes; Stage 471, `docs/TDD_471_PINNED_AT_THE_LEAST.md`: that limit grows with the step, and where it
+    would be passed even at the least step, no step is there to take and it holds none: a bell jar's few millimoles
+    of gas over a boiling beaker, the steam condensing on its wall). The next step is the last's, scaled to bring the largest of these to
     0.8 of its limit: twice at most, a quarter at least; a step cut short grows it no more; 1/240 s the least, a day the
     most. Back to 1/60 s after a step in which a signal part's output changed (what reads it does so a step later); and
     (Stage 125) where a rated reaction asked more than twice what its cell held (a precipitate growing from a solute
@@ -3905,6 +3907,15 @@ of every ray through its area, and its colour is their average (a box filter).
     keeps its corner rays' rows and each correction's ray's, and is traced again only where what
     lies there changed on those; held, it is taken as traced (its history starts again), so the
     picture is as it was. `O12`.
+  - **On the GPU, pixels traced again in great numbers take turns** (Stage 382; Stage 464,
+    `docs/TDD_464_MOVED_IN_TURNS.md`). A pixel with no kept record (its rectangle past the pool) is
+    stepped on its turn, as many a frame as the rays' budget holds beams. A pixel whose own record
+    no longer holds (what its rays found moved: the freezing point's ice heaps, growing a fifth of a
+    pixel a frame, and their solution's index with its temperature, under 15,000 pixels) is traced
+    again at most 4,096 a frame and at least one frame in four; the rest show what they showed, at
+    most three frames behind. A history starting again, a new exposure, a pixel newly covered (its
+    record another's: a vessel moved, the view panned) and a sensor's display are stepped at once.
+    The CPU's frames never take turns: no digest or golden moves.
   - **A pixel within a body's rectangle and beyond its outline** is not its pixel (each shape
     carries its reach in 32 bands of its height).
 - **Brightness is not made or lost by bending.** Glass that squeezes a larger patch of wall into
@@ -4034,7 +4045,7 @@ of every ray through its area, and its colour is their average (a box filter).
   down to where it lands, thinning as it falls faster: what passes a second is the same at every
   height, so its radius there is `sqrt(Q / (π sqrt(v0² + 2 g y)))`, from the speed it leaves at
   (over a lip, `sqrt(2 g head)`). Drawn in short lengths, each as wide as it is there; its spectra
-  its liquid's, hazy with what it carries; a dry powder's is a column of the powder.
+  its liquid's, hazy with what it carries; a dry powder's its grains, a cloud through it (Stage 475).
   (Stage 172; the user, 2026-12-03: "appear to start at the actual edge, connect smoothly to the
   liquid surface and connect downwards", its centre straight down onto "the first target vessel
   surface exactly on the center. If needed, the pouring vessel will move".)
@@ -4073,7 +4084,10 @@ of every ray through its area, and its colour is their average (a box filter).
       comes down to the lip as a puddle's does, §11: a low bulge). The pouring vessel and its
       stream are a layer nearer the eye than what they pour into, held by a hand or by a command;
       the stream ends on the surface it lands on.
-    A powder's stream and an upside-down vessel's are columns, as before.
+    An upside-down vessel's stream is a column, as before. (Stage 475; the user, 2026-12-14: "the pouring animation
+    should look similar for now") A powder's leaves the lip as a liquid's does, one body along the same path from its
+    lip's head and turn, as wide as it runs as it stands (its grains' own volume over their packing), its grains a
+    cloud through it bending nothing (of no liquid's index). A dry or a wet powder's own look is for later.
   - **The air between** (Stage 174; §11; R-LIQ-3; the user, 2026-12-04: "start at the top - then the liquid fills
     from top to bottom, stop at the top - then the liquid is removed from top to bottom"; and, of a pour slowed a
     hundred times: "a smooth transition in all of those cases ... with no fallbacks and shortcuts"). **What is seen
@@ -4104,7 +4118,7 @@ of every ray through its area, and its colour is their average (a box filter).
       on as its speed there and its fall since have brought it, sixteen at the most; **each grows out of the
       thread's end**, as thick as the thread as it leaves and whole a wavelength's time on. Only where the stream's
       liquid is: between its last bit and its first.
-    - **A powder's stream**: a column from its last bit to its first.
+    - **A powder's stream**: along a liquid's path, from its last bit to its first (Stage 475; until then a column).
     - **Of what it is made of** (Stage 208; R-LIQ-9; the user, 2026-12-05: "the color of the stream is of the bottom
       liquid or some mixture ... the visual color of the stream and drops are wrong"): each length and each drop
       carries what left with it (`Item::Aloft::made`: each liquid or dissolved species, mol, of the cell it left
@@ -5560,7 +5574,7 @@ input to them, and a session script is a list of them.
       (I_u(3, 2), the approach's mirror), in half a second for the whole way. Pressed again on the way, it goes to
       the pouring place again from where it is; pressed again as what it poured dies away, it pours on from there.
     - **To a mark** (Stage 345; the user, 2026-12-08: "a sort of compromise between free hand pouring and accurate
-      pouring"). A vessel that holds liquid shows on the press a **pour bar**: a straight column `BAR_PX` (300) screen
+      pouring"). A vessel that holds anything (Stage 475: a liquid, a powder, or both) shows on the press a **pour bar**: a straight column `BAR_PX` (300) screen
       pixels tall, its foot (0 mL) at the pivot the vessel turns about at its pouring place (its lip's tip, `LIP_GAP`
       over the other's mouth; Stage 381, the user, 2026-12-09), beside it on its side away from what it pours into and
       clear of it at any turn (past the circle its farthest corner turns on), and its top what the vessel holds to its
@@ -5568,13 +5582,18 @@ input to them, and a session script is a list of them.
       life"). It is a simplified view of the vessel: its own marks, as printed on its glass (§12.3, "A vessel's
       print": the ink, the numbered ones numbered, none past its last), each where the volume its print says stands
       on this piece (a printed P at P / f); and what the vessel holds in it, each layer to its own height in its own
-      colour as the pass draws it (one colour where it is mixed), falling as it empties. Painted at the screen's
-      own scale, the room seen closer or not; a powder alone shows none. Nothing is filled behind it: its outline
+      colour as the pass draws it (one colour where it is mixed), falling as it empties. (Stage 475; the user,
+      2026-12-14: "pouring doesn't count solids in the volume") Its volumes are what the vessel holds **as it stands**
+      (`ItemView::held_ml`): its settled solids a **bed** at its foot, their gaps and all (their own volume over the
+      share of the bed they fill, a heap's 0.5, a sludge's less, as the picture draws it; `bed_ml`), in their colour
+      as the flat picture's sediment; its liquids over it, less what fills the bed's gaps, each in its colour, with
+      what they hold up; a dry powder its heap. With no solids, its liquid's volume as before. Painted at the
+      screen's own scale, the room seen closer or not. Nothing is filled behind it: its outline
       and its liquids' colours alone, its marks edged in black and all its writing white edged in black (the user,
       2026-12-09), read on the wall and on the bench alike. Beyond its numbers it says, as its marks read them, its
       target's volume, each boundary between its liquids and its surface, and its capacity as printed on it ("max
       250 mL" on a 250 mL beaker, by its mark); one nearer than 14 px to another already said is left out, the
-      target's first, each by a short stub out of the bar. The target is a level line across the bar, inside it, on its
+      target's first, each by a short stub out of the bar; (Stage 475) the bed's top is such a boundary. The target is a level line across the bar, inside it, on its
       liquid, wherever the pointer is. The vessel's own marks and numbers are drawn last, over all of these.
       **The target bar** (Stage 381; the user, 2026-12-09: "a bar for the target vessel ... exactly like the pouring
       vessel bar ... the target line should be the expected volume after the pour, it should be reversly synced to
@@ -5609,11 +5628,19 @@ input to them, and a session script is a list of them.
       the lab is asked `pour {from, rate}` as by any hand.
     The keys `[` and `]` (or `-` and `+`) set the clock's speed a stop of its slider down and up, at any time, to
     watch a pour begin slowly (a hand at work still runs at 1x at the most).
-    A powder alone is turned at 0.25, and on by what it is short of a slow stream. The pace is the screen's;
+    (Stage 475; the user, 2026-12-14: "Solids should be pourable just like liquids") A powder, dry or under its
+    liquid, is poured as a liquid is: the same approach, bar, target, five seconds and let-go, the vessel turned to
+    the tilt its law gives the rate the hand means, that rate as what it holds stands (`Lab::pour_tilt`: what runs of
+    its liquid, and its bed's solids over their packing while the bed runs). The pace is the screen's;
     `pour {from, rate}` is as it was.
     With the liquid goes what is dissolved in it and the share of its solids it holds up (§11);
     the sediment stays, **decanted**, until its flat section stands over the lip, and then runs by
-    the same law, by itself; a dry powder pours so too.
+    the same law, by itself; a dry powder pours so too. (Stage 475; the user, 2026-12-14: "they should pour last,
+    after all liquid layers") **The liquids first, then the bed**: the sediment runs only while none of its liquid
+    runs over the lip (a film its tension holds there runs none), so a vessel empties from the top: its liquid layers,
+    then its bed. Its settled solids are one bed (two powders put in one after the other lie mixed in it: not
+    strata). Its stream leaves the lip as a liquid's does, along the same path, as wide as it runs as it stands, its
+    grains a cloud through it (§12.3).
   - **A script's pour**: `pour {from, to, ml | all}` is as it was (Stage 27): exactly that much, at
     the vessel's own rate (`pour_ml_s` in `data/glassware.json`: a beaker's lip pours faster than a
     flask's or a bottle's neck), its liquid with what is dissolved in it, decanted; then upright.
@@ -8355,6 +8382,7 @@ Full-model additions (§6): mechanical equilibrium at rest, booked work equals `
 | A puddle on the floor evaporates by diffusion through still air (Stage 350: a sessile drop's rate, Hu and Larson's), at one temperature through it, its shape its pool's as it dries; the heat of its evaporation in a step past what cools it by 1 K is the room's air's | Right for a drop of a few millimetres in still air; a puddle of centimetres in a room's air evaporates faster, by a factor of up to a few, by its own convection and the room's draughts; a real drop's edge is cooler than its middle and its contact line stays pinned before it recedes |
 | A pour by hand is an ideal jet's: no air coming in against the liquid (a full mouth does not glug), the last of it dribbles as the head falls, the stream falls straight (Stage 172: a dry lip holds, above) | A bottle turned right over empties in about 2 s where a real one takes 5 to 10 |
 | Sediment runs over a lip by the liquid's law | A powder really slides at once past its angle of repose, and not at all before it |
+| A vessel's settled solids are one bed, and run over its lip only once none of its liquid does (Stage 475) | Two powders put in one after the other lie mixed, not as strata, and pour together; a real wet bed slides with liquid still running over it |
 | Boiling's bubbles are derived each step from a vessel's floor and its bulk, over the floor's whole area, as a haze (Stage 45) | A bulk that superheats, bumping and boiling chips are not modelled (the floor's onset has its hysteresis, Stage 53); bubbles rise in a column the floor's width, not narrowing with the vessel; at a strong flame the floor boils from the start (450 W through 34 cm² is more than convection carries at any bulk temperature); a bubble does not grow as the pressure falls up the column, nor merge |
 | Steam over a mouth (Stage 369): what the mouth sends out rises in one Heskestad plume with all the heat that rises over it (the heater's gas past the vessel, fully mixed in at once; water's buoyancy at its measured β), a fire plume's spread, wider than a steam plume's; it mixes with the room's air on a straight line, condensing at equilibrium where that passes saturation, one droplet on each of the room's nuclei (one count, 6.4e9 a cubic metre), scattering the room's light once, white; its puffs a fluctuation of 0.4 about the mean in three harmonics; the long-wave sees none of it. The plume over a mouth at the source's conditions now, not as it left the mouth some seconds before. Below a boil an open vessel's vapour leaves by diffusion alone (Stage 111's choice), so its steam is far thinner than a real one's | A pure steam plume's cloud some 0.63 of its measured length; over a burning burner none, where a real beaker shows wisps at its rim before the burner's gas mixes in; a burner shut clears its hot gas at once; a hot but not boiling vessel shows no steam where a real one shows faint wisps; steam drawn white over a dark ground and faint over a light one, without the bright rim real backlit steam has |
 | Iodine (Stage 382): its crystals and its vapour ideal, each with a constant heat capacity (NIST-JANAF's at 25 C); the crystals equal spheres giving their vapour as it diffuses from each through still air (Maxwell's law), their surface's own step with a sticking coefficient of one; the cell's gas one mixture, as rich at the crystals as at the mouth; no liquid iodine and no iodine in water | Its vapour pressure within 0.5 % of JANAF's from 25 to 77 C and 3 % of the triple point's 12.07 kPa; real crystals, flat and clumped, a share slower or faster than spheres of their mass, and stirred or warm air faster than still; crystals heated past 113.6 C stay crystals; crystals in water neither dissolve (0.33 g/L) nor give the water a colour |

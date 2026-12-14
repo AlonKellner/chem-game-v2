@@ -69,9 +69,9 @@ floor cannot be tried. "Add a stronger Bunsen stage." GAME_SPEC §12.5; the road
 
 - **A taller flame settles longer.** The solver settles 0.3 s and averages 0.4 s; a 20 cm flame's gas takes some 0.2 s
   to rise through it. Longer (0.8 and 1.0 s) holds the puffs more regular and the heights nearer Roper's, at 2.5 times
-  the generator's time (some 12 minutes here). With a cache of the generator's output (T-BURN-1), it could.
+  the generator's time (some 12 minutes here). With a cache of the generator's output (T-BURN-0, Stage 480's renumbering), it could.
 - **The generator's time**, some 5 minutes, re-solves every flame whenever `flame_field.cpp` changes. A cache keyed by
-  the generator and its data, shared by every worktree, is T-BURN-1's.
+  the generator and its data, shared by every worktree, is T-BURN-0's.
 
 ## What was done
 
