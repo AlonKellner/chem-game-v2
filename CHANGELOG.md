@@ -1,5 +1,19 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-14, Stage 457; a thin haze by two fluxes, a powder darker under a liquid)
+
+- `docs/TDD_457_THIN_HAZE.md` (GAME_SPEC §11 "A thin haze and a wet powder", §20; T-LIQ-19, narrowed by the user at
+  Stage 316's sixth look). **A change of the picture**: no reading of an instrument moves.
+  - **Two fluxes**: a haze's light is Kubelka and Munk's slab over its depth, its grains' deep reflectance their row:
+    a thin haze its grains' own light, paler than a heap of them (`4r/(1 + r)²` of its haze against r), a deep one
+    the row as before, a white one (bubbles) as before. Held to a Monte Carlo slab within 0.11 of the room's light
+    (0.04 where τ′ ≤ 0.5), nearer than the old `r · haze` at each depth.
+  - **Its depth**: its grains' Mie extinction at 550 nm in the liquid, δ-scaled (Q_ext − g Q_sca), where their index
+    is sourced (`data/grains.json`, 14 solids); else the old efficiency of 2.
+  - **Wet**: a powder under a liquid scatters less against the liquid's index while it absorbs as much: its row
+    darker (copper hydroxide's 0.3 µm grains at a dry 0.5: 0.24 under water).
+  - Mie's series (`lab/mie.hpp`), held to Bohren and Huffman's sample, its limits and Zhang and Voss's table.
+
 ## Unreleased (2026-12-13, Stage 316; a precipitate's flocs: born through its liquid, settling in minutes by Kynch's zones, seen falling)
 
 - `docs/TDD_316_FLOCS.md` (GAME_SPEC §11 A precipitate's flocs, §11 A settling precipitate, seen, §20; the texture

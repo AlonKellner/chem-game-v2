@@ -9,10 +9,10 @@ thin hazes and the wet powders".
 | Phase | What | State |
 |---|---|---|
 | 0 | What a cloud's optical depth is in the precipitate's beaker, and what Kubelka and Munk make of it (below) | done |
-| 1 | A sphere's scattering by Mie's series (`lab/mie.hpp`), held to Bohren and Huffman's sample; each solid's refractive index, sourced | in progress |
-| 2 | A powder's reflectance under a liquid from its dry one: its grains' absorption from the dry row, their scattering in the liquid by Mie | |
-| 3 | A haze's light by two fluxes in the per-pixel source (`shade_layer`, the traced haze): its reflection and what it passes diffusely, over its depth; held to a Monte Carlo of the same slab | |
-| 4 | The scene: a haze's depth by its grains' Mie extinction, scaled for what they throw forward; a solid's colour row under a liquid its wet one | |
+| 1 | A sphere's scattering by Mie's series (`lab/mie.hpp`), held to Bohren and Huffman's sample; each solid's refractive index, sourced | done |
+| 2 | A powder's reflectance under a liquid from its dry one: its grains' absorption from the dry row, their scattering in the liquid by Mie | done |
+| 3 | A haze's light by two fluxes in the per-pixel source (`shade_layer`, the traced haze): its reflection and what it passes diffusely, over its depth; held to a Monte Carlo of the same slab | done |
+| 4 | The scene: a haze's depth by its grains' Mie extinction, scaled for what they throw forward; a solid's colour row under a liquid its wet one | done |
 | 5 | Records, `pass-ab`, O4, the compile's cost, the look | |
 
 ## Phase 0: what a cloud is (2026-12-14)
@@ -43,9 +43,36 @@ taken, τ' = τ_abs + τ_tr (Joseph, Wiscombe and Weinman's δ scaling: what goe
 unscattered), S X = τ' (1 − s²) and K X = 2 τ' s². The slab, with a = 1 + K/S and b = √(a² − 1):
 R = sinh(b S X) / (a sinh(b S X) + b cosh(b S X)), T = b / (a sinh(b S X) + b cosh(b S X)).
 
-**A pixel.** What lies behind comes straight through as e^{−τ'} (the image), and the room's light diffused into the
-ray is R + T − e^{−τ'} of it: in a uniform room a haze that takes nothing is not seen (R + T = 1), whatever its depth,
-as today's `colour · haze` with a colour of one. Deep, R∞, today's. A haze of bubbles (their albedo 1) is as it was.
+**A pixel** (`diffused`, the per-pixel source). What lies behind comes straight through as e^{−τ'} (the image); the
+ray's line meets the rest, `haze` = 1 − e^{−τ'}, and sends on the room's light of it but what the layer takes in. The
+slab lit diffusely takes in A = 1 − R − T of the light it meets, and a diffuse beam meets 1 − e^{−2τ'} of it (its
+path is twice the normal's), so the pixel's share is haze · (1 − A / (1 − e^{−2τ'})). In a uniform room a haze that
+takes nothing is not seen (A = 0), whatever its depth, as today's `colour · haze` with a colour of one; deep, R∞,
+today's; thin, haze · (1 − s²), paler than R∞ (`4r / (1 + r)²` of the haze against r). A haze of bubbles (their
+albedo 1) is as it was. A half-deep haze of dark grains sends more than a deep one: light from behind, scattered on.
+
+The first form tried, R + T − e^{−τ'} (all the diffuse light less what comes straight through along the normal), is
+nought for a thin haze of dark grains: KM's T is of diffuse light, which meets a layer at twice its depth, so it lies
+under e^{−τ'} (at r 0.1, nought up to τ' 1, where the Monte Carlo has 0.10).
+
+**Held to a Monte Carlo** (`test_thin_haze.cpp`): a slab of isotropic grains lit by the room from both sides, seen
+along its normal, traced back from the eye, its albedo the one whose deep slab sends r (bisected: 0.45, 0.89 and 0.993
+at r 0.1, 0.4 and 0.8, where KM's 1 − s² is 0.33, 0.82 and 0.99: the two fluxes are diffuse ones, the eye's ray one
+way). Over τ' 0.1 to 5: within 0.04 of the room's light at τ' ≤ 0.5, within 0.11 at every depth (the largest at r 0.4,
+τ' 2: 0.46 against 0.57), and as near as Stage 45's r · haze or nearer at each.
+
+| r | τ' | two fluxes | Monte Carlo | r · haze (Stage 45) |
+|---|---|---|---|---|
+| 0.1 | 0.1 | 0.029 | 0.038 | 0.010 |
+| 0.1 | 1 | 0.112 | 0.152 | 0.063 |
+| 0.1 | 5 | 0.100 | 0.103 | 0.099 |
+| 0.4 | 0.5 | 0.290 | 0.321 | 0.157 |
+| 0.4 | 2 | 0.461 | 0.568 | 0.346 |
+| 0.8 | 0.5 | 0.386 | 0.389 | 0.315 |
+| 0.8 | 2 | 0.823 | 0.839 | 0.692 |
+
+A pale haze at the deepest a haze holds (`haze` 1 − 10⁻⁷, τ' 16) still passes some light from behind, as a sheet of
+paper does: r 0.95 sends 0.98.
 
 **A powder wet.** A grain absorbs what its material does whatever it lies in; what it turns aside depends on its index
 against what is around it. Its dry row gives s_dry; Mie gives its transport scattering in air, t_air = Q_sca (1 − g) at
