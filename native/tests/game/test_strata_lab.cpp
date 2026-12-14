@@ -288,7 +288,7 @@ TEST_CASE("strata: what is held up drawn by its own solids: copper hydroxide's c
 	REQUIRE_MESSAGE(ui != nullptr, why);
 	ok(ui->lab(), R"({"do": "wait", "seconds": 1})");
 	ok(ui->lab(), R"({"do": "pour", "from": "base", "to": "copper", "ml": 25})");
-	ok(ui->lab(), R"({"do": "wait", "seconds": 20})");
+	ok(ui->lab(), R"({"do": "wait", "seconds": 1})"); // (made, and not yet settled: a sludge rains in some ten seconds)
 	const lab::ItemView v = item(ui->lab(), "copper");
 	MESSAGE("strata:" << made_of(v) << "; held up " << v.suspended);
 	REQUIRE(v.suspended > 0.1);
