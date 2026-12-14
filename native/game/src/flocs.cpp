@@ -15,7 +15,6 @@ namespace lab::flocs {
 namespace pm = chem::portable;
 
 namespace {
-constexpr double GRAVITY = chem::STANDARD_GRAVITY; // m/s^2 (Stage 420: one constant; a column's field once its law reads it)
 constexpr double BOLTZMANN = 1.380649e-23; // J/K (SI, exact)
 constexpr double PI = 3.14159265358979323846;
 } // namespace
@@ -42,13 +41,13 @@ const Constants &constants() {
 	return c;
 }
 
-double fall_m_s(double excess_kg_m3, double diameter_m, double liquid_kg_m3, double viscosity) {
+double fall_m_s(double excess_kg_m3, double diameter_m, double liquid_kg_m3, double viscosity, double field) {
 	if (!(excess_kg_m3 > 0.0) || !(diameter_m > 0.0) || !(liquid_kg_m3 > 0.0) || !(viscosity > 0.0)) {
 		return 0.0;
 	}
 	const Constants &c = constants();
 	const double r = excess_kg_m3 / liquid_kg_m3, nu = viscosity / liquid_kg_m3;
-	return r * GRAVITY * diameter_m * diameter_m / (c.c1 * nu + std::sqrt(0.75 * c.c2 * r * GRAVITY * diameter_m * diameter_m * diameter_m));
+	return r * field * diameter_m * diameter_m / (c.c1 * nu + std::sqrt(0.75 * c.c2 * r * field * diameter_m * diameter_m * diameter_m));
 }
 
 double excess_kg_m3(double diameter_m, double grain_m, double grain_excess_kg_m3) {
@@ -72,7 +71,7 @@ double cap_m(double shear_s, double grain_m, double grains_share) {
 
 double floc_fall_m_s(double floc_m, const Suspension &s) {
 	const double d = std::max(floc_m, s.grain_m);
-	return fall_m_s(excess_kg_m3(d, s.grain_m, s.grain_excess_kg_m3), d, s.liquid_kg_m3, s.viscosity);
+	return fall_m_s(excess_kg_m3(d, s.grain_m, s.grain_excess_kg_m3), d, s.liquid_kg_m3, s.viscosity, s.field);
 }
 
 double floc_share(double floc_m, double grain_m, double grains_share) {
@@ -93,7 +92,7 @@ double network_m_s(double share, const Suspension &s) {
 	}
 	const double mesh = s.grain_m * pm::pow(share, -1.0 / (3.0 - c.fractal)), e = c.porosity;
 	const double permeability = e * e * e * mesh * mesh / (c.kozeny * (1.0 - e) * (1.0 - e));
-	return permeability * s.grain_excess_kg_m3 * share * GRAVITY / s.viscosity;
+	return permeability * s.grain_excess_kg_m3 * share * s.field / s.viscosity;
 }
 
 double settling_m_s(double floc_m, const Suspension &s) {

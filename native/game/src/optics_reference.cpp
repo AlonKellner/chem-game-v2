@@ -233,6 +233,10 @@ int truth_shares(const OpticsScene &scene) {
 
 } // namespace
 
+double optics_diffused(double haze, double r) {
+	return shader::diffused(haze, r); // (Stage 457: the per-pixel source's own, in double)
+}
+
 OpticsBend optics_bend(const OpticsScene &scene, int x, int y, double nm) {
 	if (!shader::ready(scene)) {
 		return OpticsBend{};

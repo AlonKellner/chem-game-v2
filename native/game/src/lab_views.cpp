@@ -159,8 +159,8 @@ auto Lab::Impl::fixed_under(int thing) const -> int {
 }
 
 auto Lab::Impl::on_bench(const Item &x, std::string &why) const -> bool {
-	if (x.place == Place::Cabinet || x.place == Place::Outbox || x.place == Place::Trash) {
-		why = refuse("not_bench_2", "\"{id}\" is {value}, not on the bench", { { "id", x.id }, { "value", (x.place == Place::Cabinet ? "in the cabinet" : x.place == Place::Trash ? "in the trash" : "in storage") } });
+	if (x.place == Place::Cabinet || x.place == Place::Outbox || x.place == Place::Trash || x.place == Place::Held) {
+		why = refuse("not_bench_2", "\"{id}\" is {value}, not on the bench", { { "id", x.id }, { "value", (x.place == Place::Cabinet ? "in the cabinet" : x.place == Place::Trash ? "in the trash" : x.place == Place::Held ? "in a centrifuge" : "in storage") } });
 		return false;
 	}
 	return true;
@@ -424,7 +424,7 @@ auto Lab::Impl::item_view(const Item &item, bool shaped, bool bubbling, bool lit
 		if (const glass::Vessel *g = glass::find(item.glassware, item.nominal_ml); g != nullptr) {
 			const ByHand p = by_hand(item, *g);
 			v.turn = p.turn;
-			v.head_cm = p.head_cm;
+			v.head_cm = p.runs_head_cm(); // (Stage 475: the bed's while it runs alone, its stream leaving as a liquid's does)
 			// (Stage 174: what its law passes now, as a stream; in drops, no stream. What is seen in the air is not by
 			// this but by what the lab has aloft)
 			v.pours_ml_s = item.pour_left_m3 >= 0.0 ? item.tilt * g->pour_ml_s : item.drips_m3_s > 0.0 ? 0.0 : p.runs_ml_s;
@@ -464,6 +464,10 @@ auto Lab::Impl::item_view(const Item &item, bool shaped, bool bubbling, bool lit
 			const double grain = 3.14159265358979323846 / 6.0 * item.grain_m * item.grain_m * item.grain_m;
 			v.flocs_per_ml = item.fine_share * cloud * 1e-6 / (floc_k * grain);
 		}
+	}
+	if (item.cell.index >= 0 && item.kind == Kind::Vessel) { // (Stage 468)
+		v.field = world().meta(item.cell).field;
+		v.field_gradient = world().meta(item.cell).field_gradient;
 	}
 	v.submitted = item.submitted;
 	v.slot = item.slot;
@@ -1386,12 +1390,29 @@ auto Lab::Impl::item(const json &c, const char *key, Kind kind, int &index, std:
 		why = refuse("broken_glass_burst", "\"{id}\" is broken: its glass burst", { { "id", id } });
 		return false;
 	}
+	// (Stage 468, GAME_SPEC §13 centrifuge) held in a centrifuge, it is out of a hand's reach: only loaded and unloaded
+	if (items[static_cast<size_t>(index)].place == Place::Held && c.is_object()) {
+		const std::string verb = c.value("do", std::string());
+		if (verb != "load" && verb != "unload") {
+			why = refuse("in_centrifuge_unload_first", "\"{id}\" is in a centrifuge: unload it first", { { "id", id } });
+			return false;
+		}
+	}
 	return true;
 }
 
 auto Lab::Impl::instrument(const json &c, const char *key, int &index, std::string &why) -> bool {
-	// (Stage 184) of the kind whose entry takes the command (its key, none given: the kind's own name)
-	const KindDef *k = kind_taking(c.at("do").get<std::string>());
+	// (Stage 184) of the kind whose entry takes the command (its key, none given: the kind's own name); (Stage 468) of
+	// several kinds that take it (a rack's and a centrifuge's load), the one the command names
+	const std::string command = c.at("do").get<std::string>();
+	const KindDef *k = kind_taking(command);
+	for (const KindDef &other : kind_defs()) {
+		const bool takes = std::any_of(other.commands.begin(), other.commands.end(), [&](const char *n) { return command == n; });
+		if (key == nullptr && takes && c.contains(other.name)) {
+			k = &other;
+			break;
+		}
+	}
 	return item(c, key != nullptr ? key : k->name, k->kind, index, why);
 }
 

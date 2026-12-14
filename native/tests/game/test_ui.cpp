@@ -2875,3 +2875,154 @@ TEST_CASE("ui: a layered beaker poured by hand keeps each bar's liquids in their
 	CHECK(filled > 100);
 }
 
+
+namespace {
+// (Stage 475, GAME_SPEC §13 To a mark) Solids poured by hand as liquids are: a beaker of dry malachite, a beaker of water
+// over a bed of black copper oxide, and an empty one; `from` carried over `to` by hand and pressed there
+struct SolidPour {
+	Player p;
+	std::string from, to;
+	float fx = 0, fy = 0, foot = 0;
+	explicit SolidPour(const std::string &what, const std::string &over = "empty") : from(what), to(over) {
+		std::string why;
+		p.ui = lab::Ui::open(R"({"format": "chem-bench/2", "grid": [56, 30], "room": {"celsius": 20, "air_mol": 1000}, "items": [
+			{"id": "dry", "kind": "vessel", "volume_ml": 250, "wall": "glass", "glassware": "beaker", "wall_g": 80, "at": [20, 22],
+				"contents": {"malachite": {"g": 40, "particles": 1000000000}}},
+			{"id": "muddy", "kind": "vessel", "volume_ml": 250, "wall": "glass", "glassware": "beaker", "wall_g": 80, "at": [26, 22],
+				"contents": {"water": {"g": 120}, "copper_oxide": {"g": 60, "particles": 1000000000}}},
+			{"id": "empty", "kind": "vessel", "volume_ml": 250, "wall": "glass", "glassware": "beaker", "wall_g": 80, "at": [35, 22]}]})",
+				why);
+		REQUIRE_MESSAGE(p.ui != nullptr, why);
+		p.ui->whole_view(); // (Stage 290) the bench whole, as this test reads the screen
+		p.ui->frame(1.0 / 60);
+		float ax = 0, ay = 0;
+		p.at("item:" + from, ax, ay);
+		p.at("item:" + to, fx, fy);
+		p.ui->pointer(ax, ay, true); // picked up
+		p.ui->pointer(ax, ay, false);
+		for (int k = 1; k <= 20; ++k) { // carried over it, a third of a second
+			p.ui->pointer(ax + (fx - ax) * static_cast<float>(k) / 20.0f, ay + (fy - ay) * static_cast<float>(k) / 20.0f, false);
+			p.ui->frame(1.0 / 60.0);
+		}
+		p.ui->pointer(fx, fy, true);
+		p.ui->frame(1.0 / 60.0);
+		float bx = 0, by = 0;
+		if (p.ui->locate("pourbar", bx, by)) {
+			foot = by + 150.0f;
+		}
+	}
+	void frames(int n, float x, float y, bool down = true) {
+		for (int k = 0; k < n; ++k) {
+			p.ui->pointer(x, y, down);
+			p.ui->frame(1.0 / 60.0);
+		}
+	}
+	double grams(const std::string &id, const std::string &species) {
+		double g = 0.0;
+		for (const lab::SubstanceView &s : p.item(id).contents) {
+			g += s.species == species ? s.g : 0.0;
+		}
+		return g;
+	}
+	// a bar's height for a true volume of a 250 mL beaker, from its foot
+	static float px_of(double ml) { return static_cast<float>(ml / lab::glass::find("beaker", 250)->capacity() * 300.0); }
+	// its stream, a path's body leaving its lip (a liquid's shape), in the scene as made
+	bool streams_from_lip() {
+		const lab::OpticsScene &scene = p.ui->optics();
+		const int body = lab::optics_body(scene, from + "~stream");
+		for (const lab::OpticsSection &s : scene.sections) {
+			if (body >= 0 && s.body == body && s.stream.a0 > 0.0) {
+				return true;
+			}
+		}
+		return false;
+	}
+};
+} // namespace
+
+TEST_CASE("ui: a dry powder poured by hand has its bar as a liquid has, its bed as it stands, gaps and all; held still, all of it pours in the plan's five seconds after the bar's second, its stream leaving the lip as a liquid's (Stage 475)") {
+	SolidPour s("dry");
+	const lab::ItemView dry = s.p.item("dry");
+	REQUIRE(dry.liquid_ml == 0.0);
+	const double held = dry.held_ml(), malachite = s.grams("dry", "malachite");
+	CHECK(held == doctest::Approx(dry.solid_ml / 0.5));
+	float bx = 0, by = 0;
+	REQUIRE(s.p.ui->locate("pourbar", bx, by));
+	REQUIRE(s.p.ui->locate("pourbar:bed", bx, by));
+	CHECK(2.0f * (s.foot - by) == doctest::Approx(SolidPour::px_of(held)).epsilon(0.02)); // (the band's middle, half its height up)
+	MESSAGE("40 g of malachite: " << dry.solid_ml << " mL of grains, " << held << " mL as they stand");
+	bool streamed = false;
+	double most = 0.0;
+	int k = 0;
+	for (; k < 480; ++k) {
+		s.frames(1, s.fx, s.fy);
+		const lab::ItemView v = s.p.item("dry");
+		most = std::max(most, v.pours_solid_ml_s);
+		streamed = streamed || (v.pours_solid_ml_s > 0.0 && s.streams_from_lip());
+		if (k < 50) {
+			CHECK(v.pours_solid_ml_s == 0.0); // (the approach, and the bar's second: nothing runs)
+		}
+	}
+	CHECK(streamed);
+	CHECK(most > 0.0);
+	CHECK(s.p.item("dry").held_ml() < 0.02 * held);
+	s.frames(60, s.fx, s.fy, false); // (let go: what is in the air lands)
+	CHECK(s.grams("empty", "malachite") == doctest::Approx(malachite).epsilon(0.02));
+	CHECK_FALSE(s.p.ui->lab().failed());
+}
+
+TEST_CASE("ui: water over a bed of oxide poured by hand to a mark over its bed: the water alone leaves, the bed stays (Stage 475)") {
+	SolidPour s("muddy");
+	const lab::ItemView muddy = s.p.item("muddy");
+	const double oxide = s.grams("muddy", "copper_oxide");
+	REQUIRE(muddy.bed_ml() > 10.0);
+	float x = 0, y = 0;
+	REQUIRE(s.p.ui->locate("pourbar:mark@50.000000", x, y));
+	REQUIRE(s.p.ui->locate("pourbar:bed", x, y)); // (its band under its liquid's)
+	REQUIRE(s.p.ui->locate("pourbar:mark@50.000000", x, y));
+	CHECK(50.0 / muddy.print_scale > muddy.bed_ml());
+	s.frames(30, s.fx, y);
+	s.frames(480, s.fx, y);
+	const lab::ItemView after = s.p.item("muddy");
+	MESSAGE("from " << muddy.held_ml() << " mL to the 50 mark: " << after.held_ml() * after.print_scale << " mL by its marks; its bed " << after.bed_ml() << " mL");
+	CHECK(std::fabs(after.held_ml() * after.print_scale - 50.0) < 0.01 * lab::glass::find("beaker", 250)->capacity());
+	CHECK(s.grams("muddy", "copper_oxide") == doctest::Approx(oxide).epsilon(1e-4));
+	CHECK(s.grams("empty", "copper_oxide") == 0.0);
+	CHECK_FALSE(s.p.ui->lab().failed());
+}
+
+TEST_CASE("ui: water over a bed of oxide poured by hand to a target in its bed: first all the water runs, then the bed, until what is left is the target (Stage 475)") {
+	SolidPour s("muddy");
+	const lab::ItemView muddy = s.p.item("muddy");
+	const double oxide = s.grams("muddy", "copper_oxide"), water = muddy.liquid_ml, target = 0.5 * muddy.bed_ml();
+	const float y = s.foot - SolidPour::px_of(target);
+	s.frames(30, s.fx, y);
+	double water_when = -1.0;
+	for (int k = 0; k < 720; ++k) {
+		s.frames(1, s.fx, y);
+		const lab::ItemView v = s.p.item("muddy");
+		if (water_when < 0.0 && v.pours_solid_ml_s > 0.0) {
+			water_when = v.liquid_ml;
+		}
+	}
+	const lab::ItemView after = s.p.item("muddy");
+	MESSAGE("target " << target << " mL of " << muddy.held_ml() << ": left " << after.held_ml() << " mL (" << after.liquid_ml << " of water, " << after.solid_ml << " of oxide); the bed began to run with " << water_when << " mL of water left");
+	CHECK(water_when >= 0.0);
+	CHECK(water_when < 0.15 * water); // (what its bed's gaps and its lip keep)
+	CHECK(std::fabs(after.held_ml() - target) < 0.01 * lab::glass::find("beaker", 250)->capacity());
+	CHECK(s.grams("muddy", "copper_oxide") < 0.8 * oxide);
+	CHECK_FALSE(s.p.ui->lab().failed());
+}
+
+TEST_CASE("ui: the target bar counts what it pours into as it stands: its bed in its band, and what it will hold after over its bed (Stage 475)") {
+	SolidPour s("muddy", "dry");
+	const lab::ItemView dry = s.p.item("dry"), muddy = s.p.item("muddy");
+	float x = 0, y = 0, ix = 0, iy = 0;
+	REQUIRE(s.p.ui->locate("intobar", ix, iy));
+	const float into_foot = iy + 150.0f;
+	REQUIRE(s.p.ui->locate("intobar:bed", x, y));
+	CHECK(2.0f * (into_foot - y) == doctest::Approx(SolidPour::px_of(dry.held_ml())).epsilon(0.02));
+	REQUIRE(s.p.ui->locate("intobar:target", x, y));
+	CHECK(into_foot - y == doctest::Approx(SolidPour::px_of(dry.held_ml() + muddy.held_ml())).epsilon(0.01)); // (all of it poured: what both hold)
+	s.frames(5, s.fx, s.fy, false);
+}

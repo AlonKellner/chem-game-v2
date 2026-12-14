@@ -1,0 +1,6 @@
+{"format": "chem-species/1", "species": [
+	{"id": "oxygen", "formula": "O2", "phase": "g"},
+	{"id": "carbon_dioxide", "formula": "CO2", "phase": "g"},
+	{"id": "steam", "formula": "H2O", "phase": "g"},
+	{"id": "ethanol_vapour", "formula": "C2H6O", "phase": "g", "smiles": "CC(O"}
+]}

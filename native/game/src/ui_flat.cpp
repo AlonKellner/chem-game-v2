@@ -62,7 +62,7 @@ uint32_t reflected_code(const float *row) {
 		r[static_cast<size_t>(i)] = std::clamp(static_cast<double>(row[i]), 0.0, 1.0);
 		sum += r[static_cast<size_t>(i)];
 	}
-	return sum > 0.0 ? flat_code(chem::optics::colour(r)) : 0xb8b0a0ff;
+	return sum > 0.0 ? flat_code(chem::optics::colour(r)) : 0xb8b0a0ffu; // (Ui::Impl::BED_COLOUR)
 }
 
 // glass's line: a blue-grey that reads on the room's light wall and on the dark cabinet
@@ -95,7 +95,7 @@ auto Ui::Impl::bar_capture(const std::vector<OpticsBody> &bodies) -> void {
 	if (!pouring || !bar_on || drag < 0 || drag >= static_cast<int>(view.items.size())) {
 		return;
 	}
-	const auto capture = [&](int index, std::vector<uint32_t> &colours) {
+	const auto capture = [&](int index, std::vector<uint32_t> &colours, uint32_t &bed) {
 		if (index < 0 || index >= static_cast<int>(view.items.size())) {
 			return;
 		}
@@ -120,11 +120,14 @@ auto Ui::Impl::bar_capture(const std::vector<OpticsBody> &bodies) -> void {
 				const float *row = scene_row(set, LIQUID_ROW);
 				colours.push_back(row != nullptr ? through_code(row, chord, 0xff) : 0xc8dcf0ffu);
 			}
+			// (Stage 475) its bed's, as the flat picture's sediment is
+			const float *solid = scene_row(set, SOLID_ROW);
+			bed = solid != nullptr ? reflected_code(solid) : BED_COLOUR;
 			return;
 		}
 	};
-	capture(drag, bar_colours);
-	capture(pour_over, into_colours);
+	capture(drag, bar_colours, bar_bed);
+	capture(pour_over, into_colours, into_bed);
 }
 
 // (Stage 345) an enamel's colour in the room's light (a vessel's print, as drawn on its bar)
@@ -406,7 +409,7 @@ auto Ui::Impl::paint_flat(bool only_rays) -> void {
 			}
 			if (solid_top > g->floor) {
 				const float *row = row_of(set, SOLID_ROW);
-				inside(g->floor, solid_top, row != nullptr ? reflected_code(row) : 0xb8b0a0ff);
+				inside(g->floor, solid_top, row != nullptr ? reflected_code(row) : BED_COLOUR);
 			}
 			// its glass: the outside's line on each side, and its base
 			constexpr int STEPS = 24;

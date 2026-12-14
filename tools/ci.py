@@ -278,6 +278,7 @@ def jobs_of(run):
 
 # (Stage 393) the job whose conclusion is verify-main's verdict on main (a run of decide alone judges nothing)
 VERIFY_VERDICT = "asan (full) / verdict"
+LONG_VERDICT = "long (full) / verdict"  # (Stage 472) verify-main's run of tools/ci/main_only.txt's long entries
 
 
 def main_red(runs=None, jobs=None):
@@ -290,9 +291,10 @@ def main_red(runs=None, jobs=None):
     jobs = jobs or (lambda run: [(j["name"], 0.0, False, j.get("conclusion") or "") for j in json.loads(gh(
         "api", f"repos/{repo()}/actions/runs/{run['id']}/jobs?per_page=100")).get("jobs", [])])
     for run in sorted(runs, key=lambda r: r.get("created_at") or "", reverse=True):
-        for j in jobs(run):
-            if j[0] == VERIFY_VERDICT and len(j) > 3 and j[3] in ("success", "failure"):
-                return j[3] == "failure", run["id"]
+        judged = [j[3] for j in jobs(run) if j[0] in (VERIFY_VERDICT, LONG_VERDICT) and len(j) > 3
+                  and j[3] in ("success", "failure")]
+        if judged:  # (Stage 472) red where either judged it so: the sanitizers', or the long entries'
+            return "failure" in judged, run["id"]
     return False, None
 
 
@@ -1037,6 +1039,12 @@ def self_test_393():
     jobs[3] = [("decide", 0.2, False, "success"), (VERIFY_VERDICT, 1.0, False, "success")]
     assert main_red(runs, lambda r: jobs[r["id"]]) == (False, 3)
     assert main_red([], lambda r: []) == (False, None)
+    # (Stage 472) the long entries' verdict judges main too: red where it failed beside a passing sanitizers' one
+    jobs[4] = [("decide", 0.2, False, "success"), (VERIFY_VERDICT, 1.0, False, "success"), (LONG_VERDICT, 1.0, False, "failure")]
+    runs4 = runs + [{"id": 4, "created_at": "9999"}]
+    assert main_red(runs4, lambda r: jobs[r["id"]]) == (True, 4)
+    jobs[4] = [("decide", 0.2, False, "success"), (LONG_VERDICT, 1.0, False, "success")]
+    assert main_red(runs4, lambda r: jobs[r["id"]]) == (False, 4)
 
 
 def self_test_391():

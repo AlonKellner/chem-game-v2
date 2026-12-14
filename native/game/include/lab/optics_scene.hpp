@@ -654,6 +654,9 @@ struct OpticsBend {
 	double x = 0.0, pass = 1.0, chord = 0.0;
 };
 OpticsBend optics_bend(const OpticsScene &scene, int x, int y, double nm);
+// (Stage 457) the room's light a haze of `haze` (1 - its transmission) sends along a ray by two fluxes, its grains'
+// deep reflectance `r` (the per-pixel source's `diffused`, in double)
+double optics_diffused(double haze, double r);
 // The colour itself (every share of the light's energy its own band), linear
 // sRGB, glow included: what the pixel should show.
 void optics_truth(const OpticsScene &scene, int x, int y, double rgb[3]);

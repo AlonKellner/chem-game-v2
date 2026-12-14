@@ -124,7 +124,12 @@ auto Ui::Impl::drop(int index, float x, float y) -> void {
 		} else if (const KindDef *holder = kind_def(t.kind); holder != nullptr && holder->places > 0 && v.kind == "vessel" && t.place == "bench") {
 			// (Stage 423, GAME_SPEC §13 rack) a vessel onto a rack: stood in the place under it
 			const int col = static_cast<int>((x - BENCH.x) / square());
-			act({ { "do", "load" }, { holder->name, t.id }, { "item", v.id }, { "place", std::clamp(col - t.col + 1, 1, holder->places) } });
+			// (Stage 468) a centrifuge, its places round its rotor out of sight: the first free one
+			if (t.w == holder->places) {
+				act({ { "do", "load" }, { holder->name, t.id }, { "item", v.id }, { "place", std::clamp(col - t.col + 1, 1, holder->places) } });
+			} else {
+				act({ { "do", "load" }, { holder->name, t.id }, { "item", v.id } });
+			}
 		} else if (t.kind != "vessel") {
 			message = "\"" + t.id + "\" takes nothing";
 		} else if (v.kind == "balloon" || v.kind == "stopper" || v.condenser) {
@@ -523,6 +528,9 @@ auto Ui::Impl::press(float x, float y) -> void {
 			if (allowed_click((lights ? "light:" : "snuff:") + id(i))) {
 				act({ { "do", lights ? "light" : "snuff" }, { "burner", id(i) } });
 			}
+			return;
+		}
+		if (press_spin(i, x, y)) { // (Stage 468) a centrifuge's controls
 			return;
 		}
 		if (tare_rect(i, r) && r.has(x, y)) {

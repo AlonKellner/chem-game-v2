@@ -1,4 +1,6 @@
 #pragma once
+
+#include "chem/quantity.hpp"
 // A precipitate's flocs (GAME_SPEC §11, A precipitate's flocs; Stage 316). A liquid's fine grains clump: they meet by
 // their Brownian motion, by the liquid's shear and by falling at different speeds (Smoluchowski's three rates), and
 // those that are cohesive (fine) stick. A floc is fractal (Kranenburg): its excess density falls as its size to the
@@ -33,7 +35,8 @@ const Constants &constants();
 
 // the speed a grain of `excess_kg_m3` over a liquid of `liquid_kg_m3` and `viscosity` (Pa s) falls at, `diameter_m`
 // across, m/s (Ferguson and Church: R g d^2 / (C1 nu + sqrt(0.75 C2 R g d^3)))
-double fall_m_s(double excess_kg_m3, double diameter_m, double liquid_kg_m3, double viscosity);
+// (Stage 468) in a field `field` m/s^2 (a column's acceleration where it falls; standard gravity unless given)
+double fall_m_s(double excess_kg_m3, double diameter_m, double liquid_kg_m3, double viscosity, double field = chem::STANDARD_GRAVITY);
 
 // a floc's excess density over its liquid, `diameter_m` across, of grains `grain_m` across and `grain_excess_kg_m3`
 // (Kranenburg's fractal floc; a floc no larger than its grain is the grain)
@@ -59,6 +62,7 @@ struct Suspension {
 	double grains_m3 = 0.0; // grains a cubic metre of the liquid, held up
 	double liquid_kg_m3 = 1000.0, viscosity = 1.0016e-3, kelvin = 293.15;
 	double shear_s = 0.0; // its mean velocity gradient, 1/s (a stirred liquid's sqrt(P / (mu V)))
+	double field = chem::STANDARD_GRAVITY; // (Stage 468) the acceleration it settles in, m/s^2 (a column's field, §6)
 };
 // a floc `floc_m` across after `seconds` in it: grown by Smoluchowski's three rates (Brownian 8 kT / 3 mu, the shear's
 // 4/3 G d^3, the falling's pi d^2 spread v) at the stickiness of its grains, dk/dt = sticks rate n / 2 for k grains a

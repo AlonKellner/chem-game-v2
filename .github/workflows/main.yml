@@ -2,7 +2,8 @@
 # pre-land run that passed on what landed (tools/ci.py landed: main differs from it only by the version), so it runs
 # only what the version changed and saves main's compiler caches and gate state, which every branch's run starts
 # from. The check `main (full) / verdict`. (Stage 469, the user: no sanitizers' short tier after each land: some 9
-# runner-hours in two days, its entries verify-main's, every six hours.)
+# runner-hours in two days, its entries verify-main's, every six hours; Stage 472: nor tools/ci/main_only.txt's long
+# entries, which verify-main runs too.)
 name: main
 on:
   push:
@@ -67,3 +68,6 @@ jobs:
       level: full
       save-ccache: true
       state-run: ${{ needs.landed.outputs.run }}
+      # (Stage 472, the user) the long entries (tools/ci/main_only.txt) every six hours with the sanitizers
+      # (verify-main.yml), not after every land: some 33 runner-minutes a land
+      main-only: leave

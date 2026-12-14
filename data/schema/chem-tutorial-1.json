@@ -149,7 +149,7 @@
           "type": "string"
         },
         "place": {
-          "description": "where the item is",
+          "description": "where the item is (Stage 468: held, in a centrifuge)",
           "type": "string",
           "enum": [
             "cabinet",
@@ -157,7 +157,8 @@
             "on",
             "under",
             "outbox",
-            "in"
+            "in",
+            "held"
           ]
         },
         "stands_in": {
@@ -210,6 +211,10 @@
         },
         "stirred": {
           "description": "it is stirred",
+          "type": "boolean"
+        },
+        "spinning": {
+          "description": "(Stage 468) a centrifuge's rotor turns",
           "type": "boolean"
         },
         "lit": {

@@ -1,0 +1,5 @@
+{"format": "chem-reactions/1", "reactions": [
+	{"id": "ether_burning", "equation": "dimethyl_ether + 3 O2(g) -> 2 CO2(g) + 3 H2O(g)"},
+	{"id": "ethanol_burning", "equation": "ethanol_vapour + 3 oxygen -> 2 carbon_dioxide + 3 steam"},
+	{"id": "form_changing", "equation": "other_form -> calcite_like"}
+]}

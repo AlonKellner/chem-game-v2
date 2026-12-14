@@ -25,6 +25,8 @@ From the curriculum survey (R1). Ten organic courses were seen; biochemistry and
   refused (`native/datagen/datagen.cpp:342-345`). Reactions name species by that key (`datagen.cpp:668-679`).
 - **What it rules out:** ethanol beside dimethyl ether; 1- beside 2-propanol; glucose beside fructose; any two
   enantiomers. Isomers cannot exist.
+- **Done, Stage 470** (`docs/TDD_470_SPECIES_BY_ID.md`): the three steps below, with a `form` for what a constitution
+  does not tell (stereoisomers, a solid's forms); functional groups come with the estimator that reads them.
 - **The fix is small, and comes first:**
   1. Species are named by **id** in reactions. The formula stays only as the ledger's atom vector.
   2. Uniqueness becomes structure plus phase.

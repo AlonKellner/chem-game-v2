@@ -2,6 +2,7 @@
 // the helpers and Lab::Impl. Internal to native/game/src: no header of the game includes it.
 #pragma once
 
+#include "lab/centrifuge.hpp"
 #include "lab/flocs.hpp"
 #include "lab/unknowns.hpp"
 #include "lab/lab.hpp"
@@ -213,9 +214,9 @@ constexpr PhaseMask HANDLED = static_cast<PhaseMask>(PHASES_LIQUID | phase_bit(P
 // (Stage 110) an electrode: a metal rod, a cell of its metal, that stands in a vessel's liquid; a multimeter: an
 // instrument of two terminals (its com and its v), no cell, no edge
 // (Stage 423) a rack: a test-tube rack, an instrument that holds vessels at its places (kinds.cpp: its entry's `places`)
-enum class Kind { Vessel, Bag, Burner, Tray, Stopper, Viewer, Thermal, Balance, Spectro, Electrode, Meter, Supply, Led, Resistor, Rack };
+enum class Kind { Vessel, Bag, Burner, Tray, Stopper, Viewer, Thermal, Balance, Spectro, Electrode, Meter, Supply, Led, Resistor, Rack, Centrifuge };
 // On: on a vessel's mouth. Under: a burner or a balance (Stage 50) under a vessel. Trash (Stage 34): put away, to be restored; what it holds stays in the world
-enum class Place { Cabinet, Bench, On, Under, Outbox, Trash, In }; // (Stage 71) In: standing in another vessel
+enum class Place { Cabinet, Bench, On, Under, Outbox, Trash, In, Held }; // (Stage 71) In: standing in another vessel; (Stage 468) Held: in a centrifuge, off the bench
 
 // (Stage 174, GAME_SPEC §11 Drops and The air between; Stage 264: a struct of its own, a vessel's and its coat's foot's)
 struct Air {
@@ -485,6 +486,13 @@ struct Item : Air {
 	// (Stage 423, GAME_SPEC §13 rack) what holds it (a rack's index; -1: nothing) and at which of its places (from 1):
 	// held exactly while it stands at that place (Lab::Impl::release_held). Saved and digested
 	int held_by = -1, held_at = 0;
+	// (Stage 468, GAME_SPEC §13 centrifuge) a centrifuge's lid, its run (its times from its start) and the tick it started
+	// at; saved and digested
+	bool lid_open = true;
+	centrifuge::Run run;
+	int64_t spun_from = 0;
+	// (Stage 468) a vessel a centrifuge holds: its windage's edge from the mains (none: none)
+	EdgeId windage;
 };
 
 // an instrument a vessel stands on, joined to nothing in the world (Stage 50: a balance; Stage 55: a spectrophotometer,
@@ -564,8 +572,8 @@ struct Binned {
 
 // (Stage 177) a double as its bits: bits() and from_bits() are state.hpp's, with the codecs that write the save
 
-const char *const KIND_NAME[] = { "vessel", "balloon", "burner", "tray", "stopper", "viewer", "thermal", "balance", "spectrophotometer", "electrode", "multimeter", "supply", "led", "resistor", "rack" };
-const char *const PLACE_NAME[] = { "cabinet", "bench", "on", "under", "outbox", "trash", "in" };
+const char *const KIND_NAME[] = { "vessel", "balloon", "burner", "tray", "stopper", "viewer", "thermal", "balance", "spectrophotometer", "electrode", "multimeter", "supply", "led", "resistor", "rack", "centrifuge" };
+const char *const PLACE_NAME[] = { "cabinet", "bench", "on", "under", "outbox", "trash", "in", "held" };
 
 // A wall's glass (Stage 53): whether it loses to the room by its own outside (its species' conductivity and emittance
 // known); the resistance of half a ring's glass to heat crossing it, m^2 K / W (none where its conductivity is not
@@ -1180,9 +1188,13 @@ struct Lab::Impl {
 	// A pour by hand (GAME_SPEC §13, Stage 31), from what lies in the vessel at its tilt (lab/contents.hpp): what
 	// stands over the lip runs over the brim as over a weir, and never more in a step than stands over the lip.
 	// The liquid takes with it what is dissolved and what is suspended in it; the sediment runs by the same law
-	// once its flat section stands over the lip. m^3/s: of the liquid's own volume, and of the solids' own.
+	// once its flat section stands over the lip, and (Stage 475) only once no liquid runs over it: the liquids
+	// first, then the bed. m^3/s: of the liquid's own volume, and of the solids' own. `solid_head_cm`: how far the
+	// sediment's flat section stands over the lip while it runs (`runs`: the head of what runs, either's).
 	struct ByHand {
 		double turn = 0.0, head_cm = 0.0, liquid = 0.0, carried = 0.0, solids = 0.0, runs_ml_s = 0.0;
+		double solid_head_cm = 0.0;
+		double runs_head_cm() const { return !(liquid > 0.0) && solids > 0.0 ? solid_head_cm : head_cm; }
 		double hold_cm = 0.0; // (Stage 172) what its lip holds back now: nothing once it runs
 	};
 	// (Stage 265: `less_ml`, as it would be with that much less of its mixture)
@@ -1710,6 +1722,15 @@ struct Lab::Impl {
 	double gel_share(const Item &x) const;
 	// how fast its solids settle at each share (its flocs' law)
 	flocs::Law law_of(const Item &x, const flocs::Suspension &sus) const;
+	// (Stage 468) its coarse grains' mean fall in a field (Item::coarse_fall at g), and its law at the suspension's field
+	double coarse_at(const Whole &all, double field) const;
+	flocs::Law law_of(const Item &x, const flocs::Suspension &sus, double coarse) const;
+	// (Stage 468, GAME_SPEC §6 Its field) its column's field as its top holds it: a0 at its liquid's surface, w2 deeper
+	struct Field {
+		double surface = chem::STANDARD_GRAVITY, gradient = 0.0;
+		bool standard() const { return surface == chem::STANDARD_GRAVITY && gradient == 0.0; }
+	};
+	Field field_of(const Item &x) const;
 	// its zones moved over a step, its flocs grown (with its stirring: `gives` W of turning, `keeps` the swirl's share kept)
 	void settle(Item &x, double gives, double keeps);
 	// what a pour from its top takes of its solids with its liquid, `slice_m3` of its bulk from its level down: Drain's
@@ -1865,6 +1886,20 @@ struct Lab::Impl {
 	bool cmd_unweigh(const json &c, std::string &why);
 	bool cmd_load(const json &c, std::string &why); // (Stage 423)
 	bool cmd_unload(const json &c, std::string &why);
+	// (Stage 468, GAME_SPEC §13 centrifuge; lab_centrifuge.cpp) a centrifuge's commands, its run's seconds since its
+	// start at a tick, whether its rotor turns now, its load's imbalance (g), what it holds put in or taken out, its next
+	// event's ticks, and before each step each held tube's field and windage
+	bool cmd_lid(const json &c, std::string &why);
+	bool cmd_spin(const json &c, std::string &why);
+	bool cmd_stop(const json &c, std::string &why);
+	void start_spin(Item &m, double rpm, double timer);
+	double spun_s(const Item &m, int64_t tick) const;
+	bool turning(const Item &m) const;
+	double imbalance_g(const Item &m) const;
+	bool load_centrifuge(const json &c, int holder, int thing, std::string &why);
+	bool unload_centrifuge(const json &c, int holder, std::string &why);
+	int64_t centrifuge_until() const;
+	void set_fields();
 	bool cmd_tune(const json &c, std::string &why);
 	bool cmd_holder(const json &c, std::string &why);
 	bool cmd_blank(const json &c, std::string &why);

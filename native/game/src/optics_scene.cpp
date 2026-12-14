@@ -11,6 +11,7 @@
 #include "lab/colour.hpp"
 #include "lab/contents.hpp"
 #include "lab/flocs.hpp"
+#include "lab/mie.hpp"
 #include "lab/optics_trace.hpp"
 #include "lab/tables.hpp"
 #include "lab/walls.hpp"
@@ -1062,6 +1063,13 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 		// of like reflectances (a hydroxide turning oxide by a quantum a step) moved its row's last bit, and its tag with it,
 		// every few steps: every pixel through it started its history again
 		double solid_lw = 0.0;
+		// (Stage 457) each reflecting solid with its grains' index, by mass: under a liquid, its colour its wet one (below)
+		struct Grains {
+			chem::SpeciesId id;
+			double g = 0.0, darker = 1.0, size_um = 0.0, n = 0.0, particles = 0.0, placed = 1.0;
+		};
+		std::vector<Grains> grains;
+		double liquid_n = 0.0; // (its liquid's index at the sodium D line, below; none: 0, a metal: -1)
 		bool glass = false;
 		const int first_line = line_count;
 		for (const SubstanceView &s : v.contents) {
@@ -1140,6 +1148,9 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 				}
 				solid_lw += s.g * lwir_reflectance(s.species); // (by mass, below)
 				solid_g += s.g;
+				if (kind == Kind::Reflect) {
+					grains.push_back({ id, s.g, darker, s.size_um, mie::index_of(s.species.c_str()), static_cast<double>(s.particles), mie::placed_in(s.species.c_str()) });
+				}
 				const double cm = s.size_um * 1e-4;
 				cross_section_cm2 += static_cast<double>(s.particles) * PI * cm * cm / 4.0;
 			}
@@ -1195,9 +1206,45 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 				count_solutes(species_table, v.contents, v.solutes_mixing_ml, solutes);
 				add_solutes(solutes, water_n, liquid_index);
 			}
+			liquid_n = metal ? -1.0 : liquid_index[static_cast<size_t>(589 - chem::optics::FIRST_NM)]; // (Stage 457: its solutes' with it)
 			for (int i = 0; i < LWIR_ROW; ++i) {
 				lw[LIQUID_INDEX_ROW * LWIR_ROW + i] = metal ? liquid_index[water_n.size() - 1] : static_cast<float>(media.water_n[static_cast<size_t>(i)]);
 				lw[LIQUID_K_ROW * LWIR_ROW + i] = metal ? liquid_k[water_n.size() - 1] : 0.0f;
+			}
+		}
+		// (Stage 457, docs/TDD_457_THIN_HAZE.md) a powder whose grains' index is known is seen in what lies around it: its
+		// row was placed in air (a dry powder's) or, a precipitate's placed by eye, in water; under a liquid (not a metal)
+		// or dry its grains turn aside more or less where their index is farther from or nearer to that around them (Mie,
+		// at the sodium D line), what they take the same. Mixed by mass as before
+		if (solid_g > 0.0 && liquid_n >= 0.0) { // (under a metal: as placed)
+			const double around = v.liquid_ml > 0.0 && liquid_n > 1.0 ? liquid_n : 1.0;
+			bool moved = false;
+			for (const Grains &gr : grains) {
+				moved = moved || (gr.n > 0.0 && gr.size_um > 0.0 && gr.placed != around);
+			}
+			if (moved) {
+				Spectrum mixed{};
+				const int nm_count = static_cast<int>(mixed.size());
+				const double first = static_cast<double>(chem::optics::FIRST_NM);
+				for (const Grains &gr : grains) {
+					const Spectrum &row = chem::optics::spectrum(gr.id);
+					const bool known = gr.n > 0.0 && gr.size_um > 0.0 && gr.placed != around;
+					// (each a grain's scattering in that medium over in air: the one over the other is around's over placed's)
+					const std::vector<double> to = known && around > 1.0 ? mie::scatter_ratio(gr.n, gr.size_um, around, first, nm_count) : std::vector<double>();
+					const std::vector<double> from = known && gr.placed > 1.0 ? mie::scatter_ratio(gr.n, gr.size_um, gr.placed, first, nm_count) : std::vector<double>();
+					for (size_t i = 0; i < mixed.size(); ++i) {
+						const double r = gr.darker * row[i];
+						const double ratio = (to.empty() ? 1.0 : to[i]) / (from.empty() ? 1.0 : from[i]);
+						mixed[i] += gr.g * (known ? mie::wet_reflectance(r, ratio) : r);
+					}
+				}
+				double grey_g = solid_g; // (what reflects as no species: its grey, as before)
+				for (const Grains &gr : grains) {
+					grey_g -= gr.g;
+				}
+				for (size_t i = 0; i < mixed.size(); ++i) {
+					solid[i] = static_cast<float>((mixed[i] + std::max(grey_g, 0.0) * GREY) / solid_g);
+				}
 			}
 		}
 
@@ -1742,7 +1789,19 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 				// its pixels' histories)
 				const double clumped = v.floc_um > v.grain_um && v.grain_um > 0.0 ? std::exp(std::round(100.0 * (2.0 - lab::flocs::constants().fractal) * std::log(v.floc_um / v.grain_um)) / 100.0) : 1.0;
 				const double shades = 1.0 - std::clamp(v.fine_share, 0.0, 1.0) * (1.0 - std::min(clumped, 1.0));
-				const double haze = EXTINCTION_EFFICIENCY * held_up * shades * cross_section_cm2 / v.liquid_ml;
+				// (Stage 457) each solid whose grains' index is known by Mie in its liquid at 550 nm, its extinction less what its
+				// grains throw forward (Q_ext - g Q_sca: Stage 45's for bubbles, Joseph, Wiscombe and Weinman's delta scaling): what
+				// goes on with the light within the forward peak is not taken from it. To a thousandth, by the grain's size
+				double extinction_cm2 = EXTINCTION_EFFICIENCY * cross_section_cm2;
+				for (const Grains &gr : grains) {
+					if (gr.n > 0.0 && gr.size_um > 0.0 && liquid_n > 1.0) {
+						const double cm = gr.size_um * 1e-4, area = gr.particles * PI * cm * cm / 4.0;
+						const mie::Scattering m = mie::sphere(PI * gr.size_um * 1000.0 * liquid_n / 550.0, gr.n / liquid_n);
+						const double q = std::round((m.q_ext - m.g * m.q_sca) * 1000.0) / 1000.0;
+						extinction_cm2 += area * (q - EXTINCTION_EFFICIENCY);
+					}
+				}
+				const double haze = held_up * shades * std::max(extinction_cm2, 0.0) / v.liquid_ml;
 				// (Stage 316, GAME_SPEC §11 A precipitate's flocs) clumped, its flocs drawn falling, each at its true size: its
 				// solids' haze (MORE's x, under its front) is then theirs, drawn as bubbles are, at their number, radius and
 				// fall (as finely as bubbles')

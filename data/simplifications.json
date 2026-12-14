@@ -288,6 +288,15 @@
 			"error": "A powder really slides at once past its angle of repose, and not at all before it"
 		},
 		{
+			"id": "sediment_one_bed",
+			"about": "model",
+			"touches": [
+				"phase:solid"
+			],
+			"text": "A vessel's settled solids are one bed, and run over its lip only once none of its liquid does (Stage 475)",
+			"error": "Two powders put in one after the other lie mixed, not as strata, and pour together; a real wet bed slides with liquid still running over it"
+		},
+		{
 			"id": "boiling_bubbles_are",
 			"about": "model",
 			"touches": [
@@ -378,6 +387,18 @@
 			],
 			"text": "A settling precipitate is seen hazy by height, its held-up solids drawn at 64 heights from its floor to its level as its zones hold them; its flocs drawn falling on the bubbles' lattice, at their true size, their clock 256 times slower than the bubbles' (Stage 316)",
 			"error": "The haze by height is its zones', a sharp front at each, not the blurred edge a range of floc sizes gives; the haze thins as its grains clump, but the instruments read the grains; flocs are drawn only where the cohesive share is past half and they are more than twice their grains, so a coarse powder settles as a haze that clears from the top (docs/TDD_316_FLOCS.md)"
+		},
+		{
+			"id": "thin_haze",
+			"about": "picture",
+			"touches": [
+				[
+					"phase:solid",
+					"phase:liquid"
+				]
+			],
+			"text": "A haze in a liquid sends the room's light by Kubelka and Munk's two fluxes over its depth, its grains' deep reflectance their row (a thin haze its grains' own light, paler; a deep one the row), its depth their Mie extinction at 550 nm δ-scaled for what they throw forward; a powder under a liquid is darker, its grains' absorption from its dry row and their scattering against the liquid's index by Mie (Stage 457)",
+			"error": "The room's light a haze diffuses is the room's, not a blurred picture of what lies behind it, and within 0.11 of a Monte Carlo slab's; a haze is grey in its depth; grains are spheres of one size, their index one number; a solid with no sourced index keeps its dry row, and an opaque grain's wet brightening (Zhang and Voss) is not drawn; a heap partly out of its liquid is its wet colour throughout (docs/TDD_457_THIN_HAZE.md)"
 		},
 		{
 			"id": "long_wave_range",
@@ -939,6 +960,36 @@
 			],
 			"text": "A rack (Stage 423) carries no heat and holds no matter: what it holds stands on the bench, its foot plate not under it",
 			"error": "A hot tube in a steel rack loses a little more heat by its wires than standing alone; its foot stands some millimetres over the bench"
+		},
+		{
+			"id": "centrifuge_swing_bucket",
+			"about": "model",
+			"touches": [
+				"kind:centrifuge"
+			],
+			"text": "A centrifuge is a swing-out rotor alone (Stage 468): each bucket hangs at once along the resultant of g and omega^2 r at its tube's middle (no swing of its own); its field along the tube's axis, linear in depth, at the step's mean omega^2; no Coriolis or Euler force (its ramps stir nothing); its imbalance's thresholds, its trip on the way up and its unbraked coast are designs, the maker states none",
+			"error": "The field points out from the axis: across a tube's 1.7 cm its direction turns some 3° either side of the tube's axis (its size by 0.2 %), so a real tube's grains drift onto its wall and slide down it, here none; a fast ramp's swirl can lift a soft pellet that here stays packed"
+		},
+		{
+			"id": "centrifuge_windage",
+			"about": "model",
+			"touches": [
+				"kind:centrifuge"
+			],
+			"text": "A centrifuge's windage (Stage 468) is work from the mains into each tube it holds, (rpm / 4000)^3 of 0.52 W, calibrated to the maker's 10 K in an hour for a 15 mL tube of water; a held tube loses heat as a tube standing in the room's still air (its wall's convection at g, Stage 420)",
+			"error": "A real rotor's chamber warms with its tubes, and they lose heat to its moving air: the hour's rise is the maker's, its shape over the hour not; the hour in some fifty steps of a minute or more reads within 3 % of a finer run's (docs/TDD_468_BENCH_CENTRIFUGE.md)"
+		},
+		{
+			"id": "settling_in_a_field",
+			"about": "model",
+			"touches": [
+				[
+					"phase:solid",
+					"phase:liquid"
+				]
+			],
+			"text": "In a field that rises with depth (Stage 468: a centrifuge's) each of Kynch's fronts moves at the field where it stands: the settling law tabulated at the liquid's surface's field and at its foot's, read between them on a straight line of log speed against log field; a floc's growth and a bed's packing at the field at the bed's top; a capped tube settles as an open one",
+			"error": "Exact where the speed is a power of the field (Stokes' a^1, Newton's a^1/2, a network draining a^1); between regimes some percent; a bed packed under a field that rises through it reads one packing, at its top's"
 		},
 		{
 			"id": "display_exposure_display",
