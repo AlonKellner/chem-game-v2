@@ -256,6 +256,10 @@ too: the crucibles' "dry" in gravimetric, sulfate, ammine and alum (dried to the
   `flat.9`: every body painted): no drops, no crystals.
 - **A drop that slides.** Past the hold the lab runs the excess off at once; the texture's drops grow on past 1 mm
   rather than one in a while sliding down and sweeping a track.
+- **A rated reaction at its balance on long steps tells its notice again.** The demo's crystals, its walls' dew run
+  back over its two hours' wait, reach their balance at 150 s steps; a step whose growth Stage 175's correction takes
+  back moves nothing, reads "stopped", and the next "growing" again (three times, where the crossing alone is two).
+  The notice reads a reading's amount (`lab_step.cpp`), not the rate.
 - **A fourth drop over a place.** Only the three largest are composited; where four overlap within their edges the
   fourth's share is dropped (a speck, rarely).
 
