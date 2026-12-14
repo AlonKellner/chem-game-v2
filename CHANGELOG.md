@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-14, Stage 465; the zoom's cost measured, and the picture drawn with five limits on a ray)
+## 0.489.1 (2026-12-14, Stage 465; the zoom's cost measured, and the picture drawn with five limits on a ray)
 
 - `docs/TDD_465_ZOOM_MEASURED.md` (T-REN-ZOOM-1; GAME_SPEC §12.3 "The limits the picture is drawn with", §20; R-GPU-5;
   the user's ask and choice). The lab is as it was: every digest, record and session. **The picture on the GPU is
