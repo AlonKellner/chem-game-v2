@@ -9,6 +9,8 @@
 #   budget  (Stage 358) tools/merge_budget.sh: the shader's budgets kept and marked, written again on the merged source
 #   records (Stage 359) tools/merge_records.py: an experiment's records (bench/verify, data/pace.json, times.json,
 #           shares.json) merged by experiment; one both sides made, one side's kept and marked, made again on the merge
+#   pending (Stage 456) tools/merge_lines.py: bench/verify/shares_pending.txt by experiment, an id taken out by either
+#           side staying out
 #   changelog (Stage 358) tools/merge_changelog.py: CHANGELOG.md by git's union, then settled (a released stage's
 #             Unreleased copy dropped, the Unreleased entries first)
 #
@@ -19,7 +21,7 @@ cd "$(dirname "$0")/.."
 common=$(git rev-parse --path-format=absolute --git-common-dir)
 dest="$common/chem-drivers"
 mkdir -p "$dest"
-for f in merge_tables.py merge_golden.sh merge_added.py merge_changelog.py merge_budget.sh merge_records.py; do
+for f in merge_tables.py merge_golden.sh merge_added.py merge_changelog.py merge_budget.sh merge_records.py merge_lines.py; do
 	if ! cmp -s "tools/$f" "$dest/$f"; then
 		cp "tools/$f" "$dest/$f.tmp.$$" && mv "$dest/$f.tmp.$$" "$dest/$f"
 		chmod +x "$dest/$f"
@@ -38,6 +40,7 @@ want added "both sides' added lines kept (tools/merge_added.py)" "python3 -I '$d
 want changelog "CHANGELOG.md by union, then settled (tools/merge_changelog.py)" "python3 -I '$dest/merge_changelog.py' %O %A %B %P"
 want budget "the shader's budgets: ours kept, marked to be written again (tools/merge_budget.sh)" "'$dest/merge_budget.sh' %O %A %B %P"
 want records "an experiment's records by experiment, one both changed marked (tools/merge_records.py)" "python3 -I '$dest/merge_records.py' %O %A %B %P"
+want pending "the shares' pending list by experiment, one taken out staying out (tools/merge_lines.py)" "python3 -I '$dest/merge_lines.py' %O %A %B %P"
 want keep "ours kept: an experiment's golden record, held to by its readings (Stage 204)" "true"
 # a new worktree's godot-cpp (the extension's build and the godot_api check read it): from the clone's own modules
 if [ -f .gitmodules ] && [ ! -f native/extern/godot-cpp/CMakeLists.txt ]; then

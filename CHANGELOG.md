@@ -11,6 +11,16 @@
   - **Records.** Alum's and precipitate's golden records made again, every reading within its resolution (the most
     0.25 and 0.005 of one); alum's pace recorded.
 
+## 0.456.0 (2026-12-14, Stage 456; the shares' pending list merged by experiment, one taken out staying out)
+
+- `docs/TDD_456_PENDING_STAYS_OUT.md` (T-DEV). The lab is as it was: every digest, record and session.
+  - **`bench/verify/shares_pending.txt` merges by experiment** (`tools/merge_lines.py`, the merge driver `pending`):
+    an experiment either side took out stays out, and one either side added or marked again is kept. git's union
+    brought one back where a train had written its shares in and a branch had added a line beside it. Battery's shares
+    were measured again on the runners after Stage 438's land, its golden record unchanged.
+  - **The train's self-test asks GitHub nothing about the tree's own HEAD**: its conductor cases failed in a tree
+    whose HEAD's own gate was red (Stage 447's boarding took their entry out).
+
 ## 0.453.1 (2026-12-13, Stage 452; a column solved implicitly)
 
 - `docs/TDD_452_IMPLICIT_COLUMN.md` (GAME_SPEC §6 "What is dissolved in a field"; Stage 444's Open, before T-SEP-3;

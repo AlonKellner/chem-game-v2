@@ -2287,9 +2287,13 @@ def self_tests():
         assert version is None and refused and any("Stage 299" in r for r in refused), (version, refused)
         assert "## Unreleased (2026-12-08, Stage 297" in open(os.path.join(d, "scratch", "CHANGELOG.md")).read()
         saved_dir, saved_once, saved_retry = os.environ.get("LAND_STATE_DIR"), globals()["conduct_once"], globals()["STOP_RETRY_S"]
+        saved_own = globals()["LAND_OWN_GATE"]
         os.environ["LAND_STATE_DIR"] = d
         try:
             globals()["STOP_RETRY_S"] = 0
+            # (Stage 456) the conductor's cases queue this tree's own HEAD: its own gate never asked of GitHub (Stage
+            # 447's boarding took the entry out where that commit's gate had failed, and the case failed with it)
+            globals()["LAND_OWN_GATE"] = "0"
             with Queue() as q:
                 q.items = enqueued([], {"branch": "stage-9", "tip": L.out("rev-parse", "HEAD"), "at": 1})
             calls = []
@@ -2339,6 +2343,7 @@ def self_tests():
             lock.close()
         finally:
             globals()["conduct_once"], globals()["STOP_RETRY_S"] = saved_once, saved_retry
+            globals()["LAND_OWN_GATE"] = saved_own
             if saved_dir is None:
                 os.environ.pop("LAND_STATE_DIR")
             else:
