@@ -1,5 +1,22 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-14, Stage 480; the burners and torches track written down)
+
+- `docs/TDD_480_BURNERS_TRACK.md` (the user's approval). The track T-BURN (`docs/roadmap/BURNERS.md` §6 to §8,
+  R-BURN-1 to R-BURN-4, source U9), from the user's ask for flames that look better and burners and torches more
+  realistic and more of them:
+  - **The looks first:** the flame generator's output cached by its inputs (T-BURN-0), converged flames (T-BURN-1),
+    a flame's light from measured chemiluminescence spectra (T-BURN-2).
+  - **A Bunsen that burns its gas** (T-BURN-3): today's Bunsen is a reservoir at 1927 C; it is to burn methane from
+    the tap with its air, its products into the room, its heat by a measured impingement, the reservoir kept as a
+    knob's ideal limit. The Bunsen benches' records move, with the user's approval.
+  - **Then:** gas and air apart (T-BURN-4), a flame's limits (T-BURN-5), soot modelled and soot on what a flame
+    touches (T-BURN-6, 7), fuels and a gas cartridge (T-BURN-8), a Meker (T-BURN-9), a safety burner (T-BURN-10), a
+    flame against what it meets (T-BURN-11), a flame lighting what is around it (T-BURN-12), torches (T-BURN-13).
+    Glass working is a track of its own (T-GLASS).
+
+  Docs only: no digest, record or session moves.
+
 ## 0.472.4 (2026-12-14, Stage 457; a thin haze by two fluxes, a powder darker under a liquid)
 
 - `docs/TDD_457_THIN_HAZE.md` (GAME_SPEC §11 "A thin haze and a wet powder", §20; T-LIQ-19, narrowed by the user at
