@@ -13,7 +13,7 @@ thin hazes and the wet powders".
 | 2 | A powder's reflectance under a liquid from its dry one: its grains' absorption from the dry row, their scattering in the liquid by Mie | done |
 | 3 | A haze's light by two fluxes in the per-pixel source (`shade_layer`, the traced haze): its reflection and what it passes diffusely, over its depth; held to a Monte Carlo of the same slab | done |
 | 4 | The scene: a haze's depth by its grains' Mie extinction, scaled for what they throw forward; a solid's colour row under a liquid its wet one | done |
-| 5 | Records, `pass-ab`, O4, the compile's cost, the look | |
+| 5 | Records and the look (signed off by the user, 2026-12-14); `pass-ab`, O4 and the compile's cost not measured (below) | done |
 
 ## Phase 0: what a cloud is (2026-12-14)
 
@@ -90,6 +90,17 @@ the index of what a row was placed in where it is not air (water's 1.333), and a
 lies around it by the same law: the similarity's odds (1 − s²)/s² scale by the grain's transport scattering in the one
 over in the other (`scatter_ratio` around's over placed's; a ratio over one dries it, paler). So copper hydroxide under
 water is as placed and paler dry. The cloud then: L 71.6 against the solution's 66.2, 8.9 apart (the test asks 7).
+
+## Phase 5: records and the look (2026-12-14)
+
+- **Records.** CI's gate on 9ba92076 ran all 55 golden records (`verify_golden.*`): each passed, no digest or reading
+  moved. The change is the picture's alone.
+- **Merged with Stage 460** (a solution's index with its solutes'): the grains' liquid index is the solution's, so a
+  row placed in water meets a liquid a little off water's and asks `scatter_ratio` twice; the second call moved the
+  kept vector the first had returned a reference into (a crash in `flocs: a thick cloud's floor`). It returns a copy.
+  The cloud then: L 71.3 against the solution's 66.2, 8.5 apart.
+- **Not measured**: `make pass-ab` against main, the screenshots' O4 and the cold compile (`step_pixel` written out
+  +0.8 %, `tools/shader_budget.json`). The user looked and signed off, 2026-12-14.
 
 ## Open
 
