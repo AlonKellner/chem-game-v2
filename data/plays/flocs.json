@@ -1,0 +1,133 @@
+{
+	"format": "chem-play/1",
+	"note": "Stage 316: the precipitate experiment's base poured into its copper sulfate, the beaker pointed at; its copper hydroxide born through the liquid as a cloud, its flocs growing, then settling as a front, a picture every 5 s of lab time as it falls (pictures, LAB_SHOTS).",
+	"steps": [
+		{
+			"to": "menu:experiments",
+			"button": "click"
+		},
+		{
+			"to": "experiment:precipitate",
+			"button": "click"
+		},
+		{
+			"do": {
+				"do": "pour",
+				"from": "base",
+				"to": "beaker",
+				"ml": 25
+			}
+		},
+		{
+			"frames": 60
+		},
+		{
+			"to": "item:beaker@0.5,0.5",
+			"frames": 4
+		},
+		{
+			"frames": 90,
+			"mark": "cloud",
+			"shot": "flocs-cloud"
+		},
+		{
+			"do": {
+				"do": "wait",
+				"seconds": 120
+			}
+		},
+		{
+			"frames": 60,
+			"mark": "2min",
+			"shot": "flocs-2min"
+		},
+		{
+			"do": {
+				"do": "wait",
+				"seconds": 5
+			}
+		},
+		{
+			"frames": 30,
+			"mark": "2min+5",
+			"shot": "flocs-2min05"
+		},
+		{
+			"do": {
+				"do": "wait",
+				"seconds": 5
+			}
+		},
+		{
+			"frames": 30,
+			"mark": "2min+10",
+			"shot": "flocs-2min10"
+		},
+		{
+			"do": {
+				"do": "wait",
+				"seconds": 5
+			}
+		},
+		{
+			"frames": 30,
+			"mark": "2min+15",
+			"shot": "flocs-2min15"
+		},
+		{
+			"do": {
+				"do": "wait",
+				"seconds": 5
+			}
+		},
+		{
+			"frames": 30,
+			"mark": "2min+20",
+			"shot": "flocs-2min20"
+		},
+		{
+			"do": {
+				"do": "wait",
+				"seconds": 5
+			}
+		},
+		{
+			"frames": 30,
+			"mark": "2min+25",
+			"shot": "flocs-2min25"
+		},
+		{
+			"do": {
+				"do": "wait",
+				"seconds": 5
+			}
+		},
+		{
+			"frames": 30,
+			"mark": "2min+30",
+			"shot": "flocs-2min30"
+		},
+		{
+			"do": {
+				"do": "wait",
+				"seconds": 5
+			}
+		},
+		{
+			"frames": 30,
+			"mark": "2min+35",
+			"shot": "flocs-2min35"
+		},
+		{
+			"do": {
+				"do": "wait",
+				"seconds": 5
+			}
+		},
+		{
+			"frames": 30,
+			"mark": "2min+40",
+			"shot": "flocs-2min40"
+		}
+	]
+}

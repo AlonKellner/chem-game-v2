@@ -8,7 +8,7 @@
 			"minutes": 7
 		},
 		"alum": {
-			"screen_s": 1811.0,
+			"screen_s": 1801.0,
 			"reading_s": 395.5,
 			"minutes": 37
 		},
@@ -168,7 +168,7 @@
 			"minutes": 9
 		},
 		"heating_curve": {
-			"screen_s": 135.2,
+			"screen_s": 140.2,
 			"reading_s": 241.5,
 			"minutes": 6
 		},
@@ -278,9 +278,9 @@
 			"minutes": 4
 		},
 		"rates": {
-			"screen_s": 783.7,
+			"screen_s": 1023.7,
 			"reading_s": 476.5,
-			"minutes": 21
+			"minutes": 25
 		},
 		"redox_titration": {
 			"screen_s": 120.2,
@@ -308,7 +308,7 @@
 			"minutes": 3
 		},
 		"solubility": {
-			"screen_s": 4312.0,
+			"screen_s": 4307.0,
 			"reading_s": 378.0,
 			"minutes": 78
 		},
