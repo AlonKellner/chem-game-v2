@@ -707,6 +707,13 @@ auto Lab::Impl::settle_set(Item &x, Set &s, const Whole &all, double gives, doub
 			}
 			most = lo;
 		}
+		// (Stage 485) and no more than its liquid can carry as a cloud: its share under its network's, its bed (what is
+		// not held) taking its own room (a slurry of more solid than liquid, crushed ice in its meltwater, is held up by
+		// no stirring)
+		if (!(z.solids < gel * z.bulk)) {
+			const double space = z.bulk - z.solids / z.bed_share, keep = 1.0 - gel / z.bed_share;
+			most = std::min(most, space > 0.0 && keep > 0.0 ? 0.999 * gel * space / keep : 0.0);
+		}
 	}
 	// mixed to its level while its liquid turns (its stirrer's, and as it dies down), or while a stream landing in it holds
 	// all it holds up (the liquid poured in mixes through it); else its cloud's top falls
