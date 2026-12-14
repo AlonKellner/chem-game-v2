@@ -1,5 +1,14 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-14, Stage 487; what is held up coloured by its own solids)
+
+- `docs/TDD_487_CLOUD_COLOUR.md` (GAME_SPEC §11 "A sediment's strata coloured", §20; T-LIQ-20's follow-on, TDD 476's
+  Open; the user's choice). **A change of the picture**: no reading, digest or record moves.
+  - **The haze and the flocs their own solids' colour**: each solid's amount less what the strata hold of it, mixed as
+    a stratum is; every layer that is none of it the sediment takes it, in the pass and the truth alike. Copper
+    hydroxide made over copper oxide: its cloud blue (0.52, 0.71 green and blue in the truth), not the mix's grey
+    (0.29, 0.38). A cloud of the whole's mix is drawn to the bit as before.
+
 ## Unreleased (2026-12-14, Stage 476; each stratum of a sediment its own solids and colour)
 
 - `docs/TDD_476_STRATA_COLOURS.md` (GAME_SPEC §11 "A sediment's strata coloured", §20; T-LIQ-20 part 2; the user's
