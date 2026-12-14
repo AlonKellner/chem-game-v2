@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-14, Stage 471; the pinned note at the least step)
+## 0.475.1 (2026-12-14, Stage 471; the pinned note at the least step)
 
 - `docs/TDD_471_PINNED_AT_THE_LEAST.md` (R-CORE-1, pace). The guide's pinned note (Stage 178: a cell the heat solve
   foretells may be warmed by 0.025 of its driving difference a step) grows with the step; where it would pass 1 even
