@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-14, Stage 464; pixels whose kept record moved traced again in turns on the GPU)
+## 0.480.1 (2026-12-14, Stage 464; pixels whose kept record moved traced again in turns on the GPU)
 
 - `docs/TDD_464_MOVED_IN_TURNS.md` (R-GPU-5; the user's approval, a change of the GPU's picture). A census of every
   experiment on main ranked freezing_point's waiting the heaviest mark (18.6 ms, 54 fps): its two test tubes' ice grows
