@@ -1,5 +1,16 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-14, Stage 482; a sediment poured from its top, settled graded)
+
+- `docs/TDD_482_SEDIMENT_STRATA.md` (GAME_SPEC §11 "A sediment poured from its top, settled graded", §20; T-LIQ-20
+  part 3; the user's choices: graded by fall speed, one cell with the strata following it).
+  - **Poured from the top**: a hand's pour runs a sediment of more than one solid from its top deposit down (a drain
+    may take each solid by itself, `Edge::solids_from`; saved where given): malachite tipped on copper oxide leaves
+    before the oxide, dry or after the water.
+  - **Graded settling**: what settles out of a liquid arrives by each solid's flux (its volume held up times its own
+    fall), so coarse copper oxide stirred up with fine malachite lies under it; two deposits of the same solids in
+    shares more than a quarter apart are two; past eight deposits the two least neighbours join.
+
 ## Unreleased (2026-12-14, Stage 476; each stratum of a sediment its own solids and colour)
 
 - `docs/TDD_476_STRATA_COLOURS.md` (GAME_SPEC §11 "A sediment's strata coloured", §20; T-LIQ-20 part 2; the user's
