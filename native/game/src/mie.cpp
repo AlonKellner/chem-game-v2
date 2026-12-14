@@ -126,7 +126,7 @@ double wet_reflectance(double dry, double ratio) {
 	return (1.0 - s_wet) / (1.0 + s_wet);
 }
 
-const std::vector<double> &scatter_ratio(double n, double d_um, double liquid, double first_nm, int count) {
+std::vector<double> scatter_ratio(double n, double d_um, double liquid, double first_nm, int count) {
 	struct Kept {
 		double n = 0.0, d = 0.0, liquid = 0.0, first = 0.0;
 		int count = 0;

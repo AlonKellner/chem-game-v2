@@ -36,6 +36,7 @@ double wet_reflectance(double dry, double ratio);
 
 // That ratio at each nm from `first_nm`, `count` of them (Mie at every 20 nm, read between linearly), kept for the
 // grain's index, its size to a 200th and the liquid's index to a thousandth: a scene asks it of each solid every frame
-const std::vector<double> &scatter_ratio(double n, double d_um, double liquid, double first_nm, int count);
+// (a copy: the next call may move what is kept)
+std::vector<double> scatter_ratio(double n, double d_um, double liquid, double first_nm, int count);
 
 } // namespace lab::mie

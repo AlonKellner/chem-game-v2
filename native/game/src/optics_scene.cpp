@@ -1229,11 +1229,11 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 					const Spectrum &row = chem::optics::spectrum(gr.id);
 					const bool known = gr.n > 0.0 && gr.size_um > 0.0 && gr.placed != around;
 					// (each a grain's scattering in that medium over in air: the one over the other is around's over placed's)
-					const std::vector<double> *to = known && around > 1.0 ? &mie::scatter_ratio(gr.n, gr.size_um, around, first, nm_count) : nullptr;
-					const std::vector<double> *from = known && gr.placed > 1.0 ? &mie::scatter_ratio(gr.n, gr.size_um, gr.placed, first, nm_count) : nullptr;
+					const std::vector<double> to = known && around > 1.0 ? mie::scatter_ratio(gr.n, gr.size_um, around, first, nm_count) : std::vector<double>();
+					const std::vector<double> from = known && gr.placed > 1.0 ? mie::scatter_ratio(gr.n, gr.size_um, gr.placed, first, nm_count) : std::vector<double>();
 					for (size_t i = 0; i < mixed.size(); ++i) {
 						const double r = gr.darker * row[i];
-						const double ratio = (to != nullptr ? (*to)[i] : 1.0) / (from != nullptr ? (*from)[i] : 1.0);
+						const double ratio = (to.empty() ? 1.0 : to[i]) / (from.empty() ? 1.0 : from[i]);
 						mixed[i] += gr.g * (known ? mie::wet_reflectance(r, ratio) : r);
 					}
 				}
