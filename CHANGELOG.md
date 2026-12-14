@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-14, Stage 479; a solid a rated reaction makes, by its cell)
+## 0.480.2 (2026-12-14, Stage 479; a solid a rated reaction makes, by its cell)
 
 - `docs/TDD_479_SOLID_BY_ITS_CELL.md` (R-CORE-1, pace). The guide holds a rated reaction's driver to 2 % of itself a
   step, counted by how much of a species the step's extent was (Stage 175). A solid of the reaction is now measured
