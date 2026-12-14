@@ -1,5 +1,19 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-14, Stage 464; pixels whose kept record moved traced again in turns on the GPU)
+
+- `docs/TDD_464_MOVED_IN_TURNS.md` (R-GPU-5; the user's approval, a change of the GPU's picture). A census of every
+  experiment on main ranked freezing_point's waiting the heaviest mark (18.6 ms, 54 fps): its two test tubes' ice grows
+  a fifth of a pixel a frame, and some 15,000 pixels traced their beams again every frame, work the rays' budget does
+  not hold.
+  - **On the GPU, a pixel whose own kept record no longer holds** (what its rays found moved: shape, rows, a light) is
+    traced again at most 4,096 a frame and at least one frame in four; the rest show what they showed, at most three
+    frames behind. A restart, a new exposure, a pixel newly covered, a panned view and a sensor's display are stepped
+    at once. The CPU's frames never take turns: no digest, golden or record moves.
+  - freezing_point's waiting, a player's mean frame turn about: 19.8-20.6 ms to 15.1-15.3 (66 fps); its full pass
+    waited 30.9 ms to 10.2. Bell_jar's waiting 4-8 % shorter; siphon's (its corrections) as it was.
+  - Drawn coarser (the heap and the contents to a quarter pixel) gained nothing: 238 beams traced again a frame to 204.
+
 ## 0.467.0 (2026-12-14, Stage 467; main's full gate after a carried train starts from the trains' states)
 
 - `docs/TDD_467_MAIN_STARTS_FROM_TRAINS.md` (T-DEV). The lab is as it was: every digest, record and session.

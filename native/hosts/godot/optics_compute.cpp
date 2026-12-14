@@ -777,7 +777,6 @@ void main() {
 		return;
 	}
 	lean_missed = false;
-	lean_retraced = false;
 	// (Stage 464) a history going on as it was: not one started again (its key cleared) nor shown again at a new exposure
 	bool going_on = s.key.x != -1.0 && exposure_buffer.reshow == 0u;
 #endif
@@ -800,13 +799,13 @@ void main() {
 	}
 #endif
 #ifdef OPTICS_LEAN_PASS
-	// (Stage 464) one whose own record's rays have moved (what lies where they go: a heap of ice growing a fifth of a pixel
-	// a frame under 15,000 pixels) traces its beam again: such pixels are stepped in turns (moved_turn), as those with no
-	// record are (unkept_turn); the rest wait as they are, what they show a frame or a few behind. The rays' budget does
-	// not set their share: the governor holds it at its ceiling where its cuts buy nothing, and a cut to half bought
-	// nothing here (Stage 464's A/B). Not a history starting again, a pixel newly covered (its record another's) nor a
-	// sensor's display: those are stepped at once.
-	if (OPTICS_MOVED_TURNS != 0 && lean_missed && lean_retraced && record_own && going_on) {
+	// (Stage 464) one whose own record no longer holds (what its rays found moved: the freezing point's ice heaps growing
+	// a fifth of a pixel a frame, their solution's index with its temperature, under 15,000 pixels) traces its beam
+	// again: such pixels are stepped in turns (moved_turn), as those with no record are (unkept_turn); the rest wait as
+	// they are, what they show a frame or a few behind. The rays' budget does not set their share: the governor held it
+	// at its ceiling, its cuts to half buying nothing (Stage 464's A/B). Not a history starting again, a new exposure, a
+	// pixel newly covered (its record another's) nor a sensor's display: those are stepped at once.
+	if (OPTICS_MOVED_TURNS != 0 && lean_missed && record_moved && going_on) {
 		atomicAdd(ask_buffer.total[8 - params.parity], 1u);
 		if (!moved_turn(at)) {
 			if (pending_now >= 0) {

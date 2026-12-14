@@ -3785,6 +3785,15 @@ of every ray through its area, and its colour is their average (a box filter).
     keeps its corner rays' rows and each correction's ray's, and is traced again only where what
     lies there changed on those; held, it is taken as traced (its history starts again), so the
     picture is as it was. `O12`.
+  - **On the GPU, pixels traced again in great numbers take turns** (Stage 382; Stage 464,
+    `docs/TDD_464_MOVED_IN_TURNS.md`). A pixel with no kept record (its rectangle past the pool) is
+    stepped on its turn, as many a frame as the rays' budget holds beams. A pixel whose own record
+    no longer holds (what its rays found moved: the freezing point's ice heaps, growing a fifth of a
+    pixel a frame, and their solution's index with its temperature, under 15,000 pixels) is traced
+    again at most 4,096 a frame and at least one frame in four; the rest show what they showed, at
+    most three frames behind. A history starting again, a new exposure, a pixel newly covered (its
+    record another's: a vessel moved, the view panned) and a sensor's display are stepped at once.
+    The CPU's frames never take turns: no digest or golden moves.
   - **A pixel within a body's rectangle and beyond its outline** is not its pixel (each shape
     carries its reach in 32 bands of its height).
 - **Brightness is not made or lost by bending.** Glass that squeezes a larger patch of wall into
