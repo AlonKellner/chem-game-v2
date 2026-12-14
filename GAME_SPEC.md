@@ -220,8 +220,27 @@ solution, then recover pure water and grow copper sulfate crystals.
 
 ### 4.1 Species
 
-A species is a (formula, phase) pair: `H2O(l)` and `H2O(g)` are different species. Phases: solid
-`(s)`, liquid `(l)`, gas `(g)`, aqueous solute `(aq)`. Each species has:
+A species is a substance in a phase: `H2O(l)` and `H2O(g)` are different species. Phases: solid
+`(s)`, liquid `(l)`, gas `(g)`, aqueous solute `(aq)`.
+
+**A species is its id** (Stage 470; `docs/TDD_470_SPECIES_BY_ID.md`). Its formula is the ledger's atom vector and what
+is shown, no longer its identity:
+- **Every data file names a species one way** (`chemdata::Names`, `chem/formula.hpp`): by its id (`ethanol`), or by its
+  formula and phase (`C2H6O(l)`) while one species alone has them. A formula that two species share names neither: it
+  is refused with their ids. An equation may mix the two, `dimethyl_ether + 3 O2(g) -> 2 CO2(g) + 3 H2O(g)`.
+- **Two species may share a formula and a phase** where something tells them apart: a **`smiles`** each, of different
+  constitutions (ethanol and dimethyl ether), or a **`form`** (a name: a stereoisomer, a coordination isomer, a
+  solid's form such as aragonite). With neither, the second is refused as listed twice.
+- **A structure is read at build only** (`chem/smiles.hpp`: a subset of SMILES). The build holds it to the formula's
+  atoms and charge. Two structures are one constitution where the same atoms (element, isotope, charge, hydrogens)
+  are joined the same way; bond orders are left out, so a ring written aromatic or with its double bonds, and two
+  resonance forms, are one. Stereo marks are read and kept and tell nothing apart: a `form` does. The kernel holds no
+  structure.
+- **A dissolved species that names no ions is a particle of its own, named by its id** (§4.6), an ion with its charge
+  as well as a neutral molecule; another species' `ions` and `basis` may name it by that id. So two isomeric ions are
+  two particles, each with its own diffusion and its own pairs.
+
+Each species has:
 
 - an element-count vector, derived by the build from its formula (never entered), and a charge;
 - a molar mass, derived from the element counts and the standard atomic weights (never entered);
