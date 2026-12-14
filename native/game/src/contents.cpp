@@ -950,8 +950,8 @@ Stack stack_of(const glass::Vessel &vessel, const std::vector<Deposit> &deposits
 		return bulk - 3.14159265358979323846 * over * over * over / (3.0 * slope * slope);
 	};
 	st.covered.assign(deposits.size(), 0.0);
-	for (size_t i = 0; i < deposits.size(); ++i) {
-		const Deposit &d = deposits[i];
+	for (size_t n = 0; n < deposits.size(); ++n) {
+		const Deposit &d = deposits[n];
 		if (!(d.cm3 > 0.0)) {
 			continue;
 		}
@@ -974,7 +974,7 @@ Stack stack_of(const glass::Vessel &vessel, const std::vector<Deposit> &deposits
 			const double covered = std::min(cone_under(pile / PACKING, pile_slope, 0.5 * (lo + hi) - base) * PACKING, pile);
 			pile -= covered;
 			st.level_cm3 += d.cm3 + covered;
-			st.covered[i] = covered;
+			st.covered[n] = covered;
 		}
 	}
 	st.slope = pile > 0.0 ? pile_slope : 0.0;

@@ -72,7 +72,7 @@ it copper hydroxide and the oxide its hydroxide turned to in the cloud (some 10 
   and long-wave) mixed from its own solids as the vessel's are (`add_powder`, `wet_powders`: the vessel's mixing
   factored out, by mass with each solid's density and grains as the cell holds it, wet under its liquid). Each solid's
   share is kept to a 1024th. A pile that is none (all of it under the level's top) takes its top band's colour. The
-  strata's table sits in the vessel's own `TEMPS_ROW` from `STRATA_AT` (160, after the contents' temperatures): how
+  strata's table sits in the vessel's own `TEMPS_ROW` from `SEDIMENT_AT` (160, after the contents' temperatures): how
   many sets, the first, and each band's top in the lie's frame (`contents::level_of` at the vessel's turn, drawn to
   the vessel's grain; the top band's top is the sediment's level). The table and every stratum's set are in the
   body's signature.

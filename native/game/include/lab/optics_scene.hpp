@@ -173,8 +173,8 @@ static_assert(1 + BAND_STRIDE * MAX_BANDS <= HELD_AT && HELD_AT + HELD_SAMPLES <
 // contents' temperatures: how many sets they have (0: none, its own set's colour; its level's bands and then its pile),
 // the first of them (each a copy of its own set but for its solids' rows), and each band's top in its lie's frame (cm,
 // as SHAPE_BLOCK's sediment level). A ray that ended in its sediment is coloured by the one it ended in
-inline constexpr int STRATA_AT = 160, STRATA_SETS = 9;
-static_assert(TEMPS_CONTENTS + 1 + 2 * MAX_BANDS <= STRATA_AT && STRATA_AT + 2 + STRATA_SETS <= TEMPS_HOTTEST);
+inline constexpr int SEDIMENT_AT = 160, SEDIMENT_SETS = 9;
+static_assert(TEMPS_CONTENTS + 1 + 2 * MAX_BANDS <= SEDIMENT_AT && SEDIMENT_AT + 2 + SEDIMENT_SETS <= TEMPS_HOTTEST);
 // narrow lines of the liquids: centre (nm), full width at half maximum (nm), optical depth per centimetre at the peak, unused
 inline constexpr int MAX_LINES = 256;
 // the lights: the room's, 4,097 entries of (nm - 380, the colour up to it: X, Y, Z)

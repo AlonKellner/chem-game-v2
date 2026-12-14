@@ -1084,8 +1084,8 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 		const ItemView &v = *body.item;
 		const bool under = metal_under_liquid(species_table, v); // (Stage 99) a liquid metal lying under another liquid: a band, not the body's index
 		std::vector<int> right_sets; // (Stage 112) a split vessel's right's table's set and every band's set, for its signature
-		SedimentLie strata; // (Stage 476) what each part of its sediment is made of, where it keeps strata
-		std::vector<double> strata_tops; // and each band's top in its lie's frame
+		SedimentLie sediment_parts; // (Stage 476) what each part of its sediment is made of, where it keeps strata
+		std::vector<double> sediment_tops; // and each band's top in its lie's frame
 		const int at = HEADER_VECS + count * BODY_VECS;
 		// its own set of spectra
 		const int set = static_cast<int>(rows.size()) / (ROWS_PER_SET * ROW);
@@ -1520,8 +1520,8 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 				// angles' cosines: a liquid warming keeps its pixels' histories between steps)
 				const surface::Liquid of = optics_liquid(v.capillary_cm, v.wall_cos, v.dry_cos,
 						v.pours_into >= 0 && !v.inverted && (v.pours_ml_s > 0.0 || v.drips_ml_s > 0.0)); // (Stage 172: a lip a stream runs over; Stage 174: or drops leave)
-				strata = sediment_lie(*made, v, sediment, slope_of(v), true); // (Stage 473: its strata; Stage 476: what each is made of)
-				const SedimentLie &lies_as = strata;
+				sediment_parts = sediment_lie(*made, v, sediment, slope_of(v), true); // (Stage 473: its strata; Stage 476: what each is made of)
+				const SedimentLie &lies_as = sediment_parts;
 				const contents::Lying l = contents::lying(*made, lie[3], std::max(v.condensed_ml - sediment, 0.0) + v.displaced_ml, sediment, body.vortex, body.side, of, lies_as.slope, lies_as.apex, lies_as.level_cm3);
 				// Drawn to a sixty-fourth of a pixel (Stage 33): what lies in a vessel moves by less at every step of
 				// the lab (a vortex nearing its size, a liquid losing vapour), and a pixel's rays are followed again
@@ -1771,21 +1771,21 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 				lie[25] = drawn(l.pile.deep);
 				lie[26] = drawn(l.pile.x);
 				lie[27] = drawn(l.pile.y);
-				if (l.solid && (!strata.bands.empty() || !strata.pile.empty())) {
+				if (l.solid && (!sediment_parts.bands.empty() || !sediment_parts.pile.empty())) {
 					// (Stage 476) each band's top: the level that holds its bulk and every band's under it, as the sediment's
-					// level holds all of them (the top band's that); past STRATA_SETS - 1 bands, the lowest made one
-					while (strata.bands.size() > static_cast<size_t>(STRATA_SETS - 1)) {
-						for (const auto &[species, cm3] : strata.bands[0].solids) {
-							strata.bands[1].solids.emplace_back(species, cm3);
+					// level holds all of them (the top band's that); past SEDIMENT_SETS - 1 bands, the lowest made one
+					while (sediment_parts.bands.size() > static_cast<size_t>(SEDIMENT_SETS - 1)) {
+						for (const auto &[species, cm3] : sediment_parts.bands[0].solids) {
+							sediment_parts.bands[1].solids.emplace_back(species, cm3);
 						}
-						strata.bands.erase(strata.bands.begin());
+						sediment_parts.bands.erase(sediment_parts.bands.begin());
 					}
-					const double level_cm3 = strata.slope <= 0.0 ? sediment : strata.level_cm3;
-					for (size_t j = 0; j < strata.bands.size(); ++j) {
-						strata_tops.push_back(j + 1 == strata.bands.size() ? lie[22] : drawn(contents::level_of(*made, lie[3], strata.bands[j].top * level_cm3 / contents::PACKING)));
+					const double level_cm3 = sediment_parts.slope <= 0.0 ? sediment : sediment_parts.level_cm3;
+					for (size_t j = 0; j < sediment_parts.bands.size(); ++j) {
+						sediment_tops.push_back(j + 1 == sediment_parts.bands.size() ? lie[22] : drawn(contents::level_of(*made, lie[3], sediment_parts.bands[j].top * level_cm3 / contents::PACKING)));
 					}
 				} else {
-					strata = SedimentLie{};
+					sediment_parts = SedimentLie{};
 				}
 				// (Stage 165) its liquid's surface's shape (an arc is as wide as it is high at least, drawn too)
 				const bool shaped_surface = l.liquid && (l.pooled || l.edge_lo.height != 0.0 || l.edge_hi.height != 0.0);
@@ -1966,7 +1966,7 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 				// (Stage 473, GAME_SPEC §11 A sediment as strata) as its strata stack: what lies level under its heap (MORE w, its
 				// height over the floor; 0: none), the heap at its repose over it (its apex on the axis: every point lands there)
 				const double whole_ml = at_rest / PACKING;
-				const SedimentLie upright = made ? sediment_lie(*made, v, at_rest, slope_of(v)) : SedimentLie{ slope_of(v), 0.0, 0.0 };
+				const SedimentLie upright = made ? sediment_lie(*made, v, at_rest, slope_of(v)) : SedimentLie{ slope_of(v), 0.0, 0.0, {}, {} };
 				const bool flat = upright.slope <= 0.0;
 				const double level_ml = flat ? 0.0 : whole_ml * std::clamp(upright.level_cm3 / at_rest, 0.0, 1.0);
 				const double level_cm = level_ml > 0.0 ? (made ? made->level(level_ml) - made->floor : level_ml / floor_cm2) : 0.0;
@@ -1986,12 +1986,12 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 				heaped[static_cast<size_t>((at - HEADER_VECS) / BODY_VECS)] = 1;
 			}
 		}
-		if (!strata_tops.empty() || !strata.pile.empty()) {
+		if (!sediment_tops.empty() || !sediment_parts.pile.empty()) {
 			// (Stage 476, GAME_SPEC §11 A sediment's strata coloured) each band of its level, and its pile, a set of its own: a
 			// copy of its own set, its solids' rows theirs, mixed as its own (by mass, each solid's density and grains as the
 			// vessel holds it, seen in what lies around it), each solid's share to a 1024th (a stratum growing alike keeps its
 			// pixels' histories). A pile that is none (all of it under the level's top) its top band's
-			const int sets = static_cast<int>(strata_tops.size()) + 1;
+			const int sets = static_cast<int>(sediment_tops.size()) + 1;
 			const int first_set = static_cast<int>(rows.size()) / (ROWS_PER_SET * ROW);
 			rows.resize(static_cast<size_t>((first_set + sets) * ROWS_PER_SET * ROW), 0.0f);
 			lwir.resize(static_cast<size_t>((first_set + sets) * ROWS_PER_SET * LWIR_ROW), 0.0f);
@@ -2001,7 +2001,7 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 				std::copy_n(rows.begin() + static_cast<std::ptrdiff_t>(own), ROWS_PER_SET * ROW, rows.begin() + static_cast<std::ptrdiff_t>(to));
 				std::copy_n(lwir.begin() + static_cast<std::ptrdiff_t>(own_lw), ROWS_PER_SET * LWIR_ROW, lwir.begin() + static_cast<std::ptrdiff_t>(to_lw));
 				right_sets.push_back(first_set + k); // (its colour in the body's signature)
-				const SedimentLie::Solids &mix = k + 1 < sets ? strata.bands[static_cast<size_t>(k)].solids : (strata.pile.empty() ? strata.bands.back().solids : strata.pile);
+				const SedimentLie::Solids &mix = k + 1 < sets ? sediment_parts.bands[static_cast<size_t>(k)].solids : (sediment_parts.pile.empty() ? sediment_parts.bands.back().solids : sediment_parts.pile);
 				std::vector<std::pair<const SubstanceView *, double>> parts;
 				double whole_g = 0.0;
 				for (const auto &[species, cm3] : mix) {
@@ -2033,11 +2033,11 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 				}
 				wet_powders(part_grains, part_g, liquid_n, v.liquid_ml > 0.0, part_solid);
 			}
-			float *table = &rows[own + static_cast<size_t>(TEMPS_ROW * ROW + STRATA_AT)];
+			float *table = &rows[own + static_cast<size_t>(TEMPS_ROW * ROW + SEDIMENT_AT)];
 			table[0] = static_cast<float>(sets);
 			table[1] = static_cast<float>(first_set);
-			for (size_t j = 0; j < strata_tops.size(); ++j) {
-				table[2 + j] = static_cast<float>(strata_tops[j]);
+			for (size_t j = 0; j < sediment_tops.size(); ++j) {
+				table[2 + j] = static_cast<float>(sediment_tops[j]);
 			}
 			// (the rows grew: the body's own rows are where they are now, not where they were)
 			liquid = &rows[static_cast<size_t>((set * ROWS_PER_SET + LIQUID_ROW) * ROW)];
@@ -2066,8 +2066,8 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 				h = fnv(&lwir[static_cast<size_t>(other * ROWS_PER_SET * LWIR_ROW)], ROWS_PER_SET * LWIR_ROW * sizeof(float), h);
 			}
 		}
-		if (!strata_tops.empty() || !strata.pile.empty()) { // (Stage 476) its strata's table (in the temperatures' row, left out above)
-			h = fnv(&rows[static_cast<size_t>((set * ROWS_PER_SET + TEMPS_ROW) * ROW + STRATA_AT)], (2 + STRATA_SETS) * sizeof(float), h);
+		if (!sediment_tops.empty() || !sediment_parts.pile.empty()) { // (Stage 476) its strata's table (in the temperatures' row, left out above)
+			h = fnv(&rows[static_cast<size_t>((set * ROWS_PER_SET + TEMPS_ROW) * ROW + SEDIMENT_AT)], (2 + SEDIMENT_SETS) * sizeof(float), h);
 		}
 		h = fnv(&t[static_cast<size_t>(at + REFRACT) * 4], 4 * sizeof(float), h);
 		h = fnv(&wall_key, sizeof wall_key, h); // what it sees behind it

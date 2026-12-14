@@ -244,7 +244,7 @@ TEST_CASE("strata: drawn by their own solids: copper hydroxide rained over coppe
 	const int b = lab::optics_body(scene, "copper");
 	REQUIRE(b >= 0);
 	const int set = static_cast<int>(vec(b, L::SET, 0));
-	const float *table = &scene.rows[static_cast<size_t>((set * L::ROWS_PER_SET + L::TEMPS_ROW) * L::ROW + L::STRATA_AT)];
+	const float *table = &scene.rows[static_cast<size_t>((set * L::ROWS_PER_SET + L::TEMPS_ROW) * L::ROW + L::SEDIMENT_AT)];
 	const int sets = static_cast<int>(table[0]), first = static_cast<int>(table[1]);
 	const double *lie = &scene.lies[static_cast<size_t>(b) * L::SHAPE_BLOCK * 4];
 	const auto reflects = [&](int s, int nm) { return static_cast<double>(scene.rows[static_cast<size_t>((s * L::ROWS_PER_SET + L::SOLID_ROW) * L::ROW + (nm - 380))]); };
