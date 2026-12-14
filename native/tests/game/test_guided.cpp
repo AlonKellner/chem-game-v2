@@ -463,6 +463,7 @@ TEST_CASE("guided: a cell the heat solve foretells holds no step it could not me
 	CHECK(now.steps < 3600); // (4,707 until then: 28.072 C, 29.4067 g)
 	CHECK(std::fabs(now.celsius - fine.celsius) < 0.1);
 	CHECK(std::fabs(now.grams - fine.grams) < 0.01); // a balance's 0.01 g
+}
 
 TEST_CASE("guided: a solid a rated reaction makes from nothing is weighed against a trace of its cell: alum heated in a crucible gives up its water in fewer steps, and reads as at short steps (Stage 479)") {
 	// KAl(SO4)2.12H2O -> KAl(SO4)2.3H2O + 9 H2O, first order in the alum: as the crucible warms, its rate grows by a
