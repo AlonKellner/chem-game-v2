@@ -180,9 +180,13 @@ window's frames were paced to the display's refresh: 8.33 ms is the floor, and a
   where 8.3, at 3.8x 10.3 where 9.0): the level comes down in its first frames, not before them. Under none pinned
   the same arrivals are 13.8 and 16.4.
 - **A new load is explored once.** The tubes settling at the fit (the play's first mark): five changes of level in a
-  second and a half (lifted through every step, brought down twice by what a paced frame shows, a whole refresh at
-  a time, then one step tried alone and taken back), 0.5 ms on the mark's mean; after it the level stands at 0 and
-  the step is tried again after 2, 8, 32 and 60 seconds.
+  second and a half, 0.5 ms on the mark's mean (by the rules, not read frame by frame: lifted through every step,
+  brought down by what a paced frame shows, a whole refresh at a time, then one step tried alone and taken back);
+  after it the level stands at 0, and the step is tried again after 2, 8, 32 and 60 seconds.
+- **A view arrived at is climbed again a step at a time** (the bottle's series: at 1.6x level 3 on arriving and 4
+  after 43 frames; at 2.4x 2, 3, then 4 tried and taken back within 5 frames; at 3.8x 0, 1, then 2 tried and taken
+  back; at 6x 1 tried and taken back within 6): the steps the arrival passed on its way down are known to fail under
+  the new load until each is tried.
 
 Per frame (`LAB_PLAY_SERIES=1 LAB_PLAY_LEVELS=1 make pass-cost PLAY=...`: the level under each frame's time): a lift's
 own frames are one late frame (11.9 ms at the bottle's fit, 13.5 at 1.6x), no more.
