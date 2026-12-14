@@ -601,7 +601,24 @@ the cloud near the edges of the vessel?"
   depths thick returns what the sludge's surface does. Kubelka and Munk's two fluxes would give it, their deep limit
   today's picture: a stage of its own, the user's choice (T-LIQ-19, Stage 457, `docs/roadmap/ROADMAP.md`).
 
+## The train (2026-12-14)
+
+The first train (run 49283380394) failed `lab_tests.verify.9` (Stage 299: a strict run in parts from points in a
+step's wait joins digest for digest). Not the lab: a frame-by-frame comparison of the whole run's saves and the
+resumed part's found none apart. In rates' tutorial "Stirred up" waits for its grains held up past 95 %; with grains
+born held up the wait is met as the oxide goes in, so the tutorial passes it with the step before and the strict run
+writes no line for it (the records made again at phase 12 have 25 lines a run, not 29). A point's `lines` was its
+step's index, one past the record's lines after it, so every part after it was compared one line off. `verify.cpp`
+now counts the lines written (`lines`, from a part's first line), and the test holds `lines` to its step or under it.
+Every verify entry passes; no digest or record moves.
+
+
 ## Open
+
+- (Found at the train) What a vessel's solids are (`grain_m`, `fine_share` and the rest: a cache) is refreshed by a
+  step's settling and by a view; a pour reads it through `carried` and `zones_of` before the step's settling, so a pour
+  in a lab's first step after loading reads none where the run it was saved from had the last step's. Not met by any
+  experiment's parts; refreshing it in `zones_of` would move what a pour carries by a step's change of the solids.
 
 - **One floc size.** Real flocs span sizes, and a settling cloud has a blurred top and a range of fronts (Kynch's);
   here one share from the bed to a sharp top, and the vessel's one floc size. A population of sizes would
