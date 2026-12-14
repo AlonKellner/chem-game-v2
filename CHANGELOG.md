@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-14, Stage 469; main's sanitizers every six hours, none after each land)
+## 0.469.0 (2026-12-14, Stage 469; main's sanitizers every six hours, none after each land)
 
 - `docs/TDD_469_SANITIZERS_EVERY_SIX_HOURS.md` (T-DEV; the user's choice). The lab is as it was: every digest, record
   and session.
