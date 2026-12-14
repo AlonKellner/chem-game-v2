@@ -88,6 +88,12 @@ alum collected, is 0.3 % more.
 
 `data/times.json`: alum's screen time 1,811.0 → 1,812.2 s.
 
+**On the train, merged with Stage 316 (flocs).** The train left 463 out: on the build merged with main, alum's
+record moved beyond its resolutions of both sides' (1,594 readings against main's record; warning 1 at 16,377 →
+16,514 s, 137 resolutions; the bath's ice 39.98 → 37.35 g, the most, 263: the ice's melting over a run 137 s
+longer). Approved by the user (2026-12-14), the records made again on the merged build; copper_cycle within (the
+most 1.9e-5 of a resolution).
+
 ### Pace (100x, alum's parts, `make records`)
 
 | part | steps before | after | most in a sample, before | after |
