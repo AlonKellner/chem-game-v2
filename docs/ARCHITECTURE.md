@@ -1018,3 +1018,5 @@ paragraph: a line break inside one reads as a space.
   main's full gate where no run passed on what landed; `tools/ci.py recent_trains` (main: `RECENT_MAIN`, six).
 - (Stage 469, `docs/TDD_469_SANITIZERS_EVERY_SIX_HOURS.md`) `.github/workflows/verify-main.yml` every six hours, no
   quiet wait; `main.yml` without its sanitizers' tier; `tools/train_shape.py`'s shapes without it.
+- (Stage 472, `docs/TDD_472_LONG_ENTRIES_SIX_HOURLY.md`) `gate.yml`'s `main-only` input (leave, only); `tools/remote.py
+  share --only`; `verify-main.yml`'s `long (full)` job; `tools/ci.py`'s `LONG_VERDICT` in `main_red`.

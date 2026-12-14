@@ -1,5 +1,13 @@
 # GAME_SPEC version history
 
+## 0.472.0 (2026-12-14, Stage 472; main's long entries every six hours with the sanitizers)
+
+- `docs/TDD_472_LONG_ENTRIES_SIX_HOURLY.md` (T-DEV; the user's choice). The lab is as it was: every digest, record and
+  session.
+  - **`tools/ci/main_only.txt`'s eight long entries run in verify-main every six hours** (`long (full)`, the release
+    tree, by reach), not in main's full gate after every land (some 33 runner-minutes a land). A failure there makes
+    main red as the sanitizers' does (`tools/ci.py main_red`).
+
 ## 0.469.1 (2026-12-13, Stage 316; a precipitate's flocs: born through its liquid, settling in minutes by Kynch's zones, seen falling)
 
 - `docs/TDD_316_FLOCS.md` (GAME_SPEC §11 A precipitate's flocs, §11 A settling precipitate, seen, §20; the texture
