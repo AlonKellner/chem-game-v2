@@ -18,60 +18,60 @@
 			}
 		},
 		"alum": {
-			"all_steps": 26921,
+			"all_steps": 28284,
 			"most_steps": 2397,
-			"samples": 330,
-			"worst": 1.7,
+			"samples": 333,
+			"worst": 1.4,
 			"x100": {
-				"all_steps": 12295,
+				"all_steps": 13588,
 				"most_steps": 2397,
-				"samples": 330,
-				"worst": 1.7
+				"samples": 333,
+				"worst": 1.4
 			},
 			"parts": [
 				{
-					"all_steps": 11596,
+					"all_steps": 12122,
 					"most_steps": 2397,
-					"samples": 94,
+					"samples": 90,
 					"x100": {
-						"all_steps": 7651,
+						"all_steps": 8612,
 						"most_steps": 2397,
-						"samples": 94
+						"samples": 90
 					},
-					"points": "e6513d152b08c79fd0f293fbe15a8be6e9b5"
+					"points": "affca05203e99e2f7fdc6211699f136b4596"
 				},
 				{
-					"all_steps": 4522,
-					"most_steps": 281,
-					"samples": 71,
+					"all_steps": 5438,
+					"most_steps": 252,
+					"samples": 87,
 					"x100": {
-						"all_steps": 1428,
-						"most_steps": 278,
-						"samples": 71
+						"all_steps": 1342,
+						"most_steps": 228,
+						"samples": 87
 					},
-					"points": "e6513d152b08c79fd0f293fbe15a8be6e9b5"
+					"points": "affca05203e99e2f7fdc6211699f136b4596"
 				},
 				{
-					"all_steps": 4320,
+					"all_steps": 4020,
 					"most_steps": 60,
-					"samples": 72,
+					"samples": 67,
 					"x100": {
-						"all_steps": 1004,
+						"all_steps": 951,
 						"most_steps": 16,
-						"samples": 72
+						"samples": 67
 					},
-					"points": "e6513d152b08c79fd0f293fbe15a8be6e9b5"
+					"points": "affca05203e99e2f7fdc6211699f136b4596"
 				},
 				{
-					"all_steps": 6445,
-					"most_steps": 392,
-					"samples": 91,
+					"all_steps": 6319,
+					"most_steps": 417,
+					"samples": 87,
 					"x100": {
-						"all_steps": 2269,
-						"most_steps": 439,
-						"samples": 91
+						"all_steps": 2329,
+						"most_steps": 453,
+						"samples": 87
 					},
-					"points": "e6513d152b08c79fd0f293fbe15a8be6e9b5"
+					"points": "affca05203e99e2f7fdc6211699f136b4596"
 				}
 			]
 		},
@@ -604,15 +604,15 @@
 			}
 		},
 		"precipitate": {
-			"all_steps": 3339,
-			"most_steps": 183,
-			"samples": 53,
-			"worst": 139.6,
+			"all_steps": 2605,
+			"most_steps": 180,
+			"samples": 41,
+			"worst": 93.1,
 			"x100": {
-				"all_steps": 736,
-				"most_steps": 163,
-				"samples": 53,
-				"worst": 219.9
+				"all_steps": 548,
+				"most_steps": 147,
+				"samples": 41,
+				"worst": 137.9
 			}
 		},
 		"prepare": {
