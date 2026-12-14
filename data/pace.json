@@ -18,15 +18,15 @@
 			}
 		},
 		"alum": {
-			"all_steps": 26921,
-			"most_steps": 2397,
+			"all_steps": 21925,
+			"most_steps": 421,
 			"samples": 330,
-			"worst": 1.7,
+			"worst": 8.5,
 			"x100": {
-				"all_steps": 12295,
-				"most_steps": 2397,
+				"all_steps": 6390,
+				"most_steps": 440,
 				"samples": 330,
-				"worst": 1.7
+				"worst": 8.3
 			},
 			"parts": [
 				{
