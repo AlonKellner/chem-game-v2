@@ -18,7 +18,7 @@ band's colour as a profile by height.
 | 455.3 | The per-pixel source reads a band and the neighbour it runs on into (`band_in`, `Wet`, `band_read`); the flat view in slices | Done |
 | 455.4 | Tests: a graded column, a step, a step beside a gradient, oil over water; the tube's table | Done |
 | 455.4b | The per-pixel source held to its budget: one band read a place, one `band_in` for a split's sides (smaller than before) | Done |
-| 455.5 | The user's look | |
+| 455.5 | The user's look | Signed off 2026-12-14 |
 
 ## 1. Why not linear between middles
 
