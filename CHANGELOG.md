@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-13, Stage 316; a precipitate's flocs: born through its liquid, settling in minutes by Kynch's zones, seen falling)
+## 0.469.1 (2026-12-13, Stage 316; a precipitate's flocs: born through its liquid, settling in minutes by Kynch's zones, seen falling)
 
 - `docs/TDD_316_FLOCS.md` (GAME_SPEC §11 A precipitate's flocs, §11 A settling precipitate, seen, §20; the texture
   plan's settling grains; TDD 44's Open "a real precipitate is a cloud of flocs"). **A behaviour change**, the user's
