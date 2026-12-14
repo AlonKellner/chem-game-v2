@@ -650,6 +650,15 @@ auto Lab::Impl::item_view(const Item &item, bool shaped, bool bubbling, bool lit
 			}
 			v.contents.push_back(row);
 		}
+		if (item.kind == Kind::Vessel && v.solid_ml > 0.0) { // (Stage 485) where each of its solids rests
+			const std::vector<double> rests = m.rests_of(item);
+			for (SubstanceView &row : v.contents) {
+				const SpeciesId id = table.find(row.species);
+				if (row.phase == 's' && !row.wall && table.has(id) && static_cast<size_t>(id.index) < rests.size()) {
+					row.rests_ml = rests[static_cast<size_t>(id.index)];
+				}
+			}
+		}
 		if (v.liquid_ml > 0.0) { // (Stage 427) and its liquids' volume of mixing (ethanol in water takes less than the two apart)
 			const double liquids = chem::volume_of_mixing(table, cell, kelvin > 0.0 ? kelvin : T0, false);
 			v.liquid_ml += liquids * 1e6;

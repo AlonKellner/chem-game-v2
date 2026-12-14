@@ -1707,6 +1707,10 @@ struct Lab::Impl {
 		bool any = false;
 	};
 	Band band_of(const Item &x, const Whole &all, bool rising) const;
+	// (Stage 485) the mark each of its solids rests at, mL of its contents from its floor (each species by its index; -1
+	// none): one lighter than its layer's liquid floats at that layer's top (its surface), else it lies on that layer's
+	// foot (the floor, or the denser liquid under it); one in several layers at their mean by its amount
+	std::vector<double> rests_of(const Item &x) const;
 	Set set_of(const Item &x, bool rising) const;
 	void put_set(Item &x, const Set &s) const;
 	flocs::Suspension suspension(const Set &s, double gives_w, double cloud, const Whole &all) const;

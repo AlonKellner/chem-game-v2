@@ -336,6 +336,14 @@ std::optional<double> measure(const LabView &view, const Quantity &q) {
 		return all;
 	}
 	double g = 0.0, mol = 0.0, count = 0.0, size = 0.0, ml = 0.0;
+	if (q.measure == "rests_ml") { // (Stage 485) where a solid rests: the mark, mL from its vessel's floor
+		for (const SubstanceView &s : v->contents) {
+			if (s.species == q.what && s.phase == 's' && !s.wall && s.rests_ml >= 0.0) {
+				return s.rests_ml;
+			}
+		}
+		return std::nullopt;
+	}
 	const chem::SpeciesTable &table = table_of_item(view, *v); // (Stage 148)
 	if (unit_mol(table, v->contents, q.what, mol)) { // (Stage 63) a retired formula unit: what its ions make
 		const chem::SpeciesId id = table.find(q.what);
@@ -460,6 +468,9 @@ std::vector<std::string> measures_of(const ItemView &item, const std::string &sp
 	for (const SubstanceView &s : item.contents) {
 		if (s.species == species && s.phase == 's' && !s.wall) {
 			out.insert(out.end(), { "count", "size" });
+			if (item.kind == "vessel" && item.liquid_ml > 0.0) {
+				out.emplace_back("rests_ml"); // (Stage 485) the mark it rests at
+			}
 			break;
 		}
 	}
@@ -558,7 +569,7 @@ std::string unit(const Quantity &q) {
 	if (fixed(q.what)) {
 		return "mL";
 	}
-	return q.measure == "count" ? "" : q.measure == "size" ? "um" : q.measure == "purity" ? "%" : q.measure == "mol" ? "mol" : q.measure == "ml" ? "mL" : "g";
+	return q.measure == "count" ? "" : q.measure == "size" ? "um" : q.measure == "purity" ? "%" : q.measure == "mol" ? "mol" : q.measure == "ml" || q.measure == "rests_ml" ? "mL" : "g";
 }
 
 std::string label(const LabView &view, const Quantity &q) {
@@ -644,7 +655,7 @@ std::string label(const LabView &view, const Quantity &q) {
 	} else if (q.what == "met") {
 		what = "met";
 	} else {
-		what = species_name(table_of(view.table), q.what) + (q.measure == "count" ? " particles" : q.measure == "size" ? " particle size" : q.measure == "purity" ? " purity" : q.measure == "mol" ? " amount" : q.measure == "ml" ? " volume" : "");
+		what = species_name(table_of(view.table), q.what) + (q.measure == "count" ? " particles" : q.measure == "size" ? " particle size" : q.measure == "purity" ? " purity" : q.measure == "mol" ? " amount" : q.measure == "ml" ? " volume" : q.measure == "rests_ml" ? " rests at" : "");
 	}
 	const std::string u = unit(q);
 	return q.item + ": " + what + (u.empty() ? "" : " (" + u + ")");
@@ -727,6 +738,9 @@ std::string shown(const Quantity &q, double value) {
 	if (q.measure == "ml" && !fixed(q.what)) {
 		return fmt("%.2f mL", value);
 	}
+	if (q.measure == "rests_ml" && !fixed(q.what)) { // (Stage 485) a cylinder's graduations, read to half a millilitre
+		return fmt("%.1f mL", value);
+	}
 	if (q.measure == "mol" && !fixed(q.what)) {
 		return fmt("%.5f mol", value);
 	}
@@ -747,7 +761,7 @@ void scales(const Quantity &q, double out[3]) {
 	const double a[3] = { 0.1, 0.01, 0.001 };
 	const double *pick = q.what == "absorbance_at"            ? a // (Stage 288)
 			: q.what == "mass_g" || q.what == "ph" ? g
-			: fixed(q.what) || q.measure == "size" || q.measure == "ml" ? c
+			: fixed(q.what) || q.measure == "size" || q.measure == "ml" || q.measure == "rests_ml" ? c
 			: q.measure == "count"                ? n
 			: q.measure == "mol"                  ? m
 												  : g; // purity nudges as grams do
@@ -795,8 +809,8 @@ bool valid(const chem::SpeciesTable &table, const Quantity &q, std::string &why)
 		why = "no quantity or species \"" + q.what + "\"";
 		return false;
 	}
-	if (q.measure != "g" && q.measure != "mol" && q.measure != "ml" && q.measure != "count" && q.measure != "size" && q.measure != "purity") {
-		why = "a species is measured as \"g\", \"mol\", \"ml\", \"count\", \"size\" or \"purity\"";
+	if (q.measure != "g" && q.measure != "mol" && q.measure != "ml" && q.measure != "count" && q.measure != "size" && q.measure != "purity" && q.measure != "rests_ml") {
+		why = "a species is measured as \"g\", \"mol\", \"ml\", \"count\", \"size\", \"purity\" or \"rests_ml\"";
 		return false;
 	}
 	return true;

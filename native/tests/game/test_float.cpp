@@ -216,6 +216,21 @@ TEST_CASE("float: in water over a salt solution a powder rests at its band: poly
 	MESSAGE("polypropylene: its cream " << c.cream_ml << " mL, its top at " << c.cream_top << " of its bulk");
 	CHECK(c.cream_ml > 1.0);
 	CHECK(c.cream_top == doctest::Approx(1.0));
+	// (each one's mark, where it rests: polystyrene on the solution, some 87 mL up; PET on the floor; polypropylene at
+	// the surface)
+	const auto rests = [](const lab::ItemView &v, const std::string &id) {
+		for (const lab::SubstanceView &s : v.contents) {
+			if (s.species == id) {
+				return s.rests_ml;
+			}
+		}
+		return -2.0;
+	};
+	MESSAGE("rest at: polystyrene " << rests(a, "polystyrene") << " mL, PET " << rests(b, "pet") << " mL, polypropylene " << rests(c, "polypropylene") << " mL of " << c.condensed_ml);
+	CHECK(rests(a, "polystyrene") > 80.0);
+	CHECK(rests(a, "polystyrene") < 95.0);
+	CHECK(rests(b, "pet") == 0.0);
+	CHECK(rests(c, "polypropylene") == doctest::Approx(c.condensed_ml).epsilon(0.02));
 }
 
 TEST_CASE("float: a pipette's tip under the surface of a creamed powder draws its cream, at the foot only water (Stage 485)") {

@@ -51,6 +51,7 @@ struct SubstanceView {
 	int64_t particles = 0;
 	double size_um = 0.0;
 	double ml = 0.0; // its volume (Stage 28): a solid's or a liquid's own, a solute's apparent, a gas's share of the gas
+	double rests_ml = -1.0; // (Stage 485) a solid's: the mark it rests at, mL of its vessel's contents from its floor (-1: none)
 };
 
 // A thermal camera's settings (§13, Stage 48): where its sensor's frame is, and how it reads and shows what it sees.

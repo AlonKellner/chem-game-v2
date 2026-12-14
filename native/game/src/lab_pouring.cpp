@@ -5,6 +5,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <limits>
+#include "lab/draw.hpp"
 #include "lab/flocs.hpp"
 #include "lab/reasons.hpp"
 
@@ -529,6 +530,46 @@ auto Lab::Impl::band_of(const Item &x, const Whole &all, bool rising) const -> B
 	double region_rho = 0.0;
 	b.region.density = b.region.liquid_m3 > 0.0 && chem::liquid_density(table(), b.region.state, b.region.kelvin, region_rho) ? region_rho : 0.0;
 	return b;
+}
+
+auto Lab::Impl::rests_of(const Item &x) const -> std::vector<double> {
+	// (Stage 485, GAME_SPEC §6 Floating and banding) its column's cells from its floor up: each one's span of its contents
+	// (its solution's volume as a draw reads it, Stage 474, and its solids'), its liquid's density
+	std::vector<CellId> cells;
+	const std::vector<std::vector<CellId>> chains = layered(x) ? chains_of(x) : std::vector<std::vector<CellId>>{};
+	if (chains.size() == 1) {
+		cells.assign(chains[0].rbegin(), chains[0].rend());
+	}
+	cells.push_back(x.cell);
+	const size_t n = cells.size();
+	std::vector<double> foot(n + 1, 0.0), rho(n, 0.0);
+	for (size_t k = 0; k < n; ++k) {
+		const CellState &state = world().snapshot_cell(cells[k]);
+		const double kel = kelvin(cells[k]);
+		foot[k + 1] = foot[k] + draw::solution_m3(table(), state, kel) + solid_m3(state);
+		double d = 0.0;
+		rho[k] = liquid_m3(state, kel) > 0.0 && chem::liquid_density(table(), state, kel, d) ? d : 0.0;
+	}
+	const size_t species = world().snapshot_cell(x.cell).amount.size();
+	std::vector<double> at(species, 0.0), of(species, 0.0);
+	for (size_t k = 0; k < n; ++k) {
+		const CellState &state = world().snapshot_cell(cells[k]);
+		for (size_t s = 0; s < species && s < state.amount.size(); ++s) {
+			const SpeciesDef &def = table().species(SpeciesId{ static_cast<int32_t>(s) });
+			if (state.amount[s] <= 0 || def.wall || def.phase != Phase::Solid || !(def.molar_volume > 0.0)) {
+				continue;
+			}
+			const double own = static_cast<double>(table().molar_mass_ug(SpeciesId{ static_cast<int32_t>(s) })) * 1e-9 / def.molar_volume;
+			const double q = static_cast<double>(state.amount[s]);
+			at[s] += q * (rho[k] > own ? foot[k + 1] : foot[k]);
+			of[s] += q;
+		}
+	}
+	std::vector<double> out(species, -1.0);
+	for (size_t s = 0; s < species; ++s) {
+		out[s] = of[s] > 0.0 ? at[s] / of[s] * 1e6 : -1.0;
+	}
+	return out;
 }
 
 auto Lab::Impl::zoned(const Item &x, const Whole &all, bool rising, Set &s, Whole &region) const -> Zones {
