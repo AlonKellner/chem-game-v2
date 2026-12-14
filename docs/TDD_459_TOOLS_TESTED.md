@@ -58,4 +58,4 @@ T-DEV. **In short:** no behaviour of the lab changes.
 | Phase | What | State |
 |---|---|---|
 | 459.1 | `tooling_changed`, `tools_first` in the budget's selection; peers' landed number first | built |
-| 459.2 | The user's look | |
+| 459.2 | The user's look | signed off (2026-12-14) |
