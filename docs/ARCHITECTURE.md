@@ -997,3 +997,7 @@ paragraph: a line break inside one reads as a space.
 - (Stage 462, `docs/TDD_462_POINTS_IN_ONE_RUN.md`) `lab::VerifyOptions::take_at_of` (an experiment's own places to
   take points at); `chem_tool verify --record` takes a parted experiment's kept points in the record's run
   (`POINTS_SHARE_HELD`), a second run only where they do not hold.
+- (Stage 461, `docs/TDD_461_TRAIN_RECORDS_KEPT.md`) `tools/train.py`'s `records_key`, `records_kept` and
+  `records_reused` (`land/train.records.json`): `points_once`'s result kept by what the records are made from and taken
+  again on a train with the same; `tools/land.py`'s `records_remade` runs the record (`recorded_held`), the person run
+  and the pace survey side by side.
