@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-14, Stage 458; the Mac's records made with the experiments side by side)
+## 0.458.0 (2026-12-14, Stage 458; the Mac's records made with the experiments side by side)
 
 - `docs/TDD_458_RECORDS_SIDE_BY_SIDE.md` (T-DEV). The lab is as it was: every digest, record and session.
   - **`make verify-record` and `make times-record` run the experiments side by side** (`tools/records_fan.py`,
