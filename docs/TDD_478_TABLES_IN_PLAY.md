@@ -95,14 +95,14 @@ Its numbers are a test's, not the game's: they enter no file of `data/`.
 
 | What | How | Result |
 |---|---|---|
-| The generated tables | `chem_datagen` of the stage's base and of the stage, built with the build's flags, each run on `data/` | `builtin_ids.hpp` and `builtin_flow.cpp` the same bytes. `builtin_tables.cpp` the same bytes from its first species to the end of its reactions (species, ions, the solution model, the liquids, the reactions); after them its electrodes are in a new form (§2). `builtin_optics.cpp` in a new form: compared value by value below |
+| The generated tables | `chem_datagen` of the stage's base and of the stage, built with the build's flags, each run on `data/` | `builtin_ids.hpp` and `builtin_flow.cpp` the same bytes. `builtin_tables.cpp` the same bytes from its first species to the end of its reactions (species, ions, the solution model, the liquids, the reactions) but in two lines, where a heat capacity written `-0.0` is printed `0` for `-0` (the same number once compiled: §3); after them its electrodes are in a new form (§2). `builtin_optics.cpp` in a new form: compared value by value below |
 | Every optical value | a dump of each species' kind, spectrum, lines, fine rule, index, density, extinction, refraction and long-wave rows, every named entry and the observer (287,855 numbers), from the base's functions with the portable math and from the stage's `Media` | the same bits |
 | A set read in play against the build's | `test_table_set.cpp`: every field of every species, the solution model, every reaction and its rate law, the texts, the electrodes, the media, each number by its bits | the same (after §3's zero) |
 | The sessions | `make sessions-check`; `test_table_set.cpp` plays both on a set read in play against their records | both reproduce their record, digest for digest, either way |
 | Benches with electrodes and a spectrophotometer | `test_table_set.cpp`: galvanic cell, electroplating, Beer's law, Kc, stepped side by side on a set and on the build's tables | digest, report and save the same |
-| The golden records | `make verify-check` on the runners | VERIFY |
+| The golden records | every experiment's strict run against its golden record, on the runners (`make remote-check RE=verify_golden`: Linux against the Mac's records) | all 82 entries passed |
 | The commit gate | `make gate` | passed: the core, ctest's fast tier, the Godot suite, the goldens |
-| The sanitizers | the kernel's tests and the new files under ASan and UBSan on the runners | ASAN |
+| The sanitizers | on the runners, under ASan and UBSan: the kernel's tests (`make remote-check AREA=core ASAN=1`) and the tables' lab cases (`LTC="table set*,tables*" ASAN=1`) | passed: 688 entries, and the lab cases |
 
 ## 6. What did move
 
@@ -122,7 +122,7 @@ them before anything else of the stage was written.
 | 478.4 | The lab by its table: the scene, clouds, the spectrophotometer, the kinds, the circuit, the save, the texts; `tools/check_game_tables.py` extended | Done |
 | 478.5 | The C API (`cg_tables_*`, `cg_lab_open_on`) and `chem_tool --tables` | Done |
 | 478.6 | Tests: `test_table_set.cpp` (six cases), `test_species.cpp` (three), `capi_c_smoke`, ctests `chem_tool_tables_in_play`, `tables_no_libm` | Done |
-| 478.7 | The proofs of §5; the commit gate; the runners' full gate and the sanitizers | PHASE7 |
+| 478.7 | The proofs of §5; the commit gate here and CI's on the first commit; every golden record and the sanitizers on the runners | Done |
 | 478.8 | The user's sign-off | — |
 
 ## Open
