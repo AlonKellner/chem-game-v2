@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-13, Stage 449; the waiting marks' frames, read by their rate)
+## 0.451.3 (2026-12-13, Stage 449; the waiting marks' frames, read by their rate)
 
 - `docs/TDD_449_WAITING_FRAMES.md` (the 8 ms frame). Findings only: the game is as it was.
   - **A frame's median misreads a heavy mark on this Mac.** Its frames alternate long and short, two in 16.7 to 17 ms,
