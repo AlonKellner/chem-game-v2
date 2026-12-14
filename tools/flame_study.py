@@ -34,10 +34,17 @@ def parse_variant(text):
 
 
 def variant_data(data, variant):
-    """data/flame.json with the variant's field keys set and no floors (the study's rungs are free)."""
+    """data/flame.json with the variant's field keys set (a dotted key a nested one: fuels.methane.adiabatic_k) and no
+    floors (the study's rungs are free)."""
     d = json.loads(json.dumps(data))
     for k, v in variant.items():
-        d["field"][k] = v
+        *path, last = k.split(".")
+        at = d["field"]
+        for part in path:
+            at = at[part]
+        if last not in at:
+            raise SystemExit(f"flame_study: no field key {k}")
+        at[last] = v
     for kind in ("bunsen", "spirit"):
         d["field"][kind].pop("floors", None)
     return d
@@ -152,6 +159,7 @@ def self_test():
     assert parse_variant("cells=8+settle_s=0.8") == {"cells": 8, "settle_s": 0.8}
     d = {"field": {"cells": 6, "bunsen": {"ladder": [0.05, 1.0], "floors": [0.5]}, "spirit": {"ladder": [1.35]}}}
     v = variant_data(d, {"cells": 8})
+    assert variant_data({"field": {"fuels": {"m": {"k": 1}}, "bunsen": {}, "spirit": {}}}, {"fuels.m.k": 2})["field"]["fuels"]["m"]["k"] == 2
     assert v["field"]["cells"] == 8 and "floors" not in v["field"]["bunsen"] and d["field"]["cells"] == 6
     assert columns(d, ["bunsen", "spirit"]) == ["bunsen:0x1.999999999999ap-5", "bunsen:0x1p+0", "spirit:0x1.599999999999ap+0"]
     line = ("chem_flamegen: bunsen 0.30: 41.0 x 154.9 mm, 11.8 Hz, stoichiometric 100.2 mm (Roper's 146.0), "
