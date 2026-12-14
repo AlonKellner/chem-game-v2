@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-14, Stage 486; CI's cost counts only the jobs a runner ran)
+## 0.486.0 (2026-12-14, Stage 486; CI's cost counts only the jobs a runner ran)
 
 - `docs/TDD_486_JOBS_A_RUNNER_RAN.md` (T-DEV). No behaviour of the lab changes, and no record does.
   - **`tools/ci.py usage` and the KPI** count a job's minutes only where a runner ran it. A job that waited in a
