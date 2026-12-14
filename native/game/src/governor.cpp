@@ -356,7 +356,7 @@ int Detail::frame(double frame_ms, double cpu_ms, bool whole, double load) {
 		--skip_;
 		return level_;
 	}
-	// a load fallen by a quarter since a lift failed under it is another: that lift is tried as a first
+	// a load fallen by a quarter since a step failed under it is another: that step is tried as a first
 	for (int k = 0; k < LEVELS - 1; ++k) {
 		if (fail_load_[k] > 0.0 && load < fail_load_[k] * (1.0 - MOVED)) {
 			fail_load_[k] = 0.0;
@@ -370,8 +370,8 @@ int Detail::frame(double frame_ms, double cpu_ms, bool whole, double load) {
 	recent_missed_[recent_at_] = missed;
 	recent_over_[recent_at_] = frame_ms / reach;
 	recent_at_ = (recent_at_ + 1) % Governor::WINDOW;
+	const int was = level_;
 	if (missed) {
-		kept_ms_ = 0.0;
 		int counted = 0;
 		double over = 0.0;
 		for (int k = 0; k < Governor::WINDOW; ++k) {
@@ -380,39 +380,56 @@ int Detail::frame(double frame_ms, double cpu_ms, bool whole, double load) {
 				over += recent_over_[k];
 			}
 		}
-		if (counted < Governor::MISSES || level_ == 0 || !rules_.lowers) {
-			return level_; // (one slow frame is not a trend; at level 0 the rays' governor answers)
+		if (counted < Governor::MISSES) {
+			return level_; // (one slow frame is not a trend, and not a frame kept: the wait neither grows nor starts again)
 		}
-		const int was = level_;
-		const bool same_load = std::abs(load - lift_load_) <= MOVED * lift_load_;
-		if (lifted_to_ == level_ && same_load && since_lift_ms_ <= std::max(BLAME_MS, 2.0 * wait_ms_[level_ - 1])) {
-			// the lift's frames: taken back, and not tried again soon under this load
-			if (rules_.backs_off) {
-				wait_ms_[level_ - 1] = std::min(wait_ms_[level_ - 1] * WAIT_GROWS, WAIT_MOST_MS);
-			}
-			fail_load_[level_ - 1] = load;
+		kept_ms_ = 0.0;
+		if (level_ == 0 || !rules_.lowers) {
+			return level_; // (at level 0 the rays' governor answers)
+		}
+		// the lift's own frames (under the load it was made under, soon after it): down to where it was made from at the
+		// lowest, and that step not tried again soon. Else a load come by itself (a closer view, a pour): down as far as
+		// the frames ask
+		const bool lifts_own = lifted_to_ == level_ && std::abs(load - lift_load_) <= MOVED * lift_load_ && since_lift_ms_ <= std::max(BLAME_MS, 2.0 * wait_ms_[lifted_from_]);
+		const int least = lifts_own ? lifted_from_ : 0;
+		// down by what the frames missed by, each step counted at its usual cost: one level at least
+		double left = over / counted;
+		do {
+			left /= STEP[level_ - 1];
 			--level_;
-		} else {
-			// a load come by itself (a closer view, a pour): down by what the frames missed by, each step its usual cost
-			double left = over / counted;
-			while (level_ > 0 && left > 1.0) {
-				left /= STEP[level_ - 1];
-				--level_;
-			}
-			wait_ms_[was - 1] = LIFT_AFTER_MS; // (the lift that brought it here had held)
+		} while (level_ > least && left > 1.0);
+		// every step passed on the way down failed under this load: none is tried in a lift over several
+		for (int k = level_; k < was; ++k) {
+			fail_load_[k] = load;
+		}
+		if (lifts_own && rules_.backs_off) {
+			wait_ms_[level_] = std::min(wait_ms_[level_] * WAIT_GROWS, WAIT_MOST_MS);
+		} else if (!lifts_own) {
+			wait_ms_[level_] = LIFT_AFTER_MS; // (a new load: its first trial is a first)
 		}
 		lifted_to_ = -1;
-		forget();
-		skip_ = SKIP;
-		return level_;
+	} else {
+		kept_ms_ += frame_ms;
+		if (rules_.lifts && whole && level_ < LEVELS - 1 && kept_ms_ >= wait_ms_[level_]) {
+			// the next step, and every one after it not known to fail under this load: a light bench is at the picture
+			// with none in one lift, its pixels traced again once
+			lifted_from_ = level_;
+			++level_;
+			while (level_ < LEVELS - 1 && fail_load_[level_] <= 0.0) {
+				++level_;
+			}
+			++lifts_;
+			lifted_to_ = level_;
+			lift_load_ = load;
+			since_lift_ms_ = 0.0;
+		}
 	}
-	kept_ms_ += frame_ms;
-	if (rules_.lifts && whole && level_ < LEVELS - 1 && kept_ms_ >= wait_ms_[level_]) {
-		++level_;
-		++lifts_;
-		lifted_to_ = level_;
-		lift_load_ = load;
-		since_lift_ms_ = 0.0;
+	if (level_ != was) {
+		// a lift's pixels are traced again (and a settled one asks again); a lowering's stay as they were kept: traced
+		// with fewer limits they are the better picture, and cost no more (TDD 484 §3: the bottle lowered at 6x)
+		if (level_ > was) {
+			++tag_;
+		}
 		kept_ms_ = 0.0;
 		forget();
 		skip_ = SKIP;
@@ -420,7 +437,7 @@ int Detail::frame(double frame_ms, double cpu_ms, bool whole, double load) {
 	return level_;
 }
 
-std::string check_detail(Detail detail, double base_ms, double rays_ms, const double mult[Detail::LEVELS], double cpu_ms, bool vsync, int frames, int settle, int change, double rays2_ms) {
+std::string check_detail(Detail detail, double base_ms, double rays_ms, const double mult[Detail::LEVELS], double cpu_ms, bool vsync, int frames, int settle, int change, double rays2_ms, int hitch) {
 	const double refresh = detail.target_ms();
 	const double target = std::max(refresh, cpu_ms);
 	const auto cost = [&](int level, double rays) {
@@ -439,7 +456,7 @@ std::string check_detail(Detail detail, double base_ms, double rays_ms, const do
 	char why[256];
 	for (int i = 0; i < frames; ++i) {
 		const double rays = change > 0 && i >= change ? rays2_ms : rays_ms;
-		const double ms = cost(level, rays);
+		const double ms = cost(level, rays) + (hitch > 0 && i % hitch == hitch - 1 ? (refresh > 0.0 ? refresh : target) : 0.0);
 		if (i == change + settle) {
 			lifts_before = detail.lifts();
 		}

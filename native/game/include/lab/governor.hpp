@@ -129,10 +129,12 @@ struct RayLimits {
 // whether that governor's budget is whole (a lift is tried only then: a frame that cannot afford its rays affords no
 // detail), and the frame's load (the pixels read by rays: what a view's cost follows, TDD 465 §2).
 // A frame's time tells no room under the target (a display hands out whole refreshes), so a lift is a trial: after
-// frames kept for a wait the next level is tried, and taken back where its frames miss; a lift taken back makes its
-// wait four times as long (to two minutes), so a steady load tries a level it cannot afford ever more rarely, and a
-// load that falls by a quarter is a new one, tried at once. Frames missed with no lift to blame lower the level by
-// what they missed by (each step's usual cost, STEP), to level 0, where the rays' governor takes over.
+// frames kept for a wait the level goes up, through every step not known to fail under this load (a light bench is at
+// the picture with none in one lift), and comes back where its frames miss, by what they missed by; each step passed
+// on the way down is known to fail under that load and is tried alone after, and a lift taken back makes its wait
+// four times as long (to a minute), so a steady load tries a level it cannot afford ever more rarely. A load fallen
+// by a quarter is a new one: what failed under the old is forgotten. Frames missed under a load come by itself (a
+// closer view, a pour) lower the level the same way, to level 0 at the lowest, where the rays' governor takes over.
 class Detail {
 public:
 	static constexpr int LEVELS = 5;
@@ -140,9 +142,9 @@ public:
 	// pixel a lift changed is traced again
 	static constexpr int SKIP = 3;
 	static constexpr double LIFT_AFTER_MS = 500.0; // frames kept for this long before a lift is tried
-	static constexpr double WAIT_GROWS = 4.0, WAIT_MOST_MS = 120000.0; // a lift taken back: its wait, the longest
-	// a lowering within this of a lift (or twice its wait), under the load the lift was made under (within MOVED of
-	// it), is that lift's; under another (a view come closer) it is the load's
+	static constexpr double WAIT_GROWS = 4.0, WAIT_MOST_MS = 60000.0; // a lift taken back: its wait, the longest
+	// frames missed within this of a lift (or twice its wait), under the load the lift was made under (within MOVED of
+	// it), are that lift's; under another (a view come closer) they are the load's
 	static constexpr double BLAME_MS = 5000.0;
 	static constexpr double MOVED = 0.25; // a load moved by this share is another load
 	// what each lift multiplies a frame's rays by, about (TDD 465 §3, the tubes seen close): a lowering's aim alone
@@ -166,16 +168,17 @@ public:
 	// One frame's measure. Returns the level the next frame's rays are traced at.
 	int frame(double frame_ms, double cpu_ms, bool whole, double load);
 	int level() const { return level_; }
-	// how many lifts were made: a pixel's kept rays are another lift's where this moved (they are traced again; a
-	// lowering traces nothing again: what was traced with fewer limits holds)
-	int lifts() const { return lifts_; }
+	int lifts() const { return lifts_; } // how many lifts were made
+	// what a pixel keeps of its rays is a lower level's where this moved: they are traced again (and a pixel at rest
+	// asks again). It moves with a lift; a lowering traces nothing again: what was traced with fewer limits holds
+	int tag() const { return tag_; }
 	double target_ms() const { return target_ms_; }
 
 private:
 	double target_ms_;
 	Rules rules_;
-	int level_ = 0, lifts_ = 0, skip_ = 0;
-	int lifted_to_ = -1; // the level the last lift made, while no lowering has answered it
+	int level_ = 0, lifts_ = 0, tag_ = 0, skip_ = 0;
+	int lifted_to_ = -1, lifted_from_ = 0; // the level the last lift made (and from), while no lowering has answered it
 	double since_lift_ms_ = 0.0, kept_ms_ = 0.0, lift_load_ = 0.0;
 	double wait_ms_[LEVELS - 1], fail_load_[LEVELS - 1] = {};
 	bool recent_missed_[Governor::WINDOW] = {};
@@ -190,8 +193,10 @@ private:
 // load), judged on the frames after the first `settle` of the last load: (a) where level 0 keeps the target, at least
 // nine frames in ten keep it; (b) the mean level is within half a level of the highest that keeps the target; (c) no
 // more than LIFTS_MOST lifts are made there (a steady load is not tried again and again); (d) the level never leaves
-// [0, LEVELS). "" when it holds, else what failed, starting "O40".
+// [0, LEVELS). Where `hitch` is over 0, one frame in `hitch` takes a refresh more whatever the level (a host's own
+// slow frame, measured on the M3 Pro one in some 36: TDD 484 §4), and the same holds. "" when it holds, else what
+// failed, starting "O40".
 constexpr int DETAIL_LIFTS_MOST = 2;
-std::string check_detail(Detail detail, double base_ms, double rays_ms, const double mult[Detail::LEVELS], double cpu_ms, bool vsync = true, int frames = 14400, int settle = 3600, int change = 0, double rays2_ms = 0.0);
+std::string check_detail(Detail detail, double base_ms, double rays_ms, const double mult[Detail::LEVELS], double cpu_ms, bool vsync = true, int frames = 14400, int settle = 3600, int change = 0, double rays2_ms = 0.0, int hitch = 0);
 
 } // namespace lab

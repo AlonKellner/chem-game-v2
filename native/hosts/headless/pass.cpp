@@ -112,6 +112,10 @@ struct Asked {
 	// tag moved (`tagged`; --lift-untagged: not, the test's own: what was kept of the rays then holds)
 	std::string lift;
 	bool tagged = true;
+	// and as this mark begins they are lowered to the level's again, the tag as it is (a lowering moves none: what was
+	// kept at the higher level stays; --lower-tagged: moved, a study's, every pixel traced again at the level)
+	std::string lower;
+	bool retagged = false;
 	int level = -1; // (Stage 484) with --limits: the limits of this level of lab::Detail from the start (none: as the environment asks)
 };
 
@@ -196,6 +200,10 @@ bool played(const Sample &sample, const Asked &asked) {
 			if (asked.limits && !asked.lift.empty() && mark == asked.lift) {
 				const lab::RayLimits none = lab::Detail::limits(lab::Detail::LEVELS - 1);
 				lab::optics_limits_set(none.legs, none.wavelengths, none.turns, none.meetings, none.one_way, asked.tagged ? 1 : 0);
+			}
+			if (asked.limits && !asked.lower.empty() && mark == asked.lower) {
+				const lab::RayLimits l = lab::Detail::limits(std::max(0, std::min(asked.level, lab::Detail::LEVELS - 1)));
+				lab::optics_limits_set(l.legs, l.wavelengths, l.turns, l.meetings, l.one_way, (asked.tagged && !asked.lift.empty() ? 1 : 0) + (asked.retagged ? 1 : 0));
 			}
 		}
 		if (i % asked.every != 0) {
@@ -327,10 +335,13 @@ int pass_study(int argc, char **argv) {
 		} else if (a == "--lift" || a == "--lift-untagged") {
 			asked.tagged = a == "--lift";
 			asked.lift = value();
+		} else if (a == "--lower" || a == "--lower-tagged") {
+			asked.retagged = a == "--lower-tagged";
+			asked.lower = value();
 		} else if (a == "--build" && i + 1 < argc && (std::string(argv[i + 1]) == "double" || std::string(argv[i + 1]) == "single")) {
 			asked.build = value();
 		} else {
-			std::fprintf(stderr, "chem_tool study pass [--only NAME] [--step N] [--every N] [--dump DIR] [--against DIR] [--within X] [--truth] [--fresh] [--unkept] [--build double|single] [--limits [--level N] [--lift MARK]] [--play data/plays/FILE.json]\n  the plays:");
+			std::fprintf(stderr, "chem_tool study pass [--only NAME] [--step N] [--every N] [--dump DIR] [--against DIR] [--within X] [--truth] [--fresh] [--unkept] [--build double|single] [--limits [--level N] [--lift MARK] [--lower MARK]] [--play data/plays/FILE.json]\n  the plays:");
 			for (const Sample &s : SAMPLES) {
 				std::fprintf(stderr, " %s", s.name);
 			}

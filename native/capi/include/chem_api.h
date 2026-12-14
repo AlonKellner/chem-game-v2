@@ -201,16 +201,19 @@ CG_API int32_t cg_ui_governor_lowered(cg_ui *ui);
  * level lifts some, the last (CG_RAY_LEVELS - 1) is the picture with none. cg_ui_frame_detail: a host gives each
  * frame's time and its CPU's part, as to cg_ui_frame_cost and before it, with the frame's load (the pixels read by
  * their own rays); the level returned is the next frame's: lifted after frames kept for a wait while the rays'
- * budget is whole, taken back where its frames miss (and tried ever more rarely under that load), lowered at once
- * under a load come by itself. While the level is over 0, cg_ui_frame_cost leaves the rays' budget as it is: a
- * missed frame lowers the level first. Off while the governor is off (cg_ui_set_governor): level 0.
- * cg_ui_ray_limits: the limits now, for the passes' parameters. `lifts` counts the lifts made: what a pixel keeps of
- * its rays is another lift's where it moved, and is traced again (a lowering traces nothing again). */
+ * budget is whole (through every level not known to fail under this load), taken back where its frames miss (and
+ * tried ever more rarely under that load), lowered at once under a load come by itself. While the level is over 0,
+ * cg_ui_frame_cost leaves the rays' budget as it is: a missed frame lowers the level first. Off while the governor
+ * is off (cg_ui_set_governor): level 0.
+ * cg_ui_ray_limits: the limits now, for the passes' parameters. `tag` moves with a lift: a host gives it to the
+ * passes, and what a pixel keeps of its rays from before is traced again (a lowering traces nothing again: what was
+ * traced with fewer limits holds). `lifts` counts the lifts made. */
 #define CG_RAY_LEVELS 5
 typedef struct cg_ray_limits {
 	uint32_t size; /* sizeof(cg_ray_limits), set by the caller */
 	int32_t level; /* 0 to CG_RAY_LEVELS - 1 */
 	int32_t lifts;
+	int32_t tag;
 	int32_t legs; /* the legs of a ray walked: 2 (no branch inside a vessel), 3 */
 	int32_t wavelengths; /* a ray traced at: 1, 4 */
 	int32_t turns; /* turnings back inside a body: 0, 4 */

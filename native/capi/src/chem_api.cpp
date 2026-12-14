@@ -465,6 +465,7 @@ cg_status cg_ui_ray_limits(cg_ui *ui, cg_ray_limits *out) {
 	const lab::RayLimits l = lab::Detail::limits(ui->detail.level());
 	out->level = ui->detail.level();
 	out->lifts = ui->detail.lifts();
+	out->tag = ui->detail.tag();
 	out->legs = l.legs;
 	out->wavelengths = l.wavelengths;
 	out->turns = l.turns;

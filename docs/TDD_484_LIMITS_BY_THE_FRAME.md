@@ -32,27 +32,34 @@ picture the most.)
 per-pixel source reads each where it read a define. One compiled pass serves every level: a change of level costs no
 compile. §2 measures what that costs against the constants folded by the device.
 
-**A change of level is a change of what a pixel's rays are**, so what was kept of them no longer holds: the level's
-tag (the four that change a ray's way: not the corrections' asking) is in a refracting pixel's shape key. A lattice
-corner, a kept beam and a pixel's history keyed by another level are traced again, in turns under the frame's budget
-as any pixel whose kept record no longer holds (Stage 464): never the whole screen in one frame. While they do, the
-picture is of two levels, pixel by pixel, as it is of two passes while one compiles.
+**A lift is a change of what a pixel's rays are**, so what was kept of them is of the lower level: the count of
+lifts (its low six bits, the frame's tag) is added into a refracting pixel's shape key, and a lattice corner, a kept
+beam and a pixel's history keyed before the lift are traced again as any whose key moved. A pixel with a record in
+the pool traces again in the lift's frame (one longer frame, as a vessel set down is); one without takes its turn
+(Stage 464). A lowering changes no tag: what was kept at the higher level is the better picture and stays until
+something else moves its key, so a lowering costs no frame and shows nothing at once. The corrections' asking (level
+4) is no part of a ray's way: its limit is read where a pixel asks, and no tag is needed for it, but the lift's tag
+moves all the same (one rule).
 
 **Who sets the level**: `lab::Detail` (`lab/governor.hpp`), engine-free, beside the rays' governor and fed the same
-two numbers a frame (the frame's time, its CPU's part).
+two numbers a frame (the frame's time, its CPU's part), whether the rays' budget is whole, and the frame's load (the
+pixels read by their own rays: the vessels' rectangles on the screen).
 
-- It measures the frame at its level over a window, after the frames a change of level takes to be seen.
-- It keeps, for each step between two levels, what the step multiplied the frame's part past the CPU by when it was
-  last taken (a prior from §2's table before any). A level is lifted when the frame predicted at the next one keeps
-  the target with a margin, and only while the rays' budget is at its ceiling; it is lowered when the frame is missed,
-  to the highest level predicted to keep the target (level 0 where none: then the rays' governor cuts its budget, as
-  it did).
-- A lift that misses is taken back and its step's factor is what was measured: the same load does not try it again.
-  A factor is forgotten when the frame at the lower level has moved by a quarter since it was learned (another view,
-  another bench): then the prior stands again. So a steady load makes at most one failed lift, and no level
-  flickers.
-- The governor off (a setting, `LAB_GOVERNOR=0`, a timing's `PLAIN=1`): level 0, or the limits the environment asks
-  (`FULL=1`: the picture with none), fixed.
+- **By trial, not by prediction.** A frame that keeps the target says nothing of how much room it has: a window
+  with vsync shows every kept frame as one refresh. So a lift is a probe, as the rays' governor's raise is (Stage
+  293): after frames kept for a wait (half a second at first), while the rays' budget is whole, the level goes up by
+  one.
+- **A lift that misses is taken back**, and the load it missed under is kept: that step waits four times as long
+  before it is tried again (two minutes at the most). The wait is the first again once the load has fallen by a
+  quarter (a view drawn back, a vessel taken away). So a steady load makes a failed lift ever more rarely, and no
+  level flickers.
+- **A lift is blamed only for its own load.** Frames missed after a lift under another load (the view drawn nearer,
+  a pour begun: the load moved by a quarter) are not the lift's: the level comes down by what the frames missed by,
+  each step counted at its usual cost, and no wait grows.
+- **Level 0 is the rays' governor's.** While the level is above 0 the rays' budget is left whole; at level 0 a missed
+  frame is answered by the budget, as before this stage.
+- The governor off (a setting, `LAB_GOVERNOR=0`, a timing's `PLAIN=1`): level 0. A limit the environment asks is
+  that at every level (`make run FULL=1`: the picture with none, fixed; a study's version).
 
 ## 2. Measured first: a limit as a frame's value against a constant
 

@@ -445,8 +445,9 @@ int main(void) {
 		return 1;
 	}
 	/* Stage 484: the level of the rays' limits. Off with the governor: level 0, Stage 465's five, whatever the frames.
-	 * On: kept frames lift it to the picture with none while the rays' budget is whole, each lift counted; a level's
-	 * missed frames lower the level and leave the rays' budget; a size not its own is refused */
+	 * On: kept frames lift it to the picture with none while the rays' budget is whole, in one lift on a light bench;
+	 * a level's missed frames lower the level and leave the rays' budget and the tag; a size not its own is
+	 * refused */
 	{
 		cg_ray_limits limits;
 		int i, level = 0;
@@ -455,7 +456,7 @@ int main(void) {
 		for (i = 0; i < 200; ++i) {
 			level = cg_ui_frame_detail(ui, 1000.0 / 120.0, 2.0, 50000.0);
 		}
-		if (level != 0 || cg_ui_ray_limits(ui, &limits) != CG_OK || limits.level != 0 || limits.lifts != 0 || limits.legs != 2 || limits.wavelengths != 1 || limits.turns != 0 || limits.meetings != 4 || limits.one_way != 0) {
+		if (level != 0 || cg_ui_ray_limits(ui, &limits) != CG_OK || limits.level != 0 || limits.lifts != 0 || limits.tag != 0 || limits.legs != 2 || limits.wavelengths != 1 || limits.turns != 0 || limits.meetings != 4 || limits.one_way != 0) {
 			fprintf(stderr, "the rays' limits are not level 0's with the governor off\n");
 			return 1;
 		}
@@ -464,7 +465,7 @@ int main(void) {
 			level = cg_ui_frame_detail(ui, 1000.0 / 120.0, 2.0, 50000.0);
 			(void)cg_ui_frame_cost(ui, 1000.0 / 120.0, 2.0);
 		}
-		if (level != CG_RAY_LEVELS - 1 || cg_ui_ray_limits(ui, &limits) != CG_OK || limits.level != level || limits.lifts != CG_RAY_LEVELS - 1 || limits.legs != 3 || limits.wavelengths != 4 || limits.turns != 4 || limits.meetings != 16 || limits.one_way != 1) {
+		if (level != CG_RAY_LEVELS - 1 || cg_ui_ray_limits(ui, &limits) != CG_OK || limits.level != level || limits.lifts != 1 || limits.tag != 1 || limits.legs != 3 || limits.wavelengths != 4 || limits.turns != 4 || limits.meetings != 16 || limits.one_way != 1) {
 			fprintf(stderr, "ten seconds of kept frames did not lift the rays' limits to none (level %d)\n", level);
 			return 1;
 		}
@@ -475,7 +476,7 @@ int main(void) {
 				return 1;
 			}
 		}
-		if (level != 0 || cg_ui_ray_limits(ui, &limits) != CG_OK || limits.lifts != CG_RAY_LEVELS - 1) {
+		if (level != 0 || cg_ui_ray_limits(ui, &limits) != CG_OK || limits.lifts != 1 || limits.tag != 1) {
 			fprintf(stderr, "frames of three refreshes did not lower the rays' limits to level 0 (level %d), or the lowering was counted a lift\n", level);
 			return 1;
 		}

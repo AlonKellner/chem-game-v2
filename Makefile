@@ -495,9 +495,10 @@ run:
 ifeq ($(FLAT),1)
 RUN_ARGS += --rendering-method gl_compatibility
 endif
-# (Stage 465) FULL=1: the picture with no limit on a ray, the one the truth is (the host's passes compiled with the
-# game's limits lifted: docs/TDD_465_ZOOM_MEASURED.md §10), for a look or a timing beside the game's: make run FULL=1,
-# make pass-times FULL=1. The screenshots' O4 holds the GPU to the truth, so it is always taken so
+# (Stage 465) FULL=1: the picture with no limit on a ray, the one the truth is (docs/TDD_465_ZOOM_MEASURED.md §10;
+# Stage 484: the host's frames given none at every level, docs/TDD_484_LIMITS_BY_THE_FRAME.md), for a look or a timing
+# beside the game's: make run FULL=1, make pass-times FULL=1. The screenshots' O4 holds the GPU to the truth, so it is
+# always taken so
 FULL_LIMITS := LAB_LEGS=3 LAB_NODES=4 LAB_TRACE_TURNS=4 LAB_TRACE_MOST=16 LAB_ONE_WAY=1
 ifeq ($(FULL),1)
 export LAB_LEGS := 3

@@ -122,10 +122,10 @@ TEST_CASE("detail: a lift taken back waits four times as long before the next, a
 	}
 	CHECK(level == 1);
 	REQUIRE(lifts_to_two >= 3);
-	CHECK(lifts_to_two <= 5); // (0.5 s, then 2, 8 and 32 s after each failure: four in two minutes, a fifth at the edge)
+	CHECK(lifts_to_two <= 5); // (2, 8, 32 and 60 s after each failure: five in two minutes)
 	CHECK(at[2] - at[1] > 3 * (at[1] - at[0]));
-	// the same Detail, the load fallen to where every level keeps: lifted to the picture with none within three seconds
-	for (int i = 0; i < 360; ++i) {
+	// the same Detail, the load fallen to where every level keeps: lifted to the picture with none within a second
+	for (int i = 0; i < 120; ++i) {
 		const double ms = std::ceil((2.0 + 1.0 * MULT[level]) / TARGET - 1.0e-9) * TARGET;
 		level = d.frame(ms, 3.0, true, 1.0);
 	}
@@ -138,8 +138,10 @@ TEST_CASE("detail: no lift while the rays' budget is lowered; off, the level sta
 	// off (a setting, a timing): level 0, whatever the frames
 	CHECK(walk(lab::Detail(0.0), 2.0, 1.0, 1200).highest == 0);
 	CHECK(walk(lab::Detail(), 2.0, 1.0, 1200).highest == 0);
-	// on: the picture with none within two seconds on a light bench
-	CHECK(walk(lab::Detail(TARGET), 2.0, 1.0, 360).last == lab::Detail::LEVELS - 1);
+	// on: a light bench is at the picture with none after half a second, in one lift (its pixels traced again once)
+	const Walk light = walk(lab::Detail(TARGET), 2.0, 1.0, 90);
+	CHECK(light.last == lab::Detail::LEVELS - 1);
+	CHECK(light.changes == 1);
 	// a stall (a shader's first compile: a frame of two seconds) lowers nothing
 	lab::Detail d(TARGET);
 	int level = 0;
@@ -162,25 +164,62 @@ TEST_CASE("detail: no lift while the rays' budget is lowered; off, the level sta
 	CHECK(level < lab::Detail::LEVELS - 1);
 }
 
-TEST_CASE("detail: a lowering traces nothing again: the lifts' count moves on a lift alone (Stage 484)") {
+TEST_CASE("detail: a host's own slow frame now and then (one in 36 on the M3 Pro) neither lowers the level nor keeps it from lifting (Stage 484)") {
+	// the bottle at the fit on the GPU (TDD 484 §4): frames of 4 to 7 ms and one of 12 to 15 every 190 ms; a wait that
+	// started again at each never came to its half second, and the level stood at 0 through 250 frames
+	lab::Detail d(TARGET);
+	int level = 0, changes = 0;
+	for (int i = 0; i < 240; ++i) {
+		const int next = d.frame(i % 36 == 35 ? 14.0 : 5.5, 3.0, true, 1.0);
+		changes += next != level ? 1 : 0;
+		level = next;
+	}
+	CHECK(level == lab::Detail::LEVELS - 1);
+	CHECK(changes == 1);
+	// and O40 with it, on the loads of the check
+	CHECK(lab::check_detail(lab::Detail(TARGET), 2.0, 1.0, MULT, 3.0, true, 14400, 3600, 0, 0.0, 36) == "");
+	CHECK(lab::check_detail(lab::Detail(TARGET), 2.0, 3.5, MULT, 3.0, true, 14400, 3600, 0, 0.0, 36) == "");
+	CHECK(lab::check_detail(lab::Detail(TARGET), 2.0, 3.5, MULT, 3.0, false, 14400, 3600, 0, 0.0, 36) == "");
+}
+
+TEST_CASE("detail: the tag moves with a lift alone: a lowering traces nothing again (Stage 484)") {
 	lab::Detail d(TARGET);
 	int level = 0;
-	// (twelve hundred frames: ten seconds, past the span a lowering is still its lift's)
+	// (twelve hundred frames: ten seconds, past the span in which missed frames are still a lift's)
 	for (int i = 0; i < 1200; ++i) {
 		level = d.frame(TARGET, 3.0, true, 1.0);
 	}
 	REQUIRE(level == lab::Detail::LEVELS - 1);
-	const int lifts = d.lifts();
-	CHECK(lifts == lab::Detail::LEVELS - 1);
-	// a view seen close: three refreshes a frame, long after the last lift
-	for (int i = 0; i < 4; ++i) {
+	CHECK(d.lifts() == 1);
+	CHECK(d.tag() == 1);
+	// frames a fifth over: the one-way pixels' corrections no longer asked
+	for (int i = 0; i < 2; ++i) {
+		level = d.frame(1.2 * TARGET, 3.0, true, 1.0);
+	}
+	CHECK(level == lab::Detail::LEVELS - 2);
+	CHECK(d.tag() == 1);
+	// asked again (the load fallen: tried at the first wait): a pixel at rest asks only where its key moved
+	for (int i = 0; i < 120; ++i) {
+		level = d.frame(TARGET, 3.0, true, 0.7);
+	}
+	REQUIRE(level == lab::Detail::LEVELS - 1);
+	CHECK(d.lifts() == 2);
+	CHECK(d.tag() == 2);
+	for (int i = 0; i < 1200; ++i) {
+		level = d.frame(TARGET, 3.0, true, 0.7);
+	}
+	// a view seen close: three refreshes a frame, long after the last lift. Down past the wavelengths', the branch's
+	// and the meetings' usual cost; what was kept at the higher level stays (the better picture, and no dearer: TDD
+	// 484 §3, the bottle lowered at 6x), what the view moved is traced at level 0
+	for (int i = 0; i < 2; ++i) {
 		level = d.frame(3.0 * TARGET, 3.0, true, 6.0);
 	}
-	CHECK(level == 0); // (three times over: past the wavelengths', the branch's and the meetings' usual cost)
-	CHECK(d.lifts() == lifts);
+	CHECK(level == 0);
+	CHECK(d.lifts() == 2);
+	CHECK(d.tag() == 2);
 }
 
-TEST_CASE("detail: frames missed as a view comes closer are the view's, not the last lift's: the level lowered for them is lifted again at the first wait (Stage 484)") {
+TEST_CASE("detail: frames missed as a view comes closer are the view's, not the last lift's: no wait grows, and the levels its frames keep are back within two seconds (Stage 484)") {
 	// the bottle on the GPU (TDD 484 §4): lifted at one view, the next view's arrival (every pixel traced again: two
 	// refreshes a frame, the pixels read by rays 2.4 times as many) lowered it, and blamed on the lift it stood two
 	// seconds under a level its frames kept
@@ -191,15 +230,20 @@ TEST_CASE("detail: frames missed as a view comes closer are the view's, not the 
 	}
 	REQUIRE(level == lab::Detail::LEVELS - 1);
 	for (int i = 0; i < 2; ++i) {
-		level = d.frame(2.0 * TARGET, 3.0, true, 240000.0); // (within a second of the last lift)
+		level = d.frame(2.0 * TARGET, 3.0, true, 240000.0); // (within three seconds of the lift)
 	}
-	CHECK(level < lab::Detail::LEVELS - 1);
-	for (int i = 0; i < 200; ++i) {
+	CHECK(level == lab::Detail::LEVELS - 3); // (twice over: past the one-way pixels' and the wavelengths' usual cost)
+	// each step it came down is tried alone now, at the first wait
+	for (int i = 0; i < 70; ++i) {
+		level = d.frame(TARGET, 3.0, true, 240000.0);
+	}
+	CHECK(level == lab::Detail::LEVELS - 2);
+	for (int i = 0; i < 70; ++i) {
 		level = d.frame(TARGET, 3.0, true, 240000.0);
 	}
 	CHECK(level == lab::Detail::LEVELS - 1);
-	// the same misses under the load the lift was made under are the lift's: taken back one level, and not tried
-	// again for two seconds
+	// the same misses under the load the lift was made under are the lift's: down by what they missed by, and the
+	// step up from there not tried again for two seconds
 	lab::Detail same(TARGET);
 	for (int i = 0; i < 300; ++i) {
 		level = same.frame(TARGET, 3.0, true, 100000.0);
@@ -208,13 +252,13 @@ TEST_CASE("detail: frames missed as a view comes closer are the view's, not the 
 	for (int i = 0; i < 2; ++i) {
 		level = same.frame(2.0 * TARGET, 3.0, true, 100000.0);
 	}
-	CHECK(level == lab::Detail::LEVELS - 2);
+	CHECK(level == lab::Detail::LEVELS - 3);
 	for (int i = 0; i < 200; ++i) {
 		level = same.frame(TARGET, 3.0, true, 100000.0);
 	}
-	CHECK(level == lab::Detail::LEVELS - 2);
-	for (int i = 0; i < 100; ++i) {
+	CHECK(level == lab::Detail::LEVELS - 3);
+	for (int i = 0; i < 60; ++i) {
 		level = same.frame(TARGET, 3.0, true, 100000.0);
 	}
-	CHECK(level == lab::Detail::LEVELS - 1);
+	CHECK(level == lab::Detail::LEVELS - 2);
 }

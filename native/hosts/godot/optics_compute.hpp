@@ -58,8 +58,8 @@ public:
 	void close() { release(); }
 	// (Stage 187) the rays' budget for the frames after (the governor's); its ceiling, what it was opened with
 	void set_ray_points(double points) { ray_points_ = static_cast<float>(points); }
-	// (Stage 484) the limits on a ray the passes are given, and the lifts' count; the pixels read by their own rays
-	void set_ray_limits(int legs, int wavelengths, int turns, int meetings, int one_way, int lifts);
+	// (Stage 484) the limits on a ray the passes are given, and the level's tag; the pixels read by their own rays
+	void set_ray_limits(int legs, int wavelengths, int turns, int meetings, int one_way, int tag);
 	double ray_load() const;
 	// (Stage 280) the seconds the next frame stands for, for the exposure's step: the host's frame's (a play's
 	// 1/120 s whatever the machine makes of it), not the machine's clock between two runs

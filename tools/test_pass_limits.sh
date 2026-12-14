@@ -40,6 +40,8 @@ against > "$dir/game" &
 # (Stage 484) and lifted to none as the bottle settles at 6x, where nothing moves after: with the lifts' tag, and without
 against --lift "settle 6x" > "$dir/lifted" &
 against --lift-untagged "settle 6x" > "$dir/untagged" &
+# and lifted as it arrives at 6x, lowered again as it settles: the tag as it is (a lowering traces nothing again)
+against --lift "arrive 6x" --lower "settle 6x" > "$dir/lowered" &
 wait
 worst=$(awk '$5 == "against:" { v = 1000 * $16 / $6; if (v > w) w = v; n++ } END { if (n < 20) print "none"; else printf "%d\n", w + 0.999 }' "$dir/game")
 if [ "$worst" = none ] || [ "$worst" -gt $MOST ]; then
@@ -58,4 +60,12 @@ if [ "$untagged" -le "$lifted" ]; then
 	echo "pass_limits: the lifts' tag changes nothing ($untagged pixels visibly apart without it, $lifted with it): the test tells nothing"
 	exit 1
 fi
-echo "pass_limits: none asked, the single build's frames; LAB_NODES=1: rays $(rays "$dir/none") -> $(rays "$dir/nodes"); level 0: $worst of a thousand pixels visibly apart at the worst mark; lifted at rest: $stood -> $lifted visibly apart (untagged $untagged)"
+# a lowering leaves what was kept at the higher level: held at 6x after it, the picture is no further from the frames
+# with none than level 0's, and traces no more rays (1 visibly apart and no ray measured, where level 0 has 15 and 3,840)
+last_rays() { awk '$1 == "pass" && $5 != "against:" { v = $13 } END { print v + 0 }' "$1"; }
+lowered=$(last "$dir/lowered"); rays0=$(last_rays "$dir/game"); rays1=$(last_rays "$dir/lowered")
+if [ "$lowered" -gt "$stood" ] || [ $((10 * rays1)) -gt $((11 * rays0)) ]; then
+	echo "pass_limits: lowered again as it settles, the bottle held at 6x has $lowered pixels visibly apart from the frames with none and traces $rays1 rays, where level 0 has $stood and $rays0: a lowering costs more than its level"
+	exit 1
+fi
+echo "pass_limits: none asked, the single build's frames; LAB_NODES=1: rays $(rays "$dir/none") -> $(rays "$dir/nodes"); level 0: $worst of a thousand pixels visibly apart at the worst mark; lifted at rest: $stood -> $lifted visibly apart (untagged $untagged); lowered again: $lowered visibly apart, $rays1 rays (level 0: $rays0)"
