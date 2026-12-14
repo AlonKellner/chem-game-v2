@@ -613,6 +613,7 @@ them. Fix those and push: the next gate runs every shard.
   - **A stage's number** is claimed with `make claim TOPIC='...'` (`N=`: one asked), never by a message. A number is
     free where no claim, branch (local or origin's) or worktree `stage-N`, "Stage N" in main's history, or
     `docs/TDD_N_*` holds it. `make claims` lists the last 14 days' claims.
+    (Stage 453) In a `stage-N` worktree, `make claim` claims N: its own branch and worktree do not hold it against it.
   - **Each land is news.** The train writes it down at the land, and every make in a worktree prints the lands since
     that worktree's last make (`!! news: ...`), with what to do after merging main: `make budgets` after a shader
     change, main's record files whole where they conflict, merge main soon after a tools change. `make news` lists

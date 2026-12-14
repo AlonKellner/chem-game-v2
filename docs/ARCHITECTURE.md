@@ -976,3 +976,5 @@ paragraph: a line break inside one reads as a space.
   `banner`, from `train.py banner` at every make; `make news`).
 - (Stage 451, `docs/TDD_451_REFRESH_READS_RECORDS.md`) `tools/land.py`'s `a_state` (a branch's land record: never the
   queue, `shares_follow.json` or the train's `train.*.json`) and `refresh`'s pre-lands only with `LAND_REFRESH_PRE=1`.
+- (Stage 453, `docs/TDD_453_CLAIM_OWN_BRANCH.md`) `tools/peers.py`'s `own_stage` and `own_held`: in a `stage-N`
+  worktree, `claim` takes N, its own branch and worktree not holding it; one's own claim again kept once.
