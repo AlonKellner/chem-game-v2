@@ -552,6 +552,28 @@ TEST_CASE("column: on the screen a graded column's colour runs on through its la
 		}
 	}
 	REQUIRE(lab::check_O1(stepped) == "");
+	// (LAB_SHOTS=dir: the beaker as the truth draws it, graded and stepped side by side, for a look)
+	if (const char *shots = std::getenv("LAB_SHOTS")) {
+		const int x0 = static_cast<int>(rect[0]) - 4, y0 = static_cast<int>(rect[1]) - 4, wide = static_cast<int>(rect[2]) + 8, tall = static_cast<int>(rect[3]) + 8;
+		const std::string path = std::string(shots) + "/column_graded_455.ppm";
+		std::FILE *out = std::fopen(path.c_str(), "wb");
+		REQUIRE(out != nullptr);
+		std::fprintf(out, "P6\n%d %d\n255\n", 2 * wide + 4, tall);
+		for (int y = 0; y < tall; ++y) {
+			for (int at = 0; at < 2 * wide + 4; ++at) {
+				double rgb[3] = { 1.0, 1.0, 1.0 };
+				if (at < wide || at >= wide + 4) {
+					lab::optics_area_truth(at < wide ? scene : stepped, x0 + (at < wide ? at : at - wide - 4), y0 + y, 1, rgb);
+				}
+				for (const double c : rgb) {
+					const double v = std::clamp(c, 0.0, 1.0);
+					std::fputc(static_cast<int>((v <= 0.0031308 ? 12.92 * v : 1.055 * std::pow(v, 1.0 / 2.4) - 0.055) * 255.0 + 0.5), out);
+				}
+			}
+		}
+		std::fclose(out);
+		MESSAGE("written " << path << ": graded (left), stepped (right)");
+	}
 	const auto colour = [&](const lab::OpticsScene &of, int y) {
 		double rgb[3];
 		lab::optics_truth(of, x, y, rgb);

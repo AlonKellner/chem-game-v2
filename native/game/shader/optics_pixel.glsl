@@ -1438,10 +1438,6 @@ Band band_in(int body, int rows, int table, vec2 p) {
 	return at;
 }
 
-Band band_rows(int body, int rows, vec2 p) {
-	return band_in(body, rows, side_rows(body, rows, p), p);
-}
-
 // (Stage 287, GAME_SPEC §12.2 "A place read once") Where a body's liquid is read at a place of the screen: which band's
 // rows, a split vessel's other side's beside them and its share, how many narrow lines are added. None of it depends
 // on the wavelength: a pixel that reads sixteen bands at a place found its band sixteen times (the split's profile,
@@ -1472,47 +1468,51 @@ Wet liquid_place(int body, int rows, vec2 p) {
 	// a * erfc(-x / l), on the right 1 - b * erfc(x / l), a and b the shares of the difference in each side's liquid (a
 	// divider's slab holds the rest, a step); none (l = 0), as each side's own
 	float right = row_value(rows + BANDS_ROW * ROW + ROW - 1);
+	int other = -1;
 	if (right > 0.5) {
-		int other = int(right) * ROWS_PER_SET * ROW;
-		float l = row_value(other); // (its set's liquid row: the profile's scale, then each side's share)
+		int set = int(right) * ROWS_PER_SET * ROW;
+		float l = row_value(set); // (its set's liquid row: the profile's scale, then each side's share)
 		if (l > 0.0) {
 			float x = across_cm(body, rows, p);
-			at.w = x < 0.0 ? row_value(other + 1) * erfc_of(-x / l) : 1.0 - row_value(other + 2) * erfc_of(x / l);
-			Band left = band_in(body, rows, rows, p);
-			Band right_band = band_in(body, rows, other, p);
-			at.a = left.a;
-			at.a_on = left.b;
-			at.a_w = left.w;
-			at.b = right_band.a;
-			at.b_on = right_band.b;
-			at.b_w = right_band.w;
-			return at;
+			at.w = x < 0.0 ? row_value(set + 1) * erfc_of(-x / l) : 1.0 - row_value(set + 2) * erfc_of(x / l);
+			other = set;
 		}
 	}
-	Band band = band_rows(body, rows, p);
-	at.a = band.a;
-	at.a_on = band.b;
-	at.a_w = band.w;
-	if (at.a == rows) {
+	// (Stage 455) each side's band there and the neighbour it runs on into: the one side's, or a gradient across's two
+	for (int k = 0; k < 2; k++) {
+		if (k == 1 && other < 0) {
+			break;
+		}
+		Band band = band_in(body, rows, other < 0 ? side_rows(body, rows, p) : (k == 0 ? rows : other), p);
+		if (k == 0) {
+			at.a = band.a;
+			at.a_on = band.b;
+			at.a_w = band.w;
+		} else {
+			at.b = band.a;
+			at.b_on = band.b;
+			at.b_w = band.w;
+		}
+	}
+	if (other < 0 && at.a == rows) {
 		// (narrow lines are the visible's; a layer's band: its narrow lines are not drawn, GAME_SPEC §20)
 		at.lines = int(scene_vec(HEADER_VECS + body * BODY_VECS + 4).w);
 	}
 	return at;
 }
 
-// its optical depth a centimetre there at nm
-// a band's optical depth a centimetre at nm, run on into its neighbour's by its share (an absorbance is linear in what
-// absorbs)
-float band_read(int a, int on, float w, float nm) {
-	float depth = row_at(a, nm);
-	return on >= 0 && w > 0.0 ? mix(depth, row_at(on, nm), w) : depth;
-}
-
+// its optical depth a centimetre there at nm: each band read there by its share (a side's, and its share of the
+// neighbour it runs on into: Stage 455), as an absorbance is linear in what absorbs; and its narrow lines
 float liquid_read(Wet at, int body, float nm) {
-	if (at.b >= 0) {
-		return mix(band_read(at.a, at.a_on, at.a_w, nm), band_read(at.b, at.b_on, at.b_w, nm), at.w);
+	float side = at.b >= 0 ? 1.0 - at.w : 1.0;
+	float depth = 0.0;
+	for (int i = 0; i < 4; i++) {
+		int set = i == 0 ? at.a : (i == 1 ? at.a_on : (i == 2 ? at.b : at.b_on));
+		float share = i == 0 ? side * (1.0 - at.a_w) : (i == 1 ? side * at.a_w : (i == 2 ? at.w * (1.0 - at.b_w) : at.w * at.b_w));
+		if (set >= 0 && share > 0.0) {
+			depth = depth + share * row_at(set, nm);
+		}
 	}
-	float depth = band_read(at.a, at.a_on, at.a_w, nm);
 	if (nm > 7000.0 || at.lines <= 0) {
 		return depth;
 	}
@@ -1902,7 +1902,7 @@ float profile_at(int base, float z) {
 // What a body emits by at a place p of the screen (Stage 53, GAME_SPEC §12.4): its contents' (x) and its wall's
 // (y) Planck ratios. A vessel's wall is its rings, each at its own temperature, read along its axis (the place
 // turned back to where it stands upright, so many cm over its base); its contents are its layers, each at its
-// own, read by the level in the room (as its bands lie, band_rows). Both run continuously between their parts'
+// own, read by the level in the room (as its bands lie, band_in). Both run continuously between their parts'
 // middles: heat crosses from each to the next, and a temperature has no step there. A body without them emits
 // by its one temperature; in the visible nothing under 500 K emits, so a vessel no part of which is that hot
 // reads nothing more.

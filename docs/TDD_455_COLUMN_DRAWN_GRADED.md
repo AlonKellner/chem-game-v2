@@ -17,6 +17,7 @@ band's colour as a profile by height.
 | 455.2 | Each band's profile: minmod's limited slope, its shares the fit over wavelengths (`bands_of`) | Done |
 | 455.3 | The per-pixel source reads a band and the neighbour it runs on into (`band_in`, `Wet`, `band_read`); the flat view in slices | Done |
 | 455.4 | Tests: a graded column, a step, a step beside a gradient, oil over water; the tube's table | Done |
+| 455.4b | The per-pixel source held to its budget: one band read a place, one `band_in` for a split's sides (smaller than before) | Done |
 | 455.5 | The user's look | |
 
 ## 1. Why not linear between middles
@@ -80,8 +81,14 @@ histories). Exact where one colour's amount varies (a salt's own gradient, the t
 
 | Gate | Result |
 |---|---|
-| `make check LTC="column: on the screen*"` | 4 cases pass |
-| `make gate` | (below) |
+| `make check LTC="column: on the screen*"` | 4 cases pass (`LAB_SHOTS=dir`: the graded beaker beside the stepped one, a picture) |
+| `shader_budget` | written out smaller than before the stage: `step_pixel` 233,278 → 224,578, `relay_step` 35,516 → 34,280, `corner_step` 28,264 → 27,520; source lines 8,190 → 8,235, functions 355 → 354 (`tools/shader_budget.json` written) |
+| `shader_compiles` | 14 passes compile, 10 smaller, the most by 4.82 % (`tools/pass_budget.json` written) |
+| `make gate` | ok (core, ctest's fast tier, the extension, the Godot suite, goldens unchanged) |
+
+The first build read each band's two rows at every place it was read (a split vessel's four): written out it grew
+`step_pixel` by 2.5 % (233,278 → 239,000). The reading is now one loop over the four sets a place mixes, each by its
+share (`liquid_read`), and one `band_in` for both sides of a split vessel (`liquid_place`): smaller than before.
 
 ## 6. Records
 
