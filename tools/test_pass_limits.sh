@@ -11,7 +11,7 @@
 #   test_pass_limits.sh <chem_tool> [<the host's optics_compute.cpp>]
 set -u
 tool=$1
-host=${2:-native/hosts/godot/optics_compute.cpp}
+host=${2:-$(dirname "$0")/../native/hosts/godot/optics_compute.cpp}
 MOST=10 # visibly apart, of a thousand sampled pixels, at the worst mark (2 measured, the bottle arriving at 6x)
 play=data/plays/zoom_beaker.json
 dir=$(mktemp -d "${TMPDIR:-/tmp}/pass_limits.XXXXXX")

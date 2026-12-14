@@ -33,12 +33,19 @@
     On the study's thirteen plays the five move under 1 % of the sampled pixels visibly (the most 0.7 %), and the
     tracer's work is 0.42 to 0.87 of what it was. ctest `pass_limits` holds the game's limits, read from the host's
     file, within 10 of a thousand pixels of the frames with none.
+  - **The game as it is now, on the GPU, against `FULL`** (each pass waited for): the tubes in their bath held at 6x
+    24.6 ms where 62.1 (19.4 where 40.5 governed, a player's frame), at 2.4x 12.5 where 38.3, at the fit 8.7 where
+    11.0; mercury in a beaker, close, 6.0 where 24.2; the pour and the rest after it as they were (19 and 21 ms). The
+    frame still grows with the view. The passes' cold compile is main's (37 s, 40 s).
   - **A branch not walked crosses its vessel as the ray did**, then shows the wall's light at the pixel: with the
     wall's light alone, mercury behind glass showed grey (3 % of that play's pixels visibly apart; 0.5 % now).
   - §20: `picture_ray_limits` (new). `tools/shader_budget.json` (+1.0 % lines, 3 functions: the taken limits' blocks
     counted, their `#else` not) and `tools/pass_budget.json` (+1.3 to 1.7 % instructions) rewritten.
   - Next (TDD §11, the user's ask): the limits lifted while the frame holds, by the governor.
   - Open: the bench's infrared mark in single precision differs from run to run on main (`study pass`, §7).
+    The screenshots' `O4` is over its record on main's own pass since a354cee6 (the pour panel 17 to 20 visibly off
+    where 16 are recorded, the boiling flask 7 to 8 where 2), with the limits unasked as with them: not re-recorded
+    here (§7).
 
 ## 0.480.0 (2026-12-14, Stage 480; the burners and torches track written down)
 
