@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-14, Stage 477; a branch's gate when asked, not on every push)
+## 0.477.0 (2026-12-14, Stage 477; a branch's gate when asked, not on every push)
 
 - `docs/TDD_477_GATE_WHEN_ASKED.md` (T-DEV; the user: "Cut the push gates"). No behaviour of the lab changes, and no
   record does.
