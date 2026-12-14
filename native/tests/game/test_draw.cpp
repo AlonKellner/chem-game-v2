@@ -63,7 +63,7 @@ const std::string LAYERED = R"({"id": "beaker", "kind": "vessel", "volume_ml": 2
 } // namespace
 
 TEST_CASE("invariant DR1: a draw takes what is there: never more than a cell held, never a wall, and the whole of it where its slab is the whole; it fires on each (Stage 474)") {
-	const chem::SpeciesTable &t = lab::species_table();
+	const chem::SpeciesTable &t = lab::builtin_table();
 	const chem::SpeciesId water = t.find("water"), salt = t.find("sodium_chloride_aq"), glass = t.find("glass");
 	REQUIRE(water.index >= 0);
 	REQUIRE(salt.index >= 0);

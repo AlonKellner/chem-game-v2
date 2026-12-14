@@ -188,6 +188,43 @@
 			"error": "Under a step's worth (a thousandth of its mass share) from its top to its floor, or the layer splits; what crosses its ends between layers is read from the layers' means, not the profile's ends"
 		},
 		{
+			"id": "profile_keeps_one_field",
+			"about": "model",
+			"touches": [
+				"phase:liquid",
+				"phase:aqueous"
+			],
+			"text": "A profile keeps its field (Stage 474): a column holds the field its profiles formed in now and one before it, the stronger by its field times its age (to 1e6 s), faded by e^(-t/1e6 s); the profile held fades at its slowest mode's rate in the field now; a field that moves by under a hundredth is the same field",
+			"error": "A rotor run up and down several times holds the strongest of its runs, not their sum; the held profile's higher modes fade faster than the first's (its shape at the ends rounds sooner): under a tenth of its contrast once a fifth of the slowest time has passed"
+		},
+		{
+			"id": "draw_does_not_mix",
+			"about": "model",
+			"touches": [
+				"glassware:pipette"
+			],
+			"text": "A pipette's draw by height (Stage 474) takes a slab of the vessel's contents centred on its tip, each layer's share of it by its profile there, its sinking solids by the cloud's and the bed's shares; the liquid around the slab closes over it unmixed, and its layer's profile stays as it was",
+			"error": "A real tip draws a sphere's worth, not a slab, and stirs what is about it a little: a strong gradient's draw reads its mean over a few mm more"
+		},
+		{
+			"id": "refractometer_liquid_only",
+			"about": "instrument",
+			"touches": [
+				"kind:refractometer"
+			],
+			"text": "An Abbe refractometer (Stage 474) reads its drops' liquid at its prisms' 20 °C, whatever the drops' own temperature: the index's model is the table's at 20 °C (Stage 460's); what is suspended in the drops is not seen; the room's air is Ciddor's dry air at the room's density",
+			"error": "A cloudy drop blurs a real Abbe's line, a sample far from 20 °C settles to it in a minute on a bath's prisms; the air's moisture moves its index by some 1e-6"
+		},
+		{
+			"id": "density_meter_bulk",
+			"about": "instrument",
+			"touches": [
+				"kind:density_meter"
+			],
+			"text": "A density meter (Stage 474) reads its 2 mL's whole density, solids in it too, at its U-tube's own temperature, which comes to the room's through a heat conductance chosen to settle it in some 20 s",
+			"error": "A real U-tube with a bubble or a solid in it reads wrongly and says so; its cell's temperature follows its own Peltier-free housing, not a fixed conductance"
+		},
+		{
 			"id": "conventional_ion_volumes",
 			"about": "model",
 			"touches": [

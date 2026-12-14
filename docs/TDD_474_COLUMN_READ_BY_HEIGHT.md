@@ -44,10 +44,31 @@ drawn from the top down, at the floor from the floor up.
   asked at the vessel's temperature (its volume of mixing included, Stage 427).
 - **Its quanta**: each species rounded, never more than a cell holds; moved from each cell it comes from along a
   handled edge, with the enthalpy it carries at that cell's temperature.
-- **The profile after**: a draw does not mix its layer. What is left keeps its profile's shape over its new
-  thickness (the liquid over the slab comes down into it); declared in §20.
-- **Invariant DR1** (§18): a draw's amounts are each cell's own, at most what it held, and their sum is what reached
-  the vessel drawn into; a draw over the whole contents is all of them.
+- **The profile after**: a draw does not mix its layer (no stamp of its mixing): what is left keeps its profile's
+  shape over its new thickness (the liquid over the slab comes down into it); declared in §20
+  (`draw_does_not_mix`).
+- **Invariant DR1** (§18, `lab::draw::check_DR1`, checked on every draw where the lab checks): each take is of a
+  cell the draw crosses, at most what it held, never a wall; a draw over the whole contents takes every quantum.
+- **No `at_mm`**: the draw from the top cell, as before, bit for bit.
+
+### A profile keeps its field
+
+Stage 444's profile was aged from the column's last mixing in the field it is in now: a tube spun for a day and
+stopped read uniform the moment its rotor came to rest, so a pipette at its foot drew what one at its top did. The
+user's choice (2026-12-14): **the profile keeps its field**. A column's top keeps when its field last moved
+(`field_since`) and the field its profiles formed in before (`held_field`, `held_gradient`, `held_age`, `held_ticks`):
+
+- a move of the field's surface by a hundredth (or of its rise over 10 cm by as much) begins an epoch; of the one
+  left and the one held, the stronger stays held (field at 5 cm down times its age to 1e6 s; the held one faded by
+  e^(−t/1e6 s)), so a rotor's run-down through every speed keeps the run, not its last second;
+- the profile read is this epoch's Mason–Weaver profile from its start (or the mixing, whichever is later), plus
+  the held one's departure from uniform fading at the slowest mode's rate in this field, D (π²/h² + σ²/4), never
+  below nought; a stir, a pour landing or an overturn clears it (held before the last mixing: none);
+- invariant SD3 (§18) holds the history to the past; saved, not digested (the step reads no profile).
+
+The user's rule from the same day, for every stage after: a gradient is held as a profile in one layer (or two
+layers with a gradient between), never as many layers. Stage 444's field split (`SPLIT_ABOVE`, a thousandth of
+mass share across a layer) still splits a strong one; 1 M NaCl at a bench centrifuge's 2,700 g stays one layer.
 
 ## 2. The instruments
 

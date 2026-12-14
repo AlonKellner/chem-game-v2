@@ -3817,3 +3817,33 @@ off the trend of thirteen runs from 0.1 to 1 W (TDD 468 §5: 9.90 K at 0.52 W; n
 guide's steps), held within 5 %.
 **Design:** an imbalance shakes the machine over 2 g and trips its drive over 10 g (no maker's figure); unbraked it
 coasts down in 120 s from 4000 rpm (the lid's wait after a fault: the manual does not give brake step 0's time).
+
+## Read by height (Stage 474)
+
+The refractometer and the density meter (GAME_SPEC §13 `sample`; `docs/TDD_474_COLUMN_READ_BY_HEIGHT.md`):
+`data/instruments.json`. Read 2026-12-14.
+
+**The refractometer.** ATAGO Co., Ltd., the Abbe refractometer NAR-1T LIQUID (Cat. No. 1211), its catalogue page:
+**nD 1.3000 to 1.7000**, its scale read to **0.0001**, **accuracy ±0.0002**; its prisms held by a water bath
+(calibrated at 20 °C); its lamp at the sodium D line. The NAR-1T's own manual is not published; ATAGO's NAR-2T manual
+(ManualsLib's copy) asks for **two or three drops** of a liquid on the prism. A drop is taken as 0.05 mL (design).
+**Air.** P. E. Ciddor, *Refractive index of air: new equations for the visible and near infrared*, Appl. Opt. 35,
+1566–1573 (1996), eq. (1): standard dry air (15 °C, 101 325 Pa, 450 ppm CO₂), (n − 1)·10⁸ = k₁/(k₀ − σ²) + k₃/(k₂ − σ²),
+**k₀ 238.0185, k₁ 5 792 105, k₂ 57.362, k₃ 167 917 µm⁻²**; scaled to the room's air by its density, p/T (the ideal gas;
+Ciddor's moist-air terms are left out, §20). An Abbe reads a sample against air: nD(air) = n(vacuum)/n(air).
+**Water's index.** M. Daimon and A. Masumura, *Measurement of the refractive index of distilled water from the
+near-infrared region to the ultraviolet region*, Appl. Opt. 46, 3811–3820 (2007): **1.333 349** (vacuum) at 589.3 nm,
+20 °C; over Ciddor's air, **1.332 99**, read 1.3330 (the gate's water).
+**Sodium chloride.** The CRC Handbook's "Concentrative properties of aqueous solutions" at 20 °C (Stage 460's rows):
+the gate holds 2, 5, 10 and 14 % to the index's model, within 5e-4 (Stage 460: the model is within 7e-4 of the CRC,
+wider than an Abbe's ±2e-4: TDD 474 §2).
+
+**The density meter.** Anton Paar GmbH, *DMA 35 Instruction Manual*, E28IB002EN-N, appendix A.1: **0 to 3 g/cm³,
+resolution 0.0001, accuracy 0.001 g/cm³**; its sample's temperature **0 to 40 °C, resolution 0.1, accuracy 0.2 °C**;
+some **2 mL** drawn by its pump. **Water's density.** M. Tanaka, G. Girard, R. Davis, A. Peuto and N. Bignell,
+*Recommended table for the density of water between 0 °C and 40 °C based on recent experimental reports*,
+Metrologia 38, 301–309 (2001): **0.998 207 g/cm³** at 20 °C (the gate's water); NaCl solutions the CRC's at 20 °C.
+**Design:** its U-tube's heat to the room, 0.42 W/K (2 mL of water settles to the room in some 20 s); a refractometer's
+prism to the room, 0.05 W/K.
+
+**Gated:** `measured: an Abbe refractometer reads water 1.3330` and `measured: a density meter reads water 0.9982`.
