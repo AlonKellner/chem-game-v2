@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.480.0 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.480.2 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -110,7 +110,10 @@ solution, then recover pure water and grow copper sulfate crystals.
     rate asked, each one's driver is measured, as the step began against as it ends: it may change by 2 % of
     itself, counted by how much of the cell the step's extent was (in full where it moved 2 % of a species of the
     reaction or more: a reaction near its balance has a driver that is a small difference, changing by all of
-    itself, and an extent of nothing), and its nuclei a second alike, by how many the step's were of the particles
+    itself, and an extent of nothing; Stage 479, `docs/TDD_479_SOLID_BY_ITS_CELL.md`: a solid of the reaction by a
+    hundredth of its cell at least, as a liquid's trace is, but the grains a surface law grows on or wears away: alum's
+    trihydrate, made from nothing as the crucible warmed, grew by the driver's own share a step and held it there),
+    and its nuclei a second alike, by how many the step's were of the particles
     there. What is condensed in such a cell is then read by no rate: it may change by a tenth, not a fiftieth
     (its heat, its volumes and its mouth still read it), and the gases its measured reactions make or take are
     read by those drivers, so they keep the fraction or the whole as a vessel's other gases do. A cell where a
@@ -3928,6 +3931,15 @@ of every ray through its area, and its colour is their average (a box filter).
     keeps its corner rays' rows and each correction's ray's, and is traced again only where what
     lies there changed on those; held, it is taken as traced (its history starts again), so the
     picture is as it was. `O12`.
+  - **On the GPU, pixels traced again in great numbers take turns** (Stage 382; Stage 464,
+    `docs/TDD_464_MOVED_IN_TURNS.md`). A pixel with no kept record (its rectangle past the pool) is
+    stepped on its turn, as many a frame as the rays' budget holds beams. A pixel whose own record
+    no longer holds (what its rays found moved: the freezing point's ice heaps, growing a fifth of a
+    pixel a frame, and their solution's index with its temperature, under 15,000 pixels) is traced
+    again at most 4,096 a frame and at least one frame in four; the rest show what they showed, at
+    most three frames behind. A history starting again, a new exposure, a pixel newly covered (its
+    record another's: a vessel moved, the view panned) and a sensor's display are stepped at once.
+    The CPU's frames never take turns: no digest or golden moves.
   - **A pixel within a body's rectangle and beyond its outline** is not its pixel (each shape
     carries its reach in 32 bands of its height).
 - **Brightness is not made or lost by bending.** Glass that squeezes a larger patch of wall into
