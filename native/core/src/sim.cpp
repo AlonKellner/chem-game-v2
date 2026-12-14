@@ -16,7 +16,6 @@
 #include <cmath>
 #include <bit>
 #include <cstdlib>
-#include <cstdio>
 #include <cstdint>
 #include <utility>
 #include <vector>
@@ -4559,11 +4558,16 @@ void Simulation::guide_after() {
 			// against `pinned` of the drive, and the hidden heat's own floors under it: a vessel of water at rest, the
 			// room's heat paying for its evaporation milliwatt for milliwatt, is foretold whole and held by nothing)
 			if (foretold > 0.0 && guide_limits_.pinned > 0.0) {
-				static const double d471p = std::getenv("D471P") ? std::atof(std::getenv("D471P")) : 1.0; // (debug 471)
-				note(foretold * std::fabs(guide_heat_[c]) / g.capacity / std::max({ HIDDEN, guide_limits_.pinned * drive, guide_limits_.hidden_joules / g.capacity }) / d471p, -3);
-			}
-			if (std::getenv("D471") && world_.cell_name(id) == "jar") { // (debug 471)
-				std::fprintf(stderr, "D471 h %.4f taken %.4g foretold %.4g heat %.4g cap %.4g drive %.4g least %.4g T %.3f\n", step_seconds_, taken, foretold, guide_heat_[c], g.capacity, drive, least, t.temperature);
+				// (Stage 471) It grows with the step: where it would pass 1 at the lab's least step (STEP_TICKS / 4) no
+				// step it allows is there to take, and it holds none. The jar over bell_jar's boiling beaker, its gas
+				// 0.23 J/K, took the steam's condensing at 31 W, 0.13 J a step of 1/240 s against 0.1 J: held at the
+				// least for fifteen seconds, its readings within a resolution of themselves without it
+				// (docs/TDD_471_PINNED_AT_THE_LEAST.md)
+				const double pinned_share = foretold * std::fabs(guide_heat_[c]) / g.capacity / std::max({ HIDDEN, guide_limits_.pinned * drive, guide_limits_.hidden_joules / g.capacity });
+				const double least_step = static_cast<double>(STEP_TICKS) / 4.0 / TICKS_PER_SECOND;
+				if (pinned_share * least_step <= step_seconds_) {
+					note(pinned_share, -3);
+				}
 			}
 		}
 		const size_t n = std::min(now.size(), g.amount.size());
