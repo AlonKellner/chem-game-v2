@@ -33,7 +33,7 @@ the acetate ion. Nothing reads a structure in play.
 
 ## 3. Decisions
 
-- **The equations stay as they are written.** The roadmap said "species are named by id in reactions". An id is now
+- **The equations stay as they are written** (the user's decision at the sign-off). The roadmap said "species are named by id in reactions". An id is now
   taken everywhere and is the only name an isomer has, but `CuO(s) + 2 H+1(aq) -> Cu+2(aq) + H2O(l)` stays: it reads
   as chemistry, a reader checks its balance by eye, and rewriting 722 terms would have met every open branch that adds
   a reaction. A pack that adds an isomer of another pack's species cannot break that pack's equations once names are
@@ -67,7 +67,7 @@ floating-point flags the base's own optics tables differ in their last digit: th
 | 470.4 | Uniqueness by structure or form; ten species' structures | Done |
 | 470.5 | Tests: `test_smiles.cpp`, `test_formula.cpp`, six refusals and `datagen_takes_isomers` | Done |
 | 470.6 | The generated tables byte for byte; the commit gate; the parser's and the names' tests under ASan and UBSan on the runners (Linux: every shard passed) | Done |
-| 470.7 | The user's sign-off | — |
+| 470.7 | The user's sign-off (2026-12-14: "Signed off, keep the equations as written, land it") | Done |
 
 ## Open
 
