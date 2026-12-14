@@ -345,7 +345,8 @@ repository.
 - (Stage 299) **A long play in parts, the rest left to main.** An experiment in `bench/verify/parts.json` (alum: 4) has
   its strict run split at points its golden record's run stood at (`bench/verify/ID.points.jsonl`, taken in a step's
   wait where one step is most of the CPU), its parts run side by side: `verify_golden.ID.K`, `pace_ID.K`, the
-  recorder's legs. **A record made again makes its points again** (`make verify-record`), and then pace's parts
+  recorder's legs. **A record made again makes its points again** (`make verify-record`; Stage 462: the kept ones,
+  taken in the record's own run where they still split its CPU evenly within 0.05, else a second run), and then pace's parts
   (`make pace-parts`, records: `LOCAL=only REASON='records'`); until then a part says `MOVED ... make verify-record,
   then make pace-parts`. **A land's gate leaves `tools/ci/main_only.txt`'s entries to main's full gate** (each with its
   reason), which runs them after the land: one failing there is `!! main's verification failed`.
