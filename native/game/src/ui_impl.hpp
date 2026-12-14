@@ -2143,7 +2143,7 @@ struct Ui::Impl {
 	int trash_top() const { return view.trash.empty() ? -1 : view.trash.back(); }
 	bool hidden(int index) const {
 		const ItemView &v = view.items[static_cast<size_t>(index)];
-		return (v.place == "trash" && index != trash_top()) || (v.place == "cabinet" && !cabinet_box(slot(index, "cabinet"))); // (scrolled out of sight: Stage 48)
+		return v.place == "held" || (v.place == "trash" && index != trash_top()) || (v.place == "cabinet" && !cabinet_box(slot(index, "cabinet"))); // (scrolled out of sight: Stage 48)
 	}
 	bool visible(int index) const;
 	// what shows a part: itself, or the circuit around it that is on the screen; -1 for none

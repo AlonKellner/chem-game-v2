@@ -19,7 +19,7 @@ Stage 423's holders (T-SEP-2).
 | 468.1 | Spec (GAME_SPEC §6, §11, §13 centrifuge, §18 CF1), `data/centrifuges.json`, its sources | Done |
 | 468.2 | The floc laws take a field; Kynch's fronts by depth; a wall's Rayleigh number at its liquid's field | |
 | 468.3 | The kind: `Kind::Centrifuge`, `Place::Held`, `load`/`unload` into any holder, `lid`, `spin`, `stop`; the run's closed form; each held tube's field (CF1); its events | |
-| 468.4 | Imbalance (shake, trip, coast), windage (calibrated, knob `heat.windage`), the rig word, conditions and quantities | |
+| 468.4 | Imbalance (shake, trip, coast), windage (calibrated, knob `rotor.windage`), the rig word, conditions and quantities | |
 | 468.5 | The screen: its body, its readout, loading by hand; a person-paced play | |
 | 468.6 | Records (none move), docs, the user's look | |
 

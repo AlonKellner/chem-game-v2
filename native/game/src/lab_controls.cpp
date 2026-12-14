@@ -334,7 +334,7 @@ auto Lab::Impl::set_control(const std::string &item_id, const std::string &contr
 	}
 	Item &x = items[static_cast<size_t>(i)];
 	if (control == "stir") {
-		if (!holds_matter(x) || x.kind == Kind::Tray || x.place == Place::Cabinet || x.place == Place::Outbox || x.place == Place::Trash) {
+		if (!holds_matter(x) || x.kind == Kind::Tray || x.place == Place::Cabinet || x.place == Place::Outbox || x.place == Place::Trash || x.place == Place::Held) {
 			return false;
 		}
 		const bool on = value > 0.5;

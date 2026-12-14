@@ -527,6 +527,61 @@ void readout_rack(Ui::Impl &ui, const KindReadout &o) {
 	row(any ? "carry a tube off it to take it out; carry the rack and they go with it" : "carry a tube onto it to stand it in the place under it", DIM, 14);
 }
 
+// ------------------------------------------------------------- a centrifuge (Stage 468)
+
+// (Stage 468, GAME_SPEC §13 centrifuge) a bench centrifuge, 366 mm wide and 257 mm tall (data/centrifuges.json) at 11.75
+// pixels a centimetre: its housing and its lid of white-enamelled metal, its panel in front and the display in it (its
+// speed, or its force); shaking while out of balance, a closed form of the clock (5 Hz, 2 mm)
+constexpr float CENTRIFUGE_W = 430, CENTRIFUGE_H = 302;
+Rect centrifuge_housing(const Rect &r) { return Rect{ r.x, r.y + 0.22f * r.h, r.w, 0.78f * r.h }; }
+Rect centrifuge_panel(const Rect &r) { return Rect{ r.x + 0.1f * r.w, r.y + 0.58f * r.h, 0.8f * r.w, 0.3f * r.h }; }
+Rect centrifuge_display(const Rect &r) { return Rect{ r.x + 0.16f * r.w, r.y + 0.63f * r.h, 0.42f * r.w, 0.18f * r.h }; }
+
+void body_centrifuge(Ui::Impl &ui, const KindBody &b) {
+	const auto &[thing, bar, bodies, who, v, at, ks, in_hand, index] = b;
+	Rect r = at;
+	const float s = r.w / CENTRIFUGE_W;
+	if (v.spin.shaking) {
+		const double t = static_cast<double>(ui.view.ticks) / chem::TICKS_PER_SECOND;
+		r.x += 2.35f * s * static_cast<float>(chem::portable::sin(2.0 * 3.14159265358979323846 * 5.0 * t));
+	}
+	thing(who, "housing", OpticsBody::Slab, centrifuge_housing(r), 10.0f * s, "enamel_white", nullptr, in_hand);
+	if (v.spin.lid_open) { // raised on its hinge at the back: seen standing up over the housing
+		thing(who, "lid", OpticsBody::Slab, Rect{ r.x + 0.08f * r.w, r.y, 0.84f * r.w, 0.22f * r.h }, 4.0f * s, "enamel_white", nullptr, in_hand);
+	} else {
+		thing(who, "lid", OpticsBody::Slab, Rect{ r.x + 0.04f * r.w, r.y + 0.14f * r.h, 0.92f * r.w, 0.08f * r.h }, 6.0f * s, "enamel_white", nullptr, in_hand);
+	}
+	thing(who, "panel", OpticsBody::Slab, centrifuge_panel(r), 2.0f * s, "viewer_case", nullptr, in_hand);
+	Picture &shows = ui.spectro_shows[v.id + ":rpm"]; // (a display's picture, by its item's id, as a spectrophotometer's)
+	const bool on = v.place == "bench";
+	instruments::plot_display(on ? text_of("%.0f", 100.0 * std::round(v.spin.rpm / 100.0)) : std::string(), shows);
+	const size_t k = thing(who, "display", OpticsBody::Screen, centrifuge_display(r), 1.0f * s, "lcd_black", nullptr, in_hand);
+	bodies[k].image = shows.rgb.data();
+	bodies[k].image_w = shows.w;
+	bodies[k].image_h = shows.h;
+	bodies[k].image_hash = shows.hash;
+}
+
+void readout_centrifuge(Ui::Impl &ui, const KindReadout &o) {
+	const auto &[row, y, v, showing] = o;
+	const ItemView::Spin &s = v.spin;
+	// (Stage 468) its speed and force, its time left, its lid, its balance, each place and what it holds
+	row(s.turning ? text_of("%.0f rpm, ", s.rpm) + text_of("%.0f x g", s.rcf) : std::string("still"), s.turning ? INK : DIM, 18);
+	if (s.turning) {
+		row(s.left_s ? text_of("set to %.0f rpm, ", s.set_rpm) + text_of("%.0f s left", *s.left_s) : text_of("set to %.0f rpm, continuous", s.set_rpm), DIM, 15);
+	}
+	if (s.tripped) {
+		row("its drive cut out (error -3-): out of balance; it coasts to rest", WARN, 15);
+	} else if (s.shaking) {
+		row(text_of("shaking: out of balance by %.1f g", s.imbalance_g), WARN, 15);
+	}
+	row(s.lid_open ? "lid open" : s.turning ? "lid shut, locked while it turns" : "lid shut", DIM, 15);
+	for (size_t p = 0; p < v.places.size(); ++p) {
+		const int held = v.places[p];
+		row(text_of("place %.0f: ", static_cast<double>(p + 1)) + (held >= 0 ? ui.view.items[static_cast<size_t>(held)].id : std::string("free")), held >= 0 ? INK : DIM, 15);
+	}
+}
+
 // the kinds' screen entries, in their lab entries' order
 const UiKind KINDS[] = {
 	{ .name = "viewer", .w = VIEWER_W, .h = VIEWER_H, .body = body_viewer, .readout = readout_viewer, .screen = viewer_screen, .bare = true },
@@ -540,6 +595,7 @@ const UiKind KINDS[] = {
 	{ .name = "led", .w = LED_W, .h = LED_H, .jacks = jacks_led, .body = body_led, .readout = readout_led },
 	{ .name = "resistor", .w = RESISTOR_W, .h = RESISTOR_H, .jacks = jacks_resistor, .body = body_resistor, .readout = readout_resistor },
 	{ .name = "rack", .w = RACK_W, .h = RACK_H, .body = body_rack, .readout = readout_rack }, // (Stage 423)
+	{ .name = "centrifuge", .w = CENTRIFUGE_W, .h = CENTRIFUGE_H, .body = body_centrifuge, .readout = readout_centrifuge, .record = "rpm" }, // (Stage 468)
 };
 
 } // namespace

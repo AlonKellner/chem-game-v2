@@ -885,7 +885,11 @@
               "const": "load"
             },
             "rack": {
-              "description": "the rack",
+              "description": "the rack (one of a rack and a centrifuge)",
+              "type": "string"
+            },
+            "centrifuge": {
+              "description": "(Stage 468) or the centrifuge, its lid open: a centrifuge tube held in its rotor",
               "type": "string"
             },
             "item": {
@@ -899,7 +903,6 @@
           },
           "required": [
             "do",
-            "rack",
             "item"
           ],
           "additionalProperties": false
@@ -912,7 +915,11 @@
               "const": "unload"
             },
             "rack": {
-              "description": "the rack",
+              "description": "the rack (one of a rack and a centrifuge)",
+              "type": "string"
+            },
+            "centrifuge": {
+              "description": "(Stage 468) or the centrifuge, its lid open",
               "type": "string"
             },
             "place": {
@@ -925,8 +932,78 @@
             }
           },
           "required": [
+            "do"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "description": "lid",
+          "properties": {
+            "do": {
+              "const": "lid"
+            },
+            "centrifuge": {
+              "description": "the centrifuge",
+              "type": "string"
+            },
+            "open": {
+              "description": "its lid opened (only while its rotor is still) or shut",
+              "type": "boolean"
+            }
+          },
+          "required": [
             "do",
-            "rack"
+            "centrifuge",
+            "open"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "description": "spin",
+          "properties": {
+            "do": {
+              "const": "spin"
+            },
+            "centrifuge": {
+              "description": "the centrifuge, its lid shut and its rotor still",
+              "type": "string"
+            },
+            "rpm": {
+              "description": "its speed, 500 to 4000 in steps of 100 (data/centrifuges.json) [rpm]",
+              "type": "number"
+            },
+            "seconds": {
+              "description": "its timer from its start, 60 to 5940 (none: continuous) [s]",
+              "type": [
+                "number",
+                "null"
+              ]
+            }
+          },
+          "required": [
+            "do",
+            "centrifuge",
+            "rpm"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "description": "stop",
+          "properties": {
+            "do": {
+              "const": "stop"
+            },
+            "centrifuge": {
+              "description": "the centrifuge: it runs down, braked",
+              "type": "string"
+            }
+          },
+          "required": [
+            "do",
+            "centrifuge"
           ],
           "additionalProperties": false
         },

@@ -649,7 +649,8 @@
             "supply",
             "led",
             "resistor",
-            "rack"
+            "rack",
+            "centrifuge"
           ]
         },
         "place": {
@@ -661,7 +662,8 @@
             "under",
             "outbox",
             "trash",
-            "in"
+            "in",
+            "held"
           ]
         },
         "cell": {
@@ -901,6 +903,16 @@
         "holder_c": {
           "type": "string"
         },
+        "lid_open": {
+          "type": "boolean"
+        },
+        "run": {
+          "$ref": "#/$defs/item_s_run"
+        },
+        "windage": {
+          "type": "integer",
+          "minimum": -1.0
+        },
         "label": {
           "type": "string"
         },
@@ -1026,6 +1038,38 @@
       "required": [
         "model",
         "tare"
+      ],
+      "additionalProperties": false
+    },
+    "item_s_run": {
+      "type": "object",
+      "description": "item's run",
+      "properties": {
+        "rpm": {
+          "type": "string"
+        },
+        "timer_s": {
+          "type": "string"
+        },
+        "stop_s": {
+          "type": "string"
+        },
+        "coast": {
+          "type": "boolean"
+        },
+        "from": {
+          "type": [
+            "integer",
+            "object"
+          ]
+        }
+      },
+      "required": [
+        "rpm",
+        "timer_s",
+        "stop_s",
+        "coast",
+        "from"
       ],
       "additionalProperties": false
     },

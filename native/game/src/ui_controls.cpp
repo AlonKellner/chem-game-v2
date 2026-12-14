@@ -51,6 +51,9 @@ auto Ui::Impl::rect(int index) const -> Rect {
 	const ItemView &v = view.items[static_cast<size_t>(index)];
 	float w = 0, h = 0;
 	size_of(v, w, h);
+	if (v.place == "held") {
+		return Rect{ -10000, -10000, 0, 0 }; // (Stage 468) inside a centrifuge, out of view
+	}
 	if (v.place == "trash") {
 		// in the trash's box, the last put there (the others are not on the screen), as small as fits it
 		if (index != trash_top()) {

@@ -201,6 +201,7 @@ const Object &item() {
 	static const Object led{ .name = "an LED" };
 	static const Object resistor{ .name = "a resistor", .keys = { K("ohms", NUMBER).u("ohm").d("(Stage 140) its resistance") } };
 	static const Object rack{ .name = "a test-tube rack" }; // (Stage 423)
+	static const Object centrifuge{ .name = "a bench centrifuge" }; // (Stage 468)
 	static const Object supply{ .name = "a bench supply",
 		.keys = {
 			K("volts", NUMBER).u("V").d("(Stage 151) its voltage at the start, 0 to 30"),
@@ -232,6 +233,7 @@ const Object &item() {
 			{ "led", &led },
 			{ "resistor", &resistor },
 			{ "rack", &rack },
+			{ "centrifuge", &centrifuge },
 		},
 		.doc = "an item of equipment (GAME_SPEC §13), by its kind" };
 	return o;
@@ -471,16 +473,30 @@ const Object &command() {
 	static const Object remove{ .name = "remove", .keys = { K("spectrophotometer", STRING).req().d("the spectrophotometer") } };
 	static const Object load{ .name = "load", // (Stage 423)
 		.keys = {
-			K("rack", STRING).req().d("the rack"),
+			K("rack", STRING).d("the rack (one of a rack and a centrifuge)"),
+			K("centrifuge", STRING).d("(Stage 468) or the centrifuge, its lid open: a centrifuge tube held in its rotor"),
 			K("item", STRING).req().d("the vessel stood in it"),
 			K("place", INTEGER).d("its place, from 1 (none: the first free one)"),
 		} };
 	static const Object unload{ .name = "unload",
 		.keys = {
-			K("rack", STRING).req().d("the rack"),
+			K("rack", STRING).d("the rack (one of a rack and a centrifuge)"),
+			K("centrifuge", STRING).d("(Stage 468) or the centrifuge, its lid open"),
 			K("place", INTEGER).d("the place whose vessel is set beside it, from 1"),
 			K("item", STRING).d("or the vessel"),
 		} };
+	static const Object lid{ .name = "lid", // (Stage 468)
+		.keys = {
+			K("centrifuge", STRING).req().d("the centrifuge"),
+			K("open", BOOL).req().d("its lid opened (only while its rotor is still) or shut"),
+		} };
+	static const Object spin{ .name = "spin",
+		.keys = {
+			K("centrifuge", STRING).req().d("the centrifuge, its lid shut and its rotor still"),
+			K("rpm", NUMBER).req().u("rpm").d("its speed, 500 to 4000 in steps of 100 (data/centrifuges.json)"),
+			K("seconds", NUMBER | NUL).u("s").d("its timer from its start, 60 to 5940 (none: continuous)"),
+		} };
+	static const Object stop{ .name = "stop", .keys = { K("centrifuge", STRING).req().d("the centrifuge: it runs down, braked") } };
 	static const Object tune{ .name = "tune",
 		.keys = {
 			K("spectrophotometer", STRING).req().d("the spectrophotometer"),
@@ -763,6 +779,9 @@ const Object &command() {
 			{ "remove", &remove },
 			{ "load", &load },
 			{ "unload", &unload },
+			{ "lid", &lid },
+			{ "spin", &spin },
+			{ "stop", &stop },
 			{ "tune", &tune },
 			{ "holder", &holder },
 			{ "blank", &blank },
@@ -903,7 +922,7 @@ const Object &condition() {
 		self = Object{ .name = "a condition",
 		.keys = {
 			K("item", STRING).d("the item its keys test"),
-			K("place", STRING).words({ "cabinet", "bench", "on", "under", "outbox", "in" }).d("where the item is"),
+			K("place", STRING).words({ "cabinet", "bench", "on", "under", "outbox", "in", "held" }).d("where the item is (Stage 468: held, in a centrifuge)"),
 			K("stands_in", STRING).d("(Stage 79) the vessel it stands in"),
 			K("probe_on", STRING).d("(Stage 85) a viewer's probe rests on this"),
 			K("on", STRING).d("it sits on this"),
@@ -917,6 +936,7 @@ const Object &condition() {
 			K("noted_value", NUMBER).d("the number noted"),
 			K("submitted", BOOL).d("it is in the outbox"),
 			K("stirred", BOOL).d("it is stirred"),
+			K("spinning", BOOL).d("(Stage 468) a centrifuge's rotor turns"),
 			K("lit", BOOL).d("(Stage 124) a spirit burner is lit"),
 			K("capped", BOOL).d("its cap is on; (Stage 101) a bell jar's stopcock shut"),
 			K("pumping", BOOL).d("(Stage 101) a bell jar's pump runs"),

@@ -1271,9 +1271,8 @@ transfer"; "adjacent cells should have a gradient between them, not always a cri
   rise, an electrode's convection (Grashof's number). What joins vessels (a conduit's or a tube's head, a crossing's
   fall, Z1) and what falls through the room (streams, drops, rivulets, flames) keep standard gravity; a vessel in a
   holder takes no conduit or tube. Every law at a₀ = g, w₂ = 0 computes what it did, bit for bit. (Stage 468) A bench
-  centrifuge sets it on each tube it holds before each step (§13 centrifuge), and the lab's laws of a vessel read it:
-  its sinking solids' fronts by their depth (§11, Kynch's zones) and its wall's convection (Rayleigh's number, at its
-  liquid's mean depth).
+  centrifuge sets it on each tube it holds before each step (§13 centrifuge), and the lab's settling reads it: a
+  vessel's sinking solids' fronts by their depth (§11, Kynch's zones). Its wall's convection keeps g's (§20).
 - **Its weight** (Stage 426; T-SEP-7, `docs/TDD_426_COLUMN_WEIGHT.md`). A column's potential energy is in the
   ledger. It is Σ over its cells (its top's condensed matter the uppermost) of each one's mass, its solids and liquids
   (never its gas, never a wall), times the mean of ψ over its solution's volume (a solid takes none of a column's
@@ -2703,8 +2702,8 @@ any angle about the eye's axis:
   or merges.
   - (Stage 468) **In a field** (a tube spinning, §6 Its field) each front moves at the field where it stands: the law
     tabulated at the field at its liquid's surface and at its foot, a front's speed between the two by its depth on a
-    log–log line (exact for a power of the field: Stokes's a¹, Newton's a^½); a coarse grain's fall, a floc's growth
-    by its falling, and the bed's packing as its network drains at the field at the bed's top. At g everywhere the two
+    log–log line (exact for a power of the field: Stokes's a¹, Newton's a^½; a coarse grain's fall is in both tables);
+    a floc's growth by its falling and the bed's packing as its network drains at the field at the bed's top. At g everywhere the two
     laws are one and every front moves as before, bit for bit. A capped tube settles as an open one.
   - Solids born in it (a precipitate, a powder poured in) join the cloud, or make one through the whole liquid where
     there is none, as thin as they are few (under a millionth of its solids with no cloud: they lie, as the last of a
@@ -4881,7 +4880,8 @@ cabinet, unlimited). Items:
     is `centrifuge_tube`) in a place (the first free one, or the one named, 1 to 6, round the rotor), from the bench or
     the cabinet: it is **held** inside (`Place::Held`), off the bench and out of view, its cells and everything in
     them as they were; `unload {centrifuge, place}` (or `item`) sets it beside the centrifuge. Moved, the centrifuge
-    carries what it holds; stowed or trashed, it sets what it holds beside it first.
+    carries what it holds; stowed or trashed, what it holds goes to storage. Held, a tube is not placed, poured,
+    stirred or moved until it is unloaded.
   - **The lid** (`lid {centrifuge, open}`) opens only while the rotor is still, as the machine's lock does; the
     rotor starts only with it shut.
   - **The run.** `spin {centrifuge, rpm, seconds?}` sets its speed (500 to 4000 rpm, in steps of 100) and its timer
@@ -4900,7 +4900,7 @@ cabinet, unlimited). Items:
     33.3 rpm/s (4000 rpm in 120 s: the lid's wait after a fault, the maker's), warned of, never refused.
   - **Windage.** The turning air warms its tubes: each gets ω³-proportional work from the mains, P (rpm / 4000)³,
     P calibrated so that a 15 mL tube of water at 4000 rpm warms 10 K in an hour (the maker's figure for a centrifuge
-    without cooling). Knob `heat.windage` off: none.
+    without cooling). Knob `rotor.windage` off: none.
   - On the screen a spectral body (its metal housing and lid, its panel), drawn shaking when unbalanced; its readout
     the speed (rpm), the force (× g) and the time left, each place and what it holds. The rig word `spin` sets its
     speed as a share of 4000 rpm (§13.3); conditions `spinning` (a centrifuge turning) and its quantities `rpm` and
