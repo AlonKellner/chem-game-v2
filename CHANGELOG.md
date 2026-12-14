@@ -23,6 +23,59 @@
     grains are coarse or the vessel dry, a cloud's rain over the floor, growth in place; losses from the top down.
     Drawn as a level and one pile: rain at a slope drapes a pile, a sludge's buries it.
 
+## 0.480.2 (2026-12-14, Stage 479; a solid a rated reaction makes, by its cell)
+
+- `docs/TDD_479_SOLID_BY_ITS_CELL.md` (R-CORE-1, pace). The guide holds a rated reaction's driver to 2 % of itself a
+  step, counted by how much of a species the step's extent was (Stage 175). A solid of the reaction is now measured
+  by a hundredth of its cell at least, as a liquid's trace is (Stage 256), but the grains a surface law grows on or
+  wears away. Alum heated in its crucible: its trihydrate, made from nothing by a first order as the crucible warmed,
+  grew by the driver's share a step and held every step of the warming (201 steps a sample of 10 s, 87 now). At
+  100x: hydrate 2,689 → 2,137 steps, carbonate 2,533 → 2,237, alum's heating 2,201 → 1,971. Four golden records
+  moved within their resolutions (hydrate 0.644 the most); every converge case as it was or nearer (freezing_point
+  2 → 1.35).
+
+## 0.480.1 (2026-12-14, Stage 464; pixels whose kept record moved traced again in turns on the GPU)
+
+- `docs/TDD_464_MOVED_IN_TURNS.md` (R-GPU-5; the user's approval, a change of the GPU's picture). A census of every
+  experiment on main ranked freezing_point's waiting the heaviest mark (18.6 ms, 54 fps): its two test tubes' ice grows
+  a fifth of a pixel a frame, and some 15,000 pixels traced their beams again every frame, work the rays' budget does
+  not hold.
+  - **On the GPU, a pixel whose own kept record no longer holds** (what its rays found moved: shape, rows, a light) is
+    traced again at most 4,096 a frame and at least one frame in four; the rest show what they showed, at most three
+    frames behind. A restart, a new exposure, a pixel newly covered, a panned view and a sensor's display are stepped
+    at once. The CPU's frames never take turns: no digest, golden or record moves.
+  - freezing_point's waiting, a player's mean frame turn about: 19.8-20.6 ms to 15.1-15.3 (66 fps); its full pass
+    waited 30.9 ms to 10.2. Bell_jar's waiting 4-8 % shorter; siphon's (its corrections) as it was.
+  - Drawn coarser (the heap and the contents to a quarter pixel) gained nothing: 238 beams traced again a frame to 204.
+
+## 0.480.0 (2026-12-14, Stage 480; the burners and torches track written down)
+
+- `docs/TDD_480_BURNERS_TRACK.md` (the user's approval). The track T-BURN (`docs/roadmap/BURNERS.md` §6 to §8,
+  R-BURN-1 to R-BURN-4, source U9), from the user's ask for flames that look better and burners and torches more
+  realistic and more of them:
+  - **The looks first:** the flame generator's output cached by its inputs (T-BURN-0), converged flames (T-BURN-1),
+    a flame's light from measured chemiluminescence spectra (T-BURN-2).
+  - **A Bunsen that burns its gas** (T-BURN-3): today's Bunsen is a reservoir at 1927 C; it is to burn methane from
+    the tap with its air, its products into the room, its heat by a measured impingement, the reservoir kept as a
+    knob's ideal limit. The Bunsen benches' records move, with the user's approval.
+  - **Then:** gas and air apart (T-BURN-4), a flame's limits (T-BURN-5), soot modelled and soot on what a flame
+    touches (T-BURN-6, 7), fuels and a gas cartridge (T-BURN-8), a Meker (T-BURN-9), a safety burner (T-BURN-10), a
+    flame against what it meets (T-BURN-11), a flame lighting what is around it (T-BURN-12), torches (T-BURN-13).
+    Glass working is a track of its own (T-GLASS).
+
+  Docs only: no digest, record or session moves.
+
+## 0.477.0 (2026-12-14, Stage 477; a branch's gate when asked, not on every push)
+
+- `docs/TDD_477_GATE_WHEN_ASKED.md` (T-DEV; the user: "Cut the push gates"). No behaviour of the lab changes, and no
+  record does.
+  - **`stage.yml` runs when asked**, never on a push: `make land` and the conductor ask it of a queued tip that no gate
+    judges and hold the branch while it runs; `make play-ready` asks it beside the user's look; `make remote-check`
+    (no filter) asks it and waits; `tools/commit_gate.py ask` alone. A push is a backup and costs nothing.
+  - **Why:** 2026-12-12 to 14, 270 pushes ran 151 gates, 103 runner-hours; each branch's newest gate alone was 32 %.
+    A quiet spell of 20 minutes would have kept 74 %.
+  - **`LAND_OWN_GATE_WAIT_S` 45 → 90 minutes:** a gate asked at the land runs whole while the branch waits.
+
 ## 0.475.1 (2026-12-14, Stage 471; the pinned note at the least step)
 
 - `docs/TDD_471_PINNED_AT_THE_LEAST.md` (R-CORE-1, pace). The guide's pinned note (Stage 178: a cell the heat solve

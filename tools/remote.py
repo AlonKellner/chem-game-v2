@@ -54,6 +54,7 @@ import time
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "tools"))
 import ci  # noqa: E402 (gh, offline)
+import commit_gate  # noqa: E402 (Stage 477: the branch's gate asked)
 
 REQUEST = os.path.join(".remote", "request.json")
 MAC_ONLY = os.path.join(ROOT, "tools", "ci", "mac_only.txt")
@@ -368,7 +369,13 @@ def stage_state(sha, runs=None, check=None):
     return check(sha)
 
 
-def branch_gate(no_wait=False, git_=None, result=None, failures=None, sleep=time.sleep, most=None, say=print):
+def documents_since(sha, head, git_):
+    """(Stage 477) Whether HEAD changes only documents since SHA (commit_gate's rule: a gate on SHA judges HEAD)."""
+    files = git_("diff", "--name-only", sha, head).stdout.split()
+    return commit_gate.documents(files)
+
+
+def branch_gate(no_wait=False, git_=None, result=None, failures=None, sleep=time.sleep, most=None, say=print, asker=None):
     """(Stage 417) The branch's commit gate on its pushed tip (or the newest of its first parent's last GATE_BACK
     commits that one ran on), waited for: 0 passed, 1 failed, 2 nothing to wait for (an uncommitted edit, an unpushed
     commit: said what to do), 3 GitHub not reached."""
@@ -379,23 +386,32 @@ def branch_gate(no_wait=False, git_=None, result=None, failures=None, sleep=time
     dirty = git_("status", "--porcelain", "--", *SOURCE_DIRS).stdout.strip()
     branch = git_("rev-parse", "--abbrev-ref", "HEAD").stdout.strip()
     head = git_("rev-parse", "HEAD").stdout.strip()
-    said = "remote: a check of every entry is the branch's own gate (CI's, on every push: the fast tier and the long " \
+    said = "remote: a check of every entry is the branch's own gate (CI's, asked: the fast tier and the long " \
            "entries the change reaches, on its merge with main); THOROUGH=1: every entry at every sample, no cache"
     say(said)
     if dirty:
-        say("remote: the worktree has edits not committed: commit and push them, and the push's gate runs on them "
+        say("remote: the worktree has edits not committed: commit and push them, then this asks their gate "
             "(or name what to check: RE=, LTC=, TC=)")
         return 2
     if git_("merge-base", "--is-ancestor", head, f"origin/{branch}").returncode != 0:
-        say(f"remote: {head[:9]} is not on origin/{branch}: push the branch, and its gate runs; then this waits for it")
+        say(f"remote: {head[:9]} is not on origin/{branch}: push the branch, then this asks its gate and waits for it")
         return 2
-    for sha in git_("rev-list", "--first-parent", f"--max-count={GATE_BACK}", head).stdout.split():
-        state, url = result(sha)
-        if state not in ("none", "cancelled"):
+    # (Stage 477) a push runs no gate: one that judges HEAD (its own, or one below it through documents alone) is waited
+    # for, else HEAD's is asked
+    state, sha, url = None, None, ""
+    for c in git_("rev-list", "--first-parent", f"--max-count={GATE_BACK}", head).stdout.split():
+        st, u = result(c)
+        if st not in ("none", "cancelled"):
+            state, sha, url = st, c, u
             break
-    else:
-        say(f"remote: no gate on {head[:9]} or the {GATE_BACK - 1} commits before it: push again, or THOROUGH=1")
-        return 2
+    if state is None or (sha != head and not documents_since(sha, head, git_)):
+        asker = asker or (lambda: commit_gate.ask_here(wait=True, say=lambda line: say("remote: " + line.split(": ", 1)[-1])))
+        if asker() != 0:
+            say(f"remote: no gate judges {head[:9]}, and none could be asked (THOROUGH=1: every entry, no cache)")
+            return 2
+        sha = head
+        state, url = result(head)
+        state = "queued" if state in ("none", "cancelled") else state
     end = time.time() + most
     while state in ("queued", "running") and not no_wait and time.time() < end:
         sleep(GATE_POLL_S)
@@ -830,7 +846,7 @@ def self_test_417():
     for k in ("regex", "entries", "tc", "ltc", "lsf", "asan", "sparse"):
         assert not unfiltered({k: 1}), k
 
-    def fake_git(dirty="", pushed=True, parents=("h", "p1", "p2")):
+    def fake_git(dirty="", pushed=True, parents=("h", "p1", "p2"), changed=("docs/TDD_9.md",)):
         def g(*a):
             out, rc = "", 0
             if a[0] == "status":
@@ -841,6 +857,8 @@ def self_test_417():
                 rc = 0 if pushed else 1
             elif a[0] == "rev-list":
                 out = "\n".join(parents)
+            elif a[0] == "diff":
+                out = "\n".join(changed)
             return subprocess.CompletedProcess(a, rc, out, "")
         return g
     said = []
@@ -853,7 +871,14 @@ def self_test_417():
     # a documents' push ran no gate: its newest gated ancestor's
     said.clear()
     assert run({"h": ("none", ""), "p1": ("ok", "u1")}) == 0 and any("p1" in t and "newest gated" in t for t in said)
-    assert run({"h": ("none", ""), "p1": ("cancelled", ""), "p2": ("none", "")}) == 2
+    # (Stage 477) none judges HEAD (none in reach, or code since the newest): HEAD's asked, then waited for
+    asks = []
+    refuse = lambda: asks.append("no") or 2
+    assert run({"h": ("none", ""), "p1": ("cancelled", ""), "p2": ("none", "")}, asker=refuse) == 2 and asks == ["no"]
+    ask_ok = lambda: asks.append("h") or 0
+    assert run({"h": [("none", ""), ("queued", "u"), ("ok", "u")], "p1": ("ok", "u1")},
+               git_=fake_git(changed=("native/x.cpp",)), asker=ask_ok) == 0 and asks[-1] == "h"
+    assert run({"h": [("none", ""), ("none", ""), ("ok", "u")], "p1": ("none", ""), "p2": ("none", "")}, asker=ask_ok) == 0
     assert run({}, git_=fake_git(dirty=" M native/x.cpp")) == 2   # an edit not committed
     assert run({}, git_=fake_git(pushed=False)) == 2              # a commit not pushed
     assert run({"h": [("running", "u")] * 9}, no_wait=True) == 0  # not waited for: said
