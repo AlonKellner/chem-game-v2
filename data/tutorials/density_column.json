@@ -1,0 +1,188 @@
+{
+	"format": "chem-tutorial/1",
+	"note": "An experiment (GAME_SPEC §6 Floating and banding; Stage 485, T-SEP-11; docs/CURRICULUM.md) on data/benches/density_column.json: four tinted salt solutions laid one on another in a measuring cylinder, densest first; then six kinds of plastic bead dropped in, each resting on the first liquid denser than it. Each bead's mark on the cylinder's scale says where it rests, and so between which two densities its own lies.",
+	"title": "Experiment: a density column",
+	"bench": "../benches/density_column.json",
+	"steps": [
+		{
+			"part": "The column",
+			"title": "The densest first",
+			"text": "Pick up the beaker \"26 % salt (orange)\" and click the cylinder; drag its slider all the way, and click \"gentle\".",
+			"why": "A density column is built from the bottom up: the densest liquid first. 26 % sodium chloride by mass is nearly saturated (26.4 % at 20 C): some 1.197 g/cm3, a fifth denser than water. A trace of potassium dichromate colours it orange.",
+			"checks": [
+				{"text": "pouring it down the wall", "when": {"quantity": {"item": "salt_26", "what": "liquid_ml"}, "compare": "below", "value": 10}}
+			],
+			"play": [
+				{"drag": ["item:salt_26", "item:cylinder"]},
+				{"click": "panel:slider@1"},
+				{"click": "panel:gentle"}
+			]
+		},
+		{
+			"title": "Until it has run in",
+			"text": "Let the last of it trickle down the wall.",
+			"checks": [
+				{"text": "about 20 mL in the cylinder", "wait": true, "when": {"quantity": {"item": "cylinder", "what": "liquid_ml"}, "compare": "above", "value": 16}}
+			]
+		},
+		{
+			"title": "20 % on it",
+			"text": "Now \"20 % salt (yellow)\" the same way: all of it, gently.",
+			"why": "\"Gentle\" pours it down the cylinder's wall, so that it arrives without speed and spreads over the denser liquid as a layer of its own. 20 % salt is some 1.148 g/cm3: lighter than the orange under it, so it stays on top. Methyl red colours it yellow.",
+			"checks": [
+				{"text": "pouring it down the wall", "when": {"quantity": {"item": "salt_20", "what": "liquid_ml"}, "compare": "below", "value": 10}}
+			],
+			"play": [
+				{"drag": ["item:salt_20", "item:cylinder"]},
+				{"click": "panel:slider@1"},
+				{"click": "panel:gentle"}
+			]
+		},
+		{
+			"title": "Until it has run in",
+			"text": "Let the last of it trickle down the wall.",
+			"checks": [
+				{"text": "about 40 mL in the cylinder", "wait": true, "when": {"quantity": {"item": "cylinder", "what": "liquid_ml"}, "compare": "above", "value": 33}}
+			]
+		},
+		{
+			"title": "10 % on that",
+			"text": "Then \"10 % salt (blue)\", all of it, gently.",
+			"why": "10 % salt, some 1.071 g/cm3, coloured blue with a little copper sulfate.",
+			"checks": [
+				{"text": "pouring it down the wall", "when": {"quantity": {"item": "salt_10", "what": "liquid_ml"}, "compare": "below", "value": 10}}
+			],
+			"play": [
+				{"drag": ["item:salt_10", "item:cylinder"]},
+				{"click": "panel:slider@1"},
+				{"click": "panel:gentle"}
+			]
+		},
+		{
+			"title": "Until it has run in",
+			"text": "Let the last of it trickle down the wall.",
+			"checks": [
+				{"text": "about 60 mL in the cylinder", "wait": true, "when": {"quantity": {"item": "cylinder", "what": "liquid_ml"}, "compare": "above", "value": 50}}
+			]
+		},
+		{
+			"title": "Water on top",
+			"text": "Last, \"water (purple)\": all of it, gently.",
+			"why": "Water, 0.998 g/cm3, tinted with a trace of potassium permanganate. Four layers now, each lighter than the one under it. Where two meet, salt diffuses across: each boundary blurs over a millimetre or so in minutes, and over days the column would become one graded liquid.",
+			"checks": [
+				{"text": "pouring it down the wall", "when": {"quantity": {"item": "water", "what": "liquid_ml"}, "compare": "below", "value": 10}}
+			],
+			"play": [
+				{"drag": ["item:water", "item:cylinder"]},
+				{"click": "panel:slider@1"},
+				{"click": "panel:gentle"}
+			]
+		},
+		{
+			"title": "Until it has run in",
+			"text": "Let the last of it trickle down the wall.",
+			"checks": [
+				{"text": "about 80 mL in the cylinder", "wait": true, "when": {"quantity": {"item": "cylinder", "what": "liquid_ml"}, "compare": "above", "value": 67}}
+			]
+		},
+		{
+			"part": "The beads",
+			"title": "Polypropylene",
+			"text": "Pick up the polypropylene beads and click the cylinder, then \"tip solid\".",
+			"why": "Polypropylene is 0.905 g/cm3, lighter than water: the beads float at the top, a tenth of each bead above the surface.",
+			"checks": [
+				{"text": "the polypropylene beads in the cylinder", "when": {"item": "cylinder", "species": "polypropylene", "above_g": 0.1}},
+				{"text": "polypropylene at the top", "wait": true, "when": {"quantity": {"item": "cylinder", "what": "polypropylene", "measure": "rests_ml"}, "compare": "above", "value": 66}}
+			],
+			"play": [
+				{"drag": ["item:pp", "item:cylinder"]},
+				{"click": "panel:tip:solid"}
+			]
+		},
+		{
+			"title": "Polyethylene",
+			"text": "The polyethylene beads the same way.",
+			"why": "High-density polyethylene is still lighter than water, 0.95 g/cm3: it floats too, a little deeper than the polypropylene. Both are polyolefins, the plastics of bottle caps and milk bottles, and they are sorted from heavier plastics in recycling plants by just this: a tank of water.",
+			"checks": [
+				{"text": "the polyethylene beads in the cylinder", "when": {"item": "cylinder", "species": "polyethylene", "above_g": 0.1}},
+				{"text": "polyethylene at the top", "wait": true, "when": {"quantity": {"item": "cylinder", "what": "polyethylene", "measure": "rests_ml"}, "compare": "above", "value": 66}}
+			],
+			"play": [
+				{"drag": ["item:hdpe", "item:cylinder"]},
+				{"click": "panel:tip:solid"}
+			]
+		},
+		{
+			"title": "Polystyrene",
+			"text": "Now the polystyrene beads. Watch where they stop.",
+			"why": "Polystyrene, 1.05 g/cm3, sinks through the water but not through the 10 % salt (1.071): it rests where the blue meets the purple, some 60 mL up the scale.",
+			"checks": [
+				{"text": "the polystyrene beads in the cylinder", "when": {"item": "cylinder", "species": "polystyrene", "above_g": 0.1}},
+				{"text": "polystyrene on the blue", "wait": true, "when": {"quantity": {"item": "cylinder", "what": "polystyrene", "measure": "rests_ml"}, "compare": "between", "values": [45, 66]}}
+			],
+			"play": [
+				{"drag": ["item:ps", "item:cylinder"]},
+				{"click": "panel:tip:solid"}
+			]
+		},
+		{
+			"title": "Nylon",
+			"text": "The nylon beads.",
+			"why": "Nylon 6,6, 1.14 g/cm3, sinks through the blue (1.071) and rests on the yellow (1.148), some 40 mL up.",
+			"checks": [
+				{"text": "the nylon beads in the cylinder", "when": {"item": "cylinder", "species": "nylon_66", "above_g": 0.1}},
+				{"text": "nylon on the yellow", "wait": true, "when": {"quantity": {"item": "cylinder", "what": "nylon_66", "measure": "rests_ml"}, "compare": "between", "values": [28, 46]}}
+			],
+			"play": [
+				{"drag": ["item:nylon", "item:cylinder"]},
+				{"click": "panel:tip:solid"}
+			]
+		},
+		{
+			"title": "PMMA",
+			"text": "The PMMA beads.",
+			"why": "PMMA (acrylic, Perspex), 1.19 g/cm3, passes the yellow (1.148) and rests on the orange (1.197), some 20 mL up: by a margin of under one percent.",
+			"checks": [
+				{"text": "the PMMA beads in the cylinder", "when": {"item": "cylinder", "species": "pmma", "above_g": 0.1}},
+				{"text": "PMMA on the orange", "wait": true, "when": {"quantity": {"item": "cylinder", "what": "pmma", "measure": "rests_ml"}, "compare": "between", "values": [12, 26]}}
+			],
+			"play": [
+				{"drag": ["item:pmma", "item:cylinder"]},
+				{"click": "panel:tip:solid"}
+			]
+		},
+		{
+			"title": "PET",
+			"text": "Last, the PET beads.",
+			"why": "PET, the plastic of drinks bottles, is 1.39 g/cm3: denser than any of the liquids. It sinks to the floor.",
+			"checks": [
+				{"text": "the PET beads in the cylinder", "when": {"item": "cylinder", "species": "pet", "above_g": 0.1}},
+				{"text": "PET on the floor", "wait": true, "when": {"quantity": {"item": "cylinder", "what": "pet", "measure": "rests_ml"}, "compare": "below", "value": 1}}
+			],
+			"play": [
+				{"drag": ["item:pet", "item:cylinder"]},
+				{"click": "panel:tip:solid"}
+			]
+		},
+		{
+			"part": "Read",
+			"title": "Where each rests",
+			"text": "Click the cylinder and read, for each kind of bead, the mark on its scale where it rests. Each bead's density lies between the liquid's over it and the liquid's under it.",
+			"why": "So the column measures densities by bracketing them: polystyrene between 0.998 and 1.071, nylon between 1.071 and 1.148, PMMA between 1.148 and 1.197. Finer steps of liquid, or a continuous gradient, narrow the bracket: a density-gradient column is how polymer densities are measured to the third decimal (ASTM D1505).",
+			"checks": [
+				{"text": "the cylinder chosen", "when": {"selected": "cylinder"}}
+			],
+			"play": [
+				{"click": "item:cylinder"}
+			]
+		}
+	],
+	"results": [
+		{"label": "polypropylene rests at", "quantity": {"item": "cylinder", "what": "polypropylene", "measure": "rests_ml"}, "show": ["now"]},
+		{"label": "polyethylene rests at", "quantity": {"item": "cylinder", "what": "polyethylene", "measure": "rests_ml"}, "show": ["now"]},
+		{"label": "polystyrene rests at", "quantity": {"item": "cylinder", "what": "polystyrene", "measure": "rests_ml"}, "show": ["now"]},
+		{"label": "nylon rests at", "quantity": {"item": "cylinder", "what": "nylon_66", "measure": "rests_ml"}, "show": ["now"]},
+		{"label": "PMMA rests at", "quantity": {"item": "cylinder", "what": "pmma", "measure": "rests_ml"}, "show": ["now"]},
+		{"label": "PET rests at", "quantity": {"item": "cylinder", "what": "pet", "measure": "rests_ml"}, "show": ["now"]}
+	]
+}
