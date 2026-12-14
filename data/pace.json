@@ -18,15 +18,15 @@
 			}
 		},
 		"alum": {
-			"all_steps": 26955,
+			"all_steps": 28339,
 			"most_steps": 2397,
-			"samples": 330,
-			"worst": 2.6,
+			"samples": 334,
+			"worst": 2.0,
 			"x100": {
-				"all_steps": 14890,
+				"all_steps": 16309,
 				"most_steps": 2397,
-				"samples": 330,
-				"worst": 2.7
+				"samples": 334,
+				"worst": 2.1
 			},
 			"parts": [
 				{
@@ -38,40 +38,40 @@
 						"most_steps": 2397,
 						"samples": 85
 					},
-					"points": "3816fbcd567f14e7db73d194b2d67fd3882f"
+					"points": "3816fbcd567f40f278182a6dff70e8899bd7"
 				},
 				{
-					"all_steps": 4517,
+					"all_steps": 4697,
 					"most_steps": 284,
-					"samples": 71,
+					"samples": 74,
 					"x100": {
-						"all_steps": 1811,
+						"all_steps": 1928,
 						"most_steps": 282,
-						"samples": 71
+						"samples": 74
 					},
-					"points": "3816fbcd567f14e7db73d194b2d67fd3882f"
+					"points": "3816fbcd567f40f278182a6dff70e8899bd7"
 				},
 				{
-					"all_steps": 5220,
+					"all_steps": 5160,
 					"most_steps": 60,
-					"samples": 87,
+					"samples": 86,
 					"x100": {
-						"all_steps": 2879,
+						"all_steps": 2842,
 						"most_steps": 40,
-						"samples": 87
+						"samples": 86
 					},
-					"points": "3816fbcd567f14e7db73d194b2d67fd3882f"
+					"points": "3816fbcd567f40f278182a6dff70e8899bd7"
 				},
 				{
-					"all_steps": 6431,
+					"all_steps": 6311,
 					"most_steps": 417,
-					"samples": 90,
+					"samples": 88,
 					"x100": {
-						"all_steps": 2735,
+						"all_steps": 2655,
 						"most_steps": 468,
-						"samples": 90
+						"samples": 88
 					},
-					"points": "3816fbcd567f14e7db73d194b2d67fd3882f"
+					"points": "3816fbcd567f40f278182a6dff70e8899bd7"
 				}
 			]
 		},
@@ -331,12 +331,12 @@
 			"all_steps": 1064,
 			"most_steps": 67,
 			"samples": 17,
-			"worst": 193.7,
+			"worst": 183.9,
 			"x100": {
 				"all_steps": 197,
 				"most_steps": 16,
 				"samples": 17,
-				"worst": 1340.3
+				"worst": 1263.0
 			}
 		},
 		"fizz": {
@@ -451,12 +451,12 @@
 			"all_steps": 446,
 			"most_steps": 129,
 			"samples": 5,
-			"worst": 123.5,
+			"worst": 120.4,
 			"x100": {
 				"all_steps": 301,
 				"most_steps": 129,
 				"samples": 5,
-				"worst": 154.9
+				"worst": 155.0
 			}
 		},
 		"iodine_clock": {
@@ -583,12 +583,12 @@
 			"all_steps": 255,
 			"most_steps": 66,
 			"samples": 4,
-			"worst": 91.7,
+			"worst": 90.9,
 			"x100": {
 				"all_steps": 51,
 				"most_steps": 15,
 				"samples": 4,
-				"worst": 584.1
+				"worst": 551.1
 			}
 		},
 		"peroxide": {
