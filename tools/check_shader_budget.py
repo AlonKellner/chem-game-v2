@@ -9,6 +9,10 @@ where it is made (what the device is given to compile); and fails where one is o
 tools/shader_budget.json. A stage that adds to the source raises the number there, in the open; one that takes away
 lowers it (--write).
 
+(Stage 465) What is counted is the source as the game holds it: the blocks of a study's limits on a ray (STUDY: each
+there only where its name is defined, by the host from the environment for a timing or a look, docs/TDD_465) are left
+out, their #else kept. A pass with a limit asked is another shader, compiled for the study alone.
+
   check_shader_budget.py              # check the repository's source
   check_shader_budget.py --print      # what it counts now, beside the budget
   check_shader_budget.py --write      # the budget set to what is counted now
@@ -28,10 +32,39 @@ LARGE = ["ray_met", "trace_group", "trace_one", "trace_body", "beam_trace", "bea
 		"inside_medium", "wall_at", "wall_mean", "path_along", "tube_along", "torus_meet", "stream_meet", "bubbles_at", "patch_within", "shade_layer", "slot_does", "body_does"]
 # what a pass's main calls for a pixel, a corner and a sensor's display
 ENTRIES = ["step_pixel", "corner_step", "relay_step"]
+# (Stage 465) a study's limits on a ray: defined only where a study asks (LAB_TRACE_TURNS, LAB_BENT_MOST,
+# LAB_MEMBERS_BENT, LAB_LEGS, LAB_NODES)
+STUDY = ["OPTICS_TRACE_TURNS_ASKED", "OPTICS_BENT_MOST_ASKED", "OPTICS_MEMBERS_ASKED", "OPTICS_LEGS_ASKED", "OPTICS_NODES_ASKED"]
 DEFINED = re.compile(r"^[A-Za-z_][A-Za-z_0-9]*(?:\[[0-9]*\])? +([A-Za-z_][A-Za-z_0-9]*)\(([^;]*)\) *\{ *$")
 
 
+def held(text):
+	"""The source with none of STUDY defined: each such block's lines blank (its #else's kept), every other line as it
+	is and where it was. A condition of the preprocessor that names one of STUDY names nothing else."""
+	out, stack = [], [] # (a block: whether it is a study's, whether its lines are held now)
+	for line in text.split("\n"):
+		m = re.match(r"\s*#\s*(ifdef|ifndef|if|elif|else|endif)\b(.*)", line)
+		if m:
+			kind, rest = m.group(1), m.group(2)
+			if kind in ("ifdef", "ifndef", "if"):
+				study = any(name in rest for name in STUDY)
+				stack.append([study, kind == "ifndef" if study else True])
+				if study:
+					out.append("")
+					continue
+			elif stack and stack[-1][0] and kind in ("else", "elif"):
+				stack[-1][1] = not stack[-1][1]
+				out.append("")
+				continue
+			elif kind == "endif" and stack and stack.pop()[0]:
+				out.append("")
+				continue
+		out.append(line if all(on for study, on in stack if study) else "")
+	return "\n".join(out)
+
+
 def counted(text):
+	text = held(text)
 	text = re.sub(r"/\*.*?\*/", lambda m: "\n" * m.group(0).count("\n"), text, flags=re.S)
 	code = [line.split("//", 1)[0].rstrip() for line in text.split("\n")]
 	out = {"code_lines": sum(1 for line in code if line.strip()), "functions": 0, "thread_globals": 0}
@@ -122,6 +155,12 @@ def main():
 		# (Stage 221: its beam read at one call site, some 44 times the source; 160 before)
 		assert now["written_out:step_pixel"] > 20 * now["code_lines"], "the pixel's step written out is many times the source"
 		assert any(f.startswith("calls:ray_met") for f in fired) and any(f.startswith("code_lines") for f in fired) and any(f.startswith("functions") for f in fired), fired
+		# (Stage 465) a study's block is not the game's: its lines are not counted, its #else's are
+		studied, _ = counted(text + "\n#ifdef OPTICS_NODES_ASKED\nfloat one_more(float x) {\n\treturn ray_met(vec2(x, x), 550.0, true).x;\n}\n#endif\n")
+		assert studied == now, "a study's block is not counted"
+		other, _ = counted(text + "\n#ifdef OPTICS_LEGS_ASKED\n#else\nfloat one_more(float x) {\n\treturn x;\n}\n#endif\n")
+		assert other["functions"] == now["functions"] + 1, "a study's #else is the game's"
+		assert held("a\n#if defined(OPTICS_BENT_MOST_ASKED) || defined(OPTICS_MEMBERS_ASKED)\nb\n#ifdef OPTICS_MEMBERS_ASKED\nc\n#endif\n#else\nd\n#endif\n#ifdef OTHER\ne\n#endif") == "a\n\n\n\n\n\n\nd\n\n#ifdef OTHER\ne\n#endif"
 		commented, _ = counted(text + "\n// a comment alone\n\n/* and\n another */\n")
 		assert commented == now, "a comment or a blank line is no code"
 		counted(text + "\nOPTICS_THREAD int left_bare;\n")

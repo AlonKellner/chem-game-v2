@@ -1021,6 +1021,15 @@ bool OpticsCompute::open(const godot::String &pixel_source, godot::String &why, 
 						(std::getenv("LAB_COMPILE_COLD") != nullptr ? godot::String("#define OPTICS_COLD_PROBE ") + godot::String(std::getenv("LAB_COMPILE_COLD")) + godot::String("\n") : godot::String()) +
 						// (Stage 221) LAB_TRACE_MOST: the meetings a ray is allowed in one shape, for timing alone (the picture is not held to the truth)
 						(std::getenv("LAB_TRACE_MOST") != nullptr ? godot::String("#define OPTICS_TRACE_MOST_ASKED ") + godot::String(std::getenv("LAB_TRACE_MOST")) + godot::String("\n") : godot::String()) +
+						// (Stage 465) the limits study's, each a study's limit as LAB_TRACE_MOST is (the picture is not held to the truth):
+						// LAB_TRACE_TURNS (turned back inside a body), LAB_BENT_MOST (the complexes that may bend a ray on its way in),
+						// LAB_MEMBERS_BENT (the members bent within a complex, 1 to 4), LAB_LEGS (the legs walked, 1 to 3), LAB_NODES (the
+						// wavelengths a beam's rays are traced at: 4, 2 or 1); docs/TDD_465_ZOOM_MEASURED.md
+						(std::getenv("LAB_TRACE_TURNS") != nullptr ? godot::String("#define OPTICS_TRACE_TURNS_ASKED ") + godot::String(std::getenv("LAB_TRACE_TURNS")) + godot::String("\n") : godot::String()) +
+						(std::getenv("LAB_BENT_MOST") != nullptr ? godot::String("#define OPTICS_BENT_MOST_ASKED ") + godot::String(std::getenv("LAB_BENT_MOST")) + godot::String("\n") : godot::String()) +
+						(std::getenv("LAB_MEMBERS_BENT") != nullptr ? godot::String("#define OPTICS_MEMBERS_ASKED ") + godot::String(std::getenv("LAB_MEMBERS_BENT")) + godot::String("\n") : godot::String()) +
+						(std::getenv("LAB_LEGS") != nullptr ? godot::String("#define OPTICS_LEGS_ASKED ") + godot::String(std::getenv("LAB_LEGS")) + godot::String("\n") : godot::String()) +
+						(std::getenv("LAB_NODES") != nullptr ? godot::String("#define OPTICS_NODES_ASKED ") + godot::String(std::getenv("LAB_NODES")) + godot::String("\n") : godot::String()) +
 						godot::String("#define OPTICS_FULL_SPREAD ") + godot::String(std::getenv("LAB_FULL_SPREAD") != nullptr ? std::getenv("LAB_FULL_SPREAD") : "1") + godot::String("\n") +
 						godot::String("#define OPTICS_FULL_PER ") + godot::String(std::getenv("LAB_FULL_PER") != nullptr ? std::getenv("LAB_FULL_PER") : "64") + godot::String("\n") +
 						(std::getenv("LAB_COUNT") != nullptr ? godot::String("#define OPTICS_COUNT_ASKED 1\n") : godot::String()) +

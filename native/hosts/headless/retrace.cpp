@@ -100,12 +100,16 @@ void row(const std::string &id, const Mark &m) {
 } // namespace
 
 int retrace_study(int argc, char **argv) {
-	std::string id;
+	std::string id, play_file; // (Stage 465: `--play`, any play of the repository in the census's place, called by its file's name)
 	int step = 8, seconds = 120;
 	for (int i = 0; i < argc; ++i) {
 		const std::string a = argv[i];
 		if (a == "--experiment" && i + 1 < argc) {
 			id = argv[++i];
+		} else if (a == "--play" && i + 1 < argc) {
+			play_file = argv[++i];
+			id = play_file.substr(play_file.find_last_of('/') + 1);
+			id = id.substr(0, id.find('.'));
 		} else if (a == "--step" && i + 1 < argc) {
 			step = std::max(1, std::atoi(argv[++i]));
 		} else if (a == "--seconds" && i + 1 < argc) {
@@ -116,7 +120,7 @@ int retrace_study(int argc, char **argv) {
 		}
 	}
 	if (id.empty()) {
-		std::fprintf(stderr, "chem_tool study retrace --experiment ID [--step N] [--seconds S]\n  why the census play's pixels are traced again, mark by mark (every N-th pixel; the person's S seconds)\n");
+		std::fprintf(stderr, "chem_tool study retrace --experiment ID | --play data/plays/FILE.json [--step N] [--seconds S]\n  why the census play's pixels (or that play's) are traced again, mark by mark (every N-th pixel; the person's S seconds)\n");
 		return 2;
 	}
 	std::string why;
@@ -125,16 +129,18 @@ int retrace_study(int argc, char **argv) {
 		std::fprintf(stderr, "retrace: %s\n", why.c_str());
 		return 1;
 	}
-	// the census's play with this experiment's row and the person's seconds (tools/census.py's)
-	std::string text = read_repo("data/plays/census.json");
-	const std::string row_was = "experiment:capillary", person_was = "\"person\": 120";
-	const size_t at = text.find(row_was), person = text.find(person_was);
-	if (at == std::string::npos || person == std::string::npos) {
-		std::fprintf(stderr, "retrace: data/plays/census.json has no capillary row or person's 120 s\n");
-		return 1;
+	// the census's play with this experiment's row and the person's seconds (tools/census.py's); or the play asked for
+	std::string text = read_repo(play_file.empty() ? "data/plays/census.json" : play_file);
+	if (play_file.empty()) {
+		const std::string row_was = "experiment:capillary", person_was = "\"person\": 120";
+		const size_t at = text.find(row_was), person = text.find(person_was);
+		if (at == std::string::npos || person == std::string::npos) {
+			std::fprintf(stderr, "retrace: data/plays/census.json has no capillary row or person's 120 s\n");
+			return 1;
+		}
+		text.replace(person, person_was.size(), "\"person\": " + std::to_string(seconds));
+		text.replace(text.find(row_was), row_was.size(), "experiment:" + id);
 	}
-	text.replace(person, person_was.size(), "\"person\": " + std::to_string(seconds));
-	text.replace(text.find(row_was), row_was.size(), "experiment:" + id);
 	lab::Play play;
 	if (!lab::Play::read(text, play, why)) {
 		std::fprintf(stderr, "retrace: the play: %s\n", why.c_str());
