@@ -4385,8 +4385,9 @@ showed one radiance, the room's faces' mean, and every liquid bent as water.
   a minute), so a steady load tries what it cannot afford ever more rarely; a load fallen by a quarter is tried anew.
   Frames missed under a load come by itself (a view come closer, a pour) lower the level the same way, to level 0 at
   the lowest, where the rays' governor cuts its budget as it did; while the level is over 0 a missed frame lowers the
-  level and not the rays. One slow frame is no trend (two in ten are): it neither lowers the level nor starts the
-  wait again. A lift moves the level's tag in a refracting pixel's shape key: what was kept of its rays (a lattice
+  level and not the rays. Frames are missed where the last ten took a refresh and a quarter more than their own (two
+  dropped refreshes, or every frame an eighth over): a late frame the next one makes up (a display's pacing) and one
+  slow frame are no trend, and neither lowers the level nor starts the wait again. A lift moves the level's tag in a refracting pixel's shape key: what was kept of its rays (a lattice
   corner, a kept beam, its history) is traced again, in turns where they are many (Stage 464), and a pixel at rest
   asks again; a lowering traces nothing again (what was traced with fewer limits is the better picture and costs no
   more: the bottle lowered at 6x, TDD 484 §3). The governor off (a setting; a timing): level 0; a limit the

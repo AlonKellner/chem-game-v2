@@ -62,8 +62,11 @@ pixels read by their own rays: the vessels' rectangles on the screen).
   a pour begun: the load moved by a quarter) no wait grows. A load fallen by a quarter is a new one: what failed
   under the old is forgotten, every wait the first again. So a steady load tries what it cannot afford ever more
   rarely, and no level flickers.
-- **One slow frame is no trend** (two in ten are, as the rays' governor counts them): it lowers nothing, and the
-  wait does not start again at it (§4: the host has one in some 36 frames).
+- **Frames are missed where the last ten fell a refresh and a quarter behind** (`TREND`): each frame's time over
+  its refresh is summed, a frame counted a refresh over at the most and half a refresh under at the least. Two
+  dropped refreshes are a trend, and so is every frame an eighth over; a late frame the next one makes up (a
+  display's pacing: 9.6 ms, then 7.0) is nothing, and one slow frame (the host's own, one in some 36; a picture
+  saved) is under it. Such frames lower nothing, and the wait does not start again at them (§4).
 - **Level 0 is the rays' governor's.** While the level is above 0 the rays' budget is left whole; at level 0 a missed
   frame is answered by the budget, as before this stage.
 - The governor off (a setting, `LAB_GOVERNOR=0`, a timing's `PLAIN=1`): level 0. A limit the environment asks is
@@ -122,7 +125,67 @@ ctest `pass_limits` holds the first, second, third and sixth rows.
 
 ## 4. The rules on the GPU
 
-__GPU__
+`make pass-times PLAY=... GOVERNED=1 TURNS=2 WITH='<level 0's five> <none>'`: a player's frame (the governor on,
+no pass waited for), the level free against the five pinned and none pinned, two turns each, the mark's mean frame
+(ms) and the free level's mean over the mark. Another session's game window stood open through these runs, and the
+window's frames were paced to the display's refresh: 8.33 ms is the floor, and a mark that is held saves a picture
+(one frame of some 55 ms: 8.9 where 8.3). As a player's window is.
+
+**What the first runs showed, and what was changed for it:**
+
+1. *The level stood at 0 on a still bottle at the fit, 250 frames through.* The host has a frame of 12 to 15 ms one
+   in some 36 (every 190 ms) among frames of 4 to 7; the wait started again at each and never came to its half
+   second. One slow frame no longer starts it again.
+2. *A lift a level at a time traced the picture again four times in two seconds.* A lift now goes through every step
+   not known to fail under the load.
+3. *Every lift was taken back within a second, at every view* (the level's mean 0.0 to 1.1 where none pinned cost the
+   same as the five). A paced window's frames come late and are made up (9.6 ms, then 7.0); two such in ten frames
+   were read as two misses. Frames are now missed where the last ten fell a refresh and a quarter behind.
+4. *Frames missed as a view arrived were blamed on the lift before it*, which then waited two seconds under a level
+   its frames kept. A lift is blamed for its own load only.
+
+**As built** (the third run; free, its level; the five pinned; none pinned):
+
+| Mark | Free | Level | Five | None |
+|---|---|---|---|---|
+| A bottle (`zoom_beaker.json`), held at the fit | 8.9 | 4.0 | 8.9 | 8.9 |
+| arriving at 1.6x | 8.7 | 2.3 | 8.3 | 9.0 |
+| held at 1.6x | 8.9 | 4.0 | 8.9 | 8.9 |
+| arriving at 2.4x | 9.2 | 2.3 | 8.3 | 13.8 |
+| held at 2.4x | 9.2 | 4.0 | 8.9 | 9.0 |
+| arriving at 3.8x | 10.3 | 0.5 | 9.0 | 16.4 |
+| held at 3.8x | 9.4 | 2.1 | 9.0 | 9.3 |
+| arriving at 6x | 11.3 | 0.3 | 10.2 | 13.1 |
+| held at 6x | 8.9 | 0.0 | 9.2 | 10.5 |
+| The cost play (`cost.json`), settled | 8.3 | 4.0 | 8.3 | 8.3 |
+| a vessel carried | 8.3 | 4.0 | 8.3 | 9.0 |
+| poured by hand | 19.2 | 0.3 | 19.2 | 19.5 |
+| at rest after the pour | 20.8 | 0.0 | 20.7 | 21.1 |
+| stirred | 8.3 | 3.3 | 8.3 | 8.5 |
+| the lab run fast | 8.4 | 2.5 | 8.4 | 8.5 |
+| Nested vessels (`nested.json`), settled | 8.6 | 0.2 | 8.5 | 10.9 |
+| seen close | 11.0 | 0.0 | 11.3 | 43.7 |
+| carried | 8.4 | 1.0 | 8.3 | 10.6 |
+| set down | 8.7 | 1.5 | 8.7 | 8.7 |
+| Tubes in a bath (`zoom.json`), settling at the fit | 9.2 | 0.3 | 8.7 | 12.5 |
+| held at the fit | 9.0 | 0.0 | 9.0 | 14.4 |
+| held at 2.4x | 12.9 | 0.0 | 12.8 | 22.3 |
+| held at 6x | 20.4 | 0.0 | 21.7 | 41.5 |
+
+- **Where the frame has room the picture is the one with none** (the bottle to 2.4x, the cost play settled, carried
+  and stirred) **at the five's frame**; where it has some, a level between (the bottle at 3.8x, the lab run fast);
+  where it has none, the five (the tubes at every view, the pour, the nested vessels seen close), where none pinned
+  costs half as much again to four times.
+- **A view arrived at with a level lifted costs its arrival more than the five's** (the bottle arriving at 2.4x 9.2
+  where 8.3, at 3.8x 10.3 where 9.0): the level comes down in its first frames, not before them. Under none pinned
+  the same arrivals are 13.8 and 16.4.
+- **A new load is explored once.** The tubes settling at the fit (the play's first mark): five changes of level in a
+  second and a half (lifted through every step, brought down twice by what a paced frame shows, a whole refresh at
+  a time, then one step tried alone and taken back), 0.5 ms on the mark's mean; after it the level stands at 0 and
+  the step is tried again after 2, 8, 32 and 60 seconds.
+
+Per frame (`LAB_PLAY_SERIES=1 LAB_PLAY_LEVELS=1 make pass-cost PLAY=...`: the level under each frame's time): a lift's
+own frames are one late frame (11.9 ms at the bottle's fit, 13.5 at 1.6x), no more.
 
 ## 5. Tests
 
@@ -153,8 +216,8 @@ __GPU__
 
 | Phase | What | Outcome |
 |---|---|---|
-| 1 | The limits read from the frame's parameters (`LAB_LIMITS_LIVE`), timed against the constants; the cold compile | |
-| 2 | The level's tag in the shape key; a change of level traced again in turns (CPU: the limits' build changes level between frames) | |
-| 3 | `lab::Detail` and its check on modelled and recorded frames; the C API; the host | |
-| 4 | The GPU: the zoom's plays governed, levels by mark; the pictures at rest | |
+| 1 | The limits read from the frame's parameters, timed against the constants; the cold compile | Done (§2): 2 to 4 % of a heavy frame, the compile as it was |
+| 2 | The lifts' tag in the shape key; a change of level on the CPU (the limits' build changes level between frames) | Done (§3): a lift traces again, a lowering keeps |
+| 3 | `lab::Detail` and O40 on modelled frames; the C API; the host | Done (§1, §5) |
+| 4 | The GPU: the plays governed, levels by mark; the rules changed for what the frames showed | Done (§4), three runs |
 | 5 | The user's look and the sign-off | |

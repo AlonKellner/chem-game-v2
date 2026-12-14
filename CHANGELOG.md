@@ -20,8 +20,9 @@
     the level goes up through every step not known to fail under this load (a light bench is at the picture with none
     in one lift); frames missed bring it down by what they missed by, each step passed is tried alone after, and a
     lift taken back waits four times as long (to a minute) under that load. Frames missed under a load come by itself
-    (a closer view, a pour) are not a lift's: no wait grows. One slow frame is no trend. At level 0 the rays'
-    governor answers, as before; while the level is over 0 its budget is left whole.
+    (a closer view, a pour) are not a lift's: no wait grows. Frames are missed where the last ten fell a refresh and
+    a quarter behind: a display's pacing (a late frame the next makes up) and one slow frame are no trend. At level
+    0 the rays' governor answers, as before; while the level is over 0 its budget is left whole.
   - **A lift's pixels are traced again**: the lifts' tag is in a refracting pixel's shape key (in turns where they
     are many, Stage 464). **A lowering traces nothing again**: on the CPU the bottle lowered at 6x keeps the better
     picture (1 sampled pixel visibly apart from the picture with none, where level 0's own has 15) and traces no more
@@ -32,7 +33,13 @@
   - C API: `cg_ui_frame_detail`, `cg_ui_ray_limits` (`cg_ray_limits`), `CG_RAY_LEVELS`. `chem_tool study pass --limits
     --level N --lift MARK --lower MARK`. `make pass-times` and a play's report say each mark's level
     (`LAB_PLAY_LEVELS`). `make run FULL=1` is the picture with none at every level, as it was.
-__GPU__
+  - **On the GPU** (a player's frame, a paced window; free, the five pinned, none pinned, ms): a bottle held at the
+    fit, at 1.6x and at 2.4x is the picture with none at the five's frame (8.9, 8.9, 8.9), at 3.8x at level 2 (9.4,
+    9.0, 9.3), at 6x the five (8.9, 9.2, 10.5); the cost play settled, carried and stirred the picture with none at
+    8.3; the pour, the nested vessels seen close and the tubes in their bath at every view stay at the five (the tubes
+    held at 6x 20.4, 21.7, 41.5). A view arrived at with a level lifted costs its arrival more than the five's (the
+    bottle at 2.4x 9.2 where 8.3; none 13.8); a new load is explored once (the tubes at the fit: five changes of level
+    in a second and a half, then a trial after 2, 8, 32 and 60 s).
   - **Open** (TDD §6): the load is the vessels' area on the screen, which a pour or a boil does not show (a step that
     failed while it lasted keeps its longer wait after, a minute at the most); one run of the limits' study in
     sixteen that differed and was not found again.
