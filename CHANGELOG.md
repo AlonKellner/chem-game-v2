@@ -1,5 +1,12 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-14, Stage 453; `make claim` takes the number of the caller's own stage branch)
+
+- `docs/TDD_453_CLAIM_OWN_BRANCH.md` (T-DEV). The lab is as it was: every digest, record and session.
+  - **A `stage-N` worktree made before its claim can still claim N**: `make claim` in it claims N. Its own branch and
+    worktree no longer hold the number against it. Anything else that holds N still refuses it (another session's
+    claim, main's history, a TDD). One's own claim made again stands, and nothing is written twice.
+
 ## 0.451.2 (2026-12-13, Stage 444; what is dissolved in a field)
 
 - `docs/TDD_444_SOLUTION_GRADIENT.md` (GAME_SPEC §6 "What is dissolved in a field"; T-SEP-8, R-SEP-2, R-SEP-7). A true
