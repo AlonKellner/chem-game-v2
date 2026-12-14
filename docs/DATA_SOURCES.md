@@ -3795,3 +3795,33 @@ water's within 5e-4 of the measured rise: NaCl and CuSO₄ within about 1 %, KNO
 
 **Dispersion.** A solute's refraction is the D line's; across the visible it runs as water's (n² − 1)/(n² + 2) does,
 and in the long wave a solution's index is water's (§20): no solute's dispersion is read.
+
+## A bench centrifuge (Stage 468)
+
+The bench centrifuge (GAME_SPEC §13 centrifuge; `docs/TDD_468_BENCH_CENTRIFUGE.md`): `data/centrifuges.json`. Read
+2026-12-14.
+
+**The machine.** Andreas Hettich GmbH & Co. KG, *ROTOFIX 32 A Operating Instructions*, AB1206DEENFRIT, Rev. 00 /
+12.09 (a copy of Hettich's own document hosted by its UK distributor DJB Labcare), and Hettich's data sheet *ROTOFIX 32
+A*, DS.0625-EN. Type 1206, not cooled; its swing-out rotor 1619 (6 places, 90°: operating instructions p. 76, read from
+the rendered page; data sheet p. 8):
+- the 15 mL conical tube (17 × 120 mm, adapter 1462-A) and the 50 mL (29 × 115 mm): 6 a rotor, 4000 rpm, **RCF 2701 at
+  a radius of 151 mm** (to the tube's bottom; 1.118e-5 × 15.1 × 4000² = 2701, the manual's own law, p. 28);
+- **run-up 22 s to 97 %** of its speed, **run-down 25 s** at brake step 1 (the rotor table's symbols; the data sheet's
+  "run-up | run-down, braked in sec 22 | 25");
+- speed **500 rpm** up to the rotor's most, **in steps of 100**; a running time of **1 to 99 minutes** or continuous
+  (§12.2, p. 26);
+- the lid opens only with the rotor at rest; after a speed sensor's fault "only after approx. **120 seconds**" (p. 33);
+- an imbalance past what it permits switches the drive off **during the run-up**, error -3- (§15, p. 27); the weight
+  difference it permits is **not stated**;
+- the **sample's warming 10 K** at its most speed after an hour, without cooling (the rotor table's row and its
+  footnote, pp. 65, 76);
+- 366 × 430 × 257 mm, 23 kg, 300 VA; housing and lid metal (the data sheet).
+
+**Gated:** `measured: the centrifuge's rotor` (its force at its tip and its ramps, as the manual gives them).
+**Calibrated:** the windage's power to a tube at 4000 rpm (`windage_w`), so that a 15 mL tube of water held in it warms
+10 K in an hour of the game's own heat losses (`measured: a 15 mL tube of water spun at 4000 rpm`): **0.52 W**, read
+off the trend of thirteen runs from 0.1 to 1 W (TDD 468 §5: 9.90 K at 0.52 W; neighbours jitter ±0.15 K with the
+guide's steps), held within 5 %.
+**Design:** an imbalance shakes the machine over 2 g and trips its drive over 10 g (no maker's figure); unbraked it
+coasts down in 120 s from 4000 rpm (the lid's wait after a fault: the manual does not give brake step 0's time).
