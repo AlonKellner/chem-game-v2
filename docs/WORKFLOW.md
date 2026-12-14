@@ -334,10 +334,11 @@ repository.
   queued again (a hint in their records). One stacked train at most, gated on CI alone (never Stage 307's gate here beside the first's); `LAND_STACK=0` one at a time.
 - (Stage 298) **Every land's full gate starts from the newest trains' passes**, a pre-land's too (`ci.train_states`:
   the two newest passed `land/train` runs' gate states, joined beside its stages' pre-lands'), so the gate right after
-  a land does not run that land's work again before main's cache is saved. **`tools/ci.py usage`** counts a train's
+  a land does not run that land's work again before main's cache is saved. (Stage 467) Main's full gate too, where no
+  run passed on what landed (a train's verdict carried over a tooling land): the newest six. **`tools/ci.py usage`** counts a train's
   run as used when its commit landed, and reports an open branch's newest pre-land apart ("open").
 - (Stage 308) **CI's shape.** `main.yml`'s full gate and sanitizers' tier queue apart (`main-full`, `main-asan`): a
-  land's full gate never waits for the sanitizers of the land before it. Main's compiler caches are saved once in four
+  land's full gate never waits for the sanitizers of the land before it (Stage 469: the tier is gone). Main's compiler caches are saved once in four
   hours a tree (the probe and the smoke restore only): a branch's gate state is no longer evicted within the hour. On
   CI a full gate takes a commit gate's pass (`GATE_ANY_LEVEL`: the same key), so a stage's pushes pay its land's gate
   ahead. CI's plan cuts by each entry's median seconds there (`GATE_PLAN_COST=median`), three cores a runner, up to
@@ -345,7 +346,8 @@ repository.
 - (Stage 299) **A long play in parts, the rest left to main.** An experiment in `bench/verify/parts.json` (alum: 4) has
   its strict run split at points its golden record's run stood at (`bench/verify/ID.points.jsonl`, taken in a step's
   wait where one step is most of the CPU), its parts run side by side: `verify_golden.ID.K`, `pace_ID.K`, the
-  recorder's legs. **A record made again makes its points again** (`make verify-record`), and then pace's parts
+  recorder's legs. **A record made again makes its points again** (`make verify-record`; Stage 462: the kept ones,
+  taken in the record's own run where they still split its CPU evenly within 0.05, else a second run), and then pace's parts
   (`make pace-parts`, records: `LOCAL=only REASON='records'`); until then a part says `MOVED ... make verify-record,
   then make pace-parts`. **A land's gate leaves `tools/ci/main_only.txt`'s entries to main's full gate** (each with its
   reason), which runs them after the land: one failing there is `!! main's verification failed`.
@@ -537,8 +539,8 @@ them. Fix those and push: the next gate runs every shard.
 |---|---|---|---|
 | a branch's push | `stage.yml` | `gate (commit) / verdict` | the commit gate; (Stage 275) a newer push replaces a run still waiting, never one running (no 3-minute wait, no gate cancelled part way); none for documents alone (`docs/`, `CHANGELOG.md`) over a commit whose gate passed; (Stage 364, `tools/commit_gate.py`) none for documents alone or no change at all (a sign-off) over commits whose gate passed or still runs, a cancelled gate looked past; while a train's gate runs or waits, 4 shards at most (the train first on the runners); (Stage 372, `.github/actions/merge-main`) on the branch merged with main's tip as the train will merge it (main's merge drivers and attributes), or on the branch alone where the merge conflicts or a driver marks a record to make again (a warning says which); the long entries the change reaches (keyed by `reach:`, not passed at that key) run too, the cheapest first, 1200 s of their cost at most (`GATE_REACHED_MOST_S`); (Stage 396, `tools/train_shape.py`) where the branch changes the tooling (`tools/`, `.github/`, the Makefile, ctest's lists), every self-test again as a train's and main's gates check it out (one commit on `land/train`, no `main`, the full level; main's sanitizer settings), before a shard starts |
 | `make pre-land` | `preland.yml` | `gate (full) / verdict` | the full release gate and the Godot suite on the pre-land's merge, pushed to `land/<branch>` |
-| a merge to main | `main.yml` | `main (full) / verdict`, `main (asan) / verdict` | the full gate from the land's gate state (only what the version changed), then the sanitizers' short tier (Stage 235: on Linux, 4 shards) |
-| main quiet 30 min (checked every 2 h); (Stage 374) daily at 01:11 UTC where main moved that day; Sundays uncached | `verify-main.yml` | `asan (full) / verdict`, `macos smoke` | every entry under the sanitizers (Stage 235: on Linux, 10 shards); (Stage 374) every two hours keyed by reach (what the lands reached), daily and Sundays by binary (the backstop: `backstop=true` by hand); (Stage 398) the two-hourly runs the cover alone (`--cover`: the cheapest entries that between them run every line and branch the others run), what it spares the backstop's; (Stage 263) the macOS smoke, CI's one macOS run, (Stage 374) with the backstop alone |
+| a merge to main | `main.yml` | `main (full) / verdict` | the full gate from the land's gate state (only what the version changed); (Stage 469, the user) no sanitizers' short tier after it: verify-main's runs are main's sanitizers |
+| (Stage 469, the user) every 6 h where main is unverified, no wait for quiet (before: main quiet 30 min, checked every 2 h); (Stage 374) daily at 01:11 UTC where main moved that day; Sundays uncached | `verify-main.yml` | `asan (full) / verdict`, `macos smoke` | every entry under the sanitizers (Stage 235: on Linux, 10 shards); (Stage 374) every two hours (Stage 469: six) keyed by reach (what the lands reached), daily and Sundays by binary (the backstop: `backstop=true` by hand); (Stage 398) the two-hourly runs the cover alone (`--cover`: the cheapest entries that between them run every line and branch the others run), what it spares the backstop's; (Stage 263) the macOS smoke, CI's one macOS run, (Stage 374) with the backstop alone |
 | by hand | `dispatch.yml` | `gate (<level>, <tree>) / verdict` | `tools/ci.py dispatch dispatch.yml [REF] level=full tree=asan shards=10` (Linux shards) |
 | (Stage 275) main quiet 30 min, from `verify-main.yml` (Stage 374: its daily backstop) | `determinism.yml` | (never a gate) | Linux x64 and wasm32 (Node): the sessions against their records (it ran after every land) |
 | a push to `run/**` (`tools/remote.py`) | `remote.yml` | (never a gate) | (Stage 210) a session's remote run: "Local runs and remote runs" above |

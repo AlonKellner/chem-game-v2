@@ -96,7 +96,7 @@ they bring a frame is to be shown by T-REN-LEAN-0.
 | T-ED-3 | File-declared limits (`"limits"`, applied while the file is open), per-student seeds; a teacher mode only if needed. Stage 214 (`docs/TDD_214_FILE_LIMITS.md`): every limit but `knobs` (no knobs yet), the strictest of a bench's, a tutorial's and an entry's, held by the lab; a seed per student asked once in the list, `chem_tool seed`, `verify --student`; no teacher mode needed yet. **Stage 231:** the limits kept as a level's rules (so called on the screen); the seed per student, `chem_tool seed` and `verify --student` retired; no teacher mode (a published level's rules held, a copy edited: T-COM-1) | M | T-ED-1 | R-ED-7, R-ED-8 |
 | T-ED-4 | The author mode: palette, inspector, tutorial recorder, panels from the descriptors. Split in four (the user, 2026-12-05). Stage 220 (`docs/TDD_220_AUTHOR_MODE.md`): the author mode entered from the list, the clock held, the file opened again after each gesture (`Lab::bench`'s items form, D14); the palette as the bench's supplies (every kind, every glassware size, a jar of each of 71 species); kept under a name in `user://authored/`, listed under "Yours". Stage 227 (`docs/TDD_227_INSPECTOR.md`): the inspector, its first half: a vessel's label, temperature and contents (typed, nudged, a unit turned, a species added by its search). Stage 230 (`docs/TDD_230_UNKNOWNS.md`): the inspector's unknowns: ranges, `one_of` as tabs, the seed rolled, the bench's own values (seed, readings, limits) with nothing chosen, the file as a student opens it. Stage 234 (`docs/TDD_234_RECORDER.md`): the tutorial recorder: a tutorial authored by playing it, its steps ended, its checks proposed and ticked, its text drafted, played back strictly before it is kept with the bench. Stage 237 (`docs/TDD_237_TEXT_PANELS.md`): the tutorial's texts written in the readout (its title, each step's part, title, text and why, each check's text; steps moved and taken out) and "test" (verify's three modes and the unknowns, on a thread). Stage 240 (`docs/TDD_240_REPORT_GOALS.md`): the report's questions (numbers and choices) and the results' lines in the panel's tabs, their quantities picked in steps from the bench (D21), each truth's value where the last test ended; the bench's goals written by the outbox's editor. T-ED-4 done | L | T-ED-1, T-ED-2 | R-ED-1, R-ED-2, R-ED-3 |
 | T-ED-5 | Level packs, simplified (2026-12-06, `COMMUNITY.md` §5): a zip of `experiments.json` with its benches and tutorials, and optionally its replays, read from `user://packs/`, each level with its identity. (Was: `chem-pack/1`, migrations; `EDITOR.md` §2.6 kept as the later direction). **Stage 245** (`docs/TDD_245_PACKS.md`, D24): `lab/pack.hpp` (stored zips only, a compressed one refused saying why); every zip of `user://packs/` read at start, "import a pack" copying a chosen one there; a pack's levels listed after the game's and the player's, named `<pack>/<id>`, each with the identity of its files (a published challenge); "make a pack" from the player's own levels, ticked and named; `chem_tool pack make`/`check` | M | T-ED-2, T-COM-1 | R-ED-6 |
-| T-ED-6 | Reaction subsets per bench; then fictional reagents and pack reactions | M | T-ORG-1, T-CORE-4 (components derived in play), T-LAB-1 (saves by id) | R-ED-3 |
+| T-ED-6 | Reaction subsets per bench; then fictional reagents and pack reactions. Since 2026-12-14 a pack's species and reactions are T-FND-2 and T-PACK-2, and a fictional reagent is T-GEN-12's "new substance by formula" (`PACKS.md`, `GENERAL_LAWS.md`) | M | T-ORG-1, T-CORE-4 (components derived in play), T-LAB-1 (saves by id) | R-ED-3 |
 
 ### T-EXP: exports and replay (`EXPORTS_AND_REPLAY.md`)
 
@@ -222,6 +222,7 @@ every parameter; instruments read the mean scene (R-SEED-1); what takes space go
 | T-LIQ-16 | **A flask resting on a beaker's mouth** (the user, 2026-12-12: "cold finger now, flask next"): a vessel resting on a mouth wider than its floor, the floor's base facing the gas under it, the mouth's exchange through the gap; a round flask of ice water over warm iodine. Stage 437 (`docs/TDD_437_RESTING_FLASK.md`) | M | T-LIQ-15 | R-LIQ-13 |
 | T-LIQ-17 | **Every vapour condenses on a cold wall** (the user, 2026-12-12: "generalized condensation should be one of the next stages"): water's dew from the room's 45 % humid air on an ice-cold flask, any vapour as a liquid film or drops on a ring over its triple point, a solid under it; the film's heat and its run down the wall | L | T-LIQ-15 | R-LIQ-13 |
 | T-LIQ-18 | **A crystal's sheen** (the user, 2026-12-12, at Stage 425's look: the crystals "look almost black"): a deposit's crystals glint, each face a small mirror turned by its needle's hash, the room's and the lamps' light sent to the eye where a face is turned to them (iodine's lustre: its specular reflectance from its complex index, a source's rows); a print's surface diffuse and a mirror, the GPU's and the truth's one source; a glint comes and goes as the light's way turns, never as a pop | M | T-LIQ-15 | R-LIQ-13 |
+| T-LIQ-19 | **A haze as two fluxes** (the user, 2026-12-14, at Stage 316's sixth look: "the cloud has the exact same color as the cone, so it looks like they aren't different at all"; a stage of its own, claimed as Stage 457). Today a layer's haze takes the light from behind away (`a = through · (1 − haze)`) and puts the room's light in its place, coloured by its solids' reflectance (`shade_layer`): every scattering final, and a cloud a few optical depths thick returns what a deep powder's surface does, its sludge's colour to the bit. Kubelka and Munk's two fluxes in the same place: the solids' reflectance row is their deep limit R∞, so K/S = (1 − R∞)² / 2R∞; S from the haze's optical depth times (1 − g), g a solid's forward share (a sourced row: Mie for its grains, `data/sources.json` and a gate test); a finite cloud's R and T over its chord in closed form, what comes through it diffusely taken as the room's light (no blurred scene behind: no more rays), the light straight through e^−τ as now. The deep limit is today's picture, so a sludge is as it is and a cloud is lighter and paler than it (it absorbs less), palest at the walls where its chord is short; a thin haze unchanged to first order. Every haze moves (a stirred suspension, a turbid cuvette: the spectrophotometer through a cloud, Stage 316's Open), so the records judge it and a reading beyond its resolution is the user's; O4 and the shader's compile cost measured | M | Stage 316 landed | — |
 
 ### T-BURN: burners and torches (`BURNERS.md`; the user, 2026-12-08)
 
@@ -261,6 +262,49 @@ inside a layer, cells where it is strong. Stage 316 lands before T-SEP-3, 411 be
 | T-SEP-13 | **Two liquids part in time:** an emulsion's drops by the Kynch flux; shaking; a separating funnel; `emulsion` (year 1) | L | Stage 316, T-SEP-9; weighed with T-ORG-4 | R-SEP-3, R-SEP-6, T10 |
 | T-SEP-14 | **Gas layers** (approved separately): the headspace as stacked gas cells | L–XL | T-SEP-7 | R-SEP-8 |
 
+### T-FND, T-GEN, T-PACK: the general laws and the engine's packs (`GENERAL_LAWS.md`, `PACKS.md`; the user, 2026-12-14)
+
+Approved as tracks on 2026-12-14; each stage's scope is still the user's when it is taken. Each row's scope is in
+`PACKS.md` §9 (T-FND, T-PACK) and `GENERAL_LAWS.md` §5 (T-GEN). **Bit:** every digest stays; **Δ:** readings move,
+shown for approval. What the sessions at work asked of the order is `PACKS.md` §10.
+
+| Label | Scope | Size | Needs | Meets |
+|---|---|---|---|---|
+| T-PACK-0 | **The tracks:** `GENERAL_LAWS.md`, `PACKS.md`, R-GEN-1 to 4, R-PACK-1 to 7, this table. Stage 466 (`docs/TDD_466_GENERAL_LAWS_AND_PACKS.md`) | S | — | — |
+| T-FND-1 | Species by id (this is T-ORG-1) (Bit) | M | — | R-PACK-2 |
+| T-FND-2 | Tables loaded in play: datagen's parsing an engine library; ids owned; data keyed by id (Bit) | L | T-FND-1 | R-PACK-2 |
+| T-FND-3 | Provenance: each value's class, source and pack; `estimated` and `licence` (with T-LIC-1) (Bit) | M | T-FND-2 | R-GEN-2, R-LIC-1 |
+| T-FND-4 | Roles, not names, in the core (Bit) | M | T-FND-1 | R-PACK-1 |
+| T-FND-5 | Cost by what a cell holds, on a table ten times the size (T-CORE-2's rest) (Bit) | M | — | R-GEN-4, R-CORE-2 |
+| T-FND-6 | Rate laws and excess-Gibbs models behind interfaces, with their slopes (the interface parts of T-CORE-5 and T-CORE-7) (Bit) | L | Stage 463; before T-SEP-3 | R-PACK-3 |
+| T-FND-7 | Processes, kinds of link and invariants as registries; a process declares itself to the guide (Bit) | M | Stage 463 | R-PACK-3 |
+| T-GEN-1 | Estimators and their hold-out (Bit) | M | T-FND-3 | R-GEN-2, R-GEN-3 |
+| T-GEN-2 | Phase siblings and molecular thermodynamics (Δ) | L | T-GEN-1 | R-GEN-1 |
+| T-GEN-3 | Ionic solids on demand; anchors (Δ) | L | T-GEN-1, T-FND-5 | R-GEN-1 |
+| T-GEN-4 | Families I, the fast network; candidates screened, with a margin (Δ) | L | T-GEN-3, T-FND-6; T-LIQ-20 if taken | R-GEN-1 |
+| T-GEN-5 | Families II, default kinetics (Δ) | L | T-GEN-4; Stage 463, T-CORE-6's rest, T-CORE-7 | R-GEN-1 |
+| T-GEN-6 | Redox generalized: a metal in a solution as a mixed potential (Δ) | L | T-GEN-4 | R-GEN-1 |
+| T-GEN-7 | Combustion: a fuel role; fuels as species (with T-BURN) (Δ) | M | T-GEN-2 | R-GEN-1 |
+| T-GEN-8 | Solutions without pair data (Δ) | M | T-FND-6, T-GEN-1 | R-GEN-1 |
+| T-GEN-9 | Liquids without pair data; the stability test (with T-ORG-4, T-ORG-5) (Δ) | L | T-FND-6, T-GEN-2 | R-GEN-1 |
+| T-GEN-10 | Optics defaults (Δ, the picture) | M | T-FND-2; Stages 457, 460 | R-GEN-1 |
+| T-GEN-11 | The any-combination gate: the survey, the oracles, the blind survey (Bit) | M | T-GEN-4; T-PACK-7 | R-GEN-3, R-GEN-4 |
+| T-GEN-12 | The player's side: names, the "estimated" mark, a level's rule, a new substance by formula (T-ED-6's fictional reagents) | M | T-GEN-4 | R-GEN-2, R-ED-3 |
+| T-PACK-1 | `chem-pack/1`: the manifest, namespaced ids, the pack set as identity (Bit) | M | — | R-PACK-1, R-PACK-4 |
+| T-PACK-2 | The bake (Bit) | L | T-FND-2, T-FND-3, T-PACK-1 | R-PACK-1, R-PACK-2 |
+| T-PACK-3 | Patches (Bit) | S–M | T-PACK-2 | R-PACK-2 |
+| T-PACK-4 | Gates as data (Bit) | M | T-PACK-1 | R-PACK-7, R-ED-5 |
+| T-PACK-5 | The lab's registries (T-LAB-5's rest) (Bit) | L | — | R-PACK-2, R-LAB-1 |
+| T-PACK-6 | Vessels and instruments as data (Bit) | M–L | T-PACK-5 | R-PACK-2 |
+| T-PACK-7 | Knobs by layer (Bit) | L | T-PACK-2, T-FND-6, T-FND-7 | R-PACK-5 |
+| T-PACK-8 | The plugin interface, `chem_pack.h` (Bit) | L | T-FND-6, T-FND-7, T-PACK-5 | R-PACK-3 |
+| T-PACK-9 | The sandbox; the twin gate (Bit) | L | T-PACK-8 | R-PACK-3 |
+| T-PACK-10 | The game cut into official packs; one move of `data/`; `engine_no_base` (Bit) | L | T-PACK-2, T-PACK-6 to 8, T-FND-4 | R-PACK-1 |
+| T-PACK-11 | Rendering primitives, on T-REN-1 (Bit) | L | T-FND-2; Stages 441, 457, 460, 465; before T-REN-ZOOM's sixth stage | R-PACK-6 |
+| T-PACK-12 | The standard and the pull-request automation | M | T-PACK-4, T-PACK-9, T-PACK-10 | R-PACK-7 |
+| T-PACK-13 | The pack manager on the screen | M | T-PACK-2, T-PACK-7 | R-PACK-4, R-PACK-5 |
+| T-PACK-14 | The proof (the halogens, T-Y1-6, as a pack; a first pull request); then per-pixel modules and migrations | M each | T-PACK-12 | R-PACK-7 |
+
 ### T-LIC: licence
 
 | Label | Scope | Size | Needs | Meets |
@@ -283,7 +327,7 @@ inside a layer, cells where it is strong. Stage 316 lands before T-SEP-3, 411 be
 
 | Label | Scope | Size | Needs | Meets |
 |---|---|---|---|---|
-| T-ORG-1 | **Species identity:** ids in equations, structure plus phase uniqueness, `smiles` and its parser in datagen | M | — | unblocks R-Y2-ORG, R-Y3-BIO, R-Y3-POLY, R-ED-3, R-TOOL-3 |
+| T-ORG-1 | **Species identity:** ids in equations, structure plus phase uniqueness, `smiles` and its parser in datagen. It is T-FND-1 of the packs' foundations (`PACKS.md` §9) | M | — | unblocks R-Y2-ORG, R-Y3-BIO, R-Y3-POLY, R-ED-3, R-TOOL-3 |
 | T-ORG-2 | Aqueous organic kinetics on existing laws: saponification, chromic acid, t-BuCl (Y modifier) | S–M | — (T-ORG-1 for isomers) | R-Y2-ORG |
 | T-ORG-3 | Biochemistry I: Michaelis–Menten, Goldberg buffers, alkaline phosphatase, catalase, a polarimeter, sucrose inversion | M | T-ORG-1 | R-Y3-BIO |
 | T-ORG-4 | The organic liquid phase: the liquid-mixture law, more liquid slots, UNIFAC, Cp(T); esterification, aspirin; boron | L | T-ORG-1, T-CORE-5 and T-CORE-6 (phases and models as data), T-CORE-7 (the rate laws' interface) | R-Y2-ORG, R-Y1-1 (53) |
@@ -311,6 +355,8 @@ inside a layer, cells where it is strong. Stage 316 lands before T-SEP-3, 411 be
   a table to read.
 - **T-KNOB-3 feeds** a shadow lab's side by side (drawn as T-COM-4 draws two replays), the trust page's measured
   reasons, and the report's attribution.
+- **The packs' foundations come under much else** (`PACKS.md` §9): species by id (T-FND-1, which is T-ORG-1), tables
+  loaded in play (T-FND-2) and the interfaces (T-FND-6, T-FND-7). After T-PACK-10 a new content stage lands as a pack.
 - **T-COM-1 comes first in the community track.** The library, the side by side and packs all read a level's
   identity from the journal.
 

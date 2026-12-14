@@ -364,6 +364,11 @@ public:
 	const GuideLimits &guide_limits() const { return guide_limits_; }
 	bool guiding() const { return guiding_; }
 	const Change &changed() const { return changed_; }
+	// (Stage 316) what landed in `top` from a pour's stream in the last step, kg (at meta(top).landing). Not state: read
+	// between steps
+	double landed_kg(CellId top) const {
+		return top.index >= 0 && static_cast<size_t>(top.index) < landed_kg_.size() ? landed_kg_[static_cast<size_t>(top.index)] : 0.0;
+	}
 	// the rated reactions the last step held short of what their rates asked (by what the cell held, or where their
 	// affinity ended): the cell, the reaction (its place among `rated()`), what it asked and what it took. Not state.
 	struct Short {

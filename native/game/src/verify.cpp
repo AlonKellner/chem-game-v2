@@ -1057,7 +1057,12 @@ VerifyRun run_in(VerifyMode mode, const std::string &bench, const std::string &t
 		p->last_step = options.last_step;
 		run.part = true;
 	}
-	std::vector<bool> taken(options.take_at.size(), false);
+	const auto own_take = options.take_at_of.find(id); // (Stage 462)
+	const std::vector<VerifyOptions::At> &take_at = own_take != options.take_at_of.end() ? own_take->second : options.take_at;
+	std::vector<bool> taken(take_at.size(), false);
+	// (Stage 316) the record's lines so far: a line a step passed, but none for a step its tutorial passed together with
+	// the one before it (its wait met as that one's ended: no frame of its own), so not the steps' count
+	int lines = run.first_line;
 	if (mode == VerifyMode::Strict && options.end_at.step >= 0) {
 		run.part = true;
 		if (!options.end_at.mid) {
@@ -1069,16 +1074,16 @@ VerifyRun run_in(VerifyMode mode, const std::string &bench, const std::string &t
 		if (options.on_at) {
 			options.on_at(id, at);
 		}
-		for (size_t k = 0; k < options.take_at.size(); ++k) {
-			if (!taken[k] && options.take_at[k] == at) {
+		for (size_t k = 0; k < take_at.size(); ++k) {
+			if (!taken[k] && take_at[k] == at) {
 				taken[k] = true;
 				if (options.on_point) {
-					options.on_point(id, at.step, at.mid ? at.step : at.step + 1, p->point(at.mid));
+					options.on_point(id, at.step, at.mid ? lines : lines + 1, p->point(at.mid));
 				}
 			}
 		}
 	};
-	if (mode == VerifyMode::Strict && (options.on_at || !options.take_at.empty() || (options.end_at.step >= 0 && options.end_at.mid))) {
+	if (mode == VerifyMode::Strict && (options.on_at || !take_at.empty() || (options.end_at.step >= 0 && options.end_at.mid))) {
 		p->at_wait = [&]() {
 			const VerifyOptions::At at{ p->tutorial().step, p->ui->lab().ticks(), true };
 			stands(at);
@@ -1098,11 +1103,12 @@ VerifyRun run_in(VerifyMode mode, const std::string &bench, const std::string &t
 		if (mode == VerifyMode::Strict && options.end_at.step == step && !options.end_at.mid) {
 			run.end_digest = p->ui->lab().digest(); // (Stage 299) a part's end, a step's
 		}
-		if (mode == VerifyMode::Strict && (options.on_at || !options.take_at.empty())) {
+		if (mode == VerifyMode::Strict && (options.on_at || !take_at.empty())) {
 			stands(VerifyOptions::At{ step, p->ui->lab().ticks(), false }); // (Stage 299)
 		} else if (options.on_point && mode == VerifyMode::Strict) { // (Stage 299: every step's point)
-			options.on_point(id, step, step + 1, p->point()); // (a line a step passed: the record's lines so far)
+			options.on_point(id, step, lines + 1, p->point()); // (the record's lines so far, this step's passing with them)
 		}
+		++lines;
 		if (!recording) {
 			return;
 		}

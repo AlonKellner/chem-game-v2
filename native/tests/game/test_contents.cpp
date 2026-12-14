@@ -159,6 +159,25 @@ TEST_CASE("contents: a little powder on a flat floor is a low cone across the fl
 	CHECK(turned.pile.x > 0.3 * v.radius_inside(v.floor + 0.3 * v.height));
 }
 
+TEST_CASE("contents: a sludge of no slope lies level, holding the bulk a pile at repose holds; turned, level in the room (Stage 316)") {
+	// (the sixth look: a precipitate's sludge rains onto the whole floor and flows level, not a dry powder's cone)
+	const Vessel &v = made("beaker", 250);
+	for (double solid : { 1.0, 10.0, 40.0 }) {
+		const Lying heap = lab::contents::lying(v, 0.0, 30.0, solid, 0.0, 1);
+		const Lying level = lab::contents::lying(v, 0.0, 30.0, solid, 0.0, 1, {}, 0.0);
+		REQUIRE(level.solid);
+		CHECK(level.pile.height == 0.0);
+		CHECK(level.solid_level > heap.solid_level);
+		CHECK(lab::contents::below(v, 0.0, level.solid_level) == doctest::Approx(solid / lab::contents::PACKING).epsilon(1e-6));
+		CHECK((level.liquid_level > level.solid_level) == (solid / lab::contents::PACKING - solid < 30.0)); // (over it where its pores do not hold all the liquid: a heap's peak may stand out of it, a level sludge does not)
+		CHECK(lab::contents::check_H1(v, level, 30.0, solid) == "");
+		CHECK(lab::contents::check_H2(level) == "");
+	}
+	const Lying turned = lab::contents::lying(v, 0.5, 30.0, 10.0, 0.0, 1, {}, 0.0);
+	CHECK(turned.pile.height == 0.0);
+	CHECK(lab::contents::below(v, 0.5, turned.solid_level) == doctest::Approx(10.0 / lab::contents::PACKING).epsilon(1e-6));
+}
+
 TEST_CASE("contents: the more a vessel is turned the less it holds below its lip, to nothing at its full tilt; the liquid stands over the lip when there is more (Stage 30)") {
 	for (const auto &[kind, ml] : std::vector<std::pair<const char *, double>>{ { "beaker", 250 }, { "conical_flask", 250 }, { "bottle", 500 } }) {
 		const Vessel &v = made(kind, ml);

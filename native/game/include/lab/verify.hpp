@@ -13,6 +13,7 @@
 #include <atomic>
 #include <cstdint>
 #include <functional>
+#include <map>
 #include <memory>
 #include <optional>
 #include <string>
@@ -151,6 +152,8 @@ struct VerifyOptions {
 	// a part ended at `end_at` (step -1: none)
 	std::function<void(const std::string &id, const At &at)> on_at;
 	std::vector<At> take_at;
+	// (Stage 462) an experiment's own places to take its points at (where it is named: its take_at, not take_at's)
+	std::map<std::string, std::vector<At>> take_at_of;
 	At end_at;
 	// (Stage 399) a strict run's waits, told where chem_tool pace samples its own play (the same play, digest for
 	// digest): right after a step's gestures (Start; Resumed where a part begins in the step's wait, its gestures made),
