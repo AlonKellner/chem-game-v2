@@ -67,7 +67,7 @@ On main's code (ca7de8f1, `stage-458`), whose records are current, at a load of 
 | Phase | What | State |
 |---|---|---|
 | 458.1 | `records_fan.py`; the Makefile's two targets; measured on main | built |
-| 458.2 | The user's look | |
+| 458.2 | The user's look | signed off (2026-12-14) |
 
 ## 6. Open
 
