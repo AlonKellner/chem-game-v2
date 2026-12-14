@@ -122,7 +122,7 @@ double law(double face, double gas_k, double wall_k, double x) {
 
 } // namespace
 
-TEST_CASE("deposits: a sublimation's saturation fraction is the table's vapour pressure over the pressure, and only a sublimation may deposit on walls (Stage 425)") {
+TEST_CASE("deposits: a sublimation's saturation fraction is the table's vapour pressure over the pressure, and every condensed species' own vapour deposits on walls (Stage 425; Stage 441)") {
 	const Reaction &r = sublimation();
 	CHECK(r.kinetics().walls);
 	for (const double t : { 263.15, 298.15, 333.15, 373.15 }) {
@@ -130,11 +130,17 @@ TEST_CASE("deposits: a sublimation's saturation fraction is the table's vapour p
 		CHECK(saturation_fraction(builtin_species(), r.terms(), t, P_ATMOSPHERE) == doctest::Approx(table_sublimation(t) / P_ATMOSPHERE).scale(0.0).epsilon(1e-9));
 		CHECK(saturation_fraction(builtin_species(), r.terms(), t, 2.0 * P_ATMOSPHERE) == doctest::Approx(table_sublimation(t) / (2.0 * P_ATMOSPHERE)).scale(0.0).epsilon(1e-9));
 	}
+	// (Stage 441: every vapour, by its phase) iodine's, and water's to steam as a liquid and as ice: every condensed
+	// species to its own gas, and nothing else
 	int walls = 0;
+	bool ice = false;
 	for (const Reaction &each : builtin_reactions()) {
 		walls += each.kinetics().walls ? 1 : 0;
+		ice = ice || (each.id() == "ice_sublimation" && each.kinetics().walls);
 	}
-	CHECK(walls == 1); // (iodine first, the user's choice: every other vapour with the stage of condensation)
+	MESSAGE(walls << " walls pairs");
+	CHECK(walls >= 3);
+	CHECK(ice);
 }
 
 TEST_CASE("deposits: a wall's face is set between steps, on an edge of no phase alone (Stage 425)") {

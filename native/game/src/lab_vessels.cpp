@@ -442,6 +442,9 @@ auto Lab::Impl::set_walls() -> void {
 		}
 		room_air_k = static_cast<double>(std::llround(room_air_k / WALL_GRID_K)) * WALL_GRID_K;
 		now.push_back(own ? std::llround(room_air_k / WALL_GRID_K) : 0);
+		const int oven = own ? oven_around(x) : -1; // (Stage 441: a lit oven it stands in)
+		const double around_k = oven >= 0 ? world().meta(items[static_cast<size_t>(oven)].cell).reservoir_temperature : room_k;
+		now.push_back(oven >= 0 ? 1 + std::llround(around_k / WALL_GRID_K) : 0);
 		if (now == x.walls_were) {
 			continue;
 		}
@@ -542,15 +545,26 @@ auto Lab::Impl::set_walls() -> void {
 		if (x.outside_read.size() != x.rings.size()) {
 			x.outside_read.assign(x.rings.size(), { -1.0, -1.0, 0.0 });
 		}
+		// (Stage 441) in a lit oven, its outsides lose to the oven's air, at its temperature (its own edges to it), and none to
+		// the room's: a crucible drying at 110 C has no cold rim its steam condenses on
+		if (own && oven >= 0) {
+			find_oven_faces(x, items[static_cast<size_t>(oven)].cell);
+		}
 		for (size_t k = 0; own && k < x.rings.size(); ++k) {
-			const double wall_k = ring_k[k] > 0.0 ? ring_k[k] : room_k;
+			const double wall_k = ring_k[k] > 0.0 ? ring_k[k] : around_k;
 			std::array<double, 3> &read = x.outside_read[k];
-			if (!(read[0] == wall_k && read[1] == room_k)) {
-				read = { wall_k, room_k, outside_of(rings[k], *g, *wall, wall_k, room_k, !(wk & WALL_GLASS)) };
+			if (!(read[0] == wall_k && read[1] == around_k)) {
+				read = { wall_k, around_k, outside_of(rings[k], *g, *wall, wall_k, around_k, !(wk & WALL_GLASS)) };
 			}
-			const double conductance = read[2];
+			const double conductance = oven >= 0 ? 0.0 : read[2];
 			if (world().edges()[static_cast<size_t>(x.outside[k].index)].conductance != conductance && world().set_conductance(x.outside[k], conductance) != Refusal::None) {
 				all_known = false;
+			}
+			if (k < x.oven_faces.size() && x.oven_faces[k].index >= 0) {
+				const double into_oven = oven >= 0 ? read[2] : 0.0;
+				if (world().edges()[static_cast<size_t>(x.oven_faces[k].index)].conductance != into_oven && world().set_conductance(x.oven_faces[k], into_oven) != Refusal::None) {
+					all_known = false;
+				}
 			}
 		}
 		// (Stage 441) its outside's face to the room's air: what of the air's vapours deposits there (a vessel stood in another,
@@ -558,7 +572,7 @@ auto Lab::Impl::set_walls() -> void {
 		if (own) {
 			find_room_faces(x);
 			for (size_t k = 0; k < x.room_faces.size() && k < rings.size(); ++k) {
-				const double face = ring_k[k] > 0.0 ? room_face_of(rings[k], *g, ring_k[k], room_air_k) : 0.0;
+				const double face = ring_k[k] > 0.0 && oven < 0 ? room_face_of(rings[k], *g, ring_k[k], room_air_k) : 0.0; // (none in an oven)
 				const double deposit = deposit_of(deposits, face, 0.5 * (ring_k[k] + room_air_k), air, x.rings[k]);
 				if (world().edges()[static_cast<size_t>(x.room_faces[k].index)].deposit != deposit) {
 					world().set_deposit(x.room_faces[k], deposit);
@@ -1013,6 +1027,44 @@ auto Lab::Impl::find_room_faces(Item &x) -> void {
 	for (size_t r = 0; r < x.rings.size(); ++r) {
 		if (x.room_faces[r].index < 0) {
 			world().connect(x.rings[r], air, PHASES_NONE, &x.room_faces[r], 0.0);
+		}
+	}
+}
+
+auto Lab::Impl::oven_around(const Item &x) const -> int {
+	const int self = static_cast<int>(&x - items.data());
+	for (size_t o = 0; o < items.size(); ++o) {
+		if (items[o].oven && items[o].under == self && items[o].valve > 0.0) {
+			return static_cast<int>(o);
+		}
+	}
+	return -1;
+}
+
+auto Lab::Impl::find_oven_faces(Item &x, CellId oven) -> void {
+	if (x.oven_faces.size() == x.rings.size() && x.oven_cell == oven) {
+		return;
+	}
+	// (another oven's: nothing more through them)
+	for (const EdgeId e : x.oven_faces) {
+		if (e.index >= 0) {
+			world().set_conductance(e, 0.0);
+		}
+	}
+	x.oven_cell = oven;
+	x.oven_faces.assign(x.rings.size(), EdgeId{});
+	const std::span<const Edge> edges = world().edges();
+	for (size_t e = 0; e < edges.size(); ++e) {
+		const Edge &edge = edges[e];
+		if ((edge.open || edge.frozen) && edge.b == oven && edge.phases == PHASES_NONE && !edge.column && !edge.drain) {
+			for (size_t r = 0; r < x.rings.size(); ++r) {
+				x.oven_faces[r] = edge.a == x.rings[r] ? EdgeId{ static_cast<int32_t>(e) } : x.oven_faces[r];
+			}
+		}
+	}
+	for (size_t r = 0; r < x.rings.size(); ++r) {
+		if (x.oven_faces[r].index < 0) {
+			world().connect(x.rings[r], oven, PHASES_NONE, &x.oven_faces[r], 0.0);
 		}
 	}
 }
