@@ -304,6 +304,7 @@ static_assert(HEADER_VECS == optics_layout::HEADER_VECS && BODY_VECS == optics_l
 static_assert(1 + KEPT_MOST * KEPT_BEAM == optics_layout::KEPT_VECS, "a pixel's kept beams are a record of KEPT_VECS");
 static_assert(RELAY_HEAD_VECS == optics_layout::RELAY_HEAD_VECS && RELAY_PALETTE == optics_layout::RELAY_PALETTE && RELAY_RECORD == optics_layout::RELAY_RECORD, "a sensor display's block and record");
 static_assert(TRACE_MOST == trace::MEETINGS_MOST && TRACE_TURNS == trace::TURNS_MOST, "the pass's tracer and the truth's allow a ray the same meetings and turns");
+static_assert(TRACE_BENDS == trace::BENDS_MOST && MAX_BANDS == trace::BANDS_MOST, "the pass's tracer and the truth's bend a ray alike (Stage 460; BEND_SAG too, by the test of the pass against the truth)");
 
 struct Use {
 	// (Stage 233) the bubbles drawn at the scene's phase (a frame's step, a truth it is held to); `mean`: an instrument's
