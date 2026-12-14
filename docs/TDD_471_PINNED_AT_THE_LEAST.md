@@ -49,13 +49,30 @@ note is what holds the condenser. This stage keeps it there.
 - `test_guided.cpp`: "a cell the heat solve foretells holds no step it could not meet at the least" (Stage 471):
   bell_jar's bench, the beaker stood under the jar, shut and pumped down, forty seconds: 3,071 steps (4,707 until
   now), the beaker 28.078 C and 29.4071 g of water against 28.075 C and 29.4070 g at short steps (6,435 steps).
-- `chem_tool converge`, every case guided against 1/120 s: CONVERGE.
+- `chem_tool converge`, every case guided against 1/120 s, on the runners: each the same as before this stage (demo
+  3.22 resolutions, its beaker 38.45 C against 38.77; freezing_point 2, syringes 2.02, heating_curve 0.898,
+  lechatelier 0.707, seed 0.451, sides 0.387, hydrogen_volume 0.3, iodine_clock 0.241, solution_heat 0.186, rate
+  0.12). The condenser's cell meets the note at steps over the least, and keeps it.
 - The goldens: every experiment's strict run against its record (`make remote ... verify {item} --check`), and
   bell_jar's pace record.
 
 ## 4. Records
 
-RECORDS.
+Every experiment's strict run against its golden record: the same, digest for digest, but bell_jar's, whose readings
+moved within their resolutions (24 readings; the most, 0.373):
+
+| Reading (step 3, after the boil) | Recorded | Now | Resolutions |
+|---|---|---|---|
+| beaker µS/cm | 0.07680 | 0.07666 | 0.373 |
+| beaker pH | 6.8420 | 6.8437 | 0.164 |
+| jar µS/cm | 0.08085 | 0.08090 | 0.125 |
+| beaker °C | 29.633 | 29.642 | 0.093 |
+| beaker water g | 29.4925 | 29.4931 | 0.054 |
+| jar water g | 0.14338 | 0.14291 | 0.047 |
+| jar pH | 6.8007 | 6.8003 | 0.041 |
+| (17 more, each under 0.01) | | | |
+
+Its record made again (`make records`), with its points, pace parts and times.
 
 ## 5. Open
 
@@ -70,6 +87,6 @@ RECORDS.
 |---|---|---|
 | P1 | bell_jar's trace: the jar's pinned and hidden notes at the least | done |
 | P2 | The pinned note holds nothing where the least cannot meet it | done |
-| P3 | The test; converge; the goldens | in progress |
+| P3 | The test; converge; the goldens | done |
 | P4 | Records: bell_jar's pace, times | waiting |
 | P5 | The user's look and sign-off | waiting |
