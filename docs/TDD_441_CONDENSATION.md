@@ -213,7 +213,8 @@ too: the crucibles' "dry" in gravimetric, sulfate, ammine and alum (dried to the
 
 - **The back face's coat is not drawn.** The texture is on the face toward the eye; the far wall's drops would be seen
   through the vessel, turned by it. A second plane, read after the vessel's crossing.
-- **Flat mode** (`ui_flat.cpp`, no compute) draws no coat texture.
+- **Flat mode** (`ui_flat.cpp`, no compute) draws a coat as each ring's face tinted by its mean stop (found by
+  `flat.9`: every body painted): no drops, no crystals.
 - **A drop that slides.** Past the hold the lab runs the excess off at once; the texture's drops grow on past 1 mm
   rather than one in a while sliding down and sweeping a track.
 - **A fourth drop over a place.** Only the three largest are composited; where four overlap within their edges the

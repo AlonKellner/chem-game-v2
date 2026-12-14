@@ -185,6 +185,34 @@ auto Ui::Impl::paint_flat(bool only_rays) -> void {
 			for (const std::array<float, 5> &st : body.print != nullptr ? body.print->strokes : std::vector<std::array<float, 5>>{}) {
 				line(st[0], st[1], st[2], st[3], surface_colour(body.surface), std::max(2.0f * st[4], 1.0f));
 			}
+			if (body.print != nullptr && body.print->coat.size() >= static_cast<size_t>(coat::HEAD_VECS) * 4) {
+				// (Stage 441) a coat's texture: each ring's face its colour, as much as its mean stops (lab/coat.hpp's block)
+				const std::vector<float> &k = body.print->coat;
+				const bool drops = k[0] < 1.5f;
+				const auto at = [&](float x_cm, float y_cm, std::vector<float> &xy) {
+					const float ux = k[4] + x_cm * k[6], uy = k[5] - y_cm * k[6], dx = ux - k[8], dy = uy - k[9];
+					xy.push_back(k[8] + k[10] * dx - k[11] * dy);
+					xy.push_back(k[9] + k[11] * dx + k[10] * dy);
+				};
+				const uint32_t tint = surface_colour(body.surface) & 0xffffff00u;
+				for (int r = 0; r < static_cast<int>(k[1]); ++r) {
+					const float *ring = &k[static_cast<size_t>(coat::HEAD_VECS + coat::RING_VECS * r) * 4];
+					const float stop = drops ? ring[5] * ring[6] : ring[4] * (1.0f - k[13]) * 0.3f;
+					const float low = std::max(ring[0], k[7]);
+					if (!(stop > 0.0f) || !(ring[1] > low)) {
+						continue;
+					}
+					std::vector<float> xy;
+					at(-ring[2], low, xy);
+					at(ring[2], low, xy);
+					at(ring[3], ring[1], xy);
+					at(-ring[3], ring[1], xy);
+					poly(xy, tint | static_cast<uint32_t>(std::clamp(stop, 0.0f, 1.0f) * 255.0f + 0.5f));
+				}
+				if (drawn.commands.size() == commands_before) {
+					line(body.x, body.y, body.x, body.y, tint, 1.0f); // (bare: a speck, so it is seen to be painted)
+				}
+			}
 			break;
 		case OpticsBody::Cone: // a flame: its apex at the top's middle, its base the bottom
 			if (body.field != nullptr) {
