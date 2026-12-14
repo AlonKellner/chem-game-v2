@@ -558,6 +558,7 @@ paragraph: a line break inside one reads as a space.
 - (Stage 411) A liquid's layer at a wall is driven by its density's whole span (GAME_SPEC §6): `walls.hpp` `walls::layer_drive` (Boussinesq's where both ends expand alike; the lesser side's span added where the expansion turns within the layer), `walls::expansion_turns_k` (below which some liquid's rows turn sign: the only layers whose ends are read); `src/walls.cpp` `into_water` reads it.
 - (Stage 450, `docs/TDD_450_HELD_BY_A_QUARTER.md`) `src/lab_step.cpp`'s `guided_step`: a held reaction (Stage 125's rule) cuts the guide by a quarter of the step at most.
 - (Stage 471, `docs/TDD_471_PINNED_AT_THE_LEAST.md`) `src/sim.cpp`'s `guide_after`: the pinned note (Stage 178) holds nothing where it would pass 1 at the lab's least step.
+- (Stage 479, `docs/TDD_479_SOLID_BY_ITS_CELL.md`) `src/sim.cpp`'s `guide_after`: a rated reaction's extent is weighed against a hundredth of its cell for a solid term, but a surface law's grains.
 ## `native/capi/`
 
 - `chem_api.h`: the game behind a plain C ABI (size-prefixed structs, borrowed views, statuses).

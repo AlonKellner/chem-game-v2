@@ -1,5 +1,16 @@
 # GAME_SPEC version history
 
+## 0.480.2 (2026-12-14, Stage 479; a solid a rated reaction makes, by its cell)
+
+- `docs/TDD_479_SOLID_BY_ITS_CELL.md` (R-CORE-1, pace). The guide holds a rated reaction's driver to 2 % of itself a
+  step, counted by how much of a species the step's extent was (Stage 175). A solid of the reaction is now measured
+  by a hundredth of its cell at least, as a liquid's trace is (Stage 256), but the grains a surface law grows on or
+  wears away. Alum heated in its crucible: its trihydrate, made from nothing by a first order as the crucible warmed,
+  grew by the driver's share a step and held every step of the warming (201 steps a sample of 10 s, 87 now). At
+  100x: hydrate 2,689 → 2,137 steps, carbonate 2,533 → 2,237, alum's heating 2,201 → 1,971. Four golden records
+  moved within their resolutions (hydrate 0.644 the most); every converge case as it was or nearer (freezing_point
+  2 → 1.35).
+
 ## 0.480.1 (2026-12-14, Stage 464; pixels whose kept record moved traced again in turns on the GPU)
 
 - `docs/TDD_464_MOVED_IN_TURNS.md` (R-GPU-5; the user's approval, a change of the GPU's picture). A census of every
