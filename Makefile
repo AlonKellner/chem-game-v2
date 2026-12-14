@@ -415,17 +415,20 @@ verify-check: core
 # the records made again in one pass, each held to the one kept first: one moved beyond its readings' resolutions is
 # kept until the user approved (APPROVED=1);
 # an experiment with no record yet is recorded
+# (Stage 458) the records made with the experiments side by side (tools/records_fan.py), RECORD_JOBS at a time: the same
+# records as one run over the catalogue, in a fifth of the time
+RECORD_JOBS ?= $(JOBS)
 verify-record: core
-	@mkdir -p bench/verify; $(SLOT) --slots 1 --kind test --name verify-record --hint "it writes records, the Mac's: LOCAL=only REASON='records' (Stage 263: no macOS runs on CI)" -- \
-		$(BUILD_CORE)/chem_tool verify --record bench/verify $(if $(filter 1,$(APPROVED)),--approved) > $(BUILD_CORE)/verify_record.txt 2>&1; c=$$?; \
+	@mkdir -p bench/verify; $(SLOT) --slots $(RECORD_JOBS) --kind test --name verify-record --hint "it writes records, the Mac's: LOCAL=only REASON='records' (Stage 263: no macOS runs on CI)" -- \
+		python3 -I tools/records_fan.py record $(BUILD_CORE)/chem_tool --jobs $(RECORD_JOBS) $(if $(filter 1,$(APPROVED)),--approved) > $(BUILD_CORE)/verify_record.txt; c=$$?; \
 		grep -v '^ok \|(the same)$$' $(BUILD_CORE)/verify_record.txt; \
 		if [ $$c != 0 ]; then echo "!! a run failed, or a reading moved beyond its resolution (kept): make verify-record APPROVED=1, only after the user approved the change in behaviour"; exit 1; fi
 
 # (Stage 229, GAME_SPEC §13.7) each experiment's time at a person's pace: its person run's (the screen's seconds, its
 # cards' reading) kept in data/times.json, or held to it (the same minutes; within a tenth, 3)
 times-record: core
-	@$(SLOT) --slots 1 --kind test --name times-record --hint "it writes a record, the Mac's: LOCAL=only REASON='records' (Stage 263: no macOS runs on CI)" -- \
-		$(BUILD_CORE)/chem_tool verify --times data/times.json > $(BUILD_CORE)/times_record.txt 2>&1; c=$$?; \
+	@$(SLOT) --slots $(RECORD_JOBS) --kind test --name times-record --hint "it writes a record, the Mac's: LOCAL=only REASON='records' (Stage 263: no macOS runs on CI)" -- \
+		python3 -I tools/records_fan.py times $(BUILD_CORE)/chem_tool --jobs $(RECORD_JOBS) > $(BUILD_CORE)/times_record.txt; c=$$?; \
 		grep -v '^ok \|(the same)$$' $(BUILD_CORE)/times_record.txt; [ $$c = 0 ]
 # (Stage 332, GAME_SPEC §13.7 Each reason's share) each experiment's report items measured with its reasons off in
 # every combination, kept in data/shares.json (ID=a,b: those alone; an experiment kept with the same reasons keeps its

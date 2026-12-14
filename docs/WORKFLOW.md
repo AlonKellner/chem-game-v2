@@ -102,7 +102,8 @@ a stage, nearly all of it bookkeeping. The files two stages both change now merg
   one either side added or marked again is kept. git's union, before, brought back an id a train had taken out where
   a branch added another beside it, and its shares were measured again after the next land.
 - (Stage 416) **Shares are measured on main, after the land.** A behaviour stage makes its records with `make records`
-  (`APPROVED=1` as `verify-record`'s): the golden records, pace's parts, the times (the Mac's, `LOCAL=only`), then
+  (`APPROVED=1` as `verify-record`'s): the golden records, pace's parts, the times (the Mac's, `LOCAL=only`; Stage 458:
+  the experiments side by side, `RECORD_JOBS` at a time, `tools/records_fan.py`, some 15 minutes in all), then
   `make shares-pending` (each experiment whose golden record moved past its shares named in the list) and `make
   shares-smoke` (those measured once over on the runners, one player, nothing kept: a crash shows on the branch;
   `SMOKE=0` not). After the land the conductor measures main's pending experiments on the runners in the background
