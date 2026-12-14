@@ -3,6 +3,7 @@
 docs/TDD_364_GATES_YIELD.md).
 
     commit_gate.py decide SHA BEFORE      # prints go=true|false and shards=N for $GITHUB_OUTPUT, why on stderr
+    commit_gate.py ask [--no-wait]        # (Stage 477) this worktree's branch's gate asked on its pushed tip
     commit_gate.py --self-test
 
 - **Nothing to gate** where main holds the commit already (make land's push of a landed branch).
@@ -22,10 +23,16 @@ docs/TDD_364_GATES_YIELD.md).
   train runs or waits, a run off land/* takes what the others leave of RUNNERS less TRAIN_NEEDS: the Linux jobs every
   other run holds or waits for (a train's own aside) are counted when it plans, at least one shard. ci.py's
   parallel_of (every gate.yml run: branches, main, its verification, dispatch) and remote.py's parallel_now ask it.
+- **(Stage 477) Asked, never on a push** (`ask`; docs/TDD_477_GATE_WHEN_ASKED.md): stage.yml runs on a dispatch alone.
+  make land and the conductor ask it of a queued tip no gate judges (the train holds the branch while it runs, Stage
+  447), make play-ready of a tip ready to look at, make remote-check of one it is asked to wait for. A tip some gate
+  judges already (its own, or one below it through documents alone: `judged`) asks nothing.
 """
 import json
+import os
 import subprocess
 import sys
+import time
 
 VERDICT = "gate (commit) / verdict"
 GATE_JOBS = "gate (commit) / "  # (Stage 447) the gate's jobs, the verdict's among them
@@ -169,6 +176,62 @@ def share_now(n, api=None, own_run=None, most=None, train=None, held=None):
                f" {RUNNERS} runners, the train's {TRAIN_NEEDS})")
 
 
+ASK_SEEN_S = 180  # (Stage 477) a dispatched gate's run waited for, to be seen on its commit (a train holds it then)
+ASK_POLL_S = 10
+
+
+def dispatch_gh(branch):
+    r = subprocess.run(["gh", "workflow", "run", "stage.yml", "--ref", branch], capture_output=True, text=True)
+    if r.returncode != 0:
+        raise RuntimeError(r.stderr.strip()[:200] or "gh workflow run refused")
+
+
+def ask(api, branch, sha, dispatch=None, wait=True, sleep=time.sleep, most=ASK_SEEN_S):
+    """(Stage 477) SHA's own gate (stage.yml) asked on BRANCH, whose pushed head SHA must be. (verdict, commit judged,
+    url, said): a gate that judges SHA already is said and nothing asked; else one is dispatched and, WAIT, waited
+    for until it is seen on SHA ('running'), MOST seconds at most ('asked': dispatched, not seen yet). (None, ...)
+    where the branch's head is not SHA (push first) or GitHub refused."""
+    dispatch = dispatch or dispatch_gh
+    try:
+        v, judged_sha, url = judged(api, sha)
+        if v is not None:
+            return v, judged_sha, url, f"its gate {v} on {judged_sha[:9]}: nothing asked"
+        head = (api(f"branches/{branch}").get("commit") or {}).get("sha")
+        if head != sha:
+            return None, None, None, f"origin/{branch} is at {(head or 'nothing')[:9]}, not {sha[:9]}: push it, then ask"
+        dispatch(branch)
+    except (RuntimeError, OSError, ValueError, KeyError) as e:
+        return None, None, None, f"not asked: GitHub refused ({str(e)[:120]})"
+    end = time.time() + most
+    while wait:
+        try:
+            v, url = verdict_url_of(api, sha)
+        except RuntimeError:
+            v, url = None, None
+        if v is not None:
+            return v, sha, url, f"its gate asked on {sha[:9]}: {v} {url or ''}".rstrip()
+        if time.time() >= end:
+            break
+        sleep(ASK_POLL_S)
+    return "asked", sha, None, f"its gate asked on {sha[:9]}" + ("" if not wait else f" (not seen on it in {most:.0f} s)")
+
+
+def ask_here(wait=True, say=print):
+    """(Stage 477) `ask` for this worktree's branch at HEAD: 0 asked or judged already, 2 not pushed or not clean
+    (said), 3 GitHub refused."""
+    root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    git = lambda *a: subprocess.run(["git", "-C", root, *a], capture_output=True, text=True).stdout.strip()
+    branch, sha = git("rev-parse", "--abbrev-ref", "HEAD"), git("rev-parse", "HEAD")
+    if branch in ("main", "HEAD") or branch.startswith("land/"):
+        say(f"gate: {branch} has no branch gate")
+        return 2
+    repo = os.environ.get("GITHUB_REPOSITORY") or git("config", "--get", "remote.origin.url")
+    repo = repo.rstrip("/").removesuffix(".git").split("github.com")[-1].lstrip(":/")
+    v, judged_sha, url, said = ask(gh_api(repo), branch, sha, wait=wait)
+    say(f"gate: {branch}: {said}")
+    return 3 if v is None and said.startswith("not asked") else (2 if v is None else 0)
+
+
 def decide(api, sha, before):
     """(go, shards, why)."""
     try:
@@ -301,6 +364,25 @@ def self_test():
     got = held_by_others(runs_api, own_run=4)
     if got != (8, {"stage.yml": 2, "verify-main.yml": 4, "remote.yml": 2}):
         bad.append(f"held_by_others: {got}")
+    # (Stage 477) asked: nothing where a gate judges the tip, nothing unpushed, else dispatched and seen
+    for name, verdicts, head, want, dispatched in [
+            ("judged already", {"d": passed}, "d", "passed", []),
+            ("not pushed", {}, "c", None, []),
+            ("asked and seen", {}, "d", "running", ["stage-9"]),
+            ("asked, not seen", {}, "d", "asked", ["stage-9"])]:
+        sent = []
+        seen = {"n": 0}
+
+        def api(path, verdicts=verdicts, head=head, name=name):
+            if path.startswith("branches/"):
+                return {"commit": {"sha": head}}
+            if path.endswith("check-runs?per_page=100") and sent and name == "asked and seen":
+                seen["n"] += 1
+                return {"check_runs": [{"name": "decide", "status": "queued"}]} if seen["n"] > 1 else {"check_runs": []}
+            return fake(commits, {"c": ["native/x.cpp"]}, verdicts)(path)
+        got = ask(api, "stage-9", "d", dispatch=sent.append, sleep=lambda s: None, most=0 if name.endswith("not seen") else 60)
+        if got[0] != want or sent != dispatched:
+            bad.append(f"ask: {name}: {got}, dispatched {sent}")
     print("commit_gate --self-test:", "ok" if not bad else "; ".join(bad))
     return 1 if bad else 0
 
@@ -309,8 +391,9 @@ if __name__ == "__main__":
     a = sys.argv[1:]
     if a == ["--self-test"]:
         sys.exit(self_test())
+    if a[:1] == ["ask"] and set(a[1:]) <= {"--no-wait"}:
+        sys.exit(ask_here(wait="--no-wait" not in a))
     if len(a) == 3 and a[0] == "decide":
-        import os
         go, shards, why = decide(gh_api(os.environ["GITHUB_REPOSITORY"]), a[1], a[2])
         print(why, file=sys.stderr)
         print(f"go={'true' if go else 'false'}")
