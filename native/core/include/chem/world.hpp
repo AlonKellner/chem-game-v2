@@ -532,6 +532,7 @@ struct Deposited {
 	bool taken = true;
 	double began = 0.0, ended = 0.0, pa = 0.0, wall_kelvin = 0.0, kelvin = 0.0;
 	int64_t quanta = 0;
+	bool held = false; // (Stage 441) the gas held at its fraction by its own liquid in its cell (Simulation::deposit_on_walls)
 };
 
 // One gas's exchange along an edge in a step (Stage 50), as the simulation reckoned it: from the cell where its mole

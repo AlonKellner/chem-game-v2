@@ -593,8 +593,9 @@ private:
 	// (Stage 425, GAME_SPEC §11 "Deposits") each gas of a reaction that deposits on walls, down its fraction's difference
 	// from its saturation at each wall's temperature, along each wall's face to it (Edge::deposit): made the wall's solid
 	// where it is over it, the wall's deposit sublimed back where it is under it; a gas's walls relaxed together, from the
-	// gas as the part began (part of the Exchange)
-	void deposit_on_walls();
+	// gas as the part began (part of the Exchange); (Stage 441) a gas its own liquid holds, at its fraction as the
+	// Exchange began (`started`: the mouths' cells then)
+	void deposit_on_walls(const std::map<int32_t, CellState> &started);
 	// (Stage 425) a wall's cell: one with a face to a gas (Edge::deposit, its `a`)
 	bool wall_face(CellId cell) const;
 	// (Stage 441) the cells that are walls' faces as settle_cells began (their equilibria are their faces': a wall's cell

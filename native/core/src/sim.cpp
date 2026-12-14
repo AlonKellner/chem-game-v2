@@ -2520,7 +2520,7 @@ void Simulation::exchange_gases() {
 			exchanged_.push_back(Exchanged{ EdgeId{ static_cast<int32_t>(i) }, from, down ? e.b : e.a, id, down ? xa : xb, down ? xb : xa, down ? na : nb, down ? nb : na, q });
 		}
 	}
-	deposit_on_walls(); // (Stage 425: a wall's face is the gas's exchange with it)
+	deposit_on_walls(began); // (Stage 425: a wall's face is the gas's exchange with it)
 }
 
 // (Stage 425, GAME_SPEC §11 "Deposits") A gas's vapour X meets each wall's face (Edge::deposit: h_m A, the lab's, from
@@ -2542,7 +2542,7 @@ bool Simulation::wall_face(CellId cell) const {
 	return false;
 }
 
-void Simulation::deposit_on_walls() {
+void Simulation::deposit_on_walls(const std::map<int32_t, CellState> &started) {
 	const std::span<const int32_t> faces = world_.links(LinkKind::Wall);
 	if (faces.empty()) {
 		return;
@@ -2624,6 +2624,24 @@ void Simulation::deposit_on_walls() {
 			std::vector<double> k(list.size(), 0.0), held(list.size(), 0.0);
 			std::vector<char> gives_back(list.size(), 0);
 			std::vector<size_t> stable(list.size(), 0);
+			// (Stage 441) a vapour over its own liquid in its gas's cell, the two a fast equilibrium (water's steam over the
+			// water): the liquid holds the gas at its balance all through the step, so its faces take at that fraction, not
+			// at one that falls as they take (a long step's walls would take only what the gas held over theirs, once: a
+			// hot dish's walls, which its water's steam feeds, then took less the longer the step)
+			bool held_by_liquid = false;
+			for (const Reaction *pair : group) {
+				held_by_liquid = held_by_liquid || (pair->kinetics().law == Kinetics::Law::Equilibrium && began.amount[static_cast<size_t>(condensed_of(*pair).index)] > 0);
+			}
+			// (Stage 441) and at its fraction as the Exchange began, before its mouth took its share: the liquid makes up what
+			// the mouth takes all through the step (read after it, a long step's walls took less: the mouth had taken more)
+			double n_held = n0;
+			if (const auto start = started.find(gas_index); held_by_liquid && start != started.end()) {
+				double was = 0.0;
+				for (size_t s = 0; s < start->second.amount.size(); ++s) {
+					was += table.species(SpeciesId{ static_cast<int32_t>(s) }).phase == Phase::Gas ? static_cast<double>(start->second.amount[s]) * MOL_PER_QUANTUM : 0.0;
+				}
+				n_held = was > 0.0 && x < start->second.amount.size() ? static_cast<double>(start->second.amount[x]) * MOL_PER_QUANTUM / was * n_gas : n0;
+			}
 			double sum_k = 0.0, sum_kn = 0.0;
 			for (size_t i = 0; i < list.size(); ++i) {
 				const Edge &e = edges[static_cast<size_t>(list[i])];
@@ -2641,7 +2659,7 @@ void Simulation::deposit_on_walls() {
 				}
 				const auto w = wet.find(std::make_pair(e.a.index, vapour_index));
 				const bool gives = holds && w != wet.end() && w->second.second == list[i];
-				if (!(n0 > held[i]) && !gives) {
+				if (!(n_held > held[i]) && !gives) {
 					continue; // (bare glass under the gas's saturation, or its condensate the other side's: nothing to give)
 				}
 				gives_back[i] = gives ? 1 : 0;
@@ -2653,8 +2671,10 @@ void Simulation::deposit_on_walls() {
 			if (!(sum_k > 0.0)) {
 				continue;
 			}
-			const double n_inf = sum_kn / sum_k, dt = step_seconds_, decayed = (n0 - n_inf) * (1.0 - chem::exp(-sum_k * dt)) / sum_k;
-			const double n_end = n_inf + (n0 - n_inf) * chem::exp(-sum_k * dt);
+			const double dt = step_seconds_;
+			const double n_inf = held_by_liquid ? n_held : sum_kn / sum_k;
+			const double decayed = held_by_liquid ? 0.0 : (n0 - n_inf) * (1.0 - chem::exp(-sum_k * dt)) / sum_k;
+			const double n_end = held_by_liquid ? n_held : n_inf + (n0 - n_inf) * chem::exp(-sum_k * dt);
 			for (size_t i = 0; i < list.size(); ++i) {
 				if (!(k[i] > 0.0)) {
 					continue;
@@ -2676,7 +2696,7 @@ void Simulation::deposit_on_walls() {
 					CHEM_ASSERT(refused == Refusal::None, refusal_text(refused));
 					refused = transform(e.a, reaction, -q);
 					CHEM_ASSERT(refused == Refusal::None, refusal_text(refused));
-					deposited_.push_back(Deposited{ EdgeId{ static_cast<int32_t>(at) }, vapour, solid, true, n0 / n_gas, n_end / n_gas, pressure, kelvin[i], tg.temperature, q });
+					deposited_.push_back(Deposited{ EdgeId{ static_cast<int32_t>(at) }, vapour, solid, true, n_held / n_gas, n_end / n_gas, pressure, kelvin[i], tg.temperature, q, held_by_liquid });
 				} else if (signed_q < 0 && gives_back[i] != 0) {
 					// given back from what the wall holds: the stable phase's first, then the others' in their order
 					int64_t left = -signed_q;
@@ -2694,7 +2714,7 @@ void Simulation::deposit_on_walls() {
 						CHEM_ASSERT(refused == Refusal::None, refusal_text(refused));
 						refused = transfer(EdgeId{ static_cast<int32_t>(at) }, e.a, as_gas, enthalpy_carried(table, as_gas, kelvin[i]));
 						CHEM_ASSERT(refused == Refusal::None, refusal_text(refused));
-						deposited_.push_back(Deposited{ EdgeId{ static_cast<int32_t>(at) }, vapour, solid, false, n0 / n_gas, n_end / n_gas, pressure, kelvin[i], kelvin[i], q });
+						deposited_.push_back(Deposited{ EdgeId{ static_cast<int32_t>(at) }, vapour, solid, false, n_held / n_gas, n_end / n_gas, pressure, kelvin[i], kelvin[i], q, held_by_liquid });
 					}
 				}
 			}
@@ -4281,6 +4301,19 @@ void Simulation::guide_after() {
 	const auto dissolved_gas = [&](size_t s) { return s < guide_dissolved_gas_.size() && guide_dissolved_gas_[s] != 0; };
 	changed_ = Change{};
 	const size_t cells = std::min(guide_cells_.size(), static_cast<size_t>(world_.cell_count()));
+	// (Stage 441) the heat the walls' dew drew from a gas its own liquid holds (Deposited::held), J: its liquid evaporated
+	// what the faces took, at a rate the faces read at a fraction the step did not move. Its driver is the walls' (their
+	// temperatures, the gas's fraction), not a heat the solve misjudged: a hot dish's steamed walls held it to its floor
+	std::vector<double> walls_drew(cells, 0.0);
+	for (const Deposited &x : deposited_) {
+		const auto gas = static_cast<size_t>(world_.edges()[static_cast<size_t>(x.edge.index)].b.index);
+		if (!x.held || gas >= cells) {
+			continue;
+		}
+		const SpeciesDef &vapour = world_.species().species(x.species), &condensed = world_.species().species(x.solid);
+		const double latent = vapour.hf - condensed.hf + (vapour.cp - condensed.cp) * (x.kelvin - T0); // J/mol, at the giver's temperature
+		walls_drew[gas] += (x.taken ? 1.0 : -1.0) * latent * static_cast<double>(x.quanta) * MOL_PER_QUANTUM;
+	}
 	// (Stage 195) a gas's share a step: GUIDE_GAS (its readers integrate it over the step), but `share` in a vessel a
 	// pump drew on in the step and in every vessel within it (its parent's, or theirs): the pump sweeps at its pressure
 	// as the step began, and what the jar's gas cools by evaporating with it is read by every cell under the jar
@@ -4671,7 +4704,7 @@ void Simulation::guide_after() {
 			// it: past `pinned` of it the solve's bound (no cell past its network's extremes, by the cell's own state)
 			// would cut the heat a phase change takes.
 			const double foretold = c < hides_.size() ? hides_[c] : 0.0;
-			note(std::fabs(taken - foretold * guide_heat_[c]) / g.capacity / least, -2);
+			note(std::fabs(taken - walls_drew[c] - foretold * guide_heat_[c]) / g.capacity / least, -2);
 			// (in kelvin, as the hidden heat is counted: the foretold part of the step's heat over the cell's capacity,
 			// against `pinned` of the drive, and the hidden heat's own floors under it: a vessel of water at rest, the
 			// room's heat paying for its evaporation milliwatt for milliwatt, is foretold whole and held by nothing)
@@ -4744,7 +4777,10 @@ void Simulation::guide_after() {
 				}
 			}
 			// (Stage 161) a fiftieth of an amount; a half of what is condensed in a cell that took it from an outlet (above)
-			const bool loose = apart(c);
+			// (Stage 441) and a wall's ring with a face to a gas: what lies on it comes and goes by its face's rate, whose
+			// drivers (the gas's fraction, the wall's temperature) are held; the glass's own matter, not the dew, made its
+			// trace, and a hot dish's steamed walls held it to a tenth of a milligram a step
+			const bool loose = apart(c) || face;
 			// (Stage 175) of a cell that took nothing from an outlet, loose by its rates' measure alone: `measured`
 			const double loosely = took[c] != 0 ? guide_limits_.apart : guide_limits_.measured;
 			for (const int32_t sp : either) {
