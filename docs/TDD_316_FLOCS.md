@@ -58,6 +58,7 @@ grains clump into flocs that settle in minutes, drawn falling at their true size
 | 9 | The column profile: a precipitate as its solids' share φ(z) over Stage 47's column layers (design below); the user's fourth look (2026-12-13): failed, "flickers from 1 layer to 3 layers … the solids cone grows larger, becomes smaller". The cause: the layer cells chatter (below). The user chose **Kynch's zones in one cell** | done |
 | 10 | Kynch's zones: a vessel's suspension as a clear zone over a cloud at one share over a bed, their fronts saved, in place of the layer cells (design and what was built below) | done |
 | 11 | The fifth look (0.1x, the cone's edge jumping): water's vapour drawn as bubbles, the long-wave row in float, and Stage 440's halving for any history with points (below) | done |
+| 12 | The sixth look: a settled sludge drawn level across the floor, its top the bed's front (the cloud resting on it); the cloud's colour T-LIQ-19 (Stage 457) | in progress |
 
 ## What the golden records say (phase 3)
 
@@ -568,6 +569,31 @@ The user's other note, "a lighter green-blue layer at the bottom which appears s
 is not in the save's moment (the truth across the beaker there: the bed's rows as light as the cloud's); a save at
 that moment is asked for.
 
+## The sixth look: a clear band under the cloud, and the cloud the sludge's colour (phase 12, 2026-12-14)
+
+**What the user saw.** The flicker gone; "is it expected for there to be a clear section both above and below the
+cloud? Also, with the cloud, the cone cannot be seen through it"; then "the cloud has the exact same color as the
+cone, so it looks like they aren't different at all … wouldn't it be possible to see some light through the edges of
+the cloud near the edges of the vessel?"
+
+- **The clear band under the cloud is the drawing's.** The lab's zones are level: the bed from the floor to its front
+  (`Zones::bed`, the solids lying over `bed_share`, across the vessel), the cloud from there to its top, clear over it
+  (Kynch: nothing clear between a cloud and its sediment). The drawing drew the bed's bulk as a dry powder's cone
+  (35°, `REPOSE`) of the same volume: beside it, under the bed's front, nothing (clear), and in the middle its peak in
+  the cloud. A precipitate born through its liquid rains onto the whole floor, and a floc sludge flows level: it is
+  drawn level, its top the bed's front, so the cloud rests on it (phase 12, below). A powder put in at a place keeps
+  its cone.
+- **The cloud opaque is right.** Copper hydroxide from a classroom's amounts (some 1 mmol in 20 mL, its solids 0.15 % of
+  the volume), grains of a micron across a beaker: an optical depth of 100 to 200 (some 40 with its flocs' clumping,
+  `(d/d₀)^(2−D)`); a shape is made out through one under 3 to 5. Opaque to images, a fresh precipitate is.
+- **The cloud the sludge's colour is not.** Its grains throw most of their light forward (g some 0.85 for a micron):
+  its transport depth across the beaker some 4, so a quarter of the light from behind comes through diffusely, and a
+  finite cloud absorbs less than a deep sludge: a real one is lighter and paler than its sediment, palest at the walls.
+  The pass's haze is single scattering: what it scatters is lost from the ray and the room's light, coloured by the
+  solids' reflectance (a deep powder's, its many scatterings already in it), is put in its place, so a cloud a few
+  depths thick returns what the sludge's surface does. Kubelka and Munk's two fluxes would give it, their deep limit
+  today's picture: a stage of its own, the user's choice (T-LIQ-19, Stage 457, `docs/roadmap/ROADMAP.md`).
+
 ## Open
 
 - **One floc size.** Real flocs span sizes, and a settling cloud has a blurred top and a range of fronts (Kynch's);
@@ -580,6 +606,8 @@ that moment is asked for.
   top). Each front is sharp; what a range of sizes would blur is the open item above.
 - **The solids' weight settling within one cell is not booked** (§20): Stage 426 books what crosses between a
   column's cells; a precipitate's settling, some microjoules, stays in the liquid's heat.
+- **A cloud drawn as a deep powder** (the sixth look): its haze single scattering, so a cloud is its sludge's colour;
+  T-LIQ-19, Stage 457 (two fluxes).
 - **A floc's turbidity for the instruments.** The haze drawn thins as its grains clump; the spectrophotometer still
   reads the grains (it moves `rates`' readings through a settling cloud), so a stage of its own.
 - **One floc size, like meeting like**, grows by its own falling past some 20 µm faster and faster (15 s from 75 µm
