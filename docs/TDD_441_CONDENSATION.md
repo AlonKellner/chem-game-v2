@@ -170,7 +170,12 @@ settling runs where it rested.
 ## Records
 
 Every experiment's strict run passes (`make remote CMD='make verify-check'`, run 49163529490): 39 within their
-readings' resolutions, 39 beyond (the user's approval asked before re-recording, 2026-12-13). The largest move of
+readings' resolutions, 39 beyond (the user's approval asked before re-recording, 2026-12-13). Made again on main's merge
+(Stages 449 to 459) after the gate's fixes (the oven, long steps as short), against the records the user approved:
+vacuum's warning 42 s sooner (3445 s), gravimetric's and sulfate's crucibles 3.6 C cooler when dry (dry sooner: the
+oven), boiling_point's solution boils higher a step later (7 resolutions), mixtures 7.8, copper_cycle 6.3, demo 4.8,
+alum 4.6, vapour and titration 3.9, rate 2.7, quota 2.1, freezing_point 1.8, antacid 1.5, precipitate 1.2; every
+other within its resolutions. The largest move of
 each, by cause:
 
 **Steam held on a heated vessel's cooler walls** (up to 108 g/m^2 of its inside above the liquid; run back past it):
@@ -224,8 +229,8 @@ water's temperature, so it loses heat the faster).
 | Experiment | Reading | Recorded | Now | Resolutions |
 |---|---|---|---|---|
 | solubility | step 12: b7's crystals, g (regrown as it cools: its walls hold 0.64 g of its 12 g of water; b8's flame 0.95 -> 1.15 %) | 0 | 3.07 | 307 |
-| gravimetric | step 21: the wash water, uS/cm ("dry" now its walls too: 14,100 s of the lab's, 3,200 before) | 0.760 | 0.928 | 36 |
-| sulfate | step 21: the wash water, uS/cm (the same) | 0.761 | 0.927 | 36 |
+| gravimetric | step 21: the crucible, C ("dry" now its walls too, in the oven's air: the whole run 3,743 s of the lab's) | 88.38 | 87.49 | 8.8 |
+| sulfate | step 21: the crucible, C (the same: 3,753 s) | 89.28 | 88.24 | 10 |
 | magnesium_oxide | step 17: the crucible, C | 422.92 | 423.92 | 10 |
 | hydrate | step 7: the dish, C | 394.58 | 394.96 | 3.8 |
 | rates | step 28: a45, C | 39.42 | 39.12 | 3.0 |
