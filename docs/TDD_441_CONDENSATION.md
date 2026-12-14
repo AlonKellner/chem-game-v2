@@ -210,8 +210,18 @@ vacuum's warning 42 s sooner (3445 s), gravimetric's and sulfate's crucibles 3.6
 oven), boiling_point's solution boils higher a step later (7 resolutions), mixtures 7.8, copper_cycle 6.3, demo 4.8,
 alum 4.6, vapour and titration 3.9, rate 2.7, quota 2.1, freezing_point 1.8, antacid 1.5, precipitate 1.2; every
 other within its resolutions. The sessions: the demo's flask's water at its hour's end 7.645 g (7.500; 14.5 resolutions), its
-distillate 27.67 g (27.80); the pressure session's stopper warns at 978 s (995; 17 resolutions). The largest move of
-each, by cause:
+distillate 27.67 g (27.80); the pressure session's stopper warns at 978 s (995; 17 resolutions).
+
+Made again on main's merge with Stage 316 (flocs: what a vessel's sinking solids gain while it holds a liquid born
+through it), every record both sides had made (`make remake`): all but nine within their resolutions of this branch's.
+The nine, against this branch's records (main's in brackets), re-recorded with the user's approval (2026-12-14): the
+salt and ice bath's water in freezing_point 67.91 -> 68.85 g (93 resolutions; [66.56]), freezing_ideal's bath water
+58.88 -> 58.38 g (50; [57.82]), heating_curve's water just after its ice is gone 0.79 -> 2.99 C (22; [0.66]: the step
+ends when the ice is, so it reads the step's length), copper_cycle's funnel 60.96 -> 61.94 C (9.8; [69.14]), ammine's
+ice bath's water 126.28 -> 126.21 g (6.6), alum's crucible's ethanol 4.26 -> 4.29 g (3.1), precipitate's beaker's water
+69.99 -> 70.00 g (1.2), the demo's flask's water 7.567 -> 7.578 g (1.1), and rates, whose tutorial Stage 316 changed
+(30 commands, 26). The ice baths move the most: Stage 316's solids born in the liquid meet this stage's frost and dew
+on their cold walls. The largest move of each, by cause, against main before 316:
 
 **Steam held on a heated vessel's cooler walls** (up to 108 g/m^2 of its inside above the liquid; run back past it):
 its liquid reads the less by what its walls hold.

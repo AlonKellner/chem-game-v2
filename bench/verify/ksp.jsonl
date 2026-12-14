@@ -1,26 +1,26 @@
 {"digest":"8659f59b933009bf86af5f9e1031ae618df86930cd26b4b87869c7d9639ad913","do":"step 1: Funnel A on its beaker","i":0,"step":0}
-{"digest":"285ea9c04dfacfaab7b163936e14d6c1ccfc94e5e4379ce1bf1273e3990ba536","do":"step 2: The solution in water through it","i":1,"step":246}
-{"digest":"c1e3b05705c008f1f6a21d8e758f0175733101407cf82164e1ca17ecb4754232","do":"step 3: Funnel B on its beaker","i":2,"step":246}
-{"digest":"f77b72e4f03a883844a5460bcfebd649eb0bb700a50046a93b0f3d8bb6661a8b","do":"step 4: The solution in calcium chloride through it","i":3,"step":473}
-{"digest":"2bb468b9d03744b0cb0a60d21635d93d9504996d63241b09b2fc42e44613485a","do":"step 5: Until both have run through","i":4,"step":519}
-{"digest":"361ac5fba1b1ee0f4ee76b06509c1097b67c7560e35693259e7630ef264d272e","do":"step 6: The funnels away","i":5,"step":519}
-{"digest":"b6aaf60804f1281479dc76107ebef69c6585330df0b332e6c642f8e47a5d3ddf","do":"step 7: 25.00 mL of filtrate A","i":6,"step":520}
-{"digest":"1f93f44a747ab364bd4849b0228fcf993cdbbe4ae4b8fafcfbb1ca6f55f561cf","do":"step 8: Until it is empty","i":7,"step":2671}
-{"digest":"43464879425b0e54fdf03e1c2fd09bc9dd08f16053d4468f66357fdcacbbcad2","do":"step 9: 25.00 mL of filtrate B","i":8,"step":2672}
-{"digest":"d8dc310d74ad16b453227bd32ec99b091ddfb2997264d1eaaee595cba0904a1d","do":"step 10: Until it is empty","i":9,"step":4821}
-{"digest":"234b3b0720948f23d7892fca318926084bbb0397d345ccf18450373ab1820cdf","do":"step 11: The pipette away","i":10,"step":4821}
-{"digest":"2356c8f37c3936600b97be9260b7af34b9b3f94aa614a1bc7a4d2ab0e05ed2a3","do":"step 12: Phenolphthalein in both","i":11,"step":4823}
-{"digest":"b829b981d022542c13dc49662e048cf00306a53f730f3e8576e796d775b8a352","do":"step 13: Fill the burette","i":12,"step":5041}
-{"digest":"10fb334ca839524a3fef6052759d6b996159cb201aa344fb349795911c391839","do":"step 14: The burette over flask A","i":13,"step":5041}
-{"digest":"c4edf0e360812cd0f032e1806f8bb4b809f897a4e30eafcd5a2fe8bdbc0f9803","do":"step 15: Most of it, fast","i":14,"step":5041}
-{"digest":"b039ad4551868a2fd14e513c2adab3e01f0988565de18356231679e588b79969","do":"step 16: To 15 mL","i":15,"step":8074}
-{"digest":"349bd6b986a275d2ab3a037fd2ee7830626d559ac0021b4826533827d98e7e61","do":"step 17: Then drop by drop","i":16,"step":8074}
-{"digest":"d688bc292012288b2cc9a38318427861f16dba98037a40be4bccbe3486f83c94","do":"step 18: Until the pink is gone","i":17,"step":26274}
-{"digest":"378e59a11c0320a8952afeeac8415f0a80075c571b9315e9a2b1cc8680152bd8","do":"step 19: Shut it, and read it","i":18,"step":26274}
-{"digest":"3e9e986cdad13ebcf10bf107046442ddbe6396acfa0ef79fe315d722e060eb02","do":"step 20: Fill it again","i":19,"step":26348}
-{"digest":"27260b406b50fdfbb87bc8e369db2a99aeb7585ab71123048d2eb28c8beb5ab3","do":"step 21: The burette over flask B","i":20,"step":26348}
-{"digest":"a2ebb73ae2f62d57de3f8bfbc40ecb14774451bf7041b9f9d8a4f7a93a374b9e","do":"step 22: To 10 mL more","i":21,"step":28924}
-{"digest":"5706163be45bd5b636259f54f35aa978a186a8a58b6ca6026fde944de2f0be7b","do":"step 23: Then drop by drop","i":22,"step":28924}
-{"digest":"62bd503ad250d366a964200e2c199fe279b24d9dd390976958b923317ae8d51a","do":"step 24: Until the pink is gone","i":23,"step":41502}
-{"digest":"73d41a56dfa548fdb62c501ea5ee9645a5c46f0c6a8c05b61ac4674dc992c692","do":"step 25: Shut it, and read it","i":24,"step":41502}
-{"digest":"73d41a56dfa548fdb62c501ea5ee9645a5c46f0c6a8c05b61ac4674dc992c692","do":"the report","i":25,"step":41502}
+{"digest":"2de65064c43a0150dc094096f7eb4ac56a6f2a751b9c89ec42b03c0566948ad0","do":"step 2: The solution in water through it","i":1,"step":246}
+{"digest":"265df5d0894cf528fe1be1de7bef68e7f3228b9208841f64d151b186f9e4de64","do":"step 3: Funnel B on its beaker","i":2,"step":246}
+{"digest":"5d41eb331600190322df8889f63c3b9150d3f476608b37b7b02530eddf4c1c98","do":"step 4: The solution in calcium chloride through it","i":3,"step":473}
+{"digest":"9820b2fdc4f1d0578ce5525f61e604d07f8672facd3463492de237b5d14ab7a3","do":"step 5: Until both have run through","i":4,"step":519}
+{"digest":"7396003be3240c080935bfd00a56a1cb8866728085053c6546e820703b79b59a","do":"step 6: The funnels away","i":5,"step":519}
+{"digest":"aa1b82c7bd943f27c92921e43bae176d97e08634edf73cb16c907a9462555762","do":"step 7: 25.00 mL of filtrate A","i":6,"step":520}
+{"digest":"646de63861d2980e8027f0ebd744985a0d03ae8726b7a7a101978e15e4af5ee7","do":"step 8: Until it is empty","i":7,"step":2671}
+{"digest":"4ddf3ed591f2f8a4311bf8c5913cbb96d3d2aa4f1c2724fedf2bfab8ecb84826","do":"step 9: 25.00 mL of filtrate B","i":8,"step":2672}
+{"digest":"428e2416090be02972fb4ccdce53a6552d9a5689f5acccde6098678338edebd4","do":"step 10: Until it is empty","i":9,"step":4821}
+{"digest":"bd8d1b34cd3af5c101eff5f6b9679a23207478568ea8cb8cbf33966bc96e4c1f","do":"step 11: The pipette away","i":10,"step":4821}
+{"digest":"3cd3df1fbdf528c950605b27ee6f4ca394c98440b0fefe4a2988dc363783d96d","do":"step 12: Phenolphthalein in both","i":11,"step":4823}
+{"digest":"ce309460f5f39dda6ceafeaff2ccf7fb94991b857616b31313f7aa9b1f2d186e","do":"step 13: Fill the burette","i":12,"step":5041}
+{"digest":"d4f04f3fae06737dc77c20c28fded895bd8b267a0070e010d9419a384f160037","do":"step 14: The burette over flask A","i":13,"step":5041}
+{"digest":"0bd6847202489957dc0cdf3f099aba510d54a8605531f1629662ceb8548f1cae","do":"step 15: Most of it, fast","i":14,"step":5041}
+{"digest":"fe20ba142dbfd26278fa3ecb30f005d19558bd3773173fcf61e22dc5484f1ee2","do":"step 16: To 15 mL","i":15,"step":8074}
+{"digest":"262254ad1c341a19cdfd0fbd26f0f31db3ef4a5773b3809e195feea206569550","do":"step 17: Then drop by drop","i":16,"step":8074}
+{"digest":"0345adf92d589cfb531b59fcb80cdb006854acaeabb7a5141e6f42fb793d3c59","do":"step 18: Until the pink is gone","i":17,"step":26274}
+{"digest":"d8384ddab048f86a97bcc138e59f4cdee6be2f74138956aba3defdd4415847be","do":"step 19: Shut it, and read it","i":18,"step":26274}
+{"digest":"b63ff36837d980c89299e4b77f4a1a798caa272b056e50da5bbe9c2ad2fb14bc","do":"step 20: Fill it again","i":19,"step":26348}
+{"digest":"f60a85a0fd064dcbaa17efac6876b3a1c6a1911ff9083ca6680fdfe39c69a7cc","do":"step 21: The burette over flask B","i":20,"step":26348}
+{"digest":"9466ddc1769799575b5b92d0f9582bcf4823a8f59b35b85846f8e35b255c2e1f","do":"step 22: To 10 mL more","i":21,"step":28924}
+{"digest":"a7115091cc465a4875271ac7942bf4ce513a560528a96b0837ecc696e8646f54","do":"step 23: Then drop by drop","i":22,"step":28924}
+{"digest":"13eeb982cd77955c22de77caf3de490ba31b9b1d4c88b8e279905fbe41076d9f","do":"step 24: Until the pink is gone","i":23,"step":41502}
+{"digest":"fcd0bc592c9bff94a4faa8374b6b5aa40e501beda66f714c0fd3ac5b415c474b","do":"step 25: Shut it, and read it","i":24,"step":41502}
+{"digest":"fcd0bc592c9bff94a4faa8374b6b5aa40e501beda66f714c0fd3ac5b415c474b","do":"the report","i":25,"step":41502}
