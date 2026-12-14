@@ -1092,7 +1092,7 @@ Swirl swirl(const glass::Vessel &vessel, double turn, double liquid_cm3, double 
 }
 
 namespace {
-Lying lying_made(const glass::Vessel &vessel, double turn, double liquid_cm3, double solid_cm3, double vortex, int side, const surface::Liquid &of, double slope);
+Lying lying_made(const glass::Vessel &vessel, double turn, double liquid_cm3, double solid_cm3, double vortex, int side, const surface::Liquid &of, double slope, double apex);
 } // namespace
 
 // (What was asked last is kept, on each thread: a vessel held turned over another is asked at every step of the
@@ -1101,10 +1101,10 @@ Lying lying_made(const glass::Vessel &vessel, double turn, double liquid_cm3, do
 // hand at 600x ran at ten frames a second. Stage 312: the last KEPT, not the last one: the scene is composed a frame
 // at a time and asks it of every vessel on the bench in turn, so the last alone was never the one asked, and the
 // searches were 44 % of composing ksp's scene (TDD 312).)
-Lying lying(const glass::Vessel &vessel, double turn, double liquid_cm3, double solid_cm3, double vortex, int side, const surface::Liquid &of, double slope) {
+Lying lying(const glass::Vessel &vessel, double turn, double liquid_cm3, double solid_cm3, double vortex, int side, const surface::Liquid &of, double slope, double apex) {
 	struct Asked {
 		const glass::Vessel *vessel = nullptr;
-		double turn = 0.0, liquid = 0.0, solid = 0.0, vortex = 0.0, slope = REPOSE;
+		double turn = 0.0, liquid = 0.0, solid = 0.0, vortex = 0.0, slope = REPOSE, apex = 0.0;
 		int side = 0;
 		surface::Liquid of;
 		Lying answer;
@@ -1112,16 +1112,17 @@ Lying lying(const glass::Vessel &vessel, double turn, double liquid_cm3, double 
 	thread_local std::array<Asked, KEPT> kept;
 	thread_local size_t next = 0;
 	for (const Asked &a : kept) {
-		if (a.vessel == &vessel && a.turn == turn && a.liquid == liquid_cm3 && a.solid == solid_cm3 && a.vortex == vortex && a.slope == slope && a.side == side && a.of.length == of.length &&
+		if (a.vessel == &vessel && a.turn == turn && a.liquid == liquid_cm3 && a.solid == solid_cm3 && a.vortex == vortex && a.slope == slope && a.apex == apex && a.side == side && a.of.length == of.length &&
 				a.of.wall_cos == of.wall_cos && a.of.dry_cos == of.dry_cos && a.of.runs == of.runs) { // (Stage 312: and runs, which the answer reads)
 			return a.answer;
 		}
 	}
 	Asked &a = kept[next];
 	next = (next + 1) % KEPT;
-	a.answer = lying_made(vessel, turn, liquid_cm3, solid_cm3, vortex, side, of, slope);
+	a.answer = lying_made(vessel, turn, liquid_cm3, solid_cm3, vortex, side, of, slope, apex);
 	a.of = of;
 	a.slope = slope;
+	a.apex = apex;
 	a.vessel = &vessel;
 	a.turn = turn;
 	a.liquid = liquid_cm3;
@@ -1283,7 +1284,7 @@ Settled settled(const glass::Vessel &vessel, double turn, double solid_cm3, doub
 	return a.answer;
 }
 
-Lying lying_made(const glass::Vessel &vessel, double turn, double liquid_cm3, double solid_cm3, double vortex, int side, const surface::Liquid &of, double slope) {
+Lying lying_made(const glass::Vessel &vessel, double turn, double liquid_cm3, double solid_cm3, double vortex, int side, const surface::Liquid &of, double slope, double apex) {
 	Lying l;
 	const Frame f = frame(turn);
 	l.turn = turn;
@@ -1304,6 +1305,17 @@ Lying lying_made(const glass::Vessel &vessel, double turn, double liquid_cm3, do
 	l.solid = sediment.solid;
 	l.solid_level = sediment.level;
 	l.pile = sediment.pile;
+	if (l.solid && apex != 0.0 && l.pile.height > 0.0) {
+		// (Stage 473) its apex where its grains arrived: along the level's line, `apex` of the room its base leaves it
+		// between the walls (-1 toward the line's start, 1 its end), so its base stays within them
+		const Cut c = cut(vessel, turn, l.solid_level);
+		const double room = std::max(c.half - l.pile.across, 0.0), u = std::clamp(apex, -1.0, 1.0);
+		if (c.any && c.half > 0.0 && room > 0.0) {
+			const double dx = (c.x1 - c.x0) / (2.0 * c.half), dy = (c.y1 - c.y0) / (2.0 * c.half);
+			l.pile.x += u * room * dx;
+			l.pile.y += u * room * dy;
+		}
+	}
 	l.solid_head = l.solid ? l.solid_level - l.lip_level : -span;
 
 	// ---- the liquid: its level is where the inside under it, less the powder under it and less the vortex,

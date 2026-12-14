@@ -199,6 +199,28 @@ TEST_CASE("contents: a small dose is a small cone at its repose, its base its he
 	CHECK(wide.pile.height == doctest::Approx(s * std::min(wide.pile.across, wide.pile.deep)).epsilon(1e-3));
 }
 
+TEST_CASE("contents: a pile stands where its grains arrived, its base within the walls; where it stands moves nothing else (Stage 473)") {
+	const Vessel &v = made("beaker", 250);
+	for (const double solid : { 0.1, 2.0, 40.0 }) {
+		CAPTURE(solid);
+		const Lying middle = lab::contents::lying(v, 0.0, 30.0, solid, 0.0, 1);
+		const double wall = v.radius_inside(middle.solid_level);
+		for (const double u : { -1.0, -0.5, 0.5, 1.0 }) {
+			CAPTURE(u);
+			const Lying off = lab::contents::lying(v, 0.0, 30.0, solid, 0.0, 1, {}, lab::contents::REPOSE, u);
+			CHECK(off.pile.height == middle.pile.height);
+			CHECK(off.pile.across == middle.pile.across);
+			CHECK(off.solid_level == middle.solid_level);
+			CHECK(off.liquid_level == middle.liquid_level);
+			CHECK(std::fabs(off.pile.x) + off.pile.across <= wall + 1e-6); // (within the walls)
+			CHECK(off.pile.x * u >= 0.0); // (toward where it arrived)
+			if (middle.pile.across < 0.9 * wall) {
+				CHECK(std::fabs(off.pile.x) > 0.0);
+			}
+		}
+	}
+}
+
 TEST_CASE("contents: the more a vessel is turned the less it holds below its lip, to nothing at its full tilt; the liquid stands over the lip when there is more (Stage 30)") {
 	for (const auto &[kind, ml] : std::vector<std::pair<const char *, double>>{ { "beaker", 250 }, { "conical_flask", 250 }, { "bottle", 500 } }) {
 		const Vessel &v = made(kind, ml);
