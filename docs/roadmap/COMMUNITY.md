@@ -102,7 +102,8 @@ In order. Stage numbers are claimed as each stage starts, and confirmed with the
 - Packs are read from `user://packs/`.
 - Each level's identity is §3's; a replay in a pack names the level it played.
 - `EDITOR.md` §2.6's fuller design (namespaced ids, migrations, a pack's sources and golden record) is kept as the
-  later direction, not this track's scope.
+  later direction, not this track's scope. Since 2026-12-14 it is `PACKS.md`'s track (T-PACK): a level pack stays a
+  pack that holds levels alone.
 
 ## 6. Moved here from teaching
 

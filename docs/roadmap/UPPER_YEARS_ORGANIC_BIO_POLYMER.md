@@ -122,6 +122,8 @@ must therefore be pinned to one primary paper and gated at its pH, temperature a
 
 1. ~~Commercial or closed-source?~~ **Answered 2026-12-02:** open source for now; the suggestion is in §5.
 2. ~~Instrument-only spectra?~~ **Answered 2026-12-02: yes.**
-3. **Estimated thermodynamics.** Allowed under an `estimated` class? Or must every offered species have measured
-   data, so a species without it is simply not offered?
+3. ~~**Estimated thermodynamics.** Allowed under an `estimated` class? Or must every offered species have measured
+   data, so a species without it is simply not offered?~~ **Answered 2026-12-14:** allowed, as the fallback under
+   every measured value, scored against what is measured and marked on the screen (`GENERAL_LAWS.md`). §3's "measured
+   for every species a student isolates" stays the aim for official packs.
 4. **Slime and other gels.** Chemistry and flow only, with deformation left open, or a mechanics stage?

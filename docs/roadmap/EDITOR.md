@@ -135,8 +135,10 @@ differs:
   at least one `design` reason per file.
 - **Physical data in a pack** (a fictional species, a pack reaction's kinetics) is `design` ("a fictional reagent")
   or `measured` with a citation. The game shows it with a badge: authored, not verified, or cited by the author.
-- **A pack never overrides a built-in number.** That keeps every measured gate test (`native/tests/test_measured.cpp`)
-  true under every pack.
+- **A pack changes an official number only by a declared patch** (rewritten 2026-12-14, the user's decision;
+  `PACKS.md` §4; it was "a pack never overrides a built-in number"). The patch names the value and its source, the
+  provenance says "patched by", and the set of packs is part of a level's identity. Every measured gate test
+  (`native/tests/test_measured.cpp`) runs on the official set alone, so it stays true.
 - **Promotion into the repo** goes through the normal stage workflow, with real sources and test cases.
 
 ### 2.6 Packs
@@ -144,6 +146,9 @@ differs:
 **Simplified 2026-12-06 (T-ED-5, `COMMUNITY.md` §5):** a level pack is a zip of `experiments.json` with its benches
 and tutorials, and optionally its replays, read from `user://packs/`, each level with its identity (§2.7). The fuller
 design below is the later direction.
+
+**Since 2026-12-14 that later direction is `PACKS.md`** (T-PACK): the same `chem-pack/1`, now holding species,
+reactions, vessels, instruments, effects, knobs and code as well as levels.
 
 `chem-pack/1` is a folder or a zip:
 - `pack.json`: id, version x.y.z, title, author, license, the game version it needs, and the format generations;
@@ -224,6 +229,9 @@ what it was played under.
 
 ### 2.8 Species and reactions without a rebuild (later)
 
+**Since 2026-12-14 this is planned as stages:** `PACKS.md` §9's T-FND-1 (species by id), T-FND-2 (tables loaded in
+play) and T-PACK-2 (the bake); a fictional reagent with estimated properties is `GENERAL_LAWS.md`'s T-GEN-12.
+
 - **What already works.** It is safe in principle: `Reaction::make` refuses an unbalanced reaction at run time, so the
   build's `static_assert` is a second proof, not the only one. A `Simulation` already takes its own reaction list
   (`sim.hpp:133`).
@@ -262,5 +270,6 @@ what it was played under.
     a teacher mode only as a setting, and only if teacher features would clutter the student's screen (§2.7).
     *Amended 2026-12-06:* no teacher mode; a published level's rules are held while it is played; a player edits a
     copy, which is another challenge.
-  - Is "authored, not verified" an acceptable state for pack physics, or should packs be limited to built-in species?
+  - ~~Is "authored, not verified" an acceptable state for pack physics, or should packs be limited to built-in
+    species?~~ *Answered 2026-12-14:* a pack carries its own physics, each value with its provenance (`PACKS.md`).
 - Who hosts packs? A zip is enough at first.
