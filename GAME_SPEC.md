@@ -4915,6 +4915,29 @@ cabinet, unlimited). Items:
   (sealed upright, as a bottle's is): 15 mL (PYREX 8082-15, 17 × 134 mm) and 50 mL (KIMAX 0553832C, 29 × 147 mm),
   a cone from a round tip to its bore, graduated. On the bench it stands on its squares by itself, as a test tube does
   (§20); in a rack it stands as one stands there.
+- **refractometer** (Stage 474, T-SEP-4; `docs/TDD_474_COLUMN_READ_BY_HEIGHT.md`): an Abbe refractometer, an ATAGO
+  NAR-1T (`data/instruments.json`, from the maker's catalogue and its NAR-2T's manual: nD 1.3000 to 1.7000, its scale
+  to 0.001 read between its lines to 1e-4, within ±0.0002 at 20 °C; a lamp at the sodium D line; its prisms held at a
+  bath's temperature, 20 °C, the bath not drawn; two or three drops of a sample). An instrument with a cell of its
+  own, its prisms' sample, sealed between them, its heat the room's air's.
+  - `sample {refractometer, from, at_mm?}` lays three drops (0.05 mL a drop, design) from a vessel on its prism, drawn
+    as `fill` draws (at a height where `at_mm` is given); `empty {refractometer, into?}` wipes them off, into a vessel
+    or onto the bench's tray. Drops on drops mix.
+  - It reads `nd`, its sample's index at the D line (589.3 nm) at 20 °C relative to the room's air (§12.3 "A
+    solution's index": its liquids' by their volume, its solutes' molar refractions by Lorentz and Lorenz, every
+    volume at 20 °C; the air's by Ciddor's standard air at the room's temperature and pressure), its error drawn
+    within ±0.0002 and rounded to 1e-4; nothing under two drops, nothing out of its range. Its sample's solids are
+    not read (§20).
+- **density meter** (`density_meter`, Stage 474): a portable oscillating U-tube density meter, an Anton Paar DMA 35
+  (`data/instruments.json`, from the maker's manual: 0 to 3 g/cm³ to 0.0001, within ±0.001; its sample's temperature
+  to 0.1 °C within ±0.2 °C; 2 mL of a sample drawn by its pump; it measures at the sample's own temperature). An
+  instrument with a cell of its own, its U-tube, sealed, its heat to the room's air through the instrument (a time
+  constant of 20 s for 2 mL of water, design).
+  - `sample {density_meter, from, at_mm?}` pumps 2 mL from a vessel into it, drawn as `fill` draws, what it held
+    pushed out first into the tray; `empty {density_meter, into?}` pushes it out, into a vessel or onto the tray.
+  - It reads `g_cm3`, what fills its U-tube (a suspension's solids with its liquid, as an oscillating tube weighs
+    them), and `celsius`, its temperature; each error drawn within its accuracy, rounded to its step; nothing short of
+    its 2 mL.
 - **the tray:** the bench's own, under everything: where what overflows goes (§6).
 
 **Readings** (Stage 50). A bench's `readings` is `truth` (the default) or `instruments`, and its `seed` an
@@ -4970,6 +4993,16 @@ the calorimeter's).
 - **`fill {item, from}`, to the mark**: a pipette draws, a volumetric flask is made up, from a vessel's liquid with
   what is dissolved in it, until its own liquid stands at its mark; refused past it, from too little, or while it
   stands on something.
+  - **At a height** (Stage 474, T-SEP-4; `docs/TDD_474_COLUMN_READ_BY_HEIGHT.md`): `fill {item, from, at_mm}` draws
+    where its tip stands, `at_mm` over the vessel's inside floor (held within what it holds). What it draws is a slab
+    of the vessel's contents about the tip, as much of its volume as the draw (at the surface from the top down, at
+    the floor from the floor up). Of each layer the slab crosses, the share of its liquid there; of each species, that
+    share of the layer's amount times its profile's mean over that part (§6 "What is dissolved in a field":
+    `Simulation::profile`, by sixteen equal volumes, so weighted by the vessel's section); of a settling suspension's
+    solids (§6 "A settling suspension"), its cloud's share where the slab crosses its cloud and its bed's where it
+    crosses its bed, each sinking solid by its share of their volume (a lump is not drawn). The slab's length is
+    found so that what is drawn stands at the volume asked. A draw does not mix: each layer keeps its profile over
+    its new thickness (§20). Without `at_mm`, a draw is the vessel's top liquid's, as since Stage 52. DR1 (§18).
 - Tall glassware stands on tall footprints (a burette 2 × 12, a pipette 2 × 11, a cylinder or a volumetric flask
   2 × 6 or 2 × 8).
 
@@ -8044,6 +8077,7 @@ The Stage column is where an invariant is implemented; every row is implemented.
 | SD1 | A column settled in its field stands at its sedimentation equilibrium (Stage 444; `chem/invariants.hpp`; a convergence check on a world's state, M4's kind: the gates hold a settled column to it): between each two of its layers that hold liquid, for each liquid and each dissolved species with no charge, and each cation with each anion as a neutral pair, RT d ln a down the gap is its buoyant weight there, (M − v̄ ρ) a dz − P (v̄ₗ − v̄ᵤ) (Stage 452: P the two layers' mean head). It fires on a column spun from uniform before it has settled | a tolerance given, and 1e-3 J/mol | 444 |
 | SD2 | A layer's profile is aged from its column's last mixing (Stage 444; `chem/invariants.hpp`): each column's top was last mixed no later than the step's end, and as it ends where the step stirred it or poured into it. It fires on a mixing in the future and on one left behind a stir | exact | 444 |
 | CF1 | A held tube's field is its rotor's (Stage 468; `lab::centrifuge::check_CF1`, §13 centrifuge): as each step begins, each tube a centrifuge holds has its column's field (a₀, w₂) the swing-out rotor's at the step's mean ω² over the run's closed form (the exact integral of its piecewise linear speed's square): its bucket's angle the fixed point of g sin θ = ω² (r_tip − l_mid sin θ) cos θ, w₂ = ω² sin² θ, a₀ = g cos θ + ω² R sin θ at its liquid's surface radius; a vessel held by none, or by a still rotor, g and none exactly. It fires on a tube left at g while its rotor turns, on a surface's field moved by a millionth, and on a gradient of another speed | 1e-9 relative (the angle read back through sin² θ near 90°) | 468 |
+| DR1 | A draw by height takes what is there (Stage 474; `lab::draw::check_DR1`, §13 `fill` at a height): each species drawn from each cell is at most what the cell held and none of a wall; a draw over the whole of a vessel's contents takes every quantum of its liquid, dissolved and sinking species; a draw from a layer at rest in a field takes each species in proportion to its profile's mean over the slab. It fires on a draw that takes a quantum more than a cell held, on a whole draw that leaves a quantum, and on a sample drawn at its layer's mean from a graded layer | exact (the profile's share to 1e-9) | 474 |
 | P2 | A sealed vessel is at one pressure (Stage 88; `chem/invariants.hpp`): as a step ends, each of its layers that holds anything stands at its top's pressure (its head over that its chemistry's alone, Stage 428), within what the step's last equilibria moved after its last sizing (a hundredth of it, or 200 Pa) | 1 % or 200 Pa | 88 |
 | F1 | A crossing between vessels is the closure's (Stage 89; `chem/invariants.hpp`): each crossing of a conduit in the step's trace runs from the higher of the two pressures it was solved at to the lower, at no more than its conduit's law passes there (recomputed from the conduit's pieces), for no longer than the step, moving the phase that stood at its port and carrying those amounts' enthalpy at the giver's temperature and pressure, to a quantum; and each ledger entry marked a crossing is one of them; (Stage 110) none runs along a gel's tube | 1e-9 of the law, a quantum of energy | 89 |
 | Z1 | Gravity's work is the weight's fall (Stage 94; `chem/invariants.hpp`): what a cell takes along its edge from gravity's reservoir in a step is the sum of what its crossings were given, each its mass times `g` times the fall from its giver's surface to its taker's, to a quantum; and nothing but energy crosses gravity's edges. (Stage 98) And what fell through a lighter slug in a tube's wide bore: its mass times `g` times its fall, never upward; it fires on a row's weight changed and on a fall upward. (Stage 426) And a column's weight: what its process moved, its potential energy as the process began less as it ended, to a quantum, shared among its cells, each share the way the whole goes; it fires on a row's weight or energies changed, on shares that do not add to it, on a share against it, and on a cell given other than its share | exact (half a quantum a crossing) | 94 |

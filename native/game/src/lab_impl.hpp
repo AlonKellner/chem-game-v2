@@ -1691,6 +1691,21 @@ struct Lab::Impl {
 		double solids = 0.0, held = 0.0, bulk = 0.0, bed = 0.0, top = 0.0, share = 0.0, bed_share = 0.0;
 	};
 	Zones zones_of(const Item &x, const Whole &all) const;
+	// (Stage 474, GAME_SPEC §13 `fill` at a height) a draw of `m3` (what it holds once drawn, at `x`'s temperature: its
+	// liquid with what is dissolved, and its solids) from a slab of `x`'s contents about a tip `at_m` over its inside
+	// floor: from each cell it crosses, its liquid by its profile there, its sinking solids by its zones (lab_draw.cpp)
+	struct Drawn {
+		CellId cell;
+		std::vector<SpeciesAmount> amounts;
+		bool all = false; // every quantum the cell held: its energy goes too
+	};
+	struct Draw {
+		std::vector<Drawn> taken;
+		bool whole = false;
+		double m3 = 0.0;
+	};
+	bool draw_at(const Item &x, double m3, double at_m, Draw &out, std::string &why);
+	void move_drawn(const Draw &d, const Item &to);
 	// the held-up solids at `samples` heights from its floor to its level, each the mean over its share of the height,
 	// over theirs mixed through (none: mixed through, or none held up)
 	static std::vector<float> held_by_height(const Zones &z, int samples);

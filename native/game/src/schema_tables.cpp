@@ -575,6 +575,7 @@ const Object &command() {
 		.keys = {
 			K("item", STRING).req().d("(Stage 52) a vessel with a mark"),
 			K("from", STRING).req().d("the vessel it is filled from"),
+			K("at_mm", NUMBER).u("mm").d("(Stage 474) where its tip stands, over the vessel's inside floor: drawn from there by height"),
 		} };
 	static const Object under{ .name = "under",
 		.keys = {
