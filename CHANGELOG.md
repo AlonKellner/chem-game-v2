@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-14, Stage 489; a branch that rides alone boards at once)
+## 0.489.0 (2026-12-14, Stage 489; a branch that rides alone boards at once)
 
 - `docs/TDD_489_ALONE_BOARDS.md` (T-DEV). No behaviour of the lab changes, and no record does.
   - **Alone, at once:** a queued branch that would ride a train alone boards with no commit gate asked or waited for:
