@@ -377,6 +377,53 @@ TEST_CASE("dew's drops: a coat inside never reaches under its liquid's top (Stag
 	CHECK(over > 0.0);
 }
 
+// (Stage 441; the user's "based on actual data") frost's layer as measured: its thickness from its mass by Okoroafor and
+// Newborough's thickness and Hermes et al.'s density, its optical depth by its grains, the frozen drops' size; and a
+// freezing mixture's glass in humid air takes as much frost as a cold plate is measured to (docs/DATA_SOURCES.md
+// "Frost's layer")
+TEST_CASE("measured: frost's layer: its thickness and density as measured; a freezing mixture's glass in a humid room frosts as a cold plate does (Stage 441)") {
+	// Okoroafor and Newborough at 80 % (Sommers et al. eq. 7): 0.20 t^0.5 mm; Hermes's density 2.2 Ja^-1.5 sqrt(t), Ja 1.15
+	for (const double minutes : { 1.0, 5.0, 10.0, 30.0 }) {
+		const double rho = 2.2 * std::pow(1.15, -1.5) * std::sqrt(60.0 * minutes), delta_m = 0.20e-3 * std::sqrt(minutes);
+		const double g_m2 = rho * delta_m * 1e3;
+		CHECK(lab::coat::frost_layer_cm(g_m2) == doctest::Approx(delta_m * 100.0).epsilon(0.01));
+	}
+	// grains of the frozen drops' radius (63.0 um across): tau 1 at 19.3 g/m^2
+	CHECK(lab::coat::frost_tau(19.26) == doctest::Approx(1.0).epsilon(0.01));
+	CHECK(lab::coat::frost_stop(lab::coat::frost_layer_cm(19.26), 1.0) == doctest::Approx(1.0 - std::exp(-1.0)).epsilon(0.15));
+	// a beaker of ice and salt in a room at 20 C and 80 % humidity: its frost's layer after 5 and 10 minutes where its
+	// mixture stands, against a plate at -10 C at 80 % (0.45, 0.63 mm) and one at -15 C at 60 % (Song et al.: 0.76 mm at 10)
+	auto l = open(R"({"format": "chem-bench/2", "grid": [28, 15], "room": {"celsius": 20, "humidity_pct": 80, "air_mol": 1000}, "items": [
+		{"id": "beaker", "kind": "vessel", "volume_ml": 250, "wall": "glass", "glassware": "beaker", "wall_g": 80, "at": [10, 7], "celsius": 0,
+		 "contents": {"ice": {"g": 110, "particles": 2000}, "water": {"g": 15}, "sodium_chloride": {"g": 40, "particles": 1000000}}}]})");
+	const lab::glass::Vessel *g = lab::glass::find("beaker", 250.0);
+	REQUIRE(g != nullptr);
+	const std::vector<lab::walls::Ring> rings = lab::walls::rings_of(*g);
+	const auto layer_mm = [&](const lab::ItemView &b) {
+		double most = 0.0; // (its thickest ring's)
+		for (size_t k = 0; k < rings.size(); ++k) {
+			double cm3 = 0.0;
+			for (const lab::ItemView::Deposit &d : b.deposits) {
+				cm3 += d.ring == k && d.species == "ice" && d.outside ? d.cm3 : 0.0;
+			}
+			most = std::max(most, lab::coat::frost_layer_cm(cm3 * lab::coat::ICE_G_CM3 / rings[k].outside_cm2 * 1e4) * 10.0);
+		}
+		return most;
+	};
+	ok(*l, R"({"do": "wait", "seconds": 300})");
+	const double at5 = layer_mm(*find(l->view(), "beaker"));
+	const double c5 = find(l->view(), "beaker")->celsius;
+	ok(*l, R"({"do": "wait", "seconds": 300})");
+	const double at10 = layer_mm(*find(l->view(), "beaker"));
+	const double c10 = find(l->view(), "beaker")->celsius;
+	MESSAGE("a freezing mixture's frost: " << at5 << " mm at 5 minutes (" << c5 << " C), " << at10 << " mm at 10 (" << c10 << " C)");
+	CHECK(c10 < -10.0); // (still a freezing mixture)
+	CHECK(at5 > 0.5 * 0.45);
+	CHECK(at5 < 2.0 * 0.45);
+	CHECK(at10 > 0.5 * 0.63);
+	CHECK(at10 < 2.0 * 0.76);
+}
+
 // (Stage 441; the user's "frost like iodine's, as ice crystals, with some refraction") a frost's texture: six-armed
 // crystals on the glass, each letting some light through and turning it, more of the glass as more is grown
 TEST_CASE("frost's crystals: translucent, turning light; more of the glass as more is grown (Stage 441)") {
@@ -388,7 +435,7 @@ TEST_CASE("frost's crystals: translucent, turning light; more of the glass as mo
 		for (size_t k = 0; k < rings.size(); ++k) {
 			coats.push_back({ k, cm3_per_cm2 * rings[k].outside_cm2, true, false, 1.0 });
 		}
-		const lab::coat::Texture t = lab::coat::of(*g, rings, coats, lab::coat::Kind::Crystals, 777u, 0.0, 1.31, lab::coat::FROST_CLEAR);
+		const lab::coat::Texture t = lab::coat::of(*g, rings, coats, lab::coat::Kind::Crystals, 777u, 0.0, 1.31, 0.0);
 		lab::coat::Placed p;
 		p.px_cm = 400.0;
 		return lab::coat::block(t, p);
@@ -411,15 +458,15 @@ TEST_CASE("frost's crystals: translucent, turning light; more of the glass as mo
 	MESSAGE("frost: covering " << thin[0] << " then " << thick[0] << " of the glass, stopping " << thin[1] << " then " << thick[1] << ", turning light at " << thin[2] << " then " << thick[2]);
 	CHECK(thin[0] > 0.0);
 	CHECK(thick[0] > 1.5 * thin[0]);
-	CHECK(thick[1] < 0.9 * thick[0]); // (translucent: each lets some through)
+	CHECK(thick[1] < 0.9); // (translucent: a thin layer lets some through)
 	CHECK(thick[1] > 0.0);
 	CHECK(thick[2] > 0.0); // and turns it
 }
 // (Stage 441, test at a person's pace) the experiment on the screen, watched as a person does: the clock sped up to 10x for
 // a minute and a half of the lab's. The ice water's outside takes dew, drawn as drops that let light through and turn it,
-// its mist a little more at each frame and never at once; the freezer's ice takes frost, translucent crystals; the hot
+// its mist a little more at each frame and never at once; the freezing mixture takes frost, a layer of crystals; the hot
 // water's steam its own upper walls inside, none under its water's top; the pass draws the dew as the truth
-TEST_CASE("condensation: the dew experiment at a person's pace: dew drawn on the ice water's outside, a little more each frame; frost on the freezer's ice; the steam on the hot beaker's walls inside, over its water; the pass as the truth (Stage 441)") {
+TEST_CASE("condensation: the dew experiment at a person's pace: dew drawn on the ice water's outside, a little more each frame; frost on the freezing mixture's glass; the steam on the hot beaker's walls inside, over its water; the pass as the truth (Stage 441)") {
 	std::ifstream in(std::string(CHEM_REPO_ROOT) + "/data/benches/dew.json");
 	REQUIRE(static_cast<bool>(in));
 	std::ostringstream text;
@@ -472,7 +519,13 @@ TEST_CASE("condensation: the dew experiment at a person's pace: dew drawn on the
 	CHECK(dew.block[0] == 1.0f); // drops
 	CHECK(steam.block[0] == 1.0f); // drops, as the dew's
 	CHECK(frost.block[0] == 2.0f); // crystals
-	CHECK(frost.block[13] > 0.0f); // (translucent)
+	float frost_most = 0.0f; // (its rings' mean stops: white, and translucent in a minute and a half)
+	for (int k = 0; k < static_cast<int>(frost.block[1]); ++k) {
+		frost_most = std::max(frost_most, frost.block[static_cast<size_t>((lab::coat::HEAD_VECS + lab::coat::RING_VECS * k) * 4 + 7)]);
+	}
+	MESSAGE("the frost stops at most " << frost_most << " of the glass");
+	CHECK(frost_most > 0.0f);
+	CHECK(frost_most < 0.95f);
 	CHECK(was > 0.0);
 	CHECK(most < 0.05 * was); // a little at each frame
 	// the hot beaker's drops: none under its water's top (its block's, over its foot), on the screen

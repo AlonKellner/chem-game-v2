@@ -46,12 +46,10 @@ Texture of(const glass::Vessel &g, const std::vector<walls::Ring> &rings, const 
 					out.stop = print::DEW_STOP_BEAD + (print::DEW_STOP_MIST - print::DEW_STOP_BEAD) * print::DEW_MIST_CM / (print::DEW_MIST_CM + out.size);
 				}
 			} else {
-				const double h = c.cm3 / area;
-				out.size = h;
-				out.covered = 1.0 - chem::portable::exp(-h / FROST_MAT_CM);
-				out.stop = 1.0 - (FROST_CLEAR_THICK + (clear - FROST_CLEAR_THICK) * chem::portable::exp(-h / FROST_WHITE_CM));
-				const double crystals = frost_cover(h);
-				out.mean_stop = out.stop * (crystals + (1.0 - crystals) * out.covered * FROST_MAT_STOP);
+				const double g_m2 = c.cm3 * ICE_G_CM3 / area * 1e4;
+				out.size = frost_layer_cm(g_m2);
+				out.covered = frost_tau(g_m2);
+				out.mean_stop = frost_stop(out.size, out.covered);
 			}
 		}
 		t.rings.push_back(out);
@@ -59,13 +57,27 @@ Texture of(const glass::Vessel &g, const std::vector<walls::Ring> &rings, const 
 	return t;
 }
 
-double frost_cover(double depth_cm) {
-	if (!(depth_cm > 0.0)) {
+double frost_layer_cm(double g_m2) {
+	return g_m2 > 0.0 ? FROST_LAYER_CM * std::sqrt(g_m2) : 0.0;
+}
+
+double frost_tau(double g_m2) {
+	return g_m2 > 0.0 ? 1.5 * (g_m2 * 1e-4) / (ICE_G_CM3 * FROST_GRAIN_CM) : 0.0;
+}
+
+double frost_stop(double layer_cm, double tau) {
+	if (!(layer_cm > 0.0) || !(tau > 0.0)) {
 		return 0.0;
 	}
-	const double y0 = std::max(depth_cm - FROST_START_CM, 0.0), a = chem::portable::exp(-depth_cm / FROST_GROW_CM), b = chem::portable::exp(-y0 / FROST_GROW_CM);
-	const double e = ((depth_cm - y0) + 2.0 * FROST_GROW_CM * (a - b) - 0.5 * FROST_GROW_CM * (a * a - b * b)) / FROST_START_CM;
-	return 1.0 - chem::portable::exp(-FROST_MEAN * std::max(e, 0.0));
+	// (its octave's cell: the layer from one to two of them; the shader's floor(log2))
+	double cell = FROST_BASE_CM;
+	while (cell * 2.0 <= layer_cm) {
+		cell *= 2.0;
+	}
+	const double f = layer_cm > FROST_BASE_CM ? std::clamp(chem::portable::log(layer_cm / cell) / chem::portable::log(2.0), 0.0, 1.0) : 0.0, arm = FROST_ARM_SHARE * layer_cm / cell;
+	const double c = 1.0 - chem::portable::exp(-(0.25 + 0.75 * (1.0 - f)) * FROST_AREA * arm * arm);
+	const double on = tau * std::min(FROST_GAIN, 1.0 / std::max(c, 1e-6)), off = c < 1.0 ? std::max(tau - c * on, 0.0) / (1.0 - c) : 0.0;
+	return c * (1.0 - chem::portable::exp(-on)) + (1.0 - c) * (1.0 - chem::portable::exp(-off));
 }
 
 std::vector<float> block(const Texture &t, const Placed &p) {

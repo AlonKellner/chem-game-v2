@@ -1,4 +1,4 @@
-{"format": "chem-play/1", "note": "Stage 441: the dew experiment: ten minutes of the lab's, the ice water's dew a whitening mist, the freezer's ice's frost, the hot beaker's steamed walls inside, at 1x (three frames in a row); an hour on, the dew's drops grown to beads, closer; pictures (LAB_SHOTS) of what the GPU's pass draws.", "steps": [
+{"format": "chem-play/1", "note": "Stage 441: the dew experiment: ten minutes of the lab's, the ice water's dew a whitening mist, the freezing mixture's frost, the hot beaker's steamed walls inside, at 1x (three frames in a row); an hour on, the dew's drops grown to beads, closer; pictures (LAB_SHOTS) of what the GPU's pass draws.", "steps": [
 	{"to": "menu:experiments", "button": "click"},
 	{"to": "experiment:dew", "button": "click"},
 	{"frames": 20},

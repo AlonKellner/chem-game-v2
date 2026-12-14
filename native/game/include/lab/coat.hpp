@@ -17,10 +17,12 @@
 // white at its rim where little light gets through. Drops under a pixel are read as their mean: a mist stopping what a
 // fog of them stops (print::DEW_STOP_*).
 //
-// Frost: six-armed crystals (ice is hexagonal; frost on glass at -15 C grows as plates and dendrites), at sites of one
-// lattice. Frost nucleates over the whole cold glass at once: every site's crystal starts within the ring's first microns
-// of ice and grows with its depth; translucent, each arm a prism that turns the rays across it, whiter as the layer
-// thickens, and between them a fine mat too small to draw, read as its share (the user's: frost "barely visible").
+// Frost: six-armed crystals (ice is hexagonal; frost on glass at -15 C grows as plates and dendrites), drawn from what
+// frost is measured to be (the user's: "based on actual data"). Its layer's thickness from its mass by the measured
+// thickness and density (FROST_LAYER_CM); its crystals as tall as it is and as close as they are wide, from the frozen
+// drops it starts from (FROST_BASE_CM), the one of each four the next octave keeps growing on as the others are buried
+// (dew's octaves); what it stops by its optical depth, its grains the frozen drops' size (FROST_GRAIN_CM); translucent,
+// each arm a prism that turns the rays across it.
 #include "lab/glassware.hpp"
 #include "lab/optics_print.hpp"
 #include "lab/walls.hpp"
@@ -33,13 +35,12 @@ namespace lab::coat {
 enum class Kind : int { Drops = 1, Crystals = 2 };
 
 // what the shader's block holds of a ring: its band of the face drawn (cm over the vessel's foot), the face's radius
-// at its two ends (cm), and what lies on it: drops' mean radius (cm) and the share of the glass they cover; crystals'
-// ice's depth (cm, its volume over the face) and the share their mat covers
+// at its two ends (cm), and what lies on it: drops' mean radius (cm) and the share of the glass they cover; frost's
+// layer's thickness (cm) and its optical depth
 struct Ring {
 	double from = 0.0, to = 0.0, r_from = 0.0, r_to = 0.0;
 	double size = 0.0, covered = 0.0;
-	double stop = 0.0; // drops: what a drop under a pixel stops of what it covers (print::DEW_STOP_*'s by its radius);
-	// crystals: what a crystal stops at its depth
+	double stop = 0.0; // drops: what a drop under a pixel stops of what it covers (print::DEW_STOP_*'s by its radius)
 	double mean_stop = 0.0; // crystals: what the coat stops of the glass, its mean (the flat mode's tint)
 };
 
@@ -67,20 +68,24 @@ constexpr double DROP_JITTER = 0.08; // a drop's growth, its own: 1 +- 4 %
 constexpr double DROP_ORDER = 0.04; // two drops' overlap passes from one to the other as their radii pass, over this share
 constexpr double DROP_FADE = 0.5; // a loser is covered by its octave's end, gone after this share of it
 constexpr double DROP_EDGE_STOP = 0.3, DROP_EDGE_WIDTH = 0.2; // its rim's white: what the outer fifth of its radius stops at most
-constexpr double FROST_CELL_CM = 0.2, FROST_ARM_CM = 0.09, FROST_HALF_CM = 0.006, FROST_TILT = 0.15;
-constexpr double FROST_CLEAR = 0.6; // what a thin crystal lets through of the light behind it (the rest turned back white)
-// (the user's: frost "barely visible") every site's crystal started by FROST_START_CM of the ring's ice (some seconds of
-// a cold glass in humid air), each grown 1 - exp(-its depth past its start / FROST_GROW_CM) of its most; what a crystal
-// lets through falls from FROST_CLEAR to FROST_CLEAR_THICK over FROST_WHITE_CM (a thickening porous layer scatters
-// more); a fine mat between the crystals covers 1 - exp(-depth / FROST_MAT_CM) of the rest, stopping FROST_MAT_STOP of
-// what a crystal does
-constexpr double FROST_START_CM = 2e-4, FROST_GROW_CM = 8e-4;
-constexpr double FROST_CLEAR_THICK = 0.2, FROST_WHITE_CM = 1.5e-3;
-constexpr double FROST_MAT_CM = 3e-3, FROST_MAT_STOP = 0.5;
-constexpr double FROST_MEAN = 0.3078; // a crystal grown whole: its share of its cell (optics_pixel.glsl's FROST_MEAN)
-// frost's crystals' mean share of the glass at its ice's depth (cm), as many as overlap at random (optics_pixel.glsl's
-// frost_mean): 1 - exp(-FROST_MEAN times the mean of a site's grown size squared)
-double frost_cover(double depth_cm);
+// Frost from the data (docs/DATA_SOURCES.md "Frost's layer, Stage 441"). Its layer's thickness, cm, FROST_LAYER_CM
+// sqrt(its mass in g/m^2): Okoroafor and Newborough's delta = 0.20 t^0.50 (mm, min; -10 C, 80 % RH, Sommers et al. 2016
+// eq. 7) and Hermes et al.'s rho = 2.2 Ja^-1.5 sqrt(t) (kg/m^3, s; Ja 1.15) give m = 2.76 g/m^2 a minute, so delta =
+// 0.120 mm sqrt(m). Its crystals start from frozen drops 69 um apart (Micromachines 13 (2022) 1906: 2.11e8 a m^2,
+// 63.0 um across, -15 C): the octaves' cells FROST_BASE_CM 2^n, the layer from one to two of them; each crystal's arms
+// FROST_ARM_SHARE of the layer (a crystal as wide as the layer is tall), their width FROST_HALF_SHARE of an arm. Its
+// optical depth tau = 1.5 m / (rho_ice r) (porous ice of grains r, each stopping twice its section: FROST_GRAIN_CM, the
+// frozen drops' radius), so it stops 1 - exp(-tau) of what is seen through it, turned back white: on its crystals
+// FROST_GAIN times the mean (design), between them the rest
+constexpr double FROST_LAYER_CM = 0.01203, FROST_BASE_CM = 0.00688, FROST_GRAIN_CM = 0.00315;
+constexpr double FROST_ARM_SHARE = 0.5, FROST_HALF_SHARE = 0.0667, FROST_GAIN = 2.0, FROST_TILT = 0.15;
+constexpr double FROST_AREA = 1.52; // a crystal's area over its arm squared: six arms and their branches
+constexpr double ICE_G_CM3 = 0.917;
+// a frost's layer's thickness (cm) and optical depth at its mass a face (g/m^2)
+double frost_layer_cm(double g_m2);
+double frost_tau(double g_m2);
+// what a frost stops of the glass, its mean (optics_pixel.glsl's frost_octave and frost_taus)
+double frost_stop(double layer_cm, double tau);
 constexpr int FROST_ARMS = 6;
 
 // a coat's texture from a vessel's coats of one species (all liquid: drops; else crystals), each ring's coat, the drops'

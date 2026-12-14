@@ -495,7 +495,7 @@
 		{
 			"id": "dew",
 			"title": "Dew, frost and a steamed glass",
-			"summary": "Three beakers in the room's humid air: ice water sweats dew on its outside, a mist of tiny drops that grows into clear beads and runs down to the bench; ice from the freezer takes white frost; hot water steams its own upper walls inside, and the drops run back. A vapour comes back to its liquid or its solid on any glass colder than its dew point.",
+			"summary": "Three beakers in the room's humid air: ice water sweats dew on its outside, a mist of tiny drops that grows into clear beads and runs down to the bench; ice and salt, a freezing mixture, takes white frost as thick as frost is measured to grow; hot water steams its own upper walls inside, and the drops run back. A vapour comes back to its liquid or its solid on any glass colder than its dew point.",
 			"bench": "benches/dew.json",
 			"tutorial": null
 		},

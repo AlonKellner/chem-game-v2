@@ -919,13 +919,12 @@ const float COAT_ORDER = 0.04; // (DROP_ORDER: two drops' overlap passes from on
 const float COAT_FADE = 0.5; // (DROP_FADE: a loser gone after this share of its octave)
 const float COAT_EDGE_STOP = 0.3; // (DROP_EDGE_STOP, DROP_EDGE_WIDTH: a drop's rim's white)
 const float COAT_EDGE_WIDTH = 0.2;
-const float FROST_CELL = 0.2; // (FROST_CELL_CM, FROST_ARM_CM, FROST_HALF_CM, FROST_TILT: a crystal's lattice and size)
-const float FROST_ARM = 0.09;
-const float FROST_HALF = 0.006;
+const float FROST_BASE = 0.00688; // (lab/coat.hpp FROST_BASE_CM, FROST_ARM_SHARE, FROST_HALF_SHARE, FROST_AREA, FROST_GAIN,
+const float FROST_ARM_SHARE = 0.5; // FROST_TILT: frost's crystals, from its layer's thickness)
+const float FROST_HALF_SHARE = 0.0667;
+const float FROST_AREA = 1.52;
+const float FROST_GAIN = 2.0;
 const float FROST_TILT = 0.15;
-const float FROST_START = 2.0e-4; // (FROST_START_CM, FROST_GROW_CM, FROST_MAT_STOP: frost's crystals started at once, grown
-const float FROST_GROW = 8.0e-4; // with its ice's depth; the fine mat between them)
-const float FROST_MAT_STOP = 0.5;
 const int COAT_DIGITS = 10; // how many octaves under its own a site is placed by (the rest its last cell's middle)
 const int COAT_RINGS_MOST = 32;
 const float COAT_S0 = 64.0; // (s from here, cm: every lattice index positive)
@@ -1265,19 +1264,32 @@ CoatSeen coat_drops(int start, vec2 p, float fine) {
 	return o;
 }
 
-// a frost crystal's mean cover at its ring's ice's depth (cm): each a share of its cell whole (FROST_MEAN), by the mean of
-// its grown size squared over its sites' hashes (each started at its own depth, FROST_START u, grown 1 - exp(-past it /
-// FROST_GROW) of its most): (1 / START) the integral of (1 - exp(-y / GROW))^2 for y from max(depth - START, 0) to depth
-const float FROST_MEAN = 0.3078; // 22.8 arm by half / cell^2: six arms of FROST_ARM and their branches, 0.9 of an arm's
-float frost_mean(float depth) {
-	if (!(depth > 0.0)) {
-		return 0.0;
+// Frost's crystals at its layer's thickness `layer` (cm, lab/coat.hpp): its octave's cells (FROST_BASE 2^level wide, the
+// layer from one to two of them), how far through the octave, and their crystals' mean share of the glass. Each cell's
+// crystal has arms FROST_ARM_SHARE of the layer; the one of each four the next octave keeps (its winner, coat_site's)
+// grows on, the others fade as the octave passes: [1/4 + 3/4 (1 - f)] FROST_AREA (arm / cell)^2 of the glass, at random
+vec3 frost_octave(float layer) {
+	float level = 0.0;
+	float cell = FROST_BASE;
+	for (int k = 0; k < 24; k++) {
+		if (cell * 2.0 > layer) {
+			break;
+		}
+		cell = cell * 2.0;
+		level = level + 1.0;
 	}
-	float y0 = max(depth - FROST_START, 0.0);
-	float a = exp(-depth / FROST_GROW);
-	float b = exp(-y0 / FROST_GROW);
-	float e = ((depth - y0) + 2.0 * FROST_GROW * (a - b) - 0.5 * FROST_GROW * (a * a - b * b)) / FROST_START;
-	return FROST_MEAN * max(e, 0.0);
+	float f = layer > FROST_BASE ? clamp(log(layer / cell) / 0.69314718, 0.0, 1.0) : 0.0;
+	float arm = FROST_ARM_SHARE * layer / cell;
+	float share = 1.0 - exp(-(0.25 + 0.75 * (1.0 - f)) * FROST_AREA * arm * arm);
+	return vec3(level, f, share);
+}
+
+// what the layer stops (its optical depth tau, its mean: lab/coat.hpp) on its crystals and between them, their share c:
+// on a crystal FROST_GAIN times the mean (no more than all of it there), between them the rest
+vec2 frost_taus(float tau, float c) {
+	float on = tau * min(FROST_GAIN, 1.0 / max(c, 1.0e-6));
+	float off = c < 1.0 ? max(tau - c * on, 0.0) / (1.0 - c) : 0.0;
+	return vec2(on, off);
 }
 
 // how near a place folded onto one arm's half (X along it, Y across it, cm) is to a crystal's arm of length `arm` and its
@@ -1310,30 +1322,38 @@ CoatSeen coat_crystals(int start, vec2 p, float fine) {
 		return o;
 	}
 	CoatFace f = coat_face(start, q.y);
-	float depth = f.size;
-	if (!(f.r > 0.0) || !(depth > 0.0) || abs(q.x) >= f.r) {
+	float layer = f.size;
+	float tau = f.covered;
+	if (!(f.r > 0.0) || !(layer > 0.0) || abs(q.x) >= f.r) {
 		return o;
 	}
 	float px = put.z;
-	// a crystal's stop at its depth (whiter as the layer thickens) and the fine mat between the crystals (lab/coat.hpp)
-	float white = f.stop;
-	float mat = f.covered;
-	float crystals = 1.0 - exp(-frost_mean(depth));
-	float mean_cover = crystals + (1.0 - crystals) * mat;
-	float mean_stop = white * (crystals + (1.0 - crystals) * mat * FROST_MAT_STOP);
+	vec3 oct = frost_octave(layer);
+	vec2 taus = frost_taus(tau, oct.z);
+	float mean_stop = oct.z * (1.0 - exp(-taus.x)) + (1.0 - oct.z) * (1.0 - exp(-taus.y));
+	float arm = FROST_ARM_SHARE * layer;
+	float half_w = FROST_HALF_SHARE * arm;
 	// as crystals from an arm of a pixel to four
-	float w = clamp((FROST_ARM * px - 1.0) / 3.0, 0.0, 1.0);
+	float w = clamp((arm * px - 1.0) / 3.0, 0.0, 1.0);
 	if (w <= 0.0) {
-		o.cover = mean_cover;
+		o.cover = mean_stop;
 		o.stopped = mean_stop;
 		return o;
+	}
+	int level = int(oct.x);
+	float cell = FROST_BASE;
+	for (int k = 0; k < 24; k++) {
+		if (k >= level) {
+			break;
+		}
+		cell = cell * 2.0;
 	}
 	float phi = asin(clamp(q.x / f.r, -1.0, 1.0));
 	float stretch = sqrt(1.0 + f.slope * f.slope);
 	float s = f.r * phi + COAT_S0;
-	int ci = int(floor(s / FROST_CELL));
-	int cj = int(floor(max(q.y, 0.0) / FROST_CELL));
-	int seed = int(head.z + 0.5);
+	int ci = int(floor(s / cell));
+	int cj = int(floor(max(q.y, 0.0) / cell));
+	int seed = int(head.z + 0.5) + 3;
 	float bare = 1.0;
 	float tx = 0.0;
 	float ty = 0.0;
@@ -1341,18 +1361,19 @@ CoatSeen coat_crystals(int start, vec2 p, float fine) {
 		for (int di = -1; di <= 1; di++) {
 			int i = ci + di;
 			int j = cj + dj;
-			if (j < 0) {
+			if (j < 0 || i < 0) {
 				continue;
 			}
-			uint h = coat_hash(seed, -64, i, j);
-			uint h2 = bubble_mix(h + 31u);
-			float starts = FROST_START * coat_unit(h);
-			if (!(depth > starts)) {
+			// the next octave's winner of its four grows on; the others fade as the octave passes
+			uint hw = coat_hash(seed, level + 1, i / 2, j / 2);
+			bool winner = (i - 2 * (i / 2)) == int(hw & 1u) && (j - 2 * (j / 2)) == int((hw >> 1u) & 1u);
+			float here = winner ? 1.0 : 1.0 - oct.y;
+			if (here <= 0.0) {
 				continue;
 			}
-			float grown = 1.0 - exp(-(depth - starts) / FROST_GROW);
-			float sx = (float(i) + float(h2 & 65535u) / 65536.0) * FROST_CELL;
-			float sy = (float(j) + float(h2 >> 16u) / 65536.0) * FROST_CELL;
+			vec2 site = coat_site(seed, level, i, j, cell);
+			float sx = site.x;
+			float sy = site.y;
 			float rs = f.r + f.slope * (sy - q.y);
 			if (!(rs > 0.0)) {
 				continue;
@@ -1361,16 +1382,14 @@ CoatSeen coat_crystals(int start, vec2 p, float fine) {
 			if (abs(phi_s) >= 1.5707963) {
 				continue;
 			}
-			float arm = FROST_ARM * grown;
-			float half_w = FROST_HALF * grown;
 			float ds = rs * (phi - phi_s);
 			float dm = (q.y - sy) * stretch;
 			float rad = sqrt(ds * ds + dm * dm);
 			if (rad > arm + half_w + 2.0 * fine / px) {
 				continue;
 			}
-			// turned by its own angle, folded onto one arm's half (six-fold, each arm its mirror)
-			float alpha = 1.04719755 * coat_unit(bubble_mix(h2 + 77u));
+			// turned by an angle smooth in its site's place (a winner's moves by a hair between octaves: its turn with it)
+			float alpha = 1.04719755 * (1.5 + 0.5 * sin(41.0 * sx + 17.0 * sy) + 0.5 * sin(23.0 * sx - 97.0 * sy));
 			float ca = cos(alpha);
 			float sa = sin(alpha);
 			float a = ds * ca + dm * sa;
@@ -1384,7 +1403,7 @@ CoatSeen coat_crystals(int start, vec2 p, float fine) {
 			vec4 near = frost_arm(rad * cos(af), rad * sin(af), arm);
 			// its line, no thinner than its share of the ramp (its area kept)
 			float drawn = max(half_w * px, 0.5 * fine);
-			float c = clamp((drawn - near.x * px) / max(fine, 1.0e-3) + 0.5, 0.0, 1.0) * min(half_w * px / drawn, 1.0);
+			float c = here * clamp((drawn - near.x * px) / max(fine, 1.0e-3) + 0.5, 0.0, 1.0) * min(half_w * px / drawn, 1.0);
 			if (c <= 0.0) {
 				continue;
 			}
@@ -1411,10 +1430,10 @@ CoatSeen coat_crystals(int start, vec2 p, float fine) {
 			ty = ty + c * tm / stretch;
 		}
 	}
-	float cover = 1.0 - bare + bare * mat;
-	float stop = white * (1.0 - bare + bare * mat * FROST_MAT_STOP);
-	o.cover = mean_cover + w * (cover - mean_cover);
-	o.stopped = mean_stop + w * (stop - mean_stop);
+	float on = 1.0 - bare;
+	float stop = on * (1.0 - exp(-taus.x)) + bare * (1.0 - exp(-taus.y));
+	o.cover = mean_stop + w * (stop - mean_stop);
+	o.stopped = o.cover;
 	vec2 t = coat_on_screen(start, w * tx, w * ty);
 	o.tx = t.x;
 	o.ty = t.y;

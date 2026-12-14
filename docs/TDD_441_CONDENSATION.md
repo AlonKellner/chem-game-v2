@@ -103,36 +103,52 @@ So a coat is no longer strokes: it is a texture the pass makes at each place it 
 - **Inside, over its liquid** (the user's "fog below the water"): an inside coat's block holds its liquid's top
   (`contents::lying`'s level and its edges), none of its drops reaches under it, the glass there being the liquid's.
 - **Frost** (`coat_crystals`, `walls::hexagonal`, `data/walls.json` `crystals`): ice's crystals are hexagonal, so its
-  coat is six-armed dendrites (a six-fold fold of the place about each site, arms with side branches) at a hashed
-  lattice of 2 mm cells, turning light a little at their edges (`FROST_TILT`). Under a pixel, its mean share. Iodine
-  keeps its needles (Stage 425's strokes, to the bit). After the user's first look ("barely visible, barely any frost
-  crystals"), frost grows as frost does: it nucleates over the whole cold glass at once, so every site's crystal starts
-  within the ring's first 2 um of ice (`FROST_START_CM`, its own share of it) and grows 1 - exp(-its depth past its
-  start / 8 um) of its most (`FROST_GROW_CM`); a crystal lets 0.6 through thin (`FROST_CLEAR`), falling to 0.2 over
-  15 um (`FROST_CLEAR_THICK`, `FROST_WHITE_CM`: the thickening porous layer scatters more); between the crystals a mat
-  too fine to draw covers 1 - exp(-depth / 30 um) of the rest, stopping half what a crystal does (`FROST_MAT_*`), so a
-  thick frost is white at the bench's zoom and its crystals stand out of it close up. Before, a site took its crystal
-  only once the ring's share passed its own, and at the 20 % a few minutes gave, four in five sites were bare. The ring
-  now gives the pass its ice's depth, its mat's share and a crystal's stop; its mean stop (`coat::frost_cover`, the
-  pass's `frost_mean`) is the flat mode's tint.
+  coat is six-armed dendrites (a six-fold fold of the place about each site, arms with side branches), turning light
+  a little at their edges (`FROST_TILT`). Iodine keeps its needles (Stage 425's strokes, to the bit). After the user's
+  looks ("barely visible", then "so small! Does it match the expected total amount of frost in weight? ... based on
+  actual data"), frost is drawn from what frost is measured to be (docs/DATA_SOURCES.md "Frost's layer"):
+  - the lab's frost was already as heavy as measured frost: its mass a ring (4.3, 20, 34 g/m² at 1, 5, 10 minutes on
+    the -15 C beaker at 85 %) through Hermes's density (17, 38, 54 kg/m³) is 0.25, 0.53, 0.63 mm thick, where
+    Okoroafor and Newborough's plates at 80 % are 0.20, 0.45, 0.63 mm, and Song et al.'s at -15 C 0.76 mm at ten
+    minutes. What was not was its drawing: crystals 2 mm apart with 0.9 mm arms, set by hand, translucent at 0.6.
+  - its layer's thickness from its mass, δ = 0.120 mm √(m g/m²) (the two fits, t eliminated); its crystals as wide as
+    the layer is tall, in octaves of cells from the frozen drops' 69 um spacing (the layer one to two cells), the
+    one of each four the next octave keeps (`coat_site`'s, the dew's) growing on as the others fade over the octave,
+    so crystals coarsen with no pop; what it stops by its optical depth τ = 1.5 m / (ρ_ice r) with r the frozen drops'
+    31.5 um, twice the mean on its crystals and the rest between. The ring gives the pass its layer and τ; its mean
+    stop (`coat::frost_stop`, the pass's `frost_octave` and `frost_taus`) is the flat mode's tint.
+  - The ice from the freezer (-15 C) warmed past 0 C in some eight minutes in the muggy room (it takes in some 8 W,
+    half of it its frost's heat of deposition) and its frost melted to dew. The frosted beaker holds a freezing
+    mixture now, the freezing point experiment's (110 g of crushed ice, 15 g of its water, 40 g of salt): its brine
+    at -25 C for over half an hour (the simulation's eutectic, -26 C with no hydrohalite, GAME_SPEC §20), its frost
+    0.58, 0.83, 1.45, 2.0 mm thick at 5, 10, 30, 60 minutes (Sommers's plate: 3.2 mm in three hours).
+  - The dew and the steam were held to data too and left as they are: the sweating beaker's mean drop 0.05, 0.26,
+    0.5, 1.5 mm across at 1, 5, 10, 30 minutes, the hold's 2 mm at some 35 (Castillo et al. 2015 on a vertical plate
+    15 K cold at 70 %, taken to glass's flatter caps and this room's rate: within some two times); its 160 g/m² an
+    hour as the heat and mass analogy has it; the steamed beaker's first 980 g/m² an hour (steam on a vertical
+    plate, Leonard and Vandewalle: 900). Real dew's drops are as small as these: the 3-10 mm drops a sweating glass
+    is remembered by are those that slide and sweep (theirs reach 4-5 mm), the later stage the user chose.
+- Pictures (the CPU reference): the freezing mixture's frost at the bench's zoom a white layer over the glass where
+  the mixture stands, translucent at five minutes (the ice's pile seen through it), white at thirty; at 16x its
+  crystals some 3 px across at five minutes.
 - Measured (`test_condensation_lab.cpp`): a beaker's dew grown from nothing to twice its hold in steps of 2 % and of
   1 % of its depth, each pixel read as the pass reads one: its cover, what it stops and its turn of a ray change at most
   0.77, 0.21, 0.19 rad a step of 2 %, and 0.47, 0.13, 0.11 at 1 %: every change halves with the step (decision 6; past
   the hold, drops some 100 px across, a 2 % step moves an edge more than a pixel). Edges between drops along lines up the
   face: 22.6, 12.6, 6.3 a cm at mean radii of 0.2, 0.4, 0.8 mm (one over R). Inside a hot beaker with its water at 3.5
-  cm: nothing under it. Frost at 2 and 20 um: 0.070 then 0.60 of the glass covered, stopping 0.017 then 0.29, turning
-  light at 0.008 then 0.23 of it (before its growth as frost's: 0.0001 then 0.085, stopping 0.034 at 20 um).
+  cm: nothing under it. Frost at 2 and 20 um of ice: 0.087 then 0.53 of the glass stopped (before the data's frost:
+  0.0001 then 0.085 covered, stopping 0.034 at 20 um).
 - Pictures (the CPU reference, `data/benches/dew.json`): after ten minutes a sweating beaker's drops are 0.07 mm (its
   dew some 30 um deep: under a pixel at 16x); after an hour 0.45 mm, lenses at 16x. A steamed beaker's are 1 mm in ten
   minutes, each showing the wall's grid small and turned.
 
 **The experiment** (`data/benches/dew.json`, "Dew, frost and a steamed glass"): three 250 mL beakers in a muggy
 room, 20 C at 85 % humidity (its dew point 17 C; the user's, after the first look: "make the example more extreme";
-the frost comes twice as fast as at the lab's 45 %, the dew three times): ice water at 0 C, ice from the freezer at
--15 C, hot water at 90 C. At a person's pace at 10x for 90 s of the lab's:
+the frost comes twice as fast as at the lab's 45 %, the dew three times): ice water at 0 C, crushed ice and salt (a
+freezing mixture, its brine near -25 C), hot water at 90 C. At a person's pace at 10x for 90 s of the lab's:
 89 mg of dew on the ice water's outside (24 mg at 45 %), its texture's stop 2133 px^2 over its face, changing by at
-most 58 px^2 a frame (read each tenth of a second). 138 mg of frost (66 at 45 %), a texture of crystals that lets
-light through. 342 mg inside the hot beaker, drops as the dew's, none under its water. The pass is the truth on 150 of 150 of the dew's pixels.
+most 58 px^2 a frame (read each tenth of a second). 82 mg of frost (the mixture cooling from 0 C: 138 mg on
+the freezer's ice at -15 C, 66 at 45 %), its rings stopping at most 0.29 of the glass. 342 mg inside the hot beaker, drops as the dew's, none under its water. The pass is the truth on 150 of 150 of the dew's pixels.
 
 **Measured** (`test_condensation_lab.cpp`). A 250 mL beaker of ice water in the room (20 C, 45 % RH, dew point
 7.7 C): 89 mg of dew on its outside in ten minutes (the analogy's 44 g/m^2/h over its cold glass: some 110 mg), none

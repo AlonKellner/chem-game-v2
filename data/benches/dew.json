@@ -1,6 +1,6 @@
 {
 	"format": "chem-bench/2",
-	"note": "Dew, frost and a steamed glass (GAME_SPEC §11 Deposits; Stage 441, docs/TDD_441_CONDENSATION.md): three 250 mL beakers on the bench in a muggy room's air at 20 C and 85 % humidity (its dew point some 17 C; the lab's room is 45 %), so the dew and the frost come fast. Ice and water at 0 C: its glass, under the room's dew point, takes the room's water as dew on its outside, a whitening mist of drops far under a pixel that grows into fewer, larger, clear beads, held on the glass up to some 0.1 mm and the rest run down to the bench. Ice at -15 C, from a freezer: its glass under 0 C takes frost where it is coldest, six-armed crystals started all over it at once, growing and whitening as it thickens, and dew higher up. Hot water at 90 C: its steam condenses on its own cooler upper walls inside, held there up to its hold and the rest run back into it. Each is as fast as the air carries the vapour to the glass (the Chilton-Colburn analogy from the glass's free convection). Not here: a flask resting on a beaker's mouth (Stage 437), a dew point hygrometer.",
+	"note": "Dew, frost and a steamed glass (GAME_SPEC §11 Deposits; Stage 441, docs/TDD_441_CONDENSATION.md): three 250 mL beakers on the bench in a muggy room's air at 20 C and 85 % humidity (its dew point some 17 C; the lab's room is 45 %), so the dew and the frost come fast. Ice and water at 0 C: its glass, under the room's dew point, takes the room's water as dew on its outside, a whitening mist of drops far under a pixel that grows into fewer, larger, clear beads, held on the glass up to some 0.1 mm and the rest run down to the bench. Crushed ice and salt, a freezing mixture (the freezing point experiment's): the salt melts the ice into a brine near -20 C that stays so while its ice lasts, so its glass takes frost where its mixture stands, a white layer of six-armed crystals as thick as frost is measured to grow (some half a millimetre in five minutes), and dew higher up. Hot water at 90 C: its steam condenses on its own cooler upper walls inside, held there up to its hold and the rest run back into it. Each is as fast as the air carries the vapour to the glass (the Chilton-Colburn analogy from the glass's free convection). Not here: a flask resting on a beaker's mouth (Stage 437), a dew point hygrometer.",
 	"grid": [56, 30],
 	"room": {
 		"celsius": 20,
@@ -35,11 +35,19 @@
 			"wall": "glass",
 			"wall_g": 80,
 			"at": [28, 22],
-			"label": "ice from the freezer, -15 C",
-			"celsius": -15,
+			"label": "ice and salt, a freezing mixture",
+			"celsius": 0,
 			"contents": {
 				"ice": {
-					"g": 120
+					"g": 110,
+					"particles": 2000
+				},
+				"water": {
+					"g": 15
+				},
+				"sodium_chloride": {
+					"g": 40,
+					"particles": 1000000
 				}
 			}
 		},

@@ -3753,6 +3753,30 @@ drops). Design: one hold a ring, its drops all of a mean size (no size distribut
 the side the condensate is on (the face whose gas holds the most of its vapour), into the vessel or what it stands
 in, or to the bench's puddle.
 
+## Frost's layer (Stage 441)
+
+How frost on a cold glass is drawn, from what frost is measured to be (the user's: "based on actual data";
+`lab/coat.hpp`, `docs/TDD_441_CONDENSATION.md`). Read 2026-12-14. Gated by `test_condensation_lab.cpp`, "measured:
+frost's layer".
+
+- *Thickness from mass.* Okoroafor and Newborough's fits on a cold plate in natural convection, as Sommers et al.,
+  *Exp. Therm. Fluid Sci.* 75 (2016) 25, Table 5 and eq. 7 give them: δ = 0.20 t^0.50 (mm, min) at 80 % RH (0.22
+  t^0.54 at -10 C and 70 %). Hermes et al., *Int. J. Refrig.* 46 (2014) 100: ρ = 2.2 Ja^-1.5 √t (kg/m³, s), Ja about
+  1.15 at -15 C against air at 20-22 C and 50-80 % RH (1.0 to 1.3). Their product m = ρ δ = 2.76 g/m² a minute; t
+  eliminated, δ = 0.120 mm √(m in g/m²) (`FROST_LAYER_CM`). Checked against Song et al., *Appl. Therm. Eng.* 211
+  (2022) 118416 (a horizontal plate at -15 C, 23 C and 60 % RH: 0.764 mm at 600 s, 1.113 at 1200 s, as Yang et al.,
+  *Fluids* 11 (2026) 74, Table 3 gives them): the lab's freezing mixture in a room at 20 C and 80 % frosts 0.63 mm in
+  five minutes and 0.92 in ten (held within half and twice the plates'). Confidence: medium (the units of Sommers's
+  eq. 7 inferred; Ja estimated, not computed per state; the density's √t not the lab's own frost's age).
+- *Its crystals.* Condensation frosting at -15 C (horizontal copper, air 20 C at 50 % RH): frozen drops of 63.0 um mean
+  contact diameter, 2.11e8 a m², the freezing front 19.4 um/s (*Micromachines* 13 (2022) 1906). The octaves' first
+  cells are their spacing, 1/√(2.11e8 m⁻²) = 68.8 um (`FROST_BASE_CM`); a crystal as wide as the layer is tall
+  (`FROST_ARM_SHARE` 0.5: design), as frost's are in the micrographs; its habit at -15 C plates branching into
+  dendrites (Libbrecht, snowcrystals.com). Confidence: medium (one surface's measurement).
+- *What it stops.* Porous ice of grains of radius r, each stopping twice its section: τ = 1.5 m / (ρ_ice r), r the
+  frozen drops' 31.5 um (`FROST_GRAIN_CM`): τ = 1 at 19.3 g/m². What is seen through it, 1 − exp(−τ) stopped and turned
+  back white. Confidence: low (grains as the first frozen drops; no measurement of frost's transmittance read).
+
 ## Ionic molar refractions (Stage 460)
 
 A solution's index (GAME_SPEC §12.3, "A solution's index"; `docs/TDD_460_GRADED_RAYS.md`): by Lorentz and Lorenz,

@@ -527,7 +527,7 @@ auto Ui::Impl::compose() -> void {
 							const chem::SpeciesId id = lab_table().find(species);
 							const double index = id.index >= 0 ? chem::optics::refractive_index(id)[589 - 380] : 1.333;
 							const coat::Texture t = coat::of(*g, walls::rings_of(*g), coats, liquid ? coat::Kind::Drops : coat::Kind::Crystals,
-									static_cast<uint32_t>(print::seed_of(v.id) ^ (print::seed_of(v.id) >> 32)), above, index, coat::FROST_CLEAR);
+									static_cast<uint32_t>(print::seed_of(v.id) ^ (print::seed_of(v.id) >> 32)), above, index, 0.0);
 							coat::Placed at;
 							const double px_cm = static_cast<double>(r.h) / g->height;
 							at.axis_x = static_cast<double>(r.cx());
