@@ -3090,7 +3090,9 @@ their heat to a bulk cooler than their own boiling point until they are gone, or
   else the efficiency of 2, as before). A powder under a liquid is darker: its grains absorb as dry, and scatter
   Q_sca(1 − g) by Mie against the liquid's index (`lab/mie.hpp`, Bohren and Huffman's series), so s_wet² = s²/(s² +
   (1 − s²) t_liquid/t_air) (`mie::wet_reflectance`), each solid's share of the row remixed by mass; a metal's and a
-  solid's of no index stay dry.
+  solid's of no index stay as their rows. A row placed by eye as its precipitate is seen in water (`grains.json`'s
+  `placed_in`: copper hydroxide's, iron(II) hydroxide's, brochantite's) goes from water's index to what lies around it
+  by the same law: as placed under water, paler dry.
 - **Read**: the readout and the debug panel say where the bubbles end and how hot the floor is; a monitor
   reads `bubbles_cm` (§13.3).
 - **B1** (§18) holds the bubbles to the liquid and to the heat the floor took.

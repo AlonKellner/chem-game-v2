@@ -11,7 +11,8 @@
   - **Its depth**: its grains' Mie extinction at 550 nm in the liquid, δ-scaled (Q_ext − g Q_sca), where their index
     is sourced (`data/grains.json`, 14 solids); else the old efficiency of 2.
   - **Wet**: a powder under a liquid scatters less against the liquid's index while it absorbs as much: its row
-    darker (copper hydroxide's 0.3 µm grains at a dry 0.5: 0.24 under water).
+    darker (copper hydroxide's 0.3 µm grains at a dry 0.5: 0.24 under water). A row placed by eye as its precipitate
+    is seen in water (copper hydroxide's, iron(II) hydroxide's, brochantite's) is as placed under water and paler dry.
   - Mie's series (`lab/mie.hpp`), held to Bohren and Huffman's sample, its limits and Zhang and Voss's table.
 
 ## Unreleased (2026-12-13, Stage 316; a precipitate's flocs: born through its liquid, settling in minutes by Kynch's zones, seen falling)

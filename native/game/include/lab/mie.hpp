@@ -19,6 +19,9 @@ Scattering sphere(double x, double n, double k = 0.0);
 
 // (data/grains.json) a solid's grains' refractive index, the sodium D line's; 0 where none is sourced
 double index_of(const char *species);
+// (data/grains.json's `placed_in`) the index of what a solid's colour row was placed in: water's (1.333) for a
+// precipitate's placed by eye as it is seen in its liquid, else air's (1: a dry powder's)
+double placed_in(const char *species);
 
 // A powder's reflectance under a liquid, from its dry one (Stage 457, docs/TDD_457_THIN_HAZE.md): `dry` its deep
 // reflectance in air at `nm`, its grains `d_um` across of index `n` (sodium D's, taken at every wavelength), under a

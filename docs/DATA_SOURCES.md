@@ -3762,3 +3762,10 @@ most of a wetted powder's darkening in air is light held in by the liquid's surf
 Optics* 27, 1278). A precipitate's grains are fine and clear: their darkening under a liquid is the index's (each
 grain's transport scattering by Mie in air and in the liquid, its absorption the same), `mie: a powder under a liquid
 is darker ...`; what a vessel's wall holds in, and opaque grains' brightening, are not drawn (TDD 457, Open).
+
+**What a colour row was placed in** (`grains.json`'s `placed_in`, design). Copper hydroxide's, iron(II) hydroxide's
+and brochantite's colour rows were placed by eye so the precipitate is its described colour (`optics/media.json`'s
+sources, Stages 44 and 256), that is as it is seen in water: placed in water's index at the sodium D line, 1.333
+(water's row, 1.3330). The white precipitates' 0.85 is a white crystalline powder's, magnesium oxide's a reflectance
+standard's, ice's fine snow's: placed in air. Gate: `mie: a precipitate's row placed in water is as placed under water
+and paler dry; a dry powder's darker under water (Stage 457)`.

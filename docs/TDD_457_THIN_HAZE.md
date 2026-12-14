@@ -80,6 +80,17 @@ x = π d / λ and its index n, and in the liquid, t_liquid at x = π d n_liquid 
 cross-section, a = t_air s_dry² / (1 − s_dry²), the same in both; s_wet² = a / (a + t_liquid), R∞_wet =
 (1 − s_wet) / (1 + s_wet). A solid with no sourced index keeps its dry row (§20).
 
+**What a row was placed in** (found at the first CI gate, 2026-12-14). Stage 316's test of the precipitate's cloud
+(the user's look of 2026-12-10: the cloud lighter and greyer than the solution it clouds) failed: the cloud came to
+1.6 from the solution on the eye metric, L 66.4 against 66.2. Copper hydroxide's row is no dry powder's: it was
+placed by eye "so the precipitate is its pale blue" (sources.json, Stage 44), as it is seen in water, and darkening it
+again counted the water twice; so were iron(II) hydroxide's and brochantite's. The white precipitates' 0.85 is a white
+crystalline powder's, magnesium oxide's a reflectance standard's, ice's snow's: dry. `grains.json`'s `placed_in` names
+the index of what a row was placed in where it is not air (water's 1.333), and a row goes from that medium to what
+lies around it by the same law: the similarity's odds (1 − s²)/s² scale by the grain's transport scattering in the one
+over in the other (`scatter_ratio` around's over placed's; a ratio over one dries it, paler). So copper hydroxide under
+water is as placed and paler dry. The cloud then: L 71.6 against the solution's 66.2, 8.9 apart (the test asks 7).
+
 ## Open
 
 - The room's light diffused through a haze is the room's, not a blurred picture of what lies behind it (no more rays).

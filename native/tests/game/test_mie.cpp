@@ -4,6 +4,7 @@
 #include <doctest/doctest.h>
 
 #include <cmath>
+#include <vector>
 
 TEST_CASE("mie: Bohren and Huffman's sample sphere, a 0.525 um radius of index 1.55 in light of 0.6328 um: Q_ext = Q_sca = 3.10543 (Stage 457)") {
 	// (BHMIE's own run, Absorption and Scattering of Light by Small Particles, 1983, appendix A: x = 5.213, m = 1.55)
@@ -64,4 +65,21 @@ TEST_CASE("mie: a powder under a liquid is darker than dry where its grains' ind
 	CHECK(lab::mie::index_of("copper") == 0.0);
 	MESSAGE("copper hydroxide 0.3 um under water at 550 nm: dry 0.5 -> " << lab::mie::under_liquid(0.5, 0.3, 550.0, 1.76, 1.333) << ", 0.8 -> " << lab::mie::under_liquid(0.8, 0.3, 550.0, 1.76, 1.333)
 			<< "; 1 um: 0.5 -> " << lab::mie::under_liquid(0.5, 1.0, 550.0, 1.76, 1.333) << "; 10 um: 0.5 -> " << lab::mie::under_liquid(0.5, 10.0, 550.0, 1.76, 1.333));
+}
+
+TEST_CASE("mie: a precipitate's row placed in water is as placed under water and paler dry; a dry powder's darker under water (Stage 457)") {
+	// (each a grain's transport scattering in a medium over in air: from what its row was placed in to what it lies in)
+	CHECK(lab::mie::placed_in("copper_hydroxide") == 1.333);
+	CHECK(lab::mie::placed_in("brochantite") == 1.333);
+	CHECK(lab::mie::placed_in("barium_sulfate") == 1.0);
+	CHECK(lab::mie::placed_in("copper") == 1.0);
+	const std::vector<double> water = lab::mie::scatter_ratio(1.76, 0.3, 1.333, 380.0, 401);
+	for (const double row : { 0.2, 0.5, 0.8 }) {
+		CAPTURE(row);
+		const size_t at = 550 - 380;
+		CHECK(lab::mie::wet_reflectance(row, water[at] / water[at]) == doctest::Approx(row).epsilon(1e-12)); // (as placed: under water)
+		const double dry = lab::mie::wet_reflectance(row, 1.0 / water[at]);
+		CHECK(dry > row); // (dry: paler)
+		CHECK(lab::mie::wet_reflectance(dry, water[at]) == doctest::Approx(row).epsilon(1e-9)); // (and back under water: as placed)
+	}
 }

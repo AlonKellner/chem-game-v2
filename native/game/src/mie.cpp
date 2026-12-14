@@ -94,6 +94,21 @@ double index_of(const char *species) {
 	return it == grains.end() ? 0.0 : it->second;
 }
 
+double placed_in(const char *species) {
+	static const std::map<std::string, double> placed = [] {
+		std::map<std::string, double> out;
+		const nlohmann::json j = nlohmann::json::parse(GRAINS_JSON);
+		if (j.contains("placed_in")) {
+			for (const auto &[id, n] : j.at("placed_in").items()) {
+				out[id] = n.get<double>();
+			}
+		}
+		return out;
+	}();
+	const auto it = placed.find(species);
+	return it == placed.end() ? 1.0 : it->second;
+}
+
 namespace {
 double transport(double x, double m) {
 	const Scattering s = sphere(x, m);
