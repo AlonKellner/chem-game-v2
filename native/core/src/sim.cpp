@@ -4482,7 +4482,10 @@ void Simulation::guide_after() {
 			for (const Term &term : reaction.terms()) {
 				const auto sp = static_cast<size_t>(term.species.index);
 				const int64_t most_held = std::max(sp < was_held.size() ? was_held[sp] : 0, sp < now_held.size() ? now_held[sp] : 0);
-				moved = std::max(moved, std::fabs(static_cast<double>(term.nu) * static_cast<double>(extent)) / std::max(floor, static_cast<double>(most_held)));
+				const bool grains = reaction.kinetics().law == Kinetics::Law::Surface && term.species.index == in;
+				const bool solid = !grains && world_.species().species(term.species).phase == Phase::Solid;
+				const double least = solid ? std::max(floor, guide_limits_.trace * static_cast<double>(total)) : floor;
+				moved = std::max(moved, std::fabs(static_cast<double>(term.nu) * static_cast<double>(extent)) / std::max(least, static_cast<double>(most_held)));
 			}
 			const double weight = std::min(1.0, moved / SHARE);
 			// (a direction turned: all of it changed)
