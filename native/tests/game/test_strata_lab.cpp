@@ -226,7 +226,7 @@ TEST_CASE("strata: each deposit holds the solids that arrived in it: copper oxid
 	// its hydroxide turned to in the cloud, some 10 % at Stage 476, rained with it)
 }
 
-TEST_CASE("strata: drawn by their own solids: copper hydroxide rained over copper oxide lies a blue band round the black heap; each stratum's set its own solids' colour, its table its bands' tops (Stage 476)") {
+TEST_CASE("strata: drawn by their own solids: copper hydroxide's sludge rained over copper oxide buries it: a black band under a blue one; each stratum's set its own solids' colour, its table its bands' tops (Stage 476)") {
 	std::string why;
 	std::unique_ptr<lab::Ui> ui = lab::Ui::open(bench(beaker("copper", 4, R"({"water": {"g": 50}, "copper_sulfate_aq": {"mol": 0.01}, "copper_oxide": {"g": 1, "particles": 700000}})") + "," +
 			beaker("base", 10, R"({"water": {"g": 25}, "sodium_hydroxide_aq": {"mol": 0.025}})")), why);
@@ -254,23 +254,24 @@ TEST_CASE("strata: drawn by their own solids: copper hydroxide rained over coppe
 		tops += " " + std::to_string(table[2 + j]);
 	}
 	MESSAGE(sets << " sets from " << first << "; its bands' tops (cm)" << tops << ", its level " << lie[22] << " cm, its pile " << lie[23] << " cm; blue (450 over 650 nm): all of it " << blue(set) << ", its top band " << (sets > 1 ? blue(first + sets - 2) : 0.0) << ", its pile " << blue(first + sets - 1));
-	REQUIRE(sets >= 2);
-	const int top_band = first + sets - 2, pile = first + sets - 1;
-	CHECK(blue(top_band) > blue(set)); // (the rain's band: bluer than all of it mixed)
-	CHECK(blue(pile) < blue(set)); // (the heap: its own oxide)
+	REQUIRE(sets >= 3); // (two bands, and the pile: none, its top band's)
+	const int lowest = first, top_band = first + sets - 2, pile = first + sets - 1;
+	CHECK(blue(top_band) > blue(set)); // (the sludge's band: bluer than all of it mixed)
+	CHECK(blue(lowest) < blue(set)); // (the oxide under it: its own)
+	CHECK(reflects(lowest, 450) < reflects(top_band, 450));
+	CHECK(lie[23] == 0.0); // (buried: no pile over the level)
+	CHECK(blue(pile) == doctest::Approx(blue(top_band))); // (so its set its top band's)
 	for (int j = 0; j + 2 < sets; ++j) {
 		CHECK(table[2 + j] < table[3 + j]);
 	}
 	CHECK(static_cast<double>(table[sets]) == doctest::Approx(lie[22]).epsilon(1e-6)); // (its top band's top the sediment's level)
-	// as the truth sees it: beside the heap, under the level's top, the band; on the axis, over it, the heap
-	const double cm_per_px = vec(b, L::FORM, 1), base = vec(b, L::RECT, 1) + vec(b, L::RECT, 3), axis = vec(b, L::RECT, 0) + 0.5 * vec(b, L::RECT, 2);
-	if (lie[23] / cm_per_px > 4.0 && lie[22] / cm_per_px > 4.0) {
-		double band_rgb[3], pile_rgb[3];
-		lab::optics_truth(scene, static_cast<int>(axis + 0.35 * vec(b, L::RECT, 2)), static_cast<int>(base - (lie[22] - 0.1) / cm_per_px), band_rgb);
-		lab::optics_truth(scene, static_cast<int>(axis), static_cast<int>(base - (lie[22] + 0.5 * lie[23]) / cm_per_px), pile_rgb);
-		MESSAGE("the truth: the band " << band_rgb[0] << " " << band_rgb[1] << " " << band_rgb[2] << "; the heap " << pile_rgb[0] << " " << pile_rgb[1] << " " << pile_rgb[2]);
-		CHECK(band_rgb[2] / band_rgb[0] > pile_rgb[2] / pile_rgb[0]);
-	} else {
-		MESSAGE("no heap over the level, or no level, to look at");
-	}
+	// as the truth sees it, beside the axis: under the lowest band's top, black; between the two tops, blue
+	const double cm_per_px = vec(b, L::FORM, 1), base = vec(b, L::RECT, 1) + vec(b, L::RECT, 3), across = vec(b, L::RECT, 0) + 0.7 * vec(b, L::RECT, 2);
+	const int under_row = static_cast<int>(base - (table[2] - 0.08) / cm_per_px), over_row = static_cast<int>(base - 0.5 * (table[2] + table[3]) / cm_per_px);
+	double under_rgb[3], over_rgb[3];
+	lab::optics_truth(scene, static_cast<int>(across), under_row, under_rgb);
+	lab::optics_truth(scene, static_cast<int>(across), over_row, over_rgb);
+	MESSAGE("the truth at column " << static_cast<int>(across) << ": row " << under_row << " " << under_rgb[0] << " " << under_rgb[1] << " " << under_rgb[2] << "; row " << over_row << " " << over_rgb[0] << " " << over_rgb[1] << " " << over_rgb[2]);
+	CHECK(over_rgb[2] / over_rgb[0] > under_rgb[2] / under_rgb[0]);
+	CHECK(over_rgb[2] > under_rgb[2]);
 }
