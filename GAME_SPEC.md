@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.459.0 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.459.1 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -3244,6 +3244,25 @@ liquid row holds the profile's scale, 2 √(D age) (D what is dissolved's by its
 in each side's liquid (the rest a divider's slab's); a place's absorbance across is each side's band at its height
 mixed by the share of the right's matter there, a erfc(−x/l) on the left, 1 − b erfc(x/l) on the right, x from the
 partition (exact: an absorbance is linear in what absorbs). The water by a divider tints, fading away from it.)
+
+**A column drawn graded** (Stage 455, T-SEP-9). A column's layers are its cells, each its mean; where they hold a
+gradient the column has resolved (a step split into thin layers, §6; a field's order), the picture draws the gradient
+and not a stair of bands. Each band's colour is a profile by height, linear about its middle, its slope its two
+neighbours' differences limited by minmod (van Leer's MUSCL), so:
+- **its mean is its layer's**: the profile's mean over the band is its colour at its middle, its own;
+- **no height is past both neighbours**: a band beside a step the column still holds (a thin layer against a thick one
+  it has not resolved) takes the smaller difference, all but none, and the step stays a step;
+- **the column's ends are flat** (no flux through a closed end), and **a boundary of liquids that do not mix**, a tube's
+  slugs and a split vessel's divider stay steps.
+
+A band runs on into a neighbour's as a share of the difference: at a level z the neighbour's share is α (z − m) /
+(m' − m), m its middle and m' the neighbour's, its `alpha` one toward the band under it and one toward the band over
+it. With the rows per wavelength the slope is minmod's at each wavelength and α the least squares fit of those slopes
+to the difference (exact where one colour's amount varies, as in a salt's own gradient), within 0 to 1 and drawn to a
+thousandth. The band table's entry is its set, bottom, top, middle and its two αs (`BAND_STRIDE` 6, `MAX_BANDS` 64:
+a column holds 32 layers); O1 holds a middle within its band and an α in 0 to 1 toward a neighbour beyond it. The pass
+and the truth read it through one source (`band_in`), the flat view in slices (§12.7). The index is the stratum's, as
+before: rays bent by an index gradient are the next stage's.
 
 **The live composition is a spectral texture.** A cell's species with optical spectra are its
 channels and their concentrations its weights, uniform over a homogeneous cell (§2, principle 8).
@@ -8126,7 +8145,7 @@ Full-model additions (§6): mechanical equilibrium at rest, booked work equals `
 | Simplification | Size of the error |
 |---|---|
 | Liquids that do not mix (Stage 99): τ held at every temperature, so a pair's solubilities are its 25 C ones; a salt does not change what one liquid dissolves of another (the flash reads the liquids alone); what is dissolved does not cross a boundary; a stirrer stirs each liquid in itself and makes no drops of one in the other; in a tube such liquids stay in the order they came; dodecane mixes ideally with ethanol and with acetone; a cell's surface tension is its liquids' mean by volume | Water dissolves as much oil hot as cold; iodine cannot be extracted from water into an oil; a stirred beaker of oil and water shows two clear layers, never a cloudy emulsion; mercury over water in a wide tube would not fall through it (Stage 102) |
-| The picture of liquids that do not mix (Stage 99; Stage 127: each stratum its own index, mercury under water a mirror, §12.3): layers that mix are one medium of their mean index, whatever their gradient; a ray's way in the liquid is one chord, coloured by the band where the pixel looks; a boundary is flat, with no meniscus; four strata a vessel at most, a split vessel's its left side's; two liquids in one layer before they part bend by the clear ones' mean, a metal among them taking light by its extinction (4πk/λ); a tube's liquids bend by one index | Ethanol laid on water shows no line where they meet, and a gradient no mirage; a ray that goes down from clear oil into a blue solution and back shows the oil's colour for all its way; mercury's top under water is level, not domed, and wets the glass; a fifth liquid would bend as the fourth; for a step or two after mercury is poured into water the liquid is dark all through; water against mercury in one tube meet with no interface to a ray (Stage 102) |
+| The picture of liquids that do not mix (Stage 99; Stage 127: each stratum its own index, mercury under water a mirror, §12.3): layers that mix are one medium of their mean index, whatever their gradient; a ray's way in the liquid is one chord, coloured by the band where the pixel looks, at that height (Stage 455: a band's colour linear about its middle, its slope its neighbours' differences limited, so a gradient the column has resolved is drawn graded, a step it holds a step, a column's ends flat); a boundary is flat, with no meniscus; four strata a vessel at most, a split vessel's its left side's; two liquids in one layer before they part bend by the clear ones' mean, a metal among them taking light by its extinction (4πk/λ); a tube's liquids bend by one index | Ethanol laid on water shows no line where they meet, and a gradient no mirage; a ray slanting through a graded column takes the colour of the height its pixel looks at for all its way; a thick layer beside a thin step the column holds is drawn flat to it, though its true profile reaches into it; a ray that goes down from clear oil into a blue solution and back shows the oil's colour for all its way; mercury's top under water is level, not domed, and wets the glass; a fifth liquid would bend as the fourth; for a step or two after mercury is poured into water the liquid is dark all through; water against mercury in one tube meet with no interface to a ray (Stage 102) |
 | Flexible tubing (Stage 98): drawn as glass tubing is (silicone's index is 1.41 for glass's 1.47); a nozzle's own bore (2 mm over 1 cm) is not in its law; it hangs as two straight legs and a bend, or along the floor, not as a chain's curve; it does not stretch, and comes off where it would have to | The hose a little brighter-edged than silicone; a syringe's water into its hose a little too easily; its shape a V where a chain's is a curve; a syringe moved 30 cm off loses its hose |
 | Glass tubing on the bench (Stage 97): the core's tube keeps the path as laid in the bench's plane, whatever layer the picture draws it in; a tubing is held where it was laid, as by a clamp; what closes a mouth is tight about a tubing whatever it is; a tubing's glass takes and gives no heat; what runs out of an open end lies in the room's air cell | A bridge's slant is in the picture's length, not the tube's (the drawn tube up to half again as long as the tube that flows); a slug keeps its temperature but for what it gives along the tube; a spill wets nothing and dries into the room's air |
 | A liquid's end in a tube (Stage 100): a meniscus is a cap of a sphere whatever the bore (right under a capillary length across, 2.7 mm for water; in a wider tube it flattens and pulls less); one angle of contact a liquid, its equilibrium one at 25 C, on glass whatever the tube is said to be made of; no hysteresis (mercury's advancing angle is 147° and its receding one 122°: NASA CR-54708); the same angle at every temperature (mercury's rises 6.5° to 150 C); what is dissolved does not change a liquid's tension; no step between two liquids; a vessel's own liquid lies level, with no meniscus at its wall | A wide tube's water stands a little too high (a bore of 12 mm: 2.4 mm, where a flattened meniscus gives about half); a real thread of mercury sticks and jumps as it falls back; soapy water climbs as high as clean; a burette's reading has no meniscus to read the bottom of |
