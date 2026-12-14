@@ -1918,6 +1918,21 @@ Refusal World::set_drain(EdgeId edge, double rate, double carried, double solids
 	return Refusal::None;
 }
 
+Refusal World::set_drain_from(EdgeId edge, std::span<const int64_t> solids_from) {
+	if (stepping()) {
+		return Refusal::MidStep;
+	}
+	if (edge.index < 0 || static_cast<size_t>(edge.index) >= edges_.size() || !edges_[static_cast<size_t>(edge.index)].open || !edges_[static_cast<size_t>(edge.index)].drain) {
+		return Refusal::UnknownEdge;
+	}
+	std::vector<int64_t> &from = edges_[static_cast<size_t>(edge.index)].solids_from;
+	from.assign(solids_from.begin(), solids_from.end());
+	while (!from.empty() && from.back() <= 0) {
+		from.pop_back(); // (none of the last: as none given)
+	}
+	return Refusal::None;
+}
+
 Refusal World::disconnect(EdgeId edge) {
 	if (stepping()) {
 		return Refusal::MidStep;

@@ -357,6 +357,48 @@ TEST_CASE("phase: dry solids run down a drain at their rate (Stage 31)") {
 	CHECK(sim.world().amount(lower, builtin::malachite).mol() == doctest::Approx(10.0 * solids_rate * STEP_SECONDS / malachite.molar_volume).epsilon(1e-6));
 }
 
+TEST_CASE("phase: solids that run by themselves run from what the drain gives, the top of a sediment, of each at most what is there; none given, as before (Stage 482)") {
+	const auto run = [](const std::vector<int64_t> &from, double &malachite_mol, double &oxide_mol, double &oxide_left) {
+		World::Builder b(builtin_species());
+		const CellId upper = b.add_cell("upper");
+		const CellId lower = b.add_cell("lower");
+		b.add_edge(upper, lower, PHASES_GAS);
+		const EdgeId drain = b.add_drain(upper, lower);
+		b.set_amount(upper, builtin::malachite, mol(0.02)).set_amount(upper, builtin::copper_oxide, mol(0.05)).set_amount(upper, builtin::nitrogen, mol(0.01)).set_temperature(upper, 293.15);
+		b.set_amount(lower, builtin::nitrogen, mol(10.0)).set_temperature(lower, 293.15);
+		Simulation sim(build(b), shipped());
+		sim.set_checking(true);
+		REQUIRE(sim.world().set_drain(drain, 0.0, 0.0, 3e-7) == Refusal::None);
+		REQUIRE(sim.world().set_drain_from(drain, from) == Refusal::None);
+		for (int k = 0; k < 10; ++k) {
+			sim.step();
+		}
+		malachite_mol = sim.world().amount(lower, builtin::malachite).mol();
+		oxide_mol = sim.world().amount(lower, builtin::copper_oxide).mol();
+		oxide_left = sim.world().amount(upper, builtin::copper_oxide).mol();
+	};
+	const SpeciesDef &malachite = builtin_species().species(builtin::malachite);
+	double m = 0.0, o = 0.0, left = 0.0;
+	// the top stratum is malachite alone: it runs at the rate, the oxide under it none
+	std::vector<int64_t> top(static_cast<size_t>(builtin_species().species_count()), 0);
+	top[static_cast<size_t>(builtin::malachite.index)] = mol(0.02).quanta;
+	run(top, m, o, left);
+	CHECK(m == doctest::Approx(10.0 * 3e-7 * STEP_SECONDS / malachite.molar_volume).epsilon(1e-6));
+	CHECK(o == 0.0);
+	// of what is given, at most what there is (a top stratum of more oxide than the cell holds runs the cell's)
+	std::vector<int64_t> more(static_cast<size_t>(builtin_species().species_count()), 0);
+	more[static_cast<size_t>(builtin::copper_oxide.index)] = mol(1.0).quanta;
+	run(more, m, o, left);
+	CHECK(m == 0.0);
+	CHECK(o > 0.0);
+	CHECK(left > 0.0);
+	// none given: each at its share of all of it, as before (Stage 31)
+	run({}, m, o, left);
+	CHECK(m > 0.0);
+	CHECK(o > 0.0);
+	CHECK(m / o == doctest::Approx(0.02 / 0.05).epsilon(1e-4));
+}
+
 TEST_CASE("phase: a drain fills a rigid cell and no further (Stage 5)") {
 	// 2 mol of water (36 mL) above a 20 mL vessel
 	World::Builder b(builtin_species());

@@ -1229,6 +1229,7 @@ struct Lab::Impl {
 		double head_cm = 0.0, turn = 0.0;
 		const glass::Vessel *lip = nullptr;
 		bool edge = false; // (Stage 265) a wet edge's (a coat's foot's): its drop leaves RIM_DROP_S after it began, whatever it is, as a lip's
+		std::vector<int64_t> first = {}; // (Stage 482) what of each solid runs by itself, its quanta (a sediment's top stratum); none: all alike
 	};
 	bool aired(Item &x, const Outflow &out, CellId from, int under);
 	// (Stage 264) the same of any account of the air (a coat's foot's): `name` its cell's, `liquid` the cell whose
@@ -1739,6 +1740,11 @@ struct Lab::Impl {
 	// it was tipped and its grains are coarse or it is dry, rain out of its cloud, grown in place where nothing is held
 	// up), a loss from the top down
 	void follow_strata(Item &x, bool solid, bool liquid);
+	// (Stage 482, GAME_SPEC §11 A sediment as strata) what of each solid its pour runs by itself: its top stratum's quanta
+	// (none where its strata are of one solid: every solid as before)
+	std::vector<int64_t> runs_first(const Item &x) const;
+	// (Stage 482) each solid's own fall in its liquid, m/s, by species id (what floats or lies whole: none)
+	std::vector<double> falls_of(const Item &x, const Whole &all) const;
 	// what a pour from its top takes of its solids with its liquid, `slice_m3` of its bulk from its level down: Drain's
 	// `carried` (its share of the vessel's solids a share of its liquid takes)
 	double carried(const Item &x, double slice_m3) const;
