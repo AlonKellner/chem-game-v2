@@ -1082,14 +1082,25 @@ def land(args):
             got = train.own_gate(tip)
             if got[0] == "failed":
                 print(f"land: {train.own_gate_said(b, got)}")
-                print("land: a branch whose own gate failed boards no train: fix it and push; once its gate passes, "
-                      "make land again (LAND_RED=1: queued all the same)")
+                print("land: a branch whose own gate failed boards no train: fix it, push and make land again (Stage 477: "
+                      "it asks the fixed tip's gate, and the conductor holds the branch until it passes; LAND_RED=1: "
+                      "queued all the same)")
                 return 1
             if got[0] == "running":
                 print(f"land: its own gate runs on {(got[1] or '')[:9]}: the conductor holds it until it passes "
                       f"(at most {train.OWN_GATE_WAIT_S / 60:.0f} min)")
             elif got[0] == "main":
                 print(f"land: its own gate failed on main's known failures alone ({got[3]}): boarded")
+            elif got[0] is None and not got[3]:
+                # (Stage 477) a push runs no gate: no gate judges the tip, so it is asked, and the conductor holds the
+                # branch while it runs (train.OWN_GATE_WAIT_S)
+                import commit_gate
+                try:
+                    asked = commit_gate.ask(commit_gate.gh_api(os.environ.get("GITHUB_REPOSITORY") or train.ci.repo()), b, tip)
+                except (train.ci.Offline, OSError, RuntimeError) as e:
+                    asked = (None, None, None, f"not asked ({str(e)[:80]})")
+                print(f"land: {asked[3]}" + (f"; the conductor holds {b} until it passes (at most "
+                                             f"{train.OWN_GATE_WAIT_S / 60:.0f} min)" if asked[0] else ""))
         since = int(time.time())
         pr = os.environ.get("LAND_PRIORITY", "").strip()  # (Stage 371) make land PRIORITY=n: the user's say
         lane = os.environ.get("LAND_LANE_OF", "").strip()  # (Stage 375) make land LANE=game: kept off the tooling lane
