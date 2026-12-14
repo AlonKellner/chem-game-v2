@@ -125,4 +125,4 @@ most 1.9e-5 of a resolution).
 | P2 | `buffered_take`: one combined transform, T1; held to a solution's own balances | done |
 | P3 | The test: the same growth at 1/240 s and 1/6 s | done |
 | P4 | Records: alum beyond (approved), copper_cycle within; pace parts, times | done |
-| P5 | The user's look and sign-off | waiting |
+| P5 | The user's look and sign-off (2026-12-14); the train's fix: displacement's bound | done |
