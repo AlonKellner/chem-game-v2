@@ -4888,7 +4888,7 @@ cabinet, unlimited). Items:
   housing and lid metal; 366 × 430 × 257 mm). An instrument with no cell of its own that **holds** tubes in its
   rotor's places, as a rack does, under a lid.
   - **Loaded.** With its lid open, `load {centrifuge, item, place?}` puts a centrifuge tube (a vessel whose glassware
-    is `centrifuge_tube`) in a place (the first free one, or the one named, 1 to 6, round the rotor), from the bench or
+    is `centrifuge_tube`) in a place (the one named, 1 to 6, round the rotor; none named, Stage 474: the free one that leaves its load best balanced, the first of those alike, as a hand puts a tube opposite its balance), from the bench or
     the cabinet: it is **held** inside (`Place::Held`), off the bench and out of view, its cells and everything in
     them as they were; `unload {centrifuge, place}` (or `item`) sets it beside the centrifuge. Moved, the centrifuge
     carries what it holds; stowed or trashed, what it holds goes to storage. Held, a tube is not placed, poured,
@@ -4914,11 +4914,11 @@ cabinet, unlimited). Items:
     without cooling). Knob `rotor.windage` off: none.
   - On the screen a spectral body (its housing and lid of powder-coated metal, grey, the lid raised behind it while
     open; its panel and display, its speed), drawn shaking when unbalanced (5 Hz, 2 mm, a closed form of the clock);
-    a tube carried onto it is loaded at the first free place. Its readout: its lid, start or stop, a tube taken out
+    a tube carried onto it is loaded at the free place that balances its load best (Stage 474). Its readout: its lid, start or stop, a tube taken out
     (the first held), its speed (500 to 4000 in steps of 500) and its timer (continuous, 1 to 99 min) to start at;
     the speed (rpm), the force (× g) and the time left, its balance, each place and what it holds. The rig word
     `spin` sets its speed as a share of 4000 rpm, to its step (none: stopped; §13.3); condition `spinning` (a
-    centrifuge turning) and its quantities `rpm` and `rcf`. In the report, saved and digested (its lid, its run's
+    centrifuge turning: Stage 474, a run under way from its start to its rest, as its lid's lock has it) and its quantities `rpm` and `rcf`. In the report, saved and digested (its lid, its run's
     start, speed, timer, stop and coast, what it holds; a held tube's windage edge).
   - **Held, out of reach.** A held tube answers only `load` (to another place) and `unload`: placing, pouring,
     stirring, capping or moving it is refused ("unload it first"); a still rotor's tube is at g.
@@ -4949,10 +4949,11 @@ cabinet, unlimited). Items:
   - It reads `g_cm3`, what fills its U-tube (a suspension's solids with its liquid, as an oscillating tube weighs
     them), and `celsius`, its temperature; each error drawn within its accuracy, rounded to its step; nothing short of
     its 2 mL.
-- **On the screen** (Stage 474): an empty pipette carried over a vessel shows, with its tip in the liquid, a line across
-  the vessel at its tip and its height over the floor (mm, an overlay); let go there, it draws there (`at_mm`). A
-  vessel carried onto a refractometer puts three drops on its prism; a density meter carried onto a vessel draws its
-  2 mL. Each is a spectral body (a refractometer's base, pillar, prism box and telescope; a density meter's case,
+- **On the screen** (Stage 474): an empty pipette carried with its tip in a vessel's liquid (wherever the hand holds
+  it: the vessel is the one its tip is in) shows a line across the vessel at its tip and its height over the floor
+  (mm, an overlay); let go there, it draws there (`at_mm`). A vessel carried onto a refractometer puts three drops on
+  its prism, onto a density meter its pump draws 2 mL from the vessel's top; a density meter carried onto a vessel
+  draws its 2 mL. Each is a spectral body (a refractometer's base, pillar, prism box and telescope; a density meter's case,
   display and filling tube); its readout says what it reads, and a button wipes its prism or pushes out its sample.
 - **the tray:** the bench's own, under everything: where what overflows goes (§6).
 

@@ -402,7 +402,7 @@ void view_centrifuge(const Lab::Impl &m, const Item &x, ItemView &v) {
 	s.lid_open = x.lid_open;
 	s.rpm = x.run.running() ? cf::rpm_at(x.run, now) : 0.0;
 	s.rcf = cf::rcf(cf::omega2_of(s.rpm));
-	s.turning = s.rpm > 0.0;
+	s.turning = m.turning(x); // (Stage 474: a run under way, from its start to its rest, as its lid's lock has it; at its first instant its speed is nought)
 	s.set_rpm = x.run.rpm;
 	s.timer_s = x.run.timer_s;
 	s.tripped = x.run.coast && s.turning;
@@ -454,7 +454,7 @@ void view_refractometer(const Lab::Impl &m, const Item &x, ItemView &v) {
 	const instruments::Refractometer r = instruments::refractometer();
 	const CellState &state = m.world().snapshot_cell(x.cell);
 	v.sample.ml = draw::solution_m3(m.table(), state, m.kelvin(x.cell)) * 1e6; // (as it was drawn)
-	if (!(v.sample.ml >= r.least_drops * r.drop_ml * (1.0 - 1e-6)) || !(x.place == Place::Bench)) {
+	if (!(v.sample.ml >= r.least_drops * r.drop_ml * (1.0 - 1e-3)) || !(x.place == Place::Bench)) {
 		return;
 	}
 	const double n = refraction::index_d(m.table(), state, r.prism_c + 273.15) / instruments::air_index(r, m.kelvin(m.air), m.world().room_pressure());
@@ -476,7 +476,7 @@ void view_density_meter(const Lab::Impl &m, const Item &x, ItemView &v) {
 	}
 	const double c = instruments::rounded(kelvin - 273.15 + d.accuracy_c * m.drawn(x, knobs::Knob::ReadingError, x.id + ":meter_c"), m.digits(x, d.resolution_c));
 	v.sample.celsius = c;
-	if (!(v.sample.ml >= d.sample_ml * (1.0 - 1e-6)) || c < d.low_c || c > d.high_c) {
+	if (!(v.sample.ml >= d.sample_ml * (1.0 - 1e-3)) || c < d.low_c || c > d.high_c) { // (its U-tube full: to a thousandth, its sample warmed or cooled since it was drawn)
 		return;
 	}
 	double grams = m.liquid_g(state);

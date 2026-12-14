@@ -480,7 +480,7 @@ const Object &command() {
 			K("rack", STRING).d("the rack (one of a rack and a centrifuge)"),
 			K("centrifuge", STRING).d("(Stage 468) or the centrifuge, its lid open: a centrifuge tube held in its rotor"),
 			K("item", STRING).req().d("the vessel stood in it"),
-			K("place", INTEGER).d("its place, from 1 (none: the first free one)"),
+			K("place", INTEGER).d("its place, from 1 (none: a rack's first free one; a centrifuge's free one that balances its load best, Stage 474)"),
 		} };
 	static const Object unload{ .name = "unload",
 		.keys = {

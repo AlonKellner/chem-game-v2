@@ -3,6 +3,7 @@
 #include "lab/draw.hpp"
 #include "lab/lab.hpp"
 #include "lab/tables.hpp"
+#include "lab/ui.hpp"
 
 #include <doctest/doctest.h>
 #include <nlohmann/json.hpp>
@@ -204,4 +205,43 @@ TEST_CASE("draw: a salt solution spun for a day is graded: a pipette at its foot
 	CHECK(share[0] > mean * (1.0 + 5e-4));
 	CHECK(share[1] < mean * (1.0 - 5e-4));
 	CHECK(share[0] > share[1] * (1.0 + 1.5e-3));
+}
+
+TEST_CASE("draw: by hand at a person's pace, an empty pipette carried over a layered beaker shows its tip's height and, put down with its tip low, draws the lower liquid; high, the upper (Stage 474)") {
+	for (const bool low : { true, false }) {
+		std::string why;
+		auto ui = lab::Ui::open(bench(LAYERED), why);
+		REQUIRE_MESSAGE(ui != nullptr, why);
+		ui->whole_view();
+		float px = 0, py = 0, foot_y = 0, fx = 0, bx = 0, by = 0, top_y = 0;
+		REQUIRE(ui->locate("item:pipette", px, py));
+		REQUIRE(ui->locate("item:pipette@0.5,1", fx, foot_y)); // (its tip, under where it is held)
+		REQUIRE(ui->locate("item:beaker@0.5,0.97", bx, by)); // (just over the beaker's floor)
+		REQUIRE(ui->locate("item:beaker@0.5,0.55", fx, top_y)); // (in its upper liquid)
+		const float tip_below = foot_y - py, to_y = (low ? by : top_y) - tip_below;
+		ui->pointer(px, py, false);
+		ui->pointer(px, py, true);
+		ui->pointer(px, py, false);
+		for (int k = 1; k <= 30; ++k) { // (a second carrying it over)
+			const float s = static_cast<float>(k) / 30.0f;
+			ui->pointer(px + s * (bx - px), py + s * (to_y - py), false);
+			ui->frame(1.0 / 30.0);
+		}
+		ui->pointer(bx, to_y, true);
+		ui->pointer(bx, to_y, false);
+		for (int k = 0; k < 10; ++k) {
+			ui->frame(1.0 / 30.0);
+		}
+		const lab::ItemView p = item(ui->lab(), "pipette");
+		const double copper = ion(p, "copper"), nickel = ion(p, "nickel");
+		INFO((low ? "low" : "high") << ": said '" << ui->message() << "', copper " << copper << ", nickel " << nickel);
+		CHECK(p.condensed_ml == doctest::Approx(5.0).epsilon(0.01));
+		if (low) {
+			CHECK(copper > 0.0);
+			CHECK(nickel < 1e-3 * copper);
+		} else {
+			CHECK(nickel > 0.0);
+			CHECK(copper < 1e-3 * nickel);
+		}
+	}
 }

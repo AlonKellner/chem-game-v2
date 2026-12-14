@@ -781,6 +781,13 @@ bool valid(const chem::SpeciesTable &table, const Quantity &q, std::string &why)
 	if (fixed(q.what)) {
 		return true;
 	}
+	for (const KindDef &k : kind_defs()) { // (Stage 474) what any kind reads, or is set to: its own name for it
+		for (const auto *list : { &k.reads, &k.settings }) {
+			if (std::any_of(list->begin(), list->end(), [&q](const char *w) { return q.what == w; })) {
+				return true;
+			}
+		}
+	}
 	if (!table.has(table.find(q.what))) {
 		why = "no quantity or species \"" + q.what + "\"";
 		return false;

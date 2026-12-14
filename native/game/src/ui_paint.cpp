@@ -624,8 +624,8 @@ auto Ui::Impl::paint_room_overlays() -> void {
 // (Stage 474, GAME_SPEC §13 `fill` at a height) an empty pipette's tip in a vessel's liquid: a line across the vessel
 // at its height, and the height over its floor, mm (an overlay: flat)
 auto Ui::Impl::paint_tip_mark() -> void {
-	const int target = item_at(px, py, drag, true);
-	const Rect a = rect(drag);
+	const Rect a = drawn(drag); // (in hand)
+	const int target = tip_in(drag, a.cx(), a.y + a.h);
 	const std::optional<double> at = tip_mm(drag, target, a.y + a.h);
 	if (!at) {
 		return;

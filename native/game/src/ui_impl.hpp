@@ -2007,6 +2007,10 @@ struct Ui::Impl {
 	// height over the vessel's inside floor, mm (none: not a pipette to fill, or its tip not in the liquid); where it is
 	// let go, it draws there (`tip_y`: its tip on the screen)
 	std::optional<double> tip_mm(int pipette, int target, float tip_y) const;
+	// (Stage 474) the vessel an empty pipette's tip is in, its tip at (x, tip_y): what it draws from when let go there,
+	// wherever it is held (a pipette is taller than a beaker: held by its middle, the hand is over the beaker's mouth);
+	// -1 for none
+	int tip_in(int pipette, float x, float tip_y) const;
 	void paint_tip_mark();
 	// (Stage 437) whether a piece of glassware could rest on another's mouth; whether one rests on a mouth now
 	bool could_rest(const ItemView &a, const ItemView &b) const;

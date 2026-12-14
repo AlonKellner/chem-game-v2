@@ -38,6 +38,19 @@ auto Ui::Impl::tip_mm(int pipette, int target, float tip_y) const -> std::option
 	return std::round(std::clamp(over_cm, 0.0, level_cm) * 10.0); // (to a millimetre)
 }
 
+auto Ui::Impl::tip_in(int pipette, float x, float tip_y) const -> int {
+	if (pipette < 0) {
+		return -1;
+	}
+	const ItemView &p = view.items[static_cast<size_t>(pipette)];
+	const glass::Vessel *made = p.glassware == "pipette" ? glass::find(p.glassware, p.nominal_ml) : nullptr;
+	if (made == nullptr || p.condensed_ml > made->tolerance_ml) {
+		return -1;
+	}
+	const int in = item_at(x, tip_y - 1.0f, pipette, true);
+	return in >= 0 && tip_mm(pipette, in, tip_y) ? in : -1;
+}
+
 auto Ui::Impl::size_of(const ItemView &v, float &w, float &h) const -> void {
 	if (const UiKind *kind = ui_kind(v.kind)) { // (Stage 183) its entry's: a rod, a meter, an LED, a resistor, a supply; (Stage 185) an instrument
 		w = kind->w;

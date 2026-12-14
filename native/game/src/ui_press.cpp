@@ -8,7 +8,10 @@ auto Ui::Impl::drop(int index, float x, float y) -> void {
 		return; // (Stage 220) authoring: an item of the file to the cabinet (a supply), the outbox or the trash (out of it)
 	}
 	const ItemView v = view.items[static_cast<size_t>(index)];
-	const int target = item_at(x, y, index, true);
+	int target = item_at(x, y, index, true);
+	if (const int in = tip_in(index, x - grab_x + rect(index).w / 2, y - grab_y + rect(index).h); in >= 0) {
+		target = in; // (Stage 474) an empty pipette: the vessel its tip is in, wherever the hand is
+	}
 	// first it comes off what it is joined to
 	const bool was_on = v.place == "on", was_under = v.place == "under";
 	if (target >= 0 && (target == v.on || target == v.under || (!v.stands_in.empty() && view.items[static_cast<size_t>(target)].id == v.stands_in))) {

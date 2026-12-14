@@ -3,12 +3,17 @@
 #include <doctest/doctest.h>
 
 #include <cmath>
+#include <fstream>
+#include <iterator>
+#include <map>
+#include <optional>
 #include <memory>
 #include <string>
 
 #include <nlohmann/json.hpp>
 
 #include "lab/lab.hpp"
+#include "lab/ui.hpp"
 
 namespace {
 
@@ -32,6 +37,13 @@ lab::ItemView item(const lab::Lab &l, const std::string &id) {
 	}
 	FAIL("no item " << id);
 	return {};
+}
+double mol(const lab::ItemView &v, const std::string &species) {
+	double n = 0.0;
+	for (const lab::SubstanceView &s : v.contents) {
+		n += !s.wall && s.species == species ? s.mol : 0.0;
+	}
+	return n;
 }
 std::string tube(const std::string &id, int col, const std::string &contents) {
 	return R"({"id": ")" + id + R"(", "kind": "vessel", "glassware": "centrifuge_tube", "volume_ml": 15, "wall": "glass", "wall_g": 15, "at": [)" + std::to_string(col) +
@@ -60,7 +72,8 @@ TEST_CASE("settle or spin: copper hydroxide spun for a minute leaves clear liqui
 	ok(*l, json{ { "do", "wait" }, { "seconds", 5.0 } });
 	REQUIRE(item(*l, "standing").suspended > 0.5);
 	ok(*l, json{ { "do", "load" }, { "centrifuge", "spinner" }, { "item", "spun" } });
-	ok(*l, json{ { "do", "load" }, { "centrifuge", "spinner" }, { "item", "balance" }, { "place", 4 } });
+	ok(*l, json{ { "do", "load" }, { "centrifuge", "spinner" }, { "item", "balance" } });
+	CHECK(item(*l, "balance").held_at == 4); // (no place named: opposite tube B, where it balances it)
 	ok(*l, json{ { "do", "lid" }, { "centrifuge", "spinner" }, { "open", false } });
 	ok(*l, json{ { "do", "spin" }, { "centrifuge", "spinner" }, { "rpm", 3000 }, { "seconds", 60 } });
 	// how the one left standing clears, as the other spins: its suspended share by the minute
@@ -96,4 +109,105 @@ TEST_CASE("settle or spin: copper hydroxide spun for a minute leaves clear liqui
 		ok(*l, json{ { "do", "wait" }, { "seconds", 600.0 } });
 		MESSAGE("at " << 115 + 600 * (k + 1) << " s: standing " << item(*l, "standing").suspended << " suspended");
 	}
+}
+
+TEST_CASE("settle or spin: by hand at a person's pace on its own bench: base poured into both tubes, one spun against its balance, each tube carried onto the density meter and the refractometer, the prism wiped (Stage 474)") {
+	std::string why;
+	const std::string text = [] {
+		std::ifstream in(std::string(CHEM_REPO_ROOT) + "/data/benches/settle_or_spin.json");
+		return std::string(std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>());
+	}();
+	auto ui = lab::Ui::open(text, why);
+	REQUIRE_MESSAGE(ui != nullptr, why);
+	ui->whole_view();
+	const auto at = [&](const std::string &what, float &x, float &y) { REQUIRE_MESSAGE(ui->locate(what, x, y), "not on the screen: " << what); };
+	const auto frames = [&](int n) {
+		for (int k = 0; k < n; ++k) {
+			ui->frame(1.0 / 30.0);
+		}
+	};
+	const auto click = [&](const std::string &what) {
+		float x = 0, y = 0;
+		at(what, x, y);
+		ui->pointer(x, y, false);
+		ui->frame(1.0 / 30.0);
+		ui->pointer(x, y, true);
+		ui->pointer(x, y, false);
+		frames(10); // (a third of a second between a person's clicks)
+	};
+	std::string said; // what the screen said as it was put down
+	// a click to pick it up, frames while it is carried, a click to put it down (a right-click onto a vessel: what to pour)
+	const auto carry = [&](const std::string &what, const std::string &to, bool right = false) {
+		float x0 = 0, y0 = 0, x1 = 0, y1 = 0;
+		at(what, x0, y0);
+		at(to, x1, y1);
+		ui->pointer(x0, y0, false);
+		ui->pointer(x0, y0, true);
+		ui->pointer(x0, y0, false);
+		for (int k = 1; k <= 20; ++k) {
+			const float s = static_cast<float>(k) / 20.0f;
+			ui->pointer(x0 + s * (x1 - x0), y0 + s * (y1 - y0), false);
+			ui->frame(1.0 / 30.0);
+		}
+		const int mods = right ? lab::Ui::ModRight : 0;
+		ui->pointer(x1, y1, false, mods);
+		ui->pointer(x1, y1, true, mods);
+		ui->pointer(x1, y1, false, mods);
+		said = ui->message();
+		frames(10);
+	};
+	const lab::Lab &l = ui->lab();
+	carry("item:base_a", "item:standing", true);
+	click("panel:pour");
+	carry("item:base_b", "item:spun", true);
+	click("panel:pour");
+	frames(60);
+	CHECK(mol(item(l, "standing"), "copper_hydroxide") > 0.0015);
+	CHECK(mol(item(l, "spun"), "copper_hydroxide") > 0.0015);
+	carry("item:spun", "item:centrifuge");
+	carry("item:balance", "item:centrifuge");
+	CHECK(item(l, "spun").place == "held");
+	CHECK(item(l, "balance").held_at == item(l, "spun").held_at + 3); // (opposite it)
+	click("item:centrifuge");
+	click("lid:centrifuge");
+	click("rpm:centrifuge:-");
+	click("rpm:centrifuge:-");
+	click("timer:centrifuge:+");
+	click("spin:centrifuge");
+	click("item:centrifuge"); // (a click took it up with its controls: another sets it back on its place)
+	const lab::ItemView started = item(l, "centrifuge");
+	CHECK(started.spin.turning);
+	CHECK(started.spin.set_rpm == 3000.0);
+	CHECK(started.spin.imbalance_g < 2.0);
+	std::string w;
+	REQUIRE(ui->lab().command(R"({"do": "wait", "seconds": 90})", w));
+	CHECK_FALSE(item(l, "centrifuge").spin.turning);
+	click("item:centrifuge");
+	click("lid:centrifuge");
+	click("unload:centrifuge");
+	click("unload:centrifuge");
+	click("item:centrifuge");
+	CHECK(item(l, "spun").place == "bench");
+	// the density meter: tube B, then tube A (B's sample pushed out first)
+	carry("item:spun", "item:meter");
+	const lab::ItemView b = item(l, "meter");
+	INFO("said: " << said);
+	REQUIRE(b.sample.g_cm3);
+	carry("item:standing", "item:meter");
+	const lab::ItemView a = item(l, "meter");
+	REQUIRE(a.sample.g_cm3);
+	MESSAGE("by hand: over tube B " << *b.sample.g_cm3 << " g/cm3, over tube A " << *a.sample.g_cm3);
+	CHECK(*a.sample.g_cm3 > *b.sample.g_cm3 + 2.0e-3);
+	// the refractometer: tube B's drops, wiped, tube A's
+	carry("item:spun", "item:refractometer");
+	const std::optional<double> nd_b = item(l, "refractometer").sample.nd;
+	REQUIRE(nd_b);
+	click("item:refractometer");
+	click("wipe:refractometer");
+	click("item:refractometer");
+	CHECK(item(l, "refractometer").sample.ml == 0.0);
+	carry("item:standing", "item:refractometer");
+	const std::optional<double> nd_a = item(l, "refractometer").sample.nd;
+	REQUIRE(nd_a);
+	CHECK(std::fabs(*nd_a - *nd_b) <= 4.0e-4);
 }

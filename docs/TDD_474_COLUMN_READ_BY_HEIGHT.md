@@ -21,12 +21,12 @@ hand now draws at its tip's height (474.4): the experiments played at a person's
 
 | Phase | What | Status |
 |---|---|---|
-| 474.1 | Spec (GAME_SPEC §13 instruments and `fill`, §18 DR1), `data/instruments.json`, its sources | In progress |
-| 474.2 | A draw by height: one law for every sample (`fill`'s `at_mm`): the layers by height, each species at its profile, the suspension's solids by its zones | |
-| 474.3 | The instruments: `refractometer` and `density_meter`, each a cell of its own; `sample`, `empty`; readings `nd`, `g_cm3`, `celsius`; measured gates | |
-| 474.4 | The screen: their bodies and readouts; a pipette's tip height shown and drawn at; a person-paced play | |
-| 474.5 | `settle_or_spin` (year 1): its bench, tutorial, golden record | |
-| 474.6 | Records, docs, the user's look | |
+| 474.1 | Spec (GAME_SPEC §13 instruments and `fill`, §18 DR1), `data/instruments.json`, its sources | Done |
+| 474.2 | A draw by height: one law for every sample (`fill`'s `at_mm`): the layers by height, each species at its profile, the suspension's solids by its zones; the profile keeps its field (the user's choice) | Done |
+| 474.3 | The instruments: `refractometer` and `density_meter`, each a cell of its own; `sample`, `empty`; readings `nd`, `g_cm3`, `celsius`; measured gates | Done |
+| 474.4 | The screen: their bodies and readouts; a pipette's tip height shown and drawn at; a person-paced play | Done |
+| 474.5 | `settle_or_spin` (year 1): its bench, tutorial, golden record | Done |
+| 474.6 | Records, docs, the user's look | In progress |
 
 ## 1. A draw by height
 
@@ -84,15 +84,58 @@ mass share across a layer) still splits a strong one; 1 M NaCl at a bench centri
 
 ## 3. `settle_or_spin`
 
-(Written at 474.5.)
+`data/benches/settle_or_spin.json`, `data/tutorials/settle_or_spin.json` (year 1). Two 15 mL centrifuge tubes of
+copper sulfate solution (0.002 mol in 10 g of water); a small beaker of sodium hydroxide for each (0.0045 mol in 4.5 g:
+a tenth more than the copper takes); a tube of 14.6 g of water to balance; the centrifuge, the density meter, the
+refractometer; 20 °C. The base poured into each tube; tube B spun for a minute at 3000 rpm against the water; tube A
+left standing; each tube carried onto the density meter (its top 2 mL), then onto the refractometer (three drops,
+the prism wiped between).
+
+What the lab reads (`lab_tests` "settle or spin", by commands and by hand):
+
+| | Over tube B (spun) | Over tube A (standing) |
+|---|---|---|
+| Held up after the spin (truth) | 0 | 0.97 |
+| Density meter, g/cm³ | 1.0225 (by hand 1.0232) | 1.0264 (by hand 1.0270) |
+| Refractometer, nD | 1.3362 | 1.3362 |
+
+The difference, some 0.004 g/cm³, is four times the meter's accuracy: the copper hydroxide held up in tube A's
+sample. The index is the same: the refractometer reads the solution. Left standing, tube A's cloud comes down in
+some 50 minutes, into a gel bed that fills 99.5 % of the tube (Stage 316's bed packing for copper hydroxide's loose
+flocs): gravity alone never gives clear liquid over it; spinning packs it at the tip.
+
+Two things the experiment needed of Stage 468's centrifuge:
+- **A hand balances the load**: `load` with no place named puts a tube in the free place that leaves the load best
+  balanced (the first of those alike), so the water goes opposite tube B; before, the second tube went next to the
+  first, 26 g out of balance, and the drive tripped.
+- **`spinning` from its start**: the view's `turning` is the lab's (a run under way until its rest, as the lid's
+  lock reads it), not a speed over nought; a strict tutorial's clock stands until its step's check holds, and at its
+  first instant a run's speed is nought.
 
 ## 4. What was built
 
-(Written as the phases close.)
+- The draw: `src/lab_draw.cpp`, `lab/draw.hpp` (`check_DR1`, `solution_m3`: the one volume law a sample is drawn
+  to and read by, `fill`'s to a mark); `fill`'s `at_mm`; the screen's tip height (`tip_mm`, `paint_tip_mark`).
+- The instruments: `lab/refraction.hpp`, `lab/instruments.hpp` (`Refractometer`, `DensityMeter`, `air_index`),
+  `src/lab_samplers.cpp` (`sample`, `empty`), their kinds, bodies, readouts and `wipe:`.
+- The kept field: `CellMeta`'s field history, `World::set_field`'s epochs, `Simulation::profile`'s held term, SD3,
+  saved (`field`, `field_since`, `held`, `held_ticks`; not digested).
+- `settle_or_spin`, its golden record and time; a kind's own readings named in a tutorial's checks
+  (`conditions.cpp`, `valid`).
 
 ## 5. Results
 
-(Written as the phases close.)
+- Every session digest for digest; every golden record within its readings (474.6).
+- Records made again within resolution (`make records`): the plays whose pipette's tip stood at or below the
+  vessel's floor now draw at `at_mm` 0, the column's foot, by its profile's volume share, where they drew the whole
+  column's mean before. ksp (366 readings moved), titration (112), titration_curve (157), standard (149),
+  redox_titration (1115) and freezing_ideal (1, a report's truth): the most, standard's `diluted water l g`
+  24.9203 → 24.9217 g, 0.14 of its resolution; every other under a thousandth. alum's points re-chosen (its record
+  unchanged). `settle_or_spin`'s golden record, pace and time new (about 6 min: 119 s on the screen, 248 s reading).
+- Tests: DR1's self-test; four draws (layers, mixed, a suspension's zones, a spun salt: foot +0.09 %, top −0.12 %
+  after a day at 4000 rpm, its profile kept past the rotor's stop); the instruments at their sources' conditions
+  (water and the CRC's NaCl, refractometer within 5e-4, density meter within 1e-3); the samplers in and out, nothing
+  made or lost; SD3's self-test and a kept profile fading over days; `settle_or_spin` by commands and by hand.
 
 ## Open
 
