@@ -451,6 +451,19 @@ TEST_CASE("guided: a gas's trace is held by its cell's gas: a dish cooling in a 
 	CHECK(std::fabs(now.grams - fine.grams) < 0.002);
 }
 
+TEST_CASE("guided: a cell the heat solve foretells holds no step it could not meet at the least: water boiling under a bell jar pumped down takes fewer steps, and reads as at short steps (Stage 471)") {
+	// the jar's few millimoles of gas, 0.23 J/K, take the steam's condensing on the jar's wall, 31 W: the pinned note
+	// (Stage 178) grows with the step, and at 1/240 s it stood at 1.3. No step the lab allows met it, and it held the
+	// guide at its least for fifteen seconds; it now holds nothing where it would pass 1 at the least
+	const std::string bench_json = read("data/benches/bell_jar.json");
+	const std::vector<std::string> setup = { R"({"do": "stand", "item": "beaker", "in": "jar"})", R"({"do": "cap", "item": "jar", "to": 0})", R"({"do": "pump", "item": "jar", "on": true})" };
+	const Played now = played(bench_json, setup, 40.0, -1, "beaker", "water"), fine = played(bench_json, setup, 40.0, -1, "beaker", "water", -1.0, 0.1, 0.5);
+	MESSAGE("forty seconds pumped down: " << now.steps << " steps (" << fine.steps << " at short steps); the beaker " << now.celsius << " C (" << fine.celsius << "), its water " << now.grams << " g (" << fine.grams << ")");
+	CHECK(fine.celsius < 39.0); // (it boils, and cools)
+	CHECK(now.steps < 3600); // (4,707 until then: 28.072 C, 29.4067 g)
+	CHECK(std::fabs(now.celsius - fine.celsius) < 0.1);
+	CHECK(std::fabs(now.grams - fine.grams) < 0.01); // a balance's 0.01 g
+
 TEST_CASE("guided: a solid a rated reaction makes from nothing is weighed against a trace of its cell: alum heated in a crucible gives up its water in fewer steps, and reads as at short steps (Stage 479)") {
 	// KAl(SO4)2.12H2O -> KAl(SO4)2.3H2O + 9 H2O, first order in the alum: as the crucible warms, its rate grows by a
 	// share of itself a step, and its trihydrate, made from nothing, by the same share: the step's extent was in full
