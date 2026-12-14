@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-13, Stage 452; a column solved implicitly)
+## 0.453.1 (2026-12-13, Stage 452; a column solved implicitly)
 
 - `docs/TDD_452_IMPLICIT_COLUMN.md` (GAME_SPEC §6 "What is dissolved in a field"; Stage 444's Open, before T-SEP-3;
   R-SEP-2). A column's exchange of what is dissolved and of its liquids that mix is one implicit (backward Euler) step:
