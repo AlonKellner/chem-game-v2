@@ -1017,9 +1017,10 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 		// (Stage 457) each reflecting solid with its grains' index, by mass: under a liquid, its colour its wet one (below)
 		struct Grains {
 			chem::SpeciesId id;
-			double g = 0.0, darker = 1.0, size_um = 0.0, n = 0.0;
+			double g = 0.0, darker = 1.0, size_um = 0.0, n = 0.0, particles = 0.0;
 		};
 		std::vector<Grains> grains;
+		double liquid_n = 0.0; // (its liquid's index at the sodium D line, below)
 		bool glass = false;
 		const int first_line = line_count;
 		for (const SubstanceView &s : v.contents) {
@@ -1099,7 +1100,7 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 				solid_lw += s.g * lwir_reflectance(s.species); // (by mass, below)
 				solid_g += s.g;
 				if (kind == Kind::Reflect) {
-					grains.push_back({ id, s.g, darker, s.size_um, mie::index_of(s.species.c_str()) });
+					grains.push_back({ id, s.g, darker, s.size_um, mie::index_of(s.species.c_str()), static_cast<double>(s.particles) });
 				}
 				const double cm = s.size_um * 1e-4;
 				cross_section_cm2 += static_cast<double>(s.particles) * PI * cm * cm / 4.0;
@@ -1154,7 +1155,7 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 			// (Stage 457, docs/TDD_457_THIN_HAZE.md) under a liquid, a powder whose grains' index is known is its wet colour:
 			// each grain turns aside less where its index is nearer the liquid's (Mie, at the liquid's index at the sodium D
 			// line), what it takes the same. Mixed by mass as dry
-			const double liquid_n = liquid_index[static_cast<size_t>(589 - chem::optics::FIRST_NM)];
+			liquid_n = liquid_index[static_cast<size_t>(589 - chem::optics::FIRST_NM)];
 			bool wet = false;
 			for (const Grains &gr : grains) {
 				wet = wet || (gr.n > 0.0 && gr.size_um > 0.0);
@@ -1632,7 +1633,19 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 				// its pixels' histories)
 				const double clumped = v.floc_um > v.grain_um && v.grain_um > 0.0 ? std::exp(std::round(100.0 * (2.0 - lab::flocs::constants().fractal) * std::log(v.floc_um / v.grain_um)) / 100.0) : 1.0;
 				const double shades = 1.0 - std::clamp(v.fine_share, 0.0, 1.0) * (1.0 - std::min(clumped, 1.0));
-				const double haze = EXTINCTION_EFFICIENCY * held_up * shades * cross_section_cm2 / v.liquid_ml;
+				// (Stage 457) each solid whose grains' index is known by Mie in its liquid at 550 nm, its extinction less what its
+				// grains throw forward (Q_ext - g Q_sca: Stage 45's for bubbles, Joseph, Wiscombe and Weinman's delta scaling): what
+				// goes on with the light within the forward peak is not taken from it. To a thousandth, by the grain's size
+				double extinction_cm2 = EXTINCTION_EFFICIENCY * cross_section_cm2;
+				for (const Grains &gr : grains) {
+					if (gr.n > 0.0 && gr.size_um > 0.0 && liquid_n > 1.0) {
+						const double cm = gr.size_um * 1e-4, area = gr.particles * PI * cm * cm / 4.0;
+						const mie::Scattering m = mie::sphere(PI * gr.size_um * 1000.0 * liquid_n / 550.0, gr.n / liquid_n);
+						const double q = std::round((m.q_ext - m.g * m.q_sca) * 1000.0) / 1000.0;
+						extinction_cm2 += area * (q - EXTINCTION_EFFICIENCY);
+					}
+				}
+				const double haze = held_up * shades * std::max(extinction_cm2, 0.0) / v.liquid_ml;
 				// (Stage 316, GAME_SPEC §11 A precipitate's flocs) clumped, its flocs drawn falling, each at its true size: its
 				// solids' haze (MORE's x, under its front) is then theirs, drawn as bubbles are, at their number, radius and
 				// fall (as finely as bubbles')

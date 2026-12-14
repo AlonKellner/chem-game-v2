@@ -2189,6 +2189,45 @@ float haze_back(float haze) {
 	return 1.0 / -log(u) - u / (1.0 - u);
 }
 
+// (Stage 457, GAME_SPEC §12.2, docs/TDD_457_THIN_HAZE.md) the room's light a haze sends along a ray, a share of it.
+// Kubelka and Munk's slab, lit diffusely by the room from both sides, reflects R and passes T and takes in A = 1 - R - T
+// of the light it meets, 1 - e^-2tau of it (a diffuse beam's path is twice the normal's). The ray's line meets
+// `haze` = 1 - e^-tau and sends on what of it is not taken in: haze (1 - A / (1 - e^-2tau)). Its grains' deep
+// reflectance `r` (their row) gives K/S = 2 s^2 / (1 - s^2) with s = (1 - r) / (1 + r); its depth (its extinction, what
+// goes forward with the light taken as not scattered, Stage 45's) S X = tau (1 - s^2). Deep, r (Stage 45's `scatter *
+// haze` at one); a haze that takes nothing is not seen in a uniform room (A = 0: all it meets sent on); thin, haze (1 -
+// s^2), paler than r. Against a slab's Monte Carlo of isotropic grains: within 0.11 at every depth (test_thin_haze.cpp)
+float diffused(float haze, float r) {
+	if (haze <= 0.0) {
+		return 0.0;
+	}
+	float u = max(1.0 - haze, 1.0e-7);
+	float tau = -log(u);
+	float rr = clamp(r, 1.0e-6, 1.0);
+	float s = (1.0 - rr) / (1.0 + rr);
+	float s2 = s * s;
+	if (tau < 1.0e-3) {
+		return haze * (1.0 - s2); // (thin: of what it meets, what it does not take in)
+	}
+	float sx = tau * (1.0 - s2);
+	float ks = 2.0 * s2 / max(1.0 - s2, 1.0e-6);
+	float a = 1.0 + ks;
+	float b = sqrt(ks * (ks + 2.0));
+	float t = b * sx;
+	float back = 1.0 / (a + b); // (deep: R∞, nothing through)
+	float through = 0.0;
+	if (t <= 30.0) {
+		float e = exp(t);
+		float sh = t < 1.0e-3 ? sx * (1.0 + t * t / 6.0) : (e - 1.0 / e) * 0.5 / b; // sinh(t) / b
+		float d = a * sh + (e + 1.0 / e) * 0.5;
+		back = sh / d;
+		through = 1.0 / d;
+	}
+	// of the diffuse light the layer meets (1 - e^-2tau) what it takes in, the share of what this pixel's line meets
+	float taken = (1.0 - back - through) / max(1.0 - u * u, 1.0e-7);
+	return haze * max(1.0 - taken, 0.0);
+}
+
 // (Stage 382) the optical depth of the gas a layer crosses over its contents: its row read only where it crosses some
 float gas_depth(Layer l, int start, float nm) {
 	return l.gas_cm > 0.0 ? row_at(start + GAS_ROW * ROW, nm) * l.gas_cm : 0.0;
@@ -2231,10 +2270,11 @@ Shade shade_layer(Shade s, Path q, Layer l, Spot spot, int k, float nm) {
 	float through = exp(-depth);
 	float a = through * (1.0 - haze) * (1.0 - l.solid) * glass;
 	float back = exp(-depth * haze_back(haze)); // (what its haze turns back crossed, Stage 316)
-	float b = (scatter * back * haze * (1.0 - l.solid) + colour * through * l.solid + glow * (exp(-depth * 0.5) * l.solid + l.glowing)) * glass;
+	float shed = diffused(haze, scatter) * back; // (Stage 457: by two fluxes; Stage 316: what its haze turns back crossed)
+	float b = (shed * (1.0 - l.solid) + colour * through * l.solid + glow * (exp(-depth * 0.5) * l.solid + l.glowing)) * glass;
 	// (Stage 53) what its contents neither pass nor turn back they emit at their temperature, what its wall takes
 	// in at the wall's
-	b = b + heat.x * (glass - a - (scatter * back * haze * (1.0 - l.solid) + colour * through * l.solid) * glass) + heat.y * (1.0 - glass);
+	b = b + heat.x * (glass - a - (shed * (1.0 - l.solid) + colour * through * l.solid) * glass) + heat.y * (1.0 - glass);
 	if (s.own) {
 		s.b_front = a * s.b_front + b;
 		s.a_front = a * s.a_front;
@@ -2304,12 +2344,13 @@ float shaded(Shade s, Path q, float pass, float c0, float c1, bool liquid, float
 		float k = scene_vec(HEADER_VECS + s.body * BODY_VECS + 2).x + bubbles_seen(s.body, q.x, q.y, max(c0, c1), held);
 		float haze = liquid ? haze_along(s.body, chord_of_part(c0, c1, max(k, 1.0e-6)), q.x, q.y, held) : 0.0;
 		float back = exp(-depth * haze_back(haze));
-		seen = mix(seen, s.scatter * back, haze);
+		float shed = diffused(haze, s.scatter) * back; // (Stage 457: by two fluxes)
+		seen = seen * (1.0 - haze) + shed;
 		seen = mix(seen, s.colour * through + s.glow * exp(-depth * 0.5), s.solid);
 		seen = seen * s.glass;
 		// (Stage 46) what it passes and what it turns back, and the rest it emits
 		float own_a = through * (1.0 - haze) * (1.0 - s.solid) * s.glass;
-		float own_r = ((s.scatter * back * haze) * (1.0 - s.solid) + s.colour * through * s.solid) * s.glass;
+		float own_r = (shed * (1.0 - s.solid) + s.colour * through * s.solid) * s.glass;
 		seen = seen + s.theta * (s.glass - own_a - own_r) + s.theta_wall * (1.0 - s.glass); // (Stage 53: its contents', its wall's)
 	}
 	if (q.refractor >= 0) {
@@ -2408,8 +2449,9 @@ vec2 body_does(Layer l, float colour, float scatter, float glow, float skin_dept
 	float through = exp(-depth);
 	float a = through * (1.0 - l.haze) * (1.0 - l.solid) * skin;
 	float back = exp(-depth * haze_back(l.haze)); // (Stage 316: from the mean depth of its first scattering)
-	float b = (scatter * back * l.haze * (1.0 - l.solid) + colour * through * l.solid + glow * (exp(-depth * 0.5) * l.solid + l.glowing)) * skin;
-	float r = (scatter * back * l.haze * (1.0 - l.solid) + colour * through * l.solid) * skin;
+	float shed = diffused(l.haze, scatter) * back; // (Stage 457: by two fluxes)
+	float b = (shed * (1.0 - l.solid) + colour * through * l.solid + glow * (exp(-depth * 0.5) * l.solid + l.glowing)) * skin;
+	float r = (shed * (1.0 - l.solid) + colour * through * l.solid) * skin;
 	b = b + heat.x * (skin - a - r) + heat.y * (1.0 - skin);
 	return vec2(pass * a, pass * b + max(1.0 - pass - absorbed - mirror.x, 0.0) * room + mirror.y + absorbed * heat.y);
 }
