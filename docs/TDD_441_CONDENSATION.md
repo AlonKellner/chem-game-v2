@@ -175,7 +175,8 @@ readings' resolutions, 39 beyond (the user's approval asked before re-recording,
 vacuum's warning 42 s sooner (3445 s), gravimetric's and sulfate's crucibles 3.6 C cooler when dry (dry sooner: the
 oven), boiling_point's solution boils higher a step later (7 resolutions), mixtures 7.8, copper_cycle 6.3, demo 4.8,
 alum 4.6, vapour and titration 3.9, rate 2.7, quota 2.1, freezing_point 1.8, antacid 1.5, precipitate 1.2; every
-other within its resolutions. The largest move of
+other within its resolutions. The sessions: the demo's flask's water at its hour's end 7.645 g (7.500; 14.5 resolutions), its
+distillate 27.67 g (27.80); the pressure session's stopper warns at 978 s (995; 17 resolutions). The largest move of
 each, by cause:
 
 **Steam held on a heated vessel's cooler walls** (up to 108 g/m^2 of its inside above the liquid; run back past it):
