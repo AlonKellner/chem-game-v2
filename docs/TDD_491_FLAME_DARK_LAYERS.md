@@ -10,7 +10,7 @@ ASan, a read in `scene_vec` past the scene's table, from `flame_of_layer` ← `f
 |---|---|---|
 | 0 | The cause | done |
 | 1 | The fix; the frames as they were | done |
-| 2 | Land (no look: no behaviour changes) | |
+| 2 | Land (no look: no behaviour changes) | signed off by the user, 2026-12-14 |
 
 ## Phase 0: the cause
 
