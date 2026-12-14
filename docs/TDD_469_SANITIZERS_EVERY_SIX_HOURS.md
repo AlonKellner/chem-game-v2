@@ -33,7 +33,7 @@ CI's runner time on main, the 48 hours to 2026-12-14 13:00 (`gh run list`, each 
 - **Docs:** WORKFLOW's CI table and Stage 308's line.
 
 **What the user takes on:** a sanitizer failure is seen within about seven hours of its land (the next six-hour slot,
-plus its hour's run), not within one to three hours. Since Stage 262 a failure found on main is fixed forward by a new
+plus its hour's run), not within one to three hours. A failure found on main is fixed forward by a new
 stage; no land waits on the sanitizers ("don't wait for the two hour sanitizer").
 
 **Expected:** verify-main about 4 runs a day, some 28 runner-hours in two days (from 53.6); per-land ASan 0 (from
