@@ -1,5 +1,23 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-14, Stage 485; floating and banding: light grains rise into a cream, every solid rests at its band, a density column)
+
+- `docs/TDD_485_FLOATING_AND_BANDING.md` (GAME_SPEC §6 "Floating and banding", §18 FL1, §20; T-SEP-11, R-SEP-3,
+  R-SEP-6). Settling records move (§4 there; the user's approval at the records step).
+  - **A rising set**: grains lighter than their liquid rise by Stage 316's law, mirrored, into a cream under the
+    surface; `suspended` counts both sets.
+  - **Bands**: each solid rests on the first liquid it cannot cross (a bed on an interface, a cream under a lighter
+    layer); its law reads the liquid it crosses. Invariant FL1; a layer split in halves now sends its solids where
+    they lie, not half of them up.
+  - **Two of Stage 316's numbers corrected**: the fronts move over the section where they stand (a conical tube's
+    were 230 times too slow, a beaker's twice), and the settling liquid's density is the solution's own.
+  - **A draw by height** takes a cream from the top; **`rests_ml`**, the mark a solid rests at, read on a vessel's
+    scale by instruments.
+  - **Six plastics** (polypropylene, HDPE, polystyrene, nylon 6,6, PMMA, PET): densities from the RSC, AmesWeb and
+    LibreTexts, heat capacities from the ATHAS data bank.
+  - **`density_column`** (year 1): four tinted salt solutions laid gently in a cylinder, six kinds of bead each
+    resting on the first liquid denser than it.
+
 ## Unreleased (2026-12-14, Stage 474; a column read by height: a pipette draws where its tip stands, an Abbe refractometer and a density meter read the sample, a spun gradient kept when its rotor stops)
 
 - `docs/TDD_474_COLUMN_READ_BY_HEIGHT.md` (GAME_SPEC §13 `fill` at a height, `sample`, refractometer, density meter,

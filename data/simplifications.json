@@ -261,6 +261,18 @@
 			"error": "0.015 J of a liquid's turning, against the joules a minute of stirring adds"
 		},
 		{
+			"id": "a_set_at_its_mean_band",
+			"about": "model",
+			"touches": [
+				[
+					"phase:solid",
+					"phase:liquid"
+				]
+			],
+			"text": "Floating and banding (Stage 485): a vessel's sinking solids settle as one set and its rising ones as another; a set whose solids band at several interfaces rests at their mean, by volume; a lump rests at once at its band, its fall or rise through the liquid not drawn; a solid lighter than its layer's liquid rests at that layer's top",
+			"error": "Two powders of different densities sinking to two interfaces settle at one mean front and one bed between them; a 4 mm bead falls through 10 cm of water in a few seconds, here at once"
+		},
+		{
 			"id": "grains_settle_at",
 			"about": "model",
 			"touches": [

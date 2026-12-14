@@ -22,11 +22,11 @@ liquid less the cream's own under the surface.
 
 | Phase | What | Status |
 |---|---|---|
-| 485.1 | Spec (GAME_SPEC §6 Floating and banding, §18 FL1); the plastics' data and sources | In progress |
-| 485.2 | The rising set: Kynch's zones mirrored for grains lighter than their liquid; saved | Planned |
-| 485.3 | Each set at its band: its bed at its isopycnic interface, its law reading the liquid it crosses; FL1 | Planned |
-| 485.4 | The picture: a cream under the surface, lumps where they float (the stack's base) | Planned |
-| 485.5 | `density_column` (year 1): its bench, tutorial, golden record; a solid's height read | Planned |
+| 485.1 | Spec (GAME_SPEC §6 Floating and banding, §18 FL1); the plastics' data and sources | Done |
+| 485.2 | The rising set: Kynch's zones mirrored for grains lighter than their liquid; saved | Done |
+| 485.3 | Each set at its band: its bed at its isopycnic interface, its law reading the liquid it crosses; FL1; a draw by height reads both sets | Done |
+| 485.4 | The picture: a cream under the surface, lumps where they float (the stack's base) | Planned (after 473, 476 land) |
+| 485.5 | `density_column` (year 1): its bench, tutorial, golden record; `rests_ml`, a solid's mark | Done but its record |
 | 485.6 | Records, docs, the user's look | Planned |
 
 ## 1. What there was
@@ -52,6 +52,44 @@ liquid less the cream's own under the surface.
 - The crystallinity of HDPE and PP is design.
 
 **Their formation terms** are 0: no reaction names them, as a wall's.
+
+## 3. What was built
+
+- **The rising set** (`Item::rise_*`, saved since 485): Stage 316's zones, mirrored. Its heights run from the
+  surface down; its bed is the cream. `suspended` is both sets' held-up share. A set out powder lies in its cream.
+- **Bands** (`Lab::Impl::band_of`): each solid's band is the first liquid it cannot cross, judged against the liquid
+  of the layer the kernel holds it in. A set's heights are shifted by the bulk past its band (`beyond_m3`); its law
+  reads the liquid of its region alone.
+- **FL1** (`chem::check_FL1`, §18): a column's solids lie at their bands. Its self-test sets beads in the wrong
+  layers (`native/tests/test_floating.cpp`).
+- **A layer split shares no solids by halves.** Stage 63's split in two (a steep step, Stage 444's field) moved half
+  of everything, a sediment too; it now moves half the liquid and sends the solids where they lie. Found by FL1:
+  water over 20 % salt split its salt layer every step and left half the PET over the lower half.
+- **A draw by height** (Stage 474's) reads both sets at their bands: a pipette under the surface of a creamed
+  powder takes the cream.
+- **`rests_ml`**, a material measure: the mark a solid rests at, mL of its vessel's contents from its floor; one
+  lighter than its layer's liquid at that layer's top. By instruments, read on the vessel's scale or marks as its
+  contents' volume is (`read_rests_ml`).
+- **`density_column`**: 20 mL each of water and of 10, 20 and 26 % salt, tinted, poured gently densest first in a
+  100 mL cylinder; five beads of each plastic tipped in. The beads rest at 81 (PP, HDPE: the surface), 60.6 (PS),
+  40.4 (nylon), 20.2 (PMMA) and 0 mL (PET). Poured at once, not gently, the four mix as they land, and PS floats,
+  nylon sinks (a test holds both). The tutorial's checks bracket the marks widely: a hand's "all" is about all
+  (17.75 of 20 mL at this seed), and a tipped bead sinks over the next step (its check waits).
+
+## 4. Two of Stage 316's numbers were wrong
+
+Both move every settling record (the records step brings them to the user):
+
+1. **The fronts moved over the column's floor area** (`column_area`, the inside 1e-3 cm over the floor), not the
+   section where each front stands. A 250 mL beaker's rounded foot is half its body's section (18 against 36 cm²):
+   its fronts ran half as fast as they should. A conical centrifuge tube's tip is 7.2e-7 m² against its body's
+   1.67e-4: 230 times too slow. Now `chem::column_area` at each front's height.
+2. **The settling liquid's density** was its liquid's mass over its solvent's volume alone (20 % salt read 1.248,
+   not 1.148). Now `chem::liquid_density`.
+
+With the first, copper hydroxide in a 15 mL tube left on the bench (Stage 468's test) no longer stays held up past
+90 s: its flocs, near their gel share, form a network through 9.5 of its 10 mL in some 15 s, which packs slowly. The
+test now holds the beds (the spun one's 0.08 mL, the standing one's over 5 mL), not `suspended`.
 
 ## Open
 
