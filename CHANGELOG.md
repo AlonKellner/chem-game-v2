@@ -19,6 +19,26 @@
     (oil_and_water, electroplating, iodide_electrolysis; the most a reading moved, 1.3e-5 of its resolution); the other
     75 and the sessions digest for digest.
 
+## 0.453.0 (2026-12-14, Stage 453; `make claim` takes the number of the caller's own stage branch)
+
+- `docs/TDD_453_CLAIM_OWN_BRANCH.md` (T-DEV). The lab is as it was: every digest, record and session.
+  - **A `stage-N` worktree made before its claim can still claim N**: `make claim` in it claims N. Its own branch and
+    worktree no longer hold the number against it. Anything else that holds N still refuses it (another session's
+    claim, main's history, a TDD). One's own claim made again stands, and nothing is written twice.
+
+## 0.451.3 (2026-12-13, Stage 449; the waiting marks' frames, read by their rate)
+
+- `docs/TDD_449_WAITING_FRAMES.md` (the 8 ms frame). Findings only: the game is as it was.
+  - **A frame's median misreads a heavy mark on this Mac.** Its frames alternate long and short, two in 16.7 to 17 ms,
+    so the median and the share over 8.33 ms read the long half. By their mean, four of the census's ten waiting marks
+    run at 120 frames a second or more, three within 10 % of it (dumas, ksp, ammine at 109), three short of it:
+    siphon (72), fizz (86), capillary (87).
+  - **Ammine's waiting** has nothing to spare: its beaker's solid dissolves, its vortex deepens and its bath's ice
+    melts. A content grain of a 16th, held tags, rounded temperatures and a scene sent every third frame left its frames
+    as they were.
+  - **Siphon's levels drawn to a quarter of a pixel** would take it from 73 to 87 frames a second (governed): a change
+    of the picture, put to the user, not built.
+
 ## 0.451.2 (2026-12-13, Stage 444; what is dissolved in a field)
 
 - `docs/TDD_444_SOLUTION_GRADIENT.md` (GAME_SPEC §6 "What is dissolved in a field"; T-SEP-8, R-SEP-2, R-SEP-7). A true
