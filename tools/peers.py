@@ -325,7 +325,8 @@ def self_test():
             bad.append("the repository's numbers not read")
         # (Stage 459) a landed number whose branch and worktree are still here reads as landed: its worktree cannot
         # claim it again (Stage 456's, 2026-12-14, claimed from its old worktree at main)
-        if held.get(300) != "main's history" or own_held(held, 300).get(300) != "main's history":
+        landed = lambda why: why == "main's history" or (why or "").startswith("docs/TDD_")  # (a shallow clone: its TDD)
+        if not landed(held.get(300)) or not landed(own_held(held, 300).get(300)):
             bad.append(f"a landed number read as its branch's: {held.get(300)}")
     print("peers --self-test:", "ok" if not bad else "; ".join(bad))
     return 1 if bad else 0

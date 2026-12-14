@@ -53,6 +53,11 @@ T-DEV. **In short:** no behaviour of the lab changes.
 - **`peers_self_test`:** a landed number whose branch is still there reads as landed, and stays held after
   `own_held`.
 
+### The first land
+
+- **The branch's own CI gate failed** on `peers_self_test`. A runner's checkout is shallow: main's history there
+  lacks "Stage 300", and the number reads as held by its TDD. That is landed too, so the check takes either.
+
 ## 5. Phases
 
 | Phase | What | State |
