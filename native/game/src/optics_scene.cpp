@@ -63,7 +63,14 @@ constexpr double PACKING = 0.5; // how much of a heap is solid
 double bulky(const lab::ItemView &v) {
 	return v.bed_share > 0.0 && v.bed_share < PACKING ? std::exp(std::round(1000.0 * std::log(PACKING / v.bed_share)) / 1000.0) : 1.0;
 }
+// (Stage 316, the sixth look) the steepest what lies in it stands: a dry powder's angle of repose; a sludge of flocs none,
+// level across the floor, as it settled (rained onto the whole floor, and flowing: Kynch's bed, its top the bed's front,
+// the cloud resting on it). The lab's pour reads its solids as a heap's, as it reads their bulk (GAME_SPEC §20)
+double slope_of(const lab::ItemView &v) {
+	return bulky(v) > 1.0 ? 0.0 : REPOSE;
+}
 constexpr float HEAP_HELD_PX = 1.0f / 64.0f; // (Stage 431) a heap's move under which it is drawn as it was
+constexpr float SLUDGE_FOOT_PX = 65536.0f; // (Stage 316) a level sludge's foot: its height over it falls by a 65,536th of itself a pixel
 constexpr double EXTINCTION_EFFICIENCY = 2.0; // of a particle much larger than the wavelength
 constexpr double GREY = 0.5; // the reflectance of a solid with no spectrum
 
@@ -1287,7 +1294,7 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 				// angles' cosines: a liquid warming keeps its pixels' histories between steps)
 				const surface::Liquid of = optics_liquid(v.capillary_cm, v.wall_cos, v.dry_cos,
 						v.pours_into >= 0 && !v.inverted && (v.pours_ml_s > 0.0 || v.drips_ml_s > 0.0)); // (Stage 172: a lip a stream runs over; Stage 174: or drops leave)
-				const contents::Lying l = contents::lying(*made, lie[3], std::max(v.condensed_ml - sediment, 0.0) + v.displaced_ml, sediment, body.vortex, body.side, of);
+				const contents::Lying l = contents::lying(*made, lie[3], std::max(v.condensed_ml - sediment, 0.0) + v.displaced_ml, sediment, body.vortex, body.side, of, slope_of(v));
 				// Drawn to a sixty-fourth of a pixel (Stage 33): what lies in a vessel moves by less at every step of
 				// the lab (a vortex nearing its size, a liquid losing vapour), and a pixel's rays are followed again
 				// whenever what it looks through has moved at all. Nothing a sixty-fourth of a pixel can show is lost.
@@ -1325,7 +1332,7 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 							const LayerView &layer = side[side.size() - 1 - k]; // (the view lists them from the top)
 							const int band_set = band_set_of(layer);
 							below += layer.liquid_ml;
-							const double over = k + 1 == bands ? 1e9 : drawn(contents::lying(*made, lie[3], (share < 1.0 ? below / share : below) * scale, sediment, 0.0, body.side, of).liquid_level);
+							const double over = k + 1 == bands ? 1e9 : drawn(contents::lying(*made, lie[3], (share < 1.0 ? below / share : below) * scale, sediment, 0.0, body.side, of, slope_of(v)).liquid_level);
 							table[1 + 3 * k] = static_cast<float>(band_set);
 							table[2 + 3 * k] = static_cast<float>(under);
 							table[3 + 3 * k] = static_cast<float>(std::max(over, under));
@@ -1638,17 +1645,20 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 				put(at + GAS_DRAWN, 3, v.plume_extinction > 0.0 && body.plume_x > 0.0f ? fine(v.plume_number) : 0.0);
 			}
 			if (at_rest > 0.0) {
-				// at rest: a heap at its angle of repose, a cone until it reaches the wall
+				// at rest: a heap at its angle of repose, a cone until it reaches the wall; (Stage 316) a sludge level, a
+				// heap whose foot is past any vessel (SLUDGE_FOOT_PX), as high as the inside holds it
 				const double heap_ml = at_rest / PACKING, r_wall = made ? made->radius_inside(made->floor + 0.25 * made->height) : d_cm / 2.0;
+				const bool flat = slope_of(v) <= 0.0;
 				double r_base = std::cbrt(3.0 * heap_ml / (PI * REPOSE));
 				if (r_base > r_wall) {
 					r_base = (heap_ml / (2.0 * PI * REPOSE) + r_wall * r_wall * r_wall / 3.0) * 2.0 / (r_wall * r_wall);
 				}
+				const double height_cm = flat ? (made ? made->level(heap_ml) - made->floor : heap_ml / floor_cm2) : r_base * REPOSE;
 				// (Stage 347) drawn to a 1,024th of a pixel, as what lies in a vessel is drawn to a grain (Stage 33): a heap that
 				// grows by a hair at every step of the lab (a seed crystal) had every pixel whose rays pass it traced again at
 				// every step. (A 64th, the vessel's grain, moved pixels of the study's plays: this one moves none.)
-				put(at + FORM, 3, std::round(r_base * REPOSE / cm_per_px * 1024.0) / 1024.0);
-				put(at + MORE, 2, std::round(r_base / cm_per_px * 1024.0) / 1024.0);
+				put(at + FORM, 3, std::round(height_cm / cm_per_px * 1024.0) / 1024.0);
+				put(at + MORE, 2, flat ? SLUDGE_FOOT_PX : std::round(r_base / cm_per_px * 1024.0) / 1024.0);
 				heaped[static_cast<size_t>((at - HEADER_VECS) / BODY_VECS)] = 1;
 			}
 		}

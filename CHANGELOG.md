@@ -39,6 +39,11 @@
     things that started the beaker's histories oftener are gone: water's vapour from a hydroxide's dehydration drawn as
     a gas's bubbles (a vapour of the vessel's own liquid condenses in it), and the solids' long-wave row summed in
     float.
+  - **A sludge lies level** (the user's sixth look, 2026-12-14: "a clear section both above and below the cloud"): a
+    precipitate's sludge was drawn as a dry powder's cone (35°) of its bulk, with clear liquid beside it under the
+    cloud and its peak in the cloud; it is drawn level across the floor, its top the bed's front, as it settled
+    (`contents::lying`'s `slope`; the lab's pour reads its solids as a heap's, as before). A cloud's colour against its
+    sludge's is T-LIQ-19 (Stage 457).
   - **A stir's lift is the stirrer's work** (T2 after Stage 426; the user's choice, 2026-12-12): a stirred column's
     potential energy rises from a reservoir of the stirrers' work (the mains) into gravity's, not out of its liquid's
     heat; a stirrer lifting a powder off a floor no longer lowers the world's entropy. A world with a column has the

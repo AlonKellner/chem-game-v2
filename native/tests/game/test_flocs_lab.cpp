@@ -364,7 +364,7 @@ TEST_CASE("flocs: Kynch's zones played frame by frame at 1x: what is held up, se
 	CHECK(most_at_once <= HEIGHTS / 4);
 }
 
-TEST_CASE("flocs: a settling bed's edge at a tenth of the clock, through the pass's own frames: a frame its pixels are traced again shows what the frames before did, no row jumping (Stage 316)") {
+TEST_CASE("flocs: a settling bed's edge at a tenth of the clock, through the pass's own frames: a frame its pixels are traced again shows what the frames before did, no row jumping; its sludge level (Stage 316)") {
 	// The user's fifth look (2026-12-13): at 0.1x the bed's cone grew for a frame and shrank back, again and again. Its
 	// bed grows by a 64th of a pixel every few frames, and each time the pixels whose rays pass it were traced again and
 	// their histories started again: the first frame of one shows its fixed estimate alone, which reads the held-up
@@ -432,9 +432,11 @@ TEST_CASE("flocs: a settling bed's edge at a tenth of the clock, through the pas
 		rows_were = rows_now;
 	}
 	MESSAGE("the bed drawn anew in " << moved << " of " << FRAMES << " frames; " << restarts << " pixel histories started again; a row's most from one frame to the next " << most_jump << "; the worst row " << worst << " of the light from the truth's (row " << worst_row << " of " << y1 - y0 << ", frame " << worst_frame << ")");
-	CHECK(moved >= 10); // (it grows: drawn anew every few frames)
+	CHECK(moved >= 5); // (it grows: drawn anew every few dozen frames, level since the sixth look: 7 of 240)
+	CHECK(vec(L::MORE, 2) > 1.0e4); // (the sixth look: its sludge drawn level, a heap whose foot is past any vessel, not a powder's cone)
 	// (before: a row 10 % of the light from one frame to the next and back, 9.5 % from the truth, 8,068 histories
-	// started again; now 1.2 %, 1.5 % (unsettled pixels' noise, both ways, for frames together) and 10)
+	// started again; with the young history kept 1.6 %, 1.6 % (unsettled pixels' noise, both ways, for frames together)
+	// and 32; drawn level, 0.8 %, 1.3 % and none)
 	CHECK(most_jump < 0.02);
 	CHECK(worst < 0.025);
 	CHECK(restarts < 100);

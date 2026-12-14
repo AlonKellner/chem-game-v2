@@ -58,7 +58,7 @@ grains clump into flocs that settle in minutes, drawn falling at their true size
 | 9 | The column profile: a precipitate as its solids' share φ(z) over Stage 47's column layers (design below); the user's fourth look (2026-12-13): failed, "flickers from 1 layer to 3 layers … the solids cone grows larger, becomes smaller". The cause: the layer cells chatter (below). The user chose **Kynch's zones in one cell** | done |
 | 10 | Kynch's zones: a vessel's suspension as a clear zone over a cloud at one share over a bed, their fronts saved, in place of the layer cells (design and what was built below) | done |
 | 11 | The fifth look (0.1x, the cone's edge jumping): water's vapour drawn as bubbles, the long-wave row in float, and Stage 440's halving for any history with points (below) | done |
-| 12 | The sixth look: a settled sludge drawn level across the floor, its top the bed's front (the cloud resting on it); the cloud's colour T-LIQ-19 (Stage 457) | in progress |
+| 12 | The sixth look: a settled sludge drawn level across the floor, its top the bed's front (the cloud resting on it); the cloud's colour T-LIQ-19 (Stage 457) | done |
 
 ## What the golden records say (phase 3)
 
@@ -581,8 +581,15 @@ the cloud near the edges of the vessel?"
   (Kynch: nothing clear between a cloud and its sediment). The drawing drew the bed's bulk as a dry powder's cone
   (35°, `REPOSE`) of the same volume: beside it, under the bed's front, nothing (clear), and in the middle its peak in
   the cloud. A precipitate born through its liquid rains onto the whole floor, and a floc sludge flows level: it is
-  drawn level, its top the bed's front, so the cloud rests on it (phase 12, below). A powder put in at a place keeps
-  its cone.
+  drawn level, its top the bed's front, so the cloud rests on it. A powder put in at a place keeps its cone.
+  **Built (phase 12):** `contents::lying` takes the pile's `slope` (a dry powder's repose by default; 0, a flat
+  section alone), and the scene gives a sludge of flocs (`bulky` over 1) none, in the traced shape and in the fixed
+  estimate's heap (its foot past any vessel, `SLUDGE_FOOT_PX`). The lab's pour reads its solids as a heap's, as it read
+  their bulk: no digest moves. The precipitate's beaker at 55 s, 120 s, 600 s: the cone (26, 38, 24 px high) became a
+  layer (5, 12, 4 px), the cloud on it with nothing clear between; seen through the glass the sludge is its solid's
+  own pale blue (a ray from the wall meets it with no liquid crossed: the cone, behind liquid, looked deeper). The bed
+  test: drawn anew in 7 frames of 240 (a level rises slower than a cone's peak), no history started again, a row's
+  most from one frame to the next 0.8 % of the light, the worst 1.3 % from the truth.
 - **The cloud opaque is right.** Copper hydroxide from a classroom's amounts (some 1 mmol in 20 mL, its solids 0.15 % of
   the volume), grains of a micron across a beaker: an optical depth of 100 to 200 (some 40 with its flocs' clumping,
   `(d/d₀)^(2−D)`); a shape is made out through one under 3 to 5. Opaque to images, a fresh precipitate is.

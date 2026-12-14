@@ -2631,7 +2631,8 @@ any angle about the eye's axis:
   height over three whatever the vessel and the turn. The pile is as peaked as the angle of repose
   allows (35°), and its peak is where the two hold the powder's bulk (the powder over its packing,
   0.5). A little powder on a flat floor is a low cone across it; more raises the flat section;
-  turned, it lies in the low corner.
+  turned, it lies in the low corner. (Stage 316) A sludge of flocs stands at no slope: it rained onto the whole floor as
+  it settled and flows, so it is a flat section alone, level in the room.
 - **A vortex** (Stage 32) is a cone hanging from the liquid's surface, centred on it. A stirred
   liquid turns, and for any swirl that turns in columns its kinetic energy is the liquid's weight on
   a unit of its surface times the volume the surface's dip displaces: `E = (M g / A) V` (the slope
@@ -3068,8 +3069,9 @@ their heat to a bulk cooler than their own boiling point until they are gone, or
   their sum's mean is one at every phase and nothing jumps. They are drawn only where they are seen as flocs: a
   cohesive share past half, flocs more than twice their grains. The haze's mean is the state's, as the bubbles' is,
   its fine share's clumped: a floc of D over 2 shades its own disc, `(d/d₀)^(2−D)` of its grains' apart (to a
-  hundredth in the exponent), so a cloud thins as it clumps. Its sludge is drawn as bulky as it lies (a heap of its
-  solids over `bed_share / 0.5`, its liquid in its pores), sinking as it packs.
+  hundredth in the exponent), so a cloud thins as it clumps. Its sludge is drawn as bulky as it lies (its
+  solids over `bed_share / 0.5`, its liquid in its pores), sinking as it packs, and level across the floor (the sixth
+  look: it rained onto the whole floor, and flows), its top the bed's front, the cloud resting on it.
 - **Read**: the readout and the debug panel say where the bubbles end and how hot the floor is; a monitor
   reads `bubbles_cm` (§13.3).
 - **B1** (§18) holds the bubbles to the liquid and to the heat the floor took.
@@ -3566,7 +3568,8 @@ glowing body is measured against.
   taking the green (Saiz-Lopez et al.'s cross-section, 911 L/mol/cm at 533 nm), shows violet over its warm crystals.
   What it takes it gives back at its temperature (Kirchhoff, as a liquid's). The gas is its cell's, one throughout.
 - **Its solids at rest** are a heap at a powder's angle of repose (35°, packing 0.5): a cone until
-  it reaches the wall. The heap is seen by the room's light: its reflectance (a mixture's by
+  it reaches the wall; a sludge of flocs (Stage 316, §11 A settling suspension) a level layer across the floor, its
+  top the bed's front, so the cloud rests on it. The heap is seen by the room's light: its reflectance (a mixture's by
   mass), and, under liquid, the liquid there and back, one chord. It is drawn to a 1,024th of a pixel (Stage 347),
   and a heap that grows or dissolves is drawn as it was until it has moved a 64th of a pixel (Stage 431: each drawing
   anew traces again every beam through its vessel's rows from its floor to the heap's top).
