@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-14, Stage 459; the commit gate runs the tool entries of a branch that changed the tooling)
+## 0.459.0 (2026-12-14, Stage 459; the commit gate runs the tool entries of a branch that changed the tooling)
 
 - `docs/TDD_459_TOOLS_TESTED.md` (T-DEV). The lab is as it was: every digest, record and session.
   - **A branch that changed the tooling** (`tools/`, `.gitattributes`, the Makefile, `gates.sh`, `.github/`,
