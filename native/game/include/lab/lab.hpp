@@ -195,6 +195,7 @@ struct ItemView {
 	struct Stratum {
 		double cm3 = 0.0, apex = 0.0, slope = 0.0;
 		bool rain = false;
+		std::vector<std::pair<std::string, double>> solids; // (Stage 476) each species' cm^3 in it
 	};
 	std::vector<Stratum> strata;
 	// (Stage 165, GAME_SPEC §11, lab/surface.hpp) its liquid's surface's: its capillary length (cm; 0: none), and the

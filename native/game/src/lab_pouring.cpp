@@ -643,32 +643,170 @@ auto Lab::Impl::set_stirring() -> void {
 	}
 }
 
+// (Stage 476) a stratum's solids: a mix of species by volume
+namespace {
+using Solids = std::vector<Item::Stratum::Solid>;
+double volume_of(const Solids &mix) {
+	double m3 = 0.0;
+	for (const auto &s : mix) {
+		m3 += s.m3;
+	}
+	return m3;
+}
+double amount_of(const Solids &mix, const std::string &species) {
+	for (const auto &s : mix) {
+		if (s.species == species) {
+			return s.m3;
+		}
+	}
+	return 0.0;
+}
+void put_in(Solids &mix, const std::string &species, double m3) {
+	for (auto &s : mix) {
+		if (s.species == species) {
+			s.m3 += m3;
+			return;
+		}
+	}
+	mix.push_back({ species, m3 });
+}
+void add_to(Solids &mix, const Solids &more, double share = 1.0) {
+	for (const auto &s : more) {
+		put_in(mix, s.species, share * s.m3);
+	}
+}
+void scale(Solids &mix, double by) {
+	for (auto &s : mix) {
+		s.m3 *= by;
+	}
+}
+// the same solids (two deposits of one precipitate are one stratum; of two, two)
+bool alike(const Solids &a, const Solids &b) {
+	for (const auto &s : a) {
+		if (s.m3 > 0.0 && !(amount_of(b, s.species) > 0.0)) {
+			return false;
+		}
+	}
+	for (const auto &s : b) {
+		if (s.m3 > 0.0 && !(amount_of(a, s.species) > 0.0)) {
+			return false;
+		}
+	}
+	return true;
+}
+} // namespace
+
 auto Lab::Impl::follow_strata(Item &x, bool solid, bool liquid) -> void {
-	// (Stage 473, GAME_SPEC §11 A sediment as strata)
+	// (Stage 473, GAME_SPEC §11 A sediment as strata; Stage 476: each stratum its solids)
 	if (!solid) {
 		x.strata.clear();
 		x.point_m3 = x.point_u = 0.0;
 		return;
 	}
-	// what lies: its solids but what its liquid holds up (a lump's and a floater's too: what the picture draws as lying)
-	const double lies = solid_m3(x) * (1.0 - std::clamp(x.suspended, 0.0, 1.0));
-	double held = 0.0;
-	for (const Item::Stratum &s : x.strata) {
-		held += s.m3;
+	// its solids, each species' volume; what lies of them all: their sum but what its liquid holds up (one share of all of
+	// them, Stage 316's; a lump's and a floater's too: what the picture draws as lying)
+	const CellState state = layered(x) ? whole(x) : world().snapshot_cell(x.cell);
+	Solids every;
+	for (size_t s = 0; s < state.amount.size(); ++s) {
+		const SpeciesDef &def = table().species(SpeciesId{ static_cast<int32_t>(s) });
+		if (state.amount[s] > 0 && def.phase == Phase::Solid && !def.wall) {
+			every.push_back({ std::string(def.id), static_cast<double>(state.amount[s]) * MOL_PER_QUANTUM * def.molar_volume });
+		}
 	}
+	const double lies = volume_of(every) * (1.0 - std::clamp(x.suspended, 0.0, 1.0));
+	// (a stratum kept before Stage 476 has no solids: its share of them all)
+	for (Item::Stratum &d : x.strata) {
+		if (d.solids.empty() && d.m3 > 0.0 && volume_of(every) > 0.0) {
+			add_to(d.solids, every, d.m3 / volume_of(every));
+		}
+	}
+	// a solid of which the strata hold more than there is (dissolved, reacted) leaves the strata holding it, top down
+	Solids held_now;
+	for (const Item::Stratum &d : x.strata) {
+		add_to(held_now, d.solids);
+	}
+	double lost_total = 0.0;
+	std::vector<double> lost(x.strata.size(), 0.0);
+	for (const auto &s : held_now) {
+		double loss = s.m3 - amount_of(every, s.species);
+		if (loss <= 1e-12 * s.m3) {
+			continue;
+		}
+		for (size_t k = x.strata.size(); k-- > 0 && loss > 0.0;) {
+			for (auto &in : x.strata[k].solids) {
+				if (in.species == s.species && in.m3 > 0.0) {
+					const double taken = std::min(in.m3, loss);
+					in.m3 -= taken;
+					loss -= taken;
+					lost[k] += taken;
+					lost_total += taken;
+				}
+			}
+		}
+	}
+	double held = 0.0;
+	for (const Item::Stratum &d : x.strata) {
+		held += volume_of(d.solids);
+	}
+	// then what lies, as a whole: more than the strata hold, what arrived (of what is held up: its solids but the
+	// strata's); less, what was lifted, from the top down
+	Solids gains;
+	double gain = 0.0;
 	const double close = 1e-12 * std::max(lies, held);
 	if (lies > held + close) {
-		double gain = lies - held;
+		Solids up;
+		for (const auto &s : every) {
+			double in_strata = 0.0;
+			for (const Item::Stratum &d : x.strata) {
+				in_strata += amount_of(d.solids, s.species);
+			}
+			if (s.m3 > in_strata) {
+				up.push_back({ s.species, s.m3 - in_strata });
+			}
+		}
+		const double up_m3 = volume_of(up);
+		gain = lies - held;
+		if (up_m3 > 0.0) {
+			add_to(gains, up, gain / up_m3);
+		} else {
+			gain = 0.0;
+		}
+	} else if (lies < held - close) {
+		x.point_m3 = 0.0; // (what fell where it was tipped and was lifted again: it rains)
+		double loss = held - lies;
+		for (size_t k = x.strata.size(); k-- > 0 && loss > 0.0;) {
+			const double in = volume_of(x.strata[k].solids);
+			const double taken = std::min(in, loss);
+			scale(x.strata[k].solids, in > 0.0 ? 1.0 - taken / in : 0.0);
+			loss -= taken;
+		}
+	}
+	if (gain > 0.0) {
+		const double whole_gain = gain;
+		// where nothing is held up, what a stratum lost of one solid it gains of another where it lies: a change in place
+		// (copper hydroxide heated to copper oxide: its blue layer turned black where it was)
+		if (!(x.suspended > 0.0) && lost_total > 0.0) {
+			for (size_t k = x.strata.size(); k-- > 0 && gain > 0.0;) {
+				const double back = std::min(lost[k], gain);
+				if (back > 0.0) {
+					add_to(x.strata[k].solids, gains, back / whole_gain);
+					gain -= back;
+				}
+			}
+		}
 		const bool sludge = x.fine_share > 0.5 && x.floc_m > 0.0; // (flocs: a sludge that flows level)
 		const auto add = [&](double m3, bool rain, double u, double slope) {
+			Solids mix;
+			add_to(mix, gains, m3 / whole_gain);
 			Item::Stratum *top = x.strata.empty() ? nullptr : &x.strata.back();
-			if (top != nullptr && top->rain == rain && (rain ? top->slope == slope : true)) {
-				top->u = rain ? 0.0 : (top->u * top->m3 + u * m3) / (top->m3 + m3);
+			if (top != nullptr && top->rain == rain && (rain ? top->slope == slope : true) && alike(top->solids, mix)) {
+				const double was = volume_of(top->solids);
+				top->u = rain ? 0.0 : (top->u * was + u * m3) / (was + m3);
 				top->slope = std::min(top->slope, slope);
-				top->m3 += m3;
+				add_to(top->solids, mix);
 				return;
 			}
-			x.strata.push_back(Item::Stratum{ m3, rain ? 0.0 : u, slope, rain });
+			x.strata.push_back(Item::Stratum{ m3, rain ? 0.0 : u, slope, rain, std::move(mix) });
 		};
 		// what was tipped in lies where it landed: dry, or its grains coarse (they fall as a clump, faster than they spread)
 		const double pointed = std::min(gain, x.point_m3);
@@ -681,29 +819,9 @@ auto Lab::Impl::follow_strata(Item &x, bool solid, bool liquid) -> void {
 			if (!liquid) {
 				add(gain, false, 0.0, contents::REPOSE); // (set out, or dry: a heap at the middle)
 			} else if (!(x.suspended > 0.0) && !x.strata.empty()) {
-				x.strata.back().m3 += gain; // (grown where it lies: nothing held up rained it)
+				add_to(x.strata.back().solids, gains, gain / whole_gain); // (grown where it lies: nothing held up rained it)
 			} else {
 				add(gain, true, 0.0, sludge ? 0.0 : contents::REPOSE); // (rained out of its cloud over the floor)
-			}
-		}
-		// (a few at most: the lowest two made one, level)
-		while (x.strata.size() > STRATA_MOST) {
-			Item::Stratum &a = x.strata[0];
-			const Item::Stratum &b = x.strata[1];
-			a = Item::Stratum{ a.m3 + b.m3, 0.0, std::min(a.slope, b.slope), true };
-			x.strata.erase(x.strata.begin() + 1);
-		}
-	} else if (lies < held - close) {
-		x.point_m3 = 0.0; // (what fell where it was tipped and was lifted again: it rains)
-		double loss = held - lies; // (dissolved, lifted, scooped: from the top down)
-		while (loss > 0.0 && !x.strata.empty()) {
-			Item::Stratum &top = x.strata.back();
-			if (top.m3 > loss) {
-				top.m3 -= loss;
-				loss = 0.0;
-			} else {
-				loss -= top.m3;
-				x.strata.pop_back();
 			}
 		}
 	}
@@ -718,34 +836,51 @@ auto Lab::Impl::follow_strata(Item &x, bool solid, bool liquid) -> void {
 		const double mass_kg = liquid_g(x) * 1e-3, r_m = g != nullptr ? g->radius_inside(g->floor + 0.05 * g->height) * 1e-2 : 0.0;
 		const double omega = mass_kg > 0.0 && r_m > 0.0 ? std::sqrt(4.0 * x.swirl / (mass_kg * r_m * r_m)) : 0.0; // rad/s
 		const double f = std::min(sim->step_seconds() * omega / (2.0 * 3.14159265358979323846 * TEA_TURNS), 1.0);
-		double gathered = 0.0;
+		Solids gathered;
 		for (size_t k = x.strata.size(); k-- > 0 && x.strata[k].slope > 0.0;) {
 			Item::Stratum &d = x.strata[k];
 			if (d.rain) {
-				gathered += f * d.m3;
-				d.m3 -= f * d.m3;
+				add_to(gathered, d.solids, f);
+				scale(d.solids, 1.0 - f);
 			} else {
 				d.u -= f * d.u;
 			}
 		}
-		if (gathered > 0.0) {
-			x.strata.push_back(Item::Stratum{ gathered, 0.0, contents::REPOSE, false });
+		if (volume_of(gathered) > 0.0) {
+			x.strata.push_back(Item::Stratum{ 0.0, 0.0, contents::REPOSE, false, std::move(gathered) });
 		}
-		// (like neighbours one; none left empty)
-		std::vector<Item::Stratum> kept;
-		for (const Item::Stratum &d : x.strata) {
-			if (!(d.m3 > 1e-15)) {
-				continue;
-			}
-			Item::Stratum *top = kept.empty() ? nullptr : &kept.back();
-			if (top != nullptr && top->rain == d.rain && top->slope == d.slope) {
-				top->u = d.rain ? 0.0 : (top->u * top->m3 + d.u * d.m3) / (top->m3 + d.m3);
-				top->m3 += d.m3;
-			} else {
-				kept.push_back(d);
+	}
+	// each stratum's volume its solids'; none left empty; like neighbours one (the same arrival and slope, the same
+	// solids); a few at most (the lowest two made one, level)
+	std::vector<Item::Stratum> kept;
+	for (Item::Stratum &d : x.strata) {
+		Solids mix;
+		for (const auto &s : d.solids) {
+			if (s.m3 > 1e-18) {
+				mix.push_back(s);
 			}
 		}
-		x.strata = std::move(kept);
+		d.solids = std::move(mix);
+		d.m3 = volume_of(d.solids);
+		if (!(d.m3 > 1e-15)) {
+			continue;
+		}
+		Item::Stratum *top = kept.empty() ? nullptr : &kept.back();
+		if (top != nullptr && top->rain == d.rain && top->slope == d.slope && alike(top->solids, d.solids)) {
+			top->u = d.rain ? 0.0 : (top->u * top->m3 + d.u * d.m3) / (top->m3 + d.m3);
+			add_to(top->solids, d.solids);
+			top->m3 += d.m3;
+		} else {
+			kept.push_back(std::move(d));
+		}
+	}
+	x.strata = std::move(kept);
+	while (x.strata.size() > STRATA_MOST) {
+		Item::Stratum &a = x.strata[0];
+		Item::Stratum &b = x.strata[1];
+		add_to(a.solids, b.solids);
+		a = Item::Stratum{ a.m3 + b.m3, 0.0, std::min(a.slope, b.slope), true, std::move(a.solids) };
+		x.strata.erase(x.strata.begin() + 1);
 	}
 	if (!(x.suspended > 0.0) && x.lying_m3 >= 0.0) {
 		x.point_m3 = 0.0; // (all of it arrived: what is still owed dissolved on the way)

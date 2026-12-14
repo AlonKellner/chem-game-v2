@@ -175,3 +175,53 @@ TEST_CASE("strata: drawn upright: what rained lies level under the heap gathered
 	CHECK(vec(sand, L::MORE, 2) < vec(heap, L::MORE, 2)); // (a smaller heap than all of it)
 	CHECK(vec(sand, L::FORM, 3) < vec(heap, L::FORM, 3)); // (and lower: the rest spread)
 }
+
+namespace {
+double of(const lab::ItemView::Stratum &s, const std::string &species) {
+	double cm3 = 0.0;
+	for (const auto &[name, v] : s.solids) {
+		cm3 += name == species ? v : 0.0;
+	}
+	return cm3;
+}
+std::string made_of(const lab::ItemView &v) {
+	std::string out;
+	for (const lab::ItemView::Stratum &s : v.strata) {
+		out += s.rain ? " [rain" : " [point";
+		for (const auto &[name, cm3] : s.solids) {
+			out += " " + name + " " + std::to_string(cm3);
+		}
+		out += "]";
+	}
+	return out;
+}
+} // namespace
+
+TEST_CASE("strata: each deposit holds the solids that arrived in it: copper oxide set out under the copper hydroxide rained on it; each solid's strata hold what lies of it (Stage 476)") {
+	auto l = open(bench(beaker("copper", 4, R"({"water": {"g": 50}, "copper_sulfate_aq": {"mol": 0.01}, "copper_oxide": {"g": 1, "particles": 700000}})") + "," +
+			beaker("base", 10, R"({"water": {"g": 25}, "sodium_hydroxide_aq": {"mol": 0.025}})")));
+	wait(*l, 1);
+	const lab::ItemView before = item(*l, "copper");
+	MESSAGE("set out:" << made_of(before));
+	REQUIRE(before.strata.size() == 1);
+	CHECK(of(before.strata[0], "copper_oxide") == doctest::Approx(before.strata[0].cm3));
+	ok(*l, R"({"do": "pour", "from": "base", "to": "copper", "ml": 25})");
+	for (int k = 0; k < 8; ++k) {
+		wait(*l, 300);
+		const lab::ItemView v = item(*l, "copper");
+		for (const lab::ItemView::Stratum &s : v.strata) {
+			double sum = 0.0;
+			for (const auto &[name, cm3] : s.solids) {
+				sum += cm3;
+			}
+			CHECK(sum == doctest::Approx(s.cm3).epsilon(1e-9)); // (a stratum's volume its solids')
+		}
+	}
+	const lab::ItemView after = item(*l, "copper");
+	MESSAGE("made and settled:" << made_of(after));
+	REQUIRE(after.strata.size() >= 2);
+	CHECK(of(after.strata[0], "copper_oxide") > 0.99 * after.strata[0].cm3); // (the heap under it, its own)
+	CHECK(of(after.strata[0], "copper_oxide") == doctest::Approx(of(before.strata[0], "copper_oxide")).epsilon(1e-6)); // (none of it lifted)
+	CHECK(of(after.strata.back(), "copper_hydroxide") > 0.8 * after.strata.back().cm3); // (the precipitate over it: and the oxide
+	// its hydroxide turned to in the cloud, some 10 % at Stage 476, rained with it)
+}

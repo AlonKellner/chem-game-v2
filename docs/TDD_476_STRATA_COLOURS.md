@@ -9,8 +9,8 @@ under a precipitate's blue sludge, copper oxide over copper hydroxide (the coppe
 
 | Phase | What | State |
 |---|---|---|
-| 0 | What a sediment's colour is today; what a stratum's own solids need; the scope (to be chosen) | done |
-| 1 | The lab: each stratum its solids (per species), arrivals by what newly lies, losses from the strata holding them, a change in place where nothing is held up | |
+| 0 | What a sediment's colour is today; what a stratum's own solids need; the scope (the user's: picture only, bands by height) | done |
+| 1 | The lab: each stratum its solids (per species), arrivals by what newly lies, losses from the strata holding them, a change in place where nothing is held up | done |
 | 2 | The picture: the level's strata as bands by height (each its rows), the pile its own; the per-pixel source and the truth | |
 | 3 | Records, the look | |
 
@@ -36,11 +36,30 @@ under a precipitate's blue sludge, copper oxide over copper hydroxide (the coppe
 - **In the lab** (a choice): a decant or a heap over the lip taking the top stratum first is a behaviour change (its
   solids are not the mix): records move where a sediment pours.
 
-## The scope (to be chosen)
+## The user's choices (2026-12-14)
 
-1. The picture alone (each stratum's solids saved, not digested, as 473's strata; the lab's pour as it is), or the lab
-   too (a pour of solids takes the top stratum's, the records judged).
-2. Bands by height for the level and one colour for the pile, or two colours only (the level's mix and the pile's).
+1. **Picture only**: each stratum's solids saved, not digested, as 473's strata; the lab's pour as it is (the mix). A
+   decant taking the top first is a later stage.
+2. **Bands by height**: the level's strata each a band of its own colour by height, as a liquid's layers are drawn;
+   the pile its points' colour.
+
+## As built (phase 1)
+
+`Item::Stratum::solids` (each species' m³; saved in the stratum's record, not digested; a stratum saved without them
+takes its share of the solids at the next step). `follow_strata`:
+
+1. A solid of which the strata hold more than the cell has (dissolved, reacted) leaves the strata holding it, from the
+   top down.
+2. Then what lies, as a whole (Stage 316's lying volume), against what the strata hold: more is an arrival made of what
+   is held up (the cell's solids less the strata's), less is lifted from the top down (each stratum's solids alike).
+3. Where nothing is held up, an arrival goes first to the strata that lost a solid this step, as much as each lost (a
+   change in place); then a point, rain or growth on the top as at Stage 473.
+4. Like neighbours merge only with the same solids (a precipitate's rain over a sand's is two strata).
+
+A first try took what lies of each solid as its amount times one less the held-up share: that share is one for all
+the solids (Stage 316), so a heap of copper oxide under a fresh cloud of copper hydroxide read as partly held up and
+rained back mixed with it. By the strata's own record it stays whole (0.158 cm³ of 0.158), the precipitate's rain over
+it copper hydroxide and the oxide its hydroxide turned to in the cloud (some 10 %).
 
 ## Open
 

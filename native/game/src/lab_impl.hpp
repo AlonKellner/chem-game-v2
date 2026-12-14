@@ -416,9 +416,15 @@ struct Item : Air {
 	// leaves, or rain over all of it) and the steepest it stands (tan: a powder's repose; a sludge's none). And what of
 	// the held-up solids arrived at a point (a tip into it), not yet lying, and where: coarse grains fall as a clump and
 	// lie there; fine ones cloud and rain
+	// (Stage 476) and each its solids: each species' volume in it (m^3), their sum its m3
 	struct Stratum {
 		double m3 = 0.0, u = 0.0, slope = 0.0;
 		bool rain = false;
+		struct Solid {
+			std::string species;
+			double m3 = 0.0;
+		};
+		std::vector<Solid> solids;
 	};
 	std::vector<Stratum> strata;
 	double point_m3 = 0.0, point_u = 0.0;

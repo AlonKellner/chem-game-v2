@@ -185,7 +185,14 @@ Record<Item::Stratum> make_stratum_record() {
 	f.push_back(num<T>("u", &T::u, "u").always().req());
 	f.push_back(num<T>("slope", &T::slope, "slope").always().req());
 	f.push_back(truth<T>("rain", &T::rain, "rain").always().req());
+	f.push_back(list<T>("solids", &T::solids, "solids", stratum_solid_record)); // (Stage 476; none: what lies, at its share)
 	return Record<T>("a deposit of what lies", std::move(f));
+}
+
+// (Stage 476) a solid in a deposit of what lies: its species, m^3
+Record<Item::Stratum::Solid> make_stratum_solid_record() {
+	using T = Item::Stratum::Solid;
+	return Record<T>("a solid in a deposit", { text<T>("species", &T::species, "species").always().req(), num<T>("m3", &T::m3, "m3").always().req() });
 }
 
 // (Stage 265, GAME_SPEC §11 The floor and its puddles) a puddle: its cell, its heat's edge to the room, its gas's to
@@ -1523,6 +1530,11 @@ const Record<Item::Aloft> &aloft_record() {
 	static const Record<Item::Aloft> record = make_aloft_record();
 	return record;
 }
+const Record<Item::Stratum::Solid> &stratum_solid_record() {
+	static const Record<Item::Stratum::Solid> record = make_stratum_solid_record();
+	return record;
+}
+
 const Record<Item::Stratum> &stratum_record() {
 	static const Record<Item::Stratum> record = make_stratum_record();
 	return record;
