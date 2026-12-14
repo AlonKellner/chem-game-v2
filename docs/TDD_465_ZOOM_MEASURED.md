@@ -124,7 +124,8 @@ mean frame); bold is apart from today beyond the turns' own spread (their median
 | `LAB_NODES=1` | **9.3** | **13.5** | **32.0** | **43.3** | **41.5** | **44.4** |
 | `LAB_ONE_WAY=0` | 11.1 | **14.7** | **25.3** | **41.4** | **55.2** | **61.7** |
 | `LAB_LEGS=2`, `LAB_NODES=2` | **9.0** | **11.1** | **20.6** | **36.6** | **43.9** | **45.2** |
-__GOOD_PLAIN__
+| the four whose pictures hold (§4): `LAB_LEGS=2`, `LAB_NODES=1`, `LAB_TRACE_TURNS=0`, `LAB_TRACE_MOST=4` | **8.2** | **10.0** | **15.2** | **26.3** | **27.1** | **27.2** |
+| those four and `LAB_ONE_WAY=0` | **8.4** | **10.1** | **11.4** | **15.5** | **20.7** | **22.3** |
 | `LAB_LEGS=2`, `LAB_MEMBERS_BENT=0` | **9.2** | **10.9** | **15.2** | **27.2** | **28.6** | **29.0** |
 | those two, `LAB_NODES=1`, `LAB_TRACE_TURNS=0`, `LAB_TRACE_MOST=4` | **9.1** | **10.7** | **13.8** | **22.2** | **22.4** | **22.1** |
 | all six (`LAB_ONE_WAY=0` too) | **9.1** | **10.5** | **11.1** | **13.7** | **17.4** | **18.2** |
@@ -139,7 +140,8 @@ grainier for longer), ms:
 | `LAB_MEMBERS_BENT=0` | **9.1** | **13.4** | **16.4** | **19.8** | **26.2** | **25.0** |
 | `LAB_ONE_WAY=0` | **10.2** | **14.3** | **20.5** | **28.6** | 43.5 | 43.1 |
 | `LAB_LEGS=2`, `LAB_NODES=2` | **9.0** | **12.9** | **16.5** | **22.9** | **30.8** | **28.6** |
-__GOOD_GOVERNED__
+| the four whose pictures hold | **8.7** | **11.8** | **13.1** | **15.5** | **19.3** | **17.7** |
+| those four and `LAB_ONE_WAY=0` | **8.7** | **10.5** | **11.4** | **15.4** | **18.9** | **18.4** |
 | `LAB_LEGS=2`, `LAB_MEMBERS_BENT=0` | **9.1** | **12.9** | **15.0** | **17.3** | **23.6** | **21.7** |
 | those two, `LAB_NODES=1`, `LAB_TRACE_TURNS=0`, `LAB_TRACE_MOST=4` | **8.7** | **9.9** | **13.1** | **14.3** | **18.4** | **16.0** |
 | all six | **8.7** | **10.2** | **10.9** | **13.4** | **17.1** | **16.9** |
@@ -154,7 +156,8 @@ __GOOD_GOVERNED__
 | `LAB_LEGS=2`, `LAB_NODES=2` | **20.5** | **18.7** | **7.3** |
 | `LAB_ONE_WAY=0` | **10.5** | **5.0** | **5.7** |
 | `LAB_ONE_WAY=0`, `LAB_LEGS=2`, `LAB_NODES=2` | **12.7** | **5.3** | **5.7** |
-__GOOD_BOTTLE__
+| the four whose pictures hold | **12.7** | **12.3** | 10.6 |
+| those four and `LAB_ONE_WAY=0` | **7.8** | **5.4** | **6.2** |
 
 **Two tubes in an ice bath** (`data/plays/nested.json`, plain), ms:
 
@@ -191,11 +194,69 @@ sampled pixels of 32,400 visibly apart from today's on the eye metric, a context
 | `LAB_LEGS=2`, `LAB_NODES=1`, `LAB_TRACE_TURNS=0`, `LAB_TRACE_MOST=4` | 0.50 | 359 | 0.74 | 40 |
 | those four and `LAB_ONE_WAY=0` | 0.45 | 272 | 0.56 | 16 |
 
-__LIMITS_SAY__
+What these say, limit by limit (the tubes at 6x, the frame's own time; today 61.4 ms):
+
+| Limit | Spares | Significant? |
+|---|---|---|
+| What stands in a vessel drawn flat (`LAB_MEMBERS_BENT=0`) | 27.3 ms (44 %) | Yes, the most; its picture does not hold (§4) |
+| One wavelength a ray (`LAB_NODES=1`) | 19.9 ms (32 %); the ice bath seen close 53 to 18 ms | Yes |
+| No branch inside a vessel (`LAB_LEGS=2`) | 16.1 ms (26 %); 2.3 ms at the fit | Yes |
+| No ray turned back inside a body (`LAB_TRACE_TURNS=0`) | 12.4 ms (20 %) | Yes |
+| What stands in a vessel traced alone (`LAB_MEMBERS_BENT=1`) | 7.0 ms (11 %); none on the ice bath | Barely, and for another picture |
+| A one-way pixel asks nothing (`LAB_ONE_WAY=0`) | 6.2 ms (10 %) at 6x, 12.1 ms (32 %) at 2.4x; the bottle's arrival at 6x halved, its settling 19 to 5 ms | Yes (the plan's third stage) |
+| Four meetings a body (`LAB_TRACE_MOST=4`) | 3.9 ms (6 %) | By the 1 ms rule alone |
+| Two wavelengths a ray (`LAB_NODES=2`) | 2.2 ms (4 %), nothing from 2.4x to 3.8x | No |
+| One vessel bends a ray (`LAB_BENT_MOST=1`) | nothing but a carried vessel's marks | No |
+
+- **The user's "a refracted image is not refracted again" is two limits here, and neither is where the cost is.** A
+  vessel behind another (`LAB_BENT_MOST`) is rare on a bench: vessels stand side by side. A vessel inside another
+  (`LAB_MEMBERS_BENT`): tracing each alone, so that no ray is refracted by the bath and then by a tube in one trace,
+  spares a tenth. What spares 44 % is not tracing the inner vessels at all, and then their glass is not drawn.
+- **The gains do not add**: the four whose pictures hold spare 55 % together (27.1 ms) where their sum would be 84 %;
+  with the one-way pixels asking nothing, 66 % (20.7 ms).
+- **No set of limits holds 8.33 ms on the tubes at 6x**: 20.7 ms ungoverned, 18.9 governed, with all five. On a
+  picture that does not change they do: the bottle arrives at 6x in 7.8 ms, settles in 5.4 and is held in 6.2.
+- **At the fitted view the limits spare little**: 1.6 to 2.6 ms of the tubes' 10.7, nothing of the cost play's pour.
+- The governor already trades the picture for the frame (38.8 ms at 6x governed against 61.4): under it the limits'
+  gain is in the picture's grain as much as in the frame.
 
 ## 4. The pictures, and the look
 
-__PICTURES__
+`build/limits/index.html` (`python3 -I tools/limits_page.py`, from the pictures the GPU took at each hold with the
+rays' budget raised to 1,200,000 points, so that each is as settled as a changing picture gets): every limit at a
+glance first, then a section a limit, each shot beside today's or in its place at a click. 142 pairs: the tubes and the
+bottle at five views, the ice bath's four shots.
+
+What I see in them (the user's eye is the verdict, not this):
+
+| Limit | Its picture beside today's |
+|---|---|
+| `LAB_LEGS=2` | The tubes, the bottle and the ice bath as today's. What goes: faint orange streaks in the tubes' glass above the bath (the liquid's colour, seen by the second reflection), a little of the light inside the liquid |
+| `LAB_NODES=2` | Not told from today's |
+| `LAB_NODES=1` | As today's but for a few stray pixels at glass edges (the bottle's neck, the bath's side) |
+| `LAB_TRACE_TURNS=0` | As today's, and the grainy band at the bath's water line is clean |
+| `LAB_TRACE_MOST=4` | As today's |
+| `LAB_ONE_WAY=0` | As today's |
+| The four together, and with `LAB_ONE_WAY=0` | The tubes' liquid a little plainer (fewer lights in it), stray pixels at the bath's side; the bench at 2.4x as today's |
+| `LAB_MEMBERS_BENT=1` | Another picture: the tubes stand where they lie, closer together (the bath's water no longer spreads them), their surfaces darker at the edge |
+| `LAB_MEMBERS_BENT=0` | Does not hold: the inner vessels' glass is gone, so two tubes of clear water in the ice bath are not there at all; the tubes' liquid is too deep a red (the flat drawing's depth is the outline's width, the traced tube's its bore) |
+
+The flat stand-in is the game's own flat drawing (as with no compute, Stage 244) at the place the bath's water puts
+it. A fair picture of that limit would need an inner vessel's own cheap model (its bore, its glass drawn without a
+trace): a stage's work, not a knob's, and not built here.
+
+**The live look**, since motion shows what a still does not (each knob alone or together; the experiment "Le
+Chatelier" for the tubes in a bath, zoomed with the wheel):
+
+```
+cd /Users/alonkellner/MyDir/Code/Personal/chem-game-v2/.claude/worktrees/stage-465 && make run
+cd /Users/alonkellner/MyDir/Code/Personal/chem-game-v2/.claude/worktrees/stage-465 && LAB_LEGS=2 make run
+cd /Users/alonkellner/MyDir/Code/Personal/chem-game-v2/.claude/worktrees/stage-465 && LAB_NODES=1 make run
+cd /Users/alonkellner/MyDir/Code/Personal/chem-game-v2/.claude/worktrees/stage-465 && LAB_TRACE_TURNS=0 make run
+cd /Users/alonkellner/MyDir/Code/Personal/chem-game-v2/.claude/worktrees/stage-465 && LAB_LEGS=2 LAB_NODES=1 LAB_TRACE_TURNS=0 LAB_TRACE_MOST=4 LAB_ONE_WAY=0 make run
+```
+
+(A limit asked is another shader: its first frames wait for its compile, some half a minute.)
 
 ## 5. A coarse lattice with the rays' geometry interpolated
 
@@ -230,7 +291,21 @@ no error, and is the better use of the same idea.
 
 ## 6. What this means for the track
 
-__RANKING__
+1. **The limits are the user's choice** (the track's Stage 2), from: no branch inside a vessel, one wavelength a ray
+   (a prism's and a grating's keep four), no ray turned back inside a body, four meetings a body. Together they
+   halve the frame at 6x and their pictures are close to today's. Taken, each becomes a constant of the source and of
+   the truth, so that the GPU is held to a truth with the same limit.
+2. **A one-way pixel asking nothing is confirmed** (Stage 3): alone it brings the bottle to the floor at every view
+   and its settling from 19 to 5 ms, with no pixel visibly apart. On the tubes it spares a third at 2.4x and a tenth
+   at 6x, where the rims take the points it frees: the budget must be in milliseconds over what is traced, coloured
+   and corrected, as planned, for the frame to follow.
+3. **What is left at 6x after all of it, 20 ms, is the changing picture's own**: every pixel of the bath coloured
+   again at each step of the lab, and the beams traced again. Stages 4 (keys that do not follow the zoom) and 5 (the
+   kept beams in the vessel's frame) are where it goes, and the colour by a table after them.
+4. **The coarse lattice is dropped** (§5): it spares nothing where the frame is worst.
+5. **An inner vessel drawn without a trace** would spare the most of any limit (44 %), at the cost of its glass. It
+   is not proposed; if the user wants that trade, it is a stage of its own (a cheap model of a vessel inside
+   another), to be shown as these were.
 
 ## 7. Open
 
@@ -253,7 +328,7 @@ __RANKING__
 - ctest `shader_compiles`: the fourteen passes as the host assembles them, none asked, within their budgets (each
   limit's define compiles too: `tools/pass_compile.py --define OPTICS_NODES_ASKED=1`, by hand).
 - `tools/limits_page.py --self-test` (ctest `limits_page_self_test`): two pictures apart in three pixels of sixteen,
-  a table's gain, the page's pairs.
+  a table's gain, the page's pairs, the counts kept and a picture changed counted again.
 - `tools/pass_times.py --self-test` as it was.
 - Studies, asserting nothing: `LAB_GRID_STUDY=1` (§5); `study retrace --after`.
 
@@ -261,4 +336,9 @@ __RANKING__
 
 | Phase | What | Outcome |
 |---|---|---|
-__PHASES__
+| 1 | The plays; the limits' build on the CPU (`--limits`); the knobs `LAB_TRACE_TURNS`, `LAB_BENT_MOST`, `LAB_MEMBERS_BENT`, `LAB_LEGS`, `LAB_NODES` on the GPU and the CPU; `pass_times.py --with`, `--shots`, `--out`; `limits_page.py` | Done. None asked: main's frames bit for bit (`make pass-ab BASE=main`, but §7's mark), main's shader counts |
+| 2 | The zoom's cost: the GPU's frame by view, the CPU's counts, the frames to settle (`retrace --play`, `--after`) | Done, §2 |
+| 3 | A lattice by the rays' geometry | Done, §5: not worth a stage |
+| 4 | Each limit timed (main 43d2fd9b) and its first pictures; `LAB_ONE_WAY` | Done. Two stand-ins were unfair in their pictures: with no branch the glass went grey (the branch's light lost), and the flat inner vessels were not drawn above the bath |
+| 5 | The stand-ins made fair (a branch not walked keeps its light; inner vessels each alone, or flat past the outline too); main merged (Stages 460, 462); every limit and the sets timed again, governed too, on four plays; the pictures and the page | Done, §3, §4 |
+| 6 | The user's look and choice | Pending |

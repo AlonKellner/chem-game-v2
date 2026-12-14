@@ -1,5 +1,33 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-14, Stage 465; the zoom's cost measured, and what limits on a ray would spare)
+
+- `docs/TDD_465_ZOOM_MEASURED.md` (T-REN-ZOOM-1; GAME_SPEC §12.3, §19; R-GPU-5; the user's ask). The lab and the
+  picture are as they were: every digest, record and session, and the per-pixel source with no limit asked is main's
+  (ctest `shader_budget` counts it without the study's blocks; `make pass-ab BASE=main` the same bits).
+  - **Why.** Zooming into a vessel drops the frame rate and leaves the picture grainy. Measured (the GPU's own frame,
+    the governor off): Le Chatelier's tubes in their bath 10.7 ms at the fit, 37 at 2.4x, 61 at 6x; a bottle that does
+    not change 5.5 to 6 ms held at any view, but 22 ms arriving at 6x and 19 settling. The work follows the vessels'
+    area on the screen: a changing vessel never settles (9 % of the screen's pixels read every frame at 6x), and
+    every refracting pixel asks its corrections whether its rays part or not.
+  - **Two plays that zoom** (`data/plays/zoom.json`, `zoom_beaker.json`: the fit and four closer views, each arrived
+    at, settled and held), and `chem_tool study retrace --play FILE --after N` (the frames a view takes to settle).
+  - **Seven limits on a ray as a study's knobs**, off unless asked in the environment (`LAB_TRACE_MOST` of Stage 221,
+    `LAB_TRACE_TURNS`, `LAB_BENT_MOST`, `LAB_MEMBERS_BENT`, `LAB_LEGS`, `LAB_NODES`, `LAB_ONE_WAY`), on the GPU (a define
+    before a pass's source) and on the CPU (`chem_tool study pass --limits`: a third build of the source, the
+    headless host's own). `make pass-times WITH='LAB_LEGS=2 ...' SHOTS=dir OUT=name` times each as a version and keeps
+    its pictures; `tools/limits_page.py` sets each beside today's (`build/limits/index.html`).
+  - **What each spares** (the tubes at 6x, of 61.4 ms): no branch inside a vessel 26 %, one wavelength a ray 32 %, no
+    ray turned back inside a body 20 %, four meetings a body 6 %, the four together 55 % (27 ms) with pictures close
+    to today's; a one-way pixel asking nothing 10 % there, a third at 2.4x, and the bottle's settling from 19 to 5 ms.
+    What stands in a vessel drawn flat spares 44 % and loses its glass; traced alone, 11 %. "One vessel bends a ray"
+    spares nothing on a bench. No set holds 8.33 ms on the tubes at 6x (20.7 ms with all five): the rest is the
+    changing picture's own, the track's later stages'.
+  - **A coarse lattice with the rays' geometry interpolated** was studied (`test_grid.cpp`, `LAB_GRID_STUDY`): a lone
+    bottle at 6x fills 78 to 88 % of its blocks of 4, tubes in a bath 13 to 30 %. Dropped from the track.
+  - **Nothing is taken**: which limits become the model is the user's choice, the track's next stage.
+  - Open: the bench's infrared mark in single precision differs from run to run on main (`study pass`, §7).
+
 ## 0.472.3 (2026-12-14, Stage 463; a rated reaction through a solution's own balance)
 
 - `docs/TDD_463_BUFFERED_TAKE.md` (GAME_SPEC §7 "Through a solution's own balance"; §3, the guide; R-CORE-1). A rated

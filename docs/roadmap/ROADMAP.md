@@ -89,7 +89,7 @@ the picture looks on its own, not against the truth; those that gain are shown, 
 
 | Label | Scope | Size | Needs | Meets |
 |---|---|---|---|---|
-| T-REN-ZOOM-1 | The zoom measured, and what limits on a ray would spare. **Stage 465**: two plays that zoom, the frames a view takes to settle, six limits on a ray and the one-way pixels' asks as a study's knobs (off unless asked), each timed on the GPU and its pictures set beside today's (`build/limits/index.html`) for the user's choice; a lattice by the rays' geometry studied and found wanting where the frame is worst | M | — | R-GPU-5 |
+| T-REN-ZOOM-1 | The zoom measured, and what limits on a ray would spare. **Stage 465**: two plays that zoom, the frames a view takes to settle, seven limits on a ray (the one-way pixels' asks among them) as a study's knobs (off unless asked), each timed on the GPU and its pictures set beside today's (`build/limits/index.html`) for the user's choice; a lattice by the rays' geometry studied and found wanting where the frame is worst | M | — | R-GPU-5 |
 | T-REN-ZOOM-2 | The limits the user chose, as the model: in the source and in the truth, GAME_SPEC §12.3 and §20, the records checked | M | ZOOM-1, the user's choice | R-GPU-5 |
 | T-REN-ZOOM-3 | A pixel whose rays go one way asks no corrections (audited by tiles); the frame's budget in milliseconds over what is traced, coloured and corrected, pixels past it waiting as they are | L | ZOOM-1 | R-GPU-5 |
 | T-REN-ZOOM-4 | Keys that do not follow the zoom: what lies in a vessel drawn in its own units; a body's colour tag moved only by a visible change | M | ZOOM-1 | R-GPU-5 |
