@@ -20,7 +20,7 @@ the records are judged by their readings (§5).
 | 452.3 | The moves: each gap's flux at the solution, whole quanta carried, neutral, applied in the flow's order | Done (`neutral_moves`, Stage 444's tail) |
 | 452.4 | Gates: the rest unchanged, the way to it at long steps (Mason and Weaver, the explicit's cap-bound case), conservation | Done; and the drift's P dv̄ (§4), found by T2 |
 | 452.5 | Records | Done: three made again within resolution (§6) |
-| 452.6 | The user's review | |
+| 452.6 | The user's review | Signed off 2026-12-14 |
 
 ## 1. The law, linear in the step's end
 
