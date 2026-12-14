@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-14, Stage 480; the burners and torches track written down)
+## 0.480.0 (2026-12-14, Stage 480; the burners and torches track written down)
 
 - `docs/TDD_480_BURNERS_TRACK.md` (the user's approval). The track T-BURN (`docs/roadmap/BURNERS.md` §6 to §8,
   R-BURN-1 to R-BURN-4, source U9), from the user's ask for flames that look better and burners and torches more
