@@ -233,14 +233,6 @@ struct OpticsSection {
 	trace::Stream stream;
 };
 
-// (Stage 454, GAME_SPEC §12.3) the parts of a pixel what lies in a vessel is drawn to (its level and surface row, its
-// vortex, its sediment, its surface's shape): a quarter while it moves, a sixty-fourth (Stages 33, 171) once it has
-// stood for CONTENT_STILL scenes (half a second at 120 frames a second). A siphon's two levels falling a 24th of a pixel
-// at every step crossed a 64th at nearly every frame, and each time the beams of the pixels whose rays cross the rows
-// were traced again (TDD 449); one that stands is drawn as finely as before.
-inline constexpr double CONTENT_MOVING = 4.0, CONTENT_STOOD = 64.0;
-inline constexpr int CONTENT_STILL = 60;
-
 struct OpticsScene {
 	// (Stage 90) the display's exposure it is shown at: what the screen multiplies its light by before the gamut (1: as
 	// the room is at its full light; the host meters and adapts it, a test sets it)
@@ -320,18 +312,6 @@ struct OpticsScene {
 	// (Stage 431) which bodies drew a heap (their FORM w and MORE z): a heap that has moved less than a 64th of a pixel since
 	// is drawn as the scene before drew it
 	std::vector<char> heaped;
-	// (Stage 454) each vessel's contents as last composed, by its id and its place among the vessels of that id: a
-	// signature of what lies in it as drawn at a sixty-fourth, the scenes composed since it last changed, and whether that
-	// change came within CONTENT_STILL scenes of the one before. What lies in a vessel is drawn to a quarter of a pixel
-	// while it moves (changed twice within CONTENT_STILL scenes, not yet stood CONTENT_STILL), else to a sixty-fourth.
-	struct ContentStill {
-		float id = 0.0f;
-		int nth = 0;
-		uint64_t signature = 0;
-		int still = 0;
-		int quick = 0;
-	};
-	std::vector<ContentStill> content_still;
 	// (Stage 137) each body's colour as it was last tagged, by its id: the tag, and the rows of light (every fourth) it was
 	// made from. A body's colour tag is made again only once its rows have moved visibly from those (a liquid cooling by
 	// thousandths of a degree moves their last digits at every step: its pixels were read again at every step)

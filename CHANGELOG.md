@@ -1,14 +1,14 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-14, Stage 454; what lies in a vessel drawn to a quarter of a pixel while it moves)
+## Unreleased (2026-12-14, Stage 454; siphon's moving level at a quarter of a pixel: measured, dropped)
 
-- `docs/TDD_454_QUARTER_LEVEL.md` (GAME_SPEC §12.3; the 8 ms frame; the user's choice after TDD 449 §3). A vessel's
-  contents (level, vortex, sediment, pile, surface, foot) drawn anew at a 64th twice within 60 scenes are drawn to a
-  quarter of a pixel until they have stood 60 scenes, then to a 64th as before: a siphon's falling levels are drawn
-  anew in 116 of 599 waiting frames, not 299. A liquid warming or losing vapour, crossing a 64th now and then, is as
-  it was. A pool's foot slid to the glass stays at a 64th (drawn short of the glass, mercury's pool was not drawn:
-  Open). O9 reads a ray's landing slope a thousandth of a pixel each way too where half a pixel each way left it past
-  the loose allowance (a ray grazing a liquid's surface).
+- `docs/TDD_454_QUARTER_LEVEL.md` (GAME_SPEC §12.3; the 8 ms frame; after TDD 449 §3). Findings only: the game is as it
+  was. An upright vessel's contents drawn to a quarter of a pixel while they move (drawn anew at a 64th twice within 60
+  frames of the screen) drew siphon's levels anew in 116 of 599 waiting frames, not 299, its pictures as near the truth
+  as the 64th's; on the GPU, against its base in turns, siphon's waiting gained nothing (56 a second with the governor
+  off, 84 to 93 with it on, either way). Dropped by the user. Found on the way (Open): a pool slid to the glass and
+  drawn 0.0007 cm short of it (mercury, zoomed) is traced as air below its surface line, by the pass and the truth
+  alike; and O9's slope, read half a pixel each way, misses a ray grazing a liquid's surface.
 
 ## 0.451.2 (2026-12-13, Stage 444; what is dissolved in a field)
 

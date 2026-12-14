@@ -3666,11 +3666,7 @@ of every ray through its area, and its colour is their average (a box filter).
     rows its rays passed. `O12`: at every frame a kept beam is the beam traced afresh. What lies in
     a vessel is drawn to a sixty-fourth of a pixel, and so (Stage 171, `docs/TDD_171_SURFACE_GRAIN.md`)
     is a liquid's surface row, where its core begins: a liquid warming or dissolving moves its volume
-    a little at every step, and its rows stand for some hundreds of frames, not one. While it moves
-    (Stage 454, `docs/TDD_454_QUARTER_LEVEL.md`, the user's choice) it is drawn to a quarter of a
-    pixel: a level that falls (a siphon's) moves in steps of a quarter, and once what lies in the
-    vessel has stood for sixty scenes it is drawn to a sixty-fourth again. A vessel is followed from
-    scene to scene by its id and its place among those of that id; one new to the scene stands.
+    a little at every step, and its rows stand for some hundreds of frames, not one.
   - **Corners are shared:** one pass traces the lattice of pixel corners (each serves four
     pixels); the next traces each pixel's middle ray and puts its beam together.
   - **A pixel whose rays have just moved** shows its beam's reading alone that frame; its

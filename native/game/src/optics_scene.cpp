@@ -669,7 +669,6 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 	std::vector<PrintAt> print_blocks;
 	constexpr int FIELD_VECS = 16 * 48 * FIELD_BLOCKS; // (Stage 314: its mean and its harmonics)
 	std::vector<char> heaped(static_cast<size_t>(MAX_BODIES), 0); // (Stage 431) the bodies that drew a heap (FORM w, MORE z)
-	std::vector<OpticsScene::ContentStill> content_still; // (Stage 454) each vessel's contents, and the scenes since they moved
 	for (const OpticsBody *each : ordered) {
 		const OpticsBody &body = *each;
 		const bool thing = body.shape != OpticsBody::Item;
@@ -881,7 +880,6 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 			continue;
 		}
 		const ItemView &v = *body.item;
-		double content_parts = CONTENT_STOOD; // (Stage 454) the parts of a pixel what lies in it is drawn to
 		const bool under = metal_under_liquid(species_table, v); // (Stage 99) a liquid metal lying under another liquid: a band, not the body's index
 		std::vector<int> right_sets; // (Stage 112) a split vessel's right's table's set and every band's set, for its signature
 		const int at = HEADER_VECS + count * BODY_VECS;
@@ -1280,38 +1278,10 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 				const surface::Liquid of = optics_liquid(v.capillary_cm, v.wall_cos, v.dry_cos,
 						v.pours_into >= 0 && !v.inverted && (v.pours_ml_s > 0.0 || v.drips_ml_s > 0.0)); // (Stage 172: a lip a stream runs over; Stage 174: or drops leave)
 				const contents::Lying l = contents::lying(*made, lie[3], std::max(v.condensed_ml - sediment, 0.0) + v.displaced_ml, sediment, body.vortex, body.side, of);
-				// Drawn to a grain (Stage 33): what lies in a vessel moves by less at every step of the lab (a vortex nearing
-				// its size, a liquid losing vapour, a siphon's level falling), and a pixel's rays are followed again whenever
-				// what it looks through has moved. (Stage 454) A quarter of a pixel while it moves, a sixty-fourth once it has
-				// stood CONTENT_STILL scenes. It moves where it is drawn anew at a sixty-fourth twice within CONTENT_STILL scenes
-				// (a siphon's falling level, a vortex growing), not where it crosses a sixty-fourth now and then (a liquid warming
-				// or losing vapour, mercury's 1e-10 mL a step: every step moved its exact signature); found from scene to scene by
-				// its id and its place among its id's.
-				const double stood_grain = 2.0 * made->widest() / body.w / CONTENT_STOOD;
-				{
-					const auto stood = [&](double cm) { return std::round(cm / stood_grain); };
-					const double now[] = { lie[3], stood(l.liquid_level), stood(l.solid_level), stood(l.vortex.height), stood(l.vortex.across), stood(l.vortex.deep), stood(l.vortex.x), stood(l.vortex.y),
-						stood(l.pile.height), stood(l.pile.across), stood(l.pile.deep), stood(l.pile.x), stood(l.pile.y), stood(l.foot_x), stood(l.foot_y), stood(l.foot_across), stood(l.foot_deep),
-						stood(l.edge_lo.height), stood(l.edge_lo.width), stood(l.edge_hi.height), stood(l.edge_hi.width) };
-					OpticsScene::ContentStill mine;
-					mine.id = body.named != nullptr ? tag(fnv(body.named, std::strlen(body.named))) : tag(fnv(v.id.data(), v.id.size()));
-					mine.signature = fnv(now, sizeof now);
-					for (const OpticsScene::ContentStill &other : content_still) {
-						mine.nth += other.id == mine.id ? 1 : 0;
-					}
-					mine.still = CONTENT_STILL; // (one not seen before stands)
-					for (const OpticsScene::ContentStill &was : scene.content_still) {
-						if (was.id == mine.id && was.nth == mine.nth) {
-							const bool same = was.signature == mine.signature;
-							mine.still = same ? std::min(was.still + 1, CONTENT_STILL) : 0;
-							mine.quick = same ? was.quick : was.still < CONTENT_STILL ? 1 : 0;
-							break;
-						}
-					}
-					content_still.push_back(mine);
-					content_parts = mine.still < CONTENT_STILL && mine.quick != 0 ? CONTENT_MOVING : CONTENT_STOOD;
-				}
-				const double grain = 2.0 * made->widest() / body.w / content_parts;
+				// Drawn to a sixty-fourth of a pixel (Stage 33): what lies in a vessel moves by less at every step of
+				// the lab (a vortex nearing its size, a liquid losing vapour), and a pixel's rays are followed again
+				// whenever what it looks through has moved at all. Nothing a sixty-fourth of a pixel can show is lost.
+				const double grain = 2.0 * made->widest() / body.w / 64.0;
 				const auto drawn = [&](double cm) { return std::round(cm / grain) * grain; };
 				// layered (Stage 47): each layer a band of its own liquid, from the bottom. The layers lie level in the
 				// room at any turn, as its surface does: a band's top is the level that holds the liquid of the layers
@@ -1506,9 +1476,8 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 					surface[10] = drawn(l.foot_x);
 					surface[11] = drawn(l.foot_y);
 					// (Stage 215: a foot slid to the glass is drawn within it, its grain down, not past it; and its edge no
-					// wider than it, so a narrow vessel's cap ends at its axis; Stage 454: to a sixty-fourth while it moves too, as a
-					// pool slid to the glass drawn an eighth of a pixel short of it was not drawn at all: TDD 454 §Open)
-					const auto within = [&](double cm) { return l.sliding ? std::floor(cm / stood_grain) * stood_grain : drawn(cm); };
+					// wider than it, so a narrow vessel's cap ends at its axis)
+					const auto within = [&](double cm) { return l.sliding ? std::floor(cm / grain) * grain : drawn(cm); };
 					surface[4] = std::max(within(l.foot_across), grain);
 					surface[5] = std::max(within(l.foot_deep), grain);
 					surface[6] = drawn(l.edge_lo.height);
@@ -1581,11 +1550,11 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 			if (v.liquid_ml > 0.0 && body.tubing == nullptr) { // (a tube's liquid lies along it: its slugs)
 				// its level: where the inside below holds what is condensed (a cone fills faster as it narrows)
 				// upside down (Stage 27), it lies from its mouth, now at the bottom
-				// (Stage 171) drawn to the grain what lies in it is (Stage 33; Stage 454: a quarter of a pixel while it moves): a
-				// warming liquid's condensed volume moves it by some 5e-5 of a row a frame, and every move traced again the
-				// beams of the pixels whose rays pass near it and started their histories again (the steaming bath's 900 a frame)
+				// (Stage 171) drawn to a sixty-fourth of a pixel, as what lies in it is (Stage 33): a warming liquid's
+				// condensed volume moves it by some 5e-5 of a row a frame, and every move traced again the beams of the
+				// pixels whose rays pass near it and started their histories again (the steaming bath's 900 a frame)
 				const double level_row = bottom - (made && body.flipped ? made->head_inverted(v.condensed_ml) : made ? made->level(v.condensed_ml) : floor_cm + v.condensed_ml / floor_cm2) / cm_per_px;
-				put(at + FORM, 2, std::round(level_row * content_parts) / content_parts);
+				put(at + FORM, 2, std::round(level_row * 64.0) / 64.0);
 			}
 			// what the liquid holds up of its solids (Stage 32), and what lies at rest
 			const double held_up = v.liquid_ml > 0.0 ? std::min(std::max(v.suspended, 0.0), 1.0) : 0.0, at_rest = (1.0 - held_up) * solid_ml;
@@ -2636,7 +2605,6 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 	}
 	scene.lies = std::move(lies);
 	scene.heaped = std::move(heaped);
-	scene.content_still = std::move(content_still);
 	scene.groups = groups;
 	// the long-wave rows after the visible ones (Stage 46), and where they begin
 	put(0, 3, static_cast<double>(rows.size()));
