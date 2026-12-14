@@ -3,6 +3,7 @@
 
 #include <algorithm>
 #include <atomic>
+#include <cmath>
 
 #include "chem/invariants.hpp"
 #include "chem/math.hpp"

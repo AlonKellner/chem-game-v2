@@ -52,6 +52,7 @@ struct SubstanceView {
 	double size_um = 0.0;
 	double ml = 0.0; // its volume (Stage 28): a solid's or a liquid's own, a solute's apparent, a gas's share of the gas
 	double rests_ml = -1.0; // (Stage 485) a solid's: the mark it rests at, mL of its vessel's contents from its floor (-1: none)
+	std::optional<double> read_rests_ml = std::nullopt; // (Stage 485) and as its vessel's scale or marks read it, by instruments
 };
 
 // A thermal camera's settings (§13, Stage 48): where its sensor's frame is, and how it reads and shows what it sees.

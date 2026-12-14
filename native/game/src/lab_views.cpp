@@ -756,6 +756,11 @@ auto Lab::Impl::item_view(const Item &item, bool shaped, bool bubbling, bool lit
 				const double marks = m.drawn(item, Knob::ReadingTolerance, item.id + ":marks");
 				v.read_ml = instruments::marks_ml(v.liquid_ml, m.digits(item, g->marks_ml), g->marks_error, marks);
 				v.print_scale = 1.0 + g->marks_error * marks; // (Stage 345: its print, as read)
+				for (SubstanceView &row : v.contents) { // (Stage 485) where a solid rests, by the same marks
+					if (row.rests_ml >= 0.0) {
+						row.read_rests_ml = instruments::marks_ml(row.rests_ml, m.digits(item, g->marks_ml), g->marks_error, marks);
+					}
+				}
 			}
 			if (g != nullptr && g->syringe) {
 				// (Stage 79) a syringe's scale at its plunger, read to half a division
@@ -782,6 +787,11 @@ auto Lab::Impl::item_view(const Item &item, bool shaped, bool bubbling, bool lit
 				} else if (g->graduation_ml > 0.0) {
 					v.read_ml = instruments::rounded(v.condensed_ml + g->tolerance_ml * share * std::clamp(v.condensed_ml / g->nominal_ml, 0.0, 1.0), m.digits(item, g->graduation_ml / 10.0));
 					v.marks_ml = g->graduation_ml;
+					for (SubstanceView &row : v.contents) { // (Stage 485) where a solid rests, on the same scale
+						if (row.rests_ml >= 0.0) {
+							row.read_rests_ml = instruments::rounded(row.rests_ml + g->tolerance_ml * share * std::clamp(row.rests_ml / g->nominal_ml, 0.0, 1.0), m.digits(item, g->graduation_ml / 10.0));
+						}
+					}
 				}
 			}
 		}
