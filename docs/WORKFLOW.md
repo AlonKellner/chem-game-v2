@@ -153,6 +153,10 @@ repository.
   measured cost; what is left is named (`left to main's verification`) and main's verification runs it with
   everything else. Where both sides changed what most entries reach (Stage 119 on Stage 116: 787 entries, 250 s
   under a load of 59), a land runs the 30 s of them that tell the most for their cost.
+  (Stage 459, `docs/TDD_459_TOOLS_TESTED.md`) **A branch that changed the tooling runs its tool entries outside the
+  budget**: every entry of a script of `tools/` (66, some 90 s of CPU), each up to `GATE_TOOL_MOST_S` (60 s), where
+  the branch changed `tools/`, `.gitattributes`, the Makefile, `gates.sh`, `.github/` or `native/CMakeLists.txt`.
+  Stage 456's own CI gate failed on an entry the budget had left to CI.
 - (Stage 121) **The commit gate on the same budget** (the user, 2026-11-30: a stage from its start to main in about a
   minute, past the writing): what it leaves, the pre-land's budget takes next where the merge changed it, and main's
   verification runs everything. **A pre-land with nothing to merge takes the branch's own gate's pass**: a gate that
