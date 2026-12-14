@@ -83,6 +83,9 @@ it copper hydroxide and the oxide its hydroxide turned to in the cloud (some 10 
   field is added, and a vessel without strata reads its own set, as before.
 - **The truth** finds the same stratum from where its exact ray ended (`exact_group`), and colours by it.
 - **Tipped**, the bands are levels in the room (the lie's frame), as the sediment's level is.
+- **Copper oxide under copper hydroxide** (`test_strata_lab.cpp`): the hydroxide's sludge buries the oxide's heap
+  (Stage 473: the sediment then all level), so it lies as two bands, the oxide's black one under the hydroxide's blue one
+  (0.58 cm and 0.94 cm over the foot, 450 nm over 650 nm 3.72 in the hydroxide's band, against 3.21 for all of it mixed).
 
 ## Open
 
