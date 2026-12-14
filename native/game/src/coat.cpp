@@ -46,12 +46,26 @@ Texture of(const glass::Vessel &g, const std::vector<walls::Ring> &rings, const 
 					out.stop = print::DEW_STOP_BEAD + (print::DEW_STOP_MIST - print::DEW_STOP_BEAD) * print::DEW_MIST_CM / (print::DEW_MIST_CM + out.size);
 				}
 			} else {
-				out.size = 1.0 - chem::portable::exp(-c.cm3 / (area * print::COAT_CM));
+				const double h = c.cm3 / area;
+				out.size = h;
+				out.covered = 1.0 - chem::portable::exp(-h / FROST_MAT_CM);
+				out.stop = 1.0 - (FROST_CLEAR_THICK + (clear - FROST_CLEAR_THICK) * chem::portable::exp(-h / FROST_WHITE_CM));
+				const double crystals = frost_cover(h);
+				out.mean_stop = out.stop * (crystals + (1.0 - crystals) * out.covered * FROST_MAT_STOP);
 			}
 		}
 		t.rings.push_back(out);
 	}
 	return t;
+}
+
+double frost_cover(double depth_cm) {
+	if (!(depth_cm > 0.0)) {
+		return 0.0;
+	}
+	const double y0 = std::max(depth_cm - FROST_START_CM, 0.0), a = chem::portable::exp(-depth_cm / FROST_GROW_CM), b = chem::portable::exp(-y0 / FROST_GROW_CM);
+	const double e = ((depth_cm - y0) + 2.0 * FROST_GROW_CM * (a - b) - 0.5 * FROST_GROW_CM * (a * a - b * b)) / FROST_START_CM;
+	return 1.0 - chem::portable::exp(-FROST_MEAN * std::max(e, 0.0));
 }
 
 std::vector<float> block(const Texture &t, const Placed &p) {
@@ -83,6 +97,7 @@ std::vector<float> block(const Texture &t, const Placed &p) {
 		at[4] = f(r.size);
 		at[5] = f(r.covered);
 		at[6] = f(r.stop);
+		at[7] = f(r.mean_stop);
 	}
 	return b;
 }

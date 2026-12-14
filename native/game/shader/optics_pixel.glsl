@@ -862,7 +862,9 @@ const float FROST_CELL = 0.2; // (FROST_CELL_CM, FROST_ARM_CM, FROST_HALF_CM, FR
 const float FROST_ARM = 0.09;
 const float FROST_HALF = 0.006;
 const float FROST_TILT = 0.15;
-const float FROST_GROWN = 0.2; // (print::GROWN: a crystal grows from nothing as its ring's share passes its own by this)
+const float FROST_START = 2.0e-4; // (FROST_START_CM, FROST_GROW_CM, FROST_MAT_STOP: frost's crystals started at once, grown
+const float FROST_GROW = 8.0e-4; // with its ice's depth; the fine mat between them)
+const float FROST_MAT_STOP = 0.5;
 const int COAT_DIGITS = 10; // how many octaves under its own a site is placed by (the rest its last cell's middle)
 const int COAT_RINGS_MOST = 32;
 const float COAT_S0 = 64.0; // (s from here, cm: every lattice index positive)
@@ -1202,15 +1204,19 @@ CoatSeen coat_drops(int start, vec2 p, float fine) {
 	return o;
 }
 
-// a frost crystal's mean cover at its ring's share grown: each a share of its cell whole (FROST_MEAN), by the mean of its
-// grown size squared over its sites' hashes (each grows from nothing as the share passes its own, (1 - GROWN) u, by GROWN)
+// a frost crystal's mean cover at its ring's ice's depth (cm): each a share of its cell whole (FROST_MEAN), by the mean of
+// its grown size squared over its sites' hashes (each started at its own depth, FROST_START u, grown 1 - exp(-past it /
+// FROST_GROW) of its most): (1 / START) the integral of (1 - exp(-y / GROW))^2 for y from max(depth - START, 0) to depth
 const float FROST_MEAN = 0.3078; // 22.8 arm by half / cell^2: six arms of FROST_ARM and their branches, 0.9 of an arm's
-float frost_mean(float share) {
-	float lo = max(share - FROST_GROWN, 0.0);
-	float hi = min(share, 1.0 - FROST_GROWN);
-	float whole = max(min(share - FROST_GROWN, 1.0 - FROST_GROWN), 0.0);
-	float ramp = hi > lo ? ((share - lo) * (share - lo) * (share - lo) - (share - hi) * (share - hi) * (share - hi)) / (3.0 * FROST_GROWN * FROST_GROWN) : 0.0;
-	return FROST_MEAN * (whole + ramp) / (1.0 - FROST_GROWN);
+float frost_mean(float depth) {
+	if (!(depth > 0.0)) {
+		return 0.0;
+	}
+	float y0 = max(depth - FROST_START, 0.0);
+	float a = exp(-depth / FROST_GROW);
+	float b = exp(-y0 / FROST_GROW);
+	float e = ((depth - y0) + 2.0 * FROST_GROW * (a - b) - 0.5 * FROST_GROW * (a * a - b * b)) / FROST_START;
+	return FROST_MEAN * max(e, 0.0);
 }
 
 // how near a place folded onto one arm's half (X along it, Y across it, cm) is to a crystal's arm of length `arm` and its
@@ -1238,19 +1244,22 @@ CoatSeen coat_crystals(int start, vec2 p, float fine) {
 	CoatSeen o = coat_none();
 	vec4 head = image_vec(start);
 	vec4 put = image_vec(start + 1);
-	vec4 optic = image_vec(start + 3);
 	vec2 q = coat_local(start, p);
 	if (q.y < put.w) {
 		return o;
 	}
 	CoatFace f = coat_face(start, q.y);
-	float share = f.size;
-	if (!(f.r > 0.0) || !(share > 0.0) || abs(q.x) >= f.r) {
+	float depth = f.size;
+	if (!(f.r > 0.0) || !(depth > 0.0) || abs(q.x) >= f.r) {
 		return o;
 	}
 	float px = put.z;
-	float mean_cover = 1.0 - exp(-frost_mean(share));
-	float mean_stop = mean_cover * (1.0 - optic.y);
+	// a crystal's stop at its depth (whiter as the layer thickens) and the fine mat between the crystals (lab/coat.hpp)
+	float white = f.stop;
+	float mat = f.covered;
+	float crystals = 1.0 - exp(-frost_mean(depth));
+	float mean_cover = crystals + (1.0 - crystals) * mat;
+	float mean_stop = white * (crystals + (1.0 - crystals) * mat * FROST_MAT_STOP);
 	// as crystals from an arm of a pixel to four
 	float w = clamp((FROST_ARM * px - 1.0) / 3.0, 0.0, 1.0);
 	if (w <= 0.0) {
@@ -1276,11 +1285,11 @@ CoatSeen coat_crystals(int start, vec2 p, float fine) {
 			}
 			uint h = coat_hash(seed, -64, i, j);
 			uint h2 = bubble_mix(h + 31u);
-			float comes = (1.0 - FROST_GROWN) * coat_unit(h);
-			float grown = clamp((share - comes) / FROST_GROWN, 0.0, 1.0);
-			if (grown <= 0.0) {
+			float starts = FROST_START * coat_unit(h);
+			if (!(depth > starts)) {
 				continue;
 			}
+			float grown = 1.0 - exp(-(depth - starts) / FROST_GROW);
 			float sx = (float(i) + float(h2 & 65535u) / 65536.0) * FROST_CELL;
 			float sy = (float(j) + float(h2 >> 16u) / 65536.0) * FROST_CELL;
 			float rs = f.r + f.slope * (sy - q.y);
@@ -1341,9 +1350,10 @@ CoatSeen coat_crystals(int start, vec2 p, float fine) {
 			ty = ty + c * tm / stretch;
 		}
 	}
-	float cover = 1.0 - bare;
+	float cover = 1.0 - bare + bare * mat;
+	float stop = white * (1.0 - bare + bare * mat * FROST_MAT_STOP);
 	o.cover = mean_cover + w * (cover - mean_cover);
-	o.stopped = mean_stop + w * (cover * (1.0 - optic.y) - mean_stop);
+	o.stopped = mean_stop + w * (stop - mean_stop);
 	vec2 t = coat_on_screen(start, w * tx, w * ty);
 	o.tx = t.x;
 	o.ty = t.y;

@@ -197,7 +197,7 @@ auto Ui::Impl::paint_flat(bool only_rays) -> void {
 				const uint32_t tint = surface_colour(body.surface) & 0xffffff00u;
 				for (int r = 0; r < static_cast<int>(k[1]); ++r) {
 					const float *ring = &k[static_cast<size_t>(coat::HEAD_VECS + coat::RING_VECS * r) * 4];
-					const float stop = drops ? ring[5] * ring[6] : ring[4] * (1.0f - k[13]) * 0.3f;
+					const float stop = drops ? ring[5] * ring[6] : ring[7];
 					const float low = std::max(ring[0], k[7]);
 					if (!(stop > 0.0f) || !(ring[1] > low)) {
 						continue;
