@@ -134,6 +134,39 @@ inside its walls in two minutes, none over its hold. Ice at -15 C: 113 mg of fro
 (819x), 3426x at 100x (5090x), its worst 144x and 491x: its flask's gas trades with its walls every step, so its
 settling runs where it rested.
 
+## Found by the branch's gate
+
+- **A crucible in an oven dried to its walls' dew forever** (gravimetric, sulfate: "Until it is dry" stuck at 0.16 to
+  0.2 g). An oven's vessel lost its heat to the room through its rings, so its upper rings stood at the room's
+  temperature inside a 110 C oven, and the steam the crucible gave off condensed on them as fast as it left. A vessel
+  in a lit oven (a burner item with `oven`, its `under` the vessel) now meets the oven's reservoir with its rings (its
+  faces' conductance to the oven's cell, `Item::oven_faces`, made on first use) and none to the room; its faces take
+  no room deposit. Both dry, as they did before the stage.
+- **The demo's flask is held about a degree above the room** after its hour: its walls' dew hydrates its copper
+  sulfate (exothermic), which warms it. Physical (the user, 2026-12-14): its watch waits for 21.5 C, not 21.
+- **A gas its own liquid holds** (a hot dish's steam over its water) gave its walls dew at its fraction as it stood
+  after its mouth had taken its share of the step, and that fraction then fell as they took. So a long step's walls
+  took less than a short step's: a dish's dew 1.5 % less at 0.6 s than at 1/120 s. Its liquid makes up both all
+  through the step: its walls now take at its fraction as the Exchange began (`Deposited::held`), the fraction holding.
+  Long and short steps now agree to 1.5 % the other way (the dish cools over a step).
+- **The guide** (`guide_after`) was held by the dew in two ways (guided.19: a dish cooling at 80 C took 195 steps in
+  two minutes, 78 before the stage):
+  - the heat its liquid's evaporation took to make up what its walls drew counted as heat the solve had not
+    foretold (some 2 J a step against 0.03 K of its 84 J/K). Its driver is the walls' (their temperatures, the gas's
+    fraction), already held: the walls' draw (`Deposited::held`, its latent heat at the gas's temperature) is left
+    out of the hidden heat;
+  - a ring's dew was held to a fiftieth of itself or of a hundredth of its glass's own moles (some 10 mg): a tenth of
+    a milligram a step. What lies on a wall comes and goes by its face's rate, whose drivers are held: a ring's
+    condensate is held as Stage 175's measured share (a tenth).
+  Now 78 steps, the dish 0.040 K and its water 1.9 mg from the short steps' (the test's bounds 0.05 K and 2 mg).
+- **step_rates.1** summed every exchange of the demo's flask; its walls' faces exchange its steam too, and their rates
+  move within a tenth of a second (the flask's gas relaxing onto its walls). The mouth's exchange with the air, which
+  the test holds, after a second's step and after 1/60 s: 0.03 % apart.
+- **Tests that read a vessel's water** read its contents' (`!wall`): signals.9 and the guided cases; resting_lab.2
+  holds iodine's deposits to their rings (water's dew is on every ring of a warm flask); iodine_lab.6 reads the
+  flask's violet under its neck, which its bath's steam fogs; cold_deposits.1 finds every condensed species' pair to
+  its vapour (ice's sublimation among them).
+
 ## Records
 
 Every experiment's strict run passes (`make remote CMD='make verify-check'`, run 49163529490): 39 within their

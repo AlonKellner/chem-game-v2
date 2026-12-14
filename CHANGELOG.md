@@ -22,6 +22,11 @@
   - **The experiment "Dew, frost and a steamed glass"**: ice water sweating, the freezer's ice frosting, hot water's
     steam on its own walls.
   - A sealed vessel's sizing memo is saved: a loaded lab no longer sizes it again an ulp apart.
+  - **A vessel in a lit oven** meets the oven's air with its rings, not the room's: a crucible dries in it, its upper
+    rings no longer taking back its steam at the room's temperature.
+  - **Long steps as short.** A gas its own liquid holds gives its walls dew at its fraction as the step's exchange
+    began; the guide leaves the heat its walls draw out of its hidden heat and holds a ring's dew by its face's rate.
+    A dish cooling at 80 C takes 78 steps in two minutes again (195 with the walls' dew counted as unforeseen).
   - Records: the pressure session's stoppered flask cools to 70 C in 779 s (1306 s): its steam condenses on its
     walls. The demo's flask keeps 0.7 g more water; its distillate is 0.5 g more.
 
