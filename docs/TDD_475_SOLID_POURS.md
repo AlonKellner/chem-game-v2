@@ -36,7 +36,7 @@ stands over the lip. The screen's hand counted only liquid:
 | 475.2 | The screen: one hand for whatever a vessel holds (the bar, its stops, the plan, the let-go, the target bar by `held_ml`); the powder's own pace gone | Done |
 | 475.3 | The bars draw the bed: its band at its foot in its sediment's colour, the liquids over it less its gaps, its top a boundary; `pourbar:bed`, `intobar:bed` | Done |
 | 475.4 | A powder's stream along a liquid's path from the lip, its grains a cloud through it | Done |
-| 475.5 | Tests; records; docs | In progress |
+| 475.5 | Tests; records; docs | Done |
 | 475.6 | The user's look and sign-off | |
 
 ## 1. What a vessel holds, as it stands (475.1)
@@ -110,7 +110,14 @@ The old straight column (`column`) is gone; nothing else drew one.
 
 ## Records
 
-(to fill: what moved, and by how much)
+- **Sessions:** every session reproduces its record, digest for digest.
+- **Experiments' golden records** (`make verify-check` on the runners, then `make verify-record` here):
+  - every experiment's readings within their resolution of the records';
+  - one digest moved: `freezing_ideal`, one reading by 6.1e-5 of its resolution, its record made again;
+  - `alum`'s kept sample points no longer held its shares (point 2), so they were chosen again. They are sample
+    points, not readings.
+- **Times at a person's pace** (`make times-check` on the runners): every experiment's time as recorded.
+- **Goldens:** unchanged (the commit gate).
 
 ## Open
 
