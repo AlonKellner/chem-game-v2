@@ -26,7 +26,7 @@ hand now draws at its tip's height (474.4): the experiments played at a person's
 | 474.3 | The instruments: `refractometer` and `density_meter`, each a cell of its own; `sample`, `empty`; readings `nd`, `g_cm3`, `celsius`; measured gates | Done |
 | 474.4 | The screen: their bodies and readouts; a pipette's tip height shown and drawn at; a person-paced play | Done |
 | 474.5 | `settle_or_spin` (year 1): its bench, tutorial, golden record | Done |
-| 474.6 | Records, docs, the user's look | In progress |
+| 474.6 | Records, docs, the user's look | Done (signed off 2026-12-14) |
 
 ## 1. A draw by height
 
