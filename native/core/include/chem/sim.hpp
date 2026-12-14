@@ -399,9 +399,6 @@ private:
 	// step begins, from the last step's flows (a save holds them). The heat solve takes the cell's capacity as
 	// C / (1 - share): a cell at a phase change keeps its temperature as heat comes.
 	std::vector<double> hides_;
-	// (Stage 483) the heat each cell's rated reactions released this step that the heat solve took as a source over the
-	// step, J (by cell; found and read within the step: the guide counts it foretold)
-	std::vector<double> sourced_;
 	void foretell_hidden();
 	// (Stage 178, GAME_SPEC §7) A rated reaction that stood at its balance as the step began (ice in a bath at its
 	// melting point) has nothing to do until the step's heat is in, and taken a step on, by the next react(), what

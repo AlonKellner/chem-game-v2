@@ -1422,7 +1422,6 @@ void Simulation::conduct_heat() {
 
 bool Simulation::conduct_heat_once() {
 	const std::span<const Edge> edges = world_.edges();
-	sourced_.assign(static_cast<size_t>(world_.cell_count()), 0.0); // (Stage 483)
 	heat_remainder_.resize(edges.size(), 0.0);
 	const double h = step_seconds_;
 	std::vector<double> heat(edges.size(), 0.0); // J along each edge, a to b
@@ -1515,7 +1514,9 @@ bool Simulation::conduct_heat_once() {
 			const SpeciesTable &table = world_.species();
 			for (size_t u = 0; u < n; ++u) {
 				const auto at = static_cast<size_t>(cell_of[u]);
-				if (size[static_cast<size_t>(find(static_cast<int32_t>(u)))] > 64 || at >= flowed_.size() || flowed_[at] == 0 || (at + 1) * flows_.reactions > flows_.extent.size()) {
+				// (a cell at a phase change, its hidden heat foretold, is left as it was: the solve's capacity C / (1 - share)
+				// already takes what its reactions take of the step's heat)
+				if (size[static_cast<size_t>(find(static_cast<int32_t>(u)))] > 64 || at >= flowed_.size() || flowed_[at] == 0 || (at + 1) * flows_.reactions > flows_.extent.size() || (at < hides_.size() && hides_[at] > 0.0)) {
 					continue;
 				}
 				double released = 0.0; // J
@@ -1535,7 +1536,6 @@ bool Simulation::conduct_heat_once() {
 				if (released != 0.0 && capacity > 0.0 && t0[u] - released / capacity > 0.0) {
 					source[u] = released;
 					ts[u] = t0[u] - released / capacity;
-					sourced_[at] = released;
 				}
 			}
 		}
@@ -4733,9 +4733,7 @@ void Simulation::guide_after() {
 			// it: past `pinned` of it the solve's bound (no cell past its network's extremes, by the cell's own state)
 			// would cut the heat a phase change takes.
 			const double foretold = c < hides_.size() ? hides_[c] : 0.0;
-			// (Stage 483) less what its rated reactions released that the heat solve took as a source over the step
-			const double sourced = c < sourced_.size() ? sourced_[c] : 0.0;
-			note(std::fabs(taken + sourced - foretold * guide_heat_[c]) / g.capacity / least, -2);
+			note(std::fabs(taken - foretold * guide_heat_[c]) / g.capacity / least, -2);
 			// (in kelvin, as the hidden heat is counted: the foretold part of the step's heat over the cell's capacity,
 			// against `pinned` of the drive, and the hidden heat's own floors under it: a vessel of water at rest, the
 			// room's heat paying for its evaporation milliwatt for milliwatt, is foretold whole and held by nothing)
