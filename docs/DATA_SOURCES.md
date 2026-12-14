@@ -3719,3 +3719,71 @@ Cu²⁺ −27.074; Ni²⁺ −29.404; CO₃²⁻ −4.072 cm³/mol. The other sa
 Ca(NO₃)₂ 40.386, Ba(NO₃)₂ 45.749, MgSO₄ −7.381 and MgCl₂ 14.083 from one Mg²⁺). Until Stage 427 the ions held a mixture of
 footings (each salt's apparent volume at a working strength, or at infinite dilution split with H⁺ at −16.7): HCl took
 34.53, twice its own.
+
+## Ionic molar refractions (Stage 460)
+
+A solution's index (GAME_SPEC §12.3, "A solution's index"; `docs/TDD_460_GRADED_RAYS.md`): by Lorentz and Lorenz,
+(n² − 1)/(n² + 2) of a solution is its liquids' by their share of its volume plus Σ Nᵢ Rᵢ / V, each solute's molar
+refraction Rᵢ a mole over the solution's volume V (its liquids', its solutes' at infinite dilution and their volume of
+mixing, Stage 427). `data/optics/media.json` `refractions`, cm³/mol at the sodium D line. Read 2026-12-14. Gated in
+`native/tests/game/test_column_lab.cpp`.
+
+**Fajans and Luehdemann.** K. Fajans und R. Lühdemann, "Zur Frage der Nichtadditivität der Äquivalentrefraktion starker
+Elektrolyte bei grösseren Konzentrationen", *Z. physik. Chem. (B)* 29 (1935) 150–158, Tabelle 2, p. 152 (the Internet
+Archive's scan, `sim_zeitschrift-fuer-physikalische-chemie-abt-b_1935-06_29_2`, leaf n75): ions in water at infinite
+dilution, the D line, 25 °C, on Fajans' split, R(Na⁺) = 0.200 (H⁺ −0.52: no ion is nought). A multivalent ion is printed
+per equivalent; its molar value is z times it (½ Ca²⁺ 0.35₅ → 0.71).
+
+| Ion | cm³/mol | Ion | cm³/mol | Ion | cm³/mol |
+|---|---|---|---|---|---|
+| H⁺ | −0.52 | Ca²⁺ | 0.71 | Cl⁻ | 9.06 |
+| Li⁺ | −0.32 | Sr²⁺ | 1.89 | I⁻ | 19.22 |
+| Na⁺ | 0.200 | Ba²⁺ | 4.37 | OH⁻ | 5.15 |
+| K⁺ | 2.255 | Zn²⁺ | 0.61 | NO₃⁻ | 11.015 |
+| NH₄⁺ | 4.315 | Al³⁺ | −2.49 | CO₃²⁻ | 12.14 |
+| | | | | SO₄²⁻ | 14.72 |
+
+Their Tabelle 3 (p. 153) holds the split to the salts they measured: each salt's refraction extrapolated to C = 0 against
+its ions' sum, 0.04 cm³ an equivalent at most. **Gated** (`measured: each salt's molar refraction at infinite dilution is
+the sum of its ions'`): 23 of those salts (HCl, LiCl, NaCl 9.26₅, KCl 11.32, NH₄Cl, ½ CaCl₂ 9.42, ½ SrCl₂, ½ BaCl₂,
+⅓ AlCl₃, HI, NaI, KI, LiOH, NaOH, HNO₃, NaNO₃, KNO₃ 13.25, NH₄NO₃, ½ Na₂CO₃ 6.27, ½ Li₂SO₄, ½ Na₂SO₄ 7.56, ½ (NH₄)₂SO₄,
+½ ZnSO₄ 7.66₅), each within 0.05 an equivalent. **High confidence.**
+
+**Silver.** P. Pacák, "Molar refractivity and interactions in solutions. I.", *Chem. Papers* 43 (1989) 489, Table 1,
+p. 491: Ag⁺ 4.79 on the same split (its source unnamed there; Heydweiller's AgNO₃ gives 4.64). **Medium confidence.**
+
+**Heydweiller.** A. Heydweiller, "Optische Untersuchungen an wässerigen Elektrolytlösungen", *Physik. Z.* 26 (1925)
+526–556, Tabelle VII 1–6, pp. 537–540: each salt's molar refraction, Na light, 18 °C, at m = 0. An ion is its salts' less
+their Fajans counter-ions (Cl⁻ 9.06, NO₃⁻ 11.015, Na⁺ 0.200, K⁺ 2.255, Li⁺ −0.32, NH₄⁺ 4.315), the mean of its routes:
+Mg²⁺ −1.62 (MgCl₂ 16.52, Mg(NO₃)₂ 20.38), Mn²⁺ 1.20 (19.33, 23.22), Fe²⁺ 1.22 (FeCl₂ 19.34), Fe³⁺ 2.81 (FeCl₃ 29.92,
+Fe(NO₃)₃ 35.93), Co²⁺ 1.09 (19.22, 23.10), Ni²⁺ 0.69 (18.62, 22.91), SCN⁻ 17.8 (NaSCN 17.97, KSCN 20.07, LiSCN 17.57,
+NH₄SCN 21.95), acetate 14.32 (Na 14.57, K 16.53, Li 13.97), CrO₄²⁻ 26.62 (Na₂ 27.18, K₂ 30.97, Li₂ 26.19), Cr₂O₇²⁻ 44.13
+(K₂ 48.70, Li₂ 43.43). **Gated** by the same test: each of those salts within 0.25 cm³/mol (18 °C against Fajans' 25 °C;
+nickel's routes 0.38 apart). **Medium confidence**: a coloured ion's D-line value carries its band's anomalous dispersion.
+
+**Copper(II).** **Fitted** (calibrated) to copper sulfate's measured index, S. Urrejola, A. Sánchez, M. F. Hervello,
+*J. Chem. Eng. Data* 55 (2010) 482, and density, M. F. Hervello, A. Sánchez, *J. Chem. Eng. Data* 52 (2007) 906, at
+25 °C (TRC ThermoML `je900266h`, `je060495t`; the series' water n 1.33248, ρ 0.997047, so R(water) 3.7114 cm³/mol): the
+salt's mean apparent refraction from 0.3 to 1.5 mol/kg, 16.249, less SO₄²⁻'s 14.72: **Cu²⁺ 1.53**. Heydweiller's CuCl₂
+and Cu(NO₃)₂ give 0.24 and 0.53 at infinite dilution; a sulfate of a few tenths molar (the game's columns) is paired, and
+its own measured solution is taken. **Medium confidence.**
+
+**Not found.** HSO₄⁻, HCO₃⁻, the phosphates, MnO₄⁻, S₂O₃²⁻ and the table's other complexes: a solute without a refraction is
+left out of its solution's index, its volume too (§20).
+
+**The model against measured solutions** (`measured: a salt solution's index is its water's and its ions' molar
+refractions`), each at its source's measured density, a kilogram of the source's own water (R from its n and ρ):
+
+- NaCl, 20 °C: CRC *Handbook* 86th ed. (2005) pp. 8-71, 8-116 through Wikipedia's "Sodium chloride (data page)", 2 to 22
+  mass % (ρ 1.0125 … 1.1640, n 1.3365 … 1.3721). Within 6.0e-4 (the CRC's four places; NaCl past 14 % a little below
+  additive, as Fajans and Luehdemann find).
+- KNO₃, 25 °C: Y.-C. Kao, C.-H. Tu, *J. Chem. Eng. Data* 54 (2009) 1927 (ThermoML `je800637t`), 0.38 to 3.82 mol/kg.
+  Within 3.5e-4.
+- CuSO₄, 25 °C: Urrejola 2010 and Hervello 2007 as above, 0.30 to 1.46 mol/kg. Within 2.6e-4.
+
+The lab's own beakers of the same solutions (to 1.5 mol/kg; its volumes its own, Pitzer's, Stage 427) rise over their
+water's within 5e-4 of the measured rise: NaCl and CuSO₄ within about 1 %, KNO₃ 3 to 7 % over (F&L's own KNO₃ sum is
+0.02 over their measured salt; the rest the model's).
+
+**Dispersion.** A solute's refraction is the D line's; across the visible it runs as water's (n² − 1)/(n² + 2) does,
+and in the long wave a solution's index is water's (§20): no solute's dispersion is read.
