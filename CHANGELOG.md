@@ -9,6 +9,34 @@
   its 100x pace 3,721 steps → 2,085, its readings within a resolution of themselves. The demo's condenser, which the
   note was calibrated on, meets it at longer steps and holds as it did.
 
+## 0.475.0 (2026-12-14, Stage 475; solids poured by hand as liquids are: the bar counts them as they stand, the liquids first and then the bed, the stream a liquid's)
+
+- `docs/TDD_475_SOLID_POURS.md` (GAME_SPEC §13 To a mark, A hand's pace, decanting; §12.3 a powder's stream; §20
+  `sediment_one_bed`). **A behaviour change**, the user's request (2026-12-14: "Solids should be pourable just like
+  liquids").
+  - **The bar counts solids as they stand** (`ItemView::held_ml`, `bed_ml`): a vessel's settled solids are a bed at
+    the bar's foot, gaps and all, in their sediment's colour, its liquids over it; a dry powder its heap. A vessel
+    with no solids is as it was, bit for bit.
+  - **One hand for anything**: a powder, dry or under its liquid, has the bar, the target, the five-second plan and
+    the let-go of a liquid (`pour_tilt` searches the rate as it stands); the powder's slow pace of its own is gone.
+  - **The liquids first, then the bed**: settled solids run over the lip only while none of the liquid does.
+  - **A powder's stream** leaves the lip along a liquid's path, as wide as it runs, its grains a cloud through it.
+
+## 0.472.4 (2026-12-14, Stage 457; a thin haze by two fluxes, a powder darker under a liquid)
+
+- `docs/TDD_457_THIN_HAZE.md` (GAME_SPEC §11 "A thin haze and a wet powder", §20; T-LIQ-19, narrowed by the user at
+  Stage 316's sixth look). **A change of the picture**: no reading of an instrument moves.
+  - **Two fluxes**: a haze's light is Kubelka and Munk's slab over its depth, its grains' deep reflectance their row:
+    a thin haze its grains' own light, paler than a heap of them (`4r/(1 + r)²` of its haze against r), a deep one
+    the row as before, a white one (bubbles) as before. Held to a Monte Carlo slab within 0.11 of the room's light
+    (0.04 where τ′ ≤ 0.5), nearer than the old `r · haze` at each depth.
+  - **Its depth**: its grains' Mie extinction at 550 nm in the liquid, δ-scaled (Q_ext − g Q_sca), where their index
+    is sourced (`data/grains.json`, 14 solids); else the old efficiency of 2.
+  - **Wet**: a powder under a liquid scatters less against the liquid's index while it absorbs as much: its row
+    darker (copper hydroxide's 0.3 µm grains at a dry 0.5: 0.24 under water). A row placed by eye as its precipitate
+    is seen in water (copper hydroxide's, iron(II) hydroxide's, brochantite's) is as placed under water and paler dry.
+  - Mie's series (`lab/mie.hpp`), held to Bohren and Huffman's sample, its limits and Zhang and Voss's table.
+
 ## 0.472.3 (2026-12-14, Stage 463; a rated reaction through a solution's own balance)
 
 - `docs/TDD_463_BUFFERED_TAKE.md` (GAME_SPEC §7 "Through a solution's own balance"; §3, the guide; R-CORE-1). A rated

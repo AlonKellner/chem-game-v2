@@ -217,6 +217,10 @@ configure_file(game/shimmer_data.hpp.in "${CHEM_GEN_DIR}/lab_include/lab/shimmer
 file(READ "${CHEM_DATA_DIR}/flocs.json" CHEM_FLOCS_JSON)
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${CHEM_DATA_DIR}/flocs.json")
 configure_file(game/flocs_data.hpp.in "${CHEM_GEN_DIR}/lab_include/lab/flocs_data.hpp" @ONLY)
+# A precipitate's grains' refractive index (data/grains.json, GAME_SPEC §12, Stage 457), embedded the same way.
+file(READ "${CHEM_DATA_DIR}/grains.json" CHEM_GRAINS_JSON)
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${CHEM_DATA_DIR}/grains.json")
+configure_file(game/grains_data.hpp.in "${CHEM_GEN_DIR}/lab_include/lab/grains_data.hpp" @ONLY)
 # The bench centrifuge (data/centrifuges.json, GAME_SPEC §13 centrifuge, Stage 468), embedded the same way.
 file(READ "${CHEM_DATA_DIR}/centrifuges.json" CHEM_CENTRIFUGES_JSON)
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${CHEM_DATA_DIR}/centrifuges.json")
