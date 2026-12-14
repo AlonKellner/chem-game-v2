@@ -9,9 +9,10 @@ where it is made (what the device is given to compile); and fails where one is o
 tools/shader_budget.json. A stage that adds to the source raises the number there, in the open; one that takes away
 lowers it (--write).
 
-(Stage 465) What is counted is the source as the game holds it: the blocks of a study's limits on a ray (STUDY: each
-there only where its name is defined, by the host from the environment for a timing or a look, docs/TDD_465) are left
-out, their #else kept. A pass with a limit asked is another shader, compiled for the study alone.
+(Stage 465) What is counted is the source as the game's passes hold it: the blocks of a study's limits on a ray (STUDY:
+each there only where its name is defined, by the host from the environment for a timing or a look, docs/TDD_465) are
+left out, their #else kept; the blocks of the limits the game is drawn with (TAKEN: the host defines each always) are
+counted, their #else (the picture with no limit, the CPU's frames') left out.
 
   check_shader_budget.py              # check the repository's source
   check_shader_budget.py --print      # what it counts now, beside the budget
@@ -34,21 +35,26 @@ LARGE = ["ray_met", "trace_group", "trace_one", "trace_body", "beam_trace", "bea
 ENTRIES = ["step_pixel", "corner_step", "relay_step"]
 # (Stage 465) a study's limits on a ray: defined only where a study asks (LAB_TRACE_TURNS, LAB_BENT_MOST,
 # LAB_MEMBERS_BENT, LAB_LEGS, LAB_NODES), and whether a pixel whose rays go one way asks for corrections (LAB_ONE_WAY)
-STUDY = ["OPTICS_TRACE_TURNS_ASKED", "OPTICS_BENT_MOST_ASKED", "OPTICS_MEMBERS_ASKED", "OPTICS_LEGS_ASKED", "OPTICS_NODES_ASKED", "OPTICS_ONE_WAY_ASKED"]
+STUDY = ["OPTICS_BENT_MOST_ASKED", "OPTICS_MEMBERS_ASKED"]
+# (Stage 465, the user's choice) the limits the game's passes are compiled with (the host defines each always): their
+# blocks are the source the game holds, their #else's the CPU's frames' alone (the picture with no limit), not counted
+TAKEN = ["OPTICS_TRACE_TURNS_ASKED", "OPTICS_LEGS_ASKED", "OPTICS_NODES_ASKED", "OPTICS_ONE_WAY_ASKED"]
 DEFINED = re.compile(r"^[A-Za-z_][A-Za-z_0-9]*(?:\[[0-9]*\])? +([A-Za-z_][A-Za-z_0-9]*)\(([^;]*)\) *\{ *$")
 
 
 def held(text):
-	"""The source with none of STUDY defined: each such block's lines blank (its #else's kept), every other line as it
-	is and where it was. A condition of the preprocessor that names one of STUDY names nothing else."""
+	"""The source with none of STUDY defined and each of TAKEN: a study's block's lines blank (its #else's kept), a taken
+	limit's kept (its #else's blank), every other line as it is and where it was. A condition of the preprocessor that
+	names one of them names nothing else."""
 	out, stack = [], [] # (a block: whether it is a study's, whether its lines are held now)
 	for line in text.split("\n"):
 		m = re.match(r"\s*#\s*(ifdef|ifndef|if|elif|else|endif)\b(.*)", line)
 		if m:
 			kind, rest = m.group(1), m.group(2)
 			if kind in ("ifdef", "ifndef", "if"):
-				study = any(name in rest for name in STUDY)
-				stack.append([study, kind == "ifndef" if study else True])
+				taken = any(name in rest for name in TAKEN)
+				study = taken or any(name in rest for name in STUDY)
+				stack.append([study, (kind == "ifndef") != taken if study else True])
 				if study:
 					out.append("")
 					continue
@@ -156,10 +162,13 @@ def main():
 		assert now["written_out:step_pixel"] > 20 * now["code_lines"], "the pixel's step written out is many times the source"
 		assert any(f.startswith("calls:ray_met") for f in fired) and any(f.startswith("code_lines") for f in fired) and any(f.startswith("functions") for f in fired), fired
 		# (Stage 465) a study's block is not the game's: its lines are not counted, its #else's are
-		studied, _ = counted(text + "\n#ifdef OPTICS_NODES_ASKED\nfloat one_more(float x) {\n\treturn ray_met(vec2(x, x), 550.0, true).x;\n}\n#endif\n")
+		studied, _ = counted(text + "\n#ifdef OPTICS_MEMBERS_ASKED\nfloat one_more(float x) {\n\treturn ray_met(vec2(x, x), 550.0, true).x;\n}\n#endif\n")
 		assert studied == now, "a study's block is not counted"
-		other, _ = counted(text + "\n#ifdef OPTICS_LEGS_ASKED\n#else\nfloat one_more(float x) {\n\treturn x;\n}\n#endif\n")
+		other, _ = counted(text + "\n#ifdef OPTICS_BENT_MOST_ASKED\n#else\nfloat one_more(float x) {\n\treturn x;\n}\n#endif\n")
 		assert other["functions"] == now["functions"] + 1, "a study's #else is the game's"
+		# a limit the game is drawn with: its block is the game's, its #else (the picture with no limit) is not
+		taken, _ = counted(text + "\n#ifdef OPTICS_LEGS_ASKED\nfloat one_more(float x) {\n\treturn x;\n}\n#else\nfloat another(float x) {\n\treturn x;\n}\nfloat a_third(float x) {\n\treturn x;\n}\n#endif\n")
+		assert taken["functions"] == now["functions"] + 1, "a taken limit's block is counted, its #else is not"
 		assert held("a\n#if defined(OPTICS_BENT_MOST_ASKED) || defined(OPTICS_MEMBERS_ASKED)\nb\n#ifdef OPTICS_MEMBERS_ASKED\nc\n#endif\n#else\nd\n#endif\n#ifdef OTHER\ne\n#endif") == "a\n\n\n\n\n\n\nd\n\n#ifdef OTHER\ne\n#endif"
 		commented, _ = counted(text + "\n// a comment alone\n\n/* and\n another */\n")
 		assert commented == now, "a comment or a blank line is no code"

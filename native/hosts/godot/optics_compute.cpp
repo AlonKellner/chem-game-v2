@@ -1019,18 +1019,22 @@ bool OpticsCompute::open(const godot::String &pixel_source, godot::String &why, 
 				godot::String(WRAPPER_HEAD) + godot::String(TRACE_HEAD) +
 						// (Stage 136) LAB_COMPILE_COLD=n: a test no invocation passes, n in it, so the device's cache has not this source
 						(std::getenv("LAB_COMPILE_COLD") != nullptr ? godot::String("#define OPTICS_COLD_PROBE ") + godot::String(std::getenv("LAB_COMPILE_COLD")) + godot::String("\n") : godot::String()) +
-						// (Stage 221) LAB_TRACE_MOST: the meetings a ray is allowed in one shape, for timing alone (the picture is not held to the truth)
-						(std::getenv("LAB_TRACE_MOST") != nullptr ? godot::String("#define OPTICS_TRACE_MOST_ASKED ") + godot::String(std::getenv("LAB_TRACE_MOST")) + godot::String("\n") : godot::String()) +
-						// (Stage 465) the limits study's, each a study's limit as LAB_TRACE_MOST is (the picture is not held to the truth):
-						// LAB_TRACE_TURNS (turned back inside a body), LAB_BENT_MOST (the complexes that may bend a ray on its way in),
-						// LAB_MEMBERS_BENT (the members bent within a complex, 1 to 4), LAB_LEGS (the legs walked, 1 to 3), LAB_NODES (the
-						// wavelengths a beam's rays are traced at: 4, 2 or 1); docs/TDD_465_ZOOM_MEASURED.md
-						(std::getenv("LAB_TRACE_TURNS") != nullptr ? godot::String("#define OPTICS_TRACE_TURNS_ASKED ") + godot::String(std::getenv("LAB_TRACE_TURNS")) + godot::String("\n") : godot::String()) +
+						// (Stage 465, docs/TDD_465_ZOOM_MEASURED.md §3, §10; the user's choice, 2026-12-14) the limits on a ray the picture
+						// is drawn with, each a define before a pass's source: no branch inside a vessel (LAB_LEGS: 3 walks it), one
+						// wavelength a ray (LAB_NODES: 4 traces each; a prism's and a grating's rays keep 4), no ray turned back inside a
+						// body (LAB_TRACE_TURNS: 4), four meetings a body (LAB_TRACE_MOST: 16; Stage 221's knob), and a pixel whose rays
+						// go one way asks no corrections (LAB_ONE_WAY: 1 asks an eighth). The environment gives another value: the
+						// values in brackets are the picture with no limit, the one the truth is (make run FULL=1; the CPU's frames are
+						// that picture always)
+						godot::String("#define OPTICS_TRACE_MOST_ASKED ") + godot::String(std::getenv("LAB_TRACE_MOST") != nullptr ? std::getenv("LAB_TRACE_MOST") : "4") + godot::String("\n") +
+						godot::String("#define OPTICS_TRACE_TURNS_ASKED ") + godot::String(std::getenv("LAB_TRACE_TURNS") != nullptr ? std::getenv("LAB_TRACE_TURNS") : "0") + godot::String("\n") +
+						godot::String("#define OPTICS_LEGS_ASKED ") + godot::String(std::getenv("LAB_LEGS") != nullptr ? std::getenv("LAB_LEGS") : "2") + godot::String("\n") +
+						godot::String("#define OPTICS_NODES_ASKED ") + godot::String(std::getenv("LAB_NODES") != nullptr ? std::getenv("LAB_NODES") : "1") + godot::String("\n") +
+						godot::String("#define OPTICS_ONE_WAY_ASKED ") + godot::String(std::getenv("LAB_ONE_WAY") != nullptr ? std::getenv("LAB_ONE_WAY") : "0") + godot::String("\n") +
+						// (Stage 465) a study's limits, not taken, for a timing or a look alone: LAB_BENT_MOST (the vessels that may bend a
+						// ray on its way in), LAB_MEMBERS_BENT (what stands in a vessel: 1 each traced alone, 0 met as it lies, flat)
 						(std::getenv("LAB_BENT_MOST") != nullptr ? godot::String("#define OPTICS_BENT_MOST_ASKED ") + godot::String(std::getenv("LAB_BENT_MOST")) + godot::String("\n") : godot::String()) +
 						(std::getenv("LAB_MEMBERS_BENT") != nullptr ? godot::String("#define OPTICS_MEMBERS_ASKED ") + godot::String(std::getenv("LAB_MEMBERS_BENT")) + godot::String("\n") : godot::String()) +
-						(std::getenv("LAB_LEGS") != nullptr ? godot::String("#define OPTICS_LEGS_ASKED ") + godot::String(std::getenv("LAB_LEGS")) + godot::String("\n") : godot::String()) +
-						(std::getenv("LAB_NODES") != nullptr ? godot::String("#define OPTICS_NODES_ASKED ") + godot::String(std::getenv("LAB_NODES")) + godot::String("\n") : godot::String()) +
-						(std::getenv("LAB_ONE_WAY") != nullptr ? godot::String("#define OPTICS_ONE_WAY_ASKED ") + godot::String(std::getenv("LAB_ONE_WAY")) + godot::String("\n") : godot::String()) +
 						godot::String("#define OPTICS_FULL_SPREAD ") + godot::String(std::getenv("LAB_FULL_SPREAD") != nullptr ? std::getenv("LAB_FULL_SPREAD") : "1") + godot::String("\n") +
 						godot::String("#define OPTICS_FULL_PER ") + godot::String(std::getenv("LAB_FULL_PER") != nullptr ? std::getenv("LAB_FULL_PER") : "64") + godot::String("\n") +
 						(std::getenv("LAB_COUNT") != nullptr ? godot::String("#define OPTICS_COUNT_ASKED 1\n") : godot::String()) +

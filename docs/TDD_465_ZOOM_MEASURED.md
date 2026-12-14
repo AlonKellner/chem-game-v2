@@ -6,10 +6,10 @@ with a picture that looks right, and offered limits such as "a ray refracts at m
 not refracted again is hard to notice, as one reflection a ray already is; test which limits bring a significant
 gain, show me those, and I choose the trade*.
 
-This stage changes nothing a player sees. It builds the measure (two plays that zoom, a count of the frames a view
-takes to settle, seven limits on a ray as a study's knobs, each off unless asked), measures, and shows the user the
-limits that gain. What is taken is Stage 2's of the track (`docs/roadmap/ROADMAP.md`, T-REN-ZOOM), after the user's
-choice.
+The stage builds the measure (two plays that zoom, a count of the frames a view takes to settle, seven limits on a
+ray as a study's knobs), measures, and shows the user the limits that gain (§1 to §9, with every limit off unless
+asked). **The user chose (2026-12-14): every limit shown but the inner vessels drawn flat is acceptable, and is the
+game's default** (§10). What turns them off again while the frame holds is the track's next stage (§11).
 
 ## 1. What was built
 
@@ -30,7 +30,7 @@ left out, their `#else` kept) and its counts are main's, to the line.
 | `LAB_TRACE_TURNS` | 4 (the game), fewer | The same, for the times a ray is turned back inside a body (total internal reflection) |
 | `LAB_BENT_MOST` | all (the game), 2, 1 | A vessel behind those that have bent the ray is met as it lies: its colour and depth where the straight ray crosses it, as a flat thing is |
 | `LAB_MEMBERS_BENT` | all together (the game), 1, 0 | Of a vessel and what stands in it (a tube in a bath). 1: each is traced alone, the ray carried from one to the next (no ray passes from the bath's water into a tube's glass and on in one trace). 0: only the outer vessel bends the ray; what stands in it is met as it lies, flat, along the ray's line |
-| `LAB_LEGS` | 3 (the game), 2, 1 | 2: no branch inside a vessel (Stage 133's second reflection); the branch's share of the light shows the wall at the pixel. 1: no reflection walked at all; a surface's reflected share shows the wall at the pixel too |
+| `LAB_LEGS` | 3 (the game), 2, 1 | 2: no branch inside a vessel (Stage 133's second reflection); the branch's share of the light shows the wall at the pixel (§10: crossing its vessel as the ray did). 1: no reflection walked at all; a surface's reflected share shows the wall at the pixel too |
 | `LAB_NODES` | 4 (the game), 2, 1 | A ray is traced at 2 wavelengths (or 1, at 550 nm) and the others land where those do (2: between them, linearly); a prism's and a grating's rays keep 4 |
 | `LAB_ONE_WAY` | 1 (the game), 0 | The eighths of its corrections a pixel asks whose rays all go one way (Stage 201: an eighth of 128 points). 0: none, the beam's estimate shown as it is: the plan's third stage, tried early |
 
@@ -317,14 +317,22 @@ no error, and is the better use of the same idea.
   to find: something of that mark reads a value it did not write, or the clock.
 - `LAB_BENT_MOST` reaches only a vessel held in front of another: the walk meets one vessel (with what stands in it) a
   layer, and a bench's vessels stand side by side in one layer. Its gain is the carried marks' alone.
-- Each limit's cold compile on the device is not timed here (a define folds on the device, not in the SPIR-V the gate
-  counts): Stage 2's, for the limits taken.
+- The five limits' cold compile on the device, taken together, is main's (§10: 37 s against 40 s); each alone is not
+  timed.
+- **The screenshots' `O4` record is passed on main's own pass** (§10; `bench/o4/screenshots.json`): the pour panel 17
+  to 20 visibly off where 16 are recorded, the boiling flask 7 to 8 where 2 are, with the limits unasked as with them
+  at their full values (five runs, 2026-12-14, on main 38095181). A run on a354cee6 met the record; between them
+  Stages 469, 316, 472, 470, 468 and 463 landed. For the stage that moved it (a `make screenshots` on each base
+  finds which), or a re-record with the user's look (`O4_WRITE=1`); not re-recorded here, since nothing of this stage
+  moved it.
 
 ## 8. Tests
 
 - ctest `pass_limits` (`tools/test_pass_limits.sh`): the limits' build with none asked steps the single build's frames
-  (digests and rays, every mark of `zoom_beaker.json`); with `LAB_NODES=1` the frames move and the rays are fewer.
+  (digests and rays, every mark of `zoom_beaker.json`); with `LAB_NODES=1` the frames move and the rays are fewer. With the
+  game's limits (read from the host's file) no mark is visibly apart from none in over 10 of a thousand pixels (§10).
 - ctest `shader_budget` (`tools/check_shader_budget.py --self-test`): a study's block is not counted, its `#else` is.
+  A taken limit's block is counted, its `#else` (the picture with none) is not (§10).
 - ctest `shader_compiles`: the fourteen passes as the host assembles them, none asked, within their budgets (each
   limit's define compiles too: `tools/pass_compile.py --define OPTICS_NODES_ASKED=1`, by hand).
 - `tools/limits_page.py --self-test` (ctest `limits_page_self_test`): two pictures apart in three pixels of sixteen,
@@ -341,4 +349,131 @@ no error, and is the better use of the same idea.
 | 3 | A lattice by the rays' geometry | Done, §5: not worth a stage |
 | 4 | Each limit timed (main 43d2fd9b) and its first pictures; `LAB_ONE_WAY` | Done. Two stand-ins were unfair in their pictures: with no branch the glass went grey (the branch's light lost), and the flat inner vessels were not drawn above the bath |
 | 5 | The stand-ins made fair (a branch not walked keeps its light; inner vessels each alone, or flat past the outline too); main merged (Stages 460, 462); every limit and the sets timed again, governed too, on four plays; the pictures and the page | Done, §3, §4 |
-| 6 | The user's look and choice | Pending |
+| 6 | The user's look and choice | Done, 2026-12-14: every limit but the inner vessels drawn flat is acceptable and is the default |
+| 7 | The five limits the host's defaults (`FULL=1` the picture with none; the CPU's frames and the truth as they were); the five on every study play; a branch not walked crosses its vessel as the ray did (mercury); `pass_limits` holds the game's limits; GAME_SPEC §12.3, §20 | §10 |
+| 8 | The user's look at the game as it is now, and the sign-off | Pending |
+
+## 10. The user's choice: the limits the game is drawn with
+
+The user, 2026-12-14, on §3's table and §4's pictures: *almost all optimizations are acceptable; the only one which is
+not is `LAB_MEMBERS_BENT=0`; make the rest enabled by default.* Taken: the five that gain and were shown together.
+
+| Limit | The game's value | With none (`make run FULL=1`) |
+|---|---|---|
+| Legs walked (`LAB_LEGS`) | 2: no branch inside a vessel | 3 |
+| Wavelengths a ray (`LAB_NODES`) | 1 (a prism's and a grating's rays keep 4) | 4 |
+| Turned back inside a body (`LAB_TRACE_TURNS`) | 0 | 4 |
+| Meetings a body (`LAB_TRACE_MOST`) | 4 | 16 |
+| The eighths of its corrections a one-way pixel asks (`LAB_ONE_WAY`) | 0 | 1 |
+
+Not taken: the inner vessels drawn flat (refused), each traced alone (`LAB_MEMBERS_BENT=1`: another picture for a tenth
+at 6x, and a carried tube's frame a third longer on the ice bath), one vessel bending a ray (`LAB_BENT_MOST=1`:
+nothing spared), two wavelengths (one is taken). They stay a study's knobs, off.
+
+**How.** The limits are the GPU's alone. The host writes each as a define before every pass's source, always, with
+the game's value unless the environment gives another (`optics_compute.cpp`); `make run FULL=1`, `make pass-times
+FULL=1` give the values with none. The per-pixel source's other branch (`#else`) is the picture with none: the CPU's
+frames (the lab's two builds), the truth, every test that holds one to the other and every digest are as they were.
+The screenshots' `O4` (the GPU against the truth) is taken at `FULL`, so its record stands. ctest `shader_budget`
+counts the source as the GPU holds it now (the taken limits' blocks in, their `#else` out: +1.0 % lines, 3
+functions), ctest `shader_compiles` each pass with them (+1.3 to 1.7 % SPIR-V instructions before the device folds
+them).
+
+**A branch not walked crosses its vessel as the ray did.** Before taking `LAB_LEGS=2`, the five were run against
+none on the study's thirteen plays (CPU, sampled pixels of 32,400 visibly apart at the worst mark). Twelve were
+within 1 %; mercury in a beaker was 979 (3 %), by `LAB_LEGS=2` alone: its mercury showed grey, not near black
+(pictured on the GPU: `build/limits/shots/mercury/`). The stand-in gave a branch's share the wall's light, right for
+clear glass over the wall and wrong where the ray itself is dark. Walking only strong branches (a tenth of the
+pixel's light or more) left 819 and kept a third of the gain, so it was dropped. The stand-in now sends the share
+through the body whose surface turned it as the ray itself went (the same pass and chord, coloured where the beam is
+read: geometry, so no colour is kept in it and nothing more is traced again), then to the wall's light at the pixel:
+mercury 120 with `LAB_LEGS=2` alone, and the tubes better too (at the 6x hold 47 where it was 107).
+
+The five together against none, with that stand-in (work: the tracer's, as a part of none's):
+
+| Play | Work | Visibly apart at the worst mark, of 32,400 |
+|---|---|---|
+| bench (the cost play's) | 0.57 | 6 |
+| tubes in a bath | 0.46 | 223 (carried) |
+| nested (the ice bath) | 0.45 | 53 |
+| mercury | 0.63 | 178 (carried) |
+| thermal | 0.71 | 2 |
+| viewer | 0.73 | 3 |
+| layers | 0.58 | 56 |
+| prism | 0.79 | 28 |
+| tubing | 0.42 | 53 |
+| lamps | 0.87 | 2 |
+| free | 0.53 | 37 |
+| iodide | 0.68 | 2 |
+| barometer | 0.68 | 3 |
+
+**Held by** ctest `pass_limits`: the limits read from the host's own file, the bottle's frames with them within 10
+of a thousand sampled pixels visibly apart from the frames with none at every mark (2 measured). A limit added to the
+host, or a stand-in made worse, fails there.
+
+**On the GPU, the game as it is now against `FULL`** (two turns, the mark's mean frame, ms):
+
+| Play, mark | The game | `FULL` |
+|---|---|---|
+| Tubes in a bath (`zoom.json`), each pass waited for: hold at the fit | 8.7 | 11.0 |
+| hold 1.6x | 10.3 | 15.8 |
+| hold 2.4x | 12.5 | 38.3 |
+| hold 3.8x | 17.2 | 53.7 |
+| hold 6x | 24.6 | 62.1 |
+| arriving at 6x | 25.6 | 65.8 |
+| The same, governed (a player's frame): hold at the fit | 8.5 | 11.1 |
+| hold 2.4x | 12.1 | 20.8 |
+| hold 3.8x | 15.3 | 28.6 |
+| hold 6x | 19.4 | 40.5 |
+| Mercury in a beaker (`mercury.json`): settled | 4.2 | 12.1 |
+| at rest, close | 6.0 | 24.2 |
+| carried | 3.4 | 5.4 |
+| The cost play (`cost.json`): settled | 6.0 | 5.9 |
+| a vessel carried | 6.8 | 7.7 |
+| stirred | 7.0 | 7.8 |
+| poured by hand | 19.1 | 19.3 |
+| at rest after | 20.9 | 21.0 |
+
+(The turns' spread: 0.1 to 0.2 ms at the median, 2.6 at the most, the governed play's.) The bath is 2.5 times cheaper
+at 6x plain and twice governed, and the frame still grows with the view: 8.7 ms at the fit, 24.6 at 6x. The limits
+do not make the zoom free; they more than halve it, and the track's later stages (the budget in milliseconds, the
+keys that do not follow the zoom) are still wanted. The 6x hold is 24.6 ms where §3's set of five was 20.7: the
+stand-in that crosses its vessel costs some 4 ms there (a share more is coloured a pixel), the price of mercury's and
+the tubes' better picture. The pour and the rest after it do not move: their cost is not the rays' (TDD 449).
+
+The pictures of both, settled, are in `build/limits/default/` (tubes in a bath, the bottle, the ice bath, mercury):
+mercury is near black again, and the bath at 6x is §4's picture of the five, without the dark line the earlier
+stand-in drew up the outer vessel's side.
+
+The passes' cold compile (`make compile-cost BASE=main`): 37 s on the clock, main's 40 s (128 s and 130 s summed):
+the same.
+
+**The screenshots' `O4`** (the GPU's settled picture against the truth, at `FULL`) does not meet its record on this
+base, and not by the limits: three runs with the host as it is now gave the pour panel 17 to 20 pixels visibly off
+(16 recorded) and the boiling flask 7 to 8 (2 recorded); two runs with the limits unasked, the pass as it was before
+the choice, gave 20 and 7 to 8 (and once 2 where 1 is recorded in three more shots). So asking a limit at its full
+value draws what not asking it draws, and the record is passed by main's own pass since a354cee6 (a run on Stage 464's
+base met it: 15 and 1). Not this stage's to re-record: §7.
+
+## 11. Next: the limits lifted while the frame holds
+
+The user, with the choice: *we might want either the governor itself or an equivalent mechanism to turn the
+optimizations on and off when the frame rate drops, similar to how the rendering features are enabled as the shaders
+compile, but driven by the frame rate and its limiting factors.* Proposed as the track's next stage (T-REN-ZOOM-2):
+
+- **The limits become values a frame carries, not defines**: the per-pixel source reads them from the scene's header
+  (as the CPU's limits build already reads each from a variable, §1), so one compiled pass serves every level and a
+  level costs no compile. To measure first: what the passes lose where the device can no longer fold a constant
+  (`make pass-times BASE=`), and the cold compile.
+- **The governor sets them** beside the rays' budget, from what it already reads (the frame's mean, the CPU's part,
+  whether the view or a vessel moves): the picture starts with the limits on, as the lean passes show it while the
+  others compile; a limit is lifted when the frame has held under its target with room for it for a time and the
+  view rests; it comes back when the frame passes the target. Each limit has its own measured cost and its own
+  visibility, so they are lifted in an order: the one-way pixels' corrections first (the still bottle affords them at
+  every view), the wavelengths last.
+- **A change of level is a change of what a pixel's rays are**, so the pixels it touches start again: paced by the
+  budget, most-changed first (the plan's third stage's budget in milliseconds), never the whole screen in one frame
+  (every history starting again is a 74 ms frame at 6x).
+- **Held by** the frame at each level on the zoom's plays, a view at rest reaching the picture with none (`O4` at
+  the governor's own choice of level, not at `FULL` alone), and no level flickering at a mark's edge (a hysteresis,
+  tested on a recorded trace of frames as Stage 293's rules are).

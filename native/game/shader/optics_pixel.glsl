@@ -6023,7 +6023,7 @@ RayMet ray_met(vec2 p, float nm, bool lit) {
 	bool from_fork = false;
 	bool b_through = false;
 #ifdef OPTICS_LEGS_ASKED
-	for (int leg = 0; leg < OPTICS_LEGS_ASKED; leg++) { // (Stage 465, a study's limit: LAB_LEGS) the legs walked
+	for (int leg = 0; leg < OPTICS_LEGS_ASKED; leg++) { // (Stage 465: LAB_LEGS) the legs walked
 #else
 	for (int leg = 0; leg < 3; leg++) {
 #endif
@@ -6629,15 +6629,18 @@ RayMet ray_met(vec2 p, float nm, bool lit) {
 			r = main_r;
 		}
 #ifdef OPTICS_LEGS_ASKED
+		// (Stage 465: LAB_LEGS under 3) the later branch not walked: its share crosses the body whose surface turned it as
+		// the ray itself did (the same chord of what lies in it, coloured where the beam is read) and brings the wall's
+		// light at the pixel: clear glass over the wall keeps its light, and what the ray is dark in (mercury behind
+		// glass) is dark in its branch too. No body's colour is in what it brings
 		if (OPTICS_LEGS_ASKED < 3 && leg == OPTICS_LEGS_ASKED - 1 && lit && b_slot >= 0) {
-			// (Stage 465, a study's limit) the later branch not walked: its share brings the wall's light at the pixel, as a
-			// branch that met nothing more (what it would have met is nearly that); no body's colour is in it
 			float stood = wall_point(p);
-			r.bgeo = vec4(ray_draw < 0.0 ? b_best : b_total / max(b_ahat, 1.0e-12), 1.0, 0.0, stood);
+			vec4 own_met = met_slot(r, b_slot);
+			r.bgeo = vec4(ray_draw < 0.0 ? b_best : b_total / max(b_ahat, 1.0e-12), own_met.z, own_met.w, stood);
 			r.bnext = vec4(-1.0, 0.0, 1.0, 0.0);
 			r.bnwhere = vec4(0.0, 0.0, 0.0, stood);
-			r.bat = vec4(0.0);
-			r.bown = 0.0;
+			r.bat = vec4(met_where(r, b_slot).x, met_where(r, b_slot).y, r.absorb[b_slot], own_met.y);
+			r.bown = 1.0;
 			r.bslot = b_slot;
 			if (ray_draw < 0.0) {
 				r.mshare = vec4(b_slot == 0 ? r.mshare.x + b_best : r.mshare.x, b_slot == 1 ? r.mshare.y + b_best : r.mshare.y, b_slot == 2 ? r.mshare.z + b_best : r.mshare.z, b_slot == 3 ? r.mshare.w + b_best : r.mshare.w);

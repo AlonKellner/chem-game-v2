@@ -495,6 +495,17 @@ run:
 ifeq ($(FLAT),1)
 RUN_ARGS += --rendering-method gl_compatibility
 endif
+# (Stage 465) FULL=1: the picture with no limit on a ray, the one the truth is (the host's passes compiled with the
+# game's limits lifted: docs/TDD_465_ZOOM_MEASURED.md §10), for a look or a timing beside the game's: make run FULL=1,
+# make pass-times FULL=1. The screenshots' O4 holds the GPU to the truth, so it is always taken so
+FULL_LIMITS := LAB_LEGS=3 LAB_NODES=4 LAB_TRACE_TURNS=4 LAB_TRACE_MOST=16 LAB_ONE_WAY=1
+ifeq ($(FULL),1)
+export LAB_LEGS := 3
+export LAB_NODES := 4
+export LAB_TRACE_TURNS := 4
+export LAB_TRACE_MOST := 16
+export LAB_ONE_WAY := 1
+endif
 # (Stage 251) the web's page (at OFF) in this machine's browser, served cross-origin isolated: WEB=<zip or folder>, or
 # the newest release run's of this branch (gh workflow run release.yml --ref <branch> -f os=web)
 web-serve:
@@ -524,6 +535,6 @@ screenshots gpu-parity: native
 	mkdir -p build/screenshots
 	rm -f build/screenshots/run.status
 	( $(SNAP) sh -c 'perl -e "alarm 120; exec @ARGV" $(GODOT) --headless --path "$$GPU_PROJECT" -s tools/screenshot.gd -- $(CURDIR)/build/screenshots && \
-		LAB_COMPILE_WAIT=1 $(GPU) perl -e "alarm 600; exec @ARGV" $(GODOT) --disable-vsync --path "$$GPU_PROJECT" -s tools/screenshot.gd -- $(CURDIR)/build/screenshots'; \
+		$(FULL_LIMITS) LAB_COMPILE_WAIT=1 $(GPU) perl -e "alarm 600; exec @ARGV" $(GODOT) --disable-vsync --path "$$GPU_PROJECT" -s tools/screenshot.gd -- $(CURDIR)/build/screenshots'; \
 		echo $$? > build/screenshots/run.status ) 2>&1 | tee build/screenshots/run.log
 	python3 -I tools/o4_record.py $(if $(O4_WRITE),write,check) build/screenshots/run.log --status $$(cat build/screenshots/run.status)
