@@ -108,6 +108,7 @@ struct Slug {
 };
 inline constexpr int SLUGS_MOST = 16;
 inline constexpr int SLUG = 8;
+inline constexpr int BANDS_MOST = 64; // (Stage 460: optics_layout::MAX_BANDS)
 
 // What lies in a body's core (GAME_SPEC §12.3, Stage 30; lab/contents.hpp makes it), in the body's frame: its
 // liquid under a level of the room, less a vortex's cone hanging from that surface; its sediment under another
@@ -143,9 +144,53 @@ struct Inside {
 	int edge = 0;
 	double foot_x = 0.0, foot_y = 0.0, foot_across = 0.0, foot_deep = 0.0;
 	double lo_height = 0.0, lo_width = 0.0, hi_height = 0.0, hi_width = 0.0;
+	//
+	// (Stage 460, GAME_SPEC §12.3 "A gradient bends light") Its liquid's index graded by its bands (lab/optics_scene.hpp's
+	// band table; a split vessel's left side's), from the lowest: each from a level to a level (cm along up, as the
+	// liquid's level; the lowest from far under, the highest to far over), its middle, its index squared at the
+	// wavelength traced, and how far it runs on into the band under it and the one over it (`down`, `up`: its colour's
+	// own, Stage 455). In each half of a band the index's square is linear in the level: the band's own at its middle,
+	// running on toward its neighbour's, as its colour does. A ray in the liquid goes along the parabola that makes
+	// (Graded below); where two halves meet with a step, it crosses by Snell or is turned back whole (no Fresnel). With
+	// none (band_count 0), the liquid's index is its strata's, or its own, everywhere.
+	int band_count = 0;
+	std::array<double, BANDS_MOST> band_from{}, band_to{}, band_middle{}, band_n2{}, band_down{}, band_up{};
 };
 inline constexpr int CORE_AIR = 3;
 inline constexpr int STRATA_MOST = 4;
+
+// (Stage 460) A graded liquid's index's square where a level lies: n^2 = a + b * level over [lo, hi], a half of one band;
+// none where the liquid is not graded (b = 0, lo and hi without end). A half's end at its stratum's boundary is no end
+// of it (that boundary is the strata's surface, met as it is: Stage 127).
+struct Graded {
+	double a = 1.0, b = 0.0, lo = -1.0e300, hi = 1.0e300;
+};
+// the half that holds `level` (a ray on a half's end asks a little way into the one it goes into), within the stratum
+// from `floor` to `ceiling`
+Graded graded_at(const Inside &in, double level, double floor, double ceiling);
+// How far a ray in a graded liquid goes along one chord of its way (Stage 460): from o along u (a unit vector), the
+// index's square a + b * level over [lo, hi], it goes along r(tau) = o + p tau + (b / 4) up tau^2 with p = n u (n^2 its
+// square at o), its momentum p + (b / 2) up tau, exactly (the ray equation, d(n u)/ds = grad n, where n^2 is linear).
+// A chord ends where the way reaches lo or hi (`knot`), or where it has bent away from the chord by BEND_SAG (cm); none
+// (`length` without end) where it goes straight and reaches neither.
+struct Bend {
+	Vec3 chord; // the chord's way (a unit vector)
+	double length = 1.0e300; // its length (cm)
+	Vec3 p; // the momentum at its start
+	double c = 0.0; // b / 4
+	double tau = 0.0; // the parameter at its end
+	bool knot = false;
+	Vec3 up;
+};
+inline constexpr double BEND_SAG = 2.0e-3;
+// the chords a ray's way through a graded liquid is allowed in one shape, after which it goes straight (Stage 460)
+inline constexpr int BENDS_MOST = 24;
+Bend bend_of(const Inside &in, const Graded &g, const Vec3 &o, const Vec3 &u);
+// its way at a share of a chord (0 its start, 1 its end), a unit vector
+Vec3 bend_way(const Bend &b, double share);
+// its way on past a chord's end `at` (a knot): the momentum along the level kept, across it from the next half's index
+// (turned back whole where that is too little: `turned`); `nudge` how far into the next half its index is asked
+Vec3 bend_on(const Inside &in, const Bend &b, const Vec3 &at, double floor, double ceiling, double nudge, bool &turned);
 
 // What becomes of one ray.
 struct Landing {

@@ -280,10 +280,12 @@ TEST_CASE("view: a pass at half the pixels each way is the same room smaller (O1
 			}
 		}
 	}
-	// and it fires on a pass whose room is not at half: the wall as far behind as at the screen's own pixels
+	// and it fires on a pass whose room is not at half: the wall as far behind as at the screen's own pixels, read
+	// through the acid's jar, the lens that shows the wall's depth (Stage 460: with the acid's index its solution's, the
+	// wider square's rays that moved fell to a hundredth; the jar's own are some 7 %)
 	lab::OpticsScene shallow = half;
 	shallow.table[2 * 4] *= 2.0f;
-	CHECK(lab::check_O18(whole, shallow, 0.5, 0.0, 0.0, 0.0, 0.0, lx - 70, ly - 90, lx + 70, ly + 90, 3.0) != "");
+	CHECK(lab::check_O18(whole, shallow, 0.5, 0.0, 0.0, 0.0, 0.0, lx - 30, ly - 60, lx + 30, ly + 60, 3.0) != "");
 	// what is drawn and pointed at is the screen's own
 	const std::vector<lab::DrawCommand> drawn_half = h.ui->draw().commands;
 	REQUIRE(drawn_half.size() == drawn.size());

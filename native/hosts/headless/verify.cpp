@@ -7,6 +7,7 @@
 
 #include <nlohmann/json.hpp>
 
+#include <algorithm>
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
@@ -84,6 +85,10 @@ std::vector<size_t> chosen(const std::vector<double> &cpu, int n) {
 	return out;
 }
 
+// (Stage 462) a kept record's points stand where each is still within this share of the whole run's CPU of its own,
+// j/N: taken in the record's own run, not chosen again by a second (each part a fifth of its quarter, at most, longer)
+constexpr double POINTS_SHARE_HELD = 0.05;
+
 nlohmann::json at_json(const lab::VerifyOptions::At &at) {
 	return { { "step", at.step }, { "ticks", at.ticks }, { "mid", at.mid } };
 }
@@ -103,7 +108,9 @@ lab::VerifyOptions::At at_of(const nlohmann::json &j) {
 // 1: one failed, or a reading moved beyond its resolution; 2: the catalogue or the arguments refused.
 // (Stage 299) --record DIR also writes DIR/ID.points.jsonl for each experiment DIR/parts.json names (N parts: N - 1
 // points, between steps, splitting the strict run's CPU evenly), and --check DIR --part K plays its strict run's part K
-// alone (from point K - 1, to point K's step), its lines held to the record's own.
+// alone (from point K - 1, to point K's step), its lines held to the record's own. (Stage 462) The kept points are
+// taken in the record's own run and kept where each still stands within POINTS_SHARE_HELD of its share; else chosen
+// again and taken by a second run.
 // (Stage 399) --pace-out FILE: the strict run (one experiment's, or its part's) takes chem_tool pace's samples as it
 // plays, the same play digest for digest, and writes pace's JSON to FILE (tools/check_pace.py --from FILE holds it):
 // the experiment played once for its golden record and its pace.
@@ -220,6 +227,13 @@ int verify(int argc, char **argv) {
 	const std::map<std::string, int> parted = record_dir.empty() ? std::map<std::string, int>() : parts_of(record_dir);
 	std::map<std::string, std::vector<std::pair<lab::VerifyOptions::At, double>>> stood;
 	double started = 0.0;
+	struct Taken { // (Stage 462) a point taken in the record's own run
+		lab::VerifyOptions::At at;
+		int lines = 0;
+		std::string point;
+	};
+	std::map<std::string, std::vector<nlohmann::json>> kept_points; // the kept record's points' lines
+	std::map<std::string, std::vector<Taken>> taken_first;
 	if (!parted.empty()) {
 		const auto progress = options.progress;
 		options.progress = [&started, progress](const std::string &what) {
@@ -238,6 +252,32 @@ int verify(int argc, char **argv) {
 			std::vector<std::pair<lab::VerifyOptions::At, double>> &list = stood[id];
 			if (list.empty() || !(list.back().first == at)) { // (the first time it stands there names it)
 				list.emplace_back(at, lab::thread_cpu_ns() - started);
+			}
+		};
+		// (Stage 462) the kept record's points taken in this run where it stands at them (held after it: still
+		// splitting the CPU evenly, POINTS_SHARE_HELD), the point told just after the place (on_at)
+		for (const auto &[id, n] : parted) {
+			if (n < 2 || (!ids.empty() && std::find(ids.begin(), ids.end(), id) == ids.end())) {
+				continue;
+			}
+			const std::vector<std::string> lines = lines_of(read_file(std::filesystem::path(record_dir) / (id + ".points.jsonl")).value_or(""));
+			if (static_cast<int>(lines.size()) != n - 1) {
+				continue;
+			}
+			for (const std::string &line : lines) {
+				const nlohmann::json j = nlohmann::json::parse(line, nullptr, false);
+				if (j.is_discarded() || !j.is_object()) {
+					kept_points.erase(id);
+					options.take_at_of.erase(id);
+					break;
+				}
+				kept_points[id].push_back(j);
+				options.take_at_of[id].push_back(at_of(j));
+			}
+		}
+		options.on_point = [&](const std::string &id, int, int lines_so_far, const std::string &point) {
+			if (const auto s = stood.find(id); s != stood.end() && !s->second.empty()) {
+				taken_first[id].push_back({ s->second.back().first, lines_so_far, point });
 			}
 		};
 	}
@@ -331,6 +371,48 @@ int verify(int argc, char **argv) {
 					for (const auto &[at, c] : s->second) {
 						cpu.push_back(c);
 					}
+					const auto after_of = [&](int lines_so_far) {
+						// the record's digest it comes after (its last line before the point): the points are this record's
+						return lines_so_far > 0 && static_cast<size_t>(lines_so_far) <= r.digests.size()
+								? nlohmann::json::parse(r.digests[static_cast<size_t>(lines_so_far - 1)]).value("digest", "")
+								: std::string();
+					};
+					// (Stage 462) the kept record's points, taken in this run, kept where each still stands within
+					// POINTS_SHARE_HELD of its share: the second run goes (the points' file the same where the lab is)
+					const std::vector<Taken> &first = taken_first[v.id];
+					const std::vector<nlohmann::json> &kept = kept_points[v.id];
+					std::string held = kept.empty() ? "" : "kept", held_shares;
+					for (size_t k = 0; held == "kept" && k < kept.size(); ++k) {
+						const lab::VerifyOptions::At want = at_of(kept[k]);
+						const auto at = std::find_if(s->second.begin(), s->second.end(), [&](const auto &p) { return p.first == want; });
+						const double share = at == s->second.end() ? -1.0 : at->second / std::max(cpu.back(), 1e-9);
+						const double even = static_cast<double>(k + 1) / parted.at(v.id);
+						if (first.size() != kept.size() || !(first[k].at == want) || share < 0.0 || std::fabs(share - even) > POINTS_SHARE_HELD) {
+							char off[96];
+							std::snprintf(off, sizeof off, "point %zu %s", k + 1, share < 0.0 || first.size() != kept.size() || !(first[k].at == want) ? "not stood at" : "off its share");
+							held = off;
+						} else {
+							char now[32];
+							std::snprintf(now, sizeof now, " %.2f", share);
+							held_shares += now;
+						}
+					}
+					if (held == "kept") {
+						std::ofstream points(std::filesystem::path(record_dir) / (v.id + ".points.jsonl"));
+						for (size_t k = 0; k < kept.size(); ++k) {
+							nlohmann::json line = at_json(first[k].at);
+							line["lines"] = first[k].lines;
+							line["after"] = after_of(first[k].lines);
+							line["cpu_share"] = kept[k].value("cpu_share", 0.0); // (the share it was chosen at)
+							line["point"] = nlohmann::json::parse(first[k].point);
+							points << line.dump() << "\n";
+						}
+						std::printf("points     %s: %zu, the record's kept, taken in its run (the CPU's shares now%s) (%d parts)\n", v.id.c_str(), kept.size(), held_shares.c_str(), parted.at(v.id));
+						continue;
+					}
+					if (!kept.empty()) {
+						std::printf("points     %s: the record's kept do not hold (%s): chosen again, taken by a second run\n", v.id.c_str(), held.c_str());
+					}
 					lab::VerifyOptions again;
 					again.modes = { lab::VerifyMode::Strict };
 					again.wait_s = options.wait_s;
@@ -344,10 +426,7 @@ int verify(int argc, char **argv) {
 						const size_t k = lines.size();
 						nlohmann::json line = at_json(again.take_at[k]);
 						line["lines"] = lines_so_far;
-						// the record's digest it comes after (its last line before the point): the points are this record's
-						line["after"] = lines_so_far > 0 && static_cast<size_t>(lines_so_far) <= r.digests.size()
-								? nlohmann::json::parse(r.digests[static_cast<size_t>(lines_so_far - 1)]).value("digest", "")
-								: std::string();
+						line["after"] = after_of(lines_so_far);
 						line["cpu_share"] = shares[k];
 						line["point"] = nlohmann::json::parse(point);
 						lines.push_back(line.dump());

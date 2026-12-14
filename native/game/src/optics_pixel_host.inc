@@ -146,7 +146,7 @@ inline int limit_asked(const char *env, int otherwise, int least, int most) {
 static const int limit_trace_most = limit_asked("LAB_TRACE_MOST", 16, 1, 64);
 static const int limit_trace_turns = limit_asked("LAB_TRACE_TURNS", 4, 0, 64);
 static const int limit_bent_most = limit_asked("LAB_BENT_MOST", 1 << 20, 1, 64);
-static const int limit_members = limit_asked("LAB_MEMBERS_BENT", 4, 1, 4);
+static const int limit_members = limit_asked("LAB_MEMBERS_BENT", 4, 0, 4); // (0: what stands in a vessel as it lies; 1: each traced alone; more: the game's)
 static const int limit_legs = limit_asked("LAB_LEGS", 3, 1, 3);
 static const int limit_nodes = limit_asked("LAB_NODES", 4, 1, 4);
 static const int limit_one_way = limit_asked("LAB_ONE_WAY", 1, 0, 8);
@@ -335,6 +335,7 @@ static_assert(RELAY_HEAD_VECS == optics_layout::RELAY_HEAD_VECS && RELAY_PALETTE
 #ifndef OPTICS_LIMITS_HOST // (Stage 465: the limits study's build asks its own)
 static_assert(TRACE_MOST == trace::MEETINGS_MOST && TRACE_TURNS == trace::TURNS_MOST, "the pass's tracer and the truth's allow a ray the same meetings and turns");
 #endif
+static_assert(TRACE_BENDS == trace::BENDS_MOST && MAX_BANDS == trace::BANDS_MOST, "the pass's tracer and the truth's bend a ray alike (Stage 460; BEND_SAG too, by the test of the pass against the truth)");
 
 struct Use {
 	// (Stage 233) the bubbles drawn at the scene's phase (a frame's step, a truth it is held to); `mean`: an instrument's
