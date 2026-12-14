@@ -4505,7 +4505,9 @@ void Simulation::guide_after() {
 			for (const int32_t sp : present(CellId{ began.cell }).species) {
 				total += now_held[static_cast<size_t>(sp)];
 			}
-			const double floor = std::max(GUIDE_FLOOR * static_cast<double>(total), static_cast<double>(GUIDE_QUANTA));
+			// (Stage 441: on a wall's ring, by its condensate's trace: its dew freezing at 0 C from nothing is no share of the ring)
+			const bool face = c < faces_.size() && faces_[c] != 0;
+			const double floor = std::max({ GUIDE_FLOOR * static_cast<double>(total), static_cast<double>(GUIDE_QUANTA), face ? guide_limits_.trace * static_cast<double>(total) : 0.0 });
 			const int64_t extent = flowed_[c] != 0 && (c + 1) * flows_.reactions <= flows_.extent.size() ? flows_.extent[c * flows_.reactions + r] : 0;
 			double moved = 0.0; // the largest share of a species the extent was
 			for (const Term &term : reaction.terms()) {
@@ -4809,7 +4811,9 @@ void Simulation::guide_after() {
 						continue;
 					}
 					// (Stage 256) a liquid's trace by the cell's measure: `trace` of its matter; (Stage 342) a gas's by its gas's
-					const double least = is_gas ? std::max(floor, GUIDE_GAS_TRACE * static_cast<double>(cell_gas)) : trace_floor(s, floor, total);
+					// (Stage 441: a wall's ring's condensate, frost as dew, by its trace: what grows on the glass from nothing)
+					const double least = is_gas ? std::max(floor, GUIDE_GAS_TRACE * static_cast<double>(cell_gas))
+												: face ? std::max(floor, guide_limits_.trace * static_cast<double>(total)) : trace_floor(s, floor, total);
 					note(d / (limit * std::max(least, static_cast<double>(std::max(now[s], g.amount[s])))), static_cast<int32_t>(s));
 				}
 			}
