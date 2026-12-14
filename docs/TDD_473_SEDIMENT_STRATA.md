@@ -13,7 +13,7 @@ form as well, right?" (Einstein's tea leaves); at Stage 457's sign-off, "proceed
 | 2 | The lab: a sediment's strata (`Item::strata`, saved): each deposit's bulk, footprint (a point across the floor, or rain) and slope; arrivals (a spatula's tip, a stream's landing, a cloud's rain); like neighbours merged | built (tests on the runners) |
 | 3 | The stack's surface: a level and one pile over it (rain drapes a pile with a slope and buries one without); the picture reads it (the lab's pour does not: §20) | built (the tilted picture; the upright one is phase 5's) |
 | 4 | Tea leaves: as a swirl slows, what lies with a slope is swept to the middle, a mound at its repose; a sludge stays level | built (tests on the runners) |
-| 5 | The picture: the pile's apex off the axis in the per-pixel source and the truth (one value a body); the flat view | |
+| 5 | The picture: a level under the upright heap in the per-pixel source and the truth (`MORE` w, one value a body); the apex on the axis (every point lands there) | built (tests on the runners) |
 | 6 | Records (none expected: the strata are not digested and no step reads them), `pass-ab`, the look | |
 
 ## Phase 0: what a sediment is today
@@ -114,6 +114,15 @@ middle, as it did (GAME_SPEC §20; the pour under a lip sees the bulk, not its s
 digest and no record moves. The upright picture's heap (`FORM`, `MORE`: a cone on the axis, a sludge level) is phase
 5's: a level under it and its apex off the axis.
 
+As built (phase 5, upright): the upright picture's heap (`layer_at`: a profile from the axis) stands on what lies level
+under it: a vessel body's `MORE` w (free on a vessel) is that level's height over the floor (pixels, to a 1024th),
+and the heap is `more.w + (form.w − more.w) · max(1 − |x| / more.z, 0)`: with no level, today's to the bit. The scene
+reads the strata (`sediment_lie`: what is level, the heap's bulk over it at its repose, a cone until it meets the
+wall there); a stack all level is drawn flat, as a sludge. A level that moved counts as a heap that moved (Stage 431's
+held heap; Stage 174's rows from its foot). The apex stays on the axis upright: every point lands at the middle
+today (a tip, a heap set out, tea leaves), so the one float the body has is the level's; a point off the middle (a
+stream's foot, Open) would want one more.
+
 **Tea leaves** (Einstein 1926): while the liquid turns and slows, the floor's boundary layer runs inward, carrying
 what lies loose to the middle; what lies with a slope gathers there into a mound at its repose, at a rate the
 swirl's decay sets; a sludge of no slope is carried level.
@@ -141,6 +150,9 @@ tap's rounding into more, and the smaller pile moved this pixel onto one at one 
 before and the colour shown to a millionth (far under a screen's step), its message saying what differs.
 
 ## Open
+
+- A point off the vessel's middle upright: the body has no float left for the apex (MORE w holds the level); the tilted
+  picture (`lie`) has it. Wanted once a gesture lands off the middle (a stream's foot).
 
 - A powder poured from a tilted vessel's mouth (`Item::Aloft`, solid) lands at its stream's foot: it rains over the
   floor for now; a point at the foot's place is a later refinement (phase 3 or 4).

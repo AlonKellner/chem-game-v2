@@ -3106,7 +3106,8 @@ their heat to a bulk cooler than their own boiling point until they are gone, or
   their repose where not); in a liquid holding nothing up, what grows where it lies thickens the top deposit; what a
   bench sets out is a heap at the middle. What leaves (dissolved, scooped, lifted by a stirrer) leaves from the top
   down; like neighbours are one (two points at their volumes' mean place), and past eight the lowest two are one
-  level deposit (`ItemView::strata`). Tea leaves (Einstein 1926): while a liquid spins down with no stirrer on, what
+  level deposit (`ItemView::strata`). Upright, the heap stands on what lies level under it (a vessel body's `MORE`
+  w, the level's height). Tea leaves (Einstein 1926): while a liquid spins down with no stirrer on, what
   lies with a slope on top is carried to the middle (a point moved toward it, rain gathered into a mound there) a
   share of itself a turn of the liquid (its speed a solid body's from its swirl's energy); a sludge stays level.
 - **Read**: the readout and the debug panel say where the bubbles end and how hot the floor is; a monitor

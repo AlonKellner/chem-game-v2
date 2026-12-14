@@ -115,7 +115,8 @@ inline constexpr int SIZE_VECS = GRID_BASE + GRID_COLS * GRID_ROWS * GRID_VECS;
 // extinction falls by to there, (1 - z / end)^exponent, and a reaction's gas's extinction a centimetre, the same at
 // every height (GAME_SPEC §11); 0 for any other body. (Stage 159) Its vec4 8: a vessel's bubble plume from an
 // electrode, its extinction a centimetre (times 1 - g), its axis's x and its radius (pixels), the height over its floor
-// it rises from (cm); 0 for none.
+// it rises from (cm); 0 for none. (Stage 473) A vessel's MORE w: the height over its floor of what lies level under its
+// upright heap (pixels; 0: none), the heap from it to FORM w, its foot MORE z from the axis.
 // Stage 46 (GAME_SPEC §12.4): its temperature (K: what it emits by) is its SET's y, and the rays it is hidden from
 // (bits: a ray of a sensor's that carries one of them passes it by) its GLOW's w.
 // A prism (FORM x = 2): MORE and GLOW x, y hold its three corners (cm from its centre, x across and z away from

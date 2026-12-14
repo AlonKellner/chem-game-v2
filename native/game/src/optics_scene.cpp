@@ -1875,18 +1875,26 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 			if (at_rest > 0.0) {
 				// at rest: a heap at its angle of repose, a cone until it reaches the wall; (Stage 316) a sludge level, a
 				// heap whose foot is past any vessel (SLUDGE_FOOT_PX), as high as the inside holds it
-				const double heap_ml = at_rest / PACKING, r_wall = made ? made->radius_inside(made->floor + 0.25 * made->height) : d_cm / 2.0;
-				const bool flat = slope_of(v) <= 0.0;
+				// (Stage 473, GAME_SPEC §11 A sediment as strata) as its strata stack: what lies level under its heap (MORE w, its
+				// height over the floor; 0: none), the heap at its repose over it (its apex on the axis: every point lands there)
+				const double whole_ml = at_rest / PACKING;
+				const SedimentLie upright = made ? sediment_lie(*made, v, at_rest, slope_of(v)) : SedimentLie{ slope_of(v), 0.0, 0.0 };
+				const bool flat = upright.slope <= 0.0;
+				const double level_ml = flat ? 0.0 : whole_ml * std::clamp(upright.level_cm3 / at_rest, 0.0, 1.0);
+				const double level_cm = level_ml > 0.0 ? (made ? made->level(level_ml) - made->floor : level_ml / floor_cm2) : 0.0;
+				const double heap_ml = whole_ml - level_ml;
+				const double r_wall = made ? made->radius_inside(made->floor + std::max(0.25 * made->height, level_cm)) : d_cm / 2.0;
 				double r_base = std::cbrt(3.0 * heap_ml / (PI * REPOSE));
 				if (r_base > r_wall) {
 					r_base = (heap_ml / (2.0 * PI * REPOSE) + r_wall * r_wall * r_wall / 3.0) * 2.0 / (r_wall * r_wall);
 				}
-				const double height_cm = flat ? (made ? made->level(heap_ml) - made->floor : heap_ml / floor_cm2) : r_base * REPOSE;
+				const double height_cm = flat ? (made ? made->level(whole_ml) - made->floor : whole_ml / floor_cm2) : level_cm + r_base * REPOSE;
 				// (Stage 347) drawn to a 1,024th of a pixel, as what lies in a vessel is drawn to a grain (Stage 33): a heap that
 				// grows by a hair at every step of the lab (a seed crystal) had every pixel whose rays pass it traced again at
 				// every step. (A 64th, the vessel's grain, moved pixels of the study's plays: this one moves none.)
 				put(at + FORM, 3, std::round(height_cm / cm_per_px * 1024.0) / 1024.0);
 				put(at + MORE, 2, flat ? SLUDGE_FOOT_PX : std::round(r_base / cm_per_px * 1024.0) / 1024.0);
+				put(at + MORE, 3, flat ? 0.0 : std::round(level_cm / cm_per_px * 1024.0) / 1024.0); // (Stage 473)
 				heaped[static_cast<size_t>((at - HEADER_VECS) / BODY_VECS)] = 1;
 			}
 		}
@@ -2614,10 +2622,12 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 			// every step, and every beam through them was traced again. One that stands is drawn as it is, to the bit.
 			if (o >= 0 && heaped[static_cast<size_t>(b)] != 0 && static_cast<size_t>(o) < scene.heaped.size() && scene.heaped[static_cast<size_t>(o)] != 0) {
 				const size_t was_at = static_cast<size_t>(HEADER_VECS + o * BODY_VECS) * 4;
-				const float height_was = scene.table[was_at + FORM * 4 + 3], foot_was = scene.table[was_at + MORE * 4 + 2];
-				if (std::abs(t[at + FORM * 4 + 3] - height_was) < HEAP_HELD_PX && std::abs(t[at + MORE * 4 + 2] - foot_was) < HEAP_HELD_PX) {
+				const float height_was = scene.table[was_at + FORM * 4 + 3], foot_was = scene.table[was_at + MORE * 4 + 2], level_was = scene.table[was_at + MORE * 4 + 3];
+				if (std::abs(t[at + FORM * 4 + 3] - height_was) < HEAP_HELD_PX && std::abs(t[at + MORE * 4 + 2] - foot_was) < HEAP_HELD_PX &&
+						std::abs(t[at + MORE * 4 + 3] - level_was) < HEAP_HELD_PX) { // (Stage 473: and its level)
 					t[at + FORM * 4 + 3] = height_was;
 					t[at + MORE * 4 + 2] = foot_was;
+					t[at + MORE * 4 + 3] = level_was;
 				}
 			}
 			uint64_t h = fnv(&t[at + RECT * 4], 4 * sizeof(float));
@@ -2739,7 +2749,7 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 				{
 					const size_t now_at = static_cast<size_t>(HEADER_VECS + b * BODY_VECS) * 4, was_at = static_cast<size_t>(HEADER_VECS + o * BODY_VECS) * 4;
 					const float heap = t[now_at + FORM * 4 + 3], heap_was = scene.table[was_at + FORM * 4 + 3];
-					if (heap != heap_was || t[now_at + MORE * 4 + 2] != scene.table[was_at + MORE * 4 + 2]) {
+					if (heap != heap_was || t[now_at + MORE * 4 + 2] != scene.table[was_at + MORE * 4 + 2] || t[now_at + MORE * 4 + 3] != scene.table[was_at + MORE * 4 + 3]) { // (Stage 473: or its level)
 						low = std::min(low, 0.0);
 						high = std::max(high, static_cast<double>(t[now_at + REFRACT * 4 + 2]) + cm * static_cast<double>(std::max(heap, heap_was)));
 					}

@@ -1,6 +1,8 @@
 // A sediment as strata in the lab (GAME_SPEC §11 A sediment as strata; Stage 473): what lies, kept as the deposits it
 // arrived in, from the floor up: a tip's point, a cloud's rain, growth where it lies.
 #include "lab/lab.hpp"
+#include "lab/optics_scene.hpp"
+#include "lab/ui.hpp"
 
 #include <doctest/doctest.h>
 #include <nlohmann/json.hpp>
@@ -147,4 +149,29 @@ TEST_CASE("strata: tea leaves: sand stirred up and left to spin down gathers int
 	}
 	CHECK(mound > 0.15 * lies(down)); // (gathered while it slowed: 28 % at Stage 473, the rest landing as the swirl ended)
 	CHECK(total(down) == doctest::Approx(lies(down)).epsilon(1e-4));
+}
+
+TEST_CASE("strata: drawn upright: what rained lies level under the heap gathered on it; a heap set out alone is drawn as before, on no level (Stage 473)") {
+	std::string why;
+	std::unique_ptr<lab::Ui> ui = lab::Ui::open(bench(beaker("sand", 4, R"({"water": {"g": 100}, "copper_oxide": {"g": 2, "particles": 700000}})") + "," +
+			beaker("heap", 10, R"({"water": {"g": 100}, "copper_oxide": {"g": 2, "particles": 700000}})")), why);
+	REQUIRE_MESSAGE(ui != nullptr, why);
+	ok(ui->lab(), R"({"do": "wait", "seconds": 1})");
+	ok(ui->lab(), R"({"do": "stir", "vessel": "sand", "on": true})");
+	ok(ui->lab(), R"({"do": "wait", "seconds": 30})");
+	ok(ui->lab(), R"({"do": "stir", "vessel": "sand", "on": false})");
+	ok(ui->lab(), R"({"do": "wait", "seconds": 60})");
+	ui->frame(1.0 / 60.0);
+	const lab::OpticsScene scene = ui->optics();
+	namespace L = lab::optics_layout;
+	const auto vec = [&](int body, int k, int part) { return static_cast<double>(scene.table[static_cast<size_t>(L::HEADER_VECS + body * L::BODY_VECS + k) * 4 + static_cast<size_t>(part)]); };
+	const int sand = lab::optics_body(scene, "sand"), heap = lab::optics_body(scene, "heap");
+	REQUIRE(sand >= 0);
+	REQUIRE(heap >= 0);
+	MESSAGE("stirred sand: its top " << vec(sand, L::FORM, 3) << " px, its heap's foot " << vec(sand, L::MORE, 2) << " px from its axis, its level " << vec(sand, L::MORE, 3) << " px; the heap set out: " << vec(heap, L::FORM, 3) << ", " << vec(heap, L::MORE, 2) << ", " << vec(heap, L::MORE, 3));
+	CHECK(vec(heap, L::MORE, 3) == 0.0); // (one heap: no level)
+	CHECK(vec(sand, L::MORE, 3) > 0.0); // (what rained, level)
+	CHECK(vec(sand, L::FORM, 3) > vec(sand, L::MORE, 3)); // (the gathered heap over it)
+	CHECK(vec(sand, L::MORE, 2) < vec(heap, L::MORE, 2)); // (a smaller heap than all of it)
+	CHECK(vec(sand, L::FORM, 3) < vec(heap, L::FORM, 3)); // (and lower: the rest spread)
 }
