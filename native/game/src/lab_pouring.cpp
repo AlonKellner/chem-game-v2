@@ -876,7 +876,8 @@ double Lab::pour_tilt(const std::string &id, double ml_s, double near) const {
 		turned.runs = true;
 		const auto runs_at = [&](double tilt) {
 			turned.tilt = tilt;
-			return impl_->by_hand(turned, *g).runs_ml_s;
+			const auto p = impl_->by_hand(turned, *g);
+			return p.runs_ml_s + p.solids * 1e6 / contents::PACKING; // (Stage 475: its bed as it stands, gaps and all)
 		};
 		// (Stage 207) the least tilt that lets more than `ml_s` run, to TILT_WITHIN (a ten-thousandth of a degree): the
 		// rate rises with the tilt, so it lies between a tilt that lets no more run and one that lets more. Each tilt
@@ -1059,7 +1060,10 @@ auto Lab::Impl::by_hand(const Item &x, const glass::Vessel &g, double less_ml) c
 		p.liquid = p.runs_ml_s * (liquid_m3(x) * 1e6 / mixture) * 1e-6; // (the drain's rate is of the liquid itself)
 		p.carried = carried(x, p.runs_ml_s * 1e-6 * sim->step_seconds()); // (Stage 316: the slice it takes from the top)
 	}
-	if (l.solid && l.solid_head > 0.0) {
+	// (Stage 475, GAME_SPEC §13; the user, 2026-12-14: "they should pour last, after all liquid layers") the bed waits
+	// under its liquid while any runs over the lip (a film its tension holds there runs none)
+	if (l.solid && l.solid_head > 0.0 && !(p.liquid > 0.0 && !film_holds(x, p.runs_ml_s))) {
+		p.solid_head_cm = l.solid_head;
 		const double over = std::max(contents::below(g, p.turn, l.solid_level) - lip_holds + (sediment - near_sediment) / contents::PACKING, 0.0);
 		p.solids = contents::PACKING * std::min(contents::over_brim(brim, p.turn, l.solid_head), over / sim->step_seconds()) * 1e-6;
 	}
@@ -1124,7 +1128,7 @@ auto Lab::Impl::set_pours() -> void {
 			out.share = p.runs_ml_s > 0.0 ? p.liquid / (p.runs_ml_s * 1.0e-6) : 1.0;
 			out.carried = p.carried;
 			out.solids = p.solids;
-			out.head_cm = p.head_cm;
+			out.head_cm = p.runs_head_cm(); // (Stage 475: the bed's, as it runs alone)
 			out.turn = p.turn;
 			out.lip = g;
 			lands = aired(x, out, from, x.pours_into);

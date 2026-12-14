@@ -1,5 +1,18 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-14, Stage 475; solids poured by hand as liquids are: the bar counts them as they stand, the liquids first and then the bed, the stream a liquid's)
+
+- `docs/TDD_475_SOLID_POURS.md` (GAME_SPEC §13 To a mark, A hand's pace, decanting; §12.3 a powder's stream; §20
+  `sediment_one_bed`). **A behaviour change**, the user's request (2026-12-14: "Solids should be pourable just like
+  liquids").
+  - **The bar counts solids as they stand** (`ItemView::held_ml`, `bed_ml`): a vessel's settled solids are a bed at
+    the bar's foot, gaps and all, in their sediment's colour, its liquids over it; a dry powder its heap. A vessel
+    with no solids is as it was, bit for bit.
+  - **One hand for anything**: a powder, dry or under its liquid, has the bar, the target, the five-second plan and
+    the let-go of a liquid (`pour_tilt` searches the rate as it stands); the powder's slow pace of its own is gone.
+  - **The liquids first, then the bed**: settled solids run over the lip only while none of the liquid does.
+  - **A powder's stream** leaves the lip along a liquid's path, as wide as it runs, its grains a cloud through it.
+
 ## 0.469.1 (2026-12-13, Stage 316; a precipitate's flocs: born through its liquid, settling in minutes by Kynch's zones, seen falling)
 
 - `docs/TDD_316_FLOCS.md` (GAME_SPEC §11 A precipitate's flocs, §11 A settling precipitate, seen, §20; the texture
