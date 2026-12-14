@@ -3,6 +3,8 @@
 // the fuel there and its vapour passes into the zone, which draws the room's air by diffusion and burns it by the gas
 // law; its plume carries heat into the room's air, its light a share of what it burns to the room, and the vessel over
 // it takes Sibulkin's stagnation-point heat. A match is power into the zone from the mains for a second.
+#include <cstdio>
+#include <cstdlib>
 #include "lab_impl.hpp"
 #include "lab/walls.hpp"
 
@@ -198,6 +200,16 @@ auto Lab::Impl::set_spirits() -> void {
 		}
 		const double zone = kelvin(x.cell);
 		const bool lit = spirit_lit(x);
+		if (std::getenv("D483S")) {
+			static double clock = 0.0;
+			static int64_t last = -1;
+			clock += sim->step_seconds();
+			const auto sec = static_cast<int64_t>(clock);
+			if (sec != last && sec % 10 == 0) {
+				last = sec;
+				std::fprintf(stderr, "D483S t %lld h %.5f zone %.2f released %.3f W light %.4g floor %.4g\n", (long long)sec, sim->step_seconds(), zone, released_w(x.cell), x.spirit.radiates.index >= 0 ? edges[static_cast<size_t>(x.spirit.radiates.index)].conductance : -1.0, x.heats.index >= 0 ? edges[static_cast<size_t>(x.heats.index)].conductance : -1.0);
+			}
+		}
 		// the wick: Spalding's rate while it is lit, at the bottle's liquid's own volume
 		const double kg_s = lit ? flame::wick_kg_s(s) : 0.0;
 		const double m3_s = kg_s / kg_mol * molar_volume_at(table(), fuel, kelvin(x.spirit.fuel));
