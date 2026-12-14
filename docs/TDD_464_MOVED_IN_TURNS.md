@@ -12,7 +12,7 @@ none on the CPU.
 | 464.3 | Drawing coarser (the heap held to a quarter pixel, contents to a quarter): measured, futile (§3) | Done, dropped |
 | 464.4 | Pixels whose own record moved traced again in turns on the GPU (§4) | Done |
 | 464.5 | The A/B, turns on and off in one build (§5) | Done |
-| 464.6 | The user's look | Pending |
+| 464.6 | The user's look | Signed off (2026-12-14) |
 
 ## 1. The census
 
