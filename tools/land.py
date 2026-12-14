@@ -872,7 +872,8 @@ def records_remade(scratch, branch, ids, run=None, commit=True, sides=(), build=
     kept one within its readings' resolutions, else to each of SIDES' (revs: the merge's two; (Stage 367) a train's
     tip: main's and every branch's, each record once) in turn, as a session is held to one side's; never approved
     here: `verify --record`), its time (`--times`, its person run), its pace floor (tools/pace_survey.py on those alone, `check_pace.py --update`) and a parted one's
-    parts; committed (COMMIT) as the branch's. A share is not measured here (hours on the runners): main's is kept,
+    parts; committed (COMMIT) as the branch's. (Stage 461) The record, the person run and the pace survey read none
+    of each other's files: the three run side by side, the parts after (they take the record's points). A share is not measured here (hours on the runners): main's is kept,
     held to the merged record by ctest shares_drift. (made, [] or what failed); RUN as points_checked's; (Stage 367)
     BUILD false: SCRATCH built already."""
     run = run or records_run
@@ -885,8 +886,44 @@ def records_remade(scratch, branch, ids, run=None, commit=True, sides=(), build=
         if code != 0:
             return [], [f"{BUILD_FAILED}: {said[-400:]}"]
     tool = os.path.join(scratch, "native", "build-core", "chem_tool")
+    paced = [i for i in ids if i in json_in(scratch, "data/pace.json").get("experiments", {})]
+    survey = os.path.join(scratch, "native", "build-core", "pace_remade.json")
+    with ThreadPoolExecutor(2) as beside:  # (Stage 461) the person run and the pace survey beside the record
+        timed = beside.submit(run, [tool, "verify", *ids, "--times", "data/times.json"], scratch)
+        surveyed = beside.submit(run, [sys.executable, "-I", "tools/pace_survey.py", "--out", survey, *paced],
+                                 scratch) if paced else None
+        moved = recorded_held(scratch, ids, run, tool, sides)
+        timed, surveyed = timed.result(), surveyed.result() if surveyed else (0, "")
+    if moved:
+        return ids, moved
+    if timed[0] != 0:
+        return ids, [f"{', '.join(ids)}: the person run (its time) failed: {timed[1][-300:]}"]
+    if paced:
+        code, said = surveyed
+        if code == 0:
+            code, said = run([sys.executable, "-I", "tools/check_pace.py", "--update", survey], scratch)
+        if code != 0:
+            return ids, [f"{', '.join(paced)}: the pace floor not made: {said[-300:]}"]
+        split = [i for i in paced if json_in(scratch, "bench/verify/parts.json").get(i, 1) > 1]
+        if split:
+            code, said = run([sys.executable, "-I", "tools/check_pace.py", "--make-parts", tool, *split], scratch)
+            if code != 0:
+                return ids, [f"{', '.join(split)}: pace's parts not made: {said[-300:]}"]
+    shares_pending(scratch, ids, f"its record made again on the merged build ({branch})")
+    if commit:
+        git("add", *[f for f in ("bench/verify", "data/pace.json", "data/times.json")
+                     if os.path.exists(os.path.join(scratch, f))], cwd=scratch)
+        if git("diff", "--cached", "--quiet", cwd=scratch, check=False).returncode != 0:
+            git("commit", "-q", "-m", f"Stage {stage_of(branch)}: {', '.join(ids)}'s records made again on the merged "
+                "build (both sides had made them; the golden record within its readings' resolutions)", cwd=scratch)
+    return ids, []
+
+
+def recorded_held(scratch, ids, run, tool, sides):
+    """(Stage 359; Stage 461 its own) IDS' golden records made again on SCRATCH's build, each held to the kept one
+    within its readings' resolutions, else to each of SIDES' in turn: [] or what moved beyond."""
     def record(these):
-        return run([tool, "verify", *these, "--record", "bench/verify", "--times", "data/times.json"], scratch)
+        return run([tool, "verify", *these, "--record", "bench/verify"], scratch)
     code, said = record(ids)
     if code != 0:  # each alone, held to the kept record, then to each side's (2026-12-09's replay of 340's merge:
         moved = []  # copper_cycle's answers main's, its kept record the branch's)
@@ -908,29 +945,8 @@ def records_remade(scratch, branch, ids, run=None, commit=True, sides=(), build=
             else:
                 moved.append(f"{i}: the golden record moved beyond its readings' resolution of both sides' on the "
                              f"merged build (or a run failed): {said[-300:]}")
-        if moved:
-            return ids, moved
-    paced = [i for i in ids if i in json_in(scratch, "data/pace.json").get("experiments", {})]
-    if paced:
-        survey = os.path.join(scratch, "native", "build-core", "pace_remade.json")
-        code, said = run([sys.executable, "-I", "tools/pace_survey.py", "--out", survey, *paced], scratch)
-        if code == 0:
-            code, said = run([sys.executable, "-I", "tools/check_pace.py", "--update", survey], scratch)
-        if code != 0:
-            return ids, [f"{', '.join(paced)}: the pace floor not made: {said[-300:]}"]
-        split = [i for i in paced if json_in(scratch, "bench/verify/parts.json").get(i, 1) > 1]
-        if split:
-            code, said = run([sys.executable, "-I", "tools/check_pace.py", "--make-parts", tool, *split], scratch)
-            if code != 0:
-                return ids, [f"{', '.join(split)}: pace's parts not made: {said[-300:]}"]
-    shares_pending(scratch, ids, f"its record made again on the merged build ({branch})")
-    if commit:
-        git("add", *[f for f in ("bench/verify", "data/pace.json", "data/times.json")
-                     if os.path.exists(os.path.join(scratch, f))], cwd=scratch)
-        if git("diff", "--cached", "--quiet", cwd=scratch, check=False).returncode != 0:
-            git("commit", "-q", "-m", f"Stage {stage_of(branch)}: {', '.join(ids)}'s records made again on the merged "
-                "build (both sides had made them; the golden record within its readings' resolutions)", cwd=scratch)
-    return ids, []
+        return moved
+    return []
 
 
 def shares_pending(scratch, ids, why):
@@ -1508,15 +1524,19 @@ def self_test(args):
         head, ran = g("rev-parse", "HEAD"), []
         def run2(argv, cwd):
             ran.append(" ".join(a if not a.startswith(cwd) else os.path.basename(a) for a in argv[1:]))
-            if argv[1:2] == ["verify"]:
+            if argv[1:2] == ["verify"] and "--record" in argv:
                 open(os.path.join(cwd, "bench", "verify", "ksp.jsonl"), "w").write("k2\n")
             return 0, ""
         assert records_remade(d, "stage-7", ["ksp", "gone", "alum", "dry"], run2) == (["ksp", "alum", "dry"], [])
-        assert ran == ["-s core", "verify ksp alum dry --record bench/verify --times data/times.json",
-                       "-I tools/pace_survey.py --out pace_remade.json ksp alum", "-I tools/check_pace.py --update pace_remade.json",
-                       "-I tools/check_pace.py --make-parts chem_tool alum"], ran
+        # (Stage 461) the record, the person run and the survey side by side (in any order), the floor and parts after
+        assert ran[0] == "-s core" and sorted(ran[1:4]) == sorted([
+            "verify ksp alum dry --record bench/verify", "verify ksp alum dry --times data/times.json",
+            "-I tools/pace_survey.py --out pace_remade.json ksp alum"]) and ran[4:] == [
+            "-I tools/check_pace.py --update pace_remade.json", "-I tools/check_pace.py --make-parts chem_tool alum"], ran
         assert g("log", "-1", "--format=%s").startswith("Stage 7: ksp, alum, dry's records made again") and g("rev-parse", "HEAD^") == head
         g("reset", "-q", "--hard", head)
+        got = records_remade(d, "stage-7", ["ksp"], lambda argv, cwd: (1 if "--times" in argv else 0, "no time"))
+        assert got[0] == ["ksp"] and "the person run" in got[1][0] and g("rev-parse", "HEAD") == head, got  # (Stage 461)
         got = records_remade(d, "stage-7", ["ksp"], lambda argv, cwd: (1 if argv[1:2] == ["verify"] else 0, "MOVED"))
         assert got[0] == ["ksp"] and "beyond its readings' resolution" in got[1][0] and g("rev-parse", "HEAD") == head, got
         assert records_remade(d, "stage-7", ["gone"], run2) == ([], [])
@@ -1527,7 +1547,9 @@ def self_test(args):
             if argv[1:2] != ["verify"]:
                 return 0, ""
             kept = open(os.path.join(cwd, "bench", "verify", "ksp.jsonl")).read() if os.path.exists(os.path.join(cwd, "bench", "verify", "ksp.jsonl")) else ""
-            tries.append(" ".join(argv[2:-4]) + ":" + kept.strip())
+            if "--record" not in argv:
+                return 0, ""
+            tries.append(" ".join(argv[2:-2]) + ":" + kept.strip())
             return (0, "") if kept != "mine\n" else (1, "MOVED")
         g("checkout", "-q", "m")
         put("bench/verify/ksp.jsonl", "main's\n"); g("commit", "-qm", "main's ksp"); mside = g("rev-parse", "HEAD")
