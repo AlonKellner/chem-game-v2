@@ -400,3 +400,64 @@ TEST_CASE("verify: a strict run's points in a step's wait: taken where the run f
 	}
 	CHECK(joined == all.digests); // a step split between two parts: its line the second's
 }
+
+TEST_CASE("verify: a record's points taken in its own run (an experiment's own take_at_of, told after its place) are the second run's, point for point; another's places take none (Stage 462)") {
+	const std::string id = "rates";
+	// the record's run: its places told, its points taken where the experiment's own list names them
+	lab::VerifyOptions o;
+	o.modes = { lab::VerifyMode::Strict };
+	o.record = true;
+	std::vector<lab::VerifyOptions::At> stood;
+	o.on_at = [&](const std::string &, const lab::VerifyOptions::At &at) {
+		if (stood.empty() || !(stood.back() == at)) {
+			stood.push_back(at);
+		}
+	};
+	const std::vector<lab::Verified> whole = verified(text("experiments.json"), o, { id });
+	REQUIRE(whole[0].runs.size() == 1);
+	REQUIRE(whole[0].runs[0].ok);
+	std::vector<size_t> mids;
+	for (size_t k = 0; k < stood.size(); ++k) {
+		if (stood[k].mid) {
+			mids.push_back(k);
+		}
+	}
+	REQUIRE(mids.size() > 10);
+	const lab::VerifyOptions::At a = stood[mids[mids.size() / 3]], b = stood[mids[2 * mids.size() / 3]];
+	std::vector<std::pair<lab::VerifyOptions::At, std::string>> first;
+	stood.clear();
+	o.take_at_of[id] = { a, b };
+	o.take_at_of["another"] = { a }; // (another experiment's: not this one's)
+	o.on_point = [&](const std::string &, int, int lines, const std::string &point) {
+		REQUIRE(!stood.empty());
+		first.emplace_back(stood.back(), std::to_string(lines) + " " + point);
+	};
+	const std::vector<lab::Verified> recorded = verified(text("experiments.json"), o, { id });
+	REQUIRE(recorded[0].runs[0].ok);
+	CHECK(recorded[0].runs[0].digests == whole[0].runs[0].digests); // (taking them changes nothing of the run)
+	REQUIRE(first.size() == 2);
+	CHECK(first[0].first == a);
+	CHECK(first[1].first == b);
+	// the second run's (Stage 299's way), point for point
+	lab::VerifyOptions again;
+	again.modes = { lab::VerifyMode::Strict };
+	again.take_at = { a, b };
+	std::vector<std::string> second;
+	again.on_point = [&](const std::string &, int, int lines, const std::string &point) {
+		second.push_back(std::to_string(lines) + " " + point);
+	};
+	REQUIRE(verified(text("experiments.json"), again, { id })[0].ok);
+	REQUIRE(second.size() == 2);
+	CHECK(first[0].second == second[0]);
+	CHECK(first[1].second == second[1]);
+	// an experiment's own list empty: none taken, the others' lists not read as its
+	lab::VerifyOptions none;
+	none.modes = { lab::VerifyMode::Strict };
+	none.take_at_of["another"] = { a, b };
+	int told = 0;
+	none.on_at = [](const std::string &, const lab::VerifyOptions::At &) {}; // (without: on_point is told every step)
+	none.on_point = [&](const std::string &, int, int, const std::string &) { ++told; };
+	none.take_at_of[id] = {};
+	REQUIRE(verified(text("experiments.json"), none, { id })[0].ok);
+	CHECK(told == 0);
+}
