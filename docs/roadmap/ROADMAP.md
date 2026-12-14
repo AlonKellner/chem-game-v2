@@ -78,6 +78,25 @@ they bring a frame is to be shown by T-REN-LEAN-0.
 | T-REN-LEAN-4 | Work done once a pixel, not once a wavelength; one "what a body does at a wavelength"; the same picture. **Stage 287** (its first part, the same bits): a layer's place found once for the bands read there (the CPU's work 0.963 of what it was; the room's view's frames 8 to 14 % shorter on the GPU, the heavy marks as they were: a part read apart is one band), and a parts' list given room for what a frame asks (the stood tubes close 126 ms to 73). **Stage 295** (findings only, L4 complete): a pixel's path once a frame would save at most 0.1 ms of the tubes close's 48 (its path found twice per part, measured on the GPU); one formula for a flat pixel's layer and a traced ray's body is the same bits and work but compiles slightly larger; neither built. What is left of a heavy frame is its rays (class C: the user's to open) | L | LEAN-2 | R-GPU-5 |
 | T-REN-LEAN-5 | The passes and their builds decided again by what they cost | S | LEAN-2, LEAN-3 | R-GPU-5 |
 
+### T-REN-ZOOM: the pass's cost made independent of how close the view is (approved 2026-12-14)
+
+Zooming into a vessel drops the frame rate (Le Chatelier's tubes at 6x: 60 ms a frame ungoverned against 11.5 at the
+fit) and leaves the picture grainy. Stage 465 measured why (`docs/TDD_465_ZOOM_MEASURED.md`): the work follows the
+vessels' area on the screen, because every cache is keyed by the screen's pixel, every refracting pixel asks its
+corrections whether its rays part or not, and a changing vessel is coloured again whole at every step of the lab;
+the rays' budget reaches the corrections alone. The user (2026-12-14): limits on what a ray may do are judged by how
+the picture looks on its own, not against the truth; those that gain are shown, and the user chooses the trade.
+
+| Label | Scope | Size | Needs | Meets |
+|---|---|---|---|---|
+| T-REN-ZOOM-1 | The zoom measured, and what limits on a ray would spare. **Stage 465**: two plays that zoom, the frames a view takes to settle, seven limits on a ray (the one-way pixels' asks among them) as a study's knobs (off unless asked), each timed on the GPU and its pictures set beside today's (`build/limits/index.html`) for the user's choice; a lattice by the rays' geometry studied and found wanting where the frame is worst. The user's choice (2026-12-14): five limits are the GPU's default (no branch inside a vessel, one wavelength, no ray turned back, four meetings, no corrections for one-way pixels), the inner vessels drawn flat refused; `make run FULL=1` the picture with none | M | — | R-GPU-5 |
+| T-REN-ZOOM-2 | The limits lifted while the frame holds (the user's ask, 2026-12-14; TDD 465 §11): the limits values a frame carries (the scene's header), not defines, one compiled pass for every level; the governor sets them from the frame's mean and what limits it, the picture starting with them on and each lifted in its order when the frame has room and the view rests; the pixels a change touches started again within the budget | L | ZOOM-1 | R-GPU-5, R-GPU-1 |
+| T-REN-ZOOM-3 | A pixel whose rays go one way asks no corrections (audited by tiles); the frame's budget in milliseconds over what is traced, coloured and corrected, pixels past it waiting as they are | L | ZOOM-1 | R-GPU-5 |
+| T-REN-ZOOM-4 | Keys that do not follow the zoom: what lies in a vessel drawn in its own units; a body's colour tag moved only by a visible change | M | ZOOM-1 | R-GPU-5 |
+| T-REN-ZOOM-5 | The kept beams in the vessel's own frame, not the screen's pixel: a zoom or a pan traces nothing it has, a vessel's memory bounded | L | ZOOM-3; T-REN-1 where it has landed | R-GPU-5 |
+| T-REN-ZOOM-6 | A one-way beam's colour by a table of its liquid against its chord | M | ZOOM-5 | R-GPU-5 |
+| T-REN-ZOOM-7 | Render scale with an upscaler (T-GPU-3), only if marks are still over 8.33 ms | M | ZOOM-3 to 6 | R-GPU-1, R-GPU-5 |
+
 ### T-KNOB: feature knobs (`FEATURE_KNOBS.md`)
 
 | Label | Scope | Size | Needs | Meets |
@@ -225,18 +244,31 @@ every parameter; instruments read the mean scene (R-SEED-1); what takes space go
 | T-LIQ-19 | **Thin hazes as two fluxes, and powders darker under a liquid** (the user, 2026-12-14, at Stage 316's sixth look; Stage 457; narrowed by the user the same day after its phase 0's first finding). The finding: the precipitate's cloud at 20, 55 and 90 s has an optical depth of 260, 120 and 80 across the beaker's middle (its grains 1 µm, g some 0.85-0.9: a transport depth of 12 to 40), so Kubelka and Munk give it its sludge's reflectance to the eye, its light from behind under 1 %, and paler only within a pixel of the walls: a thick cloud the sludge's colour is right. What the two fluxes change is a thin haze (an optical depth of 1 to 5: a few drops of a precipitate, a turbid cuvette, a cloud's last moments): today its light is the room's coloured by the solid's reflectance as a deep powder (R∞), where a thin haze shows its grains' single-scattering albedo, paler, and light scattered many times, brighter. And a powder under a liquid is darker than dry (wet sand; Twomey, Bohren and Mergenthaler 1986; Lekner and Dorf 1988): its grains' index against the liquid's scatters less while they absorb as much, so K/S rises; the solids' rows are dry powders'. So: each solid's refractive index (sourced; design where none is measured), Mie at build time for its grains in air and in water (Q, g), the grains' albedo from the dry row, the wet R∞ from it, and in `shade_layer` a haze's reflection and diffuse transmission over its chord by two fluxes (its deep limit the wet R∞, a heap's colour under liquid the wet R∞). Gate tests at their sources' conditions (Mie against Bohren and Huffman; the wet darkening against a measured dry and wet pair). Every haze and sediment under liquid moves: the records judge it, a reading beyond its resolution the user's; O4 and the shader's compile cost measured | M | Stage 316 landed | — |
 | T-LIQ-20 | **A sediment as strata** (the user, 2026-12-14, at Stage 316's sign-off: "What differentiates a cone from a flat solids layer? How can we generalize that concept? It might be a new layer"; a candidate, not taken). What makes a cone or a level is not the solid but two things: where its grains arrived (a point: a spatula's tip, a stream from a lip; or everywhere: rain from a suspension over the whole floor) and the steepest slope its deposit holds (a dry powder's angle of repose, some 30-40°, a few degrees less under liquid; a sludge's its yield stress against its buoyant weight, tan θ ≈ τ_y / (Δρ g h): a fresh floc sludge's near none, so it flows level, a draining cake's growing). Stage 316's `slope` is the second for one deposit. A sediment as a stack of deposits, each its own stratum as a liquid's layers are (Stage 47's bands): its solids (its colour), its packing, its slope's limit, and its shape the arrival's footprint relaxed to that limit (a point a cone, the walls clipping it to today's flat section and pile; rain a level; a stream landing off the axis a cone where it lands; rain over a cone draped and, with no slope, filling around it; a swirl spinning down, Einstein's tea leaves: the floor's boundary layer, slowed by friction, runs inward and sweeps what lies to the middle, a mound there at the powder's repose, a sludge still level; the user, 2026-12-14). Sand under a precipitate's blue sludge; copper oxide over copper hydroxide in the copper cycle, two colours. Lab and picture: a decant takes the top stratum first, the shape block a stratum's level and pile each (the band table's way), the fixed estimate a stratum by height | L | Stage 316 landed | — |
 
-### T-BURN: burners and torches (`BURNERS.md`; the user, 2026-12-08)
+### T-BURN: burners and torches (`BURNERS.md`; the user, 2026-12-08 and 2026-12-14)
 
-Ideas, not approved stages: the user asked them written down, "we might introduce some of them into the game at some
-point". Each one's scope is the user's when it is taken.
+Approved as a track on 2026-12-14 (Stage 480, `docs/TDD_480_BURNERS_TRACK.md`): flames that look better, and burners
+and torches more realistic and more of them. Each stage's scope is still the user's when it is taken; the order is
+theirs (`BURNERS.md` §7: the looks first). What every stage keeps: `BURNERS.md` §8. The ideas' labels of 2026-12-08
+are now T-BURN-4 (gas and air apart, with T-BURN-5's limits and T-BURN-7's soot), T-BURN-9 (Meker), T-BURN-8 (the
+cartridge), T-BURN-10 (the safety burner) and T-BURN-13 (the torches; the wing-top and glass working to T-GLASS).
 
 | Label | Scope | Size | Needs | Meets |
 |---|---|---|---|---|
-| T-BURN-1 | **A Bunsen's gas and air apart**: a needle valve and an air collar in place of one valve; the lab's heat by both; flashback and lift-off from the stream's speed against its flame speed; a sooty flame's soot on what it touches; its flame's fields a grid of gas and air (the generator's output cached by its inputs, solved on the runners) | L (lab, renderer, screen) | Stage 336; a cache for `chem_flamegen` | |
-| T-BURN-2 | **A Meker burner**: many small inner cones over a grid, short, hot and even | M | T-BURN-1 | |
-| T-BURN-3 | **A gas cartridge burner**: butane or propane, its own flame, a cartridge that empties | M | T-BURN-1 | |
-| T-BURN-4 | **A safety burner**: a pilot, a button, a flame-failure cutoff; unburnt gas from a plain burner whose flame goes out | M | T-BURN-1 | |
-| T-BURN-5 | **An oxy-fuel torch and a wing-top**: two valves (fuel and oxygen), its flames carburizing, neutral or oxidizing; glass softened, bent and sealed (the tubing's) | L | T-BURN-1; the tubing | |
+| T-BURN-0 | **The generator's output cached by its inputs** (its source, its data, the solver), shared by every worktree, solved on the runners where it misses; the build reads it, no flame changes | M (dev) | — | R-DEV-1 |
+| T-BURN-1 | **Converged flames:** eight cells a radius, settled 0.8 s and averaged 1.0 s; a finer drawn grid; Roper's height within 15 %, regular puffs; the spirit burner's tall flame flickers. Picture | M-L (renderer) | T-BURN-0 | R-BURN-1, R-LIQ-6 |
+| T-BURN-2 | **A flame's light from measured spectra:** CH*, C₂* Swan and CO₂* chemiluminescence, C₂*/CH* by the equivalence ratio; the soot and mantle hue (a third read); potassium's lilac, copper chloride's blue. Picture | M (renderer) | T-BURN-1 | R-BURN-1 |
+| T-BURN-3 | **A Bunsen that burns its gas:** methane a species, its burning a reaction; gas from the tap at its rating, primary air, a zone cell (the spirit burner's pattern), carbon dioxide and water into the room, heat by a premixed flame's measured impingement and its radiant fraction; the reservoir a knob's ideal limit. The Bunsen benches' records move (the user's approval) | L (lab) | Peer Stage 479 landed; T-GEN-7 later makes its fuel a role | R-BURN-2 |
+| T-BURN-4 | **Gas and air apart:** a needle valve and an air collar; heat by both; the fields a grid of gas and air, read bilinearly; two controls on the screen, typed and by arrows; an old journal's one valve the coupled line | L (lab, renderer, screen) | T-BURN-0, T-BURN-3 | R-BURN-3, R-LIQ-8 |
+| T-BURN-5 | **A flame's limits:** flashback, lift-off, blow-off from the stream's speed against its flame speed; a flame that goes out lets its gas into the room, lit again by a match or a striker | M (lab) | T-BURN-4 | R-BURN-3 |
+| T-BURN-6 | **Soot modelled:** formation and oxidation, two equations, in the solver; a luminous tip; the smoke point (smoke for T-LIQ-7's cloud). Picture | L (renderer) | T-BURN-1 | R-BURN-1 |
+| T-BURN-7 | **Soot on what a flame touches:** a black film on glass from Stage 425's ring deposits, its absorptance, its weight; washed off | M (lab) | T-BURN-6, T-BURN-4 | R-BURN-3 |
+| T-BURN-8 | **Fuels and a gas cartridge burner:** propane and butane (flame speed, adiabatic temperature, soot); a cartridge that empties and cools by its vapour pressure; methanol and propanol for the spirit burner, its wick's height | M (lab, kit) | T-BURN-4 | R-BURN-4 |
+| T-BURN-9 | **A Meker burner:** many small inner cones over a grid, short, hot and even | M (kit) | T-BURN-4 | R-BURN-4 |
+| T-BURN-10 | **A safety burner:** a pilot, a button, a thermocouple's flame-failure cutoff | M (kit) | T-BURN-5 | R-BURN-4 |
+| T-BURN-11 | **A flame against what it meets:** a narrow floor (a crucible's: the flame curls up its sides), a warm floor, a gauze as a mesh, the spirit burner's floors; a flame's plume and its vessel's merged. Picture | M-L (renderer) | T-BURN-1 | R-BURN-1, R-LIQ-12 |
+| T-BURN-12 | **A flame lights what is around it:** its light a source in the pass (glass glints, the bench and the wall lit), a discharge lamp's too; O4, the GPU's and the compile cost first | L (renderer) | T-BURN-2 | R-BURN-1 |
+| T-BURN-13 | **Torches:** a propane hand torch held and pointed; an oxy-fuel torch, two valves and an oxygen cylinder, carburizing, neutral or oxidizing, its temperature with dissociation | L (lab, renderer, kit) | T-BURN-8 | R-BURN-4 |
+| T-GLASS | **Glass working** (a track of its own, not yet written; the user, 2026-12-14): a wing-top, glass softened by its viscosity, tubing bent, sealed and drawn | XL | T-BURN-13; the tubing | — |
 
 ### T-SEP: separation in a field (`SEPARATION.md`; the user, 2026-12-12)
 
@@ -285,7 +317,7 @@ shown for approval. What the sessions at work asked of the order is `PACKS.md` �
 | T-GEN-4 | Families I, the fast network; candidates screened, with a margin (Δ) | L | T-GEN-3, T-FND-6; T-LIQ-20 if taken | R-GEN-1 |
 | T-GEN-5 | Families II, default kinetics (Δ) | L | T-GEN-4; Stage 463, T-CORE-6's rest, T-CORE-7 | R-GEN-1 |
 | T-GEN-6 | Redox generalized: a metal in a solution as a mixed potential (Δ) | L | T-GEN-4 | R-GEN-1 |
-| T-GEN-7 | Combustion: a fuel role; fuels as species (with T-BURN) (Δ) | M | T-GEN-2 | R-GEN-1 |
+| T-GEN-7 | Combustion: a fuel role; fuels as species (with T-BURN: T-BURN-3 lists methane, T-BURN-8 the other fuels) (Δ) | M | T-GEN-2 | R-GEN-1 |
 | T-GEN-8 | Solutions without pair data (Δ) | M | T-FND-6, T-GEN-1 | R-GEN-1 |
 | T-GEN-9 | Liquids without pair data; the stability test (with T-ORG-4, T-ORG-5) (Δ) | L | T-FND-6, T-GEN-2 | R-GEN-1 |
 | T-GEN-10 | Optics defaults (Δ, the picture) | M | T-FND-2; Stages 457, 460 | R-GEN-1 |

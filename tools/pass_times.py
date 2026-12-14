@@ -12,6 +12,12 @@ to its mark, and prints a mark's median frame by pass.
   pass_times.py --godot PATH --base COMMIT                   # and COMMIT's per-pixel source, turn about
   pass_times.py --godot PATH --stub F[,G...]                 # and the tree's with the named functions returning at once
                                                              # (what a pass costs without their code; --stub again: one more)
+  pass_times.py ... --with LAB_NODES=1[,LAB_LEGS=1]          # (Stage 465) and the tree's with a study's knobs set in the
+                                                             # host's environment (a limit on a ray, docs/TDD_465); --with
+                                                             # again: one more version
+  pass_times.py ... --shots DIR                              # (Stage 465) each version's pictures at the play's shots, in
+                                                             # DIR/<version> (a run for pictures: its frames not for timing)
+  pass_times.py ... --out NAME                               # (Stage 465) the table and the logs named NAME, not the play's
   pass_times.py ... --turns N                                # each version N times, turn about (3 where there are two)
   pass_times.py ... --rays N                                 # the rays' budget (LAB_RAY_POINTS; the host's 300000)
   pass_times.py ... --fps N                                  # the frames held to N a second (the engine's --max-fps)
@@ -194,7 +200,7 @@ def compared(base, new):
 	return out, rows
 
 
-def run(godot, project, play, name, mode, rays, fps=None, limit=LIMIT_S):
+def run(godot, project, play, name, mode, rays, fps=None, limit=LIMIT_S, more=None):
 	"""The play played once in a window, every pass compiled before its first frame: the host's output. mode: "passes"
 	(the list ended after each kind of pass), "whole" (waited for once a frame), "plain" (nothing waited for) or
 	"governed" (plain, the governor on)."""
@@ -206,6 +212,7 @@ def run(godot, project, play, name, mode, rays, fps=None, limit=LIMIT_S):
 		env["LAB_PASS_TIMES"] = "1" if mode == "passes" else "frame"
 	if rays:
 		env["LAB_RAY_POINTS"] = str(rays)
+	env.update(more or {}) # (Stage 465) a version's own: a study's knobs, its pictures' folder
 	command = [sys.executable, "-I", os.path.join(ROOT, "tools", "slots.py"), "gpu", "--name", name, "--",
 			"perl", "-e", "alarm %d; exec @ARGV" % limit, godot, "--disable-vsync"] + (["--max-fps", str(fps)] if fps else []) + ["--path", project, "-s", "tools/play.gd", "--", play]
 	done = subprocess.run(command, env=env, capture_output=True, text=True, cwd=ROOT)
@@ -351,6 +358,8 @@ def main():
 			json.dump(shortened(json.load(open(play)), float(seconds)), out, indent="\t")
 			out.write("\n")
 		play = short
+	if value("--out"):
+		name = re.sub(r"[^A-Za-z0-9_.-]+", "_", value("--out")) # (Stage 465) the table's and the logs' name, a study's own
 	here = open(pass_compile.SOURCE).read()
 	# the versions: a base's first (what the tree's is compared with), the tree's, the tree's without some functions
 	asked = []
@@ -359,14 +368,23 @@ def main():
 		if shown.returncode != 0:
 			print("pass_times: no per-pixel source at %s" % value("--base"))
 			return 1
-		asked.append((value("--base"), shown.stdout))
-	asked.append(("the tree", here))
+		asked.append((value("--base"), shown.stdout, {}))
+	asked.append(("the tree", here, {}))
 	for names in values("--stub"):
 		try:
-			asked.append(("without " + names, pass_compile.stubbed(here, names.split(","))))
+			asked.append(("without " + names, pass_compile.stubbed(here, names.split(",")), {}))
 		except pass_compile.Misread as why:
 			print("pass_times: %s" % why)
 			return 1
+	# (Stage 465) the tree's with a study's knobs set: the host writes each as a define before a pass's source
+	# (optics_compute.cpp), so a version so asked is another shader on the device, compiled cold at its first turn
+	for knobs in values("--with"):
+		pairs = [k.split("=", 1) for k in knobs.split(",")]
+		if any(len(pair) != 2 or not re.match(r"^LAB_[A-Z_]+$", pair[0]) for pair in pairs):
+			print("pass_times: --with %s: NAME=VALUE[,NAME=VALUE], each name a LAB_ knob of the host" % knobs)
+			return 1
+		asked.append(("with " + knobs, here, dict(pairs)))
+	shots = value("--shots")
 	turns = int(value("--turns") or (3 if len(asked) > 1 else 1))
 	print("pass_times: %s, %s; the governor %s, the rays' budget %s; %s%d version%s, %d turn%s each%s" % (os.path.relpath(play, ROOT),
 			{"passes": "each pass ended and waited for (ms a frame, a mark's median)", "whole": "the list waited for once a frame", "plain": "the frame's own milliseconds (nothing waited for)",
@@ -375,17 +393,20 @@ def main():
 	project = gpu_snapshot.snapshot(tree_project)
 	copy = os.path.join(project, "shaders", "optics_pixel.glslinc")
 	print("%s: the project as it stands, in %s: the tree is free while this runs" % ("pass_times", project), flush=True)
-	had = {label: [] for label, _ in asked}
+	had = {label: [] for label, _, _ in asked}
 	try:
 		for turn in range(turns):
-			for label, text in asked:
+			for label, text, more in asked:
 				with open(copy, "w") as out:
 					out.write(text)
-				log, status = run(godot, project, play, "pass-times %s %d (%s)" % (label, turn + 1, os.path.basename(ROOT)), mode, rays, fps, limit)
+				if shots:
+					more = dict(more, LAB_SHOTS=os.path.join(os.path.abspath(shots), re.sub(r"[^A-Za-z0-9_=.-]+", "_", label)))
+					os.makedirs(more["LAB_SHOTS"], exist_ok=True)
+				log, status = run(godot, project, play, "pass-times %s %d (%s)" % (label, turn + 1, os.path.basename(ROOT)), mode, rays, fps, limit, more)
 				# (each run's own lines kept: --read reads them again, a frame at a time)
 				os.makedirs(os.path.join(ROOT, "build", "profile", "pass_times"), exist_ok=True)
 				with open(os.path.join(ROOT, "build", "profile", "pass_times", "%s_%s%s_%d_%d.log" % (name, mode, "_%sfps" % fps if fps else "",
-						[l for l, _ in asked].index(label), turn + 1)), "w") as out:
+						[l for l, _, _ in asked].index(label), turn + 1)), "w") as out:
 					out.write(log)
 				marks, frames, rows = read(log)
 				if status != 0 or not rows or (not plain and not frames):
@@ -401,7 +422,7 @@ def main():
 						if one.get("sum", one.get("list", one.get("frame"))) is not None)), flush=True)
 	finally:
 		shutil.rmtree(project, ignore_errors=True)
-	versions = [version_of(label, had[label]) for label, _ in asked]
+	versions = [version_of(label, had[label]) for label, _, _ in asked]
 	result = {"play": os.path.relpath(play, ROOT), "mode": mode, "rays": rays, "fps": fps, "turns": turns, "versions": versions, "compared": []}
 	for v in versions:
 		print("\n".join(table(v)))

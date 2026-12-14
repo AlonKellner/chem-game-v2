@@ -369,7 +369,7 @@ repository.
   documents alone (a sign-off). Failed, `make land` names the failures and the run and queues nothing: fix them, push,
   and make land again once the gate passes (`LAND_RED=1`: queued all the same, e.g. a failure the branch knows is not
   its own). A failure on main's known failures alone (Stage 337) is not the branch's. Still running, the branch is
-  queued and the conductor holds it until it passes (45 minutes at most, `LAND_OWN_GATE_WAIT_S`), taking it out of
+  queued and the conductor holds it until it passes (45 minutes at most, `LAND_OWN_GATE_WAIT_S`; 90 since Stage 477), taking it out of
   the queue if it fails. Before, a train found the same failure again: the last four trains that failed (Stages 411,
   382, 426, 427) each carried a branch whose own gate had already failed. `LAND_OWN_GATE=0`: never asked.
 - **Main's verification** (`tools/verify_main.py`, a daemon `make land` starts): `LEVEL=full ./gates.sh` on main,
@@ -475,7 +475,8 @@ re-recorded). Everything else that is long goes to GitHub's runners.
   slots the runs ahead cannot use yet** where it ends before any of them could start (`backfills`): it delays none.
   The GPU's lock and `slots.py status` say each holder's time left by its past runs. **`make gate` with documents
   alone** changed since the gate last passed (`docs/`, `CHANGELOG.md`; `tools/docs_only.py`) takes no slots: nothing
-  to gate; a gate refused for slots says to commit and push, CI's commit gate (`stage.yml`) gating the commit.
+  to gate; a gate refused for slots says to commit and push, CI's commit gate (`stage.yml`) gating the commit
+  (Stage 477: asked, `make remote-check`).
 - (Stage 432) **One build of a tree at a time.** A run with `--build DIR` (every build of the Makefile) holds DIR's
   lock while it builds, taken once it has its slots (a nested build's at once: its parent holds them), and a second
   build of the same tree (a gate's and a `play-ready`'s in one worktree) waits for it, said once. Two ninjas in one
@@ -504,7 +505,7 @@ re-recorded). Everything else that is long goes to GitHub's runners.
 
 | Command | What runs remotely |
 |---|---|
-| `make remote-check [AREA=core\|lab]` | (Stage 417) the branch's own commit gate on its pushed tip, waited for and said (its failures named): CI's gate on every push runs the fast tier and the long entries the change reaches, merged with main; nothing more is run. An edit not committed, or a commit not pushed: said, nothing waited for |
+| `make remote-check [AREA=core\|lab]` | (Stage 417) the branch's own commit gate on its pushed tip, waited for and said (its failures named; Stage 477: asked where none judges the tip): CI's gate runs the fast tier and the long entries the change reaches, merged with main; nothing more is run. An edit not committed, or a commit not pushed: said, nothing waited for |
 | `make remote-check [AREA=core\|lab] [RE=...] [ASAN=1] [SPARSE=n]` | named entries (RE, ASAN, SPARSE; or `THOROUGH=1` with none): every entry of the area (long ones too, the cache off), at every sample unless `SPARSE` (the sanitizers' every third) |
 | `make remote-check LTC='journal*' [LSF=test_ui.cpp] [ASAN=1]` / `TC=...` | one doctest filter in lab_tests / chem_tests |
 | `tools/remote.py check --entries FILE` | the entries a file names (`make quick`'s rest) |
@@ -526,8 +527,15 @@ re-recorded). Everything else that is long goes to GitHub's runners.
 
 (Stages 191–192, the redesign's T-DEV-7 and T-DEV-8; `docs/TDD_191_CI_BRINGUP.md`, `docs/TDD_192_CI_SHADOW.md`.)
 Every gate but the GPU's runs on GitHub's runners. (Stage 193) **A land waits for CI's full gate** on its pre-land's
-merge ("Landing" above); a push's commit gate is CI's too (`make gate` before a commit stays: it is a minute here,
-CI's twenty). (Stage 406) A Linux runner's packages go through `tools/ci/apt_install.sh` (setup-linux, the
+merge ("Landing" above); a branch's commit gate is CI's too (`make gate` before a commit stays: it is a minute here,
+CI's twenty). (Stage 477, `docs/TDD_477_GATE_WHEN_ASKED.md`) **A branch's gate runs when asked, never on a push**: a
+push is a backup. For a queued tip no gate judges (its own, or one below it through documents alone), the conductor
+asks it and holds the branch while it runs (90 minutes at most) as for any gate under way. (Stage 489,
+`docs/TDD_489_ALONE_BOARDS.md`) But a branch that would ride alone (the only entry of its lane whose gate has not
+failed) boards at once, its gate asked, running or not: its train's full gate holds all a commit gate would. While a
+lane's train runs, the gates of the unjudged branches queued behind it are asked, so they run beside it. `make play-ready` asks it
+beside the user's look, `make remote-check` (no filter) asks it and waits, `tools/commit_gate.py ask` alone. On every
+push, 2026-12-12 to 14 held 270 runs, 151 gates, 103 runner-hours; each branch's newest gate alone was 32 % of it. (Stage 406) A Linux runner's packages go through `tools/ci/apt_install.sh` (setup-linux, the
 determinism probe, impact's llvm): where the runner's mirror leaves an empty index, every package is "Unable to
 locate" and the job is lost, so the index is read afresh and the install tried again, three tries 15 s apart.
 (Stage 415) setup-linux keeps the packages' files in GitHub's cache (`APT_DEBS`; keyed by the runner's image and the
@@ -539,7 +547,7 @@ them. Fix those and push: the next gate runs every shard.
 
 | When | Workflow | The check | What |
 |---|---|---|---|
-| a branch's push | `stage.yml` | `gate (commit) / verdict` | the commit gate; (Stage 275) a newer push replaces a run still waiting, never one running (no 3-minute wait, no gate cancelled part way); none for documents alone (`docs/`, `CHANGELOG.md`) over a commit whose gate passed; (Stage 364, `tools/commit_gate.py`) none for documents alone or no change at all (a sign-off) over commits whose gate passed or still runs, a cancelled gate looked past; while a train's gate runs or waits, 4 shards at most (the train first on the runners); (Stage 372, `.github/actions/merge-main`) on the branch merged with main's tip as the train will merge it (main's merge drivers and attributes), or on the branch alone where the merge conflicts or a driver marks a record to make again (a warning says which); the long entries the change reaches (keyed by `reach:`, not passed at that key) run too, the cheapest first, 1200 s of their cost at most (`GATE_REACHED_MOST_S`); (Stage 396, `tools/train_shape.py`) where the branch changes the tooling (`tools/`, `.github/`, the Makefile, ctest's lists), every self-test again as a train's and main's gates check it out (one commit on `land/train`, no `main`, the full level; main's sanitizer settings), before a shard starts |
+| a branch's gate, asked (Stage 477: `make land`, the conductor, `make play-ready`, `make remote-check`; no push) | `stage.yml` | `gate (commit) / verdict` | the commit gate; (Stage 275) a newer push replaces a run still waiting, never one running (no 3-minute wait, no gate cancelled part way); none for documents alone (`docs/`, `CHANGELOG.md`) over a commit whose gate passed; (Stage 364, `tools/commit_gate.py`) none for documents alone or no change at all (a sign-off) over commits whose gate passed or still runs, a cancelled gate looked past; while a train's gate runs or waits, 4 shards at most (the train first on the runners); (Stage 372, `.github/actions/merge-main`) on the branch merged with main's tip as the train will merge it (main's merge drivers and attributes), or on the branch alone where the merge conflicts or a driver marks a record to make again (a warning says which); the long entries the change reaches (keyed by `reach:`, not passed at that key) run too, the cheapest first, 1200 s of their cost at most (`GATE_REACHED_MOST_S`); (Stage 396, `tools/train_shape.py`) where the branch changes the tooling (`tools/`, `.github/`, the Makefile, ctest's lists), every self-test again as a train's and main's gates check it out (one commit on `land/train`, no `main`, the full level; main's sanitizer settings), before a shard starts |
 | `make pre-land` | `preland.yml` | `gate (full) / verdict` | the full release gate and the Godot suite on the pre-land's merge, pushed to `land/<branch>` |
 | a merge to main | `main.yml` | `main (full) / verdict` | the full gate from the land's gate state (only what the version changed); (Stage 469, the user) no sanitizers' short tier after it: verify-main's runs are main's sanitizers; (Stage 472, the user) nor `tools/ci/main_only.txt`'s long entries: verify-main's `long (full)` |
 | (Stage 469, the user) every 6 h where main is unverified, no wait for quiet (before: main quiet 30 min, checked every 2 h); (Stage 374) daily at 01:11 UTC where main moved that day; Sundays uncached | `verify-main.yml` | `asan (full) / verdict`, (Stage 472) `long (full) / verdict`, `macos smoke` | every entry under the sanitizers (Stage 235: on Linux, 10 shards); (Stage 374) every two hours (Stage 469: six) keyed by reach (what the lands reached), daily and Sundays by binary (the backstop: `backstop=true` by hand); (Stage 398) the two-hourly runs the cover alone (`--cover`: the cheapest entries that between them run every line and branch the others run), what it spares the backstop's; (Stage 263) the macOS smoke, CI's one macOS run, (Stage 374) with the backstop alone |

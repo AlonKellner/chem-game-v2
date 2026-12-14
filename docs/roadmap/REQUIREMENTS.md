@@ -62,6 +62,10 @@ A requirement is closed only by the user's sign-off on the stage that meets it, 
   player downloads, pull requests bundled as native code accepted by an automation that holds a standard, base data
   overridden by declared patches, rendering by general primitives first, four layers, a knob and a preset for every
   unit of content.
+- **U9:** the user, 2026-12-14: "I want to start the torch/burner track, making flames look better, and making
+  torches and burners more realistic and extensive". Their decisions the same day are in `BURNERS.md` §7: the looks
+  first; the Bunsen that burns moves its benches' records, its reservoir kept as a knob's ideal limit; a flame lights
+  what is around it, late; glass working a track of its own.
 - **C:** `docs/CURRICULUM.md` (the user, 2026-11-24): the first-year canon and its principles.
 
 ## GPU quality (`GPU_QUALITY.md`)
@@ -72,7 +76,7 @@ A requirement is closed only by the user's sign-off on the stage that meets it, 
 | R-GPU-2 | OFF: the GPU does basically nothing; placeholders are drawn | U1 | No RenderingDevice work; vessels and instruments drawn flat by the CPU | Met (Stage 244). With no pass (no RenderingDevice, or its shaders compiling) the screen draws every body flat on the CPU (`ui_flat.cpp`): vessels, their layers and liquids in the colour of the room's light through them, flames, screens' pictures; a thermal camera's screen a dark rectangle (TDD 244, Open) |
 | R-GPU-3 | At OFF the spectral probe and every instrument work on the CPU, efficiently | U1 | Every probe and instrument reading at OFF equals its reading at HIGH, within the probe's existing CPU budget | Met (Stage 244). A flat screen composes in its own draw, once a frame, so every probe reads with its own budget; a flat probe's counts equal a passed one's exactly (`test_flat.cpp`) |
 | R-GPU-4 | MAX renders as much as possible within the frame rate on the strongest GPU a player will reasonably find | U1 | MAX defined on an RTX 4090/5090-class GPU, held by the governor at the display's refresh | Unmet |
-| R-GPU-5 | The default keeps the frame rate on the user's M3 Pro | U1 | `cost.json`'s marks within 8.3 ms on the M3 Pro, measured | **Unmet. Measured 2026-12-02: stirring 20.8 ms, pouring 10.4 ms, settled 6.9 ms (a CPU floor). Stage 171: stirring 11-13 ms. Stage 187 (a governor of the rays' budget): pouring 13 ms, stirring 10-12, the steaming bath seen close 64 ms (181). Stage 201 (a lean pass): settled 7.0, the bath seen close 13 at the floor's budget, 29 to 55 governed; Stage 216: the governor holds the floor there** |
+| R-GPU-5 | The default keeps the frame rate on the user's M3 Pro | U1 | `cost.json`'s marks within 8.3 ms on the M3 Pro, measured | **Unmet. Measured 2026-12-02: stirring 20.8 ms, pouring 10.4 ms, settled 6.9 ms (a CPU floor). Stage 171: stirring 11-13 ms. Stage 187 (a governor of the rays' budget): pouring 13 ms, stirring 10-12, the steaming bath seen close 64 ms (181). Stage 201 (a lean pass): settled 7.0, the bath seen close 13 at the floor's budget, 29 to 55 governed; Stage 216: the governor holds the floor there. Stage 465 (`docs/TDD_465_ZOOM_MEASURED.md`, T-REN-ZOOM-1): the zoom measured, tubes in a bath 10.7 ms at the fit and 61 at 6x ungoverned (39 governed), a still bottle 22 ms arriving at 6x; five limits on a ray, the user's choice and the GPU's default since, bring 6x to 21 ms and a still bottle to the floor at every view** |
 | R-GPU-6 | Each tier is measured and accepted (O4 against its own truth; the eye) | derived | §5 of the document passes per tier | Unmet |
 
 ## Feature knobs (`FEATURE_KNOBS.md`)
@@ -196,6 +200,15 @@ The user's 2026-12-06 asks (U6). Constraint on all of them: nothing tied to a cl
 | R-SEP-6 | **Experiments of the first to third years**, at 1 g and spun: settle or spin, a density column, an emulsion; settling curves, partial molar volumes, a solution spun to its gradient; a sol's atmosphere, sedimentation velocity and equilibrium, an isopycnic gradient | U7 | Each experiment played strict, at a person's pace and free, with its golden record (`SEPARATION.md` §6) | Unmet |
 | R-SEP-7 | **Energy and entropy kept:** a column's potential energy in the ledger; T2 holding where a field orders matter; a layer's pressure its head | U7 | T-SEP-6, T-SEP-7; Z1 widened | Partly: a column's potential energy in the ledger, Z1 widened (Stage 426); a layer's head in its chemistry, P3 (Stage 428); T2 holding where a field orders dissolved matter, its weight in the ledger (Stage 444). §20 `column_weight_between`, `head_in_chemistry_alone` |
 | R-SEP-8 | **Gas in a vessel stratifies** (a heavy gas pools) | U7 (planned at the user's choice, approved separately) | T-SEP-14 | Unmet. A vessel's gas is one cell |
+
+## Burners and torches (`BURNERS.md`, T-BURN)
+
+| Id | Requirement | Source | Met when | Status |
+|---|---|---|---|---|
+| R-BURN-1 | **A flame looks as a real one does:** its shape converged to measured heights and puffing, its light from measured spectra, its soot modelled, against what it meets as a real one is, and lighting what is around it | U9 | T-BURN-1, T-BURN-2, T-BURN-6, T-BURN-11, T-BURN-12 | Unmet. A flame's shape solved ahead (Stages 313, 314, 320, 336), 12 to 35 % short of Roper's height; its cone's light placed by eye; its soot calibrated; it lights nothing |
+| R-BURN-2 | **A gas burner burns its gas:** its fuel from its supply, its air, its products into the room and its heat, kept by the ledger | U9 | T-BURN-3 | Unmet. The Bunsen is a reservoir at 1927 C; the spirit burner burns (Stage 124) |
+| R-BURN-3 | **A burner's controls and limits are a real one's:** gas and air apart, flashback, lift-off and blow-off, a flame that goes out, soot on what a sooty flame touches | U9 | T-BURN-4, T-BURN-5, T-BURN-7 | Unmet. One valve moves gas and air together |
+| R-BURN-4 | **More burners and torches:** other fuels and a cartridge, a Meker, a safety burner, a hand torch and an oxy-fuel torch | U9 | T-BURN-8, T-BURN-9, T-BURN-10, T-BURN-13 | Unmet. A Bunsen and a spirit burner |
 
 ## The general laws (`GENERAL_LAWS.md`, T-GEN)
 

@@ -11,6 +11,125 @@
     grains are coarse or the vessel dry, a cloud's rain over the floor, growth in place; losses from the top down.
     Drawn as a level and one pile: rain at a slope drapes a pile, a sludge's buries it.
 
+## 0.489.1 (2026-12-14, Stage 465; the zoom's cost measured, and the picture drawn with five limits on a ray)
+
+- `docs/TDD_465_ZOOM_MEASURED.md` (T-REN-ZOOM-1; GAME_SPEC §12.3 "The limits the picture is drawn with", §20; R-GPU-5;
+  the user's ask and choice). The lab is as it was: every digest, record and session. **The picture on the GPU is
+  drawn with five limits on a ray** (below); the CPU's frames and the truth are the picture with none, as they were
+  (`make pass-ab BASE=main` the same bits).
+  - **Why.** Zooming into a vessel drops the frame rate and leaves the picture grainy. Measured (the GPU's own frame,
+    the governor off): Le Chatelier's tubes in their bath 10.7 ms at the fit, 37 at 2.4x, 61 at 6x; a bottle that does
+    not change 5.5 to 6 ms held at any view, but 22 ms arriving at 6x and 19 settling. The work follows the vessels'
+    area on the screen: a changing vessel never settles (9 % of the screen's pixels read every frame at 6x), and
+    every refracting pixel asks its corrections whether its rays part or not.
+  - **Two plays that zoom** (`data/plays/zoom.json`, `zoom_beaker.json`: the fit and four closer views, each arrived
+    at, settled and held), and `chem_tool study retrace --play FILE --after N` (the frames a view takes to settle).
+  - **Seven limits on a ray as a study's knobs**, off unless asked in the environment (`LAB_TRACE_MOST` of Stage 221,
+    `LAB_TRACE_TURNS`, `LAB_BENT_MOST`, `LAB_MEMBERS_BENT`, `LAB_LEGS`, `LAB_NODES`, `LAB_ONE_WAY`), on the GPU (a define
+    before a pass's source) and on the CPU (`chem_tool study pass --limits`: a third build of the source, the
+    headless host's own). `make pass-times WITH='LAB_LEGS=2 ...' SHOTS=dir OUT=name` times each as a version and keeps
+    its pictures; `tools/limits_page.py` sets each beside today's (`build/limits/index.html`).
+  - **What each spares** (the tubes at 6x, of 61.4 ms): no branch inside a vessel 26 %, one wavelength a ray 32 %, no
+    ray turned back inside a body 20 %, four meetings a body 6 %, the four together 55 % (27 ms) with pictures close
+    to today's; a one-way pixel asking nothing 10 % there, a third at 2.4x, and the bottle's settling from 19 to 5 ms.
+    What stands in a vessel drawn flat spares 44 % and loses its glass; traced alone, 11 %. "One vessel bends a ray"
+    spares nothing on a bench. No set holds 8.33 ms on the tubes at 6x (20.7 ms with all five): the rest is the
+    changing picture's own, the track's later stages'.
+  - **A coarse lattice with the rays' geometry interpolated** was studied (`test_grid.cpp`, `LAB_GRID_STUDY`): a lone
+    bottle at 6x fills 78 to 88 % of its blocks of 4, tubes in a bath 13 to 30 %. Dropped from the track.
+  - **The user's choice (2026-12-14): every limit shown is acceptable but the inner vessels drawn flat.** The five
+    that gain are the host's defaults: no branch inside a vessel, one wavelength a ray (a prism's and a grating's
+    keep four), no ray turned back inside a body, four meetings a body, no corrections for a pixel whose rays go one
+    way. `make run FULL=1` (and `make pass-times FULL=1`) is the picture with none; the screenshots' `O4` is taken so.
+    On the study's thirteen plays the five move under 1 % of the sampled pixels visibly (the most 0.7 %), and the
+    tracer's work is 0.42 to 0.87 of what it was. ctest `pass_limits` holds the game's limits, read from the host's
+    file, within 10 of a thousand pixels of the frames with none.
+  - **The game as it is now, on the GPU, against `FULL`** (each pass waited for): the tubes in their bath held at 6x
+    24.6 ms where 62.1 (19.4 where 40.5 governed, a player's frame), at 2.4x 12.5 where 38.3, at the fit 8.7 where
+    11.0; mercury in a beaker, close, 6.0 where 24.2; the pour and the rest after it as they were (19 and 21 ms). The
+    frame still grows with the view. The passes' cold compile is main's (37 s, 40 s).
+  - **A branch not walked crosses its vessel as the ray did**, then shows the wall's light at the pixel: with the
+    wall's light alone, mercury behind glass showed grey (3 % of that play's pixels visibly apart; 0.5 % now).
+  - §20: `picture_ray_limits` (new). `tools/shader_budget.json` (+1.0 % lines, 3 functions: the taken limits' blocks
+    counted, their `#else` not) and `tools/pass_budget.json` (+1.3 to 1.7 % instructions) rewritten.
+  - Next (TDD §11, the user's ask): the limits lifted while the frame holds, by the governor.
+  - Open: the bench's infrared mark in single precision differs from run to run on main (`study pass`, §7).
+    The screenshots' `O4` is over its record on main's own pass since a354cee6 (the pour panel 17 to 20 visibly off
+    where 16 are recorded, the boiling flask 7 to 8 where 2), with the limits unasked as with them: not re-recorded
+    here (§7).
+
+## 0.489.0 (2026-12-14, Stage 489; a branch that rides alone boards at once)
+
+- `docs/TDD_489_ALONE_BOARDS.md` (T-DEV). No behaviour of the lab changes, and no record does.
+  - **Alone, at once:** a queued branch that would ride a train alone boards with no commit gate asked or waited for:
+    its train's full gate holds all a commit gate would. Stage 477's land waited 57 minutes for its own gate.
+  - **Beside others, as before:** a branch no gate judges has its gate asked and waits for it (Stage 447); while a
+    train runs, the gates of the branches queued behind it are asked, so they run beside it.
+  - `make land` no longer asks the gate; the conductor does, knowing who else boards.
+
+## 0.486.0 (2026-12-14, Stage 486; CI's cost counts only the jobs a runner ran)
+
+- `docs/TDD_486_JOBS_A_RUNNER_RAN.md` (T-DEV). No behaviour of the lab changes, and no record does.
+  - **`tools/ci.py usage` and the KPI** count a job's minutes only where a runner ran it. A job that waited in a
+    concurrency group and was replaced (main's gate behind the one before it, a remote run) has a start and an end
+    but cost nothing: 35.9 runner-hours in the 72 hours to 2026-12-14.
+  - **The KPI over those 72 hours:** 2.332 → 1.879 hours wasted per landed stage; CI that bought nothing 61.0 → 30.1
+    runner-hours (main's 17.7 → 0, remote's 13.0 → 0.2). The measure corrected, not the cycle made faster.
+  - TDD 477's 477.1 corrected: GitHub took a branch's gate before the land.
+
+## 0.480.2 (2026-12-14, Stage 479; a solid a rated reaction makes, by its cell)
+
+- `docs/TDD_479_SOLID_BY_ITS_CELL.md` (R-CORE-1, pace). The guide holds a rated reaction's driver to 2 % of itself a
+  step, counted by how much of a species the step's extent was (Stage 175). A solid of the reaction is now measured
+  by a hundredth of its cell at least, as a liquid's trace is (Stage 256), but the grains a surface law grows on or
+  wears away. Alum heated in its crucible: its trihydrate, made from nothing by a first order as the crucible warmed,
+  grew by the driver's share a step and held every step of the warming (201 steps a sample of 10 s, 87 now). At
+  100x: hydrate 2,689 → 2,137 steps, carbonate 2,533 → 2,237, alum's heating 2,201 → 1,971. Four golden records
+  moved within their resolutions (hydrate 0.644 the most); every converge case as it was or nearer (freezing_point
+  2 → 1.35).
+
+## 0.480.1 (2026-12-14, Stage 464; pixels whose kept record moved traced again in turns on the GPU)
+
+- `docs/TDD_464_MOVED_IN_TURNS.md` (R-GPU-5; the user's approval, a change of the GPU's picture). A census of every
+  experiment on main ranked freezing_point's waiting the heaviest mark (18.6 ms, 54 fps): its two test tubes' ice grows
+  a fifth of a pixel a frame, and some 15,000 pixels traced their beams again every frame, work the rays' budget does
+  not hold.
+  - **On the GPU, a pixel whose own kept record no longer holds** (what its rays found moved: shape, rows, a light) is
+    traced again at most 4,096 a frame and at least one frame in four; the rest show what they showed, at most three
+    frames behind. A restart, a new exposure, a pixel newly covered, a panned view and a sensor's display are stepped
+    at once. The CPU's frames never take turns: no digest, golden or record moves.
+  - freezing_point's waiting, a player's mean frame turn about: 19.8-20.6 ms to 15.1-15.3 (66 fps); its full pass
+    waited 30.9 ms to 10.2. Bell_jar's waiting 4-8 % shorter; siphon's (its corrections) as it was.
+  - Drawn coarser (the heap and the contents to a quarter pixel) gained nothing: 238 beams traced again a frame to 204.
+
+## 0.480.0 (2026-12-14, Stage 480; the burners and torches track written down)
+
+- `docs/TDD_480_BURNERS_TRACK.md` (the user's approval). The track T-BURN (`docs/roadmap/BURNERS.md` §6 to §8,
+  R-BURN-1 to R-BURN-4, source U9), from the user's ask for flames that look better and burners and torches more
+  realistic and more of them:
+  - **The looks first:** the flame generator's output cached by its inputs (T-BURN-0), converged flames (T-BURN-1),
+    a flame's light from measured chemiluminescence spectra (T-BURN-2).
+  - **A Bunsen that burns its gas** (T-BURN-3): today's Bunsen is a reservoir at 1927 C; it is to burn methane from
+    the tap with its air, its products into the room, its heat by a measured impingement, the reservoir kept as a
+    knob's ideal limit. The Bunsen benches' records move, with the user's approval.
+  - **Then:** gas and air apart (T-BURN-4), a flame's limits (T-BURN-5), soot modelled and soot on what a flame
+    touches (T-BURN-6, 7), fuels and a gas cartridge (T-BURN-8), a Meker (T-BURN-9), a safety burner (T-BURN-10), a
+    flame against what it meets (T-BURN-11), a flame lighting what is around it (T-BURN-12), torches (T-BURN-13).
+    Glass working is a track of its own (T-GLASS).
+
+  Docs only: no digest, record or session moves.
+
+## 0.477.0 (2026-12-14, Stage 477; a branch's gate when asked, not on every push)
+
+- `docs/TDD_477_GATE_WHEN_ASKED.md` (T-DEV; the user: "Cut the push gates"). No behaviour of the lab changes, and no
+  record does.
+  - **`stage.yml` runs when asked**, never on a push: `make land` and the conductor ask it of a queued tip that no gate
+    judges and hold the branch while it runs; `make play-ready` asks it beside the user's look; `make remote-check`
+    (no filter) asks it and waits; `tools/commit_gate.py ask` alone. A push is a backup and costs nothing.
+  - **Why:** 2026-12-12 to 14, 270 pushes ran 151 gates, 103 runner-hours; each branch's newest gate alone was 32 %.
+    A quiet spell of 20 minutes would have kept 74 %.
+  - **`LAND_OWN_GATE_WAIT_S` 45 → 90 minutes:** a gate asked at the land runs whole while the branch waits.
+
 ## 0.475.1 (2026-12-14, Stage 471; the pinned note at the least step)
 
 - `docs/TDD_471_PINNED_AT_THE_LEAST.md` (R-CORE-1, pace). The guide's pinned note (Stage 178: a cell the heat solve

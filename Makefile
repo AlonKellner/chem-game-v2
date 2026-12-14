@@ -118,6 +118,9 @@ compile-cost: native
 # GOVERNED=1: that with the governor on, the frame a player has; RAYS=n: the rays' budget (tools/pass_times.py)
 #   make pass-times [PLAY=data/plays/tubes.json] [BASE=main] [STUB=relay_step] [TURNS=3] [WHOLE=1|PLAIN=1|GOVERNED=1] [RAYS=30000] [FPS=33] [SECONDS=30]
 # (Stage 429) SECONDS=S: the play shortened, no step over S seconds of the screen (a census's A/B: 30 of a person's 120)
+# (Stage 465) WITH='LAB_NODES=1 LAB_LEGS=1,LAB_NODES=2': the tree's with a study's knobs set too, a version each (a
+# limit on a ray: docs/TDD_465_ZOOM_MEASURED.md); SHOTS=dir: each version's pictures at the play's shots; OUT=name: the
+# table's file named so (build/profile/pass_times_<name>.json), a study's many runs each their own
 # (Stage 311) every experiment's frames as a person plays it, against 8.3 ms: each opened from the menu (fitted, strict),
 # its tutorial played by verify's pupil at a person's pace for CENSUS_S (120) of the screen, governed, in a window, an
 # experiment a run through the GPU's queue (tools/census.py; ONLY=a,b; READ=1: the tables from the kept logs)
@@ -127,7 +130,8 @@ census: native
 	@python3 -I tools/census.py --godot $(GODOT) $(if $(ONLY),--only $(ONLY),) $(if $(CENSUS_S),--seconds $(CENSUS_S),) $(if $(filter 1,$(READ)),--read,)
 pass-times: native
 	@python3 -I tools/pass_times.py --godot $(GODOT) --project $(CURDIR)/$(GODOT_PROJECT) --play $(CURDIR)/$(PLAY) $(if $(BASE),--base $(BASE),) $(if $(STUB),--stub $(STUB),) \
-		$(if $(TURNS),--turns $(TURNS),) $(if $(filter 1,$(WHOLE)),--whole,) $(if $(filter 1,$(PLAIN)),--plain,) $(if $(filter 1,$(GOVERNED)),--governed,) $(if $(RAYS),--rays $(RAYS),) $(if $(FPS),--fps $(FPS),) $(if $(SECONDS),--seconds $(SECONDS),)
+		$(if $(TURNS),--turns $(TURNS),) $(if $(filter 1,$(WHOLE)),--whole,) $(if $(filter 1,$(PLAIN)),--plain,) $(if $(filter 1,$(GOVERNED)),--governed,) $(if $(RAYS),--rays $(RAYS),) $(if $(FPS),--fps $(FPS),) $(if $(SECONDS),--seconds $(SECONDS),) \
+		$(foreach w,$(WITH),--with $(w)) $(if $(SHOTS),--shots $(SHOTS),) $(if $(OUT),--out $(OUT),)
 
 
 
@@ -297,7 +301,7 @@ core-run:
 ctest:
 	$(CTEST) --test-dir $(BUILD_CORE) -j $(CTEST_JOBS) $(ctest_load) --output-on-failure
 
-gate_hint = commit and push: CI's commit gate (stage.yml) gates the commit (tools/ci.py result <sha>; make gate again when the machine is free)
+gate_hint = commit and push, then make remote-check: CI's commit gate (stage.yml, asked: Stage 477) gates the commit (make gate again when the machine is free)
 # Every gate before a merge or a stage close (gates.sh LEVEL=merge), with a timed
 # summary; `make gate` is the commit gate (LEVEL=commit).
 gates:
@@ -491,6 +495,17 @@ run:
 ifeq ($(FLAT),1)
 RUN_ARGS += --rendering-method gl_compatibility
 endif
+# (Stage 465) FULL=1: the picture with no limit on a ray, the one the truth is (the host's passes compiled with the
+# game's limits lifted: docs/TDD_465_ZOOM_MEASURED.md §10), for a look or a timing beside the game's: make run FULL=1,
+# make pass-times FULL=1. The screenshots' O4 holds the GPU to the truth, so it is always taken so
+FULL_LIMITS := LAB_LEGS=3 LAB_NODES=4 LAB_TRACE_TURNS=4 LAB_TRACE_MOST=16 LAB_ONE_WAY=1
+ifeq ($(FULL),1)
+export LAB_LEGS := 3
+export LAB_NODES := 4
+export LAB_TRACE_TURNS := 4
+export LAB_TRACE_MOST := 16
+export LAB_ONE_WAY := 1
+endif
 # (Stage 251) the web's page (at OFF) in this machine's browser, served cross-origin isolated: WEB=<zip or folder>, or
 # the newest release run's of this branch (gh workflow run release.yml --ref <branch> -f os=web)
 web-serve:
@@ -500,6 +515,8 @@ web-serve:
 play-ready: native
 	@python3 -I tools/play_ready.py stamp
 	@echo "play-ready: built; make run opens the game"
+	@# (Stage 477) the branch's gate asked on its pushed tip (none runs on a push), beside the user's look
+	@python3 -I tools/commit_gate.py ask --no-wait || true
 
 # The optical pass's cost on the GPU (Stage 33): a play (data/plays/cost.json: settled, a vessel carried, poured
 # by hand, stirred), each mark's frames timed, then frames where every pixel's history starts again. Headless
@@ -520,6 +537,6 @@ screenshots gpu-parity: native
 	mkdir -p build/screenshots
 	rm -f build/screenshots/run.status
 	( $(SNAP) sh -c 'perl -e "alarm 120; exec @ARGV" $(GODOT) --headless --path "$$GPU_PROJECT" -s tools/screenshot.gd -- $(CURDIR)/build/screenshots && \
-		LAB_COMPILE_WAIT=1 $(GPU) perl -e "alarm 600; exec @ARGV" $(GODOT) --disable-vsync --path "$$GPU_PROJECT" -s tools/screenshot.gd -- $(CURDIR)/build/screenshots'; \
+		$(FULL_LIMITS) LAB_COMPILE_WAIT=1 $(GPU) perl -e "alarm 600; exec @ARGV" $(GODOT) --disable-vsync --path "$$GPU_PROJECT" -s tools/screenshot.gd -- $(CURDIR)/build/screenshots'; \
 		echo $$? > build/screenshots/run.status ) 2>&1 | tee build/screenshots/run.log
 	python3 -I tools/o4_record.py $(if $(O4_WRITE),write,check) build/screenshots/run.log --status $$(cat build/screenshots/run.status)
