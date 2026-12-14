@@ -99,6 +99,9 @@ rate move a state that is always at equilibrium for its fast reactions. The rede
   change comes with its migration; `data/schema/*.json` are held as records are.
 - **`LabView` stays whole:** the exports, the analytics and the accessibility tree read it. The core touches no
   file.
+- **Since Stage 466** (`PACKS.md` §11, `GENERAL_LAWS.md` §6): the engine builds and passes its tests with no pack; a
+  measured value outranks every estimate; a step never estimates (what it reads was resolved at the bake); a plugin
+  proposes and the engine disposes. T-CORE-5's and T-CORE-7's interfaces are T-FND-6 there, T-CORE-2's rest T-FND-5.
 
 ## 4. The stages
 
