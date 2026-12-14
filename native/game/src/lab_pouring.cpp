@@ -170,13 +170,8 @@ auto Lab::Impl::vortex(const Item &x) const -> double {
 }
 
 // (Stage 316) a solid of fewer grains than flocs::SETTLING_GRAINS: a lump, whole, lying whatever a suspension does
-static bool lump(const CellState &c, size_t s, const SpeciesDef &def) {
-	if (!(s < c.particles.size() && c.particles[s] >= flocs::SETTLING_GRAINS)) {
-		return true;
-	}
-	const double each = static_cast<double>(c.amount[s]) * MOL_PER_QUANTUM * def.molar_volume / static_cast<double>(c.particles[s]);
-	const char *mm = std::getenv("DBG_LUMP_MM");
-	return mm != nullptr && each > 0.5235987755982988 * std::pow(std::atof(mm) * 1e-3, 3.0);
+static bool lump(const CellState &c, size_t s) {
+	return !(s < c.particles.size() && c.particles[s] >= flocs::SETTLING_GRAINS);
 }
 
 auto Lab::Impl::holds_solid_in_liquid(const Item &x) const -> bool {
@@ -295,7 +290,7 @@ auto Lab::Impl::solids_are(Set &x, const Whole &all) const -> void {
 	for (size_t s = 0; s < state.amount.size(); ++s) {
 		const SpeciesId id{ static_cast<int32_t>(s) };
 		const SpeciesDef &def = table().species(id);
-		if (state.amount[s] <= 0 || def.wall || def.phase != Phase::Solid || !(def.molar_volume > 0.0) || lump(state, s, def)) {
+		if (state.amount[s] <= 0 || def.wall || def.phase != Phase::Solid || !(def.molar_volume > 0.0) || lump(state, s)) {
 			continue; // (a lump lies whole: no part of what settles)
 		}
 		const double heavier = buoyant(static_cast<double>(table().molar_mass_ug(id)) * 1e-9 / def.molar_volume, density, x.rising); // kg/m^3
@@ -328,7 +323,7 @@ auto Lab::Impl::coarse_at(const Whole &all, double field, bool rising) const -> 
 	for (size_t s = 0; s < state.amount.size(); ++s) {
 		const SpeciesId id{ static_cast<int32_t>(s) };
 		const SpeciesDef &def = table().species(id);
-		if (state.amount[s] <= 0 || def.wall || def.phase != Phase::Solid || !(def.molar_volume > 0.0) || lump(state, s, def)) {
+		if (state.amount[s] <= 0 || def.wall || def.phase != Phase::Solid || !(def.molar_volume > 0.0) || lump(state, s)) {
 			continue;
 		}
 		const double heavier = buoyant(static_cast<double>(table().molar_mass_ug(id)) * 1e-9 / def.molar_volume, all.density, rising);
@@ -373,7 +368,7 @@ auto Lab::Impl::sinking_of(const Whole &all, double *weight_n, bool rising) cons
 	for (size_t s = 0; s < state.amount.size(); ++s) {
 		const SpeciesId id{ static_cast<int32_t>(s) };
 		const SpeciesDef &def = table().species(id);
-		if (state.amount[s] <= 0 || def.wall || def.phase != Phase::Solid || !(def.molar_volume > 0.0) || lump(state, s, def)) {
+		if (state.amount[s] <= 0 || def.wall || def.phase != Phase::Solid || !(def.molar_volume > 0.0) || lump(state, s)) {
 			continue;
 		}
 		const double heavier = buoyant(static_cast<double>(table().molar_mass_ug(id)) * 1e-9 / def.molar_volume, all.density, rising); // kg/m^3
@@ -476,7 +471,7 @@ auto Lab::Impl::band_of(const Item &x, const Whole &all, bool rising) const -> B
 		for (size_t s = 0; s < state.amount.size(); ++s) {
 			const SpeciesId id{ static_cast<int32_t>(s) };
 			const SpeciesDef &def = table().species(id);
-			if (state.amount[s] <= 0 || def.wall || def.phase != Phase::Solid || !(def.molar_volume > 0.0) || lump(state, s, def)) {
+			if (state.amount[s] <= 0 || def.wall || def.phase != Phase::Solid || !(def.molar_volume > 0.0) || lump(state, s)) {
 				continue;
 			}
 			const double own = static_cast<double>(table().molar_mass_ug(id)) * 1e-9 / def.molar_volume;
