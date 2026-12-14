@@ -16,6 +16,9 @@
   - **The kernel's mush keeps a growing solid's pieces** (Stage 71's rule counted all of it again as 100 µm crystals: an
     ice bath's 2,000 pieces were 229 million one frame in, melting on 38 times their area): only what grows past the
     grains' size is new crystals, the count by their area.
+  - **Melting's heat at rest by each piece's share of the liquid** (Nu 2 / (1 − a/b), (b/a)³ = 1 + V_liquid / V_solid;
+    2 in plenty of water, 135 for crushed ice in 5 g of its meltwater): on their real area, Nu 2 held crushed ice's
+    water 6 °C over 0 under a burner. heating_curve's plateau holds at 0.1-0.3 °C, then turns up over some 25 s.
 
 ## 0.480.2 (2026-12-14, Stage 479; a solid a rated reaction makes, by its cell)
 

@@ -11,7 +11,7 @@ with data and create the correct general (and specific if required) solution"; t
 |---|---|---|
 | 0 | The physics and its data (below; `docs/DATA_SOURCES.md` "Wet powders, Stage 490") | done |
 | 1 | A grain's scattering as its surface's (Mie against what is around it) and its inner scatterers' (bubbles, inclusions: the same in any medium); ice's bubbles | done: `mie::inner_per_um`, `data/grains.json` `inner`; a freezer cube's 0.85 lies at 0.66 under water (0.31 without its bubbles) |
-| 1b | (found in phase 2, the user's choices 2026-12-14) a grain's absorption from its k where sourced (ice's, Warren and Brandt); the kernel's mush keeps a growing solid's pieces | done: `mie::grain_reflectance`, `absorption_share`; `sim.cpp`'s Stage 71 rule by area |
+| 1b | (found in phase 2, the user's choices 2026-12-14) a grain's absorption from its k where sourced (ice's, Warren and Brandt); the kernel's mush keeps a growing solid's pieces; melting's heat at rest by each grain's share of the liquid | done: `mie::grain_reflectance`, `absorption_share`; `sim.cpp`'s Stage 71 rule by area; Nu = 2 / (1 − a/b) |
 | 2 | A sediment as a bed of finite depth: the ray passes through it as through a haze, its depth by its grains' transport scattering; opaque where that is deep (every bed today, to the bit) | done: `bed_code` (MORE w), `bed_depth`; crushed ice in water L 92 against the water's 88, out of it 96-98 |
 | 3 | A damp bed (out of its liquid, within its capillary rise) | done as the level its liquid fills its pores to; no rise over it, no film's trap from the side (below) |
 | 4 | Records, pictures, the look | |
@@ -94,10 +94,24 @@ liquid surface holds in by total reflection. The bench is seen from the side, th
 surface lies between the eye and the bed's grains (the glass's outer face is every vessel's, drawn already). It would
 matter for a bed seen from above; none is.
 
+**Ice melts on its real area, its heat across the film.** With the mush fixed, every ice bath melted on its pieces'
+area, some 40 times less than before, and the heat law Stage 71 gave melting (Nu 2: a sphere in unbounded liquid)
+held a bed of crushed ice in a little meltwater 6 °C above 0 while a burner heated it (heating_curve, before its
+stir). In a mush the liquid is a film between the pieces, and its heat crosses the film, not a piece's size. Each grain
+now conducts to its own share of the liquid, steady conduction between concentric spheres (the outer one Happel's
+cell): Nu = 2 / (1 − a/b), (b/a)³ = 1 + V_liquid / V_solid. 2 in plenty of water (a 22 mm lump in 100 g: 3.2), 135 for
+crushed ice in 5 g of its water (`ice: crushed ice in a little of its meltwater ...`). heating_curve's ice plateau
+holds at 0.1-0.3 °C for 150 s, then turns up over some 25 s (0.5, 0.8, 1.5, 3.0, 6.5, 9.7 °C at 5 s apart), as its
+last pieces, few and small, melt in water that the flame warms. Ice's own attachment (1e5, calibrated as "large
+enough that heat sets the pace") is unchanged: it still is.
+
 **Measured.** `wet powders: crushed ice in its meltwater is seen through ...`: water L 88.2; crushed ice in it 92.3 under
 the water, 96.2 over it; dry 97.6; a fine baryte bed opaque (its code 0). Frost on crushed ice for 2 s: 0.35 mg, its pieces
 2,000 → 2,120. 10 g of water in 110 g of crushed ice: wet to 0.68 cm; a trace of meltwater: none of it.
 
 ## Open
+
+- **The same cell for what dissolves.** A crystal dissolving in a little liquid (Sh 2 at rest, Stage 57) has the same
+  geometry; its transport is left as it was, as no record of this stage asks for it.
 
 - **Ice floats.** A floating solid is drawn as a sediment on the floor (GAME_SPEC §20; Stage 485's).

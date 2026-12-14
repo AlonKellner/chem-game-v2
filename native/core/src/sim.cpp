@@ -575,9 +575,10 @@ SurfaceSteps surface_steps(const SpeciesTable &table, const CellState &cell, con
 			return steps; // in no liquid (heat reaches it as fast as the cell's), or no heat to carry
 		}
 		// (Stage 490) at rest, each grain conducts to its own share of the liquid: steady conduction between concentric
-		// spheres, the grain's radius a and b its share's, (b/a)^3 = 1 + V_liquid / V_grains, Nu = 2 / (1 - a/b) (the cell
-		// model's zero-flow limit, Happel 1958, Pfeffer 1964). Plentiful liquid: Nu 2, a sphere in an unbounded liquid;
-		// a mush whose liquid is a film between its grains: its heat crosses the film's thickness, not a grain's size
+		// spheres, the grain's radius a and b its share's, (b/a)^3 = 1 + V_liquid / V_grains, Nu = 2 / (1 - a/b) (the
+		// outer sphere Happel's cell, 1958, holding the grain's share of the liquid). Plentiful liquid: Nu 2, a sphere in
+		// an unbounded liquid; a mush whose liquid is a film between its grains: its heat crosses the film's thickness,
+		// not a grain's size
 		const double grains = static_cast<double>(cell.amount[static_cast<size_t>(kinetics.in.index)]) * MOL_PER_QUANTUM * table.species(kinetics.in).molar_volume;
 		const double share = grains > 0.0 ? cbrt(1.0 + cell_liquid_volume(table, cell, temperature, true) / grains) : HUGE_VAL;
 		const double at_rest = share > 1.0 && share < HUGE_VAL ? 2.0 * share / (share - 1.0) : 2.0;
