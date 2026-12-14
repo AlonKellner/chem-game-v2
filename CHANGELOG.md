@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-14, Stage 466; the general laws and the packs written down)
+## 0.466.0 (2026-12-14, Stage 466; the general laws and the packs written down)
 
 - `docs/TDD_466_GENERAL_LAWS_AND_PACKS.md` (T-PACK-0; the user's approval). Three new tracks from the user's ask for
   "a realistic sandbox with open extensibility":
