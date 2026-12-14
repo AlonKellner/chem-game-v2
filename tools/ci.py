@@ -86,9 +86,8 @@ def shards(plan_path, tree=None, ref=None, train=None, others=None):
     return out
 
 
-# (Stage 391) main's sanitizer gates (verify-main's, every two hours and the daily backstop; main.yml's short tier after
-# a land) run this many shards at a time while a land train's gate runs or waits: an hour a shard, ten of them, they
-# held the runners a train's shards waited for (TDD 391: 12-10 01:31, ten of verify-main's and four of main's of the
+# (Stage 391) main's sanitizer gates (verify-main's, every six hours since Stage 469, and the daily backstop) run this
+# many shards at a time while a land train's gate runs or waits: an hour a shard, ten of them, they held the runners a train's shards waited for (TDD 391: 12-10 01:31, ten of verify-main's and four of main's of the
 # seventeen running; 110 of the 369 minutes 63 trains' shards waited, six or more sanitizer shards running)
 SANITIZER_YIELD = 3
 
@@ -147,7 +146,6 @@ def state_of(run):
 PRELAND = "gate (full) / verdict"     # preland.yml, on land/<branch>
 STAGE = "gate (commit) / verdict"     # stage.yml, on a branch's push
 MAIN = "main (full) / verdict"        # main.yml
-MAIN_ASAN = "main (asan) / verdict"   # main.yml, the sanitizers' short tier
 VERIFY = "asan (full) / verdict"      # verify-main.yml
 VERSION_ONLY = ("CHANGELOG.md", "GAME_SPEC.md")
 
@@ -280,6 +278,7 @@ def jobs_of(run):
 
 # (Stage 393) the job whose conclusion is verify-main's verdict on main (a run of decide alone judges nothing)
 VERIFY_VERDICT = "asan (full) / verdict"
+LONG_VERDICT = "long (full) / verdict"  # (Stage 472) verify-main's run of tools/ci/main_only.txt's long entries
 
 
 def main_red(runs=None, jobs=None):
@@ -292,9 +291,10 @@ def main_red(runs=None, jobs=None):
     jobs = jobs or (lambda run: [(j["name"], 0.0, False, j.get("conclusion") or "") for j in json.loads(gh(
         "api", f"repos/{repo()}/actions/runs/{run['id']}/jobs?per_page=100")).get("jobs", [])])
     for run in sorted(runs, key=lambda r: r.get("created_at") or "", reverse=True):
-        for j in jobs(run):
-            if j[0] == VERIFY_VERDICT and len(j) > 3 and j[3] in ("success", "failure"):
-                return j[3] == "failure", run["id"]
+        judged = [j[3] for j in jobs(run) if j[0] in (VERIFY_VERDICT, LONG_VERDICT) and len(j) > 3
+                  and j[3] in ("success", "failure")]
+        if judged:  # (Stage 472) red where either judged it so: the sanitizers', or the long entries'
+            return "failure" in judged, run["id"]
     return False, None
 
 
@@ -1039,6 +1039,12 @@ def self_test_393():
     jobs[3] = [("decide", 0.2, False, "success"), (VERIFY_VERDICT, 1.0, False, "success")]
     assert main_red(runs, lambda r: jobs[r["id"]]) == (False, 3)
     assert main_red([], lambda r: []) == (False, None)
+    # (Stage 472) the long entries' verdict judges main too: red where it failed beside a passing sanitizers' one
+    jobs[4] = [("decide", 0.2, False, "success"), (VERIFY_VERDICT, 1.0, False, "success"), (LONG_VERDICT, 1.0, False, "failure")]
+    runs4 = runs + [{"id": 4, "created_at": "9999"}]
+    assert main_red(runs4, lambda r: jobs[r["id"]]) == (True, 4)
+    jobs[4] = [("decide", 0.2, False, "success"), (LONG_VERDICT, 1.0, False, "success")]
+    assert main_red(runs4, lambda r: jobs[r["id"]]) == (False, 4)
 
 
 def self_test_391():

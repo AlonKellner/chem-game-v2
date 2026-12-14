@@ -207,8 +207,12 @@ auto Ui::Impl::names_now() const -> std::vector<std::string> {
 		const std::string &id = it.id;
 		add("item:" + id);
 		for (const char *f : { "stir:", "lock:", "screw:", "pump:", "volts:", "amps:", "light:", "snuff:", "tare:", "divider:", "clip:", "blank:", "cell:", "port:", "sense:",
-				     "outlet:", "probe:", "holder:", "flame:", "frame:", "lens:", "plunger:", "screen:", "hold:", "free:" }) {
+				     "outlet:", "probe:", "holder:", "flame:", "frame:", "lens:", "plunger:", "screen:", "hold:", "free:", "lid:", "spin:", "unload:" }) {
 			add(f + id);
+		}
+		for (const char *f : { "rpm:", "timer:" }) { // (Stage 468) a centrifuge's speed and timer
+			add(f + id + ":+");
+			add(f + id + ":-");
 		}
 		for (const char *f : { "cell:", "nm:" }) {
 			add(f + id + ":+");

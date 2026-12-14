@@ -99,7 +99,9 @@ inline constexpr double REPOSE = 0.7, PACKING = 0.5;
 // What lies in the vessel turned by `turn`, pouring from its right lip (side 1) or its left (-1): `liquid_cm3` of
 // liquid (what is dissolved in it with it), `solid_cm3` of sediment (the solids' own volume: the pile's is that
 // over PACKING, and the liquid fills the rest of it where it reaches), a vortex of the share `vortex` (0 to 1)
-// of the largest that fits. (Stage 165) `of`: the liquid's surface's (surface::of); none, a level surface.
+// of the largest that fits. (Stage 165) `of`: the liquid's surface's (surface::of); none, a level surface. (Stage 316)
+// `slope`: the steepest its sediment's pile stands, a dry powder's angle of repose; 0, a sludge of flocs, which flows
+// level as it settled (rained onto the whole floor): a flat section alone.
 //
 // The surface's shape (GAME_SPEC §11, One shape at any turn, Stage 226): with no sediment, one model at every amount
 // and turn. Its two feet start at the lowest place of the inside's outline (a loop: round the glass and across the
@@ -111,7 +113,7 @@ inline constexpr double REPOSE = 0.7, PACKING = 0.5;
 // its liquid in its mouth). Upright it is Stage 215's shape; it moves with the turn and the amount without a step. With sediment, the level surface of Stage 165: at each end of the
 // level's line the edge stands by Laplace's integral at the glass's slope there, no higher than the glass and no
 // lower than the liquid is deep.
-Lying lying(const glass::Vessel &vessel, double turn, double liquid_cm3, double solid_cm3, double vortex, int side, const surface::Liquid &of = {});
+Lying lying(const glass::Vessel &vessel, double turn, double liquid_cm3, double solid_cm3, double vortex, int side, const surface::Liquid &of = {}, double slope = REPOSE);
 
 // The turn at which nothing is held below the lip (the vessel is poured out), and what it holds below its lip
 // at a turn.

@@ -717,21 +717,24 @@ def left_to_main(share, listing, patterns):
     return [n for n in share if n not in main], [n for n in share if n in main]
 
 
-def gate_share(os_, build, out, leave=None):
+def gate_share(os_, build, out, leave=None, only=None):
     """(Stage 224) The CI gate's share of a tree's every entry on OS_ (linux: all but the Mac's closure; macos: the
     closure), as gate_cache.py's --regex @OUT; prints how many. (Stage 299) LEAVE: a file of the entries a land's gate
-    leaves to main's (tools/ci/main_only.txt)."""
+    leaves to main's (tools/ci/main_only.txt); (Stage 472) ONLY: those alone (verify-main's six-hourly run of them)."""
     if os_ not in ("linux", "macos"):
         raise SystemExit(f"remote: share needs linux or macos, not {os_}")
     listing = json.loads(subprocess.run(["ctest", "--test-dir", build, "--show-only=json-v1"], cwd=ROOT,
                                         capture_output=True, text=True, check=True).stdout)
     share = share_of({"kind": "check"}, os_, listing)
     left = []
-    if leave:
-        share, left = left_to_main(share, listing, mac_patterns(leave))
+    if leave or only:
+        share, left = left_to_main(share, listing, mac_patterns(leave or only))
+    if only:
+        share, left = left, []
     write_share(out, share)
     print(f"remote: the gate's {os_} share: {len(share)} of {len(listing.get('tests', []))} entries"
-          + (f"; {len(left)} left to main's gate ({os.path.relpath(leave, ROOT)}): {', '.join(left)}" if leave else ""), flush=True)
+          + (f"; {len(left)} left to main's verification ({os.path.relpath(leave, ROOT)}): {', '.join(left)}" if leave else "")
+          + (f", those of {os.path.relpath(only, ROOT)} alone: {', '.join(share)}" if only else ""), flush=True)
     return 0
 
 
@@ -1012,8 +1015,8 @@ def main(argv):
         return runner_collect(args[0])
     if cmd == "share" and len(args) == 3:
         return gate_share(*args)
-    if cmd == "share" and len(args) == 5 and args[3] == "--leave":
-        return gate_share(*args[:3], leave=args[4])
+    if cmd == "share" and len(args) == 5 and args[3] in ("--leave", "--only"):
+        return gate_share(*args[:3], **{args[3][2:]: args[4]})
     try:
         if cmd == "check":
             o = parse(args, {"os": str, "asan": bool, "area": str, "regex": str, "tc": str, "ltc": str, "lsf": str,
