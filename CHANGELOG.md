@@ -30,6 +30,315 @@
   - Records: the pressure session's stoppered flask cools to 70 C in 779 s (1306 s): its steam condenses on its
     walls. The demo's flask keeps 0.7 g more water; its distillate is 0.5 g more.
 
+## Unreleased (2026-12-14, Stage 490; wet powders as measured)
+
+- `docs/TDD_490_WET_POWDERS.md` (T-LIQ-19 part 2; the user's choices). Ice looked grey under water; the physics and its
+  data behind a wet powder:
+  - **A grain's inner scatterers** turn aside the same light in air and under a liquid: a freezer's ice's air bubbles
+    (0.2 %, 43 µm; Carte 1961), by Mie as Mullen and Warren's bubbly ice (Q_sca 2.002, g 0.857).
+  - **A grain's absorption from its k** where sourced: ice's from Warren and Brandt 2008, a large weakly absorbing
+    sphere's α (2D/3) m²(1 − (1 − 1/m²)^(3/2)) (Mie within 6 %): crushed ice 0.99 / 0.94 / 0.83 at 450 / 550 / 700 nm in
+    air, 0.97 / 0.87 / 0.65 under water (its calibrated 0.9 row read as absorption made it 0.48).
+  - **A bed seen through** where its grains turn aside little (1.5 φ t / D under e^(−16) within a millimetre): a haze of
+    its grains along the line of sight's chord through its heap, wet under its liquid (or the level it fills its pores
+    to), dry over it. Crushed ice in its meltwater L 92 against the water's 88; out of it white (96-98). Every
+    precipitate's bed stays opaque, to the bit.
+  - **The kernel's mush keeps a growing solid's pieces** (Stage 71's rule counted all of it again as 100 µm crystals: an
+    ice bath's 2,000 pieces were 229 million one frame in, melting on 38 times their area): only what grows past the
+    grains' size is new crystals, the count by their area.
+  - **Melting's heat at rest by each piece's share of the liquid** (Nu 2 / (1 − a/b), (b/a)³ = 1 + V_liquid / V_solid;
+    2 in plenty of water, 135 for crushed ice in 5 g of its meltwater): on their real area, Nu 2 held crushed ice's
+    water 6 °C over 0 under a burner. heating_curve's plateau holds at 0.1-0.3 °C, then turns up over some 25 s.
+  - Eight golden records re-made with the user's approval: the ice and salt left in six experiments' baths, the moment
+    heating_curve's last ice goes (its tutorial says the line bends upward there), magnesium_oxide's flare 3 °C lower
+    (the nitride gives magnesium back over 2,020 °C, no longer counted as 20 µm grains).
+
+## 0.501.0 (2026-12-15, Stage 501; a run beside a train takes three shards while the runners allow it)
+
+- `docs/TDD_501_SHARE_BY_RUNNING.md` (T-DEV). No behaviour of the lab changes, and no record does.
+  - **CI's runs beside a land train** run up to three shards at once while the other runs' jobs that really run are
+    eleven at most, not one: shards a run's own share holds back were counted as runners taken, so 111 of 171 branch
+    gates ran one shard at a time, and one verification of main took 8 hours with runners idle.
+
+## 0.499.4 (2026-12-14, Stage 495; a frame's work under one budget)
+
+- `docs/TDD_495_WORK_UNDER_ONE_BUDGET.md` (T-REN-ZOOM-3; GAME_SPEC §12.3 "A frame's work under one budget", §18 O41
+  and O42, §20; R-GPU-5; the zoom track's second decision, approved 2026-12-14: behind its budget a changing vessel's
+  pixels update a few frames late instead of the frame running long). The lab is as it was: every digest, record and
+  session; the CPU's frames take neither rule unless asked. **On the GPU, a close view of a changing vessel costs
+  what the rays' budget allows, not what its pixels are.**
+  - **Measured first** (TDD §1, §2). At the five limits the frame of the tubes in their bath at 6x is the lean pass
+    (14 ms of 24) and the corrections (11): the bath's pixels coloured again at each step of the lab, 60 ns each,
+    which nothing budgeted. Turns scattered pixel by pixel saved nothing (a pass's group of 2 by 32 pixels runs as
+    long as its slowest); a pixel that waits with its whole group costs a hundredth of one coloured.
+  - **An idle step is not taken.** A pixel waiting for its corrections, its content as it was, was stepped at every
+    frame to find that it was not its tile's turn for a batch. The step is skipped (`step_idle`), what it asks still
+    asked; the frames are the same, value for value (**O41**).
+  - **A changed pixel is coloured again on its tile's turn.** One whose content changed while its kept record is its
+    own for the shape it looks through waits its tile's turn (`colour_waits`, `colour_turn`), the stride the
+    budget's (`colour_stride`: two points a pixel against three quarters of the rays' budget, a power of two, eight
+    at most; by the count kept of them from frame to frame). No pixel waits eight frames, and at rest each shows
+    what it shows with no turns (**O42**). A waiting pixel carries its record through each change of what lies in
+    its vessel, as its step would (O12 with turns: a record that missed a change was traced again). The corrections' budget is less by the colouring's part
+    (`colour_points`): the governor's one number reaches the colouring, the beams traced and the corrections.
+  - **The passes' groups lie on the screen's tiles**, so a tile's turn is a group's.
+  - **On the GPU** (the M3 Pro, a player's governed frame, mean ms; the stage against both rules off): the tubes in
+    their bath held at 6x 12.3 from 20.2, arriving there 12.3 from 20.0, held at 3.8x 10.3 from 16.3; at the fit 7.9
+    and 7.9 (TDD §3).
+  - What it gives up: a changing vessel seen close shows its content up to seven frames behind, tile by tile
+    (§20 `picture_waits_turn`, new). `LAB_COLOUR_TURNS=0`, `LAB_IDLE_SKIP=0`: each off, a timing's.
+  - Tests: `native/tests/game/test_work.cpp` (six cases: the stride's arithmetic, O41 and its self-test, O42 and its
+    self-test, O12 and O42 through the tubes seen close). `chem_tool study pass --idle --turns --rays POINTS`. `tools/shader_budget.json`, `pass_budget.json`
+    written again (five functions; the exposure's pass keeps the count).
+
+## 0.499.3 (2026-12-14, Stage 478; tables loaded in play: the data's reader a library, a lab opened on a set read while the program runs)
+
+- `docs/TDD_478_TABLES_IN_PLAY.md` (GAME_SPEC §4.1 "A table set", §13 "A lab's tables", §14; T-FND-2, R-PACK-2). The
+  lab is as it was on the build's tables: every session digest for digest, every golden record as it was.
+  - **One reader** (`native/tables`, `chemdata::load_tables`): what `chem_datagen` read, refused and derived is a
+    library, used at build and in play; `chem_datagen` prints its output. Files reach it by name (a folder, a host's
+    texts).
+  - **A table carries what goes with it**: what its species do to light (`SpeciesTable::media()`), its electrodes
+    (`SpeciesTable::electrodes()`), its names (owned); a reaction its texts. The kernel's circuit and the lab's scene,
+    spectrophotometer, kinds and notices read them by the table they work on (ctest `game_tables`, extended).
+  - **Through the C API**: `cg_tables_new`, `cg_tables_add`, `cg_tables_load`, `cg_lab_open_on`; `chem_tool run|bench
+    --tables DIR`.
+  - **Test.** The data's files read in play are the build's tables to the bit (every species, the solution model, the
+    reactions, the electrodes, the media); both sessions play on such a set digest for digest with their records; a
+    set with two gases and an equilibrium the build does not have (N2O4 and NO2) runs in a lab to its own K within
+    1e-6.
+  - **What moved**: the reader computes with `chem::portable` in place of libm, so a set is the same on every
+    platform: 735 of the 287,855 embedded optical numbers by at most two units in their last place (3.9e-16). No
+    digest, reading or golden moved.
+  - **Open**: a set a lab is opened on holds the build's species first and in order, or the lab refuses it (the lab
+    names 46 places by the build's index: T-FND-4); the named optics, the observer and the flow law stay the build's; no screen opens on a set yet
+    (T-PACK-2, T-PACK-13).
+
+## 0.499.2 (2026-12-14, Stage 474; a column read by height: a pipette draws where its tip stands, an Abbe refractometer and a density meter read the sample, a spun gradient kept when its rotor stops)
+
+- `docs/TDD_474_COLUMN_READ_BY_HEIGHT.md` (GAME_SPEC §13 `fill` at a height, `sample`, refractometer, density meter,
+  §6 "A profile keeps its field", §18 DR1, SD3, §20; T-SEP-4, R-SEP-5, R-SEP-6). The lab is as it was on every
+  bench: every session digest for digest.
+  - **A draw by height**: `fill`'s `at_mm`, the tip's height over the vessel's floor. A slab of the contents centred
+    on the tip, as long as the sample: each layer's share of it by its profile there (Stage 444's), the sinking
+    solids by the cloud's and the bed's shares (Stage 316's). On the screen an empty pipette carried over a vessel
+    shows its tip's height in mm and draws there when it is put down. Invariant DR1.
+  - **An Abbe refractometer** (ATAGO NAR-1T: nD 1.3000–1.7000, read to 1e-4, ±2e-4, its prisms at 20 °C) and **a
+    density meter** (Anton Paar DMA 35: 0–3 g/cm³ to 1e-4, ±1e-3, its sample's temperature to 0.1 °C): `sample`
+    (from a vessel, at a height or from the top), `empty` (onto the tray, or into a vessel). Each holds its sample in
+    a sealed cell of its own. Gated at their sources: water and the CRC's sodium chloride solutions at 20 °C.
+  - **A profile keeps its field**: a column holds the field its profiles formed in before the one it is in, and the
+    profile read relaxes from it by Mason and Weaver's transient; a tube spun for a day and stopped is still graded.
+    Invariant SD3.
+  - **`settle_or_spin`** (year 1): copper hydroxide brought out in two tubes, one spun, one left to stand; the liquid
+    over each read on the density meter and the refractometer.
+
+## 0.499.1 (2026-12-15, Stage 488; converged flames)
+
+- `docs/TDD_488_CONVERGED_FLAMES.md` (T-BURN-1, R-BURN-1). The picture alone: no instrument's reading moves.
+  - **The study** (`tools/flame_study.py`: each variant's rungs solved on the runners, a rung a shard; `chem_flamegen`
+    says each rung's time and Roper's height): 6, 8 and 10 cells a bore's radius, settled 0.3 or 0.8 s, averaged 0.4
+    or 1.0 s. A finer grid moves the heights by a few per cent and makes a lazy flame's puffs no more regular (they
+    are chaotic); a longer average makes them regular: 0.57 to 0.98 of four of the five lazy rungs' fluctuation held
+    by their first harmonics (0.10 to 0.96 before).
+  - **The flames were never short.** Roper's correlation is a luminous height; Sunderland et al. (Combust. Flame
+    116, 1999) measured the stoichiometric one at 0.73 of it, where the solver's are. `data/flame.json` "checks":
+    two methane jets at their conditions, solved with the ladders and held within 15 % of their L = 0.129 d Re; the
+    Bunsen's ladder held within a quarter of 0.73 of Roper's (was within 35 % of Roper's).
+  - **Settled 0.8 s, averaged 1.0 s** (were 0.3 and 0.4): the ladders solved on the runners (`make flame-fields`).
+  - **The solver's step held stable.** Its diffusion is explicit and its step was the flow's alone: on a small bore's
+    cells (the jets', the spirit's wick) past the stable limit. Now at most 0.9 h^2 / 4D at the flame's temperature;
+    the Bunsen's rungs are as they were, the jets' heights 11 % short and 9 % long of the measured, and the spirit
+    burner's tall flames, its "noise" before, cycle at 11 to 13 Hz.
+  - **A cycle is what repeats.** The solver keeps a cycle wherever it finds one (a rise counted after a dip: the
+    nearly closed Bunsen read at twice its rate before); a rung is drawn puffing where its first three harmonics hold
+    `cycle_held` (0.4) of its fluctuation (was: its frequency within 0.3 of Cetegen and Ahmed's), each burner at the
+    mean of its puffing rungs' frequencies. The spirit burner's tall flame flickers.
+  - **The roadmap's lighting stage written in two parts** (the user's scope, 2026-12-15; `docs/roadmap/BURNERS.md`
+    T-BURN-12a, 12b): reflections that reach things of their own layer; then flames as light sources.
+
+## 0.499.0 (2026-12-15, Stage 499; every way onto a train asks the branch's gate; a failed build ends a train)
+
+- `docs/TDD_499_ONE_WAY_ABOARD.md` (T-DEV). No behaviour of the lab changes, and no record does.
+  - **A branch whose own gate is red boards no train, whichever way it would**: a stacked train asks as the first does;
+    a branch that would share a train waits while GitHub does not answer (an hour at most); a train that failed
+    leaves out those red by now before anything is searched or halved.
+  - **A build's or the Godot job's failure is the verdict at once**: a branch's gate is red then, its shards still
+    running, and a train's run is ended. Before, stage-474 (no `<cmath>`), red at 20:19, failed trains until 00:35.
+
+## 0.493.0 (2026-12-14, Stage 493; a train failed on its build leaves out the branch that brought the error)
+
+- `docs/TDD_493_BUILD_CULPRIT.md` (T-DEV). No behaviour of the lab changes, and no record does.
+  - **A train that failed on its build** (CI's build or Godot job) reads the compiler's errors from the failed jobs'
+    logs, matches the files they name to the branch whose merge changed them (where two did, `git blame` of the lines
+    in error says whose commits wrote them), and leaves that branch out; the rest make a train again at once. Before,
+    it was halved: train 5123dd02b's six branches waited some three more CI rounds for stage-474's missing `<cmath>`.
+  - None named, or no single branch: halved as before.
+
+## 0.492.6 (2026-12-14, Stage 487; what is held up coloured by its own solids)
+
+- `docs/TDD_487_CLOUD_COLOUR.md` (GAME_SPEC §11 "A sediment's strata coloured", §20; T-LIQ-20's follow-on, TDD 476's
+  Open; the user's choice). **A change of the picture**: no reading, digest or record moves.
+  - **The haze and the flocs their own solids' colour**: each solid's amount less what the strata hold of it, mixed as
+    a stratum is; every layer that is none of it the sediment takes it, in the pass and the truth alike. Copper
+    hydroxide made over copper oxide: its cloud blue (0.52, 0.71 green and blue in the truth), not the mix's grey
+    (0.29, 0.38). A cloud of the whole's mix is drawn to the bit as before.
+
+## 0.492.5 (2026-12-14, Stage 491; a flame's dark path darkens only the path's own layers)
+
+- `docs/TDD_491_FLAME_DARK_LAYERS.md` (main's verification at 49e053829: `iodine_lab.6` under ASan). `path_without`
+  (Stage 314) darkened all four of a pixel's layers, one past its count unset (on the CPU, the stack's numbers: a body
+  past the scene's table). Now only its own. No behaviour or picture changes.
+
+## 0.492.4 (2026-12-14, Stage 484; the limits on a ray lifted while the frame holds)
+
+- `docs/TDD_484_LIMITS_BY_THE_FRAME.md` (T-REN-ZOOM-2; GAME_SPEC §12.3 "Lifted while the frame holds", §18 O40, §20;
+  R-GPU-5, R-GPU-1; the user's ask, 2026-12-14: the limits turned on and off by the frame rate, as the passes are
+  shown while others compile). The lab is as it was: every digest, record and session; the CPU's frames and the truth
+  are the picture with none, as they were. **The picture on the GPU is drawn with as few of Stage 465's five limits
+  as its frame affords.**
+  - **Levels.** Level 0 is Stage 465's five. Level 1 lifts the meetings (sixteen a body, four turnings back), 2 the
+    branch inside a vessel, 3 the four wavelengths, 4 the one-way pixels' corrections: the picture with none. The
+    order is by what lifting shows for what it costs (TDD 465 §3).
+  - **The limits are a frame's values.** The host gives every pass the level's five numbers in its parameters (bits
+    of the push constant's `plain`: no byte more), and the per-pixel source reads each where it read a define: one
+    compiled pass draws every level, and a change of level compiles nothing. Against constants: 2 to 4 % of a heavy
+    frame (0.6 to 0.8 ms of 25 on the tubes at 6x), nothing measurable at the fit; the cold compile as it was (38 s).
+  - **`lab::Detail`** (`lab/governor.hpp`, engine-free, beside the rays' governor) sets the level from each frame's
+    time, its CPU's part, whether the rays' budget is whole, and the pixels read by rays. A kept frame shows no room
+    under the target (a display hands out whole refreshes), so a lift is a trial: after half a second of kept frames
+    the level goes up through every step not known to fail under this load (a light bench is at the picture with none
+    in one lift); frames missed bring it down by what they missed by, each step passed is tried alone after, and a
+    lift taken back waits four times as long (to a minute) under that load. Frames missed under a load come by itself
+    (a closer view, a pour) are not a lift's: no wait grows. Frames are missed where the last ten fell a refresh and
+    a quarter behind: a display's pacing (a late frame the next makes up) and one slow frame are no trend. At level
+    0 the rays' governor answers, as before; while the level is over 0 its budget is left whole.
+  - **A lift's pixels are traced again**: the lifts' tag is in a refracting pixel's shape key (in turns where they
+    are many, Stage 464). **A lowering traces nothing again**: on the CPU the bottle lowered at 6x keeps the better
+    picture (1 sampled pixel visibly apart from the picture with none, where level 0's own has 15) and traces no more
+    rays.
+  - **O40** (`lab::check_detail`, GAME_SPEC §18): on GPUs made of a frame's cost at each level, with whole refreshes
+    and without, nine frames in ten keep the target where level 0 does, the mean level is within half a level of the
+    highest that keeps it, and a steady load makes no more than two lifts in a minute and a half. Self-tested.
+  - C API: `cg_ui_frame_detail`, `cg_ui_ray_limits` (`cg_ray_limits`), `CG_RAY_LEVELS`. `chem_tool study pass --limits
+    --level N --lift MARK --lower MARK`. `make pass-times` and a play's report say each mark's level
+    (`LAB_PLAY_LEVELS`). `make run FULL=1` is the picture with none at every level, as it was.
+  - **On the GPU** (a player's frame, a paced window; free, the five pinned, none pinned, ms): a bottle held at the
+    fit, at 1.6x and at 2.4x is the picture with none at the five's frame (8.9, 8.9, 8.9), at 3.8x at level 2 (9.4,
+    9.0, 9.3), at 6x the five (8.9, 9.2, 10.5); the cost play settled, carried and stirred the picture with none at
+    8.3; the pour, the nested vessels seen close and the tubes in their bath at every view stay at the five (the tubes
+    held at 6x 20.4, 21.7, 41.5). A view arrived at with a level lifted costs its arrival more than the five's (the
+    bottle at 2.4x 9.2 where 8.3; none 13.8); a new load is explored once (the tubes at the fit: five changes of level
+    in a second and a half, then a trial after 2, 8, 32 and 60 s).
+  - **Open** (TDD §6): the load is the vessels' area on the screen, which a pour or a boil does not show (a step that
+    failed while it lasted keeps its longer wait after, a minute at the most); one run of the limits' study in
+    sixteen that differed and was not found again.
+
+## 0.492.3 (2026-12-14, Stage 482; a sediment poured from its top, settled graded)
+
+- `docs/TDD_482_SEDIMENT_STRATA.md` (GAME_SPEC §11 "A sediment poured from its top, settled graded", §20; T-LIQ-20
+  part 3; the user's choices: graded by fall speed, one cell with the strata following it).
+  - **Poured from the top**: a hand's pour runs a sediment of more than one solid from its top deposit down (a drain
+    may take each solid by itself, `Edge::solids_from`; saved where given): malachite tipped on copper oxide leaves
+    before the oxide, dry or after the water.
+  - **Graded settling**: what settles out of a liquid arrives by each solid's flux (its volume held up times its own
+    fall), so coarse copper oxide stirred up with fine malachite lies under it; two deposits of the same solids in
+    shares more than a quarter apart are two; past eight deposits the two least neighbours join.
+
+## 0.492.2 (2026-12-14, Stage 481; a flame's rung kept by what it is made of)
+
+- `docs/TDD_481_FLAME_SOLVE_KEYS.md` (T-BURN-0). Tooling: the flame fields are the same bytes (`0861f61c…`); no
+  digest, record or session moves.
+  - **Why.** Stage 354 kept the generator's whole output by its objects: since 2026-12-10 the cache here held four
+    entries under four keys, all the same bytes. The solver shared its file with the lab's reading of the fields (and
+    the optics' headers), embedded the whole of `data/flame.json`, and was one key for all 44 rungs. T-BURN-1's
+    finer, longer solve is some six times the work: past this machine's five minutes.
+  - **The solver apart** (`lab/flame_solve.hpp`, `flame_solve.cpp`): given its data (`Data`, `data_of`), it includes
+    nothing of the lab's but the portable math.
+  - **A rung's key is what it is made of**: the solver's source text, every value of `data/flame.json` it read, its
+    burner, parameter and floor; no system, compiler or object. A change of a flame's look or of its metals' lines
+    solves nothing; a rung added is the only one solved. Linux solves the same bytes as this Mac (measured), so a
+    rung a runner solved serves here.
+  - **`make flame-fields`**: the rungs the cache lacks solved on GitHub's runners, a column a shard, and kept here.
+  - ctest `flamegen_self_test`; `tools/gen_cache.py` saves CI's cache where a build added a rung.
+
+## 0.492.1 (2026-12-14, Stage 476; each stratum of a sediment its own solids and colour)
+
+- `docs/TDD_476_STRATA_COLOURS.md` (GAME_SPEC §11 "A sediment's strata coloured", §20; T-LIQ-20 part 2; the user's
+  choices: picture only, bands by height). **A change of the picture**: no reading, digest or record moves.
+  - **Each deposit its own solids** (saved, not digested): what newly lies is made of what was held up; a solid that
+    leaves goes from the deposits holding it, from the top; where nothing is held up, a solid made from another lies
+    where that one was (copper hydroxide heated to oxide: a black layer where the blue one was).
+  - **Drawn by them**: the level's deposits are bands by height (each its own solids' colour, its top the level that
+    holds its bulk and those under it), the pile its points'; a ray ending in the sediment takes the colour of the
+    band or pile it ended in, in the pass and the truth alike. Copper oxide under copper hydroxide's rain: a black
+    heap in a blue band.
+
+## 0.492.0 (2026-12-14, Stage 492; a train keeps its own Version line where a branch's merge meets it)
+
+- `docs/TDD_492_VERSION_LINE_SETTLED.md` (T-DEV). No behaviour of the lab changes, and no record does.
+  - **A merge into a train that stops on GAME_SPEC.md's Version line alone** keeps the train's line and goes on: the
+    train writes it again for each stage it versions. Before, a branch that merged main while the other lane's train
+    ran (main's line newer than that train's) was left out of the train stacked on it: Stage 491, twice.
+
+## 0.489.2 (2026-12-14, Stage 473; a sediment as strata: a pile its own size where it arrived)
+
+- `docs/TDD_473_SEDIMENT_STRATA.md` (GAME_SPEC §11 "A sediment as strata", §20; T-LIQ-20; the user's scope: shapes
+  first, one colour). **A change of the picture**: no reading, digest or record moves.
+  - **A pile its own size**: at its slope its base is no wider than its height over it (a spatula's dose a small cone
+    at its repose, not a low one across the floor), clipped by the walls once it reaches them; its apex where its
+    grains arrived.
+  - **Strata**: a vessel keeps what lies as the deposits it arrived in (saved, not digested): a tip a point where its
+    grains are coarse or the vessel dry, a cloud's rain over the floor, growth in place; losses from the top down.
+    Drawn as a level and one pile: rain at a slope drapes a pile, a sludge's buries it.
+
+## 0.489.1 (2026-12-14, Stage 465; the zoom's cost measured, and the picture drawn with five limits on a ray)
+
+- `docs/TDD_465_ZOOM_MEASURED.md` (T-REN-ZOOM-1; GAME_SPEC §12.3 "The limits the picture is drawn with", §20; R-GPU-5;
+  the user's ask and choice). The lab is as it was: every digest, record and session. **The picture on the GPU is
+  drawn with five limits on a ray** (below); the CPU's frames and the truth are the picture with none, as they were
+  (`make pass-ab BASE=main` the same bits).
+  - **Why.** Zooming into a vessel drops the frame rate and leaves the picture grainy. Measured (the GPU's own frame,
+    the governor off): Le Chatelier's tubes in their bath 10.7 ms at the fit, 37 at 2.4x, 61 at 6x; a bottle that does
+    not change 5.5 to 6 ms held at any view, but 22 ms arriving at 6x and 19 settling. The work follows the vessels'
+    area on the screen: a changing vessel never settles (9 % of the screen's pixels read every frame at 6x), and
+    every refracting pixel asks its corrections whether its rays part or not.
+  - **Two plays that zoom** (`data/plays/zoom.json`, `zoom_beaker.json`: the fit and four closer views, each arrived
+    at, settled and held), and `chem_tool study retrace --play FILE --after N` (the frames a view takes to settle).
+  - **Seven limits on a ray as a study's knobs**, off unless asked in the environment (`LAB_TRACE_MOST` of Stage 221,
+    `LAB_TRACE_TURNS`, `LAB_BENT_MOST`, `LAB_MEMBERS_BENT`, `LAB_LEGS`, `LAB_NODES`, `LAB_ONE_WAY`), on the GPU (a define
+    before a pass's source) and on the CPU (`chem_tool study pass --limits`: a third build of the source, the
+    headless host's own). `make pass-times WITH='LAB_LEGS=2 ...' SHOTS=dir OUT=name` times each as a version and keeps
+    its pictures; `tools/limits_page.py` sets each beside today's (`build/limits/index.html`).
+  - **What each spares** (the tubes at 6x, of 61.4 ms): no branch inside a vessel 26 %, one wavelength a ray 32 %, no
+    ray turned back inside a body 20 %, four meetings a body 6 %, the four together 55 % (27 ms) with pictures close
+    to today's; a one-way pixel asking nothing 10 % there, a third at 2.4x, and the bottle's settling from 19 to 5 ms.
+    What stands in a vessel drawn flat spares 44 % and loses its glass; traced alone, 11 %. "One vessel bends a ray"
+    spares nothing on a bench. No set holds 8.33 ms on the tubes at 6x (20.7 ms with all five): the rest is the
+    changing picture's own, the track's later stages'.
+  - **A coarse lattice with the rays' geometry interpolated** was studied (`test_grid.cpp`, `LAB_GRID_STUDY`): a lone
+    bottle at 6x fills 78 to 88 % of its blocks of 4, tubes in a bath 13 to 30 %. Dropped from the track.
+  - **The user's choice (2026-12-14): every limit shown is acceptable but the inner vessels drawn flat.** The five
+    that gain are the host's defaults: no branch inside a vessel, one wavelength a ray (a prism's and a grating's
+    keep four), no ray turned back inside a body, four meetings a body, no corrections for a pixel whose rays go one
+    way. `make run FULL=1` (and `make pass-times FULL=1`) is the picture with none; the screenshots' `O4` is taken so.
+    On the study's thirteen plays the five move under 1 % of the sampled pixels visibly (the most 0.7 %), and the
+    tracer's work is 0.42 to 0.87 of what it was. ctest `pass_limits` holds the game's limits, read from the host's
+    file, within 10 of a thousand pixels of the frames with none.
+  - **The game as it is now, on the GPU, against `FULL`** (each pass waited for): the tubes in their bath held at 6x
+    24.6 ms where 62.1 (19.4 where 40.5 governed, a player's frame), at 2.4x 12.5 where 38.3, at the fit 8.7 where
+    11.0; mercury in a beaker, close, 6.0 where 24.2; the pour and the rest after it as they were (19 and 21 ms). The
+    frame still grows with the view. The passes' cold compile is main's (37 s, 40 s).
+  - **A branch not walked crosses its vessel as the ray did**, then shows the wall's light at the pixel: with the
+    wall's light alone, mercury behind glass showed grey (3 % of that play's pixels visibly apart; 0.5 % now).
+  - §20: `picture_ray_limits` (new). `tools/shader_budget.json` (+1.0 % lines, 3 functions: the taken limits' blocks
+    counted, their `#else` not) and `tools/pass_budget.json` (+1.3 to 1.7 % instructions) rewritten.
+  - Next (TDD §11, the user's ask): the limits lifted while the frame holds, by the governor.
+  - Open: the bench's infrared mark in single precision differs from run to run on main (`study pass`, §7).
+    The screenshots' `O4` is over its record on main's own pass since a354cee6 (the pour panel 17 to 20 visibly off
+    where 16 are recorded, the boiling flask 7 to 8 where 2), with the limits unasked as with them: not re-recorded
+    here (§7).
+
 ## 0.489.0 (2026-12-14, Stage 489; a branch that rides alone boards at once)
 
 - `docs/TDD_489_ALONE_BOARDS.md` (T-DEV). No behaviour of the lab changes, and no record does.

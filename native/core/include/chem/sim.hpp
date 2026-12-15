@@ -218,6 +218,8 @@ public:
 	// of its own thickness in its column's field at its middle, uniform when its column was last mixed
 	// (CellMeta::mixed_ticks); a liquid's diffusion Stokes and Einstein's as its crossing's. 1 for a cell in no column, a
 	// species it does not hold, or with M9 or M1 off. What a reading by height reads (the profile's mean is the layer's).
+	// (Stage 474) It keeps its field: aged from its column's field's last move or its mixing, whichever is later, with what
+	// it formed in the field before (CellMeta::held_field) fading at its slowest mode's rate.
 	double profile(CellId layer, SpeciesId s, double height);
 	// (Stage 444) the layer's thickness in its column, m (0 for a cell in none): what `profile`'s heights run over
 	double layer_thickness(CellId layer);

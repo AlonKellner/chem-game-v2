@@ -21,7 +21,8 @@ docs/TDD_364_GATES_YIELD.md).
   left each run its own few shards, and three to five branch gates at once held 11 to 20 of the twenty runners while
   a train's shards waited (2026-12-09/10: a train's last shard started 14 to 34 minutes after its build). While a
   train runs or waits, a run off land/* takes what the others leave of RUNNERS less TRAIN_NEEDS: the Linux jobs every
-  other run holds or waits for (a train's own aside) are counted when it plans, at least one shard. ci.py's
+  other run holds or waits for (a train's own aside) are counted when it plans, at least one shard; (Stage 501) three while what the others run, not what
+  they hold back, is little. ci.py's
   parallel_of (every gate.yml run: branches, main, its verification, dispatch) and remote.py's parallel_now ask it.
 - **(Stage 477) Asked, never on a push** (`ask`; docs/TDD_477_GATE_WHEN_ASKED.md): stage.yml runs on a dispatch alone.
   the conductor asks it of a queued tip no gate judges that would share a train (and holds the branch while it runs,
@@ -31,18 +32,22 @@ docs/TDD_364_GATES_YIELD.md).
 """
 import json
 import os
+import re
 import subprocess
 import sys
 import time
 
 VERDICT = "gate (commit) / verdict"
 GATE_JOBS = "gate (commit) / "  # (Stage 447) the gate's jobs, the verdict's among them
+BUILD_JOBS = ("build", "godot")  # (Stage 499) the gate's jobs whose failure is its verdict
 DOCS = ("docs/",)
 DOC_FILES = ("CHANGELOG.md",)
 LOOK_BACK = 8
 SHARDS = 12
 YIELD_SHARDS = 4
 RUNNERS = 20  # (Stage 408) GitHub's free Linux runners at once (a public repository's)
+SHARE_BESIDE = 3  # (Stage 501, docs/TDD_501_SHARE_BY_RUNNING.md) a run's shards at once beside a train, while the
+OTHERS_RUN = 14  # others' jobs a runner runs leave them of this many
 TRAIN_NEEDS = 14  # a train's full gate at once: its 12 shards, its build (a stacked train's) and the Godot job
 
 
@@ -64,11 +69,26 @@ def verdict_of(api, sha):
     return verdict_url_of(api, sha)[0]
 
 
+def run_number(check):
+    """The workflow run a check's page is of (.../actions/runs/N/job/M), 0 where unknown."""
+    m = re.search(r"/actions/runs/(\d+)", check.get("details_url") or check.get("html_url") or "")
+    return int(m.group(1)) if m else 0
+
+
 def verdict_url_of(api, sha):
     """(Stage 447) verdict_of's verdict and its check's page (its run's: .../actions/runs/N/job/M), or (None, None)."""
     runs = api(f"commits/{sha}/check-runs?per_page=100").get("check_runs", [])
     mine = [r for r in runs if (r.get("name") or "").endswith(VERDICT)]
     if not mine:
+        # (Stage 499, docs/TDD_499_ONE_WAY_ABOARD.md) its build or its Godot job failed: its verdict can only be failed,
+        # said now, not once its shards end (stage-474's: 54 minutes later). Of the newest run alone: one ended with no
+        # verdict may lie beside the one asked after it
+        ours = [r for r in runs if (r.get("name") or "").startswith(GATE_JOBS)]
+        newest = max((run_number(r) for r in ours), default=0)
+        for r in ours:
+            if (run_number(r) == newest and r["name"][len(GATE_JOBS):].startswith(BUILD_JOBS)
+                    and r.get("status") == "completed" and r.get("conclusion") in ("failure", "timed_out")):
+                return "failed", r.get("details_url") or r.get("html_url")
         # (Stage 447) the verdict's job is made once the shards end: a gate under way is its other jobs (and stage.yml's
         # decide, before them), one of them not ended
         going = [r for r in runs if ((r.get("name") or "").startswith(GATE_JOBS) or r.get("name") == "decide")
@@ -140,8 +160,9 @@ def linux(job):
 
 def held_by_others(api, own_run=None):
     """(Stage 408) The Linux jobs that every run but a train's (land/train*) and OWN_RUN holds or waits for now:
-    (their count, {workflow file: count})."""
-    held, seen = {}, set()
+    (their count, {workflow file: count}, (Stage 501) how many of them run: a shard its run's share keeps back is
+    queued too)."""
+    held, seen, running = {}, set(), 0
     for status in ("in_progress", "queued"):
         for r in api(f"actions/runs?status={status}&per_page=100").get("workflow_runs", []):
             if r.get("id") in seen or str(r.get("id")) == str(own_run or ""):
@@ -151,29 +172,35 @@ def held_by_others(api, own_run=None):
                 continue
             jobs = api(f"actions/runs/{r.get('id')}/jobs?filter=latest&per_page=100").get("jobs", [])
             n = sum(1 for j in jobs if j.get("status") in ("in_progress", "queued") and linux(j))
+            running += sum(1 for j in jobs if j.get("status") == "in_progress" and linux(j))
             if n:
                 w = (r.get("path") or r.get("name") or "?").split("/")[-1]
                 held[w] = held.get(w, 0) + n
-    return sum(held.values()), held
+    return sum(held.values()), held, running
 
 
 def share_now(n, api=None, own_run=None, most=None, train=None, held=None):
     """(Stage 408) How many of a run's N shards (off land/*) run at once: all of them with no train's gate running
     or waiting; with one (MOST at most), what the others (HELD(): (count, by workflow)) leave of RUNNERS less TRAIN_NEEDS,
-    at least one. (shards, why). GitHub's API refused: all of them, as before."""
+    (Stage 501) or SHARE_BESIDE of them while the others' running jobs (HELD's third, else its count) leave it of
+    OTHERS_RUN, at least one. (shards, why). GitHub's API refused: all of them, as before."""
     n = max(1, n)
     train = train or (lambda: train_running(api))
     held = held or (lambda: held_by_others(api, own_run))
     try:
         if not train():
             return n, "no train's gate runs"
-        others, by = held()
+        others, by, *more = held()
     except Exception as e:
         return n, f"the runners could not be counted ({str(e)[:120]}): every shard at once"
     free = RUNNERS - TRAIN_NEEDS - others
-    k = max(1, min(n, free, most or n))
+    # (Stage 501) the others' count holds the shards their own share keeps back, which want no runner, so nearly every
+    # run beside a train was told one, and kept it to its end whatever the trains did after. What runs is counted
+    # beside it: three shards while it is little, one when the runners are full
+    running = more[0] if more else others
+    k = max(1, min(n, max(free, min(SHARE_BESIDE, OTHERS_RUN - running)), most or n))
     said = ", ".join(f"{w} {c}" for w, c in sorted(by.items(), key=lambda x: -x[1])) or "none"
-    return k, (f"a train's gate runs or waits: {k} of {n} shards at once ({others} Linux jobs held by the others: {said};"
+    return k, (f"a train's gate runs or waits: {k} of {n} shards at once ({others} Linux jobs held by the others, {running} running: {said};"
                f" {RUNNERS} runners, the train's {TRAIN_NEEDS})")
 
 
@@ -327,10 +354,22 @@ def self_test():
     shards_going = [{"name": "decide", "status": "completed", "conclusion": "success"},
                     {"name": "gate (commit) / build-linux", "status": "completed", "conclusion": "success"},
                     {"name": "gate (commit) / shard-linux (0)", "status": "in_progress", **page}]
+    # (Stage 499) its Godot job failed, its shards going: failed now; a shard failed: not yet; an older run's, ended with
+    # no verdict, beside a newer one under way: the newer's
+    godot = {"name": "gate (commit) / godot", "status": "completed", "conclusion": "failure", **page}
+    godot_red = shards_going + [godot]
+    shard_red = shards_going + [{**godot, "name": "gate (commit) / shard-linux (1)"}]
+    godot_lost = shards_going + [{**godot, "conclusion": "cancelled"}]
+    older_red = [godot, {"name": "gate (commit) / build-linux", "status": "in_progress",
+                         "details_url": "https://github.com/o/r/actions/runs/78/job/1"}]
     deciding = [{"name": "decide", "status": "in_progress", **page}]
     nothing = [{"name": "decide", "status": "completed", "conclusion": "success"}]
     for name, files, verdicts, want in [
             ("a gate under way, its verdict's job not made", {}, {"d": shards_going}, ("running", "d")),
+            ("its Godot job failed, its shards going", {}, {"d": godot_red}, ("failed", "d")),
+            ("a shard failed, the others going", {}, {"d": shard_red}, ("running", "d")),
+            ("its Godot job cancelled", {}, {"d": godot_lost}, ("running", "d")),
+            ("an older run's build failed, a newer run going", {}, {"d": older_red}, ("running", "d")),
             ("stage.yml deciding", {}, {"d": deciding}, ("running", "d")),
             ("decided nothing to gate, documents over a passed one", {"c": ["docs/x.md"]}, {"d": nothing, "c": passed},
              ("passed", "c"))]:
@@ -340,12 +379,17 @@ def self_test():
     if judged(fake(commits, {"c": []}, {"c": {**failed, **page}}), "d")[2] != page["details_url"]:
         bad.append("judged: the check's page not given")
     # (Stage 408) one share for every run but a train's
-    for n, train_on, others, most, want in [(12, False, 30, None, 12), (12, True, 0, None, 6), (12, True, 4, None, 2),
-                                            (12, True, 11, None, 1), (4, True, 0, None, 4), (10, True, 0, 3, 3),
+    for n, train_on, others, most, want in [(12, False, 30, None, 12), (12, True, 0, None, 6), (12, True, 4, None, 3),
+                                            (12, True, 11, None, 3), (12, True, 12, None, 2), (12, True, 13, None, 1),
+                                            (12, True, 30, None, 1), (2, True, 4, None, 2), (4, True, 0, None, 4), (10, True, 0, 3, 3),
                                             (0, True, 0, None, 1), (10, False, 0, 3, 10)]:
         got = share_now(n, train=lambda: train_on, held=lambda: (others, {"stage.yml": others}), most=most)[0]
         if got != want:
             bad.append(f"share_now({n}, train {train_on}, others {others}, most {most}): {got}, wanted {want}")
+    for others, running, want in [(16, 5, 3), (16, 12, 2), (40, 14, 1), (3, 3, 3), (0, 0, 6)]:  # (Stage 501) what runs, not what waits
+        got = share_now(12, train=lambda: True, held=lambda: (others, {"stage.yml": others}, running))[0]
+        if got != want:
+            bad.append(f"share_now(12, others {others}, {running} running): {got}, wanted {want}")
     if share_now(8, train=lambda: True, held=lambda: (_ for _ in ()).throw(RuntimeError("no token")))[0] != 8:
         bad.append("share_now: runners not counted, not every shard")
 
@@ -363,7 +407,7 @@ def self_test():
                 4: [(u, "in_progress")], 5: [(u, q)] * 2}[int(path.split("/")[2])]
         return {"jobs": [{"labels": l, "status": st} for l, st in jobs]}
     got = held_by_others(runs_api, own_run=4)
-    if got != (8, {"stage.yml": 2, "verify-main.yml": 4, "remote.yml": 2}):
+    if got != (8, {"stage.yml": 2, "verify-main.yml": 4, "remote.yml": 2}, 5):
         bad.append(f"held_by_others: {got}")
     # (Stage 477) asked: nothing where a gate judges the tip, nothing unpushed, else dispatched and seen
     for name, verdicts, head, want, dispatched in [

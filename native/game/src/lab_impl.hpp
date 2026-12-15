@@ -164,6 +164,10 @@ constexpr double STIRRED_W_KG = 0.1; // a stirred beaker's dissipation, W/kg, fo
 // alone keeps turning, s (dE/dt = P - E / tau). The game's choices: a small stir bar at a few hundred turns a
 // minute; a beaker of water stops turning in a few seconds.
 constexpr double STIR_WATTS = 0.01, SWIRL_SECONDS = 1.5;
+// (Stage 473) tea leaves: the liquid's turns over which what lies loose on its floor is gathered to the middle as it
+// slows (a design value: a cup's leaves gather within a turn or two)
+constexpr double TEA_TURNS = 1.0;
+constexpr std::size_t STRATA_MOST = 8; // (Stage 473) a sediment's strata at most: the lowest two made one past it
 // A source of work is a reservoir so hot that its energy carries no entropy (the limit of a heat reservoir as
 // its temperature grows without bound): what it gives is work, and the second law holds as it is checked (T1, T2).
 // (the mains: chem::WORK_KELVIN, a reservoir of work)
@@ -214,7 +218,7 @@ constexpr PhaseMask HANDLED = static_cast<PhaseMask>(PHASES_LIQUID | phase_bit(P
 // (Stage 110) an electrode: a metal rod, a cell of its metal, that stands in a vessel's liquid; a multimeter: an
 // instrument of two terminals (its com and its v), no cell, no edge
 // (Stage 423) a rack: a test-tube rack, an instrument that holds vessels at its places (kinds.cpp: its entry's `places`)
-enum class Kind { Vessel, Bag, Burner, Tray, Stopper, Viewer, Thermal, Balance, Spectro, Electrode, Meter, Supply, Led, Resistor, Rack, Centrifuge };
+enum class Kind { Vessel, Bag, Burner, Tray, Stopper, Viewer, Thermal, Balance, Spectro, Electrode, Meter, Supply, Led, Resistor, Rack, Centrifuge, Refractometer, DensityMeter };
 // On: on a vessel's mouth. Under: a burner or a balance (Stage 50) under a vessel. Trash (Stage 34): put away, to be restored; what it holds stays in the world
 enum class Place { Cabinet, Bench, On, Under, Outbox, Trash, In, Held }; // (Stage 71) In: standing in another vessel; (Stage 468) Held: in a centrifuge, off the bench
 
@@ -414,6 +418,23 @@ struct Item : Air {
 	// what the streams that landed in it left turning in its liquid, J, given up over SWIRL_SECONDS: the shear its flocs
 	// grow in as a base poured in mixes
 	double jet_j = 0.0;
+	// (Stage 473, GAME_SPEC §11 A sediment as strata) what lies, as the deposits it arrived in, from the floor up: each its
+	// solids' volume (m^3), where its grains arrived (a point across the floor, `u` -1 to 1 of the room a pile there
+	// leaves, or rain over all of it) and the steepest it stands (tan: a powder's repose; a sludge's none). And what of
+	// the held-up solids arrived at a point (a tip into it), not yet lying, and where: coarse grains fall as a clump and
+	// lie there; fine ones cloud and rain
+	// (Stage 476) and each its solids: each species' volume in it (m^3), their sum its m3
+	struct Stratum {
+		double m3 = 0.0, u = 0.0, slope = 0.0;
+		bool rain = false;
+		struct Solid {
+			std::string species;
+			double m3 = 0.0;
+		};
+		std::vector<Solid> solids;
+	};
+	std::vector<Stratum> strata;
+	double point_m3 = 0.0, point_u = 0.0;
 	mutable double grain_m = 0.0, grain_excess = 0.0, fine_share = 0.0, coarse_fall = 0.0;
 	// its vortex's share as last worked out, and for what (a view asks every step while a session waits)
 	mutable double share = 0.0, share_energy = -1.0, share_for = -1.0, share_held_up = -1.0;
@@ -477,7 +498,7 @@ struct Item : Air {
 	// each, set each step; found again from the world's edges in a lab loaded (`stem_found`)
 	std::vector<Contact> stem_faces;
 	bool stem_found = false;
-	// (Stage 110) an electrode's material (chem::builtin_materials()'s id)
+	// (Stage 110) an electrode's material (its id among the lab's table's, SpeciesTable::electrodes())
 	std::string material;
 	double set_volts = 0.0, set_amps = 0.0; // (Stage 151) a supply's settings: its voltage and its current's limit
 	double ohms = 0.0; // (Stage 140) a resistor's
@@ -572,7 +593,7 @@ struct Binned {
 
 // (Stage 177) a double as its bits: bits() and from_bits() are state.hpp's, with the codecs that write the save
 
-const char *const KIND_NAME[] = { "vessel", "balloon", "burner", "tray", "stopper", "viewer", "thermal", "balance", "spectrophotometer", "electrode", "multimeter", "supply", "led", "resistor", "rack", "centrifuge" };
+const char *const KIND_NAME[] = { "vessel", "balloon", "burner", "tray", "stopper", "viewer", "thermal", "balance", "spectrophotometer", "electrode", "multimeter", "supply", "led", "resistor", "rack", "centrifuge", "refractometer", "density_meter" };
 const char *const PLACE_NAME[] = { "cabinet", "bench", "on", "under", "outbox", "trash", "in", "held" };
 
 // A wall's glass (Stage 53): whether it loses to the room by its own outside (its species' conductivity and emittance
@@ -1215,6 +1236,7 @@ struct Lab::Impl {
 		double head_cm = 0.0, turn = 0.0;
 		const glass::Vessel *lip = nullptr;
 		bool edge = false; // (Stage 265) a wet edge's (a coat's foot's): its drop leaves RIM_DROP_S after it began, whatever it is, as a lip's
+		std::vector<int64_t> first = {}; // (Stage 482) what of each solid runs by itself, its quanta (a sediment's top stratum); none: all alike
 	};
 	bool aired(Item &x, const Outflow &out, CellId from, int under);
 	// (Stage 264) the same of any account of the air (a coat's foot's): `name` its cell's, `liquid` the cell whose
@@ -1714,6 +1736,21 @@ struct Lab::Impl {
 		double solids = 0.0, held = 0.0, bulk = 0.0, bed = 0.0, top = 0.0, share = 0.0, bed_share = 0.0;
 	};
 	Zones zones_of(const Item &x, const Whole &all) const;
+	// (Stage 474, GAME_SPEC §13 `fill` at a height) a draw of `m3` (what it holds once drawn, at `x`'s temperature: its
+	// liquid with what is dissolved, and its solids) from a slab of `x`'s contents about a tip `at_m` over its inside
+	// floor: from each cell it crosses, its liquid by its profile there, its sinking solids by its zones (lab_draw.cpp)
+	struct Drawn {
+		CellId cell;
+		std::vector<SpeciesAmount> amounts;
+		bool all = false; // every quantum the cell held: its energy goes too
+	};
+	struct Draw {
+		std::vector<Drawn> taken;
+		bool whole = false;
+		double m3 = 0.0;
+	};
+	bool draw_at(const Item &x, double m3, double at_m, Draw &out, std::string &why);
+	void move_drawn(const Draw &d, const Item &to);
 	// the held-up solids at `samples` heights from its floor to its level, each the mean over its share of the height,
 	// over theirs mixed through (none: mixed through, or none held up)
 	static std::vector<float> held_by_height(const Zones &z, int samples);
@@ -1733,6 +1770,15 @@ struct Lab::Impl {
 	Field field_of(const Item &x) const;
 	// its zones moved over a step, its flocs grown (with its stirring: `gives` W of turning, `keeps` the swirl's share kept)
 	void settle(Item &x, double gives, double keeps);
+	// (Stage 473) its strata made to hold what lies after the step: a gain from the top of what arrived (a point where
+	// it was tipped and its grains are coarse or it is dry, rain out of its cloud, grown in place where nothing is held
+	// up), a loss from the top down
+	void follow_strata(Item &x, bool solid, bool liquid);
+	// (Stage 482, GAME_SPEC §11 A sediment as strata) what of each solid its pour runs by itself: its top stratum's quanta
+	// (none where its strata are of one solid: every solid as before)
+	std::vector<int64_t> runs_first(const Item &x) const;
+	// (Stage 482) each solid's own fall in its liquid, m/s, by species id (what floats or lies whole: none)
+	std::vector<double> falls_of(const Item &x, const Whole &all) const;
 	// what a pour from its top takes of its solids with its liquid, `slice_m3` of its bulk from its level down: Drain's
 	// `carried` (its share of the vessel's solids a share of its liquid takes)
 	double carried(const Item &x, double slice_m3) const;
@@ -1892,6 +1938,11 @@ struct Lab::Impl {
 	bool cmd_lid(const json &c, std::string &why);
 	bool cmd_spin(const json &c, std::string &why);
 	bool cmd_stop(const json &c, std::string &why);
+	// (Stage 474, GAME_SPEC §13 refractometer, density meter) a sample into its cell, drawn from a vessel; its cell emptied
+	bool cmd_sample(const json &c, std::string &why);
+	bool cmd_empty(const json &c, std::string &why);
+	// every quantum `from` holds, into `to` (its energy with it): along an edge of a hand's, made and taken away
+	void move_all(CellId from, CellId to);
 	void start_spin(Item &m, double rpm, double timer);
 	double spun_s(const Item &m, int64_t tick) const;
 	bool turning(const Item &m) const;

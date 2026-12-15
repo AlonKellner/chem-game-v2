@@ -129,6 +129,40 @@ thread_local std::vector<BranchSeen> *branches_seen = nullptr;
 // what the tracer did on this thread (Stage 33; lab/optics_scene.hpp: optics_work)
 thread_local int64_t work_done[8] = {};
 #define OPTICS_WORK_HOOK(k) (++work_done[k])
+#ifdef OPTICS_LIMITS_HOST
+// (Stage 465, docs/TDD_465_ZOOM_MEASURED.md) The limits study's build (the headless host's pass_limits.cpp: the
+// single-precision source again, in a namespace of its own): each of the source's study limits is what the environment
+// asks, read once as the build begins, by the names the Godot host reads (optics_compute.cpp); one not asked is the
+// source's own, and with none asked the build is the single-precision build's, bit for bit.
+inline int limit_asked(const char *env, int otherwise, int least, int most) {
+	const char *asked = std::getenv(env);
+	if (asked == nullptr) {
+		return otherwise;
+	}
+	char *end = nullptr;
+	const long n = std::strtol(asked, &end, 10);
+	return end == asked || *end != '\0' || n < least || n > most ? otherwise : static_cast<int>(n);
+}
+static int limit_trace_most = limit_asked("LAB_TRACE_MOST", 16, 1, 64);
+static int limit_trace_turns = limit_asked("LAB_TRACE_TURNS", 4, 0, 64);
+static const int limit_bent_most = limit_asked("LAB_BENT_MOST", 1 << 20, 1, 64);
+static const int limit_members = limit_asked("LAB_MEMBERS_BENT", 4, 0, 4); // (0: what stands in a vessel as it lies; 1: each traced alone; more: the game's)
+static int limit_legs = limit_asked("LAB_LEGS", 3, 1, 3);
+static int limit_nodes = limit_asked("LAB_NODES", 4, 1, 4);
+static int limit_one_way = limit_asked("LAB_ONE_WAY", 1, 0, 8);
+#define OPTICS_TRACE_MOST_ASKED limit_trace_most
+#define OPTICS_TRACE_TURNS_ASKED limit_trace_turns
+#define OPTICS_BENT_MOST_ASKED limit_bent_most
+#define OPTICS_MEMBERS_ASKED limit_members
+#define OPTICS_LEGS_ASKED limit_legs
+#define OPTICS_NODES_ASKED limit_nodes
+#define OPTICS_ONE_WAY_ASKED limit_one_way
+// (Stage 484) the five the picture's level sets are a frame's values: set between two frames (optics_limits_set), with the
+// lifts' tag: what a pixel keeps of its rays is another lift's where the tag moved
+static int limit_tag = 0;
+#define OPTICS_LIMITS_TAG limit_tag
+#define OPTICS_LIMITS_LIVE 1 // (the meetings and the turnings back read where they are used, not once as the build begins)
+#endif
 #define OPTICS_THREAD thread_local
 // a pixel's kept beams (Stage 33): the record of the pixel being read, for the shared source's kept_vec and kept_put
 thread_local real *kept_now = nullptr;
@@ -303,7 +337,9 @@ static_assert(HEADER_VECS == optics_layout::HEADER_VECS && BODY_VECS == optics_l
 		"the per-pixel source and lab/optics_scene.hpp lay the scene out alike");
 static_assert(1 + KEPT_MOST * KEPT_BEAM == optics_layout::KEPT_VECS, "a pixel's kept beams are a record of KEPT_VECS");
 static_assert(RELAY_HEAD_VECS == optics_layout::RELAY_HEAD_VECS && RELAY_PALETTE == optics_layout::RELAY_PALETTE && RELAY_RECORD == optics_layout::RELAY_RECORD, "a sensor display's block and record");
+#ifndef OPTICS_LIMITS_HOST // (Stage 465: the limits study's build asks its own)
 static_assert(TRACE_MOST == trace::MEETINGS_MOST && TRACE_TURNS == trace::TURNS_MOST, "the pass's tracer and the truth's allow a ray the same meetings and turns");
+#endif
 static_assert(TRACE_BENDS == trace::BENDS_MOST && MAX_BANDS == trace::BANDS_MOST, "the pass's tracer and the truth's bend a ray alike (Stage 460; BEND_SAG too, by the test of the pass against the truth)");
 
 struct Use {
@@ -391,6 +427,7 @@ struct Frames final : OpticsFramesCore {
 	int x_, y_, w_, h_, step_;
 	Lattice corners_ = Lattice(1082);
 	std::vector<State> states_;
+	std::vector<int> waited_; // (Stage 495) the frames on end each pixel has waited its turn to be coloured again
 
 	Frames(int x, int y, int w, int h, int step) :
 			x_(x), y_(y), w_(w), h_(h), step_(step), states_(static_cast<size_t>(w) * static_cast<size_t>(h)) {
@@ -415,7 +452,16 @@ struct Frames final : OpticsFramesCore {
 		// the screen's budget for the pixels no body bends, the rays' for those read by their own rays (of the
 		// whole screen's, the sample's share)
 		const real scale = budget_scale(real(f.asked - f.ray_asked), real(f.budget), real(static_cast<double>(w_) * h_));
-		const real ray_scale = budget_scale(real(f.ray_asked), real(std::max(f.ray_points / (static_cast<double>(step_) * step_) - to_double(RAY_POINTS_A_BEAM) * f.beams_traced, 0.0)), real(1.0));
+		// (Stage 495) the colouring's part of the rays' budget, where changed pixels take turns: by the stride of the
+		// count kept of them (the sample's, of the sample's share of the budget)
+		const double ray_room = f.ray_points / (static_cast<double>(step_) * step_);
+		const real colour_every = f.turns ? colour_stride(real(f.kept), real(ray_room)) : real(1.0);
+		const double colouring = f.turns ? to_double(colour_points(real(f.kept), real(ray_room))) : 0.0;
+		const real ray_scale = budget_scale(real(f.ray_asked), real(std::max(ray_room - to_double(RAY_POINTS_A_BEAM) * f.beams_traced - colouring, 0.0)), real(1.0));
+		if (waited_.size() != states_.size()) {
+			waited_.assign(states_.size(), 0);
+		}
+		std::vector<int64_t> idled_of(static_cast<size_t>(h_), 0), waiting_of(static_cast<size_t>(h_), 0), changed_of(static_cast<size_t>(h_), 0);
 		// a row a piece: a pixel's step touches its own state alone
 		std::vector<double> asked_of(static_cast<size_t>(h_), 0.0), points_of(static_cast<size_t>(h_), 0.0), ray_asked_of(static_cast<size_t>(h_), 0.0), traced_of(static_cast<size_t>(h_), 0.0);
 		std::vector<int64_t> read_of(static_cast<size_t>(h_), 0), rays_of(static_cast<size_t>(h_), 0), most_of(static_cast<size_t>(h_), 0), corrections_of(static_cast<size_t>(h_), 0), walls_of(static_cast<size_t>(h_), 0), lean_of(static_cast<size_t>(h_), 0);
@@ -483,6 +529,8 @@ struct Frames final : OpticsFramesCore {
 				}
 				const Path q = at(x, y);
 				restarted[i] = 0;
+				const int waited_was = waited_[i];
+				waited_[i] = 0;
 				if (q.cover <= 0.0) {
 					continue; // nothing here: the pixel keeps what it had, and asks nothing
 				}
@@ -499,6 +547,32 @@ struct Frames final : OpticsFramesCore {
 				lattice_now = &corners_;
 				lattice_on = f.sharing;
 				const bool by_rays = beamed(q);
+				if (by_rays && q.relay < 0) {
+					// (Stage 495) as the GPU's beams' passes: a step that would leave the pixel as it is, not taken (what it
+					// asks still asked); and one whose content changed, its record its own, coloured again on its tile's turn
+					const vec2 centre = vec2(x + 0.5, y + 0.5);
+					const bool fresh_ask = f.idle_blind || to_double(st.aux.w) == 0.0; // (no batch since its last step)
+					if (f.idle && fresh_ask && step_idle(q, st.key, st.aux, centre, f.number, ray_scale)) {
+						st.aux.w = 0.0;
+						asked += to_double(st.aux.z);
+						ray_asked_of[static_cast<size_t>(row)] += to_double(st.aux.z);
+						++idled_of[static_cast<size_t>(row)];
+						lattice_on = false;
+						kept_slot = -1;
+						continue;
+					}
+					if (f.turns && f.keeping && colour_waits(q, st.key)) {
+						++changed_of[static_cast<size_t>(row)];
+						if (!colour_turn(centre, f.turns_blind ? 0 : f.number, colour_every)) {
+							st.aux.w = 0.0;
+							++waiting_of[static_cast<size_t>(row)];
+							waited_[i] = waited_was + 1;
+							lattice_on = false;
+							kept_slot = -1;
+							continue;
+						}
+					}
+				}
 				bool stepped = false;
 				if (f.splitting && by_rays && q.relay < 0) {
 					// (Stage 201) as the GPU's: the lean pass's step first, kept where it did not miss; else the full pass's
@@ -642,7 +716,16 @@ struct Frames final : OpticsFramesCore {
 			f.beams_traced += a;
 		}
 		f.read = f.rays = f.most_rays = f.corrections = f.walls = f.lean = 0;
+		f.idled = f.waiting = 0;
+		f.changed = 0.0;
+		f.most_waited = 0;
+		for (const int w : waited_) {
+			f.most_waited = std::max(f.most_waited, w);
+		}
 		for (int row = 0; row < h_; ++row) {
+			f.idled += idled_of[static_cast<size_t>(row)];
+			f.waiting += waiting_of[static_cast<size_t>(row)];
+			f.changed += static_cast<double>(changed_of[static_cast<size_t>(row)]);
 			f.asked += asked_of[static_cast<size_t>(row)];
 			f.points += points_of[static_cast<size_t>(row)];
 			f.read += read_of[static_cast<size_t>(row)];

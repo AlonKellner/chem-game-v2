@@ -23,6 +23,26 @@ double index_of(const char *species);
 // precipitate's placed by eye as it is seen in its liquid, else air's (1: a dry powder's)
 double placed_in(const char *species);
 
+// (data/grains.json's `inner`, Stage 490) what a solid's grains hold that scatters within them whatever lies around
+// them (a freezer's ice's air bubbles): their transport scattering, k_sca (1 - g) over the grain's mean chord 2D/3, over
+// the grain's shadow, a µm of the grain's diameter (so a grain `d_um` across turns aside d_um times this within it); 0
+// where it holds none. Each inner sphere by Mie at the sodium D line in the grain's own index
+double inner_per_um(const char *species);
+// (data/grains.json's `absorption`, Stage 490) whether a solid's absorption index is given
+bool absorbs(const char *species);
+// Its grains' deep reflectance at each nm from `first_nm` (`count`) in what lies around them (index `around`), from what
+// they take in and what they turn aside: van de Hulst's similarity form (1 - s) / (1 + s), s^2 = Q_abs / (Q_abs + t),
+// t their transport scattering (Mie, Q_sca (1 - g), and `per_um` times their size within them), Q_abs a large weakly
+// absorbing sphere's in geometric optics, alpha (2D/3) m^2 (1 - (1 - 1/m^2)^(3/2)) (m over 1; 1 at or under), alpha
+// = 4 pi k / nm. Mie at every 20 nm, read between linearly; kept as scatter_ratio keeps its ratios; empty where the
+// solid's k is not given
+std::vector<double> grain_reflectance(const char *species, double n, double d_um, double around, double first_nm, int count, double per_um = 0.0);
+// The share of a large sphere's absorption over alpha (2D/3), m its index over what lies around it
+double absorption_share(double m);
+
+// The same of spheres `radius_um` of index `inner_n` filling `volume_fraction` of a grain of index `grain_n`
+double inner_per_um(double volume_fraction, double radius_um, double inner_n, double grain_n);
+
 // A powder's reflectance under a liquid, from its dry one (Stage 457, docs/TDD_457_THIN_HAZE.md): `dry` its deep
 // reflectance in air at `nm`, its grains `d_um` across of index `n` (sodium D's, taken at every wavelength), under a
 // liquid of index `liquid`. Its deep reflectance is van de Hulst's similarity form, (1 - s) / (1 + s) with s^2 what a
@@ -36,7 +56,13 @@ double wet_reflectance(double dry, double ratio);
 
 // That ratio at each nm from `first_nm`, `count` of them (Mie at every 20 nm, read between linearly), kept for the
 // grain's index, its size to a 200th and the liquid's index to a thousandth: a scene asks it of each solid every frame
-// (a copy: the next call may move what is kept)
-std::vector<double> scatter_ratio(double n, double d_um, double liquid, double first_nm, int count);
+// (a copy: the next call may move what is kept). `per_um` (Stage 490, `inner_per_um`): what the grain turns aside
+// within it, over its shadow, its kept size times this, the same in air and in the liquid: (t_liquid + inner) / (t_air + inner)
+std::vector<double> scatter_ratio(double n, double d_um, double liquid, double first_nm, int count, double per_um = 0.0);
+
+// (Stage 490) A grain's transport scattering over its shadow at the sodium D line, Q_sca (1 - g) by Mie against `around`
+// plus what it turns aside within it (`per_um` times its size), kept as scatter_ratio keeps its ratios: a bed of such
+// grains packed `phi` by volume turns aside 1.5 phi t / D a centimetre
+double grain_transport(double n, double d_um, double around, double per_um = 0.0);
 
 } // namespace lab::mie

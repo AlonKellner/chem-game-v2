@@ -176,6 +176,25 @@ Record<Item::Aloft::Part> make_aloft_part_record() {
 	return unread<T>("what liquid in the air is made of", { text<T>("species", &T::species, "species").always().req(), num<T>("mol", &T::mol, "mol").always().req() });
 }
 
+// (Stage 473, GAME_SPEC §11 A sediment as strata) a deposit of what lies: its solids' volume, where it arrived (a point
+// across the floor, or rain), how steep it stands
+Record<Item::Stratum> make_stratum_record() {
+	using T = Item::Stratum;
+	std::vector<Field<T>> f;
+	f.push_back(num<T>("m3", &T::m3, "m3").always().req());
+	f.push_back(num<T>("u", &T::u, "u").always().req());
+	f.push_back(num<T>("slope", &T::slope, "slope").always().req());
+	f.push_back(truth<T>("rain", &T::rain, "rain").always().req());
+	f.push_back(list<T>("solids", &T::solids, "solids", stratum_solid_record)); // (Stage 476; none: what lies, at its share)
+	return Record<T>("a deposit of what lies", std::move(f));
+}
+
+// (Stage 476) a solid in a deposit of what lies: its species, m^3
+Record<Item::Stratum::Solid> make_stratum_solid_record() {
+	using T = Item::Stratum::Solid;
+	return Record<T>("a solid in a deposit", { text<T>("species", &T::species, "species").always().req(), num<T>("m3", &T::m3, "m3").always().req() });
+}
+
 // (Stage 265, GAME_SPEC §11 The floor and its puddles) a puddle: its cell, its heat's edge to the room, its gas's to
 // the room's air (Stage 350: made at its first evaporation), its centre along the bench (cm) and whether it holds anything
 Record<Lab::Impl::Puddle> make_puddle_record() {
@@ -319,6 +338,10 @@ Record<Item> make_item_record() {
 	f.push_back(num<Item>("bed_share", ITEM(bed_share)).when([](const Item &x) { return x.bed_share > 0.0; }).since(316));
 	f.push_back(num<Item>("floc_m", ITEM(floc_m)).when([](const Item &x) { return x.floc_m > 0.0; }).since(316));
 	f.push_back(num<Item>("jet_j", ITEM(jet_j)).when([](const Item &x) { return x.jet_j > 0.0; }).since(316));
+	// (Stage 473) its sediment's strata, and what of its held-up solids arrived at a point: its shape, what the eye sees
+	// (no step and no reading reads them, so the digest does not)
+	f.push_back(list<Item>("strata", ITEM(strata), stratum_record).when([](const Item &x) { return !x.strata.empty(); }).since(473).not_digested());
+	f.push_back(tuple<Item>("point", { num<Item>("m3", ITEM(point_m3)), num<Item>("u", ITEM(point_u)) }).when([](const Item &x) { return x.point_m3 > 0.0; }).since(473).not_digested());
 
 	// each instrument's own settings: a balance (Stage 50), an electrode (Stage 110), a resistor (Stage 140), a
 	// supply (Stage 151), a spectrophotometer (Stage 55) and its holder (Stage 56)
@@ -341,7 +364,8 @@ Record<Item> make_item_record() {
 			.when([](const Item &x) { return is(x, Kind::Electrode); })
 			.since(110)
 			.checked([](const Item &x, std::string &why) {
-				if (!x.material.empty() && (!is(x, Kind::Electrode) || chem::material_of(x.material) < 0)) {
+				// (Stage 478: that its table has the material is checked where the save's table is in reach, lab_save.cpp)
+				if (!x.material.empty() && !is(x, Kind::Electrode)) {
 					why = "the save names an electrode's material that there is not";
 					return false;
 				}
@@ -615,6 +639,18 @@ Record<SavedCell> make_cell_record() {
 	// (Stage 444, GAME_SPEC §6 "What is dissolved in a field") when a column was last mixed, the world's ticks: what its layers'
 	// profiles are aged from (a reading's, Simulation::profile); saved, not digested (the step reads none of it)
 	f.push_back(whole<C>("mixed", META(mixed_ticks)).when([](const C &c) { return c.meta.mixed_ticks != 0; }).not_digested().since(444));
+	// (Stage 474, GAME_SPEC §6 "a profile keeps its field") when a column's field last moved, and the field its profiles formed
+	// in before it: what a reading's profile relaxes from; saved, not digested (the step reads none of it)
+	f.push_back(tuple<C>("field", { num<C>("surface", META(field)), num<C>("gradient", META(field_gradient)) })
+			.when([](const C &c) { return c.meta.field != chem::STANDARD_GRAVITY || c.meta.field_gradient != 0.0; })
+			.not_digested()
+			.since(474));
+	f.push_back(whole<C>("field_since", META(field_since)).when([](const C &c) { return c.meta.field_since != 0; }).not_digested().since(474));
+	f.push_back(tuple<C>("held", { num<C>("field", META(held_field)), num<C>("gradient", META(held_gradient)), num<C>("age", META(held_age)) })
+			.when([](const C &c) { return c.meta.held_field != 0.0 || c.meta.held_gradient != 0.0 || c.meta.held_age != 0.0; })
+			.not_digested()
+			.since(474));
+	f.push_back(whole<C>("held_ticks", META(held_ticks)).when([](const C &c) { return c.meta.held_ticks != 0; }).not_digested().since(474));
 	f.push_back(truth<C>("frozen", META(frozen)).when(bounded).since(61));
 	// (Stage 266, GAME_SPEC §4.7) the step's parts held off in it: a save with none set saves and digests as before
 	f.push_back(whole<C>("off", META(off)).when([](const C &c) { return c.meta.off != 0; }).since(266));
@@ -678,7 +714,6 @@ Record<SavedCell> make_cell_record() {
 	}
 	f.push_back(derived<C>({ "meta.room" }, "the room's pressure, set by the world for every cell from the bench's (Stage 101)"));
 	f.push_back(derived<C>({ "meta.stirring", "meta.landing" }, "a stirrer's power and a stream's landing: set before each step by whoever acts (Stage 49, 51)"));
-	f.push_back(derived<C>({ "meta.field", "meta.field_gradient" }, "a column's field (its acceleration and its rise with depth): set before each step by whoever holds the vessel, standard gravity until set (Stage 420)"));
 	f.push_back(derived<C>({ "meta.brim" }, "what a vessel's liquid may stand over its brim: set by the lab before each step from the liquid it holds (Stage 264)"));
 	f.push_back(derived<C>({ "meta.sealed" }, "kept by the world from its edges (V3, Stage 28)"));
 	f.push_back(derived<C>({ "meta.height" }, "a floor's height, set by the lab from where its vessel stands (Stage 94)"));
@@ -753,6 +788,7 @@ Record<chem::Edge> make_edge_record() {
 	f.push_back(num<E>("rate", EDGE(rate)).when([](const E &e) { return e.rate >= 0.0; }).since(27));
 	f.push_back(num<E>("carried", EDGE(carried)).when(carries).since(31));
 	f.push_back(num<E>("solids_rate", EDGE(solids_rate)).when(carries).since(31));
+	f.push_back(plain<E>("solids_from", EDGE(solids_from), schema::ARRAY).when([](const E &e) { return !e.solids_from.empty(); }).since(482)); // (a sediment's top)
 	f.push_back(num<E>("power", EDGE(power)).when([](const E &e) { return e.power != 0.0; }).since(32));
 	f.push_back(num<E>("exchange", EDGE(exchange)).when([](const E &e) { return e.exchange > 0.0; }).since(50));
 	f.push_back(num<E>("convection", EDGE(convection)).when([](const E &e) { return e.convection > 0.0; }).since(111));
@@ -1507,6 +1543,15 @@ void migrate_save(json &saved, const TableIds &ids) {
 
 const Record<Item::Aloft> &aloft_record() {
 	static const Record<Item::Aloft> record = make_aloft_record();
+	return record;
+}
+const Record<Item::Stratum::Solid> &stratum_solid_record() {
+	static const Record<Item::Stratum::Solid> record = make_stratum_solid_record();
+	return record;
+}
+
+const Record<Item::Stratum> &stratum_record() {
+	static const Record<Item::Stratum> record = make_stratum_record();
 	return record;
 }
 const Record<Item::Aloft::Part> &aloft_part_record() {

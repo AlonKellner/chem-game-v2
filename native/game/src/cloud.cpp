@@ -2,6 +2,7 @@
 #include "lab/cloud.hpp"
 #include "chem/math.hpp"
 #include "chem/optics.hpp"
+#include "lab/tables.hpp"
 #include <algorithm>
 #include <array>
 #include <cmath>
@@ -117,8 +118,8 @@ double read(const std::vector<double> &table, double s) {
 }
 
 // (Stage 382) a gas that absorbs light: a tint of the cloud's
-bool tints(int32_t species) {
-	return species >= 0 && chem::optics::kind(chem::SpeciesId{ species }) == chem::optics::Kind::Absorb;
+bool tints(const Source &source, int32_t species) {
+	return species >= 0 && table_of(source.table).media().kind(chem::SpeciesId{ species }) == chem::optics::Kind::Absorb;
 }
 } // namespace
 
@@ -138,7 +139,7 @@ bool Source::any() const {
 		}
 	}
 	for (const Gas &g : gases) {
-		if (g.mol_s > 0.0 && g.x_mouth > g.x_room && tints(g.species)) {
+		if (g.mol_s > 0.0 && g.x_mouth > g.x_room && tints(*this, g.species)) {
 			return mouth_m > 0.0 && mouth_k > 0.0 && room_k > 0.0;
 		}
 	}
@@ -195,7 +196,7 @@ Cloud make(const Source &source, uint64_t seed) {
 	if (!p.tinted.empty()) {
 		absorb.assign(chem::optics::COUNT, 0.0);
 		for (const auto &[species, excess] : p.tinted) {
-			const chem::optics::Spectrum &e = chem::optics::spectrum(chem::SpeciesId{ species });
+			const chem::optics::Spectrum &e = table_of(source.table).media().spectrum(chem::SpeciesId{ species });
 			for (size_t i = 0; i < absorb.size(); ++i) {
 				absorb[i] += e[i] * 2.302585092994046 * excess;
 			}
@@ -433,7 +434,7 @@ Rise rise_of(const Source &source) {
 	}
 	// (Stage 382) and the gases that tint it, sent the same way
 	for (const Source::Gas &g : source.gases) {
-		if (g.x_mouth > g.x_room && tints(g.species)) {
+		if (g.x_mouth > g.x_room && tints(source, g.species)) {
 			sent += std::max(g.mol_s, 0.0);
 			excess += g.x_mouth - g.x_room;
 		}
@@ -466,7 +467,7 @@ Rise rise_of(const Source &source) {
 	const double net = r.heat_w > 0.0 ? r.heat_w / (r.heat_w + heavy) : 0.0, rising = net * net;
 	for (const Source::Gas &g : source.gases) {
 		const double over = mouth * g.x_mouth / r.moles_s - g.x_room; // (the heater's gas brings none)
-		if (g.x_mouth > g.x_room && over > 0.0 && rising > 0.0 && tints(g.species)) {
+		if (g.x_mouth > g.x_room && over > 0.0 && rising > 0.0 && tints(source, g.species)) {
 			r.tinted.emplace_back(g.species, over * rising);
 		}
 	}
@@ -548,7 +549,7 @@ uint64_t key(const Source &src) {
 		}
 	}
 	for (const Source::Gas &g : src.gases) { // (Stage 382: those that tint it)
-		if (tints(g.species)) {
+		if (tints(src, g.species)) {
 			for (const double x : { static_cast<double>(g.species), g.mol_s, g.x_mouth, g.x_room }) {
 				mix(x);
 			}

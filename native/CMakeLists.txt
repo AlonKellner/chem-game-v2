@@ -159,8 +159,10 @@ if(EMSCRIPTEN)
     add_executable(chem_datagen IMPORTED)
     set_target_properties(chem_datagen PROPERTIES IMPORTED_LOCATION "${CHEM_HOST_TOOLS}/chem_datagen")
 else()
-    add_executable(chem_datagen datagen/datagen.cpp core/src/species.cpp core/src/math.cpp) # (Stage 341: species.cpp fits with chem::log)
-    target_include_directories(chem_datagen PRIVATE core/include datagen)
+    # (Stage 478) the tables' reader (native/tables) is what reads the data here, compiled in with the core's sources it
+    # stands on: the species' validation, the core's math and the media
+    add_executable(chem_datagen datagen/datagen.cpp tables/src/tables.cpp tables/src/media.cpp core/src/species.cpp core/src/math.cpp core/src/media.cpp) # (Stage 341: species.cpp fits with chem::log)
+    target_include_directories(chem_datagen PRIVATE core/include datagen tables/include)
     target_include_directories(chem_datagen SYSTEM PRIVATE extern)
     chem_apply_flags(chem_datagen)
 endif()
@@ -178,6 +180,17 @@ set_target_properties(chem_core PROPERTIES POSITION_INDEPENDENT_CODE ON)
 # the error sink and continue otherwise. PUBLIC so every consumer agrees with core.
 target_compile_definitions(chem_core PUBLIC "CHEM_ASSERT_ABORTS=$<IF:$<CONFIG:Debug>,1,0>")
 chem_apply_flags(chem_core)
+
+# ------------------------------------------------------------------ chem_tables
+# (Stage 478, GAME_SPEC §4.1 "A table set") The tables' reader: the data's files read into a table set, at build
+# (chem_datagen, above, compiles its sources) and in play (a lab opened on a set read while the game runs).
+file(GLOB CHEM_TABLES_SOURCES CONFIGURE_DEPENDS tables/src/*.cpp)
+add_library(chem_tables STATIC ${CHEM_TABLES_SOURCES})
+target_include_directories(chem_tables PUBLIC tables/include)
+target_include_directories(chem_tables SYSTEM PRIVATE extern)
+target_link_libraries(chem_tables PUBLIC chem_core)
+set_target_properties(chem_tables PROPERTIES POSITION_INDEPENDENT_CODE ON)
+chem_apply_flags(chem_tables)
 
 # --------------------------------------------------------------------- chem_lab
 # The glassware table (data/glassware.json, GAME_SPEC §12.3), embedded as text; read again when it changes.
@@ -275,45 +288,40 @@ add_custom_command(
     DEPENDS chem_glassgen "${CHEM_DATA_DIR}/glassware.json"
     COMMENT "Making every shape of the glassware table (data/glassware.json)")
 # Every burner's ladder of flame fields solved at build time (Stage 313, GAME_SPEC §12.5): chem_flamegen compiles
-# flame_field.cpp as the lab does, solves each rung (side by side), and writes them out to the last bit;
+# the solver (flame_solve.cpp, Stage 481: apart from the ladders' reading) as the lab does, solves each rung (side by
+# side), and writes them out to the last bit;
 # flame_field::table() takes them. test_flame_field.cpp holds what they measured to their sources.
 if(EMSCRIPTEN)
     add_executable(chem_flamegen IMPORTED)
     set_target_properties(chem_flamegen PROPERTIES IMPORTED_LOCATION "${CHEM_HOST_TOOLS}/chem_flamegen")
 else()
-    add_executable(chem_flamegen datagen/flamegen.cpp game/src/flame_field.cpp core/src/math.cpp)
+    add_executable(chem_flamegen datagen/flamegen.cpp game/src/flame_solve.cpp game/src/flame_solve_data.cpp core/src/math.cpp game/src/sha256.cpp)
+    # (Stage 481) the solver's sources, from the repository's root: their text is each rung's key (with what of the
+    # data it read); its self-test holds that they include nothing of the repository's the list leaves out
+    target_compile_definitions(chem_flamegen PRIVATE
+        "CHEM_FLAME_SOLVE_SOURCES=\"native/game/src/flame_solve.cpp|native/game/include/lab/flame_solve.hpp|native/core/include/chem/math.hpp|native/core/src/math.cpp\"")
     target_include_directories(chem_flamegen PRIVATE game/include core/include "${CHEM_GEN_DIR}/lab_include")
     target_include_directories(chem_flamegen SYSTEM PRIVATE extern)
-    target_compile_definitions(chem_flamegen PRIVATE CHEM_FLAMEGEN=1)
     set_target_properties(chem_flamegen PROPERTIES POSITION_INDEPENDENT_CODE ON) # (compiled as chem_lab's)
     find_package(Threads REQUIRED)
     target_link_libraries(chem_flamegen PRIVATE Threads::Threads)
     chem_apply_flags(chem_flamegen)
 endif()
 set(CHEM_FLAME_FIELD_BUILT "${CHEM_GEN_DIR}/lab_include/lab/flame_field_built.inc")
-# (Stage 354) The solve is the build's longest step on a runner (10 to 13 minutes of 4 cores, every CI build from a
-# clean tree): its output is kept in a cache keyed by chem_flamegen's objects (its sources, the headers they include,
-# data/flame.json's text, the flags and the compiler: the same in every worktree, cmake/cached_gen.cmake), the
-# system and the compiler's name. Inside the compiler cache's directory, so CI's cache of it carries it too.
+# (Stage 354) The solve is the build's longest step on a runner (10 to 13 minutes of 4 cores): (Stage 481,
+# docs/TDD_481_FLAME_SOLVE_KEYS.md) each rung is kept by what it is made of (the solver's source text, the values of
+# data/flame.json it read, its burner, parameter and floor), so a change the solver never reads solves nothing, and the
+# same rung serves every machine and worktree; only what the cache lacks is solved (`make flame-fields`: on the
+# runners). Inside the compiler cache's directory, so CI's cache of it carries it too.
 # CHEM_GEN_CACHE=off: always solved; check: always solved, and held to the cache's (verify-main's weekly run).
-set(CHEM_GEN_CACHE_DIR "${CHEM_CCACHE_DIR}/chem-gen" CACHE PATH "the generators' outputs kept by their objects (Stage 354)")
-if(EMSCRIPTEN)
-    add_custom_command(
-        OUTPUT "${CHEM_FLAME_FIELD_BUILT}"
-        COMMAND chem_flamegen "${CHEM_FLAME_FIELD_BUILT}"
-        DEPENDS chem_flamegen "${CHEM_DATA_DIR}/flame.json"
-        COMMENT "Solving every burner's ladder of flame fields (data/flame.json)")
-else()
-    add_custom_command(
-        OUTPUT "${CHEM_FLAME_FIELD_BUILT}"
-        COMMAND ${CMAKE_COMMAND} "-DTOOL=$<TARGET_FILE:chem_flamegen>" "-DOUT=${CHEM_FLAME_FIELD_BUILT}"
-            "-DOBJECTS=$<JOIN:$<TARGET_OBJECTS:chem_flamegen>,|>"
-            "-DSALT=${CMAKE_SYSTEM_NAME}-${CMAKE_SYSTEM_PROCESSOR}-${CMAKE_CXX_COMPILER_ID}-${CMAKE_CXX_COMPILER_VERSION}"
-            "-DCACHE=${CHEM_GEN_CACHE_DIR}" -P "${CMAKE_SOURCE_DIR}/cmake/cached_gen.cmake"
-        DEPENDS chem_flamegen "${CHEM_DATA_DIR}/flame.json" "${CMAKE_SOURCE_DIR}/cmake/cached_gen.cmake"
-        COMMENT "Solving every burner's ladder of flame fields (data/flame.json), or taking them from the cache"
-        VERBATIM)
-endif()
+set(CHEM_GEN_CACHE_DIR "${CHEM_CCACHE_DIR}/chem-gen" CACHE PATH "the generators' outputs kept by their inputs (Stages 354, 481)")
+add_custom_command(
+    OUTPUT "${CHEM_FLAME_FIELD_BUILT}"
+    COMMAND chem_flamegen "${CHEM_FLAME_FIELD_BUILT}" --data "${CHEM_DATA_DIR}/flame.json"
+        --cache "${CHEM_GEN_CACHE_DIR}/flame-rungs" --root "${CMAKE_SOURCE_DIR}/.."
+    DEPENDS chem_flamegen "${CHEM_DATA_DIR}/flame.json"
+    COMMENT "Every burner's ladder of flame fields (data/flame.json): its rungs from the cache, or solved"
+    VERBATIM)
 # The renderer's key (Stage 86): a hash of the files a supply's picture is rendered by, in each picture's key, so the
 # pictures built ahead are captured again once the renderer changes (ui.cpp's own part, what bodies a view composes,
 # is the key's version, "pictures"). A new file of the optics is taken in by its name.
@@ -361,7 +369,7 @@ if(CHEM_PASS_PROFILE)
     set_source_files_properties(game/src/optics_single.cpp PROPERTIES COMPILE_OPTIONS "-finline-hint-functions;-fno-optimize-sibling-calls")
 endif()
 target_include_directories(chem_lab SYSTEM PUBLIC extern)
-target_link_libraries(chem_lab PUBLIC chem_core)
+target_link_libraries(chem_lab PUBLIC chem_core chem_tables)
 set_target_properties(chem_lab PROPERTIES POSITION_INDEPENDENT_CODE ON)
 chem_apply_flags(chem_lab)
 
@@ -632,6 +640,11 @@ if(CHEM_BUILD_TESTS)
     add_test(NAME capi_c_smoke COMMAND capi_c_smoke)
     add_test(NAME chem_tool_version COMMAND chem_tool version)
     add_test(NAME chem_tool_tables COMMAND chem_tool tables)
+    # (Stage 478, GAME_SPEC §4.1 "A table set") the pressure session played on a table set read now from data/ through
+    # the C API (cg_tables_add, cg_tables_load, cg_lab_open_on), against the record the build's own tables made: digest
+    # for digest; and a folder that is no table set refused by the file it lacks
+    add_test(NAME chem_tool_tables_in_play COMMAND sh -c "\"$<TARGET_FILE:chem_tool>\" bench ../../data/sessions/pressure.json --tables ../../data --check ../../bench/sessions/pressure.jsonl && ! \"$<TARGET_FILE:chem_tool>\" bench ../../data/sessions/pressure.json --tables ../../data/benches 2>refused_tables.txt && grep -q 'elements.json' refused_tables.txt")
+    set_property(TEST chem_tool_tables_in_play APPEND PROPERTY LABELS "reads:data" "reads:bench/sessions")
     # (Stage 186, GAME_SPEC §18: D5) a play recorded through the screen as a journal, then replayed by chem_tool: every
     # record reproduced (Stage 200, D9: and through a screen, from its inputs and frames); the cost play's first 900 frames: the bench set up, the bottle carried, poured by hand (a journal made each time: one across builds is advisory, so none is kept as a golden)
     add_test(NAME chem_tool_replay COMMAND sh -c "\"$<TARGET_FILE:chem_tool>\" record ../../data/benches/lab.json ../../data/plays/cost.json journal_cost.jsonl --frames 900 && \"$<TARGET_FILE:chem_tool>\" replay journal_cost.jsonl && \"$<TARGET_FILE:chem_tool>\" replay journal_cost.jsonl --screen")
@@ -748,6 +761,11 @@ if(CHEM_BUILD_TESTS)
     # solve off), every invariant checked at every step: the way that stays for what the solve leaves is kept working
     add_test(NAME pressure_session_unsolved COMMAND chem_tool run ../../data/sessions/pressure.json --quiet)
     set_property(TEST pressure_session_unsolved PROPERTY ENVIRONMENT "LAB_SOLVE=0")
+    # (Stage 465) the study's limits on a ray (LAB_NODES and the rest, `chem_tool study pass --limits`): none asked, the
+    # single build's frames; one asked, fewer rays
+    add_test(NAME pass_limits COMMAND bash ${CHEM_REPO_ROOT}/tools/test_pass_limits.sh "$<TARGET_FILE:chem_tool>")
+    set_tests_properties(pass_limits PROPERTIES PROCESSORS 3)
+    set_property(TEST pass_limits APPEND PROPERTY LABELS "reads:tools/test_pass_limits.sh" "reads:data/plays/zoom_beaker.json")
     add_test(NAME chem_tool_study_cooling COMMAND chem_tool study cooling)
     add_test(NAME chem_tool_study_decomposition COMMAND chem_tool study decomposition)
     add_test(NAME chem_tool_study_balloon COMMAND chem_tool study balloon)
@@ -766,7 +784,7 @@ if(CHEM_BUILD_TESTS)
     add_test(NAME chem_tool_study_vortex COMMAND chem_tool study vortex)
 
     # The engine-free layers name no game engine.
-    foreach(layer core game capi hosts/headless)
+    foreach(layer core tables game capi hosts/headless)
         string(REPLACE "/" "_" layer_name "${layer}")
         add_test(NAME ${layer_name}_no_engine
             COMMAND "${CMAKE_COMMAND}" -DCHEM_LAYER_DIR=${CMAKE_SOURCE_DIR}/${layer}
@@ -775,6 +793,10 @@ if(CHEM_BUILD_TESTS)
     # the core computes its own transcendental functions (bit-identical replays)
     add_test(NAME core_no_libm
         COMMAND "${CMAKE_COMMAND}" -DCHEM_LAYER_DIR=${CMAKE_SOURCE_DIR}/core
+                -P ${CMAKE_SOURCE_DIR}/tools/check_no_libm.cmake)
+    # (Stage 478) the tables' reader too: a set read in play is the build's, bit for bit, on every platform
+    add_test(NAME tables_no_libm
+        COMMAND "${CMAKE_COMMAND}" -DCHEM_LAYER_DIR=${CMAKE_SOURCE_DIR}/tables
                 -P ${CMAKE_SOURCE_DIR}/tools/check_no_libm.cmake)
     # (Stage 257, R-CORE-3) the lab's too, but for the renderer's files (pixels alone): chem::portable, the same bits on
     # the Mac, Linux and wasm
@@ -812,6 +834,14 @@ if(CHEM_BUILD_TESTS)
     # (Stage 354) a generator's output from the cache: a miss runs it, a hit does not and is the same bytes, an object
     # changed misses, off and check run it, check stops on a cache that is not what it makes, a failed run keeps nothing
     add_test(NAME cached_gen_self_test COMMAND ${CMAKE_COMMAND} "-DDIR=${CMAKE_BINARY_DIR}/cached_gen_self_test" "-DGEN=${CMAKE_SOURCE_DIR}/cmake/cached_gen.cmake" -P "${CMAKE_SOURCE_DIR}/cmake/cached_gen_test.cmake")
+    # (Stage 481) the flame generator's rung cache: cold solves every rung, warm none and the same bytes; the look's data
+    # and the metals' lines solve nothing; a rung added is solved alone; the solver's data or source solves again; off,
+    # check (and its stop), the missing columns and a column alone, the oldest pruned; the key's sources' includes
+    if(NOT EMSCRIPTEN)
+        add_test(NAME flamegen_self_test COMMAND chem_flamegen --self-test --root "${CMAKE_SOURCE_DIR}/..")
+        set_property(TEST flamegen_self_test APPEND PROPERTY LABELS "reads:native/game/src/flame_solve.cpp"
+            "reads:native/game/include/lab/flame_solve.hpp" "reads:native/core/include/chem/math.hpp" "reads:native/core/src/math.cpp")
+    endif()
     add_test(NAME optics_globals_self_test COMMAND ${CMAKE_COMMAND} "-DDIR=${CMAKE_BINARY_DIR}/optics_globals_self_test" "-DGENERATOR=${CMAKE_SOURCE_DIR}/cmake/optics_globals.cmake" -P "${CMAKE_SOURCE_DIR}/cmake/optics_globals_test.cmake")
     set_property(TEST optics_globals_self_test APPEND PROPERTY LABELS "reads:native/cmake/optics_globals.cmake" "reads:native/cmake/optics_globals_test.cmake")
     # (Stage 247) the CPU profile's reading of a sampler's call trees, on a made-up one
@@ -838,6 +868,9 @@ if(CHEM_BUILD_TESTS)
     # (Stage 272) each pass's milliseconds by a play's mark (make pass-times, on a GPU): the reading of the host's lines,
     # and those lines as the host and the play's script print them
     add_test(NAME pass_times_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/pass_times.py --self-test)
+    # (Stage 465) the ray limits' page: two pictures' pixels apart, a table's gain, the pairs written
+    add_test(NAME limits_page_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/limits_page.py --self-test)
+    set_property(TEST limits_page_self_test APPEND PROPERTY LABELS "reads:tools/limits_page.py")
     # (Stage 311) every experiment's frames as a person plays it (make census, on a GPU): the series' reading, the census's
     # play from its template, and the host's series as it prints them
     add_test(NAME census_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/census.py --self-test)

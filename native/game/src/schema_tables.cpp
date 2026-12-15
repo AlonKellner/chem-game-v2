@@ -202,6 +202,8 @@ const Object &item() {
 	static const Object resistor{ .name = "a resistor", .keys = { K("ohms", NUMBER).u("ohm").d("(Stage 140) its resistance") } };
 	static const Object rack{ .name = "a test-tube rack" }; // (Stage 423)
 	static const Object centrifuge{ .name = "a bench centrifuge" }; // (Stage 468)
+	static const Object refractometer{ .name = "an Abbe refractometer" }; // (Stage 474)
+	static const Object density_meter{ .name = "a portable density meter" }; // (Stage 474)
 	static const Object supply{ .name = "a bench supply",
 		.keys = {
 			K("volts", NUMBER).u("V").d("(Stage 151) its voltage at the start, 0 to 30"),
@@ -234,6 +236,8 @@ const Object &item() {
 			{ "resistor", &resistor },
 			{ "rack", &rack },
 			{ "centrifuge", &centrifuge },
+			{ "refractometer", &refractometer },
+			{ "density_meter", &density_meter },
 		},
 		.doc = "an item of equipment (GAME_SPEC §13), by its kind" };
 	return o;
@@ -476,7 +480,7 @@ const Object &command() {
 			K("rack", STRING).d("the rack (one of a rack and a centrifuge)"),
 			K("centrifuge", STRING).d("(Stage 468) or the centrifuge, its lid open: a centrifuge tube held in its rotor"),
 			K("item", STRING).req().d("the vessel stood in it"),
-			K("place", INTEGER).d("its place, from 1 (none: the first free one)"),
+			K("place", INTEGER).d("its place, from 1 (none: a rack's first free one; a centrifuge's free one that balances its load best, Stage 474)"),
 		} };
 	static const Object unload{ .name = "unload",
 		.keys = {
@@ -497,6 +501,19 @@ const Object &command() {
 			K("seconds", NUMBER | NUL).u("s").d("its timer from its start, 60 to 5940 (none: continuous)"),
 		} };
 	static const Object stop{ .name = "stop", .keys = { K("centrifuge", STRING).req().d("the centrifuge: it runs down, braked") } };
+	static const Object sample{ .name = "sample", // (Stage 474)
+		.keys = {
+			K("refractometer", STRING).d("the refractometer: three drops on its prism (one of a refractometer and a density meter)"),
+			K("density_meter", STRING).d("or the density meter: 2 mL by its pump, what it held pushed out onto the tray"),
+			K("from", STRING).req().d("the vessel it is drawn from"),
+			K("at_mm", NUMBER).u("mm").d("where it is drawn, over the vessel's inside floor (none: from its top)"),
+		} };
+	static const Object empty{ .name = "empty", // (Stage 474)
+		.keys = {
+			K("refractometer", STRING).d("the refractometer: its prism wiped (one of a refractometer and a density meter)"),
+			K("density_meter", STRING).d("or the density meter: its U-tube pushed out"),
+			K("into", STRING).d("the vessel it goes into (none: the bench's tray)"),
+		} };
 	static const Object tune{ .name = "tune",
 		.keys = {
 			K("spectrophotometer", STRING).req().d("the spectrophotometer"),
@@ -575,6 +592,7 @@ const Object &command() {
 		.keys = {
 			K("item", STRING).req().d("(Stage 52) a vessel with a mark"),
 			K("from", STRING).req().d("the vessel it is filled from"),
+			K("at_mm", NUMBER).u("mm").d("(Stage 474) where its tip stands, over the vessel's inside floor: drawn from there by height"),
 		} };
 	static const Object under{ .name = "under",
 		.keys = {
@@ -782,6 +800,8 @@ const Object &command() {
 			{ "lid", &lid },
 			{ "spin", &spin },
 			{ "stop", &stop },
+			{ "sample", &sample },
+			{ "empty", &empty },
 			{ "tune", &tune },
 			{ "holder", &holder },
 			{ "blank", &blank },

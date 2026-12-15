@@ -849,8 +849,9 @@ auto Ui::Impl::compose() -> void {
 		if (const glass::Vessel *g = t.glassware.empty() ? nullptr : glass::find(t.glassware, t.nominal_ml); g != nullptr) {
 			const double sediment = (1.0 - (t.liquid_ml > 0.0 ? std::min(std::max(t.suspended, 0.0), 1.0) : 0.0)) * t.solid_ml;
 			// (Stage 312: its liquid as the scene draws it, so that its shape is made once for both)
+			const SedimentLie lies_as = sediment_lie(*g, t, sediment, contents::REPOSE); // (Stage 473: as its strata stack)
 			const contents::Lying l = contents::lying(*g, 0.0, std::max(t.condensed_ml - sediment, 0.0) + t.displaced_ml, sediment, t.vortex, 1,
-					optics_liquid(t.capillary_cm, t.wall_cos, t.dry_cos, false));
+					optics_liquid(t.capillary_cm, t.wall_cos, t.dry_cos, false), lies_as.slope, lies_as.apex, lies_as.level_cm3);
 			double top = g->floor;
 			if (l.liquid) {
 				// (its surface on the axis: under the level by its vortex, or by what a narrow surface's cap dips)

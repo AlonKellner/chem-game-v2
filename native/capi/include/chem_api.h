@@ -98,6 +98,33 @@ typedef struct cg_lab cg_lab;
 CG_API cg_lab *cg_lab_open(const char *bench_json);
 CG_API void cg_lab_close(cg_lab *lab);
 
+/* ---- a table set read in play (GAME_SPEC §4.1 "A table set", Stage 478): the species, the solution model, the
+ * reactions, the electrodes and what the species do to light, from files in the formats of data/ (elements.json,
+ * species.json, reactions.json, solutions.json, liquids.json, electrodes.json, optics/media.json and the tables it
+ * names). The library reads no files: the host adds each file's text by its name under the data's directory
+ * ("species.json", "optics/media.json", "optics/d65.csv"), then loads. The same files give the tables the build
+ * embeds, bit for bit, on every platform. */
+
+typedef struct cg_tables cg_tables;
+
+CG_API cg_tables *cg_tables_new(void);
+/* A file's text (`size` bytes; it is copied). A name given again replaces the text given before. */
+CG_API cg_status cg_tables_add(cg_tables *tables, const char *name, const char *text, uint64_t size);
+/* Reads the files added into a set. CG_ERR_INVALID_ARGUMENT, with cg_last_error ("species.json: species x: ..."),
+ * where the data are refused: a reaction that does not balance, a species named that there is not, a number out of
+ * its range. Loading again reads the files as they are now; labs opened before keep the set they were opened on. */
+CG_API cg_status cg_tables_load(cg_tables *tables);
+CG_API int32_t cg_tables_species_count(const cg_tables *tables); /* 0 before a load */
+CG_API int32_t cg_tables_reaction_count(const cg_tables *tables);
+/* The tables' own hash (their species' and reactions' ids, as a save names them): cg_last_error before a load. Valid
+ * until the next call on these tables. */
+CG_API const char *cg_tables_hash(cg_tables *tables);
+CG_API void cg_tables_free(cg_tables *tables);
+/* A lab on a loaded set, in place of the build's tables (cg_lab_open). The lab keeps the set alive: the tables may
+ * be freed before it is closed. NULL, with cg_last_error, where the tables are not loaded or the bench cannot be
+ * built on them. */
+CG_API cg_lab *cg_lab_open_on(const cg_tables *tables, const char *bench_json);
+
 /* One command: a JSON object with a "do" (place, stow, heat, unheat, valve,
  * stir, pour, tip, attach, detach, under, submit, wait, wait_until). CG_ERR_REFUSED: nothing
  * changed, except that a command which changes connections first takes the lab
@@ -196,6 +223,32 @@ CG_API int64_t cg_ui_waits(cg_ui *ui);
 CG_API void cg_ui_set_governor(cg_ui *ui, double target_ms, double ceiling);
 CG_API double cg_ui_frame_cost(cg_ui *ui, double frame_ms, double cpu_ms);
 CG_API int32_t cg_ui_governor_lowered(cg_ui *ui);
+/* (Stage 484, GAME_SPEC §12.3 "Lifted while the frame holds"; lab::Detail) The limits on a ray the picture is drawn
+ * with, held to the frame beside the rays' budget. The picture starts with five limits (level 0: Stage 465's); a
+ * level lifts some, the last (CG_RAY_LEVELS - 1) is the picture with none. cg_ui_frame_detail: a host gives each
+ * frame's time and its CPU's part, as to cg_ui_frame_cost and before it, with the frame's load (the pixels read by
+ * their own rays); the level returned is the next frame's: lifted after frames kept for a wait while the rays'
+ * budget is whole (through every level not known to fail under this load), taken back where its frames miss (and
+ * tried ever more rarely under that load), lowered at once under a load come by itself. While the level is over 0,
+ * cg_ui_frame_cost leaves the rays' budget as it is: a missed frame lowers the level first. Off while the governor
+ * is off (cg_ui_set_governor): level 0.
+ * cg_ui_ray_limits: the limits now, for the passes' parameters. `tag` moves with a lift: a host gives it to the
+ * passes, and what a pixel keeps of its rays from before is traced again (a lowering traces nothing again: what was
+ * traced with fewer limits holds). `lifts` counts the lifts made. */
+#define CG_RAY_LEVELS 5
+typedef struct cg_ray_limits {
+	uint32_t size; /* sizeof(cg_ray_limits), set by the caller */
+	int32_t level; /* 0 to CG_RAY_LEVELS - 1 */
+	int32_t lifts;
+	int32_t tag;
+	int32_t legs; /* the legs of a ray walked: 2 (no branch inside a vessel), 3 */
+	int32_t wavelengths; /* a ray traced at: 1, 4 */
+	int32_t turns; /* turnings back inside a body: 0, 4 */
+	int32_t meetings; /* a body's surfaces a ray may meet: 4, 16 */
+	int32_t one_way; /* the eighths of its corrections a pixel whose rays go one way asks: 0, 1 */
+} cg_ray_limits;
+CG_API int32_t cg_ui_frame_detail(cg_ui *ui, double frame_ms, double cpu_ms, double load);
+CG_API cg_status cg_ui_ray_limits(cg_ui *ui, cg_ray_limits *out);
 /* (Stage 197) The host's optical pass still compiling for its GPU: `ready` of `total` passes so far. The screen
  * notes it while ready < total; total 0: no note (lab::Ui::set_preparing). */
 CG_API void cg_ui_set_preparing(cg_ui *ui, int32_t ready, int32_t total);

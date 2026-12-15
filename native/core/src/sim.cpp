@@ -578,7 +578,15 @@ SurfaceSteps surface_steps(const SpeciesTable &table, const CellState &cell, con
 		if (!(liquid > 0.0) || !(dh * dh > 1.0) || !(w.k > 0.0) || !(w.nu > 0.0) || !(w.pr > 0.0)) {
 			return steps; // in no liquid (heat reaches it as fast as the cell's), or no heat to carry
 		}
-		const double nusselt = 2.0 + (dissipation > 0.0 ? 0.4 * pow(dissipation * d * d * d * d / (w.nu * w.nu * w.nu), 0.25) * cbrt(w.pr) : 0.0);
+		// (Stage 490) at rest, each grain conducts to its own share of the liquid: steady conduction between concentric
+		// spheres, the grain's radius a and b its share's, (b/a)^3 = 1 + V_liquid / V_grains, Nu = 2 / (1 - a/b) (the
+		// outer sphere Happel's cell, 1958, holding the grain's share of the liquid). Plentiful liquid: Nu 2, a sphere in
+		// an unbounded liquid; a mush whose liquid is a film between its grains: its heat crosses the film's thickness,
+		// not a grain's size
+		const double grains = static_cast<double>(cell.amount[static_cast<size_t>(kinetics.in.index)]) * MOL_PER_QUANTUM * table.species(kinetics.in).molar_volume;
+		const double share = grains > 0.0 ? cbrt(1.0 + cell_liquid_volume(table, cell, temperature, true) / grains) : HUGE_VAL;
+		const double at_rest = share > 1.0 && share < HUGE_VAL ? 2.0 * share / (share - 1.0) : 2.0;
+		const double nusselt = at_rest + (dissipation > 0.0 ? 0.4 * pow(dissipation * d * d * d * d / (w.nu * w.nu * w.nu), 0.25) * cbrt(w.pr) : 0.0);
 		// J/mol of |A|: T - T_eq = A T / dH
 		steps.transport = nusselt * w.k / d * (a > 0.0 ? a : -a) * temperature / (dh * dh);
 		steps.transported = true;
@@ -1259,6 +1267,7 @@ void Simulation::react(bool again) {
 			// new nuclei are particles, and a solid made from a solid keeps its
 			// grains (CuO from malachite).
 			const int64_t grains = table.species(kinetics.in).phase == Phase::Solid ? state.particles[in] : 0;
+			const int64_t had = state.amount[in]; // (Stage 490: what its grains held before it grew)
 			std::array<bool, MAX_TERMS> appears{};
 			for (size_t t = 0; t < reaction.terms().size(); ++t) {
 				const Term &term = reaction.terms()[t];
@@ -1280,14 +1289,27 @@ void Simulation::react(bool again) {
 					world_.set_particles(cell, kinetics.in, born); // (Stage 270, K3 off: its first crystals, each its own grain)
 				}
 				// (Stage 71) a solid with a grain grows as a mush of crystals no larger than it (ice's dendrites in a
-				// supercooled liquid): what it grows into is its grains
+				// supercooled liquid). (Stage 490) What it grew fills its grains up to that size first; only what is
+				// over is new crystals of it, and its grains' count is the equal spheres' that have the area the old
+				// grains and the new crystals have together: crushed ice a few micrograms of frost settle on keeps its
+				// pieces (it was all counted again as crystals of the grain, its area some forty times larger); a
+				// supercooled liquid freezing from its first nucleus is its mush, as before
 				const SpeciesDef &solid = table.species(kinetics.in);
 				if (forward == (reaction.nu(kinetics.in) > 0) && solid.grain > 0.0 && solid.molar_volume > 0.0) {
-					const double volume = static_cast<double>(world_.amount(cell, kinetics.in).quanta) * MOL_PER_QUANTUM * solid.molar_volume;
-					const double needed = volume / (0.5235987755982988 * solid.grain * solid.grain * solid.grain);
+					const double per = MOL_PER_QUANTUM * solid.molar_volume, crystal = 0.5235987755982988 * solid.grain * solid.grain * solid.grain;
+					const double volume = static_cast<double>(world_.amount(cell, kinetics.in).quanta) * per;
+					const double before = static_cast<double>(had > 0 ? had : 0) * per;
 					const int64_t now = world_.particles(cell, kinetics.in);
-					if (needed > static_cast<double>(now) && needed < 1e15) {
-						world_.set_particles(cell, kinetics.in, static_cast<int64_t>(needed) + 1);
+					const double count = static_cast<double>(now > 0 ? now : 1);
+					const double over = volume - std::max(before, count * crystal); // (what its grains cannot hold at the grain's size)
+					if (over > 0.0) {
+						// areas over (36 pi)^(1/3): equal spheres N^(1/3) V^(2/3); spheres of diameter D, 6 V / (D (36 pi)^(1/3))
+						const double held = volume - over;
+						const double area = cbrt(count) * cbrt(held * held) + 6.0 * over / (solid.grain * 4.835975862049409);
+						const double needed = area * area * area / (volume * volume);
+						if (needed > static_cast<double>(now) && needed < 1e15) {
+							world_.set_particles(cell, kinetics.in, static_cast<int64_t>(needed) + 1);
+						}
 					}
 				}
 				// (Stage 92) another solid it makes (copper put out of its solution on zinc) comes as grains no larger
@@ -2216,6 +2238,15 @@ void Simulation::move_open_pistons() {
 // rigid lower cell takes only what fits; the rest stays above. Kinematic: no
 // gravitational energy. A drain runs neither into nor out of a sealed cell
 // (Stage 28): no gas could make way for the liquid.
+// (Stage 482) what of a solid runs by itself down a drain: what it gives (Edge::solids_from), at most what the cell
+// holds; none given, all of it
+static int64_t runs_by_itself(const Edge &edge, const CellState &upper, size_t s) {
+	if (edge.solids_from.empty()) {
+		return upper.amount[s];
+	}
+	return s < edge.solids_from.size() ? std::clamp<int64_t>(edge.solids_from[s], 0, upper.amount[s]) : 0;
+}
+
 void Simulation::drain_liquids() {
 	const SpeciesTable &table = world_.species();
 	const std::span<const Edge> edges = world_.edges();
@@ -2242,7 +2273,7 @@ void Simulation::drain_liquids() {
 				runs += static_cast<double>(upper.amount[s]) * MOL_PER_QUANTUM * molar_volume_at(table, def, thermal.temperature); // at its temperature (Stage 67)
 			}
 			if (edge.solids_rate > 0.0 && upper.amount[s] > 0 && def.phase == Phase::Solid && !def.wall && def.molar_volume > 0.0) {
-				rests += static_cast<double>(upper.amount[s]) * MOL_PER_QUANTUM * def.molar_volume;
+				rests += static_cast<double>(runs_by_itself(edge, upper, s)) * MOL_PER_QUANTUM * def.molar_volume;
 			}
 		}
 		runs += runs > 0.0 ? volume_of_mixing(table, upper, thermal.temperature, false) : 0.0; // (Stage 427) its liquids' volume of mixing
@@ -2270,8 +2301,10 @@ void Simulation::drain_liquids() {
 				own = std::min(own, left >= rests ? 1.0 : left > 0.0 ? left / rests : 0.0);
 			}
 		}
-		// of each solid: the liquid's share of what it carries, and what runs by itself
+		// of each solid: the liquid's share of what it carries, and what runs by itself (Stage 482: of what runs by itself
+		// as given, the top of a sediment)
 		const double solid_fraction = own > 0.0 ? std::min(1.0, carried * fraction + own) : carried * fraction;
+		const bool from_given = own > 0.0 && !edge.solids_from.empty();
 		std::vector<SpeciesAmount> amounts;
 		for (size_t s = 0; s < upper.amount.size(); ++s) {
 			const SpeciesId id{ static_cast<int32_t>(s) };
@@ -2284,7 +2317,12 @@ void Simulation::drain_liquids() {
 				continue;
 			}
 			const double share = flows ? fraction : solid_fraction;
-			const int64_t moves = share >= 1.0 ? upper.amount[s] : static_cast<int64_t>(static_cast<double>(upper.amount[s]) * share);
+			int64_t moves = share >= 1.0 ? upper.amount[s] : static_cast<int64_t>(static_cast<double>(upper.amount[s]) * share);
+			if (!flows && from_given) {
+				const int64_t given = runs_by_itself(edge, upper, s);
+				const double carries = carried * fraction;
+				moves = carries >= 1.0 ? upper.amount[s] : std::min(upper.amount[s], static_cast<int64_t>(static_cast<double>(upper.amount[s]) * carries) + (own >= 1.0 ? given : static_cast<int64_t>(static_cast<double>(given) * own)));
+			}
 			if (moves > 0) {
 				amounts.push_back(SpeciesAmount{ id, Amount{ moves } });
 			}

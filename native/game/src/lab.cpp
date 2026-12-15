@@ -45,6 +45,9 @@ auto Lab::Impl::take_tables(const Tables &given, std::string &why) -> bool {
 			return false;
 		}
 	}
+	if (!begins_as_builtin(*given.species, why)) { // (Stage 478: until roles name them, T-FND-4)
+		return false;
+	}
 	own_table = opened_table = given.species;
 	own_reactions.assign(given.reactions.begin(), given.reactions.end());
 	opened_reactions = own_reactions;
@@ -406,7 +409,7 @@ std::unique_ptr<Lab> Lab::build(std::string_view bench_json, std::string &why, c
 				continue;
 			}
 			if (kind != "vessel" && kind != "balloon" && kind != "stopper") {
-				why = "item \"" + item.id + "\": a kind is vessel, balloon, stopper, burner, viewer, thermal, balance, spectrophotometer, electrode, multimeter, supply, led, resistor, rack or centrifuge";
+				why = "item \"" + item.id + "\": a kind is vessel, balloon, stopper, burner, viewer, thermal, balance, spectrophotometer, electrode, multimeter, supply, led, resistor, rack, centrifuge, refractometer or density_meter";
 				return nullptr;
 			}
 			if (j.contains("label") && !j.at("label").is_string()) {

@@ -95,7 +95,7 @@ TEST_CASE("sensing: the guided lists offer only what the item has now, by kind (
 	CHECK(g / ml == doctest::Approx(4.0).epsilon(0.05)); // malachite: about 4 g/mL
 	CHECK(*lab::measure(v, lab::Quantity{ "flask", "kpa", "g" }) == doctest::Approx(101.325)); // open: the room's pressure
 	// the vessel's own quantities, in order; other: a burner's valve, a balloon's fill
-	CHECK(lab::quantities_of_kind(flask, lab::QuantityKind::Vessel) == std::vector<std::string>{ "celsius", "kpa", "mass_g", "liquid_ml", "solid_ml", "condensed_ml", "gas_ml" });
+	CHECK(lab::quantities_of_kind(flask, lab::QuantityKind::Vessel) == std::vector<std::string>{ "celsius", "kpa", "mass_g", "liquid_ml", "solid_ml", "suspended", "condensed_ml", "gas_ml" });
 	CHECK(lab::kinds_of(burner) == std::vector<lab::QuantityKind>{ lab::QuantityKind::Other });
 	CHECK(lab::quantities_of_kind(burner, lab::QuantityKind::Other) == std::vector<std::string>{ "valve" });
 	CHECK(lab::quantities_of_kind(balloon, lab::QuantityKind::Other) == std::vector<std::string>{ "fill" });

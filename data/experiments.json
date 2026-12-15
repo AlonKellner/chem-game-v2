@@ -603,6 +603,13 @@
 			"tutorial": "tutorials/partial_molar_volume.json"
 		},
 		{
+			"id": "settle_or_spin",
+			"title": "Settle or spin",
+			"summary": "Copper hydroxide brought out in two centrifuge tubes: one spun for a minute against a tube of water, the other left standing. Over the spun one the density meter reads clear solution; over the one left standing, the gel held up in it, some 0.004 g/cm3 more. The refractometer reads both alike: it sees the solution, not what is held in it.",
+			"bench": "benches/settle_or_spin.json",
+			"tutorial": "tutorials/settle_or_spin.json"
+		},
+		{
 			"id": "combustion",
 			"title": "The heat of burning ethanol",
 			"summary": "A spirit burner of ethanol weighed, then heating 100 g of water 20 degrees, and weighed again: the heat the water took over the moles burned, against the table's 1367 kJ/mol, and where the rest went.",

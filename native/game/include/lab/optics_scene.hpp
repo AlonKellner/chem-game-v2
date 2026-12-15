@@ -2,6 +2,7 @@
 
 #include "chem/optics.hpp"
 #include "chem/path.hpp"
+#include "lab/contents.hpp"
 #include "lab/glassware.hpp"
 #include "lab/lab.hpp"
 #include "lab/optics_trace.hpp"
@@ -114,7 +115,8 @@ inline constexpr int SIZE_VECS = GRID_BASE + GRID_COLS * GRID_ROWS * GRID_VECS;
 // extinction falls by to there, (1 - z / end)^exponent, and a reaction's gas's extinction a centimetre, the same at
 // every height (GAME_SPEC §11); 0 for any other body. (Stage 159) Its vec4 8: a vessel's bubble plume from an
 // electrode, its extinction a centimetre (times 1 - g), its axis's x and its radius (pixels), the height over its floor
-// it rises from (cm); 0 for none.
+// it rises from (cm); 0 for none. (Stage 473) A vessel's MORE w: the height over its floor of what lies level under its
+// upright heap (pixels; 0: none), the heap from it to FORM w, its foot MORE z from the axis.
 // Stage 46 (GAME_SPEC §12.4): its temperature (K: what it emits by) is its SET's y, and the rays it is hidden from
 // (bits: a ray of a sensor's that carries one of them passes it by) its GLOW's w.
 // A prism (FORM x = 2): MORE and GLOW x, y hold its three corners (cm from its centre, x across and z away from
@@ -167,6 +169,15 @@ inline constexpr int MAX_BANDS = 55; // (1 + 6 a band in a row of 401, under HEL
 // (Stage 316) a vessel's held-up solids by height, in its own set's BANDS_ROW (vec4 11's w), before its last place, a split's
 inline constexpr int HELD_AT = 336, HELD_SAMPLES = 64;
 static_assert(1 + BAND_STRIDE * MAX_BANDS <= HELD_AT && HELD_AT + HELD_SAMPLES < ROW);
+// (Stage 476, GAME_SPEC §11 A sediment's strata coloured) a vessel's strata's table, in its own set's TEMPS_ROW after its
+// contents' temperatures: how many parts its sediment is drawn in (0: one, its own set's colour; its level's bands and
+// then its pile), the first of the sets their colours take, each band's top in its lie's frame (cm, as SHAPE_BLOCK's
+// sediment level), and from SEDIMENT_KEYS each part's key: 0 its own set's colour, k the first set's k-th (each a copy of
+// its own set but for its solids' rows). A ray that ended in its sediment is coloured by the part it ended in. (Stage
+// 487) At SEDIMENT_CLOUD what it holds up's key: its solids but what its strata hold, coloured alike; a layer of it that
+// is not its sediment is coloured by that set. The table is written where any key is not 0
+inline constexpr int SEDIMENT_AT = 160, SEDIMENT_SETS = 9, SEDIMENT_KEYS = 2 + SEDIMENT_SETS - 1, SEDIMENT_CLOUD = SEDIMENT_KEYS + SEDIMENT_SETS, SEDIMENT_TABLE = SEDIMENT_CLOUD + 1;
+static_assert(TEMPS_CONTENTS + 1 + 2 * MAX_BANDS <= SEDIMENT_AT && SEDIMENT_AT + SEDIMENT_TABLE <= TEMPS_HOTTEST);
 // narrow lines of the liquids: centre (nm), full width at half maximum (nm), optical depth per centimetre at the peak, unused
 inline constexpr int MAX_LINES = 256;
 // the lights: the room's, 4,097 entries of (nm - 380, the colour up to it: X, Y, Z)
@@ -607,6 +618,24 @@ void optics_screen_drive(const uint8_t code[3], float weights[3]);
 // two are the one question and the answer is made once.
 surface::Liquid optics_liquid(double capillary_cm, double wall_cos, double dry_cos, bool runs);
 
+// (Stage 473, GAME_SPEC §11 A sediment as strata) how a vessel's sediment of `sediment_cm3` lies as its strata stack
+// (`contents::stack_of`), its level apportioned to that: none kept, one heap at its middle at `slope`. (Stage 476, GAME_SPEC
+// §11 A sediment's strata coloured) With `bands`, what each part of it is made of: its level's strata from the floor up,
+// each the share of the level under its top (to a 1024th) and its solids (cm^3; a rain that buried a pile with what it
+// buried of it), and its pile's solids (its points' less what was buried). All level (a sludge, or nothing over its
+// level), every stratum a band in the order it arrived, the pile none.
+struct SedimentLie {
+	double slope = 0.7, apex = 0.0, level_cm3 = 0.0;
+	using Solids = std::vector<std::pair<std::string, double>>;
+	struct Band {
+		double top = 0.0;
+		Solids solids;
+	};
+	std::vector<Band> bands;
+	Solids pile;
+};
+SedimentLie sediment_lie(const glass::Vessel &vessel, const ItemView &v, double sediment_cm3, double slope, bool bands = false);
+
 // Fills the scene from the state (bodies in painting order, a nearer layer's over a further one's; those
 // past MAX_BODIES are left out). The revision moves only if the scene did.
 void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vector<OpticsBody> &bodies);
@@ -887,6 +916,10 @@ public:
 	// the GPU's own tolerances, as the GPU runs it, where no GPU runs: what a float's arithmetic makes of a
 	// pixel, beside what the reference's float64 makes of it.)
 	OpticsFrames(int x, int y, int w, int h, double budget = 16.0, int step = 1, bool single = false);
+	// (Stage 465) A study's own build of the per-pixel source in place of the single-precision one: frames made
+	// `single` from then on step it (the limits study's, hosts/headless/pass_limits.cpp; nullptr: the lab's own again).
+	// What it makes is a core of the frames (src/optics_frames.hpp), deleted with them.
+	static void single_from(struct OpticsFramesCore *(*make)(int x, int y, int w, int h, int step));
 	~OpticsFrames();
 	OpticsFrames(const OpticsFrames &) = delete;
 	OpticsFrames &operator=(const OpticsFrames &) = delete;
@@ -960,6 +993,30 @@ public:
 		fresh_ = on;
 		stale_ = stale;
 	}
+	// (Stage 495) Whether a step that would leave its pixel as it is (its content as it was, no batch its turn under the
+	// budget, none come since its last step) is not taken, as the GPU's beams' passes: the same frames, value for value
+	// (O41). `blind`: O41's self-test, steps skipped whether a batch came since or not.
+	void idle(bool on, bool blind = false) {
+		idle_ = on;
+		idle_blind_ = blind;
+	}
+	// (Stage 495) Whether a pixel whose content changed while its kept record is its own for the shape it looks through
+	// is coloured again on its tile's turn, the stride the rays' budget's (colour_stride), as the GPU's lean pass: the
+	// rest wait as they are, at most optics_colour_stride_most() frames (O42). `blind`: O42's self-test, the turns never
+	// moving on.
+	void turns(bool on, bool blind = false) {
+		turns_ = on;
+		turns_blind_ = blind;
+	}
+	int64_t idled() const { return idled_; } // the steps the last frame did not take
+	int64_t changed() const { return static_cast<int64_t>(changed_); } // the pixels that had changed so, the last frame
+	int64_t waiting() const { return waiting_; } // of them, those left waiting
+	// the count kept of the changed from frame to frame, the next frame's stride by it (the most of a frame's and seven
+	// eighths of what was kept: a lab that steps one frame in a few leaves frames with none changed between)
+	int64_t changed_kept() const { return changed_kept_; }
+	int most_waited() const { return most_waited_; } // the most frames on end any pixel has now waited
+	double ray_points() const { return ray_points_; }
+	int step() const { return step_; }
 	// O12's reading: whether pixel (x, y)'s kept beams are those of what it looks through now (its record is for
 	// its shape key), and if so whether they are, value for value, the beams traced afresh. A pixel with none
 	// kept, or kept for another key, has nothing to hold: fresh is true.
@@ -981,6 +1038,11 @@ private:
 	std::vector<OpticsPixelWork> *study_ = nullptr;
 	double ray_points_ = optics_layout::RAY_POINTS;
 	bool fresh_ = false, stale_ = false;
+	bool idle_ = false, idle_blind_ = false, turns_ = false, turns_blind_ = false; // (Stage 495)
+	double changed_ = 0.0;
+	int64_t changed_kept_ = 0;
+	int64_t idled_ = 0, waiting_ = 0;
+	int most_waited_ = 0;
 	OpticsFramesCore *core_ = nullptr; // its pixels and their histories, in the arithmetic asked for
 	int64_t read_ = 0, rays_ = 0, most_rays_ = 0, corrections_ = 0, walls_ = 0, lean_ = 0;
 	double budget_;
@@ -999,6 +1061,24 @@ std::string check_O12(const OpticsFrames &frames, const OpticsScene &scene, int 
 // O35, a kept beam's wall is its geometry's (GAME_SPEC §18, Stage 201): every pixel of the sample whose fixed estimate
 // reads walls kept with its beams reads, value for value, the estimate with every wall found afresh: no wall is read
 // for steps it was not found for. `held`: how many pixels read kept walls. "" when it holds.
+// (Stage 495) The rays' budget's rule for the pixels coloured again in turns (the per-pixel source's colour_stride,
+// colour_points, colour_turn): the stride for so many changed pixels under a budget of `points`, what the colouring
+// takes of the budget at it, whether frame `frame` is the turn of the tile of pixel (x, y) at a stride, and the
+// longest stride.
+int optics_colour_stride(double changed, double points);
+double optics_colour_points(double changed, double points);
+bool optics_colour_turn(int x, int y, int frame, int stride);
+int optics_colour_stride_most();
+// O41, a step not taken was no step (GAME_SPEC §18, Stage 495): frames whose idle steps are skipped (`idle`), stepped
+// through the same scenes as frames with every step taken (`whole`), are those frames, pixel for pixel and value for
+// value: history, estimate, what is asked, what is shown. "" when it holds.
+std::string check_O41(const OpticsFrames &whole, const OpticsFrames &idle, const OpticsScene &scene, int x0, int y0, int x1, int y1, int step);
+// O42, what waits its turn is coloured in time and within the budget (GAME_SPEC §18, Stage 495): after a frame of
+// `frames` (its turns on), no pixel has waited optics_colour_stride_most() frames; and where the stride for
+// `kept_before` (the count kept before the frame, changed_kept()) is under the longest and the frame found no more
+// changed than that, the pixels coloured again (changed less waiting) are within half as much again of the budget's
+// room, and four tiles' pixels more. "" when it holds.
+std::string check_O42(const OpticsFrames &frames, int64_t kept_before);
 // O36, the lean pass is the pass (GAME_SPEC §18, Stage 201): frames whose pixels read by their own rays are stepped
 // first by the lean pass's step (`split`), stepped through the same scenes as frames stepped in full alone (`whole`),
 // hold every pixel of the sample, value for value: its history, estimate and asks, and its colour. "" when it holds.

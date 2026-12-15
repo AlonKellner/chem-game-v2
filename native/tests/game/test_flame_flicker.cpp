@@ -180,7 +180,7 @@ Against frames_against_truth(lab::OpticsScene scene, int x0, int y0, int w, int 
 
 } // namespace
 
-TEST_CASE("flame moves: a flame puffs where its solved fluctuation is near its bore's frequency (its cycle what of it repeats), stands still where it is far from it, and is drawn at its bore's frequency to a 64th of a hertz (Stage 336)") {
+TEST_CASE("flame moves: a flame puffs where its first harmonics hold `cycle_held` of its fluctuation, stands still where they do not, and each burner is drawn at the mean of its puffing rungs' frequencies to a 64th of a hertz (Stage 488)") {
 	for (const ff::Kind &k : ff::table()) {
 		for (const ff::Rung &r : k.rungs) {
 			bool still = true;
@@ -189,13 +189,14 @@ TEST_CASE("flame moves: a flame puffs where its solved fluctuation is near its b
 			}
 			const double held = r.captured.size() >= static_cast<size_t>(ff::HARMONICS) ? r.captured[ff::HARMONICS - 1] : 0.0;
 			MESSAGE(k.name << " " << r.param << ": " << r.flicker_hz << " Hz, its first " << ff::HARMONICS << " harmonics hold " << held << (still ? " (it stands still)" : ""));
-			// (Stage 336) a fluctuation within three tenths of its bore's frequency puffs (Cetegen and Ahmed's: its
-			// scatter some 20 %); farther, it is the solver's noise: drawn still
-			const double bore_hz = 1.5 / std::sqrt(k.name == "bunsen" ? 0.013 : 2.0 * ff::spirit(1.0).bore_radius_m);
-			CHECK(still == !(r.flicker_hz > 0.0 && std::abs(r.flicker_hz - bore_hz) <= 0.3 * bore_hz));
+			// (Stage 488) a cycle whose first harmonics hold 0.4 of its fluctuation puffs (data/flame.json `cycle_held`);
+			// less is the solver's noise: drawn still
+			CHECK(still == !(r.flicker_hz > 0.0 && held >= 0.4));
+			CHECK(ff::puffs(r) == !still);
 		}
 	}
-	// (Stage 336) the lazy Bunsen, at a laboratory burner's gas, puffs at every setting with its air near closed
+	// (Stage 336) the lazy Bunsen, at a laboratory burner's gas, puffs at every setting with its air near closed;
+	// (Stage 488) and the spirit burner's tall flames
 	for (const double param : { 0.05, 0.15, 0.3 }) {
 		CHECK(ff::at(*ff::kind("bunsen"), param).wave[0] != ff::Field{}.wave[0]);
 	}
@@ -206,7 +207,13 @@ TEST_CASE("flame moves: a flame puffs where its solved fluctuation is near its b
 		MESSAGE(name << " puffs at " << hz << " Hz");
 		CHECK(hz * 64.0 == std::round(hz * 64.0)); // (a whole number of cycles in the pass's 64 s: its wrap no step)
 	}
-	CHECK(ff::flicker_hz("bunsen") == doctest::Approx(1.5 / std::sqrt(0.013)).epsilon(0.01)); // (Stage 336: a 13 mm bore)
+	for (const double share : { 1.0, 1.35 }) {
+		CHECK(ff::at(*ff::kind("spirit"), share).wave[0] != ff::Field{}.wave[0]);
+	}
+	// (Stage 488) the Bunsen's rate its solved puffs', within Cetegen and Ahmed's for its 13 mm bore by three tenths (its
+	// scatter some 20 %; data/flame.json `puff_hz_sqrt_m`); the spirit burner's 6 mm wick is below the correlation's
+	// range (its puffs the solver's alone: docs/TDD_488_CONVERGED_FLAMES.md, Open)
+	CHECK(ff::flicker_hz("bunsen") == doctest::Approx(1.5 / std::sqrt(0.013)).epsilon(0.3));
 }
 
 TEST_CASE("flame moves: a closed form of the time: over a whole cycle (or a frame that spans one) it is its mean, at a moment it moves about its mean, and it is never under nought (Stage 314)") {

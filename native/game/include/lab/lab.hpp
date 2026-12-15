@@ -190,6 +190,15 @@ struct ItemView {
 	double field = chem::STANDARD_GRAVITY, field_gradient = 0.0;
 	// (zone settling) the share of its bulk what lies in it fills (a sludge's; a heap's packing where none: 0.5)
 	double bed_share = 0.5;
+	// (Stage 473, GAME_SPEC §11 A sediment as strata) what lies, as it arrived, from its floor up: each its solids' volume
+	// (cm^3), where its pile's top stands along the level line across the vessel (-1 to 1: 0 its middle), its slope (0:
+	// level, a sludge), and whether it rained (spread over the floor) or fell at a point (a tip, or dry)
+	struct Stratum {
+		double cm3 = 0.0, apex = 0.0, slope = 0.0;
+		bool rain = false;
+		std::vector<std::pair<std::string, double>> solids; // (Stage 476) each species' cm^3 in it
+	};
+	std::vector<Stratum> strata;
 	// (Stage 475, GAME_SPEC §13 To a mark) its settled solids as they stand, their gaps and all, mL: a heap's at its
 	// packing, a sludge's looser (as the picture draws its bed); and what it holds as a hand pours it, its liquids and
 	// its solids as they stand: its liquid and its solids' own volume, or its bed and what its liquid holds up where
@@ -381,6 +390,13 @@ struct ItemView {
 		double rpm = 0.0, rcf = 0.0, set_rpm = 0.0, timer_s = 0.0, imbalance_g = 0.0;
 		std::optional<double> left_s;
 	} spin;
+	// (Stage 474, GAME_SPEC §13 refractometer, density meter) what an instrument's own cell holds, mL (its liquid and its
+	// solids), and what it reads: a refractometer its nD, a density meter its g/cm3 and its temperature (none: too little
+	// of it, or out of its range)
+	struct Sample {
+		double ml = 0.0;
+		std::optional<double> nd, g_cm3, celsius;
+	} sample;
 	// (Stage 288, GAME_SPEC §13.18) a vessel's liquid as light crosses it at the middle of what it holds: the absorbance
 	// at each nanometre from 380 to 780 (empty: no liquid there); the path, cm; its peak (the first nanometre of the
 	// most) and the absorbance there; the CIE L* of daylight through it. Derived: no save or digest holds it.

@@ -444,8 +444,75 @@ int main(void) {
 		fprintf(stderr, "two frames of 40 ms did not lower the rays' budget\n");
 		return 1;
 	}
+	/* Stage 484: the level of the rays' limits. Off with the governor: level 0, Stage 465's five, whatever the frames.
+	 * On: kept frames lift it to the picture with none while the rays' budget is whole, in one lift on a light bench;
+	 * a level's missed frames lower the level and leave the rays' budget and the tag; a size not its own is
+	 * refused */
+	{
+		cg_ray_limits limits;
+		int i, level = 0;
+		limits.size = sizeof limits;
+		cg_ui_set_governor(ui, 0.0, CG_OPTICS_RAY_POINTS);
+		for (i = 0; i < 200; ++i) {
+			level = cg_ui_frame_detail(ui, 1000.0 / 120.0, 2.0, 50000.0);
+		}
+		if (level != 0 || cg_ui_ray_limits(ui, &limits) != CG_OK || limits.level != 0 || limits.lifts != 0 || limits.tag != 0 || limits.legs != 2 || limits.wavelengths != 1 || limits.turns != 0 || limits.meetings != 4 || limits.one_way != 0) {
+			fprintf(stderr, "the rays' limits are not level 0's with the governor off\n");
+			return 1;
+		}
+		cg_ui_set_governor(ui, 1000.0 / 120.0, CG_OPTICS_RAY_POINTS);
+		for (i = 0; i < 1200; ++i) {
+			level = cg_ui_frame_detail(ui, 1000.0 / 120.0, 2.0, 50000.0);
+			(void)cg_ui_frame_cost(ui, 1000.0 / 120.0, 2.0);
+		}
+		if (level != CG_RAY_LEVELS - 1 || cg_ui_ray_limits(ui, &limits) != CG_OK || limits.level != level || limits.lifts != 1 || limits.tag != 1 || limits.legs != 3 || limits.wavelengths != 4 || limits.turns != 4 || limits.meetings != 16 || limits.one_way != 1) {
+			fprintf(stderr, "ten seconds of kept frames did not lift the rays' limits to none (level %d)\n", level);
+			return 1;
+		}
+		for (i = 0; i < 2; ++i) { /* (two misses in ten frames: a trend; from level 0 on they are the rays' governor's) */
+			level = cg_ui_frame_detail(ui, 3000.0 / 120.0, 2.0, 400000.0);
+			if (cg_ui_frame_cost(ui, 3000.0 / 120.0, 2.0) != CG_OPTICS_RAY_POINTS) {
+				fprintf(stderr, "a level's missed frame lowered the rays' budget\n");
+				return 1;
+			}
+		}
+		if (level != 0 || cg_ui_ray_limits(ui, &limits) != CG_OK || limits.lifts != 1 || limits.tag != 1) {
+			fprintf(stderr, "frames of three refreshes did not lower the rays' limits to level 0 (level %d), or the lowering was counted a lift\n", level);
+			return 1;
+		}
+		limits.size = 4;
+		if (cg_ui_ray_limits(ui, &limits) != CG_ERR_INVALID_ARGUMENT || cg_ui_ray_limits(ui, NULL) != CG_ERR_INVALID_ARGUMENT) {
+			fprintf(stderr, "cg_ui_ray_limits took a struct not its own\n");
+			return 1;
+		}
+	}
 	cg_ui_frame(ui, 1.0 / 60.0); /* (closed with a frame's steps in flight) */
 	cg_ui_close(ui);
+
+	/* Stage 478: a table set read in play. A host adds each file's text and loads; with none added the load is refused
+	 * with the file it wanted, no lab opens on a set not loaded, and null is refused. (A whole set loaded and played:
+	 * ctest chem_tool_tables_in_play.) */
+	cg_tables *tables = cg_tables_new();
+	if (tables == NULL || cg_tables_species_count(tables) != 0 || cg_tables_reaction_count(tables) != 0 || cg_tables_hash(tables) != NULL) {
+		fprintf(stderr, "a table set not yet loaded holds something\n");
+		return 1;
+	}
+	if (cg_tables_load(tables) != CG_ERR_INVALID_ARGUMENT || strstr(cg_last_error(), "elements.json") == NULL) {
+		fprintf(stderr, "a table set with no file was loaded: %s\n", cg_last_error());
+		return 1;
+	}
+	if (cg_lab_open_on(tables, "{}") != NULL || cg_lab_open_on(NULL, "{}") != NULL) {
+		fprintf(stderr, "a lab opened on a table set that was not loaded\n");
+		return 1;
+	}
+	if (cg_tables_add(NULL, "x.json", "{}", 2) != CG_ERR_INVALID_ARGUMENT || cg_tables_add(tables, NULL, "{}", 2) != CG_ERR_INVALID_ARGUMENT ||
+			cg_tables_add(tables, "elements.json", "{", 1) != CG_OK || cg_tables_load(tables) != CG_ERR_INVALID_ARGUMENT ||
+			strstr(cg_last_error(), "elements.json") == NULL) {
+		fprintf(stderr, "a table set's bad file was not refused by its name: %s\n", cg_last_error());
+		return 1;
+	}
+	cg_tables_free(tables);
+	cg_tables_free(NULL);
 	printf("capi_c_smoke: %s\n", cg_build_name());
 	return 0;
 }
