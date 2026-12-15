@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-15, Stage 511; a view come to rest traced in turns)
+## 0.516.2 (2026-12-15, Stage 511; a view come to rest traced in turns)
 
 - `docs/TDD_511_ARRIVALS_IN_TURNS.md` (T-REN-ZOOM-5; GAME_SPEC §12.3, §18 O34 (g), O44, §20; R-GPU-5). The lab is as it was:
   every digest, record and session.
