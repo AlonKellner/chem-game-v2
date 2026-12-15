@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.510.1 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.510.2 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -3553,6 +3553,9 @@ For each light:
    A light keeps two tables over its energy, built on the CPU at whatever resolution its lines need
    (a line a hundredth of a nanometre wide is resolved): the wavelength at each share of the
    energy, and the cumulative colour up to it. From them the GPU forms the `n` bands for any `n`.
+   (Stage 498) The room light's last entry runs from 715 to 780 nm, where its light falls a hundredfold: the cumulative
+   colour inside it is read by the nanometre (after the table the other way), or a narrow line there (a flame's potassium,
+   766.5 nm) weighs ten times its own. The bands are where they were.
 2. **One point per band.** Each band carries one point at an exact wavelength inside it, placed
    by an offset that is the pixel's own and moves every frame (a golden-ratio step, so successive
    frames fill the band evenly). At its point the band reads every layer between the light and
@@ -4857,7 +4860,7 @@ A flame shows what is in it: the flame test (curriculum experiment 10). Data: `d
 - **Drawn**: as up to three Cone bodies over the field's box that share its grid in the images' buffer (`MORE`: its
   start, 3, the channel and the long-wave channel, pixels of path a unit). `thing_at` reads the column between the
   cells' centres, and the shading is a Cone's (the path through glowing gas). The inner cone and the mantle emit
-  by their emitters (`flame_blue`, `flame_mantle`), and the flame's metals glow in the mantle. The soot glows by
+  by their emitters (below, "A flame's blue"), and the flame's metals glow in the mantle. The soot glows by
   heat: its absorption is its emitter's light over Planck's law at the flame's temperature (Kirchhoff's), so it is
   as bright as the emitter where it is thin, no brighter than a black body where it is thick, and it darkens what
   is behind it. In the long-wave the mantle reads the hot gas with `flame_blue`'s grey gas, and the soot its soot.
@@ -4866,6 +4869,22 @@ A flame shows what is in it: the flame test (curriculum experiment 10). Data: `d
 - **Measured**: Roper's flame height (within 30 % for the Bunsen below its rich limit, 40 % for the spirit
   burner), the puffing frequency for its bore (Cetegen and Ahmed, within 30 %), and methane's laminar flame speed
   through its measured points.
+
+**A flame's blue** (Stage 498; `docs/TDD_498_FLAME_LIGHT.md`; `docs/DATA_SOURCES.md`, "A flame's light (Stage 498)").
+What a sootless flame glows with is three molecules' light, each a table of energy a nanometre made ahead from its
+measured constants (`tools/flame_light.py`, `data/optics/flame_{ch,c2,co2}.csv`): CH*'s bands (431 nm), C2*'s Swan bands
+(474, 517, 564 nm) and CO2*'s continuum.
+- The premixed inner cone: CH*, CO2* and C2*, the last against the first by its equivalence ratio (`c2_ch`, Kojima et
+  al.'s; `flame_field::blend`): violet-blue with the air wide open, blue-green as it is closed.
+- The mantle over a premixed cone burns carbon monoxide and hydrogen: CO2*'s continuum alone. A diffusion flame's (the
+  valve shut, a spirit burner's) is mostly CH*'s. Between, by how much of the cone stands.
+- Each mixture is as bright as the emitter before it: the colour moves with the valve, the brightness with the field.
+- A metal's light beside it: potassium's violet pair at its measured share of the red one (a flame takes back most of a
+  resonance line's own light), and copper's chloride's blue bands beside its hydroxide's green, by the chloride the
+  drop held (a drop carries its chloride only with copper: a flame's load is otherwise its metals).
+- A metal's line that holds a thousandth of its light, or a fiftieth of what the eye takes of it, has cuts of its own
+  (§12.2); while a flame's sixteen cuts allow it, one at each whole nanometre of the line, between which its glow is a
+  straight line, so a band read at its middle has the line exactly.
 
 **A flame moves** (Stage 314; the roadmap's T-LIQ-6 part 2; `docs/TDD_314_FLAME_FLICKER.md`). A flame puffs. Its
 puffing is a closed form of the simulated time and the burner's state, never state, so any speed-up or slow-down
@@ -4885,7 +4904,9 @@ draws the same flame at the same moment:
 - **A frame is its mean over the span it stands for** (`OpticsScene::phase_span`, the simulated seconds since the
   frame before): each harmonic n is turned to its phase at the span's middle and multiplied by sinc(π n f Δ).
   At 1x and 60 frames a second, the third harmonic is damped to a third. A span of a whole cycle or more (a
-  speed-up) shows the mean, with no strobing. No column is under nought.
+  speed-up) shows the mean, with no strobing. No column is under nought. (Stage 498) Nor is any harmonic
+  over twice its cell's mean, which no light never under nought has: the ladders are held to it as they are read, or a
+  cell whose column is next to nothing draws a block of light beside the flame.
 - **Drawn**: the pass is stepped in the mean scene and caches a flame as Stage 233 caches bubbles (§12.2, two
   colours):
   - the pixel's layers name the moving flame they glow with (its first body, `FLAME_CYCLE`), and its second colour
@@ -4893,8 +4914,9 @@ draws the same flame at the same moment:
   - shown at the frame's phase, the light is a straight line between the two colours in R. R is the flame's
     columns there at the phase over their mean, each channel weighed by its luminance (`FLAME_WEIGHTS`; in the
     long-wave its hot gas alone);
-  - R is exact where one channel is all the pixel sees, and keeps the brightness where channels mix. The hue is
-    off by up to 4 in b* where the yellow soot and the blue mantle puff unlike each other (TDD 314, Open).
+  - R is exact where one channel is all the pixel sees. (Stage 498) Where channels mix there is an R for each of CIE X,
+    Y and Z, each channel weighed by its own (`FLAME_X`, `FLAME_Z`, the metals' light with the mantle's), so the
+    brightness and the hue both hold where the yellow soot and the blue mantle puff unlike each other.
   - A pixel that sees two moving things (a flame and bubbles) is drawn in the mean, as two bubbly bodies are.
   - An instrument reads the mean.
 - **The flat tier** draws each channel's outline at the frame's phase, its level the mean's.
@@ -8694,7 +8716,8 @@ Full-model additions (§6): mechanical equilibrium at rest, booked work equals `
 | Haze is single scattering, the light it turns back crossing its liquid to the mean depth of a first scattering: half a chord where it is thin, a scattering length where it is thick (Stage 316; its optical depth read to 16 at most) | A stirred suspension's colour is approximate (light scattered many times in a cloud is taken by its liquid more than once); its opacity follows the particles' count and size; a cloud thicker than an optical depth of 16 shows its liquid's colour through a sixteenth of its chord, not less |
 | A balloon is seen only by the light through it; a flame's shape is solved ahead of time, not by the lab (Stage 313): a jet without chemistry burnt as Burke and Schumann's sheet, its mean and its cycle's first three harmonics (Stage 314), its soot calibrated by eye; under what stands over it a Bunsen's flame is solved again against a cold, endless floor at four gaps and read between them (Stage 320) | No sheen on the rubber; the burner is a hot reservoir with no chemistry; a flame is some quarter shorter than Roper's height (a lazy Bunsen's at a laboratory burner's gas up to a third, a spirit burner's up to two fifths); a flame puffs at its bore's frequency where its solved fluctuation is near it, and draws only what of it repeats (Stage 336), a spirit burner's at a third of its rate standing still (its fluctuation noise), and where soot and mantle mix as it puffs their hue is off by a few units; a floor is as wide as the flame spreads (a narrow crucible's flame does not curl up its sides), cold whatever its temperature, and solid (a gauze's mesh lets no flame through); its quench layer is below the solver's cell (only the wall's cell faded); a spirit burner's flame is not spread by a floor, only cut at it |
 | What is seen past a flame's hot gas, or a warm or cold vessel's air (Stage 380), is bent by it at its true size (Stage 319): Gladstone and Dale's index from its field's hot column, then a plume carrying the heat its flame gives the air, its energy kept at every height (Heskestad's speed and widths, its contrast solved from its heat, so it falls as it spreads), turbulent as waves about its eddies' frequency carried up with it, standing upright in still air, drawn while it bends light by more than 1e-5 rad, as a pixel is shown, a closed form of the time; a vessel's sides' laminar boundary layer (Squire's integral solution) and a plume carrying the heat its outside gives the air by convection, rising from its top or sinking from a cold one's floor | Only the bare wall, and the wall through the flame, are moved (a vessel or the burner at the flame's layer, or glass past it, are not); over a vessel its plume rises from the floor as wide as the vessel, not round its sides; Heskestad's far-field laws are taken near a small flame (begun where its light ends, no hotter than 900 K over the room), its mean carrying all its heat (his profiles some 0.75, the rest turbulent); a Bunsen's radiant fraction is a diffusion and a premixed flame's, not measured on one; the turbulence is a band of waves, not eddies of every size; no draught (the room's air still); a vessel's outside a frustum from its foot to its top (a flask's neck and shoulder not followed), its layer laminar and Squire's (some 8 % from the exact solution), its plume Heskestad's turbulent one from its top however weak, its mouth's outflow not yet its own (Stage 369's cloud), a flame's plume and its vessel's added, not merged; at most eight sources drawn; one index for every wavelength (589.3 nm); the flat tier draws none |
-| A flame test's drop is the burner's display state, not matter (Stage 82): its atoms' lines and their molecules' bands by a Boltzmann sum and calibrated shares, the partition function a ground level's g | The drop is not taken from the vessel (0.02 mL, under the hand's resolution); no self-absorption (a strong sodium flame's lines do not reverse); a chloride's own bands (CuCl's blue) and the continuum (potassium's lilac) are not modelled; a solid's grains on the loop are not taken (a solution only) |
+| A flame's blue is three molecules' light mixed by its mixture alone (Stage 498): C2* against CH* by the equivalence ratio, CO2*'s continuum against CH* as one measured flame had it | CO2* against CH* does move with the mixture (no source read gives it on an absolute scale); a spirit flame's blue is methane's; the OH* and H2O bands outside 380 to 780 nm are not seen |
+| A flame test's drop is the burner's display state, not matter (Stage 82): its atoms' lines and their molecules' bands by a Boltzmann sum and calibrated shares, the partition function a ground level's g | The drop is not taken from the vessel (0.02 mL, under the hand's resolution); no self-absorption by amount (a strong sodium flame's lines do not reverse; potassium's red against its violet at one measured flame's ratio, Stage 498); of the chlorides' own bands copper's alone, in proportion to the chloride (the others' are not seen from a watery drop); potassium's faint continuum is not modelled; a solid's grains on the loop are not taken (a solution only) |
 | A discharge lamp's lines are NIST's relative intensities, not a radiometric calibration; a lamp and a drying oven are burners (Stage 85) | A lamp's lines against each other as their sources saw them; no lamp lights the room (its light is seen where it is, as a flame's); an oven is a reservoir with a conductance to what stands in it, drawn as its shelf, not a box around it |
 | A filter crucible's suction is its frit's flow law, not a pressure in its flask; its wet cake's porosity one value (Stage 85) | The flask is not evacuated; the cake holds half its bulk of water, whatever its grains; a funnel's paper residue is still scraped dry as drained (Stage 59) |
 | A tube stands on the bench's squares by itself (Stage 85); a rack holds one where it is loaded (Stage 423) | A round- or cone-floored tube stands upright on the bench out of a rack, where a real one falls over |

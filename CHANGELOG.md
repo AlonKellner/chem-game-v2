@@ -1,5 +1,27 @@
 # GAME_SPEC version history
 
+## 0.510.2 (2026-12-15, Stage 498; a flame's light from measured spectra)
+
+- `docs/TDD_498_FLAME_LIGHT.md` (T-BURN-2, R-BURN-1). The picture alone: no instrument's reading, digest or record moves.
+  - **A flame's blue is measured**: CH*'s bands, C2*'s Swan bands and CO2*'s continuum, each made ahead from its source's
+    constants (`tools/flame_light.py`), in place of Gaussians placed by eye. Mixed as Nori's spectrum of a methane flame
+    has them, which they give to within 5 % of its peak.
+  - **The inner cone turns with the air**: C2* against CH* by the equivalence ratio (Kojima et al.): violet-blue wide
+    open, blue-green as the collar closes. The mantle over it is CO2*'s continuum; a diffusion flame's mostly CH*'s. Each
+    as bright as it was.
+  - **A flickering flame holds its hue** where yellow soot and blue mantle puff unlike (TDD 314's Open): a ratio for each
+    of CIE X, Y and Z in place of one, with no more of a pixel kept.
+  - **Potassium's lilac**: its violet pair at its measured share of its red one (Meyerriecks and Kosanke).
+  - **Potassium's red is its spectrum's**: single pixels had it deep red and the rest not at all, and with that put right
+    it was ten times too bright, as the light's table took its last 65 nm for even. Its colour there is read by the
+    nanometre (GAME_SPEC §12.2): by hand 0.330 of the room's red, drawn 0.321, in the truth 0.323.
+  - **A metal's flame has no grain**: each line is cut at its whole nanometres, so a pixel has its light exactly
+    (between neighbours on the eye metric, potassium's 6.5 to 0.8, sodium's 15.7 to 3.2).
+  - **No faint blocks beside a puffing flame**: a light never under nought has no harmonic over twice its mean, and the
+    flame's ladders are held to that as they are read.
+  - **Copper chloride's blue**: its CuCl bands beside its hydroxide's green, by the chloride the drop held. A drop
+    carries its chloride into the flame only with copper; a flame's load in umol counts its metals alone.
+
 ## 0.510.1 (2026-12-15, Stage 502; a pair side by side drawn at its frame's cost)
 
 - `docs/TDD_502_SIDE_BY_SIDE_COST.md` (GAME_SPEC §12, §13.20; R-GPU-5). The same picture, sooner.
