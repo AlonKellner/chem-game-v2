@@ -4,7 +4,8 @@ on the GPU. Godot draws with the GPU only with a window ("--headless" draws noth
 the front as it opens: every timing, picture and compile took the focus from whoever was at the machine.
 
 tools/slots.py gpu runs its command with a `godot` first on PATH that loads tools/quiet_godot.m into the real one:
-the window is made and drawn to, and never shown. `make run`, the game itself, holds no GPU lock and is as it was.
+the window stands below the desktop's picture, unseen, and is drawn to as fast as one in front. `make run`, the game
+itself, holds no GPU lock and is as it was.
 
   GPU_WINDOW=1          the run's window is shown as it was before: to watch a play
   quiet_godot.py path   # the quiet godot's path (built if need be), for a run outside slots.py
@@ -108,8 +109,10 @@ int main(int argc, char **argv) { @autoreleasepool {
 	[app activateIgnoringOtherApps:YES];
 	[w makeKeyAndOrderFront:nil]; [w orderFront:nil]; [w orderFrontRegardless]; [w miniaturize:nil];
 	[[NSRunLoop currentRunLoop] runUntilDate:[NSDate dateWithTimeIntervalSinceNow:0.3]];
-	printf("policy %ld shown %d active %d seen %d inherited %d arg %s\\n", (long)app.activationPolicy, w.visible || w.miniaturized,
-		app.active, (w.occlusionState & NSWindowOcclusionStateVisible) != 0, getenv("DYLD_INSERT_LIBRARIES") != NULL, argc > 1 ? argv[1] : "-");
+	w.level = NSNormalWindowLevel;
+	printf("policy %ld above the desktop %d active %d key %d minimized %d inherited %d arg %s\\n", (long)app.activationPolicy,
+		w.visible && w.level >= CGWindowLevelForKey(kCGDesktopWindowLevelKey), app.active, w.keyWindow, w.miniaturized,
+		getenv("DYLD_INSERT_LIBRARIES") != NULL, argc > 1 ? argv[1] : "-");
 } return 0; }
 """
 
@@ -135,7 +138,7 @@ def self_test():
             env.pop("GODOT_BIN", None)
             os.environ["PATH"] = env["PATH"]
             os.environ.pop("GODOT_BIN", None)
-            wanted = "policy %d shown 0 active 0 seen 1 inherited 0 arg --path x"
+            wanted = "policy %d above the desktop 0 active 0 key 0 minimized 0 inherited 0 arg --path x"
             # by its name through a shell and the system's perl (which lets no DYLD_ variable through), and by its path
             for cmd in (["sh", "-c", "perl -e 'alarm 20; exec @ARGV' godot '--path x'"], [godot, "--path x"]):
                 quiet_cmd, quiet_env = quieted(cmd, env)

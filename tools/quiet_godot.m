@@ -1,7 +1,9 @@
 // (Stage 516, docs/TDD_516_QUIET_WINDOWS.md) Loaded into a Godot that a tool runs on the GPU (tools/quiet_godot.py): its
-// window is made and drawn to as ever, and never put on the screen; the application is none a person can switch to
-// (no Dock icon, no menu bar) and never comes to the front. The frames are the same: they are drawn to the host's own
-// 1920 x 1080 viewport, and the window's layer takes them whether or not it is shown.
+// window stands below the desktop's picture, where nothing shows it; the application is none a person can switch to (no
+// Dock icon, no menu bar) and never comes to the front. The frames are the same: they are drawn to the host's own
+// 1920 x 1080 viewport. The window is on the screen's list all the same, and not merely left out of it: macOS gives a
+// window that is hidden, clear or wholly behind another application's a frame 120 times a second and no more, whatever
+// vsync says, and a mark faster than that would be timed at 8.33 ms.
 #import <AppKit/AppKit.h>
 #import <objc/runtime.h>
 
@@ -29,19 +31,27 @@ __attribute__((constructor)) static void quiet(void) {
 		put([NSRunningApplication class], @selector(activateWithOptions:), ^BOOL(id self, NSUInteger options) {
 			return NO;
 		});
-		// every way onto the screen, and into the Dock (the host minimizes its window while a compile ends: Stage 197)
-		put(window, @selector(makeKeyAndOrderFront:), ^(id self, id sender) {});
+		// the one way onto the screen: below the desktop's picture, on every space, left out of Mission Control
+		const SEL order = @selector(orderWindow:relativeTo:);
+		const SEL level = @selector(setLevel:);
+		void (*const ordered)(id, SEL, NSWindowOrderingMode, NSInteger) = (void *)method_getImplementation(class_getInstanceMethod(window, order));
+		void (*const levelled)(id, SEL, NSWindowLevel) = (void *)method_getImplementation(class_getInstanceMethod(window, level));
+		put(window, @selector(makeKeyAndOrderFront:), ^(NSWindow *self, id sender) {
+			self.ignoresMouseEvents = YES;
+			self.collectionBehavior = NSWindowCollectionBehaviorCanJoinAllSpaces | NSWindowCollectionBehaviorStationary | NSWindowCollectionBehaviorIgnoresCycle;
+			levelled(self, level, CGWindowLevelForKey(kCGDesktopWindowLevelKey) - 10);
+			ordered(self, order, NSWindowAbove, 0);
+		});
+		put(window, level, ^(id self, NSWindowLevel to) {});
+		put(window, order, ^(id self, NSWindowOrderingMode mode, NSInteger other) {});
 		put(window, @selector(orderFront:), ^(id self, id sender) {});
 		put(window, @selector(orderBack:), ^(id self, id sender) {});
 		put(window, @selector(orderFrontRegardless), ^(id self) {});
-		put(window, @selector(orderWindow:relativeTo:), ^(id self, NSWindowOrderingMode mode, NSInteger other) {});
 		put(window, @selector(makeKeyWindow), ^(id self) {});
+		// (the host minimizes its window while a compile ends: Stage 197)
 		put(window, @selector(miniaturize:), ^(id self, id sender) {});
 		put(window, @selector(toggleFullScreen:), ^(id self, id sender) {});
-		// drawn as if it were seen, and the process not slowed as one nobody looks at (App Nap)
-		put(window, @selector(occlusionState), ^NSWindowOcclusionState(id self) {
-			return NSWindowOcclusionStateVisible;
-		});
+		// the process not slowed as one nobody looks at (App Nap)
 		awake = [[NSProcessInfo processInfo] beginActivityWithOptions:NSActivityUserInitiated | NSActivityLatencyCritical
 		                                                       reason:@"a run timed or pictured on the GPU"];
 	}
