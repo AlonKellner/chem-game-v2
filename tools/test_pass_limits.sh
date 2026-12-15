@@ -62,7 +62,7 @@ if [ "$untagged" -le "$lifted" ]; then
 	exit 1
 fi
 # a lowering leaves what was kept at the higher level: held at 6x after it, the picture is no further from the frames
-# with none than level 0's, and traces no more rays (1 visibly apart and no ray measured, where level 0 has 15 and 3,840)
+# with none than level 0's, and traces no more rays (Stage 484 measured 1 visibly apart and no ray, where level 0 had 15 and 3,840)
 last_rays() { awk '$1 == "pass" && $5 != "against:" { v = $13 } END { print v + 0 }' "$1"; }
 lowered=$(last "$dir/lowered"); rays0=$(last_rays "$dir/game"); rays1=$(last_rays "$dir/lowered")
 if [ "$lowered" -gt "$stood" ] || [ $((10 * rays1)) -gt $((11 * rays0)) ]; then

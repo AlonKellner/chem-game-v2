@@ -9,6 +9,9 @@
     from a record one place out: its place was carried as a float, which cannot hold it.
   - **No settled pixel shows less than no light** (**O45**): held over the seams of three tubes at 6x in the gate, and on
     the GPU itself at every picture a play takes.
+  - **A view at rest takes a lift of the rays' limits** where vessels stand in vessels: it was mostly not told of one, the
+    number that tells it lost in a sum too large for it. Such a view's limits are lifted less often for now (TDD 517 §5).
+  - The tubes settling at 6x, a player's governed frame: 8.3 ms from 13 to 15; the other views as they were.
   - A first correction is shown at its whole weight, as it was: measured, it is nearer the truth than the estimate alone.
 
 ## 0.516.2 (2026-12-15, Stage 511; a view come to rest traced in turns)
