@@ -84,14 +84,15 @@ public:
 	double lifted(double frame_ms, double cpu_ms, double load, double asked = -1.0);
 	// (Stage 521) the limits on a ray were lifted: its pixels ask anew, of rays that cost more. A settled view's budget is
 	// whole for want of asks, not because a frame that spends it keeps the target (a vessel of 3,000 pixels: one frame of
-	// 42 ms on a modelled GPU), so the lift begins with LIFT points and is raised as its frames keep it
-	static constexpr double LIFT = 2.0 * FLOOR;
+	// 42 ms on a modelled GPU), so the lift begins with the floor's points and is raised as its frames keep it
 	double lift();
 	double points() const { return points_; }
 	double ceiling() const { return ceiling_; }
 	double target_ms() const { return target_ms_; }
 	// whether it is holding the budget under its ceiling now (what a player is shown, GPU_QUALITY §4.4)
 	bool lowered() const { return points_ < ceiling_; }
+	// (Stage 521) whether no fewer rays can answer a miss now: the budget at its floor, or held after a cut that bought nothing
+	bool answered() const { return points_ > FLOOR && hold_ <= 0; }
 	// (Stage 511) whether the pixels asked, and were given it all: the budget holds nothing back though it is lowered
 	bool unspent(double asked) const { return rules_.by_asked && asked >= 0.0 && asked < SPENT * points_; }
 
@@ -197,6 +198,7 @@ public:
 		bool lowers = true;
 		bool backs_off = true; // a lift taken back waits longer before the next
 		bool settles = true; // (Stage 521) a lift is judged once its pixels have settled (Stage 484: from its fourth frame)
+		bool answers = true; // (Stage 521) and at once where the rays' budget has no answer to its misses
 	};
 
 	// The limits at a level: 0, Stage 465's five; 1, the meetings (sixteen a body, four turnings back); 2, the branch
@@ -208,7 +210,8 @@ public:
 	Detail(double target_ms, Rules rules);
 
 	// One frame's measure. Returns the level the next frame's rays are traced at. (Stage 521) `tracing`: a lift's pixels are
-	// still being traced again; `least`: the rays' budget is at its floor, and no fewer rays can answer a miss
+	// still being traced again; `least`: the
+	// rays' budget has no answer to a miss (Governor::answered: at its floor, or a cut of it bought nothing)
 	int frame(double frame_ms, double cpu_ms, bool whole, double load, bool tracing = false, bool least = false);
 	// (Stage 521) whether the last lift's pixels have yet to settle: the frame is the rays' governor's
 	bool settling() const { return settling_; }
@@ -249,26 +252,33 @@ constexpr int DETAIL_LIFTS_MOST = 2;
 std::string check_detail(Detail detail, double base_ms, double rays_ms, const double mult[Detail::LEVELS], double cpu_ms, bool vsync = true, int frames = 14400, int settle = 3600, int change = 0, double rays2_ms = 0.0, int hitch = 0);
 
 // How much of the screen has taken the last lift up (Stage 521, GAME_SPEC §12.3 "A lift is taken up in turns"): PIXELS of
-// those read by rays a frame, as many as are traced again in some 2 ms at level 0 (Stage 464's share of moved pixels).
+// those read by rays a frame, as many as are traced again in some 2 ms at level 0 (Stage 464's share of moved pixels), and
+// half as many after each frame that misses, down to SLOWEST (a higher level's cost more: 5 ms of them, and a level
+// the frame keeps once it has them would be refused for its own tracing); a tenth more after each that keeps.
 class LiftTurns {
 public:
-	static constexpr double PIXELS = 4096.0;
-	static constexpr int FRAMES_MOST = 240; // two seconds at the display's refresh, however many pixels
-	void begin() { share_ = 0.0; }
-	void end() { share_ = 1.0; } // (every pixel starts again anyway: a view come to rest, a pass newly compiled)
-	// one frame made with `load` pixels read by rays; the share that has taken it up in that frame
-	double frame(double load) {
+	static constexpr double PIXELS = 4096.0, SLOWEST = 1024.0;
+	static constexpr int FRAMES_MOST = 480; // however many pixels
+	void begin() {
+		share_ = 0.0;
+		pace_ = PIXELS;
+	}
+	// one frame made with `load` pixels read by rays, the frame before it within its target (`kept`); the share that has
+	// taken it up in that frame
+	double frame(double load, bool kept = true) {
 		if (share_ < 1.0) {
-			const double step = load > PIXELS ? PIXELS / load : 1.0;
+			pace_ = kept ? (pace_ * 1.1 < PIXELS ? pace_ * 1.1 : PIXELS) : (pace_ * 0.5 > SLOWEST ? pace_ * 0.5 : SLOWEST);
+			const double step = load > pace_ ? pace_ / load : 1.0;
 			share_ = share_ + (step > 1.0 / FRAMES_MOST ? step : 1.0 / FRAMES_MOST);
 			share_ = share_ > 1.0 ? 1.0 : share_;
 		}
 		return share_;
 	}
 	double share() const { return share_; }
+	bool slowest() const { return pace_ <= SLOWEST; }
 
 private:
-	double share_ = 1.0;
+	double share_ = 1.0, pace_ = PIXELS;
 };
 
 // O40 (e) (GAME_SPEC §18; Stage 521): the two held together, as a host runs them. A settled frame at level k costs
@@ -276,8 +286,10 @@ private:
 // of the rays' budget, per_k * mult[k] ms a thousand spent. Over `frames` frames from level 0: the mean level over the last
 // quarter is no more than half a level under the highest that keeps the target with its pixels' corrections at the rays'
 // least budget (one that keeps it only with none left misses it until then), nor over the highest whose settled frames
-// keep it, and the frames of the lifts (from each to its settling) are within `LIFT_FRAMES` of the target on the mean. "" when it holds, else what failed ("O40").
+// keep it, and the frames of the lifts (from each to its settling) are within `LIFT_FRAMES` of the target on the mean,
+// with no more than LIFT_MISSES in a row a quarter over it (where level 0 keeps it at the rays' least). "" when it holds, else what failed ("O40").
 constexpr double LIFT_FRAMES = 1.3;
+constexpr int LIFT_MISSES = 24; // the most frames in a row a quarter over the target (a little over it is EVEN's to find): a fifth of a second
 std::string check_lifts(Detail detail, Governor governor, double load, double base_ms, double rays_ms, const double mult[Detail::LEVELS], double trace_ms, double asks, double per_k, double cpu_ms = 3.0, int frames = 4800);
 
 } // namespace lab

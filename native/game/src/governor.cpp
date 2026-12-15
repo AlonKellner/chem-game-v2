@@ -215,8 +215,8 @@ double Governor::frame(double frame_ms, double cpu_ms, double load, double asked
 }
 
 double Governor::lift() {
-	if (target_ms_ > 0.0 && points_ > LIFT) {
-		points_ = LIFT;
+	if (target_ms_ > 0.0 && points_ > FLOOR) {
+		points_ = FLOOR;
 		judging_ = probing_ = cut_since_raise_ = false;
 		afters_ = misses_ = kept_ = hold_ = 0;
 		wait_ = probe_wait_ = rules_.raise_after;
@@ -440,13 +440,10 @@ int Detail::frame(double frame_ms, double cpu_ms, bool whole, double load, bool 
 	if (settling_) {
 		if (std::abs(load - lift_load_) > MOVED * lift_load_) {
 			settling_ = false; // (another load: its frames are judged as any)
-		} else if (tracing) {
-			settle_ms_ = 0.0;
-			return level_;
-		} else if (!whole) {
-			settle_ms_ += frame_ms;
+		} else if (tracing || !whole) {
+			settle_ms_ = tracing ? 0.0 : settle_ms_ + frame_ms;
 			unsettled = settle_ms_ > SETTLE_MOST_MS; // (its corrections are more than the frame affords)
-			if (!unsettled && !least) {
+			if (!unsettled && (!least || !rules_.answers)) {
 				return level_;
 			}
 		} else {
@@ -513,8 +510,13 @@ int Detail::frame(double frame_ms, double cpu_ms, bool whole, double load, bool 
 		} else if (!lifts_own) {
 			wait_ms_[level_] = LIFT_AFTER_MS; // (a new load: its first trial is a first)
 		}
-		lifted_to_ = -1;
-		settling_ = false;
+		// (Stage 521) what its pixels still ask is not the lower level's either: that one is judged once they have it
+		settling_ = rules_.settles && (tracing || !whole);
+		settle_ms_ = 0.0;
+		lifted_to_ = lifts_own && settling_ && level_ > lifted_from_ ? level_ : -1;
+		if (!lifts_own) {
+			lift_load_ = load;
+		}
 	} else if (!settling_) {
 		kept_ms_ += frame_ms; // (a slow frame among them is no frame lost to the wait)
 		if (rules_.lifts && whole && level_ < LEVELS - 1 && kept_ms_ >= wait_ms_[level_]) {
@@ -608,15 +610,20 @@ std::string check_lifts(Detail detail, Governor governor, double load, double ba
 	}
 	LiftTurns turns;
 	int level = detail.level(), lifts = detail.lifts(), counted = 0, lifting = 0;
+	int run = 0, longest = 0;
+	bool kept = true;
 	double waiting = 0.0, points = governor.points(), levels = 0.0, lift_ms = 0.0;
 	char why[256];
 	for (int i = 0; i < frames; ++i) {
-		const double before = turns.share(), traced = load * (turns.frame(load) - before);
+		const double before = turns.share(), traced = load * (turns.frame(load, kept) - before);
 		const bool tracing = turns.share() < 1.0;
 		waiting += traced * asks;
 		const double asked = waiting + 8.0 * traced, spent = std::min(waiting, std::max(points - 8.0 * traced, 0.0));
 		waiting -= spent;
 		const double ms = std::max(base_ms + mult[level] * (rays_ms + trace_ms * traced / 1000.0 + per_k * spent / 1000.0), cpu_ms);
+		kept = ms <= target * Governor::SLACK;
+		run = ms > target * 1.25 ? run + 1 : 0;
+		longest = std::max(longest, run);
 		if (traced > 0.0 || waiting > 0.0) {
 			lift_ms += ms;
 			++lifting;
@@ -627,7 +634,7 @@ std::string check_lifts(Detail detail, Governor governor, double load, double ba
 		}
 		// (as the C API runs them: cg_ui_frame_detail, then cg_ui_frame_cost)
 		const int was = level;
-		level = detail.frame(ms, cpu_ms, !governor.lowered() || governor.unspent(asked), load, tracing, governor.points() <= Governor::FLOOR);
+		level = detail.frame(ms, cpu_ms, !governor.lowered() || governor.unspent(asked), load, tracing, !governor.answered() && (!tracing || turns.slowest()));
 		points = detail.settling() || (was == 0 && level == 0) ? governor.frame(ms, cpu_ms, load, asked, tracing) : governor.lifted(ms, cpu_ms, load, asked);
 		if (detail.lifts() != lifts) {
 			lifts = detail.lifts();
@@ -642,6 +649,11 @@ std::string check_lifts(Detail detail, Governor governor, double load, double ba
 	}
 	if (lifting > 0 && lift_ms / lifting > LIFT_FRAMES * target) {
 		std::snprintf(why, sizeof why, "O40: the lifts' frames are %.1f ms on the mean (%d of them) where the target is %.1f (%.0f pixels traced again, %.0f points a pixel)", lift_ms / lifting, lifting, target, load, asks);
+		return why;
+	}
+	const bool keeps = std::max(base_ms + mult[0] * (rays_ms + per_k * Governor::FLOOR / 1000.0), cpu_ms) <= target * Detail::EVEN;
+	if (keeps && longest > LIFT_MISSES) {
+		std::snprintf(why, sizeof why, "O40: %d frames in a row a quarter over the target (%.1f ms + %.1f ms of rays; %.0f pixels traced again, %.0f points a pixel)", longest, base_ms, rays_ms, load, asks);
 		return why;
 	}
 	return "";
