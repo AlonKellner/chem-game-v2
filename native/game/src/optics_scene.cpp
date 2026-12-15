@@ -362,18 +362,17 @@ void wet_powders(const chem::optics::Media &lit, const std::vector<Grains> &grai
 		return;
 	}
 	Spectrum mixed{};
-	const int nm_count = static_cast<int>(mixed.size());
-	const double first = static_cast<double>(chem::optics::FIRST_NM);
 	for (const Grains &gr : grains) {
 		const Spectrum &row = lit.spectrum(gr.id);
-		const bool known = gr.n > 0.0 && gr.size_um > 0.0 && gr.placed != around;
-		// (each a grain's scattering in that medium over in air: the one over the other is around's over placed's)
-		const std::vector<double> to = known && around > 1.0 ? mie::scatter_ratio(gr.n, gr.size_um, around, first, nm_count) : std::vector<double>();
-		const std::vector<double> from = known && gr.placed > 1.0 ? mie::scatter_ratio(gr.n, gr.size_um, gr.placed, first, nm_count) : std::vector<double>();
-		for (size_t i = 0; i < mixed.size(); ++i) {
-			const double r = gr.darker * row[i];
-			const double ratio = (to.empty() ? 1.0 : to[i]) / (from.empty() ? 1.0 : from[i]);
-			mixed[i] += gr.g * (known ? mie::wet_reflectance(r, ratio) : r);
+		if (gr.n > 0.0 && gr.size_um > 0.0 && gr.placed != around) { // (its grains' scattering in that medium over where it was placed)
+			const std::vector<double> &as_seen = mie::wet_row(row.data(), static_cast<int>(row.size()), gr.darker, gr.n, gr.size_um, around, gr.placed, static_cast<double>(chem::optics::FIRST_NM));
+			for (size_t i = 0; i < mixed.size(); ++i) {
+				mixed[i] += gr.g * as_seen[i];
+			}
+		} else {
+			for (size_t i = 0; i < mixed.size(); ++i) {
+				mixed[i] += gr.g * (gr.darker * row[i]);
+			}
 		}
 	}
 	double grey_g = solid_g; // (what reflects as no species: its grey, as before)
@@ -1944,7 +1943,7 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 				for (const Grains &gr : grains) {
 					if (gr.n > 0.0 && gr.size_um > 0.0 && liquid_n > 1.0) {
 						const double cm = gr.size_um * 1e-4, area = gr.particles * PI * cm * cm / 4.0;
-						const mie::Scattering m = mie::sphere(PI * gr.size_um * 1000.0 * liquid_n / 550.0, gr.n / liquid_n);
+						const mie::Scattering m = mie::sphere_kept(PI * std::min(gr.size_um, mie::RAYS_UM) * 1000.0 * liquid_n / 550.0, gr.n / liquid_n);
 						const double q = std::round((m.q_ext - m.g * m.q_sca) * 1000.0) / 1000.0;
 						extinction_cm2 += area * (q - EXTINCTION_EFFICIENCY);
 					}

@@ -14,6 +14,20 @@
     3.8x 8.3 from 11.3; held at 6x 8.2 from 10.2. A view at 3.8x settles in some 80 frames for 42.
   - The store of beams in the vessel's own frame, the stage's plan, is not built: it would spare one frame of an arrival.
 
+## 0.510.1 (2026-12-15, Stage 502; a pair side by side drawn at its frame's cost)
+
+- `docs/TDD_502_SIDE_BY_SIDE_COST.md` (GAME_SPEC §12, §13.20; R-GPU-5). The same picture, sooner.
+  - **The experiments shown beside their ideal lab** wait at 120 frames a second or near it: freezing_ideal 13.3 ms to
+    7.7, thermometer_ideal 10.6 to 8.4; freezing_point, one screen, 9.6 to 6.8.
+  - **A pair's halves are made while the lab's steps run**, as one screen is; they waited for them.
+  - **What composing a scene did again at every frame is kept**: the room's wall painted once a view (the labels and
+    panels painted with it were thrown away), a wet powder's colours and a suspended crystal's scattering by what they
+    are of, a tube's place in the beaker it stands in. Every screen's, not a pair's alone.
+  - **A grain over a millimetre scatters as one of a millimetre** (a powder's reflectance within 0.005, at the most
+    0.014): a growing crystal's colour was worked out again at each size, 20 ms and more at a time.
+  - **The frame's governor is told what a pair costs**: the two screens' composing, passes and painting were in none of
+    its counts.
+
 ## 0.510.0 (2026-12-15, Stage 510; where every value comes from)
 
 - `docs/TDD_510_PROVENANCE.md` (GAME_SPEC §4.1 "Where a value comes from", §13.7; T-FND-3, part of T-LIC-1; R-GEN-2,

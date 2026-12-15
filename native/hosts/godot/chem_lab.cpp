@@ -1762,7 +1762,11 @@ void ChemLab::show_sides() {
 
 // (Stage 255) each side screen's pass: as the lab's own (optics_frame), its scene its screen's at the pass's scale
 void ChemLab::side_optics_frame() {
+	// (Stage 502) the frame's scene and pass are the two screens' together: what the governor and the plays' reports read
+	const auto ticks = [] { return godot::Time::get_singleton()->get_ticks_usec(); };
+	scene_ms_ = pass_ms_ = 0.0;
 	for (int k = 0; k < 2; ++k) {
+		const uint64_t began = ticks();
 		cg_ui *screen = ui_ != nullptr ? cg_ui_side_screen(ui_, k) : nullptr;
 		OpticsCompute *pass = side_compute_[k].get();
 		if (screen == nullptr || pass == nullptr || !pass->ready()) {
@@ -1773,6 +1777,9 @@ void ChemLab::side_optics_frame() {
 		if (cg_ui_optics(screen, &optics) != CG_OK) {
 			continue;
 		}
+		const uint64_t composed = ticks();
+		scene_ms_ += static_cast<double>(composed - began) / 1000.0;
+		const auto passed = [&] { pass_ms_ += static_cast<double>(ticks() - composed) / 1000.0; };
 		pass->upload(optics);
 		if (optics.view_moving) {
 			if (!side_anchored_[k]) {
@@ -1781,6 +1788,7 @@ void ChemLab::side_optics_frame() {
 				side_anchored_[k] = true;
 			}
 			pass->resample(optics.view_now, side_anchor_view_[k], optics.room, false);
+			passed();
 			continue;
 		}
 		if (side_anchored_[k]) {
@@ -1789,6 +1797,7 @@ void ChemLab::side_optics_frame() {
 		}
 		pass->set_frame_seconds(frame_seconds_); // (Stage 280)
 		pass->run(optics_budget_);
+		passed();
 	}
 }
 
@@ -1803,11 +1812,13 @@ void ChemLab::paint_side(int64_t run) {
 	if (screen == nullptr || sides_[run] == nullptr || !flat_visible_) { // (Stage 255: a picture of the passes alone, LAB_SHOT_PARITY's)
 		return;
 	}
+	const uint64_t began = godot::Time::get_singleton()->get_ticks_usec();
 	cg_draw_list list;
 	list.size = sizeof list;
 	if (cg_ui_draw(screen, &list) == CG_OK) {
 		paint_list(sides_[run], list, false, &textures_);
 	}
+	paint_ms_ += static_cast<double>(godot::Time::get_singleton()->get_ticks_usec() - began) / 1000.0; // (Stage 502)
 }
 
 // (Stage 255) what is drawn over a side screen's pass
@@ -1816,11 +1827,13 @@ void ChemLab::paint_side_over(int64_t run) {
 	if (screen == nullptr || side_over_[run] == nullptr || !flat_visible_) { // (Stage 255: a picture of the passes alone, LAB_SHOT_PARITY's)
 		return;
 	}
+	const uint64_t began = godot::Time::get_singleton()->get_ticks_usec();
 	cg_draw_list list;
 	list.size = sizeof list;
 	if (cg_ui_draw(screen, &list) == CG_OK) {
 		paint_list(side_over_[run], list, true, &textures_);
 	}
+	paint_ms_ += static_cast<double>(godot::Time::get_singleton()->get_ticks_usec() - began) / 1000.0; // (Stage 502)
 }
 
 void ChemLab::paint(godot::CanvasItem *on, bool above) {

@@ -439,7 +439,6 @@ struct Ui::Impl {
 	bool flat = false;
 	std::vector<OpticsBody> flat_bodies;
 	uint64_t frames_made = 0, flat_composed = ~0ull; // (a host paints twice a frame, under and over: composed once)
-	int32_t flat_from = 0, flat_count = 0; // the list's flat commands (none of the wall: compose reads it as painted)
 	// (Stage 349, GAME_SPEC §12.3 "Seen while compiling") the host's passes over the bodies read by their own rays (a
 	// rectangle's corners, beams and lean beams; and with groups), whether ready; where a rectangle's are not, the host's
 	// pass leaves every rectangle to its screen's pass, where clear glass shows nothing: each body with a rectangle is
@@ -691,6 +690,7 @@ struct Ui::Impl {
 	const DrawList &drawn_now(Ui &ui); // what the screen shows of its lab: side by side, the half last pointed at
 	void paint_sides(); // the frame: the halves' names, where the two differ
 	DrawList sides_list; // (the frame's: `list` is the faces')
+	DrawList under_list; // (Stage 502) the room as compose() reads it: what is under the pass alone, at the view it was painted at
 	void paint_ghost(); // the other half's pointer
 	// a point of the window to a half's screen (true where it is a half's, or a drag goes on in one), and back
 	bool window_to_half(float &x, float &y, int &k) const;
@@ -2569,6 +2569,7 @@ struct Ui::Impl {
 	void paint_item(int index, Rect r);
 
 	void paint();
+	void paint_under(); // (Stage 502) the room's wall and the panels' pictures: what lies under the pass
 
 	// what is painted over the room (its names, highlights, the signals' lines), placed by the view
 	void paint_room_overlays();
