@@ -74,6 +74,18 @@ constexpr float HEAP_HELD_PX = 1.0f / 64.0f; // (Stage 431) a heap's move under 
 constexpr float SLUDGE_FOOT_PX = 65536.0f; // (Stage 316) a level sludge's foot: its height over it falls by a 65,536th of itself a pixel
 constexpr double EXTINCTION_EFFICIENCY = 2.0; // of a particle much larger than the wavelength
 constexpr double GREY = 0.5; // the reflectance of a solid with no spectrum
+// (Stage 490) a bed is seen through unless what it turns aside within a millimetre is past e^-16, in its liquid and in air.
+// Its transport scattering a cm in each as one number (a vessel's MORE y): 1 + wet + 4096 dry, each a code of 1 to 4000
+// from BED_LEAST a cm in steps of BED_STEP in its log, 4000 opaque; 0: opaque in both (a sediment, as before). Exact in a
+// float (under 2^24); the per-pixel source reads it back (bed_depth)
+constexpr double BED_SEEN_CM = 0.1, BED_OPAQUE = 16.0, BED_LEAST = 1e-4, BED_STEP = 0.0035;
+double bed_code(double wet_cm, double dry_cm) {
+	const auto code = [](double per_cm) {
+		return per_cm * BED_SEEN_CM >= BED_OPAQUE ? 4000.0 : std::min(std::max(std::round(std::log(std::max(per_cm, BED_LEAST) / BED_LEAST) / BED_STEP) + 1.0, 1.0), 3999.0);
+	};
+	const double wet = code(wet_cm), dry = code(dry_cm);
+	return wet >= 4000.0 && dry >= 4000.0 ? 0.0 : 1.0 + wet + 4096.0 * dry;
+}
 
 // the numbers of a body's lie that say where its liquid's surface is, all lengths (cm): its level, its vortex, its shape
 constexpr int SURFACE_PARTS[] = { 15, 16, 17, 18, 20, 21, SURFACE_LIE + 1, SURFACE_LIE + 2, SURFACE_LIE + 4, SURFACE_LIE + 5, SURFACE_LIE + 6, SURFACE_LIE + 7, SURFACE_LIE + 8, SURFACE_LIE + 9, SURFACE_LIE + 10, SURFACE_LIE + 11 };
@@ -326,6 +338,9 @@ double lwir_reflectance(const chem::optics::Media &lit, std::string_view name) {
 struct Grains {
 	chem::SpeciesId id;
 	double g = 0.0, darker = 1.0, size_um = 0.0, n = 0.0, particles = 0.0, placed = 1.0;
+	double inner = 0.0; // (Stage 490) what it turns aside within it, a µm of its size (`mie::inner_per_um`)
+	bool absorbs = false; // (Stage 490) its k given: its colour its own in what is around it (`mie::grain_reflectance`)
+	std::string species;
 };
 
 // (Stage 476: a vessel's solids and each of its strata's) a solid's part in a mixture of powders, by its mass: its
@@ -340,7 +355,7 @@ void add_powder(const chem::optics::Media &lit, chem::SpeciesId id, Kind kind, c
 	solid_lw += g * lwir_reflectance(lit, species); // (by mass, below)
 	solid_g += g;
 	if (kind == Kind::Reflect) {
-		grains.push_back({ id, g, darker, size_um, mie::index_of(species.c_str()), static_cast<double>(particles), mie::placed_in(species.c_str()) });
+		grains.push_back({ id, g, darker, size_um, mie::index_of(species.c_str()), static_cast<double>(particles), mie::placed_in(species.c_str()), mie::inner_per_um(species.c_str()), mie::absorbs(species.c_str()), species });
 	}
 }
 
@@ -356,16 +371,24 @@ void wet_powders(const chem::optics::Media &lit, const std::vector<Grains> &grai
 	const double around = wet && liquid_n > 1.0 ? liquid_n : 1.0;
 	bool moved = false;
 	for (const Grains &gr : grains) {
-		moved = moved || (gr.n > 0.0 && gr.size_um > 0.0 && gr.placed != around);
+		moved = moved || (gr.n > 0.0 && gr.size_um > 0.0 && (gr.placed != around || gr.absorbs));
 	}
 	if (!moved) {
 		return;
 	}
 	Spectrum mixed{};
+	const int nm_count = static_cast<int>(mixed.size());
+	const double first = static_cast<double>(chem::optics::FIRST_NM);
 	for (const Grains &gr : grains) {
 		const Spectrum &row = lit.spectrum(gr.id);
-		if (gr.n > 0.0 && gr.size_um > 0.0 && gr.placed != around) { // (its grains' scattering in that medium over where it was placed)
-			const std::vector<double> &as_seen = mie::wet_row(row.data(), static_cast<int>(row.size()), gr.darker, gr.n, gr.size_um, around, gr.placed, static_cast<double>(chem::optics::FIRST_NM));
+		// (Stage 490) its k given: its deep reflectance in what is around it, from what it takes in and turns aside
+		const std::vector<double> own = gr.absorbs && gr.n > 0.0 && gr.size_um > 0.0 ? mie::grain_reflectance(gr.species.c_str(), gr.n, gr.size_um, around, first, nm_count, gr.inner) : std::vector<double>();
+		if (!own.empty()) {
+			for (size_t i = 0; i < mixed.size(); ++i) {
+				mixed[i] += gr.g * gr.darker * own[i];
+			}
+		} else if (gr.n > 0.0 && gr.size_um > 0.0 && gr.placed != around) { // (its grains' scattering in that medium over where it was placed)
+			const std::vector<double> &as_seen = mie::wet_row(row.data(), nm_count, gr.darker, gr.n, gr.size_um, around, gr.placed, first, gr.inner);
 			for (size_t i = 0; i < mixed.size(); ++i) {
 				mixed[i] += gr.g * as_seen[i];
 			}
@@ -1384,6 +1407,31 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 		// (Stage 457) a powder whose grains' index is known is seen in what lies around it (wet_powders)
 		wet_powders(lit, grains, solid_g, liquid_n, v.liquid_ml > 0.0, solid);
 
+		// (Stage 490, docs/TDD_490_WET_POWDERS.md) the bed its solids lie in, packed as a heap is (a sludge at its own share),
+		// seen through where it is thin: its transport scattering a centimetre, 1.5 phi t / D by each grain's count and size,
+		// each grain's t by Mie against what is around it (its liquid under its level, air over it) and what it turns aside
+		// within it (`mie::grain_transport`). Opaque, as before (none): a solid of no index known, a metal's grains or under a
+		// metal, a bed past e^-16 within a millimetre in both (every precipitate's), one upside down or tipped. Its two in one
+		// number (`bed_code`), each to 0.35 % in its log: a melting bed keeps its pixels a while
+		double bed = 0.0;
+		if (solid_g > 0.0 && liquid_n >= 0.0 && !grains.empty() && !body.flipped && body.angle == 0.0f) {
+			const double around = v.liquid_ml > 0.0 && liquid_n > 1.0 ? liquid_n : 1.0;
+			double wet = 0.0, dry = 0.0, volume = 0.0, known_g = 0.0;
+			bool all = true;
+			for (const Grains &gr : grains) {
+				all = all && gr.n > 0.0 && gr.size_um > 0.0 && gr.particles > 0.0 && gr.darker == 1.0;
+				const double d = gr.size_um * 1e-4, shadows = gr.particles * PI * d * d / 4.0;
+				wet += shadows * mie::grain_transport(gr.n, gr.size_um, around, gr.inner);
+				dry += shadows * mie::grain_transport(gr.n, gr.size_um, 1.0, gr.inner);
+				volume += gr.particles * PI * d * d * d / 6.0;
+				known_g += gr.g;
+			}
+			if (all && known_g >= solid_g * (1.0 - 1e-12) && volume > 0.0) {
+				const double phi = PACKING / bulky(v);
+				bed = bed_code(phi * wet / volume, phi * dry / volume);
+			}
+		}
+
 		// ---- where it is
 		if (ball) {
 			const double ml = v.gas_ml + v.condensed_ml;
@@ -1805,7 +1853,7 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 				lie[16] = drawn(l.vortex.height);
 				lie[17] = drawn(l.vortex.across);
 				lie[18] = drawn(l.vortex.deep);
-				lie[19] = l.solid ? 1.0 : 0.0;
+				lie[19] = l.solid && !(bed > 0.0) ? 1.0 : 0.0; // (Stage 490: a bed seen through is no sediment to a ray, but a haze)
 				lie[20] = drawn(l.vortex.x);
 				lie[21] = drawn(l.vortex.y);
 				lie[22] = drawn(l.solid_level);
@@ -1917,7 +1965,15 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 				// (Stage 171) drawn to a sixty-fourth of a pixel, as what lies in it is (Stage 33): a warming liquid's
 				// condensed volume moves it by some 5e-5 of a row a frame, and every move traced again the beams of the
 				// pixels whose rays pass near it and started their histories again (the steaming bath's 900 a frame)
-				const double level_row = bottom - (made && body.flipped ? made->head_inverted(v.condensed_ml) : made ? made->level(v.condensed_ml) : floor_cm + v.condensed_ml / floor_cm2) / cm_per_px;
+				double level_row = bottom - (made && body.flipped ? made->head_inverted(v.condensed_ml) : made ? made->level(v.condensed_ml) : floor_cm + v.condensed_ml / floor_cm2) / cm_per_px;
+				// (Stage 490) a bed seen through whose pores its liquid does not fill: wet under the level its liquid stands at in
+				// them (the bed's bulk that holds it), dry over it (an opaque bed hid the liquid wherever it was)
+				const double resting = (1.0 - std::min(std::max(v.suspended, 0.0), 1.0)) * solid_ml, bulk = resting * bulky(v) / PACKING, pores = bulk - resting;
+				if (bed > 0.0 && made && !body.flipped && pores > 0.0 && v.liquid_ml < pores) {
+					// (its capillary fringe within that: in a vessel that does not drain, Jurin's rise is over a water table its
+					// pores' water stands over, not over this level; a drained bed's, a filter cake's, is its liquid's, the lab's)
+					level_row = bottom - std::min(made->level(v.liquid_ml * bulk / pores), made->level(bulk)) / cm_per_px;
+				}
 				put(at + FORM, 2, std::round(level_row * 64.0) / 64.0);
 			}
 			// what the liquid holds up of its solids (Stage 32), and what lies at rest
@@ -2025,6 +2081,7 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 				// every step. (A 64th, the vessel's grain, moved pixels of the study's plays: this one moves none.)
 				put(at + FORM, 3, std::round(height_cm / cm_per_px * 1024.0) / 1024.0);
 				put(at + MORE, 2, flat ? SLUDGE_FOOT_PX : std::round(r_base / cm_per_px * 1024.0) / 1024.0);
+				put(at + MORE, 1, bed); // (Stage 490: seen through as a haze; none: opaque)
 				put(at + MORE, 3, flat ? 0.0 : std::round(level_cm / cm_per_px * 1024.0) / 1024.0); // (Stage 473)
 				heaped[static_cast<size_t>((at - HEADER_VECS) / BODY_VECS)] = 1;
 			}
@@ -2032,8 +2089,13 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 		bool sediment_keyed = false; // (Stage 476) whether its strata's table holds a set its own colour does not
 		// (Stage 487, GAME_SPEC §11 A sediment's strata coloured) what it holds up: each solid but what its strata hold of it
 		// (the lab's own reckoning of what is held up, follow_strata's), where it keeps strata and holds some up
+		// (Stage 490) a bed seen through is in its haze, with what is held up: both the whole's mix, its own set's
+		if (bed > 0.0) {
+			sediment_tops.clear();
+			sediment_parts = SedimentLie{};
+		}
 		SedimentLie::Solids cloud;
-		if (!v.strata.empty() && v.liquid_ml > 0.0 && v.suspended > 0.0) {
+		if (!(bed > 0.0) && !v.strata.empty() && v.liquid_ml > 0.0 && v.suspended > 0.0) {
 			for (const SubstanceView &sv : v.contents) {
 				if (sv.wall || sv.phase != 's' || !(sv.ml > 0.0)) {
 					continue;
@@ -3006,6 +3068,9 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 			// there (a malachite heap dissolving under a bottle held over it left kept beams through it as they were, O12)
 			lying = fnv(&t[at + FORM * 4 + 3], sizeof(float), lying);
 			lying = fnv(&t[at + MORE * 4 + 2], sizeof(float), lying);
+			if (t[at + FORM * 4] < 0.5f && t[at + MORE * 4 + 1] > 0.0f) { // (Stage 490: and its bed seen through)
+				lying = fnv(&t[at + MORE * 4 + 1], sizeof(float), lying);
+			}
 			for (const OpticsSection &section : scene.sections) {
 				if (section.body != b) {
 					continue;
@@ -3621,6 +3686,37 @@ void optics_wall_tiles(OpticsScene &scene, const std::vector<OpticsRoom> &tiles)
 	scene.wall_tiles = std::move(out);
 	scene.wall_tiles_key = key;
 	scene.wall_tiles_revision = next_revision();
+}
+
+std::string check_O45(const double *colours, const double *points, size_t pixels, double settled) {
+	constexpr double LEAST = -0.05;
+	size_t under = 0, first = 0;
+	double least = 0.0;
+	for (size_t p = 0; p < pixels; ++p) {
+		if (points[p] < settled) {
+			continue;
+		}
+		const double *c = colours + 3 * p;
+		const double light = std::min({ 0.4124564 * c[0] + 0.3575761 * c[1] + 0.1804375 * c[2], 0.2126729 * c[0] + 0.7151522 * c[1] + 0.0721750 * c[2],
+				0.0193339 * c[0] + 0.1191920 * c[1] + 0.9503041 * c[2] });
+		if (!(light >= LEAST)) { // (not a number: no light either)
+			first = under == 0 ? p : first;
+			++under;
+			least = std::min(least, light);
+		}
+	}
+	return under == 0 ? "" : "O45: " + std::to_string(under) + " pixels show less than no light (the least " + std::to_string(least) + " of the room's white; the first, pixel " + std::to_string(first) + ")";
+}
+
+std::string check_O45(const float *history, const float *estimate, size_t pixels, double settled) {
+	std::vector<double> colours(3 * pixels), points(pixels);
+	for (size_t p = 0; p < pixels; ++p) {
+		for (size_t c = 0; c < 3; ++c) {
+			colours[3 * p + c] = double(history[4 * p + c]) + double(estimate[4 * p + c]);
+		}
+		points[p] = double(history[4 * p + 3]);
+	}
+	return check_O45(colours.data(), points.data(), pixels, settled);
 }
 
 std::string check_O43(const OpticsScene &drawn, const OpticsScene &there) {

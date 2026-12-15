@@ -270,8 +270,8 @@
 		},
 		{
 			"title": "The first plateau",
-			"text": "While it melts the line is flat at 0 C, though the burner never stops.",
-			"why": "Every joule the flame gives goes into melting, none into warming, until the last of the ice is gone: the line stands still at the melting point.",
+			"text": "While it melts the line is flat at 0 C, though the burner never stops. It bends upward as the last of the ice goes.",
+			"why": "Nearly every joule the flame gives goes into melting, not warming, so the line stands still at the melting point until the ice is nearly gone. The last few small pieces cannot take in heat as fast as the flame gives it: the water begins to warm before they are gone.",
 			"checks": [
 				{
 					"text": "all of it melted",

@@ -13,6 +13,58 @@
     capacities and volumes is too low for every measured form.
   - Thirteen diffusion coefficients that read as measured are estimates, and now say so.
 
+## 0.517.0 (2026-12-15, Stage 517; no pixel shows light that is not there)
+
+- `docs/TDD_517_FALSE_LIGHT.md` (T-REN-ZOOM-8; GAME_SPEC §12.3, §18 O45; R-GPU-5, R-GPU-1). The lab is as it was.
+  - **The black, cyan and orange pixels of a vessel seen close are gone.** They were no noise of the first rays, as Stage
+    511 had it, but two faults. The wall's light over a narrow strip far off the screen was a difference of two large
+    numbers, 64 times too much or nothing. And past two thirds of the pool of kept beams, the GPU read one pixel in two
+    from a record one place out: its place was carried as a float, which cannot hold it.
+  - **No settled pixel shows less than no light** (**O45**): held over the seams of three tubes at 6x in the gate, and on
+    the GPU itself at every picture a play takes.
+  - **A view at rest takes a lift of the rays' limits** where vessels stand in vessels: it was mostly not told of one, the
+    number that tells it lost in a sum too large for it. Such a view's limits are lifted less often for now (TDD 517 §5).
+  - The tubes settling at 6x, a player's governed frame: 8.3 ms from 13 to 15; the other views as they were.
+  - **The infrared view no longer stands on the visible's rays** in some runs: told apart by a number lost in a sum too.
+  - A first correction is shown at its whole weight, as it was: measured, it is nearer the truth than the estimate alone.
+
+## 0.516.3 (2026-12-14, Stage 490; wet powders as measured)
+
+- `docs/TDD_490_WET_POWDERS.md` (T-LIQ-19 part 2; the user's choices). Ice looked grey under water; the physics and its
+  data behind a wet powder:
+  - **A grain's inner scatterers** turn aside the same light in air and under a liquid: a freezer's ice's air bubbles
+    (0.2 %, 43 µm; Carte 1961), by Mie as Mullen and Warren's bubbly ice (Q_sca 2.002, g 0.857).
+  - **A grain's absorption from its k** where sourced: ice's from Warren and Brandt 2008, a large weakly absorbing
+    sphere's α (2D/3) m²(1 − (1 − 1/m²)^(3/2)) (Mie within 6 %): crushed ice 0.99 / 0.94 / 0.83 at 450 / 550 / 700 nm in
+    air, 0.97 / 0.87 / 0.65 under water (its calibrated 0.9 row read as absorption made it 0.48).
+  - **A bed seen through** where its grains turn aside little (1.5 φ t / D under e^(−16) within a millimetre): a haze of
+    its grains along the line of sight's chord through its heap, wet under its liquid (or the level it fills its pores
+    to), dry over it. Crushed ice in its meltwater L 92 against the water's 88; out of it white (96-98). Every
+    precipitate's bed stays opaque, to the bit.
+  - **The kernel's mush keeps a growing solid's pieces** (Stage 71's rule counted all of it again as 100 µm crystals: an
+    ice bath's 2,000 pieces were 229 million one frame in, melting on 38 times their area): only what grows past the
+    grains' size is new crystals, the count by their area.
+  - **Melting's heat at rest by each piece's share of the liquid** (Nu 2 / (1 − a/b), (b/a)³ = 1 + V_liquid / V_solid;
+    2 in plenty of water, 135 for crushed ice in 5 g of its meltwater): on their real area, Nu 2 held crushed ice's
+    water 6 °C over 0 under a burner. heating_curve's plateau holds at 0.1-0.3 °C, then turns up over some 25 s.
+  - Eight golden records re-made with the user's approval: the ice and salt left in six experiments' baths, the moment
+    heating_curve's last ice goes (its tutorial says the line bends upward there), magnesium_oxide's flare 3 °C lower
+    (the nitride gives magnesium back over 2,020 °C, no longer counted as 20 µm grains).
+
+## 0.516.2 (2026-12-15, Stage 511; a view come to rest traced in turns)
+
+- `docs/TDD_511_ARRIVALS_IN_TURNS.md` (T-REN-ZOOM-5; GAME_SPEC §12.3, §18 O34 (g), O44, §20; R-GPU-5). The lab is as it was:
+  every digest, record and session.
+  - **An arrival at a closer view is traced in turns**, 12,288 pixels a frame, where all of them were traced in one; the
+    rest show the picture the zoom carried.
+  - **A pixel has one kept record** (**O44**), by the screen's tile it is in. Tubes standing in a bath asked for three a
+    pixel, spent the pool, and had 8,000 pixels traced again at every frame at 6x.
+  - **The rays' budget is not raised by frames that did not ask for it**, nor judged by a view still arriving, and its floor
+    is 15,000 points from 30,000.
+  - The tubes in their bath, a player's governed frame: arriving at 6x 9.3 ms from 19.2 (the worst frame 31 from 77), at
+    3.8x 8.3 from 11.3; held at 6x 8.2 from 10.2. A view at 3.8x settles in some 80 frames for 42.
+  - The store of beams in the vessel's own frame, the stage's plan, is not built: it would spare one frame of an arrival.
+
 ## 0.516.1 (2026-12-15, Stage 512; a frame waits for none of the lab's steps)
 
 - `docs/TDD_512_NOTHING_WAITS.md` (GAME_SPEC §13.1; R-GPU-5). The same picture, sooner; the lab's steps as they were.

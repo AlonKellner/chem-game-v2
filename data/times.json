@@ -8,7 +8,7 @@
 			"minutes": 7
 		},
 		"alum": {
-			"screen_s": 1814.7,
+			"screen_s": 1816.0,
 			"reading_s": 395.5,
 			"minutes": 37
 		},
@@ -78,7 +78,7 @@
 			"minutes": 5
 		},
 		"charles": {
-			"screen_s": 105.9,
+			"screen_s": 108.4,
 			"reading_s": 121.5,
 			"minutes": 4
 		},
@@ -168,9 +168,9 @@
 			"minutes": 9
 		},
 		"heating_curve": {
-			"screen_s": 140.2,
-			"reading_s": 241.5,
-			"minutes": 6
+			"screen_s": 141.4,
+			"reading_s": 258.5,
+			"minutes": 7
 		},
 		"hydrate": {
 			"screen_s": 68.8,
@@ -353,7 +353,7 @@
 			"minutes": 4
 		},
 		"thermometer": {
-			"screen_s": 118.4,
+			"screen_s": 122.2,
 			"reading_s": 121.0,
 			"minutes": 4
 		},

@@ -23,10 +23,10 @@
 	"calls:tube_along": 2,
 	"calls:wall_at": 5,
 	"calls:wall_mean": 2,
-	"code_lines": 8807,
-	"functions": 374,
+	"code_lines": 8859,
+	"functions": 378,
 	"thread_globals": 63,
-	"written_out:corner_step": 30703,
-	"written_out:relay_step": 38094,
-	"written_out:step_pixel": 249808
+	"written_out:corner_step": 31284,
+	"written_out:relay_step": 38907,
+	"written_out:step_pixel": 255493
 }
