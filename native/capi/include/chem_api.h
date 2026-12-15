@@ -241,7 +241,10 @@ CG_API void cg_ui_set_rays_asked(cg_ui *ui, double points, int32_t arriving);
  * is off (cg_ui_set_governor): level 0.
  * cg_ui_ray_limits: the limits now, for the passes' parameters. `tag` moves with a lift: a host gives it to the
  * passes, and what a pixel keeps of its rays from before is traced again (a lowering traces nothing again: what was
- * traced with fewer limits holds). `lifts` counts the lifts made. */
+ * traced with fewer limits holds). `lifts` counts the lifts made. (Stage 521) `lift_share`: how much of the screen has
+ * taken the last lift up, 0 to 1, a frame further at each cg_ui_frame_detail: the passes take it tile by tile, what is
+ * kept of a tile's rays held by the tag before it until its turn. A lift is judged once its pixels have settled (what
+ * they ask, cg_ui_set_rays_asked, under the rays' budget); until then cg_ui_frame_cost has its frames. */
 #define CG_RAY_LEVELS 5
 typedef struct cg_ray_limits {
 	uint32_t size; /* sizeof(cg_ray_limits), set by the caller */
@@ -253,6 +256,7 @@ typedef struct cg_ray_limits {
 	int32_t turns; /* turnings back inside a body: 0, 4 */
 	int32_t meetings; /* a body's surfaces a ray may meet: 4, 16 */
 	int32_t one_way; /* the eighths of its corrections a pixel whose rays go one way asks: 0, 1 */
+	float lift_share; /* (Stage 521) of the screen, with the last lift taken up: 1 with none on its way */
 } cg_ray_limits;
 CG_API int32_t cg_ui_frame_detail(cg_ui *ui, double frame_ms, double cpu_ms, double load);
 CG_API cg_status cg_ui_ray_limits(cg_ui *ui, cg_ray_limits *out);

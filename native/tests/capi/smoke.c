@@ -456,7 +456,8 @@ int main(void) {
 	 * refused */
 	{
 		cg_ray_limits limits;
-		int i, level = 0;
+		int i, level = 0, lifted_at = -1;
+		float first_share = 0.0f;
 		limits.size = sizeof limits;
 		cg_ui_set_governor(ui, 0.0, CG_OPTICS_RAY_POINTS);
 		for (i = 0; i < 200; ++i) {
@@ -470,6 +471,15 @@ int main(void) {
 		for (i = 0; i < 1200; ++i) {
 			level = cg_ui_frame_detail(ui, 1000.0 / 120.0, 2.0, 50000.0);
 			(void)cg_ui_frame_cost(ui, 1000.0 / 120.0, 2.0);
+			/* (Stage 521: the lift is taken up by a share of the screen a frame, then by all of it) */
+			if (cg_ui_ray_limits(ui, &limits) == CG_OK && limits.lifts == 1 && lifted_at < 0) {
+				lifted_at = i;
+				first_share = limits.lift_share;
+			}
+		}
+		if (lifted_at < 0 || !(first_share > 0.0f && first_share < 0.5f) || cg_ui_ray_limits(ui, &limits) != CG_OK || limits.lift_share != 1.0f) {
+			fprintf(stderr, "a lift is not taken up in turns (its first frame's share %g, at the end %g)\n", first_share, limits.lift_share);
+			return 1;
 		}
 		if (level != CG_RAY_LEVELS - 1 || cg_ui_ray_limits(ui, &limits) != CG_OK || limits.level != level || limits.lifts != 1 || limits.tag != 1 || limits.legs != 3 || limits.wavelengths != 4 || limits.turns != 4 || limits.meetings != 16 || limits.one_way != 1) {
 			fprintf(stderr, "ten seconds of kept frames did not lift the rays' limits to none (level %d)\n", level);

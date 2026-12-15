@@ -278,3 +278,86 @@ TEST_CASE("detail: frames missed as a view comes closer are the view's, not the 
 	}
 	CHECK(level == lab::Detail::LEVELS - 2);
 }
+
+namespace {
+
+// a thousand pixels traced again, and a thousand points of the rays' budget, ms at level 0 (the M3 Pro: TDD 464, 511)
+constexpr double TRACE_MS = 0.45, PER_K = 0.1;
+struct Lifted {
+	const char *what;
+	double load, base_ms, rays_ms, asks;
+};
+constexpr Lifted LIFTED[] = {
+	{ "Le Chatelier's tubes at the fit: every level keeps once it has settled", 55000.0, 3.0, 0.8, 32.0 },
+	{ "the same seen at 2.4x: the branch's level is the last that keeps", 130000.0, 3.0, 3.2, 32.0 },
+	{ "a bottle filling the screen", 250000.0, 2.0, 0.5, 8.0 },
+	{ "a small vessel: one frame takes it up", 3000.0, 2.0, 0.3, 32.0 },
+	{ "the tubes at 6x: level 0 alone keeps it", 254000.0, 3.0, 5.0, 32.0 },
+};
+
+} // namespace
+
+TEST_CASE("detail: a lift is judged by its settled frames: the highest level that keeps the target once settled is kept, and its settling's frames are held by the rays' budget (Stage 521)") {
+	for (const Lifted &l : LIFTED) {
+		CAPTURE(l.what);
+		CHECK(lab::check_lifts(lab::Detail(TARGET), lab::Governor(300000.0), l.load, l.base_ms, l.rays_ms, MULT, TRACE_MS, l.asks, PER_K) == "");
+	}
+}
+
+TEST_CASE("detail: the lifts' check fires on a Detail that judges a lift by the frames that trace it (Stage 521)") {
+	lab::Detail::Rules hasty;
+	hasty.settles = false;
+	const std::string a = lab::check_lifts(lab::Detail(TARGET, hasty), lab::Governor(300000.0), 55000.0, 3.0, 0.8, MULT, TRACE_MS, 32.0, PER_K);
+	CHECK(a.rfind("O40", 0) == 0);
+	MESSAGE(a);
+}
+
+TEST_CASE("detail: a lift whose corrections never end is taken back, and so is one whose frames miss at the rays' least (Stage 521)") {
+	for (const bool least : { false, true }) {
+		CAPTURE(least);
+		lab::Detail d(TARGET);
+		int frames = 0;
+		while (d.level() == 0 && frames < 600) {
+			d.frame(TARGET, 3.0, true, 1000.0);
+			++frames;
+		}
+		REQUIRE(d.level() > 0);
+		REQUIRE(d.settling());
+		const int lifted = d.level();
+		// while its pixels are traced nothing is judged, however long a frame
+		for (int i = 0; i < 100; ++i) {
+			d.frame(3.0 * TARGET, 3.0, false, 1000.0, true, least);
+		}
+		CHECK(d.level() == lifted);
+		// then it asks for all there is: two seconds of frames that keep, or a trend of misses at the floor
+		frames = 0;
+		while (d.settling() && frames < 600) {
+			d.frame(least ? 2.0 * TARGET : TARGET, 3.0, false, 1000.0, false, least);
+			++frames;
+		}
+		CHECK(d.level() < lifted);
+		CHECK(frames < (least ? 10 : 250));
+		CHECK(frames > (least ? 1 : 230));
+	}
+}
+
+TEST_CASE("detail: a lift is taken up by the whole screen within two seconds, a share of its pixels a frame (Stage 521)") {
+	lab::LiftTurns turns;
+	CHECK(turns.frame(250000.0) == 1.0); // (none on its way)
+	for (const double load : { 0.0, 3000.0, 55000.0, 250000.0, 2073600.0 }) {
+		CAPTURE(load);
+		turns.begin();
+		int frames = 0;
+		double before = 0.0;
+		while (turns.share() < 1.0 && frames < 1000) {
+			const double now = turns.frame(load);
+			CHECK(now > before);
+			if (load * lab::LiftTurns::FRAMES_MOST > 1.0 && load / lab::LiftTurns::PIXELS < lab::LiftTurns::FRAMES_MOST) {
+				CHECK((now - before) * load <= lab::LiftTurns::PIXELS + 1.0e-6 * load);
+			}
+			before = now;
+			++frames;
+		}
+		CHECK(frames <= lab::LiftTurns::FRAMES_MOST + 1);
+	}
+}

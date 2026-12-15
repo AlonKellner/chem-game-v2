@@ -214,10 +214,16 @@ double Governor::frame(double frame_ms, double cpu_ms, double load, double asked
 	return points_;
 }
 
-void Governor::lifted(double frame_ms, double cpu_ms, double load) {
-	if (load > 0.0 && frame_ms > 0.0 && frame_ms <= std::max(target_ms_, cpu_ms) * SLACK) {
-		load_ = load;
+double Governor::lifted(double frame_ms, double cpu_ms, double load, double asked) {
+	if (frame_ms > 0.0 && frame_ms <= std::max(target_ms_, cpu_ms) * SLACK) {
+		if (load > 0.0) {
+			load_ = load;
+		}
+		if (lowered()) {
+			return frame(frame_ms, cpu_ms, load, asked);
+		}
 	}
+	return points_;
 }
 
 void Governor::calm_reset() {
@@ -396,13 +402,33 @@ void Detail::forget() {
 	recent_at_ = 0;
 }
 
-int Detail::frame(double frame_ms, double cpu_ms, bool whole, double load) {
+int Detail::frame(double frame_ms, double cpu_ms, bool whole, double load, bool tracing, bool least) {
 	if (target_ms_ <= 0.0 || !(frame_ms > 0.0) || frame_ms > Governor::STALL_MS) {
 		return level_; // (off; or a stall: nothing learnt of the pass)
 	}
 	if (skip_ > 0) {
 		--skip_;
 		return level_;
+	}
+	// (Stage 521) a lift's pixels traced again and asking for their corrections: its frames are not the level's
+	bool unsettled = false;
+	if (settling_) {
+		if (std::abs(load - lift_load_) > MOVED * lift_load_) {
+			settling_ = false; // (another load: its frames are judged as any)
+		} else if (tracing) {
+			settle_ms_ = 0.0;
+			return level_;
+		} else if (!whole) {
+			settle_ms_ += frame_ms;
+			unsettled = settle_ms_ > SETTLE_MOST_MS; // (its corrections are more than the frame affords)
+			if (!unsettled && !least) {
+				return level_;
+			}
+		} else {
+			settling_ = false;
+			since_lift_ms_ = 0.0;
+			forget();
+		}
 	}
 	// a load fallen by a quarter since a step failed under it is another: that step is tried as a first
 	for (int k = 0; k < LEVELS - 1; ++k) {
@@ -432,7 +458,7 @@ int Detail::frame(double frame_ms, double cpu_ms, bool whole, double load) {
 		}
 	}
 	const int was = level_;
-	if (behind >= TREND && counted > 0) {
+	if (unsettled || (behind >= TREND && counted > 0)) {
 		kept_ms_ = 0.0;
 		if (level_ == 0 || !rules_.lowers) {
 			return level_; // (at level 0 the rays' governor answers)
@@ -441,13 +467,13 @@ int Detail::frame(double frame_ms, double cpu_ms, bool whole, double load) {
 		// lowest, and that step not tried again soon. Else a load come by itself (a closer view, a pour): down as far as
 		// the frames ask
 		const bool lifts_own = lifted_to_ == level_ && std::abs(load - lift_load_) <= MOVED * lift_load_ && since_lift_ms_ <= std::max(BLAME_MS, 2.0 * wait_ms_[lifted_from_]);
-		const int least = lifts_own ? lifted_from_ : 0;
+		const int lowest = lifts_own ? lifted_from_ : 0;
 		// down by what the frames missed by, each step counted at its usual cost: one level at least
-		double left = over / counted;
+		double left = counted > 0 ? over / counted : 1.0;
 		do {
 			left /= STEP[level_ - 1];
 			--level_;
-		} while (level_ > least && left > 1.0);
+		} while (level_ > lowest && left > 1.0);
 		// every step passed on the way down failed under this load: none is tried in a lift over several
 		for (int k = level_; k < was; ++k) {
 			fail_load_[k] = load;
@@ -458,7 +484,8 @@ int Detail::frame(double frame_ms, double cpu_ms, bool whole, double load) {
 			wait_ms_[level_] = LIFT_AFTER_MS; // (a new load: its first trial is a first)
 		}
 		lifted_to_ = -1;
-	} else {
+		settling_ = false;
+	} else if (!settling_) {
 		kept_ms_ += frame_ms; // (a slow frame among them is no frame lost to the wait)
 		if (rules_.lifts && whole && level_ < LEVELS - 1 && kept_ms_ >= wait_ms_[level_]) {
 			// the next step, and every one after it not known to fail under this load: a light bench is at the picture
@@ -472,6 +499,8 @@ int Detail::frame(double frame_ms, double cpu_ms, bool whole, double load) {
 			lifted_to_ = level_;
 			lift_load_ = load;
 			since_lift_ms_ = 0.0;
+			settling_ = rules_.settles;
+			settle_ms_ = 0.0;
 		}
 	}
 	if (level_ != was) {
@@ -535,6 +564,52 @@ std::string check_detail(Detail detail, double base_ms, double rays_ms, const do
 	}
 	if (detail.lifts() - lifts_before > DETAIL_LIFTS_MOST) {
 		std::snprintf(why, sizeof why, "O40: %d lifts in %d frames of a steady load (on a GPU of %.1f ms + %.1f ms of rays): a level tried again and again", detail.lifts() - lifts_before, counted, base_ms, last_rays);
+		return why;
+	}
+	return "";
+}
+
+std::string check_lifts(Detail detail, Governor governor, double load, double base_ms, double rays_ms, const double mult[Detail::LEVELS], double trace_ms, double asks, double per_k, double cpu_ms, int frames) {
+	const double target = std::max(detail.target_ms(), cpu_ms);
+	int best = 0;
+	for (int k = 0; k < Detail::LEVELS; ++k) {
+		best = std::max(base_ms + rays_ms * mult[k], cpu_ms) <= target * Governor::SLACK ? k : best;
+	}
+	LiftTurns turns;
+	int level = detail.level(), lifts = detail.lifts(), counted = 0, lifting = 0;
+	double waiting = 0.0, points = governor.points(), levels = 0.0, lift_ms = 0.0;
+	char why[256];
+	for (int i = 0; i < frames; ++i) {
+		const double before = turns.share(), traced = load * (turns.frame(load) - before);
+		const bool tracing = turns.share() < 1.0;
+		waiting += traced * asks;
+		const double asked = waiting + 8.0 * traced, spent = std::min(waiting, std::max(points - 8.0 * traced, 0.0));
+		waiting -= spent;
+		const double ms = std::max(base_ms + mult[level] * (rays_ms + trace_ms * traced / 1000.0 + per_k * spent / 1000.0), cpu_ms);
+		if (traced > 0.0 || waiting > 0.0) {
+			lift_ms += ms;
+			++lifting;
+		}
+		if (i >= frames - frames / 4) {
+			levels += level;
+			++counted;
+		}
+		// (as the C API runs them: cg_ui_frame_detail, then cg_ui_frame_cost)
+		const int was = level;
+		level = detail.frame(ms, cpu_ms, !governor.lowered() || governor.unspent(asked), load, tracing, governor.points() <= Governor::FLOOR);
+		points = detail.settling() || (was == 0 && level == 0) ? governor.frame(ms, cpu_ms, load, asked, tracing) : governor.lifted(ms, cpu_ms, load, asked);
+		if (detail.lifts() != lifts) {
+			lifts = detail.lifts();
+			turns.begin();
+		}
+	}
+	const double mean_level = counted > 0 ? levels / counted : 0.0;
+	if (std::abs(mean_level - best) > 0.5) {
+		std::snprintf(why, sizeof why, "O40: a mean level of %.2f where level %d is the highest whose settled frames keep the target (%.1f ms + %.1f ms of rays; %.0f pixels a lift traces again)", mean_level, best, base_ms, rays_ms, load);
+		return why;
+	}
+	if (lifting > 0 && lift_ms / lifting > LIFT_FRAMES * target) {
+		std::snprintf(why, sizeof why, "O40: the lifts' frames are %.1f ms on the mean (%d of them) where the target is %.1f (%.0f pixels traced again, %.0f points a pixel)", lift_ms / lifting, lifting, target, load, asks);
 		return why;
 	}
 	return "";
