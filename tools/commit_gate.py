@@ -24,8 +24,9 @@ docs/TDD_364_GATES_YIELD.md).
   other run holds or waits for (a train's own aside) are counted when it plans, at least one shard. ci.py's
   parallel_of (every gate.yml run: branches, main, its verification, dispatch) and remote.py's parallel_now ask it.
 - **(Stage 477) Asked, never on a push** (`ask`; docs/TDD_477_GATE_WHEN_ASKED.md): stage.yml runs on a dispatch alone.
-  make land and the conductor ask it of a queued tip no gate judges (the train holds the branch while it runs, Stage
-  447), make play-ready of a tip ready to look at, make remote-check of one it is asked to wait for. A tip some gate
+  the conductor asks it of a queued tip no gate judges that would share a train (and holds the branch while it runs,
+  Stage 447; Stage 489: one that rides alone boards at once, and one queued behind a train under way has it asked
+  then), make play-ready of a tip ready to look at, make remote-check of one it is asked to wait for. A tip some gate
   judges already (its own, or one below it through documents alone: `judged`) asks nothing.
 """
 import json

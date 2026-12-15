@@ -907,6 +907,10 @@ public:
 	// the GPU's own tolerances, as the GPU runs it, where no GPU runs: what a float's arithmetic makes of a
 	// pixel, beside what the reference's float64 makes of it.)
 	OpticsFrames(int x, int y, int w, int h, double budget = 16.0, int step = 1, bool single = false);
+	// (Stage 465) A study's own build of the per-pixel source in place of the single-precision one: frames made
+	// `single` from then on step it (the limits study's, hosts/headless/pass_limits.cpp; nullptr: the lab's own again).
+	// What it makes is a core of the frames (src/optics_frames.hpp), deleted with them.
+	static void single_from(struct OpticsFramesCore *(*make)(int x, int y, int w, int h, int step));
 	~OpticsFrames();
 	OpticsFrames(const OpticsFrames &) = delete;
 	OpticsFrames &operator=(const OpticsFrames &) = delete;

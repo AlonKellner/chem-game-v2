@@ -2284,9 +2284,16 @@ OpticsFramesCore *optics_frames_exact(int x, int y, int w, int h, int step) {
 	return new shader::Frames(x, y, w, h, step);
 }
 
+// (Stage 465) a study's build in place of the single-precision one, where one was given
+static OpticsFramesCore *(*single_made_by)(int, int, int, int, int) = nullptr;
+
+void OpticsFrames::single_from(OpticsFramesCore *(*make)(int x, int y, int w, int h, int step)) {
+	single_made_by = make;
+}
+
 OpticsFrames::OpticsFrames(int x, int y, int w, int h, double budget, int step, bool single) :
 		x_(x), y_(y), w_(w > 0 ? w : 0), h_(h > 0 ? h : 0), step_(step > 0 ? step : 1), budget_(budget), restarted_(static_cast<size_t>(w_) * static_cast<size_t>(h_), 0) {
-	core_ = single ? optics_frames_single(x_, y_, w_, h_, step_) : optics_frames_exact(x_, y_, w_, h_, step_);
+	core_ = single ? (single_made_by != nullptr ? single_made_by(x_, y_, w_, h_, step_) : optics_frames_single(x_, y_, w_, h_, step_)) : optics_frames_exact(x_, y_, w_, h_, step_);
 }
 
 OpticsFrames::~OpticsFrames() {
