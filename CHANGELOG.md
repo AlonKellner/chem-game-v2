@@ -1,5 +1,16 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-15, Stage 515; what held alum's slowest samples)
+
+- `docs/TDD_515_ALUM_HELD_BY_TRACES.md` (R-CORE-1; GAME_SPEC §3, §7, §11). Alum, the slowest experiment at 100x, was held
+  by things no instrument reads.
+  - **Its dish after the flame**: 88 steps of ten seconds where it took 465; its wash 26 (198), its second wash 273 (420).
+  - **A gas burned as its mouth brings it** no longer holds the step by its swing from nothing, only by how nearly a step
+    fills the cell; its burning's rate is read from its law.
+  - **New crystals are counted over the step**, as what they grow by is: a long step bore more than its solution would.
+    Alum out of water and ethanol at steps of 2 s: 2.33 g against 2.30 at short steps (2.57 before).
+  - Magnesium's flare in guided steps: 7.4 resolutions from its converged run (14 before).
+
 ## 0.516.3 (2026-12-14, Stage 490; wet powders as measured)
 
 - `docs/TDD_490_WET_POWDERS.md` (T-LIQ-19 part 2; the user's choices). Ice looked grey under water; the physics and its

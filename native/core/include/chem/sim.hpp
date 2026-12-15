@@ -462,8 +462,8 @@ private:
 	};
 	std::vector<RateBegan> guide_rates_; // each rated reaction that took what its rate asked in the step
 	std::vector<char> guide_grains_; // (Stage 515) by species: a solid a surface law reads the grains of
-	// (Stage 515) the gases the last exchange brought in as they burned (burned_in): the cell, the gas, and what crossed
-	// as a part of what would have filled the cell to the outside's fraction
+	// (Stage 515) the gases the last exchange brought in as they burned (burned_in): the cell, the gas, its note: what crossed
+	// as a part of what fills the cell to the outside's fraction, or of a trace of its gas where that is less
 	struct Burned {
 		int32_t cell = -1, species = -1;
 		double filled = 0.0;

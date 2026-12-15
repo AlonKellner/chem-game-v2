@@ -17,7 +17,6 @@
 #include <cmath>
 #include <bit>
 #include <cstdlib>
-#include <cstdio>
 #include <cstdint>
 #include <utility>
 #include <vector>
@@ -2689,9 +2688,10 @@ std::vector<double> Simulation::burned_in(const Edge &e, const CellState &a, con
 			const double crossed = l * (full - steady) - l * (began - steady) * (1.0 - chem::exp(-both)) / both;
 			// (Stage 515) brought in and burned as it comes (over a time constant of its burning a step): the two are solved
 			// over the step, which is the guide's only by how near what crosses is to filling the cell to the outside's
-			// fraction, the most an exchange may (E1)
+			// fraction, the most an exchange may (E1); and a trace of the cell's gas by that trace, as any gas (Stage 342)
 			if (guiding_ && sink >= 1.0 && full > left) {
-				guide_burned_.push_back(Burned{ static_cast<int32_t>(cell), s, std::max(crossed, 0.0) / (full - left) });
+				const double in_step = std::max(crossed, 0.0);
+				guide_burned_.push_back(Burned{ static_cast<int32_t>(cell), s, std::min(in_step / (full - left), in_step / (guide_limits_.share * GUIDE_GAS_TRACE * total)) });
 			}
 			in[k] = crossed - (full - left) * (1.0 - chem::exp(-l));
 			more += in[k];

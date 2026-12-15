@@ -105,7 +105,12 @@ solution, then recover pure water and grow copper sulfate crystals.
     changes by its share of that part a step, not of itself, its fraction alike where a mouth makes up the gas: two
     parts per million of ethanol in a cooling dish's air, brought in from the room by its mouth and gone out by it, a
     third of itself each step, held alum's dish at 4 ms; the room's carbon dioxide (four hundred parts) and what a
-    reaction makes keep their own) (Stage 175,
+    reaction makes keep their own) (Stage 515, `docs/TDD_515_ALUM_HELD_BY_TRACES.md`: a solid whose grains no surface law
+    reads is measured by a hundredth of its cell too, as a liquid is; a vapour over a liquid an outlet runs in, which no
+    rate reads, by a hundredth of its gas; and a gas burned as its mouth brings it (§11) by what crossed in the step as
+    a part of what fills its cell to the outside's fraction, the most an exchange may, or as a trace of its gas where
+    that is less: the last of alum's trihydrate and the room's ethanol burning in its dish held it at 465 steps of ten
+    seconds, 88 now) (Stage 175,
     `docs/TDD_175_RATES_MEASURED.md`: **a rated reaction, by what its step held**. Its law integrates its own
     species over the step and holds its driver as the step began (§7), so what a long step misjudges is how far
     the driver moved, not how far each amount about it did. Where every rated reaction of a cell took what its
@@ -115,7 +120,7 @@ solution, then recover pure water and grow copper sulfate crystals.
     itself, and an extent of nothing; Stage 479, `docs/TDD_479_SOLID_BY_ITS_CELL.md`: a solid of the reaction by a
     hundredth of its cell at least, as a liquid's trace is, but the grains a surface law grows on or wears away: alum's
     trihydrate, made from nothing as the crucible warmed, grew by the driver's own share a step and held it there),
-    and its nuclei a second alike, by how many the step's were of the particles
+    and its nuclei a second by twice that (Stage 515), by how many the step's were of the particles
     there. What is condensed in such a cell is then read by no rate: it may change by a tenth, not a fiftieth
     (its heat, its volumes and its mouth still read it), and the gases its measured reactions make or take are
     read by those drivers, so they keep the fraction or the whole as a vessel's other gases do. A cell where a
@@ -1661,7 +1666,8 @@ gas also exchanges with the room's air by **diffusion** through its mouth.
   burned while it did. A gas they burned is held by both over the step, `n′ = r (x_out − n / N) − k n`, from what the
   cell held before the burning, `r` the mouth's rate and `k` the burning's (what it left of the gas is `e^(−kh)` of
   it), less what the last step brought and burned none of (the cell is found `kh / (1 − e^(−kh))` times as full as a
-  steady burning keeps it), and what crosses is the mouth's part; what it adds displaces as much of the gas the cell holds, each by its share,
+  steady burning keeps it), and what crosses is the mouth's part (Stage 515: `k` from what the law asks of the step, not what the last
+  step's correction left of it; a gas it runs out is burned at once); what it adds displaces as much of the gas the cell holds, each by its share,
   and never turns a gas against its fraction nor carries it past equal (E1).
 - **What follows**: an open beaker of water evaporates into the room's air at Stefan's rate (in the model's 20 °C,
   2.338 kPa of vapour; a 250 mL beaker of water loses a few tenths of a gram an hour, its water a little under the
@@ -1802,6 +1808,8 @@ gas also exchanges with the room's air by **diffusion** through its mouth.
   asked, is carried in the reaction's remainder for the next step to take (a driver that turned counts as nought,
   one past threefold as threefold). The rate is then second-order in the step, by a reading the guide makes anyway
   (§3). What is carried against the reaction's direction takes from what the next step asks, to nothing at most.
+  (Stage 515) Its new grains alike: half of what their rate changed by over the step, of what a step makes of them
+  (1e15 at most), is carried to the next one's, whose rate may so change by twice the driver's limit (`GUIDE_NUCLEI`).
   The blue salt dissolving, stirred, cooling as it goes, read 0.010 g off short steps after ten seconds at 100x; it
   reads 0.0002 g off. Copper hydroxide blackening in hot base, a ramp from a few per cent to nearly all within a
   minute, converges from 1/480 s (0.688, 0.697, 0.691 of it black at two minutes at 1/480, 1/960 and 1/1920 s);
