@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-15, Stage 505; the flame fields are solved once, for GitHub's builds too)
+## 0.505.0 (2026-12-15, Stage 505; the flame fields are solved once, for GitHub's builds too)
 
 - `docs/TDD_505_FLAMES_SHARED.md` (T-DEV). No behaviour of the lab changes, no record and no flame does.
   - **A change to the flame solver** is solved once: its rungs go into a store in the repository
