@@ -70,8 +70,8 @@ tried late in it were kept for some ten frames before they were taken back.
 took the full pass at 6x from 4.1–5.1 ms to 0.4, and 8,300 pixels traced again a frame to some 300. One record a pixel
 does the same in the 384 MB there are: 0.4 ms, the same 313 to 365 pixels.
 
-**The cost play** (settled, a vessel carried, poured, stirred; before §3's rule): stirring 5.9 ms from 7.3, the rest within
-the turns. No error of the engine's in any run.
+**The cost play** (settled, a vessel carried, poured, stirred): the turns and the asks change nothing beyond the turns'
+range, but settled 5.1 ms for 4.9. No error of the engine's in any run.
 
 **What it gives up.** A view settles later: until its pixels ask for under 30,000 points, at 3.8x 76 to 104 frames for 42,
 at 2.4x 50 to 58 for 42 to 46, at 1.6x as before. The rays are the same; fewer of them are spent a frame. At 6x neither
@@ -79,6 +79,13 @@ version comes to that within the play's 214 frames, for the lab changes the bath
 
 **The picture.** Pictures 1, 7, 15, 30 and 150 frames after the arrival at 6x: the carried picture and the traced pixels
 lie beside each other with no seam.
+Settled, the screenshots' fifteen views against the truth (O4): 36 pixels visibly off in all, 30 with Stage 496's
+tree the same hour, 38 in the record; which of the boiling flask's views hold them changes from run to run, so the
+record is over by a pixel or two in some views in both trees.
+
+**A crash, found by the screenshots.** The totals were read back through a pointer to the lab. One freed before they
+came was called through it, and the engine crashed; a game closed at that moment would have. They are told by the lab's
+id and the method's name now, which the engine looks up when they come (`test_host_smoke.gd`).
 
 ## 5. Left out
 
