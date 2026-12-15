@@ -281,3 +281,45 @@ TEST_CASE("sizes settle: the clear top of the coarse poured off, the fines of it
 	CHECK(held(*poured, true) == doctest::Approx(held(*let_be, true)).epsilon(0.05));
 	CHECK(held(*poured, false) + off == doctest::Approx(held(*let_be, false)).epsilon(0.05));
 }
+
+TEST_CASE("sizes settle: a jar set out in several sizes holds each, by weight; what is tipped from it keeps them; with sizes off, one size of as many grains; a bench that cannot be is refused, with why (Stage 522)") {
+	const std::string mixed = R"({"polystyrene": {"g": 0.5, "sizes": [{"um": 120, "share": 2}, {"um": 60, "share": 1}, {"um": 40, "share": 1}]}})";
+	const auto sizes = [](lab::Lab &l, const std::string &id) {
+		for (const json &i : json::parse(l.report()).at("items")) {
+			if (i.at("id") == id) {
+				for (const json &c : i.at("contents")) {
+					if (c.at("species") == "polystyrene") {
+						return c;
+					}
+				}
+			}
+		}
+		return json();
+	};
+	auto l = open(vessel("jar", 2, mixed) + "," + vessel("into", 9, R"({"water": {"g": 100}})"));
+	const json jar = sizes(*l, "jar");
+	MESSAGE(jar.dump());
+	REQUIRE(jar.at("sizes").size() == 3);
+	const double um[] = { 120.0, 60.0, 40.0 }, share[] = { 0.5, 0.25, 0.25 };
+	for (size_t k = 0; k < 3; ++k) {
+		CHECK(std::abs(jar.at("sizes")[k].at("size_um").get<double>() / um[k] - 1.0) < 2e-3);
+		CHECK(std::abs(jar.at("sizes")[k].at("share").get<double>() / share[k] - 1.0) < 1e-6);
+	}
+	ok(*l, R"({"do": "tip", "species": "polystyrene", "from": "jar", "to": "into", "all": true})");
+	wait(*l, 5);
+	CHECK(sizes(*l, "into").at("sizes").size() == 3);
+	std::string why;
+	auto one = lab::Lab::open(R"({"format": "chem-bench/2", "grid": [28, 15], "room": {"celsius": 20, "air_mol": 1000}, "knobs": {"kinetics.sizes": false}, "items": [)" + vessel("jar", 2, mixed) + "]}", why);
+	REQUIRE_MESSAGE(one != nullptr, why);
+	CHECK(!sizes(*one, "jar").contains("sizes"));
+	CHECK(sizes(*one, "jar").at("particles") == jar.at("particles"));
+	const auto refused = [&](const std::string &contents) {
+		why.clear();
+		return lab::Lab::open(R"({"format": "chem-bench/2", "grid": [28, 15], "room": {"celsius": 20, "air_mol": 1000}, "items": [)" + vessel("jar", 2, contents) + "]}", why) == nullptr && !why.empty();
+	};
+	CHECK(refused(R"({"polystyrene": {"g": 1, "particles": 10, "sizes": [{"um": 60, "share": 1}]}})"));
+	CHECK(refused(R"({"polystyrene": {"g": 1, "sizes": []}})"));
+	CHECK(refused(R"({"polystyrene": {"g": 1, "sizes": [{"um": 0, "share": 1}]}})"));
+	CHECK(refused(R"({"water": {"g": 1, "sizes": [{"um": 60, "share": 1}]}})"));
+	MESSAGE(why);
+}

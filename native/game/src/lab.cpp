@@ -3,6 +3,8 @@
 #include "kinds.hpp"
 #include "schema_check.hpp"
 
+#include "chem/grades.hpp"
+
 #include <algorithm>
 
 namespace lab {
@@ -32,6 +34,39 @@ bool level_of(std::string_view name, Notice::Level &level) {
 Lab::Lab(std::unique_ptr<Impl> impl) :
 		impl_(std::move(impl)) {}
 Lab::~Lab() = default;
+
+// (Stage 522, GAME_SPEC §9 Sizes) a solid set out in several sizes, each so wide and so much of it by weight: its classes put
+// in `into`, as the kernel keeps them (those alike one); why not, or nothing
+static std::string sizes_set(CellState &into, const SpeciesTable &table, SpeciesId id, int64_t quanta, const json &spec) {
+	const SpeciesDef &def = table.species(id);
+	if (def.phase != Phase::Solid || def.wall) {
+		return "only a solid is set out in sizes";
+	}
+	if (spec.contains("particles")) {
+		return "how many particles it is in, or its sizes, not both";
+	}
+	const json &sizes = spec.at("sizes");
+	if (!sizes.is_array() || sizes.empty() || sizes.size() > GRADES_MOST) {
+		return "\"sizes\" is a list of one to " + std::to_string(GRADES_MOST) + " sizes";
+	}
+	double shares = 0.0;
+	for (const json &size : sizes) {
+		const double um = number(size, "um", 0.0), share = number(size, "share", 0.0);
+		if (!(um > 0.0) || !(share > 0.0) || !(um < 1e5) || !(share < 1e9)) {
+			return "each of its sizes is so many um across and a share of it, both more than none";
+		}
+		shares += share;
+	}
+	Grades classes;
+	for (const json &size : sizes) {
+		const double of = static_cast<double>(quanta) * number(size, "share", 0.0) / shares, m = number(size, "um", 0.0) * 1e-6;
+		const double grain = 3.14159265358979323846 / 6.0 * m * m * m / (def.molar_volume * MOL_PER_QUANTUM), count = std::round(of / grain);
+		classes.push_back({ id.index, count < 1.0 ? 1 : count < 1e17 ? static_cast<int64_t>(count) : static_cast<int64_t>(100000000000000000), of });
+	}
+	into.amount[static_cast<size_t>(id.index)] = quanta;
+	put_grades(into, id, std::move(classes));
+	return "";
+}
 
 // (Stage 148, GAME_SPEC §13, A lab's tables) what a lab is opened on, taken: its reactions copied in their order
 auto Lab::Impl::take_tables(const Tables &given, std::string &why) -> bool {
@@ -632,6 +667,9 @@ std::unique_ptr<Lab> Lab::build(std::string_view bench_json, std::string &why, c
 			std::map<int32_t, int64_t> own; // what its own cell holds, by species: its air is added to it (Stage 65)
 			for (const auto &[into, what] : holds) {
 				std::map<int32_t, int64_t> taken; // (Stage 63) each species' quanta, a retired formula unit's as its ions (exact)
+				CellState sized; // (Stage 522, GAME_SPEC §9 Sizes) its solids set in several sizes: their classes, as the kernel keeps them
+				sized.amount.assign(static_cast<size_t>(table.species_count()), 0);
+				sized.particles.assign(static_cast<size_t>(table.species_count()), 0);
 				for (const auto &[name, spec] : what->items()) {
 					const SpeciesId id = table.find(name);
 					if (!table.has(id) || table.species(id).wall) {
@@ -651,12 +689,23 @@ std::unique_ptr<Lab> Lab::build(std::string_view bench_json, std::string &why, c
 						b.set_particles(into, id, spec.at("particles").get<int64_t>());
 					}
 					const SpeciesDef &def = table.species(id);
+					if (spec.contains("sizes")) {
+						why = sizes_set(sized, table, id, quanta, spec);
+						if (!why.empty()) {
+							why = "item \"" + item.id + "\": " + name + ": " + why;
+							return nullptr;
+						}
+						b.set_particles(into, id, sized.particles[static_cast<size_t>(id.index)]);
+					}
 					if (def.phase == Phase::Liquid || def.phase == Phase::Solid) {
 						condensed += mol * molar_volume_at(table, def, item_kelvin); // at its temperature, as it is set (Stage 67)
 					}
 				}
 				for (const auto &[index, quanta] : taken) {
 					b.set_amount(into, SpeciesId{ index }, Amount{ quanta });
+				}
+				if (!sized.grades.empty()) {
+					b.set_grades(into, sized.grades);
 				}
 				if (into == item.cell) {
 					own = taken;
