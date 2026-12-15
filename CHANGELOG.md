@@ -4,11 +4,13 @@
 
 - `docs/TDD_500_EACH_DEPOSIT.md` (GAME_SPEC §11 "Each deposit its own packing", §20; T-LIQ-20 part 4; the user's ask).
   - **Each deposit packs at its own share**, by its own grains and under the weight on it: a heap of copper oxide stays
-    a heap under a loose sludge of copper hydroxide, and a sludge with a load on it packs sooner.
+    a heap under a loose sludge of copper hydroxide, and a sludge with a load on it packs sooner. A sludge kept as several
+    deposits packs as one.
   - **Each keeps its own grain size**: a coarse heap's does not shrink as fine grains of the same solid form over it.
   - **A cloud clumps, falls and shades by its own grains**, not by the mean of its and the heap's; a turbidity sensor
     reads those.
-  - **The picture**: each deposit at its own bulk, a heap standing while the sludge rises about it. The per-pixel source
+  - **The picture**: each deposit at its own bulk, a heap standing while the sludge rises about it and hidden
+    where the sludge buries it. Thirteen experiments' records made again, every reading within its resolution. The per-pixel source
     is unchanged. A vessel of one kind of grain is as it was, to the bit.
 
 ## 0.503.0 (2026-12-15, Stage 503; a merge's records are checked before they are made again)

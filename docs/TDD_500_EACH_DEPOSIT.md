@@ -13,7 +13,7 @@ and the heap's.
 | 1 | The lab: each stratum its share and its grains; the cloud's law by what is held up; a tip's own grains | done |
 | 2 | The picture: each stratum at its own bulk; haze and colours by each part's own grains | done |
 | 3 | Tests (the new ones under ASan too), the records | done |
-| 4 | The look | asked |
+| 4 | The look (rehearsed first: two faults of the first build found and fixed) | done: signed off by the user, 2026-12-15 |
 
 ## What is kept, and from what
 
@@ -69,16 +69,17 @@ from the solid's mean. The per-pixel source is unchanged: no pass compiles anew.
 
 ## Records
 
-The sessions are as they were, digest for digest. Twelve experiments' digests moved (a bed's share is digested, and a
+The sessions are as they were, digest for digest. Thirteen experiments' digests moved (a bed's share is digested, and a
 cloud over another solid falls by its own grains), every reading within its instrument's resolution, so their records
 were made again without asking (docs/WORKFLOW.md):
 
 | Experiment | Readings moved | The most, in resolutions |
 |---|---|---|
-| alum | 1222 | 0.256 (a warning's time, 16583.76 to 16583.50 s) |
+| alum | 1184 | 0.105 (its ice bath's water, 388.678 to 388.679 g) |
 | ammine | 3532 | 0.0029 |
 | freezing_ideal | 57 | 0.00055 |
 | freezing_point | 124 | 0.00055 |
+| settle_or_spin | 62 | 0.00063 |
 | activity_series, copper_cycle, magnesium_oxide, precipitate, prepare, separate, standard, yield | 0 | 0 |
 
 The step's cost: the copper cycle, the most solids of any, 100.2 to 100.8 thousand million instructions (0.6 % more).
