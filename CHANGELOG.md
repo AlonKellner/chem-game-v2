@@ -1,5 +1,18 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-15, Stage 502; a pair side by side drawn at its frame's cost)
+
+- `docs/TDD_502_SIDE_BY_SIDE_COST.md` (GAME_SPEC §12, §13.20; R-GPU-5). The same picture, sooner.
+  - **The experiments shown beside their ideal lab** @@
+  - **A pair's halves are made while the lab's steps run**, as one screen is; they waited for them.
+  - **What composing a scene did again at every frame is kept**: the room's wall painted once a view (the labels and
+    panels painted with it were thrown away), a wet powder's colours and a suspended crystal's scattering by what they
+    are of, a tube's place in the beaker it stands in. Every screen's, not a pair's alone.
+  - **A grain over a millimetre scatters as one of a millimetre** (a powder's reflectance within 0.005, at the most
+    0.014): a growing crystal's colour was worked out again at each size, 20 ms and more at a time.
+  - **The frame's governor is told what a pair costs**: the two screens' composing, passes and painting were in none of
+    its counts.
+
 ## Unreleased (2026-12-15, Stage 494; a pixel's record carried through a change elsewhere in its vessel: measured, dropped)
 
 - `docs/TDD_494_CONTENT_CARRIED.md` (GAME_SPEC §12.3; R-GPU-5). Findings only: the game is as it was. A pixel whose
