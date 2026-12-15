@@ -113,7 +113,7 @@ Waiting phases are as they were (demo 3.8 for 3.9 ms, ammine 5.6 for 5.5, freezi
   the frame between two moves spends its whole budget on it. The governor holds it; it finds nothing that lasts.
 - **518.2 The set-down.** A vessel put down is of the bench's layer again: the layers changed, so nothing stands, and the bench
   settles over some ten frames.
-- **518.3 freezing_ideal's waiting keeps its mean and has more frames just over the target**: 85 of 600 between 8.5 and 12 ms,
-  for main's 13. They are the frames of the two benches' corrections, one at each step of the labs, and a correction costs what
+- **518.3 freezing_ideal's waiting keeps its mean and has more frames just over the target**: some 80 of 600 between 8.4 and 12 ms,
+  for main's 10. They are the frames of the two benches' corrections, one at each step of the labs, and a correction costs what
   it did (some 125 ns). The likely cause, not measured: main's step frames traced every moved pixel at once, missed, and had the
   governor lower the rays' budget; in turns they do not miss, and it takes a frame up to a tenth over the target as kept.
