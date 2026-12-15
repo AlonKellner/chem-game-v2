@@ -105,6 +105,14 @@ holds at 0.1-0.3 °C for 150 s, then turns up over some 25 s (0.5, 0.8, 1.5, 3.0
 last pieces, few and small, melt in water that the flame warms. Ice's own attachment (1e5, calibrated as "large
 enough that heat sets the pace") is unchanged: it still is.
 
+**The same rule in a crucible.** magnesium_oxide moved too (its crucible 2,894.3 to 2,891.3 °C in the flare), with no
+ice in it: the mush rule is every grained solid's. Traced, the rule ran 119 times, all of one reaction making solid
+magnesium over 2,020 °C: the nitride giving its nitrogen back (its ΔG passes nought at 2,270 K under the crucible's 0.77
+bar of nitrogen by the table's own values; the oxide would hold its oxygen to 1e-16 bar there). Each step put some
+2e-7 to 3e-6 mol of magnesium back on the 9e-3 mol lying there, and the old rule then counted the ribbon's 3,900 bits (0.4 mm)
+as 31 million grains of 20 µm, 13 to 20 times their area. They are 3,900 to 15,400 now, the new crystals' own. The base
+commit and main as it stood (285b9b843) both matched the record digest for digest: the move is this rule's.
+
 **Measured.** `wet powders: crushed ice in its meltwater is seen through ...`: water L 88.2; crushed ice in it 92.3 under
 the water, 96.2 over it; dry 97.6; a fine baryte bed opaque (its code 0). Frost on crushed ice for 2 s: 0.35 mg, its pieces
 2,000 → 2,120. 10 g of water in 110 g of crushed ice: wet to 0.68 cm; a trace of meltwater: none of it.
