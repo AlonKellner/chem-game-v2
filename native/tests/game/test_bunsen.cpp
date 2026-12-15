@@ -112,7 +112,7 @@ TEST_CASE("bunsen: under a beaker its gas's heat goes into the beaker, its plume
 }
 
 TEST_CASE("bunsen: its valve opened by twentieths gives its vessel smoothly more, shut it gives nothing and its flame is gone (Stage 514)") {
-	auto l = open(bench(R"("glassware": "beaker", "volume_ml": 400, "wall": "glass", "wall_g": 120)", "", "", 250.0));
+	auto l = open(bench(R"("glassware": "beaker", "volume_ml": 1000, "wall": "glass", "wall_g": 350)", "", "", 500.0));
 	must(*l, R"({"do": "heat", "burner": "burner", "vessel": "pot"})");
 	double last = 0.0;
 	for (int k = 0; k <= 20; ++k) {
