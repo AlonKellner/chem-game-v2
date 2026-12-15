@@ -10,8 +10,9 @@
   - **A cloud clumps, falls and shades by its own grains**, not by the mean of its and the heap's; a turbidity sensor
     reads those.
   - **The picture**: each deposit at its own bulk, a heap standing while the sludge rises about it and hidden
-    where the sludge buries it. Thirteen experiments' records made again, every reading within its resolution. The per-pixel source
-    is unchanged. A vessel of one kind of grain is as it was, to the bit.
+    where the sludge buries it. Thirteen experiments' records made again, every reading within its resolution but alum's
+    (approved by the user): its drying wait ends 84 s sooner, so 1.1 g more ice is left in its bath; its yield as it was.
+    The per-pixel source is unchanged. A vessel of one kind of grain is as it was, to the bit.
 
 ## 0.516.3 (2026-12-14, Stage 490; wet powders as measured)
 
