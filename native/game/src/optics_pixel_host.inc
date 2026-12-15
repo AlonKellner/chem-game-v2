@@ -305,12 +305,14 @@ template <typename Begin> PixelState parts_finished(PixelState s, Begin begin) {
 		real light = beam_band(b, beam_flat(b), p.g_lo, p.g_hi, p.nm0, p.nm1, p.t, p.nm, p.nm_share);
 		if (p.stride > 0.0 && !parts_blind) {
 			correction_span = vec2(1.0e30, -1.0e30);
+			flew_none();
 			light = light + p.stride * beam_correction(b, p.q, p.place, p.nm0, p.nm1, p.nm, p.g_lo, p.g_hi);
 			// (Stage 248) its ray's rows taken into its beam's record, as the GPU's finishing pass takes them
 			if (correction_span.y >= correction_span.x) {
 				const vec4 passed = kept_vec(p.beam + 22);
 				kept_put(p.beam + 22, vec4(min(passed.x, correction_span.x), max(passed.y, correction_span.y), passed.z, passed.w));
 			}
+			flew_kept(p.beam, vec2(p.q.x, p.q.y)); // (Stage 518: and where it flew)
 		}
 		brought = brought + p.weight * light;
 	}
@@ -841,8 +843,8 @@ struct Frames final : OpticsFramesCore {
 		for (int b = 0; b < KEPT_MOST; ++b) {
 			const size_t at = static_cast<size_t>(1 + b * KEPT_BEAM) * 4;
 			for (size_t i = 0; i < static_cast<size_t>(KEPT_GEOMETRY) * 4; ++i) {
-				if (i == 22 * 4 || i == 22 * 4 + 1) {
-					continue; // (Stage 248) the rows its rays passed: below
+				if (i == 22 * 4 || i == 22 * 4 + 1 || i == 21 * 4 + 2 || i >= 48 * 4) {
+					continue; // (Stage 248) the rows its rays passed, (Stage 518) and where they flew: below
 				}
 				if (fresh[at + i] != kept[at + i]) {
 					return false;
@@ -853,6 +855,18 @@ struct Frames final : OpticsFramesCore {
 			const real lo = fresh[at + 22 * 4], hi = fresh[at + 22 * 4 + 1];
 			if (lo <= hi && (kept[at + 22 * 4] > lo || kept[at + 22 * 4 + 1] < hi)) {
 				return false;
+			}
+			// (Stage 518) and so where they flew: the box's reach to each side, and the cells they cross
+			if (b < static_cast<int>(to_double(kept[3]))) {
+				const vec2 from = vec2(q.x, q.y);
+				const vec4 now = flew_box(fresh[at + 21 * 4 + 2], from), said = flew_box(kept[at + 21 * 4 + 2], from);
+				bool within = said.x <= now.x && said.y <= now.y && said.z >= now.z && said.w >= now.w;
+				for (size_t k = 0; k < 4; ++k) {
+					within = within && (uint(fresh[at + 48 * 4 + k]) & ~uint(kept[at + 48 * 4 + k])) == 0u;
+				}
+				if (!within) {
+					return false;
+				}
 			}
 		}
 		return true;
@@ -912,6 +926,15 @@ struct Frames final : OpticsFramesCore {
 			const size_t rows = static_cast<size_t>(1 + 22) * 4;
 			st->kept[rows] = st->kept[rows + 1] + real(3.0);
 			st->kept[rows + 1] = st->kept[rows];
+			return;
+		}
+		if (how == 3) {
+			// (Stage 518) its rays said to have flown nowhere but at its pixel
+			const size_t flew_at = static_cast<size_t>(1 + 21) * 4 + 2, cells = static_cast<size_t>(1 + 48) * 4;
+			st->kept[flew_at] = real(0.0);
+			for (size_t k = 0; k < 4; ++k) {
+				st->kept[cells + k] = real(0.0);
+			}
 			return;
 		}
 		if (how == 0) {

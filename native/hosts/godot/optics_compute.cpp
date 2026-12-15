@@ -435,8 +435,10 @@ void main() {
 #endif
 	if (v5.z > 0.0) {
 		correction_span = vec2(1.0e30, -1.0e30);
+		flew_none();
 		light = light + v5.z * beam_correction(b, q, vec2(v0.x, v0.y), v0.z, v0.w, v1.x, v1.y, v1.z);
-		job_buffer.v[at + 5u] = vec4(correction_span.x, correction_span.y, v5.z, v5.w); // (Stage 248: its ray's rows, for the finishing pass)
+		job_buffer.v[at + 5u] = vec4(correction_span.x, correction_span.y, v5.z, flew_pack(vec2(q.x, q.y))); // (Stage 248: its ray's rows, for the finishing pass; Stage 518: and where it flew)
+		job_buffer.v[at] = flew_crossed();
 	}
 	float before = job_buffer.v[at + 4u].w;
 	job_buffer.v[at + 4u] = vec4(light * v2.x, light * v2.y, light * v2.z, before);
@@ -474,6 +476,12 @@ void main() {
 			int kept_at = int(job_buffer.v[uint(job) * JOB_VECS + 2u].w) + 22;
 			vec4 passed = kept_vec(kept_at);
 			kept_put(kept_at, vec4(min(passed.x, v5.x), max(passed.y, v5.y), passed.z, passed.w));
+		}
+		if (v5.z > 0.0) {
+			// (Stage 518) and where it flew
+			flew_none();
+			flew_take(v5.w, job_buffer.v[uint(job) * JOB_VECS], vec2(0.0, 0.0));
+			flew_kept(int(job_buffer.v[uint(job) * JOB_VECS + 2u].w), vec2(0.0, 0.0)); // (both from the pixel)
 		}
 		job = int(r.w);
 	}

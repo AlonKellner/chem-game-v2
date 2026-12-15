@@ -10,6 +10,8 @@
 #include "sparse.hpp"
 #include <doctest/doctest.h>
 
+#include <algorithm>
+#include <array>
 #include <fstream>
 #include <memory>
 #include <optional>
@@ -101,7 +103,10 @@ TEST_CASE("kept: through the play, kept beams are the beams traced afresh (O12),
 				double h1[4], p1[4], a1[4], h2[4], p2[4], a2[4];
 				kept.state(x, y, h1, p1, a1);
 				afresh.state(x, y, h2, p2, a2);
-				if (h1[3] == h2[3] || (h1[3] >= 128.0 && h2[3] >= 128.0)) { // (as many points in both, or both settled: SETTLED_POINTS)
+				// (both settled: SETTLED_POINTS. Stage 518: no longer those young with as many points in both: one whose beam stood
+				// while a vessel was carried by took its points in other frames than one traced again at every move, so two draws
+				// of a dozen points over one estimate, bit for bit the same: 4.2 at the most, behind the stirred flask)
+				if (h1[3] >= 128.0 && h2[3] >= 128.0) {
 					worst_even = std::max(worst_even, eye);
 				}
 			}
@@ -117,7 +122,7 @@ TEST_CASE("kept: through the play, kept beams are the beams traced afresh (O12),
 	// corrections found under what an eye sees: TDD 401 §3): there the pixel's points are those it had, not fresh ones.
 	// The noise between two histories of one estimate, far from visible (on Linux: 368 samples not the same bits, 54 over
 	// 1, the worst 1.9; the same bits before)
-	MESSAGE("the picture kept and with none kept: " << differing << " samples not the same bits, " << over_one << " over 1 on the eye metric, the worst " << worst << ", of those with as many points in both " << worst_even);
+	MESSAGE("the picture kept and with none kept: " << differing << " samples not the same bits, " << over_one << " over 1 on the eye metric, the worst " << worst << ", of those settled in both " << worst_even);
 	CHECK(worst_even < 0.5 * lab::EYE_VISIBLE);
 	// (Stage 494) a young pixel whose first batch came a turn earlier in one than in the other (the budget's turns follow
 	// what all ask, and the two ask apart): four points against none over one estimate, bit for bit the same (on main's
@@ -205,6 +210,64 @@ TEST_CASE("kept: while a bottle pours into a flask and a flask is stirred, frame
 	// the user's choice: a clear vessel's colour is in its shape (its reflections' light kept with its beams goes back
 	// through its liquid), and a pour's mixing changes the colour at every frame: nothing saved here, never more spent)
 	CHECK(again <= again_everywhere);
+}
+
+TEST_CASE("kept: a vessel carried across the bench leaves the beams whose rays fly beside it as they were, each the beam traced afresh (O12); rays said to have flown nowhere: O12 fires (Stage 518)") {
+	std::string why;
+	std::unique_ptr<lab::Ui> ui = lab::Ui::open(read("data/benches/lab.json"), why);
+	REQUIRE_MESSAGE(ui != nullptr, why);
+	lab::Play play;
+	REQUIRE_MESSAGE(lab::Play::read(read("data/plays/cost.json"), play, why), why);
+	namespace L = lab::optics_layout;
+	lab::OpticsFrames kept(STEP / 2, STEP / 2, 1920 / STEP, 1080 / STEP, 16.0, STEP), everywhere(STEP / 2, STEP / 2, 1920 / STEP, 1080 / STEP, 16.0, STEP), blind(STEP / 2, STEP / 2, 1920 / STEP, 1080 / STEP, 16.0, STEP);
+	int moves = 0, in_hand = 0, fired = 0;
+	int64_t held_most = 0;
+	double again = 0.0, again_everywhere = 0.0;
+	std::array<float, 4> was = {};
+	for (int i = 0; i < 6000 && play.next(*ui) && moves < 60 / sparse(); ++i) {
+		ui->frame(1.0 / 120.0);
+		if (play.mark() != "carry") {
+			continue;
+		}
+		const lab::OpticsScene &scene = ui->optics();
+		const float *moved = &scene.table[static_cast<size_t>(L::STOOD_BASE) * 4];
+		// with no beam standing on what its rays flew by, as every carry was before
+		lab::OpticsScene unsaid = scene;
+		for (size_t b = 0; b < static_cast<size_t>(L::MAX_BODIES); ++b) {
+			unsaid.table[static_cast<size_t>(L::STOOD_BASE + L::STOOD_VECS) * 4 + b] = -1.0f;
+		}
+		for (int y = STEP / 2; y < 1080; y += STEP) {
+			for (int x = STEP / 2; x < 1920; x += STEP) {
+				blind.corrupt_walls(scene, x, y, 3);
+			}
+		}
+		kept.frame(scene);
+		everywhere.frame(unsaid);
+		blind.frame(scene);
+		const bool new_move = moved[2] > moved[0] && !std::equal(was.begin(), was.end(), moved);
+		std::copy(moved, moved + 4, was.begin());
+		if (!new_move) {
+			continue;
+		}
+		++moves;
+		in_hand += moved[4] > 0.5f ? 1 : 0;
+		again += kept.beams_traced();
+		again_everywhere += everywhere.beams_traced();
+		int64_t held = 0;
+		const std::string o12 = lab::check_O12(kept, scene, STEP / 2, STEP / 2, 1920, 1080, STEP, &held);
+		CHECK_MESSAGE(o12 == "", "move " << moves << ": " << o12);
+		held_most = std::max(held_most, held);
+		fired += lab::check_O12(blind, scene, STEP / 2, STEP / 2, 1920, 1080, STEP) != "" ? 1 : 0;
+		if (o12 != "") {
+			break;
+		}
+	}
+	MESSAGE(moves << " moves, " << in_hand << " of them only of what is in hand: beams traced again " << again << ", " << again_everywhere << " were every move everywhere; O12 fired " << fired << " times with the flights unsaid");
+	CHECK(moves >= 60 / sparse());
+	CHECK(in_hand * 10 > moves * 8);
+	CHECK(held_most > 250);
+	CHECK(again < 0.5 * again_everywhere);
+	CHECK(fired > 0);
 }
 
 TEST_CASE("kept: O12 fires where a beam is kept for what has since moved, or its rows said narrower than its rays' (Stage 248); a change of colour alone traces no beam (Stage 33)") {
