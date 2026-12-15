@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-14, Stage 492; a train keeps its own Version line where a branch's merge meets it)
+## 0.492.0 (2026-12-14, Stage 492; a train keeps its own Version line where a branch's merge meets it)
 
 - `docs/TDD_492_VERSION_LINE_SETTLED.md` (T-DEV). No behaviour of the lab changes, and no record does.
   - **A merge into a train that stops on GAME_SPEC.md's Version line alone** keeps the train's line and goes on: the
