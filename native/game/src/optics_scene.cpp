@@ -3643,6 +3643,17 @@ std::string check_O45(const double *colours, const double *points, size_t pixels
 	return under == 0 ? "" : "O45: " + std::to_string(under) + " pixels show less than no light (the least " + std::to_string(least) + " of the room's white; the first, pixel " + std::to_string(first) + ")";
 }
 
+std::string check_O45(const float *history, const float *estimate, size_t pixels, double settled) {
+	std::vector<double> colours(3 * pixels), points(pixels);
+	for (size_t p = 0; p < pixels; ++p) {
+		for (size_t c = 0; c < 3; ++c) {
+			colours[3 * p + c] = double(history[4 * p + c]) + double(estimate[4 * p + c]);
+		}
+		points[p] = double(history[4 * p + 3]);
+	}
+	return check_O45(colours.data(), points.data(), pixels, settled);
+}
+
 std::string check_O43(const OpticsScene &drawn, const OpticsScene &there) {
 	const auto say = [](const std::string &what) { return "O43: " + what; };
 	if (drawn.held.size() != there.held.size()) {

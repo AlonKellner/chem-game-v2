@@ -1028,6 +1028,13 @@ godot::RID OpticsCompute::image(RenderingDevice::DataFormat format) {
 	return rd_->texture_create(f, view);
 }
 
+void OpticsCompute::pixels_held(godot::PackedByteArray &history, godot::PackedByteArray &estimate) const {
+	if (rd_ != nullptr && state_[0].is_valid()) {
+		history = rd_->texture_get_data(state_[0], 0);
+		estimate = rd_->texture_get_data(state_[2], 0);
+	}
+}
+
 void OpticsCompute::make_images() {
 	for (godot::RID &s : state_) {
 		s = image(RenderingDevice::DATA_FORMAT_R32G32B32A32_SFLOAT);

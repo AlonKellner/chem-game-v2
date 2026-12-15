@@ -177,6 +177,14 @@ OpticsFramesCore *optics_frames_single(int x, int y, int w, int h, int step) {
 	return new shader32::Frames(x, y, w, h, step);
 }
 
+#ifndef OPTICS_LIMITS_HOST
+// (Stage 517) a kept beam's place in the pool as a job of the passes carries it, put and taken again in single precision
+int optics_job_place(int beam) {
+	const shader32::vec2 put = shader32::beam_place_put(beam);
+	return shader32::beam_place(put.x, put.y);
+}
+#endif
+
 OpticsPassage optics_passage_single(const OpticsScene &scene, int body, const double from[3], const double heading[3], double n_glass, double n_core, double k_core) {
 	OpticsPassage out;
 	namespace L = optics_layout;

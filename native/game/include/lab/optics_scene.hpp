@@ -1100,6 +1100,8 @@ std::string check_O43(const OpticsScene &drawn, const OpticsScene &there);
 // mean may overshoot) has no part of its light, X, Y or Z, under -0.05 of the room's white. A colour off the display's
 // range is allowed (a negative red); light that is taken away from nothing is arithmetic gone wrong. "" when it holds.
 std::string check_O45(const double *colours, const double *points, size_t pixels, double settled = 64.0);
+// and over a GPU's own images (rgba32f, a vec4 a pixel: the history's mean and its points, the fixed estimate)
+std::string check_O45(const float *history, const float *estimate, size_t pixels, double settled = 64.0);
 // O36, the lean pass is the pass (GAME_SPEC §18, Stage 201): frames whose pixels read by their own rays are stepped
 // first by the lean pass's step (`split`), stepped through the same scenes as frames stepped in full alone (`whole`),
 // hold every pixel of the sample, value for value: its history, estimate and asks, and its colour. "" when it holds.

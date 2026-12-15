@@ -47,6 +47,9 @@ public:
 	// complete as they are. A side-by-side screen's, at half the pixels each way.
 	bool open_beside(const OpticsCompute &programs, int width, int height, godot::String &why);
 	bool ready() const;
+	// (Stage 517) its pixels' history and fixed estimate, as the GPU holds them (rgba32f, a pixel a vec4): read back, the
+	// frame waiting for them (a picture's check alone, O45)
+	void pixels_held(godot::PackedByteArray &history, godot::PackedByteArray &estimate) const;
 	bool complete() const;
 	// (Stage 349) whether the passes over a rectangle's pixels are compiled: its corners', its beams' and (Stage 201's,
 	// LAB_LEAN) its lean beams'; `groups`: those compiled with OPTICS_GROUPS. Where a frame's rectangle's are not, run()
