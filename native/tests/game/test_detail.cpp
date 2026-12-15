@@ -329,15 +329,15 @@ TEST_CASE("detail: a lift whose corrections never end is taken back, and so is o
 			d.frame(3.0 * TARGET, 3.0, false, 1000.0, true, least);
 		}
 		CHECK(d.level() == lifted);
-		// then it asks for all there is: two seconds of frames that keep, or a trend of misses at the floor
+		// then it asks for all there is: four seconds of frames that keep, or a trend of misses at the floor
 		frames = 0;
 		while (d.settling() && frames < 600) {
 			d.frame(least ? 2.0 * TARGET : TARGET, 3.0, false, 1000.0, false, least);
 			++frames;
 		}
 		CHECK(d.level() < lifted);
-		CHECK(frames < (least ? 10 : 250));
-		CHECK(frames > (least ? 1 : 230));
+		CHECK(frames < (least ? 10 : 490));
+		CHECK(frames > (least ? 1 : 470));
 	}
 }
 

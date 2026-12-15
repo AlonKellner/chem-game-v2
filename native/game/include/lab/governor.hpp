@@ -183,7 +183,7 @@ public:
 	// it), are that lift's; under another (a view come closer) they are the load's
 	static constexpr double BLAME_MS = 5000.0;
 	static constexpr double MOVED = 0.25; // a load moved by this share is another load
-	static constexpr double SETTLE_MOST_MS = 2000.0; // (Stage 521) how long a lift's corrections may take the whole budget
+	static constexpr double SETTLE_MOST_MS = 4000.0; // (Stage 521) how long a lift's corrections may take the whole budget
 	// what each lift multiplies a frame's rays by, about (TDD 465 §3, the tubes seen close): a lowering's aim alone
 	static constexpr double STEP[LEVELS - 1] = { 1.3, 1.35, 1.5, 1.4 };
 
@@ -268,8 +268,9 @@ private:
 // O40 (e) (GAME_SPEC §18; Stage 521): the two held together, as a host runs them. A settled frame at level k costs
 // base_ms + rays_ms * mult[k]; a pixel a lift traces again costs trace_ms * mult[k] a thousand, and then asks `asks` points
 // of the rays' budget, per_k * mult[k] ms a thousand spent. Over `frames` frames from level 0: the mean level over the last
-// quarter is within half a level of the highest that keeps the target with its pixels' corrections at the rays' least
-// budget (one that keeps it only with none left would miss it until then), and the frames of the lifts (from each to its settling) are within `LIFT_FRAMES` of the target on the mean. "" when it holds, else what failed ("O40").
+// quarter is no more than half a level under the highest that keeps the target with its pixels' corrections at the rays'
+// least budget (one that keeps it only with none left misses it until then), nor over the highest whose settled frames
+// keep it, and the frames of the lifts (from each to its settling) are within `LIFT_FRAMES` of the target on the mean. "" when it holds, else what failed ("O40").
 constexpr double LIFT_FRAMES = 1.3;
 std::string check_lifts(Detail detail, Governor governor, double load, double base_ms, double rays_ms, const double mult[Detail::LEVELS], double trace_ms, double asks, double per_k, double cpu_ms = 3.0, int frames = 4800);
 

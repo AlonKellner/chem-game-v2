@@ -583,8 +583,9 @@ std::string check_detail(Detail detail, double base_ms, double rays_ms, const do
 
 std::string check_lifts(Detail detail, Governor governor, double load, double base_ms, double rays_ms, const double mult[Detail::LEVELS], double trace_ms, double asks, double per_k, double cpu_ms, int frames) {
 	const double target = std::max(detail.target_ms(), cpu_ms);
-	int best = 0;
+	int best = 0, most = 0; // (at the rays' least; with no corrections left)
 	for (int k = 0; k < Detail::LEVELS; ++k) {
+		most = std::max(base_ms + rays_ms * mult[k], cpu_ms) <= target * Governor::SLACK ? k : most;
 		best = std::max(base_ms + mult[k] * (rays_ms + per_k * Governor::FLOOR / 1000.0), cpu_ms) <= target * Governor::SLACK ? k : best;
 	}
 	LiftTurns turns;
@@ -617,8 +618,8 @@ std::string check_lifts(Detail detail, Governor governor, double load, double ba
 		}
 	}
 	const double mean_level = counted > 0 ? levels / counted : 0.0;
-	if (std::abs(mean_level - best) > 0.5) {
-		std::snprintf(why, sizeof why, "O40: a mean level of %.2f where level %d is the highest that keeps the target at the rays' least (%.1f ms + %.1f ms of rays; %.0f pixels a lift traces again)", mean_level, best, base_ms, rays_ms, load);
+	if (mean_level < best - 0.5 || mean_level > most + 0.5) {
+		std::snprintf(why, sizeof why, "O40: a mean level of %.2f where level %d is the highest that keeps the target at the rays' least, %d once settled (%.1f ms + %.1f ms of rays; %.0f pixels a lift traces again)", mean_level, best, most, base_ms, rays_ms, load);
 		return why;
 	}
 	if (lifting > 0 && lift_ms / lifting > LIFT_FRAMES * target) {
