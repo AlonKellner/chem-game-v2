@@ -496,3 +496,40 @@ TEST_CASE("governor: a budget nobody asks is not raised: the tubes at rest keep 
 	CHECK(g.unspent(0.0));
 	CHECK(g.unspent(0.5 * CEILING));
 }
+
+TEST_CASE("governor: a cut made while a view arrives is not judged by the settling after it: the budget comes down to what the settling's frames hold, where judged across the two it is taken back and held (Stage 511)") {
+	// (measured on the M3 Pro: the tubes come to 6x, 24 frames of 9.4 ms by their beams in turns, the budget adding a
+	// hundredth of a millisecond a thousand points; then 4.5 ms and 0.17 ms a thousand)
+	const auto settled = [&](lab::Governor::Rules rules) {
+		lab::Governor g(CEILING, lab::Governor::TARGET_MS, rules);
+		double sum = 0.0;
+		for (int i = 0; i < 24; ++i) {
+			g.frame(8.8 + 0.01 * g.points() / 1000.0, 3.0, 1.0e6, 1.0e6, true);
+		}
+		for (int i = 0; i < 96; ++i) {
+			const double ms = 4.5 + 0.17 * g.points() / 1000.0;
+			sum += ms;
+			g.frame(ms, 3.0, 1.0e6, 1.2e6);
+		}
+		return sum / 96.0;
+	};
+	lab::Governor::Rules across;
+	across.by_arrival = false;
+	const double apart_ms = settled({}), across_ms = settled(across);
+	MESSAGE("the settling's frames " << apart_ms << " ms, judged across " << across_ms);
+	CHECK(apart_ms < 0.9 * across_ms);
+	// and no frame of an arrival raises it, nor holds it once over
+	lab::Governor g(CEILING);
+	for (int i = 0; i < 200; ++i) {
+		g.frame(20.0, 3.0, 1.0e6, 1.0e6, true);
+	}
+	CHECK(g.points() == lab::Governor::FLOOR);
+	for (int i = 0; i < 200; ++i) {
+		g.frame(6.0, 3.0, 1.0e6, 1.0e6, true);
+	}
+	CHECK(g.points() == lab::Governor::FLOOR);
+	for (int i = 0; i < 9; ++i) {
+		g.frame(6.0, 3.0, 1.0e6, 1.0e6);
+	}
+	CHECK(g.points() > lab::Governor::FLOOR);
+}

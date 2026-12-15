@@ -69,6 +69,8 @@ public:
 	void ask_back(const godot::Callable &told);
 	void take_asked(const godot::PackedByteArray &bytes);
 	double rays_asked() const { return rays_asked_.load(std::memory_order_relaxed); }
+	// and whether that frame's pixels were still traced in turns, the view just come to rest
+	bool arriving() const { return arriving_.load(std::memory_order_relaxed); }
 	// (Stage 280) the seconds the next frame stands for, for the exposure's step: the host's frame's (a play's
 	// 1/120 s whatever the machine makes of it), not the machine's clock between two runs
 	void set_frame_seconds(double seconds) { frame_s_ = seconds; }
@@ -168,6 +170,8 @@ private:
 	godot::RID relay_; // the sensor displays' pixels' records (Stage 46)
 	int64_t relay_capacity_ = 0, relay_pool_ = -1;
 	std::atomic<double> rays_asked_{ -1.0 };
+	std::atomic<bool> arriving_{ false };
+	int32_t rests_ = 0, back_rests_ = 0; // the views come to rest, and how many when the totals on their way were asked
 	bool asking_back_ = false; // (Stage 511) totals on their way
 	int32_t back_parity_ = 0; // and which of them were the frame's
 	KeptTiles kept_tiles_; // (Stage 511) where each pixel's record is

@@ -65,6 +65,7 @@ public:
 		double futile = FUTILE; // (Stage 434's test: Stage 293's quarter)
 		bool by_load = true; // (Stage 496) a grown load begins with less
 		bool by_asked = true; // (Stage 511) a budget nobody asks is not raised
+		bool by_arrival = true; // (Stage 511) nothing is judged, held or raised by the frames of a view still arriving
 	};
 
 	// target_ms 0 or less: off, the budget always the ceiling
@@ -74,8 +75,9 @@ public:
 	// One frame's measure: its time from the frame before to it, and its CPU's part (what no budget of rays
 	// shortens: the screen, the scene, the pass sent, the list painted), ms. Returns the next frame's budget. (Stage 496)
 	// `load`: the pixels read by rays, what a view's cost follows (0: not told). (Stage 511) `asked`: the points the pixels
-	// asked of the budget, a few frames late (under 0: not told, and every frame kept counts toward a raise)
-	double frame(double frame_ms, double cpu_ms, double load = 0.0, double asked = -1.0);
+	// asked of the budget, a few frames late (under 0: not told, and every frame kept counts toward a raise); `arriving`:
+	// the frame is one of a view just come to rest, its pixels still traced in turns
+	double frame(double frame_ms, double cpu_ms, double load = 0.0, double asked = -1.0, bool arriving = false);
 	// (Stage 496) One that is a level of detail's (Detail, below: its misses lower the level, the budget stays): where it
 	// kept the target the budget holds for its load, and a closer view's growth is counted from there
 	void lifted(double frame_ms, double cpu_ms, double load);

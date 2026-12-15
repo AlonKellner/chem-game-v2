@@ -1609,11 +1609,13 @@ void OpticsCompute::ask_back(const godot::Callable &told) {
 	if (rd_ == nullptr || !asked_.is_valid() || asking_back_) {
 		return; // (one at a time)
 	}
+	back_rests_ = rests_;
 	back_parity_ = parity_; // (run() turned it at the frame's start: the totals it names are the frame's just run)
 	asking_back_ = rd_->buffer_get_data_async(asked_, told, 0, 48) == godot::OK;
 }
 
 void OpticsCompute::take_asked(const godot::PackedByteArray &bytes) {
+	constexpr uint32_t ARRIVED_A_FRAME = 12288u; // (the shader's)
 	asking_back_ = false;
 	uint32_t total[12] = {};
 	if (bytes.size() != 48) {
@@ -1623,6 +1625,9 @@ void OpticsCompute::take_asked(const godot::PackedByteArray &bytes) {
 	// the budget's three kinds of work: the corrections' points, the beams traced, the pixels to colour again (the
 	// shader's RAY_POINTS_A_BEAM and RAY_POINTS_A_COLOUR)
 	rays_asked_.store(double(total[2 + back_parity_]) + 8.0 * double(total[4 + back_parity_]) + 2.0 * double(total[11]), std::memory_order_relaxed);
+	if (back_rests_ == rests_ && total[7 + back_parity_] < ARRIVED_A_FRAME) {
+		arriving_.store(false, std::memory_order_relaxed); // (the last of them traced: a frame's turn holds all that are left)
+	}
 }
 
 double OpticsCompute::ray_load() const {
@@ -1952,6 +1957,8 @@ void OpticsCompute::dispatch_resample(const float now[4], const float from[4], c
 	rd_->compute_list_dispatch(list, static_cast<uint32_t>((width_ + GROUP_X - 1) / GROUP_X), static_cast<uint32_t>((height_ + GROUP_Y - 1) / GROUP_Y), 1);
 	rd_->compute_list_end();
 	if (rest) {
+		++rests_; // (Stage 511)
+		arriving_.store(true, std::memory_order_relaxed);
 		// The first frame at the view reads its budget's scale from the last frame's asks, which were a still
 		// picture's: as though every pixel asks a fresh start's points, so that frame's batches keep to the budget
 		// too. (Each pixel whose history starts again still reads its estimate whole: where a screen fills the room's

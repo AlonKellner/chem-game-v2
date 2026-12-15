@@ -51,6 +51,7 @@ struct cg_ui {
 	lab::Detail detail{ 0.0 }; // (Stage 484) the level of the rays' limits, off as opened
 	double load = 0.0; // (Stage 496) the last frame's load, as told with its detail
 	double asked = -1.0; // (Stage 511) the points the pixels asked of the rays' budget, a few frames late
+	bool arriving = false; // and whether that frame's pixels were still traced in turns, the view just come to rest
 	bool detailed = false; // the frame just given to it was a level's over 0: not the rays' governor's
 	std::unique_ptr<cg_ui> sides[2] = {}; // (Stage 250) side by side: each screen, borrowed (pointed at it as it is now)
 };
@@ -548,12 +549,13 @@ double cg_ui_frame_cost(cg_ui *ui, double frame_ms, double cpu_ms) {
 		ui->governor.lifted(frame_ms, cpu_ms, ui->load);
 		return ui->governor.points();
 	}
-	return ui->governor.frame(frame_ms, cpu_ms, ui->load, ui->asked);
+	return ui->governor.frame(frame_ms, cpu_ms, ui->load, ui->asked, ui->arriving);
 }
 
-void cg_ui_set_rays_asked(cg_ui *ui, double points) {
+void cg_ui_set_rays_asked(cg_ui *ui, double points, int32_t arriving) {
 	if (ui != nullptr) {
 		ui->asked = points;
+		ui->arriving = arriving != 0;
 	}
 }
 

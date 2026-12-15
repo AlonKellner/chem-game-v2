@@ -24,7 +24,7 @@ Governor::Governor(double ceiling, double target_ms, Rules rules) : ceiling_(std
 	wait_ = probe_wait_ = rules_.raise_after;
 }
 
-double Governor::frame(double frame_ms, double cpu_ms, double load, double asked) {
+double Governor::frame(double frame_ms, double cpu_ms, double load, double asked, bool arriving) {
 	if (target_ms_ <= 0.0) {
 		points_ = ceiling_;
 		return points_;
@@ -51,6 +51,20 @@ double Governor::frame(double frame_ms, double cpu_ms, double load, double asked
 		if (load_ <= 0.0 || load * GROWN < load_) {
 			load_ = load;
 		}
+	}
+	// (Stage 511) A view still arriving (its pixels traced a share a frame) is a load of its own: most of its frame is
+	// those beams and few of its pixels ask yet. A cut made in its last frames was judged on the settling's first, dearer
+	// by themselves: it seemed to have bought nothing, was taken back and held 120 frames (the tubes come to 6x: 67,000 to
+	// 120,000 points and 12 to 25 ms a frame where 25,000 keep 8.6). Its frames that miss lower the budget, and nothing is
+	// judged, held or raised by them.
+	arriving = arriving && rules_.by_arrival;
+	if (arriving) {
+		if (probing_) {
+			points_ = before_points_;
+		}
+		judging_ = probing_ = cut_since_raise_ = false;
+		afters_ = hold_ = kept_ = 0;
+		calm_reset();
 	}
 	++since_raise_;
 	++since_probe_;
@@ -86,7 +100,7 @@ double Governor::frame(double frame_ms, double cpu_ms, double load, double asked
 	// whatever the budget, and it climbed back to its ceiling; the next view's first frames then spent all of that (the
 	// tubes' arrival at 3.8x: nine to twenty-nine milliseconds of corrections a frame). It stays at what frames that spent
 	// it kept the target with
-	const bool idle = unspent(asked);
+	const bool idle = arriving || unspent(asked);
 	const auto calm = [&](bool miss) {
 		if (idle) {
 			return;
@@ -184,7 +198,7 @@ double Governor::frame(double frame_ms, double cpu_ms, double load, double asked
 	const double cut = std::clamp(reach / frame_ms, LEAST_CUT, MOST_CUT);
 	const double was = points_;
 	points_ = std::max(FLOOR, points_ * cut);
-	if (rules_.judges && points_ < was) {
+	if (rules_.judges && points_ < was && !arriving) {
 		judging_ = true;
 		afters_ = 0;
 		before_points_ = was;
