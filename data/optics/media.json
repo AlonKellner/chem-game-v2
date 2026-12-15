@@ -540,23 +540,19 @@
 		},
 		"flame_cone": {
 			"energy": {"flame_ch.csv": 1.0, "flame_co2.csv": 2.1},
-			"scale": 0.1842,
-			"smooth_nm": 10
+			"scale": 0.1844
 		},
 		"flame_cone_rich": {
 			"energy": {"flame_ch.csv": 1.0, "flame_co2.csv": 2.1, "flame_c2.csv": 1.55},
-			"scale": 0.1842,
-			"smooth_nm": 10
+			"scale": 0.1844
 		},
 		"flame_diffusion": {
 			"energy": {"flame_ch.csv": 1.0, "flame_co2.csv": 0.4, "flame_c2.csv": 0.4},
-			"scale": 0.7936,
-			"smooth_nm": 10
+			"scale": 0.7938
 		},
 		"flame_mantle": {
 			"energy": {"flame_co2.csv": 1.0},
-			"scale": 0.6251,
-			"smooth_nm": 10
+			"scale": 0.6257
 		},
 		"flame_blue": {
 			"base": 0.001,

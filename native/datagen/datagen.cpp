@@ -1890,21 +1890,6 @@ int run(const std::filesystem::path &data, const std::filesystem::path &out) {
 				}
 				values[i] = v;
 			}
-			if (const double across = m.value("smooth_nm", 0.0); across > 0.0) {
-				// (Stage 498) a light no narrower than the pass's bands read reliably: its spectrum under a Gaussian this wide
-				// (its full width at half its height), its colour as it was
-				const std::vector<double> sharp = values;
-				const double sigma = across / 2.354820045;
-				for (int i = 0; i < 401; ++i) {
-					double sum = 0.0, all = 0.0;
-					for (int j = std::max(0, i - 80); j <= std::min(400, i + 80); ++j) {
-						const double g = std::exp(-0.5 * (i - j) * (i - j) / (sigma * sigma));
-						sum += g * sharp[static_cast<size_t>(j)];
-						all += g;
-					}
-					values[static_cast<size_t>(i)] = sum / all;
-				}
-			}
 			const std::string symbol = std::string(emits ? "EMITTER_" : "SURFACE_") + std::to_string(count);
 			emit(optics, symbol.c_str(), values);
 			cases += "\tif (name == \"" + name + "\") {\n\t\treturn &" + symbol + ";\n\t}\n";
