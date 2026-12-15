@@ -34,7 +34,7 @@ are the test's and in no file of `data/`.
 | 504.1 | The test, failing on main's code | Done |
 | 504.2 | The three readings; the lint's exception out | Done |
 | 504.3 | The sessions digest for digest here; the commit gate on CI (the machine was held by others) | Done |
-| 504.4 | The user's sign-off | — |
+| 504.4 | The user's sign-off | Done (2026-12-15) |
 
 ## Open
 
