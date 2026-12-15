@@ -507,6 +507,8 @@ re-recorded). Everything else that is long goes to GitHub's runners.
   runs or waits counts the Linux jobs every other run holds or waits for, and runs what they leave of the twenty
   runners less the train's fourteen, at least one shard (three at most here, the sanitizers' tree too). Branch gates,
   main's gate and its verification, dispatch and remote runs all ask it; its line in the plan's log says the count.
+  (Stage 501, `docs/TDD_501_SHARE_BY_RUNNING.md`) Three shards, not one, while the jobs those others really run are
+  eleven at most: the shards a run's own share holds back show as queued and were counted as runners taken.
 
 | Command | What runs remotely |
 |---|---|
