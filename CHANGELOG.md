@@ -1,5 +1,15 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-15, Stage 504; the refractometer reads by its lab's table)
+
+- `docs/TDD_504_REFRACTOMETER_BY_TABLE.md` (GAME_SPEC §13 "A lab's tables"; T-FND-2, R-PACK-2; an Open item of Stage
+  478 closed). The lab is as it was on the build's tables: every digest and record.
+  - The refractometer takes a liquid's index and a solute's molar refraction from its lab's table's media, not the
+    build's: a species a table set adds is read by its own numbers. Before, such a liquid read as water and such a
+    solute added nothing.
+  - The lint `game_tables` has no exception left (`PENDING`).
+  - Test: `native/tests/game/test_table_set.cpp` (one case, on a set with a liquid and a solute of its own).
+
 ## 0.499.4 (2026-12-14, Stage 495; a frame's work under one budget)
 
 - `docs/TDD_495_WORK_UNDER_ONE_BUDGET.md` (T-REN-ZOOM-3; GAME_SPEC §12.3 "A frame's work under one budget", §18 O41

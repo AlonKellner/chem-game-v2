@@ -5965,7 +5965,8 @@ input to them, and a session script is a list of them.
   refused command's rollback, the screen's) are on its tables. A table is not state: no save, digest or export holds
   which one a lab is on.
   (Stage 478, §4.1 "A table set") A lab on a set read in play (`lab::tables_of`, `cg_lab_open_on`) sees, conducts and
-  says by it: what a species does to light (the scene, a cloud's tint, the spectrophotometer's sample), an electrode's
+  says by it: what a species does to light (the scene, a cloud's tint, the spectrophotometer's sample, the
+  refractometer's: Stage 504), an electrode's
   material and its couples, and a reaction's texts are its table's. Two readings stay the build's, by name: the
   long-wave range's water and glass, and the colour reader's samples.
 
