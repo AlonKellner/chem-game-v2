@@ -1,5 +1,6 @@
 #include "chem/thermo.hpp"
 #include "lab/conditions.hpp"
+#include "lab/flame.hpp"
 #include "kinds.hpp"
 
 #include "chem/optics.hpp"
@@ -203,7 +204,7 @@ std::optional<double> measure(const LabView &view, const Quantity &q) {
 		double all = 0.0;
 		for (const auto &[element, mol] : v->flame_load) {
 			// (Stage 90) with an element for its measure ({"what": "flame_umol", "measure": "Na"}), that element's alone
-			if (q.measure == "g" || q.measure == element) {
+			if ((q.measure == "g" && !flame::binds(element)) || q.measure == element) { // (Stage 498: the metals; a chloride by its name)
 				all += mol * 1e6;
 			}
 		}

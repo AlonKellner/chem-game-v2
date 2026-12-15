@@ -37,6 +37,34 @@ int32_t add_lwir(MediaDef &def, const std::vector<double> &values) {
 	return static_cast<int32_t>(def.lwir.size() - 1);
 }
 
+// a column of a table at 1 nm, 380 to 780 nm
+Spectrum column_of(const Files &files, const std::string &file, size_t column) {
+	std::istringstream in(text_of(files, "optics/" + file));
+	std::vector<double> values;
+	std::string line;
+	while (std::getline(in, line)) {
+		if (line.empty() || line[0] == '#') {
+			continue;
+		}
+		std::vector<double> cells;
+		std::stringstream row(line);
+		std::string cell;
+		while (std::getline(row, cell, ',')) {
+			cells.push_back(number(cell));
+		}
+		if (cells.size() <= column || static_cast<size_t>(cells[0]) != 380 + values.size()) {
+			fail(file, "is not a table at 1 nm from 380 nm");
+		}
+		values.push_back(cells[column]);
+	}
+	if (values.size() != 401) {
+		fail(file, "does not run from 380 to 780 nm");
+	}
+	Spectrum s{};
+	std::copy(values.begin(), values.end(), s.begin());
+	return s;
+}
+
 } // namespace
 
 chem::optics::MediaDef read_media(const Files &files, const TableSet &set) {
@@ -352,6 +380,19 @@ chem::optics::MediaDef read_media(const Files &files, const TableSet &set) {
 		const bool emits = std::string(section) == "emitters";
 		const json entries = media.value(section, json::object());
 		for (const auto &[name, m] : entries.items()) {
+			// (Stage 498) measured light, its energy a nanometre (tools/flame_light.py), against the room's white
+			std::vector<std::pair<double, Spectrum>> energies;
+			Spectrum white{};
+			const json measured = m.value("energy", json::object());
+			if (!measured.empty()) {
+				if (!emits) {
+					fail(media_file, "\"" + name + "\": energy is an emitter's");
+				}
+				white = column_of(files, "d65.csv", 1);
+				for (const auto &[file, share] : measured.items()) {
+					energies.emplace_back(m.at("scale").get<double>() * share.get<double>(), column_of(files, file, 1));
+				}
+			}
 			std::vector<double> values(401, 0.0);
 			for (size_t i = 0; i < values.size(); ++i) {
 				const double nm = 380.0 + static_cast<double>(i);
@@ -359,6 +400,9 @@ chem::optics::MediaDef read_media(const Files &files, const TableSet &set) {
 				for (const json &b : m.value("bands", json::array())) {
 					const double d = (nm - b.at("centre_nm").get<double>()) / b.at("width_nm").get<double>();
 					v += b.at("peak").get<double>() * chem::portable::exp(-d * d);
+				}
+				for (const auto &[share, energy] : energies) {
+					v += share * energy[i] / (white[i] / white[560 - 380]);
 				}
 				if (v < 0.0 || (!emits && v > 1.0)) {
 					fail(media_file, "\"" + name + "\": a reflectance is between 0 and 1, and a light at least 0");
@@ -495,36 +539,10 @@ using detail::fail;
 
 bool load_observer(const Files &files, Observer &out, std::string &why) {
 	try {
-		const auto column_of = [&](const char *file, size_t column, chem::optics::Spectrum &into) {
-			std::istringstream in(detail::text_of(files, std::string("optics/") + file));
-			std::vector<double> values;
-			std::string line;
-			while (std::getline(in, line)) {
-				if (line.empty() || line[0] == '#') {
-					continue;
-				}
-				std::vector<double> cells;
-				std::stringstream row(line);
-				std::string cell;
-				while (std::getline(row, cell, ',')) {
-					cells.push_back(detail::number(cell));
-				}
-				if (cells.size() <= column || static_cast<size_t>(cells[0]) != 380 + values.size()) {
-					fail(file, "is not a table at 1 nm from 380 nm");
-				}
-				values.push_back(cells[column]);
-			}
-			if (values.size() != 401) {
-				fail(file, "does not run from 380 to 780 nm");
-			}
-			for (size_t i = 0; i < into.size(); ++i) {
-				into[i] = values[i];
-			}
-		};
-		column_of("cie_1931_2deg.csv", 1, out.xbar);
-		column_of("cie_1931_2deg.csv", 2, out.ybar);
-		column_of("cie_1931_2deg.csv", 3, out.zbar);
-		column_of("d65.csv", 1, out.d65);
+		out.xbar = detail::column_of(files, "cie_1931_2deg.csv", 1);
+		out.ybar = detail::column_of(files, "cie_1931_2deg.csv", 2);
+		out.zbar = detail::column_of(files, "cie_1931_2deg.csv", 3);
+		out.d65 = detail::column_of(files, "d65.csv", 1);
 	} catch (const std::exception &e) {
 		why = e.what();
 		return false;

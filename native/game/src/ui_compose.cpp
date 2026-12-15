@@ -245,10 +245,11 @@ auto Ui::Impl::compose() -> void {
 				held.moving = held.moving || std::any_of(g.begin(), g.end(), [](float x) { return x != 0.0f; });
 			}
 		}
+		const flame_field::Blend blend = flame_field::blend(flame_kind(v), param); // (Stage 498) what its blue is made of
 		const Rect box = flame_rect(r, v, gap);
 		const double px_m = flame_px_m(r, v), kelvin = v.celsius + 273.15;
 		const auto body = [&](const char *role, int channel, int lwir, const char *row) {
-			const double light = look.light[static_cast<size_t>(channel)] * px_m;
+			const double light = blend.light[static_cast<size_t>(channel)] * px_m;
 			const size_t k = thing(who, role, OpticsBody::Cone, box, 0.0f, nullptr, channel == flame_field::SOOT ? nullptr : look.emitter[static_cast<size_t>(channel)], in_hand);
 			OpticsBody &b = bodies[k];
 			b.kelvin = kelvin; // its flame's temperature (Stage 46)
@@ -257,14 +258,18 @@ auto Ui::Impl::compose() -> void {
 			b.field_channel = channel;
 			b.field_lwir = lwir;
 			b.field_scale = light;
+			if (blend.to[static_cast<size_t>(channel)] != nullptr && blend.toward[static_cast<size_t>(channel)] > 0.0) { // (Stage 498)
+				b.light_to = blend.to[static_cast<size_t>(channel)];
+				b.toward = static_cast<decltype(b.toward)>(blend.toward[static_cast<size_t>(channel)]);
+			}
 			b.field_lwir_row = row;
 			b.field_lwir_factor = lwir >= 0 && light > 0.0 ? look.light[static_cast<size_t>(lwir)] * px_m / light : 1.0;
 			// (Stage 314, GAME_SPEC §12.5 "A flame moves") its cycle, and each channel's luminance a unit of its column
 			b.field_wave = held.moving ? &held.field.wave : nullptr;
 			b.field_hz = flame_field::flicker_hz(flame_kind(v));
-			for (int c = 0; c < flame_field::CHANNELS; ++c) {
-				b.field_weights[static_cast<size_t>(c)] = static_cast<float>(look.light[static_cast<size_t>(c)] * look.luminance[static_cast<size_t>(c)]);
-			}
+			b.field_x = blend.xyz[0]; // (Stage 498: and its hue)
+			b.field_weights = blend.xyz[1];
+			b.field_z = blend.xyz[2];
 			if (channel == flame_field::SOOT) {
 				b.thermal = look.emitter[static_cast<size_t>(channel)];
 			}
@@ -625,6 +630,11 @@ auto Ui::Impl::compose() -> void {
 					std::array<double, 401> &g = flame_glows[v.id];
 					g = flame::glow(load, v.celsius + 273.15);
 					bodies[k].glow_add = &g;
+					flame_field::Blend lit = flame_field::blend(flame_kind(v), flame_param(v)); // (Stage 498: its weights with theirs)
+					flame_field::add_light(lit, flame_field::MANTLE, g);
+					bodies[k].field_x = lit.xyz[0];
+					bodies[k].field_weights = lit.xyz[1];
+					bodies[k].field_z = lit.xyz[2];
 					std::vector<std::pair<double, double>> &cut = flame_spikes[v.id];
 					cut = flame::spikes(load, v.celsius + 273.15);
 					bodies[k].glow_spikes = &cut;
@@ -2036,6 +2046,13 @@ auto Ui::Impl::compose() -> void {
 	// what is drawn on the wall behind them (GAME_SPEC §12.3): the draw list's first part, as flat greys
 	// (at the view: the room laid out anew, its depths with it, so the view is the same room larger: Stage 42)
 	// (Stage 255: at the pass's scale `s`, every length of the screen s of its own: a side screen's pass, 0.5)
+	// (Stage 502) what is under the pass painted once a view, in a list of its own: its labels, buttons and panels are the
+	// screen's drawing alone (draw_lab paints them all again), and the screen's list stands as it was drawn
+	const auto paint_room = [&]() {
+		std::swap(list, under_list);
+		paint_under();
+		std::swap(list, under_list);
+	};
 	const auto room_now = [&](float s) {
 	OpticsRoom room;
 	room.table = view.table; // (Stage 148: the lab's, which its view names; the probes' room is this one: ui_readout.cpp)
@@ -2084,10 +2101,12 @@ auto Ui::Impl::compose() -> void {
 		const double black = 1.0 - (14.0 / 16.0) * (14.0 / 16.0);
 		room.front = (1.0 - black) * room.beyond + black * room.edge;
 	}
-	paint();
-	const auto radiance = [](uint32_t c) {
+	auto radiance = [last = std::optional<std::pair<uint32_t, double>>()](uint32_t c) mutable {
 		const auto lin = [](double v) { return v <= 0.04045 ? v / 12.92 : chem::portable::pow((v + 0.055) / 1.055, 2.4); };
-		return 0.2126 * lin(((c >> 24) & 0xff) / 255.0) + 0.7152 * lin(((c >> 16) & 0xff) / 255.0) + 0.0722 * lin(((c >> 8) & 0xff) / 255.0);
+		if (!last || last->first != c) { // (Stage 502: a ruling's lines are one colour)
+			last = { c, 0.2126 * lin(((c >> 24) & 0xff) / 255.0) + 0.7152 * lin(((c >> 16) & 0xff) / 255.0) + 0.0722 * lin(((c >> 8) & 0xff) / 255.0) };
+		}
+		return last->second;
 	};
 	// each shape on the pixels the host paints it on: those whose centres it covers (a GPU's rule, without
 	// antialiasing), an outline's stroke centred on its edges; so the wall seen through a vessel is the wall
@@ -2102,11 +2121,7 @@ auto Ui::Impl::compose() -> void {
 			room.shapes.push_back(OpticsShape{ static_cast<float>(left), static_cast<float>(top), static_cast<float>(right - left), static_cast<float>(bottom - top), r });
 		}
 	};
-	for (int i = 0; i < list.above; ++i) {
-		if (i >= flat_from && i < flat_from + flat_count) { // (Stage 244) the room drawn flat is no part of its wall
-			continue;
-		}
-		const DrawCommand &c = list.commands[static_cast<size_t>(i)];
+	for (const DrawCommand &c : under_list.commands) { // (as paint_room left it, at this view)
 		const double r = radiance(c.color);
 		const double x = c.x, y = c.y, half = c.width / 2.0;
 		if (c.type == DrawCommand::Rect) {
@@ -2184,11 +2199,13 @@ auto Ui::Impl::compose() -> void {
 	if (zoomed()) {
 		const View seen = vw;
 		vw = view_whole(VIEW_ROOM);
+		paint_room();
 		whole = room_now(1.0f);
 		screen = pass_scale == 1.0f ? whole : room_now(pass_scale); // (Stage 294: the screen's own wall, at the pass's scale)
 		vw = seen;
 	}
-	OpticsRoom room = room_now(pass_scale); // (and the draw list, at the view; Stage 255: the room at the pass's scale)
+	paint_room();
+	OpticsRoom room = room_now(pass_scale); // (Stage 255: the room at the pass's scale)
 	if (zoomed()) {
 		room_continued(room, whole, std::move(screen));
 	}
@@ -2196,6 +2213,7 @@ auto Ui::Impl::compose() -> void {
 		whole = pass_scale == 1.0f ? room : room_now(1.0f); // (the probes read the screen's own pixels)
 	}
 	room_was = room; // (Stage 61: the wall a supply's picture is captured against)
+	room.held = true; // (Stage 496: the screen's; what a probe reads, `whole`, is as it is)
 	// while the view moves, the scene stands as it was made: the host carries its pixels to the view now
 	if (flat || !view_moving() || scene.table.empty()) { // (Stage 244: flat, nothing carries the scene's pixels)
 		if (!scene_scaled()) {

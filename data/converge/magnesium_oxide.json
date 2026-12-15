@@ -1,0 +1,75 @@
+{
+	"format": "chem-session/1",
+	"note": "Stage 497: magnesium ribbon in a crucible over a burner, lidded, opened to flare, lidded again, burned out and cooled: a cell whose matter changes as it goes through some 2,900 C",
+	"bench": "../benches/magnesium_oxide.json",
+	"script": [
+		{
+			"do": "tip",
+			"species": "magnesium",
+			"from": "ribbon",
+			"to": "crucible",
+			"all": true
+		},
+		{
+			"do": "attach",
+			"item": "lid",
+			"to": "crucible"
+		},
+		{
+			"do": "heat",
+			"burner": "burner",
+			"vessel": "crucible"
+		},
+		{
+			"do": "valve",
+			"burner": "burner",
+			"to": 1.0
+		},
+		{
+			"do": "wait",
+			"seconds": 20
+		},
+		{
+			"do": "wait",
+			"seconds": 20
+		},
+		{
+			"do": "detach",
+			"item": "lid"
+		},
+		{
+			"do": "wait",
+			"seconds": 10
+		},
+		{
+			"do": "wait",
+			"seconds": 20
+		},
+		{
+			"do": "attach",
+			"item": "lid",
+			"to": "crucible"
+		},
+		{
+			"do": "wait",
+			"seconds": 60
+		},
+		{
+			"do": "valve",
+			"burner": "burner",
+			"to": 0.0
+		},
+		{
+			"do": "wait",
+			"seconds": 20
+		},
+		{
+			"do": "wait",
+			"seconds": 60
+		},
+		{
+			"do": "wait",
+			"seconds": 300
+		}
+	]
+}

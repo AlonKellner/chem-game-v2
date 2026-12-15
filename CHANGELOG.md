@@ -53,6 +53,132 @@
     heating_curve's last ice goes (its tutorial says the line bends upward there), magnesium_oxide's flare 3 °C lower
     (the nitride gives magnesium back over 2,020 °C, no longer counted as 20 µm grains).
 
+## 0.516.2 (2026-12-15, Stage 511; a view come to rest traced in turns)
+
+- `docs/TDD_511_ARRIVALS_IN_TURNS.md` (T-REN-ZOOM-5; GAME_SPEC §12.3, §18 O34 (g), O44, §20; R-GPU-5). The lab is as it was:
+  every digest, record and session.
+  - **An arrival at a closer view is traced in turns**, 12,288 pixels a frame, where all of them were traced in one; the
+    rest show the picture the zoom carried.
+  - **A pixel has one kept record** (**O44**), by the screen's tile it is in. Tubes standing in a bath asked for three a
+    pixel, spent the pool, and had 8,000 pixels traced again at every frame at 6x.
+  - **The rays' budget is not raised by frames that did not ask for it**, nor judged by a view still arriving, and its floor
+    is 15,000 points from 30,000.
+  - The tubes in their bath, a player's governed frame: arriving at 6x 9.3 ms from 19.2 (the worst frame 31 from 77), at
+    3.8x 8.3 from 11.3; held at 6x 8.2 from 10.2. A view at 3.8x settles in some 80 frames for 42.
+  - The store of beams in the vessel's own frame, the stage's plan, is not built: it would spare one frame of an arrival.
+
+## 0.516.1 (2026-12-15, Stage 512; a frame waits for none of the lab's steps)
+
+- `docs/TDD_512_NOTHING_WAITS.md` (GAME_SPEC §13.1; R-GPU-5). The same picture, sooner; the lab's steps as they were.
+  - **Every frame of every experiment waited for the lab's steps**, since Stage 250: the Godot host asks each frame
+    whether two replays stand side by side, and the answer waited. It waits for nothing now.
+  - **The lab's view is made on the thread its steps run on**, and a supply's once: the screen's thread makes none.
+  - **The screen's list is made once a frame**, for what lies under the optical pass and what lies over it.
+  - The demo's waiting 9.4 ms a frame to 4.0, ammine's 8.0 to 5.5. Over every experiment as a person plays it, with
+    Stage 496: 94 % of the frames within 8.33 ms (87 %), and no phase of any experiment averages over it.
+
+## 0.516.0 (2026-12-15, Stage 516; the runs on the GPU open no window and take no focus)
+
+- `docs/TDD_516_QUIET_WINDOWS.md` (T-DEV). No behaviour of the lab changes, and no record does.
+  - A Godot that a tool runs on the GPU (`tools/slots.py gpu`: timings, screenshots, compiles, studies) never shows its
+    window and never comes to the front: 347 such runs in a day each took the focus from whoever was at the machine.
+    Its pictures and timings are what they were; `GPU_WINDOW=1` shows it; `make run` is as it was.
+  - Found on the way: macOS holds a window nobody sees to 120 frames a second whatever vsync says, so a timing taken
+    while another window covered Godot's read 8.33 ms for every faster mark. The quiet runs are not held.
+
+## 0.510.3 (2026-12-15, Stage 507; a gas burned as its mouth brings it)
+
+- `docs/TDD_507_BURNED_AS_IT_COMES.md` (R-CORE-1; GAME_SPEC §11). The mouth's exchange filled a cell as if nothing
+  burned while it did, so a flare burned slower at longer steps: magnesium's crucible, ten seconds after its lid was
+  back, 1,464 °C at 1/240 s against some 1,432 °C converged.
+  - The exchange of a gas the cell's rated reactions burn is solved with that burning over the step, and what comes in
+    by it displaces as much of the gas the cell holds, none against its fraction nor past equal (E1).
+  - In guided steps the flare's worst reading is 14 resolutions from its converged run (285 before).
+  - Magnesium oxide's record moved beyond its resolution, approved by the user: the crucible after the flare 2,893.8 to
+    2,911.3 °C. Six others moved within theirs; 72 are the same.
+
+## 0.510.2 (2026-12-15, Stage 498; a flame's light from measured spectra)
+
+- `docs/TDD_498_FLAME_LIGHT.md` (T-BURN-2, R-BURN-1). The picture alone: no instrument's reading, digest or record moves.
+  - **A flame's blue is measured**: CH*'s bands, C2*'s Swan bands and CO2*'s continuum, each made ahead from its source's
+    constants (`tools/flame_light.py`), in place of Gaussians placed by eye. Mixed as Nori's spectrum of a methane flame
+    has them, which they give to within 5 % of its peak.
+  - **The inner cone turns with the air**: C2* against CH* by the equivalence ratio (Kojima et al.): violet-blue wide
+    open, blue-green as the collar closes. The mantle over it is CO2*'s continuum; a diffusion flame's mostly CH*'s. Each
+    as bright as it was.
+  - **A flickering flame holds its hue** where yellow soot and blue mantle puff unlike (TDD 314's Open): a ratio for each
+    of CIE X, Y and Z in place of one, with no more of a pixel kept.
+  - **Potassium's lilac**: its violet pair at its measured share of its red one (Meyerriecks and Kosanke).
+  - **Potassium's red is its spectrum's**: single pixels had it deep red and the rest not at all, and with that put right
+    it was ten times too bright, as the light's table took its last 65 nm for even. Its colour there is read by the
+    nanometre (GAME_SPEC §12.2): by hand 0.330 of the room's red, drawn 0.321, in the truth 0.323.
+  - **A metal's flame has no grain**: each line is cut at its whole nanometres, so a pixel has its light exactly
+    (between neighbours on the eye metric, potassium's 6.5 to 0.8, sodium's 15.7 to 3.2).
+  - **No faint blocks beside a puffing flame**: a light never under nought has no harmonic over twice its mean, and the
+    flame's ladders are held to that as they are read.
+  - **Copper chloride's blue**: its CuCl bands beside its hydroxide's green, by the chloride the drop held. A drop
+    carries its chloride into the flame only with copper; a flame's load in umol counts its metals alone.
+
+## 0.510.1 (2026-12-15, Stage 502; a pair side by side drawn at its frame's cost)
+
+- `docs/TDD_502_SIDE_BY_SIDE_COST.md` (GAME_SPEC §12, §13.20; R-GPU-5). The same picture, sooner.
+  - **The experiments shown beside their ideal lab** wait at 120 frames a second or near it: freezing_ideal 13.3 ms to
+    7.7, thermometer_ideal 10.6 to 8.4; freezing_point, one screen, 9.6 to 6.8.
+  - **A pair's halves are made while the lab's steps run**, as one screen is; they waited for them.
+  - **What composing a scene did again at every frame is kept**: the room's wall painted once a view (the labels and
+    panels painted with it were thrown away), a wet powder's colours and a suspended crystal's scattering by what they
+    are of, a tube's place in the beaker it stands in. Every screen's, not a pair's alone.
+  - **A grain over a millimetre scatters as one of a millimetre** (a powder's reflectance within 0.005, at the most
+    0.014): a growing crystal's colour was worked out again at each size, 20 ms and more at a time.
+  - **The frame's governor is told what a pair costs**: the two screens' composing, passes and painting were in none of
+    its counts.
+
+## 0.510.0 (2026-12-15, Stage 510; where every value comes from)
+
+- `docs/TDD_510_PROVENANCE.md` (GAME_SPEC §4.1 "Where a value comes from", §13.7; T-FND-3, part of T-LIC-1; R-GEN-2,
+  R-LIC-1). The lab is as it was: no value of the data moves, every digest and record.
+  - **One entry a value.** Nine values had two entries in `data/sources.json`, some of them of two classes; the check
+    refuses that now.
+  - **A fourth class, estimated:** a value with no measurement of its own, taken from something else, with its method and
+    the error expected of it. Twenty-eight entries that were called calibrated or design are.
+  - **Each source's terms** (`licence`), but a design's: declared open, unread or restricted; one under restricted terms
+    says why it is kept. Three are: NIST's spectral lines (the lamps', the flames') and iodine vapour's spectrum.
+  - **Thirteen ions' volumes** named the sources Stage 427 had replaced; they name Krumgalz, Pogorelsky and Pitzer.
+  - **In play:** `chemdata::Sources`; `chem_tool tables --provenance`; the trust page gives each source's terms, and an
+    estimate's method and error; a supply's readout says where the numbers of what it holds come from.
+  - Fixed: an experiment's trust page left out its own bench's entry where many benches share one.
+  - A branch that adds a measured, calibrated or estimated entry gives it a `licence` (`data_sources` says so).
+  - Tests: `native/tests/game/test_provenance.cpp` (four cases); ctests `data_sources_twin`, `chem_tool_provenance`; six
+    more corruptions in `data_sources_self_test`.
+
+## 0.506.2 (2026-12-15, Stage 496; what a vessel holds drawn as it was until it moves visibly)
+
+- `docs/TDD_496_DRAWN_UNTIL_SEEN.md` (T-REN-ZOOM-4; GAME_SPEC §12.3 "Drawn as it was until it moves visibly", §18 O43,
+  §20; R-GPU-5). The lab is as it was: every digest, record and session, and every probe's reading.
+  - **What moved the keys at a close view** was a colour drifting by thousandths of itself and a level creeping by a
+    64th of a pixel: neither seen, each colouring every pixel of the vessel again and tracing the light it sends on.
+  - **A body's colours** are drawn as they were last drawn until the light's cube root would move by a 200th (0.2 of
+    L*), **a liquid's surface** until some part of it has moved a 16th of a pixel: against what is drawn, so a slow drift
+    is drawn once it has gone so far (**O43**). The screen's scene alone.
+  - Le Chatelier's tubes in their bath, the pixels coloured again: a tenth of what they were settling at 3.8x and 6x, a
+    sixth held at 6x. The picture: at most 5 of 8,040 sampled pixels visibly apart, as near the truth as before.
+  - **A closer view begins with less of the rays' budget** (§12.3, O34 (f)): a load grown by a quarter or more begins with
+    as much less of the budget as it is more. A settled view now leaves the budget whole, and an arrival spent all of it:
+    22 ms a frame at 6x for 14 before; 15 with the rule.
+  - On the GPU (the M3 Pro), the passes at the whole budget: held at 3.8x 8.4 ms from 19.9, at 2.4x 6.8 from 14.1, settling
+    at 6x 16.4 from 24.3. A player's governed frame: 10.1 from 11.8 held at 3.8x, 10.9 from 12.4 at 2.4x, 13.6 from 14.1 at
+    6x; at the fit the limits on the rays are lifted where they had no room to be.
+  - Measured and left out: an index held the same way (a boiling beaker's index moves visibly at most of its steps).
+
+## 0.506.1 (2026-12-15, Stage 497; the temperature a hot cell may change by in a step)
+
+- `docs/TDD_497_HOT_CELLS.md` (R-CORE-1, pace; GAME_SPEC §3). The guide held any cell whose matter changes to 0.5 K a
+  step, whatever its temperature: magnesium's crucible, cooling from 2,900 °C, to 1/190 s.
+  - Above 373 K, the hottest cell 0.5 K was calibrated on, the limit grows as T², what makes the same change of 1 / T.
+  - Magnesium_oxide at 100x: 12,562 steps → 6,452.
+  - Vacuum's last step waits for the popped flask's water to boil back to 100 °C: it ended in the step the stopper
+    popped, and its readings fell either side of the flash (109.5 or 100.4 °C).
+
 ## 0.506.0 (2026-12-15, Stage 506; the land train's conductor hands over where main's tools change under it)
 
 - `docs/TDD_506_HAND_OVER.md` (T-DEV). No behaviour of the lab changes, and no record does.

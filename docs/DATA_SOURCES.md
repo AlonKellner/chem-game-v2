@@ -2460,7 +2460,8 @@ chords on the same grid. At the reference (wide open; a spirit burner's full bur
 cone's blue, and a Bunsen's inner cone 1.5 times that (`inner_light`). Its soot is as bright as the cone's soot at its
 sootiest (a Bunsen's at 5 % open, a spirit burner's 15 % of its light). Its hot gas's long-wave is as bright as the cone's.
 The 95th percentile, not the most: the mantle's brightest cell, at the bore's rim, would leave the rest of it unseen.
-The emitters `flame_mantle` and `flame_soot` (`data/optics/media.json`) are calibrated as the other flame emitters are.
+The emitter `flame_soot` (`data/optics/media.json`) is calibrated as the other flame emitters are; the mantle's and the
+inner cone's are measured since Stage 498 ("A flame's light").
 Held by `flame: each channel's light is the cone's it replaced: ...`.
 
 **Design.** The solver: 6 cells a bore's radius, 5 radii wide, 16 to 48 radii high (twice Roper's height), the corner
@@ -2469,6 +2470,42 @@ step 1.5 cells of its fastest flow, settled 0.8 s, averaged 1.0 s (Stage 488: th
 laboratory burner's, below; Stage 313's a 10 mm bore, 600 mL/min of methane) a fifth of its gas at its least, primary air 0.85 of the stoichiometric wide open, its inner cone's shell
 0.3 mm, drawn at its true size. Each ladder's rungs.
 
+
+## A flame's light (Stage 498)
+
+Read 2026-12-15 (`docs/TDD_498_FLAME_LIGHT.md`). `tools/flame_light.py` makes the three tables from the constants
+written in it; ctest `flame_light_source` holds the files to it. Gates: `measured: a premixed methane flame's light is
+Nori's spectrum at an equivalence ratio of 1.22, and its C2* over its CH* Kojima et al.'s`; `measured: potassium's violet
+line beside its red gives Meyerriecks and Kosanke's lilac, and copper chloride's bands their blue`.
+
+- **CO2*'s continuum (measured)**: Raposo et al., "Flame Bands: CO + O chemiluminescence as a measure of gas temperature"
+  (2021), Table S.1: at 38 wavelengths, 377 to 696 nm, the photons a second a nanometre as k0 exp(-Ea / T). Read at
+  2000 K, times the photon's energy; past 696 nm its last two points go on. Confidence: high to 696 nm.
+- **C2*'s Swan bands (measured constants)**: Brooke, Bernath, Schmidt and Bacskay, JQSRT 124, 11 (2013), Tables 2, 3 and
+  7: the term values, rotational constants and Einstein coefficients of v' 0 to 7 and v'' 0 to 8. Rotation at 2000 K and
+  vibration at 3000 K (Chandra Sekharan, TU Delft: 1920 to 2055 K, and 3050 to 2770 K, from 1.15 to 1.35). Confidence: high.
+- **CH*'s A-X bands (measured constants)**: Huber and Herzberg (NIST WebBook), CH's A2Delta and X2Pi. Vibration at 4600 K
+  (Carinhana et al., J. Braz. Chem. Soc. 19, 1326, 2008). Its bands' strengths against each other are read off Nori's
+  spectrum. Confidence: medium.
+- **C2* against CH* (measured)**: Kojima, Ikeda and Nakajima, Combust. Flame 140, 34 (2005), methane and air, photons, at
+  phi 0.9 to 1.5 (`data/flame.json` "c2_ch"), as Chandra Sekharan's thesis reprints it: the original not read.
+  Confidence: medium.
+- **CO2* against CH* (measured, at one mixture)**: what fits Nori's spectrum (PhD thesis, Georgia Tech, 2008, Fig. 3.5,
+  over its detector's response, Fig. B.1) at 1.22: 2.1 by their sums over 418 to 442 nm; a diffusion flame's 0.4, and
+  its C2* 0.4, from Giassi et al.'s (NASA NTRS 20160010264) local ratios, its camera's filter cutting past 518 nm.
+  Confidence: medium; low for the diffusion flame.
+- **Potassium's pairs (measured)**: Meyerriecks and Kosanke (Stage 82's source), Fig. 10 and Table 3: potassium nitrate,
+  0.1 M, in a propane flame at about 1900 C. NIST's coefficients alone give its 404 nm pair 1/24,000 of its 766.5 nm
+  line; the flame showed far more, for it takes its red line's light back. Their colour for both pairs, (0.676, 0.238),
+  sets the share: 1/5,400. (Their text's 1/1700 is of the peaks' heights, not of their light.) Confidence: medium.
+- **Copper monochloride's bands (measured)**: the same paper's Table 2, 29 bands from 412 to 552 nm, the strongest 436.
+  Their colour as drawn is (0.156, 0.046) against its (0.156, 0.073): a faint continuum under them is left out.
+  Confidence: high.
+- **Its light beside the hydroxide's (measured, read off a figure)**: their Fig. 17, copper(II) chloride in water: its 436
+  nm band a quarter (0.2 to 0.3) of the hydroxide's at 546, so 0.46 of its light in all. Its strength is not printed; taken
+  as their copper nitrate's, 0.2 M, so 8 umol of chloride in a loop's drop. In proportion to the chloride, the metal's light
+  in all held. Confidence: low.
+- **Calibrated**: each emitter's `scale`, so that its luminance is that of the emitter before it.
 
 ## A flame moves (Stage 314)
 
@@ -4026,3 +4063,43 @@ Metrologia 38, 301–309 (2001): **0.998 207 g/cm³** at 20 °C (the gate's wate
 prism to the room, 0.05 W/K.
 
 **Gated:** `measured: an Abbe refractometer reads water 1.3330` and `measured: a density meter reads water 0.9982`.
+
+## Estimated values (Stage 510)
+
+A value for which no measurement of its own was read and which is taken from something else is **estimated**
+(`data/sources.json`, GAME_SPEC §4.1 "Where a value comes from"): its entry says from what, by which method and what
+error is expected. Twenty-eight entries are, all of them in the data before Stage 510 as calibrated or design; no value
+moved. `docs/roadmap/GENERAL_LAWS.md`'s estimators (T-GEN-1) score each method against the values that are measured;
+until then most errors read "not scored".
+
+| Method | What it is | Where |
+|---|---|---|
+| `sum_of_parts` | Neumann and Kopp's rule for a solid; a complex's or an ion's parts in water, the reaction's own change nought | the heat capacities of the complexes, EDTA's and the dye's forms, the copper hydroxo ions, brochantite, the ammine salt, iron(III) hydroxide; the carbinol's enthalpy |
+| `stand_in` | the nearest substance that has a value | the salts' growth and nucleation as copper sulfate pentahydrate's; the hydrates' conductivities as the nearest minerals'; dissolved iodine's and hydrogen peroxide's heat capacity and volume as the pure substance's; bisulfate's volume as sulfate's; nitrogen in air as oxygen's; ethanol's radiant fraction as methanol's; porcelain's heat capacity as mullite's; the nitride's rate from the oxide's |
+| `interpolated` | between two neighbours, by composition | alum's 3-hydrate; the lower copper ammines' spectra |
+| `scaled` | a like substance's curve, scaled or moved to a value measured of its own | hydrogen chromate's and iron dithiocyanate's spectra |
+
+A single entry can still hold both: `solutions.json/pairs` is one entry, measured, and its text names the pairs that
+borrow another salt's (the copper ammines with sulfate, iron(III) with nitrate, FeSCN²⁺ with nitrate).
+
+## The terms of the sources (Stage 510)
+
+Each entry but a design says the terms its source is used under (`licence`, of the file's `licences`; ctest
+`data_sources`; `tools/check_sources.py --terms` lists those to review). **This records what was read. It is no legal
+advice, and a review by someone qualified comes before a public release** (`docs/roadmap/UPPER_YEARS_ORGANIC_BIO_POLYMER.md`
+§5). Pages read on 2026-12-15:
+
+| Terms | Status | Read | What is under them |
+|---|---|---|---|
+| `own` | open | — | the game's own choices and fits by eye |
+| `facts` | open | not read source by source | single values and a fit's constants, cited |
+| `us_gov` | open | nist.gov/open/license: "Works authored by NIST employees are not subject to Copyright protection within the United States"; foreign rights reserved; no date given for NBS's. USGS's page could not be read; the malachite file's header records the library as public domain (read 2026-11-21) | Kelly's colour centroids, chromate, copper sulfate (NBS); malachite (USGS) |
+| `cc0` | open | refractiveindex.info/about: "made freely available under the CC0 1.0 Universal Public Domain Dedication" | the metals' n and k, water's and silica's long-wave indices |
+| `table` | unread | the publications' terms for their tables were not looked for | spectra read off papers' figures and tables, Pitzer sets |
+| `unstated` | unread | RIT's Munsell page, OMLC's index and the ice table's page (University of Washington) state none; cvrl.org could not be reached. CIE's own file of the 1931 observer is CC BY-SA 4.0 (its metadata) | the Munsell renotation and the names made from it, crystal violet, the long-wave ice, the CIE observer and D65 |
+| `nist_srd` | **restricted** | nist.gov/pml/atomic-spectra-database: "All rights reserved"; nist.gov/srd/public-law: not to be reproduced "without prior permission" | the lamps' and the flames' spectral lines (`lamps.json/lines`, `flame.json/lines`) |
+| `cc_by_nc_sa_2_5` | **restricted** | the paper's page: "Creative Commons Attribution-NonCommercial-ShareAlike 2.5 License" | iodine vapour's spectrum (`optics/iodine_vapour.csv`: each nanometre's mean of its supplement's cross-section) |
+
+The NIST Chemistry WebBook is Standard Reference Data too ("All rights reserved"); the game cites single values from it
+(`facts`) and holds no extract of it. The restricted three are kept until the user decides (TDD 510, Open): the checker
+refuses another unless it says why it is kept.

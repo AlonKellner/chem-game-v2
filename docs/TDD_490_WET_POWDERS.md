@@ -140,8 +140,27 @@ nearly gone, then that it bends upward, and why (the user's choice).
 charles's pace record was made again (`data/pace.json`, 499 steps in 7 samples to 561 in 8): its cold bath, melting on
 its pieces' own area, takes a ten-second sample more to cool the flask; a sample costs the steps it did (71 to 70).
 
+### On the merge with Stages 496, 497, 498, 502 and 507 (the user's approval, 2026-12-15)
+
+Every experiment against main's records (Stage 507's): 87 as recorded, alum (0.35 of a resolution) and ammine (6e-5)
+within resolution, magnesium_oxide beyond by two of its crucible's temperatures. The oxide's mass is within 0.011 of its
+resolution.
+
+| The crucible | Main's (507) | With this stage | Resolutions |
+|---|---|---|---|
+| in the flare (steps 10, 11) | 2,911.3 °C | 2,910.9 °C | 4.5 |
+| the nitride burned off (12, 13) | 1,660.5 °C | 1,674.1 °C | 136 |
+| dried (17, 18) | 423.8 °C | 423.8 °C | 0.003 |
+
+Stage 502 takes the scattering of a grain past 1 mm at 1 mm. Joined to this stage's by its session: the grain's surface
+alone is held to 1 mm; what its bubbles turn aside and what it takes in are its own size's.
+
 ## Open
 
 - **The same cell for what dissolves.** A crystal dissolving in a little liquid (Sh 2 at rest, Stage 57) has the same
   geometry; its transport is left as it was, as no record of this stage asks for it.
 - **Ice floats.** A floating solid is drawn as a sediment on the floor (GAME_SPEC §20; Stage 485's).
+- **magnesium_oxide's crucible as the nitride burns off reads some 12 °C high by its steps.** With the guide's limits
+  times 1, 0.7, 0.5, 0.3 and 0.1 (`LAB_GUIDE_SCALE`) it reads 1,674.1, 1,665.0, 1,663.4, 1,662.3 and 1,661.9 °C. The step
+  of the tutorial ends as the magnesium and the nitride are both under 0.1 mg, and the crucible is read then, as it
+  cools: in each of these runs the magnesium passes last, in main's record the nitride.
