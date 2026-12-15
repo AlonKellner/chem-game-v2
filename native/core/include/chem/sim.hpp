@@ -34,6 +34,9 @@ inline constexpr int COLUMN_BLOCK = 4;
 // (Stage 117, GAME_SPEC §3) what a step may change, the guide's limits (calibrated: every converge scenario within an
 // instrument's resolution of its run at short steps, docs/TDD_117_GUIDED_STEPS.md)
 inline constexpr double GUIDE_KELVIN = 0.5;
+// (Stage 497) GUIDE_KELVIN is a cell's up to here, K: water's boiling point, the hottest cell the converge scenarios that
+// calibrated it hold; in a hotter one it grows as T^2 (what makes the same change of 1 / T)
+inline constexpr double GUIDE_KELVIN_AT = 373.15;
 inline constexpr double GUIDE_HIDDEN_KELVIN = 0.03;
 inline constexpr double GUIDE_HIDDEN_SHARE = 0.01;
 inline constexpr double GUIDE_HIDDEN_JOULES = 0.1; // (Stage 132: calibrated by chem_tool converge, docs/TDD_132_SPEED.md)

@@ -205,7 +205,7 @@ repository.
 - (Stage 276) **Lands go by a queue and a train** (`LAND_TRAIN=1`, the default; the user, 2026-12-07: no session's
   time spent waiting its turn, and no CI spent on what is not used): `make land` checks the sign-off, pushes the
   branch, puts it in the land queue (`~/Library/Caches/chem-game-v2/land/queue.json`, every worktree's) and starts
-  the conductor if none runs (`tools/train.py conduct`, one at a time, `train.lock`; its log `land/train.log`). The
+  the conductor if none runs (`tools/train.py conduct`, one at a time, `conductor.lock`; its log `land/train.log`). The
   conductor takes every branch in the queue at once (Stage 371: those of the highest priority queued alone, below):
   on main's tip, in a scratch worktree (`.claude/worktrees/train`),
   each merged in turn (`Stage N: main merged`, its version, `Merge Stage N: ...`, as a land alone makes them); a branch
@@ -284,7 +284,9 @@ repository.
 - (Stage 334) **The conductor runs main's newest tools.** After each train it compares its own modules
   (`tools/train.py`, `tools/land.py`, `OWN_TOOLS`) in the main checkout with those it started on; where a land changed
   one, it lets its lock go and starts again on them in its own process (`os.execv`: its log and session kept). Before,
-  it ran the tools it started with for as long as the queue held a branch.
+  it ran the tools it started with for as long as the queue held a branch. (Stage 506, `docs/TDD_506_HAND_OVER.md`)
+  Where a lane's train is under way it hands over: a new conductor starts on them at once and takes the free lane, and
+  this one ends with its train, its lane held until then (`lane-<lane>.lock`).
 - (Stage 337) **A stage's failure stays its own.** An entry main's own verification fails (`tools/ci.py known`: the
   newest run of `main.yml` and of `verify-main.yml`, traced back to the run that last passed it, the stages landed
   between) does not fail a train: CI's gate (`tools/ci.py failures RUN`: entries alone, every shard's results there)

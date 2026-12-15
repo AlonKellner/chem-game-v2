@@ -606,6 +606,7 @@ paragraph: a line break inside one reads as a space.
 - (Stage 471, `docs/TDD_471_PINNED_AT_THE_LEAST.md`) `src/sim.cpp`'s `guide_after`: the pinned note (Stage 178) holds nothing where it would pass 1 at the lab's least step.
 - (Stage 479, `docs/TDD_479_SOLID_BY_ITS_CELL.md`) `src/sim.cpp`'s `guide_after`: a rated reaction's extent is weighed against a hundredth of its cell for a solid term, but a surface law's grains.
 - (Stage 483, `docs/TDD_483_COMBUSTION_FLAME.md`) `src/sim.cpp`'s `conduct_heat_once`: a passing cell's rated reactions' heat a source over the step (`ts`, `source`; not a cell at a phase change); `native/game/src/lab.cpp`: a spirit burner's zone and wick top `passing`; `data/converge/combustion.json`.
+- (Stage 497, `docs/TDD_497_HOT_CELLS.md`) `sim.hpp`: `GUIDE_KELVIN_AT`; `src/sim.cpp`'s `guide_after`: a cell's temperature limit grows as T² above it; `data/converge/magnesium_oxide.json`.
 ## `native/capi/`
 
 - `chem_api.h`: the game behind a plain C ABI (size-prefixed structs, borrowed views, statuses).
@@ -1020,6 +1021,7 @@ paragraph: a line break inside one reads as a space.
   and gate.yml's build step "the branch's known failures first".
 - (Stage 409, `docs/TDD_409_TRAIN_CPU_FREE.md`) `tools/train.py`'s `local_env`: a train's gates here (`fast_tier`,
   `full_here`) with `CHEM_PACE_CPU=off`, pace's CPU floor a note as on CI's runners.
+- (Stage 506, `docs/TDD_506_HAND_OVER.md`) `tools/train.py`'s `conduct` hands over to a new conductor where its tools changed beside a lane's train: `lane_taken`, `lane_elsewhere` (`lane-<lane>.lock`: a lane's train one conductor's), `PushLock` (`push.lock`: one push of main over both).
 - (Stage 503, `docs/TDD_503_RECORDS_CHECKED_FIRST.md`) `tools/land.py`'s `one_side` (a marked experiment's record,
   readings, points, pace floor and time from the side that moved it: `record_movers`) and `records_held` (checked on
   the merged build, made again only where a digest differs); `tools/train.py points_once`, the pre-land, `make remake`.
