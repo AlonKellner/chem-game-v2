@@ -2610,6 +2610,83 @@ void Simulation::overflow() {
 // at the two cells' mean temperature, c the gas's molar density there, G the edge's area over length; over the step,
 // the exact relaxation of the two cells' fractions toward each other (never past equal), with its own enthalpy.
 // (Stage 111) And by buoyancy, Q c (x_a - x_b) mol/s, Q the edge's convection (m^3/s each way): every gas alike.
+// (Stage 507, GAME_SPEC §11) A gas a cell's rated reactions burn while its mouth brings it: react() has taken the step's
+// burning before the exchange, which alone would fill the cell from what that left, `(x_out N - n)(1 - e^-l)`, l = rate h /
+// N, its inflow falling as it fills though what comes is burned as it comes. Here the gas is held by both over the step, n' =
+// rate (x_out - n / N) - k n from what the cell held before the burning, k the burning's own (what it left of that, e^-kh):
+// what crosses is the mouth's part of it. What crosses past the mouth's own answer displaces as much of the gas the cell
+// holds, each by its share of it (a mouth's two streams are one volume). Mol, signed a to b, to add to each gas's
+// exchange; empty where neither end burned a gas.
+template <typename Rate>
+std::vector<double> Simulation::burned_in(const Edge &e, const CellState &a, const CellState &b, double na, double nb, const Rate &rate_of) const {
+	std::vector<double> add;
+	if (flows_.reactions == 0 || reactions_.empty()) {
+		return add;
+	}
+	const SpeciesTable &table = world_.species();
+	for (const bool at_a : { true, false }) {
+		const CellState &held = at_a ? a : b, &outside = at_a ? b : a;
+		const auto cell = static_cast<size_t>(at_a ? e.a.index : e.b.index);
+		if (cell >= flowed_.size() || flowed_[cell] == 0 || (cell + 1) * flows_.reactions > flows_.extent.size()) {
+			continue;
+		}
+		const double total = at_a ? na : nb, out_total = at_a ? nb : na; // mol
+		std::map<int32_t, double> used; // quanta, by gas
+		for (size_t r = 0; r < reactions_.size() && r < flows_.reactions; ++r) {
+			const int64_t extent = flows_.extent[cell * flows_.reactions + r];
+			if (extent == 0) {
+				continue;
+			}
+			for (const Term &term : reactions_[r].terms()) {
+				if (table.species(term.species).phase == Phase::Gas) {
+					used[term.species.index] -= static_cast<double>(term.nu) * static_cast<double>(extent);
+				}
+			}
+		}
+		double more = 0.0, holds = 0.0; // mol in past the mouth's own answer; mol of gas the cell holds
+		std::vector<double> in(held.amount.size(), 0.0);
+		for (const auto &[s, quanta] : used) {
+			if (!(quanta > 0.0)) {
+				continue;
+			}
+			const auto k = static_cast<size_t>(s);
+			const double l = rate_of(SpeciesId{ s }) * step_seconds_ / total;
+			if (!(l > 0.0)) {
+				continue;
+			}
+			const double left = static_cast<double>(held.amount[k]) * MOL_PER_QUANTUM, had = left + quanta * MOL_PER_QUANTUM;
+			const double full = static_cast<double>(outside.amount[k]) * MOL_PER_QUANTUM / out_total * total; // what it holds at the outside's fraction
+			// (a last quantum left is all of it burned: its logarithm would say how many quanta there were, not how fast)
+			const double sink = held.amount[k] > 1 ? std::min(-chem::log(left / had), 60.0) : 60.0, both = sink + l, steady = l * full / both;
+			// (what came in the last step burned in none of it, so the cell is found fuller than the two together keep it: at a
+			// steady burning by just sink / (1 - e^-sink))
+			const double began = sink > 1e-9 ? had * (1.0 - chem::exp(-sink)) / sink : had;
+			const double crossed = l * (full - steady) - l * (began - steady) * (1.0 - chem::exp(-both)) / both;
+			in[k] = crossed - (full - left) * (1.0 - chem::exp(-l));
+			more += in[k];
+		}
+		if (more == 0.0) {
+			continue;
+		}
+		for (size_t k = 0; k < held.amount.size(); ++k) {
+			const SpeciesId id{ static_cast<int32_t>(k) };
+			if (held.amount[k] > 0 && table.species(id).phase == Phase::Gas) {
+				holds += static_cast<double>(held.amount[k]) * MOL_PER_QUANTUM;
+			}
+		}
+		add.resize(held.amount.size(), 0.0);
+		for (size_t k = 0; k < held.amount.size(); ++k) {
+			const SpeciesId id{ static_cast<int32_t>(k) };
+			double crosses = in[k];
+			if (holds > 0.0 && held.amount[k] > 0 && table.species(id).phase == Phase::Gas) {
+				crosses -= more * static_cast<double>(held.amount[k]) * MOL_PER_QUANTUM / holds;
+			}
+			add[k] += at_a ? -crosses : crosses;
+		}
+	}
+	return add;
+}
+
 void Simulation::exchange_gases() {
 	exchanged_.clear();
 	const SpeciesTable &table = world_.species();
@@ -2659,6 +2736,12 @@ void Simulation::exchange_gases() {
 		// 101: a volume a second by buoyancy carries the moles of the pressure it is at, the two cells' mean as it began)
 		const double c = P_ATMOSPHERE / (GAS_CONSTANT * t), inverse = 1.0 / na + 1.0 / nb;
 		const double c_q = 0.5 * (began_pa.at(e.a.index) + began_pa.at(e.b.index)) / (GAS_CONSTANT * t);
+		// (Stage 507) the gases each end's rated reactions burned in the step, and what that brings in (burned_in): mol,
+		// signed a to b, by species; none where nothing burned
+		const std::vector<double> burned = burned_in(e, a, b, na, nb, [&](SpeciesId id) {
+			const double d = e.exchange > 0.0 ? gas_diffusion(table, id, t) : 0.0;
+			return (d > 0.0 ? d * c * e.exchange : 0.0) + c_q * e.convection;
+		});
 		for (size_t s = 0; s < a.amount.size(); ++s) {
 			if (a.amount[s] == 0 && b.amount[s] == 0) {
 				continue; // (Stage 75: before its diffusion, a power, is worked out)
@@ -2673,8 +2756,12 @@ void Simulation::exchange_gases() {
 				continue;
 			}
 			const double xa = static_cast<double>(a.amount[s]) * MOL_PER_QUANTUM / na, xb = static_cast<double>(b.amount[s]) * MOL_PER_QUANTUM / nb;
-			const double mol = std::fabs(xa - xb) / inverse * (1.0 - chem::exp(-rate * inverse * step_seconds_));
+			double mol = std::fabs(xa - xb) / inverse * (1.0 - chem::exp(-rate * inverse * step_seconds_));
 			const bool down = xa > xb; // from a to b
+			if (!burned.empty() && burned[s] != 0.0) { // (Stage 507)
+				// (never against its fraction nor past equal fractions, E1: what the burning adds may stop a gas, not turn it)
+				mol = std::clamp(mol + (down ? burned[s] : -burned[s]), 0.0, std::fabs(xa - xb) / inverse);
+			}
 			const int64_t have = world_.snapshot_cell(down ? e.a : e.b).amount[s]; // (what it holds now: an earlier edge may have taken some)
 			// (Stage 116) what is under a quantum carried, signed a to b: a gas crossing a few quanta a step at its rate
 			const int64_t signed_q = carry_over(carry_key(Process::Exchange, static_cast<int32_t>(i), static_cast<int32_t>(s)), (down ? mol : -mol) / MOL_PER_QUANTUM);
