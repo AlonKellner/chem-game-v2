@@ -248,12 +248,8 @@ TEST_CASE("detail: frames missed as a view comes closer are the view's, not the 
 	for (int i = 0; i < 2; ++i) {
 		level = d.frame(2.0 * TARGET, 3.0, true, 240000.0); // (within three seconds of the lift)
 	}
-	CHECK(level == lab::Detail::LEVELS - 3); // (twice over: past the one-way pixels' and the wavelengths' usual cost)
-	// each step it came down is tried alone now, at the first wait
-	for (int i = 0; i < 70; ++i) {
-		level = d.frame(TARGET, 3.0, true, 240000.0);
-	}
-	CHECK(level == lab::Detail::LEVELS - 2);
+	CHECK(level == 0); // (Stage 521: a closer view is traced at level 0 from the first; Stage 484 came down by what its frames missed)
+	// and is lifted again at the first wait, in one lift (its frames are judged under this load, none of its levels failed)
 	for (int i = 0; i < 70; ++i) {
 		level = d.frame(TARGET, 3.0, true, 240000.0);
 	}
@@ -360,4 +356,30 @@ TEST_CASE("detail: a lift is taken up by the whole screen within two seconds, a 
 		}
 		CHECK(frames <= lab::LiftTurns::FRAMES_MOST + 1);
 	}
+}
+
+TEST_CASE("detail: a level whose frames are a little over the target, every one of them, is lowered; one that keeps it on the mean is not; a view come closer is at level 0 before its frames are judged (Stage 521)") {
+	const auto lifted = [](double frame_ms) {
+		lab::Detail d(TARGET);
+		for (int i = 0; i < 140; ++i) {
+			d.frame(0.5 * TARGET, 3.0, true, 1000.0);
+		}
+		REQUIRE(d.level() == lab::Detail::LEVELS - 1);
+		for (int i = 0; i < 120; ++i) {
+			d.frame(i % 36 == 35 ? 2.0 * TARGET : frame_ms, 3.0, true, 1000.0); // (and a host's own slow frame, one in 36)
+		}
+		return d;
+	};
+	CHECK(lifted(TARGET).level() == lab::Detail::LEVELS - 1);
+	CHECK(lifted(1.06 * TARGET).level() < lab::Detail::LEVELS - 1); // (8.83 ms: within a tenth, so no frame is missed)
+	lab::Detail d = lifted(0.5 * TARGET);
+	CHECK(d.frame(0.5 * TARGET, 3.0, true, 1400.0) == lab::Detail::LEVELS - 1); // (a vessel poured into, carried: not a closer view)
+	const int lifts = d.lifts(), tag = d.tag();
+	CHECK(d.frame(0.5 * TARGET, 3.0, true, 1600.0) == 0);
+	CHECK(d.lifts() == lifts);
+	CHECK(d.tag() == tag); // (a lowering traces nothing again)
+	for (int i = 0; i < 200; ++i) {
+		d.frame(0.5 * TARGET, 3.0, true, 1600.0);
+	}
+	CHECK(d.level() == lab::Detail::LEVELS - 1); // (and lifted again where its frames have room)
 }

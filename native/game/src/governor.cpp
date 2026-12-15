@@ -412,6 +412,7 @@ void Detail::forget() {
 	std::fill(recent_missed_, recent_missed_ + Governor::WINDOW, false);
 	std::fill(recent_over_, recent_over_ + Governor::WINDOW, 0.0);
 	recent_at_ = 0;
+	evens_ = 0;
 }
 
 int Detail::frame(double frame_ms, double cpu_ms, bool whole, double load, bool tracing, bool least) {
@@ -420,6 +421,16 @@ int Detail::frame(double frame_ms, double cpu_ms, bool whole, double load, bool 
 	}
 	if (skip_ > 0) {
 		--skip_;
+		return level_;
+	}
+	// (Stage 521) a view come closer: level 0 before its first frame is judged
+	if (rules_.lowers && level_ > 0 && lift_load_ > 0.0 && load > CLOSER * lift_load_) {
+		level_ = 0;
+		lifted_to_ = -1;
+		settling_ = false;
+		kept_ms_ = 0.0;
+		forget();
+		skip_ = SKIP;
 		return level_;
 	}
 	// (Stage 521) a lift's pixels traced again and asking for their corrections: its frames are not the level's
@@ -455,6 +466,11 @@ int Detail::frame(double frame_ms, double cpu_ms, bool whole, double load, bool 
 	recent_missed_[recent_at_] = frame_ms > reach * Governor::SLACK;
 	recent_over_[recent_at_] = frame_ms / reach;
 	recent_at_ = (recent_at_ + 1) % Governor::WINDOW;
+	even_[evens_++ % MEAN_FRAMES] = std::min(frame_ms / reach, 1.5);
+	double even = 0.0;
+	for (int k = 0; k < MEAN_FRAMES && evens_ >= MEAN_FRAMES; ++k) {
+		even += even_[k] / MEAN_FRAMES;
+	}
 	// The frames are behind where the last WINDOW took TREND refreshes more than their own: a late frame the next one
 	// makes up (a display's pacing: 9.6 then 7.0 ms) is none, a slow frame alone (a host's own, a picture saved: one
 	// refresh at the most counted) is under it; two dropped refreshes, or every frame an eighth over, are a trend
@@ -470,7 +486,7 @@ int Detail::frame(double frame_ms, double cpu_ms, bool whole, double load, bool 
 		}
 	}
 	const int was = level_;
-	if (unsettled || (behind >= TREND && counted > 0)) {
+	if (unsettled || (behind >= TREND && counted > 0) || even > EVEN) {
 		kept_ms_ = 0.0;
 		if (level_ == 0 || !rules_.lowers) {
 			return level_; // (at level 0 the rays' governor answers)
@@ -585,8 +601,8 @@ std::string check_lifts(Detail detail, Governor governor, double load, double ba
 	const double target = std::max(detail.target_ms(), cpu_ms);
 	int best = 0, most = 0; // (at the rays' least; with no corrections left)
 	for (int k = 0; k < Detail::LEVELS; ++k) {
-		most = std::max(base_ms + rays_ms * mult[k], cpu_ms) <= target * Governor::SLACK ? k : most;
-		best = std::max(base_ms + mult[k] * (rays_ms + per_k * Governor::FLOOR / 1000.0), cpu_ms) <= target * Governor::SLACK ? k : best;
+		most = std::max(base_ms + rays_ms * mult[k], cpu_ms) <= target * Detail::EVEN ? k : most;
+		best = std::max(base_ms + mult[k] * (rays_ms + per_k * Governor::FLOOR / 1000.0), cpu_ms) <= target * Detail::EVEN ? k : best;
 	}
 	LiftTurns turns;
 	int level = detail.level(), lifts = detail.lifts(), counted = 0, lifting = 0;

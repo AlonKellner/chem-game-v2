@@ -183,6 +183,13 @@ public:
 	// it), are that lift's; under another (a view come closer) they are the load's
 	static constexpr double BLAME_MS = 5000.0;
 	static constexpr double MOVED = 0.25; // a load moved by this share is another load
+	// (Stage 521) and a level is kept where its frames keep the target on the mean: the last MEAN_FRAMES of them, each
+	// counted half a refresh over at the most, no more than EVEN of it (TREND alone let a steady 9.2 ms stand for 8.33)
+	static constexpr int MEAN_FRAMES = 48;
+	static constexpr double EVEN = 1.03;
+	// (Stage 521) a load grown by this since the level was lifted under it (a view come closer) is traced at level 0 at once, and
+	// lifted again as any: its arrival was traced at the lighter load's level, 32 ms for 16 in its slowest frame
+	static constexpr double CLOSER = 1.5;
 	static constexpr double SETTLE_MOST_MS = 4000.0; // (Stage 521) how long a lift's corrections may take the whole budget
 	// what each lift multiplies a frame's rays by, about (TDD 465 §3, the tubes seen close): a lowering's aim alone
 	static constexpr double STEP[LEVELS - 1] = { 1.3, 1.35, 1.5, 1.4 };
@@ -227,6 +234,8 @@ private:
 	bool recent_missed_[Governor::WINDOW] = {};
 	double recent_over_[Governor::WINDOW] = {}; // a missed frame's time over what it could reach
 	int recent_at_ = 0;
+	double even_[MEAN_FRAMES] = {}; // (Stage 521)
+	int evens_ = 0; // how many since the level was set
 	void forget();
 };
 

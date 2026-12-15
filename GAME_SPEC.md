@@ -4599,7 +4599,10 @@ showed one radiance, the room's faces' mean, and every liquid bent as water.
   level stands and the rays' governor has the frames (a lift begins with 30,000 points: a resting view's budget is whole
   for want of asks; it raises and cuts the budget; nothing is judged by a cut made while tiles are
   still being lifted). The level is judged by its frames from there. A lift whose corrections take the whole budget for four
-  seconds, or whose frames miss with the budget at its least, is taken back; another load ends the wait. O40.
+  seconds, or whose frames miss with the budget at its least, is taken back; another load ends the wait.
+  A level is kept where its frames keep the target on the mean (the last 48, to 3 %), not where each is only within a tenth
+  of it. A view come closer (the pixels read by rays half as many again as when the level was lifted) is at level 0 at once, and
+  lifted again once it has settled: an arrival is never traced at a wider view's level. O40.
 - **The room's faces are ruled as the wall is** (the user's choice, 2026-11-27: a mirror shows them): each face but
   the wall a white plane ruled a line each way every square of the bench, its edge cells black, read exactly (its
   mean is the faces' mean of before, `beyond`). A ray that comes to a face is put at its own place on it.
