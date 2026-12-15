@@ -150,6 +150,6 @@ On the GPU (phase 3):
 | 0 | The study: the solver's settings against Roper's height, the puffs' regularity, the spirit's flicker, the cost | done |
 | 1 | The settings chosen; Sunderland's jets; the ladders solved on the runners (`make flame-fields`); the tests' bounds tightened | done |
 | 2 | The drawn grid, if the pictures want it | kept: not wanted |
-| 3 | The GPU's pictures, O4 and the pass's cost; docs; the commit gate; the user's look | the user's look |
+| 3 | The GPU's pictures, O4 and the pass's cost; docs; the commit gate; the user's look | done (signed off 2026-12-15) |
 
 ## Open

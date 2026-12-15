@@ -21,6 +21,8 @@
     nearly closed Bunsen read at twice its rate before); a rung is drawn puffing where its first three harmonics hold
     `cycle_held` (0.4) of its fluctuation (was: its frequency within 0.3 of Cetegen and Ahmed's), each burner at the
     mean of its puffing rungs' frequencies. The spirit burner's tall flame flickers.
+  - **The roadmap's lighting stage written in two parts** (the user's scope, 2026-12-15; `docs/roadmap/BURNERS.md`
+    T-BURN-12a, 12b): reflections that reach things of their own layer; then flames as light sources.
 
 ## 0.492.6 (2026-12-14, Stage 487; what is held up coloured by its own solids)
 
