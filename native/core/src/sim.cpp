@@ -4715,9 +4715,10 @@ void Simulation::guide_after() {
 			matter_changed = now[s] != g.amount[s];
 		}
 		if (t.defined && g.kelvin > 0.0 && matter_changed && tubed[c] == 0) {
-			static const int mode497 = std::getenv("M497") ? std::atoi(std::getenv("M497")) : 0; // DEBUG497
-			const double r497 = std::max(1.0, std::min(t.temperature, g.kelvin) / T0); // DEBUG497
-			note(std::fabs(t.temperature - g.kelvin) / (KELVIN * (mode497 == 1 ? r497 : mode497 == 2 ? r497 * r497 : 1.0)), -1);
+			// (Stage 497) what a temperature's change does to a rate or a balance goes as that of 1 / T (Arrhenius, van 't
+			// Hoff): above GUIDE_KELVIN_AT the limit is what makes the change of 1 / T that KELVIN makes there
+			const double above = std::max(1.0, std::min(t.temperature, g.kelvin) / GUIDE_KELVIN_AT);
+			note(std::fabs(t.temperature - g.kelvin) / (KELVIN * above * above), -1);
 		}
 		if (g.capacity > 0.0 && t.defined && g.kelvin > 0.0 && tubed[c] == 0) {
 			// The heat the cell's own changes took or gave in the step, which no conduction saw: a phase change's, a
