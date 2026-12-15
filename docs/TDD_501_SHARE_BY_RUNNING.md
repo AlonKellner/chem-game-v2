@@ -18,7 +18,7 @@ run was told to run its shards one at a time, though runners stood idle. It now 
 - **Why:** Stage 408's share is what the others leave of 20 runners less a train's 14, at least one. The others' jobs
   are those in progress or queued, and a shard its own run's share holds back shows as queued. So a gate running one
   shard of four counts as four, the verification above as ten, and six held leave nothing: each run told one makes the
-  next be told one. On 12-15 10:41, seven runs held 10 runners, 15 of their shards held back, 10 runners idle. And a
+  next be told one. On 12-15 10:41, eight runs held 10 runners, 15 of their shards held back, 10 runners idle. And a
   run keeps the share of its plan to its end, hours after the trains have gone.
 
 ## 2. The design
