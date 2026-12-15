@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-15, Stage 497; the temperature a hot cell may change by in a step)
+## 0.506.1 (2026-12-15, Stage 497; the temperature a hot cell may change by in a step)
 
 - `docs/TDD_497_HOT_CELLS.md` (R-CORE-1, pace; GAME_SPEC §3). The guide held any cell whose matter changes to 0.5 K a
   step, whatever its temperature: magnesium's crucible, cooling from 2,900 °C, to 1/190 s.
