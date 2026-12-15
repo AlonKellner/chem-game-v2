@@ -11,6 +11,7 @@
 #include <doctest/doctest.h>
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <memory>
 #include <string>
@@ -56,23 +57,6 @@ const ff::Kind &bunsen() { return *ff::kind("bunsen"); }
 
 bool same(const ff::Field &a, const ff::Field &b) {
 	return a.half_width_m == b.half_width_m && a.height_m == b.height_m && a.grid == b.grid && a.wave == b.wave;
-}
-
-// how far two fields are apart: of the larger of their brightest, the largest difference of a channel's columns, and
-// their boxes' heights'
-double apart(const ff::Field &a, const ff::Field &b) {
-	double most = std::fabs(a.height_m - b.height_m) / std::max(a.height_m, b.height_m);
-	for (int c = 0; c < ff::CHANNELS; ++c) {
-		double peak = 1e-9, off = 0.0;
-		for (int z = 0; z < ff::GRID_Z; ++z) {
-			for (int x = 0; x < ff::GRID_X; ++x) {
-				peak = std::max({ peak, static_cast<double>(a.at(x, z, c)), static_cast<double>(b.at(x, z, c)) });
-				off = std::max(off, std::fabs(static_cast<double>(a.at(x, z, c)) - b.at(x, z, c)));
-			}
-		}
-		most = std::max(most, off / peak);
-	}
-	return most;
 }
 
 } // namespace
@@ -159,11 +143,9 @@ TEST_CASE("measured: a burner's jet draws in the same air a volume of gas howeve
 	};
 	const double d = 0.65, x = 1.496;
 	const auto ratio = [&](const Case &c) { return 1658.5 * x * std::sqrt(c.h * d) / (c.q * (c.r + d) * (c.r + 1.0)); };
-	for (const Case &c : { Case{ 47.5, 4.0, 3.72 }, Case{ 67.0, 4.0, 3.00 }, Case{ 47.5, 2.0, 3.00 } }) {
-		CHECK(ratio(c) / 4.08 == doctest::Approx(47.5 == c.q || 67.0 == c.q ? ratio(c) / 4.08 : 0.0));
-	}
-	CHECK(ratio({ 67.0, 4.0, 3.00 }) == doctest::Approx(ratio({ 47.5, 4.0, 3.72 })).epsilon(0.01));
-	CHECK(ratio({ 47.5, 2.0, 3.00 }) == doctest::Approx(ratio({ 47.5, 4.0, 3.72 })).epsilon(0.01));
+	CHECK(ratio({ 47.5, 4.0, 3.72 }) == doctest::Approx(4.08).epsilon(0.005));
+	CHECK(ratio({ 67.0, 4.0, 3.00 }) == doctest::Approx(4.09).epsilon(0.005));
+	CHECK(ratio({ 47.5, 2.0, 3.00 }) == doctest::Approx(4.08).epsilon(0.005));
 	// one orifice throttled to half its pressure passes 2^-1/2 of its gas, and the law gives it the same air: the two of
 	// their cases that are one orifice (67.0 at 4 inches, 47.5 at 2) have r 3.00 both
 	CHECK(67.0 * std::sqrt(0.5) == doctest::Approx(47.5).epsilon(0.01));

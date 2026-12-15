@@ -943,8 +943,8 @@
 			"touches": [
 				"kind:burner"
 			],
-			"text": "A Bunsen burns methane, as it comes, to carbon dioxide and steam (Stage 514): a share of its burnt gas's heat goes into what stands over it by one law, a stagnation point's coefficient falling along its floor and sides, calibrated to one measured pot; its valve opens gas and air together",
-			"error": "Natural gas is taken as methane alone; what a low flame gives a pot is over-read by some 7 % of its heat and a full one's under-read by some 5 %; all of it enters the glass at the lowest ring, where a real flame heats the sides too; no gauze's own heat; a flame always burns clean and whole (no carbon monoxide, no soot on the glass), however little air is left in the room's share of it, and never blows out; a weaker burner (a bench's gas_ml_min) is drawn as large as a Bunsen's"
+			"text": "A Bunsen burns methane, as it comes, to carbon dioxide and steam (Stage 514): a share of its burnt gas's heat goes into what stands over it by one law, a stagnation point's coefficient falling along its floor and sides, calibrated to one measured pot; its valve opens its gas, and its collar the share of the air its gas draws in (Stage 523), the same whatever the gas",
+			"error": "Natural gas is taken as methane alone; what a low flame gives a pot is over-read by some 7 % of its heat and a full one's under-read by some 5 %; all of it enters the glass at the lowest ring, where a real flame heats the sides too; no gauze's own heat; a flame always burns clean and whole (no carbon monoxide, no soot on the glass), however little air is left in the room's share of it, and never strikes back, lifts off or blows out, its air open on little gas or not; its hottest place over the inner cone is not followed, only how wide and how fast its burnt gas comes; a weaker burner (a bench's gas_ml_min) is drawn as large as a Bunsen's"
 		},
 		{
 			"id": "balloon_seen_only",

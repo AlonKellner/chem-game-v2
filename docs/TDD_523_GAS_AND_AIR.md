@@ -1,0 +1,56 @@
+# TDD 523: A Bunsen's gas and air apart (Stage 523; T-BURN-4)
+
+## 1. The request
+
+`docs/roadmap/BURNERS.md` T-BURN-4 (R-BURN-3; the track approved 2026-12-14, this stage taken 2026-12-15: "then start
+T-BURN-4"). One slider opened a Bunsen's gas and its air together, so its flame was one of a line: small and yellow to
+large and blue. A real burner's tap and collar give the other two corners: a large yellow flame and a small blue one.
+No record moves: what names no collar is the burner it was.
+
+## 2. What was read (2026-12-15)
+
+| What | Source | Read as |
+|---|---|---|
+| The air a burner's jet draws in as its gas is turned | Berry, Brumbaugh, Moulton and Shawn, NBS Technologic Paper 193 (1921), pp. 25 to 28 | the law and its three worked examples, from NIST's scan |
+| The air by an air shutter's open area | the same, Table 12 | read, not used: one burner's |
+
+**What it says.** The gas stream's momentum over the mixture's is one number for a burner at a shutter's setting. So a
+jet throttled before its orifice keeps its air a volume of gas (3.00 at 4 and at 2 inches of water), and the collar
+alone sets the mixture. An orifice narrowed at full pressure (a needle valve) draws in more as it closes (3.72): not
+modelled, the game's tap being the bench's.
+
+## 3. The design
+
+- **The valve is the gas, the collar the air**: the primary air is 0.85 of what the gas needs times the collar's
+  opening. `Item::collar` under 0 is a collar not turned: its air goes with its valve. It is saved only when set, so an
+  old save, its digest and every journal are the bytes they were.
+- **Heat by both.** The gas sets what is burned. The air sets the light it sends out (0.12 of it shut, 0.045 open) and the
+  speed its mixture leaves at; what stands over it takes its share of the rest by the same law (§7).
+- **The drawn flame's fields.** The plan was a grid of gas and air. The ladder already solved is that grid's diagonal, so
+  two sides are added instead: the same airs with the least gas, and with the gas wide open, each under the line's four
+  floors (14 columns, 70 rungs). A point is read between the line and a side. On the diagonal nothing changes, to the
+  bit, and none of its 44 rungs is solved again (Stage 481's keys: the sides' own code lies outside the solver's source).
+- **The screen**: a second slider under the first, "air", and a button, "with gas". Both by the arrows, typed and read
+  out.
+
+## 4. Phases
+
+| Phase | What | Done |
+|---|---|---|
+| 0 | The source, the sides, the solver's keys | yes |
+| 1 | The lab: command, view, state, schema, conditions, recorder | @@ |
+| 2 | The screen | @@ |
+| 3 | The fields solved on the runners | @@ |
+| 4 | Tests | @@ |
+
+## 5. What was found
+
+@@
+
+## 6. Open
+
+- **No limits** (T-BURN-5): little gas with its air wide open would strike back down a real burner's barrel, and a full
+  one may lift off. Here each burns on.
+- **The collar is turned by hand**: no controller or signal is rigged to it.
+- **Its percent is of the air it lets in**, not of its holes' area.
+- **A weaker burner's flame is drawn full size** (T-BURN-8).

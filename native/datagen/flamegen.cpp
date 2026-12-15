@@ -783,6 +783,17 @@ int self_test(const Options &base) {
 		expect(all.solved == 1 && all.inc == cold.inc, "and the whole ladder from the two is the same bytes");
 	}
 	{
+		// (Stage 523) a side's rungs are solved beside the line's, which keep their keys; its gas is in its own
+		nlohmann::json sided = small;
+		sided["field"]["bunsen"]["sides"] = { { { "name", "less" }, { "toward", -1.0 }, { "ladder", { 1.0 } } } };
+		sided["field"]["bunsen"]["ladder"] = { 0.5, 1.0 };
+		const Report side = with(sided); // (of the line's two the one at 0.5 is new: its free rung and its floor)
+		expect(side.why.empty() && side.solved == 4 && side.cached == 3, "a side's rung and its floor are solved, the line's kept");
+		sided["field"]["bunsen"]["sides"][0]["toward"] = -0.5;
+		expect(with(sided).solved == 2, "another gas solves the side's again, and them alone");
+		expect(with(small).solved == 0 && with(small).inc == cold.inc, "without its sides the ladder is the bytes it was");
+	}
+	{
 		// (Stage 488) a check's jet is a column of its own, kept as a rung is, and written apart from the ladders
 		Options o = opt;
 		o.cache = dir / "checks";

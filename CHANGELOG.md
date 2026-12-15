@@ -1,5 +1,18 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-15, Stage 523; a Bunsen's gas and air apart)
+
+- `docs/TDD_523_GAS_AND_AIR.md` (T-BURN-4, R-BURN-3 in part; GAME_SPEC §12.5 "Gas and air apart", §13 "The Bunsen
+  burner"). One slider opened a Bunsen's gas and its air together.
+  - **It has two now**: "gas", its valve, and "air", the collar at its foot. Gas sets the flame's size, air its colour:
+    the same gas burns tall and yellow with its air shut, short and blue with it open. A yellow flame gives more of its
+    heat to the room as light and less to what stands over it.
+  - **Until its collar is turned its air goes with its gas**, as before, and a button gives it back: no bench, journal,
+    save or record changes.
+  - The air a jet draws in keeps its share of the gas as the gas is turned down (measured: the Bureau of Standards,
+    1921), so the collar alone sets the mixture.
+  - A command (`collar`), a quantity and a tutorial's conditions; by the arrows, typed, and read out.
+
 ## Unreleased (2026-12-15, Stage 514; a Bunsen burns its gas)
 
 - `docs/TDD_514_BUNSEN_BURNS.md` (T-BURN-3, R-BURN-2; GAME_SPEC §7 "A gas burner's flame", §13 "The Bunsen burner", H11,
