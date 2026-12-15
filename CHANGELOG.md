@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-15, Stage 499; every way onto a train asks the branch's gate; a failed build ends a train)
+## 0.499.0 (2026-12-15, Stage 499; every way onto a train asks the branch's gate; a failed build ends a train)
 
 - `docs/TDD_499_ONE_WAY_ABOARD.md` (T-DEV). No behaviour of the lab changes, and no record does.
   - **A branch whose own gate is red boards no train, whichever way it would**: a stacked train asks as the first does;
