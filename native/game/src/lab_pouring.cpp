@@ -1189,7 +1189,8 @@ auto Lab::Impl::slabs_of(const Item &x, ItemView &v) const -> void {
 			++layer;
 		};
 		into(x.cell);
-		for (const CellId c : chains_of(x)[0]) {
+		const std::vector<std::vector<CellId>> its = chains_of(x);
+		for (const CellId c : its[0]) {
 			if (layered_cell(c) && layer < v.layers.size()) {
 				into(c);
 			}

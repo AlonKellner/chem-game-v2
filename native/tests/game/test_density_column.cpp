@@ -169,8 +169,10 @@ TEST_CASE("density column: the picture's boundaries stand where the liquids' are
 	const lab::glass::Vessel *g = lab::glass::find(poured.glassware, poured.nominal_ml);
 	REQUIRE(g != nullptr);
 	const std::vector<std::pair<double, double>> plain = bands(scene, body);
-	for (size_t k = 0; k + 1 < plain.size(); ++k) { // (no beads: each boundary at its liquids' mark on the scale)
-		CHECK(std::fabs(plain[k].first - g->level(plain[k].second)) < 0.03);
+	// (no beads: each boundary at its liquids' mark on the scale, its curve the surface's own: a glass's edge stands higher)
+	const double curve = scene.lies[static_cast<size_t>(body) * L::SHAPE_BLOCK * 4 + 15] - g->level(poured.condensed_ml);
+	for (size_t k = 0; k + 1 < plain.size(); ++k) {
+		CHECK(std::fabs(plain[k].first - curve - g->level(plain[k].second)) < 0.01);
 	}
 	for (const std::string from : { "pp", "hdpe", "ps", "nylon", "pmma", "pet" }) {
 		ok(ui->lab(), json{ { "do", "tip" }, { "from", from }, { "to", "cylinder" }, { "all", true } });

@@ -64,6 +64,7 @@ const int SEDIMENT_SETS = 9;
 const int SEDIMENT_KEYS = 10; // (each part's key: 0 its own set's colour, k the first set's k-th)
 const int SEDIMENT_CLOUD = 19; // (Stage 487) what it holds up's key: its solids but its strata's
 const int SEDIMENT_SLABS = 20; // (Stage 485) each of its slabs' key (what lies off its floor)
+const int SHAPE_BLOCK = 17; // a body's vec4s in the shapes (the lab's SHAPE_BLOCK, held to it as it is compiled)
 const int LIGHT_ENTRIES = 4097;
 const int LIGHT_SIZE = LIGHT_ENTRIES + ROW; // a light's table, then the way back (Stage 46: two lights, one a range)
 const int MAX_LAYERS = 4; // bodies one pixel looks through
@@ -1145,7 +1146,7 @@ float uncovered(Path q, int c) {
 bool tube_beyond(int s, vec2 at, float margin); // (Stage 96: below, with a path's shape)
 
 bool beyond_outline(int i, vec2 p, float size) {
-	int block = i * 17; // (17: SHAPE_BLOCK)
+	int block = i * SHAPE_BLOCK;
 	vec4 head = shape_vec(block);
 	int s = int(head.x);
 	if (s < 0) {
@@ -1337,9 +1338,9 @@ Path path_of(vec2 p, float size) {
 		if (band_range == 1 || hottest >= 500.0) {
 			q.key.w = q.key.w + 0.00137 * kelvin * w;
 		}
-		// (17: SHAPE_BLOCK; its vec4s 7 and 8: the body's tags, and where what lies in it changed)
-		vec4 tags = shape_vec(i * 17 + 7);
-		vec4 changed = shape_vec(i * 17 + 8);
+		// (its vec4s 7 and 8: the body's tags, and where what lies in it changed)
+		vec4 tags = shape_vec(i * SHAPE_BLOCK + 7);
+		vec4 changed = shape_vec(i * SHAPE_BLOCK + 8);
 		q.shape = vec2(q.shape.x + tags.x * w, q.shape.y);
 		q.content = vec2(q.content.x + tags.z * w, q.content.y + tags.w * w);
 		q.zone = vec2(min(q.zone.x, changed.x), max(q.zone.y, changed.y));
@@ -1372,9 +1373,9 @@ Path path_of(vec2 p, float size) {
 		// its rows, on a layer further from the eye. The scene's signature of them (where they stand, what they
 		// are and hold) is in the key, so a pixel whose rays reach a body that has changed colour is read again;
 		// and their shapes are in the shape key: a pixel whose rays may go another way is traced again.
-		vec4 behind_changed = shape_vec(q.refractor * 15 + 8);
-		vec4 behind_zone = shape_vec(q.refractor * 15 + 9);
-		q.shape = vec2(q.shape.x, shape_vec(q.refractor * 15 + 7).y);
+		vec4 behind_changed = shape_vec(q.refractor * SHAPE_BLOCK + 8);
+		vec4 behind_zone = shape_vec(q.refractor * SHAPE_BLOCK + 9);
+		q.shape = vec2(q.shape.x, shape_vec(q.refractor * SHAPE_BLOCK + 7).y);
 #ifdef OPTICS_LIMITS_TAG
 		// (Stage 484) and the lifts' tag: the limits on its rays were lifted since (lab::Detail), so what was kept of them
 		// (a lattice corner, a kept beam, its history) is traced again
@@ -1432,7 +1433,6 @@ float haze_colour(int body, int start, float x, float y, float chord_cm, float n
 // sine; its rectangle upright; the room's up in its frame, whether it holds liquid, the liquid's level; its
 // vortex's depth, half width and half depth, whether it holds sediment; the vortex's middle, the sediment's
 // level, its pile's height; the pile's half width and half depth, its middle.
-const int SHAPE_BLOCK = 17;
 
 // A split vessel's side at a place p of the screen (Stage 112, GAME_SPEC §6, Side by side): its own band table's last
 // place names its right's set (none: one column, its own), whose last place holds the partition's offset across

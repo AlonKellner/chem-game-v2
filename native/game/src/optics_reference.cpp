@@ -99,6 +99,9 @@ inline double clamp(double v, double lo, double hi) {
 
 } // namespace shader
 
+// (Stage 485) the source's own numbers of the scene's layout, the lab's
+static_assert(shader::SHAPE_BLOCK == optics_layout::SHAPE_BLOCK && shader::SEDIMENT_AT == optics_layout::SEDIMENT_AT && shader::SEDIMENT_SLABS == optics_layout::SEDIMENT_SLABS);
+
 double optics_through(const OpticsScene &scene, int x, int y, double nm) {
 	if (!shader::ready(scene)) {
 		return 0.0;

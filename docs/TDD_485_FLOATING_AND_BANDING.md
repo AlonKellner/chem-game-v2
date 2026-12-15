@@ -88,6 +88,17 @@ liquid less the cream's own under the surface.
   solids); the scene lays at most four as levels in the body's lie (`SLABS_LIE`), and a ray that comes to one ends there
   as in a sediment, coloured by that slab's solids (`SEDIMENT_SLABS`). The truth, the pass and the flat picture alike.
   What is held up is drawn by height from both sets, each by its part (`rise_held`).
+- **A column's boundaries drawn where its liquids' are** (the user's look, 2026-12-15: some beads had one colour on both
+  sides, a thin strip of it on one). The lab was right: in the user's save each bed lies on its own boundary. The
+  picture placed a band's top by its liquids' volume alone, stretched to fill the vessel, and so left out the beads
+  under it and, since Stage 47, what is dissolved: up to some 1 mL of 85 off the beds, which were placed by all that is
+  under them. A band's share is now its solution's volume (`LayerView::solution_ml`) and what it holds off the floor
+  (`LayerView::off_ml`), and a slab's ends go by the same level. The flat picture's surface counts its solutes too.
+  Every column of strong solutions is drawn so, beads or none; no digest moves.
+- **A body's block in the shapes is one number** (`SHAPE_BLOCK`, 15 vec4s made 17 for the slabs). Three places of the
+  per-pixel source still stepped by 15: a vessel's pixel read another body's vec4s for what had changed behind it, and
+  kept rays through it that had moved (O12, found by `test_kept` at the merge). The source uses its constant everywhere,
+  held to the lab's as it is compiled.
 
 ## 4. Two of Stage 316's numbers were wrong
 

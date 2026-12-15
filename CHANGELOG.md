@@ -18,6 +18,8 @@
   - **What floats drawn where it floats**: a cream, floating beads, a bed on an interface, each a slab of its own
     solids' colour; a sediment's strata the floor's alone. A hand's pour takes each solid at its own share, so a cream
     poured off leaves what lies under it.
+  - **A column's boundaries drawn where its liquids' are**: a band's height counts its solutes' volume and what floats in
+    it (a strong salt column's were up to some 1 mL of 85 off).
   - **`density_column`** (year 1): four tinted salt solutions laid gently in a cylinder, six kinds of bead each
     resting on the first liquid denser than it.
 
