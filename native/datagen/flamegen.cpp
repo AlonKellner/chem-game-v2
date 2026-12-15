@@ -10,6 +10,7 @@
 //
 //   chem_flamegen OUT.inc [--data FILE] [--cache DIR] [--mode on|off|check] [--keep N] [--root DIR]
 //   chem_flamegen --missing [...]          the columns (KIND:PARAM: a free rung and its floors) the cache lacks, a line each
+//   chem_flamegen --held [...]             (Stage 505) the rungs the cache holds of this source's and data's, a file a line
 //   chem_flamegen --column KIND:PARAM [...] that column alone solved into the cache (a runner's shard); no OUT
 //   chem_flamegen --self-test              the cache's rules, on a small ladder of its own
 //
@@ -210,6 +211,7 @@ struct Options {
 	std::vector<std::string> sources = split(CHEM_FLAME_SOLVE_SOURCES, '|');
 	std::string column; // KIND:PARAM
 	bool missing = false;
+	bool held = false; // (Stage 505) with `missing`: the rungs held said in place of the columns missing
 	bool quiet = false;
 };
 
@@ -217,6 +219,7 @@ struct Report {
 	int solved = 0, cached = 0;
 	std::string inc;
 	std::vector<std::string> missing; // KIND:PARAM
+	std::vector<std::string> held; // (Stage 505) the cache's entries of these rungs, by name
 	std::string why; // a failure
 };
 
@@ -447,6 +450,9 @@ Report generate(const Options &opt) {
 			}
 		}
 		rep.missing.assign(cols.begin(), cols.end());
+		for (const std::string &entry : used) {
+			rep.held.push_back(fs::path(entry).filename().string());
+		}
 		return rep;
 	}
 	run(floors, &jobs);
@@ -674,6 +680,7 @@ int self_test(const Options &base) {
 		o.missing = true;
 		const Report miss = generate(o);
 		expect(miss.missing.size() == 2 && miss.solved == 0, "the missing columns are a free rung's with its floors: 2");
+		expect(miss.held.empty(), "none held"); // (Stage 505)
 		o.missing = false;
 		o.column = column_of("bunsen", 1.0);
 		const Report col = generate(o);
@@ -682,6 +689,7 @@ int self_test(const Options &base) {
 		o.missing = true;
 		const Report left = generate(o);
 		expect(left.missing.size() == 1 && left.missing[0] == column_of("spirit", 1.0), "then only the other column is missing");
+		expect(left.held.size() == 2 && fs::exists(o.cache / left.held[0]), "and the column's two rungs held, by their files' names");
 		o.missing = false;
 		const Report all = generate(o);
 		expect(all.solved == 1 && all.inc == cold.inc, "and the whole ladder from the two is the same bytes");
@@ -741,13 +749,15 @@ int main(int argc, char **argv) {
 			value(opt.column);
 		} else if (a == "--missing") {
 			opt.missing = true;
+		} else if (a == "--held") {
+			opt.missing = opt.held = true;
 		} else if (a == "--self-test") {
 			test = true;
 		} else if (!a.empty() && a[0] != '-' && opt.out.empty()) {
 			opt.out = a;
 		} else {
 			std::fprintf(stderr, "usage: chem_flamegen OUT.inc [--data FILE] [--cache DIR] [--mode on|off|check] [--keep N] [--root DIR]\n"
-								 "       chem_flamegen --missing|--column KIND:PARAM [...] | --self-test [--root DIR]\n");
+								 "       chem_flamegen --missing|--held|--column KIND:PARAM [...] | --self-test [--root DIR]\n");
 			return 2;
 		}
 	}
@@ -778,7 +788,7 @@ int main(int argc, char **argv) {
 		return 1;
 	}
 	if (opt.missing) {
-		for (const std::string &c : r.missing) {
+		for (const std::string &c : opt.held ? r.held : r.missing) {
 			std::printf("%s\n", c.c_str());
 		}
 		return 0;

@@ -37,6 +37,9 @@ import subprocess
 import sys
 import time
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))  # (python3 -I leaves the script's own directory out)
+import flame_fields  # noqa: E402 (Stage 505)
+
 VERDICT = "gate (commit) / verdict"
 GATE_JOBS = "gate (commit) / "  # (Stage 447) the gate's jobs, the verdict's among them
 BUILD_JOBS = ("build", "godot")  # (Stage 499) the gate's jobs whose failure is its verdict
@@ -255,6 +258,8 @@ def ask_here(wait=True, say=print):
         return 2
     repo = os.environ.get("GITHUB_REPOSITORY") or git("config", "--get", "remote.origin.url")
     repo = repo.rstrip("/").removesuffix(".git").split("github.com")[-1].lstrip(":/")
+    if wait:  # (Stage 505) the flame fields its builds would solve, solved once and shared first
+        flame_fields.share_here(solve_too=True, say=lambda line: say(f"gate: {branch}: {line}"))
     v, judged_sha, url, said = ask(gh_api(repo), branch, sha, wait=wait)
     say(f"gate: {branch}: {said}")
     return 3 if v is None and said.startswith("not asked") else (2 if v is None else 0)

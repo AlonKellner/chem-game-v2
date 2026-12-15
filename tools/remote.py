@@ -452,6 +452,8 @@ def submit(request, wait_after=True):
     if mac_left:
         print(f"remote: {len(mac_left)} entries left to this Mac (their digests are the Mac's, tools/ci/mac_only.txt): "
               f"check them here by hand, e.g. ctest -R '{'|'.join(sorted(mac_left)[:3])}{'|...' if len(mac_left) > 3 else ''}'")
+    if request.get("build") != ["chem_flamegen"]:  # (Stage 505; that run is the one that solves them)
+        commit_gate.flame_fields.share_here(say=lambda line: print(f"remote: {line}"))
     done = subprocess.run(["git", "-C", ROOT, "push", "-q", "origin", f"{sha}:refs/heads/{ref}"],
                           capture_output=True, text=True)
     if done.returncode != 0:
