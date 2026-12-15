@@ -579,6 +579,12 @@ paragraph: a line break inside one reads as a space.
   shown. `hosts/godot`: the side screens' composing, passes and painting counted in the frame's CPU parts (the
   governor's too); the font's kept texts 2,048. `hosts/headless/compose.cpp`: `study compose` composes the two side
   screens while they are shown.
+- (Stage 512, `docs/TDD_512_NOTHING_WAITS.md`) `ui_side.cpp`: `side_screen`, which the host asks every frame, waits for
+  no step. `ui.cpp`: `step_batch` makes the labs' views after its steps (`Batch::taken`, `view_ms` counted in the
+  thread's most), `ui_notebook.cpp`'s `refresh_face` takes them by their stamps; `Ui::views_made` (what the screen's
+  thread made itself). `lab_impl.hpp`: `Pattern::viewed` (a supply's view, its template's, kept). `hosts/godot`:
+  `ChemLab::drawn` (a screen's draw list made once a frame, for under its pass and over it). Tests:
+  `test_threaded.cpp`.
 - (Stage 496, `docs/TDD_496_DRAWN_UNTIL_SEEN.md`) `optics_scene.hpp`: `OpticsRoom::held` (the screen's room asks for it;
   off, a scene is as it is, to the bit), `OpticsScene::Held` and `held` (each body that holds something: its sets as
   drawn), `OPTICS_COLOUR_HELD`, `OPTICS_SURFACE_HELD_PX`, `check_O43`. `src/optics_scene.cpp` `optics_compose`:
