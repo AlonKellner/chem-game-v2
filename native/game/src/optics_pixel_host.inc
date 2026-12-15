@@ -350,6 +350,7 @@ struct Use {
 	explicit Use(const OpticsScene &s, bool mean = false) {
 		current = &s;
 		image_sampled = vec4(-1.0); // (what a sample of a screen took is the scene's: read anew in another)
+		wall_base = 0; // (Stage 518: the scene's own wall until a pixel chooses: a ray asked alone read the last pixel's, another scene's)
 		bubble_phase = mean ? -1.0 : s.phase;
 		display_phase = mean ? -1.0 : s.phase;
 		bubble_moved = !mean && s.phase >= 0.0f && s.phase_moved;

@@ -87,6 +87,15 @@ metric from main's, the truth (`study pass --truth`) is nearer this stage's in 1
 visibly off it and 59 of main's, in both precisions together. A history that stands has more in it than one started again. The
 frames' work on the CPU is 0.99 of main's, 0.92 in the bench's play.
 
+**The GPU's settled pictures** (`make screenshots`): 33 pixels of 15 shots visibly off the truth, main's 30 the same hour, 38
+recorded. Both have shots over their own record (the stage's three shots of the crystals, 2 for 1; main's held, boiling and
+infrared): where a settled pixel stops differs from run to run, and the record is left as it is.
+
+**A fault found on the way, main's too.** A test's one ray (`optics_ray`) chose no wall, and read the one the last pixel read had
+chosen, in another scene: past the end of a smaller one's. The case that asks for such rays (O9) crashed once on Linux, run in one
+process after others; the game's rays always have a pixel's wall. A scene taken up now begins at its own wall (`Use`), held by "a ray
+asked alone reads its own scene's wall" under the sanitizers.
+
 ## 6. The A/B
 
 A player's governed frame on the M3 Pro, `tools/census.py`'s plays (a minute of a person at each experiment) against main with
