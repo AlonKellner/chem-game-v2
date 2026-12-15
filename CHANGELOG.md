@@ -8,6 +8,8 @@
   - The exchange of a gas the cell's rated reactions burn is solved with that burning over the step, and what comes in
     by it displaces as much of the gas the cell holds, none against its fraction nor past equal (E1).
   - In guided steps the flare's worst reading is 14 resolutions from its converged run (285 before).
+  - Magnesium oxide's record moved beyond its resolution, approved by the user: the crucible after the flare 2,893.8 to
+    2,911.3 °C. Six others moved within theirs; 72 are the same.
 
 ## 0.510.0 (2026-12-15, Stage 510; where every value comes from)
 

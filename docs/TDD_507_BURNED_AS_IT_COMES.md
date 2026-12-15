@@ -103,5 +103,5 @@ It moves towards the converged answer. The same flare in `data/converge/magnesiu
 | P2 | `burned_in`; E1 | done |
 | P3 | The test; docs | done |
 | P4 | Every golden on the runners | done |
-| P5 | The user's approval of what moved beyond resolution; records | waiting |
-| P6 | The user's look and sign-off | waiting |
+| P5 | The user's approval of magnesium oxide's record (2026-12-15); records made again | done |
+| P6 | The user's look and sign-off (2026-12-15) | done |
