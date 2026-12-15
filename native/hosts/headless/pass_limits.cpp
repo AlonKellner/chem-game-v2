@@ -10,3 +10,18 @@
 #define optics_frames_single optics_frames_limits
 #define optics_passage_single optics_passage_limits
 #include "../../game/src/optics_single.cpp"
+
+namespace lab {
+
+// (Stage 484) The five limits the picture's level sets, between two frames (no frame is being made), and the lifts' tag:
+// `study pass --lift MARK` lifts them as lab::Detail's last level does.
+void optics_limits_set(int legs, int nodes, int turns, int meetings, int one_way, int tag) {
+	shader32_limits::limit_legs = legs;
+	shader32_limits::limit_nodes = nodes;
+	shader32_limits::limit_trace_turns = turns;
+	shader32_limits::limit_trace_most = meetings;
+	shader32_limits::limit_one_way = one_way;
+	shader32_limits::limit_tag = tag;
+}
+
+} // namespace lab

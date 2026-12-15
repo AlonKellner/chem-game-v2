@@ -143,13 +143,13 @@ inline int limit_asked(const char *env, int otherwise, int least, int most) {
 	const long n = std::strtol(asked, &end, 10);
 	return end == asked || *end != '\0' || n < least || n > most ? otherwise : static_cast<int>(n);
 }
-static const int limit_trace_most = limit_asked("LAB_TRACE_MOST", 16, 1, 64);
-static const int limit_trace_turns = limit_asked("LAB_TRACE_TURNS", 4, 0, 64);
+static int limit_trace_most = limit_asked("LAB_TRACE_MOST", 16, 1, 64);
+static int limit_trace_turns = limit_asked("LAB_TRACE_TURNS", 4, 0, 64);
 static const int limit_bent_most = limit_asked("LAB_BENT_MOST", 1 << 20, 1, 64);
 static const int limit_members = limit_asked("LAB_MEMBERS_BENT", 4, 0, 4); // (0: what stands in a vessel as it lies; 1: each traced alone; more: the game's)
-static const int limit_legs = limit_asked("LAB_LEGS", 3, 1, 3);
-static const int limit_nodes = limit_asked("LAB_NODES", 4, 1, 4);
-static const int limit_one_way = limit_asked("LAB_ONE_WAY", 1, 0, 8);
+static int limit_legs = limit_asked("LAB_LEGS", 3, 1, 3);
+static int limit_nodes = limit_asked("LAB_NODES", 4, 1, 4);
+static int limit_one_way = limit_asked("LAB_ONE_WAY", 1, 0, 8);
 #define OPTICS_TRACE_MOST_ASKED limit_trace_most
 #define OPTICS_TRACE_TURNS_ASKED limit_trace_turns
 #define OPTICS_BENT_MOST_ASKED limit_bent_most
@@ -157,6 +157,11 @@ static const int limit_one_way = limit_asked("LAB_ONE_WAY", 1, 0, 8);
 #define OPTICS_LEGS_ASKED limit_legs
 #define OPTICS_NODES_ASKED limit_nodes
 #define OPTICS_ONE_WAY_ASKED limit_one_way
+// (Stage 484) the five the picture's level sets are a frame's values: set between two frames (optics_limits_set), with the
+// lifts' tag: what a pixel keeps of its rays is another lift's where the tag moved
+static int limit_tag = 0;
+#define OPTICS_LIMITS_TAG limit_tag
+#define OPTICS_LIMITS_LIVE 1 // (the meetings and the turnings back read where they are used, not once as the build begins)
 #endif
 #define OPTICS_THREAD thread_local
 // a pixel's kept beams (Stage 33): the record of the pixel being read, for the shared source's kept_vec and kept_put

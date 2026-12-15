@@ -64,6 +64,7 @@ SLOTS = ["screen", "corners", "lean", "full", "apart", "meter"] # what the host'
 PT = re.compile(r"^PT f(-?[0-9]+) screen ([0-9.]+) corners ([0-9.]+) lean ([0-9.]+) full ([0-9.]+) apart ([0-9.]+) meter ([0-9.]+)"
 		r" listed ([0-9]+)\+([0-9]+) jobs ([0-9]+)\+([0-9]+) pending ([0-9]+) budget ([0-9.]+) rays ([0-9.]+) rects ([0-9]+) \(([0-9]+) px\) past ([0-9]+) \(([0-9]+) px\)( again)?$")
 PM = re.compile(r"^PM (.+)$")
+LEVEL = re.compile(r"^level (.+): mean ([0-9.]+), last ([0-9]+), ([0-9]+) changes in ([0-9]+) frames$") # (Stage 484: LAB_PLAY_LEVELS)
 ROW = re.compile(r"^(.+?) +([0-9]+) frames: a frame +([0-9.]+) ms(?: \(the worst +([0-9.]+)(?:, the mean +([0-9.]+))?\))?$")
 LEAST_MS = 0.1 # a difference under this is no difference: two turns of a quiet mark are within hundredths, and so "apart" by their ranges
 FRAMES_A_SECOND = 120 # (Stage 429) a play's frames a second of the screen (its frame clock, 1/120 s: tools/census.py)
@@ -79,7 +80,7 @@ def read(text):
 	"""A run's lines: the marks in the order they came; each mark's frames (a frame its six milliseconds, the pixels
 	the lean pass listed, the corrections put apart); each mark's row of the play's own (frames, a frame's
 	milliseconds, the worst). A frame under no mark is no mark's; the frames after the play's rows are "restart"."""
-	marks, frames, rows, mark, after = [], {}, {}, None, False
+	marks, frames, rows, mark, after, levels = [], {}, {}, None, False, {}
 	for line in text.split("\n"):
 		line = line.strip()
 		m = PM.match(line)
@@ -100,6 +101,10 @@ def read(text):
 			frames[name].append({"ms": [float(m.group(2 + i)) for i in range(6)], "listed": int(m.group(8)) + int(m.group(9)),
 					"jobs": int(m.group(10)) + int(m.group(11)), "rays": float(m.group(14))})
 			continue
+		m = LEVEL.match(line)
+		if m:
+			levels[m.group(1)] = {"level": float(m.group(2)), "changes": int(m.group(4))}
+			continue
 		m = ROW.match(line)
 		if m:
 			after = True
@@ -107,6 +112,8 @@ def read(text):
 					"mean": float(m.group(5)) if m.group(5) else None}
 			if m.group(1) not in frames and m.group(1) not in marks:
 				marks.append(m.group(1))
+	for name, one in levels.items(): # (Stage 484) the mark's level of the rays' limits (its mean) and its changes
+		rows.setdefault(name, {}).update(one)
 	return marks, frames, rows
 
 
@@ -119,6 +126,8 @@ def summed(marks, frames, rows, whole=False):
 		of = frames.get(mark, [])
 		row = rows.get(mark, {})
 		one = {"frames": len(of) if of else row.get("frames", 0), "frame": row.get("frame"), "worst": row.get("worst"), "mean": row.get("mean")}
+		if "level" in row: # (Stage 484)
+			one["level"], one["changes"] = row["level"], row["changes"]
 		if of and whole:
 			one["list"] = round(median([sum(f["ms"]) for f in of]), 3)
 		elif of:
@@ -142,7 +151,7 @@ def version_of(label, turns):
 	for mark in marks:
 		had = [turn[mark] for turn in turns if mark in turn]
 		one = {}
-		for key in ["frames", "frame", "worst", "mean", "sum", "list", "listed", "jobs"] + SLOTS:
+		for key in ["frames", "frame", "worst", "mean", "sum", "list", "listed", "jobs", "level", "changes"] + SLOTS:
 			values = [h[key] for h in had if h.get(key) is not None]
 			if values:
 				one[key] = median(values)
@@ -164,6 +173,9 @@ def table(version):
 	head += " %7s %7s %7s" % ("frame", "mean", "worst")
 	if timed or whole:
 		head += " %8s %7s" % ("listed", "jobs")
+	levelled = any(one.get("level") for one in version["marks"].values()) # (Stage 484) the rays' limits lifted at a mark
+	if levelled:
+		head += " %6s %7s" % ("level", "changes")
 	out = ["  %s" % version["label"], head]
 	for mark in version["order"]:
 		one = version["marks"][mark]
@@ -178,6 +190,10 @@ def table(version):
 		line += " %7s %7s %7s" % tuple("%.2f" % one[k] if one.get(k) is not None else "-" for k in ("frame", "mean", "worst"))
 		if "listed" in one:
 			line += " %8d %7d" % (one["listed"], one["jobs"])
+		elif levelled and (timed or whole):
+			line += " %8s %7s" % ("", "")
+		if levelled and one.get("level") is not None:
+			line += " %6.2f %7d" % (one["level"], one.get("changes", 0))
 		out.append(line.rstrip())
 	return out
 
@@ -204,7 +220,7 @@ def run(godot, project, play, name, mode, rays, fps=None, limit=LIMIT_S, more=No
 	"""The play played once in a window, every pass compiled before its first frame: the host's output. mode: "passes"
 	(the list ended after each kind of pass), "whole" (waited for once a frame), "plain" (nothing waited for) or
 	"governed" (plain, the governor on)."""
-	env = dict(os.environ, LAB_COMPILE_WAIT="1")
+	env = dict(os.environ, LAB_COMPILE_WAIT="1", LAB_PLAY_LEVELS="1")
 	env.pop("LAB_PASS_TIMES", None)
 	if mode != "governed":
 		env["LAB_GOVERNOR"] = "0"
@@ -304,6 +320,10 @@ play.gd: done, at step 100
 	# a plain run: the play's rows alone
 	plain = version_of("plain", [summed(*read("settled    60 frames: a frame   4.53 ms (the worst   4.75, the mean   4.60)\n"))])
 	assert plain["marks"]["settled"] == {"frames": 60, "frame": 4.53, "worst": 4.75, "mean": 4.6, "turns": [4.6]} and table(plain)[2].split() == ["settled", "60", "4.53", "4.60", "4.75"], plain
+	# (Stage 484) a governed run's levels: a mark's mean level of the rays' limits and its changes, a column each
+	levelled = version_of("governed", [summed(*read("level settled: mean 1.50, last 2, 1 changes in 60 frames\nsettled    60 frames: a frame   4.53 ms (the worst   4.75, the mean   4.60)\n"))])
+	assert levelled["marks"]["settled"]["level"] == 1.5 and levelled["marks"]["settled"]["changes"] == 1, levelled
+	assert table(levelled)[1].split()[-2:] == ["level", "changes"] and table(levelled)[2].split() == ["settled", "60", "4.53", "4.60", "4.75", "1.50", "1"], table(levelled)
 	# the lines the host and the play's script print are the lines read here
 	host = open(pass_compile.HOST).read()
 	form = re.search(r'std::printf\("(PT f%d [^"]*)"', host)
@@ -311,6 +331,8 @@ play.gd: done, at step 100
 	lab = open(os.path.join(os.path.dirname(pass_compile.HOST), "chem_lab.cpp")).read()
 	form = re.search(r'std::printf\("(PM %s)\\n"', lab)
 	assert form and PM.match(as_printed(form.group(1)) + "pour"), "the host's PM line (chem_lab.cpp) is not the line read here"
+	form = re.search(r'std::printf\("(level %s: [^"]*)\\n"', lab)
+	assert form and LEVEL.match(as_printed(form.group(1).replace("%s", "pour", 1))), "the host's level line (chem_lab.cpp) is not the line read here"
 	script = open(os.path.join(ROOT, "engines", "godot", "tools", "play.gd")).read()
 	forms = re.findall(r'print\("([^"]* frames: a frame [^"]*)"', script)
 	assert len(forms) == 2 and all(ROW.match(as_printed(f)) for f in forms), "the rows of tools/play.gd are not the lines read here: %s" % forms

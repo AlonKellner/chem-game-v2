@@ -1353,6 +1353,11 @@ Path path_of(vec2 p, float size) {
 		vec4 behind_changed = shape_vec(q.refractor * 15 + 8);
 		vec4 behind_zone = shape_vec(q.refractor * 15 + 9);
 		q.shape = vec2(q.shape.x, shape_vec(q.refractor * 15 + 7).y);
+#ifdef OPTICS_LIMITS_TAG
+		// (Stage 484) and the lifts' tag: the limits on its rays were lifted since (lab::Detail), so what was kept of them
+		// (a lattice corner, a kept beam, its history) is traced again
+		q.shape = vec2(q.shape.x, q.shape.y + 0.173 * float(OPTICS_LIMITS_TAG));
+#endif
 		q.content = vec2(q.content.x + 1.37 * behind_changed.z, q.content.y + 1.37 * behind_changed.w);
 		q.zone = vec2(min(q.zone.x, behind_zone.x), max(q.zone.y, behind_zone.y));
 		q.key.w = q.key.w + 0.73 * scene_vec(HEADER_VECS + q.refractor * BODY_VECS + 7).z + 0.61 * q.shape.x + 0.47 * q.shape.y + 0.53 * q.content.x;
@@ -2527,6 +2532,10 @@ vec2 body_does(Layer l, float colour, float scatter, float glow, float skin_dept
 const int SHAPE_PATCH = 6;
 // The meetings a ray is allowed in one shape, and how often it may be turned back in it (Stage 33;
 // lab/optics_trace.hpp: MEETINGS_MOST, TURNS_MOST, and why). After either it goes straight on.
+#ifdef OPTICS_LIMITS_LIVE
+#define TRACE_MOST (OPTICS_TRACE_MOST_ASKED) // (Stage 484) a frame's value, not a constant
+#define TRACE_TURNS (OPTICS_TRACE_TURNS_ASKED)
+#else
 #ifdef OPTICS_TRACE_MOST_ASKED
 const int TRACE_MOST = OPTICS_TRACE_MOST_ASKED; // (Stage 221) a study's limit, for timing alone (the host's LAB_TRACE_MOST)
 #else
@@ -2536,6 +2545,7 @@ const int TRACE_MOST = 16;
 const int TRACE_TURNS = OPTICS_TRACE_TURNS_ASKED; // (Stage 465) a study's limit, as TRACE_MOST's (the host's LAB_TRACE_TURNS)
 #else
 const int TRACE_TURNS = 4;
+#endif
 #endif
 // (Stage 96) a patch of a path's shape is bounded about its piece's y as well: from its x toward its z by this angle
 // (0: all the way round; set while a piece's patches are tried, pieces_meet)
