@@ -21,57 +21,57 @@
 			"all_steps": 21710,
 			"most_steps": 420,
 			"samples": 330,
-			"worst": 9.6,
+			"worst": 8.8,
 			"x100": {
 				"all_steps": 6196,
 				"most_steps": 449,
 				"samples": 330,
-				"worst": 8.3
+				"worst": 8.9
 			},
 			"parts": [
 				{
-					"all_steps": 7921,
+					"all_steps": 6841,
 					"most_steps": 420,
-					"samples": 113,
+					"samples": 95,
 					"x100": {
-						"all_steps": 3053,
+						"all_steps": 2850,
 						"most_steps": 420,
-						"samples": 113
+						"samples": 95
 					},
-					"points": "3091ffe42a91e075cc99131b4b55cccf26f7"
+					"points": "37dd4f4381a704064f49755ad57bedb3ea51"
 				},
 				{
 					"all_steps": 3840,
 					"most_steps": 60,
 					"samples": 64,
 					"x100": {
-						"all_steps": 585,
+						"all_steps": 625,
 						"most_steps": 12,
 						"samples": 64
 					},
-					"points": "3091ffe42a91e075cc99131b4b55cccf26f7"
+					"points": "37dd4f4381a704064f49755ad57bedb3ea51"
 				},
 				{
-					"all_steps": 3840,
+					"all_steps": 4260,
 					"most_steps": 60,
-					"samples": 64,
+					"samples": 71,
 					"x100": {
-						"all_steps": 620,
+						"all_steps": 671,
 						"most_steps": 10,
-						"samples": 64
+						"samples": 71
 					},
-					"points": "3091ffe42a91e075cc99131b4b55cccf26f7"
+					"points": "37dd4f4381a704064f49755ad57bedb3ea51"
 				},
 				{
-					"all_steps": 6049,
+					"all_steps": 6709,
 					"most_steps": 398,
-					"samples": 88,
+					"samples": 99,
 					"x100": {
-						"all_steps": 1931,
+						"all_steps": 2041,
 						"most_steps": 449,
-						"samples": 88
+						"samples": 99
 					},
-					"points": "3091ffe42a91e075cc99131b4b55cccf26f7"
+					"points": "37dd4f4381a704064f49755ad57bedb3ea51"
 				}
 			]
 		},
@@ -232,15 +232,15 @@
 			}
 		},
 		"combustion": {
-			"all_steps": 27994,
-			"most_steps": 2400,
-			"samples": 19,
-			"worst": 23.5,
+			"all_steps": 7843,
+			"most_steps": 656,
+			"samples": 20,
+			"worst": 58.9,
 			"x100": {
-				"all_steps": 27789,
-				"most_steps": 2400,
-				"samples": 19,
-				"worst": 24.6
+				"all_steps": 7438,
+				"most_steps": 656,
+				"samples": 20,
+				"worst": 68.4
 			}
 		},
 		"conductivity": {
