@@ -1,5 +1,17 @@
 # GAME_SPEC version history
 
+## 0.492.1 (2026-12-14, Stage 476; each stratum of a sediment its own solids and colour)
+
+- `docs/TDD_476_STRATA_COLOURS.md` (GAME_SPEC §11 "A sediment's strata coloured", §20; T-LIQ-20 part 2; the user's
+  choices: picture only, bands by height). **A change of the picture**: no reading, digest or record moves.
+  - **Each deposit its own solids** (saved, not digested): what newly lies is made of what was held up; a solid that
+    leaves goes from the deposits holding it, from the top; where nothing is held up, a solid made from another lies
+    where that one was (copper hydroxide heated to oxide: a black layer where the blue one was).
+  - **Drawn by them**: the level's deposits are bands by height (each its own solids' colour, its top the level that
+    holds its bulk and those under it), the pile its points'; a ray ending in the sediment takes the colour of the
+    band or pile it ended in, in the pass and the truth alike. Copper oxide under copper hydroxide's rain: a black
+    heap in a blue band.
+
 ## 0.492.0 (2026-12-14, Stage 492; a train keeps its own Version line where a branch's merge meets it)
 
 - `docs/TDD_492_VERSION_LINE_SETTLED.md` (T-DEV). No behaviour of the lab changes, and no record does.

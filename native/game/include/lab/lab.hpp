@@ -196,6 +196,7 @@ struct ItemView {
 	struct Stratum {
 		double cm3 = 0.0, apex = 0.0, slope = 0.0;
 		bool rain = false;
+		std::vector<std::pair<std::string, double>> solids; // (Stage 476) each species' cm^3 in it
 	};
 	std::vector<Stratum> strata;
 	// (Stage 475, GAME_SPEC §13 To a mark) its settled solids as they stand, their gaps and all, mL: a heap's at its
