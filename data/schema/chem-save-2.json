@@ -935,6 +935,12 @@
           "minItems": 2,
           "maxItems": 2
         },
+        "tipped": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/solid_in_a_deposit"
+          }
+        },
         "balance": {
           "$ref": "#/$defs/item_s_balance"
         },
@@ -1105,6 +1111,9 @@
           "items": {
             "$ref": "#/$defs/solid_in_a_deposit"
           }
+        },
+        "share": {
+          "type": "string"
         }
       },
       "required": [
@@ -1123,6 +1132,9 @@
           "type": "string"
         },
         "m3": {
+          "type": "string"
+        },
+        "grains": {
           "type": "string"
         }
       },

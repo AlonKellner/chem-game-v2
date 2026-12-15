@@ -18,7 +18,8 @@
 //                            depth per centimetre, its solids' reflectance, its wall's depth
 //   vec4 line_vec(int i)     narrow lines: centre (nm), full width at half maximum, depth per cm at the peak
 //   vec4 light_vec(int i)    the room light's energy table: nm - 380, and its colour up to there, X Y Z;
-//                            and after its LIGHT_ENTRIES, the share of its energy up to each whole nm (x)
+//                            and after its LIGHT_ENTRIES, the share of its energy up to each whole nm (x) and, over its
+//                            last entry (Stage 498), its colour up to there, X Y (z, w)
 //   vec4 wall_vec(int i)     the wall as a table (lab/optics_scene.hpp): what is drawn behind the bodies
 //   vec4 shape_vec(int i)    each bending body's surfaces and how it lies (lab/optics_scene.hpp: the shapes)
 //   vec4 corner_vec(int i), void corner_put(int i, vec4 v)   the lattice of pixel corners (below: corners shared)
@@ -44,7 +45,9 @@ const int FIELD_X = 16; // (Stage 313) a flame's field's grid: across its half w
 const int FIELD_Z = 48; // and up its height (GRID_Z)
 const int FIELD_HARMONICS = 3; // (Stage 314) its cycle's harmonics, their cosine's and sine's grids after its mean (HARMONICS)
 const int FLAME_CYCLE = 9; // (Stage 314) a flame's Cone's vec4s (lab/optics_scene.hpp): its flame's first body, how fast it puffs;
-const int FLAME_WEIGHTS = 10; // each channel's light a unit of its column
+const int FLAME_WEIGHTS = 10; // each channel's light a unit of its column: its luminance, and (Stage 498) its CIE X and Z
+const int FLAME_X = 11;
+const int FLAME_Z = 8;
 const int ROW = 401;
 const int LWIR_ROW = 301; // a row's long-wave segment (Stage 46): at 20 nm from 8000 nm, after every set's visible rows
 const int ROWS_PER_SET = 11;
@@ -918,14 +921,51 @@ float haze_seen(Layer l, float x, float y) {
 	return clamp(1.0 - (1.0 - l.haze) * exp(-extra * l.depth_cm), 0.0, 1.0);
 }
 
+// (Stage 490, GAME_SPEC §12 A bed seen through) the optical depth of a vessel's bed of grains seen through along the line
+// of sight at (x, y): its transport scattering a centimetre under its liquid's level and over it (MORE's y, as
+// optics_scene's bed_code packs them: 1 + wet + 4096 dry, each from 1e-4 a cm in steps of 0.0035 in its log, 4000
+// opaque; 0: a sediment, as before) along its chord through what lies (Stage 473: level to MORE's w over its floor, a cone
+// on it, MORE's z its foot's radius and FORM's w its top, pixels; a sludge's foot past any vessel: level) within the vessel's
+// (`bent`: a traced ray's, met under its floor: bent up through its base into the bed's foot, as it ended in an opaque
+// bed there; read at its floor)
+float bed_depth(int body, float x, float y, bool bent) {
+	int at = HEADER_VECS + body * BODY_VECS;
+	vec4 more = scene_vec(at + 2);
+	if (!(more.y > 0.0)) {
+		return 0.0;
+	}
+	vec4 rect = scene_vec(at);
+	vec4 form = scene_vec(at + 1);
+	float up = rect.y + rect.w - scene_vec(at + 5).z / form.y - y; // (over its floor, pixels)
+	if (bent) {
+		up = max(up, 0.0);
+	}
+	if (form.x > 0.5 || !(form.w > 0.0) || up < 0.0 || up > form.w) {
+		return 0.0;
+	}
+	float radius = rect.z * 0.5;
+	float from_axis = x - (rect.x + radius);
+	float heap = up < more.w ? radius : more.z * (1.0 - (up - more.w) / max(form.w - more.w, 0.001));
+	float half_chord = sqrt(max(min(radius * radius, heap * heap) - from_axis * from_axis, 0.0));
+	float dry = floor((more.y - 1.0) / 4096.0);
+	float code = y > form.z ? more.y - 1.0 - 4096.0 * dry : dry; // (under its liquid's surface, or over it)
+	float per_cm = code > 3999.5 ? 1.0e4 : 1.0e-4 * exp((code - 1.0) * 0.0035);
+	return per_cm * 2.0 * half_chord * form.y;
+}
+
 // the share of a body's haze at height y that is bubbles, which turn the room's light back white, rather than its
-// stirred-up solids, which turn it back in their colour
+// stirred-up solids, which turn it back in their colour (Stage 490: and its bed seen through, its solids too)
 float white_at(int body, float x, float y, float chord_cm) {
 	int at = HEADER_VECS + body * BODY_VECS;
 	float held = held_at(at, y);
 	float solids = scene_vec(at + 2).x * held;
 	// (Stage 316: where its flocs are drawn, its bubbles' share in the mean: what is drawn holds both)
 	float bubbles = scene_vec(at + FLOCS_DRAWN).x > 0.0 ? bubbles_at(body, x, y, chord_cm) : bubbles_seen(body, x, y, chord_cm, held);
+	float bed = bed_depth(body, x, y, false);
+	if (bed > 0.0) {
+		float c = max(chord_cm, 0.0);
+		return bubbles * c > 0.0 ? bubbles * c / ((solids + bubbles) * c + bed) : 0.0;
+	}
 	return solids + bubbles > 0.0 ? bubbles / (solids + bubbles) : 0.0;
 }
 
@@ -1073,6 +1113,11 @@ Layer layer_at(int i, vec2 p, float across, float up) {
 	l.gas_cm = form.x < 0.5 ? (flipped(i) ? 0.0 : cm * max(1.0 - clamp((rect.y - p.y) / up + 0.5, 0.0, 1.0) - max(below, under), 0.0) * side) : cm * (cover - wet);
 	l.haze = form.x > 1.5 ? 0.0 : 1.0 - exp(-(more.x * held_at(at, p.y) + bubbles_at(i, p.x, p.y, cm)) * cm * wet);
 	l.solid = form.w <= 0.0 ? 0.0 : (form.x < 0.5 ? max(clamp((p.y - (ground - heap)) / up + 0.5, 0.0, 1.0) - under, 0.0) * side : clamp((p.y - (ground - heap)) / up + 0.5, 0.0, 1.0) * cover);
+	if (form.x < 0.5 && more.y > 0.0) {
+		// (Stage 490) its bed seen through: a haze of its grains along its chord, no sediment
+		l.haze = 1.0 - (1.0 - l.haze) * exp(-bed_depth(i, p.x, p.y, false) * side);
+		l.solid = 0.0;
+	}
 	l.wall = wall * cover;
 	l.cover = cover;
 	if (l.haze > 0.0 && l.solid <= 0.0) {
@@ -1903,7 +1948,7 @@ float haze_along(int body, float chord_cm, float x, float y, float held) {
 	// (Stage 233: as drawn; Stage 316: its solids under their front (`held`: held_at's at y), and none where they are
 	// drawn as flocs: those are in what is drawn moving)
 	float solids = scene_vec(at + FLOCS_DRAWN).x > 0.0 ? 0.0 : scene_vec(at + 2).x * held;
-	return scene_vec(at + 1).x < 0.5 ? 1.0 - exp(-(solids + bubbles_seen(body, x, y, chord_cm, held)) * max(chord_cm, 0.0)) : 0.0;
+	return scene_vec(at + 1).x < 0.5 ? 1.0 - exp(-(solids + bubbles_seen(body, x, y, chord_cm, held)) * max(chord_cm, 0.0) - bed_depth(body, x, y, true)) : 0.0;
 }
 
 float chord_of_part(float c0, float c1, float per_cm) {
@@ -2115,7 +2160,7 @@ float spot_haze(Spot s, int body, float chord_cm, float x, float y) {
 	int at = HEADER_VECS + body * BODY_VECS;
 	float held = held_at(at, y);
 	float solids = scene_vec(at + FLOCS_DRAWN).x > 0.0 ? 0.0 : s.solids * held;
-	return 1.0 - exp(-(solids + (s.haze == 3 ? bubbles_seen(body, x, y, chord_cm, held) : 0.0)) * max(chord_cm, 0.0));
+	return 1.0 - exp(-(solids + (s.haze == 3 ? bubbles_seen(body, x, y, chord_cm, held) : 0.0)) * max(chord_cm, 0.0) - bed_depth(body, x, y, true));
 }
 
 // a pixel's or a beam's layers' spots: four named fields, as the layers are (an array written at a runtime index lives
@@ -9228,7 +9273,16 @@ float band_light(Path q, float u0, float u1, float t, float one_nm) {
 vec4 share(float u) {
 	float x = clamp(u, 0.0, 1.0) * 4096.0;
 	int j = min(int(floor(x)), 4095) + band_range * LIGHT_SIZE; // (the range's light: Stage 46)
-	return mix(light_vec(j), light_vec(j + 1), x - float(min(int(floor(x)), 4095)));
+	vec4 v = mix(light_vec(j), light_vec(j + 1), x - float(min(int(floor(x)), 4095)));
+	if (j == 4095) {
+		// (Stage 498) the visible's last entry is 65 nm wide and its light falls a hundredfold across it: its colour up to
+		// here by the nanometre, after the table the other way (no Z there), or a line at 766 nm weighs ten times its own
+		int i = min(int(floor(v.x)), ROW - 2);
+		vec4 up = mix(light_vec(LIGHT_ENTRIES + i), light_vec(LIGHT_ENTRIES + i + 1), v.x - float(i));
+		v.y = up.z;
+		v.z = up.w;
+	}
+	return v;
 }
 
 vec3 to_linear_srgb(vec3 c) {
@@ -9245,7 +9299,9 @@ vec3 to_linear_srgb(vec3 c) {
 float share_at(float nm) {
 	float a = 0.0;
 	float b = 1.0;
-	for (int it = 0; it < 14; it++) {
+	// (Stage 498: 22 halvings, not 14: a 16384th of the share is 16 nm in the light's last entry, and a cut about a line there
+	// missed it)
+	for (int it = 0; it < 22; it++) {
 		float m = 0.5 * (a + b);
 		if (share(m).x + 380.0 < nm) {
 			a = m;
@@ -9383,6 +9439,17 @@ vec3 truth(Path q, int shares) {
 		vec4 b = share(float(j + 1) / float(shares));
 		float lo = float(j) / float(shares);
 		float hi = float(j + 1) / float(shares);
+		if (j == 4095) {
+			// (Stage 498: the last entry a nanometre at a time, where a line may stand)
+			for (int k = 0; k < 64; k++) {
+				hi = (4095.0 + float(k + 1) / 64.0) / 4096.0;
+				b = share(hi);
+				sum = sum + vec3(b.y - a.y, b.z - a.z, b.w - a.w) * flat_band_by(q, sp, wall, lo, hi, 0.5, 0.0);
+				a = b;
+				lo = hi;
+			}
+			break;
+		}
 		sum = sum + vec3(b.y - a.y, b.z - a.z, b.w - a.w) * flat_band_by(q, sp, wall, lo, hi, 0.5, 0.0);
 	}
 	return to_linear_srgb(sum);
@@ -9674,8 +9741,8 @@ float exp_less_one(float a) {
 // (Stage 314, GAME_SPEC §12.5 "A flame moves") what a pixel's flame adds at the display's phase: its light a straight
 // line between its two colours (none of the flame, and its mean) in R, its flame's columns at the phase where it sees
 // it over their mean, each channel weighed by its light (the visible's luminance; the long-wave its hot gas alone). Its
-// light is a sum of what each channel adds, so R is exact where one channel is all it sees, and holds its brightness
-// where they mix
+// light is a sum of what each channel adds, so R is exact where one channel is all it sees; (Stage 498) where they mix, an R
+// for each of CIE X, Y and Z, each channel weighed by its own: its brightness and its hue
 vec3 flame_shown(PixelState s, int body) {
 	int at = HEADER_VECS + body * BODY_VECS;
 	vec4 cycle = scene_vec(at + FLAME_CYCLE);
@@ -9706,11 +9773,19 @@ vec3 flame_shown(PixelState s, int body) {
 	field_factors(display_phase * cycle.y, bubble_span * cycle.y);
 	vec4 now = none_under(mean + field_waves(start, i, j, fx - float(i), fz - float(j)));
 	float r = dot(weights, now) / m;
+	vec3 d = vec3(s.anim.x, s.anim.y, s.anim.z);
 	if (more.y > 3.5) {
 		// (Stage 369) a cloud's: its light a straight line in its haze, 1 - exp(-depth), its depth's over its mean's
 		r = (1.0 - exp(-dot(weights, now) * more.w)) / max(1.0 - exp(-m * more.w), 1.0e-9);
+	} else if (!(scene_vec(4).w > 0.5)) {
+		vec4 wx = scene_vec(at + FLAME_X);
+		vec4 wz = scene_vec(at + FLAME_Z);
+		float x = (0.4124564 * d.x + 0.3575761 * d.y + 0.1804375 * d.z) * (1.0 - dot(wx, now) / max(dot(wx, none_under(mean)), 1.0e-30));
+		float y = (0.2126729 * d.x + 0.7151522 * d.y + 0.0721750 * d.z) * (1.0 - r);
+		float z = (0.0193339 * d.x + 0.1191920 * d.y + 0.9503041 * d.z) * (1.0 - dot(wz, now) / max(dot(wz, none_under(mean)), 1.0e-30));
+		return to_linear_srgb(vec3(x, y, z));
 	}
-	return vec3(s.anim.x, s.anim.y, s.anim.z) * (1.0 - r);
+	return d * (1.0 - r);
 }
 
 vec3 bubbles_shown(PixelState s) {

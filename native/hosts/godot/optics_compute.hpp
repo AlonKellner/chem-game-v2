@@ -4,10 +4,12 @@
 // the reading by a pixel's own rays, over the rectangles of what bends). Each pixel's state
 // (its history, content key, fixed estimate, noise) lives in four float images
 // on the GPU and is updated in place; the screen's total ask for points is
-// summed on the GPU for the next frame's budget. Nothing is read back.
+// summed on the GPU for the next frame's budget. Nothing is waited for (Stage
+// 511: the rays' total comes back a few frames late, for the governor).
 #pragma once
 
 #include "chem_api.h"
+#include "kept_tiles.hpp"
 
 #include <godot_cpp/classes/rd_shader_source.hpp>
 #include <godot_cpp/classes/rendering_device.hpp>
@@ -61,6 +63,14 @@ public:
 	// (Stage 484) the limits on a ray the passes are given, and the level's tag; the pixels read by their own rays
 	void set_ray_limits(int legs, int wavelengths, int turns, int meetings, int one_way, int tag);
 	double ray_load() const;
+	// (Stage 511) what the pixels asked of the rays' budget, points: read back of the passes' totals without waiting (a few
+	// frames late; under 0: not known yet). ask_back: after a run, `told` is called with the totals' bytes; take_asked:
+	// with them, the same thread
+	void ask_back(const godot::Callable &told);
+	void take_asked(const godot::PackedByteArray &bytes);
+	double rays_asked() const { return rays_asked_.load(std::memory_order_relaxed); }
+	// and whether that frame's pixels were still traced in turns, the view just come to rest
+	bool arriving() const { return arriving_.load(std::memory_order_relaxed); }
 	// (Stage 280) the seconds the next frame stands for, for the exposure's step: the host's frame's (a play's
 	// 1/120 s whatever the machine makes of it), not the machine's clock between two runs
 	void set_frame_seconds(double seconds) { frame_s_ = seconds; }
@@ -153,13 +163,18 @@ private:
 	int width_ = WIDTH, height_ = HEIGHT;
 	void make_images(); // (each pixel's state, what it shows, the anchor's: width_ x height_)
 	godot::RID corners_; // the lattice of pixel corners: three vec4s a corner (Stage 33)
-	// each pixel's kept beams (Stage 33): a record for every pixel of the rectangles, one rectangle after another;
-	// where each begins, in records (-1: there was no room for it, and its beams are traced at every read)
+	// each pixel's kept beams (Stage 33): a record for every pixel of the tiles the rectangles lie over (Stage 511), but
+	// where the pool has no room for a tile: its pixels' beams are traced at every read
 	godot::RID kept_;
 	int64_t kept_capacity_ = 0; // records
 	godot::RID relay_; // the sensor displays' pixels' records (Stage 46)
 	int64_t relay_capacity_ = 0, relay_pool_ = -1;
-	std::vector<int32_t> kept_base_;
+	std::atomic<double> rays_asked_{ -1.0 };
+	std::atomic<bool> arriving_{ false };
+	int32_t rests_ = 0, back_rests_ = 0; // the views come to rest, and how many when the totals on their way were asked
+	bool asking_back_ = false; // (Stage 511) totals on their way
+	int32_t back_parity_ = 0; // and which of them were the frame's
+	KeptTiles kept_tiles_; // (Stage 511) where each pixel's record is
 	int settle_frame_ = -1, settle_run_ = 0; // (Stage 442) the last frame settled() read, and how many in a row asked nothing
 	int64_t unkept_ = 0, unkept_sent_ = 0; // (Stage 382) the pixels with no record in the pool, and the count the pass has
 	// a pass's groups of pixels, across and down: pixels of a group wait for the one with most to do

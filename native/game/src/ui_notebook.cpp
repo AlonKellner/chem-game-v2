@@ -155,9 +155,16 @@ auto Ui::Impl::refresh() -> void {
 auto Ui::Impl::refresh_face() -> void {
 	// (Stage 68) the lab's view taken again only once the lab has changed (a tutorial's frame took it twice a second
 	// of the clock); what the screen adds to it, as it now stands
-	if (seen().stamp() != viewed) { // (Stage 300: the lab drawn, a pair's real or ideal one)
-		lab_view = seen().view();
-		viewed = seen().stamp();
+	if (const uint64_t stamp = seen().stamp(); stamp != viewed) { // (Stage 300: the lab drawn, a pair's real or ideal one)
+		const auto taken = std::find_if(std::begin(batch.taken), std::end(batch.taken), [&](const Batch::Taken &t) { return t.stamp == stamp; });
+		if (taken != std::end(batch.taken)) { // (Stage 512) taken as its steps ended, on their thread
+			lab_view = std::move(taken->view);
+			taken->stamp = 0;
+		} else {
+			lab_view = seen().view();
+			++views_made;
+		}
+		viewed = stamp;
 	}
 	supply_base = static_cast<int>(lab_view.items.size());
 	// (Stage 241) the tabs with something in them on this bench (the parts', and the glass tubing's, always)

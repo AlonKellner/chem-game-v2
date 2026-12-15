@@ -152,7 +152,8 @@ buffer measured. Held: Roper's height within 15 % (a third today), the puffing f
 Bunsen's harmonics holding most of its fluctuation. The spirit burner's flame flickers where it is tall (its
 fluctuation a cycle at its bore's frequency), and stands still where it is small, as a small laminar flame does.
 
-**T-BURN-2: a flame's light from measured spectra** (picture; R-BURN-1). The inner cone's and the mantle's light
+**T-BURN-2: a flame's light from measured spectra** (picture; R-BURN-1). *Stage 498 (`docs/TDD_498_FLAME_LIGHT.md`):
+all of it, the soot and mantle's hue with no third read. As it was planned:* The inner cone's and the mantle's light
 from a measured chemiluminescence spectrum of a premixed methane flame (CH* at 431 nm, C₂* Swan bands at 473, 516 and
 563 nm, CO₂*'s continuum) in place of today's Gaussians, the C₂*/CH* ratio by the equivalence ratio (a rich cone
 greener, a lean one bluer), sourced and held at the source's ratios. The hue where soot and mantle puff unlike each

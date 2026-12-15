@@ -34,6 +34,9 @@ inline constexpr int COLUMN_BLOCK = 4;
 // (Stage 117, GAME_SPEC §3) what a step may change, the guide's limits (calibrated: every converge scenario within an
 // instrument's resolution of its run at short steps, docs/TDD_117_GUIDED_STEPS.md)
 inline constexpr double GUIDE_KELVIN = 0.5;
+// (Stage 497) GUIDE_KELVIN is a cell's up to here, K: water's boiling point, the hottest cell the converge scenarios that
+// calibrated it hold; in a hotter one it grows as T^2 (what makes the same change of 1 / T)
+inline constexpr double GUIDE_KELVIN_AT = 373.15;
 inline constexpr double GUIDE_HIDDEN_KELVIN = 0.03;
 inline constexpr double GUIDE_HIDDEN_SHARE = 0.01;
 inline constexpr double GUIDE_HIDDEN_JOULES = 0.1; // (Stage 132: calibrated by chem_tool converge, docs/TDD_132_SPEED.md)
@@ -594,7 +597,9 @@ private:
 	bool close_nested(closure::Closing &group, const std::vector<size_t> &free, size_t k) const;
 	bool evaluate(closure::Closing &group, bool record) const;
 	void drain_liquids();
-	void exchange_gases(); // (Stage 50) each gas down its mole fraction along an edge that exchanges it
+	void exchange_gases();
+	template <typename Rate>
+	std::vector<double> burned_in(const Edge &e, const CellState &a, const CellState &b, double na, double nb, const Rate &rate_of) const; // (Stage 507) // (Stage 50) each gas down its mole fraction along an edge that exchanges it
 	// (Stage 425, GAME_SPEC §11 "Deposits") each gas of a reaction that deposits on walls, down its fraction's difference
 	// from its saturation at each wall's temperature, along each wall's face to it (Edge::deposit): made the wall's solid
 	// where it is over it, the wall's deposit sublimed back where it is under it; a gas's walls relaxed together, from the

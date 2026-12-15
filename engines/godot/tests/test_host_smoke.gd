@@ -769,3 +769,13 @@ func test_tab_moves_the_keyboards_focus_and_the_tree_is_published() -> void: # (
 	if _lab.get_accessibility_element().is_valid():
 		assert_gt(_lab.published(), 10, "the tree as the platform's accessibility nodes")
 	_lab.publish_always = false
+
+func test_what_a_frames_pixels_asked_comes_back_to_a_lab_freed_meanwhile() -> void: # (Stage 511)
+	# the pass's totals are read without waiting, and may come after the lab they were asked for is gone: told by the
+	# object's id and the method's name, which are looked up then (through a kept pointer the engine crashed)
+	var lab := ChemLab.new()
+	var told := Callable(lab, "rays_told")
+	assert_true(told.is_valid(), "the totals' bytes are told to the lab by its method's name")
+	told.call(PackedByteArray())
+	lab.free()
+	assert_false(told.is_valid(), "and to nobody once it is freed")

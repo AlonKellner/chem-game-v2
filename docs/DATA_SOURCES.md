@@ -1456,7 +1456,7 @@ Phenolphthalein, bromothymol blue and methyl red, and phthalic acid (KHP's). Rea
 | Ice's thermal conductivity | 2.24 W/(m K) | Carnahan, Wolfenbarger, Jordan and Hesse, *Earth Planet. Sci. Lett.* 563, 116886 (2021; arXiv 2011.12502): "the model k = 612/T fits the data well over temperatures ranging from 30 to 273 K", experimental accuracy about 10 % (Slack 1980's best estimate) | (a powder bed's, Stage 53) | medium |
 | Solutions' freezing points | none: through the water's activity (Pitzer's, §10) | International Critical Tables IV (1928), Hall and Sherrill, "Freezing-point lowerings of aqueous solutions": CuSO₄ p. 256 (Δt/N 2.703 at 0.01 mol/kg to 1.690 at 0.8; the eutectic with the pentahydrate 0.846 mol/kg, −1.43 °C), NaCl p. 258 (3.604 at 0.01 to 3.785 at 4.0; the eutectic with the dihydrate 5.20 mol/kg, −21.12 °C). The model's: CuSO₄ within 1.2 % to 0.8 mol/kg; NaCl within 0.4 % to 0.1, 3 % at 1, 6 % at 2, 9 % at 4 with Pitzer's 25 °C parameters at 0 °C; since Stage 341, at their temperature, 0.7 % at 1, 1.0 % at 2, 1.4 % at 4 (held to 2 %); with no dihydrate, ice meets the anhydrous salt near 6 mol/kg, −26 °C | `measured: solutions freeze at the International Critical Tables' points (Stage 71)` | high (the tables) |
 | Water's supercooling: ice's first crystal (`water_freezing`'s nucleation and its barrier) | 1.0588e13 per kg of water per second × e^(−0.23724 / ln² S), S = e^(A/RT) | Wilson and Haymet, *Condens. Matter Phys.* 19, 23602 (2016; arXiv 1603.07126), Table 1: 300 µL of water in borosilicate tubes cooled at 4.5 K/min, at least 300 freezing cycles each, median freezing temperature −9.9, −10.8, −9.4, −9.6, −12.0, −11.0 °C over six tubes (mean −10.45), stirring at 600 or 2000 rpm no matter. The width: one sample's 10–90 % spread of 0.7 K (Wilson, *Supercooling of water*, InTech) is 4.41 per K in a rate e^(b ΔT); Vali (*Atmos. Chem. Phys.* 8, 5017, 2008): 0.4 K colder at six times the rate, alike. Fit: the barrier from the slope 4.41 per K at −10.45 °C on the model's own ln S, the rate from one nucleus in 0.3 g by −10.45 °C at 4.5 K/min. A student's tube in air reaches about −5 °C (Tan et al., *Am. J. Phys.* 84, 293, 2016): a less clean one | `measured: water supercools in a glass tube to Wilson and Haymet's median, colder as it cools faster (Stage 71)`: −10.44 °C at 4.3 K/min | medium: set by the container and the water, scattered (−5 to −16 °C across studies) |
-| Ice's growth and melting (`water_freezing`'s prefactor) | at its surface 1e5 mol/m²/s, Ea 0, in series with the heat its change carries: Nu k / d (T − T_eq) / ΔH, Nu Sano's form with the Prandtl number (2 at rest) | **calibrated**: ice's own attachment is fast (cm/s per kelvin) and set large enough that heat sets the pace. Checks: an 18 mm ice ball in turbulent water melts at h = 5380 W/(m² K) (Machicoane, Bonaventure and Volk, *Phys. Fluids* 25, 125101, 2013); dendrites grow into supercooled water at 0.33–1.2 mm/s at 2 K (Shibkov's data as Grivet et al., *PRL* 128, 254501, 2022, fit them: 4.83e-5 ΔT^2.78 m/s; Lindenmeyer and Chalmers 1966: 0.228 ΔT^2.39 mm/s) | `ice: melting in water is limited by the heat the water carries to it, Nu 2 at rest and more stirred (Stage 71)` | medium |
+| Ice's growth and melting (`water_freezing`'s prefactor) | at its surface 1e5 mol/m²/s, Ea 0, in series with the heat its change carries: Nu k / d (T − T_eq) / ΔH, Nu Sano's form with the Prandtl number (2 at rest; Stage 490: at rest 2 / (1 − a/b), each grain conducting to its share of the liquid, (b/a)³ = 1 + V_liquid / V_solid: steady conduction between concentric spheres, the outer one Happel's cell holding the grain's share of the fluid, *AIChE J.* 4, 197, 1958) | **calibrated**: ice's own attachment is fast (cm/s per kelvin) and set large enough that heat sets the pace. Checks: an 18 mm ice ball in turbulent water melts at h = 5380 W/(m² K) (Machicoane, Bonaventure and Volk, *Phys. Fluids* 25, 125101, 2013); dendrites grow into supercooled water at 0.33–1.2 mm/s at 2 K (Shibkov's data as Grivet et al., *PRL* 128, 254501, 2022, fit them: 4.83e-5 ΔT^2.78 m/s; Lindenmeyer and Chalmers 1966: 0.228 ΔT^2.39 mm/s) | `ice: melting in water is limited by the heat the water carries to it, Nu 2 at rest and more stirred (Stage 71)`, `ice: crushed ice in a little of its meltwater takes heat across the film between its pieces, not a piece's size (Stage 490)` | medium |
 | Ice grown into a supercooled liquid (`ice`'s `grain_um`) | a mush of crystals no larger than 100 µm | **calibrated**: dendrites fill a supercooled liquid with ice of a large area, so its freezing plateau stands near its freezing point (a 0.3 g tube within 3 mK while a −40 °C bath draws its heat); no open measured arm spacing found (solutions' spacing grows as the square root of the freezing time, Journal of Glaciology) | `ice: a supercooled tube jumps back to its freezing point and holds there while it freezes, every invariant held (Stage 71)` | low |
 | A test tube (`data/glassware.json`, `test_tube`) | 16 × 150 mm, 18 mL, 1.8 mm wall, a round floor | ISO 4142, a heavy-wall tube: PYREX 1624/12M (DWK's listing: "conforms to ISO 4142", 16 x 150 mm, 18 mL, 1.8 mm wall) | `glassware: a test tube is ISO 4142's, its round floor its own radius (Stage 71)` | medium (a maker's listing) |
 | Ice seen (`data/optics/media.json`, `ice`) | the visible: a diffuse reflectance of 0.9, flat; the long wave: a grey emissivity of 0.97 | Warren and Brandt, *J. Geophys. Res.* 113, D14220 (2008), "Optical constants of ice from the ultraviolet to the microwave: a revised compilation", its table (atmos.uw.edu/ice_optical_constants/IOP_2008_ASCIItable.dat; n 1.3110, k 2.29e-9 at 550 nm): over 8–14 µm the normal emissivity 1 − R from its 32 rows, 0.970 on average (0.94 to 0.99). The visible: Grenfell, Warren and Mullen, *J. Geophys. Res.* 99(D9), 18669 (1994): fine snow's albedo 0.96–0.98 across the UV and visible, nearly independent of grain size; crushed ice's set a little under it (**calibrated**). A clear piece in water is nearly invisible (n 1.31 against 1.33); the pass draws ice as a powder, white | (the optical tests' scenes) | medium (the long wave); calibrated (the visible) |
@@ -2382,11 +2382,11 @@ equilibrium (Cantera 3.2.0 with NASA Glenn's thermodynamic data, McBride, Zehe a
 vapour 2237 K, as the Engineering ToolBox's 2238 K; 2355 K without dissociation). Measured flame fronts of small
 ethanol flames stand at 1270 to 1340 K (Gan et al. 2016, Adv. Mech. Eng. 8, doi 10.1177/1687814015624846; not read).
 
-**The air its plume entrains (calibrated).** 0.000898 mol/s (Stage 129; 0.000916 before steam's diffusion took NIST's form, which at 2170 K is 0.78 of the old power's), at air's heat capacity the table's: what holds a burner's
+**The air its plume entrains (calibrated).** 0.000918 mol/s (Stage 483; 0.000898 until its burning's heat was released over the step: given it all as the step began, the zone stood some 26 K under its own state at 1/240 s, and the flow had been set so; Stage 129; 0.000916 before steam's diffusion took NIST's form, which at 2170 K is 0.78 of the old power's), at air's heat capacity the table's: what holds a burner's
 zone alone, radiating nothing, at 2196 K. The table's heat capacities are held constant (GAME_SPEC §4.1): a stoichiometric
 mixture of its own would burn at some 2840 K, so the zone is held to the measured flame's heat by the air it draws.
 Held by `spirit burner: calibrated, its flame alone and radiating nothing stands at ethanol's adiabatic flame
-temperature, 2196 K` (2196.03 K; 2172.6 at the old flow with steam in NIST's form).
+temperature, 2196 K` (2196.09 K; 2222.3 at 0.000898 with the heat over the step).
 
 **Design.** Its zone, 100 mL (the flame and the hot gas about it: its time some half a second, which a step of 1/60 s
 resolves); its wick's top, 0.1 mL, 0.01 W/K from the zone (it boils whatever the wick takes); the air its zone draws by
@@ -2460,7 +2460,8 @@ chords on the same grid. At the reference (wide open; a spirit burner's full bur
 cone's blue, and a Bunsen's inner cone 1.5 times that (`inner_light`). Its soot is as bright as the cone's soot at its
 sootiest (a Bunsen's at 5 % open, a spirit burner's 15 % of its light). Its hot gas's long-wave is as bright as the cone's.
 The 95th percentile, not the most: the mantle's brightest cell, at the bore's rim, would leave the rest of it unseen.
-The emitters `flame_mantle` and `flame_soot` (`data/optics/media.json`) are calibrated as the other flame emitters are.
+The emitter `flame_soot` (`data/optics/media.json`) is calibrated as the other flame emitters are; the mantle's and the
+inner cone's are measured since Stage 498 ("A flame's light").
 Held by `flame: each channel's light is the cone's it replaced: ...`.
 
 **Design.** The solver: 6 cells a bore's radius, 5 radii wide, 16 to 48 radii high (twice Roper's height), the corner
@@ -2469,6 +2470,42 @@ step 1.5 cells of its fastest flow, settled 0.8 s, averaged 1.0 s (Stage 488: th
 laboratory burner's, below; Stage 313's a 10 mm bore, 600 mL/min of methane) a fifth of its gas at its least, primary air 0.85 of the stoichiometric wide open, its inner cone's shell
 0.3 mm, drawn at its true size. Each ladder's rungs.
 
+
+## A flame's light (Stage 498)
+
+Read 2026-12-15 (`docs/TDD_498_FLAME_LIGHT.md`). `tools/flame_light.py` makes the three tables from the constants
+written in it; ctest `flame_light_source` holds the files to it. Gates: `measured: a premixed methane flame's light is
+Nori's spectrum at an equivalence ratio of 1.22, and its C2* over its CH* Kojima et al.'s`; `measured: potassium's violet
+line beside its red gives Meyerriecks and Kosanke's lilac, and copper chloride's bands their blue`.
+
+- **CO2*'s continuum (measured)**: Raposo et al., "Flame Bands: CO + O chemiluminescence as a measure of gas temperature"
+  (2021), Table S.1: at 38 wavelengths, 377 to 696 nm, the photons a second a nanometre as k0 exp(-Ea / T). Read at
+  2000 K, times the photon's energy; past 696 nm its last two points go on. Confidence: high to 696 nm.
+- **C2*'s Swan bands (measured constants)**: Brooke, Bernath, Schmidt and Bacskay, JQSRT 124, 11 (2013), Tables 2, 3 and
+  7: the term values, rotational constants and Einstein coefficients of v' 0 to 7 and v'' 0 to 8. Rotation at 2000 K and
+  vibration at 3000 K (Chandra Sekharan, TU Delft: 1920 to 2055 K, and 3050 to 2770 K, from 1.15 to 1.35). Confidence: high.
+- **CH*'s A-X bands (measured constants)**: Huber and Herzberg (NIST WebBook), CH's A2Delta and X2Pi. Vibration at 4600 K
+  (Carinhana et al., J. Braz. Chem. Soc. 19, 1326, 2008). Its bands' strengths against each other are read off Nori's
+  spectrum. Confidence: medium.
+- **C2* against CH* (measured)**: Kojima, Ikeda and Nakajima, Combust. Flame 140, 34 (2005), methane and air, photons, at
+  phi 0.9 to 1.5 (`data/flame.json` "c2_ch"), as Chandra Sekharan's thesis reprints it: the original not read.
+  Confidence: medium.
+- **CO2* against CH* (measured, at one mixture)**: what fits Nori's spectrum (PhD thesis, Georgia Tech, 2008, Fig. 3.5,
+  over its detector's response, Fig. B.1) at 1.22: 2.1 by their sums over 418 to 442 nm; a diffusion flame's 0.4, and
+  its C2* 0.4, from Giassi et al.'s (NASA NTRS 20160010264) local ratios, its camera's filter cutting past 518 nm.
+  Confidence: medium; low for the diffusion flame.
+- **Potassium's pairs (measured)**: Meyerriecks and Kosanke (Stage 82's source), Fig. 10 and Table 3: potassium nitrate,
+  0.1 M, in a propane flame at about 1900 C. NIST's coefficients alone give its 404 nm pair 1/24,000 of its 766.5 nm
+  line; the flame showed far more, for it takes its red line's light back. Their colour for both pairs, (0.676, 0.238),
+  sets the share: 1/5,400. (Their text's 1/1700 is of the peaks' heights, not of their light.) Confidence: medium.
+- **Copper monochloride's bands (measured)**: the same paper's Table 2, 29 bands from 412 to 552 nm, the strongest 436.
+  Their colour as drawn is (0.156, 0.046) against its (0.156, 0.073): a faint continuum under them is left out.
+  Confidence: high.
+- **Its light beside the hydroxide's (measured, read off a figure)**: their Fig. 17, copper(II) chloride in water: its 436
+  nm band a quarter (0.2 to 0.3) of the hydroxide's at 546, so 0.46 of its light in all. Its strength is not printed; taken
+  as their copper nitrate's, 0.2 M, so 8 umol of chloride in a loop's drop. In proportion to the chloride, the metal's light
+  in all held. Confidence: low.
+- **Calibrated**: each emitter's `scale`, so that its luminance is that of the emitter before it.
 
 ## A flame moves (Stage 314)
 
@@ -3803,6 +3840,45 @@ sources, Stages 44 and 256), that is as it is seen in water: placed in water's i
 standard's, ice's fine snow's: placed in air. Gate: `mie: a precipitate's row placed in water is as placed under water
 and paler dry; a dry powder's darker under water (Stage 457)`.
 
+
+## Wet powders (Stage 490)
+
+What a grain turns aside within it, whatever lies around it, and how a bed of grains is seen under a liquid and damp
+(`lab/mie.hpp` `inner_per_um`, `data/grains.json` `inner`; docs/TDD_490_WET_POWDERS.md).
+
+**Bubbly ice** (Mullen and Warren 1988, *J. Geophys. Res.* 93, 8403, as Smedley et al. 2019, *The Cryosphere
+Discuss.* tc-2019-114, eq. 3 give it): bubbles of radius r filling V_f of the ice scatter k_sca = 2πr²N = 1.5 V_f / r
+(Q_sca 2, the geometric limit); their asymmetry about 0.86 (Light et al. 2004, as Frontiers in Marine Science 2022,
+861994 cites it). Mie's series of an air sphere 43 µm in radius in ice (1.310) at 589 nm gives Q_sca 2.002 and g 0.857:
+`mie: a freezer's ice's air bubbles scatter as Mullen and Warren's ...`. A bubble keeps its index against the ice
+(1/1.31) whether the ice lies in air or in water, so this scattering survives immersion; ice's own surface under water
+reflects 8.4e-5 at normal incidence against 0.018 in air (Fresnel, 1.3097 against 1.3330).
+
+| Value | Source | Used | Confidence |
+|---|---|---|---|
+| bubbles in ice frozen from air-saturated water: 6 a mm³ at 0.5 mm/min, 300 at 5 mm/min | Carte 1961, *Proc. Phys. Soc.* 77, 757 (the abstract) | 6 a mm³ (a freezer's cube freezes slower still, its bubbles gathered in its last-frozen core) | estimated |
+| a freezer cube's bubble, 154 × 64 µm | a PNAS paper (2025) on bubbles in freezer ice (search summaries; the page refused access) | the sphere of its volume, r = (77 × 32 × 32)^(1/3) = 43 µm | estimated |
+| V_f | 6 a mm³ × (4/3)π(0.043 mm)³ = 0.0020; at most 0.029 (the air water dissolves at 0 °C, Battino, as Smedley cites it) | 0.002 | estimated |
+
+No measured bubble fraction or size of household ice was found; the scattering formula is measured (high), its
+application to a freezer's ice medium. A grain of ice D across turns aside within it, over its shadow, V_f D Q_sca
+(1 − g) / (2r): k_sca (1 − g) over its mean chord 2D/3.
+
+**Ice's absorption** (`data/grains.json` `absorption`): Warren and Brandt 2008, *J. Geophys. Res.* 113, D14220, their
+table (atmos.uw.edu/ice_optical_constants/IOP_2008_ASCIItable.dat, read 2026-12-14), k every 20 nm from 400 to 780 nm:
+2.365e-11, 3.135e-11, 6.268e-11, 1.325e-10, 2.861e-10, 5.889e-10, 1.076e-9, 1.813e-9, 2.839e-9, 4.159e-9, 5.730e-9,
+8.580e-9, 1.220e-8, 1.660e-8, 2.090e-8, 2.900e-8, 4.030e-8, 4.920e-8, 7.080e-8, 1.020e-7 (measured, high). A grain
+takes in, over its shadow, α (2D/3) m²(1 − (1 − 1/m²)^(3/2)), α = 4πk/λ, m its index over what lies around it (1 at
+or under): the large weakly absorbing sphere of geometric optics (Bohren and Huffman 1983, §7.2), held to Mie's series
+within 6 % at x 600 for m 1.05, 1.31 and 1.6 (`mie: a large weakly absorbing sphere takes in ...`). Crushed ice 4.9 mm
+across with its bubbles: 0.99, 0.94 and 0.83 at 450, 550 and 700 nm in air (fine snow's measured 0.96–0.98, Grenfell,
+Warren and Mullen 1994: its grains finer), 0.97, 0.87 and 0.65 under water. Its row in `optics/media.json` (0.9,
+calibrated) is now the long wave's and a source's of no grains alone.
+
+**Measured dry against wet** (the model's checks; docs/TDD_490_WET_POWDERS.md): sand in the field 0.182 dry, 0.091
+wet, black mould 0.141 and 0.084 (Ångström 1925, as Lekner and Dorf 1988, *Appl. Opt.* 27, 1278 give them); opaque
+ooid sand some 10 % darker wetted, 16 % brighter submerged, translucent sands darker, crushed glass the most (Zhang and
+Voss 2006, *Appl. Opt.* 45, 8753); Spectralon 0.97 dry, 0.99 submerged (Voss and Zhang 2006).
 ## Ionic molar refractions (Stage 460)
 
 A solution's index (GAME_SPEC §12.3, "A solution's index"; `docs/TDD_460_GRADED_RAYS.md`): by Lorentz and Lorenz,
@@ -4010,6 +4086,46 @@ repeat unit):
 The crystallinities are design (a bead's own varies with its making). **Design:** no reaction names a plastic, so its
 formation terms are 0, as a wall's.
 
+## Estimated values (Stage 510)
+
+A value for which no measurement of its own was read and which is taken from something else is **estimated**
+(`data/sources.json`, GAME_SPEC §4.1 "Where a value comes from"): its entry says from what, by which method and what
+error is expected. Twenty-eight entries are, all of them in the data before Stage 510 as calibrated or design; no value
+moved. `docs/roadmap/GENERAL_LAWS.md`'s estimators (T-GEN-1) score each method against the values that are measured;
+until then most errors read "not scored".
+
+| Method | What it is | Where |
+|---|---|---|
+| `sum_of_parts` | Neumann and Kopp's rule for a solid; a complex's or an ion's parts in water, the reaction's own change nought | the heat capacities of the complexes, EDTA's and the dye's forms, the copper hydroxo ions, brochantite, the ammine salt, iron(III) hydroxide; the carbinol's enthalpy |
+| `stand_in` | the nearest substance that has a value | the salts' growth and nucleation as copper sulfate pentahydrate's; the hydrates' conductivities as the nearest minerals'; dissolved iodine's and hydrogen peroxide's heat capacity and volume as the pure substance's; bisulfate's volume as sulfate's; nitrogen in air as oxygen's; ethanol's radiant fraction as methanol's; porcelain's heat capacity as mullite's; the nitride's rate from the oxide's |
+| `interpolated` | between two neighbours, by composition | alum's 3-hydrate; the lower copper ammines' spectra |
+| `scaled` | a like substance's curve, scaled or moved to a value measured of its own | hydrogen chromate's and iron dithiocyanate's spectra |
+
+A single entry can still hold both: `solutions.json/pairs` is one entry, measured, and its text names the pairs that
+borrow another salt's (the copper ammines with sulfate, iron(III) with nitrate, FeSCN²⁺ with nitrate).
+
+## The terms of the sources (Stage 510)
+
+Each entry but a design says the terms its source is used under (`licence`, of the file's `licences`; ctest
+`data_sources`; `tools/check_sources.py --terms` lists those to review). **This records what was read. It is no legal
+advice, and a review by someone qualified comes before a public release** (`docs/roadmap/UPPER_YEARS_ORGANIC_BIO_POLYMER.md`
+§5). Pages read on 2026-12-15:
+
+| Terms | Status | Read | What is under them |
+|---|---|---|---|
+| `own` | open | — | the game's own choices and fits by eye |
+| `facts` | open | not read source by source | single values and a fit's constants, cited |
+| `us_gov` | open | nist.gov/open/license: "Works authored by NIST employees are not subject to Copyright protection within the United States"; foreign rights reserved; no date given for NBS's. USGS's page could not be read; the malachite file's header records the library as public domain (read 2026-11-21) | Kelly's colour centroids, chromate, copper sulfate (NBS); malachite (USGS) |
+| `cc0` | open | refractiveindex.info/about: "made freely available under the CC0 1.0 Universal Public Domain Dedication" | the metals' n and k, water's and silica's long-wave indices |
+| `table` | unread | the publications' terms for their tables were not looked for | spectra read off papers' figures and tables, Pitzer sets |
+| `unstated` | unread | RIT's Munsell page, OMLC's index and the ice table's page (University of Washington) state none; cvrl.org could not be reached. CIE's own file of the 1931 observer is CC BY-SA 4.0 (its metadata) | the Munsell renotation and the names made from it, crystal violet, the long-wave ice, the CIE observer and D65 |
+| `nist_srd` | **restricted** | nist.gov/pml/atomic-spectra-database: "All rights reserved"; nist.gov/srd/public-law: not to be reproduced "without prior permission" | the lamps' and the flames' spectral lines (`lamps.json/lines`, `flame.json/lines`) |
+| `cc_by_nc_sa_2_5` | **restricted** | the paper's page: "Creative Commons Attribution-NonCommercial-ShareAlike 2.5 License" | iodine vapour's spectrum (`optics/iodine_vapour.csv`: each nanometre's mean of its supplement's cross-section) |
+
+The NIST Chemistry WebBook is Standard Reference Data too ("All rights reserved"); the game cites single values from it
+(`facts`) and holds no extract of it. The restricted three are kept until the user decides (TDD 510, Open): the checker
+refuses another unless it says why it is kept.
+
 ## Caesium chloride (Stage 508)
 
 The salt a rotor's density gradient is made of (`docs/TDD_508_ULTRACENTRIFUGE.md`). Read 2026-12-15 from the sources'
@@ -4042,7 +4158,7 @@ pages. Gated in `native/tests/test_caesium.cpp`, the refraction in `native/tests
   Chem.* 65, 1138; read in Ifft's thesis, Caltech 1962), Table I: β(ρ), dρ/dr = ω² r / β, 25 °C, compression left out. The
   game's β is within 2.5 % from 1.15 to 1.80 g/mL (5 at 1.85). The pressure's part is Hearst, Ifft and Vinograd 1961 (*PNAS* 47, 1015),
   Table 2, its second term.
-- **Crystallizing** (design): potassium chloride's growth and nucleation, a stand-in. **Its powder** (design): white,
+- **Crystallizing** (estimated): potassium chloride's growth and nucleation, a stand-in. **Its powder** (design): white,
   reflectance 0.85.
 - **Not read:** a Born radius (the table's default, 3 Å, stands: its solubility in water and ethanol is not to be
   trusted); its flame's lines.
