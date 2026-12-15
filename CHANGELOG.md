@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-15, Stage 519; what the data lacks can be estimated, and each estimate says how far off it may be)
+## 0.519.0 (2026-12-15, Stage 519; what the data lacks can be estimated, and each estimate says how far off it may be)
 
 - `docs/TDD_519_ESTIMATORS.md` (T-GEN-1, R-GEN-2, R-GEN-3; GAME_SPEC §4.1 "Estimators"). No behaviour changes: nothing in
   play reads an estimate yet, and no value of a substance moved.
