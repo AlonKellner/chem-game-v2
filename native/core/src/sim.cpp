@@ -2731,11 +2731,10 @@ void Simulation::exchange_gases() {
 			}
 			const double xa = static_cast<double>(a.amount[s]) * MOL_PER_QUANTUM / na, xb = static_cast<double>(b.amount[s]) * MOL_PER_QUANTUM / nb;
 			double mol = std::fabs(xa - xb) / inverse * (1.0 - chem::exp(-rate * inverse * step_seconds_));
-			bool down = xa > xb; // from a to b
+			const bool down = xa > xb; // from a to b
 			if (!burned.empty() && burned[s] != 0.0) { // (Stage 507)
-				const double along = (down ? mol : -mol) + burned[s];
-				mol = std::fabs(along);
-				down = along > 0.0;
+				// (never against its fraction, E1: what the burning adds may stop a gas, not turn it)
+				mol = std::max(0.0, mol + (down ? burned[s] : -burned[s]));
 			}
 			const int64_t have = world_.snapshot_cell(down ? e.a : e.b).amount[s]; // (what it holds now: an earlier edge may have taken some)
 			// (Stage 116) what is under a quantum carried, signed a to b: a gas crossing a few quanta a step at its rate
