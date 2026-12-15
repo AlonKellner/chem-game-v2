@@ -1,6 +1,62 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-15, Stage 507; a gas burned as its mouth brings it)
+## 0.516.3 (2026-12-14, Stage 490; wet powders as measured)
+
+- `docs/TDD_490_WET_POWDERS.md` (T-LIQ-19 part 2; the user's choices). Ice looked grey under water; the physics and its
+  data behind a wet powder:
+  - **A grain's inner scatterers** turn aside the same light in air and under a liquid: a freezer's ice's air bubbles
+    (0.2 %, 43 µm; Carte 1961), by Mie as Mullen and Warren's bubbly ice (Q_sca 2.002, g 0.857).
+  - **A grain's absorption from its k** where sourced: ice's from Warren and Brandt 2008, a large weakly absorbing
+    sphere's α (2D/3) m²(1 − (1 − 1/m²)^(3/2)) (Mie within 6 %): crushed ice 0.99 / 0.94 / 0.83 at 450 / 550 / 700 nm in
+    air, 0.97 / 0.87 / 0.65 under water (its calibrated 0.9 row read as absorption made it 0.48).
+  - **A bed seen through** where its grains turn aside little (1.5 φ t / D under e^(−16) within a millimetre): a haze of
+    its grains along the line of sight's chord through its heap, wet under its liquid (or the level it fills its pores
+    to), dry over it. Crushed ice in its meltwater L 92 against the water's 88; out of it white (96-98). Every
+    precipitate's bed stays opaque, to the bit.
+  - **The kernel's mush keeps a growing solid's pieces** (Stage 71's rule counted all of it again as 100 µm crystals: an
+    ice bath's 2,000 pieces were 229 million one frame in, melting on 38 times their area): only what grows past the
+    grains' size is new crystals, the count by their area.
+  - **Melting's heat at rest by each piece's share of the liquid** (Nu 2 / (1 − a/b), (b/a)³ = 1 + V_liquid / V_solid;
+    2 in plenty of water, 135 for crushed ice in 5 g of its meltwater): on their real area, Nu 2 held crushed ice's
+    water 6 °C over 0 under a burner. heating_curve's plateau holds at 0.1-0.3 °C, then turns up over some 25 s.
+  - Eight golden records re-made with the user's approval: the ice and salt left in six experiments' baths, the moment
+    heating_curve's last ice goes (its tutorial says the line bends upward there), magnesium_oxide's flare 3 °C lower
+    (the nitride gives magnesium back over 2,020 °C, no longer counted as 20 µm grains).
+
+## 0.516.2 (2026-12-15, Stage 511; a view come to rest traced in turns)
+
+- `docs/TDD_511_ARRIVALS_IN_TURNS.md` (T-REN-ZOOM-5; GAME_SPEC §12.3, §18 O34 (g), O44, §20; R-GPU-5). The lab is as it was:
+  every digest, record and session.
+  - **An arrival at a closer view is traced in turns**, 12,288 pixels a frame, where all of them were traced in one; the
+    rest show the picture the zoom carried.
+  - **A pixel has one kept record** (**O44**), by the screen's tile it is in. Tubes standing in a bath asked for three a
+    pixel, spent the pool, and had 8,000 pixels traced again at every frame at 6x.
+  - **The rays' budget is not raised by frames that did not ask for it**, nor judged by a view still arriving, and its floor
+    is 15,000 points from 30,000.
+  - The tubes in their bath, a player's governed frame: arriving at 6x 9.3 ms from 19.2 (the worst frame 31 from 77), at
+    3.8x 8.3 from 11.3; held at 6x 8.2 from 10.2. A view at 3.8x settles in some 80 frames for 42.
+  - The store of beams in the vessel's own frame, the stage's plan, is not built: it would spare one frame of an arrival.
+
+## 0.516.1 (2026-12-15, Stage 512; a frame waits for none of the lab's steps)
+
+- `docs/TDD_512_NOTHING_WAITS.md` (GAME_SPEC §13.1; R-GPU-5). The same picture, sooner; the lab's steps as they were.
+  - **Every frame of every experiment waited for the lab's steps**, since Stage 250: the Godot host asks each frame
+    whether two replays stand side by side, and the answer waited. It waits for nothing now.
+  - **The lab's view is made on the thread its steps run on**, and a supply's once: the screen's thread makes none.
+  - **The screen's list is made once a frame**, for what lies under the optical pass and what lies over it.
+  - The demo's waiting 9.4 ms a frame to 4.0, ammine's 8.0 to 5.5. Over every experiment as a person plays it, with
+    Stage 496: 94 % of the frames within 8.33 ms (87 %), and no phase of any experiment averages over it.
+
+## 0.516.0 (2026-12-15, Stage 516; the runs on the GPU open no window and take no focus)
+
+- `docs/TDD_516_QUIET_WINDOWS.md` (T-DEV). No behaviour of the lab changes, and no record does.
+  - A Godot that a tool runs on the GPU (`tools/slots.py gpu`: timings, screenshots, compiles, studies) never shows its
+    window and never comes to the front: 347 such runs in a day each took the focus from whoever was at the machine.
+    Its pictures and timings are what they were; `GPU_WINDOW=1` shows it; `make run` is as it was.
+  - Found on the way: macOS holds a window nobody sees to 120 frames a second whatever vsync says, so a timing taken
+    while another window covered Godot's read 8.33 ms for every faster mark. The quiet runs are not held.
+
+## 0.510.3 (2026-12-15, Stage 507; a gas burned as its mouth brings it)
 
 - `docs/TDD_507_BURNED_AS_IT_COMES.md` (R-CORE-1; GAME_SPEC §11). The mouth's exchange filled a cell as if nothing
   burned while it did, so a flare burned slower at longer steps: magnesium's crucible, ten seconds after its lid was
@@ -10,6 +66,28 @@
   - In guided steps the flare's worst reading is 14 resolutions from its converged run (285 before).
   - Magnesium oxide's record moved beyond its resolution, approved by the user: the crucible after the flare 2,893.8 to
     2,911.3 °C. Six others moved within theirs; 72 are the same.
+
+## 0.510.2 (2026-12-15, Stage 498; a flame's light from measured spectra)
+
+- `docs/TDD_498_FLAME_LIGHT.md` (T-BURN-2, R-BURN-1). The picture alone: no instrument's reading, digest or record moves.
+  - **A flame's blue is measured**: CH*'s bands, C2*'s Swan bands and CO2*'s continuum, each made ahead from its source's
+    constants (`tools/flame_light.py`), in place of Gaussians placed by eye. Mixed as Nori's spectrum of a methane flame
+    has them, which they give to within 5 % of its peak.
+  - **The inner cone turns with the air**: C2* against CH* by the equivalence ratio (Kojima et al.): violet-blue wide
+    open, blue-green as the collar closes. The mantle over it is CO2*'s continuum; a diffusion flame's mostly CH*'s. Each
+    as bright as it was.
+  - **A flickering flame holds its hue** where yellow soot and blue mantle puff unlike (TDD 314's Open): a ratio for each
+    of CIE X, Y and Z in place of one, with no more of a pixel kept.
+  - **Potassium's lilac**: its violet pair at its measured share of its red one (Meyerriecks and Kosanke).
+  - **Potassium's red is its spectrum's**: single pixels had it deep red and the rest not at all, and with that put right
+    it was ten times too bright, as the light's table took its last 65 nm for even. Its colour there is read by the
+    nanometre (GAME_SPEC §12.2): by hand 0.330 of the room's red, drawn 0.321, in the truth 0.323.
+  - **A metal's flame has no grain**: each line is cut at its whole nanometres, so a pixel has its light exactly
+    (between neighbours on the eye metric, potassium's 6.5 to 0.8, sodium's 15.7 to 3.2).
+  - **No faint blocks beside a puffing flame**: a light never under nought has no harmonic over twice its mean, and the
+    flame's ladders are held to that as they are read.
+  - **Copper chloride's blue**: its CuCl bands beside its hydroxide's green, by the chloride the drop held. A drop
+    carries its chloride into the flame only with copper; a flame's load in umol counts its metals alone.
 
 ## 0.510.1 (2026-12-15, Stage 502; a pair side by side drawn at its frame's cost)
 

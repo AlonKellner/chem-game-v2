@@ -162,11 +162,13 @@ void Ui::Impl::step_batch() {
 	Lab &l = *lab.held;
 	bool &first = b.first;
 	const double start = b.budget_ms > 0.0 ? clock_ms() : 0.0;
+	const uint64_t stood = l.stamp();
 	// Under a budget the steps have it whoever waits, as a frame's on the screen's own thread have (a screen that
 	// asks at once, its frames one upon another, must not find fewer steps run than it would have run itself); past
 	// it they go on while nobody waits for the lab, to the thread's most. Under none a frame holds its steps whoever
 	// asks, as it always did.
-	const double most_ms = std::max(b.budget_ms, b.most_ms);
+	// (Stage 512) the thread's most holds the labs' views too, which are taken after the steps: as long as the last took
+	const double most_ms = std::max(b.budget_ms, b.most_ms - view_ms);
 	const auto until = [&] { return yield.load() ? b.budget_ms : most_ms; };
 	const auto spent = [&] { return b.budget_ms > 0.0 ? clock_ms() - start >= until() : b.steps >= 1200; };
 	const auto fits = [&]() -> int64_t {
@@ -197,15 +199,38 @@ void Ui::Impl::step_batch() {
 		b.steps += l.step() - before;
 		b.stopped = b.ok && l.rang();
 		if (b.guided && b.ok && !b.stopped) {
-			const LabView now = composed(l.view(), b.query, b.only, b.tab);
+			LabView now = l.view();
+			const size_t own = now.items.size();
+			now = composed(std::move(now), b.query, b.only, b.tab);
 			TutorialScreen screen = b.screen;
 			screen.broken = l.failed();
-			if (!tutorial->settled(now, screen)) {
+			const bool settled = tutorial->settled(now, screen);
+			if (settled) {
+				b.samples.push_back(tutorial->sampled(now));
+			}
+			// (Stage 512) kept for the screen, as the lab made it: the cabinet's are put after the lab's own items
+			now.items.resize(own);
+			b.taken[0].stamp = l.stamp();
+			b.taken[0].view = std::move(now);
+			if (!settled) {
 				break;
 			}
-			b.samples.push_back(tutorial->sampled(now));
 		}
 	}
+	// (Stage 512) the views the screen will show, made here: while it paints, where the steps end before it asks
+	if (l.stamp() == stood) {
+		return; // (no step run: the screen has the lab's view)
+	}
+	const double stepped = b.budget_ms > 0.0 ? clock_ms() : 0.0;
+	if (b.taken[0].stamp != l.stamp()) {
+		b.taken[0].view = l.view();
+		b.taken[0].stamp = l.stamp();
+	}
+	if (const Lab *ideal = l.ideal(); ideal != nullptr) {
+		b.taken[1].view = ideal->view();
+		b.taken[1].stamp = ideal->stamp();
+	}
+	view_ms = b.budget_ms > 0.0 ? clock_ms() - stepped : 0.0;
 }
 
 // On the screen's thread, the batch collected: what Ui::frame does after its steps. A tutorial's batch ends where the
@@ -284,6 +309,10 @@ bool Ui::threaded() const {
 
 int64_t Ui::waits() const {
 	return impl_->waits;
+}
+
+int64_t Ui::views_made() const {
+	return impl_->views_made;
 }
 
 std::unique_ptr<Ui> Ui::open(std::string_view bench_json, std::string &why) {

@@ -1594,7 +1594,13 @@ bool Lab::Impl::cmd_flame_test(const json &c, std::string &why) {
 	const double share = flame::drop_ml() * 1e-3 / litres;
 	const CellState &state = world().snapshot_cell(cell);
 	const SpeciesTable &t = table();
-	bool any = false;
+	bool any = false, chlorides = false; // (Stage 498) whether it holds a metal whose chloride shows: its chloride is then held too
+	for (size_t s = 0; s < state.amount.size(); ++s) {
+		const SpeciesDef &def = t.species(SpeciesId{ static_cast<int32_t>(s) });
+		for (int e = 0; state.amount[s] > 0 && def.phase == Phase::Aqueous && e < t.element_count(); ++e) {
+			chlorides = chlorides || (def.atoms[static_cast<size_t>(e)] > 0 && flame::chloride_shows(std::string(t.element(e).symbol)));
+		}
+	}
 	for (size_t s = 0; s < state.amount.size(); ++s) {
 		const SpeciesDef &def = t.species(SpeciesId{ static_cast<int32_t>(s) });
 		if (state.amount[s] <= 0 || def.phase != Phase::Aqueous) {
@@ -1605,7 +1611,7 @@ bool Lab::Impl::cmd_flame_test(const json &c, std::string &why) {
 			// (Stage 85) each metal of its positive ions: every one held in the flame, those flame.json has lines for
 			// coloured (iron's flame keeps its own colour, and the flame test was still made)
 			const bool metal = def.charge > 0 && symbol != "H" && symbol != "C" && symbol != "N" && symbol != "O";
-			if (def.atoms[static_cast<size_t>(e)] > 0 && (metal || flame::shows(symbol))) {
+			if (def.atoms[static_cast<size_t>(e)] > 0 && (metal || flame::shows(symbol) || (chlorides && flame::binds(symbol)))) {
 				const double mol = share * static_cast<double>(state.amount[s]) * MOL_PER_QUANTUM * def.atoms[static_cast<size_t>(e)];
 				auto at = std::find_if(flame.flame_load.begin(), flame.flame_load.end(), [&](const auto &x) { return x.first == symbol; });
 				if (at == flame.flame_load.end()) {
