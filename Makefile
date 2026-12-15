@@ -40,7 +40,7 @@ BUILD_CORE := native/build-core
 BUILD_EXT := native/build
 BUILD_ASAN := native/build-asan
 
-.PHONY: web-serve pass-study pass-ab pass-cpu-profile pass-coverage shader-profile compile-cost pass-times local-waits remote remote-check remote-wait ci-compare asan-run core-run core-config lab-tests chem-tests chem-tool land land-priority land-check land-status pre-land play-ready cov-build impact-map pictures pass-cost prism prism-shots core check quick gate-clear-cache native native-debug native-asan asan-build asan-gate ctest gates gate gates-full test run godot-data demo demo-bench sessions sessions-check verify-check verify-record times-record times-check shares-record shares-check shares-pending shares-smoke records schema screenshots
+.PHONY: web-serve pass-study pass-ab pass-cpu-profile pass-coverage shader-profile compile-cost pass-times local-waits remote remote-check remote-wait flame-fields ci-compare asan-run core-run core-config lab-tests chem-tests chem-tool land land-priority land-check land-status pre-land play-ready cov-build impact-map pictures pass-cost prism prism-shots core check quick gate-clear-cache native native-debug native-asan asan-build asan-gate ctest gates gate gates-full test run godot-data demo demo-bench sessions sessions-check verify-check verify-record times-record times-check shares-record shares-check shares-pending shares-smoke records schema screenshots
 
 # ---------------------------------------------------------------- native (C++)
 # The three trees (docs/WORKFLOW.md):
@@ -179,6 +179,12 @@ remote-check:
 		$(if $(SPARSE),--sparse $(SPARSE),)
 remote:
 	@python3 -I tools/remote.py cmd $(remote_os) $(if $(BUILD),--build $(BUILD),) $(if $(ITEMS),--items '$(ITEMS)',) -- $(CMD)
+# (Stage 481) the flame fields' rungs this machine's cache lacks (a change to the solver or its data), solved on GitHub's
+# runners, a column a shard, and kept here, so the build solves nothing (WAIT=0: started; tools/flame_fields.py fetch RUN)
+flame-fields: core-config
+	$(SLOT) --slots 2 --kind build --name flamegen --build $(BUILD_CORE) --targets chem_flamegen -- \
+		$(CMAKE) --build $(BUILD_CORE) -j 2 --target chem_flamegen
+	@python3 -I tools/flame_fields.py $(if $(filter 0,$(WAIT)),--no-wait,)
 remote-wait:
 	@python3 -I tools/remote.py wait $(RUN)
 # (Stage 210) every local run's wait and length by kind (HOURS, 24): those over LOCAL_MOST_S, the 90th percentile

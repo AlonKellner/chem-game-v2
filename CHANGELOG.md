@@ -1,5 +1,22 @@
 # GAME_SPEC version history
 
+## 0.492.2 (2026-12-14, Stage 481; a flame's rung kept by what it is made of)
+
+- `docs/TDD_481_FLAME_SOLVE_KEYS.md` (T-BURN-0). Tooling: the flame fields are the same bytes (`0861f61c…`); no
+  digest, record or session moves.
+  - **Why.** Stage 354 kept the generator's whole output by its objects: since 2026-12-10 the cache here held four
+    entries under four keys, all the same bytes. The solver shared its file with the lab's reading of the fields (and
+    the optics' headers), embedded the whole of `data/flame.json`, and was one key for all 44 rungs. T-BURN-1's
+    finer, longer solve is some six times the work: past this machine's five minutes.
+  - **The solver apart** (`lab/flame_solve.hpp`, `flame_solve.cpp`): given its data (`Data`, `data_of`), it includes
+    nothing of the lab's but the portable math.
+  - **A rung's key is what it is made of**: the solver's source text, every value of `data/flame.json` it read, its
+    burner, parameter and floor; no system, compiler or object. A change of a flame's look or of its metals' lines
+    solves nothing; a rung added is the only one solved. Linux solves the same bytes as this Mac (measured), so a
+    rung a runner solved serves here.
+  - **`make flame-fields`**: the rungs the cache lacks solved on GitHub's runners, a column a shard, and kept here.
+  - ctest `flamegen_self_test`; `tools/gen_cache.py` saves CI's cache where a build added a rung.
+
 ## 0.492.1 (2026-12-14, Stage 476; each stratum of a sediment its own solids and colour)
 
 - `docs/TDD_476_STRATA_COLOURS.md` (GAME_SPEC §11 "A sediment's strata coloured", §20; T-LIQ-20 part 2; the user's
