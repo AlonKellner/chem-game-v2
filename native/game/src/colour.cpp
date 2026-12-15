@@ -1,6 +1,7 @@
 #include "lab/colour.hpp"
 
 #include "chem/builtin_ids.hpp"
+#include "lab/tables.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -262,13 +263,14 @@ std::string label(const char *what, double a, const char *unit_a, double b = 0.0
 const std::vector<Sample> &samples() {
 	static const std::vector<Sample> all = [] {
 		using namespace chem;
-		const Spectrum &copper = optics::spectrum(builtin::copper_ion);
-		const Spectrum &latex = optics::spectrum(builtin::latex);
+		const optics::Media &built = lab::builtin_table().media(); // (Stage 478: the demo's species are the built-in table's, by their built-in ids)
+		const Spectrum &copper = built.spectrum(builtin::copper_ion);
+		const Spectrum &latex = built.spectrum(builtin::latex);
 		const struct {
 			const char *name;
 			const Spectrum *reflectance;
-		} solids[] = { { "malachite", &optics::spectrum(builtin::malachite) }, { "copper oxide", &optics::spectrum(builtin::copper_oxide) },
-			{ "pentahydrate", &optics::spectrum(builtin::copper_sulfate_pentahydrate) }, { "anhydrous salt", &optics::spectrum(builtin::copper_sulfate) } };
+		} solids[] = { { "malachite", &built.spectrum(builtin::malachite) }, { "copper oxide", &built.spectrum(builtin::copper_oxide) },
+			{ "pentahydrate", &built.spectrum(builtin::copper_sulfate_pentahydrate) }, { "anhydrous salt", &built.spectrum(builtin::copper_sulfate) } };
 		std::vector<Sample> out;
 		const auto add = [&](std::string name, std::vector<Layer> layers) {
 			Sample s;

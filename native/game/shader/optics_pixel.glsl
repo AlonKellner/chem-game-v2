@@ -120,9 +120,6 @@ struct Path {
 	// none of those rows goes as it went.
 	vec2 content;
 	vec2 zone;
-	// (Stage 494) its key's w but for what lies in the bodies it looks through (where a vessel bends its view: that is
-	// in its key, x's share of it): what its key was the frame before, with y's, is this with y's share
-	float key_rest;
 	// where it looks from, how wide a sample it is, and the vessel that bends its view (GAME_SPEC §12.3), if
 	// any: the nearest the eye of those it looks through
 	float x;
@@ -1253,11 +1250,6 @@ bool hidden_at(int body, vec2 p) {
 	return hidden(body) || (in_panel(body) && hand_over(p)) || (of_view(body) && beyond_view(p));
 }
 
-// (Stage 494) a key's w with what lies in the bodies a pixel looks through (Path.content's x, or the frame before's y)
-float content_keyed(float rest, float content) {
-	return rest + 0.53 * content;
-}
-
 Path path_of(vec2 p, float size) {
 	wall_base = 0;
 	Path q;
@@ -1273,7 +1265,6 @@ Path path_of(vec2 p, float size) {
 	q.shape = vec2(0.0, 0.0);
 	q.content = vec2(0.0, 0.0);
 	q.zone = vec2(1.0e30, -1.0e30);
-	q.key_rest = 0.0;
 	q.x = p.x;
 	q.y = p.y;
 	q.size = size;
@@ -1390,13 +1381,7 @@ Path path_of(vec2 p, float size) {
 #endif
 		q.content = vec2(q.content.x + 1.37 * behind_changed.z, q.content.y + 1.37 * behind_changed.w);
 		q.zone = vec2(min(q.zone.x, behind_zone.x), max(q.zone.y, behind_zone.y));
-		q.key_rest = q.key.w + 0.73 * scene_vec(HEADER_VECS + q.refractor * BODY_VECS + 7).z + 0.61 * q.shape.x + 0.47 * q.shape.y;
-		q.key.w = content_keyed(q.key_rest, q.content.x);
-	} else {
-		// (Stage 494) what lies in the bodies it looks through, where none bends its view: in its key as in one a vessel
-		// bends (no longer in their signatures, ids' y)
-		q.key_rest = q.key.w;
-		q.key.w = content_keyed(q.key_rest, q.content.x);
+		q.key.w = q.key.w + 0.73 * scene_vec(HEADER_VECS + q.refractor * BODY_VECS + 7).z + 0.61 * q.shape.x + 0.47 * q.shape.y + 0.53 * q.content.x;
 	}
 	// (Stage 61) within a body's outline: every wall it reads, the wall behind glass
 	wall_base = wall_from(p, q.layers > 0); // (Stage 294: a pixel's past the view, the screen's own)
@@ -6840,9 +6825,6 @@ OPTICS_THREAD int correction_beam = -1;
 // corrections' tracing, two thirds of the full pass's cold compile, TDD 259 §4). The GPU's full passes are compiled with
 // it false (the host never runs them before the parts' passes are ready); the CPU's frames read parts apart with it
 // false too, so O37 holds the frames read so to those read in place
-#ifndef OPTICS_CONTENT_CARRY
-#define OPTICS_CONTENT_CARRY 1 // (Stage 494: the GPU's host's LAB_CONTENT_CARRY=0, none carried, for timing)
-#endif
 #ifndef CORRECTIONS_IN_PLACE
 #define CORRECTIONS_IN_PLACE true
 #endif
@@ -9729,54 +9711,6 @@ vec3 bubbles_shown(PixelState s) {
 	float thick = mean * chord;
 	float t = thick > 30.0 ? exp(-drawn * chord) - exp(-thick) : exp_less_one(-(drawn - mean) * chord) / exp_less_one(thick);
 	return vec3(s.anim.x, s.anim.y, s.anim.z) * t;
-}
-
-// (Stage 494) A pixel whose key moved by what lies in the bodies it looks through alone (its vessel's level or surface
-// moved: a boiling, a siphon's fall), where its own kept record's rays all go one way and pass none of the rows that
-// changed (a row and a quarter of their spread beside, as beam_means holds a record), and no light they brought changed:
-// its record is carried to what lies there now and its key with it, nothing read. Its beam reads as it did (its rays
-// cross nothing that moved), so it shows what it showed. It was read again at every such frame (a boiling beaker's
-// surface at two frames in three re-read every pixel under the bell jar over it: some 60,000 a frame, their
-// estimates' parts the most of the frame; docs/TDD_494_CONTENT_CARRIED.md). A frame's carry is the frame before's
-// record's only: one skipped a frame (a pixel in turns) is read as ever.
-bool content_carried(Path q, vec4 key) {
-	if (OPTICS_CONTENT_CARRY == 0 || kept_slot < 0 || !kept_read || q.refractor < 0 || q.relay >= 0 || key.x != q.key.x || key.y != q.key.y || key.z != q.key.z || key.w == q.key.w) {
-		return false;
-	}
-	vec4 head = kept_vec(kept_slot);
-	float pixel = floor(q.x) + 1920.0 * floor(q.y);
-	if (!(head.x == q.shape.x && head.y == q.shape.y && head.z == pixel && head.w > 0.5) || kept_vec(kept_slot + 1 + 22).z != q.content.y || key.w != content_keyed(q.key_rest, q.content.y)) {
-		return false;
-	}
-	float lo = 1.0e30;
-	float hi = -1.0e30;
-	for (int i = 0; i < KEPT_MOST; i++) {
-		if (i >= int(head.w)) {
-			break;
-		}
-		int beam_at = kept_slot + 1 + i * KEPT_BEAM;
-		float kind = kept_vec(beam_at).w;
-		vec4 guard = guard_unpack(kept_vec(beam_at + 22).w, kept_vec(beam_at + 20).y);
-		if (kind - (kind > 7.5 ? 8.0 : 0.0) < 3.5 || kept_vec(beam_at + 22).z != q.content.y || guard.x < -0.5 || (guard.x > 0.5 && guard_tag(guard) != kept_vec(beam_at + 21).w)) {
-			return false; // (its rays part: a change of what lies where it looks starts its history again, beam_means)
-		}
-		vec4 passed = kept_vec(beam_at + 22);
-		lo = min(lo, passed.x);
-		hi = max(hi, passed.y);
-	}
-	float beside = 1.0 + 0.25 * max(hi - lo, 0.0);
-	if (!(hi < lo || hi + beside < q.zone.x || lo - beside > q.zone.y)) {
-		return false;
-	}
-	for (int i = 0; i < KEPT_MOST; i++) {
-		if (i >= int(head.w)) {
-			break;
-		}
-		int beam_at = kept_slot + 1 + i * KEPT_BEAM;
-		vec4 passed = kept_vec(beam_at + 22);
-		kept_put(beam_at + 22, vec4(passed.x, passed.y, q.content.x, passed.w));
-	}
-	return true;
 }
 
 // a pixel whose content is the same and which asked for nothing last frame has nothing to do: its state

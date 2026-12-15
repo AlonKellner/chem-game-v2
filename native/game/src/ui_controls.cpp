@@ -317,6 +317,15 @@ auto Ui::Impl::tare_rect(int index, Rect &r) const -> bool {
 	return true;
 }
 
+auto Ui::Impl::wipe_rect(int index, Rect &r) const -> bool {
+	const ItemView &v = view.items[static_cast<size_t>(index)];
+	if (index != selected || !kind_takes(v.kind, "empty") || v.place != "bench" || !(v.sample.ml > 0.0) || draft.edit != Draft::None) {
+		return false;
+	}
+	r = Rect{ READOUT.x + 16, readout_top() + 90, 110, 30 };
+	return true;
+}
+
 auto Ui::Impl::spin_rects(int index, SpinControls &r) const -> bool {
 	const ItemView &v = view.items[static_cast<size_t>(index)];
 	if (index != selected || !kind_takes(v.kind, "spin") || v.place != "bench" || draft.edit != Draft::None) {

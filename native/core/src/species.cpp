@@ -452,7 +452,61 @@ std::optional<SpeciesTable> SpeciesTable::make(std::vector<ElementDef> elements,
 	table.solution_ = std::move(solution);
 	// (Stage 341) every change with temperature fitted to the excess's two functions of T (GAME_SPEC §10)
 	warm_terms(table.solution_);
+	// (Stage 478) every name the rows view, taken into one text of the table's own: the texts given need not outlive it
+	{
+		size_t size = 0;
+		const auto each = [&](const auto &take) {
+			for (ElementDef &e : table.elements_) {
+				take(e.symbol);
+			}
+			for (SpeciesDef &s : table.species_) {
+				take(s.id);
+				take(s.formula);
+			}
+			for (IonDef &ion : table.solution_.ions) {
+				take(ion.name);
+			}
+		};
+		each([&](std::string_view &name) { size += name.size(); });
+		auto names = std::make_shared<std::string>();
+		names->reserve(size);
+		each([&](std::string_view &name) { names->append(name); });
+		size_t at = 0;
+		each([&](std::string_view &name) {
+			name = std::string_view(names->data() + at, name.size());
+			at += name.size();
+		});
+		table.names_ = std::move(names);
+	}
 	return table;
+}
+
+Electrodes::Electrodes(std::vector<HalfReaction> halves, std::vector<Material> materials, ConvectionLaw convection)
+		: halves_(std::move(halves)), rows_(std::move(materials)), convection_(convection) {
+	couples_.reserve(rows_.size());
+	materials_.reserve(rows_.size());
+	for (const Material &row : rows_) {
+		std::vector<CoupleKinetics> couples;
+		for (const Couple &c : row.couples) {
+			couples.push_back(CoupleKinetics{ c.half, c.alpha_c, c.alpha_a, c.paths });
+		}
+		couples_.push_back(std::move(couples));
+		materials_.push_back(ElectrodeMaterial{ row.id, row.metal, couples_.back() });
+	}
+}
+
+int32_t Electrodes::material_of(std::string_view id) const {
+	for (size_t m = 0; m < materials_.size(); ++m) {
+		if (materials_[m].id == id) {
+			return static_cast<int32_t>(m);
+		}
+	}
+	return -1;
+}
+
+const Electrodes &SpeciesTable::electrodes() const {
+	static const Electrodes none;
+	return electrodes_ ? *electrodes_ : none;
 }
 
 uint64_t SpeciesTable::Serial::next() {
@@ -739,10 +793,10 @@ std::optional<HalfReaction> HalfReaction::make(const SpeciesTable &table, std::s
 		return std::nullopt;
 	}
 	HalfReaction h;
-	h.table_ = &table;
 	h.id_ = name;
 	for (size_t i = 0; i < terms.size(); ++i) {
 		h.terms_[i] = terms[i];
+		h.solid_[i] = table.species(terms[i].species).phase == Phase::Solid;
 	}
 	h.term_count_ = static_cast<int32_t>(terms.size());
 	h.electrons_ = electrons;

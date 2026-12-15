@@ -74,7 +74,7 @@ This file is what a stage reads to choose its experiments. The property areas of
 | T8 | Syringe or piston, a gas collected over water, a valve on a tube, a vacuum pump | roadmap area 5 |
 | T9 | Electrodes, a wire, voltmeter, ammeter, power supply, salt bridge, conductivity probe | — |
 | T10 | Separating funnel, fractionating column, melting-point block | Stage 47's layers; roadmap area 9 |
-| T11 | A tube rack, centrifuge tubes, a bench centrifuge, an ultracentrifuge; a sample drawn at a depth, a gradient fractionator, a refractometer, a density meter, a pycnometer | Stage 316's settling column; `docs/roadmap/SEPARATION.md` (T-SEP) |
+| T11 | A tube rack, centrifuge tubes, a bench centrifuge, an ultracentrifuge; a sample drawn at a depth, a gradient fractionator, a refractometer, a density meter, a pycnometer | Stage 316's settling column; `docs/roadmap/SEPARATION.md` (T-SEP); Stage 423 the rack and tubes, 468 the bench centrifuge, 474 a sample at a depth, the refractometer and the density meter |
 
 ### Study aids (S)
 
@@ -202,7 +202,7 @@ Each step is a stage of its own, numbered when it is taken, by `docs/WORKFLOW.md
 | H | **Electrochemistry** | C6; T9 | 48, 49 |
 | I | **Ice, other liquids, burning** (area 4; Stage 71: ice, C8, experiments 26 and 33) | C8 C9 C10; the rest of T7 | 9, 21 (a metal), 25, 26, 29, 33 |
 | J | **Two liquids and a first organic** (area 9, on Stage 47) | C13; T10 | 53 |
-| K | **Separation in a field** (T-SEP, `docs/roadmap/SEPARATION.md`; Stage 418 the plan) | C17; T11 | 1 (density, with the density meter and pycnometer), 3 (decanting after a spin); new: settle or spin, a density column, an emulsion; volumes that do not add (`partial_molar_volume`, Stage 427: ethanol and water in a volumetric flask, weighed) |
+| K | **Separation in a field** (T-SEP, `docs/roadmap/SEPARATION.md`; Stage 418 the plan) | C17; T11 | 1 (density, with the density meter and pycnometer), 3 (decanting after a spin); new: settle or spin (`settle_or_spin`, Stage 474: copper hydroxide spun and left standing, the liquid over each on the density meter and the refractometer), a density column, an emulsion; volumes that do not add (`partial_molar_volume`, Stage 427: ethanol and water in a volumetric flask, weighed) |
 
 Steps A to C need no new chemistry and complete about twenty experiments; from D on, each step adds a unit
 of chemistry with its experiments.

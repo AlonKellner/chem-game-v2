@@ -2308,7 +2308,6 @@ void OpticsFrames::frame(const OpticsScene &scene) {
 	f.budget = budget_;
 	f.keeping = keeping_;
 	f.sharing = sharing_;
-	f.carrying = carrying_;
 	f.splitting = splitting_;
 	f.apart = aparting_;
 	f.apart_blind = apart_blind_;
@@ -2345,7 +2344,6 @@ void OpticsFrames::frame(const OpticsScene &scene) {
 	corrections_ = f.corrections;
 	walls_ = f.walls;
 	lean_ = f.lean;
-	carried_ = f.carried;
 	changed_ = f.changed;
 	// (as the GPU's exposure pass keeps it, in whole numbers)
 	changed_kept_ = std::max(static_cast<int64_t>(changed_), changed_kept_ - changed_kept_ / 8);

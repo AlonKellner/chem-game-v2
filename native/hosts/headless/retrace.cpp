@@ -40,7 +40,6 @@ const char *const REASONS[9] = { "none-asked", "held", "shape", "lies-there", "r
 struct Mark {
 	std::string name;
 	int64_t frames = 0, read = 0, lean = 0, full = 0, traced = 0, corrections = 0;
-	int64_t carried = 0; // (Stage 494) pixels whose kept record was carried to what lies there now, nothing read
 	int64_t restarted = 0, restarted_full = 0; // (Stage 377) pixels whose history started again; of them, the full pass's
 	int64_t corrections_restarted = 0; // the corrections those took
 	// of the full pass's pixels that took corrections: how many, whose key moved (each part), and those settled by
@@ -61,7 +60,6 @@ void row(const std::string &id, const Mark &m) {
 	const double n = static_cast<double>(std::max<int64_t>(m.frames, 1));
 	std::printf("retrace %s %s frames %lld read %.1f full %.1f traced %.1f corrections %.1f a frame;", id.c_str(), m.name.c_str(), static_cast<long long>(m.frames),
 			static_cast<double>(m.read) / n, static_cast<double>(m.full) / n, static_cast<double>(m.traced) / n, static_cast<double>(m.corrections) / n);
-	std::printf(" carried %.1f;", static_cast<double>(m.carried) / n);
 	std::printf(" restarted %.1f (the full pass's %.1f, their corrections %.1f);", static_cast<double>(m.restarted) / n, static_cast<double>(m.restarted_full) / n, static_cast<double>(m.corrections_restarted) / n);
 	std::printf(" corrected %.1f (rays %.1f; key x %.1f y %.1f z %.1f w %.1f, still %.1f; frames under 4 %.1f; points <128 %.1f <4096 %.1f 4096 %.1f);", static_cast<double>(m.corrected) / n, static_cast<double>(m.corrected_rays) / n,
 			static_cast<double>(m.corrected_key[0]) / n, static_cast<double>(m.corrected_key[1]) / n, static_cast<double>(m.corrected_key[2]) / n, static_cast<double>(m.corrected_key[3]) / n, static_cast<double>(m.corrected_still) / n,
@@ -206,7 +204,6 @@ int retrace_study(int argc, char **argv) {
 			++m->frames;
 			m->read += frames.read();
 			m->lean += frames.lean();
-			m->carried += frames.carried();
 			m->full += static_cast<int64_t>(work.size());
 			m->corrections += frames.corrections(); // (Stage 422: every pass's; since Stage 407 the lean pass's too, not in `work`)
 			for (int y = step / 2; y < 1080; y += step) {

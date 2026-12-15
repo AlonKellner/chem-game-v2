@@ -30,6 +30,8 @@
 		{ "id": "centrifuge_tube_50ml", "kind": "vessel", "glassware": "centrifuge_tube", "volume_ml": 50, "wall": "glass", "wall_g": 40 },
 		{ "id": "rack", "kind": "rack" },
 		{ "id": "centrifuge", "kind": "centrifuge" },
+		{ "id": "refractometer", "kind": "refractometer" },
+		{ "id": "density_meter", "kind": "density_meter" },
 		{ "id": "gas_syringe", "kind": "vessel", "glassware": "gas_syringe", "volume_ml": 100, "wall": "glass", "wall_g": 60, "plunger_ml": 100, "capped": true },
 		{ "id": "thermometer", "kind": "vessel", "glassware": "thermometer", "volume_ml": 0.6, "wall": "glass", "wall_g": 0.5 },
 		{ "id": "balloon", "kind": "balloon", "wall": "latex", "wall_g": 2, "loss": 0.5, "capacity_ml": 3000 },

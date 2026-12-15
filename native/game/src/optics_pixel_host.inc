@@ -464,7 +464,7 @@ struct Frames final : OpticsFramesCore {
 		std::vector<int64_t> idled_of(static_cast<size_t>(h_), 0), waiting_of(static_cast<size_t>(h_), 0), changed_of(static_cast<size_t>(h_), 0);
 		// a row a piece: a pixel's step touches its own state alone
 		std::vector<double> asked_of(static_cast<size_t>(h_), 0.0), points_of(static_cast<size_t>(h_), 0.0), ray_asked_of(static_cast<size_t>(h_), 0.0), traced_of(static_cast<size_t>(h_), 0.0);
-		std::vector<int64_t> read_of(static_cast<size_t>(h_), 0), rays_of(static_cast<size_t>(h_), 0), most_of(static_cast<size_t>(h_), 0), corrections_of(static_cast<size_t>(h_), 0), walls_of(static_cast<size_t>(h_), 0), lean_of(static_cast<size_t>(h_), 0), carried_of(static_cast<size_t>(h_), 0);
+		std::vector<int64_t> read_of(static_cast<size_t>(h_), 0), rays_of(static_cast<size_t>(h_), 0), most_of(static_cast<size_t>(h_), 0), corrections_of(static_cast<size_t>(h_), 0), walls_of(static_cast<size_t>(h_), 0), lean_of(static_cast<size_t>(h_), 0);
 		// The corners first (Stage 33; as the GPU's pass over the lattice before the pixels'): those of every pixel
 		// of the sample, a row of corners a piece (a corner's record is its row's)
 		std::vector<int> corner_rows;
@@ -535,18 +535,8 @@ struct Frames final : OpticsFramesCore {
 					continue; // nothing here: the pixel keeps what it had, and asks nothing
 				}
 				PixelState &st = states_[i].s;
-				// (Stage 494) as the GPU's beams' pass: a key moved by what lies there alone, its record's rays crossing none
-				// of it, carried (content_carried)
-				kept_now = states_[i].kept.data();
-				kept_slot = 0;
-				kept_read = f.keeping;
-				if (f.carrying && beamed(q) && content_carried(q, st.key)) {
-					st.key = q.key;
-					++carried_of[static_cast<size_t>(row)];
-				}
 				if (done(q, st.key, st.aux)) {
 					st.aux.w = 0.0; // as the GPU, it does nothing; what it spent is nothing
-					kept_slot = -1;
 					continue;
 				}
 				const double before = to_double(st.hist.w);
@@ -725,7 +715,7 @@ struct Frames final : OpticsFramesCore {
 		for (const double a : traced_of) {
 			f.beams_traced += a;
 		}
-		f.read = f.rays = f.most_rays = f.corrections = f.walls = f.lean = f.carried = 0;
+		f.read = f.rays = f.most_rays = f.corrections = f.walls = f.lean = 0;
 		f.idled = f.waiting = 0;
 		f.changed = 0.0;
 		f.most_waited = 0;
@@ -743,7 +733,6 @@ struct Frames final : OpticsFramesCore {
 			f.corrections += corrections_of[static_cast<size_t>(row)];
 			f.walls += walls_of[static_cast<size_t>(row)];
 			f.lean += lean_of[static_cast<size_t>(row)];
-			f.carried += carried_of[static_cast<size_t>(row)];
 			f.most_rays = std::max(f.most_rays, most_of[static_cast<size_t>(row)]);
 		}
 		// (a corner is four pixels': in a sample each pixel has corners of its own, each counted as the quarter it is

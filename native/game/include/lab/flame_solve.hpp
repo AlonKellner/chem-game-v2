@@ -60,7 +60,7 @@ struct Data {
 	double soot_form = 40, soot_burn = 300, soot_from = 1350, soot_over = 300;
 	Fuel methane, ethanol;
 	double bore_mm = 10, gas_ml_min = 600, least = 0.2, primary_air = 0.85, cone_mm = 0.3;
-	double puff_hz_sqrt_m = 1.5, cycle_near = 0.3; // (Stage 314) Cetegen and Ahmed's; (Stage 336) how near it a cycle puffs
+	double puff_hz_sqrt_m = 1.5; // (Stage 314) Cetegen and Ahmed's (a steam cloud's puffs)
 	double wick_kg_s = 0.0, wick_radius = 0.0;
 	double floor_across = 16, quench_m = 0.00095; // (Stage 320) a floored domain's width (bore radii); a cold wall's quench
 	double gravity = 0.0; // (Stage 481) m/s^2: data_of gives chem::STANDARD_GRAVITY (Stage 420: one constant, written once)
@@ -91,6 +91,9 @@ struct Stream {
 // a Bunsen's stream at its valve, a spirit burner's at its burning's share of its wick's (data/flame.json "field")
 Stream bunsen(const Data &d, double valve);
 Stream spirit(const Data &d, double share);
+// (Stage 488) a round jet of methane at the room's temperature, `kg_s` through a bore `bore_m` wide: Sunderland et
+// al.'s flames (Combust. Flame 116, 1999), the solver held to their stoichiometric lengths (`checks`)
+Stream jet(const Data &d, double bore_m, double kg_s);
 // a stream solved to its rung (its frames, if asked: every `frame_hz` of a second after it settles, each projected)
 // (Stage 320) `floor_m` over the bore (0: none): a wall across its top there, its domain wider (`floor_across`), its
 // flame's light faded to nothing within its quench layer of the wall; its box's top the floor
