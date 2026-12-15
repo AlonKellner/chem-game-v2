@@ -1826,10 +1826,19 @@ float wall_span(int profile, float a, float b) {
 	float lo = min(a, b);
 	float hi = max(a, b);
 	WallAt w = wall_at(profile, lo);
-	if (hi - lo < 1.0e-5) {
+	// (Stage 517) One cell's own radiance, not its integral's difference over the width: a cell's place is counted from
+	// its left end, thousands of pixels off past the screen, and in single precision the difference of two such places is
+	// a thousandth of a pixel at the least. Rays that land 0.00002 apart (a beam traced at one wavelength: every one of its
+	// bands' ends lands there, the last bit apart) read 0, 32 or 64 times the wall: the black and coloured dots on the glass
+	// seams seen close, by rays that land far off the screen. Over one edge, by the share each side of it.
+	if (hi < w.right || hi - lo < 1.0e-5) {
 		return w.radiance;
 	}
-	return wall_between(w, wall_at(profile, hi)) / (hi - lo);
+	WallAt v = wall_at(profile, hi);
+	if (v.cell == w.cell + 1) {
+		return mix(v.radiance, w.radiance, (w.right - lo) / (hi - lo));
+	}
+	return wall_between(w, v) / (hi - lo);
 }
 
 // The mean, over the places from x0 to x1 (at0 and at1 are those places), of the row's integral from place
@@ -2509,6 +2518,9 @@ float swept_wall(int profile, float a0, float a, float b0, float b) {
 		return wall_span(profile, 0.5 * (a0 + a), 0.5 * (b0 + b));
 	}
 	WallAt origin = wall_at(profile, a0);
+	if (max(max(a0, a), max(b0, b)) < origin.right && min(min(a0, a), min(b0, b)) >= origin.left) {
+		return origin.radiance; // (Stage 517: one cell's, as wall_span's)
+	}
 	WallAt wall_a = wall_move(profile, origin, a);
 	float m0 = wall_mean(profile, origin, origin, a0, wall_move(profile, origin, b0), b0);
 	float m = wall_mean(profile, origin, wall_a, a, wall_move(profile, wall_a, b), b);
