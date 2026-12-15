@@ -876,6 +876,7 @@ void ChemLab::_process(double delta) {
 			// (Stage 484) and to the level of the rays' limits, first: a frame missed at a level over 0 lowers the level, not the rays
 			const double frame_ms = static_cast<double>(now - last_usec_) / 1000.0, cpu_ms = ui_ms_ + scene_ms_ + pass_ms_ + paint_ms_;
 			const int level_was = ray_level_;
+			cg_ui_set_rays_asked(ui_, compute_.rays_asked()); // (Stage 511)
 			ray_level_ = cg_ui_frame_detail(ui_, frame_ms, cpu_ms, compute_.ray_load());
 			if (ray_level_ != level_was && std::getenv("LAB_LEVEL_PRINT") != nullptr) { // (a look's aid: each change of level said)
 				static const char *const what[CG_RAY_LEVELS] = { "the five limits", "the meetings lifted", "and the branch inside a vessel", "and the four wavelengths", "none: the full picture" };
@@ -1677,7 +1678,12 @@ void ChemLab::optics_frame() {
 		}
 		compute_.run(optics_budget_, true);
 	}
+	compute_.ask_back(callable_mp(this, &ChemLab::rays_told)); // (Stage 511)
 	pass_ms_ = static_cast<double>(godot::Time::get_singleton()->get_ticks_usec() - composed) / 1000.0;
+}
+
+void ChemLab::rays_told(const godot::PackedByteArray &bytes) {
+	compute_.take_asked(bytes);
 }
 
 void ChemLab::_draw() {

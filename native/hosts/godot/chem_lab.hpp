@@ -175,6 +175,7 @@ private:
 	void paint_side(int64_t run); // (Stage 250) a side-by-side screen's draw signal
 	void show_sides(); // (Stage 250) the side-by-side screens, while shown
 	void optics_frame(); // on the render thread
+	void rays_told(const godot::PackedByteArray &bytes); // (Stage 511) there too, some frames after one: what its pixels asked of the rays' budget
 	void side_optics_frame(); // (Stage 255) the side-by-side screens' passes, on the render thread
 	void close_side_passes(); // (Stage 255) on the render thread, once they are no longer shown
 	void keep_export(); // the debug panel's export, written to user://saves/

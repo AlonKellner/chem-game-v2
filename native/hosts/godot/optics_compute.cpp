@@ -65,6 +65,16 @@ layout(set = 0, binding = 23, std430) restrict buffer ExposureBuffer { float e; 
 // bottom (on the screen)
 layout(set = 0, binding = 24, std430) restrict readonly buffer RectBuffer { ivec4 v[]; } rect_buffer;
 const int RECTS_MOST = 1024;
+// (Stage 511) and after them each tile of the screen's slot in the pool of kept beams, four a vector, row by row: a tile
+// of KEPT_TILE x KEPT_TILE pixels has a record for each (KeptTiles, kept_tiles.hpp); -1: none, the pool is full
+const int KEPT_TILE = 16;
+int kept_record(ivec2 at) {
+	ivec2 tile = at / KEPT_TILE;
+	int i = tile.y * ((int(imageSize(hist_image).x) + KEPT_TILE - 1) / KEPT_TILE) + tile.x;
+	int slot = rect_buffer.v[RECTS_MOST + i / 4][i % 4];
+	ivec2 within = at - tile * KEPT_TILE;
+	return slot < 0 ? -1 : slot * KEPT_TILE * KEPT_TILE + within.y * KEPT_TILE + within.x;
+}
 // (Stage 201) the pixels the lean pass left to the full pass: for each list (0: the passes without groups, its entries
 // from the front; 1: with them, from the back) its dispatch's arguments (groups of the pass's size, 1, 1, how many);
 // an entry a pixel, its rectangle's record slot (plus one) and which rectangle it is
@@ -774,8 +784,13 @@ void main() {
 #endif
 #ifdef OPTICS_BEAM_PASS
 	lattice_on = true; // its corners were traced by the pass before this one
-	// its record among its rectangle's (Stage 33), if the rectangle has room in the pool
-	kept_slot = params.listed != 0 ? listed_slot : params.kept < 0 ? -1 : (params.kept + (at.y - params.top) * (params.right - params.left) + (at.x - params.left)) * (1 + KEPT_MOST * KEPT_BEAM);
+	// its record (Stage 33), if its tile has room in the pool (Stage 511: by where it is, not by its rectangle)
+	if (params.listed != 0) {
+		kept_slot = listed_slot;
+	} else {
+		int record = kept_record(at);
+		kept_slot = record < 0 ? -1 : record * (1 + KEPT_MOST * KEPT_BEAM);
+	}
 #endif
 	bool waits = false; // (Stage 495: the pixel is not stepped this frame)
 #ifdef OPTICS_BEAM_PASS
@@ -930,37 +945,6 @@ void main() {
 }
 #endif
 )";
-
-// (Stage 382) the area of a union of boxes (left, top, right, bottom each): the strips between their edges across,
-// each the union of its boxes' spans down
-int64_t union_area(const std::vector<int64_t> &box) {
-	std::vector<int64_t> xs;
-	for (size_t i = 0; i + 3 < box.size(); i += 4) {
-		xs.push_back(box[i]);
-		xs.push_back(box[i + 2]);
-	}
-	std::sort(xs.begin(), xs.end());
-	int64_t area = 0;
-	for (size_t k = 0; k + 1 < xs.size(); ++k) {
-		if (xs[k + 1] <= xs[k]) {
-			continue;
-		}
-		std::vector<std::pair<int64_t, int64_t>> spans;
-		for (size_t i = 0; i + 3 < box.size(); i += 4) {
-			if (box[i] <= xs[k] && box[i + 2] >= xs[k + 1] && box[i + 3] > box[i + 1]) {
-				spans.emplace_back(box[i + 1], box[i + 3]);
-			}
-		}
-		std::sort(spans.begin(), spans.end());
-		int64_t down = 0, reach = INT64_MIN;
-		for (const auto &[from, to] : spans) {
-			down += std::max<int64_t>(0, to - std::max(from, reach));
-			reach = std::max(reach, to);
-		}
-		area += down * (xs[k + 1] - xs[k]);
-	}
-	return area;
-}
 
 double clock_s() {
 	return static_cast<double>(std::chrono::duration_cast<std::chrono::microseconds>(std::chrono::steady_clock::now().time_since_epoch()).count()) * 1e-6;
@@ -1415,7 +1399,11 @@ void OpticsCompute::upload(const cg_optics &optics) {
 			jobs_ = rd_->storage_buffer_create(static_cast<uint32_t>(64 + 16 * (int64_t(2) * JOBS_MOST * JOB_VECS + int64_t(PENDING_MOST) * 2)), godot::PackedByteArray(), RenderingDevice::STORAGE_BUFFER_USAGE_DISPATCH_INDIRECT);
 		}
 		if (!rects_.is_valid()) {
-			rects_ = rd_->storage_buffer_create(static_cast<uint32_t>(clipped.size()), clipped);
+			// (Stage 511) and the tiles' slots in the pool of kept beams after them (kept_tiles_, below)
+			const int64_t tiles = int64_t((width_ + KeptTiles::TILE - 1) / KeptTiles::TILE) * ((height_ + KeptTiles::TILE - 1) / KeptTiles::TILE);
+			kept_tiles_ = KeptTiles();
+			rects_ = rd_->storage_buffer_create(static_cast<uint32_t>(clipped.size() + (4 * tiles + 15) / 16 * 16));
+			rd_->buffer_update(rects_, 0, static_cast<uint32_t>(clipped.size()), clipped);
 		} else {
 			rd_->buffer_update(rects_, 0, static_cast<uint32_t>(clipped.size()), clipped);
 		}
@@ -1426,31 +1414,26 @@ void OpticsCompute::upload(const cg_optics &optics) {
 		corners_ = rd_->storage_buffer_create(bytes);
 		rd_->buffer_clear(corners_, 0, bytes);
 	}
-	// each rectangle's records in the pool of kept beams (Stage 33), one rectangle after another in the list's
-	// order: a rectangle that is where and what it was has the records it had, and one that is not finds records
-	// that are not its pixels' and traces again. The pool grows with what the rectangles need, up to a limit.
+	// each pixel's record in the pool of kept beams (Stage 33), by its tile of the screen (Stage 511, kept_tiles.hpp): a
+	// tile has its own while a rectangle lies over it, whatever becomes of the others', up to the pool's most. The pool
+	// grows with what the tiles need, what it held carried over.
 	{
-		constexpr int64_t MOST = int64_t(384) * 1024 * 1024 / (CG_OPTICS_KEPT_VECS * 16); // records
-		kept_base_.clear();
-		int64_t records = 0;
+		static constexpr int64_t MOST = int64_t(384) * 1024 * 1024 / (CG_OPTICS_KEPT_VECS * 16) / KeptTiles::RECORDS; // slots
+		std::vector<KeptTiles::Box> boxes;
 		for (size_t i = 0; i + 3 < rectangles_.size(); i += 4) {
-			const int64_t left = std::max(0, static_cast<int32_t>(rectangles_[i])), top = std::max(0, static_cast<int32_t>(rectangles_[i + 1]));
-			const int64_t right = std::min(width_, static_cast<int32_t>(rectangles_[i + 2])), bottom = std::min(height_, static_cast<int32_t>(rectangles_[i + 3]));
-			const int64_t area = std::max<int64_t>(right - left, 0) * std::max<int64_t>(bottom - top, 0);
-			const bool room = records + area <= MOST;
-			kept_base_.push_back(room ? static_cast<int32_t>(records) : -1);
-			records += room ? area : 0;
+			boxes.push_back({ static_cast<int32_t>(rectangles_[i]), static_cast<int32_t>(rectangles_[i + 1]), static_cast<int32_t>(rectangles_[i + 2]), static_cast<int32_t>(rectangles_[i + 3]) });
 		}
-		// (Stage 382) the pixels of the rectangles that found no room (in the lists', RECTS_MOST): their union, a pixel in
-		// two counted once (the flask's rectangle within the bath's), for the stride of their full steps (unkept_turn)
-		std::vector<int64_t> box;
-		for (size_t i = 0; i + 3 < rectangles_.size() && i / 4 < static_cast<size_t>(RECTS_MOST); i += 4) {
-			if (kept_base_[i / 4] < 0) {
-				box.insert(box.end(), { std::max<int64_t>(0, static_cast<int32_t>(rectangles_[i])), std::max<int64_t>(0, static_cast<int32_t>(rectangles_[i + 1])),
-											  std::min<int64_t>(width_, static_cast<int32_t>(rectangles_[i + 2])), std::min<int64_t>(height_, static_cast<int32_t>(rectangles_[i + 3])) });
-			}
+		kept_tiles_.resize(width_, height_);
+		if (kept_tiles_.cover(boxes, MOST)) {
+			const std::vector<int32_t> &slots = kept_tiles_.slots();
+			godot::PackedByteArray bytes;
+			bytes.resize(static_cast<int64_t>(slots.size() * 4));
+			std::memcpy(bytes.ptrw(), slots.data(), slots.size() * 4);
+			rd_->buffer_update(rects_, RECTS_MOST * 16, static_cast<uint32_t>(bytes.size()), bytes);
 		}
-		unkept_ = union_area(box);
+		// (Stage 382) the pixels with no record, for the stride of their full steps (unkept_turn)
+		unkept_ = kept_tiles_.unkept();
+		const int64_t records = kept_tiles_.needed() * KeptTiles::RECORDS;
 		if (!kept_.is_valid() || records > kept_capacity_) {
 			for (godot::RID &set : uniforms_) {
 				if (set.is_valid()) {
@@ -1458,13 +1441,16 @@ void OpticsCompute::upload(const cg_optics &optics) {
 					set = godot::RID();
 				}
 			}
-			if (kept_.is_valid()) {
+			const int64_t had = kept_.is_valid() ? kept_capacity_ : 0;
+			kept_capacity_ = std::min(MOST * KeptTiles::RECORDS, std::max<int64_t>(records + records / 4, 4096));
+			const uint32_t bytes = static_cast<uint32_t>(kept_capacity_ * CG_OPTICS_KEPT_VECS * 16);
+			const godot::RID grown = rd_->storage_buffer_create(bytes);
+			rd_->buffer_clear(grown, 0, bytes);
+			if (had > 0) {
+				rd_->buffer_copy(kept_, grown, 0, 0, static_cast<uint32_t>(had * CG_OPTICS_KEPT_VECS * 16));
 				rd_->free_rid(kept_);
 			}
-			kept_capacity_ = std::min(MOST, std::max<int64_t>(records + records / 4, 4096));
-			const uint32_t bytes = static_cast<uint32_t>(kept_capacity_ * CG_OPTICS_KEPT_VECS * 16);
-			kept_ = rd_->storage_buffer_create(bytes);
-			rd_->buffer_clear(kept_, 0, bytes);
+			kept_ = grown;
 		}
 	}
 	// the sensor displays' pixels' records (Stage 46): as many as the scene asks, all zero again when that changes
@@ -1597,6 +1583,26 @@ void OpticsCompute::set_ray_limits(int legs, int wavelengths, int turns, int mee
 }
 
 // (Stage 484) the frame's load: the pixels read by their own rays (the rectangles'), what a view's cost follows
+void OpticsCompute::ask_back(const godot::Callable &told) {
+	if (rd_ == nullptr || !asked_.is_valid() || asking_back_) {
+		return; // (one at a time)
+	}
+	back_parity_ = parity_; // (run() turned it at the frame's start: the totals it names are the frame's just run)
+	asking_back_ = rd_->buffer_get_data_async(asked_, told, 0, 48) == godot::OK;
+}
+
+void OpticsCompute::take_asked(const godot::PackedByteArray &bytes) {
+	asking_back_ = false;
+	uint32_t total[12] = {};
+	if (bytes.size() != 48) {
+		return;
+	}
+	std::memcpy(total, bytes.ptr(), 48);
+	// the budget's three kinds of work: the corrections' points, the beams traced, the pixels to colour again (the
+	// shader's RAY_POINTS_A_BEAM and RAY_POINTS_A_COLOUR)
+	rays_asked_.store(double(total[2 + back_parity_]) + 8.0 * double(total[4 + back_parity_]) + 2.0 * double(total[11]), std::memory_order_relaxed);
+}
+
 double OpticsCompute::ray_load() const {
 	double pixels = 0.0;
 	for (size_t i = 0; i + 3 < rectangles_.size(); i += 4) {
@@ -1792,7 +1798,7 @@ void OpticsCompute::run(double budget, bool again) {
 					rd_->compute_list_add_barrier(list); // (past the buffer's rectangles: by the pixel's stamp, as before)
 				}
 				const int beams = phase == 1 ? (grouped ? BEAMS_GROUPS_LEAN : BEAMS_LEAN) : (grouped ? BEAMS_GROUPS : BEAMS);
-				pass_over(beams, left, top, right, bottom, i / 4 < kept_base_.size() ? kept_base_[i / 4] : -1, static_cast<int32_t>(i / 4));
+				pass_over(beams, left, top, right, bottom, 0, static_cast<int32_t>(i / 4));
 			}
 		}
 		// (Stage 430) the displays' records the full passes left (their pixels stamped negative), after them: over the
@@ -1933,6 +1939,11 @@ void OpticsCompute::dispatch_resample(const float now[4], const float from[4], c
 		total.resize(4);
 		std::memcpy(total.ptrw(), &fresh, 4);
 		rd_->buffer_update(asked_, static_cast<uint32_t>(4 * parity_), 4, total);
+		// (Stage 511) and the rays' own: at rest nothing asked, so the first frame with its pixels' asks gave every one of
+		// them its batch whole, whatever the budget (the tubes' at 3.8x: 248,000 points, 29 ms)
+		const uint32_t rays = static_cast<uint32_t>(std::min(ray_load() * 64.0, 4.0e9));
+		std::memcpy(total.ptrw(), &rays, 4);
+		rd_->buffer_update(asked_, static_cast<uint32_t>(4 * (2 + parity_)), 4, total);
 	}
 }
 

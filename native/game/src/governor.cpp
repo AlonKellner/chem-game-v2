@@ -24,7 +24,7 @@ Governor::Governor(double ceiling, double target_ms, Rules rules) : ceiling_(std
 	wait_ = probe_wait_ = rules_.raise_after;
 }
 
-double Governor::frame(double frame_ms, double cpu_ms, double load) {
+double Governor::frame(double frame_ms, double cpu_ms, double load, double asked) {
 	if (target_ms_ <= 0.0) {
 		points_ = ceiling_;
 		return points_;
@@ -82,7 +82,15 @@ double Governor::frame(double frame_ms, double cpu_ms, double load) {
 	// (Stage 293) a frame no cut answers (kept, or a miss held or at the floor): counted toward a raise; where any of them
 	// missed the raise is a probe, judged. A frame the CPU's part and the host's own explain is kept and missed by turns
 	// (the viewer's carry: 11 ms about a CPU's 10), and counting the two apart neither would ever raise
+	// (Stage 511) and none of it where the budget was not spent: at rest a close view asks nothing, its frames are kept
+	// whatever the budget, and it climbed back to its ceiling; the next view's first frames then spent all of that (the
+	// tubes' arrival at 3.8x: nine to twenty-nine milliseconds of corrections a frame). It stays at what frames that spent
+	// it kept the target with
+	const bool idle = unspent(asked);
 	const auto calm = [&](bool miss) {
+		if (idle) {
+			return;
+		}
 		++stuck_;
 		stuck_ms_ += frame_ms;
 		stuck_past_ms_ += frame_ms - std::min(cpu_ms, frame_ms);
@@ -109,7 +117,7 @@ double Governor::frame(double frame_ms, double cpu_ms, double load) {
 		if (judging_) {
 			return points_; // (a probe's raise, just made)
 		}
-		if (++kept_ >= wait_ && points_ < ceiling_) {
+		if (!idle && ++kept_ >= wait_ && points_ < ceiling_) {
 			calm_reset();
 			probe_wait_ = rules_.raise_after; // (frames kept in a row: the load the probes waited on is gone)
 			if (!cut_since_raise_) {

@@ -223,6 +223,11 @@ CG_API int64_t cg_ui_waits(cg_ui *ui);
 CG_API void cg_ui_set_governor(cg_ui *ui, double target_ms, double ceiling);
 CG_API double cg_ui_frame_cost(cg_ui *ui, double frame_ms, double cpu_ms);
 CG_API int32_t cg_ui_governor_lowered(cg_ui *ui);
+/* (Stage 511) The points the pixels asked of the rays' budget in a frame a few before this one (what a host reads back
+ * of the passes' totals without waiting for them; under 0, as opened: not told). A budget nobody asks is not raised by
+ * the frames that keep the target, so a view come to rest begins with what its frames held, not with the ceiling; and
+ * the limits' level may be lifted under it, for it holds nothing back. */
+CG_API void cg_ui_set_rays_asked(cg_ui *ui, double points);
 /* (Stage 484, GAME_SPEC §12.3 "Lifted while the frame holds"; lab::Detail) The limits on a ray the picture is drawn
  * with, held to the frame beside the rays' budget. The picture starts with five limits (level 0: Stage 465's); a
  * level lifts some, the last (CG_RAY_LEVELS - 1) is the picture with none. cg_ui_frame_detail: a host gives each
