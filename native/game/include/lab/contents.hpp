@@ -130,6 +130,7 @@ struct Deposit {
 };
 struct Stack {
 	double solid_cm3 = 0.0, level_cm3 = 0.0, apex = 0.0, slope = REPOSE;
+	std::vector<double> covered; // (Stage 476) each deposit's: of the pile under it, what it buried (cm^3; 0: none)
 };
 Stack stack_of(const glass::Vessel &vessel, const std::vector<Deposit> &deposits);
 
