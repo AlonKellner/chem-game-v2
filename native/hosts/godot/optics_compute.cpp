@@ -43,7 +43,7 @@ layout(set = 0, binding = 5, rgba32f) uniform restrict image2D key_image;
 layout(set = 0, binding = 6, rgba32f) uniform restrict image2D prox_image;
 layout(set = 0, binding = 7, rgba32f) uniform restrict image2D aux_image;
 layout(set = 0, binding = 8, rgba8) uniform restrict image2D shown_image;
-layout(set = 0, binding = 9, std430) restrict buffer AskBuffer { uint total[12]; } ask_buffer;
+layout(set = 0, binding = 9, std430) restrict buffer AskBuffer { uint total[16]; } ask_buffer;
 layout(set = 0, binding = 10, rgba32f) uniform restrict image2D anim_image; // (Stage 233: PixelState's anim)
 layout(set = 0, binding = 12, rgba32f) uniform restrict image2D tap_image; // (and its tap)
 layout(set = 0, binding = 11, std430) restrict readonly buffer WallBuffer { vec4 v[]; } wall_buffer;
@@ -249,6 +249,10 @@ void main() {
 	// lab that steps one frame in a few leaves the frames between with none changed, and a stride by the last frame's
 	// count alone would colour every pixel at each step.
 	ask_buffer.total[11] = max(ask_buffer.total[10 - params.parity], ask_buffer.total[11] - ask_buffer.total[11] / 8u);
+	// (Stage 518) and so the pixels whose own record's rays moved: a hand moves one frame in two of a 120 Hz display's, so
+	// the last frame's count was none at every move, and a whole bench (a reflection may meet the vessel carried: 69,000
+	// pixels) was traced again in one frame
+	ask_buffer.total[12] = max(ask_buffer.total[8 - params.parity], ask_buffer.total[12] - ask_buffer.total[12] / 8u);
 	float brightest = 0.0;
 	for (int k = 0; k < METER_X * METER_Y; ++k) {
 		brightest = max(brightest, float(exposure_buffer.sums[k]) / (256.0 * 14400.0));
@@ -573,8 +577,10 @@ const uint MOVED_A_FRAME = 4096u;
 const uint MOVED_STRIDE_MOST = 4u;
 // (Stage 495: `after`, the stride of the colouring's turn the pixel has just had (1: none). Its turns here are counted
 // among those: the two strides neither multiply nor fall out of step with each other)
-bool moved_turn(ivec2 at, uint after) {
-	uint stride = clamp((ask_buffer.total[7 + params.parity] + MOVED_A_FRAME - 1u) / MOVED_A_FRAME, 1u, MOVED_STRIDE_MOST);
+bool moved_turn(ivec2 at, uint after, uint before) {
+	uint stride = clamp((ask_buffer.total[12] + MOVED_A_FRAME - 1u) / MOVED_A_FRAME, 1u, MOVED_STRIDE_MOST);
+	// (Stage 518) and where the count kept says few, the first frame of many: past a frame's share of them, in turns
+	stride = before >= MOVED_A_FRAME ? MOVED_STRIDE_MOST : stride;
 	return after <= 1u ? turn_of(at, stride) : turn_at(at, (stride + after - 1u) / after, uint(params.frame) / after);
 }
 // (Stage 201) a pixel left to the full pass, put in its list: the full pass is then run over the lists alone, its
@@ -861,8 +867,8 @@ void main() {
 	// at its ceiling, its cuts to half buying nothing (Stage 464's A/B). Not a history starting again, a new exposure, a
 	// pixel newly covered (its record another's) nor a sensor's display: those are stepped at once.
 	if (OPTICS_MOVED_TURNS != 0 && lean_missed && record_moved && going_on) {
-		atomicAdd(ask_buffer.total[8 - params.parity], 1u);
-		if (!moved_turn(at, colour_every)) {
+		uint before = atomicAdd(ask_buffer.total[8 - params.parity], 1u);
+		if (!moved_turn(at, colour_every, before)) {
 			if (pending_now >= 0) {
 				job_buffer.v[2u * JOBS_MOST * JOB_VECS + uint(pending_now) * 2u + 1u] = vec4(-1.0, -1.0, -1.0, 0.0);
 			}
@@ -1368,9 +1374,9 @@ void OpticsCompute::upload(const cg_optics &optics) {
 	}
 	if (!asked_.is_valid()) {
 		godot::PackedByteArray zero;
-		zero.resize(48); // (Stage 382: and how many pixels have no kept record, one more; Stage 464: a pair more; Stage 495: another)
+		zero.resize(64); // (Stage 382: and how many pixels have no kept record, one more; Stage 464: a pair more; Stage 495: another)
 		zero.fill(0);
-		asked_ = rd_->storage_buffer_create(48, zero);
+		asked_ = rd_->storage_buffer_create(64, zero);
 	}
 	if (!exposure_.is_valid()) {
 		// (Stage 90) the exposure at 1, shown at 1, nothing to show again, the target 1; the sums nothing
@@ -1543,12 +1549,12 @@ int64_t OpticsCompute::unsettled() const {
 	if (rd_ == nullptr || !asked_.is_valid() || !ready()) {
 		return -1;
 	}
-	const godot::PackedByteArray bytes = rd_->buffer_get_data(asked_, 0, 48);
-	uint32_t total[12] = {};
-	if (bytes.size() != 48) {
+	const godot::PackedByteArray bytes = rd_->buffer_get_data(asked_, 0, 64);
+	uint32_t total[16] = {};
+	if (bytes.size() != 64) {
 		return -1;
 	}
-	std::memcpy(total, bytes.ptr(), 48);
+	std::memcpy(total, bytes.ptr(), 64);
 	// (run() turns the parity at the frame's end: the frame just run summed into the totals it names now; Stage 464: a
 	// pixel waiting its turn to trace its moved rays again is not settled)
 	// (Stage 495: nor is one whose content changed, coloured again this frame or waiting its turn)
