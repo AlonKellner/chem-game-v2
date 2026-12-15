@@ -8,7 +8,7 @@ Five rules close both.
 ## 1. What was found
 
 Stage-474 did not build in the Godot job (`std::fabs` with no `<cmath>`). Its own gate (run 49381821951) knew it at
-**20:19:23**; it left the queue at **00:35:16**, having failed four trains beside others and one alone. Stages 476,
+**20:19:23**; it left the queue at **00:35:16**, having failed six trains beside others and one alone. Stages 476,
 481, 482, 484 and 491 waited behind it. (Times are GMT, the log's and GitHub's alike.)
 
 | When | What happened | Why |
