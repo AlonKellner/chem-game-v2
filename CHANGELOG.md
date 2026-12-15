@@ -1,5 +1,18 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-15, Stage 498; a flame's light from measured spectra)
+
+- `docs/TDD_498_FLAME_LIGHT.md` (T-BURN-2, R-BURN-1). The picture alone: no instrument's reading, digest or record moves.
+  - **A flame's blue is measured**: CH*'s bands, C2*'s Swan bands and CO2*'s continuum, each made ahead from its source's
+    constants (`tools/flame_light.py`), in place of Gaussians placed by eye. Mixed as Nori's spectrum of a methane flame
+    has them, which they give to within 5 % of its peak.
+  - **The inner cone turns with the air**: C2* against CH* by the equivalence ratio (Kojima et al.): violet-blue wide
+    open, blue-green as the collar closes. The mantle over it is CO2*'s continuum; a diffusion flame's mostly CH*'s. Each
+    as bright as it was.
+  - **Potassium's lilac**: its violet pair at its measured share of its red one (Meyerriecks and Kosanke).
+  - **Copper chloride's blue**: its CuCl bands beside its hydroxide's green, by the chloride the drop held. A drop
+    carries its chloride into the flame only with copper; a flame's load in umol counts its metals alone.
+
 ## Unreleased (2026-12-15, Stage 488; converged flames)
 
 - `docs/TDD_488_CONVERGED_FLAMES.md` (T-BURN-1, R-BURN-1). The picture alone: no instrument's reading moves.
