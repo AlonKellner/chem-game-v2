@@ -643,6 +643,10 @@ them. Fix those and push: the next gate runs every shard.
   starts the run once no Godot outside it (a headless one too) has run for S seconds, ten minutes at most.
   `slots.py holder` says who holds the GPU and until when, in one line. `make run` never waits for the GPU:
   `slots.py foreign` (exit 0 where a Godot outside the holder runs) lets a study decide for itself.
+  (Stage 516, `docs/TDD_516_QUIET_WINDOWS.md`) **What holds the GPU shows no window and takes no focus**: its `godot` is
+  `tools/quiet_godot.py`'s, the real one with its window never put on the screen, the pictures and timings as they were.
+  `GPU_WINDOW=1` shows it, to watch a play. Never start a Godot with a window outside `slots.py gpu` (but `make run`):
+  it takes the focus from whoever is at the machine.
 - **Stage numbers and lands** (Stage 448, `tools/peers.py`):
   - **A stage's number** is claimed with `make claim TOPIC='...'` (`N=`: one asked), never by a message. A number is
     free where no claim, branch (local or origin's) or worktree `stage-N`, "Stage N" in main's history, or
