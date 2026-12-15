@@ -346,7 +346,7 @@ shown for approval. What the sessions at work asked of the order is `PACKS.md` �
 
 | Label | Scope | Size | Needs | Meets |
 |---|---|---|---|---|
-| T-LIC-1 | (Stage 510: the `licence` field, its check and the terms read; left: the two licences, and three entries under restricted terms.) The code's and the data's licences chosen (the user's call); a `licence` field on every `data/sources.json` entry, checked by `data_sources`; each source's terms recorded; restricted datasets only as an optional download the game reads if present | S | — | R-LIC-1 |
+| T-LIC-1 | (Stage 510: the `licence` field, its check and the terms read; Stage 520: the three entries under restricted terms replaced; left: the two licences.) The code's and the data's licences chosen (the user's call); a `licence` field on every `data/sources.json` entry, checked by `data_sources`; each source's terms recorded; restricted datasets only as an optional download the game reads if present | S | — | R-LIC-1 |
 
 ### T-AP: analytical, physical, inorganic (`UPPER_YEARS_ANALYTICAL_PHYSICAL.md`)
 

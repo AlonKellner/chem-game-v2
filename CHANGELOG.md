@@ -1,5 +1,16 @@
 # GAME_SPEC version history
 
+## 0.520.0 (2026-12-15, Stage 520; spectra whose terms are open)
+
+- `docs/TDD_520_OPEN_SPECTRA.md` (R-LIC-1; GAME_SPEC §8, §12.5, §12.6). Three sets of spectra were held under terms that
+  do not let the game pass them on. All three are replaced.
+  - **Neon glows orange-red**, not pink: its lines by a measurement against a calibrated lamp.
+  - **Helium's tube is more orange and mercury's a little greener;** nine of mercury's faint lines are gone. Hydrogen's
+    lines have their light calculated.
+  - **A flame test looks as it did:** its lines come from the National Bureau of Standards' tables.
+  - **Iodine's vapour is a slightly paler violet,** three bands in place of a table, without the fine bands a spectrometer
+    would show.
+
 ## 0.519.0 (2026-12-15, Stage 519; what the data lacks can be estimated, and each estimate says how far off it may be)
 
 - `docs/TDD_519_ESTIMATORS.md` (T-GEN-1, R-GEN-2, R-GEN-3; GAME_SPEC §4.1 "Estimators"). No behaviour changes: nothing in

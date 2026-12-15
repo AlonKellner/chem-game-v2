@@ -1725,12 +1725,23 @@ OBIGT's, their salts' pairs Pitzer and Mayorga's`.
 
 ## Flame emission (Stage 82)
 
-`data/flame.json` (`docs/TDD_82_FLAMES.md`). Read 2026-11-27. Gate: `measured: a flame's lines are NIST's at the
+`data/flame.json` (`docs/TDD_82_FLAMES.md`). Gate: `measured: a flame's lines are its sources' at the
 burner's temperature, its molecules' bands Meyerriecks and Kosanke's`.
-- **Atomic lines**: the NIST Atomic Spectra Database v5 (Kramida, Ralchenko, Reader and the NIST ASD Team), lines
-  query 380 to 780 nm, air wavelengths, the neutral atom (I), E1 transitions with a transition probability: each line's
-  λ, A_ki, g_k and E_k, for Na, K, Li, Ca, Sr, Ba and Cu (six to nine lines each, the strongest at flame temperatures).
-  A line's light in a flame at T is in proportion to g_k A_ki exp(−hc E_k / kT) / λ over the ground level's g (NIST's
+- **Atomic lines** (read again at Stage 520, 2026-12-15, `docs/TDD_520_OPEN_SPECTRA.md`: before it they were an extract of
+  NIST's Atomic Spectra Database, whose terms keep all rights). The National Bureau of Standards' printed tables, each
+  number read on the page's image: each line's λ in air, A_ki, g_k and E_k, for Na, K, Li, Ca, Sr, Ba and Cu (five to nine
+  lines each, the strongest at flame temperatures).
+
+  | Elements | Source | Theirs |
+  |---|---|---|
+  | Na, K, Ca | Wiese, Smith and Miles 1969, NSRDS-NBS 22, pp. 2–4, 228, 248–249 | as printed |
+  | Li | Wiese, Smith and Glennon 1966, NSRDS-NBS 4, p. 17 | whole multiplets, a multiplet a row |
+  | Ba | Miles and Wiese 1969, NBS Technical Note 474, pp. 7–9 | 553.5 nm's level is printed 18080.3 cm⁻¹, which its own wavelength denies: 18060.2, as Monograph 53 has it. Four lines of its class D (within 50 %) |
+  | Cu | Corliss 1970, J. Res. NBS 74A, 781, Table 3 | A_ki from gf |
+  | Sr | Corliss and Bozman 1962, NBS Monograph 53, pp. 388–389 | A_ki from gA; 460.7 nm's is one over its level's lifetime, 5.216 ns (Puljic et al. 2025, Phys. Rev. A 111, 032809), since the Monograph's is a seventh of it |
+
+  At the burner's 2200 K each element's light is within 0.96 to 1.02 of what it was, its colour within 0.001 in x and y.
+  A line's light in a flame at T is in proportion to g_k A_ki exp(−hc E_k / kT) / λ over the ground level's g (the
   levels: 2S1/2 for the alkalis and copper, 1S0 for the alkaline earths), the partition function taken as its ground
   level's g: at 2200 K the excited levels hold under 1 % of an atom's population but barium's (its 5d ³D levels at
   9034 cm⁻¹, 4 %), and the partition function is common to an element's lines, so it moves no line's share within an
@@ -1762,21 +1773,26 @@ For experiment 10, chloride by weight (`docs/TDD_85_ANALYSIS.md`). **Design and 
 
 ## Discharge lamps (Stage 85)
 
-`data/lamps.json` (`docs/TDD_85_ANALYSIS.md`). Read 2026-11-28. Gate: `measured: a discharge lamp's lines are NIST's, at
-the relative intensities its sources observed`.
-- **Lines**: the NIST Atomic Spectra Database v5 (Kramida, Ralchenko, Reader and the NIST ASD Team), lines query 380 to
-  780 nm, air wavelengths, H I, He I, Hg I and Ne I, every line with an observed relative intensity ("Rel. Int."):
-  hydrogen's seven Balmer multiplets (Hα 656.279 at 500000, Hβ 486.135 at 180000, Hγ 434.0472 at 90000, Hδ 410.1734 at
-  70000, to H9 383.5397), helium's 19 of 1 % of its strongest or more (587.5621 and 388.8648 at 500), mercury's 15
-  (404.6565 and 435.8335 at 12000, 546.0750 at 6000), neon's 158 (692.94672 at 100000). Helium's fine-structure
-  components share one intensity (NIST's `*`): taken once. NIST's relative intensities are as their sources observed
-  them in discharges, in no one unit and not a radiometric calibration: a lamp's lines against each other only. The
-  Rydberg formula through the Balmer lines (air's index 1.000277) gives hydrogen's R within 2e-4 of 1.09678e7 m⁻¹.
+`data/lamps.json` (`docs/TDD_85_ANALYSIS.md`; read again at Stage 520, 2026-12-15, `docs/TDD_520_OPEN_SPECTRA.md`: before
+it an extract of NIST's Atomic Spectra Database, whose terms keep all rights). Gate: `measured: a discharge lamp's lines
+are its sources', and each lamp as bright as hydrogen's in its own colour`. Each number was read on the page's image.
+
+| Lamp | Source | Its intensities | Confidence |
+|---|---|---|---|
+| Helium, 22 lines | W. C. Martin 1960, J. Res. NBS 64A, 19, Table 1 | on one scale, after Crosswhite and Dieke, at a few mm Hg | high |
+| Neon, 36 lines | H. M. Crosswhite 1975, J. Res. NBS 79A, 17, Table III: those of 1 % of the strongest or more | flux against a tungsten lamp, from a hollow cathode at 3.5 torr; "only semiquantitative"; five lines share the highest step | medium |
+| Mercury, 6 lines | Meggers, Corliss and Scribner 1975, NBS Monograph 145, Part I | relative energy, from a copper arc with 0.1 % of mercury: an arc, not a lamp | low to medium; wavelengths high |
+| Hydrogen, 7 lines | wavelengths and A: Wiese, Smith and Glennon 1966, NSRDS-NBS 4, p. 2 | **calculated**: g A exp(−E/kT) / λ at 30,000 K, the temperature chosen so Hα is 2.8 times Hβ | wavelengths high; intensities low |
+
+- **Compared within a lamp only.** The Rydberg formula through the Balmer lines (air's index 1.000277) gives hydrogen's R
+  within 2e-4 of 1.09678e7 m⁻¹.
+- **Not found:** an open measurement of a hydrogen tube's or a mercury lamp's lines. Reader, Sansonetti and Bridges 1996
+  (Appl. Opt. 35, 78) have mercury lamps' irradiances; it was not read.
+- **Lost:** nine of mercury's weak lines (an eighth of its light before) and neon's under 1 % of its strongest.
 - **Calibrated**: a lamp's light, all its lines together: hydrogen's 240 times the room's white at 560 nm times a
-  nanometre, a pixel of path through its tube (as bright as a fresh drop's sodium flame, Stage 82); helium's 111,
-  mercury's 118 and neon's 220, so each one's brightest linear sRGB channel is hydrogen's. NIST's intensities for neon
-  give its blue-green lines (470–495 nm) a quarter of its light: its tube is drawn pink, not a neon glow's orange-red
-  (TDD 85, Open).
+  nanometre, a pixel of path through its tube (as bright as a fresh drop's sodium flame, Stage 82); helium's 81,
+  mercury's 102 and neon's 63, so each one's brightest linear sRGB channel is hydrogen's.
+- **Neon is orange-red** (x 0.65, y 0.35), as a neon tube is; until Stage 520 its gathered intensities drew it pink.
 
 ## Solution kinetics (Stage 87)
 
@@ -3680,15 +3696,18 @@ numbers give no temperature or times to gate on. The gate: a sealed cell's first
 pressure the table's ten minutes on (`test_iodine.cpp`). Confidence: the law high; a real crystal's rate as its shape
 and the air's stillness allow (±50 %).
 
-**Its absorption (measured).** Saiz-Lopez, Saunders, Joseph, Ashworth and Plane 2004 (Atmos. Chem. Phys. 4, 1443,
-"Absolute absorption cross-section and photolysis rate of I2"), by Fourier transform at 4 cm⁻¹ (0.1 nm at 500 nm),
-295 K and 760 Torr, 182 to 750 nm; its supplement (acp-4-1443-2004-supplement.zip, Iodine_xsection.xls, 1474 rows).
-Their peak: σ = (4.24 ± 0.50) × 10⁻¹⁸ cm² at 533.0 nm. Used (`data/optics/iodine_vapour.csv`, `tools/iodine_vapour_csv.py`):
-each nanometre from 380 to 750 the mean of the table's points within half a nanometre, as decadic molar absorptivity,
-ε = σ N_A / (1000 ln 10) (4.24e-18 cm² is 1109 L/mol/cm); its 1 nm means 601 L/mol/cm at 500 nm, 911 at 533, 925 at
-544 (the largest), 615 at 550, 168 at 600, 52 at 650, 27 at 700. Design: past 750 nm, the mean of 741 to 750 nm falling
-in a line to nought at 780 nm (the table's last tens of nanometres are its noise). Its change with temperature is not
-taken: the bands' heads at 295 K. Confidence: high (±12 %, theirs).
+**Its absorption (calibrated; Stage 520).** Three bands in `media.json`, nine numbers: 584.9 L/mol/cm at 18,889 cm⁻¹
+(2,738 wide at half its height), 219.4 at 20,003 (3,436) and 40.5 at 14,778 (2,902). They are a fit made here, within
+1 L/mol/cm from 400 to 780 nm, to Tellinghuisen 2011's cross-sections at 273 and 308 K (J. Chem. Phys. 135, 054301, as the
+MPI-Mainz UV/VIS Spectral Atlas serves them; the paper was not read), taken at 295 K.
+- **Its fine bands are smoothed away:** iodine's absorption between 500 and 620 nm is a comb of bands a nanometre apart,
+  which a spectrometer would show and this does not.
+- **Against measurements:** Spietz et al. 2006's 2.186e-18 cm² at 500 nm is 571 L/mol/cm, 590 here. Saiz-Lopez et al. 2004
+  (Atmos. Chem. Phys. 4, 1443; ±12 %), by a nanometre's mean: 601 at 500 nm, 615 at 550, and 911 and 925 at the bands'
+  heads at 533 and 544 nm, where the smooth curve has 734 and 655. Over the visible it takes 6 % less in all.
+- **Why not theirs:** until this stage their spectrum was held, under CC BY-NC-SA 2.5. No measured spectrum with clear
+  open terms was found. The vapour's colour moves by 1.6 to 2.7 CIELAB units where it is violet, 6 where it is darkest.
+Confidence: medium (±12 %, and no bands).
 
 **The crystals' look (calibrated).** Grey-black with a violet metallic sheen: a diffuse reflectance of 0.05 with bands
 of 0.04 at 420 nm and 0.02 at 720 nm (`media.json`), the user's eye to judge.
@@ -4057,13 +4076,12 @@ advice, and a review by someone qualified comes before a public release** (`docs
 |---|---|---|---|
 | `own` | open | — | the game's own choices and fits by eye |
 | `facts` | open | not read source by source | single values and a fit's constants, cited |
-| `us_gov` | open | nist.gov/open/license: "Works authored by NIST employees are not subject to Copyright protection within the United States"; foreign rights reserved; no date given for NBS's. USGS's page could not be read; the malachite file's header records the library as public domain (read 2026-11-21) | Kelly's colour centroids, chromate, copper sulfate (NBS); malachite (USGS) |
+| `us_gov` | open | nist.gov/open/license: "Works authored by NIST employees are not subject to Copyright protection within the United States"; foreign rights reserved; no date given for NBS's. USGS's page could not be read; the malachite file's header records the library as public domain (read 2026-11-21). The Journal of Research, Section A: "The papers are in the public domain and are not subject to copyright in the United States" (PubMed Central's record of Martin 1960). Not settled: neon's author was at Johns Hopkins, not the Bureau, so that statement alone covers the paper; NSRDS-NBS 22 (1969) came after the Standard Reference Data Act (1968), and prints no claim | Kelly's colour centroids, chromate, copper sulfate, the lamps' and the flames' lines (NBS, Stage 520); malachite (USGS) |
 | `cc0` | open | refractiveindex.info/about: "made freely available under the CC0 1.0 Universal Public Domain Dedication" | the metals' n and k, water's and silica's long-wave indices |
 | `table` | unread | the publications' terms for their tables were not looked for | spectra read off papers' figures and tables, Pitzer sets |
 | `unstated` | unread | RIT's Munsell page, OMLC's index and the ice table's page (University of Washington) state none; cvrl.org could not be reached. CIE's own file of the 1931 observer is CC BY-SA 4.0 (its metadata) | the Munsell renotation and the names made from it, crystal violet, the long-wave ice, the CIE observer and D65 |
-| `nist_srd` | **restricted** | nist.gov/pml/atomic-spectra-database: "All rights reserved"; nist.gov/srd/public-law: not to be reproduced "without prior permission" | the lamps' and the flames' spectral lines (`lamps.json/lines`, `flame.json/lines`) |
-| `cc_by_nc_sa_2_5` | **restricted** | the paper's page: "Creative Commons Attribution-NonCommercial-ShareAlike 2.5 License" | iodine vapour's spectrum (`optics/iodine_vapour.csv`: each nanometre's mean of its supplement's cross-section) |
 
 The NIST Chemistry WebBook is Standard Reference Data too ("All rights reserved"); the game cites single values from it
-(`facts`) and holds no extract of it. The restricted three are kept until the user decides (TDD 510, Open): the checker
-refuses another unless it says why it is kept.
+(`facts`) and holds no extract of it. Three entries were under restricted terms until Stage 520 (the lamps' and the flames'
+lines an extract of NIST's Atomic Spectra Database, iodine vapour's spectrum under CC BY-NC-SA 2.5): they are replaced
+(`docs/TDD_520_OPEN_SPECTRA.md`), and none is now. The checker refuses another unless it says why it is kept.
