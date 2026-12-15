@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-15, Stage 517; no pixel shows light that is not there)
+## 0.517.0 (2026-12-15, Stage 517; no pixel shows light that is not there)
 
 - `docs/TDD_517_FALSE_LIGHT.md` (T-REN-ZOOM-8; GAME_SPEC §12.3, §18 O45; R-GPU-5, R-GPU-1). The lab is as it was.
   - **The black, cyan and orange pixels of a vessel seen close are gone.** They were no noise of the first rays, as Stage
