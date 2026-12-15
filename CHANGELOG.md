@@ -1,5 +1,14 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-15, Stage 507; a gas burned as its mouth brings it)
+
+- `docs/TDD_507_BURNED_AS_IT_COMES.md` (R-CORE-1; GAME_SPEC §11). The mouth's exchange filled a cell as if nothing
+  burned while it did, so a flare burned slower at longer steps: magnesium's crucible, ten seconds after its lid was
+  back, 1,464 °C at 1/240 s against some 1,432 °C converged.
+  - The exchange of a gas the cell's rated reactions burn is solved with that burning over the step, and what comes in
+    by it displaces as much of the cell's other gases, none against its fraction (E1).
+  - In guided steps the flare's worst reading is 76 resolutions from its 1/960 s run (247 before).
+
 ## Unreleased (2026-12-15, Stage 497; the temperature a hot cell may change by in a step)
 
 - `docs/TDD_497_HOT_CELLS.md` (R-CORE-1, pace; GAME_SPEC §3). The guide held any cell whose matter changes to 0.5 K a
