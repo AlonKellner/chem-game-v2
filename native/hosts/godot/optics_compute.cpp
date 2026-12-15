@@ -83,8 +83,8 @@ const uint LEFT_MOST = 1920u * 1080u; // (which list a pass's is: LEFT_LIST, in 
 // (Stage 221) the bands' parts read apart (OPTICS_CORRECTIONS_APART): each list's parts pass's arguments (groups, 1, 1,
 // how many jobs), then the finishing pass's (over the pixels pending); then JOBS_MOST jobs a list, JOB_VECS each (its
 // correction's place in the pixel, the band; the band's point, the beam's stretch, the grating's way; the weight and the
-// kept beam; the pixel's centre and size, its pending record; what it brought, the pixel's job before it; the band's
-// point of the way, its share's place, its correction's stride or 0), then
+// kept beam's place, its high part; the pixel's centre and size, its pending record; what it brought, the pixel's job before it; the band's
+// point of the way, its share's place, its correction's stride or 0, the kept beam's place, its low part), then
 // PENDING_MOST pixels pending, two each (the estimate without the jobs, its points; where it is, its last job)
 layout(set = 0, binding = 26, std430) restrict buffer JobBuffer { uvec4 args[4]; vec4 v[]; } job_buffer;
 // (Stage 287) A list's room: a part past it is read in place, in its pixel's lane of the full pass, and with bodies
@@ -182,10 +182,11 @@ bool part_put(int beam, Path q, vec2 place, float nm0, float nm1, float nm, floa
 	uint at = job * JOB_VECS;
 	job_buffer.v[at] = vec4(place.x, place.y, nm0, nm1);
 	job_buffer.v[at + 1u] = vec4(nm, g_lo, g_hi, float(ray_way));
-	job_buffer.v[at + 2u] = vec4(weight.x, weight.y, weight.z, float(beam));
+	vec2 beam_at = beam_place_put(beam); // (Stage 517: the pool is longer than a float counts)
+	job_buffer.v[at + 2u] = vec4(weight.x, weight.y, weight.z, beam_at.x);
 	job_buffer.v[at + 3u] = vec4(q.x, q.y, q.size, float(pending_now));
 	job_buffer.v[at + 4u] = vec4(0.0, 0.0, 0.0, float(pending_last));
-	job_buffer.v[at + 5u] = vec4(t, nm_share, stride, 0.0);
+	job_buffer.v[at + 5u] = vec4(t, nm_share, stride, beam_at.y);
 	pending_last = int(job);
 	return true;
 }
@@ -430,7 +431,7 @@ void main() {
 	Path q = path_of(vec2(v3.x, v3.y), v3.z);
 	lattice_on = true; // (as in the full pass: its corners were traced before it)
 	ray_way = int(v1.w);
-	Beam b = kept_beam(int(v2.w));
+	Beam b = kept_beam(beam_place(v2.w, v5.w));
 	float light = beam_band(b, beam_flat(b), v1.y, v1.z, v0.z, v0.w, v5.x, v1.x, v5.y);
 #ifdef OPTICS_TWICE_ASKED
 	if ((OPTICS_TWICE_ASKED & 256) != 0) {
@@ -477,7 +478,7 @@ void main() {
 		// (Stage 248) a correction's ray's rows taken into its beam's record (here: parts of one beam run side by side)
 		vec4 v5 = job_buffer.v[uint(job) * JOB_VECS + 5u];
 		if (v5.z > 0.0 && v5.y >= v5.x) {
-			int kept_at = int(job_buffer.v[uint(job) * JOB_VECS + 2u].w) + 22;
+			int kept_at = beam_place(job_buffer.v[uint(job) * JOB_VECS + 2u].w, v5.w) + 22;
 			vec4 passed = kept_vec(kept_at);
 			kept_put(kept_at, vec4(min(passed.x, v5.x), max(passed.y, v5.y), passed.z, passed.w));
 		}

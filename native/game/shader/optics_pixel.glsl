@@ -6848,6 +6848,17 @@ OPTICS_THREAD float correction_share = 1.0;
 // (Stage 248) the rows the corrections' rays passed in bodies something lies in, since it was emptied: a kept beam's
 // record takes them into the rows its rays passed (docs/TDD_248_PARTED_SPANS.md)
 OPTICS_THREAD vec2 correction_span = vec2(1.0e30, -1.0e30);
+// (Stage 517) Where a kept beam's record is in the pool, as a job carries it: in two whole numbers. The pool is over 25
+// million vec4s long and a float holds every whole number to 2^24 alone: carried as one, each odd place past it was the
+// place beside it, and a pixel in two past record 254,200 was read from a record one vec4 out (and its rows written so):
+// black and coloured pixels in a close view, on the GPU alone.
+const int BEAM_PLACE = 4096;
+vec2 beam_place_put(int beam) {
+	return vec2(float(beam / BEAM_PLACE), float(beam - (beam / BEAM_PLACE) * BEAM_PLACE));
+}
+int beam_place(float high, float low) {
+	return int(high) * BEAM_PLACE + int(low);
+}
 #ifdef OPTICS_CORRECTIONS_APART
 bool part_put(int beam, Path q, vec2 place, float nm0, float nm1, float nm, float g_lo, float g_hi, float t, float nm_share, float stride, vec3 weight);
 bool corrections_pending(vec3 est, float took);
