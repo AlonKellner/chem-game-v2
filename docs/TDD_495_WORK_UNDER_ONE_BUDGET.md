@@ -238,6 +238,15 @@ The other plays, governed, the stage against neither rule (three turns; nested v
 
 Nothing lost where the view is not close; no error of the engine's in any run.
 
+**The screenshots' `O4`** (`make screenshots`: the GPU's settled picture against the truth, fifteen shots; the game
+paused at each, so no pixel waits a turn in what is compared) is the base's. The stage and Stage 484 as landed, turn
+about on a quiet machine, three runs each, main merged into both: pixels visibly off in all 36, 32, 31 against 36, 26,
+30; the pour panel 12, 12, 9 against 12, 9, 12 (16 recorded); the boiling flask 7, 7, 8 against 7, 5, 5 (2 recorded).
+The boiling flask has passed its record on main since before Stage 465 (TDD 465 §7, §10: not by the limits; open
+there), so the check fails on both trees and by the same shot. (Five earlier runs of the stage before main was
+merged, each rule off in turn, read the pour panel at 13 to 20 with the rules off as with them on: a batch's
+spread, not a rule's; the base's two runs beside them were taken under a build and are not compared.)
+
 ### On the CPU's frames
 
 `chem_tool study pass --limits --level 0 --play data/plays/zoom.json --step 16 --every 1 --rays 30000` (every frame
@@ -292,5 +301,5 @@ pixels changed and waiting, and the longest wait.
 | 1 | The frame's split by pass at the five limits (§1) | Done |
 | 2 | A first measure: the lean step in turns at a fixed stride, by pixel and by tile; what a waiting pixel costs (§2) | Done |
 | 3 | The rule: idle steps not taken, changed pixels in turns, one budget; the CPU's mirror, O41 and O42 (§3, §4) | Done |
-| 4 | The GPU: the plays governed and pass by pass; the pictures | |
+| 4 | The GPU: the plays governed and pass by pass; the screenshots' O4 turn about with the base (§3 "On the GPU") | Done |
 | 5 | The user's look and the sign-off | |
