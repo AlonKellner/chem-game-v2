@@ -70,6 +70,8 @@ side screens now, while they are shown.
 
   `mie::RAYS_UM`, 1 mm: a larger grain scatters as one of it (class B: the picture moves by less than is seen). Its
   scattering in air is kept apart from that in its liquid, which alone changes as a liquid does.
+  Beside Stage 490 (landed ahead of this one; ice's absorption and its air bubbles), the millimetre is its surface's
+  scattering alone: what a grain takes in, and what its bubbles turn aside, are of its own size.
 - **What stands in a glass** (Stage 382) was placed by its clearance at 33 heights, each a bisection along the wall,
   wherever its place was asked: 14 % of composing. The two glasses' alone: `clear_inside` keeps it.
 
