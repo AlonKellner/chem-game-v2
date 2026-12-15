@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-14, Stage 478; tables loaded in play: the data's reader a library, a lab opened on a set read while the program runs)
+## 0.499.3 (2026-12-14, Stage 478; tables loaded in play: the data's reader a library, a lab opened on a set read while the program runs)
 
 - `docs/TDD_478_TABLES_IN_PLAY.md` (GAME_SPEC §4.1 "A table set", §13 "A lab's tables", §14; T-FND-2, R-PACK-2). The
   lab is as it was on the build's tables: every session digest for digest, every golden record as it was.
