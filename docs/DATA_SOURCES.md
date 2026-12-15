@@ -3971,3 +3971,40 @@ repeat unit):
 
 The crystallinities are design (a bead's own varies with its making). **Design:** no reaction names a plastic, so its
 formation terms are 0, as a wall's.
+
+## Caesium chloride (Stage 508)
+
+The salt a rotor's density gradient is made of (`docs/TDD_508_ULTRACENTRIFUGE.md`). Read 2026-12-15 from the sources'
+pages. Gated in `native/tests/test_caesium.cpp`, the refraction in `native/tests/game/test_column_lab.cpp`.
+
+- **Cs⁺ and CsCl(s): ΔfH°, S°, the crystal's Cp** (measured): the NBS tables (Wagman et al. 1982), pp. 2-367, 2-368:
+  Cs⁺ (ao) −258.28 kJ/mol, 133.05 J/(mol K); CsCl (cr) −443.04, 101.17, Cp 52.47. High confidence.
+- **Cs⁺: Cp** (measured): OBIGT (CHNOSZ, `inorganic_aq.csv`): −6.29 cal/(mol K); on the model's footing, less 216.35 J
+  a unit of charge, −242.667.
+- **CsCl(s): density** (measured): NBS Circular 539, vol. II (1953), p. 45: cubic, a = 4.123 Å at 25 °C, one formula a
+  cell: 3.988 g/cm³. High confidence.
+- **Volumes** (measured): Krumgalz, Pogorelsky and Pitzer 1996 (*J. Phys. Chem. Ref. Data* 25, 663), Table 2, p. 670:
+  V⁰ 39.155 cm³/mol (Cs⁺ 21.331 with the table's Cl⁻ 17.824), β⁰ 1.0732e-5, β¹ 1.9031e-5, C −0.5218e-6, to 11.4 mol/kg.
+  High confidence.
+- **Activities at 25 °C** (fitted): Hamer and Wu 1972 (*J. Phys. Chem. Ref. Data* 1, 1047), Table 45, p. 1081:
+  evaluated φ and γ to 11 mol/kg. Pitzer's three terms fitted to every row from 0.1 to 11, φ and ln γ alike: β⁰ 0.035988,
+  β¹ 0.035684, C^φ −0.000883: φ within 0.0095, γ within 0.9 %.
+- **Their change with temperature** (fitted): to the NBS tables' heats of dilution (pp. 2-367, 2-368, to 5 mol/kg) and to
+  the solubilities below, 0.3 to 40 °C, one term a parameter: −49.557, −228.32, 3.1113. Medium confidence: nothing was
+  read of its activities off 25 °C past 5 mol/kg.
+- **Solubility** (measured; the gate): IUPAC Solubility Data Series 47 (Cohen-Adad's evaluation), p. 378: 61.89 % by
+  mass at 0.3 °C, 63.48 at 10, 64.96 at 20, 65.64 at 25 (1.918 g/mL), 66.29 at 30, 67.50 at 40. The game's molality is
+  0.8 % under at 25 °C, 1.4 at 20, 2.9 at 10, 4.9 at 0.3: the kernel tapers the temperature terms past an ionic strength
+  of 10 (Stage 341).
+- **Cs⁺: diffusion** (measured, second hand): Boudreau 1997's line as the R package marelac holds it, 10.3 + 0.416 t
+  (1e-10 m²/s): 2.07e-9 at 25 °C. Medium confidence.
+- **Cs⁺: molar refraction** (measured): Fajans and Lühdemann 1935 (above, "Ionic molar refractions"), Tabelle 2: 6.535
+  cm³/mol. Their CsCl (Tabelle 3, p. 153) is 15.60; with Cl⁻ the ions' sum is 15.595.
+- **The gradient at rest in a rotor** (the gate; no value of it is in `data/`): Ifft, Voet and Vinograd 1961 (*J. Phys.
+  Chem.* 65, 1138; read in Ifft's thesis, Caltech 1962), Table I: β(ρ), dρ/dr = ω² r / β, 25 °C, compression left out. The
+  game's β is within 2.5 % from 1.15 to 1.80 g/mL (5 at 1.85). The pressure's part is Hearst, Ifft and Vinograd 1961 (*PNAS* 47, 1015),
+  Table 2, its second term.
+- **Crystallizing** (design): potassium chloride's growth and nucleation, a stand-in. **Its powder** (design): white,
+  reflectance 0.85.
+- **Not read:** a Born radius (the table's default, 3 Å, stands: its solubility in water and ethanol is not to be
+  trusted); its flame's lines.

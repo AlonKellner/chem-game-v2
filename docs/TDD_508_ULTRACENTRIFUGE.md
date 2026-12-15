@@ -12,9 +12,9 @@ column's implicit solve).
 
 | Phase | What | Status |
 |---|---|---|
-| 508.1 | Sources read and verified: the rotor, its gradients, caesium's data; spec (GAME_SPEC §13, §18, §20) | In progress |
-| 508.2 | Caesium: the element, Cs⁺, CsCl, its crystallization, activity, volumes, diffusion, refraction; each held to its source | Planned |
-| 508.3 | The gradient in a rotor's rising field: the kernel against the maker's equilibrium curves (§2) | Planned |
+| 508.1 | Sources read and verified: the rotor, its gradients, caesium's data; spec (GAME_SPEC §13, §18, §20) | Sources done |
+| 508.2 | Caesium: the element, Cs⁺, CsCl, its crystallization, activity, volumes, diffusion, refraction; each held to its source | Done |
+| 508.3 | The gradient in a rotor's rising field: the kernel against the maker's equilibrium curves (§2) and Ifft's measure (§4) | Ifft's done |
 | 508.4 | The machine: a second rotor in `data/centrifuges.json`, its tubes, vacuum and refrigeration | Planned |
 | 508.5 | `isopycnic` (year 3): its bench, tutorial, golden record | Planned |
 | 508.6 | Records, docs, the user's look | Planned |
@@ -57,22 +57,20 @@ its grid (0.010 g/mL by 1.27 mm a square). At 20 °C, a full tube:
   density. Past a speed and a first density, caesium chloride crystallizes at the tube's foot; the maker warns of it
   because the crystals (4 g/mL) can break the rotor.
 
-## 3. Caesium's data (to read)
+## 3. Caesium's data (read)
 
-What the tables hold of potassium chloride, and so what caesium's needs: the element; Cs⁺ (its volume, its enthalpy of
-formation, entropy and heat capacity); CsCl (density, thermo); its crystallization; Pitzer's activity terms and their
-temperature's; Pitzer's volume terms; diffusion; the Born radius; molar refraction; the flame's lines.
+Every number with its source and its confidence: `docs/DATA_SOURCES.md`, "Caesium chloride (Stage 508)". In short: the
+NBS tables (the ion, the crystal, heats of dilution), Krumgalz, Pogorelsky and Pitzer 1996 (volumes, to 11.4 mol/kg), Hamer
+and Wu 1972 (activities, to 11), Cohen-Adad's evaluation (solubility), NBS Circular 539 (the crystal's cell), OBIGT (the
+ion's heat capacity), Boudreau 1997 (diffusion), Fajans and Lühdemann 1935 (refraction). PHREEQC's `pitzer.dat` and
+`phreeqc.dat` hold no caesium.
 
-- PHREEQC's `pitzer.dat` and `phreeqc.dat` (read 2026-12-15) hold no caesium.
-**Volumes** (Krumgalz, Pogorelsky and Pitzer 1996, Table 2, p. 670, read): CsCl's V0 39.155 cm3/mol, beta0V 1.0732e-5,
-beta1V 1.9031e-5, CV -0.5218e-6, good to 11.4 mol/kg (saturation), one of the sets the paper recommends. With Cl- at 17.824
-(this table's convention), Cs+ is 21.331 cm3/mol.
+**Why the activities are fitted here.** The 1973 set's values (known to 5 mol/kg; not read from their source here) run
+12 % off in γ at 11 mol/kg and 18 % off in the gradient's measure below, so a fit to the whole of Hamer and Wu's table is
+used.
 
-**Activities** (Hamer and Wu 1972, *J. Phys. Chem. Ref. Data* 1, 1047, Table 45, p. 1081, read): evaluated osmotic and
-activity coefficients at 25 C from 0.001 to 11 mol/kg, with their formula. Pitzer's three terms fitted here to its rows from
-0.1 to 11 mol/kg, phi and ln gamma alike: beta0 0.035988, beta1 0.035684, Cphi -0.000883; phi within 0.0095 and gamma within
-0.9 % of every row fitted. Table 45's own spread is 0.003 in phi. The 1973 set's values (known to 5 mol/kg, not read from their source
-here) run 12 % off in gamma at 11 mol/kg, so a fit to the whole table is used.
+**Solubility is the weak one off 25 °C**: 0.8 % under the measured molality at 25 °C, 1.4 at 20, 4.9 at 0.3. The kernel
+tapers an activity's temperature terms past an ionic strength of 10 (Stage 341), where this salt saturates.
 
 **The gradient's measure, the second gate** (Ifft, Voet and Vinograd, *J. Phys. Chem.* 65 (1961) 1138, as reprinted in
 Ifft's thesis, Caltech 1962, read): at rest in a rotor d rho/dr = w2 r / beta(rho), with beta (x 1e-9, cgs units, 25 C,
@@ -87,10 +85,34 @@ compression left out) from their Table I:
 - Compression adds 8 to 11 % to the density's gradient, and does not move the salt (Hearst, Ifft and Vinograd, *PNAS* 47
   (1961) 1015, Table 2, in the same thesis). The lab's liquids are compressible only by Stage 413's share, so a bead's
   band is compared with the gradient of composition.
-- The last row is arithmetic done from the two sets, outside the game; the kernel's own column is still to be held to it.
+- The last row is arithmetic done from the two sets, outside the game. In the engine: §4.
 
-Still to read: diffusion (Li and Gregory 1974); the ion's and the solid's enthalpy, entropy and heat capacity; the solid's
-density; its solubility against temperature; the activity's temperature terms; the molar refraction.
+## 4. The kernel spun (508.3)
+
+`native/tests/test_caesium.cpp`: 1.39 g/mL in the SW 55 Ti's tube at 40,000 rpm, the field rising with the radius, eleven
+days in steps of 2,000 s. It rests after some six days in 33 cells, 1.19 g/mL at the top to 1.67 at the foot, where the
+pressure is some 960 atm. Between each two layers the gradient is Ifft's within 2.3 %, once the pressure's share of it that
+the kernel has (Hearst, Ifft and Vinograd's second term, up to 2 %) is taken. It took two changes to the kernel.
+
+**A strong brine stayed four thick layers for eight days.** A layer whose field would order it is split a step at a time
+(Stage 444). Its two halves are alike, and the lower a hair warmer, as what sinks warms what is under it: at the next step's
+start the kernel read that as an overturn and merged them, before the drift had parted them. Now two halves the field orders
+overturn only where the step's own drift would leave the lower the lighter (`drift_holds`, `drifted_half`).
+
+**The world's entropy fell near rest**, by up to 1.8e-9 J/K a step against T2's 1e-9.
+- The drift is not at fault. At rest, the exact free energy and weight of a little salt moved between two layers balance to
+  5e-5 of 230 J/mol; on the way there each gap's flux times that force makes entropy, +7.2e-10 J/K in the step that lost
+  1.6e-9.
+- The rest is the weight's booking. As the salt parts from its water the column warms (some 1e-5 K a step), grows, and lifts
+  its own weight: 6.9e-7 J in that step, 2.3e-9 J/K at 299 K. The kernel charges it to the column's heat.
+- In a real liquid under its weight the heat of its compression, T (∂W/∂T), gives that back. The kernel's layers hold their
+  entropy at their top's pressure (GAME_SPEC §6 "Its head"), which leaves it out.
+- So the trace's row of a column's weight says what was lifted (`Weighed::lift`, J/K), and T2 counts it. No tolerance is
+  wider, no amount, energy or digest moves. The worst fall is now 9e-11 J/K. The test also drops the row's lift and requires
+  T2 to fire.
+
+**What the kernel leaves out of the pressure** (Hearst's first term, 27 to 35 of 49 to 78 parts in a million an atmosphere): the
+salt's own compressibility against its solution's. At 960 atm it would flatten the gradient by some 3 % more at the foot.
 
 ## Open
 

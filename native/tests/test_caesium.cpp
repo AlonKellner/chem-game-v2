@@ -179,6 +179,20 @@ TEST_CASE("measured: caesium chloride's ion and crystal are NBS's, its density t
 		return (cs.hf + cl.hf - s.hf - T25 * (cs.s0 + cl.s0 - s.s0)) * 1e-3;
 	}();
 	CHECK(std::abs(kj - (-423.24 + 414.53)) < 0.05);
+	const SpeciesDef &ion = t.species(builtin::caesium_ion), &crystal = t.species(builtin::caesium_chloride);
+	CHECK(ion.hf == doctest::Approx(-258280.0));
+	CHECK(ion.s0 == doctest::Approx(133.05));
+	CHECK(crystal.hf == doctest::Approx(-443040.0));
+	CHECK(crystal.s0 == doctest::Approx(101.17));
+	CHECK(crystal.cp == doctest::Approx(52.47));
+	// OBIGT on the model's footing: Cp - 216.35 z
+	CHECK(ion.cp == doctest::Approx(-6.29 * 4.184 - 216.35).epsilon(1e-5));
+	// Boudreau 1997's line at 25 C, 10.3 + 0.416 t (1e-10 m2/s)
+	double diffuses = 0.0;
+	for (const IonDef &i : t.solution().ions) {
+		diffuses = i.name == "Cs+1" ? i.diffusion : diffuses;
+	}
+	CHECK(diffuses == doctest::Approx((10.3 + 0.416 * 25.0) * 1e-10).epsilon(1e-3));
 	// Swanson and Fuyat 1953 (NBS Circular 539, vol. II, p. 45): a = 4.123 A at 25 C, one formula a cell: 3.988 g/cm3
 	const double a = 4.123e-8;
 	CHECK(std::abs(SALT_G / (6.02214076e23 * a * a * a) - 3.988) < 0.002);
@@ -195,6 +209,19 @@ TEST_CASE("measured: caesium chloride's mean activity coefficient is Hamer and W
 		const double model = mean_activity(r.m) / r.m;
 		INFO(r.m << " mol/kg: " << model << " against " << r.gamma);
 		CHECK(std::abs(model / r.gamma - 1.0) < 0.012);
+	}
+}
+
+TEST_CASE("measured: caesium chloride's apparent molar volume is Krumgalz, Pogorelsky and Pitzer's to 11 mol/kg (Stage 508)") {
+	// JPCRD 25, 663 (1996), Eq. 15 and Table 2, p. 670 (test_volumes_mixing.cpp has the other salts): phi_V = V0 +
+	// (A_V / b) ln(1 + b sqrt m) + 2 R T (m (beta0 + beta1 g(2 sqrt m)) + m^2 C), A_V 1.875, b 1.2, kg, mol, bar, cm^3
+	const double rt = 8.314462618 * 298.15 * 10.0;
+	const auto volume = [](double x) { return (1000.0 + x * SALT_G) / density(x); };
+	for (const double x : { 0.5, 1.0, 3.0, 6.0, 9.0, 11.0 }) {
+		const double s = std::sqrt(x), y = 2.0 * s, g = 2.0 * (1.0 - (1.0 + y) * std::exp(-y)) / (y * y);
+		const double phi = 39.155 + 1.875 / 1.2 * std::log(1.0 + 1.2 * s) + 2.0 * rt * (x * (1.0732e-5 + 1.9031e-5 * g) - x * x * 0.5218e-6);
+		INFO(x << " mol/kg: " << (volume(x) - volume(0.0)) / x << " cm3/mol against " << phi);
+		CHECK(std::abs((volume(x) - volume(0.0)) / x - phi) < 0.03);
 	}
 }
 

@@ -1334,7 +1334,10 @@ transfer"; "adjacent cells should have a gradient between them, not always a cri
   gravity's by `weigh_columns`) to gravity's, the cells' heat untouched, as a stirrer's work is never booked as heat
   (a solid lifted off the floor takes no entropy from its liquid: T2). A trace row (`Weighed`: the top, the two
   energies, the weight, each cell's share, the stirrers' reservoir's alone where it paid) is held by Z1. What a reaction, a heating or a sizing does to the column's heights between those
-  two moments is not booked (§20 `column_weight_between`): a millionth of a kelvin a step.
+  two moments is not booked (§20 `column_weight_between`): a millionth of a kelvin a step. (Stage 508) A column that
+  warms as its matter moves (a salt parting from its water) grows and lifts its own weight, at its heat's cost. A real
+  liquid has that back as the heat of its compression, T (∂W/∂T), which an entropy taken at the top's pressure (Its
+  head) leaves out: the row says what was lifted over the temperature (`Weighed::lift`), and T2 counts it.
 - **Its head** (Stage 428; T-SEP-6, `docs/TDD_428_HEAD_IN_LAYERS.md`). Each layer stands at its top's pressure and
   its head: the weight over its mean depth, `CellMeta::head` (Pa). In the column's own field (Its field), at a height
   h in a layer of density ρ, p(h) = Σ over the cells over it of ρⱼ (ψ(topⱼ) − ψ(floorⱼ)), and ρ (ψ(top) − ψ(h)), ψ
@@ -1378,7 +1381,9 @@ transfer"; "adjacent cells should have a gradient between them, not always a cri
     Σ z c σ / Σ z² c, `rest_exponents`); past a step's worth (a thousandth, as a steep step's) the layer splits in halves,
     and two alike layers do not merge where they would, as one, be ordered past it. A column grows layers for it as
     for a steep step. NaCl at 1 g orders a 10 cm column to some 1e-5: one layer. 3 M NaCl at 4,000 g in a 5 cm
-    tube splits; at 100,000 g it resolves into 16 layers and more.
+    tube splits; at 100,000 g it resolves into 16 layers and more. (Stage 508) Its
+    halves, alike still, overturn only where the step's own drift would leave the lower the lighter: the lower starts a
+    hair the warmer, by what sinks into it.
   - **Each layer's profile** (`Simulation::profile`, derived, never state). Within a layer a species stands, about
     the layer's own mean (its whole-number amounts, its chemistry), as Mason and Weaver's closed form has it: its
     rest σ h e^(−σ z) / (1 − e^(−σ h)), and on its way there the series of its modes, each fading at
@@ -8341,7 +8346,7 @@ The Stage column is where an invariant is implemented; every row is implemented.
 | C9 | (Stage 61) The world's totals are its start's, plus what was supplied, less what was retired: every element, the mass, the charge and the energy | exact | 61 |
 | L0 | A refused primitive call leaves the state bit-identical | exact | 1 |
 | T1 | Every process runs down its own driving force, as the cells were when it was applied: heat from the hotter cell to the colder (Stage 2; Stage 116: a conduction's heat, its network solved over the step and its entries marked `conducted`, holds the maximum principle instead: no cell of the run ends past the hottest or the coldest of its network and its reservoirs as the run began, within a quantum an edge and one a cell of the network over the cell's heat capacity and 1e-7 of the temperature); a reaction forward only while its affinity is positive, backward only while it is negative (Stage 3); gas only out of a rigid cell that is over-full or into one that is under-full (Stage 4); between cells sealed together, only from the higher pressure to the lower (Stage 28) (Stage 101: one gas's exchange at a mouth between them, reported in the step's exchanges, down its mole fraction, is E1's; a pump's moves are U1's); a cell settled by its solve (Stage 158: a transform of no one reaction, §4.3) to no less entropy than it had, within 1e-9 J/K and 4e-16 of the two entropies | sign-exact | 2–4, 28 |
-| T2 | World entropy does not decrease: over the cells that changed, Σ(S_after − S_before) ≥ −(1e-9 J/K + 4e-16 · Σ\|S\|), the bound of the float64 rounding in the sum | tolerance | 2 |
+| T2 | World entropy does not decrease: over the cells that changed, Σ(S_after − S_before), and what its columns, warmed, lifted of their own weight over their temperature (§6 Its weight, Stage 508), ≥ −(1e-9 J/K + 4e-16 · Σ\|S\|), the bound of the float64 rounding in the sum | tolerance | 2 |
 | T3 | In a world with temperatures every cell has one: data for every species it holds, a positive heat capacity, T > 0. An empty cell (Stage 47: a column's spare layer) has none and holds no energy | exact | 2, 47 |
 | P1 | Every cell is at its fast equilibria at the end of the step. For each reaction of the equilibrium law: nothing is left to go in the direction of its affinity (liquid absent: vapour at or below saturation), or the affinity is within what rounding leaves: R T Σ\|ν_i\| N (1/n_i + 1/n_gas) over the reaction's gases, n_i each one's quanta and n_gas the cell's (Stage 19: before, 2 N R T / n_gas, which a minor gas exceeds: the steam over a cold condenser drawing dry air), or N quanta of the reaction spend it (N = the table's species + 1, the quanta that moving gas rounds by), (Stage 175) or the direction has no more than N quanta left to go by, whatever its affinity (a film held at the activity model's edge is at a balance its affinities do not show: each reaction that would strengthen it keeps the affinity the edge holds; alum's dish, 31 uL at 19.995 mol/kg, kept 13 quanta of hydrogen ion for its hydroxide's dissolution, four of extent, at 21 kJ/mol, and was named); (Stage 160) an affinity under 1e-10 R T is none (a cell settled by its solve is at its balance to a part in 1e13 of an amount: felt only where every species of a reaction is over 2e12 quanta) | tolerance | 5, 19, 175 |
 | V1 | An open rigid cell is exactly full: gas + solids and liquids = its volume, within the volume of one quantum of each gas species plus 1e-9 of the cell's; its solids and liquids over its volume, within its brim, with no gas (Stage 264). Under-full only where the trace marks it starved | tolerance | 4, 264 |
