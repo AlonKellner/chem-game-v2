@@ -45,7 +45,7 @@ steps and its distance from 1/240 s, both failing under the old rule.
 ## 5. Records
 
 Every golden on the runners: 71 the same, digest for digest; within resolution alum 0.015, carbonate 0.116, demo 0.29,
-hydrate 0.118, vapour 2.4e-5; the sessions demo 0.29 and pressure 0.389 (made again); two beyond, for the user's approval:
+hydrate 0.118, vapour 2.4e-5; the sessions demo 0.29 and pressure 0.389 (made again); two beyond, approved by the user (2026-12-15) and made again:
 
 | Experiment | Reading | Record | Now | Resolutions |
 |---|---|---|---|---|
@@ -60,6 +60,15 @@ pressure, and its readings fell before or after the step in which 1.7 g of the w
 up to the pop every reading agrees to 0.001 of a resolution. The step now waits for the water back under 101 °C
 (`data/tutorials/vacuum.json`), and the flask reads 100.4 °C either way. What is left is the water boiled off from the
 pop to the reading: with main's rule and limits times 0.1 to 1.03, up to 16.4 resolutions (0.16 g).
+
+### Pace (`data/pace.json`)
+
+| | Steps | Most a sample | Worst (lab s / CPU s) |
+|---|---|---|---|
+| magnesium_oxide, 10x | 14,889 → 8,876 | 2,199 → 1,180 | 45.1 → 65.5 |
+| magnesium_oxide, 100x | 12,562 → 6,452 | 2,199 → 1,180 | 46.9 → 73.4 |
+
+Alum's parts are recorded again from its new record's points. Shares: no record moved past them.
 
 ## 6. Open
 
@@ -80,6 +89,6 @@ pop to the reading: with main's rule and limits times 0.1 to 1.03, up to 16.4 re
 | P1 | Traced; the converge case | done |
 | P2 | The limit by T, by T², from 298 K and from 373 K | done |
 | P3 | The test; docs | done |
-| P4 | Every golden on the runners; the user's approval of what moved beyond resolution | in progress |
-| P5 | Records, pace | waiting |
-| P6 | The user's look and sign-off | waiting |
+| P4 | Every golden on the runners; the user's approval of what moved beyond resolution | done (2026-12-15) |
+| P5 | Records, pace | done |
+| P6 | The user's look and sign-off | done (2026-12-15) |
