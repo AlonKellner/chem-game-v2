@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-14, Stage 474; a column read by height: a pipette draws where its tip stands, an Abbe refractometer and a density meter read the sample, a spun gradient kept when its rotor stops)
+## 0.499.2 (2026-12-14, Stage 474; a column read by height: a pipette draws where its tip stands, an Abbe refractometer and a density meter read the sample, a spun gradient kept when its rotor stops)
 
 - `docs/TDD_474_COLUMN_READ_BY_HEIGHT.md` (GAME_SPEC §13 `fill` at a height, `sample`, refractometer, density meter,
   §6 "A profile keeps its field", §18 DR1, SD3, §20; T-SEP-4, R-SEP-5, R-SEP-6). The lab is as it was on every
