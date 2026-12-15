@@ -525,7 +525,7 @@ auto Ui::Impl::compose() -> void {
 								above = l.liquid ? l.liquid_level + std::max({ l.edge_lo.height, l.edge_hi.height, 0.0 }) : 0.0;
 							}
 							const chem::SpeciesId id = lab_table().find(species);
-							const double index = id.index >= 0 ? chem::optics::refractive_index(id)[589 - 380] : 1.333;
+							const double index = id.index >= 0 ? lab_table().media().refractive_index(id)[589 - 380] : 1.333;
 							const coat::Texture t = coat::of(*g, walls::rings_of(*g), coats, liquid ? coat::Kind::Drops : coat::Kind::Crystals,
 									static_cast<uint32_t>(print::seed_of(v.id) ^ (print::seed_of(v.id) >> 32)), above, index, 0.0);
 							coat::Placed at;
