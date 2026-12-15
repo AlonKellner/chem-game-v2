@@ -237,7 +237,7 @@ TEST_CASE("strata: drawn by their own solids: copper hydroxide's sludge rained o
 	REQUIRE_MESSAGE(ui != nullptr, why);
 	ok(ui->lab(), R"({"do": "wait", "seconds": 1})");
 	ok(ui->lab(), R"({"do": "pour", "from": "base", "to": "copper", "ml": 25})");
-	for (int k = 0; k < 8; ++k) {
+	for (int k = 0; k < 3; ++k) { // (a sludge still deep enough to be seen over the beaker's foot: later it packs under that)
 		ok(ui->lab(), R"({"do": "wait", "seconds": 300})");
 	}
 	MESSAGE("strata:" << made_of(item(ui->lab(), "copper")));

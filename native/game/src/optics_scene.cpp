@@ -554,8 +554,11 @@ SedimentLie sediment_lie(const glass::Vessel &vessel, const ItemView &v, double 
 	if (!(st.solid_cm3 > 0.0)) {
 		return out;
 	}
-	// (to a 1024th of what lies, and its apex to a 1024th of its room: a deposit growing by a hair keeps its pixels)
-	const double level = std::round(1024.0 * std::clamp(st.level_cm3 / st.solid_cm3, 0.0, 1.0)) / 1024.0;
+	// (what stands over its level to a 1024th of itself, and its apex to a 1024th of its room: a deposit growing by a hair
+	// keeps its pixels. Of itself, not of all that lies: a heap going under a deep sludge stood a fifth of its height when it
+	// was a 1024th of both, and vanished from there; none under a millionth, a hundredth of it)
+	const double over = std::clamp(1.0 - st.level_cm3 / st.solid_cm3, 0.0, 1.0);
+	const double level = over > 1e-6 ? 1.0 - std::min(std::exp(std::round(1024.0 * std::log(over)) / 1024.0), 1.0) : 1.0;
 	out.level_cm3 = level * sediment_cm3;
 	out.apex = std::round(1024.0 * st.apex) / 1024.0;
 	out.slope = level >= 1.0 ? 0.0 : st.slope; // (a sludge level, as before)
