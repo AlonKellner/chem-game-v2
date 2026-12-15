@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-14, Stage 476; each stratum of a sediment its own solids and colour)
+## 0.492.1 (2026-12-14, Stage 476; each stratum of a sediment its own solids and colour)
 
 - `docs/TDD_476_STRATA_COLOURS.md` (GAME_SPEC §11 "A sediment's strata coloured", §20; T-LIQ-20 part 2; the user's
   choices: picture only, bands by height). **A change of the picture**: no reading, digest or record moves.
