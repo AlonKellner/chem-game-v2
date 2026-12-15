@@ -1082,6 +1082,15 @@
 			"error": "A changing vessel seen close shows its content up to seven frames (a twentieth of a second) behind, tile by tile (2 by 32 pixels); at the fitted view, and whenever the changed pixels fit the budget, none waits"
 		},
 		{
+			"id": "picture_drawn_until_seen",
+			"about": "picture",
+			"touches": [
+				"all"
+			],
+			"text": "On the screen, what a vessel holds is drawn as it was last drawn until it has moved visibly (Stage 496; §12.3): its colours until the cube root of the light through its width would move by a 200th, its liquid's surface until some part of it has moved a 16th of a pixel. What an instrument reads is what is there",
+			"error": "A colour at most 0.2 of L* from what it is (some 0.4 on the eye metric, where 8 is visible), a liquid's surface at most a 16th of a pixel: at a rim, where a ray lands far away for a hair's move of a level, some one pixel in 2,000 visibly otherwise, as near the truth as without"
+		},
+		{
 			"id": "solution_index_liquids",
 			"about": "picture",
 			"touches": [
