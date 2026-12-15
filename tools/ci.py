@@ -1104,7 +1104,7 @@ def self_test_391():
         # (Stage 408) every tree yields off land/*: what the others leave of the runners
         assert parallel_of("core", "refs/heads/main", 12, lambda: True, none) == 6
         assert parallel_of("core", "refs/heads/stage-9", 4, lambda: True, lambda: (3, {"stage.yml": 3})) == 3
-        assert parallel_of("core", "refs/heads/stage-9", 4, lambda: True, lambda: (9, {"stage.yml": 9})) == 1
+        assert parallel_of("core", "refs/heads/stage-9", 4, lambda: True, lambda: (9, {"stage.yml": 9})) == 3  # (Stage 501)
         assert parallel_of("core", "refs/heads/stage-9", 12, lambda: False, lambda: (9, {})) == 12
         assert parallel_of("asan", "refs/heads/land/train", 10, lambda: True, none) == 10
         assert parallel_of("asan", "refs/heads/main", 2, lambda: True, none) == 2 and parallel_of("asan", "", 0, lambda: True, none) == 1

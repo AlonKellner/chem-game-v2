@@ -1,0 +1,18 @@
+{
+	"format": "chem-bench/2",
+	"note": "Settle or spin (GAME_SPEC §6 A settling suspension, §13 centrifuge, density meter, refractometer; Stage 474, T-SEP-4; docs/CURRICULUM.md): two 15 mL centrifuge tubes of copper sulfate solution (0.002 mol in 10 g of water), two small beakers of sodium hydroxide (0.0045 mol in 4.5 g, a little more than the copper takes), a tube of water to balance the rotor, a bench centrifuge, a density meter and an Abbe refractometer, at 20 C. Read by instruments: the base brings the copper out as copper hydroxide in each tube; one tube is spun for a minute against the water, the other left standing; the liquid over each is read on the density meter and the refractometer. Over the spun one the meter reads the clear solution, some 1.022 g/cm3; over the standing one, still the whole gel, some 0.004 more; the refractometer reads both alike, 1.336: it sees the solution, not what is held in it.",
+	"readings": "instruments",
+	"seed": 31,
+	"grid": [56, 30],
+	"room": {"celsius": 20, "air_mol": 1000},
+	"items": [
+		{"id": "centrifuge", "kind": "centrifuge", "at": [4, 20]},
+		{"id": "standing", "kind": "vessel", "glassware": "centrifuge_tube", "volume_ml": 15, "wall": "glass", "wall_g": 15, "at": [20, 22], "label": "tube A", "contents": {"water": {"g": 10}, "copper_sulfate_aq": {"mol": 0.002}}},
+		{"id": "spun", "kind": "vessel", "glassware": "centrifuge_tube", "volume_ml": 15, "wall": "glass", "wall_g": 15, "at": [22, 22], "label": "tube B", "contents": {"water": {"g": 10}, "copper_sulfate_aq": {"mol": 0.002}}},
+		{"id": "balance", "kind": "vessel", "glassware": "centrifuge_tube", "volume_ml": 15, "wall": "glass", "wall_g": 15, "at": [24, 22], "label": "balance", "contents": {"water": {"g": 14.6}}},
+		{"id": "base_a", "kind": "vessel", "glassware": "beaker", "volume_ml": 50, "wall": "glass", "wall_g": 30, "at": [28, 22], "label": "base for A", "contents": {"water": {"g": 4.5}, "sodium_hydroxide_aq": {"mol": 0.0045}}},
+		{"id": "base_b", "kind": "vessel", "glassware": "beaker", "volume_ml": 50, "wall": "glass", "wall_g": 30, "at": [32, 22], "label": "base for B", "contents": {"water": {"g": 4.5}, "sodium_hydroxide_aq": {"mol": 0.0045}}},
+		{"id": "meter", "kind": "density_meter", "at": [42, 22]},
+		{"id": "refractometer", "kind": "refractometer", "at": [46, 22]}
+	]
+}

@@ -2,6 +2,7 @@
 #include "lab/spectro.hpp"
 #include "chem/math.hpp"
 #include "lab/instruments_data.hpp"
+#include "lab/tables.hpp"
 
 #include <nlohmann/json.hpp>
 
@@ -45,11 +46,12 @@ double turbidity(double grains_per_cm3, double diameter_cm) {
 optics::Spectrum absorbance(const Sample &sample) {
 	optics::Spectrum a{};
 	a.fill(sample.turbidity * sample.path_cm);
+	const optics::Media &media = table_of(sample.table).media(); // (Stage 478: the sample's table's)
 	for (const auto &[id, c] : sample.molar) {
-		if (optics::kind(id) != optics::Kind::Absorb || !(c > 0.0)) {
+		if (media.kind(id) != optics::Kind::Absorb || !(c > 0.0)) {
 			continue;
 		}
-		const optics::Spectrum &e = optics::spectrum(id);
+		const optics::Spectrum &e = media.spectrum(id);
 		for (int i = 0; i < optics::COUNT; ++i) {
 			a[static_cast<size_t>(i)] += e[static_cast<size_t>(i)] * c * sample.path_cm;
 		}
@@ -62,9 +64,10 @@ double absorbance_at(const Sample &sample, const optics::Spectrum &a, double nm)
 	const int i = std::min(static_cast<int>(x), optics::COUNT - 2);
 	const double f = x - i;
 	double out = a[static_cast<size_t>(i)] * (1.0 - f) + a[static_cast<size_t>(i) + 1] * f;
+	const optics::Media &media = table_of(sample.table).media();
 	for (const auto &[id, c] : sample.molar) {
-		if (optics::kind(id) == optics::Kind::Absorb && c > 0.0) {
-			for (const optics::Line &l : optics::lines(id)) {
+		if (media.kind(id) == optics::Kind::Absorb && c > 0.0) {
+			for (const optics::Line &l : media.lines(id)) {
 				out += optics::line_at(l, nm) * c * sample.path_cm;
 			}
 		}
