@@ -137,4 +137,4 @@ shorter because the limits stay on, which is no gain: see §5. The cost play's m
 | 5 | The lifts' tag in the key's small part; a lift at rest held in the gate | done |
 | 6 | Frames timed | done |
 | 6b | The screenshots' infrared found off the truth in some runs; its cause, proved with tags made large | done |
-| 7 | The user's look and the sign-off | |
+| 7 | The user's look and the sign-off | signed off 2026-12-15 |
