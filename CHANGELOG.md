@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-15, Stage 516; the runs on the GPU open no window and take no focus)
+## 0.516.0 (2026-12-15, Stage 516; the runs on the GPU open no window and take no focus)
 
 - `docs/TDD_516_QUIET_WINDOWS.md` (T-DEV). No behaviour of the lab changes, and no record does.
   - A Godot that a tool runs on the GPU (`tools/slots.py gpu`: timings, screenshots, compiles, studies) never shows its
