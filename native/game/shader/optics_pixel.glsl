@@ -63,6 +63,8 @@ const int SEDIMENT_AT = 160; // (Stage 476) where a vessel's strata's table begi
 const int SEDIMENT_SETS = 9;
 const int SEDIMENT_KEYS = 10; // (each part's key: 0 its own set's colour, k the first set's k-th)
 const int SEDIMENT_CLOUD = 19; // (Stage 487) what it holds up's key: its solids but its strata's
+const int SEDIMENT_SLABS = 20; // (Stage 485) each of its slabs' key (what lies off its floor)
+const int SHAPE_BLOCK = 17; // a body's vec4s in the shapes (the lab's SHAPE_BLOCK, held to it as it is compiled)
 const int LIGHT_ENTRIES = 4097;
 const int LIGHT_SIZE = LIGHT_ENTRIES + ROW; // a light's table, then the way back (Stage 46: two lights, one a range)
 const int MAX_LAYERS = 4; // bodies one pixel looks through
@@ -1186,7 +1188,7 @@ float uncovered(Path q, int c) {
 bool tube_beyond(int s, vec2 at, float margin); // (Stage 96: below, with a path's shape)
 
 bool beyond_outline(int i, vec2 p, float size) {
-	int block = i * 15; // (15: SHAPE_BLOCK)
+	int block = i * SHAPE_BLOCK;
 	vec4 head = shape_vec(block);
 	int s = int(head.x);
 	if (s < 0) {
@@ -1378,9 +1380,9 @@ Path path_of(vec2 p, float size) {
 		if (band_range == 1 || hottest >= 500.0) {
 			q.key.w = q.key.w + 0.00137 * kelvin * w;
 		}
-		// (15: SHAPE_BLOCK; its vec4s 7 and 8: the body's tags, and where what lies in it changed)
-		vec4 tags = shape_vec(i * 15 + 7);
-		vec4 changed = shape_vec(i * 15 + 8);
+		// (its vec4s 7 and 8: the body's tags, and where what lies in it changed)
+		vec4 tags = shape_vec(i * SHAPE_BLOCK + 7);
+		vec4 changed = shape_vec(i * SHAPE_BLOCK + 8);
 		q.shape = vec2(q.shape.x + tags.x * w, q.shape.y);
 		q.content = vec2(q.content.x + tags.z * w, q.content.y + tags.w * w);
 		q.zone = vec2(min(q.zone.x, changed.x), max(q.zone.y, changed.y));
@@ -1413,9 +1415,9 @@ Path path_of(vec2 p, float size) {
 		// its rows, on a layer further from the eye. The scene's signature of them (where they stand, what they
 		// are and hold) is in the key, so a pixel whose rays reach a body that has changed colour is read again;
 		// and their shapes are in the shape key: a pixel whose rays may go another way is traced again.
-		vec4 behind_changed = shape_vec(q.refractor * 15 + 8);
-		vec4 behind_zone = shape_vec(q.refractor * 15 + 9);
-		q.shape = vec2(q.shape.x, shape_vec(q.refractor * 15 + 7).y);
+		vec4 behind_changed = shape_vec(q.refractor * SHAPE_BLOCK + 8);
+		vec4 behind_zone = shape_vec(q.refractor * SHAPE_BLOCK + 9);
+		q.shape = vec2(q.shape.x, shape_vec(q.refractor * SHAPE_BLOCK + 7).y);
 #ifdef OPTICS_LIMITS_TAG
 		// (Stage 484) and the lifts' tag: the limits on its rays were lifted since (lab::Detail), so what was kept of them
 		// (a lattice corner, a kept beam, its history) is traced again
@@ -1473,7 +1475,6 @@ float haze_colour(int body, int start, float x, float y, float chord_cm, float n
 // sine; its rectangle upright; the room's up in its frame, whether it holds liquid, the liquid's level; its
 // vortex's depth, half width and half depth, whether it holds sediment; the vortex's middle, the sediment's
 // level, its pile's height; the pile's half width and half depth, its middle.
-const int SHAPE_BLOCK = 15;
 
 // A split vessel's side at a place p of the screen (Stage 112, GAME_SPEC §6, Side by side): its own band table's last
 // place names its right's set (none: one column, its own), whose last place holds the partition's offset across
@@ -2957,6 +2958,19 @@ float edge_gap(vec4 b3, vec4 e1, vec4 e2, vec3 p) {
 	return b3.x * p.x + b3.y * p.y - b3.w - edge_over(e1, e2, along, p.z / e1.y);
 }
 
+// (Stage 485, GAME_SPEC §11 What floats) which of the slabs of solids in a body's liquid off its floor holds a level (-1:
+// none), and where a ray comes to the first of them nearer than `best` (the face it comes to: a slab's surfaces are level,
+// and nothing but its liquid is against them)
+int slab_at(int block, float level) {
+	vec4 a = shape_vec(block + 15);
+	vec4 b = shape_vec(block + 16);
+	return level > a.x && level < a.y ? 0 : level > a.z && level < a.w ? 1 : level > b.x && level < b.y ? 2 : level > b.z && level < b.w ? 3 : -1;
+}
+vec2 slab_met(vec2 slab, float level, float rising, vec2 best) {
+	float t = ((rising > 0.0 ? slab.x : slab.y) - level) / rising;
+	return slab.y > slab.x && t > TRACE_NEAR && t < best.x ? vec2(t, 1.0) : best;
+}
+
 int inside_medium(int block, vec3 p) {
 	if (shape_vec(block).y > 1.5) {
 		return tube_medium(block, p); // (Stage 96) made from a path: the slug that holds the place
@@ -2985,7 +2999,7 @@ int inside_medium(int block, vec3 p) {
 		}
 	}
 	if (b3.z > 0.5 && under && !(b4.x > 0.0 && level <= b3.w && b3.w - level <= b4.x && inside_cone(p, up, vec2(b5.x, b5.y), b4.y, b4.z, 1.0 - (b3.w - level) / b4.x))) {
-		return 2;
+		return slab_at(block, level) >= 0 ? 4 : 2; // (Stage 485: in its liquid, a slab of what floats)
 	}
 	return 3;
 }
@@ -3354,6 +3368,14 @@ vec2 inside_crossing(int block, vec3 o, vec3 u, float within) {
 	}
 	if (b4.w > 0.5 && abs(rising) > 1.0e-14) {
 		best = inside_nearer(block, o, u, (b5.z - level) / rising, 1.0, best);
+	}
+	if (b3.z > 0.5 && abs(rising) > 1.0e-14) { // (Stage 485)
+		vec4 a = shape_vec(block + 15);
+		vec4 b = shape_vec(block + 16);
+		best = slab_met(vec2(a.x, a.y), level, rising, best);
+		best = slab_met(vec2(a.z, a.w), level, rising, best);
+		best = slab_met(vec2(b.x, b.y), level, rising, best);
+		best = slab_met(vec2(b.z, b.w), level, rising, best);
 	}
 	if (b3.z > 0.5 && b4.x > 0.0) {
 		vec2 meets = cone_meets(o, u, up, vec2(b5.x, b5.y), b4.y, b4.z, 1.0 - (b3.w - level) / b4.x, rising / b4.x);
@@ -5482,10 +5504,10 @@ float met_turned(BodyMet e, int k) {
 float stratum_of(int body, vec3 p) {
 	int table = set_of(body) * ROWS_PER_SET * ROW + TEMPS_ROW * ROW + SEDIMENT_AT;
 	float parts = row_value(table);
-	if (!(parts > 0.5)) {
+	int block = body * SHAPE_BLOCK;
+	if (!(parts > 0.5 || shape_vec(block + 15).y > shape_vec(block + 15).x)) { // (Stage 485: nor a slab)
 		return 0.0;
 	}
-	int block = body * SHAPE_BLOCK;
 	vec4 turn = shape_vec(block + 1);
 	vec4 rect = shape_vec(block + 2);
 	bool turned = shape_vec(block).w != 0.0;
@@ -5497,6 +5519,14 @@ float stratum_of(int body, vec3 p) {
 	float y = (rect.y + rect.w - (pivot.y - (p.x - pivot.x) * sn + (p.y - pivot.y) * c)) * cm;
 	vec4 up = shape_vec(block + 3);
 	float level = up.x * x + up.y * y;
+	// (Stage 485) a slab it came to the face of, from over it or from under it
+	int slab = max(slab_at(block, level - 2.0e-3), slab_at(block, level + 2.0e-3));
+	if (slab >= 0) {
+		return row_value(table + SEDIMENT_SLABS + slab);
+	}
+	if (!(parts > 0.5)) {
+		return 0.0;
+	}
 	int part = int(parts + 0.5) - 1; // (its pile, unless under a band's top)
 	for (int j = SEDIMENT_SETS - 2; j >= 0; j--) {
 		if (float(j) < parts - 1.5 && level <= row_value(table + 2 + j) + 2.0e-3) {

@@ -1902,6 +1902,65 @@ Violations check_SD3(const SpeciesTable &, const StepTrace &trace) {
 	return out;
 }
 
+Violations check_FL1(const SpeciesTable &table, const World &world, CellId top) {
+	Violations out;
+	// its cells top down: each its state, whether it holds liquid, and its liquid's density
+	struct Cell {
+		CellId id;
+		bool liquid = false;
+		double rho = 0.0;
+	};
+	std::vector<Cell> cells;
+	for (CellId at = top; at.index >= 0;) {
+		const CellState &s = world.snapshot_cell(at);
+		Cell c{ at };
+		for (size_t k = 0; k < s.amount.size(); ++k) {
+			const SpeciesDef &d = table.species(SpeciesId{ static_cast<int32_t>(k) });
+			c.liquid = c.liquid || (s.amount[k] > 0 && !d.wall && d.phase == Phase::Liquid);
+		}
+		if (c.liquid) {
+			const Thermal t = thermal_state(table, s, &world.meta(at));
+			const double kelvin = t.defined && t.temperature > 0.0 ? t.temperature : T0;
+			c.liquid = liquid_density(table, s, kelvin, c.rho) && c.rho > 0.0;
+		}
+		cells.push_back(c);
+		CellId next{};
+		for (const Edge &e : world.edges()) {
+			if (e.open && e.column && e.b == at) {
+				next = e.a;
+			}
+		}
+		at = next;
+	}
+	// a column whose liquids stand the wrong way up overturns before its solids rest
+	for (size_t i = 0; i + 1 < cells.size(); ++i) {
+		if (cells[i].liquid && cells[i + 1].liquid && cells[i + 1].rho < cells[i].rho * (1.0 - 1e-9)) {
+			return out;
+		}
+	}
+	for (size_t i = 0; i < cells.size() && out.size() < MAX_MESSAGES; ++i) {
+		const CellState &s = world.snapshot_cell(cells[i].id);
+		for (size_t k = 0; k < s.amount.size() && out.size() < MAX_MESSAGES; ++k) {
+			const SpeciesId id{ static_cast<int32_t>(k) };
+			const SpeciesDef &d = table.species(id);
+			if (s.amount[k] <= 0 || d.wall || d.phase != Phase::Solid || !(d.molar_volume > 0.0)) {
+				continue;
+			}
+			const double own = static_cast<double>(table.molar_mass_ug(id)) * 1e-9 / d.molar_volume;
+			const bool sinks = i + 1 < cells.size() && cells[i + 1].liquid && (!cells[i].liquid || !(own < cells[i + 1].rho));
+			const bool floats = i >= 1 && cells[i].liquid && cells[i - 1].liquid && own < cells[i - 1].rho;
+			if (sinks || floats) {
+				char buffer[240];
+				std::snprintf(buffer, sizeof buffer, "FL1: %s (%g kg/m^3) lies in cell %d of the column, %s the liquid %s it (%g kg/m^3)", std::string(d.id).c_str(), own,
+						static_cast<int>(cells[i].id.index), sinks ? "no lighter than" : "lighter than", sinks ? "under" : "over",
+						sinks ? cells[i + 1].rho : cells[i - 1].rho);
+				out.push_back(buffer);
+			}
+		}
+	}
+	return out;
+}
+
 Violations check_SD1(const SpeciesTable &table, const World &world, CellId top, double within) {
 	Violations out;
 	const CellMeta &column = world.meta(top);

@@ -1969,6 +1969,21 @@ Refusal World::set_drain_from(EdgeId edge, std::span<const int64_t> solids_from)
 	return Refusal::None;
 }
 
+Refusal World::set_drain_carried(EdgeId edge, std::span<const double> carried_of) {
+	if (stepping()) {
+		return Refusal::MidStep;
+	}
+	if (edge.index < 0 || static_cast<size_t>(edge.index) >= edges_.size() || !edges_[static_cast<size_t>(edge.index)].open || !edges_[static_cast<size_t>(edge.index)].drain) {
+		return Refusal::UnknownEdge;
+	}
+	Edge &e = edges_[static_cast<size_t>(edge.index)];
+	e.carried_of.assign(carried_of.begin(), carried_of.end());
+	if (!e.carried_of.empty()) {
+		e.phases = static_cast<PhaseMask>(PHASES_LIQUID | phase_bit(Phase::Solid));
+	}
+	return Refusal::None;
+}
+
 Refusal World::disconnect(EdgeId edge) {
 	if (stepping()) {
 		return Refusal::MidStep;
