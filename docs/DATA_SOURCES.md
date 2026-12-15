@@ -2394,6 +2394,49 @@ diffusion, an area over a length of 1 m (enough that air never limits it: the fl
 bottle 60 mL and its glass 80 g; a match 50 W for a second (a match's kilojoule in some twenty seconds, at its wick's
 share).
 
+## A Bunsen that burns its gas (Stage 514)
+
+`data/flame.json`'s `bunsen`, the species `methane` and the reaction `methane_combustion`; the burner in
+`native/game/src/lab_burner.cpp`, its laws in `native/game/src/flame.cpp`, its gas burned by the kernel
+(`Simulation::feed_flames`); gates in `native/tests/test_gas_burner.cpp` and `native/tests/game/test_bunsen.cpp`;
+`docs/TDD_514_BUNSEN_BURNS.md`. Its gas and its bore are "A Bunsen's gas (Stage 336)"'s, its radiant share "A Bunsen's
+heat (Stage 319)"'s. Read 2026-12-15.
+
+**Methane's thermochemistry (measured).** NIST Chemistry WebBook: hf -74.87 kJ/mol and S 186.25 J/(mol K) (Chase 1998,
+NIST-JANAF's tables), cp 35.69 J/(mol K) at 298 K. With the table's carbon dioxide and steam it burns for 802.3 kJ/mol,
+its lower heating value. Confidence: high.
+
+**Its diffusion in air (measured).** NIST TN 2279 (D. R. Burgess Jr., 2024), Table 1a, methane in nitrogen: 0.221 cm²/s
+at 298 K, the power of T 1.637 and B 48.119 K in its form (as steam's, "Gases' diffusion in air (Stage 50)"); nitrogen
+stands for air. Confidence: high.
+
+**Its burning's rate (measured, its abstract read).** Dryer and Glassman 1973, "High-temperature oxidation of CO and
+CH4" (14th Symposium (International) on Combustion, 987): in a turbulent flow reactor, -d[CH4]/dt = 10^(13.2 +- 0.20)
+exp(-(48,400 +- 1200) / RT) [CH4]^0.7 [O2]^0.8 mol/cm³ s, R in cal. The paper was not read: the abstract is as the US
+EPA's HERO database prints it (record 6289932). It is the rate of methane that stands in a vessel with air; a burner's
+feed burns as it comes, at no rate. Held by `measured: methane burns at Dryer and Glassman's overall rate ...`.
+*Not used*: Westbrook and Dryer's 1981 row for methane, whose orders (-0.3 in the fuel) and factor are printed
+differently by each paper that cites it, and whose negative order has no limit as the gas runs out.
+
+**A flame's heat at its stagnation point (measured, read second-hand).** 1.5 times Sibulkin's laminar law ("The spirit
+burner (Stage 124)"): Horsley, Purvis and Tariq 1982 measured natural gas flames at 1.2 to 1.8 times it, the mixture's
+speed and make deciding where, as M. J. Remie's thesis cites them (TU Eindhoven 2007, doi 10.6100/IR617047). The
+middle is used. A Bunsen wide open gives a cold wall some 118 kW/m² at its middle. Held by `measured: a flame's
+stagnation point is Sibulkin's law times ...`. Confidence: medium (a fifth either way).
+
+**How it falls along a wall (calibrated).** (1 + s / D)^-1.5, s the way along the wall from its middle, D the burnt
+gas's breadth: one number, fitted to the share of its gross heat (890.6 kJ/mol) that a methane flame gives a steel pot
+101 mm across and 150 mm tall, 50 mm over a 5 mm bore that draws in half its air: 71, 72 and 69 % at 250, 375 and 600 W
+(Laguillo, Ochoa and others, J. Nat. Gas Sci. Eng. 2021, read from the University of Cantabria's repository, Fig. 12,
+a simulation its authors hold to measurements). Here 76, 72 and 66 %: the exponent turns the level, not the trend. Held
+within 12 % by `measured: a flame's heat into a pot is Laguillo et al.'s ...`. Confidence: medium; a low flame is
+over-read by some 7 %.
+*Not used*: a thesis on premixed impinging flames whose flux, integrated over its plate, is more than its flame's
+power; a wall flux is checked against its flame's own power before it is taken.
+
+**Design.** The gap from a Bunsen's top to a tripod's gauze, 55 mm; the zone, a millimole of the room's air; the main, a
+thousand moles. What each is for: `docs/TDD_514_BUNSEN_BURNS.md`.
+
 ## A flame's fields (Stage 313)
 
 `data/flame.json`'s `field`; the solver in `native/game/src/flame_field.cpp` (run at build time by `chem_flamegen`,
