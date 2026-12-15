@@ -40,6 +40,39 @@
   - **`settle_or_spin`** (year 1): copper hydroxide brought out in two tubes, one spun, one left to stand; the liquid
     over each read on the density meter and the refractometer.
 
+## 0.499.1 (2026-12-15, Stage 488; converged flames)
+
+- `docs/TDD_488_CONVERGED_FLAMES.md` (T-BURN-1, R-BURN-1). The picture alone: no instrument's reading moves.
+  - **The study** (`tools/flame_study.py`: each variant's rungs solved on the runners, a rung a shard; `chem_flamegen`
+    says each rung's time and Roper's height): 6, 8 and 10 cells a bore's radius, settled 0.3 or 0.8 s, averaged 0.4
+    or 1.0 s. A finer grid moves the heights by a few per cent and makes a lazy flame's puffs no more regular (they
+    are chaotic); a longer average makes them regular: 0.57 to 0.98 of four of the five lazy rungs' fluctuation held
+    by their first harmonics (0.10 to 0.96 before).
+  - **The flames were never short.** Roper's correlation is a luminous height; Sunderland et al. (Combust. Flame
+    116, 1999) measured the stoichiometric one at 0.73 of it, where the solver's are. `data/flame.json` "checks":
+    two methane jets at their conditions, solved with the ladders and held within 15 % of their L = 0.129 d Re; the
+    Bunsen's ladder held within a quarter of 0.73 of Roper's (was within 35 % of Roper's).
+  - **Settled 0.8 s, averaged 1.0 s** (were 0.3 and 0.4): the ladders solved on the runners (`make flame-fields`).
+  - **The solver's step held stable.** Its diffusion is explicit and its step was the flow's alone: on a small bore's
+    cells (the jets', the spirit's wick) past the stable limit. Now at most 0.9 h^2 / 4D at the flame's temperature;
+    the Bunsen's rungs are as they were, the jets' heights 11 % short and 9 % long of the measured, and the spirit
+    burner's tall flames, its "noise" before, cycle at 11 to 13 Hz.
+  - **A cycle is what repeats.** The solver keeps a cycle wherever it finds one (a rise counted after a dip: the
+    nearly closed Bunsen read at twice its rate before); a rung is drawn puffing where its first three harmonics hold
+    `cycle_held` (0.4) of its fluctuation (was: its frequency within 0.3 of Cetegen and Ahmed's), each burner at the
+    mean of its puffing rungs' frequencies. The spirit burner's tall flame flickers.
+  - **The roadmap's lighting stage written in two parts** (the user's scope, 2026-12-15; `docs/roadmap/BURNERS.md`
+    T-BURN-12a, 12b): reflections that reach things of their own layer; then flames as light sources.
+
+## 0.499.0 (2026-12-15, Stage 499; every way onto a train asks the branch's gate; a failed build ends a train)
+
+- `docs/TDD_499_ONE_WAY_ABOARD.md` (T-DEV). No behaviour of the lab changes, and no record does.
+  - **A branch whose own gate is red boards no train, whichever way it would**: a stacked train asks as the first does;
+    a branch that would share a train waits while GitHub does not answer (an hour at most); a train that failed
+    leaves out those red by now before anything is searched or halved.
+  - **A build's or the Godot job's failure is the verdict at once**: a branch's gate is red then, its shards still
+    running, and a train's run is ended. Before, stage-474 (no `<cmath>`), red at 20:19, failed trains until 00:35.
+
 ## 0.493.0 (2026-12-14, Stage 493; a train failed on its build leaves out the branch that brought the error)
 
 - `docs/TDD_493_BUILD_CULPRIT.md` (T-DEV). No behaviour of the lab changes, and no record does.
