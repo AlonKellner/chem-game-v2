@@ -19,6 +19,9 @@
   - **Melting's heat at rest by each piece's share of the liquid** (Nu 2 / (1 − a/b), (b/a)³ = 1 + V_liquid / V_solid;
     2 in plenty of water, 135 for crushed ice in 5 g of its meltwater): on their real area, Nu 2 held crushed ice's
     water 6 °C over 0 under a burner. heating_curve's plateau holds at 0.1-0.3 °C, then turns up over some 25 s.
+  - Eight golden records re-made with the user's approval: the ice and salt left in six experiments' baths, the moment
+    heating_curve's last ice goes (its tutorial says the line bends upward there), magnesium_oxide's flare 3 °C lower
+    (the nitride gives magnesium back over 2,020 °C, no longer counted as 20 µm grains).
 
 ## 0.499.1 (2026-12-15, Stage 488; converged flames)
 

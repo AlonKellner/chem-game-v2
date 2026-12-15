@@ -14,7 +14,7 @@ with data and create the correct general (and specific if required) solution"; t
 | 1b | (found in phase 2, the user's choices 2026-12-14) a grain's absorption from its k where sourced (ice's, Warren and Brandt); the kernel's mush keeps a growing solid's pieces; melting's heat at rest by each grain's share of the liquid | done: `mie::grain_reflectance`, `absorption_share`; `sim.cpp`'s Stage 71 rule by area; Nu = 2 / (1 − a/b) |
 | 2 | A sediment as a bed of finite depth: the ray passes through it as through a haze, its depth by its grains' transport scattering; opaque where that is deep (every bed today, to the bit) | done: `bed_code` (MORE y), `bed_depth`; crushed ice in water L 92 against the water's 88, out of it 96-98 |
 | 3 | A damp bed (out of its liquid, within its capillary rise) | done as the level its liquid fills its pores to; no rise over it, no film's trap from the side (below) |
-| 4 | Records, pictures, the look | |
+| 4 | Records, pictures, the look | the 8 records re-made (below); the user's look pending |
 
 ## Phase 0: why ice is grey, and what wet powders do (2026-12-14)
 
@@ -117,9 +117,28 @@ commit and main as it stood (285b9b843) both matched the record digest for diges
 the water, 96.2 over it; dry 97.6; a fine baryte bed opaque (its code 0). Frost on crushed ice for 2 s: 0.35 mg, its pieces
 2,000 → 2,120. 10 g of water in 110 g of crushed ice: wet to 0.68 cm; a trace of meltwater: none of it.
 
+## Records (the user's approval, 2026-12-15)
+
+The golden check of every experiment on the merge with main (Stage 493): 70 as recorded, 8 beyond their resolutions, all
+by the kernel's two changes (pieces kept, melting's heat by each piece's share). Each run was compared reading by
+reading: no product's mass, freezing point or instrument the experiments are about moved past its resolution, but these.
+
+| Experiment | The most moved | Recorded | Now | Resolutions |
+|---|---|---|---|---|
+| heating_curve | the ice's beaker as the last milligram goes (step 12) | 0.66 °C | 6.14 °C | 54.8 |
+| alum | the bath's ice (step 26) | 35.17 g | 35.98 g | 80.5 |
+| charles | the cold bath's ice (step 3) | 57.87 g | 58.03 g | 15.8 |
+| thermometer | the cold bath's ice (step 5) | 59.16 g | 59.24 g | 7.9 |
+| ammine | the bath's ice (step 31) | 322.09 g | 322.12 g | 3.7 |
+| freezing_point, freezing_ideal | the bath's salt undissolved | 32.21 g | 32.33 g | 11.5 |
+| freezing_point | the water's tube after its jump back (step 12) | −0.18 °C | −0.004 °C | 1.8 |
+| magnesium_oxide | the crucible in the flare (step 10) | 2,894.3 °C | 2,891.3 °C | 30.4 |
+
+heating_curve's tutorial said the line stands still "until the last of the ice is gone"; it says now until the ice is
+nearly gone, then that it bends upward, and why (the user's choice).
+
 ## Open
 
 - **The same cell for what dissolves.** A crystal dissolving in a little liquid (Sh 2 at rest, Stage 57) has the same
   geometry; its transport is left as it was, as no record of this stage asks for it.
-
 - **Ice floats.** A floating solid is drawn as a sediment on the floor (GAME_SPEC §20; Stage 485's).
