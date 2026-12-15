@@ -3212,6 +3212,10 @@ their heat to a bulk cooler than their own boiling point until they are gone, or
   what floats or lies in it. Its
   sediment's strata hold what rests on its floor alone, and a hand's pour takes a cream with the liquid it floats on
   before what lies under it (§4.3 `Edge::carried_of`: each solid at its own share).
+  - **A pile its liquid cannot bear** stands on the floor. A liquid bears a pile once it fills the pores of what sinks
+    into it: its solids' volume times (their density less what is over them) / (the liquid's less that), times (1 −
+    packing) / packing. With less of it than that down to the floor the pile is the floor's, its underside coming down
+    to it without a jump: 110 g of crushed ice stands on a beaker's floor in 100 g of water, and floats in 120.
 - **A sediment's strata coloured** (Stage 476, `docs/TDD_476_STRATA_COLOURS.md`; T-LIQ-20 part 2; the user's choices,
   2026-12-14: picture only, bands by height). Each deposit holds its own solids (`Item::Stratum::solids`, each
   species' volume; saved, not digested): what newly lies is made of what was held up; a solid that leaves (dissolved,
