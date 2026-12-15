@@ -21,17 +21,23 @@ and the heap's.
   of it flocs at `gel = (d/d₀)^(D−3)` (half a heap's packing at most, Stage 316's), the rest whole grains among them:
   `1 / ((1 − f) + f / gel)`, a heap's 0.5 at most. Where the cloud filled its flocs' network and lay whole, it lies at
   the share it had. Deposits laid as one add their bulks.
-- **It packs** (`pack_strata`) from the top down, by Stage 316's drained network (`flocs::packed_share`), each by its
-  own grains' mesh. The liquid's way out of a network is driven by the weight on it: Stage 316's law has the network's
-  own; under a load it is steeper by (the load and the deposit's own weight) over the network's own weight, all in the
-  liquid, and the deposit's time runs that much faster. It is the same Darcy law, so no number is added. A heap's
-  packing is the most, and what has reached it stays there.
+- **It packs** (`pack_strata`) by Stage 316's drained network (`flocs::packed_share`), each deposit by its own grains'
+  mesh. **Deposits of sludge on one another are one sludge**: what the lower gives up leaves through the upper, so each
+  drains over the height of them all, and a uniform sludge kept as two deposits packs as it would as one. Each
+  draining over its own height alone (the first build's) packed a thin deposit between two thick ones to a heap's
+  packing over a loose one: found at the look's rehearsal.
+- **A load**: the liquid's way out of a network is driven by the weight on it. Stage 316's law has the network's own;
+  under what lies packed on it, it is steeper by (the load and the sludge's weight) over the network's own weight, all
+  in the liquid, and its time runs that much faster. It is the same Darcy law, so no number is added. A sludge is no
+  load while it is loose (its liquid holds it). A heap's packing is the most, and what has reached it stays there.
 - **The bed's share is its deposits'**, by their bulk (`bed_share`, digested as before).
 - **`Stratum::Solid::grains`**: how many grains of each solid the deposit holds, so its own size. What dissolves
   shrinks grains and keeps their number; a deposit that loses solids loses their grains; what newly lies brings what
   the cell counts and no deposit does. All of it lying, the finest deposit takes what is left to count (nuclei).
 - **`Item::tipped`**: a tip's own grains until it lands. The kernel's mean takes a tipped spoon of coarse oxide into
-  the sub-micron oxide its cloud is making: without it, 0.85 mm grains came out at 0.34 µm.
+  the sub-micron oxide its cloud is making: without it, 0.85 mm grains came out at 0.34 µm. What lands in the same
+  step beside it is judged by itself: the cloud's sludge rains, level (the first build laid it as a point's, with the
+  tip's mix).
 - **The cloud's own law** (`solids_are`, `coarse_at`, `falls_of`, `gel_share`): its clumping, its fall and the share it
   gels at are those of what is held up (`held_of`: the cell's amount and grains less the deposits'). What a stirrer
   must lift is still all of it.

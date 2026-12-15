@@ -188,6 +188,43 @@
 			"error": "Under a step's worth (a thousandth of its mass share) from its top to its floor, or the layer splits; what crosses its ends between layers is read from the layers' means, not the profile's ends"
 		},
 		{
+			"id": "profile_keeps_one_field",
+			"about": "model",
+			"touches": [
+				"phase:liquid",
+				"phase:aqueous"
+			],
+			"text": "A profile keeps its field (Stage 474): a column holds the field its profiles formed in now and one before it, the stronger by its field times its age (to 1e6 s), faded by e^(-t/1e6 s); the profile held fades at its slowest mode's rate in the field now; a field that moves by under a hundredth is the same field",
+			"error": "A rotor run up and down several times holds the strongest of its runs, not their sum; the held profile's higher modes fade faster than the first's (its shape at the ends rounds sooner): under a tenth of its contrast once a fifth of the slowest time has passed"
+		},
+		{
+			"id": "draw_does_not_mix",
+			"about": "model",
+			"touches": [
+				"glassware:pipette"
+			],
+			"text": "A pipette's draw by height (Stage 474) takes a slab of the vessel's contents centred on its tip, each layer's share of it by its profile there, its sinking solids by the cloud's and the bed's shares; the liquid around the slab closes over it unmixed, and its layer's profile stays as it was",
+			"error": "A real tip draws a sphere's worth, not a slab, and stirs what is about it a little: a strong gradient's draw reads its mean over a few mm more"
+		},
+		{
+			"id": "refractometer_liquid_only",
+			"about": "instrument",
+			"touches": [
+				"kind:refractometer"
+			],
+			"text": "An Abbe refractometer (Stage 474) reads its drops' liquid at its prisms' 20 °C, whatever the drops' own temperature: the index's model is the table's at 20 °C (Stage 460's); what is suspended in the drops is not seen; the room's air is Ciddor's dry air at the room's density",
+			"error": "A cloudy drop blurs a real Abbe's line, a sample far from 20 °C settles to it in a minute on a bath's prisms; the air's moisture moves its index by some 1e-6"
+		},
+		{
+			"id": "density_meter_bulk",
+			"about": "instrument",
+			"touches": [
+				"kind:density_meter"
+			],
+			"text": "A density meter (Stage 474) reads its 2 mL's whole density, solids in it too, at its U-tube's own temperature, which comes to the room's through a heat conductance chosen to settle it in some 20 s",
+			"error": "A real U-tube with a bubble or a solid in it reads wrongly and says so; its cell's temperature follows its own Peltier-free housing, not a fixed conductance"
+		},
+		{
 			"id": "conventional_ion_volumes",
 			"about": "model",
 			"touches": [
@@ -1034,6 +1071,15 @@
 			],
 			"text": "The picture is drawn with limits on a ray where its frame cannot afford none (Stage 465, the user's choice; Stage 484; §12.3). It starts with five: no reflection inside a vessel past its first clear surface's is followed (its share crosses its vessel as the ray did and shows the wall's light at the pixel); a ray is traced at one wavelength, 550 nm, and every colour lands where it does (a prism's and a grating's rays at four); a ray turned back inside a body, or one that has met four of its surfaces, goes straight on; a pixel whose rays all go one way shows its beam's estimate, with no chance rays to correct it. While frames keep the display's refresh they are lifted to the picture with none, as far as the frame affords; frames missed bring them back. The truth, the CPU's frames and `make run FULL=1` are the picture with none",
 			"error": "With the five, under 1 % of a picture's pixels differ visibly from the picture with no limit (the most, of thirteen scenes: 0.7 %, tubes in a bath carried): faint second reflections in glass are a share of the wall's light, a rim's colour fringes are gone, the light held in a rim ends sooner. A bench whose frame has room shows the picture with none half a second after its frames keep the refresh; a view whose frame is missed (vessels seen close and changing) keeps the five"
+		},
+		{
+			"id": "picture_waits_turn",
+			"about": "picture",
+			"touches": [
+				"all"
+			],
+			"text": "On the GPU, pixels whose work a frame cannot hold wait their turn as they are (Stage 382, 464, 495; §12.3): one with no kept rays and one whose rays moved are traced again in turns, and one whose content alone changed (a liquid's colour, a bath's temperature at each step) is coloured again on its tile's turn, the stride set by the rays' budget, eight frames at most",
+			"error": "A changing vessel seen close shows its content up to seven frames (a twentieth of a second) behind, tile by tile (2 by 32 pixels); at the fitted view, and whenever the changed pixels fit the budget, none waits"
 		},
 		{
 			"id": "solution_index_liquids",

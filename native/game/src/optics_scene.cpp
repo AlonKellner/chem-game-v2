@@ -170,7 +170,8 @@ const LwirMedia &lwir_media() {
 		LwirMedia o;
 		const auto fill = [](const char *name, std::array<double, LWIR_ROW> &alpha, std::array<double, LWIR_ROW> &n) {
 			const chem::SpeciesId id = builtin_table().find(name);
-			const chem::optics::LwirSpectrum *nn = id.index >= 0 ? chem::optics::lwir_n(id) : nullptr, *kk = id.index >= 0 ? chem::optics::lwir_k(id) : nullptr;
+			const chem::optics::Media &built = builtin_table().media();
+			const chem::optics::LwirSpectrum *nn = id.index >= 0 ? built.lwir_n(id) : nullptr, *kk = id.index >= 0 ? built.lwir_k(id) : nullptr;
 			for (int i = 0; i < LWIR_ROW; ++i) {
 				const size_t j = static_cast<size_t>(i);
 				alpha[j] = nn && kk ? chem::optics::absorption_per_cm((*kk)[j], chem::optics::lwir_nm(i)) : 0.0;
@@ -190,8 +191,8 @@ const LwirMedia &lwir_media() {
 // made it. (Stage 127, §12.3) Where its layers stand apart each stratum has its own index and the tracers read those
 // (below, with the bands): the mercury is then a mirror under the water, no ray goes into it, and what is here is
 // read only where nothing is traced (refraction off) and while two liquids are in one layer, before they part.
-bool is_metal(chem::SpeciesId id) {
-	const Spectrum &k = chem::optics::extinction_index(id);
+bool is_metal(const chem::optics::Media &lit, chem::SpeciesId id) {
+	const Spectrum &k = lit.extinction_index(id);
 	return k[k.size() / 2] > 0.0;
 }
 
@@ -200,7 +201,7 @@ bool metal_liquid(const chem::SpeciesTable &species_table, const SubstanceView &
 		return false;
 	}
 	const chem::SpeciesId id = species_table.find(s.species);
-	return id.index >= 0 && is_metal(id);
+	return id.index >= 0 && is_metal(species_table.media(), id);
 }
 
 bool metal_under_liquid(const chem::SpeciesTable &species_table, const ItemView &v) {
@@ -220,7 +221,7 @@ void add_metal(const chem::SpeciesTable &species_table, const SubstanceView &s, 
 	if (share < 1e-3) {
 		return;
 	}
-	const Spectrum &k = chem::optics::extinction_index(species_table.find(s.species));
+	const Spectrum &k = species_table.media().extinction_index(species_table.find(s.species));
 	for (size_t i = 0; i < k.size(); ++i) {
 		row[i] += static_cast<float>(share * 4.0 * PI * k[i] / ((380.0 + static_cast<double>(i)) * 1e-7));
 	}
@@ -253,7 +254,7 @@ void count_solutes(const chem::SpeciesTable &table, const std::vector<SubstanceV
 			into.liquid_ml += s.ml;
 		} else if (s.phase == 'a' && s.mol > 0.0) {
 			const chem::SpeciesId id = table.find(s.species);
-			const double r = id.index >= 0 ? chem::optics::molar_refraction(id) : 0.0;
+			const double r = id.index >= 0 ? table.media().molar_refraction(id) : 0.0;
 			if (r != 0.0) {
 				into.refraction += s.mol * r;
 				into.solute_ml += s.ml;
@@ -286,6 +287,10 @@ void add_solutes(const Solutes &with, const Spectrum &water_n, float *n) {
 double lwir_reflectance(std::string_view name) {
 	return 1.0 - chem::optics::lwir_emissivity(name).value_or(0.9);
 }
+// (Stage 478) a solid species', by its table's media
+double lwir_reflectance(const chem::optics::Media &lit, std::string_view name) {
+	return 1.0 - lit.lwir_emissivity(name).value_or(0.9);
+}
 
 // (Stage 457) each reflecting solid with its grains' index, by mass: under a liquid, its colour its wet one (wet_powders)
 struct Grains {
@@ -295,14 +300,14 @@ struct Grains {
 
 // (Stage 476: a vessel's solids and each of its strata's) a solid's part in a mixture of powders, by its mass: its
 // reflectance in the visible and in the long-wave, and (reflecting) its grains
-void add_powder(chem::SpeciesId id, Kind kind, const std::string &species, double g, double size_um, int64_t particles, Spectrum &reflectance, double &solid_lw, double &solid_g, std::vector<Grains> &grains) {
+void add_powder(const chem::optics::Media &lit, chem::SpeciesId id, Kind kind, const std::string &species, double g, double size_um, int64_t particles, Spectrum &reflectance, double &solid_lw, double &solid_g, std::vector<Grains> &grains) {
 	// (Stage 92) a metal as fine grains (a spongy deposit) reflects less: its own factor under its size
-	const chem::optics::Fine *fine = kind == Kind::Reflect ? chem::optics::fine(id) : nullptr;
+	const chem::optics::Fine *fine = kind == Kind::Reflect ? lit.fine(id) : nullptr;
 	const double darker = fine != nullptr && size_um < fine->below_um ? fine->factor : 1.0;
 	for (size_t i = 0; i < reflectance.size(); ++i) {
-		reflectance[i] += g * (kind == Kind::Reflect ? darker * chem::optics::spectrum(id)[i] : GREY);
+		reflectance[i] += g * (kind == Kind::Reflect ? darker * lit.spectrum(id)[i] : GREY);
 	}
-	solid_lw += g * lwir_reflectance(species); // (by mass, below)
+	solid_lw += g * lwir_reflectance(lit, species); // (by mass, below)
 	solid_g += g;
 	if (kind == Kind::Reflect) {
 		grains.push_back({ id, g, darker, size_um, mie::index_of(species.c_str()), static_cast<double>(particles), mie::placed_in(species.c_str()) });
@@ -314,7 +319,7 @@ void add_powder(chem::SpeciesId id, Kind kind, const std::string &species, doubl
 // or dry its grains turn aside more or less where their index is farther from or nearer to that around them (Mie,
 // at the sodium D line), what they take the same. Mixed by mass as before. `liquid_n`: its liquid's index (none: 0, a
 // metal: -1); `wet`: it holds a liquid
-void wet_powders(const std::vector<Grains> &grains, double solid_g, double liquid_n, bool wet, float *solid) {
+void wet_powders(const chem::optics::Media &lit, const std::vector<Grains> &grains, double solid_g, double liquid_n, bool wet, float *solid) {
 	if (!(solid_g > 0.0) || !(liquid_n >= 0.0)) { // (under a metal: as placed)
 		return;
 	}
@@ -330,7 +335,7 @@ void wet_powders(const std::vector<Grains> &grains, double solid_g, double liqui
 	const int nm_count = static_cast<int>(mixed.size());
 	const double first = static_cast<double>(chem::optics::FIRST_NM);
 	for (const Grains &gr : grains) {
-		const Spectrum &row = chem::optics::spectrum(gr.id);
+		const Spectrum &row = lit.spectrum(gr.id);
 		const bool known = gr.n > 0.0 && gr.size_um > 0.0 && gr.placed != around;
 		// (each a grain's scattering in that medium over in air: the one over the other is around's over placed's)
 		const std::vector<double> to = known && around > 1.0 ? mie::scatter_ratio(gr.n, gr.size_um, around, first, nm_count) : std::vector<double>();
@@ -614,6 +619,7 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 	// (Stage 148, GAME_SPEC §13, A lab's tables) the table a substance's name is found in (its id: what the generated
 	// optical data are read by): the room's lab's
 	const chem::SpeciesTable &species_table = table_of(room.table);
+	const chem::optics::Media &lit = species_table.media(); // (Stage 478) what the lab's own species do to light
 	// (Stage 96, the user's rule for a tubing's bridge) A tube's section of a run of layers is in the scene once in each
 	// of them, at the same place in the room, the same vessel (its `span`): the one nearest the eye is the one the
 	// screen lists, the others its echoes, there for the rays that come to their layers. The bodies as given keep
@@ -1267,29 +1273,29 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 		const int first_line = line_count;
 		for (const SubstanceView &s : v.contents) {
 			const chem::SpeciesId id = species_table.find(s.species);
-			const Kind kind = id.index >= 0 ? chem::optics::kind(id) : Kind::None;
+			const Kind kind = id.index >= 0 ? lit.kind(id) : Kind::None;
 			if (s.wall) {
-				if (id.index >= 0 && chem::optics::index_density(id) > 0.0) {
+				if (id.index >= 0 && lit.index_density(id) > 0.0) {
 					// a wall with an index: glass (GAME_SPEC §12.3)
-					const Spectrum &n = chem::optics::refractive_index(id);
+					const Spectrum &n = lit.refractive_index(id);
 					for (size_t i = 0; i < n.size(); ++i) {
 						wall_index[i] = static_cast<float>(n[i]);
 					}
 					glass = true;
 				}
 				if (kind == Kind::Transmit) {
-					const Spectrum &tr = chem::optics::spectrum(id);
+					const Spectrum &tr = lit.spectrum(id);
 					for (size_t i = 0; i < tr.size(); ++i) {
 						wall[i] = static_cast<float>(-std::log(tr[i]));
 					}
 				}
 				// its long-wave rows (Stage 46): glass's absorption and index; a membrane's depth
 				for (int i = 0; i < LWIR_ROW; ++i) {
-					if (chem::optics::index_density(id) > 0.0) {
+					if (lit.index_density(id) > 0.0) {
 						lw[WALL_ROW * LWIR_ROW + i] = static_cast<float>(media.glass_alpha[static_cast<size_t>(i)]);
 						lw[WALL_INDEX_ROW * LWIR_ROW + i] = static_cast<float>(media.glass_n[static_cast<size_t>(i)]);
 					} else if (kind == Kind::Transmit) {
-						lw[WALL_ROW * LWIR_ROW + i] = static_cast<float>(-std::log(std::max(chem::optics::lwir_transmittance(s.species).value_or(1.0), 1e-30)));
+						lw[WALL_ROW * LWIR_ROW + i] = static_cast<float>(-std::log(std::max(lit.lwir_transmittance(s.species).value_or(1.0), 1e-30)));
 					}
 				}
 				continue;
@@ -1308,11 +1314,11 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 				// pixel's history is kept while it drifts by less)
 				const double exact = s.mol / (v.liquid_ml / 1000.0);
 				const double molar = exact > 0.0 ? std::exp(std::round(std::log(exact) / 0.002) * 0.002) : 0.0;
-				const Spectrum &e = chem::optics::spectrum(id);
+				const Spectrum &e = lit.spectrum(id);
 				for (size_t i = 0; i < e.size(); ++i) {
 					liquid[i] += static_cast<float>(e[i] * LN10 * molar);
 				}
-				for (const chem::optics::Line &l : chem::optics::lines(id)) {
+				for (const chem::optics::Line &l : lit.lines(id)) {
 					if (line_count < MAX_LINES) {
 						const size_t o = static_cast<size_t>(line_count++) * 4;
 						lines[o] = static_cast<float>(l.centre_nm);
@@ -1326,14 +1332,14 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 				// (to 0.2 %, as a liquid's)
 				const double exact = s.mol / (v.gas_ml / 1000.0);
 				const double molar = std::exp(std::round(std::log(exact) / 0.002) * 0.002);
-				const Spectrum &e = chem::optics::spectrum(id);
+				const Spectrum &e = lit.spectrum(id);
 				float *gas = &rows[static_cast<size_t>((set * ROWS_PER_SET + GAS_ROW) * ROW)];
 				for (size_t i = 0; i < e.size(); ++i) {
 					gas[i] += static_cast<float>(e[i] * LN10 * molar);
 				}
 			}
 			if (s.phase == 's' && s.g > 0.0) {
-				add_powder(id, kind, s.species, s.g, s.size_um, s.particles, reflectance, solid_lw, solid_g, grains);
+				add_powder(lit, id, kind, s.species, s.g, s.size_um, s.particles, reflectance, solid_lw, solid_g, grains);
 				const double cm = s.size_um * 1e-4;
 				cross_section_cm2 += static_cast<double>(s.particles) * PI * cm * cm / 4.0;
 			}
@@ -1357,7 +1363,7 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 			const auto weighed = [&](const SubstanceView &s) {
 				const chem::SpeciesId id = s.wall || s.phase != 'l' || !(s.ml > 0.0) ? chem::SpeciesId{ -1 } : species_table.find(s.species);
 				// (none known: a liquid of no index is not weighed; Stage 99: nor a metal under another liquid)
-				return id.index < 0 || chem::optics::refractive_index(id)[0] == 1.0 || (under && is_metal(id)) ? chem::SpeciesId{ -1 } : id;
+				return id.index < 0 || lit.refractive_index(id)[0] == 1.0 || (under && is_metal(lit, id)) ? chem::SpeciesId{ -1 } : id;
 			};
 			for (const SubstanceView &s : v.contents) {
 				weighed_ml += weighed(s).index >= 0 ? s.ml : 0.0;
@@ -1368,14 +1374,14 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 					continue;
 				}
 				const double share = index_share(s.ml, weighed_ml); // (Stage 127: to a thousandth)
-				const Spectrum &n = chem::optics::refractive_index(id), &k = chem::optics::extinction_index(id);
+				const Spectrum &n = lit.refractive_index(id), &k = lit.extinction_index(id);
 				for (size_t i = 0; i < n.size(); ++i) {
 					n_sum[i] += share * n[i];
 					k_sum[i] += share * k[i];
 				}
 				weight += share;
 			}
-			const Spectrum &water_n = chem::optics::refractive_index(species_table.find("water"));
+			const Spectrum &water_n = lit.refractive_index(species_table.find("water"));
 			float *liquid_k = &rows[static_cast<size_t>((set * ROWS_PER_SET + LIQUID_K_ROW) * ROW)];
 			for (size_t i = 0; i < water_n.size(); ++i) {
 				liquid_index[i] = static_cast<float>(weight > 0.0 ? n_sum[i] / weight : water_n[i]);
@@ -1396,7 +1402,7 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 			}
 		}
 		// (Stage 457) a powder whose grains' index is known is seen in what lies around it (wet_powders)
-		wet_powders(grains, solid_g, liquid_n, v.liquid_ml > 0.0, solid);
+		wet_powders(lit, grains, solid_g, liquid_n, v.liquid_ml > 0.0, solid);
 
 		// ---- where it is
 		if (ball) {
@@ -1445,25 +1451,25 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 							add_metal(species_table, sv, std::min(sv.ml / layer.liquid_ml, 1.0), band_liquid);
 						}
 						const chem::SpeciesId id = species_table.find(sv.species);
-						if (id.index < 0 || sv.phase == 's' || chem::optics::kind(id) != Kind::Absorb) {
+						if (id.index < 0 || sv.phase == 's' || lit.kind(id) != Kind::Absorb) {
 							continue;
 						}
 						// (a concentration to 0.2 %: a gradient spreading slowly keeps its pixels' histories between steps)
 						const double molar = sv.mol / (layer.liquid_ml / 1000.0);
 						const double kept = molar > 0.0 ? std::exp(std::round(std::log(molar) / 0.002) * 0.002) : 0.0;
-						const Spectrum &e = chem::optics::spectrum(id);
+						const Spectrum &e = lit.spectrum(id);
 						for (size_t i = 0; i < e.size(); ++i) {
 							band_liquid[i] += static_cast<float>(e[i] * LN10 * kept);
 						}
 					}
 					// (Stage 460) its index: its clear liquids' by their volumes (to a thousandth each, as the body's), and its
 					// solutes' share; water's where it holds no clear liquid of an index known (a metal's layer is its stratum's)
-					const Spectrum &water_n = chem::optics::refractive_index(species_table.find("water"));
+					const Spectrum &water_n = lit.refractive_index(species_table.find("water"));
 					Spectrum n_sum{};
 					double clear_ml = 0.0, weight = 0.0;
 					const auto clear = [&](const SubstanceView &sv) {
 						const chem::SpeciesId id = sv.wall || sv.phase != 'l' || !(sv.ml > 0.0) ? chem::SpeciesId{ -1 } : species_table.find(sv.species);
-						return id.index < 0 || chem::optics::refractive_index(id)[0] == 1.0 || is_metal(id) ? chem::SpeciesId{ -1 } : id;
+						return id.index < 0 || lit.refractive_index(id)[0] == 1.0 || is_metal(lit, id) ? chem::SpeciesId{ -1 } : id;
 					};
 					for (const SubstanceView &sv : layer.contents) {
 						clear_ml += clear(sv).index >= 0 ? sv.ml : 0.0;
@@ -1472,7 +1478,7 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 						const chem::SpeciesId id = clear(sv);
 						if (id.index >= 0) {
 							const double share = index_share(sv.ml, clear_ml);
-							const Spectrum &n = chem::optics::refractive_index(id);
+							const Spectrum &n = lit.refractive_index(id);
 							for (size_t i = 0; i < n.size(); ++i) {
 								n_sum[i] += share * n[i];
 							}
@@ -1726,18 +1732,18 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 							}
 						}
 						if (strata.size() > 1) {
-							const Spectrum &water_n = chem::optics::refractive_index(species_table.find("water"));
+							const Spectrum &water_n = lit.refractive_index(species_table.find("water"));
 							lie[STRATA_LIE] = static_cast<double>(strata.size());
 							for (size_t j = 0; j < strata.size(); ++j) {
 								const Stratum &stratum = strata[j];
 								Spectrum clear_n{}, metal_n{}, metal_k{};
 								double clear = 0.0, metal = 0.0;
 								for (const auto &[id, ml] : stratum.ml) {
-									const Spectrum &n = chem::optics::refractive_index(id), &k = chem::optics::extinction_index(id);
+									const Spectrum &n = lit.refractive_index(id), &k = lit.extinction_index(id);
 									if (ml < 1e-3 * stratum.all || n[0] == 1.0) {
 										continue; // (dissolved in it; or of no index known)
 									}
-									const bool is = is_metal(id);
+									const bool is = is_metal(lit, id);
 									const double share = index_share(ml, stratum.all); // (to a thousandth: a pixel's history is kept while it stands)
 									for (size_t i = 0; i < n.size(); ++i) {
 										(is ? metal_n : clear_n)[i] += share * n[i];
@@ -2113,7 +2119,7 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 					const double share = std::round(1024.0 * g / whole_g) / 1024.0;
 					if (share > 0.0) {
 						const chem::SpeciesId id = species_table.find(sv->species);
-						add_powder(id, id.index >= 0 ? chem::optics::kind(id) : Kind::None, sv->species, share, sizes[p], sv->particles, part_reflectance, part_lw, part_g, part_grains);
+						add_powder(lit, id, id.index >= 0 ? lit.kind(id) : Kind::None, sv->species, share, sizes[p], sv->particles, part_reflectance, part_lw, part_g, part_grains);
 					}
 				}
 				if (!(part_g > 0.0)) {
@@ -2127,7 +2133,7 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 				for (int i = 0; i < LWIR_ROW; ++i) {
 					colour[static_cast<size_t>(ROW + i)] = static_cast<float>(part_lw / part_g);
 				}
-				wet_powders(part_grains, part_g, liquid_n, v.liquid_ml > 0.0, colour.data());
+				wet_powders(lit, part_grains, part_g, liquid_n, v.liquid_ml > 0.0, colour.data());
 				int key = alike(colour, own_colour.data()) ? 0 : -1;
 				for (size_t c = 0; key < 0 && c < colours.size(); ++c) {
 					key = alike(colour, colours[c].data()) ? static_cast<int>(c) + 1 : -1;
