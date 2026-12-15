@@ -18,60 +18,60 @@
 			}
 		},
 		"alum": {
-			"all_steps": 21710,
-			"most_steps": 420,
-			"samples": 330,
-			"worst": 9.6,
+			"all_steps": 21807,
+			"most_steps": 422,
+			"samples": 331,
+			"worst": 7.2,
 			"x100": {
-				"all_steps": 6196,
-				"most_steps": 449,
-				"samples": 330,
-				"worst": 8.3
+				"all_steps": 6131,
+				"most_steps": 422,
+				"samples": 331,
+				"worst": 7.4
 			},
 			"parts": [
 				{
-					"all_steps": 6841,
+					"all_steps": 6832,
 					"most_steps": 420,
 					"samples": 95,
 					"x100": {
-						"all_steps": 2850,
+						"all_steps": 2855,
 						"most_steps": 420,
 						"samples": 95
 					},
-					"points": "37dd4f4381a704064f49755ad57bedb3ea51"
+					"points": "aaf02a3e8eb2c1d25e473b0e25b9bc3fe5de"
 				},
 				{
-					"all_steps": 3840,
+					"all_steps": 4380,
 					"most_steps": 60,
-					"samples": 64,
+					"samples": 73,
 					"x100": {
-						"all_steps": 625,
+						"all_steps": 705,
 						"most_steps": 12,
-						"samples": 64
+						"samples": 73
 					},
-					"points": "37dd4f4381a704064f49755ad57bedb3ea51"
+					"points": "aaf02a3e8eb2c1d25e473b0e25b9bc3fe5de"
 				},
 				{
-					"all_steps": 4260,
+					"all_steps": 3900,
 					"most_steps": 60,
-					"samples": 71,
+					"samples": 65,
 					"x100": {
-						"all_steps": 671,
+						"all_steps": 620,
 						"most_steps": 10,
-						"samples": 71
+						"samples": 65
 					},
-					"points": "37dd4f4381a704064f49755ad57bedb3ea51"
+					"points": "aaf02a3e8eb2c1d25e473b0e25b9bc3fe5de"
 				},
 				{
-					"all_steps": 6735,
-					"most_steps": 412,
-					"samples": 99,
+					"all_steps": 6635,
+					"most_steps": 422,
+					"samples": 97,
 					"x100": {
-						"all_steps": 1947,
-						"most_steps": 413,
-						"samples": 99
+						"all_steps": 1941,
+						"most_steps": 422,
+						"samples": 97
 					},
-					"points": "37dd4f4381a704064f49755ad57bedb3ea51"
+					"points": "aaf02a3e8eb2c1d25e473b0e25b9bc3fe5de"
 				}
 			]
 		},
@@ -508,15 +508,15 @@
 			}
 		},
 		"magnesium_oxide": {
-			"all_steps": 8876,
-			"most_steps": 1180,
+			"all_steps": 8662,
+			"most_steps": 1039,
 			"samples": 62,
-			"worst": 65.5,
+			"worst": 92.1,
 			"x100": {
-				"all_steps": 6452,
-				"most_steps": 1180,
+				"all_steps": 6238,
+				"most_steps": 1039,
 				"samples": 62,
-				"worst": 73.4
+				"worst": 102.1
 			}
 		},
 		"manometer": {
