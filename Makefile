@@ -40,7 +40,7 @@ BUILD_CORE := native/build-core
 BUILD_EXT := native/build
 BUILD_ASAN := native/build-asan
 
-.PHONY: web-serve pass-study pass-ab pass-cpu-profile pass-coverage shader-profile compile-cost pass-times local-waits remote remote-check remote-wait ci-compare asan-run core-run core-config lab-tests chem-tests chem-tool land land-priority land-check land-status pre-land play-ready cov-build impact-map pictures pass-cost prism prism-shots core check quick gate-clear-cache native native-debug native-asan asan-build asan-gate ctest gates gate gates-full test run godot-data demo demo-bench sessions sessions-check verify-check verify-record times-record times-check shares-record shares-check shares-pending shares-smoke records schema screenshots
+.PHONY: web-serve pass-study pass-ab pass-cpu-profile pass-coverage shader-profile compile-cost pass-times local-waits remote remote-check remote-wait flame-fields ci-compare asan-run core-run core-config lab-tests chem-tests chem-tool land land-priority land-check land-status pre-land play-ready cov-build impact-map pictures pass-cost prism prism-shots core check quick gate-clear-cache native native-debug native-asan asan-build asan-gate ctest gates gate gates-full test run godot-data demo demo-bench sessions sessions-check verify-check verify-record times-record times-check shares-record shares-check shares-pending shares-smoke records schema screenshots
 
 # ---------------------------------------------------------------- native (C++)
 # The three trees (docs/WORKFLOW.md):
@@ -118,6 +118,9 @@ compile-cost: native
 # GOVERNED=1: that with the governor on, the frame a player has; RAYS=n: the rays' budget (tools/pass_times.py)
 #   make pass-times [PLAY=data/plays/tubes.json] [BASE=main] [STUB=relay_step] [TURNS=3] [WHOLE=1|PLAIN=1|GOVERNED=1] [RAYS=30000] [FPS=33] [SECONDS=30]
 # (Stage 429) SECONDS=S: the play shortened, no step over S seconds of the screen (a census's A/B: 30 of a person's 120)
+# (Stage 465) WITH='LAB_NODES=1 LAB_LEGS=1,LAB_NODES=2': the tree's with a study's knobs set too, a version each (a
+# limit on a ray: docs/TDD_465_ZOOM_MEASURED.md); SHOTS=dir: each version's pictures at the play's shots; OUT=name: the
+# table's file named so (build/profile/pass_times_<name>.json), a study's many runs each their own
 # (Stage 311) every experiment's frames as a person plays it, against 8.3 ms: each opened from the menu (fitted, strict),
 # its tutorial played by verify's pupil at a person's pace for CENSUS_S (120) of the screen, governed, in a window, an
 # experiment a run through the GPU's queue (tools/census.py; ONLY=a,b; READ=1: the tables from the kept logs)
@@ -127,7 +130,8 @@ census: native
 	@python3 -I tools/census.py --godot $(GODOT) $(if $(ONLY),--only $(ONLY),) $(if $(CENSUS_S),--seconds $(CENSUS_S),) $(if $(filter 1,$(READ)),--read,)
 pass-times: native
 	@python3 -I tools/pass_times.py --godot $(GODOT) --project $(CURDIR)/$(GODOT_PROJECT) --play $(CURDIR)/$(PLAY) $(if $(BASE),--base $(BASE),) $(if $(STUB),--stub $(STUB),) \
-		$(if $(TURNS),--turns $(TURNS),) $(if $(filter 1,$(WHOLE)),--whole,) $(if $(filter 1,$(PLAIN)),--plain,) $(if $(filter 1,$(GOVERNED)),--governed,) $(if $(RAYS),--rays $(RAYS),) $(if $(FPS),--fps $(FPS),) $(if $(SECONDS),--seconds $(SECONDS),)
+		$(if $(TURNS),--turns $(TURNS),) $(if $(filter 1,$(WHOLE)),--whole,) $(if $(filter 1,$(PLAIN)),--plain,) $(if $(filter 1,$(GOVERNED)),--governed,) $(if $(RAYS),--rays $(RAYS),) $(if $(FPS),--fps $(FPS),) $(if $(SECONDS),--seconds $(SECONDS),) \
+		$(foreach w,$(WITH),--with $(w)) $(if $(SHOTS),--shots $(SHOTS),) $(if $(OUT),--out $(OUT),)
 
 
 
@@ -175,6 +179,12 @@ remote-check:
 		$(if $(SPARSE),--sparse $(SPARSE),)
 remote:
 	@python3 -I tools/remote.py cmd $(remote_os) $(if $(BUILD),--build $(BUILD),) $(if $(ITEMS),--items '$(ITEMS)',) -- $(CMD)
+# (Stage 481) the flame fields' rungs this machine's cache lacks (a change to the solver or its data), solved on GitHub's
+# runners, a column a shard, and kept here, so the build solves nothing (WAIT=0: started; tools/flame_fields.py fetch RUN)
+flame-fields: core-config
+	$(SLOT) --slots 2 --kind build --name flamegen --build $(BUILD_CORE) --targets chem_flamegen -- \
+		$(CMAKE) --build $(BUILD_CORE) -j 2 --target chem_flamegen
+	@python3 -I tools/flame_fields.py $(if $(filter 0,$(WAIT)),--no-wait,)
 remote-wait:
 	@python3 -I tools/remote.py wait $(RUN)
 # (Stage 210) every local run's wait and length by kind (HOURS, 24): those over LOCAL_MOST_S, the 90th percentile
@@ -491,6 +501,18 @@ run:
 ifeq ($(FLAT),1)
 RUN_ARGS += --rendering-method gl_compatibility
 endif
+# (Stage 465) FULL=1: the picture with no limit on a ray, the one the truth is (docs/TDD_465_ZOOM_MEASURED.md §10;
+# Stage 484: the host's frames given none at every level, docs/TDD_484_LIMITS_BY_THE_FRAME.md), for a look or a timing
+# beside the game's: make run FULL=1, make pass-times FULL=1. The screenshots' O4 holds the GPU to the truth, so it is
+# always taken so
+FULL_LIMITS := LAB_LEGS=3 LAB_NODES=4 LAB_TRACE_TURNS=4 LAB_TRACE_MOST=16 LAB_ONE_WAY=1
+ifeq ($(FULL),1)
+export LAB_LEGS := 3
+export LAB_NODES := 4
+export LAB_TRACE_TURNS := 4
+export LAB_TRACE_MOST := 16
+export LAB_ONE_WAY := 1
+endif
 # (Stage 251) the web's page (at OFF) in this machine's browser, served cross-origin isolated: WEB=<zip or folder>, or
 # the newest release run's of this branch (gh workflow run release.yml --ref <branch> -f os=web)
 web-serve:
@@ -522,6 +544,6 @@ screenshots gpu-parity: native
 	mkdir -p build/screenshots
 	rm -f build/screenshots/run.status
 	( $(SNAP) sh -c 'perl -e "alarm 120; exec @ARGV" $(GODOT) --headless --path "$$GPU_PROJECT" -s tools/screenshot.gd -- $(CURDIR)/build/screenshots && \
-		LAB_COMPILE_WAIT=1 $(GPU) perl -e "alarm 600; exec @ARGV" $(GODOT) --disable-vsync --path "$$GPU_PROJECT" -s tools/screenshot.gd -- $(CURDIR)/build/screenshots'; \
+		$(FULL_LIMITS) LAB_COMPILE_WAIT=1 $(GPU) perl -e "alarm 600; exec @ARGV" $(GODOT) --disable-vsync --path "$$GPU_PROJECT" -s tools/screenshot.gd -- $(CURDIR)/build/screenshots'; \
 		echo $$? > build/screenshots/run.status ) 2>&1 | tee build/screenshots/run.log
 	python3 -I tools/o4_record.py $(if $(O4_WRITE),write,check) build/screenshots/run.log --status $$(cat build/screenshots/run.status)
