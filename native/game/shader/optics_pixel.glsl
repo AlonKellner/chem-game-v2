@@ -1337,7 +1337,7 @@ Path path_of(vec2 p, float size) {
 			kelvin = row_value(temps + TEMPS_HOTTEST + 1);
 		}
 		if (band_range == 1 || hottest >= 500.0) {
-			q.key.w = q.key.w + 0.00137 * kelvin * w;
+			q.key.x = q.key.x + 0.00137 * kelvin * w; // (Stage 517: by the key's small part, as the lifts' tag below)
 		}
 		// (15: SHAPE_BLOCK; its vec4s 7 and 8: the body's tags, and where what lies in it changed)
 		vec4 tags = shape_vec(i * 15 + 7);
@@ -1381,6 +1381,10 @@ Path path_of(vec2 p, float size) {
 		// (Stage 484) and the lifts' tag: the limits on its rays were lifted since (lab::Detail), so what was kept of them
 		// (a lattice corner, a kept beam, its history) is traced again
 		q.shape = vec2(q.shape.x, q.shape.y + 0.173 * float(OPTICS_LIMITS_TAG));
+		// (Stage 517) and by the key's small part: its last is a sum of tags, ten million and more where a pixel looks through
+		// a few vessels, and a float there steps by one. The tag's share of it (0.08, by the shape) was rounded away, and
+		// a pixel at rest was not told that its limits were lifted
+		q.key.x = q.key.x + 0.173 * float(OPTICS_LIMITS_TAG);
 #endif
 		q.content = vec2(q.content.x + 1.37 * behind_changed.z, q.content.y + 1.37 * behind_changed.w);
 		q.zone = vec2(min(q.zone.x, behind_zone.x), max(q.zone.y, behind_zone.y));

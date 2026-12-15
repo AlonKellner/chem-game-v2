@@ -73,11 +73,18 @@ fi
 # `--rays` past what it asks): none shows less than no light (O45). Their rays land thousands of pixels off the screen,
 # where a wall averaged as a difference of places read as many times itself, or as nothing: the dots on the seams
 seams=data/plays/zoom_seams.json
-"$tool" study pass --play $seams --limits --level 0 --region 1000,424,110,6 --step 1 --every 2 --rays 1000000000 > "$dir/seams" 2>&1
+"$tool" study pass --play $seams --limits --level 0 --region 1000,424,110,6 --step 1 --every 2 --rays 1000000000 --lift "hold 6x" > "$dir/seams" 2>&1
 code=$?
 if [ $code -ne 0 ] || ! grep -q "hold_6x" "$dir/seams"; then
 	echo "pass_limits: the glass seams at 6x do not hold (or the play did not run):"
 	grep "O45" "$dir/seams" || tail -3 "$dir/seams"
+	exit 1
+fi
+# and lifted once they stand settled, they ask again: their key is a sum of several vessels' tags, where the lifts' was
+# rounded away (none asked, until then)
+again=$(awk '$5 == "hold_6x" && $14 == "corrections" { print $15 }' "$dir/seams")
+if [ "${again:-0}" -lt 1000 ]; then
+	echo "pass_limits: lifted to none as they stand settled, the glass seams at 6x asked for ${again:-no} corrections: their pixels were not told of the lift"
 	exit 1
 fi
 echo "pass_limits: none asked, the single build's frames; LAB_NODES=1: rays $(rays "$dir/none") -> $(rays "$dir/nodes"); level 0: $worst of a thousand pixels visibly apart at the worst mark; lifted at rest: $stood -> $lifted visibly apart (untagged $untagged); lowered again: $lowered visibly apart, $rays1 rays (level 0: $rays0)"
