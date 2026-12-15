@@ -321,6 +321,10 @@ bool build_cells(World::Builder &b, const state::SavedLab &saved, size_t species
 		if (meta.mixed_ticks != 0) { // (Stage 444) when a column was last mixed
 			b.set_mixed(id, meta.mixed_ticks);
 		}
+		if (meta.field != chem::STANDARD_GRAVITY || meta.field_gradient != 0.0 || meta.field_since != 0 || meta.held_ticks != 0 ||
+				meta.held_field != 0.0 || meta.held_gradient != 0.0 || meta.held_age != 0.0) { // (Stage 474) its field and the one held
+			b.set_held(id, meta.field, meta.field_gradient, meta.field_since, meta.held_field, meta.held_gradient, meta.held_age, meta.held_ticks);
+		}
 		if (meta.layer && meta.share > 0.0) { // (Stage 112) a side of a split vessel
 			b.set_side(id, meta.share, static_cast<uint8_t>(meta.side & 1), meta.held);
 			if (meta.divider.thickness > 0.0) {

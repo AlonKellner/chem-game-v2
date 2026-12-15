@@ -3,8 +3,10 @@
 
 #include <algorithm>
 #include <atomic>
+#include <cmath>
 
 #include "chem/invariants.hpp"
+#include "chem/math.hpp"
 #include "chem/thermo.hpp"
 
 #include <utility>
@@ -288,6 +290,20 @@ World::Builder &World::Builder::set_head(CellId layer, double pa) {
 World::Builder &World::Builder::set_mixed(CellId top, int64_t ticks) {
 	if (top.index >= 0 && static_cast<size_t>(top.index) < meta_.size()) {
 		meta_[static_cast<size_t>(top.index)].mixed_ticks = ticks;
+	}
+	return *this;
+}
+
+World::Builder &World::Builder::set_held(CellId top, double now, double now_gradient, int64_t field_since, double field, double gradient, double age, int64_t ticks) {
+	if (top.index >= 0 && static_cast<size_t>(top.index) < meta_.size()) {
+		CellMeta &m = meta_[static_cast<size_t>(top.index)];
+		m.field = now;
+		m.field_gradient = now_gradient;
+		m.field_since = field_since;
+		m.held_field = field;
+		m.held_gradient = gradient;
+		m.held_age = age;
+		m.held_ticks = ticks;
 	}
 	return *this;
 }
@@ -805,6 +821,26 @@ Refusal World::set_field(CellId top, double surface, double gradient) {
 		return Refusal::BadValue;
 	}
 	CellMeta &m = meta_[static_cast<size_t>(top.index)];
+	// (Stage 474) a field that moves begins its profiles' new epoch: the one it leaves held, fading, where it outweighs the
+	// one held already
+	const double scale = std::fabs(m.field);
+	if (std::fabs(surface - m.field) > FIELD_EPOCH * scale || std::fabs(gradient - m.field_gradient) * FIELD_EPOCH_DEPTH > FIELD_EPOCH * scale) {
+		const int64_t began = std::max(m.mixed_ticks, m.field_since);
+		const double age = ticks_seconds(ticks_ - began);
+		const double mine = (m.field + 0.5 * FIELD_EPOCH_DEPTH * m.field_gradient) * std::min(age, FIELD_EPOCH_SECONDS);
+		double held = 0.0;
+		if (m.held_field > 0.0 && m.held_ticks >= m.mixed_ticks) {
+			held = (m.held_field + 0.5 * FIELD_EPOCH_DEPTH * m.held_gradient) * std::min(m.held_age, FIELD_EPOCH_SECONDS) *
+					exp(-ticks_seconds(ticks_ - m.held_ticks) / FIELD_EPOCH_SECONDS);
+		}
+		if (age > 0.0 && mine > held) {
+			m.held_field = m.field;
+			m.held_gradient = m.field_gradient;
+			m.held_age = age;
+			m.held_ticks = ticks_;
+		}
+		m.field_since = ticks_;
+	}
 	if (m.field != surface || m.field_gradient != gradient) {
 		m.field = surface;
 		m.field_gradient = gradient;

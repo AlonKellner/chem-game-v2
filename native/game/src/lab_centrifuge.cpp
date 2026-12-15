@@ -70,8 +70,30 @@ auto Lab::Impl::load_centrifuge(const json &c, int holder, int thing, std::strin
 			return false;
 		}
 	} else {
-		for (size_t p = 0; p < held.size() && at == 0; ++p) {
-			at = held[p] < 0 || held[p] == thing ? static_cast<int>(p) + 1 : 0;
+		// (Stage 474) a hand puts it where it balances the load best: of the free places, the one that leaves the least
+		// imbalance, the first of those alike (an empty rotor's first)
+		double x0 = 0.0, y0 = 0.0, best = 0.0;
+		for (size_t p = 0; p < held.size(); ++p) {
+			if (held[p] >= 0 && held[p] != thing) {
+				double g = 0.0, cm3 = 0.0;
+				load_of(held[p], g, cm3);
+				const double angle = 2.0 * 3.14159265358979323846 * static_cast<double>(p) / static_cast<double>(held.size());
+				x0 += g * chem::portable::cos(angle);
+				y0 += g * chem::portable::sin(angle);
+			}
+		}
+		double mine = 0.0, cm3 = 0.0;
+		load_of(thing, mine, cm3);
+		for (size_t p = 0; p < held.size(); ++p) {
+			if (held[p] >= 0 && held[p] != thing) {
+				continue;
+			}
+			const double angle = 2.0 * 3.14159265358979323846 * static_cast<double>(p) / static_cast<double>(held.size());
+			const double off = chem::portable::hypot(x0 + mine * chem::portable::cos(angle), y0 + mine * chem::portable::sin(angle));
+			if (at == 0 || off < best - 1e-9 * (mine + 1.0)) {
+				at = static_cast<int>(p) + 1;
+				best = off;
+			}
 		}
 		if (at == 0) {
 			why = refuse("rack_full", "\"{id}\" holds something at every place", { { "id", m.id } });
