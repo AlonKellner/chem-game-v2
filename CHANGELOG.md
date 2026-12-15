@@ -1,5 +1,12 @@
 # GAME_SPEC version history
 
+## 0.506.0 (2026-12-15, Stage 506; the land train's conductor hands over where main's tools change under it)
+
+- `docs/TDD_506_HAND_OVER.md` (T-DEV). No behaviour of the lab changes, and no record does.
+  - **A land that changes the conductor's own code** beside a game train no longer stops the tooling lane until that train
+    ends: a new conductor takes the free lane at once, the one before ends with its train. Six tooling stages had waited
+    so since 12-10, 36 to 131 minutes each.
+
 ## 0.505.2 (2026-12-15, Stage 504; the refractometer reads by its lab's table)
 
 - `docs/TDD_504_REFRACTOMETER_BY_TABLE.md` (GAME_SPEC §13 "A lab's tables"; T-FND-2, R-PACK-2; an Open item of Stage
