@@ -14,7 +14,7 @@ with data and create the correct general (and specific if required) solution"; t
 | 1b | (found in phase 2, the user's choices 2026-12-14) a grain's absorption from its k where sourced (ice's, Warren and Brandt); the kernel's mush keeps a growing solid's pieces; melting's heat at rest by each grain's share of the liquid | done: `mie::grain_reflectance`, `absorption_share`; `sim.cpp`'s Stage 71 rule by area; Nu = 2 / (1 − a/b) |
 | 2 | A sediment as a bed of finite depth: the ray passes through it as through a haze, its depth by its grains' transport scattering; opaque where that is deep (every bed today, to the bit) | done: `bed_code` (MORE y), `bed_depth`; crushed ice in water L 92 against the water's 88, out of it 96-98 |
 | 3 | A damp bed (out of its liquid, within its capillary rise) | done as the level its liquid fills its pores to; no rise over it, no film's trap from the side (below) |
-| 4 | Records, pictures, the look | the 8 records re-made (below); the user's look pending |
+| 4 | Records, pictures, the look | done: the 8 records re-made (below); the user's look passed 2026-12-15 |
 
 ## Phase 0: why ice is grey, and what wet powders do (2026-12-14)
 
