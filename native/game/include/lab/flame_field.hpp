@@ -32,6 +32,14 @@ struct Kind {
 const std::vector<Kind> &table();
 const Kind *kind(const std::string &name);
 
+// (Stage 488) a jet of methane at a measurement's conditions (data/flame.json "checks"), solved at build time as the
+// rungs are: what the tests hold the solver to (Sunderland et al. 1999's stoichiometric lengths)
+struct Check {
+	double bore_m = 0.0, kg_s = 0.0;
+	double stoichiometric_m = 0.0, height_m = 0.0, flicker_hz = 0.0;
+};
+const std::vector<Check> &checks();
+
 // A flame at a parameter: its box and its grid, each rung's grid read at the same share of its own box. Below its
 // first rung the first's, shrunk to nothing as the parameter goes to nought; above its last the last's.
 struct Field {
@@ -53,9 +61,12 @@ Field at(const Kind &k, double param);
 // as it is free; under it, between the free field and its first floor's, its floors' and under its last the last's,
 // bilinear in the parameter and the share, its box's top the floor
 Field at(const Kind &k, double param, double gap_m);
-// (Stage 314) how fast a burner's flame puffs (Hz): its bore's (Cetegen and Ahmed, 1.5 / sqrt(D)), to a 64th of a
-// hertz, so a whole number of cycles fits the pass's 64 s of phase and its wrap is no step
+// (Stage 314) how fast a burner's flame puffs (Hz), to a 64th of a hertz, so a whole number of cycles fits the pass's
+// 64 s of phase and its wrap is no step: (Stage 488) the mean of its free rungs' that puff (`puffs`); none, its bore's
+// (Cetegen and Ahmed, 1.5 / sqrt(D))
 double flicker_hz(const std::string &kind);
+// (Stage 488) whether a rung is drawn puffing: its first harmonics hold `cycle_held` of its fluctuation
+bool puffs(const Rung &r);
 // (Stage 369) a round source's: 1.5 / sqrt(D), D its diameter (m), to a 64th of a hertz (a steam's plume over a mouth)
 double puff_hz(double diameter_m);
 
