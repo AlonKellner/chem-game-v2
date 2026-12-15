@@ -12,6 +12,7 @@
   - **A view at rest takes a lift of the rays' limits** where vessels stand in vessels: it was mostly not told of one, the
     number that tells it lost in a sum too large for it. Such a view's limits are lifted less often for now (TDD 517 §5).
   - The tubes settling at 6x, a player's governed frame: 8.3 ms from 13 to 15; the other views as they were.
+  - **The infrared view no longer stands on the visible's rays** in some runs: told apart by a number lost in a sum too.
   - A first correction is shown at its whole weight, as it was: measured, it is nearer the truth than the estimate alone.
 
 ## 0.516.3 (2026-12-14, Stage 490; wet powders as measured)

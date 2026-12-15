@@ -1611,8 +1611,7 @@ void OpticsCompute::set_ray_limits(int legs, int wavelengths, int turns, int mee
 	const auto of = [](int asked_value, int level_value) { return asked_value >= 0 ? asked_value : level_value; };
 	const int32_t limits = (of(asked_legs, legs) << 8) | (of(asked_nodes, wavelengths) << 10) | (of(asked_turns, turns) << 13) | (of(asked_most, meetings) << 16) | (of(asked_one_way, one_way) << 21);
 	// (Stage 517) The pixels are told of a lift only where it changes the limits they are given: where the environment sets
-	// them, the level moves and they do not, and every pixel started again for nothing (a screenshot taken just then: 136
-	// pixels off the truth)
+	// them (`make run FULL=1`, the screenshots), the level moves and they do not, and every pixel started again for nothing
 	if (tag != level_tag_) {
 		level_tag_ = tag;
 		limits_tag_ += limits != limits_given_ ? 1 : 0;

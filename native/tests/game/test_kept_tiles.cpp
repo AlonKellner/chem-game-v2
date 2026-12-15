@@ -14,6 +14,7 @@
 
 namespace lab {
 int optics_job_place(int beam); // (optics_single.cpp: the per-pixel source's own, in the GPU's arithmetic)
+float optics_shape_told(float tag, int range, int lifts);
 }
 
 using chem_godot::KeptTiles;
@@ -156,4 +157,20 @@ TEST_CASE("kept tiles: a job of the passes brings every place in the pool back a
 	CHECK(host.find("beam_place_put(beam)") != std::string::npos);
 	CHECK(takes == 2);
 	CHECK(host.find("float(beam)") == std::string::npos);
+}
+
+TEST_CASE("kept tiles: what is kept of a pixel's rays is told of the range it is read in and of a lift, whatever the tag (Stage 517)") {
+	int same_range = 0, same_lift = 0, lost_in_sum = 0;
+	for (int tag = 0; tag < 1 << 20; tag += 7) { // (optics_scene.cpp's tags: whole numbers to 2^20, 0 none)
+		for (const int lifts : { 0, 1, 37, 63 }) {
+			const float seen = lab::optics_shape_told(float(tag), 0, lifts), warm = lab::optics_shape_told(float(tag), 1, lifts);
+			same_range += seen == warm || seen < 0.0f || warm >= 0.0f ? 1 : 0; // (and no lift makes one the other)
+			same_lift += lifts > 0 && (seen == lab::optics_shape_told(float(tag), 0, lifts - 1) || warm == lab::optics_shape_told(float(tag), 1, lifts - 1)) ? 1 : 0;
+		}
+		const float sum = 14.0f * float(tag); // (the sum it was told by: a body's tag by its place among them, the twentieth's)
+		lost_in_sum += sum + 0.41f == sum ? 1 : 0;
+	}
+	CHECK(same_range == 0);
+	CHECK(same_lift == 0);
+	CHECK(lost_in_sum > 10000);
 }

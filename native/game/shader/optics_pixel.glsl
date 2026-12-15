@@ -1295,6 +1295,16 @@ bool hidden_at(int body, vec2 p) {
 	return hidden(body) || (in_panel(body) && hand_over(p)) || (of_view(body) && beyond_view(p));
 }
 
+// (Stage 517) The shape tag of the vessel that bends a pixel's view (a whole number to 2^20, optics_scene's), with the range
+// it is read in (Stage 46; `range` 1: the infrared, where its rays go other ways) and how often its rays' limits were
+// lifted (Stage 484). What was kept of its rays is another's where this differs. The range turns it about zero, which no
+// float loses; it was a 0.41 added to the sum of every body's tag, rounded away past eight million: by a run's tags, a
+// kept beam of the visible stood for the infrared's, and the picture settled wrong.
+float shape_told(float lie, int range, float lifts) {
+	float told = lie + 0.173 * lifts;
+	return range == 1 ? -1.0 - told : told;
+}
+
 Path path_of(vec2 p, float size) {
 	wall_base = 0;
 	Path q;
@@ -1392,7 +1402,6 @@ Path path_of(vec2 p, float size) {
 	q.key.y = q.key.y + 13.0 * q.back + 0.001 * (q.glow.x + 2.0 * q.glow.y + 3.0 * q.glow.z);
 	// and the range it is read in (Stage 46): its rays go other ways there
 	q.key.x = q.key.x + 0.37 * float(band_range);
-	q.shape = vec2(q.shape.x + 0.41 * float(band_range), q.shape.y);
 	// Where an opaque thing covers part of the pixel and no vessel bends its view, the wall shows only where it
 	// is uncovered: read over those parts (four across, each by its uncovered share), once, here (Stage 22: a
 	// thin line under the covered part is not seen)
@@ -1418,16 +1427,18 @@ Path path_of(vec2 p, float size) {
 		// and their shapes are in the shape key: a pixel whose rays may go another way is traced again.
 		vec4 behind_changed = shape_vec(q.refractor * 15 + 8);
 		vec4 behind_zone = shape_vec(q.refractor * 15 + 9);
-		q.shape = vec2(q.shape.x, shape_vec(q.refractor * 15 + 7).y);
+		// and the range it is read in (Stage 46), where its rays go other ways
+		float lifts = 0.0;
 #ifdef OPTICS_LIMITS_TAG
 		// (Stage 484) and the lifts' tag: the limits on its rays were lifted since (lab::Detail), so what was kept of them
 		// (a lattice corner, a kept beam, its history) is traced again
-		q.shape = vec2(q.shape.x, q.shape.y + 0.173 * float(OPTICS_LIMITS_TAG));
+		lifts = float(OPTICS_LIMITS_TAG);
 		// (Stage 517) and by the key's small part: its last is a sum of tags, ten million and more where a pixel looks through
 		// a few vessels, and a float there steps by one. The tag's share of it (0.08, by the shape) was rounded away, and
 		// a pixel at rest was not told that its limits were lifted
-		q.key.x = q.key.x + 0.173 * float(OPTICS_LIMITS_TAG);
+		q.key.x = q.key.x + 0.173 * lifts;
 #endif
+		q.shape = vec2(q.shape.x, shape_told(shape_vec(q.refractor * 15 + 7).y, band_range, lifts));
 		q.content = vec2(q.content.x + 1.37 * behind_changed.z, q.content.y + 1.37 * behind_changed.w);
 		q.zone = vec2(min(q.zone.x, behind_zone.x), max(q.zone.y, behind_zone.y));
 		q.key.w = q.key.w + 0.73 * scene_vec(HEADER_VECS + q.refractor * BODY_VECS + 7).z + 0.61 * q.shape.x + 0.47 * q.shape.y + 0.53 * q.content.x;

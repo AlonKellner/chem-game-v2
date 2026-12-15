@@ -3,8 +3,9 @@
 The track's sixth stage (`docs/roadmap/ROADMAP.md`, T-REN-ZOOM). Black, cyan and orange pixels stood on the glass seams and
 beside the liquids of a vessel seen close. Stage 511 (§6) took them for noise, a first batch of corrections shown at its
 whole weight, and this stage was planned as *a correction shown for what it weighs*. They were two faults of single precision.
-Both are mended, the first corrections are near the truth as they are, and no weighing is built. A third fault of the same
-kind was found on the way: a pixel at rest was mostly not told that the limits on its rays were lifted. It is mended too.
+Both are mended, the first corrections are near the truth as they are, and no weighing is built. Two more faults
+of the same kind were found on the way: a pixel at rest was mostly not told that the limits on its rays were lifted, and the
+infrared view sometimes stood on rays traced for the visible. They are mended too.
 
 ## 1. What the pixels were
 
@@ -35,6 +36,13 @@ a sum of hashed tags: ten million and more where a pixel looks through a few ves
 changed from run to run, since the tags hold an address. The gate's `pass_limits` had been failing by it now and then: 4 runs
 of 60 on main.
 
+**4. The infrared, lost in the shape's tag.** What is kept of a pixel's rays is told which range it was traced in, for glass
+turns the infrared back. It was told by 0.41 added to a sum of the tags of every body the pixel looks through, and past 8.4
+million a float loses that. The tags change from run to run, so in some runs the demo's infrared view kept the visible's
+rays, and settled wrong: 136 and 151 pixels off the truth in the screenshots' `4_infrared`, in 2 of 8 runs.
+With every tag made 4 million it was wrong in each of three runs, by 1,048 to 1,068 pixels; mended, by 10 and 4 with the same
+tags. It is the debug view's picture alone: no reading is taken from it.
+
 ## 2. The rules
 
 - A strip within one cell of the wall is read as that cell's radiance; over one edge, by its share each side of it. The sweep
@@ -42,9 +50,10 @@ of 60 on main.
 - A job carries its beam's place as two whole numbers: how many times 4,096 goes into it, and what is left. Each is far under
   what a float holds. (`beam_place_put`, `beam_place`, in the per-pixel source, so the CPU tests the GPU's own text.)
 - The lifts' tag is added to the key's small part, which is a few units at most. (`path_of`; GAME_SPEC §12.3, "Lifted while the
-  frame holds".) It moves only where a lift changes the limits the rays are given. Under `make run FULL=1` and in the
-  screenshots the environment sets them, and a lift of the level started every pixel again for nothing: of four screenshot
-  runs one had 136 pixels off the truth in its infrared picture.
+  frame holds".) It moves only where a lift changes the limits the rays are given: under `make run FULL=1` and in the
+  screenshots the environment sets them, and a lift of the level started every pixel again for nothing.
+- What is kept of a pixel's rays is told of the infrared by the sign of its shape's tag. A tag is a whole number of 2^20 at
+  the most, so the sign and a lift's 0.173 are both exact enough to tell. (`shape_told`.)
 - **O45: no pixel shows less than no light.** A pixel with 64 points or more has no part of its light under -0.05 of white.
   `lab::check_O45`; `cg_optics_light` for a host.
 
@@ -91,6 +100,8 @@ shorter because the limits stay on, which is no gain: see §5. The cost play's m
 
 ## 5. Open
 
+- **A display seen through a bath** is told of a change in front of it by one number, a sum of its key's four parts
+  (`relay_step`'s `front_tag`): a small change can be lost there as in §1's third. Nothing was seen of it.
 - **A lift is judged by the frames that trace it** (T-REN-ZOOM-10). A lift now starts the pixels of nested vessels again, as
   Stage 484 meant. All of them trace again and ask for their corrections at once, and the frames that takes are read as the
   level's own: the level is lowered, and tried again ever more rarely. The tubes at the fit stay at level 0 (a mean of 0.1
@@ -109,6 +120,8 @@ shorter because the limits stay on, which is no gain: see §5. The cost play's m
 - `study pass` holds every mark of every play it is given to O45.
 - `test_kept_tiles.cpp`: every place in twice the pool comes back from a job as it was; a float alone loses a place in six; the
   host's passes put and take it so.
+- `test_kept_tiles.cpp`: no tag to 2^20 loses the range it is read in or a lift; the sum that told of the range loses it at
+  more than 10,000 of 150,000.
 - The Godot host holds O45 to the GPU's own history at every picture a play takes (`LAB_SHOTS`): the play fails and says how
   many and where. With §1's second put back it fails, with 5 pixels at 150 frames and 92 at 210.
 - `smoke.c`: `cg_optics_light`.
@@ -123,4 +136,5 @@ shorter because the limits stay on, which is no gain: see §5. The cost play's m
 | 4 | The GPU's remainder: the place of a kept beam; its test; O45 on the GPU | done |
 | 5 | The lifts' tag in the key's small part; a lift at rest held in the gate | done |
 | 6 | Frames timed | done |
+| 6b | The screenshots' infrared found off the truth in some runs; its cause, proved with tags made large | done |
 | 7 | The user's look and the sign-off | |
