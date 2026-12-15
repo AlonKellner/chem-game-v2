@@ -1,4 +1,5 @@
 // Several grain sizes settling in a vessel (GAME_SPEC §6, Sizes settling; Stage 513, docs/TDD_513_SIZES_SETTLE.md).
+#include "lab/conditions.hpp"
 #include "lab/lab.hpp"
 
 #include <doctest/doctest.h>

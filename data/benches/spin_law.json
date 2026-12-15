@@ -1,0 +1,15 @@
+{
+	"format": "chem-bench/2",
+	"note": "draft",
+	"readings": "instruments",
+	"seed": 59,
+	"grid": [56, 30],
+	"room": {"celsius": 20, "air_mol": 1000},
+	"items": [
+		{"id": "centrifuge", "kind": "centrifuge", "at": [4, 20]},
+		{"id": "a", "kind": "vessel", "glassware": "centrifuge_tube", "volume_ml": 15, "wall": "glass", "wall_g": 15, "at": [20, 22], "label": "tube A", "contents": {"water": {"g": 13.0}, "polystyrene": {"g": 0.05, "sizes": [{"um": 7, "share": 1}]}}},
+		{"id": "b", "kind": "vessel", "glassware": "centrifuge_tube", "volume_ml": 15, "wall": "glass", "wall_g": 15, "at": [22, 22], "label": "tube B", "contents": {"water": {"g": 13.0}, "polystyrene": {"g": 0.05, "sizes": [{"um": 7, "share": 1}]}}},
+		{"id": "c", "kind": "vessel", "glassware": "centrifuge_tube", "volume_ml": 15, "wall": "glass", "wall_g": 15, "at": [24, 22], "label": "tube C", "contents": {"water": {"g": 13.0}, "polystyrene": {"g": 0.05, "sizes": [{"um": 7, "share": 1}]}}},
+		{"id": "balance", "kind": "vessel", "glassware": "centrifuge_tube", "volume_ml": 15, "wall": "glass", "wall_g": 15, "at": [28, 22], "label": "balance", "contents": {"water": {"g": 13.05}}}
+	]
+}

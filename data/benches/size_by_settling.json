@@ -1,0 +1,14 @@
+{
+	"format": "chem-bench/2",
+	"note": "draft",
+	"readings": "instruments",
+	"seed": 53,
+	"grid": [56, 30],
+	"room": {"celsius": 20, "air_mol": 1000},
+	"items": [
+		{"id": "spec", "kind": "spectrophotometer", "nm": 600, "at": [16, 27]},
+		{"id": "blank", "kind": "vessel", "glassware": "cuvette", "volume_ml": 5, "wall": "glass", "wall_g": 4, "at": [24, 23], "label": "water, the blank", "contents": {"water": {"g": 3.0}}},
+		{"id": "sample", "kind": "vessel", "glassware": "cuvette", "volume_ml": 5, "wall": "glass", "wall_g": 4, "at": [27, 23], "label": "water, for the beads", "contents": {"water": {"g": 3.0}}},
+		{"id": "beads", "kind": "vessel", "glassware": "beaker", "volume_ml": 50, "wall": "glass", "wall_g": 30, "at": [32, 22], "label": "polystyrene beads, mixed", "contents": {"polystyrene": {"g": 0.012, "sizes": [{"um": 100, "share": 0.5}, {"um": 45, "share": 0.3}, {"um": 20, "share": 0.2}]}}}
+	]
+}

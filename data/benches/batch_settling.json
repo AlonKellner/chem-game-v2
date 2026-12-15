@@ -1,0 +1,13 @@
+{
+	"format": "chem-bench/2",
+	"note": "draft",
+	"readings": "instruments",
+	"seed": 57,
+	"grid": [56, 30],
+	"room": {"celsius": 20, "air_mol": 1000},
+	"items": [
+		{"id": "thin", "kind": "vessel", "glassware": "measuring_cylinder", "volume_ml": 100, "wall": "glass", "wall_g": 120, "at": [8, 18], "label": "2 % beads", "contents": {"water": {"g": 88.0}, "pmma": {"g": 2.14, "sizes": [{"um": 60, "share": 1}]}}},
+		{"id": "middle", "kind": "vessel", "glassware": "measuring_cylinder", "volume_ml": 100, "wall": "glass", "wall_g": 120, "at": [16, 18], "label": "10 % beads", "contents": {"water": {"g": 80.8}, "pmma": {"g": 10.71, "sizes": [{"um": 60, "share": 1}]}}},
+		{"id": "thick", "kind": "vessel", "glassware": "measuring_cylinder", "volume_ml": 100, "wall": "glass", "wall_g": 120, "at": [24, 18], "label": "20 % beads", "contents": {"water": {"g": 71.9}, "pmma": {"g": 21.42, "sizes": [{"um": 60, "share": 1}]}}}
+	]
+}
