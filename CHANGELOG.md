@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-15, Stage 500; each deposit its own packing and grains)
+## 0.520.1 (2026-12-15, Stage 500; each deposit its own packing and grains)
 
 - `docs/TDD_500_EACH_DEPOSIT.md` (GAME_SPEC §11 "Each deposit its own packing", §20; T-LIQ-20 part 4; the user's ask).
   - **Each deposit packs at its own share**, by its own grains and under the weight on it: a heap of copper oxide stays
