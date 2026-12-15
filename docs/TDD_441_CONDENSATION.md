@@ -185,6 +185,12 @@ settling runs where it rested.
     a milligram a step. What lies on a wall comes and goes by its face's rate, whose drivers are held: a ring's
     condensate is held as Stage 175's measured share (a tenth).
   Now 78 steps, the dish 0.040 K and its water 1.9 mg from the short steps' (the test's bounds 0.05 K and 2 mg).
+- **A gas gone dry held by its last quanta** (found on the merge with Stages 497 and 507: magnesium_oxide 10,120 steps
+  against its pace record's 8,624). The crucible dried over the flame keeps 9 quanta of water; any liquid at all counted
+  as holding its gas's fraction (`Deposited::held`), so as its upper walls' dew boiled off the guide left a heat out
+  that no liquid had taken (-0.08 J a step against 0.25 K of 0.4 J/K) and held the step at some 10 ms for 35 s. A liquid
+  holds its gas now only where there is as much of it as the faces take or give in the step: 8,618 steps
+  (`test_cold_deposits.cpp`).
 - **Frost on an ice bath's rings held the guide** (the branch's CI: charles 771 steps against its pace record's 499,
   freezing_point 3758 against 3272). An ice water beaker's lower rings stand at 0 C, where the room's dew on them
   freezes and melts; the guide weighed each ring's ice, and its freezing as a rated reaction, against a millionth of the

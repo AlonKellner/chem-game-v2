@@ -2928,10 +2928,11 @@ void Simulation::deposit_on_walls(const std::map<int32_t, CellState> &started) {
 			// water): the liquid holds the gas at its balance all through the step, so its faces take at that fraction, not
 			// at one that falls as they take (a long step's walls would take only what the gas held over theirs, once: a
 			// hot dish's walls, which its water's steam feeds, then took less the longer the step)
-			bool held_by_liquid = false;
+			double liquid = 0.0; // quanta of it
 			for (const Reaction *pair : group) {
-				held_by_liquid = held_by_liquid || (pair->kinetics().law == Kinetics::Law::Equilibrium && began.amount[static_cast<size_t>(condensed_of(*pair).index)] > 0);
+				liquid += pair->kinetics().law == Kinetics::Law::Equilibrium ? static_cast<double>(began.amount[static_cast<size_t>(condensed_of(*pair).index)]) : 0.0;
 			}
+			bool held_by_liquid = liquid > 0.0;
 			// (Stage 441) and at its fraction as the Exchange began, before its mouth took its share: the liquid makes up what
 			// the mouth takes all through the step (read after it, a long step's walls took less: the mouth had taken more)
 			double n_held = n0;
@@ -2943,35 +2944,47 @@ void Simulation::deposit_on_walls(const std::map<int32_t, CellState> &started) {
 				n_held = was > 0.0 && x < start->second.amount.size() ? static_cast<double>(start->second.amount[x]) * MOL_PER_QUANTUM / was * n_gas : n0;
 			}
 			double sum_k = 0.0, sum_kn = 0.0;
-			for (size_t i = 0; i < list.size(); ++i) {
-				const Edge &e = edges[static_cast<size_t>(list[i])];
-				if (!(kelvin[i] > 0.0)) {
-					continue;
-				}
-				bool holds = false;
-				for (size_t p = 0; p < group.size(); ++p) {
-					const double h = saturation_fraction(table, group[p]->terms(), kelvin[i], pressure, &world_.meta(gas)) * n_gas;
-					if (p == 0 || h < held[i]) {
-						held[i] = h;
-						stable[i] = p;
+			const auto weigh_faces = [&] {
+				sum_k = sum_kn = 0.0;
+				std::fill(k.begin(), k.end(), 0.0);
+				for (size_t i = 0; i < list.size(); ++i) {
+					const Edge &e = edges[static_cast<size_t>(list[i])];
+					if (!(kelvin[i] > 0.0)) {
+						continue;
 					}
-					holds = holds || world_.snapshot_cell(e.a).amount[static_cast<size_t>(condensed_of(*group[p]).index)] > 0;
+					bool holds = false;
+					for (size_t p = 0; p < group.size(); ++p) {
+						const double h = saturation_fraction(table, group[p]->terms(), kelvin[i], pressure, &world_.meta(gas)) * n_gas;
+						if (p == 0 || h < held[i]) {
+							held[i] = h;
+							stable[i] = p;
+						}
+						holds = holds || world_.snapshot_cell(e.a).amount[static_cast<size_t>(condensed_of(*group[p]).index)] > 0;
+					}
+					const auto w = wet.find(std::make_pair(e.a.index, vapour_index));
+					const bool gives = holds && w != wet.end() && w->second.second == list[i];
+					if (!(n_held > held[i]) && !gives) {
+						continue; // (bare glass under the gas's saturation, or its condensate the other side's: nothing to give)
+					}
+					gives_back[i] = gives ? 1 : 0;
+					const double c = pressure / (GAS_CONSTANT * 0.5 * (tg.temperature + kelvin[i]));
+					k[i] = e.deposit * c / n_gas;
+					sum_k += k[i];
+					sum_kn += k[i] * held[i];
 				}
-				const auto w = wet.find(std::make_pair(e.a.index, vapour_index));
-				const bool gives = holds && w != wet.end() && w->second.second == list[i];
-				if (!(n_held > held[i]) && !gives) {
-					continue; // (bare glass under the gas's saturation, or its condensate the other side's: nothing to give)
-				}
-				gives_back[i] = gives ? 1 : 0;
-				const double c = pressure / (GAS_CONSTANT * 0.5 * (tg.temperature + kelvin[i]));
-				k[i] = e.deposit * c / n_gas;
-				sum_k += k[i];
-				sum_kn += k[i] * held[i];
+			};
+			weigh_faces();
+			const double dt = step_seconds_;
+			// (Stage 441) as much of it as the faces take or give in the step: a hot crucible gone dry keeps some quanta of
+			// water, which hold nothing (its walls' dew, boiling off, then held the guide by a heat no liquid took)
+			if (held_by_liquid && liquid * MOL_PER_QUANTUM < std::fabs(sum_k * n_held - sum_kn) * dt) {
+				held_by_liquid = false;
+				n_held = n0;
+				weigh_faces();
 			}
 			if (!(sum_k > 0.0)) {
 				continue;
 			}
-			const double dt = step_seconds_;
 			const double n_inf = held_by_liquid ? n_held : sum_kn / sum_k;
 			const double decayed = held_by_liquid ? 0.0 : (n0 - n_inf) * (1.0 - chem::exp(-sum_k * dt)) / sum_k;
 			const double n_end = held_by_liquid ? n_held : n_inf + (n0 - n_inf) * chem::exp(-sum_k * dt);

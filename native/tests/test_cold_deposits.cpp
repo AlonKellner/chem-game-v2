@@ -276,3 +276,47 @@ TEST_CASE("WD1: a wall's face moves its gas down the gas's fraction from its sat
 		CHECK_FALSE(check_WD1(table, bad).empty());
 	}
 }
+
+TEST_CASE("deposits: a liquid holds its gas for the walls only where there is as much of it as they take or give in the step: the quanta left in a gas gone dry hold nothing (Stage 441)") {
+	// a wall's dew boiling off into a hot gas, over a trace of water or over a pool of it
+	struct Run {
+		int told = 0, held = 0;
+		double given = 0.0;
+	};
+	const auto run = [](double water_mol, double gas_kelvin, double wall_kelvin, int steps) {
+		World::Builder b(builtin_species());
+		const CellId gas = b.add_cell("gas"), wall = b.add_cell("wall");
+		b.set_amount(gas, builtin::nitrogen, mol(0.01));
+		b.set_amount(gas, builtin::water, mol(water_mol));
+		b.set_temperature(gas, gas_kelvin);
+		b.set_amount(wall, builtin::glass, mol(2.0)).set_amount(wall, builtin::water, mol(2e-3));
+		b.set_temperature(wall, wall_kelvin);
+		const EdgeId face = b.add_edge(wall, gas, PHASES_NONE, 0.0);
+		std::string why;
+		std::optional<World> world = b.build(&why);
+		REQUIRE_MESSAGE(world.has_value(), why);
+		REQUIRE(world->set_deposit(face, 2e-5) == Refusal::None);
+		Simulation sim(std::move(*world), shipped());
+		sim.set_checking(true);
+		sim.set_step_seconds(1.0 / 60.0);
+		const double before = sim.world().amount(wall, builtin::water).mol();
+		Run out;
+		for (int i = 0; i < steps; ++i) {
+			const StepTrace trace = sim.step();
+			for (const Deposited &d : trace.deposited) {
+				++out.told;
+				out.held += d.held ? 1 : 0;
+			}
+		}
+		out.given = before - sim.world().amount(wall, builtin::water).mol();
+		return out;
+	};
+	// (a step alone over the trace: it is gone after it here, with no vessel's closure to leave it)
+	const Run dry = run(9e-12, 650.0, 360.0, 1), pool = run(0.5, 300.0, 360.0, 60);
+	MESSAGE("over a trace: " << dry.told << " faces told, " << dry.held << " held, " << dry.given * 1e6 << " umol given; over a pool: " << pool.told << ", " << pool.held);
+	CHECK(dry.told == 1);
+	CHECK(dry.held == 0);
+	CHECK(dry.given > 1e-6);
+	CHECK(pool.told > 50);
+	CHECK(pool.held == pool.told);
+}
