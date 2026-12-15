@@ -49,10 +49,11 @@ if [ "$worst" = none ] || [ "$worst" -gt $MOST ]; then
 	grep against "$dir/game" | sort -k16 -n | tail -3
 	exit 1
 fi
-# the last mark (held at 6x): the pixels visibly apart from the frames with none
+# the last mark (held at 6x): the pixels visibly apart from the frames with none (level 0's: 15 until Stage 517, 5 since:
+# the others were the wall's light over a narrow strip, not the limits)
 last() { awk '$5 == "against:" { v = $16 } END { print v + 0 }' "$1"; }
 stood=$(last "$dir/game"); lifted=$(last "$dir/lifted"); untagged=$(last "$dir/untagged")
-if [ "$stood" -lt 8 ] || [ $((2 * lifted)) -gt "$stood" ]; then
+if [ "$stood" -lt 4 ] || [ $((2 * lifted)) -gt "$stood" ]; then
 	echo "pass_limits: lifted to none as it settles, the bottle held at 6x has $lifted pixels visibly apart from the frames with none, where level 0 has $stood: a lift's pixels are not traced again"
 	exit 1
 fi
@@ -61,11 +62,29 @@ if [ "$untagged" -le "$lifted" ]; then
 	exit 1
 fi
 # a lowering leaves what was kept at the higher level: held at 6x after it, the picture is no further from the frames
-# with none than level 0's, and traces no more rays (1 visibly apart and no ray measured, where level 0 has 15 and 3,840)
+# with none than level 0's, and traces no more rays (Stage 484 measured 1 visibly apart and no ray, where level 0 had 15 and 3,840)
 last_rays() { awk '$1 == "pass" && $5 != "against:" { v = $13 } END { print v + 0 }' "$1"; }
 lowered=$(last "$dir/lowered"); rays0=$(last_rays "$dir/game"); rays1=$(last_rays "$dir/lowered")
 if [ "$lowered" -gt "$stood" ] || [ $((10 * rays1)) -gt $((11 * rays0)) ]; then
 	echo "pass_limits: lowered again as it settles, the bottle held at 6x has $lowered pixels visibly apart from the frames with none and traces $rays1 rays, where level 0 has $stood and $rays0: a lowering costs more than its level"
+	exit 1
+fi
+# (Stage 517) the glass seams between Le Chatelier's tubes at 6x, every pixel of a strip over them settled (`--region`,
+# `--rays` past what it asks): none shows less than no light (O45). Their rays land thousands of pixels off the screen,
+# where a wall averaged as a difference of places read as many times itself, or as nothing: the dots on the seams
+seams=data/plays/zoom_seams.json
+"$tool" study pass --play $seams --limits --level 0 --region 1000,424,110,6 --step 1 --every 2 --rays 1000000000 --lift "hold 6x" > "$dir/seams" 2>&1
+code=$?
+if [ $code -ne 0 ] || ! grep -q "hold_6x" "$dir/seams"; then
+	echo "pass_limits: the glass seams at 6x do not hold (or the play did not run):"
+	grep "O45" "$dir/seams" || tail -3 "$dir/seams"
+	exit 1
+fi
+# and lifted once they stand settled, they ask again: their key is a sum of several vessels' tags, where the lifts' was
+# rounded away (none asked, until then)
+again=$(awk '$5 == "hold_6x" && $14 == "corrections" { print $15 }' "$dir/seams")
+if [ "${again:-0}" -lt 1000 ]; then
+	echo "pass_limits: lifted to none as they stand settled, the glass seams at 6x asked for ${again:-no} corrections: their pixels were not told of the lift"
 	exit 1
 fi
 echo "pass_limits: none asked, the single build's frames; LAB_NODES=1: rays $(rays "$dir/none") -> $(rays "$dir/nodes"); level 0: $worst of a thousand pixels visibly apart at the worst mark; lifted at rest: $stood -> $lifted visibly apart (untagged $untagged); lowered again: $lowered visibly apart, $rays1 rays (level 0: $rays0)"
