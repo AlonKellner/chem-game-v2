@@ -1,5 +1,23 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-15, Stage 510; where every value comes from)
+
+- `docs/TDD_510_PROVENANCE.md` (GAME_SPEC §4.1 "Where a value comes from", §13.7; T-FND-3, part of T-LIC-1; R-GEN-2,
+  R-LIC-1). The lab is as it was: no value of the data moves, every digest and record.
+  - **One entry a value.** Nine values had two entries in `data/sources.json`, some of them of two classes; the check
+    refuses that now.
+  - **A fourth class, estimated:** a value with no measurement of its own, taken from something else, with its method and
+    the error expected of it. Twenty-eight entries that were called calibrated or design are.
+  - **Each source's terms** (`licence`), but a design's: declared open, unread or restricted; one under restricted terms
+    says why it is kept. Three are: NIST's spectral lines (the lamps', the flames') and iodine vapour's spectrum.
+  - **Thirteen ions' volumes** named the sources Stage 427 had replaced; they name Krumgalz, Pogorelsky and Pitzer.
+  - **In play:** `chemdata::Sources`; `chem_tool tables --provenance`; the trust page gives each source's terms, and an
+    estimate's method and error; a supply's readout says where the numbers of what it holds come from.
+  - Fixed: an experiment's trust page left out its own bench's entry where many benches share one.
+  - A branch that adds a measured, calibrated or estimated entry gives it a `licence` (`data_sources` says so).
+  - Tests: `native/tests/game/test_provenance.cpp` (four cases); ctests `data_sources_twin`, `chem_tool_provenance`; six
+    more corruptions in `data_sources_self_test`.
+
 ## 0.506.0 (2026-12-15, Stage 506; the land train's conductor hands over where main's tools change under it)
 
 - `docs/TDD_506_HAND_OVER.md` (T-DEV). No behaviour of the lab changes, and no record does.

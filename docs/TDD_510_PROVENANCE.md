@@ -22,7 +22,7 @@ a value have one answer.
   sum, a neighbour's value, a scaled spectrum. They were calibrated (12) or design (16).
 - **The trust page dropped a shared bench.** Its reader flattened a pattern's `{a,b,c}` into the path, so an entry that
   names many benches matched the first alone.
-- **Terms.** Three entries are under restricted terms and some thirty under terms nobody has read
+- **Terms.** Three entries are under restricted terms and twenty-four under terms nobody has read
   (`docs/DATA_SOURCES.md`, "The terms of the sources").
 
 ## 3. The design
