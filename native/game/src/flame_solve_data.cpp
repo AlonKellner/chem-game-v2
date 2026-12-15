@@ -45,7 +45,6 @@ Data data_of(const std::string &flame_json, Read *read) {
 	o.settle = num("/field/settle_s");
 	o.average = num("/field/average_s");
 	o.puff_hz_sqrt_m = num("/field/puff_hz_sqrt_m");
-	o.cycle_near = num("/field/cycle_near");
 	o.floor_across = num("/field/floor_across");
 	o.quench_m = 0.5 * num("/field/quench_mm") * 1e-3; // (one wall's layer: half the gap two walls quench)
 	o.air_k = num("/field/air/kelvin");

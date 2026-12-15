@@ -31,6 +31,90 @@
     self-test, O12 and O42 through the tubes seen close). `chem_tool study pass --idle --turns --rays POINTS`. `tools/shader_budget.json`, `pass_budget.json`
     written again (five functions; the exposure's pass keeps the count).
 
+## 0.499.3 (2026-12-14, Stage 478; tables loaded in play: the data's reader a library, a lab opened on a set read while the program runs)
+
+- `docs/TDD_478_TABLES_IN_PLAY.md` (GAME_SPEC §4.1 "A table set", §13 "A lab's tables", §14; T-FND-2, R-PACK-2). The
+  lab is as it was on the build's tables: every session digest for digest, every golden record as it was.
+  - **One reader** (`native/tables`, `chemdata::load_tables`): what `chem_datagen` read, refused and derived is a
+    library, used at build and in play; `chem_datagen` prints its output. Files reach it by name (a folder, a host's
+    texts).
+  - **A table carries what goes with it**: what its species do to light (`SpeciesTable::media()`), its electrodes
+    (`SpeciesTable::electrodes()`), its names (owned); a reaction its texts. The kernel's circuit and the lab's scene,
+    spectrophotometer, kinds and notices read them by the table they work on (ctest `game_tables`, extended).
+  - **Through the C API**: `cg_tables_new`, `cg_tables_add`, `cg_tables_load`, `cg_lab_open_on`; `chem_tool run|bench
+    --tables DIR`.
+  - **Test.** The data's files read in play are the build's tables to the bit (every species, the solution model, the
+    reactions, the electrodes, the media); both sessions play on such a set digest for digest with their records; a
+    set with two gases and an equilibrium the build does not have (N2O4 and NO2) runs in a lab to its own K within
+    1e-6.
+  - **What moved**: the reader computes with `chem::portable` in place of libm, so a set is the same on every
+    platform: 735 of the 287,855 embedded optical numbers by at most two units in their last place (3.9e-16). No
+    digest, reading or golden moved.
+  - **Open**: a set a lab is opened on holds the build's species first and in order, or the lab refuses it (the lab
+    names 46 places by the build's index: T-FND-4); the named optics, the observer and the flow law stay the build's; no screen opens on a set yet
+    (T-PACK-2, T-PACK-13).
+
+## 0.499.2 (2026-12-14, Stage 474; a column read by height: a pipette draws where its tip stands, an Abbe refractometer and a density meter read the sample, a spun gradient kept when its rotor stops)
+
+- `docs/TDD_474_COLUMN_READ_BY_HEIGHT.md` (GAME_SPEC §13 `fill` at a height, `sample`, refractometer, density meter,
+  §6 "A profile keeps its field", §18 DR1, SD3, §20; T-SEP-4, R-SEP-5, R-SEP-6). The lab is as it was on every
+  bench: every session digest for digest.
+  - **A draw by height**: `fill`'s `at_mm`, the tip's height over the vessel's floor. A slab of the contents centred
+    on the tip, as long as the sample: each layer's share of it by its profile there (Stage 444's), the sinking
+    solids by the cloud's and the bed's shares (Stage 316's). On the screen an empty pipette carried over a vessel
+    shows its tip's height in mm and draws there when it is put down. Invariant DR1.
+  - **An Abbe refractometer** (ATAGO NAR-1T: nD 1.3000–1.7000, read to 1e-4, ±2e-4, its prisms at 20 °C) and **a
+    density meter** (Anton Paar DMA 35: 0–3 g/cm³ to 1e-4, ±1e-3, its sample's temperature to 0.1 °C): `sample`
+    (from a vessel, at a height or from the top), `empty` (onto the tray, or into a vessel). Each holds its sample in
+    a sealed cell of its own. Gated at their sources: water and the CRC's sodium chloride solutions at 20 °C.
+  - **A profile keeps its field**: a column holds the field its profiles formed in before the one it is in, and the
+    profile read relaxes from it by Mason and Weaver's transient; a tube spun for a day and stopped is still graded.
+    Invariant SD3.
+  - **`settle_or_spin`** (year 1): copper hydroxide brought out in two tubes, one spun, one left to stand; the liquid
+    over each read on the density meter and the refractometer.
+
+## 0.499.1 (2026-12-15, Stage 488; converged flames)
+
+- `docs/TDD_488_CONVERGED_FLAMES.md` (T-BURN-1, R-BURN-1). The picture alone: no instrument's reading moves.
+  - **The study** (`tools/flame_study.py`: each variant's rungs solved on the runners, a rung a shard; `chem_flamegen`
+    says each rung's time and Roper's height): 6, 8 and 10 cells a bore's radius, settled 0.3 or 0.8 s, averaged 0.4
+    or 1.0 s. A finer grid moves the heights by a few per cent and makes a lazy flame's puffs no more regular (they
+    are chaotic); a longer average makes them regular: 0.57 to 0.98 of four of the five lazy rungs' fluctuation held
+    by their first harmonics (0.10 to 0.96 before).
+  - **The flames were never short.** Roper's correlation is a luminous height; Sunderland et al. (Combust. Flame
+    116, 1999) measured the stoichiometric one at 0.73 of it, where the solver's are. `data/flame.json` "checks":
+    two methane jets at their conditions, solved with the ladders and held within 15 % of their L = 0.129 d Re; the
+    Bunsen's ladder held within a quarter of 0.73 of Roper's (was within 35 % of Roper's).
+  - **Settled 0.8 s, averaged 1.0 s** (were 0.3 and 0.4): the ladders solved on the runners (`make flame-fields`).
+  - **The solver's step held stable.** Its diffusion is explicit and its step was the flow's alone: on a small bore's
+    cells (the jets', the spirit's wick) past the stable limit. Now at most 0.9 h^2 / 4D at the flame's temperature;
+    the Bunsen's rungs are as they were, the jets' heights 11 % short and 9 % long of the measured, and the spirit
+    burner's tall flames, its "noise" before, cycle at 11 to 13 Hz.
+  - **A cycle is what repeats.** The solver keeps a cycle wherever it finds one (a rise counted after a dip: the
+    nearly closed Bunsen read at twice its rate before); a rung is drawn puffing where its first three harmonics hold
+    `cycle_held` (0.4) of its fluctuation (was: its frequency within 0.3 of Cetegen and Ahmed's), each burner at the
+    mean of its puffing rungs' frequencies. The spirit burner's tall flame flickers.
+  - **The roadmap's lighting stage written in two parts** (the user's scope, 2026-12-15; `docs/roadmap/BURNERS.md`
+    T-BURN-12a, 12b): reflections that reach things of their own layer; then flames as light sources.
+
+## 0.499.0 (2026-12-15, Stage 499; every way onto a train asks the branch's gate; a failed build ends a train)
+
+- `docs/TDD_499_ONE_WAY_ABOARD.md` (T-DEV). No behaviour of the lab changes, and no record does.
+  - **A branch whose own gate is red boards no train, whichever way it would**: a stacked train asks as the first does;
+    a branch that would share a train waits while GitHub does not answer (an hour at most); a train that failed
+    leaves out those red by now before anything is searched or halved.
+  - **A build's or the Godot job's failure is the verdict at once**: a branch's gate is red then, its shards still
+    running, and a train's run is ended. Before, stage-474 (no `<cmath>`), red at 20:19, failed trains until 00:35.
+
+## 0.493.0 (2026-12-14, Stage 493; a train failed on its build leaves out the branch that brought the error)
+
+- `docs/TDD_493_BUILD_CULPRIT.md` (T-DEV). No behaviour of the lab changes, and no record does.
+  - **A train that failed on its build** (CI's build or Godot job) reads the compiler's errors from the failed jobs'
+    logs, matches the files they name to the branch whose merge changed them (where two did, `git blame` of the lines
+    in error says whose commits wrote them), and leaves that branch out; the rest make a train again at once. Before,
+    it was halved: train 5123dd02b's six branches waited some three more CI rounds for stage-474's missing `<cmath>`.
+  - None named, or no single branch: halved as before.
+
 ## 0.492.6 (2026-12-14, Stage 487; what is held up coloured by its own solids)
 
 - `docs/TDD_487_CLOUD_COLOUR.md` (GAME_SPEC §11 "A sediment's strata coloured", §20; T-LIQ-20's follow-on, TDD 476's

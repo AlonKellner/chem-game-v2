@@ -596,6 +596,87 @@ void readout_centrifuge(Ui::Impl &ui, const KindReadout &o) {
 	}
 }
 
+// ------------------------------------------------------------- a refractometer, a density meter (Stage 474)
+
+// (Stage 474, GAME_SPEC §13 refractometer) an Abbe refractometer, some 13 cm wide and 25 cm tall at 11.75 pixels a
+// centimetre (design, of an ATAGO NAR-1T's shape): its base and pillar of painted metal, its prism box (dark) on the
+// pillar's front, its telescope rising from it to the eyepiece; no display (it is read through its eyepiece: its
+// readout says what it reads)
+constexpr float REFRACTOMETER_W = 153, REFRACTOMETER_H = 294;
+
+void body_refractometer(Ui::Impl &, const KindBody &b) {
+	const auto &[thing, bar, bodies, who, v, at, ks, in_hand, index] = b;
+	const Rect &r = at;
+	const float s = r.w / REFRACTOMETER_W;
+	thing(who, "base", OpticsBody::Slab, Rect{ r.x, r.y + 0.86f * r.h, r.w, 0.14f * r.h }, 8.0f * s, "powder_grey", nullptr, in_hand);
+	thing(who, "pillar", OpticsBody::Slab, Rect{ r.x + 0.55f * r.w, r.y + 0.30f * r.h, 0.30f * r.w, 0.56f * r.h }, 6.0f * s, "powder_grey", nullptr, in_hand);
+	thing(who, "prisms", OpticsBody::Slab, Rect{ r.x + 0.10f * r.w, r.y + 0.48f * r.h, 0.50f * r.w, 0.18f * r.h }, 6.0f * s, "powder_dark", nullptr, in_hand);
+	thing(who, "telescope", OpticsBody::Slab, Rect{ r.x + 0.62f * r.w, r.y + 0.06f * r.h, 0.16f * r.w, 0.26f * r.h }, 4.0f * s, "powder_dark", nullptr, in_hand);
+	thing(who, "eyepiece", OpticsBody::Slab, Rect{ r.x + 0.58f * r.w, r.y, 0.24f * r.w, 0.07f * r.h }, 4.0f * s, "lcd_black", nullptr, in_hand);
+}
+
+void readout_refractometer(Ui::Impl &ui, const KindReadout &o) {
+	const auto &[row, y, v, showing] = o;
+	if (Rect r; ui.wipe_rect(showing, r)) {
+		ui.button(r, "wipe prism", false, 15);
+		y += 42;
+	}
+	const instruments::Refractometer m = instruments::refractometer();
+	if (v.sample.nd) {
+		row(text_of("nD %.4f", *v.sample.nd) + text_of(" at %.0f C", m.prism_c), INK, 18);
+	} else if (v.sample.ml > 0.0) {
+		row(v.sample.ml < m.least_drops * m.drop_ml ? std::string("too little on its prism: two drops at least") : std::string("out of its range, 1.3000 to 1.7000"), WARN, 15);
+	} else {
+		row("carry a pipette or a vessel onto it: three drops on its prism", DIM, 15);
+	}
+	row(text_of("on its prism: %.2f mL", v.sample.ml), DIM, 15);
+}
+
+// (Stage 474, GAME_SPEC §13 density meter) a portable density meter, 7 cm wide and 16 cm tall with its filling tube at
+// 11.75 pixels a centimetre (design, of an Anton Paar DMA 35's shape): its case, its display (g/cm3), its filling tube
+// below it
+constexpr float DENSITY_W = 82, DENSITY_H = 194;
+
+void body_density_meter(Ui::Impl &ui, const KindBody &b) {
+	const auto &[thing, bar, bodies, who, v, at, ks, in_hand, index] = b;
+	const Rect &r = at;
+	const float s = r.w / DENSITY_W;
+	thing(who, "case", OpticsBody::Slab, Rect{ r.x, r.y, r.w, 0.72f * r.h }, 30.0f * s, "powder_grey", nullptr, in_hand);
+	thing(who, "tube", OpticsBody::Slab, Rect{ r.x + 0.44f * r.w, r.y + 0.72f * r.h, 0.12f * r.w, 0.28f * r.h }, 4.0f * s, "powder_dark", nullptr, in_hand);
+	Picture &shows = ui.spectro_shows[v.id + ":g_cm3"];
+	instruments::plot_display(v.place == "bench" && v.sample.g_cm3 ? text_of("%.4f", *v.sample.g_cm3) : std::string(), shows);
+	const size_t k = thing(who, "display", OpticsBody::Screen, Rect{ r.x + 0.12f * r.w, r.y + 0.10f * r.h, 0.76f * r.w, 0.14f * r.h }, 1.0f * s, "lcd_black", nullptr, in_hand);
+	bodies[k].image = shows.rgb.data();
+	bodies[k].image_w = shows.w;
+	bodies[k].image_h = shows.h;
+	bodies[k].image_hash = shows.hash;
+}
+
+void readout_density_meter(Ui::Impl &ui, const KindReadout &o) {
+	const auto &[row, y, v, showing] = o;
+	if (Rect r; ui.wipe_rect(showing, r)) {
+		ui.button(r, "push it out", false, 15);
+		y += 42;
+	}
+	const instruments::DensityMeter m = instruments::density_meter();
+	if (v.sample.g_cm3) {
+		row(text_of("%.4f g/cm3", *v.sample.g_cm3) + (v.sample.celsius ? text_of(" at %.1f C", *v.sample.celsius) : std::string()), INK, 18);
+	} else if (v.sample.ml > 0.0) {
+		row(v.sample.ml < m.sample_ml * (1.0 - 1e-6) ? text_of("its U-tube is not full: %.0f mL wanted", m.sample_ml) : std::string("out of its range"), WARN, 15);
+	} else {
+		row("carry it onto a vessel: its pump draws 2 mL", DIM, 15);
+	}
+}
+
+void drop_density_meter(Ui::Impl &ui, const ItemView &v, const ItemView &t) {
+	// (Stage 474) carried onto a vessel: its pump draws a sample from it
+	if (t.kind == "vessel") {
+		ui.act({ { "do", "sample" }, { "density_meter", v.id }, { "from", t.id } });
+	} else {
+		ui.message = "a density meter draws its sample from a vessel: carry it onto one";
+	}
+}
+
 // the kinds' screen entries, in their lab entries' order
 const UiKind KINDS[] = {
 	{ .name = "viewer", .w = VIEWER_W, .h = VIEWER_H, .body = body_viewer, .readout = readout_viewer, .screen = viewer_screen, .bare = true },
@@ -610,6 +691,8 @@ const UiKind KINDS[] = {
 	{ .name = "resistor", .w = RESISTOR_W, .h = RESISTOR_H, .jacks = jacks_resistor, .body = body_resistor, .readout = readout_resistor },
 	{ .name = "rack", .w = RACK_W, .h = RACK_H, .body = body_rack, .readout = readout_rack }, // (Stage 423)
 	{ .name = "centrifuge", .w = CENTRIFUGE_W, .h = CENTRIFUGE_H, .body = body_centrifuge, .readout = readout_centrifuge, .record = "rpm" }, // (Stage 468)
+	{ .name = "refractometer", .w = REFRACTOMETER_W, .h = REFRACTOMETER_H, .body = body_refractometer, .readout = readout_refractometer, .record = "nd" }, // (Stage 474)
+	{ .name = "density_meter", .w = DENSITY_W, .h = DENSITY_H, .body = body_density_meter, .readout = readout_density_meter, .drop = drop_density_meter, .record = "g_cm3" },
 };
 
 } // namespace

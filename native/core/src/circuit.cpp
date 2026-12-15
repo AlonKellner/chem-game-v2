@@ -348,7 +348,7 @@ void Simulation::conduct() {
 	// each interface: an electrode's surface in a layer, for each couple on its material
 	for (const Contact &c : contacts) {
 		const Circuit::Electrode &rod = circuit.electrodes[c.electrode];
-		const ElectrodeMaterial &material = builtin_materials()[static_cast<size_t>(rod.material)];
+		const ElectrodeMaterial &material = table.electrodes().materials()[static_cast<size_t>(rod.material)]; // (Stage 478: the world's table's)
 		const size_t lq = liquid_node.at(c.layer.index), k = lq - terminals;
 		const CellState &cell = world_.snapshot_cell(c.layer);
 		const double kelvin = kelvin_of[lq];
@@ -368,7 +368,7 @@ void Simulation::conduct() {
 			branches.push_back(access);
 		}
 		for (const CoupleKinetics &couple : material.couples) {
-			const HalfReaction &half = builtin_half_reactions()[static_cast<size_t>(couple.half)];
+			const HalfReaction &half = table.electrodes().halves()[static_cast<size_t>(couple.half)];
 			// its equilibrium potential: the half-reaction's affinity as a reduction over n F (an ion it needs that is not
 			// there taken at a quantum: a trace; Stage 139: a gas it makes or takes as a bubble of it alone, at the layer's
 			// pressure: where an electrode makes a gas it forms as bubbles on it)
@@ -431,7 +431,7 @@ void Simulation::conduct() {
 				const double contrast = rho > water.rho && water.rho > 0.0 ? (rho - water.rho) / rho : 1e-4;
 				const double h = std::max(c.height, 1e-4);
 				const double sc = nu / d_ion, gr = c.field * contrast * h * h * h / (nu * nu); // (Stage 420: the column's field)
-				const ConvectionLaw &law = builtin_convection();
+				const ConvectionLaw &law = table.electrodes().convection();
 				const double sh = law.a * pow(sc * gr, law.power);
 				const double c_ion = std::max(molality(table, probe, species), 1e-6) * 1000.0; // mol/m^3 (a kilogram of water a litre)
 				return static_cast<double>(half.electrons()) * FARADAY * d_ion * c_ion * sh / h;
@@ -742,7 +742,7 @@ void Simulation::conduct() {
 	}
 	// each interface's extent as a reduction (quanta), its remainder carried; then the electrons of each part of the
 	// liquid (the cells joined by its paths) made to cancel: no liquid is charged
-	const auto halves = builtin_half_reactions();
+	const auto halves = table.electrodes().halves();
 	std::vector<int64_t> extent(record.interfaces.size(), 0);
 	for (size_t k = 0; k < branches.size(); ++k) {
 		const Branch &b = branches[k];
