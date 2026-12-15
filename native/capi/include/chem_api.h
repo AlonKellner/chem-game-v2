@@ -216,13 +216,19 @@ CG_API int64_t cg_ui_waits(cg_ui *ui);
 /* (Stage 187, GAME_SPEC §12.2; lab::Governor) The frame's ray budget held to what a frame costs. A host gives each
  * frame's time (from the frame before to it, ms) and its CPU's part (the screen, the scene, the pass sent, the list
  * painted), and traces the next frame's rays under the points returned: lowered while frames miss the target and
- * the GPU is what is slow, never under 30,000, raised again while they keep it, never over the ceiling.
+ * the GPU is what is slow, never under 15,000, raised again while they keep it, never over the ceiling.
  * cg_ui_set_governor: the target (ms a frame; 0 or less: off, the budget always the ceiling) and the ceiling (the
  * rays' budget, CG_OPTICS_RAY_POINTS); as opened, off. cg_ui_governor_lowered: whether it holds the budget under
  * its ceiling now. */
 CG_API void cg_ui_set_governor(cg_ui *ui, double target_ms, double ceiling);
 CG_API double cg_ui_frame_cost(cg_ui *ui, double frame_ms, double cpu_ms);
 CG_API int32_t cg_ui_governor_lowered(cg_ui *ui);
+/* (Stage 511) The points the pixels asked of the rays' budget in a frame a few before this one (what a host reads back
+ * of the passes' totals without waiting for them; under 0, as opened: not told). A budget nobody asks is not raised by
+ * the frames that keep the target, so a view come to rest begins with what its frames held, not with the ceiling; and
+ * the limits' level may be lifted under it, for it holds nothing back. `arriving`: whether that frame was one of a view
+ * just come to rest, its pixels still traced in turns (nothing is judged or raised by such a frame). */
+CG_API void cg_ui_set_rays_asked(cg_ui *ui, double points, int32_t arriving);
 /* (Stage 484, GAME_SPEC §12.3 "Lifted while the frame holds"; lab::Detail) The limits on a ray the picture is drawn
  * with, held to the frame beside the rays' budget. The picture starts with five limits (level 0: Stage 465's); a
  * level lifts some, the last (CG_RAY_LEVELS - 1) is the picture with none. cg_ui_frame_detail: a host gives each
@@ -637,7 +643,8 @@ CG_API const char *cg_ui_take_compare_asked(cg_ui *ui);
  * optical pass) and where it goes: its top-left on this screen and its scale;
  * null while none is shown. This screen's draw list is then the frame around
  * them (the screens painted after its commands before `above`), its optics
- * empty. */
+ * empty. (Stage 512) A host asks it every frame: it waits for none of the
+ * frame's steps. */
 CG_API cg_ui *cg_ui_side_screen(cg_ui *ui, int32_t run);
 CG_API void cg_ui_side_place(int32_t run, float *x, float *y, float *scale);
 /* (Stage 255) The pass's pixels a pixel of the screen (1; a side screen's 0.5):

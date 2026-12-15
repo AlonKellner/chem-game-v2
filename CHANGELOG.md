@@ -23,6 +23,39 @@
     heating_curve's last ice goes (its tutorial says the line bends upward there), magnesium_oxide's flare 3 °C lower
     (the nitride gives magnesium back over 2,020 °C, no longer counted as 20 µm grains).
 
+## 0.516.2 (2026-12-15, Stage 511; a view come to rest traced in turns)
+
+- `docs/TDD_511_ARRIVALS_IN_TURNS.md` (T-REN-ZOOM-5; GAME_SPEC §12.3, §18 O34 (g), O44, §20; R-GPU-5). The lab is as it was:
+  every digest, record and session.
+  - **An arrival at a closer view is traced in turns**, 12,288 pixels a frame, where all of them were traced in one; the
+    rest show the picture the zoom carried.
+  - **A pixel has one kept record** (**O44**), by the screen's tile it is in. Tubes standing in a bath asked for three a
+    pixel, spent the pool, and had 8,000 pixels traced again at every frame at 6x.
+  - **The rays' budget is not raised by frames that did not ask for it**, nor judged by a view still arriving, and its floor
+    is 15,000 points from 30,000.
+  - The tubes in their bath, a player's governed frame: arriving at 6x 9.3 ms from 19.2 (the worst frame 31 from 77), at
+    3.8x 8.3 from 11.3; held at 6x 8.2 from 10.2. A view at 3.8x settles in some 80 frames for 42.
+  - The store of beams in the vessel's own frame, the stage's plan, is not built: it would spare one frame of an arrival.
+
+## 0.516.1 (2026-12-15, Stage 512; a frame waits for none of the lab's steps)
+
+- `docs/TDD_512_NOTHING_WAITS.md` (GAME_SPEC §13.1; R-GPU-5). The same picture, sooner; the lab's steps as they were.
+  - **Every frame of every experiment waited for the lab's steps**, since Stage 250: the Godot host asks each frame
+    whether two replays stand side by side, and the answer waited. It waits for nothing now.
+  - **The lab's view is made on the thread its steps run on**, and a supply's once: the screen's thread makes none.
+  - **The screen's list is made once a frame**, for what lies under the optical pass and what lies over it.
+  - The demo's waiting 9.4 ms a frame to 4.0, ammine's 8.0 to 5.5. Over every experiment as a person plays it, with
+    Stage 496: 94 % of the frames within 8.33 ms (87 %), and no phase of any experiment averages over it.
+
+## 0.516.0 (2026-12-15, Stage 516; the runs on the GPU open no window and take no focus)
+
+- `docs/TDD_516_QUIET_WINDOWS.md` (T-DEV). No behaviour of the lab changes, and no record does.
+  - A Godot that a tool runs on the GPU (`tools/slots.py gpu`: timings, screenshots, compiles, studies) never shows its
+    window and never comes to the front: 347 such runs in a day each took the focus from whoever was at the machine.
+    Its pictures and timings are what they were; `GPU_WINDOW=1` shows it; `make run` is as it was.
+  - Found on the way: macOS holds a window nobody sees to 120 frames a second whatever vsync says, so a timing taken
+    while another window covered Godot's read 8.33 ms for every faster mark. The quiet runs are not held.
+
 ## 0.510.3 (2026-12-15, Stage 507; a gas burned as its mouth brings it)
 
 - `docs/TDD_507_BURNED_AS_IT_COMES.md` (R-CORE-1; GAME_SPEC §11). The mouth's exchange filled a cell as if nothing

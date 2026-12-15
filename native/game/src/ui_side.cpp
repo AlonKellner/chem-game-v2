@@ -24,16 +24,13 @@ void Ui::side_place(int run, float &x, float &y, float &scale) {
 }
 
 Ui *Ui::side_screen(int run) {
-	if (impl_->pair_sides) {
-		// (Stage 502) a pair's halves are painted and composed of the view, which stands until they are done (Stage 164):
-		// asked for while the frame's steps run, as the screen's own scene is, and waiting for none of them
-		return impl_->face_screen(run);
-	}
-	impl_->collect();
+	// (Stage 512) the host asks this every frame, whatever is shown: it waits for none of the frame's steps. Two replays
+	// are opened and closed on the screen's thread alone, their screens their own; a pair's halves are painted and
+	// composed of the view, which stands until they are done (Stages 164, 502)
 	if (impl_->side_by) {
 		return run == 0 || run == 1 ? &impl_->side_by->replay(run).ui() : nullptr;
 	}
-	return impl_->face_screen(run); // (Stage 301) a pair's halves: each a face of this screen
+	return impl_->face_screen(run); // (Stage 301) a pair's halves: each a face of this screen; none: nullptr
 }
 
 SideBySide *Ui::side_by_side() {
