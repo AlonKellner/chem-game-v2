@@ -30,12 +30,16 @@ follows from **one number, the clock**: seconds of free fall, the time slowed by
   with the rest.
 
 Kept a vessel (`Item::falling`, and its rising set's; saved): where the cloud began, its clock, how far its flocs have
-come, what it held. No front is kept a size, so sizes that grow, join or run out leave nothing to keep in step.
+come, and what it holds up of each size. No front is kept a size: each follows from the clock.
 
-- **What of each solid is held up** is what its strata do not hold (Stage 500); among its sizes, by how far each has
-  come at the clock. Solids born since: the slowest first, and they make the clock that much younger.
+- **What of each solid is held up** is what its strata do not hold (Stage 500). Among its sizes it is what was kept, at
+  the class nearest it now (sizes grow and dissolve by hairs): fewer than were kept (dissolved, poured off), each its
+  share; more (born, stirred up), the slowest first, as many as there are, and the clock is that much younger.
+  (First built without keeping them, shared by the clock alone: while its liquid turned, the shares were dealt out again
+  each step, and more fine grains landed than there were.)
 - **Cut from the top** (poured, drawn, dried): the cloud goes on from its new surface, its highest top where it stood.
-- **Mixed** (a stirrer, its swirl dying, a stream landing): no clock; each size leaves the mixed cloud at its own speed.
+- **Mixed** (a stirrer, its swirl dying, a stream landing): its clock at nought; each size leaves the mixed cloud at its
+  own speed, down to what the turning still holds up of it (the slowest first).
 
 A cloud of one size, and one all of flocs, is Stage 316's, to the bit.
 
@@ -53,11 +57,12 @@ A cloud of one size, and one all of flocs, is Stage 316's, to the bit.
 
 `native/tests/game/test_fronts.cpp`, against exact answers: two sizes at their own speeds in one step or a thousand;
 Kynch's bed for one crowded size; eight sizes of a log-normal powder against Oden's integral over the whole spread (off
-by 1.4 % of it at most); nothing lost as sizes change under the clock; the field's integral.
+by 1.4 % of it at most); what is held of each size as there come to be fewer or more; the field's integral.
 
 `native/tests/game/test_sizes_settle_lab.cpp`, in a vessel: 1 g of malachite at 120 um and 1 g at 30 um stirred up in a
-beaker: the coarse down 8 s after the stirrer stops, the fine at 66 s, the bed graded, a lab saved halfway the same;
-in a cylinder the top of the cloud is the fines'; poured off by hand, 6.0 million fine grains go and no coarse one; a
+beaker: 99 % of the coarse down 17 s after the stirrer stops, the fine at 66 s, the bed graded from 122 um, no deposit
+of more grains than there are or of a width outside its sizes, a lab saved halfway the same;
+in a cylinder the top of the cloud is the fines'; poured off by hand, 5.3 million fine grains go and no coarse one; a
 solid of one size keeps no clock.
 
 ## Open
@@ -68,6 +73,9 @@ solid of one size keeps no clock.
   again from the new surface.
 - **A bed's deposit has one grain size** a solid (its mean by count): a thin band of 60 and 30 um together reads 40.
 - **A sediment poured by itself** gives every size of a solid alike.
+- **The law for mixed sizes runs fast.** Correcting each size by the total share overestimates its speed in a crowded
+  mixture (a review of 2000 says so of Lockett and Al-Habbooby's model); a lab's suspensions fill under a hundredth of
+  their liquid, where the correction itself is under a twentieth.
 - The floc size is still one a vessel; large flocs sweeping small ones up is not modelled (Stage 316).
 
 ## Next (part b)

@@ -735,35 +735,51 @@ auto Lab::Impl::parts_of(const Item &x, const Set &s, const Whole &all, const Zo
 	const double steeper = field.surface > 0.0 ? field.gradient / field.surface / section : 0.0;
 	const fronts::Fallen flocs_fell{ falling.flocs_m3, falling.flocs_m3 };
 	double alone = 0.0;
-	const auto take = [&](const Of &of, const std::vector<double> &m3, const std::vector<double> &size, double up) {
+	const auto take = [&](const Of &of, const std::vector<double> &m3, const std::vector<double> &size, double up, bool tipped) {
 		std::vector<double> speed;
 		for (const double d : size) {
 			speed.push_back(flocs::fall_m_s(of.heavier, d, all.density, viscosity, field.surface) * section);
 		}
 		const std::vector<fronts::Size> falls = fronts::sizes_of(m3, size, speed);
 		std::vector<fronts::Size> each;
-		std::vector<fronts::Fallen> fell;
-		std::vector<Sized> parts;
+		std::vector<double> had(2 * m3.size(), 0.0);
+		std::vector<Sized> each_of;
+		// (what it held of each as the last step ended, at the size nearest it now: they grow and dissolve by hairs)
+		const std::string_view name = table().species(SpeciesId{ static_cast<int32_t>(of.species) }).id;
+		for (const Item::Falling::Size &was : s.falling.sizes) {
+			if (tipped || was.species != name) {
+				continue;
+			}
+			size_t at = 0;
+			double nearest = std::numeric_limits<double>::infinity();
+			for (size_t k = 0; k < size.size(); ++k) {
+				const double apart = size[k] > was.size_m ? size[k] / was.size_m : was.size_m / size[k];
+				at = apart < nearest ? k : at;
+				nearest = std::min(nearest, apart);
+			}
+			had[2 * at + (was.clumped ? 1 : 0)] += was.m3;
+		}
 		for (size_t k = 0; k < m3.size(); ++k) {
 			const double sticks = in_flocs(size[k]);
 			for (const bool clumped : { false, true }) {
 				Sized p{ of.species, 0.0, size[k], 0.0, clumped, falls[k], clumped ? flocs_fell : fronts::fallen(falls[k], falling.clock_s, steeper) };
 				p.size.m3 = m3[k] * (clumped ? sticks : 1.0 - sticks);
-				if (p.size.m3 > 0.0) {
-					each.push_back(p.size);
-					fell.push_back(p.fallen);
-					parts.push_back(p);
-				}
+				each.push_back(p.size);
+				each_of.push_back(p);
 			}
+			// (no more of it than there is)
+			const double both = had[2 * k] + had[2 * k + 1], most = both > m3[k] ? m3[k] / both : 1.0;
+			had[2 * k] *= most;
+			had[2 * k + 1] *= most;
 		}
-		const std::vector<double> holds = fronts::held_of(each, fell, reach, up);
-		for (size_t k = 0; k < parts.size(); ++k) {
+		const std::vector<double> holds = fronts::held_of(each, had, up);
+		for (size_t k = 0; k < each_of.size(); ++k) {
 			if (holds[k] > 1e-12 * z.held) {
-				const double depth = fronts::depth_left(parts[k].fallen, reach);
-				parts[k].m3 = holds[k];
-				parts[k].thick = depth > 0.0 ? holds[k] / depth : 0.0;
-				alone += parts[k].clumped ? 0.0 : holds[k];
-				out.push_back(parts[k]);
+				const double depth = fronts::depth_left(each_of[k].fallen, reach);
+				each_of[k].m3 = holds[k];
+				each_of[k].thick = depth > 0.0 ? holds[k] / depth : 0.0;
+				alone += each_of[k].clumped ? 0.0 : holds[k];
+				out.push_back(each_of[k]);
 			}
 		}
 	};
@@ -780,10 +796,10 @@ auto Lab::Impl::parts_of(const Item &x, const Set &s, const Whole &all, const Zo
 				m3.push_back(std::max(of.all_m3, of.m3 * scale));
 				size.push_back(of.size_m);
 			}
-			take(of, m3, size, of.m3 * scale);
+			take(of, m3, size, of.m3 * scale, false);
 		}
 		if (of.tipped_m3 > 0.0) {
-			take(of, { of.tipped_m3 * scale }, { of.tipped_size_m }, of.tipped_m3 * scale);
+			take(of, { of.tipped_m3 * scale }, { of.tipped_size_m }, of.tipped_m3 * scale, true);
 		}
 	}
 	if (!(alone > 1e-6 * z.held)) {
@@ -1159,21 +1175,35 @@ auto Lab::Impl::settle_set(Item &x, Set &s, const Whole &all, double gives, doub
 	// (Stage 513, GAME_SPEC §6 Sizes settling) its cloud let go: from its level, its clock at nought while it is mixed; what
 	// is born in it since makes it that much younger
 	if (held > 0.0 && (mixed || !(s.falling.began_m3 > 0.0))) {
-		s.falling = Item::Falling{ top, 0.0, 0.0, held };
+		s.falling = Item::Falling{ top, 0.0, 0.0, held, std::move(s.falling.sizes) };
 	} else if (held > s.falling.held_m3 * (1.0 + 1e-9)) {
 		const double old = s.falling.held_m3 / held;
-		s.falling = Item::Falling{ old * s.falling.began_m3 + (1.0 - old) * z.bulk, old * s.falling.clock_s, old * s.falling.flocs_m3, held };
+		s.falling = Item::Falling{ old * s.falling.began_m3 + (1.0 - old) * z.bulk, old * s.falling.clock_s, old * s.falling.flocs_m3, held, std::move(s.falling.sizes) };
 	}
-	const std::vector<Sized> sizes = held > floor && z.share < gel ? parts_of(x, s, all, z) : std::vector<Sized>{};
+	const std::vector<Sized> sizes = held > 0.0 && z.share < gel ? parts_of(x, s, all, z) : std::vector<Sized>{};
+	const auto keep_sizes = [&](const std::vector<double> &m3) {
+		s.falling.sizes.clear();
+		for (size_t k = 0; k < sizes.size(); ++k) {
+			if (m3[k] > 1e-12 * z.solids) {
+				s.falling.sizes.push_back({ std::string(table().species(SpeciesId{ static_cast<int32_t>(sizes[k].species) }).id), sizes[k].size_m, m3[k], sizes[k].clumped });
+			}
+		}
+	};
 	if (sizes.empty()) {
-		s.falling = Item::Falling{}; // (of one size, or mixed through: no clock)
+		s.falling = Item::Falling{}; // (of one size: no clock)
+	} else {
+		std::vector<double> m3;
+		for (const Sized &p : sizes) {
+			m3.push_back(p.m3);
+		}
+		keep_sizes(m3);
 	}
 	if (mixed && most > held && x.swirl > 0.0) {
 		// stirred up as fast as the liquid turns (the last thousandth: at once); a stream landing mixes what is held up,
 		// and lifts nothing from the bed
 		held = most - held < 1e-3 * z.solids ? most : held + (most - held) * (1.0 - keeps);
 		lying = z.solids - held;
-	} else if (!sizes.empty()) {
+	} else if (!sizes.empty() && held > floor) {
 		// (Stage 513) of several sizes, some falling alone: each by its own front, every grain hindered by all there are
 		// (lab/fronts.hpp), in steps of a twentieth of the cloud at most where it is crowded; its flocs as one of them, at their
 		// own speed. What lands packs as what it is
@@ -1183,11 +1213,14 @@ auto Lab::Impl::settle_set(Item &x, Set &s, const Whole &all, double gives, doub
 		double fastest = 0.0, bed = z.bed;
 		std::vector<double> stays;
 		std::vector<fronts::Fallen> was;
+		std::vector<fronts::Size> up;
 		for (const Sized &p : sizes) {
+			up.push_back({ p.m3, p.clumped ? flocs_m3_s : p.size.slow, p.clumped ? flocs_m3_s : p.size.fast });
 			fastest = std::max(fastest, p.clumped ? flocs_m3_s : p.size.fast);
 			stays.push_back(p.m3);
 			was.push_back(p.fallen);
 		}
+		const std::vector<double> floors = fronts::held_of(up, {}, floor);
 		const int steps = z.share > 1e-3 ? std::clamp(static_cast<int>(std::ceil(fastest * dt / std::max(0.05 * (began - bed), 1e-12 * z.bulk))), 1, 32) : 1;
 		for (int i = 0; i < steps && held > floor && began > bed; ++i) {
 			s.falling.clock_s += dt / steps * fronts::hindrance(std::min(held / (began - bed), 1.0));
@@ -1211,14 +1244,16 @@ auto Lab::Impl::settle_set(Item &x, Set &s, const Whole &all, double gives, doub
 				next = fronts::settled(stays, was, now, began, bed, packs);
 				all_of = lands(next.held, false);
 			}
-			// (what its liquid's turning holds up does not land)
-			const double takes = all_of > held - floor ? (held - floor) / all_of : 1.0;
-			bed = bed_was + takes * (next.bed - bed_was);
+			// (what its liquid's turning holds up, the slowest first, does not land)
+			double lands_m3 = 0.0;
 			held = 0.0;
 			for (size_t k = 0; k < sizes.size(); ++k) {
-				stays[k] += takes * (next.held[k] - stays[k]);
-				held += stays[k];
+				const double left = std::min(std::max(next.held[k], floors[k]), stays[k]);
+				lands_m3 += stays[k] - left;
+				stays[k] = left;
+				held += left;
 			}
+			bed = all_of > 0.0 ? bed_was + lands_m3 / all_of * (next.bed - bed_was) : bed_was;
 			was = std::move(now);
 		}
 		lying = z.solids - held;
@@ -1233,8 +1268,10 @@ auto Lab::Impl::settle_set(Item &x, Set &s, const Whole &all, double gives, doub
 			}
 		}
 		top = mixed ? z.bulk : std::max(began - std::min(least, began), bed);
+		keep_sizes(stays);
 		if (mixed) {
-			s.falling = Item::Falling{};
+			s.falling.began_m3 = z.bulk;
+			s.falling.clock_s = s.falling.flocs_m3 = 0.0;
 		}
 	} else if (held > floor) {
 		// settling, in steps of a twentieth of the cloud at most

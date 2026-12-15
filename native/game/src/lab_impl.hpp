@@ -415,9 +415,15 @@ struct Item : Air {
 	// width
 	// (Stage 513, GAME_SPEC §6 Sizes settling) a cloud of several grain sizes, let go: where it began (m^3 of the bulk, as
 	// its cloud's top), how long it has fallen (s of free fall), how far its flocs have come down (m^3), and what it held up
-	// as the step ended (m^3: more is born since). None: of one size, or mixed through
+	// as the step ended (m^3: more is born since), of each size its own. None: of one size
 	struct Falling {
 		double began_m3 = 0.0, clock_s = 0.0, flocs_m3 = 0.0, held_m3 = 0.0;
+		struct Size {
+			std::string species;
+			double size_m = 0.0, m3 = 0.0;
+			bool clumped = false; // (in its flocs; else falling alone)
+		};
+		std::vector<Size> sizes;
 	} falling;
 	struct Rise {
 		double lying_m3 = -1.0, cloud_m3 = 0.0, bed_share = 0.0, floc_m = 0.0;

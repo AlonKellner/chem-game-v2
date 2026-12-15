@@ -197,6 +197,15 @@ Record<Item::Stratum::Solid> make_stratum_solid_record() {
 									   num<T>("grains", &T::grains, "grains").when([](const T &s) { return s.grains > 0.0; }).since(500) }); // (none: its solid's mean)
 }
 
+// (Stage 513, GAME_SPEC §6 Sizes settling) what a cloud holds of a size: its species, its grains' width, m^3, and whether
+// those are in its flocs
+const Record<Item::Falling::Size> &falling_size_record() {
+	using T = Item::Falling::Size;
+	static const Record<T> record("a size of grain held up", { text<T>("species", &T::species, "species").always().req(), num<T>("size_m", &T::size_m, "size_m").always().req(),
+																 num<T>("m3", &T::m3, "m3").always().req(), truth<T>("clumped", &T::clumped, "clumped").when([](const T &s) { return s.clumped; }) });
+	return record;
+}
+
 // (Stage 265, GAME_SPEC §11 The floor and its puddles) a puddle: its cell, its heat's edge to the room, its gas's to
 // the room's air (Stage 350: made at its first evaporation), its centre along the bench (cm) and whether it holds anything
 Record<Lab::Impl::Puddle> make_puddle_record() {
@@ -343,9 +352,11 @@ Record<Item> make_item_record() {
 	f.push_back(tuple<Item>("falling", { num<Item>("began_m3", IN(falling.began_m3)), num<Item>("clock_s", IN(falling.clock_s)), num<Item>("flocs_m3", IN(falling.flocs_m3)), num<Item>("held_m3", IN(falling.held_m3)) })
 			.when([](const Item &x) { return x.falling.began_m3 > 0.0; })
 			.since(513));
+	f.push_back(list<Item>("falling_sizes", IN(falling.sizes), falling_size_record).when([](const Item &x) { return !x.falling.sizes.empty(); }).since(513));
 	f.push_back(tuple<Item>("rise_falling", { num<Item>("began_m3", IN(rise.falling.began_m3)), num<Item>("clock_s", IN(rise.falling.clock_s)), num<Item>("flocs_m3", IN(rise.falling.flocs_m3)), num<Item>("held_m3", IN(rise.falling.held_m3)) })
 			.when([](const Item &x) { return x.rise.falling.began_m3 > 0.0; })
 			.since(513));
+	f.push_back(list<Item>("rise_falling_sizes", IN(rise.falling.sizes), falling_size_record).when([](const Item &x) { return !x.rise.falling.sizes.empty(); }).since(513));
 	// (Stage 485) its rising solids' zones, alike (from its liquid's surface down: its cream, its cloud's foot)
 	f.push_back(num<Item>("rise_lying_m3", IN(rise.lying_m3)).when([](const Item &x) { return x.rise.lying_m3 >= 0.0; }).since(485));
 	f.push_back(num<Item>("rise_cloud_m3", IN(rise.cloud_m3)).when([](const Item &x) { return x.rise.cloud_m3 > 0.0; }).since(485));

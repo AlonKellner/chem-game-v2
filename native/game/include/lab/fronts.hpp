@@ -32,10 +32,10 @@ double depth_left(const Fallen &f, double reach);
 // the share of a size's speeds whose tops stand `under` where they began, or over it (1: all of them; 0: all have passed)
 double still_at(const Fallen &f, double under);
 
-// what of each size is held up, where `held` of them are in all: each as its clock leaves it, of a cloud that began with
-// the slowest first (what a liquid's turning holds up). More than that (grains born since): the slowest, as many as there
-// are. The sizes' order is free
-std::vector<double> held_of(const std::vector<Size> &sizes, const std::vector<Fallen> &f, double reach, double held);
+// what of each size is held up, where `held` of them are in all and `had` of each were: fewer now (dissolved, poured off), each
+// its share; more (born since, lifted by a liquid's turning), the slowest to fall first, as many as there are of it. The
+// sizes' order is free
+std::vector<double> held_of(const std::vector<Size> &sizes, const std::vector<double> &had, double held);
 
 // the sizes let fall on, from `was` to `now`: what of each stays held up, and the bed, which rose to meet them by what it
 // took, lying at `packing` of its bulk

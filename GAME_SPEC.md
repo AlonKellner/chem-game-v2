@@ -2823,8 +2823,9 @@ any angle about the eye's axis:
     shock above. A size out of a spread (a neighbour within twice across) is every speed between its edges, evenly: its
     top is a ramp. The grains that stick fall as the set's flocs, whatever their size. Kept (`Item::falling`, a rising
     set's `rise.falling`; saved): where the cloud began, its clock (s of free fall), how far its flocs came, what it
-    held; what of each solid is held is what its strata do not hold, shared among its sizes by the clock. In a field
-    that grows with depth a grain's fall is `(e^{g v t} − 1)/g`. Mixed, it keeps no clock, and each size leaves it at its
+    holds of each size; what of each solid is held is what its strata do not hold: fewer than were kept (dissolved,
+    poured off), each size its share; more (born, stirred up), the slowest to fall first. In a field
+    that grows with depth a grain's fall is `(e^{g v t} − 1)/g`. Mixed, its clock is at nought, and each size leaves it at its
     own speed; what turning holds up is the slowest first, and a bed it lifts from gives up its slowest first. What
     lands is graded; a pour's slice and a draw's take the sizes that stand in them (`Edge::carried_sizes`); turbidity
     and the picture's haze are each size's own, by height. A cloud of one size, or all of it flocs, is the one front

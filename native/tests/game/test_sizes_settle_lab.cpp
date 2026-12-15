@@ -70,6 +70,15 @@ TEST_CASE("sizes settle: one solid in two sizes stirred up and left: the coarse 
 	const lab::ItemView up = item(*l, "both");
 	MESSAGE("stirred: held up " << up.suspended);
 	REQUIRE(up.suspended > 0.95);
+	double grains = 0.0, coarse_all = 0.0;
+	for (const lab::ItemView::Held &h : up.held_sizes) {
+		grains += h.grains;
+		coarse_all += width_um(h.cm3, h.grains) > 60.0 ? h.cm3 : 0.0;
+	}
+	for (const auto &s : up.strata) {
+		grains += s.grains[0];
+	}
+	REQUIRE(coarse_all > 0.0);
 	double half_s = 0.0, last = up.suspended, coarse_gone = 0.0, all_gone = 0.0;
 	std::string told;
 	for (int k = 1; k <= 600 && !(all_gone > 0.0); ++k) {
@@ -81,11 +90,19 @@ TEST_CASE("sizes settle: one solid in two sizes stirred up and left: the coarse 
 		}
 		CHECK(v.suspended <= last + 1e-9);
 		last = v.suspended;
+		// (what has landed is no more grains than there are, of no width but its sizes')
+		double landed = 0.0;
+		for (const auto &s : v.strata) {
+			landed += s.grains[0];
+			CHECK(width_um(s.solids[0].second, s.grains[0]) > 25.0);
+			CHECK(width_um(s.solids[0].second, s.grains[0]) < 130.0);
+		}
+		CHECK(landed <= grains * (1.0 + 1e-6));
 		if (k % 10 == 0) {
 			told += " " + std::to_string(k) + " s: " + std::to_string(v.suspended) + " (coarse " + std::to_string(coarse) + " cm3)";
 		}
 		half_s = !(half_s > 0.0) && v.suspended < 0.5 ? k : half_s;
-		coarse_gone = !(coarse_gone > 0.0) && !(coarse > 1e-6) && v.suspended < 0.6 ? k : coarse_gone;
+		coarse_gone = !(coarse_gone > 0.0) && !(coarse > 0.01 * coarse_all) ? k : coarse_gone;
 		all_gone = !(v.suspended > 0.0) ? k : 0.0;
 		if (coarse_gone > 0.0 && coarse_gone == k) {
 			std::string why;
@@ -101,7 +118,7 @@ TEST_CASE("sizes settle: one solid in two sizes stirred up and left: the coarse 
 	}
 	MESSAGE("down:" << told << "; coarse gone at " << coarse_gone << " s, all at " << all_gone << " s");
 	CHECK(coarse_gone > 0.0);
-	CHECK(all_gone > 4.0 * coarse_gone);
+	CHECK(all_gone > 3.0 * coarse_gone); // (both were held up while the liquid's turning died down)
 	const lab::ItemView v = item(*l, "both");
 	REQUIRE(v.strata.size() >= 2);
 	const auto wide = [&](const lab::ItemView::Stratum &s) { return width_um(s.solids[0].second, s.grains[0]); };
@@ -109,7 +126,9 @@ TEST_CASE("sizes settle: one solid in two sizes stirred up and left: the coarse 
 		MESSAGE("stratum " << s.cm3 << " cm3 of " << wide(s) << " um");
 	}
 	CHECK(wide(v.strata.front()) > 2.0 * wide(v.strata.back()));
-	CHECK(std::fabs(wide(v.strata.back()) - 30.0) < 3.0);
+	CHECK(wide(v.strata.back()) > 29.0); // (the fine, and the last of the coarse that fell among them)
+	CHECK(wide(v.strata.back()) < 36.0);
+	CHECK(std::fabs(wide(v.strata.front()) - 120.0) < 5.0);
 }
 
 TEST_CASE("sizes settle: by height: under way, the top of the cloud is the fine grains' alone, what shades there less than under the coarse's front; no size of it lost (Stage 513)") {

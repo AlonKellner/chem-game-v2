@@ -27,6 +27,7 @@ Run let_go(const std::vector<Size> &sizes, double height, double seconds, int st
 	Run r;
 	for (const Size &s : sizes) {
 		r.held += s.m3;
+		r.of.push_back(s.m3);
 	}
 	const auto at = [&](double clock) {
 		std::vector<Fallen> f;
@@ -37,7 +38,7 @@ Run let_go(const std::vector<Size> &sizes, double height, double seconds, int st
 	};
 	for (int i = 0; i < steps; ++i) {
 		const std::vector<Fallen> was = at(r.clock);
-		const std::vector<double> held = held_of(sizes, was, height - r.bed, r.held);
+		const std::vector<double> held = held_of(sizes, r.of, r.held);
 		r.clock += seconds / steps * (hindered ? hindrance(r.held / (height - r.bed)) : 1.0);
 		const Settled now = settled(held, was, at(r.clock), height, r.bed, PACKING);
 		r.of = now.held;
@@ -122,25 +123,21 @@ TEST_CASE("fronts: eight sizes of a spread powder settle as the whole of its spr
 	}
 }
 
-TEST_CASE("fronts: sizes that change under the clock lose nothing: what is held is shared out again by how far each has come (Stage 513)") {
-	std::vector<Size> sizes{ { 3e-7, 9e-4, 9e-4 }, { 2e-7, 4e-4, 4e-4 }, { 1e-7, 1e-4, 1e-4 } };
-	std::vector<Fallen> none(3), some;
-	// what a liquid's turning holds up is the slowest to fall first
-	std::vector<double> held = held_of(sizes, none, 0.1, 2.5e-7);
+TEST_CASE("fronts: what is held of each size follows what there is: dissolved or poured off, each its share; lifted or born, the slowest first (Stage 513)") {
+	const std::vector<Size> sizes{ { 3e-7, 9e-4, 9e-4 }, { 2e-7, 4e-4, 4e-4 }, { 1e-7, 1e-4, 1e-4 } };
+	std::vector<double> held = held_of(sizes, {}, 2.5e-7); // (a turning liquid's: none held before)
 	CHECK(held[2] == doctest::Approx(1e-7));
 	CHECK(held[1] == doctest::Approx(1.5e-7));
 	CHECK(held[0] == 0.0);
-	// later, each as it has come down; their sum what is held, whatever was born or dissolved since
-	for (const Size &s : sizes) {
-		some.push_back(fallen(s, 100.0));
-	}
-	for (const double up : { 5e-8, 2e-7, 3e-7, 5e-7 }) {
-		held = held_of(sizes, some, 0.1, up);
-		CHECK(sum(held) == doctest::Approx(up).epsilon(1e-12));
-		for (size_t k = 0; k < 3; ++k) {
-			CHECK((held[k] >= 0.0 && held[k] <= sizes[k].m3));
-		}
-	}
+	held = held_of(sizes, { 1e-7, 1e-7, 5e-8 }, 1e-7); // (fewer: each its share)
+	CHECK(held[0] == doctest::Approx(4e-8));
+	CHECK(held[1] == doctest::Approx(4e-8));
+	CHECK(held[2] == doctest::Approx(2e-8));
+	held = held_of(sizes, { 1e-7, 1e-7, 5e-8 }, 3.5e-7); // (more: the finest's 5e-8, then the middle's)
+	CHECK(held[0] == doctest::Approx(1e-7));
+	CHECK(held[1] == doctest::Approx(1.5e-7));
+	CHECK(held[2] == doctest::Approx(1e-7));
+	CHECK(sum(held_of(sizes, {}, 9e-7)) == doctest::Approx(6e-7)); // (no more than there are)
 	// far apart, none of one spread
 	const std::vector<Size> two = sizes_of({ 1.0, 1.0 }, { 100e-6, 10e-6 }, { 1e-2, 1e-4 });
 	CHECK(two[0].slow == two[0].fast);

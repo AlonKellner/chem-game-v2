@@ -35,19 +35,24 @@ double still_at(const Fallen &f, double under) {
 	return f.most > f.least * (1.0 + 1e-9) ? std::min((under - f.least) / (f.most - f.least), 1.0) : 1.0;
 }
 
-std::vector<double> held_of(const std::vector<Size> &sizes, const std::vector<Fallen> &f, double reach, double held) {
+std::vector<double> held_of(const std::vector<Size> &sizes, const std::vector<double> &had, double held) {
+	std::vector<double> out = had;
+	out.resize(sizes.size(), 0.0);
+	const double was = std::accumulate(out.begin(), out.end(), 0.0);
+	if (was > held) {
+		for (double &m3 : out) {
+			m3 *= std::max(held, 0.0) / was;
+		}
+		return out;
+	}
 	std::vector<size_t> order(sizes.size());
 	std::iota(order.begin(), order.end(), size_t{ 0 });
 	std::stable_sort(order.begin(), order.end(), [&](size_t a, size_t b) { return sizes[a].slow + sizes[a].fast < sizes[b].slow + sizes[b].fast; });
-	std::vector<double> out(sizes.size(), 0.0);
+	double more = held - was;
 	for (const size_t k : order) {
-		out[k] = std::clamp(held, 0.0, reach > 0.0 ? std::max(sizes[k].m3, 0.0) * depth_left(f[k], reach) / reach : 0.0);
-		held -= out[k];
-	}
-	for (const size_t k : order) {
-		const double more = std::clamp(held, 0.0, std::max(sizes[k].m3 - out[k], 0.0));
-		out[k] += more;
-		held -= more;
+		const double takes = std::clamp(more, 0.0, std::max(sizes[k].m3 - out[k], 0.0));
+		out[k] += takes;
+		more -= takes;
 	}
 	return out;
 }
