@@ -48,8 +48,8 @@ darkest.
 |---|---|---|
 | 520.1 | The sources found, read on their pages' images, their terms recorded | Done |
 | 520.2 | The data, its entries and its tests | Done |
-| 520.3 | Which records move, by which readings | |
-| 520.4 | The commit gate | |
+| 520.3 | Which records move: none. The sessions and the experiments' golden records are the same, digest for digest | Done |
+| 520.4 | The branch's gate (on the runners) | Done |
 | 520.5 | The user's look and sign-off | |
 
 ## Open
