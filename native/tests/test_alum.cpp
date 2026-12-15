@@ -538,38 +538,3 @@ TEST_CASE("a crystal grows from a solution whose ion a fast balance keeps: potas
 	// more than the free sulfate each of its twelve steps: what a take of the species alone could not give
 	CHECK(coarse > 13.0 * free_sulfate);
 }
-
-TEST_CASE("the new grains of a step are the trapezoid's of its rate: alum coming out of water and ethanol has grown as much in twenty seconds of steps of two seconds as of 1/60 s (Stage 515)") {
-	// 10 g of alum dissolved in 100 g of water and 20 g of ethanol at 20 C, far past what it holds, on a few crystals: new
-	// ones are born fast at first and ever slower as they grow and take the excess. A step's were its first moment's rate
-	// for all of it, so a long step bore more than its solution would: 2.57 g at two seconds a step, 2.30 at 1/60 s. Half
-	// of what their rate changed by over a step is carried to the next one's (as its extent's is, Stage 175)
-	using namespace builtin;
-	constexpr auto second = static_cast<int64_t>(TICKS_PER_SECOND);
-	const auto born = [&](int64_t ticks) {
-		World::Builder b(builtin_species());
-		const CellId cell = b.add_cell("beaker"), bath = b.add_reservoir("bath", 293.15);
-		b.add_edge(cell, bath, PHASES_NONE, 1e6);
-		const int64_t dissolved = quanta(10.0 / 474.3915);
-		b.set_amount(cell, water, Amount{ quanta(100.0 / 18.015) }).set_amount(cell, potassium_ion, Amount{ dissolved }).set_amount(cell, aluminium_ion, Amount{ dissolved });
-		b.set_amount(cell, ethanol, Amount{ quanta(20.0 / 46.07) }).set_amount(cell, sulfate_ion, Amount{ 2 * dissolved }).set_amount(cell, potassium_alum, Amount{ quanta(1e-5) }).set_particles(cell, potassium_alum, 1000).set_temperature(cell, 293.15);
-		std::string why;
-		auto world = b.build(&why);
-		REQUIRE_MESSAGE(world.has_value(), why);
-		Simulation sim(std::move(*world), std::vector<Reaction>(builtin_reactions().begin(), builtin_reactions().end()));
-		sim.set_step_ticks(ticks);
-		for (int64_t t = 0; t < 20 * second; t += ticks) {
-			const StepTrace trace = sim.step();
-			const Violations v = check_all(builtin_species(), trace, sim.equilibria());
-			REQUIRE_MESSAGE(v.empty(), (v.empty() ? std::string() : v.front()));
-		}
-		const double n = static_cast<double>(sim.world().particles(cell, potassium_alum)), g = static_cast<double>(sim.world().snapshot_cell(cell).amount[static_cast<size_t>(potassium_alum.index)]) * MOL_PER_QUANTUM * 474.3915;
-		const double step_s = static_cast<double>(ticks) / static_cast<double>(second);
-		MESSAGE("a step of " << step_s << " s: " << n << " crystals, " << g << " g");
-		return g;
-	};
-	const double fine = born(second / 60), quarter = born(second / 4), coarse = born(second * 2);
-	CHECK(fine > 1.0);
-	CHECK(quarter == doctest::Approx(fine).epsilon(0.015)); // (3 % until then)
-	CHECK(coarse == doctest::Approx(fine).epsilon(0.03)); // (12 %)
-}

@@ -164,8 +164,6 @@ namespace {
 // (Stage 256) a solution this near the activity model's range's edge stands at it: the solve's edge, made whole, is a
 // part in 1e13 within it
 constexpr double DRY_EDGE = 0.999;
-// (Stage 125) the most new grains a step makes of a solid
-constexpr double MOST_BORN = 1e15;
 // (Stage 256) the passes of a solve and a dry solve a step's settling takes at most
 constexpr int DRY_PASSES = 8;
 
@@ -1099,8 +1097,8 @@ void Simulation::react(bool again) {
 							? kinetics.secondary * dissipation * mol * static_cast<double>(table.molar_mass_ug(kinetics.in)) * 1e-9 * pow(excess, kinetics.secondary_order)
 							: 0.0;
 					const double nuclei = (primary + bred) * step_seconds_ + nucleation_remainder;
-					born = static_cast<int64_t>(std::clamp(nuclei, 0.0, MOST_BORN)); // (Stage 515: under nought, what the last step made too many)
-					nucleation_remainder = nuclei < MOST_BORN ? nuclei - static_cast<double>(born) : 0.0;
+					born = nuclei < 1e15 ? static_cast<int64_t>(nuclei) : 1000000000000000;
+					nucleation_remainder = nuclei < 1e15 ? nuclei - static_cast<double>(born) : 0.0;
 					// (Stage 270, K3 off) no barrier: nucleation at its limit, each quantum of the excess over what its crystals
 					// grow a crystal of its own; the excess out at once, as the finest grains the world holds (a quantum each)
 					if (ra > 0.0 && kinetics.nucleation > 0.0 && world_.ideal(Ideal::Barrier, cell)) {
@@ -1407,12 +1405,6 @@ void Simulation::close_rates() {
 		if (began.driver > 0.0 && began.wanted != 0.0 && slot < reaction_remainder_.size()) {
 			const double ratio = std::clamp(began.ended / began.driver, 0.0, 3.0);
 			reaction_remainder_[slot] += began.wanted * (ratio - 1.0) / 2.0;
-		}
-		// (Stage 515) its new grains alike: half of what their rate changed by over the step, of what a step makes of them
-		if (slot < nucleation_remainder_.size() && began.nuclei > 0.0) {
-			const double made = std::min(began.nuclei * step_seconds_, MOST_BORN);
-			const double ended = forward == began.forward ? std::min({ nuclei * step_seconds_, 3.0 * made, MOST_BORN }) : 0.0;
-			nucleation_remainder_[slot] += (ended - made) / 2.0;
 		}
 	}
 }
@@ -2680,7 +2672,8 @@ std::vector<double> Simulation::burned_in(const Edge &e, const CellState &a, con
 			const double left = static_cast<double>(held.amount[k]) * MOL_PER_QUANTUM, had = left + quanta * MOL_PER_QUANTUM;
 			const double full = static_cast<double>(outside.amount[k]) * MOL_PER_QUANTUM / out_total * total; // what it holds at the outside's fraction
 			// (a last quantum left is all of it burned: its logarithm would say how many quanta there were, not how fast)
-			const double short_of = left - asked[s] * MOL_PER_QUANTUM; // (Stage 515: left by the law's own asking)
+			// (Stage 515: what the law's own asking would have left: less than the step did, where its correction held some back)
+			const double short_of = left - std::max(asked[s], 0.0) * MOL_PER_QUANTUM;
 			const double sink = short_of > 1.5 * MOL_PER_QUANTUM ? -chem::log(short_of / had) : 1e9, both = sink + l, steady = l * full / both;
 			// (what came in the last step burned in none of it, so the cell is found fuller than the two together keep it: at a
 			// steady burning by just sink / (1 - e^-sink))
@@ -4725,7 +4718,7 @@ void Simulation::guide_after() {
 			const double more = std::max(began.nuclei, nuclei);
 			if (more > 0.0) {
 				const double grains = static_cast<double>(std::max<int64_t>(world_.particles(CellId{ began.cell }, SpeciesId{ in }), 1));
-				share = std::max(share, std::min(1.0, more * step_seconds_ / grains / SHARE) * std::fabs(nuclei - began.nuclei) / more / (GUIDE_NUCLEI * guide_limits_.rate));
+				share = std::max(share, std::min(1.0, more * step_seconds_ / grains / SHARE) * std::fabs(nuclei - began.nuclei) / more / guide_limits_.rate);
 			}
 			if (share > changed_.share) {
 				changed_ = Change{ share, began.cell, in };

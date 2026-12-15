@@ -120,7 +120,7 @@ solution, then recover pure water and grow copper sulfate crystals.
     itself, and an extent of nothing; Stage 479, `docs/TDD_479_SOLID_BY_ITS_CELL.md`: a solid of the reaction by a
     hundredth of its cell at least, as a liquid's trace is, but the grains a surface law grows on or wears away: alum's
     trihydrate, made from nothing as the crucible warmed, grew by the driver's own share a step and held it there),
-    and its nuclei a second by twice that (Stage 515), by how many the step's were of the particles
+    and its nuclei a second alike, by how many the step's were of the particles
     there. What is condensed in such a cell is then read by no rate: it may change by a tenth, not a fiftieth
     (its heat, its volumes and its mouth still read it), and the gases its measured reactions make or take are
     read by those drivers, so they keep the fraction or the whole as a vessel's other gases do. A cell where a
@@ -1808,8 +1808,6 @@ gas also exchanges with the room's air by **diffusion** through its mouth.
   asked, is carried in the reaction's remainder for the next step to take (a driver that turned counts as nought,
   one past threefold as threefold). The rate is then second-order in the step, by a reading the guide makes anyway
   (§3). What is carried against the reaction's direction takes from what the next step asks, to nothing at most.
-  (Stage 515) Its new grains alike: half of what their rate changed by over the step, of what a step makes of them
-  (1e15 at most), is carried to the next one's, whose rate may so change by twice the driver's limit (`GUIDE_NUCLEI`).
   The blue salt dissolving, stirred, cooling as it goes, read 0.010 g off short steps after ten seconds at 100x; it
   reads 0.0002 g off. Copper hydroxide blackening in hot base, a ramp from a few per cent to nearly all within a
   minute, converges from 1/480 s (0.688, 0.697, 0.691 of it black at two minutes at 1/480, 1/960 and 1/1920 s);
