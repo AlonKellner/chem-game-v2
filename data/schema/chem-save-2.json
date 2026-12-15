@@ -276,6 +276,9 @@
         "solids_rate": {
           "type": "string"
         },
+        "solids_from": {
+          "type": "array"
+        },
         "power": {
           "type": "string"
         },
