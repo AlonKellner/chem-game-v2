@@ -1,0 +1,162 @@
+// Several grain sizes settling (GAME_SPEC §6, Sizes settling; Stage 513, docs/TDD_513_SIZES_SETTLE.md): the law alone,
+// against exact answers.
+#include "lab/fronts.hpp"
+
+#include <doctest/doctest.h>
+
+#include <algorithm>
+#include <cmath>
+#include <numeric>
+#include <vector>
+
+using namespace lab::fronts;
+
+namespace {
+
+double sum(const std::vector<double> &v) { return std::accumulate(v.begin(), v.end(), 0.0); }
+
+constexpr double PACKING = 0.5;
+
+// a cloud of all of `sizes`, through `height` from the floor, let fall `seconds` in `steps`, as a lab steps it: what is
+// held is all it keeps
+struct Run {
+	double held = 0.0, bed = 0.0, clock = 0.0;
+	std::vector<double> of;
+};
+Run let_go(const std::vector<Size> &sizes, double height, double seconds, int steps, bool hindered = false) {
+	Run r;
+	for (const Size &s : sizes) {
+		r.held += s.m3;
+	}
+	const auto at = [&](double clock) {
+		std::vector<Fallen> f;
+		for (const Size &s : sizes) {
+			f.push_back(fallen(s, clock));
+		}
+		return f;
+	};
+	for (int i = 0; i < steps; ++i) {
+		const std::vector<Fallen> was = at(r.clock);
+		const std::vector<double> held = held_of(sizes, was, height - r.bed, r.held);
+		r.clock += seconds / steps * (hindered ? hindrance(r.held / (height - r.bed)) : 1.0);
+		const Settled now = settled(held, was, at(r.clock), height, r.bed, PACKING);
+		r.of = now.held;
+		r.held = sum(now.held);
+		r.bed = now.bed;
+	}
+	return r;
+}
+
+} // namespace
+
+TEST_CASE("fronts: two sizes each fall at their own speed, in one step or in a thousand: the coarse gone first, the bed what they leave (Stage 513)") {
+	// a millionth of 0.1 each: so thin that their bed hardly rises
+	const std::vector<Size> sizes{ { 1e-7, 1e-3, 1e-3 }, { 1e-7, 1e-5, 1e-5 } };
+	for (const int steps : { 1, 1000 }) {
+		for (const double t : { 10.0, 50.0, 99.0, 150.0, 5000.0, 10100.0 }) {
+			const Run r = let_go(sizes, 0.1, t, steps);
+			CAPTURE(t);
+			CAPTURE(steps);
+			CHECK(std::fabs(r.of[0] - 1e-7 * std::max(1.0 - 1e-3 * t / 0.1, 0.0)) < 1e-11);
+			CHECK(std::fabs(r.of[1] - 1e-7 * std::max(1.0 - 1e-5 * t / 0.1, 0.0)) < 1e-11);
+			CHECK(std::fabs(r.bed * PACKING + r.held - 2e-7) < 1e-16); // (none lost)
+		}
+	}
+	// by height: at 50 s the coarse's top has come down to the middle, the fine's a half of a hundredth of it
+	CHECK(still_at(fallen(sizes[0], 50.0), 0.0501) == 1.0);
+	CHECK(still_at(fallen(sizes[0], 50.0), 0.0499) == 0.0);
+	CHECK(still_at(fallen(sizes[1], 50.0), 0.0006) == 1.0);
+}
+
+TEST_CASE("fronts: a crowded cloud's bed rises to meet it as Kynch's shock has it, all of it lying where they meet (Stage 513)") {
+	// a fifth of the bulk solid, packing at a half: the bed ends at 0.04, the top has 0.06 to fall, the bed rising at
+	// phi v / (packing - phi): two thirds of its speed
+	const std::vector<Size> sizes{ { 0.2 * 0.1, 1e-3, 1e-3 } };
+	for (const int steps : { 1, 7, 600 }) {
+		CAPTURE(steps);
+		CHECK(let_go(sizes, 0.1, 30.0, steps).bed == doctest::Approx(2.0 / 3.0 * 1e-3 * 30.0).epsilon(1e-9));
+		CHECK(let_go(sizes, 0.1, 59.9, steps).held > 0.0);
+		const Run after = let_go(sizes, 0.1, 60.1, steps);
+		CHECK(std::fabs(after.held) < 1e-12);
+		CHECK(after.bed == doctest::Approx(0.04).epsilon(1e-9));
+	}
+}
+
+TEST_CASE("fronts: eight sizes of a spread powder settle as the whole of its spread does (Oden's integral), their tops one ramp (Stage 513)") {
+	// a log-normal by volume, 20 um its median, a geometric deviation of 1.5, falling as d^2 (Stokes'): 4e-4 m/s at 20 um
+	const double spread = std::log(1.5), H = 0.1, all = 1e-7;
+	const auto speed_of = [](double d) { return 4e-4 * (d / 20e-6) * (d / 20e-6); };
+	const auto part = [&](double d) { return 0.5 * std::erfc(-std::log(d / 20e-6) / (spread * std::sqrt(2.0))); }; // (the volume finer)
+	std::vector<double> m3, d, v;
+	const double step = 6.0 * spread / 8.0; // eight cuts of the log, three deviations to each side
+	for (int k = 7; k >= 0; --k) {
+		const double lo = 20e-6 * std::exp(-3.0 * spread + k * step), hi = lo * std::exp(step);
+		m3.push_back(all * (part(hi) - part(lo)));
+		d.push_back(std::sqrt(lo * hi));
+		v.push_back(speed_of(d.back()));
+	}
+	const std::vector<Size> sizes = sizes_of(m3, d, v);
+	for (size_t k = 0; k + 1 < sizes.size(); ++k) {
+		CHECK(sizes[k].slow == doctest::Approx(sizes[k + 1].fast).epsilon(1e-12)); // (no speed between them missed)
+	}
+	double worst = 0.0;
+	for (const double t : { 30.0, 60.0, 120.0, 250.0, 500.0, 1000.0, 2000.0 }) {
+		double held = 0.0; // the spread's own, in four thousand parts
+		for (int i = 0; i < 4000; ++i) {
+			const double a = 20e-6 * std::exp(spread * (-5.0 + 10.0 * i / 4000)), b = 20e-6 * std::exp(spread * (-5.0 + 10.0 * (i + 1) / 4000));
+			held += all * (part(b) - part(a)) * std::max(1.0 - speed_of(std::sqrt(a * b)) * t / H, 0.0);
+		}
+		worst = std::max(worst, std::fabs(let_go(sizes, H, t, 50).held - held) / all);
+	}
+	MESSAGE("eight sizes against the whole spread: off by " << worst << " of it at most");
+	CHECK(worst < 0.02);
+	// up from the floor, a hundredth of the column moves the cloud's thickness by under a tenth of it; thinner upward
+	double last = -1.0;
+	for (int i = 0; i <= 100; ++i) {
+		double here = 0.0;
+		for (const Size &s : sizes) {
+			here += s.m3 / sum(m3) * still_at(fallen(s, 250.0), H * (100 - i) / 100);
+		}
+		CHECK((last < 0.0 || (last - here < 0.1 && here <= last + 1e-12)));
+		last = here;
+	}
+}
+
+TEST_CASE("fronts: sizes that change under the clock lose nothing: what is held is shared out again by how far each has come (Stage 513)") {
+	std::vector<Size> sizes{ { 3e-7, 9e-4, 9e-4 }, { 2e-7, 4e-4, 4e-4 }, { 1e-7, 1e-4, 1e-4 } };
+	std::vector<Fallen> none(3), some;
+	// what a liquid's turning holds up is the slowest to fall first
+	std::vector<double> held = held_of(sizes, none, 0.1, 2.5e-7);
+	CHECK(held[2] == doctest::Approx(1e-7));
+	CHECK(held[1] == doctest::Approx(1.5e-7));
+	CHECK(held[0] == 0.0);
+	// later, each as it has come down; their sum what is held, whatever was born or dissolved since
+	for (const Size &s : sizes) {
+		some.push_back(fallen(s, 100.0));
+	}
+	for (const double up : { 5e-8, 2e-7, 3e-7, 5e-7 }) {
+		held = held_of(sizes, some, 0.1, up);
+		CHECK(sum(held) == doctest::Approx(up).epsilon(1e-12));
+		for (size_t k = 0; k < 3; ++k) {
+			CHECK((held[k] >= 0.0 && held[k] <= sizes[k].m3));
+		}
+	}
+	// far apart, none of one spread
+	const std::vector<Size> two = sizes_of({ 1.0, 1.0 }, { 100e-6, 10e-6 }, { 1e-2, 1e-4 });
+	CHECK(two[0].slow == two[0].fast);
+	CHECK(two[1].slow == two[1].fast);
+	CHECK(hindrance(0.0) == 1.0);
+	CHECK(hindrance(0.1) == doctest::Approx(std::pow(0.9, 4.65)).epsilon(1e-9));
+}
+
+TEST_CASE("fronts: in a field that grows with depth a grain's fall is dr/dt = v (1 + g r), however it is stepped (Stage 513)") {
+	const Size one{ 1e-7, 2e-4, 2e-4 };
+	const double g = 12.0; // a unit of height down
+	double r = 0.0;
+	for (int i = 0; i < 100000; ++i) { // (midpoint)
+		const double h = 200.0 / 100000, half = r + 0.5 * h * one.slow * (1.0 + g * r);
+		r += h * one.slow * (1.0 + g * half);
+	}
+	CHECK(fallen(one, 200.0, g).least == doctest::Approx(r).epsilon(1e-7));
+	CHECK(fallen(one, 200.0, 1e-12).least == doctest::Approx(0.04).epsilon(1e-9));
+}
