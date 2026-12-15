@@ -69,7 +69,7 @@ CORE, Spiral and PubMed Central refuse an automated reader: nothing of theirs wa
 | 1 | The sources read, the spectra made and fitted | done |
 | 2 | The emitters, the blend, the gates | done |
 | 3 | Potassium's violet, copper chloride's blue | done |
-| 4 | The flicker's hue | HUE |
+| 4 | The flicker's hue | done: 5.1 to 2.8 off (the still flame's own frames 2.3) |
 | 5 | The GPU: O4, the passes' cost, pictures | |
 | 6 | The user's look | |
 

@@ -4798,8 +4798,9 @@ draws the same flame at the same moment:
   - shown at the frame's phase, the light is a straight line between the two colours in R. R is the flame's
     columns there at the phase over their mean, each channel weighed by its luminance (`FLAME_WEIGHTS`; in the
     long-wave its hot gas alone);
-  - R is exact where one channel is all the pixel sees, and keeps the brightness where channels mix. The hue is
-    off by up to 4 in b* where the yellow soot and the blue mantle puff unlike each other (TDD 314, Open).
+  - R is exact where one channel is all the pixel sees. (Stage 498) Where channels mix there is an R for each of CIE X,
+    Y and Z, each channel weighed by its own (`FLAME_X`, `FLAME_Z`, the metals' light with the mantle's), so the
+    brightness and the hue both hold where the yellow soot and the blue mantle puff unlike each other.
   - A pixel that sees two moving things (a flame and bubbles) is drawn in the mean, as two bubbly bodies are.
   - An instrument reads the mean.
 - **The flat tier** draws each channel's outline at the frame's phase, its level the mean's.

@@ -288,9 +288,9 @@ TEST_CASE("flame moves: a Bunsen's flame flickering is drawn from each pixel's t
 	const int x0 = static_cast<int>(f.x), y0 = static_cast<int>(f.y), w = static_cast<int>(f.w), h = static_cast<int>(f.h);
 	const Against r = frames_against_truth(scene, x0, y0, w, h, 48, 3);
 	MESSAGE("a Bunsen at 0.3 open (" << w << " x " << h << " px): at most " << r.most << " from the truth at its phase (the mean's frames from its truth: " << r.most_mean << "); a pixel's L* spread over the last frames " << r.spread << "; restarted " << r.restarted);
-	// (measured 2.9: its lightness the truth's to a hundredth; its hue apart by up to 4 in b* where its yellow soot and
-	// blue mantle mix and puff unlike, which one ratio of the two does not part: docs/TDD_314_FLAME_FLICKER.md, Open)
-	CHECK(r.most < 4.0);
+	// (measured 2.8, the still flame's own frames 2.3: a ratio for each of X, Y and Z parts the yellow soot and the blue
+	// mantle where they mix and puff unlike; one ratio for all was 5.1 off with the measured emitters: Stage 498)
+	CHECK(r.most < 3.3);
 	CHECK(r.restarted == 0);
 	CHECK(r.spread > 10.0);
 	// a frame that stands for a whole cycle (or many: a speed-up) shows its mean, whatever its phase

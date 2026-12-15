@@ -9,6 +9,8 @@
   - **The inner cone turns with the air**: C2* against CH* by the equivalence ratio (Kojima et al.): violet-blue wide
     open, blue-green as the collar closes. The mantle over it is CO2*'s continuum; a diffusion flame's mostly CH*'s. Each
     as bright as it was.
+  - **A flickering flame holds its hue** where yellow soot and blue mantle puff unlike (TDD 314's Open): a ratio for each
+    of CIE X, Y and Z in place of one, with no more of a pixel kept.
   - **Potassium's lilac**: its violet pair at its measured share of its red one (Meyerriecks and Kosanke).
   - **Copper chloride's blue**: its CuCl bands beside its hydroxide's green, by the chloride the drop held. A drop
     carries its chloride into the flame only with copper; a flame's load in umol counts its metals alone.
