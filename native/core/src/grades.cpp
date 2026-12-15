@@ -4,6 +4,7 @@
 #include "chem/math.hpp"
 
 #include <algorithm>
+#include <cmath>
 
 namespace chem {
 namespace {

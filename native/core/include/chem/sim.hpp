@@ -5,6 +5,7 @@
 #include "chem/error.hpp"
 #include "chem/world.hpp"
 
+#include <cmath>
 #include <array>
 #include <functional>
 #include <optional>
