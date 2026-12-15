@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-15, Stage 494; a pixel's record carried through a change elsewhere in its vessel: measured, dropped)
+## 0.505.1 (2026-12-15, Stage 494; a pixel's record carried through a change elsewhere in its vessel: measured, dropped)
 
 - `docs/TDD_494_CONTENT_CARRIED.md` (GAME_SPEC §12.3; R-GPU-5). Findings only: the game is as it was. A pixel whose
   vessel's contents changed on rows its rays do not cross was carried as it stood, not read again. On its own base it
