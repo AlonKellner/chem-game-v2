@@ -64,11 +64,33 @@ formation, entropy and heat capacity); CsCl (density, thermo); its crystallizati
 temperature's; Pitzer's volume terms; diffusion; the Born radius; molar refraction; the flame's lines.
 
 - PHREEQC's `pitzer.dat` and `phreeqc.dat` (read 2026-12-15) hold no caesium.
-- To read: Pitzer and Mayorga 1973 (the table this project's chlorides are from), Krumgalz, Pogorelsky and Pitzer 1996
-  (volumes), Li and Gregory 1974 (diffusion), Ifft's thesis (Caltech 1962: the density gradients at equilibrium, his
-  with Voet and Vinograd; its server did not answer on 2026-12-15).
-- **A range to mind:** Pitzer and Mayorga's fits stop near 5 mol/kg for salts like these, and the gate's 40,000 rpm
-  curve ends at saturation, some 11 mol/kg. The terms must be fitted that far or the test kept to where they hold.
+**Volumes** (Krumgalz, Pogorelsky and Pitzer 1996, Table 2, p. 670, read): CsCl's V0 39.155 cm3/mol, beta0V 1.0732e-5,
+beta1V 1.9031e-5, CV -0.5218e-6, good to 11.4 mol/kg (saturation), one of the sets the paper recommends. With Cl- at 17.824
+(this table's convention), Cs+ is 21.331 cm3/mol.
+
+**Activities** (Hamer and Wu 1972, *J. Phys. Chem. Ref. Data* 1, 1047, Table 45, p. 1081, read): evaluated osmotic and
+activity coefficients at 25 C from 0.001 to 11 mol/kg, with their formula. Pitzer's three terms fitted here to its rows from
+0.1 to 11 mol/kg, phi and ln gamma alike: beta0 0.035988, beta1 0.035684, Cphi -0.000883; phi within 0.0095 and gamma within
+0.9 % of every row fitted. Table 45's own spread is 0.003 in phi. The 1973 set's values (known to 5 mol/kg, not read from their source
+here) run 12 % off in gamma at 11 mol/kg, so a fit to the whole table is used.
+
+**The gradient's measure, the second gate** (Ifft, Voet and Vinograd, *J. Phys. Chem.* 65 (1961) 1138, as reprinted in
+Ifft's thesis, Caltech 1962, read): at rest in a rotor d rho/dr = w2 r / beta(rho), with beta (x 1e-9, cgs units, 25 C,
+compression left out) from their Table I:
+
+| rho, g/mL | 1.15 | 1.20 | 1.25 | 1.30 | 1.35 | 1.40 | 1.45 | 1.50 | 1.55 | 1.60 | 1.65 | 1.70 | 1.75 | 1.80 | 1.85 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| beta | 2.491 | 1.984 | 1.715 | 1.546 | 1.430 | 1.346 | 1.286 | 1.245 | 1.216 | 1.197 | 1.190 | 1.190 | 1.199 | 1.215 | 1.236 |
+| from the two sets above | +0.2 % | +1.1 | +0.5 | -0.1 | -0.2 | +0.1 | +0.5 | +0.8 | +1.2 | +1.6 | +1.5 | +1.2 | +0.2 | -1.5 | -3.7 |
+
+- They measured the gradient itself at 1.287 g/mL and 56,100 rpm by schlieren optics: within 0.7 % of the table's.
+- Compression adds 8 to 11 % to the density's gradient, and does not move the salt (Hearst, Ifft and Vinograd, *PNAS* 47
+  (1961) 1015, Table 2, in the same thesis). The lab's liquids are compressible only by Stage 413's share, so a bead's
+  band is compared with the gradient of composition.
+- The last row is arithmetic done from the two sets, outside the game; the kernel's own column is still to be held to it.
+
+Still to read: diffusion (Li and Gregory 1974); the ion's and the solid's enthalpy, entropy and heat capacity; the solid's
+density; its solubility against temperature; the activity's temperature terms; the molar refraction.
 
 ## Open
 

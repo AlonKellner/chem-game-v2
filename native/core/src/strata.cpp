@@ -218,6 +218,36 @@ bool liquids_apart(const SpeciesTable &table, const CellState &a, const CellStat
 	return apart(table, a, b);
 }
 
+// (Stage 444) how fast what a cell's liquid holds of a species diffuses in it, m^2/s: a dissolved one's own, a liquid's by
+// Stokes and Einstein's (as liquids_cross's)
+static double diffuses(const SpeciesTable &table, const CellState &c, SpeciesId s, double kelvin) {
+	const SpeciesDef &def = table.species(s);
+	if (def.phase == Phase::Aqueous) {
+		return diffusion(table, s, kelvin);
+	}
+	if (def.phase == Phase::Liquid && def.molar_volume > 0.0) {
+		constexpr double BOLTZMANN = 1.380649e-23, AVOGADRO = 6.02214076e23, PI = 3.14159265358979323846;
+		const double eta = cell_liquid_viscosity(table, c, kelvin);
+		return eta > 0.0 ? BOLTZMANN * kelvin / (6.0 * PI * eta * cbrt(3.0 * def.molar_volume / (4.0 * PI * AVOGADRO))) : 0.0;
+	}
+	return 0.0;
+}
+
+// (Stage 508) A cell's matter as a step of its field's drift leaves one half of a layer `height` m thick: each species
+// that diffuses by e^(sigma x), x its drift in `seconds` over half the layer, 2 d seconds / height, at most its rest's (the
+// half's middle a quarter of the height from the layer's); `down` the lower half, gaining what sinks.
+static CellState drifted_half(const SpeciesTable &table, const CellState &c, double kelvin, double volume, double height, double field, double seconds, bool down) {
+	CellState out = c;
+	const std::vector<double> sigma = rest_exponents(table, c, kelvin, volume, field);
+	for (size_t s = 0; s < c.amount.size(); ++s) {
+		if (c.amount[s] > 0 && sigma[s] != 0.0 && height > 0.0) {
+			const double x = sigma[s] * std::min(2.0 * diffuses(table, c, SpeciesId{ static_cast<int32_t>(s) }, kelvin) * seconds / height, 0.25 * height);
+			out.amount[s] = static_cast<int64_t>(static_cast<double>(c.amount[s]) * exp(down ? x : -x));
+		}
+	}
+	return out;
+}
+
 // (Stage 444, GAME_SPEC §6 "What is dissolved in a field") How far a layer's rest state in its field differs from its top
 // to its foot, in the contrast's units (a thousandth of its mass in what is dissolved, as `contrast` reads two layers'):
 // each dissolved species' share of its mass times |phi|, phi = (M - v rho) a h / RT its buoyant weight over the layer's
@@ -300,7 +330,7 @@ double condensed_kg(const SpeciesTable &table, const CellState &cell) {
 
 } // namespace
 
-double Simulation::column_potential(const Column &col, double &surface) {
+double Simulation::column_potential(const Column &col, double &surface, double cooler) {
 	const SpeciesTable &table = world_.species();
 	const CellMeta &m = world_.meta(col.top);
 	const size_t n = col.cells.size();
@@ -309,7 +339,7 @@ double Simulation::column_potential(const Column &col, double &surface) {
 	double whole = 0.0;
 	for (size_t k = 0; k < n; ++k) {
 		const double scale = k == 0 && share < 1.0 ? share : 1.0; // (a split vessel's top: its film over both sides)
-		volume[k] = column_m3(col.cells[k], column_kelvin(col.cells[k])) * scale;
+		volume[k] = column_m3(col.cells[k], column_kelvin(col.cells[k]) - cooler) * scale;
 		kg[k] = condensed_kg(table, world_.snapshot_cell(col.cells[k])) * scale;
 		whole += volume[k];
 	}
@@ -335,7 +365,19 @@ double Simulation::column_potential(const Column &col, double &surface) {
 	return energy;
 }
 
-void Simulation::weigh_column(const Column &col, double before, double surface, const std::vector<uint64_t> &revisions, double unweighed) {
+double Simulation::column_warmth(const Column &col) {
+	double heat = 0.0, whole = 0.0;
+	for (const CellId c : col.cells) {
+		const Thermal &t = thermal(c);
+		if (t.defined && t.heat_capacity > 0.0) {
+			heat += t.heat_capacity * t.temperature;
+			whole += t.heat_capacity;
+		}
+	}
+	return whole > 0.0 ? heat / whole : 0.0;
+}
+
+void Simulation::weigh_column(const Column &col, double before, double warmth, double surface, const std::vector<uint64_t> &revisions, double unweighed) {
 	const CellId gravity = world_.gravity_cell();
 	if (gravity.index < 0) {
 		return;
@@ -410,6 +452,12 @@ void Simulation::weigh_column(const Column &col, double before, double surface, 
 	row.after = after;
 	row.unweighed = unweighed;
 	row.weight = weight;
+	// (Stage 508) what its own warming lifted of it (Weighed::lift): its potential energy less what it would be had its
+	// cells stayed as warm as they were; read only where a liquid's growth, under 1e-3 a kelvin, could matter to T2
+	const double now = column_warmth(col), warmed = now - warmth;
+	if (now > 0.0 && warmth > 0.0 && std::fabs(after * 1e-3 * warmed) > 1e-11 * now) {
+		row.lift = (after - column_potential(col, surface, warmed)) / now;
+	}
 	for (size_t j = 0; j < took.size(); ++j) {
 		if (shares[j] == 0) {
 			continue;
@@ -522,15 +570,7 @@ double Simulation::profile(CellId layer, SpeciesId s, double height) {
 			const double kelvin = column_kelvin(layer) > 0.0 ? column_kelvin(layer) : T0;
 			const double field = field_at(world_.meta(col.top), at.top[0] - at.middle[i]);
 			const double sigma = rest_exponents(table, c, kelvin, solution_m3(table, c, kelvin), field)[k];
-			const SpeciesDef &def = table.species(s);
-			double d = 0.0;
-			if (def.phase == Phase::Aqueous) {
-				d = diffusion(table, s, kelvin);
-			} else if (def.phase == Phase::Liquid && def.molar_volume > 0.0) { // (Stokes and Einstein's, as liquids_cross's)
-				constexpr double BOLTZMANN = 1.380649e-23, AVOGADRO = 6.02214076e23, PI = 3.14159265358979323846;
-				const double eta = cell_liquid_viscosity(table, c, kelvin);
-				d = eta > 0.0 ? BOLTZMANN * kelvin / (6.0 * PI * eta * cbrt(3.0 * def.molar_volume / (4.0 * PI * AVOGADRO))) : 0.0;
-			}
+			const double d = diffuses(table, c, s, kelvin);
 			// (Stage 474, GAME_SPEC §6 "a profile keeps its field") aged from its field's epoch or its mixing, whichever is later;
 			// and the profile it formed in the field before, where it is held, fading at its slowest mode's rate in this one
 			// (Mason and Weaver's equation is linear: what it held, less uniform, relaxes on its own)
@@ -1443,7 +1483,7 @@ void Simulation::stratify(const Column &col) {
 	// (Stage 426) its potential energy as its process begins, and what its cells' matter was then
 	const bool weighs = world_.thermal() && world_.gravity_cell().index >= 0;
 	double surface = -1.0;
-	const double weight_before = weighs ? column_potential(col, surface) : 0.0;
+	const double weight_before = weighs ? column_potential(col, surface) : 0.0, warmth = weighs ? column_warmth(col) : 0.0;
 	// (Stage 444) M9 off: what is dissolved weighs nothing in the column's ledger (the field pulls on none of it), so what its
 	// diffusion and the merging of two layers alike in it change of the column's potential energy is no work of gravity's
 	const bool sediments = !world_.ideal(Ideal::Sedimentation, col.top);
@@ -1623,6 +1663,20 @@ void Simulation::stratify(const Column &col) {
 		const double depth = at.top[0] - 0.5 * (at.top[i] + at.bottom[i + 1]);
 		return a > 0.0 && field_contrast(table, both, t, v, v / (a * col.share), field_at(world_.meta(col.top), depth)) > SPLIT_ABOVE;
 	};
+	// (Stage 508) the halves of a layer its field orders, alike still, the lower a hair the warmer (what sinks warms what is
+	// under it): they overturn only if the step's drift leaves the lower the lighter. (Without it a split was undone at the
+	// next step's start, before its halves had drifted apart, and a strong brine stayed a few thick layers for days)
+	const auto drift_holds = [&](size_t i) {
+		if (!sediments || !(contrast(table, state(i), kelvin(i), state(i + 1), kelvin(i + 1)) < MERGE_BELOW) || !ordered_as_one(i)) {
+			return false;
+		}
+		const Levels at = levels_of(world_, col.top, col.cells, [this](CellId c) { return column_kelvin(c); }, [this](CellId c, double k) { return column_m3(c, k); }, col.share);
+		const double height = at.top[i] - at.bottom[i + 1], field = field_at(world_.meta(col.top), at.top[0] - 0.5 * (at.top[i] + at.bottom[i + 1]));
+		double up = 0.0, down = 0.0;
+		return liquid_density(table, drifted_half(table, state(i), kelvin(i), solution_m3(table, state(i), volume_kelvin(i)), height, field, step_seconds_, false), kelvin(i), up) &&
+				liquid_density(table, drifted_half(table, state(i + 1), kelvin(i + 1), solution_m3(table, state(i + 1), volume_kelvin(i + 1)), height, field, step_seconds_, true), kelvin(i + 1), down) &&
+				down >= up * (1.0 - OVERTURN_BELOW);
+	};
 	for (int round = 0; round < static_cast<int>(n) * 2; ++round) {
 		bool merged = false;
 		for (size_t i = first; i + 1 < n && !merged; ++i) {
@@ -1634,7 +1688,7 @@ void Simulation::stratify(const Column &col) {
 				continue;
 			}
 			// (a part in a billion: what rounding leaves between two halves of one layer is no instability)
-			const bool overturns = down < up * (1.0 - OVERTURN_BELOW);
+			const bool overturns = down < up * (1.0 - OVERTURN_BELOW) && !drift_holds(i);
 			bool alike = contrast(table, state(i), kelvin(i), state(i + 1), kelvin(i + 1)) < MERGE_BELOW && !(i > 0 && steep(i - 1)) && !steep(i + 1);
 			// (Stage 444) nor two that their field would order, as one, past a step's worth (a field's split halves)
 			if (alike && sediments && !overturns) {
@@ -2476,7 +2530,7 @@ void Simulation::stratify(const Column &col) {
 	}
 	// (Stage 426) what it moved, by its potential energy, on gravity's edges: before it is sized or its top resized
 	if (weighs) {
-		weigh_column(col, weight_before, surface, revisions, unweighed);
+		weigh_column(col, weight_before, warmth, surface, revisions, unweighed);
 	}
 	if (stirs_it && world_.meta(col.top).mixed_ticks != ends) {
 		world_.set_mixed(col.top, ends);
