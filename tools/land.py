@@ -544,7 +544,13 @@ def pre_once(args):
         # (Stage 359) the experiments both sides made records of, as the train does
         records = records_mark(out("rev-parse", "--path-format=absolute", "--git-dir", cwd=scratch))
         if os.path.exists(records) and os.path.getsize(records) > 0:
-            remade, moved = records_remade(scratch, b, marked_records(open(records).read()), sides=(MAIN, tip))
+            ids = marked_records(open(records).read())
+            if one_side(scratch, ids, MAIN, tip):  # (Stage 503)
+                committed(scratch, ("bench/verify", "data/pace.json", "data/times.json"),
+                          f"Stage {stage_of(b)}: {', '.join(ids)}'s records one side's whole (main's or the branch's)")
+            code, said = records_run(["make", "-s", "core"], scratch)
+            held = records_held(scratch, ids, MAIN, [tip]) if code == 0 else []
+            remade, moved = records_remade(scratch, b, [i for i in ids if i not in held], sides=(MAIN, tip))
             open(records, "w").close()
             if moved:
                 save_state(b, {**load_state(b), "result": "build" if build_failed(moved) else "goldens", "goldens": remade,
@@ -867,6 +873,99 @@ def json_in(cwd, path):
         return {}
 
 
+def record_files(i):
+    """An experiment's own records: its golden record, its readings, its points."""
+    return [f"bench/verify/{i}{f}.jsonl" for f in ("", ".readings", ".points")]
+
+
+def record_movers(scratch, i, main_rev, branches):
+    """(Stage 503) What MAIN_REV and each of BRANCHES (revs) made of experiment I since they parted, as {what: a rev
+    that has it}: its golden record (the steps' digests), the steps its pace floor counts (the whole's, not its CPU,
+    which differs by the run, nor its parts', which go with the points) and its person run's time. One at most, and the
+    merged build is most likely that side's; two or more, none's."""
+    def shown(rev, path):
+        r = git("show", f"{rev}:{path}", cwd=scratch, check=False)
+        return r.stdout if r.returncode == 0 else None
+
+    def entry(rev, path):
+        try:
+            return json.loads(shown(rev, path) or "{}").get("experiments", {}).get(i) or {}
+        except (ValueError, AttributeError):
+            return {}
+
+    def steps(e):
+        return [e.get(k) for k in ("all_steps", "most_steps", "samples")]
+
+    def blob(rev):
+        pace = entry(rev, "data/pace.json")
+        return json.dumps([shown(rev, record_files(i)[0]), steps(pace), steps(pace.get("x100") or {}),
+                           entry(rev, "data/times.json")], sort_keys=True)
+    movers = {}
+    for b in branches:
+        r = git("merge-base", main_rev, b, cwd=scratch, check=False)
+        was = blob(r.stdout.strip()) if r.returncode == 0 and r.stdout.strip() else None
+        for rev in (main_rev, b):
+            if blob(rev) != was:
+                movers.setdefault(blob(rev), rev)
+    return movers
+
+
+def one_side(scratch, ids, main_rev, branch_rev):
+    """(Stage 503, docs/TDD_503_RECORDS_CHECKED_FIRST.md) After a merge that marked IDS' records: each one's record,
+    readings, points, pace floor and time taken from one side, the one whose record moved (main's where neither's or
+    both's did). The drivers merge file by file, and left a record of main's beside points of the branch's and a pace
+    floor of main's: no build's. Left in SCRATCH's files, not committed: the ids whose files it changed."""
+    changed = []
+    for i in ids:
+        movers = record_movers(scratch, i, main_rev, [branch_rev])
+        side = branch_rev if list(movers.values()) == [branch_rev] else main_rev
+        before = git("status", "--porcelain", cwd=scratch).stdout
+        for f in record_files(i):
+            text = git("show", f"{side}:{f}", cwd=scratch, check=False)
+            at = os.path.join(scratch, f)
+            if text.returncode == 0:
+                if not os.path.exists(at) or open(at, encoding="utf-8").read() != text.stdout:
+                    open(at, "w", encoding="utf-8").write(text.stdout)
+            elif os.path.exists(at):
+                os.unlink(at)
+        for f in ("data/pace.json", "data/times.json"):
+            text = git("show", f"{side}:{f}", cwd=scratch, check=False)
+            ours = json_in(scratch, f)
+            try:
+                theirs = json.loads(text.stdout).get("experiments", {}) if text.returncode == 0 else {}
+            except ValueError:
+                theirs = {}
+            if i in theirs and i in ours.get("experiments", {}) and ours["experiments"][i] != theirs[i]:
+                ours["experiments"][i] = theirs[i]
+                with open(os.path.join(scratch, f), "w", encoding="utf-8") as out_f:
+                    out_f.write(json.dumps(ours, indent="\t", ensure_ascii=False) + "\n")
+        if git("status", "--porcelain", cwd=scratch).stdout != before:
+            changed.append(i)
+    return changed
+
+
+def records_held(scratch, ids, main_rev, branches, check=None):
+    """(Stage 503) Those of IDS (marked by a merge, their files one side's: one_side) whose records are the merged
+    build's already (SCRATCH's, built): one side at most moved the record since they parted, and the strict run gives
+    every digest of it, from its kept points where it has parts. They are not made again. CHECK(scratch, id, parts,
+    tool): the run's exit codes (tests give their own); 0 alone holds (3: within the readings' resolutions)."""
+    tool = os.path.join(scratch, "native", "build-core", "chem_tool")
+    ids = [i for i in ids if os.path.exists(os.path.join(scratch, record_files(i)[0]))
+           and len(record_movers(scratch, i, main_rev, branches)) <= 1]
+    if not ids:
+        return []
+    counts = parted("HEAD", scratch)
+
+    def codes(scratch, i, n, tool):
+        runs = [subprocess.Popen([tool, "verify", i, "--check", "bench/verify", *part], cwd=scratch,
+                                 stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+                for part in ([["--part", str(k)] for k in range(n)] if n > 1 else [[]])]
+        return [p.wait() for p in runs]
+    with ThreadPoolExecutor(3) as pool:
+        got = list(pool.map(lambda i: (check or codes)(scratch, i, counts.get(i, 1), tool), ids))
+    return [i for i, c in zip(ids, got) if c and not any(c)]
+
+
 def records_remade(scratch, branch, ids, run=None, commit=True, sides=(), build=True):
     """(Stage 359) The marked experiments IDS' records made again on SCRATCH's build: the golden record (held to the
     kept one within its readings' resolutions, else to each of SIDES' (revs: the merge's two; (Stage 367) a train's
@@ -971,8 +1070,22 @@ def remake(args):
     if not ids:
         print("land remake: nothing marked")
         return 0
-    print(f"land remake: {', '.join(ids)}: their records made again on this build (some minutes each)")
     sides = [r for r in ("HEAD^1", "HEAD^2") if git("rev-parse", "-q", "--verify", r, check=False).returncode == 0]
+    # (Stage 503) one side's whole, and checked first: made again only where the build differs. Not over records made
+    # since the merge (make verify-record APPROVED=1, then make remake again)
+    made_since = git("status", "--porcelain", "--", "bench/verify", "data/pace.json", "data/times.json").stdout.strip()
+    if len(sides) == 2 and not made_since:
+        one_side(ROOT, ids, "HEAD^2", "HEAD^1")
+        code, said = records_run(["make", "-s", "core"], ROOT)
+        held = records_held(ROOT, ids, "HEAD^2", ["HEAD^1"]) if code == 0 else []
+        if held:
+            print(f"land remake: {', '.join(held)}: one side's records are this build's, digest for digest: kept whole")
+        ids = [i for i in ids if i not in held]
+        if not ids:
+            open(mark, "w").close()
+            print("land remake: nothing to make again: git add bench/verify data, then commit")
+            return 0
+    print(f"land remake: {', '.join(ids)}: their records made again on this build (some minutes each)")
     made, failed = records_remade(ROOT, branch(), ids, commit=False, sides=sides if len(sides) == 2 else ())
     if failed:
         for line in failed:
@@ -1305,7 +1418,75 @@ def refresh(args):
     return 0
 
 
+def self_test_503():
+    """(Stage 503) A merge's marked records: taken one side's whole (the side that moved the record), and held where
+    the build gives them digest for digest; both sides moved it: not checked, made again."""
+    import tempfile
+    with tempfile.TemporaryDirectory() as d:
+        env = dict(os.environ, GIT_AUTHOR_NAME="t", GIT_AUTHOR_EMAIL="t@t", GIT_COMMITTER_NAME="t", GIT_COMMITTER_EMAIL="t@t")
+
+        def g(*a):
+            return subprocess.run(["git", *a], cwd=d, env=env, capture_output=True, text=True, check=True).stdout.strip()
+
+        def put(record=None, points=None, steps=None, parts=None):
+            os.makedirs(os.path.join(d, "bench", "verify"), exist_ok=True)
+            os.makedirs(os.path.join(d, "data"), exist_ok=True)
+            for f, text in (("alum.jsonl", record), ("alum.readings.jsonl", record), ("alum.points.jsonl", points)):
+                if text is not None:
+                    open(os.path.join(d, "bench", "verify", f), "w").write(text + "\n")
+            pace = json_in(d, "data/pace.json") or {"experiments": {"alum": {}, "ksp": {"all_steps": 1}}}
+            if steps is not None:
+                pace["experiments"]["alum"]["all_steps"] = steps
+            if parts is not None:
+                pace["experiments"]["alum"]["parts"] = [{"points": parts}]
+                pace["experiments"]["alum"]["worst"] = len(parts) + (steps or 0)  # (the CPU's: never alike twice)
+            open(os.path.join(d, "data", "pace.json"), "w").write(json.dumps(pace, indent="\t") + "\n")
+            open(os.path.join(d, "bench", "verify", "parts.json"), "w").write('{"alum": 4}')
+            g("add", "-A")
+
+        def commit(name, start, **kw):
+            g("checkout", "-q", "--detach", start)
+            put(**kw)
+            g("commit", "-qm", name)
+            return g("rev-parse", "HEAD")
+        g("init", "-q", "-b", "m")
+        put("r0", "p0", 10, "p0")
+        g("commit", "-qm", "base")
+        base = g("rev-parse", "HEAD")
+        main = commit("main's lab", base, record="r1", points="p1", steps=12, parts="p1")
+        chosen = commit("points chosen again", base, points="p9", parts="p9+")   # Stage 474's
+        lab = commit("the branch's lab", base, record="r2", points="p2", steps=13, parts="p2")
+        faster = commit("the branch's pace", base, points="p3", steps=8, parts="p3")
+        still = commit("main's points", base, points="p4", parts="p4")
+        shown = lambda: (open(os.path.join(d, "bench/verify/alum.jsonl")).read().strip(),
+                         open(os.path.join(d, "bench/verify/alum.points.jsonl")).read().strip(),
+                         json_in(d, "data/pace.json")["experiments"]["alum"]["parts"][0]["points"],
+                         json_in(d, "data/pace.json")["experiments"]["alum"]["all_steps"])
+        for name, main_rev, branch, want, checked in (
+                ("main's lab moved, the branch's points alone", main, chosen, ("r1", "p1", "p1", 12), True),
+                ("the branch's lab moved, main's points alone", still, lab, ("r2", "p2", "p2", 13), True),
+                ("both moved the record", main, lab, ("r1", "p1", "p1", 12), False),
+                ("the branch's pace alone", still, faster, ("r0", "p3", "p3", 8), True),
+                ("points alone, on both sides", still, chosen, ("r0", "p4", "p4", 10), True)):
+            g("checkout", "-q", "-f", "--detach", branch)  # (the files as the drivers may leave them: the branch's points)
+            put(record="r1", points="p9", parts="p1")
+            one_side(d, ["alum"], main_rev, branch)
+            assert shown() == want, (name, shown())
+            assert json_in(d, "data/pace.json")["experiments"]["ksp"] == {"all_steps": 1}
+            asked = []
+            got = records_held(d, ["alum", "none"], main_rev, [branch],
+                               check=lambda s, i, n, tool: asked.append((i, n)) or [0] * n)
+            assert (got == ["alum"]) == checked and asked == ([("alum", 4)] if checked else []), (name, got, asked)
+            # a part within its readings' resolutions (3) or failed (1): not held, made again
+            for codes in ([0, 3, 0, 0], [0, 0, 1, 0], []):
+                assert records_held(d, ["alum"], main_rev, [branch], check=lambda *a: codes) == [], (name, codes)
+        # a train of several: main's and one branch's, both moved: made again
+        assert records_held(d, ["alum"], main, [chosen, lab], check=lambda *a: [0]) == []
+        assert records_held(d, ["alum"], main, [chosen, still], check=lambda *a: [0]) == ["alum"]
+
+
 def self_test(args):
+    self_test_503()
     """refresh_plan's choices."""
     # (Stage 417) land-check's probe sends every merge driver's mark to a scratch file, never the worktree's
     body = open(os.path.abspath(__file__)).read().split("\ndef check(")[1].split("\ndef ")[0]

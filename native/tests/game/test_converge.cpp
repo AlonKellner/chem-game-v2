@@ -3,11 +3,14 @@
 // held to the shortest's (lab/converge.hpp; `chem_tool converge` plays the long ones of data/converge/).
 #include "lab/converge.hpp"
 
+#include <nlohmann/json.hpp>
+
 #include <doctest/doctest.h>
 
 #include <fstream>
 #include <sstream>
 #include <string>
+#include <utility>
 
 namespace {
 
@@ -137,4 +140,39 @@ TEST_CASE("converge: with crystals bred by stirring off, the seed bench's stirre
 TEST_CASE("converge: with bubbles stirring off, magnesium in the hydrogen bench's acid for half a minute in guided steps reads as at 1/120 s (Stage 270)") {
 	converges("hydrogen_volume.json", R"([{"do": "knob", "id": "kinetics.bubbling", "on": false}, {"do": "tip", "species": "magnesium", "from": "jar", "to": "flask", "all": true}, {"do": "wait", "seconds": 30}])",
 			{ 1.0 / 120.0, 0.0 });
+}
+
+namespace {
+
+// data/converge/combustion.json: its bench and its script
+std::pair<std::string, std::string> combustion() {
+	const auto session = nlohmann::json::parse(read("data/converge/combustion.json"));
+	return { read("data/benches/combustion.json"), session.at("script").dump() };
+}
+
+} // namespace
+
+TEST_CASE("converge: the spirit lamp under a flask, lit three and a half minutes, at steps of 1/30 s as at 1/240 s: its burning's heat released over the step, not at its start (Stage 483)") {
+	// the flame's zone, 0.028 J/K, burns 83 W: released all as the step began, the heat solve conducted it from a zone
+	// 50 K hotter at 1/60 s than at 1/240 s, and the flask read 0.136 K cooler at 1/30 s (1.36 resolutions)
+	const auto [bench, script] = combustion();
+	const lab::ConvergeRun fine = lab::converge_play(bench, script, ticks(1.0 / 240.0)), coarse = lab::converge_play(bench, script, ticks(1.0 / 30.0));
+	REQUIRE_MESSAGE(fine.failed.empty(), fine.failed);
+	REQUIRE_MESSAGE(coarse.failed.empty(), coarse.failed);
+	const lab::ConvergeDifference d = lab::converge_compare(fine, coarse, script);
+	MESSAGE("the lamp at steps of 1/30 s against 1/240 s: " << d.worst << " resolutions at most (" << d.where << ")");
+	CHECK(d.worst < 1.0);
+}
+
+TEST_CASE("converge: the spirit lamp in guided steps reads as at 1/240 s in a third of the steps: its zone and wick top are what its fuel passes through, and the guide reads what they heat (Stage 483)") {
+	// the wick's top took its step's fuel at once, 739 K at steps of 1/240 s and 594 K at 1/60 s: every step the guide
+	// grew moved it, and the guide held 1/240 s throughout (50,397 steps)
+	const auto [bench, script] = combustion();
+	const lab::ConvergeRun fine = lab::converge_play(bench, script, ticks(1.0 / 240.0)), guided = lab::converge_play(bench, script, 0);
+	REQUIRE_MESSAGE(fine.failed.empty(), fine.failed);
+	REQUIRE_MESSAGE(guided.failed.empty(), guided.failed);
+	const lab::ConvergeDifference d = lab::converge_compare(fine, guided, script);
+	MESSAGE("the lamp in guided steps: " << guided.steps << " steps (" << fine.steps << " at 1/240 s), " << d.worst << " resolutions at most (" << d.where << ")");
+	CHECK(guided.steps * 3 < fine.steps);
+	CHECK(d.worst < 1.0);
 }
