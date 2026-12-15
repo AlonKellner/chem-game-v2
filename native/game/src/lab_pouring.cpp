@@ -618,10 +618,47 @@ auto Lab::Impl::Zones::between(const Sized &p, double from, double to) const -> 
 	return hi > lo ? p.thick * (fronts::depth_left(p.fallen, began - lo) - fronts::depth_left(p.fallen, began - hi)) : 0.0;
 }
 
+auto Lab::Impl::sizes_at(const Zones &z, const Whole &all, double from, double to, double bed, std::vector<chem::SizeShare> &out) const -> void {
+	std::vector<size_t> solids;
+	for (const Sized &p : z.parts) {
+		const SpeciesId id{ static_cast<int32_t>(p.species) };
+		if (!chem::graded(all.state, id) || std::find(solids.begin(), solids.end(), p.species) != solids.end()) {
+			continue;
+		}
+		solids.push_back(p.species);
+		const SpeciesDef &def = table().species(id);
+		for (const chem::Grade &g : chem::grades_of(all.state, id)) {
+			const double size = chem::grade_diameter(def, g), m3 = g.quanta * MOL_PER_QUANTUM * def.molar_volume;
+			double there = 0.0, held = 0.0;
+			for (const Sized &q : z.parts) {
+				if (q.species == p.species && q.size_m == size) {
+					there += z.between(q, from, to);
+					held += q.m3;
+				}
+			}
+			out.push_back({ id.index, size, m3 > 0.0 ? std::clamp((there + bed * std::max(m3 - held, 0.0)) / m3, 0.0, 1.0) : 0.0 });
+		}
+	}
+}
+
+auto Lab::Impl::cut_to(const Set &s, double bulk) -> Item::Falling {
+	// (Stage 513) its liquid poured off, drawn or dried from over where its cloud began: the cloud is let go from its new
+	// surface, its highest top (its slowest size's, Set::cloud_m3) where it stood, or at that surface where it was cut
+	Item::Falling f = s.falling;
+	const double cut = f.began_m3 - bulk;
+	if (cut > 0.0) {
+		const double fell = std::max(f.began_m3 - s.cloud_m3, 0.0);
+		f.began_m3 = bulk;
+		f.clock_s *= fell > cut ? (fell - cut) / fell : 0.0;
+		f.flocs_m3 = std::max(f.flocs_m3 - cut, 0.0);
+	}
+	return f;
+}
+
 auto Lab::Impl::sized(const Item &x, const Set &s, const Whole &all) const -> Zones {
 	Zones z = zones_of(s, all);
 	z.parts = parts_of(x, s, all, z);
-	z.began = s.falling.began_m3;
+	z.began = cut_to(s, z.bulk).began_m3;
 	return z;
 }
 
@@ -638,7 +675,8 @@ auto Lab::Impl::parts_of(const Item &x, const Set &s, const Whole &all, const Zo
 	// has come down since the cloud was let go (lab/fronts.hpp). Its cohesive grains, whatever their size, are in its flocs,
 	// which fall as one; the rest each alone, a class's neighbours' edges its own
 	std::vector<Sized> out;
-	const double began = s.falling.began_m3, reach = began - z.bed;
+	const Item::Falling falling = cut_to(s, z.bulk);
+	const double began = falling.began_m3, reach = began - z.bed;
 	if (!(z.held > 0.0) || !(reach > 0.0) || !(all.liquid_m3 > 0.0)) {
 		return out;
 	}
@@ -695,7 +733,7 @@ auto Lab::Impl::parts_of(const Item &x, const Set &s, const Whole &all, const Zo
 	const double viscosity = chem::cell_liquid_viscosity(table(), state, all.kelvin), section = section_of(x, z.bulk);
 	const Field field = field_of(x);
 	const double steeper = field.surface > 0.0 ? field.gradient / field.surface / section : 0.0;
-	const fronts::Fallen flocs_fell{ s.falling.flocs_m3, s.falling.flocs_m3 };
+	const fronts::Fallen flocs_fell{ falling.flocs_m3, falling.flocs_m3 };
 	double alone = 0.0;
 	const auto take = [&](const Of &of, const std::vector<double> &m3, const std::vector<double> &size, double up) {
 		std::vector<double> speed;
@@ -709,7 +747,7 @@ auto Lab::Impl::parts_of(const Item &x, const Set &s, const Whole &all, const Zo
 		for (size_t k = 0; k < m3.size(); ++k) {
 			const double sticks = in_flocs(size[k]);
 			for (const bool clumped : { false, true }) {
-				Sized p{ of.species, 0.0, size[k], 0.0, clumped, falls[k], clumped ? flocs_fell : fronts::fallen(falls[k], s.falling.clock_s, steeper) };
+				Sized p{ of.species, 0.0, size[k], 0.0, clumped, falls[k], clumped ? flocs_fell : fronts::fallen(falls[k], falling.clock_s, steeper) };
 				p.size.m3 = m3[k] * (clumped ? sticks : 1.0 - sticks);
 				if (p.size.m3 > 0.0) {
 					each.push_back(p.size);
@@ -1107,6 +1145,7 @@ auto Lab::Impl::settle_set(Item &x, Set &s, const Whole &all, double gives, doub
 	// mixed to its level while its liquid turns (its stirrer's, and as it dies down), or while a stream landing in it holds
 	// all it holds up (the liquid poured in mixes through it); else its cloud's top falls
 	const bool mixed = x.stirred || x.swirl > 0.0 || most >= z.held;
+	s.falling = cut_to(s, z.bulk);
 	double held = z.held, lying = z.solids - z.held, top = mixed ? z.bulk : z.top, bed_share = z.bed_share;
 	const bool on = knob_on(x, knobs::Knob::Settling) && !(x.drains_to >= 0 && x.cap > 0.0);
 	if (!on) {
@@ -1125,7 +1164,6 @@ auto Lab::Impl::settle_set(Item &x, Set &s, const Whole &all, double gives, doub
 		const double old = s.falling.held_m3 / held;
 		s.falling = Item::Falling{ old * s.falling.began_m3 + (1.0 - old) * z.bulk, old * s.falling.clock_s, old * s.falling.flocs_m3, held };
 	}
-	s.falling.began_m3 = std::min(s.falling.began_m3, z.bulk);
 	const std::vector<Sized> sizes = held > floor && z.share < gel ? parts_of(x, s, all, z) : std::vector<Sized>{};
 	if (sizes.empty()) {
 		s.falling = Item::Falling{}; // (of one size, or mixed through: no clock)
@@ -1277,6 +1315,7 @@ auto Lab::Impl::carried(const Item &x, double slice_m3) const -> Carried {
 				of_each[p.species] += m3;
 				in += m3;
 			}
+			sizes_at(z, all, from, z.bulk, 0.0, out.sizes);
 			const double flows = std::max(z.bulk - from - in, 1e-3 * (z.bulk - from));
 			sinking = in / flows;
 			for (double &m3 : of_each) {
@@ -2586,8 +2625,9 @@ auto Lab::Impl::aired(Air &x, const std::string &name, CellId liquid, const Outf
 		if (!o.first.empty() || !world().edges()[static_cast<size_t>(x.exits.index)].solids_from.empty()) {
 			world().set_drain_from(x.exits, o.first); // (Stage 482) a sediment from its top stratum down
 		}
-		if (!o.carried_of.empty() || !world().edges()[static_cast<size_t>(x.exits.index)].carried_of.empty()) {
-			world().set_drain_carried(x.exits, o.carried_of); // (Stage 485) what floats, with its liquid
+		const chem::Edge &was = world().edges()[static_cast<size_t>(x.exits.index)];
+		if (!o.carried_of.empty() || !was.carried_of.empty() || !o.carried_sizes.empty() || !was.carried_sizes.empty()) {
+			world().set_drain_carried(x.exits, o.carried_of, o.carried_sizes); // (Stage 485) what floats, with its liquid
 		}
 	}
 	// what lands this step: of each length the share of its fall's end that is within the step (a drop: whole, when
@@ -2828,6 +2868,7 @@ auto Lab::Impl::by_hand(const Item &x, const glass::Vessel &g, double less_ml) c
 		Carried c = carried(x, p.runs_ml_s * 1e-6 * sim->step_seconds());
 		p.carried = c.share;
 		p.carried_of = std::move(c.of);
+		p.carried_sizes = std::move(c.sizes);
 		if (!p.carried_of.empty()) {
 			const double solution = std::max(mixture - x.off_m3 * 1e6, liquid_m3(x) * 1e6);
 			p.liquid = solution > 0.0 ? p.runs_ml_s / (1.0 + c.thick) * (liquid_m3(x) * 1e6 / solution) * 1e-6 : 0.0;
@@ -2931,6 +2972,7 @@ auto Lab::Impl::set_pours() -> void {
 			if (p.liquid > 0.0 && film_holds(x, p.runs_ml_s)) {
 				p.liquid = p.runs_ml_s = p.carried = 0.0;
 				p.carried_of.clear();
+				p.carried_sizes.clear();
 			}
 			// over a lip, a wet edge with no rim of its own: in drops while its law passes less than a stream's rate
 			Outflow out;
@@ -2938,6 +2980,7 @@ auto Lab::Impl::set_pours() -> void {
 			out.share = p.runs_ml_s > 0.0 ? p.liquid / (p.runs_ml_s * 1.0e-6) : 1.0;
 			out.carried = p.carried;
 			out.carried_of = p.carried_of;
+			out.carried_sizes = p.carried_sizes;
 			out.solids = p.solids;
 			out.head_cm = p.runs_head_cm(); // (Stage 475: the bed's, as it runs alone)
 			out.turn = p.turn;

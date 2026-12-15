@@ -1034,7 +1034,7 @@ auto Lab::Impl::redrain(EdgeId edge, CellId from) -> EdgeId {
 	}
 	world().set_drain(moved, old.rate, old.carried, old.solids_rate);
 	world().set_drain_from(moved, old.solids_from); // (Stage 482)
-	world().set_drain_carried(moved, old.carried_of); // (Stage 485)
+	world().set_drain_carried(moved, old.carried_of, old.carried_sizes); // (Stage 485)
 	return moved;
 }
 

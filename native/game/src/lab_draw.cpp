@@ -131,6 +131,11 @@ auto Lab::Impl::draw_at(const Item &x, double m3, double at_m, Draw &out, std::s
 		sample.amount.assign(all.state.amount.size(), 0);
 		double solid_m3 = 0.0;
 		double solid_share[2];
+		std::vector<chem::SizeShare> sizes; // (Stage 513)
+		for (int r = 0; r < 2 && !whole; ++r) {
+			const double bed = spans[r].bed1 - spans[r].bed0, in = std::max(std::min(b, spans[r].bed1) - std::max(a, spans[r].bed0), 0.0);
+			sizes_at(zones[r], all, r == 1 ? zones[r].bulk - b : a - zones[r].beyond, r == 1 ? zones[r].bulk - a : b - zones[r].beyond, bed > 0.0 ? in / bed : 0.0, sizes);
+		}
 		for (int r = 0; r < 2; ++r) {
 			solid_share[r] = whole ? 1.0 : spans[r].solids > 0.0 ? (set_under(r, b, -1) - set_under(r, a, -1)) / spans[r].solids : 0.0;
 		}
@@ -187,6 +192,7 @@ auto Lab::Impl::draw_at(const Item &x, double m3, double at_m, Draw &out, std::s
 				}
 			}
 			took.all = all_of;
+			took.sizes = sizes;
 			if (!took.amounts.empty()) {
 				d.push_back(std::move(took));
 			}
@@ -242,7 +248,7 @@ auto Lab::Impl::move_drawn(const Draw &d, const Item &to) -> void {
 		Refusal refused = world().connect(took.cell, to.cell, HANDLED, &edge);
 		CHEM_ASSERT(refused == Refusal::None, refusal_text(refused));
 		const CellState &c = world().snapshot_cell(took.cell);
-		refused = world().transfer(edge, took.cell, took.amounts, took.all ? Energy{ c.energy } : enthalpy_carried(table(), took.amounts, kelvin(took.cell)));
+		refused = world().transfer(edge, took.cell, took.amounts, took.all ? Energy{ c.energy } : enthalpy_carried(table(), took.amounts, kelvin(took.cell)), took.sizes);
 		CHEM_ASSERT(refused == Refusal::None, refusal_text(refused));
 		world().disconnect(edge);
 	}

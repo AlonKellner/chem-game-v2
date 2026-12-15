@@ -152,3 +152,73 @@ TEST_CASE("sizes settle: one solid of one size settles as it did, with no clock 
 	}
 	CHECK(l->save().find("\"falling\"") == std::string::npos);
 }
+
+TEST_CASE("sizes settle: poured off settled coarse grains, the cloudy liquid takes the fines it holds up and none of the coarse; each grain counted once (Stage 513)") {
+	// 60 um grains and 30 um ones in a cylinder: the coarse down, the fine still half up, the liquid is poured into a beaker
+	const std::string items = vessel("both", 2, R"({"water": {"g": 90}})", R"("measuring_cylinder", "volume_ml": 100)") + "," + vessel("jar0", 7, malachite(1.0, 60.0)) + "," + vessel("jar1", 12, malachite(1.0, 30.0)) + "," + vessel("off", 18, "{}");
+	auto l = open(items);
+	ok(*l, R"({"do": "tip", "species": "malachite", "from": "jar0", "to": "both", "all": true})");
+	ok(*l, R"({"do": "tip", "species": "malachite", "from": "jar1", "to": "both", "all": true})");
+	ok(*l, R"({"do": "stir", "vessel": "both", "on": true})");
+	wait(*l, 60);
+	ok(*l, R"({"do": "stir", "vessel": "both", "on": false})");
+	const auto coarse_held = [&] {
+		double cm3 = 0.0;
+		for (const lab::ItemView::Held &h : item(*l, "both").held_sizes) {
+			cm3 += width_um(h.cm3, h.grains) > 45.0 ? h.cm3 : 0.0;
+		}
+		return cm3;
+	};
+	int waited = 0;
+	for (; waited < 200 && (item(*l, "both").held_sizes.empty() || coarse_held() > 0.0); ++waited) {
+		wait(*l, 1);
+	}
+	const lab::ItemView before = item(*l, "both");
+	MESSAGE("the coarse down after " << waited << " s, held up " << before.suspended);
+	REQUIRE(before.suspended > 0.01);
+	ok(*l, R"({"do": "hold", "item": "both", "over": "off"})");
+	ok(*l, R"({"do": "pour", "from": "both", "rate": 1})");
+	std::string why;
+	for (int k = 0; k < 60 * 60 && item(*l, "off").liquid_ml < 60.0; ++k) { // (by hand: tilted until its cloud has run)
+		REQUIRE(l->advance(1, why));
+	}
+	ok(*l, R"({"do": "pour", "from": "both", "rate": 0})");
+	wait(*l, 2);
+	MESSAGE("poured: left " << item(*l, "both").liquid_ml << " mL, held up " << item(*l, "both").suspended << "; off " << item(*l, "off").liquid_ml << " mL, " << item(*l, "off").solid_ml << " of solid");
+	const auto grains = [&](const std::string &id) {
+		std::vector<std::pair<double, double>> out; // (each size: its width, how many)
+		const json report = json::parse(l->report());
+		for (const json &v : report.at("items")) {
+			if (v.at("id") != id) {
+				continue;
+			}
+			for (const json &row : v.at("contents")) {
+				if (row.value("species", std::string()) == "malachite") {
+					if (row.contains("sizes")) {
+						for (const json &of : row.at("sizes")) {
+							out.emplace_back(of.at("size_um").get<double>(), of.at("particles").get<double>());
+						}
+					} else {
+						out.emplace_back(row.at("size_um").get<double>(), row.at("particles").get<double>());
+					}
+				}
+			}
+		}
+		return out;
+	};
+	double fine_off = 0.0, coarse_off = 0.0, coarse_left = 0.0, all_of = 0.0;
+	for (const auto &[um, n] : grains("off")) {
+		(um > 45.0 ? coarse_off : fine_off) += n;
+		all_of += n;
+	}
+	for (const auto &[um, n] : grains("both")) {
+		coarse_left += um > 45.0 ? n : 0.0;
+		all_of += n;
+	}
+	MESSAGE("poured off: " << fine_off << " fine, " << coarse_off << " coarse; left: " << coarse_left << " coarse");
+	CHECK(fine_off > 1000.0);
+	CHECK(coarse_off == 0.0);
+	CHECK(coarse_left > 2.0e6);
+	const double tipped = 1.0 / 4.05 * 6.0 / 3.14159265358979323846 * (1.0 / std::pow(60e-4, 3.0) + 1.0 / std::pow(30e-4, 3.0));
+	CHECK(all_of == doctest::Approx(tipped).epsilon(1e-4));
+}

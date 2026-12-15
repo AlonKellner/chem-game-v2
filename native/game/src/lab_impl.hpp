@@ -1240,6 +1240,7 @@ struct Lab::Impl {
 	struct ByHand {
 		double turn = 0.0, head_cm = 0.0, liquid = 0.0, carried = 0.0, solids = 0.0, runs_ml_s = 0.0;
 		std::vector<double> carried_of = {}; // (Stage 485: each solid's own, where some rest off its floor)
+		std::vector<chem::SizeShare> carried_sizes = {}; // (Stage 513: and of which of its sizes)
 		double solid_head_cm = 0.0;
 		double runs_head_cm() const { return !(liquid > 0.0) && solids > 0.0 ? solid_head_cm : head_cm; }
 		double hold_cm = 0.0; // (Stage 172) what its lip holds back now: nothing once it runs
@@ -1264,6 +1265,7 @@ struct Lab::Impl {
 		bool edge = false; // (Stage 265) a wet edge's (a coat's foot's): its drop leaves RIM_DROP_S after it began, whatever it is, as a lip's
 		std::vector<int64_t> first = {}; // (Stage 482) what of each solid runs by itself, its quanta (a sediment's top stratum); none: all alike
 		std::vector<double> carried_of = {}; // (Stage 485) each solid's own share with the liquid; none: all at `carried`
+		std::vector<chem::SizeShare> carried_sizes = {}; // (Stage 513) and of which of its sizes; none: every one alike
 	};
 	bool aired(Item &x, const Outflow &out, CellId from, int under);
 	// (Stage 264) the same of any account of the air (a coat's foot's): `name` its cell's, `liquid` the cell whose
@@ -1810,8 +1812,13 @@ struct Lab::Impl {
 	std::vector<Sized> parts_of(const Item &x, const Set &s, const Whole &all, const Zones &z) const;
 	// and its zones with them
 	Zones sized(const Item &x, const Set &s, const Whole &all) const;
+	// its sizes' clock where its bulk is now `bulk` (m^3), some of it gone from its surface since
+	static Item::Falling cut_to(const Set &s, double bulk);
 	// how a speed (m/s) is one of the bulk (m^3/s) in its column: its mean section, m^2
 	double section_of(const Item &x, double bulk) const;
+	// what of each size of a set's graded solids stands between two heights of the set's, a share of all there is of it: its
+	// cloud's there, and of what lies, `bed` of it
+	void sizes_at(const Zones &z, const Whole &all, double from, double to, double bed, std::vector<chem::SizeShare> &out) const;
 	Zones zones_of(const Item &x, const Whole &all) const { return zones_of(set_of(x, false), all); }
 	// a set's zones where it rests: its state, its band, what its solids are
 	Zones zoned(const Item &x, const Whole &all, bool rising, Set &s, Whole &region) const;
@@ -1822,6 +1829,7 @@ struct Lab::Impl {
 		CellId cell;
 		std::vector<SpeciesAmount> amounts;
 		bool all = false; // every quantum the cell held: its energy goes too
+		std::vector<chem::SizeShare> sizes = {}; // (Stage 513) of which of its solids' sizes
 	};
 	struct Draw {
 		std::vector<Drawn> taken;
@@ -1908,6 +1916,7 @@ struct Lab::Impl {
 	struct Carried {
 		double share = 0.0, thick = 0.0;
 		std::vector<double> of;
+		std::vector<chem::SizeShare> sizes; // (Stage 513: of which of its solids' sizes that is)
 	};
 	Carried carried(const Item &x, double slice_m3) const;
 	bool holds_solid_in_liquid(const Item &x) const;

@@ -852,6 +852,27 @@ Record<chem::Edge> make_edge_record() {
 			return read;
 		}));
 	f.back().since(485);
+	// (Stage 513) and of which sizes that is
+	f.push_back(custom<E>(
+		"carried_sizes", { "carried_sizes" }, schema::ARRAY, [](const E &e) { return !e.carried_sizes.empty(); },
+		[](const E &e, const Ctx &) {
+			json out = json::array();
+			for (const chem::SizeShare &of : e.carried_sizes) {
+				out.push_back(json::array({ of.species, bits(of.size_m), bits(of.share) }));
+			}
+			return out;
+		},
+		[](const json &j, E &e, const Ctx &) {
+			bool read = j.is_array();
+			for (size_t i = 0; read && i < j.size(); ++i) {
+				chem::SizeShare of;
+				read = j.at(i).is_array() && j.at(i).size() == 3 && j.at(i).at(0).is_number_integer() && from_bits(j.at(i).at(1), of.size_m) && from_bits(j.at(i).at(2), of.share) && of.size_m > 0.0 && of.share >= 0.0;
+				of.species = read ? j.at(i).at(0).get<int32_t>() : -1;
+				e.carried_sizes.push_back(of);
+			}
+			return read;
+		}));
+	f.back().since(513);
 	f.push_back(num<E>("power", EDGE(power)).when([](const E &e) { return e.power != 0.0; }).since(32));
 	f.push_back(num<E>("exchange", EDGE(exchange)).when([](const E &e) { return e.exchange > 0.0; }).since(50));
 	f.push_back(num<E>("convection", EDGE(convection)).when([](const E &e) { return e.convection > 0.0; }).since(111));
