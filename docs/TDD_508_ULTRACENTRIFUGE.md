@@ -12,50 +12,45 @@ column's implicit solve).
 
 | Phase | What | Status |
 |---|---|---|
-| 508.1 | Sources read and verified: the rotor, its gradients, caesium's data; spec (GAME_SPEC §13, §18, §20) | Sources done |
+| 508.1 | Sources read and verified: the rotor, its gradients, caesium's data; spec (GAME_SPEC §13, §18, §20) | Done |
 | 508.2 | Caesium: the element, Cs⁺, CsCl, its crystallization, activity, volumes, diffusion, refraction; each held to its source | Done |
-| 508.3 | The gradient in a rotor's rising field: the kernel against the maker's equilibrium curves (§2) and Ifft's measure (§4) | Ifft's done |
-| 508.4 | The machine: a second rotor in `data/centrifuges.json`, its tubes, vacuum and refrigeration | Planned |
-| 508.5 | `isopycnic` (year 3): its bench, tutorial, golden record | Planned |
-| 508.6 | Records, docs, the user's look | Planned |
+| 508.3 | The gradient in a rotor's rising field: the kernel against Ifft's measure (§4), the lab against the maker's curves (§2) | Done |
+| 508.4 | The machine: a second rotor in `data/centrifuges.json`, its tube, its vacuum and cooling; a micropipette | Done |
+| 508.5 | `isopycnic` (year 3): its bench, its tutorial, played strict, by hand, free and by keys (§5) | Done |
+| 508.6 | Records, docs, the user's look | In progress |
 
-## 1. The rotor (read)
+## 1. The machine (read)
 
-Beckman Coulter, *SW 55 Ti Rotor*, L5-TB-062M, August 2006 (the maker's manual, read in full text):
+A **Beckman Coulter Optima MAX-XP** (data sheet DS-16528A) with the swinging-bucket rotor **MLS-50** (TL-TB-023D), a
+benchtop machine whose numbers the maker gives in full. Every one, with what is a design where the maker gives none:
+`docs/DATA_SOURCES.md`, "An ultracentrifuge (Stage 508)".
 
-| What | Value | Where |
-|---|---|---|
-| Most speed | 55,000 rpm | p. 3 |
-| Radii | 60.8 mm (least), 84.6 (mean), 108.5 (most) | p. 3 |
-| Field at the most speed | 368,000 × g at 108.5 mm, 206,000 at 60.8 | p. 3 |
-| Field at 30,000 rpm | 109,000 × g at 108.5 mm | Table 2 |
-| Places, tubes | 6 swinging buckets; 13 × 51 mm, 5 mL, open-topped, filled to 2 or 3 mm of the top | pp. 3, 10 |
-| Up to speed, and down, full | 3.5 min each in an Optima XL | p. 3 |
-| Contents' density at the most speed | 1.2 g/mL; denser, at most 55,000 √(1.2/ρ) rpm | pp. 3, 12 |
-| The buckets | sealed by O-rings: one atmosphere inside, the chamber's vacuum outside | p. 4 |
-| Tubes' temperature | tested from 2 to 25 °C | p. 8 |
+| What | Value |
+|---|---|
+| Most speed | 50,000 rpm |
+| Field at it | 268,000 × g at 95.8 mm, 201,000 at 71.7, 133,000 at 47.5 |
+| Places, tubes | 4 swinging buckets; 13 × 51 mm, 5 mL, filled to some 3 mm of the top |
+| Up to speed, and down, full | 8¼ min, 4 min |
+| Contents' density at the most speed | 1.2 g/mL; denser, at most 50,000 √(1.2/ρ) rpm (warned of, not refused) |
+| The buckets | sealed by O-rings: the room's pressure inside, the chamber's vacuum outside |
+| The chamber | 0 to 40 °C |
 
-A misprint in the manual: Table 2's heads give the radii as 153.1, 110.2 and 67.4 mm. Its fields, and p. 3 and p. 17,
-are of 108.5, 84.6 and 60.8 (1.12 · 108.5 · 55² = 367,600).
+The bench centrifuge's kind with another rotor: every law of Stage 468 takes its rotor (`centrifuge::rotor_of`), and CF1
+checks each tube's field against its own.
 
-## 2. The gate: the maker's equilibrium gradients (read)
+A larger rotor (the SW 55 Ti, TL-062M: 55,000 rpm, 60.8 to 108.5 mm) was read first. It is not in the game: its radii are
+`test_caesium.cpp`'s, where the kernel alone is spun (§4).
 
-Figure 3 (p. 17): the density of caesium chloride's solution at equilibrium against radius, at 20 °C and 4 °C, read off
-its grid (0.010 g/mL by 1.27 mm a square). At 20 °C, a full tube:
+**A held tube's field was taken from its solvent's height, not its solution's** (Stage 468). In a strong salt solution that
+put the surface 9 mm too low in the tube, and the field with it. It is now the whole contents' height. A precipitate's tube
+on the bench centrifuge moves by what its solids and solutes take up (§6).
 
-| rpm | 60.8 mm | 72.7 | 84.6 | 96.6 | 108.5 |
-|---|---|---|---|---|---|
-| 40,000 | 1.31 | 1.41 | 1.55 | 1.69 | 1.86 |
-| 45,000 | 1.21 | 1.30 | 1.45 | 1.64 | 1.86 |
-| 50,000 | 1.12 | 1.20 | 1.37 | 1.59 | 1.86 |
+## 2. The gate: the maker's equilibrium gradient
 
-(read by eye from the page's picture, to some 0.01; to be read again against its grid before a test holds them)
-
-- **Its worked example (p. 15):** 1.39 g/mL at first, 50,000 rpm, 20 °C, a full tube: particles of 1.39 and 1.45 g/mL
-  band at about 86 and 90 mm from the axis.
-- **Saturation (Figure 2, p. 16):** the curves meet 0 rpm at 1.86 g/mL (20 °C) and 1.81 (4 °C): a saturated solution's
-  density. Past a speed and a first density, caesium chloride crystallizes at the tube's foot; the maker warns of it
-  because the crystals (4 g/mL) can break the rotor.
+TL-TB-023D, Figure 2: caesium chloride at rest at 40,000 rpm and 20 °C, from a uniform 1.573 g/mL, read off its grid to
+0.003 g/mL at eight radii (54 to 89 mm: 1.402 to 1.777). The lab's tube, ten days at 40,000 rpm, is **within 0.008 g/mL at
+every one** (held to 0.01). Its rise from 54 to 89 mm is 0.362 g/mL against 0.375. The kernel flattens a gradient by its
+pressure, which goes that way; the maker does not say whether its curves hold the pressure.
 
 ## 3. Caesium's data (read)
 
@@ -114,7 +109,45 @@ overturn only where the step's own drift would leave the lower the lighter (`dri
 **What the kernel leaves out of the pressure** (Hearst's first term, 27 to 35 of 49 to 78 parts in a million an atmosphere): the
 salt's own compressibility against its solution's. At 960 atm it would flatten the gradient by some 3 % more at the foot.
 
+**A solid's weight in the ledger.** A solid was weighed as part of its layer's mass, spread over the layer's height. It is
+weighed now where it lies, at its layer's foot, or its top where it floats, with the liquid it takes the room of: m ψ and
+its volume times the head there (`column_potential`). So a bead that crosses a layer books what the field does on it and on
+the liquid that takes its place, and T2 holds at this rotor's field.
+
+## 5. The experiment
+
+`isopycnic`, year 3: two 5 mL tubes of one caesium chloride solution (1.25 g/mL), in each 25 beads of nylon 6,6, PMMA and
+PET; three days at 45,000 rpm; a 0.2 mL micropipette dipped into each band and its drop read on the refractometer.
+
+| | Nylon 6,6 | PMMA | PET |
+|---|---|---|---|
+| Standing, before | floats | floats | on the floor |
+| Its band after 72 h, mm over the tube's floor | 39.9 | 29.5 | 8.3 |
+| A week more at speed moves it, mm | < 2.2 | < 2.2 | < 2.2 |
+| Density by the drop's index, g/mL | 1.133 | 1.183 | 1.386 |
+| The bead's density, g/mL | 1.135 | 1.19 | 1.39 |
+
+The density by index is Ifft's line, ρ = 10.8601 n − 13.4974. `chem_tool verify isopycnic` plays it strict, at a person's
+pace, free and by keys alone.
+
+**A height is a place on the screen** (`depth:<vessel>:<mm>`): a tutorial asks for it, the hand puts the pipette's tip there
+with the height beside it, and by keys "." and "," move the tip a millimetre.
+
+Playing it found two faults:
+- **A draw at a height did not count the beads' room.** The liquid over a band stands higher by what the beads take up, so
+  the drop came from under the band's own height and read 0.01 g/mL off.
+- **Bands jumped 0.6 to 4 mm** as a bead passed from one layer to the next: the bead's volume moved with its cell. Inside a
+  rotor's gradient a band now stands where the layers' densities, as straight lines of the lesser neighbour's slope, are
+  its own (`graded_of`). Outside such a gradient every band is where Stage 485 puts it.
+
+**A pale band right under the surface** shows in the picture above the nylon's. It is the nylon's light off the curved
+surface: with the nylon's band taken out of the scene it is gone, and with that band 0.5 and 1 mL lower it stays at the
+surface and thins.
+
 ## Open
 
-- A bead's band inside one layer's profile (Stage 485's Open): a column of 32 layers places a bead to the nearest layer's
-  face, some 1.5 mm of this tube's 48.
+- **Crystals at the foot.** Past a speed and a density caesium chloride crystallizes at the tube's foot; in the game the
+  crystals lie there. The maker warns that they can break the rotor: here the speed is warned of, nothing breaks.
+- **A bench's two liquids are unparted until its first step.** A pipette dipped by a strict tutorial's very first gesture,
+  before the clock has run at all, draws both at any height. No bench in the game asks for that.
+- **Part 2:** the scan against radius, a protein, `sedimentation_velocity`, `sedimentation_equilibrium`.
