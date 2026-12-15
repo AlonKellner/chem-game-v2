@@ -68,4 +68,15 @@ if [ "$lowered" -gt "$stood" ] || [ $((10 * rays1)) -gt $((11 * rays0)) ]; then
 	echo "pass_limits: lowered again as it settles, the bottle held at 6x has $lowered pixels visibly apart from the frames with none and traces $rays1 rays, where level 0 has $stood and $rays0: a lowering costs more than its level"
 	exit 1
 fi
+# (Stage 517) the glass seams between Le Chatelier's tubes at 6x, every pixel of a strip over them settled (`--region`,
+# `--rays` past what it asks): none shows less than no light (O45). Their rays land thousands of pixels off the screen,
+# where a wall averaged as a difference of places read as many times itself, or as nothing: the dots on the seams
+seams=data/plays/zoom_seams.json
+"$tool" study pass --play $seams --limits --level 0 --region 1000,424,110,6 --step 1 --every 2 --rays 1000000000 > "$dir/seams" 2>&1
+code=$?
+if [ $code -ne 0 ] || ! grep -q "hold_6x" "$dir/seams"; then
+	echo "pass_limits: the glass seams at 6x do not hold (or the play did not run):"
+	grep "O45" "$dir/seams" || tail -3 "$dir/seams"
+	exit 1
+fi
 echo "pass_limits: none asked, the single build's frames; LAB_NODES=1: rays $(rays "$dir/none") -> $(rays "$dir/nodes"); level 0: $worst of a thousand pixels visibly apart at the worst mark; lifted at rest: $stood -> $lifted visibly apart (untagged $untagged); lowered again: $lowered visibly apart, $rays1 rays (level 0: $rays0)"

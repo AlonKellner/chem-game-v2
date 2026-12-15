@@ -21,8 +21,9 @@
 // `--build single` (or `double`): that arithmetic's frames alone (tools/pass_profile.py samples one).
 // `--play data/plays/FILE.json`: that play, whether or not it is one of the study's.
 // `--region X,Y,W,H` (Stage 517): that part of the screen alone, in pixels (with `--step 1` a close view's seams pixel by
-// pixel; `--rays` is then the part's own budget). With `--against` it prints as well how far the pixels lie from the
-// other run's by how many points each has.
+// pixel; `--rays` is then the part's own budget). Every run's pixels are held to O45 (none shows less than no light). With
+// `--against` it prints as well how far the pixels lie from the other run's by how many points each has, and how far their
+// fixed estimates alone do.
 // `--limits` (Stage 465): the limits study's build alone (pass_limits.cpp: single precision, each of the source's study
 // limits as the environment asks, LAB_TRACE_MOST, LAB_TRACE_TURNS, LAB_BENT_MOST, LAB_MEMBERS_BENT, LAB_LEGS,
 // LAB_NODES), its lines called `limits`; with none asked they are `--build single`'s, digest for digest.
@@ -207,7 +208,6 @@ bool played(const Sample &sample, const Asked &asked) {
 			b.idled = b.changed = b.waiting = 0;
 			b.most_waited = 0;
 			b.work = 0.0;
-			b.colours.push_back(std::move(colours));
 			std::vector<double> points, alone;
 			for (int y = y0; y < asked.y + asked.high; y += step) {
 				for (int x = x0; x < asked.x + asked.wide; x += step) {
@@ -217,6 +217,13 @@ bool played(const Sample &sample, const Asked &asked) {
 					alone.insert(alone.end(), prox, prox + 3);
 				}
 			}
+			// (Stage 517) no settled pixel less than no light
+			const std::string dark = lab::check_O45(colours.data(), points.data(), points.size());
+			if (!dark.empty()) {
+				std::printf("pass %-8s %-6s %2d %s\n", sample.name, b.name, marks, dark.c_str());
+				held = false;
+			}
+			b.colours.push_back(std::move(colours));
 			b.points.push_back(std::move(points));
 			b.alone.push_back(std::move(alone));
 		}
@@ -350,9 +357,6 @@ bool played(const Sample &sample, const Asked &asked) {
 					const double plain = eye(&other[p], &b.alone[k][p]);
 					lie_alone[c] += plain;
 					seen_alone[c] += plain > lab::EYE_VISIBLE ? 1 : 0;
-					if (std::getenv("SCRATCH_PIXELS") != nullptr && e > 30.0) {
-						std::printf("  px %d %d points %.0f e %.0f alone %.0f ref %.3f %.3f %.3f shown %.3f %.3f %.3f est %.3f %.3f %.3f\n", x0 + int((p / 3) % size_t(w)), y0 + int((p / 3) / size_t(w)), b.points[k][p / 3], e, plain, other[p], other[p + 1], other[p + 2], b.colours[k][p], b.colours[k][p + 1], b.colours[k][p + 2], b.alone[k][p], b.alone[k][p + 1], b.alone[k][p + 2]);
-					}
 				}
 				const char *const called[] = { "none", "to 16", "to 32", "to 64", "to 128", "more" };
 				std::printf("pass %-8s %-6s %2zu by points:", sample.name, b.name, k);

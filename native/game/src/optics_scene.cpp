@@ -3600,6 +3600,26 @@ void optics_wall_tiles(OpticsScene &scene, const std::vector<OpticsRoom> &tiles)
 	scene.wall_tiles_revision = next_revision();
 }
 
+std::string check_O45(const double *colours, const double *points, size_t pixels, double settled) {
+	constexpr double LEAST = -0.05;
+	size_t under = 0, first = 0;
+	double least = 0.0;
+	for (size_t p = 0; p < pixels; ++p) {
+		if (points[p] < settled) {
+			continue;
+		}
+		const double *c = colours + 3 * p;
+		const double light = std::min({ 0.4124564 * c[0] + 0.3575761 * c[1] + 0.1804375 * c[2], 0.2126729 * c[0] + 0.7151522 * c[1] + 0.0721750 * c[2],
+				0.0193339 * c[0] + 0.1191920 * c[1] + 0.9503041 * c[2] });
+		if (!(light >= LEAST)) { // (not a number: no light either)
+			first = under == 0 ? p : first;
+			++under;
+			least = std::min(least, light);
+		}
+	}
+	return under == 0 ? "" : "O45: " + std::to_string(under) + " pixels show less than no light (the least " + std::to_string(least) + " of the room's white; the first, pixel " + std::to_string(first) + ")";
+}
+
 std::string check_O43(const OpticsScene &drawn, const OpticsScene &there) {
 	const auto say = [](const std::string &what) { return "O43: " + what; };
 	if (drawn.held.size() != there.held.size()) {
