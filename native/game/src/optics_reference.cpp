@@ -288,6 +288,7 @@ struct Exact {
 	bool out = true; // it left the body (not still inside after every meeting allowed)
 	uint32_t route = 0; // the surfaces it crossed
 	bool solid = false; // it ended in the body's sediment (Stage 30)
+	double stratum = 0.0; // (Stage 476) and in which of its strata (the per-pixel source's stratum_of; 0: its own colour)
 	// (Stage 109) its mirror: its first clear surface's share of what was turned away, and the line it turned back along
 	// (the screen's frame): a ray of its own, walked after the ray's (exact_through)
 	double m_share = 0.0;
@@ -633,6 +634,11 @@ ExactGroup exact_group(int root, double row, double nm, Line &line, bool alone =
 	out.out = l.left;
 	out.solid = l.solid >= 0;
 	f0.back(l.at, l.toward, line);
+	for (size_t k = 0; k < out.met.size(); ++k) {
+		if (out.met[k].solid) { // (Stage 476) where it ended, on the screen: which of its strata, as the pass finds it
+			out.met[k].stratum = shader::stratum_of(out.bodies[k], shader::vec3(line.x, line.y, line.z));
+		}
+	}
 	return out;
 }
 
@@ -662,6 +668,7 @@ struct Met {
 	int first = 0, hi = 0; // (Stage 133) its layer's bodies, where a branch's walk goes on from
 	bool through_hand = false; // (and whether it was seen through what is in hand)
 	double gas = -1.0; // (Stage 382) Exact's
+	double stratum = 0.0; // (Stage 476) Exact's
 };
 // (Stage 109) where a mirror's own ray starts its walk: the line the first clear surface turned it back along, that
 // body's layer (its bodies first to hi), and the walk's state there
@@ -785,6 +792,7 @@ ExactRay exact_ray(double x, double y, double nm, int way = 0, const MirrorStart
 			note_mirror(e, first, hi);
 			out.met.push_back(Met{ b, cx, cy, true, e.pass, e.chord, e.route + (gone ? 0x80000000u : 0u), core_at(b, cy), e.solid, e.absorbed, from == nullptr ? e.m_share : 0.0, 0.0, from == nullptr ? e.branches : std::vector<Branch>{}, first, hi, through_hand });
 			out.met.back().gas = e.gas;
+			out.met.back().stratum = e.stratum;
 		}
 	};
 	// (Stage 114, the user's rules) from the eye in, a layer at a time and each layer once: in a layer the complex the line
@@ -813,6 +821,7 @@ ExactRay exact_ray(double x, double y, double nm, int way = 0, const MirrorStart
 				spans_met |= span_bit(g.bodies[i]);
 				out.met.push_back(Met{ g.bodies[i], start.x, start.y, true, e.pass, e.chord, e.route, core_at(g.bodies[i], start.y), e.solid, e.absorbed });
 				out.met.back().gas = e.gas;
+				out.met.back().stratum = e.stratum;
 			}
 			done = !g.out;
 		}
@@ -910,6 +919,7 @@ ExactRay exact_ray(double x, double y, double nm, int way = 0, const MirrorStart
 					note_mirror(e, first, hi);
 					out.met.push_back(Met{ g_best.bodies[i], where_x, where_y, true, e.pass, e.chord, e.route, core_at(g_best.bodies[i], where_y), e.solid, e.absorbed, from == nullptr ? e.m_share : 0.0, 0.0, from == nullptr ? e.branches : std::vector<Branch>{}, first, hi, through_hand });
 					out.met.back().gas = e.gas;
+					out.met.back().stratum = e.stratum;
 				}
 				line = line_best;
 				// it ended in it, or heads away again (the layers behind were all walked): the room
@@ -1201,7 +1211,10 @@ double exact_through(const shader::vec2 &p, double size, double nm, bool every =
 					chord = m.solid ? 2.0 * m.chord : m.chord;
 				}
 			}
-			const int start = shader::set_of(m.body) * optics_layout::ROWS_PER_SET * optics_layout::ROW;
+			// (Stage 476) where it ended in its sediment, its stratum's colour; (Stage 487) none of it its sediment, what it
+			// holds up's
+			const double how = m.bent ? (m.solid && shader::lies_in(m.body) ? 3.0 + m.stratum : 1.0) : (l.solid > 0.0 ? 3.0 : 1.0);
+			const int start = shader::sediment_set(m.body, how) * optics_layout::ROWS_PER_SET * optics_layout::ROW;
 			const double per_cm = shader::liquid_at(m.body, start, nm, shader::vec2(m.cross, m.cross_y));
 			double glow = shader::row_at(start + optics_layout::GLOW_ROW * optics_layout::ROW, nm);
 			if (glow < 0.0) {
@@ -2273,9 +2286,16 @@ OpticsFramesCore *optics_frames_exact(int x, int y, int w, int h, int step) {
 	return new shader::Frames(x, y, w, h, step);
 }
 
+// (Stage 465) a study's build in place of the single-precision one, where one was given
+static OpticsFramesCore *(*single_made_by)(int, int, int, int, int) = nullptr;
+
+void OpticsFrames::single_from(OpticsFramesCore *(*make)(int x, int y, int w, int h, int step)) {
+	single_made_by = make;
+}
+
 OpticsFrames::OpticsFrames(int x, int y, int w, int h, double budget, int step, bool single) :
 		x_(x), y_(y), w_(w > 0 ? w : 0), h_(h > 0 ? h : 0), step_(step > 0 ? step : 1), budget_(budget), restarted_(static_cast<size_t>(w_) * static_cast<size_t>(h_), 0) {
-	core_ = single ? optics_frames_single(x_, y_, w_, h_, step_) : optics_frames_exact(x_, y_, w_, h_, step_);
+	core_ = single ? (single_made_by != nullptr ? single_made_by(x_, y_, w_, h_, step_) : optics_frames_single(x_, y_, w_, h_, step_)) : optics_frames_exact(x_, y_, w_, h_, step_);
 }
 
 OpticsFrames::~OpticsFrames() {
@@ -2483,12 +2503,18 @@ std::string check_O37(const OpticsFrames &whole, const OpticsFrames &apart, cons
 			// (Stage 345) its noise, the square of the eye's distance between two estimates near each other (history_take):
 			// the estimates' rounding divided by that distance, held to it (a print's thin strokes: 1.1e-12 of 1.5)
 			same = same && std::abs(a0[0] - a1[0]) <= 1.0e-10 * std::max({ 1.0, std::abs(a0[0]), std::abs(a1[0]) });
+			// (Stage 473) its colour shown: its history and proximity (held above) and its bubbles at the display's phase, whose
+			// lattice turns a tap's rounding at a bubble's edge into more (a flask fizzing over malachite: 1.7e-13 of its
+			// history, 8e-9 of its colour): held to a millionth, far under what a screen shows
 			for (int k = 0; k < 3; ++k) {
-				same = same && near(c0[k], c1[k]);
+				same = same && std::abs(c0[k] - c1[k]) <= 1.0e-6 * std::max({ 1.0, std::abs(c0[k]), std::abs(c1[k]) });
 			}
 			if (!same) {
-				char buffer[200];
-				std::snprintf(buffer, sizeof buffer, "O37: pixel (%d, %d) with its parts read apart is not as it is read with them in place", x, y);
+				// (Stage 473) and what of it differs: its history, points, ages and colour, in place and apart
+				char buffer[1200];
+				std::snprintf(buffer, sizeof buffer,
+						"O37: pixel (%d, %d) with its parts read apart is not as it is read with them in place (h %.17g %.17g %.17g %.17g / %.17g %.17g %.17g %.17g; p %.17g %.17g / %.17g %.17g; a %.17g %.17g / %.17g %.17g; c %.17g %.17g %.17g / %.17g %.17g %.17g)",
+						x, y, h0[0], h0[1], h0[2], h0[3], h1[0], h1[1], h1[2], h1[3], p0[0], p0[1], p1[0], p1[1], a0[0], a0[1], a1[0], a1[1], c0[0], c0[1], c0[2], c1[0], c1[1], c1[2]);
 				return buffer;
 			}
 		}

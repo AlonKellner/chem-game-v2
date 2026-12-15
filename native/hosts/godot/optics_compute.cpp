@@ -745,7 +745,7 @@ void main() {
 		return;
 	}
 #else
-	if (beamed(q) && params.plain == 0) {
+	if (beamed(q) && (params.plain & 1) == 0) {
 		return; // the beams' own pass reads it (Stage 197: unless it is still compiling: then this pass, plainer)
 	}
 #endif
@@ -1066,8 +1066,16 @@ bool OpticsCompute::open(const godot::String &pixel_source, godot::String &why, 
 				godot::String(WRAPPER_HEAD) + godot::String(TRACE_HEAD) +
 						// (Stage 136) LAB_COMPILE_COLD=n: a test no invocation passes, n in it, so the device's cache has not this source
 						(std::getenv("LAB_COMPILE_COLD") != nullptr ? godot::String("#define OPTICS_COLD_PROBE ") + godot::String(std::getenv("LAB_COMPILE_COLD")) + godot::String("\n") : godot::String()) +
-						// (Stage 221) LAB_TRACE_MOST: the meetings a ray is allowed in one shape, for timing alone (the picture is not held to the truth)
-						(std::getenv("LAB_TRACE_MOST") != nullptr ? godot::String("#define OPTICS_TRACE_MOST_ASKED ") + godot::String(std::getenv("LAB_TRACE_MOST")) + godot::String("\n") : godot::String()) +
+						// (Stage 465, docs/TDD_465_ZOOM_MEASURED.md §10, the user's choice; Stage 484, docs/TDD_484_LIMITS_BY_THE_FRAME.md)
+						// the limits on a ray the picture is drawn with, each read from the frame's parameters where the per-pixel
+						// source asks it (above `plain`'s bit: set_ray_limits), so one compiled pass draws every level of lab::Detail:
+						// the legs walked, the wavelengths a ray is traced at, the turnings back inside a body, a body's meetings,
+						// the one-way pixels' eighth, and the level's tag (in a refracting pixel's shape key)
+						godot::String("#define OPTICS_LIMITS_LIVE\n#define OPTICS_LEGS_ASKED ((params.plain >> 8) & 3)\n#define OPTICS_NODES_ASKED ((params.plain >> 10) & 7)\n#define OPTICS_TRACE_TURNS_ASKED ((params.plain >> 13) & 7)\n#define OPTICS_TRACE_MOST_ASKED ((params.plain >> 16) & 31)\n#define OPTICS_ONE_WAY_ASKED ((params.plain >> 21) & 1)\n#define OPTICS_LIMITS_TAG ((params.plain >> 22) & 63)\n") +
+						// (Stage 465) a study's limits, not taken, for a timing or a look alone: LAB_BENT_MOST (the vessels that may bend a
+						// ray on its way in), LAB_MEMBERS_BENT (what stands in a vessel: 1 each traced alone, 0 met as it lies, flat)
+						(std::getenv("LAB_BENT_MOST") != nullptr ? godot::String("#define OPTICS_BENT_MOST_ASKED ") + godot::String(std::getenv("LAB_BENT_MOST")) + godot::String("\n") : godot::String()) +
+						(std::getenv("LAB_MEMBERS_BENT") != nullptr ? godot::String("#define OPTICS_MEMBERS_ASKED ") + godot::String(std::getenv("LAB_MEMBERS_BENT")) + godot::String("\n") : godot::String()) +
 						godot::String("#define OPTICS_FULL_SPREAD ") + godot::String(std::getenv("LAB_FULL_SPREAD") != nullptr ? std::getenv("LAB_FULL_SPREAD") : "1") + godot::String("\n") +
 						godot::String("#define OPTICS_CONTENT_CARRY ") + godot::String(std::getenv("LAB_CONTENT_CARRY") != nullptr ? std::getenv("LAB_CONTENT_CARRY") : "1") + godot::String("\n") + // (Stage 494: 0, for timing: none carried)
 						godot::String("#define OPTICS_MOVED_TURNS ") + godot::String(std::getenv("LAB_MOVED_TURNS") != nullptr ? std::getenv("LAB_MOVED_TURNS") : "1") + godot::String("\n") + // (Stage 464: 0, for timing: none)
@@ -1534,6 +1542,32 @@ float OpticsCompute::exposure() const {
 	return shown > 0.0f ? shown : 1.0f;
 }
 
+// (Stage 484) The limits on a ray the next frames' passes are given (the level's, lab::Detail's; chem_api.h:
+// cg_ray_limits), and the level's tag. A limit the environment asks is that, whatever the level (a study's version,
+// `make run FULL=1`: LAB_LEGS, LAB_NODES, LAB_TRACE_TURNS, LAB_TRACE_MOST, LAB_ONE_WAY).
+void OpticsCompute::set_ray_limits(int legs, int wavelengths, int turns, int meetings, int one_way, int tag) {
+	static const auto asked = [](const char *name, int least, int most) {
+		const char *text = std::getenv(name);
+		const int n = text != nullptr ? std::atoi(text) : -1;
+		return n >= least && n <= most ? n : -1;
+	};
+	static const int asked_legs = asked("LAB_LEGS", 1, 3), asked_nodes = asked("LAB_NODES", 1, 4), asked_turns = asked("LAB_TRACE_TURNS", 0, 7),
+			asked_most = asked("LAB_TRACE_MOST", 1, 31), asked_one_way = asked("LAB_ONE_WAY", 0, 1);
+	const auto of = [](int asked_value, int level_value) { return asked_value >= 0 ? asked_value : level_value; };
+	limit_bits_ = (of(asked_legs, legs) << 8) | (of(asked_nodes, wavelengths) << 10) | (of(asked_turns, turns) << 13) | (of(asked_most, meetings) << 16) | (of(asked_one_way, one_way) << 21) | ((tag & 63) << 22);
+}
+
+// (Stage 484) the frame's load: the pixels read by their own rays (the rectangles'), what a view's cost follows
+double OpticsCompute::ray_load() const {
+	double pixels = 0.0;
+	for (size_t i = 0; i + 3 < rectangles_.size(); i += 4) {
+		const double across = std::min(static_cast<float>(width_), rectangles_[i + 2]) - std::max(0.0f, rectangles_[i]);
+		const double down = std::min(static_cast<float>(height_), rectangles_[i + 3]) - std::max(0.0f, rectangles_[i + 1]);
+		pixels += std::max(0.0, across) * std::max(0.0, down);
+	}
+	return pixels;
+}
+
 void OpticsCompute::restart() {
 	if (rd_ != nullptr) {
 		rd_->texture_clear(state_[1], godot::Color(-1, -1, -1, -1), 0, 1, 0, 1);
@@ -1636,15 +1670,16 @@ void OpticsCompute::run(double budget, bool again) {
 			list = rd_->compute_list_begin();
 		}
 	};
+	const int32_t limit_bits = limit_bits_; // (Stage 484) the frame's limits, above the plain bit
 	const auto params_of = [&](int32_t left, int32_t top, int32_t right, int32_t bottom, int32_t kept, int32_t rect, int32_t listed, int32_t apart_now) {
-		const Params params{ frame_, parity_, static_cast<float>(budget), static_cast<float>(width_ * height_), left, top, right, bottom, kept, stamp_, ray_points_, dt, { 1, 0, 0, 0 }, { 1, 0, 0, 0 }, { 0, 0, 0, 0 }, 0, room_level_, rect, listed, 0, apart_now, phase_, phase_moved_ != 0 ? phase_span_ : -1.0f };
+		const Params params{ frame_, parity_, static_cast<float>(budget), static_cast<float>(width_ * height_), left, top, right, bottom, kept, stamp_, ray_points_, dt, { 1, 0, 0, 0 }, { 1, 0, 0, 0 }, { 0, 0, 0, 0 }, 0, room_level_, rect, listed, limit_bits, apart_now, phase_, phase_moved_ != 0 ? phase_span_ : -1.0f };
 		godot::PackedByteArray push;
 		push.resize(sizeof params);
 		std::memcpy(push.ptrw(), &params, sizeof params);
 		return push;
 	};
 	const auto pass_over = [&](int pass, int32_t left, int32_t top, int32_t right, int32_t bottom, int32_t kept = -1, int32_t rect = 0) {
-		const Params params{ frame_, parity_, static_cast<float>(budget), static_cast<float>(width_ * height_), left, top, right, bottom, kept, stamp_, ray_points_, dt, { 1, 0, 0, 0 }, { 1, 0, 0, 0 }, { 0, 0, 0, 0 }, 0, room_level_, rect, 0, pass == SCREEN && plain ? 1 : 0, pass == BEAMS || (pass == BEAMS_LEAN && lean_apart) ? int32_t(apart_list[0]) : pass == BEAMS_GROUPS || (pass == BEAMS_GROUPS_LEAN && lean_apart) ? int32_t(apart_list[1]) : 0, phase_, phase_moved_ != 0 ? phase_span_ : -1.0f };
+		const Params params{ frame_, parity_, static_cast<float>(budget), static_cast<float>(width_ * height_), left, top, right, bottom, kept, stamp_, ray_points_, dt, { 1, 0, 0, 0 }, { 1, 0, 0, 0 }, { 0, 0, 0, 0 }, 0, room_level_, rect, 0, (pass == SCREEN && plain ? 1 : 0) | limit_bits, pass == BEAMS || (pass == BEAMS_LEAN && lean_apart) ? int32_t(apart_list[0]) : pass == BEAMS_GROUPS || (pass == BEAMS_GROUPS_LEAN && lean_apart) ? int32_t(apart_list[1]) : 0, phase_, phase_moved_ != 0 ? phase_span_ : -1.0f };
 		godot::PackedByteArray push;
 		push.resize(sizeof params);
 		std::memcpy(push.ptrw(), &params, sizeof params);

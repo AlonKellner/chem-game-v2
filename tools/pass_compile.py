@@ -99,6 +99,11 @@ def host_of(cpp, hpp):
 	rest = made
 	for a in asked:
 		rest = rest.replace(a, "")
+	# (Stage 484) and the one piece every pass has as it is: the limits on a ray read from the frame's parameters, a
+	# literal that begins `#define OPTICS_LIMITS_LIVE`
+	for a in re.finditer(r"godot::String\(\"(#define OPTICS_LIMITS_LIVE\\n(?:[^\"\\]|\\.)*)\"\) \+", rest):
+		always.append(a.group(1).replace("\\n", "\n"))
+		rest = rest.replace(a.group(0), "", 1)
 	defines, other = {}, None
 	chain = re.search(r"godot::String\(((?:\s*:?\s*pass == [A-Z_]+\s*\? %s)+)\s*: %s\) \+" % (literal, literal), rest)
 	if chain is None:
@@ -405,6 +410,7 @@ void main() {}
 						(std::getenv("LAB_COLD") != nullptr ? godot::String("#define COLD ") + godot::String(std::getenv("LAB_COLD")) + godot::String("\\n") : godot::String()) +
 						godot::String("#define SPREAD ") + godot::String(std::getenv("LAB_SPREAD") != nullptr ? std::getenv("LAB_SPREAD") : "1") + godot::String("\\n") +
 						(std::getenv("LAB_COUNT") != nullptr ? godot::String("#define COUNT 1\\n") : godot::String()) +
+						godot::String("#define OPTICS_LIMITS_LIVE\\n#define LEGS (params.plain >> 8)\\n") +
 						godot::String(pass == BEAMS ? "#define BEAM 1\\n#define APART 1\\n"
 										: pass == METER	   ? "#define SCREEN 1\\n#define METER 1\\n"
 														   : "#define SCREEN 1\\n") +
@@ -416,14 +422,14 @@ void main() {}
 	host = host_of(cpp, hpp)
 	assert host["passes"] == {"SCREEN": 0, "BEAMS": 1, "METER": 2} and host["other"] == "#define SCREEN 1\n", host
 	assert host["defines"] == {"BEAMS": "#define BEAM 1\n#define APART 1\n", "METER": "#define SCREEN 1\n#define METER 1\n"}, host["defines"]
-	assert host["always"] == ["#define SPREAD 1\n"] and host["groups"]["METER"] == (8, 8) and host["groups"]["BEAMS"] == (2, 32), host
+	assert host["always"] == ["#define SPREAD 1\n", "#define OPTICS_LIMITS_LIVE\n#define LEGS (params.plain >> 8)\n"] and host["groups"]["METER"] == (8, 8) and host["groups"]["BEAMS"] == (2, 32), host
 	text, places = source_of(host, "BEAMS", "float pixel() {\n\treturn 1.0;\n}\n", more=["MORE=3"])
-	assert text == ("#version 450\nvoid head();\n\n#define NEAR 1.0\n#define SPREAD 1\n#define MORE 3\n#define BEAM 1\n#define APART 1\n#define OPTICS_GROUP_X 2\n#define OPTICS_GROUP_Y 32\n"
+	assert text == ("#version 450\nvoid head();\n\n#define NEAR 1.0\n#define SPREAD 1\n#define OPTICS_LIMITS_LIVE\n#define LEGS (params.plain >> 8)\n#define MORE 3\n#define BEAM 1\n#define APART 1\n#define OPTICS_GROUP_X 2\n#define OPTICS_GROUP_Y 32\n"
 			"float pixel() {\n\treturn 1.0;\n}\n\nvoid main() {}\n"), text
 	assert source_of(host, "SCREEN", "")[0].count("#define SCREEN 1\n#define OPTICS_GROUP_X 2\n") == 1
 	# a message's line said where a person edits: the per-pixel source's second line; the tail's main, in the host's file
-	assert placed("ERROR: x.comp:12: 'y' : undeclared", places) == "ERROR: x.comp:12 (optics_pixel.glsl:2): 'y' : undeclared", placed("ERROR: x.comp:12: 'y' : undeclared", places)
-	assert "(optics_compute.cpp:8)" in placed("ERROR: x.comp:15: no", places), placed("ERROR: x.comp:15: no", places)
+	assert placed("ERROR: x.comp:14: 'y' : undeclared", places) == "ERROR: x.comp:14 (optics_pixel.glsl:2): 'y' : undeclared", placed("ERROR: x.comp:14: 'y' : undeclared", places)
+	assert "(optics_compute.cpp:8)" in placed("ERROR: x.comp:17: no", places), placed("ERROR: x.comp:17: no", places)
 	source = "float pixel(float x) {\n\treturn x;\n}\nvoid put(int i) {\n}\nvec4[2] both() {\n}\n"
 	assert stubbed(source, ["pixel", "put", "both"]) == ("float pixel(float x) {\n\tif (true) { float stub_; return stub_; }\n\treturn x;\n}\nvoid put(int i) {\n\tif (true) { return; }\n}\n"
 			"vec4[2] both() {\n\tif (true) { vec4[2] stub_; return stub_; }\n}\n"), stubbed(source, ["pixel", "put", "both"])
