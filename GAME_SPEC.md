@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.503.0 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.510.0 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -60,7 +60,9 @@ solution, then recover pure water and grow copper sulfate crystals.
   is bound by what happens, not by its speed. The lab runs the clock on by a span (a frame's at its speed, a wait's
   seconds) in steps, each the shortest of:
   - **the guide's**: each step measures what it changed against what a step may change (`Simulation::changed`): a
-    cell's temperature 0.5 K where its matter changed too (heat alone is the network's, solved over the step: §5); a
+    cell's temperature 0.5 K where its matter changed too (heat alone is the network's, solved over the step: §5; in a
+    cell above 373 K, the converge scenarios' hottest, the limit grows as T², what makes the same change of 1 / T, as
+    a rate's and a balance's go: 3.6 K at 1,000 K, 36 K at 3,170 K: Stage 497, `docs/TDD_497_HOT_CELLS.md`); a
     species' amount 2 % of the larger of it before and after (an amount under a millionth of the cell's matter, or
     under 1000 quanta, held to that instead; a vessel's column of layers, both its sides if split, as one vessel; a
     drain's every-step liquid not counted; a passing cell, §6, Stage 174, not measured) (Stage 161, `docs/TDD_161_READ.md`: a half, where the species is
@@ -265,6 +267,20 @@ is shown, no longer its identity:
 - **A set a lab is opened on holds the build's species first, in the build's order,** its own after them, while the
   lab names some by the build's index (the room's air, a thermometer's mercury, glass). A lab refuses a set that
   does not, with the first species out of place (`lab::begins_as_builtin`). Roles in place of names lift it (T-FND-4).
+
+**Where a value comes from** (Stage 510; `docs/TDD_510_PROVENANCE.md`). Every number in `data/` has one entry in
+`data/sources.json`, found by the value's path, and the entry says:
+- **its class:** *measured* (read at a source, and held to it by a test), *calibrated* (fitted, with why), *estimated*
+  (no measurement of its own was read: taken from something else, with the method and the error expected of it) or a
+  *design* (the game's choice, no claim about the world);
+- **its source,** the rows of `docs/DATA_SOURCES.md` that document it, and the tests that hold it;
+- **the terms its source is used under,** each kind declared open, unread or restricted. A value under restricted terms
+  says why it is kept, or is left out;
+- **its pack:** who supplies it (`official` for all of them, until the data is cut into packs, T-PACK-10).
+
+The game reads the same entries in play (`chemdata::Sources`, `native/tables`): the trust page (§13.7), a supply's
+readout (§13.1) and `chem_tool tables --provenance`. An estimate yields to a measurement when one is read; the order in
+which several packs' values are taken is T-PACK-2's and T-PACK-3's (`docs/roadmap/GENERAL_LAWS.md` §3.1).
 
 Each species has:
 
@@ -656,7 +672,17 @@ reactions to the step, gas activities, affinity and the affinity factor.
   `C_eff = C_a C_b / (C_a + C_b)` (against a reservoir, the cell's capacity). Between two reservoirs, `Q = UA ΔT h`.
   An edge moves `UA` times its difference's integral over the step; on the tree of each network's strongest edges (to
   a reservoir where it meets one, else to its largest cell) what the cells' own changes, `C ΔT`, and the other edges
-  leave it (a 1e9 W/K edge at a speck: no difference of large terms). A network runs as far as leaves each of its cells, by its own
+  leave it (a 1e9 W/K edge at a speck: no difference of large terms). (Stage 483, `docs/TDD_483_COMBUSTION_FLAME.md`)
+  **A rated reaction's heat over the step, in a passing cell**: the heat a passing cell's rated reactions released in
+  the step (they run before the heat, §4.7) is released over it, as their extents are integrated over it, not all as it began: the solve starts
+  the cell at its temperature without that heat and takes the heat as a constant source, `r` (a network the direct
+  solve takes; a larger one keeps it at the start). Each edge moves what its ends' temperatures from there make; the
+  cells' own changes on the tree are their links' alone. A spirit burner's zone, 0.028 J/K burning 83 W, given its
+  heat all at the start, was conducted from 12 K hotter at 1/240 s and 50 K at 1/60 s, and the flask over it read
+  1.36 resolutions cooler at 1/30 s than at 1/240 s; it reads 0.785. A cell the guide measures holds its step to what
+  its reactions change of it, so their heat a step is small: there the heat stays at the step's start (taken over the
+  step in every cell, six experiments' records moved past their resolution and none nearer its run at a tenth of the
+  guide's limits), as it does in a cell at a phase change, whose capacity C / (1 − share) already takes it. A network runs as far as leaves each of its cells, by its own
   state, within the extremes it began with (Stage 100: a sealed cell, whose energy is no straight line in its
   temperature; Stage 155: every cell, within half of T1's slack, as a thin layer the circuit has heated with the gas its
   electrode made; Stage 419: a sealed cell within half of T1's quanta, its heat rounded to whole ones, so a speck sealed
@@ -1815,7 +1841,11 @@ gas also exchanges with the room's air by **diffusion** through its mouth.
   What stands over it takes heat across the flame's laminar boundary layer, Sibulkin's stagnation-point law (`h =
   0.763 (βρμ)^½ Pr^−0.6 c_p`, `β = U / d`, U the buoyant speed over the gap) over a disc of the flame's diameter's
   radius. What a vessel over it gets is a result: the rest goes with the gases, as it goes from a spirit burner under a
-  flask. While one is lit, a step is at most 1/60 s (§3; its zone's gases turn over in half a second).
+  flask. While one is lit, a step is at most 1/60 s (§3; its zone's gases turn over in half a second). (Stage 483) Its
+  zone and its wick's top are what its fuel passes through (`passing`, as the air between a pour's lip and what it
+  fills): the wick's top is fed its step's fuel at once and boils it at once, its vapour 739 K at steps of 1/240 s and
+  594 K at 1/60 s, a state of the step's length, not its own; the guide measures what they heat and burn, not them.
+  Every step the guide grew moved them, and it held the lamp at 1/240 s; it takes a quarter of the steps.
 - A reaction runs in a cell only where every species it names has thermodynamic data.
 
 **Demo subset:** malachite decomposition `Cu2CO3(OH)2(s) → 2 CuO(s) + CO2(g) + H2O(g)`, first
@@ -5984,7 +6014,8 @@ input to them, and a session script is a list of them.
   refused command's rollback, the screen's) are on its tables. A table is not state: no save, digest or export holds
   which one a lab is on.
   (Stage 478, §4.1 "A table set") A lab on a set read in play (`lab::tables_of`, `cg_lab_open_on`) sees, conducts and
-  says by it: what a species does to light (the scene, a cloud's tint, the spectrophotometer's sample), an electrode's
+  says by it: what a species does to light (the scene, a cloud's tint, the spectrophotometer's sample, the
+  refractometer's: Stage 504), an electrode's
   material and its couples, and a reaction's texts are its table's. Two readings stay the build's, by name: the
   long-wave range's water and glass, and the colour reader's samples.
 
@@ -7182,8 +7213,9 @@ from data so it stays true as the code changes, for whoever plays it or makes a 
 the simplification). Its six sections: what it models (its species by name and formula, its reactions as a student writes
 them, its equipment); where it differs from the textbook as reality does (its tutorial's report items' `why`); where
 it differs from reality (§20's rows about the model that touch it, each with its error); the data behind it (the
-`data/sources.json` entries it reads, measured, calibrated or a design, with their tests and rows in
-`docs/DATA_SOURCES.md`, and the general ones by file); what the pictures are not (the picture spectral, §20's rows about
+`data/sources.json` entries it reads, measured, calibrated, estimated (with the method and the error expected) or a
+design, each with its source's terms and its tests, the part of an entry that is the experiment's alone, and the general
+ones by file: Stage 510); what the pictures are not (the picture spectral, §20's rows about
 the picture that touch it, overlays flat); its instruments' errors (each instrument's resolution and stated error from
 `data/instruments.json`, and §20's rows about instruments). §20 is data (`data/simplifications.json`,
 `chem-simplifications/1`): each row's text, its error, what it is about (`model`, `picture`, `instrument`) and the facts
