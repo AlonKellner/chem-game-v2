@@ -220,15 +220,15 @@
 			}
 		},
 		"charles": {
-			"all_steps": 523,
-			"most_steps": 74,
+			"all_steps": 561,
+			"most_steps": 93,
 			"samples": 8,
-			"worst": 124.8,
+			"worst": 139.6,
 			"x100": {
-				"all_steps": 181,
-				"most_steps": 40,
+				"all_steps": 180,
+				"most_steps": 55,
 				"samples": 8,
-				"worst": 310.8
+				"worst": 382.0
 			}
 		},
 		"combustion": {

@@ -137,6 +137,9 @@ reading: no product's mass, freezing point or instrument the experiments are abo
 heating_curve's tutorial said the line stands still "until the last of the ice is gone"; it says now until the ice is
 nearly gone, then that it bends upward, and why (the user's choice).
 
+charles's pace record was made again (`data/pace.json`, 499 steps in 7 samples to 561 in 8): its cold bath, melting on
+its pieces' own area, takes a ten-second sample more to cool the flask; a sample costs the steps it did (71 to 70).
+
 ## Open
 
 - **The same cell for what dissolves.** A crystal dissolving in a little liquid (Sh 2 at rest, Stage 57) has the same
