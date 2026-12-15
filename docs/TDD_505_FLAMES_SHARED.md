@@ -57,6 +57,9 @@ before a runner is asked to build them, and every build takes them from it in tw
   no history; a store not there: the build goes on; nothing done where shared; a failure said, its caller not stopped.
 - ctest `flamegen_self_test`: the rungs held, none of a cold cache's, a column's two.
 - The self-tests of `commit_gate.py`, `remote.py` and `land.py`.
+- **The first gate failed in its first job**: `stage.yml`'s `decide` checks `commit_gate.py` out alone, and it imported
+  the store's tool at its top; landed, every branch's gate would have failed so. It is imported where it is used, and
+  `commit_gate.py --self-test` now runs a copy of the file alone.
 
 ## 4. Open
 

@@ -33,12 +33,11 @@ docs/TDD_364_GATES_YIELD.md).
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
+import tempfile
 import time
-
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))  # (python3 -I leaves the script's own directory out)
-import flame_fields  # noqa: E402 (Stage 505)
 
 VERDICT = "gate (commit) / verdict"
 GATE_JOBS = "gate (commit) / "  # (Stage 447) the gate's jobs, the verdict's among them
@@ -259,6 +258,9 @@ def ask_here(wait=True, say=print):
     repo = os.environ.get("GITHUB_REPOSITORY") or git("config", "--get", "remote.origin.url")
     repo = repo.rstrip("/").removesuffix(".git").split("github.com")[-1].lstrip(":/")
     if wait:  # (Stage 505) the flame fields its builds would solve, solved once and shared first
+        # (imported here: stage.yml's `decide` checks this file out alone)
+        sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+        import flame_fields
         flame_fields.share_here(solve_too=True, say=lambda line: say(f"gate: {branch}: {line}"))
     v, judged_sha, url, said = ask(gh_api(repo), branch, sha, wait=wait)
     say(f"gate: {branch}: {said}")
@@ -433,6 +435,13 @@ def self_test():
         got = ask(api, "stage-9", "d", dispatch=sent.append, sleep=lambda s: None, most=0 if name.endswith("not seen") else 60)
         if got[0] != want or sent != dispatched:
             bad.append(f"ask: {name}: {got}, dispatched {sent}")
+    # (Stage 505) stage.yml's `decide` checks this file out alone: it runs with no other of tools/ beside it (a tool
+    # imported at its top failed every branch's gate in its first job)
+    with tempfile.TemporaryDirectory() as t:
+        alone = shutil.copy(os.path.abspath(__file__), t)
+        r = subprocess.run([sys.executable, "-I", alone], capture_output=True, text=True)  # (no argument: its usage, 2)
+        if r.returncode != 2 or r.stderr:
+            bad.append(f"alone, as stage.yml checks it out: exit {r.returncode}: {r.stderr.strip()[-200:]}")
     print("commit_gate --self-test:", "ok" if not bad else "; ".join(bad))
     return 1 if bad else 0
 
