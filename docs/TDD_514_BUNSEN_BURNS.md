@@ -108,6 +108,9 @@ completes strict, at a person's pace and free.
 - Water under 70 kPa boils at 89.98 C (the table: 89.95), not the 90.27 the reservoir's greater heat held it at.
 - The room's air settles 0.7 K warmer and 0.25 % thinner with a burner wide open, which a balance reads as a milligram
   on an empty 250 mL beaker.
+- A controller that holds a flask at 60 C needs some 7 W, and a Bunsen's least flame gives many times that: it opens and
+  shuts the valve. Settled within 0.04 C in an hour's run of sixtieths; a swing of 0.4 C at 60x and 1.5 C at 600x, where
+  a burst lasts a step. It overshoots by 4.8 to 6.8 C on the way (under 5 before).
 - A flask warming 2 K a second is 0.12 K off at steps of half a second against a sixtieth (0.1 K is its thermometer's
   resolution); within it at a quarter. The convergence test holds a quarter of a second now.
 

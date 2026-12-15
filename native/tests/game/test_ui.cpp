@@ -1168,7 +1168,9 @@ TEST_CASE("ui: a person makes a controller, lets it sense the flask, holds it at
 	CHECK(p.item("controller1").part.tuned);
 	const double t = p.item("flask").celsius;
 	MESSAGE("the flask held at " << t << " C; the controller's level " << p.item("controller1").part.level);
-	CHECK(t == doctest::Approx(60.0).epsilon(1.0 / 60.0));
+	// (Stage 514: 60 C takes 7 W and a Bunsen's least flame is many times that, so it is opened and shut: the water
+	// swings by 0.4 C in steps of a second and 1.5 C in steps of ten, at 600x)
+	CHECK(std::fabs(t - 60.0) < 2.0);
 	well_formed(p.ui->draw());
 }
 
