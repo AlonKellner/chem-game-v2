@@ -1,0 +1,133 @@
+{
+	"format": "chem-tutorial/1",
+	"note": "An experiment (GAME_SPEC §6 A settling suspension, §13 centrifuge, density meter, refractometer; Stage 474, T-SEP-4; docs/CURRICULUM.md) on data/benches/settle_or_spin.json: copper hydroxide brought out in two tubes; one spun for a minute against a tube of water, the other left standing; the liquid over each read on the density meter and the refractometer. Left to itself the precipitate is a gel that holds up through the whole tube; spun, it packs at the tip under clear liquid. The density meter tells the two apart by some 0.004 g/cm3; the refractometer reads both 1.336, the solution's index: it does not see what is held up in it.",
+	"title": "Experiment: settle or spin",
+	"bench": "../benches/settle_or_spin.json",
+	"steps": [
+		{
+			"part": "Two precipitates",
+			"title": "Base into tube A",
+			"text": "Pick up the beaker \"base for A\" and click tube A, then click \"pour\".",
+			"why": "Tube A holds blue copper sulfate: copper ions, Cu2+. The base brings hydroxide ions; together they make copper hydroxide, Cu(OH)2, which hardly dissolves: a pale blue precipitate through the whole tube.",
+			"checks": [
+				{"text": "copper hydroxide in tube A", "when": {"item": "standing", "species": "copper_hydroxide", "above_g": 0.15}}
+			],
+			"play": [
+				{"drag": ["item:base_a", "item:standing"]},
+				{"click": "panel:pour"}
+			]
+		},
+		{
+			"title": "Base into tube B",
+			"text": "The same for tube B: pick up \"base for B\", click tube B, and pour.",
+			"why": "The two tubes are now alike: each holds 0.002 mol of copper hydroxide, some 0.2 g, in some 14.5 mL of sodium sulfate solution.",
+			"checks": [
+				{"text": "copper hydroxide in tube B", "when": {"item": "spun", "species": "copper_hydroxide", "above_g": 0.15}}
+			],
+			"play": [
+				{"drag": ["item:base_b", "item:spun"]},
+				{"click": "panel:pour"}
+			]
+		},
+		{
+			"part": "Spun",
+			"title": "Tube B and its balance in the centrifuge",
+			"text": "Pick up tube B and click the centrifuge; then the tube of water, and click the centrifuge again. Leave tube A standing on the bench.",
+			"why": "A centrifuge is loaded in balance: each tube against one of the same weight across the rotor. The water weighs about what tube B does; it goes in opposite it. Out of balance by more than a few grams, it shakes, and by more it stops itself.",
+			"checks": [
+				{"text": "tube B in the centrifuge", "when": {"item": "spun", "place": "held"}},
+				{"text": "and the balance", "when": {"item": "balance", "place": "held"}}
+			],
+			"play": [
+				{"drag": ["item:spun", "item:centrifuge"]},
+				{"drag": ["item:balance", "item:centrifuge"]}
+			]
+		},
+		{
+			"title": "A minute at 3000 rpm",
+			"text": "Click the centrifuge, shut its lid, set 3000 rpm and a minute, and start it.",
+			"why": "At 3000 rpm the tube's tip is at some 1500 times gravity: what falls through the liquid in an hour at the bench falls in a few seconds.",
+			"checks": [
+				{"text": "it is spinning", "when": {"item": "centrifuge", "spinning": true}}
+			],
+			"play": [
+				{"click": "item:centrifuge"},
+				{"click": "lid:centrifuge"},
+				{"click": "rpm:centrifuge:-"},
+				{"click": "rpm:centrifuge:-"},
+				{"click": "timer:centrifuge:+"},
+				{"click": "spin:centrifuge"}
+			]
+		},
+		{
+			"title": "Until it stops",
+			"text": "Wait until its rotor has stopped, some 90 seconds. Watch tube A meanwhile.",
+			"why": "Tube A stays cloudy: its precipitate is a loose gel of fine grains, as light as a network of them can be, and it hardly settles under its own weight.",
+			"checks": [
+				{"text": "the rotor at rest", "wait": true, "when": {"item": "centrifuge", "spinning": false}}
+			]
+		},
+		{
+			"title": "Out of the centrifuge",
+			"text": "Open its lid, and take both tubes out.",
+			"checks": [
+				{"text": "tube B on the bench", "when": {"item": "spun", "place": "bench"}},
+				{"text": "and the balance", "when": {"item": "balance", "place": "bench"}}
+			],
+			"play": [
+				{"click": "lid:centrifuge"},
+				{"click": "unload:centrifuge"},
+				{"click": "unload:centrifuge"}
+			]
+		},
+		{
+			"part": "Read",
+			"title": "Tube B on the density meter",
+			"text": "Pick up tube B and click the density meter: it draws 2 mL from the top of the tube. Write down what it reads.",
+			"why": "The copper hydroxide packed at the tip of the tube; over it is clear sodium sulfate solution. The meter reads its density: some 1.022 g/cm3.",
+			"checks": [
+				{"text": "the meter reads tube B", "when": {"quantity": {"item": "meter", "what": "g_cm3"}, "compare": "between", "values": [1.0, 1.1]}}
+			],
+			"play": [
+				{"drag": ["item:spun", "item:meter"]}
+			]
+		},
+		{
+			"title": "Tube A on the density meter",
+			"text": "Now tube A: pick it up and click the density meter. Its pump pushes tube B's sample out first. Write down what it reads.",
+			"why": "From tube A it draws the solution and the gel held up in it. Copper hydroxide is nearly four times as dense as water, so the meter reads some 0.004 g/cm3 more: the solids that the centrifuge brought down in tube B.",
+			"checks": [
+				{"text": "the meter reads tube A", "when": {"quantity": {"item": "meter", "what": "g_cm3"}, "compare": "above", "value": 1.024}}
+			],
+			"play": [
+				{"drag": ["item:standing", "item:meter"]}
+			]
+		},
+		{
+			"title": "Both on the refractometer",
+			"text": "Pick up tube B and click the refractometer: three drops on its prism. Write down its index. Then click \"wipe prism\", and do the same with tube A.",
+			"why": "The refractometer reads the liquid's index of refraction at the sodium line: 1.336 for both. The light it reads crosses the solution between its prisms; what is held up in it scatters a little light but does not move the boundary it reads. Both tubes hold the same solution: the difference the meter read was the solid alone.",
+			"checks": [
+				{"text": "the refractometer reads tube A", "when": {"quantity": {"item": "refractometer", "what": "nd"}, "compare": "between", "values": [1.333, 1.34]}}
+			],
+			"play": [
+				{"drag": ["item:spun", "item:refractometer"]},
+				{"click": "item:refractometer"},
+				{"click": "wipe:refractometer"},
+				{"drag": ["item:standing", "item:refractometer"]}
+			]
+		}
+	],
+	"results": [
+		{
+			"label": "copper hydroxide held up in tube A (the truth)",
+			"quantity": {"item": "standing", "what": "suspended"},
+			"show": ["now"]
+		},
+		{
+			"label": "and in tube B (the truth)",
+			"quantity": {"item": "spun", "what": "suspended"},
+			"show": ["now"]
+		}
+	]
+}

@@ -3,6 +3,7 @@
 #include <array>
 #include <cstdint>
 #include <initializer_list>
+#include <memory>
 #include <optional>
 #include <span>
 #include <string>
@@ -506,6 +507,11 @@ struct IdealParts {
 	}
 };
 
+namespace optics {
+class Media; // chem/optics.hpp
+}
+class Electrodes;
+
 class SpeciesTable {
 public:
 	// Refuses (nullopt, the reason in *why): no or too many elements, a repeated
@@ -555,6 +561,15 @@ public:
 	// (Stage 383) which table this is: a number of its own, drawn when it is made and again for each copy (a copy may be
 	// changed after, as idealised() changes one's model): what a memo of a function of the table and amounts is keyed by
 	uint64_t serial() const { return serial_.value; }
+	// (Stage 478, GAME_SPEC §4.1 "A table set") What goes with a table, found by it: what its species do to light
+	// (chem/optics.hpp), and its electrodes' materials with the couples that run on them (below). Each is given once the
+	// table is made (the build's: by builtin_species(); a set read in play: by its loader) and shared by its copies (a
+	// variant table sees and conducts as the table it was made from). One given none has no medium (every species
+	// Kind::None, an index of ones) and no material.
+	const optics::Media &media() const;
+	const Electrodes &electrodes() const;
+	void attach(std::shared_ptr<const optics::Media> media) { media_ = std::move(media); }
+	void attach(std::shared_ptr<const Electrodes> electrodes) { electrodes_ = std::move(electrodes); }
 
 private:
 	SpeciesTable() = default;
@@ -562,6 +577,11 @@ private:
 	std::vector<SpeciesDef> species_;
 	std::vector<int64_t> molar_mass_;
 	SolutionDef solution_;
+	// (Stage 478) the table's own copy of every name its rows view (an element's symbol, a species' id and formula, an
+	// ion's name): make() takes them in, so the texts a table was made from need not outlive it; shared by its copies
+	std::shared_ptr<const std::string> names_;
+	std::shared_ptr<const optics::Media> media_;
+	std::shared_ptr<const Electrodes> electrodes_;
 	// (Stage 383) a number no other table has had: new with each table, copied or moved
 	struct Serial {
 		uint64_t value = next();
@@ -579,6 +599,34 @@ private:
 		static uint64_t next();
 	};
 	Serial serial_;
+};
+
+// What the game says of a built-in reaction (data/reactions.json "notice",
+// GAME_SPEC §13.4): the level of the notice when it starts in an item (0
+// detail, 1 event, 2 warning, 3 danger), and what it says then. Text for the
+// player, not physics: one per reaction, in builtin_reactions()'s order.
+struct ReactionNote {
+	std::string_view id;
+	int level = 0;
+	std::string_view says;
+	std::string_view explain; // why it happens (GAME_SPEC §13.6, "explain")
+};
+
+// (Stage 478, GAME_SPEC §4.1 "A table set") The texts that go with a reaction of a set read in play: what the game says
+// of it (`note`, viewing this object's own texts) and how a student writes it (Stage 63: in formula units; empty: by
+// its own terms). Text for a reader, never physics. Made whole and never copied; a reaction holds it by texts().
+struct ReactionTexts {
+	ReactionTexts(std::string_view id, int level, std::string_view says, std::string_view explain, std::vector<Term> written_)
+			: written(std::move(written_)), id_(id), says_(says), explain_(explain), note{ id_, level, says_, explain_ } {}
+	ReactionTexts(const ReactionTexts &) = delete;
+	ReactionTexts &operator=(const ReactionTexts &) = delete;
+	std::vector<Term> written;
+
+private:
+	std::string id_, says_, explain_;
+
+public:
+	ReactionNote note;
 };
 
 // A balanced reaction over one species table. There is no other kind: make()
@@ -601,12 +649,18 @@ public:
 	const Kinetics &kinetics() const { return kinetics_; }
 	// the stoichiometric number of a species (0 when the reaction does not name it)
 	int32_t nu(SpeciesId s) const;
+	// (Stage 478) its texts, where it has its own (a set read in play gives each of its reactions them; one with none is
+	// said and written by the built-in texts of its id, lab/tables.hpp): shared by its copies, and given to one made
+	// again of it (a variant table's, a law's)
+	const std::shared_ptr<const ReactionTexts> &texts() const { return texts_; }
+	void attach(std::shared_ptr<const ReactionTexts> texts) { texts_ = std::move(texts); }
 
 private:
 	Reaction() = default;
 	Kinetics kinetics_{};
 	const SpeciesTable *table_ = nullptr;
 	std::string id_;
+	std::shared_ptr<const ReactionTexts> texts_;
 	std::array<Term, MAX_TERMS> terms_{};
 	int32_t term_count_ = 0;
 };
@@ -623,17 +677,85 @@ public:
 	std::string_view id() const { return id_; }
 	std::span<const Term> terms() const { return std::span<const Term>(terms_.data(), static_cast<size_t>(term_count_)); }
 	int32_t electrons() const { return electrons_; }
-	const SpeciesTable *table() const { return table_; }
-	// whether a term is the metal's side (a solid) or the liquid's
-	bool on_metal(const Term &t) const { return table_->species(t.species).phase == Phase::Solid; }
+	// whether a term is the metal's side (a solid) or the liquid's (Stage 478: kept from the table it was made over,
+	// which it does not point to: a table's electrodes go with its copies)
+	bool on_metal(const Term &t) const {
+		for (int32_t k = 0; k < term_count_; ++k) {
+			if (terms_[static_cast<size_t>(k)].species == t.species) {
+				return solid_[static_cast<size_t>(k)];
+			}
+		}
+		return false;
+	}
 
 private:
 	HalfReaction() = default;
-	const SpeciesTable *table_ = nullptr;
 	std::string id_;
 	std::array<Term, MAX_TERMS> terms_{};
+	std::array<bool, MAX_TERMS> solid_{};
 	int32_t term_count_ = 0;
 	int32_t electrons_ = 0;
+};
+
+// (Stage 110; here since Stage 478) One path of a couple's exchange (data/electrodes.json; Stage 139): its exchange
+// current density `i0` (A/m^2) at its source's molality of the ion that reacts (`molal`, mol/kg), scaled to another by
+// (m / molal)^order (i0 = n F k c^(1 - alpha_c): order 1 - alpha_c); and by another species it goes with,
+// (m_with / with_molal)^with_order (none: `with` invalid; copper's in acid, first order in H+)
+struct CouplePath {
+	double i0 = 0.0, molal = 1.0, order = 0.5;
+	SpeciesId with;
+	double with_molal = 1.0, with_order = 0.0;
+};
+// A couple's kinetics on an electrode's material: its exchange current the sum of its paths' (Stage 139: each measured
+// in its own solution); its cathodic and anodic transfer coefficients
+struct CoupleKinetics {
+	int32_t half = -1; // its table's Electrodes::halves()'
+	double alpha_c = 0.5, alpha_a = 0.5;
+	std::span<const CouplePath> paths;
+};
+// an electrode's material: the solid it is made of and the couples that run on it
+struct ElectrodeMaterial {
+	std::string_view id;
+	SpeciesId metal;
+	std::span<const CoupleKinetics> couples;
+};
+// the natural convection at a vertical electrode (Wilke, Eisenberg and Tobias): Sh = a (Sc Gr)^power over its height
+struct ConvectionLaw {
+	double a = 0.0, power = 0.0;
+};
+
+// (Stage 478, GAME_SPEC §9 "Cells and circuits", §4.1 "A table set") A table's electrodes: the couples (each a
+// half-reaction over the table), the materials an electrode is made of with the couples that run on each, and the
+// convection at one. One object, made whole and never copied (its materials view its own rows): a table holds it by
+// SpeciesTable::electrodes(), and a world's electrode names a material by its place in materials().
+class Electrodes {
+public:
+	struct Couple {
+		int32_t half = -1;
+		double alpha_c = 0.5, alpha_a = 0.5;
+		std::vector<CouplePath> paths;
+	};
+	struct Material {
+		std::string id;
+		SpeciesId metal;
+		std::vector<Couple> couples;
+	};
+	Electrodes() = default;
+	Electrodes(std::vector<HalfReaction> halves, std::vector<Material> materials, ConvectionLaw convection);
+	Electrodes(const Electrodes &) = delete;
+	Electrodes &operator=(const Electrodes &) = delete;
+
+	std::span<const HalfReaction> halves() const { return halves_; }
+	std::span<const ElectrodeMaterial> materials() const { return materials_; }
+	const ConvectionLaw &convection() const { return convection_; }
+	int32_t material_of(std::string_view id) const; // -1: none
+
+private:
+	std::vector<HalfReaction> halves_;
+	std::vector<Material> rows_;
+	std::vector<std::vector<CoupleKinetics>> couples_;
+	std::vector<ElectrodeMaterial> materials_;
+	ConvectionLaw convection_{};
 };
 
 // (Stage 63) How many of a retired formula unit some dissolved matter makes (each species' moles): by the balance
@@ -670,18 +792,10 @@ inline std::string written(std::string_view formula) {
 const SpeciesTable &builtin_species();
 std::span<const Reaction> builtin_reactions();
 // (Stage 110) the couples at an electrode (data/electrodes.json), in the file's order: chem/builtin_ids.hpp's `half`
+// (Stage 478: builtin_species().electrodes()'s)
 std::span<const HalfReaction> builtin_half_reactions();
 
-// What the game says of a built-in reaction (data/reactions.json "notice",
-// GAME_SPEC §13.4): the level of the notice when it starts in an item (0
-// detail, 1 event, 2 warning, 3 danger), and what it says then. Text for the
-// player, not physics: one per reaction, in builtin_reactions()'s order.
-struct ReactionNote {
-	std::string_view id;
-	int level = 0;
-	std::string_view says;
-	std::string_view explain; // why it happens (GAME_SPEC §13.6, "explain")
-};
+// What the game says of each built-in reaction (ReactionNote, above): one per reaction, in builtin_reactions()'s order.
 std::span<const ReactionNote> builtin_reaction_notes();
 
 // (Stage 63) A reaction as a student writes it (reactions.json, "written"): in formula units, the dissolved salts

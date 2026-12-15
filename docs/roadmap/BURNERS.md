@@ -129,20 +129,23 @@ means no reading of an instrument moves: the digests, records and sessions stay;
 | T-BURN-9 | A Meker burner | M | new kit |
 | T-BURN-10 | A safety burner | M | new kit |
 | T-BURN-11 | A flame against what it meets | M-L | the picture |
-| T-BURN-12 | A flame lights what is around it | L (renderer) | the picture; the GPU's cost |
+| T-BURN-12a | A reflection reaches its own layer: flames seen in glass | M-L (renderer) | the picture; the GPU's cost |
+| T-BURN-12b | Light sources: a flame lights what is around it | L (renderer) | the picture; the GPU's cost |
 | T-BURN-13 | Torches | L | new kit |
 
 Glass working (a wing-top, softening, bending, sealing and drawing tubing) is a track of its own, T-GLASS, not yet
 written (the user's decision 4, §7); it stands on T-BURN-13.
 
-**T-BURN-0: the generator's output cached by its inputs** (dev). `chem_flamegen`'s ladders kept under a key of its
-source, its data (`data/flame.json` "field") and the solver's code, in the cache every worktree shares
+**T-BURN-0: the generator's output cached by its inputs** (dev). *Done: Stage 481.*
+`chem_flamegen`'s ladders kept under a key of its source, its data (`data/flame.json` "field") and the solver's code, in the cache every worktree shares
 (`~/Library/Caches/chem-game-v2/`), as the build cache is; a key missing is solved on the runners (`make remote`) and
 fetched, or here where it fits in five minutes. The build reads the cache; nothing about a flame changes. Every later
 stage that solves a flame again stands on it: a grid of gas and air (T-BURN-4) would be some half an hour a solve.
 Gate: a cached build's ladders the same bits as a fresh solve's.
 
-**T-BURN-1: converged flames** (picture; R-BURN-1, R-LIQ-6). The solve at eight cells a radius (six today) and
+**T-BURN-1: converged flames** (picture; R-BURN-1, R-LIQ-6). *Done: Stage 488
+(`docs/TDD_488_CONVERGED_FLAMES.md`): six cells were enough, and the height is held to a measured stoichiometric one,
+not to Roper's luminous one. As it was planned:* The solve at eight cells a radius (six today) and
 settled 0.8 s, averaged 1.0 s (0.3 and 0.4 today: TDD 336 measured both at 2.5 times the time); the drawn grid finer
 where a flame is larger on the screen than its grid's rows (195 px at 1x for 48 rows), its cost in the images'
 buffer measured. Held: Roper's height within 15 % (a third today), the puffing frequency within 30 %, the lazy
@@ -205,9 +208,39 @@ ladder (a crucible's bottom narrower than the flame: the flame curls up its side
 layer, a gauze as a mesh that passes some flame, the spirit burner's flame under a floor; a flame's plume and its
 vessel's merged into one (TDD 380).
 
-**T-BURN-12: a flame lights what is around it** (renderer; R-BURN-1). A flame's light a source in the pass: glass
-glints, the bench and the wall lit by a sooty flame's yellow. GAME_SPEC §20's "no lamp or glowing gas lights the
-scene" goes; a discharge lamp the same. O4, the GPU's cost and the compile cost measured first, against the governor.
+**T-BURN-12: a flame lights what is around it** (renderer; R-BURN-1; the user's scope, 2026-12-15, §7 decision 5). Two
+parts, each a stage of its own. O4, the GPU's cost and the compile cost are measured first, against the governor.
+
+*T-BURN-12a: a reflection reaches its own layer.* Today it does not: a ray meets nothing of the layer it left (Stage
+114's rule, GAME_SPEC §12.3), so a flame beside a vessel is never seen in its glass.
+- A reflected ray may meet the things of the layer it was turned back in, beside it, as it meets the other layers'.
+  A ray that is only refracted keeps Stage 114's rule.
+- Still no reflection after a reflection (the user's rule of 2026-12-01, kept): what the reflected ray meets is shaded,
+  and what its surfaces would turn back shows the room's mean.
+- A flame then shows in the glass and the metal beside it: what this part is judged by.
+- Known costs, from TDD 114: a vessel's pixels that follow every neighbour of their layer began their history again at
+  every step beside a steaming bath, and the search of the layer after every body cost some 6 ms. Here the search is
+  the reflected ray's alone, and a pixel should follow only the neighbours its reflections may meet. What Stage 465's
+  limits leave of a reflection on the GPU is to be read first: the first surface's is walked, a later one's is not.
+
+*T-BURN-12b: light sources.* What colour a thing shows comes from the lights around it and its material's properties.
+- **The lights.** Today the one light is the room's ambient light (Stage 90's "lights"), which the wall behind shows.
+  It becomes the first of a list; a flame is the second kind. The list is general: a discharge lamp, a hot solid or
+  another thing that glows can join it later.
+- **A place's colour, where a ray meets it, is a sum of factors**: what passes through it (less what it absorbs), what
+  it reflects, what it emits (where it does), and its **scattered, diffused base colour, worked out from every light**:
+  each light's spectrum, as it arrives there, times the material's own at each wavelength.
+- **Only a surface that faces a light is lit by it**; one turned away gets nothing from it.
+- **The glow around a flame** is this: it lights what is near it, less with distance.
+- **A light too dim or too far to matter is left out** (if the cost asks for it), so a dim light costs only where it
+  reaches: a flame's is local. The threshold may follow the frame's own brightness, since that sets how much a light
+  shows: a flame in a room at 1 % reaches farther than at 100 %. The display's exposure (Stage 90) already measures
+  it. A light's reach should fade out at its edge, so nothing pops as the exposure moves.
+- **Shadows and obstructions are optional**: in if the pass affords them, else a simplification in GAME_SPEC §20.
+- To settle when it is taken: what a flame sends out in each direction (its radiant fraction and its solved fields), a
+  flame's light as it puffs, a flame's size against a near surface (a point is wrong beside it), and whether an
+  instrument reads the light (as the picture's alone, none does).
+- GAME_SPEC §20's "no lamp or glowing gas lights the scene yet" goes, for flames first.
 
 **T-BURN-13: torches** (kit; R-BURN-4). A propane hand torch held by the hand and pointed (its jet's momentum over
 its buoyancy, so its field turned along its axis); an oxy-fuel torch: two valves (fuel and oxygen), an oxygen
@@ -220,6 +253,9 @@ equilibrium), some 2800 to 3100 C *(to source)*.
 2. **The Bunsen that burns** moves the Bunsen benches' records, its reservoir kept as a knob's ideal limit.
 3. **A flame lights what is around it** is in this track, late.
 4. **Glass working** is a track of its own (T-GLASS).
+5. **The lighting stage is two parts** (2026-12-15, T-BURN-12a and 12b above): reflections that reach things of their own
+   layer, with no reflection after a reflection; then flames as light sources, a surface's scattered colour worked out
+   from every light that it faces, dim or far lights left out where that is cheaper, shadows optional by their cost.
 
 ## 8. What every stage keeps
 

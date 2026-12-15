@@ -2290,6 +2290,11 @@ bool Ui::Impl::locate_area(std::string_view what, float &x, float &y, Rect *area
 			return centre(which == "lid:" ? c.lid : which == "spin:" ? c.start : which == "unload:" ? c.unload : which == "rpm:" ? (minus ? c.slower : c.faster) : (minus ? c.shorter : c.longer));
 		}
 	}
+	if (after("wipe:", rest)) { // (Stage 474)
+		const int i = index_of(rest);
+		Rect r;
+		return i >= 0 && m.wipe_rect(i, r) && centre(r);
+	}
 	if (after("tare:", rest)) { // (Stage 50)
 		const int i = index_of(rest);
 		Rect r;

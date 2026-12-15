@@ -531,8 +531,20 @@ double Simulation::profile(CellId layer, SpeciesId s, double height) {
 				const double eta = cell_liquid_viscosity(table, c, kelvin);
 				d = eta > 0.0 ? BOLTZMANN * kelvin / (6.0 * PI * eta * cbrt(3.0 * def.molar_volume / (4.0 * PI * AVOGADRO))) : 0.0;
 			}
-			const double age = ticks_seconds(world_.ticks() - world_.meta(col.top).mixed_ticks);
-			return mason_weaver(sigma, d, at.thick(i), age, height);
+			// (Stage 474, GAME_SPEC §6 "a profile keeps its field") aged from its field's epoch or its mixing, whichever is later;
+			// and the profile it formed in the field before, where it is held, fading at its slowest mode's rate in this one
+			// (Mason and Weaver's equation is linear: what it held, less uniform, relaxes on its own)
+			const CellMeta &top = world_.meta(col.top);
+			const double h = at.thick(i), depth = at.top[0] - at.middle[i];
+			const double age = ticks_seconds(world_.ticks() - std::max(top.mixed_ticks, top.field_since));
+			double p = mason_weaver(sigma, d, h, age, height);
+			if (top.held_field > 0.0 && top.held_ticks >= top.mixed_ticks && h > 0.0 && d > 0.0) {
+				constexpr double PI = 3.14159265358979323846;
+				const double held = rest_exponents(table, c, kelvin, solution_m3(table, c, kelvin), top.held_field + top.held_gradient * depth)[k];
+				const double rate = d * (PI * PI / (h * h) + 0.25 * sigma * sigma), faded = ticks_seconds(world_.ticks() - top.held_ticks);
+				p += (mason_weaver(held, d, h, top.held_age, height) - 1.0) * exp(-rate * faded);
+			}
+			return p > 0.0 ? p : 0.0;
 		}
 	}
 	return 1.0;
