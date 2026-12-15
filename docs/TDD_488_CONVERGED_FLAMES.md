@@ -87,6 +87,14 @@ Second run (run/stage-488/1c9a92d4c, 139 min; the combined variants):
   the plan's "its tall flame flickers" is not what the solver finds, and the draught is T-BURN-11's (a flame and
   what it meets).
 
+- **The solver's step was past its diffusion's stable limit on a small bore.** Its first jets (3.3 mm, six cells a
+  radius: 0.28 mm cells) filled their domain, 79 mm, with 66 to 72 Hz noise. Z, u and w are diffused explicitly, and
+  the step was the flow's alone (1.5 cells of its fastest, at most 0.2 ms): at the flame's sheet methane's
+  diffusivity grows as T^1.7 to 6.6e-4 m^2/s, stable to h^2/4D = 29 us, and the step was 64 us. The Bunsen's 1.1 mm
+  cells are stable to 0.44 ms, past the 0.2 ms cap: its rungs are as they were. The spirit burner's 0.5 mm cells were
+  stable to 0.13 ms (air's viscosity at 2196 K) and stepped 0.16 ms: its "noise" was this. The step is now held to
+  0.9 h^2 / 4 of the greater of the two at the stream's adiabatic temperature.
+
 ## 3. The design
 
 - `data/flame.json` "field": settled 0.8 s, averaged 1.0 s; six cells a bore's radius kept. The ladders solved on

@@ -655,10 +655,20 @@ Rung solve(const Data &d, const Stream &s, double param, double floor_m) {
 		for (double v : smoothed) {
 			spread = std::max(spread, std::abs(v - mean));
 		}
+		// (Stage 488) a rise counted only once the light has been half its deviation under its mean since the last: a
+		// strong second harmonic's crossings near the mean are not a cycle's (they read a lazy flame at twice its rate)
+		double deviation = 0.0;
+		for (double v : smoothed) {
+			deviation += (v - mean) * (v - mean);
+		}
+		deviation = std::sqrt(deviation / std::max<double>(1.0, static_cast<double>(smoothed.size())));
 		std::vector<double> ups;
+		bool armed = false;
 		for (size_t i = 1; i < smoothed.size(); ++i) {
-			if (smoothed[i - 1] < mean && smoothed[i] >= mean) {
+			armed = armed || smoothed[i] < mean - 0.5 * deviation;
+			if (armed && smoothed[i - 1] < mean && smoothed[i] >= mean) {
 				ups.push_back(times[i]);
+				armed = false;
 			}
 		}
 		out.flicker_hz = ups.size() > 2 && spread > 0.02 * mean ? static_cast<double>(ups.size() - 1) / (ups.back() - ups.front()) : 0.0;
@@ -729,11 +739,10 @@ Rung solve(const Data &d, const Stream &s, double param, double floor_m) {
 			out.captured.push_back(whole > 0.0 ? 1.0 - left[static_cast<size_t>(n)] / whole : 1.0);
 		}
 	}
-	// (Stage 336) a flame puffs where its fluctuation's frequency is near its bore's (Cetegen and Ahmed's, within
-	// `cycle_near` of it): its cycle's harmonics are what of it repeats, however much of it that is (the rest, which
-	// does not, is not drawn); a fluctuation far from it is the solver's noise, not a puff, and it is drawn standing still
-	const double bore_hz = d.puff_hz_sqrt_m / std::sqrt(2.0 * s.bore_radius_m);
-	const bool cycle = out.flicker_hz > 0.0 && out.captured.size() >= static_cast<size_t>(HARMONICS) && std::abs(out.flicker_hz - bore_hz) <= d.cycle_near * bore_hz;
+	// (Stage 314) its cycle's harmonics: what of its fluctuation repeats, however much of it that is (the rest, which does
+	// not, is not drawn). (Stage 488) Kept wherever it found one: whether it is drawn puffing is the reader's
+	// (flame_field: `cycle_held`), as what it holds of its fluctuation says, not the solver's.
+	const bool cycle = out.flicker_hz > 0.0 && out.captured.size() >= static_cast<size_t>(HARMONICS);
 	frames.clear();
 	for (int j = 0; j < sv.Nz; ++j) {
 		if (axis_z[static_cast<size_t>(j)] / means > sv.zst) {
