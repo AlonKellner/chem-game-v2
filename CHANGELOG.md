@@ -1,5 +1,18 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-15, Stage 519; what the data lacks can be estimated, and each estimate says how far off it may be)
+
+- `docs/TDD_519_ESTIMATORS.md` (T-GEN-1, R-GEN-2, R-GEN-3; GAME_SPEC §4.1 "Estimators"). No behaviour changes: nothing in
+  play reads an estimate yet, and no value of a substance moved.
+  - **Sixteen methods for eleven kinds of value** (a solid's density, enthalpy, entropy and heat capacity, a gas's, a
+    dissolved form's) work from a species' formula, ions, waters and structure (`data/estimators.json`).
+  - **Each is scored on the game's own measured values,** each left out in turn. `chem_tool estimate` prints the scores,
+    a species' estimates beside its values, and what the tables lack. ctest `estimates_holdout` holds the scores.
+  - **Found by them:** a solubility worked from estimates alone is off by four powers of ten in the middle case, so a
+    measured constant must decide what precipitates. The sum of parts that gives the game's complexes their heat
+    capacities and volumes is too low for every measured form.
+  - Thirteen diffusion coefficients that read as measured are estimates, and now say so.
+
 ## 0.510.3 (2026-12-15, Stage 507; a gas burned as its mouth brings it)
 
 - `docs/TDD_507_BURNED_AS_IT_COMES.md` (R-CORE-1; GAME_SPEC §11). The mouth's exchange filled a cell as if nothing

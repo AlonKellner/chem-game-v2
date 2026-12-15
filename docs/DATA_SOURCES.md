@@ -3972,19 +3972,40 @@ prism to the room, 0.05 W/K.
 
 A value for which no measurement of its own was read and which is taken from something else is **estimated**
 (`data/sources.json`, GAME_SPEC §4.1 "Where a value comes from"): its entry says from what, by which method and what
-error is expected. Twenty-eight entries are, all of them in the data before Stage 510 as calibrated or design; no value
-moved. `docs/roadmap/GENERAL_LAWS.md`'s estimators (T-GEN-1) score each method against the values that are measured;
-until then most errors read "not scored".
+error is expected. Twenty-eight entries were at Stage 510, all of them in the data before it as calibrated or design; no
+value moved. Stage 519 found two more among the measured diffusion coefficients, and scored the methods an estimator now
+covers ("Estimators (Stage 519)" below); the rest read "not scored".
 
 | Method | What it is | Where |
 |---|---|---|
 | `sum_of_parts` | Neumann and Kopp's rule for a solid; a complex's or an ion's parts in water, the reaction's own change nought | the heat capacities of the complexes, EDTA's and the dye's forms, the copper hydroxo ions, brochantite, the ammine salt, iron(III) hydroxide; the carbinol's enthalpy |
 | `stand_in` | the nearest substance that has a value | the salts' growth and nucleation as copper sulfate pentahydrate's; the hydrates' conductivities as the nearest minerals'; dissolved iodine's and hydrogen peroxide's heat capacity and volume as the pure substance's; bisulfate's volume as sulfate's; nitrogen in air as oxygen's; ethanol's radiant fraction as methanol's; porcelain's heat capacity as mullite's; the nitride's rate from the oxide's |
 | `interpolated` | between two neighbours, by composition | alum's 3-hydrate; the lower copper ammines' spectra |
+| `correlation` | a published correlation by the molecule's size | the diffusion coefficients of acetic, phosphoric and phthalic acids and of the indicators' forms |
 | `scaled` | a like substance's curve, scaled or moved to a value measured of its own | hydrogen chromate's and iron dithiocyanate's spectra |
 
 A single entry can still hold both: `solutions.json/pairs` is one entry, measured, and its text names the pairs that
 borrow another salt's (the copper ammines with sulfate, iron(III) with nitrate, FeSCN²⁺ with nitrate).
+
+## Estimators (Stage 519)
+
+The numbers of `data/estimators.json`, read on 2026-12-15. Nothing in play reads them yet. Each law is held to an example
+its own source works, and each method is scored on the game's measured and calibrated rows (`docs/TDD_519_ESTIMATORS.md`).
+**Gated:** `estimate: each law gives its source's own example (Stage 519)`; ctest `estimates_holdout`.
+
+| Numbers | Source | What was read | Held to | Confidence |
+|---|---|---|---|---|
+| `hydrate` | Glasser and Jenkins 2016, Phys. Chem. Chem. Phys. 18, 21226, Table 3 (the authors' copy, wrap.warwick.ac.uk/81104) | a hydrate's difference from its dry salt for each water: 0.0245 nm³, −298.6 kJ/mol, entropy 40.9 and heat capacity 42.8 J/(mol K) | five waters on copper sulfate | High for the mean; ±20 kJ/mol over the game's six hydrates |
+| `volume_entropy`, `volume_heat_capacity` | the same, Table 2 | S° = 1360 V + 15 (hydrates 1579 V + 6); Cp = 1322 V − 0.8, V in nm³ a formula unit | its worked K₂SnCl₆: 0.2514 nm³, 356.9 and 331.6 J/(mol K) | Medium: 8 % and 15 % in the middle here |
+| `kopp` | Felder and Rousseau, *Elementary Principles of Chemical Processes*, Table B.10 (from Himmelblau 1974) | an atom's share, J/(mol K): C 7.5, H 9.6, Si 16, O 17, F 21, P 23, S 26, any other 26 | slaked lime, 79.2 | Medium: 8 % in the middle |
+| `ion_volumes/atom_nm3` | the 18 Å³ rule (Kempster and Lipson 1972), as M. Spillman's HofCalc page works it | 0.018 nm³ for each atom but hydrogen | chlorothiazide, 17 atoms, 306 Å³ | A first guess only: the ions' shares are fitted on it. Glasser and Jenkins's Table 1 prints it as for every atom, which would be far too much |
+| `ion_volumes/ridge`, `ion_enthalpies/ridge` | the game's own fit | how firmly an ion's fitted share is held towards nought: 0.3 and 3 | the hold-out, least among round values from 0.01 to 10 and flat about it | — |
+| `fuller` | Fuller, Schettler and Giddings's equation as Langenberg et al. 2020 print it (Atmos. Chem. Phys. 20, 3669, eqs. 9, 10); Fuller, Ensley and Giddings 1969's diffusion volumes as COMSOL's manual tabulates them | 0.00143 T^1.75 / (p √M (Σa^⅓ + Σb^⅓)²), bar and cm²/s; atoms, rings, molecules; air 19.7 | methane in air at 0 °C, 0.180 (Langenberg's Table 3); carbon dioxide in nitrogen at 305 K and 27.6 bar, 0.0062 (Dutta 2009) | High: 5 % in the middle |
+| `joback` | Joback and Reid 1987, Chem. Eng. Commun. 57, 233, as Wikipedia's "Joback method" tabulates it; sixteen groups checked against the `thermo` library's table | 24 of its 41 groups: enthalpy and Gibbs energy of formation, heat capacity | acetone: −217.83 and −154.54 kJ/mol, 75.33 J/(mol K) at 300 K | Medium: the original was not read; a ring's six CH₂ give cyclohexane 30 kJ/mol too much |
+
+The Royal Society of Chemistry's site refuses automated reading, so the published version of Glasser and Jenkins 2016 was
+not compared with the authors' copy. That copy is under CC BY-NC 3.0: its regression constants are cited, and its table of
+ions is not copied.
 
 ## The terms of the sources (Stage 510)
 
