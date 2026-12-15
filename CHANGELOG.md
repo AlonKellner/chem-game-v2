@@ -6,8 +6,8 @@
   burned while it did, so a flare burned slower at longer steps: magnesium's crucible, ten seconds after its lid was
   back, 1,464 °C at 1/240 s against some 1,432 °C converged.
   - The exchange of a gas the cell's rated reactions burn is solved with that burning over the step, and what comes in
-    by it displaces as much of the cell's other gases, none against its fraction (E1).
-  - In guided steps the flare's worst reading is 76 resolutions from its 1/960 s run (247 before).
+    by it displaces as much of the gas the cell holds, none against its fraction nor past equal (E1).
+  - In guided steps the flare's worst reading is 79 resolutions from its 1/960 s run (247 before).
 
 ## Unreleased (2026-12-15, Stage 497; the temperature a hot cell may change by in a step)
 

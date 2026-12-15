@@ -1646,8 +1646,8 @@ gas also exchanges with the room's air by **diffusion** through its mouth.
   it**: the rated reactions take a step's burning before the exchange, which alone would fill the cell as if none
   burned while it did. A gas they burned is held by both over the step, `n′ = r (x_out − n / N) − k n`, from what the
   cell held before the burning, `r` the mouth's rate and `k` the burning's (what it left of the gas is `e^(−kh)` of
-  it), and what crosses is the mouth's part; what it adds displaces as much of the cell's other gases, by their shares,
-  and stops a gas at most, never turns it against its fraction (E1).
+  it), and what crosses is the mouth's part; what it adds displaces as much of the gas the cell holds, each by its share,
+  and never turns a gas against its fraction nor carries it past equal (E1).
 - **What follows**: an open beaker of water evaporates into the room's air at Stefan's rate (in the model's 20 °C,
   2.338 kPa of vapour; a 250 mL beaker of water loses a few tenths of a gram an hour, its water a little under the
   room's temperature); a dish's own carbon dioxide and steam leave it as it stands.

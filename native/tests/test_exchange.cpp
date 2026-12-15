@@ -255,3 +255,57 @@ TEST_CASE("exchange: a mouth's exhaust gives the gas's heat over a colder cell's
 	CHECK(world->set_exhaust(mouth, EdgeId{}) == Refusal::None);
 	CHECK(world->edges()[static_cast<size_t>(mouth.index)].exhaust == -1);
 }
+
+TEST_CASE("exchange: magnesium hot under an open mouth burns the oxygen the mouth brings, at any step, and no gas crosses against its fraction or past equal (Stage 507)") {
+	// 30 mL held at 1600 K under a mouth that brings some eleven of its gas a second: the oxygen burns as it comes, so it
+	// crosses at the mouth's whole rate, c Q x_O2 mol/s, however much of the cell a step's worth is
+	constexpr double Q = 2e-4; // m^3/s
+	const auto crossing = [&](double step, double seconds) { // the oxygen's crossing at the end, a share of c Q x_O2
+		World::Builder b(builtin_species());
+		const CellId flask = b.add_rigid_cell("crucible", 30e-6), air = b.add_cell("air"), fire = b.add_reservoir("fire", 1600.0), room = b.add_reservoir("room", 293.15);
+		const EdgeId mouth = b.add_edge(flask, air, PHASES_GAS);
+		b.add_edge(flask, fire, PHASES_NONE, 1000.0);
+		b.add_edge(air, room, PHASES_NONE, 1000.0);
+		const double gas = fills(30e-6 - 0.1 * 24.305 / 1.738 * 1e-6, 1600.0); // (over the metal)
+		b.set_amount(flask, builtin::nitrogen, mol(0.79 * gas)).set_amount(flask, builtin::oxygen, mol(0.21 * gas));
+		b.set_amount(flask, builtin::magnesium, mol(0.1)).set_particles(flask, builtin::magnesium, 1000000).set_temperature(flask, 1600.0);
+		b.set_amount(air, builtin::nitrogen, mol(790.0)).set_amount(air, builtin::oxygen, mol(210.0)).set_temperature(air, 293.15);
+		std::string why;
+		auto world = b.build(&why);
+		REQUIRE_MESSAGE(world.has_value(), why);
+		REQUIRE(world->set_convection(mouth, Q) == Refusal::None);
+		std::vector<Reaction> reactions; // (but those that take nitrogen: the metal burns it too, and the cell's gas whole)
+		for (const Reaction &reaction : builtin_reactions()) {
+			bool takes = false;
+			for (const Term &term : reaction.terms()) {
+				takes = takes || term.species == builtin::nitrogen;
+			}
+			if (!takes) {
+				reactions.push_back(reaction);
+			}
+		}
+		Simulation sim(std::move(*world), reactions);
+		sim.set_checking(false);
+		sim.set_step_seconds(step);
+		double share = 0.0;
+		for (int k = 0; k < static_cast<int>(std::lround(seconds / step)); ++k) {
+			const StepTrace trace = sim.step();
+			const Violations broken = check_E1(builtin_species(), trace);
+			REQUIRE_MESSAGE(broken.empty(), broken[0]);
+			for (const Exchanged &x : trace.exchanged) {
+				if (x.species == builtin::oxygen) {
+					// (the two cells' mean pressure, as the exchange reads it: the rigid cell's dips by what burned)
+					const double pressure = 0.5 * P_ATMOSPHERE * (1.0 + x.gas_to / gas);
+					share = static_cast<double>(x.moved) * MOL_PER_QUANTUM / step / (pressure / (GAS_CONSTANT * 0.5 * (1600.0 + 293.15)) * Q * 0.21);
+				}
+			}
+		}
+		return share;
+	};
+	for (const double step : { 1.0 / 960.0, 1.0 / 240.0, 1.0 / 60.0, 1.0 / 20.0 }) {
+		const double share = crossing(step, 1.0);
+		MESSAGE("a step of 1/" << std::lround(1.0 / step) << " s: " << share << " of the mouth's oxygen");
+		CHECK(std::fabs(share - 1.0) < 0.015);
+	}
+	crossing(2.0, 60.0); // (steps that bring many times what it holds: E1 alone)
+}

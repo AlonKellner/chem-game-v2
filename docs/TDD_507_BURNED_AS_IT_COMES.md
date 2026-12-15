@@ -20,7 +20,7 @@ nitrogen the oxygen displaces left as slowly, so the refill to the room's pressu
 |---|---|---|---|
 | Stage 497 | 77.8 | 243 | 247 |
 | The burned gas alone | 33.8 | 70.7 | 117 |
-| And what it displaces (kept) | 21.2 | 71.6 | 76.4 |
+| And what it displaces (kept) | 21.1 | 72.0 | 79.4 |
 
 All head for the same limit: at 1/960 s 1439.5, 1435.9 and 1434.8 °C.
 
@@ -32,13 +32,23 @@ Two other suspects, measured and cleared: the burning's heat all at the step's s
 `Simulation::burned_in`, for each end of an exchange whose rated reactions burned a gas in the step: the gas is held by
 the mouth and the burning over the step, `n′ = r (x_out − n / N) − k n`, from what the cell held before the burning. `k`
 is the burning's own: what it left is `e^(−kh)` of what there was. What crosses is the mouth's part, `∫ r (x_out − n / N) dt`,
-in closed form. What that adds to the plain exchange leaves in as many moles of the cell's other gases, by their shares.
+in closed form. What that adds to the plain exchange displaces as many moles of the gas the cell holds, each gas by its
+share of it: a mouth's two streams are one volume.
 
-A gas never crosses against its fraction (E1): what the burning adds may stop it, not turn it. (Without that the spirit
-lamp's zone, its nitrogen thinner than the room's, sent some out uphill, and the lab stopped.)
+A gas never crosses against its fraction, nor past equal fractions (E1): what the burning adds may stop it, not turn it,
+nor carry it further than the exchange itself could. (Each was met: the spirit lamp's zone, its nitrogen thinner than
+the room's, sent some out uphill; alum's nitrogen crossed past equal. The lab stopped on both.)
 
 ## 4. Tests
 
+- `test_exchange.cpp`, "magnesium hot under an open mouth burns the oxygen the mouth brings, at any step" (Stage 507): a
+  30 mL cell held at 1600 K, its mouth's rate known, so the oxygen's crossing is worked out by hand, `c Q x_O₂`. A share
+  of it, with E1 checked on every step:
+
+  | Step | 1/960 s | 1/240 s | 1/60 s | 1/20 s |
+  |---|---|---|---|---|
+  | Before | 0.995 | 0.982 | 0.925 | 0.774 |
+  | Now | 0.999 | 0.999 | 0.998 | 0.990 |
 - `test_converge.cpp`, "magnesium flaring in an opened crucible burns the air its mouth brings as it comes, at any step"
   (Stage 507): against 1/480 s, 115 resolutions at 1/120 s (328 before) and 57.6 guided (140 before).
 - `test_spirit.cpp`: the lamp's zone alone stands at 2195.4 K (2196.09 before; its calibration stands).
