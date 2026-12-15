@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-15, Stage 504; the refractometer reads by its lab's table)
+## 0.505.2 (2026-12-15, Stage 504; the refractometer reads by its lab's table)
 
 - `docs/TDD_504_REFRACTOMETER_BY_TABLE.md` (GAME_SPEC §13 "A lab's tables"; T-FND-2, R-PACK-2; an Open item of Stage
   478 closed). The lab is as it was on the build's tables: every digest and record.
