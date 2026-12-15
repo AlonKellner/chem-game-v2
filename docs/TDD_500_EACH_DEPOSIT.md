@@ -12,7 +12,8 @@ and the heap's.
 |---|---|---|
 | 1 | The lab: each stratum its share and its grains; the cloud's law by what is held up; a tip's own grains | done |
 | 2 | The picture: each stratum at its own bulk; haze and colours by each part's own grains | done |
-| 3 | Tests, the records, the look | in progress |
+| 3 | Tests (the new ones under ASan too), the records | done |
+| 4 | The look | asked |
 
 ## What is kept, and from what
 
@@ -57,6 +58,23 @@ from the solid's mean. The per-pixel source is unchanged: no pass compiles anew.
 | its cloud's haze against the same | within 15 % to 40 s, then up to 18 % more |
 | a sludge 6 min old, loaded with a tip of copper oxide, and bare | 0.048 and 0.021; the tip lies at 0.5, its grains 846 µm |
 | the sludge rising about the heap, its top by half seconds | 0.0155 cm at most a step |
+
+## Records
+
+The sessions are as they were, digest for digest. Twelve experiments' digests moved (a bed's share is digested, and a
+cloud over another solid falls by its own grains), every reading within its instrument's resolution, so their records
+were made again without asking (docs/WORKFLOW.md):
+
+| Experiment | Readings moved | The most, in resolutions |
+|---|---|---|
+| alum | 1222 | 0.256 (a warning's time, 16583.76 to 16583.50 s) |
+| ammine | 3532 | 0.0029 |
+| freezing_ideal | 57 | 0.00055 |
+| freezing_point | 124 | 0.00055 |
+| activity_series, copper_cycle, magnesium_oxide, precipitate, prepare, separate, standard, yield | 0 | 0 |
+
+The step's cost: the copper cycle, the most solids of any, 100.2 to 100.8 thousand million instructions (0.6 % more).
+No record moved past its shares.
 
 ## Found
 
