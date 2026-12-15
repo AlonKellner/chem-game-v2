@@ -1,6 +1,7 @@
 // A lab's tables (GAME_SPEC §13, Stage 148): lab/tables.hpp. The one file of the lab layer that names the built-in
 // tables (ctest `game_tables`).
 #include "lab/tables.hpp"
+#include "chemdata/tables.hpp"
 #include "lab/sha256.hpp"
 
 #include <atomic>
@@ -15,6 +16,10 @@ std::atomic<uint64_t> fallbacks{ 0 };
 
 Tables builtin_tables() {
 	return Tables{ &chem::builtin_species(), chem::builtin_reactions() };
+}
+
+Tables tables_of(const chemdata::TableSet &set) {
+	return Tables{ &set.table(), set.made_reactions() };
 }
 
 const chem::SpeciesTable &table_of(const chem::SpeciesTable *table) {
@@ -33,7 +38,27 @@ const chem::SpeciesTable &builtin_table() {
 	return chem::builtin_species();
 }
 
+bool begins_as_builtin(const chem::SpeciesTable &table, std::string &why) {
+	const chem::SpeciesTable &built = chem::builtin_species();
+	if (&table == &built) {
+		return true;
+	}
+	for (int k = 0; k < built.species_count(); ++k) {
+		const std::string_view want = built.species(chem::SpeciesId{ k }).id;
+		const std::string_view has = k < table.species_count() ? table.species(chem::SpeciesId{ k }).id : std::string_view("none");
+		if (has != want) {
+			why = "the lab's species table does not begin with the build's species in their order: its species " + std::to_string(k) + " is " + std::string(has) +
+					", the build's " + std::string(want) + " (the lab names some species by their place; a set's own species come after the build's)";
+			return false;
+		}
+	}
+	return true;
+}
+
 std::span<const chem::Term> written_terms(const chem::Reaction &reaction) {
+	if (const chem::ReactionTexts *own = reaction.texts().get()) { // (Stage 478) a set's reaction: its own
+		return own->written.empty() ? reaction.terms() : std::span<const chem::Term>(own->written);
+	}
 	const auto all = chem::builtin_reactions();
 	for (size_t k = 0; k < all.size(); ++k) {
 		if (&all[k] == &reaction || all[k].id() == reaction.id()) {
@@ -45,6 +70,9 @@ std::span<const chem::Term> written_terms(const chem::Reaction &reaction) {
 }
 
 const chem::ReactionNote *reaction_note(const chem::Reaction &reaction) {
+	if (const chem::ReactionTexts *own = reaction.texts().get()) { // (Stage 478)
+		return &own->note;
+	}
 	for (const chem::ReactionNote &note : chem::builtin_reaction_notes()) {
 		if (note.id == reaction.id()) {
 			return &note;

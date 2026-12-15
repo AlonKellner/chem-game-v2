@@ -94,6 +94,8 @@ struct Build {
 	std::unique_ptr<lab::OpticsFrames> frames;
 	Build(const char *called, std::unique_ptr<lab::OpticsFrames> made) : name(called), frames(std::move(made)) {}
 	int64_t read = 0, rays = 0, corrections = 0, walls = 0, lean = 0; // since the last mark
+	int64_t idled = 0, changed = 0, waiting = 0; // (Stage 495: --idle, --turns) since the last mark
+	int most_waited = 0;
 	double work = 0.0; // the instructions its frames retired since the last mark
 	bool on = true; // (--build: one of the two alone)
 	std::vector<std::vector<double>> colours; // a mark's, each
@@ -116,6 +118,10 @@ struct Asked {
 	// kept at the higher level stays; --lower-tagged: moved, a study's, every pixel traced again at the level)
 	std::string lower;
 	bool retagged = false;
+	// (Stage 495) steps that would leave their pixel as it is not taken (OpticsFrames::idle); changed pixels coloured
+	// again in turns (OpticsFrames::turns); the rays' budget, the whole screen's points (none: the frames' own)
+	bool idle = false, turns = false;
+	double rays = 0.0;
 	int level = -1; // (Stage 484) with --limits: the limits of this level of lab::Detail from the start (none: as the environment asks)
 };
 
@@ -155,6 +161,11 @@ bool played(const Sample &sample, const Asked &asked) {
 		b.frames->split(true); // as the GPU steps a pixel read by its own rays: the lean pass first (O36)
 		b.frames->fresh(asked.fresh);
 		b.frames->keep(!asked.unkept);
+		b.frames->idle(asked.idle);
+		b.frames->turns(asked.turns);
+		if (asked.rays > 0.0) {
+			b.frames->ray_points(asked.rays);
+		}
 		b.on = asked.limits ? &b == &builds[1] : asked.build.empty() || asked.build == b.name;
 	}
 	const bool counted = lab::work_is_instructions(); // (a thread's time is a core's speed too: no work is printed from it)
@@ -182,8 +193,13 @@ bool played(const Sample &sample, const Asked &asked) {
 			if (counted) {
 				std::printf(" work %13.0f", b.work);
 			}
+			if (asked.idle || asked.turns) {
+				std::printf(" idled %9lld changed %9lld waiting %9lld waited %d", static_cast<long long>(b.idled), static_cast<long long>(b.changed), static_cast<long long>(b.waiting), b.most_waited);
+			}
 			std::printf("\n");
 			b.read = b.rays = b.corrections = b.walls = b.lean = 0;
+			b.idled = b.changed = b.waiting = 0;
+			b.most_waited = 0;
 			b.work = 0.0;
 			b.colours.push_back(std::move(colours));
 		}
@@ -222,6 +238,10 @@ bool played(const Sample &sample, const Asked &asked) {
 			b.corrections += b.frames->corrections();
 			b.walls += b.frames->walls();
 			b.lean += b.frames->lean();
+			b.idled += b.frames->idled();
+			b.changed += b.frames->changed();
+			b.waiting += b.frames->waiting();
+			b.most_waited = std::max(b.most_waited, b.frames->most_waited());
 		}
 		++fed;
 	}
@@ -330,6 +350,12 @@ int pass_study(int argc, char **argv) {
 			asked.truth = true;
 		} else if (a == "--limits") {
 			asked.limits = true;
+		} else if (a == "--idle") {
+			asked.idle = true;
+		} else if (a == "--turns") {
+			asked.turns = true;
+		} else if (a == "--rays") {
+			asked.rays = std::atof(value().c_str());
 		} else if (a == "--level") {
 			asked.level = std::atoi(value().c_str());
 		} else if (a == "--lift" || a == "--lift-untagged") {
@@ -341,7 +367,7 @@ int pass_study(int argc, char **argv) {
 		} else if (a == "--build" && i + 1 < argc && (std::string(argv[i + 1]) == "double" || std::string(argv[i + 1]) == "single")) {
 			asked.build = value();
 		} else {
-			std::fprintf(stderr, "chem_tool study pass [--only NAME] [--step N] [--every N] [--dump DIR] [--against DIR] [--within X] [--truth] [--fresh] [--unkept] [--build double|single] [--limits [--level N] [--lift MARK] [--lower MARK]] [--play data/plays/FILE.json]\n  the plays:");
+			std::fprintf(stderr, "chem_tool study pass [--only NAME] [--step N] [--every N] [--dump DIR] [--against DIR] [--within X] [--truth] [--fresh] [--unkept] [--build double|single] [--idle] [--turns] [--rays POINTS] [--limits [--level N] [--lift MARK] [--lower MARK]] [--play data/plays/FILE.json]\n  the plays:");
 			for (const Sample &s : SAMPLES) {
 				std::fprintf(stderr, " %s", s.name);
 			}

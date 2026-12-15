@@ -370,7 +370,8 @@ Record<Item> make_item_record() {
 			.when([](const Item &x) { return is(x, Kind::Electrode); })
 			.since(110)
 			.checked([](const Item &x, std::string &why) {
-				if (!x.material.empty() && (!is(x, Kind::Electrode) || chem::material_of(x.material) < 0)) {
+				// (Stage 478: that its table has the material is checked where the save's table is in reach, lab_save.cpp)
+				if (!x.material.empty() && !is(x, Kind::Electrode)) {
 					why = "the save names an electrode's material that there is not";
 					return false;
 				}

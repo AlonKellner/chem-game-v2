@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.499.1 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.499.4 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -244,6 +244,27 @@ is shown, no longer its identity:
 - **A dissolved species that names no ions is a particle of its own, named by its id** (§4.6), an ion with its charge
   as well as a neutral molecule; another species' `ions` and `basis` may name it by that id. So two isomeric ions are
   two particles, each with its own diffusion and its own pairs.
+
+**A table set** (Stage 478; `docs/TDD_478_TABLES_IN_PLAY.md`). The data's files are read by one reader
+(`chemdata::load_tables`, `native/tables`), at build and in play:
+- **A set is what the files say together:** the species table with its solution model and its liquids, the reactions,
+  each with its texts (what it says, why, how it is written), the electrodes (half-reactions, the materials an
+  electrode is made of with their couples, the convection at one, §9) and the media (what each species does to light,
+  §12). It is made whole, or refused with the reason and the file it is in.
+- **The build's tables are that reader's output,** printed as source (`chem_datagen`). A set read in play from the
+  same files is the build's, each number to the bit, on every platform: the reader computes with the kernel's own
+  functions (§3, never the C library's), reads a table's cells in the classic locale whatever the program's is, and
+  holds no negative zero.
+- **What goes with a table is found by it:** `SpeciesTable::media()` and `SpeciesTable::electrodes()`, each given once
+  and shared by the table's copies (a variant table, §10 "Ideal solutions", sees and conducts as the table it was made
+  from); a reaction's texts by the reaction. The kernel reads an electrode's couples by the table its world is on.
+- **A table owns its names:** the texts it was made from may go.
+- **The files reach the reader by name** (`chemdata::Reader`: a folder, a host's texts): the reader opens none itself.
+- **What is not a set's:** the named things of the room and the glass that are no species (a surface, an emitter, a
+  scatterer), the observer and a conduit's law (§6) are the build's.
+- **A set a lab is opened on holds the build's species first, in the build's order,** its own after them, while the
+  lab names some by the build's index (the room's air, a thermometer's mercury, glass). A lab refuses a set that
+  does not, with the first species out of place (`lab::begins_as_builtin`). Roles in place of names lift it (T-FND-4).
 
 Each species has:
 
@@ -3988,6 +4009,31 @@ of every ray through its area, and its colour is their average (a box filter).
     most three frames behind. A history starting again, a new exposure, a pixel newly covered (its
     record another's: a vessel moved, the view panned) and a sensor's display are stepped at once.
     The CPU's frames never take turns: no digest or golden moves.
+  - **A frame's work under one budget** (Stage 495, `docs/TDD_495_WORK_UNDER_ONE_BUDGET.md`; the
+    zoom track's second decision: behind its budget a changing vessel's pixels update a few frames
+    late instead of the frame running long). Seen close, the beams' passes' time was two kinds of
+    step nothing budgeted. *An idle step*: a pixel waiting for its corrections, its content as it
+    was, was stepped at every frame to find that it was not its tile's turn for a batch; that step
+    is not taken (what it asks is still asked; after a batch it is stepped once for what it asks
+    now), and the frames are the same, value for value (`O41`). *A colouring*: a pixel whose
+    content changed while its kept record is its own for the shape it looks through (a liquid's
+    colour, a bath's temperature at each step of the lab) was coloured again at once, however many
+    there were; it is coloured on its tile's turn, the stride the budget's: two points a pixel
+    against three quarters of the rays' budget, by the count kept of them from frame to frame (the
+    most of a frame's and seven eighths of what was kept, so a lab stepping one frame in a few
+    does not colour all of them at each step), a power of two and eight at most, so that a turn at
+    the longest stride is a turn at every shorter one and no pixel waits eight frames (`O42`). The
+    rest show what they showed, at most seven frames behind, their bubbles at the frame's phase.
+    A pixel that waits carries its record through each change of what lies in its vessel as its
+    step would (the new tag where the rows its rays pass are untouched; `O12`): one whose rays
+    moved, or with a beam whose rays part, does not wait.
+    The corrections' budget is the rays' less the beams traced and less the colouring's part (a
+    quarter is theirs at the least): the governor's one number reaches all three. A turn is a
+    tile's (2 by 32 pixels, the passes' group: a group runs as long as its slowest pixel, and
+    turns scattered pixel by pixel saved nothing), and the passes' groups lie on the screen's
+    tiles. A history starting again, a new exposure, a pixel newly covered, one whose shape moved
+    and a sensor's display are stepped at once, as before. The CPU's frames take neither unless
+    asked (`OpticsFrames::idle`, `turns`: the tests'): no digest or golden moves.
   - **A pixel within a body's rectangle and beyond its outline** is not its pixel (each shape
     carries its reach in 32 bands of its height).
 - **Brightness is not made or lost by bending.** Glass that squeezes a larger patch of wall into
@@ -5938,6 +5984,10 @@ input to them, and a session script is a list of them.
   counted (`table_fallbacks`: a lab's own paths make none). Copies of a lab (a supply's, a controller's trial's, a
   refused command's rollback, the screen's) are on its tables. A table is not state: no save, digest or export holds
   which one a lab is on.
+  (Stage 478, §4.1 "A table set") A lab on a set read in play (`lab::tables_of`, `cg_lab_open_on`) sees, conducts and
+  says by it: what a species does to light (the scene, a cloud's tint, the spectrophotometer's sample), an electrode's
+  material and its couples, and a reaction's texts are its table's. Two readings stay the build's, by name: the
+  long-wave range's water and glass, and the colour reader's samples.
 
 ### 13.1 The screen
 
@@ -8118,6 +8168,12 @@ assumes and what happens are seen apart on one experiment, gesture for gesture.
   writes the readings beside them; `--check` ends 0 digest for digest, 3 where a digest differs and every reading
   is within its resolution of the record's (the readings that moved printed, the largest first), 1 beyond.
   **`chem_tool bench SESSION`** plays it unchecked and times it.
+- **A table set through the C API** (Stage 478, §4.1 "A table set"): `cg_tables_new`, `cg_tables_add` (a file's name
+  and its text: the library reads no files), `cg_tables_load` (made, or refused with the reason in `cg_last_error`),
+  `cg_tables_species_count`, `cg_tables_reaction_count`, `cg_tables_hash` (the hash a save names its tables by),
+  `cg_tables_free`; `cg_lab_open_on` opens a lab on one, and the lab keeps its set while it lives. **`chem_tool
+  run|bench SESSION --tables DIR`** plays a session on the set of a folder's files (ctest `chem_tool_tables_in_play`:
+  the pressure session against the record the build's tables made).
 
 - **The screen through the C API:** `cg_ui_open`, `cg_ui_pointer`, `cg_ui_frame`, `cg_ui_draw`
   (a draw list of rectangles, lines, polygons, circles and text, as flat arrays), `cg_ui_message`,
@@ -8373,6 +8429,8 @@ The Stage column is where an invariant is implemented; every row is implemented.
 | O38 | Every body is seen while the pass compiles (Stage 349; `lab::check_O38`, §12.7 "Seen while compiling"). With the host's passes over the bodies read by their own rays ready or not (without groups, with them), where a rectangle's are not, by its groups as the host's pass decides it (every rectangle then left to the screen's pass, where clear glass shows nothing), every body with a rectangle has a command of its own painted flat over the pass, and where they all are ready none is: on every bench, with every combination of the two ready or not, and at every fifth frame of a person-paced play that fills, carries, pours into (a stream standing in a flask: a group) and stirs a flask. And with no pass at all, every body composed is painted flat. It fires on a rectangle's body left unpainted and on bodies painted over passes that are ready | exact | 349 |
 | O39 | A gradient bends a ray as the ray equation does (Stage 460; §12.3 "A gradient bends light"). In a liquid whose n² is linear in the level the truth's ray goes along its parabola, r(τ) = o + p τ + (B/4) up τ², its along-level momentum kept, and turns back at the height where n is that momentum, within the sag of a chord; through a step of index it passes or is turned back as Snell's law has it. A graded column's level ray is bent toward its denser liquid, the per-pixel source's ray the truth's. It fires on a way taken as its chord's, and on the column read as not graded | 1e-9 cm (the parabola), 2e-3 cm (the turn), 1e-6 (pass and truth) | 460 |
 | O40 | The level of the rays' limits is held to the frame (Stage 484; §12.3 "Lifted while the frame holds"; `lab::check_detail`). On a GPU whose frame at each level costs a fixed part and its rays' part times the level's own factor, handed out in whole refreshes or not, run from level 0, over two minutes of frames and judged after the first half minute of the last load: (a) where level 0 keeps the target (a refresh at 120 Hz, a tenth over; the CPU's part where that is longer), nine frames in ten keep it; (b) the mean level is within half a level of the highest that keeps it; (c) no more than two lifts are made there (a steady load is not tried again and again); (d) the level stays in its range. A load that changes on the way (a view zoomed into, one zoomed out of) is judged on what follows the change, and a host's own slow frame now and then (one in 36, a refresh more) changes none of it. **Self-test:** fires on a Detail that tries a failed lift again at once (156 lifts), on one that never lifts (level 0 where the picture with none keeps the target), and on one that keeps its level under a load come by itself (level 4 where only level 0 keeps it). |
+| O41 | A step not taken was no step (Stage 495; §12.3 "A frame's work under one budget"; `lab::check_O41`). Frames whose idle steps are skipped (a pixel's content as it was, what it asks under a batch at the budget's scale, the frame not its tile's turn, no batch come since its last step), stepped through the same scenes as frames with every step taken, are those frames pixel for pixel and value for value (history, estimate, what is asked, what is shown): settling under a budget a fifth of what is asked, through a change of colour, and through a play carried, poured and stirred. **Self-test:** fires on steps skipped whether a batch came since the pixel's last step or not (what it asks is from before the batch) | exact | 495 |
+| O42 | What waits its turn is coloured in time and within the budget (Stage 495; §12.3; `lab::check_O42`). With changed pixels coloured again in turns, after every frame: no pixel has waited the longest stride's eight frames; and where the stride for the count kept before the frame is under the longest and the frame found no more changed than that, the pixels coloured are within half as much again of the budget's room (and four tiles' pixels). At rest none waits within eight frames, and every pixel's estimate is the one it has with no turns. **Self-test:** fires on turns that never move on (a pixel waits eight frames) | exact (the wait, the estimates); 1.5 of the room | 495 |
 | H1 | What lies in a vessel adds up (Stage 30; `lab/contents.hpp`): the inside under the liquid's surface, less the powder in the part of the pile under it and less the vortex, holds the liquid (Stage 165: with what its surface's edge adds, `surface::band`; Stage 215: upright, the glass under the edge's foot, the column from the foot to the middle and the edge's band); the sediment's flat section and its pile hold the powder's bulk. At any turn, for any vessel | 1e-6 of the vessel | 30 |
 | B1 | A vessel's bubbles lie in its liquid: they end from its floor to its surface, their extinction and holdup are no less than nothing and the holdup under one, and the heat its steam bubbles take is no more than its floor took (Stage 45) | exact | 45 |
 | L1 | A vessel's column holds together: the layers in use are one run under its top (each side's, Stage 112) (nothing under an empty layer), its top is no larger than the vessel, and the column holds no more than fits in it, each layer's at its temperature (Stage 47; 67) | exact | 47, 67 |
@@ -8617,6 +8675,7 @@ Full-model additions (§6): mechanical equilibrium at rest, booked work equals `
 | A colour outside sRGB keeps its lightness and hue and loses chroma (OKLCh, onto sRGB, not the display's own gamut); light brighter than the display scaled down by its brightest channel (Stage 82); exposure is fixed | Deep copper blue is drawn as a less saturated blue of the same lightness; a bright flame or a hot body is drawn at the display's brightest of its own colour, no brighter than a white wall |
 | What a vessel's clear surfaces reflect: the first one's is a ray walked as a mirror's (Stage 109: it shows what is held in front, the room's faces, the wall), the rest the room in front, one radiance, not traced (a metal's is traced, Stage 78); only a first reflection or a mirror shows another thing; a ray meets each layer once and at most one complex in it, nothing of its own layer: vessels side by side do not see each other, a mirror shows only the layers in front of it (Stage 114, the user's rules); a body of a complex is traced inside it, but what its own surfaces turn away, its haze and its heap send toward the eye through all of the outer one's liquid and surfaces, the half behind it too (Stage 83: each body's light is gathered as one, the outer first); a complex holds four bodies at most; a pixel's rays are its corners' and its middle's at four wavelengths, a ray between them the cubic through them, and what that leaves out comes by the mean of a few traced rays a frame; a ray is followed through sixteen surfaces and four turnings back in one body, then goes straight on | A glass rim's inner glints show the room's mean, not a reflected image; a tube in a coloured bath shows its own glints a little darker than they are (the bath's back wall and liquid between); a pixel on a rim, a liquid's surface or a fold is grainy for some frames after what it looks through moves, and right once it rests (`O4`); light held in the glass of a rim is not followed to its end (1 to 2% of the pixels read by rays differ visibly from rays followed without limit) |
 | The picture is drawn with limits on a ray where its frame cannot afford none (Stage 465, the user's choice; Stage 484; §12.3). It starts with five: no reflection inside a vessel past its first clear surface's is followed (its share crosses its vessel as the ray did and shows the wall's light at the pixel); a ray is traced at one wavelength, 550 nm, and every colour lands where it does (a prism's and a grating's rays at four); a ray turned back inside a body, or one that has met four of its surfaces, goes straight on; a pixel whose rays all go one way shows its beam's estimate, with no chance rays to correct it. While frames keep the display's refresh they are lifted to the picture with none, as far as the frame affords; frames missed bring them back. The truth, the CPU's frames and `make run FULL=1` are the picture with none | With the five, under 1 % of a picture's pixels differ visibly from the picture with no limit (the most, of thirteen scenes: 0.7 %, tubes in a bath carried): faint second reflections in glass are a share of the wall's light, a rim's colour fringes are gone, the light held in a rim ends sooner. A bench whose frame has room shows the picture with none half a second after its frames keep the refresh; a view whose frame is missed (vessels seen close and changing) keeps the five |
+| On the GPU, pixels whose work a frame cannot hold wait their turn as they are (Stage 382, 464, 495; §12.3): one with no kept rays and one whose rays moved are traced again in turns, and one whose content alone changed (a liquid's colour, a bath's temperature at each step) is coloured again on its tile's turn, the stride set by the rays' budget, eight frames at most | A changing vessel seen close shows its content up to seven frames (a twentieth of a second) behind, tile by tile (2 by 32 pixels); at the fitted view, and whenever the changed pixels fit the budget, none waits |
 | A solution's index is its liquids' by volume (water's; from Stage 78 a metal's own, complex); the solutes' share (about 0.01 for 1 mol/L of copper sulfate) is not modelled; a heap of solid, the balloon and anything up and down (a liquid's surface, a vessel's floor) bend nothing | A strong solution bends as water does; a pool in a balloon is seen straight |
 | The room is a cube with black cells along its edges (twice the screen's width, sixteen cells across a face), what glass reflects is its faces' mean as one radiance (a metal's reflection is traced to them, ruled: Stage 78), the ruling of its faces is not drawn off the screen, and the wall is 20 cm behind the vessels: all design, not measured | Rims are darker than the wall, as on a lit bench; how much is the room's own |
 | The screen is one world in pixels: the wall behind the bench's plane at half a laboratory bench's 750 mm (Stage 319: 220 px at 1x) for every body, the hand's plane 120 px in front of it (calibrated); a body's own scale gives only its lengths in centimetres | A small vessel sees the wall from nearer, in its own centimetres, than a large one; a vessel picked up magnifies a little more |
