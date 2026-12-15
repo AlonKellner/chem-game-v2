@@ -2413,11 +2413,23 @@ none past the rich limit; the spirit's stream is its wick's rate`.
 
 **Roper's flame height (measured, the gate).** L = 1330 Q (T_room / T_fuel) / ln(1 + 1/S) for a round port, Q in m^3/s
 and S the moles of air a mole of the stream needs: F. G. Roper, Combust. Flame 29 (1977) 219, and Roper, Smith and
-Cunningham, Combust. Flame 29 (1977) 227 (the correlation, which holds for buoyant flames). The solver's stoichiometric
-height on its axis is held within 30 % of it for a Bunsen with its air below the rich limit (0.75 to 0.88 of it), and
-within 40 % for the spirit burner (0.62 to 1.0). The grid is not converged: 4 cells a bore's radius gave 0.6, and 6 give
-these (TDD 313, Open). Held by `measured: a flame's field is as high as Roper's laminar flame, and puffs at Cetegen and
+Cunningham, Combust. Flame 29 (1977) 227 (the correlation, which holds for buoyant flames). It is a luminous height (below):
+since Stage 488 the solver's stoichiometric height on its axis is held within a quarter of 0.73 of it (the measured
+stoichiometric share, Sunderland et al.) for a Bunsen with its air below the rich limit, and within 40 % of Roper's
+for the spirit burner, whose wick is not a round jet. A finer grid (8, 10 cells a radius) moves the heights by a few
+per cent (TDD 488). Held by `measured: a flame's field is as high as Roper's laminar flame, and puffs at Cetegen and
 Ahmed's frequency for its bore`.
+
+**A jet's stoichiometric height (measured, the gate; Stage 488).** P. B. Sunderland, B. J. Mendelson, Z.-G. Yuan and
+D. L. Urban, "Shapes of buoyant and nonbuoyant laminar jet diffusion flames", Combust. Flame 116 (1999) 376, Table 2:
+buoyant, attached, unflickering jets of methane in still air (bores 0.19 to 5.5 mm, 0.04 to 4.6 mg/s, Table 1), the
+height where the stoichiometric sheet (the peak of its blue light; a CH filter at 430 nm where soot hid it) crosses
+the axis, L = 0.129 d Re (95 %: 0.006), Re = 4 m / (pi mu d), mu the fuel's viscosity at 298 K; lengths within 5 %
+(95 %). Methane's viscosity at 298 K and 0.101325 MPa, 11.071 uPa s (NIST Chemistry WebBook, fluid properties).
+Roper's correlation, with his 1500 K and 20 mm^2/s, gives 0.178 (Table 2): Roper's heights are luminous ones, which
+exceed the stoichiometric by 10 to 60 % (their refs 15, 21). The solver's jets (`checks` in `data/flame.json`: 3.3 mm,
+1 and 3 mg/s) are held within 10 %. Held by `measured: a jet of methane's flame is as high as Sunderland et al.
+measured its stoichiometric height`.
 
 **The puffing frequency (measured, the gate).** f = 1.5 / D^0.5 (Hz, D the port's diameter in m): B. M. Cetegen and
 T. A. Ahmed, "Experiments on the periodic instability of buoyant plumes and pool fires", Combust. Flame 93 (1993) 157.
@@ -2451,7 +2463,7 @@ Held by `flame: each channel's light is the cone's it replaced: ...`.
 
 **Design.** The solver: 6 cells a bore's radius, 5 radii wide, 16 to 48 radii high (twice Roper's height), the corner
 of Burke and Schumann's temperature 0.01 of its rise, a coflow of 0.02 m/s, the expansion off in its top fifth, a
-step 1.5 cells of its fastest flow, settled 0.3 s, averaged 0.4 s. The Bunsen: (Stage 336: its bore and its gas a
+step 1.5 cells of its fastest flow, settled 0.8 s, averaged 1.0 s (Stage 488: the lazy flames' puffs most regular there; TDD 488). The Bunsen: (Stage 336: its bore and its gas a
 laboratory burner's, below; Stage 313's a 10 mm bore, 600 mL/min of methane) a fifth of its gas at its least, primary air 0.85 of the stoichiometric wide open, its inner cone's shell
 0.3 mm, drawn at its true size. Each ladder's rungs.
 

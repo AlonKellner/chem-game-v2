@@ -1,5 +1,21 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-15, Stage 488; converged flames)
+
+- `docs/TDD_488_CONVERGED_FLAMES.md` (T-BURN-1, R-BURN-1). The picture alone: no instrument's reading moves.
+  - **The study** (`tools/flame_study.py`: each variant's rungs solved on the runners, a rung a shard; `chem_flamegen`
+    says each rung's time and Roper's height): 6, 8 and 10 cells a bore's radius, settled 0.3 or 0.8 s, averaged 0.4
+    or 1.0 s. A finer grid moves the heights by a few per cent and makes a lazy flame's puffs no more regular (they
+    are chaotic); a longer average makes them regular: 0.57 to 0.98 of four of the five lazy rungs' fluctuation held
+    by their first harmonics (0.10 to 0.96 before).
+  - **The flames were never short.** Roper's correlation is a luminous height; Sunderland et al. (Combust. Flame
+    116, 1999) measured the stoichiometric one at 0.73 of it, where the solver's are. `data/flame.json` "checks":
+    two methane jets at their conditions, solved with the ladders and held within 10 % of their L = 0.129 d Re; the
+    Bunsen's ladder held within a quarter of 0.73 of Roper's (was within 35 % of Roper's).
+  - **Settled 0.8 s, averaged 1.0 s** (were 0.3 and 0.4): the ladders solved on the runners (`make flame-fields`).
+  - The spirit burner's flame is steady at every setting averaged 1.0 s, as a small wick flame in still air is: it
+    stays drawn still (a draught is T-BURN-11's).
+
 ## Unreleased (2026-12-14, Stage 481; a flame's rung kept by what it is made of)
 
 - `docs/TDD_481_FLAME_SOLVE_KEYS.md` (T-BURN-0). Tooling: the flame fields are the same bytes (`0861f61c…`); no

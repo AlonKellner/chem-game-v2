@@ -57,16 +57,53 @@ against Roper's, and what the first eight harmonics of its light hold of its flu
   27 % short (were 16 to 32), the spirit burner's -5 to 35 % (were 0 to 39): the diffusivity grows as T^1.7, so the
   Burke and Schumann adiabatic temperature over-diffuses the flame. It is part of the gap, not all of it. Bunsen 0.05
   held 0.97 there: the lazy flames' regularity is chaotic in every setting.
+- **Roper's height is a luminous height.** Sunderland, Mendelson, Yuan and Urban (Combust. Flame 116, 376, 1999)
+  measured where the stoichiometric sheet (its peak blue light) crosses the axis in buoyant, attached, unflickering
+  jets: methane's L = 0.129 d Re (Table 2), where Roper's correlation, fitted to luminous heights, gives 0.178. A
+  flame's stoichiometric height is some 0.73 of Roper's (luminous heights exceed stoichiometric ones by 10 to 60 %,
+  their refs 15, 21), and the solver's heights are its stoichiometric one: the Bunsen's lazy rungs at 0.68 to 0.84 of
+  Roper's are where a measured flame is. The gap was never the solver's; a cooler flame would move it away from the
+  measurement. (Roper's model matches their buoyant lengths with a diffusion temperature of 2190 K: the adiabatic one,
+  as the solver's.)
 - Cost: base 6.3 CPU-min (its longest rung 1.4 min), 8 cells 15.6 (3.2), the longer average 33.2 (3.1).
 
+Second run (run/stage-488/1c9a92d4c, 139 min; the combined variants):
+
+| Rung | 6 cells, 0.8 + 1.0 s: short | held | 8 cells, 0.8 + 1.0 s: short | held | 10 cells, 0.8 + 1.0 s: short | held |
+|---|---|---|---|---|---|---|
+| Bunsen 0.05 | 23 % | 0.10 at 21 Hz | 23 % | steady | 21 % | 0.92 |
+| Bunsen 0.15 | 31 % | 0.96 | 31 % | 0.92 | 31 % | 0.87 |
+| Bunsen 0.30 | 27 % | 0.96 | 23 % | 0.73 | 20 % | 0.20 |
+| Bunsen 0.45 | 20 % | 0.57 | 22 % | 0.30 | 11 % | 0.42 |
+| Bunsen 0.60 | 13 % | 0.98 | 3 % | 0.57 | 4 % | 0.29 |
+| spirit 0.30 to 1.35 | 0 to 39 % | steady or noise | -15 to 37 % | noise | -17 to 36 % | noise |
+| CPU (longest rung) | 16.4 min (4.4) | | 39.8 (10.6) | | 73.9 (17.0) | |
+
+- **A lazy flame's puffs are chaotic, not under-resolved.** A finer grid makes them no more regular (10 cells: 0.30
+  open holds 0.20); a longer average makes the cycle's estimate steadier. Six cells, settled 0.8 s and averaged 1.0 s,
+  hold 0.57 to 0.98 of four of the five lazy rungs' fluctuation.
+- **The spirit burner's flame is steady.** Averaged 1.0 s, none of its rungs has a cycle: its 11 to 16 Hz above was
+  the short average's. A small wick flame in still air is steady (a candle flickers when bundled or in a draught);
+  the plan's "its tall flame flickers" is not what the solver finds, and the draught is T-BURN-11's (a flame and
+  what it meets).
+
 ## 3. The design
+
+- `data/flame.json` "field": settled 0.8 s, averaged 1.0 s; six cells a bore's radius kept. The ladders solved on
+  the runners (`make flame-fields`, Stage 481).
+- `"checks"`: two jets of methane at Sunderland et al.'s conditions (3.3 mm, 1 and 3 mg/s; Re 35 and 105), solved by
+  `chem_flamegen` with the ladders and kept in the same cache (`flame_solve::jet`), read by `flame_field::checks()`:
+  `measured: a jet of methane's flame is as high as Sunderland et al. measured its stoichiometric height` holds each
+  within 10 % (their coefficient's 95 % interval, 4.7 %, and their lengths' 5 %).
+- The Roper test's bounds: the Bunsen's lazy rungs against 0.73 of Roper's (the stoichiometric share) within a
+  quarter; the spirit burner's wick is not a round jet, its bound kept.
 
 ## 4. Phases
 
 | Phase | What | State |
 |---|---|---|
-| 0 | The study: the solver's settings against Roper's height, the puffs' regularity, the spirit's flicker, the cost | running |
-| 1 | The settings chosen; the ladders solved on the runners (`make flame-fields`); the tests' bounds tightened | |
+| 0 | The study: the solver's settings against Roper's height, the puffs' regularity, the spirit's flicker, the cost | done |
+| 1 | The settings chosen; Sunderland's jets; the ladders solved on the runners (`make flame-fields`); the tests' bounds tightened | in progress |
 | 2 | The drawn grid, if the pictures want it | |
 | 3 | The GPU's pictures, O4 and the pass's cost; docs; the commit gate; the user's look | |
 

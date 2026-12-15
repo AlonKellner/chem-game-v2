@@ -61,16 +61,16 @@ double luminance(const char *name) {
 
 TEST_CASE("measured: a flame's field is as high as Roper's laminar flame, and puffs at Cetegen and Ahmed's frequency for its bore (Stage 313)") {
 	// Roper's height for a Bunsen with its air near closed (a diffusion flame: no inner cone below the rich limit), its
-	// stoichiometric height on the axis: short of it by up to a quarter (the solver's grid, six cells a bore's radius,
-	// is not converged: four cells gave flames 40 % short; docs/TDD_313_FLAME_FIELDS.md, Open), a spirit burner's by up
-	// to two fifths; (Stage 336) at a laboratory burner's gas the lazy flame by up to a third (some of it unsettled in
-	// the solver's 0.3 s: settled 0.8 s, 0.3 open is 27 % short, not 31 %; docs/TDD_336_BUNSEN_GAS.md)
+	// stoichiometric height on the axis: (Stage 488) Roper's is a luminous height, a flame's stoichiometric one some
+	// 0.73 of it (Sunderland et al. 1999, Table 2: methane's 0.129 against Roper's 0.178), held within a quarter of
+	// that (a lazy flame's puffs, a stream partly premixed); a spirit burner's, whose wick is no round jet, within two
+	// fifths of Roper's. A finer grid moves these by a few per cent (docs/TDD_488_CONVERGED_FLAMES.md).
 	for (const double v : { 0.05, 0.15, 0.3, 0.45, 0.6 }) {
 		const ff::Stream s = ff::bunsen(v);
 		REQUIRE(s.flame_speed_m_s == 0.0);
 		const double roper = roper_m(s, 9.52, 16.04), solved = rung("bunsen", v).stoichiometric_m;
 		MESSAGE("bunsen " << v << ": " << solved * 1e3 << " mm, Roper's " << roper * 1e3 << " mm");
-		CHECK(solved == doctest::Approx(roper).epsilon(0.35));
+		CHECK(solved == doctest::Approx(0.73 * roper).epsilon(0.25));
 	}
 	for (const double share : { 0.3, 0.65, 1.0, 1.35 }) {
 		const ff::Stream s = ff::spirit(share);
