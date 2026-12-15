@@ -241,3 +241,43 @@ TEST_CASE("sizes settle: poured off settled coarse grains, the cloudy liquid tak
 	const double tipped = 1.0 / 4.05 * 6.0 / 3.14159265358979323846 * (1.0 / std::pow(60e-4, 3.0) + 1.0 / std::pow(30e-4, 3.0));
 	CHECK(all_of == doctest::Approx(tipped).epsilon(1e-4));
 }
+
+TEST_CASE("sizes settle: the clear top of the coarse poured off, the fines of it go and the coarse still falling stay as many as they were (Stage 513)") {
+	// 60 um grains and 30 um ones in a cylinder, the coarse's front a third of the way down: its top quarter poured off,
+	// beside a cylinder let be for as long
+	const auto set = [] {
+		auto l = open(vessel("both", 2, R"({"water": {"g": 90}})", R"("measuring_cylinder", "volume_ml": 100)") + "," + vessel("jar0", 7, malachite(1.0, 60.0)) + "," + vessel("jar1", 12, malachite(1.0, 30.0)) + "," + vessel("off", 18, "{}"));
+		ok(*l, R"({"do": "tip", "species": "malachite", "from": "jar0", "to": "both", "all": true})");
+		ok(*l, R"({"do": "tip", "species": "malachite", "from": "jar1", "to": "both", "all": true})");
+		ok(*l, R"({"do": "stir", "vessel": "both", "on": true})");
+		wait(*l, 60);
+		ok(*l, R"({"do": "stir", "vessel": "both", "on": false})");
+		wait(*l, 40);
+		return l;
+	};
+	const auto held = [](lab::Lab &l, bool coarse) {
+		double cm3 = 0.0;
+		for (const lab::ItemView::Held &h : item(l, "both").held_sizes) {
+			cm3 += (width_um(h.cm3, h.grains) > 45.0) == coarse ? h.cm3 : 0.0;
+		}
+		return cm3;
+	};
+	auto poured = set(), let_be = set();
+	const double coarse = held(*poured, true), fine = held(*poured, false);
+	REQUIRE(coarse > 0.02);
+	ok(*poured, R"({"do": "hold", "item": "both", "over": "off"})");
+	ok(*poured, R"({"do": "pour", "from": "both", "rate": 1})");
+	std::string why;
+	for (int k = 0; k < 60 * 60 && item(*poured, "off").liquid_ml < 20.0; ++k) {
+		REQUIRE(poured->advance(1, why));
+		REQUIRE(let_be->advance(1, why));
+	}
+	ok(*poured, R"({"do": "pour", "from": "both", "rate": 0})");
+	wait(*poured, 2); // (what is in the air lands)
+	wait(*let_be, 2);
+	const double off = item(*poured, "off").solid_ml;
+	MESSAGE("held: coarse " << coarse << ", fine " << fine << " cm3; " << off << " cm3 poured off with " << item(*poured, "off").liquid_ml << " mL; then coarse " << held(*poured, true) << " where let be " << held(*let_be, true) << ", fine " << held(*poured, false) << " where let be " << held(*let_be, false));
+	CHECK(off > 0.01);
+	CHECK(held(*poured, true) == doctest::Approx(held(*let_be, true)).epsilon(0.05));
+	CHECK(held(*poured, false) + off == doctest::Approx(held(*let_be, false)).epsilon(0.05));
+}

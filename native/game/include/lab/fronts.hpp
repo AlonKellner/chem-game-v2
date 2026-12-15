@@ -27,8 +27,9 @@ struct Fallen {
 // (a tube spinning; 0: even): a speed that grows with the field takes a grain (e^(steeper v t) - 1) / steeper
 Fallen fallen(const Size &size, double clock, double steeper = 0.0);
 
-// how deep a size still stands, of the `reach` from where it began down to the bed: the mean over its speeds
-double depth_left(const Fallen &f, double reach);
+// how deep a size still stands, of the `reach` from where it began down to the bed: the mean over its speeds. `over`: of that
+// reach, what is over the surface now (poured off, drawn, dried away since): no grain stands there
+double depth_left(const Fallen &f, double reach, double over = 0.0);
 // the share of a size's speeds whose tops stand `under` where they began, or over it (1: all of them; 0: all have passed)
 double still_at(const Fallen &f, double under);
 
@@ -38,12 +39,12 @@ double still_at(const Fallen &f, double under);
 std::vector<double> held_of(const std::vector<Size> &sizes, const std::vector<double> &had, double held);
 
 // the sizes let fall on, from `was` to `now`: what of each stays held up, and the bed, which rose to meet them by what it
-// took, lying at `packing` of its bulk
+// took, lying at `packing` of its bulk. `level`: the surface (under where they began, where the vessel was poured from since)
 struct Settled {
 	std::vector<double> held;
 	double bed = 0.0;
 };
-Settled settled(const std::vector<double> &held, const std::vector<Fallen> &was, const std::vector<Fallen> &now, double began, double bed, double packing);
+Settled settled(const std::vector<double> &held, const std::vector<Fallen> &was, const std::vector<Fallen> &now, double began, double level, double bed, double packing);
 
 // how much of a second of free fall a second is, where solids fill `share` of the cloud (Richardson and Zaki's, every grain
 // by all there are: `flocs::constants().hindered`)

@@ -349,11 +349,11 @@ Record<Item> make_item_record() {
 	f.push_back(num<Item>("bed_share", ITEM(bed_share)).when([](const Item &x) { return x.bed_share > 0.0; }).since(316));
 	f.push_back(num<Item>("floc_m", ITEM(floc_m)).when([](const Item &x) { return x.floc_m > 0.0; }).since(316));
 	// (Stage 513) a cloud of several sizes, let go: where it began, its clock, how far its flocs came, what it held up
-	f.push_back(tuple<Item>("falling", { num<Item>("began_m3", IN(falling.began_m3)), num<Item>("clock_s", IN(falling.clock_s)), num<Item>("flocs_m3", IN(falling.flocs_m3)), num<Item>("held_m3", IN(falling.held_m3)) })
+	f.push_back(tuple<Item>("falling", { num<Item>("began_m3", IN(falling.began_m3)), num<Item>("clock_s", IN(falling.clock_s)), num<Item>("flocs_m3", IN(falling.flocs_m3)), num<Item>("held_m3", IN(falling.held_m3)), num<Item>("level_m3", IN(falling.level_m3)) })
 			.when([](const Item &x) { return x.falling.began_m3 > 0.0; })
 			.since(513));
 	f.push_back(list<Item>("falling_sizes", IN(falling.sizes), falling_size_record).when([](const Item &x) { return !x.falling.sizes.empty(); }).since(513));
-	f.push_back(tuple<Item>("rise_falling", { num<Item>("began_m3", IN(rise.falling.began_m3)), num<Item>("clock_s", IN(rise.falling.clock_s)), num<Item>("flocs_m3", IN(rise.falling.flocs_m3)), num<Item>("held_m3", IN(rise.falling.held_m3)) })
+	f.push_back(tuple<Item>("rise_falling", { num<Item>("began_m3", IN(rise.falling.began_m3)), num<Item>("clock_s", IN(rise.falling.clock_s)), num<Item>("flocs_m3", IN(rise.falling.flocs_m3)), num<Item>("held_m3", IN(rise.falling.held_m3)), num<Item>("level_m3", IN(rise.falling.level_m3)) })
 			.when([](const Item &x) { return x.rise.falling.began_m3 > 0.0; })
 			.since(513));
 	f.push_back(list<Item>("rise_falling_sizes", IN(rise.falling.sizes), falling_size_record).when([](const Item &x) { return !x.rise.falling.sizes.empty(); }).since(513));

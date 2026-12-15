@@ -17,7 +17,10 @@ Fallen fallen(const Size &size, double clock, double steeper) {
 	return { down(size.slow), down(size.fast) };
 }
 
-double depth_left(const Fallen &f, double reach) {
+double depth_left(const Fallen &f, double reach, double over) {
+	if (over > 0.0) {
+		return over < reach ? std::max(depth_left(f, reach) - depth_left(f, over), 0.0) : 0.0;
+	}
 	if (!(reach > f.least)) {
 		return 0.0;
 	}
@@ -57,28 +60,29 @@ std::vector<double> held_of(const std::vector<Size> &sizes, const std::vector<do
 	return out;
 }
 
-Settled settled(const std::vector<double> &held, const std::vector<Fallen> &was, const std::vector<Fallen> &now, double began, double bed, double packing) {
+Settled settled(const std::vector<double> &held, const std::vector<Fallen> &was, const std::vector<Fallen> &now, double began, double level, double bed, double packing) {
 	Settled out;
 	out.held = held;
 	out.bed = bed;
+	const double over = began - level;
 	std::vector<double> thick(held.size(), 0.0); // (what of each stands a unit of height under its top)
 	double all = 0.0;
 	for (size_t k = 0; k < held.size(); ++k) {
-		const double depth = depth_left(was[k], began - bed);
+		const double depth = depth_left(was[k], began - bed, over);
 		thick[k] = depth > 0.0 ? held[k] / depth : 0.0; // (none: it has come down)
 		all += held[k];
 	}
 	const auto joins = [&](double at) { // what the bed takes, its top there
 		double stays = 0.0;
 		for (size_t k = 0; k < held.size(); ++k) {
-			out.held[k] = std::min(thick[k] * depth_left(now[k], began - at), held[k]);
+			out.held[k] = std::min(thick[k] * depth_left(now[k], began - at, over), held[k]);
 			stays += out.held[k];
 		}
 		return all - stays;
 	};
 	// the bed's top is where what it took, packed, reaches: what it takes grows with its height slower than the height does
 	// (a cloud thinner than its bed), so there is one such
-	double lo = bed, hi = std::max(std::min(bed + all / packing, began), bed);
+	double lo = bed, hi = std::max(std::min(bed + all / packing, std::min(level, began)), bed);
 	for (int i = 0; i < 50 && hi - lo > 1e-13 * began; ++i) {
 		const double mid = 0.5 * (lo + hi);
 		(bed + joins(mid) / packing > mid ? lo : hi) = mid;

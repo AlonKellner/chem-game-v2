@@ -40,7 +40,7 @@ Run let_go(const std::vector<Size> &sizes, double height, double seconds, int st
 		const std::vector<Fallen> was = at(r.clock);
 		const std::vector<double> held = held_of(sizes, r.of, r.held);
 		r.clock += seconds / steps * (hindered ? hindrance(r.held / (height - r.bed)) : 1.0);
-		const Settled now = settled(held, was, at(r.clock), height, r.bed, PACKING);
+		const Settled now = settled(held, was, at(r.clock), height, height, r.bed, PACKING);
 		r.of = now.held;
 		r.held = sum(now.held);
 		r.bed = now.bed;
@@ -156,4 +156,35 @@ TEST_CASE("fronts: in a field that grows with depth a grain's fall is dr/dt = v 
 	}
 	CHECK(fallen(one, 200.0, g).least == doctest::Approx(r).epsilon(1e-7));
 	CHECK(fallen(one, 200.0, 1e-12).least == doctest::Approx(0.04).epsilon(1e-9));
+}
+
+TEST_CASE("fronts: cut from the top, each size stands as it stood, under the new surface, and falls on as it fell (Stage 513)") {
+	// three sizes let go through 0.1 m^3, the surface then taken down to 0.06: the slowest's top is over it, the fastest's
+	// under; a spread one's ramp across it
+	const std::vector<Size> sizes{ { 1e-7, 1e-3, 1e-3 }, { 1e-7, 3e-4, 5e-4 }, { 1e-7, 1e-4, 1e-4 } };
+	const double height = 0.1, level = 0.06, clock = 80.0;
+	std::vector<Fallen> f;
+	for (const Size &s : sizes) {
+		f.push_back(fallen(s, clock));
+	}
+	CHECK(depth_left(f[0], height, height - level) == doctest::Approx(0.02)); // (its top at 0.02: not cut)
+	CHECK(depth_left(f[2], height, height - level) == doctest::Approx(level)); // (its top at 0.092: to the surface)
+	// the ramp's tops from 0.06 up to 0.076: all over the surface; a little later, some under it
+	CHECK(depth_left(f[1], height, height - level) == doctest::Approx(level));
+	const Fallen later = fallen(sizes[1], 100.0); // (tops from 0.05 to 0.07: half of them over it)
+	CHECK(depth_left(later, height, height - level) == doctest::Approx(0.5 * level + 0.5 * 0.055));
+	// let fall on: what is held is what stands under its top and the surface, the bed what landed
+	std::vector<double> held;
+	for (size_t k = 0; k < 3; ++k) {
+		held.push_back(1e-6 * depth_left(f[k], height, height - level)); // (each a millionth of its room)
+	}
+	std::vector<Fallen> now;
+	for (const Size &s : sizes) {
+		now.push_back(fallen(s, 100.0));
+	}
+	const Settled s = settled(held, f, now, height, level, 0.0, PACKING);
+	CHECK(s.held[0] < 1e-6 * 2e-6);
+	CHECK(s.held[1] == doctest::Approx(1e-6 * 0.0575).epsilon(1e-4));
+	CHECK(s.held[2] == doctest::Approx(1e-6 * level).epsilon(1e-4)); // (its top at 0.09 still: none of it thinner)
+	CHECK(s.bed * PACKING == doctest::Approx(sum(held) - sum(s.held)).epsilon(1e-6));
 }

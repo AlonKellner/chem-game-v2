@@ -417,7 +417,7 @@ struct Item : Air {
 	// its cloud's top), how long it has fallen (s of free fall), how far its flocs have come down (m^3), and what it held up
 	// as the step ended (m^3: more is born since), of each size its own. None: of one size
 	struct Falling {
-		double began_m3 = 0.0, clock_s = 0.0, flocs_m3 = 0.0, held_m3 = 0.0;
+		double began_m3 = 0.0, clock_s = 0.0, flocs_m3 = 0.0, held_m3 = 0.0, level_m3 = 0.0;
 		struct Size {
 			std::string species;
 			double size_m = 0.0, m3 = 0.0;
@@ -1819,7 +1819,7 @@ struct Lab::Impl {
 	// and its zones with them
 	Zones sized(const Item &x, const Set &s, const Whole &all) const;
 	// its sizes' clock where its bulk is now `bulk` (m^3), some of it gone from its surface since
-	static Item::Falling cut_to(const Set &s, double bulk);
+	static Item::Falling at_level(const Set &s, double bulk);
 	// how a speed (m/s) is one of the bulk (m^3/s) in its column: its mean section, m^2
 	double section_of(const Item &x, double bulk) const;
 	// what of each size of a set's graded solids stands between two heights of the set's, a share of all there is of it: its

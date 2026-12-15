@@ -37,7 +37,9 @@ come, and what it holds up of each size. No front is kept a size: each follows f
   share; more (born, stirred up), the slowest first, as many as there are, and the clock is that much younger.
   (First built without keeping them, shared by the clock alone: while its liquid turned, the shares were dealt out again
   each step, and more fine grains landed than there were.)
-- **Cut from the top** (poured, drawn, dried): the cloud goes on from its new surface, its highest top where it stood.
+- **Cut from the top** (poured, drawn, dried): each size stands as it stood, under the surface that is now; the clock and
+  where the cloud began stay as they were, over that surface. (First built as a cloud let go again from its new surface:
+  the coarse grains jumped back up to it and left with the pour, 16 % of them in the test's.)
 - **Mixed** (a stirrer, its swirl dying, a stream landing): its clock at nought; each size leaves the mixed cloud at its
   own speed, down to what the turning still holds up of it (the slowest first).
 
@@ -57,20 +59,19 @@ A cloud of one size, and one all of flocs, is Stage 316's, to the bit.
 
 `native/tests/game/test_fronts.cpp`, against exact answers: two sizes at their own speeds in one step or a thousand;
 Kynch's bed for one crowded size; eight sizes of a log-normal powder against Oden's integral over the whole spread (off
-by 1.4 % of it at most); what is held of each size as there come to be fewer or more; the field's integral.
+by 1.4 % of it at most); what is held of each size as there come to be fewer or more; the field's integral; a cut cloud's sizes.
 
 `native/tests/game/test_sizes_settle_lab.cpp`, in a vessel: 1 g of malachite at 120 um and 1 g at 30 um stirred up in a
 beaker: 99 % of the coarse down 17 s after the stirrer stops, the fine at 66 s, the bed graded from 122 um, no deposit
 of more grains than there are or of a width outside its sizes, a lab saved halfway the same;
-in a cylinder the top of the cloud is the fines'; poured off by hand, 5.3 million fine grains go and no coarse one; a
+in a cylinder the top of the cloud is the fines'; poured off by hand, 5.5 million fine grains go and no coarse one;
+the cylinder's top third poured off while the coarse still falls leaves as much coarse held as one let be; a
 solid of one size keeps no clock.
 
 ## Open
 
 - **One section.** Fronts are read over the vessel's mean section; a conical tube's narrowing tip thickens what settles
   in it, which is not modelled. Stage 316's one front still reads each height's own section.
-- **A cut cloud is let go from its surface as a whole**: a size slower than the slowest top's share of the cut begins
-  again from the new surface.
 - **A bed's deposit has one grain size** a solid (its mean by count): a thin band of 60 and 30 um together reads 40.
 - **A sediment poured by itself** gives every size of a solid alike.
 - **The law for mixed sizes runs fast.** Correcting each size by the total share overestimates its speed in a crowded

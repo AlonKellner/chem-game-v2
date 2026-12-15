@@ -614,7 +614,7 @@ auto Lab::Impl::section_of(const Item &x, double bulk) const -> double {
 }
 
 auto Lab::Impl::Zones::between(const Sized &p, double from, double to) const -> double {
-	const double lo = std::max(from, bed), hi = std::min(to, began);
+	const double lo = std::max(from, bed), hi = std::min(to, std::min(began, bulk));
 	return hi > lo ? p.thick * (fronts::depth_left(p.fallen, began - lo) - fronts::depth_left(p.fallen, began - hi)) : 0.0;
 }
 
@@ -641,16 +641,12 @@ auto Lab::Impl::sizes_at(const Zones &z, const Whole &all, double from, double t
 	}
 }
 
-auto Lab::Impl::cut_to(const Set &s, double bulk) -> Item::Falling {
-	// (Stage 513) its liquid poured off, drawn or dried from over where its cloud began: the cloud is let go from its new
-	// surface, its highest top (its slowest size's, Set::cloud_m3) where it stood, or at that surface where it was cut
+auto Lab::Impl::at_level(const Set &s, double bulk) -> Item::Falling {
+	// (Stage 513) its liquid poured off, drawn or dried from over where its cloud began: each size stands as it stood, under
+	// the new surface (fronts::depth_left's `over`). A rising set's heights are from that surface: it began as much nearer
 	Item::Falling f = s.falling;
-	const double cut = f.began_m3 - bulk;
-	if (cut > 0.0) {
-		const double fell = std::max(f.began_m3 - s.cloud_m3, 0.0);
-		f.began_m3 = bulk;
-		f.clock_s *= fell > cut ? (fell - cut) / fell : 0.0;
-		f.flocs_m3 = std::max(f.flocs_m3 - cut, 0.0);
+	if (s.rising) {
+		f.began_m3 = std::min(f.began_m3, bulk);
 	}
 	return f;
 }
@@ -658,7 +654,7 @@ auto Lab::Impl::cut_to(const Set &s, double bulk) -> Item::Falling {
 auto Lab::Impl::sized(const Item &x, const Set &s, const Whole &all) const -> Zones {
 	Zones z = zones_of(s, all);
 	z.parts = parts_of(x, s, all, z);
-	z.began = cut_to(s, z.bulk).began_m3;
+	z.began = at_level(s, z.bulk).began_m3;
 	return z;
 }
 
@@ -675,7 +671,7 @@ auto Lab::Impl::parts_of(const Item &x, const Set &s, const Whole &all, const Zo
 	// has come down since the cloud was let go (lab/fronts.hpp). Its cohesive grains, whatever their size, are in its flocs,
 	// which fall as one; the rest each alone, a class's neighbours' edges its own
 	std::vector<Sized> out;
-	const Item::Falling falling = cut_to(s, z.bulk);
+	const Item::Falling falling = at_level(s, z.bulk);
 	const double began = falling.began_m3, reach = began - z.bed;
 	if (!(z.held > 0.0) || !(reach > 0.0) || !(all.liquid_m3 > 0.0)) {
 		return out;
@@ -734,6 +730,13 @@ auto Lab::Impl::parts_of(const Item &x, const Set &s, const Whole &all, const Zo
 	const Field field = field_of(x);
 	const double steeper = field.surface > 0.0 ? field.gradient / field.surface / section : 0.0;
 	const fronts::Fallen flocs_fell{ falling.flocs_m3, falling.flocs_m3 };
+	// (poured off, drawn or dried since the last step: what is left of a size is what stood under the surface that is now)
+	const double over = std::max(began - z.bulk, 0.0);
+	const auto left_of = [&](const fronts::Fallen &fell) {
+		const Item::Falling &was = s.falling;
+		const double whole = z.bulk < was.level_m3 ? fronts::depth_left(fell, was.began_m3 - z.bed, std::max(was.began_m3 - was.level_m3, 0.0)) : 0.0;
+		return whole > 0.0 ? std::clamp(fronts::depth_left(fell, reach, over) / whole, 0.0, 1.0) : 1.0;
+	};
 	double alone = 0.0;
 	const auto take = [&](const Of &of, const std::vector<double> &m3, const std::vector<double> &size, double up, bool tipped) {
 		std::vector<double> speed;
@@ -742,7 +745,7 @@ auto Lab::Impl::parts_of(const Item &x, const Set &s, const Whole &all, const Zo
 		}
 		const std::vector<fronts::Size> falls = fronts::sizes_of(m3, size, speed);
 		std::vector<fronts::Size> each;
-		std::vector<double> had(2 * m3.size(), 0.0);
+		std::vector<double> had(2 * m3.size(), 0.0), under(2 * m3.size(), 0.0); // (what it held of each; of that, what stood under a cut)
 		std::vector<Sized> each_of;
 		// (what it held of each as the last step ended, at the size nearest it now: they grow and dissolve by hairs)
 		const std::string_view name = table().species(SpeciesId{ static_cast<int32_t>(of.species) }).id;
@@ -771,11 +774,21 @@ auto Lab::Impl::parts_of(const Item &x, const Set &s, const Whole &all, const Zo
 			const double both = had[2 * k] + had[2 * k + 1], most = both > m3[k] ? m3[k] / both : 1.0;
 			had[2 * k] *= most;
 			had[2 * k + 1] *= most;
+			under[2 * k] = had[2 * k] * left_of(each_of[2 * k].fallen);
+			under[2 * k + 1] = had[2 * k + 1] * left_of(each_of[2 * k + 1].fallen);
+		}
+		// (fewer than were kept: first what a cut took off the top, each size what stood there of it)
+		const double kept_m3 = std::accumulate(had.begin(), had.end(), 0.0), under_m3 = std::accumulate(under.begin(), under.end(), 0.0);
+		if (kept_m3 > up && kept_m3 > under_m3) {
+			const double part = std::min((kept_m3 - up) / (kept_m3 - under_m3), 1.0);
+			for (size_t k = 0; k < had.size(); ++k) {
+				had[k] -= part * (had[k] - under[k]);
+			}
 		}
 		const std::vector<double> holds = fronts::held_of(each, had, up);
 		for (size_t k = 0; k < each_of.size(); ++k) {
 			if (holds[k] > 1e-12 * z.held) {
-				const double depth = fronts::depth_left(each_of[k].fallen, reach);
+				const double depth = fronts::depth_left(each_of[k].fallen, reach, over);
 				each_of[k].m3 = holds[k];
 				each_of[k].thick = depth > 0.0 ? holds[k] / depth : 0.0;
 				alone += each_of[k].clumped ? 0.0 : holds[k];
@@ -1040,6 +1053,7 @@ auto Lab::Impl::settle_set(Item &x, Set &s, const Whole &all, double gives, doub
 		left_held = held > 0.0 ? held : 0.0;
 		if (left_held > 0.0 && s.falling.began_m3 > 0.0) {
 			s.falling.held_m3 = left_held;
+			s.falling.level_m3 = z.bulk;
 		} else {
 			s.falling = Item::Falling{};
 		}
@@ -1161,7 +1175,7 @@ auto Lab::Impl::settle_set(Item &x, Set &s, const Whole &all, double gives, doub
 	// mixed to its level while its liquid turns (its stirrer's, and as it dies down), or while a stream landing in it holds
 	// all it holds up (the liquid poured in mixes through it); else its cloud's top falls
 	const bool mixed = x.stirred || x.swirl > 0.0 || most >= z.held;
-	s.falling = cut_to(s, z.bulk);
+	s.falling = at_level(s, z.bulk);
 	double held = z.held, lying = z.solids - z.held, top = mixed ? z.bulk : z.top, bed_share = z.bed_share;
 	const bool on = knob_on(x, knobs::Knob::Settling) && !(x.drains_to >= 0 && x.cap > 0.0);
 	if (!on) {
@@ -1175,10 +1189,10 @@ auto Lab::Impl::settle_set(Item &x, Set &s, const Whole &all, double gives, doub
 	// (Stage 513, GAME_SPEC §6 Sizes settling) its cloud let go: from its level, its clock at nought while it is mixed; what
 	// is born in it since makes it that much younger
 	if (held > 0.0 && (mixed || !(s.falling.began_m3 > 0.0))) {
-		s.falling = Item::Falling{ top, 0.0, 0.0, held, std::move(s.falling.sizes) };
+		s.falling = Item::Falling{ mixed ? z.bulk : top, 0.0, 0.0, held, z.bulk, std::move(s.falling.sizes) };
 	} else if (held > s.falling.held_m3 * (1.0 + 1e-9)) {
 		const double old = s.falling.held_m3 / held;
-		s.falling = Item::Falling{ old * s.falling.began_m3 + (1.0 - old) * z.bulk, old * s.falling.clock_s, old * s.falling.flocs_m3, held, std::move(s.falling.sizes) };
+		s.falling = Item::Falling{ old * s.falling.began_m3 + (1.0 - old) * z.bulk, old * s.falling.clock_s, old * s.falling.flocs_m3, held, z.bulk, std::move(s.falling.sizes) };
 	}
 	const std::vector<Sized> sizes = held > 0.0 && z.share < gel ? parts_of(x, s, all, z) : std::vector<Sized>{};
 	const auto keep_sizes = [&](const std::vector<double> &m3) {
@@ -1209,7 +1223,7 @@ auto Lab::Impl::settle_set(Item &x, Set &s, const Whole &all, double gives, doub
 		// own speed. What lands packs as what it is
 		const double section = section_of(x, z.bulk), steeper = field.surface > 0.0 ? field.gradient / field.surface / section : 0.0;
 		const double flocs_m3_s = s.grain_m > 0.0 ? flocs::settling_m_s(s.floc_m, sus) * section : 0.0;
-		const double began = s.falling.began_m3;
+		const double began = s.falling.began_m3, level = std::min(began, z.bulk);
 		double fastest = 0.0, bed = z.bed;
 		std::vector<double> stays;
 		std::vector<fronts::Fallen> was;
@@ -1221,9 +1235,9 @@ auto Lab::Impl::settle_set(Item &x, Set &s, const Whole &all, double gives, doub
 			was.push_back(p.fallen);
 		}
 		const std::vector<double> floors = fronts::held_of(up, {}, floor);
-		const int steps = z.share > 1e-3 ? std::clamp(static_cast<int>(std::ceil(fastest * dt / std::max(0.05 * (began - bed), 1e-12 * z.bulk))), 1, 32) : 1;
-		for (int i = 0; i < steps && held > floor && began > bed; ++i) {
-			s.falling.clock_s += dt / steps * fronts::hindrance(std::min(held / (began - bed), 1.0));
+		const int steps = z.share > 1e-3 ? std::clamp(static_cast<int>(std::ceil(fastest * dt / std::max(0.05 * (level - bed), 1e-12 * z.bulk))), 1, 32) : 1;
+		for (int i = 0; i < steps && held > floor && level > bed; ++i) {
+			s.falling.clock_s += dt / steps * fronts::hindrance(std::min(held / (level - bed), 1.0));
 			s.falling.flocs_m3 += flocs_m3_s * dt / steps;
 			std::vector<fronts::Fallen> now;
 			for (const Sized &p : sizes) {
@@ -1237,11 +1251,11 @@ auto Lab::Impl::settle_set(Item &x, Set &s, const Whole &all, double gives, doub
 				return m3;
 			};
 			const double bed_was = bed;
-			fronts::Settled next = fronts::settled(stays, was, now, began, bed, gel);
+			fronts::Settled next = fronts::settled(stays, was, now, began, level, bed, gel);
 			double all_of = lands(next.held, false);
 			const double packs = all_of > 0.0 ? fresh_share(lands(next.held, true) / all_of, s.grain_m, s.floc_m) : gel;
 			if (std::abs(packs - gel) > 1e-3 * gel) {
-				next = fronts::settled(stays, was, now, began, bed, packs);
+				next = fronts::settled(stays, was, now, began, level, bed, packs);
 				all_of = lands(next.held, false);
 			}
 			// (what its liquid's turning holds up, the slowest first, does not land)
@@ -1267,7 +1281,7 @@ auto Lab::Impl::settle_set(Item &x, Set &s, const Whole &all, double gives, doub
 				x.came_down.push_back({ std::string(table().species(SpeciesId{ static_cast<int32_t>(p.species) }).id), m3, m3 / (3.14159265358979323846 / 6.0 * p.size_m * p.size_m * p.size_m) });
 			}
 		}
-		top = mixed ? z.bulk : std::max(began - std::min(least, began), bed);
+		top = mixed ? z.bulk : std::max(std::min(began - std::min(least, began), level), bed);
 		keep_sizes(stays);
 		if (mixed) {
 			s.falling.began_m3 = z.bulk;
