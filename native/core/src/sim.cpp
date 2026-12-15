@@ -18,6 +18,7 @@
 #include <cmath>
 #include <bit>
 #include <cstdlib>
+#include <cstdio>
 #include <cstdint>
 #include <utility>
 #include <vector>
@@ -2646,8 +2647,11 @@ std::vector<double> Simulation::burned_in(const Edge &e, const CellState &a, con
 			// steady burning by just sink / (1 - e^-sink))
 			const double began = sink > 1e-9 ? had * (1.0 - chem::exp(-sink)) / sink : had;
 			const double crossed = l * (full - steady) - l * (began - steady) * (1.0 - chem::exp(-both)) / both;
-			if (guiding_) {
-				guide_burned_.emplace_back(static_cast<int32_t>(cell), s); // (Stage 515)
+			// (Stage 515) brought in and burned as it comes (over a time constant of its burning a step): the two are solved
+			// over the step, which is the guide's only by how near what crosses is to filling the cell to the outside's
+			// fraction, the most an exchange may (E1)
+			if (guiding_ && std::getenv("NO3") == nullptr && sink >= 1.0 && full > left) {
+				guide_burned_.push_back(Burned{ static_cast<int32_t>(cell), s, std::max(crossed, 0.0) / (full - left) });
 			}
 			in[k] = crossed - (full - left) * (1.0 - chem::exp(-l));
 			more += in[k];
@@ -4574,6 +4578,9 @@ void Simulation::guide_after() {
 		const bool by_cell = phase == Phase::Liquid || (phase == Phase::Solid && std::getenv("NO1") == nullptr && s < guide_grains_.size() && guide_grains_[s] == 0);
 		return by_cell ? std::max(floor, guide_limits_.trace * static_cast<double>(total)) : floor;
 	};
+	const auto burned_here = [&](int32_t c, int32_t s) {
+		return std::any_of(guide_burned_.begin(), guide_burned_.end(), [&](const Burned &b) { return b.cell == c && b.species == s; });
+	};
 	guide_group_.assign(cells, -1);
 	std::vector<int32_t> tops;
 	for (const Column &col : columns_) {
@@ -4811,6 +4818,13 @@ void Simulation::guide_after() {
 				changed_ = Change{ share, static_cast<int32_t>(c), sp };
 			}
 		};
+		// (Stage 515) a gas burned as its mouth brings it, by how near a step comes to filling the cell with it, whether or
+		// not the cell then holds more than it did (at a steady burning it holds the same)
+		for (const Burned &b : guide_burned_) {
+			if (b.cell == static_cast<int32_t>(c)) {
+				note(b.filled, b.species);
+			}
+		}
 		const Thermal &t = kept_thermal(id);
 		// its temperature only where its matter changed: heat alone is the network's, solved over the step (§5)
 		const std::vector<int64_t> &now = world_.snapshot_cell(id).amount;
@@ -4951,8 +4965,8 @@ void Simulation::guide_after() {
 					const double gas_limit = is_gas ? gas_share(c, s, liquid_in(s, now)) : SHARE;
 					const double limit = is_gas ? gas_limit : loose ? loosely : dissolved_gas(s) ? std::min(SHARE, guide_limits_.dissolved_gas) : SHARE;
 					const double d = std::fabs(static_cast<double>(now[s] - g.amount[s]));
-					if (is_gas && std::getenv("NO3") == nullptr && std::find(guide_burned_.begin(), guide_burned_.end(), std::pair{ static_cast<int32_t>(c), sp }) != guide_burned_.end()) {
-						continue; // (Stage 515: burned as its mouth brought it, the two solved over the step)
+					if (is_gas && burned_here(static_cast<int32_t>(c), sp)) {
+						continue; // (Stage 515: burned as its mouth brought it: noted above by what crossed)
 					}
 					// (Stage 515) a vapour over a liquid an outlet runs in, and no rate reads, follows it
 					const double gas_trace = std::getenv("NO4") == nullptr && is_gas && took[c] != 0 && loose && liquid_in(s, now) ? guide_limits_.trace : GUIDE_GAS_TRACE;
