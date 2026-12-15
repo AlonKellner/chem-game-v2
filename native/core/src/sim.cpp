@@ -1,3 +1,4 @@
+#include <cstdlib>
 #include "chem/sim.hpp"
 
 #include "chem/equilibrium.hpp"
@@ -2640,6 +2641,9 @@ std::vector<double> Simulation::burned_in(const Edge &e, const CellState &a, con
 			// steady burning by just sink / (1 - e^-sink))
 			const double began = sink > 1e-9 ? had * (1.0 - chem::exp(-sink)) / sink : had;
 			const double crossed = l * (full - steady) - l * (began - steady) * (1.0 - chem::exp(-both)) / both;
+			if (guiding_) {
+				guide_burned_.emplace_back(static_cast<int32_t>(cell), s); // (Stage 515)
+			}
 			in[k] = crossed - (full - left) * (1.0 - chem::exp(-l));
 			more += in[k];
 		}
@@ -2667,6 +2671,7 @@ std::vector<double> Simulation::burned_in(const Edge &e, const CellState &a, con
 
 void Simulation::exchange_gases() {
 	exchanged_.clear();
+	guide_burned_.clear();
 	const SpeciesTable &table = world_.species();
 	const std::span<const Edge> edges = world_.edges();
 	// (Stage 111) every edge's exchange from the fractions as the process began: two vessels alike on one room's air
@@ -4386,6 +4391,13 @@ void Simulation::guide_before() {
 	guide_rated_gas_.assign(cells, 0); // (Stage 166)
 	if (guide_gases_.empty()) {
 		const SpeciesTable &species_table = world_.species();
+		// (Stage 515) a solid's grains some law reads: a surface law's, which its salt grows on or wears away
+		guide_grains_.assign(static_cast<size_t>(species_table.species_count()), 0);
+		for (const Reaction &r : reactions_) {
+			if (r.kinetics().law == Kinetics::Law::Surface && r.kinetics().in.index >= 0) {
+				guide_grains_[static_cast<size_t>(r.kinetics().in.index)] = 1;
+			}
+		}
 		for (int32_t s = 0; s < species_table.species_count(); ++s) {
 			if (species_table.species(SpeciesId{ s }).phase == Phase::Gas) {
 				guide_gases_.push_back(s);
@@ -4553,8 +4565,9 @@ void Simulation::guide_after() {
 	// concentration), and a solid its own: its first grains are what a salt grows on, where without them it must
 	// nucleate again
 	const auto trace_floor = [&](size_t s, double floor, int64_t total) {
-		const bool liquid = table.species(SpeciesId{ static_cast<int32_t>(s) }).phase == Phase::Liquid;
-		return liquid ? std::max(floor, guide_limits_.trace * static_cast<double>(total)) : floor;
+		const Phase phase = table.species(SpeciesId{ static_cast<int32_t>(s) }).phase;
+		const bool by_cell = phase == Phase::Liquid || (phase == Phase::Solid && std::getenv("NO1") == nullptr && s < guide_grains_.size() && guide_grains_[s] == 0);
+		return by_cell ? std::max(floor, guide_limits_.trace * static_cast<double>(total)) : floor;
 	};
 	guide_group_.assign(cells, -1);
 	std::vector<int32_t> tops;
@@ -4660,7 +4673,7 @@ void Simulation::guide_after() {
 			const double more = std::max(began.nuclei, nuclei);
 			if (more > 0.0) {
 				const double grains = static_cast<double>(std::max<int64_t>(world_.particles(CellId{ began.cell }, SpeciesId{ in }), 1));
-				share = std::max(share, std::min(1.0, more * step_seconds_ / grains / SHARE) * std::fabs(nuclei - began.nuclei) / more / guide_limits_.rate);
+				share = std::max(share, std::min(1.0, more * step_seconds_ / grains / SHARE) * std::fabs(nuclei - began.nuclei) / more / (guide_limits_.rate * (std::getenv("NUC") != nullptr ? std::atof(std::getenv("NUC")) : 1.0)));
 			}
 			if (share > changed_.share) {
 				changed_ = Change{ share, began.cell, in };
@@ -4933,15 +4946,20 @@ void Simulation::guide_after() {
 					const double gas_limit = is_gas ? gas_share(c, s, liquid_in(s, now)) : SHARE;
 					const double limit = is_gas ? gas_limit : loose ? loosely : dissolved_gas(s) ? std::min(SHARE, guide_limits_.dissolved_gas) : SHARE;
 					const double d = std::fabs(static_cast<double>(now[s] - g.amount[s]));
+					if (is_gas && std::getenv("NO3") == nullptr && std::find(guide_burned_.begin(), guide_burned_.end(), std::pair{ static_cast<int32_t>(c), sp }) != guide_burned_.end()) {
+						continue; // (Stage 515: burned as its mouth brought it, the two solved over the step)
+					}
+					// (Stage 515) a vapour over a liquid an outlet runs in, and no rate reads, follows it
+					const double gas_trace = std::getenv("NO4") == nullptr && is_gas && took[c] != 0 && loose && liquid_in(s, now) ? guide_limits_.trace : GUIDE_GAS_TRACE;
 					if (is_gas && whole_gas > 0) {
 						// (Stage 342) a trace of the gas by the gas's measure (GUIDE_GAS_TRACE)
-						const double own = gas_limit * std::max({ floor, GUIDE_GAS_TRACE * static_cast<double>(whole_gas), static_cast<double>(std::max(now[s], g.amount[s])) });
+						const double own = gas_limit * std::max({ floor, gas_trace * static_cast<double>(whole_gas), static_cast<double>(std::max(now[s], g.amount[s])) });
 						if (open_made_up) {
 							// its fraction of the gas, of itself (the floor as a fraction of the gas; gas where there was
 							// none, or none where there was: no fraction changed)
 							if (static_cast<double>(gas_was) >= floor && static_cast<double>(gas_is) >= floor) {
 								const double was = static_cast<double>(g.amount[s]) / static_cast<double>(gas_was), is = static_cast<double>(now[s]) / static_cast<double>(gas_is);
-								note(std::fabs(is - was) / (gas_limit * std::max({ was, is, floor / static_cast<double>(whole_gas), GUIDE_GAS_TRACE })), static_cast<int32_t>(s));
+								note(std::fabs(is - was) / (gas_limit * std::max({ was, is, floor / static_cast<double>(whole_gas), gas_trace })), static_cast<int32_t>(s));
 							}
 						} else {
 							// of itself, what its cell's reactions made of the change; the change as a part of the whole
@@ -4952,7 +4970,7 @@ void Simulation::guide_after() {
 						continue;
 					}
 					// (Stage 256) a liquid's trace by the cell's measure: `trace` of its matter; (Stage 342) a gas's by its gas's
-					const double least = is_gas ? std::max(floor, GUIDE_GAS_TRACE * static_cast<double>(cell_gas)) : trace_floor(s, floor, total);
+					const double least = is_gas ? std::max(floor, gas_trace * static_cast<double>(cell_gas)) : trace_floor(s, floor, total);
 					note(d / (limit * std::max(least, static_cast<double>(std::max(now[s], g.amount[s])))), static_cast<int32_t>(s));
 				}
 			}
