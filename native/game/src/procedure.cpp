@@ -195,24 +195,25 @@ doc::Runs worded(const json &c) {
 		return { text("took the cuvette out of "), n("spectrophotometer") };
 	}
 	if (verb == "load") { // (Stage 423; Stage 468: or a centrifuge)
-		return c.contains("centrifuge") ? doc::Runs{ text("loaded "), n("item"), text(" into "), n("centrifuge") } : doc::Runs{ text("stood "), n("item"), text(" in "), n("rack") };
+		const char *holder = c.contains("ultracentrifuge") ? "ultracentrifuge" : "centrifuge"; // (Stage 508)
+		return c.contains(holder) ? doc::Runs{ text("loaded "), n("item"), text(" into "), n(holder) } : doc::Runs{ text("stood "), n("item"), text(" in "), n("rack") };
 	}
 	if (verb == "unload") {
-		const char *holder = c.contains("centrifuge") ? "centrifuge" : "rack";
+		const char *holder = c.contains("ultracentrifuge") ? "ultracentrifuge" : c.contains("centrifuge") ? "centrifuge" : "rack";
 		if (c.contains("item")) {
 			return { text("took "), n("item"), text(" out of "), n(holder) };
 		}
 		return { text("took a tube out of "), n(holder) };
 	}
 	if (verb == "lid") { // (Stage 468)
-		return { text(c.value("open", false) ? "opened the lid of " : "shut the lid of "), n("centrifuge") };
+		return { text(c.value("open", false) ? "opened the lid of " : "shut the lid of "), n(c.contains("ultracentrifuge") ? "ultracentrifuge" : "centrifuge") };
 	}
 	if (verb == "spin") {
 		const std::optional<double> seconds = num(c, "seconds");
-		return { text("spun "), n("centrifuge"), text(" at " + printed("%.0f rpm", num(c, "rpm").value_or(0.0)) + (seconds ? " for " + printed("%.0f s", *seconds) : std::string())) };
+		return { text("spun "), n(c.contains("ultracentrifuge") ? "ultracentrifuge" : "centrifuge"), text(" at " + printed("%.0f rpm", num(c, "rpm").value_or(0.0)) + (seconds ? " for " + printed("%.0f s", *seconds) : std::string())) };
 	}
 	if (verb == "stop") {
-		return { text("stopped "), n("centrifuge") };
+		return { text("stopped "), n(c.contains("ultracentrifuge") ? "ultracentrifuge" : "centrifuge") };
 	}
 	if (verb == "tune") {
 		return { text("set "), n("spectrophotometer"), text(" to " + printed("%.0f nm", num(c, "nm").value_or(0.0))) };

@@ -1368,7 +1368,7 @@ bool Lab::Impl::cmd_load(const json &c, std::string &why) {
 	if (!instrument(c, nullptr, rack, why) || !item(c, "item", Kind::Vessel, thing, why)) {
 		return false;
 	}
-	if (items[static_cast<size_t>(rack)].kind == Kind::Centrifuge) {
+	if (spins(items[static_cast<size_t>(rack)].kind)) {
 		return load_centrifuge(c, rack, thing, why); // (Stage 468)
 	}
 	const Item &r = items[static_cast<size_t>(rack)];
@@ -1454,7 +1454,7 @@ bool Lab::Impl::cmd_unload(const json &c, std::string &why) {
 	if (!instrument(c, nullptr, rack, why)) {
 		return false;
 	}
-	if (items[static_cast<size_t>(rack)].kind == Kind::Centrifuge) {
+	if (spins(items[static_cast<size_t>(rack)].kind)) {
 		return unload_centrifuge(c, rack, why); // (Stage 468)
 	}
 	const std::vector<int> held = places_of(*this, items[static_cast<size_t>(rack)]); // (of the lab's own item: by its place among them)

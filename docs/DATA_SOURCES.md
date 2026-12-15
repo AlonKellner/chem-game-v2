@@ -3901,6 +3901,34 @@ guide's steps), held within 5 %.
 **Design:** an imbalance shakes the machine over 2 g and trips its drive over 10 g (no maker's figure); unbraked it
 coasts down in 120 s from 4000 rpm (the lid's wait after a fault: the manual does not give brake step 0's time).
 
+## An ultracentrifuge (Stage 508)
+
+The ultracentrifuge and its tube (GAME_SPEC §13 ultracentrifuge; `docs/TDD_508_ULTRACENTRIFUGE.md`):
+`data/centrifuges.json`, `data/glassware.json`. Read 2026-12-15.
+
+**The rotor.** Beckman Coulter, *MLS-50 Rotor*, TL-TB-023D, February 2008 (a published copy; the 2018 issue,
+TL-TB-023CC, gives the same), for the Optima MAX tabletop ultracentrifuges: a swinging-bucket rotor of **4 buckets**,
+**50 000 rpm**, **268 000, 201 000 and 133 000 × g at 95.8, 71.7 and 47.5 mm** of the axis; up in **8¼ min** and down in
+**4**, fully loaded; rated for **1.2 g/mL**, a denser solution at no more than 50 000 √(1.2/ρ) rpm (its eq. 6). Its
+buckets' caps close on O-rings and hold the room's pressure in the chamber's vacuum. Its tubes: **13 × 51 mm, 5 mL**, filled
+to about **3.17 mm** of their top.
+**Its gradients.** Figure 2 (p. 15): caesium chloride at equilibrium against the distance from the axis, each curve a full
+tube of the densest homogeneous solution Figure 1 (p. 14) allows at its speed. At 40 000 rpm and 20 °C, from 1.573 g/mL,
+read off the figure's grid (0.01 g/mL and 1 mm a line) to 0.003 g/mL: 1.402 at 54 mm, 1.442 at 59, 1.487 at 64, 1.537 at
+69, 1.591 at 74, 1.649 at 79, 1.711 at 84, 1.777 at 89. The maker says neither how it computed them nor whether the
+pressure is in them.
+**The machine.** Beckman Coulter, *Optima MAX-XP*, data sheet DS-16528A, 2012: its chamber set **0 to 40 °C**, cooled
+thermoelectrically, ± 2 °C; 73.9 × 61.7 × 34.5 cm; 105 kg.
+
+**Gated:** `measured: the ultracentrifuge's rotor` (its forces at its three radii, its ramps, its rating, its tube's fill);
+`measured: a tube of caesium chloride spun to rest in the ultracentrifuge lies in the maker's gradient`: ten days at
+40 000 rpm, every density within **0.008 g/mL** of the maker's (held to 0.01); its rise from 54 to 89 mm 0.362 g/mL
+against 0.375. The kernel flattens a gradient by its pressure (§6), which is the way the difference goes.
+**Design:** set from 5 000 rpm in steps of 1 000; a timer to 99 h 59 min; it shakes over 0.1 g of imbalance and trips over
+0.5 (the maker asks for tubes alike opposite each other and gives no figure); unbraked it coasts to rest in 20 min; a tube's
+heat link to its chamber 0.05 W/K (5 g of water at its temperature within the hour); the tube's wall 0.55 mm (what its
+5 mL leave), taken as glass where the maker's are clear plastics.
+
 ## Read by height (Stage 474)
 
 The refractometer and the density meter (GAME_SPEC §13 `sample`; `docs/TDD_474_COLUMN_READ_BY_HEIGHT.md`):

@@ -40,9 +40,9 @@ auto Lab::Impl::control_now(const std::string &item_id, const std::string &contr
 	if (control == "pump" && i >= 0 && chamber_of(items[static_cast<size_t>(i)]) != nullptr) { // (Stage 101)
 		return items[static_cast<size_t>(i)].pumping ? 1.0 : 0.0;
 	}
-	if (control == "spin" && i >= 0 && items[static_cast<size_t>(i)].kind == Kind::Centrifuge) { // (Stage 468) its speed set, a share of its most
+	if (control == "spin" && i >= 0 && spins(items[static_cast<size_t>(i)].kind)) { // (Stage 468) its speed set, a share of its most
 		const Item &m = items[static_cast<size_t>(i)];
-		return turning(m) && spun_s(m, world().ticks()) < centrifuge::stops_at(m.run) ? m.run.rpm / centrifuge::rotor().most_rpm : 0.0;
+		return turning(m) && spun_s(m, world().ticks()) < centrifuge::stops_at(m.run) ? m.run.rpm / rotor_of(m.kind).most_rpm : 0.0;
 	}
 	return std::nullopt;
 }
@@ -376,8 +376,8 @@ auto Lab::Impl::set_control(const std::string &item_id, const std::string &contr
 		record(item_id, control, on ? 1.0 : 0.0, by);
 		return true;
 	}
-	if (control == "spin" && x.kind == Kind::Centrifuge) { // (Stage 468) its speed, a share of its most, to its step; none: stopped
-		const centrifuge::Rotor &r = centrifuge::rotor();
+	if (control == "spin" && spins(x.kind)) { // (Stage 468) its speed, a share of its most, to its step; none: stopped
+		const centrifuge::Rotor &r = rotor_of(x.kind);
 		const double now = spun_s(x, world().ticks());
 		const bool driven = turning(x) && now < centrifuge::stops_at(x.run);
 		if (!(value > 0.0)) {
@@ -489,7 +489,7 @@ auto Lab::Impl::signals_step(std::string &why) -> bool {
 			note(Notice::Detail, rig.item,
 					rig.from + (rig.control == "valve" ? text_of(" set the valve of " + rig.item + " to %.0f%%", 100.0 * a.value)
 									: rig.control == "stir" ? (a.value > 0.5 ? " started stirring " : " stopped stirring ") + rig.item
-									: rig.control == "spin" ? (a.value > 0.0 ? text_of(" started " + rig.item + " at %.0f rpm", control_now(rig.item, "spin").value_or(0.0) * centrifuge::rotor().most_rpm) : " stopped " + rig.item)
+									: rig.control == "spin" ? (a.value > 0.0 ? text_of(" started " + rig.item + " at %.0f rpm", control_now(rig.item, "spin").value_or(0.0) * rotor_of(items[static_cast<size_t>(find(rig.item))].kind).most_rpm) : " stopped " + rig.item)
 															: " reset " + rig.item));
 		}
 	}

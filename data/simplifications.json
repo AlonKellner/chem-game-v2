@@ -995,7 +995,8 @@
 			"about": "model",
 			"touches": [
 				"glassware:test_tube",
-				"glassware:centrifuge_tube"
+				"glassware:centrifuge_tube",
+				"glassware:ultracentrifuge_tube"
 			],
 			"text": "A tube stands on the bench's squares by itself (Stage 85); a rack holds one where it is loaded (Stage 423)",
 			"error": "A round- or cone-floored tube stands upright on the bench out of a rack, where a real one falls over"

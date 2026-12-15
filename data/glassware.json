@@ -232,6 +232,18 @@
 			"print": {"ink": "enamel_white", "minor_mm": 3, "major_mm": 5, "label_mm": 7, "line_mm": 0.4, "digit_mm": 2.5}
 		},
 		{
+			"name": "ultracentrifuge_tube",
+			"standard": "(Stage 508) an ultracentrifuge's thin-walled tube with a round floor: 13 mm across, 51 mm tall, 5 mL, filled to 2 or 3 mm of its top (Beckman Coulter, MLS-50 rotor manual TL-TB-023: its Ultra-Clear and polyallomer tubes), its wall of 0.55 mm what leaves it those 5 mL; taken as glass",
+			"sizes": [
+				{"ml": 5, "diameter_mm": 13, "height_mm": 51, "wall_mm": 0.55, "corner": 0.5}
+			],
+			"floor_per_wall": 1.0,
+			"pour_ml_s": 2,
+			"cap_bore_mm": 4,
+			"burst_kpa": 200,
+			"screw_cap": true
+		},
+		{
 			"name": "gas_syringe",
 			"standard": "a ground-glass gas syringe of 100 mL in 1 mL (design: its bore a 120 mm scale's for 100 mL, its body 37 mm across, its nozzle at its foot, its plunger ground to its barrel)",
 			"sizes": [

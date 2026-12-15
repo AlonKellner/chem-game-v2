@@ -1025,7 +1025,7 @@ std::optional<Vessel> shaped(std::string_view kind, double nominal_ml, std::stri
 	} else if (kind == "crucible") {
 		// (Stage 111) a porcelain crucible, wide form: a cone from its flat base to a plain rim
 		c = { { { 0.0, 0.0 }, 0.0, f }, { { mm("base_mm") / 2.0, 0.0 }, row->at("corner").get<double>() * v.diameter, t }, { { R, H }, 0.0, t } };
-	} else if (kind == "test_tube") {
+	} else if (kind == "test_tube" || kind == "ultracentrifuge_tube") { // (Stage 508) the latter small and thin
 		// (Stage 71) ISO 4142: a round floor, its corner the tube's own radius, a straight tube to a plain rim
 		c = { { { 0.0, 0.0 }, 0.0, f }, { { R, 0.0 }, row->at("corner").get<double>() * v.diameter, t }, { { R, H }, 0.0, t } };
 	} else if (kind == "centrifuge_tube") {

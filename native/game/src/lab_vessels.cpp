@@ -535,13 +535,15 @@ auto Lab::Impl::set_walls() -> void {
 		if (x.outside_read.size() != x.rings.size()) {
 			x.outside_read.assign(x.rings.size(), { -1.0, -1.0, 0.0 });
 		}
+		// (Stage 508) in an ultracentrifuge's chamber, a vacuum, it loses none: its heat is its chamber's (set_fields)
+		const bool in_vacuum = x.place == Place::Held && x.held_by >= 0 && x.held_by < static_cast<int>(items.size()) && rotor_of(items[static_cast<size_t>(x.held_by)].kind).chamber_w_k > 0.0;
 		for (size_t k = 0; own && k < x.rings.size(); ++k) {
 			const double wall_k = ring_k[k] > 0.0 ? ring_k[k] : room_k;
 			std::array<double, 3> &read = x.outside_read[k];
 			if (!(read[0] == wall_k && read[1] == room_k)) {
 				read = { wall_k, room_k, outside_of(rings[k], *g, *wall, wall_k, room_k, !(wk & WALL_GLASS)) };
 			}
-			const double conductance = read[2];
+			const double conductance = in_vacuum ? 0.0 : read[2];
 			if (world().edges()[static_cast<size_t>(x.outside[k].index)].conductance != conductance && world().set_conductance(x.outside[k], conductance) != Refusal::None) {
 				all_known = false;
 			}
