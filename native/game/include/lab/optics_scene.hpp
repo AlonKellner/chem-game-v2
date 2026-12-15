@@ -336,6 +336,15 @@ struct OpticsScene {
 	// (Stage 431) which bodies drew a heap (their FORM w and MORE z): a heap that has moved less than a 64th of a pixel since
 	// is drawn as the scene before drew it
 	std::vector<char> heaped;
+	// (Stage 496) each body that holds something: its id and its sets in `rows` (its own, then its bands'), in the order they
+	// were composed: its colours are drawn as they are here until they have moved visibly
+	struct Held {
+		float id = 0.0f;
+		int body = 0; // its place among the scene's bodies
+		float across_cm = 0.0f; // how wide it is inside: the way light goes through its liquid
+		std::vector<int> sets;
+	};
+	std::vector<Held> held;
 	// (Stage 137) each body's colour as it was last tagged, by its id: the tag, and the rows of light (every fourth) it was
 	// made from. A body's colour tag is made again only once its rows have moved visibly from those (a liquid cooling by
 	// thousandths of a degree moves their last digits at every step: its pixels were read again at every step)
@@ -546,6 +555,10 @@ struct OpticsRoom {
 	double bench = 0.73; // its radiance
 	double elsewhere = 0.02;
 	bool refraction = true; // GAME_SPEC §12.3: glass and liquids bend the light
+	// (Stage 496, GAME_SPEC §12.3 "Drawn as it was until it moves visibly") whether what a vessel holds is drawn as this scene
+	// last drew it until it has moved visibly (its colours, its liquid's surface): the screen's. Off, as it is, to the bit: the
+	// scene the probes read, and one made by hand
+	bool held = false;
 	std::vector<OpticsShape> shapes; // in painting order
 	// The screen is one world in pixels (GAME_SPEC §12.3): the wall stands this far behind the bench's plane, and each
 	// layer's plane a gap nearer the eye than the one behind it. (Stage 319: the lab's screen sets it from the bench's
@@ -1074,6 +1087,14 @@ std::string check_O41(const OpticsFrames &whole, const OpticsFrames &idle, const
 // changed than that, the pixels coloured again (changed less waiting) are within half as much again of the budget's
 // room, and four tiles' pixels more. "" when it holds.
 std::string check_O42(const OpticsFrames &frames, int64_t kept_before);
+// How far what is drawn may lie from what is there (Stage 496, GAME_SPEC §12.3 "Drawn as it was until it moves visibly"): a
+// colour, in what it does to the cube root of the light (a 200th: 0.2 of L*, some 0.4 on the eye metric, where 8 is visible
+// and under 1 the same picture); a liquid's surface, in pixels.
+inline constexpr double OPTICS_COLOUR_HELD = 1.0 / 200.0, OPTICS_SURFACE_HELD_PX = 1.0 / 16.0;
+// O43, what is drawn held is near what is there (GAME_SPEC §18, Stage 496): a scene composed again and again with its
+// colours and surfaces held (`drawn`), and one composed afresh from the same room and bodies (`there`): every body's sets
+// within OPTICS_COLOUR_HELD, its liquid's surface within OPTICS_SURFACE_HELD_PX. "" when it holds.
+std::string check_O43(const OpticsScene &drawn, const OpticsScene &there);
 // O36, the lean pass is the pass (GAME_SPEC §18, Stage 201): frames whose pixels read by their own rays are stepped
 // first by the lean pass's step (`split`), stepped through the same scenes as frames stepped in full alone (`whole`),
 // hold every pixel of the sample, value for value: its history, estimate and asks, and its colour. "" when it holds.

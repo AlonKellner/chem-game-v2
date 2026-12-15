@@ -47,6 +47,36 @@ auto Ui::Impl::slot(int index, const char *place) const -> int {
 	return n;
 }
 
+namespace {
+
+// (Stage 382) how far off the outer's axis what stands on its floor may lie, cm: its own outside (`own`; none: `half`
+// across at every height) against the outer's inside, at every height it stands to. (Stage 502) Kept for the last few
+// asked: the two glasses' alone (a glass once made stands for good, glass::find), and asked wherever a place is
+double clear_inside(const glass::Vessel &outer, const glass::Vessel *own, double tall, double half) {
+	struct Kept {
+		const glass::Vessel *outer = nullptr, *own = nullptr;
+		double tall = 0.0, half = 0.0, clear = 0.0;
+	};
+	thread_local std::array<Kept, 32> kept{};
+	thread_local size_t next = 0;
+	for (const Kept &k : kept) {
+		if (k.outer == &outer && k.own == own && k.tall == tall && k.half == half) {
+			return k.clear;
+		}
+	}
+	const double top = std::fmin(tall, outer.height - outer.floor);
+	double clear = 1e30;
+	for (int s = 0; s <= 32; ++s) {
+		const double y = std::clamp(top * s / 32.0, 1e-3, top - 1e-3); // (over its own base, on the outer's floor)
+		clear = std::fmin(clear, outer.radius_inside(outer.floor + y) - (own != nullptr ? own->radius_outside(y) : half));
+	}
+	kept[next] = { &outer, own, tall, half, clear };
+	next = (next + 1) % kept.size();
+	return clear;
+}
+
+} // namespace
+
 auto Ui::Impl::rect(int index) const -> Rect {
 	const ItemView &v = view.items[static_cast<size_t>(index)];
 	float w = 0, h = 0;
@@ -119,12 +149,7 @@ auto Ui::Impl::rect(int index) const -> Rect {
 					const double px_cm = outer.w / (2.0 * g->widest());
 					const glass::Vessel *own = v.glassware.empty() ? nullptr : glass::find(v.glassware, v.nominal_ml);
 					const double tall = own != nullptr ? own->height : h / px_cm, half = own != nullptr ? 0.0 : w / (2.0 * px_cm);
-					const double top = std::fmin(tall, g->height - g->floor);
-					double room_cm = 1e30;
-					for (int s = 0; s <= 32; ++s) {
-						const double y = std::clamp(top * s / 32.0, 1e-3, top - 1e-3); // (over its own base, on the outer's floor)
-						room_cm = std::fmin(room_cm, g->radius_inside(g->floor + y) - (own != nullptr ? own->radius_outside(y) : half));
-					}
+					const double room_cm = clear_inside(*g, own, tall, half);
 					const float room = static_cast<float>(std::fmax(0.0, room_cm) * px_cm);
 					cx = std::clamp(cx, outer.cx() - room, outer.cx() + room);
 				}

@@ -40,6 +40,13 @@ godot::Ref<godot::ImageTexture> texture_of(const cg_draw_image &picture, Texture
 
 void paint_list(godot::CanvasItem *on, const cg_draw_list &list, bool above, Textures *textures) {
 	const godot::Ref<godot::Font> font = godot::ThemeDB::get_singleton()->get_fallback_font();
+	// (Stage 502) the font keeps the last texts it shaped, 128 of them unless told: two screens side by side hold more, and
+	// each text was then shaped again at every frame
+	static uint64_t held = 0;
+	if (font.is_valid() && held != font->get_instance_id()) {
+		held = font->get_instance_id();
+		font->set_cache_capacity(2048, 32);
+	}
 	for (int32_t i = above ? list.above : 0; i < (above ? list.command_count : list.above); ++i) {
 		const cg_draw_command &c = list.commands[i];
 		const godot::Color color = colour(c.color);
