@@ -66,7 +66,27 @@ the room's, sent some out uphill; alum's nitrogen crossed past equal. The lab st
 
 ## 5. Records
 
-RECORDS
+Every experiment's strict run against its golden record, on the runners: 72 the same, 6 within resolution, 1 beyond.
+
+| Experiment | Most moved, of its resolution |
+|---|---|
+| partial_molar_volume, mixtures | 0.000002 |
+| combustion_ideal | 0.0043 |
+| combustion | 0.0077 |
+| ammine | 0.32 |
+| alum | 0.42 |
+| **magnesium_oxide** | **175** |
+
+Magnesium oxide, its readings beyond (the crucible's temperature alone):
+
+| Reading | Recorded | Now |
+|---|---|---|
+| The crucible after the flare | 2,893.8 °C | 2,911.3 °C |
+| The crucible, the nitride burned | 1,653.9 °C | 1,660.5 °C |
+| The crucible dried | 423.843 °C | 423.844 °C (within) |
+
+It moves towards the converged answer. The same flare in `data/converge/magnesium_oxide.json`, as the lid goes back: guided
+2,864 °C before and 2,884.5 °C now; at 1/960 s 2,884 °C before and 2,888.7 °C now.
 
 ## 6. Open
 
@@ -82,6 +102,6 @@ RECORDS
 | P1 | The cause: three suspects measured | done |
 | P2 | `burned_in`; E1 | done |
 | P3 | The test; docs | done |
-| P4 | Every golden on the runners | in progress |
+| P4 | Every golden on the runners | done |
 | P5 | The user's approval of what moved beyond resolution; records | waiting |
 | P6 | The user's look and sign-off | waiting |
