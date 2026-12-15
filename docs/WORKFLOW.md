@@ -704,6 +704,11 @@ extension, and saved after them where the build added an entry, keyed by what it
 8 MB). Main's compiler cache is saved once in four hours (Stage 308) and a branch's or a train's runs cannot save
 into it: without this each of their builds solved the flame fields again until main's next save.
 
+**A branch's rungs reach every build on GitHub through a store** (Stage 505, `docs/TDD_505_FLAMES_SHARED.md`): the ref
+`refs/store/flame-rungs`, which every build there reads (`setup-linux`, `setup-mac`). `make remote-check`,
+`make remote` and `make land` put this tree's rungs in it themselves where the solver or its data changed, and
+`make remote-check` has the runners solve first what nobody has. By hand: `make flame-share`. `FLAME_SHARE=0`: not shared.
+
 ## What keeps the gates quick
 
 - **A ctest entry for each test case of the lab's tests** (`lab_tests.<file>.<n>`, the n-th case of the
