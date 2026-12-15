@@ -1,0 +1,31 @@
+{
+	"format": "chem-play/1",
+	"note": "Stage 465 (T-REN-ZOOM): one 500 mL bottle of acid on the bench, nothing done to it, seen from its fit and then four times closer by 1.25 squared, each view arrived at, left to settle and held: what a closer view of a picture that does not change costs.",
+	"steps": [
+		{"do": {"do": "place", "item": "acid", "at": [26, 21]}},
+		{"frames": 180, "mark": "settle fit"},
+		{"frames": 60, "mark": "hold fit", "shot": "zoom-beaker-fit"},
+		{"frames": 10, "mark": "hold fit"},
+		{"to": "item:acid@0.5,0.6", "frames": 20},
+		{"frames": 2, "zoom": 1.25, "mark": "zoom"},
+		{"rest": true, "frames": 24, "mark": "arrive 1.6x"},
+		{"frames": 120, "mark": "settle 1.6x"},
+		{"frames": 60, "mark": "hold 1.6x", "shot": "zoom-beaker-1.6x"},
+		{"frames": 10, "mark": "hold 1.6x"},
+		{"frames": 2, "zoom": 1.25, "mark": "zoom"},
+		{"rest": true, "frames": 24, "mark": "arrive 2.4x"},
+		{"frames": 120, "mark": "settle 2.4x"},
+		{"frames": 60, "mark": "hold 2.4x", "shot": "zoom-beaker-2.4x"},
+		{"frames": 10, "mark": "hold 2.4x"},
+		{"frames": 2, "zoom": 1.25, "mark": "zoom"},
+		{"rest": true, "frames": 24, "mark": "arrive 3.8x"},
+		{"frames": 120, "mark": "settle 3.8x"},
+		{"frames": 60, "mark": "hold 3.8x", "shot": "zoom-beaker-3.8x"},
+		{"frames": 10, "mark": "hold 3.8x"},
+		{"frames": 2, "zoom": 1.25, "mark": "zoom"},
+		{"rest": true, "frames": 24, "mark": "arrive 6x"},
+		{"frames": 120, "mark": "settle 6x"},
+		{"frames": 60, "mark": "hold 6x", "shot": "zoom-beaker-6x"},
+		{"frames": 10, "mark": "hold 6x"}
+	]
+}

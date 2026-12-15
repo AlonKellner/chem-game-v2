@@ -236,7 +236,9 @@ repository.
   log's command (its shards ran each failed entry once more already, Stage 346). (Stage 415) A run that failed on its
   runners alone (no entry failed; every failed job failed making its runner ready: `tools/ci.py`'s `SETUP_STEPS`) is
   neither halved nor made again: its failed jobs run once more on the same run, waited for, and the train settles
-  on that verdict (once a train). (Stage 355) A branch pushed or queued
+  on that verdict (once a train). (Stage 499) A train whose build or Godot job failed is failed at once, its run
+  cancelled (`LAND_BUILD_ENDS=0`: run to its end), and a failed train first leaves out the branches whose own gate is
+  red by now, the rest made a train again, before anything is searched or halved. (Stage 355) A branch pushed or queued
   again while its train ran is left out of the push, and main lands with the rest. What the train took of it is in
   main. Queued again, its newer tip stays queued for the next train (`make land` says so); only pushed, it is
   "landed", with a note that its newer commits were not. `make land` waits for its branch's
@@ -372,6 +374,9 @@ repository.
   queued and the conductor holds it until it passes (45 minutes at most, `LAND_OWN_GATE_WAIT_S`; 90 since Stage 477), taking it out of
   the queue if it fails. Before, a train found the same failure again: the last four trains that failed (Stages 411,
   382, 426, 427) each carried a branch whose own gate had already failed. `LAND_OWN_GATE=0`: never asked.
+  (Stage 499, `docs/TDD_499_ONE_WAY_ABOARD.md`) A stacked train keeps the same rule. A gate is red once its build or
+  its Godot job has failed, its shards still running. While GitHub does not answer, a branch that would share a train
+  is held, an hour at most.
 - **Main's verification** (`tools/verify_main.py`, a daemon `make land` starts): `LEVEL=full ./gates.sh` on main,
   every entry, in `.claude/worktrees/verify-main`, niced. It starts ten minutes (Stage 189: thirty) after the last
   merge; a merge while it runs neither stops it nor starts another; when it ends, the next starts at once if main has
@@ -529,8 +534,11 @@ re-recorded). Everything else that is long goes to GitHub's runners.
 Every gate but the GPU's runs on GitHub's runners. (Stage 193) **A land waits for CI's full gate** on its pre-land's
 merge ("Landing" above); a branch's commit gate is CI's too (`make gate` before a commit stays: it is a minute here,
 CI's twenty). (Stage 477, `docs/TDD_477_GATE_WHEN_ASKED.md`) **A branch's gate runs when asked, never on a push**: a
-push is a backup. `make land` asks it of a tip no gate judges (its own, or one below it through documents alone), and
-the conductor holds the branch while it runs (90 minutes at most) as for any gate under way; `make play-ready` asks it
+push is a backup. For a queued tip no gate judges (its own, or one below it through documents alone), the conductor
+asks it and holds the branch while it runs (90 minutes at most) as for any gate under way. (Stage 489,
+`docs/TDD_489_ALONE_BOARDS.md`) But a branch that would ride alone (the only entry of its lane whose gate has not
+failed) boards at once, its gate asked, running or not: its train's full gate holds all a commit gate would. While a
+lane's train runs, the gates of the unjudged branches queued behind it are asked, so they run beside it. `make play-ready` asks it
 beside the user's look, `make remote-check` (no filter) asks it and waits, `tools/commit_gate.py ask` alone. On every
 push, 2026-12-12 to 14 held 270 runs, 151 gates, 103 runner-hours; each branch's newest gate alone was 32 % of it. (Stage 406) A Linux runner's packages go through `tools/ci/apt_install.sh` (setup-linux, the
 determinism probe, impact's llvm): where the runner's mirror leaves an empty index, every package is "Unable to
@@ -671,13 +679,20 @@ for the plain one): its paths relative to the worktree's root and the working di
 its key, so a new worktree compiles from what another already compiled, godot-cpp's 1,100 files among
 them. The compiler's version is in the key (`/usr/bin/c++` is a shim).
 
-**What a generator makes is kept there too** (Stage 354, `native/cmake/cached_gen.cmake`): the flame fields
-(`chem_flamegen`, 4 minutes and 21 CPU-minutes here, 10 to 13 minutes of a runner's build and of its Godot job) are
-taken from `chem-gen/` in that directory by a key of the generator's objects (the same in every worktree: its sources,
-the headers they include, `data/flame.json`'s text, the flags, the compiler), the system and the compiler's name. A
-new worktree, and every CI build after main's compiler cache was saved, take them in a moment. `CHEM_GEN_CACHE=off`:
-always solved; `check`: always solved, and the build stops where the cache's are not what was solved (CI's weekly run
-without the result cache; ctest `cached_gen_self_test`).
+**What a generator makes is kept there too.** The flame fields (`chem_flamegen`: 4 minutes and 21 CPU-minutes here
+for every rung, 12 minutes of a runner's 4 cores) are kept rung by rung in `chem-gen/flame-rungs/` in that directory
+(Stage 481, `docs/TDD_481_FLAME_SOLVE_KEYS.md`; Stage 354 kept the whole output by the generator's objects). A rung's
+key is what it is made of: the solver's source text (`flame_solve.cpp` and what it includes), every value of
+`data/flame.json` the solver read, its burner, its parameter and its floor; no system, compiler or object. So:
+- a change the solver never reads (a flame's look, its metals' lines, the lab's reading of the fields) solves nothing;
+- a rung added to a ladder is the only one solved;
+- a rung solved on a runner serves this Mac (the same inputs solve to the same bits on both, Stage 257).
+
+Where the solver or its data changes, **`make flame-fields`** solves the rungs the cache lacks on GitHub's runners (a
+column a shard: a burner's parameter, its free rung and its floors) and keeps them here, so the build then solves
+nothing (`WAIT=0`: started, `tools/flame_fields.py fetch RUN` later); a build that solves rungs itself says so.
+`CHEM_GEN_CACHE=off`: always solved; `check`: always solved, and the build stops where a kept rung is not what was
+solved (CI's weekly run without the result cache). ctest `flamegen_self_test` holds the rules on a small ladder.
 
 **On GitHub the generators' directory is a cache of its own** (Stage 365, `.github/actions/gen-cache`): restored by
 its prefix (`chem-gen-linux-`, the newest a run's branch or main holds) before the build and the Godot job's

@@ -2212,6 +2212,15 @@ void Simulation::move_open_pistons() {
 // rigid lower cell takes only what fits; the rest stays above. Kinematic: no
 // gravitational energy. A drain runs neither into nor out of a sealed cell
 // (Stage 28): no gas could make way for the liquid.
+// (Stage 482) what of a solid runs by itself down a drain: what it gives (Edge::solids_from), at most what the cell
+// holds; none given, all of it
+static int64_t runs_by_itself(const Edge &edge, const CellState &upper, size_t s) {
+	if (edge.solids_from.empty()) {
+		return upper.amount[s];
+	}
+	return s < edge.solids_from.size() ? std::clamp<int64_t>(edge.solids_from[s], 0, upper.amount[s]) : 0;
+}
+
 void Simulation::drain_liquids() {
 	const SpeciesTable &table = world_.species();
 	const std::span<const Edge> edges = world_.edges();
@@ -2238,7 +2247,7 @@ void Simulation::drain_liquids() {
 				runs += static_cast<double>(upper.amount[s]) * MOL_PER_QUANTUM * molar_volume_at(table, def, thermal.temperature); // at its temperature (Stage 67)
 			}
 			if (edge.solids_rate > 0.0 && upper.amount[s] > 0 && def.phase == Phase::Solid && !def.wall && def.molar_volume > 0.0) {
-				rests += static_cast<double>(upper.amount[s]) * MOL_PER_QUANTUM * def.molar_volume;
+				rests += static_cast<double>(runs_by_itself(edge, upper, s)) * MOL_PER_QUANTUM * def.molar_volume;
 			}
 		}
 		runs += runs > 0.0 ? volume_of_mixing(table, upper, thermal.temperature, false) : 0.0; // (Stage 427) its liquids' volume of mixing
@@ -2266,8 +2275,10 @@ void Simulation::drain_liquids() {
 				own = std::min(own, left >= rests ? 1.0 : left > 0.0 ? left / rests : 0.0);
 			}
 		}
-		// of each solid: the liquid's share of what it carries, and what runs by itself
+		// of each solid: the liquid's share of what it carries, and what runs by itself (Stage 482: of what runs by itself
+		// as given, the top of a sediment)
 		const double solid_fraction = own > 0.0 ? std::min(1.0, carried * fraction + own) : carried * fraction;
+		const bool from_given = own > 0.0 && !edge.solids_from.empty();
 		std::vector<SpeciesAmount> amounts;
 		for (size_t s = 0; s < upper.amount.size(); ++s) {
 			const SpeciesId id{ static_cast<int32_t>(s) };
@@ -2280,7 +2291,12 @@ void Simulation::drain_liquids() {
 				continue;
 			}
 			const double share = flows ? fraction : solid_fraction;
-			const int64_t moves = share >= 1.0 ? upper.amount[s] : static_cast<int64_t>(static_cast<double>(upper.amount[s]) * share);
+			int64_t moves = share >= 1.0 ? upper.amount[s] : static_cast<int64_t>(static_cast<double>(upper.amount[s]) * share);
+			if (!flows && from_given) {
+				const int64_t given = runs_by_itself(edge, upper, s);
+				const double carries = carried * fraction;
+				moves = carries >= 1.0 ? upper.amount[s] : std::min(upper.amount[s], static_cast<int64_t>(static_cast<double>(upper.amount[s]) * carries) + (own >= 1.0 ? given : static_cast<int64_t>(static_cast<double>(given) * own)));
+			}
 			if (moves > 0) {
 				amounts.push_back(SpeciesAmount{ id, Amount{ moves } });
 			}
@@ -4482,7 +4498,14 @@ void Simulation::guide_after() {
 			for (const Term &term : reaction.terms()) {
 				const auto sp = static_cast<size_t>(term.species.index);
 				const int64_t most_held = std::max(sp < was_held.size() ? was_held[sp] : 0, sp < now_held.size() ? now_held[sp] : 0);
-				moved = std::max(moved, std::fabs(static_cast<double>(term.nu) * static_cast<double>(extent)) / std::max(floor, static_cast<double>(most_held)));
+				// (Stage 479) a solid is measured by a trace of its cell (`trace`), as a liquid is (Stage 256), but the
+				// grains a surface law grows on or wears away: alum's trihydrate, made from nothing by a first order
+				// as the crucible warmed, moved a share of itself a step with the driver, and held the step until it
+				// came to a hundredth of the crucible (docs/TDD_479_SOLID_BY_ITS_CELL.md)
+				const bool grains = reaction.kinetics().law == Kinetics::Law::Surface && term.species.index == in;
+				const bool solid = !grains && world_.species().species(term.species).phase == Phase::Solid;
+				const double least = solid ? std::max(floor, guide_limits_.trace * static_cast<double>(total)) : floor;
+				moved = std::max(moved, std::fabs(static_cast<double>(term.nu) * static_cast<double>(extent)) / std::max(least, static_cast<double>(most_held)));
 			}
 			const double weight = std::min(1.0, moved / SHARE);
 			// (a direction turned: all of it changed)

@@ -190,6 +190,15 @@ struct ItemView {
 	double field = chem::STANDARD_GRAVITY, field_gradient = 0.0;
 	// (zone settling) the share of its bulk what lies in it fills (a sludge's; a heap's packing where none: 0.5)
 	double bed_share = 0.5;
+	// (Stage 473, GAME_SPEC §11 A sediment as strata) what lies, as it arrived, from its floor up: each its solids' volume
+	// (cm^3), where its pile's top stands along the level line across the vessel (-1 to 1: 0 its middle), its slope (0:
+	// level, a sludge), and whether it rained (spread over the floor) or fell at a point (a tip, or dry)
+	struct Stratum {
+		double cm3 = 0.0, apex = 0.0, slope = 0.0;
+		bool rain = false;
+		std::vector<std::pair<std::string, double>> solids; // (Stage 476) each species' cm^3 in it
+	};
+	std::vector<Stratum> strata;
 	// (Stage 475, GAME_SPEC §13 To a mark) its settled solids as they stand, their gaps and all, mL: a heap's at its
 	// packing, a sludge's looser (as the picture draws its bed); and what it holds as a hand pours it, its liquids and
 	// its solids as they stand: its liquid and its solids' own volume, or its bed and what its liquid holds up where
