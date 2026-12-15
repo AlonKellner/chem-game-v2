@@ -225,8 +225,16 @@ TEST_CASE("ice: melting in water is limited by the heat the water carries to it,
 	const SpeciesDef &water = table.species(builtin::water), &ice = table.species(builtin::ice);
 	const double dh = (water.hf - ice.hf) + (water.cp - ice.cp) * (283.15 - T0);
 	const double h = still.transport * dh * dh / (-a * 283.15); // W/m^2 K: the heat the step carries per kelvin
-	MESSAGE("a " << d * 1e3 << " mm lump: h " << h << " W/m2K at rest");
-	CHECK(h == doctest::Approx(2.0 * w.k / d).epsilon(1e-9));
+	// (Stage 490) the lump conducts to its share of the liquid, here all of it: Nu 2 / (1 - a/b), (b/a)^3 = 1 + V_l / V_s
+	CellState both;
+	both.amount.assign(static_cast<size_t>(table.species_count()), 0);
+	both.amount[static_cast<size_t>(builtin::water.index)] = mol(100.0 / 18.015).quanta;
+	const double share = std::cbrt(1.0 + cell_liquid_volume(table, both, 283.15, true) / (mol(5.0 / 18.015).quanta * MOL_PER_QUANTUM * ice.molar_volume));
+	const double nu_rest = 2.0 * share / (share - 1.0);
+	MESSAGE("a " << d * 1e3 << " mm lump: h " << h << " W/m2K at rest, Nu " << nu_rest);
+	CHECK(nu_rest > 2.0);
+	CHECK(nu_rest < 4.0); // a lump in plenty of water: near the unbounded sphere's 2
+	CHECK(h == doctest::Approx(nu_rest * w.k / d).epsilon(1e-9));
 	CHECK(still.both < still.surface); // the heat limits, not ice's own surface
 	const auto [stirred, unused] = steps_of(1.0);
 	(void)unused;
@@ -235,6 +243,33 @@ TEST_CASE("ice: melting in water is limited by the heat the water carries to it,
 	CHECK(h_stirred > 20.0 * h);
 	CHECK(h_stirred > 1000.0);
 	CHECK(h_stirred < 20000.0);
+}
+
+TEST_CASE("ice: crushed ice in a little of its meltwater takes heat across the film between its pieces, not a piece's size (Stage 490)") {
+	const SpeciesTable &table = builtin_species();
+	// 100 g of crushed ice in 2,000 pieces (some 4.6 mm each), with 5 g of water at 1 C, then with 100 g
+	const auto nusselt_of = [&](double water_g) {
+		CellState state;
+		state.amount.assign(static_cast<size_t>(table.species_count()), 0);
+		state.particles.assign(static_cast<size_t>(table.species_count()), 0);
+		state.amount[static_cast<size_t>(builtin::water.index)] = mol(water_g / 18.015).quanta;
+		state.amount[static_cast<size_t>(builtin::ice.index)] = mol(100.0 / 18.015).quanta;
+		state.particles[static_cast<size_t>(builtin::ice.index)] = 2000;
+		bool defined = false;
+		const double a = affinity(table, state, freezing().terms(), 274.15, defined);
+		REQUIRE(defined);
+		const SurfaceSteps steps = surface_steps(table, state, freezing(), 274.15, a, 0.0);
+		REQUIRE(steps.transported);
+		const SpeciesDef &water = table.species(builtin::water), &ice = table.species(builtin::ice);
+		const double dh = (water.hf - ice.hf) + (water.cp - ice.cp) * (274.15 - T0);
+		const double h = steps.transport * dh * dh / (-a * 274.15);
+		return h * particle_diameter(table, state, builtin::ice) / solvent_at(table, 274.15).k;
+	};
+	const double film = nusselt_of(5.0), flooded = nusselt_of(100.0);
+	MESSAGE("Nu in 5 g of water " << film << ", in 100 g " << flooded);
+	CHECK(film > 30.0); // the water's film some 50 um thick between 4.6 mm pieces
+	CHECK(flooded > 2.0);
+	CHECK(flooded < film / 5.0);
 }
 
 TEST_CASE("ice: floats up a column through a denser solution to its topmost liquid layer, a denser solid still sinks (Stage 71)") {

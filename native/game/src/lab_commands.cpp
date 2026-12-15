@@ -1594,7 +1594,13 @@ bool Lab::Impl::cmd_flame_test(const json &c, std::string &why) {
 	const double share = flame::drop_ml() * 1e-3 / litres;
 	const CellState &state = world().snapshot_cell(cell);
 	const SpeciesTable &t = table();
-	bool any = false;
+	bool any = false, chlorides = false; // (Stage 498) whether it holds a metal whose chloride shows: its chloride is then held too
+	for (size_t s = 0; s < state.amount.size(); ++s) {
+		const SpeciesDef &def = t.species(SpeciesId{ static_cast<int32_t>(s) });
+		for (int e = 0; state.amount[s] > 0 && def.phase == Phase::Aqueous && e < t.element_count(); ++e) {
+			chlorides = chlorides || (def.atoms[static_cast<size_t>(e)] > 0 && flame::chloride_shows(std::string(t.element(e).symbol)));
+		}
+	}
 	for (size_t s = 0; s < state.amount.size(); ++s) {
 		const SpeciesDef &def = t.species(SpeciesId{ static_cast<int32_t>(s) });
 		if (state.amount[s] <= 0 || def.phase != Phase::Aqueous) {
@@ -1605,7 +1611,7 @@ bool Lab::Impl::cmd_flame_test(const json &c, std::string &why) {
 			// (Stage 85) each metal of its positive ions: every one held in the flame, those flame.json has lines for
 			// coloured (iron's flame keeps its own colour, and the flame test was still made)
 			const bool metal = def.charge > 0 && symbol != "H" && symbol != "C" && symbol != "N" && symbol != "O";
-			if (def.atoms[static_cast<size_t>(e)] > 0 && (metal || flame::shows(symbol))) {
+			if (def.atoms[static_cast<size_t>(e)] > 0 && (metal || flame::shows(symbol) || (chlorides && flame::binds(symbol)))) {
 				const double mol = share * static_cast<double>(state.amount[s]) * MOL_PER_QUANTUM * def.atoms[static_cast<size_t>(e)];
 				auto at = std::find_if(flame.flame_load.begin(), flame.flame_load.end(), [&](const auto &x) { return x.first == symbol; });
 				if (at == flame.flame_load.end()) {
@@ -2032,8 +2038,15 @@ bool Lab::Impl::cmd_tip(const json &c, std::string &why) {
 		// (Stage 473, GAME_SPEC §11 A sediment as strata) a tip lands at a point: what it brings lies there where its
 		// grains fall as a clump, or dry (a hand over the vessel's middle)
 		double tipped_m3 = 0.0;
+		std::vector<Item::Stratum::Solid> tipped; // (Stage 500: each solid's, and how many grains of it)
 		for (const SpeciesAmount &a : amounts) {
-			tipped_m3 += static_cast<double>(a.amount.quanta) * MOL_PER_QUANTUM * table().species(a.species).molar_volume;
+			const double m3 = static_cast<double>(a.amount.quanta) * MOL_PER_QUANTUM * table().species(a.species).molar_volume;
+			const size_t s = static_cast<size_t>(a.species.index);
+			const double size = particle_diameter(table(), source, a.species);
+			tipped_m3 += m3;
+			if (m3 > 0.0 && s < source.amount.size() && size > 0.0) {
+				tipped.push_back({ std::string(table().species(a.species).id), m3, static_cast<double>(source.particles[s]) * static_cast<double>(a.amount.quanta) / static_cast<double>(source.amount[s]) });
+			}
 		}
 		if (!move(items[static_cast<size_t>(from)], items[static_cast<size_t>(to)], amounts, why)) {
 			return false;
@@ -2041,6 +2054,7 @@ bool Lab::Impl::cmd_tip(const json &c, std::string &why) {
 		Item &into = items[static_cast<size_t>(to)];
 		into.point_u = into.point_m3 + tipped_m3 > 0.0 ? into.point_u * into.point_m3 / (into.point_m3 + tipped_m3) : 0.0;
 		into.point_m3 += tipped_m3;
+		into.tipped.insert(into.tipped.end(), tipped.begin(), tipped.end());
 		return true;
 	}
 	why = refuse("no_command", "there is no command \"{what}\"", { { "what", what } });
