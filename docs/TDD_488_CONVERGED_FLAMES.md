@@ -114,6 +114,16 @@ Fourth run (run/stage-488/bbe331bfb, the cycle counted after a dip; 65 min on 14
 - **The spirit burner** as the third run: 0.30 steady, its taller flames at 10.9 to 12.8 Hz (drawn at their mean).
 - **The jets** as the third run: 13.2 and 48.4 mm, steady.
 
+On the GPU (phase 3):
+
+- **O4** (`make screenshots`): 15 shots, 18 pixels visibly off against the truth (bench/o4 records 38): within the
+  record.
+- **The pass's cost** (`make pass-times PLAY=data/plays/spirit.json BASE=main TURNS=2`, each pass ended and waited
+  for): settled 4.25 -> 3.67 ms (overlap), the flame 5.03 -> 4.92 (its turns 4.97..5.03 against 4.09..4.92), the
+  restart 13.31 -> 13.34 (overlap). The spirit burner's flame now moves and costs nothing measurable: its few pixels
+  read three harmonics as the Bunsen's do.
+- **The drawn grid** is kept (phase 2): the solve's heights moved by a few per cent, the 16 x 48 grid draws them.
+
 ## 3. The design
 
 - `data/flame.json` "field": settled 0.8 s, averaged 1.0 s; six cells a bore's radius kept. The ladders solved on
@@ -138,8 +148,8 @@ Fourth run (run/stage-488/bbe331bfb, the cycle counted after a dip; 65 min on 14
 | Phase | What | State |
 |---|---|---|
 | 0 | The study: the solver's settings against Roper's height, the puffs' regularity, the spirit's flicker, the cost | done |
-| 1 | The settings chosen; Sunderland's jets; the ladders solved on the runners (`make flame-fields`); the tests' bounds tightened | in progress |
-| 2 | The drawn grid, if the pictures want it | |
-| 3 | The GPU's pictures, O4 and the pass's cost; docs; the commit gate; the user's look | |
+| 1 | The settings chosen; Sunderland's jets; the ladders solved on the runners (`make flame-fields`); the tests' bounds tightened | done |
+| 2 | The drawn grid, if the pictures want it | kept: not wanted |
+| 3 | The GPU's pictures, O4 and the pass's cost; docs; the commit gate; the user's look | the user's look |
 
 ## Open
