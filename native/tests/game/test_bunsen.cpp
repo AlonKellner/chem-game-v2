@@ -167,3 +167,30 @@ TEST_CASE("bunsen: saved as it burns and loaded, it goes on to the same digest; 
 	CHECK(again->digest() == l->digest());
 	CHECK(again->save() == l->save());
 }
+
+TEST_CASE("bunsen: a wide vessel takes more of its flame than a narrow one, and of a low flame a larger part (Stage 514)") {
+	struct Glass {
+		const char *pot;
+		double water;
+	};
+	double last = 0.0;
+	for (const Glass &g : { Glass{ R"("glassware": "crucible", "volume_ml": 30, "wall": "porcelain", "wall_g": 22)", 10.0 },
+				 Glass{ R"("glassware": "beaker", "volume_ml": 250, "wall": "glass", "wall_g": 100)", 100.0 },
+				 Glass{ R"("glassware": "conical_flask", "volume_ml": 250, "wall": "glass", "wall_g": 100)", 100.0 },
+				 Glass{ R"("glassware": "beaker", "volume_ml": 1000, "wall": "glass", "wall_g": 350)", 500.0 } }) {
+		auto l = open(bench(g.pot, "", "", g.water));
+		must(*l, R"({"do": "heat", "burner": "burner", "vessel": "pot"})");
+		double part[2] = { 0.0, 0.0 }, into = 0.0;
+		for (int k = 0; k < 2; ++k) {
+			must(*l, k == 0 ? R"({"do": "valve", "burner": "burner", "to": 0.2})" : R"({"do": "valve", "burner": "burner", "to": 1})");
+			run(*l, 2.0);
+			into = item(*l, "burner").vessel_w;
+			part[k] = into / item(*l, "burner").released_w;
+			MESSAGE(std::string(g.pot).substr(0, 44) << ": valve " << (k == 0 ? 0.2 : 1.0) << ", " << into << " W, " << 100.0 * part[k] << " % of it");
+		}
+		CHECK(part[0] > part[1]);
+		CHECK(part[0] < 0.95);
+		CHECK(into > last);
+		last = into;
+	}
+}
