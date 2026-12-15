@@ -11,6 +11,21 @@
   - **The picture**: each deposit at its own bulk, a heap standing while the sludge rises about it. The per-pixel source
     is unchanged. A vessel of one kind of grain is as it was, to the bit.
 
+## 0.503.0 (2026-12-15, Stage 503; a merge's records are checked before they are made again)
+
+- `docs/TDD_503_RECORDS_CHECKED_FIRST.md` (T-DEV). No behaviour of the lab changes, and no record does.
+  - **An experiment whose records both sides of a merge touched** has its record, readings, points, pace floor and time
+    taken whole from the side that moved it, and checked on the merged build; they are made again only where a digest
+    differs. Eight of the last eleven remakes of alum's on the trains (12 to 41 minutes each, CI's run started over)
+    had made main's record again, digest for digest.
+
+## 0.501.0 (2026-12-15, Stage 501; a run beside a train takes three shards while the runners allow it)
+
+- `docs/TDD_501_SHARE_BY_RUNNING.md` (T-DEV). No behaviour of the lab changes, and no record does.
+  - **CI's runs beside a land train** run up to three shards at once while the other runs' jobs that really run are
+    eleven at most, not one: shards a run's own share holds back were counted as runners taken, so 111 of 171 branch
+    gates ran one shard at a time, and one verification of main took 8 hours with runners idle.
+
 ## 0.499.4 (2026-12-14, Stage 495; a frame's work under one budget)
 
 - `docs/TDD_495_WORK_UNDER_ONE_BUDGET.md` (T-REN-ZOOM-3; GAME_SPEC §12.3 "A frame's work under one budget", §18 O41
