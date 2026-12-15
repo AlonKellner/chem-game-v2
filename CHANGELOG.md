@@ -1,5 +1,12 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-15, Stage 524; main's sanitizers never one shard at a time)
+
+- `docs/TDD_524_SANITIZERS_THREE.md` (T-DEV). No behaviour of the lab changes, and no record does.
+  - Main's sanitizers run three shards at a time beside a land train, never one: a run told one at a busy moment kept
+    it to its end, 7.4 hours where all ten at once take one, and main's failure was told that late. Simulated on three
+    days' jobs, the longest such run falls from 9.1 hours to 4.4; trains and branch gates take what they took.
+
 ## 0.516.3 (2026-12-14, Stage 490; wet powders as measured)
 
 - `docs/TDD_490_WET_POWDERS.md` (T-LIQ-19 part 2; the user's choices). Ice looked grey under water; the physics and its

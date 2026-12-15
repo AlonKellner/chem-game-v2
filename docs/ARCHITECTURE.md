@@ -1050,6 +1050,8 @@ paragraph: a line break inside one reads as a space.
   the merged build, made again only where a digest differs); `tools/train.py points_once`, the pre-land, `make remake`.
 - (Stage 501, `docs/TDD_501_SHARE_BY_RUNNING.md`) `tools/commit_gate.py`'s `SHARE_BESIDE`, `OTHERS_RUN`: the share
   beside a train by the others' running jobs (`held_by_others`' third).
+- (Stage 524, `docs/TDD_524_SANITIZERS_THREE.md`) `tools/commit_gate.py share_now`'s `least`: `tools/ci.py parallel_of`
+  asks `SANITIZER_YIELD` for the sanitizers' tree, at most and at least.
 - (Stage 408, `docs/TDD_408_TRAIN_FIRST.md`) one share of CI's runners for every run but a train's:
   `tools/commit_gate.py`'s `RUNNERS`, `TRAIN_NEEDS`, `held_by_others` (the Linux jobs other runs hold or wait for) and
   `share_now`; `tools/ci.py parallel_of` (every tree off `land/*`) and `tools/remote.py parallel_now` ask it.
