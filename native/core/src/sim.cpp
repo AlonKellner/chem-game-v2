@@ -1090,7 +1090,7 @@ void Simulation::react(bool again) {
 							? kinetics.secondary * dissipation * mol * static_cast<double>(table.molar_mass_ug(kinetics.in)) * 1e-9 * pow(excess, kinetics.secondary_order)
 							: 0.0;
 					const double nuclei = (primary + bred) * step_seconds_ + nucleation_remainder;
-					born = nuclei < 1e15 ? static_cast<int64_t>(nuclei) : 1000000000000000;
+					born = nuclei < 1e15 ? static_cast<int64_t>(std::max(nuclei, 0.0)) : 1000000000000000; // (Stage 515: under nought, what the last step made too many)
 					nucleation_remainder = nuclei < 1e15 ? nuclei - static_cast<double>(born) : 0.0;
 					// (Stage 270, K3 off) no barrier: nucleation at its limit, each quantum of the excess over what its crystals
 					// grow a crystal of its own; the excess out at once, as the finest grains the world holds (a quantum each)
@@ -1384,6 +1384,11 @@ void Simulation::close_rates() {
 		if (began.driver > 0.0 && began.wanted != 0.0 && slot < reaction_remainder_.size()) {
 			const double ratio = std::clamp(began.ended / began.driver, 0.0, 3.0);
 			reaction_remainder_[slot] += began.wanted * (ratio - 1.0) / 2.0;
+		}
+		// (Stage 515) its new grains alike: half their rate's change over the step, what is under a grain carried
+		if (std::getenv("TRAP") != nullptr && slot < nucleation_remainder_.size() && (began.nuclei > 0.0 || nuclei > 0.0)) {
+			const double ended = forward == began.forward ? std::min(nuclei, 3.0 * began.nuclei) : 0.0;
+			nucleation_remainder_[slot] += (ended - began.nuclei) / 2.0 * step_seconds_;
 		}
 	}
 }
