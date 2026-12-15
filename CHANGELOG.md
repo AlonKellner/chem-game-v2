@@ -14,7 +14,22 @@
   - GPU_LINE
   - Measured and left out: an index held the same way (a boiling beaker's index moves visibly at most of its steps).
 
-## Unreleased (2026-12-14, Stage 495; a frame's work under one budget)
+## 0.503.0 (2026-12-15, Stage 503; a merge's records are checked before they are made again)
+
+- `docs/TDD_503_RECORDS_CHECKED_FIRST.md` (T-DEV). No behaviour of the lab changes, and no record does.
+  - **An experiment whose records both sides of a merge touched** has its record, readings, points, pace floor and time
+    taken whole from the side that moved it, and checked on the merged build; they are made again only where a digest
+    differs. Eight of the last eleven remakes of alum's on the trains (12 to 41 minutes each, CI's run started over)
+    had made main's record again, digest for digest.
+
+## 0.501.0 (2026-12-15, Stage 501; a run beside a train takes three shards while the runners allow it)
+
+- `docs/TDD_501_SHARE_BY_RUNNING.md` (T-DEV). No behaviour of the lab changes, and no record does.
+  - **CI's runs beside a land train** run up to three shards at once while the other runs' jobs that really run are
+    eleven at most, not one: shards a run's own share holds back were counted as runners taken, so 111 of 171 branch
+    gates ran one shard at a time, and one verification of main took 8 hours with runners idle.
+
+## 0.499.4 (2026-12-14, Stage 495; a frame's work under one budget)
 
 - `docs/TDD_495_WORK_UNDER_ONE_BUDGET.md` (T-REN-ZOOM-3; GAME_SPEC §12.3 "A frame's work under one budget", §18 O41
   and O42, §20; R-GPU-5; the zoom track's second decision, approved 2026-12-14: behind its budget a changing vessel's
@@ -44,6 +59,48 @@
   - Tests: `native/tests/game/test_work.cpp` (six cases: the stride's arithmetic, O41 and its self-test, O42 and its
     self-test, O12 and O42 through the tubes seen close). `chem_tool study pass --idle --turns --rays POINTS`. `tools/shader_budget.json`, `pass_budget.json`
     written again (five functions; the exposure's pass keeps the count).
+
+## 0.499.3 (2026-12-14, Stage 478; tables loaded in play: the data's reader a library, a lab opened on a set read while the program runs)
+
+- `docs/TDD_478_TABLES_IN_PLAY.md` (GAME_SPEC §4.1 "A table set", §13 "A lab's tables", §14; T-FND-2, R-PACK-2). The
+  lab is as it was on the build's tables: every session digest for digest, every golden record as it was.
+  - **One reader** (`native/tables`, `chemdata::load_tables`): what `chem_datagen` read, refused and derived is a
+    library, used at build and in play; `chem_datagen` prints its output. Files reach it by name (a folder, a host's
+    texts).
+  - **A table carries what goes with it**: what its species do to light (`SpeciesTable::media()`), its electrodes
+    (`SpeciesTable::electrodes()`), its names (owned); a reaction its texts. The kernel's circuit and the lab's scene,
+    spectrophotometer, kinds and notices read them by the table they work on (ctest `game_tables`, extended).
+  - **Through the C API**: `cg_tables_new`, `cg_tables_add`, `cg_tables_load`, `cg_lab_open_on`; `chem_tool run|bench
+    --tables DIR`.
+  - **Test.** The data's files read in play are the build's tables to the bit (every species, the solution model, the
+    reactions, the electrodes, the media); both sessions play on such a set digest for digest with their records; a
+    set with two gases and an equilibrium the build does not have (N2O4 and NO2) runs in a lab to its own K within
+    1e-6.
+  - **What moved**: the reader computes with `chem::portable` in place of libm, so a set is the same on every
+    platform: 735 of the 287,855 embedded optical numbers by at most two units in their last place (3.9e-16). No
+    digest, reading or golden moved.
+  - **Open**: a set a lab is opened on holds the build's species first and in order, or the lab refuses it (the lab
+    names 46 places by the build's index: T-FND-4); the named optics, the observer and the flow law stay the build's; no screen opens on a set yet
+    (T-PACK-2, T-PACK-13).
+
+## 0.499.2 (2026-12-14, Stage 474; a column read by height: a pipette draws where its tip stands, an Abbe refractometer and a density meter read the sample, a spun gradient kept when its rotor stops)
+
+- `docs/TDD_474_COLUMN_READ_BY_HEIGHT.md` (GAME_SPEC §13 `fill` at a height, `sample`, refractometer, density meter,
+  §6 "A profile keeps its field", §18 DR1, SD3, §20; T-SEP-4, R-SEP-5, R-SEP-6). The lab is as it was on every
+  bench: every session digest for digest.
+  - **A draw by height**: `fill`'s `at_mm`, the tip's height over the vessel's floor. A slab of the contents centred
+    on the tip, as long as the sample: each layer's share of it by its profile there (Stage 444's), the sinking
+    solids by the cloud's and the bed's shares (Stage 316's). On the screen an empty pipette carried over a vessel
+    shows its tip's height in mm and draws there when it is put down. Invariant DR1.
+  - **An Abbe refractometer** (ATAGO NAR-1T: nD 1.3000–1.7000, read to 1e-4, ±2e-4, its prisms at 20 °C) and **a
+    density meter** (Anton Paar DMA 35: 0–3 g/cm³ to 1e-4, ±1e-3, its sample's temperature to 0.1 °C): `sample`
+    (from a vessel, at a height or from the top), `empty` (onto the tray, or into a vessel). Each holds its sample in
+    a sealed cell of its own. Gated at their sources: water and the CRC's sodium chloride solutions at 20 °C.
+  - **A profile keeps its field**: a column holds the field its profiles formed in before the one it is in, and the
+    profile read relaxes from it by Mason and Weaver's transient; a tube spun for a day and stopped is still graded.
+    Invariant SD3.
+  - **`settle_or_spin`** (year 1): copper hydroxide brought out in two tubes, one spun, one left to stand; the liquid
+    over each read on the density meter and the refractometer.
 
 ## 0.499.1 (2026-12-15, Stage 488; converged flames)
 
