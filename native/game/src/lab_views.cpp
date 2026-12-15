@@ -44,6 +44,9 @@ auto Lab::Impl::sample_up_to(const Item &vessel, double below, bool middle, doub
 	double filled = 0.0;
 	const double held = std::clamp(vessel.suspended, 0.0, 1.0); // the share of its solids its stirring holds up (Stage 56)
 	const bool many = cells.size() == 1 && !(vessel.off_m3 > 0.0) && several(vessel, world().snapshot_cell(vessel.cell));
+	// (Stage 513) its cloud's sizes, where they are several: what of each stands at the beam's height
+	const Whole its = cells.size() == 1 && vessel.falling.held_m3 > 0.0 && !(vessel.off_m3 > 0.0) ? whole_of(vessel) : Whole{};
+	const Zones zones = its.liquid_m3 > 0.0 ? sized(vessel, set_of(vessel, false), its) : Zones{};
 	for (auto c = cells.rbegin(); c != cells.rend(); ++c) {
 		const CellState &state = world().snapshot_cell(*c);
 		const double liquid = liquid_m3(state, volume_kelvin(*c)), solid = solid_m3(state);
@@ -57,13 +60,18 @@ auto Lab::Impl::sample_up_to(const Item &vessel, double below, bool middle, doub
 		}
 		filled += liquid + solid;
 		if (filled > below && liquid > 0.0) {
+			const double slab = 1e-3 * zones.bulk, foot = std::clamp(at - 0.5 * slab, 0.0, std::max(zones.bulk - slab, 0.0)); // (m^3)
+			for (const Sized &p : zones.parts) {
+				const double grains = zones.between(p, foot, foot + slab) / (3.14159265358979323846 / 6.0 * p.size_m * p.size_m * p.size_m);
+				out.turbidity += spectro::turbidity(grains / (slab * 1e6), p.size_m * 100.0); // (a cm^3 of the liquid there)
+			}
 			for (size_t s = 0; s < state.amount.size(); ++s) {
 				const SpeciesId id{ static_cast<int32_t>(s) };
 				const SpeciesDef &def = table().species(id);
 				if (state.amount[s] > 0 && !def.wall && (def.phase == Phase::Liquid || def.phase == Phase::Aqueous)) {
 					out.molar.emplace_back(id, static_cast<double>(state.amount[s]) * MOL_PER_QUANTUM / (liquid * 1000.0));
 				}
-				if (state.amount[s] > 0 && !def.wall && def.phase == Phase::Solid && held > 0.0 && s < state.particles.size() && state.particles[s] > 0) {
+				if (state.amount[s] > 0 && !def.wall && def.phase == Phase::Solid && held > 0.0 && zones.parts.empty() && s < state.particles.size() && state.particles[s] > 0) {
 					// (Stage 56) its grains held up in the liquid, in the beam
 					// (Stage 500: of several solids, what its strata do not hold of each: the cloud's own)
 					const Held up = many ? held_of(vessel, state, s) : Held{};
@@ -467,7 +475,14 @@ auto Lab::Impl::item_view(const Item &item, bool shaped, bool bubbling, bool lit
 		// (Stage 316, GAME_SPEC §6 A settling suspension) its zones as they stand, and its flocs
 		const Whole all = whole_of(item);
 		solids_are(item, all);
-		const Zones z = zones_of(item, all);
+		const Zones z = sized(item, set_of(item, false), all);
+		double flocs_face = 0.0, face = 0.0;
+		for (const Sized &p : z.parts) { // (Stage 513)
+			v.held_sizes.push_back({ std::string(m.table().species(SpeciesId{ static_cast<int32_t>(p.species) }).id), p.m3 * 1e6, p.m3 / (3.14159265358979323846 / 6.0 * p.size_m * p.size_m * p.size_m) });
+			face += p.m3 / p.size_m;
+			flocs_face += p.clumped ? p.m3 / p.size_m : 0.0;
+		}
+		v.flocs_shade = face > 0.0 ? flocs_face / face : -1.0;
 		v.floc_um = item.floc_m * 1e6;
 		v.grain_um = item.grain_m * 1e6;
 		v.fine_share = item.fine_share;

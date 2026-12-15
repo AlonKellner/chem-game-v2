@@ -529,10 +529,13 @@ void optics_screen_drive(const uint8_t code[3], float weights[3]) {
 // 2 % in their logarithm: they shrink by a hair a step) where they are apart from its solid's mean in the vessel by more
 // than twice (the lab's GRAINS_APART), else that mean
 static double own_size(const SedimentLie::Solid &s, double mean_um) {
-	if (!(s.grains > 0.0) || !(s.cm3 > 0.0) || !(mean_um > 0.0)) {
+	if (!(s.grains > 0.0) || !(s.cm3 > 0.0)) {
 		return mean_um;
 	}
 	const double um = std::cbrt(s.cm3 / s.grains * 6.0 / PI) * 1e4;
+	if (!(mean_um > 0.0)) {
+		return std::exp(std::round(std::log(um) / 0.02) * 0.02); // (Stage 513: a size of several: its own)
+	}
 	return um > 2.0 * mean_um || mean_um > 2.0 * um ? std::exp(std::round(std::log(um) / 0.02) * 0.02) : mean_um;
 }
 
@@ -1299,8 +1302,15 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 				}
 			}
 		}
+		// (Stage 513) of several sizes, each of them
+		if (!v.held_sizes.empty() && v.liquid_ml > 0.0 && v.suspended > 0.0 && !(v.rise_held > 0.0)) {
+			cloud.clear();
+			for (const ItemView::Held &h : v.held_sizes) {
+				cloud.push_back({ h.species, h.cm3, h.grains });
+			}
+		}
 		// (Stage 500) whether the cloud's grains are another mix than all of them: several solids, or one's in two sizes
-		const bool own_cloud = !cloud.empty() && (std::count_if(v.contents.begin(), v.contents.end(), [](const SubstanceView &sv) { return !sv.wall && sv.phase == 's' && sv.ml > 0.0; }) > 1 ||
+		const bool own_cloud = !cloud.empty() && (!v.held_sizes.empty() || std::count_if(v.contents.begin(), v.contents.end(), [](const SubstanceView &sv) { return !sv.wall && sv.phase == 's' && sv.ml > 0.0; }) > 1 ||
 				std::any_of(v.contents.begin(), v.contents.end(), [&](const SubstanceView &sv) { return !sv.wall && sv.phase == 's' && sv.species == cloud[0].species && own_size(cloud[0], sv.size_um) != sv.size_um; }));
 		double solid_g = 0.0, cross_section_cm2 = 0.0;
 		// (Stage 316) its solids' long-wave reflectance by mass, summed in double as the visible's: summed in float, a mixture
@@ -2071,7 +2081,7 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 				// own cross-section, (d/a)^(2 - D) of its grains' (to a hundredth in the exponent: a floc growing by a hair keeps
 				// its pixels' histories)
 				const double clumped = v.floc_um > v.grain_um && v.grain_um > 0.0 ? std::exp(std::round(100.0 * (2.0 - lab::flocs::constants().fractal) * std::log(v.floc_um / v.grain_um)) / 100.0) : 1.0;
-				const double shades = 1.0 - std::clamp(v.fine_share, 0.0, 1.0) * (1.0 - std::min(clumped, 1.0));
+				const double shades = 1.0 - std::clamp(v.flocs_shade >= 0.0 ? v.flocs_shade : v.fine_share, 0.0, 1.0) * (1.0 - std::min(clumped, 1.0));
 				// (Stage 457) each solid whose grains' index is known by Mie in its liquid at 550 nm, its extinction less what its
 				// grains throw forward (Q_ext - g Q_sca: Stage 45's for bubbles, Joseph, Wiscombe and Weinman's delta scaling): what
 				// goes on with the light within the forward peak is not taken from it. To a thousandth, by the grain's size
@@ -2084,7 +2094,7 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 						if (in == v.contents.end()) {
 							continue;
 						}
-						const double size = own_size(s, in->size_um), cm = size * 1e-4;
+						const double size = own_size(s, v.held_sizes.empty() ? in->size_um : 0.0), cm = size * 1e-4;
 						const double n = cm > 0.0 ? s.cm3 / (PI / 6.0 * cm * cm * cm) : 0.0;
 						extinction_cm2 += EXTINCTION_EFFICIENCY * n * PI * cm * cm / 4.0;
 						const auto of = std::find_if(grains.begin(), grains.end(), [&](const Grains &gr) { return std::string_view(species_table.species(gr.id).id) == s.species; });

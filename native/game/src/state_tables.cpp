@@ -339,6 +339,13 @@ Record<Item> make_item_record() {
 	f.push_back(num<Item>("cloud_m3", ITEM(cloud_m3)).when([](const Item &x) { return x.cloud_m3 > 0.0; }).since(316));
 	f.push_back(num<Item>("bed_share", ITEM(bed_share)).when([](const Item &x) { return x.bed_share > 0.0; }).since(316));
 	f.push_back(num<Item>("floc_m", ITEM(floc_m)).when([](const Item &x) { return x.floc_m > 0.0; }).since(316));
+	// (Stage 513) a cloud of several sizes, let go: where it began, its clock, how far its flocs came, what it held up
+	f.push_back(tuple<Item>("falling", { num<Item>("began_m3", IN(falling.began_m3)), num<Item>("clock_s", IN(falling.clock_s)), num<Item>("flocs_m3", IN(falling.flocs_m3)), num<Item>("held_m3", IN(falling.held_m3)) })
+			.when([](const Item &x) { return x.falling.began_m3 > 0.0; })
+			.since(513));
+	f.push_back(tuple<Item>("rise_falling", { num<Item>("began_m3", IN(rise.falling.began_m3)), num<Item>("clock_s", IN(rise.falling.clock_s)), num<Item>("flocs_m3", IN(rise.falling.flocs_m3)), num<Item>("held_m3", IN(rise.falling.held_m3)) })
+			.when([](const Item &x) { return x.rise.falling.began_m3 > 0.0; })
+			.since(513));
 	// (Stage 485) its rising solids' zones, alike (from its liquid's surface down: its cream, its cloud's foot)
 	f.push_back(num<Item>("rise_lying_m3", IN(rise.lying_m3)).when([](const Item &x) { return x.rise.lying_m3 >= 0.0; }).since(485));
 	f.push_back(num<Item>("rise_cloud_m3", IN(rise.cloud_m3)).when([](const Item &x) { return x.rise.cloud_m3 > 0.0; }).since(485));
@@ -456,6 +463,7 @@ Record<Item> make_item_record() {
 	f.push_back(derived<Item>({ "share", "share_energy", "share_for", "share_held_up" }, "a vortex's share as last worked out, and for what (a cache)"));
 	f.push_back(derived<Item>({ "grain_m", "grain_excess", "fine_share", "coarse_fall" }, "(Stage 316) what its solids are, read from it each step its zones settle (a cache)"));
 	f.push_back(derived<Item>({ "many", "bed_field", "gelled" }, "(Stage 500) whether its solids are several, its bed's field and what its cloud gelled at, set as its zones settle, read by its strata in the same step"));
+	f.push_back(derived<Item>({ "came_down" }, "(Stage 513) what came to lie in the step, each of its cloud's sizes its own: set as its zones settle, read by its strata in the same step"));
 	f.push_back(derived<Item>({ "gentle", "pour_left_m3" }, "a scripted pour's while: a command waits it out, so no save is made in it"));
 	f.push_back(derived<Item>({ "aired", "drips_m3_s", "streams_m3_s", "drop_for", "drop_m3", "jets_m3_s", "drop_rim_cm", "drop_share" },
 		"what its tip does and what a drop of its liquid is, worked out again at each step (Stage 174)"));

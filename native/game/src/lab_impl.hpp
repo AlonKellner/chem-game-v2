@@ -4,6 +4,7 @@
 
 #include "lab/centrifuge.hpp"
 #include "lab/flocs.hpp"
+#include "lab/fronts.hpp"
 #include "lab/unknowns.hpp"
 #include "lab/lab.hpp"
 #include "lab/bubbles.hpp"
@@ -412,8 +413,15 @@ struct Item : Air {
 	// grains), as its sinking ones' above with heights from its liquid's surface down: what lies in its cream under the
 	// surface (below 0: all of them, as a bench sets them out), its cloud's foot, its cream's share of its bulk, its flocs'
 	// width
+	// (Stage 513, GAME_SPEC §6 Sizes settling) a cloud of several grain sizes, let go: where it began (m^3 of the bulk, as
+	// its cloud's top), how long it has fallen (s of free fall), how far its flocs have come down (m^3), and what it held up
+	// as the step ended (m^3: more is born since). None: of one size, or mixed through
+	struct Falling {
+		double began_m3 = 0.0, clock_s = 0.0, flocs_m3 = 0.0, held_m3 = 0.0;
+	} falling;
 	struct Rise {
 		double lying_m3 = -1.0, cloud_m3 = 0.0, bed_share = 0.0, floc_m = 0.0;
+		Falling falling;
 		bool none() const { return lying_m3 < 0.0 && cloud_m3 == 0.0 && bed_share == 0.0 && floc_m == 0.0; }
 	} rise;
 	// what the streams that landed in it left turning in its liquid, J, given up over SWIRL_SECONDS: the shear its flocs
@@ -448,6 +456,7 @@ struct Item : Air {
 	// (Stage 500) whether what they are read from is of more than one solid; the field its bed packs in (m/s^2); and the share
 	// its cloud came to lie at where it filled its flocs' network in the step (0: it did not)
 	mutable bool many = false;
+	std::vector<Stratum::Solid> came_down; // (Stage 513) what came to lie in the step, of a cloud of several sizes: each its own
 	mutable double bed_field = chem::STANDARD_GRAVITY, gelled = 0.0;
 	// its vortex's share as last worked out, and for what (a view asks every step while a session waits)
 	mutable double share = 0.0, share_energy = -1.0, share_for = -1.0, share_held_up = -1.0;
@@ -1738,6 +1747,17 @@ struct Lab::Impl {
 		// its solids are of several kinds of grain (Item::many)
 		const Item *of = nullptr;
 		bool many = false;
+		Item::Falling falling; // (Stage 513) its sizes' clock
+	};
+	// (Stage 513, GAME_SPEC §6 Sizes settling) one size of what a cloud holds up (a solid's, or a class of it: its grains that
+	// fall alone, or those of it in the set's flocs, `clumped`): how much of it is held, its grain's diameter (m), its fall
+	// and how far it has come (lab/fronts.hpp: m^3 of the bulk), and what of it stands a m^3 of the bulk under its top
+	struct Sized {
+		size_t species = 0;
+		double m3 = 0.0, size_m = 0.0, thick = 0.0;
+		bool clumped = false;
+		fronts::Size size;
+		fronts::Fallen fallen;
 	};
 	// (Stage 485, GAME_SPEC §6 Floating and banding) where a set rests: its solids (those of many grains each heavier,
 	// rising: lighter, than the liquid of the layer the kernel holds it in), the bulk past their band (their mean, by
@@ -1779,8 +1799,19 @@ struct Lab::Impl {
 		// (Stage 485) a rising set's (its heights from its band down), and the bulk past its band (Set::beyond_m3)
 		bool rising = false;
 		double beyond = 0.0;
+		// (Stage 513) its cloud's sizes, where they are several and some fall alone (none: one front, `top`), and where it began
+		std::vector<Sized> parts;
+		double began = 0.0;
+		// what of a part stands between two heights of the set's (m^3 of the bulk from where it rests)
+		double between(const Sized &p, double from, double to) const;
 	};
 	Zones zones_of(const Set &s, const Whole &all) const;
+	// (Stage 513) a set's sizes as its cloud holds them now (none: of one, or all of them flocs)
+	std::vector<Sized> parts_of(const Item &x, const Set &s, const Whole &all, const Zones &z) const;
+	// and its zones with them
+	Zones sized(const Item &x, const Set &s, const Whole &all) const;
+	// how a speed (m/s) is one of the bulk (m^3/s) in its column: its mean section, m^2
+	double section_of(const Item &x, double bulk) const;
 	Zones zones_of(const Item &x, const Whole &all) const { return zones_of(set_of(x, false), all); }
 	// a set's zones where it rests: its state, its band, what its solids are
 	Zones zoned(const Item &x, const Whole &all, bool rising, Set &s, Whole &region) const;
@@ -1822,6 +1853,12 @@ struct Lab::Impl {
 	double settle(Item &x, double gives, double keeps);
 	// (Stage 485) one set's zones moved over a step: what of them is held up after it (m^3)
 	double settle_set(Item &x, Set &s, const Whole &all, double gives, double keeps);
+	// (Stage 513) a size of a set's solids as a liquid's turning lifts it: its volume, its weight in the liquid (N/m^3) and
+	// how fast it falls alone (its flocs, as they fall together), the slowest first (none: of one size, or all of them flocs)
+	struct Lift {
+		double m3 = 0.0, n_m3 = 0.0, speed = 0.0;
+	};
+	std::vector<Lift> lifts_of(const Set &s, const Whole &all, double flocs_m_s) const;
 	// (Stage 473) its strata made to hold what lies after the step: a gain from the top of what arrived (a point where
 	// it was tipped and its grains are coarse or it is dry, rain out of its cloud, grown in place where nothing is held
 	// up), a loss from the top down
