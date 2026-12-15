@@ -231,6 +231,6 @@ TEST_CASE("converge: magnesium flaring in an opened crucible burns the air its m
 		MESSAGE(what << ": " << run.steps << " steps, " << d.worst << " resolutions at most (" << d.where << ")");
 		return d.worst;
 	};
-	CHECK(off(ticks(1.0 / 120.0), "at 1/120 s") < 160.0);
-	CHECK(off(0, "guided") < 80.0);
+	CHECK(off(ticks(1.0 / 120.0), "at 1/120 s") < 50.0);
+	CHECK(off(0, "guided") < 50.0);
 }

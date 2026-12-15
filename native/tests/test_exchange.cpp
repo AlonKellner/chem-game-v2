@@ -266,7 +266,7 @@ TEST_CASE("exchange: magnesium hot under an open mouth burns the oxygen the mout
 		const EdgeId mouth = b.add_edge(flask, air, PHASES_GAS);
 		b.add_edge(flask, fire, PHASES_NONE, 1000.0);
 		b.add_edge(air, room, PHASES_NONE, 1000.0);
-		const double gas = fills(30e-6 - 0.1 * 24.305 / 1.738 * 1e-6, 1600.0); // (over the metal)
+		const double gas = fills(30e-6, 1600.0);
 		b.set_amount(flask, builtin::nitrogen, mol(0.79 * gas)).set_amount(flask, builtin::oxygen, mol(0.21 * gas));
 		b.set_amount(flask, builtin::magnesium, mol(0.1)).set_particles(flask, builtin::magnesium, 1000000).set_temperature(flask, 1600.0);
 		b.set_amount(air, builtin::nitrogen, mol(790.0)).set_amount(air, builtin::oxygen, mol(210.0)).set_temperature(air, 293.15);
@@ -294,9 +294,7 @@ TEST_CASE("exchange: magnesium hot under an open mouth burns the oxygen the mout
 			REQUIRE_MESSAGE(broken.empty(), broken[0]);
 			for (const Exchanged &x : trace.exchanged) {
 				if (x.species == builtin::oxygen) {
-					// (the two cells' mean pressure, as the exchange reads it: the rigid cell's dips by what burned)
-					const double pressure = 0.5 * P_ATMOSPHERE * (1.0 + x.gas_to / gas);
-					share = static_cast<double>(x.moved) * MOL_PER_QUANTUM / step / (pressure / (GAS_CONSTANT * 0.5 * (1600.0 + 293.15)) * Q * 0.21);
+					share = static_cast<double>(x.moved) * MOL_PER_QUANTUM / step / (P_ATMOSPHERE / (GAS_CONSTANT * 0.5 * (1600.0 + 293.15)) * Q * 0.21);
 				}
 			}
 		}

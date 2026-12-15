@@ -2634,8 +2634,12 @@ std::vector<double> Simulation::burned_in(const Edge &e, const CellState &a, con
 			}
 			const double left = static_cast<double>(held.amount[k]) * MOL_PER_QUANTUM, had = left + quanta * MOL_PER_QUANTUM;
 			const double full = static_cast<double>(outside.amount[k]) * MOL_PER_QUANTUM / out_total * total; // what it holds at the outside's fraction
-			const double sink = left > 0.0 ? std::min(-chem::log(left / had), 60.0) : 60.0, both = sink + l, steady = l * full / both;
-			const double crossed = l * (full - steady) - l * (had - steady) * (1.0 - chem::exp(-both)) / both;
+			// (a last quantum left is all of it burned: its logarithm would say how many quanta there were, not how fast)
+			const double sink = held.amount[k] > 1 ? std::min(-chem::log(left / had), 60.0) : 60.0, both = sink + l, steady = l * full / both;
+			// (what came in the last step burned in none of it, so the cell is found fuller than the two together keep it: at a
+			// steady burning by just sink / (1 - e^-sink))
+			const double began = sink > 1e-9 ? had * (1.0 - chem::exp(-sink)) / sink : had;
+			const double crossed = l * (full - steady) - l * (began - steady) * (1.0 - chem::exp(-both)) / both;
 			in[k] = crossed - (full - left) * (1.0 - chem::exp(-l));
 			more += in[k];
 		}
