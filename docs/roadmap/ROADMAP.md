@@ -307,7 +307,7 @@ shown for approval. What the sessions at work asked of the order is `PACKS.md` �
 | T-PACK-0 | **The tracks:** `GENERAL_LAWS.md`, `PACKS.md`, R-GEN-1 to 4, R-PACK-1 to 7, this table. Stage 466 (`docs/TDD_466_GENERAL_LAWS_AND_PACKS.md`) | S | — | — |
 | T-FND-1 | Species by id (this is T-ORG-1) (Bit). **Stage 470** (`docs/TDD_470_SPECIES_BY_ID.md`): an id names a species everywhere, isomers by a `smiles` or a `form`, isomeric ions; group schemes go with the estimator that reads them (T-GEN-1, T-GEN-2), roles with T-FND-4 | M | — | R-PACK-2 |
 | T-FND-2 | Tables loaded in play: datagen's parsing an engine library; ids owned; data keyed by id (Bit). **Stage 478** (`docs/TDD_478_TABLES_IN_PLAY.md`): the reader a library (`native/tables`), a lab opened on a set read in play through the C API; a set holds the build's species first until T-FND-4 | L | T-FND-1 | R-PACK-2 |
-| T-FND-3 | Provenance: each value's class, source and pack; `estimated` and `licence` (with T-LIC-1) (Bit) | M | T-FND-2 | R-GEN-2, R-LIC-1 |
+| T-FND-3 | Provenance: each value's class, source and pack; `estimated` and `licence` (with T-LIC-1) (Bit). **Stage 510** (`docs/TDD_510_PROVENANCE.md`) | M | T-FND-2 | R-GEN-2, R-LIC-1 |
 | T-FND-4 | Roles, not names, in the core (Bit) | M | T-FND-1 | R-PACK-1 |
 | T-FND-5 | Cost by what a cell holds, on a table ten times the size (T-CORE-2's rest) (Bit) | M | — | R-GEN-4, R-CORE-2 |
 | T-FND-6 | Rate laws and excess-Gibbs models behind interfaces, with their slopes (the interface parts of T-CORE-5 and T-CORE-7) (Bit) | L | Stage 463; before T-SEP-3 | R-PACK-3 |
@@ -343,7 +343,7 @@ shown for approval. What the sessions at work asked of the order is `PACKS.md` �
 
 | Label | Scope | Size | Needs | Meets |
 |---|---|---|---|---|
-| T-LIC-1 | The code's and the data's licences chosen (the user's call); a `licence` field on every `data/sources.json` entry, checked by `data_sources`; each source's terms recorded; restricted datasets only as an optional download the game reads if present | S | — | R-LIC-1 |
+| T-LIC-1 | (Stage 510: the `licence` field, its check and the terms read; left: the two licences, and three entries under restricted terms.) The code's and the data's licences chosen (the user's call); a `licence` field on every `data/sources.json` entry, checked by `data_sources`; each source's terms recorded; restricted datasets only as an optional download the game reads if present | S | — | R-LIC-1 |
 
 ### T-AP: analytical, physical, inorganic (`UPPER_YEARS_ANALYTICAL_PHYSICAL.md`)
 
