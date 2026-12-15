@@ -49,10 +49,11 @@ if [ "$worst" = none ] || [ "$worst" -gt $MOST ]; then
 	grep against "$dir/game" | sort -k16 -n | tail -3
 	exit 1
 fi
-# the last mark (held at 6x): the pixels visibly apart from the frames with none
+# the last mark (held at 6x): the pixels visibly apart from the frames with none (level 0's: 15 until Stage 517, 5 since:
+# the others were the wall's light over a narrow strip, not the limits)
 last() { awk '$5 == "against:" { v = $16 } END { print v + 0 }' "$1"; }
 stood=$(last "$dir/game"); lifted=$(last "$dir/lifted"); untagged=$(last "$dir/untagged")
-if [ "$stood" -lt 8 ] || [ $((2 * lifted)) -gt "$stood" ]; then
+if [ "$stood" -lt 4 ] || [ $((2 * lifted)) -gt "$stood" ]; then
 	echo "pass_limits: lifted to none as it settles, the bottle held at 6x has $lifted pixels visibly apart from the frames with none, where level 0 has $stood: a lift's pixels are not traced again"
 	exit 1
 fi

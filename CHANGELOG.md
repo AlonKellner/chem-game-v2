@@ -1,5 +1,16 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-15, Stage 517; no pixel shows light that is not there)
+
+- `docs/TDD_517_FALSE_LIGHT.md` (T-REN-ZOOM-8; GAME_SPEC §12.3, §18 O45; R-GPU-5, R-GPU-1). The lab is as it was.
+  - **The black, cyan and orange pixels of a vessel seen close are gone.** They were no noise of the first rays, as Stage
+    511 had it, but two faults. The wall's light over a narrow strip far off the screen was a difference of two large
+    numbers, 64 times too much or nothing. And past two thirds of the pool of kept beams, the GPU read one pixel in two
+    from a record one place out: its place was carried as a float, which cannot hold it.
+  - **No settled pixel shows less than no light** (**O45**): held over the seams of three tubes at 6x in the gate, and on
+    the GPU itself at every picture a play takes.
+  - A first correction is shown at its whole weight, as it was: measured, it is nearer the truth than the estimate alone.
+
 ## 0.516.2 (2026-12-15, Stage 511; a view come to rest traced in turns)
 
 - `docs/TDD_511_ARRIVALS_IN_TURNS.md` (T-REN-ZOOM-5; GAME_SPEC §12.3, §18 O34 (g), O44, §20; R-GPU-5). The lab is as it was:
