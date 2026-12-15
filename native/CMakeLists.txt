@@ -640,6 +640,10 @@ if(CHEM_BUILD_TESTS)
     add_test(NAME capi_c_smoke COMMAND capi_c_smoke)
     add_test(NAME chem_tool_version COMMAND chem_tool version)
     add_test(NAME chem_tool_tables COMMAND chem_tool tables)
+    # (Stage 510, GAME_SPEC §4.1 "Where a value comes from") every value of the data with its class, source, pack and terms:
+    # none without (1); one substance's; a name of nothing refused
+    add_test(NAME chem_tool_provenance COMMAND sh -c "\"$<TARGET_FILE:chem_tool>\" tables --provenance --data ../../data && \"$<TARGET_FILE:chem_tool>\" tables --provenance malachite --data ../../data | grep -q 'estimated, pack official' && ! \"$<TARGET_FILE:chem_tool>\" tables --provenance unobtainium --data ../../data")
+    set_property(TEST chem_tool_provenance APPEND PROPERTY LABELS "reads:data")
     # (Stage 478, GAME_SPEC §4.1 "A table set") the pressure session played on a table set read now from data/ through
     # the C API (cg_tables_add, cg_tables_load, cg_lab_open_on), against the record the build's own tables made: digest
     # for digest; and a folder that is no table set refused by the file it lacks
@@ -889,6 +893,8 @@ if(CHEM_BUILD_TESTS)
     # the supplies' pictures from a store every tree shares, by key: none captured twice (Stage 93)
     add_test(NAME pictures_store COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/test_pictures.py $<TARGET_FILE:chem_tool>)
     add_test(NAME data_sources COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/check_sources.py)
+    # (Stage 510) the game's reader of data/sources.json (native/tables) finds the entry this checker does, for every value
+    add_test(NAME data_sources_twin COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/check_sources.py --twin $<TARGET_FILE:chem_tool>)
     # (Stage 273, GAME_SPEC §13.18) the colour names' reference colours are what Kelly 1958 and the renotation make
     add_test(NAME colour_names_source COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/colour_names.py --check)
     add_test(NAME colour_names_source_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/colour_names.py --self-test)
@@ -997,7 +1003,7 @@ if(CHEM_BUILD_TESTS)
     set_tests_properties(pace_converge PROPERTIES WORKING_DIRECTORY ${CHEM_REPO_ROOT}
         PASS_REGULAR_EXPRESSION "\"converge\":\\[\\{\"at\":.*\"1@0\\.5\":\\{.*\"short\":[0-9]+.*\"spread\":")
     set_property(TEST pace_converge APPEND PROPERTY LABELS "reads:data")
-    foreach(t data_sources data_sources_self_test)
+    foreach(t data_sources data_sources_self_test data_sources_twin)
         set_property(TEST ${t} APPEND PROPERTY LABELS "reads:tools/check_sources.py" "reads:data" "reads:docs/DATA_SOURCES.md"
             "reads:native/tests" "reads:engines/godot/tests")
     endforeach()

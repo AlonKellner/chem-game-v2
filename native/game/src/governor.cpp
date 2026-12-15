@@ -24,13 +24,33 @@ Governor::Governor(double ceiling, double target_ms, Rules rules) : ceiling_(std
 	wait_ = probe_wait_ = rules_.raise_after;
 }
 
-double Governor::frame(double frame_ms, double cpu_ms) {
+double Governor::frame(double frame_ms, double cpu_ms, double load) {
 	if (target_ms_ <= 0.0) {
 		points_ = ceiling_;
 		return points_;
 	}
 	if (!(frame_ms > 0.0) || frame_ms > STALL_MS) {
 		return points_; // (a stall: nothing learnt of the pass)
+	}
+	// (Stage 496) A load grown by a quarter (a view come closer: more pixels read, every one of them asking) is not the one
+	// the budget was kept under. A settled view asks little, so its budget climbs back whole whatever a frame that spends
+	// it would cost; the closer view then spent all of it, and a cut halves it once in ten frames: the tubes' arrival at 6x
+	// 22 ms a frame over its first 24 where 14 at the budget it came to. It begins with as much less as the load is more,
+	// and is raised as its frames keep the target.
+	if (load > 0.0) {
+		if (rules_.by_load && load_ > 0.0 && load > GROWN * load_) {
+			points_ = std::max(FLOOR, points_ * load_ / load);
+			judging_ = probing_ = cut_since_raise_ = false;
+			afters_ = misses_ = kept_ = hold_ = 0;
+			wait_ = probe_wait_ = rules_.raise_after;
+			calm_reset();
+			forget();
+			load_ = load;
+			return points_;
+		}
+		if (load_ <= 0.0 || load * GROWN < load_) {
+			load_ = load;
+		}
 	}
 	++since_raise_;
 	++since_probe_;
@@ -170,6 +190,12 @@ double Governor::frame(double frame_ms, double cpu_ms) {
 		cut_since_raise_ = true;
 	}
 	return points_;
+}
+
+void Governor::lifted(double frame_ms, double cpu_ms, double load) {
+	if (load > 0.0 && frame_ms > 0.0 && frame_ms <= std::max(target_ms_, cpu_ms) * SLACK) {
+		load_ = load;
+	}
 }
 
 void Governor::calm_reset() {

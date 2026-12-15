@@ -3969,3 +3969,43 @@ Metrologia 38, 301–309 (2001): **0.998 207 g/cm³** at 20 °C (the gate's wate
 prism to the room, 0.05 W/K.
 
 **Gated:** `measured: an Abbe refractometer reads water 1.3330` and `measured: a density meter reads water 0.9982`.
+
+## Estimated values (Stage 510)
+
+A value for which no measurement of its own was read and which is taken from something else is **estimated**
+(`data/sources.json`, GAME_SPEC §4.1 "Where a value comes from"): its entry says from what, by which method and what
+error is expected. Twenty-eight entries are, all of them in the data before Stage 510 as calibrated or design; no value
+moved. `docs/roadmap/GENERAL_LAWS.md`'s estimators (T-GEN-1) score each method against the values that are measured;
+until then most errors read "not scored".
+
+| Method | What it is | Where |
+|---|---|---|
+| `sum_of_parts` | Neumann and Kopp's rule for a solid; a complex's or an ion's parts in water, the reaction's own change nought | the heat capacities of the complexes, EDTA's and the dye's forms, the copper hydroxo ions, brochantite, the ammine salt, iron(III) hydroxide; the carbinol's enthalpy |
+| `stand_in` | the nearest substance that has a value | the salts' growth and nucleation as copper sulfate pentahydrate's; the hydrates' conductivities as the nearest minerals'; dissolved iodine's and hydrogen peroxide's heat capacity and volume as the pure substance's; bisulfate's volume as sulfate's; nitrogen in air as oxygen's; ethanol's radiant fraction as methanol's; porcelain's heat capacity as mullite's; the nitride's rate from the oxide's |
+| `interpolated` | between two neighbours, by composition | alum's 3-hydrate; the lower copper ammines' spectra |
+| `scaled` | a like substance's curve, scaled or moved to a value measured of its own | hydrogen chromate's and iron dithiocyanate's spectra |
+
+A single entry can still hold both: `solutions.json/pairs` is one entry, measured, and its text names the pairs that
+borrow another salt's (the copper ammines with sulfate, iron(III) with nitrate, FeSCN²⁺ with nitrate).
+
+## The terms of the sources (Stage 510)
+
+Each entry but a design says the terms its source is used under (`licence`, of the file's `licences`; ctest
+`data_sources`; `tools/check_sources.py --terms` lists those to review). **This records what was read. It is no legal
+advice, and a review by someone qualified comes before a public release** (`docs/roadmap/UPPER_YEARS_ORGANIC_BIO_POLYMER.md`
+§5). Pages read on 2026-12-15:
+
+| Terms | Status | Read | What is under them |
+|---|---|---|---|
+| `own` | open | — | the game's own choices and fits by eye |
+| `facts` | open | not read source by source | single values and a fit's constants, cited |
+| `us_gov` | open | nist.gov/open/license: "Works authored by NIST employees are not subject to Copyright protection within the United States"; foreign rights reserved; no date given for NBS's. USGS's page could not be read; the malachite file's header records the library as public domain (read 2026-11-21) | Kelly's colour centroids, chromate, copper sulfate (NBS); malachite (USGS) |
+| `cc0` | open | refractiveindex.info/about: "made freely available under the CC0 1.0 Universal Public Domain Dedication" | the metals' n and k, water's and silica's long-wave indices |
+| `table` | unread | the publications' terms for their tables were not looked for | spectra read off papers' figures and tables, Pitzer sets |
+| `unstated` | unread | RIT's Munsell page, OMLC's index and the ice table's page (University of Washington) state none; cvrl.org could not be reached. CIE's own file of the 1931 observer is CC BY-SA 4.0 (its metadata) | the Munsell renotation and the names made from it, crystal violet, the long-wave ice, the CIE observer and D65 |
+| `nist_srd` | **restricted** | nist.gov/pml/atomic-spectra-database: "All rights reserved"; nist.gov/srd/public-law: not to be reproduced "without prior permission" | the lamps' and the flames' spectral lines (`lamps.json/lines`, `flame.json/lines`) |
+| `cc_by_nc_sa_2_5` | **restricted** | the paper's page: "Creative Commons Attribution-NonCommercial-ShareAlike 2.5 License" | iodine vapour's spectrum (`optics/iodine_vapour.csv`: each nanometre's mean of its supplement's cross-section) |
+
+The NIST Chemistry WebBook is Standard Reference Data too ("All rights reserved"); the game cites single values from it
+(`facts`) and holds no extract of it. The restricted three are kept until the user decides (TDD 510, Open): the checker
+refuses another unless it says why it is kept.
