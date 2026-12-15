@@ -11,7 +11,7 @@ user's goal of 2026-12-08, "120 fps if possible"). What Stage 512's census left 
 | 518.4 | A pixel whose beam stands goes on under the key of now (§4) | Done |
 | 518.5 | Held to the truth: O12 at every move, what flew and what fires (§5) | Done |
 | 518.6 | The A/B (§6) | Done |
-| 518.7 | The user's look | |
+| 518.7 | The user's look | Signed off (2026-12-15) |
 
 ## 1. What a carry traces
 
