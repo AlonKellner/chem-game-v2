@@ -406,6 +406,14 @@ public:
 		return out;
 	}
 
+	// (Stage 488) the longest step its explicit diffusion and viscosity are stable at, where they are greatest (its
+	// flame's sheet, at its adiabatic temperature): h^2 / 4 of the greater, by nine tenths. A bore's cells of a third of a
+	// millimetre or less (a small jet, a wick) are past it at the flow's own step.
+	double most_diffusive_dt() const {
+		const double hottest = grows(std::max(st.adiabatic_k, st.kelvin));
+		return 0.9 * h * h / (4.0 * std::max(st.diffusivity, d.nu) * hottest);
+	}
+
 	double fastest() const {
 		double m = 0.1;
 		for (double v : u) {
@@ -518,6 +526,25 @@ Stream bunsen(const Data &d, double valve) {
 	return s;
 }
 
+Stream jet(const Data &d, double bore_m, double kg_s) {
+	const Fuel &f = d.methane;
+	Stream s;
+	s.air_oxygen = d.air_o;
+	s.bore_radius_m = 0.5 * bore_m;
+	s.fuel = 1.0;
+	s.oxygen = 0.0;
+	s.molar_mass = f.molar_mass;
+	s.oxygen_per_fuel = f.oxygen_per_fuel;
+	s.adiabatic_k = f.adiabatic_k;
+	s.soot_phi = f.soot_phi;
+	s.diffusivity = f.diffusivity;
+	s.kelvin = d.air_k;
+	const double density = 101325.0 * f.molar_mass * 1e-3 / (8.314462618 * d.air_k); // kg/m^3
+	s.cold_speed_m_s = std::max(kg_s, 0.0) / (density * PI * s.bore_radius_m * s.bore_radius_m);
+	s.speed_m_s = s.cold_speed_m_s;
+	return s;
+}
+
 Stream spirit(const Data &d, double share) {
 	const Fuel &f = d.ethanol;
 	Stream s;
@@ -554,7 +581,7 @@ Rung solve(const Data &d, const Stream &s, double param, double floor_m) {
 	double t = 0.0;
 	int means = 0, steps = 0;
 	while (t < d.settle + d.average) {
-		const double dt = std::min(d.courant * sv.h / sv.fastest(), 2.0e-4);
+		const double dt = std::min({ d.courant * sv.h / sv.fastest(), 2.0e-4, sv.most_diffusive_dt() });
 		sv.step(dt);
 		t += dt;
 		++steps;
@@ -628,10 +655,20 @@ Rung solve(const Data &d, const Stream &s, double param, double floor_m) {
 		for (double v : smoothed) {
 			spread = std::max(spread, std::abs(v - mean));
 		}
+		// (Stage 488) a rise counted only once the light has been half its deviation under its mean since the last: a
+		// strong second harmonic's crossings near the mean are not a cycle's (they read a lazy flame at twice its rate)
+		double deviation = 0.0;
+		for (double v : smoothed) {
+			deviation += (v - mean) * (v - mean);
+		}
+		deviation = std::sqrt(deviation / std::max<double>(1.0, static_cast<double>(smoothed.size())));
 		std::vector<double> ups;
+		bool armed = false;
 		for (size_t i = 1; i < smoothed.size(); ++i) {
-			if (smoothed[i - 1] < mean && smoothed[i] >= mean) {
+			armed = armed || smoothed[i] < mean - 0.5 * deviation;
+			if (armed && smoothed[i - 1] < mean && smoothed[i] >= mean) {
 				ups.push_back(times[i]);
+				armed = false;
 			}
 		}
 		out.flicker_hz = ups.size() > 2 && spread > 0.02 * mean ? static_cast<double>(ups.size() - 1) / (ups.back() - ups.front()) : 0.0;
@@ -702,11 +739,10 @@ Rung solve(const Data &d, const Stream &s, double param, double floor_m) {
 			out.captured.push_back(whole > 0.0 ? 1.0 - left[static_cast<size_t>(n)] / whole : 1.0);
 		}
 	}
-	// (Stage 336) a flame puffs where its fluctuation's frequency is near its bore's (Cetegen and Ahmed's, within
-	// `cycle_near` of it): its cycle's harmonics are what of it repeats, however much of it that is (the rest, which
-	// does not, is not drawn); a fluctuation far from it is the solver's noise, not a puff, and it is drawn standing still
-	const double bore_hz = d.puff_hz_sqrt_m / std::sqrt(2.0 * s.bore_radius_m);
-	const bool cycle = out.flicker_hz > 0.0 && out.captured.size() >= static_cast<size_t>(HARMONICS) && std::abs(out.flicker_hz - bore_hz) <= d.cycle_near * bore_hz;
+	// (Stage 314) its cycle's harmonics: what of its fluctuation repeats, however much of it that is (the rest, which does
+	// not, is not drawn). (Stage 488) Kept wherever it found one: whether it is drawn puffing is the reader's
+	// (flame_field: `cycle_held`), as what it holds of its fluctuation says, not the solver's.
+	const bool cycle = out.flicker_hz > 0.0 && out.captured.size() >= static_cast<size_t>(HARMONICS);
 	frames.clear();
 	for (int j = 0; j < sv.Nz; ++j) {
 		if (axis_z[static_cast<size_t>(j)] / means > sv.zst) {

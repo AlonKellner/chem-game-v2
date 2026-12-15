@@ -79,6 +79,23 @@ struct Rack {
 	double hole_mm = 30.0, height_mm = 68.0, wire_mm = 3.0;
 };
 Rack rack();
+// (Stage 474, GAME_SPEC §13 refractometer) an Abbe refractometer (an ATAGO NAR-1T): its range, its step and accuracy, its
+// prisms' temperature, its sample's drops, its lamp's line; Ciddor's standard air (15 C, 101325 Pa) its index is against
+struct Refractometer {
+	double low = 1.3, high = 1.7, resolution = 1e-4, accuracy = 2e-4, prism_c = 20.0, drop_ml = 0.05, line_nm = 589.3;
+	int drops = 3, least_drops = 2;
+	double air_k0 = 238.0185, air_k1 = 5792105.0, air_k2 = 57.362, air_k3 = 167917.0, air_k = 288.15, air_pa = 101325.0;
+};
+Refractometer refractometer();
+// the air's index at its line, at `kelvin` and `pa`: Ciddor's standard dry air's, its refractivity as the air's density
+double air_index(const Refractometer &m, double kelvin, double pa);
+// (Stage 474, GAME_SPEC §13 density meter) a portable oscillating U-tube density meter (an Anton Paar DMA 35)
+struct DensityMeter {
+	double low = 0.0, high = 3.0, resolution = 1e-4, accuracy = 1e-3; // g/cm^3
+	double low_c = 0.0, high_c = 40.0, resolution_c = 0.1, accuracy_c = 0.2;
+	double sample_ml = 2.0, cell_w_k = 0.42;
+};
+DensityMeter density_meter();
 // (Stage 140) a red LED: Shockley's junction behind its series resistance; its light's spectrum and its intensity at its
 // test current
 struct Led {

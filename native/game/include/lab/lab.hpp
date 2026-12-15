@@ -387,6 +387,13 @@ struct ItemView {
 		double rpm = 0.0, rcf = 0.0, set_rpm = 0.0, timer_s = 0.0, imbalance_g = 0.0;
 		std::optional<double> left_s;
 	} spin;
+	// (Stage 474, GAME_SPEC §13 refractometer, density meter) what an instrument's own cell holds, mL (its liquid and its
+	// solids), and what it reads: a refractometer its nD, a density meter its g/cm3 and its temperature (none: too little
+	// of it, or out of its range)
+	struct Sample {
+		double ml = 0.0;
+		std::optional<double> nd, g_cm3, celsius;
+	} sample;
 	// (Stage 288, GAME_SPEC §13.18) a vessel's liquid as light crosses it at the middle of what it holds: the absorbance
 	// at each nanometre from 380 to 780 (empty: no liquid there); the path, cm; its peak (the first nanometre of the
 	// most) and the absorbance there; the CIE L* of daylight through it. Derived: no save or digest holds it.
