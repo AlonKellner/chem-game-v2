@@ -3178,6 +3178,12 @@ their heat to a bulk cooler than their own boiling point until they are gone, or
   w, the level's height). Tea leaves (Einstein 1926): while a liquid spins down with no stirrer on, what
   lies with a slope on top is carried to the middle (a point moved toward it, rain gathered into a mound there) a
   share of itself a turn of the liquid (its speed a solid body's from its swirl's energy); a sludge stays level.
+- **What floats** (Stage 485, `docs/TDD_485_FLOATING_AND_BANDING.md`; T-SEP-11). What lies of a vessel's solids off its
+  floor (§6 Floating and banding) is drawn where it lies: a cream or floating beads hang under their liquid's surface, a
+  bed on a denser liquid lies on that boundary, each a level slab as thick as its solids stand with their gaps, coloured
+  by its own solids as a stratum is. Light that comes to one ends in it. At most four a vessel (the thickest). Its
+  sediment's strata hold what rests on its floor alone, and a hand's pour takes a cream with the liquid it floats on
+  before what lies under it (§4.3 `Edge::carried_of`: each solid at its own share).
 - **A sediment's strata coloured** (Stage 476, `docs/TDD_476_STRATA_COLOURS.md`; T-LIQ-20 part 2; the user's choices,
   2026-12-14: picture only, bands by height). Each deposit holds its own solids (`Item::Stratum::solids`, each
   species' volume; saved, not digested): what newly lies is made of what was held up; a solid that leaves (dissolved,

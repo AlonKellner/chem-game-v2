@@ -25,7 +25,7 @@ liquid less the cream's own under the surface.
 | 485.1 | Spec (GAME_SPEC §6 Floating and banding, §18 FL1); the plastics' data and sources | Done |
 | 485.2 | The rising set: Kynch's zones mirrored for grains lighter than their liquid; saved | Done |
 | 485.3 | Each set at its band: its bed at its isopycnic interface, its law reading the liquid it crosses; FL1; a draw by height reads both sets | Done |
-| 485.4 | The picture: a cream under the surface, lumps where they float (the stack's base) | Planned (after 473, 476 land) |
+| 485.4 | The picture: a cream under the surface, lumps where they float, a bed on its interface; the floor's strata the floor's alone | Done |
 | 485.5 | `density_column` (year 1): its bench, tutorial, golden record; `rests_ml`, a solid's mark | Done but its record |
 | 485.6 | Records, docs, the user's look | Planned |
 
@@ -71,10 +71,23 @@ liquid less the cream's own under the surface.
   lighter than its layer's liquid at that layer's top. By instruments, read on the vessel's scale or marks as its
   contents' volume is (`read_rests_ml`).
 - **`density_column`**: 20 mL each of water and of 10, 20 and 26 % salt, tinted, poured gently densest first in a
-  100 mL cylinder; five beads of each plastic tipped in. The beads rest at 81 (PP, HDPE: the surface), 60.6 (PS),
-  40.4 (nylon), 20.2 (PMMA) and 0 mL (PET). Poured at once, not gently, the four mix as they land, and PS floats,
+  100 mL cylinder; twenty-five 4 mm beads of each plastic tipped in (a layer one bead deep; five of each, as first made,
+  stood a pixel high). The beads rest at 85 (PP, HDPE: the surface), 62.6 (PS), 41.7 (nylon), 20.9 (PMMA) and 0 mL
+  (PET). Poured at once, not gently, the four mix as they land, and PS floats,
   nylon sinks (a test holds both). The tutorial's checks bracket the marks widely: a hand's "all" is about all
   (17.75 of 20 mL at this seed), and a tipped bead sinks over the next step (its check waits).
+
+- **The strata are the floor's alone** (joined with Stages 473, 476 and 482, landed meanwhile): what floats or lies on
+  an interface is no part of a sediment's strata (`Lab::Impl::floored_of`, `Item::off_m3`), nor of the bed a pour's lip
+  stands under.
+- **A pour takes each solid at its own share** (`Edge::carried_of`, `World::set_drain_carried`; empty, and nothing
+  moves, where none is off the floor). One share of every solid had a cream poured off take the sediment under it too:
+  polypropylene's cream over copper oxide left 1.9 of its 2 g as the oxide began to run; now none is left.
+- **The plastics stand at the end of the species' table.** An older save (`chem-save/1`) names a species by its place.
+- **The picture:** the view gives each place a vessel's solids lie at off its floor (`ItemView::Slab`: its span, its
+  solids); the scene lays at most four as levels in the body's lie (`SLABS_LIE`), and a ray that comes to one ends there
+  as in a sediment, coloured by that slab's solids (`SEDIMENT_SLABS`). The truth, the pass and the flat picture alike.
+  What is held up is drawn by height from both sets, each by its part (`rise_held`).
 
 ## 4. Two of Stage 316's numbers were wrong
 
@@ -118,4 +131,7 @@ its liquid carries under that share (`settle_set`'s `most`): freezing_point's mo
 ## Open
 
 - A sol's atmosphere (the Brownian counter-flux of fine grains); year 3 `atmosphere`.
+- A script's `pour` (an amount, decanted) leaves a cream behind, as it does every solid.
+- A slab is level and as wide as its vessel: a few beads that would not cover a layer are drawn as a thin one.
+- A bath's floor takes what floats on it as a bed for its heat (`lab_vessels.cpp`), as before this stage.
 - A band inside one layer's profile (a self-formed CsCl gradient's isopycnic band): T-SEP-10.

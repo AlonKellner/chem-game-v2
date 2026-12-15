@@ -15,6 +15,9 @@
     scale by instruments.
   - **Six plastics** (polypropylene, HDPE, polystyrene, nylon 6,6, PMMA, PET): densities from the RSC, AmesWeb and
     LibreTexts, heat capacities from the ATHAS data bank.
+  - **What floats drawn where it floats**: a cream, floating beads, a bed on an interface, each a slab of its own
+    solids' colour; a sediment's strata the floor's alone. A hand's pour takes each solid at its own share, so a cream
+    poured off leaves what lies under it.
   - **`density_column`** (year 1): four tinted salt solutions laid gently in a cylinder, six kinds of bead each
     resting on the first liquid denser than it.
 

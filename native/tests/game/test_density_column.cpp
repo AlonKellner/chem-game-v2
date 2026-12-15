@@ -87,10 +87,23 @@ TEST_CASE("density column: four salt solutions poured gently, densest first, sta
 	// (1.071), nylon (1.14) on the 20 % (1.148), PMMA (1.19) on the 26 % (1.197); PET (1.39) on the floor
 	CHECK(rests(c, "polypropylene") == doctest::Approx(c.condensed_ml).epsilon(0.01));
 	CHECK(rests(c, "polyethylene") == doctest::Approx(c.condensed_ml).epsilon(0.01));
-	CHECK(rests(c, "polystyrene") == doctest::Approx(60.0).epsilon(0.03));
-	CHECK(rests(c, "nylon_66") == doctest::Approx(40.0).epsilon(0.03));
-	CHECK(rests(c, "pmma") == doctest::Approx(20.0).epsilon(0.03));
+	CHECK(rests(c, "polystyrene") == doctest::Approx(62.6).epsilon(0.03));
+	CHECK(rests(c, "nylon_66") == doctest::Approx(41.7).epsilon(0.03));
+	CHECK(rests(c, "pmma") == doctest::Approx(20.9).epsilon(0.03));
 	CHECK(rests(c, "pet") == 0.0);
+	// (the picture's: four slabs, from the lowest: PMMA, nylon, polystyrene, the two that float; PET alone on the floor)
+	REQUIRE(c.slabs.size() == 4);
+	const char *const on[] = { "pmma", "nylon_66", "polystyrene" };
+	for (size_t k = 0; k < 3; ++k) {
+		REQUIRE(c.slabs[k].solids.size() == 1);
+		CHECK(c.slabs[k].solids[0].first == on[k]);
+		CHECK(c.slabs[k].from_ml == doctest::Approx(rests(c, on[k])).epsilon(1e-6));
+		CHECK(c.slabs[k].to_ml < c.slabs[k + 1].from_ml);
+	}
+	CHECK(c.slabs[3].solids.size() == 2);
+	CHECK(c.slabs[3].to_ml == doctest::Approx(c.condensed_ml).epsilon(1e-6));
+	REQUIRE(c.strata.size() == 1);
+	CHECK(c.strata[0].solids[0].first == "pet");
 }
 
 TEST_CASE("density column: the solutions poured at once, not laid gently, mix as they land, and the beads sort only into what floats on the mixture and what sinks in it (Stage 485)") {
