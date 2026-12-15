@@ -2,6 +2,7 @@
 
 #include "chem/optics.hpp"
 #include "chem/path.hpp"
+#include "lab/contents.hpp"
 #include "lab/glassware.hpp"
 #include "lab/lab.hpp"
 #include "lab/optics_trace.hpp"
@@ -114,7 +115,8 @@ inline constexpr int SIZE_VECS = GRID_BASE + GRID_COLS * GRID_ROWS * GRID_VECS;
 // extinction falls by to there, (1 - z / end)^exponent, and a reaction's gas's extinction a centimetre, the same at
 // every height (GAME_SPEC §11); 0 for any other body. (Stage 159) Its vec4 8: a vessel's bubble plume from an
 // electrode, its extinction a centimetre (times 1 - g), its axis's x and its radius (pixels), the height over its floor
-// it rises from (cm); 0 for none.
+// it rises from (cm); 0 for none. (Stage 473) A vessel's MORE w: the height over its floor of what lies level under its
+// upright heap (pixels; 0: none), the heap from it to FORM w, its foot MORE z from the axis.
 // Stage 46 (GAME_SPEC §12.4): its temperature (K: what it emits by) is its SET's y, and the rays it is hidden from
 // (bits: a ray of a sensor's that carries one of them passes it by) its GLOW's w.
 // A prism (FORM x = 2): MORE and GLOW x, y hold its three corners (cm from its centre, x across and z away from
@@ -167,6 +169,13 @@ inline constexpr int MAX_BANDS = 55; // (1 + 6 a band in a row of 401, under HEL
 // (Stage 316) a vessel's held-up solids by height, in its own set's BANDS_ROW (vec4 11's w), before its last place, a split's
 inline constexpr int HELD_AT = 336, HELD_SAMPLES = 64;
 static_assert(1 + BAND_STRIDE * MAX_BANDS <= HELD_AT && HELD_AT + HELD_SAMPLES < ROW);
+// (Stage 476, GAME_SPEC §11 A sediment's strata coloured) a vessel's strata's table, in its own set's TEMPS_ROW after its
+// contents' temperatures: how many parts its sediment is drawn in (0: one, its own set's colour; its level's bands and
+// then its pile), the first of the sets their colours take, each band's top in its lie's frame (cm, as SHAPE_BLOCK's
+// sediment level), and from SEDIMENT_KEYS each part's key: 0 its own set's colour, k the first set's k-th (each a copy of
+// its own set but for its solids' rows). A ray that ended in its sediment is coloured by the part it ended in
+inline constexpr int SEDIMENT_AT = 160, SEDIMENT_SETS = 9, SEDIMENT_KEYS = 2 + SEDIMENT_SETS - 1, SEDIMENT_TABLE = SEDIMENT_KEYS + SEDIMENT_SETS;
+static_assert(TEMPS_CONTENTS + 1 + 2 * MAX_BANDS <= SEDIMENT_AT && SEDIMENT_AT + SEDIMENT_TABLE <= TEMPS_HOTTEST);
 // narrow lines of the liquids: centre (nm), full width at half maximum (nm), optical depth per centimetre at the peak, unused
 inline constexpr int MAX_LINES = 256;
 // the lights: the room's, 4,097 entries of (nm - 380, the colour up to it: X, Y, Z)
@@ -603,6 +612,24 @@ void optics_screen_drive(const uint8_t code[3], float weights[3]);
 // again to the bit). Stage 312: what else on the screen asks for its surface (where a stream lands) asks this, so the
 // two are the one question and the answer is made once.
 surface::Liquid optics_liquid(double capillary_cm, double wall_cos, double dry_cos, bool runs);
+
+// (Stage 473, GAME_SPEC §11 A sediment as strata) how a vessel's sediment of `sediment_cm3` lies as its strata stack
+// (`contents::stack_of`), its level apportioned to that: none kept, one heap at its middle at `slope`. (Stage 476, GAME_SPEC
+// §11 A sediment's strata coloured) With `bands`, what each part of it is made of: its level's strata from the floor up,
+// each the share of the level under its top (to a 1024th) and its solids (cm^3; a rain that buried a pile with what it
+// buried of it), and its pile's solids (its points' less what was buried). All level (a sludge, or nothing over its
+// level), every stratum a band in the order it arrived, the pile none.
+struct SedimentLie {
+	double slope = 0.7, apex = 0.0, level_cm3 = 0.0;
+	using Solids = std::vector<std::pair<std::string, double>>;
+	struct Band {
+		double top = 0.0;
+		Solids solids;
+	};
+	std::vector<Band> bands;
+	Solids pile;
+};
+SedimentLie sediment_lie(const glass::Vessel &vessel, const ItemView &v, double sediment_cm3, double slope, bool bands = false);
 
 // Fills the scene from the state (bodies in painting order, a nearer layer's over a further one's; those
 // past MAX_BODIES are left out). The revision moves only if the scene did.
