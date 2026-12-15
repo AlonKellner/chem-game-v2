@@ -87,7 +87,7 @@ The middle error with a value left out, and the root mean square error, which is
 | 519.1 | The methods read at their sources, tried on the data's rows | Done |
 | 519.2 | The estimators, the tool, the record | Done |
 | 519.3 | The tests; the entries of estimated values scored | Done |
-| 519.4 | The commit gate; the sessions digest for digest | |
+| 519.4 | The commit gate; the sessions digest for digest | Done |
 | 519.5 | The user's sign-off | |
 
 ## Open
