@@ -96,6 +96,10 @@ chosen, in another scene: past the end of a smaller one's. The case that asks fo
 process after others; the game's rays always have a pixel's wall. A scene taken up now begins at its own wall (`Use`), held by "a ray
 asked alone reads its own scene's wall" under the sanitizers.
 
+**With Stage 517.** Its tag of a shape is told the infrared by a sign, and what the scene before had is read through it too
+(`stood_before`). A correction's job keeps both what that stage and this one put in its last place: the low part of its beam's
+place in the pool stays there, and where its rays flew goes in its second vector, read by nothing once the part is traced.
+
 ## 6. The A/B
 
 A player's governed frame on the M3 Pro, `tools/census.py`'s plays (a minute of a person at each experiment) against main with
