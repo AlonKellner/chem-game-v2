@@ -616,6 +616,7 @@ paragraph: a line break inside one reads as a space.
 - (Stage 479, `docs/TDD_479_SOLID_BY_ITS_CELL.md`) `src/sim.cpp`'s `guide_after`: a rated reaction's extent is weighed against a hundredth of its cell for a solid term, but a surface law's grains.
 - (Stage 483, `docs/TDD_483_COMBUSTION_FLAME.md`) `src/sim.cpp`'s `conduct_heat_once`: a passing cell's rated reactions' heat a source over the step (`ts`, `source`; not a cell at a phase change); `native/game/src/lab.cpp`: a spirit burner's zone and wick top `passing`; `data/converge/combustion.json`.
 - (Stage 497, `docs/TDD_497_HOT_CELLS.md`) `sim.hpp`: `GUIDE_KELVIN_AT`; `src/sim.cpp`'s `guide_after`: a cell's temperature limit grows as T² above it; `data/converge/magnesium_oxide.json`.
+- (Stage 507, `docs/TDD_507_BURNED_AS_IT_COMES.md`) `src/sim.cpp`: `Simulation::burned_in`, what the gases a cell's rated reactions burned in the step add to its mouth's exchange (`exchange_gases`).
 ## `native/capi/`
 
 - `chem_api.h`: the game behind a plain C ABI (size-prefixed structs, borrowed views, statuses).

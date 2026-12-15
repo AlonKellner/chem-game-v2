@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.510.2 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.510.3 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -1656,7 +1656,13 @@ gas also exchanges with the room's air by **diffusion** through its mouth.
   keeps to diffusion (the user's choice, 2026-12-01): its gas is held at its liquid's saturation, a real one's far
   from it, and buoyancy would carry that away many times faster than water evaporates (a liquid's evaporation at its
   surface is not yet rated: §20). Every edge's exchange is worked out from the fractions as the process began, so two
-  vessels alike exchange alike.
+  vessels alike exchange alike. (Stage 507, `docs/TDD_507_BURNED_AS_IT_COMES.md`) **A gas burned as its mouth brings
+  it**: the rated reactions take a step's burning before the exchange, which alone would fill the cell as if none
+  burned while it did. A gas they burned is held by both over the step, `n′ = r (x_out − n / N) − k n`, from what the
+  cell held before the burning, `r` the mouth's rate and `k` the burning's (what it left of the gas is `e^(−kh)` of
+  it), less what the last step brought and burned none of (the cell is found `kh / (1 − e^(−kh))` times as full as a
+  steady burning keeps it), and what crosses is the mouth's part; what it adds displaces as much of the gas the cell holds, each by its share,
+  and never turns a gas against its fraction nor carries it past equal (E1).
 - **What follows**: an open beaker of water evaporates into the room's air at Stefan's rate (in the model's 20 °C,
   2.338 kPa of vapour; a 250 mL beaker of water loses a few tenths of a gram an hour, its water a little under the
   room's temperature); a dish's own carbon dioxide and steam leave it as it stands.
