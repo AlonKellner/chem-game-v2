@@ -1,5 +1,14 @@
 # GAME_SPEC version history
 
+## 0.516.0 (2026-12-15, Stage 516; the runs on the GPU open no window and take no focus)
+
+- `docs/TDD_516_QUIET_WINDOWS.md` (T-DEV). No behaviour of the lab changes, and no record does.
+  - A Godot that a tool runs on the GPU (`tools/slots.py gpu`: timings, screenshots, compiles, studies) never shows its
+    window and never comes to the front: 347 such runs in a day each took the focus from whoever was at the machine.
+    Its pictures and timings are what they were; `GPU_WINDOW=1` shows it; `make run` is as it was.
+  - Found on the way: macOS holds a window nobody sees to 120 frames a second whatever vsync says, so a timing taken
+    while another window covered Godot's read 8.33 ms for every faster mark. The quiet runs are not held.
+
 ## 0.510.3 (2026-12-15, Stage 507; a gas burned as its mouth brings it)
 
 - `docs/TDD_507_BURNED_AS_IT_COMES.md` (R-CORE-1; GAME_SPEC §11). The mouth's exchange filled a cell as if nothing
