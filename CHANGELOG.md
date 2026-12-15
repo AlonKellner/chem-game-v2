@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-15, Stage 520; spectra whose terms are open)
+## 0.520.0 (2026-12-15, Stage 520; spectra whose terms are open)
 
 - `docs/TDD_520_OPEN_SPECTRA.md` (R-LIC-1; GAME_SPEC §8, §12.5, §12.6). Three sets of spectra were held under terms that
   do not let the game pass them on. All three are replaced.
