@@ -5037,7 +5037,8 @@ cabinet, unlimited). Items:
   square; carried into it from a balance's pan, the balance stays on its own.
 - **A filter crucible** (Stage 85, glassware `filter_crucible`): a sintered glass crucible, its flat frit draining by
   Darcy's law under a water pump's suction and its liquid's own head; drained, it keeps its frit's water and its
-  cake's pores' (a wet cake, its porosity 0.5), which only drying takes. Bulb pipettes of 5 and 10 mL (ISO 648, Stage
+  cake's pores' (a wet cake, its porosity 0.5), which only drying takes: (Stage 508) its last step draws what is left over
+  that, so what stays is the same whatever its steps' length. Bulb pipettes of 5 and 10 mL (ISO 648, Stage
   85) beside the 25. A pipette empty to its tolerance draws to its mark again. (Stage 130, the user's choice: "suction
   draws air") Drained on its flask, the pump draws the room's air through its cake by the frit's own law, Darcy's at the
   pump's difference, its water's permeability scaled by water's viscosity over air's (some 1.8 L a minute): the air

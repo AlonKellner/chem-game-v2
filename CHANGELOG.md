@@ -15,7 +15,9 @@
   - **A band inside a rotor's gradient** stands where the liquid's density is its own, not at a layer's face.
   - **Corrected:** a spun tube's field is taken from its whole contents' surface, not its solvent's (9 mm off in a strong
     salt solution); a draw at a height counts the room its beads take; a solid weighs in the ledger with what it displaces;
-    two halves of a layer the field orders no longer overturn before they have parted.
+    two halves of a layer the field orders no longer overturn before they have parted;
+    a filter crucible's suction stops at what its cake and frit keep, whatever its steps' length (Stage 85 drew up to a
+    step's flow more: 1.0 of 1.6 mL at 5 s a step).
 
 ## Unreleased (2026-12-14, Stage 485; floating and banding: light grains rise into a cream, every solid rests at its band, a density column)
 

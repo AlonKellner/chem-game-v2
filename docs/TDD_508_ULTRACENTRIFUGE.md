@@ -149,6 +149,23 @@ Playing it found two faults:
 surface: with the nylon's band taken out of the scene it is gone, and with that band 0.5 and 1 mL lower it stays at the
 surface and thins.
 
+## 6. A filter crucible's last step (a fault of Stage 85, found by alum's record)
+
+A solid's new weight (§4) moved one record past its resolution: alum's, its drying (step 19) ending 90 s later and its ice
+bath melting 1.7 g more in that time. Nothing in the weight's millijoules does that. Traced frame by frame, the two runs
+part as the wash is sucked through: the crucible's cake stood drained at 8.506 mL in one and 8.476 in the other.
+
+Suction drew at its rate for a whole step, and only at the next step's start was the liquid held against what the cake and
+the frit keep. So each cake was left drier than that by up to a step's flow. A cake keeping 1.602 mL, drained:
+
+| A step's length, s | 1/60 | 0.3 | 1 | 2.7 | 5 |
+|---|---|---|---|---|---|
+| kept before, mL | 1.599 | 1.493 | 1.536 | 0.942 | 0.619 |
+| kept now, mL | 1.602 | 1.602 | 1.602 | 1.602 | 1.602 |
+
+The last step now draws what is left over what they keep, as a hand's pour already did (`set_outlets`; `test_alum_lab.cpp`,
+"a filter crucible drains to what its cake and frit keep").
+
 ## Open
 
 - **Crystals at the foot.** Past a speed and a density caesium chloride crystallizes at the tube's foot; in the game the

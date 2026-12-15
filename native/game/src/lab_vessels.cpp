@@ -32,9 +32,9 @@ auto Lab::Impl::set_outlets() -> void {
 			const double over = head_m * 100.0 - g->floor; // cm of liquid over the frit
 			const double bar = g->suction_bar + std::max(over, 0.0) * 0.01 * 0.980665;
 			rate = over > 0.0 ? x.cap * g->frit_ml_min_cm2_bar / 60.0 * g->frit_area * bar * 1e-6 * chem::solvent_viscosity(table(), 293.15) / chem::cell_liquid_viscosity(table(), world().snapshot_cell(x.cell), kelvin_now) : 0.0;
-			if (!(liquid_m3(x.cell) > cake_keeps_m3(x, *g))) {
-				rate = 0.0;
-			}
+			// (Stage 508) its last step draws what is left over what its cake keeps, no more: a step's flow under it, as long
+			// as the step was, left a cake the drier the longer its last step
+			rate = std::min(rate, std::max(liquid_m3(x.cell) - cake_keeps_m3(x, *g), 0.0) / sim->step_seconds());
 		} else if (g->paper_herzberg_s > 0.0) {
 			// (Stage 59) a filter funnel: through its paper by Darcy's law, every patch of the wetted cone passing water in
 			// proportion to the head over it, its stem's column hanging under it: Q = k 2 pi tan(a) / cos(a) (h^3 / 6 +
