@@ -1149,6 +1149,49 @@ auto Lab::Impl::floored_of(const Item &x) const -> Floored {
 	}
 	Floored out;
 	out.m3.assign(state_of(0).amount.size(), 0.0);
+	// the first cell down whose liquid bears it: the top of those it rises through, or the first it sinks to (n: none)
+	const auto borne = [&](double own, size_t k) {
+		const auto floats = [&](size_t j) { return rho[j] > 0.0 && buoyant(own, rho[j], true) > 0.0; };
+		size_t from = k;
+		if (floats(k)) {
+			while (from > 0 && floats(from - 1)) {
+				--from;
+			}
+			return from;
+		}
+		while (from < n && !floats(from)) {
+			++from;
+		}
+		return from;
+	};
+	const auto own_of = [&](size_t s) {
+		const SpeciesDef &def = table().species(SpeciesId{ static_cast<int32_t>(s) });
+		return static_cast<double>(table().molar_mass_ug(SpeciesId{ static_cast<int32_t>(s) })) * 1e-9 / def.molar_volume;
+	};
+	// (GAME_SPEC §11 What floats) a pile a liquid bears sinks into it until what it displaces weighs what it does, its pores
+	// full to there: its solids' volume times (its density less what is over it) / (the liquid's less that), and (1 - packing)
+	// / packing of liquid to each of those. With less liquid than that down to the floor, it stands on the floor
+	out.aground.assign(n, false);
+	std::vector<double> needs(n, 0.0), deep(n + 1, 0.0);
+	const double packing = flocs::constants().packing;
+	for (size_t k = 0; k < n; ++k) {
+		const CellState &state = state_of(k);
+		for (size_t s = 0; s < state.amount.size() && s < out.m3.size(); ++s) {
+			const SpeciesDef &def = table().species(SpeciesId{ static_cast<int32_t>(s) });
+			if (state.amount[s] <= 0 || def.wall || def.phase != Phase::Solid || !(def.molar_volume > 0.0)) {
+				continue;
+			}
+			const double own = own_of(s);
+			if (const size_t from = borne(own, k); from < n) {
+				const double over = from > 0 ? rho[from - 1] : 0.0;
+				needs[from] += static_cast<double>(state.amount[s]) * MOL_PER_QUANTUM * def.molar_volume * std::clamp((own - over) / (rho[from] - over), 0.0, 1.0) * (1.0 - packing) / packing;
+			}
+		}
+	}
+	for (size_t k = n; k-- > 0;) {
+		deep[k] = deep[k + 1] + draw::solution_m3(table(), state_of(k), one ? kelvin(cells[k]) : kelvin(x));
+		out.aground[k] = needs[k] > deep[k];
+	}
 	for (size_t k = 0; k < n; ++k) {
 		const CellState &state = state_of(k);
 		const double before = out.off_m3;
@@ -1157,15 +1200,13 @@ auto Lab::Impl::floored_of(const Item &x) const -> Floored {
 			if (state.amount[s] <= 0 || def.wall || def.phase != Phase::Solid || !(def.molar_volume > 0.0)) {
 				continue;
 			}
-			const double own = static_cast<double>(table().molar_mass_ug(SpeciesId{ static_cast<int32_t>(s) })) * 1e-9 / def.molar_volume;
-			bool floor = true;
-			for (size_t j = k; j < n && floor; ++j) {
-				floor = !(rho[j] > 0.0) || !(buoyant(own, rho[j], true) > 0.0);
-			}
+			const double own = own_of(s);
+			const size_t from = borne(own, k);
+			const bool floor = from >= n || out.aground[from];
 			const double m3 = static_cast<double>(state.amount[s]) * MOL_PER_QUANTUM * def.molar_volume;
 			out.m3[s] += floor ? m3 : 0.0;
 			out.off_m3 += floor ? 0.0 : m3;
-			out.rising_m3 += rho[k] > 0.0 && buoyant(own, rho[k], true) > 0.0 ? m3 : 0.0;
+			out.rising_m3 += !floor && rho[k] > 0.0 && buoyant(own, rho[k], true) > 0.0 ? m3 : 0.0;
 		}
 		if (one && out.off_m3 > before) {
 			out.off.emplace_back(cells[k], out.off_m3 - before);
@@ -1248,6 +1289,9 @@ auto Lab::Impl::slabs_of(const Item &x, ItemView &v) const -> void {
 			}
 			if (!hangs && at == 0) {
 				continue; // (its floor's)
+			}
+			if (const size_t bears = n - 1 - (hangs ? at : at - 1); bears < off.aground.size() && off.aground[bears]) {
+				continue; // (too little liquid to bear it: it stands on the floor)
 			}
 			const bool whole = lump(state, s);
 			const double m3 = static_cast<double>(state.amount[s]) * MOL_PER_QUANTUM * def.molar_volume * (whole ? 1.0 : hangs ? creamed : lies);

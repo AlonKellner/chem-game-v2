@@ -260,3 +260,42 @@ TEST_CASE("float: a pipette's tip under the surface of a creamed powder draws it
 	CHECK(at_foot == 0.0);
 	CHECK(at_top > 0.99); // (its cream some 4 mL: a 5 mL draw from the top takes it whole)
 }
+
+TEST_CASE("float: a pile floats clear only where the liquid fills the pores of what it sinks: with less it stands on the floor, its underside coming down to it without a jump (Stage 485)") {
+	// 110 g of crushed ice (2,000 pieces) and water at 0 C: it displaces its own weight, 110 mL, its pores among that at half
+	// packing as much again: in a trace of meltwater, 10 g and 100 g it stands on the floor; in 120 g and more it floats
+	const auto ice = [](double water) {
+		const json contents = water > 0.0 ? json{ { "ice", { { "g", 110 }, { "particles", 2000 } } }, { "water", { { "g", water } } } } : json{ { "ice", { { "g", 110 }, { "particles", 2000 } } } };
+		auto l = open(json{ { "format", "chem-bench/2" }, { "grid", { 28, 15 } }, { "room", { { "celsius", 0 }, { "air_mol", 1000 } } }, { "items", { { { "id", "beaker" }, { "kind", "vessel" }, { "glassware", "beaker" }, { "volume_ml", 1000 }, { "wall", "glass" }, { "wall_g", 80 }, { "celsius", 0 }, { "at", { 12, 4 } }, { "contents", contents } } } } }.dump());
+		ok(*l, json{ { "do", "wait" }, { "seconds", 1 } });
+		return item(*l, "beaker");
+	};
+	for (const double water : { 0.0, 10.0, 60.0, 100.0 }) {
+		const lab::ItemView v = ice(water);
+		CAPTURE(water);
+		CHECK(v.slabs.empty());
+		CHECK(v.off_ml == 0.0);
+	}
+	for (const double water : { 120.0, 200.0, 400.0 }) {
+		const lab::ItemView v = ice(water);
+		CAPTURE(water);
+		REQUIRE(v.slabs.size() == 1);
+		CHECK(v.off_ml > 100.0);
+		// its underside: where the rule lets it go it is a little over the floor, higher with more water
+		MESSAGE(water << " g: its pile from " << v.slabs[0].from_ml << " to " << v.slabs[0].to_ml << " mL");
+		CHECK(v.slabs[0].from_ml < v.slabs[0].to_ml);
+	}
+}
+
+TEST_CASE("float: a powder over a denser liquid too thin to bear it stands on the floor; over a deeper one it is a band (Stage 485)") {
+	// 4 g of nylon 6,6 in water over 20 % salt water: it displaces of the brine (1.135 - 1) / (1.148 - 1) of its volume
+	const auto band = [](double brine_g) {
+		auto l = open(json{ { "format", "chem-bench/2" }, { "grid", { 28, 15 } }, { "room", { { "celsius", 20 }, { "air_mol", 1000 } } }, { "items", { { { "id", "cylinder" }, { "kind", "vessel" }, { "glassware", "measuring_cylinder" }, { "volume_ml", 100 }, { "wall", "glass" }, { "wall_g", 120 }, { "at", { 12, 4 } },
+			{ "layers", { { { "water", { { "g", 40 } } }, { "nylon_66", { { "g", 4 }, { "particles", 6700 } } } }, { { "water", { { "g", 0.8 * brine_g } } }, { "sodium_chloride_aq", { { "mol", 0.2 * brine_g / 58.44 } } } } } } } } } }.dump());
+		ok(*l, json{ { "do", "wait" }, { "seconds", 30 } });
+		return item(*l, "cylinder");
+	};
+	const lab::ItemView thin = band(2.0), deep = band(30.0);
+	CHECK(thin.off_ml == 0.0);
+	CHECK(deep.off_ml == doctest::Approx(4.0 / density_of("nylon_66")).epsilon(0.02));
+}

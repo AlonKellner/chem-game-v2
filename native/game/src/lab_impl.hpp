@@ -1819,6 +1819,9 @@ struct Lab::Impl {
 	struct Floored {
 		std::vector<double> m3;
 		double off_m3 = 0.0, rising_m3 = 0.0;
+		// by its column's cells from its surface down: the pile a denser liquid bears from there (a cream's, a band's) has too
+		// little of it under it to float clear, and stands on the floor
+		std::vector<bool> aground;
 		std::vector<std::pair<CellId, double>> off; // what of `off_m3` each cell holds (its whole, split side by side: none)
 	};
 	Floored floored_of(const Item &x) const;
