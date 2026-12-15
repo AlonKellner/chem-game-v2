@@ -125,6 +125,16 @@ int compose_study(int argc, char **argv) {
 		(void)ui->probe(""); // (the frame's steps, if a thread runs them, ended first: what is counted is the composing alone)
 		const double work_before = counted ? lab::work_done() : 0.0;
 		const auto began = std::chrono::steady_clock::now();
+		// (Stage 502) while two screens are shown side by side (a pair's halves, two replays) the scenes are theirs, each
+		// composed as the host asks for it (ChemLab::show_sides, side_optics_frame); the screen's own is none then
+		lab::Ui *const sides[2] = { ui->side_screen(0), ui->side_screen(1) };
+		if (sides[0] != nullptr && sides[1] != nullptr) {
+			for (lab::Ui *side : sides) {
+				side->set_flat(false);
+				side->set_passes_ready(true, true);
+				(void)side->optics();
+			}
+		}
 		const lab::OpticsScene &scene = ui->optics();
 		const double ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - began).count();
 		const double work = counted ? (lab::work_done() - work_before) / 1e6 : 0.0;
