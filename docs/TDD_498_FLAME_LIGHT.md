@@ -59,6 +59,7 @@ CORE, Spiral and PubMed Central refuse an automated reader: nothing of theirs wa
   - Each line was read at one random point of a band it fills in part, and a pixel settled with what those points had found:
     a grain that stayed (6.5 on the eye metric between neighbours, sodium's 15.7). Cut at its whole nanometres, between
     which the glow is a straight line, a band's middle is its mean: 0.8 and 4.4.
+    (A pair of cuts of no width drew black pixels on the GPU alone: none is let be.)
 - **Blocks of light beside a puffing flame, on main too.** Violet there, pink with a ratio a colour. A puff is drawn as its
   column over its mean, and where the solver's column is next to nothing its harmonics were larger than it. A light never
   under nought has no harmonic over twice its mean: the ladders are held to that as they are read.

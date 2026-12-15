@@ -321,7 +321,8 @@ std::vector<std::pair<double, double>> spikes(const std::vector<std::pair<std::s
 		}
 		spare -= pairs - 1;
 		for (double nm = r.from; nm <= r.to; nm += 2.0) {
-			out.emplace_back(nm, std::min(nm + 1.0, r.to));
+			const double from = std::min(nm, r.to - 1.0); // (an odd one's last pair shares a cut with the one before: none of no width, whose
+			out.emplace_back(from, from + 1.0); // shape at its own middle is nought over nought)
 		}
 	}
 	std::sort(out.begin(), out.end());

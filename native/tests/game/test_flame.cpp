@@ -586,6 +586,17 @@ TEST_CASE("flame: a metal's lines show no grain: each is cut at its whole nanome
 		CHECK(grain < (el[0] == 'K' ? 1.5 : 5.5)); // (0.8 and 4.4, sodium's in a light ten times the room's; 6.5 and 15.7 with each line read at one point of its band)
 		CHECK(off < 4.0);
 	}
+	// every metal's cuts, alone and together: each pair of some width (one of none drew black pixels on the GPU, its line's
+	// shape nought over nought at its own middle), within the light, and no more than were asked
+	for (const std::vector<std::pair<std::string, double>> &held : std::vector<std::vector<std::pair<std::string, double>>>{ { { "K", 2e-6 } }, { { "Na", 2e-6 } }, { { "Li", 2e-6 } }, { { "Ca", 2e-6 } }, { { "Sr", 2e-6 } }, { { "Ba", 2e-6 } }, { { "Cu", 2e-6 } },
+				 { { "Na", 1e-7 }, { "K", 2e-6 }, { "Li", 1e-6 } }, { { "Li", 1e-6 }, { "Na", 1e-6 }, { "K", 1e-6 }, { "Ca", 1e-6 }, { "Sr", 1e-6 }, { "Ba", 1e-6 } } }) {
+		const auto cuts = lab::flame::spikes(held, 2200.15);
+		CHECK(cuts.size() <= 8);
+		for (const auto &[from, to] : cuts) {
+			CHECK(to - from >= 1.0);
+			CHECK((from >= 380.0 && to <= 780.0));
+		}
+	}
 	// potassium's red is the spectrum's: its glow at 766.5 and 769.9 nm by the room's light and the eye there, over 90 px
 	const std::array<double, 401> g = lab::flame::glow({ { "K", 2e-6 } }, 2200.15);
 	double x = 0.0, white = 0.0;
