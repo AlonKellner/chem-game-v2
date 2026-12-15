@@ -95,7 +95,9 @@ a stage, nearly all of it bookkeeping. The files two stages both change now merg
   `bench/verify`) and the experiment marked (`.git/.../records_remake`). The train (and `make pre-land`) makes its
   golden record, time and pace floor again on the merged build (`tools/land.py`'s `records_remade`: the record within
   its readings' resolutions of the kept one, else left out for the user) and commits them; in a worktree, `make
-  remake` does, and the gate fails while the mark stands. Shares are not measured on a merge: `shares_drift` holds
+  remake` does, and the gate fails while the mark stands. (Stage 503, `docs/TDD_503_RECORDS_CHECKED_FIRST.md`) First its
+  files are taken whole from the side that moved it and checked on the merged build: there digest for digest, nothing
+  is made again. Shares are not measured on a merge: `shares_drift` holds
   them. (Stage 416) An experiment whose record moved past its shares is named in `bench/verify/shares_pending.txt`
   (the train and `make remake` name those they made again), and `shares_drift` holds it to D34 alone. (Stage 456)
   The list merges by experiment (`tools/merge_lines.py`, the driver `pending`): an id either side took out stays out,
@@ -507,6 +509,8 @@ re-recorded). Everything else that is long goes to GitHub's runners.
   runs or waits counts the Linux jobs every other run holds or waits for, and runs what they leave of the twenty
   runners less the train's fourteen, at least one shard (three at most here, the sanitizers' tree too). Branch gates,
   main's gate and its verification, dispatch and remote runs all ask it; its line in the plan's log says the count.
+  (Stage 501, `docs/TDD_501_SHARE_BY_RUNNING.md`) Three shards, not one, while the jobs those others really run are
+  eleven at most: the shards a run's own share holds back show as queued and were counted as runners taken.
 
 | Command | What runs remotely |
 |---|---|
