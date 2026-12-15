@@ -1060,6 +1060,11 @@ paragraph: a line break inside one reads as a space.
   `tools/land.py` asks at a land, `tools/remote.py branch_gate` asks and waits, `make play-ready` asks.
 - (Stage 489, `docs/TDD_489_ALONE_BOARDS.md`) `tools/train.py boarding`: the only entry left boards at once;
   `ask_waiting`: the gates of the entries behind a train under way asked; `tools/land.py` no longer asks.
+- (Stage 499, `docs/TDD_499_ONE_WAY_ABOARD.md`) `tools/train.py boarded`: the one way aboard, a stacked train's too;
+  `red_aboard`: a failed train's red branches out first; `build_failed`, `end_run`: a train's run ended at its build's
+  failure; `tools/commit_gate.py verdict_url_of`: a gate red at its build's or Godot job's failure.
+- (Stage 493, `docs/TDD_493_BUILD_CULPRIT.md`) `tools/train.py build_culprit`: a train failed on its build, the
+  branch whose merge brought the compiler's error (its files; `git blame` of its lines) left out.
 - (Stage 492, `docs/TDD_492_VERSION_LINE_SETTLED.md`) `tools/train.py versions_settled`: a merge stopped on
   GAME_SPEC.md's Version line alone keeps the train's line.
 - (Stage 486, `docs/TDD_486_JOBS_A_RUNNER_RAN.md`) `tools/ci.py ran` (a job a runner ran); `jobs_of` counts only those,
