@@ -2,6 +2,7 @@
 
 #include "chem/optics.hpp"
 #include "chem/path.hpp"
+#include "lab/contents.hpp"
 #include "lab/glassware.hpp"
 #include "lab/lab.hpp"
 #include "lab/optics_trace.hpp"
@@ -114,7 +115,8 @@ inline constexpr int SIZE_VECS = GRID_BASE + GRID_COLS * GRID_ROWS * GRID_VECS;
 // extinction falls by to there, (1 - z / end)^exponent, and a reaction's gas's extinction a centimetre, the same at
 // every height (GAME_SPEC §11); 0 for any other body. (Stage 159) Its vec4 8: a vessel's bubble plume from an
 // electrode, its extinction a centimetre (times 1 - g), its axis's x and its radius (pixels), the height over its floor
-// it rises from (cm); 0 for none.
+// it rises from (cm); 0 for none. (Stage 473) A vessel's MORE w: the height over its floor of what lies level under its
+// upright heap (pixels; 0: none), the heap from it to FORM w, its foot MORE z from the axis.
 // Stage 46 (GAME_SPEC §12.4): its temperature (K: what it emits by) is its SET's y, and the rays it is hidden from
 // (bits: a ray of a sensor's that carries one of them passes it by) its GLOW's w.
 // A prism (FORM x = 2): MORE and GLOW x, y hold its three corners (cm from its centre, x across and z away from
@@ -604,6 +606,13 @@ void optics_screen_drive(const uint8_t code[3], float weights[3]);
 // two are the one question and the answer is made once.
 surface::Liquid optics_liquid(double capillary_cm, double wall_cos, double dry_cos, bool runs);
 
+// (Stage 473, GAME_SPEC §11 A sediment as strata) how a vessel's sediment of `sediment_cm3` lies as its strata stack
+// (`contents::stack_of`), its level apportioned to that: none kept, one heap at its middle at `slope`
+struct SedimentLie {
+	double slope = 0.7, apex = 0.0, level_cm3 = 0.0;
+};
+SedimentLie sediment_lie(const glass::Vessel &vessel, const ItemView &v, double sediment_cm3, double slope);
+
 // Fills the scene from the state (bodies in painting order, a nearer layer's over a further one's; those
 // past MAX_BODIES are left out). The revision moves only if the scene did.
 void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vector<OpticsBody> &bodies);
@@ -880,6 +889,10 @@ public:
 	// the GPU's own tolerances, as the GPU runs it, where no GPU runs: what a float's arithmetic makes of a
 	// pixel, beside what the reference's float64 makes of it.)
 	OpticsFrames(int x, int y, int w, int h, double budget = 16.0, int step = 1, bool single = false);
+	// (Stage 465) A study's own build of the per-pixel source in place of the single-precision one: frames made
+	// `single` from then on step it (the limits study's, hosts/headless/pass_limits.cpp; nullptr: the lab's own again).
+	// What it makes is a core of the frames (src/optics_frames.hpp), deleted with them.
+	static void single_from(struct OpticsFramesCore *(*make)(int x, int y, int w, int h, int step));
 	~OpticsFrames();
 	OpticsFrames(const OpticsFrames &) = delete;
 	OpticsFrames &operator=(const OpticsFrames &) = delete;

@@ -434,6 +434,29 @@ void optics_screen_drive(const uint8_t code[3], float weights[3]) {
 	}
 }
 
+SedimentLie sediment_lie(const glass::Vessel &vessel, const ItemView &v, double sediment_cm3, double slope) {
+	SedimentLie out;
+	out.slope = slope;
+	if (v.strata.empty() || !(sediment_cm3 > 0.0)) {
+		return out;
+	}
+	std::vector<contents::Deposit> deposits;
+	deposits.reserve(v.strata.size());
+	for (const ItemView::Stratum &s : v.strata) {
+		deposits.push_back(contents::Deposit{ s.cm3, s.apex, s.slope, s.rain });
+	}
+	const contents::Stack st = contents::stack_of(vessel, deposits);
+	if (!(st.solid_cm3 > 0.0)) {
+		return out;
+	}
+	// (to a 1024th of what lies, and its apex to a 1024th of its room: a deposit growing by a hair keeps its pixels)
+	const double level = std::round(1024.0 * std::clamp(st.level_cm3 / st.solid_cm3, 0.0, 1.0)) / 1024.0;
+	out.level_cm3 = level * sediment_cm3;
+	out.apex = std::round(1024.0 * st.apex) / 1024.0;
+	out.slope = slope <= 0.0 || level >= 1.0 ? 0.0 : st.slope; // (a sludge level, as before)
+	return out;
+}
+
 surface::Liquid optics_liquid(double capillary_cm, double wall_cos, double dry_cos, bool runs) {
 	const auto stepped = [](double x) { return std::round(x * 1000.0) / 1000.0; };
 	return surface::Liquid{ capillary_cm > 0.0 ? std::exp(stepped(std::log(capillary_cm))) : 0.0, stepped(wall_cos), stepped(dry_cos), runs };
@@ -1426,7 +1449,8 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 				// angles' cosines: a liquid warming keeps its pixels' histories between steps)
 				const surface::Liquid of = optics_liquid(v.capillary_cm, v.wall_cos, v.dry_cos,
 						v.pours_into >= 0 && !v.inverted && (v.pours_ml_s > 0.0 || v.drips_ml_s > 0.0)); // (Stage 172: a lip a stream runs over; Stage 174: or drops leave)
-				const contents::Lying l = contents::lying(*made, lie[3], std::max(v.condensed_ml - sediment, 0.0) + v.displaced_ml, sediment, body.vortex, body.side, of, slope_of(v));
+				const SedimentLie lies_as = sediment_lie(*made, v, sediment, slope_of(v)); // (Stage 473: its strata)
+				const contents::Lying l = contents::lying(*made, lie[3], std::max(v.condensed_ml - sediment, 0.0) + v.displaced_ml, sediment, body.vortex, body.side, of, lies_as.slope, lies_as.apex, lies_as.level_cm3);
 				// Drawn to a sixty-fourth of a pixel (Stage 33): what lies in a vessel moves by less at every step of
 				// the lab (a vortex nearing its size, a liquid losing vapour), and a pixel's rays are followed again
 				// whenever what it looks through has moved at all. Nothing a sixty-fourth of a pixel can show is lost.
@@ -1472,7 +1496,7 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 								const LayerView &layer = side[side.size() - 1 - k]; // (the view lists them from the top)
 								const int band_set = band_set_of(layer);
 								below += layer.liquid_ml;
-								const double over = k + 1 == bands ? 1e9 : drawn(contents::lying(*made, lie[3], (share < 1.0 ? below / share : below) * scale, sediment, 0.0, body.side, of, slope_of(v)).liquid_level);
+								const double over = k + 1 == bands ? 1e9 : drawn(contents::lying(*made, lie[3], (share < 1.0 ? below / share : below) * scale, sediment, 0.0, body.side, of, lies_as.slope, lies_as.apex, lies_as.level_cm3).liquid_level);
 								table[1 + BAND_STRIDE * k] = static_cast<float>(band_set);
 								table[2 + BAND_STRIDE * k] = static_cast<float>(under);
 								table[3 + BAND_STRIDE * k] = static_cast<float>(std::max(over, under));
@@ -1851,18 +1875,26 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 			if (at_rest > 0.0) {
 				// at rest: a heap at its angle of repose, a cone until it reaches the wall; (Stage 316) a sludge level, a
 				// heap whose foot is past any vessel (SLUDGE_FOOT_PX), as high as the inside holds it
-				const double heap_ml = at_rest / PACKING, r_wall = made ? made->radius_inside(made->floor + 0.25 * made->height) : d_cm / 2.0;
-				const bool flat = slope_of(v) <= 0.0;
+				// (Stage 473, GAME_SPEC §11 A sediment as strata) as its strata stack: what lies level under its heap (MORE w, its
+				// height over the floor; 0: none), the heap at its repose over it (its apex on the axis: every point lands there)
+				const double whole_ml = at_rest / PACKING;
+				const SedimentLie upright = made ? sediment_lie(*made, v, at_rest, slope_of(v)) : SedimentLie{ slope_of(v), 0.0, 0.0 };
+				const bool flat = upright.slope <= 0.0;
+				const double level_ml = flat ? 0.0 : whole_ml * std::clamp(upright.level_cm3 / at_rest, 0.0, 1.0);
+				const double level_cm = level_ml > 0.0 ? (made ? made->level(level_ml) - made->floor : level_ml / floor_cm2) : 0.0;
+				const double heap_ml = whole_ml - level_ml;
+				const double r_wall = made ? made->radius_inside(made->floor + std::max(0.25 * made->height, level_cm)) : d_cm / 2.0;
 				double r_base = std::cbrt(3.0 * heap_ml / (PI * REPOSE));
 				if (r_base > r_wall) {
 					r_base = (heap_ml / (2.0 * PI * REPOSE) + r_wall * r_wall * r_wall / 3.0) * 2.0 / (r_wall * r_wall);
 				}
-				const double height_cm = flat ? (made ? made->level(heap_ml) - made->floor : heap_ml / floor_cm2) : r_base * REPOSE;
+				const double height_cm = flat ? (made ? made->level(whole_ml) - made->floor : whole_ml / floor_cm2) : level_cm + r_base * REPOSE;
 				// (Stage 347) drawn to a 1,024th of a pixel, as what lies in a vessel is drawn to a grain (Stage 33): a heap that
 				// grows by a hair at every step of the lab (a seed crystal) had every pixel whose rays pass it traced again at
 				// every step. (A 64th, the vessel's grain, moved pixels of the study's plays: this one moves none.)
 				put(at + FORM, 3, std::round(height_cm / cm_per_px * 1024.0) / 1024.0);
 				put(at + MORE, 2, flat ? SLUDGE_FOOT_PX : std::round(r_base / cm_per_px * 1024.0) / 1024.0);
+				put(at + MORE, 3, flat ? 0.0 : std::round(level_cm / cm_per_px * 1024.0) / 1024.0); // (Stage 473)
 				heaped[static_cast<size_t>((at - HEADER_VECS) / BODY_VECS)] = 1;
 			}
 		}
@@ -2590,10 +2622,12 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 			// every step, and every beam through them was traced again. One that stands is drawn as it is, to the bit.
 			if (o >= 0 && heaped[static_cast<size_t>(b)] != 0 && static_cast<size_t>(o) < scene.heaped.size() && scene.heaped[static_cast<size_t>(o)] != 0) {
 				const size_t was_at = static_cast<size_t>(HEADER_VECS + o * BODY_VECS) * 4;
-				const float height_was = scene.table[was_at + FORM * 4 + 3], foot_was = scene.table[was_at + MORE * 4 + 2];
-				if (std::abs(t[at + FORM * 4 + 3] - height_was) < HEAP_HELD_PX && std::abs(t[at + MORE * 4 + 2] - foot_was) < HEAP_HELD_PX) {
+				const float height_was = scene.table[was_at + FORM * 4 + 3], foot_was = scene.table[was_at + MORE * 4 + 2], level_was = scene.table[was_at + MORE * 4 + 3];
+				if (std::abs(t[at + FORM * 4 + 3] - height_was) < HEAP_HELD_PX && std::abs(t[at + MORE * 4 + 2] - foot_was) < HEAP_HELD_PX &&
+						std::abs(t[at + MORE * 4 + 3] - level_was) < HEAP_HELD_PX) { // (Stage 473: and its level)
 					t[at + FORM * 4 + 3] = height_was;
 					t[at + MORE * 4 + 2] = foot_was;
+					t[at + MORE * 4 + 3] = level_was;
 				}
 			}
 			uint64_t h = fnv(&t[at + RECT * 4], 4 * sizeof(float));
@@ -2715,7 +2749,7 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 				{
 					const size_t now_at = static_cast<size_t>(HEADER_VECS + b * BODY_VECS) * 4, was_at = static_cast<size_t>(HEADER_VECS + o * BODY_VECS) * 4;
 					const float heap = t[now_at + FORM * 4 + 3], heap_was = scene.table[was_at + FORM * 4 + 3];
-					if (heap != heap_was || t[now_at + MORE * 4 + 2] != scene.table[was_at + MORE * 4 + 2]) {
+					if (heap != heap_was || t[now_at + MORE * 4 + 2] != scene.table[was_at + MORE * 4 + 2] || t[now_at + MORE * 4 + 3] != scene.table[was_at + MORE * 4 + 3]) { // (Stage 473: or its level)
 						low = std::min(low, 0.0);
 						high = std::max(high, static_cast<double>(t[now_at + REFRACT * 4 + 2]) + cm * static_cast<double>(std::max(heap, heap_was)));
 					}
