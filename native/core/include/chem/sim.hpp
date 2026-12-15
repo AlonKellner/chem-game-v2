@@ -48,6 +48,9 @@ inline constexpr double GUIDE_APART = 0.5;
 // (Stage 175) the share of itself a rated reaction's driver may change by over a step: what its step holds as the
 // step began (its rate but for its own species, which the step integrates: Simulation::rate_driver)
 inline constexpr double GUIDE_RATE = 0.02;
+// (Stage 515) what its new grains a second may change by, as many times that: they are the trapezoid's over the step as
+// its extent is (Simulation::close_rates), and a count, not the crystals' mass
+inline constexpr double GUIDE_NUCLEI = 2.0;
 inline constexpr double GUIDE_MEASURED = 0.1;
 // (Stage 178) the most of the difference driving its heat a cell held at a phase change may be warmed by in the
 // heat solve's step (its links' conductance times the step over its capacity): past it the solve would carry the

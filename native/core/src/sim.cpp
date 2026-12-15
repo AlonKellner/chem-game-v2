@@ -1,4 +1,3 @@
-#include <cstdlib>
 #include "chem/sim.hpp"
 
 #include "chem/equilibrium.hpp"
@@ -166,6 +165,8 @@ namespace {
 // (Stage 256) a solution this near the activity model's range's edge stands at it: the solve's edge, made whole, is a
 // part in 1e13 within it
 constexpr double DRY_EDGE = 0.999;
+// (Stage 125) the most new grains a step makes of a solid
+constexpr double MOST_BORN = 1e15;
 // (Stage 256) the passes of a solve and a dry solve a step's settling takes at most
 constexpr int DRY_PASSES = 8;
 
@@ -1091,8 +1092,8 @@ void Simulation::react(bool again) {
 							? kinetics.secondary * dissipation * mol * static_cast<double>(table.molar_mass_ug(kinetics.in)) * 1e-9 * pow(excess, kinetics.secondary_order)
 							: 0.0;
 					const double nuclei = (primary + bred) * step_seconds_ + nucleation_remainder;
-					born = nuclei < 1e15 ? static_cast<int64_t>(std::max(nuclei, 0.0)) : 1000000000000000; // (Stage 515: under nought, what the last step made too many)
-					nucleation_remainder = nuclei < 1e15 ? nuclei - static_cast<double>(born) : 0.0;
+					born = static_cast<int64_t>(std::clamp(nuclei, 0.0, MOST_BORN)); // (Stage 515: under nought, what the last step made too many)
+					nucleation_remainder = nuclei < MOST_BORN ? nuclei - static_cast<double>(born) : 0.0;
 					// (Stage 270, K3 off) no barrier: nucleation at its limit, each quantum of the excess over what its crystals
 					// grow a crystal of its own; the excess out at once, as the finest grains the world holds (a quantum each)
 					if (ra > 0.0 && kinetics.nucleation > 0.0 && world_.ideal(Ideal::Barrier, cell)) {
@@ -1386,10 +1387,11 @@ void Simulation::close_rates() {
 			const double ratio = std::clamp(began.ended / began.driver, 0.0, 3.0);
 			reaction_remainder_[slot] += began.wanted * (ratio - 1.0) / 2.0;
 		}
-		// (Stage 515) its new grains alike: half their rate's change over the step, what is under a grain carried
-		if (std::getenv("TRAP") != nullptr && slot < nucleation_remainder_.size() && (began.nuclei > 0.0 || nuclei > 0.0)) {
-			const double ended = forward == began.forward ? std::min(nuclei, 3.0 * began.nuclei) : 0.0;
-			nucleation_remainder_[slot] += (ended - began.nuclei) / 2.0 * step_seconds_;
+		// (Stage 515) its new grains alike: half of what their rate changed by over the step, of what a step makes of them
+		if (slot < nucleation_remainder_.size() && began.nuclei > 0.0) {
+			const double made = std::min(began.nuclei * step_seconds_, MOST_BORN);
+			const double ended = forward == began.forward ? std::min({ nuclei * step_seconds_, 3.0 * made, MOST_BORN }) : 0.0;
+			nucleation_remainder_[slot] += (ended - made) / 2.0;
 		}
 	}
 }
@@ -2616,7 +2618,22 @@ std::vector<double> Simulation::burned_in(const Edge &e, const CellState &a, con
 			continue;
 		}
 		const double total = at_a ? na : nb, out_total = at_a ? nb : na; // mol
-		std::map<int32_t, double> used; // quanta, by gas
+		std::map<int32_t, double> used, asked; // quanta, by gas: what they took, and what their rates asked past that
+		// (Stage 515) its rate from what the law asks of the step, not from what the last step's correction (close_rates)
+		// left of it: an order under one burns a trace whole, and a hundredth held back is no slow burning
+		for (const RateBegan &began : guide_rates_) {
+			if (began.cell == static_cast<int32_t>(cell) && began.reaction >= 0 && static_cast<size_t>(began.reaction) < flows_.reactions) {
+				const auto r = static_cast<size_t>(began.reaction);
+				const double extent = static_cast<double>(flows_.extent[cell * flows_.reactions + r]);
+				if (extent != 0.0) {
+					for (const Term &term : reactions_[r].terms()) {
+						if (table.species(term.species).phase == Phase::Gas) {
+							asked[term.species.index] -= static_cast<double>(term.nu) * (began.wanted - extent);
+						}
+					}
+				}
+			}
+		}
 		for (size_t r = 0; r < reactions_.size() && r < flows_.reactions; ++r) {
 			const int64_t extent = flows_.extent[cell * flows_.reactions + r];
 			if (extent == 0) {
@@ -2642,7 +2659,8 @@ std::vector<double> Simulation::burned_in(const Edge &e, const CellState &a, con
 			const double left = static_cast<double>(held.amount[k]) * MOL_PER_QUANTUM, had = left + quanta * MOL_PER_QUANTUM;
 			const double full = static_cast<double>(outside.amount[k]) * MOL_PER_QUANTUM / out_total * total; // what it holds at the outside's fraction
 			// (a last quantum left is all of it burned: its logarithm would say how many quanta there were, not how fast)
-			const double sink = held.amount[k] > 1 ? std::min(-chem::log(left / had), 60.0) : 60.0, both = sink + l, steady = l * full / both;
+			const double short_of = left - asked[s] * MOL_PER_QUANTUM; // (Stage 515: left by the law's own asking)
+			const double sink = short_of > 1.5 * MOL_PER_QUANTUM ? -chem::log(short_of / had) : 1e9, both = sink + l, steady = l * full / both;
 			// (what came in the last step burned in none of it, so the cell is found fuller than the two together keep it: at a
 			// steady burning by just sink / (1 - e^-sink))
 			const double began = sink > 1e-9 ? had * (1.0 - chem::exp(-sink)) / sink : had;
@@ -2650,7 +2668,7 @@ std::vector<double> Simulation::burned_in(const Edge &e, const CellState &a, con
 			// (Stage 515) brought in and burned as it comes (over a time constant of its burning a step): the two are solved
 			// over the step, which is the guide's only by how near what crosses is to filling the cell to the outside's
 			// fraction, the most an exchange may (E1)
-			if (guiding_ && std::getenv("NO3") == nullptr && sink >= 1.0 && full > left) {
+			if (guiding_ && sink >= 1.0 && full > left) {
 				guide_burned_.push_back(Burned{ static_cast<int32_t>(cell), s, std::max(crossed, 0.0) / (full - left) });
 			}
 			in[k] = crossed - (full - left) * (1.0 - chem::exp(-l));
@@ -4575,7 +4593,7 @@ void Simulation::guide_after() {
 	// nucleate again
 	const auto trace_floor = [&](size_t s, double floor, int64_t total) {
 		const Phase phase = table.species(SpeciesId{ static_cast<int32_t>(s) }).phase;
-		const bool by_cell = phase == Phase::Liquid || (phase == Phase::Solid && std::getenv("NO1") == nullptr && s < guide_grains_.size() && guide_grains_[s] == 0);
+		const bool by_cell = phase == Phase::Liquid || (phase == Phase::Solid && s < guide_grains_.size() && guide_grains_[s] == 0);
 		return by_cell ? std::max(floor, guide_limits_.trace * static_cast<double>(total)) : floor;
 	};
 	const auto burned_here = [&](int32_t c, int32_t s) {
@@ -4685,7 +4703,7 @@ void Simulation::guide_after() {
 			const double more = std::max(began.nuclei, nuclei);
 			if (more > 0.0) {
 				const double grains = static_cast<double>(std::max<int64_t>(world_.particles(CellId{ began.cell }, SpeciesId{ in }), 1));
-				share = std::max(share, std::min(1.0, more * step_seconds_ / grains / SHARE) * std::fabs(nuclei - began.nuclei) / more / (guide_limits_.rate * (std::getenv("NUC") != nullptr ? std::atof(std::getenv("NUC")) : 1.0)));
+				share = std::max(share, std::min(1.0, more * step_seconds_ / grains / SHARE) * std::fabs(nuclei - began.nuclei) / more / (GUIDE_NUCLEI * guide_limits_.rate));
 			}
 			if (share > changed_.share) {
 				changed_ = Change{ share, began.cell, in };
@@ -4969,7 +4987,7 @@ void Simulation::guide_after() {
 						continue; // (Stage 515: burned as its mouth brought it: noted above by what crossed)
 					}
 					// (Stage 515) a vapour over a liquid an outlet runs in, and no rate reads, follows it
-					const double gas_trace = std::getenv("NO4") == nullptr && is_gas && took[c] != 0 && loose && liquid_in(s, now) ? guide_limits_.trace : GUIDE_GAS_TRACE;
+					const double gas_trace = is_gas && took[c] != 0 && loose && liquid_in(s, now) ? guide_limits_.trace : GUIDE_GAS_TRACE;
 					if (is_gas && whole_gas > 0) {
 						// (Stage 342) a trace of the gas by the gas's measure (GUIDE_GAS_TRACE)
 						const double own = gas_limit * std::max({ floor, gas_trace * static_cast<double>(whole_gas), static_cast<double>(std::max(now[s], g.amount[s])) });
