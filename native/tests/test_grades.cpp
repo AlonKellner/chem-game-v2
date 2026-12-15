@@ -75,6 +75,20 @@ TEST_CASE("sizes: a solid's classes are kept the widest first, the alike one, ei
 	MESSAGE("twenty sizes' area kept in eight: " << kept / area);
 	CHECK(kept / area == doctest::Approx(1.0).epsilon(0.03));
 	CHECK(c.particles[static_cast<size_t>(SALT.index)] == 20 * 100 + 10 * 190);
+	// nuclei at the step's bound (1e15), step after step: in their order, at their bound (found by lab: a vessel full to
+	// the last bit)
+	CellState burst = holding(45000000000);
+	for (int k = 0; k < 3000; ++k) {
+		Grades born = grades_of(burst, SALT);
+		for (Grade &x : born) {
+			x.quanta *= 1.0 + 0.1 / static_cast<double>(k + 1);
+		}
+		born.push_back({ SALT.index, 1000000000000000, 1000000.0 });
+		put_grades(burst, SALT, born);
+		StepTrace one;
+		one.after.cells = { burst };
+		REQUIRE(check_X4(builtin_species(), one).empty());
+	}
 }
 
 TEST_CASE("sizes: grown or dissolved alike, every grain's diameter changes by one length, the finest gone first (McCabe; Stage 509)") {

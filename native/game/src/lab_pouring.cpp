@@ -1800,7 +1800,16 @@ auto Lab::Impl::follow_strata(Item &x, bool solid, bool liquid, double held_m3) 
 			if (!liquid) {
 				add(gain, false, 0.0, contents::REPOSE); // (set out, or dry: a heap at the middle)
 			} else if (!(held_up > 0.0) && !x.strata.empty()) {
-				add_to(x.strata.back().solids, gains, gain / whole_gain); // (grown where it lies: nothing held up rained it)
+				// (grown where it lies: nothing held up rained it. Stage 509: each solid in the topmost stratum whose grains of
+				// it are like these, or that holds none of it: a trace growing in a sludge is none of a coarse heap's on it)
+				for (const auto &s : gains) {
+					Item::Stratum *in = nullptr;
+					for (size_t k = x.strata.size(); k-- > 0 && in == nullptr;) {
+						const double there = amount_of(x.strata[k].solids, s.species);
+						in = there > 0.0 && grains_apart(grain_size(there, grains_of(x.strata[k].solids, s.species)), grain_size(s.m3, s.grains)) ? nullptr : &x.strata[k];
+					}
+					put_in((in != nullptr ? *in : x.strata.back()).solids, s.species, s.m3 * gain / whole_gain, s.grains * gain / whole_gain);
+				}
 			} else {
 				add(gain, true, 0.0, sludge ? 0.0 : contents::REPOSE); // (rained out of its cloud over the floor)
 			}

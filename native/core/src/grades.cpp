@@ -9,7 +9,7 @@ namespace chem {
 namespace {
 
 constexpr double SPHERES = 4.835975862049409; // (36 pi)^(1/3): N equal spheres of V in all have the area SPHERES N^(1/3) V^(2/3)
-constexpr double MOST_GRAINS = 1e15; // (a count's bound, as the step's)
+constexpr double MOST_GRAINS = 1e18; // (a class's bound: eight of them a count still)
 
 // a class's grains' size, as the cube root of one's quanta
 double root_of(const Grade &g) { return cbrt(g.quanta / static_cast<double>(g.count)); }
@@ -56,7 +56,10 @@ void put_grades(CellState &cell, SpeciesId species, Grades classes) {
 		cell.particles[s] = cell.particles[s] > 0 ? cell.particles[s] : 1;
 		return;
 	}
-	std::stable_sort(classes.begin(), classes.end(), [](const Grade &a, const Grade &b) { return a.quanta / static_cast<double>(a.count) > b.quanta / static_cast<double>(b.count); });
+	const auto widest = [](Grades &of) {
+		std::stable_sort(of.begin(), of.end(), [](const Grade &a, const Grade &b) { return a.quanta / static_cast<double>(a.count) > b.quanta / static_cast<double>(b.count); });
+	};
+	widest(classes);
 	// the alike made one, from the widest down, each against the class it would join as that then stands
 	Grades kept;
 	for (const Grade &g : classes) {
@@ -79,6 +82,7 @@ void put_grades(CellState &cell, SpeciesId species, Grades classes) {
 		kept[at] = joined(kept[at], kept[at + 1]);
 		kept.erase(kept.begin() + static_cast<std::ptrdiff_t>(at) + 1);
 	}
+	widest(kept); // (a class at its bound has lost grains, its mean then wider than its neighbour's)
 	double total = 0.0;
 	int64_t count = 0;
 	for (const Grade &g : kept) {

@@ -1173,7 +1173,8 @@ Violations check_X4(const SpeciesTable &table, const StepTrace &trace) {
 			const double amount = right ? static_cast<double>(cell.amount[s]) : 0.0;
 			if (!right || classes < 2 || count != cell.particles[s] || !(std::fabs(held - amount) <= 1e-9 * amount)) {
 				out.push_back("X4: step " + std::to_string(trace.step) + ": cell " + std::to_string(c) + " holds " + (species >= 0 && species < table.species_count() ? std::string(table.species(SpeciesId{ species }).id) : "no species") +
-						" in " + std::to_string(classes) + " sizes, which do not come to its particles and its amount");
+						" in " + std::to_string(classes) + " sizes of " + std::to_string(count) + " grains and " + std::to_string(held) + " quanta, which do not come to its " +
+						(right ? std::to_string(cell.particles[s]) + " particles and its " + std::to_string(cell.amount[s]) + " quanta" : "particles, or are out of their order"));
 			}
 		}
 	}
