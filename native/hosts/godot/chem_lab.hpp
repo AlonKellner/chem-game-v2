@@ -171,6 +171,12 @@ private:
 	void keep_progress();
 	godot::CharString read_; // the last file the catalogue's reader gave (cg_read_file's text is borrowed)
 	void paint(godot::CanvasItem *on, bool above);
+	struct Drawn { // (Stage 512) a screen's list made for what lies under its pass, kept for what lies over it
+		const cg_ui *of = nullptr;
+		cg_draw_list list{};
+	};
+	Drawn drawn_[3]; // the screen's own, and the two side by side
+	bool drawn(cg_ui *screen, int which, bool above, cg_draw_list &list);
 	void paint_over(); // the overlay's draw signal
 	void paint_side(int64_t run); // (Stage 250) a side-by-side screen's draw signal
 	void show_sides(); // (Stage 250) the side-by-side screens, while shown

@@ -6278,8 +6278,10 @@ there is a second core), a frame asks its steps of one thread, the stepper, and 
 its optical scene made while they run, of the lab as those steps began, so a picture shows the lab a
 frame late. Whatever is next asked of the screen that could read or change the lab (a pointer, a key, a reading, the
 next frame) first waits for them, at the end of a step, and then makes of them what a frame makes (an alarm's ring,
-the view, the tutorial's following); what a host paints with (the draw list, the optical scene, the view's place)
-never waits. So a gesture lands between whole steps, as it always did, and whoever asks finds the frame's steps run.
+the view, the tutorial's following); what a host paints with (the draw list, the optical scene, the view's place,
+and whether two screens stand side by side: Stage 512) never waits. So a gesture lands between whole steps, as it
+always did, and whoever asks finds the frame's steps run. The lab's view is made on that thread too, once the steps
+end and within their most (Stage 512): the screen that collects them makes none.
 The steps are the lab's own, one after another on that one thread (§3: no threads inside a step), so they are the
 same steps (`D1`). Under no budget a frame holds the steps it holds without the thread, a tutorial's frame among
 them (the stepper stops in the second where the tutorial would make something of the lab, and goes on once it has).
