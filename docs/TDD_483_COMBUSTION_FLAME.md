@@ -138,8 +138,10 @@ times-record`): combustion's screen 112.2 → 99.7 s (4 → 3 minutes), combusti
 
 | Cap | Steps | Most a sample | Worst (lab s / CPU s) |
 |---|---|---|---|
-| 10x | 27,994 → 7,241 | 2,400 → 655 | 23.5 → 51.9 |
-| 100x | 27,789 → 6,836 | 2,400 → 655 | 24.6 → 53.9 |
+| 10x | 27,994 → 7,843 | 2,400 → 656 | 23.5 → 58.9 |
+| 100x | 27,789 → 7,438 | 2,400 → 656 | 24.6 → 68.4 |
+
+(6,836 at 100x before §4.4: the flame, 26 K cooler, takes a twentieth sample to warm the flask.)
 
 ## 7. Open
 
