@@ -4086,7 +4086,9 @@ of every ray through its area, and its colour is their average (a box filter).
     each rectangle it lies in, though the first alone steps it: tubes standing in a bath asked three for one pixel,
     and at 6x the pool was spent before the last rectangles, whose pixels were traced again at every read. The
     records are given to the screen's tiles the rectangles lie over (8 by 8 pixels), each once and held while the
-    tile is covered (`O44`).
+    tile is covered (`O44`). A record's place in the pool is carried between the passes as two whole numbers (Stage 517,
+    `docs/TDD_517_FALSE_LIGHT.md`): the pool is 25 million vec4s long, and a float holds every whole number to 16.8
+    million alone (`O45`).
   - **A frame's work under one budget** (Stage 495, `docs/TDD_495_WORK_UNDER_ONE_BUDGET.md`; the
     zoom track's second decision: behind its budget a changing vessel's pixels update a few frames
     late instead of the frame running long). Seen close, the beams' passes' time was two kinds of
@@ -4139,6 +4141,10 @@ of every ray through its area, and its colour is their average (a box filter).
   radiance, the topmost shape's as on the screen. Each row of pixels has its profile across, with
   its running integral and that integral's integral, so the wall's light over any interval, and
   over an interval sweeping, is exact: however many shapes, however large, however they overlap.
+  An interval within one cell is read as that cell's radiance, and one over a single edge by its
+  share each side of it, not as a difference of integrals (Stage 517): past the screen a cell is
+  thousands of pixels wide, and in single precision that difference is wrong by more than a
+  narrow interval's whole light (`O45`).
 - **The footprint.** A pixel's rays land on a patch of the wall, and as the wavelength crosses a
   band the patch sweeps along the wall.
   - The wall's light is integrated exactly over the patch and over the sweep: over each row the
@@ -4594,8 +4600,10 @@ showed one radiance, the room's faces' mean, and every liquid bent as water.
   the lowest, where the rays' governor cuts its budget as it did; while the level is over 0 a missed frame lowers the
   level and not the rays. Frames are missed where the last ten took a refresh and a quarter more than their own (two
   dropped refreshes, or every frame an eighth over): a late frame the next one makes up (a display's pacing) and one
-  slow frame are no trend, and neither lowers the level nor starts the wait again. A lift moves the level's tag in a refracting pixel's shape key: what was kept of its rays (a lattice
-  corner, a kept beam, its history) is traced again, in turns where they are many (Stage 464), and a pixel at rest
+  slow frame are no trend, and neither lowers the level nor starts the wait again. A lift moves the level's tag in a
+  refracting pixel's shape key, and in the small part of its key (Stage 517: in the large one, a sum of hashed tags, a
+  float rounds it away): what was kept of its rays (a lattice corner, a kept beam, its history) is traced again, in
+  turns where they are many (Stage 464), and a pixel at rest
   asks again; a lowering traces nothing again (what was traced with fewer limits is the better picture and costs no
   more: the bottle lowered at 6x, TDD 484 §3). The governor off (a setting; a timing): level 0; a limit the
   environment asks (`make run FULL=1`) is that at every level. O40.
@@ -8547,6 +8555,7 @@ The Stage column is where an invariant is implemented; every row is implemented.
 | O42 | What waits its turn is coloured in time and within the budget (Stage 495; §12.3; `lab::check_O42`). With changed pixels coloured again in turns, after every frame: no pixel has waited the longest stride's eight frames; and where the stride for the count kept before the frame is under the longest and the frame found no more changed than that, the pixels coloured are within half as much again of the budget's room (and four tiles' pixels). At rest none waits within eight frames, and every pixel's estimate is the one it has with no turns. **Self-test:** fires on turns that never move on (a pixel waits eight frames) | exact (the wait, the estimates); 1.5 of the room | 495 |
 | O43 | What is drawn held is near what is there (Stage 496; §12.3 "Drawn as it was until it moves visibly"; `lab::check_O43`). A scene composed again and again with its colours and its liquids' surfaces held, against one composed afresh from the same room and bodies: every body's colours move the cube root of the light through its width by a 200th at most at every wavelength, every other row of its sets (its indices, its glass, its glow) the same to the bit, and every part of its liquid's surface lies within a 16th of a pixel; over a drift of 1,200 steps, at each. A scene that asks for nothing held is the fresh one to the bit. **Self-test:** fires on a colour a tenth stronger and on a level a millilitre higher | a 200th; a 16th of a pixel | 496 |
 | O44 | A pixel has one kept record (Stage 511; §12.3 "A pixel has one kept record"; `test_kept_tiles.cpp`). Over random rectangles coming, going and moving, on screens of even and odd size: every pixel a rectangle lies over has a record no other pixel has, within the pool, or is counted among those with none; a rectangle that grows moves no other pixel's record; and the shader's tile is the table's. **Self-test:** fires on a table made of other rectangles | exact | 511 |
+| O45 | No pixel shows less than no light (Stage 517; §12.3 "The wall is a table", "A pixel has one kept record"; `lab::check_O45`). Every pixel whose history has 64 points or more has no part of its light, X, Y or Z, under -0.05 of the room's white (a few rays' mean may overshoot; a colour off the display's range is allowed, its light is not negative). Held by `study pass` at every mark of every play, over a strip of the glass seams of three tubes in a bath at 6x pixel by pixel (ctest `pass_limits`), and by the Godot host at every picture a play takes, from the GPU's own history. **Self-test:** fires on one settled pixel of a colour no light has, and on a value that is no number | -0.05 of white | 517 |
 | H1 | What lies in a vessel adds up (Stage 30; `lab/contents.hpp`): the inside under the liquid's surface, less the powder in the part of the pile under it and less the vortex, holds the liquid (Stage 165: with what its surface's edge adds, `surface::band`; Stage 215: upright, the glass under the edge's foot, the column from the foot to the middle and the edge's band); the sediment's flat section and its pile hold the powder's bulk. At any turn, for any vessel | 1e-6 of the vessel | 30 |
 | B1 | A vessel's bubbles lie in its liquid: they end from its floor to its surface, their extinction and holdup are no less than nothing and the holdup under one, and the heat its steam bubbles take is no more than its floor took (Stage 45) | exact | 45 |
 | L1 | A vessel's column holds together: the layers in use are one run under its top (each side's, Stage 112) (nothing under an empty layer), its top is no larger than the vessel, and the column holds no more than fits in it, each layer's at its temperature (Stage 47; 67) | exact | 47, 67 |

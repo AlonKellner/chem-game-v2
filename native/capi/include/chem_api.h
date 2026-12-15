@@ -428,6 +428,12 @@ typedef struct cg_optics_parity {
 
 CG_API cg_status cg_ui_optics_compare(cg_ui *ui, const uint8_t *rgba, int32_t width, int32_t height, cg_optics_parity *out);
 
+/* Whether a host's own images of the pass hold light (GAME_SPEC §18: O45):
+ * `history` and `estimate`, a vec4 a pixel (the history's mean correction and
+ * its points; the fixed estimate). CG_OK, or CG_ERR_INTERNAL where a settled
+ * pixel shows less than no light: cg_last_error says how many and where. */
+CG_API cg_status cg_optics_light(const float *history, const float *estimate, int64_t pixels);
+
 /* A demo of the optical pass alone (GAME_SPEC §12.3), no chemistry: "prism", a
  * prism of flint glass in a dark room before a slit of white light. It is
  * driven like the screen: a pointer in, a draw list in two parts and the

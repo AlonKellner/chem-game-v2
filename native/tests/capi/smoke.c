@@ -314,6 +314,12 @@ int main(void) {
 		fprintf(stderr, "the comparison did not find the corner of the screen empty\n");
 		return 1;
 	}
+	/* (Stage 517) a pass's own images: a settled pixel with less than no light is refused, said where */
+	static const float history[8] = { 0.0f, 0.0f, 0.0f, 128.0f, -3.0f, -3.0f, -3.0f, 128.0f }, estimate[8] = { 0.7f, 0.7f, 0.7f, 0.0f, 0.7f, 0.7f, 0.7f, 0.0f };
+	if (cg_optics_light(history, estimate, 1) != CG_OK || cg_optics_light(history, estimate, 2) != CG_ERR_INTERNAL || strstr(cg_last_error(), "pixel 1") == NULL || cg_optics_light(NULL, estimate, 1) != CG_ERR_INVALID_ARGUMENT) {
+		fprintf(stderr, "a picture's light was not held to O45: %s\n", cg_last_error());
+		return 1;
+	}
 	/* Stage 13: signals with the pointer and the keys: a timer of 2 s out of the drawer, an alarm, a wire between them */
 	float x = 0, y = 0, x1 = 0, y1 = 0;
 	const char *drags[][2] = { { "drawer:timer", "square:0,0" }, { "drawer:alarm", "square:3,0" } };
