@@ -173,4 +173,4 @@ steps. The rest are real moves of the picture, so no hold is built; what they co
 | 3 | O43, its self-test, the drift (§5) | Done |
 | 4 | An index held: measured, left out (§4) | Done |
 | 5 | The GPU, turn about with both holds off; the governor at an arrival (§3) | Done |
-| 6 | The user's look and the sign-off | |
+| 6 | The user's look and the sign-off (2026-12-15) | Done |
