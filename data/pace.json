@@ -18,60 +18,60 @@
 			}
 		},
 		"alum": {
-			"all_steps": 21710,
+			"all_steps": 21716,
 			"most_steps": 420,
 			"samples": 330,
-			"worst": 9.6,
+			"worst": 7.4,
 			"x100": {
-				"all_steps": 6196,
+				"all_steps": 6195,
 				"most_steps": 449,
 				"samples": 330,
-				"worst": 8.3
+				"worst": 7.8
 			},
 			"parts": [
 				{
-					"all_steps": 6301,
+					"all_steps": 7261,
 					"most_steps": 420,
-					"samples": 86,
+					"samples": 102,
 					"x100": {
-						"all_steps": 2757,
+						"all_steps": 2926,
 						"most_steps": 420,
-						"samples": 86
+						"samples": 102
 					},
-					"points": "7a930c3ee74e93d638144f352d567a2c9670"
+					"points": "4535527ada6699da12c09f6df5cd90ee38a7"
 				},
 				{
-					"all_steps": 4020,
+					"all_steps": 4380,
 					"most_steps": 60,
-					"samples": 67,
+					"samples": 73,
 					"x100": {
-						"all_steps": 662,
+						"all_steps": 692,
 						"most_steps": 12,
-						"samples": 67
+						"samples": 73
 					},
-					"points": "7a930c3ee74e93d638144f352d567a2c9670"
+					"points": "4535527ada6699da12c09f6df5cd90ee38a7"
 				},
 				{
-					"all_steps": 4080,
+					"all_steps": 3600,
 					"most_steps": 60,
-					"samples": 68,
+					"samples": 60,
 					"x100": {
-						"all_steps": 636,
+						"all_steps": 576,
 						"most_steps": 10,
-						"samples": 68
+						"samples": 60
 					},
-					"points": "7a930c3ee74e93d638144f352d567a2c9670"
+					"points": "4535527ada6699da12c09f6df5cd90ee38a7"
 				},
 				{
-					"all_steps": 7195,
+					"all_steps": 6475,
 					"most_steps": 401,
-					"samples": 107,
+					"samples": 95,
 					"x100": {
-						"all_steps": 2121,
+						"all_steps": 2001,
 						"most_steps": 449,
-						"samples": 107
+						"samples": 95
 					},
-					"points": "7a930c3ee74e93d638144f352d567a2c9670"
+					"points": "4535527ada6699da12c09f6df5cd90ee38a7"
 				}
 			]
 		},
@@ -784,15 +784,15 @@
 			}
 		},
 		"standard": {
-			"all_steps": 877,
+			"all_steps": 882,
 			"most_steps": 154,
 			"samples": 9,
-			"worst": 118.6,
+			"worst": 70.8,
 			"x100": {
-				"all_steps": 546,
+				"all_steps": 551,
 				"most_steps": 146,
 				"samples": 9,
-				"worst": 203.6
+				"worst": 114.2
 			}
 		},
 		"standardise": {
