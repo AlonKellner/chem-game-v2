@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-15, Stage 507; a gas burned as its mouth brings it)
+## 0.510.3 (2026-12-15, Stage 507; a gas burned as its mouth brings it)
 
 - `docs/TDD_507_BURNED_AS_IT_COMES.md` (R-CORE-1; GAME_SPEC §11). The mouth's exchange filled a cell as if nothing
   burned while it did, so a flare burned slower at longer steps: magnesium's crucible, ten seconds after its lid was
