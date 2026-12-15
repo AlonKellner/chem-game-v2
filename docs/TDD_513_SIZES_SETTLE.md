@@ -68,6 +68,22 @@ in a cylinder the top of the cloud is the fines'; poured off by hand, 5.5 millio
 the cylinder's top third poured off while the coarse still falls leaves as much coarse held as one let be; a
 solid of one size keeps no clock.
 
+## What it costs
+
+The demo session's step, in instructions: 0.07 % more than Stage 509's; the pressure session's the same.
+
+## What the experiments read
+
+Each against Stage 509's build. The same, or every reading within a fifth of its instrument's resolution: both sessions,
+settle_or_spin, precipitate, copper_cycle, gravimetric, yield, activity_series, seed, qualitative, prepare, hydrate, ksp,
+solubility, freezing_point, heating_curve. Beyond it, the user's to approve:
+
+| Where | The most (resolutions) | What moves | Why |
+|---|---|---|---|
+| separate | 9.7 | the flask 40.660 g for 40.563 at the moment the funnel reads under 0.05 g; a tenth of a second on, 40.670 for 40.672 | one drop, 0.1 g, was in the air at that moment |
+| alum | 39 | the ice bath 0.4 g more water of 388 (its ice melts 20 s longer, of 18,500); two crucible warnings 20 s later of 16,500. The alum collected 7.0293 g for 7.0295, the yield 79.96 % for 79.96, its waters 11.62 for 11.62 | the waits to filter (14 steps) and to dry (123) end later; likely the order its sizes reach the funnel's paper in (not traced) |
+| ammine | 1.1 | the ice bath 0.011 g of 138. The salt collected 1.8558 g for 1.8558, the yield 75.42 % for 75.42 | the same, 10 steps |
+
 ## Open
 
 - **One section.** Fronts are read over the vessel's mean section; a conical tube's narrowing tip thickens what settles
