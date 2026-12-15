@@ -1,0 +1,28 @@
+{
+	"format": "chem-session/1",
+	"note": "Stage 483: the spirit lamp under a flask of 100 g of water, lit and read over three and a half minutes: the flame's own gas, its combustion's heat hidden from the heat solve, and the water it warms",
+	"bench": "../benches/combustion.json",
+	"script": [
+		{
+			"do": "heat",
+			"burner": "lamp",
+			"vessel": "flask"
+		},
+		{
+			"do": "light",
+			"burner": "lamp"
+		},
+		{
+			"do": "wait",
+			"seconds": 30
+		},
+		{
+			"do": "wait",
+			"seconds": 60
+		},
+		{
+			"do": "wait",
+			"seconds": 120
+		}
+	]
+}

@@ -19,6 +19,67 @@
     6x; at the fit the limits on the rays are lifted where they had no room to be.
   - Measured and left out: an index held the same way (a boiling beaker's index moves visibly at most of its steps).
 
+## 0.506.1 (2026-12-15, Stage 497; the temperature a hot cell may change by in a step)
+
+- `docs/TDD_497_HOT_CELLS.md` (R-CORE-1, pace; GAME_SPEC §3). The guide held any cell whose matter changes to 0.5 K a
+  step, whatever its temperature: magnesium's crucible, cooling from 2,900 °C, to 1/190 s.
+  - Above 373 K, the hottest cell 0.5 K was calibrated on, the limit grows as T², what makes the same change of 1 / T.
+  - Magnesium_oxide at 100x: 12,562 steps → 6,452.
+  - Vacuum's last step waits for the popped flask's water to boil back to 100 °C: it ended in the step the stopper
+    popped, and its readings fell either side of the flash (109.5 or 100.4 °C).
+
+## 0.506.0 (2026-12-15, Stage 506; the land train's conductor hands over where main's tools change under it)
+
+- `docs/TDD_506_HAND_OVER.md` (T-DEV). No behaviour of the lab changes, and no record does.
+  - **A land that changes the conductor's own code** beside a game train no longer stops the tooling lane until that train
+    ends: a new conductor takes the free lane at once, the one before ends with its train. Six tooling stages had waited
+    so since 12-10, 36 to 131 minutes each.
+
+## 0.505.2 (2026-12-15, Stage 504; the refractometer reads by its lab's table)
+
+- `docs/TDD_504_REFRACTOMETER_BY_TABLE.md` (GAME_SPEC §13 "A lab's tables"; T-FND-2, R-PACK-2; an Open item of Stage
+  478 closed). The lab is as it was on the build's tables: every digest and record.
+  - The refractometer takes a liquid's index and a solute's molar refraction from its lab's table's media, not the
+    build's: a species a table set adds is read by its own numbers. Before, such a liquid read as water and such a
+    solute added nothing.
+  - The lint `game_tables` has no exception left (`PENDING`).
+  - Test: `native/tests/game/test_table_set.cpp` (one case, on a set with a liquid and a solute of its own).
+
+## 0.505.1 (2026-12-15, Stage 494; a pixel's record carried through a change elsewhere in its vessel: measured, dropped)
+
+- `docs/TDD_494_CONTENT_CARRIED.md` (GAME_SPEC §12.3; R-GPU-5). Findings only: the game is as it was. A pixel whose
+  vessel's contents changed on rows its rays do not cross was carried as it stood, not read again. On its own base it
+  took bell_jar's waiting from 16.8 to 12.6 ms; merged with main's later stages (465 to 495), a player's frames are the
+  same with it and without (bell_jar 8.9 and 8.3 ms, siphon 6.8 and 7.1, within the turns' spread). Dropped by the user.
+  - `kept: through the play ... (Stage 33)` failed on the Mac since main's later stages, by one pixel whose first
+    four points come a turn earlier with beams kept than without: the case's bound now holds pixels with as many
+    points in both, and every pixel to what an eye sees.
+
+## 0.505.0 (2026-12-15, Stage 505; the flame fields are solved once, for GitHub's builds too)
+
+- `docs/TDD_505_FLAMES_SHARED.md` (T-DEV). No behaviour of the lab changes, no record and no flame does.
+  - **A change to the flame solver** is solved once: its rungs go into a store in the repository
+    (`refs/store/flame-rungs`) before a branch's gate, a remote run or a land asks GitHub to build them, and every build
+    there takes them from it in two seconds. 25 builds had solved the last two changes again in 18 hours, 521 minutes
+    of it, and a train that took 23 minutes took 76.
+
+## 0.503.1 (2026-12-14, Stage 483; the spirit lamp's flame: its heat over the step, its zone passing)
+
+- `docs/TDD_483_COMBUSTION_FLAME.md` (R-CORE-1, pace; GAME_SPEC §5, §13). Combustion held every step at 1/240 s: the
+  lamp's zone, 0.028 J/K burning 83 W, its hidden heat 1.29 of its limit at the least step. Two splits of the step
+  made the zone's and the wick's state the step's own:
+  - **A rated reaction's heat over the step, in a passing cell**: the heat solve starts a passing cell at its
+    temperature without what its rated reactions released in the step, and takes that heat as a source over it (it
+    was all at the start: the flask under the lamp read 1.36 resolutions cooler at 1/30 s than at 1/240 s; 0.785 now).
+    A cell the guide measures keeps it at the start: taken over the step everywhere, six experiments' records moved
+    past their resolution, none nearer its converged run.
+  - **A spirit burner's zone and wick top are passing cells**: the wick's top boils its step's fuel at once, 739 K at
+    1/240 s and 594 K at 1/60 s; the guide measures what they heat and burn, not them.
+  - The air its plume entrains, calibrated to ethanol's adiabatic flame temperature, is set again without the split it
+    made up for: 0.000898 → 0.000918 mol/s, 2196.09 K.
+  - Combustion at 100x: 27,789 steps → 7,438, its worst sample 24.6 → 68.4 lab s a CPU s; its record and combustion_ideal's made again (within 0.771 of a resolution), every other golden the same. The new converge case
+    (`data/converge/combustion.json`): guided, 50,397 steps → 12,655, within 0.299 resolutions of 1/240 s.
+
 ## 0.503.0 (2026-12-15, Stage 503; a merge's records are checked before they are made again)
 
 - `docs/TDD_503_RECORDS_CHECKED_FIRST.md` (T-DEV). No behaviour of the lab changes, and no record does.
