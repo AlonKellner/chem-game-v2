@@ -1684,7 +1684,9 @@ void ChemLab::optics_frame() {
 		}
 		compute_.run(optics_budget_, true);
 	}
-	compute_.ask_back(callable_mp(this, &ChemLab::rays_told)); // (Stage 511)
+	// (Stage 511: by the object's id and the method's name, which Godot looks up when the totals come, some frames on;
+	// callable_mp keeps the pointer, and a lab freed meanwhile was called through it)
+	compute_.ask_back(godot::Callable(this, "rays_told"));
 	pass_ms_ = static_cast<double>(godot::Time::get_singleton()->get_ticks_usec() - composed) / 1000.0;
 }
 
@@ -1928,6 +1930,7 @@ void ChemLab::_bind_methods() {
 	godot::ClassDB::bind_method(godot::D_METHOD("play", "play_json"), &ChemLab::play);
 	godot::ClassDB::bind_method(godot::D_METHOD("playing"), &ChemLab::playing);
 	godot::ClassDB::bind_method(godot::D_METHOD("shots_black"), &ChemLab::shots_black); // (Stage 330)
+	godot::ClassDB::bind_method(godot::D_METHOD("rays_told", "bytes"), &ChemLab::rays_told); // (Stage 511)
 	godot::ClassDB::bind_method(godot::D_METHOD("played"), &ChemLab::played);
 	godot::ClassDB::bind_method(godot::D_METHOD("optics_frame"), &ChemLab::optics_frame);
 	godot::ClassDB::bind_method(godot::D_METHOD("_paint_over"), &ChemLab::paint_over);
