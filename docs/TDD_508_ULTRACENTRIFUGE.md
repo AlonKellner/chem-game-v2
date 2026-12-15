@@ -114,6 +114,11 @@ weighed now where it lies, at its layer's foot, or its top where it floats, with
 its volume times the head there (`column_potential`). So a bead that crosses a layer books what the field does on it and on
 the liquid that takes its place, and T2 holds at this rotor's field.
 
+Stage 426's closed form changes with it. Copper oxide sinking out of 100 g of water through 50 g of a copper sulfate
+solution was weighed from the water's middle to the solution's, 860 µJ. It is weighed now from foot to foot, less the
+solution it displaces: 465.223 µJ by hand from the amounts, 465.224 in the kernel (`test_column_weight.cpp`, held to 1e-4,
+at g and in a field that rises with the depth).
+
 ## 5. The experiment
 
 `isopycnic`, year 3: two 5 mL tubes of one caesium chloride solution (1.25 g/mL), in each 25 beads of nylon 6,6, PMMA and
