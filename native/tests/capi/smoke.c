@@ -486,7 +486,7 @@ int main(void) {
 			return 1;
 		}
 		for (i = 0; i < 2; ++i) { /* (two misses in ten frames: a trend; from level 0 on they are the rays' governor's) */
-			level = cg_ui_frame_detail(ui, 3000.0 / 120.0, 2.0, 400000.0);
+			level = cg_ui_frame_detail(ui, 3000.0 / 120.0, 2.0, 50000.0);
 			if (cg_ui_frame_cost(ui, 3000.0 / 120.0, 2.0) != CG_OPTICS_RAY_POINTS) {
 				fprintf(stderr, "a level's missed frame lowered the rays' budget\n");
 				return 1;
@@ -494,6 +494,18 @@ int main(void) {
 		}
 		if (level != 0 || cg_ui_ray_limits(ui, &limits) != CG_OK || limits.lifts != 1 || limits.tag != 1) {
 			fprintf(stderr, "frames of three refreshes did not lower the rays' limits to level 0 (level %d), or the lowering was counted a lift\n", level);
+			return 1;
+		}
+		/* (Stage 521: lifted again, a view come closer is at level 0 at once, its frames still kept) */
+		for (i = 0; i < 1200 && level == 0; ++i) {
+			level = cg_ui_frame_detail(ui, 1000.0 / 120.0, 2.0, 50000.0);
+			(void)cg_ui_frame_cost(ui, 1000.0 / 120.0, 2.0);
+		}
+		for (i = 0; i < 4; ++i) { /* (the frames after a lift are not its level's) */
+			(void)cg_ui_frame_detail(ui, 1000.0 / 120.0, 2.0, 50000.0);
+		}
+		if (level == 0 || cg_ui_frame_detail(ui, 1000.0 / 120.0, 2.0, 400000.0) != 0) {
+			fprintf(stderr, "a view come closer is not at level 0 at once (lifted to %d before it)\n", level);
 			return 1;
 		}
 		limits.size = 4;
