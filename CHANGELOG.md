@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-15, Stage 488; converged flames)
+## 0.499.1 (2026-12-15, Stage 488; converged flames)
 
 - `docs/TDD_488_CONVERGED_FLAMES.md` (T-BURN-1, R-BURN-1). The picture alone: no instrument's reading moves.
   - **The study** (`tools/flame_study.py`: each variant's rungs solved on the runners, a rung a shard; `chem_flamegen`
