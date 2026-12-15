@@ -11,7 +11,7 @@ lab (thermometer_ideal, combustion_ideal).
 | 502.3 | Composing: the room painted once a view; kept, what a frame worked out again (§3) | Done |
 | 502.4 | The host: no wait for the steps, texts kept, the halves' cost counted (§4) | Done |
 | 502.5 | The A/B, a player's frames (§5) | Done |
-| 502.6 | The user's look | Waiting |
+| 502.6 | The user's look | Signed off (2026-12-15) |
 
 ## 1. The census
 
