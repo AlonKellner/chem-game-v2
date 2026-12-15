@@ -12,8 +12,19 @@
     past their resolution, none nearer its converged run.
   - **A spirit burner's zone and wick top are passing cells**: the wick's top boils its step's fuel at once, 739 K at
     1/240 s and 594 K at 1/60 s; the guide measures what they heat and burn, not them.
-  - Combustion at 100x: 27,789 steps → 6,836, its worst sample 24.6 → 53.9 lab s a CPU s; its record and combustion_ideal's made again (within 0.156 of a resolution), every other golden the same. The new converge case
+  - The air its plume entrains, calibrated to ethanol's adiabatic flame temperature, is set again without the split it
+    made up for: 0.000898 → 0.000918 mol/s, 2196.09 K.
+  - Combustion at 100x: 27,789 steps → 7,438, its worst sample 24.6 → 68.4 lab s a CPU s; its record and combustion_ideal's made again (within 0.771 of a resolution), every other golden the same. The new converge case
     (`data/converge/combustion.json`): guided, 50,397 steps → 12,655, within 0.299 resolutions of 1/240 s.
+
+## 0.493.0 (2026-12-14, Stage 493; a train failed on its build leaves out the branch that brought the error)
+
+- `docs/TDD_493_BUILD_CULPRIT.md` (T-DEV). No behaviour of the lab changes, and no record does.
+  - **A train that failed on its build** (CI's build or Godot job) reads the compiler's errors from the failed jobs'
+    logs, matches the files they name to the branch whose merge changed them (where two did, `git blame` of the lines
+    in error says whose commits wrote them), and leaves that branch out; the rest make a train again at once. Before,
+    it was halved: train 5123dd02b's six branches waited some three more CI rounds for stage-474's missing `<cmath>`.
+  - None named, or no single branch: halved as before.
 
 ## 0.492.6 (2026-12-14, Stage 487; what is held up coloured by its own solids)
 
