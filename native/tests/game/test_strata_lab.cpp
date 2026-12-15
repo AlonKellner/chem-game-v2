@@ -259,14 +259,14 @@ TEST_CASE("strata: drawn by their own solids: copper hydroxide's sludge rained o
 	for (int j = 0; j + 1 < parts; ++j) {
 		tops += " " + std::to_string(table[2 + j]);
 	}
-	REQUIRE(parts >= 3); // (Stage 500: what of the heap the sludge buries, the sludge, and the heap standing out of it)
+	REQUIRE(parts >= 2); // (Stage 500: the sludge, which hides what it buries of the heap, and the heap standing out of it)
 	const int lowest = set_of(0), top_band = set_of(parts - 2), pile = set_of(parts - 1);
 	MESSAGE(parts << " parts, sets from " << first << "; its bands' tops (cm)" << tops << ", its level " << lie[22] << " cm, its pile " << lie[23] << " cm; blue (450 over 650 nm): all of it " << blue(set) << ", its lowest band " << blue(lowest) << ", its top band " << blue(top_band) << ", its pile " << blue(pile));
 	CHECK(blue(top_band) > blue(set)); // (the sludge's band: bluer than all of it mixed)
-	CHECK(blue(lowest) < blue(set)); // (the oxide under it: its own)
-	CHECK(reflects(lowest, 450) < reflects(top_band, 450));
+	CHECK(blue(lowest) > blue(set)); // (Stage 500: and down to the floor: the heap it buries does not lie against the glass)
+	CHECK(reflects(pile, 450) < reflects(top_band, 450));
 	CHECK(lie[23] > 0.1); // (Stage 500: the sludge, packed, lies lower than the heap's top)
-	CHECK(blue(pile) == doctest::Approx(blue(lowest))); // (the heap's own colour, over it and under it)
+	CHECK(blue(pile) < blue(set)); // (the heap's own colour)
 	for (int j = 0; j + 2 < parts; ++j) {
 		CHECK(table[2 + j] < table[3 + j]);
 	}
@@ -274,7 +274,7 @@ TEST_CASE("strata: drawn by their own solids: copper hydroxide's sludge rained o
 	// as the truth sees it (12 g of it: under water the beaker's rounded foot bends every low line of sight up, over the
 	// axis at some 0.9 cm, and a heap lower than that is not seen from the side): the heap on the axis, black; the sludge's band beside it, blue
 	const double cm_per_px = vec(b, L::FORM, 1), base = vec(b, L::RECT, 1) + vec(b, L::RECT, 3), across = vec(b, L::RECT, 0) + 0.7 * vec(b, L::RECT, 2);
-	const int under_row = static_cast<int>(base - (lie[22] + 0.5 * lie[23]) / cm_per_px), over_row = static_cast<int>(base - 0.5 * (table[2] + table[3]) / cm_per_px);
+	const int under_row = static_cast<int>(base - (lie[22] + 0.5 * lie[23]) / cm_per_px), over_row = static_cast<int>(base - (lie[22] - 0.08) / cm_per_px);
 	double under_rgb[3], over_rgb[3];
 	lab::optics_truth(scene, static_cast<int>(vec(b, L::RECT, 0) + 0.5 * vec(b, L::RECT, 2)), under_row, under_rgb);
 	lab::optics_truth(scene, static_cast<int>(across), over_row, over_rgb);

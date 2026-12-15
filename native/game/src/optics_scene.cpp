@@ -557,39 +557,44 @@ SedimentLie sediment_lie(const glass::Vessel &vessel, const ItemView &v, double 
 			return out_of;
 		};
 		const bool all_level = out.slope <= 0.0;
-		double pile_cm3 = 0.0;
+		double pile_cm3 = 0.0, pile_slope = contents::REPOSE;
 		std::vector<double> held; // (each band's cm^3, as a heap of its bulk)
-		// (Stage 500) what of the pile the sludges about it bury, a band of its own under the first of them: it rises from
-		// nothing as they do, and once they bury all of it, it lies under them (at Stage 476 mixed into their band)
-		int buried = -1;
+		// (Stage 500) what of the pile a sludge about it buries is not seen: the sludge stands between it and the glass, and
+		// its band is as high as both (at Stage 476 they were mixed in it). Only where the pile is as wide as the vessel
+		// does it lie against the glass, a band of its own under the sludge's, as high as it stands at the wall
+		const double wall_cm = vessel.radius_inside(vessel.floor + 0.05 * vessel.height);
 		for (size_t i = 0; i < v.strata.size(); ++i) {
 			const ItemView::Stratum &s = v.strata[i];
 			if (!(s.cm3 > 0.0)) {
 				continue;
 			}
-			if (all_level || ((s.rain || s.level) && !(st.covered[i] > 0.0))) {
+			const bool point = !s.rain && !s.level;
+			// (all of it level: a point no sludge buried is a band as the rest)
+			const bool to_bury = point && std::any_of(st.covered.begin() + static_cast<std::ptrdiff_t>(i), st.covered.end(), [](double c) { return c > 0.0; });
+			if ((all_level && point && !to_bury) || (!point && !(st.covered[i] > 0.0))) {
 				out.bands.push_back({ 0.0, solids_of(s) });
 				held.push_back(bulk_of(s));
-			} else if (!s.rain && !s.level) {
+			} else if (point) {
+				pile_slope = pile_cm3 > 0.0 ? std::min(pile_slope, s.slope) : s.slope;
 				add(out.pile, solids_of(s), 1.0);
 				pile_cm3 += bulk_of(s);
 			} else {
 				// it buried the pile: what of it is under it
 				const double share = pile_cm3 > 0.0 ? std::min(st.covered[i] / pile_cm3, 1.0) : 0.0;
-				if (buried < 0) {
-					buried = static_cast<int>(out.bands.size());
+				const double at_wall = std::cbrt(3.0 * pile_cm3 / PACKING * pile_slope * pile_slope / PI) - pile_slope * wall_cm; // (cm)
+				const double seen = at_wall > 0.0 ? std::min(at_wall * PI * wall_cm * wall_cm * PACKING, st.covered[i]) : 0.0;
+				if (seen > 0.0) {
 					out.bands.push_back({ 0.0, {} });
-					held.push_back(0.0);
+					held.push_back(seen);
+					add(out.bands.back().solids, out.pile, pile_cm3 > 0.0 ? seen / pile_cm3 : 0.0);
 				}
-				add(out.bands[static_cast<size_t>(buried)].solids, out.pile, share);
-				held[static_cast<size_t>(buried)] += st.covered[i];
 				for (auto &e : out.pile) {
 					e.cm3 *= 1.0 - share;
 					e.grains *= 1.0 - share;
 				}
 				pile_cm3 -= st.covered[i];
 				out.bands.push_back({ 0.0, solids_of(s) });
-				held.push_back(bulk_of(s));
+				held.push_back(bulk_of(s) + st.covered[i] - seen);
 			}
 		}
 		double total = 0.0;

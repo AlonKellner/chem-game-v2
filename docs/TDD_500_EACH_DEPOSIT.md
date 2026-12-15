@@ -50,8 +50,10 @@ law is Stage 316's, to the bit.
 ## The picture
 
 Each deposit is drawn at its own bulk. A loose sludge (`ItemView::Stratum::level`) makes the level; a heap of grains
-stays a heap while the sludge rises about it. What the sludge buries of the heap is a band of its own under it: Stage
-476 stirred it into the sludge's band. Each part's colour under its liquid is by its own grains' size, where that is over twice
+stays a heap while the sludge rises about it. What the sludge buries of the heap is hidden: the sludge stands between
+it and the glass, its band as high as both. Stage 476 stirred it into the sludge's band; this stage's first build drew it
+as a band on the floor, and the rehearsal's malachite heap turned to a green strip from wall to wall. Only a heap as
+wide as its vessel lies against the glass, a band under the sludge's as high as it stands at the wall. Each part's colour under its liquid is by its own grains' size, where that is over twice
 from the solid's mean. The per-pixel source is unchanged: no pass compiles anew.
 
 ## Measured
