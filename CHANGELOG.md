@@ -1,5 +1,15 @@
 # GAME_SPEC version history
 
+## 0.505.1 (2026-12-15, Stage 494; a pixel's record carried through a change elsewhere in its vessel: measured, dropped)
+
+- `docs/TDD_494_CONTENT_CARRIED.md` (GAME_SPEC §12.3; R-GPU-5). Findings only: the game is as it was. A pixel whose
+  vessel's contents changed on rows its rays do not cross was carried as it stood, not read again. On its own base it
+  took bell_jar's waiting from 16.8 to 12.6 ms; merged with main's later stages (465 to 495), a player's frames are the
+  same with it and without (bell_jar 8.9 and 8.3 ms, siphon 6.8 and 7.1, within the turns' spread). Dropped by the user.
+  - `kept: through the play ... (Stage 33)` failed on the Mac since main's later stages, by one pixel whose first
+    four points come a turn earlier with beams kept than without: the case's bound now holds pixels with as many
+    points in both, and every pixel to what an eye sees.
+
 ## 0.505.0 (2026-12-15, Stage 505; the flame fields are solved once, for GitHub's builds too)
 
 - `docs/TDD_505_FLAMES_SHARED.md` (T-DEV). No behaviour of the lab changes, no record and no flame does.
