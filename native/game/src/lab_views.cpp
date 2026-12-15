@@ -669,7 +669,7 @@ auto Lab::Impl::item_view(const Item &item, bool shaped, bool bubbling, bool lit
 				v.contents.push_back(row);
 			}
 			// (Stage 425) a deposit on its wall: each ring's of each solid a gas deposits as, and a row of its wall
-			for (const auto &[vapour, solid] : m.deposit_gases()) {
+			for (const auto &[vapour, solid] : m.deposits) {
 				int64_t total = 0;
 				for (size_t k = 0; k < item.rings.size(); ++k) {
 					const int64_t q = m.world().snapshot_cell(item.rings[k]).amount[static_cast<size_t>(solid.index)];
@@ -875,23 +875,20 @@ auto Lab::Impl::bubbles_into(const Item &item, double kelvin, ItemView &v) const
 	// bubble of its own: what boils is the heat's (bubbles::boil)
 	const auto condenses = [&](SpeciesId gas) {
 		const std::string_view formula = table().species(gas).formula;
-		for (int k = 0; k < table().species_count(); ++k) {
-			const chem::SpeciesDef &d = table().species(SpeciesId{ k });
-			if (d.phase == Phase::Liquid && d.formula == formula && static_cast<size_t>(k) < cell.amount.size() && cell.amount[static_cast<size_t>(k)] > 0) {
+		for (size_t k = cell.amount.first(); k < cell.amount.size(); k = cell.amount.after(k)) {
+			const chem::SpeciesDef &d = table().species(SpeciesId{ static_cast<int32_t>(k) });
+			if (d.phase == Phase::Liquid && d.formula == formula && cell.amount[k] > 0) {
 				return true;
 			}
 		}
 		return false;
 	};
 	double gas_mol = 0.0;
-	for (size_t k = 0; k < sim->rated().size(); ++k) {
-		const size_t slot = static_cast<size_t>(item.cell.index) * flows.reactions + k;
-		if (slot >= flows.extent.size() || flows.extent[slot] == 0) {
-			continue;
-		}
+	const auto at = static_cast<size_t>(item.cell.index);
+	for (size_t k = at < flows.extent.size() ? flows.extent[at].first() : SIZE_MAX; k < sim->rated().size(); k = flows.extent[at].after(k)) {
 		for (const Term &t : sim->rated()[k].terms()) {
 			if (table().species(t.species).phase == Phase::Gas && !condenses(t.species)) {
-				gas_mol += std::max(static_cast<double>(flows.extent[slot]) * t.nu, 0.0) * MOL_PER_QUANTUM;
+				gas_mol += std::max(static_cast<double>(flows.extent[at][k]) * t.nu, 0.0) * MOL_PER_QUANTUM;
 			}
 		}
 	}
@@ -1185,14 +1182,17 @@ auto Lab::Impl::layers_of(const Item &x) const -> std::vector<CellId> {
 }
 
 auto Lab::Impl::layered(const Item &x) const -> bool {
-	for (const CellId c : layers_of(x)) {
-		for (const int64_t a : world().snapshot_cell(c).amount) {
-			if (a != 0) {
-				return true;
-			}
-		}
+	const std::vector<CellId> layers = layers_of(x);
+	return std::any_of(layers.begin(), layers.end(), [&](CellId c) { return world().snapshot_cell(c).amount.any(); });
+}
+
+auto Lab::Impl::holding(const Item &x) const -> std::vector<CellId> {
+	std::vector<CellId> cells{ x.cell };
+	if (layered(x)) {
+		const std::vector<CellId> layers = layers_of(x);
+		cells.insert(cells.end(), layers.begin(), layers.end());
 	}
-	return false;
+	return cells;
 }
 
 auto Lab::Impl::whole(const Item &x) const -> CellState {
@@ -1210,28 +1210,24 @@ auto Lab::Impl::grams(const Item &x, SpeciesId s) const -> double {
 	if (table().has(s) && table().species(s).retired) {
 		// (Stage 63) a retired formula unit: as many of it as the item's dissolved matter makes (as lab::grams reads it
 		// from the view)
-		std::vector<CellId> cells{ x.cell };
-		if (layered(x)) {
-			for (const CellId c : layers_of(x)) {
-				cells.push_back(c);
-			}
-		}
 		std::vector<std::pair<SpeciesId, double>> dissolved;
-		for (const CellId c : cells) {
-			for (int k = 0; k < table().species_count(); ++k) {
-				if (table().species(SpeciesId{ k }).phase == Phase::Aqueous && world().amount(c, SpeciesId{ k }).quanta > 0) {
-					dissolved.emplace_back(SpeciesId{ k }, world().amount(c, SpeciesId{ k }).mol());
+		for (const CellId c : holding(x)) {
+			world().snapshot_cell(c).amount.each([&](size_t k, int64_t n) {
+				const SpeciesId held{ static_cast<int32_t>(k) };
+				if (table().species(held).phase == Phase::Aqueous && n > 0) {
+					dissolved.emplace_back(held, world().amount(c, held).mol());
 				}
-			}
+			});
 		}
 		return formula_units(table(), dissolved, s) * static_cast<double>(table().molar_mass_ug(s)) * 1e-6;
 	}
-	if (!layered(x)) {
-		return grams(x.cell, s);
-	}
-	double g = grams(x.cell, s);
-	for (const CellId c : layers_of(x)) {
-		g += grams(c, s);
+	return grams(holding(x), s);
+}
+
+auto Lab::Impl::grams(const std::vector<CellId> &cells, SpeciesId s) const -> double {
+	double g = grams(cells.front(), s);
+	for (size_t k = 1; k < cells.size(); ++k) {
+		g += grams(cells[k], s);
 	}
 	return g;
 }

@@ -282,6 +282,7 @@ state::SavedLab saved_of(const Lab::Impl &m) {
 		out.carried.emplace_back(key, rest);
 	}
 	out.flows = m.sim->flows();
+	out.extent = out.flows.extents();
 	out.bubbling = m.sim->bubbling(); // (Stage 202)
 	return out;
 }
@@ -650,7 +651,7 @@ std::unique_ptr<Lab> Lab::load(std::string_view save_json, std::string &why, con
 		}
 	}
 	if (!top.flows.energy.empty()) {
-		impl->sim->restore_flows(std::move(top.flows));
+		impl->sim->restore_flows(top.flows.take_extents(top.extent) ? std::move(top.flows) : chem::StepFlows{});
 	}
 	for (Item &x : impl->items) {
 		if (!x.rings.empty() && x.contacts.empty()) {
@@ -691,7 +692,8 @@ std::unique_ptr<Lab> Lab::load(std::string_view save_json, std::string &why, con
 	if (!impl->restored_notices) {
 		impl->detect(true); // a save from before notices: what the detectors see from now on
 	} else {
-		impl->sim->restore_tally(std::move(impl->restored_tally));
+		impl->sim->restore_tally(impl->restored_tally);
+		impl->restored_tally = {};
 	}
 	return std::unique_ptr<Lab>(new Lab(std::move(impl)));
 }

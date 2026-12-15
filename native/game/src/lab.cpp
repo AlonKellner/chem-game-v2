@@ -51,6 +51,15 @@ auto Lab::Impl::take_tables(const Tables &given, std::string &why) -> bool {
 	own_table = opened_table = given.species;
 	own_reactions.assign(given.reactions.begin(), given.reactions.end());
 	opened_reactions = own_reactions;
+	for (const Reaction &r : opened_reactions) { // (Stage 425) the gases that settle on a cold wall, each with its solid there
+		if (r.kinetics().walls) {
+			SpeciesId vapour, solid;
+			for (const Term &t : r.terms()) {
+				(t.nu > 0 ? vapour : solid) = t.species;
+			}
+			deposits.emplace_back(vapour, solid);
+		}
+	}
 	return true;
 }
 

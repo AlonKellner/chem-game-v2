@@ -900,7 +900,7 @@ Record<SavedLab> make_saved_record() {
 			.always()
 			.req());
 	f.push_back(object<L>("flows",
-		{ plain<L>("energy", IN(flows.energy), schema::ARRAY), nums<L>("grams", IN(flows.grams)), plain<L>("extent", IN(flows.extent), schema::ARRAY),
+		{ plain<L>("energy", IN(flows.energy), schema::ARRAY), nums<L>("grams", IN(flows.grams)), plain<L>("extent", IN(extent), schema::ARRAY),
 			plain<L>("reactions", IN(flows.reactions), schema::UNSIGNED) })
 			.when([](const L &l) { return !l.flows.energy.empty(); })
 			.since(69)
@@ -1470,7 +1470,7 @@ Record<Lab::Impl> make_bench_record() {
 			.not_digested());
 	// not saved (D6): what a lab is made of as it loads, the host's settings and measures, and what a step works out
 	f.push_back(derived<M>({ "sim" }, "the simulation: made of the save's cells, edges and remainders"));
-	f.push_back(derived<M>({ "opened_table", "opened_reactions" }, "the tables the lab is opened on (Stage 148): the caller's, named by the save's ids"));
+	f.push_back(derived<M>({ "opened_table", "opened_reactions", "deposits" }, "the tables the lab is opened on (Stage 148): the caller's, named by the save's ids"));
 	f.push_back(derived<M>({ "own_table", "own_reactions", "models", "own_laws" },
 		"(Stage 362) the tables it runs on: those opened on, or their model's, from the bench's model knobs (saved); (Stage 386) each reaction at its law, from K1 and `laws` (saved)"));
 	f.push_back(derived<M>({ "check", "cost_lab", "cost_check", "stamp", "trial", "journal" }, "the host's settings and measures, and a copy's own name and role: of the lab object, not of what it holds"));

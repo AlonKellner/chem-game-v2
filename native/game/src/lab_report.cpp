@@ -308,9 +308,8 @@ ItemDebug Lab::debug(const std::string &id) const {
 		for (size_t k = 0; k < m.sim->equilibria().size(); ++k) {
 			at = m.sim->equilibria()[k].id() == reaction.id() ? m.sim->rated().size() + k : at;
 		}
-		const size_t slot = static_cast<size_t>(cell.index) * f.reactions + at;
-		if (at != SIZE_MAX && slot < f.extent.size()) {
-			d.rate_mol_s = static_cast<double>(f.extent[slot]) * MOL_PER_QUANTUM / m.sim->flows_seconds();
+		if (at != SIZE_MAX && static_cast<size_t>(cell.index) < f.extent.size()) {
+			d.rate_mol_s = static_cast<double>(f.extent_of(static_cast<size_t>(cell.index), at)) * MOL_PER_QUANTUM / m.sim->flows_seconds();
 		}
 		if (!thermal.defined) {
 			d.limit = "no temperature to weigh it at";

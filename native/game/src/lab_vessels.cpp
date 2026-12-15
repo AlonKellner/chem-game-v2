@@ -336,20 +336,6 @@ auto Lab::Impl::leave_bath(int inner) -> void {
 	}
 }
 
-auto Lab::Impl::deposit_gases() const -> std::vector<std::pair<SpeciesId, SpeciesId>> {
-	std::vector<std::pair<SpeciesId, SpeciesId>> out;
-	for (const Reaction &r : opened_reactions) {
-		if (r.kinetics().walls) {
-			SpeciesId vapour, solid;
-			for (const Term &t : r.terms()) {
-				(t.nu > 0 ? vapour : solid) = t.species;
-			}
-			out.emplace_back(vapour, solid);
-		}
-	}
-	return out;
-}
-
 auto Lab::Impl::deposit_of(const std::vector<std::pair<SpeciesId, SpeciesId>> &gases, double gas_face, double film_k, CellId gas, CellId ring) const -> double {
 	double deposit = 0.0;
 	if (!(gas_face > 0.0) || !(film_k > 0.0)) {
@@ -365,7 +351,6 @@ auto Lab::Impl::deposit_of(const std::vector<std::pair<SpeciesId, SpeciesId>> &g
 }
 
 auto Lab::Impl::set_walls() -> void {
-	const std::vector<std::pair<SpeciesId, SpeciesId>> deposits = deposit_gases(); // (Stage 425)
 	for (Item &x : items) {
 		if (x.rings.empty() || x.retired || world().meta(x.cell).frozen) {
 			continue; // (frozen in the trash, or out of the world: nothing of it is set, Stage 61)
@@ -711,7 +696,6 @@ auto Lab::Impl::set_walls() -> void {
 }
 
 auto Lab::Impl::set_facings() -> void {
-	const std::vector<std::pair<SpeciesId, SpeciesId>> deposits = deposit_gases(); // (Stage 425)
 	for (size_t index = 0; index < items.size(); ++index) {
 		Item &x = items[index];
 		// (Stage 437) or resting on its mouth: its outside under the other's rim faces what is there
