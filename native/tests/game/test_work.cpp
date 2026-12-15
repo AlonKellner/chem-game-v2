@@ -338,7 +338,9 @@ TEST_CASE("work: through Le Chatelier's tubes in their bath seen close under a t
 	CHECK(checked > 15);
 	CHECK(held > 1000);
 	CHECK(waited > 10 * frames); // (pixels did wait)
-	CHECK(coloured * 2 < coloured_plain);
+	// (a third of them while the bath's every drift changed its pixels, a million waits; Stage 496: drawn as it was until it
+	// moves visibly it changes far fewer, 116,000 waits, and the turns have the less to spare)
+	CHECK(coloured < coloured_plain);
 	// a pixel that waits is not traced for having waited (a record that missed a change would be)
 	CHECK(again <= again_plain * 1.05 + 20.0);
 }

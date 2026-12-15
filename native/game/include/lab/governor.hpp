@@ -41,6 +41,9 @@ public:
 	// the GPU hides under the CPU now, and the budget before the cut is tried again at once (the room's view come to
 	// rest: 30 ms to 13 at a CPU's 10, at any budget)
 	static constexpr double QUIET = 0.25;
+	// (Stage 496) a load grown by this since the budget was set for it (a view come closer, a vessel brought) begins with
+	// the budget's share of what it was, not with what the light load left whole
+	static constexpr double GROWN = 1.25;
 
 	// The tunables, for the check's self-tests (O34): a governor made wrong on purpose.
 	struct Rules {
@@ -55,6 +58,7 @@ public:
 		bool falls = true; // (Stage 303) a cut whose frames came down to their CPU's part tries the budget before it again
 		bool in_a_row = false; // (Stage 216's self-test: misses counted only in a row, as Stage 187 counted them)
 		double futile = FUTILE; // (Stage 434's test: Stage 293's quarter)
+		bool by_load = true; // (Stage 496) a grown load begins with less
 	};
 
 	// target_ms 0 or less: off, the budget always the ceiling
@@ -62,8 +66,12 @@ public:
 	Governor(double ceiling, double target_ms, Rules rules);
 
 	// One frame's measure: its time from the frame before to it, and its CPU's part (what no budget of rays
-	// shortens: the screen, the scene, the pass sent, the list painted), ms. Returns the next frame's budget.
-	double frame(double frame_ms, double cpu_ms);
+	// shortens: the screen, the scene, the pass sent, the list painted), ms. Returns the next frame's budget. (Stage 496)
+	// `load`: the pixels read by rays, what a view's cost follows (0: not told)
+	double frame(double frame_ms, double cpu_ms, double load = 0.0);
+	// (Stage 496) One that is a level of detail's (Detail, below: its misses lower the level, the budget stays): where it
+	// kept the target the budget holds for its load, and a closer view's growth is counted from there
+	void lifted(double frame_ms, double cpu_ms, double load);
 	double points() const { return points_; }
 	double ceiling() const { return ceiling_; }
 	double target_ms() const { return target_ms_; }
@@ -74,6 +82,7 @@ private:
 	double ceiling_, target_ms_;
 	Rules rules_;
 	double points_;
+	double load_ = 0.0; // (Stage 496) the load the budget was set for
 	int misses_ = 0, kept_ = 0, wait_ = RAISE_AFTER, since_raise_ = 1 << 20;
 	// (Stage 216) the last WINDOW frames, whether each missed and its time (a ring, `recent_at` the next)
 	bool recent_missed_[WINDOW] = {};
