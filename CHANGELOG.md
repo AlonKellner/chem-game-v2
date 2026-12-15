@@ -1,5 +1,21 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-15, Stage 514; a Bunsen burns its gas)
+
+- `docs/TDD_514_BUNSEN_BURNS.md` (T-BURN-3, R-BURN-2; GAME_SPEC §7 "A gas burner's flame", §13 "The Bunsen burner", H11,
+  BF1). The Bunsen was a body at 1927 °C that burned nothing and heated a crucible as hard as a litre beaker.
+  - **It burns methane** (a species now, its burning a reaction) with the room's oxygen, its carbon dioxide and steam
+    into the room: 951 W wide open, a third of it a fifth open, each step's gas as it comes, at any pace.
+  - **What stands over it takes a share** of its burnt gas's heat by how wide it is and how hard the flame blows: wide
+    open a crucible 180 W, a 250 mL beaker 410 W, a litre's 560 W (475 W each before). The rest is its plume's and its
+    light's, all accounted for.
+  - **A low flame is livelier**: a real Bunsen turns down to a fifth of its gas, no further. The demo warms its acid
+    and puts the flame out (two steps more, and more water to distil); the solubility curve has a micro-burner, its
+    valve 30 to 90 % open where it was 0.46 to 0.97 %.
+  - The knob H11 off, the flame is the body it was.
+  - The records of the 29 Bunsen experiments and the two sessions moved, @@APPROVED@@: no report's answer by more than a
+    part of its tolerance.
+
 ## 0.510.3 (2026-12-15, Stage 507; a gas burned as its mouth brings it)
 
 - `docs/TDD_507_BURNED_AS_IT_COMES.md` (R-CORE-1; GAME_SPEC §11). The mouth's exchange filled a cell as if nothing

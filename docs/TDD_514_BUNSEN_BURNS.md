@@ -58,7 +58,46 @@ real Bunsen cannot be turned down to a few watts.
 
 ## 5. What moved
 
-@@EVIDENCE@@
+Every experiment on a Bunsen's bench (29) and both sessions, against the records of main. 23 have a tutorial; each
+completes strict, at a person's pace and free.
+
+**No answer of a report leaves its tolerance.** Those that moved by more than a thousandth:
+
+| Experiment | What | before | now | tolerance |
+|---|---|---|---|---|
+| dumas | the unknown's molar mass, g/mol | 45.49 | 45.57 | 25 % |
+| specific_heat | the metal's, J/(g K) | 0.972 | 0.996 | 20 % |
+| manometer | the mercury, mm | 40.38 | 41.17 | 1.5 |
+| quota | the share that crystallized, % | 60.43 | 60.31 | 3 |
+| boiling_point | how much higher the solution boils, K | 0.969 | 0.968 | 0.25 |
+
+**What moved most in a vessel** (at the same step of each):
+
+| Experiment | What | before | now |
+|---|---|---|---|
+| alum | the dish when the alum is burnt, C | 495 | 471 |
+| magnesium_oxide | the crucible off the heat, C | 1661 | 1596 |
+| carbonate | the dish when the malachite is black, C | 458 | 438 |
+| hydrate | the dish when the salt is white, C | 394 | 381 |
+| rate | the warm beaker past 60 C, by its glass's heat, C | 60.8 | 65.6 |
+| boiling | the water left in the beaker, g | 198.6 | 195.2 |
+| demo | the distilled water handed in, g | 27.9 | 38.9 |
+
+`qualitative`, `flames` and `vapour` keep their readings within a few resolutions.
+
+**Three experiments were changed**, each because it counted on a flame no Bunsen has:
+- `demo` (tutorial and session): its acid boiled in an open flask over a flame a fifth open, 92 W then and 219 W now,
+  which left too little water to distil. It is warmed to 95 C and the flame put out: the oxide is gone in minutes and
+  50 g of water are kept, not 39. Two steps more (38).
+- `solubility`: a valve at 0.46 to 0.97 % was a flame of 2 to 5 W. A Bunsen's least is 340 W, so the crystals went at 83
+  to 93 C, not 40 to 61. Its burner is a micro-burner now (10 mL of gas a minute, some 5 W), 30 to 90 % open: 40.2, 48.4,
+  55.7 and 60.5 C, against 40.4, 48.6, 55.5 and 60.6. `chem_tool verify` passed it while it was wrong: its answers are
+  read by hand, and only its test in `test_experiments.cpp` works them out.
+- `boiling_point`: its solution boils away twice as fast, so "it holds still" is within 0.01 K a reading, not 0.005.
+- `cold_flask` and `cold_finger` had a weak burner as a small conductance; it is a small flame now, 35 mL a minute.
+
+**The speed.** The steps of each experiment are as many or fewer (malachite 1,983 to 1,272, hydrate 1,385 to 1,147,
+magnesium 6,450 to 5,535), and the time of the CPU is the same.
 
 ## 6. Phases
 
@@ -67,7 +106,7 @@ real Bunsen cannot be turned down to a few watts.
 | 1 | The sources read, methane and its reaction in the data | done |
 | 2 | The kernel's feed, BF1, its tests | done |
 | 3 | The lab's burner, its knob, its account, its tests | done |
-| 4 | The evidence: every Bunsen experiment, both sessions, the speed | @@P4@@ |
+| 4 | The evidence: every Bunsen experiment, both sessions, the speed | done |
 | 5 | The records, with the user's approval | |
 | 6 | The user's look | |
 
