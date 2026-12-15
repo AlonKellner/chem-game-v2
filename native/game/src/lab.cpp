@@ -1072,10 +1072,16 @@ LabView Lab::view() const {
 		ItemView v;
 		{
 			const std::lock_guard<std::mutex> viewing(s.made->viewing); // (Stage 188: a shared template's caches)
-			const int at = t.find(s.id);
-			v = at >= 0 ? t.item_view(t.items[static_cast<size_t>(at)]) : ItemView{};
-			if (const Item *item = at >= 0 ? &t.items[static_cast<size_t>(at)] : nullptr; item != nullptr && item->kind == Kind::Vessel && !v.ph) {
-				v.ph_in_water = t.ph_in_water(*item, t.world().snapshot_cell(item->cell)); // (Stage 246: once, its template's)
+			if (!s.made->viewed || s.made->viewed->id != s.id) { // (Stage 512: once, the template never changed)
+				const int at = t.find(s.id);
+				v = at >= 0 ? t.item_view(t.items[static_cast<size_t>(at)]) : ItemView{};
+				if (const Item *item = at >= 0 ? &t.items[static_cast<size_t>(at)] : nullptr; item != nullptr && item->kind == Kind::Vessel && !v.ph) {
+					v.ph_in_water = t.ph_in_water(*item, t.world().snapshot_cell(item->cell)); // (Stage 246: once, its template's)
+				}
+				v.id = s.id;
+				s.made->viewed = v;
+			} else {
+				v = *s.made->viewed;
 			}
 		}
 		v.id = s.id;

@@ -582,12 +582,21 @@ paragraph: a line break inside one reads as a space.
   shown. `hosts/godot`: the side screens' composing, passes and painting counted in the frame's CPU parts (the
   governor's too); the font's kept texts 2,048. `hosts/headless/compose.cpp`: `study compose` composes the two side
   screens while they are shown.
+- (Stage 512, `docs/TDD_512_NOTHING_WAITS.md`) `ui_side.cpp`: `side_screen`, which the host asks every frame, waits for
+  no step. `ui.cpp`: `step_batch` makes the labs' views after its steps (`Batch::taken`, `view_ms` counted in the
+  thread's most), `ui_notebook.cpp`'s `refresh_face` takes them by their stamps; `Ui::views_made` (what the screen's
+  thread made itself). `lab_impl.hpp`: `Pattern::viewed` (a supply's view, its template's, kept). `hosts/godot`:
+  `ChemLab::drawn` (a screen's draw list made once a frame, for under its pass and over it). Tests:
+  `test_threaded.cpp`.
 - (Stage 496, `docs/TDD_496_DRAWN_UNTIL_SEEN.md`) `optics_scene.hpp`: `OpticsRoom::held` (the screen's room asks for it;
   off, a scene is as it is, to the bit), `OpticsScene::Held` and `held` (each body that holds something: its sets as
   drawn), `OPTICS_COLOUR_HELD`, `OPTICS_SURFACE_HELD_PX`, `check_O43`. `src/optics_scene.cpp` `optics_compose`:
   `seen_alike` (two sets seen the same), a body's sets and its liquid's surface (`SURFACE_PARTS` of its lie) taken from
   the scene before where they have not moved visibly. `governor.hpp`: `Governor::frame`'s `load`, `GROWN`, `lifted` (a load
   grown begins with less of the budget). Tests: `test_rekey.cpp`, `test_governor.cpp`.
+- (Stage 511, `docs/TDD_511_ARRIVALS_IN_TURNS.md`) `governor.hpp`: `Governor::frame`'s `asked` (the points the pixels asked)
+  and `arriving` (a view just come to rest), `unspent`, `SPENT` (a budget nobody asks is not raised), `FLOOR` 15,000.
+  Tests: `test_governor.cpp`, `test_kept_tiles.cpp`.
 - (Stage 434) `governor.hpp` `Governor::FUTILE` 0.15 (a cut taken back where it buys under this share of what it would
   buy a frame of rays; Stage 216's 0.25), `PROBE_FUTILE` (a probe's raise, as before), `Rules::futile` (the test's).
 - (Stage 440) The per-pixel source's `step_pixel`: `halved`, a settled pixel whose rays moved and whose estimate came
@@ -647,6 +656,7 @@ paragraph: a line break inside one reads as a space.
   Stage 200: `cg_ui_ask_keep_journal`, `cg_ui_take_keep_answer`, `cg_ui_set_journals` (`[[name, label]]`), `cg_ui_take_replay_asked`; `cg_replay_*` (open on a journal and a catalogue, its files kept for seeks; `cg_replay_ui` the replaying screen borrowed, one `cg_ui` throughout: a `cg_ui` may hold a screen it does not own; watch, pointer, seek, set_playing, state_of, add_pictures, set_title, close).
   Stage 187: `cg_ui_set_governor(ui, target_ms, ceiling)` (off as opened), `cg_ui_frame_cost(ui, frame_ms, cpu_ms)` (the next frame's rays), `cg_ui_governor_lowered`.
   Stage 484: `cg_ui_frame_detail(ui, frame_ms, cpu_ms, load)` (the next frame's level of the rays' limits; called before `cg_ui_frame_cost`, which leaves the rays' budget as it is while the level is over 0), `cg_ui_ray_limits(ui, &cg_ray_limits)` (the level's five limits, the lifts' tag and their count), `CG_RAY_LEVELS`.
+  Stage 511: `cg_ui_set_rays_asked(ui, points, arriving)` (what the pixels asked of the rays' budget some frames before, and whether the view was still arriving; before `cg_ui_frame_detail`).
   Stage 201: `CG_OPTICS_KEPT_VECS` 59 (a kept beam's walls). Stage 281: 64 (the body a beam's later branch met next). Stage 382: 66 (the gas a beam's middle ray crossed).
   Stage 164: `cg_ui_set_threaded(ui, on, most_ms)` (the lab's steps on a thread of their own: a frame returns and the screen is painted while they run; any other call waits for them first; past the budget they go on to `most_ms` while no call waits) and `cg_ui_waits` (how many calls waited).
   Stage 231: retired `cg_ui_student`, `cg_ui_set_student`, `cg_ui_take_submit_asked`, `cg_ui_submission`, `cg_ui_take_merge_asked`, `cg_ui_merge_notebook`, `cg_ui_take_class_asked`, `cg_ui_class_*`, `cg_ui_take_class_watch`, `cg_class_state`, `cg_class_watch`.
@@ -728,6 +738,7 @@ paragraph: a line break inside one reads as a space.
   Stage 446 (`docs/TDD_446_UNFORCED_INLINE.md`): `msl_unforced.hpp` (the standard library alone; `test_msl_unforced.cpp`): a pass's container from `shader_compile_binary_from_spirv` read as Godot 4.7's Metal driver writes it (`locate`: its one compute stage, its code and StageData), its Metal source without SPIRV-Cross's `always_inline` (`unforced`), the container again (`rebuilt`); `optics_compute.cpp`'s `unforced_bytecode` (Godot's zstd and SHA-256; a hash that is not the container's, or any other driver's, gives nothing) and `compile` making the shader from it (`shader_create_from_bytecode`; else from the SPIR-V as before; `LAB_MSL_FORCED=1`: as before); `LAB_COMPILE_TIMES` says each pass's functions unforced (`tools/compile_cost.py` reads either line).
   Stage 248: the parts pass writes each correction's rows into its job (`v5.xy`); the finishing pass takes them into the beam's record.
   Stage 382: pixels with no kept record (their rectangle past the pool, `kept_base_` -1) take turns: the host counts them (`unkept_`, the union of those rectangles, `union_area`) into the ask buffer's seventh (binding 9, `total[6]`); the lean pass lists one on its turn without its lean step, as many a frame as the rays' budget holds beams (`unkept_turn`, `RAY_POINTS_A_BEAM`), the rest wait as they are.
+  Stage 511: `kept_tiles.hpp` (`KeptTiles`, the standard library alone; O44): each pixel's kept record by its tile of the screen (8 by 8 pixels), one whatever rectangles lie over it; the tiles' slots after the rectangles in their buffer (`kept_record` in the shader), the pool grown by a copy; Stage 382's `kept_base_` and `union_area` retired. `arrived`, `arrived_turn` (a view come to rest traced `ARRIVED_A_FRAME` 12,288 pixels a frame; `LAB_ARRIVED_TURNS=0`: at once, for timing); `ask_back`, `take_asked`, `rays_asked`, `arriving` (the totals read back without waiting), told to the governor each frame (`cg_ui_set_rays_asked`; `LAB_RAYS_ASKED=0`: not); `LAB_PLAY_SERIES` prints what was asked.
   Stage 464: a pixel whose own kept record no longer holds (`record_moved`, the step's: its record its own, `head.z` the pixel, whatever shape its rays found) is traced again in turns by the lean pass (`moved_turn`, `turn_of`): at most `MOVED_A_FRAME` 4,096 a frame, by the count of the frame before (the ask buffer's fourth pair, `total[7]`/`total[8]`, binding 9 now nine words; `unsettled()` counts them), each at least one frame in `MOVED_STRIDE_MOST` 4; not a history starting again (its key cleared) nor at a new exposure. `LAB_MOVED_TURNS=0`: none, for timing.
   Stage 253: `LAB_TWICE` asks the source's `OPTICS_TWICE_ASKED` (a study's; bit 256 the parts pass's band read twice).
   Stage 280: `OpticsCompute::set_frame_seconds`: the exposure's step the seconds the host gave the frame (`ChemLab::frame_seconds_`: `delta`, a play's 1/120 s), not the machine's clock between runs; the side passes' and the demo's too.
@@ -1115,6 +1126,9 @@ paragraph: a line break inside one reads as a space.
 - (Stage 477, `docs/TDD_477_GATE_WHEN_ASKED.md`) `stage.yml` on `workflow_dispatch` alone; `tools/commit_gate.py ask`
   (a tip no gate judges: its gate dispatched); `tools/train.py ask_gate` (the conductor asks and holds),
   `tools/land.py` asks at a land, `tools/remote.py branch_gate` asks and waits, `make play-ready` asks.
+- (Stage 516, `docs/TDD_516_QUIET_WINDOWS.md`) `tools/quiet_godot.py` (`quieted`: a command and its environment with the
+  quiet `godot` in both; `real`: the one behind it) and `tools/quiet_godot.m`, the library it loads; `tools/slots.py gpu`
+  runs all it holds the GPU for so (ctest `quiet_godot_self_test`).
 - (Stage 489, `docs/TDD_489_ALONE_BOARDS.md`) `tools/train.py boarding`: the only entry left boards at once;
   `ask_waiting`: the gates of the entries behind a train under way asked; `tools/land.py` no longer asks.
 - (Stage 499, `docs/TDD_499_ONE_WAY_ABOARD.md`) `tools/train.py boarded`: the one way aboard, a stacked train's too;

@@ -814,6 +814,8 @@ struct Lab::Impl {
 	struct Pattern {
 		std::unique_ptr<const Lab> lab;
 		mutable std::mutex viewing;
+		// (Stage 512) its view, taken once (under `viewing`): a template stands as it was built, so every view of it is this
+		mutable std::optional<ItemView> viewed;
 	};
 	struct Supply {
 		std::string id;
