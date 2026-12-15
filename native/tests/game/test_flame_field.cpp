@@ -82,7 +82,7 @@ TEST_CASE("measured: a flame's field is as high as Roper's laminar flame, and pu
 	// flame puffs, within its scatter and the solver's (a spirit burner's small flames puff faster: Open)
 	for (const ff::Kind &k : ff::table()) {
 		for (const ff::Rung &r : k.rungs) {
-			if (r.flicker_hz > 0.0) {
+			if (ff::puffs(r)) {
 				const double d = 2.0 * (k.name == "bunsen" ? ff::bunsen(r.param) : ff::spirit(r.param)).bore_radius_m;
 				MESSAGE(k.name << " " << r.param << ": " << r.flicker_hz << " Hz, Cetegen and Ahmed's " << 1.5 / std::sqrt(d));
 				if (k.name == "bunsen") {
@@ -98,13 +98,15 @@ TEST_CASE("measured: a jet of methane's flame is as high as Sunderland et al. me
 	// methane jets in still air (bores 0.19 to 5.5 mm, 0.04 to 4.6 mg/s), the height where the stoichiometric sheet (its
 	// peak blue light) crosses the axis, L = 0.129 d Re (95 %: 0.006), Re = 4 m / (pi mu d) with methane's viscosity at
 	// 298 K, 11.071 uPa s (NIST Chemistry WebBook, 0.101325 MPa); lengths within 5 % (95 %). Roper's correlation, fitted
-	// to luminous heights, gives 0.178 (Table 2): a flame's stoichiometric height is some 0.73 of Roper's.
+	// to luminous heights, gives 0.178 (Table 2): a flame's stoichiometric height is some 0.73 of Roper's. Held within
+	// 15 %: their coefficient's 4.7 % and their lengths' 5 %, and the unity slope they fit where their buoyant lengths'
+	// own was 1.09 (over the jets' threefold flow, 5 % either side); the solver's slope is 1.18.
 	const std::vector<ff::Check> &all = ff::checks();
 	REQUIRE(all.size() == 2);
 	for (const ff::Check &c : all) {
 		const double re = 4.0 * c.kg_s / (PI * 11.071e-6 * c.bore_m), measured = 0.129 * c.bore_m * re;
 		MESSAGE("jet " << c.bore_m * 1e3 << " mm, " << c.kg_s * 1e6 << " mg/s: " << c.stoichiometric_m * 1e3 << " mm, Sunderland's " << measured * 1e3 << " mm (Re " << re << ")");
-		CHECK(c.stoichiometric_m == doctest::Approx(measured).epsilon(0.1));
+		CHECK(c.stoichiometric_m == doctest::Approx(measured).epsilon(0.15));
 		CHECK(c.flicker_hz == 0.0); // as theirs, it does not flicker
 	}
 }

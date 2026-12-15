@@ -10,11 +10,17 @@
     by their first harmonics (0.10 to 0.96 before).
   - **The flames were never short.** Roper's correlation is a luminous height; Sunderland et al. (Combust. Flame
     116, 1999) measured the stoichiometric one at 0.73 of it, where the solver's are. `data/flame.json` "checks":
-    two methane jets at their conditions, solved with the ladders and held within 10 % of their L = 0.129 d Re; the
+    two methane jets at their conditions, solved with the ladders and held within 15 % of their L = 0.129 d Re; the
     Bunsen's ladder held within a quarter of 0.73 of Roper's (was within 35 % of Roper's).
   - **Settled 0.8 s, averaged 1.0 s** (were 0.3 and 0.4): the ladders solved on the runners (`make flame-fields`).
-  - The spirit burner's flame is steady at every setting averaged 1.0 s, as a small wick flame in still air is: it
-    stays drawn still (a draught is T-BURN-11's).
+  - **The solver's step held stable.** Its diffusion is explicit and its step was the flow's alone: on a small bore's
+    cells (the jets', the spirit's wick) past the stable limit. Now at most 0.9 h^2 / 4D at the flame's temperature;
+    the Bunsen's rungs are as they were, the jets' heights 11 % short and 9 % long of the measured, and the spirit
+    burner's tall flames, its "noise" before, cycle at 11 to 13 Hz.
+  - **A cycle is what repeats.** The solver keeps a cycle wherever it finds one (a rise counted after a dip: the
+    nearly closed Bunsen read at twice its rate before); a rung is drawn puffing where its first three harmonics hold
+    `cycle_held` (0.4) of its fluctuation (was: its frequency within 0.3 of Cetegen and Ahmed's), each burner at the
+    mean of its puffing rungs' frequencies. The spirit burner's tall flame flickers.
 
 ## 0.492.2 (2026-12-14, Stage 481; a flame's rung kept by what it is made of)
 

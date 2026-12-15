@@ -61,9 +61,12 @@ Field at(const Kind &k, double param);
 // as it is free; under it, between the free field and its first floor's, its floors' and under its last the last's,
 // bilinear in the parameter and the share, its box's top the floor
 Field at(const Kind &k, double param, double gap_m);
-// (Stage 314) how fast a burner's flame puffs (Hz): its bore's (Cetegen and Ahmed, 1.5 / sqrt(D)), to a 64th of a
-// hertz, so a whole number of cycles fits the pass's 64 s of phase and its wrap is no step
+// (Stage 314) how fast a burner's flame puffs (Hz), to a 64th of a hertz, so a whole number of cycles fits the pass's
+// 64 s of phase and its wrap is no step: (Stage 488) the mean of its free rungs' that puff (`puffs`); none, its bore's
+// (Cetegen and Ahmed, 1.5 / sqrt(D))
 double flicker_hz(const std::string &kind);
+// (Stage 488) whether a rung is drawn puffing: its first harmonics hold `cycle_held` of its fluctuation
+bool puffs(const Rung &r);
 // (Stage 369) a round source's: 1.5 / sqrt(D), D its diameter (m), to a 64th of a hertz (a steam's plume over a mouth)
 double puff_hz(double diameter_m);
 

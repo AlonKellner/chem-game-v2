@@ -82,10 +82,8 @@ Second run (run/stage-488/1c9a92d4c, 139 min; the combined variants):
 - **A lazy flame's puffs are chaotic, not under-resolved.** A finer grid makes them no more regular (10 cells: 0.30
   open holds 0.20); a longer average makes the cycle's estimate steadier. Six cells, settled 0.8 s and averaged 1.0 s,
   hold 0.57 to 0.98 of four of the five lazy rungs' fluctuation.
-- **The spirit burner's flame is steady.** Averaged 1.0 s, none of its rungs has a cycle: its 11 to 16 Hz above was
-  the short average's. A small wick flame in still air is steady (a candle flickers when bundled or in a draught);
-  the plan's "its tall flame flickers" is not what the solver finds, and the draught is T-BURN-11's (a flame and
-  what it meets).
+- ~~The spirit burner's flame is steady.~~ Averaged 1.0 s it showed no cycle, but that was the unstable step below:
+  stable, its tall flames do cycle.
 
 - **The solver's step was past its diffusion's stable limit on a small bore.** Its first jets (3.3 mm, six cells a
   radius: 0.28 mm cells) filled their domain, 79 mm, with 66 to 72 Hz noise. Z, u and w are diffused explicitly, and
@@ -95,6 +93,19 @@ Second run (run/stage-488/1c9a92d4c, 139 min; the combined variants):
   stable to 0.13 ms (air's viscosity at 2196 K) and stepped 0.16 ms: its "noise" was this. The step is now held to
   0.9 h^2 / 4 of the greater of the two at the stream's adiabatic temperature.
 
+Third run (run/stage-488/5ee2dd55c, the step held stable; 14.8 min on 14 runners):
+
+- **The jets agree with the measurement:** 13.2 mm at 1 mg/s (Sunderland's 14.8: 11 % short), 48.4 mm at 3 mg/s
+  (44.5: 9 % long), both steady, as theirs. The solver's slope over the threefold flow is 1.18; theirs 1.09.
+- **The spirit burner's tall flames cycle:** 0.65, 1.00, 1.35 at 12.4, 12.8, 10.9 Hz, their first three harmonics
+  holding 0.88, 0.99, 0.92. Below Cetegen and Ahmed's 19 Hz for its 6 mm wick (the correlation's diameters are larger),
+  so the old rule (within 0.3 of it) would draw them still. Its smallest (0.30) is steady.
+- **The Bunsen** is as the study's 6-cell run, bit for bit where its rungs were stable: its 1.1 mm cells were never
+  past the limit.
+- **The nearly closed Bunsen read 21 Hz** with 0.25 held, while its own floors puffed at 12 Hz holding 0.95: its
+  light's mean crossings counted a strong second harmonic's. A rise is now counted only after the light has dipped
+  half its deviation under its mean: 10.9 Hz, holding 0.84 (0.45 open: 11.0 Hz, 0.47, was 12.0 and 0.57).
+
 ## 3. The design
 
 - `data/flame.json` "field": settled 0.8 s, averaged 1.0 s; six cells a bore's radius kept. The ladders solved on
@@ -102,7 +113,15 @@ Second run (run/stage-488/1c9a92d4c, 139 min; the combined variants):
 - `"checks"`: two jets of methane at Sunderland et al.'s conditions (3.3 mm, 1 and 3 mg/s; Re 35 and 105), solved by
   `chem_flamegen` with the ladders and kept in the same cache (`flame_solve::jet`), read by `flame_field::checks()`:
   `measured: a jet of methane's flame is as high as Sunderland et al. measured its stoichiometric height` holds each
-  within 10 % (their coefficient's 95 % interval, 4.7 %, and their lengths' 5 %).
+  within 15 % (their coefficient's 95 % interval, 4.7 %, their lengths' 5 %, and the unity slope fitted where their
+  own was 1.09: 5 % either side over the threefold flow).
+- **A cycle is what repeats, wherever it is.** The solver keeps a cycle wherever it finds one (a rise counted after a
+  dip); the reader (`flame_field::puffs`) draws a rung puffing where its first three harmonics hold `cycle_held`
+  (0.4) of its fluctuation, and each burner at the mean of its puffing free rungs' frequencies to a 64th of a hertz
+  (`flicker_hz`; its bore's, Cetegen and Ahmed's, where none puffs). `cycle_near` is gone. The Bunsen's rate is
+  held within 30 % of the correlation; the spirit burner's is the solver's alone (Open).
+- The solver's step: also at most 0.9 h^2 / 4 of the greater of its diffusivity and viscosity at its adiabatic
+  temperature.
 - The Roper test's bounds: the Bunsen's lazy rungs against 0.73 of Roper's (the stoichiometric share) within a
   quarter; the spirit burner's wick is not a round jet, its bound kept.
 

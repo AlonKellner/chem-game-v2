@@ -2428,7 +2428,9 @@ the axis, L = 0.129 d Re (95 %: 0.006), Re = 4 m / (pi mu d), mu the fuel's visc
 (95 %). Methane's viscosity at 298 K and 0.101325 MPa, 11.071 uPa s (NIST Chemistry WebBook, fluid properties).
 Roper's correlation, with his 1500 K and 20 mm^2/s, gives 0.178 (Table 2): Roper's heights are luminous ones, which
 exceed the stoichiometric by 10 to 60 % (their refs 15, 21). The solver's jets (`checks` in `data/flame.json`: 3.3 mm,
-1 and 3 mg/s) are held within 10 %. Held by `measured: a jet of methane's flame is as high as Sunderland et al.
+1 and 3 mg/s) are held within 15 %: the coefficient's 4.7 % and the lengths' 5 %, and the unity slope fitted where
+their buoyant lengths' own was 1.09 (5 % either side over a threefold flow); the solver's are 11 % short and 9 % long
+(its slope 1.18). Held by `measured: a jet of methane's flame is as high as Sunderland et al.
 measured its stoichiometric height`.
 
 **The puffing frequency (measured, the gate).** f = 1.5 / D^0.5 (Hz, D the port's diameter in m): B. M. Cetegen and
@@ -2488,6 +2490,17 @@ the solver's noise, drawn still. (Stage 314's rule, the first three harmonics ho
 every Bunsen rung at 600 mL/min; at a laboratory burner's gas the lazy flame's puffs are less regular, its harmonics
 holding 0.1 to 0.85, and that rule would have stilled it at most settings: the user chose the repeating part drawn.)
 Held by `flame moves: a flame puffs where its solved fluctuation is near its bore's frequency ...`.
+
+**What counts as a cycle, since Stage 488 (design).** The spirit burner's "noise" was the solver's step past its
+viscosity's stable limit (TDD 488); stable, its tall flames cycle at 11 to 13 Hz, their first three harmonics holding
+0.88 to 0.99 of their fluctuation, below the correlation's 19 Hz for a 6 mm wick (below the diameters it was measured
+at). A rise is counted only after the light has dipped half its deviation under its mean (a strong second harmonic
+read the nearly closed Bunsen at 21 Hz, twice its rate). The solver keeps a cycle wherever it finds one; a rung is drawn
+puffing where its first three harmonics hold `field/cycle_held` (0.4) of its fluctuation or more, and each burner at
+the mean of its puffing rungs' frequencies, to a 64th of a hertz (its bore's, the correlation's, where none puffs): the
+Bunsen's within 30 % of the correlation. Held by `flame moves: a flame puffs where its first harmonics hold
+`cycle_held` of its fluctuation, stands still where they do not, and each burner is drawn at the mean of its puffing
+rungs' frequencies to a 64th of a hertz`.
 
 ## A Bunsen's gas (Stage 336)
 

@@ -38,10 +38,28 @@ double flame_speed(double phi) { return flame_speed(data(), phi); }
 
 #include "lab/flame_field_built.inc"
 
+// (Stage 488) whether a rung is drawn puffing: its first harmonics hold `cycle_held` of its fluctuation or more (the
+// solver keeps a cycle wherever it finds one; less is not a cycle that repeats, and it is drawn still)
+bool puffs(const Rung &r) {
+	static const double held = nlohmann::json::parse(lab::flame::FLAME_JSON).at("field").at("cycle_held").get<double>();
+	return r.flicker_hz > 0.0 && r.captured.size() >= static_cast<size_t>(HARMONICS) && r.captured[HARMONICS - 1] >= held;
+}
+
 const std::vector<Kind> &table() {
 	static const std::vector<Kind> kinds = [] {
 		std::vector<Kind> k;
 		built_kinds(k);
+		for (Kind &kind : k) {
+			const auto settle = [](Rung &r) {
+				if (!puffs(r)) {
+					r.wave = {};
+				}
+			};
+			std::for_each(kind.rungs.begin(), kind.rungs.end(), settle);
+			for (std::vector<Rung> &list : kind.floors) {
+				std::for_each(list.begin(), list.end(), settle);
+			}
+		}
 		return k;
 	}();
 	return kinds;
@@ -185,6 +203,20 @@ Field Field::at_phase(double cycles, double span) const {
 }
 
 double flicker_hz(const std::string &kind) {
+	// (Stage 488) the mean of its free rungs' that puff, to a 64th of a hertz; none: its bore's (Cetegen and Ahmed's)
+	double sum = 0.0;
+	int n = 0;
+	if (const Kind *k = flame_field::kind(kind)) {
+		for (const Rung &r : k->rungs) {
+			if (puffs(r)) {
+				sum += r.flicker_hz;
+				++n;
+			}
+		}
+	}
+	if (n > 0) {
+		return std::round(sum / n * 64.0) / 64.0;
+	}
 	const Data &d = data();
 	return puff_hz(kind == "spirit" ? 2.0 * d.wick_radius : d.bore_mm * 1e-3);
 }
