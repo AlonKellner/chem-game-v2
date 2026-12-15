@@ -580,6 +580,12 @@ paragraph: a line break inside one reads as a space.
   shown. `hosts/godot`: the side screens' composing, passes and painting counted in the frame's CPU parts (the
   governor's too); the font's kept texts 2,048. `hosts/headless/compose.cpp`: `study compose` composes the two side
   screens while they are shown.
+- (Stage 512, `docs/TDD_512_NOTHING_WAITS.md`) `ui_side.cpp`: `side_screen`, which the host asks every frame, waits for
+  no step. `ui.cpp`: `step_batch` makes the labs' views after its steps (`Batch::taken`, `view_ms` counted in the
+  thread's most), `ui_notebook.cpp`'s `refresh_face` takes them by their stamps; `Ui::views_made` (what the screen's
+  thread made itself). `lab_impl.hpp`: `Pattern::viewed` (a supply's view, its template's, kept). `hosts/godot`:
+  `ChemLab::drawn` (a screen's draw list made once a frame, for under its pass and over it). Tests:
+  `test_threaded.cpp`.
 - (Stage 496, `docs/TDD_496_DRAWN_UNTIL_SEEN.md`) `optics_scene.hpp`: `OpticsRoom::held` (the screen's room asks for it;
   off, a scene is as it is, to the bit), `OpticsScene::Held` and `held` (each body that holds something: its sets as
   drawn), `OPTICS_COLOUR_HELD`, `OPTICS_SURFACE_HELD_PX`, `check_O43`. `src/optics_scene.cpp` `optics_compose`:
@@ -1114,6 +1120,9 @@ paragraph: a line break inside one reads as a space.
 - (Stage 477, `docs/TDD_477_GATE_WHEN_ASKED.md`) `stage.yml` on `workflow_dispatch` alone; `tools/commit_gate.py ask`
   (a tip no gate judges: its gate dispatched); `tools/train.py ask_gate` (the conductor asks and holds),
   `tools/land.py` asks at a land, `tools/remote.py branch_gate` asks and waits, `make play-ready` asks.
+- (Stage 516, `docs/TDD_516_QUIET_WINDOWS.md`) `tools/quiet_godot.py` (`quieted`: a command and its environment with the
+  quiet `godot` in both; `real`: the one behind it) and `tools/quiet_godot.m`, the library it loads; `tools/slots.py gpu`
+  runs all it holds the GPU for so (ctest `quiet_godot_self_test`).
 - (Stage 489, `docs/TDD_489_ALONE_BOARDS.md`) `tools/train.py boarding`: the only entry left boards at once;
   `ask_waiting`: the gates of the entries behind a train under way asked; `tools/land.py` no longer asks.
 - (Stage 499, `docs/TDD_499_ONE_WAY_ABOARD.md`) `tools/train.py boarded`: the one way aboard, a stacked train's too;

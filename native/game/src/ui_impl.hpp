@@ -612,10 +612,18 @@ struct Ui::Impl {
 		std::string why;
 		int64_t done = 0, steps = 0;
 		std::vector<std::vector<std::optional<double>>> samples; // what the tutorial tracks, a view each (Tutorial::sampled)
+		// (Stage 512) the labs' views as the batch left them (the lab's, then its ideal lab's), taken on the stepping
+		// thread: the screen takes each as its own where the lab is still as it was then (its stamp), and makes none
+		struct Taken {
+			uint64_t stamp = 0; // (0: none; no lab's)
+			LabView view;
+		} taken[2];
 	} batch;
 	bool threaded = false;
+	double view_ms = 0.0; // (Stage 512; the stepping thread's) how long the last batch's views took after its steps
 	double thread_most_ms = 0.0; // the steps' most on the thread while nobody waits for the lab (0: the budget alone)
 	bool in_flight = false; // (the screen's thread's: a batch is with the stepping thread)
+	int64_t views_made = 0; // the lab's views the screen's thread made itself (Ui::views_made)
 	int64_t waits = 0; // collections that found a batch with the stepping thread (Ui::waits)
 	// While the screen is painted or its optical scene made (draw(), optics()) a batch collected is not finished: the
 	// view those read stands until they are done, and what the screen makes of the steps is made at the next thing

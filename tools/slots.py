@@ -25,6 +25,8 @@ REASON (a profiler, a reading of this machine's own CPU): they wait as long as t
       --quiet S: once it holds the GPU, it starts after S seconds with no Godot outside it (a headless one too: a
       train's Godot suite is in no queue), 10 minutes at most. A study of many runs (a script, an A/B) holds the GPU
       once for them all: the runs it makes through the Makefile's GPU targets pass straight through (GPU_HELD).
+      (Stage 516) The Godot it runs opens no window on the screen and takes no focus (tools/quiet_godot.py);
+      GPU_WINDOW=1: shown.
   slots.py renew [--for S]   # (Stage 448) from inside a hold: its limit S seconds from now (its --most again)
   slots.py holder [--json]   # (Stage 448) one line: who holds the GPU, since when, until when; "free"
   slots.py foreign [--windows]  # (Stage 448) exit 0 and their lines where a Godot outside the GPU's holder runs (a
@@ -56,6 +58,8 @@ import sys
 import time
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import quiet_godot  # noqa: E402
 NCPU = os.cpu_count() or 4
 SLOTS = int(os.environ.get("LOCAL_SLOTS") or max(2, NCPU - 2))
 MOST_S = float(os.environ.get("LOCAL_MOST_S", "300"))
@@ -782,7 +786,8 @@ def gpu(argv):
         print(__doc__)
         return 2
     if os.environ.get("GPU_HELD"):
-        return subprocess.run(cmd).returncode
+        cmd, env = quiet_godot.quieted(cmd, dict(os.environ))  # (the hold may be an older tree's, its Godot's window shown)
+        return subprocess.run(cmd, env=env).returncode
     name = name or " ".join(cmd)[:80]
     d = state_dir()
     holder = os.path.join(d, "gpu.json")
@@ -877,7 +882,8 @@ def quiet_start(quiet, others, now=time.time, sleep=time.sleep, most=None):
 def held_run(cmd, holder, name, popen=subprocess.Popen, now=time.time, poll_s=5.0):
     """(Stage 448) CMD run holding the GPU (GPU_HELD: the runs it makes pass straight through), ended past the
     holder's "until" (renew moves it): its return code."""
-    p = popen(cmd, env=dict(os.environ, GPU_HELD="1", GPU_HOLDER=holder))
+    cmd, env = quiet_godot.quieted(cmd, dict(os.environ))  # (Stage 516) its Godot's window is never shown
+    p = popen(cmd, env=dict(env, GPU_HELD="1", GPU_HOLDER=holder))
     ending = None
     while True:
         try:
