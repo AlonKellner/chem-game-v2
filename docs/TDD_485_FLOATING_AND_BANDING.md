@@ -27,7 +27,7 @@ liquid less the cream's own under the surface.
 | 485.3 | Each set at its band: its bed at its isopycnic interface, its law reading the liquid it crosses; FL1; a draw by height reads both sets | Done |
 | 485.4 | The picture: a cream under the surface, lumps where they float, a bed on its interface; the floor's strata the floor's alone | Done |
 | 485.5 | `density_column` (year 1): its bench, tutorial, golden record; `rests_ml`, a solid's mark | Done |
-| 485.6 | Records, docs, the user's look | Records and docs done; the look next |
+| 485.6 | Records, docs, the user's look | Done; the user's look found the boundaries drawn off the beds (§3), fixed; signed off 2026-12-15 |
 
 ## 1. What there was
 
