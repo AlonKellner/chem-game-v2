@@ -399,10 +399,10 @@ auto Lab::Impl::set_control(const std::string &item_id, const std::string &contr
 		return true;
 	}
 	if (control == "valve" && x.kind == Kind::Burner && !x.spirit.on) { // (Stage 124: a spirit burner has none)
-		if (x.under >= 0) {
+		if (x.under >= 0 && !x.gas.on) {
 			world().set_conductance(x.heats, x.full * value);
 		}
-		x.valve = value;
+		x.valve = value; // (Stage 514: a Bunsen's gas and its flame's edges by set_burners, as the next step begins)
 		record(item_id, control, value, by);
 		return true;
 	}

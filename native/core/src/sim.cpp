@@ -1514,6 +1514,15 @@ bool Simulation::conduct_heat_once() {
 			const SpeciesTable &table = world_.species();
 			for (size_t u = 0; u < n; ++u) {
 				const auto at = static_cast<size_t>(cell_of[u]);
+				// (Stage 514) a burner's feed has burned in it: that heat, all of it, over the step (its extents' is the same)
+				if (at < fed_.size() && fed_[at] != 0.0) {
+					const double capacity = thermal(CellId{ cell_of[u] }).heat_capacity;
+					if (capacity > 0.0 && t0[u] - fed_[at] / capacity > 0.0) {
+						source[u] = fed_[at];
+						ts[u] = t0[u] - fed_[at] / capacity;
+					}
+					continue;
+				}
 				// (a passing cell's alone: a cell the guide measures holds its step to what its reactions change of it, its
 				// heat a step small; a passing cell's step is not held to it. Every golden record was measured both ways:
 				// docs/TDD_483_COMBUSTION_FLAME.md. And a cell at a phase change, its hidden heat foretold, is left as it was:
@@ -2859,6 +2868,127 @@ void Simulation::pump_gases() {
 			CHEM_ASSERT(refused == Refusal::None, refusal_text(refused));
 		}
 		pumped_.push_back(Pumped{ EdgeId{ static_cast<int32_t>(i) }, e.a, e.b, ta.pressure, left_pa, tb.pressure, kelvin, mol, tb.temperature, carried.quanta, work });
+	}
+}
+
+// (Stage 514, GAME_SPEC §7 "A gas burner's flame") A gas burner's flame is a flow: what its gas is burnt to leaves it as
+// fast as the gas comes, and what stands in it is some microseconds of that flow. So each step's gas is burned as it comes,
+// whatever the step's length: `feed` mol/s of the main's gas into the zone, its oxygen drawn from the air, each combustion
+// (a rated reaction of the gas law, of one gas the main holds and others the air holds) taken to the end of the gas or of
+// the oxygen, and what it made given to the air, at the air's temperature: so all the heat of burning stays in the zone,
+// and the heat solve that follows takes it as released over the step (fed_) and passes it on by the zone's edges (the
+// lab's: what stands over the flame, its plume, its light). What does not burn (no oxygen, the reaction held off) leaves
+// with the rest.
+void Simulation::feed_flames() {
+	fed_.clear();
+	const SpeciesTable &table = world_.species();
+	const std::span<const Edge> edges = world_.edges();
+	for (const int32_t at : world_.links(LinkKind::Feed)) {
+		const auto i = static_cast<size_t>(at);
+		const Edge e = edges[i];
+		if (!e.open || !e.feeds || !(e.feed > 0.0) || e.feed_air < 0 || static_cast<size_t>(e.feed_air) >= edges.size() || !edges[static_cast<size_t>(e.feed_air)].open ||
+				world_.held_off(Process::Exchange, e) || world_.held_off(Process::Exchange, edges[static_cast<size_t>(e.feed_air)])) {
+			continue;
+		}
+		const EdgeId feed{ at }, across{ e.feed_air };
+		const CellId zone = e.b, air = edges[static_cast<size_t>(e.feed_air)].a == zone ? edges[static_cast<size_t>(e.feed_air)].b : edges[static_cast<size_t>(e.feed_air)].a;
+		const Thermal main_t = thermal(e.a), air_t = thermal(air), zone_t = thermal(zone);
+		if (!main_t.defined || !air_t.defined || !zone_t.defined || !(main_t.temperature > 0.0) || !(air_t.temperature > 0.0)) {
+			continue;
+		}
+		const std::vector<int64_t> held = world_.snapshot_cell(e.a).amount;
+		double gas = 0.0;
+		for (size_t s = 0; s < held.size(); ++s) {
+			gas += table.species(SpeciesId{ static_cast<int32_t>(s) }).phase == Phase::Gas ? static_cast<double>(held[s]) : 0.0;
+		}
+		if (!(gas > 0.0)) {
+			continue; // (the main is empty)
+		}
+		std::vector<SpeciesAmount> came;
+		int64_t quanta = 0;
+		for (size_t s = 0; s < held.size(); ++s) {
+			const SpeciesId id{ static_cast<int32_t>(s) };
+			if (held[s] <= 0 || table.species(id).phase != Phase::Gas) {
+				continue;
+			}
+			const int64_t q = std::min(carry_over(carry_key(Process::Exchange, at, static_cast<int32_t>(s)), e.feed * step_seconds_ / MOL_PER_QUANTUM * static_cast<double>(held[s]) / gas), held[s]);
+			if (q > 0) {
+				came.push_back(SpeciesAmount{ id, Amount{ q } });
+				quanta += q;
+			}
+		}
+		if (came.empty()) {
+			continue;
+		}
+		const int64_t before = world_.energy(zone).quanta;
+		Refusal refused = transfer(feed, e.a, came, enthalpy_carried(table, came, main_t.temperature));
+		CHEM_ASSERT(refused == Refusal::None, refusal_text(refused));
+		std::vector<SpeciesAmount> leaves; // what goes out with the burnt gas
+		const auto leave = [&](SpeciesId s, int64_t q) {
+			for (SpeciesAmount &x : leaves) {
+				if (x.species == s) {
+					x.amount.quanta += q;
+					return;
+				}
+			}
+			leaves.push_back(SpeciesAmount{ s, Amount{ q } });
+		};
+		const bool burns = !world_.held_off(Process::Reaction, zone);
+		for (const SpeciesAmount &fuel : came) {
+			int64_t left = fuel.amount.quanta;
+			for (size_t r = 0; burns && left > 0 && r < reactions_.size(); ++r) {
+				const Reaction &reaction = reactions_[r];
+				if (reaction.kinetics().law != Kinetics::Law::Gas) {
+					continue;
+				}
+				// its extent: to the end of the gas or of what else it takes of the air's
+				int64_t extent = 0;
+				bool gases = true;
+				for (const Term &t : reaction.terms()) {
+					gases = gases && table.species(t.species).phase == Phase::Gas;
+					extent = t.species == fuel.species && t.nu < 0 ? left / -static_cast<int64_t>(t.nu) : extent;
+				}
+				if (!gases || extent <= 0) {
+					continue;
+				}
+				std::vector<SpeciesAmount> drawn;
+				for (const Term &t : reaction.terms()) {
+					if (t.nu < 0 && !(t.species == fuel.species)) {
+						extent = std::min(extent, world_.snapshot_cell(air).amount[static_cast<size_t>(t.species.index)] / -static_cast<int64_t>(t.nu));
+					}
+				}
+				if (extent <= 0) {
+					continue;
+				}
+				for (const Term &t : reaction.terms()) {
+					if (t.nu < 0 && !(t.species == fuel.species)) {
+						drawn.push_back(SpeciesAmount{ t.species, Amount{ -static_cast<int64_t>(t.nu) * extent } });
+					}
+				}
+				refused = transfer(across, air, drawn, enthalpy_carried(table, drawn, air_t.temperature));
+				CHEM_ASSERT(refused == Refusal::None, refusal_text(refused));
+				refused = transform(zone, reaction, extent);
+				CHEM_ASSERT(refused == Refusal::None, refusal_text(refused));
+				for (const Term &t : reaction.terms()) {
+					if (t.nu > 0) {
+						leave(t.species, static_cast<int64_t>(t.nu) * extent);
+					} else if (t.species == fuel.species) {
+						left += static_cast<int64_t>(t.nu) * extent;
+					}
+				}
+			}
+			if (left > 0) {
+				leave(fuel.species, left);
+			}
+		}
+		refused = transfer(across, zone, leaves, enthalpy_carried(table, leaves, air_t.temperature));
+		CHEM_ASSERT(refused == Refusal::None, refusal_text(refused));
+		const int64_t heat = world_.energy(zone).quanta - before;
+		if (fed_.empty()) {
+			fed_.assign(static_cast<size_t>(world_.cell_count()), 0.0);
+		}
+		fed_[static_cast<size_t>(zone.index)] += static_cast<double>(heat) * JOULE_PER_QUANTUM;
+		burned_.push_back(Burned{ feed, quanta, heat, main_t.temperature, air_t.temperature });
 	}
 }
 
@@ -4276,6 +4406,7 @@ void Simulation::begin_step() {
 	slid_.clear();
 	pumped_.clear(); // (Stage 101)
 	deposited_.clear(); // (Stage 425)
+	burned_.clear(); // (Stage 514)
 	conducted_.clear(); // (Stage 110)
 	fell_.clear();
 	weighed_.clear(); // (Stage 426)
@@ -4990,6 +5121,7 @@ void Simulation::run_processes() {
 		{ Process::Work, Process::Work, &Simulation::move_open_pistons, Cost::Pistons },
 		{ Process::Reaction, Process::Reaction, &Simulation::react_first, Cost::React },
 		{ Process::Circuit, Process::Reaction, &Simulation::conduct, Cost::Circuit }, // (Stage 110) each circuit's current
+		{ Process::Exchange, Process::Exchange, &Simulation::feed_flames, Cost::React }, // (Stage 514) its heat the solve's that follows
 		{ Process::Heat, Process::Heat, &Simulation::conduct_heat, Cost::Heat },
 		{ Process::Reaction, Process::Reaction, &Simulation::react_again, Cost::React },
 		{ Process::Work, Process::Work, &Simulation::do_work, Cost::Work },
@@ -5074,6 +5206,7 @@ void Simulation::step(StepTrace &trace) {
 		trace.weighed = weighed_; // (Stage 426)
 		trace.pumped = pumped_; // (Stage 101)
 		trace.deposited = deposited_; // (Stage 425)
+		trace.burned = burned_; // (Stage 514)
 		trace.conducted = conducted_; // (Stage 110)
 		trace.seconds = step_seconds_;
 		trace.ticks = world_.ticks(); // (Stage 444: the clock as it ends)

@@ -184,7 +184,7 @@ std::optional<double> measure(const LabView &view, const Quantity &q) {
 		return v->kind == "burner" ? std::optional<double>(100.0 * v->valve) : std::nullopt;
 	}
 	if (heat_account(q.what)) { // (Stage 302) a spirit burner's account of its heat
-		if (!v->spirit) {
+		if (!v->spirit && !v->gas) { // (Stage 514: a Bunsen's)
 			return std::nullopt;
 		}
 		return q.what == "released_kj" ? v->released_kj : q.what == "vessel_kj" ? v->vessel_kj : q.what == "plume_kj" ? v->plume_kj : v->light_kj;
@@ -378,7 +378,7 @@ std::vector<Quantity> quantities_of(const ItemView &item) {
 	}
 	if (item.kind == "burner") {
 		out.push_back(Quantity{ item.id, "valve", "g" });
-		if (item.spirit) { // (Stage 302) its account of its heat
+		if (item.spirit || item.gas) { // (Stage 302, 514) its account of its heat
 			for (const char *what : { "released_kj", "vessel_kj", "plume_kj", "light_kj" }) {
 				out.push_back(Quantity{ item.id, what, "g" });
 			}

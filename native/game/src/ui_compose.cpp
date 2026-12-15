@@ -280,6 +280,10 @@ auto Ui::Impl::compose() -> void {
 			// carries to the room's air (a spirit burner's the lab's account; a Bunsen's its gas burnt, less its light and
 			// the vessel's), its plume rising from the vessel over it as wide as it
 			shimmer::Heat heat = v.spirit ? shimmer::Heat{ v.released_w, v.plume_w, 2.0 * flame::spirit().wick_radius, 0.0 } : shimmer::bunsen_heat(v.valve, table_of(v.table), v.vessel_w);
+			if (v.gas && v.released_w > 0.0) { // (Stage 514) a Bunsen's as the kernel burned it
+				heat.released_w = v.released_w;
+				heat.plume_w = std::max(v.plume_w, 0.0);
+			}
 			heat.vessel_radius_m = gap > 0.0 ? over_m : 0.0;
 			bodies[mantle].shimmer = shimmer::of(held.field, look, view.room_celsius + 273.15, heat).slots();
 		}

@@ -508,6 +508,13 @@ auto Lab::Impl::set_knobs() -> void {
 					}
 				}
 			}
+			if (x.gas.on && !x.retired && x.under >= 0 && x.heats.index >= 0 && !knob_on(x, Knob::BurnerLosses)) { // (Stage 514) a Bunsen's
+				for (const EdgeId e : { x.gas.plume, x.gas.radiates }) {
+					if (e.index >= 0 && static_cast<size_t>(e.index) < want.size()) {
+						want[static_cast<size_t>(e.index)] |= heat;
+					}
+				}
+			}
 		}
 		// (Stage 270) the ideal limits each vessel's rates are read at, in its cell and its layers (a layer grown in the
 		// step takes its column's)

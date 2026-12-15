@@ -360,7 +360,7 @@ TEST_CASE("shimmer: in the game's own scene the wall over a flame's box moves wi
 
 TEST_CASE("measured: a Bunsen's heat is its gas burnt: methane's lower heating value from the table's products and NIST's methane (802 kJ/mol), a laboratory burner's kilowatt or so wide open, less what it radiates (NIST TN 1926's 10 to 14 % for a methane flame with no air, a few per cent premixed) and what its vessel takes (Stage 319)") {
 	const chem::SpeciesTable &t = lab::builtin_table();
-	const double lhv = -(t.species(chem::builtin::carbon_dioxide).hf + 2.0 * t.species(chem::builtin::steam).hf - lab::shimmer::constants().methane_hf_j_mol);
+	const double lhv = -(t.species(chem::builtin::carbon_dioxide).hf + 2.0 * t.species(chem::builtin::steam).hf - t.species(chem::builtin::methane).hf);
 	MESSAGE("methane's lower heating value " << lhv / 1000.0 << " kJ/mol");
 	CHECK(lhv == testing_support::within(802.3e3, 1.5e3, 0.0));
 	// (its valve turns its gas and its air together: at 0 it is off; turned down, less gas with less air, lazier and

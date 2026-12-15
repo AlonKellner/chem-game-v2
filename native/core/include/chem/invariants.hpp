@@ -221,6 +221,10 @@ Violations check_U1(const SpeciesTable &table, const StepTrace &trace);
 // the step began, and back only where it is under it, from a deposit the wall held; it carries the gas's enthalpy at the
 // giver's temperature
 Violations check_WD1(const SpeciesTable &table, const StepTrace &trace);
+// (Stage 514, GAME_SPEC §7 "A gas burner's flame") BF1: what crosses a gas burner's feed (Edge::feeds) is its main's gas, no
+// more of it than its tap lets by, as the simulation reported it (Burned); as much of every element leaves its flame's zone
+// for the air as came into it, at the air's temperature; and the heat it left in the zone is what its gases' enthalpies leave
+Violations check_BF1(const SpeciesTable &table, const StepTrace &trace);
 
 // Every check, in the order above. A trace of the wrong shape (cell or species
 // counts that disagree) yields one "SHAPE" violation and nothing else.

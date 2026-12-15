@@ -172,19 +172,26 @@ struct Edge {
 	// (Simulation::deposit_on_walls). An edge of no phase: the gas it takes or gives alone crosses it, its change of
 	// phase the wall's cell's
 	double deposit = 0.0;
+	// (Stage 514, GAME_SPEC §7 "A gas burner's flame") a gas burner's feed (`feeds`): `a` the gas main's cell, `b` the
+	// flame's zone. `feed` mol a second of a's gas comes through it (0: its valve shut) and burns in b as it comes, with the
+	// oxygen of the air across `feed_air` (an edge between b and the air's cell), which takes what it burned to
+	// (Simulation::feed_flames). An edge of no phase: the gas it feeds alone crosses it
+	bool feeds = false;
+	double feed = 0.0;
+	int32_t feed_air = -1;
 };
 
 // (GAME_SPEC §4.8, Stage 267) What an edge is a link of, from its own fields: a drain's, a stirrer's work, a column's, a
 // split vessel's side, a mouth's exchange, a conduit's, a tube's (its runs and its ends), a pump's. One edge may be several
 // (a tube's run is a conduit's too). Heat is any edge's: the heat network takes every edge with a conductance
-enum class LinkKind : uint8_t { Drain = 0, Work = 1, Column = 2, Side = 3, Mouth = 4, Conduit = 5, Tube = 6, Pump = 7, Wall = 8 };
-inline constexpr size_t LINK_KINDS = 9;
+enum class LinkKind : uint8_t { Drain = 0, Work = 1, Column = 2, Side = 3, Mouth = 4, Conduit = 5, Tube = 6, Pump = 7, Wall = 8, Feed = 9 };
+inline constexpr size_t LINK_KINDS = 10;
 inline constexpr uint16_t link_bit(LinkKind k) { return static_cast<uint16_t>(1u << static_cast<unsigned>(k)); }
-inline constexpr const char *LINK_NAMES[LINK_KINDS] = { "drain", "work", "column", "side", "mouth", "conduit", "tube", "pump", "wall" };
+inline constexpr const char *LINK_NAMES[LINK_KINDS] = { "drain", "work", "column", "side", "mouth", "conduit", "tube", "pump", "wall", "feed" };
 inline uint16_t link_kinds(const Edge &e) {
 	return static_cast<uint16_t>((e.drain ? link_bit(LinkKind::Drain) : 0) | (e.power != 0.0 ? link_bit(LinkKind::Work) : 0) | (e.column ? link_bit(LinkKind::Column) : 0) |
 		(e.side ? link_bit(LinkKind::Side) : 0) | (e.exchange > 0.0 || e.convection > 0.0 ? link_bit(LinkKind::Mouth) : 0) | (e.conduit.count > 0 ? link_bit(LinkKind::Conduit) : 0) |
-		(e.tube >= 0 ? link_bit(LinkKind::Tube) : 0) | (e.pumps ? link_bit(LinkKind::Pump) : 0) | (e.deposit > 0.0 ? link_bit(LinkKind::Wall) : 0));
+		(e.tube >= 0 ? link_bit(LinkKind::Tube) : 0) | (e.pumps ? link_bit(LinkKind::Pump) : 0) | (e.deposit > 0.0 ? link_bit(LinkKind::Wall) : 0) | (e.feeds ? link_bit(LinkKind::Feed) : 0));
 }
 
 // (Stage 94) A column's heights (Stage 51): the height over its floor under which its inside holds a volume, and its
@@ -559,6 +566,15 @@ struct Deposited {
 	int64_t quanta = 0;
 };
 
+// (Stage 514) What a burner's feed burned in a step, as the simulation reckoned it: along `edge` from the gas main to the
+// flame's zone, `came` quanta of gas at the main's temperature; what it drew from the air and what it gave it, each at the
+// air's; and the heat that left in the zone (quanta): all that its gas released, burnt to what came out
+struct Burned {
+	EdgeId edge;
+	int64_t came = 0, heat = 0;
+	double gas_kelvin = 0.0, air_kelvin = 0.0;
+};
+
 // One gas's exchange along an edge in a step (Stage 50), as the simulation reckoned it: from the cell where its mole
 // fraction was the higher, the two fractions and the two cells' gas (mol) before it moved, and what moved (quanta).
 struct Exchanged {
@@ -669,6 +685,7 @@ struct StepTrace {
 	std::vector<Pumped> pumped; // (Stage 101) and what each pump moved, for U1
 	std::vector<Conducted> conducted; // (Stage 110) and each circuit as it was solved, for J1 to J4
 	std::vector<Deposited> deposited; // (Stage 425) and what each wall's face moved, for WD1
+	std::vector<Burned> burned; // (Stage 514) and what each burner's feed burned, for BF1
 };
 
 // Why a call changed nothing.
@@ -981,6 +998,9 @@ public:
 	// (Stage 425) a wall's face to a gas (Edge::deposit), m^3/s (0: none); between steps; refused on an edge with a
 	// phase, or one that is a column's, a side's, a tube's, a conduit's or a pump's
 	Refusal set_deposit(EdgeId edge, double deposit);
+	// (Stage 514) a gas burner's feed (Edge::feeds), mol/s of its a's gas (0: shut), burned in its b with the air across
+	// `air`, an edge between its b and the air; between steps; refused on an edge with a phase or with another part's work
+	Refusal set_feed(EdgeId edge, double mol_s, EdgeId air);
 	// (Stage 302) a mouth's exhaust (Edge::exhaust): the edge `along`, which joins its `a` to another cell, that a gas
 	// leaving its `a` gives its heat along first; none (an invalid id) to clear it. Between steps; refused for an edge
 	// `along` that is not open or does not meet the mouth's `a` (UnknownEdge), or is the mouth itself (BadValue)

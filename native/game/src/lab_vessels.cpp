@@ -1073,7 +1073,7 @@ auto Lab::Impl::follow_columns() -> void {
 		}
 		const double conductance = e.conductance;
 		world().disconnect(b.heats);
-		if (world().connect(target, b.cell, PHASES_NONE, &b.heats, conductance) != Refusal::None) {
+		if (world().connect(target, flame_cell(b), PHASES_NONE, &b.heats, conductance) != Refusal::None) {
 			b.heats = EdgeId{};
 		}
 	}

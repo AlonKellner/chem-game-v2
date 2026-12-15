@@ -239,6 +239,7 @@ struct ItemView {
 	// (Stage 302, GAME_SPEC §13.20 Where the heat went) a spirit burner's account since it was made, kJ: what its burning
 	// released (the table's, to steam), what went into the vessel over it, what its plume took to the air, its light to the room
 	double released_kj = 0.0, vessel_kj = 0.0, plume_kj = 0.0, light_kj = 0.0;
+	bool gas = false; // (Stage 514) a Bunsen that burns its gas: that account its own too
 	// (Stage 319, GAME_SPEC §12.5 Heat shimmer) a burner's heat over the last step, W: what went into the vessel over it;
 	// a spirit burner's what its burning released and what its plume carried to the room's air (what its shimmer carries)
 	double vessel_w = 0.0, released_w = 0.0, plume_w = 0.0;

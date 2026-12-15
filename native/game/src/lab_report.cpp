@@ -374,7 +374,12 @@ std::string Lab::report() const {
 				items.push_back(j);
 				continue;
 			}
-			j["given_j"] = 0.0 - m.world().energy(item.cell).joule();
+			// (Stage 514) what a Bunsen gave the vessels over it; its gas burned
+			j["given_j"] = item.gas.on ? item.gas.vessel_j : 0.0 - m.world().energy(item.cell).joule();
+			if (item.gas.on) {
+				j["celsius"] = m.kelvin(m.flame_cell(item)) - 273.15;
+				j["released_j"] = item.gas.released_j;
+			}
 			items.push_back(j);
 			continue;
 		}
