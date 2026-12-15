@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-15, Stage 510; where every value comes from)
+## 0.510.0 (2026-12-15, Stage 510; where every value comes from)
 
 - `docs/TDD_510_PROVENANCE.md` (GAME_SPEC §4.1 "Where a value comes from", §13.7; T-FND-3, part of T-LIC-1; R-GEN-2,
   R-LIC-1). The lab is as it was: no value of the data moves, every digest and record.
