@@ -616,6 +616,32 @@ auto Ui::Impl::paint_readout() -> void {
 	}
 	if (showing >= supply_base && showing < static_cast<int>(view.items.size()) && about_of == "item:" + id(showing)) {
 		described(about::of(view.items[static_cast<size_t>(showing)])); // (Stage 246) under what it holds
+		// (Stage 510, GAME_SPEC §4.1 Where a value comes from) and where the numbers of what it holds come from: each
+		// substance's own, the first three
+		if (!sources_read && !trust_data.sources.empty()) {
+			std::string why;
+			sources_read = chemdata::read_sources(trust_data.sources, chemdata::OFFICIAL, why);
+		}
+		int told = 0;
+		for (const SubstanceView &s : view.items[static_cast<size_t>(showing)].contents) {
+			if (!sources_read || s.wall || s.phase == 'g' || (s.phase == 'a' && s.g < 0.00005) || told >= 3) {
+				continue;
+			}
+			const std::vector<std::string> lines = provenance::lines_of(*sources_read, s.species);
+			if (lines.empty()) {
+				continue;
+			}
+			if (told++ == 0) {
+				y += 10;
+				row("where its numbers come from", INK, 17);
+			}
+			row(s.formula + (s.phase == 'a' ? " (aq)" : ""), DIM, 15);
+			for (const std::string &line : lines) {
+				for (const std::string &part : wrapped(line, 52)) {
+					row("  " + part, DIM, 15);
+				}
+			}
+		}
 	}
 	y += 10;
 	for (const std::string &e : view.events) {
