@@ -1173,6 +1173,14 @@ LabView Lab::view() const {
 		out.reaction_laws.push_back(LabView::LawView{ std::string(r.id()), letter == 'x' ? "inert" : letter == 'i' || !rated ? "instant" : "rated", rated && !k1 ? "rated" : "instant", rated });
 	}
 	out.air_kg_m3 = m.air_density();
+	{
+		const chem::CellState &air = m.world().snapshot_cell(m.air);
+		for (size_t s = 0; s < air.amount.size(); ++s) {
+			if (air.amount[s] > 0) {
+				out.air_mol[std::string(m.table().species(chem::SpeciesId{ static_cast<int32_t>(s) }).id)] = static_cast<double>(air.amount[s]) * chem::MOL_PER_QUANTUM;
+			}
+		}
+	}
 	out.mass_g = now.mass.grams();
 	out.energy_j = static_cast<double>(now.energy) * JOULE_PER_QUANTUM;
 	for (const Event &e : m.events) {

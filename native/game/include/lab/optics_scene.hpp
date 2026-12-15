@@ -426,6 +426,9 @@ struct OpticsPrint {
 	bool own = false; // (Stage 425) each stroke as wide as its own half (a deposit's crystals), not the widest's
 	uint64_t hash = 0;
 	uint64_t look = 0; // (Stage 518) the same wherever it stands: of its strokes in its vessel's frame, their size and their turn (0: unsaid)
+	// (Stage 441, lab/coat.hpp) a coat drawn as a texture: its block's floats (coat::block; its strokes none), the pass
+	// reading it as dew's drops or frost's crystals at each place (its body's dash -2)
+	std::vector<float> coat;
 };
 
 struct OpticsBody {
@@ -698,6 +701,10 @@ int optics_unbeamed(const OpticsScene &scene, int x, int y, int w, int h, int *f
 // `section_cm`: the round section's radius the bubbles fill (each there by the chord at its own place); 0, a chord the
 // same across.
 double optics_bubble_weight(double x_cm, double z_cm, double t, double n, double chord_cm, double r0, double u, double end_cm, double shrink, double sigma, int seed, double section_cm = 0.0);
+// (Stage 441, GAME_SPEC §11 "Drawn as drops") what a coat's texture (lab/coat.hpp's block, placed on the screen) is at a
+// point of the screen, by the pass's own source (coat_seen): out = the share it covers, what it stops, and how it turns a
+// ray (across, down; radians); each place's edge `fine` pixels wide
+void optics_coat(const std::vector<float> &block, double x, double y, double fine, double out[4]);
 // Where the pixel's view meets the wall at a wavelength (GAME_SPEC §12.3: bent by the vessel it looks
 // through, if any), on the screen; what the vessel's surfaces let through; the chord of liquid crossed (cm).
 struct OpticsBend {

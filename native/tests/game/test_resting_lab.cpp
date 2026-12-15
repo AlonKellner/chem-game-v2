@@ -144,7 +144,9 @@ TEST_CASE("resting: a round flask of ice water rests on a warm beaker of iodine:
 	const lab::glass::Vessel *g = lab::glass::find("round_flask", 250), *gb = lab::glass::find("beaker", 250);
 	const double depth = lab::glass::rests_at(*g, gb->mouth());
 	for (const lab::ItemView::Deposit &d : f->deposits) {
-		CHECK(d.ring <= static_cast<size_t>(std::ceil(depth)) + 1);
+		if (d.species == "iodine") { // (Stage 441: the room's dew is on all of its ice-cold outside)
+			CHECK(d.ring <= static_cast<size_t>(std::ceil(depth)) + 1);
+		}
 	}
 	const double after = iodine_in_all(view);
 	CHECK(after <= before);

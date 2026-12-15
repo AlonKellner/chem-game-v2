@@ -336,7 +336,8 @@ struct CellMeta {
 	// (Stage 264, GAME_SPEC §6 Overflow, §11 Over the brim) An open rigid cell's brim: what its liquid may stand over
 	// its volume by its tension (a column's top: over its column's), m^3; set by whoever holds it before each step, a
 	// rate's kind of setting, not state. And its own spill, where what is past both goes (its vessel's coat): -1, the
-	// world's.
+	// world's. (Stage 441) A wall's cell's too (no rigid one: what lies on its glass past its hold; its own vessel or
+	// what it stands in its spill, a rigid cell spilling on in its turn)
 	double brim = 0.0;
 	int32_t spill_to = -1;
 	// (Stage 100, GAME_SPEC §6, Tubes: a liquid's end pulls) The reservoir of the surface's work (one a world, made with
@@ -557,6 +558,7 @@ struct Deposited {
 	bool taken = true;
 	double began = 0.0, ended = 0.0, pa = 0.0, wall_kelvin = 0.0, kelvin = 0.0;
 	int64_t quanta = 0;
+	bool held = false; // (Stage 441) the gas held at its fraction by its own liquid in its cell (Simulation::deposit_on_walls)
 };
 
 // One gas's exchange along an edge in a step (Stage 50), as the simulation reckoned it: from the cell where its mole

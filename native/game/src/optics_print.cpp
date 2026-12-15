@@ -136,6 +136,9 @@ std::vector<Stroke> deposit(const glass::Vessel &g, const std::vector<walls::Rin
 		// the ring's sites: as many as its face as seen holds (its geometry's alone: fixed as it is covered), each in its
 		// own slice of the ring's height (no slice of the height holds more than its share)
 		const size_t n = static_cast<size_t>(std::ceil(std::min(SITES_CM2 * wide, SITES_CM) * tall));
+		if (c.liquid) {
+			continue; // (Stage 441: dew is drawn as a texture, lab/coat.hpp)
+		}
 		for (size_t j = 0; j < n; ++j) {
 			const double s = (1.0 - GROWN) * unit(seed, c.ring, j, 0); // its share to come at: each full grown at a share of 1
 			if (s >= share) {

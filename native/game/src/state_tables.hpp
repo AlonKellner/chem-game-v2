@@ -34,6 +34,7 @@ struct SavedLab {
 	std::vector<double> heat, reaction, nucleation, work;
 	std::vector<std::pair<uint64_t, double>> carried; // (Stage 116) by each flow's key
 	std::vector<double> bubbling; // (Stage 202) by cell: what its bubbles stir it by on the next step, W/kg
+	std::vector<int32_t> sized; // (Stage 441) the sealed vessels sized as they stand, by their tops' cells
 	chem::StepFlows flows;
 };
 

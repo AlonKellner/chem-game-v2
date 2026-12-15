@@ -302,6 +302,13 @@ struct Item : Air {
 	// each ring's edge to the room (Stage 53): its own outside, set each step by its own temperature (none found: a
 	// lab saved before them)
 	std::vector<EdgeId> outside;
+	// (Stage 441, GAME_SPEC §11 "Deposits") each ring's outside's face to the room's air: its vapours deposit on it (no heat
+	// crosses it: `outside` carries that), made at its first step (none found: a lab saved before them)
+	std::vector<EdgeId> room_faces;
+	// (Stage 441) each ring's outside's edge to the air of the oven it stands in (`oven_cell`'s): while in it, a lit oven's
+	// air is what its outsides lose to, not the room's (found or made as it is first put in one; none in no oven)
+	std::vector<EdgeId> oven_faces;
+	CellId oven_cell;
 	// what its rings hold of each wall species, summed once (their glass never changes)
 	mutable std::vector<std::pair<int32_t, int64_t>> wall_amounts;
 	// what its rings' and its column's cells were when their contacts were last set: unchanged, they stand (not saved:
@@ -1432,6 +1439,18 @@ struct Lab::Impl {
 	// air, in series with half its glass; its floor's base the other's lowest cell. Its rings lose to the room only by
 	// what of them stands over the other's brim. Ring by cell, never vessel by vessel.
 	void set_facings();
+	// (Stage 441) each ring's faces to the room's air found or made; its hold on its glass (what its liquid condensate's drops
+	// keep before they run, `brim`) and where they run (`spill_to`): into its vessel where its inside's gas is the more over
+	// its saturation there, else down its outside (the vessel it stands in or rests on, the floor)
+	void find_room_faces(Item &x);
+	void find_oven_faces(Item &x, CellId oven);
+	int oven_around(const Item &x) const;
+	void set_holds();
+	bool dew_inside(const Item &x, size_t k, SpeciesId vapour) const;
+	double dew_cos(CellId ring, SpeciesId liquid, double kelvin) const;
+	// (Stage 441) a ring's outside's convection to the room's air, h A, W/K: its side's as a wall's, its base's as a disc's
+	// facing down
+	static double room_face_of(const walls::Ring &r, const glass::Vessel &v, double wall_k, double air_k);
 	// (Stage 425, GAME_SPEC §11 "Deposits") the gases that deposit on a cold wall, each with its solid (the opened
 	// reactions' that say so: iodine's alone, the user's choice)
 	std::vector<std::pair<SpeciesId, SpeciesId>> deposit_gases() const;

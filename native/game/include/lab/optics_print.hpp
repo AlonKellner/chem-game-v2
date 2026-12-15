@@ -36,6 +36,8 @@ struct Coat {
 	size_t ring = 0;
 	double cm3 = 0.0;
 	bool outside = false;
+	bool liquid = false; // (Stage 441) a liquid's: drops of dew meeting the glass at an angle of cosine `cos_theta`
+	double cos_theta = 1.0;
 };
 // a coat's crystals as strokes, needles at sites fixed on each ring (a hash of its piece, the ring and the site): a ring's share
 // covered, 1 - exp(-V / (A COAT_CM)) (COAT_CM a deposit's crystals' size, some 50 um: a coat of them covers its
@@ -45,6 +47,13 @@ struct Coat {
 // A ring's sites as many as SITES_CM2 a cm^2 of its face as seen, at most SITES_CM a cm of its height (the pass reads
 // up to 96 strokes that begin within the longest's reach of a place: optics_pixel.glsl PRINT_TRIED)
 constexpr double COAT_CM = 0.005, NEEDLE_CM = 0.25, NEEDLE_HALF_CM = 0.015, GROWN = 0.2, SITES_CM2 = 100.0, SITES_CM = 200.0;
+// (Stage 441, GAME_SPEC §11 "Deposits") a liquid's coat is drawn as drops (lab/coat.hpp), not here: its depth h (its volume
+// over its face's area) covers a share c = eps (1 - exp(-h / DEW_FILM_CM)) of the face (eps: walls::dew_coverage), by
+// drops of mean radius R = h / (c f) (f a cap's volume over its base's area and radius: walls::dew_radius_m's); a drop
+// under a pixel stops DEW_STOP_BEAD + (DEW_STOP_MIST - DEW_STOP_BEAD) DEW_MIST_CM / (DEW_MIST_CM + R) of what it covers (a
+// fog of drops far under a pixel turns the light back white; a bead of a millimetre, little). Strokes here are crystals'
+// alone: a liquid's coat gives none.
+constexpr double DEW_FILM_CM = 1e-4, DEW_MIST_CM = 0.005, DEW_STOP_MIST = 0.8, DEW_STOP_BEAD = 0.15;
 // (`seed`: its piece's own, `seed_of` its id: two pieces alike and as coated are not crystal for crystal alike)
 std::vector<Stroke> deposit(const glass::Vessel &g, const std::vector<walls::Ring> &rings, const std::vector<Coat> &coats, uint64_t seed);
 // a piece's seed for its crystals: its id's FNV-1a (the same on every platform and in every replay: an id is saved)

@@ -3809,6 +3809,63 @@ Ca(NO₃)₂ 40.386, Ba(NO₃)₂ 45.749, MgSO₄ −7.381 and MgCl₂ 14.083 fr
 footings (each salt's apparent volume at a working strength, or at infinite dilution split with H⁺ at −16.7): HCl took
 34.53, twice its own.
 
+## Every vapour condenses on a cold wall (Stage 441)
+
+Dew and frost on glass, held there up to a hold and then run (GAME_SPEC §11 "Deposits";
+`docs/TDD_441_CONDENSATION.md`). Read 2026-12-12. The face's coefficient is Stage 425's analogy, unchanged; a ring
+takes each vapour as the condensed species stable at its temperature, the one whose saturation is the lower.
+
+**Ice's vapour pressure (measured, as the tables give it).** No new number: ice's and steam's formation enthalpies,
+entropies and heat capacities, already in `species.json`, give ice's saturation over steam. Murphy and Koop, *Q. J. R.
+Meteorol. Soc.* 131 (2005) 1539, eq. 7 (`ln p = 9.550426 − 5723.265/T + 3.53068 ln T − 0.00728332 T`, Pa, from 110 K):
+611.657 Pa at 273.16 K, 259.892 at 263.15, 103.252 at 253.15, 38.0122 at 243.15; the tables give 612.033, 260.167,
+103.380 and 38.045, within 0.12 % (`test_measured.cpp`, "measured: ice's vapour pressure"). Under 0 °C it lies under
+supercooled water's: frost, not dew, on a wall there. `ice_sublimation` (`reactions.json`) has no rate law: it runs
+only at a wall's face (in a vessel, ice and water go by freezing and evaporating). Confidence: high.
+
+**What a face holds before its drops run (measured, two papers; design between them).** `walls.json` `dew`:
+
+- *Coverage.* Beysens, *C. R. Physique* 7 (2006) 1082, eq. 24: breath figures cover `ε ≈ 1 − θ/180°` of a surface
+  for a contact angle `θ`, 55 % for hemispheres (θ 90°), so `coverage_per_degree` 0.005 (his 55 % at 90° gives
+  0.0050; the linear form is his). Water at 27° covers 86.5 %.
+- *Each drop a cap of its angle*, `depth = r_base (2 − 3 cos θ + cos³ θ) / (3 sin³ θ)` (a spherical cap's volume over
+  its base), and *drops slide at a base radius* of 0.3745 of the liquid's capillary length `sqrt(γ / ρ g)`:
+  Leonard and Vandewalle, arXiv 2602.17390, §III: dew on a vertical glass slide slides at 1 mm, their water's
+  capillary length 2.67 mm. The hold: `ε r_slide depth(θ)`, 108 g/m² for water at 27° at 20 °C (its mean drop 1.02
+  mm across, `test_condensation_lab.cpp`, "measured: the hold of a liquid's dew on glass"). A liquid that wets
+  glass wholly (θ 0) holds none: it runs as a film.
+- *Water's angle with glass as it comes*: 27 ± 6° (borosilicate slides as received, not cleaned: SPIE 8351, 83512N,
+  2012). `contact_deg`; a liquid not listed meets glass at its own (`liquids.json`).
+
+Confidence: the hold ±40 % (the coverage's linear form and the sliding radius are each a fit to one surface's
+drops). Design: one hold a ring, its drops all of a mean size (no size distribution); the drops past it run down
+the side the condensate is on (the face whose gas holds the most of its vapour), into the vessel or what it stands
+in, or to the bench's puddle.
+
+## Frost's layer (Stage 441)
+
+How frost on a cold glass is drawn, from what frost is measured to be (the user's: "based on actual data";
+`lab/coat.hpp`, `docs/TDD_441_CONDENSATION.md`). Read 2026-12-14. Gated by `test_condensation_lab.cpp`, "measured:
+frost's layer".
+
+- *Thickness from mass.* Okoroafor and Newborough's fits on a cold plate in natural convection, as Sommers et al.,
+  *Exp. Therm. Fluid Sci.* 75 (2016) 25, Table 5 and eq. 7 give them: δ = 0.20 t^0.50 (mm, min) at 80 % RH (0.22
+  t^0.54 at -10 C and 70 %). Hermes et al., *Int. J. Refrig.* 46 (2014) 100: ρ = 2.2 Ja^-1.5 √t (kg/m³, s), Ja about
+  1.15 at -15 C against air at 20-22 C and 50-80 % RH (1.0 to 1.3). Their product m = ρ δ = 2.76 g/m² a minute; t
+  eliminated, δ = 0.120 mm √(m in g/m²) (`FROST_LAYER_CM`). Checked against Song et al., *Appl. Therm. Eng.* 211
+  (2022) 118416 (a horizontal plate at -15 C, 23 C and 60 % RH: 0.764 mm at 600 s, 1.113 at 1200 s, as Yang et al.,
+  *Fluids* 11 (2026) 74, Table 3 gives them): the lab's freezing mixture in a room at 20 C and 80 % frosts 0.63 mm in
+  five minutes and 0.92 in ten (held within half and twice the plates'). Confidence: medium (the units of Sommers's
+  eq. 7 inferred; Ja estimated, not computed per state; the density's √t not the lab's own frost's age).
+- *Its crystals.* Condensation frosting at -15 C (horizontal copper, air 20 C at 50 % RH): frozen drops of 63.0 um mean
+  contact diameter, 2.11e8 a m², the freezing front 19.4 um/s (*Micromachines* 13 (2022) 1906). The octaves' first
+  cells are their spacing, 1/√(2.11e8 m⁻²) = 68.8 um (`FROST_BASE_CM`); a crystal as wide as the layer is tall
+  (`FROST_ARM_SHARE` 0.5: design), as frost's are in the micrographs; its habit at -15 C plates branching into
+  dendrites (Libbrecht, snowcrystals.com). Confidence: medium (one surface's measurement).
+- *What it stops.* Porous ice of grains of radius r, each stopping twice its section: τ = 1.5 m / (ρ_ice r), r the
+  frozen drops' 31.5 um (`FROST_GRAIN_CM`): τ = 1 at 19.3 g/m². What is seen through it, 1 − exp(−τ) stopped and turned
+  back white. Confidence: low (grains as the first frozen drops; no measurement of frost's transmittance read).
+
 ## Grains' indices (Stage 457)
 
 A precipitate's grains' refractive index, for their scattering in their liquid and in air by Mie's series (GAME_SPEC

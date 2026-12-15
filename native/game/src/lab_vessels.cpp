@@ -435,6 +435,16 @@ auto Lab::Impl::set_walls() -> void {
 			}
 		}
 		now.push_back(x.floor_nucleating ? 1 : 0);
+		// (Stage 441) the room's air on the grid, what its outside's face to it is worked out at (its own outside alone)
+		double room_air_k = 0.0;
+		if (!sim->temperature(air, room_air_k) || !(room_air_k > 0.0)) {
+			room_air_k = world().meta(room).reservoir_temperature;
+		}
+		room_air_k = static_cast<double>(std::llround(room_air_k / WALL_GRID_K)) * WALL_GRID_K;
+		now.push_back(own ? std::llround(room_air_k / WALL_GRID_K) : 0);
+		const int oven = own ? oven_around(x) : -1; // (Stage 441: a lit oven it stands in)
+		const double around_k = oven >= 0 ? world().meta(items[static_cast<size_t>(oven)].cell).reservoir_temperature : room_k;
+		now.push_back(oven >= 0 ? 1 + std::llround(around_k / WALL_GRID_K) : 0);
 		if (now == x.walls_were) {
 			continue;
 		}
@@ -535,15 +545,38 @@ auto Lab::Impl::set_walls() -> void {
 		if (x.outside_read.size() != x.rings.size()) {
 			x.outside_read.assign(x.rings.size(), { -1.0, -1.0, 0.0 });
 		}
+		// (Stage 441) in a lit oven, its outsides lose to the oven's air, at its temperature (its own edges to it), and none to
+		// the room's: a crucible drying at 110 C has no cold rim its steam condenses on
+		if (own && oven >= 0) {
+			find_oven_faces(x, items[static_cast<size_t>(oven)].cell);
+		}
 		for (size_t k = 0; own && k < x.rings.size(); ++k) {
-			const double wall_k = ring_k[k] > 0.0 ? ring_k[k] : room_k;
+			const double wall_k = ring_k[k] > 0.0 ? ring_k[k] : around_k;
 			std::array<double, 3> &read = x.outside_read[k];
-			if (!(read[0] == wall_k && read[1] == room_k)) {
-				read = { wall_k, room_k, outside_of(rings[k], *g, *wall, wall_k, room_k, !(wk & WALL_GLASS)) };
+			if (!(read[0] == wall_k && read[1] == around_k)) {
+				read = { wall_k, around_k, outside_of(rings[k], *g, *wall, wall_k, around_k, !(wk & WALL_GLASS)) };
 			}
-			const double conductance = read[2];
+			const double conductance = oven >= 0 ? 0.0 : read[2];
 			if (world().edges()[static_cast<size_t>(x.outside[k].index)].conductance != conductance && world().set_conductance(x.outside[k], conductance) != Refusal::None) {
 				all_known = false;
+			}
+			if (k < x.oven_faces.size() && x.oven_faces[k].index >= 0) {
+				const double into_oven = oven >= 0 ? read[2] : 0.0;
+				if (world().edges()[static_cast<size_t>(x.oven_faces[k].index)].conductance != into_oven && world().set_conductance(x.oven_faces[k], into_oven) != Refusal::None) {
+					all_known = false;
+				}
+			}
+		}
+		// (Stage 441) its outside's face to the room's air: what of the air's vapours deposits there (a vessel stood in another,
+		// or resting on one: only what is over its rim, set_facings)
+		if (own) {
+			find_room_faces(x);
+			for (size_t k = 0; k < x.room_faces.size() && k < rings.size(); ++k) {
+				const double face = ring_k[k] > 0.0 && oven < 0 ? room_face_of(rings[k], *g, ring_k[k], room_air_k) : 0.0; // (none in an oven)
+				const double deposit = deposit_of(deposits, face, 0.5 * (ring_k[k] + room_air_k), air, x.rings[k]);
+				if (world().edges()[static_cast<size_t>(x.room_faces[k].index)].deposit != deposit) {
+					world().set_deposit(x.room_faces[k], deposit);
+				}
 			}
 		}
 		if (x.contact_read.size() != x.contacts.size()) {
@@ -852,9 +885,187 @@ auto Lab::Impl::set_facings() -> void {
 			if (world().edges()[static_cast<size_t>(x.outside[k].index)].conductance != conductance) {
 				world().set_conductance(x.outside[k], conductance);
 			}
+			// (Stage 441) and its face to the room's air, as much of it
+			if (k < x.room_faces.size()) {
+				const double face = share > 0.0 && ring_k > 0.0 ? share * room_face_of(r, *g, ring_k, room_k) : 0.0;
+				const double deposit = deposit_of(deposits, face, 0.5 * (ring_k + room_k), air, x.rings[k]);
+				if (world().edges()[static_cast<size_t>(x.room_faces[k].index)].deposit != deposit) {
+					world().set_deposit(x.room_faces[k], deposit);
+				}
+			}
 		}
 		x.walls_were.clear(); // (its walls set again next step: what it faces moves with the other)
 		forget_walls(x);
+	}
+}
+
+auto Lab::Impl::set_holds() -> void {
+	const std::vector<std::pair<SpeciesId, SpeciesId>> pairs = deposit_gases();
+	for (size_t index = 0; index < items.size(); ++index) {
+		Item &x = items[index];
+		if (x.rings.empty() || x.retired || world().meta(x.cell).frozen) {
+			continue;
+		}
+		const glass::Vessel *g = glass::find(x.glassware, x.nominal_ml);
+		if (g == nullptr) {
+			continue;
+		}
+		const std::vector<walls::Ring> &rings = shape_of(g).rings;
+		if (rings.size() != x.rings.size()) {
+			continue;
+		}
+		for (size_t k = 0; k < x.rings.size(); ++k) {
+			const CellId ring = x.rings[k];
+			const CellState &st = world().snapshot_cell(ring);
+			// its liquid condensate, the most of it (none: its hold stands as it was)
+			int32_t most = -1;
+			for (size_t s = 0; s < st.amount.size(); ++s) {
+				const SpeciesDef &def = table().species(SpeciesId{ static_cast<int32_t>(s) });
+				if (st.amount[s] > 0 && !def.wall && def.phase == Phase::Liquid && (most < 0 || st.amount[s] > st.amount[static_cast<size_t>(most)])) {
+					most = static_cast<int32_t>(s);
+				}
+			}
+			double t = 0.0;
+			if (most < 0 || !sim->temperature(ring, t) || !(t > 0.0)) {
+				continue;
+			}
+			SpeciesId vapour;
+			for (const auto &[gas, condensed] : pairs) {
+				vapour = condensed.index == most ? gas : vapour;
+			}
+			const bool inside = dew_inside(x, k, vapour);
+			const walls::Ring &r = rings[k];
+			const double tension = chem::cell_liquid_tension(table(), st, t);
+			double density = 0.0;
+			if (!chem::liquid_density(table(), st, t, density)) {
+				density = 0.0;
+			}
+			const double c = dew_cos(ring, SpeciesId{ most }, t);
+			// (a liquid that wets it wholly holds none: a film runs as it comes; a nanolitre at least, for the kernel's brim)
+			const double hold = std::max((inside ? r.inside_cm2 : r.outside_cm2) * 1e-4 * walls::dew_hold_m(tension, density, c), 1e-12);
+			if (world().meta(ring).brim != hold) {
+				world().set_brim(ring, hold);
+			}
+			// where it runs: into its own vessel; down its outside, to what it stands in or rests on, or the floor under it
+			CellId to = x.cell;
+			if (!inside) {
+				const CoatEnd end = coat_end(index);
+				to = end.into;
+				double m3 = 0.0;
+				for (size_t s = 0; s < st.amount.size(); ++s) {
+					const SpeciesDef &def = table().species(SpeciesId{ static_cast<int32_t>(s) });
+					m3 += st.amount[s] > 0 && !def.wall && def.phase == Phase::Liquid ? static_cast<double>(st.amount[s]) * MOL_PER_QUANTUM * chem::molar_volume_at(table(), def, t) : 0.0;
+				}
+				if (x.place == Place::Bench && end.floor_cm == end.floor_cm && m3 > 0.5 * hold) { // (a puddle made only once it nears running)
+					to = puddle_at(end.floor_cm);
+				}
+			}
+			if (to.index >= 0 && world().meta(ring).spill_to != to.index) {
+				world().set_spill_to(ring, to);
+			}
+		}
+	}
+}
+
+// (Stage 441) the cosine of the angle a ring's liquid condensate meets its glass at: its own (data/walls.json dew's by its
+// id, else its wetting over its tension at the ring's temperature)
+auto Lab::Impl::dew_cos(CellId ring, SpeciesId liquid, double kelvin) const -> double {
+	const CellState &st = world().snapshot_cell(ring);
+	const double tension = chem::cell_liquid_tension(table(), st, kelvin);
+	const double own = tension > 0.0 ? chem::cell_liquid_wetting(table(), st, kelvin) / tension : 1.0;
+	return walls::dew_cos(table().species(liquid).id, std::clamp(own, -1.0, 1.0));
+}
+
+// (Stage 441) the side a ring's condensate is on, and runs down: the face whose gas holds the most of its vapour (the ring one
+// temperature, its saturation one on both sides: that face's the more over it); the first such in its edges' order
+auto Lab::Impl::dew_inside(const Item &x, size_t k, SpeciesId vapour) const -> bool {
+	std::vector<CellId> column{ x.cell };
+	for (const CellId c : layers_of(x)) {
+		column.push_back(c);
+	}
+	const CellId ring = x.rings[k];
+	double best = -1.0;
+	bool inside = true;
+	for (const int32_t e : world().edges_of(ring)) {
+		const Edge &edge = world().edges()[static_cast<size_t>(e)];
+		if (!edge.open || !(edge.deposit > 0.0) || edge.a != ring || vapour.index < 0) {
+			continue;
+		}
+		const CellState &gas = world().snapshot_cell(edge.b);
+		double n = 0.0;
+		for (size_t s = 0; s < gas.amount.size(); ++s) {
+			n += table().species(SpeciesId{ static_cast<int32_t>(s) }).phase == Phase::Gas ? static_cast<double>(gas.amount[s]) : 0.0;
+		}
+		const double share = n > 0.0 ? static_cast<double>(gas.amount[static_cast<size_t>(vapour.index)]) / n : 0.0;
+		if (share > best) {
+			best = share;
+			inside = std::find(column.begin(), column.end(), edge.b) != column.end();
+		}
+	}
+	return inside;
+}
+
+auto Lab::Impl::room_face_of(const walls::Ring &r, const glass::Vessel &v, double wall_k, double air_k) -> double {
+	const double base_m = 2.0 * std::sqrt(r.base_cm2 / PI) * 1e-2;
+	return (r.outside_cm2 - r.base_cm2) * 1e-4 * walls::into_air(v.height * 1e-2, wall_k, air_k) + r.base_cm2 * 1e-4 * walls::under_disc(base_m, wall_k, air_k);
+}
+
+auto Lab::Impl::find_room_faces(Item &x) -> void {
+	if (x.room_faces.size() == x.rings.size()) {
+		return;
+	}
+	x.room_faces.assign(x.rings.size(), EdgeId{});
+	const std::span<const Edge> edges = world().edges();
+	for (size_t e = 0; e < edges.size(); ++e) {
+		const Edge &edge = edges[e];
+		if ((edge.open || edge.frozen) && edge.b == air && edge.phases == PHASES_NONE && !edge.column && !edge.drain) {
+			for (size_t r = 0; r < x.rings.size(); ++r) {
+				x.room_faces[r] = edge.a == x.rings[r] ? EdgeId{ static_cast<int32_t>(e) } : x.room_faces[r];
+			}
+		}
+	}
+	for (size_t r = 0; r < x.rings.size(); ++r) {
+		if (x.room_faces[r].index < 0) {
+			world().connect(x.rings[r], air, PHASES_NONE, &x.room_faces[r], 0.0);
+		}
+	}
+}
+
+auto Lab::Impl::oven_around(const Item &x) const -> int {
+	const int self = static_cast<int>(&x - items.data());
+	for (size_t o = 0; o < items.size(); ++o) {
+		if (items[o].oven && items[o].under == self && items[o].valve > 0.0) {
+			return static_cast<int>(o);
+		}
+	}
+	return -1;
+}
+
+auto Lab::Impl::find_oven_faces(Item &x, CellId oven) -> void {
+	if (x.oven_faces.size() == x.rings.size() && x.oven_cell == oven) {
+		return;
+	}
+	// (another oven's: nothing more through them)
+	for (const EdgeId e : x.oven_faces) {
+		if (e.index >= 0) {
+			world().set_conductance(e, 0.0);
+		}
+	}
+	x.oven_cell = oven;
+	x.oven_faces.assign(x.rings.size(), EdgeId{});
+	const std::span<const Edge> edges = world().edges();
+	for (size_t e = 0; e < edges.size(); ++e) {
+		const Edge &edge = edges[e];
+		if ((edge.open || edge.frozen) && edge.b == oven && edge.phases == PHASES_NONE && !edge.column && !edge.drain) {
+			for (size_t r = 0; r < x.rings.size(); ++r) {
+				x.oven_faces[r] = edge.a == x.rings[r] ? EdgeId{ static_cast<int32_t>(e) } : x.oven_faces[r];
+			}
+		}
+	}
+	for (size_t r = 0; r < x.rings.size(); ++r) {
+		if (x.oven_faces[r].index < 0) {
+			world().connect(x.rings[r], oven, PHASES_NONE, &x.oven_faces[r], 0.0);
+		}
 	}
 }
 

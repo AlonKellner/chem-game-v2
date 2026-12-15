@@ -476,6 +476,12 @@
 				{"centre_nm": 720, "width_nm": 60, "peak": 0.02}
 			]
 		},
+		"water_deposit": {
+			"base": 0.85
+		},
+		"ice_deposit": {
+			"base": 0.9
+		},
 		"probe_head": {
 			"base": 0.35
 		},

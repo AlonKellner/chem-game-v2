@@ -764,6 +764,14 @@ Violations check_T1(const SpeciesTable &table, const StepTrace &trace) {
 		return out;
 	}
 	Snapshot &replay = replay_of(trace.before);
+	// (Stage 441) a wall's ring with a face to a gas: a change of phase in it is the face's, down the gas's fraction from
+	// its saturation at the wall (WD1), not down the ring's own affinity (what crossed the face is the ring's only gas)
+	std::vector<char> faces(trace.before.cells.size(), 0);
+	for (const Edge &e : trace.edges) {
+		if (e.deposit > 0.0 && e.a.index >= 0 && static_cast<size_t>(e.a.index) < faces.size()) {
+			faces[static_cast<size_t>(e.a.index)] = 1;
+		}
+	}
 	// (Stage 101) one gas's exchange at a mouth, as the step reported it: down its mole fraction, at any pressures (E1's).
 	// A vessel's mouth under a bell jar exchanges with the jar's air, both sealed: each row is matched once, so what else
 	// moves along that edge (the pair's equalising) is held to the pressures still
@@ -1021,7 +1029,7 @@ Violations check_T1(const SpeciesTable &table, const StepTrace &trace) {
 				}
 			}
 		}
-		if (!transfer && entry.extent != 0 && !trace.meta[from].reservoir) {
+		if (!transfer && entry.extent != 0 && !trace.meta[from].reservoir && !(faces[from] != 0 && entry.delta.size() == 2)) {
 			// the reaction's numbers back from its change: nu = delta / extent
 			std::array<Term, MAX_TERMS> terms{};
 			size_t count = 0;
@@ -1360,8 +1368,16 @@ Violations check_P1(const SpeciesTable &table, const StepTrace &trace, std::span
 		return out;
 	}
 	const int64_t slack = table.species_count() + 1; // quanta: what moving gas rounds by
+	// (Stage 441) a cell with a face to a gas (a wall's ring) is held to no equilibrium: its condensate goes to and from
+	// the gas across the face (Simulation::deposit_on_walls, WD1), never settled in it
+	std::vector<char> faces(trace.after.cells.size(), 0);
+	for (const Edge &e : trace.edges) {
+		if (e.deposit > 0.0 && e.a.index >= 0 && static_cast<size_t>(e.a.index) < faces.size()) {
+			faces[static_cast<size_t>(e.a.index)] = 1;
+		}
+	}
 	for (size_t c = 0; c < trace.after.cells.size(); ++c) {
-		if (trace.meta[c].reservoir || trace.meta[c].frozen || (trace.meta[c].off & process_bit(Process::Settle)) != 0) {
+		if (trace.meta[c].reservoir || trace.meta[c].frozen || (trace.meta[c].off & process_bit(Process::Settle)) != 0 || faces[c] != 0) {
 			continue; // (Stage 61: a frozen cell's state stands as it was; no process holds it to its equilibria; Stage 266: nor
 					  // one the settling is held off in)
 		}
@@ -1733,8 +1749,10 @@ Violations check_WD1(const SpeciesTable &table, const StepTrace &trace) {
 		const auto i = static_cast<size_t>(x.edge.index);
 		const Edge *e = x.edge.index >= 0 && i < trace.edges.size() ? &trace.edges[i] : nullptr;
 		if (e == nullptr || !e->open || !(e->deposit > 0.0) || static_cast<size_t>(e->a.index) >= cells || static_cast<size_t>(e->b.index) >= cells || !table.has(x.species) ||
-				!table.has(x.solid) || table.species(x.species).phase != Phase::Gas || table.species(x.solid).phase != Phase::Solid || x.quanta <= 0) {
-			say("moved along an edge that is no wall's face, or other than a gas made a solid", x.edge.index);
+				!table.has(x.solid) || table.species(x.species).phase != Phase::Gas ||
+				(table.species(x.solid).phase != Phase::Solid && table.species(x.solid).phase != Phase::Liquid) || x.quanta <= 0) {
+			// (Stage 441: a liquid's condensate as a solid's)
+			say("moved along an edge that is no wall's face, or other than a gas made a solid or a liquid", x.edge.index);
 			continue;
 		}
 		reported[i] = 1;

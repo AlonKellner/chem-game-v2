@@ -5,6 +5,7 @@
 {"digest":"3edd441b874e75720af056b32c5f95a77bd330cf3cbbc90cc2e57fb5cfc00d40","do":"step 5: Log the water's temperature","i":4,"step":0}
 {"digest":"3edd441b874e75720af056b32c5f95a77bd330cf3cbbc90cc2e57fb5cfc00d40","do":"step 6: Log the solution's temperature","i":5,"step":0}
 {"digest":"3edd441b874e75720af056b32c5f95a77bd330cf3cbbc90cc2e57fb5cfc00d40","do":"step 7: Faster","i":6,"step":0}
-{"digest":"a01b4056cc16f72c2df2fbc5f0c953992c111ccfa929bbc7e5448e168fe7f563","do":"step 8: The water boils","i":7,"step":413}
-{"digest":"56780c7b943bda9677f34f3568b07564981e955606941de523ecd3cf88e5e103","do":"step 10: And climbs","i":8,"step":877}
-{"digest":"56780c7b943bda9677f34f3568b07564981e955606941de523ecd3cf88e5e103","do":"the report","i":9,"step":877}
+{"digest":"e74778dcb67831c65a7ae55dc5d8ecdae35a81546921f9e4883ae43deb15105c","do":"step 8: The water boils","i":7,"step":448}
+{"digest":"1a4811fba8e8539e1898918a3165f08e90e3fd6a02a79d3928a08a648487ad8c","do":"step 9: The solution boils higher","i":8,"step":470}
+{"digest":"47e79d4bfb2d543abb8708bc1697fd76e76627cb76a969145856035717e9a6d8","do":"step 10: And climbs","i":9,"step":1130}
+{"digest":"47e79d4bfb2d543abb8708bc1697fd76e76627cb76a969145856035717e9a6d8","do":"the report","i":10,"step":1130}
