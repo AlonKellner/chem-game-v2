@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-15, Stage 501; a run beside a train takes three shards while the runners allow it)
+## 0.501.0 (2026-12-15, Stage 501; a run beside a train takes three shards while the runners allow it)
 
 - `docs/TDD_501_SHARE_BY_RUNNING.md` (T-DEV). No behaviour of the lab changes, and no record does.
   - **CI's runs beside a land train** run up to three shards at once while the other runs' jobs that really run are
