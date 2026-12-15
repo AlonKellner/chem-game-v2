@@ -1,5 +1,11 @@
 # GAME_SPEC version history
 
+## 0.492.5 (2026-12-14, Stage 491; a flame's dark path darkens only the path's own layers)
+
+- `docs/TDD_491_FLAME_DARK_LAYERS.md` (main's verification at 49e053829: `iodine_lab.6` under ASan). `path_without`
+  (Stage 314) darkened all four of a pixel's layers, one past its count unset (on the CPU, the stack's numbers: a body
+  past the scene's table). Now only its own. No behaviour or picture changes.
+
 ## 0.492.4 (2026-12-14, Stage 484; the limits on a ray lifted while the frame holds)
 
 - `docs/TDD_484_LIMITS_BY_THE_FRAME.md` (T-REN-ZOOM-2; GAME_SPEC §12.3 "Lifted while the frame holds", §18 O40, §20;

@@ -741,11 +741,20 @@ Layer flame_dark(Layer l, int flame) {
 	}
 	return l;
 }
+// (Stage 491) its layers alone: one past its count is not set (on the CPU, what the stack held: a body past the table)
 Path path_without(Path q, int flame) {
-	q.l0 = flame_dark(q.l0, flame);
-	q.l1 = flame_dark(q.l1, flame);
-	q.l2 = flame_dark(q.l2, flame);
-	q.l3 = flame_dark(q.l3, flame);
+	if (q.layers > 0) {
+		q.l0 = flame_dark(q.l0, flame);
+	}
+	if (q.layers > 1) {
+		q.l1 = flame_dark(q.l1, flame);
+	}
+	if (q.layers > 2) {
+		q.l2 = flame_dark(q.l2, flame);
+	}
+	if (q.layers > 3) {
+		q.l3 = flame_dark(q.l3, flame);
+	}
 	return q;
 }
 
