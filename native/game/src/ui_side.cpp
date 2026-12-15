@@ -24,6 +24,11 @@ void Ui::side_place(int run, float &x, float &y, float &scale) {
 }
 
 Ui *Ui::side_screen(int run) {
+	if (impl_->pair_sides) {
+		// (Stage 502) a pair's halves are painted and composed of the view, which stands until they are done (Stage 164):
+		// asked for while the frame's steps run, as the screen's own scene is, and waiting for none of them
+		return impl_->face_screen(run);
+	}
 	impl_->collect();
 	if (impl_->side_by) {
 		return run == 0 || run == 1 ? &impl_->side_by->replay(run).ui() : nullptr;

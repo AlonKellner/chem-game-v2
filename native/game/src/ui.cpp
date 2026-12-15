@@ -959,7 +959,6 @@ void Ui::Impl::draw_lab() {
 		m.flat_composed = m.frames_made;
 	}
 	m.paint();
-	m.flat_count = 0;
 	m.rays_flat_count = 0;
 	m.flat_painted.clear();
 	if (m.flat) {

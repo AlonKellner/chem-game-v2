@@ -1,5 +1,19 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-15, Stage 502; a pair side by side drawn at its frame's cost)
+
+- `docs/TDD_502_SIDE_BY_SIDE_COST.md` (GAME_SPEC §12, §13.20; R-GPU-5). The same picture, sooner.
+  - **The experiments shown beside their ideal lab** wait at 120 frames a second or near it: freezing_ideal 13.3 ms to
+    7.7, thermometer_ideal 10.6 to 8.4; freezing_point, one screen, 9.6 to 6.8.
+  - **A pair's halves are made while the lab's steps run**, as one screen is; they waited for them.
+  - **What composing a scene did again at every frame is kept**: the room's wall painted once a view (the labels and
+    panels painted with it were thrown away), a wet powder's colours and a suspended crystal's scattering by what they
+    are of, a tube's place in the beaker it stands in. Every screen's, not a pair's alone.
+  - **A grain over a millimetre scatters as one of a millimetre** (a powder's reflectance within 0.005, at the most
+    0.014): a growing crystal's colour was worked out again at each size, 20 ms and more at a time.
+  - **The frame's governor is told what a pair costs**: the two screens' composing, passes and painting were in none of
+    its counts.
+
 ## Unreleased (2026-12-14, Stage 490; wet powders as measured)
 
 - `docs/TDD_490_WET_POWDERS.md` (T-LIQ-19 part 2; the user's choices). Ice looked grey under water; the physics and its

@@ -577,6 +577,14 @@ paragraph: a line break inside one reads as a space.
   `seen_alike` (two sets seen the same), a body's sets and its liquid's surface (`SURFACE_PARTS` of its lie) taken from
   the scene before where they have not moved visibly. `governor.hpp`: `Governor::frame`'s `load`, `GROWN`, `lifted` (a load
   grown begins with less of the budget). Tests: `test_rekey.cpp`, `test_governor.cpp`.
+- (Stage 502, `docs/TDD_502_SIDE_BY_SIDE_COST.md`) `ui_paint.cpp`: `paint_under` (what lies under the pass: the room's
+  wall, the panels' pictures), which `paint` goes on from and `ui_compose.cpp`'s `paint_room` paints alone, once a view,
+  in a list of its own (`under_list`). `mie.hpp`: `RAYS_UM` (a larger grain scatters as one of this size),
+  `sphere_kept`, `wet_row` (a row as its grains' medium makes it, kept). `ui_controls.cpp`: `clear_inside` (the width
+  what stands in a glass has there, kept). `ui_side.cpp`: `side_screen` waits for no step while a pair's halves are
+  shown. `hosts/godot`: the side screens' composing, passes and painting counted in the frame's CPU parts (the
+  governor's too); the font's kept texts 2,048. `hosts/headless/compose.cpp`: `study compose` composes the two side
+  screens while they are shown.
 - (Stage 434) `governor.hpp` `Governor::FUTILE` 0.15 (a cut taken back where it buys under this share of what it would
   buy a frame of rays; Stage 216's 0.25), `PROBE_FUTILE` (a probe's raise, as before), `Rules::futile` (the test's).
 - (Stage 440) The per-pixel source's `step_pixel`: `halved`, a settled pixel whose rays moved and whose estimate came

@@ -3205,7 +3205,10 @@ their heat to a bulk cooler than their own boiling point until they are gone, or
   (1 − s²) t_liquid/t_air) (`mie::wet_reflectance`), each solid's share of the row remixed by mass; a metal's and a
   solid's of no index stay as their rows. A row placed by eye as its precipitate is seen in water (`grains.json`'s
   `placed_in`: copper hydroxide's, iron(II) hydroxide's, brochantite's) goes from water's index to what lies around it
-  by the same law: as placed under water, paler dry.
+  by the same law: as placed under water, paler dry. A grain over a millimetre scatters as one of a millimetre (Stage
+  502, `mie::RAYS_UM`): light goes through it as rays, and what its surface turns aside over its shadow no longer
+  follows its size, where the series has as many terms as the size parameter (a 4 mm crystal's, 35,000); what it takes
+  in and what turns light aside within it are its own size's.
 - **Wet powders as measured** (Stage 490, `docs/TDD_490_WET_POWDERS.md`; T-LIQ-19). A grain turns aside its surface's
   light (Mie against what lies around it) and its inner scatterers' (`grains.json`'s `inner`: a freezer's ice's air
   bubbles, 0.2 % of it, 43 µm, Mie as Mullen and Warren's bubbly ice, k_sca = 1.5 V_f / r), the same in air and under
