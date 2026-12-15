@@ -202,10 +202,11 @@ TEST_CASE("estimate: a hold-out is honest: a species' own values moved, what is 
 		}));
 		int cold = 0;
 		for (const auto &[key, q] : own.keys) {
-			INFO(key);
-			const auto one = made(with("species.json", [&, key = key](json &j) {
-				json &at = std::string(key) == "density" ? row_of(j, own.id) : row_of(j, own.id).at("thermo");
-				at[key] = at.at(key).get<double>() * 1.25;
+			const std::string name = key;
+			INFO(name);
+			const auto one = made(with("species.json", [&](json &j) {
+				json &at = name == "density" ? row_of(j, own.id) : row_of(j, own.id).at("thermo");
+				at[name] = at.at(name).get<double>() * 1.25;
 			}));
 			CHECK(*one->given(q, species) != *e.given(q, species)); // it did move
 			for (const chemdata::Method &m : e.methods()) {
@@ -254,26 +255,42 @@ TEST_CASE("estimate: a method is scored on what is measured or calibrated alone,
 }
 
 TEST_CASE("estimate: what a set lacks is found, and filled by the first method that applies with its hold-out's error (Stage 519)") {
+	// two salts nobody gave a row: strontium sulfate, and burnt alum with six waters
 	const auto e = made(with("species.json", [](json &j) {
-		row_of(j, "gypsum").erase("density");
-		row_of(j, "copper_sulfate_trihydrate").erase("density");
+		j.at("species").push_back({ { "id", "strontium_sulfate" }, { "formula", "SrSO4" }, { "phase", "s" } });
+		j.at("species").push_back({ { "id", "alum_hexahydrate" }, { "formula", "KAl(SO4)2.6H2O" }, { "phase", "s" } });
 	}));
 	const auto missing = e->missing();
 	const auto lacks = [&](const char *id, Quantity q) {
 		return std::find(missing.begin(), missing.end(), std::pair<int, Quantity>(named(*e, id), q)) != missing.end();
 	};
-	CHECK(lacks("gypsum", Quantity::SolidDensity));
-	CHECK(lacks("copper_sulfate_trihydrate", Quantity::SolidDensity));
-	CHECK_FALSE(lacks("copper_sulfate", Quantity::SolidDensity));
-	const auto gypsum = e->best(Quantity::SolidDensity, named(*e, "gypsum"));
-	const auto trihydrate = e->best(Quantity::SolidDensity, named(*e, "copper_sulfate_trihydrate"));
-	REQUIRE(gypsum);
-	REQUIRE(trihydrate);
-	CHECK(gypsum->by->id == "ion_volumes"); // it has no dry salt
-	CHECK(trihydrate->by->id == "hydrate_density");
-	CHECK(gypsum->error == e->score(*gypsum->by).rms);
-	CHECK(near(gypsum->value, 2.32, 3 * gypsum->error));
-	CHECK(near(trihydrate->value, 2.663, 3 * trihydrate->error));
+	const int salt = named(*e, "strontium_sulfate"), hydrate = named(*e, "alum_hexahydrate");
+	CHECK(made_of(*e, "strontium_sulfate") == "1 SO4-2, 1 Sr+2, 0 H2O");
+	CHECK(e->parent(hydrate) == named(*e, "burnt_alum"));
+	const auto by = [&](Quantity q, int species, const char *method) {
+		const auto v = e->best(q, species);
+		REQUIRE(v);
+		CHECK(v->by->id == method);
+		CHECK(v->error == e->score(*v->by).rms);
+		return v->value;
+	};
+	for (const Quantity q : { Quantity::SolidDensity, Quantity::SolidEnthalpy, Quantity::SolidEntropy, Quantity::SolidHeatCapacity }) {
+		INFO(chemdata::info_of(q).id);
+		CHECK(lacks("strontium_sulfate", q));
+		CHECK(lacks("alum_hexahydrate", q));
+		CHECK_FALSE(lacks("barium_sulfate", q));
+	}
+	// between calcium's salt and barium's, and between burnt alum's and alum's, as they must be
+	const double density = by(Quantity::SolidDensity, salt, "ion_volumes");
+	MESSAGE("strontium sulfate: " << density << " g/cm3, " << by(Quantity::SolidEnthalpy, salt, "ion_enthalpies") << " kJ/mol");
+	CHECK(density > 2.3);
+	CHECK(density < *e->given(Quantity::SolidDensity, named(*e, "barium_sulfate")));
+	by(Quantity::SolidEntropy, salt, "volume_entropy");
+	by(Quantity::SolidHeatCapacity, salt, "kopp");
+	const double wet = by(Quantity::SolidDensity, hydrate, "hydrate_density");
+	CHECK(wet < *e->given(Quantity::SolidDensity, named(*e, "burnt_alum")));
+	CHECK(wet > *e->given(Quantity::SolidDensity, named(*e, "potassium_alum")));
+	by(Quantity::SolidEnthalpy, hydrate, "hydrate_enthalpy");
 }
 
 TEST_CASE("estimate: a file that is no estimators' is refused with its reason (Stage 519)") {

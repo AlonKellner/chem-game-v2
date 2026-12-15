@@ -94,6 +94,8 @@ The middle error with a value left out, and the root mean square error, which is
 
 - **519.a The complexes' heat capacities and volumes are too low by a known sign.** A correction by the charge that is
   neutralised would move how their constants change with temperature, so it is a change in behaviour (T-GEN-8).
+- **519.e A table set is checked before anything could fill it.** A solid that a reaction makes at its surface needs a
+  density, so a set without it is refused as it is read. The first stage that fills rows does it ahead of that check.
 - **519.b Gas rows to score against.** The vapours' rows are fitted to vapour pressures, so T-GEN-2 needs the measured gas
   values beside them.
 - **519.c Joback and Reid's own paper was not read,** nor the published version of Glasser and Jenkins 2016
