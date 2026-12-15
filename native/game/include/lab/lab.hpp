@@ -80,7 +80,13 @@ struct LayerView {
 	// (Stage 460) what its solutes take beyond their volumes at infinite dilution (Stage 427's volume of mixing, its
 	// solutes' part, mL): its solution's volume is its liquids', theirs and this (a solution's index, §12.3)
 	double solutes_mixing_ml = 0.0;
+	// (Stage 485, GAME_SPEC §11 What floats) its solids' own volume that does not rest on the floor: they raise what is over
+	// them where they lie, so a band over them stands that much higher
+	double off_ml = 0.0;
 	std::vector<SubstanceView> contents;
+	// its solution's volume (mL): its liquids', what is dissolved in them and their mixing (its liquids' alone left a salt's
+	// volume out: a column of brine under water was drawn short of where it stands)
+	double solution_ml() const;
 	// (Stage 127) it meets the liquid under it (the next layer down that holds any) at a boundary of liquids that do not
 	// mix (GAME_SPEC §6): the picture's strata (§12.3), the quantity `liquids`
 	bool apart = false;

@@ -1819,6 +1819,7 @@ struct Lab::Impl {
 	struct Floored {
 		std::vector<double> m3;
 		double off_m3 = 0.0, rising_m3 = 0.0;
+		std::vector<std::pair<CellId, double>> off; // what of `off_m3` each cell holds (its whole, split side by side: none)
 	};
 	Floored floored_of(const Item &x) const;
 	// (Stage 485) what lies of its solids off its floor, for the view: each place it lies at (ItemView::Slab)

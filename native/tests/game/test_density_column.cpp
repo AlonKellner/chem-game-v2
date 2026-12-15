@@ -4,13 +4,20 @@
 #include <doctest/doctest.h>
 
 #include <fstream>
+#include <algorithm>
+#include <cmath>
 #include <memory>
 #include <sstream>
 #include <string>
+#include <utility>
+#include <vector>
 
 #include <nlohmann/json.hpp>
 
+#include "lab/glassware.hpp"
 #include "lab/lab.hpp"
+#include "lab/optics_scene.hpp"
+#include "lab/ui.hpp"
 
 namespace {
 
@@ -123,4 +130,75 @@ TEST_CASE("density column: the solutions poured at once, not laid gently, mix as
 	// (the mixture some 1.10 g/cm3: polystyrene floats on it, nylon sinks through it)
 	CHECK(rests(c, "polystyrene") == doctest::Approx(c.condensed_ml).epsilon(0.01));
 	CHECK(rests(c, "nylon_66") == 0.0);
+}
+
+// (the user's look, 2026-12-15: a strip of each liquid's colour on the far side of the beads, the bands' tops found from
+// their liquids' volume alone)
+TEST_CASE("density column: the picture's boundaries stand where the liquids' are, each bed of beads drawn on one: the liquid under it one colour, over it another's (Stage 485)") {
+	std::string why;
+	auto ui = lab::Ui::open(read("data/benches/density_column.json"), why);
+	REQUIRE_MESSAGE(ui != nullptr, why);
+	namespace L = lab::optics_layout;
+	// each of the cylinder's bands as drawn, from its floor: its top, cm, with what the lab has under that top, mL
+	const auto bands = [&](lab::OpticsScene &scene, int &body) {
+		ui->frame(1.0 / 60.0);
+		scene = ui->optics();
+		body = lab::optics_body(scene, "cylinder");
+		REQUIRE(body >= 0);
+		const int set = static_cast<int>(scene.table[static_cast<size_t>(L::HEADER_VECS + body * L::BODY_VECS + L::SET) * 4]);
+		const float *row = &scene.rows[static_cast<size_t>((set * L::ROWS_PER_SET + L::BANDS_ROW) * L::ROW)];
+		const lab::ItemView v = item(ui->lab(), "cylinder");
+		REQUIRE(static_cast<size_t>(row[0]) == v.layers.size());
+		std::vector<std::pair<double, double>> out;
+		double ml = v.sediment_ml();
+		for (size_t k = 0; k < v.layers.size(); ++k) {
+			const lab::LayerView &y = v.layers[v.layers.size() - 1 - k];
+			ml += y.solution_ml() + y.off_ml;
+			out.emplace_back(row[3 + L::BAND_STRIDE * static_cast<int>(k)], ml);
+		}
+		CHECK(ml == doctest::Approx(v.condensed_ml).epsilon(1e-6)); // (its layers are all it holds)
+		return out;
+	};
+	for (const std::string from : { "salt_26", "salt_20", "salt_10", "water" }) {
+		ok(ui->lab(), json{ { "do", "pour" }, { "from", from }, { "to", "cylinder" }, { "all", true }, { "gentle", true } });
+		ok(ui->lab(), json{ { "do", "wait" }, { "seconds", 5 } });
+	}
+	lab::OpticsScene scene;
+	int body = -1;
+	const lab::ItemView poured = item(ui->lab(), "cylinder");
+	const lab::glass::Vessel *g = lab::glass::find(poured.glassware, poured.nominal_ml);
+	REQUIRE(g != nullptr);
+	const std::vector<std::pair<double, double>> plain = bands(scene, body);
+	for (size_t k = 0; k + 1 < plain.size(); ++k) { // (no beads: each boundary at its liquids' mark on the scale)
+		CHECK(std::fabs(plain[k].first - g->level(plain[k].second)) < 0.03);
+	}
+	for (const std::string from : { "pp", "hdpe", "ps", "nylon", "pmma", "pet" }) {
+		ok(ui->lab(), json{ { "do", "tip" }, { "from", from }, { "to", "cylinder" }, { "all", true } });
+		ok(ui->lab(), json{ { "do", "wait" }, { "seconds", 5 } });
+	}
+	ok(ui->lab(), R"({"do": "wait", "seconds": 60})"_json);
+	const std::vector<std::pair<double, double>> laid = bands(scene, body);
+	const lab::ItemView v = item(ui->lab(), "cylinder");
+	REQUIRE(v.slabs.size() == 4);
+	const double *lie = &scene.lies[static_cast<size_t>(body) * L::SHAPE_BLOCK * 4];
+	for (size_t k = 0; k < 3; ++k) {
+		const double foot = lie[L::SLABS_LIE + 2 * static_cast<int>(k)];
+		size_t at = 0;
+		for (size_t j = 1; j < laid.size(); ++j) {
+			at = std::fabs(laid[j].first - foot) < std::fabs(laid[at].first - foot) ? j : at;
+		}
+		MESSAGE(v.slabs[k].solids[0].first << ": its foot drawn at " << foot << " cm, the nearest boundary at " << laid[at].first);
+		CHECK(std::fabs(laid[at].first - foot) < 0.01);
+		// (and it is the boundary of two liquids: their salt)
+		const auto salt = [&](size_t from_floor) {
+			const lab::LayerView &y = v.layers[v.layers.size() - 1 - from_floor];
+			double na = 0.0;
+			for (const lab::SubstanceView &s : y.contents) {
+				na += s.species == "sodium_ion" ? s.g : 0.0;
+			}
+			return na / y.liquid_ml;
+		};
+		REQUIRE(at + 1 < laid.size());
+		CHECK(salt(at) > 1.2 * salt(at + 1));
+	}
 }

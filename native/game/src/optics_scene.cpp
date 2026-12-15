@@ -1544,10 +1544,10 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 					const bool split = v.split > 0.0 && v.layers_right.size() > 1;
 					double layered_ml = 0.0;
 					for (const LayerView &layer : v.layers) {
-						layered_ml += layer.liquid_ml;
+						layered_ml += layer.solution_ml() + layer.off_ml; // (Stage 485: its solutes' volume, and what floats in it)
 					}
 					for (size_t k = 1; split && k < v.layers_right.size(); ++k) {
-						layered_ml += v.layers_right[k].liquid_ml;
+						layered_ml += v.layers_right[k].solution_ml();
 					}
 					const double liquid_cm3 = std::max(v.condensed_ml - sediment, 0.0) + v.displaced_ml, scale = layered_ml > 0.0 ? liquid_cm3 / layered_ml : 0.0;
 					// (Stage 208) each band's top the level of the surface's own shape holding what lies under it, as the surface
@@ -1568,7 +1568,7 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 							for (size_t k = 0; k < bands; ++k) {
 								const LayerView &layer = side[side.size() - 1 - k]; // (the view lists them from the top)
 								const int band_set = band_set_of(layer);
-								below += layer.liquid_ml;
+								below += layer.solution_ml() + layer.off_ml;
 								const double over = k + 1 == bands ? 1e9 : drawn(contents::lying(*made, lie[3], (share < 1.0 ? below / share : below) * scale, sediment, 0.0, body.side, of, lies_as.slope, lies_as.apex, lies_as.level_cm3).liquid_level);
 								table[1 + BAND_STRIDE * k] = static_cast<float>(band_set);
 								table[2 + BAND_STRIDE * k] = static_cast<float>(under);
@@ -1782,8 +1782,16 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 					slabs.erase(std::min_element(slabs.begin(), slabs.end(), [](const auto *a, const auto *b) { return a->to_ml - a->from_ml < b->to_ml - b->from_ml; }));
 				}
 				for (size_t k = 0; l.liquid && k < slabs.size(); ++k) {
-					const double in_ml = v.displaced_ml; // (what stands in it raises what is over it: its liquid's level has it)
-					const auto holds = [&](double ml) { return ml + 1e-6 * v.condensed_ml >= v.condensed_ml ? l.liquid_level + 1.0 : contents::level_of(*made, lie[3], ml * (v.condensed_ml + in_ml) / v.condensed_ml); };
+					// (as its bands' tops are found: the level that holds what lies under it over the sediment, with what stands in
+					// it, so that a slab on an interface lies where its picture's is)
+					const double over_floor = v.condensed_ml - v.sediment_ml(), stands = over_floor > 0.0 ? (std::max(v.condensed_ml - sediment, 0.0) + v.displaced_ml) / over_floor : 0.0;
+					const auto holds = [&](double ml) {
+						if (ml + 1e-6 * v.condensed_ml >= v.condensed_ml) {
+							return l.liquid_level + 1.0;
+						}
+						const double under_ml = (ml - v.sediment_ml()) * stands;
+						return under_ml > 0.0 ? contents::lying(*made, lie[3], under_ml, sediment, 0.0, body.side, of, lies_as.slope, lies_as.apex, lies_as.level_cm3).liquid_level : contents::level_of(*made, lie[3], ml);
+					};
 					lie[SLABS_LIE + 2 * static_cast<int>(k)] = drawn(holds(slabs[k]->from_ml));
 					lie[SLABS_LIE + 2 * static_cast<int>(k) + 1] = drawn(holds(slabs[k]->to_ml));
 				}

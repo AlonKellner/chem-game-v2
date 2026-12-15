@@ -330,7 +330,7 @@ auto Ui::Impl::paint_flat(bool only_rays) -> void {
 			const int set = set_of(b);
 			const double lies_ml = v->off_ml > 0.0 ? v->sediment_ml() : v->solid_ml; // (Stage 485: what floats is drawn where it floats)
 			const double solid_top = lies_ml > 0.0 ? g->level(lies_ml) : g->floor;
-			const double liquid_top = v->liquid_ml > 0.0 ? g->level(v->solid_ml + v->liquid_ml) : solid_top;
+			const double liquid_top = v->liquid_ml > 0.0 ? g->level(std::max(v->condensed_ml, v->solid_ml + v->liquid_ml)) : solid_top; // (Stage 485: its solutes' volume too, as its bands')
 			const double chord = 2.0 * g->radius_inside(std::clamp(0.5 * (solid_top + liquid_top), g->floor, g->height));
 			const float *bands = row_of(set, BANDS_ROW);
 			const int band_count = bands != nullptr ? static_cast<int>(bands[0]) : 0;

@@ -1151,6 +1151,7 @@ auto Lab::Impl::floored_of(const Item &x) const -> Floored {
 	out.m3.assign(state_of(0).amount.size(), 0.0);
 	for (size_t k = 0; k < n; ++k) {
 		const CellState &state = state_of(k);
+		const double before = out.off_m3;
 		for (size_t s = 0; s < state.amount.size() && s < out.m3.size(); ++s) {
 			const SpeciesDef &def = table().species(SpeciesId{ static_cast<int32_t>(s) });
 			if (state.amount[s] <= 0 || def.wall || def.phase != Phase::Solid || !(def.molar_volume > 0.0)) {
@@ -1166,6 +1167,9 @@ auto Lab::Impl::floored_of(const Item &x) const -> Floored {
 			out.off_m3 += floor ? 0.0 : m3;
 			out.rising_m3 += rho[k] > 0.0 && buoyant(own, rho[k], true) > 0.0 ? m3 : 0.0;
 		}
+		if (one && out.off_m3 > before) {
+			out.off.emplace_back(cells[k], out.off_m3 - before);
+		}
 	}
 	return out;
 }
@@ -1176,6 +1180,21 @@ auto Lab::Impl::slabs_of(const Item &x, ItemView &v) const -> void {
 		return;
 	}
 	v.off_ml = off.off_m3 * 1e6;
+	if (!off.off.empty() && v.layers.size() > 1) { // (its layers are its surface's cell and each cell under it that holds anything)
+		size_t layer = 0;
+		const auto into = [&](CellId c) {
+			for (const auto &[of, m3] : off.off) {
+				v.layers[layer].off_ml += of.index == c.index ? m3 * 1e6 : 0.0;
+			}
+			++layer;
+		};
+		into(x.cell);
+		for (const CellId c : chains_of(x)[0]) {
+			if (layered_cell(c) && layer < v.layers.size()) {
+				into(c);
+			}
+		}
+	}
 	// what lies of each set: a cream's share of what rises, a bed's of what sinks (a lump lies whole)
 	const Whole all = whole_of(x);
 	Set up;

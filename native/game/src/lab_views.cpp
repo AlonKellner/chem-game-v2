@@ -1280,6 +1280,14 @@ auto Lab::Impl::grams(const Item &x, SpeciesId s) const -> double {
 	return g;
 }
 
+double LayerView::solution_ml() const {
+	double ml = liquid_ml;
+	for (const SubstanceView &s : contents) {
+		ml += liquid_ml > 0.0 && s.phase == 'a' && !s.wall ? s.ml : 0.0;
+	}
+	return liquid_ml > 0.0 ? std::max(ml + solutes_mixing_ml, 0.0) : 0.0;
+}
+
 // one cell as a layer (a column's; Stage 97: a tubing's slug)
 auto Lab::Impl::cell_layer(CellId c) const -> LayerView {
 	static const char PHASE[] = { 's', 'l', 'g', 'a' };
