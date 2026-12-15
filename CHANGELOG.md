@@ -1,5 +1,12 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-15, Stage 497; the temperature a hot cell may change by in a step)
+
+- `docs/TDD_497_HOT_CELLS.md` (R-CORE-1, pace; GAME_SPEC §3). The guide held any cell whose matter changes to 0.5 K a
+  step, whatever its temperature: magnesium's crucible, cooling from 2,900 °C, to 1/190 s.
+  - Above 373 K, the hottest cell 0.5 K was calibrated on, the limit grows as T², what makes the same change of 1 / T.
+  - Magnesium_oxide at 100x: 12,562 steps → 6,452.
+
 ## Unreleased (2026-12-14, Stage 483; the spirit lamp's flame: its heat over the step, its zone passing)
 
 - `docs/TDD_483_COMBUSTION_FLAME.md` (R-CORE-1, pace; GAME_SPEC §5, §13). Combustion held every step at 1/240 s: the
