@@ -284,6 +284,36 @@ TEST_CASE("kept: a vessel carried across the bench leaves the beams whose rays f
 	CHECK(fired > 0);
 }
 
+TEST_CASE("kept: the view turned to the infrared and back, nothing moving: no beam of the one stands for the other's, a vessel with nothing behind it among them (O12; Stage 518)") {
+	// What the scene before had behind a vessel is said in the same breath as that there was no such scene; told of the
+	// infrared (Stage 517), "none" was the visible's "nothing behind it", and the glass kept the visible's rays.
+	std::string why;
+	std::unique_ptr<lab::Ui> ui = lab::Ui::open(read("data/benches/lab.json"), why);
+	REQUIRE_MESSAGE(ui != nullptr, why);
+	lab::Play play;
+	REQUIRE_MESSAGE(lab::Play::read(read("data/plays/cost.json"), play, why), why);
+	for (int i = 0; i < 6000 && play.next(*ui) && play.mark() != "settled"; ++i) {
+		ui->frame(1.0 / 120.0);
+	}
+	lab::OpticsFrames kept(STEP / 2, STEP / 2, 1920 / STEP, 1080 / STEP, 16.0, STEP);
+	for (int f = 0; f < 4; ++f) {
+		kept.frame(ui->optics());
+	}
+	for (const bool infrared : { true, false, true }) {
+		ui->set_infrared(infrared);
+		ui->frame(0.0);
+		const lab::OpticsScene &scene = ui->optics();
+		REQUIRE((scene.table[4 * 4 + 3] > 0.5f) == infrared); // (the header's range)
+		for (int f = 0; f < 3; ++f) {
+			kept.frame(scene);
+			int64_t held = 0;
+			const std::string o12 = lab::check_O12(kept, scene, STEP / 2, STEP / 2, 1920, 1080, STEP, &held);
+			CHECK_MESSAGE(o12 == "", (infrared ? "infrared" : "visible") << ", frame " << f << ": " << o12);
+			CHECK(held > 250);
+		}
+	}
+}
+
 TEST_CASE("kept: O12 fires where a beam is kept for what has since moved, or its rows said narrower than its rays' (Stage 248); a change of colour alone traces no beam (Stage 33)") {
 	std::string why;
 	std::unique_ptr<lab::Ui> ui = lab::Ui::open(read("data/benches/lab.json"), why);

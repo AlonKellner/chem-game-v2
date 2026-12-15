@@ -6247,12 +6247,19 @@ bool flew_clear(float packed_box, vec4 crossed, vec2 p) {
 	vec4 box = flew_box(packed_box, p);
 	return box.x > moved.z || box.z < moved.x || box.y > moved.w || box.w < moved.y;
 }
+// No body's signature: the visible's are 0 and more, the infrared's -1 and less (shape_told). What the scene says where it
+// had none is -1, and told of the infrared that is 0, the visible's of a vessel with nothing behind it: its rays stood for
+// the infrared's.
+const float NONE_STOOD = -0.5;
 // the signature of what its rays may reach as the scene before had it (as path_of's q.shape.y)
 float stood_before(Path q) {
 	if (q.refractor < 0) {
 		return 0.0;
 	}
 	float was = scene_vec(STOOD_BASE + 3 + q.refractor / 4)[q.refractor % 4];
+	if (was < -0.5) {
+		return NONE_STOOD; // (the scene before had other bodies, or was another view)
+	}
 	float lifts = 0.0;
 #ifdef OPTICS_LIMITS_TAG
 	lifts = float(OPTICS_LIMITS_TAG);
@@ -7229,7 +7236,7 @@ int corner_at(vec2 corner) {
 void corner_step(vec2 corner) {
 	int at = corner_at(corner);
 	vec2 key = vec2(-1.0, 0.0); // nothing near: its ray goes straight
-	float stood = -1.0; // (Stage 518: its surroundings' signature as the scene before had it)
+	float stood = NONE_STOOD; // (Stage 518: its surroundings' signature as the scene before had it)
 	vec2 content = vec2(0.0, 0.0);
 	vec2 zone = vec2(1.0e30, -1.0e30);
 	bool near = near_any(corner);

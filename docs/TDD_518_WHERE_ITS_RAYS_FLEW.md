@@ -100,6 +100,11 @@ asked alone reads its own scene's wall" under the sanitizers.
 (`stood_before`). A correction's job keeps both what that stage and this one put in its last place: the low part of its beam's
 place in the pool stays there, and where its rays flew goes in its second vector, read by nothing once the part is traced.
 
+The two together settled the infrared view wrong: 1,790 to 1,998 pixels of the demo's `4_infrared` off the truth, at each of four
+runs, where each stage alone has 4 to 10. The scene says -1 where the scene before had nothing to compare; told of the infrared
+that is 0, the visible's tag of a vessel with nothing behind it, and its glass kept the visible's rays. None is now a value no tag
+has (`NONE_STOOD`): 4 pixels. Held by "the view turned to the infrared and back" (O12 at each turn), which fails without it.
+
 ## 6. The A/B
 
 A player's governed frame on the M3 Pro, `tools/census.py`'s plays (a minute of a person at each experiment) against main with
