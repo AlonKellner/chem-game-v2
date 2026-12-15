@@ -3535,9 +3535,9 @@ For each light:
    A light keeps two tables over its energy, built on the CPU at whatever resolution its lines need
    (a line a hundredth of a nanometre wide is resolved): the wavelength at each share of the
    energy, and the cumulative colour up to it. From them the GPU forms the `n` bands for any `n`.
-   (Stage 498) No entry of a table is wider than 2 nm where the light has a continuum: at the ends of the visible, where
-   the eye takes next to nothing, equal shares of the energy were tens of nanometres wide, and a line of a thing's own
-   there (a flame's potassium, 766.5 nm) took the mean weight of all of it. It costs the bands under a hundredth.
+   (Stage 498) The room light's last entry runs from 715 to 780 nm, where its light falls a hundredfold: the cumulative
+   colour inside it is read by the nanometre (after the table the other way), or a narrow line there (a flame's potassium,
+   766.5 nm) weighs ten times its own. The bands are where they were.
 2. **One point per band.** Each band carries one point at an exact wavelength inside it, placed
    by an offset that is the pixel's own and moves every frame (a golden-ratio step, so successive
    frames fill the band evenly). At its point the band reads every layer between the light and

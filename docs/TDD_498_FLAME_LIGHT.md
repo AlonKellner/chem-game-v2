@@ -50,15 +50,17 @@ CORE, Spiral and PubMed Central refuse an automated reader: nothing of theirs wa
   the rest had no red. Four faults, one under another:
   - `share_at` placed a cut to 1/16384 of the light's share, up to 10 nm off past 745 nm, so the cuts about the 766.5 nm
     line missed it. 22 halvings, not 14.
-  - With the cut in its place the red was ten times the spectrum's: the light's table gave each entry an equal share of the
-    light's energy, and its last covered some 70 nm as if the light were even across it. No entry is wider than 2 nm now
-    (`chem::optics::ENTRY_NM`; GAME_SPEC §12.2), which takes a hundredth of the entries; the two end bands of sixteen hold
-    up to 15 % less light than the rest. By hand the line adds 0.34 of the room's red over 90 px: drawn 3.1 before and
-    0.32 now; the truth had 0.003 (it stepped over the line) and has 0.34 now. O4 could not have found it.
+  - With the cut in its place the red was ten times the spectrum's: the light's table gives each entry an equal share of the
+    light's energy, and its last, 715 to 780 nm, was read as if the light were even across it. Its colour there is now read
+    by the nanometre (`share`; GAME_SPEC §12.2). By hand the line adds 0.330 of the room's red; drawn 0.321 (3.1 before), in
+    the truth 0.323 (0.003 before: it stepped over the line, so O4 could not have found it).
+    **Rejected**: no entry of the table wider than 2 nm. It put the line right and took a hundredth of every pixel's
+    points to the ends of the light: O3's random spectra settled twice as far off (0.11 to 0.25 on the mean, the worst 2.3
+    to 8.9, two of 1500 visible), over eight seeds and at 4 and 8 nm in proportion. CI's gate found it.
   - Its violet pair at 404 nm is 1e-4 of its energy and a tenth of what the eye takes: a line now has its cuts by either.
   - Each line was read at one random point of a band it fills in part, and a pixel settled with what those points had found:
     a grain that stayed (6.5 on the eye metric between neighbours, sodium's 15.7). Cut at its whole nanometres, between
-    which the glow is a straight line, a band's middle is its mean: 0.8 and 4.4.
+    which the glow is a straight line, a band's middle is its mean: 0.8 and 3.2.
     (A pair of cuts of no width drew black pixels on the GPU alone: none is let be.)
 - **Blocks of light beside a puffing flame, on main too.** Violet there, pink with a ratio a colour. A puff is drawn as its
   column over its mean, and where the solver's column is next to nothing its harmonics were larger than it. A light never
@@ -93,7 +95,7 @@ CORE, Spiral and PubMed Central refuse an automated reader: nothing of theirs wa
 | 2 | The emitters, the blend, the gates | done |
 | 3 | Potassium's violet, copper chloride's blue | done |
 | 4 | The flicker's hue | done: 5.1 to 2.8 off (the still flame's own frames 2.3) |
-| 5 | The GPU: O4, the passes' cost, pictures | done: O4 as main's (§3; 4 and 7 off in `4_boiling` with the light's table as it is now); a frame's passes on `flicker.json` against main's 0.00 to +0.18 ms (3 %), starting again +0.32 (within its turns' spread); the pictures looked through: no grain, no dark pixel, no block |
+| 5 | The GPU: O4, the passes' cost, pictures | done: O4 as main's (§3); a frame's passes on `flicker.json` against main's 0.00 to +0.18 ms (3 %), starting again +0.32 (within its turns' spread); the pictures looked through: no grain, no dark pixel, no block |
 | 6 | The user's look | |
 
 ## Open
@@ -104,7 +106,4 @@ CORE, Spiral and PubMed Central refuse an automated reader: nothing of theirs wa
 - Potassium's faint continuum: no measured strength was found.
 - O4's record for `4_boiling` (2) and `4_infrared` (7) is under what main's own runs show: to be written again with the
   user's approval, and the infrared's patch of some 137 pixels looked into.
-- The prism's slit (`test_refraction.cpp`, may fail, Open since Stage 35): its row has 5 pixels visibly wrong before the
-  turn and 6 after, where Stage 488's build has 3 and 6. The light's table (§3) moves the bands' edges by up to a hundredth
-  of the light, and is the likely cause; not traced.
-- Sodium's flame keeps a faint grain (4.4 on the eye metric between neighbours at most, in a light ten times the room's).
+- Sodium's flame keeps a faint grain (3.2 on the eye metric between neighbours at most, in a light ten times the room's).

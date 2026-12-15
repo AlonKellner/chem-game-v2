@@ -219,7 +219,7 @@ EnergyTable energy_table(const Spectrum &continuum, std::span<const Line> lines)
 	}
 	std::sort(grid.begin(), grid.end());
 	const double w = white();
-	std::vector<double> energy{ 0.0 }, widths;
+	std::vector<double> energy{ 0.0 };
 	std::vector<Xyz> colour{ Xyz{} };
 	for (size_t i = 0; i + 1 < grid.size(); ++i) {
 		const double nm = (grid[i] + grid[i + 1]) / 2.0, width = grid[i + 1] - grid[i];
@@ -231,18 +231,6 @@ EnergyTable energy_table(const Spectrum &continuum, std::span<const Line> lines)
 		const Xyz &c = colour.back();
 		colour.push_back(Xyz{ c.x + o.x * radiance * width / w, c.y + o.y * radiance * width / w, c.z + o.z * radiance * width / w });
 		energy.push_back(energy.back() + radiance * width * display_weight(nm));
-		widths.push_back(lerp_table(continuum, nm) > 0.0 ? width : 0.0); // (where there is light between its lines)
-	}
-	// (Stage 498) no entry wider than ENTRY_NM: where the light is next to nothing to the eye (the far red's last 4096th was
-	// some 70 nm, as if even across it) a thing's own narrow line was weighed by the mean of all of it, potassium's at
-	// 766.5 nm ten times over. A floor under the light's energy a nanometre, for its cuts alone: its colour is its own
-	const double floor = energy.back() / (ENERGY_STEPS * ENTRY_NM - (COUNT - 1));
-	double shared = 0.0, was = 0.0;
-	for (size_t i = 0; i < widths.size(); ++i) {
-		const double own = energy[i + 1] - was;
-		was = energy[i + 1];
-		shared += std::max(own, floor * widths[i]);
-		energy[i + 1] = shared;
 	}
 	EnergyTable t;
 	t.total = colour.back();

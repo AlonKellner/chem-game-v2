@@ -18,7 +18,8 @@
 //                            depth per centimetre, its solids' reflectance, its wall's depth
 //   vec4 line_vec(int i)     narrow lines: centre (nm), full width at half maximum, depth per cm at the peak
 //   vec4 light_vec(int i)    the room light's energy table: nm - 380, and its colour up to there, X Y Z;
-//                            and after its LIGHT_ENTRIES, the share of its energy up to each whole nm (x)
+//                            and after its LIGHT_ENTRIES, the share of its energy up to each whole nm (x) and, over its
+//                            last entry (Stage 498), its colour up to there, X Y (z, w)
 //   vec4 wall_vec(int i)     the wall as a table (lab/optics_scene.hpp): what is drawn behind the bodies
 //   vec4 shape_vec(int i)    each bending body's surfaces and how it lies (lab/optics_scene.hpp: the shapes)
 //   vec4 corner_vec(int i), void corner_put(int i, vec4 v)   the lattice of pixel corners (below: corners shared)
@@ -9200,7 +9201,16 @@ float band_light(Path q, float u0, float u1, float t, float one_nm) {
 vec4 share(float u) {
 	float x = clamp(u, 0.0, 1.0) * 4096.0;
 	int j = min(int(floor(x)), 4095) + band_range * LIGHT_SIZE; // (the range's light: Stage 46)
-	return mix(light_vec(j), light_vec(j + 1), x - float(min(int(floor(x)), 4095)));
+	vec4 v = mix(light_vec(j), light_vec(j + 1), x - float(min(int(floor(x)), 4095)));
+	if (j == 4095) {
+		// (Stage 498) the visible's last entry is 65 nm wide and its light falls a hundredfold across it: its colour up to
+		// here by the nanometre, after the table the other way (no Z there), or a line at 766 nm weighs ten times its own
+		int i = min(int(floor(v.x)), ROW - 2);
+		vec4 up = mix(light_vec(LIGHT_ENTRIES + i), light_vec(LIGHT_ENTRIES + i + 1), v.x - float(i));
+		v.y = up.z;
+		v.z = up.w;
+	}
+	return v;
 }
 
 vec3 to_linear_srgb(vec3 c) {
@@ -9217,7 +9227,8 @@ vec3 to_linear_srgb(vec3 c) {
 float share_at(float nm) {
 	float a = 0.0;
 	float b = 1.0;
-	// (Stage 498: 22 halvings, not 14: the light's table's entries are at most 2 nm wide, and a cut stands where it is asked)
+	// (Stage 498: 22 halvings, not 14: a 16384th of the share is 16 nm in the light's last entry, and a cut about a line there
+	// missed it)
 	for (int it = 0; it < 22; it++) {
 		float m = 0.5 * (a + b);
 		if (share(m).x + 380.0 < nm) {
@@ -9356,6 +9367,17 @@ vec3 truth(Path q, int shares) {
 		vec4 b = share(float(j + 1) / float(shares));
 		float lo = float(j) / float(shares);
 		float hi = float(j + 1) / float(shares);
+		if (j == 4095) {
+			// (Stage 498: the last entry a nanometre at a time, where a line may stand)
+			for (int k = 0; k < 64; k++) {
+				hi = (4095.0 + float(k + 1) / 64.0) / 4096.0;
+				b = share(hi);
+				sum = sum + vec3(b.y - a.y, b.z - a.z, b.w - a.w) * flat_band_by(q, sp, wall, lo, hi, 0.5, 0.0);
+				a = b;
+				lo = hi;
+			}
+			break;
+		}
 		sum = sum + vec3(b.y - a.y, b.z - a.z, b.w - a.w) * flat_band_by(q, sp, wall, lo, hi, 0.5, 0.0);
 	}
 	return to_linear_srgb(sum);

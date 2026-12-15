@@ -583,7 +583,7 @@ TEST_CASE("flame: a metal's lines show no grain: each is cut at its whole nanome
 			}
 		}
 		MESSAGE(el << ": a pixel beside its neighbours " << grain << " at most, beside the truth " << off);
-		CHECK(grain < (el[0] == 'K' ? 1.5 : 5.5)); // (0.8 and 4.4, sodium's in a light ten times the room's; 6.5 and 15.7 with each line read at one point of its band)
+		CHECK(grain < (el[0] == 'K' ? 1.5 : 4.5)); // (0.8 and 3.2, sodium's in a light ten times the room's; 6.5 and 15.7 with each line read at one point of its band)
 		CHECK(off < 4.0);
 	}
 	// every metal's cuts, alone and together: each pair of some width (one of none drew black pixels on the GPU, its line's
@@ -597,21 +597,45 @@ TEST_CASE("flame: a metal's lines show no grain: each is cut at its whole nanome
 			CHECK((from >= 380.0 && to <= 780.0));
 		}
 	}
-	// potassium's red is the spectrum's: its glow at 766.5 and 769.9 nm by the room's light and the eye there, over 90 px
+	// potassium's red is the spectrum's: its glow past 715 nm by the room's light and the eye there, over the glow's path at
+	// its middle (88.7 px), drawn and in the truth (nine times it, and a hundredth of it, with the light's last entry even)
 	const std::array<double, 401> g = lab::flame::glow({ { "K", 2e-6 } }, 2200.15);
-	double x = 0.0, white = 0.0;
+	const std::vector<std::pair<double, double>> cut = lab::flame::spikes({ { "K", 2e-6 } }, 2200.15);
+	double x = 0.0, y = 0.0, white = 0.0;
+	std::array<double, 401> red{}, none{};
 	for (size_t i = 0; i < 401; ++i) {
 		white += chem::optics::d65()[i] * chem::optics::ybar()[i];
-		x += i > 350 ? g[i] * chem::optics::d65()[i] * chem::optics::xbar()[i] : 0.0;
+		red[i] = i > 350 ? g[i] : 0.0;
+		x += red[i] * chem::optics::d65()[i] * chem::optics::xbar()[i];
+		y += red[i] * chem::optics::d65()[i] * chem::optics::ybar()[i];
 	}
-	MESSAGE("potassium's red adds " << 90.0 * x / white << " of X over 90 px");
-	const auto &room_light = chem::optics::room_light();
-	double drawn = 0.0;
-	for (int j = 0; j < chem::optics::ENERGY_STEPS; ++j) {
-		const auto &a = room_light.entry[static_cast<size_t>(j)], &b = room_light.entry[static_cast<size_t>(j) + 1];
-		const double nm = 0.5 * (a.nm + b.nm) - 380.0;
-		const size_t i = std::min(static_cast<size_t>(nm), size_t{ 399 });
-		drawn += nm > 350.0 ? (b.up_to.x - a.up_to.x) * (g[i] + (g[i + 1] - g[i]) * (nm - static_cast<double>(i))) : 0.0;
+	const double by_hand = 88.7 * (3.2404542 * x - 1.5371385 * y) / white;
+	double drawn[2], truth[2];
+	for (int with = 0; with < 2; ++with) {
+		lab::OpticsBody cone;
+		cone.shape = lab::OpticsBody::Cone;
+		cone.x = 400.0f;
+		cone.y = 200.0f;
+		cone.w = 140.0f;
+		cone.h = 240.0f;
+		cone.light = "flame_mantle";
+		cone.kelvin = 2200.15;
+		cone.id = 5;
+		cone.glow_add = with ? &red : &none;
+		cone.glow_spikes = &cut;
+		lab::OpticsScene scene;
+		lab::optics_compose(scene, room, { cone });
+		lab::OpticsFrames frames(468, 350, 4, 4, 16.0, 1, true);
+		for (int f = 0; f < 64; ++f) {
+			frames.frame(scene);
+		}
+		double c[3];
+		frames.colour(scene, 470, 352, c);
+		drawn[with] = c[0];
+		lab::optics_truth(scene, 470, 352, c);
+		truth[with] = c[0];
 	}
-	CHECK(drawn == doctest::Approx(x / white).epsilon(0.2)); // (ten times it, before the table's entries were held to 2 nm)
+	MESSAGE("potassium's red adds " << by_hand << " by hand, " << drawn[1] - drawn[0] << " drawn, " << truth[1] - truth[0] << " in the truth");
+	CHECK(drawn[1] - drawn[0] == doctest::Approx(by_hand).epsilon(0.15));
+	CHECK(truth[1] - truth[0] == doctest::Approx(by_hand).epsilon(0.1));
 }

@@ -158,43 +158,9 @@ TEST_CASE("optics: a light's energy table holds its whole colour, cut in equal s
 			}
 		}
 	}
-	// (Stage 498: but for the two at the ends, which hold a little less: no entry of theirs is wider than 2 nm)
-	double least = 1.0;
-	for (int k = 0; k < 16; ++k) {
-		if (k > 0 && k < 15) {
-			CHECK(energy[k] / total == doctest::Approx(1.0 / 16.0).epsilon(0.02));
-		}
-		least = std::min(least, energy[k] / total);
+	for (const double e : energy) {
+		CHECK(e / total == doctest::Approx(1.0 / 16.0).epsilon(0.01));
 	}
-	MESSAGE("the least band holds " << least * 16.0 << " of a sixteenth");
-	CHECK(least > 0.8 / 16.0);
-}
-
-TEST_CASE("optics: no entry of the room's light is wider than 2 nm, so a thing's own line weighs at the ends of the light what the light weighs there, not the mean of a wide entry (Stage 498)") {
-	const EnergyTable &room = chem::optics::room_light();
-	double widest = 0.0;
-	for (int j = 0; j < chem::optics::ENERGY_STEPS; ++j) {
-		widest = std::max(widest, room.entry[static_cast<size_t>(j) + 1].nm - room.entry[static_cast<size_t>(j)].nm);
-	}
-	CHECK(widest <= chem::optics::ENTRY_NM * 1.001);
-	// potassium's lines, its red (766.5 nm) and its violet (404.4), and others near the ends: the table's colour a
-	// nanometre there is the light's own (its density within an entry, so within a tenth)
-	double off = 0.0;
-	for (const double nm : { 390.5, 404.4, 420.3, 589.0, 705.2, 724.5, 766.5, 769.9 }) {
-		size_t j = 0;
-		while (j + 2 < room.entry.size() && room.entry[j + 1].nm <= nm) {
-			++j;
-		}
-		const double table = (room.entry[j + 1].up_to.x - room.entry[j].up_to.x) / (room.entry[j + 1].nm - room.entry[j].nm);
-		const double own = chem::optics::d65_at(nm) * chem::optics::observer_at(nm).x * room.total.y;
-		double white = 0.0;
-		for (double l = 380.05; l < 780.0; l += 0.1) {
-			white += chem::optics::d65_at(l) * chem::optics::observer_at(l).y * 0.1;
-		}
-		off = std::max(off, std::abs(table / (own / white) - 1.0));
-	}
-	MESSAGE("the widest entry " << widest << " nm; the table's colour at a line off the light's by " << off << " at most");
-	CHECK(off < 0.1);
 }
 
 TEST_CASE("optics: a lamp of narrow lines: each line owns its share of the bands, and no frame loses any of its light (Stage 10)") {

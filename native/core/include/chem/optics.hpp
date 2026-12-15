@@ -143,7 +143,6 @@ double d65_at(double nm);
 // room's white is Y = 1. Built at whatever resolution its lines need: a line a
 // hundredth of a nanometre wide is resolved, and owns its share of the entries.
 inline constexpr int ENERGY_STEPS = 4096;
-inline constexpr double ENTRY_NM = 2.0; // (Stage 498) and no entry wider than this, where the light is next to nothing
 struct EnergyEntry {
 	double nm = 0.0;
 	Xyz up_to;

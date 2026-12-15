@@ -2496,6 +2496,22 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 				// (Stage 90: the room's white at its lights' level, so a hot thing's own light is brighter against them)
 				back[1] = static_cast<float>(light == 0 ? chem::optics::d65()[static_cast<size_t>(i)] / white_of().norm * ROOM_WHITE_CD_M2 * room.level / 683.002 : chem::optics::planck(nm, room.kelvin));
 			}
+			if (light == 0) {
+				// (Stage 498) over the last entry, 65 nm wide, its colour up to each whole nanometre: what the pass reads there
+				// (share), the light's own a tenth of a nanometre at a time down from the whole
+				chem::optics::Xyz left = table.entry[static_cast<size_t>(LIGHT_ENTRIES) - 1].up_to;
+				for (int i = ROW - 1; i >= 0; --i) {
+					float *back = &at[4 * (static_cast<size_t>(LIGHT_ENTRIES) + static_cast<size_t>(i))];
+					back[2] = static_cast<float>(left.x);
+					back[3] = static_cast<float>(left.y);
+					for (int k = 0; k < 10 && i > 0; ++k) {
+						const double nm = FIRST_NM_D + i - 0.05 - 0.1 * k, e = chem::optics::d65_at(nm) * 0.1 / white_of().norm;
+						const chem::optics::Xyz o = chem::optics::observer_at(nm);
+						left.x -= o.x * e;
+						left.y -= o.y * e;
+					}
+				}
+			}
 		}
 		{
 			// the temperature of a signal (on the room's scale), at 400 places evenly in its logarithm from 0.01 to 1000:
