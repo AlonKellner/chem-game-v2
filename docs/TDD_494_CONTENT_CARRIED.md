@@ -113,6 +113,26 @@ Merged with Stages 465 to 487 and 495 after the sign-off (the A/B above is from 
   before's, so it is not carried here: `colour_waits` gives its record the new tag by the same rule of rows, and it is
   coloured on its turn. A step that spent points is stamped a half more, so the carry reads the stamp whole.
 
+### The A/B again on main's later stages (2026-12-15)
+
+The table above is from 5fabc1e6. On main with Stages 465 to 495 (and the Mac restarted that morning: the two not told
+apart) the marks are lighter before this stage: siphon's waiting, all of Stage 495's rules and the carry off, 7.5 ms
+governed, where it was 15.4. The stage whole against Stage 495's tree without it, its own extension; three turns, turn
+about; the waiting mark's mean, ms:
+
+| Mark | Governed, 495 | Governed, with 494 | Governor off, 495 | Governor off, with 494 | the carry alone off |
+|---|---|---|---|---|---|
+| bell_jar | 8.31 (7.2 to 9.2) | 8.88 (7.8 to 9.5) | 10.79, 10.64 | 9.84, 9.82 | 10.39 |
+| siphon | 7.09 (6.9 to 7.4) | 6.79 (6.6 to 7.2) | 11.68, 11.70 | 13.16, 13.11 | 11.65 |
+| boiling_point | 9.78 (9.3 to 10.7) | 9.18 (8.8 to 9.7) | 12.11 | 12.58 | |
+
+(Two figures: two runs of three turns.) **A player's frame is as it was without the stage**, within the turns' spread:
+Stage 495's turns took the re-reads this stage was built to spare. With the governor off bell_jar keeps 8 %; siphon is
+12 % longer, by the carry alone. Pass by pass (waited) siphon's lean and full passes are no longer than before (5.5 and
+1.5 ms against 5.6 and 1.6); it is the corrections that grew (a frame's jobs 66,000 against 55,000 to 63,000): a
+carried pixel is not counted among the changed ones, so the colouring's part of the budget (`colour_points`) goes to
+the corrections. The governor takes that back.
+
 ## 5. Tests
 
 - `kept: a pixel whose key moved by what lies in a vessel alone ... (Stage 494)` (`test_kept.cpp`): bell_jar's census
