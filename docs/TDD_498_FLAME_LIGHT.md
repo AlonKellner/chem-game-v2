@@ -96,7 +96,7 @@ CORE, Spiral and PubMed Central refuse an automated reader: nothing of theirs wa
 | 3 | Potassium's violet, copper chloride's blue | done |
 | 4 | The flicker's hue | done: 5.1 to 2.8 off (the still flame's own frames 2.3) |
 | 5 | The GPU: O4, the passes' cost, pictures | done: O4 as main's (§3); a frame's passes on `flicker.json` against main's -0.03 to +0.17 ms (3 % at most), starting again within its turns' spread; the pictures looked through: no grain, no dark pixel, no block |
-| 6 | The user's look | |
+| 6 | The user's look | signed off 2026-12-15 |
 
 ## Open
 
