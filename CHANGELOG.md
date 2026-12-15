@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-15, Stage 503; a merge's records are checked before they are made again)
+## 0.503.0 (2026-12-15, Stage 503; a merge's records are checked before they are made again)
 
 - `docs/TDD_503_RECORDS_CHECKED_FIRST.md` (T-DEV). No behaviour of the lab changes, and no record does.
   - **An experiment whose records both sides of a merge touched** has its record, readings, points, pace floor and time
