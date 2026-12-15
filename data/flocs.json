@@ -6,6 +6,7 @@
 		"cap_shear_s": 30,
 		"breakup": 0.5,
 		"cohesive_um": 20,
+		"apart": ["polypropylene", "polyethylene", "polystyrene", "nylon_66", "pmma", "pet"],
 		"spread": 0.5
 	},
 	"drag": {

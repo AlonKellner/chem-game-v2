@@ -29,6 +29,7 @@ const Constants &constants() {
 		o.cap_shear_s = f.at("cap_shear_s").get<double>();
 		o.breakup = f.at("breakup").get<double>();
 		o.cohesive_m = f.at("cohesive_um").get<double>() * 1e-6;
+		o.apart = f.at("apart").get<std::vector<std::string>>();
 		o.spread = f.at("spread").get<double>();
 		o.c1 = j.at("drag").at("c1").get<double>();
 		o.c2 = j.at("drag").at("c2").get<double>();
@@ -60,6 +61,11 @@ double excess_kg_m3(double diameter_m, double grain_m, double grain_excess_kg_m3
 double sticks(double grain_m) {
 	const double x = std::max(grain_m, 0.0) / constants().cohesive_m;
 	return 1.0 / (1.0 + x * x * x * x);
+}
+
+double sticks(std::string_view solid, double grain_m) {
+	const std::vector<std::string> &apart = constants().apart;
+	return std::find(apart.begin(), apart.end(), solid) != apart.end() ? 0.0 : sticks(grain_m);
 }
 
 double cap_m(double shear_s, double grain_m, double grains_share) {

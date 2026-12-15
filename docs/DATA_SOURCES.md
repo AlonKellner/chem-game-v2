@@ -3607,6 +3607,14 @@ or as their network drains, onto a sludge as bulky as they are, which packs ever
 thesis's ferric flocs' fractal dimensions were sought and could not be read (scans; a 403): the fractal dimension is
 design, and the cap is calibrated to the measured fall with it.
 
+## Beads that stay apart (Stage 522)
+
+`data/flocs.json` `floc.apart`: the solids whose grains do not clump, whatever their size. Class: design.
+
+| Value | Why | Confidence |
+|---|---|---|
+| polypropylene, polyethylene, polystyrene, nylon 6,6, PMMA, PET | Plastic beads are sold as suspensions that stay so: their surfaces are charged (a latex's sulfate or carboxylate groups) or carry a surfactant, so two that meet part again. No number is taken: a bead of these sticks at no size, where any other solid's grain does by `cohesive_um` | Good for beads in water; salt enough would make a charged latex clump, which is not modelled |
+
 ## Iodine (Stage 382)
 
 Iodine as crystals and as a violet vapour, and its sublimation (GAME_SPEC §8 Iodine;
