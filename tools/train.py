@@ -345,29 +345,56 @@ HELD_SAID = {}  # (Stage 447) a branch held for its own gate: said once a tip
 
 
 def boarding(entries, gate=None, now=None, asker=None):
-    """(Stage 447) ENTRIES split by their own gates: (those that board, those held while their gate runs, those out:
-    [(entry, said)]). An entry queued past its red gate (its "red") boards. (Stage 477) One that no gate judges has its
-    gate asked (ASKER(branch, tip)) and is held for it."""
+    """(Stage 447) ENTRIES (one lane's) split by their own gates: (those that board, those held while their gate runs,
+    those out: [(entry, said)]). An entry queued past its red gate (its "red") boards. (Stage 477) One that no gate
+    judges has its gate asked (ASKER(branch, tip)) and is held for it. (Stage 489, docs/TDD_489_ALONE_BOARDS.md) But
+    one that would ride alone (the only entry whose gate has not failed) boards at once, its gate asked or running or
+    not: its train's full gate holds all a commit gate would, and the gate it would wait for judges only it."""
     gate = gate or own_gate
     asker = asker or ask_gate
     now = time.time() if now is None else now
-    board, held, out = [], [], []
+    out, rest = [], []
     for e in entries:
-        if e.get("red"):
-            board.append(e)
-            continue
-        got = gate(e["tip"])
-        v = got[0]
-        if v == "failed":
+        got = (None, None, None, "red") if e.get("red") else gate(e["tip"])
+        if got[0] == "failed":
             out.append((e, own_gate_said(e["branch"], got)))
-        elif v == "running" and now - float(e.get("tip_at") or e.get("at") or now) < OWN_GATE_WAIT_S:
+        else:
+            rest.append((e, got))
+    if len(rest) == 1:
+        e, got = rest[0]
+        if got[0] in ("running", None) and not got[3] and ALONE_SAID.get(e["branch"]) != e["tip"]:
+            ALONE_SAID[e["branch"]] = e["tip"]
+            log(f"{e['branch']}: its gate on {e['tip'][:9]} " + ("still runs" if got[0] else "not asked")
+                + ", and it rides alone: boards, its train's gate its own")
+        return [e], [], out
+    board, held = [], []
+    for e, got in rest:
+        v = got[0]
+        if v == "running" and now - float(e.get("tip_at") or e.get("at") or now) < OWN_GATE_WAIT_S:
             held.append(e)
-        elif v is None and not got[3] and (e["tip"] in OWN_GATE_ASKED or asker(e["branch"], e["tip"])) \
-                and now - OWN_GATE_ASKED.get(e["tip"], now) < OWN_GATE_ASKED_S:
-            held.append(e)  # (Stage 477) asked, its run not seen yet
+        elif v is None and not got[3] and e["tip"] in OWN_GATE_ASKED:
+            (held if now - OWN_GATE_ASKED[e["tip"]] < OWN_GATE_ASKED_S else board).append(e)  # (asked, not seen yet)
+        elif v is None and not got[3]:
+            (held if asker(e["branch"], e["tip"]) else board).append(e)
         else:
             board.append(e)
     return board, held, out
+
+
+def ask_waiting(entries, gate=None, asker=None):
+    """(Stage 489) While a lane's train runs, the gates of the entries queued behind it that no gate judges are asked,
+    so they run beside the train: at its end each has a verdict, or rides alone."""
+    gate = gate or own_gate
+    asker = asker or ask_gate
+    for e in entries:
+        if e.get("red") or e["tip"] in OWN_GATE_ASKED:
+            continue
+        got = gate(e["tip"])
+        if got[0] is None and not got[3]:
+            asker(e["branch"], e["tip"])
+
+
+ALONE_SAID = {}  # (Stage 489) a branch boarded alone, its gate not judging it yet: said once a tip
 
 
 def take_out_red(out):
@@ -491,6 +518,54 @@ def start_follow(tip, pending=None, running=None, start=None):
     return True
 
 
+# (Stage 492, docs/TDD_492_VERSION_LINE_SETTLED.md) A merge whose only conflict is GAME_SPEC.md's Version line: a
+# branch that merged main while another lane's train ran carries main's newer Version line, and a train stacked on
+# that one (made on the main before) carries its own; the line is written again for each stage the train versions
+# (`versioned`, from the train's tip so far), so the train's is kept. 2026-12-14: Stage 491 left out twice so, its
+# merge with main holding 0.489.0 against the train's 0.482.0.
+VERSION_LINE = re.compile(r"^Version \d+\.\d+\.\d+\b")
+
+
+def version_hunks_settled(text):
+    """TEXT with conflict markers, each hunk's lines both sides' Version lines alone: the text with the train's side
+    (the merge's theirs: the train's tip merged in) in each; else None."""
+    out, i, lines, settled = [], 0, text.split("\n"), False
+    while i < len(lines):
+        if not lines[i].startswith("<<<<<<< "):
+            out.append(lines[i])
+            i += 1
+            continue
+        try:
+            mid = lines.index("=======", i)
+            end = next(k for k in range(mid, len(lines)) if lines[k].startswith(">>>>>>> "))
+        except (ValueError, StopIteration):
+            return None
+        ours, theirs = lines[i + 1:mid], lines[mid + 1:end]
+        base = next((k for k, x in enumerate(ours) if x.startswith("||||||| ")), None)  # (diff3's base, if shown)
+        if base is not None:
+            ours = ours[:base] + ours[base + 1:]
+        if not ours or not theirs or not all(VERSION_LINE.match(x) for x in ours + theirs):
+            return None
+        out += theirs
+        settled = True
+        i = end + 1
+    return "\n".join(out) if settled else None
+
+
+def versions_settled(scratch):
+    """(Stage 492) Whether a merge in SCRATCH stopped on GAME_SPEC.md's Version line alone: settled to the train's line
+    and added (the merge left to commit), or nothing touched (False)."""
+    files = L.out("diff", "--name-only", "--diff-filter=U", cwd=scratch).split()
+    if files != ["GAME_SPEC.md"]:
+        return False
+    path = os.path.join(scratch, "GAME_SPEC.md")
+    text = version_hunks_settled(open(path, encoding="utf-8").read())
+    if text is None:
+        return False
+    open(path, "w", encoding="utf-8").write(text)
+    return L.git("add", "GAME_SPEC.md", cwd=scratch, check=False).returncode == 0
+
+
 def merged_train(entries, main_tip, scratch, per_entry, run=None, hold=None):
     """make_train's merges: (tip, carried, left, doubt, marked); (Stage 367) DOUBT [(entry, parted ids its merge put
     in doubt)] and MARKED [(entry, ids its merge marked records of)], collected where not PER_ENTRY."""
@@ -520,6 +595,9 @@ def merged_train(entries, main_tip, scratch, per_entry, run=None, hold=None):
             msg = f"Stage {n}: main merged" + (f" (Stages {', '.join(landed)})" if landed else "")
             # (Stage 359) by the train's attributes, the branch's own aside: the newest rules, the drivers registered
             r = sh(*L.attrs(scratch, tip), "merge", "--no-ff", "--no-edit", "-m", msg, tip, cwd=scratch)
+            if r.returncode != 0 and versions_settled(scratch):
+                log(f"{b}: its merge met the train's Version line alone (GAME_SPEC.md): the train's kept")
+                r = sh("commit", "-q", "--no-edit", cwd=scratch)
             if r.returncode != 0:
                 files = L.out("diff", "--name-only", "--diff-filter=U", cwd=scratch).split()
                 sh("merge", "--abort", cwd=scratch)
@@ -1860,10 +1938,11 @@ def conduct(args=None, restart=None, poll_s=None, lane_of=None):
             main = main_now()
             busy = {e["branch"] for w in alive for e in workers[w].entries}
             for which in LANES:
-                if which in alive:
-                    continue
                 entries = in_lane([e for e in items if e["branch"] not in busy], which,
                                   lane_of or (lambda e: lane_of_entry(e, main) if main else "game"))
+                if which in alive:
+                    ask_waiting(entries)  # (Stage 489) their gates beside the train under way
+                    continue
                 # (Stage 447) a branch whose own gate failed: out; one whose gate runs: held for it
                 entries, held, out = boarding(entries)
                 take_out_red(out)
@@ -2519,6 +2598,7 @@ def self_tests():
     self_test_415()
     self_test_416()
     self_test_447()
+    self_test_492()
     self_test_348()
     self_test_355()
     self_test_358()
@@ -3060,6 +3140,47 @@ def self_test_348():
                 os.environ["LAND_STATE_DIR"] = saved_dir
 
 
+def self_test_492():
+    """(Stage 492) A merge whose only conflict is GAME_SPEC.md's Version line is settled to the train's line (its
+    other edits kept); one with any other conflict is not."""
+    assert version_hunks_settled("a\n<<<<<<< b\nVersion 0.489.0 (h).\n=======\nVersion 0.482.0 (h).\n>>>>>>> t\nc") == \
+        "a\nVersion 0.482.0 (h).\nc"
+    assert version_hunks_settled("<<<<<<< b\nVersion 0.2.0\n||||||| base\nVersion 0.1.0\n=======\nVersion 0.3.0\n"
+                                 ">>>>>>> t") == "Version 0.3.0"
+    assert version_hunks_settled("<<<<<<< b\nVersion 0.2.0\nmore\n=======\nVersion 0.3.0\n>>>>>>> t") is None
+    assert version_hunks_settled("no conflict") is None
+    import shutil
+    import tempfile
+    d = tempfile.mkdtemp()
+    try:
+        g = lambda *a: subprocess.run(["git", "-C", d, *a], capture_output=True, text=True)
+        g("init", "-q", "-b", "main")
+        g("config", "user.email", "t@t"); g("config", "user.name", "t")
+        put = lambda text: open(os.path.join(d, "GAME_SPEC.md"), "w").write(text)
+        put("# s\n\nVersion 0.1.0 (h).\n\n" + "x\n" * 20 + "end\n")
+        g("add", "-A"); g("commit", "-qm", "base")
+        g("checkout", "-qb", "train"); put("# s\n\nVersion 0.3.0 (h).\n\n" + "x\n" * 20 + "end\n")
+        g("commit", "-qam", "train")
+        g("checkout", "-q", "main"); g("checkout", "-qb", "branch")
+        put("# s\n\nVersion 0.2.0 (h).\n\n" + "x\n" * 20 + "end, edited\n")
+        g("commit", "-qam", "branch")
+        assert g("merge", "--no-ff", "--no-edit", "-m", "m", "train").returncode != 0
+        assert versions_settled(d), "a Version line alone: not settled"
+        assert g("commit", "-q", "--no-edit").returncode == 0
+        got = open(os.path.join(d, "GAME_SPEC.md")).read()
+        assert "Version 0.3.0" in got and "end, edited" in got and "<<<" not in got, got
+        g("checkout", "-q", "main"); g("checkout", "-qb", "both")
+        put("# s\n\nVersion 0.2.0 (h).\n\n" + "x\n" * 20 + "end, mine\n")
+        g("commit", "-qam", "both")
+        g("checkout", "-q", "train"); put("# s\n\nVersion 0.3.0 (h).\n\n" + "x\n" * 20 + "end, theirs\n")
+        g("commit", "-qam", "train 2"); g("checkout", "-q", "both")
+        assert g("merge", "--no-ff", "--no-edit", "-m", "m", "train").returncode != 0
+        assert not versions_settled(d), "another conflict beside the Version line: settled"
+        g("merge", "--abort")
+    finally:
+        shutil.rmtree(d, ignore_errors=True)
+
+
 def self_test_447():
     """(Stage 447) A branch whose own gate failed boards no train; one whose gate runs is held, OWN_GATE_WAIT_S at
     most; one queued past its red gate boards; a failure on main's known failures alone is not the branch's."""
@@ -3095,6 +3216,29 @@ def self_test_447():
             (board, held)
     assert asked == ["stage-8", "stage-9", "stage-9"], asked
     OWN_GATE_ASKED.clear()
+    # (Stage 489) the only entry whose gate has not failed boards at once, nothing asked, its gate running or not;
+    # beside one that boards, or another unjudged, each asked and held; while a train runs, the waiting ones asked
+    asked.clear()
+    always = lambda b, tip: asked.append(b) or True
+    one = [{"branch": "stage-11", "tip": "g"}]
+    both = {**unjudged, **verdicts}
+    board, held, out = boarding(one, gate=lambda tip: both[tip], now=now, asker=always)
+    assert [e["branch"] for e in board] == ["stage-11"] and not held and not asked, (board, held, asked)
+    running_alone = [{"branch": "stage-2", "tip": "b", "tip_at": now - 60}, {"branch": "stage-1", "tip": "a"}]
+    board, held, out = boarding(running_alone, gate=lambda tip: both[tip], now=now, asker=always)
+    assert [e["branch"] for e in board] == ["stage-2"] and not held and [e["branch"] for e, _ in out] == ["stage-1"]
+    with_held = one + [{"branch": "stage-2", "tip": "b", "tip_at": now - 60}]
+    board, held, out = boarding(with_held, gate=lambda tip: both[tip], now=now, asker=always)
+    assert not board and [e["branch"] for e in held] == ["stage-11", "stage-2"], (board, held)
+    beside = one + [{"branch": "stage-3", "tip": "c"}]
+    board, held, out = boarding(beside, gate=lambda tip: both[tip], now=now, asker=always)
+    assert [e["branch"] for e in board] == ["stage-3"] and [e["branch"] for e in held] == ["stage-11"], (board, held)
+    assert asked == ["stage-11", "stage-11"], asked
+    asked.clear()
+    ask_waiting(one + [{"branch": "stage-3", "tip": "c"}, {"branch": "stage-13", "tip": "h", "red": True}],
+                gate=lambda tip: both[tip], asker=always)
+    assert asked == ["stage-11"], asked
+    ALONE_SAID.clear()
     # own_gate: a failure every entry of which is main's known one is 'main'; another is 'failed' with its entries
     import commit_gate
     real = commit_gate.judged

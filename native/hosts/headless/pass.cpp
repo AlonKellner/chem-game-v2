@@ -20,6 +20,9 @@
 // are held to (O12, test_kept.cpp), against which a change of when a kept beam is held is judged.
 // `--build single` (or `double`): that arithmetic's frames alone (tools/pass_profile.py samples one).
 // `--play data/plays/FILE.json`: that play, whether or not it is one of the study's.
+// `--limits` (Stage 465): the limits study's build alone (pass_limits.cpp: single precision, each of the source's study
+// limits as the environment asks, LAB_TRACE_MOST, LAB_TRACE_TURNS, LAB_BENT_MOST, LAB_MEMBERS_BENT, LAB_LEGS,
+// LAB_NODES), its lines called `limits`; with none asked they are `--build single`'s, digest for digest.
 #include "lab/colour.hpp"
 #include "lab/optics_scene.hpp"
 #include "lab/pass_digest.hpp"
@@ -44,6 +47,10 @@
 #ifndef CHEM_REPO_ROOT
 #define CHEM_REPO_ROOT "."
 #endif
+
+namespace lab {
+OpticsFramesCore *optics_frames_limits(int x, int y, int w, int h, int step); // (pass_limits.cpp)
+} // namespace lab
 
 namespace {
 
@@ -98,6 +105,7 @@ struct Asked {
 	bool fresh = false; // each pixel begun with the source's per-thread globals as declared (OpticsFrames::fresh)
 	bool unkept = false; // (Stage 347) no beam kept: each traced at every read
 	bool truth = false; // (Stage 377) where a pixel is over `within` from `against`'s, which of the two is nearer the truth's
+	bool limits = false; // (Stage 465) the limits study's build in the single-precision one's place
 };
 
 // one play through both builds; false where a mark's picture is further from `against`'s than `within`
@@ -125,12 +133,14 @@ bool played(const Sample &sample, const Asked &asked) {
 		return false;
 	}
 	const int step = asked.step, w = 1920 / step, h = 1080 / step;
-	Build builds[2] = { Build("double", std::make_unique<lab::OpticsFrames>(step / 2, step / 2, w, h, 16.0, step, false)), Build("single", std::make_unique<lab::OpticsFrames>(step / 2, step / 2, w, h, 16.0, step, true)) };
+	lab::OpticsFrames::single_from(asked.limits ? lab::optics_frames_limits : nullptr);
+	Build builds[2] = { Build("double", std::make_unique<lab::OpticsFrames>(step / 2, step / 2, w, h, 16.0, step, false)),
+		Build(asked.limits ? "limits" : "single", std::make_unique<lab::OpticsFrames>(step / 2, step / 2, w, h, 16.0, step, true)) };
 	for (Build &b : builds) {
 		b.frames->split(true); // as the GPU steps a pixel read by its own rays: the lean pass first (O36)
 		b.frames->fresh(asked.fresh);
 		b.frames->keep(!asked.unkept);
-		b.on = asked.build.empty() || asked.build == b.name;
+		b.on = asked.limits ? &b == &builds[1] : asked.build.empty() || asked.build == b.name;
 	}
 	const bool counted = lab::work_is_instructions(); // (a thread's time is a core's speed too: no work is printed from it)
 	bool held = true;
@@ -295,10 +305,12 @@ int pass_study(int argc, char **argv) {
 			asked.unkept = true;
 		} else if (a == "--truth") {
 			asked.truth = true;
+		} else if (a == "--limits") {
+			asked.limits = true;
 		} else if (a == "--build" && i + 1 < argc && (std::string(argv[i + 1]) == "double" || std::string(argv[i + 1]) == "single")) {
 			asked.build = value();
 		} else {
-			std::fprintf(stderr, "chem_tool study pass [--only NAME] [--step N] [--every N] [--dump DIR] [--against DIR] [--within X] [--truth] [--fresh] [--unkept] [--build double|single] [--play data/plays/FILE.json]\n  the plays:");
+			std::fprintf(stderr, "chem_tool study pass [--only NAME] [--step N] [--every N] [--dump DIR] [--against DIR] [--within X] [--truth] [--fresh] [--unkept] [--build double|single] [--limits] [--play data/plays/FILE.json]\n  the plays:");
 			for (const Sample &s : SAMPLES) {
 				std::fprintf(stderr, " %s", s.name);
 			}

@@ -80,7 +80,7 @@ make remote CMD='...{item}' ITEMS=@experiments   # a command per item in shards 
 make local-waits                # every local run's wait and length (tools/slots.py report)
 make native                     # the Godot extension, data copy, import
 ./run_tests_parallel.sh         # the Godot host's GUT suite
-make run                        # the game (the Godot host; FLAT=1: drawn flat, as with no compute, Stage 244)
+make run                        # the game (the Godot host; FLAT=1: drawn flat, as with no compute, Stage 244; FULL=1: the picture with no limit on a ray, the truth's, Stage 465)
 make web-serve                  # (Stage 251) the branch's newest web page (release.yml's web job) served cross-origin isolated, opened
 make screenshots                # pictures of the host through the demo -> build/screenshots (one with a vessel held over another), the GPU's settled optical pass against the truth on the eye metric (O4; `LAB_O4_PRINT=1`: each pixel off, with what its frames come to on the CPU in double and in single precision) and its cost (headless first, then a window for a few seconds, time-limited)
 make pass-cost                  # the optical pass's cost on the GPU (Stage 33): a play (data/plays/cost.json: settled, a vessel carried, poured by hand, stirred) timed mark by mark, then every history starting again; headless first, then a window, time-limited
