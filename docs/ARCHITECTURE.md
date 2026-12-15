@@ -558,6 +558,14 @@ paragraph: a line break inside one reads as a space.
   for a wait and taken back by what its frames miss by, its wait four times as long; `tag()`, what a pixel's kept rays
   are another lift's by, `lifts()`); `check_detail` (O40: a Detail
   on a GPU made of a frame's cost at each level). Tests: `test_detail.cpp`.
+- (Stage 495, `docs/TDD_495_WORK_UNDER_ONE_BUDGET.md`) The per-pixel source: `step_idle` (a step that would leave its
+  pixel as it is), `colour_waits`, `colour_turn`, `colour_stride`, `colour_points` (a changed pixel coloured again on
+  its tile's turn, the stride and its part of the rays' budget). `optics_scene.hpp` `OpticsFrames::idle`, `turns` (the
+  CPU's frames stepping so, as the GPU's beams' passes; `idled()`, `changed()`, `waiting()`, `most_waited()`,
+  `changed_kept()`), `optics_colour_stride`, `optics_colour_points`, `optics_colour_turn`, `check_O41`, `check_O42`.
+  `hosts/godot/optics_compute.cpp`: the two rules in the beams' passes' main (`LAB_IDLE_SKIP=0`,
+  `LAB_COLOUR_TURNS=0`), the changed pixels' count kept by the exposure's pass, the beams' passes' groups from the
+  tile a rectangle's corner is in. `hosts/headless/pass.cpp`: `--idle`, `--turns`, `--rays`. Tests: `test_work.cpp`.
 - (Stage 434) `governor.hpp` `Governor::FUTILE` 0.15 (a cut taken back where it buys under this share of what it would
   buy a frame of rays; Stage 216's 0.25), `PROBE_FUTILE` (a probe's raise, as before), `Rules::futile` (the test's).
 - (Stage 440) The per-pixel source's `step_pixel`: `halved`, a settled pixel whose rays moved and whose estimate came

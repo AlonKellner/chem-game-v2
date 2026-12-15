@@ -1073,6 +1073,15 @@
 			"error": "With the five, under 1 % of a picture's pixels differ visibly from the picture with no limit (the most, of thirteen scenes: 0.7 %, tubes in a bath carried): faint second reflections in glass are a share of the wall's light, a rim's colour fringes are gone, the light held in a rim ends sooner. A bench whose frame has room shows the picture with none half a second after its frames keep the refresh; a view whose frame is missed (vessels seen close and changing) keeps the five"
 		},
 		{
+			"id": "picture_waits_turn",
+			"about": "picture",
+			"touches": [
+				"all"
+			],
+			"text": "On the GPU, pixels whose work a frame cannot hold wait their turn as they are (Stage 382, 464, 495; §12.3): one with no kept rays and one whose rays moved are traced again in turns, and one whose content alone changed (a liquid's colour, a bath's temperature at each step) is coloured again on its tile's turn, the stride set by the rays' budget, eight frames at most",
+			"error": "A changing vessel seen close shows its content up to seven frames (a twentieth of a second) behind, tile by tile (2 by 32 pixels); at the fitted view, and whenever the changed pixels fit the budget, none waits"
+		},
+		{
 			"id": "solution_index_liquids",
 			"about": "picture",
 			"touches": [
