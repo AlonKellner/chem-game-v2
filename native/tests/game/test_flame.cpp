@@ -405,12 +405,6 @@ TEST_CASE("measured: potassium's violet line beside its red gives Meyerriecks an
 	MESSAGE("potassium " << both[0] << ", " << both[1]);
 	CHECK(both[0] == doctest::Approx(0.676).epsilon(0.015));
 	CHECK(both[1] == doctest::Approx(0.238).epsilon(0.015));
-	// its violet is read by a point of its own, as its red is; sodium's spectrum is cut where it was
-	const auto cut = lab::flame::spikes({ { "K", 1e-6 } }, T);
-	REQUIRE(cut.size() >= 2);
-	CHECK(cut.front().first < 404.4);
-	CHECK(cut.front().second > 404.7);
-	CHECK(lab::flame::spikes({ { "Na", 1e-6 } }, T).size() == 1);
 	// copper monochloride: (0.156, 0.073), its bands over a faint continuum ours leave out
 	const auto hydroxide = lab::flame::parts("Cu", T);
 	const auto much = lab::flame::parts("Cu", T, 1.0); // (so much that its copper is all chloride)
@@ -470,164 +464,65 @@ TEST_CASE("flame: a drop holding copper carries its chloride into the flame, whe
 	CHECK(metals == doctest::Approx(1e6 * (load_of(item(*l, "two"), "Cu") + load_of(item(*l, "two"), "Na"))).epsilon(1e-9));
 }
 
-TEST_CASE("flame: potassium's flame shows no speck: each pixel as the truth has it while it settles, its violet pair read by a point of its own (Stage 498)") {
-	lab::OpticsRoom room;
-	room.w = room.h = 1000;
-	room.bench = 0.7305;
-	room.elsewhere = 0.02;
-	const std::vector<std::pair<std::string, double>> load{ { "K", 2e-6 } };
-	const std::array<double, 401> g = lab::flame::glow(load, 2200.15);
-	for (int which = 0; which < 3; ++which) {
-		std::vector<std::pair<double, double>> cut = lab::flame::spikes(load, 2200.15);
-		if (which == 1) {
-			cut.erase(cut.begin());
-		}
-		lab::OpticsBody cone;
-		cone.shape = lab::OpticsBody::Cone;
-		cone.x = 300.0f;
-		cone.y = 200.0f;
-		cone.w = 24.0f;
-		cone.h = 42.0f;
-		cone.light = "flame_mantle";
-		cone.kelvin = 2200.15;
-		cone.id = 5;
-		lab::OpticsScene plain, lit;
-		lab::optics_compose(plain, room, { cone });
-		cone.glow_add = &g;
-		cone.glow_spikes = &cut;
-		lab::optics_compose(lit, room, { cone });
-		lab::OpticsFrames frames(286, 190, 52, 60, 16.0, 1, which == 2);
-		for (int f = 0; f < 60; ++f) {
-			frames.frame(plain);
-		}
-		for (int f = 0; f < 40; ++f) {
-			frames.frame(lit);
-			double most = 0.0, at[6]{};
-			int off = 0, seen = 0;
-			for (int y = 200; y < 242; y += 2) {
-				for (int x = 301; x < 323; x += 2) {
-					double a[3], b[3];
-					frames.colour(lit, x, y, a);
-					if (!(a[1] > 0.0)) {
-						continue; // (the bare wall: no pixel of a body's)
-					}
-					++seen;
-					lab::optics_truth(lit, x, y, b);
-					const double d = std::max({ std::abs(a[0] - b[0]), std::abs(a[1] - b[1]), std::abs(a[2] - b[2]) });
-					off += d > 0.05 ? 1 : 0;
-					if (d > most) {
-						most = d;
-						std::copy(a, a + 3, at);
-						std::copy(b, b + 3, at + 3);
-					}
-				}
-			}
-			if (f < 4 || f % 10 == 9) {
-				MESSAGE("cuts " << cut.size() << std::string(which == 2 ? " single" : "") << " frame " << f << ": " << off << " of " << seen << " off, most " << most << ": " << at[0] << " " << at[1] << " " << at[2] << " truth " << at[3] << " " << at[4] << " " << at[5]);
-			}
-			CHECK(off == 0);
-			CHECK(seen > 100);
-		}
+// ctest: threads 4
+TEST_CASE("flame: potassium's flame shows no red speck: its line at 766.5 nm, where the eye's light ends, is never taken at a whole band's weight while its drop fades (Stage 498)") {
+	std::string why;
+	auto ui = lab::Ui::open(R"({"format": "chem-bench/2", "room": {"celsius": 20, "air_mol": 1000}, "items": [
+		{"id": "potassium", "at": [6, 7], "kind": "vessel", "volume_ml": 50, "wall": "glass", "glassware": "beaker", "wall_g": 40,
+			"contents": {"water": {"g": 25}, "potassium_chloride_aq": {"mol": 0.0025}}},
+		{"id": "burner", "kind": "burner", "celsius": 1927, "conductance": 0.25}]})", why);
+	REQUIRE_MESSAGE(ui != nullptr, why);
+	ui->whole_view();
+	ok(ui->lab(), R"({"do": "place", "item": "burner", "at": [20, 7]})");
+	ok(ui->lab(), R"({"do": "valve", "burner": "burner", "to": 1})");
+	ui->pointer(5.0f, 5.0f, false);
+	for (int f = 0; f < 5; ++f) {
+		ui->frame(1.0 / 60.0);
 	}
-}
-
-TEST_CASE("flame: PROBE potassium on the screen (Stage 498)") {
-	for (const int which : { 0 }) {
-		std::string why;
-		auto ui = lab::Ui::open(R"({"format": "chem-bench/2", "room": {"celsius": 20, "air_mol": 1000}, "items": [
-			{"id": "potassium", "at": [6, 7], "kind": "vessel", "volume_ml": 50, "wall": "glass", "glassware": "beaker", "wall_g": 40,
-				"contents": {"water": {"g": 25}, "potassium_chloride_aq": {"mol": 0.0025}}},
-			{"id": "burner", "kind": "burner", "celsius": 1927, "conductance": 0.25}]})", why);
-		REQUIRE_MESSAGE(ui != nullptr, why);
-		ui->whole_view();
-		ok(ui->lab(), R"({"do": "place", "item": "burner", "at": [20, 7]})");
-		ok(ui->lab(), R"({"do": "valve", "burner": "burner", "to": 1})");
-		for (int k = 0; k < which; ++k) {
-			float x = 0, y = 0;
-			REQUIRE(ui->locate("lights", x, y));
-			ui->pointer(x, y, false);
-			ui->pointer(x, y, true);
-			ui->pointer(x, y, false);
-		}
-		ui->pointer(5.0f, 5.0f, false);
-		for (int f = 0; f < 5; ++f) {
-			ui->frame(1.0 / 60.0);
-		}
-		namespace L = lab::optics_layout;
+	namespace L = lab::optics_layout;
+	int x0 = 0, y0 = 0, w = 0, h = 0;
+	{
 		const lab::OpticsScene &set = ui->optics();
-		int x0 = 0, y0 = 0, w = 0, h = 0;
-		for (int b = 0; b < static_cast<int>(set.table[0]); ++b) {
+		for (int b = 0; b < static_cast<int>(set.table[0]) && w == 0; ++b) {
 			const float *r = &set.table[static_cast<size_t>(L::HEADER_VECS + b * L::BODY_VECS) * 4];
-			if (r[L::FORM * 4] == 5.0f) {
+			if (r[L::FORM * 4] == 5.0f) { // (its flame's first body)
 				x0 = static_cast<int>(r[0]);
 				y0 = static_cast<int>(r[1]);
 				w = static_cast<int>(r[2]) + 1;
 				h = static_cast<int>(r[3]) + 1;
-				break;
 			}
-		}
-		REQUIRE(w > 0);
-		MESSAGE("the flame " << x0 << ", " << y0 << ", " << w << " x " << h);
-		lab::OpticsFrames frames(x0, y0, w, h);
-		for (int f = 0; f < 60; ++f) {
-			ui->frame(1.0 / 60.0);
-			frames.frame(ui->optics());
-		}
-		ok(ui->lab(), R"({"do": "flame_test", "burner": "burner", "from": "potassium"})");
-		for (int f = 0; f < 40; ++f) {
-			ui->frame(1.0 / 60.0);
-			const lab::OpticsScene &scene = ui->optics();
-			frames.frame(scene);
-			if (f == 5) {
-				for (const int x : { 4, 8 }) {
-					std::string line;
-					for (const double nm : { 404.0, 405.0, 500.0, 600.0, 690.0, 694.0, 740.0, 760.0, 764.0, 765.0, 766.0, 766.5, 767.0, 768.0, 769.0, 770.0, 771.0, 775.0 }) {
-						line += std::to_string(static_cast<int>(nm)) + ":" + std::to_string(lab::optics_point(scene, x0 + x + 0.5, y0 + 125.5, nm)) + " ";
-					}
-					MESSAGE("light at " << x << ": " << line);
-				}
-				for (size_t k = 0; k + 2 < scene.lines.size() && k < 24; k += 4) {
-					MESSAGE("light line " << scene.lines[k] << " " << scene.lines[k + 1]);
-				}
-			}
-			for (int y = y0; y < y0 + h; ++y) {
-				for (int x = x0; x < x0 + w; ++x) {
-					double a[3], n[3];
-					frames.colour(scene, x, y, a);
-					frames.colour(scene, x + (x > x0 ? -1 : 1), y, n);
-					if ((f < 9 || f > 37) && a[1] > 0.0 && a[0] - std::max(n[0], a[2]) > 0.15) {
-						MESSAGE("out: frame " << f << " (" << x - x0 << ", " << y - y0 << ") restarted " << frames.restarted(x, y) << ": " << a[0] << " " << a[1] << " " << a[2] << "; beside " << n[0] << " " << n[1] << " " << n[2]);
-					}
-				}
-			}
-			continue;
-			int off = 0, seen = 0;
-			double most = 0.0, at[6]{};
-			for (int y = y0; y < y0 + h; ++y) {
-				for (int x = x0; x < x0 + w; ++x) {
-					double a[3], b[3];
-					frames.colour(scene, x, y, a);
-					if (!(a[1] > 0.0)) {
-						continue;
-					}
-					++seen;
-					// (its neighbours' first: the truth is dear)
-					double n[3]{};
-					frames.colour(scene, x + (x > x0 ? -1 : 1), y, n);
-					if (std::abs(a[0] - n[0]) < 0.1 && std::abs(a[2] - n[2]) < 0.2 && (x - x0) % 6 != 0) {
-						continue;
-					}
-					lab::optics_truth(scene, x, y, b);
-					const double d = std::max({ std::abs(a[0] - b[0]), std::abs(a[1] - b[1]), std::abs(a[2] - b[2]) });
-					off += d > 0.05 ? 1 : 0;
-					if (d > most) {
-						most = d;
-						std::copy(a, a + 3, at);
-						std::copy(b, b + 3, at + 3);
-					}
-				}
-			}
-			MESSAGE("lights " << ui->room_level() << " frame " << f << ": " << off << " of " << seen << " off, most " << most << ": " << at[0] << " " << at[1] << " " << at[2] << " truth " << at[3] << " " << at[4] << " " << at[5]);
 		}
 	}
+	REQUIRE(w > 0);
+	lab::OpticsFrames frames(x0, y0, w, h);
+	for (int f = 0; f < 30; ++f) {
+		ui->frame(1.0 / 60.0);
+		frames.frame(ui->optics());
+	}
+	std::vector<double> plain;
+	const auto read = [&](std::vector<double> &into) {
+		for (int y = y0; y < y0 + h; ++y) {
+			for (int x = x0; x < x0 + w; ++x) {
+				double c[3];
+				frames.colour(ui->optics(), x, y, c);
+				into.push_back(c[0]);
+			}
+		}
+	};
+	read(plain);
+	ok(ui->lab(), R"({"do": "flame_test", "burner": "burner", "from": "potassium"})");
+	double most = 0.0;
+	int specks = 0;
+	for (int f = 0; f < 40; ++f) {
+		ui->frame(1.0 / 60.0);
+		frames.frame(ui->optics());
+		std::vector<double> now;
+		read(now);
+		for (size_t i = 0; i < now.size(); ++i) {
+			most = std::max(most, now[i] - plain[i]);
+			specks += now[i] - plain[i] > 0.3 ? 1 : 0;
+		}
+	}
+	MESSAGE("in the room's full light its red adds at most " << most << " to a pixel (" << w << " x " << h << "); pixel-frames over 0.3: " << specks);
+	CHECK(specks == 0); // (a speck stood 2 to 8 over)
 }

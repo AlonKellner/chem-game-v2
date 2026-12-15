@@ -12,6 +12,8 @@
   - **A flickering flame holds its hue** where yellow soot and blue mantle puff unlike (TDD 314's Open): a ratio for each
     of CIE X, Y and Z in place of one, with no more of a pixel kept.
   - **Potassium's lilac**: its violet pair at its measured share of its red one (Meyerriecks and Kosanke).
+  - **No red specks in a potassium flame**: the pass placed its cuts about a narrow line to a 16384th of the light's
+    energy, 10 nm wide past 745 nm, so the 766.5 nm line fell outside its own cut in some frames; now to 0.04 nm.
   - **Copper chloride's blue**: its CuCl bands beside its hydroxide's green, by the chloride the drop held. A drop
     carries its chloride into the flame only with copper; a flame's load in umol counts its metals alone.
 

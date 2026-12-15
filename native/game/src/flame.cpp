@@ -273,21 +273,10 @@ std::vector<std::pair<double, double>> spikes(const std::vector<std::pair<std::s
 			continue;
 		}
 		const double light = d.per_mol * mol * brightness(el, kelvin, bound);
-		const std::vector<Part> made = parts(el, kelvin, bound);
-		const auto seen = [](const Part &p) { // (Stage 498) how much of it the eye takes
-			const size_t i = static_cast<size_t>(std::clamp(std::lround(p.nm) - 380l, 0l, static_cast<long>(NM - 1)));
-			return p.share * (chem::optics::xbar()[i] + chem::optics::ybar()[i] + chem::optics::zbar()[i]);
-		};
-		double all = 0.0;
-		for (const Part &p : made) {
-			all += seen(p);
-		}
-		for (const Part &p : made) {
+		for (const Part &p : parts(el, kelvin, bound)) {
 			const double k = std::floor(p.nm);
-			// (a band is wide enough for the points; a line of under a thousandth of its element's light, left to them, but one
-			// the eye takes a fiftieth of its colour from: potassium's violet beside its red, Stage 498)
-			if (p.fwhm > 0.0 || !(p.share > 1e-3 || seen(p) > 0.02 * all) || k < 381.0 || k + 2.0 > 780.0) {
-				continue;
+			if (p.fwhm > 0.0 || !(p.share > 1e-3) || k < 381.0 || k + 2.0 > 780.0) {
+				continue; // (a band is wide enough for the points; a line of under a thousandth of its element's light, left to them)
 			}
 			runs.push_back(Run{ k - 1.0, k + 2.0, light * p.share });
 		}
