@@ -62,6 +62,7 @@ CORE, Spiral and PubMed Central refuse an automated reader: nothing of theirs wa
 - **Three tables, mixed** (`tools/flame_light.py`; `data/optics/flame_{ch,c2,co2}.csv`): `media.json`'s `flame_cone`,
   `flame_cone_rich`, `flame_diffusion` and `flame_mantle` are shares of them (`energy`), each scaled to the luminance of
   the emitter before it, so no flame is brighter or darker.
+  `native/tables/src/media.cpp` reads them, so a table set loaded in play (Stage 478) may hold such an emitter too.
 - **A burner's emitters at its valve** (`flame_field::blend`): the inner cone between lean and rich by `c2_ch`, the mantle
   between a diffusion flame's and a premixed one's by how much of the cone stands. `OpticsBody` already blends two
   emitters, so it costs the pass nothing.
