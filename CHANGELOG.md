@@ -1,5 +1,12 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-15, Stage 501; a run beside a train takes three shards while the runners allow it)
+
+- `docs/TDD_501_SHARE_BY_RUNNING.md` (T-DEV). No behaviour of the lab changes, and no record does.
+  - **CI's runs beside a land train** run up to three shards at once while the other runs' jobs that really run are
+    eleven at most, not one: shards a run's own share holds back were counted as runners taken, so 111 of 171 branch
+    gates ran one shard at a time, and one verification of main took 8 hours with runners idle.
+
 ## 0.499.0 (2026-12-15, Stage 499; every way onto a train asks the branch's gate; a failed build ends a train)
 
 - `docs/TDD_499_ONE_WAY_ABOARD.md` (T-DEV). No behaviour of the lab changes, and no record does.
