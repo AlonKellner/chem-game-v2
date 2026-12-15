@@ -676,8 +676,13 @@ def merged_train(entries, main_tip, scratch, per_entry, run=None, hold=None):
             if os.path.exists(records) and os.path.getsize(records) > 0:
                 ids = L.marked_records(open(records).read())
                 os.unlink(records)
+                # (Stage 503) each one's files one side's whole, before CI's run is pushed: where they are the merged
+                # build's (points_once), the tip stays and that run goes on
+                if L.one_side(scratch, ids, tip, e["tip"]):
+                    L.committed(scratch, ("bench/verify", "data/pace.json", "data/times.json"),
+                                f"Stage {n}: {', '.join(ids)}'s records one side's whole (main's or the branch's)")
                 if not per_entry:  # (Stage 367) made again once, on the train's tip
-                    log(f"{b}: its merge marks {', '.join(ids)}'s records (made on both sides): made again on the train's tip")
+                    log(f"{b}: its merge marks {', '.join(ids)}'s records (made on both sides): checked on the train's tip")
                     marked.append((e, ids))
                 else:
                     log(f"{b}: its merge marks {', '.join(ids)}'s records (made on both sides): made again on the train's build")
@@ -808,7 +813,7 @@ def records_reused(scratch, tip, was, checked):
     return made, []
 
 
-def points_once(scratch, main_tip, carried, doubt, marked, run=None, hold=None):
+def points_once(scratch, main_tip, carried, doubt, marked, run=None, hold=None, check=None):
     """(Stage 367) The train's tip (SCRATCH's HEAD, every merge made) put right once: one build; the records its merges
     marked (MARKED) made again (records_remade, held to main's tip's and each carried branch's); the parted
     experiments in doubt (DOUBT) checked by their parts side by side and made again where they do not hold
@@ -827,6 +832,11 @@ def points_once(scratch, main_tip, carried, doubt, marked, run=None, hold=None):
     code, said = (run or L.records_run)(["make", "-s", "core"], scratch)
     if code != 0:
         return tip, [f"{L.BUILD_FAILED}: {said[-400:]}"]
+    # (Stage 503) the marked ones that are one side's and this build's, digest for digest: not made again
+    held = L.records_held(scratch, records, main_tip, [e["tip"] for e, _ in carried], check) if records else []
+    if held:
+        log(f"the train {tip[:9]}: {', '.join(held)}'s records are the merged build's, digest for digest: not made again")
+    records, points = [i for i in records if i not in held], [i for i in points if i not in held]
     made, moved = L.records_remade(scratch, "the train", records, run=run, commit=False, build=False,
                                    sides=(main_tip, *[e["tip"] for e, _ in carried])) if records else ([], [])
     if not moved:  # (a record made again made its points on this build too)
@@ -834,7 +844,7 @@ def points_once(scratch, main_tip, carried, doubt, marked, run=None, hold=None):
     if moved:
         sh("reset", "--hard", "-q", cwd=scratch)
         return tip, moved
-    checked = f"the train {tip[:9]}: " + ", ".join(dict.fromkeys(records + points)) + f" on its tip ({time.time() - t0:.0f} s)"
+    checked = f"the train {tip[:9]}: " + ", ".join(dict.fromkeys(held + records + points)) + f" on its tip ({time.time() - t0:.0f} s)"
     what = " and ".join(([f"{', '.join(made)}'s records"] if made else [])
                         + ([f"{', '.join(stale)}'s points and pace parts"] if stale else []))
     if not what:
@@ -3248,6 +3258,15 @@ def self_test_367():
             assert "chem_tool verify ksp dry --times data/times.json" in calls and calls[3] == "hold alum 4", calls
             assert L.git("log", "-1", "--format=%s", top, cwd=d).stdout.startswith("The train: ksp, dry's records and alum's points"), top
             assert L.git("rev-parse", f"{top}^", cwd=d).stdout.strip() == tip
+            # (Stage 503) the marked ones the build gives digest for digest: not made again, nor their points looked at,
+            # and the tip stays (CI's run on it goes on)
+            g("checkout", "-q", "--detach", tip)
+            put("bench/verify/alum.jsonl", "r\n"); g("commit", "-qm", "alum's record"); tip_r = g("rev-parse", "HEAD")
+            run, hold, calls = fakes(stale=("alum",))
+            top, moved = points_once(d, tip_r, carried, [(e1, ["alum"])], [(e1, ["alum"])], run, hold,
+                                     check=lambda s, i, n, tool: calls.append(f"check {i} {n}") or [0] * n)
+            assert (top, moved) == (tip_r, []) and calls == ["make -s core", "check alum 4"], (calls, said[-2:])
+            assert "digest for digest" in said[-2] and said[-1].endswith(": held"), said[-2:]
             # its build failed: nothing committed, said
             g("checkout", "-q", "--detach", tip)
             top, moved = points_once(d, main_tip, carried, [(e1, ["alum"])], [], lambda argv, cwd: (2, "no cmake"), hold)

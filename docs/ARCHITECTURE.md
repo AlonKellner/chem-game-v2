@@ -984,6 +984,9 @@ paragraph: a line break inside one reads as a space.
   and gate.yml's build step "the branch's known failures first".
 - (Stage 409, `docs/TDD_409_TRAIN_CPU_FREE.md`) `tools/train.py`'s `local_env`: a train's gates here (`fast_tier`,
   `full_here`) with `CHEM_PACE_CPU=off`, pace's CPU floor a note as on CI's runners.
+- (Stage 503, `docs/TDD_503_RECORDS_CHECKED_FIRST.md`) `tools/land.py`'s `one_side` (a marked experiment's record,
+  readings, points, pace floor and time from the side that moved it: `record_movers`) and `records_held` (checked on
+  the merged build, made again only where a digest differs); `tools/train.py points_once`, the pre-land, `make remake`.
 - (Stage 501, `docs/TDD_501_SHARE_BY_RUNNING.md`) `tools/commit_gate.py`'s `SHARE_BESIDE`, `OTHERS_RUN`: the share
   beside a train by the others' running jobs (`held_by_others`' third).
 - (Stage 408, `docs/TDD_408_TRAIN_FIRST.md`) one share of CI's runners for every run but a train's:
