@@ -377,7 +377,30 @@ Blend blend(const std::string &kind, double param) {
 		const double from = luminance(l.emitter[i]), to = luminance(out.to[i]);
 		out.light[i] *= from / std::max(from + (to - from) * out.toward[i], 1e-30);
 	}
+	for (const Channel c : { INNER, MANTLE, SOOT }) {
+		const auto i = static_cast<size_t>(c);
+		const chem::optics::Spectrum *from = chem::optics::emitter(l.emitter[i]), *to = out.to[i] != nullptr ? chem::optics::emitter(out.to[i]) : nullptr;
+		std::array<double, 401> seen{};
+		for (size_t nm = 0; from != nullptr && nm < seen.size(); ++nm) {
+			seen[nm] = (*from)[nm] + (to != nullptr ? ((*to)[nm] - (*from)[nm]) * out.toward[i] : 0.0);
+		}
+		add_light(out, c, seen);
+	}
 	return out;
+}
+
+void add_light(Blend &b, Channel c, const std::array<double, 401> &glow) {
+	const auto i = static_cast<size_t>(c);
+	std::array<double, 3> sum{};
+	for (size_t nm = 0; nm < glow.size(); ++nm) {
+		const double e = glow[nm] * chem::optics::d65()[nm] * b.light[i];
+		sum[0] += e * chem::optics::xbar()[nm];
+		sum[1] += e * chem::optics::ybar()[nm];
+		sum[2] += e * chem::optics::zbar()[nm];
+	}
+	for (size_t k = 0; k < 3; ++k) {
+		b.xyz[k][i] += static_cast<float>(sum[k]);
+	}
 }
 
 } // namespace lab::flame_field

@@ -62,6 +62,7 @@ Flame bunsen_at(double valve, float cx, float base, float wide) {
 	Flame f;
 	f.field = ff::at(*ff::kind("bunsen"), valve);
 	const ff::Look &look = ff::look("bunsen");
+	const ff::Blend blend = ff::blend("bunsen", valve); // (Stage 498)
 	const double px_m = wide / (2.0 * f.field.half_width_m);
 	f.w = wide;
 	f.h = static_cast<float>(f.field.height_m * px_m);
@@ -88,12 +89,14 @@ Flame bunsen_at(double valve, float cx, float base, float wide) {
 		b.field_hash = 7;
 		b.field_channel = channel;
 		b.field_lwir = lwir;
-		b.field_scale = look.light[static_cast<size_t>(channel)] * px_m;
+		b.field_scale = blend.light[static_cast<size_t>(channel)] * px_m;
+		b.light_to = channel == ff::SOOT ? nullptr : blend.to[static_cast<size_t>(channel)];
+		b.toward = blend.toward[static_cast<size_t>(channel)];
 		b.field_lwir_row = row;
-		b.field_lwir_factor = lwir >= 0 ? look.light[static_cast<size_t>(lwir)] / look.light[static_cast<size_t>(channel)] : 1.0;
-		for (int c = 0; c < ff::CHANNELS; ++c) {
-			b.field_weights[static_cast<size_t>(c)] = static_cast<float>(look.light[static_cast<size_t>(c)] * look.luminance[static_cast<size_t>(c)]);
-		}
+		b.field_lwir_factor = lwir >= 0 ? look.light[static_cast<size_t>(lwir)] / blend.light[static_cast<size_t>(channel)] : 1.0;
+		b.field_x = blend.xyz[0];
+		b.field_weights = blend.xyz[1];
+		b.field_z = blend.xyz[2];
 		f.bodies.push_back(b);
 	};
 	body(ff::MANTLE, ff::HOT, "flame_blue", 3);

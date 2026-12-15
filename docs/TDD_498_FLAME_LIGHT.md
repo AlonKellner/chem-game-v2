@@ -41,6 +41,41 @@ CORE, Spiral and PubMed Central refuse an automated reader: nothing of theirs wa
   0.41) against the room's daylight; `flame_soot` is (0.468, 0.466), Gaussians placed by eye. It is the soot's stage
   (T-BURN-6), and the user's eye: left as it is here (Open).
 
+- **Potassium and copper chloride are in Stage 82's own source.** Meyerriecks and Kosanke print potassium's colour with
+  both its pairs of lines, (0.676, 0.238), and copper monochloride's 29 bands. NIST's coefficients alone leave the 404 nm
+  pair 1/24,000 of the 766.5 nm line (a colour of (0.721, 0.259), red): a flame takes its red line's light back. The share
+  that gives their colour is 1/5,400. In water their copper chloride shows its 436 nm band at a quarter of its
+  hydroxide's at 546 (Fig. 17, read off it).
+
+## 4. The design
+
+- **Three tables, mixed** (`tools/flame_light.py`; `data/optics/flame_{ch,c2,co2}.csv`): `media.json`'s `flame_cone`,
+  `flame_cone_rich`, `flame_diffusion` and `flame_mantle` are shares of them (`energy`), each scaled to the luminance of
+  the emitter before it, so no flame is brighter or darker.
+- **A burner's emitters at its valve** (`flame_field::blend`): the inner cone between lean and rich by `c2_ch`, the mantle
+  between a diffusion flame's and a premixed one's by how much of the cone stands. `OpticsBody` already blends two
+  emitters, so it costs the pass nothing.
+- **A drop's chloride** goes into the flame only where the drop holds copper: every other flame's load, and so every
+  digest, is as it was. `flame_umol` counts the metals.
+- **A flickering pixel's hue** (TDD 314, Open). With the measured emitters the one ratio was 5.1 off on the eye metric
+  (2.9 before). No third read is needed: where a pixel sees several channels, each of CIE X, Y and Z has a ratio of its own,
+  each channel weighed by its own X, Y and Z (`Blend::xyz`, two vec4s a flame's body did not use). The metals' light is
+  weighed with the mantle's, which TDD 314 left open too.
+
+## 5. Phases
+
+| Phase | What | State |
+|---|---|---|
+| 1 | The sources read, the spectra made and fitted | done |
+| 2 | The emitters, the blend, the gates | done |
+| 3 | Potassium's violet, copper chloride's blue | done |
+| 4 | The flicker's hue | HUE |
+| 5 | The GPU: O4, the passes' cost, pictures | |
+| 6 | The user's look | |
+
 ## Open
 
 - Soot's colour, above.
+- CO2* against CH* is one mixture's (phi 1.22) at every valve; a spirit flame's blue is methane's.
+- The other metals' chlorides (strontium's, calcium's, barium's) are not drawn: in a watery drop the source shows none.
+- Potassium's faint continuum: no measured strength was found.

@@ -1012,6 +1012,13 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 				for (int c = 0; c < 4; ++c) {
 					put(at + FLAME_WEIGHTS, c, body.field_weights[static_cast<size_t>(c)]);
 				}
+				if (!body.field_cloud) { // (Stage 498) and its hue's
+					const bool hued = body.field_x != std::array<float, 4>{};
+					for (int c = 0; c < 4; ++c) {
+						put(at + FLAME_X, c, (hued ? body.field_x : body.field_weights)[static_cast<size_t>(c)]);
+						put(at + FLAME_Z, c, (hued ? body.field_z : body.field_weights)[static_cast<size_t>(c)]);
+					}
+				}
 			}
 			put(at + RECT, 0, x);
 			put(at + RECT, 1, y);

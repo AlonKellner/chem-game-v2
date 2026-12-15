@@ -44,7 +44,9 @@ const int FIELD_X = 16; // (Stage 313) a flame's field's grid: across its half w
 const int FIELD_Z = 48; // and up its height (GRID_Z)
 const int FIELD_HARMONICS = 3; // (Stage 314) its cycle's harmonics, their cosine's and sine's grids after its mean (HARMONICS)
 const int FLAME_CYCLE = 9; // (Stage 314) a flame's Cone's vec4s (lab/optics_scene.hpp): its flame's first body, how fast it puffs;
-const int FLAME_WEIGHTS = 10; // each channel's light a unit of its column
+const int FLAME_WEIGHTS = 10; // each channel's light a unit of its column: its luminance, and (Stage 498) its CIE X and Z
+const int FLAME_X = 11;
+const int FLAME_Z = 8;
 const int ROW = 401;
 const int LWIR_ROW = 301; // a row's long-wave segment (Stage 46): at 20 nm from 8000 nm, after every set's visible rows
 const int ROWS_PER_SET = 11;
@@ -9550,8 +9552,8 @@ float exp_less_one(float a) {
 // (Stage 314, GAME_SPEC §12.5 "A flame moves") what a pixel's flame adds at the display's phase: its light a straight
 // line between its two colours (none of the flame, and its mean) in R, its flame's columns at the phase where it sees
 // it over their mean, each channel weighed by its light (the visible's luminance; the long-wave its hot gas alone). Its
-// light is a sum of what each channel adds, so R is exact where one channel is all it sees, and holds its brightness
-// where they mix
+// light is a sum of what each channel adds, so R is exact where one channel is all it sees; (Stage 498) where they mix, an R
+// for each of CIE X, Y and Z, each channel weighed by its own: its brightness and its hue
 vec3 flame_shown(PixelState s, int body) {
 	int at = HEADER_VECS + body * BODY_VECS;
 	vec4 cycle = scene_vec(at + FLAME_CYCLE);
@@ -9582,11 +9584,19 @@ vec3 flame_shown(PixelState s, int body) {
 	field_factors(display_phase * cycle.y, bubble_span * cycle.y);
 	vec4 now = none_under(mean + field_waves(start, i, j, fx - float(i), fz - float(j)));
 	float r = dot(weights, now) / m;
+	vec3 d = vec3(s.anim.x, s.anim.y, s.anim.z);
 	if (more.y > 3.5) {
 		// (Stage 369) a cloud's: its light a straight line in its haze, 1 - exp(-depth), its depth's over its mean's
 		r = (1.0 - exp(-dot(weights, now) * more.w)) / max(1.0 - exp(-m * more.w), 1.0e-9);
+	} else if (!(scene_vec(4).w > 0.5)) {
+		vec4 wx = scene_vec(at + FLAME_X);
+		vec4 wz = scene_vec(at + FLAME_Z);
+		float x = (0.4124564 * d.x + 0.3575761 * d.y + 0.1804375 * d.z) * (1.0 - dot(wx, now) / max(dot(wx, none_under(mean)), 1.0e-30));
+		float y = (0.2126729 * d.x + 0.7151522 * d.y + 0.0721750 * d.z) * (1.0 - r);
+		float z = (0.0193339 * d.x + 0.1191920 * d.y + 0.9503041 * d.z) * (1.0 - dot(wz, now) / max(dot(wz, none_under(mean)), 1.0e-30));
+		return to_linear_srgb(vec3(x, y, z));
 	}
-	return vec3(s.anim.x, s.anim.y, s.anim.z) * (1.0 - r);
+	return d * (1.0 - r);
 }
 
 vec3 bubbles_shown(PixelState s) {
