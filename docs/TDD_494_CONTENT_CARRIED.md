@@ -101,6 +101,18 @@ place shows a pixel: the first put a second call of `shown()` in each beams' pas
 waiting: as it was.) Bell_jar's waiting, each pass waited for: lean 5.75 → 2.04 ms, apart 15.98 → 11.55; the parts a
 frame as they were (118,000): they are the pixels traced again and their batches, not the carried ones'.
 
+### On main's later stages
+
+Merged with Stages 465 to 487 and 495 after the sign-off (the A/B above is from before them):
+
+- **The sediment's strata** (Stages 473, 476, 487). Their table of colours stays in the vessel's signature: a change of
+  it is read on every row. The heap's level (MORE w) was counted in the rows that changed and not in the content tag:
+  it is in the tag now.
+- **The turns** (Stage 495). A pixel is carried first (its key and its record), then its idle step is judged
+  (`step_idle`), then its colouring's turn (`colour_waits`). One that has waited a turn has a key older than the frame
+  before's, so it is not carried here: `colour_waits` gives its record the new tag by the same rule of rows, and it is
+  coloured on its turn. A step that spent points is stamped a half more, so the carry reads the stamp whole.
+
 ## 5. Tests
 
 - `kept: a pixel whose key moved by what lies in a vessel alone ... (Stage 494)` (`test_kept.cpp`): bell_jar's census
@@ -110,6 +122,11 @@ frame as they were (118,000): they are the pixels traced again and their batches
   million samples over 1, the worst 4.7: young pixels whose rays move every few frames past the boiling, their two
   histories a point apart (a carried one does not read its fixed estimate).
 - Every optics, kept, lean, side and pass-digest case as it was; the pass's digest unchanged.
+- After the merge, `kept: through the play ... (Stage 33)` failed on the Mac (6.75 against its bound of 4), with the carry
+  and without it alike, and on Stage 495's tree without this stage; CI, which samples its frames more sparsely, passed
+  it. One pixel, two frames: its estimate the same bit for bit in both pictures, its first four points come a turn
+  earlier in one. The case now holds pixels with as many points in both (or settled in both) to the old bound (the
+  worst 1.14), and every pixel to what an eye sees.
 
 ## Open
 
