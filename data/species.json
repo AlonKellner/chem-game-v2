@@ -21,12 +21,6 @@
 		{"id": "sodium_sulfate_aq", "retired": true, "formula": "Na2SO4", "phase": "aq", "ions": {"Na+1": 2, "SO4-2": 1}, "volume_cm3": 11.776, "thermo": {"hf_kj": -1389.51, "cp": -201.0, "s0": 138.1}},
 		{"id": "copper_hydroxide", "formula": "Cu(OH)2", "phase": "s", "density": 3.93, "grain_um": 0.3, "thermo": {"hf_kj": -443.99, "cp": 87.85, "s0": 87.0}},
 		{"id": "nickel_sulfate_aq", "retired": true, "formula": "NiSO4", "phase": "aq", "ions": {"Ni+2": 1, "SO4-2": 1}, "volume_cm3": -15.22, "thermo": {"hf_kj": -963.2, "cp": 15.09, "s0": -108.8}},
-		{"id": "polypropylene", "formula": "C3H6", "phase": "s", "density": 0.905, "thermo": {"hf_kj": 0, "cp": 77.92, "s0": 0}},
-		{"id": "polyethylene", "formula": "C2H4", "phase": "s", "density": 0.95, "thermo": {"hf_kj": 0, "cp": 48.87, "s0": 0}},
-		{"id": "polystyrene", "formula": "C8H8", "phase": "s", "density": 1.05, "thermo": {"hf_kj": 0, "cp": 126.5, "s0": 0}},
-		{"id": "nylon_66", "formula": "C12H22N2O2", "phase": "s", "density": 1.14, "thermo": {"hf_kj": 0, "cp": 329.2, "s0": 0}},
-		{"id": "pmma", "formula": "C5H8O2", "phase": "s", "density": 1.19, "thermo": {"hf_kj": 0, "cp": 137.0, "s0": 0}},
-		{"id": "pet", "formula": "C10H8O4", "phase": "s", "density": 1.39, "thermo": {"hf_kj": 0, "cp": 223.8, "s0": 0}},
 		{"id": "polystyrene_foam", "formula": "C8H8", "phase": "s", "wall": true, "thermo": {"hf_kj": 0, "cp": 121.86, "s0": 0}},
 		{"id": "hydrogen_ion", "formula": "H+1", "phase": "aq", "ions": {"H+1": 1}, "volume_cm3": 0.0, "thermo": {"hf_kj": 0.0, "cp": -216.35, "s0": 0.0}},
 		{"id": "hydroxide_ion", "formula": "OH-1", "phase": "aq", "ions": {"OH-1": 1}, "basis": {"H+1": -1}, "volume_cm3": 1.204, "thermo": {"hf_kj": -229.994, "cp": 67.85, "s0": -10.9}},
@@ -225,6 +219,12 @@
 		{"id": "burnt_alum", "formula": "KAl(SO4)2", "phase": "s", "density": 2.67, "thermo": {"hf_kj": -2470.2, "cp": 192.97, "s0": 204.6}},
 		{"id": "graphite", "formula": "C", "phase": "s", "density": 2.26, "thermo": {"hf_kj": 0, "cp": 8.517, "s0": 5.740}},
 		{"id": "iodine", "formula": "I2", "phase": "s", "density": 4.933, "thermo": {"hf_kj": 0, "cp": 54.436, "s0": 116.142}},
-		{"id": "iodine_vapour", "formula": "I2", "phase": "g", "thermo": {"hf_kj": 62.421, "cp": 36.887, "s0": 260.685}, "air_diffusion": {"cm2_s": 0.08, "exponent": 1.75}}
+		{"id": "iodine_vapour", "formula": "I2", "phase": "g", "thermo": {"hf_kj": 62.421, "cp": 36.887, "s0": 260.685}, "air_diffusion": {"cm2_s": 0.08, "exponent": 1.75}},
+		{"id": "polypropylene", "formula": "C3H6", "phase": "s", "density": 0.905, "thermo": {"hf_kj": 0, "cp": 77.92, "s0": 0}},
+		{"id": "polyethylene", "formula": "C2H4", "phase": "s", "density": 0.95, "thermo": {"hf_kj": 0, "cp": 48.87, "s0": 0}},
+		{"id": "polystyrene", "formula": "C8H8", "phase": "s", "density": 1.05, "thermo": {"hf_kj": 0, "cp": 126.5, "s0": 0}},
+		{"id": "nylon_66", "formula": "C12H22N2O2", "phase": "s", "density": 1.14, "thermo": {"hf_kj": 0, "cp": 329.2, "s0": 0}},
+		{"id": "pmma", "formula": "C5H8O2", "phase": "s", "density": 1.19, "thermo": {"hf_kj": 0, "cp": 137.0, "s0": 0}},
+		{"id": "pet", "formula": "C10H8O4", "phase": "s", "density": 1.39, "thermo": {"hf_kj": 0, "cp": 223.8, "s0": 0}}
 	]
 }

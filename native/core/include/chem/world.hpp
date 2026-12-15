@@ -104,6 +104,16 @@ struct Edge {
 	double rate = -1.0;
 	double carried = 0.0;
 	double solids_rate = 0.0;
+	// (Stage 482, GAME_SPEC §6 A sediment's strata) what of each solid runs by
+	// itself: its quanta here (a sediment's top stratum, its lower strata's
+	// after it), by species index, of each at most what the cell holds; empty:
+	// every solid at its share of all of it, as before
+	std::vector<int64_t> solids_from = {};
+	// (Stage 485, GAME_SPEC §6 Floating and banding) what of each solid goes
+	// with its liquid, by species index, each its own share as `carried` is
+	// every solid's (a cream leaves with the liquid it floats on, what lies on
+	// the floor under it does not); empty: every solid at `carried`
+	std::vector<double> carried_of = {};
 	// Work done along it (GAME_SPEC §11, Stage 32: a stirrer's), W, from a to
 	// b; below 0, from b to a. Energy that crosses whatever the two ends'
 	// temperatures: it is not heat.
@@ -955,6 +965,13 @@ public:
 	// that run by themselves (m^3 of their own volume a second) (GAME_SPEC §6,
 	// Stage 27: a pour; Stage 31). Between steps.
 	Refusal set_drain(EdgeId edge, double rate, double carried, double solids_rate = 0.0);
+	// (Stage 482) and what of each solid runs by itself (Edge::solids_from: by
+	// species index; empty, none given). Between steps.
+	Refusal set_drain_from(EdgeId edge, std::span<const int64_t> solids_from);
+	// (Stage 485) and each solid's own share that goes with the liquid
+	// (Edge::carried_of: by species index, 0 up; empty, every solid at the
+	// drain's `carried`). After set_drain. Between steps.
+	Refusal set_drain_carried(EdgeId edge, std::span<const double> carried_of);
 	// A rigid cell left with no gas path to an elastic cell is sealed (Stage
 	// 28), at the room's pressure: refused (WouldSeal) when it is not full there
 	// (a starved one: the partial vacuum would come from nowhere).

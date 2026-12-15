@@ -164,6 +164,10 @@ constexpr double STIRRED_W_KG = 0.1; // a stirred beaker's dissipation, W/kg, fo
 // alone keeps turning, s (dE/dt = P - E / tau). The game's choices: a small stir bar at a few hundred turns a
 // minute; a beaker of water stops turning in a few seconds.
 constexpr double STIR_WATTS = 0.01, SWIRL_SECONDS = 1.5;
+// (Stage 473) tea leaves: the liquid's turns over which what lies loose on its floor is gathered to the middle as it
+// slows (a design value: a cup's leaves gather within a turn or two)
+constexpr double TEA_TURNS = 1.0;
+constexpr std::size_t STRATA_MOST = 8; // (Stage 473) a sediment's strata at most: the lowest two made one past it
 // A source of work is a reservoir so hot that its energy carries no entropy (the limit of a heat reservoir as
 // its temperature grows without bound): what it gives is work, and the second law holds as it is checked (T1, T2).
 // (the mains: chem::WORK_KELVIN, a reservoir of work)
@@ -415,6 +419,26 @@ struct Item : Air {
 	// what the streams that landed in it left turning in its liquid, J, given up over SWIRL_SECONDS: the shear its flocs
 	// grow in as a base poured in mixes
 	double jet_j = 0.0;
+	// (Stage 473, GAME_SPEC §11 A sediment as strata) what lies, as the deposits it arrived in, from the floor up: each its
+	// solids' volume (m^3), where its grains arrived (a point across the floor, `u` -1 to 1 of the room a pile there
+	// leaves, or rain over all of it) and the steepest it stands (tan: a powder's repose; a sludge's none). And what of
+	// the held-up solids arrived at a point (a tip into it), not yet lying, and where: coarse grains fall as a clump and
+	// lie there; fine ones cloud and rain
+	// (Stage 476) and each its solids: each species' volume in it (m^3), their sum its m3
+	struct Stratum {
+		double m3 = 0.0, u = 0.0, slope = 0.0;
+		bool rain = false;
+		struct Solid {
+			std::string species;
+			double m3 = 0.0;
+		};
+		std::vector<Solid> solids;
+	};
+	std::vector<Stratum> strata;
+	double point_m3 = 0.0, point_u = 0.0;
+	// (Stage 485, GAME_SPEC §6 Floating and banding) its solids that rest off its floor, m^3: what floats, and what lies on
+	// a denser liquid (0: none, and its sediment is all its solids but what is held up; else its strata)
+	double off_m3 = 0.0;
 	mutable double grain_m = 0.0, grain_excess = 0.0, fine_share = 0.0, coarse_fall = 0.0;
 	// its vortex's share as last worked out, and for what (a view asks every step while a session waits)
 	mutable double share = 0.0, share_energy = -1.0, share_for = -1.0, share_held_up = -1.0;
@@ -1168,6 +1192,9 @@ struct Lab::Impl {
 	// what lies in a vessel as the contents' model takes it: the liquid with what is dissolved and suspended in
 	// it, and the sediment's own volume, cm^3
 	void lying_in(const Item &x, double &mixture, double &sediment) const;
+	// (Stage 485) the sediment's alone, m^3: its solids (`solid_m3` in all) but what is held up; where some rest off its
+	// floor, what its strata hold
+	double sediment_m3(const Item &x, double solid_m3) const;
 	double turn_of(const Item &x) const {
 		const glass::Vessel *g = glass::find(x.glassware, x.nominal_ml);
 		return g != nullptr && x.pours_into >= 0 && !x.inverted ? x.tilt * contents::full_tilt(*g, 1) : x.pours_into >= 0 && x.inverted ? PI : 0.0;
@@ -1194,6 +1221,7 @@ struct Lab::Impl {
 	// sediment's flat section stands over the lip while it runs (`runs`: the head of what runs, either's).
 	struct ByHand {
 		double turn = 0.0, head_cm = 0.0, liquid = 0.0, carried = 0.0, solids = 0.0, runs_ml_s = 0.0;
+		std::vector<double> carried_of = {}; // (Stage 485: each solid's own, where some rest off its floor)
 		double solid_head_cm = 0.0;
 		double runs_head_cm() const { return !(liquid > 0.0) && solids > 0.0 ? solid_head_cm : head_cm; }
 		double hold_cm = 0.0; // (Stage 172) what its lip holds back now: nothing once it runs
@@ -1216,6 +1244,8 @@ struct Lab::Impl {
 		double head_cm = 0.0, turn = 0.0;
 		const glass::Vessel *lip = nullptr;
 		bool edge = false; // (Stage 265) a wet edge's (a coat's foot's): its drop leaves RIM_DROP_S after it began, whatever it is, as a lip's
+		std::vector<int64_t> first = {}; // (Stage 482) what of each solid runs by itself, its quanta (a sediment's top stratum); none: all alike
+		std::vector<double> carried_of = {}; // (Stage 485) each solid's own share with the liquid; none: all at `carried`
 	};
 	bool aired(Item &x, const Outflow &out, CellId from, int under);
 	// (Stage 264) the same of any account of the air (a coat's foot's): `name` its cell's, `liquid` the cell whose
@@ -1774,12 +1804,37 @@ struct Lab::Impl {
 	};
 	Field field_of(const Item &x) const;
 	// its zones moved over a step, its flocs grown (with its stirring: `gives` W of turning, `keeps` the swirl's share kept)
-	void settle(Item &x, double gives, double keeps);
+	// (Stage 485: and what of its sinking set is held up after it, m^3)
+	double settle(Item &x, double gives, double keeps);
 	// (Stage 485) one set's zones moved over a step: what of them is held up after it (m^3)
 	double settle_set(Item &x, Set &s, const Whole &all, double gives, double keeps);
+	// (Stage 473) its strata made to hold what lies after the step: a gain from the top of what arrived (a point where
+	// it was tipped and its grains are coarse or it is dry, rain out of its cloud, grown in place where nothing is held
+	// up), a loss from the top down
+	// (Stage 485) they are what rests on the floor: `held_m3` what of its sinking solids its liquid holds up
+	void follow_strata(Item &x, bool solid, bool liquid, double held_m3);
+	// (Stage 485, GAME_SPEC §6 Floating and banding) each solid's volume that rests on the floor or falls to it, m^3, by
+	// species id (a lump too): not what floats in its layer's liquid, nor what lies on a denser liquid under it
+	// (`off_m3` in all; `rising_m3` what of it, or over it, floats)
+	struct Floored {
+		std::vector<double> m3;
+		double off_m3 = 0.0, rising_m3 = 0.0;
+	};
+	Floored floored_of(const Item &x) const;
+	// (Stage 482, GAME_SPEC §11 A sediment as strata) what of each solid its pour runs by itself: its top stratum's quanta
+	// (none where its strata are of one solid: every solid as before)
+	std::vector<int64_t> runs_first(const Item &x) const;
+	// (Stage 482) each solid's own fall in its liquid, m/s, by species id (what floats or lies whole: none)
+	std::vector<double> falls_of(const Item &x, const Whole &all) const;
 	// what a pour from its top takes of its solids with its liquid, `slice_m3` of its bulk from its level down: Drain's
-	// `carried` (its share of the vessel's solids a share of its liquid takes)
-	double carried(const Item &x, double slice_m3) const;
+	// `carried` (its share of the vessel's solids a share of its liquid takes). (Stage 485) Where some rest off its floor,
+	// each its own (`of`, by species id; the drain's Edge::carried_of), and how much of them a m^3 of the slice's liquid
+	// holds (`thick`)
+	struct Carried {
+		double share = 0.0, thick = 0.0;
+		std::vector<double> of;
+	};
+	Carried carried(const Item &x, double slice_m3) const;
 	bool holds_solid_in_liquid(const Item &x) const;
 	void holds(const Item &x, bool &solid, bool &liquid) const; // whether it holds a solid, a liquid (its own cell and its layers)
 	double liquid_g(const Item &x) const { return layered(x) ? liquid_g(whole(x)) : liquid_g(x.cell); }

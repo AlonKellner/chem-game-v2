@@ -2029,7 +2029,19 @@ bool Lab::Impl::cmd_tip(const json &c, std::string &why) {
 				amounts.push_back(SpeciesAmount{ id, Amount{ moves } });
 			}
 		}
-		return move(items[static_cast<size_t>(from)], items[static_cast<size_t>(to)], amounts, why);
+		// (Stage 473, GAME_SPEC §11 A sediment as strata) a tip lands at a point: what it brings lies there where its
+		// grains fall as a clump, or dry (a hand over the vessel's middle)
+		double tipped_m3 = 0.0;
+		for (const SpeciesAmount &a : amounts) {
+			tipped_m3 += static_cast<double>(a.amount.quanta) * MOL_PER_QUANTUM * table().species(a.species).molar_volume;
+		}
+		if (!move(items[static_cast<size_t>(from)], items[static_cast<size_t>(to)], amounts, why)) {
+			return false;
+		}
+		Item &into = items[static_cast<size_t>(to)];
+		into.point_u = into.point_m3 + tipped_m3 > 0.0 ? into.point_u * into.point_m3 / (into.point_m3 + tipped_m3) : 0.0;
+		into.point_m3 += tipped_m3;
+		return true;
 	}
 	why = refuse("no_command", "there is no command \"{what}\"", { { "what", what } });
 	return false;

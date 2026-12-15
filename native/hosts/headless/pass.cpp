@@ -20,7 +20,11 @@
 // are held to (O12, test_kept.cpp), against which a change of when a kept beam is held is judged.
 // `--build single` (or `double`): that arithmetic's frames alone (tools/pass_profile.py samples one).
 // `--play data/plays/FILE.json`: that play, whether or not it is one of the study's.
+// `--limits` (Stage 465): the limits study's build alone (pass_limits.cpp: single precision, each of the source's study
+// limits as the environment asks, LAB_TRACE_MOST, LAB_TRACE_TURNS, LAB_BENT_MOST, LAB_MEMBERS_BENT, LAB_LEGS,
+// LAB_NODES), its lines called `limits`; with none asked they are `--build single`'s, digest for digest.
 #include "lab/colour.hpp"
+#include "lab/governor.hpp"
 #include "lab/optics_scene.hpp"
 #include "lab/pass_digest.hpp"
 #include "lab/play.hpp"
@@ -44,6 +48,11 @@
 #ifndef CHEM_REPO_ROOT
 #define CHEM_REPO_ROOT "."
 #endif
+
+namespace lab {
+OpticsFramesCore *optics_frames_limits(int x, int y, int w, int h, int step); // (pass_limits.cpp)
+void optics_limits_set(int legs, int nodes, int turns, int meetings, int one_way, int tag); // (Stage 484)
+} // namespace lab
 
 namespace {
 
@@ -98,6 +107,16 @@ struct Asked {
 	bool fresh = false; // each pixel begun with the source's per-thread globals as declared (OpticsFrames::fresh)
 	bool unkept = false; // (Stage 347) no beam kept: each traced at every read
 	bool truth = false; // (Stage 377) where a pixel is over `within` from `against`'s, which of the two is nearer the truth's
+	bool limits = false; // (Stage 465) the limits study's build in the single-precision one's place
+	// (Stage 484) with --limits: as this mark begins the limits are lifted to none, as lab::Detail's last level, the lifts'
+	// tag moved (`tagged`; --lift-untagged: not, the test's own: what was kept of the rays then holds)
+	std::string lift;
+	bool tagged = true;
+	// and as this mark begins they are lowered to the level's again, the tag as it is (a lowering moves none: what was
+	// kept at the higher level stays; --lower-tagged: moved, a study's, every pixel traced again at the level)
+	std::string lower;
+	bool retagged = false;
+	int level = -1; // (Stage 484) with --limits: the limits of this level of lab::Detail from the start (none: as the environment asks)
 };
 
 // one play through both builds; false where a mark's picture is further from `against`'s than `within`
@@ -125,12 +144,18 @@ bool played(const Sample &sample, const Asked &asked) {
 		return false;
 	}
 	const int step = asked.step, w = 1920 / step, h = 1080 / step;
-	Build builds[2] = { Build("double", std::make_unique<lab::OpticsFrames>(step / 2, step / 2, w, h, 16.0, step, false)), Build("single", std::make_unique<lab::OpticsFrames>(step / 2, step / 2, w, h, 16.0, step, true)) };
+	lab::OpticsFrames::single_from(asked.limits ? lab::optics_frames_limits : nullptr);
+	if (asked.limits && asked.level >= 0) {
+		const lab::RayLimits l = lab::Detail::limits(std::min(asked.level, lab::Detail::LEVELS - 1));
+		lab::optics_limits_set(l.legs, l.wavelengths, l.turns, l.meetings, l.one_way, 0);
+	}
+	Build builds[2] = { Build("double", std::make_unique<lab::OpticsFrames>(step / 2, step / 2, w, h, 16.0, step, false)),
+		Build(asked.limits ? "limits" : "single", std::make_unique<lab::OpticsFrames>(step / 2, step / 2, w, h, 16.0, step, true)) };
 	for (Build &b : builds) {
 		b.frames->split(true); // as the GPU steps a pixel read by its own rays: the lean pass first (O36)
 		b.frames->fresh(asked.fresh);
 		b.frames->keep(!asked.unkept);
-		b.on = asked.build.empty() || asked.build == b.name;
+		b.on = asked.limits ? &b == &builds[1] : asked.build.empty() || asked.build == b.name;
 	}
 	const bool counted = lab::work_is_instructions(); // (a thread's time is a core's speed too: no work is printed from it)
 	bool held = true;
@@ -172,6 +197,14 @@ bool played(const Sample &sample, const Asked &asked) {
 		if (play.mark() != mark) {
 			close(mark);
 			mark = play.mark();
+			if (asked.limits && !asked.lift.empty() && mark == asked.lift) {
+				const lab::RayLimits none = lab::Detail::limits(lab::Detail::LEVELS - 1);
+				lab::optics_limits_set(none.legs, none.wavelengths, none.turns, none.meetings, none.one_way, asked.tagged ? 1 : 0);
+			}
+			if (asked.limits && !asked.lower.empty() && mark == asked.lower) {
+				const lab::RayLimits l = lab::Detail::limits(std::max(0, std::min(asked.level, lab::Detail::LEVELS - 1)));
+				lab::optics_limits_set(l.legs, l.wavelengths, l.turns, l.meetings, l.one_way, (asked.tagged && !asked.lift.empty() ? 1 : 0) + (asked.retagged ? 1 : 0));
+			}
 		}
 		if (i % asked.every != 0) {
 			continue;
@@ -295,10 +328,20 @@ int pass_study(int argc, char **argv) {
 			asked.unkept = true;
 		} else if (a == "--truth") {
 			asked.truth = true;
+		} else if (a == "--limits") {
+			asked.limits = true;
+		} else if (a == "--level") {
+			asked.level = std::atoi(value().c_str());
+		} else if (a == "--lift" || a == "--lift-untagged") {
+			asked.tagged = a == "--lift";
+			asked.lift = value();
+		} else if (a == "--lower" || a == "--lower-tagged") {
+			asked.retagged = a == "--lower-tagged";
+			asked.lower = value();
 		} else if (a == "--build" && i + 1 < argc && (std::string(argv[i + 1]) == "double" || std::string(argv[i + 1]) == "single")) {
 			asked.build = value();
 		} else {
-			std::fprintf(stderr, "chem_tool study pass [--only NAME] [--step N] [--every N] [--dump DIR] [--against DIR] [--within X] [--truth] [--fresh] [--unkept] [--build double|single] [--play data/plays/FILE.json]\n  the plays:");
+			std::fprintf(stderr, "chem_tool study pass [--only NAME] [--step N] [--every N] [--dump DIR] [--against DIR] [--within X] [--truth] [--fresh] [--unkept] [--build double|single] [--limits [--level N] [--lift MARK] [--lower MARK]] [--play data/plays/FILE.json]\n  the plays:");
 			for (const Sample &s : SAMPLES) {
 				std::fprintf(stderr, " %s", s.name);
 			}

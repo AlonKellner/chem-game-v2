@@ -208,6 +208,8 @@ auto Lab::Impl::take(size_t s, std::string &why) -> int {
 		}
 		if (e.drain) {
 			w.set_drain(joined, e.rate, e.carried, e.solids_rate);
+			w.set_drain_from(joined, e.solids_from); // (Stage 482)
+			w.set_drain_carried(joined, e.carried_of); // (Stage 485)
 			w.set_conductance(joined, e.conductance);
 		}
 		if (e.exchange > 0.0) {
