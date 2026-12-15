@@ -26,6 +26,11 @@ struct Data {
 	std::map<std::string, std::vector<std::array<double, 2>>> bands; // nm, relative
 	std::map<std::string, double> ground_g, band_light;
 	std::map<std::string, std::string> band_of;
+	struct Chloride {
+		std::string band;
+		double light = 0.0, at_mol = 1.0;
+	};
+	std::map<std::string, Chloride> chloride_of; // (Stage 498)
 	double per_mol = 0.0, band_fwhm = 4.0, fade = 3.0, drop = 0.02;
 	Spirit spirit;
 };
@@ -53,6 +58,28 @@ const Data &data() {
 		}
 		for (const auto &[el, b] : m.at("band_of").items()) {
 			o.band_of[el] = b.get<std::string>();
+		}
+		// (Stage 498) the lines whose stronger fellows the flame takes back: their light against those', as measured
+		for (const auto &[el, seen] : m.at("let_out").items()) {
+			const double kelvin = seen.at("kelvin").get<double>();
+			const auto thin = [&](const std::array<double, 4> &l) { return l[2] * l[1] * chem::portable::exp(-HC_K * l[3] / kelvin) / l[0]; };
+			double weak = 0.0, strong = 0.0;
+			std::vector<std::array<double, 4> *> lines;
+			for (std::array<double, 4> &l : o.lines.at(el)) {
+				for (const nlohmann::json &nm : seen.at("lines_nm")) {
+					if (l[0] == nm.get<double>()) {
+						weak += thin(l);
+						lines.push_back(&l);
+					}
+				}
+				strong += l[0] == seen.at("against_nm").get<double>() ? thin(l) : 0.0;
+			}
+			for (std::array<double, 4> *l : lines) {
+				(*l)[1] *= seen.at("ratio").get<double>() * strong / weak;
+			}
+		}
+		for (const auto &[el, c] : m.at("chloride_of").items()) {
+			o.chloride_of[el] = Data::Chloride{ c.at("band").get<std::string>(), c.at("light").get<double>(), c.at("at_umol").get<double>() * 1e-6 };
 		}
 		o.per_mol = m.at("per_mol").get<double>();
 		o.band_fwhm = m.at("band_fwhm_nm").get<double>();
@@ -99,6 +126,14 @@ bool shows(const std::string &element) {
 	return data().lines.count(element) != 0;
 }
 
+bool binds(const std::string &element) {
+	return element == "Cl" && !data().chloride_of.empty();
+}
+
+bool chloride_shows(const std::string &element) {
+	return data().chloride_of.count(element) != 0;
+}
+
 double fade_s() {
 	return data().fade;
 }
@@ -107,66 +142,93 @@ double drop_ml() {
 	return data().drop;
 }
 
-// each of an element's molecule's bands' light at T, against sodium's atoms at the lab burner's 1927 C: its calibrated
-// light there, times Boltzmann's factor for its photon's energy between there and T
-std::vector<double> band_lights(const std::string &el, double kelvin) {
+// (Stage 498) how much of a metal's bands' light at the lab burner's 1927 C is its chloride's, beside `chloride_mol` in the
+// flame: the chloride's light against the hydroxide's in proportion to it, their sum held
+double chloride_share(const std::string &el, double chloride_mol) {
+	const auto c = data().chloride_of.find(el);
+	if (c == data().chloride_of.end() || !(chloride_mol > 0.0)) {
+		return 0.0;
+	}
+	const double against = c->second.light * chloride_mol / c->second.at_mol;
+	return against / (1.0 + against);
+}
+
+// each of an element's molecules' bands at T: its centre (nm) and its light against sodium's atoms at the lab burner's
+// 1927 C: its calibrated light there, times Boltzmann's factor for its photon's energy between there and T
+std::vector<std::pair<double, double>> band_lights(const std::string &el, double kelvin, double chloride_mol) {
 	const Data &d = data();
-	std::vector<double> out;
+	std::vector<std::pair<double, double>> out;
 	const auto light = d.band_light.find(el);
 	if (light == d.band_light.end()) {
 		return out;
 	}
-	const auto &bands = d.bands.at(d.band_of.at(el));
-	double sum = 0.0;
-	for (const auto &b : bands) {
-		sum += b[1];
-	}
-	for (const auto &b : bands) {
-		out.push_back(light->second * b[1] / sum * chem::portable::exp(-HC_K * (1.0e7 / b[0]) * (1.0 / kelvin - 1.0 / REFERENCE_K)));
+	const auto add = [&](const std::string &molecule, double whole) {
+		const auto &bands = d.bands.at(molecule);
+		double sum = 0.0;
+		for (const auto &b : bands) {
+			sum += b[1];
+		}
+		for (const auto &b : bands) {
+			out.emplace_back(b[0], whole * b[1] / sum * chem::portable::exp(-HC_K * (1.0e7 / b[0]) * (1.0 / kelvin - 1.0 / REFERENCE_K)));
+		}
+	};
+	const double bound = chloride_share(el, chloride_mol);
+	add(d.band_of.at(el), light->second * (1.0 - bound));
+	if (bound > 0.0) {
+		add(d.chloride_of.at(el).band, light->second * bound);
 	}
 	return out;
 }
 
-std::vector<Part> parts(const std::string &el, double kelvin) {
+std::vector<Part> parts(const std::string &el, double kelvin, double chloride_mol) {
 	const Data &d = data();
 	std::vector<Part> out;
 	if (!shows(el) || !(kelvin > 0.0)) {
 		return out;
 	}
-	const double total = brightness(el, kelvin), sodium = atom_sum("Na", REFERENCE_K);
+	const double total = brightness(el, kelvin, chloride_mol), sodium = atom_sum("Na", REFERENCE_K);
 	for (const auto &l : d.lines.at(el)) {
 		out.push_back(Part{ l[0], 0.0, l[2] * l[1] * chem::portable::exp(-HC_K * l[3] / kelvin) / l[0] / d.ground_g.at(el) / sodium / total });
 	}
-	const std::vector<double> lights = band_lights(el, kelvin);
-	for (size_t i = 0; i < lights.size(); ++i) {
-		out.push_back(Part{ d.bands.at(d.band_of.at(el))[i][0], d.band_fwhm, lights[i] / total });
+	for (const auto &[nm, light] : band_lights(el, kelvin, chloride_mol)) {
+		out.push_back(Part{ nm, d.band_fwhm, light / total });
 	}
 	return out;
 }
 
-double brightness(const std::string &el, double kelvin) {
+double brightness(const std::string &el, double kelvin, double chloride_mol) {
 	if (!shows(el) || !(kelvin > 0.0)) {
 		return 0.0;
 	}
 	// its atoms' light against sodium's at the lab burner's 1927 C, and its molecule's bands beside them
 	double bands = 0.0;
-	for (const double b : band_lights(el, kelvin)) {
-		bands += b;
+	for (const auto &[nm, light] : band_lights(el, kelvin, chloride_mol)) {
+		bands += light;
 	}
 	return atom_sum(el, kelvin) / atom_sum("Na", REFERENCE_K) + bands;
+}
+
+// the chloride among what a flame holds, mol (Stage 498)
+static double chloride(const std::vector<std::pair<std::string, double>> &elements_mol) {
+	double mol = 0.0;
+	for (const auto &[el, held] : elements_mol) {
+		mol += binds(el) ? held : 0.0;
+	}
+	return mol;
 }
 
 std::array<double, NM> glow(const std::vector<std::pair<std::string, double>> &elements_mol, double kelvin) {
 	std::array<double, NM> out{};
 	const Data &d = data();
 	const chem::optics::Spectrum &room = chem::optics::d65();
+	const double bound = chloride(elements_mol);
 	const double white = room[180]; // the room's light at 560 nm: the unit
 	for (const auto &[el, mol] : elements_mol) {
 		if (!(mol > 0.0) || !shows(el)) {
 			continue;
 		}
-		const double light = d.per_mol * mol * brightness(el, kelvin); // multiples of the room's white times nm, a pixel of path
-		for (const Part &p : parts(el, kelvin)) {
+		const double light = d.per_mol * mol * brightness(el, kelvin, bound); // multiples of the room's white times nm, a pixel of path
+		for (const Part &p : parts(el, kelvin, bound)) {
 			const double energy = light * p.share;
 			if (p.fwhm > 0.0) {
 				// a band: a Gaussian sampled at each nanometre, its samples summing to its energy
@@ -205,15 +267,28 @@ std::vector<std::pair<double, double>> spikes(const std::vector<std::pair<std::s
 	};
 	std::vector<Run> runs;
 	const Data &d = data();
+	const double bound = chloride(elements_mol);
 	for (const auto &[el, mol] : elements_mol) {
 		if (!(mol > 0.0) || !shows(el)) {
 			continue;
 		}
-		const double light = d.per_mol * mol * brightness(el, kelvin);
-		for (const Part &p : parts(el, kelvin)) {
+		const double light = d.per_mol * mol * brightness(el, kelvin, bound);
+		const std::vector<Part> made = parts(el, kelvin, bound);
+		const auto seen = [](const Part &p) { // (Stage 498) how much of it the eye takes
+			const size_t i = static_cast<size_t>(std::clamp(std::lround(p.nm) - 380l, 0l, static_cast<long>(NM - 1)));
+			return p.share * (chem::optics::xbar()[i] + chem::optics::ybar()[i] + chem::optics::zbar()[i]);
+		};
+		double all = 0.0;
+		for (const Part &p : made) {
+			all += seen(p);
+		}
+		for (const Part &p : made) {
 			const double k = std::floor(p.nm);
-			if (p.fwhm > 0.0 || !(p.share > 1e-3) || k < 381.0 || k + 2.0 > 780.0) {
-				continue; // (a band is wide enough for the points; a line of under a thousandth of its element's light, left to them)
+			// (a band is wide enough for the points; a line of under a thousandth of its element's light, left to them, but one
+			// the eye takes a fiftieth of its colour from: potassium's violet, 1e-4 of its light and a tenth of what is seen;
+			// left to the points it was a grain over its flame, Stage 498)
+			if (p.fwhm > 0.0 || !(p.share > 1e-3 || seen(p) > 0.02 * all) || k < 381.0 || k + 2.0 > 780.0) {
+				continue;
 			}
 			runs.push_back(Run{ k - 1.0, k + 2.0, light * p.share });
 		}
@@ -232,11 +307,25 @@ std::vector<std::pair<double, double>> spikes(const std::vector<std::pair<std::s
 	if (merged.size() > static_cast<size_t>(std::max(most, 0))) {
 		merged.resize(static_cast<size_t>(std::max(most, 0)));
 	}
-	std::sort(merged.begin(), merged.end(), [](const Run &a, const Run &b) { return a.from < b.from; });
+	// (Stage 498) a run cut at each of its whole nanometres, where the cuts allow it, the brightest first: the glow is a
+	// straight line between two, so a band's middle is its mean and the fixed estimate has the line exactly. Read at one
+	// point over the whole run (nought at its ends, its line between) a pixel settled with what its few points had found
+	// of it, unlike its neighbour: a grain over sodium's flame and potassium's
+	size_t spare = static_cast<size_t>(std::max(most, 0)) - std::min(merged.size(), static_cast<size_t>(std::max(most, 0)));
 	std::vector<std::pair<double, double>> out;
 	for (const Run &r : merged) {
-		out.emplace_back(r.from, r.to);
+		const size_t pairs = (static_cast<size_t>(r.to - r.from) + 2) / 2;
+		if (pairs - 1 > spare) {
+			out.emplace_back(r.from, r.to);
+			continue;
+		}
+		spare -= pairs - 1;
+		for (double nm = r.from; nm <= r.to; nm += 2.0) {
+			const double from = std::min(nm, r.to - 1.0); // (an odd one's last pair shares a cut with the one before: none of no width, whose
+			out.emplace_back(from, from + 1.0); // shape at its own middle is nought over nought)
+		}
 	}
+	std::sort(out.begin(), out.end());
 	return out;
 }
 
