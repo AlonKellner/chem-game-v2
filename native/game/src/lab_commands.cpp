@@ -54,6 +54,8 @@ const Command COMMANDS[] = {
 	{ "lid", &Lab::Impl::cmd_lid, 0 }, // (Stage 468)
 	{ "spin", &Lab::Impl::cmd_spin, 0 },
 	{ "stop", &Lab::Impl::cmd_stop, 0 },
+	{ "sample", &Lab::Impl::cmd_sample, 0 }, // (Stage 474)
+	{ "empty", &Lab::Impl::cmd_empty, 0 },
 	{ "tune", &Lab::Impl::cmd_tune, 0 },
 	{ "holder", &Lab::Impl::cmd_holder, 0 },
 	{ "blank", &Lab::Impl::cmd_blank, 0 },
@@ -2086,6 +2088,22 @@ bool Lab::Impl::cmd_fill(const json &c, std::string &why) {
 	if (!(want > 1e-6 * mark_ml(x) * 1e-6)) { // (within a millionth: its liquid at its own temperature, Stage 67)
 		why = refuse("stands_mark_already_over", "\"{id}\" stands at its mark already, or over it", { { "id", x.id } });
 		return false;
+	}
+	if (c.contains("at_mm")) {
+		// (Stage 474, GAME_SPEC §13 `fill` at a height) where its tip stands: a slab about it, each layer by its profile
+		const double at_mm = number(c, "at_mm", -1.0);
+		if (!(at_mm >= 0.0 && std::isfinite(at_mm))) {
+			why = refuse("at_mm_height_over_floor", "\"at_mm\" is a height over the vessel's inside floor, mm, nought or more");
+			return false;
+		}
+		Draw drawn;
+		if (!draw_at(items[static_cast<size_t>(from)], want, at_mm * 1e-3, drawn, why)) {
+			return false;
+		}
+		touched.resize(items.size(), 0);
+		touched[static_cast<size_t>(thing)] = touched[static_cast<size_t>(from)] = 1;
+		move_drawn(drawn, x);
+		return true;
 	}
 	const CellState &source = world().snapshot_cell(items[static_cast<size_t>(from)].cell);
 	double solution = 0.0; // m^3: its liquid and what is dissolved in it

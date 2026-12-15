@@ -488,6 +488,31 @@ int main(void) {
 	}
 	cg_ui_frame(ui, 1.0 / 60.0); /* (closed with a frame's steps in flight) */
 	cg_ui_close(ui);
+
+	/* Stage 478: a table set read in play. A host adds each file's text and loads; with none added the load is refused
+	 * with the file it wanted, no lab opens on a set not loaded, and null is refused. (A whole set loaded and played:
+	 * ctest chem_tool_tables_in_play.) */
+	cg_tables *tables = cg_tables_new();
+	if (tables == NULL || cg_tables_species_count(tables) != 0 || cg_tables_reaction_count(tables) != 0 || cg_tables_hash(tables) != NULL) {
+		fprintf(stderr, "a table set not yet loaded holds something\n");
+		return 1;
+	}
+	if (cg_tables_load(tables) != CG_ERR_INVALID_ARGUMENT || strstr(cg_last_error(), "elements.json") == NULL) {
+		fprintf(stderr, "a table set with no file was loaded: %s\n", cg_last_error());
+		return 1;
+	}
+	if (cg_lab_open_on(tables, "{}") != NULL || cg_lab_open_on(NULL, "{}") != NULL) {
+		fprintf(stderr, "a lab opened on a table set that was not loaded\n");
+		return 1;
+	}
+	if (cg_tables_add(NULL, "x.json", "{}", 2) != CG_ERR_INVALID_ARGUMENT || cg_tables_add(tables, NULL, "{}", 2) != CG_ERR_INVALID_ARGUMENT ||
+			cg_tables_add(tables, "elements.json", "{", 1) != CG_OK || cg_tables_load(tables) != CG_ERR_INVALID_ARGUMENT ||
+			strstr(cg_last_error(), "elements.json") == NULL) {
+		fprintf(stderr, "a table set's bad file was not refused by its name: %s\n", cg_last_error());
+		return 1;
+	}
+	cg_tables_free(tables);
+	cg_tables_free(NULL);
 	printf("capi_c_smoke: %s\n", cg_build_name());
 	return 0;
 }

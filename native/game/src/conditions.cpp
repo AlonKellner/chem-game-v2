@@ -423,6 +423,9 @@ std::vector<Quantity> quantities_of(const ItemView &item) {
 		if (item.thermometer) {
 			out.push_back(Quantity{ item.id, "reading_c", "g" }); // Stage 100
 		}
+		if (item.solid_ml > 0.0) {
+			out.push_back(Quantity{ item.id, "suspended", "g" }); // (Stage 474) the share of its solids held up
+		}
 	}
 	if (item.kind == "balloon") {
 		out.push_back(Quantity{ item.id, "fill", "g" });
@@ -475,7 +478,7 @@ std::vector<std::string> quantities_of_kind(const ItemView &item, QuantityKind k
 		}
 	}
 	if (kind == QuantityKind::Vessel) { // in the editor's order: the temperature, what it holds, then by phase
-		static const char *const ORDER[] = { "celsius", "reading_c", "kpa", "plunger_ml", "ph", "us_cm", "bubbles_cm", "lightness", "absorbance_at", "scale_ml", "mark_off_ml", "mass_g", "liquid_ml", "solid_ml", "condensed_ml", "gas_ml" };
+		static const char *const ORDER[] = { "celsius", "reading_c", "kpa", "plunger_ml", "ph", "us_cm", "bubbles_cm", "lightness", "absorbance_at", "scale_ml", "mark_off_ml", "mass_g", "liquid_ml", "solid_ml", "suspended", "condensed_ml", "gas_ml" };
 		std::vector<std::string> ordered;
 		for (const char *w : ORDER) {
 			if (std::find(out.begin(), out.end(), w) != out.end()) {
@@ -781,6 +784,13 @@ bool valid(const chem::SpeciesTable &table, const Quantity &q, std::string &why)
 	}
 	if (fixed(q.what)) {
 		return true;
+	}
+	for (const KindDef &k : kind_defs()) { // (Stage 474) what any kind reads, or is set to: its own name for it
+		for (const auto *list : { &k.reads, &k.settings }) {
+			if (std::any_of(list->begin(), list->end(), [&q](const char *w) { return q.what == w; })) {
+				return true;
+			}
+		}
 	}
 	if (!table.has(table.find(q.what))) {
 		why = "no quantity or species \"" + q.what + "\"";

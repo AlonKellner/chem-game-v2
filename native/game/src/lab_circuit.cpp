@@ -28,12 +28,12 @@ constexpr double BRIDGE_OVER_CM = 3.0;
 } // namespace
 
 double Lab::Impl::rod_mol(const std::string &material) const {
-	const int32_t m = material_of(material);
+	const int32_t m = table().electrodes().material_of(material); // (Stage 478: the lab's table's)
 	if (m < 0) {
 		return 0.0;
 	}
 	const Circuit::Electrode rod; // (its size: the core's, §9)
-	const SpeciesDef &metal = table().species(builtin_materials()[static_cast<size_t>(m)].metal);
+	const SpeciesDef &metal = table().species(table().electrodes().materials()[static_cast<size_t>(m)].metal);
 	const double v = molar_volume_at(table(), metal, T0);
 	return v > 0.0 ? 3.14159265358979323846 * rod.radius * rod.radius * rod.length / v : 0.0;
 }
@@ -71,7 +71,7 @@ Circuit Lab::Impl::circuit_now(std::vector<std::string> *terminals) const {
 		}
 		Circuit::Electrode rod;
 		rod.cell = x.cell;
-		rod.material = material_of(x.material);
+		rod.material = table().electrodes().material_of(x.material);
 		if (x.place == Place::In && x.stands_in >= 0) {
 			rod.top = items[static_cast<size_t>(x.stands_in)].cell;
 			rod.side = stand_side(static_cast<int>(&x - items.data())); // (Stage 139: its side, if the vessel is split)

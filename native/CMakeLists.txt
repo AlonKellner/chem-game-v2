@@ -159,8 +159,10 @@ if(EMSCRIPTEN)
     add_executable(chem_datagen IMPORTED)
     set_target_properties(chem_datagen PROPERTIES IMPORTED_LOCATION "${CHEM_HOST_TOOLS}/chem_datagen")
 else()
-    add_executable(chem_datagen datagen/datagen.cpp core/src/species.cpp core/src/math.cpp) # (Stage 341: species.cpp fits with chem::log)
-    target_include_directories(chem_datagen PRIVATE core/include datagen)
+    # (Stage 478) the tables' reader (native/tables) is what reads the data here, compiled in with the core's sources it
+    # stands on: the species' validation, the core's math and the media
+    add_executable(chem_datagen datagen/datagen.cpp tables/src/tables.cpp tables/src/media.cpp core/src/species.cpp core/src/math.cpp core/src/media.cpp) # (Stage 341: species.cpp fits with chem::log)
+    target_include_directories(chem_datagen PRIVATE core/include datagen tables/include)
     target_include_directories(chem_datagen SYSTEM PRIVATE extern)
     chem_apply_flags(chem_datagen)
 endif()
@@ -179,6 +181,17 @@ set_target_properties(chem_core PROPERTIES POSITION_INDEPENDENT_CODE ON)
 # the error sink and continue otherwise. PUBLIC so every consumer agrees with core.
 target_compile_definitions(chem_core PUBLIC "CHEM_ASSERT_ABORTS=$<IF:$<CONFIG:Debug>,1,0>")
 chem_apply_flags(chem_core)
+
+# ------------------------------------------------------------------ chem_tables
+# (Stage 478, GAME_SPEC §4.1 "A table set") The tables' reader: the data's files read into a table set, at build
+# (chem_datagen, above, compiles its sources) and in play (a lab opened on a set read while the game runs).
+file(GLOB CHEM_TABLES_SOURCES CONFIGURE_DEPENDS tables/src/*.cpp)
+add_library(chem_tables STATIC ${CHEM_TABLES_SOURCES})
+target_include_directories(chem_tables PUBLIC tables/include)
+target_include_directories(chem_tables SYSTEM PRIVATE extern)
+target_link_libraries(chem_tables PUBLIC chem_core)
+set_target_properties(chem_tables PROPERTIES POSITION_INDEPENDENT_CODE ON)
+chem_apply_flags(chem_tables)
 
 # --------------------------------------------------------------------- chem_lab
 # The glassware table (data/glassware.json, GAME_SPEC §12.3), embedded as text; read again when it changes.
@@ -357,7 +370,7 @@ if(CHEM_PASS_PROFILE)
     set_source_files_properties(game/src/optics_single.cpp PROPERTIES COMPILE_OPTIONS "-finline-hint-functions;-fno-optimize-sibling-calls")
 endif()
 target_include_directories(chem_lab SYSTEM PUBLIC extern)
-target_link_libraries(chem_lab PUBLIC chem_core)
+target_link_libraries(chem_lab PUBLIC chem_core chem_tables)
 set_target_properties(chem_lab PROPERTIES POSITION_INDEPENDENT_CODE ON)
 chem_apply_flags(chem_lab)
 
@@ -628,6 +641,11 @@ if(CHEM_BUILD_TESTS)
     add_test(NAME capi_c_smoke COMMAND capi_c_smoke)
     add_test(NAME chem_tool_version COMMAND chem_tool version)
     add_test(NAME chem_tool_tables COMMAND chem_tool tables)
+    # (Stage 478, GAME_SPEC §4.1 "A table set") the pressure session played on a table set read now from data/ through
+    # the C API (cg_tables_add, cg_tables_load, cg_lab_open_on), against the record the build's own tables made: digest
+    # for digest; and a folder that is no table set refused by the file it lacks
+    add_test(NAME chem_tool_tables_in_play COMMAND sh -c "\"$<TARGET_FILE:chem_tool>\" bench ../../data/sessions/pressure.json --tables ../../data --check ../../bench/sessions/pressure.jsonl && ! \"$<TARGET_FILE:chem_tool>\" bench ../../data/sessions/pressure.json --tables ../../data/benches 2>refused_tables.txt && grep -q 'elements.json' refused_tables.txt")
+    set_property(TEST chem_tool_tables_in_play APPEND PROPERTY LABELS "reads:data" "reads:bench/sessions")
     # (Stage 186, GAME_SPEC §18: D5) a play recorded through the screen as a journal, then replayed by chem_tool: every
     # record reproduced (Stage 200, D9: and through a screen, from its inputs and frames); the cost play's first 900 frames: the bench set up, the bottle carried, poured by hand (a journal made each time: one across builds is advisory, so none is kept as a golden)
     add_test(NAME chem_tool_replay COMMAND sh -c "\"$<TARGET_FILE:chem_tool>\" record ../../data/benches/lab.json ../../data/plays/cost.json journal_cost.jsonl --frames 900 && \"$<TARGET_FILE:chem_tool>\" replay journal_cost.jsonl && \"$<TARGET_FILE:chem_tool>\" replay journal_cost.jsonl --screen")
@@ -767,7 +785,7 @@ if(CHEM_BUILD_TESTS)
     add_test(NAME chem_tool_study_vortex COMMAND chem_tool study vortex)
 
     # The engine-free layers name no game engine.
-    foreach(layer core game capi hosts/headless)
+    foreach(layer core tables game capi hosts/headless)
         string(REPLACE "/" "_" layer_name "${layer}")
         add_test(NAME ${layer_name}_no_engine
             COMMAND "${CMAKE_COMMAND}" -DCHEM_LAYER_DIR=${CMAKE_SOURCE_DIR}/${layer}
@@ -776,6 +794,10 @@ if(CHEM_BUILD_TESTS)
     # the core computes its own transcendental functions (bit-identical replays)
     add_test(NAME core_no_libm
         COMMAND "${CMAKE_COMMAND}" -DCHEM_LAYER_DIR=${CMAKE_SOURCE_DIR}/core
+                -P ${CMAKE_SOURCE_DIR}/tools/check_no_libm.cmake)
+    # (Stage 478) the tables' reader too: a set read in play is the build's, bit for bit, on every platform
+    add_test(NAME tables_no_libm
+        COMMAND "${CMAKE_COMMAND}" -DCHEM_LAYER_DIR=${CMAKE_SOURCE_DIR}/tables
                 -P ${CMAKE_SOURCE_DIR}/tools/check_no_libm.cmake)
     # (Stage 257, R-CORE-3) the lab's too, but for the renderer's files (pixels alone): chem::portable, the same bits on
     # the Mac, Linux and wasm

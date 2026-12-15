@@ -9536,6 +9536,100 @@ float budget_scale(float asked, float budget, float pixels) {
 	return asked > budget * pixels ? budget * pixels / asked : 1.0;
 }
 
+// (Stage 495, GAME_SPEC §12.3 "A frame's work under one budget") The rays' budget holds three kinds of work: a
+// correction's point, a beam traced (RAY_POINTS_A_BEAM) and a pixel coloured again from its kept beam (its content
+// changed, its rays as they were: a liquid's colour, a bath's temperature at each step of the lab). Measured on the M3
+// Pro, the tubes in their bath seen six times closer: 60 ns a pixel coloured again, 38 ns a point.
+const float RAY_POINTS_A_COLOUR = 2.0;
+// the share of the budget the colouring may take (the corrections keep the rest), and the most frames a pixel waits
+const float COLOUR_SHARE = 0.75;
+const float COLOUR_STRIDE_MOST = 8.0;
+
+// How many frames apart a changed pixel is coloured again: `changed` of them the frame before, the rays' budget `points`
+// (both the whole screen's, or both a sample's). A power of two, so a turn at the longest stride is a turn at every
+// shorter one (colour_turn): whatever the stride does from frame to frame, no pixel waits COLOUR_STRIDE_MOST frames.
+float colour_stride(float changed, float points) {
+	float room = max(points * COLOUR_SHARE / RAY_POINTS_A_COLOUR, 1.0);
+	return changed <= room ? 1.0 : changed <= 2.0 * room ? 2.0 : changed <= 4.0 * room ? 4.0 : COLOUR_STRIDE_MOST;
+}
+
+// what the colouring takes of the budget at that stride (points): the corrections' budget is less by it
+float colour_points(float changed, float points) {
+	return min(changed * RAY_POINTS_A_COLOUR / colour_stride(changed, points), points * COLOUR_SHARE);
+}
+
+// Whether it is the turn of the pixel's tile (BATCH_TILE, as the corrections' batches: on the GPU a group of pixels
+// runs as long as its slowest, so turns scattered pixel by pixel save nothing), one frame in `stride`.
+bool colour_turn(vec2 p, int frame, float stride) {
+	uint turn = uint(int(p.x) / BATCH_TILE_X) * 1664525u + uint(int(p.y) / BATCH_TILE_Y) * 1013904223u;
+	turn = (turn ^ (turn >> 16u)) * 2146121005u;
+	turn = turn ^ (turn >> 15u);
+	return stride <= 1.0 || (turn + uint(frame)) % uint(stride) == 0u;
+}
+
+// Whether a pixel is one coloured again in turns: its content changed (its key moved, its history going on) while its
+// kept record is its own for the shape it looks through, and holds. One whose rays may have moved (another shape, or
+// what lies there changed on rows they pass), one newly covered (the record another's), a history starting again: not;
+// those are stepped at once. (It writes: a record that holds through a change takes the change's tag here.)
+bool colour_waits(Path q, vec4 key) {
+	if (kept_slot < 0 || key.x == -1.0 || (key.x == q.key.x && key.y == q.key.y && key.z == q.key.z && key.w == q.key.w)) {
+		return false;
+	}
+	vec4 head = kept_vec(kept_slot);
+	if (!(head.x == q.shape.x && head.y == q.shape.y && head.z == floor(q.x) + 1920.0 * floor(q.y) && head.w > 0.5)) {
+		return false;
+	}
+	// Its record is carried through a change of what lies in the bodies it looks through, as its step carries it
+	// (beam_means, Stage 33 and 248): a record stands through a change only as the change is met, for it is held by the
+	// scene's tag before this one and the rows this change touched. A pixel that waited through two would lose it, and
+	// be traced again. Where the rows its rays pass are not touched the record takes the new tag, and the pixel waits; where
+	// they are (its rays moved), where a change was missed, or where a beam's rays part (held, it is taken as traced: its
+	// history starts again, which is its step's to do), nothing is written and it is stepped now.
+	if (kept_vec(kept_slot + 1 + 22).z != q.content.x) {
+		float lo = 1.0e30;
+		float hi = -1.0e30;
+		bool parted = false;
+		for (int i = 0; i < KEPT_MOST; i++) {
+			if (i >= int(head.w)) {
+				break;
+			}
+			vec4 passed = kept_vec(kept_slot + 1 + i * KEPT_BEAM + 22);
+			lo = min(lo, passed.x);
+			hi = max(hi, passed.y);
+			float kind = kept_vec(kept_slot + 1 + i * KEPT_BEAM).w;
+			parted = parted || kind - (kind > 7.5 ? 8.0 : 0.0) < 3.5;
+		}
+		float beside = 1.0 + 0.25 * max(hi - lo, 0.0);
+		if (parted || kept_vec(kept_slot + 1 + 22).z != q.content.y || !(hi < lo || hi + beside < q.zone.x || lo - beside > q.zone.y)) {
+			return false;
+		}
+		for (int i = 0; i < KEPT_MOST; i++) {
+			if (i >= int(head.w)) {
+				break;
+			}
+			vec4 passed = kept_vec(kept_slot + 1 + i * KEPT_BEAM + 22);
+			kept_put(kept_slot + 1 + i * KEPT_BEAM + 22, vec4(passed.x, passed.y, q.content.x, passed.w));
+		}
+	}
+	return true;
+}
+
+// Whether a pixel's step this frame would leave it as it is: its content as it was, what it asks (`aux.z`, as its last
+// step left it: the caller's to know that no batch came since) under a whole batch after the budget's scale, and this
+// frame not its tile's turn for one (step_pixel's own rule). Seen close, most pixels of a vessel wait so for many
+// frames, and each was stepped at every one to find that out.
+bool step_idle(Path q, vec4 key, vec4 aux, vec2 p, int frame, float scale) {
+	if (aux.z <= 0.0 || key.x != q.key.x || key.y != q.key.y || key.z != q.key.z || key.w != q.key.w) {
+		return false;
+	}
+	float scaled = aux.z * scale;
+	if (scaled >= float(LEAST_BATCH)) {
+		return false;
+	}
+	float turn = hash01(int(p.x) / BATCH_TILE_X + 7919, int(p.y) / BATCH_TILE_Y + 104729, frame);
+	return !(turn < scaled / float(LEAST_BATCH));
+}
+
 // (Stage 233, GAME_SPEC §12.2 "Bubbles cached as two colours") A pixel is stepped in the mean scene, and settles as
 // any does; the bubbles it looks through are drawn when it is shown, at the frame's phase (display_phase), from the two
 // colours its state keeps. The light is affine in a layer's haze at every step of its way to the eye (what is in front
