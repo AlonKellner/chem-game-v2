@@ -49,7 +49,7 @@ struct cg_ui {
 	std::vector<cg_export_file> file_views;
 	lab::Governor governor{ lab::optics_layout::RAY_POINTS, 0.0 }; // (Stage 187) off as opened
 	lab::Detail detail{ 0.0 }; // (Stage 484) the level of the rays' limits, off as opened
-	lab::LiftTurns lift_turns; // (Stage 521) how much of the screen has taken its last lift up
+	lab::LiftTurns lift_turns{}; // (Stage 521) how much of the screen has taken its last lift up
 	double load = 0.0; // (Stage 496) the last frame's load, as told with its detail
 	double asked = -1.0; // (Stage 511) the points the pixels asked of the rays' budget, a few frames late
 	bool arriving = false; // and whether that frame's pixels were still traced in turns, the view just come to rest
