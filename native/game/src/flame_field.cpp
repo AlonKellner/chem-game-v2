@@ -54,6 +54,20 @@ const std::vector<Kind> &table() {
 				if (!puffs(r)) {
 					r.wave = {};
 				}
+				// (Stage 498) a light is never under nought, so no harmonic of it swings by more than twice its mean; where the
+				// solver's column is next to nothing it did, and the pass, which draws a puff as its column over its mean, drew
+				// a block of light beside the flame
+				for (size_t i = 0; i < r.mean.size(); ++i) {
+					const double most = 2.0 * std::max(0.0, static_cast<double>(r.mean[i]));
+					for (size_t n = 0; n < static_cast<size_t>(HARMONICS); ++n) {
+						float &c = r.wave[2 * n][i], &q = r.wave[2 * n + 1][i];
+						const double swing = std::sqrt(static_cast<double>(c) * c + static_cast<double>(q) * q);
+						if (swing > most) {
+							c = static_cast<float>(c * (most / swing));
+							q = static_cast<float>(q * (most / swing));
+						}
+					}
+				}
 			};
 			std::for_each(kind.rungs.begin(), kind.rungs.end(), settle);
 			for (std::vector<Rung> &list : kind.floors) {
@@ -327,6 +341,80 @@ const Look &look(const std::string &name) {
 		put(HOT, across, most(m.reference, HOT));
 	}
 	return made.emplace(name, l).first->second;
+}
+
+namespace {
+
+struct Blue { // data/flame.json's "emitters" and "c2_ch"
+	std::array<std::string, CHANNELS> to{};
+	std::vector<double> phi, ratio;
+};
+
+const Blue &blue() {
+	static const Blue made = [] {
+		const nlohmann::json f = nlohmann::json::parse(lab::flame::FLAME_JSON).at("field");
+		Blue b;
+		b.to[INNER] = f.at("emitters").at("inner_rich").get<std::string>();
+		b.to[MANTLE] = f.at("emitters").at("mantle_premixed").get<std::string>();
+		b.phi = f.at("c2_ch").at("phi").get<std::vector<double>>();
+		b.ratio = f.at("c2_ch").at("ratio").get<std::vector<double>>();
+		return b;
+	}();
+	return made;
+}
+
+} // namespace
+
+double c2_ch(double phi) {
+	const Blue &b = blue();
+	for (size_t i = 0; i + 1 < b.phi.size(); ++i) {
+		if (phi < b.phi[i + 1]) {
+			const double t = std::max((phi - b.phi[i]) / (b.phi[i + 1] - b.phi[i]), 0.0);
+			return b.ratio[i] + (b.ratio[i + 1] - b.ratio[i]) * t;
+		}
+	}
+	return b.ratio.back();
+}
+
+Blend blend(const std::string &kind, double param) {
+	const Look &l = look(kind);
+	Blend out;
+	out.light = l.light;
+	if (kind == "bunsen") {
+		const double air = data().primary_air * std::clamp(param, 0.0, 1.0);
+		out.toward[INNER] = c2_ch(air > 0.0 ? 1.0 / air : 1e9) / blue().ratio.back();
+		out.toward[MANTLE] = bunsen(param).cone_light;
+	}
+	for (const Channel c : { INNER, MANTLE }) {
+		const auto i = static_cast<size_t>(c);
+		out.to[i] = blue().to[i].c_str();
+		const double from = luminance(l.emitter[i]), to = luminance(out.to[i]);
+		out.light[i] *= from / std::max(from + (to - from) * out.toward[i], 1e-30);
+	}
+	for (const Channel c : { INNER, MANTLE, SOOT }) {
+		const auto i = static_cast<size_t>(c);
+		const chem::optics::Spectrum *from = chem::optics::emitter(l.emitter[i]), *to = out.to[i] != nullptr ? chem::optics::emitter(out.to[i]) : nullptr;
+		std::array<double, 401> seen{};
+		for (size_t nm = 0; from != nullptr && nm < seen.size(); ++nm) {
+			seen[nm] = (*from)[nm] + (to != nullptr ? ((*to)[nm] - (*from)[nm]) * out.toward[i] : 0.0);
+		}
+		add_light(out, c, seen);
+	}
+	return out;
+}
+
+void add_light(Blend &b, Channel c, const std::array<double, 401> &glow) {
+	const auto i = static_cast<size_t>(c);
+	std::array<double, 3> sum{};
+	for (size_t nm = 0; nm < glow.size(); ++nm) {
+		const double e = glow[nm] * chem::optics::d65()[nm] * b.light[i];
+		sum[0] += e * chem::optics::xbar()[nm];
+		sum[1] += e * chem::optics::ybar()[nm];
+		sum[2] += e * chem::optics::zbar()[nm];
+	}
+	for (size_t k = 0; k < 3; ++k) {
+		b.xyz[k][i] += static_cast<float>(sum[k]);
+	}
 }
 
 } // namespace lab::flame_field

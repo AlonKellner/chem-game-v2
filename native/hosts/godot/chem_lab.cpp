@@ -818,6 +818,9 @@ void ChemLab::poll_optics() {
 }
 
 void ChemLab::_process(double delta) {
+	for (Drawn &kept : drawn_) { // (Stage 512) a frame's lists are its own
+		kept.of = nullptr;
+	}
 	frame_seconds_ = delta; // (Stage 280) the frame's seconds, for the passes' exposure (a play's: 1/120 s, below)
 	poll_optics();
 	// (Stage 244, GPU_QUALITY.md §3.1: OFF) no pass ready (no RenderingDevice, or not yet compiled): the screen draws
@@ -1809,6 +1812,25 @@ void ChemLab::close_side_passes() {
 	}
 }
 
+// (Stage 512) a screen's draw list: made for what lies under its pass, and the same one read for what lies over it, drawn
+// next in the same frame (the list stands until that screen is drawn again; each screen's is its own)
+bool ChemLab::drawn(cg_ui *screen, int which, bool above, cg_draw_list &list) {
+	Drawn &kept = drawn_[which];
+	if (above && kept.of == screen) {
+		list = kept.list;
+		kept.of = nullptr;
+		return true;
+	}
+	kept.of = nullptr;
+	if (cg_ui_draw(screen, &list) != CG_OK) {
+		return false;
+	}
+	if (!above) {
+		kept = Drawn{ screen, list };
+	}
+	return true;
+}
+
 void ChemLab::paint_side(int64_t run) {
 	cg_ui *screen = ui_ != nullptr ? cg_ui_side_screen(ui_, static_cast<int32_t>(run)) : nullptr;
 	if (screen == nullptr || sides_[run] == nullptr || !flat_visible_) { // (Stage 255: a picture of the passes alone, LAB_SHOT_PARITY's)
@@ -1817,7 +1839,7 @@ void ChemLab::paint_side(int64_t run) {
 	const uint64_t began = godot::Time::get_singleton()->get_ticks_usec();
 	cg_draw_list list;
 	list.size = sizeof list;
-	if (cg_ui_draw(screen, &list) == CG_OK) {
+	if (drawn(screen, 1 + static_cast<int>(run), false, list)) {
 		paint_list(sides_[run], list, false, &textures_);
 	}
 	paint_ms_ += static_cast<double>(godot::Time::get_singleton()->get_ticks_usec() - began) / 1000.0; // (Stage 502)
@@ -1832,7 +1854,7 @@ void ChemLab::paint_side_over(int64_t run) {
 	const uint64_t began = godot::Time::get_singleton()->get_ticks_usec();
 	cg_draw_list list;
 	list.size = sizeof list;
-	if (cg_ui_draw(screen, &list) == CG_OK) {
+	if (drawn(screen, 1 + static_cast<int>(run), true, list)) {
 		paint_list(side_over_[run], list, true, &textures_);
 	}
 	paint_ms_ += static_cast<double>(godot::Time::get_singleton()->get_ticks_usec() - began) / 1000.0; // (Stage 502)
@@ -1845,7 +1867,7 @@ void ChemLab::paint(godot::CanvasItem *on, bool above) {
 	const uint64_t began = godot::Time::get_singleton()->get_ticks_usec();
 	cg_draw_list list;
 	list.size = sizeof list;
-	if (cg_ui_draw(ui_, &list) == CG_OK) {
+	if (drawn(ui_, 0, above, list)) {
 		paint_list(on, list, above, &textures_);
 	}
 	paint_ms_ += static_cast<double>(godot::Time::get_singleton()->get_ticks_usec() - began) / 1000.0;

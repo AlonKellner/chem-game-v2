@@ -62,6 +62,7 @@ Flame bunsen_at(double valve, float cx, float base, float wide) {
 	Flame f;
 	f.field = ff::at(*ff::kind("bunsen"), valve);
 	const ff::Look &look = ff::look("bunsen");
+	const ff::Blend blend = ff::blend("bunsen", valve); // (Stage 498)
 	const double px_m = wide / (2.0 * f.field.half_width_m);
 	f.w = wide;
 	f.h = static_cast<float>(f.field.height_m * px_m);
@@ -88,12 +89,14 @@ Flame bunsen_at(double valve, float cx, float base, float wide) {
 		b.field_hash = 7;
 		b.field_channel = channel;
 		b.field_lwir = lwir;
-		b.field_scale = look.light[static_cast<size_t>(channel)] * px_m;
+		b.field_scale = blend.light[static_cast<size_t>(channel)] * px_m;
+		b.light_to = channel == ff::SOOT ? nullptr : blend.to[static_cast<size_t>(channel)];
+		b.toward = blend.toward[static_cast<size_t>(channel)];
 		b.field_lwir_row = row;
-		b.field_lwir_factor = lwir >= 0 ? look.light[static_cast<size_t>(lwir)] / look.light[static_cast<size_t>(channel)] : 1.0;
-		for (int c = 0; c < ff::CHANNELS; ++c) {
-			b.field_weights[static_cast<size_t>(c)] = static_cast<float>(look.light[static_cast<size_t>(c)] * look.luminance[static_cast<size_t>(c)]);
-		}
+		b.field_lwir_factor = lwir >= 0 ? look.light[static_cast<size_t>(lwir)] / blend.light[static_cast<size_t>(channel)] : 1.0;
+		b.field_x = blend.xyz[0];
+		b.field_weights = blend.xyz[1];
+		b.field_z = blend.xyz[2];
 		f.bodies.push_back(b);
 	};
 	body(ff::MANTLE, ff::HOT, "flame_blue", 3);
@@ -285,9 +288,9 @@ TEST_CASE("flame moves: a Bunsen's flame flickering is drawn from each pixel's t
 	const int x0 = static_cast<int>(f.x), y0 = static_cast<int>(f.y), w = static_cast<int>(f.w), h = static_cast<int>(f.h);
 	const Against r = frames_against_truth(scene, x0, y0, w, h, 48, 3);
 	MESSAGE("a Bunsen at 0.3 open (" << w << " x " << h << " px): at most " << r.most << " from the truth at its phase (the mean's frames from its truth: " << r.most_mean << "); a pixel's L* spread over the last frames " << r.spread << "; restarted " << r.restarted);
-	// (measured 2.9: its lightness the truth's to a hundredth; its hue apart by up to 4 in b* where its yellow soot and
-	// blue mantle mix and puff unlike, which one ratio of the two does not part: docs/TDD_314_FLAME_FLICKER.md, Open)
-	CHECK(r.most < 4.0);
+	// (measured 2.8, the still flame's own frames 2.3: a ratio for each of X, Y and Z parts the yellow soot and the blue
+	// mantle where they mix and puff unlike; one ratio for all was 5.1 off with the measured emitters: Stage 498)
+	CHECK(r.most < 3.3);
 	CHECK(r.restarted == 0);
 	CHECK(r.spread > 10.0);
 	// a frame that stands for a whole cycle (or many: a speed-up) shows its mean, whatever its phase
@@ -318,4 +321,25 @@ TEST_CASE("flame moves: a Bunsen's flame flickering is drawn from each pixel's t
 	at.phase = 7.3f;
 	mean.phase = -1.0f;
 	CHECK(lab::optics_point(at, f.x + 0.5 * f.w, f.y + 0.6 * f.h, 550.0) == lab::optics_point(mean, f.x + 0.5 * f.w, f.y + 0.6 * f.h, 550.0));
+}
+
+TEST_CASE("flame moves: no cell's light swings by more than light can: each harmonic within twice its mean, so no near-empty cell's ratio draws a block beside the flame (Stage 498)") {
+	// (a light never under nought whose mean is m: its n-th harmonic's amplitude 2 |mean of f e^int| <= 2 m)
+	double worst = 0.0;
+	for (const ff::Kind &k : ff::table()) {
+		const auto held = [&](const ff::Rung &r) {
+			for (size_t i = 0; i < r.mean.size(); ++i) {
+				const double most = 2.0 * std::max(0.0, static_cast<double>(r.mean[i]));
+				for (size_t n = 0; n < static_cast<size_t>(ff::HARMONICS); ++n) {
+					worst = std::max(worst, std::hypot(r.wave[2 * n][i], r.wave[2 * n + 1][i]) - most * (1.0 + 1e-6));
+				}
+			}
+		};
+		std::for_each(k.rungs.begin(), k.rungs.end(), held);
+		for (const auto &list : k.floors) {
+			std::for_each(list.begin(), list.end(), held);
+		}
+	}
+	MESSAGE("the most a cell swings past it: " << worst);
+	CHECK(worst < 1e-12); // (a float's rounding)
 }

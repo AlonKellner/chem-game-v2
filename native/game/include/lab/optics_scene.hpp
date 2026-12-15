@@ -95,9 +95,10 @@ inline constexpr int BUBBLES_DRAWN = 9, GAS_DRAWN = 10;
 inline constexpr int FLOCS_DRAWN = 11;
 // (Stage 314, GAME_SPEC §12.5 "A flame moves") A flame's field's Cone: FLAME_CYCLE (BUBBLES_DRAWN's x, y, z) its flame's
 // first body (the one a pixel's cache names for all of them), how fast it puffs (Hz), and 0; FLAME_WEIGHTS (GAS_DRAWN)
-// each channel's light a unit of its column (its luminance: inner, mantle, soot, hot), what its cache's ratio weighs by.
+// each channel's light a unit of its column (its luminance: inner, mantle, soot, hot), what its cache's ratio weighs by;
+// (Stage 498) FLAME_X and FLAME_Z (a vessel's plume's and its flocs') its CIE X and Z: a ratio for each, so its hue too.
 // Its field's block in the images: its mean grid, then its harmonics' (FIELD_BLOCKS grids of 16 x 48 vec4s)
-inline constexpr int FLAME_CYCLE = BUBBLES_DRAWN, FLAME_WEIGHTS = GAS_DRAWN;
+inline constexpr int FLAME_CYCLE = BUBBLES_DRAWN, FLAME_WEIGHTS = GAS_DRAWN, FLAME_Z = 8, FLAME_X = FLOCS_DRAWN;
 inline constexpr int FIELD_BLOCKS = 7;
 // The room in squares (GAME_SPEC §12.3, Stage 22; Stage 46: the layout's, at the view, so the whole room is in them
 // at any view, on the screen or off it): each lists the bodies whose rectangles (and a pixel
@@ -491,6 +492,7 @@ struct OpticsBody {
 	const std::array<std::array<float, 3072>, 6> *field_wave = nullptr; // (Stage 314) its cycle's harmonics
 	double field_hz = 0.0; // (Stage 314) how fast it puffs
 	std::array<float, 4> field_weights{}; // (Stage 314) each channel's luminance a unit of its column
+	std::array<float, 4> field_x{}, field_z{}; // (Stage 498) its CIE X and Z (none: its luminance's, its colour one)
 	uint64_t field_hash = 0;
 	int field_channel = 0, field_lwir = -1;
 	double field_scale = 0.0, field_lwir_factor = 1.0;
