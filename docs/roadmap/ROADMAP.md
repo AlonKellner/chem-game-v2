@@ -315,7 +315,7 @@ shown for approval. What the sessions at work asked of the order is `PACKS.md` �
 | T-FND-5 | Cost by what a cell holds, on a table ten times the size (T-CORE-2's rest) (Bit) | M | — | R-GEN-4, R-CORE-2 |
 | T-FND-6 | Rate laws and excess-Gibbs models behind interfaces, with their slopes (the interface parts of T-CORE-5 and T-CORE-7) (Bit) | L | Stage 463; before T-SEP-3 | R-PACK-3 |
 | T-FND-7 | Processes, kinds of link and invariants as registries; a process declares itself to the guide (Bit) | M | Stage 463 | R-PACK-3 |
-| T-GEN-1 | Estimators and their hold-out (Bit) | M | T-FND-3 | R-GEN-2, R-GEN-3 |
+| T-GEN-1 | Estimators and their hold-out (Bit). **Stage 519** (`docs/TDD_519_ESTIMATORS.md`): sixteen methods for solids', gases' and dissolved forms' rows; the rest with the stages that read them | M | T-FND-3 | R-GEN-2, R-GEN-3 |
 | T-GEN-2 | Phase siblings and molecular thermodynamics (Δ) | L | T-GEN-1 | R-GEN-1 |
 | T-GEN-3 | Ionic solids on demand; anchors (Δ) | L | T-GEN-1, T-FND-5 | R-GEN-1 |
 | T-GEN-4 | Families I, the fast network; candidates screened, with a margin (Δ) | L | T-GEN-3, T-FND-6; T-LIQ-20 if taken | R-GEN-1 |
@@ -346,7 +346,7 @@ shown for approval. What the sessions at work asked of the order is `PACKS.md` �
 
 | Label | Scope | Size | Needs | Meets |
 |---|---|---|---|---|
-| T-LIC-1 | (Stage 510: the `licence` field, its check and the terms read; left: the two licences, and three entries under restricted terms.) The code's and the data's licences chosen (the user's call); a `licence` field on every `data/sources.json` entry, checked by `data_sources`; each source's terms recorded; restricted datasets only as an optional download the game reads if present | S | — | R-LIC-1 |
+| T-LIC-1 | (Stage 510: the `licence` field, its check and the terms read; Stage 520: the three entries under restricted terms replaced; left: the two licences.) The code's and the data's licences chosen (the user's call); a `licence` field on every `data/sources.json` entry, checked by `data_sources`; each source's terms recorded; restricted datasets only as an optional download the game reads if present | S | — | R-LIC-1 |
 
 ### T-AP: analytical, physical, inorganic (`UPPER_YEARS_ANALYTICAL_PHYSICAL.md`)
 

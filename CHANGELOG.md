@@ -1,5 +1,29 @@
 # GAME_SPEC version history
 
+## 0.520.0 (2026-12-15, Stage 520; spectra whose terms are open)
+
+- `docs/TDD_520_OPEN_SPECTRA.md` (R-LIC-1; GAME_SPEC §8, §12.5, §12.6). Three sets of spectra were held under terms that
+  do not let the game pass them on. All three are replaced.
+  - **Neon glows orange-red**, not pink: its lines by a measurement against a calibrated lamp.
+  - **Helium's tube is more orange and mercury's a little greener;** nine of mercury's faint lines are gone. Hydrogen's
+    lines have their light calculated.
+  - **A flame test looks as it did:** its lines come from the National Bureau of Standards' tables.
+  - **Iodine's vapour is a slightly paler violet,** three bands in place of a table, without the fine bands a spectrometer
+    would show.
+
+## 0.519.0 (2026-12-15, Stage 519; what the data lacks can be estimated, and each estimate says how far off it may be)
+
+- `docs/TDD_519_ESTIMATORS.md` (T-GEN-1, R-GEN-2, R-GEN-3; GAME_SPEC §4.1 "Estimators"). No behaviour changes: nothing in
+  play reads an estimate yet, and no value of a substance moved.
+  - **Sixteen methods for eleven kinds of value** (a solid's density, enthalpy, entropy and heat capacity, a gas's, a
+    dissolved form's) work from a species' formula, ions, waters and structure (`data/estimators.json`).
+  - **Each is scored on the game's own measured values,** each left out in turn. `chem_tool estimate` prints the scores,
+    a species' estimates beside its values, and what the tables lack. ctest `estimates_holdout` holds the scores.
+  - **Found by them:** a solubility worked from estimates alone is off by four powers of ten in the middle case, so a
+    measured constant must decide what precipitates. The sum of parts that gives the game's complexes their heat
+    capacities and volumes is too low for every measured form.
+  - Thirteen diffusion coefficients that read as measured are estimates, and now say so.
+
 ## 0.517.0 (2026-12-15, Stage 517; no pixel shows light that is not there)
 
 - `docs/TDD_517_FALSE_LIGHT.md` (T-REN-ZOOM-8; GAME_SPEC §12.3, §18 O45; R-GPU-5, R-GPU-1). The lab is as it was.
