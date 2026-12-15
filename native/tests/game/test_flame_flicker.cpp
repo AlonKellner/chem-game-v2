@@ -322,3 +322,24 @@ TEST_CASE("flame moves: a Bunsen's flame flickering is drawn from each pixel's t
 	mean.phase = -1.0f;
 	CHECK(lab::optics_point(at, f.x + 0.5 * f.w, f.y + 0.6 * f.h, 550.0) == lab::optics_point(mean, f.x + 0.5 * f.w, f.y + 0.6 * f.h, 550.0));
 }
+
+TEST_CASE("flame moves: no cell's light swings by more than light can: each harmonic within twice its mean, so no near-empty cell's ratio draws a block beside the flame (Stage 498)") {
+	// (a light never under nought whose mean is m: its n-th harmonic's amplitude 2 |mean of f e^int| <= 2 m)
+	double worst = 0.0;
+	for (const ff::Kind &k : ff::table()) {
+		const auto held = [&](const ff::Rung &r) {
+			for (size_t i = 0; i < r.mean.size(); ++i) {
+				const double most = 2.0 * std::max(0.0, static_cast<double>(r.mean[i]));
+				for (size_t n = 0; n < static_cast<size_t>(ff::HARMONICS); ++n) {
+					worst = std::max(worst, std::hypot(r.wave[2 * n][i], r.wave[2 * n + 1][i]) - most * (1.0 + 1e-6));
+				}
+			}
+		};
+		std::for_each(k.rungs.begin(), k.rungs.end(), held);
+		for (const auto &list : k.floors) {
+			std::for_each(list.begin(), list.end(), held);
+		}
+	}
+	MESSAGE("the most a cell swings past it: " << worst);
+	CHECK(worst < 1e-12); // (a float's rounding)
+}

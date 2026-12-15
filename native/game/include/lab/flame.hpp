@@ -34,7 +34,9 @@ bool chloride_shows(const std::string &element);
 std::array<double, NM> glow(const std::vector<std::pair<std::string, double>> &elements_mol, double kelvin);
 // Where the glow spikes (GAME_SPEC §12.5): the nanometres [from, to] each of its narrow lines' light lies across (its two
 // bins and the slopes the pass reads between them), those that overlap merged, at most `most`, the brightest; the
-// pass cuts its bands there, so each spike is read by a point of its own every frame and none is missed.
+// pass cuts its bands there, so each spike is read by a point of its own every frame and none is missed. (Stage 498)
+// While `most` allows, a run is given as pairs a nanometre apart, so it is cut at each of its whole nanometres: the glow
+// is straight between them, and a band's middle is its mean.
 std::vector<std::pair<double, double>> spikes(const std::vector<std::pair<std::string, double>> &elements_mol, double kelvin, int most = 8);
 // how long a drop's metal lasts in a flame (s, its 1/e time) and what a loop carries of a solution (mL)
 double fade_s();

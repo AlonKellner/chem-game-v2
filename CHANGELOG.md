@@ -12,8 +12,13 @@
   - **A flickering flame holds its hue** where yellow soot and blue mantle puff unlike (TDD 314's Open): a ratio for each
     of CIE X, Y and Z in place of one, with no more of a pixel kept.
   - **Potassium's lilac**: its violet pair at its measured share of its red one (Meyerriecks and Kosanke).
-  - **No red specks in a potassium flame**: the pass placed its cuts about a narrow line to a 16384th of the light's
-    energy, 10 nm wide past 745 nm, so the 766.5 nm line fell outside its own cut in some frames; now to 0.04 nm.
+  - **Potassium's red is its spectrum's**: single pixels had it deep red and the rest not at all, and with that put right
+    it was ten times too bright, as the light's table ended in an entry 70 nm wide. No entry is wider than 2 nm
+    (GAME_SPEC §12.2), so every narrow line at the ends of the visible weighs what the light weighs there.
+  - **A metal's flame has no grain**: each line is cut at its whole nanometres, so a pixel has its light exactly
+    (between neighbours on the eye metric, potassium's 6.5 to 0.8, sodium's 15.7 to 4.4).
+  - **No faint blocks beside a puffing flame**: a light never under nought has no harmonic over twice its mean, and the
+    flame's ladders are held to that as they are read.
   - **Copper chloride's blue**: its CuCl bands beside its hydroxide's green, by the chloride the drop held. A drop
     carries its chloride into the flame only with copper; a flame's load in umol counts its metals alone.
 

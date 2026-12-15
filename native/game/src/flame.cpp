@@ -273,10 +273,22 @@ std::vector<std::pair<double, double>> spikes(const std::vector<std::pair<std::s
 			continue;
 		}
 		const double light = d.per_mol * mol * brightness(el, kelvin, bound);
-		for (const Part &p : parts(el, kelvin, bound)) {
+		const std::vector<Part> made = parts(el, kelvin, bound);
+		const auto seen = [](const Part &p) { // (Stage 498) how much of it the eye takes
+			const size_t i = static_cast<size_t>(std::clamp(std::lround(p.nm) - 380l, 0l, static_cast<long>(NM - 1)));
+			return p.share * (chem::optics::xbar()[i] + chem::optics::ybar()[i] + chem::optics::zbar()[i]);
+		};
+		double all = 0.0;
+		for (const Part &p : made) {
+			all += seen(p);
+		}
+		for (const Part &p : made) {
 			const double k = std::floor(p.nm);
-			if (p.fwhm > 0.0 || !(p.share > 1e-3) || k < 381.0 || k + 2.0 > 780.0) {
-				continue; // (a band is wide enough for the points; a line of under a thousandth of its element's light, left to them)
+			// (a band is wide enough for the points; a line of under a thousandth of its element's light, left to them, but one
+			// the eye takes a fiftieth of its colour from: potassium's violet, 1e-4 of its light and a tenth of what is seen;
+			// left to the points it was a grain over its flame, Stage 498)
+			if (p.fwhm > 0.0 || !(p.share > 1e-3 || seen(p) > 0.02 * all) || k < 381.0 || k + 2.0 > 780.0) {
+				continue;
 			}
 			runs.push_back(Run{ k - 1.0, k + 2.0, light * p.share });
 		}
@@ -295,11 +307,24 @@ std::vector<std::pair<double, double>> spikes(const std::vector<std::pair<std::s
 	if (merged.size() > static_cast<size_t>(std::max(most, 0))) {
 		merged.resize(static_cast<size_t>(std::max(most, 0)));
 	}
-	std::sort(merged.begin(), merged.end(), [](const Run &a, const Run &b) { return a.from < b.from; });
+	// (Stage 498) a run cut at each of its whole nanometres, where the cuts allow it, the brightest first: the glow is a
+	// straight line between two, so a band's middle is its mean and the fixed estimate has the line exactly. Read at one
+	// point over the whole run (nought at its ends, its line between) a pixel settled with what its few points had found
+	// of it, unlike its neighbour: a grain over sodium's flame and potassium's
+	size_t spare = static_cast<size_t>(std::max(most, 0)) - std::min(merged.size(), static_cast<size_t>(std::max(most, 0)));
 	std::vector<std::pair<double, double>> out;
 	for (const Run &r : merged) {
-		out.emplace_back(r.from, r.to);
+		const size_t pairs = (static_cast<size_t>(r.to - r.from) + 2) / 2;
+		if (pairs - 1 > spare) {
+			out.emplace_back(r.from, r.to);
+			continue;
+		}
+		spare -= pairs - 1;
+		for (double nm = r.from; nm <= r.to; nm += 2.0) {
+			out.emplace_back(nm, std::min(nm + 1.0, r.to));
+		}
 	}
+	std::sort(out.begin(), out.end());
 	return out;
 }
 

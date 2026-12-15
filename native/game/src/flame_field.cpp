@@ -54,6 +54,20 @@ const std::vector<Kind> &table() {
 				if (!puffs(r)) {
 					r.wave = {};
 				}
+				// (Stage 498) a light is never under nought, so no harmonic of it swings by more than twice its mean; where the
+				// solver's column is next to nothing it did, and the pass, which draws a puff as its column over its mean, drew
+				// a block of light beside the flame
+				for (size_t i = 0; i < r.mean.size(); ++i) {
+					const double most = 2.0 * std::max(0.0, static_cast<double>(r.mean[i]));
+					for (size_t n = 0; n < static_cast<size_t>(HARMONICS); ++n) {
+						float &c = r.wave[2 * n][i], &q = r.wave[2 * n + 1][i];
+						const double swing = std::sqrt(static_cast<double>(c) * c + static_cast<double>(q) * q);
+						if (swing > most) {
+							c = static_cast<float>(c * (most / swing));
+							q = static_cast<float>(q * (most / swing));
+						}
+					}
+				}
 			};
 			std::for_each(kind.rungs.begin(), kind.rungs.end(), settle);
 			for (std::vector<Rung> &list : kind.floors) {

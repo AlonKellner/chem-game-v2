@@ -9217,8 +9217,7 @@ vec3 to_linear_srgb(vec3 c) {
 float share_at(float nm) {
 	float a = 0.0;
 	float b = 1.0;
-	// (Stage 498: 22 halvings, not 14: past 745 nm the light's last 4096th is 35 nm wide, a 16384th of its energy 10 nm, and
-	// potassium's line at 766.5 stood outside its own cut in some frames, taken at a whole band's weight: a red speck)
+	// (Stage 498: 22 halvings, not 14: the light's table's entries are at most 2 nm wide, and a cut stands where it is asked)
 	for (int it = 0; it < 22; it++) {
 		float m = 0.5 * (a + b);
 		if (share(m).x + 380.0 < nm) {

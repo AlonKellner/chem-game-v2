@@ -46,11 +46,22 @@ CORE, Spiral and PubMed Central refuse an automated reader: nothing of theirs wa
   pair 1/24,000 of the 766.5 nm line (a colour of (0.721, 0.259), red): a flame takes its red line's light back. The share
   that gives their colour is 1/5,400. In water their copper chloride shows its 436 nm band at a quarter of its
   hydroxide's at 546 (Fig. 17, read off it).
-- **Red specks in potassium's flame, on main too.** Single pixels were deep red, others dark. `share_at` finds the place
-  of a wavelength on the light's share by halving; 14 halvings place it to 1/16384 of the share, and past 745 nm, where
-  the daylight the eye sees is a sliver, that is up to 10 nm: the cuts about the 766.5 nm line missed it. With 22 they
-  stand within 0.04 nm of it (`test_flame.cpp`: no red speck).
-
+- **Potassium's red was drawn ten times too bright, or not at all.** On main single pixels of its flame were deep red and
+  the rest had no red. Four faults, one under another:
+  - `share_at` placed a cut to 1/16384 of the light's share, up to 10 nm off past 745 nm, so the cuts about the 766.5 nm
+    line missed it. 22 halvings, not 14.
+  - With the cut in its place the red was ten times the spectrum's: the light's table gave each entry an equal share of the
+    light's energy, and its last covered some 70 nm as if the light were even across it. No entry is wider than 2 nm now
+    (`chem::optics::ENTRY_NM`; GAME_SPEC §12.2), which takes a hundredth of the entries; the two end bands of sixteen hold
+    up to 15 % less light than the rest. By hand the line adds 0.34 of the room's red over 90 px: drawn 3.1 before and
+    0.32 now; the truth had 0.003 (it stepped over the line) and has 0.34 now. O4 could not have found it.
+  - Its violet pair at 404 nm is 1e-4 of its energy and a tenth of what the eye takes: a line now has its cuts by either.
+  - Each line was read at one random point of a band it fills in part, and a pixel settled with what those points had found:
+    a grain that stayed (6.5 on the eye metric between neighbours, sodium's 15.7). Cut at its whole nanometres, between
+    which the glow is a straight line, a band's middle is its mean: 0.8 and 4.4.
+- **Blocks of light beside a puffing flame, on main too.** Violet there, pink with a ratio a colour. A puff is drawn as its
+  column over its mean, and where the solver's column is next to nothing its harmonics were larger than it. A light never
+  under nought has no harmonic over twice its mean: the ladders are held to that as they are read.
 - **O4's `4_boiling` fails, and on main's flame alike.** Over 2 recorded (Stage 442), this stage's runs had 6, 7, 11, 6 and
   5 pixels visibly off, Stage 488's tree (main's flame) 8 and 6 beside them on the same afternoon: the rim of the flask over
   the burner, TDD 294's. `4_infrared` had some 137 off in three of this stage's runs and one of the two of Stage 488's. The

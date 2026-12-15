@@ -3521,6 +3521,9 @@ For each light:
    A light keeps two tables over its energy, built on the CPU at whatever resolution its lines need
    (a line a hundredth of a nanometre wide is resolved): the wavelength at each share of the
    energy, and the cumulative colour up to it. From them the GPU forms the `n` bands for any `n`.
+   (Stage 498) No entry of a table is wider than 2 nm where the light has a continuum: at the ends of the visible, where
+   the eye takes next to nothing, equal shares of the energy were tens of nanometres wide, and a line of a thing's own
+   there (a flame's potassium, 766.5 nm) took the mean weight of all of it. It costs the bands under a hundredth.
 2. **One point per band.** Each band carries one point at an exact wavelength inside it, placed
    by an offset that is the pixel's own and moves every frame (a golden-ratio step, so successive
    frames fill the band evenly). At its point the band reads every layer between the light and
@@ -4828,6 +4831,9 @@ measured constants (`tools/flame_light.py`, `data/optics/flame_{ch,c2,co2}.csv`)
 - A metal's light beside it: potassium's violet pair at its measured share of the red one (a flame takes back most of a
   resonance line's own light), and copper's chloride's blue bands beside its hydroxide's green, by the chloride the
   drop held (a drop carries its chloride only with copper: a flame's load is otherwise its metals).
+- A metal's line that holds a thousandth of its light, or a fiftieth of what the eye takes of it, has cuts of its own
+  (§12.2); while a flame's sixteen cuts allow it, one at each whole nanometre of the line, between which its glow is a
+  straight line, so a band read at its middle has the line exactly.
 
 **A flame moves** (Stage 314; the roadmap's T-LIQ-6 part 2; `docs/TDD_314_FLAME_FLICKER.md`). A flame puffs. Its
 puffing is a closed form of the simulated time and the burner's state, never state, so any speed-up or slow-down
@@ -4847,7 +4853,9 @@ draws the same flame at the same moment:
 - **A frame is its mean over the span it stands for** (`OpticsScene::phase_span`, the simulated seconds since the
   frame before): each harmonic n is turned to its phase at the span's middle and multiplied by sinc(π n f Δ).
   At 1x and 60 frames a second, the third harmonic is damped to a third. A span of a whole cycle or more (a
-  speed-up) shows the mean, with no strobing. No column is under nought.
+  speed-up) shows the mean, with no strobing. No column is under nought. (Stage 498) Nor is any harmonic
+  over twice its cell's mean, which no light never under nought has: the ladders are held to it as they are read, or a
+  cell whose column is next to nothing draws a block of light beside the flame.
 - **Drawn**: the pass is stepped in the mean scene and caches a flame as Stage 233 caches bubbles (§12.2, two
   colours):
   - the pixel's layers name the moving flame they glow with (its first body, `FLAME_CYCLE`), and its second colour
