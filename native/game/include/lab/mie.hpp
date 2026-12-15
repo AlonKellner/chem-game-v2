@@ -39,4 +39,10 @@ double wet_reflectance(double dry, double ratio);
 // (a copy: the next call may move what is kept)
 std::vector<double> scatter_ratio(double n, double d_um, double liquid, double first_nm, int count);
 
+// (Stage 502) A colour row (each nm from `first_nm`, `darker` its factor) as its grains stand in what is around them
+// (index `around`), where it was placed in `placed`: wet_reflectance at each nm by the one ratio over the other. Kept
+// as scatter_ratio's are, by the same steps of size and index and the row itself: the same bits as worked out anew.
+// (The kept one: until the next call on this thread)
+const std::vector<double> &wet_row(const double *row, int count, double darker, double n, double d_um, double around, double placed, double first_nm);
+
 } // namespace lab::mie

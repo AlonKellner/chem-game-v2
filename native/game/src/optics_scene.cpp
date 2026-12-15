@@ -332,18 +332,17 @@ void wet_powders(const chem::optics::Media &lit, const std::vector<Grains> &grai
 		return;
 	}
 	Spectrum mixed{};
-	const int nm_count = static_cast<int>(mixed.size());
-	const double first = static_cast<double>(chem::optics::FIRST_NM);
 	for (const Grains &gr : grains) {
 		const Spectrum &row = lit.spectrum(gr.id);
-		const bool known = gr.n > 0.0 && gr.size_um > 0.0 && gr.placed != around;
-		// (each a grain's scattering in that medium over in air: the one over the other is around's over placed's)
-		const std::vector<double> to = known && around > 1.0 ? mie::scatter_ratio(gr.n, gr.size_um, around, first, nm_count) : std::vector<double>();
-		const std::vector<double> from = known && gr.placed > 1.0 ? mie::scatter_ratio(gr.n, gr.size_um, gr.placed, first, nm_count) : std::vector<double>();
-		for (size_t i = 0; i < mixed.size(); ++i) {
-			const double r = gr.darker * row[i];
-			const double ratio = (to.empty() ? 1.0 : to[i]) / (from.empty() ? 1.0 : from[i]);
-			mixed[i] += gr.g * (known ? mie::wet_reflectance(r, ratio) : r);
+		if (gr.n > 0.0 && gr.size_um > 0.0 && gr.placed != around) { // (its grains' scattering in that medium over where it was placed)
+			const std::vector<double> &as_seen = mie::wet_row(row.data(), static_cast<int>(row.size()), gr.darker, gr.n, gr.size_um, around, gr.placed, static_cast<double>(chem::optics::FIRST_NM));
+			for (size_t i = 0; i < mixed.size(); ++i) {
+				mixed[i] += gr.g * as_seen[i];
+			}
+		} else {
+			for (size_t i = 0; i < mixed.size(); ++i) {
+				mixed[i] += gr.g * (gr.darker * row[i]);
+			}
 		}
 	}
 	double grey_g = solid_g; // (what reflects as no species: its grey, as before)

@@ -88,6 +88,12 @@ auto Ui::Impl::read_probes(const std::vector<OpticsBody> &bodies, size_t probes_
 		colour_reader.item = -1;
 		return;
 	}
+	// (Stage 502) a pair side by side: its two halves read their colours in turns, a frame each (the millisecond is the
+	// frame's, not a half's; the scene they read is made again in different frames too)
+	const bool turn = !pair_sides || ((frames_made ^ (ideal_shown ? 1u : 0u)) & 1u) == 0;
+	if (!turn && showing.empty() && cams.empty() && !reading.table.empty()) {
+		return;
+	}
 	const double now = screen_ms(); // (Stage 280: the scene made again by the screen's time; the rays below by the machine's)
 	bool moved_any = false;
 	std::vector<std::pair<float, float>> at;
@@ -126,7 +132,9 @@ auto Ui::Impl::read_probes(const std::vector<OpticsBody> &bodies, size_t probes_
 	for (const int i : cams) {
 		camera_read(i); // a step of each camera's search (Stage 48)
 	}
-	read_colour(coloured);
+	if (turn) {
+		read_colour(coloured);
+	}
 }
 
 auto Ui::Impl::colour_item() const -> int {

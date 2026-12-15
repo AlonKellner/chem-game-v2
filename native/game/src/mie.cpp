@@ -126,6 +126,16 @@ double wet_reflectance(double dry, double ratio) {
 	return (1.0 - s_wet) / (1.0 + s_wet);
 }
 
+namespace {
+// a size and an index at the steps a ratio is kept at: a 200th of the size, a thousandth of the index
+double size_step(double d_um) {
+	return chem::portable::exp(static_cast<double>(static_cast<long long>(chem::portable::log(d_um) * 200.0 + (d_um >= 1.0 ? 0.5 : -0.5))) / 200.0);
+}
+double index_step(double liquid) {
+	return static_cast<double>(static_cast<long long>(liquid * 1000.0 + 0.5)) / 1000.0;
+}
+} // namespace
+
 std::vector<double> scatter_ratio(double n, double d_um, double liquid, double first_nm, int count) {
 	struct Kept {
 		double n = 0.0, d = 0.0, liquid = 0.0, first = 0.0;
@@ -133,8 +143,7 @@ std::vector<double> scatter_ratio(double n, double d_um, double liquid, double f
 		std::vector<double> ratio;
 	};
 	thread_local std::vector<Kept> kept;
-	const double d = chem::portable::exp(static_cast<double>(static_cast<long long>(chem::portable::log(d_um) * 200.0 + (d_um >= 1.0 ? 0.5 : -0.5))) / 200.0);
-	const double lq = static_cast<double>(static_cast<long long>(liquid * 1000.0 + 0.5)) / 1000.0;
+	const double d = size_step(d_um), lq = index_step(liquid);
 	for (const Kept &k : kept) {
 		if (k.n == n && k.d == d && k.liquid == lq && k.first == first_nm && k.count == count) {
 			return k.ratio;
@@ -159,6 +168,32 @@ std::vector<double> scatter_ratio(double n, double d_um, double liquid, double f
 	}
 	kept.push_back(std::move(k));
 	return kept.back().ratio;
+}
+
+const std::vector<double> &wet_row(const double *row, int count, double darker, double n, double d_um, double around, double placed, double first_nm) {
+	struct Kept {
+		double darker = 0.0, n = 0.0, d = 0.0, around = 0.0, placed = 0.0, first = 0.0;
+		std::vector<double> row, wet;
+	};
+	thread_local std::vector<Kept> kept;
+	const double d = size_step(d_um), in = around > 1.0 ? index_step(around) : 1.0, was = placed > 1.0 ? index_step(placed) : 1.0;
+	for (const Kept &k : kept) {
+		// (the row itself compared, not where it stands: another table's may stand there since)
+		if (k.d == d && k.n == n && k.around == in && k.placed == was && k.darker == darker && k.first == first_nm && static_cast<int>(k.row.size()) == count && std::equal(k.row.begin(), k.row.end(), row)) {
+			return k.wet;
+		}
+	}
+	if (kept.size() >= 64) {
+		kept.erase(kept.begin());
+	}
+	const std::vector<double> to = around > 1.0 ? scatter_ratio(n, d_um, around, first_nm, count) : std::vector<double>();
+	const std::vector<double> from = placed > 1.0 ? scatter_ratio(n, d_um, placed, first_nm, count) : std::vector<double>();
+	Kept k{ darker, n, d, in, was, first_nm, std::vector<double>(row, row + count), std::vector<double>(static_cast<size_t>(count)) };
+	for (size_t i = 0; i < k.wet.size(); ++i) {
+		k.wet[i] = wet_reflectance(darker * row[i], (to.empty() ? 1.0 : to[i]) / (from.empty() ? 1.0 : from[i]));
+	}
+	kept.push_back(std::move(k));
+	return kept.back().wet;
 }
 
 double under_liquid(double dry, double d_um, double nm, double n, double liquid) {
