@@ -246,7 +246,7 @@ auto Ui::Impl::compose() -> void {
 		}
 		const flame_field::Blend blend = flame_field::blend(flame_kind(v), param); // (Stage 498) what its blue is made of
 		const Rect box = flame_rect(r, v, gap);
-		const double px_m = flame_px_m(r, v), kelvin = v.celsius + 273.15;
+		const double px_m = flame_px_m(r, v), kelvin = v.flame_c + 273.15;
 		const auto body = [&](const char *role, int channel, int lwir, const char *row) {
 			const double light = blend.light[static_cast<size_t>(channel)] * px_m;
 			const size_t k = thing(who, role, OpticsBody::Cone, box, 0.0f, nullptr, channel == flame_field::SOOT ? nullptr : look.emitter[static_cast<size_t>(channel)], in_hand);
@@ -557,7 +557,7 @@ auto Ui::Impl::compose() -> void {
 						load.emplace_back(el, chem::portable::exp(std::round(chem::portable::log(mol) / 0.05) * 0.05));
 					}
 					std::array<double, 401> &g = flame_glows[v.id];
-					g = flame::glow(load, v.celsius + 273.15);
+					g = flame::glow(load, v.flame_c + 273.15);
 					bodies[k].glow_add = &g;
 					flame_field::Blend lit = flame_field::blend(flame_kind(v), flame_param(v)); // (Stage 498: its weights with theirs)
 					flame_field::add_light(lit, flame_field::MANTLE, g);
@@ -565,7 +565,7 @@ auto Ui::Impl::compose() -> void {
 					bodies[k].field_weights = lit.xyz[1];
 					bodies[k].field_z = lit.xyz[2];
 					std::vector<std::pair<double, double>> &cut = flame_spikes[v.id];
-					cut = flame::spikes(load, v.celsius + 273.15);
+					cut = flame::spikes(load, v.flame_c + 273.15);
 					bodies[k].glow_spikes = &cut;
 				}
 			}

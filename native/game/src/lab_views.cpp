@@ -768,6 +768,7 @@ auto Lab::Impl::item_view(const Item &item, bool shaped, bool bubbling, bool lit
 		// (Stage 514) a Bunsen: its flame's temperature, its account of its heat
 		v.celsius = m.kelvin(m.flame_cell(item)) - 273.15;
 		v.gas = true;
+		v.flame_c = m.kelvin(item.gas.ideal) - 273.15;
 		v.released_kj = item.gas.released_j * 1e-3;
 		v.vessel_kj = item.gas.vessel_j * 1e-3;
 		v.plume_kj = item.gas.plume_j * 1e-3;
@@ -778,6 +779,7 @@ auto Lab::Impl::item_view(const Item &item, bool shaped, bool bubbling, bool lit
 		// (Stage 124) a spirit burner: its flame's zone's temperature; what its bottle and its wick's top hold, and its
 		// glass (a balance weighs it as it weighs a vessel)
 		v.celsius = m.kelvin(item.cell) - 273.15;
+		v.flame_c = v.celsius;
 		v.spirit = true;
 		v.lit = m.spirit_lit(item);
 		v.capped = item.spirit.capped;
