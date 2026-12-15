@@ -24,60 +24,60 @@ Builds on Stage 316 (Kynch's zones), 485 (a set sinking or rising), 500 (each de
 ## The design
 
 **1. A solid's sizes are classes of equal spheres, in the cell.** `CellState::grades`, sparse: for a solid of more than
-one size, its classes, each (count, quanta), the widest first, at most `GRADES_MOST` (8). Their counts sum to
-`particles`, their quanta to `amount`, exactly (a new check, X3). A solid of one size has no entry: every state, save and
-digest without one is as it was, and the arithmetic is today's to the bit.
+one size, its classes, each (count, quanta), the widest first, at most `GRADES_MOST` (8). Their counts are `particles`,
+their quanta (double: shares of a whole number) come to `amount` (a new check, X4). A solid of one size has no entry:
+every state, save and digest without one is as it was, and the arithmetic is the one-size path's, to the bit.
 
 **2. How they change.** Each class keeps its own grains (Lagrangian: it moves in size, nothing crosses a fixed grid, so
 growth smears nothing).
-- *Grown or dissolved* (2 above): each class by its own diameter's flux, `n^(1/3)` linear, exact over the step. The
-  step's whole extent is their sum, rounded once; each class's quanta are its share by largest remainder, so they sum.
-  A class that runs out is gone with its count (fines go first).
-- *Nuclei* (3): a class of their own, of size nought, that grows by the surface law from the step they are born in. They
-  join the smallest class while that is itself no wider than `GRADE_JOIN` times what a nucleus would have grown to in a
-  step; else a new class.
-- *Too many classes*: the two nearest in the logarithm of their size, weighted by the lesser's volume, made one. Count and
-  quanta are kept (so the volume and the number; their area a little less: measured by a test, under 1 %).
-- *Moved* (5): each class in proportion, as the whole does today; classes of the two sides that are alike
-  (`GRADE_JOIN`) one.
-- *Appears* (6): one class, as today.
+- *Grown or dissolved by a surface law*: each class by its own diameter's flux, dL/dt = 2 v J(L) by the midpoint's rate (in
+  eighths of the step where that is a twentieth off). `SurfaceSteps` gives J at any size from one reading of the cell:
+  the surface step, and the transport's still part over d and its stirred part. The extent is the classes' sum, rounded
+  once; each class takes its share of what came about.
+- *Nuclei and fragments*: a class of their own, next to no mass (`NUCLEUS_QUANTA`), grown from the next step.
+- *Changed by anything else*: every grain by the same length (McCabe), a first-order step by its share.
+- *Too many classes*: two within a twentieth across are one; past eight, the neighbours whose joining changes the area
+  least. Count and quanta are kept.
+- *Moved*: whole grains by class.
+- *One size kept*: a solid with a `grain_um` (ice, the precipitates: they grow as a mush, Stages 71 and 490); the knob.
 
-**3. What settles.** A set (sinking or rising, the same code: Dense's request) has fronts, one a class of its solids:
-- cohesive grains clump into the set's one floc, as today: one class, one front, hindered as it is;
-- coarse classes each fall at their own speed at the share of all that is around them (Richardson and Zaki at the local
-  total: Lockett and Al-Habbooby 1973), their own top front; between two fronts, the cloud holds the classes that have
-  not fallen that far, so it thins upward by steps;
-- each class's grains are spread about its size (its neighbours' mid-points), so its front is a ramp between its ends'
-  speeds, not a step: eight classes draw a smooth top;
-- the bed takes each class by its own flux. Stage 482's graded rain and Stage 500's grains a stratum read the classes
-  in place of a mean, and `tipped` goes: what is tipped in is a class of its own.
-
-**4. What reads them.** Turbidity and the picture's haze: a sum over classes by height. The report: a size's mean as
-today, with its 10th, 50th and 90th percentiles by volume where it has classes.
-
-**5. Where a spread comes from.** A jar's `sizes`: a log-normal's geometric standard deviation about its mean (Hatch and
-Choate 1929), cut in classes of equal volume. None given: one size, as today. Which jars have one is data with a source
-(a milled powder's is about 2): the experiments' own jars first, the others left as they are in this stage.
-
-**6. Knob.** `mixing.sizes`, off: one mean size a solid, as today.
+**3. Knob K7** `kinetics.sizes`, off: one mean size a solid, as before; in the textbook preset.
 
 ## Parts (each lands alone)
 
-| Part | What | Behaviour |
+| Part | What | State |
 |---|---|---|
-| 509 | The kernel's classes: state, growth, nuclei, transfer, X3, the save, the report, the knob | Every crystallisation: the crop's sizes, its rates |
-| next (a) | The lab's fronts by class; turbidity, haze and strata by them | Coarse mixed solids |
-| next (b) | `sizes` on a jar; `size_by_settling`, `batch_settling`, `spin_law` | New experiments |
+| 509 | The kernel's classes: state, growth, nuclei, transfer, X4, the save, the report, the knob | Built |
+| next (a) | The lab's fronts by class (a sinking set and a rising one by the same code, Stage 485); turbidity, haze and strata by them; `Item::tipped` then a class | Planned |
+| next (b) | `sizes` on a jar; `size_by_settling`, `batch_settling`, `spin_law` | Planned |
 
-## To be measured first
+## What was measured
 
-- What each nucleating experiment's readings move by (alum, ammine, copper cycle, freezing point, solubility): the
-  kernel behind its knob, each record read both ways, before anything is kept.
-- The step's cost: a solid with classes asks `surface_steps` once a class; its part that does not read the size is asked
-  once.
-- The error guide (Stages 175, 479) reads a driver at the mean size: whether a fine class running out cuts the step.
+**Against exact answers** (`native/tests/test_grades.cpp`). Copper sulfate, 1 mmol in 20 grains and 1 mmol in 20,000, in
+two litres of water: 1.6929 mmol left after ten seconds, 1.6930 as the two apart, 1.6082 at their mean size.
+
+**Eight classes are enough.** The same experiments with sixty-four: seed, precipitate and copper_cycle within 0.7 of an
+instrument's resolution, where the change of model is 13.
+
+**The step.** The error guide read a sized solid's mean flux over its area; every nucleus moved it. It reads the flux at
+Sauter's mean size (volume over area). The pace is as it was: the steps stand at their cap.
+
+**Two rates had the mean size in them.** One mean size gives growing crystals more surface than they have (for a count and
+a volume, equal spheres have the most area). Two constants were set with it, and are set again to the same targets:
+
+| Rate | Its target | Was | Now | At its target |
+|---|---|---|---|---|
+| Crystals bred by stirring (`secondary`; the pentahydrate's, and the five salts that take it) | half a solution's 5 % excess out in a quarter of an hour, crystals under 100 um | 2e10 | 1.2e11 | 15.6 min (15.7 before; 24.5 at the old rate), mean 54 um |
+| Black copper oxide grown in hot base (`prefactor`) | a class's copper cycle: half black within two minutes, all in five | 9e8 | 9.45e8 | 0.60 at two minutes (0.62 to 0.60 before) |
+
+The nucleation of the pentahydrate (Sheng 2012's induction times) is of the first crystal alone: not touched, its test
+passes.
+
+**What the experiments read** (each against its record on Stage 500's build, READINGS below).
+
+READINGS
 
 ## Not in it
 
 Breakage, agglomeration of coarse grains, Ostwald ripening by curvature (Gibbs-Thomson: under a micrometre), shapes other
-than spheres.
+than spheres. A size spread a jar is bought with: part (b).

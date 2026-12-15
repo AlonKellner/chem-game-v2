@@ -728,8 +728,8 @@
 			"touches": [
 				"phase:solid"
 			],
-			"text": "Particles of a solid are equal spheres, counted per cell",
-			"error": "No size distribution; crystals do not move with a liquid that is poured off. Stage 66: a seed's fragments share its mass at once (a 2 mm seed and its first thousand 6 µm fragments are a thousand crystals of 0.2 mm), so a bred crop's area is overstated at first and the seed itself is not seen apart; the calibrated breeding rate takes it in"
+			"text": "A solid's grains are spheres, of eight sizes at most in a cell (Stage 509); a solid that forms by a fast equilibrium, and one that grows as a mush (ice), is of one size",
+			"error": "A crystal's shape and its faces' own rates are not kept; grains neither break nor grow together, and fine ones do not go to feed coarse ones (Ostwald ripening by curvature: under a micrometre); past eight sizes two neighbours are one, the area within a per cent"
 		},
 		{
 			"id": "crystal_nucleus_one",
