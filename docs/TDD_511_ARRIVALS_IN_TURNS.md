@@ -43,8 +43,8 @@ A view arriving is a load of its own, so its frames may lower the budget, and no
 ## 4. Measured
 
 A player's governed frame (`make pass-times PLAY=data/plays/zoom.json GOVERNED=1 TURNS=3 WITH="LAB_ARRIVED_TURNS=0,LAB_RAYS_ASKED=0"`),
-the middle of three turns, mean ms over the mark. Both have the new pool and floor; both were timed with Stage 502 (the
-composing's cost, not landed yet) merged in, so that the CPU's part did not hide the passes. The frames in which the play
+the middle of three turns, mean ms over the mark. Both have the new pool and floor; both have Stage 502 (the
+composing's cost), without which the CPU's part hides the passes at the middle views. The frames in which the play
 takes its picture (some 50 ms, one a "held" mark) are left out.
 
 | Mark | The stage: mean (worst frame) | Neither turns nor asks |
