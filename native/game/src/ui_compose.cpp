@@ -244,10 +244,11 @@ auto Ui::Impl::compose() -> void {
 				held.moving = held.moving || std::any_of(g.begin(), g.end(), [](float x) { return x != 0.0f; });
 			}
 		}
+		const flame_field::Blend blend = flame_field::blend(flame_kind(v), param); // (Stage 498) what its blue is made of
 		const Rect box = flame_rect(r, v, gap);
 		const double px_m = flame_px_m(r, v), kelvin = v.celsius + 273.15;
 		const auto body = [&](const char *role, int channel, int lwir, const char *row) {
-			const double light = look.light[static_cast<size_t>(channel)] * px_m;
+			const double light = blend.light[static_cast<size_t>(channel)] * px_m;
 			const size_t k = thing(who, role, OpticsBody::Cone, box, 0.0f, nullptr, channel == flame_field::SOOT ? nullptr : look.emitter[static_cast<size_t>(channel)], in_hand);
 			OpticsBody &b = bodies[k];
 			b.kelvin = kelvin; // its flame's temperature (Stage 46)
@@ -256,14 +257,18 @@ auto Ui::Impl::compose() -> void {
 			b.field_channel = channel;
 			b.field_lwir = lwir;
 			b.field_scale = light;
+			if (blend.to[static_cast<size_t>(channel)] != nullptr && blend.toward[static_cast<size_t>(channel)] > 0.0) { // (Stage 498)
+				b.light_to = blend.to[static_cast<size_t>(channel)];
+				b.toward = static_cast<decltype(b.toward)>(blend.toward[static_cast<size_t>(channel)]);
+			}
 			b.field_lwir_row = row;
 			b.field_lwir_factor = lwir >= 0 && light > 0.0 ? look.light[static_cast<size_t>(lwir)] * px_m / light : 1.0;
 			// (Stage 314, GAME_SPEC §12.5 "A flame moves") its cycle, and each channel's luminance a unit of its column
 			b.field_wave = held.moving ? &held.field.wave : nullptr;
 			b.field_hz = flame_field::flicker_hz(flame_kind(v));
-			for (int c = 0; c < flame_field::CHANNELS; ++c) {
-				b.field_weights[static_cast<size_t>(c)] = static_cast<float>(look.light[static_cast<size_t>(c)] * look.luminance[static_cast<size_t>(c)]);
-			}
+			b.field_x = blend.xyz[0]; // (Stage 498: and its hue)
+			b.field_weights = blend.xyz[1];
+			b.field_z = blend.xyz[2];
 			if (channel == flame_field::SOOT) {
 				b.thermal = look.emitter[static_cast<size_t>(channel)];
 			}
@@ -550,6 +555,11 @@ auto Ui::Impl::compose() -> void {
 					std::array<double, 401> &g = flame_glows[v.id];
 					g = flame::glow(load, v.celsius + 273.15);
 					bodies[k].glow_add = &g;
+					flame_field::Blend lit = flame_field::blend(flame_kind(v), flame_param(v)); // (Stage 498: its weights with theirs)
+					flame_field::add_light(lit, flame_field::MANTLE, g);
+					bodies[k].field_x = lit.xyz[0];
+					bodies[k].field_weights = lit.xyz[1];
+					bodies[k].field_z = lit.xyz[2];
 					std::vector<std::pair<double, double>> &cut = flame_spikes[v.id];
 					cut = flame::spikes(load, v.celsius + 273.15);
 					bodies[k].glow_spikes = &cut;

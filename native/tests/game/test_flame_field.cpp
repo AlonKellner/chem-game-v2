@@ -13,7 +13,10 @@
 #include <doctest/doctest.h>
 
 #include <algorithm>
+#include <array>
 #include <cmath>
+#include <iterator>
+#include <utility>
 #include <vector>
 
 namespace ff = lab::flame_field;
@@ -234,4 +237,93 @@ TEST_CASE("measured: a Bunsen wide open burns a laboratory burner's gas: some 10
 	CHECK(litres_h >= 95.0);
 	CHECK(litres_h <= 110.0);
 	CHECK(std::abs(kw - 1.2) <= 0.15 * 1.2);
+}
+
+TEST_CASE("measured: a premixed methane flame's light is Nori's spectrum at an equivalence ratio of 1.22, and its C2* over its CH* Kojima et al.'s (Stage 498)") {
+	// Nori (PhD thesis, Georgia Tech, 2008), Fig. 3.5's methane flame over Fig. B.1's response, energy a nanometre, its
+	// sum 1 over 418 to 442 nm
+	const std::pair<int, double> nori[] = { { 396, 0.0315 }, { 400, 0.0295 }, { 404, 0.0282 }, { 408, 0.0280 }, { 412, 0.0281 }, { 416, 0.0283 }, { 420, 0.0307 }, { 424, 0.0364 }, { 426, 0.0432 },
+		{ 428, 0.0521 }, { 430, 0.1062 }, { 432, 0.0337 }, { 434, 0.0364 }, { 436, 0.0376 }, { 438, 0.0297 }, { 440, 0.0257 }, { 444, 0.0242 }, { 448, 0.0234 }, { 452, 0.0231 }, { 456, 0.0217 }, { 460, 0.0234 },
+		{ 464, 0.0250 }, { 468, 0.0297 }, { 472, 0.0252 }, { 476, 0.0201 }, { 480, 0.0200 }, { 484, 0.0204 }, { 488, 0.0190 }, { 492, 0.0197 }, { 496, 0.0181 }, { 500, 0.0184 }, { 504, 0.0209 }, { 508, 0.0264 } };
+	const chem::optics::Spectrum &lean = *chem::optics::emitter("flame_cone"), &rich = *chem::optics::emitter("flame_cone_rich");
+	const double toward = ff::c2_ch(1.22) / ff::c2_ch(1.5);
+	const auto energy = [&](int nm) {
+		const size_t i = static_cast<size_t>(nm - 380);
+		return (lean[i] + (rich[i] - lean[i]) * toward) * chem::optics::d65()[i];
+	};
+	const auto over = [&](int first, int last) {
+		double sum = 0.0;
+		for (int nm = first; nm <= last; ++nm) {
+			sum += energy(nm);
+		}
+		return sum;
+	};
+	double worst = 0.0, square = 0.0;
+	for (const auto [nm, measured] : nori) {
+		const double off = energy(nm) / over(418, 442) - measured;
+		worst = std::max(worst, std::abs(off));
+		square += off * off;
+	}
+	const double rms = std::sqrt(square / static_cast<double>(std::size(nori)));
+	MESSAGE("off Nori's by " << worst / 0.1062 << " of its peak at most, " << rms / 0.1062 << " rms; 500 to 518 nm " << over(500, 518) / over(418, 442) << " of its 418 to 442 (his 0.484)");
+	CHECK(rms < 0.05 * 0.1062);
+	CHECK(over(500, 518) / over(418, 442) == doctest::Approx(0.484).epsilon(0.15));
+	// Kojima et al.'s ratio is photons': the rich emitter's C2* bands over its CH*'s are its greatest as energy
+	double c2 = 0.0, ch = 0.0;
+	for (int nm = 500; nm <= 518; ++nm) {
+		c2 += (rich[static_cast<size_t>(nm - 380)] - lean[static_cast<size_t>(nm - 380)]) * chem::optics::d65()[static_cast<size_t>(nm - 380)];
+	}
+	const chem::optics::Spectrum &co2 = *chem::optics::emitter("flame_mantle");
+	double cone = 0.0, continuum = 0.0, cone_red = 0.0, co2_red = 0.0; // (the continuum's share read past 600 nm, where CH* is none)
+	for (int nm = 418; nm <= 442; ++nm) {
+		cone += lean[static_cast<size_t>(nm - 380)] * chem::optics::d65()[static_cast<size_t>(nm - 380)];
+		continuum += co2[static_cast<size_t>(nm - 380)] * chem::optics::d65()[static_cast<size_t>(nm - 380)];
+	}
+	for (int nm = 600; nm <= 640; ++nm) {
+		cone_red += lean[static_cast<size_t>(nm - 380)] * chem::optics::d65()[static_cast<size_t>(nm - 380)];
+		co2_red += co2[static_cast<size_t>(nm - 380)] * chem::optics::d65()[static_cast<size_t>(nm - 380)];
+	}
+	ch = cone - continuum * cone_red / co2_red;
+	CHECK(c2 / ch == doctest::Approx(ff::c2_ch(1.5) * 431.0 / 513.0).epsilon(0.02));
+	CHECK(ff::c2_ch(1.2) == doctest::Approx(0.613));
+}
+
+TEST_CASE("flame: its cone turns from blue to green as its air is closed, smoothly, its light as bright at every mixture, and its metals as bright as they were (Stage 498)") {
+	const auto xy = [](const ff::Look &look, const ff::Blend &b, ff::Channel c) {
+		const size_t k = static_cast<size_t>(c);
+		const chem::optics::Spectrum &from = *chem::optics::emitter(look.emitter[k]), &to = *chem::optics::emitter(b.to[k]);
+		std::array<double, 3> sum{};
+		for (size_t i = 0; i < from.size(); ++i) {
+			const double e = (from[i] + (to[i] - from[i]) * b.toward[k]) * chem::optics::d65()[i] * b.light[k];
+			sum[0] += e * chem::optics::xbar()[i];
+			sum[1] += e * chem::optics::ybar()[i];
+			sum[2] += e * chem::optics::zbar()[i];
+		}
+		const double all = sum[0] + sum[1] + sum[2];
+		return std::array<double, 3>{ sum[0] / all, sum[1] / all, sum[1] };
+	};
+	const ff::Look &bunsen = ff::look("bunsen");
+	const auto open = xy(bunsen, ff::blend("bunsen", 1.0), ff::INNER), closing = xy(bunsen, ff::blend("bunsen", 0.75), ff::INNER);
+	MESSAGE("the cone wide open " << open[0] << ", " << open[1] << "; at 0.75 " << closing[0] << ", " << closing[1]);
+	CHECK(closing[1] > open[1] + 0.02); // greener
+	for (const ff::Channel c : { ff::INNER, ff::MANTLE }) {
+		auto before = xy(bunsen, ff::blend("bunsen", 0.0), c);
+		const double bright = before[2];
+		for (int i = 1; i <= 400; ++i) {
+			const auto now = xy(bunsen, ff::blend("bunsen", i / 400.0), c);
+			CHECK(std::hypot(now[0] - before[0], now[1] - before[1]) < 0.003);
+			CHECK(now[2] == doctest::Approx(bright).epsilon(1e-9));
+			before = now;
+		}
+	}
+	// a flame's metals glow in its mantle, by its light: the mantle's emitters at the luminance the one before them had
+	// (Stage 313's, 0.002 + 0.012 at 431 nm, 14 wide, + 0.01 at 450, 140 wide)
+	double was = 0.0;
+	for (size_t i = 0; i < 401; ++i) {
+		const double nm = 380.0 + static_cast<double>(i), a = (nm - 431.0) / 14.0, b = (nm - 450.0) / 140.0;
+		was += (0.002 + 0.012 * std::exp(-a * a) + 0.01 * std::exp(-b * b)) * chem::optics::ybar()[i] * chem::optics::d65()[i];
+	}
+	CHECK(luminance("flame_diffusion") == doctest::Approx(was).epsilon(0.001));
+	CHECK(luminance("flame_mantle") == doctest::Approx(was).epsilon(0.001));
+	CHECK(ff::blend("spirit", 1.0).toward == std::array<double, ff::CHANNELS>{}); // a wick's flame, a diffusion flame
 }

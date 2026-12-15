@@ -449,10 +449,128 @@
 				605,
 				10
 			]
+		],
+		"CuCl": [
+			[
+				412,
+				6
+			],
+			[
+				415,
+				12
+			],
+			[
+				419,
+				12
+			],
+			[
+				421,
+				22
+			],
+			[
+				426,
+				27
+			],
+			[
+				428,
+				35
+			],
+			[
+				433,
+				61
+			],
+			[
+				435,
+				41
+			],
+			[
+				436,
+				100
+			],
+			[
+				443,
+				46
+			],
+			[
+				446,
+				82
+			],
+			[
+				449,
+				31
+			],
+			[
+				452,
+				35
+			],
+			[
+				460,
+				16
+			],
+			[
+				465,
+				9
+			],
+			[
+				469,
+				7
+			],
+			[
+				476,
+				5
+			],
+			[
+				479,
+				7
+			],
+			[
+				482,
+				11
+			],
+			[
+				485,
+				13
+			],
+			[
+				489,
+				21
+			],
+			[
+				496,
+				12
+			],
+			[
+				498,
+				17
+			],
+			[
+				509,
+				6
+			],
+			[
+				512,
+				6
+			],
+			[
+				515,
+				3
+			],
+			[
+				526,
+				4
+			],
+			[
+				538,
+				5
+			],
+			[
+				552,
+				4
+			]
 		]
 	},
 	"model": {
-		"note": "How the flame's light is made of what is in it (Stage 82). Calibrated, not measured, but where stated: per_mol, the light of a mole of sodium in the flame at its 1927 C (the lab burner's) as the sum of its lines, in multiples of the room's light at 560 nm times nanometres, per pixel of path (a drop of 0.1 M, 2 umol, then far outshines the flame's own blue, as a sodium flame does); every element's atoms by the same Boltzmann sum over their lines (g_k A_ki exp(-hc E_k/kT) / lambda over the ground level's g, the partition function taken as it: measured lines, an approximated partition); band_light, each molecule's bands' light against sodium's atoms at the burner's temperature (the alkaline earths' and copper's flames are their monohydroxides' colours: Gaydon, Meyerriecks and Kosanke; calcium's and barium's 0.9 and 0.8 of their light there, strontium's 0.97 (its atoms mostly bound as SrOH: its 460.7 nm line a trace, its flame crimson), copper's half sodium's: its atoms are barely excited at 2200 K, its green its CuOH's), each band's light at another temperature by Boltzmann's factor for its photon; band_fwhm_nm, a band's width (their spectra's, a few nm); fade_s, how long a drop's metal lasts in the flame (the 1/e time of a loop's few seconds); drop_ml, what a loop carries.",
+		"note": "How the flame's light is made of what is in it (Stage 82). Calibrated, not measured, but where stated: per_mol, the light of a mole of sodium in the flame at its 1927 C (the lab burner's) as the sum of its lines, in multiples of the room's light at 560 nm times nanometres, per pixel of path (a drop of 0.1 M, 2 umol, then far outshines the flame's own blue, as a sodium flame does); every element's atoms by the same Boltzmann sum over their lines (g_k A_ki exp(-hc E_k/kT) / lambda over the ground level's g, the partition function taken as it: measured lines, an approximated partition); band_light, each molecule's bands' light against sodium's atoms at the burner's temperature (the alkaline earths' and copper's flames are their monohydroxides' colours: Gaydon, Meyerriecks and Kosanke; calcium's and barium's 0.9 and 0.8 of their light there, strontium's 0.97 (its atoms mostly bound as SrOH: its 460.7 nm line a trace, its flame crimson), copper's half sodium's: its atoms are barely excited at 2200 K, its green its CuOH's), each band's light at another temperature by Boltzmann's factor for its photon; band_fwhm_nm, a band's width (their spectra's, a few nm); fade_s, how long a drop's metal lasts in the flame (the 1/e time of a loop's few seconds); drop_ml, what a loop carries. let_out (Stage 498), lines of an element whose stronger ones the flame takes back on their way out (a resonance line's light is absorbed by its own atoms): the light of `lines_nm` against that of the line at `against_nm`, as it was measured in a flame at `kelvin`. chloride_of (Stage 498), a metal's chloride beside its hydroxide: `light`, its bands' against the hydroxide's where the flame holds `at_umol` of chloride, and in proportion to it.",
 		"per_mol": 120000000.0,
 		"ground_g": {
 			"Na": 2,
@@ -477,13 +595,15 @@
 			"Sr": 6.2,
 			"Ba": 4.3,
 			"Cu": 0.5
-		}
+		},
+		"let_out": {"K": {"lines_nm": [404.4136, 404.7208], "against_nm": 766.489913, "ratio": 0.000186, "kelvin": 2173.15}},
+		"chloride_of": {"Cu": {"band": "CuCl", "light": 0.457, "at_umol": 8.0}}
 	},
 	"spirit": {"note": "(Stage 124) a spirit burner (GAME_SPEC §7, Burning in a flame; §13, The spirit burner): its bottle drains into its wick's top at Spalding's burning rate, m = 4 pi r (k/cp) ln(1 + B), r the wick's, while its flame is lit (its zone above the fuel's autoignition temperature); the flame's heat boils it there (wick_w_k), its vapour passing into the zone, a cell of the flame's gases open to the room's air, which it draws by diffusion (air_exchange_m: area over length); the vapour burns there by the gas law; the plume carries its heat into the room's air as the air it entrains would, plume_mol_s of it at air's heat capacity; a share of what it burns radiated away; a vessel over it heated by Sibulkin's laminar stagnation-point law, h = 0.763 (beta rho mu)^0.5 Pr^-0.6 cp, beta = U / d, U the buoyant speed over the gap (2 g gap dT / T)^0.5, over a disc of the flame's diameter's radius; air's properties at the film's temperature. A match: its power into the zone for its seconds",
 		"b_number": 3.25, "film_k_over_cp_kg_m_s": 5.52e-5, "wick_radius_mm": 3.0, "autoignition_c": 363, "radiant_fraction": 0.22,
 		"zone_ml": 100.0, "wick_ml": 0.1, "wick_w_k": 0.01, "plume_mol_s": 0.000918, "air_exchange_m": 1.0, "bottle_ml": 60.0, "glass_g": 80.0,
 		"gap_mm": 25, "flame_diameter_mm": 12, "sibulkin": 0.763, "match_w": 50.0, "match_s": 1.0},
-	"field": {"note": "(Stage 313) A flame's fields (GAME_SPEC §12.5, A flame's fields): its shape solved ahead of time (lab/flame_field.hpp, chem_flamegen) as an axisymmetric buoyant jet at low Mach number on a grid of `cells` a bore's radius, `across` radii wide, twice Roper's height of its stream high (at least `least_high` radii, at most `most_high`); its gas a mixture fraction with Burke and Schumann's temperature (the corner smoothed by `corner` of its rise), its density the ideal gas's at that temperature and the mixture's molar mass; air's viscosity at the room (`air`) and its fuel's diffusivity in air, both as T^exponent (rho D as T^0.7); a step `courant` cells of its fastest flow; a `coflow` of air under it; the expansion left off in its top `sponge` share; settled for `settle_s`, then averaged for `average_s`. Its mantle's light where its mixture is stoichiometric, exp(-(ln phi / sheet)^2), times its scalar dissipation 2 D |grad Z|^2 (what burns there); its soot formed at `form` a second where its mixture is past its fuel's soot_phi (ramped over 0.3 of it) and hot (ramped from `from_k` over `over_k`), burnt at `burn` a second where it is lean and hot; its light its density times its mass fraction times Planck's ratio at 600 nm against 2000 K. A Bunsen: methane at `gas_ml_min` wide open, `least` of it at its least, its primary air `primary_air` of the stoichiometric times its valve, through a bore of `bore_mm`; open past the rich limit its premixed inner cone burns its stream to products at once (Burke and Schumann's rich branch), the cone a shell `cone_mm` thick where Poiseuille's profile's speed normal to it is the flame's speed, its light by that speed, ramped to nothing over `cone_fade` of phi short of the rich limit. A spirit burner: its wick's vapour at its boiling point at the share of its wick's rate. Drawn: `drawn` of its size, each channel by its emitter (`emitters`; its soot's by heat, Kirchhoff's), its light calibrated to Stage 82's cone (its light `was` from the one emitter to the other; `match`: the cone's radius and height, a Bunsen's growing by `height_open_mm` to its valve wide open, 12 and 12 + 30 valve px at 11.75 px/cm; a spirit burner's 7 and 34): its brightest line of sight as bright as the cone's (across its base) at the ladder's `reference` (a Bunsen's inner cone `inner_light` of that), its soot's at the sootiest the cone was (a Bunsen's at `soot_at`; a spirit's `soot_share` of its light), its hot gas's long-wave the cone's. (Stage 314) Its cycle: its fields kept every 2 ms of its average, each frame's phase its share of the way between its light's rises through its mean, its first harmonics over its mean kept; (Stage 488) drawn puffing where its first three hold `cycle_held` of its fluctuation or more (less: drawn still), each burner at the mean of its puffing rungs' frequencies to a 64th of a hertz (none: `puff_hz_sqrt_m` over the square root of its bore (m), Cetegen and Ahmed's; a steam cloud's puffs too). (Stage 320) Against a floor: each Bunsen rung solved again with a cold wall across its top at `floors` shares of its free box's height (its domain `floor_across` radii wide, its sponge at its side), its mantle's and soot's light faded to nothing within half of methane in air's quenching distance between parallel plates (`quench_mm`: the gap two walls quench, so one wall's layer half of it).",
+	"field": {"note": "(Stage 313) A flame's fields (GAME_SPEC §12.5, A flame's fields): its shape solved ahead of time (lab/flame_field.hpp, chem_flamegen) as an axisymmetric buoyant jet at low Mach number on a grid of `cells` a bore's radius, `across` radii wide, twice Roper's height of its stream high (at least `least_high` radii, at most `most_high`); its gas a mixture fraction with Burke and Schumann's temperature (the corner smoothed by `corner` of its rise), its density the ideal gas's at that temperature and the mixture's molar mass; air's viscosity at the room (`air`) and its fuel's diffusivity in air, both as T^exponent (rho D as T^0.7); a step `courant` cells of its fastest flow; a `coflow` of air under it; the expansion left off in its top `sponge` share; settled for `settle_s`, then averaged for `average_s`. Its mantle's light where its mixture is stoichiometric, exp(-(ln phi / sheet)^2), times its scalar dissipation 2 D |grad Z|^2 (what burns there); its soot formed at `form` a second where its mixture is past its fuel's soot_phi (ramped over 0.3 of it) and hot (ramped from `from_k` over `over_k`), burnt at `burn` a second where it is lean and hot; its light its density times its mass fraction times Planck's ratio at 600 nm against 2000 K. A Bunsen: methane at `gas_ml_min` wide open, `least` of it at its least, its primary air `primary_air` of the stoichiometric times its valve, through a bore of `bore_mm`; open past the rich limit its premixed inner cone burns its stream to products at once (Burke and Schumann's rich branch), the cone a shell `cone_mm` thick where Poiseuille's profile's speed normal to it is the flame's speed, its light by that speed, ramped to nothing over `cone_fade` of phi short of the rich limit. A spirit burner: its wick's vapour at its boiling point at the share of its wick's rate. Drawn: `drawn` of its size, each channel by its emitter (`emitters`; its soot's by heat, Kirchhoff's; (Stage 498) its inner cone between `inner` and `inner_rich` by its mixture's C2* to CH* (`c2_ch`: the two's bands by phi, the last the rich emitter's), its mantle between a diffusion flame's and a premixed cone's by the cone's light), its light calibrated to Stage 82's cone (its light `was` from the one emitter to the other; `match`: the cone's radius and height, a Bunsen's growing by `height_open_mm` to its valve wide open, 12 and 12 + 30 valve px at 11.75 px/cm; a spirit burner's 7 and 34): its brightest line of sight as bright as the cone's (across its base) at the ladder's `reference` (a Bunsen's inner cone `inner_light` of that), its soot's at the sootiest the cone was (a Bunsen's at `soot_at`; a spirit's `soot_share` of its light), its hot gas's long-wave the cone's. (Stage 314) Its cycle: its fields kept every 2 ms of its average, each frame's phase its share of the way between its light's rises through its mean, its first harmonics over its mean kept; (Stage 488) drawn puffing where its first three hold `cycle_held` of its fluctuation or more (less: drawn still), each burner at the mean of its puffing rungs' frequencies to a 64th of a hertz (none: `puff_hz_sqrt_m` over the square root of its bore (m), Cetegen and Ahmed's; a steam cloud's puffs too). (Stage 320) Against a floor: each Bunsen rung solved again with a cold wall across its top at `floors` shares of its free box's height (its domain `floor_across` radii wide, its sponge at its side), its mantle's and soot's light faded to nothing within half of methane in air's quenching distance between parallel plates (`quench_mm`: the gap two walls quench, so one wall's layer half of it).",
 		"cells": 6, "across": 5, "least_high": 16, "most_high": 48, "corner": 0.01, "coflow_m_s": 0.02, "sponge": 0.2, "settle_s": 0.8, "average_s": 1.0,
 		"puff_hz_sqrt_m": 1.5, "cycle_held": 0.4, "floor_across": 16, "quench_mm": 1.9,
 		"checks": [{"bore_mm": 3.3, "mg_s": 1.0}, {"bore_mm": 3.3, "mg_s": 3.0}],
@@ -500,6 +620,7 @@
 			"match": {"radius_mm": 10.21, "height_mm": 10.21, "height_open_mm": 25.53, "inner_light": 1.5, "soot_at": 0.05}},
 		"spirit": {"ladder": [0.3, 0.65, 1.0, 1.35], "drawn": 1.0, "reference": 1.0,
 			"match": {"radius_mm": 5.96, "height_mm": 28.94, "soot_share": 0.15}},
-		"emitters": {"inner": "flame_blue", "mantle": "flame_mantle", "soot": "flame_soot", "was": ["flame_sooty", "flame_blue"]}
+		"emitters": {"inner": "flame_cone", "inner_rich": "flame_cone_rich", "mantle": "flame_diffusion", "mantle_premixed": "flame_mantle", "soot": "flame_soot", "was": ["flame_sooty", "flame_blue"]},
+		"c2_ch": {"phi": [0.9, 0.95, 1.0, 1.05, 1.1, 1.15, 1.2, 1.25, 1.3, 1.35, 1.4, 1.45], "ratio": [0.255, 0.26, 0.283, 0.33, 0.392, 0.475, 0.613, 0.833, 1.11, 1.44, 1.77, 1.84]}
 	}
 }
