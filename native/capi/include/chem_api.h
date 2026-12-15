@@ -637,7 +637,8 @@ CG_API const char *cg_ui_take_compare_asked(cg_ui *ui);
  * optical pass) and where it goes: its top-left on this screen and its scale;
  * null while none is shown. This screen's draw list is then the frame around
  * them (the screens painted after its commands before `above`), its optics
- * empty. */
+ * empty. (Stage 512) A host asks it every frame: it waits for none of the
+ * frame's steps. */
 CG_API cg_ui *cg_ui_side_screen(cg_ui *ui, int32_t run);
 CG_API void cg_ui_side_place(int32_t run, float *x, float *y, float *scale);
 /* (Stage 255) The pass's pixels a pixel of the screen (1; a side screen's 0.5):
