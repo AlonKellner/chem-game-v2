@@ -32,6 +32,7 @@ auto Lab::Impl::spectro_sample(const Item &x) const -> spectro::Sample {
 
 auto Lab::Impl::sample_up_to(const Item &vessel, double below, bool middle, double &at) const -> spectro::Sample {
 	spectro::Sample out;
+	out.table = &table(); // (Stage 478: what its species absorb is this lab's table's)
 	at = below;
 	std::vector<CellId> cells{ vessel.cell }; // from the top down
 	for (const CellId c : layers_of(vessel)) {
@@ -910,7 +911,7 @@ auto Lab::Impl::bubbles_into(const Item &item, double kelvin, ItemView &v) const
 				if (i.electrons == 0 || i.electrode >= rod_mol.size() || std::find(column.begin(), column.end(), i.liquid) == column.end()) {
 					continue;
 				}
-				const HalfReaction &half = builtin_half_reactions()[static_cast<size_t>(i.half)];
+				const HalfReaction &half = table().electrodes().halves()[static_cast<size_t>(i.half)]; // (Stage 478: the lab's table's)
 				for (const Term &t : half.terms()) {
 					if (table().species(t.species).phase == Phase::Gas) {
 						rod_mol[i.electrode] += std::max(static_cast<double>(i.electrons) / static_cast<double>(half.electrons()) * static_cast<double>(t.nu), 0.0) * MOL_PER_QUANTUM;
@@ -1014,6 +1015,7 @@ auto Lab::Impl::cloud_into(const Item &x, ItemView &v) const -> void {
 		settled = std::max(out_g, 0.0) * 1e-3 / sim->flows_seconds() / (m_in / na);
 	}
 	cloud::Source &src = v.cloud;
+	src.table = &table(); // (Stage 478)
 	src.mouth_m = 0.01 * g->mouth();
 	if (x.holds >= 0 && items[static_cast<size_t>(x.holds)].kind == Kind::Stopper && items[static_cast<size_t>(x.holds)].bore_mm > 0.0) {
 		src.mouth_m = 0.5e-3 * items[static_cast<size_t>(x.holds)].bore_mm; // (through its stopper's bore)

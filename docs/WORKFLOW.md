@@ -95,7 +95,9 @@ a stage, nearly all of it bookkeeping. The files two stages both change now merg
   `bench/verify`) and the experiment marked (`.git/.../records_remake`). The train (and `make pre-land`) makes its
   golden record, time and pace floor again on the merged build (`tools/land.py`'s `records_remade`: the record within
   its readings' resolutions of the kept one, else left out for the user) and commits them; in a worktree, `make
-  remake` does, and the gate fails while the mark stands. Shares are not measured on a merge: `shares_drift` holds
+  remake` does, and the gate fails while the mark stands. (Stage 503, `docs/TDD_503_RECORDS_CHECKED_FIRST.md`) First its
+  files are taken whole from the side that moved it and checked on the merged build: there digest for digest, nothing
+  is made again. Shares are not measured on a merge: `shares_drift` holds
   them. (Stage 416) An experiment whose record moved past its shares is named in `bench/verify/shares_pending.txt`
   (the train and `make remake` name those they made again), and `shares_drift` holds it to D34 alone. (Stage 456)
   The list merges by experiment (`tools/merge_lines.py`, the driver `pending`): an id either side took out stays out,
@@ -236,7 +238,9 @@ repository.
   log's command (its shards ran each failed entry once more already, Stage 346). (Stage 415) A run that failed on its
   runners alone (no entry failed; every failed job failed making its runner ready: `tools/ci.py`'s `SETUP_STEPS`) is
   neither halved nor made again: its failed jobs run once more on the same run, waited for, and the train settles
-  on that verdict (once a train). (Stage 355) A branch pushed or queued
+  on that verdict (once a train). (Stage 499) A train whose build or Godot job failed is failed at once, its run
+  cancelled (`LAND_BUILD_ENDS=0`: run to its end), and a failed train first leaves out the branches whose own gate is
+  red by now, the rest made a train again, before anything is searched or halved. (Stage 355) A branch pushed or queued
   again while its train ran is left out of the push, and main lands with the rest. What the train took of it is in
   main. Queued again, its newer tip stays queued for the next train (`make land` says so); only pushed, it is
   "landed", with a note that its newer commits were not. `make land` waits for its branch's
@@ -372,6 +376,9 @@ repository.
   queued and the conductor holds it until it passes (45 minutes at most, `LAND_OWN_GATE_WAIT_S`; 90 since Stage 477), taking it out of
   the queue if it fails. Before, a train found the same failure again: the last four trains that failed (Stages 411,
   382, 426, 427) each carried a branch whose own gate had already failed. `LAND_OWN_GATE=0`: never asked.
+  (Stage 499, `docs/TDD_499_ONE_WAY_ABOARD.md`) A stacked train keeps the same rule. A gate is red once its build or
+  its Godot job has failed, its shards still running. While GitHub does not answer, a branch that would share a train
+  is held, an hour at most.
 - **Main's verification** (`tools/verify_main.py`, a daemon `make land` starts): `LEVEL=full ./gates.sh` on main,
   every entry, in `.claude/worktrees/verify-main`, niced. It starts ten minutes (Stage 189: thirty) after the last
   merge; a merge while it runs neither stops it nor starts another; when it ends, the next starts at once if main has
@@ -502,6 +509,8 @@ re-recorded). Everything else that is long goes to GitHub's runners.
   runs or waits counts the Linux jobs every other run holds or waits for, and runs what they leave of the twenty
   runners less the train's fourteen, at least one shard (three at most here, the sanitizers' tree too). Branch gates,
   main's gate and its verification, dispatch and remote runs all ask it; its line in the plan's log says the count.
+  (Stage 501, `docs/TDD_501_SHARE_BY_RUNNING.md`) Three shards, not one, while the jobs those others really run are
+  eleven at most: the shards a run's own share holds back show as queued and were counted as runners taken.
 
 | Command | What runs remotely |
 |---|---|

@@ -271,7 +271,7 @@ def enqueue(b, tip, worktree, priority=None, lane_given=None, red=False):
 # boards no train: `make land` says so and queues nothing (LAND_RED=1: queued all the same), and the conductor takes
 # one whose gate fails while queued out of the queue. One whose gate still runs waits for it, OWN_GATE_WAIT_S at most
 # from its queuing at that tip; a failure every entry of which is main's known one (Stage 337) is not the branch's.
-# GitHub not answering: boarded as before (LAND_OWN_GATE=0: never asked). (Stage 477, docs/TDD_477_GATE_WHEN_ASKED.md)
+# GitHub not answering: held until it does, an hour at most (Stage 499; LAND_OWN_GATE=0: never asked). (Stage 477, docs/TDD_477_GATE_WHEN_ASKED.md)
 # A push runs no gate: a tip that no gate judges has its gate asked (make land, else here, once a tip) and is held for
 # it as for one running; OWN_GATE_WAIT_S from 45 to 90 minutes (a commit gate's wall time, 2026-12-12 to 14: p50 31,
 # p90 59, the longest 86).
@@ -280,6 +280,9 @@ OWN_GATE_WAIT_S = float(os.environ.get("LAND_OWN_GATE_WAIT_S", "5400"))
 OWN_GATE_ASKED_S = 300.0  # (Stage 477) an asked gate not yet seen on its tip: held this long, then boarded
 OWN_GATE_ASKED = {}  # (Stage 477) tip -> when its gate was asked here
 OWN_GATE_ASK_S = 60.0  # a tip's verdict asked again no sooner (the conductor polls every few seconds)
+OWN_GATE_SILENT = {}  # (Stage 499) tip -> when GitHub first did not answer for its gate, cleared once it does
+OWN_GATE_SILENT_S = 3600.0  # held for GitHub's answer this long at most (its limit on questions is by the hour)
+NOT_ANSWERING = "GitHub not answering"
 OWN_GATE = {}  # tip -> (asked at, (verdict, commit judged, url, note))
 
 
@@ -291,14 +294,16 @@ def own_gate(tip, api=None, now=None, failures=None, known=None):
     if LAND_OWN_GATE == "0" or DRY:
         return None, None, None, "not asked"
     got = OWN_GATE.get(tip)
-    if got and now - got[0] < OWN_GATE_ASK_S and api is None:
-        return got[1]
+    if got and api is None and (got[1][0] == "passed" or now - got[0] < OWN_GATE_ASK_S):
+        return got[1]  # (Stage 499: passed is kept: the API's hourly limit is every session's)
     try:
         import commit_gate
         v, judged_sha, url = commit_gate.judged(api or commit_gate.gh_api(os.environ.get("GITHUB_REPOSITORY") or ci.repo()), tip)
     except (RuntimeError, OSError, ValueError, KeyError, ci.Offline) as e:
         v, judged_sha, url = None, None, None
-        out = (None, None, None, f"GitHub not answering ({str(e)[:80]})")
+        # (Stage 499) a commit GitHub does not know is an answer, not a silence (boarding: a silence is waited out)
+        unknown = re.search(r"HTTP (404|422)", str(e))
+        out = (None, None, None, f"{'no such commit on GitHub' if unknown else NOT_ANSWERING} ({str(e)[:80]})")
         OWN_GATE[tip] = (now, out)
         return out
     note = ""
@@ -370,6 +375,13 @@ def boarding(entries, gate=None, now=None, asker=None):
     board, held = [], []
     for e, got in rest:
         v = got[0]
+        # (Stage 499) GitHub silent: whether its gate is red is not known, and a train made now could not be gated on CI
+        # either; it was let aboard, and so stage-474 was, its gate red, on 2026-12-14 at 20:55
+        if v is None and (got[3] or "").startswith(NOT_ANSWERING) and L.LAND_CI != "0":
+            since = OWN_GATE_SILENT.setdefault(e["tip"], now)
+            (held if now - since < OWN_GATE_SILENT_S else board).append(e)
+            continue
+        OWN_GATE_SILENT.pop(e["tip"], None)
         if v == "running" and now - float(e.get("tip_at") or e.get("at") or now) < OWN_GATE_WAIT_S:
             held.append(e)
         elif v is None and not got[3] and e["tip"] in OWN_GATE_ASKED:
@@ -406,6 +418,38 @@ def take_out_red(out):
     for e, said in out:
         log(f"{said}: out of the queue (fixed and pushed, make land again: its gate is asked; LAND_RED=1: queued past it)")
         outcome(e["branch"], "failed", train_hint=said + ": fix it, push, and make land again (its gate is asked)")
+
+
+def boarded(entries):
+    """(Stage 499, docs/TDD_499_ONE_WAY_ABOARD.md) Those of ENTRIES (one lane's) that board a train now, by `boarding`:
+    the red out of the queue, the held said once. Every train made of the queue asks it, a stacked one too."""
+    if not entries:
+        return []
+    board, held, out = boarding(entries)
+    take_out_red(out)
+    for e in held:
+        if HELD_SAID.get(e["branch"]) != e["tip"]:
+            HELD_SAID[e["branch"]] = e["tip"]
+            log(f"{e['branch']}: " + (f"GitHub does not answer for its own gate on {e['tip'][:9]}: held until it does "
+                                      f"(at most {OWN_GATE_SILENT_S / 60:.0f} min)" if e["tip"] in OWN_GATE_SILENT else
+                                      f"its own gate runs on {e['tip'][:9]}: held for it (at most {OWN_GATE_WAIT_S / 60:.0f} min)"))
+    return board
+
+
+def red_aboard(carried, gate=None):
+    """(Stage 499) The branches a failed train carries whose own gate has failed by now: [(entry, said)]. One asked while
+    it ran, or riding beside others before its gate ended, may be red since; one queued past its red gate is not
+    looked at."""
+    out = []
+    for e, _ in carried:
+        if e.get("red") or not e.get("tip"):
+            continue
+        if OWN_GATE.get(e["tip"], (0, ("passed",)))[1][0] not in ("passed", "failed"):
+            OWN_GATE.pop(e["tip"], None)  # (running when last asked: asked afresh)
+        got = (gate or own_gate)(e["tip"])
+        if got[0] == "failed":
+            out.append((e, own_gate_said(e["branch"], got)))
+    return out
 
 
 # ------------------------------------------------------------------------------------------------ the train made
@@ -632,8 +676,13 @@ def merged_train(entries, main_tip, scratch, per_entry, run=None, hold=None):
             if os.path.exists(records) and os.path.getsize(records) > 0:
                 ids = L.marked_records(open(records).read())
                 os.unlink(records)
+                # (Stage 503) each one's files one side's whole, before CI's run is pushed: where they are the merged
+                # build's (points_once), the tip stays and that run goes on
+                if L.one_side(scratch, ids, tip, e["tip"]):
+                    L.committed(scratch, ("bench/verify", "data/pace.json", "data/times.json"),
+                                f"Stage {n}: {', '.join(ids)}'s records one side's whole (main's or the branch's)")
                 if not per_entry:  # (Stage 367) made again once, on the train's tip
-                    log(f"{b}: its merge marks {', '.join(ids)}'s records (made on both sides): made again on the train's tip")
+                    log(f"{b}: its merge marks {', '.join(ids)}'s records (made on both sides): checked on the train's tip")
                     marked.append((e, ids))
                 else:
                     log(f"{b}: its merge marks {', '.join(ids)}'s records (made on both sides): made again on the train's build")
@@ -764,7 +813,7 @@ def records_reused(scratch, tip, was, checked):
     return made, []
 
 
-def points_once(scratch, main_tip, carried, doubt, marked, run=None, hold=None):
+def points_once(scratch, main_tip, carried, doubt, marked, run=None, hold=None, check=None):
     """(Stage 367) The train's tip (SCRATCH's HEAD, every merge made) put right once: one build; the records its merges
     marked (MARKED) made again (records_remade, held to main's tip's and each carried branch's); the parted
     experiments in doubt (DOUBT) checked by their parts side by side and made again where they do not hold
@@ -783,6 +832,11 @@ def points_once(scratch, main_tip, carried, doubt, marked, run=None, hold=None):
     code, said = (run or L.records_run)(["make", "-s", "core"], scratch)
     if code != 0:
         return tip, [f"{L.BUILD_FAILED}: {said[-400:]}"]
+    # (Stage 503) the marked ones that are one side's and this build's, digest for digest: not made again
+    held = L.records_held(scratch, records, main_tip, [e["tip"] for e, _ in carried], check) if records else []
+    if held:
+        log(f"the train {tip[:9]}: {', '.join(held)}'s records are the merged build's, digest for digest: not made again")
+    records, points = [i for i in records if i not in held], [i for i in points if i not in held]
     made, moved = L.records_remade(scratch, "the train", records, run=run, commit=False, build=False,
                                    sides=(main_tip, *[e["tip"] for e, _ in carried])) if records else ([], [])
     if not moved:  # (a record made again made its points on this build too)
@@ -790,7 +844,7 @@ def points_once(scratch, main_tip, carried, doubt, marked, run=None, hold=None):
     if moved:
         sh("reset", "--hard", "-q", cwd=scratch)
         return tip, moved
-    checked = f"the train {tip[:9]}: " + ", ".join(dict.fromkeys(records + points)) + f" on its tip ({time.time() - t0:.0f} s)"
+    checked = f"the train {tip[:9]}: " + ", ".join(dict.fromkeys(held + records + points)) + f" on its tip ({time.time() - t0:.0f} s)"
     what = " and ".join(([f"{', '.join(made)}'s records"] if made else [])
                         + ([f"{', '.join(stale)}'s points and pace parts"] if stale else []))
     if not what:
@@ -1090,7 +1144,7 @@ def ci_gate(tip, entries, stop=None, ref=None):
         if r.returncode != 0:
             return "offline", r.stderr.strip()[-200:]
         log(f"{tip[:9]} pushed to {ref}: CI's full gate runs on it")
-    end, said, misses = time.time() + WAIT_S, "", 0
+    end, said, misses, looked = time.time() + WAIT_S, "", 0, 0.0
     while True:
         state, url = L.ci_state(tip)
         misses = misses + 1 if state == "offline" else 0
@@ -1107,7 +1161,56 @@ def ci_gate(tip, entries, stop=None, ref=None):
         if state != said:
             log(f"CI's full gate on {tip[:9]}: {state} {url}")
             said = state
+        # (Stage 499) its build failed while its shards run: its verdict is known, they are not waited for
+        if state == "running" and run_of(url) and LAND_BUILD_ENDS != "0" and time.time() - looked >= BUILD_LOOK_S:
+            looked = time.time()
+            job = build_failed(run_of(url))
+            if job:
+                log(f"the train {tip[:9]}: {job} failed: its run ended, no shard waited for")
+                end_run(url)
+                note_cost(tip, url)
+                return "failed", url
         time.sleep(L.CI_POLL_S)
+
+
+LAND_BUILD_ENDS = os.environ.get("LAND_BUILD_ENDS", "1")  # (Stage 499; 0: a train's run runs to its end)
+BUILD_LOOK_S = 60.0  # (Stage 499) a running train's jobs asked no sooner (one question of GitHub's a look)
+
+
+def build_failed(run, lookup=None):
+    """(Stage 499) The name of RUN's build or Godot job that failed, the run still going; None where none did, where it
+    failed making its runner ready (Stage 415: run once more at the run's end), or where GitHub does not answer. A
+    shard that failed ends nothing: its entry may be main's known failure, and the others' results name the culprit."""
+    try:
+        r = os.environ.get("GITHUB_REPOSITORY") or (ci.repo() if not lookup else "o/r")
+        got = (lookup or (lambda p: json.loads(ci.gh("api", p))))(f"repos/{r}/actions/runs/{run}/jobs?filter=latest&per_page=100")
+    except (ci.Offline, OSError, ValueError, KeyError):
+        return None
+    for j in got.get("jobs", []):
+        if j.get("conclusion") not in ("failure", "timed_out") or ci.job_kind_of(j.get("name") or "") not in BUILD_JOBS:
+            continue
+        steps = [s.get("name") or "" for s in j.get("steps", []) if s.get("conclusion") in ("failure", "timed_out")]
+        if steps and not all(ci.SETUP_STEPS.match(s) for s in steps):
+            return j["name"]
+    return None
+
+
+def end_run(url, cancel=None, lookup=None, most=180.0, poll_s=10.0):
+    """(Stage 499) URL's run cancelled, and its end waited for (MOST seconds): its failures and its logs are read whole
+    only once it has ended. Whether it ended."""
+    (cancel or cancel_run)(url)
+    end = time.time() + most
+    while True:
+        try:
+            r = os.environ.get("GITHUB_REPOSITORY") or (ci.repo() if not lookup else "o/r")
+            got = (lookup or (lambda p: json.loads(ci.gh("api", p))))(f"repos/{r}/actions/runs/{run_of(url)}")
+            if got.get("status") == "completed":
+                return True
+        except (ci.Offline, OSError, ValueError, KeyError):
+            pass
+        if time.time() >= end:
+            return False
+        time.sleep(poll_s)
 
 
 def costs_path():
@@ -1722,7 +1825,7 @@ def conduct_once(entries, which="game"):
     while gating.alive():
         gating.wait(STACK_POLL_S)
         if stacked is None and LAND_STACK != "0" and gating.alive():
-            newer = newer_entries(names, which)
+            newer = boarded(newer_entries(names, which))  # (Stage 499: the queue's own rule, not past it)
             if newer:
                 made2 = prepare(newer, tip, scratch_dir(1, which), on=tip, ref=train_ref(1, which))
                 if made2:
@@ -1922,6 +2025,19 @@ def settle(tip, main_tip, carried, names, local, state, url, ref, search=None, b
                             f"the train's local tier failed: its log {url}") + "; fixed on the branch, make land again")
         log(f"{e['branch']}: failed alone: out of the queue")
         return []
+    # (Stage 499) a branch whose own gate has failed by now is out, nothing searched: the rest made a train again
+    red = red_aboard(carried)
+    if red:
+        with Queue() as q:
+            again = queued_again(q.items, [(e, None) for e, _ in red])  # (fixed and queued again meanwhile: left there)
+        for b, t in again.items():
+            log(f"{b}: its own gate failed on the train's tip; queued again at {t[:9]}, it waits for the next train")
+        take_out_red([(e, said) for e, said in red if e["branch"] not in again])
+        rest = [e for e, _ in carried if not any(e is r for r, _ in red)]
+        if not rest:
+            return []
+        log(f"the train {tip[:9]}: {', '.join(e['branch'] for e in rest)} made a train again")
+        return conduct_once(rest, lane_of_ref(ref)[0])
     # (Stage 337) the culprit found and left out, the rest made a train again at once; else halved. (Stage 493) A build
     # that failed: the branch that changed the files its errors name, either lane (nothing is built here)
     found = None
@@ -2059,12 +2175,7 @@ def conduct(args=None, restart=None, poll_s=None, lane_of=None):
                     ask_waiting(entries)  # (Stage 489) their gates beside the train under way
                     continue
                 # (Stage 447) a branch whose own gate failed: out; one whose gate runs: held for it
-                entries, held, out = boarding(entries)
-                take_out_red(out)
-                for e in held:
-                    if HELD_SAID.get(e["branch"]) != e["tip"]:
-                        HELD_SAID[e["branch"]] = e["tip"]
-                        log(f"{e['branch']}: its own gate runs on {e['tip'][:9]}: held for it (at most {OWN_GATE_WAIT_S / 60:.0f} min)")
+                entries = boarded(entries)
                 if not entries:
                     continue
                 rounds += 1
@@ -2528,7 +2639,7 @@ def self_tests():
     import threading as th
     names_of = lambda c: [e["branch"] for e, _ in c]
     saved = {k: globals()[k] for k in ("prepare", "gates", "settle", "cancel_run", "outcome", "newer_entries",
-                                        "scratch_dir", "STACK_POLL_S", "LAND_STACK")}
+                                        "scratch_dir", "STACK_POLL_S", "LAND_STACK", "boarded")}
     saved_out = L.out
     try:
         for a_state, a_lands in (("ok", True), ("failed", False), ("ok", False)):
@@ -2552,7 +2663,7 @@ def self_tests():
                 return names if state == "ok" and (tip[0] == "B" or a_lands) else []
             globals().update(prepare=fake_prepare, gates=fake_gates, settle=fake_settle, cancel_run=cancelled.append,
                              outcome=lambda b, train, **more: said.append((b, train)), STACK_POLL_S=0.01, LAND_STACK="1",
-                             newer_entries=lambda names, which="game": [{"branch": "stage-3"}],
+                             newer_entries=lambda names, which="game": [{"branch": "stage-3"}], boarded=lambda es: es,
                              scratch_dir=lambda n=0, which="game": f"s{n}")
             L.out = lambda *a: "m" * 40
             with contextlib.redirect_stdout(io.StringIO()):
@@ -2715,6 +2826,7 @@ def self_tests():
     self_test_447()
     self_test_492()
     self_test_493()
+    self_test_499()
     self_test_348()
     self_test_355()
     self_test_358()
@@ -2882,7 +2994,7 @@ def self_test_375():
         globals()["fast_tier"] = saved_fast
     # the lanes side by side: a tooling train lands while the game's is gated
     with tempfile.TemporaryDirectory() as d:
-        saved = {k: globals()[k] for k in ("conduct_once", "tools_print", "STOP_RETRY_S")}
+        saved = {k: globals()[k] for k in ("conduct_once", "tools_print", "STOP_RETRY_S", "LAND_OWN_GATE")}
         saved_dir = os.environ.get("LAND_STATE_DIR")
         os.environ["LAND_STATE_DIR"] = d
         try:
@@ -2902,7 +3014,8 @@ def self_test_375():
                 with Queue() as q:
                     q.items = dequeued(q.items, set(names))
                 return names
-            globals().update(conduct_once=once, tools_print=lambda root=None: {"train.py": "a"}, STOP_RETRY_S=0)
+            globals().update(conduct_once=once, tools_print=lambda root=None: {"train.py": "a"}, STOP_RETRY_S=0,
+                             LAND_OWN_GATE="0")  # (Stage 499: GitHub not asked for made-up tips)
             lanes = {"stage-401": "game", "stage-402": "tools", "stage-403": "game"}
             with contextlib.redirect_stdout(io.StringIO()) as said:
                 assert conduct(poll_s=0.01, lane_of=lambda e: lanes[e["branch"]]) == 0
@@ -3145,6 +3258,15 @@ def self_test_367():
             assert "chem_tool verify ksp dry --times data/times.json" in calls and calls[3] == "hold alum 4", calls
             assert L.git("log", "-1", "--format=%s", top, cwd=d).stdout.startswith("The train: ksp, dry's records and alum's points"), top
             assert L.git("rev-parse", f"{top}^", cwd=d).stdout.strip() == tip
+            # (Stage 503) the marked ones the build gives digest for digest: not made again, nor their points looked at,
+            # and the tip stays (CI's run on it goes on)
+            g("checkout", "-q", "--detach", tip)
+            put("bench/verify/alum.jsonl", "r\n"); g("commit", "-qm", "alum's record"); tip_r = g("rev-parse", "HEAD")
+            run, hold, calls = fakes(stale=("alum",))
+            top, moved = points_once(d, tip_r, carried, [(e1, ["alum"])], [(e1, ["alum"])], run, hold,
+                                     check=lambda s, i, n, tool: calls.append(f"check {i} {n}") or [0] * n)
+            assert (top, moved) == (tip_r, []) and calls == ["make -s core", "check alum 4"], (calls, said[-2:])
+            assert "digest for digest" in said[-2] and said[-1].endswith(": held"), said[-2:]
             # its build failed: nothing committed, said
             g("checkout", "-q", "--detach", tip)
             top, moved = points_once(d, main_tip, carried, [(e1, ["alum"])], [], lambda argv, cwd: (2, "no cmake"), hold)
@@ -3359,11 +3481,138 @@ def self_test_493():
                 os.environ["LAND_STATE_DIR"] = saved_dir
 
 
+def self_test_499():
+    """(Stage 499) One way aboard, and a failed build ends a train: a stacked train takes what `boarding` boards; a
+    failed train's branches whose own gates are red by now are out before any search; a train's run whose build or
+    Godot job failed is ended and its verdict given, not one whose shard failed, nor one whose runner was not ready."""
+    job = lambda name, conclusion, *steps: {"name": f"gate (full) / {name}", "conclusion": conclusion, "steps": [
+        {"name": n, "conclusion": c} for n, c in steps]}
+    built = lambda *jobs: (lambda p: {"jobs": list(jobs)})
+    assert build_failed("9", built(job("build-linux", "success"), job("godot", "failure", ("extension", "failure")),
+                                   job("shard-linux (2)", None))) == "gate (full) / godot"
+    assert build_failed("9", built(job("build-linux", "failure", ("Set up job", "success"), ("build", "failure")))) \
+        == "gate (full) / build-linux"
+    assert build_failed("9", built(job("godot", "failure", ("Run ./.github/actions/setup-linux", "failure")))) is None
+    assert build_failed("9", built(job("shard-linux (2)", "failure", ("run", "failure")))) is None
+    assert build_failed("9", built(job("godot", "cancelled"), job("build-linux", None))) is None
+
+    def down(p):
+        raise ci.Offline("503")
+    assert build_failed("9", down) is None
+    # a run ended: cancelled, then waited for; GitHub silent: given up at the limit
+    states, ended = iter(["in_progress", "completed"]), []
+    url = "https://x/actions/runs/9"
+    assert end_run(url, cancel=ended.append, lookup=lambda p: {"status": next(states)}, poll_s=0) and ended == [url]
+    assert not end_run(url, cancel=ended.append, lookup=down, most=0, poll_s=0)
+
+    import tempfile
+    names = ("build_failed", "end_run", "note_cost", "passed_before", "log", "own_gate", "conduct_once", "outcome",
+             "newer_entries", "prepare", "gates", "settle", "ask_gate", "scratch_dir", "STACK_POLL_S", "LAND_STACK",
+             "culprit_search", "build_culprit", "flakes_of", "infra_failed")
+    saved = {n: globals()[n] for n in names}
+    saved_l = (L.git, L.LAND_CI, L.ci_state, L.CI_POLL_S, L.out)
+    saved_dir = os.environ.get("LAND_STATE_DIR")
+    said = []
+    with tempfile.TemporaryDirectory() as d:
+        os.environ["LAND_STATE_DIR"] = d
+        try:
+            globals().update(log=said.append, note_cost=lambda tip, url: None, passed_before=lambda tip, entries: None)
+            # ci_gate: a running train whose build failed is failed at once, its run ended
+            L.git = lambda *a, **k: subprocess.CompletedProcess(a, 0, "origin\n", "")
+            L.LAND_CI, L.CI_POLL_S = "1", 0
+            polls = iter([("running", url), ("ok", url)])
+            L.ci_state = lambda t: next(polls)
+            ended.clear()
+            globals().update(build_failed=lambda run: "gate (full) / godot", end_run=ended.append)
+            assert ci_gate("e" * 40, [], ref="land/train") == ("failed", url) and ended == [url], ended
+            polls = iter([("running", url), ("ok", url)])
+            globals().update(build_failed=lambda run: None)
+            assert ci_gate("f" * 40, [], ref="land/train") == ("ok", url) and ended == [url], ended
+
+            # a stacked train: the red is out, the one whose gate runs held, the passed ones stacked
+            verdicts = {"t3": ("passed", "t3", "", ""), "t4": ("failed", "t4", "u", "x"), "t5": ("running", "t5", "", ""),
+                        "t6": ("passed", "t6", "", "")}
+            items = [{"branch": f"stage-{i}", "tip": f"t{i}", "at": time.time()} for i in (3, 4, 5, 6)]
+            outs, stacks, made2 = [], [], threading.Event()
+
+            def fake_prepare(entries, base, scratch, on=None, ref=None):
+                if on:
+                    stacks.append([e["branch"] for e in entries])
+                return ("B" if on else "A") * 40, [(e, "c") for e in entries]
+
+            def fake_gates(scratch, tip, entries, ref=None, halt=None):
+                made2.set() if ref == train_ref(1) else made2.wait(5)
+                return "ok", "ok", "u1"
+            L.out = lambda *a: "m" * 40
+            globals().update(own_gate=lambda tip: verdicts[tip], outcome=lambda b, train, **more: outs.append((b, train)),
+                             newer_entries=lambda names, which="game": [] if stacks else list(items),
+                             prepare=fake_prepare, gates=fake_gates, scratch_dir=lambda n=0, which="game": f"s{n}",
+                             settle=lambda tip, m, carried, names, *a: names, STACK_POLL_S=0.01, LAND_STACK="1")
+            got = conduct_once([{"branch": "stage-1", "tip": "t1"}])
+            assert stacks == [["stage-3", "stage-6"]] and got == ["stage-1", "stage-3", "stage-6"], (stacks, got)
+            assert outs == [("stage-4", "failed")] and any(t.startswith("stage-5: its own gate runs") for t in said), (outs, said)
+
+            # a failed train: the branch red by now is out and the rest ride again, nothing searched
+            again = []
+            settle_ = saved["settle"]
+            globals().update(settle=settle_, flakes_of=lambda *a: [], infra_failed=lambda url: False,
+                             conduct_once=lambda entries, which="game": again.append([e["branch"] for e in entries]) or ["x"],
+                             culprit_search=lambda *a: 1 / 0, build_culprit=lambda *a: 1 / 0)
+            carried = [({"branch": f"stage-{i}", "tip": f"t{i}"}, "c") for i in (3, 4, 6)]
+            with Queue() as q:
+                q.items = [dict(e) for e, _ in carried]
+            outs.clear()
+            assert settle_("T" * 40, "M", carried, [], "ok", "failed", url, train_ref(0)) == ["x"]
+            assert again == [["stage-3", "stage-6"]] and outs == [("stage-4", "failed")], (again, outs)
+            with Queue() as q:
+                assert [e["branch"] for e in q.items] == ["stage-3", "stage-6"], q.items
+            # fixed and queued again at a newer tip meanwhile: it stays queued, the rest ride
+            again.clear(), outs.clear()
+            with Queue() as q:
+                q.items = [dict(e) for e, _ in carried]
+                q.items[1]["tip"] = "t9"
+            assert settle_("T" * 40, "M", carried, [], "ok", "failed", url, train_ref(0)) == ["x"]
+            assert again == [["stage-3", "stage-6"]] and outs == [], (again, outs)
+            with Queue() as q:
+                assert [e["tip"] for e in q.items] == ["t3", "t9", "t6"], q.items
+            # GitHub silent: those that would share a train wait for its answer, an hour at most; alone, or with no CI
+            # asked (LAND_CI=0), aboard
+            silent = lambda tip: (None, None, None, f"{NOT_ANSWERING} (HTTP 403: API rate limit exceeded)")
+            two = [{"branch": "stage-7", "tip": "t7"}, {"branch": "stage-8", "tip": "t8"}]
+            assert boarding(two, gate=silent, now=1000.0) == ([], two, [])
+            assert boarding(two, gate=silent, now=1000.0 + OWN_GATE_SILENT_S) == (two, [], [])
+            assert boarding(two, gate=lambda tip: ("passed", tip, "", ""), now=1001.0) == (two, [], [])
+            assert not {"t7", "t8"} & set(OWN_GATE_SILENT)
+            assert boarding(two[:1], gate=silent, now=1000.0) == (two[:1], [], [])
+            L.LAND_CI = "0"
+            assert boarding(two, gate=silent, now=1000.0) == (two, [], [])
+            L.LAND_CI = "1"
+            # what GitHub said, told apart: the limit spent is a silence; a commit it does not know is an answer
+            dry, globals()["DRY"], globals()["own_gate"] = DRY, False, saved["own_gate"]
+            try:
+                for tip, err, note in (("s1", "gh: API rate limit exceeded (HTTP 403)", NOT_ANSWERING),
+                                       ("s2", "gh: No commit found for SHA: s2 (HTTP 422)", "no such commit")):
+                    def refuses(path, err=err):
+                        raise RuntimeError(err)
+                    assert own_gate(tip, api=refuses)[3].startswith(note), (tip, own_gate(tip, api=refuses))
+            finally:
+                globals().update(DRY=dry, own_gate=lambda tip: verdicts[tip])
+            # queued past its red gate: not looked at; none red: the searches as before
+            assert red_aboard([({"branch": "stage-4", "tip": "t4", "red": True}, "c"), carried[0]]) == []
+        finally:
+            globals().update(saved)
+            L.git, L.LAND_CI, L.ci_state, L.CI_POLL_S, L.out = saved_l
+            if saved_dir is None:
+                os.environ.pop("LAND_STATE_DIR", None)
+            else:
+                os.environ["LAND_STATE_DIR"] = saved_dir
+
+
 def self_test_447():
     """(Stage 447) A branch whose own gate failed boards no train; one whose gate runs is held, OWN_GATE_WAIT_S at
     most; one queued past its red gate boards; a failure on main's known failures alone is not the branch's."""
     verdicts = {"a": ("failed", "a0", "https://x/actions/runs/5/job/1", "lab_tests.x.1"), "b": ("running", "b", "u", ""),
-                "c": ("passed", "c", "u", ""), "d": (None, None, None, "GitHub not answering"),
+                "c": ("passed", "c", "u", ""), "d": (None, None, None, "no such commit on GitHub (HTTP 422)"),
                 "e": ("failed", "e", "u", ""), "f": ("main", "f", "u", "")}
     now = 10000.0
     entries = [{"branch": "stage-1", "tip": "a", "at": now - 60}, {"branch": "stage-2", "tip": "b", "at": 1, "tip_at": now - 60},
@@ -3517,8 +3766,9 @@ def self_test_415():
     with tempfile.TemporaryDirectory() as d:
         saved_dir = os.environ.get("LAND_STATE_DIR")
         os.environ["LAND_STATE_DIR"] = d
-        saved = {n: globals()[n] for n in ("conduct_once", "log", "flakes_of", "infra_failed", "rerun_wait", "land_train")}
+        saved = {n: globals()[n] for n in ("conduct_once", "log", "flakes_of", "infra_failed", "rerun_wait", "land_train", "red_aboard")}
         try:
+            globals()["red_aboard"] = lambda carried: []  # (Stage 499: its own test)
             said = []
             globals()["log"] = said.append
             globals()["flakes_of"] = lambda *a, **k: []
@@ -3611,11 +3861,13 @@ def self_test_337():
     with tempfile.TemporaryDirectory() as d:
         saved_dir = os.environ.get("LAND_STATE_DIR")
         os.environ["LAND_STATE_DIR"] = d
-        saved = {n: globals()[n] for n in ("conduct_once", "prefixes", "main_known", "log", "flakes_of", "infra_failed")}
+        saved = {n: globals()[n] for n in ("conduct_once", "prefixes", "main_known", "log", "flakes_of", "infra_failed",
+                                              "red_aboard")}
         try:
             globals()["log"] = lambda text: None
             globals()["flakes_of"] = lambda *a, **k: []
             globals()["infra_failed"] = lambda url: False  # (Stage 415: its own test, self_test_415)
+            globals()["red_aboard"] = lambda carried: []  # (Stage 499: its own test)
             # a local gate's failures: its ctest entries, and whether ctest's was its only failed gate
             tip = "t" * 40
             json.dump({"kind": "build-core", "ran": ["x.1", "x.2", "k.1"], "ok": ["x.2"]}, open(results_path(tip), "w"))

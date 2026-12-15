@@ -899,7 +899,7 @@ def self_test():
         none = lambda: (0, {})
         assert parallel_now(8, lambda: True, none) == YIELD_PARALLEL and parallel_now(8, lambda: False, none) == 8
         assert parallel_now(2, lambda: True, none) == 2 and parallel_now(0, lambda: True, none) == 1
-        assert parallel_now(8, lambda: True, lambda: (5, {"stage.yml": 5})) == 1  # (Stage 408) the others' share
+        assert parallel_now(8, lambda: True, lambda: (5, {"stage.yml": 5})) == 3  # (Stage 408) the others' share; (Stage 501) three at least
 
         def refused():
             raise RuntimeError("HTTP 502")
