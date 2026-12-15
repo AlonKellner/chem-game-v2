@@ -293,8 +293,9 @@ TEST_CASE("rekey: at a change of what lies in a tube of Le Chatelier's bath seen
 	}
 	int changes = 0;
 	int64_t read_at_changes = 0, traced_at_changes = 0, beside = 0, guarded = 0;
-	for (int f = 0; f < 40; ++f) {
-		play.next(*ui);
+	// (Stage 496: what drifts is drawn anew once it has moved visibly, not at every step: 40 frames met none here, where they
+	// met a change every third; so as many frames as two changes take, 1,200 at most, the play left at its close view)
+	for (int f = 0; f < 1200 && changes < 2; ++f) {
 		frame();
 		scene = ui->optics();
 		frames.frame(scene);
@@ -779,4 +780,101 @@ TEST_CASE("rekey: a tube's slug's end is drawn to a 16th of a pixel: a thermomet
 	CHECK(moved > 0); // (it creeps: drawn anew, as it moves)
 	// (299 of 599 before, on this Mac; 160 with Stage 445: early in the waiting it creeps faster)
 	CHECK(moved * 3 <= compared);
+}
+
+namespace {
+
+// (Stage 496) copper sulfate solution in a 250 mL beaker, as its lab would show it: its strength and its volume
+lab::ItemView blue(double molar, double ml) {
+	lab::ItemView v;
+	v.id = "beaker";
+	v.kind = "vessel";
+	v.glassware = "beaker";
+	v.nominal_ml = 250.0;
+	v.volume_ml = 250.0;
+	v.celsius = 20.0;
+	v.liquid_ml = v.condensed_ml = ml;
+	v.wall_mm = 1.1;
+	lab::SubstanceView water, salt, glass;
+	water.species = "water";
+	water.phase = 'l';
+	water.mol = ml / 18.0;
+	water.g = ml;
+	salt.species = "copper_sulfate_aq";
+	salt.phase = 'a';
+	salt.mol = molar * ml / 1000.0;
+	salt.g = salt.mol * 159.6;
+	glass.species = "glass";
+	glass.phase = 's';
+	glass.mol = 0.83;
+	glass.g = 50.0;
+	glass.wall = true;
+	v.contents = { water, salt, glass };
+	return v;
+}
+
+} // namespace
+
+TEST_CASE("rekey: a colour and a level that drift are drawn as they were until they have moved visibly, never further than that from what is there however long they drift (O43), and a scene that asks for none is as it is (Stage 496)") {
+	// A solution made stronger by a ten-thousandth of itself a step and its level raised by some 1/200 of a pixel a step:
+	// 1,200 steps, each composed on the scene before with its drawing held, and afresh.
+	lab::OpticsRoom room;
+	room.w = 1920.0f;
+	room.h = 1080.0f;
+	lab::OpticsRoom screen = room;
+	screen.held = true;
+	lab::OpticsScene drawn, exact;
+	int tags = 0, contents = 0, exact_tags = 0;
+	double worst = 0.0;
+	constexpr int STEPS = 1200;
+	for (int step = 0; step <= STEPS; ++step) {
+		const lab::ItemView v = blue(0.5 * std::pow(1.0001, step), 120.0 + 0.002 * step);
+		const lab::OpticsBody body{ &v, 800.0f, 300.0f, 320.0f, 420.0f };
+		const lab::OpticsScene drawn_was = step > 0 ? drawn : lab::OpticsScene(), exact_was = step > 0 ? exact : lab::OpticsScene();
+		lab::OpticsScene there;
+		lab::optics_compose(drawn, screen, { body });
+		lab::optics_compose(exact, room, { body });
+		lab::optics_compose(there, room, { body });
+		const std::string held = lab::check_O43(drawn, there);
+		REQUIRE_MESSAGE(held.empty(), "step " << step << ": " << held);
+		REQUIRE(exact.rows == there.rows); // (asked for none: to the bit)
+		REQUIRE(exact.table[static_cast<size_t>(L::HEADER_VECS + L::FORM) * 4 + 2] == there.table[static_cast<size_t>(L::HEADER_VECS + L::FORM) * 4 + 2]);
+		if (step > 0) {
+			const size_t ids = static_cast<size_t>(L::HEADER_VECS + L::IDS) * 4 + 1;
+			tags += drawn.table[ids] != drawn_was.table[ids] ? 1 : 0;
+			exact_tags += exact.table[ids] != exact_was.table[ids] ? 1 : 0;
+			contents += drawn.lies[30] != drawn_was.lies[30] ? 1 : 0;
+		}
+		if (step % 100 == 99) { // what a pixel through the liquid shows, at a wavelength it absorbs at and one it does not
+			for (const double u : { 0.2, 0.5, 0.8 }) {
+				const double a = lab::optics_band(drawn, 960, 620, u - 1e-7, u + 1e-7, 0.5), b = lab::optics_band(there, 960, 620, u - 1e-7, u + 1e-7, 0.5);
+				worst = std::max(worst, std::abs(std::cbrt(a) - std::cbrt(b)));
+			}
+		}
+	}
+	MESSAGE("over " << STEPS << " steps the signature changed " << tags << " times held and " << exact_tags << " as it is; the surface " << contents << "; the light's cube root at most " << worst << " apart");
+	// (as it is, 60 times: a solution's strength is stepped already, as its index is (Stage 127), and each step of the index is
+	// drawn as it comes; held, 20)
+	CHECK(exact_tags > 40);
+	CHECK(tags > 2); // (it drifts: drawn anew as it moves)
+	CHECK(tags * 2 < exact_tags);
+	CHECK(contents > 2);
+	CHECK(contents * 10 < STEPS);
+	CHECK(worst < 2.0 * lab::OPTICS_COLOUR_HELD);
+}
+
+TEST_CASE("rekey: O43 fires on a colour and on a surface drawn past the limits (Stage 496)") {
+	lab::OpticsRoom room;
+	room.w = 1920.0f;
+	room.h = 1080.0f;
+	const auto made = [&](double molar, double ml) {
+		const lab::ItemView v = blue(molar, ml);
+		lab::OpticsScene scene;
+		lab::optics_compose(scene, room, { lab::OpticsBody{ &v, 800.0f, 300.0f, 320.0f, 420.0f } });
+		return scene;
+	};
+	const lab::OpticsScene there = made(0.5, 120.0);
+	CHECK(lab::check_O43(there, there) == "");
+	CHECK(lab::check_O43(made(0.55, 120.0), there).find("colours") != std::string::npos);
+	CHECK(lab::check_O43(made(0.5, 121.0), there).find("surface") != std::string::npos);
 }
