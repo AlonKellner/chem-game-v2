@@ -3,7 +3,8 @@
 ## Unreleased (2026-12-15, Stage 502; a pair side by side drawn at its frame's cost)
 
 - `docs/TDD_502_SIDE_BY_SIDE_COST.md` (GAME_SPEC §12, §13.20; R-GPU-5). The same picture, sooner.
-  - **The experiments shown beside their ideal lab** @@
+  - **The experiments shown beside their ideal lab** wait at 120 frames a second or near it: freezing_ideal 13.3 ms to
+    7.7, thermometer_ideal 10.6 to 8.4; freezing_point, one screen, 9.6 to 6.8.
   - **A pair's halves are made while the lab's steps run**, as one screen is; they waited for them.
   - **What composing a scene did again at every frame is kept**: the room's wall painted once a view (the labels and
     panels painted with it were thrown away), a wet powder's colours and a suspended crystal's scattering by what they

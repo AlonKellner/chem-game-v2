@@ -10,7 +10,7 @@ lab (thermometer_ideal, combustion_ideal).
 | 502.2 | The cause: the CPU, not the passes (§2) | Done |
 | 502.3 | Composing: the room painted once a view; kept, what a frame worked out again (§3) | Done |
 | 502.4 | The host: no wait for the steps, texts kept, the halves' cost counted (§4) | Done |
-| 502.5 | The A/B, a player's frames (§5) | @@ |
+| 502.5 | The A/B, a player's frames (§5) | Done |
 | 502.6 | The user's look | Waiting |
 
 ## 1. The census
@@ -91,7 +91,21 @@ good, 400 frames). Left as it was.
 
 ## 5. The A/B
 
-@@
+The stage's build against its base (651d7762d), turn about, three turns, the machine at other sessions' work (M3 Pro);
+each mark's mean frame, ms, the mean of the turns and each turn:
+
+| Play, mark | Governor on, base | New | Governor off, base | New |
+|---|---|---|---|---|
+| freezing_ideal, waiting | **13.3** (13.8, 12.1, 14.0) | **7.7** (8.5, 6.2, 8.4) | 13.8 | 7.5 |
+| freezing_ideal, acting | 7.4 | 6.6 | 7.5 | 5.8 |
+| thermometer_ideal, waiting | **10.6** (10.4, 10.5, 11.0) | **8.4** (8.5, 7.9, 8.8) | 10.5 | 7.2 |
+| thermometer_ideal, acting | 7.3 | 6.0 | 6.7 | 5.7 |
+| freezing_point, waiting | **9.6** (9.6, 9.4, 9.8) | **6.8** (8.0, 6.2, 6.2) | 9.3 | 6.6 |
+| freezing_point, acting | 7.2 | 4.2 | 6.6 | 4.9 |
+
+Every turn's waiting is shorter than its base's. Several of the new build's marks stand at 8.3 ms, the display's own
+120 a second, which a window is at times held to: there the frame was ready sooner than its number says.
+freezing_point is one screen: what it gains is §3's, its ice as large as freezing_ideal's.
 
 ## 6. Tests
 
