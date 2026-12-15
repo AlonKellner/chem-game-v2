@@ -97,6 +97,24 @@ TEST_CASE("threaded: a pair side by side is painted and composed while its frame
 	}
 }
 
+TEST_CASE("threaded: a host asking each frame whether two screens stand side by side waits for none of the frame's steps (Stage 512)") {
+	// (the host's frame, in its order: the frame, the question, the scene, the painting. The question once waited for
+	// the steps, so every frame of every experiment had them on the screen's time)
+	std::unique_ptr<lab::Ui> ui = busy(true);
+	press(*ui, "speed:60");
+	for (int f = 0; f < 5; ++f) {
+		const int64_t before = ui->lab().step();
+		ui->frame(1.0 / 120.0);
+		const int64_t waited = ui->waits();
+		CHECK(ui->side_screen(0) == nullptr);
+		CHECK(ui->side_screen(1) == nullptr);
+		CHECK_FALSE(ui->optics().table.empty());
+		CHECK_FALSE(ui->draw().commands.empty());
+		CHECK(ui->waits() == waited);
+		CHECK(ui->lab().step() > before);
+	}
+}
+
 TEST_CASE("threaded: the screen is painted while a frame's steps run, and they are collected by whatever is asked next (Stage 164)") {
 	std::unique_ptr<lab::Ui> ui = busy(true);
 	press(*ui, "speed:60");
