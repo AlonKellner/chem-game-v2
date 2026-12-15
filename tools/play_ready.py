@@ -14,12 +14,12 @@ copied data): a deleted or rebuilt output is not ready. The stamp: native/build/
 import glob
 import json
 import os
-import shutil
 import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import gate_cache  # noqa: E402
+import quiet_godot  # noqa: E402
 
 STAMP = os.path.join(ROOT, "native", "build", "play_ready.json")
 INPUTS = ["native/core", "native/game", "native/capi", "native/hosts/godot", "native/datagen", "native/CMakeLists.txt",
@@ -37,7 +37,7 @@ def outputs():
 
 
 def state():
-    godot = shutil.which(os.environ.get("GODOT_BIN") or "godot") or ""
+    godot = quiet_godot.real() or ""  # (Stage 516: the game's own, inside a run that holds the GPU too)
     return {"inputs": gate_cache.fingerprint(INPUTS), "godot": gate_cache.sha_file(godot) if godot else "",
             "outputs": outputs()}
 

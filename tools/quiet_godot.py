@@ -1,0 +1,176 @@
+#!/usr/bin/env python3
+"""A Godot that opens no window and takes no focus (Stage 516, docs/TDD_516_QUIET_WINDOWS.md), for the runs a tool makes
+on the GPU. Godot draws with the GPU only with a window ("--headless" draws nothing), and on macOS its window comes to
+the front as it opens: every timing, picture and compile took the focus from whoever was at the machine.
+
+tools/slots.py gpu runs its command with a `godot` first on PATH that loads tools/quiet_godot.m into the real one:
+the window is made and drawn to, and never shown. `make run`, the game itself, holds no GPU lock and is as it was.
+
+  GPU_WINDOW=1          the run's window is shown as it was before: to watch a play
+  quiet_godot.py path   # the quiet godot's path (built if need be), for a run outside slots.py
+  quiet_godot.py --self-test
+
+Built once a version, in ~/Library/Caches/chem-game-v2/quiet_godot/. Off macOS, or with no compiler, Godot is as it was.
+"""
+import hashlib
+import os
+import shlex
+import shutil
+import subprocess
+import sys
+import tempfile
+
+SOURCE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "quiet_godot.m")
+# the real one's own name and path: its Metal cache is the game's (make run), and `ps` reads as before
+SHIM = """#!/bin/bash
+# tools/quiet_godot.py (Stage 516): Godot with no window on the screen; GPU_WINDOW=1: shown
+for a in "$@"; do
+	if [ "$a" = --headless ]; then exec -a godot {godot} "$@"; fi
+done
+if [ "${{GPU_WINDOW:-}}" = 1 ]; then exec -a godot {godot} "$@"; fi
+export DYLD_INSERT_LIBRARIES={library}
+exec -a godot {godot} "$@"
+"""
+
+
+def cache_dir():
+    d = os.path.join(os.path.expanduser("~/Library/Caches"), "chem-game-v2", "quiet_godot")
+    return os.environ.get("QUIET_GODOT_DIR") or d
+
+
+def is_quiet(path):
+    return os.path.realpath(path).startswith(os.path.realpath(cache_dir()) + os.sep)
+
+
+def real(godot=None):
+    """The real Godot GODOT names (GODOT_BIN's, else PATH's), past a quiet one; None with none."""
+    godot = godot or os.environ.get("GODOT_BIN") or "godot"
+    found = shutil.which(godot)
+    if found and is_quiet(found):
+        rest = os.pathsep.join(p for p in os.environ.get("PATH", "").split(os.pathsep) if p and not is_quiet(p))
+        found = os.environ.get("QUIET_GODOT_REAL") or shutil.which("godot", path=rest)
+    return found
+
+
+def made(godot):
+    """The quiet `godot` for the real one at GODOT, built if it is not there: its path."""
+    with open(SOURCE, "rb") as f:
+        key = hashlib.sha256(f.read() + SHIM.encode() + godot.encode()).hexdigest()[:16]
+    folder = os.path.join(cache_dir(), key)
+    shim = os.path.join(folder, "godot")
+    if os.path.exists(shim):
+        return shim
+    os.makedirs(cache_dir(), exist_ok=True)
+    work = tempfile.mkdtemp(prefix=".new.", dir=cache_dir())
+    try:
+        subprocess.run(["/usr/bin/clang", "-fobjc-arc", "-O1", "-dynamiclib", "-framework", "AppKit", SOURCE, "-o",
+                        os.path.join(work, "quiet.dylib")], check=True, capture_output=True, text=True, timeout=120)
+        with open(os.path.join(work, "godot"), "w") as f:
+            f.write(SHIM.format(godot=shlex.quote(godot), library=shlex.quote(os.path.join(folder, "quiet.dylib"))))
+        os.chmod(os.path.join(work, "godot"), 0o755)
+        try:
+            os.rename(work, folder)  # whole or not at all: two runs may build it at once
+        except OSError:
+            if not os.path.exists(shim):
+                raise
+    finally:
+        shutil.rmtree(work, ignore_errors=True)
+    return shim
+
+
+def quieted(cmd, env):
+    """CMD and ENV with Godot quiet in both: first on PATH, as GODOT_BIN where that is set, and in place of the real
+    one where CMD names it by its path. As they were off macOS, with GPU_WINDOW=1, or where it cannot be built (said)."""
+    if sys.platform != "darwin" or env.get("GPU_WINDOW") == "1":
+        return cmd, env
+    godot = real(env.get("GODOT_BIN"))
+    if not godot:
+        return cmd, env
+    try:
+        shim = made(godot)
+    except (OSError, subprocess.SubprocessError) as e:
+        print(f"!! quiet_godot: not built ({(getattr(e, 'stderr', None) or str(e)).strip()[:300]}): the run's window is shown",
+              file=sys.stderr, flush=True)
+        return cmd, env
+    env = dict(env, PATH=os.path.dirname(shim) + os.pathsep + env.get("PATH", ""), QUIET_GODOT_REAL=godot)
+    if env.get("GODOT_BIN"):
+        env["GODOT_BIN"] = shim
+    names = {godot, os.path.realpath(godot)}
+    return [shim if c in names else c for c in cmd], env
+
+
+# an application as Godot is one: it asks for a Dock icon, the front, a window on the screen, then says what it got
+PROBE = """#import <AppKit/AppKit.h>
+int main(int argc, char **argv) { @autoreleasepool {
+	NSApplication *app = [NSApplication sharedApplication];
+	[app setActivationPolicy:NSApplicationActivationPolicyRegular];
+	NSWindow *w = [[NSWindow alloc] initWithContentRect:NSMakeRect(0, 0, 80, 60) styleMask:NSWindowStyleMaskTitled backing:NSBackingStoreBuffered defer:NO];
+	[app activateIgnoringOtherApps:YES];
+	[w makeKeyAndOrderFront:nil]; [w orderFront:nil]; [w orderFrontRegardless]; [w miniaturize:nil];
+	[[NSRunLoop currentRunLoop] runUntilDate:[NSDate dateWithTimeIntervalSinceNow:0.3]];
+	printf("policy %ld shown %d active %d seen %d inherited %d arg %s\\n", (long)app.activationPolicy, w.visible || w.miniaturized,
+		app.active, (w.occlusionState & NSWindowOcclusionStateVisible) != 0, getenv("DYLD_INSERT_LIBRARIES") != NULL, argc > 1 ? argv[1] : "-");
+} return 0; }
+"""
+
+
+def self_test():
+    if sys.platform != "darwin":
+        assert quieted(["godot"], {"PATH": "x"}) == (["godot"], {"PATH": "x"})
+        print("quiet_godot: self-test ok (nothing to do off macOS)")
+        return 0
+    with tempfile.TemporaryDirectory() as d:
+        saved = dict(os.environ)
+        try:
+            os.environ["QUIET_GODOT_DIR"] = os.path.join(d, "cache")
+            os.environ.pop("QUIET_GODOT_REAL", None)
+            os.environ.pop("GPU_WINDOW", None)
+            bin_dir = os.path.join(d, "a folder")
+            os.makedirs(bin_dir)
+            godot = os.path.join(bin_dir, "godot")
+            with open(os.path.join(d, "probe.m"), "w") as f:
+                f.write(PROBE)
+            subprocess.run(["/usr/bin/clang", "-fobjc-arc", "-framework", "AppKit", os.path.join(d, "probe.m"), "-o", godot], check=True)
+            env = dict(os.environ, PATH=bin_dir + os.pathsep + "/usr/bin:/bin")
+            env.pop("GODOT_BIN", None)
+            os.environ["PATH"] = env["PATH"]
+            os.environ.pop("GODOT_BIN", None)
+            wanted = "policy %d shown 0 active 0 seen 1 inherited 0 arg --path x"
+            # by its name through a shell and the system's perl (which lets no DYLD_ variable through), and by its path
+            for cmd in (["sh", "-c", "perl -e 'alarm 20; exec @ARGV' godot '--path x'"], [godot, "--path x"]):
+                quiet_cmd, quiet_env = quieted(cmd, env)
+                said = subprocess.run(quiet_cmd, env=quiet_env, capture_output=True, text=True, timeout=60)
+                assert said.stdout.strip() == wanted % 2, (cmd, said.stdout, said.stderr)
+            os.environ.update(quiet_env)
+            assert real() == godot, "the real one, from inside a quiet run: " + str(real())
+            assert quieted([godot], quiet_env)[0] == [os.path.join(os.path.dirname(made(godot)), "godot")], "a run inside a run"
+            named = quieted(["x"], dict(env, GODOT_BIN=godot))[1]
+            assert is_quiet(named["GODOT_BIN"])
+            assert quieted([godot], dict(env, GPU_WINDOW="1")) == ([godot], dict(env, GPU_WINDOW="1"))
+            # a headless run is the real one, nothing loaded into it; GPU_WINDOW=1 inside a hold too (read, not run: it would
+            # take the focus)
+            text = open(made(godot)).read()
+            assert text.index("--headless") < text.index("GPU_WINDOW:-") < text.index("DYLD_INSERT_LIBRARIES")
+        finally:
+            os.environ.clear()
+            os.environ.update(saved)
+    print("quiet_godot: self-test ok")
+    return 0
+
+
+def main(argv):
+    if argv[:1] == ["--self-test"]:
+        return self_test()
+    if argv[:1] == ["path"]:
+        godot = real()
+        if not godot:
+            print("quiet_godot: no godot found (GODOT_BIN, PATH)", file=sys.stderr)
+            return 1
+        print(made(godot) if sys.platform == "darwin" else godot)
+        return 0
+    print(__doc__)
+    return 2
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))
