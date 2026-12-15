@@ -17,7 +17,9 @@ class Governor {
 public:
 	static constexpr double TARGET_MS = 1000.0 / 120.0; // a refresh of the user's display (R-GPU-5)
 	static constexpr double SLACK = 1.1; // a frame within a tenth over the target keeps it (a display hands out whole refreshes)
-	static constexpr double FLOOR = 30000.0; // the least budget (a zoomed bath's frame 50 ms at it on the M3 Pro, 170 at 300k)
+	// the least budget (Stage 511: half of Stage 187's, which was set by a zoomed bath of 50 ms at any: the tubes seen six
+	// times closer at rest cost 6 ms and 0.19 a thousand points on the M3 Pro, 11.6 at 30,000 and 8.8 at this)
+	static constexpr double FLOOR = 15000.0;
 	static constexpr double STALL_MS = 1000.0; // a frame longer than this is a stall (a shader's first compile), not the pass
 	// (Stage 216) misses among the last WINDOW frames before it lowers: one slow frame is not a trend, and a load that
 	// misses every other frame (a zoomed bath re-coloured at each lab step, at rest between) is one. O34's own measure:

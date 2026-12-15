@@ -1,0 +1,131 @@
+// (Stage 511, GAME_SPEC §12.3 "Kept beams") where each pixel's kept beams are in their pool: hosts/godot/kept_tiles.hpp
+#include "../../hosts/godot/kept_tiles.hpp"
+
+#include <doctest/doctest.h>
+
+#include <cstdint>
+#include <fstream>
+#include <random>
+#include <set>
+#include <sstream>
+#include <string>
+#include <utility>
+#include <vector>
+
+using chem_godot::KeptTiles;
+using Box = KeptTiles::Box;
+
+namespace {
+
+bool under(const std::vector<Box> &boxes, int x, int y) {
+	for (const Box &b : boxes) {
+		if (x >= b.left && x < b.right && y >= b.top && y < b.bottom) {
+			return true;
+		}
+	}
+	return false;
+}
+
+// O44: every pixel some rectangle lies over has a record no other pixel has, under the pool's most, or is counted among
+// those with none; "" where it holds
+std::string check_records(const KeptTiles &tiles, const std::vector<Box> &boxes, int width, int height, int64_t most) {
+	std::set<int64_t> given;
+	int64_t none = 0;
+	for (int y = 0; y < height; ++y) {
+		for (int x = 0; x < width; ++x) {
+			if (!under(boxes, x, y)) {
+				continue;
+			}
+			const int64_t r = tiles.record(x, y);
+			if (r < 0) {
+				++none;
+			} else if (r >= tiles.needed() * KeptTiles::RECORDS || r >= most * KeptTiles::RECORDS) {
+				return "O44: a record past the pool's";
+			} else if (!given.insert(r).second) {
+				return "O44: two pixels with one record";
+			}
+		}
+	}
+	return none == tiles.unkept() ? "" : "O44: " + std::to_string(none) + " pixels with no record, " + std::to_string(tiles.unkept()) + " counted";
+}
+
+} // namespace
+
+TEST_CASE("kept tiles: O44, every pixel under a rectangle has a record of its own, or is counted as having none, over random rectangles coming, going and moving (Stage 511)") {
+	std::mt19937 rng(511);
+	const auto in = [&](int lo, int hi) { return lo + static_cast<int>(rng() % static_cast<uint32_t>(hi - lo + 1)); };
+	for (const auto &[width, height] : { std::pair{ 320, 180 }, std::pair{ 327, 171 } }) { // (a side screen's odd size too)
+		for (const int64_t most : { int64_t(4000), int64_t(360), int64_t(0) }) {
+			KeptTiles tiles;
+			tiles.resize(width, height);
+			std::vector<Box> boxes;
+			for (int step = 0; step < 60; ++step) {
+				const int what = in(0, 3);
+				if (what == 0 || boxes.empty()) {
+					const int x = in(-40, width), y = in(-40, height);
+					boxes.push_back({ x, y, x + in(0, 150), y + in(0, 150) });
+				} else if (what == 1) {
+					boxes.erase(boxes.begin() + in(0, static_cast<int>(boxes.size()) - 1));
+				} else {
+					Box &b = boxes[static_cast<size_t>(in(0, static_cast<int>(boxes.size()) - 1))];
+					const int dx = in(-9, 9);
+					b.left += dx;
+					b.right += dx;
+				}
+				tiles.cover(boxes, most);
+				const std::string why = check_records(tiles, boxes, width, height, most);
+				REQUIRE_MESSAGE(why.empty(), why, " at step ", step, ", most ", most);
+			}
+		}
+	}
+}
+
+TEST_CASE("kept tiles: O44's self-test: it fires where a table was made of other rectangles (Stage 511)") {
+	KeptTiles tiles;
+	tiles.resize(320, 180);
+	const std::vector<Box> was{ { 10, 10, 60, 60 } }, now{ { 10, 10, 60, 60 }, { 100, 10, 160, 60 } };
+	tiles.cover(was, 1000);
+	CHECK(check_records(tiles, was, 320, 180, 1000).empty());
+	CHECK_FALSE(check_records(tiles, now, 320, 180, 1000).empty());
+}
+
+TEST_CASE("kept tiles: the tubes in their bath seen six times closer have a record each in the pool, where a record for each rectangle's pixel did not fit; what a rectangle's growth leaves is the others' records (Stage 511)") {
+	// (the zoom play's rectangles at 6x: the bath, its three tubes, the flask beside them)
+	const std::vector<Box> close{ { 840, 505, 1304, 1080 }, { 905, 200, 1006, 1080 }, { 1030, 200, 1131, 1080 }, { 1155, 200, 1256, 1080 } };
+	constexpr int64_t MOST = int64_t(384) * 1024 * 1024 / (66 * 16) / KeptTiles::RECORDS;
+	KeptTiles tiles;
+	tiles.resize(1920, 1080);
+	CHECK(tiles.cover(close, MOST));
+	CHECK(tiles.unkept() == 0);
+	int64_t summed = 0;
+	for (const Box &b : close) {
+		summed += int64_t(b.right - b.left) * (b.bottom - b.top);
+	}
+	CHECK(summed > MOST * KeptTiles::RECORDS * 4 / 3);
+	// the same rectangles: the same table, said so
+	CHECK_FALSE(tiles.cover(close, MOST));
+	// the first grows, as a carried vessel's does: every other pixel keeps its record
+	std::vector<Box> grown = close;
+	grown[0].left -= 48;
+	const KeptTiles before = tiles;
+	CHECK(tiles.cover(grown, MOST));
+	for (const Box &b : close) {
+		for (int y = b.top; y < b.bottom; y += 7) {
+			for (int x = b.left; x < b.right; x += 5) {
+				REQUIRE(tiles.record(x, y) == before.record(x, y));
+			}
+		}
+	}
+	// gone, their slots are another's
+	tiles.cover({ { 0, 0, 64, 64 } }, MOST);
+	CHECK(tiles.needed() <= before.needed());
+	CHECK(tiles.record(20, 20) >= 0);
+	CHECK(tiles.record(20, 20) < 64 * KeptTiles::RECORDS);
+}
+
+TEST_CASE("kept tiles: the passes' tile is the table's (Stage 511)") {
+	std::ifstream in(std::string(CHEM_REPO_ROOT) + "/native/hosts/godot/optics_compute.cpp");
+	std::ostringstream text;
+	text << in.rdbuf();
+	CHECK(text.str().find("const int KEPT_TILE = " + std::to_string(KeptTiles::TILE) + ";") != std::string::npos);
+}

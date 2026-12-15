@@ -870,6 +870,7 @@ void ChemLab::_process(double delta) {
 			t->paint_ms.push_back(paint_ms_);
 			t->rays.push_back(compute_.ray_points());
 			t->levels.push_back(ray_level_);
+			t->asked.push_back(compute_.rays_asked());
 		}
 		// (Stage 187) the frame's time and its CPU's part to the governor, which gives the next frame's rays
 		if (last_usec_ != 0 && compute_.ready()) {
@@ -1607,6 +1608,10 @@ godot::Array ChemLab::played() const {
 			std::printf("\n the rays' budget (the governor's, thousands of points):");
 			for (size_t i = 0; i < t.rays.size(); ++i) {
 				std::printf("%s%.0f", i % 30 == 0 ? "\n  " : " ", t.rays[i] / 1000.0);
+			}
+			std::printf("\n what the pixels asked of it, as last told (thousands of points; Stage 511):");
+			for (size_t i = 0; i < t.asked.size(); ++i) {
+				std::printf("%s%.0f", i % 30 == 0 ? "\n  " : " ", t.asked[i] / 1000.0);
 			}
 			std::printf("\n the level of the rays' limits (Stage 484: 0 the five, 4 none):");
 			for (size_t i = 0; i < t.levels.size(); ++i) {

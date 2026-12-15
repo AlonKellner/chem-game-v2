@@ -15,7 +15,7 @@ namespace chem_godot {
 
 class KeptTiles {
 public:
-	static constexpr int TILE = 16;
+	static constexpr int TILE = 8; // (the passes' KEPT_TILE; at 16 what the tiles round up to took a tenth of the pool)
 	static constexpr int64_t RECORDS = int64_t(TILE) * TILE; // a slot's
 	struct Box {
 		int32_t left, top, right, bottom;

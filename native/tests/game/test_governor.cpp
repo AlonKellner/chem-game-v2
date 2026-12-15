@@ -443,3 +443,56 @@ TEST_CASE("governor: a view come closer begins with the budget's share of what i
 	// a load grown by less than a quarter: as it was
 	CHECK(arrive({}, 480000.0, 5.0, 0.004).whole_after == 1);
 }
+
+TEST_CASE("governor: a budget nobody asks is not raised: the tubes at rest keep the budget their last frames held, and the next view begins with it; asked, it is raised as ever; not told, as before (Stage 511)") {
+	// (measured on the M3 Pro: the tubes come to 3.8x ask a million points and more, 0.12 ms a thousand over 6 ms; settled,
+	// they ask a few thousand and keep the target at any budget)
+	struct Seen {
+		double rest = 0.0, mean_ms = 0.0; // the budget the rest ends with, the next arrival's first 24 frames
+	};
+	const auto two_views = [&](lab::Governor::Rules rules) {
+		lab::Governor g(CEILING, lab::Governor::TARGET_MS, rules);
+		const auto arrival = [&](int frames) {
+			double sum = 0.0;
+			for (int i = 0; i < frames; ++i) {
+				const double ms = std::max(6.0 + 0.12 * g.points() / 1000.0, lab::Governor::TARGET_MS);
+				sum += ms;
+				g.frame(ms, 3.0, 400000.0, 1.0e6);
+			}
+			return sum / frames;
+		};
+		arrival(120);
+		Seen out;
+		for (int i = 0; i < 600; ++i) {
+			g.frame(lab::Governor::TARGET_MS, 3.0, 400000.0, 2000.0);
+		}
+		out.rest = g.points();
+		out.mean_ms = arrival(24);
+		return out;
+	};
+	lab::Governor::Rules blind;
+	blind.by_asked = false;
+	const Seen with = two_views({}), without = two_views(blind);
+	MESSAGE("the rest ends at " << with.rest << " points, raised unasked " << without.rest << "; the next arrival's first 24 frames " << with.mean_ms << " ms, and " << without.mean_ms);
+	CHECK(without.rest == CEILING);
+	CHECK(with.rest < 0.25 * CEILING);
+	CHECK(with.mean_ms < 0.6 * without.mean_ms);
+	// asked for, a budget whose frames are kept is raised to its ceiling as ever; not told, as before
+	for (const double asked : { 1.0e6, -1.0 }) {
+		lab::Governor g(CEILING);
+		for (int i = 0; i < 60; ++i) {
+			g.frame(6.0 + 0.12 * g.points() / 1000.0, 3.0, 400000.0, asked);
+		}
+		REQUIRE(g.lowered());
+		for (int i = 0; i < 1200; ++i) {
+			g.frame(6.0, 3.0, 400000.0, asked);
+		}
+		CHECK(g.points() == CEILING);
+	}
+	// and the limits' level may be lifted under a budget that holds nothing back
+	lab::Governor g(CEILING);
+	CHECK_FALSE(g.unspent(-1.0));
+	CHECK_FALSE(g.unspent(CEILING));
+	CHECK(g.unspent(0.0));
+	CHECK(g.unspent(0.5 * CEILING));
+}

@@ -67,7 +67,7 @@ layout(set = 0, binding = 24, std430) restrict readonly buffer RectBuffer { ivec
 const int RECTS_MOST = 1024;
 // (Stage 511) and after them each tile of the screen's slot in the pool of kept beams, four a vector, row by row: a tile
 // of KEPT_TILE x KEPT_TILE pixels has a record for each (KeptTiles, kept_tiles.hpp); -1: none, the pool is full
-const int KEPT_TILE = 16;
+const int KEPT_TILE = 8;
 int kept_record(ivec2 at) {
 	ivec2 tile = at / KEPT_TILE;
 	int i = tile.y * ((int(imageSize(hist_image).x) + KEPT_TILE - 1) / KEPT_TILE) + tile.x;

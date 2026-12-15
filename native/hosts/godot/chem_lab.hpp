@@ -306,6 +306,7 @@ private:
 		std::vector<double> frame_ms;
 		std::vector<double> ui_ms, scene_ms, pass_ms, paint_ms; // of it, on the CPU: the game's frame, the scene composed, the pass sent, the list painted
 		std::vector<double> rays; // (Stage 187) the rays' budget it was traced under (the governor's)
+		std::vector<double> asked; // (Stage 511) the points its pixels asked of it, as last told
 		std::vector<int> levels; // (Stage 484) the level of the rays' limits it was traced at
 	};
 	double ui_ms_ = 0.0, scene_ms_ = 0.0, pass_ms_ = 0.0, paint_ms_ = 0.0;

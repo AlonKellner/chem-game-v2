@@ -216,7 +216,7 @@ CG_API int64_t cg_ui_waits(cg_ui *ui);
 /* (Stage 187, GAME_SPEC §12.2; lab::Governor) The frame's ray budget held to what a frame costs. A host gives each
  * frame's time (from the frame before to it, ms) and its CPU's part (the screen, the scene, the pass sent, the list
  * painted), and traces the next frame's rays under the points returned: lowered while frames miss the target and
- * the GPU is what is slow, never under 30,000, raised again while they keep it, never over the ceiling.
+ * the GPU is what is slow, never under 15,000, raised again while they keep it, never over the ceiling.
  * cg_ui_set_governor: the target (ms a frame; 0 or less: off, the budget always the ceiling) and the ceiling (the
  * rays' budget, CG_OPTICS_RAY_POINTS); as opened, off. cg_ui_governor_lowered: whether it holds the budget under
  * its ceiling now. */

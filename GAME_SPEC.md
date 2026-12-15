@@ -3925,7 +3925,7 @@ of every ray through its area, and its colour is their average (a box filter).
     and traces the next frame's rays under what the governor gives: lowered once two of the last ten
     frames miss the target (a refresh at 120 Hz, a tenth over: Stage 216, `docs/TDD_216_GOVERNOR_WINDOW.md`;
     Stage 187 asked two in a row, which a load that misses every other frame never makes), by what
-    the frames missed by (to a half at most, never under 30,000 points). Where the frame's CPU's part
+    the frames missed by (to a half at most, never under 15,000 points). Where the frame's CPU's part
     is itself over the target, the target is that part (Stage 293, `docs/TDD_293_GOVERNOR_CPU.md`:
     fewer rays bring a frame to it and no further; Stage 187 lowered nothing then, and the stood
     tubes seen close, their scene composed in 10 ms, kept the whole budget at 60 to 100 ms a frame);
