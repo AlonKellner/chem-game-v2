@@ -7,12 +7,15 @@
 #include "lab/glassware.hpp"
 #include "lab/schema.hpp"
 
+#include "chemdata/provenance.hpp"
+
 #include <nlohmann/json.hpp>
 
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
 #include <map>
+#include <memory>
 
 namespace lab::trust {
 
@@ -350,85 +353,21 @@ std::vector<std::string> unknown_facts(const std::vector<Simplification> &all, c
 
 namespace {
 
-// ---- the data behind it: data/sources.json's entries, each one's patterns' segments ({a,b} spread)
-
-struct Source {
-	std::vector<std::string> data;
-	std::string kind, said; // measured, calibrated, design; what the entry says of it
-	std::vector<std::string> doc, tests;
-	std::vector<std::vector<std::string>> segments; // each pattern's, spread
-};
-
-std::vector<std::string> spread(const std::string &segment) {
-	if (segment.size() < 2 || segment.front() != '{' || segment.back() != '}') {
-		return { segment };
-	}
-	std::vector<std::string> out;
-	std::string one;
-	for (const char c : segment.substr(1, segment.size() - 2)) {
-		if (c == ',') {
-			out.push_back(one);
-			one.clear();
-		} else {
-			one += c;
-		}
-	}
-	out.push_back(one);
-	return out;
-}
-
-bool read_sources(std::string_view text, std::vector<Source> &out, std::string &why) {
-	const json j = json::parse(text, nullptr, false);
-	if (!j.is_object() || !j.contains("entries") || !j.at("entries").is_array()) {
-		why = "data/sources.json is not chem-sources/1";
-		return false;
-	}
-	for (const json &e : j.at("entries")) {
-		Source s;
-		for (const char *kind : { "measured", "calibrated", "design" }) {
-			if (e.contains(kind) && e.at(kind).is_string()) {
-				s.kind = kind;
-				s.said = e.at(kind).get<std::string>();
-			}
-		}
-		for (const char *list : { "data", "doc", "tests" }) {
-			if (e.contains(list) && e.at(list).is_array()) {
-				for (const json &v : e.at(list)) {
-					if (v.is_string()) {
-						(std::string_view(list) == "data" ? s.data : std::string_view(list) == "doc" ? s.doc : s.tests).push_back(v.get<std::string>());
-					}
-				}
-			}
-		}
-		for (const std::string &p : s.data) {
-			std::vector<std::string> segs;
-			size_t from = 0;
-			while (from <= p.size()) {
-				const size_t slash = std::min(p.find('/', from), p.size());
-				for (std::string &one : spread(p.substr(from, slash - from))) {
-					segs.push_back(std::move(one));
-				}
-				from = slash + 1;
-			}
-			s.segments.push_back(std::move(segs));
-		}
-		out.push_back(std::move(s));
-	}
-	return true;
-}
+// ---- the data behind it: data/sources.json's entries (chemdata/provenance.hpp, Stage 510)
 
 // the files of the tests' own (not an experiment's): never on a page
-bool tests_own(const Source &s) {
-	for (const std::vector<std::string> &segs : s.segments) {
-		const std::string &first = segs.front();
-		if (first == "plays" || first == "sessions" || first == "converge" || first == "schema" || first == "pace.json") {
-			return true;
+bool tests_own(const chemdata::SourceEntry &s) {
+	for (const auto &pattern : s.patterns) {
+		for (const std::string &first : pattern.front()) {
+			if (first == "plays" || first == "sessions" || first == "converge" || first == "schema" || first == "pace.json") {
+				return true;
+			}
 		}
 	}
 	return false;
 }
 
-std::string first_file(const Source &s) {
+std::string first_file(const chemdata::SourceEntry &s) {
 	const std::string &p = s.data.front();
 	const size_t slash = p.find('/');
 	const std::string top = p.substr(0, slash);
@@ -475,8 +414,8 @@ bool page(const Experiment &e, const Data &data, const Tables &tables, Document 
 	if (!read_simplifications(data.simplifications, simplifications, why)) {
 		return false;
 	}
-	std::vector<Source> sources;
-	if (!data.sources.empty() && !read_sources(data.sources, sources, why)) {
+	std::shared_ptr<const chemdata::Sources> sources;
+	if (!data.sources.empty() && !(sources = chemdata::read_sources(data.sources, chemdata::OFFICIAL, why))) {
 		return false;
 	}
 	const json instruments = data.instruments.empty() ? json::object() : json::parse(data.instruments, nullptr, false);
@@ -630,33 +569,51 @@ bool page(const Experiment &e, const Data &data, const Tables &tables, Document 
 	}
 	Table tied;
 	tied.caption = "The values it reads, each with its source";
-	tied.header = { "Data", "Kind", "Source", "Held to its source by a test" };
-	tied.align = "llll";
+	tied.header = { "Data", "Kind", "Source", "Its terms", "Held to its source by a test" };
+	tied.align = "lllll";
 	std::map<std::string, std::map<std::string, int>> general; // by file, by kind
-	for (const Source &s : sources) {
+	static const std::vector<chemdata::SourceEntry> NO_SOURCES;
+	for (const chemdata::SourceEntry &s : sources ? sources->entries() : NO_SOURCES) {
 		if (s.data.empty() || tests_own(s)) {
 			continue;
 		}
 		bool mine = false, other = false;
-		for (const std::vector<std::string> &segs : s.segments) {
-			const std::string file = segs.size() > 1 ? segs[0] + "/" + segs[1] : segs[0];
-			if ((segs[0] == "benches" || segs[0] == "tutorials") && segs.size() > 1) {
-				(file == e.bench_path || file == e.tutorial_path ? mine : other) = true;
-				continue;
-			}
-			for (size_t k = 1; k < segs.size(); ++k) {
-				if (names.count(segs[k]) > 0) {
-					mine = true;
-				} else if (universe.count(segs[k]) > 0) {
-					other = true;
+		std::vector<std::string> own; // (Stage 510) its patterns that name this experiment's, each by those names alone
+		for (const auto &pattern : s.patterns) {
+			const bool of_files = pattern.size() > 1 && (pattern[0][0] == "benches" || pattern[0][0] == "tutorials");
+			bool names_mine = false;
+			std::string shown;
+			for (size_t k = 0; k < pattern.size(); ++k) {
+				std::vector<std::string> here; // the segment's names that are the experiment's
+				for (const std::string &one : pattern[k]) {
+					const std::string file = pattern[0][0] + "/" + one;
+					if (of_files ? k == 1 && (file == e.bench_path || file == e.tutorial_path) : k > 0 && names.count(one) > 0) {
+						here.push_back(one);
+					} else if (of_files ? k == 1 : k > 0 && universe.count(one) > 0) {
+						other = true;
+					}
 				}
+				names_mine = names_mine || !here.empty();
+				const std::vector<std::string> &said = here.empty() ? pattern[k] : here;
+				shown += (k > 0 ? "/" : "") + (said.size() > 1 ? "{" + joined(said, ",") + "}" : said.front());
+			}
+			if (names_mine) {
+				mine = true;
+				own.push_back(shown);
 			}
 		}
 		if (mine) {
-			tied.rows.push_back({ { name(joined(s.data, ", ")) }, { text(s.kind) }, { text(s.said) },
-					{ text(s.tests.empty() ? (s.kind == "measured" ? "no" : "(not measured)") : "yes (" + std::to_string(s.tests.size()) + ")") } });
+			const bool estimated = s.kind == chemdata::ValueClass::Estimated;
+			const chemdata::Licence *terms = sources->licence(s.licence);
+			tied.rows.push_back({ { name(joined(own, ", ")) }, { text(chemdata::name_of(s.kind)) },
+					{ text(estimated ? s.said + ". Method: " + std::string(sources->method(s.method)) + ". Error expected: " + s.error : s.said) },
+					{ text(terms == nullptr ? std::string("the game's own") : terms->terms + (terms->status == "open" ? "" : " (" + terms->status + ")")) },
+					{ text(s.tests.empty() ? (s.kind == chemdata::ValueClass::Measured ? "no" : "(not measured)") : "yes (" + std::to_string(s.tests.size()) + ")") } });
 		} else if (!other) {
-			++general[first_file(s)][s.kind];
+			++general[first_file(s)][chemdata::name_of(s.kind)];
+			if (const chemdata::Licence *terms = sources->licence(s.licence); terms != nullptr && terms->status == "restricted") {
+				++general[first_file(s)]["under restricted terms"]; // (after the classes in the map's order)
+			}
 		}
 	}
 	if (tied.rows.empty()) {
@@ -664,7 +621,8 @@ bool page(const Experiment &e, const Data &data, const Tables &tables, Document 
 	} else {
 		out.blocks.push_back(para(std::to_string(tied.rows.size()) +
 								  " entries of the sources name what it holds or uses. Measured values are held to their source by a test at the source's own "
-								  "conditions; calibrated ones are fitted, with why; a design is the game's choice."));
+								  "conditions; calibrated ones are fitted, with why; estimated ones have no measurement of their own and are taken from "
+								  "something else, as each says; a design is the game's choice."));
 		out.blocks.push_back(std::move(tied));
 	}
 	std::vector<Runs> every;

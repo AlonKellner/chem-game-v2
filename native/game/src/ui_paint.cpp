@@ -359,7 +359,9 @@ auto Ui::Impl::paint_item(int index, Rect r) -> void {
 	}
 }
 
-auto Ui::Impl::paint() -> void {
+// what lies under the pass: the room's wall as it is ruled, the panels' pictures (Stage 502: alone, for who composes the
+// scene and reads the wall, ui_compose.cpp's room_now; the screen's own paint goes on from it)
+auto Ui::Impl::paint_under() -> void {
 	list.commands.clear();
 	list.points.clear();
 	list.text.clear();
@@ -397,6 +399,12 @@ auto Ui::Impl::paint() -> void {
 	}
 	// ---- the optical pass goes here: what is in the vessels and the balloons
 	list.above = static_cast<int32_t>(list.commands.size());
+	room_paint = 0;
+}
+
+auto Ui::Impl::paint() -> void {
+	paint_under();
+	const auto ruled = [&](float x0, float y0, float x1, float y1) { rect_fill(Rect{ x0 - 1, y0 - 1, std::max(x1 - x0, 0.0f) + 1, std::max(y1 - y0, 0.0f) + 1 }, WALL_GRID); };
 	room_paint = 2; // over the room: its names and highlights, placed by the view
 	// (Stage 61) the panels' outlines over it: the panels are the screen's, no part of the wall seen through glass
 	for (const Rect &box : { CABINET, OUTBOX }) {
