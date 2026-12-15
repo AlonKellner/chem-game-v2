@@ -4730,12 +4730,13 @@ draws the same flame at the same moment:
   phase is its share of the way between the light's two rises through its mean around it, so each cycle runs 0 to 1
   however long it is. Each rung keeps its first three harmonics over its mean (`Rung::wave`: each one's cosine and
   sine grids, projected as the mean is). Phase nought is where the light rises, so every rung's puff leaves at the
-  same phase and the harmonics morph between rungs as the mean does. (Stage 336) A rung whose fluctuation's
-  frequency is within `cycle_near` of its bore's puffs, its harmonics what of it repeats; farther, it is the solver's
-  noise and stands still (the spirit burner's at a third of its rate). Wide open,
+  same phase and the harmonics morph between rungs as the mean does. (Stage 488) A rise is counted only after a dip
+  below its mean by half its deviation; a rung puffs where its first three harmonics hold `cycle_held` (0.4) of its
+  fluctuation (`flame_field::puffs`), and stands still where they do not. Wide open,
   where the Bunsen's inner cone stands stiff, there is no cycle, and the cycle fades out between the rungs.
-- **Its time**: φ = f t, t the pass's phase (the lab's simulated seconds, wrapped at 64 s), f the burner's bore's
-  frequency (Cetegen and Ahmed, to a 64th of a hertz: a whole number of cycles in 64 s, so its wrap is no step). One
+- **Its time**: φ = f t, t the pass's phase (the lab's simulated seconds, wrapped at 64 s), f the burner's frequency
+  (Stage 488: the mean of its puffing rungs' solved frequencies; its bore's, Cetegen and Ahmed's, where none puffs; to
+  a 64th of a hertz: a whole number of cycles in 64 s, so its wrap is no step). One
   frequency for each burner, whatever its flow, so turning the valve never shifts the phase.
 - **A frame is its mean over the span it stands for** (`OpticsScene::phase_span`, the simulated seconds since the
   frame before): each harmonic n is turned to its phase at the span's middle and multiplied by sinc(π n f Δ).

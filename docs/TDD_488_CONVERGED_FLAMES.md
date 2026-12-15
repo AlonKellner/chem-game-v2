@@ -106,6 +106,14 @@ Third run (run/stage-488/5ee2dd55c, the step held stable; 14.8 min on 14 runners
   light's mean crossings counted a strong second harmonic's. A rise is now counted only after the light has dipped
   half its deviation under its mean: 10.9 Hz, holding 0.84 (0.45 open: 11.0 Hz, 0.47, was 12.0 and 0.57).
 
+Fourth run (run/stage-488/bbe331bfb, the cycle counted after a dip; 65 min on 14 runners, the ladders and jets kept):
+
+- **The Bunsen puffs at 10.3 to 14.5 Hz** wherever its valve is under 0.75 (its free rungs' mean, 11.5 Hz: Cetegen and Ahmed's
+  13.2 for its 13 mm bore, within 30 %), its first three harmonics holding 0.47 to 0.98; one floor rung (0.15 over
+  the floor at 0.45: 23.1 Hz, 0.24 held) is drawn still. From 0.75 open it is steady: the stiff inner cone.
+- **The spirit burner** as the third run: 0.30 steady, its taller flames at 10.9 to 12.8 Hz (drawn at their mean).
+- **The jets** as the third run: 13.2 and 48.4 mm, steady.
+
 ## 3. The design
 
 - `data/flame.json` "field": settled 0.8 s, averaged 1.0 s; six cells a bore's radius kept. The ladders solved on
