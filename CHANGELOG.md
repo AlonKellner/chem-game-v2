@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-14, Stage 493; a train failed on its build leaves out the branch that brought the error)
+## 0.493.0 (2026-12-14, Stage 493; a train failed on its build leaves out the branch that brought the error)
 
 - `docs/TDD_493_BUILD_CULPRIT.md` (T-DEV). No behaviour of the lab changes, and no record does.
   - **A train that failed on its build** (CI's build or Godot job) reads the compiler's errors from the failed jobs'
