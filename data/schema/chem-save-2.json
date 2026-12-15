@@ -224,6 +224,9 @@
         },
         "particles": {
           "type": "array"
+        },
+        "grades": {
+          "type": "array"
         }
       },
       "required": [

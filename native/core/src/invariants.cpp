@@ -1151,6 +1151,35 @@ Violations check_X1(const SpeciesTable &table, const StepTrace &trace) {
 	return out;
 }
 
+Violations check_X4(const SpeciesTable &table, const StepTrace &trace) {
+	Violations out;
+	for (size_t c = 0; c < trace.after.cells.size() && out.size() < MAX_MESSAGES; ++c) {
+		const CellState &cell = trace.after.cells[c];
+		for (size_t k = 0; k < cell.grades.size() && out.size() < MAX_MESSAGES;) {
+			const int32_t species = cell.grades[k].species;
+			const auto s = static_cast<size_t>(species);
+			int64_t count = 0;
+			double held = 0.0, last = HUGE_VAL;
+			size_t classes = 0;
+			bool right = species >= 0 && s < cell.amount.size() && s < cell.particles.size() && (k == 0 || cell.grades[k - 1].species < species);
+			for (; k < cell.grades.size() && cell.grades[k].species == species; ++k, ++classes) {
+				const Grade &g = cell.grades[k];
+				const double each = g.count > 0 ? g.quanta / static_cast<double>(g.count) : 0.0;
+				right = right && g.count > 0 && g.quanta > 0.0 && each <= last;
+				last = each;
+				count += g.count;
+				held += g.quanta;
+			}
+			const double amount = right ? static_cast<double>(cell.amount[s]) : 0.0;
+			if (!right || classes < 2 || count != cell.particles[s] || !(std::fabs(held - amount) <= 1e-9 * amount)) {
+				out.push_back("X4: step " + std::to_string(trace.step) + ": cell " + std::to_string(c) + " holds " + (species >= 0 && species < table.species_count() ? std::string(table.species(SpeciesId{ species }).id) : "no species") +
+						" in " + std::to_string(classes) + " sizes, which do not come to its particles and its amount");
+			}
+		}
+	}
+	return out;
+}
+
 Violations check_X2(const SpeciesTable &table, const StepTrace &trace) {
 	Violations out;
 	if (!trace.thermal) {
@@ -2993,7 +3022,7 @@ Violations check_all(const SpeciesTable &table, const StepTrace &trace, std::spa
 			out.insert(out.end(), v.begin(), v.end());
 		}
 	}
-	for (const auto check : { check_C5, check_C6, check_C7, check_C8, check_T1, check_T2, check_T3, check_X1, check_X2, check_X3, check_S1, check_V1, check_V3, check_V4, check_L1, check_L2, check_E1, check_N1, check_W1, check_W2, check_P2, check_P3, check_F1, check_Z1, check_SD2, check_SD3, check_Y1, check_U1, check_J1, check_J2, check_J3, check_J4, check_K0, check_WD1 }) {
+	for (const auto check : { check_C5, check_C6, check_C7, check_C8, check_T1, check_T2, check_T3, check_X1, check_X2, check_X3, check_X4, check_S1, check_V1, check_V3, check_V4, check_L1, check_L2, check_E1, check_N1, check_W1, check_W2, check_P2, check_P3, check_F1, check_Z1, check_SD2, check_SD3, check_Y1, check_U1, check_J1, check_J2, check_J3, check_J4, check_K0, check_WD1 }) {
 		Violations v = check(table, trace);
 		out.insert(out.end(), v.begin(), v.end());
 	}

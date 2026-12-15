@@ -516,7 +516,8 @@ auto Lab::Impl::set_knobs() -> void {
 			{ Knob::SaltEffect, Ideal::Concentrations }, // (Stage 386, K6)
 			{ Knob::ConductivityOnsager, Ideal::Kohlrausch }, // (Stage 402, S5)
 			{ Knob::PressureHead, Ideal::Level }, // (Stage 428, V5)
-			{ Knob::MixingSedimentation, Ideal::Sedimentation } }; // (Stage 444, M9)
+			{ Knob::MixingSedimentation, Ideal::Sedimentation }, // (Stage 444, M9)
+			{ Knob::KineticsSizes, Ideal::Sizes } }; // (Stage 509, K7)
 		for (const Item &x : items) {
 			if (x.kind != Kind::Vessel || x.retired || x.cell.index < 0) {
 				continue;
