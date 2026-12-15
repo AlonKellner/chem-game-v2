@@ -1987,7 +1987,26 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 			}
 		}
 		bool sediment_keyed = false; // (Stage 476) whether its strata's table holds a set its own colour does not
-		if (!sediment_tops.empty() || !sediment_parts.pile.empty()) {
+		// (Stage 487, GAME_SPEC §11 A sediment's strata coloured) what it holds up: each solid but what its strata hold of it
+		// (the lab's own reckoning of what is held up, follow_strata's), where it keeps strata and holds some up
+		SedimentLie::Solids cloud;
+		if (!v.strata.empty() && v.liquid_ml > 0.0 && v.suspended > 0.0) {
+			for (const SubstanceView &sv : v.contents) {
+				if (sv.wall || sv.phase != 's' || !(sv.ml > 0.0)) {
+					continue;
+				}
+				double lying = 0.0;
+				for (const ItemView::Stratum &st : v.strata) {
+					for (const auto &[species, cm3] : st.solids) {
+						lying += species == sv.species ? cm3 : 0.0;
+					}
+				}
+				if (sv.ml - lying > 1e-9 * sv.ml) {
+					cloud.emplace_back(sv.species, sv.ml - lying);
+				}
+			}
+		}
+		if (!sediment_tops.empty() || !sediment_parts.pile.empty() || !cloud.empty()) {
 			// (Stage 476, GAME_SPEC §11 A sediment's strata coloured) each band of its level, and its pile, its own solids'
 			// rows, mixed as its own are (by mass, each solid's density and grains as the vessel holds it, seen in what lies
 			// around it), each solid's share to a 1024th (a stratum growing alike keeps its pixels' histories). A pile that is
@@ -2009,8 +2028,14 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 			std::vector<float> own_colour(static_cast<size_t>(ROW + LWIR_ROW));
 			std::copy_n(&rows[own + static_cast<size_t>(SOLID_ROW * ROW)], ROW, own_colour.begin());
 			std::copy_n(&lwir[own_lw + static_cast<size_t>(SOLID_ROW * LWIR_ROW)], LWIR_ROW, own_colour.begin() + ROW);
-			for (int k = 0; k < parts_count; ++k) {
-				const SedimentLie::Solids &mix = k + 1 < parts_count ? sediment_parts.bands[static_cast<size_t>(k)].solids : (sediment_parts.pile.empty() ? sediment_parts.bands.back().solids : sediment_parts.pile);
+			// its parts (none: its sediment is not drawn by strata), then what it holds up (none: as its whole)
+			const int sediment_count = !sediment_tops.empty() || !sediment_parts.pile.empty() ? parts_count : 0;
+			for (int k = 0; k < sediment_count + 1; ++k) {
+				if (k == sediment_count && cloud.empty()) {
+					keys.push_back(0);
+					continue;
+				}
+				const SedimentLie::Solids &mix = k == sediment_count ? cloud : k + 1 < parts_count ? sediment_parts.bands[static_cast<size_t>(k)].solids : (sediment_parts.pile.empty() ? sediment_parts.bands.back().solids : sediment_parts.pile);
 				std::vector<std::pair<const SubstanceView *, double>> parts;
 				double whole_g = 0.0;
 				for (const auto &[species, cm3] : mix) {
@@ -2067,14 +2092,15 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 					right_sets.push_back(first_set + c); // (its colour in the body's signature)
 				}
 				float *table = &rows[own + static_cast<size_t>(TEMPS_ROW * ROW + SEDIMENT_AT)];
-				table[0] = static_cast<float>(parts_count);
+				table[0] = static_cast<float>(sediment_count);
 				table[1] = static_cast<float>(first_set);
-				for (size_t j = 0; j < sediment_tops.size(); ++j) {
+				for (size_t j = 0; sediment_count > 0 && j < sediment_tops.size(); ++j) {
 					table[2 + j] = static_cast<float>(sediment_tops[j]);
 				}
-				for (size_t k = 0; k < keys.size(); ++k) {
-					table[SEDIMENT_KEYS + k] = static_cast<float>(keys[k]);
+				for (int k = 0; k < sediment_count; ++k) {
+					table[SEDIMENT_KEYS + k] = static_cast<float>(keys[static_cast<size_t>(k)]);
 				}
+				table[SEDIMENT_CLOUD] = static_cast<float>(keys.back());
 				// (the rows grew: the body's own rows are where they are now, not where they were)
 				liquid = &rows[static_cast<size_t>((set * ROWS_PER_SET + LIQUID_ROW) * ROW)];
 				solid = &rows[static_cast<size_t>((set * ROWS_PER_SET + SOLID_ROW) * ROW)];

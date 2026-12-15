@@ -282,6 +282,48 @@ TEST_CASE("strata: drawn by their own solids: copper hydroxide's sludge rained o
 	CHECK(over_rgb[2] > under_rgb[2]);
 }
 
+TEST_CASE("strata: what is held up drawn by its own solids: copper hydroxide's cloud over copper oxide lying is blue, not the mix of both; its key at SEDIMENT_CLOUD (Stage 487)") {
+	std::string why;
+	std::unique_ptr<lab::Ui> ui = lab::Ui::open(bench(beaker("copper", 4, R"({"water": {"g": 50}, "copper_sulfate_aq": {"mol": 0.01}, "copper_oxide": {"g": 1, "particles": 700000}})") + "," +
+			beaker("base", 10, R"({"water": {"g": 25}, "sodium_hydroxide_aq": {"mol": 0.025}})")), why);
+	REQUIRE_MESSAGE(ui != nullptr, why);
+	ok(ui->lab(), R"({"do": "wait", "seconds": 1})");
+	ok(ui->lab(), R"({"do": "pour", "from": "base", "to": "copper", "ml": 25})");
+	ok(ui->lab(), R"({"do": "wait", "seconds": 1})"); // (made, and not yet settled: a sludge rains in some ten seconds)
+	const lab::ItemView v = item(ui->lab(), "copper");
+	MESSAGE("strata:" << made_of(v) << "; held up " << v.suspended);
+	REQUIRE(v.suspended > 0.1);
+	ui->frame(1.0 / 60.0);
+	lab::OpticsScene scene = ui->optics();
+	namespace L = lab::optics_layout;
+	const auto vec = [&](int body, int k, int part) { return static_cast<double>(scene.table[static_cast<size_t>(L::HEADER_VECS + body * L::BODY_VECS + k) * 4 + static_cast<size_t>(part)]); };
+	const int b = lab::optics_body(scene, "copper");
+	REQUIRE(b >= 0);
+	const int set = static_cast<int>(vec(b, L::SET, 0));
+	const size_t at = static_cast<size_t>((set * L::ROWS_PER_SET + L::TEMPS_ROW) * L::ROW + L::SEDIMENT_AT);
+	const int first = static_cast<int>(scene.rows[at + 1]), key = static_cast<int>(scene.rows[at + L::SEDIMENT_CLOUD]);
+	REQUIRE(key > 0);
+	const int cloud = first + key - 1;
+	const auto reflects = [&](int s, int nm) { return static_cast<double>(scene.rows[static_cast<size_t>((s * L::ROWS_PER_SET + L::SOLID_ROW) * L::ROW + (nm - 380))]); };
+	const auto blue = [&](int s) { return reflects(s, 450) / reflects(s, 650); };
+	MESSAGE("blue (450 over 650 nm): all of it " << blue(set) << ", what is held up " << blue(cloud));
+	CHECK(blue(cloud) > blue(set));
+	// (its other rows its own's: its liquid, its glass)
+	for (int nm : { 450, 550, 650 }) {
+		CHECK(scene.rows[static_cast<size_t>((cloud * L::ROWS_PER_SET + L::LIQUID_ROW) * L::ROW + (nm - 380))] == scene.rows[static_cast<size_t>((set * L::ROWS_PER_SET + L::LIQUID_ROW) * L::ROW + (nm - 380))]);
+	}
+	// as the truth sees it, in its cloud over what lies: bluer than with what is held up coloured by the mix
+	const double cm_per_px = vec(b, L::FORM, 1), base = vec(b, L::RECT, 1) + vec(b, L::RECT, 3), across = vec(b, L::RECT, 0) + 0.7 * vec(b, L::RECT, 2);
+	const double *lie = &scene.lies[static_cast<size_t>(b) * L::SHAPE_BLOCK * 4];
+	const int row = static_cast<int>(0.5 * (base - (lie[22] + 0.3) / cm_per_px + vec(b, L::FORM, 2)));
+	double own[3], mixed[3];
+	lab::optics_truth(scene, static_cast<int>(across), row, own);
+	scene.rows[at + L::SEDIMENT_CLOUD] = 0.0f;
+	lab::optics_truth(scene, static_cast<int>(across), row, mixed);
+	MESSAGE("the truth at column " << static_cast<int>(across) << ", row " << row << ": " << own[0] << " " << own[1] << " " << own[2] << "; coloured by the mix " << mixed[0] << " " << mixed[1] << " " << mixed[2]);
+	CHECK(own[2] / own[0] > mixed[2] / mixed[0]);
+}
+
 namespace {
 double grams(lab::Lab &l, const std::string &id, const std::string &species) {
 	for (const lab::SubstanceView &c : item(l, id).contents) {
