@@ -537,6 +537,13 @@ struct Frames final : OpticsFramesCore {
 					continue; // nothing here: the pixel keeps what it had, and asks nothing
 				}
 				PixelState &st = states_[i].s;
+				if (f.keeping && beamed(q)) {
+					// (Stage 518) as the GPU's lean pass: what its rays may reach moved, and nowhere they flew
+					kept_now = states_[i].kept.data();
+					kept_slot = 0;
+					st.key = key_stood(q, st.key);
+					kept_slot = -1;
+				}
 				if (done(q, st.key, st.aux)) {
 					st.aux.w = 0.0; // as the GPU, it does nothing; what it spent is nothing
 					continue;

@@ -118,6 +118,7 @@ struct Path {
 	float cover; // how much of the pixel a body covers
 	vec3 glow; // what hot solids emit, linear sRGB: for the key alone (the pass reads each body's glow at 1 nm)
 	vec4 key; // everything the pixel's colour depends on that can change
+	float key_own; // (Stage 518) its w before what its rays may reach beyond its own bodies was added
 	vec2 shape; // and of that, what its rays' ways depend on (Stage 33): its beams are kept while this is the same
 	// and what lies in the bodies it looks through, apart (Stage 33): now (x) and at the frame before (y); and the
 	// rows of the screen between which any of that changed since then (x to y; none: x above y). A ray that passes
@@ -1254,6 +1255,11 @@ bool hidden_at(int body, vec2 p) {
 	return hidden(body) || (in_panel(body) && hand_over(p)) || (of_view(body) && beyond_view(p));
 }
 
+// a key's w with what its rays may reach: how it looks (its refractor's SET's z) and its shapes' signature
+float key_around(Path q, float looks, float shapes) {
+	return q.key_own + 0.73 * looks + 0.61 * q.shape.x + 0.47 * shapes + 0.53 * q.content.x;
+}
+
 Path path_of(vec2 p, float size) {
 	wall_base = 0;
 	Path q;
@@ -1266,6 +1272,7 @@ Path path_of(vec2 p, float size) {
 	q.cover = 0.0;
 	q.glow = vec3(0.0);
 	q.key = vec4(0.0);
+	q.key_own = 0.0;
 	q.shape = vec2(0.0, 0.0);
 	q.content = vec2(0.0, 0.0);
 	q.zone = vec2(1.0e30, -1.0e30);
@@ -1385,7 +1392,8 @@ Path path_of(vec2 p, float size) {
 #endif
 		q.content = vec2(q.content.x + 1.37 * behind_changed.z, q.content.y + 1.37 * behind_changed.w);
 		q.zone = vec2(min(q.zone.x, behind_zone.x), max(q.zone.y, behind_zone.y));
-		q.key.w = q.key.w + 0.73 * scene_vec(HEADER_VECS + q.refractor * BODY_VECS + 7).z + 0.61 * q.shape.x + 0.47 * q.shape.y + 0.53 * q.content.x;
+		q.key_own = q.key.w;
+		q.key.w = key_around(q, scene_vec(HEADER_VECS + q.refractor * BODY_VECS + 7).z, q.shape.y);
 	}
 	// (Stage 61) within a body's outline: every wall it reads, the wall behind glass
 	wall_base = wall_from(p, q.layers > 0); // (Stage 294: a pixel's past the view, the screen's own)
@@ -8918,6 +8926,20 @@ bool record_stands(Path q, vec4 head, float pixel) {
 	}
 	kept_put(kept_slot, vec4(head.x, q.shape.y, head.z, head.w));
 	return true;
+}
+
+// (Stage 518) The key a pixel's state goes on under: its own; or, where that is the key the scene before gave it (what its
+// rays may reach moved, and looks as it did: a vessel carried across the bench) and its record stands, the key of now: what
+// it shows is what it would show, and it is as settled as it was.
+vec4 key_stood(Path q, vec4 key) {
+	if (q.refractor < 0 || kept_slot < 0 || key.x != q.key.x || key.y != q.key.y || key.z != q.key.z || key.w == q.key.w) {
+		return key;
+	}
+	float looks = scene_vec(STOOD_BASE + 3 + MAX_BODIES / 4 + q.refractor / 4)[q.refractor % 4];
+	if (looks < -0.5 || key.w != key_around(q, looks, stood_before(q)) || !record_stands(q, kept_vec(kept_slot), floor(q.x) + 1920.0 * floor(q.y))) {
+		return key;
+	}
+	return q.key;
 }
 
 // where a correction's rays flew taken into its beam's record (at + 21 and 48)

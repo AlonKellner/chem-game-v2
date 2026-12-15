@@ -113,11 +113,12 @@ inline constexpr int GRID_BASE = HEADER_VECS + MAX_BODIES * BODY_VECS;
 // is in hand), within the depths that layer is read to hold (y to z, room's: FRONT_DEEP gaps about its plane); the cells of
 // the screen the box reaches into (MOVED_COLS by MOVED_ROWS, two rows a float, a bit a cell; the edges' reach
 // MOVED_OFF past the screen); then each body's signature of the shapes its rays may reach (its lies' [29]) as the scene
-// before had it, four to a vec4 (-1: none that a kept beam may stand on).
+// before had it, four to a vec4 (-1: none that a kept beam may stand on); and so its SET's z (-1 too where any of what it
+// signs looks otherwise than it did: then a pixel is coloured again).
 inline constexpr int STOOD_BASE = GRID_BASE + GRID_COLS * GRID_ROWS * GRID_VECS;
 inline constexpr int STOOD_VECS = 3, MOVED_COLS = 12, MOVED_ROWS = 8;
 inline constexpr double FRONT_DEEP = 0.3, MOVED_OFF = 400.0;
-inline constexpr int SIZE_VECS = STOOD_BASE + STOOD_VECS + MAX_BODIES / 4;
+inline constexpr int SIZE_VECS = STOOD_BASE + STOOD_VECS + MAX_BODIES / 4 + MAX_BODIES / 4;
 // within a body; REFRACT: its glass's thickness (cm), its layer (0: the bench's; each one more a gap nearer
 // the eye), its floor's thickness (cm: glass all through, which what it holds rests on), whether it refracts.
 // Its vec4 6 (Stage 45; until Stage 35 where a body's refraction map lay): a vessel's boiling's bubbles, its steam
@@ -358,6 +359,8 @@ struct OpticsScene {
 	// made from. A body's colour tag is made again only once its rows have moved visibly from those (a liquid cooling by
 	// thousandths of a degree moves their last digits at every step: its pixels were read again at every step)
 	std::vector<float> colour_ids, colour_tags;
+	std::vector<uint64_t> looks; // (Stage 518) each body's signature of how what its rays may reach looks, wherever it stands
+	std::vector<double> surfaces; // and how far under its rectangle's top its liquid's surface is said to be
 	std::vector<std::vector<float>> colour_rows;
 	// The images things emit by (Stage 42; optics_layout's images), made again only when one changes; and each
 	// image's weights as they are (w * h * 3 floats, linear, red, green and blue, row by row), for the truth's
@@ -422,6 +425,7 @@ struct OpticsPrint {
 	float up_x = 0.0f, up_y = -1.0f;
 	bool own = false; // (Stage 425) each stroke as wide as its own half (a deposit's crystals), not the widest's
 	uint64_t hash = 0;
+	uint64_t look = 0; // (Stage 518) the same wherever it stands: of its strokes in its vessel's frame, their size and their turn (0: unsaid)
 };
 
 struct OpticsBody {

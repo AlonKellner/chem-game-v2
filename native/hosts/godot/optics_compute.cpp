@@ -728,6 +728,17 @@ void main() {
 	PixelState s;
 	s.key = imageLoad(key_image, at);
 	s.aux = imageLoad(aux_image, at);
+#ifdef OPTICS_LEAN_PASS
+	// (Stage 518) what its rays may reach moved, and nowhere they flew: it goes on as it was, under the key of now
+	if (q.key.w != s.key.w && exposure_buffer.reshow == 0u) {
+		kept_slot = params.kept < 0 ? -1 : (params.kept + (at.y - params.top) * (params.right - params.left) + (at.x - params.left)) * (1 + KEPT_MOST * KEPT_BEAM);
+		vec4 stood = key_stood(q, s.key);
+		if (stood.w != s.key.w) {
+			s.key = stood;
+			imageStore(key_image, at, s.key);
+		}
+	}
+#endif
 	if (done(q, s.key, s.aux)) {
 		// settled: what it shows stands, unless it was cleared while nothing covered it (a flame gone and lit
 		// again as it was, a vessel moved away and back): then it is shown again from its history. (Stage 233) One

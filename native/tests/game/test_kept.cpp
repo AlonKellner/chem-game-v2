@@ -52,7 +52,7 @@ TEST_CASE("kept: through the play, kept beams are the beams traced afresh (O12),
 	afresh.share(false);
 	float flask_x = 0.0f, flask_y = 0.0f;
 	bool placed = false;
-	int64_t held_most = 0, rays_kept = 0, rays_afresh = 0, differing = 0, over_one = 0, rays_block = 0, rays_block_own = 0, block_differing = 0;
+	int64_t held_most = 0, rays_kept = 0, rays_afresh = 0, differing = 0, over_one = 0, rays_block = 0, rays_block_own = 0, block_differing = 0, block_samples = 0, block_apart = 0;
 	double worst = 0.0, worst_even = 0.0;
 	std::unique_ptr<lab::OpticsFrames> shared, own;
 	int frames = 0;
@@ -80,7 +80,16 @@ TEST_CASE("kept: through the play, kept beams are the beams traced afresh (O12),
 					double a[3], b[3];
 					shared->colour(scene, x, y, a);
 					own->colour(scene, x, y, b);
-					block_differing += a[0] != b[0] || a[1] != b[1] || a[2] != b[2] ? 1 : 0;
+					double h1[4], p1[4], a1[4], h2[4], p2[4], a2[4];
+					shared->state(x, y, h1, p1, a1);
+					own->state(x, y, h2, p2, a2);
+					block_differing += p1[0] != p2[0] || p1[1] != p2[1] || p1[2] != p2[2] ? 1 : 0;
+					if (h1[3] == h2[3]) {
+						block_differing += a[0] != b[0] || a[1] != b[1] || a[2] != b[2] ? 1 : 0;
+					} else {
+						++block_apart;
+					}
+					++block_samples;
 				}
 			}
 		}
@@ -132,9 +141,14 @@ TEST_CASE("kept: through the play, kept beams are the beams traced afresh (O12),
 	// is the pixels still settling beside what moves)
 	MESSAGE("rays followed through the play: " << rays_kept << " with beams kept, " << rays_afresh << " with none");
 	CHECK(rays_kept < rays_afresh);
-	// and with the corners of neighbouring pixels shared: the same picture, value for value, from fewer rays
+	// and with the corners of neighbouring pixels shared: the same picture from fewer rays: each pixel's estimate value for
+	// value, and its colour where it has as many points. (Stage 518: a shared corner keeps whether its ray crossed the layer of
+	// what is in hand, not where: a vessel carried by may then have the one's beam traced again, its corrections begun again,
+	// where the other's stands)
 	REQUIRE(placed);
+	MESSAGE("corners shared and each pixel's own: " << block_differing << " of " << block_samples << " samples not the same bits, " << block_apart << " with other histories");
 	CHECK(block_differing == 0);
+	CHECK(block_apart * 1000 < block_samples);
 	MESSAGE("rays followed over the flask's shoulder: " << rays_block << " with corners shared, " << rays_block_own << " with each pixel's own");
 	CHECK(rays_block * 10 < rays_block_own * 8);
 }
