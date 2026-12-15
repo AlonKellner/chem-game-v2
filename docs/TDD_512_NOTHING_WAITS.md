@@ -12,7 +12,7 @@ ammine's, bell_jar's, fizz's.
 | 512.4 | The lab's view made where its steps run; a supply's once (§4) | Done |
 | 512.5 | The screen's list made once a frame (§5) | Done |
 | 512.6 | The A/B (§6), the census again (§7) | Done |
-| 512.7 | The user's look | Open |
+| 512.7 | The user's look | Signed off (2026-12-15) |
 
 ## 1. The census
 
