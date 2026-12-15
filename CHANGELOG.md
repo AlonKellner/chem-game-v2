@@ -1,5 +1,12 @@
 # GAME_SPEC version history
 
+## 0.501.0 (2026-12-15, Stage 501; a run beside a train takes three shards while the runners allow it)
+
+- `docs/TDD_501_SHARE_BY_RUNNING.md` (T-DEV). No behaviour of the lab changes, and no record does.
+  - **CI's runs beside a land train** run up to three shards at once while the other runs' jobs that really run are
+    eleven at most, not one: shards a run's own share holds back were counted as runners taken, so 111 of 171 branch
+    gates ran one shard at a time, and one verification of main took 8 hours with runners idle.
+
 ## 0.499.4 (2026-12-14, Stage 495; a frame's work under one budget)
 
 - `docs/TDD_495_WORK_UNDER_ONE_BUDGET.md` (T-REN-ZOOM-3; GAME_SPEC §12.3 "A frame's work under one budget", §18 O41
