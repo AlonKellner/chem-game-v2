@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-15, Stage 502; a pair side by side drawn at its frame's cost)
+## 0.510.1 (2026-12-15, Stage 502; a pair side by side drawn at its frame's cost)
 
 - `docs/TDD_502_SIDE_BY_SIDE_COST.md` (GAME_SPEC §12, §13.20; R-GPU-5). The same picture, sooner.
   - **The experiments shown beside their ideal lab** wait at 120 frames a second or near it: freezing_ideal 13.3 ms to
