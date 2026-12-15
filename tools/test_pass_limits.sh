@@ -40,6 +40,8 @@ against > "$dir/game" &
 # (Stage 484) and lifted to none as the bottle settles at 6x, where nothing moves after: with the lifts' tag, and without
 against --lift "settle 6x" > "$dir/lifted" &
 against --lift-untagged "settle 6x" > "$dir/untagged" &
+# (Stage 521) and lifted there in turns, a twentieth of the screen a frame
+against --lift "settle 6x" --lift-turns 20 > "$dir/turns" &
 # and lifted as it arrives at 6x, lowered again as it settles: the tag as it is (a lowering traces nothing again)
 against --lift "arrive 6x" --lower "settle 6x" > "$dir/lowered" &
 wait
@@ -55,6 +57,15 @@ last() { awk '$5 == "against:" { v = $16 } END { print v + 0 }' "$1"; }
 stood=$(last "$dir/game"); lifted=$(last "$dir/lifted"); untagged=$(last "$dir/untagged")
 if [ "$stood" -lt 4 ] || [ $((2 * lifted)) -gt "$stood" ]; then
 	echo "pass_limits: lifted to none as it settles, the bottle held at 6x has $lifted pixels visibly apart from the frames with none, where level 0 has $stood: a lift's pixels are not traced again"
+	exit 1
+fi
+turns=$(last "$dir/turns")
+if [ $((2 * turns)) -gt "$stood" ]; then
+	echo "pass_limits: lifted to none in turns as it settles, the bottle held at 6x has $turns pixels visibly apart from the frames with none, where level 0 has $stood and a lift at once $lifted: a tile's turn is missed"
+	exit 1
+fi
+if cmp -s <(grep -v "hold_6x" "$dir/turns") <(grep -v "hold_6x" "$dir/lifted"); then
+	echo "pass_limits: a lift in turns settles as one at once, frame for frame: it is not taken in turns"
 	exit 1
 fi
 if [ "$untagged" -le "$lifted" ]; then
@@ -87,4 +98,4 @@ if [ "${again:-0}" -lt 1000 ]; then
 	echo "pass_limits: lifted to none as they stand settled, the glass seams at 6x asked for ${again:-no} corrections: their pixels were not told of the lift"
 	exit 1
 fi
-echo "pass_limits: none asked, the single build's frames; LAB_NODES=1: rays $(rays "$dir/none") -> $(rays "$dir/nodes"); level 0: $worst of a thousand pixels visibly apart at the worst mark; lifted at rest: $stood -> $lifted visibly apart (untagged $untagged); lowered again: $lowered visibly apart, $rays1 rays (level 0: $rays0)"
+echo "pass_limits: none asked, the single build's frames; LAB_NODES=1: rays $(rays "$dir/none") -> $(rays "$dir/nodes"); level 0: $worst of a thousand pixels visibly apart at the worst mark; lifted at rest: $stood -> $lifted visibly apart (in turns $turns, untagged $untagged); lowered again: $lowered visibly apart, $rays1 rays (level 0: $rays0)"
