@@ -134,6 +134,8 @@ public:
 	// frame, for a host that asks in the right order: what it paints with, draw(), optics(), view(), scene_view() and
 	// view_moving(), never waits).
 	int64_t waits() const;
+	// (Stage 512) the lab's views made on the screen's own thread: none of a frame whose steps a thread ran
+	int64_t views_made() const;
 	// The debug infrared view (GAME_SPEC §12.4, Stage 46): the whole picture as an 8-14 um thermal camera sees it, a
 	// temperature a colour (the debug panel's "infrared"); off as opened.
 	void set_infrared(bool on);

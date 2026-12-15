@@ -115,6 +115,36 @@ TEST_CASE("threaded: a host asking each frame whether two screens stand side by 
 	}
 }
 
+TEST_CASE("threaded: the lab's view is made where its steps run, and is the view the screen would make: none made on the screen's thread, a tutorial's, a pair's and a plain bench's (Stage 512)") {
+	const auto held = [](lab::Ui &on, lab::Ui &off) {
+		for (int f = 0; f < 4; ++f) {
+			const int64_t made = on.views_made();
+			on.frame(1.0 / 60.0);
+			off.frame(1.0 / 60.0);
+			(void)on.lab(); // (collected)
+			CHECK(on.views_made() == made);
+			CHECK(on.lab().step() == off.lab().step());
+			CHECK(on.draw().text == off.draw().text);
+			CHECK(on.optics().table == off.optics().table);
+			CHECK_FALSE(on.draw().text.empty());
+		}
+	};
+	std::unique_ptr<lab::Ui> on = busy(true), off = busy(false);
+	std::string why;
+	for (lab::Ui *u : { on.get(), off.get() }) {
+		u->frame(1.0 / 60.0); // (the bench's commands given behind the screen: this frame makes its view again itself)
+	}
+	held(*on, *off);
+	for (lab::Ui *u : { on.get(), off.get() }) {
+		REQUIRE_MESSAGE(u->lab().command(R"({"do": "shadow", "preset": "no_losses"})", why), why);
+		u->frame(1.0 / 60.0);
+	}
+	held(*on, *off);
+	pupil::Pupil p("data/benches/dilution.json", "data/tutorials/dilution.json"), q("data/benches/dilution.json", "data/tutorials/dilution.json");
+	p.ui->set_threaded(true);
+	held(*p.ui, *q.ui);
+}
+
 TEST_CASE("threaded: the screen is painted while a frame's steps run, and they are collected by whatever is asked next (Stage 164)") {
 	std::unique_ptr<lab::Ui> ui = busy(true);
 	press(*ui, "speed:60");
