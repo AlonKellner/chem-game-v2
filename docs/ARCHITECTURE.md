@@ -568,6 +568,12 @@ paragraph: a line break inside one reads as a space.
   `hosts/godot/optics_compute.cpp`: the two rules in the beams' passes' main (`LAB_IDLE_SKIP=0`,
   `LAB_COLOUR_TURNS=0`), the changed pixels' count kept by the exposure's pass, the beams' passes' groups from the
   tile a rectangle's corner is in. `hosts/headless/pass.cpp`: `--idle`, `--turns`, `--rays`. Tests: `test_work.cpp`.
+- (Stage 496, `docs/TDD_496_DRAWN_UNTIL_SEEN.md`) `optics_scene.hpp`: `OpticsRoom::held` (the screen's room asks for it;
+  off, a scene is as it is, to the bit), `OpticsScene::Held` and `held` (each body that holds something: its sets as
+  drawn), `OPTICS_COLOUR_HELD`, `OPTICS_SURFACE_HELD_PX`, `check_O43`. `src/optics_scene.cpp` `optics_compose`:
+  `seen_alike` (two sets seen the same), a body's sets and its liquid's surface (`SURFACE_PARTS` of its lie) taken from
+  the scene before where they have not moved visibly. `governor.hpp`: `Governor::frame`'s `load`, `GROWN`, `lifted` (a load
+  grown begins with less of the budget). Tests: `test_rekey.cpp`, `test_governor.cpp`.
 - (Stage 434) `governor.hpp` `Governor::FUTILE` 0.15 (a cut taken back where it buys under this share of what it would
   buy a frame of rays; Stage 216's 0.25), `PROBE_FUTILE` (a probe's raise, as before), `Rules::futile` (the test's).
 - (Stage 440) The per-pixel source's `step_pixel`: `halved`, a settled pixel whose rays moved and whose estimate came
