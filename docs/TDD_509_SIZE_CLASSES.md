@@ -77,7 +77,8 @@ passes.
 
 Within resolution or digest for digest: seed (0.62 of a resolution), yield, gravimetric, settle_or_spin, prepare, hydrate,
 ksp, separate, qualitative, freezing_point, freezing_ideal, heating_curve, the pressure session; solubility (read before
-the two rates were made again). Beyond, each for the user's approval:
+the two rates were made again). Beyond, approved by the user (2026-12-15) on these numbers; made again on the merge with main, where a reading that moves
+past them comes back to the user:
 
 | Where | The most (resolutions) | What moves | Why |
 |---|---|---|---|
