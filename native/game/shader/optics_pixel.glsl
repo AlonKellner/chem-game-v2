@@ -59,6 +59,10 @@ const int TEMPS_CONTENTS = 49; // where its contents' begin in that row (after i
 const int TEMPS_HOTTEST = 399; // its hottest
 const int HELD_AT = 336; // (Stage 316) where its held-up solids by height begin in its BANDS_ROW
 const int HELD_SAMPLES = 64;
+const int SEDIMENT_AT = 160; // (Stage 476) where a vessel's strata's table begins in its TEMPS_ROW: its sets, the first, its bands' tops
+const int SEDIMENT_SETS = 9;
+const int SEDIMENT_KEYS = 10; // (each part's key: 0 its own set's colour, k the first set's k-th)
+const int SEDIMENT_CLOUD = 19; // (Stage 487) what it holds up's key: its solids but its strata's
 const int LIGHT_ENTRIES = 4097;
 const int LIGHT_SIZE = LIGHT_ENTRIES + ROW; // a light's table, then the way back (Stage 46: two lights, one a range)
 const int MAX_LAYERS = 4; // bodies one pixel looks through
@@ -225,6 +229,14 @@ int body_of(int packed) {
 
 int set_in(int packed) {
 	return (packed / 256) * ROWS_PER_SET * ROW;
+}
+
+// (Stage 487, GAME_SPEC §11 A sediment's strata coloured) the set what a body holds up is coloured by: its strata's
+// table's (SEDIMENT_CLOUD: its solids but what its strata hold), else its own
+int cloud_set(int body) {
+	int table = set_of(body) * ROWS_PER_SET * ROW + TEMPS_ROW * ROW + SEDIMENT_AT;
+	float key = row_value(table + SEDIMENT_CLOUD);
+	return key > 0.5 ? int(row_value(table + 1)) + int(key - 0.5) : set_of(body);
 }
 
 
@@ -738,11 +750,20 @@ Layer flame_dark(Layer l, int flame) {
 	}
 	return l;
 }
+// (Stage 491) its layers alone: one past its count is not set (on the CPU, what the stack held: a body past the table)
 Path path_without(Path q, int flame) {
-	q.l0 = flame_dark(q.l0, flame);
-	q.l1 = flame_dark(q.l1, flame);
-	q.l2 = flame_dark(q.l2, flame);
-	q.l3 = flame_dark(q.l3, flame);
+	if (q.layers > 0) {
+		q.l0 = flame_dark(q.l0, flame);
+	}
+	if (q.layers > 1) {
+		q.l1 = flame_dark(q.l1, flame);
+	}
+	if (q.layers > 2) {
+		q.l2 = flame_dark(q.l2, flame);
+	}
+	if (q.layers > 3) {
+		q.l3 = flame_dark(q.l3, flame);
+	}
 	return q;
 }
 
@@ -896,16 +917,16 @@ float haze_seen(Layer l, float x, float y) {
 }
 
 // (Stage 490, GAME_SPEC §12 A bed seen through) the optical depth of a vessel's bed of grains seen through along the line
-// of sight at (x, y): its transport scattering a centimetre under its liquid's level and over it (MORE's w, as
+// of sight at (x, y): its transport scattering a centimetre under its liquid's level and over it (MORE's y, as
 // optics_scene's bed_code packs them: 1 + wet + 4096 dry, each from 1e-4 a cm in steps of 0.0035 in its log, 4000
-// opaque; 0: a sediment, as before) along its chord through the heap (a cone standing on the floor, MORE's z its foot's
-// radius and FORM's w its height, pixels; a sludge's foot past any vessel: level) within the vessel's
+// opaque; 0: a sediment, as before) along its chord through what lies (Stage 473: level to MORE's w over its floor, a cone
+// on it, MORE's z its foot's radius and FORM's w its top, pixels; a sludge's foot past any vessel: level) within the vessel's
 // (`bent`: a traced ray's, met under its floor: bent up through its base into the bed's foot, as it ended in an opaque
 // bed there; read at its floor)
 float bed_depth(int body, float x, float y, bool bent) {
 	int at = HEADER_VECS + body * BODY_VECS;
 	vec4 more = scene_vec(at + 2);
-	if (!(more.w > 0.0)) {
+	if (!(more.y > 0.0)) {
 		return 0.0;
 	}
 	vec4 rect = scene_vec(at);
@@ -919,10 +940,10 @@ float bed_depth(int body, float x, float y, bool bent) {
 	}
 	float radius = rect.z * 0.5;
 	float from_axis = x - (rect.x + radius);
-	float heap = more.z * (1.0 - up / form.w);
+	float heap = up < more.w ? radius : more.z * (1.0 - (up - more.w) / max(form.w - more.w, 0.001));
 	float half_chord = sqrt(max(min(radius * radius, heap * heap) - from_axis * from_axis, 0.0));
-	float dry = floor((more.w - 1.0) / 4096.0);
-	float code = y > form.z ? more.w - 1.0 - 4096.0 * dry : dry; // (under its liquid's surface, or over it)
+	float dry = floor((more.y - 1.0) / 4096.0);
+	float code = y > form.z ? more.y - 1.0 - 4096.0 * dry : dry; // (under its liquid's surface, or over it)
 	float per_cm = code > 3999.5 ? 1.0e4 : 1.0e-4 * exp((code - 1.0) * 0.0035);
 	return per_cm * 2.0 * half_chord * form.y;
 }
@@ -1079,20 +1100,24 @@ Layer layer_at(int i, vec2 p, float across, float up) {
 	// a sample half under the surface is half as deep in it: T^coverage
 	float below = clamp((p.y - form.z) / up + 0.5, 0.0, 1.0);
 	float wet = form.x < 0.5 ? max(below - under, 0.0) * side : below * cover;
-	float heap = form.x > 1.5 ? 0.0 : form.w * max(1.0 - abs(from_axis) / max(more.z, 0.001), 0.0);
+	// (Stage 473) a level under its heap (more.w: 0, none): the heap over it, its foot more.z from the axis
+	float heap = form.x > 1.5 ? 0.0 : more.w + (form.w - more.w) * max(1.0 - abs(from_axis) / max(more.z, 0.001), 0.0);
 	l.depth_cm = cm * wet;
 	// (Stage 382) the gas over its contents: in it, over its surface and its floor, under its rim (upside down, pouring:
 	// none)
 	l.gas_cm = form.x < 0.5 ? (flipped(i) ? 0.0 : cm * max(1.0 - clamp((rect.y - p.y) / up + 0.5, 0.0, 1.0) - max(below, under), 0.0) * side) : cm * (cover - wet);
 	l.haze = form.x > 1.5 ? 0.0 : 1.0 - exp(-(more.x * held_at(at, p.y) + bubbles_at(i, p.x, p.y, cm)) * cm * wet);
 	l.solid = form.w <= 0.0 ? 0.0 : (form.x < 0.5 ? max(clamp((p.y - (ground - heap)) / up + 0.5, 0.0, 1.0) - under, 0.0) * side : clamp((p.y - (ground - heap)) / up + 0.5, 0.0, 1.0) * cover);
-	if (more.w > 0.0 && form.x < 0.5) {
+	if (form.x < 0.5 && more.y > 0.0) {
 		// (Stage 490) its bed seen through: a haze of its grains along its chord, no sediment
 		l.haze = 1.0 - (1.0 - l.haze) * exp(-bed_depth(i, p.x, p.y, false) * side);
 		l.solid = 0.0;
 	}
 	l.wall = wall * cover;
 	l.cover = cover;
+	if (l.haze > 0.0 && l.solid <= 0.0) {
+		l.body = i + 256 * cloud_set(i); // (Stage 487: none of it its sediment, what it holds up's colour)
+	}
 	return l;
 }
 
@@ -1391,6 +1416,11 @@ Path path_of(vec2 p, float size) {
 		vec4 behind_changed = shape_vec(q.refractor * 15 + 8);
 		vec4 behind_zone = shape_vec(q.refractor * 15 + 9);
 		q.shape = vec2(q.shape.x, shape_vec(q.refractor * 15 + 7).y);
+#ifdef OPTICS_LIMITS_TAG
+		// (Stage 484) and the lifts' tag: the limits on its rays were lifted since (lab::Detail), so what was kept of them
+		// (a lattice corner, a kept beam, its history) is traced again
+		q.shape = vec2(q.shape.x, q.shape.y + 0.173 * float(OPTICS_LIMITS_TAG));
+#endif
 		q.content = vec2(q.content.x + 1.37 * behind_changed.z, q.content.y + 1.37 * behind_changed.w);
 		q.zone = vec2(min(q.zone.x, behind_zone.x), max(q.zone.y, behind_zone.y));
 		q.key.w = q.key.w + 0.73 * scene_vec(HEADER_VECS + q.refractor * BODY_VECS + 7).z + 0.61 * q.shape.x + 0.47 * q.shape.y + 0.53 * q.content.x;
@@ -2565,12 +2595,21 @@ vec2 body_does(Layer l, float colour, float scatter, float glow, float skin_dept
 const int SHAPE_PATCH = 6;
 // The meetings a ray is allowed in one shape, and how often it may be turned back in it (Stage 33;
 // lab/optics_trace.hpp: MEETINGS_MOST, TURNS_MOST, and why). After either it goes straight on.
+#ifdef OPTICS_LIMITS_LIVE
+#define TRACE_MOST (OPTICS_TRACE_MOST_ASKED) // (Stage 484) a frame's value, not a constant
+#define TRACE_TURNS (OPTICS_TRACE_TURNS_ASKED)
+#else
 #ifdef OPTICS_TRACE_MOST_ASKED
 const int TRACE_MOST = OPTICS_TRACE_MOST_ASKED; // (Stage 221) a study's limit, for timing alone (the host's LAB_TRACE_MOST)
 #else
 const int TRACE_MOST = 16;
 #endif
+#ifdef OPTICS_TRACE_TURNS_ASKED
+const int TRACE_TURNS = OPTICS_TRACE_TURNS_ASKED; // (Stage 465) a study's limit, as TRACE_MOST's (the host's LAB_TRACE_TURNS)
+#else
 const int TRACE_TURNS = 4;
+#endif
+#endif
 // (Stage 96) a patch of a path's shape is bounded about its piece's y as well: from its x toward its z by this angle
 // (0: all the way round; set while a piece's patches are tried, pieces_meet)
 #ifndef OPTICS_THREAD
@@ -4750,6 +4789,11 @@ Traced trace_group(int s, vec3 from, vec3 heading, float n_glass, float n_core, 
 	r.g_r3 = uint(0);
 	// the members: their shapes, what lies in them, how deep they stand, their cores, and their frames from the first's
 	int members = root >= 0 ? group_count(root) : 1;
+#ifdef OPTICS_MEMBERS_ASKED
+	if (OPTICS_MEMBERS_ASKED == 0) {
+		members = 1; // (Stage 465, a study's limit: LAB_MEMBERS_BENT=0) what stands in a vessel is met as it lies (ray_met)
+	}
+#endif
 	if (members == 1) {
 		return as_group(trace_one(s, from, heading, n_glass, n_core, block, alpha_glass, alpha_core, k_core, nm, from_here));
 	}
@@ -5316,6 +5360,7 @@ struct BodyMet {
 	float chord;
 	bool left;
 	bool solid; // it ended in the body's sediment (Stage 30)
+	float stratum; // (Stage 476) and in which of its strata (stratum_of; 0: its own colour)
 	uint route;
 	vec3 at;
 	vec3 toward;
@@ -5431,6 +5476,41 @@ float met_turned(BodyMet e, int k) {
 
 // (Stage 430) what meets nothing: a line on through lp along lu. Its own function, so that a search that starts from it
 // (ray_met) holds no copy of the tracer for it
+// (Stage 476, GAME_SPEC §11 A sediment's strata coloured) the colour a ray that ended in a body's sediment at p (the
+// screen's frame) takes: the key of the part it ended in, by its level in the body's lie (the band under whose top it
+// lies, else its pile; SEDIMENT_AT's table). 0: its own set's colour; k: the k-th set from the table's first (sediment_set)
+float stratum_of(int body, vec3 p) {
+	int table = set_of(body) * ROWS_PER_SET * ROW + TEMPS_ROW * ROW + SEDIMENT_AT;
+	float parts = row_value(table);
+	if (!(parts > 0.5)) {
+		return 0.0;
+	}
+	int block = body * SHAPE_BLOCK;
+	vec4 turn = shape_vec(block + 1);
+	vec4 rect = shape_vec(block + 2);
+	bool turned = shape_vec(block).w != 0.0;
+	float c = turned ? turn.z : 1.0;
+	float sn = turned ? turn.w : 0.0;
+	vec2 pivot = turned ? vec2(turn.x, turn.y) : vec2(0.0, 0.0);
+	float cm = scene_vec(HEADER_VECS + body * BODY_VECS + 1).y;
+	float x = (pivot.x + (p.x - pivot.x) * c + (p.y - pivot.y) * sn - (rect.x + rect.z * 0.5)) * cm;
+	float y = (rect.y + rect.w - (pivot.y - (p.x - pivot.x) * sn + (p.y - pivot.y) * c)) * cm;
+	vec4 up = shape_vec(block + 3);
+	float level = up.x * x + up.y * y;
+	int part = int(parts + 0.5) - 1; // (its pile, unless under a band's top)
+	for (int j = SEDIMENT_SETS - 2; j >= 0; j--) {
+		if (float(j) < parts - 1.5 && level <= row_value(table + 2 + j) + 2.0e-3) {
+			part = j;
+		}
+	}
+	return row_value(table + SEDIMENT_KEYS + part);
+}
+// the set a layer that met a body `how` (met_put's: 3 + its key where it ended in its sediment) is coloured by; (Stage
+// 487) one under 2.5, none of it its sediment, by what it holds up's (cloud_set)
+int sediment_set(int body, float how) {
+	return how > 3.5 ? int(row_value(set_of(body) * ROWS_PER_SET * ROW + TEMPS_ROW * ROW + SEDIMENT_AT + 1)) + int(how - 3.5) : how < 2.5 ? cloud_set(body) : set_of(body);
+}
+
 BodyMet body_none(vec3 lp, vec3 lu) {
 	BodyMet e;
 	e.met = false;
@@ -5441,6 +5521,7 @@ BodyMet body_none(vec3 lp, vec3 lu) {
 	e.chord = 0.0;
 	e.left = true;
 	e.solid = false;
+	e.stratum = 0.0;
 	e.route = uint(0);
 	e.at = lp;
 	e.toward = lu;
@@ -5591,6 +5672,11 @@ BodyMet trace_body(int body, int core, float nm, float z_axis, vec3 lp, vec3 lu,
 	vec2 out_u = vec2(l.toward.x, -l.toward.y);
 	e.at = vec3(pivot.x + (out_p.x - pivot.x) * c - (out_p.y - pivot.y) * sn, pivot.y + (out_p.x - pivot.x) * sn + (out_p.y - pivot.y) * c, z_axis + l.at.z / cm);
 	e.toward = vec3(out_u.x * c - out_u.y * sn, out_u.x * sn + out_u.y * c, l.toward.z);
+#ifdef OPTICS_GROUPS
+	e.stratum = e.g_solid >= 0 ? stratum_of(e.g_solid, e.at) : 0.0;
+#else
+	e.stratum = e.solid ? stratum_of(body, e.at) : 0.0;
+#endif
 	if (l.m_share > 0.0) {
 		// (Stage 109) the beam's mirror, put on the screen as the ray it leaves on is, and the room read along it
 		vec2 m_p = vec2(axis + l.m_at.x / cm, base - l.m_at.y / cm);
@@ -6097,7 +6183,11 @@ RayMet ray_met(vec2 p, float nm, bool lit) {
 	vec2 b_where = vec2(0.0, 0.0);
 	bool from_fork = false;
 	bool b_through = false;
+#ifdef OPTICS_LEGS_ASKED
+	for (int leg = 0; leg < OPTICS_LEGS_ASKED; leg++) { // (Stage 465: LAB_LEGS) the legs walked
+#else
 	for (int leg = 0; leg < 3; leg++) {
+#endif
 		if (leg >= 1) {
 			if (!lit || (leg == 1 ? m_slot < 0 : b_slot < 0)) {
 				break; // (no first clear surface: none later either; or its light not asked)
@@ -6116,6 +6206,18 @@ RayMet ray_met(vec2 p, float nm, bool lit) {
 			r.bslot = -1; // (a leg's own branch is none: what the main ray's holds is main_r's)
 		}
 		int bent_count = 0;
+#ifdef OPTICS_BENT_MOST_ASKED
+		int bent_bodies = 0; // (Stage 465, a study's limit: LAB_BENT_MOST) the complexes that have bent it on its way in
+#endif
+#ifdef OPTICS_MEMBERS_ASKED
+		// (Stage 465, a study's limit: LAB_MEMBERS_BENT) 1: a vessel and what stands in it each traced alone, as vessels of
+		// their own: what stands in it first, where the ray comes to it (seen where it is, by a ray the outer vessel has
+		// not bent), then the outer vessel alone from where that left. The layer is walked again for each: those met.
+		// 0: what stands in a vessel is not traced at all: met as it lies, as a flat thing is (below)
+		bool each_alone = OPTICS_MEMBERS_ASKED == 1;
+		vec4 alone_met = vec4(-1.0);
+		int alone_count = 0;
+#endif
 		int spans = 0; // (Stage 96) the bridges it has met: each one vessel, in whichever of its layers (a reflected ray's: afresh)
 		vec3 lp = leg == 0 ? vec3(p.x, p.y, -(scene_vec(3).y + 1.0) * gap - 400.0) : (leg == 1 ? m_p : b_at);
 		vec3 lu = leg == 0 ? vec3(0.0, 0.0, 1.0) : (leg == 1 ? m_u : b_u);
@@ -6176,9 +6278,15 @@ RayMet ray_met(vec2 p, float nm, bool lit) {
 				if (k > hi) {
 					break;
 				}
+#ifdef OPTICS_MEMBERS_ASKED
+				if (from_fork ? k != b_body : ((in_complex(k) && !each_alone) || hidden(k) || (each_alone && (float(k) == alone_met.x || float(k) == alone_met.y || float(k) == alone_met.z || float(k) == alone_met.w)))) {
+					continue; // (each alone: every body its own, once)
+				}
+#else
 				if (from_fork ? k != b_body : (in_complex(k) || hidden(k))) {
 					continue; // (a complex is met by its first; a branch, by its own)
 				}
+#endif
 				if (spans != 0 && group_count(k) <= 1 && (span_bit(k) & spans) != 0) {
 					continue; // (Stage 96) a bridge it has met in another layer, alone in this one: the same vessel
 				}
@@ -6204,13 +6312,26 @@ RayMet ray_met(vec2 p, float nm, bool lit) {
 				} else if (!from_fork && (!bends || (through_hand && in_panel(k)) || (past_view && of_view(k)) || !reaches_group(k, lp, lu))) {
 					continue;
 				}
+#ifdef OPTICS_BENT_MOST_ASKED
+				if (!back && !from_fork && leg == 0 && bent_bodies >= OPTICS_BENT_MOST_ASKED) {
+					continue; // (as many have bent it as may: this one is met as it lies, below)
+				}
+#endif
 				float row = from_fork ? b_row : (abs(lu.z) > 1.0e-6 ? lp.y + (zk - lp.z) * lu.y / lu.z : lp.y);
 #ifdef OPTICS_WORK_HOOK
 				OPTICS_WORK_HOOK(0);
 #endif
+#ifdef OPTICS_MEMBERS_ASKED
+				BodyMet e = trace_body(k, trace_core(k, row), nm, zk, lp, lu, each_alone, from_fork ? b_here : vec4(-1.0), row);
+				// (each alone: what stands in a vessel before the vessel)
+				float sooner = each_alone && !back && !from_fork && in_complex(k) ? 1.0e6 : 0.0;
+				if (e.met && (from_fork || ((!back || e.entry > 1.0e-3) && e.entry - sooner < best))) {
+					best = e.entry - sooner;
+#else
 				BodyMet e = trace_body(k, trace_core(k, row), nm, zk, lp, lu, false, from_fork ? b_here : vec4(-1.0), row);
 				if (e.met && (from_fork || ((!back || e.entry > 1.0e-3) && e.entry < best))) {
 					best = e.entry;
+#endif
 					which = k;
 					met = e;
 					if (back) {
@@ -6235,9 +6356,9 @@ RayMet ray_met(vec2 p, float nm, bool lit) {
 					spans = spans | span_bit(b);
 					bool solid = met_solid(met, b);
 					h = route_mix(h, uint(b * 8 + 6));
-					h = route_mix(h, met_route(met, j));
+					h = route_mix(h, met_route(met, j) + (solid ? uint(met.stratum) * 7919u : 0u));
 					if (r.count < 4) {
-						r = met_put(r, r.count, vec4(float(b), solid ? 3.0 : 1.0, met_pass(met, j), solid ? 2.0 * met_chord(met, j) : met_chord(met, j)), b_where, met_absorbed(met, j), vec2(0.0, 0.0));
+						r = met_put(r, r.count, vec4(float(b), solid ? 3.0 + met.stratum : 1.0, met_pass(met, j), solid ? 2.0 * met_chord(met, j) : met_chord(met, j)), b_where, met_absorbed(met, j), vec2(0.0, 0.0));
 						r = met_gas_put(r, r.count, met_gas(met, j));
 						r.count = r.count + 1;
 					}
@@ -6274,7 +6395,7 @@ RayMet ray_met(vec2 p, float nm, bool lit) {
 						spans = spans | span_bit(b);
 						bool solid = met_solid(met, b);
 						h = route_mix(h, uint(b * 8 + 6));
-						h = route_mix(h, met_route(met, j));
+						h = route_mix(h, met_route(met, j) + (solid ? uint(met.stratum) * 7919u : 0u));
 						if (r.count < 4) {
 							vec2 mirror = vec2(0.0, 0.0);
 							if (leg == 0) {
@@ -6331,7 +6452,7 @@ RayMet ray_met(vec2 p, float nm, bool lit) {
 									mirror.x = met_turned(met, j); // (a correction's: every share it turned away is its branches', drawn)
 								}
 							}
-							r = met_put(r, r.count, vec4(float(b), solid ? 3.0 : 1.0, met_pass(met, j), solid ? 2.0 * met_chord(met, j) : met_chord(met, j)), where_best, met_absorbed(met, j), mirror);
+							r = met_put(r, r.count, vec4(float(b), solid ? 3.0 + met.stratum : 1.0, met_pass(met, j), solid ? 2.0 * met_chord(met, j) : met_chord(met, j)), where_best, met_absorbed(met, j), mirror);
 							r = met_gas_put(r, r.count, met_gas(met, j));
 							r.count = r.count + 1;
 							a_hat = a_hat * met_pass(met, j);
@@ -6365,6 +6486,9 @@ RayMet ray_met(vec2 p, float nm, bool lit) {
 				float zk = z + depth_of(k);
 				vec2 at_k = vec2(ap.x + (zk - ap.z) * au.x / au.z, ap.y + (zk - ap.z) * au.y / au.z);
 				if (k == hit) {
+#ifdef OPTICS_BENT_MOST_ASKED
+					bent_bodies = bent_bodies + 1;
+#endif
 					bool gone = !met.left || met.toward.z <= 0.05;
 					for (int j = 0; j < 4; j++) {
 						if (j >= met_count(met)) {
@@ -6384,7 +6508,7 @@ RayMet ray_met(vec2 p, float nm, bool lit) {
 						through_hand = through_hand || layer > 0.5; // (it met what is in hand: Stage 61)
 						float rowb = ap.y + (zb - ap.z) * au.y / au.z;
 						h = route_mix(h, uint(b * 8 + 1 + (l.solid > 0.5 ? 2 : 0) + (l.depth_cm > 0.0 ? 4 : 0)));
-						h = route_mix(h, met_route(met, j) + (gone ? 2147483648u : 0u));
+						h = route_mix(h, met_route(met, j) + (gone ? 2147483648u : 0u) + (solid ? uint(met.stratum) * 7919u : 0u));
 						h = route_mix(h, uint(trace_core(b, rowb)));
 						if (r.count < 4) {
 							vec2 mirror = vec2(0.0, 0.0);
@@ -6443,7 +6567,7 @@ RayMet ray_met(vec2 p, float nm, bool lit) {
 								}
 							}
 							// (3: a body that bent it and in whose sediment it ended: lit by the room through the liquid, there and back)
-							r = met_put(r, r.count, vec4(float(b), solid ? 3.0 : 1.0, met_pass(met, j), solid ? 2.0 * met_chord(met, j) : met_chord(met, j)), wb, met_absorbed(met, j), mirror);
+							r = met_put(r, r.count, vec4(float(b), solid ? 3.0 + met.stratum : 1.0, met_pass(met, j), solid ? 2.0 * met_chord(met, j) : met_chord(met, j)), wb, met_absorbed(met, j), mirror);
 							r = met_gas_put(r, r.count, met_gas(met, j));
 							r.count = r.count + 1;
 							a_hat = a_hat * met_pass(met, j);
@@ -6473,9 +6597,37 @@ RayMet ray_met(vec2 p, float nm, bool lit) {
 					continue;
 				}
 				vec4 rect = scene_vec(HEADER_VECS + k * BODY_VECS);
+#if defined(OPTICS_BENT_MOST_ASKED) || defined(OPTICS_MEMBERS_ASKED)
+				// (Stage 465, a study's limits) a vessel that bends, not traced: met as it lies, as a flat thing is (its layer
+				// where the line crosses it, unbent). One past the vessels that may bend a ray: on the line as it arrives. What
+				// stands in a vessel (LAB_MEMBERS_BENT=0): on the line the ray has inside that vessel, from where it went in to
+				// where it came out (seen where the vessel's liquid puts it); past the vessel's outline, on the line as it arrives
+				bool as_lies = false;
+#ifdef OPTICS_MEMBERS_ASKED
+				if (alone_count > 0) {
+					continue; // (the layer walked again for another of its vessels: its flat things were met the first time)
+				}
+				if (OPTICS_MEMBERS_ASKED == 0 && in_complex(k) && trace_bends(k)) {
+					as_lies = true;
+					if (hit >= 0 && k > hit && k < hit + group_count(hit)) {
+						vec3 in_at = ray_point(ap, au, met.entry);
+						float deep = met.at.z - in_at.z;
+						float along_it = deep > 1.0e-6 ? clamp((body_z(k) - in_at.z) / deep, 0.0, 1.0) : 0.5;
+						at_k = vec2(mix(in_at.x, met.at.x, along_it), mix(in_at.y, met.at.y, along_it));
+					}
+				}
+#endif
+#ifdef OPTICS_BENT_MOST_ASKED
+				as_lies = as_lies || (leg == 0 && hit < 0 && bent_bodies >= OPTICS_BENT_MOST_ASKED && trace_bends(k));
+#endif
+				if ((trace_bends(k) && !as_lies) || hidden(k) || (through_hand && in_panel(k)) || (past_view && of_view(k)) || !(at_k.x >= rect.x - 1.0 && at_k.x <= rect.x + rect.z + 1.0 && at_k.y >= rect.y - 1.0 && at_k.y <= rect.y + rect.w + 1.0)) {
+					continue;
+				}
+#else
 				if (trace_bends(k) || hidden(k) || (through_hand && in_panel(k)) || (past_view && of_view(k)) || !(at_k.x >= rect.x - 1.0 && at_k.x <= rect.x + rect.z + 1.0 && at_k.y >= rect.y - 1.0 && at_k.y <= rect.y + rect.w + 1.0)) {
 					continue;
 				}
+#endif
 				Layer l = layer_at(k, at_k, 1.0e-3, 1.0e-3);
 				if (!(l.cover > 0.5)) {
 					continue; // a thing the ray passes beside
@@ -6512,6 +6664,15 @@ RayMet ray_met(vec2 p, float nm, bool lit) {
 					break;
 				}
 			}
+#ifdef OPTICS_MEMBERS_ASKED
+			if (each_alone && hit >= 0 && alone_count < 4 && !done && !back) {
+				alone_met = vec4(float(hit), alone_met.x, alone_met.y, alone_met.z);
+				alone_count = alone_count + 1;
+				continue; // (the layer again, from where that vessel left the ray: its others)
+			}
+			alone_met = vec4(-1.0);
+			alone_count = 0;
+#endif
 			last = first - 1;
 		}
 		float side = scene_vec(3).z;
@@ -6538,6 +6699,14 @@ RayMet ray_met(vec2 p, float nm, bool lit) {
 		}
 		r.route = h;
 		trace_spans = 0; // (no ray's bridges are another's)
+#ifdef OPTICS_LEGS_ASKED
+		if (OPTICS_LEGS_ASKED < 2 && leg == 0 && lit && m_slot >= 0) {
+			// (Stage 465, a study's limit) the first clear surface's mirror not walked: what it brings is the wall's light at
+			// the pixel, by its share (the room it would have met is nearly that)
+			float stood = m_w * wall_point(p);
+			r.mlit = vec4(m_slot == 0 ? r.mlit.x + stood : r.mlit.x, m_slot == 1 ? r.mlit.y + stood : r.mlit.y, m_slot == 2 ? r.mlit.z + stood : r.mlit.z, m_slot == 3 ? r.mlit.w + stood : r.mlit.w);
+		}
+#endif
 		if (leg >= 1) {
 			// the mirror's ray: its light (as a ray's: what it met times the wall where it lands, and what they put in), to
 			// the body whose surface turned it (not the ray's route: a beam reads it at its middle ray, the corrections bring
@@ -6620,6 +6789,25 @@ RayMet ray_met(vec2 p, float nm, bool lit) {
 			main_r.span = vec2(min(main_r.span.x, r.span.x), max(main_r.span.y, r.span.y));
 			r = main_r;
 		}
+#ifdef OPTICS_LEGS_ASKED
+		// (Stage 465: LAB_LEGS under 3) the later branch not walked: its share crosses the body whose surface turned it as
+		// the ray itself did (the same chord of what lies in it, coloured where the beam is read) and brings the wall's
+		// light at the pixel: clear glass over the wall keeps its light, and what the ray is dark in (mercury behind
+		// glass) is dark in its branch too. No body's colour is in what it brings
+		if (OPTICS_LEGS_ASKED < 3 && leg == OPTICS_LEGS_ASKED - 1 && lit && b_slot >= 0) {
+			float stood = wall_point(p);
+			vec4 own_met = met_slot(r, b_slot);
+			r.bgeo = vec4(ray_draw < 0.0 ? b_best : b_total / max(b_ahat, 1.0e-12), own_met.z, own_met.w, stood);
+			r.bnext = vec4(-1.0, 0.0, 1.0, 0.0);
+			r.bnwhere = vec4(0.0, 0.0, 0.0, stood);
+			r.bat = vec4(met_where(r, b_slot).x, met_where(r, b_slot).y, r.absorb[b_slot], own_met.y);
+			r.bown = 1.0;
+			r.bslot = b_slot;
+			if (ray_draw < 0.0) {
+				r.mshare = vec4(b_slot == 0 ? r.mshare.x + b_best : r.mshare.x, b_slot == 1 ? r.mshare.y + b_best : r.mshare.y, b_slot == 2 ? r.mshare.z + b_best : r.mshare.z, b_slot == 3 ? r.mshare.w + b_best : r.mshare.w);
+			}
+		}
+#endif
 	}
 	return r;
 }
@@ -6812,6 +7000,23 @@ struct Beam {
 	vec2 span; // the rows of the screen between which its rays met bodies that something lies in (Stage 33)
 };
 
+#ifdef OPTICS_NODES_ASKED
+// (Stage 465, a study's limit: LAB_NODES) The wavelengths a beam's rays are traced at: 4, the nodes; 2, the stretch's
+// ends, the two between them a straight line from one to the other (the check between the nodes still traced); 1, one
+// ray near 550 nm, every wavelength's ray landing where it does. A prism's and a grating's pixels keep the four.
+OPTICS_THREAD int beam_nodes = 4;
+int nodes_for(Path q) {
+	bool prism = q.refractor >= 0 && scene_vec(HEADER_VECS + q.refractor * BODY_VECS + 1).x > 1.5;
+	return q.ways || prism ? 4 : OPTICS_NODES_ASKED;
+}
+vec4 nodes_between(vec4 v, bool straight) {
+	return straight && v.x >= 0.0 && v.w >= 0.0 ? vec4(v.x, mix(v.x, v.w, 1.0 / 3.0), mix(v.x, v.w, 2.0 / 3.0), v.w) : vec4(v.x, v.x, v.w, v.w);
+}
+vec4 nodes_landing(vec4 v, bool straight) {
+	return straight ? vec4(v.x, mix(v.x, v.w, 1.0 / 3.0), mix(v.x, v.w, 2.0 / 3.0), v.w) : vec4(v.x, v.x, v.w, v.w);
+}
+#endif
+
 // ---- corners shared (GAME_SPEC §12.3, Stage 33)
 //
 // A pixel's beam is its middle ray and its four corners', and a corner is four pixels'. So the corners' rays are
@@ -6835,11 +7040,17 @@ void corner_step(vec2 corner) {
 	vec2 content = vec2(0.0, 0.0);
 	vec2 zone = vec2(1.0e30, -1.0e30);
 	bool near = near_any(corner);
+#ifdef OPTICS_NODES_ASKED
+	int corner_nodes = OPTICS_NODES_ASKED;
+#endif
 	if (near) {
 		Path q = path_of(corner, 1.0);
 		key = vec2(q.shape.x + 0.5, q.shape.y);
 		content = q.content;
 		zone = q.zone;
+#ifdef OPTICS_NODES_ASKED
+		corner_nodes = nodes_for(q);
+#endif
 	}
 	vec4 was = corner_vec(at + 2);
 	// (Stage 114: a corner whose ray reached a neighbour of its own layer, passed.w, is traced at every frame)
@@ -6864,7 +7075,14 @@ void corner_step(vec2 corner) {
 		int way = ray_way;
 		ray_way = 0;
 		for (int w = 0; w < 4; w++) {
+#ifdef OPTICS_NODES_ASKED
+			if (!(corner_nodes >= 4 || w == 0 || (corner_nodes >= 2 && w == 3))) {
+				continue;
+			}
+			RayMet m = ray_met(corner, place_nm(corner_nodes == 1 ? 0.685 : float(w) / 3.0), false);
+#else
 			RayMet m = ray_met(corner, place_nm(float(w) / 3.0), false);
+#endif
 			xs[w] = m.x;
 			ys[w] = m.y;
 			span = vec2(min(span.x, m.span.x), max(span.y, m.span.y));
@@ -6874,6 +7092,15 @@ void corner_step(vec2 corner) {
 				same = false;
 			}
 		}
+#ifdef OPTICS_NODES_ASKED
+		if (corner_nodes == 1) {
+			xs = vec4(xs.x);
+			ys = vec4(ys.x);
+		} else if (corner_nodes == 2) {
+			xs = nodes_landing(xs, same);
+			ys = nodes_landing(ys, same);
+		}
+#endif
 		ray_way = way;
 	}
 	corner_put(at, xs);
@@ -6888,6 +7115,7 @@ Layer beam_layer(vec4 met) {
 	Layer l = layer_at(int(met.x), vec2(met.z, met.w), 1.0e-3, 1.0e-3);
 	if (met.y > 0.5 && lies_in(int(met.x))) {
 		l.solid = met.y > 2.5 ? 1.0 : 0.0; // (what lies in it is traced, Stage 30)
+		l.body = int(met.x) + 256 * sediment_set(int(met.x), met.y); // (Stage 476: its stratum's colour)
 	}
 	return l;
 }
@@ -7097,6 +7325,9 @@ Beam beam_trace(int kind, int side, vec2 p0, vec2 p1, vec2 p2, vec2 p3, vec2 pc,
 	int points = kind == 2 ? 1 : 5;
 	// (a whole pixel's beam over the whole spectrum, in a grating's first way: its corners are the lattice's)
 	bool latticed = lattice_on && kind == 0 && g_lo <= 0.0 && g_hi >= 1.0 && ray_way == 0 && p1.x - p0.x == 1.0 && p2.y - p0.y == 1.0;
+#ifdef OPTICS_NODES_ASKED
+	RayMet node_kept; // (Stage 465, a study's limit) the node last traced: a node not traced takes it, and is set right below
+#endif
 	for (int j = 0; j < 5; j++) {
 		if (j >= points) {
 			break;
@@ -7143,7 +7374,15 @@ Beam beam_trace(int kind, int side, vec2 p0, vec2 p1, vec2 p2, vec2 p3, vec2 pc,
 				m.y = corner_vec(at + 1)[w];
 				m.route = same || w == 0 ? first : first ^ 1u; // (at a later node it goes another way: which, no one asks)
 			} else {
+#ifdef OPTICS_NODES_ASKED
+				if (beam_nodes >= 4 || kind == 2 || w == 0 || (beam_nodes >= 2 && w >= 3)) {
+					float place = beam_nodes == 1 && kind != 2 ? 0.685 : (w == 4 ? 1.0 / 6.0 : float(w) / 3.0);
+					node_kept = ray_met(p, place_nm(mix(g_lo, g_hi, place)), j == 0 && w != 4);
+				}
+				m = node_kept;
+#else
 				m = ray_met(p, place_nm(mix(g_lo, g_hi, w == 4 ? 1.0 / 6.0 : float(w) / 3.0)), j == 0 && w != 4); // (the middle ray's light is the beam's)
+#endif
 			}
 			if (w == 4) {
 				b.px = m.x;
@@ -7188,6 +7427,51 @@ Beam beam_trace(int kind, int side, vec2 p0, vec2 p1, vec2 p2, vec2 p3, vec2 pc,
 			}
 		}
 	}
+#ifdef OPTICS_NODES_ASKED
+	if (kind != 2 && beam_nodes == 2) {
+		// the two nodes between the ends: a straight line from one end's to the other's where the middle ray goes one way
+		// at both (else each the nearer end's own)
+		bool one_way = b.c0 == b.c3;
+		b.c1 = b.c0;
+		b.c2 = b.c3;
+		b.x0 = nodes_landing(b.x0, true);
+		b.y0 = nodes_landing(b.y0, true);
+		b.x1 = nodes_landing(b.x1, true);
+		b.y1 = nodes_landing(b.y1, true);
+		b.x2 = nodes_landing(b.x2, true);
+		b.y2 = nodes_landing(b.y2, true);
+		b.x3 = nodes_landing(b.x3, true);
+		b.y3 = nodes_landing(b.y3, true);
+		b.cx = nodes_landing(b.cx, one_way);
+		b.cy = nodes_landing(b.cy, one_way);
+		b.pass0 = nodes_between(b.pass0, one_way);
+		b.chord0 = nodes_between(b.chord0, one_way);
+		b.pass1 = nodes_between(b.pass1, one_way);
+		b.chord1 = nodes_between(b.chord1, one_way);
+		b.gas0 = nodes_between(b.gas0, one_way);
+		b.gas1 = nodes_between(b.gas1, one_way);
+		b.absorb0 = nodes_between(b.absorb0, one_way);
+		b.absorb1 = nodes_between(b.absorb1, one_way);
+		b.mshare0 = nodes_between(b.mshare0, one_way);
+		b.mshare1 = nodes_between(b.mshare1, one_way);
+		b.mlit0 = nodes_between(b.mlit0, one_way);
+		b.mlit1 = nodes_between(b.mlit1, one_way);
+		b.bshare0 = nodes_between(b.bshare0, one_way);
+		b.bown0 = nodes_between(b.bown0, one_way);
+		b.bpass0 = nodes_between(b.bpass0, one_way);
+		b.bchord0 = nodes_between(b.bchord0, one_way);
+		b.bbeyond0 = nodes_between(b.bbeyond0, one_way);
+		b.bshare1 = nodes_between(b.bshare1, one_way);
+		b.bown1 = nodes_between(b.bown1, one_way);
+		b.bpass1 = nodes_between(b.bpass1, one_way);
+		b.bchord1 = nodes_between(b.bchord1, one_way);
+		b.bbeyond1 = nodes_between(b.bbeyond1, one_way);
+		b.nhas = nodes_between(b.nhas, one_way);
+		b.npass = nodes_between(b.npass, one_way);
+		b.nchord = nodes_between(b.nchord, one_way);
+		b.nabs = nodes_between(b.nabs, one_way);
+	}
+#endif
 	if (kind == 2) {
 		// one ray: the same at every node, and its corners its own
 		b.cx = vec4(b.cx[only]);
@@ -7753,7 +8037,7 @@ vec2 slot_does(vec4 slot, vec2 where, float absorbed, vec2 mirror, float nm, flo
 	} else {
 		l.haze = haze_seen(l, seen_at.x, seen_at.y); // (Stage 233: as drawn)
 	}
-	int start = set_of(body) * ROWS_PER_SET * ROW;
+	int start = sediment_set(body, bent ? slot.y : (l.solid > 0.0 ? 3.0 : 1.0)) * ROWS_PER_SET * ROW; // (Stage 476: where it ended in its sediment, its stratum's; Stage 487: none of it, what it holds up's)
 	float glow = glow_of(body, start, where, 1.0e-3, 1.0e-3, nm, l.solid);
 	return body_does(l, row_at(start + ROW, nm), haze_colour(body, start, seen_at.x, seen_at.y, bent ? slot.w : l.depth_cm, nm), glow, row_at(start + 2 * ROW, nm), liquid_at(body, start, nm, where) * (bent ? slot.w : l.depth_cm + l.glowing) + gas_depth(l, start, nm), bent ? slot.z : 1.0, bent ? absorbed : 0.0, room, bent ? mirror : vec2(0.0, 0.0), heat_of(body, start, where, nm));
 }
@@ -8586,6 +8870,9 @@ Beam kept_beam(int at) {
 
 BeamPair beam_means(Path q, int n, float offset, Cuts cuts, float u_first, float u_last, bool single, int rays, bool fixed_too) {
 	bubbles_for(q); // (Stage 233)
+#ifdef OPTICS_NODES_ASKED
+	beam_nodes = nodes_for(q); // (Stage 465, a study's limit)
+#endif
 	BeamPair pair;
 	ray_chained = false;
 	pair.fixed_estimate = vec3(0.0);
@@ -9613,7 +9900,11 @@ PixelState step_pixel(Path q, PixelState s, vec2 p, int frame, float scale) {
 				// footprint misplaces a little, is found by its corrections alone, and it asks as a rim does)
 				bool in_need = points >= 2.0 * float(LEAST_BATCH) && noise / (TARGET * TARGET) > points;
 				if (record.w > 0.5 && record.z == floor(q.x) + 1920.0 * floor(q.y) && kind - (kind > 7.5 ? 8.0 : 0.0) > 3.5 && !in_need) {
+#ifdef OPTICS_ONE_WAY_ASKED
+					ask = ask * 0.125 * float(OPTICS_ONE_WAY_ASKED); // (Stage 465, a study's knob: LAB_ONE_WAY) the eighths it asks: 0, none
+#else
 					ask = ask * 0.125;
+#endif
 				}
 			}
 			float scaled = ask * scale;

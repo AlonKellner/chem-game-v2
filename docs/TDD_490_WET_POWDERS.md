@@ -12,7 +12,7 @@ with data and create the correct general (and specific if required) solution"; t
 | 0 | The physics and its data (below; `docs/DATA_SOURCES.md` "Wet powders, Stage 490") | done |
 | 1 | A grain's scattering as its surface's (Mie against what is around it) and its inner scatterers' (bubbles, inclusions: the same in any medium); ice's bubbles | done: `mie::inner_per_um`, `data/grains.json` `inner`; a freezer cube's 0.85 lies at 0.66 under water (0.31 without its bubbles) |
 | 1b | (found in phase 2, the user's choices 2026-12-14) a grain's absorption from its k where sourced (ice's, Warren and Brandt); the kernel's mush keeps a growing solid's pieces; melting's heat at rest by each grain's share of the liquid | done: `mie::grain_reflectance`, `absorption_share`; `sim.cpp`'s Stage 71 rule by area; Nu = 2 / (1 − a/b) |
-| 2 | A sediment as a bed of finite depth: the ray passes through it as through a haze, its depth by its grains' transport scattering; opaque where that is deep (every bed today, to the bit) | done: `bed_code` (MORE w), `bed_depth`; crushed ice in water L 92 against the water's 88, out of it 96-98 |
+| 2 | A sediment as a bed of finite depth: the ray passes through it as through a haze, its depth by its grains' transport scattering; opaque where that is deep (every bed today, to the bit) | done: `bed_code` (MORE y), `bed_depth`; crushed ice in water L 92 against the water's 88, out of it 96-98 |
 | 3 | A damp bed (out of its liquid, within its capillary rise) | done as the level its liquid fills its pores to; no rise over it, no film's trap from the side (below) |
 | 4 | Records, pictures, the look | |
 
@@ -76,7 +76,7 @@ Warren and Brandt's k, a large weakly absorbing sphere's Q_abs = α (2D/3) m²(1
 
 **The bed seen through.** The scene works out each vessel's bed's transport scattering a centimetre in its liquid and in
 air, 1.5 φ t / D by its grains' counts and sizes (`mie::grain_transport`: Mie at 589 nm plus the inner term), and packs
-both in MORE's w (`bed_code`: two 12-bit codes, 0.35 % in their logs, exact in a float; 0 an opaque bed, as before, which
+both in MORE's y (`bed_code`: two 12-bit codes, 0.35 % in their logs, exact in a float; 0 an opaque bed, as before, which
 every bed past e^(−16) within a millimetre in both is: every precipitate's, so nothing else moves). A bed seen through is
 no sediment to the tracer (its lie's sediment flag off), so no tracer changes: every haze function (`layer_at`,
 `haze_along`, `spot_haze`, `white_at`) adds `bed_depth`, its scattering along the line of sight's chord through the heap

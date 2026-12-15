@@ -58,6 +58,9 @@ public:
 	void close() { release(); }
 	// (Stage 187) the rays' budget for the frames after (the governor's); its ceiling, what it was opened with
 	void set_ray_points(double points) { ray_points_ = static_cast<float>(points); }
+	// (Stage 484) the limits on a ray the passes are given, and the level's tag; the pixels read by their own rays
+	void set_ray_limits(int legs, int wavelengths, int turns, int meetings, int one_way, int tag);
+	double ray_load() const;
 	// (Stage 280) the seconds the next frame stands for, for the exposure's step: the host's frame's (a play's
 	// 1/120 s whatever the machine makes of it), not the machine's clock between two runs
 	void set_frame_seconds(double seconds) { frame_s_ = seconds; }
@@ -206,6 +209,8 @@ private:
 	int32_t frame_ = 0;
 	int32_t stamp_ = 0; // counts the runs of the passes (a pixel is stepped once in each)
 	float ray_points_ = static_cast<float>(CG_OPTICS_RAY_POINTS); // the rays' budget (LAB_RAY_POINTS: another, for measuring)
+	// (Stage 484) the frame's limits above the plain bit of the passes' parameters: as made, level 0's (Stage 465's five)
+	int32_t limit_bits_ = (2 << 8) | (1 << 10) | (0 << 13) | (4 << 16) | (0 << 21);
 	double ray_ceiling_ = CG_OPTICS_RAY_POINTS; // (Stage 187) what the governor raises it to
 	int32_t parity_ = 0;
 };

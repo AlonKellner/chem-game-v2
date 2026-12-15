@@ -1092,15 +1092,10 @@ def land(args):
             elif got[0] == "main":
                 print(f"land: its own gate failed on main's known failures alone ({got[3]}): boarded")
             elif got[0] is None and not got[3]:
-                # (Stage 477) a push runs no gate: no gate judges the tip, so it is asked, and the conductor holds the
-                # branch while it runs (train.OWN_GATE_WAIT_S)
-                import commit_gate
-                try:
-                    asked = commit_gate.ask(commit_gate.gh_api(os.environ.get("GITHUB_REPOSITORY") or train.ci.repo()), b, tip)
-                except (train.ci.Offline, OSError, RuntimeError) as e:
-                    asked = (None, None, None, f"not asked ({str(e)[:80]})")
-                print(f"land: {asked[3]}" + (f"; the conductor holds {b} until it passes (at most "
-                                             f"{train.OWN_GATE_WAIT_S / 60:.0f} min)" if asked[0] else ""))
+                # (Stage 477, 489) a push runs no gate, and none judges the tip: the conductor boards it at once where
+                # it rides alone (its train's gate its own), else asks its gate and holds it until it passes
+                print(f"land: no gate judges {tip[:9]}: it boards at once where it rides alone; beside others, the "
+                      f"conductor asks its gate and holds it until it passes (at most {train.OWN_GATE_WAIT_S / 60:.0f} min)")
         since = int(time.time())
         pr = os.environ.get("LAND_PRIORITY", "").strip()  # (Stage 371) make land PRIORITY=n: the user's say
         lane = os.environ.get("LAND_LANE_OF", "").strip()  # (Stage 375) make land LANE=game: kept off the tooling lane

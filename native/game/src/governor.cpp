@@ -1,6 +1,7 @@
 #include "lab/governor.hpp"
 
 #include <algorithm>
+#include <cmath>
 #include <cstdio>
 
 namespace lab {
@@ -313,6 +314,179 @@ std::string check_governor(Governor governor, double base_ms, double per_k, doub
 	// keeps the load that follows, not held at what the spell was cut to
 	if (heavy > 0 && fallen > 0 && after_heavy / fallen < 0.8 * best) {
 		std::snprintf(why, sizeof why, "O34: a mean budget of %.0f in the %d frames after %d of %.1f ms, where %.0f keeps the target (on a GPU of %.1f ms + %.3f ms a thousand points)", after_heavy / fallen, fallen, heavy, heavy_ms, best, base_ms, per_k);
+		return why;
+	}
+	return "";
+}
+
+// GAME_SPEC §12.3, Stage 484
+RayLimits Detail::limits(int level) {
+	RayLimits l;
+	if (level >= 1) {
+		l.meetings = 16;
+		l.turns = 4;
+	}
+	if (level >= 2) {
+		l.legs = 3;
+	}
+	if (level >= 3) {
+		l.wavelengths = 4;
+	}
+	if (level >= 4) {
+		l.one_way = 1;
+	}
+	return l;
+}
+
+Detail::Detail(double target_ms, Rules rules) : target_ms_(target_ms), rules_(rules) {
+	std::fill(wait_ms_, wait_ms_ + LEVELS - 1, LIFT_AFTER_MS);
+}
+
+void Detail::forget() {
+	std::fill(recent_missed_, recent_missed_ + Governor::WINDOW, false);
+	std::fill(recent_over_, recent_over_ + Governor::WINDOW, 0.0);
+	recent_at_ = 0;
+}
+
+int Detail::frame(double frame_ms, double cpu_ms, bool whole, double load) {
+	if (target_ms_ <= 0.0 || !(frame_ms > 0.0) || frame_ms > Governor::STALL_MS) {
+		return level_; // (off; or a stall: nothing learnt of the pass)
+	}
+	if (skip_ > 0) {
+		--skip_;
+		return level_;
+	}
+	// a load fallen by a quarter since a step failed under it is another: that step is tried as a first
+	for (int k = 0; k < LEVELS - 1; ++k) {
+		if (fail_load_[k] > 0.0 && load < fail_load_[k] * (1.0 - MOVED)) {
+			fail_load_[k] = 0.0;
+			wait_ms_[k] = LIFT_AFTER_MS;
+		}
+	}
+	since_lift_ms_ += frame_ms;
+	// (as the rays' governor: a frame comes down to its CPU's part at best, and misses past a tenth over that)
+	const double reach = std::max(target_ms_, cpu_ms);
+	recent_missed_[recent_at_] = frame_ms > reach * Governor::SLACK;
+	recent_over_[recent_at_] = frame_ms / reach;
+	recent_at_ = (recent_at_ + 1) % Governor::WINDOW;
+	// The frames are behind where the last WINDOW took TREND refreshes more than their own: a late frame the next one
+	// makes up (a display's pacing: 9.6 then 7.0 ms) is none, a slow frame alone (a host's own, a picture saved: one
+	// refresh at the most counted) is under it; two dropped refreshes, or every frame an eighth over, are a trend
+	int counted = 0;
+	double over = 0.0, behind = 0.0;
+	for (int k = 0; k < Governor::WINDOW; ++k) {
+		if (recent_over_[k] > 0.0) {
+			behind += std::clamp(recent_over_[k] - 1.0, -0.5, 1.0);
+		}
+		if (recent_missed_[k]) {
+			++counted;
+			over += recent_over_[k];
+		}
+	}
+	const int was = level_;
+	if (behind >= TREND && counted > 0) {
+		kept_ms_ = 0.0;
+		if (level_ == 0 || !rules_.lowers) {
+			return level_; // (at level 0 the rays' governor answers)
+		}
+		// the lift's own frames (under the load it was made under, soon after it): down to where it was made from at the
+		// lowest, and that step not tried again soon. Else a load come by itself (a closer view, a pour): down as far as
+		// the frames ask
+		const bool lifts_own = lifted_to_ == level_ && std::abs(load - lift_load_) <= MOVED * lift_load_ && since_lift_ms_ <= std::max(BLAME_MS, 2.0 * wait_ms_[lifted_from_]);
+		const int least = lifts_own ? lifted_from_ : 0;
+		// down by what the frames missed by, each step counted at its usual cost: one level at least
+		double left = over / counted;
+		do {
+			left /= STEP[level_ - 1];
+			--level_;
+		} while (level_ > least && left > 1.0);
+		// every step passed on the way down failed under this load: none is tried in a lift over several
+		for (int k = level_; k < was; ++k) {
+			fail_load_[k] = load;
+		}
+		if (lifts_own && rules_.backs_off) {
+			wait_ms_[level_] = std::min(wait_ms_[level_] * WAIT_GROWS, WAIT_MOST_MS);
+		} else if (!lifts_own) {
+			wait_ms_[level_] = LIFT_AFTER_MS; // (a new load: its first trial is a first)
+		}
+		lifted_to_ = -1;
+	} else {
+		kept_ms_ += frame_ms; // (a slow frame among them is no frame lost to the wait)
+		if (rules_.lifts && whole && level_ < LEVELS - 1 && kept_ms_ >= wait_ms_[level_]) {
+			// the next step, and every one after it not known to fail under this load: a light bench is at the picture
+			// with none in one lift, its pixels traced again once
+			lifted_from_ = level_;
+			++level_;
+			while (level_ < LEVELS - 1 && fail_load_[level_] <= 0.0) {
+				++level_;
+			}
+			++lifts_;
+			lifted_to_ = level_;
+			lift_load_ = load;
+			since_lift_ms_ = 0.0;
+		}
+	}
+	if (level_ != was) {
+		// a lift's pixels are traced again (and a settled one asks again); a lowering's stay as they were kept: traced
+		// with fewer limits they are the better picture, and cost no more (TDD 484 §3: the bottle lowered at 6x)
+		if (level_ > was) {
+			++tag_;
+		}
+		kept_ms_ = 0.0;
+		forget();
+		skip_ = SKIP;
+	}
+	return level_;
+}
+
+std::string check_detail(Detail detail, double base_ms, double rays_ms, const double mult[Detail::LEVELS], double cpu_ms, bool vsync, int frames, int settle, int change, double rays2_ms, int hitch) {
+	const double refresh = detail.target_ms();
+	const double target = std::max(refresh, cpu_ms);
+	const auto cost = [&](int level, double rays) {
+		const double ms = std::max(base_ms + rays * mult[level], cpu_ms);
+		return vsync && refresh > 0.0 ? std::ceil(ms / refresh - 1.0e-9) * refresh : ms;
+	};
+	const double last_rays = change > 0 ? rays2_ms : rays_ms;
+	int best = -1;
+	for (int k = 0; k < Detail::LEVELS; ++k) {
+		if (cost(k, last_rays) <= target * Governor::SLACK) {
+			best = k;
+		}
+	}
+	int level = detail.level(), kept = 0, counted = 0, lifts_before = 0;
+	double levels = 0.0;
+	char why[256];
+	for (int i = 0; i < frames; ++i) {
+		const double rays = change > 0 && i >= change ? rays2_ms : rays_ms;
+		const double ms = cost(level, rays) + (hitch > 0 && i % hitch == hitch - 1 ? (refresh > 0.0 ? refresh : target) : 0.0);
+		if (i == change + settle) {
+			lifts_before = detail.lifts();
+		}
+		if (i >= change + settle) {
+			++counted;
+			kept += ms <= target * Governor::SLACK ? 1 : 0;
+			levels += level;
+		}
+		level = detail.frame(ms, cpu_ms, true, rays);
+		if (level < 0 || level >= Detail::LEVELS) {
+			std::snprintf(why, sizeof why, "O40: frame %d: the level %d is outside [0, %d)", i, level, Detail::LEVELS);
+			return why;
+		}
+	}
+	if (counted == 0) {
+		return "";
+	}
+	if (best >= 0 && kept * 10 < counted * 9) {
+		std::snprintf(why, sizeof why, "O40: %d of %d frames kept the target (%.2f ms) on a GPU of %.1f ms + %.1f ms of rays, where level %d keeps it", kept, counted, target, base_ms, last_rays, best);
+		return why;
+	}
+	const double mean = levels / counted;
+	if (mean < std::max(best, 0) - 0.5 || mean > std::max(best, 0) + 0.5) {
+		std::snprintf(why, sizeof why, "O40: a mean level of %.2f where level %d is the highest that keeps the target (on a GPU of %.1f ms + %.1f ms of rays)", mean, std::max(best, 0), base_ms, last_rays);
+		return why;
+	}
+	if (detail.lifts() - lifts_before > DETAIL_LIFTS_MOST) {
+		std::snprintf(why, sizeof why, "O40: %d lifts in %d frames of a steady load (on a GPU of %.1f ms + %.1f ms of rays): a level tried again and again", detail.lifts() - lifts_before, counted, base_ms, last_rays);
 		return why;
 	}
 	return "";

@@ -71,9 +71,9 @@ From `stage.yml`'s runs, 2026-12-12 16:00 to 2026-12-14 17:46 UTC, with each job
 
 ## 4. Open
 
-- **477.1 (after the land):** `stage.yml` takes a dispatch only from main's copy of the workflow. Before the land, an
-  ask is refused (this stage's own land boards with no gate asked, as when GitHub does not answer). A branch that has
-  not merged main since keeps its own copy and runs its gate on every push, as before.
+- **477.1 (closed at the land; corrected by Stage 486):** a dispatch was expected to need main's copy of the
+  workflow, but GitHub took this stage's own ask before the land (run 49353531382, passed). A branch that has not
+  merged main since keeps its own copy and runs its gate on every push, as before.
 - **477.2 (two days after):** `tools/ci.py usage`: `stage.yml`'s runner-minutes against the 103 h above; how long
   lands were held for an asked gate (the conductor's log, "held for it").
 

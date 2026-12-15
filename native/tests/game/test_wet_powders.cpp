@@ -19,7 +19,7 @@ std::string bench(const std::string &contents) {
 }
 
 struct Seen {
-	double bed = 0.0; // the beaker's MORE w
+	double bed = 0.0; // the beaker's MORE y
 	lab::CieLab low, high; // its middle a fifth and three quarters of its height up
 };
 
@@ -34,7 +34,7 @@ Seen seen(const std::string &contents) {
 	namespace L = lab::optics_layout;
 	const float *rect = &scene.table[static_cast<size_t>(L::HEADER_VECS + body * L::BODY_VECS) * 4];
 	Seen out;
-	out.bed = scene.table[static_cast<size_t>(L::HEADER_VECS + body * L::BODY_VECS + L::MORE) * 4 + 3];
+	out.bed = scene.table[static_cast<size_t>(L::HEADER_VECS + body * L::BODY_VECS + L::MORE) * 4 + 1];
 	const auto at = [&](double up) {
 		double rgb[3];
 		lab::optics_truth(scene, static_cast<int>(rect[0] + rect[2] * 0.5f), static_cast<int>(rect[1] + rect[3] * (1.0 - up)), rgb);
