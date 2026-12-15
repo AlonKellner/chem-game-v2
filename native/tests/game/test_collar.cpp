@@ -205,41 +205,40 @@ TEST_CASE("flame: gas sets its size and air its colour: at one air more gas is a
 	}
 }
 
-TEST_CASE("flame: a smooth turn of the gas or of the air is a smooth change of the flame, free and under a floor, with no snap at a rung or on the line (Stage 523, R-LIQ-8)") {
+TEST_CASE("flame: a smooth turn of the gas or of the air is a smooth change of the flame, free and under a floor, with no snap at a rung or on the line: half the turn a step, half the change; a snap put in is found (Stage 523, R-LIQ-8)") {
 	const ff::Kind &k = bunsen();
-	constexpr int STEPS = 400;
+	// the largest change a step of `steps` over the range: the box's height, then each channel's in any cell; `snap`: a
+	// field read a fiftieth of the range off past the middle (the self-test's)
+	const auto largest = [&k](bool gas_turned, double held, double gap, int steps, bool snap) {
+		std::array<double, 1 + ff::CHANNELS> most{};
+		ff::Field before;
+		for (int i = 0; i <= steps; ++i) {
+			const double turned = 0.05 + 0.95 * i / steps + (snap && 2 * i > steps ? -0.02 : 0.0);
+			const ff::Field f = ff::at(k, gas_turned ? ff::Point{ turned, held } : ff::Point{ std::max(held, 0.05), turned }, gap);
+			if (i > 0) {
+				most[0] = std::max(most[0], std::fabs(f.height_m - before.height_m));
+				for (size_t n = 0; n < f.grid.size(); ++n) {
+					double &of = most[1 + n % ff::CHANNELS];
+					of = std::max(of, std::fabs(static_cast<double>(f.grid[n]) - before.grid[n]));
+				}
+			}
+			before = f;
+		}
+		return most;
+	};
 	for (const double gap : { 0.0, 0.055 }) {
 		for (const double held : { 0.0, 0.1, 0.5, 1.0 }) {
 			for (const bool gas_turned : { true, false }) {
-				double biggest = 0.0, before_box = 0.0;
-				ff::Field before;
-				std::array<double, ff::CHANNELS> most{};
-				std::array<double, ff::CHANNELS> step{};
-				for (int i = 0; i <= STEPS; ++i) {
-					const double turned = 0.05 + 0.95 * i / STEPS;
-					const ff::Field f = gas_turned ? ff::at(k, { turned, held }, gap) : ff::at(k, { std::max(held, 0.05), turned }, gap);
-					for (int c = 0; c < ff::CHANNELS; ++c) {
-						for (size_t n = static_cast<size_t>(c); n < f.grid.size(); n += ff::CHANNELS) {
-							most[static_cast<size_t>(c)] = std::max(most[static_cast<size_t>(c)], static_cast<double>(f.grid[n]));
-							if (i > 0) {
-								step[static_cast<size_t>(c)] = std::max(step[static_cast<size_t>(c)], std::fabs(static_cast<double>(f.grid[n]) - before.grid[n]));
-							}
-						}
-					}
-					if (i > 0) {
-						biggest = std::max(biggest, std::fabs(f.height_m - before.height_m));
-					}
-					before_box = std::max(before_box, f.height_m);
-					before = f;
-				}
-				CHECK(biggest < 0.02 * before_box);
-				for (int c = 0; c < ff::CHANNELS; ++c) {
-					INFO((gas_turned ? "the gas turned at air " : "the air turned at gas ") << held << ", floor " << gap << ", channel " << c);
-					CHECK(step[static_cast<size_t>(c)] <= 0.04 * most[static_cast<size_t>(c)]);
+				const auto whole = largest(gas_turned, held, gap, 400, false), half = largest(gas_turned, held, gap, 800, false);
+				for (size_t c = 0; c < whole.size(); ++c) {
+					INFO((gas_turned ? "the gas turned at air " : "the air turned at gas ") << held << ", floor " << gap << ", " << (c == 0 ? std::string("its height") : "channel " + std::to_string(c - 1)));
+					CHECK(half[c] <= 0.6 * whole[c] + 1e-9);
 				}
 			}
 		}
 	}
+	const auto whole = largest(true, 0.5, 0.0, 400, true), half = largest(true, 0.5, 0.0, 800, true);
+	CHECK(half[0] > 0.6 * whole[0]);
 }
 
 TEST_CASE("collar: on the screen a Bunsen has two sliders, its gas and its air: the air turned by the pointer and by the keys, given back by its button, its readout saying both; a play's names find it and it is named where it is (Stage 523)") {

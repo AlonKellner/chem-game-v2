@@ -404,7 +404,7 @@ auto Ui::Impl::paint_readout() -> void {
 		if (valve_rect(showing, control)) {
 			const bool tuned = slider_kind(v.kind) != nullptr; // (Stage 185: its entry's slider)
 			const double open = v.kind == "burner" ? v.valve : tuned ? nm_share(v.nm) : v.cap;
-			text(READOUT.x + 16, control.y + 15, v.kind == "burner" ? (!v.lamp.empty() ? "power" : v.gas ? "gas" : "valve") : tuned ? "nm" : has_outlet(v) ? "tap" : "cap", INK, 16); // (Stage 85: a lamp's power)
+			text(READOUT.x + 16, control.y + 15, v.kind == "burner" ? (v.lamp.empty() ? "valve" : "power") : tuned ? "nm" : has_outlet(v) ? "tap" : "cap", INK, 16); // (Stage 85: a lamp's power)
 			rect_fill(control, BUTTON);
 			const float knob = control.x + control.w * static_cast<float>(open);
 			rect_fill(Rect{ control.x, control.y, knob - control.x, control.h }, BUTTON_ON);
@@ -485,7 +485,7 @@ auto Ui::Impl::paint_readout() -> void {
 			row(v.lit ? text_of("lit: its flame %.0f C", v.celsius) : v.capped ? std::string("capped") : std::string("out: strike a match to light it"));
 			row(text_of("ethanol %.1f g in its bottle", fuel), DIM, 15);
 		} else if (v.kind == "burner") {
-			row(v.collared ? text_of("flame %.0f C, gas %.0f%%, ", v.celsius, 100.0 * v.valve) + text_of("air %.0f%%", 100.0 * v.air) : text_of("flame %.0f C, valve %.0f%%", v.celsius, 100.0 * v.valve));
+			row(v.collared ? text_of("flame %.0f C, valve %.0f%%, ", v.celsius, 100.0 * v.valve) + text_of("air %.0f%%", 100.0 * v.air) : text_of("flame %.0f C, valve %.0f%%", v.celsius, 100.0 * v.valve));
 		} else if (v.kind == "stopper") {
 			row(v.on >= 0 ? "in the neck of " + view.items[static_cast<size_t>(v.on)].id + ": pull it out by picking it up" : "put it on a narrow neck to seal it", DIM, 15);
 			row(text_of("holds %.0f N", v.hold_n), DIM, 15);
