@@ -1,0 +1,13 @@
+{
+ "branch": "stage-514",
+ "command": "native/build-core/chem_tool bench {item} --check bench/sessions/$(basename {item} .json).jsonl > $OUT/check.txt 2>&1; true",
+ "items": "@sessions",
+ "kind": "cmd",
+ "made": 1797352213,
+ "os_split": {
+  "linux": null
+ },
+ "version": 1,
+ "what": "native/build-core/chem_tool bench {item} --check bench/sessions/$(basename {item} .json).jsonl > $OUT/check.txt 2>&1; tr",
+ "worktree": "stage-514"
+}
