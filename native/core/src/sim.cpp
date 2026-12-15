@@ -1409,7 +1409,8 @@ void Simulation::close_rates() {
 			reaction_remainder_[slot] += began.wanted * (ratio - 1.0) / 2.0;
 		}
 		// (Stage 515) its new grains alike: half of what their rate changed by over the step, of what a step makes of them
-		if (slot < nucleation_remainder_.size() && began.nuclei > 0.0) {
+		static const bool off515 = std::getenv("GR515") != nullptr; // TEMP515
+		if (!off515 && slot < nucleation_remainder_.size() && began.nuclei > 0.0) {
 			const double made = std::min(began.nuclei * step_seconds_, MOST_BORN);
 			const double ended = forward == began.forward ? std::min({ nuclei * step_seconds_, 3.0 * made, MOST_BORN }) : 0.0;
 			nucleation_remainder_[slot] += (ended - made) / 2.0;
@@ -2680,7 +2681,8 @@ std::vector<double> Simulation::burned_in(const Edge &e, const CellState &a, con
 			const double left = static_cast<double>(held.amount[k]) * MOL_PER_QUANTUM, had = left + quanta * MOL_PER_QUANTUM;
 			const double full = static_cast<double>(outside.amount[k]) * MOL_PER_QUANTUM / out_total * total; // what it holds at the outside's fraction
 			// (a last quantum left is all of it burned: its logarithm would say how many quanta there were, not how fast)
-			const double short_of = left - asked[s] * MOL_PER_QUANTUM; // (Stage 515: left by the law's own asking)
+			// (Stage 515: what the law's own asking would have left: less than the step did, where its correction held some back)
+			const double short_of = left - std::max(asked[s], 0.0) * MOL_PER_QUANTUM;
 			const double sink = short_of > 1.5 * MOL_PER_QUANTUM ? -chem::log(short_of / had) : 1e9, both = sink + l, steady = l * full / both;
 			// (what came in the last step burned in none of it, so the cell is found fuller than the two together keep it: at a
 			// steady burning by just sink / (1 - e^-sink))

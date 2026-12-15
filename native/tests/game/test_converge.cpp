@@ -196,8 +196,8 @@ TEST_CASE("converge: a crucible of magnesium heated, opened to flare and shut ag
 	flared.push_back(waits(30.0));
 	flared.push_back(all.at(9)); // and on
 	flared.push_back(waits(30.0));
-	// (Stage 515: the flare against 1/960 s, where it stands within 1.5 resolutions of 1/1920 s: at 1/240 s the moment the
-	// metal catches scatters by some hundredths of a second, 3 K of a crucible cooling at 75 K/s)
+	// (Stage 515: the flare against 1/480 s: ten seconds in, a crucible cooling at 75 K/s reads a hundredth of a second of
+	// its burning as 0.75 K, and at 1/240 s it stands some tenths of a kelvin from there itself)
 	const auto held = [&](const std::string &script, double least, int64_t most, double resolutions) {
 		const lab::ConvergeRun fine = lab::converge_play(bench, script, ticks(least)), guided = lab::converge_play(bench, script, 0);
 		REQUIRE_MESSAGE(fine.failed.empty(), fine.failed);
@@ -208,7 +208,7 @@ TEST_CASE("converge: a crucible of magnesium heated, opened to flare and shut ag
 		CHECK(d.worst < resolutions);
 	};
 	held(heated.dump(), 1.0 / 240.0, 3800, 2.0);
-	held(flared.dump(), 1.0 / 960.0, 9000, 12.0);
+	held(flared.dump(), 1.0 / 480.0, 9000, 8.0);
 }
 
 TEST_CASE("converge: magnesium flaring in an opened crucible burns the air its mouth brings as it comes, at any step (Stage 507)") {

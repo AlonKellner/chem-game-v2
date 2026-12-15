@@ -1,0 +1,22 @@
+{
+ "branch": "stage-515",
+ "command": "sh tools/al515.sh {item}",
+ "items": [
+  "1_1",
+  "0_1",
+  "1_2",
+  "0_2",
+  "1_4",
+  "0_4",
+  "1_8",
+  "0_8"
+ ],
+ "kind": "cmd",
+ "made": 1797365481,
+ "os_split": {
+  "linux": null
+ },
+ "version": 1,
+ "what": "sh tools/al515.sh {item}",
+ "worktree": "stage-515"
+}
