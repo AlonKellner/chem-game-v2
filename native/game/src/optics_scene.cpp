@@ -1889,11 +1889,13 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 		h = fnv(&wall_key, sizeof wall_key, h); // what it sees behind it
 		h = fnv(&lines[static_cast<size_t>(first_line) * 4], static_cast<size_t>(line_count - first_line) * 4 * sizeof(float), h);
 		{
-			// how it lies (Stage 30): its turn, and what lies in it (the liquid's level, the vortex, the sediment)
+			// how it lies (Stage 30): its turn. (Stage 494: not what lies in it, its liquid's level, vortex, sediment and
+			// surface: those are its content's tag, with the rows they changed on, which every pixel's key has; here, they
+			// had every pixel that looks through it read again at every change, wherever its rays went: a boiling beaker
+			// under a bell jar re-read every pixel of both at two frames in three)
 			const double *lie = &lies[static_cast<size_t>((at - HEADER_VECS) / BODY_VECS) * SHAPE_BLOCK * 4];
 			h = fnv(&lie[2], 2 * sizeof(double), h);
-			h = fnv(&lie[12], 16 * sizeof(double), h);
-			h = fnv(&lie[SURFACE_LIE], 12 * sizeof(double), h); // (Stage 172: and its surface's shape, Stage 165's)
+			h = fnv(&lie[12], 2 * sizeof(double), h);
 		}
 		put(at + IDS, 1, tag(h));
 		put(at + IDS, 2, first_line);
@@ -2543,7 +2545,9 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 					h = fnv(&colour_tag[static_cast<size_t>(o)], sizeof(float), h); // (Stage 133: what its reflections may meet)
 				}
 				h = fnv(other, 4 * sizeof(float), h);
-				h = fnv(&t[static_cast<size_t>(HEADER_VECS + o * BODY_VECS + FORM) * 4], 4 * sizeof(float), h);
+				// (Stage 494: its form and scale, not its liquid's surface row nor its heap, FORM's z and w: what lies in it is
+				// its content's tag, which the content tag of what stands behind holds, with the rows it changed on)
+				h = fnv(&t[static_cast<size_t>(HEADER_VECS + o * BODY_VECS + FORM) * 4], 2 * sizeof(float), h);
 				h = fnv(&t[static_cast<size_t>(HEADER_VECS + o * BODY_VECS + IDS) * 4], 2 * sizeof(float), h);
 			}
 		}

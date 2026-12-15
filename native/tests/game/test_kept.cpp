@@ -197,6 +197,88 @@ TEST_CASE("kept: while a bottle pours into a flask and a flask is stirred, frame
 	CHECK(again <= again_everywhere);
 }
 
+TEST_CASE("kept: a pixel whose key moved by what lies in a vessel alone, its record's rays crossing none of the rows that changed, is carried and not read; its record holds (O12) and its picture is the one read again (Stage 494)") {
+	// the census's play of the bell jar (tools/census.py's, as chem_tool study retrace plays it): the person's waiting, its
+	// beaker boiling under the jar, its surface moving at two frames in three
+	std::string why;
+	std::unique_ptr<lab::Ui> ui = lab::Ui::open(read("data/benches/lab.json"), why);
+	REQUIRE_MESSAGE(ui != nullptr, why);
+	REQUIRE_MESSAGE(ui->experiments(read("data/experiments.json"), why, [](const std::string &path) -> std::optional<std::string> { return read("data/" + path); }), why);
+	std::string text = read("data/plays/census.json");
+	const std::string row_was = "experiment:capillary", person_was = "\"person\": 120";
+	REQUIRE(text.find(row_was) != std::string::npos);
+	REQUIRE(text.find(person_was) != std::string::npos);
+	text.replace(text.find(person_was), person_was.size(), "\"person\": 60");
+	text.replace(text.find(row_was), row_was.size(), "experiment:bell_jar");
+	lab::Play play;
+	REQUIRE_MESSAGE(lab::Play::read(text, play, why), why);
+	double clock_ms = 0.0;
+	ui->set_clock([&clock_ms] { return clock_ms; });
+	constexpr double FRAME_S = 1.0 / 120.0;
+	// the same frames twice, as the GPU steps them (the lean pass first, parts apart): records carried, and read again
+	lab::OpticsFrames carried(STEP / 2, STEP / 2, 1920 / STEP, 1080 / STEP, 16.0, STEP), read_again(STEP / 2, STEP / 2, 1920 / STEP, 1080 / STEP, 16.0, STEP);
+	for (lab::OpticsFrames *f : { &carried, &read_again }) {
+		f->split(true);
+		f->apart(true);
+	}
+	read_again.carry(false);
+	int frames = 0;
+	int64_t carried_n = 0, carried_off = 0, read_n = 0, read_off = 0, held_most = 0, over_one = 0, samples = 0;
+	double worst = 0.0, worst_settled = 0.0;
+	for (int i = 0; i < 60000 && frames < 240 && play.next(*ui, FRAME_S); ++i) {
+		clock_ms += 1000.0 * FRAME_S;
+		ui->frame(FRAME_S);
+		if (play.mark() != "person: waiting") {
+			continue;
+		}
+		const lab::OpticsScene &scene = ui->optics();
+		carried.frame(scene);
+		read_again.frame(scene);
+		++frames;
+		carried_n += carried.carried();
+		carried_off += read_again.carried();
+		read_n += carried.read();
+		read_off += read_again.read();
+		int64_t held = 0;
+		const std::string o12 = lab::check_O12(carried, scene, STEP / 2, STEP / 2, 1920, 1080, STEP, &held);
+		CHECK_MESSAGE(o12 == "", "frame " << i << ": " << o12);
+		held_most = std::max(held_most, held);
+		for (int y = STEP / 2; y < 1080; y += STEP) {
+			for (int x = STEP / 2; x < 1920; x += STEP) {
+				double a[3], b[3];
+				carried.colour(scene, x, y, a);
+				read_again.colour(scene, x, y, b);
+				const double eye = eye_between(a, b);
+				over_one += eye > 1.0 ? 1 : 0;
+				worst = std::max(worst, eye);
+				++samples;
+				double h1[4], p1[4], a1[4], h2[4], p2[4], a2[4];
+				carried.state(x, y, h1, p1, a1);
+				read_again.state(x, y, h2, p2, a2);
+				if (h1[3] >= 128.0 && h2[3] >= 128.0) { // (both settled: SETTLED_POINTS)
+					worst_settled = std::max(worst_settled, eye);
+				}
+			}
+		}
+		if (o12 != "") {
+			break;
+		}
+	}
+	CHECK(frames == 240);
+	CHECK(held_most > 300);
+	MESSAGE(frames << " frames: " << carried_n << " pixel-frames carried, " << read_n << " read (" << read_off << " read with none carried, " << carried_off
+			<< " carried there); the two pictures: " << over_one << " of " << samples << " samples over 1 on the eye metric, the worst " << worst << ", of those settled in both " << worst_settled);
+	CHECK(carried_n > 10000);
+	CHECK(carried_off == 0);
+	CHECK(read_n <= read_off);
+	// a settled pixel shows what it showed (its estimate read again was its estimate); a young one, whose rays move every
+	// few frames past the boiling (its history a point apart in the two: a carried one does not read its fixed estimate),
+	// within the noise of two histories of one estimate (on the Mac: 80 samples of 7.7 million over 1, the worst 4.7)
+	CHECK(worst_settled < 0.5 * lab::EYE_VISIBLE);
+	CHECK(worst < lab::EYE_VISIBLE);
+	CHECK(over_one * 10000 < samples);
+}
+
 TEST_CASE("kept: O12 fires where a beam is kept for what has since moved, or its rows said narrower than its rays' (Stage 248); a change of colour alone traces no beam (Stage 33)") {
 	std::string why;
 	std::unique_ptr<lab::Ui> ui = lab::Ui::open(read("data/benches/lab.json"), why);

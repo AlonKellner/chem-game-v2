@@ -701,6 +701,25 @@ void main() {
 	PixelState s;
 	s.key = imageLoad(key_image, at);
 	s.aux = imageLoad(aux_image, at);
+#ifdef OPTICS_BEAM_PASS
+	// (Stage 494) its key moved by what lies there alone, its record's rays crossing none of it: carried (content_carried),
+	// here, so one that asks for nothing is found settled below (one place that shows a pixel: each call is a copy of it).
+	// Asked only where this pass steps the pixel (as below: its own, not stepped this run of the passes, in no rectangle
+	// before this one's), of its record as below; its key stored at once (a lean step that misses leaves the full pass the
+	// pixel as carried, as the CPU's frames have it)
+	if (q.refractor >= 0 && s.key.x == q.key.x && s.key.y == q.key.y && s.key.z == q.key.z && s.key.w != q.key.w && beamed(q) && abs(s.aux.w) != float(params.stamp)) {
+		bool first = true;
+		for (int k = 0; k < rect_now && k < RECTS_MOST; k++) {
+			ivec4 r = rect_buffer.v[k];
+			first = first && !(at.x >= r.x && at.x < r.z && at.y >= r.y && at.y < r.w);
+		}
+		kept_slot = params.listed != 0 ? listed_slot : params.kept < 0 ? -1 : (params.kept + (at.y - params.top) * (params.right - params.left) + (at.x - params.left)) * (1 + KEPT_MOST * KEPT_BEAM);
+		if (first && content_carried(q, s.key)) {
+			s.key = q.key;
+			imageStore(key_image, at, s.key);
+		}
+	}
+#endif
 	if (done(q, s.key, s.aux)) {
 		// settled: what it shows stands, unless it was cleared while nothing covered it (a flame gone and lit
 		// again as it was, a vessel moved away and back): then it is shown again from its history. (Stage 233) One
@@ -1050,6 +1069,7 @@ bool OpticsCompute::open(const godot::String &pixel_source, godot::String &why, 
 						// (Stage 221) LAB_TRACE_MOST: the meetings a ray is allowed in one shape, for timing alone (the picture is not held to the truth)
 						(std::getenv("LAB_TRACE_MOST") != nullptr ? godot::String("#define OPTICS_TRACE_MOST_ASKED ") + godot::String(std::getenv("LAB_TRACE_MOST")) + godot::String("\n") : godot::String()) +
 						godot::String("#define OPTICS_FULL_SPREAD ") + godot::String(std::getenv("LAB_FULL_SPREAD") != nullptr ? std::getenv("LAB_FULL_SPREAD") : "1") + godot::String("\n") +
+						godot::String("#define OPTICS_CONTENT_CARRY ") + godot::String(std::getenv("LAB_CONTENT_CARRY") != nullptr ? std::getenv("LAB_CONTENT_CARRY") : "1") + godot::String("\n") + // (Stage 494: 0, for timing: none carried)
 						godot::String("#define OPTICS_MOVED_TURNS ") + godot::String(std::getenv("LAB_MOVED_TURNS") != nullptr ? std::getenv("LAB_MOVED_TURNS") : "1") + godot::String("\n") + // (Stage 464: 0, for timing: none)
 						godot::String("#define OPTICS_FULL_PER ") + godot::String(std::getenv("LAB_FULL_PER") != nullptr ? std::getenv("LAB_FULL_PER") : "64") + godot::String("\n") +
 						(std::getenv("LAB_COUNT") != nullptr ? godot::String("#define OPTICS_COUNT_ASKED 1\n") : godot::String()) +

@@ -3919,6 +3919,14 @@ of every ray through its area, and its colour is their average (a box filter).
     most three frames behind. A history starting again, a new exposure, a pixel newly covered (its
     record another's: a vessel moved, the view panned) and a sensor's display are stepped at once.
     The CPU's frames never take turns: no digest or golden moves.
+  - **A pixel whose key moved by what lies in a vessel alone is carried** (Stage 494,
+    `docs/TDD_494_CONTENT_CARRIED.md`). What lies in a vessel (its level, vortex, sediment, surface,
+    strata, heap) is its content tag's alone, with the rows it changed on, in every pixel's key; a
+    vessel's signature and the signature of what stands behind a body no longer hold it. Where only
+    that moved a pixel's key, its own record's beams all go one way, no light they brought changed and
+    their rows are clear of the rows that changed, the record is carried to what lies there now and
+    the pixel is not read: it shows what it showed (a boiling beaker under a bell jar re-read every
+    pixel of both at two frames in three). `O12`.
   - **A pixel within a body's rectangle and beyond its outline** is not its pixel (each shape
     carries its reach in 32 bands of its height).
 - **Brightness is not made or lost by bending.** Glass that squeezes a larger patch of wall into

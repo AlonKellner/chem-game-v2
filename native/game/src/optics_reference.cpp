@@ -2288,6 +2288,7 @@ void OpticsFrames::frame(const OpticsScene &scene) {
 	f.budget = budget_;
 	f.keeping = keeping_;
 	f.sharing = sharing_;
+	f.carrying = carrying_;
 	f.splitting = splitting_;
 	f.apart = aparting_;
 	f.apart_blind = apart_blind_;
@@ -2319,6 +2320,7 @@ void OpticsFrames::frame(const OpticsScene &scene) {
 	corrections_ = f.corrections;
 	walls_ = f.walls;
 	lean_ = f.lean;
+	carried_ = f.carried;
 	++frame_;
 }
 

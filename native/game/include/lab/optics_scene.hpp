@@ -910,6 +910,7 @@ public:
 	int64_t corrections() const { return corrections_; } // (Stage 167) of the rays, the corrections' (beam_correction)
 	int64_t walls() const { return walls_; } // (Stage 201) the walls under fixed estimates' steps found, not read from kept beams
 	int64_t lean() const { return lean_; } // (Stage 201) of the pixels read, those the lean pass's step stepped
+	int64_t carried() const { return carried_; } // (Stage 494) the pixels whose kept record was carried, nothing read
 	// (Stage 201) a pixel's state as it stands (the nearest of the sample's to x, y): its history, estimate and aux
 	void state(int x, int y, double hist[4], double prox[4], double aux[4]) const;
 	// A view's change (Stage 42; GAME_SPEC §12.3): every pixel's state carried from `anchor`'s, made at the view
@@ -925,6 +926,9 @@ public:
 	// Whether the corners of neighbouring pixels are shared (Stage 33; the lattice, traced before the pixels as the
 	// GPU's pass over it), or each pixel traces its own: the same beams.
 	void share(bool on) { sharing_ = on; }
+	// (Stage 494) Whether a pixel whose key moved by what lies in a vessel alone, its kept record's rays crossing none of
+	// the rows that changed, has its record carried (as the GPU's), or is read again: the same picture.
+	void carry(bool on) { carrying_ = on; }
 	// (Stage 201) Whether each pixel read by its own rays is stepped first as the GPU's lean pass steps it (its tracer
 	// stubs: a step that meets one missed, and is made again in full), or in full alone: the same picture (O36).
 	// `blind`: O36's self-test, a lean pass whose stub for the wall under a beam does not say it missed.
@@ -969,13 +973,14 @@ private:
 	int step_ = 1;
 	bool keeping_ = true;
 	bool sharing_ = true;
+	bool carrying_ = true;
 	bool splitting_ = false, lean_blind_ = false;
 	bool aparting_ = false, apart_blind_ = false;
 	std::vector<OpticsPixelWork> *study_ = nullptr;
 	double ray_points_ = optics_layout::RAY_POINTS;
 	bool fresh_ = false, stale_ = false;
 	OpticsFramesCore *core_ = nullptr; // its pixels and their histories, in the arithmetic asked for
-	int64_t read_ = 0, rays_ = 0, most_rays_ = 0, corrections_ = 0, walls_ = 0, lean_ = 0;
+	int64_t read_ = 0, rays_ = 0, most_rays_ = 0, corrections_ = 0, walls_ = 0, lean_ = 0, carried_ = 0;
 	double budget_;
 	int frame_ = 0;
 	double asked_ = 0.0, points_ = 0.0;
