@@ -876,7 +876,8 @@ void ChemLab::_process(double delta) {
 			// (Stage 484) and to the level of the rays' limits, first: a frame missed at a level over 0 lowers the level, not the rays
 			const double frame_ms = static_cast<double>(now - last_usec_) / 1000.0, cpu_ms = ui_ms_ + scene_ms_ + pass_ms_ + paint_ms_;
 			const int level_was = ray_level_;
-			cg_ui_set_rays_asked(ui_, compute_.rays_asked()); // (Stage 511)
+			static const bool asked = std::getenv("LAB_RAYS_ASKED") == nullptr || std::atoi(std::getenv("LAB_RAYS_ASKED")) != 0;
+			cg_ui_set_rays_asked(ui_, asked ? compute_.rays_asked() : -1.0); // (Stage 511; LAB_RAYS_ASKED=0: not told, for timing)
 			ray_level_ = cg_ui_frame_detail(ui_, frame_ms, cpu_ms, compute_.ray_load());
 			if (ray_level_ != level_was && std::getenv("LAB_LEVEL_PRINT") != nullptr) { // (a look's aid: each change of level said)
 				static const char *const what[CG_RAY_LEVELS] = { "the five limits", "the meetings lifted", "and the branch inside a vessel", "and the four wavelengths", "none: the full picture" };

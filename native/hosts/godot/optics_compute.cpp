@@ -587,6 +587,18 @@ bool moved_turn(ivec2 at, uint after) {
 	uint stride = clamp((ask_buffer.total[7 + params.parity] + MOVED_A_FRAME - 1u) / MOVED_A_FRAME, 1u, MOVED_STRIDE_MOST);
 	return after <= 1u ? turn_of(at, stride) : turn_at(at, (stride + after - 1u) / after, uint(params.frame) / after);
 }
+// (Stage 511) A view come to rest (a zoom, a pan): every pixel read by its own rays has its light carried from where it
+// stood and no beam yet, and all of them were traced in the one frame (254,000 for the tubes come to 6x: 61 to 102 ms).
+// They are traced in turns, ARRIVED_A_FRAME of them a frame by how many are left (the totals' fourth pair, with those
+// whose rays moved): each shows the picture carried until its own turn, ARRIVED_STRIDE_MOST frames at the most a turn.
+const uint ARRIVED_A_FRAME = 12288u;
+const uint ARRIVED_STRIDE_MOST = 32u;
+bool arrived(vec4 key) {
+	return key.x == -2.0 && exposure_buffer.reshow == 0u; // (anchor_state's: no shape of its own yet)
+}
+bool arrived_turn(ivec2 at) {
+	return turn_of(at, clamp((ask_buffer.total[7 + params.parity] + ARRIVED_A_FRAME - 1u) / ARRIVED_A_FRAME, 1u, ARRIVED_STRIDE_MOST));
+}
 // (Stage 201) a pixel left to the full pass, put in its list: the full pass is then run over the lists alone, its
 // pixels packed (spread over the rectangles, nearly every group of them held one the full pass must step, and a
 // group runs as long as its slowest). A rectangle past RECTS_MOST is the full pass's as ever, over all of it.
@@ -828,6 +840,15 @@ void main() {
 		return;
 	}
 	lean_missed = false;
+	// (Stage 511) one a view come to rest carried: its beam is to be traced, so its lean step is not taken; on its turn
+	// it is left to the full pass, else it waits as the picture carried
+	if (!waits && OPTICS_ARRIVED_TURNS != 0 && params.rect < RECTS_MOST && arrived(s.key)) {
+		atomicAdd(ask_buffer.total[8 - params.parity], 1u);
+		if (arrived_turn(at)) {
+			lean_leave(at);
+		}
+		return;
+	}
 	// (Stage 464) a history going on as it was: not one started again (its key cleared) nor shown again at a new exposure
 	bool going_on = s.key.x != -1.0 && exposure_buffer.reshow == 0u;
 	// (Stage 495) One whose content changed while its kept record is its own for the shape it looks through (a liquid's
@@ -1098,6 +1119,7 @@ bool OpticsCompute::open(const godot::String &pixel_source, godot::String &why, 
 						(std::getenv("LAB_BENT_MOST") != nullptr ? godot::String("#define OPTICS_BENT_MOST_ASKED ") + godot::String(std::getenv("LAB_BENT_MOST")) + godot::String("\n") : godot::String()) +
 						(std::getenv("LAB_MEMBERS_BENT") != nullptr ? godot::String("#define OPTICS_MEMBERS_ASKED ") + godot::String(std::getenv("LAB_MEMBERS_BENT")) + godot::String("\n") : godot::String()) +
 						godot::String("#define OPTICS_FULL_SPREAD ") + godot::String(std::getenv("LAB_FULL_SPREAD") != nullptr ? std::getenv("LAB_FULL_SPREAD") : "1") + godot::String("\n") +
+						godot::String("#define OPTICS_ARRIVED_TURNS ") + godot::String(std::getenv("LAB_ARRIVED_TURNS") != nullptr ? std::getenv("LAB_ARRIVED_TURNS") : "1") + godot::String("\n") + // (Stage 511: LAB_ARRIVED_TURNS=0, for timing)
 						godot::String("#define OPTICS_MOVED_TURNS ") + godot::String(std::getenv("LAB_MOVED_TURNS") != nullptr ? std::getenv("LAB_MOVED_TURNS") : "1") + godot::String("\n") + // (Stage 464: 0, for timing: none)
 						godot::String("#define OPTICS_COLOUR_TURNS ") + godot::String(std::getenv("LAB_COLOUR_TURNS") != nullptr ? std::getenv("LAB_COLOUR_TURNS") : "1") + godot::String("\n") + // (Stage 495: 0, for timing: none)
 						godot::String("#define OPTICS_IDLE_SKIP ") + godot::String(std::getenv("LAB_IDLE_SKIP") != nullptr ? std::getenv("LAB_IDLE_SKIP") : "1") + godot::String("\n") + // (Stage 495: 0, for timing: every step taken)
@@ -1944,6 +1966,10 @@ void OpticsCompute::dispatch_resample(const float now[4], const float from[4], c
 		const uint32_t rays = static_cast<uint32_t>(std::min(ray_load() * 64.0, 4.0e9));
 		std::memcpy(total.ptrw(), &rays, 4);
 		rd_->buffer_update(asked_, static_cast<uint32_t>(4 * (2 + parity_)), 4, total);
+		// and as many pixels to trace as the rectangles have, so the first frame's turns are of so many (arrived_turn)
+		const uint32_t carried = static_cast<uint32_t>(std::min(ray_load(), 4.0e9));
+		std::memcpy(total.ptrw(), &carried, 4);
+		rd_->buffer_update(asked_, static_cast<uint32_t>(4 * (7 + parity_)), 4, total);
 	}
 }
 
