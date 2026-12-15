@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-14, Stage 481; a flame's rung kept by what it is made of)
+## 0.492.2 (2026-12-14, Stage 481; a flame's rung kept by what it is made of)
 
 - `docs/TDD_481_FLAME_SOLVE_KEYS.md` (T-BURN-0). Tooling: the flame fields are the same bytes (`0861f61c…`); no
   digest, record or session moves.
