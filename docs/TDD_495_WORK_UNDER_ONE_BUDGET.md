@@ -147,6 +147,15 @@ And two things that follow:
   (a batch's since Stage 33, a colouring's now) fell across four groups. The beams' passes are dispatched from the
   tile the corner is in, and their main passes by what is outside the rectangle: a group is a tile, has a turn or
   has none, and one with none costs a hundredth of one with.
+- **A waiting pixel carries its record.** A kept record stands through a change of what lies in its vessel only as
+  the change is met: it is held by the scene's tag before this one and the rows this change touched (Stage 33,
+  248). A pixel that waited through two changes lost its record and was traced again: the first build of the turns
+  followed 40 % more rays in the zoom play at 6x and found seven times the walls, the pixels late by far more than
+  seven frames (found on the CPU's frames before any look; O12 fails on it). So `colour_waits` does what the step
+  would: where the rows the pixel's rays pass are untouched its record takes the new tag, and it waits; where they
+  are touched (its rays moved), where a change was missed, or where a beam's rays part (held, such a beam is taken
+  as traced and its history starts again: its step's to do), nothing is written and the pixel is stepped now. With
+  it the tubes seen close trace fewer beams than with no turns (53,890 against 62,310 over 729 frames).
 - **Moved rays after a colouring's turn.** A pixel whose own record no longer holds is found so only in its step,
   after its colouring's turn; its turn to be traced again (Stage 464's `moved_turn`) is then counted among the
   colouring's turns it has had, so the two strides neither multiply nor fall out of step.
@@ -162,22 +171,36 @@ The CPU's frames take neither unless asked: no digest or golden moves.
 
 ### On the GPU
 
-`make pass-times PLAY=data/plays/zoom.json GOVERNED=1 TURNS=3 WITH="LAB_IDLE_SKIP=0 LAB_COLOUR_TURNS=0
-LAB_IDLE_SKIP=0,LAB_COLOUR_TURNS=0"` (a player's frame, the governor on; its mean over a mark, ms; the M3 Pro, no
-other window; three turns, turn about):
+`make pass-times PLAY=data/plays/zoom.json GOVERNED=1 TURNS=3 WITH="LAB_IDLE_SKIP=0,LAB_COLOUR_TURNS=0"` (a player's
+frame, the governor on; its mean over a mark, ms; the M3 Pro, no other window; three turns, turn about, the middle
+one given and the three where they part):
 
-| Mark (tubes in their bath) | The stage | Idle steps taken | No turns | Neither (as before) |
+| Mark (tubes in their bath) | The stage | Neither rule (as before) |
+|---|---|---|
+| held at the fit | 7.9 | 7.9 |
+| held at 1.6x | 9.6 | 9.5 |
+| held at 2.4x | 11.7 | 11.8 |
+| arriving at 3.8x | 15.9 (15.9, 19.4, 15.9) | 20.4 (20.9, 20.4, 16.1) |
+| settling at 3.8x | 10.6 | 15.6 |
+| held at 3.8x | 10.3 | 16.3 |
+| arriving at 6x | 12.3 (12.1, 14.7, 12.3) | 20.0 |
+| settling at 6x | 11.4 (11.4, 14.0, 11.4) | 21.2 (21.3, 21.2, 18.3) |
+| held at 6x | 12.3 (12.3, 13.9, 12.3) | 20.2 |
+| every history starting again | 22.4 | 24.4 |
+
+Each rule alone, timed before a waiting pixel carried its record (the same play, the same three turns; the stage then
+read 11.0 held at 3.8x and 12.6 held at 6x: against 10.3 and 12.3 above, another day's run, the carry is at most a
+few tenths on the device at the governor's budget; what it saves is the CPU's count below, beams not traced again):
+
+| Mark | The stage | Idle steps taken | No turns | Neither |
 |---|---|---|---|---|
-| held at the fit | 8.3 | 8.3 | 8.4 | 8.1 |
-| held at 1.6x | 9.8 | 9.8 | 9.8 | 9.8 |
-| held at 2.4x | 11.9 | 12.0 | 11.9 | 11.8 |
 | settling at 3.8x | 12.8 | 12.9 | 14.5 | 15.1 |
 | held at 3.8x | 11.0 | 11.9 | 14.7 | 15.3 |
 | arriving at 6x | 12.5 | 12.9 | 19.2 | 19.1 |
 | settling at 6x | 11.4 | 11.3 | 17.9 | 18.8 |
 | held at 6x | 12.6 | 12.9 | 18.8 | 19.9 |
 
-The colouring's turns are the gain (a third off the frame at 6x, a quarter at 3.8x); the idle steps add a few tenths
+The colouring's turns are the gain (two fifths off the frame at 6x, a third at 3.8x); the idle steps add a few tenths
 where the governor has already cut the budget, and more where it has not (below). Up to 2.4x the frame is not the
 pass's rays (the same with and without).
 
@@ -187,39 +210,59 @@ times the others; a held rate runs the device slower, so these sums are not §1'
 
 | Mark | The stage: the sum (lean, full, corrections) | Neither |
 |---|---|---|
-| arriving at 3.8x | 19.4 (10.7, 0.6, 5.5) | 23.2 (10.7, 0.5, 14.5) |
-| held at 3.8x | 17.3 (10.4, 0.6, 4.1) | 20.9 (10.4, 0.5, 3.4) |
-| arriving at 6x | 23.1 (8.7, 3.4, 4.4) | 26.4 (15.8, 3.0, 13.0) |
-| settling at 6x | 20.5 (8.6, 3.5, 2.4) | 25.3 (15.8, 3.1, 11.2) |
-| held at 6x | 20.5 (8.6, 3.7, 2.1) | 25.3 (14.8, 3.1, 11.4) |
+| arriving at 3.8x | 18.8 (10.6, 0.5, 5.4) | 23.3 (10.4, 0.5, 14.3) |
+| held at 3.8x | 18.4 to 20.3 (10.5, 0.5, 4.0) | 17.3 to 20.3 (10.7, 0.5, 3.2) |
+| arriving at 6x | 21.0 to 23.3 (8.8, 3.1, 4.4) | 26.5 (16.0, 3.0, 13.2) |
+| settling at 6x | 20.7 (8.7, 3.1, 3.9) | 25.1 (15.7, 3.0, 11.3) |
+| held at 6x | 22.4 (8.7, 3.1, 3.6) | 25.2 (14.7, 3.1, 11.5) |
 
 At the ceiling the budget has room for 112,500 pixels coloured a frame: at 3.8x they fit and the stride is one (the
 lean pass as it was); at 6x the 237,000 take a stride of four, and the corrections they no longer start fall from
-11 ms to 2.
+11 ms to 4.
 
 The other plays, governed, the stage against neither rule (three turns; nested vessels five):
 
 | Mark | The stage | Neither |
 |---|---|---|
-| The cost play settled | 5.2 | 5.3 |
-| carried | 7.3 | 7.3 |
-| poured by hand | 18.5 | 18.6 |
-| stirred | 7.2 (6.5 to 7.2) | 6.7 (6.5 to 7.2) |
-| Nested vessels seen close | 11.0 (10.5 to 11.7) | 10.6 (8.8 to 12.2) |
-| carried | 6.2 | 6.4 |
-| The tubes play, seen close | 13.5 | 19.9 |
-| its zoom | 9.3 | 10.4 |
-| every history starting again | 14.6 | 16.1 |
+| The cost play settled | 5.0 | 5.0 |
+| carried | 7.2 | 7.2 |
+| poured by hand | 18.1 | 18.1 |
+| stirred | 6.4 (6.4 to 6.9) | 7.1 (6.4 to 7.1) |
+| the infrared view | 7.9 | 7.9 |
+| every history starting again | 8.7 | 8.7 |
+| Nested vessels seen close (before the carry) | 11.0 (10.5 to 11.7) | 10.6 (8.8 to 12.2) |
+| carried (before the carry) | 6.2 | 6.4 |
+| The tubes play, seen close | 14.7 (12.6 to 14.8) | 19.3 (19.2 to 20.9) |
+| its zoom | 9.1 | 9.9 |
+| every history starting again | 14.4 | 15.4 |
 
 Nothing lost where the view is not close; no error of the engine's in any run.
 
-__CPU__
+### On the CPU's frames
+
+`chem_tool study pass --limits --level 0 --play data/plays/zoom.json --step 16 --every 1 --rays 30000` (every frame
+of the zoom play, every 16th pixel across and down, the five limits, the governor's lowest budget), with `--idle
+--turns` against without (`--against`), a mark's frames summed:
+
+| Mark | Lean steps, without | with | Rays, without | with | Pixel-waits | The longest wait | Visibly apart at the mark's end (of 8,040) |
+|---|---|---|---|---|---|---|---|
+| held at the fit | 1,268 | 1,211 | 39 | 473 | 79 | 1 | 0 |
+| held at 1.6x | 3,559 | 2,584 | 3,546 | 3,422 | 2,557 | 3 | 0 |
+| held at 2.4x | 10,173 | 3,161 | 5,862 | 3,807 | 11,581 | 7 | 2 |
+| held at 3.8x | 16,699 | 4,578 | 2,337 | 2,334 | 26,611 | 7 | 0 |
+| settling at 6x | 61,215 | 17,104 | 9,600 | 4,432 | 92,837 | 7 | 13 |
+| held at 6x | 35,461 | 10,059 | 5,391 | 2,607 | 53,732 | 7 | 5 |
+
+A third of the lean steps at the close views, no wall found that was not found without, and at most 13 of 8,040
+pixels (0.16 %) visibly apart from the frames without, at a mark's end while the bath changes: rims, whose
+corrections the colouring's part of the budget makes fewer (2,672 for 7,840 settling at 6x). `--idle` alone: the
+same bits at every mark of the play (O41 on the limits' build, in single precision).
 
 
 
 ## 4. Tests
 
-`native/tests/game/test_work.cpp` (five cases):
+`native/tests/game/test_work.cpp` (six cases):
 
 - the stride's arithmetic: a power of two, the budget's; what the colouring takes is three quarters at most; a turn
   at eight is a turn at four and at two, a tile's pixels share it, each tile has one turn in eight frames, and a
@@ -232,6 +275,11 @@ __CPU__
   pixels: 86 coloured a frame, the longest wait 3 frames, within the room; changed one frame in three, not every one
   at each change; at rest none waits within eight frames and every pixel's estimate is, value for value, the one it
   has with no turns; **its self-test** fires on turns that never move on.
+
+- **a waiting pixel keeps its record**: Le Chatelier's tubes in their bath seen close at the governor's lowest
+  budget, 729 frames: O42 at every frame and O12 at every fifteenth (kept beams are the beams traced afresh), a
+  million pixel-waits, the longest 7 frames, a third of the lean steps, and no more beams traced again than with no
+  turns (fewer). Without the carry the case fails on O12.
 
 `chem_tool study pass --idle --turns --rays POINTS` plays any play with them and prints each mark's steps not taken,
 pixels changed and waiting, and the longest wait.

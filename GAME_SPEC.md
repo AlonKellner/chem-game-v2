@@ -3934,6 +3934,9 @@ of every ray through its area, and its colour is their average (a box filter).
     does not colour all of them at each step), a power of two and eight at most, so that a turn at
     the longest stride is a turn at every shorter one and no pixel waits eight frames (`O42`). The
     rest show what they showed, at most seven frames behind, their bubbles at the frame's phase.
+    A pixel that waits carries its record through each change of what lies in its vessel as its
+    step would (the new tag where the rows its rays pass are untouched; `O12`): one whose rays
+    moved, or with a beam whose rays part, does not wait.
     The corrections' budget is the rays' less the beams traced and less the colouring's part (a
     quarter is theirs at the least): the governor's one number reaches all three. A turn is a
     tile's (2 by 32 pixels, the passes' group: a group runs as long as its slowest pixel, and

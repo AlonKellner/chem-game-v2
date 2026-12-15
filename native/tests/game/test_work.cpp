@@ -14,6 +14,7 @@
 #include <algorithm>
 #include <fstream>
 #include <memory>
+#include <optional>
 #include <sstream>
 #include <string>
 
@@ -281,6 +282,65 @@ TEST_CASE("work: changed pixels coloured again in turns wait under eight frames 
 	}
 	MESSAGE("at rest: ", apart, " of ", pixels, " pixels' estimates not those with no turns");
 	CHECK(apart == 0);
+}
+
+TEST_CASE("work: through Le Chatelier's tubes in their bath seen close under a tight budget, a pixel that waits its turn keeps its record through each change of what lies there (O12), waits under eight frames (O42), and no more beams are traced again than with no turns (Stage 495)") {
+	// (a kept record stands through a change of what lies in its vessel only as the change is met: a pixel that waited
+	// through two without carrying its record lost it, and was traced again: 40 % more rays in the zoom play at 6x)
+	std::string why;
+	std::unique_ptr<lab::Ui> ui = lab::Ui::open(read("data/benches/lab.json"), why);
+	REQUIRE_MESSAGE(ui != nullptr, why);
+	REQUIRE_MESSAGE(ui->experiments(read("data/experiments.json"), why, [](const std::string &path) -> std::optional<std::string> { return read("data/" + path); }), why);
+	lab::Play play;
+	REQUIRE_MESSAGE(lab::Play::read(read("data/plays/tubes.json"), play, why), why);
+	lab::OpticsFrames turned(STEP / 2, STEP / 2, 1920 / STEP, 1080 / STEP, 16.0, STEP), plain(STEP / 2, STEP / 2, 1920 / STEP, 1080 / STEP, 16.0, STEP);
+	for (lab::OpticsFrames *f : { &turned, &plain }) {
+		f->split(true);
+		f->ray_points(30000.0); // (the governor's lowest)
+	}
+	turned.turns(true);
+	int frames = 0, checked = 0, most_waited = 0;
+	int64_t waited = 0, held = 0, coloured = 0, coloured_plain = 0;
+	double again = 0.0, again_plain = 0.0; // pixels whose beams a frame traced again
+	for (int i = 0; i < 6000 && play.next(*ui) && play.mark() != "whole"; ++i) {
+		ui->frame(1.0 / 120.0);
+		if (play.mark().empty() || i < 40) {
+			continue;
+		}
+		const lab::OpticsScene scene = ui->optics();
+		const int64_t kept = turned.changed_kept();
+		turned.frame(scene);
+		plain.frame(scene);
+		++frames;
+		waited += turned.waiting();
+		most_waited = std::max(most_waited, turned.most_waited());
+		again += turned.beams_traced();
+		again_plain += plain.beams_traced();
+		coloured += turned.lean();
+		coloured_plain += plain.lean();
+		INFO("frame " << frames << ", mark " << play.mark());
+		const std::string o42 = lab::check_O42(turned, kept);
+		CHECK(o42 == "");
+		if (o42 != "") {
+			break;
+		}
+		if (frames % 15 != 0) {
+			continue;
+		}
+		int64_t holds = 0;
+		const std::string o12 = lab::check_O12(turned, scene, STEP / 2, STEP / 2, 1920, 1080, STEP, &holds);
+		CHECK(o12 == "");
+		held += holds;
+		++checked;
+	}
+	MESSAGE(frames << " frames: " << waited << " waits of a pixel, the longest " << most_waited << " frames; the lean pass's steps " << coloured << ", with no turns " << coloured_plain << "; beams traced again " << again
+					<< ", with no turns " << again_plain);
+	CHECK(checked > 15);
+	CHECK(held > 1000);
+	CHECK(waited > 10 * frames); // (pixels did wait)
+	CHECK(coloured * 2 < coloured_plain);
+	// a pixel that waits is not traced for having waited (a record that missed a change would be)
+	CHECK(again <= again_plain * 1.05 + 20.0);
 }
 
 TEST_CASE("work: O42 fires on turns that never move on (Stage 495)") {

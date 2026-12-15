@@ -9496,14 +9496,50 @@ bool colour_turn(vec2 p, int frame, float stride) {
 }
 
 // Whether a pixel is one coloured again in turns: its content changed (its key moved, its history going on) while its
-// kept record is its own for the shape it looks through. One whose rays may have moved (another shape), one newly
-// covered (the record another's), a history starting again: not; those are stepped at once.
+// kept record is its own for the shape it looks through, and holds. One whose rays may have moved (another shape, or
+// what lies there changed on rows they pass), one newly covered (the record another's), a history starting again: not;
+// those are stepped at once. (It writes: a record that holds through a change takes the change's tag here.)
 bool colour_waits(Path q, vec4 key) {
 	if (kept_slot < 0 || key.x == -1.0 || (key.x == q.key.x && key.y == q.key.y && key.z == q.key.z && key.w == q.key.w)) {
 		return false;
 	}
 	vec4 head = kept_vec(kept_slot);
-	return head.x == q.shape.x && head.y == q.shape.y && head.z == floor(q.x) + 1920.0 * floor(q.y) && head.w > 0.5;
+	if (!(head.x == q.shape.x && head.y == q.shape.y && head.z == floor(q.x) + 1920.0 * floor(q.y) && head.w > 0.5)) {
+		return false;
+	}
+	// Its record is carried through a change of what lies in the bodies it looks through, as its step carries it
+	// (beam_means, Stage 33 and 248): a record stands through a change only as the change is met, for it is held by the
+	// scene's tag before this one and the rows this change touched. A pixel that waited through two would lose it, and
+	// be traced again. Where the rows its rays pass are not touched the record takes the new tag, and the pixel waits; where
+	// they are (its rays moved), where a change was missed, or where a beam's rays part (held, it is taken as traced: its
+	// history starts again, which is its step's to do), nothing is written and it is stepped now.
+	if (kept_vec(kept_slot + 1 + 22).z != q.content.x) {
+		float lo = 1.0e30;
+		float hi = -1.0e30;
+		bool parted = false;
+		for (int i = 0; i < KEPT_MOST; i++) {
+			if (i >= int(head.w)) {
+				break;
+			}
+			vec4 passed = kept_vec(kept_slot + 1 + i * KEPT_BEAM + 22);
+			lo = min(lo, passed.x);
+			hi = max(hi, passed.y);
+			float kind = kept_vec(kept_slot + 1 + i * KEPT_BEAM).w;
+			parted = parted || kind - (kind > 7.5 ? 8.0 : 0.0) < 3.5;
+		}
+		float beside = 1.0 + 0.25 * max(hi - lo, 0.0);
+		if (parted || kept_vec(kept_slot + 1 + 22).z != q.content.y || !(hi < lo || hi + beside < q.zone.x || lo - beside > q.zone.y)) {
+			return false;
+		}
+		for (int i = 0; i < KEPT_MOST; i++) {
+			if (i >= int(head.w)) {
+				break;
+			}
+			vec4 passed = kept_vec(kept_slot + 1 + i * KEPT_BEAM + 22);
+			kept_put(kept_slot + 1 + i * KEPT_BEAM + 22, vec4(passed.x, passed.y, q.content.x, passed.w));
+		}
+	}
+	return true;
 }
 
 // Whether a pixel's step this frame would leave it as it is: its content as it was, what it asks (`aux.z`, as its last

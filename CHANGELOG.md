@@ -18,16 +18,17 @@
     own for the shape it looks through waits its tile's turn (`colour_waits`, `colour_turn`), the stride the
     budget's (`colour_stride`: two points a pixel against three quarters of the rays' budget, a power of two, eight
     at most; by the count kept of them from frame to frame). No pixel waits eight frames, and at rest each shows
-    what it shows with no turns (**O42**). The corrections' budget is less by the colouring's part
+    what it shows with no turns (**O42**). A waiting pixel carries its record through each change of what lies in
+    its vessel, as its step would (O12 with turns: a record that missed a change was traced again). The corrections' budget is less by the colouring's part
     (`colour_points`): the governor's one number reaches the colouring, the beams traced and the corrections.
   - **The passes' groups lie on the screen's tiles**, so a tile's turn is a group's.
   - **On the GPU** (the M3 Pro, a player's governed frame, mean ms; the stage against both rules off): the tubes in
-    their bath held at 6x 12.6 from 19.9, arriving there 12.5 from 19.1, held at 3.8x 11.0 from 15.3; at the fit 8.3
-    and 8.1 (TDD §3).
+    their bath held at 6x 12.3 from 20.2, arriving there 12.3 from 20.0, held at 3.8x 10.3 from 16.3; at the fit 7.9
+    and 7.9 (TDD §3).
   - What it gives up: a changing vessel seen close shows its content up to seven frames behind, tile by tile
     (§20 `picture_waits_turn`, new). `LAB_COLOUR_TURNS=0`, `LAB_IDLE_SKIP=0`: each off, a timing's.
-  - Tests: `native/tests/game/test_work.cpp` (five cases: the stride's arithmetic, O41 and its self-test, O42 and its
-    self-test). `chem_tool study pass --idle --turns --rays POINTS`. `tools/shader_budget.json`, `pass_budget.json`
+  - Tests: `native/tests/game/test_work.cpp` (six cases: the stride's arithmetic, O41 and its self-test, O42 and its
+    self-test, O12 and O42 through the tubes seen close). `chem_tool study pass --idle --turns --rays POINTS`. `tools/shader_budget.json`, `pass_budget.json`
     written again (five functions; the exposure's pass keeps the count).
 
 ## Unreleased (2026-12-14, Stage 484; the limits on a ray lifted while the frame holds)
