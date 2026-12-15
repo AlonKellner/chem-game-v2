@@ -563,6 +563,7 @@ auto Lab::Impl::rests_of(const Item &x) const -> std::vector<double> {
 		rho[k] = liquid_m3(state, kel) > 0.0 && chem::liquid_density(table(), state, kel, d) ? d : 0.0;
 	}
 	const size_t species = world().snapshot_cell(x.cell).amount.size();
+	const std::vector<bool> aground = floored_of(x).aground; // (a pile its liquid cannot bear: on the floor)
 	std::vector<double> at(species, 0.0), of(species, 0.0);
 	for (size_t k = 0; k < n; ++k) {
 		const CellState &state = world().snapshot_cell(cells[k]);
@@ -573,7 +574,12 @@ auto Lab::Impl::rests_of(const Item &x) const -> std::vector<double> {
 			}
 			const double own = static_cast<double>(table().molar_mass_ug(SpeciesId{ static_cast<int32_t>(s) })) * 1e-9 / def.molar_volume;
 			const double q = static_cast<double>(state.amount[s]);
-			at[s] += q * (rho[k] > own ? foot[k + 1] : foot[k]);
+			size_t bears = rho[k] > own ? k : k > 0 ? k - 1 : n; // (the cell it lies on; n: the floor)
+			while (bears < n && bears + 1 < n && rho[k] > own && rho[bears + 1] > own) {
+				++bears;
+			}
+			const bool stands = bears < n && rho[bears] > own && n - 1 - bears < aground.size() && aground[n - 1 - bears];
+			at[s] += q * (stands ? 0.0 : rho[k] > own ? foot[k + 1] : foot[k]);
 			of[s] += q;
 		}
 	}

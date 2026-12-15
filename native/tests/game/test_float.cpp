@@ -275,6 +275,11 @@ TEST_CASE("float: a pile floats clear only where the liquid fills the pores of w
 		CAPTURE(water);
 		CHECK(v.slabs.empty());
 		CHECK(v.off_ml == 0.0);
+		for (const lab::SubstanceView &s : v.contents) {
+			if (s.species == "ice") {
+				CHECK(s.rests_ml == 0.0);
+			}
+		}
 	}
 	for (const double water : { 120.0, 200.0, 400.0 }) {
 		const lab::ItemView v = ice(water);
