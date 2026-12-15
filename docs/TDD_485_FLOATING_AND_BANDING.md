@@ -26,8 +26,8 @@ liquid less the cream's own under the surface.
 | 485.2 | The rising set: Kynch's zones mirrored for grains lighter than their liquid; saved | Done |
 | 485.3 | Each set at its band: its bed at its isopycnic interface, its law reading the liquid it crosses; FL1; a draw by height reads both sets | Done |
 | 485.4 | The picture: a cream under the surface, lumps where they float, a bed on its interface; the floor's strata the floor's alone | Done |
-| 485.5 | `density_column` (year 1): its bench, tutorial, golden record; `rests_ml`, a solid's mark | Done but its record |
-| 485.6 | Records, docs, the user's look | Planned |
+| 485.5 | `density_column` (year 1): its bench, tutorial, golden record; `rests_ml`, a solid's mark | Done |
+| 485.6 | Records, docs, the user's look | Records and docs done; the look next |
 
 ## 1. What there was
 
@@ -106,9 +106,11 @@ test now holds the beds (the spun one's 0.08 mL, the standing one's over 5 mL), 
 
 ## 5. Records
 
-Every experiment's strict run against its golden record (on the runners, at 7ac734969): 68 moved their digests
-alone (six species more in the table), the two sessions within resolution (the demo's most 0.157 of one), and seven
-moved a reading beyond its resolution:
+Every experiment's strict run against its golden record (on the runners at cba50a835, then made again on the Mac at
+d82c9f608, the two agreeing): the demo session within resolution, seven experiments with a reading beyond its
+resolution, each approved by the user (2026-12-15), and the rest within it (the most 0.254 of one, `quota`'s funnel)
+or the same digest for digest. `density_column`'s record is new. No share moved past its record (`shares pending`:
+none). The seven:
 
 | Experiment | Most, in resolutions | The reading | Recorded | Now | Why |
 |---|---|---|---|---|---|
