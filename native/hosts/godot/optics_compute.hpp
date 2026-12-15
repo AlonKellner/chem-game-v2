@@ -229,6 +229,8 @@ private:
 	float ray_points_ = static_cast<float>(CG_OPTICS_RAY_POINTS); // the rays' budget (LAB_RAY_POINTS: another, for measuring)
 	// (Stage 484) the frame's limits above the plain bit of the passes' parameters: as made, level 0's (Stage 465's five)
 	int32_t limit_bits_ = (2 << 8) | (1 << 10) | (0 << 13) | (4 << 16) | (0 << 21);
+	int32_t limits_given_ = limit_bits_; // (Stage 517) the limits alone, and their own tag: moved by a lift that changes them
+	int level_tag_ = 0, limits_tag_ = 0;
 	double ray_ceiling_ = CG_OPTICS_RAY_POINTS; // (Stage 187) what the governor raises it to
 	int32_t parity_ = 0;
 };

@@ -46,6 +46,7 @@ func _shoot(dir: String, name: String) -> void:
 	for i in 480:
 		await process_frame
 		if _lab.optics_settled(): break
+		if i == 479: print("screenshot.gd: %s is taken before its picture settled" % name)
 	if DisplayServer.get_name() == "headless": return # it paints nothing
 	var image := _view.get_texture().get_image()
 	image.save_png(dir.path_join(name + ".png"))

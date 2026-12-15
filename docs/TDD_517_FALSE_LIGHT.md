@@ -42,7 +42,9 @@ of 60 on main.
 - A job carries its beam's place as two whole numbers: how many times 4,096 goes into it, and what is left. Each is far under
   what a float holds. (`beam_place_put`, `beam_place`, in the per-pixel source, so the CPU tests the GPU's own text.)
 - The lifts' tag is added to the key's small part, which is a few units at most. (`path_of`; GAME_SPEC §12.3, "Lifted while the
-  frame holds".)
+  frame holds".) It moves only where a lift changes the limits the rays are given. Under `make run FULL=1` and in the
+  screenshots the environment sets them, and a lift of the level started every pixel again for nothing: of four screenshot
+  runs one had 136 pixels off the truth in its infrared picture.
 - **O45: no pixel shows less than no light.** A pixel with 64 points or more has no part of its light under -0.05 of white.
   `lab::check_O45`; `cg_optics_light` for a host.
 

@@ -1609,7 +1609,16 @@ void OpticsCompute::set_ray_limits(int legs, int wavelengths, int turns, int mee
 	static const int asked_legs = asked("LAB_LEGS", 1, 3), asked_nodes = asked("LAB_NODES", 1, 4), asked_turns = asked("LAB_TRACE_TURNS", 0, 7),
 			asked_most = asked("LAB_TRACE_MOST", 1, 31), asked_one_way = asked("LAB_ONE_WAY", 0, 1);
 	const auto of = [](int asked_value, int level_value) { return asked_value >= 0 ? asked_value : level_value; };
-	limit_bits_ = (of(asked_legs, legs) << 8) | (of(asked_nodes, wavelengths) << 10) | (of(asked_turns, turns) << 13) | (of(asked_most, meetings) << 16) | (of(asked_one_way, one_way) << 21) | ((tag & 63) << 22);
+	const int32_t limits = (of(asked_legs, legs) << 8) | (of(asked_nodes, wavelengths) << 10) | (of(asked_turns, turns) << 13) | (of(asked_most, meetings) << 16) | (of(asked_one_way, one_way) << 21);
+	// (Stage 517) The pixels are told of a lift only where it changes the limits they are given: where the environment sets
+	// them, the level moves and they do not, and every pixel started again for nothing (a screenshot taken just then: 136
+	// pixels off the truth)
+	if (tag != level_tag_) {
+		level_tag_ = tag;
+		limits_tag_ += limits != limits_given_ ? 1 : 0;
+	}
+	limits_given_ = limits;
+	limit_bits_ = limits | ((limits_tag_ & 63) << 22);
 }
 
 // (Stage 484) the frame's load: the pixels read by their own rays (the rectangles'), what a view's cost follows
