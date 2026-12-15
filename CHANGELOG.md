@@ -16,6 +16,21 @@
   - The records of the 29 Bunsen experiments and the two sessions moved, approved by the user on 2026-12-15: no report's answer by more than a
     part of its tolerance.
 
+## 0.517.0 (2026-12-15, Stage 517; no pixel shows light that is not there)
+
+- `docs/TDD_517_FALSE_LIGHT.md` (T-REN-ZOOM-8; GAME_SPEC §12.3, §18 O45; R-GPU-5, R-GPU-1). The lab is as it was.
+  - **The black, cyan and orange pixels of a vessel seen close are gone.** They were no noise of the first rays, as Stage
+    511 had it, but two faults. The wall's light over a narrow strip far off the screen was a difference of two large
+    numbers, 64 times too much or nothing. And past two thirds of the pool of kept beams, the GPU read one pixel in two
+    from a record one place out: its place was carried as a float, which cannot hold it.
+  - **No settled pixel shows less than no light** (**O45**): held over the seams of three tubes at 6x in the gate, and on
+    the GPU itself at every picture a play takes.
+  - **A view at rest takes a lift of the rays' limits** where vessels stand in vessels: it was mostly not told of one, the
+    number that tells it lost in a sum too large for it. Such a view's limits are lifted less often for now (TDD 517 §5).
+  - The tubes settling at 6x, a player's governed frame: 8.3 ms from 13 to 15; the other views as they were.
+  - **The infrared view no longer stands on the visible's rays** in some runs: told apart by a number lost in a sum too.
+  - A first correction is shown at its whole weight, as it was: measured, it is nearer the truth than the estimate alone.
+
 ## 0.516.3 (2026-12-14, Stage 490; wet powders as measured)
 
 - `docs/TDD_490_WET_POWDERS.md` (T-LIQ-19 part 2; the user's choices). Ice looked grey under water; the physics and its
