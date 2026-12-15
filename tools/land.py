@@ -1188,6 +1188,8 @@ def land(args):
                 return 1
         if git("remote", check=False).stdout.strip():
             git("push", "-q", "origin", b, check=False)
+            import flame_fields  # (Stage 505) its train's builds take the flame fields' rungs from the store
+            flame_fields.share_here(say=lambda line: print(f"land: {line}"))
         # (Stage 447) the branch's own gate (CI's commit gate on its tip, or below it through documents alone): failed,
         # it boards no train (LAND_RED=1: queued all the same, e.g. a failure the branch knows is not its own)
         red = os.environ.get("LAND_RED", "") == "1"
