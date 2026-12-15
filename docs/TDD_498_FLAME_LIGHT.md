@@ -104,3 +104,7 @@ CORE, Spiral and PubMed Central refuse an automated reader: nothing of theirs wa
 - Potassium's faint continuum: no measured strength was found.
 - O4's record for `4_boiling` (2) and `4_infrared` (7) is under what main's own runs show: to be written again with the
   user's approval, and the infrared's patch of some 137 pixels looked into.
+- The prism's slit (`test_refraction.cpp`, may fail, Open since Stage 35): its row has 5 pixels visibly wrong before the
+  turn and 6 after, where Stage 488's build has 3 and 6. The light's table (§3) moves the bands' edges by up to a hundredth
+  of the light, and is the likely cause; not traced.
+- Sodium's flame keeps a faint grain (4.4 on the eye metric between neighbours at most, in a light ten times the room's).
