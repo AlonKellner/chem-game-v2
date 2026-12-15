@@ -116,9 +116,11 @@ std::string readings_path(const std::string &record) {
 //          --items         (Stage 220) with --bench: its items form (the commands folded into its items while each can be)
 //          --save-at N FILE (Stage 254) the lab's save into FILE after command N (-1: as opened, before any command):
 //                          two builds' saves compared field by field (tools/save_diff.py) name what their digests differ by
+//          --tables DIR    (Stage 478) on a table set read now from DIR's files (the formats of data/), through the C
+//                          API (cg_tables_add, cg_tables_load, cg_lab_open_on), in place of the build's tables
 // bench: plays it with the checks off and times it; with --record or --check, the same digests (D1), unchecked (Stage 64).
 int run_session(int argc, char **argv, bool bench) {
-	std::string session_path, record_path, check_path, export_dir, bench_out, arranged;
+	std::string session_path, record_path, check_path, export_dir, bench_out, arranged, tables_dir;
 	bool items_form = false;
 	bool quiet = false;
 	int save_at = -2; // (Stage 254) none
@@ -136,6 +138,8 @@ int run_session(int argc, char **argv, bool bench) {
 			bench_out = argv[++i];
 		} else if (std::strcmp(argv[i], "--quiet") == 0) {
 			quiet = true;
+		} else if (std::strcmp(argv[i], "--tables") == 0 && i + 1 < argc) {
+			tables_dir = argv[++i];
 		} else if (std::strcmp(argv[i], "--save-at") == 0 && i + 2 < argc) {
 			save_at = std::atoi(argv[++i]);
 			save_path = argv[++i];
@@ -170,7 +174,32 @@ int run_session(int argc, char **argv, bool bench) {
 		std::fprintf(stderr, "chem_tool: cannot read the bench \"%s\"\n", bench_path.string().c_str());
 		return 2;
 	}
-	cg_lab *lab = cg_lab_open(bench_text.c_str());
+	// (Stage 478) the tables read now from a directory: its .json files and its optics' .json and .csv files, each by its name under it
+	cg_tables *tables = nullptr;
+	if (!tables_dir.empty()) {
+		tables = cg_tables_new();
+		std::error_code none;
+		// (its own files and its optics' folder: a table set's; what else a data folder holds is not read)
+		for (const char *under : { "", "optics" }) {
+			for (const std::filesystem::directory_entry &entry : std::filesystem::directory_iterator(std::filesystem::path(tables_dir) / under, none)) {
+				const std::string ext = entry.path().extension().string();
+				std::string file;
+				if (entry.is_regular_file(none) && (ext == ".json" || ext == ".csv") && read(entry.path(), file)) {
+					cg_tables_add(tables, std::filesystem::relative(entry.path(), tables_dir, none).generic_string().c_str(), file.data(), file.size());
+				}
+			}
+		}
+		if (cg_tables_load(tables) != CG_OK) {
+			std::fprintf(stderr, "chem_tool: the tables of \"%s\": %s\n", tables_dir.c_str(), cg_last_error());
+			cg_tables_free(tables);
+			return 1;
+		}
+		if (!quiet) {
+			std::printf("tables: %d species, %d reactions, read from %s (%s)\n", cg_tables_species_count(tables), cg_tables_reaction_count(tables), tables_dir.c_str(), cg_tables_hash(tables));
+		}
+	}
+	cg_lab *lab = tables != nullptr ? cg_lab_open_on(tables, bench_text.c_str()) : cg_lab_open(bench_text.c_str());
+	cg_tables_free(tables); // (the lab keeps its set)
 	if (lab == nullptr) {
 		std::fprintf(stderr, "chem_tool: %s\n", cg_last_error());
 		return 1;

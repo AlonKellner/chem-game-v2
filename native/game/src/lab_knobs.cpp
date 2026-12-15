@@ -51,6 +51,9 @@ auto Lab::Impl::given(const SpeciesTable &table, const std::vector<Reaction> &r,
 		std::string why;
 		std::optional<Reaction> fast = Reaction::make(table, r[k].id(), r[k].terms(), &why, chem::equilibrium());
 		CHEM_ASSERT(fast.has_value(), "a reaction made a fast equilibrium");
+		if (fast) {
+			fast->attach(r[k].texts()); // (Stage 478: its texts go with it)
+		}
 		out.push_back(fast ? std::move(*fast) : r[k]);
 	}
 	return out;
@@ -73,6 +76,7 @@ auto Lab::Impl::retable(chem::IdealParts ideal, bool instant, bool warn) -> void
 				std::optional<Reaction> again = Reaction::make(kept->table, r.id(), r.terms(), &why, r.kinetics());
 				CHEM_ASSERT(again.has_value(), "a reaction made again over its model's table");
 				if (again) {
+					again->attach(r.texts()); // (Stage 478: its texts go with it)
 					kept->reactions.push_back(std::move(*again));
 				}
 			}

@@ -27,13 +27,13 @@ bool build_electrode(Lab::Impl &m, const json &j, Item &x, KindBuild &k, std::st
 	// a rod of its material's metal (the core's size), a cell at the room's temperature, losing its heat to the room's
 	// air from its side
 	x.material = j.value("material", std::string());
-	const int32_t material = chem::material_of(x.material);
+	const int32_t material = k.table.electrodes().material_of(x.material); // (Stage 478: the lab's table's)
 	if (material < 0) {
 		why = "item \"" + x.id + "\": an electrode's material is one of data/electrodes.json's (zinc, copper, graphite)";
 		return false;
 	}
 	const chem::Circuit::Electrode rod;
-	const SpeciesId metal = chem::builtin_materials()[static_cast<size_t>(material)].metal;
+	const SpeciesId metal = k.table.electrodes().materials()[static_cast<size_t>(material)].metal;
 	const double mol = 3.14159265358979323846 * rod.radius * rod.radius * rod.length / molar_volume_at(k.table, k.table.species(metal), k.room_kelvin);
 	bool fits = false;
 	const Amount metal_amount = amount_from_mol(mol, fits);

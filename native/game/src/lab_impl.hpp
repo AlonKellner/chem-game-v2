@@ -491,7 +491,7 @@ struct Item : Air {
 	// each, set each step; found again from the world's edges in a lab loaded (`stem_found`)
 	std::vector<Contact> stem_faces;
 	bool stem_found = false;
-	// (Stage 110) an electrode's material (chem::builtin_materials()'s id)
+	// (Stage 110) an electrode's material (its id among the lab's table's, SpeciesTable::electrodes())
 	std::string material;
 	double set_volts = 0.0, set_amps = 0.0; // (Stage 151) a supply's settings: its voltage and its current's limit
 	double ohms = 0.0; // (Stage 140) a resistor's

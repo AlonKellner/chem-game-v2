@@ -424,7 +424,7 @@ struct Circuit {
 		CellId cell; // the rod's cell: its metal and what is deposited on it
 		CellId top; // the vessel it stands in (invalid: it stands in none)
 		uint8_t side = 0; // its side of a split vessel
-		int32_t material = -1; // builtin_materials()'s
+		int32_t material = -1; // its world's table's (SpeciesTable::electrodes().materials())
 		double radius = 0.003, foot = 0.01, length = 0.12; // m; its foot over the vessel's floor
 		bool operator==(const Electrode &) const = default;
 	};

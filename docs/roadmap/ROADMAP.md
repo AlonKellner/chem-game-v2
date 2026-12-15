@@ -306,7 +306,7 @@ shown for approval. What the sessions at work asked of the order is `PACKS.md` �
 |---|---|---|---|---|
 | T-PACK-0 | **The tracks:** `GENERAL_LAWS.md`, `PACKS.md`, R-GEN-1 to 4, R-PACK-1 to 7, this table. Stage 466 (`docs/TDD_466_GENERAL_LAWS_AND_PACKS.md`) | S | — | — |
 | T-FND-1 | Species by id (this is T-ORG-1) (Bit). **Stage 470** (`docs/TDD_470_SPECIES_BY_ID.md`): an id names a species everywhere, isomers by a `smiles` or a `form`, isomeric ions; group schemes go with the estimator that reads them (T-GEN-1, T-GEN-2), roles with T-FND-4 | M | — | R-PACK-2 |
-| T-FND-2 | Tables loaded in play: datagen's parsing an engine library; ids owned; data keyed by id (Bit) | L | T-FND-1 | R-PACK-2 |
+| T-FND-2 | Tables loaded in play: datagen's parsing an engine library; ids owned; data keyed by id (Bit). **Stage 478** (`docs/TDD_478_TABLES_IN_PLAY.md`): the reader a library (`native/tables`), a lab opened on a set read in play through the C API; a set holds the build's species first until T-FND-4 | L | T-FND-1 | R-PACK-2 |
 | T-FND-3 | Provenance: each value's class, source and pack; `estimated` and `licence` (with T-LIC-1) (Bit) | M | T-FND-2 | R-GEN-2, R-LIC-1 |
 | T-FND-4 | Roles, not names, in the core (Bit) | M | T-FND-1 | R-PACK-1 |
 | T-FND-5 | Cost by what a cell holds, on a table ten times the size (T-CORE-2's rest) (Bit) | M | — | R-GEN-4, R-CORE-2 |

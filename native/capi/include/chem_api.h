@@ -98,6 +98,33 @@ typedef struct cg_lab cg_lab;
 CG_API cg_lab *cg_lab_open(const char *bench_json);
 CG_API void cg_lab_close(cg_lab *lab);
 
+/* ---- a table set read in play (GAME_SPEC §4.1 "A table set", Stage 478): the species, the solution model, the
+ * reactions, the electrodes and what the species do to light, from files in the formats of data/ (elements.json,
+ * species.json, reactions.json, solutions.json, liquids.json, electrodes.json, optics/media.json and the tables it
+ * names). The library reads no files: the host adds each file's text by its name under the data's directory
+ * ("species.json", "optics/media.json", "optics/d65.csv"), then loads. The same files give the tables the build
+ * embeds, bit for bit, on every platform. */
+
+typedef struct cg_tables cg_tables;
+
+CG_API cg_tables *cg_tables_new(void);
+/* A file's text (`size` bytes; it is copied). A name given again replaces the text given before. */
+CG_API cg_status cg_tables_add(cg_tables *tables, const char *name, const char *text, uint64_t size);
+/* Reads the files added into a set. CG_ERR_INVALID_ARGUMENT, with cg_last_error ("species.json: species x: ..."),
+ * where the data are refused: a reaction that does not balance, a species named that there is not, a number out of
+ * its range. Loading again reads the files as they are now; labs opened before keep the set they were opened on. */
+CG_API cg_status cg_tables_load(cg_tables *tables);
+CG_API int32_t cg_tables_species_count(const cg_tables *tables); /* 0 before a load */
+CG_API int32_t cg_tables_reaction_count(const cg_tables *tables);
+/* The tables' own hash (their species' and reactions' ids, as a save names them): cg_last_error before a load. Valid
+ * until the next call on these tables. */
+CG_API const char *cg_tables_hash(cg_tables *tables);
+CG_API void cg_tables_free(cg_tables *tables);
+/* A lab on a loaded set, in place of the build's tables (cg_lab_open). The lab keeps the set alive: the tables may
+ * be freed before it is closed. NULL, with cg_last_error, where the tables are not loaded or the bench cannot be
+ * built on them. */
+CG_API cg_lab *cg_lab_open_on(const cg_tables *tables, const char *bench_json);
+
 /* One command: a JSON object with a "do" (place, stow, heat, unheat, valve,
  * stir, pour, tip, attach, detach, under, submit, wait, wait_until). CG_ERR_REFUSED: nothing
  * changed, except that a command which changes connections first takes the lab

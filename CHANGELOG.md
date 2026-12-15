@@ -1,5 +1,28 @@
 # GAME_SPEC version history
 
+## 0.499.3 (2026-12-14, Stage 478; tables loaded in play: the data's reader a library, a lab opened on a set read while the program runs)
+
+- `docs/TDD_478_TABLES_IN_PLAY.md` (GAME_SPEC §4.1 "A table set", §13 "A lab's tables", §14; T-FND-2, R-PACK-2). The
+  lab is as it was on the build's tables: every session digest for digest, every golden record as it was.
+  - **One reader** (`native/tables`, `chemdata::load_tables`): what `chem_datagen` read, refused and derived is a
+    library, used at build and in play; `chem_datagen` prints its output. Files reach it by name (a folder, a host's
+    texts).
+  - **A table carries what goes with it**: what its species do to light (`SpeciesTable::media()`), its electrodes
+    (`SpeciesTable::electrodes()`), its names (owned); a reaction its texts. The kernel's circuit and the lab's scene,
+    spectrophotometer, kinds and notices read them by the table they work on (ctest `game_tables`, extended).
+  - **Through the C API**: `cg_tables_new`, `cg_tables_add`, `cg_tables_load`, `cg_lab_open_on`; `chem_tool run|bench
+    --tables DIR`.
+  - **Test.** The data's files read in play are the build's tables to the bit (every species, the solution model, the
+    reactions, the electrodes, the media); both sessions play on such a set digest for digest with their records; a
+    set with two gases and an equilibrium the build does not have (N2O4 and NO2) runs in a lab to its own K within
+    1e-6.
+  - **What moved**: the reader computes with `chem::portable` in place of libm, so a set is the same on every
+    platform: 735 of the 287,855 embedded optical numbers by at most two units in their last place (3.9e-16). No
+    digest, reading or golden moved.
+  - **Open**: a set a lab is opened on holds the build's species first and in order, or the lab refuses it (the lab
+    names 46 places by the build's index: T-FND-4); the named optics, the observer and the flow law stay the build's; no screen opens on a set yet
+    (T-PACK-2, T-PACK-13).
+
 ## 0.499.2 (2026-12-14, Stage 474; a column read by height: a pipette draws where its tip stands, an Abbe refractometer and a density meter read the sample, a spun gradient kept when its rotor stops)
 
 - `docs/TDD_474_COLUMN_READ_BY_HEIGHT.md` (GAME_SPEC §13 `fill` at a height, `sample`, refractometer, density meter,
