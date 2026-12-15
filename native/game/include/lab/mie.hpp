@@ -16,6 +16,15 @@ struct Scattering {
 
 // `x` the size parameter (2 pi r n_medium / wavelength), `n` + i`k` the sphere's index over the medium's
 Scattering sphere(double x, double n, double k = 0.0);
+// (Stage 502) A grain past this size, um, scatters as one of this size: light goes through it as rays, and what it turns
+// aside over its shadow no longer follows its size (ice, salts and oxides of 1.31 to 2.4 in water and a glycol, 1 mm
+// against 4 mm: a powder's reflectance within 0.005, at the most 0.014; docs/TDD_502_SIDE_BY_SIDE_COST.md), where the
+// series has as many terms as the size parameter
+inline constexpr double RAYS_UM = 1000.0;
+
+// (Stage 502) the same, the last few kept by their exact `x` and `n`: a scene asks each suspended solid's again at every
+// frame, and its terms are as many as `x` (a 4 mm crystal's 30,000: 0.6 ms)
+Scattering sphere_kept(double x, double n);
 
 // (data/grains.json) a solid's grains' refractive index, the sodium D line's; 0 where none is sourced
 double index_of(const char *species);
@@ -35,7 +44,7 @@ double under_liquid(double dry, double d_um, double nm, double n, double liquid)
 double wet_reflectance(double dry, double ratio);
 
 // That ratio at each nm from `first_nm`, `count` of them (Mie at every 20 nm, read between linearly), kept for the
-// grain's index, its size to a 200th and the liquid's index to a thousandth: a scene asks it of each solid every frame
+// grain's index, its size to a 200th (to RAYS_UM at the most) and the liquid's index to a thousandth: a scene asks it of each solid every frame
 // (a copy: the next call may move what is kept)
 std::vector<double> scatter_ratio(double n, double d_um, double liquid, double first_nm, int count);
 

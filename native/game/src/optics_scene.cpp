@@ -1912,7 +1912,7 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 				for (const Grains &gr : grains) {
 					if (gr.n > 0.0 && gr.size_um > 0.0 && liquid_n > 1.0) {
 						const double cm = gr.size_um * 1e-4, area = gr.particles * PI * cm * cm / 4.0;
-						const mie::Scattering m = mie::sphere(PI * gr.size_um * 1000.0 * liquid_n / 550.0, gr.n / liquid_n);
+						const mie::Scattering m = mie::sphere_kept(PI * std::min(gr.size_um, mie::RAYS_UM) * 1000.0 * liquid_n / 550.0, gr.n / liquid_n);
 						const double q = std::round((m.q_ext - m.g * m.q_sca) * 1000.0) / 1000.0;
 						extinction_cm2 += area * (q - EXTINCTION_EFFICIENCY);
 					}
