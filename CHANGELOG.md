@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-14, Stage 483; the spirit lamp's flame: its heat over the step, its zone passing)
+## 0.503.1 (2026-12-14, Stage 483; the spirit lamp's flame: its heat over the step, its zone passing)
 
 - `docs/TDD_483_COMBUSTION_FLAME.md` (R-CORE-1, pace; GAME_SPEC §5, §13). Combustion held every step at 1/240 s: the
   lamp's zone, 0.028 J/K burning 83 W, its hidden heat 1.29 of its limit at the least step. Two splits of the step
