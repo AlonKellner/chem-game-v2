@@ -248,6 +248,15 @@
 			"error": "Real flocs span a range of sizes and the large sweep the small (here one size, like meeting like); the cloud has one share from the bed to its top (no profile inside it: Kynch's rarefaction under it, a blurred top), and its bed one share (the mean of a sludge packed more deeply than at its top); the solids' weight settling within one cell is not booked (Stage 426 books what crosses between cells: a precipitate's settling, some microjoules); a few grains are a lump that lies at once; a filter cake keeps its pores' liquor; the sludge's bulk is drawn but the lab reads its solids as a heap's; D and the cap are calibrated together to one measurement, Guerra et al.'s iron(III) hydroxide flocs at 1.42 mm/s, and other solids' flocs may fall at half or twice that (docs/TDD_316_FLOCS.md)"
 		},
 		{
+			"id": "sediment_strata",
+			"about": "model",
+			"touches": [
+				"phase:solid"
+			],
+			"text": "What lies is kept as the deposits it arrived in (Stage 473), drawn as one level and one pile on it: a tip falls as a clump onto a point where its grains are coarse or the vessel is dry, a cloud rains over the floor, a pile is draped by rain at a slope and buried by a sludge's; a pile stands its own size at its repose, its apex where it arrived along the level's line; as a liquid spins down, what lies with a slope gathers to the middle (tea leaves); each deposit holds its own solids and is drawn in their colour, the level's as bands by height and the pile its points' (Stage 476); a hand's pour runs the top deposit first, and what settles out of a liquid arrives graded by each solid's fall (Stage 482)",
+			"error": "Points at two places are one pile at their volumes' mean place; a burial counts the pile a free cone (the walls not); a powder poured from a tilted mouth rains; tea leaves gather at a design rate (all of what lies loose a turn of the liquid, its speed a solid body's), not by the floor's boundary layer's flow, and only as it slows; the strata are what is seen: the lab's pour reads its solids' head as a heap at the middle whatever their strata (a hand's pour takes its top deposit's solids first, Stage 482), and no reading reads them (docs/TDD_473_SEDIMENT_STRATA.md); a deposit's solids are one mix through it (one colour), graded only from one step's arrival to the next (a deposit of the same solids in shares within a quarter one), a rain that buried the pile holds what it buried by the pile's mix, and what is held up is coloured as the vessel's mix (docs/TDD_476_STRATA_COLOURS.md)"
+		},
+		{
 			"id": "lip_hold_stream",
 			"about": "model",
 			"touches": [
@@ -294,7 +303,7 @@
 				"phase:solid"
 			],
 			"text": "A vessel's settled solids are one bed, and run over its lip only once none of its liquid does (Stage 475)",
-			"error": "Two powders put in one after the other lie mixed, not as strata, and pour together; a real wet bed slides with liquid still running over it"
+			"error": "Two powders put in one after the other lie as strata (Stage 473) and a hand pours the top one first (Stage 482), but the bed's head and volume are the whole bed's; a real wet bed slides with liquid still running over it"
 		},
 		{
 			"id": "boiling_bubbles_are",

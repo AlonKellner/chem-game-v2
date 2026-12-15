@@ -59,6 +59,9 @@ const int TEMPS_CONTENTS = 49; // where its contents' begin in that row (after i
 const int TEMPS_HOTTEST = 399; // its hottest
 const int HELD_AT = 336; // (Stage 316) where its held-up solids by height begin in its BANDS_ROW
 const int HELD_SAMPLES = 64;
+const int SEDIMENT_AT = 160; // (Stage 476) where a vessel's strata's table begins in its TEMPS_ROW: its sets, the first, its bands' tops
+const int SEDIMENT_SETS = 9;
+const int SEDIMENT_KEYS = 10; // (each part's key: 0 its own set's colour, k the first set's k-th)
 const int LIGHT_ENTRIES = 4097;
 const int LIGHT_SIZE = LIGHT_ENTRIES + ROW; // a light's table, then the way back (Stage 46: two lights, one a range)
 const int MAX_LAYERS = 4; // bodies one pixel looks through
@@ -1042,7 +1045,8 @@ Layer layer_at(int i, vec2 p, float across, float up) {
 	// a sample half under the surface is half as deep in it: T^coverage
 	float below = clamp((p.y - form.z) / up + 0.5, 0.0, 1.0);
 	float wet = form.x < 0.5 ? max(below - under, 0.0) * side : below * cover;
-	float heap = form.x > 1.5 ? 0.0 : form.w * max(1.0 - abs(from_axis) / max(more.z, 0.001), 0.0);
+	// (Stage 473) a level under its heap (more.w: 0, none): the heap over it, its foot more.z from the axis
+	float heap = form.x > 1.5 ? 0.0 : more.w + (form.w - more.w) * max(1.0 - abs(from_axis) / max(more.z, 0.001), 0.0);
 	l.depth_cm = cm * wet;
 	// (Stage 382) the gas over its contents: in it, over its surface and its floor, under its rim (upside down, pouring:
 	// none)
@@ -5293,6 +5297,7 @@ struct BodyMet {
 	float chord;
 	bool left;
 	bool solid; // it ended in the body's sediment (Stage 30)
+	float stratum; // (Stage 476) and in which of its strata (stratum_of; 0: its own colour)
 	uint route;
 	vec3 at;
 	vec3 toward;
@@ -5408,6 +5413,40 @@ float met_turned(BodyMet e, int k) {
 
 // (Stage 430) what meets nothing: a line on through lp along lu. Its own function, so that a search that starts from it
 // (ray_met) holds no copy of the tracer for it
+// (Stage 476, GAME_SPEC §11 A sediment's strata coloured) the colour a ray that ended in a body's sediment at p (the
+// screen's frame) takes: the key of the part it ended in, by its level in the body's lie (the band under whose top it
+// lies, else its pile; SEDIMENT_AT's table). 0: its own set's colour; k: the k-th set from the table's first (sediment_set)
+float stratum_of(int body, vec3 p) {
+	int table = set_of(body) * ROWS_PER_SET * ROW + TEMPS_ROW * ROW + SEDIMENT_AT;
+	float parts = row_value(table);
+	if (!(parts > 0.5)) {
+		return 0.0;
+	}
+	int block = body * SHAPE_BLOCK;
+	vec4 turn = shape_vec(block + 1);
+	vec4 rect = shape_vec(block + 2);
+	bool turned = shape_vec(block).w != 0.0;
+	float c = turned ? turn.z : 1.0;
+	float sn = turned ? turn.w : 0.0;
+	vec2 pivot = turned ? vec2(turn.x, turn.y) : vec2(0.0, 0.0);
+	float cm = scene_vec(HEADER_VECS + body * BODY_VECS + 1).y;
+	float x = (pivot.x + (p.x - pivot.x) * c + (p.y - pivot.y) * sn - (rect.x + rect.z * 0.5)) * cm;
+	float y = (rect.y + rect.w - (pivot.y - (p.x - pivot.x) * sn + (p.y - pivot.y) * c)) * cm;
+	vec4 up = shape_vec(block + 3);
+	float level = up.x * x + up.y * y;
+	int part = int(parts + 0.5) - 1; // (its pile, unless under a band's top)
+	for (int j = SEDIMENT_SETS - 2; j >= 0; j--) {
+		if (float(j) < parts - 1.5 && level <= row_value(table + 2 + j) + 2.0e-3) {
+			part = j;
+		}
+	}
+	return row_value(table + SEDIMENT_KEYS + part);
+}
+// the set a layer that met a body `how` (met_put's: 3 + its key where it ended in its sediment) is coloured by
+int sediment_set(int body, float how) {
+	return how > 3.5 ? int(row_value(set_of(body) * ROWS_PER_SET * ROW + TEMPS_ROW * ROW + SEDIMENT_AT + 1)) + int(how - 3.5) : set_of(body);
+}
+
 BodyMet body_none(vec3 lp, vec3 lu) {
 	BodyMet e;
 	e.met = false;
@@ -5418,6 +5457,7 @@ BodyMet body_none(vec3 lp, vec3 lu) {
 	e.chord = 0.0;
 	e.left = true;
 	e.solid = false;
+	e.stratum = 0.0;
 	e.route = uint(0);
 	e.at = lp;
 	e.toward = lu;
@@ -5568,6 +5608,11 @@ BodyMet trace_body(int body, int core, float nm, float z_axis, vec3 lp, vec3 lu,
 	vec2 out_u = vec2(l.toward.x, -l.toward.y);
 	e.at = vec3(pivot.x + (out_p.x - pivot.x) * c - (out_p.y - pivot.y) * sn, pivot.y + (out_p.x - pivot.x) * sn + (out_p.y - pivot.y) * c, z_axis + l.at.z / cm);
 	e.toward = vec3(out_u.x * c - out_u.y * sn, out_u.x * sn + out_u.y * c, l.toward.z);
+#ifdef OPTICS_GROUPS
+	e.stratum = e.g_solid >= 0 ? stratum_of(e.g_solid, e.at) : 0.0;
+#else
+	e.stratum = e.solid ? stratum_of(body, e.at) : 0.0;
+#endif
 	if (l.m_share > 0.0) {
 		// (Stage 109) the beam's mirror, put on the screen as the ray it leaves on is, and the room read along it
 		vec2 m_p = vec2(axis + l.m_at.x / cm, base - l.m_at.y / cm);
@@ -6247,9 +6292,9 @@ RayMet ray_met(vec2 p, float nm, bool lit) {
 					spans = spans | span_bit(b);
 					bool solid = met_solid(met, b);
 					h = route_mix(h, uint(b * 8 + 6));
-					h = route_mix(h, met_route(met, j));
+					h = route_mix(h, met_route(met, j) + (solid ? uint(met.stratum) * 7919u : 0u));
 					if (r.count < 4) {
-						r = met_put(r, r.count, vec4(float(b), solid ? 3.0 : 1.0, met_pass(met, j), solid ? 2.0 * met_chord(met, j) : met_chord(met, j)), b_where, met_absorbed(met, j), vec2(0.0, 0.0));
+						r = met_put(r, r.count, vec4(float(b), solid ? 3.0 + met.stratum : 1.0, met_pass(met, j), solid ? 2.0 * met_chord(met, j) : met_chord(met, j)), b_where, met_absorbed(met, j), vec2(0.0, 0.0));
 						r = met_gas_put(r, r.count, met_gas(met, j));
 						r.count = r.count + 1;
 					}
@@ -6286,7 +6331,7 @@ RayMet ray_met(vec2 p, float nm, bool lit) {
 						spans = spans | span_bit(b);
 						bool solid = met_solid(met, b);
 						h = route_mix(h, uint(b * 8 + 6));
-						h = route_mix(h, met_route(met, j));
+						h = route_mix(h, met_route(met, j) + (solid ? uint(met.stratum) * 7919u : 0u));
 						if (r.count < 4) {
 							vec2 mirror = vec2(0.0, 0.0);
 							if (leg == 0) {
@@ -6343,7 +6388,7 @@ RayMet ray_met(vec2 p, float nm, bool lit) {
 									mirror.x = met_turned(met, j); // (a correction's: every share it turned away is its branches', drawn)
 								}
 							}
-							r = met_put(r, r.count, vec4(float(b), solid ? 3.0 : 1.0, met_pass(met, j), solid ? 2.0 * met_chord(met, j) : met_chord(met, j)), where_best, met_absorbed(met, j), mirror);
+							r = met_put(r, r.count, vec4(float(b), solid ? 3.0 + met.stratum : 1.0, met_pass(met, j), solid ? 2.0 * met_chord(met, j) : met_chord(met, j)), where_best, met_absorbed(met, j), mirror);
 							r = met_gas_put(r, r.count, met_gas(met, j));
 							r.count = r.count + 1;
 							a_hat = a_hat * met_pass(met, j);
@@ -6399,7 +6444,7 @@ RayMet ray_met(vec2 p, float nm, bool lit) {
 						through_hand = through_hand || layer > 0.5; // (it met what is in hand: Stage 61)
 						float rowb = ap.y + (zb - ap.z) * au.y / au.z;
 						h = route_mix(h, uint(b * 8 + 1 + (l.solid > 0.5 ? 2 : 0) + (l.depth_cm > 0.0 ? 4 : 0)));
-						h = route_mix(h, met_route(met, j) + (gone ? 2147483648u : 0u));
+						h = route_mix(h, met_route(met, j) + (gone ? 2147483648u : 0u) + (solid ? uint(met.stratum) * 7919u : 0u));
 						h = route_mix(h, uint(trace_core(b, rowb)));
 						if (r.count < 4) {
 							vec2 mirror = vec2(0.0, 0.0);
@@ -6458,7 +6503,7 @@ RayMet ray_met(vec2 p, float nm, bool lit) {
 								}
 							}
 							// (3: a body that bent it and in whose sediment it ended: lit by the room through the liquid, there and back)
-							r = met_put(r, r.count, vec4(float(b), solid ? 3.0 : 1.0, met_pass(met, j), solid ? 2.0 * met_chord(met, j) : met_chord(met, j)), wb, met_absorbed(met, j), mirror);
+							r = met_put(r, r.count, vec4(float(b), solid ? 3.0 + met.stratum : 1.0, met_pass(met, j), solid ? 2.0 * met_chord(met, j) : met_chord(met, j)), wb, met_absorbed(met, j), mirror);
 							r = met_gas_put(r, r.count, met_gas(met, j));
 							r.count = r.count + 1;
 							a_hat = a_hat * met_pass(met, j);
@@ -7006,6 +7051,7 @@ Layer beam_layer(vec4 met) {
 	Layer l = layer_at(int(met.x), vec2(met.z, met.w), 1.0e-3, 1.0e-3);
 	if (met.y > 0.5 && lies_in(int(met.x))) {
 		l.solid = met.y > 2.5 ? 1.0 : 0.0; // (what lies in it is traced, Stage 30)
+		l.body = int(met.x) + 256 * sediment_set(int(met.x), met.y); // (Stage 476: its stratum's colour)
 	}
 	return l;
 }
@@ -7927,7 +7973,7 @@ vec2 slot_does(vec4 slot, vec2 where, float absorbed, vec2 mirror, float nm, flo
 	} else {
 		l.haze = haze_seen(l, seen_at.x, seen_at.y); // (Stage 233: as drawn)
 	}
-	int start = set_of(body) * ROWS_PER_SET * ROW;
+	int start = sediment_set(body, slot.y) * ROWS_PER_SET * ROW; // (Stage 476: where it ended in its sediment, its stratum's)
 	float glow = glow_of(body, start, where, 1.0e-3, 1.0e-3, nm, l.solid);
 	return body_does(l, row_at(start + ROW, nm), haze_colour(body, start, seen_at.x, seen_at.y, bent ? slot.w : l.depth_cm, nm), glow, row_at(start + 2 * ROW, nm), liquid_at(body, start, nm, where) * (bent ? slot.w : l.depth_cm + l.glowing) + gas_depth(l, start, nm), bent ? slot.z : 1.0, bent ? absorbed : 0.0, room, bent ? mirror : vec2(0.0, 0.0), heat_of(body, start, where, nm));
 }
