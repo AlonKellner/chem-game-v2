@@ -67,7 +67,7 @@ constexpr double HC_K = 1.438776877; // cm K
 
 } // namespace
 
-TEST_CASE("flame: each line's share is Boltzmann's at the flame's temperature, NIST's A and g; a molecule's bands carry their share (Stage 82)") {
+TEST_CASE("flame: each line's share is Boltzmann's at the flame's temperature, its source's A and g; a molecule's bands carry their share (Stage 82)") {
 	const double T = 1927.0 + 273.15;
 	const std::vector<lab::flame::Part> na = lab::flame::parts("Na", T);
 	double total = 0.0;
@@ -75,7 +75,7 @@ TEST_CASE("flame: each line's share is Boltzmann's at the flame's temperature, N
 		total += p.share;
 	}
 	CHECK(total == doctest::Approx(1.0).epsilon(1e-12));
-	// NIST: D2 588.995 (A 6.16e7, g 4), D1 589.592 (6.14e7, 2): nearly at one energy, in their g A / lambda ratio
+	// NSRDS-NBS 22: D2 588.995 (A 6.3e7, g 4), D1 589.592 (6.28e7, 2): nearly at one energy, in their g A / lambda ratio
 	const auto share_at = [](const std::vector<lab::flame::Part> &ps, double nm) {
 		for (const lab::flame::Part &p : ps) {
 			if (std::abs(p.nm - nm) < 0.002) {
@@ -84,11 +84,11 @@ TEST_CASE("flame: each line's share is Boltzmann's at the flame's temperature, N
 		}
 		return 0.0;
 	};
-	const double d2 = share_at(na, 588.995095), d1 = share_at(na, 589.592424);
-	CHECK(d2 / d1 == doctest::Approx((4.0 * 6.16e7 * std::exp(-HC_K * 16973.36619 / T) / 588.995095) / (2.0 * 6.14e7 * std::exp(-HC_K * 16956.17025 / T) / 589.592424)).epsilon(1e-9));
-	// 568.82 nm (3p - 4d, E 34548.729, g 6, A 1.21e7) against D2: Boltzmann's factor across 17575 cm-1, about 1e-5
-	const double far = share_at(na, 568.82046);
-	CHECK(far / d2 == doctest::Approx((6.0 * 1.21e7 * std::exp(-HC_K * 34548.729 / T) / 568.82046) / (4.0 * 6.16e7 * std::exp(-HC_K * 16973.36619 / T) / 588.995095)).epsilon(1e-9));
+	const double d2 = share_at(na, 588.995), d1 = share_at(na, 589.592);
+	CHECK(d2 / d1 == doctest::Approx((4.0 * 6.3e7 * std::exp(-HC_K * 16973.0 / T) / 588.995) / (2.0 * 6.28e7 * std::exp(-HC_K * 16956.0 / T) / 589.592)).epsilon(1e-9));
+	// 568.82 nm (3p - 4d, E 34549.0, g 6, A 1.31e7) against D2: Boltzmann's factor across 17576 cm-1, about 1e-5
+	const double far = share_at(na, 568.821);
+	CHECK(far / d2 == doctest::Approx((6.0 * 1.31e7 * std::exp(-HC_K * 34549.0 / T) / 568.821) / (4.0 * 6.3e7 * std::exp(-HC_K * 16973.0 / T) / 588.995)).epsilon(1e-9));
 	CHECK(far / d2 < 1e-4);
 	// strontium: its SrOH bands carry 0.97 of its light at the burner's temperature (calibrated: its atoms mostly bound
 	// as SrOH, its flame crimson), its atoms' lines the rest
