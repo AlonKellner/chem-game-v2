@@ -6,6 +6,8 @@
   step, whatever its temperature: magnesium's crucible, cooling from 2,900 °C, to 1/190 s.
   - Above 373 K, the hottest cell 0.5 K was calibrated on, the limit grows as T², what makes the same change of 1 / T.
   - Magnesium_oxide at 100x: 12,562 steps → 6,452.
+  - Vacuum's last step waits for the popped flask's water to boil back to 100 °C: it ended in the step the stopper
+    popped, and its readings fell either side of the flash (109.5 or 100.4 °C).
 
 ## Unreleased (2026-12-14, Stage 483; the spirit lamp's flame: its heat over the step, its zone passing)
 

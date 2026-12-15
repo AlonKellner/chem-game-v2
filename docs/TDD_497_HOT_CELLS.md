@@ -44,7 +44,22 @@ steps and its distance from 1/240 s, both failing under the old rule.
 
 ## 5. Records
 
-RECORDS
+Every golden on the runners: 71 the same, digest for digest; within resolution alum 0.015, carbonate 0.116, demo 0.29,
+hydrate 0.118, vapour 2.4e-5; two beyond, for the user's approval:
+
+| Experiment | Reading | Record | Now | Resolutions |
+|---|---|---|---|---|
+| magnesium_oxide | crucible, dried (steps 17, 18) | 422.92 °C | 423.84 °C | 9.22 |
+| | crucible, the flare over (10, 11) | 2894.33 °C | 2893.84 °C | 4.95 |
+| | crucible, the nitride burned (12, 13) | 1653.57 °C | 1653.91 °C | 3.37 |
+| vacuum | flask's water, the stopper popped (15, 16) | 97.518 g | 97.330 g | 18.8 |
+
+**Vacuum was a coin toss, on main too.** Its last step ended as the stopper popped, off a flask at 109.5 °C under
+pressure, and its readings fell before or after the step in which 1.7 g of the water flashes to steam and leaves it at
+100.4 °C. Main's own limits times 0.97 gave 109.45 °C and 99.22 g (171 resolutions), as this stage's rule did (170.5);
+up to the pop every reading agrees to 0.001 of a resolution. The step now waits for the water back under 101 °C
+(`data/tutorials/vacuum.json`), and the flask reads 100.4 °C either way. What is left is the water boiled off from the
+pop to the reading: with main's rule and limits times 0.1 to 1.03, up to 16.4 resolutions (0.16 g).
 
 ## 6. Open
 
