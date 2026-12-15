@@ -423,8 +423,10 @@ int Detail::frame(double frame_ms, double cpu_ms, bool whole, double load, bool 
 		--skip_;
 		return level_;
 	}
-	// (Stage 521) a view come closer: level 0 before its first frame is judged
-	if (rules_.lowers && level_ > 0 && lift_load_ > 0.0 && load > CLOSER * lift_load_) {
+	// (Stage 521) a load grown by a quarter since the level was lifted under it (a view come closer; the rays' governor's own
+	// GROWN) is at level 0 before its first frame is judged, and lifted again as any: its arrival was traced at the lighter
+	// load's level, 32 ms for 16 in its slowest frame
+	if (rules_.lowers && level_ > 0 && lift_load_ > 0.0 && load > Governor::GROWN * lift_load_) {
 		level_ = 0;
 		lifted_to_ = -1;
 		settling_ = false;

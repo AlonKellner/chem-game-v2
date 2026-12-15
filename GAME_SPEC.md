@@ -4626,7 +4626,7 @@ showed one radiance, the room's faces' mean, and every liquid bent as water.
   still being lifted). The level is judged by its frames from there. A lift whose corrections take the whole budget for four
   seconds, or whose frames miss with the budget at its least, is taken back; another load ends the wait.
   A level is kept where its frames keep the target on the mean (the last 48, to 3 %), not where each is only within a tenth
-  of it. A view come closer (the pixels read by rays half as many again as when the level was lifted) is at level 0 at once, and
+  of it. A view come closer (the pixels read by rays a quarter more than when the level was lifted, as the rays' budget has it) is at level 0 at once, and
   lifted again once it has settled: an arrival is never traced at a wider view's level. O40.
 - **The room's faces are ruled as the wall is** (the user's choice, 2026-11-27: a mirror shows them): each face but
   the wall a white plane ruled a line each way every square of the bench, its edge cells black, read exactly (its

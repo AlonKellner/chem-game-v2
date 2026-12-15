@@ -373,13 +373,13 @@ TEST_CASE("detail: a level whose frames are a little over the target, every one 
 	CHECK(lifted(TARGET).level() == lab::Detail::LEVELS - 1);
 	CHECK(lifted(1.06 * TARGET).level() < lab::Detail::LEVELS - 1); // (8.83 ms: within a tenth, so no frame is missed)
 	lab::Detail d = lifted(0.5 * TARGET);
-	CHECK(d.frame(0.5 * TARGET, 3.0, true, 1400.0) == lab::Detail::LEVELS - 1); // (a vessel poured into, carried: not a closer view)
+	CHECK(d.frame(0.5 * TARGET, 3.0, true, 1200.0) == lab::Detail::LEVELS - 1); // (a vessel poured into, carried: not a closer view)
 	const int lifts = d.lifts(), tag = d.tag();
-	CHECK(d.frame(0.5 * TARGET, 3.0, true, 1600.0) == 0);
+	CHECK(d.frame(0.5 * TARGET, 3.0, true, 1300.0) == 0);
 	CHECK(d.lifts() == lifts);
 	CHECK(d.tag() == tag); // (a lowering traces nothing again)
 	for (int i = 0; i < 200; ++i) {
-		d.frame(0.5 * TARGET, 3.0, true, 1600.0);
+		d.frame(0.5 * TARGET, 3.0, true, 1300.0);
 	}
 	CHECK(d.level() == lab::Detail::LEVELS - 1); // (and lifted again where its frames have room)
 }
