@@ -14,6 +14,8 @@
 
 #include "lab/glassware.hpp"
 #include "lab/lab.hpp"
+#include "lab/ui.hpp"
+#include "lab/verify.hpp"
 
 namespace {
 
@@ -112,5 +114,47 @@ TEST_CASE("isopycnic: spun three days, each plastic's beads band at their own de
 		const double rho = 10.8601 * *r.sample.nd - 13.4974;
 		MESSAGE(std::string(p.species) << " at " << mm << " mm: nD " << *r.sample.nd << ", " << rho << " against " << p.rho);
 		CHECK(std::abs(rho - p.rho) < 0.008);
+	}
+}
+
+TEST_CASE("isopycnic: a micropipette's tip dipped at a height (depth:<vessel>:<mm>), at a person's pace by the pointer and by the keyboard alone: below an interface it draws what lies there, at the surface what lies on top, the two ways alike (Stage 508)") {
+	// 2 mL of water under 2 mL of cyclohexane: the interface some 18 mm over the floor
+	const std::string bench = R"({"format":"chem-bench/2","seed":1,"grid":[56,30],"room":{"celsius":20,"air_mol":1000},"items":[
+		{"id":"tube","kind":"vessel","glassware":"ultracentrifuge_tube","volume_ml":5,"wall":"glass","wall_g":2.5,"at":[26,22],"celsius":20,
+			"contents":{"water":{"g":2.0},"cyclohexane":{"g":1.55}}},
+		{"id":"micro1","kind":"vessel","glassware":"pipette","volume_ml":0.2,"wall":"glass","wall_g":0.8,"at":[34,18]}]})";
+	const lab::glass::Vessel *g = lab::glass::find("ultracentrifuge_tube", 5.0);
+	REQUIRE(g != nullptr);
+	// what the pipette holds after one dip: water and cyclohexane, mL
+	const auto dipped = [&](bool by_keys, double mm) {
+		std::string why;
+		const std::string to = "depth:tube:" + std::to_string(std::lround(mm));
+		const json tutorial = { { "format", "chem-tutorial/1" }, { "title", "A dip" }, { "steps", { { { "title", "Dip" }, { "text", "Dip the pipette." }, { "why", "Its tip at a height." }, { "checks", { { { "text", "filled" }, { "when", { { "quantity", { { "item", "micro1" }, { "what", "liquid_ml" } } }, { "compare", "above" }, { "value", 0.1 } } } } } }, { "play", { { { "drag", { "item:micro1", to } } } } } } } } };
+		const std::unique_ptr<lab::Pupil> opened = lab::Pupil::open(bench, tutorial.dump(), true, why);
+		REQUIRE_MESSAGE(opened != nullptr, why);
+		lab::Pupil &p = *opened;
+		ok(p.ui->lab(), { { "do", "wait" }, { "seconds", 1.0 } }); // (as opened, its liquids have not parted: a strict clock waits for the gesture)
+		const std::vector<lab::TutorialGesture> gestures = p.ui->tutorial()->gestures();
+		REQUIRE(gestures.size() == 1);
+		REQUIRE_MESSAGE((by_keys ? p.keys(gestures[0], why) : p.person(gestures[0], why)), why);
+		p.frames(600);
+		std::pair<double, double> held{ 0.0, 0.0 };
+		const std::vector<lab::SubstanceView> contents = item(p.ui->lab(), "micro1").contents;
+		for (const lab::SubstanceView &s : contents) {
+			if (s.species == "water") {
+				held.first = s.ml;
+			} else if (s.species == "cyclohexane") {
+				held.second = s.ml;
+			}
+		}
+		return held;
+	};
+	for (const bool by_keys : { false, true }) {
+		const auto low = dipped(by_keys, 8.0), high = dipped(by_keys, 27.0);
+		INFO(std::string(by_keys ? "keys" : "pointer") << ": at 8 mm " << low.first << " and " << low.second << " mL, at 27 mm " << high.first << " and " << high.second);
+		CHECK(low.first == doctest::Approx(0.2).epsilon(0.05));
+		CHECK(low.second < 0.002);
+		CHECK(high.second == doctest::Approx(0.2).epsilon(0.05));
+		CHECK(high.first < 0.002);
 	}
 }
