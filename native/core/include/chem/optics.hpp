@@ -3,9 +3,12 @@
 #include "chem/species.hpp"
 
 #include <array>
+#include <memory>
 #include <optional>
 #include <span>
+#include <string>
 #include <string_view>
+#include <vector>
 
 // Light (GAME_SPEC §12). Spectra are tables at 1 nm from 380 to 780 nm. A
 // colour is CIE XYZ under the 1931 2-degree observer, with the D65 illuminant's
@@ -30,7 +33,8 @@ const Spectrum &ybar();
 const Spectrum &zbar();
 const Spectrum &d65();
 
-// What a species does to light.
+// What a species does to light. (Stage 478: the functions that take a species here are the build's own table's,
+// builtin_media()'s, for a test and a tool; a lab reads its table's: SpeciesTable::media(), below.)
 enum class Kind : uint8_t {
 	None,
 	Absorb, // a solute: molar absorptivity, L/mol/cm (decadic)
@@ -202,6 +206,91 @@ double brightness_kelvin(double signal, double emissivity, double reflected_kelv
 // The room's long-wave light as the sensor weighs it: a black body at the room's temperature times the response,
 // cut by equal shares of the signal; on the scale on which the room's whole signal is 1 (in x, y and z alike).
 EnergyTable lwir_energy_table(double room_kelvin);
+
+// ---- (Stage 478, GAME_SPEC §12.3 "A table's media", §4.1 "A table set") what a table's species do to light, as one object
+
+// The rows a Media is made of (the loader's, native/tables; the build's, generated from the same): a spectrum is named
+// by its place in `spectra`, a long-wave one in `lwir` (-1: none).
+struct MediaDef {
+	struct Species {
+		Kind kind = Kind::None;
+		int32_t spectrum = -1;
+		std::vector<Line> lines;
+		bool fines = false; // it darkens as fine grains: `fine`
+		Fine fine{};
+		int32_t index = -1; // its refractive index, and the density that goes with it
+		double index_density = 0.0;
+		int32_t extinction = -1;
+		double refraction = 0.0;
+		int32_t lwir_n = -1, lwir_k = -1;
+	};
+	struct Named {
+		std::string name;
+		int32_t spectrum = -1;
+	};
+	struct NamedScatterer {
+		std::string name;
+		int32_t albedo = -1;
+		double efficiency = 0.0, asymmetry = 0.0;
+	};
+	struct NamedValue {
+		std::string name;
+		double value = 0.0;
+	};
+	struct NamedFlame {
+		std::string name;
+		LwirFlame flame;
+	};
+	std::vector<Species> species; // by the table's species index (one past its end has none)
+	std::vector<Spectrum> spectra;
+	std::vector<LwirSpectrum> lwir;
+	std::vector<Named> materials, surfaces, emitters; // each list in its file's order
+	std::vector<NamedScatterer> scatterers;
+	std::vector<NamedValue> emissivity, transmittance;
+	std::vector<NamedFlame> flames;
+};
+
+// What the species of one table do to light, each found by its index in that table, and the things that are no species
+// by name: the questions the functions above answer of the build's table, answered of any. Made whole from its rows
+// and never copied (what it hands out points into it); a table holds it by SpeciesTable::media().
+class Media {
+public:
+	Media() = default;
+	explicit Media(MediaDef def);
+	Media(const Media &) = delete;
+	Media &operator=(const Media &) = delete;
+
+	const MediaDef &def() const { return def_; }
+	Kind kind(SpeciesId species) const { return of(species).kind; }
+	const Spectrum &spectrum(SpeciesId species) const; // zeros for Kind::None
+	std::span<const Line> lines(SpeciesId species) const { return of(species).lines; }
+	const Fine *fine(SpeciesId species) const {
+		const MediaDef::Species &s = of(species);
+		return s.fines ? &s.fine : nullptr;
+	}
+	const Spectrum &refractive_index(SpeciesId species) const; // ones where none is known
+	double index_density(SpeciesId species) const { return of(species).index_density; }
+	const Spectrum &extinction_index(SpeciesId species) const; // zeros where none is known
+	double molar_refraction(SpeciesId species) const { return of(species).refraction; }
+	const LwirSpectrum *lwir_n(SpeciesId species) const;
+	const LwirSpectrum *lwir_k(SpeciesId species) const;
+	const Spectrum *material_index(std::string_view name) const;
+	const Spectrum *surface(std::string_view name) const;
+	const Spectrum *emitter(std::string_view name) const;
+	const Scatterer *scatterer(std::string_view name) const;
+	std::optional<double> lwir_emissivity(std::string_view name) const;
+	std::optional<double> lwir_transmittance(std::string_view name) const;
+	const LwirFlame *lwir_flame(std::string_view name) const;
+
+private:
+	const MediaDef::Species &of(SpeciesId species) const;
+	const Spectrum *named(const std::vector<MediaDef::Named> &list, std::string_view name) const;
+	MediaDef def_;
+	std::vector<Scatterer> scatterers_;
+};
+// the build's own (data/optics/media.json, embedded): what builtin_species().media() is
+const Media &builtin_media();
+std::shared_ptr<const Media> builtin_media_shared();
 
 // One frame's estimate of the colour of `light` through `through(nm)` (a
 // factor, 0 .. 1), by n bands of equal energy, each its exact colour times what

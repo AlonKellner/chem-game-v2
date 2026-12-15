@@ -321,6 +321,10 @@ bool build_cells(World::Builder &b, const state::SavedLab &saved, size_t species
 		if (meta.mixed_ticks != 0) { // (Stage 444) when a column was last mixed
 			b.set_mixed(id, meta.mixed_ticks);
 		}
+		if (meta.field != chem::STANDARD_GRAVITY || meta.field_gradient != 0.0 || meta.field_since != 0 || meta.held_ticks != 0 ||
+				meta.held_field != 0.0 || meta.held_gradient != 0.0 || meta.held_age != 0.0) { // (Stage 474) its field and the one held
+			b.set_held(id, meta.field, meta.field_gradient, meta.field_since, meta.held_field, meta.held_gradient, meta.held_age, meta.held_ticks);
+		}
 		if (meta.layer && meta.share > 0.0) { // (Stage 112) a side of a split vessel
 			b.set_side(id, meta.share, static_cast<uint8_t>(meta.side & 1), meta.held);
 			if (meta.divider.thickness > 0.0) {
@@ -582,6 +586,11 @@ std::unique_ptr<Lab> Lab::load(std::string_view save_json, std::string &why, con
 						sp.plume.index < edge_count && sp.radiates.index >= 0 && sp.radiates.index < edge_count && sp.match.index < edge_count && sp.feed.index >= 0 && sp.feed.index < edge_count);
 		if (!refs || !spirit) {
 			why = "the save's items point outside the world";
+			return nullptr;
+		}
+		// (Stage 478) an electrode's material is one of the lab's table's (the save's own check has no table in reach)
+		if (!item.material.empty() && impl->table().electrodes().material_of(item.material) < 0) {
+			why = "the save names an electrode's material that there is not";
 			return nullptr;
 		}
 	}

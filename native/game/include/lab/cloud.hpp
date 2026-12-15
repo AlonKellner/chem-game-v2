@@ -13,6 +13,7 @@
 // cent, in puffs carried up at the axis's speed and swaying across it, a closed form of the phase (decision 3); its
 // mean the cloud at rest, so an instrument reads what it read before. Derived from the state, never state.
 
+#include "chem/species.hpp"
 #include "lab/flame_field.hpp"
 #include "lab/plume.hpp"
 #include <cstdint>
@@ -76,6 +77,9 @@ struct Source {
 		double mol_s = 0.0, x_mouth = 0.0, x_room = 0.0;
 	};
 	std::vector<Gas> gases;
+	// (Stage 478) the table those indices are of (lab/tables.hpp: none named, the built-in one): what a gas does to light
+	// is its table's (chem::SpeciesTable::media)
+	const chem::SpeciesTable *table = nullptr;
 	bool any() const;
 };
 

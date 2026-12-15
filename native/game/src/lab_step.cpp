@@ -19,7 +19,6 @@ auto Lab::Impl::detect(bool quiet) -> void {
 	flowing.resize(items.size(), 0);
 	water_g.resize(items.size(), 0.0);
 	touched.resize(items.size(), 0);
-	const std::span<const ReactionNote> notes = builtin_reaction_notes();
 	for (size_t i = 0; i < items.size(); ++i) {
 		const Item &x = items[i];
 		if (!holds_matter(x)) {
@@ -73,10 +72,7 @@ auto Lab::Impl::detect(bool quiet) -> void {
 			const double mol = std::fabs(static_cast<double>(extent)) * MOL_PER_QUANTUM;
 			uint8_t &on = running[i * rated + r];
 			const Reaction &reaction = sim->rated()[r];
-			const ReactionNote *n = nullptr;
-			for (const ReactionNote &candidate : notes) {
-				n = candidate.id == reaction.id() ? &candidate : n;
-			}
+			const ReactionNote *n = reaction_note(reaction); // (Stage 478: its own texts, or the built-in ones by its id)
 			if (!on && mol >= 1e-7) {
 				on = 1;
 				if (!quiet) {

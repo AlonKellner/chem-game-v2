@@ -382,7 +382,7 @@ TEST_CASE("centrifuge: by hand at a person's pace: two tubes carried onto it are
 	carry("item:b", "item:spinner");
 	CHECK(item(ui->lab(), "a").place == "held");
 	CHECK(item(ui->lab(), "b").place == "held");
-	CHECK(item(ui->lab(), "b").held_at == 2);
+	CHECK(item(ui->lab(), "b").held_at == 4); // (Stage 474: opposite the first, where it balances it)
 	float x = 0, y = 0;
 	CHECK_FALSE(ui->locate("item:a", x, y)); // (inside it, out of sight)
 	click("item:spinner");
