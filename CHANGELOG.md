@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-15, Stage 496; what a vessel holds drawn as it was until it moves visibly)
+## 0.506.2 (2026-12-15, Stage 496; what a vessel holds drawn as it was until it moves visibly)
 
 - `docs/TDD_496_DRAWN_UNTIL_SEEN.md` (T-REN-ZOOM-4; GAME_SPEC §12.3 "Drawn as it was until it moves visibly", §18 O43,
   §20; R-GPU-5). The lab is as it was: every digest, record and session, and every probe's reading.
