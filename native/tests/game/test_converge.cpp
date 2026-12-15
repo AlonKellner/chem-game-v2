@@ -176,3 +176,35 @@ TEST_CASE("converge: the spirit lamp in guided steps reads as at 1/240 s in a th
 	CHECK(guided.steps * 3 < fine.steps);
 	CHECK(d.worst < 1.0);
 }
+
+TEST_CASE("converge: a crucible of magnesium heated, opened to flare and shut again, in guided steps: a cell's temperature limit grows as T^2 above 373 K (Stage 497)") {
+	// half a kelvin at 2,900 C changes 1 / T a seventieth as much as at 100 C, and the crucible, its matter changing, was
+	// held to it: opened and shut again, 10,714 steps and 15 resolutions from steps of 1/240 s (7,657 and 4.8 now); heated
+	// alone, 4,206 steps and 0.92 (3,337 and 1.1)
+	const auto session = nlohmann::json::parse(read("data/converge/magnesium_oxide.json"));
+	const std::string bench = read("data/benches/magnesium_oxide.json");
+	const auto waits = [](double s) { return nlohmann::json{ { "do", "wait" }, { "seconds", s } }; };
+	const nlohmann::json &all = session.at("script");
+	nlohmann::json heated = nlohmann::json::array(), flared = nlohmann::json::array();
+	for (size_t k = 0; k < 4; ++k) { // the ribbon in, the lid on, the burner under it and lit
+		heated.push_back(all.at(k));
+	}
+	flared = heated;
+	heated.push_back(waits(80.0));
+	flared.push_back(waits(40.0));
+	flared.push_back(all.at(6)); // the lid off
+	flared.push_back(waits(30.0));
+	flared.push_back(all.at(9)); // and on
+	flared.push_back(waits(30.0));
+	const auto held = [&](const std::string &script, int64_t most, double resolutions) {
+		const lab::ConvergeRun fine = lab::converge_play(bench, script, ticks(1.0 / 240.0)), guided = lab::converge_play(bench, script, 0);
+		REQUIRE_MESSAGE(fine.failed.empty(), fine.failed);
+		REQUIRE_MESSAGE(guided.failed.empty(), guided.failed);
+		const lab::ConvergeDifference d = lab::converge_compare(fine, guided, script);
+		MESSAGE(guided.steps << " guided steps (" << fine.steps << " at 1/240 s), " << d.worst << " resolutions at most (" << d.where << ")");
+		CHECK(guided.steps < most);
+		CHECK(d.worst < resolutions);
+	};
+	held(heated.dump(), 3800, 2.0);
+	held(flared.dump(), 9000, 8.0);
+}
