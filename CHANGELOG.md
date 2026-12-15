@@ -1,5 +1,19 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-15, Stage 511; a view come to rest traced in turns)
+
+- `docs/TDD_511_ARRIVALS_IN_TURNS.md` (T-REN-ZOOM-5; GAME_SPEC §12.3, §18 O34 (g), O44, §20; R-GPU-5). The lab is as it was:
+  every digest, record and session.
+  - **An arrival at a closer view is traced in turns**, 12,288 pixels a frame, where all of them were traced in one; the
+    rest show the picture the zoom carried.
+  - **A pixel has one kept record** (**O44**), by the screen's tile it is in. Tubes standing in a bath asked for three a
+    pixel, spent the pool, and had 8,000 pixels traced again at every frame at 6x.
+  - **The rays' budget is not raised by frames that did not ask for it**, nor judged by a view still arriving, and its floor
+    is 15,000 points from 30,000.
+  - The tubes in their bath, a player's governed frame: arriving at 6x 9.3 ms from 19.2 (the worst frame 31 from 77), at
+    3.8x 8.3 from 11.3; held at 6x 8.2 from 10.2. A view at 3.8x settles in some 80 frames for 42.
+  - The store of beams in the vessel's own frame, the stage's plan, is not built: it would spare one frame of an arrival.
+
 ## 0.510.0 (2026-12-15, Stage 510; where every value comes from)
 
 - `docs/TDD_510_PROVENANCE.md` (GAME_SPEC §4.1 "Where a value comes from", §13.7; T-FND-3, part of T-LIC-1; R-GEN-2,
