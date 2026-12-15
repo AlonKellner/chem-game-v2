@@ -794,7 +794,7 @@ int64_t Simulation::settled_reach(CellId cell, const Reaction &reaction, bool fo
 		CellState trial = state;
 		bool whole = true;
 		for (const Term &t : reaction.terms()) {
-			int64_t &n = trial.amount[static_cast<size_t>(t.species.index)];
+			SparseCounts::Ref n = trial.amount[static_cast<size_t>(t.species.index)];
 			n += (forward ? t.nu : -t.nu) * take;
 			whole = whole && n >= 0;
 		}
@@ -4157,15 +4157,13 @@ const Simulation::KeptPresent &Simulation::present(CellId cell) const {
 	KeptPresent &kept = held_species_[c];
 	if (!kept.known || kept.revision != world_.matter_revision(cell)) {
 		const SpeciesTable &table = world_.species();
-		const std::vector<int64_t> &amount = world_.snapshot_cell(cell).amount;
+		const SparseCounts &amount = world_.snapshot_cell(cell).amount;
 		kept.species.clear();
 		kept.matter = false;
-		for (size_t s = 0; s < amount.size(); ++s) {
-			if (amount[s] != 0) {
-				kept.species.push_back(static_cast<int32_t>(s));
-				kept.matter = kept.matter || (amount[s] > 0 && !table.species(SpeciesId{ static_cast<int32_t>(s) }).wall);
-			}
-		}
+		amount.each([&](size_t s, int64_t n) {
+			kept.species.push_back(static_cast<int32_t>(s));
+			kept.matter = kept.matter || (n > 0 && !table.species(SpeciesId{ static_cast<int32_t>(s) }).wall);
+		});
 		kept.revision = world_.matter_revision(cell);
 		kept.known = true;
 	}
@@ -4498,7 +4496,7 @@ void Simulation::guide_after() {
 		}
 		const size_t bits = std::min<size_t>(guide_vapour_liquid_.size(), 32);
 		for (size_t c = 0; c < cells; ++c) {
-			const std::vector<int64_t> &amount = guide_cells_[c].amount;
+			const SparseCounts &amount = guide_cells_[c].amount;
 			uint32_t mask = 0;
 			for (size_t k = 0; k < bits; ++k) {
 				const auto l = static_cast<size_t>(guide_vapour_liquid_[k]);
@@ -4653,7 +4651,7 @@ void Simulation::guide_after() {
 			// takes half of that back): so the driver's change counts by how much of the cell the extent was, in full
 			// where it moved SHARE of a species or more (a reaction near its balance has a driver that is a small
 			// difference, changing by all of itself, and an extent of nothing)
-			const std::vector<int64_t> &was_held = guide_cells_[c].amount, &now_held = world_.snapshot_cell(CellId{ began.cell }).amount;
+			const SparseCounts &was_held = guide_cells_[c].amount, &now_held = world_.snapshot_cell(CellId{ began.cell }).amount;
 			int64_t total = 0;
 			for (const int32_t sp : present(CellId{ began.cell }).species) {
 				total += now_held[static_cast<size_t>(sp)];
@@ -4755,7 +4753,7 @@ void Simulation::guide_after() {
 	std::vector<char> group_changed(tops.size(), 0);
 	const auto counted = [&](size_t c, size_t s) { return !(guide_drained_[c] != 0 && table.species(SpeciesId{ static_cast<int32_t>(s) }).phase == Phase::Liquid); };
 	// (Stage 195) whether a vapour's own liquid lies in a cell as the step ends (as it began: guide_liquid_under_)
-	const auto liquid_in = [&](size_t s, const std::vector<int64_t> &now) {
+	const auto liquid_in = [&](size_t s, const SparseCounts &now) {
 		const int32_t bit = s < guide_vapour_bit_.size() ? guide_vapour_bit_[s] : -1;
 		const auto l = bit >= 0 ? static_cast<size_t>(guide_vapour_liquid_[static_cast<size_t>(bit)]) : SIZE_MAX;
 		return l < now.size() && now[l] > 0;
@@ -4778,7 +4776,7 @@ void Simulation::guide_after() {
 		}
 		const std::vector<int32_t> &either = same ? g.present : guide_either_;
 		if (group >= 0 && !g.reservoir && !world_.meta(id).reservoir && !passing) {
-			const std::vector<int64_t> &now = same ? g.amount : world_.snapshot_cell(id).amount;
+			const SparseCounts &now = same ? g.amount : world_.snapshot_cell(id).amount;
 			const size_t most = std::min({ now.size(), g.amount.size(), species });
 			for (const int32_t sp : either) {
 				const auto s = static_cast<size_t>(sp);
@@ -4817,7 +4815,7 @@ void Simulation::guide_after() {
 		};
 		const Thermal &t = kept_thermal(id);
 		// its temperature only where its matter changed: heat alone is the network's, solved over the step (§5)
-		const std::vector<int64_t> &now = world_.snapshot_cell(id).amount;
+		const SparseCounts &now = world_.snapshot_cell(id).amount;
 		bool matter_changed = now.size() != g.amount.size();
 		for (size_t k = 0; k < either.size() && !matter_changed; ++k) {
 			const auto s = static_cast<size_t>(either[k]);
@@ -4886,7 +4884,7 @@ void Simulation::guide_after() {
 			for (const int32_t sp : either) {
 				const auto s = static_cast<size_t>(sp);
 				if (s < n) {
-					total += std::max(now[s], g.amount[s]);
+					total += std::max<int64_t>(now[s], g.amount[s]);
 				}
 			}
 			const double floor = std::max(GUIDE_FLOOR * static_cast<double>(total), static_cast<double>(GUIDE_QUANTA));
@@ -4957,7 +4955,7 @@ void Simulation::guide_after() {
 					const double d = std::fabs(static_cast<double>(now[s] - g.amount[s]));
 					if (is_gas && whole_gas > 0) {
 						// (Stage 342) a trace of the gas by the gas's measure (GUIDE_GAS_TRACE)
-						const double own = gas_limit * std::max({ floor, GUIDE_GAS_TRACE * static_cast<double>(whole_gas), static_cast<double>(std::max(now[s], g.amount[s])) });
+						const double own = gas_limit * std::max({ floor, GUIDE_GAS_TRACE * static_cast<double>(whole_gas), static_cast<double>(std::max<int64_t>(now[s], g.amount[s])) });
 						if (open_made_up) {
 							// its fraction of the gas, of itself (the floor as a fraction of the gas; gas where there was
 							// none, or none where there was: no fraction changed)
@@ -4975,7 +4973,7 @@ void Simulation::guide_after() {
 					}
 					// (Stage 256) a liquid's trace by the cell's measure: `trace` of its matter; (Stage 342) a gas's by its gas's
 					const double least = is_gas ? std::max(floor, GUIDE_GAS_TRACE * static_cast<double>(cell_gas)) : trace_floor(s, floor, total);
-					note(d / (limit * std::max(least, static_cast<double>(std::max(now[s], g.amount[s])))), static_cast<int32_t>(s));
+					note(d / (limit * std::max(least, static_cast<double>(std::max<int64_t>(now[s], g.amount[s])))), static_cast<int32_t>(s));
 				}
 			}
 			if (guide_made_any_) {

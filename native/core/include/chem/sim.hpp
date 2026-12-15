@@ -391,7 +391,7 @@ private:
 		uint64_t revision = 0;
 		double kelvin = 0.0, capacity = 0.0; // K, J/K
 		bool reservoir = true;
-		std::vector<int64_t> amount;
+		SparseCounts amount;
 		std::vector<int32_t> present; // (Stage 168) the species of `amount` that are not nought, in order
 	};
 	void guide_before();
@@ -762,7 +762,7 @@ private:
 		uint64_t revision = 0;
 #if CHEM_ASSERT_ABORTS
 		int64_t energy = 0;
-		std::vector<int64_t> amount;
+		SparseCounts amount;
 		double volume = 0.0;
 		bool sealed = false, rigid = false, reservoir = false;
 #endif

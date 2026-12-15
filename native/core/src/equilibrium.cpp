@@ -1083,7 +1083,7 @@ Settling EquilibriumSolver::settle(const SpeciesTable &table, const CellState &c
 	// The conserved sums in the basis of the species the solve leaves most of: each of those in one sum alone. Every
 	// other species is rounded to its nearest whole amount, and each sum's own species takes what keeps the sum,
 	// exactly: whole where the sums' numbers are (they are where the reactions reach every point: Stage 150).
-	const auto make_whole = [&table](const Plan &plan, const CellState &from, const Equilibrium &solve, std::vector<int64_t> &amounts, std::vector<char> &own, std::string &why) {
+	const auto make_whole = [&table](const Plan &plan, const CellState &from, const Equilibrium &solve, SparseCounts &amounts, std::vector<char> &own, std::string &why) {
 		const Components &of = plan.comp;
 		const size_t n = of.species.size(), c = of.conserved.size();
 		std::vector<double> solved(n);
@@ -1408,7 +1408,7 @@ Settling EquilibriumSolver::settle(const SpeciesTable &table, const CellState &c
 		}
 		return true;
 	};
-	std::vector<int64_t> amounts(cell.amount);
+	SparseCounts amounts(cell.amount);
 	amounts.resize(count, 0);
 	std::vector<char> own(count, 0);
 	if (!make_whole(*kept, cell, out.solve, amounts, own, out.why)) {
@@ -1453,7 +1453,7 @@ Settling EquilibriumSolver::settle(const SpeciesTable &table, const CellState &c
 			const std::shared_ptr<const Plan> second = plan_of(table, first, &fixed);
 			if (!second->live.empty() && second->why.empty()) {
 				const Equilibrium again = open(table, first, room, &fixed, head);
-				std::vector<int64_t> finer = amounts;
+				SparseCounts finer = amounts;
 				std::vector<char> theirs(count, 0);
 				std::string why;
 				if (again.converged && make_whole(*second, first, again, finer, theirs, why)) {

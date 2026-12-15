@@ -252,8 +252,8 @@ auto Lab::Impl::fill_tubing(int index, std::span<const TubingFill> fills, std::s
 				const double kg_per_mol = static_cast<double>(table().molar_mass_ug(stretches[k].liquid)) * 1e-9;
 				double mol = static_cast<double>(fill.amount[static_cast<size_t>(stretches[k].liquid.index)]) * MOL_PER_QUANTUM;
 				for (int round = 0; round < 6; ++round) {
-					std::fill(fill.amount.begin(), fill.amount.end(), 0);
-					std::fill(fill.particles.begin(), fill.particles.end(), 0);
+					fill.amount.assign(fill.amount.size());
+					fill.particles.assign(fill.particles.size());
 					fill.amount[static_cast<size_t>(stretches[k].liquid.index)] = std::llround(mol / MOL_PER_QUANTUM);
 					for (const auto &[solute, m] : stretches[k].molal) {
 						put_amount(table(), fill, solute, std::llround(m * mol * kg_per_mol / MOL_PER_QUANTUM)); // (a salt as its ions)

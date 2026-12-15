@@ -701,13 +701,8 @@ Record<SavedCell> make_cell_record() {
 				if (!ctx.digest) {
 					return put(c, ctx);
 				}
-				const std::vector<int64_t> &v = grains ? c.state.particles : c.state.amount;
 				json held = json::array();
-				for (size_t k = 0; k < v.size(); ++k) {
-					if (v[k] != 0) {
-						held.push_back({ k, v[k] });
-					}
-				}
+				(grains ? c.state.particles : c.state.amount).each([&](size_t k, int64_t n) { held.push_back({ k, n }); });
 				return held;
 			};
 		}

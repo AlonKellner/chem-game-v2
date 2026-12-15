@@ -1053,8 +1053,8 @@ Violations check_T1(const SpeciesTable &table, const StepTrace &trace) {
 			const auto s = static_cast<size_t>(d.species.index);
 			if (transfer) {
 				replay.cells[from].amount[s] = wrap_add(replay.cells[from].amount[s], -d.amount.quanta);
-				auto &to_amount = replay.cells[static_cast<size_t>(entry.to.index)].amount[s];
-				to_amount = wrap_add(to_amount, d.amount.quanta);
+				SparseCounts &to = replay.cells[static_cast<size_t>(entry.to.index)].amount;
+				to[s] = wrap_add(to[s], d.amount.quanta);
 			} else {
 				replay.cells[from].amount[s] = wrap_add(replay.cells[from].amount[s], d.amount.quanta);
 			}

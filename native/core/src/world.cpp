@@ -477,7 +477,7 @@ std::optional<World> World::Builder::build(std::string *why) const {
 		if (meta_[static_cast<size_t>(s.cell.index)].reservoir && s.amount.quanta != 0) {
 			return refuse("a reservoir holds energy, never matter");
 		}
-		int64_t &held = world.cells_[static_cast<size_t>(s.cell.index)].amount[static_cast<size_t>(s.species.index)];
+		SparseCounts::Ref held = world.cells_[static_cast<size_t>(s.cell.index)].amount[static_cast<size_t>(s.species.index)];
 		if (s.add && add_overflows(held, s.amount.quanta)) {
 			return refuse("totals that do not fit the integer range");
 		}
@@ -662,7 +662,7 @@ Refusal World::set_particles(CellId cell, SpeciesId species, int64_t count) {
 	if (def.phase != Phase::Solid || def.wall || (there ? count < 1 : count != 0)) {
 		return Refusal::BadValue;
 	}
-	int64_t &held = cells_[static_cast<size_t>(cell.index)].particles[static_cast<size_t>(species.index)];
+	SparseCounts::Ref held = cells_[static_cast<size_t>(cell.index)].particles[static_cast<size_t>(species.index)];
 	if (held != count) {
 		held = count;
 		touch(static_cast<size_t>(cell.index));

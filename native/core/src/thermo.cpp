@@ -21,7 +21,7 @@ namespace {
 // solvent (its liquids, and its solutes' apparent volumes), at 25 C; m^3. false when a condensed species' molar
 // volume is unknown.
 // (Stage 427, GAME_SPEC §10, Volumes that mix) a mixture's volume of mixing at 25 C into its liquids' groups (below)
-void add_mixing(const SpeciesTable &table, const std::vector<int64_t> &amount, bool electrolyte, Expanding &x);
+void add_mixing(const SpeciesTable &table, const SparseCounts &amount, bool electrolyte, Expanding &x);
 void add_mixing(const SpeciesTable &table, std::span<const SpeciesAmount> amounts, bool electrolyte, Expanding &x);
 
 struct Volumes {
@@ -472,7 +472,7 @@ namespace {
 struct ExcessHeat {
 	double enthalpy = 0.0, capacity = 0.0;
 };
-ExcessHeat excess_heat(const SpeciesTable &table, const std::vector<int64_t> &amount);
+ExcessHeat excess_heat(const SpeciesTable &table, const SparseCounts &amount);
 ExcessHeat excess_heat(const SpeciesTable &table, std::span<const SpeciesAmount> amounts);
 } // namespace
 
@@ -1894,7 +1894,7 @@ double partial_excess_enthalpy(const SolutionDef &model, const SpeciesDef &def, 
 	return h;
 }
 
-ExcessHeat excess_heat(const SpeciesTable &table, const std::vector<int64_t> &amount) {
+ExcessHeat excess_heat(const SpeciesTable &table, const SparseCounts &amount) {
 	return excess_heat_from(table, amount);
 }
 
@@ -1908,7 +1908,7 @@ ExcessHeat excess_heat(const SpeciesTable &table, std::span<const SpeciesAmount>
 	if (!aqueous || !liquid) {
 		return ExcessHeat{};
 	}
-	std::vector<int64_t> amount(static_cast<size_t>(table.species_count()), 0);
+	SparseCounts amount(static_cast<size_t>(table.species_count()));
 	for (const SpeciesAmount &a : amounts) {
 		amount[static_cast<size_t>(a.species.index)] += a.amount.quanta;
 	}
@@ -2084,7 +2084,7 @@ void add_mixing_from(const SpeciesTable &table, const Amounts &amount, bool elec
 }
 
 // a cell's (or a mixture's) volume of mixing into its liquids' groups (volumes_of, groups_of)
-void add_mixing(const SpeciesTable &table, const std::vector<int64_t> &amount, bool electrolyte, Expanding &x) {
+void add_mixing(const SpeciesTable &table, const SparseCounts &amount, bool electrolyte, Expanding &x) {
 	add_mixing_from(table, amount, electrolyte, x);
 }
 
@@ -2103,7 +2103,7 @@ void add_mixing(const SpeciesTable &table, std::span<const SpeciesAmount> amount
 	if (liquids < 2 && !(aqueous && liquids > 0)) {
 		return;
 	}
-	std::vector<int64_t> amount(static_cast<size_t>(table.species_count()), 0);
+	SparseCounts amount(static_cast<size_t>(table.species_count()));
 	for (const SpeciesAmount &a : amounts) {
 		amount[static_cast<size_t>(a.species.index)] += a.amount.quanta;
 	}

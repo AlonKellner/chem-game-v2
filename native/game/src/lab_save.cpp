@@ -337,22 +337,15 @@ bool build_cells(World::Builder &b, const state::SavedLab &saved, size_t species
 				b.set_column_shape(id, meta.column_rise, meta.column_shape);
 			}
 		}
-		std::vector<int64_t> amount = cell.state.amount, particles = cell.state.particles;
+		SparseCounts amount = cell.state.amount, particles = cell.state.particles;
 		if (amount.size() > species || particles.size() != amount.size()) {
 			why = "the save's cells do not match the species table";
 			return false;
 		}
 		amount.resize(species, 0); // (a retired formula unit's amount the builder takes as its ions: Stage 63)
 		particles.resize(species, 0);
-		for (size_t s = 0; s < species; ++s) {
-			const SpeciesId sp{ static_cast<int32_t>(s) };
-			if (amount[s] != 0) {
-				b.set_amount(id, sp, Amount{ amount[s] });
-			}
-			if (particles[s] != 0) {
-				b.set_particles(id, sp, particles[s]);
-			}
-		}
+		amount.each([&](size_t s, int64_t n) { b.set_amount(id, SpeciesId{ static_cast<int32_t>(s) }, Amount{ n }); });
+		particles.each([&](size_t s, int64_t n) { b.set_particles(id, SpeciesId{ static_cast<int32_t>(s) }, n); });
 		b.set_energy(id, Energy{ cell.state.energy });
 		b.set_mixing(id, meta.mixing);
 		b.set_boundary(id, meta.frozen, meta.retired); // (Stage 61)
@@ -399,12 +392,12 @@ bool to_tables(state::SavedLab &top, Lab::Impl &m, const TableIds &ids, std::str
 		return false;
 	};
 	for (state::SavedCell &cell : top.cells) {
-		std::vector<int64_t> &amount = cell.state.amount, &particles = cell.state.particles;
+		SparseCounts &amount = cell.state.amount, &particles = cell.state.particles;
 		if (amount.size() > saved || particles.size() != amount.size()) {
 			why = "the save's cells do not match the species table";
 			return false;
 		}
-		std::vector<int64_t> a(now, 0), p(now, 0);
+		SparseCounts a(now), p(now);
 		for (size_t k = 0; k < amount.size(); ++k) {
 			if (amount[k] != 0 || particles[k] != 0) {
 				if (to[k] < 0) {
