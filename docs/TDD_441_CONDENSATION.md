@@ -235,9 +235,10 @@ the dried crucible 423.84 -> 424.96 C (11 resolutions), its masses within (the u
 vacuum are listed in "Two on the last merge", below. The demo and pressure sessions within (0.18 and 0.54 of a
 resolution); the demo's steps 8,011 -> 7,593.
 
-**Two on the last merge**, each played again with every step's limits scaled down (`LAB_GUIDE_SCALE`). Both readings are
-the step's length, not a new behaviour: the record and the new reading stand on either side of, or within 0.05 g of,
-what finer steps read.
+**Two on the last merge**, each played again with every step's limits scaled down (`LAB_GUIDE_SCALE`). The moves are
+of the size the step's length alone makes. The funnel's and the beaker's old and new readings stand on either side of
+what finer steps read, and vacuum's within 0.05 g of it. Open: copper_cycle's flask's water climbs still at x 0.1
+(50.82 g), so the game's steps read it some 0.3 g low, before the fix and after (the new reading is the nearer).
 
 | Experiment | Reading | This branch's | Now | Steps x 0.5 | x 0.25 | x 0.1 | Moved by |
 |---|---|---|---|---|---|---|---|
