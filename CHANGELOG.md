@@ -13,7 +13,17 @@
   - **The frame's governor is told what a pair costs**: the two screens' composing, passes and painting were in none of
     its counts.
 
-## Unreleased (2026-12-15, Stage 494; a pixel's record carried through a change elsewhere in its vessel: measured, dropped)
+## 0.505.2 (2026-12-15, Stage 504; the refractometer reads by its lab's table)
+
+- `docs/TDD_504_REFRACTOMETER_BY_TABLE.md` (GAME_SPEC §13 "A lab's tables"; T-FND-2, R-PACK-2; an Open item of Stage
+  478 closed). The lab is as it was on the build's tables: every digest and record.
+  - The refractometer takes a liquid's index and a solute's molar refraction from its lab's table's media, not the
+    build's: a species a table set adds is read by its own numbers. Before, such a liquid read as water and such a
+    solute added nothing.
+  - The lint `game_tables` has no exception left (`PENDING`).
+  - Test: `native/tests/game/test_table_set.cpp` (one case, on a set with a liquid and a solute of its own).
+
+## 0.505.1 (2026-12-15, Stage 494; a pixel's record carried through a change elsewhere in its vessel: measured, dropped)
 
 - `docs/TDD_494_CONTENT_CARRIED.md` (GAME_SPEC §12.3; R-GPU-5). Findings only: the game is as it was. A pixel whose
   vessel's contents changed on rows its rays do not cross was carried as it stood, not read again. On its own base it
@@ -22,6 +32,14 @@
   - `kept: through the play ... (Stage 33)` failed on the Mac since main's later stages, by one pixel whose first
     four points come a turn earlier with beams kept than without: the case's bound now holds pixels with as many
     points in both, and every pixel to what an eye sees.
+
+## 0.505.0 (2026-12-15, Stage 505; the flame fields are solved once, for GitHub's builds too)
+
+- `docs/TDD_505_FLAMES_SHARED.md` (T-DEV). No behaviour of the lab changes, no record and no flame does.
+  - **A change to the flame solver** is solved once: its rungs go into a store in the repository
+    (`refs/store/flame-rungs`) before a branch's gate, a remote run or a land asks GitHub to build them, and every build
+    there takes them from it in two seconds. 25 builds had solved the last two changes again in 18 hours, 521 minutes
+    of it, and a train that took 23 minutes took 76.
 
 ## 0.503.1 (2026-12-14, Stage 483; the spirit lamp's flame: its heat over the step, its zone passing)
 
