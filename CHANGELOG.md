@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-14, Stage 495; a frame's work under one budget)
+## 0.499.4 (2026-12-14, Stage 495; a frame's work under one budget)
 
 - `docs/TDD_495_WORK_UNDER_ONE_BUDGET.md` (T-REN-ZOOM-3; GAME_SPEC §12.3 "A frame's work under one budget", §18 O41
   and O42, §20; R-GPU-5; the zoom track's second decision, approved 2026-12-14: behind its budget a changing vessel's
