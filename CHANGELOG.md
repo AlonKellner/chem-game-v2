@@ -1,5 +1,33 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-15, Stage 496; what a vessel holds drawn as it was until it moves visibly)
+
+- `docs/TDD_496_DRAWN_UNTIL_SEEN.md` (T-REN-ZOOM-4; GAME_SPEC §12.3 "Drawn as it was until it moves visibly", §18 O43,
+  §20; R-GPU-5). The lab is as it was: every digest, record and session, and every probe's reading.
+  - **What moved the keys at a close view** was a colour drifting by thousandths of itself and a level creeping by a
+    64th of a pixel: neither seen, each colouring every pixel of the vessel again and tracing the light it sends on.
+  - **A body's colours** are drawn as they were last drawn until the light's cube root would move by a 200th (0.2 of
+    L*), **a liquid's surface** until some part of it has moved a 16th of a pixel: against what is drawn, so a slow drift
+    is drawn once it has gone so far (**O43**). The screen's scene alone.
+  - Le Chatelier's tubes in their bath, the pixels coloured again: a tenth of what they were settling at 3.8x and 6x, a
+    sixth held at 6x. The picture: at most 5 of 8,040 sampled pixels visibly apart, as near the truth as before.
+  - GPU_LINE
+  - Measured and left out: an index held the same way (a boiling beaker's index moves visibly at most of its steps).
+
+## Unreleased (2026-12-15, Stage 494; a pixel's kept record carried through a change of what lies elsewhere in its vessel)
+
+- `docs/TDD_494_CONTENT_CARRIED.md` (R-GPU-5). A census of the heaviest experiments on main after Stage 464 ranked
+  bell_jar's waiting the heaviest mark (17.1 ms, 59 fps): its beaker boils under the jar, its surface moving at two
+  frames in three, and every pixel under the jar and in the beaker read its estimate again at each move.
+  - **What lies in a vessel is its content tag's alone**, with the rows it changed on, in every pixel's key: a vessel's
+    signature and the signature of what stands behind a body no longer hold its level, surface or heap.
+  - **A pixel whose key moved by that alone is carried**: its own record's beams going one way, no light they brought
+    changed, their rows clear of the rows that changed, its record is written for what lies there now and it is not read
+    (the GPU's and the CPU's frames alike). The picture is the one read again: settled pixels within 0.88 on the eye
+    metric; no golden, digest or record moves.
+  - Bell_jar's waiting, a player's mean frame turn about: 16.7-16.9 ms to 12.1-13.1 (79 fps); siphon's waiting 15.3-15.4
+    to 14.0-14.1; boiling_point's as it was.
+
 ## Unreleased (2026-12-14, Stage 495; a frame's work under one budget)
 
 - `docs/TDD_495_WORK_UNDER_ONE_BUDGET.md` (T-REN-ZOOM-3; GAME_SPEC §12.3 "A frame's work under one budget", §18 O41

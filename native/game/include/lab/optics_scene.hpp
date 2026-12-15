@@ -554,8 +554,8 @@ struct OpticsRoom {
 	double elsewhere = 0.02;
 	bool refraction = true; // GAME_SPEC §12.3: glass and liquids bend the light
 	// (Stage 496, GAME_SPEC §12.3 "Drawn as it was until it moves visibly") whether what a vessel holds is drawn as this scene
-	// last drew it until it has moved visibly (its colours, its liquid's surface): the screen's. Off, as it is, to the bit: a
-	// probe's and a camera's scene, and one made by hand
+	// last drew it until it has moved visibly (its colours, its liquid's surface): the screen's. Off, as it is, to the bit: the
+	// scene the probes read, and one made by hand
 	bool held = false;
 	std::vector<OpticsShape> shapes; // in painting order
 	// The screen is one world in pixels (GAME_SPEC §12.3): the wall stands this far behind the bench's plane, and each

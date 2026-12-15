@@ -22,8 +22,8 @@ Neither is seen. The whole drift of a hold mark moves the light by less than the
 ## 2. The rule
 
 **What a vessel holds is drawn as it was last drawn until it has moved visibly from that.** Two things are held, in
-the screen's scene alone (`OpticsRoom::held`; a probe's and a camera's scene, and one made by hand, are as they are, to
-the bit):
+the screen's scene alone (`OpticsRoom::held`; the scene the probes read, composed apart, and one made by hand, are as
+they are, to the bit):
 
 - **A body's colours** (what its liquid and its gas absorb, a solid's reflectance): until the light's cube root, the
   measure of lightness, would move by more than a 200th at some wavelength over the body's width: 0.2 of L\*, some 0.4
