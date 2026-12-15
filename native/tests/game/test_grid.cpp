@@ -24,6 +24,7 @@
 #include <sstream>
 #include <string>
 #include <thread>
+#include <tuple>
 #include <vector>
 
 namespace {
@@ -256,7 +257,176 @@ void study(const char *what, const lab::OpticsScene &scene, int x0, int y0, int 
 	std::fflush(stdout);
 }
 
+// (Stage 465) The same lattice with the rays' geometry interpolated, not the colour: Stage 201's study filled a block's
+// inner pixels with its corners' colours and found 41 to 53 % of a close bath fillable; a pixel's colour is its own
+// (its own place of the wall, its own depth of liquid), but where its rays go changes slowly across a vessel. Here a
+// block's inner pixels take their middle rays' landings, passes and chords bilinearly from the block's four corners,
+// where the corners' rays go one way (the same bodies by the same routes, each landing); an inner pixel is "filled"
+// where its own traced ray is within a tolerance of that. A block is told smooth before its inner pixels are traced
+// by its corners' ways and one more ray, its middle's, against the corners' mean: `told` blocks, and of them those
+// with an inner pixel past the tolerance (told smooth wrongly).
+struct Way {
+	lab::OpticsRay ray[3]; // at 450, 550 and 650 nm
+};
+
+bool same_way(const lab::OpticsRay &a, const lab::OpticsRay &b) {
+	return a.lands && b.lands && a.ways == 1 && b.ways == 1 && a.solid == b.solid && a.bent == b.bent && a.body[0] == b.body[0] && a.body[1] == b.body[1] && a.body[2] == b.body[2] && a.route[0] == b.route[0]
+			&& a.route[1] == b.route[1];
+}
+
+void geometry_study(const char *what, const lab::OpticsScene &scene, int x0, int y0, int w, int h) {
+	std::vector<Way> ways(static_cast<size_t>(w + 1) * (h + 1));
+	std::vector<char> covered(ways.size());
+	std::atomic<int> next_row{ 0 };
+	std::vector<std::thread> threads;
+	for (unsigned t = 0; t < test_threads(); ++t) {
+		threads.emplace_back([&] {
+			for (int r = next_row++; r <= h; r = next_row++) {
+				for (int c = 0; c <= w; ++c) {
+					const size_t at = static_cast<size_t>(r) * (w + 1) + c;
+					covered[at] = lab::optics_cover(scene, x0 + c, y0 + r) >= 0.999 ? 1 : 0;
+					for (int n = 0; n < 3; ++n) {
+						ways[at].ray[n] = lab::optics_ray(scene, x0 + c + 0.5, y0 + r + 0.5, 450.0 + 100.0 * n);
+					}
+				}
+			}
+		});
+	}
+	for (std::thread &t : threads) {
+		t.join();
+	}
+	size_t within = 0, bent = 0;
+	for (int r = 0; r < h; ++r) {
+		for (int c = 0; c < w; ++c) {
+			const size_t at = static_cast<size_t>(r) * (w + 1) + c;
+			within += covered[at] ? 1 : 0;
+			bent += covered[at] && ways[at].ray[1].bent > 0 ? 1 : 0;
+		}
+	}
+	std::printf("\n== %s, the rays' geometry: a window %d x %d at (%d, %d), %zu pixels within a body, %zu of them bent\n", what, w, h, x0, y0, within, bent);
+	// how far an inner pixel's own ray is from its block's corners' bilinear one: its landing (pixels), what its surfaces
+	// passed and its chords (each as a part of the ray's own)
+	struct Tolerance {
+		const char *name;
+		double landing, part;
+	};
+	for (const Tolerance &tol : { Tolerance{ "0.1 px, 0.2 %", 0.1, 0.002 }, Tolerance{ "0.25 px, 0.5 %", 0.25, 0.005 }, Tolerance{ "0.5 px, 1 %", 0.5, 0.01 }, Tolerance{ "1 px, 2 %", 1.0, 0.02 }, Tolerance{ "2 px, 4 %", 2.0, 0.04 } }) {
+		for (int k : { 2, 4, 8, 16 }) {
+			size_t blocks = 0, one_way = 0, smooth = 0, told = 0, told_wrongly = 0, pixels = 0, filled = 0, rays = 0;
+			for (int by = 0; by + k <= h; by += k) {
+				for (int bx = 0; bx + k <= w; bx += k) {
+					const auto at = [&](int c, int r) { return static_cast<size_t>(r) * (w + 1) + c; };
+					size_t inside = 0;
+					for (int r = by; r < by + k; ++r) {
+						for (int c = bx; c < bx + k; ++c) {
+							inside += covered[at(c, r)] ? 1 : 0;
+						}
+					}
+					if (inside == 0) {
+						continue;
+					}
+					++blocks;
+					pixels += inside;
+					const Way *q[4] = { &ways[at(bx, by)], &ways[at(bx + k, by)], &ways[at(bx, by + k)], &ways[at(bx + k, by + k)] };
+					bool one = covered[at(bx, by)] && covered[at(bx + k, by)] && covered[at(bx, by + k)] && covered[at(bx + k, by + k)];
+					for (int n = 0; n < 3 && one; ++n) {
+						for (int i = 1; i < 4; ++i) {
+							one = one && same_way(q[0]->ray[n], q[i]->ray[n]);
+						}
+					}
+					rays += 1; // (its corner: a lattice's, one a block)
+					if (!one) {
+						rays += inside; // traced pixel by pixel, as today
+						continue;
+					}
+					++one_way;
+					// an inner pixel against the bilinear ray
+					const auto apart = [&](int c, int r) {
+						const double u = static_cast<double>(c - bx) / k, v = static_cast<double>(r - by) / k;
+						const double weight[4] = { (1.0 - u) * (1.0 - v), u * (1.0 - v), (1.0 - u) * v, u * v };
+						double most = 0.0;
+						const Way &own = ways[at(c, r)];
+						for (int n = 0; n < 3; ++n) {
+							if (!same_way(own.ray[n], q[0]->ray[n])) {
+								return 1.0e9;
+							}
+							double x = 0.0, y = 0.0, pass[3] = {}, chord[3] = {};
+							for (int i = 0; i < 4; ++i) {
+								x += weight[i] * q[i]->ray[n].x;
+								y += weight[i] * q[i]->ray[n].y;
+								for (int b = 0; b < 3; ++b) {
+									pass[b] += weight[i] * q[i]->ray[n].pass[b];
+									chord[b] += weight[i] * q[i]->ray[n].chord[b];
+								}
+							}
+							most = std::max(most, std::hypot(x - own.ray[n].x, y - own.ray[n].y) / tol.landing);
+							for (int b = 0; b < own.ray[n].bent && b < 3; ++b) {
+								most = std::max(most, std::abs(pass[b] - own.ray[n].pass[b]) / tol.part);
+								// (a chord's error as a part of the light it takes: of a liquid 1 cm deep at an absorbance of 1)
+								most = std::max(most, std::abs(chord[b] - own.ray[n].chord[b]) * 2.303 / tol.part);
+							}
+						}
+						return most;
+					};
+					bool all = true;
+					for (int r = by; r < by + k; ++r) {
+						for (int c = bx; c < bx + k; ++c) {
+							all = all && (!covered[at(c, r)] || apart(c, r) <= 1.0);
+						}
+					}
+					const bool middle = apart(bx + k / 2, by + k / 2) <= 1.0;
+					smooth += all ? 1 : 0;
+					told += middle ? 1 : 0;
+					told_wrongly += middle && !all ? 1 : 0;
+					filled += all ? inside : 0;
+					rays += middle ? 1 : 1 + inside; // (its middle's ray; and, not told smooth, its pixels')
+				}
+			}
+			std::printf("  within %-15s blocks of %2d: %6zu, %5.1f %% one way, %5.1f %% smooth; told smooth by the middle %5.1f %%, wrongly %5.2f %% of blocks; pixels filled %5.1f %%; rays traced %5.1f %% of a ray a pixel\n", tol.name, k, blocks,
+					100.0 * one_way / std::max<size_t>(blocks, 1), 100.0 * smooth / std::max<size_t>(blocks, 1), 100.0 * told / std::max<size_t>(blocks, 1), 100.0 * told_wrongly / std::max<size_t>(blocks, 1),
+					100.0 * filled / std::max<size_t>(pixels, 1), 100.0 * rays / std::max<size_t>(pixels, 1));
+		}
+	}
+	std::fflush(stdout);
+}
+
+// the window of w x h that holds most of the pixels the scene's bodies cover: its middle
+void fullest_window(const lab::OpticsScene &scene, int w, int h, int &cx, int &cy) {
+	int best = -1;
+	cx = 960;
+	cy = 540;
+	for (int y = 0; y + h <= 1080; y += 32) {
+		for (int x = 0; x + w <= 1920; x += 32) {
+			int n = 0;
+			for (int yy = y; yy < y + h; yy += 8) {
+				for (int xx = x; xx < x + w; xx += 8) {
+					n += lab::optics_cover(scene, xx, yy) >= 0.999 ? 1 : 0;
+				}
+			}
+			if (n > best) {
+				best = n;
+				cx = x + w / 2;
+				cy = y + h / 2;
+			}
+		}
+	}
+}
+
 } // namespace
+
+TEST_CASE("grid: what a lattice of every k-th pixel fills of a vessel seen close by its rays' geometry, printed where LAB_GRID_STUDY is set (Stage 465)") {
+	if (std::getenv("LAB_GRID_STUDY") == nullptr) {
+		return;
+	}
+	const int w = std::atoi(std::getenv("LAB_GRID_W") != nullptr ? std::getenv("LAB_GRID_W") : "256"), h = std::atoi(std::getenv("LAB_GRID_H") != nullptr ? std::getenv("LAB_GRID_H") : "256");
+	for (const auto &[play, mark, what] : { std::tuple{ "data/plays/zoom_beaker.json", "hold 2.4x", "a beaker of acid at 2.4x" }, std::tuple{ "data/plays/zoom_beaker.json", "hold 6x", "a beaker of acid at 6x" },
+				 std::tuple{ "data/plays/zoom.json", "hold 2.4x", "Le Chatelier's bench at 2.4x" }, std::tuple{ "data/plays/zoom.json", "hold 6x", "Le Chatelier's bench at 6x" } }) {
+		const lab::OpticsScene scene = scene_at(read(play), mark, 30);
+		int cx = 0, cy = 0;
+		fullest_window(scene, w, h, cx, cy);
+		geometry_study(what, scene, cx - w / 2, cy - h / 2, w, h);
+	}
+}
 
 TEST_CASE("grid: what a lattice of every k-th pixel fills of a vessel seen close, and within what, printed where LAB_GRID_STUDY is set (Stage 201)") {
 	if (std::getenv("LAB_GRID_STUDY") == nullptr) {

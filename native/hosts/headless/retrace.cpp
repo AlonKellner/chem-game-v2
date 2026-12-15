@@ -100,23 +100,31 @@ void row(const std::string &id, const Mark &m) {
 } // namespace
 
 int retrace_study(int argc, char **argv) {
-	std::string id;
+	std::string id, play_file; // (Stage 465: `--play`, any play of the repository in the census's place, called by its file's name)
 	int step = 8, seconds = 120;
+	int after = 0; // (Stage 465: `--after N`) frames stepped once the play is over, nothing done: how long its last view takes to settle
 	for (int i = 0; i < argc; ++i) {
 		const std::string a = argv[i];
 		if (a == "--experiment" && i + 1 < argc) {
 			id = argv[++i];
+		} else if (a == "--play" && i + 1 < argc) {
+			play_file = argv[++i];
+			id = play_file.substr(play_file.find_last_of('/') + 1);
+			id = id.substr(0, id.rfind('.'));
 		} else if (a == "--step" && i + 1 < argc) {
 			step = std::max(1, std::atoi(argv[++i]));
 		} else if (a == "--seconds" && i + 1 < argc) {
 			seconds = std::max(1, std::atoi(argv[++i]));
+		} else if (a == "--after" && i + 1 < argc) {
+			after = std::max(0, std::atoi(argv[++i]));
 		} else {
 			id.clear();
 			break;
 		}
 	}
 	if (id.empty()) {
-		std::fprintf(stderr, "chem_tool study retrace --experiment ID [--step N] [--seconds S]\n  why the census play's pixels are traced again, mark by mark (every N-th pixel; the person's S seconds)\n");
+		std::fprintf(stderr, "chem_tool study retrace --experiment ID | --play data/plays/FILE.json [--step N] [--seconds S] [--after N]\n  why the census play's pixels (or that play's) are traced again, mark by mark (every N-th pixel; the person's S seconds)\n"
+				"  --after N: N frames more once the play is over, nothing done (the mark \"after\"), and the frames its last view took to settle\n");
 		return 2;
 	}
 	std::string why;
@@ -125,16 +133,18 @@ int retrace_study(int argc, char **argv) {
 		std::fprintf(stderr, "retrace: %s\n", why.c_str());
 		return 1;
 	}
-	// the census's play with this experiment's row and the person's seconds (tools/census.py's)
-	std::string text = read_repo("data/plays/census.json");
-	const std::string row_was = "experiment:capillary", person_was = "\"person\": 120";
-	const size_t at = text.find(row_was), person = text.find(person_was);
-	if (at == std::string::npos || person == std::string::npos) {
-		std::fprintf(stderr, "retrace: data/plays/census.json has no capillary row or person's 120 s\n");
-		return 1;
+	// the census's play with this experiment's row and the person's seconds (tools/census.py's); or the play asked for
+	std::string text = read_repo(play_file.empty() ? "data/plays/census.json" : play_file);
+	if (play_file.empty()) {
+		const std::string row_was = "experiment:capillary", person_was = "\"person\": 120";
+		const size_t at = text.find(row_was), person = text.find(person_was);
+		if (at == std::string::npos || person == std::string::npos) {
+			std::fprintf(stderr, "retrace: data/plays/census.json has no capillary row or person's 120 s\n");
+			return 1;
+		}
+		text.replace(person, person_was.size(), "\"person\": " + std::to_string(seconds));
+		text.replace(text.find(row_was), row_was.size(), "experiment:" + id);
 	}
-	text.replace(person, person_was.size(), "\"person\": " + std::to_string(seconds));
-	text.replace(text.find(row_was), row_was.size(), "experiment:" + id);
 	lab::Play play;
 	if (!lab::Play::read(text, play, why)) {
 		std::fprintf(stderr, "retrace: the play: %s\n", why.c_str());
@@ -159,16 +169,33 @@ int retrace_study(int argc, char **argv) {
 	bool have_was = false;
 	Mark all;
 	all.name = "all";
-	for (int i = 0; i < 60000 && play.next(*ui, FRAME_S); ++i) {
+	// (Stage 465) the frames after the play: a picture is settled from the first of SETTLED_RUN frames in a row in
+	// which under a thousandth of the sample's pixels read anything (a trickle is left at any view: a flame, a clock)
+	constexpr int SETTLED_RUN = 8;
+	const int64_t quiet = std::max<int64_t>(static_cast<int64_t>(w) * h / 1000, 1);
+	int after_done = 0, quiet_run = 0, settled_after = -1;
+	bool over = false;
+	for (int i = 0; i < 60000; ++i) {
+		over = over || !play.next(*ui, FRAME_S);
+		if (over && after_done++ >= after) {
+			break;
+		}
+		const std::string mark_now = over ? std::string("after") : play.mark();
 		clock_ms += 1000.0 * FRAME_S;
 		ui->frame(FRAME_S);
 		const lab::OpticsScene &scene = ui->optics();
 		frames.frame(scene);
-		if (marks.empty() || marks.back().name != play.mark()) {
-			auto found = std::find_if(marks.begin(), marks.end(), [&](const Mark &m) { return m.name == play.mark(); });
+		if (over && settled_after < 0) {
+			quiet_run = frames.read() <= quiet ? quiet_run + 1 : 0;
+			if (quiet_run >= SETTLED_RUN) {
+				settled_after = after_done - SETTLED_RUN;
+			}
+		}
+		if (marks.empty() || marks.back().name != mark_now) {
+			auto found = std::find_if(marks.begin(), marks.end(), [&](const Mark &m) { return m.name == mark_now; });
 			if (found == marks.end()) {
 				marks.push_back(Mark{});
-				marks.back().name = play.mark();
+				marks.back().name = mark_now;
 			} else {
 				std::rotate(found, found + 1, marks.end()); // (a mark come back to: its rows go on)
 			}
@@ -298,5 +325,10 @@ int retrace_study(int argc, char **argv) {
 		row(id, m);
 	}
 	row(id, all);
+	if (after > 0 && settled_after >= 0) {
+		std::printf("retrace %s settled %d frames after the play (%.2f s of the screen at 120 frames a second, the rays' budget whole)\n", id.c_str(), settled_after, settled_after / 120.0);
+	} else if (after > 0) {
+		std::printf("retrace %s not settled in the %d frames after the play\n", id.c_str(), after);
+	}
 	return 0;
 }
