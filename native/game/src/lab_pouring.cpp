@@ -569,6 +569,29 @@ auto Lab::Impl::zones_of(const Set &x, const Whole &all) const -> Zones {
 	return z;
 }
 
+auto Lab::Impl::cloud_top(const Zones &z) -> double {
+	// (Stage 522, GAME_SPEC §6 Sizes settling) one front: its own. Several sizes: where they stand, all together, half as thick
+	// as at the cloud's foot (each stands thickest there and no thicker over it, so the height is one), found by halving
+	if (!(z.held > 0.0) || z.parts.empty()) {
+		return z.top;
+	}
+	const double slab = 1e-4 * z.bulk;
+	const auto thick = [&](double at) {
+		double in = 0.0;
+		for (const Sized &p : z.parts) {
+			in += z.between(p, at, at + slab);
+		}
+		return in;
+	};
+	const double half = 0.5 * thick(z.bed);
+	double lo = z.bed, hi = z.bulk;
+	for (int k = 0; k < 40 && half > 0.0; ++k) {
+		const double at = 0.5 * (lo + hi);
+		(thick(at) >= half ? lo : hi) = at;
+	}
+	return std::min(lo + (lo > z.bed ? 0.5 * slab : 0.0), z.bulk);
+}
+
 auto Lab::Impl::held_by_height(const Zones &z, int samples) -> std::vector<float> {
 	// (Stage 316, GAME_SPEC §6 A settling suspension) none in the bed, the cloud's share between the fronts, none over the
 	// cloud: each sample its height's mean, so that a front moving by a hair moves a sample by a hair

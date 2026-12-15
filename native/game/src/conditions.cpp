@@ -23,7 +23,7 @@ bool heat_account(const std::string &what) {
 bool fixed(const std::string &what) {
 	return what == "celsius" || what == "gas_ml" || what == "condensed_ml" || what == "liquid_ml" || what == "solid_ml" || what == "mass_g" || what == "kpa" || what == "valve" ||
 			what == "fill" || what == "met" || what == "ph" || what == "us_cm" || what == "bubbles_cm" || what == "reads_g" || what == "mark_off_ml" || what == "scale_ml" || what == "tap" ||
-			what == "absorbance" || what == "nm" || what == "holder" || what == "suspended" || what == "plunger_ml" || what == "reading_c" || what == "hand_n" || what == "locked" ||
+			what == "absorbance" || what == "nm" || what == "holder" || what == "suspended" || what == "cloud_ml" || what == "plunger_ml" || what == "reading_c" || what == "hand_n" || what == "locked" ||
 			what == "flame_umol" || what == "tubes" || what == "liquids" || what == "rise_mm" || what == "column_mm" || what == "head_mm" || what == "volts" || what == "amps" || what == "set_volts" || what == "set_amps" || what == "lightness" || what == "absorbance_at" ||
 			heat_account(what);
 }
@@ -229,6 +229,9 @@ std::optional<double> measure(const LabView &view, const Quantity &q) {
 	if (q.what == "suspended") { // the share of its solids its stirring holds up (Stage 56; Stage 32's)
 		return v->kind == "vessel" ? std::optional<double>(100.0 * v->suspended) : std::nullopt;
 	}
+	if (q.what == "cloud_ml") { // (Stage 522) the mark its settling cloud's top stands at
+		return v->cloud_ml >= 0.0 ? std::optional<double>(v->cloud_ml) : std::nullopt;
+	}
 	if (q.what == "celsius") {
 		return v->celsius;
 	}
@@ -432,6 +435,9 @@ std::vector<Quantity> quantities_of(const ItemView &item) {
 		}
 		if (item.solid_ml > 0.0) {
 			out.push_back(Quantity{ item.id, "suspended", "g" }); // (Stage 474) the share of its solids held up
+			if (item.cloud_ml >= 0.0) {
+				out.push_back(Quantity{ item.id, "cloud_ml", "g" }); // (Stage 522)
+			}
 		}
 	}
 	if (item.kind == "balloon") {
@@ -488,7 +494,7 @@ std::vector<std::string> quantities_of_kind(const ItemView &item, QuantityKind k
 		}
 	}
 	if (kind == QuantityKind::Vessel) { // in the editor's order: the temperature, what it holds, then by phase
-		static const char *const ORDER[] = { "celsius", "reading_c", "kpa", "plunger_ml", "ph", "us_cm", "bubbles_cm", "lightness", "absorbance_at", "scale_ml", "mark_off_ml", "mass_g", "liquid_ml", "solid_ml", "suspended", "condensed_ml", "gas_ml" };
+		static const char *const ORDER[] = { "celsius", "reading_c", "kpa", "plunger_ml", "ph", "us_cm", "bubbles_cm", "lightness", "absorbance_at", "scale_ml", "mark_off_ml", "mass_g", "liquid_ml", "solid_ml", "suspended", "cloud_ml", "condensed_ml", "gas_ml" };
 		std::vector<std::string> ordered;
 		for (const char *w : ORDER) {
 			if (std::find(out.begin(), out.end(), w) != out.end()) {
@@ -604,6 +610,8 @@ std::string label(const LabView &view, const Quantity &q) {
 		what = "cell holder";
 	} else if (q.what == "suspended") {
 		what = "solids held up";
+	} else if (q.what == "cloud_ml") {
+		what = "cloud's top";
 	} else if (q.what == "scale_ml") {
 		what = "burette reading";
 	} else if (q.what == "reading_c") {

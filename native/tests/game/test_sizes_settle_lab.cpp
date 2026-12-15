@@ -323,3 +323,49 @@ TEST_CASE("sizes settle: a jar set out in several sizes holds each, by weight; w
 	CHECK(refused(R"({"water": {"g": 1, "sizes": [{"um": 60, "share": 1}]}})"));
 	MESSAGE(why);
 }
+
+TEST_CASE("sizes settle: where a cloud's top stands is read on its vessel's scale: it comes down at its grains' hindered speed, slower the more there is, to its sediment's level (Stage 522)") {
+	// (malachite of one size, 40 um, in a 100 mL cylinder at 1 and at 12 % of it by volume)
+	std::vector<double> speeds;
+	for (const double g : { 4.0, 48.0 }) {
+		const double cm = 40e-4;
+		auto l = open(vessel("cylinder", 2, json{ { "water", { { "g", 88 } } }, { "malachite", { { "g", g }, { "particles", static_cast<int64_t>(g / 4.05 / (3.14159265358979323846 / 6.0 * cm * cm * cm)) } } } }.dump(), R"("measuring_cylinder", "volume_ml": 100)"));
+		ok(*l, R"({"do": "stir", "vessel": "cylinder", "on": true})");
+		wait(*l, 60);
+		const double whole = item(*l, "cylinder").cloud_ml, all = item(*l, "cylinder").condensed_ml;
+		CHECK(whole == doctest::Approx(all).epsilon(0.02));
+		ok(*l, R"({"do": "stir", "vessel": "cylinder", "on": false})");
+		std::vector<double> at;
+		std::string told;
+		double last = all;
+		for (int k = 0; k < 600; ++k) {
+			wait(*l, 0.5);
+			const lab::ItemView v = item(*l, "cylinder");
+			CHECK(v.cloud_ml >= 0.0);
+			CHECK(v.cloud_ml <= last + 1e-6);
+			last = v.cloud_ml;
+			at.push_back(last);
+			if (k % 40 == 0) {
+				told += " " + std::to_string(last);
+			}
+			const auto read = lab::measure(l->view(), lab::Quantity{ "cylinder", "cloud_ml", "g" });
+			REQUIRE(read);
+			CHECK(*read == last);
+		}
+		MESSAGE(g << " g, its cloud's top each 20 s, mL:" << told);
+		// (its fall from three quarters of the height to half of it)
+		double from = 0.0, to = 0.0;
+		for (size_t k = 0; k < at.size(); ++k) {
+			from = !(from > 0.0) && at[k] < 0.75 * all ? static_cast<double>(k) : from;
+			to = !(to > 0.0) && at[k] < 0.5 * all ? static_cast<double>(k) : to;
+		}
+		REQUIRE(to > from);
+		speeds.push_back(0.25 * all / (0.5 * (to - from)));
+		const lab::ItemView v = item(*l, "cylinder");
+		CHECK(v.suspended < 1e-6);
+		CHECK(v.cloud_ml == doctest::Approx(v.solid_ml / v.bed_share).epsilon(0.02)); // its sediment
+	}
+	const double phi[2] = { 4.0 / 4.05 / 89.1, 48.0 / 4.05 / 100.0 };
+	MESSAGE("falls " << speeds[0] << " and " << speeds[1] << " mL/s");
+	CHECK(speeds[1] / speeds[0] == doctest::Approx(std::pow((1.0 - phi[1]) / (1.0 - phi[0]), 4.65)).epsilon(0.05));
+}
