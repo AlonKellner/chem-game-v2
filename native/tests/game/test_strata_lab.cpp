@@ -405,3 +405,41 @@ TEST_CASE("strata: settling is graded by fall: coarse copper oxide and fine mala
 	CHECK(total(v) == doctest::Approx(lies(v)).epsilon(1e-4));
 	CHECK_FALSE(l->failed());
 }
+
+namespace {
+// its deposits' packing, as the view has them
+std::string packs(const lab::ItemView &v) {
+	std::string out;
+	for (const lab::ItemView::Stratum &s : v.strata) {
+		out += " " + std::to_string(s.cm3) + " cm3 at " + std::to_string(s.share) + " of " + std::to_string(s.grain_um) + " um" + (s.level ? " level;" : ";");
+	}
+	return out;
+}
+// its bed's share by its deposits' bulks
+double by_bulk(const lab::ItemView &v) {
+	double cm3 = 0.0, bulk = 0.0;
+	for (const lab::ItemView::Stratum &s : v.strata) {
+		cm3 += s.cm3;
+		bulk += s.cm3 / s.share;
+	}
+	return bulk > 0.0 ? cm3 / bulk : 0.0;
+}
+const char *const OXIDE_AND_BASE = R"({"water": {"g": 50}, "copper_sulfate_aq": {"mol": 0.01}, "copper_oxide": {"g": 1, "particles": 700000}})";
+} // namespace
+
+TEST_CASE("strata: each deposit its own packing: copper oxide lies a heap's under copper hydroxide's loose sludge, which packs as it drains; the bed's share is theirs by bulk; of one solid, each deposit's the bed's (Stage 500)") {
+	auto l = open(bench(beaker("copper", 4, OXIDE_AND_BASE) + "," + beaker("base", 10, R"({"water": {"g": 25}, "sodium_hydroxide_aq": {"mol": 0.025}})") + "," +
+			beaker("one", 16, R"({"water": {"g": 50}, "copper_sulfate_aq": {"mol": 0.01}})") + "," + beaker("base2", 22, R"({"water": {"g": 25}, "sodium_hydroxide_aq": {"mol": 0.025}})")));
+	wait(*l, 1);
+	MESSAGE("set out:" << packs(item(*l, "copper")));
+	ok(*l, R"({"do": "pour", "from": "base", "to": "copper", "ml": 25})");
+	ok(*l, R"({"do": "pour", "from": "base2", "to": "one", "ml": 25})");
+	for (const double s : { 1.0, 4.0, 10.0, 15.0, 30.0, 60.0, 180.0, 300.0, 900.0, 1800.0 }) {
+		wait(*l, s);
+		const lab::ItemView v = item(*l, "copper"), one = item(*l, "one");
+		MESSAGE("after " << s << " s more: bed " << v.bed_share << " held up " << v.suspended << " flocs " << v.floc_um << " um of " << v.grain_um << " um, fine " << v.fine_share << ", " << v.floc_mm_s << " mm/s:" << packs(v) << " | one solid: bed " << one.bed_share << " held up " << one.suspended << " flocs " << one.floc_um << " of " << one.grain_um << " fine " << one.fine_share << ", " << one.floc_mm_s << " mm/s:" << packs(one));
+		if (v.bed_share > 0.0 && !v.strata.empty()) {
+			CHECK(v.bed_share == doctest::Approx(by_bulk(v)).epsilon(1e-9)); // (the bed's share its deposits', by their bulks)
+		}
+	}
+}

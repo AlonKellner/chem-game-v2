@@ -623,7 +623,11 @@ surface::Liquid optics_liquid(double capillary_cm, double wall_cos, double dry_c
 // level), every stratum a band in the order it arrived, the pile none.
 struct SedimentLie {
 	double slope = 0.7, apex = 0.0, level_cm3 = 0.0;
-	using Solids = std::vector<std::pair<std::string, double>>;
+	struct Solid {
+		std::string species;
+		double cm3 = 0.0, grains = 0.0; // (Stage 500: and how many grains; 0: its solid's mean)
+	};
+	using Solids = std::vector<Solid>;
 	struct Band {
 		double top = 0.0;
 		Solids solids;

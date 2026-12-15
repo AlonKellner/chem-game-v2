@@ -186,13 +186,15 @@ Record<Item::Stratum> make_stratum_record() {
 	f.push_back(num<T>("slope", &T::slope, "slope").always().req());
 	f.push_back(truth<T>("rain", &T::rain, "rain").always().req());
 	f.push_back(list<T>("solids", &T::solids, "solids", stratum_solid_record)); // (Stage 476; none: what lies, at its share)
+	f.push_back(num<T>("share", &T::share, "share").when([](const T &s) { return s.share > 0.0; }).since(500)); // (its packing; none: the bed's)
 	return Record<T>("a deposit of what lies", std::move(f));
 }
 
 // (Stage 476) a solid in a deposit of what lies: its species, m^3
 Record<Item::Stratum::Solid> make_stratum_solid_record() {
 	using T = Item::Stratum::Solid;
-	return Record<T>("a solid in a deposit", { text<T>("species", &T::species, "species").always().req(), num<T>("m3", &T::m3, "m3").always().req() });
+	return Record<T>("a solid in a deposit", { text<T>("species", &T::species, "species").always().req(), num<T>("m3", &T::m3, "m3").always().req(),
+									   num<T>("grains", &T::grains, "grains").when([](const T &s) { return s.grains > 0.0; }).since(500) }); // (none: its solid's mean)
 }
 
 // (Stage 265, GAME_SPEC §11 The floor and its puddles) a puddle: its cell, its heat's edge to the room, its gas's to
@@ -445,6 +447,7 @@ Record<Item> make_item_record() {
 		"a vessel's wall's contacts, found again from the world's edges at its first step (Stage 53, 71, 80)"));
 	f.push_back(derived<Item>({ "share", "share_energy", "share_for", "share_held_up" }, "a vortex's share as last worked out, and for what (a cache)"));
 	f.push_back(derived<Item>({ "grain_m", "grain_excess", "fine_share", "coarse_fall" }, "(Stage 316) what its solids are, read from it each step its zones settle (a cache)"));
+	f.push_back(derived<Item>({ "many", "bed_field", "gelled" }, "(Stage 500) whether its solids are several, its bed's field and what its cloud gelled at, set as its zones settle, read by its strata in the same step"));
 	f.push_back(derived<Item>({ "gentle", "pour_left_m3" }, "a scripted pour's while: a command waits it out, so no save is made in it"));
 	f.push_back(derived<Item>({ "aired", "drips_m3_s", "streams_m3_s", "drop_for", "drop_m3", "jets_m3_s", "drop_rim_cm", "drop_share" },
 		"what its tip does and what a drop of its liquid is, worked out again at each step (Stage 174)"));
