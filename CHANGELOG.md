@@ -22,6 +22,76 @@
     `cycle_held` (0.4) of its fluctuation (was: its frequency within 0.3 of Cetegen and Ahmed's), each burner at the
     mean of its puffing rungs' frequencies. The spirit burner's tall flame flickers.
 
+## 0.492.6 (2026-12-14, Stage 487; what is held up coloured by its own solids)
+
+- `docs/TDD_487_CLOUD_COLOUR.md` (GAME_SPEC §11 "A sediment's strata coloured", §20; T-LIQ-20's follow-on, TDD 476's
+  Open; the user's choice). **A change of the picture**: no reading, digest or record moves.
+  - **The haze and the flocs their own solids' colour**: each solid's amount less what the strata hold of it, mixed as
+    a stratum is; every layer that is none of it the sediment takes it, in the pass and the truth alike. Copper
+    hydroxide made over copper oxide: its cloud blue (0.52, 0.71 green and blue in the truth), not the mix's grey
+    (0.29, 0.38). A cloud of the whole's mix is drawn to the bit as before.
+
+## 0.492.5 (2026-12-14, Stage 491; a flame's dark path darkens only the path's own layers)
+
+- `docs/TDD_491_FLAME_DARK_LAYERS.md` (main's verification at 49e053829: `iodine_lab.6` under ASan). `path_without`
+  (Stage 314) darkened all four of a pixel's layers, one past its count unset (on the CPU, the stack's numbers: a body
+  past the scene's table). Now only its own. No behaviour or picture changes.
+
+## 0.492.4 (2026-12-14, Stage 484; the limits on a ray lifted while the frame holds)
+
+- `docs/TDD_484_LIMITS_BY_THE_FRAME.md` (T-REN-ZOOM-2; GAME_SPEC §12.3 "Lifted while the frame holds", §18 O40, §20;
+  R-GPU-5, R-GPU-1; the user's ask, 2026-12-14: the limits turned on and off by the frame rate, as the passes are
+  shown while others compile). The lab is as it was: every digest, record and session; the CPU's frames and the truth
+  are the picture with none, as they were. **The picture on the GPU is drawn with as few of Stage 465's five limits
+  as its frame affords.**
+  - **Levels.** Level 0 is Stage 465's five. Level 1 lifts the meetings (sixteen a body, four turnings back), 2 the
+    branch inside a vessel, 3 the four wavelengths, 4 the one-way pixels' corrections: the picture with none. The
+    order is by what lifting shows for what it costs (TDD 465 §3).
+  - **The limits are a frame's values.** The host gives every pass the level's five numbers in its parameters (bits
+    of the push constant's `plain`: no byte more), and the per-pixel source reads each where it read a define: one
+    compiled pass draws every level, and a change of level compiles nothing. Against constants: 2 to 4 % of a heavy
+    frame (0.6 to 0.8 ms of 25 on the tubes at 6x), nothing measurable at the fit; the cold compile as it was (38 s).
+  - **`lab::Detail`** (`lab/governor.hpp`, engine-free, beside the rays' governor) sets the level from each frame's
+    time, its CPU's part, whether the rays' budget is whole, and the pixels read by rays. A kept frame shows no room
+    under the target (a display hands out whole refreshes), so a lift is a trial: after half a second of kept frames
+    the level goes up through every step not known to fail under this load (a light bench is at the picture with none
+    in one lift); frames missed bring it down by what they missed by, each step passed is tried alone after, and a
+    lift taken back waits four times as long (to a minute) under that load. Frames missed under a load come by itself
+    (a closer view, a pour) are not a lift's: no wait grows. Frames are missed where the last ten fell a refresh and
+    a quarter behind: a display's pacing (a late frame the next makes up) and one slow frame are no trend. At level
+    0 the rays' governor answers, as before; while the level is over 0 its budget is left whole.
+  - **A lift's pixels are traced again**: the lifts' tag is in a refracting pixel's shape key (in turns where they
+    are many, Stage 464). **A lowering traces nothing again**: on the CPU the bottle lowered at 6x keeps the better
+    picture (1 sampled pixel visibly apart from the picture with none, where level 0's own has 15) and traces no more
+    rays.
+  - **O40** (`lab::check_detail`, GAME_SPEC §18): on GPUs made of a frame's cost at each level, with whole refreshes
+    and without, nine frames in ten keep the target where level 0 does, the mean level is within half a level of the
+    highest that keeps it, and a steady load makes no more than two lifts in a minute and a half. Self-tested.
+  - C API: `cg_ui_frame_detail`, `cg_ui_ray_limits` (`cg_ray_limits`), `CG_RAY_LEVELS`. `chem_tool study pass --limits
+    --level N --lift MARK --lower MARK`. `make pass-times` and a play's report say each mark's level
+    (`LAB_PLAY_LEVELS`). `make run FULL=1` is the picture with none at every level, as it was.
+  - **On the GPU** (a player's frame, a paced window; free, the five pinned, none pinned, ms): a bottle held at the
+    fit, at 1.6x and at 2.4x is the picture with none at the five's frame (8.9, 8.9, 8.9), at 3.8x at level 2 (9.4,
+    9.0, 9.3), at 6x the five (8.9, 9.2, 10.5); the cost play settled, carried and stirred the picture with none at
+    8.3; the pour, the nested vessels seen close and the tubes in their bath at every view stay at the five (the tubes
+    held at 6x 20.4, 21.7, 41.5). A view arrived at with a level lifted costs its arrival more than the five's (the
+    bottle at 2.4x 9.2 where 8.3; none 13.8); a new load is explored once (the tubes at the fit: five changes of level
+    in a second and a half, then a trial after 2, 8, 32 and 60 s).
+  - **Open** (TDD §6): the load is the vessels' area on the screen, which a pour or a boil does not show (a step that
+    failed while it lasted keeps its longer wait after, a minute at the most); one run of the limits' study in
+    sixteen that differed and was not found again.
+
+## 0.492.3 (2026-12-14, Stage 482; a sediment poured from its top, settled graded)
+
+- `docs/TDD_482_SEDIMENT_STRATA.md` (GAME_SPEC §11 "A sediment poured from its top, settled graded", §20; T-LIQ-20
+  part 3; the user's choices: graded by fall speed, one cell with the strata following it).
+  - **Poured from the top**: a hand's pour runs a sediment of more than one solid from its top deposit down (a drain
+    may take each solid by itself, `Edge::solids_from`; saved where given): malachite tipped on copper oxide leaves
+    before the oxide, dry or after the water.
+  - **Graded settling**: what settles out of a liquid arrives by each solid's flux (its volume held up times its own
+    fall), so coarse copper oxide stirred up with fine malachite lies under it; two deposits of the same solids in
+    shares more than a quarter apart are two; past eight deposits the two least neighbours join.
+
 ## 0.492.2 (2026-12-14, Stage 481; a flame's rung kept by what it is made of)
 
 - `docs/TDD_481_FLAME_SOLVE_KEYS.md` (T-BURN-0). Tooling: the flame fields are the same bytes (`0861f61c…`); no

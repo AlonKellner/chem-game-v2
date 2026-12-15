@@ -7,6 +7,7 @@
 #include <doctest/doctest.h>
 #include <nlohmann/json.hpp>
 
+#include <cstdio>
 #include <memory>
 #include <string>
 #include <vector>
@@ -279,4 +280,128 @@ TEST_CASE("strata: drawn by their own solids: copper hydroxide's sludge rained o
 	MESSAGE("the truth at column " << static_cast<int>(across) << ": row " << under_row << " " << under_rgb[0] << " " << under_rgb[1] << " " << under_rgb[2] << "; row " << over_row << " " << over_rgb[0] << " " << over_rgb[1] << " " << over_rgb[2]);
 	CHECK(over_rgb[2] / over_rgb[0] > under_rgb[2] / under_rgb[0]);
 	CHECK(over_rgb[2] > under_rgb[2]);
+}
+
+TEST_CASE("strata: what is held up drawn by its own solids: copper hydroxide's cloud over copper oxide lying is blue, not the mix of both; its key at SEDIMENT_CLOUD (Stage 487)") {
+	std::string why;
+	std::unique_ptr<lab::Ui> ui = lab::Ui::open(bench(beaker("copper", 4, R"({"water": {"g": 50}, "copper_sulfate_aq": {"mol": 0.01}, "copper_oxide": {"g": 1, "particles": 700000}})") + "," +
+			beaker("base", 10, R"({"water": {"g": 25}, "sodium_hydroxide_aq": {"mol": 0.025}})")), why);
+	REQUIRE_MESSAGE(ui != nullptr, why);
+	ok(ui->lab(), R"({"do": "wait", "seconds": 1})");
+	ok(ui->lab(), R"({"do": "pour", "from": "base", "to": "copper", "ml": 25})");
+	ok(ui->lab(), R"({"do": "wait", "seconds": 1})"); // (made, and not yet settled: a sludge rains in some ten seconds)
+	const lab::ItemView v = item(ui->lab(), "copper");
+	MESSAGE("strata:" << made_of(v) << "; held up " << v.suspended);
+	REQUIRE(v.suspended > 0.1);
+	ui->frame(1.0 / 60.0);
+	lab::OpticsScene scene = ui->optics();
+	namespace L = lab::optics_layout;
+	const auto vec = [&](int body, int k, int part) { return static_cast<double>(scene.table[static_cast<size_t>(L::HEADER_VECS + body * L::BODY_VECS + k) * 4 + static_cast<size_t>(part)]); };
+	const int b = lab::optics_body(scene, "copper");
+	REQUIRE(b >= 0);
+	const int set = static_cast<int>(vec(b, L::SET, 0));
+	const size_t at = static_cast<size_t>((set * L::ROWS_PER_SET + L::TEMPS_ROW) * L::ROW + L::SEDIMENT_AT);
+	const int first = static_cast<int>(scene.rows[at + 1]), key = static_cast<int>(scene.rows[at + L::SEDIMENT_CLOUD]);
+	REQUIRE(key > 0);
+	const int cloud = first + key - 1;
+	const auto reflects = [&](int s, int nm) { return static_cast<double>(scene.rows[static_cast<size_t>((s * L::ROWS_PER_SET + L::SOLID_ROW) * L::ROW + (nm - 380))]); };
+	const auto blue = [&](int s) { return reflects(s, 450) / reflects(s, 650); };
+	MESSAGE("blue (450 over 650 nm): all of it " << blue(set) << ", what is held up " << blue(cloud));
+	CHECK(blue(cloud) > blue(set));
+	// (its other rows its own's: its liquid, its glass)
+	for (int nm : { 450, 550, 650 }) {
+		CHECK(scene.rows[static_cast<size_t>((cloud * L::ROWS_PER_SET + L::LIQUID_ROW) * L::ROW + (nm - 380))] == scene.rows[static_cast<size_t>((set * L::ROWS_PER_SET + L::LIQUID_ROW) * L::ROW + (nm - 380))]);
+	}
+	// as the truth sees it, in its cloud over what lies: bluer than with what is held up coloured by the mix
+	const double cm_per_px = vec(b, L::FORM, 1), base = vec(b, L::RECT, 1) + vec(b, L::RECT, 3), across = vec(b, L::RECT, 0) + 0.7 * vec(b, L::RECT, 2);
+	const double *lie = &scene.lies[static_cast<size_t>(b) * L::SHAPE_BLOCK * 4];
+	const int row = static_cast<int>(0.5 * (base - (lie[22] + 0.3) / cm_per_px + vec(b, L::FORM, 2)));
+	double own[3], mixed[3];
+	lab::optics_truth(scene, static_cast<int>(across), row, own);
+	scene.rows[at + L::SEDIMENT_CLOUD] = 0.0f;
+	lab::optics_truth(scene, static_cast<int>(across), row, mixed);
+	MESSAGE("the truth at column " << static_cast<int>(across) << ", row " << row << ": " << own[0] << " " << own[1] << " " << own[2] << "; coloured by the mix " << mixed[0] << " " << mixed[1] << " " << mixed[2]);
+	CHECK(own[2] / own[0] > mixed[2] / mixed[0]);
+}
+
+namespace {
+double grams(lab::Lab &l, const std::string &id, const std::string &species) {
+	for (const lab::SubstanceView &c : item(l, id).contents) {
+		if (c.species == species) {
+			return c.g;
+		}
+	}
+	return 0.0;
+}
+// a beaker of copper oxide (and `water` g of water) with malachite tipped onto it, over an empty one: two strata, the
+// malachite on top
+std::unique_ptr<lab::Lab> oxide_under_malachite(int water) {
+	const std::string wet = water > 0 ? R"("water": {"g": )" + std::to_string(water) + "}, " : "";
+	auto l = open(bench(beaker("bed", 4, "{" + wet + R"("copper_oxide": {"g": 20, "particles": 2000}})") + "," + beaker("under", 10, "{}") + "," +
+			beaker("jar", 16, R"({"malachite": {"g": 6, "particles": 2000}})")));
+	wait(*l, 1);
+	ok(*l, R"({"do": "tip", "species": "malachite", "from": "jar", "to": "bed", "g": 5})");
+	wait(*l, 120);
+	const lab::ItemView v = item(*l, "bed");
+	MESSAGE("set out and tipped:" << made_of(v));
+	REQUIRE(v.strata.size() == 2);
+	REQUIRE(of(v.strata.back(), "malachite") > 0.99 * v.strata.back().cm3);
+	REQUIRE(of(v.strata[0], "copper_oxide") > 0.99 * v.strata[0].cm3);
+	ok(*l, R"({"do": "hold", "item": "bed", "over": "under"})");
+	return l;
+}
+// poured by hand at `tilt`: until the copper oxide begins to leave, then what malachite is left
+double malachite_when_oxide_runs(lab::Lab &l, double tilt) {
+	char text[160];
+	std::snprintf(text, sizeof text, R"({"do": "pour", "from": "bed", "rate": %.17g})", tilt);
+	ok(l, text);
+	std::string why;
+	for (int k = 0; k < 60 * 60; ++k) {
+		if (grams(l, "bed", "copper_oxide") < 20.0 - 1e-3) {
+			return grams(l, "bed", "malachite");
+		}
+		REQUIRE(l.advance(1, why));
+	}
+	FAIL("the copper oxide never ran");
+	return -1.0;
+}
+} // namespace
+
+TEST_CASE("strata: poured by hand, a dry sediment runs from its top stratum down: the malachite tipped on the copper oxide, then the oxide (Stage 482)") {
+	auto l = oxide_under_malachite(0);
+	const double left = malachite_when_oxide_runs(*l, 1.0);
+	MESSAGE("malachite left as the oxide began to run: " << left << " g of 5");
+	CHECK(left < 0.05); // (the top stratum gone first, but a few of its last quanta)
+	std::string why;
+	REQUIRE(l->advance(60 * 30, why));
+	CHECK(grams(*l, "under", "copper_oxide") + grams(*l, "under", "malachite") == doctest::Approx(25.0).epsilon(1e-3));
+	CHECK_FALSE(l->failed());
+}
+
+TEST_CASE("strata: poured by hand, under water: the water, then the malachite on top, then the copper oxide under it (Stage 482)") {
+	auto l = oxide_under_malachite(60);
+	const double left = malachite_when_oxide_runs(*l, 1.0);
+	MESSAGE("malachite left as the oxide began to run: " << left << " g of 5");
+	CHECK(left < 0.05);
+	CHECK_FALSE(l->failed());
+}
+
+TEST_CASE("strata: settling is graded by fall: coarse copper oxide and fine malachite stirred up and left lie as the oxide under the malachite (Stage 482)") {
+	auto l = open(bench(beaker("mix", 4, R"({"water": {"g": 100}, "copper_oxide": {"g": 2, "particles": 5000}, "malachite": {"g": 2, "particles": 7600000}})")));
+	wait(*l, 1);
+	ok(*l, R"({"do": "stir", "vessel": "mix", "on": true})");
+	wait(*l, 60);
+	ok(*l, R"({"do": "stir", "vessel": "mix", "on": false})");
+	const double held = item(*l, "mix").suspended;
+	for (int k = 0; k < 12; ++k) {
+		wait(*l, 300);
+	}
+	const lab::ItemView v = item(*l, "mix");
+	MESSAGE("stirred up (held up " << held << ") and settled:" << made_of(v) << " (held up " << v.suspended << ")");
+	REQUIRE(held > 0.5);
+	REQUIRE(v.strata.size() >= 2);
+	CHECK(of(v.strata[0], "copper_oxide") > 0.75 * v.strata[0].cm3); // (the coarse first)
+	CHECK(of(v.strata.back(), "malachite") > 0.75 * v.strata.back().cm3); // (the fines over it)
+	CHECK(total(v) == doctest::Approx(lies(v)).epsilon(1e-4));
+	CHECK_FALSE(l->failed());
 }

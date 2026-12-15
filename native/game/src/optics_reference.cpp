@@ -1211,8 +1211,10 @@ double exact_through(const shader::vec2 &p, double size, double nm, bool every =
 					chord = m.solid ? 2.0 * m.chord : m.chord;
 				}
 			}
-			// (Stage 476) where it ended in its sediment, its stratum's colour
-			const int start = shader::sediment_set(m.body, m.bent && m.solid && shader::lies_in(m.body) ? 3.0 + m.stratum : 1.0) * optics_layout::ROWS_PER_SET * optics_layout::ROW;
+			// (Stage 476) where it ended in its sediment, its stratum's colour; (Stage 487) none of it its sediment, what it
+			// holds up's
+			const double how = m.bent ? (m.solid && shader::lies_in(m.body) ? 3.0 + m.stratum : 1.0) : (l.solid > 0.0 ? 3.0 : 1.0);
+			const int start = shader::sediment_set(m.body, how) * optics_layout::ROWS_PER_SET * optics_layout::ROW;
 			const double per_cm = shader::liquid_at(m.body, start, nm, shader::vec2(m.cross, m.cross_y));
 			double glow = shader::row_at(start + optics_layout::GLOW_ROW * optics_layout::ROW, nm);
 			if (glow < 0.0) {

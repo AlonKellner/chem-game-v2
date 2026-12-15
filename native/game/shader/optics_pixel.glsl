@@ -62,6 +62,7 @@ const int HELD_SAMPLES = 64;
 const int SEDIMENT_AT = 160; // (Stage 476) where a vessel's strata's table begins in its TEMPS_ROW: its sets, the first, its bands' tops
 const int SEDIMENT_SETS = 9;
 const int SEDIMENT_KEYS = 10; // (each part's key: 0 its own set's colour, k the first set's k-th)
+const int SEDIMENT_CLOUD = 19; // (Stage 487) what it holds up's key: its solids but its strata's
 const int LIGHT_ENTRIES = 4097;
 const int LIGHT_SIZE = LIGHT_ENTRIES + ROW; // a light's table, then the way back (Stage 46: two lights, one a range)
 const int MAX_LAYERS = 4; // bodies one pixel looks through
@@ -228,6 +229,14 @@ int body_of(int packed) {
 
 int set_in(int packed) {
 	return (packed / 256) * ROWS_PER_SET * ROW;
+}
+
+// (Stage 487, GAME_SPEC §11 A sediment's strata coloured) the set what a body holds up is coloured by: its strata's
+// table's (SEDIMENT_CLOUD: its solids but what its strata hold), else its own
+int cloud_set(int body) {
+	int table = set_of(body) * ROWS_PER_SET * ROW + TEMPS_ROW * ROW + SEDIMENT_AT;
+	float key = row_value(table + SEDIMENT_CLOUD);
+	return key > 0.5 ? int(row_value(table + 1)) + int(key - 0.5) : set_of(body);
 }
 
 
@@ -741,11 +750,20 @@ Layer flame_dark(Layer l, int flame) {
 	}
 	return l;
 }
+// (Stage 491) its layers alone: one past its count is not set (on the CPU, what the stack held: a body past the table)
 Path path_without(Path q, int flame) {
-	q.l0 = flame_dark(q.l0, flame);
-	q.l1 = flame_dark(q.l1, flame);
-	q.l2 = flame_dark(q.l2, flame);
-	q.l3 = flame_dark(q.l3, flame);
+	if (q.layers > 0) {
+		q.l0 = flame_dark(q.l0, flame);
+	}
+	if (q.layers > 1) {
+		q.l1 = flame_dark(q.l1, flame);
+	}
+	if (q.layers > 2) {
+		q.l2 = flame_dark(q.l2, flame);
+	}
+	if (q.layers > 3) {
+		q.l3 = flame_dark(q.l3, flame);
+	}
 	return q;
 }
 
@@ -1055,6 +1073,9 @@ Layer layer_at(int i, vec2 p, float across, float up) {
 	l.solid = form.w <= 0.0 ? 0.0 : (form.x < 0.5 ? max(clamp((p.y - (ground - heap)) / up + 0.5, 0.0, 1.0) - under, 0.0) * side : clamp((p.y - (ground - heap)) / up + 0.5, 0.0, 1.0) * cover);
 	l.wall = wall * cover;
 	l.cover = cover;
+	if (l.haze > 0.0 && l.solid <= 0.0) {
+		l.body = i + 256 * cloud_set(i); // (Stage 487: none of it its sediment, what it holds up's colour)
+	}
 	return l;
 }
 
@@ -1353,6 +1374,11 @@ Path path_of(vec2 p, float size) {
 		vec4 behind_changed = shape_vec(q.refractor * 15 + 8);
 		vec4 behind_zone = shape_vec(q.refractor * 15 + 9);
 		q.shape = vec2(q.shape.x, shape_vec(q.refractor * 15 + 7).y);
+#ifdef OPTICS_LIMITS_TAG
+		// (Stage 484) and the lifts' tag: the limits on its rays were lifted since (lab::Detail), so what was kept of them
+		// (a lattice corner, a kept beam, its history) is traced again
+		q.shape = vec2(q.shape.x, q.shape.y + 0.173 * float(OPTICS_LIMITS_TAG));
+#endif
 		q.content = vec2(q.content.x + 1.37 * behind_changed.z, q.content.y + 1.37 * behind_changed.w);
 		q.zone = vec2(min(q.zone.x, behind_zone.x), max(q.zone.y, behind_zone.y));
 		q.key.w = q.key.w + 0.73 * scene_vec(HEADER_VECS + q.refractor * BODY_VECS + 7).z + 0.61 * q.shape.x + 0.47 * q.shape.y + 0.53 * q.content.x;
@@ -2527,6 +2553,10 @@ vec2 body_does(Layer l, float colour, float scatter, float glow, float skin_dept
 const int SHAPE_PATCH = 6;
 // The meetings a ray is allowed in one shape, and how often it may be turned back in it (Stage 33;
 // lab/optics_trace.hpp: MEETINGS_MOST, TURNS_MOST, and why). After either it goes straight on.
+#ifdef OPTICS_LIMITS_LIVE
+#define TRACE_MOST (OPTICS_TRACE_MOST_ASKED) // (Stage 484) a frame's value, not a constant
+#define TRACE_TURNS (OPTICS_TRACE_TURNS_ASKED)
+#else
 #ifdef OPTICS_TRACE_MOST_ASKED
 const int TRACE_MOST = OPTICS_TRACE_MOST_ASKED; // (Stage 221) a study's limit, for timing alone (the host's LAB_TRACE_MOST)
 #else
@@ -2536,6 +2566,7 @@ const int TRACE_MOST = 16;
 const int TRACE_TURNS = OPTICS_TRACE_TURNS_ASKED; // (Stage 465) a study's limit, as TRACE_MOST's (the host's LAB_TRACE_TURNS)
 #else
 const int TRACE_TURNS = 4;
+#endif
 #endif
 // (Stage 96) a patch of a path's shape is bounded about its piece's y as well: from its x toward its z by this angle
 // (0: all the way round; set while a piece's patches are tried, pieces_meet)
@@ -5432,9 +5463,10 @@ float stratum_of(int body, vec3 p) {
 	}
 	return row_value(table + SEDIMENT_KEYS + part);
 }
-// the set a layer that met a body `how` (met_put's: 3 + its key where it ended in its sediment) is coloured by
+// the set a layer that met a body `how` (met_put's: 3 + its key where it ended in its sediment) is coloured by; (Stage
+// 487) one under 2.5, none of it its sediment, by what it holds up's (cloud_set)
 int sediment_set(int body, float how) {
-	return how > 3.5 ? int(row_value(set_of(body) * ROWS_PER_SET * ROW + TEMPS_ROW * ROW + SEDIMENT_AT + 1)) + int(how - 3.5) : set_of(body);
+	return how > 3.5 ? int(row_value(set_of(body) * ROWS_PER_SET * ROW + TEMPS_ROW * ROW + SEDIMENT_AT + 1)) + int(how - 3.5) : how < 2.5 ? cloud_set(body) : set_of(body);
 }
 
 BodyMet body_none(vec3 lp, vec3 lu) {
@@ -7963,7 +7995,7 @@ vec2 slot_does(vec4 slot, vec2 where, float absorbed, vec2 mirror, float nm, flo
 	} else {
 		l.haze = haze_seen(l, seen_at.x, seen_at.y); // (Stage 233: as drawn)
 	}
-	int start = sediment_set(body, slot.y) * ROWS_PER_SET * ROW; // (Stage 476: where it ended in its sediment, its stratum's)
+	int start = sediment_set(body, bent ? slot.y : (l.solid > 0.0 ? 3.0 : 1.0)) * ROWS_PER_SET * ROW; // (Stage 476: where it ended in its sediment, its stratum's; Stage 487: none of it, what it holds up's)
 	float glow = glow_of(body, start, where, 1.0e-3, 1.0e-3, nm, l.solid);
 	return body_does(l, row_at(start + ROW, nm), haze_colour(body, start, seen_at.x, seen_at.y, bent ? slot.w : l.depth_cm, nm), glow, row_at(start + 2 * ROW, nm), liquid_at(body, start, nm, where) * (bent ? slot.w : l.depth_cm + l.glowing) + gas_depth(l, start, nm), bent ? slot.z : 1.0, bent ? absorbed : 0.0, room, bent ? mirror : vec2(0.0, 0.0), heat_of(body, start, where, nm));
 }

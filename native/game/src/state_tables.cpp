@@ -776,6 +776,7 @@ Record<chem::Edge> make_edge_record() {
 	f.push_back(num<E>("rate", EDGE(rate)).when([](const E &e) { return e.rate >= 0.0; }).since(27));
 	f.push_back(num<E>("carried", EDGE(carried)).when(carries).since(31));
 	f.push_back(num<E>("solids_rate", EDGE(solids_rate)).when(carries).since(31));
+	f.push_back(plain<E>("solids_from", EDGE(solids_from), schema::ARRAY).when([](const E &e) { return !e.solids_from.empty(); }).since(482)); // (a sediment's top)
 	f.push_back(num<E>("power", EDGE(power)).when([](const E &e) { return e.power != 0.0; }).since(32));
 	f.push_back(num<E>("exchange", EDGE(exchange)).when([](const E &e) { return e.exchange > 0.0; }).since(50));
 	f.push_back(num<E>("convection", EDGE(convection)).when([](const E &e) { return e.convection > 0.0; }).since(111));
