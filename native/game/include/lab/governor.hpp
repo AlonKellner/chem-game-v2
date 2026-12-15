@@ -82,6 +82,11 @@ public:
 	// kept the target the budget holds for its load, and a closer view's growth is counted from there. (Stage 521) A budget
 	// a lift's settling lowered is raised again by such frames, as by any that spend it
 	double lifted(double frame_ms, double cpu_ms, double load, double asked = -1.0);
+	// (Stage 521) the limits on a ray were lifted: its pixels ask anew, of rays that cost more. A settled view's budget is
+	// whole for want of asks, not because a frame that spends it keeps the target (a vessel of 3,000 pixels: one frame of
+	// 42 ms on a modelled GPU), so the lift begins with LIFT points and is raised as its frames keep it
+	static constexpr double LIFT = 2.0 * FLOOR;
+	double lift();
 	double points() const { return points_; }
 	double ceiling() const { return ceiling_; }
 	double target_ms() const { return target_ms_; }
@@ -263,8 +268,8 @@ private:
 // O40 (e) (GAME_SPEC §18; Stage 521): the two held together, as a host runs them. A settled frame at level k costs
 // base_ms + rays_ms * mult[k]; a pixel a lift traces again costs trace_ms * mult[k] a thousand, and then asks `asks` points
 // of the rays' budget, per_k * mult[k] ms a thousand spent. Over `frames` frames from level 0: the mean level over the last
-// quarter is within half a level of the highest whose settled frames keep the target, and the frames of the lifts (from
-// each to its settling) are within `LIFT_FRAMES` of the target on the mean. "" when it holds, else what failed ("O40").
+// quarter is within half a level of the highest that keeps the target with its pixels' corrections at the rays' least
+// budget (one that keeps it only with none left would miss it until then), and the frames of the lifts (from each to its settling) are within `LIFT_FRAMES` of the target on the mean. "" when it holds, else what failed ("O40").
 constexpr double LIFT_FRAMES = 1.3;
 std::string check_lifts(Detail detail, Governor governor, double load, double base_ms, double rays_ms, const double mult[Detail::LEVELS], double trace_ms, double asks, double per_k, double cpu_ms = 3.0, int frames = 4800);
 

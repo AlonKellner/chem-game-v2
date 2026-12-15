@@ -214,6 +214,18 @@ double Governor::frame(double frame_ms, double cpu_ms, double load, double asked
 	return points_;
 }
 
+double Governor::lift() {
+	if (target_ms_ > 0.0 && points_ > LIFT) {
+		points_ = LIFT;
+		judging_ = probing_ = cut_since_raise_ = false;
+		afters_ = misses_ = kept_ = hold_ = 0;
+		wait_ = probe_wait_ = rules_.raise_after;
+		calm_reset();
+		forget();
+	}
+	return points_;
+}
+
 double Governor::lifted(double frame_ms, double cpu_ms, double load, double asked) {
 	if (frame_ms > 0.0 && frame_ms <= std::max(target_ms_, cpu_ms) * SLACK) {
 		if (load > 0.0) {
@@ -573,7 +585,7 @@ std::string check_lifts(Detail detail, Governor governor, double load, double ba
 	const double target = std::max(detail.target_ms(), cpu_ms);
 	int best = 0;
 	for (int k = 0; k < Detail::LEVELS; ++k) {
-		best = std::max(base_ms + rays_ms * mult[k], cpu_ms) <= target * Governor::SLACK ? k : best;
+		best = std::max(base_ms + mult[k] * (rays_ms + per_k * Governor::FLOOR / 1000.0), cpu_ms) <= target * Governor::SLACK ? k : best;
 	}
 	LiftTurns turns;
 	int level = detail.level(), lifts = detail.lifts(), counted = 0, lifting = 0;
@@ -601,11 +613,12 @@ std::string check_lifts(Detail detail, Governor governor, double load, double ba
 		if (detail.lifts() != lifts) {
 			lifts = detail.lifts();
 			turns.begin();
+			points = governor.lift();
 		}
 	}
 	const double mean_level = counted > 0 ? levels / counted : 0.0;
 	if (std::abs(mean_level - best) > 0.5) {
-		std::snprintf(why, sizeof why, "O40: a mean level of %.2f where level %d is the highest whose settled frames keep the target (%.1f ms + %.1f ms of rays; %.0f pixels a lift traces again)", mean_level, best, base_ms, rays_ms, load);
+		std::snprintf(why, sizeof why, "O40: a mean level of %.2f where level %d is the highest that keeps the target at the rays' least (%.1f ms + %.1f ms of rays; %.0f pixels a lift traces again)", mean_level, best, base_ms, rays_ms, load);
 		return why;
 	}
 	if (lifting > 0 && lift_ms / lifting > LIFT_FRAMES * target) {

@@ -570,6 +570,7 @@ int32_t cg_ui_frame_detail(cg_ui *ui, double frame_ms, double cpu_ms, double loa
 	ui->detailed = (before > 0 || level > 0) && !ui->detail.settling(); // (Stage 521: a lift's settling is the rays' governor's)
 	if (ui->detail.lifts() != lifts) {
 		ui->lift_turns.begin(); // (Stage 521: taken up tile by tile, from the next frame)
+		(void)ui->governor.lift();
 	}
 	ui->lift_turns.frame(load);
 	return level;

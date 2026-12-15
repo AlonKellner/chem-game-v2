@@ -288,8 +288,8 @@ struct Lifted {
 	double load, base_ms, rays_ms, asks;
 };
 constexpr Lifted LIFTED[] = {
-	{ "Le Chatelier's tubes at the fit: every level keeps once it has settled", 55000.0, 3.0, 0.8, 32.0 },
-	{ "the same seen at 2.4x: the branch's level is the last that keeps", 130000.0, 3.0, 3.2, 32.0 },
+	{ "Le Chatelier's tubes at the fit: the four wavelengths' level is the last that keeps", 55000.0, 3.0, 0.8, 32.0 },
+	{ "the same seen at 2.4x: the meetings' is", 130000.0, 3.0, 3.2, 32.0 },
 	{ "a bottle filling the screen", 250000.0, 2.0, 0.5, 8.0 },
 	{ "a small vessel: one frame takes it up", 3000.0, 2.0, 0.3, 32.0 },
 	{ "the tubes at 6x: level 0 alone keeps it", 254000.0, 3.0, 5.0, 32.0 },
@@ -297,7 +297,7 @@ constexpr Lifted LIFTED[] = {
 
 } // namespace
 
-TEST_CASE("detail: a lift is judged by its settled frames: the highest level that keeps the target once settled is kept, and its settling's frames are held by the rays' budget (Stage 521)") {
+TEST_CASE("detail: a lift is judged by its settled frames: the highest level that keeps the target at the rays' least is kept, and its settling's frames are held by the rays' budget (Stage 521)") {
 	for (const Lifted &l : LIFTED) {
 		CAPTURE(l.what);
 		CHECK(lab::check_lifts(lab::Detail(TARGET), lab::Governor(300000.0), l.load, l.base_ms, l.rays_ms, MULT, TRACE_MS, l.asks, PER_K) == "");
