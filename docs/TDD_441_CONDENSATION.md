@@ -21,7 +21,7 @@ The user's ask: Stage 425's Next and roadmap T-LIQ-17 ("generalized condensation
 | 441.3 | The lab: each ring's outside to the room's air a face; where the run-off goes | Done, below |
 | 441.4 | The pass: beads from mist | Done, below |
 | 441.5 | The experiment (a flask of ice water sweating on the bench); a person-paced test | Done: Dew, frost and a steamed glass (`benches/dew.json`, `plays/dew.json`) |
-| 441.6 | The user's look; records; docs | Records: below, the user's approval asked |
+| 441.6 | The user's look; records; docs | Done: the look passed 2026-12-15; the records below, each approved |
 
 ## What was built
 
@@ -291,6 +291,20 @@ The demo session (`make sessions-check`): the flask's water after an hour's diss
 (the demo's monitor closed its valve "below 12 g" at 9.95 g of liquid: its crystals overheated; quota's "the liquor
 poured" waited for its walls' 1.8 g). Its contents now, and a species condition's `"walls": true` counts its walls'
 too: the crucibles' "dry" in gravimetric, sulfate, ammine and alum (dried to the glass, as weighed).
+
+**Made again on Stage 490's merge (the user's approval, 2026-12-15).** Stage 490 melts ice on its pieces' own area and
+gives each piece's heat at rest by its share of the liquid. On this stage's records the same eight experiments moved as
+moved there, and no other past its resolution. Six moved by what they did there, to a resolution or so (charles's ice +0.17 g,
+thermometer's +0.09, ammine's +0.05, the freezing mixtures' salt +0.11, magnesium_oxide's flare -3.0 C). Two do not add:
+
+| Reading | Before both | 490 alone | This alone | Both |
+|---|---|---|---|---|
+| alum step 26: the bath's ice, g | 35.17 | 35.98 | 4.15 | 6.04 |
+| heating_curve step 12: the ice's beaker as its ice goes, C | 0.66 | 6.14 | 2.99 | 5.16 |
+
+alum's bath, its ice nearly gone, stands at 0.19 C for 0.07; a warmer bath should draw less heat and dew from the
+room, which would keep the gram more (not traced). heating_curve's is read at the moment the last ice goes, on the
+steep of its knee.
 
 ## Open
 
