@@ -69,6 +69,15 @@ struct OpticsFramesCore {
 		int64_t carried = 0; // (Stage 494) the pixels whose kept record was carried to what lies there now (content_carried)
 		std::vector<OpticsPixelWork> *study = nullptr; // (Stage 221) the pixels stepped in full, where asked
 		double ray_points = optics_layout::RAY_POINTS; // (Stage 221) the rays' budget over the whole screen
+		// (Stage 495) a step that would leave its pixel as it is not taken (O41; `idle_blind`, its self-test: skipped
+		// whether a batch came since its last step or not); a pixel whose content changed while its record is its own
+		// coloured again on its tile's turn under the rays' budget, as the GPU's lean pass (O42; `turns_blind`, its
+		// self-test: the turns never move on). `changed`: such pixels this frame, out; `kept`: the count kept of them
+		// from frame to frame (the most of a frame's and seven eighths of what was kept), in: the stride is by it
+		bool idle = false, idle_blind = false, turns = false, turns_blind = false;
+		double changed = 0.0, kept = 0.0;
+		int64_t idled = 0, waiting = 0; // the steps not taken; the changed pixels left waiting
+		int most_waited = 0; // the most frames on end any pixel has now waited
 	};
 	virtual ~OpticsFramesCore() = default;
 	// (false, and nothing done, where the scene is not one the source can read)

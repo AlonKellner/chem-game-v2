@@ -43,7 +43,7 @@ layout(set = 0, binding = 5, rgba32f) uniform restrict image2D key_image;
 layout(set = 0, binding = 6, rgba32f) uniform restrict image2D prox_image;
 layout(set = 0, binding = 7, rgba32f) uniform restrict image2D aux_image;
 layout(set = 0, binding = 8, rgba8) uniform restrict image2D shown_image;
-layout(set = 0, binding = 9, std430) restrict buffer AskBuffer { uint total[9]; } ask_buffer;
+layout(set = 0, binding = 9, std430) restrict buffer AskBuffer { uint total[12]; } ask_buffer;
 layout(set = 0, binding = 10, rgba32f) uniform restrict image2D anim_image; // (Stage 233: PixelState's anim)
 layout(set = 0, binding = 12, rgba32f) uniform restrict image2D tap_image; // (and its tap)
 layout(set = 0, binding = 11, std430) restrict readonly buffer WallBuffer { vec4 v[]; } wall_buffer;
@@ -244,6 +244,11 @@ void main() {
 		return;
 	}
 #endif
+	// (Stage 495) how many pixels wait or are coloured again for a change of their content, kept from frame to frame: the
+	// most of this frame's count and seven eighths of what was kept. The colouring's stride is by it (colour_stride): a
+	// lab that steps one frame in a few leaves the frames between with none changed, and a stride by the last frame's
+	// count alone would colour every pixel at each step.
+	ask_buffer.total[11] = max(ask_buffer.total[10 - params.parity], ask_buffer.total[11] - ask_buffer.total[11] / 8u);
 	float brightest = 0.0;
 	for (int k = 0; k < METER_X * METER_Y; ++k) {
 		brightest = max(brightest, float(exposure_buffer.sums[k]) / (256.0 * 14400.0));
@@ -549,11 +554,14 @@ void main() {
 // points each), by how many there are (the host's count, total[6]); the rest wait for their turn as they are. Whether
 // it is this pixel's turn.
 // (Stage 464: whether it is the pixel's turn, one frame in `stride`, the frame each pixel's own)
-bool turn_of(ivec2 at, uint stride) {
+bool turn_at(ivec2 at, uint stride, uint index) {
 	uint turn = uint(at.x) * 1664525u + uint(at.y) * 1013904223u;
 	turn = (turn ^ (turn >> 16u)) * 0x7feb352du;
 	turn = turn ^ (turn >> 15u);
-	return stride <= 1u || (turn + uint(params.frame)) % stride == 0u;
+	return stride <= 1u || (turn + index) % stride == 0u;
+}
+bool turn_of(ivec2 at, uint stride) {
+	return turn_at(at, stride, uint(params.frame));
 }
 bool unkept_turn(ivec2 at) {
 	return turn_of(at, uint(ceil(float(ask_buffer.total[6]) / max(params.rays / RAY_POINTS_A_BEAM, 1.0))));
@@ -563,8 +571,11 @@ bool unkept_turn(ivec2 at) {
 // at least one frame in MOVED_STRIDE_MOST: what one shows is at most three frames behind
 const uint MOVED_A_FRAME = 4096u;
 const uint MOVED_STRIDE_MOST = 4u;
-bool moved_turn(ivec2 at) {
-	return turn_of(at, clamp((ask_buffer.total[7 + params.parity] + MOVED_A_FRAME - 1u) / MOVED_A_FRAME, 1u, MOVED_STRIDE_MOST));
+// (Stage 495: `after`, the stride of the colouring's turn the pixel has just had (1: none). Its turns here are counted
+// among those: the two strides neither multiply nor fall out of step with each other)
+bool moved_turn(ivec2 at, uint after) {
+	uint stride = clamp((ask_buffer.total[7 + params.parity] + MOVED_A_FRAME - 1u) / MOVED_A_FRAME, 1u, MOVED_STRIDE_MOST);
+	return after <= 1u ? turn_of(at, stride) : turn_at(at, (stride + after - 1u) / after, uint(params.frame) / after);
 }
 // (Stage 201) a pixel left to the full pass, put in its list: the full pass is then run over the lists alone, its
 // pixels packed (spread over the rectangles, nearly every group of them held one the full pass must step, and a
@@ -591,7 +602,9 @@ void main() {
 		return;
 	}
 #endif
-	ivec2 at = ivec2(gl_GlobalInvocationID.xy) + ivec2(params.left, params.top);
+	// (Stage 495) a rectangle's groups lie on the screen's tiles (BATCH_TILE, a group's own size), from the tile its corner
+	// is in: a tile's turn (a batch's, a colouring's) is then a group's, whole, and a group with no turn costs nothing
+	ivec2 at = ivec2(gl_GlobalInvocationID.xy) + ivec2(params.left - params.left % OPTICS_GROUP_X, params.top - params.top % OPTICS_GROUP_Y);
 	// (Stage 233) a pixel is stepped in the mean scene; its bubbles are drawn as it is shown, at the frame's phase
 	bubble_phase = -1.0;
 	display_phase = params.phase;
@@ -648,7 +661,7 @@ void main() {
 		rect_now = int(e.w);
 	} else
 #endif
-	if (at.x >= params.right || at.y >= params.bottom || at.x < 0 || at.y < 0 || at.x >= imageSize(shown_image).x || at.y >= imageSize(shown_image).y) {
+	if (at.x >= params.right || at.y >= params.bottom || at.x < params.left || at.y < params.top || at.x >= imageSize(shown_image).x || at.y >= imageSize(shown_image).y) {
 		return;
 	}
 	vec2 p = vec2(float(at.x) + 0.5, float(at.y) + 0.5);
@@ -707,7 +720,7 @@ void main() {
 	// Asked only where this pass steps the pixel (as below: its own, not stepped this run of the passes, in no rectangle
 	// before this one's), of its record as below; its key stored at once (a lean step that misses leaves the full pass the
 	// pixel as carried, as the CPU's frames have it)
-	if (q.refractor >= 0 && s.key.x == q.key.x && s.key.y == q.key.y && s.key.z == q.key.z && s.key.w != q.key.w && beamed(q) && abs(s.aux.w) != float(params.stamp)) {
+	if (q.refractor >= 0 && s.key.x == q.key.x && s.key.y == q.key.y && s.key.z == q.key.z && s.key.w != q.key.w && beamed(q) && floor(abs(s.aux.w)) != float(params.stamp)) {
 		bool first = true;
 		for (int k = 0; k < rect_now && k < RECTS_MOST; k++) {
 			ivec4 r = rect_buffer.v[k];
@@ -752,7 +765,8 @@ void main() {
 #ifdef OPTICS_BEAM_PASS
 	// a pixel within two bodies' rectangles is stepped in the first's pass alone (Stage 33): once a frame, as a
 	// pixel is (its state says in which run of the passes it was last stepped)
-	if (abs(s.aux.w) == float(params.stamp)) { // (Stage 430: negative, a display's, its record's step still to come)
+	// (Stage 495: and a half more where its step spent points, below)
+	if (floor(abs(s.aux.w)) == float(params.stamp)) { // (Stage 430: negative, a display's, its record's step still to come)
 		return;
 	}
 	// (Stage 96) which is the first is where the pixel is, not which pass came to it: the rectangles' passes then
@@ -771,7 +785,9 @@ void main() {
 #ifdef OPTICS_BEAM_PASS
 	// (the rays' own budget, Stage 33: their asks are summed apart, in the totals' second pair; and the beams
 	// traced last frame are counted against it, in the third: while a thing moves, what is settling waits)
-	float scale = budget_scale(float(ask_buffer.total[2 + params.parity]), max(params.rays - RAY_POINTS_A_BEAM * float(ask_buffer.total[4 + params.parity]), 0.0), 1.0);
+	// (Stage 495) and less what the pixels coloured again in turns take of it (colour_points: three quarters at most)
+	float colouring = OPTICS_COLOUR_TURNS != 0 ? colour_points(float(ask_buffer.total[11]), params.rays) : 0.0;
+	float scale = budget_scale(float(ask_buffer.total[2 + params.parity]), max(params.rays - RAY_POINTS_A_BEAM * float(ask_buffer.total[4 + params.parity]) - colouring, 0.0), 1.0);
 #else
 	float scale = budget_scale(float(ask_buffer.total[params.parity]), params.budget, params.pixels);
 #endif
@@ -779,6 +795,26 @@ void main() {
 	lattice_on = true; // its corners were traced by the pass before this one
 	// its record among its rectangle's (Stage 33), if the rectangle has room in the pool
 	kept_slot = params.listed != 0 ? listed_slot : params.kept < 0 ? -1 : (params.kept + (at.y - params.top) * (params.right - params.left) + (at.x - params.left)) * (1 + KEPT_MOST * KEPT_BEAM);
+#endif
+	bool waits = false; // (Stage 495: the pixel is not stepped this frame)
+#ifdef OPTICS_BEAM_PASS
+#if OPTICS_GROUP_X != BATCH_TILE_X || OPTICS_GROUP_Y != BATCH_TILE_Y
+#error a group of the beams' passes is a tile of the turns (BATCH_TILE)
+#endif
+	// (Stage 495, GAME_SPEC §12.3 "A frame's work under one budget") A step that would leave the pixel as it is, is not
+	// taken: its content as it was, what it asks under a batch at the budget's scale, the frame not its tile's turn
+	// (step_idle), and no batch come since its last step (its stamp whole: one whose step spent points is stamped a half
+	// more, and is stepped once again for what it asks now). What it asks is still asked. Seen close, most of a vessel's
+	// pixels wait so for their corrections, and each was stepped at every frame to find that out. One that looks through
+	// bubbles is shown again at the frame's phase (`waits`: not stepped, shown as it is at the main's end: one place
+	// where a pixel is shown, for a place is a copy of all it calls).
+	if (OPTICS_IDLE_SKIP != 0 && q.relay < 0 && exposure_buffer.reshow == 0u && fract(abs(s.aux.w)) == 0.0 && step_idle(q, s.key, s.aux, p, params.frame, scale)) {
+		atomicAdd(ask_buffer.total[3 - params.parity], uint(s.aux.z + 0.5));
+		if (!(bubble_moved && s.anim.w > 0.5)) {
+			return;
+		}
+		waits = true;
+	}
 #endif
 #ifdef OPTICS_LEAN_PASS
 	// (Stage 201) the lean pass: a sensor's display traces its own (the full pass's); a step that missed is left to the
@@ -789,7 +825,7 @@ void main() {
 	}
 	// (Stage 382) one with no kept record: its lean step can only miss (its beam is traced), so it is not taken; on its
 	// turn it is left to the full pass at once, else it waits as it is (unkept_turn)
-	if (kept_slot < 0 && params.rect < RECTS_MOST) {
+	if (!waits && kept_slot < 0 && params.rect < RECTS_MOST) {
 		if (unkept_turn(at)) {
 			lean_leave(at);
 		}
@@ -798,7 +834,26 @@ void main() {
 	lean_missed = false;
 	// (Stage 464) a history going on as it was: not one started again (its key cleared) nor shown again at a new exposure
 	bool going_on = s.key.x != -1.0 && exposure_buffer.reshow == 0u;
+	// (Stage 495) One whose content changed while its kept record is its own for the shape it looks through (a liquid's
+	// colour, a bath's temperature at each step of the lab: its rays as they were) is coloured again on its tile's turn,
+	// the stride by how many there have been (the totals' fifth pair, and the count kept of them: the exposure's pass)
+	// under the rays' budget (colour_stride:
+	// a power of two, eight at most); the rest wait as they are, what they show at most seven frames behind, their
+	// bubbles drawn at the frame's phase. Measured: 60 ns a pixel coloured, a hundredth of it one that waits with its
+	// whole group (the tubes in their bath seen six times closer: 237,000 a frame).
+	uint colour_every = 1u;
+	if (OPTICS_COLOUR_TURNS != 0 && !waits && going_on && colour_waits(q, s.key)) {
+		atomicAdd(ask_buffer.total[10 - params.parity], 1u);
+		colour_every = uint(colour_stride(float(ask_buffer.total[11]), params.rays));
+		if (!colour_turn(p, params.frame, float(colour_every))) {
+			if (!(bubble_moved && s.anim.w > 0.5)) {
+				return;
+			}
+			waits = true;
+		}
+	}
 #endif
+	if (!waits) {
 #ifdef OPTICS_CORRECTIONS_APART
 	pixel_at = at;
 #endif
@@ -826,7 +881,7 @@ void main() {
 	// pixel newly covered (its record another's) nor a sensor's display: those are stepped at once.
 	if (OPTICS_MOVED_TURNS != 0 && lean_missed && record_moved && going_on) {
 		atomicAdd(ask_buffer.total[8 - params.parity], 1u);
-		if (!moved_turn(at)) {
+		if (!moved_turn(at, colour_every)) {
 			if (pending_now >= 0) {
 				job_buffer.v[2u * JOBS_MOST * JOB_VECS + uint(pending_now) * 2u + 1u] = vec4(-1.0, -1.0, -1.0, 0.0);
 			}
@@ -856,7 +911,7 @@ void main() {
 		imageStore(tap_image, at, s.tap);
 		return;
 	}
-	s.aux.w = float(params.stamp);
+	s.aux.w = float(params.stamp) + (s.aux.w > 0.0 ? 0.5 : 0.0); // (Stage 495: a half more where the step spent points: what it asks is from before them)
 	if (beam_deferred) {
 		atomicAdd(ask_buffer.total[5 - params.parity], 1u);
 	}
@@ -877,6 +932,7 @@ void main() {
 		atomicAdd(ask_buffer.total[1 - params.parity], uint(s.aux.z + 0.5));
 #endif
 	}
+	} // (!waits)
 	vec4 seen = shown(q, s);
 #if defined(OPTICS_TWICE_ASKED) && defined(OPTICS_BEAM_PASS)
 	if ((OPTICS_TWICE_ASKED & 4) != 0) {
@@ -1079,6 +1135,8 @@ bool OpticsCompute::open(const godot::String &pixel_source, godot::String &why, 
 						godot::String("#define OPTICS_FULL_SPREAD ") + godot::String(std::getenv("LAB_FULL_SPREAD") != nullptr ? std::getenv("LAB_FULL_SPREAD") : "1") + godot::String("\n") +
 						godot::String("#define OPTICS_CONTENT_CARRY ") + godot::String(std::getenv("LAB_CONTENT_CARRY") != nullptr ? std::getenv("LAB_CONTENT_CARRY") : "1") + godot::String("\n") + // (Stage 494: 0, for timing: none carried)
 						godot::String("#define OPTICS_MOVED_TURNS ") + godot::String(std::getenv("LAB_MOVED_TURNS") != nullptr ? std::getenv("LAB_MOVED_TURNS") : "1") + godot::String("\n") + // (Stage 464: 0, for timing: none)
+						godot::String("#define OPTICS_COLOUR_TURNS ") + godot::String(std::getenv("LAB_COLOUR_TURNS") != nullptr ? std::getenv("LAB_COLOUR_TURNS") : "1") + godot::String("\n") + // (Stage 495: 0, for timing: none)
+						godot::String("#define OPTICS_IDLE_SKIP ") + godot::String(std::getenv("LAB_IDLE_SKIP") != nullptr ? std::getenv("LAB_IDLE_SKIP") : "1") + godot::String("\n") + // (Stage 495: 0, for timing: every step taken)
 						godot::String("#define OPTICS_FULL_PER ") + godot::String(std::getenv("LAB_FULL_PER") != nullptr ? std::getenv("LAB_FULL_PER") : "64") + godot::String("\n") +
 						(std::getenv("LAB_COUNT") != nullptr ? godot::String("#define OPTICS_COUNT_ASKED 1\n") : godot::String()) +
 						(std::getenv("LAB_BATCH_MOST") != nullptr ? godot::String("#define OPTICS_BATCH_MOST_ASKED ") + godot::String(std::getenv("LAB_BATCH_MOST")) + godot::String("\n") : godot::String()) +
@@ -1330,9 +1388,9 @@ void OpticsCompute::upload(const cg_optics &optics) {
 	}
 	if (!asked_.is_valid()) {
 		godot::PackedByteArray zero;
-		zero.resize(36); // (Stage 382: and how many pixels have no kept record, one more; Stage 464: a pair more)
+		zero.resize(48); // (Stage 382: and how many pixels have no kept record, one more; Stage 464: a pair more; Stage 495: another)
 		zero.fill(0);
-		asked_ = rd_->storage_buffer_create(36, zero);
+		asked_ = rd_->storage_buffer_create(48, zero);
 	}
 	if (!exposure_.is_valid()) {
 		// (Stage 90) the exposure at 1, shown at 1, nothing to show again, the target 1; the sums nothing
@@ -1505,15 +1563,16 @@ int64_t OpticsCompute::unsettled() const {
 	if (rd_ == nullptr || !asked_.is_valid() || !ready()) {
 		return -1;
 	}
-	const godot::PackedByteArray bytes = rd_->buffer_get_data(asked_, 0, 36);
-	uint32_t total[9] = {};
-	if (bytes.size() != 36) {
+	const godot::PackedByteArray bytes = rd_->buffer_get_data(asked_, 0, 48);
+	uint32_t total[12] = {};
+	if (bytes.size() != 48) {
 		return -1;
 	}
-	std::memcpy(total, bytes.ptr(), 36);
+	std::memcpy(total, bytes.ptr(), 48);
 	// (run() turns the parity at the frame's end: the frame just run summed into the totals it names now; Stage 464: a
 	// pixel waiting its turn to trace its moved rays again is not settled)
-	return int64_t(total[parity_]) + total[2 + parity_] + total[4 + parity_] + total[7 + parity_];
+	// (Stage 495: nor is one whose content changed, coloured again this frame or waiting its turn)
+	return int64_t(total[parity_]) + total[2 + parity_] + total[4 + parity_] + total[7 + parity_] + total[9 + parity_];
 }
 
 bool OpticsCompute::settled() {
@@ -1592,6 +1651,7 @@ void OpticsCompute::run(double budget, bool again) {
 		rd_->buffer_clear(asked_, static_cast<uint32_t>(4 * (3 - parity_)), 4);
 		rd_->buffer_clear(asked_, static_cast<uint32_t>(4 * (5 - parity_)), 4);
 		rd_->buffer_clear(asked_, static_cast<uint32_t>(4 * (8 - parity_)), 4);
+		rd_->buffer_clear(asked_, static_cast<uint32_t>(4 * (10 - parity_)), 4);
 	}
 	if (unkept_ != unkept_sent_) {
 		// (Stage 382) how many pixels have no record in the pool: their full steps' stride (unkept_turn)
@@ -1602,7 +1662,7 @@ void OpticsCompute::run(double budget, bool again) {
 		rd_->buffer_update(asked_, 24, 4, bytes);
 		unkept_sent_ = unkept_;
 	}
-	stamp_ = stamp_ % 16000000 + 1; // (a float holds it exactly; 0 is no run)
+	stamp_ = stamp_ % 8000000 + 1; // (a float holds it and a half more exactly, Stage 495; 0 is no run)
 	// (Stage 90) the frame's seconds, for the exposure's step: none for a frame run again. (Stage 280) the host's frame's,
 	// as it gave them (set_frame_seconds): a play's exposure steps alike at every run
 	const float dt = again || !ran_ ? 0.0f : static_cast<float>(std::clamp(frame_s_, 0.0, 0.1));
@@ -1690,7 +1750,10 @@ void OpticsCompute::run(double budget, bool again) {
 		// number of parts, and pixels run together wait for the one with most to do (measured: 8 x 8, 1.72 ms
 		// a pass where every history starts again; 2 x 32, 1.56)
 		const int gx = pass == METER ? 8 : pass == EXPOSE ? 1 : GROUP_X, gy = pass == METER ? 8 : pass == EXPOSE ? 1 : GROUP_Y;
-		rd_->compute_list_dispatch(list, static_cast<uint32_t>((right - left + gx - 1) / gx), static_cast<uint32_t>((bottom - top + gy - 1) / gy), 1);
+		// (Stage 495) the beams' passes' groups from the tile the rectangle's corner is in, as their main places them
+		const bool tiled = pass == BEAMS || pass == BEAMS_GROUPS || pass == BEAMS_LEAN || pass == BEAMS_GROUPS_LEAN;
+		const int32_t from_x = tiled ? left - left % gx : left, from_y = tiled ? top - top % gy : top;
+		rd_->compute_list_dispatch(list, static_cast<uint32_t>((right - from_x + gx - 1) / gx), static_cast<uint32_t>((bottom - from_y + gy - 1) / gy), 1);
 	};
 	// the whole screen, with nothing of the reading by a pixel's own rays: what a pass costs follows what its shader
 	// could do (measured, Stage 21: with the other readings in it, a settled pass 0.58 ms and a restarting one 2.15;

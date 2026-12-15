@@ -2320,6 +2320,11 @@ void OpticsFrames::frame(const OpticsScene &scene) {
 	}
 	f.fresh = fresh_;
 	f.stale = stale_;
+	f.idle = idle_;
+	f.idle_blind = idle_blind_;
+	f.turns = turns_;
+	f.turns_blind = turns_blind_;
+	f.kept = static_cast<double>(changed_kept_);
 	f.asked = asked_;
 	f.ray_asked = ray_asked_;
 	f.beams_traced = beams_traced_;
@@ -2341,6 +2346,12 @@ void OpticsFrames::frame(const OpticsScene &scene) {
 	walls_ = f.walls;
 	lean_ = f.lean;
 	carried_ = f.carried;
+	changed_ = f.changed;
+	// (as the GPU's exposure pass keeps it, in whole numbers)
+	changed_kept_ = std::max(static_cast<int64_t>(changed_), changed_kept_ - changed_kept_ / 8);
+	idled_ = f.idled;
+	waiting_ = f.waiting;
+	most_waited_ = f.most_waited;
 	++frame_;
 }
 
@@ -2480,6 +2491,72 @@ std::string check_O36(const OpticsFrames &whole, const OpticsFrames &split, cons
 				return buffer;
 			}
 		}
+	}
+	return "";
+}
+
+int optics_colour_stride(double changed, double points) {
+	return static_cast<int>(shader::to_double(shader::colour_stride(shader::real(changed), shader::real(points))));
+}
+
+double optics_colour_points(double changed, double points) {
+	return shader::to_double(shader::colour_points(shader::real(changed), shader::real(points)));
+}
+
+bool optics_colour_turn(int x, int y, int frame, int stride) {
+	return shader::colour_turn(shader::vec2(x + 0.5, y + 0.5), frame, shader::real(static_cast<double>(stride)));
+}
+
+int optics_colour_stride_most() {
+	return static_cast<int>(shader::to_double(shader::COLOUR_STRIDE_MOST));
+}
+
+std::string check_O41(const OpticsFrames &whole, const OpticsFrames &idle, const OpticsScene &scene, int x0, int y0, int x1, int y1, int step) {
+	if (!shader::ready(scene)) {
+		return "O41: the scene is not ready";
+	}
+	for (int y = y0; y < y1; y += step) {
+		for (int x = x0; x < x1; x += step) {
+			double h0[4], p0[4], a0[4], h1[4], p1[4], a1[4], c0[3], c1[3];
+			whole.state(x, y, h0, p0, a0);
+			idle.state(x, y, h1, p1, a1);
+			whole.colour(scene, x, y, c0);
+			idle.colour(scene, x, y, c1);
+			bool same = true;
+			for (int k = 0; k < 4; ++k) {
+				same = same && h0[k] == h1[k] && p0[k] == p1[k] && a0[k] == a1[k];
+			}
+			for (int k = 0; k < 3; ++k) {
+				same = same && c0[k] == c1[k];
+			}
+			if (!same) {
+				char buffer[200];
+				std::snprintf(buffer, sizeof buffer, "O41: pixel (%d, %d) with its idle steps not taken is not as it is with every step taken", x, y);
+				return buffer;
+			}
+		}
+	}
+	return "";
+}
+
+std::string check_O42(const OpticsFrames &frames, int64_t kept_before) {
+	char buffer[240];
+	const int most = optics_colour_stride_most();
+	if (frames.most_waited() >= most) {
+		std::snprintf(buffer, sizeof buffer, "O42: a pixel has waited %d frames to be coloured again (the longest stride is %d)", frames.most_waited(), most);
+		return buffer;
+	}
+	const double points = frames.ray_points() / (static_cast<double>(frames.step()) * frames.step());
+	const int stride = optics_colour_stride(static_cast<double>(kept_before), points);
+	const double room = std::max(points * shader::to_double(shader::COLOUR_SHARE) / shader::to_double(shader::RAY_POINTS_A_COLOUR), 1.0);
+	const int64_t coloured = frames.changed() - frames.waiting();
+	// (a tile's pixels of the sample: the turns are the tiles')
+	const double tile = std::max(1.0, static_cast<double>(BATCH_TILE_X) / frames.step()) * std::max(1.0, static_cast<double>(BATCH_TILE_Y) / frames.step());
+	// (a frame that finds more changed than were known of colours them at the stride it has: the first of a change)
+	if (stride < most && frames.changed() <= kept_before && static_cast<double>(coloured) > 1.5 * room + 4.0 * tile) {
+		std::snprintf(buffer, sizeof buffer, "O42: %lld pixels coloured again in a frame whose budget has room for %.0f (%lld counted before it: a stride of %d)", static_cast<long long>(coloured), room,
+				static_cast<long long>(kept_before), stride);
+		return buffer;
 	}
 	return "";
 }
