@@ -1,0 +1,77 @@
+# TDD 500: each deposit its own packing and grains
+
+T-LIQ-20, part 4 (GAME_SPEC §11 Each deposit its own packing; the user, 2026-12-15: "go ahead with packing and grain
+size per layer"). Until now a vessel's sediment had one packing (`Item::bed_share`) and one grain (the kernel keeps a
+solid's amount and its count in a cell, so one mean size): under a fresh sludge of copper hydroxide a heap of copper
+oxide swelled to the sludge's share, and the cloud over it clumped, fell and shaded by the mean of the cloud's grains
+and the heap's.
+
+## Phases
+
+| Phase | What | State |
+|---|---|---|
+| 1 | The lab: each stratum its share and its grains; the cloud's law by what is held up; a tip's own grains | done |
+| 2 | The picture: each stratum at its own bulk; haze and colours by each part's own grains | done |
+| 3 | Tests, the records, the look | in progress |
+
+## What is kept, and from what
+
+- **`Item::Stratum::share`** (saved, not digested). A deposit arrives at its own gel point: of a volume of solids, `f`
+  of it flocs at `gel = (d/d₀)^(D−3)` (half a heap's packing at most, Stage 316's), the rest whole grains among them:
+  `1 / ((1 − f) + f / gel)`, a heap's 0.5 at most. Where the cloud filled its flocs' network and lay whole, it lies at
+  the share it had. Deposits laid as one add their bulks.
+- **It packs** (`pack_strata`) from the top down, by Stage 316's drained network (`flocs::packed_share`), each by its
+  own grains' mesh. The liquid's way out of a network is driven by the weight on it: Stage 316's law has the network's
+  own; under a load it is steeper by (the load and the deposit's own weight) over the network's own weight, all in the
+  liquid, and the deposit's time runs that much faster. It is the same Darcy law, so no number is added. A heap's
+  packing is the most, and what has reached it stays there.
+- **The bed's share is its deposits'**, by their bulk (`bed_share`, digested as before).
+- **`Stratum::Solid::grains`**: how many grains of each solid the deposit holds, so its own size. What dissolves
+  shrinks grains and keeps their number; a deposit that loses solids loses their grains; what newly lies brings what
+  the cell counts and no deposit does. All of it lying, the finest deposit takes what is left to count (nuclei).
+- **`Item::tipped`**: a tip's own grains until it lands. The kernel's mean takes a tipped spoon of coarse oxide into
+  the sub-micron oxide its cloud is making: without it, 0.85 mm grains came out at 0.34 µm.
+- **The cloud's own law** (`solids_are`, `coarse_at`, `falls_of`, `gel_share`): its clumping, its fall and the share it
+  gels at are those of what is held up (`held_of`: the cell's amount and grains less the deposits'). What a stirrer
+  must lift is still all of it.
+- **Its haze** and a turbidity sensor's reading: by the cloud's own grains.
+
+**One kind of grain is as it was**: `several` (more than one solid that sinks, or one whose deposits or tip are over
+twice (`GRAINS_APART`) another's width) is asked first; where it is no, every deposit's share is the bed's and every
+law is Stage 316's, to the bit.
+
+## The picture
+
+Each deposit is drawn at its own bulk. A loose sludge (`ItemView::Stratum::level`) makes the level; a heap of grains
+stays a heap while the sludge rises about it. What the sludge buries of the heap is a band of its own under it: Stage
+476 stirred it into the sludge's band. Each part's colour under its liquid is by its own grains' size, where that is over twice
+from the solid's mean. The per-pixel source is unchanged: no pass compiles anew.
+
+## Measured
+
+| What | Read |
+|---|---|
+| 1 g of copper oxide set out, copper hydroxide made over it: the heap's share, its grains | 0.5 throughout; 75.6 µm throughout |
+| the sludge on it | lies at 0.0065, 0.11 after 55 min |
+| its cloud, against the same with no heap: grains, flocs, fall | 1.0967 and 1.0969 µm; 995 µm both; 0.0392 and 0.0390 mm/s |
+| its cloud's haze against the same | within 15 % to 40 s, then up to 18 % more |
+| a sludge 6 min old, loaded with a tip of copper oxide, and bare | 0.048 and 0.021; the tip lies at 0.5, its grains 846 µm |
+| the sludge rising about the heap, its top by half seconds | 0.0155 cm at most a step |
+
+## Found
+
+- **A low heap under water is hidden from the side.** The 1 g heap (0.53 cm high) is in the scene and no ray of the
+  truth ends in it: the beaker's rounded foot, full of water, bends every low line of sight up, and all of them pass
+  the axis at some 0.9 cm or higher. The same heap dry is seen whole; of 4 g only the tip shows, and 12 g shows from
+  its tip down. It is Snell's, the tracer is main's, and the picture test now holds 12 g.
+- **More oxide, less hydroxide**: over 12 g of copper oxide the rain is 0.108 cm³ of oxide and 0.036 of hydroxide
+  after 40 min, against 0.022 and 0.206 over 1 g. The kernel's rates are untouched by this stage.
+
+## Open
+
+- The kernel keeps one mean grain a solid in a cell: a reaction on a solid sees the mean of the heap's and the cloud's,
+  as before (size classes: T-SEP-12).
+- A bed's heat (its wall's way through it) and the lab's pour read solids, not each deposit's bulk.
+- Grains of no known index count twice their cross-section however fine they are (Stage 316's): the very fine copper
+  oxide a cloud makes over a heap is why its haze is up to 18 % over the plain one's.
+- A script's `pour` decants liquid alone (Stage 482's).

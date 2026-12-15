@@ -1,5 +1,16 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-15, Stage 500; each deposit its own packing and grains)
+
+- `docs/TDD_500_EACH_DEPOSIT.md` (GAME_SPEC §11 "Each deposit its own packing", §20; T-LIQ-20 part 4; the user's ask).
+  - **Each deposit packs at its own share**, by its own grains and under the weight on it: a heap of copper oxide stays
+    a heap under a loose sludge of copper hydroxide, and a sludge with a load on it packs sooner.
+  - **Each keeps its own grain size**: a coarse heap's does not shrink as fine grains of the same solid form over it.
+  - **A cloud clumps, falls and shades by its own grains**, not by the mean of its and the heap's; a turbidity sensor
+    reads those.
+  - **The picture**: each deposit at its own bulk, a heap standing while the sludge rises about it. The per-pixel source
+    is unchanged. A vessel of one kind of grain is as it was, to the bit.
+
 ## 0.499.0 (2026-12-15, Stage 499; every way onto a train asks the branch's gate; a failed build ends a train)
 
 - `docs/TDD_499_ONE_WAY_ABOARD.md` (T-DEV). No behaviour of the lab changes, and no record does.
