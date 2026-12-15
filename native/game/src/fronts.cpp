@@ -95,6 +95,19 @@ double hindrance(double share) {
 	return chem::portable::pow(1.0 - std::clamp(share, 0.0, 1.0), flocs::constants().hindered);
 }
 
+double crowding(const std::vector<double> &held, const std::vector<double> &deep) {
+	// (two sizes stand together as deep as the shallower of them does)
+	double all = 0.0, squares = 0.0;
+	for (size_t i = 0; i < held.size(); ++i) {
+		all += held[i];
+		for (size_t j = 0; j < held.size(); ++j) {
+			const double deeper = std::max(deep[i], deep[j]);
+			squares += deeper > 0.0 ? held[i] * held[j] / deeper : 0.0;
+		}
+	}
+	return all > 0.0 ? std::min(squares / all, 1.0) : 0.0;
+}
+
 std::vector<Size> sizes_of(const std::vector<double> &m3, const std::vector<double> &diameter_m, const std::vector<double> &speed) {
 	const size_t n = m3.size();
 	std::vector<Size> out(n);

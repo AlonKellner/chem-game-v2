@@ -49,6 +49,11 @@ Settled settled(const std::vector<double> &held, const std::vector<Fallen> &was,
 // how much of a second of free fall a second is, where solids fill `share` of the cloud (Richardson and Zaki's, every grain
 // by all there are: `flocs::constants().hindered`)
 double hindrance(double share);
+// how crowded the grains of a cloud are: the share of its bulk solids fill where a grain stands, meant over the grains (the
+// integral of the share squared over height, over what is held), `held` of each size (m^3) standing `deep` (m^3 of the bulk)
+// from the bed up. One size: its own share, whatever clear liquid stands over it (Kynch's); sizes mixed through: all of them;
+// one left behind by the rest: its own
+double crowding(const std::vector<double> &held, const std::vector<double> &deep);
 
 // a solid's sizes, the widest first, by their diameters and speeds: two within SPREAD of each other across are neighbours in
 // one spread and share the edge between them (their speeds' geometric mean, and as far past the end ones); one alone is its

@@ -1260,7 +1260,12 @@ auto Lab::Impl::settle_set(Item &x, Set &s, const Whole &all, double gives, doub
 		const std::vector<double> floors = fronts::held_of(up, {}, floor);
 		const int steps = z.share > 1e-3 ? std::clamp(static_cast<int>(std::ceil(fastest * dt / std::max(0.05 * (level - bed), 1e-12 * z.bulk))), 1, 32) : 1;
 		for (int i = 0; i < steps && held > floor && level > bed; ++i) {
-			s.falling.clock_s += dt / steps * fronts::hindrance(std::min(held / (level - bed), 1.0));
+			// (where the grains are: the clear liquid they have left is no room of theirs)
+			std::vector<double> deep;
+			for (const fronts::Fallen &fell : was) {
+				deep.push_back(fronts::depth_left(fell, began - bed, began - level));
+			}
+			s.falling.clock_s += dt / steps * fronts::hindrance(fronts::crowding(stays, deep));
 			s.falling.flocs_m3 += flocs_m3_s * dt / steps;
 			std::vector<fronts::Fallen> now;
 			for (const Sized &p : sizes) {

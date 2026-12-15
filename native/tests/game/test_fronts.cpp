@@ -39,7 +39,11 @@ Run let_go(const std::vector<Size> &sizes, double height, double seconds, int st
 	for (int i = 0; i < steps; ++i) {
 		const std::vector<Fallen> was = at(r.clock);
 		const std::vector<double> held = held_of(sizes, r.of, r.held);
-		r.clock += seconds / steps * (hindered ? hindrance(r.held / (height - r.bed)) : 1.0);
+		std::vector<double> deep;
+		for (const Fallen &f : was) {
+			deep.push_back(depth_left(f, height - r.bed));
+		}
+		r.clock += seconds / steps * (hindered ? hindrance(crowding(held, deep)) : 1.0);
 		const Settled now = settled(held, was, at(r.clock), height, height, r.bed, PACKING);
 		r.of = now.held;
 		r.held = sum(now.held);
@@ -81,6 +85,23 @@ TEST_CASE("fronts: a crowded cloud's bed rises to meet it as Kynch's shock has i
 		CHECK(std::fabs(after.held) < 1e-12);
 		CHECK(after.bed == doctest::Approx(0.04).epsilon(1e-9));
 	}
+}
+
+TEST_CASE("fronts: how crowded a cloud is, is where its grains are: one size falls at its share's one speed all the way down, whatever clear liquid stands over it; a size the rest have left behind, at its own (Stage 513)") {
+	// Kynch's exact answer: the top at H - v (1 - phi)^4.65 t, the share the cloud's as it began, till the bed meets it
+	const double height = 0.1, phi = 0.12, v = 1e-3, falls = v * hindrance(phi);
+	const double meets = height * (1.0 - phi / PACKING) / falls; // (its solids, packed, reach phi H / packing: where the top comes down to)
+	for (const double t : { 0.2 * meets, 0.5 * meets, 0.9 * meets }) {
+		const Run r = let_go({ { phi * height, v, v } }, height, t, 400, true);
+		CAPTURE(t);
+		CHECK(v * r.clock == doctest::Approx(falls * t).epsilon(1e-3)); // (how far its top has come)
+		CHECK(r.held == doctest::Approx(phi * (height - falls * t - r.bed)).epsilon(1e-3)); // (as thick as it began)
+	}
+	// two sizes mixed through: all of them, each; the coarse down, the fine's share alone
+	CHECK(crowding({ 0.002, 0.004 }, { 0.1, 0.1 }) == doctest::Approx(0.06));
+	CHECK(crowding({ 0.0, 0.004 }, { 0.0, 0.08 }) == doctest::Approx(0.05));
+	// and half come apart: the coarse's grains at both sizes' share, the fine's at both's as deep as the coarse stands
+	CHECK(crowding({ 0.001, 0.004 }, { 0.05, 0.1 }) == doctest::Approx((0.05 * 0.06 * 0.06 + 0.05 * 0.04 * 0.04) / 0.005));
 }
 
 TEST_CASE("fronts: eight sizes of a spread powder settle as the whole of its spread does (Oden's integral), their tops one ramp (Stage 513)") {
