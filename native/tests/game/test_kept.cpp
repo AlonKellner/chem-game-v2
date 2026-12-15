@@ -314,6 +314,44 @@ TEST_CASE("kept: the view turned to the infrared and back, nothing moving: no be
 	}
 }
 
+TEST_CASE("kept: a beaker with dew on its glass carried past one with frost: each kept beam is the beam traced afresh (O12), the dew looking as it did wherever it is carried (Stage 518 with Stage 441)") {
+	std::string why;
+	std::unique_ptr<lab::Ui> ui = lab::Ui::open(read("data/benches/dew.json"), why);
+	REQUIRE_MESSAGE(ui != nullptr, why);
+	lab::Play play;
+	REQUIRE_MESSAGE(lab::Play::read(R"({"format": "chem-play/1", "note": "dew carried", "steps": [
+		{"do": {"do": "wait", "seconds": 600}}, {"to": "pause", "button": "click"}, {"frames": 8, "mark": "settled"},
+		{"to": "item:sweating", "button": "click"}, {"to": "square:34,20", "frames": 60, "mark": "carry"}]})", play, why), why);
+	namespace L = lab::optics_layout;
+	lab::OpticsFrames kept(STEP / 2, STEP / 2, 1920 / STEP, 1080 / STEP, 16.0, STEP);
+	int moves = 0, looked = 0;
+	std::array<float, 4> was = {};
+	for (int i = 0; i < 2000 && play.next(*ui); ++i) {
+		ui->frame(1.0 / 120.0);
+		const lab::OpticsScene &scene = ui->optics();
+		kept.frame(scene);
+		const float *moved = &scene.table[static_cast<size_t>(L::STOOD_BASE) * 4];
+		if (play.mark() != "carry" || !(moved[2] > moved[0]) || std::equal(was.begin(), was.end(), moved)) {
+			continue;
+		}
+		std::copy(moved, moved + 4, was.begin());
+		++moves;
+		for (size_t b = 0; b < static_cast<size_t>(scene.table[0]); ++b) {
+			// a coat: a print whose dash says a texture
+			const bool coat = scene.table[(static_cast<size_t>(L::HEADER_VECS) + b * L::BODY_VECS + 1) * 4 + 3] < -1.5f;
+			looked += coat && scene.looks[b] != 0 ? 1 : 0;
+		}
+		const std::string o12 = lab::check_O12(kept, scene, STEP / 2, STEP / 2, 1920, 1080, STEP);
+		CHECK_MESSAGE(o12 == "", "move " << moves << ": " << o12);
+		if (o12 != "") {
+			break;
+		}
+	}
+	MESSAGE(moves << " moves, " << looked << " coats seen at them");
+	CHECK(moves > 20);
+	CHECK(looked >= moves);
+}
+
 TEST_CASE("kept: O12 fires where a beam is kept for what has since moved, or its rows said narrower than its rays' (Stage 248); a change of colour alone traces no beam (Stage 33)") {
 	std::string why;
 	std::unique_ptr<lab::Ui> ui = lab::Ui::open(read("data/benches/lab.json"), why);
