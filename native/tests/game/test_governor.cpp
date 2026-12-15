@@ -443,3 +443,93 @@ TEST_CASE("governor: a view come closer begins with the budget's share of what i
 	// a load grown by less than a quarter: as it was
 	CHECK(arrive({}, 480000.0, 5.0, 0.004).whole_after == 1);
 }
+
+TEST_CASE("governor: a budget nobody asks is not raised: the tubes at rest keep the budget their last frames held, and the next view begins with it; asked, it is raised as ever; not told, as before (Stage 511)") {
+	// (measured on the M3 Pro: the tubes come to 3.8x ask a million points and more, 0.12 ms a thousand over 6 ms; settled,
+	// they ask a few thousand and keep the target at any budget)
+	struct Seen {
+		double rest = 0.0, mean_ms = 0.0; // the budget the rest ends with, the next arrival's first 24 frames
+	};
+	const auto two_views = [&](lab::Governor::Rules rules) {
+		lab::Governor g(CEILING, lab::Governor::TARGET_MS, rules);
+		const auto arrival = [&](int frames) {
+			double sum = 0.0;
+			for (int i = 0; i < frames; ++i) {
+				const double ms = std::max(6.0 + 0.12 * g.points() / 1000.0, lab::Governor::TARGET_MS);
+				sum += ms;
+				g.frame(ms, 3.0, 400000.0, 1.0e6);
+			}
+			return sum / frames;
+		};
+		arrival(120);
+		Seen out;
+		for (int i = 0; i < 600; ++i) {
+			g.frame(lab::Governor::TARGET_MS, 3.0, 400000.0, 2000.0);
+		}
+		out.rest = g.points();
+		out.mean_ms = arrival(24);
+		return out;
+	};
+	lab::Governor::Rules blind;
+	blind.by_asked = false;
+	const Seen with = two_views({}), without = two_views(blind);
+	MESSAGE("the rest ends at " << with.rest << " points, raised unasked " << without.rest << "; the next arrival's first 24 frames " << with.mean_ms << " ms, and " << without.mean_ms);
+	CHECK(without.rest == CEILING);
+	CHECK(with.rest < 0.25 * CEILING);
+	CHECK(with.mean_ms < 0.6 * without.mean_ms);
+	// asked for, a budget whose frames are kept is raised to its ceiling as ever; not told, as before
+	for (const double asked : { 1.0e6, -1.0 }) {
+		lab::Governor g(CEILING);
+		for (int i = 0; i < 60; ++i) {
+			g.frame(6.0 + 0.12 * g.points() / 1000.0, 3.0, 400000.0, asked);
+		}
+		REQUIRE(g.lowered());
+		for (int i = 0; i < 1200; ++i) {
+			g.frame(6.0, 3.0, 400000.0, asked);
+		}
+		CHECK(g.points() == CEILING);
+	}
+	// and the limits' level may be lifted under a budget that holds nothing back
+	lab::Governor g(CEILING);
+	CHECK_FALSE(g.unspent(-1.0));
+	CHECK_FALSE(g.unspent(CEILING));
+	CHECK(g.unspent(0.0));
+	CHECK(g.unspent(0.5 * CEILING));
+}
+
+TEST_CASE("governor: a cut made while a view arrives is not judged by the settling after it: the budget comes down to what the settling's frames hold, where judged across the two it is taken back and held (Stage 511)") {
+	// (measured on the M3 Pro: the tubes come to 6x, 24 frames of 9.4 ms by their beams in turns, the budget adding a
+	// hundredth of a millisecond a thousand points; then 4.5 ms and 0.17 ms a thousand)
+	const auto settled = [&](lab::Governor::Rules rules) {
+		lab::Governor g(CEILING, lab::Governor::TARGET_MS, rules);
+		double sum = 0.0;
+		for (int i = 0; i < 24; ++i) {
+			g.frame(8.8 + 0.01 * g.points() / 1000.0, 3.0, 1.0e6, 1.0e6, true);
+		}
+		for (int i = 0; i < 96; ++i) {
+			const double ms = 4.5 + 0.17 * g.points() / 1000.0;
+			sum += ms;
+			g.frame(ms, 3.0, 1.0e6, 1.2e6);
+		}
+		return sum / 96.0;
+	};
+	lab::Governor::Rules across;
+	across.by_arrival = false;
+	const double apart_ms = settled({}), across_ms = settled(across);
+	MESSAGE("the settling's frames " << apart_ms << " ms, judged across " << across_ms);
+	CHECK(apart_ms < 0.9 * across_ms);
+	// and no frame of an arrival raises it, nor holds it once over
+	lab::Governor g(CEILING);
+	for (int i = 0; i < 200; ++i) {
+		g.frame(20.0, 3.0, 1.0e6, 1.0e6, true);
+	}
+	CHECK(g.points() == lab::Governor::FLOOR);
+	for (int i = 0; i < 200; ++i) {
+		g.frame(6.0, 3.0, 1.0e6, 1.0e6, true);
+	}
+	CHECK(g.points() == lab::Governor::FLOOR);
+	for (int i = 0; i < 9; ++i) {
+		g.frame(6.0, 3.0, 1.0e6, 1.0e6);
+	}
+	CHECK(g.points() > lab::Governor::FLOOR);
+}
