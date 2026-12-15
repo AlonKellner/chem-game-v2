@@ -12,7 +12,7 @@ of two histories of one estimate); no golden or session record moves.
 | 494.3 | A pixel's record carried where its rays cross none of the change (§3) | Done |
 | 494.4 | What lies in a vessel out of its signature, and out of the signature of what stands behind (§3) | Done |
 | 494.5 | The A/B, the carry on and off in one build (§4); the test (§5) | Done |
-| 494.6 | The user's look | Awaiting |
+| 494.6 | The user's look | Signed off (2026-12-15) |
 
 ## 1. The census
 
