@@ -3780,7 +3780,7 @@ glowing body is measured against.
   and the solutes, each with its narrow lines if it has any.
 - **A gas's colour** (Stage 382): the gas over its contents, from their top (or its floor) to its rim, dims the light
   by `exp(−Σ ε_i(λ) c_i L)` too, `c_i` each gas's moles over the gas's volume, `L` its chord there: iodine's vapour,
-  taking the green (Saiz-Lopez et al.'s cross-section, 911 L/mol/cm at 533 nm), shows violet over its warm crystals.
+  taking the green (three bands, 734 L/mol/cm at 533 nm; its fine bands smoothed away, Stage 520), shows violet over its warm crystals.
   What it takes it gives back at its temperature (Kirchhoff, as a liquid's). The gas is its cell's, one throughout.
 - **Its solids at rest** are a heap at a powder's angle of repose (35°, packing 0.5): a cone until
   it reaches the wall; a sludge of flocs (Stage 316, §11 A settling suspension) a level layer across the floor, its
@@ -4821,7 +4821,7 @@ the spectrum, with another mapping into colour.
 
 A flame shows what is in it: the flame test (curriculum experiment 10). Data: `data/flame.json`
 (`docs/DATA_SOURCES.md`, "Flame emission (Stage 82)").
-- **Atomic lines**: each element's neutral atom's lines in the visible (NIST's wavelengths, A_ki, g_k,
+- **Atomic lines**: each element's neutral atom's lines in the visible (measured wavelengths, A_ki, g_k,
   E_k). In a flame at T a line's light is in proportion to g_k A_ki exp(−hc E_k / kT) / λ over the
   ground level's g (Boltzmann's populations; the partition function the ground level's g). Sodium's
   D lines, potassium's red doublet, lithium's 670.8, calcium's 422.7, strontium's 460.7, barium's 553.5
@@ -5012,8 +5012,9 @@ the frame's time.
 
 ### 12.6 Discharge lamps (Stage 85)
 
-A discharge lamp (a bench's `lamp`, its `gas`: H, He, Hg or Ne) is its gas's lines in the visible, NIST's at the relative
-intensities its sources observed (`data/lamps.json`; a lamp's lines against each other, no radiometric calibration),
+A discharge lamp (a bench's `lamp`, its `gas`: H, He, Hg or Ne) is its gas's lines in the visible, at the relative
+intensities its sources observed, but hydrogen's calculated (`data/lamps.json`; Stage 520: helium's, neon's, mercury's of
+papers of the National Bureau of Standards; a lamp's lines against each other, no radiometric calibration),
 their light all together calibrated as bright as a fresh sodium flame's (§12.5). It is drawn as a tube of glowing gas (a
 cone as wide at every height, `OpticsBody::tube`) over its base; its lines are added to the tube's glow as a flame's
 are, each read every frame by its band cuts. It is a burner that heats nothing (at the room's temperature, no
@@ -8724,7 +8725,7 @@ Full-model additions (§6): mechanical equilibrium at rest, booked work equals `
 | What is seen past a flame's hot gas, or a warm or cold vessel's air (Stage 380), is bent by it at its true size (Stage 319): Gladstone and Dale's index from its field's hot column, then a plume carrying the heat its flame gives the air, its energy kept at every height (Heskestad's speed and widths, its contrast solved from its heat, so it falls as it spreads), turbulent as waves about its eddies' frequency carried up with it, standing upright in still air, drawn while it bends light by more than 1e-5 rad, as a pixel is shown, a closed form of the time; a vessel's sides' laminar boundary layer (Squire's integral solution) and a plume carrying the heat its outside gives the air by convection, rising from its top or sinking from a cold one's floor | Only the bare wall, and the wall through the flame, are moved (a vessel or the burner at the flame's layer, or glass past it, are not); over a vessel its plume rises from the floor as wide as the vessel, not round its sides; Heskestad's far-field laws are taken near a small flame (begun where its light ends, no hotter than 900 K over the room), its mean carrying all its heat (his profiles some 0.75, the rest turbulent); a Bunsen's radiant fraction is a diffusion and a premixed flame's, not measured on one; the turbulence is a band of waves, not eddies of every size; no draught (the room's air still); a vessel's outside a frustum from its foot to its top (a flask's neck and shoulder not followed), its layer laminar and Squire's (some 8 % from the exact solution), its plume Heskestad's turbulent one from its top however weak, its mouth's outflow not yet its own (Stage 369's cloud), a flame's plume and its vessel's added, not merged; at most eight sources drawn; one index for every wavelength (589.3 nm); the flat tier draws none |
 | A flame's blue is three molecules' light mixed by its mixture alone (Stage 498): C2* against CH* by the equivalence ratio, CO2*'s continuum against CH* as one measured flame had it | CO2* against CH* does move with the mixture (no source read gives it on an absolute scale); a spirit flame's blue is methane's; the OH* and H2O bands outside 380 to 780 nm are not seen |
 | A flame test's drop is the burner's display state, not matter (Stage 82): its atoms' lines and their molecules' bands by a Boltzmann sum and calibrated shares, the partition function a ground level's g | The drop is not taken from the vessel (0.02 mL, under the hand's resolution); no self-absorption by amount (a strong sodium flame's lines do not reverse; potassium's red against its violet at one measured flame's ratio, Stage 498); of the chlorides' own bands copper's alone, in proportion to the chloride (the others' are not seen from a watery drop); potassium's faint continuum is not modelled; a solid's grains on the loop are not taken (a solution only) |
-| A discharge lamp's lines are NIST's relative intensities, not a radiometric calibration; a lamp and a drying oven are burners (Stage 85) | A lamp's lines against each other as their sources saw them; no lamp lights the room (its light is seen where it is, as a flame's); an oven is a reservoir with a conductance to what stands in it, drawn as its shelf, not a box around it |
+| A discharge lamp's lines are their sources' relative intensities, not a radiometric calibration: mercury's from an arc, hydrogen's calculated (Stage 520); a lamp and a drying oven are burners (Stage 85) | A lamp's lines against each other as their sources saw them; no lamp lights the room (its light is seen where it is, as a flame's); an oven is a reservoir with a conductance to what stands in it, drawn as its shelf, not a box around it |
 | A filter crucible's suction is its frit's flow law, not a pressure in its flask; its wet cake's porosity one value (Stage 85) | The flask is not evacuated; the cake holds half its bulk of water, whatever its grains; a funnel's paper residue is still scraped dry as drained (Stage 59) |
 | A tube stands on the bench's squares by itself (Stage 85); a rack holds one where it is loaded (Stage 423) | A round- or cone-floored tube stands upright on the bench out of a rack, where a real one falls over |
 | A rack (Stage 423) carries no heat and holds no matter: what it holds stands on the bench, its foot plate not under it | A hot tube in a steel rack loses a little more heat by its wires than standing alone; its foot stands some millimetres over the bench |
