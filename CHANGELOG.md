@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-15, Stage 498; a flame's light from measured spectra)
+## 0.510.2 (2026-12-15, Stage 498; a flame's light from measured spectra)
 
 - `docs/TDD_498_FLAME_LIGHT.md` (T-BURN-2, R-BURN-1). The picture alone: no instrument's reading, digest or record moves.
   - **A flame's blue is measured**: CH*'s bands, C2*'s Swan bands and CO2*'s continuum, each made ahead from its source's
