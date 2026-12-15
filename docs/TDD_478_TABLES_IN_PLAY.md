@@ -137,6 +137,10 @@ them before anything else of the stage was written.
   refused until it names ethanol by id. Names looked up pack by pack are T-PACK-1's.
 - **The named optics, the observer and the flow law are the build's** (§3). A pack's surface or lamp is T-PACK-6's
   and T-PACK-11's.
+- **The refractometer (Stage 474) reads the build's media.** Its `refraction.cpp` was queued to land beside this
+  stage, written before a table had media, and is let through by name (`PENDING` in `tools/check_game_tables.py`). On
+  the build's tables its reading is the same; a set's own species has no index there. To move to `table.media()`, and
+  the exception out, once both are on main.
 - **No screen opens on a set yet:** `cg_ui_open` is on the build's tables. The pack manager and the bake (T-PACK-2,
   T-PACK-13) bring it; the bake is also where a set is cached by its hash rather than read at each open (reading
   `data/` takes some 40 ms on this machine).

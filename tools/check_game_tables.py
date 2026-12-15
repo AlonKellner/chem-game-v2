@@ -20,6 +20,12 @@ ALLOWED = 'native/game/src/tables.cpp'
 NAMED = re.compile(r'\bbuiltin_(species|reactions|half_reactions|materials|convection|media|media_shared|reaction_notes|written)\s*\('
 	r'|\bchem::material_of\s*\('
 	r'|\boptics::(kind|spectrum|lines|fine|refractive_index|index_density|extinction_index|molar_refraction|lwir_n|lwir_k)\s*\(')
+# (Stage 478) files that still call the build's per-species optics, each with why: let through till they are moved to
+# their table's media. Their calls of the built-in tables themselves are refused as anywhere
+PENDING = {
+	'native/game/src/refraction.cpp': 'Stage 474, queued to land beside Stage 478: reads by the build\'s media; to table.media() once both are on main',
+}
+TABLES = re.compile(r'\bbuiltin_(species|reactions)\s*\(')
 SUFFIXES = ('.cpp', '.hpp', '.h', '.inc', '.glsl')
 
 
@@ -51,11 +57,13 @@ def code_of(text):
 
 def faults(path, text):
 	"""Each line of a file that calls a built-in table, as (line number, the line)."""
-	if path.replace(os.sep, '/') == ALLOWED:
+	path = path.replace(os.sep, '/')
+	if path == ALLOWED:
 		return []
+	named = TABLES if path in PENDING else NAMED
 	out = []
 	for k, line in enumerate(code_of(text).split('\n')):
-		if NAMED.search(line):
+		if named.search(line):
 			out.append((k + 1, line.strip()))
 	return out
 
@@ -80,6 +88,10 @@ def main():
 		assert faults('native/game/src/x.cpp', 'auto m = table.electrodes().material_of(id); auto *w = chem::optics::surface("steel");\n') == []
 		assert faults('native/game/src/x.cpp', 'const char *s = "// not a comment"; auto &t = builtin_species();\n'), 'a call after a string passed'
 		assert faults(ALLOWED, 'return chem::builtin_species();\n') == []
+		# a pending file's optics pass, its calls of a built-in table do not
+		for path in PENDING:
+			assert faults(path, 'const auto &n = chem::optics::refractive_index(id);\n') == []
+			assert faults(path, 'const auto &t = chem::builtin_species();\n')
 		print('game_tables self-test: ok')
 		return 0
 	bad = files = 0
