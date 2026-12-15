@@ -842,12 +842,14 @@ constexpr double ALIKE_SHARE = 0.25;
 // the same solids (two deposits of one precipitate are one stratum; of two, two; Stage 482: of the same two in shares
 // apart, as a graded settling lays them, two)
 bool alike(const Solids &a, const Solids &b) {
+	const double va = volume_of(a), vb = volume_of(b);
 	for (const auto &s : a) {
 		if (s.m3 > 0.0 && !(amount_of(b, s.species) > 0.0)) {
 			return false;
 		}
-		// (Stage 500: and of grains alike: a precipitate rained on coarse grains of the same solid is another)
-		if (grains_apart(grain_size(s.m3, s.grains), grain_size(amount_of(b, s.species), grains_of(b, s.species)))) {
+		// (Stage 500: and of grains alike: a precipitate rained on coarse grains of the same solid is another; a solid too
+		// little of either mix to part them by its share parts them by no grains)
+		if ((s.m3 > ALIKE_SHARE * va || amount_of(b, s.species) > ALIKE_SHARE * vb) && grains_apart(grain_size(s.m3, s.grains), grain_size(amount_of(b, s.species), grains_of(b, s.species)))) {
 			return false;
 		}
 	}
@@ -856,7 +858,6 @@ bool alike(const Solids &a, const Solids &b) {
 			return false;
 		}
 	}
-	const double va = volume_of(a), vb = volume_of(b);
 	if (a.size() > 1 && va > 0.0 && vb > 0.0) {
 		for (const auto &s : a) {
 			if (std::abs(s.m3 / va - amount_of(b, s.species) / vb) > ALIKE_SHARE) {
@@ -993,47 +994,69 @@ auto Lab::Impl::mix_of(const std::vector<Item::Stratum::Solid> &solids, const Wh
 }
 
 auto Lab::Impl::pack_strata(Item &x, const Whole &all) -> void {
-	// (Stage 500, GAME_SPEC §11 Each deposit its own packing) from the top down: a stratum's flocs' network drains by its own
-	// grains' mesh (Stage 316's law), pressed by its own weight in the liquid and that of all that lies on it: under a
-	// load the liquid's way out is steeper by (its load and itself) over its network's own weight, so its time runs as much
-	// faster. Its coarse grains lie whole among its flocs. The bed's share is its strata's, by their bulk
+	// (Stage 500, GAME_SPEC §11 Each deposit its own packing) a sludge's strata that lie on one another, with no packed one
+	// between them, are one sludge: what any of them gives up leaves through those over it, so each drains by its own
+	// grains' mesh (Stage 316's law) over the height of them all, and one sludge kept as two strata packs as it would as
+	// one. They are pressed by their own weight in the liquid and that of what lies packed on them (a sludge over them is
+	// held by its own liquid): under a load the liquid's way out is steeper by (its load and theirs) over their networks'
+	// own weight, so their time runs as much faster. Coarse grains lie whole among their flocs. The bed's share is its
+	// strata's, by their bulk
 	const double packing = flocs::constants().packing;
 	const double column = world().meta(x.cell).column_area;
 	const double area = column > 0.0 ? column : chem::portable::pow(all.liquid_m3 + solid_m3(all.state), 2.0 / 3.0);
+	const size_t n = x.strata.size();
+	std::vector<Mix> mixes(n);
+	for (size_t k = 0; k < n; ++k) {
+		Item::Stratum &d = x.strata[k];
+		mixes[k] = mix_of(d.solids, all);
+		if (d.share < packing && all.liquid_m3 > 0.0 && (!(mixes[k].fine * mixes[k].m3 > 0.0) || !(mixes[k].grain_excess > 0.0) || !(area > 0.0))) {
+			d.share = packing; // (whole grains alone: a heap)
+		}
+	}
+	// a stratum's network's bulk over all its solids' volume: its coarse grains' own is not its
+	const auto gaps_of = [&](size_t k) { return 1.0 / x.strata[k].share - (1.0 - mixes[k].fine); };
 	flocs::Suspension sus;
 	sus.liquid_kg_m3 = all.density;
 	sus.kelvin = all.kelvin;
 	sus.field = x.bed_field;
 	bool flows = false; // (whether its liquid's viscosity is read yet)
-	double load = 0.0, m3 = 0.0, bulk = 0.0; // (kg/m^3 times m^3: what lies over it, in the liquid)
-	for (size_t k = x.strata.size(); k-- > 0;) {
-		Item::Stratum &d = x.strata[k];
-		if (d.share < packing && all.liquid_m3 > 0.0) {
-			const Mix mix = mix_of(d.solids, all);
-			const double own = mix.excess * mix.m3, network = mix.fine * mix.m3;
-			if (!(network > 0.0) || !(mix.grain_excess > 0.0) || !(area > 0.0)) {
-				d.share = packing; // (whole grains alone: a heap)
-			} else {
-				if (!flows) {
-					sus.viscosity = chem::cell_liquid_viscosity(table(), all.state, all.kelvin);
-					flows = true;
-				}
-				sus.grain_m = mix.grain_m;
-				sus.grain_excess_kg_m3 = mix.grain_excess;
-				const double gaps = 1.0 / d.share - (1.0 - mix.fine); // (its network's bulk, over all its solids' volume)
-				const double was = gaps > mix.fine ? mix.fine / gaps : 1.0;
-				const double under = (load + own) / (mix.grain_excess * network);
-				const double after = flocs::packed_share(std::min(was, packing), sim->step_seconds() * under, network / area, sus);
-				d.share = after > was ? std::min(1.0 / ((1.0 - mix.fine) + mix.fine / after), packing) : d.share;
-				if (after >= packing) {
-					d.share = packing; // (packed as a heap)
-				}
-			}
-			load += own;
-		} else if (k > 0) {
-			const Mix mix = mix_of(d.solids, all);
-			load += mix.excess * mix.m3;
+	double load = 0.0; // (kg/m^3 times m^3: what lies packed over them, in the liquid)
+	for (size_t top = n; top > 0 && all.liquid_m3 > 0.0;) {
+		if (!(x.strata[top - 1].share < packing)) {
+			load += mixes[top - 1].excess * mixes[top - 1].m3;
+			--top;
+			continue;
 		}
+		size_t low = top; // (the sludge: strata low to top - 1)
+		double weight = 0.0, network = 0.0, height = 0.0;
+		while (low > 0 && x.strata[low - 1].share < packing) {
+			--low;
+			weight += mixes[low].excess * mixes[low].m3;
+			network += mixes[low].grain_excess * mixes[low].fine * mixes[low].m3;
+			height += gaps_of(low) * mixes[low].m3 / area;
+		}
+		if (!flows) {
+			sus.viscosity = chem::cell_liquid_viscosity(table(), all.state, all.kelvin);
+			flows = true;
+		}
+		const double seconds = sim->step_seconds() * (load + weight) / network;
+		for (size_t k = low; k < top; ++k) {
+			Item::Stratum &d = x.strata[k];
+			const Mix &mix = mixes[k];
+			sus.grain_m = mix.grain_m;
+			sus.grain_excess_kg_m3 = mix.grain_excess;
+			const double gaps = gaps_of(k), was = gaps > mix.fine ? mix.fine / gaps : 1.0;
+			const double after = flocs::packed_share(std::min(was, packing), seconds, was * height, sus);
+			d.share = after > was ? std::min(1.0 / ((1.0 - mix.fine) + mix.fine / after), packing) : d.share;
+			if (after >= packing) {
+				d.share = packing; // (packed as a heap)
+			}
+		}
+		load += weight;
+		top = low;
+	}
+	double m3 = 0.0, bulk = 0.0;
+	for (const Item::Stratum &d : x.strata) {
 		m3 += d.m3;
 		bulk += d.m3 / d.share;
 	}
@@ -1211,12 +1234,14 @@ auto Lab::Impl::follow_strata(Item &x, bool solid, bool liquid) -> void {
 		}
 		// (Stage 500: what arrived's own grains, where it holds more than one solid)
 		double fine = x.fine_share, share = bed;
-		if (many && liquid) {
-			const Mix came = mix_of(gains, whole_of(x));
-			fine = came.fine;
-			share = std::min(std::max(fresh_share(came.fine, came.grain_m, x.floc_m), x.gelled), flocs::constants().packing);
-		}
-		const bool sludge = fine > 0.5 && x.floc_m > 0.0; // (flocs: a sludge that flows level)
+		const auto arrives_as = [&] {
+			if (many && liquid) {
+				const Mix came = mix_of(gains, whole_of(x));
+				fine = came.fine;
+				share = std::min(std::max(fresh_share(came.fine, came.grain_m, x.floc_m), x.gelled), flocs::constants().packing);
+			}
+		};
+		arrives_as();
 		const auto lay = [&](double m3, bool rain, double u, double slope, Solids mix) {
 			Item::Stratum *top = x.strata.empty() ? nullptr : &x.strata.back();
 			if (top != nullptr && top->rain == rain && (rain ? top->slope == slope : true) && alike(top->solids, mix)) {
@@ -1236,6 +1261,7 @@ auto Lab::Impl::follow_strata(Item &x, bool solid, bool liquid) -> void {
 		};
 		// (Stage 500) what was tipped in lands as its own grains, at its own packing: out of what arrived, the rest of it the
 		// cloud's
+		bool tip_landed = false;
 		if (!x.tipped.empty() && x.point_m3 > 0.0 && many) {
 			Solids came;
 			for (const auto &t : x.tipped) {
@@ -1247,10 +1273,9 @@ auto Lab::Impl::follow_strata(Item &x, bool solid, bool liquid) -> void {
 			const Mix own = mix_of(came, whole_of(x));
 			const double landed = std::min(volume_of(came), gain);
 			if (landed > 0.0 && (!liquid || !(own.fine > 0.5))) {
-				const double was_share = share, was_gain = gain;
+				const double was_gain = gain;
 				share = liquid ? fresh_share(own.fine, own.grain_m, x.floc_m) : share;
 				lay(landed, false, x.point_u, contents::REPOSE, came);
-				share = was_share;
 				for (const auto &c : came) { // (what is left to arrive)
 					for (auto &g : gains) {
 						if (g.species == c.species) {
@@ -1271,10 +1296,13 @@ auto Lab::Impl::follow_strata(Item &x, bool solid, bool liquid) -> void {
 				x.point_m3 = std::max(x.point_m3 - landed, 0.0);
 				gain = was_gain - landed > 1e-9 * was_gain ? was_gain - landed : 0.0;
 				whole_gain = volume_of(gains) > 0.0 ? volume_of(gains) : gain;
+				arrives_as(); // (the rest of it by itself: the cloud's)
+				tip_landed = true;
 			}
 		}
+		const bool sludge = fine > 0.5 && x.floc_m > 0.0; // (flocs: a sludge that flows level)
 		// what was tipped in lies where it landed: dry, or its grains coarse (they fall as a clump, faster than they spread)
-		const double pointed = std::min(gain, x.point_m3);
+		const double pointed = tip_landed ? 0.0 : std::min(gain, x.point_m3);
 		if (pointed > 0.0 && (!liquid || !(fine > 0.5))) {
 			add(pointed, false, x.point_u, contents::REPOSE);
 			gain -= pointed;

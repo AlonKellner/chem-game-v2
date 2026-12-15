@@ -471,6 +471,36 @@ TEST_CASE("strata: a load on a sludge packs it sooner: coarse copper oxide tippe
 	CHECK(loaded.strata.back().grain_um > 100.0);
 }
 
+TEST_CASE("strata: a sludge made while a tipped powder is still falling lies as its own level deposits, and kept as several it packs as one: none of it a point's, none left loose under one packed (Stage 500)") {
+	auto l = open(bench(beaker("tall", 4, R"({"water": {"g": 100}, "magnesium_sulfate_aq": {"mol": 0.01}})") + "," + beaker("base", 10, R"({"water": {"g": 24}, "sodium_hydroxide_aq": {"mol": 0.048}})") + "," +
+			beaker("jar", 16, R"({"malachite": {"g": 5, "particles": 2500000}})")));
+	wait(*l, 1);
+	ok(*l, R"({"do": "tip", "species": "malachite", "from": "jar", "to": "tall", "all": true})");
+	wait(*l, 5);
+	ok(*l, R"({"do": "pour", "from": "base", "to": "tall", "ml": 12})");
+	for (int k = 0; k < 12; ++k) {
+		wait(*l, k < 6 ? 20 : 300);
+		const lab::ItemView v = item(*l, "tall");
+		MESSAGE(packs(v));
+		double under = 1.0; // (the share of the sludge under, where no packed one lies between)
+		for (const lab::ItemView::Stratum &s : v.strata) {
+			const bool hydroxide = of(s, "magnesium_hydroxide") > 0.5 * s.cm3;
+			CHECK_MESSAGE((!hydroxide || s.slope == 0.0), packs(v));
+			if (hydroxide && s.share < 0.5) {
+				CHECK_MESSAGE(s.share <= under * 1.05, packs(v)); // (looser toward its top: never one packed over one loose)
+				under = s.share;
+			} else {
+				under = 1.0;
+			}
+		}
+	}
+	double loose = 0.0;
+	for (const lab::ItemView::Stratum &s : item(*l, "tall").strata) {
+		loose += s.level ? of(s, "magnesium_hydroxide") : 0.0;
+	}
+	CHECK(loose > 0.2);
+}
+
 TEST_CASE("strata: each deposit its own grains: a coarse heap keeps its size while fine grains of the same solid form in the cloud over it; the cloud clumps, falls and shades as with no heap under it (Stage 500)") {
 	std::string why;
 	const std::string base = R"({"water": {"g": 25}, "sodium_hydroxide_aq": {"mol": 0.025}})";
