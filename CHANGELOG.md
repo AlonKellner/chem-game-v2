@@ -1,6 +1,17 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-15, Stage 498; a flame's light from measured spectra)
+## 0.510.3 (2026-12-15, Stage 507; a gas burned as its mouth brings it)
+
+- `docs/TDD_507_BURNED_AS_IT_COMES.md` (R-CORE-1; GAME_SPEC §11). The mouth's exchange filled a cell as if nothing
+  burned while it did, so a flare burned slower at longer steps: magnesium's crucible, ten seconds after its lid was
+  back, 1,464 °C at 1/240 s against some 1,432 °C converged.
+  - The exchange of a gas the cell's rated reactions burn is solved with that burning over the step, and what comes in
+    by it displaces as much of the gas the cell holds, none against its fraction nor past equal (E1).
+  - In guided steps the flare's worst reading is 14 resolutions from its converged run (285 before).
+  - Magnesium oxide's record moved beyond its resolution, approved by the user: the crucible after the flare 2,893.8 to
+    2,911.3 °C. Six others moved within theirs; 72 are the same.
+
+## 0.510.2 (2026-12-15, Stage 498; a flame's light from measured spectra)
 
 - `docs/TDD_498_FLAME_LIGHT.md` (T-BURN-2, R-BURN-1). The picture alone: no instrument's reading, digest or record moves.
   - **A flame's blue is measured**: CH*'s bands, C2*'s Swan bands and CO2*'s continuum, each made ahead from its source's
