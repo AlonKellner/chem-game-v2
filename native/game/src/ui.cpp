@@ -959,7 +959,6 @@ void Ui::Impl::draw_lab() {
 		m.flat_composed = m.frames_made;
 	}
 	m.paint();
-	m.flat_count = 0;
 	m.rays_flat_count = 0;
 	m.flat_painted.clear();
 	if (m.flat) {
@@ -1254,6 +1253,7 @@ bool Ui::experiments(std::string_view catalogue_json, std::string &why, const st
 	m.builtin = std::move(out);
 	// (Stage 223) what the trust page reads beside the game's catalogue, where the reader has it
 	m.trust_data = trust::Data{};
+	m.sources_read.reset();
 	if (read) {
 		for (auto [name, into] : { std::pair{ "simplifications.json", &m.trust_data.simplifications }, std::pair{ "sources.json", &m.trust_data.sources },
 				 std::pair{ "instruments.json", &m.trust_data.instruments }, std::pair{ "times.json", &m.trust_data.times },

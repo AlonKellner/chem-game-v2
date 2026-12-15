@@ -49,6 +49,7 @@ struct cg_ui {
 	std::vector<cg_export_file> file_views;
 	lab::Governor governor{ lab::optics_layout::RAY_POINTS, 0.0 }; // (Stage 187) off as opened
 	lab::Detail detail{ 0.0 }; // (Stage 484) the level of the rays' limits, off as opened
+	double load = 0.0; // (Stage 496) the last frame's load, as told with its detail
 	bool detailed = false; // the frame just given to it was a level's over 0: not the rays' governor's
 	std::unique_ptr<cg_ui> sides[2] = {}; // (Stage 250) side by side: each screen, borrowed (pointed at it as it is now)
 };
@@ -543,15 +544,17 @@ double cg_ui_frame_cost(cg_ui *ui, double frame_ms, double cpu_ms) {
 	}
 	if (ui->detailed) {
 		ui->detailed = false; // (Stage 484: a level's frame; a miss lowers the level first)
+		ui->governor.lifted(frame_ms, cpu_ms, ui->load);
 		return ui->governor.points();
 	}
-	return ui->governor.frame(frame_ms, cpu_ms);
+	return ui->governor.frame(frame_ms, cpu_ms, ui->load);
 }
 
 int32_t cg_ui_frame_detail(cg_ui *ui, double frame_ms, double cpu_ms, double load) {
 	if (ui == nullptr) {
 		return 0;
 	}
+	ui->load = load; // (Stage 496: the rays' governor's too)
 	const int before = ui->detail.level();
 	const int level = ui->detail.frame(frame_ms, cpu_ms, !ui->governor.lowered(), load);
 	ui->detailed = before > 0 || level > 0;
