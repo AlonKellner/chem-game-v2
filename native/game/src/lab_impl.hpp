@@ -1821,6 +1821,8 @@ struct Lab::Impl {
 		double off_m3 = 0.0, rising_m3 = 0.0;
 	};
 	Floored floored_of(const Item &x) const;
+	// (Stage 485) what lies of its solids off its floor, for the view: each place it lies at (ItemView::Slab)
+	void slabs_of(const Item &x, ItemView &v) const;
 	// (Stage 482, GAME_SPEC §11 A sediment as strata) what of each solid its pour runs by itself: its top stratum's quanta
 	// (none where its strata are of one solid: every solid as before)
 	std::vector<int64_t> runs_first(const Item &x) const;

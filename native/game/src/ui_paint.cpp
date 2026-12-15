@@ -523,7 +523,7 @@ auto Ui::Impl::paint_bar(const Bar &bar, double target_ml, const std::string &sa
 	// taken from the lowest layers up, and what stands over it fills the rest to what it holds (its held-up solids
 	// in its liquid with it)
 	const double bed_ml = std::min(v.bed_ml(), v.held_ml()), over_bed = std::max(v.held_ml() - bed_ml, 0.0);
-	double gaps = std::max(bed_ml - (1.0 - std::min(std::max(v.suspended, 0.0), 1.0)) * v.solid_ml, 0.0), liquids = 0.0;
+	double gaps = std::max(bed_ml - (v.off_ml > 0.0 ? v.sediment_ml() : (1.0 - std::min(std::max(v.suspended, 0.0), 1.0)) * v.solid_ml), 0.0), liquids = 0.0;
 	for (double &ml : layers) {
 		const double in_gaps = std::min(std::max(ml, 0.0), gaps);
 		ml = std::max(ml, 0.0) - in_gaps;

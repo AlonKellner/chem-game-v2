@@ -1170,6 +1170,91 @@ auto Lab::Impl::floored_of(const Item &x) const -> Floored {
 	return out;
 }
 
+auto Lab::Impl::slabs_of(const Item &x, ItemView &v) const -> void {
+	const Floored off = floored_of(x);
+	if (!(off.off_m3 > 0.0)) {
+		return;
+	}
+	v.off_ml = off.off_m3 * 1e6;
+	// what lies of each set: a cream's share of what rises, a bed's of what sinks (a lump lies whole)
+	const Whole all = whole_of(x);
+	Set up;
+	Whole region;
+	const Zones rising = zoned(x, all, true, up, region), sinking = zones_of(x, all);
+	const double creamed = rising.solids > 0.0 ? 1.0 - rising.held / rising.solids : 1.0, lies = sinking.solids > 0.0 ? 1.0 - sinking.held / sinking.solids : 1.0;
+	v.rise_held = rising.held + sinking.held > 0.0 ? rising.held / (rising.held + sinking.held) : 0.0;
+	// its column's cells from its floor up: each one's span of its contents, its liquid's density (0: none)
+	std::vector<CellId> cells;
+	const std::vector<std::vector<CellId>> chains = layered(x) ? chains_of(x) : std::vector<std::vector<CellId>>{};
+	const bool one = chains.size() == 1;
+	if (one) {
+		cells.assign(chains[0].rbegin(), chains[0].rend());
+		cells.push_back(x.cell);
+	}
+	const size_t n = one ? cells.size() : 1;
+	const auto state_of = [&](size_t k) -> const CellState & { return one ? world().snapshot_cell(cells[k]) : all.state; };
+	std::vector<double> foot(n + 1, 0.0), rho(n, 0.0);
+	for (size_t k = 0; k < n; ++k) {
+		const double kel = one ? kelvin(cells[k]) : all.kelvin;
+		foot[k + 1] = foot[k] + draw::solution_m3(table(), state_of(k), kel) + solid_m3(state_of(k));
+		double d = 0.0;
+		rho[k] = liquid_m3(state_of(k), kel) > 0.0 && chem::liquid_density(table(), state_of(k), kel, d) ? d : 0.0;
+	}
+	struct Place {
+		double mark = 0.0, bulk = 0.0; // (m^3)
+		bool hangs = false;
+		std::vector<std::pair<std::string, double>> solids;
+	};
+	std::vector<Place> places;
+	const double packing = flocs::constants().packing;
+	for (size_t k = 0; k < n; ++k) {
+		const CellState &state = state_of(k);
+		for (size_t s = 0; s < state.amount.size(); ++s) {
+			const SpeciesId id{ static_cast<int32_t>(s) };
+			const SpeciesDef &def = table().species(id);
+			if (state.amount[s] <= 0 || def.wall || def.phase != Phase::Solid || !(def.molar_volume > 0.0) || !(rho[k] > 0.0)) {
+				continue;
+			}
+			const double own = static_cast<double>(table().molar_mass_ug(id)) * 1e-9 / def.molar_volume;
+			const auto floats = [&](size_t j) { return rho[j] > 0.0 && buoyant(own, rho[j], true) > 0.0; };
+			// where it comes to rest: up through what is denser than it, or down through what is lighter
+			size_t at = k;
+			const bool hangs = floats(k);
+			while (hangs && at + 1 < n && floats(at + 1)) {
+				++at;
+			}
+			while (!hangs && at > 0 && !floats(at - 1)) {
+				--at;
+			}
+			if (!hangs && at == 0) {
+				continue; // (its floor's)
+			}
+			const bool whole = lump(state, s);
+			const double m3 = static_cast<double>(state.amount[s]) * MOL_PER_QUANTUM * def.molar_volume * (whole ? 1.0 : hangs ? creamed : lies);
+			if (!(m3 > 0.0)) {
+				continue;
+			}
+			const double mark = hangs ? foot[at + 1] : foot[at], bulk = m3 / (whole ? packing : hangs ? rising.bed_share : sinking.bed_share);
+			auto there = std::find_if(places.begin(), places.end(), [&](const Place &q) { return q.hangs == hangs && std::abs(q.mark - mark) <= 1e-9 * foot[n]; });
+			if (there == places.end()) {
+				places.push_back(Place{ mark, 0.0, hangs, {} });
+				there = places.end() - 1;
+			}
+			there->bulk += bulk;
+			const auto same = std::find_if(there->solids.begin(), there->solids.end(), [&](const auto &e) { return e.first == def.id; });
+			if (same != there->solids.end()) {
+				same->second += m3 * 1e6;
+			} else {
+				there->solids.emplace_back(std::string(def.id), m3 * 1e6);
+			}
+		}
+	}
+	for (const Place &q : places) {
+		v.slabs.push_back(ItemView::Slab{ (q.hangs ? std::max(q.mark - q.bulk, 0.0) : q.mark) * 1e6, (q.hangs ? q.mark : std::min(q.mark + q.bulk, foot[n])) * 1e6, q.solids });
+	}
+	std::sort(v.slabs.begin(), v.slabs.end(), [](const ItemView::Slab &a, const ItemView::Slab &b) { return a.from_ml < b.from_ml; });
+}
+
 auto Lab::Impl::follow_strata(Item &x, bool solid, bool liquid, double held_m3) -> void {
 	// (Stage 473, GAME_SPEC §11 A sediment as strata; Stage 476: each stratum its solids)
 	if (!solid) {

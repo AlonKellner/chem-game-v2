@@ -210,14 +210,38 @@ struct ItemView {
 		std::vector<std::pair<std::string, double>> solids; // (Stage 476) each species' cm^3 in it
 	};
 	std::vector<Stratum> strata;
+	// (Stage 485, GAME_SPEC §6 Floating and banding) what lies of its solids off its floor, cm^3 of their own (0: none; its
+	// sediment is then all its solids but what is held up), and each place it lies at: its span as it stands, gaps and all
+	// (mL of its contents from its floor: hanging under the surface or an interface, or lying on one), its solids (each
+	// species' cm^3 there), from the lowest up; and the share of what is held up that rises
+	struct Slab {
+		double from_ml = 0.0, to_ml = 0.0;
+		std::vector<std::pair<std::string, double>> solids;
+	};
+	double off_ml = 0.0, rise_held = 0.0;
+	std::vector<Slab> slabs;
+	// what lies on its floor, cm^3 of its own
+	double sediment_ml() const {
+		if (!(off_ml > 0.0)) {
+			return (1.0 - (liquid_ml > 0.0 ? std::min(std::max(suspended, 0.0), 1.0) : 0.0)) * solid_ml;
+		}
+		double cm3 = 0.0;
+		for (const Stratum &s : strata) {
+			cm3 += s.cm3;
+		}
+		return cm3;
+	}
 	// (Stage 475, GAME_SPEC §13 To a mark) its settled solids as they stand, their gaps and all, mL: a heap's at its
 	// packing, a sludge's looser (as the picture draws its bed); and what it holds as a hand pours it, its liquids and
 	// its solids as they stand: its liquid and its solids' own volume, or its bed and what its liquid holds up where
 	// the bed stands higher (a dry powder's gaps hold air, a wet one's its liquid). With no solids, its liquid's.
-	double bed_ml() const { return solid_ml > 0.0 && bed_share > 0.0 ? (1.0 - std::min(std::max(suspended, 0.0), 1.0)) * solid_ml / bed_share : 0.0; }
+	double bed_ml() const {
+		return solid_ml > 0.0 && bed_share > 0.0 ? (off_ml > 0.0 ? sediment_ml() : (1.0 - std::min(std::max(suspended, 0.0), 1.0)) * solid_ml) / bed_share : 0.0;
+	}
 	double held_ml() const {
 		const double liquid = std::max(liquid_ml, 0.0);
-		return solid_ml > 0.0 ? std::max(liquid + solid_ml, bed_ml() + std::min(std::max(suspended, 0.0), 1.0) * solid_ml) : liquid;
+		const double held = off_ml > 0.0 ? solid_ml - sediment_ml() : std::min(std::max(suspended, 0.0), 1.0) * solid_ml;
+		return solid_ml > 0.0 ? std::max(liquid + solid_ml, bed_ml() + held) : liquid;
 	}
 	// (Stage 165, GAME_SPEC §11, lab/surface.hpp) its liquid's surface's: its capillary length (cm; 0: none), and the
 	// cosines of its angles of contact with glass it has wetted and with dry glass

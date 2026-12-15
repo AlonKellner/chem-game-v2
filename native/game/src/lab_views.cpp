@@ -657,6 +657,9 @@ auto Lab::Impl::item_view(const Item &item, bool shaped, bool bubbling, bool lit
 			}
 			v.contents.push_back(row);
 		}
+		if (item.kind == Kind::Vessel && v.solid_ml > 0.0 && v.liquid_ml > 0.0) {
+			slabs_of(item, v); // (Stage 485: what lies off its floor)
+		}
 		if (item.kind == Kind::Vessel && v.solid_ml > 0.0) { // (Stage 485) where each of its solids rests
 			const std::vector<double> rests = m.rests_of(item);
 			for (SubstanceView &row : v.contents) {

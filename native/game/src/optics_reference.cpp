@@ -403,6 +403,10 @@ void build(Built &out, int body, int core, double nm, double z_axis) {
 		inside.lo_width = surface[7];
 		inside.hi_height = surface[8];
 		inside.hi_width = surface[9];
+		for (size_t k = 0; k < inside.slab_to.size(); ++k) { // (Stage 485) what lies off its floor
+			inside.slab_from[k] = block[optics_layout::SLABS_LIE + 2 * static_cast<int>(k)];
+			inside.slab_to[k] = block[optics_layout::SLABS_LIE + 2 * static_cast<int>(k) + 1];
+		}
 		// (Stage 127) its liquid's strata, from the bottom: each to the boundary over it (the last to the liquid's top),
 		// with its own index and k at this wavelength (its set's rows)
 		inside.tube = nullptr;

@@ -428,3 +428,50 @@ TEST_CASE("strata: what floats is no part of the sediment: polypropylene's cream
 	CHECK(left < 0.1);
 	CHECK_FALSE(l->failed());
 }
+
+TEST_CASE("strata: what floats is drawn where it floats: polypropylene's cream a pale slab under the surface, the water under it clear, the oxide black on the floor; the pass as the truth (Stage 485)") {
+	std::string why;
+	std::unique_ptr<lab::Ui> ui = lab::Ui::open(bench(beaker("bed", 4, R"({"water": {"g": 100}, "copper_oxide": {"g": 20, "particles": 2000}, "polypropylene": {"g": 6, "particles": 12000000}})")), why);
+	REQUIRE_MESSAGE(ui != nullptr, why);
+	ok(ui->lab(), R"({"do": "wait", "seconds": 1})");
+	const lab::ItemView v = item(ui->lab(), "bed");
+	REQUIRE(v.slabs.size() == 1);
+	MESSAGE("its slab " << v.slabs[0].from_ml << " to " << v.slabs[0].to_ml << " mL of " << v.condensed_ml << ", its sediment " << v.sediment_ml() << " cm3");
+	CHECK(v.slabs[0].to_ml == doctest::Approx(v.condensed_ml).epsilon(1e-3));
+	CHECK(v.slabs[0].solids[0].second == doctest::Approx(6.0 / 0.905).epsilon(1e-3));
+	ui->frame(1.0 / 60.0);
+	const lab::OpticsScene scene = ui->optics();
+	namespace L = lab::optics_layout;
+	const auto vec = [&](int body, int k, int part) { return static_cast<double>(scene.table[static_cast<size_t>(L::HEADER_VECS + body * L::BODY_VECS + k) * 4 + static_cast<size_t>(part)]); };
+	const int b = lab::optics_body(scene, "bed");
+	REQUIRE(b >= 0);
+	const double *lie = &scene.lies[static_cast<size_t>(b) * L::SHAPE_BLOCK * 4];
+	const double lo = lie[L::SLABS_LIE], hi = std::min(lie[L::SLABS_LIE + 1], lie[15]);
+	MESSAGE("from " << lo << " to " << hi << " cm, its surface " << lie[15] << " cm, its sediment's level " << lie[22] << " cm");
+	REQUIRE(hi > lo + 0.1);
+	CHECK(lo > lie[22] + 0.5);
+	const double cm_per_px = vec(b, L::FORM, 1), base = vec(b, L::RECT, 1) + vec(b, L::RECT, 3);
+	const int across = static_cast<int>(vec(b, L::RECT, 0) + 0.6 * vec(b, L::RECT, 2));
+	const auto light = [&](double cm, double drawn[3]) {
+		const int row = static_cast<int>(base - cm / cm_per_px);
+		double truth[3], rgba[4];
+		lab::optics_truth(scene, across, row, truth);
+		lab::optics_pixel(scene, across, row, rgba);
+		for (int c = 0; c < 3; ++c) {
+			drawn[c] = rgba[c];
+		}
+		MESSAGE("at " << cm << " cm: the truth " << truth[0] << " " << truth[1] << " " << truth[2] << ", the pass " << rgba[0] << " " << rgba[1] << " " << rgba[2]);
+		return truth[1];
+	};
+	double cream[3], bed[3];
+	const double pale = light(0.5 * (lo + hi), cream), black = light(0.5 * (lie[22] + 0.35), bed);
+	CHECK(pale > 4.0 * black);
+	// (its cream's colour its own: no part of the oxide's in it)
+	const int set = static_cast<int>(vec(b, L::SET, 0));
+	const float *table = &scene.rows[static_cast<size_t>((set * L::ROWS_PER_SET + L::TEMPS_ROW) * L::ROW + L::SEDIMENT_AT)];
+	const int key = static_cast<int>(table[L::SEDIMENT_SLABS]);
+	REQUIRE(key > 0);
+	const auto reflects = [&](int s) { return static_cast<double>(scene.rows[static_cast<size_t>((s * L::ROWS_PER_SET + L::SOLID_ROW) * L::ROW + 170)]); };
+	MESSAGE("at 550 nm: the cream " << reflects(static_cast<int>(table[1]) + key - 1) << ", all its solids mixed " << reflects(set));
+	CHECK(reflects(static_cast<int>(table[1]) + key - 1) > 1.5 * reflects(set));
+}
