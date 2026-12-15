@@ -93,6 +93,22 @@ TEST_CASE("measured: a flame's field is as high as Roper's laminar flame, and pu
 	}
 }
 
+TEST_CASE("measured: a jet of methane's flame is as high as Sunderland et al. measured its stoichiometric height (Stage 488)") {
+	// Sunderland, Mendelson, Yuan and Urban, Combust. Flame 116, 376 (1999), Table 2: buoyant, attached, unflickering
+	// methane jets in still air (bores 0.19 to 5.5 mm, 0.04 to 4.6 mg/s), the height where the stoichiometric sheet (its
+	// peak blue light) crosses the axis, L = 0.129 d Re (95 %: 0.006), Re = 4 m / (pi mu d) with methane's viscosity at
+	// 298 K, 11.071 uPa s (NIST Chemistry WebBook, 0.101325 MPa); lengths within 5 % (95 %). Roper's correlation, fitted
+	// to luminous heights, gives 0.178 (Table 2): a flame's stoichiometric height is some 0.73 of Roper's.
+	const std::vector<ff::Check> &all = ff::checks();
+	REQUIRE(all.size() == 2);
+	for (const ff::Check &c : all) {
+		const double re = 4.0 * c.kg_s / (PI * 11.071e-6 * c.bore_m), measured = 0.129 * c.bore_m * re;
+		MESSAGE("jet " << c.bore_m * 1e3 << " mm, " << c.kg_s * 1e6 << " mg/s: " << c.stoichiometric_m * 1e3 << " mm, Sunderland's " << measured * 1e3 << " mm (Re " << re << ")");
+		CHECK(c.stoichiometric_m == doctest::Approx(measured).epsilon(0.1));
+		CHECK(c.flicker_hz == 0.0); // as theirs, it does not flicker
+	}
+}
+
 TEST_CASE("measured: methane's laminar flame speed through its measured points, none past the rich limit; the spirit's stream is its wick's rate (Stage 313)") {
 	CHECK(ff::flame_speed(0.7) == doctest::Approx(0.156).epsilon(1e-9));
 	CHECK(ff::flame_speed(1.0) == doctest::Approx(0.36).epsilon(1e-9));

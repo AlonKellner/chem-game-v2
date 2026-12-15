@@ -47,6 +47,15 @@ const std::vector<Kind> &table() {
 	return kinds;
 }
 
+const std::vector<Check> &checks() {
+	static const std::vector<Check> all = [] {
+		std::vector<Check> c;
+		built_checks(c);
+		return c;
+	}();
+	return all;
+}
+
 const Kind *kind(const std::string &name) {
 	for (const Kind &k : table()) {
 		if (k.name == name) {

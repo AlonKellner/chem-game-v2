@@ -91,6 +91,9 @@ struct Stream {
 // a Bunsen's stream at its valve, a spirit burner's at its burning's share of its wick's (data/flame.json "field")
 Stream bunsen(const Data &d, double valve);
 Stream spirit(const Data &d, double share);
+// (Stage 488) a round jet of methane at the room's temperature, `kg_s` through a bore `bore_m` wide: Sunderland et
+// al.'s flames (Combust. Flame 116, 1999), the solver held to their stoichiometric lengths (`checks`)
+Stream jet(const Data &d, double bore_m, double kg_s);
 // a stream solved to its rung (its frames, if asked: every `frame_hz` of a second after it settles, each projected)
 // (Stage 320) `floor_m` over the bore (0: none): a wall across its top there, its domain wider (`floor_across`), its
 // flame's light faded to nothing within its quench layer of the wall; its box's top the floor

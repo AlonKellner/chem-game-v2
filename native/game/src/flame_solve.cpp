@@ -518,6 +518,25 @@ Stream bunsen(const Data &d, double valve) {
 	return s;
 }
 
+Stream jet(const Data &d, double bore_m, double kg_s) {
+	const Fuel &f = d.methane;
+	Stream s;
+	s.air_oxygen = d.air_o;
+	s.bore_radius_m = 0.5 * bore_m;
+	s.fuel = 1.0;
+	s.oxygen = 0.0;
+	s.molar_mass = f.molar_mass;
+	s.oxygen_per_fuel = f.oxygen_per_fuel;
+	s.adiabatic_k = f.adiabatic_k;
+	s.soot_phi = f.soot_phi;
+	s.diffusivity = f.diffusivity;
+	s.kelvin = d.air_k;
+	const double density = 101325.0 * f.molar_mass * 1e-3 / (8.314462618 * d.air_k); // kg/m^3
+	s.cold_speed_m_s = std::max(kg_s, 0.0) / (density * PI * s.bore_radius_m * s.bore_radius_m);
+	s.speed_m_s = s.cold_speed_m_s;
+	return s;
+}
+
 Stream spirit(const Data &d, double share) {
 	const Fuel &f = d.ethanol;
 	Stream s;

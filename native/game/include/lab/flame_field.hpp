@@ -32,6 +32,14 @@ struct Kind {
 const std::vector<Kind> &table();
 const Kind *kind(const std::string &name);
 
+// (Stage 488) a jet of methane at a measurement's conditions (data/flame.json "checks"), solved at build time as the
+// rungs are: what the tests hold the solver to (Sunderland et al. 1999's stoichiometric lengths)
+struct Check {
+	double bore_m = 0.0, kg_s = 0.0;
+	double stoichiometric_m = 0.0, height_m = 0.0, flicker_hz = 0.0;
+};
+const std::vector<Check> &checks();
+
 // A flame at a parameter: its box and its grid, each rung's grid read at the same share of its own box. Below its
 // first rung the first's, shrunk to nothing as the parameter goes to nought; above its last the last's.
 struct Field {
