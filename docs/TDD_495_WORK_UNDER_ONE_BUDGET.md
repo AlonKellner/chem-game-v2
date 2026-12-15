@@ -302,4 +302,4 @@ pixels changed and waiting, and the longest wait.
 | 2 | A first measure: the lean step in turns at a fixed stride, by pixel and by tile; what a waiting pixel costs (§2) | Done |
 | 3 | The rule: idle steps not taken, changed pixels in turns, one budget; the CPU's mirror, O41 and O42 (§3, §4) | Done |
 | 4 | The GPU: the plays governed and pass by pass; the screenshots' O4 turn about with the base (§3 "On the GPU") | Done |
-| 5 | The user's look and the sign-off | |
+| 5 | The user's look and the sign-off (2026-12-15) | Done |
