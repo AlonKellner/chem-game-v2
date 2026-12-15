@@ -1071,6 +1071,34 @@
         },
         {
           "type": "object",
+          "description": "collar",
+          "properties": {
+            "do": {
+              "const": "collar"
+            },
+            "burner": {
+              "description": "(Stage 523) a Bunsen",
+              "type": "string"
+            },
+            "to": {
+              "description": "its air's opening, its gas's apart; null: its air with its gas again, as it opens",
+              "type": [
+                "number",
+                "null"
+              ],
+              "minimum": 0.0,
+              "maximum": 1.0
+            }
+          },
+          "required": [
+            "do",
+            "burner",
+            "to"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
           "description": "light",
           "properties": {
             "do": {
