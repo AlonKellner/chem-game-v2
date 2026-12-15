@@ -1,5 +1,5 @@
 // A flame's light from what is in it (GAME_SPEC §12, Stage 82): each element's lines by Boltzmann's populations at the
-// flame's temperature (NIST's), its molecule's bands; the glow keeps each line's light and its centre; a flame test
+// flame's temperature (as measured), its molecule's bands; the glow keeps each line's light and its centre; a flame test
 // fills a lit burner's flame and it fades; the picture shows a sodium flame yellow and the spectral viewer its D lines.
 #include "lab/colour.hpp"
 #include "lab/conditions.hpp"
@@ -13,6 +13,7 @@
 
 #include <doctest/doctest.h>
 
+#include <algorithm>
 #include <array>
 #include <cmath>
 #include <cstdio>
@@ -66,7 +67,7 @@ constexpr double HC_K = 1.438776877; // cm K
 
 } // namespace
 
-TEST_CASE("flame: each line's share is Boltzmann's at the flame's temperature, NIST's A and g; a molecule's bands carry their share (Stage 82)") {
+TEST_CASE("flame: each line's share is Boltzmann's at the flame's temperature, its source's A and g; a molecule's bands carry their share (Stage 82)") {
 	const double T = 1927.0 + 273.15;
 	const std::vector<lab::flame::Part> na = lab::flame::parts("Na", T);
 	double total = 0.0;
@@ -74,7 +75,7 @@ TEST_CASE("flame: each line's share is Boltzmann's at the flame's temperature, N
 		total += p.share;
 	}
 	CHECK(total == doctest::Approx(1.0).epsilon(1e-12));
-	// NIST: D2 588.995 (A 6.16e7, g 4), D1 589.592 (6.14e7, 2): nearly at one energy, in their g A / lambda ratio
+	// NSRDS-NBS 22: D2 588.995 (A 6.3e7, g 4), D1 589.592 (6.28e7, 2): nearly at one energy, in their g A / lambda ratio
 	const auto share_at = [](const std::vector<lab::flame::Part> &ps, double nm) {
 		for (const lab::flame::Part &p : ps) {
 			if (std::abs(p.nm - nm) < 0.002) {
@@ -83,11 +84,11 @@ TEST_CASE("flame: each line's share is Boltzmann's at the flame's temperature, N
 		}
 		return 0.0;
 	};
-	const double d2 = share_at(na, 588.995095), d1 = share_at(na, 589.592424);
-	CHECK(d2 / d1 == doctest::Approx((4.0 * 6.16e7 * std::exp(-HC_K * 16973.36619 / T) / 588.995095) / (2.0 * 6.14e7 * std::exp(-HC_K * 16956.17025 / T) / 589.592424)).epsilon(1e-9));
-	// 568.82 nm (3p - 4d, E 34548.729, g 6, A 1.21e7) against D2: Boltzmann's factor across 17575 cm-1, about 1e-5
-	const double far = share_at(na, 568.82046);
-	CHECK(far / d2 == doctest::Approx((6.0 * 1.21e7 * std::exp(-HC_K * 34548.729 / T) / 568.82046) / (4.0 * 6.16e7 * std::exp(-HC_K * 16973.36619 / T) / 588.995095)).epsilon(1e-9));
+	const double d2 = share_at(na, 588.995), d1 = share_at(na, 589.592);
+	CHECK(d2 / d1 == doctest::Approx((4.0 * 6.3e7 * std::exp(-HC_K * 16973.0 / T) / 588.995) / (2.0 * 6.28e7 * std::exp(-HC_K * 16956.0 / T) / 589.592)).epsilon(1e-9));
+	// 568.82 nm (3p - 4d, E 34549.0, g 6, A 1.31e7) against D2: Boltzmann's factor across 17576 cm-1, about 1e-5
+	const double far = share_at(na, 568.821);
+	CHECK(far / d2 == doctest::Approx((6.0 * 1.31e7 * std::exp(-HC_K * 34549.0 / T) / 568.821) / (4.0 * 6.3e7 * std::exp(-HC_K * 16973.0 / T) / 588.995)).epsilon(1e-9));
 	CHECK(far / d2 < 1e-4);
 	// strontium: its SrOH bands carry 0.97 of its light at the burner's temperature (calibrated: its atoms mostly bound
 	// as SrOH, its flame crimson), its atoms' lines the rest
@@ -214,7 +215,7 @@ TEST_CASE("flame: a sodium flame is drawn yellow, and the spectral viewer sees i
 	CHECK(with[2] < 0.05);
 }
 
-TEST_CASE("measured: a flame's lines are NIST's at the burner's temperature, its molecules' bands Meyerriecks and Kosanke's (Stage 82)") {
+TEST_CASE("measured: a flame's lines are its sources' at the burner's temperature, its molecules' bands Meyerriecks and Kosanke's (Stage 82, 520)") {
 	const double T = 1927.0 + 273.15;
 	// the strongest of each element's parts (a line, or a molecule's band) at the lab burner's temperature
 	const auto strongest = [&](const std::string &el, bool band) {
@@ -227,10 +228,10 @@ TEST_CASE("measured: a flame's lines are NIST's at the burner's temperature, its
 		}
 		return nm;
 	};
-	// the flame tests' lines (NIST ASD): sodium's D lines, potassium's red doublet, lithium's red resonance, calcium's
+	// the flame tests' lines (the National Bureau of Standards' tables, Stage 520): sodium's D lines, potassium's red doublet, lithium's red resonance, calcium's
 	// 422.7, strontium's 460.7, barium's 553.5, copper's 510.6
 	CHECK(strongest("Na", false) == doctest::Approx(588.995).epsilon(1e-5));
-	CHECK(strongest("K", false) == doctest::Approx(766.490).epsilon(1e-5));
+	CHECK(strongest("K", false) == doctest::Approx(766.491).epsilon(1e-5));
 	CHECK(strongest("Li", false) == doctest::Approx(670.78).epsilon(1e-4));
 	CHECK(strongest("Ca", false) == doctest::Approx(422.673).epsilon(1e-5));
 	CHECK(strongest("Sr", false) == doctest::Approx(460.733).epsilon(1e-5));
@@ -340,7 +341,7 @@ TEST_CASE("flame: a bright flame fading shows no black pixel: what a pixel's his
 	}
 }
 
-TEST_CASE("measured: a discharge lamp's lines are NIST's, at the relative intensities its sources observed (Stage 85)") {
+TEST_CASE("measured: a discharge lamp's lines are its sources', and each lamp as bright as hydrogen's in its own colour (Stage 85, 520)") {
 	const auto strongest = [](const std::string &gas) {
 		std::array<double, 2> best{};
 		for (const auto &l : lab::lamps::lines(gas)) {
@@ -356,8 +357,8 @@ TEST_CASE("measured: a discharge lamp's lines are NIST's, at the relative intens
 		}
 		return 0.0;
 	};
-	// hydrogen's Balmer lines: H-alpha 656.279 the strongest, then H-beta 486.135, H-gamma 434.047, H-delta 410.173
-	CHECK(strongest("H") == doctest::Approx(656.279).epsilon(1e-6));
+	// hydrogen's Balmer lines: H-alpha 656.280 the strongest, then H-beta 486.135, H-gamma 434.047, H-delta 410.173
+	CHECK(strongest("H") == doctest::Approx(656.280).epsilon(1e-6));
 	CHECK(intensity("H", 656.279) > intensity("H", 486.135));
 	CHECK(intensity("H", 486.135) > intensity("H", 434.047));
 	CHECK(intensity("H", 434.047) > intensity("H", 410.173));
@@ -367,20 +368,48 @@ TEST_CASE("measured: a discharge lamp's lines are NIST's, at the relative intens
 		const double r = 1.0 / (nm * 1.000277e-9 * (0.25 - 1.0 / (n * n)));
 		CHECK(r == doctest::Approx(1.09678e7).epsilon(2e-4)); // hydrogen's own, R_H = R_inf / (1 + m_e / m_p)
 	}
-	// helium's yellow 587.56; mercury's violet, blue and green 404.66, 435.83, 546.07; neon's red 692.95
-	CHECK(intensity("He", 587.562) > 0.0);
-	CHECK(strongest("Hg") == doctest::Approx(404.656).epsilon(1e-5));
-	CHECK(intensity("Hg", 435.834) == intensity("Hg", 404.656));
-	CHECK(intensity("Hg", 546.075) > 0.0);
-	CHECK(strongest("Ne") == doctest::Approx(692.947).epsilon(1e-5));
-	// a lamp's glow keeps its light: all its lines' together, its model's (mercury's 118), at full power
+	// helium's yellow 587.56 (Martin 1960); mercury's violet, blue and green 404.66, 435.83, 546.07 (Monograph 145), the
+	// blue the strongest; neon's reds alike (Crosswhite 1975)
+	CHECK(strongest("He") == doctest::Approx(587.562).epsilon(1e-6));
+	CHECK(strongest("Hg") == doctest::Approx(435.835).epsilon(1e-6));
+	CHECK(intensity("Hg", 546.074) == doctest::Approx(0.8 * intensity("Hg", 435.835)).epsilon(0.001));
+	CHECK(intensity("Hg", 404.656) == doctest::Approx(0.45 * intensity("Hg", 435.835)).epsilon(0.001));
+	CHECK(intensity("Ne", 640.225) == intensity("Ne", 692.947));
+	// each tube's colour (CIE 1931) and its brightest channel of the display's, which is hydrogen's
+	const auto shown = [](const std::string &gas) {
+		const std::array<double, 401> g = lab::lamps::glow(gas, 1.0);
+		const chem::optics::Spectrum &d65 = chem::optics::d65();
+		std::array<double, 3> sum{};
+		for (size_t k = 0; k < 401; ++k) {
+			const double light = g[k] * d65[k] / d65[180];
+			sum[0] += light * chem::optics::xbar()[k];
+			sum[1] += light * chem::optics::ybar()[k];
+			sum[2] += light * chem::optics::zbar()[k];
+		}
+		return sum;
+	};
+	const auto brightest = [&](const std::string &gas) {
+		const std::array<double, 3> s = shown(gas);
+		double rgb[3];
+		lab::to_linear_srgb(chem::optics::Xyz{ s[0], s[1], s[2] }, rgb);
+		return std::max({ rgb[0], rgb[1], rgb[2] });
+	};
+	for (const char *gas : { "He", "Hg", "Ne" }) {
+		INFO(gas);
+		CHECK(brightest(gas) == doctest::Approx(brightest("H")).epsilon(0.01));
+	}
+	// neon is orange-red (Stage 520: 0.65, 0.35), not the pink it was drawn since Stage 85
+	const std::array<double, 3> neon = shown("Ne");
+	CHECK(neon[0] / (neon[0] + neon[1] + neon[2]) == doctest::Approx(0.648).epsilon(0.005));
+	CHECK(neon[1] / (neon[0] + neon[1] + neon[2]) == doctest::Approx(0.351).epsilon(0.005));
+	// a lamp's glow keeps its light: all its lines' together, its model's (mercury's 102), at full power
 	const std::array<double, 401> g = lab::lamps::glow("Hg", 1.0);
 	const chem::optics::Spectrum &room = chem::optics::d65();
 	double light = 0.0;
 	for (size_t k = 0; k < 401; ++k) {
 		light += g[k] * room[k] / room[180];
 	}
-	CHECK(light == doctest::Approx(118.0).epsilon(1e-9));
+	CHECK(light == doctest::Approx(102.0).epsilon(1e-9));
 	CHECK(lab::lamps::glow("Hg", 0.5)[25] == doctest::Approx(0.5 * g[25]));
 }
 

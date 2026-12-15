@@ -43,7 +43,7 @@ The curriculum's step E, its experiments (`docs/CURRICULUM.md`: 10, 12, 42, 43, 
 
 ## Open
 
-- **Neon's colour**: NIST's relative intensities, gathered from several sources, give neon's blue-green lines (470–495
+- **Neon's colour** (done, Stage 520: a hollow cathode's lines against a tungsten lamp; it is orange-red): NIST's relative intensities, gathered from several sources, give neon's blue-green lines (470–495
   nm) a quarter of its light, and its tube is drawn pink; a low-pressure neon glow is orange-red. A measured spectrum of a
   neon lamp (radiometric) would give its lines their weights.
 
