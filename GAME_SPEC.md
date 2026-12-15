@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.501.0 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.505.1 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -656,7 +656,17 @@ reactions to the step, gas activities, affinity and the affinity factor.
   `C_eff = C_a C_b / (C_a + C_b)` (against a reservoir, the cell's capacity). Between two reservoirs, `Q = UA ΔT h`.
   An edge moves `UA` times its difference's integral over the step; on the tree of each network's strongest edges (to
   a reservoir where it meets one, else to its largest cell) what the cells' own changes, `C ΔT`, and the other edges
-  leave it (a 1e9 W/K edge at a speck: no difference of large terms). A network runs as far as leaves each of its cells, by its own
+  leave it (a 1e9 W/K edge at a speck: no difference of large terms). (Stage 483, `docs/TDD_483_COMBUSTION_FLAME.md`)
+  **A rated reaction's heat over the step, in a passing cell**: the heat a passing cell's rated reactions released in
+  the step (they run before the heat, §4.7) is released over it, as their extents are integrated over it, not all as it began: the solve starts
+  the cell at its temperature without that heat and takes the heat as a constant source, `r` (a network the direct
+  solve takes; a larger one keeps it at the start). Each edge moves what its ends' temperatures from there make; the
+  cells' own changes on the tree are their links' alone. A spirit burner's zone, 0.028 J/K burning 83 W, given its
+  heat all at the start, was conducted from 12 K hotter at 1/240 s and 50 K at 1/60 s, and the flask over it read
+  1.36 resolutions cooler at 1/30 s than at 1/240 s; it reads 0.785. A cell the guide measures holds its step to what
+  its reactions change of it, so their heat a step is small: there the heat stays at the step's start (taken over the
+  step in every cell, six experiments' records moved past their resolution and none nearer its run at a tenth of the
+  guide's limits), as it does in a cell at a phase change, whose capacity C / (1 − share) already takes it. A network runs as far as leaves each of its cells, by its own
   state, within the extremes it began with (Stage 100: a sealed cell, whose energy is no straight line in its
   temperature; Stage 155: every cell, within half of T1's slack, as a thin layer the circuit has heated with the gas its
   electrode made; Stage 419: a sealed cell within half of T1's quanta, its heat rounded to whole ones, so a speck sealed
@@ -1815,7 +1825,11 @@ gas also exchanges with the room's air by **diffusion** through its mouth.
   What stands over it takes heat across the flame's laminar boundary layer, Sibulkin's stagnation-point law (`h =
   0.763 (βρμ)^½ Pr^−0.6 c_p`, `β = U / d`, U the buoyant speed over the gap) over a disc of the flame's diameter's
   radius. What a vessel over it gets is a result: the rest goes with the gases, as it goes from a spirit burner under a
-  flask. While one is lit, a step is at most 1/60 s (§3; its zone's gases turn over in half a second).
+  flask. While one is lit, a step is at most 1/60 s (§3; its zone's gases turn over in half a second). (Stage 483) Its
+  zone and its wick's top are what its fuel passes through (`passing`, as the air between a pour's lip and what it
+  fills): the wick's top is fed its step's fuel at once and boils it at once, its vapour 739 K at steps of 1/240 s and
+  594 K at 1/60 s, a state of the step's length, not its own; the guide measures what they heat and burn, not them.
+  Every step the guide grew moved them, and it held the lamp at 1/240 s; it takes a quarter of the steps.
 - A reaction runs in a cell only where every species it names has thermodynamic data.
 
 **Demo subset:** malachite decomposition `Cu2CO3(OH)2(s) → 2 CuO(s) + CO2(g) + H2O(g)`, first

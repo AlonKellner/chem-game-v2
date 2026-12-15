@@ -186,6 +186,7 @@ paragraph: a line break inside one reads as a space.
 - (Stage 365, `docs/TDD_365_GEN_CACHE_ON_CI.md`) `.github/actions/gen-cache`: `chem-gen/` restored before a CI build (the build job's and the Godot job's) and saved after it, keyed by its entries, where it added one; `tools/gen_cache.py` (`list`, `key`; ctest `gen_cache_self_test`).
 - (Stage 336) `chem_flamegen`'s cycle rule: a rung's harmonics kept where its fluctuation's frequency is within `cycle_near` of its bore's (`flame_field.cpp`'s `solve`).
 - (Stage 481, `docs/TDD_481_FLAME_SOLVE_KEYS.md`) `chem_flamegen` compiles the solver alone (`flame_solve.cpp`, `flame_solve_data.cpp`, `sha256.cpp`) and keeps each rung in `CHEM_GEN_CACHE_DIR/flame-rungs/<key>.rung` (its numbers to their last bit), the key the solver's source text (`CHEM_FLAME_SOLVE_SOURCES`), the values of `data/flame.json` it read (`flame_field::data_of`'s `Read`), its burner, parameter and floor; only a rung the cache lacks is solved. `--missing` (the columns it lacks), `--column KIND:PARAM` (one solved into the cache: a runner's shard), `--self-test` (ctest `flamegen_self_test`); `CHEM_GEN_CACHE` on, off or check. The rule no longer goes through `cmake/cached_gen.cmake` (kept, with its self-test, for a generator to come). `tools/flame_fields.py` (`make flame-fields`): the missing columns solved on the runners and kept here; `tools/gen_cache.py` lists `chem-gen/`'s subdirectories too.
+- (Stage 505, `docs/TDD_505_FLAMES_SHARED.md`) `tools/flame_fields.py`'s store of rungs, the ref `refs/store/flame-rungs` (`Store`, `share`, `pull`; ctest `flame_fields_self_test`): `share_here` before a branch's gate is asked (`commit_gate.ask_here`), a remote run pushed (`remote.submit`) and a land queued; `pull` in `.github/actions/setup-linux` and `setup-mac`; `chem_flamegen --held` (the cache's entries of this tree's rungs); `make flame-share`.
 
 ## `native/game/include/lab/`
 
@@ -596,6 +597,7 @@ paragraph: a line break inside one reads as a space.
 - (Stage 450, `docs/TDD_450_HELD_BY_A_QUARTER.md`) `src/lab_step.cpp`'s `guided_step`: a held reaction (Stage 125's rule) cuts the guide by a quarter of the step at most.
 - (Stage 471, `docs/TDD_471_PINNED_AT_THE_LEAST.md`) `src/sim.cpp`'s `guide_after`: the pinned note (Stage 178) holds nothing where it would pass 1 at the lab's least step.
 - (Stage 479, `docs/TDD_479_SOLID_BY_ITS_CELL.md`) `src/sim.cpp`'s `guide_after`: a rated reaction's extent is weighed against a hundredth of its cell for a solid term, but a surface law's grains.
+- (Stage 483, `docs/TDD_483_COMBUSTION_FLAME.md`) `src/sim.cpp`'s `conduct_heat_once`: a passing cell's rated reactions' heat a source over the step (`ts`, `source`; not a cell at a phase change); `native/game/src/lab.cpp`: a spirit burner's zone and wick top `passing`; `data/converge/combustion.json`.
 ## `native/capi/`
 
 - `chem_api.h`: the game behind a plain C ABI (size-prefixed structs, borrowed views, statuses).
@@ -1010,6 +1012,9 @@ paragraph: a line break inside one reads as a space.
   and gate.yml's build step "the branch's known failures first".
 - (Stage 409, `docs/TDD_409_TRAIN_CPU_FREE.md`) `tools/train.py`'s `local_env`: a train's gates here (`fast_tier`,
   `full_here`) with `CHEM_PACE_CPU=off`, pace's CPU floor a note as on CI's runners.
+- (Stage 503, `docs/TDD_503_RECORDS_CHECKED_FIRST.md`) `tools/land.py`'s `one_side` (a marked experiment's record,
+  readings, points, pace floor and time from the side that moved it: `record_movers`) and `records_held` (checked on
+  the merged build, made again only where a digest differs); `tools/train.py points_once`, the pre-land, `make remake`.
 - (Stage 501, `docs/TDD_501_SHARE_BY_RUNNING.md`) `tools/commit_gate.py`'s `SHARE_BESIDE`, `OTHERS_RUN`: the share
   beside a train by the others' running jobs (`held_by_others`' third).
 - (Stage 408, `docs/TDD_408_TRAIN_FIRST.md`) one share of CI's runners for every run but a train's:

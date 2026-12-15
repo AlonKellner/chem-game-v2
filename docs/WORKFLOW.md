@@ -95,7 +95,9 @@ a stage, nearly all of it bookkeeping. The files two stages both change now merg
   `bench/verify`) and the experiment marked (`.git/.../records_remake`). The train (and `make pre-land`) makes its
   golden record, time and pace floor again on the merged build (`tools/land.py`'s `records_remade`: the record within
   its readings' resolutions of the kept one, else left out for the user) and commits them; in a worktree, `make
-  remake` does, and the gate fails while the mark stands. Shares are not measured on a merge: `shares_drift` holds
+  remake` does, and the gate fails while the mark stands. (Stage 503, `docs/TDD_503_RECORDS_CHECKED_FIRST.md`) First its
+  files are taken whole from the side that moved it and checked on the merged build: there digest for digest, nothing
+  is made again. Shares are not measured on a merge: `shares_drift` holds
   them. (Stage 416) An experiment whose record moved past its shares is named in `bench/verify/shares_pending.txt`
   (the train and `make remake` name those they made again), and `shares_drift` holds it to D34 alone. (Stage 456)
   The list merges by experiment (`tools/merge_lines.py`, the driver `pending`): an id either side took out stays out,
@@ -701,6 +703,11 @@ its prefix (`chem-gen-linux-`, the newest a run's branch or main holds) before t
 extension, and saved after them where the build added an entry, keyed by what it holds (`tools/gen_cache.py`, some
 8 MB). Main's compiler cache is saved once in four hours (Stage 308) and a branch's or a train's runs cannot save
 into it: without this each of their builds solved the flame fields again until main's next save.
+
+**A branch's rungs reach every build on GitHub through a store** (Stage 505, `docs/TDD_505_FLAMES_SHARED.md`): the ref
+`refs/store/flame-rungs`, which every build there reads (`setup-linux`, `setup-mac`). `make remote-check`,
+`make remote` and `make land` put this tree's rungs in it themselves where the solver or its data changed, and
+`make remote-check` has the runners solve first what nobody has. By hand: `make flame-share`. `FLAME_SHARE=0`: not shared.
 
 ## What keeps the gates quick
 
