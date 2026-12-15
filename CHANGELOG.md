@@ -1,5 +1,15 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-15, Stage 512; a frame waits for none of the lab's steps)
+
+- `docs/TDD_512_NOTHING_WAITS.md` (GAME_SPEC §13.1; R-GPU-5). The same picture, sooner; the lab's steps as they were.
+  - **Every frame of every experiment waited for the lab's steps**, since Stage 250: the Godot host asks each frame
+    whether two replays stand side by side, and the answer waited. It waits for nothing now.
+  - **The lab's view is made on the thread its steps run on**, and a supply's once: the screen's thread makes none.
+  - **The screen's list is made once a frame**, for what lies under the optical pass and what lies over it.
+  - The demo's waiting 9.4 ms a frame to 4.0, ammine's 8.0 to 5.5. Over every experiment as a person plays it, with
+    Stage 496: 94 % of the frames within 8.33 ms (87 %), and no phase of any experiment averages over it.
+
 ## 0.510.1 (2026-12-15, Stage 502; a pair side by side drawn at its frame's cost)
 
 - `docs/TDD_502_SIDE_BY_SIDE_COST.md` (GAME_SPEC §12, §13.20; R-GPU-5). The same picture, sooner.
