@@ -1498,6 +1498,117 @@ def culprit_search(scratch, tip, main_tip, carried, local, url, failures=None, k
     return (found[0], new, found[1]) if found else None
 
 
+# (Stage 493, docs/TDD_493_BUILD_CULPRIT.md) A train failed on its build (CI's build or Godot job), not its entries:
+# the files the compiler's errors name, matched to the one branch whose merge changed them, and that branch left out,
+# the rest made a train again at once. Before, such a train was halved: 2026-12-14, train 5123dd02b (465, 473, 474,
+# 476, 481, 482) failed on stage-474's world.cpp (std::fabs without <cmath>, the Godot job's build alone), and halving
+# would have taken some three more CI rounds to leave it out. Where no error names a file, or more than one branch (or
+# none) changed the files named (a header another branch changed, say), halved as before.
+COMPILE_ERROR = re.compile(r"(?:^|[\s'\"(])((?:/|\.{1,2}/)?[\w.+/-]+\.(?:c|cc|cpp|cxx|h|hh|hpp|hxx|inc|glsl|mm|m))"
+                           r":(\d+)(?::\d+)?:\s+(?:fatal\s+)?error:")
+BUILD_JOBS = ("build", "godot")
+BUILD_LOGS_MOST = 3
+
+
+def compile_errors(text):
+    """The source files TEXT's compiler errors name ("path:line[:col]: [fatal ]error:"), as written."""
+    return sorted({p for p, _ in COMPILE_ERROR.findall(text)})
+
+
+def compile_error_lines(text):
+    """TEXT's compiler errors as (path as written, line)."""
+    return sorted({(p, int(n)) for p, n in COMPILE_ERROR.findall(text)})
+
+
+def named(path, f):
+    """Whether a compiler's PATH (absolute, or relative to its build folder: ../core/src/x.cpp) is the repository's F."""
+    p = path
+    while p.startswith(("../", "./")):
+        p = p[3:] if p.startswith("../") else p[2:]
+    return bool(p) and (p == f or p.endswith("/" + f) or f.endswith("/" + p))
+
+
+def build_logs(run, why, lookup=None, fetch=None):
+    """The failed build and Godot jobs' logs of RUN (WHY: run_failures's lines, "<job>: failure (...)"): {job: text}."""
+    names = [w.split(": ", 1)[0] for w in why if ": failure" in w]
+    names = [n for n in names if ci.job_kind_of(n) in BUILD_JOBS][:BUILD_LOGS_MOST]
+    if not names:
+        return {}
+    r = os.environ.get("GITHUB_REPOSITORY") or (ci.repo() if not (lookup and fetch) else "o/r")
+    lookup = lookup or (lambda p: json.loads(ci.gh("api", p)))
+    fetch = fetch or (lambda job_id: ci.gh("run", "view", str(run), "-R", r, "--job", str(job_id), "--log-failed"))
+    ids = {j.get("name"): j.get("id") for j in lookup(f"repos/{r}/actions/runs/{run}/jobs?filter=latest&per_page=100")
+           .get("jobs", [])}
+    return {n: fetch(ids[n]) for n in names if ids.get(n)}
+
+
+def blame_branches(tip, main_tip, heads, carried, lines):
+    """(Stage 493) The one carried entry whose own commits wrote every one of LINES ([(file, line)]) as they stand at
+    TIP (git blame), its commits those its merge brought (HEADS[i]'s second parent, not main's); else None."""
+    owners = set()
+    for f, n in lines:
+        got = L.git("blame", "--porcelain", "-L", f"{n},{n}", tip, "--", f, check=False)
+        sha = (got.stdout.split() or [""])[0] if got.returncode == 0 else ""
+        if not re.fullmatch(r"[0-9a-f]{40}", sha):
+            return None
+        mine = [i for i, h in enumerate(heads)
+                if L.git("merge-base", "--is-ancestor", sha, f"{h}^2", check=False).returncode == 0
+                and L.git("merge-base", "--is-ancestor", sha, main_tip, check=False).returncode != 0]
+        if not mine:
+            return None
+        owners.add(mine[0])  # (the first merge that brought it: a later branch merged that one's tip)
+    return carried[owners.pop()][0] if len(owners) == 1 else None
+
+
+def build_culprit(tip, main_tip, carried, url, failures=None, logs=None, diff=None, blamed=None):
+    """(Stage 493) A train that failed on its build: (entry, the files its errors name, the log kept), the one branch
+    whose merge changed them; or None (halve)."""
+    run = run_of(url)
+    if not run:
+        return None
+    try:
+        got = (failures or ci.run_failures)(run)
+        if got.get("only_tests"):
+            return None  # (its entries: Stage 337's search)
+        texts = (logs or build_logs)(run, got.get("why") or [])
+    except (ci.Offline, OSError, ValueError, KeyError, RuntimeError) as e:
+        log(f"the train {tip[:9]}: its build's log not read ({str(e)[:100]}): halved")
+        return None
+    errors = sorted({p for t in texts.values() for p in compile_errors(t)})
+    if not errors:
+        if texts:
+            log(f"the train {tip[:9]}: its build failed, no compiler error naming a file ({', '.join(texts)}): halved")
+        return None
+    heads = prefixes(main_tip, tip, carried)
+    if None in heads:
+        log(f"the train {tip[:9]}: its merges not found one a branch: halved")
+        return None
+    diff = diff or (lambda a, b: L.out("diff", "--name-only", a, b).split())
+    by = []
+    for i, (e, _) in enumerate(carried):
+        files = diff(main_tip if i == 0 else heads[i - 1], heads[i])
+        hit = sorted({f for f in files for p in errors if named(p, f)})
+        if hit:
+            by.append((e, hit))
+    if len(by) > 1:  # (more than one changed the file: the lines in error, by whose commit wrote them)
+        lines = sorted({(f, n) for t in texts.values() for p, n in compile_error_lines(t) for _, hit in by for f in hit
+                        if named(p, f)})
+        who = (blamed or blame_branches)(tip, main_tip, heads, carried, lines)
+        if who is not None:
+            by = [(e, hit) for e, hit in by if e is who]
+    if len(by) != 1:
+        log(f"the train {tip[:9]}: its build failed in {', '.join(errors[:4])}, changed by "
+            + (", ".join(e["branch"] for e, _ in by) if by else "none of its branches") + ": halved")
+        return None
+    e, hit = by[0]
+    logf = os.path.join(L.cache_dir(), f"train.build.{tip[:9]}.log")
+    with open(logf, "w") as f:
+        for name, text in texts.items():
+            f.write(f"== {name}\n" + "\n".join(l for l in text.splitlines() if "error" in l.lower())[:20000] + "\n")
+    log(f"the train {tip[:9]} failed on its build in {', '.join(hit[:4])}: {e['branch']}'s merge brought what failed")
+    return e, hit, logf
+
+
 def halves(n):
     """A failed train of N: the first half, gated alone next (the rest wait for the next train)."""
     return max(1, n // 2)
@@ -1726,7 +1837,7 @@ def remade_on(ref, tip, main_tip, new_main, carried, why, make=None, changed_of=
     return new_tip, new_main, again
 
 
-def settle(tip, main_tip, carried, names, local, state, url, ref, search=None):
+def settle(tip, main_tip, carried, names, local, state, url, ref, search=None, builds=None):
     """A train's verdict acted on: landed (main and its branches pushed at once), or failed (alone: out of the queue;
     else halved, the first half gated next). What landed, [branch]; None where main moved meanwhile."""
     log(f"the train {tip[:9]}: {'local tier failed' if local != 'ok' else 'CI ' + state} {url}")
@@ -1811,23 +1922,27 @@ def settle(tip, main_tip, carried, names, local, state, url, ref, search=None):
                             f"the train's local tier failed: its log {url}") + "; fixed on the branch, make land again")
         log(f"{e['branch']}: failed alone: out of the queue")
         return []
-    # (Stage 337) the culprit found and left out, the rest made a train again at once; else halved
-    if LAND_CULPRIT != "0" and (search or lane_of_ref(ref)[0] != "tools"):  # (Stage 375: no build here: halved)
+    # (Stage 337) the culprit found and left out, the rest made a train again at once; else halved. (Stage 493) A build
+    # that failed: the branch that changed the files its errors name, either lane (nothing is built here)
+    found = None
+    if LAND_CULPRIT != "0" and local == "ok" and (builds or not search):
+        found = (builds or build_culprit)(tip, main_tip, carried, url)
+    if not found and LAND_CULPRIT != "0" and (search or lane_of_ref(ref)[0] != "tools"):  # (Stage 375: no build here)
         found = (search or culprit_search)(scratch_dir(lane_of_ref(ref)[1], lane_of_ref(ref)[0]), tip, main_tip, carried,
                                            local, url)
-        if found:
-            e, new, logf = found
-            others = [x["branch"] for x, _ in carried if x is not e]
-            with Queue() as q:
-                q.items = dequeued(q.items, {e["branch"]})
-            where = (f"CI's log: gh run view {run_of(url)} --log-failed" if local == "ok" and run_of(url) else
-                     f"the train's log: {url}")
-            outcome(e["branch"], "failed", train_url=url if local == "ok" else None, train_rerun=None, train_files=new[:20],
-                    train_hint=f"the train with {', '.join(others)} failed on {', '.join(new[:6])}"
-                               + (", ..." if len(new) > 6 else "") + f" ({where}); here they first fail with this "
-                               f"branch's merge (the train's merges bisected: {logf}); fixed on the branch, make land again")
-            log(f"{e['branch']}: its merge brings the failures: out of the queue; {', '.join(others)} made a train again")
-            return conduct_once([x for x, _ in carried if x is not e], lane_of_ref(ref)[0])
+    if found:
+        e, new, logf = found
+        others = [x["branch"] for x, _ in carried if x is not e]
+        with Queue() as q:
+            q.items = dequeued(q.items, {e["branch"]})
+        where = (f"CI's log: gh run view {run_of(url)} --log-failed" if local == "ok" and run_of(url) else
+                 f"the train's log: {url}")
+        outcome(e["branch"], "failed", train_url=url if local == "ok" else None, train_rerun=None, train_files=new[:20],
+                train_hint=f"the train with {', '.join(others)} failed on {', '.join(new[:6])}"
+                           + (", ..." if len(new) > 6 else "") + f" ({where}); here they first fail with this "
+                           f"branch's merge (the train's merges bisected: {logf}); fixed on the branch, make land again")
+        log(f"{e['branch']}: its merge brings the failures: out of the queue; {', '.join(others)} made a train again")
+        return conduct_once([x for x, _ in carried if x is not e], lane_of_ref(ref)[0])
     first = [e for e, _ in carried][:halves(len(carried))]
     log(f"failed: halved, {', '.join(e['branch'] for e in first)} alone next")
     return conduct_once(first, lane_of_ref(ref)[0])
@@ -2599,6 +2714,7 @@ def self_tests():
     self_test_416()
     self_test_447()
     self_test_492()
+    self_test_493()
     self_test_348()
     self_test_355()
     self_test_358()
@@ -3179,6 +3295,68 @@ def self_test_492():
         g("merge", "--abort")
     finally:
         shutil.rmtree(d, ignore_errors=True)
+
+
+def self_test_493():
+    """(Stage 493) A train that failed on its build: the one branch whose merge changed the files its compiler errors
+    name is the culprit; none named, or more than one branch (or none) changed them: halved (None)."""
+    godot = ("gate (full) / godot\tUNKNOWN STEP\t2026-12-14T21:23:57Z ../core/src/world.cpp:825:28: error: no member "
+             "named 'fabs' in namespace 'std'\n/home/runner/work/r/r/native/game/src/ui.cpp:12: fatal error: 'x.hpp' "
+             "file not found\nwarning: unused\nsrc/a.cpp:3:1: warning: not an error\nld: error: undefined symbol: f")
+    assert compile_errors(godot) == ["../core/src/world.cpp", "/home/runner/work/r/r/native/game/src/ui.cpp"], \
+        compile_errors(godot)
+    assert named("../core/src/world.cpp", "native/core/src/world.cpp")
+    assert named("/home/runner/work/r/r/native/game/src/ui.cpp", "native/game/src/ui.cpp")
+    assert not named("../core/src/world.cpp", "native/core/src/other_world.cpp")
+    assert not named("../core/src/world.cpp", "native/game/src/world.cpp.bak")
+    import tempfile
+    saved = {n: globals()[n] for n in ("prefixes", "log")}
+    said = []
+    saved_dir = os.environ.get("LAND_STATE_DIR")
+    with tempfile.TemporaryDirectory() as d:
+        os.environ["LAND_STATE_DIR"] = d
+        try:
+            globals()["log"] = said.append
+            globals()["prefixes"] = lambda main_tip, tip, carried: ["h1", "h2", "h3"]
+            carried = [({"branch": f"stage-{i}", "stage": i}, "c") for i in (1, 2, 3)]
+            built = {"only_tests": False, "why": ["gate (full) / godot: failure (Build)"]}
+            changes = {("M", "h1"): ["native/game/src/lab.cpp"], ("h1", "h2"): ["native/core/src/world.cpp", "docs/x.md"],
+                       ("h2", "h3"): ["tools/x.py"]}
+            diff = lambda a, b: changes[(a, b)]
+            url = "https://x/actions/runs/9/job/1"
+            got = build_culprit("T", "M", carried, url, failures=lambda run: built,
+                                logs=lambda run, why: {"gate (full) / godot": godot}, diff=diff)
+            assert got and got[0]["branch"] == "stage-2" and got[1] == ["native/core/src/world.cpp"], got
+            assert os.path.exists(got[2]) and "fabs" in open(got[2]).read()
+            # a file two branches changed: the lines in error, by whose commits wrote them (git blame); not one: halved
+            changes[("M", "h1")] = ["native/core/src/world.cpp"]
+            blames = []
+            got = build_culprit("T", "M", carried, url, failures=lambda run: built, logs=lambda run, why: {"g": godot},
+                                diff=diff, blamed=lambda tip, m, heads, c, lines: blames.append(lines) or c[1][0])
+            assert got and got[0]["branch"] == "stage-2" and blames == [[("native/core/src/world.cpp", 825)]], (got, blames)
+            assert build_culprit("T", "M", carried, url, failures=lambda run: built,
+                                 logs=lambda run, why: {"g": godot}, diff=diff, blamed=lambda *a: None) is None
+            assert any("stage-1, stage-2: halved" in t for t in said), said
+            # no compiler error naming a file (a link's error): halved
+            assert build_culprit("T", "M", carried, url, failures=lambda run: built,
+                                 logs=lambda run, why: {"g": "ld: error: undefined symbol: f"}, diff=diff) is None
+            # failed on its entries alone: Stage 337's search, not this
+            assert build_culprit("T", "M", carried, url, failures=lambda run: {"only_tests": True},
+                                 logs=lambda run, why: 1 / 0, diff=diff) is None
+            # build_logs: only the failed build and Godot jobs' logs, by their ids
+            asked = []
+            jobs = {"jobs": [{"name": "gate (full) / godot", "id": 5}, {"name": "gate (full) / build-linux", "id": 6},
+                             {"name": "gate (full) / shard-linux (2)", "id": 7}]}
+            got = build_logs("9", ["gate (full) / godot: failure (Build)", "gate (full) / shard-linux (2): failure (x)",
+                                   "gate (full) / build-linux: cancelled"],
+                             lookup=lambda p: jobs, fetch=lambda i: asked.append(i) or f"log {i}")
+            assert got == {"gate (full) / godot": "log 5"} and asked == [5], (got, asked)
+        finally:
+            globals().update(saved)
+            if saved_dir is None:
+                os.environ.pop("LAND_STATE_DIR", None)
+            else:
+                os.environ["LAND_STATE_DIR"] = saved_dir
 
 
 def self_test_447():
