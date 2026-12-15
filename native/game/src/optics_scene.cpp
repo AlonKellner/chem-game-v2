@@ -2893,7 +2893,7 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 			// (Stage 174) and its heap as the flat read has it (FORM w, MORE z): what a ray from a vessel in front of it meets
 			// there (a malachite heap dissolving under a bottle held over it left kept beams through it as they were, O12)
 			lying = fnv(&t[at + FORM * 4 + 3], sizeof(float), lying);
-			lying = fnv(&t[at + MORE * 4 + 2], sizeof(float), lying);
+			lying = fnv(&t[at + MORE * 4 + 2], 2 * sizeof(float), lying); // (MORE w, its level: Stage 473)
 			for (const OpticsSection &section : scene.sections) {
 				if (section.body != b) {
 					continue;
