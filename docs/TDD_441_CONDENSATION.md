@@ -227,7 +227,26 @@ ends when the ice is, so it reads the step's length), copper_cycle's funnel 60.9
 ice bath's water 126.28 -> 126.21 g (6.6), alum's crucible's ethanol 4.26 -> 4.29 g (3.1), precipitate's beaker's water
 69.99 -> 70.00 g (1.2), the demo's flask's water 7.567 -> 7.578 g (1.1), and rates, whose tutorial Stage 316 changed
 (30 commands, 26). The ice baths move the most: Stage 316's solids born in the liquid meet this stage's frost and dew
-on their cold walls. The largest move of each, by cause, against main before 316:
+on their cold walls.
+
+Made again on main's merge with Stages 483 to 516 and Stage 490, after the dry crucible's fix (above), 2026-12-15: every
+record within its resolutions of one this branch or main had approved, but three. magnesium_oxide, against Stage 490's:
+the dried crucible 423.84 -> 424.96 C (11 resolutions), its masses within (the user's approval). copper_cycle and
+vacuum are listed in "Two on the last merge", below. The demo and pressure sessions within (0.18 and 0.54 of a
+resolution); the demo's steps 8,011 -> 7,593.
+
+**Two on the last merge**, each played again with every step's limits scaled down (`LAB_GUIDE_SCALE`). Both readings are
+the step's length, not a new behaviour: the record and the new reading stand on either side of, or within 0.05 g of,
+what finer steps read.
+
+| Experiment | Reading | This branch's | Now | Steps x 0.5 | x 0.25 | x 0.1 | Moved by |
+|---|---|---|---|---|---|---|---|
+| copper_cycle | step 12: the drained funnel, C | 61.94 | 61.11 | 61.15 | 61.39 | 61.51 | the dry crucible's fix (the merge without it: 61.94) |
+| copper_cycle | step 12: the flask's water, g | 50.446 | 50.492 | 50.572 | 50.681 | 50.818 | the same |
+| copper_cycle | step 15: the beaker, C | 49.61 | 50.32 | 50.21 | 50.03 | 49.93 | the same |
+| vacuum | step 15: the flask's water, g | 95.720 | 95.678 | 95.607 | 95.713 | 95.730 | the merge (the same without the fix) |
+
+The largest move of each, by cause, against main before 316:
 
 **Steam held on a heated vessel's cooler walls** (up to 108 g/m^2 of its inside above the liquid; run back past it):
 its liquid reads the less by what its walls hold.
