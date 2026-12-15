@@ -51,6 +51,12 @@ CORE, Spiral and PubMed Central refuse an automated reader: nothing of theirs wa
   the daylight the eye sees is a sliver, that is up to 10 nm: the cuts about the 766.5 nm line missed it. With 22 they
   stand within 0.04 nm of it (`test_flame.cpp`: no red speck).
 
+- **O4's `4_boiling` fails, and on main's flame alike.** Over 2 recorded (Stage 442), this stage's runs had 6, 7, 11, 6 and
+  5 pixels visibly off, Stage 488's tree (main's flame) 8 and 6 beside them on the same afternoon: the rim of the flask over
+  the burner, TDD 294's. `4_infrared` had some 137 off in three of this stage's runs and one of the two of Stage 488's. The
+  measured spectra's 1 nm spikes were suspected first: smoothed by 10 nm the counts were 5 and 6, so the smoothing was
+  taken out.
+
 ## 4. The design
 
 - **Three tables, mixed** (`tools/flame_light.py`; `data/optics/flame_{ch,c2,co2}.csv`): `media.json`'s `flame_cone`,
@@ -74,7 +80,7 @@ CORE, Spiral and PubMed Central refuse an automated reader: nothing of theirs wa
 | 2 | The emitters, the blend, the gates | done |
 | 3 | Potassium's violet, copper chloride's blue | done |
 | 4 | The flicker's hue | done: 5.1 to 2.8 off (the still flame's own frames 2.3) |
-| 5 | The GPU: O4, the passes' cost, pictures | |
+| 5 | The GPU: O4, the passes' cost, pictures | O4 as main's (§3) |
 | 6 | The user's look | |
 
 ## Open
@@ -83,3 +89,5 @@ CORE, Spiral and PubMed Central refuse an automated reader: nothing of theirs wa
 - CO2* against CH* is one mixture's (phi 1.22) at every valve; a spirit flame's blue is methane's.
 - The other metals' chlorides (strontium's, calcium's, barium's) are not drawn: in a watery drop the source shows none.
 - Potassium's faint continuum: no measured strength was found.
+- O4's record for `4_boiling` (2) and `4_infrared` (7) is under what main's own runs show: to be written again with the
+  user's approval, and the infrared's patch of some 137 pixels looked into.
