@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-14, Stage 487; what is held up coloured by its own solids)
+## 0.492.6 (2026-12-14, Stage 487; what is held up coloured by its own solids)
 
 - `docs/TDD_487_CLOUD_COLOUR.md` (GAME_SPEC §11 "A sediment's strata coloured", §20; T-LIQ-20's follow-on, TDD 476's
   Open; the user's choice). **A change of the picture**: no reading, digest or record moves.
