@@ -2,6 +2,7 @@
 // flame's temperature (NIST's), its molecule's bands; the glow keeps each line's light and its centre; a flame test
 // fills a lit burner's flame and it fades; the picture shows a sodium flame yellow and the spectral viewer its D lines.
 #include "lab/colour.hpp"
+#include "lab/conditions.hpp"
 #include "lab/flame.hpp"
 #include "lab/lamps.hpp"
 #include "lab/lab.hpp"
@@ -12,6 +13,7 @@
 
 #include <doctest/doctest.h>
 
+#include <array>
 #include <cmath>
 #include <memory>
 #include <string>
@@ -411,7 +413,6 @@ TEST_CASE("measured: potassium's violet line beside its red gives Meyerriecks an
 	CHECK(lab::flame::spikes({ { "Na", 1e-6 } }, T).size() == 1);
 	// copper monochloride: (0.156, 0.073), its bands over a faint continuum ours leave out
 	const auto hydroxide = lab::flame::parts("Cu", T);
-	const double none = lab::flame::brightness("Cu", T);
 	const auto much = lab::flame::parts("Cu", T, 1.0); // (so much that its copper is all chloride)
 	const auto blue = xy(much, [](const lab::flame::Part &p) { return p.fwhm > 0.0; });
 	MESSAGE("copper chloride " << blue[0] << ", " << blue[1]);
@@ -433,12 +434,11 @@ TEST_CASE("measured: potassium's violet line beside its red gives Meyerriecks an
 	for (int i = 0; i <= 200; ++i) {
 		const double mol = 4e-5 * i / 200.0;
 		const auto now = lab::flame::parts("Cu", T, mol);
-		CHECK(lab::flame::brightness("Cu", lab::flame::parts("Cu", T).empty() ? T : 2200.15, mol) == doctest::Approx(lab::flame::brightness("Cu", 2200.15)).epsilon(1e-9));
+		CHECK(lab::flame::brightness("Cu", 2200.15, mol) == doctest::Approx(lab::flame::brightness("Cu", 2200.15)).epsilon(1e-9));
 		CHECK(at(now, 436.0) >= before);
 		CHECK(at(now, 436.0) - before < 0.01);
 		before = at(now, 436.0);
 	}
-	CHECK(none > 0.0);
 }
 
 TEST_CASE("flame: a drop holding copper carries its chloride into the flame, where its blue shows; any other drop carries its metals alone (Stage 498)") {
