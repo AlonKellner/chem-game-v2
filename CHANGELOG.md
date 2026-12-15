@@ -1,5 +1,13 @@
 # GAME_SPEC version history
 
+## 0.505.0 (2026-12-15, Stage 505; the flame fields are solved once, for GitHub's builds too)
+
+- `docs/TDD_505_FLAMES_SHARED.md` (T-DEV). No behaviour of the lab changes, no record and no flame does.
+  - **A change to the flame solver** is solved once: its rungs go into a store in the repository
+    (`refs/store/flame-rungs`) before a branch's gate, a remote run or a land asks GitHub to build them, and every build
+    there takes them from it in two seconds. 25 builds had solved the last two changes again in 18 hours, 521 minutes
+    of it, and a train that took 23 minutes took 76.
+
 ## 0.503.1 (2026-12-14, Stage 483; the spirit lamp's flame: its heat over the step, its zone passing)
 
 - `docs/TDD_483_COMBUSTION_FLAME.md` (R-CORE-1, pace; GAME_SPEC §5, §13). Combustion held every step at 1/240 s: the
