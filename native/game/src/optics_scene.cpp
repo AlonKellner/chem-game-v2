@@ -71,19 +71,17 @@ double slope_of(const lab::ItemView &v) {
 	return bulky(v) > 1.0 ? 0.0 : REPOSE;
 }
 constexpr float HEAP_HELD_PX = 1.0f / 64.0f; // (Stage 431) a heap's move under which it is drawn as it was
-const double COLOUR_HELD = std::getenv("LAB_COLOUR_HELD") != nullptr ? std::atof(std::getenv("LAB_COLOUR_HELD")) : lab::OPTICS_COLOUR_HELD; // TEMP
 constexpr float SLUDGE_FOOT_PX = 65536.0f; // (Stage 316) a level sludge's foot: its height over it falls by a 65,536th of itself a pixel
 constexpr double EXTINCTION_EFFICIENCY = 2.0; // of a particle much larger than the wavelength
 constexpr double GREY = 0.5; // the reflectance of a solid with no spectrum
 
-const double SURFACE_HELD_PX = std::getenv("LAB_SURFACE_HELD") != nullptr ? std::atof(std::getenv("LAB_SURFACE_HELD")) : lab::OPTICS_SURFACE_HELD_PX; // TEMP
 // the numbers of a body's lie that say where its liquid's surface is, all lengths (cm): its level, its vortex, its shape
 constexpr int SURFACE_PARTS[] = { 15, 16, 17, 18, 20, 21, SURFACE_LIE + 1, SURFACE_LIE + 2, SURFACE_LIE + 4, SURFACE_LIE + 5, SURFACE_LIE + 6, SURFACE_LIE + 7, SURFACE_LIE + 8, SURFACE_LIE + 9, SURFACE_LIE + 10, SURFACE_LIE + 11 };
 // (Stage 496) Whether a set's rows as they are now would be seen no different from those drawn: what absorbs (its liquid's
 // and its gas's extinction, 1/cm) over the body's width, a solid's reflectance as it is; every other row (its indices, its
 // glass, its glow, its bands) the same to the bit. The change of light weighed by its cube root, as lightness is: what
 // hardly any light gets through may move by more.
-bool seen_alike(const float *was, const float *now, double across_cm, double most = COLOUR_HELD) {
+bool seen_alike(const float *was, const float *now, double across_cm, double most = OPTICS_COLOUR_HELD) {
 	for (int row = 0; row < TEMPS_ROW; ++row) {
 		const float *a = was + row * ROW, *b = now + row * ROW;
 		if (std::equal(a, a + ROW, b)) {
@@ -2197,11 +2195,11 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 					break;
 				}
 				const double *drawn = &scene.lies[static_cast<size_t>(was.body) * SHAPE_BLOCK * 4];
-				const double most = SURFACE_HELD_PX * static_cast<double>(t[here + FORM * 4 + 1]);
+				const double most = OPTICS_SURFACE_HELD_PX * static_cast<double>(t[here + FORM * 4 + 1]);
 				const float row_drawn = scene.table[there + FORM * 4 + 2];
 				bool near_it = std::equal(&t[here + RECT * 4], &t[here + RECT * 4] + 4, &scene.table[there + RECT * 4]) && t[here + FORM * 4 + 1] == scene.table[there + FORM * 4 + 1] &&
 						std::equal(lie + 2, lie + 15, drawn + 2) && lie[SURFACE_LIE] == drawn[SURFACE_LIE] && lie[SURFACE_LIE + 3] == 0.0 && drawn[SURFACE_LIE + 3] == 0.0 &&
-						rows[static_cast<size_t>((set * ROWS_PER_SET + BANDS_ROW) * ROW)] == 0.0f && std::abs(static_cast<double>(t[here + FORM * 4 + 2]) - static_cast<double>(row_drawn)) < SURFACE_HELD_PX;
+						rows[static_cast<size_t>((set * ROWS_PER_SET + BANDS_ROW) * ROW)] == 0.0f && std::abs(static_cast<double>(t[here + FORM * 4 + 2]) - static_cast<double>(row_drawn)) < OPTICS_SURFACE_HELD_PX;
 				for (const int k : SURFACE_PARTS) {
 					near_it = near_it && std::abs(lie[k] - drawn[k]) < most;
 				}

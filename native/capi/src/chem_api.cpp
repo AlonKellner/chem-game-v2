@@ -15,7 +15,6 @@
 #include "lab/ui.hpp"
 #include "lab/verify.hpp"
 
-#include <cstdlib>
 #include <algorithm>
 
 #include <cmath>
@@ -545,10 +544,10 @@ double cg_ui_frame_cost(cg_ui *ui, double frame_ms, double cpu_ms) {
 	}
 	if (ui->detailed) {
 		ui->detailed = false; // (Stage 484: a level's frame; a miss lowers the level first)
+		ui->governor.lifted(frame_ms, cpu_ms, ui->load);
 		return ui->governor.points();
 	}
-	static const bool by_load = std::getenv("LAB_GOV_LOAD") == nullptr; // TEMP
-	return ui->governor.frame(frame_ms, cpu_ms, by_load ? ui->load : 0.0);
+	return ui->governor.frame(frame_ms, cpu_ms, ui->load);
 }
 
 int32_t cg_ui_frame_detail(cg_ui *ui, double frame_ms, double cpu_ms, double load) {

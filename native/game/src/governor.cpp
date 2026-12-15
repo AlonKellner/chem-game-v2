@@ -192,6 +192,12 @@ double Governor::frame(double frame_ms, double cpu_ms, double load) {
 	return points_;
 }
 
+void Governor::lifted(double frame_ms, double cpu_ms, double load) {
+	if (load > 0.0 && frame_ms > 0.0 && frame_ms <= std::max(target_ms_, cpu_ms) * SLACK) {
+		load_ = load;
+	}
+}
+
 void Governor::calm_reset() {
 	stuck_ = 0;
 	stuck_missed_ = 0;

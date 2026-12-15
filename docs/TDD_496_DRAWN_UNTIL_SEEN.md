@@ -77,7 +77,66 @@ colouring no longer starts again.
 
 ### On the GPU
 
-GPU_TABLE
+The zoom play pass by pass (`make pass-times PLAY=data/plays/zoom.json TURNS=3 FPS=15`: the governor off, each pass ended
+and waited for, the frames held to 15 a second; the M3 Pro; the passes' sum, ms, with the lean pass and the corrections
+of it), the holds against none:
+
+| Mark | Held: the sum (lean, corrections) | None held |
+|---|---|---|
+| held at the fit | 6.2 (0.9, 0.2) | 7.6 (1.3, 1.0) |
+| held at 1.6x | 7.4 (0.9, 0.9) | 9.3 (1.6, 1.4) |
+| held at 2.4x | 6.8 (0.8, 0.2) | 14.1 (5.3, 1.0) |
+| settling at 3.8x | 8.6 (1.1, 1.0) | 20.4 (10.9, 6.5) |
+| held at 3.8x | 8.4 (1.0, 1.0) | 19.9 (11.0, 5.0) |
+| arriving at 6x | 22.0 (1.4, 13.1) | 24.3 (9.1, 5.3) |
+| settling at 6x | 16.4 (1.2, 2.6) | 24.3 (9.1, 5.0) |
+| held at 6x | 19.2 (1.3, 7.0) | 24.6 (9.1, 4.5) |
+
+The lean pass, the colouring that was a close view's frame (TDD 495 §1), is a millisecond at every view. What is left at
+6x is the corrections (the rims settle now, where they were started again) and the full pass's 4 to 5 ms (8,000 pixels
+past the records' pool traced again a frame: the next stage's).
+
+### The governor at an arrival
+
+The first governed run held its gain at the marks that hold and lost it where a view arrives: 21.6 ms a frame over the
+first 24 at 6x for 14.1, 21.8 for 18.0 at 3.8x, in all three turns. A settled view asks for little now, so its frames keep
+the target at any budget and the rays' budget climbs back whole; the closer view, every pixel asking, spent all of it,
+and the governor halves it once in ten frames (a cut is judged before the next). It had not shown because the views
+before had never let the budget climb.
+
+So **a load grown by a quarter or more begins with as much less of the budget as it is more** (`Governor::frame`'s
+`load`: the pixels read by rays, which the host tells already for the limits' levels, Stage 484), and is raised as its
+frames keep the target. While the limits are lifted the load is followed by the frames that keep it (`Governor::lifted`),
+so that a zoom of several steps counts its last one alone: counted from the fit, a still bottle had its finer picture
+back later at 2.4x and 3.8x (found by the levels of the first timing).
+
+A player's governed frame (`GOVERNED=1 TURNS=3`, mean ms over a mark, the middle of three turns; other sessions' builds on
+the machine, a load of 11 to 14), the stage against neither rule:
+
+| Mark (tubes in their bath) | The stage | As before |
+|---|---|---|
+| settling at the fit | 8.5 (the limits' level 2.2) | 8.7 (0.1) |
+| held at the fit | 9.7 (1.4) | 8.8 (0) |
+| arriving at 1.6x | 13.0 | 15.7 |
+| settling at 1.6x | 9.7 | 10.6 |
+| arriving at 2.4x | 14.7 | 14.0 |
+| settling at 2.4x | 9.8 | 11.6 |
+| held at 2.4x | 10.9 | 12.4 |
+| arriving at 3.8x | 16.2 | 16.3 |
+| settling at 3.8x | 10.1 | 11.5 |
+| held at 3.8x | 10.1 | 11.8 |
+| arriving at 6x | 14.9 | 14.8 |
+| settling at 6x | 12.5 | 13.1 |
+| held at 6x | 13.6 | 14.1 |
+
+A tenth to a fifth off the frame from 1.6x to 3.8x, some 4 % at 6x, where the governor spends what the colouring leaves on
+the corrections. At the fit the room goes to the picture: the five limits on a ray are lifted there most of the time,
+where they never could be (the level in brackets), for a frame up to a millisecond longer. The tubes play (timed before
+`lifted`): its close view 12.6 from 15.9, the rest within the turns. The cost play, the nested vessels and the still
+bottle (its levels as before): within the turns. No error of the engine's in any run.
+
+The views still over 8.33 ms are not held by the colouring any more: at 3.8x the passes take 8.4 ms at the whole budget
+and the player's frame 10.1.
 
 ## 4. Measured and left out
 
@@ -97,6 +156,11 @@ steps. The rest are real moves of the picture, so no hold is built; what they co
   moves 64 times for 227 (44 of them the surface's, 20 the colours', whose strength is stepped already, as its index is); the light at most 0.0008 of its
   cube root from what it is;
 - **O43's self-test**: fires on a colour a tenth stronger and on a level a millilitre higher;
+- **a view come closer begins with less** (`test_governor.cpp`, O34 (f)): an arrival's first 24 frames 10.5 ms for 12.9 on
+  a modelled GPU, a light bench's budget whole again after 40 frames, a load grown by less than a quarter nothing, and
+  the growth counted from the last frame kept while the limits are lifted;
+- Stage 495's case of the tubes in their bath (`test_work.cpp`) asked for under half the lean steps with the turns: far
+  fewer pixels change now (116,000 waits from a million), and it asks for fewer;
 - Stage 248's case (a change in a tube of the bath seen close traces only the rays that meet it) now waits for two
   visible changes: its 40 frames met none.
 
@@ -108,5 +172,5 @@ steps. The rest are real moves of the picture, so no hold is built; what they co
 | 2 | The colours held; the surface held; the study and the pictures against the truth (§2, §3) | Done |
 | 3 | O43, its self-test, the drift (§5) | Done |
 | 4 | An index held: measured, left out (§4) | Done |
-| 5 | The GPU, turn about with both holds off (§3) | |
+| 5 | The GPU, turn about with both holds off; the governor at an arrival (§3) | Done |
 | 6 | The user's look and the sign-off | |

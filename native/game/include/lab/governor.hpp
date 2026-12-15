@@ -69,6 +69,9 @@ public:
 	// shortens: the screen, the scene, the pass sent, the list painted), ms. Returns the next frame's budget. (Stage 496)
 	// `load`: the pixels read by rays, what a view's cost follows (0: not told)
 	double frame(double frame_ms, double cpu_ms, double load = 0.0);
+	// (Stage 496) One that is a level of detail's (Detail, below: its misses lower the level, the budget stays): where it
+	// kept the target the budget holds for its load, and a closer view's growth is counted from there
+	void lifted(double frame_ms, double cpu_ms, double load);
 	double points() const { return points_; }
 	double ceiling() const { return ceiling_; }
 	double target_ms() const { return target_ms_; }

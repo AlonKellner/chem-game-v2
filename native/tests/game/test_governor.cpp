@@ -434,6 +434,12 @@ TEST_CASE("governor: a view come closer begins with the budget's share of what i
 	MESSAGE("a light bench's budget whole again after " << light.whole_after << " frames");
 	CHECK(light.whole_after > 0);
 	CHECK(light.whole_after < 120);
+	// views come closer while the limits are lifted (a Detail's frames, kept): the growth is counted from the last of them
+	lab::Governor g(CEILING);
+	g.frame(8.0, 3.0, 100000.0);
+	g.lifted(8.0, 3.0, 400000.0);
+	g.lifted(20.0, 3.0, 800000.0); // (missed: the closer view's, its level lowered)
+	CHECK(g.frame(20.0, 3.0, 800000.0) == doctest::Approx(0.5 * CEILING));
 	// a load grown by less than a quarter: as it was
 	CHECK(arrive({}, 480000.0, 5.0, 0.004).whole_after == 1);
 }
