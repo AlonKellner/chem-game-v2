@@ -18,19 +18,25 @@ inline constexpr int NM = 401; // 380 to 780 nm at 1 nm
 struct Part {
 	double nm = 0.0, fwhm = 0.0, share = 0.0;
 };
-std::vector<Part> parts(const std::string &element, double kelvin);
+std::vector<Part> parts(const std::string &element, double kelvin, double chloride_mol = 0.0); // (Stage 498) beside so much chloride in the flame
 // how bright an element's atoms are at a temperature against sodium's at 1927 C (Boltzmann's sum over its lines over
 // its ground level's g), times what its bands add
-double brightness(const std::string &element, double kelvin);
+double brightness(const std::string &element, double kelvin, double chloride_mol = 0.0);
 // the elements a flame shows
 bool shows(const std::string &element);
+// (Stage 498) what shows no light of its own but in a metal's molecule (chlorine), and the metals it shows in (copper, its
+// CuCl's blue beside its CuOH's green)
+bool binds(const std::string &element);
+bool chloride_shows(const std::string &element);
 // the light of what is in a flame (each element's mol) at its temperature: at each nanometre from 380, a multiple of
 // the room's light there per pixel of path; each line's light put on the two nanometres about its centre in shares
 // that keep its whole and its centre (a row read straight between its nanometres integrates to it exactly)
 std::array<double, NM> glow(const std::vector<std::pair<std::string, double>> &elements_mol, double kelvin);
 // Where the glow spikes (GAME_SPEC §12.5): the nanometres [from, to] each of its narrow lines' light lies across (its two
 // bins and the slopes the pass reads between them), those that overlap merged, at most `most`, the brightest; the
-// pass cuts its bands there, so each spike is read by a point of its own every frame and none is missed.
+// pass cuts its bands there, so each spike is read by a point of its own every frame and none is missed. (Stage 498)
+// While `most` allows, a run is given as pairs a nanometre apart, so it is cut at each of its whole nanometres: the glow
+// is straight between them, and a band's middle is its mean.
 std::vector<std::pair<double, double>> spikes(const std::vector<std::pair<std::string, double>> &elements_mol, double kelvin, int most = 8);
 // how long a drop's metal lasts in a flame (s, its 1/e time) and what a loop carries of a solution (mL)
 double fade_s();

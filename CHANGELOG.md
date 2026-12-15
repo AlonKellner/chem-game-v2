@@ -10,6 +10,39 @@
   - The demo's waiting 9.4 ms a frame to 4.0, ammine's 8.0 to 5.5. Over every experiment as a person plays it, with
     Stage 496: 94 % of the frames within 8.33 ms (87 %), and no phase of any experiment averages over it.
 
+## 0.510.3 (2026-12-15, Stage 507; a gas burned as its mouth brings it)
+
+- `docs/TDD_507_BURNED_AS_IT_COMES.md` (R-CORE-1; GAME_SPEC §11). The mouth's exchange filled a cell as if nothing
+  burned while it did, so a flare burned slower at longer steps: magnesium's crucible, ten seconds after its lid was
+  back, 1,464 °C at 1/240 s against some 1,432 °C converged.
+  - The exchange of a gas the cell's rated reactions burn is solved with that burning over the step, and what comes in
+    by it displaces as much of the gas the cell holds, none against its fraction nor past equal (E1).
+  - In guided steps the flare's worst reading is 14 resolutions from its converged run (285 before).
+  - Magnesium oxide's record moved beyond its resolution, approved by the user: the crucible after the flare 2,893.8 to
+    2,911.3 °C. Six others moved within theirs; 72 are the same.
+
+## 0.510.2 (2026-12-15, Stage 498; a flame's light from measured spectra)
+
+- `docs/TDD_498_FLAME_LIGHT.md` (T-BURN-2, R-BURN-1). The picture alone: no instrument's reading, digest or record moves.
+  - **A flame's blue is measured**: CH*'s bands, C2*'s Swan bands and CO2*'s continuum, each made ahead from its source's
+    constants (`tools/flame_light.py`), in place of Gaussians placed by eye. Mixed as Nori's spectrum of a methane flame
+    has them, which they give to within 5 % of its peak.
+  - **The inner cone turns with the air**: C2* against CH* by the equivalence ratio (Kojima et al.): violet-blue wide
+    open, blue-green as the collar closes. The mantle over it is CO2*'s continuum; a diffusion flame's mostly CH*'s. Each
+    as bright as it was.
+  - **A flickering flame holds its hue** where yellow soot and blue mantle puff unlike (TDD 314's Open): a ratio for each
+    of CIE X, Y and Z in place of one, with no more of a pixel kept.
+  - **Potassium's lilac**: its violet pair at its measured share of its red one (Meyerriecks and Kosanke).
+  - **Potassium's red is its spectrum's**: single pixels had it deep red and the rest not at all, and with that put right
+    it was ten times too bright, as the light's table took its last 65 nm for even. Its colour there is read by the
+    nanometre (GAME_SPEC §12.2): by hand 0.330 of the room's red, drawn 0.321, in the truth 0.323.
+  - **A metal's flame has no grain**: each line is cut at its whole nanometres, so a pixel has its light exactly
+    (between neighbours on the eye metric, potassium's 6.5 to 0.8, sodium's 15.7 to 3.2).
+  - **No faint blocks beside a puffing flame**: a light never under nought has no harmonic over twice its mean, and the
+    flame's ladders are held to that as they are read.
+  - **Copper chloride's blue**: its CuCl bands beside its hydroxide's green, by the chloride the drop held. A drop
+    carries its chloride into the flame only with copper; a flame's load in umol counts its metals alone.
+
 ## 0.510.1 (2026-12-15, Stage 502; a pair side by side drawn at its frame's cost)
 
 - `docs/TDD_502_SIDE_BY_SIDE_COST.md` (GAME_SPEC §12, §13.20; R-GPU-5). The same picture, sooner.
