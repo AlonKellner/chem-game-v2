@@ -220,6 +220,10 @@ auto Ui::Impl::names_now() const -> std::vector<std::string> {
 		}
 		if (spectro_buttons(i).empty()) {
 			add((it.kind == "vessel" ? "cap:" : "valve:") + id + "@0");
+			if (it.gas) { // (Stage 523)
+				add("collar:" + id + "@0");
+				add("collar:" + id + ":follow");
+			}
 		} else {
 			add("nm:" + id + "@" + text_of("%g", spectro::model().first_nm)); // (a spectrophotometer's slider: its wavelength)
 		}
@@ -330,6 +334,9 @@ auto Ui::Impl::name_at(float x, float y, std::string_view begun) const -> std::s
 	if (best == "panel:slider@0.5") {
 		const Rect s = pour_slider();
 		return "panel:slider@" + share_text((x - s.x) / s.w);
+	}
+	if (family == "collar:" && at != std::string::npos && collar_rect(item_index(id), r)) {
+		return family + id + "@" + share_text(static_cast<double>(x - r.x) / r.w);
 	}
 	if ((family == "valve:" || family == "cap:" || family == "nm:") && at != std::string::npos && valve_rect(item_index(id), r)) {
 		const double u = static_cast<double>(x - r.x) / r.w;

@@ -22,7 +22,7 @@ bool heat_account(const std::string &what) {
 }
 
 bool fixed(const std::string &what) {
-	return what == "celsius" || what == "gas_ml" || what == "condensed_ml" || what == "liquid_ml" || what == "solid_ml" || what == "mass_g" || what == "kpa" || what == "valve" ||
+	return what == "celsius" || what == "gas_ml" || what == "condensed_ml" || what == "liquid_ml" || what == "solid_ml" || what == "mass_g" || what == "kpa" || what == "valve" || what == "collar" ||
 			what == "fill" || what == "met" || what == "ph" || what == "us_cm" || what == "bubbles_cm" || what == "reads_g" || what == "mark_off_ml" || what == "scale_ml" || what == "tap" ||
 			what == "absorbance" || what == "nm" || what == "holder" || what == "suspended" || what == "plunger_ml" || what == "reading_c" || what == "hand_n" || what == "locked" ||
 			what == "flame_umol" || what == "tubes" || what == "liquids" || what == "rise_mm" || what == "column_mm" || what == "head_mm" || what == "volts" || what == "amps" || what == "set_volts" || what == "set_amps" || what == "lightness" || what == "absorbance_at" ||
@@ -179,6 +179,9 @@ std::optional<double> measure(const LabView &view, const Quantity &q) {
 	const ItemView *v = item_of(view, q.item);
 	if (v == nullptr) {
 		return std::nullopt;
+	}
+	if (q.what == "collar") { // (Stage 523)
+		return v->gas ? std::optional<double>(100.0 * v->air) : std::nullopt;
 	}
 	if (q.what == "valve") {
 		return v->kind == "burner" ? std::optional<double>(100.0 * v->valve) : std::nullopt;
@@ -378,6 +381,9 @@ std::vector<Quantity> quantities_of(const ItemView &item) {
 	}
 	if (item.kind == "burner") {
 		out.push_back(Quantity{ item.id, "valve", "g" });
+		if (item.gas) {
+			out.push_back(Quantity{ item.id, "collar", "g" });
+		}
 		if (item.spirit || item.gas) { // (Stage 302, 514) its account of its heat
 			for (const char *what : { "released_kj", "vessel_kj", "plume_kj", "light_kj" }) {
 				out.push_back(Quantity{ item.id, what, "g" });
@@ -439,7 +445,7 @@ std::vector<Quantity> quantities_of(const ItemView &item) {
 }
 
 QuantityKind kind_of(const Quantity &q) {
-	if (q.what == "fill" || q.what == "valve" || q.what == "met" || q.what == "reads_g" || q.what == "tap" || q.what == "absorbance" || q.what == "nm" || q.what == "holder" || q.what == "hand_n" ||
+	if (q.what == "fill" || q.what == "valve" || q.what == "collar" || q.what == "met" || q.what == "reads_g" || q.what == "tap" || q.what == "absorbance" || q.what == "nm" || q.what == "holder" || q.what == "hand_n" ||
 			q.what == "locked" || q.what == "flame_umol" || q.what == "tubes" || q.what == "liquids" || q.what == "rise_mm" || q.what == "column_mm" || q.what == "head_mm" || q.what == "volts" || q.what == "amps" || q.what == "set_volts" || q.what == "set_amps" || heat_account(q.what)) {
 		return QuantityKind::Other;
 	}
@@ -514,7 +520,7 @@ std::string unit(const Quantity &q) {
 	if (q.what == "amps" || q.what == "set_amps") { // (Stage 151)
 		return "A";
 	}
-	if (q.what == "valve" || q.what == "fill" || q.what == "tap" || q.what == "suspended") {
+	if (q.what == "valve" || q.what == "collar" || q.what == "fill" || q.what == "tap" || q.what == "suspended") {
 		return "%";
 	}
 	if (q.what == "met" || q.what == "ph" || q.what == "absorbance") {
@@ -640,6 +646,8 @@ std::string label(const LabView &view, const Quantity &q) {
 		what = wavelength_of(q) < 0 ? std::string("absorbance") : "absorbance at " + q.measure + " nm";
 	} else if (q.what == "valve") {
 		what = "valve";
+	} else if (q.what == "collar") {
+		what = "air collar";
 	} else if (q.what == "fill") {
 		what = "fill";
 	} else if (q.what == "met") {
@@ -655,7 +663,7 @@ std::string shown(const Quantity &q, double value) {
 	if (q.what == "met") {
 		return value > 0.5 ? "met" : "not met";
 	}
-	if (q.what == "celsius" || q.what == "reading_c" || q.what == "valve" || q.what == "fill") {
+	if (q.what == "celsius" || q.what == "reading_c" || q.what == "valve" || q.what == "collar" || q.what == "fill") {
 		return fmt("%.1f ", value) + unit(q);
 	}
 	if (q.measure == "purity") {
@@ -1058,6 +1066,9 @@ bool holds(const Cond &c, const CondContext &x) {
 	if ((c.valve_at_least && !(v.valve >= *c.valve_at_least)) || (c.valve_at_most && !(v.valve <= *c.valve_at_most))) {
 		return false;
 	}
+	if ((c.collar_at_least && !(v.air >= *c.collar_at_least)) || (c.collar_at_most && !(v.air <= *c.collar_at_most))) { // (Stage 523)
+		return false;
+	}
 	if ((c.capped && v.screwed != *c.capped) || (c.pumping && v.pumping != *c.pumping)) { // (Stage 101)
 		return false;
 	}
@@ -1135,6 +1146,9 @@ std::string now_of(const Cond &c, const CondContext &x) {
 			}
 			if (c.valve_at_least || c.valve_at_most) {
 				return fmt("valve %.0f%%", 100.0 * v->valve);
+			}
+			if (c.collar_at_least || c.collar_at_most) {
+				return fmt("air %.0f%%", 100.0 * v->air);
 			}
 		}
 	}

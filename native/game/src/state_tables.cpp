@@ -318,6 +318,7 @@ Record<Item> make_item_record() {
 			.since(302)
 			.not_digested());
 	f.push_back(flame_load());
+	f.push_back(num<Item>("collar", ITEM(collar)).when([](const Item &x) { return x.collar >= 0.0; })); // (Stage 523) a Bunsen's air set apart from its gas
 
 	// out of the world (Stage 61); poured (Stage 47); standing in a vessel (Stage 71); its wall (Stage 53)
 	f.push_back(truth<Item>("retired", ITEM(retired)).since(61));

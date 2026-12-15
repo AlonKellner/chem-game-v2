@@ -17,6 +17,7 @@
 // --mode (or the environment's CHEM_GEN_CACHE): on (the default; "1"), off ("0": every rung solved, nothing kept),
 // check (every rung solved; one the cache holds must be the same bytes, or it stops: the weekly uncached gate).
 #include "lab/flame_solve.hpp"
+#include "lab/flame_sides.hpp"
 #include "lab/flame_data.hpp"
 #include "lab/sha256.hpp"
 
@@ -99,7 +100,7 @@ std::string source_key(const fs::path &root, const std::vector<std::string> &sou
 	return h.hex();
 }
 
-std::string rung_key(const std::string &sources, const ff::Read &read, const std::string &kind, double param, double floor_m) {
+std::string rung_key(const std::string &sources, const ff::Read &read, const std::string &kind, double param, double floor_m, const double *gas) {
 	lab::Sha256 h;
 	const std::string tag = "chem_flamegen rung 1\n";
 	h.update(tag.data(), tag.size());
@@ -115,6 +116,9 @@ std::string rung_key(const std::string &sources, const ff::Read &read, const std
 	h.update(kind.data(), kind.size());
 	h.update_double(param);
 	h.update_double(floor_m);
+	if (gas != nullptr) { // (Stage 523) a side's rung: its gas apart from its air, its parameter
+		h.update_double(*gas);
+	}
 	return h.hex();
 }
 
@@ -202,6 +206,8 @@ struct Job {
 	double seconds = 0.0; // (Stage 488) its solve's wall time
 	ff::Stream stream;
 	double bore_m = 0.0; // (Stage 488) a check's jet: its bore (its param its flow, mg/s)
+	bool side = false; // (Stage 523) a Bunsen's side's: its gas's opening apart from its air's (its param)
+	double gas = 0.0;
 };
 
 struct Options {
@@ -236,7 +242,13 @@ void write_preview(const char *preview, const std::vector<Job> &jobs, const std:
 		// channel against its kind's brightest: for a look
 		const int k = 3, W = 2600;
 		std::vector<std::vector<const Job *>> rows;
-		for (const char *name : { "bunsen", "spirit" }) {
+		std::vector<std::string> names;
+		for (const Job &j : jobs) {
+			if (names.empty() || names.back() != j.kind) {
+				names.push_back(j.kind);
+			}
+		}
+		for (const std::string &name : names) {
 			rows.emplace_back();
 			for (const Job &j : jobs) {
 				if (j.kind == name) {
@@ -370,7 +382,7 @@ Report generate(const Options &opt) {
 				}
 			}
 			if (!sources.empty()) {
-				j.key = rung_key(sources, read, j.kind == "jet" ? "jet " + hex(j.bore_m) : j.kind, j.param, j.floor_m);
+				j.key = rung_key(sources, read, j.kind == "jet" ? "jet " + hex(j.bore_m) : j.side ? std::string("bunsen side") : j.kind, j.param, j.floor_m, j.side ? &j.gas : nullptr);
 			}
 			const fs::path entry = opt.cache / (j.key + ".rung");
 			if (use && opt.mode == "on" && fs::exists(entry)) {
@@ -397,7 +409,7 @@ Report generate(const Options &opt) {
 		for (Job *j : solve) {
 			threads.emplace_back([j, &data] {
 				const auto start = std::chrono::steady_clock::now();
-				j->stream = j->kind == "jet" ? ff::jet(data, j->bore_m, j->param * 1e-6) : j->kind == "bunsen" ? ff::bunsen(data, j->param) : ff::spirit(data, j->param);
+				j->stream = j->kind == "jet" ? ff::jet(data, j->bore_m, j->param * 1e-6) : j->side ? ff::bunsen(data, j->gas, j->param) : j->kind == "bunsen" ? ff::bunsen(data, j->param) : ff::spirit(data, j->param);
 				j->rung = ff::solve(data, j->stream, j->param, j->floor_m);
 				j->rung.floor = j->share;
 				j->seconds = std::chrono::duration<double>(std::chrono::steady_clock::now() - start).count();
@@ -434,10 +446,36 @@ Report generate(const Options &opt) {
 	};
 	std::vector<Job> jobs, floors;
 	const auto wanted = [&opt](const std::string &kind, double param) { return opt.column.empty() || opt.column == column_of(kind, param); };
+	struct Ladder {
+		std::string name;
+		std::vector<double> params, floors;
+		bool side = false;
+		double toward = 0.0;
+	};
+	std::vector<Ladder> ladders;
 	for (const char *name : { "bunsen", "spirit" }) {
-		for (const auto &p : field.at(name).at("ladder")) {
-			if (wanted(name, p.get<double>())) {
-				jobs.push_back(Job{ name, p.get<double>(), 0.0, 0.0, {}, false, {}, 0.0, {}, 0.0 });
+		const nlohmann::json &k = field.at(name);
+		const Ladder line{ name, k.at("ladder").get<std::vector<double>>(), k.value("floors", std::vector<double>()), false, 0.0 };
+		ladders.push_back(line);
+		// (Stage 523) a Bunsen's sides: its gas and its air apart, under the same floors
+		for (const auto &s : k.value("sides", nlohmann::json::array())) {
+			ladders.push_back(Ladder{ std::string(name) + "_" + s.at("name").get<std::string>(), s.at("ladder").get<std::vector<double>>(), line.floors, true, s.at("toward").get<double>() });
+		}
+	}
+	const double least = ladders.front().params.front();
+	const auto job = [least](const Ladder &l, double param, double share) {
+		Job j;
+		j.kind = l.name;
+		j.param = param;
+		j.share = share;
+		j.side = l.side;
+		j.gas = l.side ? ff::side_gas(param, l.toward, least) : 0.0;
+		return j;
+	};
+	for (const Ladder &l : ladders) {
+		for (const double p : l.params) {
+			if (wanted(l.name, p)) {
+				jobs.push_back(job(l, p, 0.0));
 			}
 		}
 	}
@@ -447,7 +485,11 @@ Report generate(const Options &opt) {
 		for (const auto &c : field.at("checks")) {
 			const double bore = c.at("bore_mm").get<double>() * 1e-3, flow = c.at("mg_s").get<double>();
 			if (opt.column.empty() || opt.column == column_of("jet", flow, bore)) {
-				checks.push_back(Job{ "jet", flow, 0.0, 0.0, {}, false, {}, 0.0, {}, bore });
+				Job j;
+				j.kind = "jet";
+				j.param = flow;
+				j.bore_m = bore;
+				checks.push_back(j);
 			}
 		}
 	}
@@ -457,14 +499,11 @@ Report generate(const Options &opt) {
 	}
 	run(jobs, nullptr);
 	run(checks, nullptr);
-	for (const char *name : { "bunsen", "spirit" }) {
-		if (!field.at(name).contains("floors")) {
-			continue;
-		}
-		for (const auto &share : field.at(name).at("floors")) {
-			for (const auto &p : field.at(name).at("ladder")) {
-				if (wanted(name, p.get<double>())) {
-					floors.push_back(Job{ name, p.get<double>(), share.get<double>(), 0.0, {}, false, {}, 0.0, {}, 0.0 });
+	for (const Ladder &l : ladders) {
+		for (const double share : l.floors) {
+			for (const double p : l.params) {
+				if (wanted(l.name, p)) {
+					floors.push_back(job(l, p, share));
 				}
 			}
 		}
@@ -575,8 +614,9 @@ Report generate(const Options &opt) {
 		}
 		o << "\t\tkinds.back()." << list << ".push_back(r);\n\t}\n";
 	};
-	for (const char *name : { "bunsen", "spirit" }) {
-		o << "\tkinds.push_back(Kind{ \"" << name << "\", {}, {}, {} });\n";
+	for (const Ladder &l : ladders) {
+		const std::string &name = l.name;
+		o << "\tkinds.push_back(Kind{ \"" << name << "\", {}, {}, {}, " << hex(l.toward) << ", {} });\n";
 		for (const Job &j : jobs) {
 			if (j.kind == name) {
 				write(j, "rungs");
@@ -642,6 +682,7 @@ int self_test(const Options &base) {
 	small["field"]["average_s"] = 0.004;
 	small["field"]["bunsen"]["ladder"] = { 1.0 };
 	small["field"]["bunsen"]["floors"] = { 0.5 };
+	small["field"]["bunsen"].erase("sides");
 	small["field"]["spirit"]["ladder"] = { 1.0 };
 	small["field"].erase("checks");
 	const fs::path dir = fs::temp_directory_path() / ("chem_flamegen_self_test_" + std::to_string(std::random_device{}()));

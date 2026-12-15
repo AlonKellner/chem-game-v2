@@ -625,6 +625,7 @@
 		},
 		"bunsen": {"bore_mm": 13, "gas_ml_min": 1750, "least": 0.2, "primary_air": 0.85, "cone_mm": 0.3, "drawn": 1.0,
 			"ladder": [0.05, 0.15, 0.3, 0.45, 0.6, 0.75, 0.9, 1.0], "floors": [0.85, 0.65, 0.45, 0.25], "reference": 1.0,
+			"sides": [{"name": "less", "toward": -1.0, "ladder": [0.15, 0.3, 0.45, 0.6, 0.75, 0.9, 1.0]}, {"name": "more", "toward": 1.0, "ladder": [0.05, 0.15, 0.3, 0.45, 0.6, 0.75, 0.9]}],
 			"match": {"radius_mm": 10.21, "height_mm": 10.21, "height_open_mm": 25.53, "inner_light": 1.5, "soot_at": 0.05}},
 		"spirit": {"ladder": [0.3, 0.65, 1.0, 1.35], "drawn": 1.0, "reference": 1.0,
 			"match": {"radius_mm": 5.96, "height_mm": 28.94, "soot_share": 0.15}},

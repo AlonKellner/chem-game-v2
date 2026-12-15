@@ -509,14 +509,18 @@ auto Ui::Impl::slider_at(const std::string &name, Rect &track, double &share, do
 		return false;
 	}
 	const std::string family = name.substr(0, colon + 1);
-	if (family != "valve:" && family != "cap:" && family != "nm:") {
+	if (family != "valve:" && family != "cap:" && family != "nm:" && family != "collar:") {
 		return false;
 	}
 	const int i = item_index(name.substr(colon + 1, at - colon - 1));
-	if (i < 0 || !valve_rect(i, track)) {
+	if (i < 0 || !(family == "collar:" ? collar_rect(i, track) : valve_rect(i, track))) {
 		return false;
 	}
 	const ItemView &v = view.items[static_cast<size_t>(i)];
+	if (family == "collar:") { // (Stage 523)
+		share = v.air;
+		return true;
+	}
 	if (v.kind == "burner") {
 		share = v.valve;
 	} else if (slider_kind(v.kind) != nullptr) {

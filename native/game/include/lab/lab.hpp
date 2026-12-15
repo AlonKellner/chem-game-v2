@@ -228,6 +228,8 @@ struct ItemView {
 	double hold_n = 0.0;
 	double lid_mm = 0.0; // (Stage 111) a stopper that is a lid: the widest mouth it rests on, mm
 	double valve = 0.0; // a burner
+	double air = 0.0; // (Stage 523) a burner's air's opening: its collar's where it is set (`collared`), else its valve's
+	bool collared = false;
 	std::vector<std::pair<std::string, double>> flame_load; // (Stage 82) a burner: the metals in its flame (symbol, mol)
 	std::string lamp; // (Stage 85) a discharge lamp's gas: a burner that heats nothing, its valve its power
 	bool oven = false; // (Stage 85) a drying oven: a burner with no flame, at 110 C

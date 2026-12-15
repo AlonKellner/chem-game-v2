@@ -297,6 +297,22 @@ auto Ui::Impl::valve_rect(int index, Rect &r) const -> bool {
 	return true;
 }
 
+auto Ui::Impl::collar_rect(int index, Rect &r) const -> bool {
+	if (!view.items[static_cast<size_t>(index)].gas || !valve_rect(index, r)) {
+		return false;
+	}
+	r.y += 30;
+	return true;
+}
+
+auto Ui::Impl::collar_follow_rect(int index, Rect &r) const -> bool {
+	if (!collar_rect(index, r)) {
+		return false;
+	}
+	r = Rect{ r.x + r.w + 64, r.y - 4, 96, 26 };
+	return true;
+}
+
 auto Ui::Impl::spectro_buttons(int index) const -> std::vector<std::pair<std::string, Rect>> {
 	std::vector<std::pair<std::string, Rect>> out;
 	Rect slider;

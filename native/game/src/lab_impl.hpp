@@ -326,6 +326,8 @@ struct Item : Air {
 	EdgeId heats; // a burner: its edge to the vessel over it
 	int under = -1; // a burner: that vessel
 	double valve = 0.0;
+	double collar = -1.0; // (Stage 523) a Bunsen's air collar's opening, 0 to 1; under 0: none set, its air follows its valve
+	double air_open() const { return collar < 0.0 ? valve : collar; }
 	// (Stage 82) a burner: the metals in its flame (an element's symbol and its mol), each fading (lab/flame.hpp)
 	std::vector<std::pair<std::string, double>> flame_load;
 	std::string lamp; // (Stage 85) a discharge lamp's gas: a burner that heats nothing, its valve its power (lab/lamps.hpp)
@@ -1961,6 +1963,7 @@ struct Lab::Impl {
 	bool cmd_tare(const json &c, std::string &why);
 	bool cmd_flame_test(const json &c, std::string &why);
 	bool cmd_valve(const json &c, std::string &why);
+	bool cmd_collar(const json &c, std::string &why);
 	bool cmd_light(const json &c, std::string &why);
 	bool cmd_stir(const json &c, std::string &why);
 	bool cmd_divider(const json &c, std::string &why);

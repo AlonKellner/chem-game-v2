@@ -52,14 +52,14 @@ auto Lab::Impl::set_burner(Item &x) -> void {
 	}
 	const bool over = x.under >= 0 && open(x.heats);
 	const flame::Bunsen &b = flame::bunsen();
-	const flame::Gas gas = flame::gas_at(burns ? x.valve : 0.0, x.gas.ml_min);
+	const flame::Gas gas = flame::gas_at(burns ? x.valve : 0.0, x.air_open(), x.gas.ml_min);
 	if (w.edges()[static_cast<size_t>(x.gas.feed.index)].feed != gas.mol_s) {
 		w.set_feed(x.gas.feed, gas.mol_s, x.gas.air);
 	}
 	const double air_k = kelvin(air), room_k = w.meta(room).reservoir_temperature;
 	if (!(gas.mol_s > 0.0)) {
 		// no flame: what stands in it comes to the air's temperature, as fast as its least gas would carry its heat away
-		const flame::Gas least = flame::gas_at(1e-9, x.gas.ml_min);
+		const flame::Gas least = flame::gas_at(1e-9, 1e-9, x.gas.ml_min);
 		set_if(x.gas.plume, least.mol_s * flame::methane_j_mol(table()) / (b.adiabatic_k - T0));
 		set_if(x.gas.radiates, 0.0);
 		if (over) {
@@ -67,7 +67,7 @@ auto Lab::Impl::set_burner(Item &x) -> void {
 		}
 		return;
 	}
-	const flame::Flame f = flame::burnt(gas, flame::methane_j_mol(table()), shimmer::bunsen_light(x.valve), air_k, b.bore, b.gap);
+	const flame::Flame f = flame::burnt(gas, flame::methane_j_mol(table()), shimmer::bunsen_light(x.air_open()), air_k, b.bore, b.gap);
 	const double light = f.radiant * f.released_w / (f.kelvin - room_k);
 	double into = 0.0, plume = f.carries_w_k; // W/K, from the flame to what stands over it and to the air
 	if (over) {

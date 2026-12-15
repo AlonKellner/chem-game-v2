@@ -2217,6 +2217,24 @@ bool Ui::Impl::locate_area(std::string_view what, float &x, float &y, Rect *area
 		covers(r);
 		return true;
 	}
+	if (after("collar:", rest)) { // (Stage 523) a Bunsen's air: "collar:<id>@<share>" on its slider, "collar:<id>:follow" its button
+		const size_t at = rest.find('@'), by = rest.rfind(":follow");
+		const int i = index_of(rest.substr(0, at != std::string_view::npos ? at : by));
+		Rect r;
+		if (i < 0 || (at == std::string_view::npos && by == std::string_view::npos)) {
+			return false;
+		}
+		if (at == std::string_view::npos) {
+			return m.collar_follow_rect(i, r) && centre(r);
+		}
+		if (!m.collar_rect(i, r)) {
+			return false;
+		}
+		x = r.x + r.w * static_cast<float>(std::atof(std::string(rest.substr(at + 1)).c_str()));
+		y = r.cy();
+		covers(r);
+		return true;
+	}
 	if (after("nm:", rest)) {
 		// (Stage 55) a spectrophotometer's wavelength: "nm:<id>@<nm>" on its slider, "nm:<id>:+" or ":-" its buttons
 		const size_t at = rest.find('@'), by = rest.find(':');

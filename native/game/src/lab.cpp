@@ -408,6 +408,11 @@ std::unique_ptr<Lab> Lab::build(std::string_view bench_json, std::string &why, c
 					why = "item \"" + item.id + "\": a burner's gas_ml_min is more than nothing, 100000 at most";
 					return nullptr;
 				}
+				item.collar = number(j, "collar", -1.0); // (Stage 523)
+				if (j.contains("collar") && !(item.collar >= 0.0 && item.collar <= 1.0)) {
+					why = "item \"" + item.id + "\": a burner's collar is from 0 to 1";
+					return nullptr;
+				}
 				item.cell = b.add_cell(item.id);
 				air_of(item.cell, make.zone_mol);
 				b.set_temperature(item.cell, room_kelvin);

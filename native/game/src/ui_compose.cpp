@@ -224,19 +224,24 @@ auto Ui::Impl::compose() -> void {
 	const auto flame_bodies = [&](const std::string &who, const ItemView &v, const Rect &r, bool in_hand, double gap, double over_m) -> size_t {
 		const flame_field::Look &look = flame_field::look(flame_kind(v));
 		FlameField &held = flame_fields[v.id];
-		const double param = flame_param(v);
-		if (held.param != param || held.gap != gap || held.hash == 0) {
+		const flame_field::Point param = flame_param(v);
+		if (!(held.param == param) || held.gap != gap || held.hash == 0) {
 			const flame_field::Kind *k = flame_field::kind(flame_kind(v));
 			held.field = k != nullptr ? flame_field::at(*k, param, gap) : flame_field::Field{};
 			held.param = param;
 			held.gap = gap;
 			uint64_t h = 1469598103934665603ULL ^ static_cast<uint64_t>(v.spirit);
-			for (const double x : { param, gap }) {
+			const auto mix = [&h](double x) {
 				unsigned char bits[sizeof x];
 				std::memcpy(bits, &x, sizeof x);
 				for (const unsigned char c : bits) {
 					h = (h ^ c) * 1099511628211ULL;
 				}
+			};
+			mix(param.gas);
+			mix(gap);
+			if (param.air != param.gas) { // (Stage 523)
+				mix(param.air);
 			}
 			held.hash = h | 1u; // (never nought: nought is none)
 			held.moving = false;
@@ -279,7 +284,7 @@ auto Ui::Impl::compose() -> void {
 			// (Stage 319, GAME_SPEC §12.5 Heat shimmer) what its shimmer is drawn by, on its first body: the heat its gas
 			// carries to the room's air (a spirit burner's the lab's account; a Bunsen's its gas burnt, less its light and
 			// the vessel's), its plume rising from the vessel over it as wide as it
-			shimmer::Heat heat = v.spirit ? shimmer::Heat{ v.released_w, v.plume_w, 2.0 * flame::spirit().wick_radius, 0.0 } : shimmer::bunsen_heat(v.valve, table_of(v.table), v.vessel_w);
+			shimmer::Heat heat = v.spirit ? shimmer::Heat{ v.released_w, v.plume_w, 2.0 * flame::spirit().wick_radius, 0.0 } : shimmer::bunsen_heat(flame_param(v), table_of(v.table), v.vessel_w);
 			if (v.gas && v.released_w > 0.0) { // (Stage 514) a Bunsen's as the kernel burned it
 				heat.released_w = v.released_w;
 				heat.plume_w = std::max(v.plume_w, 0.0);
