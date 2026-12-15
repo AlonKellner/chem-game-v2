@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-14, Stage 482; a sediment poured from its top, settled graded)
+## 0.492.3 (2026-12-14, Stage 482; a sediment poured from its top, settled graded)
 
 - `docs/TDD_482_SEDIMENT_STRATA.md` (GAME_SPEC §11 "A sediment poured from its top, settled graded", §20; T-LIQ-20
   part 3; the user's choices: graded by fall speed, one cell with the strata following it).
