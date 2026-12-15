@@ -43,7 +43,7 @@ A larger rotor (the SW 55 Ti, TL-062M: 55,000 rpm, 60.8 to 108.5 mm) was read fi
 
 **A held tube's field was taken from its solvent's height, not its solution's** (Stage 468). In a strong salt solution that
 put the surface 9 mm too low in the tube, and the field with it. It is now the whole contents' height. A precipitate's tube
-on the bench centrifuge moves by what its solids and solutes take up (§6).
+on the bench centrifuge moves by what its solids and solutes take up (§7).
 
 ## 2. The gate: the maker's equilibrium gradient
 
