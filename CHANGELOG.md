@@ -14,6 +14,43 @@
   - **The frame's governor is told what a pair costs**: the two screens' composing, passes and painting were in none of
     its counts.
 
+## 0.510.0 (2026-12-15, Stage 510; where every value comes from)
+
+- `docs/TDD_510_PROVENANCE.md` (GAME_SPEC §4.1 "Where a value comes from", §13.7; T-FND-3, part of T-LIC-1; R-GEN-2,
+  R-LIC-1). The lab is as it was: no value of the data moves, every digest and record.
+  - **One entry a value.** Nine values had two entries in `data/sources.json`, some of them of two classes; the check
+    refuses that now.
+  - **A fourth class, estimated:** a value with no measurement of its own, taken from something else, with its method and
+    the error expected of it. Twenty-eight entries that were called calibrated or design are.
+  - **Each source's terms** (`licence`), but a design's: declared open, unread or restricted; one under restricted terms
+    says why it is kept. Three are: NIST's spectral lines (the lamps', the flames') and iodine vapour's spectrum.
+  - **Thirteen ions' volumes** named the sources Stage 427 had replaced; they name Krumgalz, Pogorelsky and Pitzer.
+  - **In play:** `chemdata::Sources`; `chem_tool tables --provenance`; the trust page gives each source's terms, and an
+    estimate's method and error; a supply's readout says where the numbers of what it holds come from.
+  - Fixed: an experiment's trust page left out its own bench's entry where many benches share one.
+  - A branch that adds a measured, calibrated or estimated entry gives it a `licence` (`data_sources` says so).
+  - Tests: `native/tests/game/test_provenance.cpp` (four cases); ctests `data_sources_twin`, `chem_tool_provenance`; six
+    more corruptions in `data_sources_self_test`.
+
+## 0.506.2 (2026-12-15, Stage 496; what a vessel holds drawn as it was until it moves visibly)
+
+- `docs/TDD_496_DRAWN_UNTIL_SEEN.md` (T-REN-ZOOM-4; GAME_SPEC §12.3 "Drawn as it was until it moves visibly", §18 O43,
+  §20; R-GPU-5). The lab is as it was: every digest, record and session, and every probe's reading.
+  - **What moved the keys at a close view** was a colour drifting by thousandths of itself and a level creeping by a
+    64th of a pixel: neither seen, each colouring every pixel of the vessel again and tracing the light it sends on.
+  - **A body's colours** are drawn as they were last drawn until the light's cube root would move by a 200th (0.2 of
+    L*), **a liquid's surface** until some part of it has moved a 16th of a pixel: against what is drawn, so a slow drift
+    is drawn once it has gone so far (**O43**). The screen's scene alone.
+  - Le Chatelier's tubes in their bath, the pixels coloured again: a tenth of what they were settling at 3.8x and 6x, a
+    sixth held at 6x. The picture: at most 5 of 8,040 sampled pixels visibly apart, as near the truth as before.
+  - **A closer view begins with less of the rays' budget** (§12.3, O34 (f)): a load grown by a quarter or more begins with
+    as much less of the budget as it is more. A settled view now leaves the budget whole, and an arrival spent all of it:
+    22 ms a frame at 6x for 14 before; 15 with the rule.
+  - On the GPU (the M3 Pro), the passes at the whole budget: held at 3.8x 8.4 ms from 19.9, at 2.4x 6.8 from 14.1, settling
+    at 6x 16.4 from 24.3. A player's governed frame: 10.1 from 11.8 held at 3.8x, 10.9 from 12.4 at 2.4x, 13.6 from 14.1 at
+    6x; at the fit the limits on the rays are lifted where they had no room to be.
+  - Measured and left out: an index held the same way (a boiling beaker's index moves visibly at most of its steps).
+
 ## 0.506.1 (2026-12-15, Stage 497; the temperature a hot cell may change by in a step)
 
 - `docs/TDD_497_HOT_CELLS.md` (R-CORE-1, pace; GAME_SPEC §3). The guide held any cell whose matter changes to 0.5 K a

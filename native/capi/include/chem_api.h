@@ -230,7 +230,8 @@ CG_API int32_t cg_ui_governor_lowered(cg_ui *ui);
  * their own rays); the level returned is the next frame's: lifted after frames kept for a wait while the rays'
  * budget is whole (through every level not known to fail under this load), taken back where its frames miss (and
  * tried ever more rarely under that load), lowered at once under a load come by itself. While the level is over 0,
- * cg_ui_frame_cost leaves the rays' budget as it is: a missed frame lowers the level first. Off while the governor
+ * cg_ui_frame_cost leaves the rays' budget as it is: a missed frame lowers the level first. At level 0 the load is
+ * cg_ui_frame_cost's too (Stage 496: a load grown by a quarter begins with as much less of the budget). Off while the governor
  * is off (cg_ui_set_governor): level 0.
  * cg_ui_ray_limits: the limits now, for the passes' parameters. `tag` moves with a lift: a host gives it to the
  * passes, and what a pixel keeps of its rays from before is traced again (a lowering traces nothing again: what was
