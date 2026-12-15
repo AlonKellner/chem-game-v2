@@ -60,6 +60,9 @@ before a runner is asked to build them, and every build takes them from it in tw
 - **The first gate failed in its first job**: `stage.yml`'s `decide` checks `commit_gate.py` out alone, and it imported
   the store's tool at its top; landed, every branch's gate would have failed so. It is imported where it is used, and
   `commit_gate.py --self-test` now runs a copy of the file alone.
+- **On the runners** (the branch's gate on c95b6f906, run 49537771132): the Godot job, its directory still empty, took
+  all 90 of the store's rungs in 0.8 s; the build job, whose restored cache held them, took none in 0.5 s. Both solved
+  0. The Godot job ran 5.6 minutes and the build job 2.7, where those that solved the fields had run 30 to 63.
 
 ## 4. Open
 
