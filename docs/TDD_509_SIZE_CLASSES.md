@@ -73,9 +73,19 @@ a volume, equal spheres have the most area). Two constants were set with it, and
 The nucleation of the pentahydrate (Sheng 2012's induction times) is of the first crystal alone: not touched, its test
 passes.
 
-**What the experiments read** (each against its record on Stage 500's build, READINGS below).
+**What the experiments read** (each against its record on Stage 500's build).
 
-READINGS
+Within resolution or digest for digest: seed (0.62 of a resolution), yield, gravimetric, settle_or_spin, prepare, hydrate,
+ksp, separate, qualitative, freezing_point, freezing_ideal, heating_curve, the pressure session; solubility (read before
+the two rates were made again). Beyond, each for the user's approval:
+
+| Where | The most (resolutions) | What moves | Why |
+|---|---|---|---|
+| demo session | 4.7 | at one moment as the liquor cools past 21 C: 9.15 g of crystals for 9.10; the crop at the end 9.5219 g for 9.5218, in 1,658 crystals of 1.69 mm for 1,367 of 1.80 | the crystals there keep their growth under new ones |
+| precipitate | 2.1 | as the acid meets the last oxide: 2.6 mg of it left for 15.4, the pH 1.552 for 1.541 | the oxide's fines go first |
+| copper_cycle | 16 | the cooling funnel 34.8 C for 36.4 at one stop: a wait 24 steps longer; the copper's mass as it was | the same, and the wait's end |
+| ammine | 9.9 | the suction flask's filtrate: 2,833 uS/cm for 2,700, 0.139 g of the salt in it for 0.172; the ice bath 0.04 g; the salt collected 1.8558 g for 1.8557, the yield 75.42 % for 75.42 | the sizes of what passes and redissolves |
+| alum | 167 at one moment; 139 in the ice bath | the crucible as the second wash is poured on it: pH 2.55 for 0.88, the next stop within resolution; the ice bath, 1.4 g more ice of 37 (the wait for the crystals is 55 steps shorter, the bath's melting after it); two crucible warnings 70 s sooner of 16,600; the alum collected 7.0295 g for 7.0274, the yield 79.96 % for 79.94, its waters 11.62 for 11.63 | the moment of the pour; when the crop is out |
 
 ## Not in it
 
