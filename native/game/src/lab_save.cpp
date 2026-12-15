@@ -398,7 +398,7 @@ bool to_tables(state::SavedLab &top, Lab::Impl &m, const TableIds &ids, std::str
 			return false;
 		}
 		SparseCounts a(now), p(now);
-		for (size_t k = 0; k < amount.size(); ++k) {
+		for (size_t k = either_from(amount, particles, 0); k < amount.size(); k = either_from(amount, particles, k + 1)) {
 			if (amount[k] != 0 || particles[k] != 0) {
 				if (to[k] < 0) {
 					return unknown(k);

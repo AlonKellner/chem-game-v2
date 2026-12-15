@@ -301,7 +301,7 @@ auto Lab::Impl::follow_puddles() -> void {
 		const CellState &c = world().snapshot_cell(from);
 		std::vector<SpeciesAmount> amounts;
 		bool rest = false; // (what stays: a tray's glass, its gas)
-		for (size_t s = 0; s < c.amount.size(); ++s) {
+		for (size_t s = c.amount.first(); s < c.amount.size(); s = c.amount.after(s)) {
 			const SpeciesDef &def = table().species(SpeciesId{ static_cast<int32_t>(s) });
 			if (c.amount[s] == 0) {
 				continue;
@@ -334,7 +334,7 @@ auto Lab::Impl::follow_puddles() -> void {
 	const auto made_of = [&](CellId cell) {
 		std::vector<Air::Aloft::Part> out;
 		const CellState &c = world().snapshot_cell(cell);
-		for (size_t s = 0; s < c.amount.size(); ++s) {
+		for (size_t s = c.amount.first(); s < c.amount.size(); s = c.amount.after(s)) {
 			const SpeciesDef &def = table().species(SpeciesId{ static_cast<int32_t>(s) });
 			if (c.amount[s] > 0 && !def.wall && (def.phase == Phase::Liquid || def.phase == Phase::Aqueous)) {
 				out.push_back(Air::Aloft::Part{ std::string(def.id), static_cast<double>(c.amount[s]) * MOL_PER_QUANTUM });

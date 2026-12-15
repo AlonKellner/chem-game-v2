@@ -204,11 +204,17 @@ private:
 	std::vector<uint64_t> store_;
 };
 
+// the first that either holds, at `s` or after it (two cells read together: what neither holds is nought in both)
+inline size_t either_from(const SparseCounts &a, const SparseCounts &b, size_t s) {
+	const size_t x = a.from(s), y = b.from(s);
+	return x < y ? x : y;
+}
 // The same walk over amounts of any kind: the first not nought at `s` or after it. A solve's amounts are real and one a
-// species (a vector): those are looked through
+// species (a vector, a span): those are looked through
 inline size_t held_from(const SparseCounts &n, size_t s) { return n.from(s); }
-inline size_t held_from(const std::vector<double> &n, size_t s) {
-	while (s < n.size() && n[s] == 0.0) {
+template <typename Amounts>
+size_t held_from(const Amounts &n, size_t s) {
+	while (s < n.size() && n[s] == 0) {
 		++s;
 	}
 	return s;

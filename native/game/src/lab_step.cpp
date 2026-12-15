@@ -616,7 +616,7 @@ auto Lab::Impl::shatter(size_t i, double kpa) -> void {
 	// its contents out: the gas into the room's air, the rest into the tray
 	const CellState cell = world().snapshot_cell(v.cell);
 	std::vector<SpeciesAmount> gas, rest;
-	for (size_t s = 0; s < cell.amount.size(); ++s) {
+	for (size_t s = cell.amount.first(); s < cell.amount.size(); s = cell.amount.after(s)) {
 		const SpeciesDef &def = table().species(SpeciesId{ static_cast<int32_t>(s) });
 		if (cell.amount[s] > 0 && !def.wall) {
 			(def.phase == Phase::Gas ? gas : rest).push_back(SpeciesAmount{ SpeciesId{ static_cast<int32_t>(s) }, Amount{ cell.amount[s] } });
@@ -626,7 +626,7 @@ auto Lab::Impl::shatter(size_t i, double kpa) -> void {
 	// (Stage 53) a vessel whose glass is in its rings is left empty: what goes last takes all the energy left, so
 	// that an empty cell holds none (T3)
 	bool walled = false;
-	for (size_t s = 0; s < cell.amount.size(); ++s) {
+	for (size_t s = cell.amount.first(); s < cell.amount.size(); s = cell.amount.after(s)) {
 		walled = walled || (cell.amount[s] > 0 && table().species(SpeciesId{ static_cast<int32_t>(s) }).wall);
 	}
 	// (Stage 265) the rest onto the floor under it, into the puddle there (off the bench: the tray's)
@@ -682,7 +682,7 @@ auto Lab::Impl::burst_balloons() -> void {
 			bag.row = v.row;
 		}
 		std::vector<SpeciesAmount> gas;
-		for (size_t s = 0; s < cell.amount.size(); ++s) {
+		for (size_t s = cell.amount.first(); s < cell.amount.size(); s = cell.amount.after(s)) {
 			if (cell.amount[s] > 0 && table().species(SpeciesId{ static_cast<int32_t>(s) }).phase == Phase::Gas) {
 				gas.push_back(SpeciesAmount{ SpeciesId{ static_cast<int32_t>(s) }, Amount{ cell.amount[s] } });
 			}
@@ -782,7 +782,7 @@ auto Lab::Impl::leave_balances(int thing, const Item &was) -> void {
 auto Lab::Impl::air_density() const -> double {
 	const CellState &a = world().snapshot_cell(air);
 	double mol = 0.0, kg = 0.0;
-	for (size_t s = 0; s < a.amount.size(); ++s) {
+	for (size_t s = a.amount.first(); s < a.amount.size(); s = a.amount.after(s)) {
 		const SpeciesId id{ static_cast<int32_t>(s) };
 		if (a.amount[s] > 0 && table().species(id).phase == Phase::Gas) {
 			const double n = static_cast<double>(a.amount[s]) * MOL_PER_QUANTUM;

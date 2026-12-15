@@ -486,7 +486,7 @@ std::optional<World> World::Builder::build(std::string *why) const {
 	// (Stage 63) every cell neutral: matter moves only as neutral matter, so what is built charged would stay so
 	for (const CellState &cell : world.cells_) {
 		int64_t charge = 0;
-		for (size_t s = 0; s < cell.amount.size(); ++s) {
+		for (size_t s = cell.amount.first(); s < cell.amount.size(); s = cell.amount.after(s)) {
 			charge += static_cast<int64_t>(table_->species(SpeciesId{ static_cast<int32_t>(s) }).charge) * cell.amount[s];
 		}
 		if (charge != 0) {
@@ -1433,7 +1433,7 @@ Refusal World::conduct(std::span<const Leg> legs) {
 	// every cell's change over all the legs, validated before anything changes
 	struct Change {
 		size_t cell;
-		std::vector<int64_t> amount; // by species, signed
+		SparseCounts amount; // by species, signed
 		int64_t energy = 0;
 		int64_t charge = 0;
 	};
@@ -1446,12 +1446,12 @@ Refusal World::conduct(std::span<const Leg> legs) {
 				return ch;
 			}
 		}
-		changes.push_back(Change{ i, std::vector<int64_t>(species, 0), 0, 0 });
+		changes.push_back(Change{ i, SparseCounts(species), 0, 0 });
 		return changes.back();
 	};
 	int64_t electrons = 0;
 	bool overflow = false;
-	const auto add = [&](int64_t &to, int64_t by) {
+	const auto add = [&](auto &&to, int64_t by) { // (a number, or a species' place)
 		overflow = overflow || add_overflows(to, by);
 		if (!overflow) {
 			to += by;
@@ -1561,7 +1561,7 @@ Refusal World::conduct(std::span<const Leg> legs) {
 	}
 	for (const Change &ch : changes) {
 		const CellState &state = cells_[ch.cell];
-		for (size_t s = 0; s < species; ++s) {
+		for (size_t s = ch.amount.first(); s < species; s = ch.amount.after(s)) {
 			if (ch.amount[s] == 0) {
 				continue;
 			}
@@ -1579,13 +1579,13 @@ Refusal World::conduct(std::span<const Leg> legs) {
 	// apply
 	for (const Change &ch : changes) {
 		CellState &state = cells_[ch.cell];
-		const bool matter = std::any_of(ch.amount.begin(), ch.amount.end(), [](int64_t v) { return v != 0; });
+		const bool matter = ch.amount.any();
 		if (matter) {
 			touch(ch.cell);
 		} else if (ch.energy != 0) {
 			touch_energy(ch.cell);
 		}
-		for (size_t s = 0; s < species; ++s) {
+		for (size_t s = ch.amount.first(); s < species; s = ch.amount.after(s)) {
 			if (ch.amount[s] != 0) {
 				state.amount[s] += ch.amount[s];
 				tend_particles(state, SpeciesId{ static_cast<int32_t>(s) });
@@ -1835,7 +1835,7 @@ Refusal World::supply(CellId cell, const CellState &state) {
 		return Refusal::BadValue;
 	}
 	int64_t charge = 0;
-	for (size_t k = 0; k < state.amount.size(); ++k) {
+	for (size_t k = state.amount.first(); k < state.amount.size(); k = state.amount.after(k)) {
 		if (state.amount[k] < 0) {
 			return Refusal::NegativeAmount;
 		}

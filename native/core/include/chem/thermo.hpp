@@ -219,7 +219,10 @@ std::vector<double> mixing_partials(const SpeciesTable &table, const CellState &
 struct DriftTerms {
 	std::vector<double> ln_gamma, partial;
 };
-void drift_terms(const SpeciesTable &table, const CellState &cell, double temperature, double volume, DriftTerms &out);
+// (Stage 525) of the species the cell holds, and of those the cells `with` hold (one it is read beside: a species that
+// is there and not here has its partial volume here too); of any other, nought
+void drift_terms(const SpeciesTable &table, const CellState &cell, double temperature, double volume, DriftTerms &out,
+		std::initializer_list<const CellState *> with = {});
 // (Stage 444) each species' rest exponent in a cell's liquid in a field `field` m/s^2, 1/m: sigma = (M - v rho) a / RT,
 // its buoyant weight a metre down over RT (its rest, c ~ e^(-sigma z) up from a floor); an ion's with the field that holds
 // its salt together, sum z c sigma / sum z^2 c (a 1:1 salt's ions each half the salt's); nought for what is not

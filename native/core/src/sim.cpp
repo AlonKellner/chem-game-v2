@@ -293,7 +293,7 @@ namespace {
 // (Stage 87) the cell's liquid, quanta (what `molality` reads a species' amount against)
 double liquid_quanta(const SpeciesTable &table, const CellState &cell) {
 	double liquid = 0.0;
-	for (size_t s = 0; s < cell.amount.size(); ++s) {
+	for (size_t s = cell.amount.first(); s < cell.amount.size(); s = cell.amount.after(s)) {
 		if (cell.amount[s] > 0) {
 			const SpeciesDef &def = table.species(SpeciesId{ static_cast<int32_t>(s) });
 			liquid += def.phase == Phase::Liquid && !def.wall ? static_cast<double>(cell.amount[s]) : 0.0;
@@ -373,7 +373,7 @@ namespace {
 // order, but `skip`'s
 double gas_cm3(const SpeciesTable &table, const CellState &cell, double temperature, double pressure) {
 	double gas = 0.0;
-	for (size_t s = 0; s < cell.amount.size(); ++s) {
+	for (size_t s = cell.amount.first(); s < cell.amount.size(); s = cell.amount.after(s)) {
 		if (cell.amount[s] > 0 && table.species(SpeciesId{ static_cast<int32_t>(s) }).phase == Phase::Gas) {
 			gas += static_cast<double>(cell.amount[s]);
 		}
@@ -462,7 +462,7 @@ SurfaceSteps surface_steps(const SpeciesTable &table, const CellState &cell, con
 	double gas_share = 0.0; // a gas driver's mole fraction of the cell's gas
 	if (gas_driver) {
 		double gas = 0.0;
-		for (size_t s = 0; s < cell.amount.size(); ++s) {
+		for (size_t s = cell.amount.first(); s < cell.amount.size(); s = cell.amount.after(s)) {
 			gas += table.species(SpeciesId{ static_cast<int32_t>(s) }).phase == Phase::Gas ? static_cast<double>(cell.amount[s]) : 0.0;
 		}
 		gas_share = gas > 0.0 ? static_cast<double>(cell.amount[static_cast<size_t>(kinetics.driver.index)]) / gas : 0.0;
@@ -537,7 +537,7 @@ SurfaceSteps surface_steps(const SpeciesTable &table, const CellState &cell, con
 		if (gases == 1 && nu_vapour != 0) {
 			const double dg = gas_diffusion(table, vapour, temperature);
 			double gas = 0.0;
-			for (size_t s = 0; s < cell.amount.size(); ++s) {
+			for (size_t s = cell.amount.first(); s < cell.amount.size(); s = cell.amount.after(s)) {
 				gas += table.species(SpeciesId{ static_cast<int32_t>(s) }).phase == Phase::Gas ? static_cast<double>(cell.amount[s]) : 0.0;
 			}
 			if (!(dg > 0.0) || !(gas > 0.0)) {
@@ -563,7 +563,7 @@ SurfaceSteps surface_steps(const SpeciesTable &table, const CellState &cell, con
 		// (Stage 71) nothing dissolved to carry: a pure substance changing phase at its surface, limited by the heat its
 		// change carries between the surface and the liquid round it
 		double liquid = 0.0, dh = 0.0;
-		for (size_t s = 0; s < cell.amount.size(); ++s) {
+		for (size_t s = cell.amount.first(); s < cell.amount.size(); s = cell.amount.after(s)) {
 			liquid += cell.amount[s] > 0 && table.species(SpeciesId{ static_cast<int32_t>(s) }).phase == Phase::Liquid ? 1.0 : 0.0;
 		}
 		for (const Term &t : reaction.terms()) {
@@ -618,7 +618,7 @@ SurfaceSteps surface_steps(const SpeciesTable &table, const CellState &cell, con
 	}
 	// its concentration in the solvent, mol/m^3
 	double solvent = 0.0;
-	for (size_t s = 0; s < cell.amount.size(); ++s) {
+	for (size_t s = cell.amount.first(); s < cell.amount.size(); s = cell.amount.after(s)) {
 		if (cell.amount[s] == 0) {
 			continue; // (Stage 75: it adds nothing, and its volume at T is two of Kell's evaluations)
 		}
@@ -762,7 +762,7 @@ bool Simulation::rate_driver(CellId cell, size_t r, bool &forward, double &drive
 		driver = surface_steps(table, state, reaction, probe.temperature(), a, dissipation, &world_.meta(cell), pressure).both * per;
 		if (!consumed && (kinetics.nucleation > 0.0 || kinetics.secondary > 0.0) && nu == 1) {
 			double liquid = 0.0;
-			for (size_t s = 0; s < state.amount.size(); ++s) {
+			for (size_t s = state.amount.first(); s < state.amount.size(); s = state.amount.after(s)) {
 				if (state.amount[s] > 0 && table.species(SpeciesId{ static_cast<int32_t>(s) }).phase == Phase::Liquid) {
 					liquid += static_cast<double>(state.amount[s]);
 				}
@@ -1083,7 +1083,7 @@ void Simulation::react(bool again) {
 				// nucleation: where this direction makes the solid from a supersaturated solution
 				if (!consumed && (kinetics.nucleation > 0.0 || kinetics.secondary > 0.0) && nu == 1) {
 					double liquid = 0.0; // quanta of solvent
-					for (size_t s = 0; s < rs.amount.size(); ++s) {
+					for (size_t s = rs.amount.first(); s < rs.amount.size(); s = rs.amount.after(s)) {
 						if (rs.amount[s] > 0 && table.species(SpeciesId{ static_cast<int32_t>(s) }).phase == Phase::Liquid) {
 							liquid += static_cast<double>(rs.amount[s]);
 						}
@@ -1348,7 +1348,7 @@ void Simulation::react(bool again) {
 		if (gas_made > 0.0) {
 			const CellState &now = world_.snapshot_cell(cell);
 			double liquid_kg = 0.0;
-			for (size_t s = 0; s < now.amount.size(); ++s) {
+			for (size_t s = now.amount.first(); s < now.amount.size(); s = now.amount.after(s)) {
 				const SpeciesDef &def = table.species(SpeciesId{ static_cast<int32_t>(s) });
 				if (now.amount[s] > 0 && (def.phase == Phase::Liquid || def.phase == Phase::Aqueous)) {
 					liquid_kg += static_cast<double>(now.amount[s]) * MOL_PER_QUANTUM * static_cast<double>(table.molar_mass_ug(SpeciesId{ static_cast<int32_t>(s) })) * 1e-9;
@@ -2319,7 +2319,7 @@ void Simulation::drain_liquids() {
 		const double carried = !solids ? 0.0 : edge.carried > 0.0 || edge.solids_rate > 0.0 ? edge.carried : 1.0;
 		double runs = 0.0, rests = 0.0; // m^3 of liquid, and of solids
 		bool known = true;
-		for (size_t s = 0; s < upper.amount.size(); ++s) {
+		for (size_t s = upper.amount.first(); s < upper.amount.size(); s = upper.amount.after(s)) {
 			const SpeciesDef &def = table.species(SpeciesId{ static_cast<int32_t>(s) });
 			if (upper.amount[s] > 0 && def.phase == Phase::Liquid && !def.wall) {
 				known = known && def.molar_volume > 0.0;
@@ -2359,7 +2359,7 @@ void Simulation::drain_liquids() {
 		const double solid_fraction = own > 0.0 ? std::min(1.0, carried * fraction + own) : carried * fraction;
 		const bool from_given = own > 0.0 && !edge.solids_from.empty();
 		std::vector<SpeciesAmount> amounts;
-		for (size_t s = 0; s < upper.amount.size(); ++s) {
+		for (size_t s = upper.amount.first(); s < upper.amount.size(); s = upper.amount.after(s)) {
 			const SpeciesId id{ static_cast<int32_t>(s) };
 			const SpeciesDef &def = table.species(id);
 			if (upper.amount[s] <= 0 || def.wall) {
@@ -2424,7 +2424,7 @@ void Simulation::overflow() {
 		const CellState &state = world_.snapshot_cell(cell);
 		const Fill fill = fill_of(table, state, kelvin, &world_.open_meta());
 		double liquid = 0.0, solids = 0.0; // m^3
-		for (size_t s = 0; s < state.amount.size(); ++s) {
+		for (size_t s = state.amount.first(); s < state.amount.size(); s = state.amount.after(s)) {
 			const SpeciesDef &def = table.species(SpeciesId{ static_cast<int32_t>(s) });
 			if (state.amount[s] > 0 && !def.wall && (def.phase == Phase::Liquid || def.phase == Phase::Solid)) {
 				(def.phase == Phase::Liquid ? liquid : solids) += static_cast<double>(state.amount[s]) * MOL_PER_QUANTUM * molar_volume_at(table, def, kelvin);
@@ -2436,7 +2436,7 @@ void Simulation::overflow() {
 		const double solution = std::max(fill.condensed - solids, liquid);
 		const double fraction = excess < solution ? excess / solution : 1.0;
 		std::vector<SpeciesAmount> amounts;
-		for (size_t s = 0; s < state.amount.size(); ++s) {
+		for (size_t s = state.amount.first(); s < state.amount.size(); s = state.amount.after(s)) {
 			const SpeciesId id{ static_cast<int32_t>(s) };
 			const SpeciesDef &def = table.species(id);
 			if (state.amount[s] > 0 && !def.wall && (def.phase == Phase::Liquid || def.phase == Phase::Aqueous)) {
@@ -2570,7 +2570,7 @@ void Simulation::overflow() {
 				}
 				const CellState &x = world_.snapshot_cell(c->cells[j]);
 				std::vector<SpeciesAmount> amounts;
-				for (size_t s = 0; s < x.amount.size(); ++s) {
+				for (size_t s = x.amount.first(); s < x.amount.size(); s = x.amount.after(s)) {
 					if (x.amount[s] > 0 && !table.species(SpeciesId{ static_cast<int32_t>(s) }).wall) {
 						amounts.push_back(SpeciesAmount{ SpeciesId{ static_cast<int32_t>(s) }, Amount{ x.amount[s] } });
 					}
@@ -2668,7 +2668,7 @@ std::vector<double> Simulation::burned_in(const Edge &e, const CellState &a, con
 		if (more == 0.0) {
 			continue;
 		}
-		for (size_t k = 0; k < held.amount.size(); ++k) {
+		for (size_t k = held.amount.first(); k < held.amount.size(); k = held.amount.after(k)) {
 			const SpeciesId id{ static_cast<int32_t>(k) };
 			if (held.amount[k] > 0 && table.species(id).phase == Phase::Gas) {
 				holds += static_cast<double>(held.amount[k]) * MOL_PER_QUANTUM;
@@ -2719,7 +2719,7 @@ void Simulation::exchange_gases() {
 		}
 		const CellState &a = began.at(e.a.index), &b = began.at(e.b.index);
 		double na = 0.0, nb = 0.0;
-		for (size_t s = 0; s < a.amount.size(); ++s) {
+		for (size_t s = either_from(a.amount, b.amount, 0); s < a.amount.size(); s = either_from(a.amount, b.amount, s + 1)) {
 			if (table.species(SpeciesId{ static_cast<int32_t>(s) }).phase == Phase::Gas) {
 				na += static_cast<double>(a.amount[s]) * MOL_PER_QUANTUM;
 				nb += static_cast<double>(b.amount[s]) * MOL_PER_QUANTUM;
@@ -2742,7 +2742,7 @@ void Simulation::exchange_gases() {
 			const double d = e.exchange > 0.0 ? gas_diffusion(table, id, t) : 0.0;
 			return (d > 0.0 ? d * c * e.exchange : 0.0) + c_q * e.convection;
 		});
-		for (size_t s = 0; s < a.amount.size(); ++s) {
+		for (size_t s = either_from(a.amount, b.amount, 0); s < a.amount.size(); s = either_from(a.amount, b.amount, s + 1)) {
 			if (a.amount[s] == 0 && b.amount[s] == 0) {
 				continue; // (Stage 75: before its diffusion, a power, is worked out)
 			}
@@ -2823,7 +2823,7 @@ void Simulation::deposit_on_walls() {
 		const double pressure = tg.pressure > 0.0 ? tg.pressure : world_.room_pressure();
 		const CellState began = world_.snapshot_cell(gas);
 		double n_gas = 0.0;
-		for (size_t s = 0; s < began.amount.size(); ++s) {
+		for (size_t s = began.amount.first(); s < began.amount.size(); s = began.amount.after(s)) {
 			n_gas += table.species(SpeciesId{ static_cast<int32_t>(s) }).phase == Phase::Gas ? static_cast<double>(began.amount[s]) * MOL_PER_QUANTUM : 0.0;
 		}
 		if (!(n_gas > 0.0)) {
@@ -2926,7 +2926,7 @@ void Simulation::pump_gases() {
 		}
 		const CellState a = world_.snapshot_cell(e.a);
 		double gas = 0.0;
-		for (size_t s = 0; s < a.amount.size(); ++s) {
+		for (size_t s = a.amount.first(); s < a.amount.size(); s = a.amount.after(s)) {
 			gas += table.species(SpeciesId{ static_cast<int32_t>(s) }).phase == Phase::Gas ? static_cast<double>(a.amount[s]) : 0.0;
 		}
 		if (!(gas > 0.0)) {
@@ -2936,7 +2936,7 @@ void Simulation::pump_gases() {
 		const double share = std::min((ta.pressure - e.pump_least) * e.pump * step_seconds_ / (GAS_CONSTANT * ta.temperature) / (gas * MOL_PER_QUANTUM), 0.5);
 		std::vector<SpeciesAmount> moved;
 		double mol = 0.0;
-		for (size_t s = 0; s < a.amount.size(); ++s) {
+		for (size_t s = a.amount.first(); s < a.amount.size(); s = a.amount.after(s)) {
 			const SpeciesId id{ static_cast<int32_t>(s) };
 			if (a.amount[s] <= 0 || table.species(id).phase != Phase::Gas) {
 				continue;
@@ -3014,7 +3014,7 @@ bool Simulation::project(CellId cell) {
 			// of its solver's reactions' place among the flows
 			const auto take = [&](const Settling &settling, const std::vector<size_t> *slots) {
 				std::vector<SpeciesAmount> delta;
-				for (size_t s2 = 0; s2 < state.amount.size(); ++s2) {
+				for (size_t s2 = either_from(settling.after.amount, state.amount, 0); s2 < settling.after.amount.size(); s2 = either_from(settling.after.amount, state.amount, s2 + 1)) {
 					if (settling.after.amount[s2] != state.amount[s2]) {
 						delta.push_back(SpeciesAmount{ SpeciesId{ static_cast<int32_t>(s2) }, Amount{ settling.after.amount[s2] - state.amount[s2] } });
 					}
@@ -3123,7 +3123,7 @@ bool Simulation::project(CellId cell) {
 			seen_[e] = version;
 			if (present_version != version) {
 				std::fill(present_.begin(), present_.end(), 0);
-				for (size_t i = 0; i < state.amount.size(); ++i) {
+				for (size_t i = state.amount.first(); i < state.amount.size(); i = state.amount.after(i)) {
 					if (state.amount[i] > 0) {
 						present_[i / 64] |= uint64_t{ 1 } << (i % 64);
 					}
@@ -3574,7 +3574,7 @@ bool Simulation::fill(CellId cell, CellId up, EdgeId edge, bool may_draw) {
 	std::vector<SpeciesAmount> amounts;
 	if (excess > 0.0 && fill.gas > 0.0) {
 		const double fraction = excess < fill.gas ? excess / fill.gas : 1.0;
-		for (size_t s = 0; s < state.amount.size(); ++s) {
+		for (size_t s = state.amount.first(); s < state.amount.size(); s = state.amount.after(s)) {
 			const SpeciesId id{ static_cast<int32_t>(s) };
 			if (state.amount[s] > 0 && table.species(id).phase == Phase::Gas) {
 				// rounded up: the cell ends a fraction of a quantum under-full,
@@ -3611,7 +3611,7 @@ bool Simulation::fill(CellId cell, CellId up, EdgeId edge, bool may_draw) {
 	}
 	// the parent's gas, and its heat capacity per mole
 	double source_gas = 0.0, capacity = 0.0;
-	for (size_t s = 0; s < source.amount.size(); ++s) {
+	for (size_t s = source.amount.first(); s < source.amount.size(); s = source.amount.after(s)) {
 		const SpeciesDef &def = table.species(SpeciesId{ static_cast<int32_t>(s) });
 		if (source.amount[s] > 0 && def.phase == Phase::Gas) {
 			const double mol = static_cast<double>(source.amount[s]) * MOL_PER_QUANTUM;
@@ -3643,7 +3643,7 @@ bool Simulation::fill(CellId cell, CellId up, EdgeId edge, bool may_draw) {
 		starved_[c] = 1;
 	}
 	const double fraction = draw / source_gas;
-	for (size_t s = 0; s < source.amount.size(); ++s) {
+	for (size_t s = source.amount.first(); s < source.amount.size(); s = source.amount.after(s)) {
 		const SpeciesId id{ static_cast<int32_t>(s) };
 		if (source.amount[s] > 0 && table.species(id).phase == Phase::Gas) {
 			const auto in = static_cast<int64_t>(static_cast<double>(source.amount[s]) * fraction);
@@ -3908,7 +3908,7 @@ bool Simulation::equalize(CellId cell, CellId up, EdgeId edge, double wanted, in
 	std::vector<SpeciesAmount> amounts;
 	const auto share = [&](double f) {
 		amounts.clear();
-		for (size_t s = 0; s < gives.amount.size(); ++s) {
+		for (size_t s = gives.amount.first(); s < gives.amount.size(); s = gives.amount.after(s)) {
 			if (gives.amount[s] > 0 && table.species(SpeciesId{ static_cast<int32_t>(s) }).phase == Phase::Gas) {
 				const auto n = static_cast<int64_t>(static_cast<double>(gives.amount[s]) * f);
 				if (n > 0) {

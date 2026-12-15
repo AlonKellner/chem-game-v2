@@ -55,7 +55,7 @@ auto Lab::Impl::sample_up_to(const Item &vessel, double below, bool middle, doub
 		}
 		filled += liquid + solid;
 		if (filled > below && liquid > 0.0) {
-			for (size_t s = 0; s < state.amount.size(); ++s) {
+			for (size_t s = state.amount.first(); s < state.amount.size(); s = state.amount.after(s)) {
 				const SpeciesId id{ static_cast<int32_t>(s) };
 				const SpeciesDef &def = table().species(id);
 				if (state.amount[s] > 0 && !def.wall && (def.phase == Phase::Liquid || def.phase == Phase::Aqueous)) {
@@ -604,7 +604,7 @@ auto Lab::Impl::item_view(const Item &item, bool shaped, bool bubbling, bool lit
 				v.displaced_ml = m.displaced_cm3(index, m.shape_with(index, g).level(v.condensed_ml));
 			}
 		}
-		for (size_t s = 0; s < cell.amount.size(); ++s) {
+		for (size_t s = cell.amount.first(); s < cell.amount.size(); s = cell.amount.after(s)) {
 			if (cell.amount[s] == 0) {
 				continue;
 			}
@@ -619,7 +619,7 @@ auto Lab::Impl::item_view(const Item &item, bool shaped, bool bubbling, bool lit
 			row.g = m.grams(item, id);
 			if (def.phase == Phase::Gas) {
 				double gas = 0.0;
-				for (size_t k = 0; k < cell.amount.size(); ++k) {
+				for (size_t k = cell.amount.first(); k < cell.amount.size(); k = cell.amount.after(k)) {
 					gas += table.species(SpeciesId{ static_cast<int32_t>(k) }).phase == Phase::Gas ? static_cast<double>(cell.amount[k]) : 0.0;
 				}
 				row.ml = gas > 0.0 ? fill.gas * 1e6 * static_cast<double>(cell.amount[s]) / gas : 0.0;
@@ -649,7 +649,7 @@ auto Lab::Impl::item_view(const Item &item, bool shaped, bool bubbling, bool lit
 				std::map<int32_t, int64_t> wall;
 				for (const CellId r : item.rings) {
 					const CellState &rc = m.world().snapshot_cell(r);
-					for (size_t s = 0; s < rc.amount.size(); ++s) {
+					for (size_t s = rc.amount.first(); s < rc.amount.size(); s = rc.amount.after(s)) {
 						if (rc.amount[s] > 0 && table.species(SpeciesId{ static_cast<int32_t>(s) }).wall) {
 							wall[static_cast<int32_t>(s)] += rc.amount[s];
 						}
@@ -787,9 +787,7 @@ auto Lab::Impl::item_view(const Item &item, bool shaped, bool bubbling, bool lit
 		double kelvin = 0.0;
 		for (const CellId c : { item.spirit.fuel, item.spirit.wick }) {
 			const CellState &cell = m.world().snapshot_cell(c);
-			for (size_t s = 0; s < cell.amount.size(); ++s) {
-				held[static_cast<int32_t>(s)] += cell.amount[s];
-			}
+			cell.amount.each([&](size_t s, int64_t n) { held[static_cast<int32_t>(s)] += n; });
 		}
 		kelvin = m.kelvin(item.spirit.fuel);
 		for (const auto &[s, q] : held) {
@@ -988,7 +986,7 @@ auto Lab::Impl::cloud_into(const Item &x, ItemView &v) const -> void {
 	const CellState &in = world().snapshot_cell(x.cell), &out = world().snapshot_cell(air);
 	const double tin = kelvin(x.cell), tout = kelvin(air);
 	double na = 0.0, nb = 0.0, m_in = 0.0, m_out = 0.0, cp_out = 0.0, cp_in = 0.0;
-	for (size_t s = 0; s < in.amount.size(); ++s) {
+	for (size_t s = either_from(in.amount, out.amount, 0); s < in.amount.size(); s = either_from(in.amount, out.amount, s + 1)) {
 		const chem::SpeciesDef &d = t.species(SpeciesId{ static_cast<int32_t>(s) });
 		if (d.phase == Phase::Gas) {
 			const double mass = static_cast<double>(t.molar_mass_ug(SpeciesId{ static_cast<int32_t>(s) })) * 1e-9; // kg/mol
@@ -1058,7 +1056,7 @@ auto Lab::Impl::cloud_into(const Item &x, ItemView &v) const -> void {
 			src.heater_water_mol_s += 2.0 * mol_s;
 		}
 	}
-	for (size_t s = 0; s < in.amount.size(); ++s) {
+	for (size_t s = either_from(in.amount, out.amount, 0); s < in.amount.size(); s = either_from(in.amount, out.amount, s + 1)) {
 		const SpeciesId id{ static_cast<int32_t>(s) };
 		const chem::SpeciesDef &d = t.species(id);
 		if (d.phase != Phase::Gas || (in.amount[s] == 0 && out.amount[s] == 0)) {
@@ -1201,10 +1199,8 @@ auto Lab::Impl::whole(const Item &x) const -> CellState {
 	CellState out = world().snapshot_cell(x.cell);
 	for (const CellId c : layers_of(x)) {
 		const CellState &l = world().snapshot_cell(c);
-		for (size_t s = 0; s < out.amount.size(); ++s) {
-			out.amount[s] += l.amount[s];
-			out.particles[s] += l.particles[s];
-		}
+		l.amount.each([&](size_t s, int64_t n) { out.amount[s] += n; });
+		l.particles.each([&](size_t s, int64_t n) { out.particles[s] += n; });
 		out.energy += l.energy;
 	}
 	return out;
@@ -1251,7 +1247,7 @@ auto Lab::Impl::cell_layer(CellId c) const -> LayerView {
 	}
 	l.solid_ml = solid_m3(state) * 1e6;
 	l.celsius = kelvin(c) - 273.15;
-	for (size_t s = 0; s < state.amount.size(); ++s) {
+	for (size_t s = state.amount.first(); s < state.amount.size(); s = state.amount.after(s)) {
 		const SpeciesId id{ static_cast<int32_t>(s) };
 		const SpeciesDef &def = table().species(id);
 		if (state.amount[s] <= 0 || def.wall || def.phase == Phase::Gas) {
@@ -1289,7 +1285,7 @@ auto Lab::Impl::layers_into(const Item &x, ItemView &v) const -> void {
 		for (const std::vector<CellId> &chain : chains) {
 			for (const CellId c : chain) {
 				const CellState &state = world().snapshot_cell(c);
-				for (size_t s = 0; s < state.amount.size(); ++s) {
+				for (size_t s = state.amount.first(); s < state.amount.size(); s = state.amount.after(s)) {
 					const SpeciesId id{ static_cast<int32_t>(s) };
 					if (state.amount[s] > 0 && table().species(id).phase == Phase::Aqueous) {
 						const double n = static_cast<double>(state.amount[s]) * MOL_PER_QUANTUM;

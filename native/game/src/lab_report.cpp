@@ -46,7 +46,7 @@ std::string limit_of(const SpeciesTable &table, const World &world, CellId cell,
 		}
 		if (state.amount[in] == 0 || state.particles[in] == 0) {
 			double liquid = 0.0;
-			for (size_t s = 0; s < state.amount.size(); ++s) {
+			for (size_t s = state.amount.first(); s < state.amount.size(); s = state.amount.after(s)) {
 				liquid += table.species(SpeciesId{ static_cast<int32_t>(s) }).phase == Phase::Liquid ? static_cast<double>(state.amount[s]) * MOL_PER_QUANTUM * 0.018015 : 0.0;
 			}
 			if (k.nucleation > 0.0 && world.ideal(chem::Ideal::Barrier, cell)) {
@@ -115,7 +115,7 @@ std::string limit_of(const SpeciesTable &table, const World &world, CellId cell,
 	says += text_of("%.3g cm2 of ", area * 1e4) + named(table, k.in);
 	if (table.has(k.driver) && table.species(k.driver).phase == Phase::Gas) { // (Stage 111) its partial pressure
 		double gas = 0.0;
-		for (size_t s = 0; s < state.amount.size(); ++s) {
+		for (size_t s = state.amount.first(); s < state.amount.size(); s = state.amount.after(s)) {
 			gas += table.species(SpeciesId{ static_cast<int32_t>(s) }).phase == Phase::Gas ? static_cast<double>(state.amount[s]) : 0.0;
 		}
 		const double share = gas > 0.0 ? static_cast<double>(state.amount[static_cast<size_t>(k.driver.index)]) / gas : 0.0;
@@ -229,14 +229,14 @@ ItemDebug Lab::debug(const std::string &id) const {
 	out.heat_capacity = thermal.heat_capacity;
 	// what it holds
 	double gas = 0.0, solution = 0.0, liquid = 0.0;
-	for (size_t s = 0; s < state.amount.size(); ++s) {
+	for (size_t s = state.amount.first(); s < state.amount.size(); s = state.amount.after(s)) {
 		const SpeciesDef &def = table.species(SpeciesId{ static_cast<int32_t>(s) });
 		const double n = static_cast<double>(state.amount[s]);
 		gas += def.phase == Phase::Gas ? n : 0.0;
 		solution += def.phase == Phase::Liquid || def.phase == Phase::Aqueous ? n : 0.0;
 		liquid += def.phase == Phase::Liquid ? n : 0.0;
 	}
-	for (size_t s = 0; s < state.amount.size(); ++s) {
+	for (size_t s = state.amount.first(); s < state.amount.size(); s = state.amount.after(s)) {
 		const SpeciesId sid{ static_cast<int32_t>(s) };
 		const SpeciesDef &def = table.species(sid);
 		if (state.amount[s] == 0 || def.wall) {
@@ -431,7 +431,7 @@ std::string Lab::report() const {
 		j["gas_ml"] = fill.gas * 1e6;
 		j["condensed_ml"] = fill.condensed * 1e6;
 		json contents = json::array();
-		for (size_t s = 0; s < cell.amount.size(); ++s) {
+		for (size_t s = cell.amount.first(); s < cell.amount.size(); s = cell.amount.after(s)) {
 			if (cell.amount[s] == 0) {
 				continue;
 			}

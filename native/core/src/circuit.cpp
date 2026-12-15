@@ -119,7 +119,7 @@ bool solve_dense(std::vector<double> &a, std::vector<double> &rhs, size_t n) {
 }
 
 bool holds_liquid(const SpeciesTable &table, const CellState &cell) {
-	for (size_t s = 0; s < cell.amount.size(); ++s) {
+	for (size_t s = cell.amount.first(); s < cell.amount.size(); s = cell.amount.after(s)) {
 		const SpeciesDef &d = table.species(SpeciesId{ static_cast<int32_t>(s) });
 		if (cell.amount[s] > 0 && !d.wall && d.phase == Phase::Liquid) {
 			return true;
@@ -384,9 +384,9 @@ void Simulation::conduct() {
 				gas = gas || d.phase == Phase::Gas;
 			}
 			if (gas) {
-				for (int s = 0; s < table.species_count(); ++s) {
-					if (table.species(SpeciesId{ s }).phase == Phase::Gas) {
-						probe.amount[static_cast<size_t>(s)] = 0;
+				for (size_t s = probe.amount.first(); s < probe.amount.size(); s = probe.amount.after(s)) {
+					if (table.species(SpeciesId{ static_cast<int32_t>(s) }).phase == Phase::Gas) {
+						probe.amount[s] = 0;
 					}
 				}
 				for (const Term &t : half.terms()) {
@@ -885,7 +885,7 @@ void Simulation::conduct() {
 	// each segment's charge by its ions: cations down it, anions up it, each by its transport number in the cell it leaves,
 	// in whole quanta of their charges (the largest remainders, a monovalent ion closing an odd one)
 	std::vector<Leg> legs;
-	std::vector<std::vector<int64_t>> change(liquid.size() + circuit.electrodes.size(), std::vector<int64_t>(static_cast<size_t>(table.species_count()), 0));
+	std::vector<SparseCounts> change(liquid.size() + circuit.electrodes.size(), SparseCounts(static_cast<size_t>(table.species_count())));
 	bool feasible = true;
 	const auto species_of_ion = [&](size_t j) -> SpeciesId {
 		for (int s = 0; s < table.species_count(); ++s) {
@@ -1081,12 +1081,10 @@ void Simulation::conduct() {
 		const Thermal &t = thermal(cells[k]);
 		const double kelvin = t.defined ? t.temperature : T0;
 		double joules = k < liquid.size() ? heat[k] : 0.0;
-		for (int s = 0; s < table.species_count(); ++s) {
-			if (change[k][static_cast<size_t>(s)] != 0) {
-				const SpeciesDef &d = table.species(SpeciesId{ s });
-				joules += static_cast<double>(change[k][static_cast<size_t>(s)]) * MOL_PER_QUANTUM * (d.hf + d.cp * (kelvin - T0));
-			}
-		}
+		change[k].each([&](size_t s, int64_t n) {
+			const SpeciesDef &d = table.species(SpeciesId{ static_cast<int32_t>(s) });
+			joules += static_cast<double>(n) * MOL_PER_QUANTUM * (d.hf + d.cp * (kelvin - T0));
+		});
 		energy[k] = static_cast<int64_t>(std::llround(joules / JOULE_PER_QUANTUM));
 		sum += energy[k];
 	}

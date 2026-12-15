@@ -297,11 +297,11 @@ std::shared_ptr<const EquilibriumSolver::Plan> EquilibriumSolver::plan_of(const 
 		table_ = &table;
 	}
 	key_.assign((count + 63) / 64, 0);
-	for (size_t s = 0; s < count && s < cell.amount.size(); ++s) {
-		if (cell.amount[s] > 0) {
+	cell.amount.each([&](size_t s, int64_t n) {
+		if (n > 0 && s < count) {
 			key_[s / 64] |= uint64_t{ 1 } << (s % 64);
 		}
-	}
+	});
 	if (fixed != nullptr) { // (a holding with species held is another: the bits of those held after the holding's)
 		const size_t words = key_.size();
 		key_.resize(2 * words, 0);
@@ -316,9 +316,11 @@ std::shared_ptr<const EquilibriumSolver::Plan> EquilibriumSolver::plan_of(const 
 	}
 	const auto plan = std::make_shared<Plan>();
 	std::vector<double> there(count, 0.0);
-	for (size_t s = 0; s < count && s < cell.amount.size(); ++s) {
-		there[s] = cell.amount[s] > 0 ? 1.0 : 0.0;
-	}
+	cell.amount.each([&](size_t s, int64_t n) {
+		if (s < count) {
+			there[s] = n > 0 ? 1.0 : 0.0;
+		}
+	});
 	// what can be there: what is, and what the reactions that can go would make of it
 	plan->live = live_of(table, fast_, there, plan->gas, plan->liquid, plan->solvent, fixed);
 	std::vector<Reaction> live;
@@ -459,9 +461,11 @@ Equilibrium EquilibriumSolver::open(const SpeciesTable &table, const CellState &
 	const std::vector<double> mixing = over != 0.0 ? mixing_partials(table, cell) : std::vector<double>{};
 	const auto count = static_cast<size_t>(table.species_count());
 	out.quanta.assign(count, 0.0);
-	for (size_t s = 0; s < count && s < cell.amount.size(); ++s) {
-		out.quanta[s] = static_cast<double>(cell.amount[s]);
-	}
+	cell.amount.each([&](size_t s, int64_t n) {
+		if (s < count) {
+			out.quanta[s] = static_cast<double>(n);
+		}
+	});
 	const std::shared_ptr<const Plan> kept = plan_of(table, cell, fixed);
 	const Plan &plan = *kept;
 	const std::vector<size_t> &maybe = plan.held; // (what can be over nought)
@@ -1274,7 +1278,7 @@ Settling EquilibriumSolver::settle(const SpeciesTable &table, const CellState &c
 					solvent += def.phase == Phase::Liquid && def.dissolves ? whole[r] : 0;
 					dissolved += def.phase == Phase::Aqueous ? whole[r] : 0;
 				}
-				for (size_t s = 0; s < from.amount.size(); ++s) {
+				for (size_t s = from.amount.first(); s < from.amount.size(); s = from.amount.after(s)) {
 					if (!reacts[s] && from.amount[s] > 0) {
 						const SpeciesDef &def = table.species(SpeciesId{ static_cast<int32_t>(s) });
 						solvent += def.phase == Phase::Liquid && def.dissolves && !def.wall ? 1 : 0;
@@ -1423,7 +1427,7 @@ Settling EquilibriumSolver::settle(const SpeciesTable &table, const CellState &c
 	// again and made whole: what is left unrounded then is a species' own.
 	{
 		size_t gas_most = count, liquid_most = count;
-		for (size_t s = 0; s < count; ++s) {
+		for (size_t s = amounts.first(); s < count; s = amounts.after(s)) {
 			const SpeciesDef &def = table.species(SpeciesId{ static_cast<int32_t>(s) });
 			if (def.wall || amounts[s] <= 0) {
 				continue;
@@ -1474,7 +1478,7 @@ Settling EquilibriumSolver::settle(const SpeciesTable &table, const CellState &c
 	}
 	out.solved = true;
 	bool differs = false;
-	for (size_t s = 0; s < count && s < out.after.amount.size(); ++s) {
+	for (size_t s = either_from(out.after.amount, amounts, 0); s < count && s < out.after.amount.size(); s = either_from(out.after.amount, amounts, s + 1)) {
 		differs = differs || out.after.amount[s] != amounts[s];
 		out.after.amount[s] = amounts[s];
 	}
@@ -1528,7 +1532,7 @@ Settling EquilibriumSolver::settle(const SpeciesTable &table, const CellState &c
 		return out;
 	}
 	out.moved = false;
-	for (size_t q = 0; q < count && q < cell.amount.size() && !out.moved; ++q) {
+	for (size_t q = either_from(cell.amount, amounts, 0); q < count && q < cell.amount.size() && !out.moved; q = either_from(cell.amount, amounts, q + 1)) {
 		const int64_t change = amounts[q] - cell.amount[q];
 		out.moved = change > 2 || change < -2 || (change != 0 && amounts[q] < SMALL);
 	}
