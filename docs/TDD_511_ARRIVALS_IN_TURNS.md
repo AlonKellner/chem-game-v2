@@ -98,6 +98,7 @@ for a second store of records with its own keys, resolutions and eviction. Not b
   spectrum each) shows them at their whole weight: black, cyan or orange. At the whole budget they are nearly gone after
   150 frames, at the floor's they are plain. They are in Stage 495's and 496's pictures too; with fewer rays a frame they
   stay longer. Proposed as T-REN-ZOOM-8: a first correction shown for what it weighs, judged against the truth.
+  (Stage 517: not so. They were two faults of arithmetic, and are mended: `docs/TDD_517_FALSE_LIGHT.md`.)
 - **A lone slow frame where what a vessel holds is drawn anew**: 27 to 30 ms at 6x, 15 at 3.8x, once in some 50 frames
   (Stage 496 made them rare; each still colours or traces its pixels in one frame). T-REN-ZOOM-9.
 - **An arrival's first frame**: 14 to 31 ms. Every pixel is stepped once to take up the picture carried.

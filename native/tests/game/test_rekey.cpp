@@ -17,6 +17,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <fstream>
+#include <limits>
 #include <map>
 #include <memory>
 #include <optional>
@@ -877,4 +878,17 @@ TEST_CASE("rekey: O43 fires on a colour and on a surface drawn past the limits (
 	CHECK(lab::check_O43(there, there) == "");
 	CHECK(lab::check_O43(made(0.55, 120.0), there).find("colours") != std::string::npos);
 	CHECK(lab::check_O43(made(0.5, 121.0), there).find("surface") != std::string::npos);
+}
+
+TEST_CASE("rekey: O45 fires on a settled pixel with less than no light (Stage 517)") {
+	// the wall, a saturated violet off the display's range (its green negative, its light not), and a dot of the glass
+	// seams before the stage's fix: one band's rays read the wall as many times itself, another's as nothing
+	const double colours[] = { 0.71, 0.71, 0.71, 0.60, -0.10, 0.90, 1.9, -0.8, 0.3 };
+	const double few[] = { 128.0, 128.0, 16.0 };
+	const double settled[] = { 128.0, 128.0, 64.0 };
+	CHECK(lab::check_O45(colours, settled, 2) == "");
+	CHECK(lab::check_O45(colours, few, 3) == ""); // a few rays' mean may overshoot
+	CHECK(lab::check_O45(colours, settled, 3).find("1 pixels show less than no light") != std::string::npos);
+	const double none[] = { 0.5, std::numeric_limits<double>::quiet_NaN(), 0.5 };
+	CHECK(lab::check_O45(none, settled, 1) != "");
 }

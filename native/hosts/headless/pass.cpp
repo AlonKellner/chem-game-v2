@@ -20,6 +20,10 @@
 // are held to (O12, test_kept.cpp), against which a change of when a kept beam is held is judged.
 // `--build single` (or `double`): that arithmetic's frames alone (tools/pass_profile.py samples one).
 // `--play data/plays/FILE.json`: that play, whether or not it is one of the study's.
+// `--region X,Y,W,H` (Stage 517): that part of the screen alone, in pixels (with `--step 1` a close view's seams pixel by
+// pixel; `--rays` is then the part's own budget). Every run's pixels are held to O45 (none shows less than no light). With
+// `--against` it prints as well how far the pixels lie from the other run's by how many points each has, and how far their
+// fixed estimates alone do.
 // `--limits` (Stage 465): the limits study's build alone (pass_limits.cpp: single precision, each of the source's study
 // limits as the environment asks, LAB_TRACE_MOST, LAB_TRACE_TURNS, LAB_BENT_MOST, LAB_MEMBERS_BENT, LAB_LEGS,
 // LAB_NODES), its lines called `limits`; with none asked they are `--build single`'s, digest for digest.
@@ -99,6 +103,8 @@ struct Build {
 	double work = 0.0; // the instructions its frames retired since the last mark
 	bool on = true; // (--build: one of the two alone)
 	std::vector<std::vector<double>> colours; // a mark's, each
+	std::vector<std::vector<double>> points; // (Stage 517) each pixel's history's, at each mark
+	std::vector<std::vector<double>> alone; // (Stage 517) and its fixed estimate, what it would show with no history
 };
 
 struct Asked {
@@ -122,6 +128,7 @@ struct Asked {
 	// again in turns (OpticsFrames::turns); the rays' budget, the whole screen's points (none: the frames' own)
 	bool idle = false, turns = false;
 	double rays = 0.0;
+	int x = 0, y = 0, wide = 1920, high = 1080; // (Stage 517) the part of the screen stepped
 	int level = -1; // (Stage 484) with --limits: the limits of this level of lab::Detail from the start (none: as the environment asks)
 };
 
@@ -149,14 +156,14 @@ bool played(const Sample &sample, const Asked &asked) {
 		std::fprintf(stderr, "pass: %s: %s\n", sample.play, why.c_str());
 		return false;
 	}
-	const int step = asked.step, w = 1920 / step, h = 1080 / step;
+	const int step = asked.step, x0 = asked.x + step / 2, y0 = asked.y + step / 2, w = asked.wide / step, h = asked.high / step;
 	lab::OpticsFrames::single_from(asked.limits ? lab::optics_frames_limits : nullptr);
 	if (asked.limits && asked.level >= 0) {
 		const lab::RayLimits l = lab::Detail::limits(std::min(asked.level, lab::Detail::LEVELS - 1));
 		lab::optics_limits_set(l.legs, l.wavelengths, l.turns, l.meetings, l.one_way, 0);
 	}
-	Build builds[2] = { Build("double", std::make_unique<lab::OpticsFrames>(step / 2, step / 2, w, h, 16.0, step, false)),
-		Build(asked.limits ? "limits" : "single", std::make_unique<lab::OpticsFrames>(step / 2, step / 2, w, h, 16.0, step, true)) };
+	Build builds[2] = { Build("double", std::make_unique<lab::OpticsFrames>(x0, y0, w, h, 16.0, step, false)),
+		Build(asked.limits ? "limits" : "single", std::make_unique<lab::OpticsFrames>(x0, y0, w, h, 16.0, step, true)) };
 	for (Build &b : builds) {
 		b.frames->split(true); // as the GPU steps a pixel read by its own rays: the lean pass first (O36)
 		b.frames->fresh(asked.fresh);
@@ -187,7 +194,7 @@ bool played(const Sample &sample, const Asked &asked) {
 				continue;
 			}
 			std::vector<double> colours;
-			const std::string digest = lab::optics_frames_digest(*b.frames, last, step / 2, step / 2, 1920, 1080, step, &colours);
+			const std::string digest = lab::optics_frames_digest(*b.frames, last, x0, y0, asked.x + asked.wide, asked.y + asked.high, step, &colours);
 			std::printf("pass %-8s %-6s %2d %-12s frames %4d digest %s read %9lld rays %10lld corrections %10lld walls %9lld lean %9lld", sample.name, b.name, marks, name.empty() ? "-" : name.c_str(), fed, digest.c_str(),
 					static_cast<long long>(b.read), static_cast<long long>(b.rays), static_cast<long long>(b.corrections), static_cast<long long>(b.walls), static_cast<long long>(b.lean));
 			if (counted) {
@@ -201,7 +208,24 @@ bool played(const Sample &sample, const Asked &asked) {
 			b.idled = b.changed = b.waiting = 0;
 			b.most_waited = 0;
 			b.work = 0.0;
+			std::vector<double> points, alone;
+			for (int y = y0; y < asked.y + asked.high; y += step) {
+				for (int x = x0; x < asked.x + asked.wide; x += step) {
+					double hist[4], prox[4], aux[4];
+					b.frames->state(x, y, hist, prox, aux);
+					points.push_back(hist[3]);
+					alone.insert(alone.end(), prox, prox + 3);
+				}
+			}
+			// (Stage 517) no settled pixel less than no light
+			const std::string dark = lab::check_O45(colours.data(), points.data(), points.size());
+			if (!dark.empty()) {
+				std::printf("pass %-8s %-6s %2d %s\n", sample.name, b.name, marks, dark.c_str());
+				held = false;
+			}
 			b.colours.push_back(std::move(colours));
+			b.points.push_back(std::move(points));
+			b.alone.push_back(std::move(alone));
 		}
 		std::fflush(stdout);
 		fed = 0;
@@ -299,7 +323,7 @@ bool played(const Sample &sample, const Asked &asked) {
 				}
 				if (asked.truth && e > asked.within && k < scenes.size()) {
 					double t[3];
-					lab::optics_truth(scenes[k], step / 2 + static_cast<int>((p / 3) % static_cast<size_t>(w)) * step, step / 2 + static_cast<int>((p / 3) / static_cast<size_t>(w)) * step, t);
+					lab::optics_truth(scenes[k], x0 + static_cast<int>((p / 3) % static_cast<size_t>(w)) * step, y0 + static_cast<int>((p / 3) / static_cast<size_t>(w)) * step, t);
 					const double here = eye(&b.colours[k][p], t), there = eye(&other[p], t);
 					nearer_here += here < there ? 1 : 0;
 					nearer_there += there < here ? 1 : 0;
@@ -313,9 +337,34 @@ bool played(const Sample &sample, const Asked &asked) {
 						static_cast<long long>(nearer_here), static_cast<long long>(nearer_there), from_here, static_cast<long long>(seen_here), from_there, static_cast<long long>(seen_there));
 			}
 			std::printf("pass %-8s %-6s %2zu against: %zu pixels, %lld not the same bits, %lld over %.2f, %lld visible, the worst %.3f at (%d, %d), their mean %.4f\n", sample.name, b.name, k, other.size() / 3, static_cast<long long>(apart),
-					static_cast<long long>(over), asked.within, static_cast<long long>(visible), worst, step / 2 + static_cast<int>(at % static_cast<size_t>(w)) * step, step / 2 + static_cast<int>(at / static_cast<size_t>(w)) * step,
+					static_cast<long long>(over), asked.within, static_cast<long long>(visible), worst, x0 + static_cast<int>(at % static_cast<size_t>(w)) * step, y0 + static_cast<int>(at / static_cast<size_t>(w)) * step,
 					apart > 0 ? sum / static_cast<double>(apart) : 0.0);
 			held = held && over == 0;
+			if (asked.wide < 1920 || asked.high < 1080) {
+				// (Stage 517) by the points a pixel has: how many, how far in all, how many visibly
+				const double most[] = { 0.0, 16.0, 32.0, 64.0, 128.0, 1.0e30 };
+				double lie[6] = {}, lie_alone[6] = {};
+				int64_t many[6] = {}, seen[6] = {}, seen_alone[6] = {};
+				for (size_t p = 0; p + 2 < other.size(); p += 3) {
+					const double e = eye(&other[p], &b.colours[k][p]);
+					int c = 0;
+					while (b.points[k][p / 3] > most[c]) {
+						++c;
+					}
+					++many[c];
+					lie[c] += e;
+					seen[c] += e > lab::EYE_VISIBLE ? 1 : 0;
+					const double plain = eye(&other[p], &b.alone[k][p]);
+					lie_alone[c] += plain;
+					seen_alone[c] += plain > lab::EYE_VISIBLE ? 1 : 0;
+				}
+				const char *const called[] = { "none", "to 16", "to 32", "to 64", "to 128", "more" };
+				std::printf("pass %-8s %-6s %2zu by points:", sample.name, b.name, k);
+				for (int c = 0; c < 6; ++c) {
+					std::printf(" %s: %lld, %.0f (%lld visible), the estimate alone %.0f (%lld);", called[c], static_cast<long long>(many[c]), lie[c], static_cast<long long>(seen[c]), lie_alone[c], static_cast<long long>(seen_alone[c]));
+				}
+				std::printf("\n");
+			}
 		}
 	}
 	return held;
@@ -356,6 +405,11 @@ int pass_study(int argc, char **argv) {
 			asked.turns = true;
 		} else if (a == "--rays") {
 			asked.rays = std::atof(value().c_str());
+		} else if (a == "--region") {
+			if (std::sscanf(value().c_str(), "%d,%d,%d,%d", &asked.x, &asked.y, &asked.wide, &asked.high) != 4 || asked.x < 0 || asked.y < 0 || asked.wide < 1 || asked.high < 1 || asked.x + asked.wide > 1920 || asked.y + asked.high > 1080) {
+				std::fprintf(stderr, "pass: --region X,Y,W,H: a part of the 1920 by 1080 screen\n");
+				return 2;
+			}
 		} else if (a == "--level") {
 			asked.level = std::atoi(value().c_str());
 		} else if (a == "--lift" || a == "--lift-untagged") {
@@ -367,7 +421,7 @@ int pass_study(int argc, char **argv) {
 		} else if (a == "--build" && i + 1 < argc && (std::string(argv[i + 1]) == "double" || std::string(argv[i + 1]) == "single")) {
 			asked.build = value();
 		} else {
-			std::fprintf(stderr, "chem_tool study pass [--only NAME] [--step N] [--every N] [--dump DIR] [--against DIR] [--within X] [--truth] [--fresh] [--unkept] [--build double|single] [--idle] [--turns] [--rays POINTS] [--limits [--level N] [--lift MARK] [--lower MARK]] [--play data/plays/FILE.json]\n  the plays:");
+			std::fprintf(stderr, "chem_tool study pass [--only NAME] [--step N] [--every N] [--dump DIR] [--against DIR] [--within X] [--truth] [--fresh] [--unkept] [--build double|single] [--idle] [--turns] [--rays POINTS] [--region X,Y,W,H] [--limits [--level N] [--lift MARK] [--lower MARK]] [--play data/plays/FILE.json]\n  the plays:");
 			for (const Sample &s : SAMPLES) {
 				std::fprintf(stderr, " %s", s.name);
 			}

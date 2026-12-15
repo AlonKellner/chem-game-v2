@@ -12,6 +12,11 @@
 #include <utility>
 #include <vector>
 
+namespace lab {
+int optics_job_place(int beam); // (optics_single.cpp: the per-pixel source's own, in the GPU's arithmetic)
+float optics_shape_told(float tag, int range, int lifts);
+}
+
 using chem_godot::KeptTiles;
 using Box = KeptTiles::Box;
 
@@ -128,4 +133,44 @@ TEST_CASE("kept tiles: the passes' tile is the table's (Stage 511)") {
 	std::ostringstream text;
 	text << in.rdbuf();
 	CHECK(text.str().find("const int KEPT_TILE = " + std::to_string(KeptTiles::TILE) + ";") != std::string::npos);
+}
+
+TEST_CASE("kept tiles: a job of the passes brings every place in the pool back as it was, where a float alone does not (Stage 517)") {
+	// the pool's vec4s (optics_compute.cpp: 384 MB of them), and twice that
+	constexpr int POOL = 384 * 1024 * 1024 / 16;
+	int wrong = 0, wrong_alone = 0;
+	for (int at = 0; at < 2 * POOL; ++at) {
+		wrong += lab::optics_job_place(at) != at ? 1 : 0;
+		wrong_alone += at < POOL && int(float(at)) != at ? 1 : 0;
+	}
+	CHECK(wrong == 0);
+	CHECK(wrong_alone > POOL / 8); // (the fault: a third of the pool lies past 2^24, every odd place there its neighbour)
+	// and the host's passes put and take it so, at each of their three places
+	std::ifstream in(std::string(CHEM_REPO_ROOT) + "/native/hosts/godot/optics_compute.cpp");
+	std::ostringstream text;
+	text << in.rdbuf();
+	const std::string host = text.str();
+	size_t takes = 0;
+	for (size_t at = host.find("beam_place("); at != std::string::npos; at = host.find("beam_place(", at + 1)) {
+		++takes;
+	}
+	CHECK(host.find("beam_place_put(beam)") != std::string::npos);
+	CHECK(takes == 2);
+	CHECK(host.find("float(beam)") == std::string::npos);
+}
+
+TEST_CASE("kept tiles: what is kept of a pixel's rays is told of the range it is read in and of a lift, whatever the tag (Stage 517)") {
+	int same_range = 0, same_lift = 0, lost_in_sum = 0;
+	for (int tag = 0; tag < 1 << 20; tag += 7) { // (optics_scene.cpp's tags: whole numbers to 2^20, 0 none)
+		for (const int lifts : { 0, 1, 37, 63 }) {
+			const float seen = lab::optics_shape_told(float(tag), 0, lifts), warm = lab::optics_shape_told(float(tag), 1, lifts);
+			same_range += seen == warm || seen < 0.0f || warm >= 0.0f ? 1 : 0; // (and no lift makes one the other)
+			same_lift += lifts > 0 && (seen == lab::optics_shape_told(float(tag), 0, lifts - 1) || warm == lab::optics_shape_told(float(tag), 1, lifts - 1)) ? 1 : 0;
+		}
+		const float sum = 14.0f * float(tag); // (the sum it was told by: a body's tag by its place among them, the twentieth's)
+		lost_in_sum += sum + 0.41f == sum ? 1 : 0;
+	}
+	CHECK(same_range == 0);
+	CHECK(same_lift == 0);
+	CHECK(lost_in_sum > 10000);
 }
