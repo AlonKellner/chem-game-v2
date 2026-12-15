@@ -4,8 +4,8 @@ on the GPU. Godot draws with the GPU only with a window ("--headless" draws noth
 the front as it opens: every timing, picture and compile took the focus from whoever was at the machine.
 
 tools/slots.py gpu runs its command with a `godot` first on PATH that loads tools/quiet_godot.m into the real one:
-the window stands below the desktop's picture, unseen, and is drawn to as fast as one in front. `make run`, the game
-itself, holds no GPU lock and is as it was.
+the window is made and drawn to, as fast as one in front, and never shown. `make run`, the game itself, holds no GPU
+lock and is as it was.
 
   GPU_WINDOW=1          the run's window is shown as it was before: to watch a play
   quiet_godot.py path   # the quiet godot's path (built if need be), for a run outside slots.py
@@ -64,7 +64,8 @@ def made(godot):
     os.makedirs(cache_dir(), exist_ok=True)
     work = tempfile.mkdtemp(prefix=".new.", dir=cache_dir())
     try:
-        subprocess.run(["/usr/bin/clang", "-fobjc-arc", "-O1", "-dynamiclib", "-framework", "AppKit", SOURCE, "-o",
+        subprocess.run(["/usr/bin/clang", "-fobjc-arc", "-O1", "-Wall", "-Wextra", "-Wno-unused-parameter", "-Werror", "-dynamiclib",
+                        "-framework", "AppKit", "-framework", "Metal", "-framework", "QuartzCore", SOURCE, "-o",
                         os.path.join(work, "quiet.dylib")], check=True, capture_output=True, text=True, timeout=120)
         with open(os.path.join(work, "godot"), "w") as f:
             f.write(SHIM.format(godot=shlex.quote(godot), library=shlex.quote(os.path.join(folder, "quiet.dylib"))))
@@ -102,6 +103,8 @@ def quieted(cmd, env):
 
 # an application as Godot is one: it asks for a Dock icon, the front, a window on the screen, then says what it got
 PROBE = """#import <AppKit/AppKit.h>
+#import <Metal/Metal.h>
+#import <QuartzCore/QuartzCore.h>
 int main(int argc, char **argv) { @autoreleasepool {
 	NSApplication *app = [NSApplication sharedApplication];
 	[app setActivationPolicy:NSApplicationActivationPolicyRegular];
@@ -109,10 +112,21 @@ int main(int argc, char **argv) { @autoreleasepool {
 	[app activateIgnoringOtherApps:YES];
 	[w makeKeyAndOrderFront:nil]; [w orderFront:nil]; [w orderFrontRegardless]; [w miniaturize:nil];
 	[[NSRunLoop currentRunLoop] runUntilDate:[NSDate dateWithTimeIntervalSinceNow:0.3]];
-	w.level = NSNormalWindowLevel;
-	printf("policy %ld above the desktop %d active %d key %d minimized %d inherited %d arg %s\\n", (long)app.activationPolicy,
-		w.visible && w.level >= CGWindowLevelForKey(kCGDesktopWindowLevelKey), app.active, w.keyWindow, w.miniaturized,
-		getenv("DYLD_INSERT_LIBRARIES") != NULL, argc > 1 ? argv[1] : "-");
+	CAMetalLayer *layer = [CAMetalLayer layer]; // its next texture: at no pace but its caller's, of the layer's size
+	layer.device = MTLCreateSystemDefaultDevice();
+	layer.drawableSize = CGSizeMake(64, 48);
+	NSDate *t = [NSDate date];
+	int drawn = 0;
+	id<MTLCommandQueue> queue = [layer.device newCommandQueue];
+	for (; layer.device && drawn < 240; ++drawn) { @autoreleasepool {
+		id<CAMetalDrawable> next = [layer nextDrawable];
+		if (next.texture.width != 64 || next.texture.height != 48) break;
+		id<MTLCommandBuffer> to = [queue commandBuffer];
+		[to presentDrawable:next]; [to commit]; [to waitUntilCompleted];
+	} }
+	printf("policy %ld shown %d active %d key %d inherited %d pictures %s arg %s\\n", (long)app.activationPolicy, w.visible || w.miniaturized,
+		app.active, w.keyWindow, getenv("DYLD_INSERT_LIBRARIES") != NULL, !layer.device ? "ok" : drawn == 240 && -t.timeIntervalSinceNow < 1.0 ? "ok" : "held",
+		argc > 1 ? argv[1] : "-");
 } return 0; }
 """
 
@@ -133,12 +147,13 @@ def self_test():
             godot = os.path.join(bin_dir, "godot")
             with open(os.path.join(d, "probe.m"), "w") as f:
                 f.write(PROBE)
-            subprocess.run(["/usr/bin/clang", "-fobjc-arc", "-framework", "AppKit", os.path.join(d, "probe.m"), "-o", godot], check=True)
+            subprocess.run(["/usr/bin/clang", "-fobjc-arc", "-framework", "AppKit", "-framework", "Metal", "-framework", "QuartzCore",
+                            os.path.join(d, "probe.m"), "-o", godot], check=True)
             env = dict(os.environ, PATH=bin_dir + os.pathsep + "/usr/bin:/bin")
             env.pop("GODOT_BIN", None)
             os.environ["PATH"] = env["PATH"]
             os.environ.pop("GODOT_BIN", None)
-            wanted = "policy %d above the desktop 0 active 0 key 0 minimized 0 inherited 0 arg --path x"
+            wanted = "policy %d shown 0 active 0 key 0 inherited 0 pictures ok arg --path x"
             # by its name through a shell and the system's perl (which lets no DYLD_ variable through), and by its path
             for cmd in (["sh", "-c", "perl -e 'alarm 20; exec @ARGV' godot '--path x'"], [godot, "--path x"]):
                 quiet_cmd, quiet_env = quieted(cmd, env)
