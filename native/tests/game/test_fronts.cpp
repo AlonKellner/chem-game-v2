@@ -179,6 +179,24 @@ TEST_CASE("fronts: in a field that grows with depth a grain's fall is dr/dt = v 
 	CHECK(fallen(one, 200.0, 1e-12).least == doctest::Approx(0.04).epsilon(1e-9));
 }
 
+TEST_CASE("fronts: in a field that grows with depth a cloud thins as it falls: what is held is what began over the bed by less than it has fallen, in one step or in a thousand (Stage 522)") {
+	// (a grain that began x under the top is x e^(g v t) under it: held is what began less than (D - fallen) / e^(g v t) under)
+	const Size one{ 1e-7, 2e-4, 2e-4 };
+	const double g = 12.0, deep = 0.1, t = 200.0, thins = std::exp(g * one.slow * t), down = (thins - 1.0) / g;
+	REQUIRE(down < deep);
+	for (const int steps : { 1, 1000 }) {
+		std::vector<double> held{ one.m3 };
+		double bed = 0.0;
+		for (int i = 0; i < steps; ++i) {
+			const Settled now = settled(held, { fallen(one, t * i / steps, g) }, { fallen(one, t * (i + 1) / steps, g) }, deep, deep, bed, PACKING, g);
+			held = now.held;
+			bed = now.bed;
+		}
+		CHECK(sum(held) / one.m3 == doctest::Approx((deep - down) / thins / deep).epsilon(1e-4));
+		CHECK(bed == doctest::Approx((one.m3 - sum(held)) / PACKING).epsilon(1e-9));
+	}
+}
+
 TEST_CASE("fronts: cut from the top, each size stands as it stood, under the new surface, and falls on as it fell (Stage 513)") {
 	// three sizes let go through 0.1 m^3, the surface then taken down to 0.06: the slowest's top is over it, the fastest's
 	// under; a spread one's ramp across it

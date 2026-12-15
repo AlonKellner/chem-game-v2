@@ -357,7 +357,7 @@ auto Ui::Impl::press_spin(int i, float x, float y) -> bool {
 	const centrifuge::Rotor &rotor = centrifuge::rotor();
 	auto [rpm, seconds] = spin_chosen(v.id);
 	// its timer's steps (s; 0: continuous), as its dial's
-	static constexpr double TIMES[] = { 0.0, 60.0, 120.0, 300.0, 600.0, 900.0, 1800.0, 3600.0, 5940.0 };
+	static constexpr double TIMES[] = { 0.0, 60.0, 120.0, 180.0, 240.0, 300.0, 480.0, 600.0, 900.0, 1800.0, 3600.0, 5940.0 };
 	size_t t = 0;
 	for (size_t k = 0; k < std::size(TIMES); ++k) {
 		t = TIMES[k] == seconds ? k : t;

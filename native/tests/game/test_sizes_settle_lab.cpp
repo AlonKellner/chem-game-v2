@@ -1,5 +1,6 @@
 // Several grain sizes settling in a vessel (GAME_SPEC §6, Sizes settling; Stage 513, docs/TDD_513_SIZES_SETTLE.md).
 #include "lab/conditions.hpp"
+#include "lab/glassware.hpp"
 #include "lab/lab.hpp"
 
 #include <doctest/doctest.h>
@@ -404,4 +405,55 @@ TEST_CASE("sizes settle: a crowded cloud, most of whose grains fall alone, falls
 	const double slower = std::pow((1.0 - share[1]) / (1.0 - share[0]), 4.65);
 	MESSAGE("at " << share[0] << " and " << share[1] << " of it: " << rates[0] << " and " << rates[1] << " mL/s, " << rates[1] / rates[0] << " of it; Richardson and Zaki's " << slower);
 	CHECK(rates[1] / rates[0] == doctest::Approx(slower).epsilon(0.07));
+}
+
+TEST_CASE("sizes settle: in a tube with a conical tip what comes down on its wall slides to its bed: a cloud keeps its share as it falls, and spun, thins by how much further out it stands; of one size and of two the same (Stage 522)") {
+	const lab::glass::Vessel *tube = lab::glass::find("centrifuge_tube", 15);
+	REQUIRE(tube != nullptr);
+	for (const bool two : { false, true }) {
+		CAPTURE(two);
+		// (two widths a tenth apart: near enough one that they fall alike)
+		const auto beads = [&](double um) {
+			return json{ { "water", { { "g", 13.0 } } }, { "polystyrene", { { "g", 0.05 }, { "sizes", two ? json::array({ { { "um", um }, { "share", 1 } }, { { "um", 1.1 * um }, { "share", 1 } } }) : json::array({ { { "um", um }, { "share", 1 } } }) } } } }.dump();
+		};
+		const std::string glass = R"("centrifuge_tube", "volume_ml": 15)";
+		const auto let_go = [&](lab::Lab &l) {
+			ok(l, R"({"do": "stir", "vessel": "tube", "on": true})");
+			wait(l, 30);
+			CHECK(item(l, "tube").suspended == doctest::Approx(1.0));
+			ok(l, R"({"do": "stir", "vessel": "tube", "on": false})");
+		};
+		{ // standing on the bench
+			auto l = open(vessel("tube", 2, beads(40), glass));
+			let_go(*l);
+			const double whole = item(*l, "tube").cloud_ml;
+			int seen = 0;
+			for (int k = 0; k < 120 && item(*l, "tube").cloud_ml > 0.3 * whole; ++k) {
+				wait(*l, 10);
+				const lab::ItemView v = item(*l, "tube");
+				if (v.cloud_ml < 0.9 * whole && v.cloud_ml > 0.3 * whole) {
+					CHECK(v.suspended == doctest::Approx(v.cloud_ml / whole).epsilon(0.03));
+					++seen;
+				}
+			}
+			CHECK(seen > 3);
+		}
+		{ // spun
+			auto l = open(vessel("tube", 2, beads(5), glass) + "," + vessel("balance", 4, R"({"water": {"g": 13.05}})", glass) + R"(, {"id": "centrifuge", "kind": "centrifuge", "at": [10, 5]})");
+			let_go(*l);
+			const double whole = item(*l, "tube").cloud_ml;
+			ok(*l, R"({"do": "load", "centrifuge": "centrifuge", "item": "tube"})");
+			ok(*l, R"({"do": "load", "centrifuge": "centrifuge", "item": "balance"})");
+			ok(*l, R"({"do": "lid", "centrifuge": "centrifuge", "open": false})");
+			ok(*l, R"({"do": "spin", "centrifuge": "centrifuge", "rpm": 1000, "seconds": 480})");
+			wait(*l, 480);
+			const lab::ItemView v = item(*l, "tube");
+			// (a straight tube: the grains part as they go out, as the radii they began at and have come to)
+			const double began = 0.151 - 1e-2 * tube->level(whole), top = 0.151 - 1e-2 * tube->level(v.cloud_ml);
+			MESSAGE(std::string(two ? "two sizes" : "one size") << ": spun, its top from " << whole << " to " << v.cloud_ml << " mL (" << began << " to " << top << " m out), " << v.suspended << " of it held");
+			CHECK(v.cloud_ml < 0.8 * whole);
+			// (of two, its top is the slower's, what is held the mean's)
+			CHECK(v.suspended == doctest::Approx(v.cloud_ml / whole * began / top).epsilon(two ? 0.08 : 0.04));
+		}
+	}
 }

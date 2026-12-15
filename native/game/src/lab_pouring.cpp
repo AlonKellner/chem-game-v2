@@ -1150,6 +1150,19 @@ auto Lab::Impl::settle_set(Item &x, Set &s, const Whole &all, double gives, doub
 		const double a = column.column_area > 0.0 ? chem::column_area(column, chem::column_height(column, std::max(from_floor(m3), 0.0))) : 0.0;
 		return a > 0.0 ? a : area;
 	};
+	// (Stage 522) how much of the cloud's bulk its grains fall through a second: over the widest section it fills, not its
+	// bed's. What comes down on a wall that narrows under it (a conical tube's) slides down it to the bed, and what falls
+	// from under one that narrows over it (a round flask's) leaves clear liquid, which rises: the cloud clears as fast as its
+	// grains fall on all that lies under it (Ponder, Nakamura and Kuroda's), and keeps its share. In a field that grows
+	// downward the cloud thins as it spreads: by what its foot outruns its top over its height
+	const auto crosses = [&](double bed, double top, double at_top, double at_bed) {
+		double widest = 0.0;
+		for (int i = 0; i <= 8; ++i) {
+			widest = std::max(widest, area_at(bed + (top - bed) * i / 8.0));
+		}
+		const double height = fielded ? depth_m(bed) - depth_m(top) : 0.0;
+		return widest * at_top + (height > 0.0 ? std::max(at_bed - at_top, 0.0) * (top - bed) / height : 0.0);
+	};
 	// what the turning holds up (K3; a stream landing in it too): what lifting them takes, their weight in the liquid times
 	// the speed they fall at their share, against the share of its work that raises them (MIXING_EFFICIENCY)
 	double most = 0.0;
@@ -1279,11 +1292,11 @@ auto Lab::Impl::settle_set(Item &x, Set &s, const Whole &all, double gives, doub
 				return m3;
 			};
 			const double bed_was = bed;
-			fronts::Settled next = fronts::settled(stays, was, now, began, level, bed, gel);
+			fronts::Settled next = fronts::settled(stays, was, now, began, level, bed, gel, steeper);
 			double all_of = lands(next.held, false);
 			const double packs = all_of > 0.0 ? fresh_share(lands(next.held, true) / all_of, s.grain_m, s.floc_m) : gel;
 			if (std::abs(packs - gel) > 1e-3 * gel) {
-				next = fronts::settled(stays, was, now, began, level, bed, packs);
+				next = fronts::settled(stays, was, now, began, level, bed, packs, steeper);
 				all_of = lands(next.held, false);
 			}
 			// (what its liquid's turning holds up, the slowest first, does not land)
@@ -1334,13 +1347,14 @@ auto Lab::Impl::settle_set(Item &x, Set &s, const Whole &all, double gives, doub
 				break;
 			}
 			const double speed = speed_at(share, top), rising = fielded ? speed_at(share, bed) : speed;
-			const double joins = std::min(area_at(bed) * gel * rising * share / (gel - share) * h, held - floor);
+			const double clears = crosses(bed, top, speed, rising);
+			const double joins = std::min(clears * gel * share / (gel - share) * h, held - floor);
 			const double bulk = bed + joins / gel;
 			lying += joins;
 			held -= joins;
 			bed_share = lying / bulk;
 			if (!mixed) {
-				top -= area_at(top) * speed * h;
+				top -= (fielded ? crosses(bed, top, speed, speed) : clears) * h;
 				if (top <= bulk) { // (the cloud's top has met the bed's)
 					lying += held;
 					bed_share = lying / (bulk + held / gel);
