@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-15, Stage 512; a frame waits for none of the lab's steps)
+## 0.516.1 (2026-12-15, Stage 512; a frame waits for none of the lab's steps)
 
 - `docs/TDD_512_NOTHING_WAITS.md` (GAME_SPEC §13.1; R-GPU-5). The same picture, sooner; the lab's steps as they were.
   - **Every frame of every experiment waited for the lab's steps**, since Stage 250: the Godot host asks each frame
