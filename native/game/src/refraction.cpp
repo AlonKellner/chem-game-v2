@@ -23,13 +23,13 @@ double index_d(const chem::SpeciesTable &table, const chem::CellState &cell, dou
 		if (def.phase == chem::Phase::Liquid) {
 			const double ml = mol * chem::molar_volume_at(table, def, kelvin) * 1e6;
 			liquid_ml += ml;
-			const chem::optics::Spectrum &n = chem::optics::refractive_index(id);
+			const chem::optics::Spectrum &n = table.media().refractive_index(id);
 			if (n[0] != 1.0) { // (one with an index known)
 				weighed_ml += ml;
 				n_sum += ml * at_d(n);
 			}
 		} else if (def.phase == chem::Phase::Aqueous) {
-			const double r = chem::optics::molar_refraction(id);
+			const double r = table.media().molar_refraction(id);
 			if (r != 0.0) {
 				refraction += mol * r;
 				solute_ml += mol * chem::molar_volume_at(table, def, kelvin) * 1e6;
@@ -39,7 +39,7 @@ double index_d(const chem::SpeciesTable &table, const chem::CellState &cell, dou
 	if (!(liquid_ml > 0.0)) {
 		return 0.0;
 	}
-	const chem::optics::Spectrum &water = chem::optics::refractive_index(table.find("water"));
+	const chem::optics::Spectrum &water = table.media().refractive_index(table.find("water"));
 	const double liquids = weighed_ml > 0.0 ? n_sum / weighed_ml : at_d(water);
 	if (refraction == 0.0) {
 		return liquids;

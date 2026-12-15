@@ -18,60 +18,60 @@
 			}
 		},
 		"alum": {
-			"all_steps": 21705,
+			"all_steps": 21710,
 			"most_steps": 420,
 			"samples": 330,
-			"worst": 8.7,
+			"worst": 8.8,
 			"x100": {
-				"all_steps": 6181,
-				"most_steps": 448,
+				"all_steps": 6196,
+				"most_steps": 449,
 				"samples": 330,
-				"worst": 8.3
+				"worst": 8.9
 			},
 			"parts": [
 				{
-					"all_steps": 6948,
-					"most_steps": 430,
-					"samples": 98,
+					"all_steps": 6841,
+					"most_steps": 420,
+					"samples": 95,
 					"x100": {
-						"all_steps": 2826,
-						"most_steps": 430,
-						"samples": 98
+						"all_steps": 2850,
+						"most_steps": 420,
+						"samples": 95
 					},
-					"points": "3dd780a3892a3aba217651a2663003c11065"
+					"points": "37dd4f4381a704064f49755ad57bedb3ea51"
 				},
 				{
-					"all_steps": 4920,
+					"all_steps": 3840,
 					"most_steps": 60,
-					"samples": 82,
+					"samples": 64,
 					"x100": {
-						"all_steps": 747,
-						"most_steps": 11,
-						"samples": 82
+						"all_steps": 625,
+						"most_steps": 12,
+						"samples": 64
 					},
-					"points": "3dd780a3892a3aba217651a2663003c11065"
+					"points": "37dd4f4381a704064f49755ad57bedb3ea51"
 				},
 				{
-					"all_steps": 4020,
+					"all_steps": 4260,
 					"most_steps": 60,
-					"samples": 67,
+					"samples": 71,
 					"x100": {
-						"all_steps": 653,
+						"all_steps": 671,
 						"most_steps": 10,
-						"samples": 67
+						"samples": 71
 					},
-					"points": "3dd780a3892a3aba217651a2663003c11065"
+					"points": "37dd4f4381a704064f49755ad57bedb3ea51"
 				},
 				{
-					"all_steps": 5891,
-					"most_steps": 409,
-					"samples": 85,
+					"all_steps": 6709,
+					"most_steps": 398,
+					"samples": 99,
 					"x100": {
-						"all_steps": 1891,
-						"most_steps": 457,
-						"samples": 85
+						"all_steps": 2041,
+						"most_steps": 449,
+						"samples": 99
 					},
-					"points": "3dd780a3892a3aba217651a2663003c11065"
+					"points": "37dd4f4381a704064f49755ad57bedb3ea51"
 				}
 			]
 		},
@@ -232,15 +232,15 @@
 			}
 		},
 		"combustion": {
-			"all_steps": 30393,
-			"most_steps": 2400,
+			"all_steps": 7843,
+			"most_steps": 656,
 			"samples": 20,
-			"worst": 12.8,
+			"worst": 58.9,
 			"x100": {
-				"all_steps": 30189,
-				"most_steps": 2400,
+				"all_steps": 7438,
+				"most_steps": 656,
 				"samples": 20,
-				"worst": 12.6
+				"worst": 68.4
 			}
 		},
 		"conductivity": {

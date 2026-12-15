@@ -8,6 +8,7 @@
 #include "chem/optics.hpp"
 #include "chem/species.hpp"
 #include "chemdata/tables.hpp"
+#include "lab/instruments.hpp"
 #include "lab/lab.hpp"
 #include "lab/tables.hpp"
 
@@ -421,6 +422,35 @@ chemdata::Files with_nitrogen_dioxide() {
 	return files;
 }
 
+// The data's files with a liquid and a solute the build does not have, each with what it does to a light's speed:
+// glycerol's index and urea's molar refraction. (The numbers are the test's, near the two substances' tabulated ones and
+// in no file of data/: it holds the lab's reading to them, whatever they are.)
+constexpr double GLYCEROL_INDEX = 1.4730, UREA_REFRACTION = 13.7, UREA_VOLUME = 44.2; // -, cm3/mol, cm3/mol
+chemdata::Files with_glycerol_and_urea() {
+	const chemdata::Files data = data_files();
+	chemdata::Files files;
+	files.read = [data](std::string_view name, std::string &text) {
+		if (!data.read(name, text)) {
+			return false;
+		}
+		if (name == "species.json") {
+			json j = json::parse(text, nullptr, true, true);
+			j.at("species").push_back(json::parse(R"j({"id": "glycerol", "formula": "C3H8O3", "phase": "l", "density": 1.2582, "thermo": {"hf_kj": -668.5, "cp": 218.9, "s0": 206.3}})j"));
+			json urea = json::parse(R"j({"id": "urea_aq", "formula": "CH4N2O", "phase": "aq", "thermo": {"hf_kj": -317.7, "cp": 90.0, "s0": 173.9}})j");
+			urea["volume_cm3"] = UREA_VOLUME;
+			j.at("species").push_back(urea);
+			text = j.dump();
+		} else if (name == "optics/media.json") {
+			json j = json::parse(text, nullptr, true, true);
+			j.at("indices")["glycerol"] = json{ { "table", { { 435.8, GLYCEROL_INDEX }, { 546.1, GLYCEROL_INDEX }, { 589.3, GLYCEROL_INDEX }, { 656.3, GLYCEROL_INDEX } } } };
+			j.at("refractions")["urea_aq"] = json{ { "cm3_mol", UREA_REFRACTION } };
+			text = j.dump();
+		}
+		return true;
+	};
+	return files;
+}
+
 } // namespace
 
 TEST_CASE("table set: the data's files read in play are the build's tables, bit for bit: the species and the solution model, the reactions and their texts, the electrodes, the media (Stage 478)") {
@@ -640,6 +670,46 @@ TEST_CASE("table set: a set with two gases and an equilibrium the build does not
 	REQUIRE_MESSAGE(again != nullptr, why);
 	CHECK(again->digest() == l->digest());
 	CHECK(lab::Lab::load(save, why) == nullptr);
+}
+
+TEST_CASE("table set: the refractometer reads a set's own liquid by the set's index and its own solute by the set's molar refraction (Stage 504)") {
+	std::string why;
+	const std::shared_ptr<const chemdata::TableSet> set = chemdata::load_tables(with_glycerol_and_urea(), why);
+	REQUIRE_MESSAGE(set != nullptr, why);
+	// (the build's media have nothing at either's place)
+	CHECK(set->table().media().molar_refraction(set->table().find("urea_aq")) == UREA_REFRACTION);
+	CHECK(chem::optics::molar_refraction(set->table().find("urea_aq")) == 0.0);
+	CHECK(chem::optics::refractive_index(set->table().find("glycerol"))[0] == 1.0);
+	// what the instrument reads of a beaker of this, at 20 C
+	const auto reads = [&](const std::string &contents) {
+		const std::string bench = R"j({"format": "chem-bench/2", "grid": [56, 30], "room": {"celsius": 20, "air_mol": 1000}, "readings": "truth",
+			"items": [{"id": "refractometer", "kind": "refractometer", "at": [10, 18]},
+				{"id": "beaker", "kind": "vessel", "glassware": "beaker", "volume_ml": 250, "wall": "glass", "wall_g": 80, "at": [26, 22], "contents": )j" +
+			contents + "}]}";
+		const std::unique_ptr<lab::Lab> l = lab::Lab::open(bench, why, lab::tables_of(*set));
+		REQUIRE_MESSAGE(l != nullptr, why);
+		REQUIRE_MESSAGE(l->command(R"j({"do": "sample", "refractometer": "refractometer", "from": "beaker"})j", why), why);
+		for (const lab::ItemView &v : l->view().items) {
+			if (v.id == "refractometer") {
+				REQUIRE(v.sample.nd);
+				return *v.sample.nd;
+			}
+		}
+		FAIL("no refractometer");
+		return 0.0;
+	};
+	const double air = lab::instruments::air_index(lab::instruments::refractometer(), 293.15, 101325.0);
+	const double water = reads(R"j({"water": {"g": 100}})j");
+	CHECK(std::fabs(water - 1.3330) < 1.5e-4);
+	// the liquid alone: its own index over the air's
+	CHECK(std::fabs(reads(R"j({"glycerol": {"g": 100}})j") - GLYCEROL_INDEX / air) < 2e-5);
+	// the solute, 0.2 mol in 100 g of water: Lorentz and Lorenz over the water's volume at 20 C and its own
+	const double water_ml = 100.0 / 0.998207, all_ml = water_ml + 0.2 * UREA_VOLUME;
+	const double n = water * air, l = ((n * n - 1.0) / (n * n + 2.0) * water_ml + 0.2 * UREA_REFRACTION) / all_ml;
+	const double solution = reads(R"j({"water": {"g": 100}, "urea_aq": {"mol": 0.2}})j");
+	MESSAGE("water reads " << water << ", with the set's urea " << solution);
+	CHECK(solution > water + 0.01);
+	CHECK(std::fabs(solution - std::sqrt((1.0 + 2.0 * l) / (1.0 - l)) / air) < 1e-4);
 }
 
 TEST_CASE("table set: a lab is refused a set whose first species are not the build's in their order, with the first that is not (Stage 478)") {
