@@ -2651,8 +2651,36 @@ void Simulation::exchange_gases() {
 				continue;
 			}
 			const double xa = static_cast<double>(a.amount[s]) * MOL_PER_QUANTUM / na, xb = static_cast<double>(b.amount[s]) * MOL_PER_QUANTUM / nb;
-			const double mol = std::fabs(xa - xb) / inverse * (1.0 - chem::exp(-rate * inverse * step_seconds_));
-			const bool down = xa > xb; // from a to b
+			double mol = std::fabs(xa - xb) / inverse * (1.0 - chem::exp(-rate * inverse * step_seconds_));
+			bool down = xa > xb; // from a to b
+			if (std::getenv("X507") != nullptr && flows_.reactions > 0) { // DEBUG507
+				// each end's own rated burning of this gas over the step, as a first-order sink k n: n' = rate (x_other - n / N) - k n
+				const CellId ends[] = { e.a, e.b };
+				for (int side = 0; side < 2; ++side) {
+					const auto c_ = static_cast<size_t>(ends[side].index);
+					if (c_ >= flowed_.size() || flowed_[c_] == 0 || (c_ + 1) * flows_.reactions > flows_.extent.size()) {
+						continue;
+					}
+					double used = 0.0; // mol
+					for (size_t r = 0; r < reactions_.size() && r < flows_.reactions; ++r) {
+						const int64_t extent = flows_.extent[c_ * flows_.reactions + r];
+						for (const Term &term : reactions_[r].terms()) {
+							used -= extent != 0 && term.species == id ? static_cast<double>(term.nu) * static_cast<double>(extent) * MOL_PER_QUANTUM : 0.0;
+						}
+					}
+					if (!(used > 0.0)) {
+						continue;
+					}
+					const double left = static_cast<double>((side == 0 ? a : b).amount[s]) * MOL_PER_QUANTUM, had = left + used;
+					const double kh = left > 0.0 ? -chem::log(left / had) : 60.0, total = side == 0 ? na : nb, other = side == 0 ? xb : xa;
+					const double lh = rate * step_seconds_ / total, all = std::min(kh, 60.0) + lh;
+					const double full = other * total, steady = lh * full / all;
+					const double in = lh * (full - steady) - lh * (had - steady) * (1.0 - chem::exp(-all)) / all;
+					mol = std::fabs(in);
+					down = side == 0 ? in < 0.0 : in > 0.0;
+					break;
+				}
+			}
 			const int64_t have = world_.snapshot_cell(down ? e.a : e.b).amount[s]; // (what it holds now: an earlier edge may have taken some)
 			// (Stage 116) what is under a quantum carried, signed a to b: a gas crossing a few quanta a step at its rate
 			const int64_t signed_q = carry_over(carry_key(Process::Exchange, static_cast<int32_t>(i), static_cast<int32_t>(s)), (down ? mol : -mol) / MOL_PER_QUANTUM);
