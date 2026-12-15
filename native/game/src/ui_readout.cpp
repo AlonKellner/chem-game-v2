@@ -421,7 +421,7 @@ auto Ui::Impl::paint_readout() -> void {
 				Rect follow;
 				collar_follow_rect(showing, follow);
 				button(follow, "with gas", !v.collared, 14);
-				y += 30;
+				y += 36;
 			}
 			for (const auto &[name, b] : spectro_buttons(showing)) {
 				const bool on = v.holder_c.has_value();
@@ -462,7 +462,7 @@ auto Ui::Impl::paint_readout() -> void {
 		}
 		for (const ControlSetting &c : view.controls) {
 			if (c.item == v.id) {
-				row(c.control + (c.control == "valve" ? text_of(" %.0f%%", 100.0 * c.value) : c.control == "cap" ? text_of(" %.0f%% open", 100.0 * c.value) : c.value > 0.5 ? " on" : " off") +
+				row((c.control == "collar" ? std::string("air") : c.control) + (c.control == "valve" || c.control == "collar" ? text_of(" %.0f%%", 100.0 * c.value) : c.control == "cap" ? text_of(" %.0f%% open", 100.0 * c.value) : c.value > 0.5 ? " on" : " off") +
 								", set by " + c.by +
 								text_of(" at %.1f s", static_cast<double>(c.ticks) / TICKS_PER_SECOND),
 						DIM, 14);

@@ -309,7 +309,7 @@ auto Ui::Impl::collar_follow_rect(int index, Rect &r) const -> bool {
 	if (!collar_rect(index, r)) {
 		return false;
 	}
-	r = Rect{ r.x + r.w + 64, r.y - 4, 96, 26 };
+	r = Rect{ r.x + r.w + 52, r.y - 4, 72, 26 };
 	return true;
 }
 

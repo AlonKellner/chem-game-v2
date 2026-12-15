@@ -100,7 +100,7 @@ std::string source_key(const fs::path &root, const std::vector<std::string> &sou
 	return h.hex();
 }
 
-std::string rung_key(const std::string &sources, const ff::Read &read, const std::string &kind, double param, double floor_m, const double *gas) {
+std::string rung_key(const std::string &sources, const ff::Read &read, const std::string &kind, double param, double floor_m, const double *gas, double most_high) {
 	lab::Sha256 h;
 	const std::string tag = "chem_flamegen rung 1\n";
 	h.update(tag.data(), tag.size());
@@ -118,6 +118,9 @@ std::string rung_key(const std::string &sources, const ff::Read &read, const std
 	h.update_double(floor_m);
 	if (gas != nullptr) { // (Stage 523) a side's rung: its gas apart from its air, its parameter
 		h.update_double(*gas);
+		if (most_high > 0.0) {
+			h.update_double(most_high);
+		}
 	}
 	return h.hex();
 }
@@ -207,7 +210,7 @@ struct Job {
 	ff::Stream stream;
 	double bore_m = 0.0; // (Stage 488) a check's jet: its bore (its param its flow, mg/s)
 	bool side = false; // (Stage 523) a Bunsen's side's: its gas's opening apart from its air's (its param)
-	double gas = 0.0;
+	double gas = 0.0, most_high = 0.0; // (its box's most height, bore radii; 0: the field's)
 };
 
 struct Options {
@@ -382,7 +385,7 @@ Report generate(const Options &opt) {
 				}
 			}
 			if (!sources.empty()) {
-				j.key = rung_key(sources, read, j.kind == "jet" ? "jet " + hex(j.bore_m) : j.side ? std::string("bunsen side") : j.kind, j.param, j.floor_m, j.side ? &j.gas : nullptr);
+				j.key = rung_key(sources, read, j.kind == "jet" ? "jet " + hex(j.bore_m) : j.side ? std::string("bunsen side") : j.kind, j.param, j.floor_m, j.side ? &j.gas : nullptr, j.most_high);
 			}
 			const fs::path entry = opt.cache / (j.key + ".rung");
 			if (use && opt.mode == "on" && fs::exists(entry)) {
@@ -410,7 +413,11 @@ Report generate(const Options &opt) {
 			threads.emplace_back([j, &data] {
 				const auto start = std::chrono::steady_clock::now();
 				j->stream = j->kind == "jet" ? ff::jet(data, j->bore_m, j->param * 1e-6) : j->side ? ff::bunsen(data, j->gas, j->param) : j->kind == "bunsen" ? ff::bunsen(data, j->param) : ff::spirit(data, j->param);
-				j->rung = ff::solve(data, j->stream, j->param, j->floor_m);
+				ff::Data own = data;
+				if (j->most_high > 0.0) {
+					own.most_high = j->most_high;
+				}
+				j->rung = ff::solve(own, j->stream, j->param, j->floor_m);
 				j->rung.floor = j->share;
 				j->seconds = std::chrono::duration<double>(std::chrono::steady_clock::now() - start).count();
 			});
@@ -450,16 +457,16 @@ Report generate(const Options &opt) {
 		std::string name;
 		std::vector<double> params, floors;
 		bool side = false;
-		double toward = 0.0;
+		double toward = 0.0, most_high = 0.0;
 	};
 	std::vector<Ladder> ladders;
 	for (const char *name : { "bunsen", "spirit" }) {
 		const nlohmann::json &k = field.at(name);
-		const Ladder line{ name, k.at("ladder").get<std::vector<double>>(), k.value("floors", std::vector<double>()), false, 0.0 };
+		const Ladder line{ name, k.at("ladder").get<std::vector<double>>(), k.value("floors", std::vector<double>()), false, 0.0, 0.0 };
 		ladders.push_back(line);
 		// (Stage 523) a Bunsen's sides: its gas and its air apart, under the same floors
 		for (const auto &s : k.value("sides", nlohmann::json::array())) {
-			ladders.push_back(Ladder{ std::string(name) + "_" + s.at("name").get<std::string>(), s.at("ladder").get<std::vector<double>>(), line.floors, true, s.at("toward").get<double>() });
+			ladders.push_back(Ladder{ std::string(name) + "_" + s.at("name").get<std::string>(), s.at("ladder").get<std::vector<double>>(), line.floors, true, s.at("toward").get<double>(), s.value("most_high", 0.0) });
 		}
 	}
 	const double least = ladders.front().params.front();
@@ -469,6 +476,7 @@ Report generate(const Options &opt) {
 		j.param = param;
 		j.share = share;
 		j.side = l.side;
+		j.most_high = l.most_high;
 		j.gas = l.side ? ff::side_gas(param, l.toward, least) : 0.0;
 		return j;
 	};
@@ -791,6 +799,8 @@ int self_test(const Options &base) {
 		expect(side.why.empty() && side.solved == 4 && side.cached == 3, "a side's rung and its floor are solved, the line's kept");
 		sided["field"]["bunsen"]["sides"][0]["toward"] = -0.5;
 		expect(with(sided).solved == 2, "another gas solves the side's again, and them alone");
+		sided["field"]["bunsen"]["sides"][0]["most_high"] = 20;
+		expect(with(sided).solved == 2, "and another height of its box");
 		expect(with(small).solved == 0 && with(small).inc == cold.inc, "without its sides the ladder is the bytes it was");
 	}
 	{
