@@ -13,7 +13,7 @@
     and puts the flame out (two steps more, and more water to distil); the solubility curve has a micro-burner, its
     valve 30 to 90 % open where it was 0.46 to 0.97 %.
   - The knob H11 off, the flame is the body it was.
-  - The records of the 29 Bunsen experiments and the two sessions moved, @@APPROVED@@: no report's answer by more than a
+  - The records of the 29 Bunsen experiments and the two sessions moved, approved by the user on 2026-12-15: no report's answer by more than a
     part of its tolerance.
 
 ## 0.516.3 (2026-12-14, Stage 490; wet powders as measured)
