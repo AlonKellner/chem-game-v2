@@ -101,7 +101,14 @@ the flow of the steps, a state of the step's length, and the guide does not meas
 its floor) and what they burn (the guide reads every other cell) it does. A lit lamp's step is held to 1/60 s at most
 as before (`hand_longest`).
 
-Guided, with both: 12,655 steps (from 50,397), 0.299 resolutions against 1/240 s.
+Guided, with both: 12,656 steps (from 50,397), 0.343 resolutions against 1/240 s (0.299 before §4.4).
+
+### 4.4 The plume's air calibrated again
+
+`plume_mol_s` (`data/flame.json`) is calibrated: what holds the burner's zone alone, radiating nothing, at ethanol's
+adiabatic flame temperature, 2196 K (Stage 124). It had been set with the burning's heat all at the step's start, so
+it made up for that split: with §4.1 the zone stood at 2222.3 K (`lab_tests.spirit.2` failed on the train; the
+commit gate had left it to main's verification). Set again, 0.000898 → 0.000918 mol/s: 2196.09 K.
 
 ## 5. Tests
 
@@ -119,8 +126,10 @@ and are made again (CLAUDE.md, step 4):
 
 | Experiment | Readings moved | The most moved |
 |---|---|---|
-| combustion | 80 | 0.156 of its resolution |
-| combustion_ideal | 48 | 0.0238 of its resolution |
+| combustion | 85 | 0.771 of its resolution (the report's true mass of ethanol burned; 0.156 before §4.4) |
+| combustion_ideal | 48 | 0.0668 of its resolution (0.0238 before §4.4) |
+
+(both against main's records, the plume's air calibrated again)
 
 The sessions (`make sessions`): the same. Shares: no record moved past them. Times (`data/times.json`, `make
 times-record`): combustion's screen 112.2 → 99.7 s (4 → 3 minutes), combustion_ideal's 36.7 → 33.0 s.
