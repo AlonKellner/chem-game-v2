@@ -55,9 +55,9 @@ frames summed):
 
 | Mark | Pixels changed: before | the colours held | both held | Walls found again: before | both | Lean steps: before | both |
 |---|---|---|---|---|---|---|---|
-| held at the fit | 1,268 | 153 | 126 | 16 | 16 | 1,211 | 125 |
+| held at the fit | 1,268 | 153 | 126 | 16 | 0 | 1,211 | 125 |
 | held at 1.6x | 4,957 | 341 | 272 | 0 | 0 | 2,584 | 188 |
-| held at 2.4x | 13,769 | 2,303 | 1,785 | 40 | 40 | 3,161 | 1,017 |
+| held at 2.4x | 13,769 | 2,303 | 1,785 | 40 | 16 | 3,161 | 1,017 |
 | settling at 3.8x | 52,482 | 24,304 | 3,090 | 1,024 | 96 | 8,109 | 1,599 |
 | held at 3.8x | 30,706 | 12,079 | 3,151 | 416 | 0 | 4,578 | 1,443 |
 | settling at 6x | 107,123 | 71,323 | 9,402 | 4,328 | 800 | 17,104 | 4,960 |
@@ -70,7 +70,10 @@ are: a 16th of a pixel is a smaller length there.
 sampled pixels are visibly apart at a mark's end (the worst 14.6), all on the rims, where a hair's move of a level
 sends a ray elsewhere. Against the truth neither is the better: of the pixels that part by over 1, 24 are nearer it
 held and 24 not at 6x, their distances 350.6 and 353.0 in all. A sample four times as dense each way at the fit
-(82,944 pixels): 33 nearer held, 30 not, one visible at the most.
+(82,944 pixels): 33 nearer held, 30 not, one visible at the most. At the governor's lowest budget, with the turns, as a
+player has it: the sampled pixels' distance from the truth in all 338 for 422 held at 2.4x, 315 for 362 at 3.8x, 512 for
+558 settling at 6x, 543 for 527 held there: no farther from it, and mostly a little nearer, for the corrections that the
+colouring no longer starts again.
 
 ### On the GPU
 
@@ -91,7 +94,7 @@ steps. The rest are real moves of the picture, so no hold is built; what they co
 
 - **a drift over 1,200 steps** (a solution made stronger by a ten-thousandth of itself a step, its level raised by a
   200th of a pixel): O43 at every step; the scene that asks for nothing held is the fresh one to the bit; the signature
-  moves 20 times for 60 (a solution's strength is stepped already, as its index is); the light at most 0.0008 of its
+  moves 64 times for 227 (44 of them the surface's, 20 the colours', whose strength is stepped already, as its index is); the light at most 0.0008 of its
   cube root from what it is;
 - **O43's self-test**: fires on a colour a tenth stronger and on a level a millilitre higher;
 - Stage 248's case (a change in a tube of the bath seen close traces only the rays that meet it) now waits for two

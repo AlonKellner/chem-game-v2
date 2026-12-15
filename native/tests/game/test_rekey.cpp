@@ -853,8 +853,8 @@ TEST_CASE("rekey: a colour and a level that drift are drawn as they were until t
 		}
 	}
 	MESSAGE("over " << STEPS << " steps the signature changed " << tags << " times held and " << exact_tags << " as it is; the surface " << contents << "; the light's cube root at most " << worst << " apart");
-	// (as it is, 60 times: a solution's strength is stepped already, as its index is (Stage 127), and each step of the index is
-	// drawn as it comes; held, 20)
+	// (as it is, 227 times, the level's 64ths of a pixel most of them: a solution's strength is stepped already, as its index is
+	// (Stage 127), and each step of the index is drawn as it comes; held, 64)
 	CHECK(exact_tags > 40);
 	CHECK(tags > 2); // (it drifts: drawn anew as it moves)
 	CHECK(tags * 2 < exact_tags);
