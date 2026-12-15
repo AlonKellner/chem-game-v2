@@ -12,6 +12,7 @@
 		{ "id": "bottle", "kind": "vessel", "glassware": "bottle", "volume_ml": 500, "wall": "glass", "wall_g": 250 },
 		{ "id": "bell_jar", "kind": "vessel", "glassware": "bell_jar", "volume_ml": 3000, "wall": "glass", "wall_g": 900 },
 		{ "id": "burette", "kind": "vessel", "glassware": "burette", "volume_ml": 50, "wall": "glass", "wall_g": 60 },
+		{ "id": "micropipette_200ul", "kind": "vessel", "glassware": "pipette", "volume_ml": 0.2, "wall": "glass", "wall_g": 0.8 },
 		{ "id": "pipette_5ml", "kind": "vessel", "glassware": "pipette", "volume_ml": 5, "wall": "glass", "wall_g": 8 },
 		{ "id": "pipette_10ml", "kind": "vessel", "glassware": "pipette", "volume_ml": 10, "wall": "glass", "wall_g": 12 },
 		{ "id": "pipette_25ml", "kind": "vessel", "glassware": "pipette", "volume_ml": 25, "wall": "glass", "wall_g": 20 },

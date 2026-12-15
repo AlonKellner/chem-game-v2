@@ -1321,7 +1321,11 @@ transfer"; "adjacent cells should have a gradient between them, not always a cri
 - **Its weight** (Stage 426; T-SEP-7, `docs/TDD_426_COLUMN_WEIGHT.md`). A column's potential energy is in the
   ledger. It is Σ over its cells (its top's condensed matter the uppermost) of each one's mass, its solids and liquids
   (never its gas, never a wall), times the mean of ψ over its solution's volume (a solid takes none of a column's
-  height: it lies in its solution, as the column's heights are read): ψ(h) = a₀ h + w₂ (H h − h²/2) per kilogram,
+  height: it lies in its solution, as the column's heights are read). (Stage 508) A solid is weighed where it lies, at its
+  cell's foot if it sinks in that cell's liquid and at its top if it floats, as m ψ + V p, V its volume and p the head of the
+  liquid over it: its weight less that of the liquid it displaces, so a bead coming to its band gives up what its buoyancy
+  does, and a layer split or merged round it costs nothing. At g this is a millionth of what a step's heat is; at 200,000 g a
+  bead left out of it took the world's entropy down (T2). ψ(h) = a₀ h + w₂ (H h − h²/2) per kilogram,
   h the height over the floor (the vessel's shape: `column_height`, a split side's at its share), H the surface's
   height as the step's column process begins; g h under standard gravity. The mean is Gauss–Legendre's three
   points over the cell's volume: exact for a cylinder in a linear field. It is taken as the column's process begins
@@ -2786,7 +2790,10 @@ any angle about the eye's axis:
     liquid is lighter and the one under it denser (its isopycnic interface, Stage 71's moves); a sinking set's bed
     rests on that interface, a rising set's cream under it, the set's heights shifted by the bulk beyond its band
     (`base_m3`, derived each step), and its law reads the liquid it crosses. A set whose solids band at several
-    interfaces rests at their mean, by volume (§20). A **lump** (fewer than `SETTLING_GRAINS`) rests at once at its
+    interfaces rests at their mean, by volume (§20). (Stage 508) In a **gradient** a band stands at its mark inside a layer,
+    not at the layer's face: each layer's density is taken as a straight line through its mean, its slope the lesser of
+    its two neighbours' (none where they differ in sign, so two uniform liquids one on the other keep their step), and a
+    solid rests where that line is its own density, the picture's beads centred on it. A **lump** (fewer than `SETTLING_GRAINS`) rests at once at its
     band: on the floor, at an interface, or floating under the surface (its share above it `1 − ρ_s/ρ_l`), and is
     drawn there. `suspended` is both sets' held-up share of every solid. **FL1** (§18): at rest, a vessel's solids
     lie at their bands, the liquid under each denser and over it lighter; a layer split in halves (a steep step, a
@@ -5135,6 +5142,24 @@ cabinet, unlimited). Items:
     start, speed, timer, stop and coast, what it holds; a held tube's windage edge).
   - **Held, out of reach.** A held tube answers only `load` (to another place) and `unload`: placing, pouring,
     stirring, capping or moving it is refused ("unload it first"); a still rotor's tube is at g.
+- **ultracentrifuge** (Stage 508, T-SEP-10; `docs/TDD_508_ULTRACENTRIFUGE.md`): a benchtop ultracentrifuge, a Beckman
+  Coulter Optima MAX-XP with its swinging-bucket rotor MLS-50 (`data/centrifuges.json`, from the maker's rotor manual and
+  data sheet): four places for 5 mL tubes, 5000 to 50 000 rpm in steps of 1000, 268 000 × g at its tubes' foot, 95.8 mm
+  from the axis; up in 8¼ min and down in 4; a timer of 1 min to 99 h 59 min or continuous; 739 × 617 × 345 mm. It is the
+  centrifuge's kind with another rotor: every command, report and reading of the centrifuge's is its own (`load`, `unload`,
+  `lid`, `spin`, `stop`, the rig word `spin`, the condition `spinning`), the field by the same law (§6 Its field), and these are its own:
+  - **In vacuum, at a set temperature.** A held tube is in its chamber's vacuum: no windage, and its tubes' heat goes
+    to the chamber alone, held at its `celsius` (the bench's, 0 to 40, 20 where none is given; design: 0.05 W/K a tube).
+  - **Its speed is rated** for a contents' density of 1.2 g/mL: a denser solution, ρ the densest tube's as the run starts, asks
+    for no more than 50 000 √(1.2/ρ) rpm (the maker's). Past it the run is warned of, never refused.
+  - **Balance** is closer: it shakes over 0.1 g and its drive cuts out over 0.5 (design; the maker asks for tubes alike
+    opposite each other), coasting 20 min to rest.
+  - Its panel steps its speed by 5000 rpm and its timer by 1, 3, 6, 12, 24, 48, 72 and 96 h.
+- **Its tube** (glassware `ultracentrifuge_tube`, Stage 508): 13 × 51 mm, 5 mL, round-floored, closed by its bucket's cap:
+  it bears the chamber's vacuum. Taken as glass (§20).
+- **A micropipette** (Stage 508, a `pipette` of 0.2 mL): a straight glass capillary 125 mm long to ISO 7550, its ring 90 mm
+  up, its bore 1.7 mm; filled and drained as any pipette. Dipped, it takes a slice of a 5 mL tube some 2 mm thick: three drops
+  for the refractometer. Beads and lumps are wider than its bore and stay.
 - **Centrifuge tubes** (Stage 423, glassware `centrifuge_tube`): a conical tube of borosilicate glass with a screw cap
   (sealed upright, as a bottle's is): 15 mL (PYREX 8082-15, 17 × 134 mm) and 50 mL (KIMAX 0553832C, 29 × 147 mm),
   a cone from a round tip to its bore, graduated. On the bench it stands on its squares by itself, as a test tube does
@@ -5164,7 +5189,8 @@ cabinet, unlimited). Items:
     its 2 mL.
 - **On the screen** (Stage 474): an empty pipette carried with its tip in a vessel's liquid (wherever the hand holds
   it: the vessel is the one its tip is in) shows a line across the vessel at its tip and its height over the floor
-  (mm, an overlay); let go there, it draws there (`at_mm`). A vessel carried onto a refractometer puts three drops on
+  (mm, an overlay); let go there, it draws there (`at_mm`). (Stage 508) `depth:<vessel>:<mm>` names that place for a
+  tutorial's or a play's drag: where the hand puts the tip at that height; a guide marks it as a line across the vessel. A vessel carried onto a refractometer puts three drops on
   its prism, onto a density meter its pump draws 2 mL from the vessel's top; a density meter carried onto a vessel
   draws its 2 mL. Each is a spectral body (a refractometer's base, pillar, prism box and telescope; a density meter's case,
   display and filling tube); its readout says what it reads, and a button wipes its prism or pushes out its sample.
@@ -7874,6 +7900,7 @@ liquid absorbs is shown, said and logged, and every tutorial is played to its en
   - *a slider* (a valve, a tap, a wavelength, the pour's share, the clock): its arrows, a stop a press, until a press
     more would pass the value; *a plunger*: the arrows to the volume, then the hand let go (Escape);
   - *a point of glass tubing*: its square, then the fine point (below) to it;
+  - *a pipette's tip at a height* (Stage 508): its vessel, then "." and "," to the height, Enter;
   - *a typed value*: typed.
 
   A step that passes stops the presses. The focus is moved as a person moves it: Tab and Shift+Tab between the
@@ -7895,6 +7922,8 @@ liquid absorbs is shown, said and logged, and every tutorial is played to its en
     square's middle (Stage 265: an eighth in a vessel's hollow, where a click lays its point at the height it is; the
     points on the bench's own centimetres), said in cm ("80.0 cm across, 8.2 cm up, in high"); Enter lays the
     tubing's next point there;
+  - *an empty pipette held over a liquid* (Stage 508): "." and "," move its tip a millimetre up and down, from the surface,
+    said as it goes ("tip 32 mm over the floor"); Enter draws there;
   - *the stops*: a wavelength's a nanometre (as a click sets it), a tap's a hundredth (a burette opened to a drip),
     the pour's share a millilitre of what the vessel holds (at most a twentieth), said in mL as the panel writes it;
   - *an element's own point*: Enter presses where the element names its point within its area (the cabinet's, clear

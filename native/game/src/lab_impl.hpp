@@ -672,9 +672,10 @@ inline void default_size(const std::string &kind, double volume_ml, bool condens
 	if (kind == "vessel" && (glassware == "burette" || glassware == "pipette" || glassware == "measuring_cylinder" || glassware == "volumetric_flask" || glassware == "test_tube" || glassware == "thermometer" || glassware == "centrifuge_tube" || glassware == "ultracentrifuge_tube")) {
 		// (Stage 71) a test tube: one square wide; (Stage 423) a centrifuge tube as one
 		w = glassware == "test_tube" || glassware == "thermometer" || glassware == "centrifuge_tube" || glassware == "ultracentrifuge_tube" ? 1 : 2;
+		w = glassware == "pipette" && volume_ml < 1.0 ? 1 : w; // (Stage 508) a micropipette: 125 mm of capillary
 		// (Stage 100) a thermometer: its bulb and its stem over it, 22 cm
 		// (Stage 508) an ultracentrifuge's tube: 51 mm and its cap
-		h = glassware == "ultracentrifuge_tube" ? 3 : glassware == "burette" ? 12 : glassware == "pipette" ? 11 : glassware == "thermometer" ? 7 : glassware == "test_tube" || glassware == "centrifuge_tube" ? 6 : volume_ml > 50.0 ? 8 : 6;
+		h = glassware == "pipette" && volume_ml < 1.0 ? 5 : glassware == "ultracentrifuge_tube" ? 3 : glassware == "burette" ? 12 : glassware == "pipette" ? 11 : glassware == "thermometer" ? 7 : glassware == "test_tube" || glassware == "centrifuge_tube" ? 6 : volume_ml > 50.0 ? 8 : 6;
 		return;
 	}
 	if (kind == "vessel" && glassware == "bell_jar") {
@@ -1829,6 +1830,12 @@ struct Lab::Impl {
 		std::vector<std::pair<CellId, double>> off; // what of `off_m3` each cell holds (its whole, split side by side: none)
 	};
 	Floored floored_of(const Item &x) const;
+	// (Stage 508, GAME_SPEC §6 Floating and banding) the mark (m^3 of its contents from its floor) at which a column's
+	// liquid is as dense as `own`, about the interface over cell `bears` (the cells from the floor up, `foot` each one's and
+	// its surface, `rho` each one's density, 0: no liquid): the densities run straight through each cell's middle by the
+	// lesser of its two neighbours' slopes (none where they differ in sign or it has one alone: an interface of two liquids
+	// stays a step). `within`: the mark is inside a cell, not on an interface
+	static double isopycnic(const std::vector<double> &foot, const std::vector<double> &rho, size_t bears, double own, bool &within);
 	// (Stage 485) what lies of its solids off its floor, for the view: each place it lies at (ItemView::Slab)
 	void slabs_of(const Item &x, ItemView &v) const;
 	// (Stage 482, GAME_SPEC §11 A sediment as strata) what of each solid its pour runs by itself: its top stratum's quanta

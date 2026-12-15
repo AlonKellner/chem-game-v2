@@ -336,11 +336,21 @@ double Simulation::column_potential(const Column &col, double &surface, double c
 	const size_t n = col.cells.size();
 	const double share = col.share;
 	std::vector<double> volume(n), kg(n);
+	std::vector<std::vector<std::pair<double, double>>> solids(n); // (Stage 508) each solid's kg and m^3
 	double whole = 0.0;
 	for (size_t k = 0; k < n; ++k) {
 		const double scale = k == 0 && share < 1.0 ? share : 1.0; // (a split vessel's top: its film over both sides)
 		volume[k] = column_m3(col.cells[k], column_kelvin(col.cells[k]) - cooler) * scale;
-		kg[k] = condensed_kg(table, world_.snapshot_cell(col.cells[k])) * scale;
+		const CellState &c = world_.snapshot_cell(col.cells[k]);
+		kg[k] = condensed_kg(table, c) * scale;
+		for (size_t s = 0; s < c.amount.size(); ++s) {
+			const SpeciesDef &def = table.species(SpeciesId{ static_cast<int32_t>(s) });
+			if (c.amount[s] > 0 && !def.wall && def.phase == Phase::Solid && def.molar_volume > 0.0 && volume[k] > 0.0) {
+				const double mol = static_cast<double>(c.amount[s]) * MOL_PER_QUANTUM * scale;
+				solids[k].emplace_back(mol * static_cast<double>(table.molar_mass_ug(SpeciesId{ static_cast<int32_t>(s) })) * 1e-9, mol * def.molar_volume);
+				kg[k] -= solids[k].back().first;
+			}
+		}
 		whole += volume[k];
 	}
 	if (surface < 0.0) {
@@ -361,6 +371,18 @@ double Simulation::column_potential(const Column &col, double &surface, double c
 			energy += kg[k] * mean;
 		}
 		below += volume[k];
+	}
+	// (Stage 508, GAME_SPEC §6 Its weight) a solid in a liquid lifts as much of it as it takes the room of: m psi(h) and its
+	// volume times the head over it, at h where it lies, its layer's foot or, lighter than its liquid, its layer's top
+	double head = 0.0, over = psi(height_of(m, whole / share));
+	for (size_t k = 0; k < n; ++k) {
+		below -= volume[k];
+		const double under = psi(height_of(m, std::max(below, 0.0) / share)), rho = volume[k] > 0.0 ? kg[k] / volume[k] : 0.0, foot = head + rho * (over - under);
+		for (const auto &[mass, m3] : solids[k]) {
+			energy += mass < rho * m3 ? mass * over + m3 * head : mass * under + m3 * foot;
+		}
+		head = foot;
+		over = under;
 	}
 	return energy;
 }

@@ -776,6 +776,8 @@ std::optional<Vessel> shaped(std::string_view kind, double nominal_ml, std::stri
 	} else if (kind == "measuring_cylinder") {
 		const double line = v.height - mm("top_mm"), floor_top = k->at("foot_height_mm").get<double>() / 10.0;
 		v.wall = 0.5 * v.diameter - std::sqrt(nominal_ml / (pi * (line - floor_top)));
+	} else if (row->contains("mark_mm")) { // (Stage 508) a micropipette: a straight bore that holds its volume to its ring
+		v.wall = 0.5 * v.diameter - std::sqrt(nominal_ml / (pi * mm("mark_mm")));
 	} else {
 		v.wall = mm("wall_mm");
 	}
@@ -882,6 +884,10 @@ std::optional<Vessel> shaped(std::string_view kind, double nominal_ml, std::stri
 		c = { { { 0.0, 0.0 }, 0.0, v.floor }, { { rj, 0.0 }, 0.0, std::min(t, 0.8 * rj) }, { { rj, jet }, 0.2, std::min(t, 0.8 * rj) }, { { R, jet + 0.6 * cock }, 0.3, t },
 			{ { R, H }, 0.0, t } };
 		v.zero = H - mm("zero_mm");
+	} else if (kind == "pipette" && row->contains("mark_mm")) {
+		// (Stage 508) ISO 7550: a micropipette, a straight glass capillary
+		v.floor = 0.02;
+		c = { { { 0.0, 0.0 }, 0.0, v.floor }, { { R, 0.0 }, 0.0, t }, { { R, H }, 0.0, t } };
 	} else if (kind == "pipette") {
 		// ISO 648 (Stage 52): a jet, the delivery tube, a bulb, the suction tube to the top; the bulb as long as puts
 		// the mark `mark_over_bulb_mm` up the suction tube (made below, once the shape is known)

@@ -3929,6 +3929,16 @@ against 0.375. The kernel flattens a gradient by its pressure (§6), which is th
 heat link to its chamber 0.05 W/K (5 g of water at its temperature within the hour); the tube's wall 0.55 mm (what its
 5 mL leave), taken as glass where the maker's are clear plastics.
 
+**A micropipette.** BRAND, *BLAUBRAND intraMARK* disposable micropipettes, cat. 708757, to DIN EN ISO 7550: **200 µL** to a
+ring mark, **125 mm** long, accuracy **± 0.25 %**. Its outside diameter (2.4 mm), its ring's height (90 mm) and the 2 s it
+drains in are designs; its bore, 1.68 mm, is what holds its volume. **Gated:** `micropipette: 0.2 mL to its ring`.
+**Density by index.** J. B. Ifft, *A Quantitative Examination of the Buoyant Behavior of Macromolecules of Known Molecular
+Weight in a Density Gradient at Equilibrium in the Ultracentrifuge*, thesis, California Institute of Technology, 1962,
+Table VII: caesium chloride solutions from 1.25 to 1.90 g/mL at 25 °C lie on **ρ = 10.8601 n − 13.4974**
+(g/mL; n at the sodium line, a Zeiss refractometer; the densities weighed in a micropipette) within 0.002 g/mL.
+**Gated:** `measured: caesium chloride's density by its index`: the lab's own index and density, 2.2 to 10 mol/kg, within
+**0.004 g/mL** of the line (held to 0.006). At 20 °C, where the bench's prism stands, the same line is within 0.004 too.
+
 ## Read by height (Stage 474)
 
 The refractometer and the density meter (GAME_SPEC §13 `sample`; `docs/TDD_474_COLUMN_READ_BY_HEIGHT.md`):

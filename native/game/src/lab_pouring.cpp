@@ -544,6 +544,30 @@ auto Lab::Impl::band_of(const Item &x, const Whole &all, bool rising) const -> B
 	return b;
 }
 
+auto Lab::Impl::isopycnic(const std::vector<double> &foot, const std::vector<double> &rho, size_t bears, double own, bool &within) -> double {
+	const size_t n = rho.size();
+	const auto middle = [&](size_t k) { return 0.5 * (foot[k] + foot[k + 1]); };
+	const auto slope = [&](size_t k) { // (kg/m^3 a m^3, upward)
+		if (k == 0 || k + 1 >= n || !(rho[k - 1] > 0.0) || !(rho[k + 1] > 0.0)) {
+			return 0.0;
+		}
+		const double under = (rho[k] - rho[k - 1]) / (middle(k) - middle(k - 1)), over = (rho[k + 1] - rho[k]) / (middle(k + 1) - middle(k));
+		return under * over > 0.0 ? (std::abs(under) < std::abs(over) ? under : over) : 0.0;
+	};
+	const double face = foot[bears + 1];
+	within = true;
+	if (const double s = slope(bears); rho[bears] >= own && rho[bears] + s * (face - middle(bears)) < own && s < 0.0) {
+		return std::clamp(middle(bears) + (own - rho[bears]) / s, middle(bears), face);
+	}
+	if (bears + 1 < n && rho[bears + 1] > 0.0) {
+		if (const double s = slope(bears + 1); rho[bears + 1] <= own && rho[bears + 1] + s * (face - middle(bears + 1)) > own && s < 0.0) {
+			return std::clamp(middle(bears + 1) + (own - rho[bears + 1]) / s, face, middle(bears + 1));
+		}
+	}
+	within = false;
+	return face;
+}
+
 auto Lab::Impl::rests_of(const Item &x) const -> std::vector<double> {
 	// (Stage 485, GAME_SPEC §6 Floating and banding) its column's cells from its floor up: each one's span of its contents
 	// (its solution's volume as a draw reads it, Stage 474, and its solids'), its liquid's density
@@ -579,7 +603,8 @@ auto Lab::Impl::rests_of(const Item &x) const -> std::vector<double> {
 				++bears;
 			}
 			const bool stands = bears < n && rho[bears] > own && n - 1 - bears < aground.size() && aground[n - 1 - bears];
-			at[s] += q * (stands ? 0.0 : rho[k] > own ? foot[k + 1] : foot[k]);
+			bool within = false;
+			at[s] += q * (stands || bears >= n ? 0.0 : isopycnic(foot, rho, bears, own, within));
 			of[s] += q;
 		}
 	}
@@ -1269,7 +1294,7 @@ auto Lab::Impl::slabs_of(const Item &x, ItemView &v) const -> void {
 	}
 	struct Place {
 		double mark = 0.0, bulk = 0.0; // (m^3)
-		bool hangs = false;
+		bool hangs = false, within = false; // (Stage 508) within: about its mark, in a gradient
 		std::vector<std::pair<std::string, double>> solids;
 	};
 	std::vector<Place> places;
@@ -1304,10 +1329,11 @@ auto Lab::Impl::slabs_of(const Item &x, ItemView &v) const -> void {
 			if (!(m3 > 0.0)) {
 				continue;
 			}
-			const double mark = hangs ? foot[at + 1] : foot[at], bulk = m3 / (whole ? packing : hangs ? rising.bed_share : sinking.bed_share);
-			auto there = std::find_if(places.begin(), places.end(), [&](const Place &q) { return q.hangs == hangs && std::abs(q.mark - mark) <= 1e-9 * foot[n]; });
+			bool within = false;
+			const double mark = isopycnic(foot, rho, hangs ? at : at - 1, own, within), bulk = m3 / (whole ? packing : hangs ? rising.bed_share : sinking.bed_share);
+			auto there = std::find_if(places.begin(), places.end(), [&](const Place &q) { return (q.within ? within : !within && q.hangs == hangs) && std::abs(q.mark - mark) <= 1e-9 * foot[n]; });
 			if (there == places.end()) {
-				places.push_back(Place{ mark, 0.0, hangs, {} });
+				places.push_back(Place{ mark, 0.0, hangs, within, {} });
 				there = places.end() - 1;
 			}
 			there->bulk += bulk;
@@ -1320,7 +1346,8 @@ auto Lab::Impl::slabs_of(const Item &x, ItemView &v) const -> void {
 		}
 	}
 	for (const Place &q : places) {
-		v.slabs.push_back(ItemView::Slab{ (q.hangs ? std::max(q.mark - q.bulk, 0.0) : q.mark) * 1e6, (q.hangs ? q.mark : std::min(q.mark + q.bulk, foot[n])) * 1e6, q.solids });
+		const double under = q.within ? 0.5 * q.bulk : q.hangs ? q.bulk : 0.0;
+		v.slabs.push_back(ItemView::Slab{ std::max(q.mark - under, 0.0) * 1e6, std::min(q.mark + q.bulk - under, foot[n]) * 1e6, q.solids });
 	}
 	std::sort(v.slabs.begin(), v.slabs.end(), [](const ItemView::Slab &a, const ItemView::Slab &b) { return a.from_ml < b.from_ml; });
 }

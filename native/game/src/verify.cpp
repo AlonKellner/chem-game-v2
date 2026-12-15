@@ -692,7 +692,26 @@ bool Pupil::keys(const TutorialGesture &g, std::string &why) {
 	if (begins(to, "item:") && to.find('@') != std::string::npos && !square_of(to, to, why)) {
 		return false; // (a point on an item, "item:lamp@0.5,0.35": the bench's square it lies in)
 	}
-	if (!reach(to, why)) {
+	if (begins(to, "depth:")) {
+		// (Stage 508) a pipette's tip at a height in a vessel: over the vessel, then . and , a millimetre a press
+		if (!reach("item:" + owner_of(to), why)) {
+			return false;
+		}
+		const double mm = std::atof(to.c_str() + to.rfind(':') + 1);
+		press(Ui::KeyText, ',');
+		for (int n = 0; n < 400; ++n) {
+			const std::string tip = ui->focus_means();
+			if (!begins(tip, "depth:")) {
+				why = "keys: no tip to lower: " + to + where();
+				return false;
+			}
+			const double now = std::atof(tip.c_str() + tip.rfind(':') + 1);
+			if (std::fabs(now - mm) < 0.5) {
+				break;
+			}
+			press(Ui::KeyText, now < mm ? '.' : ',');
+		}
+	} else if (!reach(to, why)) {
 		return false;
 	}
 	if (std::getenv("CHEM_KEYS_TRACE") != nullptr) {

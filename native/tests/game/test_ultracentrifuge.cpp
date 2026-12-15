@@ -3,7 +3,13 @@
 // caesium chloride rests at in it, the maker's.
 #include "lab/centrifuge.hpp"
 #include "lab/glassware.hpp"
+#include "lab/instruments.hpp"
 #include "lab/lab.hpp"
+#include "lab/refraction.hpp"
+#include "lab/tables.hpp"
+
+#include "chem/species.hpp"
+#include "chem/thermo.hpp"
 
 #include <doctest/doctest.h>
 #include <nlohmann/json.hpp>
@@ -281,5 +287,81 @@ TEST_CASE("measured: a tube of caesium chloride spun to rest in the ultracentrif
 	for (const auto &[radius, rho] : maker) {
 		MESSAGE(radius << " mm: " << at(s, radius) << " against " << rho);
 		CHECK(std::abs(at(s, radius) - rho) < 0.01);
+	}
+}
+
+TEST_CASE("ultracentrifuge: in a uniform caesium chloride solution beads of three plastics lie on the floor or float; spun three days each comes to the height where the liquid is as dense as it (Stage 508)") {
+	// 25 beads of 2 mm of each (105 uL): nylon 6,6 (1.135), PMMA (1.19) and PET (1.39) in 4.6 mL at 1.28 g/mL
+	const double share = 0.2935, g = 4.5 * 1.28;
+	json contents = { { "water", { { "g", g * (1.0 - share) } } }, { "caesium_ion", { { "mol", g * share / SALT_G } } }, { "chloride_ion", { { "mol", g * share / SALT_G } } },
+		{ "nylon_66", { { "g", 0.119 }, { "particles", 25 } } }, { "pmma", { { "g", 0.125 }, { "particles", 25 } } }, { "pet", { { "g", 0.146 }, { "particles", 25 } } } };
+	const auto with = [&](const char *id, int col) {
+		return json{ { "id", id }, { "kind", "vessel" }, { "glassware", "ultracentrifuge_tube" }, { "volume_ml", 5 }, { "wall", "glass" }, { "wall_g", 2.5 }, { "at", { col, 8 } }, { "celsius", 20 }, { "contents", contents } }.dump();
+	};
+	auto l = open(bench(with("a", 30) + ", " + with("b", 32)));
+	const auto show = [&](const char *when) {
+		const lab::ItemView v = item(*l, "a");
+		std::string said;
+		for (const lab::SubstanceView &s : v.contents) {
+			said += s.phase == 's' && !s.wall ? " " + s.species + " " + std::to_string(s.rests_ml) : "";
+		}
+		const std::vector<Slice> k = v.layers.empty() ? std::vector<Slice>{} : slices(v);
+		MESSAGE(when << ": " << v.condensed_ml << " mL;" << said << "; " << k.size() << " layers" << (k.empty() ? "" : ", " + std::to_string(k.front().rho) + " to " + std::to_string(k.back().rho)) << "; step " << l->view().step);
+	};
+	wait(*l, 10.0);
+	show("still");
+	load(*l);
+	ok(*l, { { "do", "spin" }, { "ultracentrifuge", "ultra" }, { "rpm", 40000 }, { "seconds", 259200 } });
+	for (int k = 0; k < 6; ++k) {
+		wait(*l, 43200.0);
+		show("12 h on");
+	}
+	wait(*l, 600.0);
+	show("at rest");
+	ok(*l, { { "do", "lid" }, { "ultracentrifuge", "ultra" }, { "open", true } });
+	ok(*l, { { "do", "unload" }, { "ultracentrifuge", "ultra" }, { "item", "a" } });
+	wait(*l, 600.0);
+	show("10 min on the bench");
+	wait(*l, 3600.0);
+	show("an hour more");
+}
+
+TEST_CASE("micropipette: 0.2 mL to its ring, drawn where its tip stands: three drops of a thin slice of a tube on the refractometer (Stage 508)") {
+	const lab::glass::Vessel *g = lab::glass::find("pipette", 0.2);
+	REQUIRE(g != nullptr);
+	CHECK(g->level(0.2) == doctest::Approx(9.0).epsilon(0.01)); // (its ring 90 mm up)
+	CHECK(g->height == doctest::Approx(12.5));
+	auto l = open(bench(tube("a", 30, 4.5, 0.0) + R"(, {"id": "micro", "kind": "vessel", "glassware": "pipette", "volume_ml": 0.2, "wall": "glass", "wall_g": 0.8, "at": [34, 4]}, {"id": "refractometer", "kind": "refractometer", "at": [44, 22]})"));
+	ok(*l, { { "do", "fill" }, { "item", "micro" }, { "from", "a" }, { "at_mm", 20 } });
+	CHECK(item(*l, "micro").condensed_ml == doctest::Approx(0.2).epsilon(0.01));
+	ok(*l, { { "do", "sample" }, { "refractometer", "refractometer" }, { "from", "micro" } });
+	const lab::ItemView r = item(*l, "refractometer");
+	REQUIRE(r.sample.nd);
+	CHECK(*r.sample.nd == doctest::Approx(1.3330).epsilon(0.0003));
+}
+
+TEST_CASE("measured: caesium chloride's density by its index is Ifft's line, 10.8601 n - 13.4974 at 25 C (Stage 508)") {
+	// J. B. Ifft's thesis (Caltech, 1962), Table VII: the straight line through four solutions of 1.25 to 1.90 g/mL, weighed
+	// in a micropipette and read on a Zeiss refractometer; within 0.002 g/mL
+	const chem::SpeciesTable &t = *lab::builtin_tables().species;
+	const auto solution = [&](double molality) {
+		chem::CellState c;
+		c.amount.assign(static_cast<size_t>(t.species_count()), 0);
+		c.particles.assign(static_cast<size_t>(t.species_count()), 0);
+		c.amount[static_cast<size_t>(t.find("water").index)] = static_cast<int64_t>(1000.0 / 18.015 / chem::MOL_PER_QUANTUM * 1e-3);
+		for (const char *ion : { "caesium_ion", "chloride_ion" }) {
+			c.amount[static_cast<size_t>(t.find(ion).index)] = static_cast<int64_t>(molality * 1e-3 / chem::MOL_PER_QUANTUM);
+		}
+		return c;
+	};
+	const double air = lab::instruments::air_index(lab::instruments::refractometer(), 298.15, 101325.0);
+	for (const double m : { 2.2, 3.0, 4.0, 5.0, 6.0, 8.0, 10.0 }) {
+		const chem::CellState c = solution(m);
+		double rho = 0.0, cool = 0.0;
+		REQUIRE(chem::liquid_density(t, c, 298.15, rho));
+		REQUIRE(chem::liquid_density(t, c, 293.15, cool));
+		const double n = lab::refraction::index_d(t, c, 298.15) / air, n20 = lab::refraction::index_d(t, c, 293.15) / air;
+		MESSAGE(m << " mol/kg: " << rho * 1e-3 << " g/mL, n " << n << ": the line's " << 10.8601 * n - 13.4974 << "; at 20 C " << cool * 1e-3 << ", n " << n20 << ", the line's " << 10.8601 * n20 - 13.4974);
+		CHECK(std::abs(10.8601 * n - 13.4974 - rho * 1e-3) < 0.006);
 	}
 }

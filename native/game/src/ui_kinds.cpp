@@ -587,7 +587,7 @@ void readout_centrifuge(Ui::Impl &ui, const KindReadout &o) {
 		row(s.left_s ? text_of("set to %.0f rpm, ", s.set_rpm) + (*s.left_s >= 7200.0 ? text_of("%.1f h left", *s.left_s / 3600.0) : text_of("%.0f s left", *s.left_s)) : text_of("set to %.0f rpm, continuous", s.set_rpm), DIM, 15);
 	}
 	if (s.tripped) {
-		row("its drive cut out (error -3-): out of balance; it coasts to rest", WARN, 15);
+		row(std::string("its drive cut out") + (v.kind == "centrifuge" ? " (error -3-)" : "") + ": out of balance; it coasts to rest", WARN, 15);
 	} else if (s.shaking) {
 		row(text_of("shaking: out of balance by %.1f g", s.imbalance_g), WARN, 15);
 	}
