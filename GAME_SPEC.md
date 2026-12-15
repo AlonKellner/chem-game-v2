@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.517.0 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.519.0 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -281,6 +281,31 @@ is shown, no longer its identity:
 The game reads the same entries in play (`chemdata::Sources`, `native/tables`): the trust page (§13.7), a supply's
 readout (§13.1) and `chem_tool tables --provenance`. An estimate yields to a measurement when one is read; the order in
 which several packs' values are taken is T-PACK-2's and T-PACK-3's (`docs/roadmap/GENERAL_LAWS.md` §3.1).
+
+**Estimators** (Stage 519; `docs/TDD_519_ESTIMATORS.md`). A value the data lacks can be estimated from what a species is
+made of: its formula, its ions and waters, its structure, its density, its charge (`chemdata::Estimators`; the numbers
+are `data/estimators.json`'s). **No estimate is read in play yet** (T-GEN-2 on). The methods of each quantity, in the
+order they are asked; the first that applies answers:
+
+| Value | Methods |
+|---|---|
+| a solid's density | a hydrate's from its dry salt and 0.0245 nm³ a water; the volumes of its ions |
+| a solid's enthalpy of formation | a hydrate's from its dry salt and −298.6 kJ/mol a water; its ions' in water, and what the other salts of each ion say they lack |
+| a solid's entropy | a hydrate's from its dry salt and 40.9 J/(mol K) a water; a line in the formula unit's volume |
+| a solid's heat capacity | a hydrate's from its dry salt and 42.8 J/(mol K) a water; Kopp's sum over its atoms; a line in the formula unit's volume |
+| a gas's enthalpy, entropy, heat capacity | Joback and Reid's groups |
+| a gas's diffusion in air | Fuller, Schettler and Giddings |
+| a dissolved form's heat capacity and volume | its parts', the reaction's own change nought |
+| an ion's diffusion in water | the mean of the other ions of its charge, but for the two whose protons hop |
+
+- **Every method is scored on the data's own rows,** each left out in turn: only values that are measured or calibrated
+  are scored or learned from, and the value scored is kept from the method. An estimate's expected error is its
+  method's root mean square error there. `bench/estimates/holdout.json` keeps the scores and ctest `estimates_holdout`
+  holds each method to within a tenth of its own.
+- **What a solid is made of** is read from its formula as written: the fewest of the table's ions whose own formulas stand
+  in it, with no atom and no charge left over. An oxide, a metal and a molecular crystal have none.
+- **An estimated enthalpy does not decide whether a salt dissolves:** a solubility product so made is off by four powers
+  of ten in the middle case. A measured constant has to (the anchors, T-GEN-3).
 
 Each species has:
 
