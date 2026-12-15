@@ -21,12 +21,12 @@
 			"all_steps": 21710,
 			"most_steps": 420,
 			"samples": 330,
-			"worst": 9.6,
+			"worst": 8.8,
 			"x100": {
 				"all_steps": 6196,
 				"most_steps": 449,
 				"samples": 330,
-				"worst": 8.3
+				"worst": 8.9
 			},
 			"parts": [
 				{
@@ -63,12 +63,12 @@
 					"points": "37dd4f4381a704064f49755ad57bedb3ea51"
 				},
 				{
-					"all_steps": 6735,
-					"most_steps": 412,
+					"all_steps": 6709,
+					"most_steps": 398,
 					"samples": 99,
 					"x100": {
-						"all_steps": 1947,
-						"most_steps": 413,
+						"all_steps": 2041,
+						"most_steps": 449,
 						"samples": 99
 					},
 					"points": "37dd4f4381a704064f49755ad57bedb3ea51"
