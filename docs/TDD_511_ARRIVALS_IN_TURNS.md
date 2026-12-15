@@ -120,4 +120,4 @@ for a second store of records with its own keys, resolutions and eviction. Not b
 | 2 | One record a pixel, O44 | Done |
 | 3 | Arrivals in turns; the asks read back; the budget not raised unasked; the floor | Done |
 | 4 | Timed; the settling at 6x found worse, its cause, the rule for an arrival (§3) | Done |
-| 5 | The user's look and the sign-off | |
+| 5 | The user's look and the sign-off (2026-12-15) | Done |
