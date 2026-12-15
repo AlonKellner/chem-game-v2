@@ -1,5 +1,12 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-15, Stage 506; the land train's conductor hands over where main's tools change under it)
+
+- `docs/TDD_506_HAND_OVER.md` (T-DEV). No behaviour of the lab changes, and no record does.
+  - **A land that changes the conductor's own code** beside a game train no longer stops the tooling lane until that train
+    ends: a new conductor takes the free lane at once, the one before ends with its train. Six tooling stages had waited
+    so since 12-10, 36 to 131 minutes each.
+
 ## Unreleased (2026-12-15, Stage 505; the flame fields are solved once, for GitHub's builds too)
 
 - `docs/TDD_505_FLAMES_SHARED.md` (T-DEV). No behaviour of the lab changes, no record and no flame does.
