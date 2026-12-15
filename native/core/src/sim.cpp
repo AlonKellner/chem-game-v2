@@ -813,14 +813,16 @@ bool Simulation::rate_driver(CellId cell, size_t r, bool &forward, double &drive
 		const double pressure = th.pressure > 0.0 ? th.pressure : world_.room_pressure();
 		const SurfaceSteps steps = surface_steps(table, state, reaction, probe.temperature(), a, dissipation, &world_.meta(cell), pressure);
 		driver = steps.both * per;
-		if (!state.grades.empty() && graded(state, kinetics.in)) { // (Stage 509: a m^2 of all its sizes')
-			double area = 0.0, flows = 0.0;
+		if (!state.grades.empty() && graded(state, kinetics.in)) {
+			// (Stage 509) at the size its volume is to its area (Sauter's mean): where its surface is. The flux over all of
+			// them, each at its own, leapt with every nucleus born, of next to no area, and held the step for nothing
+			double square = 0.0, cube = 0.0;
 			for (const Grade &g : grades_of(state, kinetics.in)) {
 				const double d = grade_diameter(table.species(kinetics.in), g), its = static_cast<double>(g.count) * d * d;
-				area += its;
-				flows += its * steps.on(d);
+				square += its;
+				cube += its * d;
 			}
-			driver = area > 0.0 ? flows / area * per : driver;
+			driver = square > 0.0 ? steps.on(cube / square) * per : driver;
 		}
 		if (!consumed && (kinetics.nucleation > 0.0 || kinetics.secondary > 0.0) && nu == 1) {
 			double liquid = 0.0;
