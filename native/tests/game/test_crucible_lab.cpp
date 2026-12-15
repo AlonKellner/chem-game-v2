@@ -77,7 +77,7 @@ void report(const lab::Lab &l, const char *when) {
 
 } // namespace
 
-TEST_CASE("crucible: over a burner its lid on, the ribbon smoulders as air comes through the lid's gap; lifted, it flares; the nitride it makes where the oxygen runs out burns to oxide while the crucible is hot (Stage 111)") {
+TEST_CASE("crucible: over a burner its lid on, the ribbon burns as air comes through the lid's gap; lifted, it flares; the nitride it makes where the oxygen runs out burns to oxide while the crucible is hot (Stage 111)") {
 	const auto burn = [](bool lift, double &flare_mg, double &most_nitride) {
 		auto l = open(bench());
 		must(*l, R"({"do": "attach", "item": "lid", "to": "crucible"})");
