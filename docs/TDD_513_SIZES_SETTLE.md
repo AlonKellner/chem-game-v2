@@ -23,6 +23,10 @@ follows from **one number, the clock**: seconds of free fall, the time slowed by
   speeds (neighbours: within twice across). Its top is a ramp, so eight sizes make one smooth cloud.
 - **Hindrance**: every grain falls at (1 − φ)^4.65 of its own speed, φ all the solids of the cloud (Richardson and
   Zaki's law at the total share; Lockett and Al-Habbooby 1973 for mixed sizes).
+  **φ is the share where the grains are** (`fronts::crowding`: the share squared over the height, over what is held): the
+  clear liquid they have left is no room of theirs, so a cloud of one size falls at one speed all the way down, and a size
+  the rest have left behind is slowed by itself alone. (First built as what is held over all the liquid above the bed: a
+  cloud of 12 % by volume fell at 0.80 of a thin one's speed, not 0.58. Found by Stage 522's settling curve.)
 - **The bed** rises to meet them by what it took, packed: for one size it is Kynch's shock, exactly.
 - **In a field** that grows with depth a grain's fall is dr/dt = v (1 + g r), integrated.
 - **Flocs are one of the sizes.** Grains that stick, whatever their size, are in the vessel's one floc size and fall at
@@ -64,6 +68,7 @@ by 1.4 % of it at most); what is held of each size as there come to be fewer or 
 `native/tests/game/test_sizes_settle_lab.cpp`, in a vessel: 1 g of malachite at 120 um and 1 g at 30 um stirred up in a
 beaker: 99 % of the coarse down 17 s after the stirrer stops, the fine at 66 s, the bed graded from 122 um, no deposit
 of more grains than there are or of a width outside its sizes, a lab saved halfway the same;
+acrylic beads of 60 um at 12 % by volume in a cylinder fall at 0.596 of their speed at 1 %, Richardson and Zaki's 0.578;
 in a cylinder the top of the cloud is the fines'; poured off by hand, 5.5 million fine grains go and no coarse one;
 the cylinder's top third poured off while the coarse still falls leaves as much coarse held as one let be; a
 solid of one size keeps no clock.

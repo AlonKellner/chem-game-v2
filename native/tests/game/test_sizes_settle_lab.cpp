@@ -281,3 +281,35 @@ TEST_CASE("sizes settle: the clear top of the coarse poured off, the fines of it
 	CHECK(held(*poured, true) == doctest::Approx(held(*let_be, true)).epsilon(0.05));
 	CHECK(held(*poured, false) + off == doctest::Approx(held(*let_be, false)).epsilon(0.05));
 }
+
+TEST_CASE("sizes settle: a crowded cloud, most of whose grains fall alone, falls slower by how crowded it is all the way down, as Richardson and Zaki's law has it (Stage 513)") {
+	// acrylic beads of 60 um (a hundredth of them in flocs) in a 100 mL cylinder, at 1 and at 12 % of it by volume: how long
+	// from three quarters held up to a quarter, over how much of the cloud that is. (They take minutes: the stirrer's swirl,
+	// which holds them up as it dies, is long gone)
+	std::vector<double> rates;
+	std::vector<double> share;
+	for (const double g : { 1.3, 14.6 }) {
+		const double water = 88.0;
+		const double cm = 60e-4;
+		auto l = open(vessel("cylinder", 2, json{ { "water", { { "g", water } } }, { "pmma", { { "g", g }, { "particles", static_cast<int64_t>(g / 1.19 / (3.14159265358979323846 / 6.0 * cm * cm * cm)) } } } }.dump(), R"("measuring_cylinder", "volume_ml": 100)"));
+		ok(*l, R"({"do": "stir", "vessel": "cylinder", "on": true})");
+		wait(*l, 60);
+		REQUIRE(item(*l, "cylinder").suspended > 0.99);
+		ok(*l, R"({"do": "stir", "vessel": "cylinder", "on": false})");
+		double from = 0.0, to = 0.0;
+		for (int k = 1; k < 4000 && !(to > 0.0); ++k) {
+			wait(*l, 0.5);
+			const double held = item(*l, "cylinder").suspended;
+			from = !(from > 0.0) && held < 0.75 ? 0.5 * k : from;
+			to = held < 0.25 ? 0.5 * k : to;
+		}
+		REQUIRE(to > from);
+		const lab::ItemView v = item(*l, "cylinder");
+		share.push_back(v.solid_ml / v.condensed_ml);
+		// (what is held goes as the cloud's depth, and the bed rises to meet it: Kynch's shock, 1 / (1 - phi / packing))
+		rates.push_back(0.5 * v.condensed_ml * (1.0 - share.back() / 0.5) / (to - from));
+	}
+	const double slower = std::pow((1.0 - share[1]) / (1.0 - share[0]), 4.65);
+	MESSAGE("at " << share[0] << " and " << share[1] << " of it: " << rates[0] << " and " << rates[1] << " mL/s, " << rates[1] / rates[0] << " of it; Richardson and Zaki's " << slower);
+	CHECK(rates[1] / rates[0] == doctest::Approx(slower).epsilon(0.07));
+}
