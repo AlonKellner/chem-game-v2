@@ -380,6 +380,12 @@ std::unique_ptr<Lab> Lab::build(std::string_view bench_json, std::string &why, c
 				item.spirit.plume = b.add_edge(item.cell, impl->air, PHASES_NONE, s.plume_mol_s * air_cp);
 				item.spirit.radiates = b.add_edge(item.cell, impl->room, PHASES_NONE, 0.0);
 				b.add_edge(item.spirit.wick, item.cell, PHASES_GAS, s.wick_w_k); // its vapour into the zone; the zone's heat boils it
+				// (Stage 483) its zone and its wick's top are what its fuel passes through, the wick fed its step's fuel at
+				// once and the zone taking it as vapour: what they hold as a step ends is the flow of the steps, a state of
+				// the step's length (a wick 739 K at steps of 1/240 s, 594 K at 1/60 s), not of their own. The step's guide
+				// does not measure them (CellMeta::passing); what they heat and what they burn it does
+				b.set_passing(item.cell);
+				b.set_passing(item.spirit.wick);
 				b.add_edge(item.spirit.fuel, impl->air, PHASES_GAS); // the bottle's vent
 				Edge feed;
 				feed.a = item.spirit.fuel;
