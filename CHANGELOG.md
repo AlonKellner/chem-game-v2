@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-14, Stage 484; the limits on a ray lifted while the frame holds)
+## 0.492.4 (2026-12-14, Stage 484; the limits on a ray lifted while the frame holds)
 
 - `docs/TDD_484_LIMITS_BY_THE_FRAME.md` (T-REN-ZOOM-2; GAME_SPEC §12.3 "Lifted while the frame holds", §18 O40, §20;
   R-GPU-5, R-GPU-1; the user's ask, 2026-12-14: the limits turned on and off by the frame rate, as the passes are
