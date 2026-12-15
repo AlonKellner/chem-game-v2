@@ -380,3 +380,92 @@ TEST_CASE("measured: a discharge lamp's lines are NIST's, at the relative intens
 	CHECK(light == doctest::Approx(118.0).epsilon(1e-9));
 	CHECK(lab::lamps::glow("Hg", 0.5)[25] == doctest::Approx(0.5 * g[25]));
 }
+
+TEST_CASE("measured: potassium's violet line beside its red gives Meyerriecks and Kosanke's lilac, and copper chloride's bands their blue (Stage 498)") {
+	const double T = 1900.0 + 273.15; // their propane flame
+	const auto xy = [](const std::vector<lab::flame::Part> &parts, const auto &counts) {
+		std::array<double, 3> sum{};
+		for (const lab::flame::Part &p : parts) {
+			if (!counts(p)) {
+				continue;
+			}
+			const size_t i = static_cast<size_t>(std::lround(p.nm) - 380);
+			sum[0] += p.share * chem::optics::xbar()[i];
+			sum[1] += p.share * chem::optics::ybar()[i];
+			sum[2] += p.share * chem::optics::zbar()[i];
+		}
+		const double all = sum[0] + sum[1] + sum[2];
+		return std::array<double, 2>{ sum[0] / all, sum[1] / all };
+	};
+	// their Table 3: potassium with both its pairs (0.676, 0.238), its red one alone (0.735, 0.265)
+	const std::vector<lab::flame::Part> k = lab::flame::parts("K", T);
+	const auto both = xy(k, [](const lab::flame::Part &p) { return p.nm > 760.0 || p.nm < 410.0; });
+	MESSAGE("potassium " << both[0] << ", " << both[1]);
+	CHECK(both[0] == doctest::Approx(0.676).epsilon(0.015));
+	CHECK(both[1] == doctest::Approx(0.238).epsilon(0.015));
+	// its violet is read by a point of its own, as its red is; sodium's spectrum is cut where it was
+	const auto cut = lab::flame::spikes({ { "K", 1e-6 } }, T);
+	REQUIRE(cut.size() >= 2);
+	CHECK(cut.front().first < 404.4);
+	CHECK(cut.front().second > 404.7);
+	CHECK(lab::flame::spikes({ { "Na", 1e-6 } }, T).size() == 1);
+	// copper monochloride: (0.156, 0.073), its bands over a faint continuum ours leave out
+	const auto hydroxide = lab::flame::parts("Cu", T);
+	const double none = lab::flame::brightness("Cu", T);
+	const auto much = lab::flame::parts("Cu", T, 1.0); // (so much that its copper is all chloride)
+	const auto blue = xy(much, [](const lab::flame::Part &p) { return p.fwhm > 0.0; });
+	MESSAGE("copper chloride " << blue[0] << ", " << blue[1]);
+	CHECK(blue[0] == doctest::Approx(0.156).epsilon(0.03));
+	CHECK(std::abs(blue[1] - 0.073) < 0.035);
+	// their Fig. 17, copper(II) chloride in water: its band at 436 nm a quarter of the hydroxide's at 546
+	const auto at = [](const std::vector<lab::flame::Part> &parts, double nm) {
+		double share = 0.0;
+		for (const lab::flame::Part &p : parts) {
+			share += p.fwhm > 0.0 && p.nm == nm ? p.share : 0.0;
+		}
+		return share;
+	};
+	const auto watery = lab::flame::parts("Cu", T, 8e-6);
+	CHECK(at(watery, 436.0) / at(watery, 546.0) == doctest::Approx(0.25).epsilon(0.1));
+	// without chloride, what it was; with it, as bright, and the bluer the more there is, smoothly
+	CHECK(at(hydroxide, 436.0) == 0.0);
+	double before = 0.0;
+	for (int i = 0; i <= 200; ++i) {
+		const double mol = 4e-5 * i / 200.0;
+		const auto now = lab::flame::parts("Cu", T, mol);
+		CHECK(lab::flame::brightness("Cu", lab::flame::parts("Cu", T).empty() ? T : 2200.15, mol) == doctest::Approx(lab::flame::brightness("Cu", 2200.15)).epsilon(1e-9));
+		CHECK(at(now, 436.0) >= before);
+		CHECK(at(now, 436.0) - before < 0.01);
+		before = at(now, 436.0);
+	}
+	CHECK(none > 0.0);
+}
+
+TEST_CASE("flame: a drop holding copper carries its chloride into the flame, where its blue shows; any other drop carries its metals alone (Stage 498)") {
+	auto l = open(R"({"format": "chem-bench/2", "room": {"celsius": 20, "air_mol": 1000}, "items": [
+		{"id": "green", "at": [6, 7], "kind": "vessel", "volume_ml": 50, "wall": "glass", "glassware": "beaker", "wall_g": 40,
+			"contents": {"water": {"g": 20}, "copper_nitrate_aq": {"mol": 0.002}}},
+		{"id": "blue", "at": [10, 7], "kind": "vessel", "volume_ml": 50, "wall": "glass", "glassware": "beaker", "wall_g": 40,
+			"contents": {"water": {"g": 20}, "copper_nitrate_aq": {"mol": 0.002}, "sodium_chloride_aq": {"mol": 0.004}}},
+		{"id": "one", "kind": "burner", "celsius": 1927, "conductance": 0.25},
+		{"id": "two", "kind": "burner", "celsius": 1927, "conductance": 0.25}]})");
+	ok(*l, R"({"do": "valve", "burner": "one", "to": 1})");
+	ok(*l, R"({"do": "valve", "burner": "two", "to": 1})");
+	ok(*l, R"({"do": "flame_test", "burner": "one", "from": "green"})");
+	ok(*l, R"({"do": "flame_test", "burner": "two", "from": "blue"})");
+	CHECK(load_of(item(*l, "one"), "Cl") == 0.0);
+	CHECK(load_of(item(*l, "two"), "Cl") == doctest::Approx(2.0 * load_of(item(*l, "two"), "Cu")).epsilon(0.01));
+	const auto blue_of = [&](const char *id) {
+		const std::array<double, 401> g = lab::flame::glow(item(*l, id).flame_load, 2200.15);
+		return g[436 - 380] / g[546 - 380];
+	};
+	CHECK(blue_of("one") < 0.01);
+	CHECK(blue_of("two") > 0.1);
+	// a reading of the flame's load counts its metals; its chloride by its name
+	std::string why;
+	lab::Quantity q;
+	q.item = "two";
+	q.what = "flame_umol";
+	const double metals = lab::measure(l->view(), q).value_or(0.0);
+	CHECK(metals == doctest::Approx(1e6 * (load_of(item(*l, "two"), "Cu") + load_of(item(*l, "two"), "Na"))).epsilon(1e-9));
+}

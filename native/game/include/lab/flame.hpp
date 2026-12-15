@@ -18,12 +18,16 @@ inline constexpr int NM = 401; // 380 to 780 nm at 1 nm
 struct Part {
 	double nm = 0.0, fwhm = 0.0, share = 0.0;
 };
-std::vector<Part> parts(const std::string &element, double kelvin);
+std::vector<Part> parts(const std::string &element, double kelvin, double chloride_mol = 0.0); // (Stage 498) beside so much chloride in the flame
 // how bright an element's atoms are at a temperature against sodium's at 1927 C (Boltzmann's sum over its lines over
 // its ground level's g), times what its bands add
-double brightness(const std::string &element, double kelvin);
+double brightness(const std::string &element, double kelvin, double chloride_mol = 0.0);
 // the elements a flame shows
 bool shows(const std::string &element);
+// (Stage 498) what shows no light of its own but in a metal's molecule (chlorine), and the metals it shows in (copper, its
+// CuCl's blue beside its CuOH's green)
+bool binds(const std::string &element);
+bool chloride_shows(const std::string &element);
 // the light of what is in a flame (each element's mol) at its temperature: at each nanometre from 380, a multiple of
 // the room's light there per pixel of path; each line's light put on the two nanometres about its centre in shares
 // that keep its whole and its centre (a row read straight between its nanometres integrates to it exactly)

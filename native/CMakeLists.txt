@@ -169,6 +169,7 @@ add_custom_command(
     COMMAND chem_datagen "${CHEM_DATA_DIR}" "${CHEM_GEN_DIR}"
     DEPENDS chem_datagen "${CHEM_DATA_DIR}/elements.json" "${CHEM_DATA_DIR}/species.json" "${CHEM_DATA_DIR}/reactions.json" "${CHEM_DATA_DIR}/solutions.json" "${CHEM_DATA_DIR}/liquids.json" "${CHEM_DATA_DIR}/flow.json" "${CHEM_DATA_DIR}/electrodes.json"
             "${CHEM_DATA_DIR}/optics/media.json" "${CHEM_DATA_DIR}/optics/cie_1931_2deg.csv" "${CHEM_DATA_DIR}/optics/d65.csv"
+            "${CHEM_DATA_DIR}/optics/flame_ch.csv" "${CHEM_DATA_DIR}/optics/flame_c2.csv" "${CHEM_DATA_DIR}/optics/flame_co2.csv" # (Stage 498)
     COMMENT "Embedding the species and reactions (data/), every reaction balanced")
 
 add_library(chem_core STATIC ${CHEM_CORE_SOURCES} "${CHEM_GEN_DIR}/builtin_tables.cpp" "${CHEM_GEN_DIR}/builtin_optics.cpp" "${CHEM_GEN_DIR}/builtin_flow.cpp")
@@ -868,6 +869,12 @@ if(CHEM_BUILD_TESTS)
     add_test(NAME pictures_store COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/test_pictures.py $<TARGET_FILE:chem_tool>)
     add_test(NAME data_sources COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/check_sources.py)
     # (Stage 273, GAME_SPEC §13.18) the colour names' reference colours are what Kelly 1958 and the renotation make
+    # a flame's light (Stage 498): its tables are what their sources' constants make
+    add_test(NAME flame_light_source COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/flame_light.py --check)
+    add_test(NAME flame_light_source_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/flame_light.py --self-test)
+    foreach(t flame_light_source flame_light_source_self_test)
+        set_property(TEST ${t} APPEND PROPERTY LABELS "reads:tools/flame_light.py" "reads:data/optics/flame_ch.csv" "reads:data/optics/flame_c2.csv" "reads:data/optics/flame_co2.csv")
+    endforeach()
     add_test(NAME colour_names_source COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/colour_names.py --check)
     add_test(NAME colour_names_source_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/colour_names.py --self-test)
     foreach(t colour_names_source colour_names_source_self_test)

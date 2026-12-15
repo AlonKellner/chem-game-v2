@@ -1858,6 +1858,8 @@ int run(const std::filesystem::path &data, const std::filesystem::path &out) {
 		++material_count;
 	}
 	// the lab's things that are no substance (Stage 22): what they reflect, and what they emit, by name
+	std::map<std::string, std::vector<double>> energies;
+	const std::vector<double> white = column_of("d65.csv", 1);
 	for (const char *section : { "surfaces", "emitters" }) {
 		const bool emits = std::string(section) == "emitters";
 		std::string cases;
@@ -1871,6 +1873,17 @@ int run(const std::filesystem::path &data, const std::filesystem::path &out) {
 				for (const json &b : m.value("bands", json::array())) {
 					const double d = (nm - b.at("centre_nm").get<double>()) / b.at("width_nm").get<double>();
 					v += b.at("peak").get<double>() * std::exp(-d * d);
+				}
+				const json measured = m.value("energy", json::object());
+				for (const auto &[file, share] : measured.items()) {
+					// (Stage 498) measured light, its energy a nanometre (tools/flame_light.py), against the room's white
+					if (!emits) {
+						fail(media_file, "\"" + name + "\": energy is an emitter's");
+					}
+					if (i == 0) {
+						energies[file] = column_of(file.c_str(), 1);
+					}
+					v += m.at("scale").get<double>() * share.get<double>() * energies.at(file)[i] / (white[i] / white[560 - 380]);
 				}
 				if (v < 0.0 || (!emits && v > 1.0)) {
 					fail(media_file, "\"" + name + "\": a reflectance is between 0 and 1, and a light at least 0");

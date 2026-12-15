@@ -329,4 +329,55 @@ const Look &look(const std::string &name) {
 	return made.emplace(name, l).first->second;
 }
 
+namespace {
+
+struct Blue { // data/flame.json's "emitters" and "c2_ch"
+	std::array<std::string, CHANNELS> to{};
+	std::vector<double> phi, ratio;
+};
+
+const Blue &blue() {
+	static const Blue made = [] {
+		const nlohmann::json f = nlohmann::json::parse(lab::flame::FLAME_JSON).at("field");
+		Blue b;
+		b.to[INNER] = f.at("emitters").at("inner_rich").get<std::string>();
+		b.to[MANTLE] = f.at("emitters").at("mantle_premixed").get<std::string>();
+		b.phi = f.at("c2_ch").at("phi").get<std::vector<double>>();
+		b.ratio = f.at("c2_ch").at("ratio").get<std::vector<double>>();
+		return b;
+	}();
+	return made;
+}
+
+} // namespace
+
+double c2_ch(double phi) {
+	const Blue &b = blue();
+	for (size_t i = 0; i + 1 < b.phi.size(); ++i) {
+		if (phi < b.phi[i + 1]) {
+			const double t = std::max((phi - b.phi[i]) / (b.phi[i + 1] - b.phi[i]), 0.0);
+			return b.ratio[i] + (b.ratio[i + 1] - b.ratio[i]) * t;
+		}
+	}
+	return b.ratio.back();
+}
+
+Blend blend(const std::string &kind, double param) {
+	const Look &l = look(kind);
+	Blend out;
+	out.light = l.light;
+	if (kind == "bunsen") {
+		const double air = data().primary_air * std::clamp(param, 0.0, 1.0);
+		out.toward[INNER] = c2_ch(air > 0.0 ? 1.0 / air : 1e9) / blue().ratio.back();
+		out.toward[MANTLE] = bunsen(param).cone_light;
+	}
+	for (const Channel c : { INNER, MANTLE }) {
+		const auto i = static_cast<size_t>(c);
+		out.to[i] = blue().to[i].c_str();
+		const double from = luminance(l.emitter[i]), to = luminance(out.to[i]);
+		out.light[i] *= from / std::max(from + (to - from) * out.toward[i], 1e-30);
+	}
+	return out;
+}
+
 } // namespace lab::flame_field

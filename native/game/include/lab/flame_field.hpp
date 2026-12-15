@@ -82,6 +82,18 @@ struct Look {
 	std::array<double, CHANNELS> luminance{}; // (Stage 314) each emitter's luminance (none for the hot gas)
 };
 const Look &look(const std::string &kind);
+// (Stage 498, GAME_SPEC §12.5 "A flame's light") what a flame's blue is made of at a parameter: each channel's second
+// emitter (none: the first alone), how far toward it, and its light there, `Look::light` held to the same luminance: its
+// inner cone's C2* to CH* by its mixture (Kojima et al.), its mantle's from a diffusion flame's blue to the carbon
+// monoxide's over a premixed cone, as the cone burns
+struct Blend {
+	std::array<const char *, CHANNELS> to{};
+	std::array<double, CHANNELS> toward{};
+	std::array<double, CHANNELS> light{};
+};
+Blend blend(const std::string &kind, double param);
+// C2*'s bands' light over CH*'s at an equivalence ratio (data/flame.json "c2_ch"), held past its ends
+double c2_ch(double phi);
 // the cone a flame was before (Stage 82): its volume (m^3) at a parameter, and its light's share that was soot's
 double cone_volume_m3(const std::string &kind, double param);
 double cone_soot_share(const std::string &kind, double param);
