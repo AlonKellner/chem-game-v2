@@ -46,6 +46,10 @@ CORE, Spiral and PubMed Central refuse an automated reader: nothing of theirs wa
   pair 1/24,000 of the 766.5 nm line (a colour of (0.721, 0.259), red): a flame takes its red line's light back. The share
   that gives their colour is 1/5,400. In water their copper chloride shows its 436 nm band at a quarter of its
   hydroxide's at 546 (Fig. 17, read off it).
+- **Red specks in potassium's flame, on main too.** Single pixels were deep red, others dark. `share_at` finds the place
+  of a wavelength on the light's share by halving; 14 halvings place it to 1/16384 of the share, and past 745 nm, where
+  the daylight the eye sees is a sliver, that is up to 10 nm: the cuts about the 766.5 nm line missed it. With 22 they
+  stand within 0.04 nm of it (`test_flame.cpp`: no red speck).
 
 ## 4. The design
 
