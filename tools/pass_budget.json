@@ -1,52 +1,52 @@
 {
 	"passes": {
 		"BEAMS": {
-			"functions": 288,
-			"instructions": 51259,
-			"reached": 286,
-			"written_out": 307137
+			"functions": 291,
+			"instructions": 51900,
+			"reached": 289,
+			"written_out": 313134
 		},
 		"BEAMS_GROUPS": {
-			"functions": 308,
-			"instructions": 57311,
-			"reached": 306,
-			"written_out": 369173
+			"functions": 311,
+			"instructions": 57962,
+			"reached": 309,
+			"written_out": 375374
 		},
 		"BEAMS_GROUPS_LEAN": {
-			"functions": 312,
-			"instructions": 57565,
-			"reached": 196,
-			"written_out": 138721
+			"functions": 315,
+			"instructions": 58216,
+			"reached": 198,
+			"written_out": 140845
 		},
 		"BEAMS_LEAN": {
-			"functions": 292,
-			"instructions": 51513,
-			"reached": 196,
-			"written_out": 138717
+			"functions": 295,
+			"instructions": 52154,
+			"reached": 198,
+			"written_out": 140841
 		},
 		"CORNERS": {
-			"functions": 189,
-			"instructions": 33660,
-			"reached": 189,
-			"written_out": 156174
+			"functions": 192,
+			"instructions": 34251,
+			"reached": 192,
+			"written_out": 159874
 		},
 		"CORNERS_GROUPS": {
-			"functions": 209,
-			"instructions": 39712,
-			"reached": 209,
-			"written_out": 218209
+			"functions": 212,
+			"instructions": 40313,
+			"reached": 212,
+			"written_out": 222113
 		},
 		"CORRECT": {
-			"functions": 217,
-			"instructions": 39001,
-			"reached": 217,
-			"written_out": 278212
+			"functions": 220,
+			"instructions": 39591,
+			"reached": 220,
+			"written_out": 284454
 		},
 		"CORRECT_GROUPS": {
-			"functions": 237,
-			"instructions": 45053,
-			"reached": 237,
-			"written_out": 340247
+			"functions": 240,
+			"instructions": 45653,
+			"reached": 240,
+			"written_out": 346693
 		},
 		"EXPOSE": {
 			"functions": 3,
@@ -67,22 +67,22 @@
 			"written_out": 1700
 		},
 		"RELAY": {
-			"functions": 245,
-			"instructions": 43927,
-			"reached": 245,
-			"written_out": 307408
+			"functions": 248,
+			"instructions": 44510,
+			"reached": 248,
+			"written_out": 312192
 		},
 		"RESAMPLE": {
-			"functions": 70,
-			"instructions": 8010,
-			"reached": 70,
-			"written_out": 19110
+			"functions": 71,
+			"instructions": 8103,
+			"reached": 71,
+			"written_out": 19247
 		},
 		"SCREEN": {
-			"functions": 324,
-			"instructions": 56160,
-			"reached": 273,
-			"written_out": 390211
+			"functions": 327,
+			"instructions": 56802,
+			"reached": 276,
+			"written_out": 394829
 		}
 	},
 	"tools": "glslang 11:16.7.0, spirv-opt v2026.4"
