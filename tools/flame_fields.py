@@ -8,20 +8,39 @@ bits, Stage 257). So: the missing columns (a burner's parameter: its free rung a
 height) are listed by chem_flamegen --missing, each solved in a shard of tools/remote.py cmd (--column), and what comes
 back is copied into the cache.
 
-  flame_fields.py [--build DIR] [--dry-run] [--no-wait]   the missing columns solved on the runners, then kept here
-  flame_fields.py fetch RUN [--build DIR]                 a run's rungs (wait for it, then keep them)
+(Stage 505, docs/TDD_505_FLAMES_SHARED.md) And shared: GitHub's builds cannot see this Mac's cache, and theirs are a
+branch's own and main's, so each solved a change's rungs again (25 builds, 521 minutes of it, 2026-12-14 19:00 to
+12-15 12:00). The store is a ref of the repository, STORE_REF: one commit with no parent, a file a rung, the newest
+STORE_KEEP, replaced whole. A branch's rungs are put there before its gate, a remote run or its land asks a runner to
+build them (share_here: nothing asked of anything where these inputs were shared already); every build on GitHub takes
+what it lacks from it (setup-linux, setup-mac). A rung's key is what it is made of, so a wrong one cannot be taken for
+another's, and the weekly uncached run solves each again and holds the kept one to it (CHEM_GEN_CACHE=check).
+
+  flame_fields.py [--build DIR] [--dry-run] [--no-wait]   the missing columns solved on the runners, kept here, shared
+  flame_fields.py fetch RUN [--build DIR]                 a run's rungs (wait for it, then keep and share them)
+  flame_fields.py share [--build DIR]                     this tree's rungs into the store (make flame-share builds first)
+  flame_fields.py pull DIR                                the store's rungs DIR lacks, put there; never fails a build
   flame_fields.py --self-test
 """
 import glob
+import hashlib
+import io
 import os
 import re
 import shutil
 import subprocess
 import sys
+import tarfile
 import tempfile
+import time
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 REMOTE = os.path.join(ROOT, "tools", "remote.py")
+STORE_REF = "refs/store/flame-rungs"  # (Stage 505) not a branch: no workflow runs on it, no list of branches shows it
+STORE_KEEP = 300                      # rungs: some six of the solver's versions, 90 kB each
+STORE_ORDER = "order"                 # the store's rungs, the longest since shared first
+RUNG = re.compile(r"[0-9a-f]{64}\.rung")
+SHARED = os.path.expanduser("~/Library/Caches/chem-game-v2/flame_shared")  # the inputs whose rungs the store holds
 
 
 def cache_dir(build):
@@ -43,12 +62,175 @@ def generator(build):
     return gen
 
 
-def missing(build):
-    out = subprocess.run([generator(build), "--missing", "--data", os.path.join(ROOT, "data", "flame.json"),
+def missing(build, what="--missing"):
+    out = subprocess.run([generator(build), what, "--data", os.path.join(ROOT, "data", "flame.json"),
                           "--cache", cache_dir(build), "--root", ROOT], capture_output=True, text=True)
     if out.returncode != 0:
-        raise SystemExit(f"flame_fields: chem_flamegen --missing failed:\n{out.stderr}")
+        raise SystemExit(f"flame_fields: chem_flamegen {what} failed:\n{out.stderr}")
     return [c for c in out.stdout.split() if c]
+
+
+# ---- (Stage 505) the store
+
+def inputs_key(root=ROOT):
+    """What this tree's rungs are made of, by its files' bytes: the solver's sources (native/CMakeLists.txt's list),
+    the generator, and data/flame.json."""
+    text = open(os.path.join(root, "native", "CMakeLists.txt"), encoding="utf-8").read()
+    m = re.search(r'CHEM_FLAME_SOLVE_SOURCES=\\"([^"\\]+)\\"', text)
+    if not m:
+        raise SystemExit("flame_fields: native/CMakeLists.txt has no CHEM_FLAME_SOLVE_SOURCES")
+    h = hashlib.sha256()
+    for f in [*m.group(1).split("|"), "native/datagen/flamegen.cpp", "native/game/src/flame_solve_data.cpp", "data/flame.json"]:
+        data = open(os.path.join(root, f), "rb").read()
+        h.update(f"{f} {len(data)}\n".encode() + data)
+    return h.hexdigest()
+
+
+def shared_already(key, path=None):
+    path = path or SHARED
+    return os.path.exists(path) and key in open(path).read().split()
+
+
+def note_shared(key, path=None):
+    path = path or SHARED
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, "a") as f:
+        f.write(key + "\n")
+
+
+def origin():
+    return subprocess.run(["git", "-C", ROOT, "config", "--get", "remote.origin.url"], capture_output=True, text=True).stdout.strip()
+
+
+class Store:
+    """The store's newest commit in a repository of its own (a temporary one: the runner's checkout is shallow or
+    without its blobs, and this Mac's .git is every worktree's)."""
+
+    def __init__(self, url, where):
+        self.url, self.dir = url, where
+        self.git("init", "-q", "--bare", where, plain=True)
+        self.tip = None
+
+    def git(self, *a, env=None, plain=False, check=True):
+        r = subprocess.run(["git", *([] if plain else ["-C", self.dir]), *a], capture_output=True,
+                           env={**os.environ, "GIT_TERMINAL_PROMPT": "0", **(env or {})}, timeout=300)
+        if check and r.returncode != 0:
+            raise RuntimeError(f"git {a[0]}: {(r.stderr.decode(errors='replace').strip().splitlines() or ['failed'])[0][:200]}")
+        return r
+
+    def fetch(self):
+        """The store's rungs' names, the longest since shared first ([]: no store yet)."""
+        self.tip = None
+        at = self.git("ls-remote", self.url, STORE_REF).stdout.decode().split()
+        if not at:
+            return []
+        self.git("fetch", "-q", self.url, STORE_REF)
+        self.tip = self.git("rev-parse", "FETCH_HEAD").stdout.decode().strip()
+        there = self.git("ls-tree", "--name-only", self.tip).stdout.decode().split()
+        order = [n for n in self.git("show", f"{self.tip}:{STORE_ORDER}", check=False).stdout.decode().split() if n in there]
+        return [n for n in there if RUNG.fullmatch(n) and n not in order] + [n for n in order if RUNG.fullmatch(n)]
+
+    def take(self, names, where):
+        """NAMES' bytes into the directory WHERE."""
+        with tarfile.open(fileobj=io.BytesIO(self.git("archive", "--format=tar", self.tip).stdout)) as tar:
+            for n in names:
+                with open(os.path.join(where, n), "wb") as f:
+                    f.write(tar.extractfile(n).read())
+
+    def put(self, names, files):
+        """The store made NAMES (in their order), FILES {name: path} the ones it lacks; False where another's came first."""
+        lines = []
+        for n in names:
+            blob = (self.git("hash-object", "-w", "--", os.path.abspath(files[n])) if n in files
+                    else self.git("rev-parse", f"{self.tip}:{n}")).stdout.decode().strip()
+            lines.append(f"100644 blob {blob}\t{n}")
+        order = os.path.join(self.dir, "order.txt")
+        with open(order, "w") as f:
+            f.write("\n".join(names) + "\n")
+        lines.append(f"100644 blob {self.git('hash-object', '-w', '--', os.path.abspath(order)).stdout.decode().strip()}\t{STORE_ORDER}")
+        made = subprocess.run(["git", "-C", self.dir, "mktree"], input="\n".join(lines) + "\n", capture_output=True, text=True)
+        if made.returncode != 0:
+            raise RuntimeError(f"git mktree: {made.stderr.strip()[:200]}")
+        who = {f"GIT_{w}_{k}": v for w in ("AUTHOR", "COMMITTER") for k, v in (("NAME", "flame-rungs"), ("EMAIL", "flame-rungs@localhost"))}
+        commit = self.git("commit-tree", made.stdout.strip(), "-m", f"{len(names)} flame rungs (tools/flame_fields.py, Stage 505)",
+                          env=who).stdout.decode().strip()
+        return self.git("push", "-q", f"--force-with-lease={STORE_REF}:{self.tip or ''}", self.url, f"{commit}:{STORE_REF}",
+                        check=False).returncode == 0
+
+
+def pull(cache, url=None):
+    """The store's rungs CACHE lacks, put there: (how many put, how many the store holds)."""
+    with tempfile.TemporaryDirectory() as t:
+        store = Store(url or origin(), os.path.join(t, "store"))
+        names = store.fetch()
+        new = [n for n in names if not os.path.exists(os.path.join(cache, n))]
+        os.makedirs(os.path.join(t, "rungs"))
+        if new:
+            store.take(new, os.path.join(t, "rungs"))
+        return keep([os.path.join(t, "rungs", n) for n in new], cache), len(names)
+
+
+def pull_said(cache):
+    """pull for a build: what it cannot take, it solves (its own cache, else the solver), so it never fails."""
+    t0 = time.time()
+    for again in (True, False):
+        try:
+            n, of = pull(cache)
+            print(f"flame_fields: {n} rungs taken from the store's {of} ({STORE_REF}), {time.time() - t0:.1f} s")
+            break
+        except (RuntimeError, OSError, subprocess.TimeoutExpired) as e:
+            print(f"flame_fields: the store not read ({e}){'; once more' if again else ': the build solves what it lacks'}")
+    return 0
+
+
+def share(files, url=None, most=STORE_KEEP, tries=4):
+    """FILES (rungs' paths) into the store, the newest in it: how many it lacked. Another's put between the reading and
+    the push: read again."""
+    files = {os.path.basename(f): f for f in files if RUNG.fullmatch(os.path.basename(f))}
+    for _ in range(tries):
+        with tempfile.TemporaryDirectory() as t:
+            store = Store(url or origin(), os.path.join(t, "store"))
+            names = store.fetch()
+            new = [n for n in files if n not in names]
+            if not new:
+                return 0
+            if store.put(([n for n in names if n not in files] + sorted(files))[-max(most, len(files)):],
+                         {n: files[n] for n in new}):
+                return len(new)
+    raise RuntimeError(f"the store changed under {tries} tries, or its push is refused")
+
+
+def share_tree(build):
+    """This tree's rungs, those its cache holds (its generator built), into the store: the columns nobody has solved."""
+    cache = cache_dir(build)
+    held = missing(build, "--held")
+    n = share([os.path.join(cache, f) for f in held])
+    left = missing(build)
+    print(f"flame_fields: {n} of this tree's {len(held)} rungs were new to the store ({STORE_REF})"
+          + (f"; {len(left)} columns solved by nobody yet" if left else ""))
+    if not left:
+        note_shared(inputs_key())
+    return left
+
+
+def share_here(solve_too=False, say=print, root=ROOT, run=None, key=None, path=None):
+    """Before a runner builds this tree (its gate, a remote run, its land): its rungs in the store. Nothing is done where
+    these inputs' were shared already. SOLVE_TOO: the columns nobody solved are, on the runners, once (a build that
+    lacks them all takes some 40 minutes to solve them, each of its two trees its own). Never stops its caller."""
+    try:
+        key = key or inputs_key(root)
+        if shared_already(key, path) or os.environ.get("FLAME_SHARE", "1") == "0":
+            return True
+        say("the flame fields' solver or its data changed: their rungs shared with GitHub's builds first (Stage 505)")
+        r = (run or (lambda target: subprocess.run(["make", "-s", target], cwd=root)))("flame-fields" if solve_too else "flame-share")
+        if shared_already(key, path):
+            return True
+        say("the flame fields' rungs are not all in the store"
+            + (f" ({'make flame-fields' if solve_too else 'make flame-share'}: exit {r.returncode})" if r.returncode else "")
+            + ": each build on GitHub that lacks them solves them itself, some 40 minutes (make flame-fields solves them once)")
+    except (OSError, SystemExit, subprocess.SubprocessError) as e:
+        say(f"the flame fields' rungs not shared ({e}): a build on GitHub solves what it lacks")
+    return False
 
 
 def shard_command():
@@ -63,7 +245,7 @@ def keep(files, cache):
     n = 0
     for f in sorted(files):
         name = os.path.basename(f)
-        if not re.fullmatch(r"[0-9a-f]{64}\.rung", name):
+        if not RUNG.fullmatch(name):
             continue
         to = os.path.join(cache, name)
         if os.path.exists(to):
@@ -90,13 +272,19 @@ def fetch(run, build):
     left = missing(build)
     print(f"flame_fields: {n} rungs kept from {run} ({len(files)} came back); "
           f"{'none missing' if not left else str(len(left)) + ' columns still missing: ' + ' '.join(left)}")
+    share_tree(build)  # (Stage 505)
     return 0 if not left else 1
 
 
 def solve(build, dry_run, no_wait):
     cols = missing(build)
+    if cols and not dry_run:  # (Stage 505) another worktree's or session's, solved already
+        pull_said(cache_dir(build))
+        cols = missing(build)
     if not cols:
         print("flame_fields: the cache holds every rung: nothing to solve")
+        if not dry_run:
+            share_tree(build)
         return 0
     print(f"flame_fields: {len(cols)} columns missing: {' '.join(cols)}")
     cmd = [sys.executable, "-I", REMOTE, "cmd", "--build", "chem_flamegen", "--items", " ".join(cols),
@@ -115,6 +303,69 @@ def solve(build, dry_run, no_wait):
     return fetch(run, build)
 
 
+def self_test_store():
+    """(Stage 505) The store on a repository of its own: shared, taken, the oldest dropped, two sharing at once."""
+    with tempfile.TemporaryDirectory() as t:
+        url = os.path.join(t, "origin.git")
+        subprocess.run(["git", "init", "-q", "--bare", url], check=True)
+        name = lambda c: c * 64 + ".rung"
+
+        def files(letters, d="mac"):
+            os.makedirs(os.path.join(t, d), exist_ok=True)
+            for c in letters:
+                with open(os.path.join(t, d, name(c)), "wb") as f:
+                    f.write(b"\0\xff" + c.encode() * 40)
+            return [os.path.join(t, d, name(c)) for c in letters]
+
+        def stored():
+            with tempfile.TemporaryDirectory() as s:
+                return "".join(n[0] for n in Store(url, os.path.join(s, "s")).fetch())
+        runner = os.path.join(t, "runner")
+        assert pull(runner, url) == (0, 0)                     # no store yet: nothing, and no failure
+        assert share(files("ab"), url) == 2 and stored() == "ab"
+        assert share(files("ab"), url) == 0                    # held already: nothing pushed
+        assert pull(runner, url) == (2, 2) and pull(runner, url) == (0, 2)
+        assert open(os.path.join(runner, name("a")), "rb").read() == b"\0\xff" + b"a" * 40  # (its bytes)
+        assert share(files("bc") + [os.path.join(t, "notes.txt")], url) == 1 and stored() == "abc"
+        assert share(files("ad"), url, most=3) == 1 and stored() == "cad"  # the longest since shared goes (b)
+        assert share(files("ef09"), url, most=3) == 4 and stored() == "09ef"  # a tree's own all stay
+        n = subprocess.run(["git", "-C", url, "rev-list", "--count", STORE_REF], capture_output=True, text=True).stdout.strip()
+        assert n == "1", n                                     # one commit, no history kept
+        # another's between the reading and the push: refused, read again, both kept
+        put, met = Store.put, []
+
+        def raced(self, names, fs):
+            if not met:
+                met.append(1)
+                share(files("1", "other"), url)
+            return put(self, names, fs)
+        Store.put = raced
+        try:
+            assert share(files("2"), url) == 1 and stored() == "09ef12", stored()
+        finally:
+            Store.put = put
+        assert pull_said_fails_nothing(t)
+        # before a runner builds: nothing where these inputs were shared; a failure said, its caller not stopped
+        path, ran, said = os.path.join(t, "x", "shared"), [], []
+        done = lambda rc, key=None: (lambda target: (ran.append(target), note_shared(key, path) if key else None,
+                                                     subprocess.CompletedProcess([], rc))[-1])
+        assert share_here(say=said.append, run=done(0, "k1"), key="k1", path=path) and ran == ["flame-share"]
+        assert share_here(say=said.append, run=done(0), key="k1", path=path) and ran == ["flame-share"] and len(said) == 1
+        assert not share_here(True, say=said.append, run=done(2), key="k2", path=path) and ran[-1] == "flame-fields"
+        assert "exit 2" in said[-1] and "40 minutes" in said[-1]
+    a = inputs_key()
+    assert re.fullmatch(r"[0-9a-f]{64}", a) and a == inputs_key()
+
+
+def pull_said_fails_nothing(t):
+    global origin
+    was, origin = origin, lambda: os.path.join(t, "no-such.git")
+    try:
+        return pull_said(os.path.join(t, "nowhere")) == 0
+    finally:
+        origin = was
+
+
 def self_test():
     with tempfile.TemporaryDirectory() as t:
         src = os.path.join(t, "src", "a")
@@ -130,6 +381,7 @@ def self_test():
         open(os.path.join(t, "b", "CMakeCache.txt"), "w").write(
             "X:BOOL=ON\nCHEM_GEN_CACHE_DIR:PATH=/somewhere/chem-gen\n")
         assert cache_dir(os.path.join(t, "b")) == "/somewhere/chem-gen/flame-rungs"
+    self_test_store()
     assert run_ref("remote: pushed run/stage-481/728c0bfa8; `tools/remote.py wait ...`") == "run/stage-481/728c0bfa8"
     assert run_ref("nothing") is None
     assert "{item}" in shard_command() and "$OUT" in shard_command()
@@ -147,6 +399,11 @@ def main(argv):
         del argv[i:i + 2]
     if argv[:1] == ["fetch"] and len(argv) == 2:
         return fetch(argv[1], build)
+    if argv == ["share"]:
+        share_tree(build)
+        return 0
+    if argv[:1] == ["pull"] and len(argv) == 2:
+        return pull_said(os.path.expanduser(argv[1]))
     flags = set(argv)
     if flags - {"--dry-run", "--no-wait"}:
         print(__doc__, file=sys.stderr)
