@@ -95,7 +95,9 @@ a stage, nearly all of it bookkeeping. The files two stages both change now merg
   `bench/verify`) and the experiment marked (`.git/.../records_remake`). The train (and `make pre-land`) makes its
   golden record, time and pace floor again on the merged build (`tools/land.py`'s `records_remade`: the record within
   its readings' resolutions of the kept one, else left out for the user) and commits them; in a worktree, `make
-  remake` does, and the gate fails while the mark stands. Shares are not measured on a merge: `shares_drift` holds
+  remake` does, and the gate fails while the mark stands. (Stage 503, `docs/TDD_503_RECORDS_CHECKED_FIRST.md`) First its
+  files are taken whole from the side that moved it and checked on the merged build: there digest for digest, nothing
+  is made again. Shares are not measured on a merge: `shares_drift` holds
   them. (Stage 416) An experiment whose record moved past its shares is named in `bench/verify/shares_pending.txt`
   (the train and `make remake` name those they made again), and `shares_drift` holds it to D34 alone. (Stage 456)
   The list merges by experiment (`tools/merge_lines.py`, the driver `pending`): an id either side took out stays out,
@@ -203,7 +205,7 @@ repository.
 - (Stage 276) **Lands go by a queue and a train** (`LAND_TRAIN=1`, the default; the user, 2026-12-07: no session's
   time spent waiting its turn, and no CI spent on what is not used): `make land` checks the sign-off, pushes the
   branch, puts it in the land queue (`~/Library/Caches/chem-game-v2/land/queue.json`, every worktree's) and starts
-  the conductor if none runs (`tools/train.py conduct`, one at a time, `train.lock`; its log `land/train.log`). The
+  the conductor if none runs (`tools/train.py conduct`, one at a time, `conductor.lock`; its log `land/train.log`). The
   conductor takes every branch in the queue at once (Stage 371: those of the highest priority queued alone, below):
   on main's tip, in a scratch worktree (`.claude/worktrees/train`),
   each merged in turn (`Stage N: main merged`, its version, `Merge Stage N: ...`, as a land alone makes them); a branch
@@ -282,7 +284,9 @@ repository.
 - (Stage 334) **The conductor runs main's newest tools.** After each train it compares its own modules
   (`tools/train.py`, `tools/land.py`, `OWN_TOOLS`) in the main checkout with those it started on; where a land changed
   one, it lets its lock go and starts again on them in its own process (`os.execv`: its log and session kept). Before,
-  it ran the tools it started with for as long as the queue held a branch.
+  it ran the tools it started with for as long as the queue held a branch. (Stage 506, `docs/TDD_506_HAND_OVER.md`)
+  Where a lane's train is under way it hands over: a new conductor starts on them at once and takes the free lane, and
+  this one ends with its train, its lane held until then (`lane-<lane>.lock`).
 - (Stage 337) **A stage's failure stays its own.** An entry main's own verification fails (`tools/ci.py known`: the
   newest run of `main.yml` and of `verify-main.yml`, traced back to the run that last passed it, the stages landed
   between) does not fail a train: CI's gate (`tools/ci.py failures RUN`: entries alone, every shard's results there)
@@ -701,6 +705,11 @@ its prefix (`chem-gen-linux-`, the newest a run's branch or main holds) before t
 extension, and saved after them where the build added an entry, keyed by what it holds (`tools/gen_cache.py`, some
 8 MB). Main's compiler cache is saved once in four hours (Stage 308) and a branch's or a train's runs cannot save
 into it: without this each of their builds solved the flame fields again until main's next save.
+
+**A branch's rungs reach every build on GitHub through a store** (Stage 505, `docs/TDD_505_FLAMES_SHARED.md`): the ref
+`refs/store/flame-rungs`, which every build there reads (`setup-linux`, `setup-mac`). `make remote-check`,
+`make remote` and `make land` put this tree's rungs in it themselves where the solver or its data changed, and
+`make remote-check` has the runners solve first what nobody has. By hand: `make flame-share`. `FLAME_SHARE=0`: not shared.
 
 ## What keeps the gates quick
 

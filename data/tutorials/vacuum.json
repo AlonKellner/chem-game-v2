@@ -112,7 +112,7 @@
 			"title": "Until the stopper pops",
 			"text": "Wait. The notices, at the top, say what happens.",
 			"why": "Past 100 C the steam's pressure is more than the room's: it pushes on the stopper until its grip gives way.",
-			"checks": [{"text": "the stopper is out of the flask", "when": {"not": {"item": "stopper", "place": "on"}}}]
+			"checks": [{"text": "the stopper is out of the flask, and its water boiled back to 100 C", "when": {"all": [{"not": {"item": "stopper", "place": "on"}}, {"item": "flask", "below_c": 101}]}}]
 		},
 		{
 			"title": "Off",

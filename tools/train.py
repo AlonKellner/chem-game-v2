@@ -152,7 +152,70 @@ def prioritised(b, n):
 # CI alone: the entries it reaches, by the impact map). A game train's verdict holds over a tooling train's land where
 # their files are apart (carried_over); a tooling train is gated again over a game train's.
 LANES = ("game", "tools")
-PUSH_LOCK = threading.RLock()  # (Stage 375) the lanes' trains run on threads of one conductor: one push of main at a time
+
+
+class PushLock:
+    """(Stage 375) One push of main at a time, over the lanes' threads; (Stage 506) and over two conductors: one that
+    ends with its train and the one that took over. Held again by the thread that holds it (push.lock let go last)."""
+
+    def __init__(self):
+        self.threads, self.depth, self.file = threading.RLock(), 0, None
+
+    def __enter__(self):
+        self.threads.acquire()
+        if self.depth == 0:
+            try:
+                self.file = open(os.path.join(L.cache_dir(), "push.lock"), "w")
+                fcntl.flock(self.file, fcntl.LOCK_EX)
+            except BaseException:
+                self.threads.release()
+                raise
+        self.depth += 1
+
+    def __exit__(self, *exc):
+        self.depth -= 1
+        if self.depth == 0:
+            self.file.close()
+        self.threads.release()
+
+
+PUSH_LOCK = PushLock()
+
+
+def lane_path(which):
+    return os.path.join(L.cache_dir(), f"lane-{which}.lock")
+
+
+def lane_taken(which, branches):
+    """(Stage 506) Lane WHICH held for a train of BRANCHES (written in it): the open lock, its holder's until closed;
+    None where another conductor's train runs on it. The lane's scratch trees and refs are its holder's alone."""
+    f = open(lane_path(which), "a+")
+    try:
+        fcntl.flock(f, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except OSError:
+        f.close()
+        return None
+    f.truncate(0)
+    f.write(json.dumps(branches))
+    f.flush()
+    return f
+
+
+def lane_elsewhere(which):
+    """(Stage 506) The branches of another conductor's train on lane WHICH; None where none runs on it."""
+    try:
+        f = open(lane_path(which))
+    except OSError:
+        return None
+    with f:
+        try:
+            fcntl.flock(f, fcntl.LOCK_SH | fcntl.LOCK_NB)
+            return None
+        except OSError:
+            try:
+                return json.loads(f.read() or "[]")
+            except ValueError:
+                return []
 TOOLS_LANE_DIRS = ("tools/", ".github/", "docs/")
 TOOLS_LANE_FILES = ("Makefile", "gates.sh", "CHANGELOG.md", "GAME_SPEC.md", "CLAUDE.md", "README.md", ".gitignore",
                     ".gitattributes")
@@ -676,8 +739,13 @@ def merged_train(entries, main_tip, scratch, per_entry, run=None, hold=None):
             if os.path.exists(records) and os.path.getsize(records) > 0:
                 ids = L.marked_records(open(records).read())
                 os.unlink(records)
+                # (Stage 503) each one's files one side's whole, before CI's run is pushed: where they are the merged
+                # build's (points_once), the tip stays and that run goes on
+                if L.one_side(scratch, ids, tip, e["tip"]):
+                    L.committed(scratch, ("bench/verify", "data/pace.json", "data/times.json"),
+                                f"Stage {n}: {', '.join(ids)}'s records one side's whole (main's or the branch's)")
                 if not per_entry:  # (Stage 367) made again once, on the train's tip
-                    log(f"{b}: its merge marks {', '.join(ids)}'s records (made on both sides): made again on the train's tip")
+                    log(f"{b}: its merge marks {', '.join(ids)}'s records (made on both sides): checked on the train's tip")
                     marked.append((e, ids))
                 else:
                     log(f"{b}: its merge marks {', '.join(ids)}'s records (made on both sides): made again on the train's build")
@@ -808,7 +876,7 @@ def records_reused(scratch, tip, was, checked):
     return made, []
 
 
-def points_once(scratch, main_tip, carried, doubt, marked, run=None, hold=None):
+def points_once(scratch, main_tip, carried, doubt, marked, run=None, hold=None, check=None):
     """(Stage 367) The train's tip (SCRATCH's HEAD, every merge made) put right once: one build; the records its merges
     marked (MARKED) made again (records_remade, held to main's tip's and each carried branch's); the parted
     experiments in doubt (DOUBT) checked by their parts side by side and made again where they do not hold
@@ -827,6 +895,11 @@ def points_once(scratch, main_tip, carried, doubt, marked, run=None, hold=None):
     code, said = (run or L.records_run)(["make", "-s", "core"], scratch)
     if code != 0:
         return tip, [f"{L.BUILD_FAILED}: {said[-400:]}"]
+    # (Stage 503) the marked ones that are one side's and this build's, digest for digest: not made again
+    held = L.records_held(scratch, records, main_tip, [e["tip"] for e, _ in carried], check) if records else []
+    if held:
+        log(f"the train {tip[:9]}: {', '.join(held)}'s records are the merged build's, digest for digest: not made again")
+    records, points = [i for i in records if i not in held], [i for i in points if i not in held]
     made, moved = L.records_remade(scratch, "the train", records, run=run, commit=False, build=False,
                                    sides=(main_tip, *[e["tip"] for e, _ in carried])) if records else ([], [])
     if not moved:  # (a record made again made its points on this build too)
@@ -834,7 +907,7 @@ def points_once(scratch, main_tip, carried, doubt, marked, run=None, hold=None):
     if moved:
         sh("reset", "--hard", "-q", cwd=scratch)
         return tip, moved
-    checked = f"the train {tip[:9]}: " + ", ".join(dict.fromkeys(records + points)) + f" on its tip ({time.time() - t0:.0f} s)"
+    checked = f"the train {tip[:9]}: " + ", ".join(dict.fromkeys(held + records + points)) + f" on its tip ({time.time() - t0:.0f} s)"
     what = " and ".join(([f"{', '.join(made)}'s records"] if made else [])
                         + ([f"{', '.join(stale)}'s points and pace parts"] if stale else []))
     if not what:
@@ -2093,7 +2166,16 @@ def main_now():
     return r.stdout.strip() if r.returncode == 0 else ""
 
 
-def lane_round(which, entries, errors, stops):
+def lane_round(which, entries, errors, stops, held=None):
+    """(Stage 506) `lane_trains`, and the lane let go (HELD: lane_taken's) at its end, whatever it was."""
+    try:
+        lane_trains(which, entries, errors, stops)
+    finally:
+        if held is not None:
+            held.close()
+
+
+def lane_trains(which, entries, errors, stops):
     """(Stage 375) One round of lane WHICH on its queued ENTRIES (a train, its stacked one, their settling), on a thread
     of its own. (Stage 371) The highest priority queued alone. (Stage 318) An error is tried again once; the same
     twice running ends its branches' waits ("stopped": STOPS counts them). ERRORS: each lane's last."""
@@ -2124,10 +2206,12 @@ def lane_round(which, entries, errors, stops):
         time.sleep(STOP_RETRY_S)
 
 
-def conduct(args=None, restart=None, poll_s=None, lane_of=None):
+def conduct(args=None, restart=None, poll_s=None, lane_of=None, hand=None):
     """The land train's conductor: (Stage 375) each lane's trains on a thread of their own, the game's and the
     tooling's side by side, one push of main at a time (PUSH_LOCK). (Stage 334) Where main's tools changed under it,
-    no new train: once every lane's ends, it starts again on them. 0 once the queue is empty; 1 where a lane stopped on
+    no new train: it starts again on them, at once where no lane's runs; (Stage 506) else it hands over: a new conductor
+    (HAND) starts on them at once and takes the free lanes, and this one ends with the train it has, its lane held until
+    then (lane_taken). 0 once the queue is empty; 1 where a lane stopped on
     an error twice running (Stage 318)."""
     started = tools_print()
     lock = open(os.path.join(L.cache_dir(), "conductor.lock"), "w")
@@ -2137,7 +2221,7 @@ def conduct(args=None, restart=None, poll_s=None, lane_of=None):
         print("train: a conductor is running already")
         return 0
     poll_s = CONDUCT_POLL_S if poll_s is None else poll_s
-    workers, errors, stops, rounds, said_moved = {}, {}, [], 0, False
+    workers, errors, stops, rounds = {}, {}, [], 0
     while rounds < 400:
         alive = {w for w, t in workers.items() if t.is_alive()}
         moved = tools_moved(started, tools_print())
@@ -2146,35 +2230,47 @@ def conduct(args=None, restart=None, poll_s=None, lane_of=None):
             lock.close()  # (the lock let go: the new process takes it)
             (restart or again)()
             return 0
-        if moved and not said_moved:
-            log(f"main's {', '.join(moved)} changed: no new train until the {', '.join(sorted(alive))} lane's ends")
-            said_moved = True
+        if moved:  # (Stage 506) a lane's train runs: a tooling land waited here for a game train, 45 and 131 minutes
+            log(f"main's {', '.join(moved)} changed: a new conductor starts on them; this one ends with the "
+                f"{' and '.join(sorted(alive))} lane's train")
+            lock.close()
+            for _ in range(5):  # (False: the lock still seen held, by a command just started here, or one started by a waiter)
+                if (hand or start_conductor)():
+                    break
+                time.sleep(1)
+            for t in workers.values():
+                t.join()
+            log(f"the {' and '.join(sorted(alive))} lane's train over: the conductor before ends")
+            return 1 if stops else 0
         with Queue() as q:
             items = list(q.items)
         if not items and not alive:
             log("the queue is empty")
             return 1 if stops else 0
         started_any = False
-        if not moved:
-            main = main_now()
-            busy = {e["branch"] for w in alive for e in workers[w].entries}
-            for which in LANES:
-                entries = in_lane([e for e in items if e["branch"] not in busy], which,
-                                  lane_of or (lambda e: lane_of_entry(e, main) if main else "game"))
-                if which in alive:
-                    ask_waiting(entries)  # (Stage 489) their gates beside the train under way
-                    continue
-                # (Stage 447) a branch whose own gate failed: out; one whose gate runs: held for it
-                entries = boarded(entries)
-                if not entries:
-                    continue
-                rounds += 1
-                t = threading.Thread(target=lane_round, args=(which, entries, errors, stops), daemon=True)
-                t.entries = entries
-                workers[which] = t
-                t.start()
-                started_any = True
-                busy |= {e["branch"] for e in entries}
+        main = main_now()
+        elsewhere = {w: bs for w in LANES if w not in alive and (bs := lane_elsewhere(w)) is not None}  # (Stage 506)
+        busy = {e["branch"] for w in alive for e in workers[w].entries} | {b for bs in elsewhere.values() for b in bs}
+        for which in LANES:
+            entries = in_lane([e for e in items if e["branch"] not in busy], which,
+                              lane_of or (lambda e: lane_of_entry(e, main) if main else "game"))
+            if which in alive or which in elsewhere:
+                ask_waiting(entries)  # (Stage 489) their gates beside the train under way
+                continue
+            # (Stage 447) a branch whose own gate failed: out; one whose gate runs: held for it
+            entries = boarded(entries)
+            if not entries:
+                continue
+            held = lane_taken(which, [e["branch"] for e in entries])
+            if held is None:
+                continue
+            rounds += 1
+            t = threading.Thread(target=lane_round, args=(which, entries, errors, stops, held), daemon=True)
+            t.entries = entries
+            workers[which] = t
+            t.start()
+            started_any = True
+            busy |= {e["branch"] for e in entries}
         for t in list(workers.values()):
             if t.is_alive():
                 t.join(poll_s)
@@ -2817,6 +2913,7 @@ def self_tests():
     self_test_492()
     self_test_493()
     self_test_499()
+    self_test_506()
     self_test_348()
     self_test_355()
     self_test_358()
@@ -3013,6 +3110,82 @@ def self_test_375():
             assert ("game", "start", ["stage-401", "stage-403"]) in order and ("tools", "landed", ["stage-402"]) in order
             assert order.index(("tools", "landed", ["stage-402"])) < order.index(("game", "landed", ["stage-401", "stage-403"])), order
             assert "the tooling lane: stage-402" in said.getvalue()
+        finally:
+            globals().update(saved)
+            if saved_dir is None:
+                os.environ.pop("LAND_STATE_DIR")
+            else:
+                os.environ["LAND_STATE_DIR"] = saved_dir
+
+
+def self_test_506():
+    """(Stage 506) Main's tools changed while the game lane's train runs: a new conductor takes the tooling lane at
+    once, leaves the game's to the one before, and takes it once that ends; one push of main at a time over both."""
+    import contextlib
+    import io
+    import tempfile
+    with tempfile.TemporaryDirectory() as d:
+        saved = {k: globals()[k] for k in ("conduct_once", "tools_print", "STOP_RETRY_S", "LAND_OWN_GATE")}
+        saved_dir = os.environ.get("LAND_STATE_DIR")
+        os.environ["LAND_STATE_DIR"] = d
+        try:
+            # a lane held is another's until let go, its branches read
+            assert lane_elsewhere("game") is None
+            held = lane_taken("game", ["stage-9"])
+            assert lane_elsewhere("game") == ["stage-9"] and lane_taken("game", ["stage-8"]) is None
+            held.close()
+            assert lane_elsewhere("game") is None
+            # one push at a time, held again by its holder, over two conductors' locks
+            a, b, order = PushLock(), PushLock(), []
+            with a:
+                with a:
+                    t = threading.Thread(target=lambda: b.__enter__() and None or (order.append("b"), b.__exit__()))
+                    t.start()
+                time.sleep(0.05)
+                order.append("a")
+            t.join(5)
+            assert order == ["a", "b"], order
+
+            lanes = {"stage-401": "game", "stage-402": "tools", "stage-403": "game"}
+            with Queue() as q:
+                q.items = [{"branch": "stage-401", "tip": "x", "at": 1, "stage": 401}]
+            tools, tooling_landed, over = {"train.py": "old"}, threading.Event(), []
+            order, running, seconds, rcs = [], [], [], []
+
+            def once(entries, which="game"):
+                names = [e["branch"] for e in entries]
+                assert which not in running, (which, running)  # (a lane's train alone on its scratch and refs)
+                running.append(which)
+                order.append((which, names))
+                if names == ["stage-401"]:  # (a tooling train landed meanwhile, two branches queued)
+                    with Queue() as q:
+                        q.items += [{"branch": x, "tip": "x", "at": 2, "stage": int(x[-3:])} for x in ("stage-402", "stage-403")]
+                    tools["train.py"] = "new"
+                    if not tooling_landed.wait(5):
+                        over.append("the tooling branch waited for the game's train")
+                    time.sleep(0.05)  # (the new conductor's rounds meanwhile: the game lane not its own)
+                with Queue() as q:
+                    q.items = dequeued(q.items, set(names))
+                running.remove(which)
+                if which == "tools":
+                    tooling_landed.set()
+                return names
+            globals().update(conduct_once=once, tools_print=lambda root=None: dict(tools), STOP_RETRY_S=0, LAND_OWN_GATE="0")
+
+            def hand():
+                t = threading.Thread(target=lambda: rcs.append(conduct(poll_s=0.01, lane_of=lambda e: lanes[e["branch"]],
+                                                                       hand=lambda: 1 / 0)))
+                seconds.append(t)
+                t.start()
+                return True
+            with contextlib.redirect_stdout(io.StringIO()) as said:
+                rcs.append(conduct(poll_s=0.01, lane_of=lambda e: lanes[e["branch"]], hand=hand))
+                for t in seconds:
+                    t.join(10)
+            assert not over and len(seconds) == 1 and rcs == [0, 0], (over, rcs, said.getvalue())
+            assert order == [("game", ["stage-401"]), ("tools", ["stage-402"]), ("game", ["stage-403"])], order
+            assert "this one ends with the game lane's train" in said.getvalue(), said.getvalue()
+            assert lane_elsewhere("game") is None and lane_elsewhere("tools") is None
         finally:
             globals().update(saved)
             if saved_dir is None:
@@ -3248,6 +3421,15 @@ def self_test_367():
             assert "chem_tool verify ksp dry --times data/times.json" in calls and calls[3] == "hold alum 4", calls
             assert L.git("log", "-1", "--format=%s", top, cwd=d).stdout.startswith("The train: ksp, dry's records and alum's points"), top
             assert L.git("rev-parse", f"{top}^", cwd=d).stdout.strip() == tip
+            # (Stage 503) the marked ones the build gives digest for digest: not made again, nor their points looked at,
+            # and the tip stays (CI's run on it goes on)
+            g("checkout", "-q", "--detach", tip)
+            put("bench/verify/alum.jsonl", "r\n"); g("commit", "-qm", "alum's record"); tip_r = g("rev-parse", "HEAD")
+            run, hold, calls = fakes(stale=("alum",))
+            top, moved = points_once(d, tip_r, carried, [(e1, ["alum"])], [(e1, ["alum"])], run, hold,
+                                     check=lambda s, i, n, tool: calls.append(f"check {i} {n}") or [0] * n)
+            assert (top, moved) == (tip_r, []) and calls == ["make -s core", "check alum 4"], (calls, said[-2:])
+            assert "digest for digest" in said[-2] and said[-1].endswith(": held"), said[-2:]
             # its build failed: nothing committed, said
             g("checkout", "-q", "--detach", tip)
             top, moved = points_once(d, main_tip, carried, [(e1, ["alum"])], [], lambda argv, cwd: (2, "no cmake"), hold)
