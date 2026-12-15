@@ -1,5 +1,24 @@
 # GAME_SPEC version history
 
+## 0.499.2 (2026-12-14, Stage 474; a column read by height: a pipette draws where its tip stands, an Abbe refractometer and a density meter read the sample, a spun gradient kept when its rotor stops)
+
+- `docs/TDD_474_COLUMN_READ_BY_HEIGHT.md` (GAME_SPEC §13 `fill` at a height, `sample`, refractometer, density meter,
+  §6 "A profile keeps its field", §18 DR1, SD3, §20; T-SEP-4, R-SEP-5, R-SEP-6). The lab is as it was on every
+  bench: every session digest for digest.
+  - **A draw by height**: `fill`'s `at_mm`, the tip's height over the vessel's floor. A slab of the contents centred
+    on the tip, as long as the sample: each layer's share of it by its profile there (Stage 444's), the sinking
+    solids by the cloud's and the bed's shares (Stage 316's). On the screen an empty pipette carried over a vessel
+    shows its tip's height in mm and draws there when it is put down. Invariant DR1.
+  - **An Abbe refractometer** (ATAGO NAR-1T: nD 1.3000–1.7000, read to 1e-4, ±2e-4, its prisms at 20 °C) and **a
+    density meter** (Anton Paar DMA 35: 0–3 g/cm³ to 1e-4, ±1e-3, its sample's temperature to 0.1 °C): `sample`
+    (from a vessel, at a height or from the top), `empty` (onto the tray, or into a vessel). Each holds its sample in
+    a sealed cell of its own. Gated at their sources: water and the CRC's sodium chloride solutions at 20 °C.
+  - **A profile keeps its field**: a column holds the field its profiles formed in before the one it is in, and the
+    profile read relaxes from it by Mason and Weaver's transient; a tube spun for a day and stopped is still graded.
+    Invariant SD3.
+  - **`settle_or_spin`** (year 1): copper hydroxide brought out in two tubes, one spun, one left to stand; the liquid
+    over each read on the density meter and the refractometer.
+
 ## 0.499.1 (2026-12-15, Stage 488; converged flames)
 
 - `docs/TDD_488_CONVERGED_FLAMES.md` (T-BURN-1, R-BURN-1). The picture alone: no instrument's reading moves.

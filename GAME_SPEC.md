@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.499.1 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.499.2 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -1365,6 +1365,17 @@ transfer"; "adjacent cells should have a gradient between them, not always a cri
     the world's ticks: stamped on a stir, a pour landing, an overturn; saved, not digested). A profile integrates
     to its layer's amount exactly. D is Stokes and Einstein's for a liquid. Read by height (instruments and
     samples, T-SEP-4); the cells' fluxes read the layers' means.
+  - **A profile keeps its field** (Stage 474, `docs/TDD_474_COLUMN_READ_BY_HEIGHT.md`). A profile formed in one field
+    does not vanish when the field changes: a spun tube's gradient stays in it when the rotor stops, and fades at
+    diffusion's pace. A column's top keeps when its field last moved (`CellMeta::field_since`: a move of its surface by
+    a hundredth, or of its rise over 10 cm by as much, begins a new epoch) and the field its profiles formed in before
+    (`held_field`, `held_gradient`, `held_age`, `held_ticks` when it was left). Of the epoch left and the one held, the
+    stronger is kept: its field (at 5 cm down) times its age (at most 1e6 s), the held one's faded by e^(−t/1e6 s).
+    The profile is then this epoch's, aged from its start or the column's mixing, whichever is later, and the held one's
+    difference from uniform, Mason and Weaver's at its own field and age, fading at the slowest mode's rate in this
+    field, D (π²/h² + σ²/4); never below nought. A mixing clears it (held before the last mixing: none). Mason and
+    Weaver's equation is linear, so the two relax on their own; the fade by the first mode alone is §20's. Saved, not
+    digested: the step reads no profile (SD3).
   - **The sedimentation potential** (`Simulation::sedimentation_potential`): Σ over a column's gaps of Δ RT / F,
     the potential its foot stands at over its top, on the conventional ionic volumes (H⁺'s nought). 1 M NaCl at
     rest at 100,000 g in a 15 mL tube: 1.64 mV, the closed form's (RT/F) (σ_Na − σ_Cl) / 2 over its span 1.65.
@@ -5013,7 +5024,7 @@ cabinet, unlimited). Items:
   housing and lid metal; 366 × 430 × 257 mm). An instrument with no cell of its own that **holds** tubes in its
   rotor's places, as a rack does, under a lid.
   - **Loaded.** With its lid open, `load {centrifuge, item, place?}` puts a centrifuge tube (a vessel whose glassware
-    is `centrifuge_tube`) in a place (the first free one, or the one named, 1 to 6, round the rotor), from the bench or
+    is `centrifuge_tube`) in a place (the one named, 1 to 6, round the rotor; none named, Stage 474: the free one that leaves its load best balanced, the first of those alike, as a hand puts a tube opposite its balance), from the bench or
     the cabinet: it is **held** inside (`Place::Held`), off the bench and out of view, its cells and everything in
     them as they were; `unload {centrifuge, place}` (or `item`) sets it beside the centrifuge. Moved, the centrifuge
     carries what it holds; stowed or trashed, what it holds goes to storage. Held, a tube is not placed, poured,
@@ -5039,11 +5050,11 @@ cabinet, unlimited). Items:
     without cooling). Knob `rotor.windage` off: none.
   - On the screen a spectral body (its housing and lid of powder-coated metal, grey, the lid raised behind it while
     open; its panel and display, its speed), drawn shaking when unbalanced (5 Hz, 2 mm, a closed form of the clock);
-    a tube carried onto it is loaded at the first free place. Its readout: its lid, start or stop, a tube taken out
+    a tube carried onto it is loaded at the free place that balances its load best (Stage 474). Its readout: its lid, start or stop, a tube taken out
     (the first held), its speed (500 to 4000 in steps of 500) and its timer (continuous, 1 to 99 min) to start at;
     the speed (rpm), the force (× g) and the time left, its balance, each place and what it holds. The rig word
     `spin` sets its speed as a share of 4000 rpm, to its step (none: stopped; §13.3); condition `spinning` (a
-    centrifuge turning) and its quantities `rpm` and `rcf`. In the report, saved and digested (its lid, its run's
+    centrifuge turning: Stage 474, a run under way from its start to its rest, as its lid's lock has it) and its quantities `rpm` and `rcf`. In the report, saved and digested (its lid, its run's
     start, speed, timer, stop and coast, what it holds; a held tube's windage edge).
   - **Held, out of reach.** A held tube answers only `load` (to another place) and `unload`: placing, pouring,
     stirring, capping or moving it is refused ("unload it first"); a still rotor's tube is at g.
@@ -5051,6 +5062,35 @@ cabinet, unlimited). Items:
   (sealed upright, as a bottle's is): 15 mL (PYREX 8082-15, 17 × 134 mm) and 50 mL (KIMAX 0553832C, 29 × 147 mm),
   a cone from a round tip to its bore, graduated. On the bench it stands on its squares by itself, as a test tube does
   (§20); in a rack it stands as one stands there.
+- **refractometer** (Stage 474, T-SEP-4; `docs/TDD_474_COLUMN_READ_BY_HEIGHT.md`): an Abbe refractometer, an ATAGO
+  NAR-1T (`data/instruments.json`, from the maker's catalogue and its NAR-2T's manual: nD 1.3000 to 1.7000, its scale
+  to 0.001 read between its lines to 1e-4, within ±0.0002 at 20 °C; a lamp at the sodium D line; its prisms held at a
+  bath's temperature, 20 °C, the bath not drawn; two or three drops of a sample). An instrument with a cell of its
+  own, its prisms' sample, sealed between them, its heat the room's air's.
+  - `sample {refractometer, from, at_mm?}` lays three drops (0.05 mL a drop, design) from a vessel on its prism, drawn
+    as `fill` draws (at a height where `at_mm` is given); `empty {refractometer, into?}` wipes them off, into a vessel
+    or onto the bench's tray. Drops on drops mix.
+  - It reads `nd`, its sample's index at the D line (589.3 nm) at 20 °C relative to the room's air (§12.3 "A
+    solution's index": its liquids' by their volume, its solutes' molar refractions by Lorentz and Lorenz, every
+    volume at 20 °C; the air's by Ciddor's standard air at the room's temperature and pressure), its error drawn
+    within ±0.0002 and rounded to 1e-4; nothing under two drops, nothing out of its range. Its sample's solids are
+    not read (§20).
+- **density meter** (`density_meter`, Stage 474): a portable oscillating U-tube density meter, an Anton Paar DMA 35
+  (`data/instruments.json`, from the maker's manual: 0 to 3 g/cm³ to 0.0001, within ±0.001; its sample's temperature
+  to 0.1 °C within ±0.2 °C; 2 mL of a sample drawn by its pump; it measures at the sample's own temperature). An
+  instrument with a cell of its own, its U-tube, sealed, its heat to the room's air through the instrument (a time
+  constant of 20 s for 2 mL of water, design).
+  - `sample {density_meter, from, at_mm?}` pumps 2 mL from a vessel into it, drawn as `fill` draws, what it held
+    pushed out first into the tray; `empty {density_meter, into?}` pushes it out, into a vessel or onto the tray.
+  - It reads `g_cm3`, what fills its U-tube (a suspension's solids with its liquid, as an oscillating tube weighs
+    them), and `celsius`, its temperature; each error drawn within its accuracy, rounded to its step; nothing short of
+    its 2 mL.
+- **On the screen** (Stage 474): an empty pipette carried with its tip in a vessel's liquid (wherever the hand holds
+  it: the vessel is the one its tip is in) shows a line across the vessel at its tip and its height over the floor
+  (mm, an overlay); let go there, it draws there (`at_mm`). A vessel carried onto a refractometer puts three drops on
+  its prism, onto a density meter its pump draws 2 mL from the vessel's top; a density meter carried onto a vessel
+  draws its 2 mL. Each is a spectral body (a refractometer's base, pillar, prism box and telescope; a density meter's case,
+  display and filling tube); its readout says what it reads, and a button wipes its prism or pushes out its sample.
 - **the tray:** the bench's own, under everything: where what overflows goes (§6).
 
 **Readings** (Stage 50). A bench's `readings` is `truth` (the default) or `instruments`, and its `seed` an
@@ -5106,6 +5146,16 @@ the calorimeter's).
 - **`fill {item, from}`, to the mark**: a pipette draws, a volumetric flask is made up, from a vessel's liquid with
   what is dissolved in it, until its own liquid stands at its mark; refused past it, from too little, or while it
   stands on something.
+  - **At a height** (Stage 474, T-SEP-4; `docs/TDD_474_COLUMN_READ_BY_HEIGHT.md`): `fill {item, from, at_mm}` draws
+    where its tip stands, `at_mm` over the vessel's inside floor (held within what it holds). What it draws is a slab
+    of the vessel's contents about the tip, as much of its volume as the draw (at the surface from the top down, at
+    the floor from the floor up). Of each layer the slab crosses, the share of its liquid there; of each species, that
+    share of the layer's amount times its profile's mean over that part (§6 "What is dissolved in a field":
+    `Simulation::profile`, by sixteen equal volumes, so weighted by the vessel's section); of a settling suspension's
+    solids (§6 "A settling suspension"), its cloud's share where the slab crosses its cloud and its bed's where it
+    crosses its bed, each sinking solid by its share of their volume (a lump is not drawn). The slab's length is
+    found so that what is drawn stands at the volume asked. A draw does not mix: each layer keeps its profile over
+    its new thickness (§20). Without `at_mm`, a draw is the vessel's top liquid's, as since Stage 52. DR1 (§18).
 - Tall glassware stands on tall footprints (a burette 2 × 12, a pipette 2 × 11, a cylinder or a volumetric flask
   2 × 6 or 2 × 8).
 
@@ -8193,6 +8243,8 @@ The Stage column is where an invariant is implemented; every row is implemented.
 | SD1 | A column settled in its field stands at its sedimentation equilibrium (Stage 444; `chem/invariants.hpp`; a convergence check on a world's state, M4's kind: the gates hold a settled column to it): between each two of its layers that hold liquid, for each liquid and each dissolved species with no charge, and each cation with each anion as a neutral pair, RT d ln a down the gap is its buoyant weight there, (M − v̄ ρ) a dz − P (v̄ₗ − v̄ᵤ) (Stage 452: P the two layers' mean head). It fires on a column spun from uniform before it has settled | a tolerance given, and 1e-3 J/mol | 444 |
 | SD2 | A layer's profile is aged from its column's last mixing (Stage 444; `chem/invariants.hpp`): each column's top was last mixed no later than the step's end, and as it ends where the step stirred it or poured into it. It fires on a mixing in the future and on one left behind a stir | exact | 444 |
 | CF1 | A held tube's field is its rotor's (Stage 468; `lab::centrifuge::check_CF1`, §13 centrifuge): as each step begins, each tube a centrifuge holds has its column's field (a₀, w₂) the swing-out rotor's at the step's mean ω² over the run's closed form (the exact integral of its piecewise linear speed's square): its bucket's angle the fixed point of g sin θ = ω² (r_tip − l_mid sin θ) cos θ, w₂ = ω² sin² θ, a₀ = g cos θ + ω² R sin θ at its liquid's surface radius; a vessel held by none, or by a still rotor, g and none exactly. It fires on a tube left at g while its rotor turns, on a surface's field moved by a millionth, and on a gradient of another speed | 1e-9 relative (the angle read back through sin² θ near 90°) | 468 |
+| SD3 | A column's field's history is in its past (Stage 474; `chem/invariants.hpp`): each column's top's field last moved, and its held field was left, no later than the step's end; a held field is nought or more and its age nought or more. It fires on a field's move in the future and on a negative age | exact | 474 |
+| DR1 | A draw by height takes what is there (Stage 474; `lab::draw::check_DR1`, §13 `fill` at a height): each species drawn from each cell is of a cell the draw crosses, at most what it held, and none of a wall; a draw whose slab is the whole of a vessel's contents takes every quantum of its liquid, dissolved and sinking species. It fires on a draw that takes a quantum more than a cell held, on a wall taken, on a cell the draw does not cross, and on a whole draw that leaves a quantum | exact | 474 |
 | P2 | A sealed vessel is at one pressure (Stage 88; `chem/invariants.hpp`): as a step ends, each of its layers that holds anything stands at its top's pressure (its head over that its chemistry's alone, Stage 428), within what the step's last equilibria moved after its last sizing (a hundredth of it, or 200 Pa) | 1 % or 200 Pa | 88 |
 | F1 | A crossing between vessels is the closure's (Stage 89; `chem/invariants.hpp`): each crossing of a conduit in the step's trace runs from the higher of the two pressures it was solved at to the lower, at no more than its conduit's law passes there (recomputed from the conduit's pieces), for no longer than the step, moving the phase that stood at its port and carrying those amounts' enthalpy at the giver's temperature and pressure, to a quantum; and each ledger entry marked a crossing is one of them; (Stage 110) none runs along a gel's tube | 1e-9 of the law, a quantum of energy | 89 |
 | Z1 | Gravity's work is the weight's fall (Stage 94; `chem/invariants.hpp`): what a cell takes along its edge from gravity's reservoir in a step is the sum of what its crossings were given, each its mass times `g` times the fall from its giver's surface to its taker's, to a quantum; and nothing but energy crosses gravity's edges. (Stage 98) And what fell through a lighter slug in a tube's wide bore: its mass times `g` times its fall, never upward; it fires on a row's weight changed and on a fall upward. (Stage 426) And a column's weight: what its process moved, its potential energy as the process began less as it ended, to a quantum, shared among its cells, each share the way the whole goes; it fires on a row's weight or energies changed, on shares that do not add to it, on a share against it, and on a cell given other than its share | exact (half a quantum a crossing) | 94 |
@@ -8451,6 +8503,10 @@ Full-model additions (§6): mechanical equilibrium at rest, booked work equals `
 | What is dissolved drifts in a field (Stage 444) each species down its own total potential at its own diffusion coefficient (Fick's diagonal, Nernst and Planck's for ions): the cross terms between species (Maxwell and Stefan's) are neglected; between a split vessel's sides and along a tube's slugs its activity alone drives it | Where it rests is exact (each species' total potential, its activity included); how fast it gets there, in a concentrated salt or a mixed liquid, some tens of percent |
 | A column's exchange of what is dissolved and its liquids that mix is one backward Euler step (Stage 452): each gap's drift, each layer's volume and temperature and the column's geometry as the step begins, read again at its end twice at most where the step moves far; a split vessel's sides and a tube's slugs exchange explicitly, each gap capped half the way to its rest (Stage 444) | First order in the step: a mode faster than the step lands on its rest at once, its way there not followed (at the game's speeds a layer's own relaxation); the salt's mean height at steps ten times a layer's dz²/D within 7 % of Mason and Weaver's early, 3 % late |
 | A layer's profile (Stage 444) is Mason and Weaver's: ideal within the layer, the layer closed at its ends, uniform from its column's last mixing (a stir, a pour landing, an overturn), in the field at its middle and at its mean diffusion coefficient (Stokes and Einstein's for a liquid) | Under a step's worth (a thousandth of its mass share) from its top to its floor, or the layer splits; what crosses its ends between layers is read from the layers' means, not the profile's ends |
+| A profile keeps its field (Stage 474): a column holds the field its profiles formed in now and one before it, the stronger by its field times its age (to 1e6 s), faded by e^(-t/1e6 s); the profile held fades at its slowest mode's rate in the field now; a field that moves by under a hundredth is the same field | A rotor run up and down several times holds the strongest of its runs, not their sum; the held profile's higher modes fade faster than the first's (its shape at the ends rounds sooner): under a tenth of its contrast once a fifth of the slowest time has passed |
+| A pipette's draw by height (Stage 474) takes a slab of the vessel's contents centred on its tip, each layer's share of it by its profile there, its sinking solids by the cloud's and the bed's shares; the liquid around the slab closes over it unmixed, and its layer's profile stays as it was | A real tip draws a sphere's worth, not a slab, and stirs what is about it a little: a strong gradient's draw reads its mean over a few mm more |
+| An Abbe refractometer (Stage 474) reads its drops' liquid at its prisms' 20 °C, whatever the drops' own temperature: the index's model is the table's at 20 °C (Stage 460's); what is suspended in the drops is not seen; the room's air is Ciddor's dry air at the room's density | A cloudy drop blurs a real Abbe's line, a sample far from 20 °C settles to it in a minute on a bath's prisms; the air's moisture moves its index by some 1e-6 |
+| A density meter (Stage 474) reads its 2 mL's whole density, solids in it too, at its U-tube's own temperature, which comes to the room's through a heat conductance chosen to settle it in some 20 s | A real U-tube with a bubble or a solid in it reads wrongly and says so; its cell's temperature follows its own Peltier-free housing, not a fixed conductance |
 | A single ion's partial molar volume is the table's conventional one (H⁺'s nought): the sedimentation potential (Stage 444) is read on it | A salt's own rest is the same on any convention (its ions' together); the potential's size, and for NaCl its sign, rests on it: the proton's absolute volume, some −5 cm³/mol, moves NaCl's buoyant difference by more than itself |
 | A liquid's surface's shape (Stage 165, §11): its edge an arc of a circle of the law's height and inclination; around a turned vessel's surface, between its two ends' by a cosine; the glass taken upright over the edge's height; its footprint an ellipse of the cut's area; at every turn (Stage 215 upright, Stage 226 turned), one surface whose two feet slide apart along the inside's outline (a loop round the glass and across the mouth) from a mean of its lowest place weighted by the rise, its angle between dry glass's and wetted glass's by the glass's slope, a corner turned through by half a degree at a time, its middle held where Laplace's would fall (rising by half what its foot does), a mouth leaning over the liquid holding a foot at its lip and a mouth facing down a floor; one advancing angle and one at wetted glass, no hysteresis; a layered vessel's top takes the whole column's liquid; within 0.005 mm of the glass an edge stands as at that distance (the wedge it makes there is never thinner than single precision tells apart); the simulation reads the level surface (a pour's head, the wetted floor, the evaporating surface); the tray's liquid is not drawn | The true profile is longer than the arc (a tenth of its height is left two capillary lengths from a wall; the arc ends at 1.4) and overhangs for mercury on a floor; what stands beyond the cut over a leaning wall is some h² cot β; a real pool lies where it was put and runs to the low side when its floor tips past a degree or so (here it creeps from the first milliradian, Stage 226), past its side a real liquid stays in its hollow of the glass until it flows over the ridge (here it moves to the lowest hollow at once, as the level the simulation reads does), and water reaching a beaker's corner wicks up it at once (the middle falls, here it is held: Stage 215), a drop hangs on a washed wall at 12° receding; a pool wets less of its floor and shows less surface than the level film the simulation reads, so a few millilitres warm and dry faster here than they would (`docs/TDD_165_SURFACE.md`, `docs/TDD_226_ONE_SHAPE_TURNED.md`, Open) |
 | A pile and a vortex are cones, each centred on its own level surface; no sloshing; a liquid's surface is level at once as its vessel turns | A real vortex is a paraboloid in a rigid turning and flatter beyond it: the cone has its volume and its depth's order, not its outline; a carried liquid does not swing |

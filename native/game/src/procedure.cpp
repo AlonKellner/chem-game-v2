@@ -284,7 +284,18 @@ doc::Runs worded(const json &c) {
 		return { text("waited until "), text(str(c, "rings").empty() ? "a condition held" : str(c, "rings") + " rang") };
 	}
 	if (verb == "fill") {
-		return { text("filled "), n("item"), text(" from "), n("from") };
+		const std::optional<double> at = num(c, "at_mm"); // (Stage 474: its tip where it drew)
+		return { text("filled "), n("item"), text(" from "), n("from"), text(at ? printed(" at %.0f mm over its floor", *at) : std::string()) };
+	}
+	if (verb == "sample") { // (Stage 474)
+		const std::optional<double> at = num(c, "at_mm");
+		const char *meter = c.contains("refractometer") ? "refractometer" : "density_meter";
+		return { text(c.contains("refractometer") ? "put drops from " : "drew a sample from "), n("from"), text(at ? printed(" at %.0f mm over its floor", *at) : std::string()),
+			text(" into "), n(meter) };
+	}
+	if (verb == "empty") {
+		const char *meter = c.contains("refractometer") ? "refractometer" : "density_meter";
+		return c.contains("into") ? doc::Runs{ text("emptied "), n(meter), text(" into "), n("into") } : doc::Runs{ text(c.contains("refractometer") ? "wiped " : "emptied "), n(meter) };
 	}
 	// every other command: its kind and what it names, so none is lost
 	doc::Runs r{ text(verb) };

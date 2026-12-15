@@ -159,6 +159,28 @@
         "mixed": {
           "type": "integer"
         },
+        "field": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "minItems": 2,
+          "maxItems": 2
+        },
+        "field_since": {
+          "type": "integer"
+        },
+        "held": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "minItems": 3,
+          "maxItems": 3
+        },
+        "held_ticks": {
+          "type": "integer"
+        },
         "frozen": {
           "type": "boolean"
         },
@@ -653,7 +675,9 @@
             "led",
             "resistor",
             "rack",
-            "centrifuge"
+            "centrifuge",
+            "refractometer",
+            "density_meter"
           ]
         },
         "place": {

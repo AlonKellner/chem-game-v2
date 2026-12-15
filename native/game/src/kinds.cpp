@@ -1,6 +1,9 @@
 // (Stage 182, GAME_SPEC §13; docs/TDD_182_KINDS.md) The item kinds written as their components: each kind once
 #include "kinds.hpp"
 
+#include "lab/draw.hpp"
+#include "lab/refraction.hpp"
+
 #include <algorithm>
 #include <array>
 #include <cmath>
@@ -399,7 +402,7 @@ void view_centrifuge(const Lab::Impl &m, const Item &x, ItemView &v) {
 	s.lid_open = x.lid_open;
 	s.rpm = x.run.running() ? cf::rpm_at(x.run, now) : 0.0;
 	s.rcf = cf::rcf(cf::omega2_of(s.rpm));
-	s.turning = s.rpm > 0.0;
+	s.turning = m.turning(x); // (Stage 474: a run under way, from its start to its rest, as its lid's lock has it; at its first instant its speed is nought)
 	s.set_rpm = x.run.rpm;
 	s.timer_s = x.run.timer_s;
 	s.tripped = x.run.coast && s.turning;
@@ -432,6 +435,92 @@ void report_centrifuge(const Lab::Impl &m, const Item &x, json &j) {
 
 std::optional<double> measure_centrifuge(const ItemView &v, std::string_view what) {
 	return what == "rpm" ? std::optional<double>(v.spin.rpm) : what == "rcf" ? std::optional<double>(v.spin.rcf) : std::nullopt;
+}
+
+// ------------------------------------------------------------- a refractometer, a density meter (Stage 474)
+
+// (GAME_SPEC §13 refractometer, density meter) a cell of its own: its prisms' sample, or its U-tube's; sealed, its heat
+// the room's air's (a refractometer's prisms a bath's, not drawn: little)
+constexpr double PRISM_AIR_W_K = 0.05; // (design: a few drops between two glass prisms on their metal housing)
+
+bool build_sampler(Lab::Impl &m, const json &, Item &x, KindBuild &k, std::string &) {
+	x.cell = k.b.add_cell(x.id); // (empty: no temperature until a sample comes)
+	k.b.add_edge(x.cell, m.air, PHASES_NONE, x.kind == Kind::DensityMeter ? instruments::density_meter().cell_w_k : PRISM_AIR_W_K);
+	return true;
+}
+
+void view_refractometer(const Lab::Impl &m, const Item &x, ItemView &v) {
+	// (its sample's index at its line, at its prisms' temperature, against the room's air; nothing under its least drops)
+	const instruments::Refractometer r = instruments::refractometer();
+	const CellState &state = m.world().snapshot_cell(x.cell);
+	v.sample.ml = draw::solution_m3(m.table(), state, m.kelvin(x.cell)) * 1e6; // (as it was drawn)
+	if (!(v.sample.ml >= r.least_drops * r.drop_ml * (1.0 - 1e-3)) || !(x.place == Place::Bench)) {
+		return;
+	}
+	const double n = refraction::index_d(m.table(), state, r.prism_c + 273.15) / instruments::air_index(r, m.kelvin(m.air), m.world().room_pressure());
+	const double read = instruments::rounded(n + r.accuracy * m.drawn(x, knobs::Knob::ReadingError, x.id + ":nd"), m.digits(x, r.resolution));
+	if (read >= r.low && read <= r.high) {
+		v.sample.nd = read;
+	}
+}
+
+void view_density_meter(const Lab::Impl &m, const Item &x, ItemView &v) {
+	// (what fills its U-tube at its own temperature: a suspension's solids with its liquid; nothing short of its sample)
+	const instruments::DensityMeter d = instruments::density_meter();
+	const CellState &state = m.world().snapshot_cell(x.cell);
+	const double kelvin = m.kelvin(x.cell);
+	const double liquid = draw::solution_m3(m.table(), state, kelvin), solid = m.solid_m3(state); // (as it was drawn)
+	v.sample.ml = (liquid + solid) * 1e6;
+	if (!(x.place == Place::Bench) || !(v.sample.ml > 0.0)) {
+		return;
+	}
+	const double c = instruments::rounded(kelvin - 273.15 + d.accuracy_c * m.drawn(x, knobs::Knob::ReadingError, x.id + ":meter_c"), m.digits(x, d.resolution_c));
+	v.sample.celsius = c;
+	if (!(v.sample.ml >= d.sample_ml * (1.0 - 1e-3)) || c < d.low_c || c > d.high_c) { // (its U-tube full: to a thousandth, its sample warmed or cooled since it was drawn)
+		return;
+	}
+	double grams = m.liquid_g(state);
+	for (size_t s = 0; s < state.amount.size(); ++s) {
+		const SpeciesDef &def = m.table().species(SpeciesId{ static_cast<int32_t>(s) });
+		if (state.amount[s] > 0 && !def.wall && def.phase == Phase::Solid) {
+			grams += static_cast<double>(state.amount[s]) * MOL_PER_QUANTUM * static_cast<double>(m.table().molar_mass_ug(SpeciesId{ static_cast<int32_t>(s) })) * 1e-6;
+		}
+	}
+	const double rho = grams / ((liquid + solid) * 1e6);
+	const double read = instruments::rounded(rho + d.accuracy * m.drawn(x, knobs::Knob::ReadingError, x.id + ":g_cm3"), m.digits(x, d.resolution));
+	if (read >= d.low && read <= d.high) {
+		v.sample.g_cm3 = read;
+	}
+}
+
+void report_sampler(const Lab::Impl &m, const Item &x, json &j) {
+	const ItemView v = m.item_view(x, false, false);
+	j["sample_ml"] = v.sample.ml;
+	if (x.kind == Kind::Refractometer) {
+		j["nd"] = maybe(v.sample.nd);
+	} else {
+		j["g_cm3"] = maybe(v.sample.g_cm3);
+		j["meter_c"] = maybe(v.sample.celsius);
+	}
+}
+
+std::optional<double> measure_sampler(const ItemView &v, std::string_view what) {
+	return what == "nd" ? v.sample.nd : what == "g_cm3" ? v.sample.g_cm3 : what == "meter_c" ? v.sample.celsius : what == "sample_ml" ? std::optional<double>(v.sample.ml) : std::nullopt;
+}
+
+std::optional<Stated> stated_sampler(const ItemView &v, std::string_view what, double) {
+	if (what == "nd") {
+		const instruments::Refractometer r = instruments::refractometer();
+		return Stated{ "refractometer (ATAGO NAR-1T)", r.accuracy, v.read_exact ? 0.0 : r.resolution };
+	}
+	const instruments::DensityMeter d = instruments::density_meter();
+	if (what == "g_cm3") {
+		return Stated{ "density meter (Anton Paar DMA 35)", d.accuracy, v.read_exact ? 0.0 : d.resolution };
+	}
+	if (what == "meter_c") {
+		return Stated{ "density meter (Anton Paar DMA 35)", d.accuracy_c, v.read_exact ? 0.0 : d.resolution_c };
+	}
+	return std::nullopt;
 }
 
 // the kinds written as their components, in the enum's order
@@ -467,6 +556,14 @@ const KindDef KINDS[] = {
 	{ .kind = Kind::Centrifuge, .name = "centrifuge", .w = 11, .h = 8, .cell = false, .reads = { "rpm", "rcf" }, .build = build_nothing, .view = view_centrifuge,
 		.report = report_centrifuge, .matter = false, .a = "a centrifuge", .commands = { "load", "unload", "lid", "spin", "stop" },
 		.words = { "centrifuge", "spin", "rotor", "separate", "sediment" }, .measure = measure_centrifuge, .theme = "instruments", .places = 6 },
+	// (Stage 474) an Abbe refractometer (an ATAGO NAR-1T), its prisms' sample a cell of its own
+	{ .kind = Kind::Refractometer, .name = "refractometer", .w = 4, .h = 8, .cell = true, .reads = { "nd" }, .build = build_sampler, .view = view_refractometer,
+		.report = report_sampler, .stated = stated_sampler, .a = "a refractometer", .commands = { "sample", "empty" },
+		.words = { "refractometer", "abbe", "index", "refraction", "concentration", "brix" }, .measure = measure_sampler, .theme = "instruments" },
+	// (Stage 474) a portable density meter (an Anton Paar DMA 35), its U-tube's sample a cell of its own
+	{ .kind = Kind::DensityMeter, .name = "density_meter", .w = 2, .h = 5, .cell = true, .reads = { "g_cm3", "meter_c" }, .build = build_sampler,
+		.view = view_density_meter, .report = report_sampler, .stated = stated_sampler, .a = "a density meter", .commands = { "sample", "empty" },
+		.words = { "density", "meter", "hydrometer", "u-tube", "specific gravity" }, .measure = measure_sampler, .theme = "instruments" },
 };
 
 } // namespace

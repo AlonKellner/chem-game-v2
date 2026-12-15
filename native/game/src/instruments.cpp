@@ -26,6 +26,8 @@ struct Data {
 	Multimeter multimeter; // (Stage 110)
 	Supply supply; // (Stage 151)
 	Rack rack; // (Stage 423)
+	Refractometer refractometer; // (Stage 474)
+	DensityMeter density; // (Stage 474)
 	Led led; // (Stage 140)
 	double lead_ohms = 0.0;
 	double hand = 0.1, reference = 8000.0, hand_force = 79.8, hand_speed = 0.3;
@@ -66,6 +68,33 @@ const Data &data() {
 			ld.at("test_a").get<double>(), ld.at("mcd").get<double>() };
 		const json &rk = j.at("rack"); // (Stage 423)
 		o.rack = Rack{ rk.at("hole_mm").get<double>(), rk.at("height_mm").get<double>(), rk.at("wire_mm").get<double>() };
+		const json &rf = j.at("refractometer"); // (Stage 474)
+		o.refractometer.low = rf.at("range").at(0).get<double>();
+		o.refractometer.high = rf.at("range").at(1).get<double>();
+		o.refractometer.resolution = rf.at("resolution").get<double>();
+		o.refractometer.accuracy = rf.at("accuracy").get<double>();
+		o.refractometer.prism_c = rf.at("prism_c").get<double>();
+		o.refractometer.drop_ml = rf.at("drop_ml").get<double>();
+		o.refractometer.drops = rf.at("drops").get<int>();
+		o.refractometer.least_drops = rf.at("least_drops").get<int>();
+		o.refractometer.line_nm = rf.at("line_nm").get<double>();
+		o.refractometer.air_k0 = rf.at("air_k0").get<double>();
+		o.refractometer.air_k1 = rf.at("air_k1").get<double>();
+		o.refractometer.air_k2 = rf.at("air_k2").get<double>();
+		o.refractometer.air_k3 = rf.at("air_k3").get<double>();
+		o.refractometer.air_k = rf.at("air_k").get<double>();
+		o.refractometer.air_pa = rf.at("air_pa").get<double>();
+		const json &dm = j.at("density_meter"); // (Stage 474)
+		o.density.low = dm.at("range_g_cm3").at(0).get<double>();
+		o.density.high = dm.at("range_g_cm3").at(1).get<double>();
+		o.density.resolution = dm.at("resolution_g_cm3").get<double>();
+		o.density.accuracy = dm.at("accuracy_g_cm3").get<double>();
+		o.density.low_c = dm.at("range_c").at(0).get<double>();
+		o.density.high_c = dm.at("range_c").at(1).get<double>();
+		o.density.resolution_c = dm.at("resolution_c").get<double>();
+		o.density.accuracy_c = dm.at("accuracy_c").get<double>();
+		o.density.sample_ml = dm.at("sample_ml").get<double>();
+		o.density.cell_w_k = dm.at("cell_w_k").get<double>();
 		const json &ps = j.at("supply"); // (Stage 151)
 		o.supply = Supply{ ps.at("range_v").get<double>(), ps.at("range_a").get<double>(), ps.at("step_v").get<double>(), ps.at("step_a").get<double>(), ps.at("accuracy_v").get<double>(),
 			ps.at("offset_v").get<double>(), ps.at("accuracy_a").get<double>(), ps.at("offset_a").get<double>(), ps.at("output_ohms").get<double>() };
@@ -156,6 +185,22 @@ Supply supply() {
 
 Rack rack() {
 	return data().rack;
+}
+
+Refractometer refractometer() {
+	return data().refractometer;
+}
+
+double air_index(const Refractometer &m, double kelvin, double pa) {
+	// (Ciddor 1996, his eq. 1: standard dry air with 450 ppm of CO2; its refractivity in proportion to its density, as an
+	// ideal gas's p / T)
+	const double s2 = 1.0e6 / (m.line_nm * m.line_nm); // 1/um^2
+	const double standard = (m.air_k1 / (m.air_k0 - s2) + m.air_k3 / (m.air_k2 - s2)) * 1e-8;
+	return kelvin > 0.0 && pa > 0.0 ? 1.0 + standard * (pa / m.air_pa) * (m.air_k / kelvin) : 1.0;
+}
+
+DensityMeter density_meter() {
+	return data().density;
 }
 
 Led led() {
