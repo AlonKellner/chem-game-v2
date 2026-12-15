@@ -77,13 +77,13 @@ void report(const lab::Lab &l, const char *when) {
 
 } // namespace
 
-TEST_CASE("crucible: over a burner its lid on, the ribbon burns as air comes through the lid's gap; lifted, it flares; the nitride it makes where the oxygen runs out burns to oxide while the crucible is hot (Stage 111)") {
+TEST_CASE("crucible: over a burner its lid on, the ribbon smoulders as air comes through the lid's gap; lifted, it flares; the nitride it makes where the oxygen runs out burns to oxide while the crucible is hot (Stage 111)") {
 	const auto burn = [](bool lift, double &flare_mg, double &most_nitride) {
 		auto l = open(bench());
 		must(*l, R"({"do": "attach", "item": "lid", "to": "crucible"})");
 		must(*l, R"({"do": "heat", "burner": "burner", "vessel": "crucible"})");
 		must(*l, R"({"do": "valve", "burner": "burner", "to": 1.0})");
-		run(*l, 120.0);
+		run(*l, 240.0); // (Stage 514: the Bunsen's own heat takes it past 700 C in four minutes; before, in half of one)
 		if (lift) {
 			const double before = mol_in(item(*l, "crucible"), "magnesium");
 			must(*l, R"({"do": "detach", "item": "lid"})");
@@ -102,12 +102,17 @@ TEST_CASE("crucible: over a burner its lid on, the ribbon burns as air comes thr
 	const lab::ItemView shut = burn(false, flare, nitride_shut);
 	const lab::ItemView lifted = burn(true, flare, nitride_lifted);
 	MESSAGE("lifted for ten seconds, " << flare << " mg of magnesium burned; the most nitride: shut " << nitride_shut << " mol, lifted " << nitride_lifted << " mol");
-	CHECK(flare > 50.0); // (a flare: what the gap lets burn in a minute, in seconds)
-	for (const lab::ItemView *c : { &shut, &lifted }) {
-		CHECK(mol_in(*c, "magnesium") < 1e-6);
-		CHECK(mol_in(*c, "magnesium_nitride") < 1e-6);
-		CHECK(mol_in(*c, "magnesium_oxide") == doctest::Approx(0.25 / 24.305).epsilon(1e-3));
-	}
+	CHECK(flare > 30.0); // (a flare: in ten seconds three times what the gap lets burn in a minute, 11 mg)
+	const double all = 0.25 / 24.305;
+	CHECK(mol_in(lifted, "magnesium") < 1e-6);
+	CHECK(mol_in(lifted, "magnesium_nitride") < 1e-6);
+	CHECK(mol_in(lifted, "magnesium_oxide") == doctest::Approx(all).epsilon(1e-3));
+	// (Stage 514) never lifted, its floor near 800 C: more than half of it oxide by fourteen minutes, the rest slower and
+	// slower, as a crucible's lid is lifted for
+	CHECK(mol_in(shut, "magnesium_oxide") > 0.5 * all);
+	CHECK(mol_in(shut, "magnesium") > 0.1 * all);
+	CHECK(shut.wall_c.front() > 700.0);
+	CHECK(shut.wall_c.front() < 900.0);
 	CHECK(nitride_lifted > 0.0); // (some nitride where the flare used the oxygen up)
 }
 

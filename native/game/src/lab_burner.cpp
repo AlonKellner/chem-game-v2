@@ -4,6 +4,7 @@
 // from what its burnt gas carries a kelvin: what stands over it takes a share 1 - exp(-UA / C) of that over its own
 // temperature, its light its radiant share of what it burns, its plume the rest, so the zone stands at its flame's
 // temperature whatever the step's length.
+#include "chem/math.hpp"
 #include "lab/flame.hpp"
 #include "lab/shimmer.hpp"
 #include "lab_impl.hpp"
@@ -73,7 +74,7 @@ auto Lab::Impl::set_burner(Item &x) -> void {
 		const Item &v = items[static_cast<size_t>(x.under)];
 		const double wall_k = heated_k(x);
 		const glass::Vessel *g = glass::find(v.glassware, v.nominal_ml);
-		const double radius = std::cbrt(std::max(v.capacity, 1e-9) / (2.0 * PI)); // (no glassware: a cylinder as tall as it is wide)
+		const double radius = chem::portable::cbrt(std::max(v.nominal_ml, 1.0) * 1e-6 / (2.0 * PI)); // (no glassware: its volume's cylinder, as tall as it is wide)
 		const double m2 = g != nullptr ? flame::reached_m2(f, *g) : flame::reached_m2(f, radius, 2.0 * radius);
 		// (H10 off: its gas leaves at the temperature of what it heats)
 		into = f.carries_w_k * (knob_on(x, knobs::Knob::BurnerExhaust) ? flame::taken_share(f, m2, wall_k) : 1.0);

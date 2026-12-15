@@ -1066,7 +1066,7 @@ auto Lab::Impl::cloud_into(const Item &x, ItemView &v) const -> void {
 			shimmer::Heat heat = shimmer::bunsen_heat(burner.valve, t, vessel_w(burner));
 			if (burner.gas.on && knob_on(burner, knobs::Knob::BurnerGas)) {
 				heat.released_w = released_w(burner.cell);
-				heat.plume_w = std::max(edge_w(burner.gas.plume, burner.cell), 0.0);
+				heat.plume_w = heat.released_w > 0.0 ? std::max(edge_w(burner.gas.plume, burner.cell), 0.0) : 0.0; // (shut, what stood in it leaves as it goes out)
 			}
 			const double j_mol = flame::methane_j_mol(t);
 			const double mol_s = j_mol > 0.0 ? heat.released_w / j_mol : 0.0;

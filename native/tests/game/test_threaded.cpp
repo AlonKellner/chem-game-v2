@@ -157,6 +157,7 @@ TEST_CASE("threaded: the optical scene made frame after frame while the lab chan
 	press(*threaded, "debug");
 	const int64_t before = threaded->lab().step();
 	threaded->frame(1.0 / 120.0);
+	threaded->frame(1.0 / 120.0); // (Stage 514: a step of this flask is longer than one frame's half second)
 	const int64_t waited = threaded->waits();
 	CHECK(threaded->draw().commands.size() > 0);
 	CHECK(threaded->waits() == waited + 1); // (the panel's lines waited; the view is made after the painting)

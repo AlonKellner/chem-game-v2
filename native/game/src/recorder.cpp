@@ -223,6 +223,9 @@ std::vector<json> propose(const StepEnd &before, const StepEnd &after) {
 	// a temperature, past nine tenths of a change over 2 K
 	for (const ItemView &a : after.view.items) {
 		const ItemView *b = item_before(a.id);
+		if (a.kind == "burner") { // (Stage 514: its flame follows its valve, checked below)
+			continue;
+		}
 		if (b != nullptr && std::fabs(a.celsius - b->celsius) > 2.0) {
 			const double change = a.celsius - b->celsius;
 			found.push_back({ { "item", a.id }, { change > 0 ? "above_c" : "below_c", std::round((b->celsius + 0.9 * change) * 10.0) / 10.0 } });

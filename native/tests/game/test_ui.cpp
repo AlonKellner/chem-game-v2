@@ -562,6 +562,8 @@ TEST_CASE("ui: the three stages of the demo, played with the pointer alone (Stag
 	p.click("stir:flask");
 	CHECK(p.item("flask").stirred);
 	p.click("valve:burner@0.2");
+	p.watch([&] { return p.item("flask").celsius > 95.0; }, 3600);
+	p.click("valve:burner@0"); // (Stage 514: near boiling, its flame put out, as the tutorial: left on, it boils the water away)
 	p.watch([&] { return p.grams("flask", "copper_oxide") < 0.001; }, 3600);
 	p.click("stir:flask");
 	CHECK_FALSE(p.item("flask").stirred);

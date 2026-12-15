@@ -89,7 +89,7 @@ TEST_CASE("room lab: at 70 kPa a beaker of water at full flame comes to its boil
 	ok(*l, R"({"do":"wait","seconds":60})");
 	const ItemView v = item(*l, "beaker");
 	MESSAGE("at 70 kPa it boils at " << boils << " C, a minute on " << v.celsius << " C; " << v.liquid_ml << " mL left");
-	CHECK(boils == doctest::Approx(90.27).epsilon(3e-3)); // (the table's: Stage 101's core test)
+	CHECK(boils == doctest::Approx(90.0).epsilon(3e-3)); // (the table's 89.95: Stage 101's core test; Stage 514: 89.98, where the reservoir's heat held it at 90.27)
 	CHECK(v.celsius == doctest::Approx(boils).epsilon(1e-3));
 	CHECK(v.boiling);
 	CHECK_FALSE(l->failed());

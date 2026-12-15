@@ -194,3 +194,18 @@ TEST_CASE("bunsen: a wide vessel takes more of its flame than a narrow one, and 
 		last = into;
 	}
 }
+
+TEST_CASE("bunsen: a vessel with no glassware takes its flame's heat as its volume's cylinder, near the beaker's (Stage 514)") {
+	auto bare = open(bench(R"("volume_ml": 250, "wall": "glass", "wall_g": 100)", "", "", 100.0));
+	auto made = open(bench(R"("glassware": "beaker", "volume_ml": 250, "wall": "glass", "wall_g": 100)", "", "", 100.0));
+	double w[2] = { 0.0, 0.0 };
+	int k = 0;
+	for (lab::Lab *l : { bare.get(), made.get() }) {
+		must(*l, R"({"do": "heat", "burner": "burner", "vessel": "pot"})");
+		must(*l, R"({"do": "valve", "burner": "burner", "to": 1})");
+		run(*l, 2.0);
+		w[k++] = item(*l, "burner").vessel_w;
+	}
+	MESSAGE("no glassware " << w[0] << " W, a beaker " << w[1] << " W");
+	CHECK(w[0] == doctest::Approx(w[1]).epsilon(0.2));
+}

@@ -596,11 +596,11 @@ auto Ui::Impl::settings_rect(const std::string &name) const -> Rect {
 	}
 	const size_t per = (shown.size() + 1) / 2;
 	if (name == "settings:laws") { // (Stage 386) under the kinetics' first column
-		return knob_group == "kinetics" ? Rect{ r.x + 300, knobs_at + 36 * static_cast<float>(per), 170, 30 } : Rect{};
+		return knob_group == "kinetics" ? Rect{ r.x + 300, knobs_at + 32 * static_cast<float>(per), 170, 28 } : Rect{};
 	}
 	for (size_t i = 0; i < shown.size(); ++i) {
 		if (name == "settings:knob:" + shown[i]->id) {
-			return Rect{ r.x + 300 + 500 * static_cast<float>(i / per), knobs_at + 36 * static_cast<float>(i % per), 170, 30 };
+			return Rect{ r.x + 300 + 500 * static_cast<float>(i / per), knobs_at + 32 * static_cast<float>(i % per), 170, 28 }; // (Stage 514: six rows of heat's inside the panel)
 		}
 	}
 	return Rect{};

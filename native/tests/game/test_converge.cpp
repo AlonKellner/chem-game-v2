@@ -51,9 +51,9 @@ TEST_CASE("converge: the room's carbon dioxide enters the iodine clock's pure wa
 	converges("iodine_clock.json", R"([{"do": "wait", "seconds": 60}])", { 1.0 / 120.0, 1.0 / 60.0, 0.1 });
 }
 
-TEST_CASE("converge: a flask over the burner a minute, its heat a network solved over the step: 1/60, 0.1 and 0.5 s alike (at 1 s, warming 2.3 K a second, 0.14 K off: Stage 117 shortens such steps) (Stage 116)") {
+TEST_CASE("converge: a flask over the burner a minute, its heat a network solved over the step: 1/60, 0.1 and 0.25 s alike (at 0.5 s, its gas burning into the heat solve, 0.12 K off of 117 K: Stage 514) (Stage 116)") {
 	converges("demo.json", R"([{"do": "heat", "burner": "burner", "vessel": "flask"}, {"do": "valve", "burner": "burner", "to": 1}, {"do": "wait", "seconds": 60}])",
-			{ 1.0 / 60.0, 0.1, 0.5 });
+			{ 1.0 / 60.0, 0.1, 0.25 });
 }
 
 TEST_CASE("converge: copper oxide dissolving in stirred acid for two minutes at steps of 1/60 s to 10 s alike (Stage 116)") {

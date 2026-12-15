@@ -96,6 +96,21 @@ completes strict, at a person's pace and free.
 - `boiling_point`: its solution boils away twice as fast, so "it holds still" is within 0.01 K a reading, not 0.005.
 - `cold_flask` and `cold_finger` had a weak burner as a small conductance; it is a small flame now, 35 mL a minute.
 
+**What the tests found**, beyond the experiments:
+- A vessel with no `glassware` was read as one of no size (its capacity is only a balloon's) and took almost no heat. It
+  is the cylinder its nominal volume makes now, near the beaker's (`test_bunsen`).
+- A flame's metals shone at its zone's temperature: 20 C while a tutorial held the clock, so a wire showed no lines.
+  They shine at the flame's own 1927 C (`flame_c`).
+- A burner just shut still said it heated the room.
+- The tutorial recorder proposed "the burner is above 736 C" beside its valve: it leaves a burner's temperature out.
+- Magnesium in a lidded crucible used to be past 1000 C in two minutes. Now its floor stands near 800 C: shut, the ribbon
+  smoulders, half of it oxide in a quarter of an hour; its lid lifted at four minutes (708 C), it flares to 2400 C.
+- Water under 70 kPa boils at 89.98 C (the table: 89.95), not the 90.27 the reservoir's greater heat held it at.
+- The room's air settles 0.7 K warmer and 0.25 % thinner with a burner wide open, which a balance reads as a milligram
+  on an empty 250 mL beaker.
+- A flask warming 2 K a second is 0.12 K off at steps of half a second against a sixtieth (0.1 K is its thermometer's
+  resolution); within it at a quarter. The convergence test holds a quarter of a second now.
+
 **The speed.** The steps of each experiment are as many or fewer (malachite 1,983 to 1,272, hydrate 1,385 to 1,147,
 magnesium 6,450 to 5,535), and the time of the CPU is the same.
 
@@ -118,4 +133,6 @@ magnesium 6,450 to 5,535), and the time of the CPU is the same.
 - A weaker burner is drawn as large as a Bunsen's flame, as it was: `cold_flask`, `cold_finger` and `solubility`
   (T-BURN-4 parts gas and air, T-BURN-8 brings smaller burners).
 - With the clock held, the readout says the flame's zone is as cold as it was: it burns once the clock runs.
+- The room is closed: an hour of a burner wide open leaves some 3 mol of carbon dioxide and 7 of steam in its 1000 of air
+  (a lab changes its air several times an hour). No experiment reads it.
 - A flame that runs out of oxygen sends its gas out unburned and is still drawn (T-BURN-5).
