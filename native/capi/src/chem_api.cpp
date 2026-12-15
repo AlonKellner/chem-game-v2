@@ -48,6 +48,8 @@ struct cg_ui {
 	std::vector<lab::exports::File> files; // (Stage 145) the last exports handed out, and their views
 	std::vector<cg_export_file> file_views;
 	lab::Governor governor{ lab::optics_layout::RAY_POINTS, 0.0 }; // (Stage 187) off as opened
+	lab::Detail detail{ 0.0 }; // (Stage 484) the level of the rays' limits, off as opened
+	bool detailed = false; // the frame just given to it was a level's over 0: not the rays' governor's
 	std::unique_ptr<cg_ui> sides[2] = {}; // (Stage 250) side by side: each screen, borrowed (pointed at it as it is now)
 };
 
@@ -56,6 +58,7 @@ static_assert(sizeof(cg_draw_command) == sizeof(lab::DrawCommand));
 static_assert(CG_OPTICS_KEPT_VECS == lab::optics_layout::KEPT_VECS);
 static_assert(CG_OPTICS_RELAY_VECS == lab::optics_layout::RELAY_RECORD);
 static_assert(CG_OPTICS_RAY_POINTS == lab::optics_layout::RAY_POINTS);
+static_assert(CG_RAY_LEVELS == lab::Detail::LEVELS);
 static_assert(offsetof(cg_draw_command, x) == offsetof(lab::DrawCommand, x));
 static_assert(offsetof(cg_draw_command, first) == offsetof(lab::DrawCommand, first));
 
@@ -529,11 +532,46 @@ int64_t cg_ui_waits(cg_ui *ui) {
 void cg_ui_set_governor(cg_ui *ui, double target_ms, double ceiling) {
 	if (ui != nullptr) {
 		ui->governor = lab::Governor(ceiling > 0.0 ? ceiling : lab::optics_layout::RAY_POINTS, target_ms);
+		ui->detail = lab::Detail(target_ms);
+		ui->detailed = false;
 	}
 }
 
 double cg_ui_frame_cost(cg_ui *ui, double frame_ms, double cpu_ms) {
-	return ui != nullptr ? ui->governor.frame(frame_ms, cpu_ms) : lab::optics_layout::RAY_POINTS;
+	if (ui == nullptr) {
+		return lab::optics_layout::RAY_POINTS;
+	}
+	if (ui->detailed) {
+		ui->detailed = false; // (Stage 484: a level's frame; a miss lowers the level first)
+		return ui->governor.points();
+	}
+	return ui->governor.frame(frame_ms, cpu_ms);
+}
+
+int32_t cg_ui_frame_detail(cg_ui *ui, double frame_ms, double cpu_ms, double load) {
+	if (ui == nullptr) {
+		return 0;
+	}
+	const int before = ui->detail.level();
+	const int level = ui->detail.frame(frame_ms, cpu_ms, !ui->governor.lowered(), load);
+	ui->detailed = before > 0 || level > 0;
+	return level;
+}
+
+cg_status cg_ui_ray_limits(cg_ui *ui, cg_ray_limits *out) {
+	if (ui == nullptr || out == nullptr || out->size != sizeof(cg_ray_limits)) {
+		return CG_ERR_INVALID_ARGUMENT;
+	}
+	const lab::RayLimits l = lab::Detail::limits(ui->detail.level());
+	out->level = ui->detail.level();
+	out->lifts = ui->detail.lifts();
+	out->tag = ui->detail.tag();
+	out->legs = l.legs;
+	out->wavelengths = l.wavelengths;
+	out->turns = l.turns;
+	out->meetings = l.meetings;
+	out->one_way = l.one_way;
+	return CG_OK;
 }
 
 int32_t cg_ui_governor_lowered(cg_ui *ui) {
