@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.506.0 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.506.1 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -60,7 +60,9 @@ solution, then recover pure water and grow copper sulfate crystals.
   is bound by what happens, not by its speed. The lab runs the clock on by a span (a frame's at its speed, a wait's
   seconds) in steps, each the shortest of:
   - **the guide's**: each step measures what it changed against what a step may change (`Simulation::changed`): a
-    cell's temperature 0.5 K where its matter changed too (heat alone is the network's, solved over the step: §5); a
+    cell's temperature 0.5 K where its matter changed too (heat alone is the network's, solved over the step: §5; in a
+    cell above 373 K, the converge scenarios' hottest, the limit grows as T², what makes the same change of 1 / T, as
+    a rate's and a balance's go: 3.6 K at 1,000 K, 36 K at 3,170 K: Stage 497, `docs/TDD_497_HOT_CELLS.md`); a
     species' amount 2 % of the larger of it before and after (an amount under a millionth of the cell's matter, or
     under 1000 quanta, held to that instead; a vessel's column of layers, both its sides if split, as one vessel; a
     drain's every-step liquid not counted; a passing cell, §6, Stage 174, not measured) (Stage 161, `docs/TDD_161_READ.md`: a half, where the species is

@@ -1,5 +1,14 @@
 # GAME_SPEC version history
 
+## 0.506.1 (2026-12-15, Stage 497; the temperature a hot cell may change by in a step)
+
+- `docs/TDD_497_HOT_CELLS.md` (R-CORE-1, pace; GAME_SPEC §3). The guide held any cell whose matter changes to 0.5 K a
+  step, whatever its temperature: magnesium's crucible, cooling from 2,900 °C, to 1/190 s.
+  - Above 373 K, the hottest cell 0.5 K was calibrated on, the limit grows as T², what makes the same change of 1 / T.
+  - Magnesium_oxide at 100x: 12,562 steps → 6,452.
+  - Vacuum's last step waits for the popped flask's water to boil back to 100 °C: it ended in the step the stopper
+    popped, and its readings fell either side of the flash (109.5 or 100.4 °C).
+
 ## 0.506.0 (2026-12-15, Stage 506; the land train's conductor hands over where main's tools change under it)
 
 - `docs/TDD_506_HAND_OVER.md` (T-DEV). No behaviour of the lab changes, and no record does.
