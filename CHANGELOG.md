@@ -24,6 +24,24 @@
   - **The roadmap's lighting stage written in two parts** (the user's scope, 2026-12-15; `docs/roadmap/BURNERS.md`
     T-BURN-12a, 12b): reflections that reach things of their own layer; then flames as light sources.
 
+## 0.499.0 (2026-12-15, Stage 499; every way onto a train asks the branch's gate; a failed build ends a train)
+
+- `docs/TDD_499_ONE_WAY_ABOARD.md` (T-DEV). No behaviour of the lab changes, and no record does.
+  - **A branch whose own gate is red boards no train, whichever way it would**: a stacked train asks as the first does;
+    a branch that would share a train waits while GitHub does not answer (an hour at most); a train that failed
+    leaves out those red by now before anything is searched or halved.
+  - **A build's or the Godot job's failure is the verdict at once**: a branch's gate is red then, its shards still
+    running, and a train's run is ended. Before, stage-474 (no `<cmath>`), red at 20:19, failed trains until 00:35.
+
+## 0.493.0 (2026-12-14, Stage 493; a train failed on its build leaves out the branch that brought the error)
+
+- `docs/TDD_493_BUILD_CULPRIT.md` (T-DEV). No behaviour of the lab changes, and no record does.
+  - **A train that failed on its build** (CI's build or Godot job) reads the compiler's errors from the failed jobs'
+    logs, matches the files they name to the branch whose merge changed them (where two did, `git blame` of the lines
+    in error says whose commits wrote them), and leaves that branch out; the rest make a train again at once. Before,
+    it was halved: train 5123dd02b's six branches waited some three more CI rounds for stage-474's missing `<cmath>`.
+  - None named, or no single branch: halved as before.
+
 ## 0.492.6 (2026-12-14, Stage 487; what is held up coloured by its own solids)
 
 - `docs/TDD_487_CLOUD_COLOUR.md` (GAME_SPEC §11 "A sediment's strata coloured", §20; T-LIQ-20's follow-on, TDD 476's
