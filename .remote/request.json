@@ -1,0 +1,13 @@
+{
+ "branch": "stage-514",
+ "command": "native/build-core/chem_tool verify {item} --check bench/verify --times $OUT/times.json > $OUT/check.txt 2>&1; true",
+ "items": "@experiments",
+ "kind": "cmd",
+ "made": 1797352213,
+ "os_split": {
+  "linux": null
+ },
+ "version": 1,
+ "what": "native/build-core/chem_tool verify {item} --check bench/verify --times $OUT/times.json > $OUT/check.txt 2>&1; true",
+ "worktree": "stage-514"
+}
