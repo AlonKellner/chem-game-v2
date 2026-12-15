@@ -344,6 +344,7 @@ Record<Item> make_item_record() {
 	// (no step and no reading reads them, so the digest does not)
 	f.push_back(list<Item>("strata", ITEM(strata), stratum_record).when([](const Item &x) { return !x.strata.empty(); }).since(473).not_digested());
 	f.push_back(tuple<Item>("point", { num<Item>("m3", ITEM(point_m3)), num<Item>("u", ITEM(point_u)) }).when([](const Item &x) { return x.point_m3 > 0.0; }).since(473).not_digested());
+	f.push_back(list<Item>("tipped", ITEM(tipped), stratum_solid_record).when([](const Item &x) { return !x.tipped.empty(); }).since(500).not_digested()); // (and its grains)
 
 	// each instrument's own settings: a balance (Stage 50), an electrode (Stage 110), a resistor (Stage 140), a
 	// supply (Stage 151), a spectrophotometer (Stage 55) and its holder (Stage 56)

@@ -2030,8 +2030,15 @@ bool Lab::Impl::cmd_tip(const json &c, std::string &why) {
 		// (Stage 473, GAME_SPEC §11 A sediment as strata) a tip lands at a point: what it brings lies there where its
 		// grains fall as a clump, or dry (a hand over the vessel's middle)
 		double tipped_m3 = 0.0;
+		std::vector<Item::Stratum::Solid> tipped; // (Stage 500: each solid's, and how many grains of it)
 		for (const SpeciesAmount &a : amounts) {
-			tipped_m3 += static_cast<double>(a.amount.quanta) * MOL_PER_QUANTUM * table().species(a.species).molar_volume;
+			const double m3 = static_cast<double>(a.amount.quanta) * MOL_PER_QUANTUM * table().species(a.species).molar_volume;
+			const size_t s = static_cast<size_t>(a.species.index);
+			const double size = particle_diameter(table(), source, a.species);
+			tipped_m3 += m3;
+			if (m3 > 0.0 && s < source.amount.size() && size > 0.0) {
+				tipped.push_back({ std::string(table().species(a.species).id), m3, static_cast<double>(source.particles[s]) * static_cast<double>(a.amount.quanta) / static_cast<double>(source.amount[s]) });
+			}
 		}
 		if (!move(items[static_cast<size_t>(from)], items[static_cast<size_t>(to)], amounts, why)) {
 			return false;
@@ -2039,6 +2046,7 @@ bool Lab::Impl::cmd_tip(const json &c, std::string &why) {
 		Item &into = items[static_cast<size_t>(to)];
 		into.point_u = into.point_m3 + tipped_m3 > 0.0 ? into.point_u * into.point_m3 / (into.point_m3 + tipped_m3) : 0.0;
 		into.point_m3 += tipped_m3;
+		into.tipped.insert(into.tipped.end(), tipped.begin(), tipped.end());
 		return true;
 	}
 	why = refuse("no_command", "there is no command \"{what}\"", { { "what", what } });

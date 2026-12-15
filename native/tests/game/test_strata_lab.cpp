@@ -230,9 +230,9 @@ TEST_CASE("strata: each deposit holds the solids that arrived in it: copper oxid
 	// its hydroxide turned to in the cloud, some 10 % at Stage 476, rained with it)
 }
 
-TEST_CASE("strata: drawn by their own solids: copper hydroxide's sludge rained over copper oxide buries it: a black band under a blue one; each stratum's set its own solids' colour, its table its bands' tops (Stage 476)") {
+TEST_CASE("strata: drawn by their own solids: copper hydroxide's sludge rained over copper oxide lies about it: a black heap over a blue level; each stratum's set its own solids' colour, its table its bands' tops (Stage 476)") {
 	std::string why;
-	std::unique_ptr<lab::Ui> ui = lab::Ui::open(bench(beaker("copper", 4, R"({"water": {"g": 50}, "copper_sulfate_aq": {"mol": 0.01}, "copper_oxide": {"g": 1, "particles": 700000}})") + "," +
+	std::unique_ptr<lab::Ui> ui = lab::Ui::open(bench(beaker("copper", 4, R"({"water": {"g": 50}, "copper_sulfate_aq": {"mol": 0.01}, "copper_oxide": {"g": 12, "particles": 8400000}})") + "," +
 			beaker("base", 10, R"({"water": {"g": 25}, "sodium_hydroxide_aq": {"mol": 0.025}})")), why);
 	REQUIRE_MESSAGE(ui != nullptr, why);
 	ok(ui->lab(), R"({"do": "wait", "seconds": 1})");
@@ -259,23 +259,24 @@ TEST_CASE("strata: drawn by their own solids: copper hydroxide's sludge rained o
 	for (int j = 0; j + 1 < parts; ++j) {
 		tops += " " + std::to_string(table[2 + j]);
 	}
-	REQUIRE(parts >= 3); // (two bands, and the pile: none, its top band's)
+	REQUIRE(parts >= 3); // (Stage 500: what of the heap the sludge buries, the sludge, and the heap standing out of it)
 	const int lowest = set_of(0), top_band = set_of(parts - 2), pile = set_of(parts - 1);
 	MESSAGE(parts << " parts, sets from " << first << "; its bands' tops (cm)" << tops << ", its level " << lie[22] << " cm, its pile " << lie[23] << " cm; blue (450 over 650 nm): all of it " << blue(set) << ", its lowest band " << blue(lowest) << ", its top band " << blue(top_band) << ", its pile " << blue(pile));
 	CHECK(blue(top_band) > blue(set)); // (the sludge's band: bluer than all of it mixed)
 	CHECK(blue(lowest) < blue(set)); // (the oxide under it: its own)
 	CHECK(reflects(lowest, 450) < reflects(top_band, 450));
-	CHECK(lie[23] == 0.0); // (buried: no pile over the level)
-	CHECK(pile == top_band); // (so its colour its top band's, one set)
+	CHECK(lie[23] > 0.1); // (Stage 500: the sludge, packed, lies lower than the heap's top)
+	CHECK(blue(pile) == doctest::Approx(blue(lowest))); // (the heap's own colour, over it and under it)
 	for (int j = 0; j + 2 < parts; ++j) {
 		CHECK(table[2 + j] < table[3 + j]);
 	}
 	CHECK(static_cast<double>(table[parts]) == doctest::Approx(lie[22]).epsilon(1e-6)); // (its top band's top the sediment's level)
-	// as the truth sees it, beside the axis: under the lowest band's top, black; between the two tops, blue
+	// as the truth sees it (12 g of it: under water the beaker's rounded foot bends every low line of sight up, over the
+	// axis at some 0.9 cm, and a heap lower than that is not seen from the side): the heap on the axis, black; the sludge's band beside it, blue
 	const double cm_per_px = vec(b, L::FORM, 1), base = vec(b, L::RECT, 1) + vec(b, L::RECT, 3), across = vec(b, L::RECT, 0) + 0.7 * vec(b, L::RECT, 2);
-	const int under_row = static_cast<int>(base - (table[2] - 0.08) / cm_per_px), over_row = static_cast<int>(base - 0.5 * (table[2] + table[3]) / cm_per_px);
+	const int under_row = static_cast<int>(base - (lie[22] + 0.5 * lie[23]) / cm_per_px), over_row = static_cast<int>(base - 0.5 * (table[2] + table[3]) / cm_per_px);
 	double under_rgb[3], over_rgb[3];
-	lab::optics_truth(scene, static_cast<int>(across), under_row, under_rgb);
+	lab::optics_truth(scene, static_cast<int>(vec(b, L::RECT, 0) + 0.5 * vec(b, L::RECT, 2)), under_row, under_rgb);
 	lab::optics_truth(scene, static_cast<int>(across), over_row, over_rgb);
 	MESSAGE("the truth at column " << static_cast<int>(across) << ": row " << under_row << " " << under_rgb[0] << " " << under_rgb[1] << " " << under_rgb[2] << "; row " << over_row << " " << over_rgb[0] << " " << over_rgb[1] << " " << over_rgb[2]);
 	CHECK(over_rgb[2] / over_rgb[0] > under_rgb[2] / under_rgb[0]);
@@ -442,4 +443,105 @@ TEST_CASE("strata: each deposit its own packing: copper oxide lies a heap's unde
 			CHECK(v.bed_share == doctest::Approx(by_bulk(v)).epsilon(1e-9)); // (the bed's share its deposits', by their bulks)
 		}
 	}
+}
+
+TEST_CASE("strata: a load on a sludge packs it sooner: coarse copper oxide tipped on copper hydroxide's, against the same sludge with none (Stage 500)") {
+	const auto blue = [](const char *id, int x) { return beaker(id, x, R"({"water": {"g": 50}, "copper_sulfate_aq": {"mol": 0.01}})"); };
+	const auto base = [](const char *id, int x) { return beaker(id, x, R"({"water": {"g": 25}, "sodium_hydroxide_aq": {"mol": 0.025}})"); };
+	auto l = open(bench(blue("loaded", 4) + "," + base("a", 9) + "," + blue("bare", 14) + "," + base("b", 19) + "," + beaker("jar", 25, R"({"copper_oxide": {"g": 4, "particles": 2000}})")));
+	wait(*l, 1);
+	ok(*l, R"({"do": "pour", "from": "a", "to": "loaded", "ml": 25})");
+	ok(*l, R"({"do": "pour", "from": "b", "to": "bare", "ml": 25})");
+	wait(*l, 300);
+	wait(*l, 300);
+	const double before = item(*l, "loaded").strata.at(0).share;
+	ok(*l, R"({"do": "tip", "species": "copper_oxide", "from": "jar", "to": "loaded", "g": 2})");
+	double was = before;
+	for (int k = 0; k < 6; ++k) {
+		wait(*l, 60);
+		const lab::ItemView loaded = item(*l, "loaded"), bare = item(*l, "bare");
+		MESSAGE("a minute more: loaded" << packs(loaded) << " | bare" << packs(bare));
+		REQUIRE(loaded.strata.size() >= 2);
+		CHECK(loaded.strata[0].share >= was); // (it packs, never loosens)
+		was = loaded.strata[0].share;
+	}
+	const lab::ItemView loaded = item(*l, "loaded"), bare = item(*l, "bare");
+	CHECK(loaded.strata[0].share > 1.5 * bare.strata[0].share);
+	CHECK(loaded.strata.back().share == doctest::Approx(0.5).epsilon(0.01)); // (the oxide on it, a heap)
+	CHECK(loaded.strata.back().grain_um > 100.0);
+}
+
+TEST_CASE("strata: each deposit its own grains: a coarse heap keeps its size while fine grains of the same solid form in the cloud over it; the cloud clumps, falls and shades as with no heap under it (Stage 500)") {
+	std::string why;
+	const std::string base = R"({"water": {"g": 25}, "sodium_hydroxide_aq": {"mol": 0.025}})";
+	std::unique_ptr<lab::Ui> ui = lab::Ui::open(bench(beaker("heaped", 4, OXIDE_AND_BASE) + "," + beaker("a", 10, base) + "," + beaker("clear", 16, R"({"water": {"g": 50}, "copper_sulfate_aq": {"mol": 0.01}})") + "," + beaker("b", 22, base)), why);
+	REQUIRE_MESSAGE(ui != nullptr, why);
+	ok(ui->lab(), R"({"do": "wait", "seconds": 1})");
+	const double set_out = item(ui->lab(), "heaped").strata.at(0).grain_um;
+	ok(ui->lab(), R"({"do": "pour", "from": "a", "to": "heaped", "ml": 25})");
+	ok(ui->lab(), R"({"do": "pour", "from": "b", "to": "clear", "ml": 25})");
+	namespace L = lab::optics_layout;
+	for (int k = 0; k < 6; ++k) {
+		ok(ui->lab(), R"({"do": "wait", "seconds": 10})");
+		ui->frame(1.0 / 60.0);
+		const lab::OpticsScene scene = ui->optics();
+		const auto haze = [&](const char *id) { return static_cast<double>(scene.table[static_cast<size_t>(L::HEADER_VECS + lab::optics_body(scene, id) * L::BODY_VECS + L::MORE) * 4]); };
+		const lab::ItemView heaped = item(ui->lab(), "heaped"), clear = item(ui->lab(), "clear");
+		MESSAGE((k + 1) * 10 << " s: heaped held up " << heaped.suspended * heaped.solid_ml << " mL, grains " << heaped.grain_um << ", flocs " << heaped.floc_um << " um at " << heaped.floc_mm_s << " mm/s, haze " << haze("heaped") << packs(heaped) << " | clear " << clear.suspended * clear.solid_ml << " mL, grains " << clear.grain_um << ", flocs " << clear.floc_um << " um at " << clear.floc_mm_s << " mm/s, haze " << haze("clear"));
+		CHECK(heaped.grain_um == doctest::Approx(clear.grain_um).epsilon(0.05));
+		CHECK(heaped.floc_um == doctest::Approx(clear.floc_um).epsilon(0.1));
+		CHECK(heaped.suspended * heaped.solid_ml == doctest::Approx(clear.suspended * clear.solid_ml).epsilon(0.05));
+		if (k < 4) { // (later the heaped one's cloud holds more of the oxide made in it, so fine that it shades more: TDD 500, Open)
+			CHECK(haze("heaped") == doctest::Approx(haze("clear")).epsilon(0.15));
+		}
+		CHECK(heaped.strata.at(0).grain_um == doctest::Approx(set_out).epsilon(0.05));
+	}
+	for (int k = 0; k < 4; ++k) {
+		ok(ui->lab(), R"({"do": "wait", "seconds": 300})");
+	}
+	const lab::ItemView after = item(ui->lab(), "heaped");
+	MESSAGE("settled:" << packs(after) << made_of(after));
+	CHECK(after.strata.at(0).grain_um == doctest::Approx(set_out).epsilon(0.05));
+}
+
+TEST_CASE("strata: a heap of grains stands while a sludge rises about it: its pile goes under by no jump, the level under it rising; saved and loaded, it packs on alike (Stage 500)") {
+	std::string why;
+	std::unique_ptr<lab::Ui> ui = lab::Ui::open(bench(beaker("copper", 4, OXIDE_AND_BASE) + "," + beaker("base", 10, R"({"water": {"g": 25}, "sodium_hydroxide_aq": {"mol": 0.025}})")), why);
+	REQUIRE_MESSAGE(ui != nullptr, why);
+	ok(ui->lab(), R"({"do": "wait", "seconds": 1})");
+	ok(ui->lab(), R"({"do": "pour", "from": "base", "to": "copper", "ml": 25})");
+	namespace L = lab::optics_layout;
+	std::vector<double> tops, piles;
+	std::string series;
+	for (int k = 0; k < 120; ++k) {
+		ok(ui->lab(), R"({"do": "wait", "seconds": 0.5})");
+		ui->frame(1.0 / 60.0);
+		const lab::OpticsScene scene = ui->optics();
+		const int b = lab::optics_body(scene, "copper");
+		const double *lie = &scene.lies[static_cast<size_t>(b) * L::SHAPE_BLOCK * 4];
+		tops.push_back(lie[22] + lie[23]);
+		piles.push_back(lie[23]);
+		if (k % 6 == 0) {
+			series += " " + std::to_string(lie[22]).substr(0, 5) + "+" + std::to_string(lie[23]).substr(0, 5);
+		}
+	}
+	MESSAGE("its level + its pile over it, cm, every 3 s:" << series);
+	double jump = 0.0;
+	for (size_t k = 1; k < tops.size(); ++k) {
+		jump = std::max(jump, std::abs(tops[k] - tops[k - 1]));
+	}
+	MESSAGE("the most its top moves in half a second: " << jump << " cm");
+	CHECK(jump < 0.1);
+	CHECK(piles.front() > 0.2); // (the heap stands as the first flocs come down)
+	CHECK(piles.back() < piles.front());
+
+	std::string saved = ui->lab().save();
+	std::unique_ptr<lab::Lab> again = lab::Lab::load(saved, why);
+	REQUIRE_MESSAGE(again != nullptr, why);
+	ok(ui->lab(), R"({"do": "wait", "seconds": 60})");
+	ok(*again, R"({"do": "wait", "seconds": 60})");
+	const lab::ItemView a = item(ui->lab(), "copper"), b = item(*again, "copper");
+	CHECK(packs(a) == packs(b));
+	CHECK(a.bed_share == b.bed_share);
+	CHECK(ui->lab().digest() == again->digest());
 }

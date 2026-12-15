@@ -432,6 +432,7 @@ struct Item : Air {
 	};
 	std::vector<Stratum> strata;
 	double point_m3 = 0.0, point_u = 0.0;
+	std::vector<Stratum::Solid> tipped; // (Stage 500) what of each solid, and its grains: theirs, not their solid's mean
 	mutable double grain_m = 0.0, grain_excess = 0.0, fine_share = 0.0, coarse_fall = 0.0;
 	// (Stage 500) whether what they are read from is of more than one solid; the field its bed packs in (m/s^2); and the share
 	// its cloud came to lie at where it filled its flocs' network in the step (0: it did not)
@@ -1767,6 +1768,7 @@ struct Lab::Impl {
 	// grains' diameter
 	struct Held {
 		double m3 = 0.0, grains = 0.0, size_m = 0.0;
+		double tipped_m3 = 0.0, tipped_size_m = 0.0; // (what of it was tipped in and has not landed, its own grains; not in m3)
 	};
 	Held held_of(const Item &x, const CellState &state, size_t s) const;
 	// whether what it holds is of several kinds of grain: more than one solid (that sinks in `density`, or any), or one whose
