@@ -873,12 +873,15 @@ void ChemLab::_process(double delta) {
 			t->paint_ms.push_back(paint_ms_);
 			t->rays.push_back(compute_.ray_points());
 			t->levels.push_back(ray_level_);
+			t->asked.push_back(compute_.rays_asked());
 		}
 		// (Stage 187) the frame's time and its CPU's part to the governor, which gives the next frame's rays
 		if (last_usec_ != 0 && compute_.ready()) {
 			// (Stage 484) and to the level of the rays' limits, first: a frame missed at a level over 0 lowers the level, not the rays
 			const double frame_ms = static_cast<double>(now - last_usec_) / 1000.0, cpu_ms = ui_ms_ + scene_ms_ + pass_ms_ + paint_ms_;
 			const int level_was = ray_level_;
+			static const bool asked = std::getenv("LAB_RAYS_ASKED") == nullptr || std::atoi(std::getenv("LAB_RAYS_ASKED")) != 0;
+			cg_ui_set_rays_asked(ui_, asked ? compute_.rays_asked() : -1.0, asked && compute_.arriving() ? 1 : 0); // (Stage 511; LAB_RAYS_ASKED=0: not told, for timing)
 			ray_level_ = cg_ui_frame_detail(ui_, frame_ms, cpu_ms, compute_.ray_load());
 			if (ray_level_ != level_was && std::getenv("LAB_LEVEL_PRINT") != nullptr) { // (a look's aid: each change of level said)
 				static const char *const what[CG_RAY_LEVELS] = { "the five limits", "the meetings lifted", "and the branch inside a vessel", "and the four wavelengths", "none: the full picture" };
@@ -1005,6 +1008,16 @@ void ChemLab::_process(double delta) {
 						if (more) {
 							godot::UtilityFunctions::push_error("play: ", shot_, ": the moving view shows black where the view at rest did not (Stage 330)");
 						}
+					}
+				}
+				if (compute_.ready() && !side_shown_) {
+					// (Stage 517) and no settled pixel of the GPU's shows less than no light (O45): what no gate sees, none
+					// having a GPU (a kept beam read from the place beside its own)
+					godot::PackedByteArray history, estimate;
+					compute_.pixels_held(history, estimate);
+					if (history.size() > 0 && history.size() == estimate.size() && cg_optics_light(reinterpret_cast<const float *>(history.ptr()), reinterpret_cast<const float *>(estimate.ptr()), history.size() / 16) != CG_OK) {
+						shots_black_ += 1;
+						godot::UtilityFunctions::push_error("play: ", shot_, ": ", cg_last_error());
 					}
 				}
 				// (Stage 77) with LAB_SHOT_PARITY, the picture was taken without what the screen draws flat: the GPU's
@@ -1563,7 +1576,7 @@ ChemLab::Timed *ChemLab::timed_for(const godot::String &mark) {
 			return &t;
 		}
 	}
-	timed_.push_back(Timed{ mark, {}, {}, {}, {}, {}, {}, {} });
+	timed_.push_back(Timed{ mark, {}, {}, {}, {}, {}, {}, {}, {} });
 	return &timed_.back();
 }
 
@@ -1608,6 +1621,10 @@ godot::Array ChemLab::played() const {
 			std::printf("\n the rays' budget (the governor's, thousands of points):");
 			for (size_t i = 0; i < t.rays.size(); ++i) {
 				std::printf("%s%.0f", i % 30 == 0 ? "\n  " : " ", t.rays[i] / 1000.0);
+			}
+			std::printf("\n what the pixels asked of it, as last told (thousands of points; Stage 511):");
+			for (size_t i = 0; i < t.asked.size(); ++i) {
+				std::printf("%s%.0f", i % 30 == 0 ? "\n  " : " ", t.asked[i] / 1000.0);
 			}
 			std::printf("\n the level of the rays' limits (Stage 484: 0 the five, 4 none):");
 			for (size_t i = 0; i < t.levels.size(); ++i) {
@@ -1680,7 +1697,14 @@ void ChemLab::optics_frame() {
 		}
 		compute_.run(optics_budget_, true);
 	}
+	// (Stage 511: by the object's id and the method's name, which Godot looks up when the totals come, some frames on;
+	// callable_mp keeps the pointer, and a lab freed meanwhile was called through it)
+	compute_.ask_back(godot::Callable(this, "rays_told"));
 	pass_ms_ = static_cast<double>(godot::Time::get_singleton()->get_ticks_usec() - composed) / 1000.0;
+}
+
+void ChemLab::rays_told(const godot::PackedByteArray &bytes) {
+	compute_.take_asked(bytes);
 }
 
 void ChemLab::_draw() {
@@ -1938,6 +1962,7 @@ void ChemLab::_bind_methods() {
 	godot::ClassDB::bind_method(godot::D_METHOD("play", "play_json"), &ChemLab::play);
 	godot::ClassDB::bind_method(godot::D_METHOD("playing"), &ChemLab::playing);
 	godot::ClassDB::bind_method(godot::D_METHOD("shots_black"), &ChemLab::shots_black); // (Stage 330)
+	godot::ClassDB::bind_method(godot::D_METHOD("rays_told", "bytes"), &ChemLab::rays_told); // (Stage 511)
 	godot::ClassDB::bind_method(godot::D_METHOD("played"), &ChemLab::played);
 	godot::ClassDB::bind_method(godot::D_METHOD("optics_frame"), &ChemLab::optics_frame);
 	godot::ClassDB::bind_method(godot::D_METHOD("_paint_over"), &ChemLab::paint_over);

@@ -107,6 +107,18 @@ and held to that source's own worked values, at the stage that takes it.
 - **Every estimator is scored before it is used.** It is run on the species that have measured rows, each left out
   in turn, and its errors are kept (`bench/estimates/`, ctest `estimates_holdout`, a ratchet). An estimate's
   expected error is that score.
+- **What the scores say** (Stage 519, `docs/TDD_519_ESTIMATORS.md`; the middle error, each row left out):
+
+  | Taken | Error | So |
+  |---|---|---|
+  | A hydrate from its dry salt | 16 kJ/mol, 12 J/(mol K), 7 % in density | good enough to say which hydrate there is, not at which humidity |
+  | A salt from its ions | 27 kJ/mol, 8 % in density and in entropy | its solubility off by four powers of ten: **T-GEN-3's anchors decide precipitation, and T-GEN-4 generates no solid on an estimate alone** |
+  | Kopp's rule | 8 % | good enough |
+  | Joback's groups | 1 kJ/mol on three molecules, 30 on cyclohexane | a ring needs a correction; three of the four vapours' rows are fitted to vapour pressures, so T-GEN-2 scores against measured gas rows |
+  | Fuller's diffusion | 5 % | good enough |
+  | A dissolved form as its parts | 277 J/(mol K) and 31 cm³/mol too low, every one | T-GEN-8 owes it what a charge's neutralisation gives back |
+  | An ion's diffusion by its charge | 20 % | T-GEN-8 may do better by size |
+
 - **Estimates of phase siblings.** A species gets its other phases on demand: any liquid evaporates, boils and
   freezes. A generated vapour is given only where its saturation holds at a cold wall, since Stage 441's dew reads it
   down to −20 °C.
@@ -189,7 +201,7 @@ on alum and the bell jar, the two slowest experiments.
 
 | Label | Scope | Bit/Δ | Size | Needs |
 |---|---|---|---|---|
-| T-GEN-1 | **Estimators and their hold-out:** the interface, the bake's step, `chem_tool estimate`, the score kept and held. None used in play yet | Bit | M | T-FND-3 |
+| T-GEN-1 | **Estimators and their hold-out:** the interface, the bake's step, `chem_tool estimate`, the score kept and held. None used in play yet. **Stage 519:** the methods below that are scored; a bake's step comes with the first stage that reads one (T-GEN-2) | Bit | M | T-FND-3 |
 | T-GEN-2 | **Phase siblings and molecular thermodynamics:** a species' other phases on demand; any liquid evaporates, boils and freezes; a vapour pair only where its saturation holds at a cold wall | Δ where a sibling was missing | L | T-GEN-1 |
 | T-GEN-3 | **Ionic solids on demand,** with density, index and habit; anchors, each gated | Δ | L | T-GEN-1, T-FND-5 |
 | T-GEN-4 | **Families I, the fast network:** dissolution and precipitation, proton transfer, gas dissolution; the screen and the margin of §3.3; listed reactions override; notices by the second | Δ | L | T-GEN-3, T-FND-6; T-LIQ-20 if taken |

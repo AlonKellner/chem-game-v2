@@ -919,14 +919,51 @@ float haze_seen(Layer l, float x, float y) {
 	return clamp(1.0 - (1.0 - l.haze) * exp(-extra * l.depth_cm), 0.0, 1.0);
 }
 
+// (Stage 490, GAME_SPEC §12 A bed seen through) the optical depth of a vessel's bed of grains seen through along the line
+// of sight at (x, y): its transport scattering a centimetre under its liquid's level and over it (MORE's y, as
+// optics_scene's bed_code packs them: 1 + wet + 4096 dry, each from 1e-4 a cm in steps of 0.0035 in its log, 4000
+// opaque; 0: a sediment, as before) along its chord through what lies (Stage 473: level to MORE's w over its floor, a cone
+// on it, MORE's z its foot's radius and FORM's w its top, pixels; a sludge's foot past any vessel: level) within the vessel's
+// (`bent`: a traced ray's, met under its floor: bent up through its base into the bed's foot, as it ended in an opaque
+// bed there; read at its floor)
+float bed_depth(int body, float x, float y, bool bent) {
+	int at = HEADER_VECS + body * BODY_VECS;
+	vec4 more = scene_vec(at + 2);
+	if (!(more.y > 0.0)) {
+		return 0.0;
+	}
+	vec4 rect = scene_vec(at);
+	vec4 form = scene_vec(at + 1);
+	float up = rect.y + rect.w - scene_vec(at + 5).z / form.y - y; // (over its floor, pixels)
+	if (bent) {
+		up = max(up, 0.0);
+	}
+	if (form.x > 0.5 || !(form.w > 0.0) || up < 0.0 || up > form.w) {
+		return 0.0;
+	}
+	float radius = rect.z * 0.5;
+	float from_axis = x - (rect.x + radius);
+	float heap = up < more.w ? radius : more.z * (1.0 - (up - more.w) / max(form.w - more.w, 0.001));
+	float half_chord = sqrt(max(min(radius * radius, heap * heap) - from_axis * from_axis, 0.0));
+	float dry = floor((more.y - 1.0) / 4096.0);
+	float code = y > form.z ? more.y - 1.0 - 4096.0 * dry : dry; // (under its liquid's surface, or over it)
+	float per_cm = code > 3999.5 ? 1.0e4 : 1.0e-4 * exp((code - 1.0) * 0.0035);
+	return per_cm * 2.0 * half_chord * form.y;
+}
+
 // the share of a body's haze at height y that is bubbles, which turn the room's light back white, rather than its
-// stirred-up solids, which turn it back in their colour
+// stirred-up solids, which turn it back in their colour (Stage 490: and its bed seen through, its solids too)
 float white_at(int body, float x, float y, float chord_cm) {
 	int at = HEADER_VECS + body * BODY_VECS;
 	float held = held_at(at, y);
 	float solids = scene_vec(at + 2).x * held;
 	// (Stage 316: where its flocs are drawn, its bubbles' share in the mean: what is drawn holds both)
 	float bubbles = scene_vec(at + FLOCS_DRAWN).x > 0.0 ? bubbles_at(body, x, y, chord_cm) : bubbles_seen(body, x, y, chord_cm, held);
+	float bed = bed_depth(body, x, y, false);
+	if (bed > 0.0) {
+		float c = max(chord_cm, 0.0);
+		return bubbles * c > 0.0 ? bubbles * c / ((solids + bubbles) * c + bed) : 0.0;
+	}
 	return solids + bubbles > 0.0 ? bubbles / (solids + bubbles) : 0.0;
 }
 
@@ -1074,6 +1111,11 @@ Layer layer_at(int i, vec2 p, float across, float up) {
 	l.gas_cm = form.x < 0.5 ? (flipped(i) ? 0.0 : cm * max(1.0 - clamp((rect.y - p.y) / up + 0.5, 0.0, 1.0) - max(below, under), 0.0) * side) : cm * (cover - wet);
 	l.haze = form.x > 1.5 ? 0.0 : 1.0 - exp(-(more.x * held_at(at, p.y) + bubbles_at(i, p.x, p.y, cm)) * cm * wet);
 	l.solid = form.w <= 0.0 ? 0.0 : (form.x < 0.5 ? max(clamp((p.y - (ground - heap)) / up + 0.5, 0.0, 1.0) - under, 0.0) * side : clamp((p.y - (ground - heap)) / up + 0.5, 0.0, 1.0) * cover);
+	if (form.x < 0.5 && more.y > 0.0) {
+		// (Stage 490) its bed seen through: a haze of its grains along its chord, no sediment
+		l.haze = 1.0 - (1.0 - l.haze) * exp(-bed_depth(i, p.x, p.y, false) * side);
+		l.solid = 0.0;
+	}
 	l.wall = wall * cover;
 	l.cover = cover;
 	if (l.haze > 0.0 && l.solid <= 0.0) {
@@ -1253,6 +1295,16 @@ bool hidden_at(int body, vec2 p) {
 	return hidden(body) || (in_panel(body) && hand_over(p)) || (of_view(body) && beyond_view(p));
 }
 
+// (Stage 517) The shape tag of the vessel that bends a pixel's view (a whole number to 2^20, optics_scene's), with the range
+// it is read in (Stage 46; `range` 1: the infrared, where its rays go other ways) and how often its rays' limits were
+// lifted (Stage 484). What was kept of its rays is another's where this differs. The range turns it about zero, which no
+// float loses; it was a 0.41 added to the sum of every body's tag, rounded away past eight million: by a run's tags, a
+// kept beam of the visible stood for the infrared's, and the picture settled wrong.
+float shape_told(float lie, int range, float lifts) {
+	float told = lie + 0.173 * lifts;
+	return range == 1 ? -1.0 - told : told;
+}
+
 Path path_of(vec2 p, float size) {
 	wall_base = 0;
 	Path q;
@@ -1337,7 +1389,7 @@ Path path_of(vec2 p, float size) {
 			kelvin = row_value(temps + TEMPS_HOTTEST + 1);
 		}
 		if (band_range == 1 || hottest >= 500.0) {
-			q.key.w = q.key.w + 0.00137 * kelvin * w;
+			q.key.x = q.key.x + 0.00137 * kelvin * w; // (Stage 517: by the key's small part, as the lifts' tag below)
 		}
 		// (15: SHAPE_BLOCK; its vec4s 7 and 8: the body's tags, and where what lies in it changed)
 		vec4 tags = shape_vec(i * 15 + 7);
@@ -1350,7 +1402,6 @@ Path path_of(vec2 p, float size) {
 	q.key.y = q.key.y + 13.0 * q.back + 0.001 * (q.glow.x + 2.0 * q.glow.y + 3.0 * q.glow.z);
 	// and the range it is read in (Stage 46): its rays go other ways there
 	q.key.x = q.key.x + 0.37 * float(band_range);
-	q.shape = vec2(q.shape.x + 0.41 * float(band_range), q.shape.y);
 	// Where an opaque thing covers part of the pixel and no vessel bends its view, the wall shows only where it
 	// is uncovered: read over those parts (four across, each by its uncovered share), once, here (Stage 22: a
 	// thin line under the covered part is not seen)
@@ -1376,12 +1427,18 @@ Path path_of(vec2 p, float size) {
 		// and their shapes are in the shape key: a pixel whose rays may go another way is traced again.
 		vec4 behind_changed = shape_vec(q.refractor * 15 + 8);
 		vec4 behind_zone = shape_vec(q.refractor * 15 + 9);
-		q.shape = vec2(q.shape.x, shape_vec(q.refractor * 15 + 7).y);
+		// and the range it is read in (Stage 46), where its rays go other ways
+		float lifts = 0.0;
 #ifdef OPTICS_LIMITS_TAG
 		// (Stage 484) and the lifts' tag: the limits on its rays were lifted since (lab::Detail), so what was kept of them
 		// (a lattice corner, a kept beam, its history) is traced again
-		q.shape = vec2(q.shape.x, q.shape.y + 0.173 * float(OPTICS_LIMITS_TAG));
+		lifts = float(OPTICS_LIMITS_TAG);
+		// (Stage 517) and by the key's small part: its last is a sum of tags, ten million and more where a pixel looks through
+		// a few vessels, and a float there steps by one. The tag's share of it (0.08, by the shape) was rounded away, and
+		// a pixel at rest was not told that its limits were lifted
+		q.key.x = q.key.x + 0.173 * lifts;
 #endif
+		q.shape = vec2(q.shape.x, shape_told(shape_vec(q.refractor * 15 + 7).y, band_range, lifts));
 		q.content = vec2(q.content.x + 1.37 * behind_changed.z, q.content.y + 1.37 * behind_changed.w);
 		q.zone = vec2(min(q.zone.x, behind_zone.x), max(q.zone.y, behind_zone.y));
 		q.key.w = q.key.w + 0.73 * scene_vec(HEADER_VECS + q.refractor * BODY_VECS + 7).z + 0.61 * q.shape.x + 0.47 * q.shape.y + 0.53 * q.content.x;
@@ -1829,10 +1886,19 @@ float wall_span(int profile, float a, float b) {
 	float lo = min(a, b);
 	float hi = max(a, b);
 	WallAt w = wall_at(profile, lo);
-	if (hi - lo < 1.0e-5) {
+	// (Stage 517) One cell's own radiance, not its integral's difference over the width: a cell's place is counted from
+	// its left end, thousands of pixels off past the screen, and in single precision the difference of two such places is
+	// a thousandth of a pixel at the least. Rays that land 0.00002 apart (a beam traced at one wavelength: every one of its
+	// bands' ends lands there, the last bit apart) read 0, 32 or 64 times the wall: the black and coloured dots on the glass
+	// seams seen close, by rays that land far off the screen. Over one edge, by the share each side of it.
+	if (hi < w.right || hi - lo < 1.0e-5) {
 		return w.radiance;
 	}
-	return wall_between(w, wall_at(profile, hi)) / (hi - lo);
+	WallAt v = wall_at(profile, hi);
+	if (v.cell == w.cell + 1) {
+		return mix(v.radiance, w.radiance, (w.right - lo) / (hi - lo));
+	}
+	return wall_between(w, v) / (hi - lo);
 }
 
 // The mean, over the places from x0 to x1 (at0 and at1 are those places), of the row's integral from place
@@ -1905,7 +1971,7 @@ float haze_along(int body, float chord_cm, float x, float y, float held) {
 	// (Stage 233: as drawn; Stage 316: its solids under their front (`held`: held_at's at y), and none where they are
 	// drawn as flocs: those are in what is drawn moving)
 	float solids = scene_vec(at + FLOCS_DRAWN).x > 0.0 ? 0.0 : scene_vec(at + 2).x * held;
-	return scene_vec(at + 1).x < 0.5 ? 1.0 - exp(-(solids + bubbles_seen(body, x, y, chord_cm, held)) * max(chord_cm, 0.0)) : 0.0;
+	return scene_vec(at + 1).x < 0.5 ? 1.0 - exp(-(solids + bubbles_seen(body, x, y, chord_cm, held)) * max(chord_cm, 0.0) - bed_depth(body, x, y, true)) : 0.0;
 }
 
 float chord_of_part(float c0, float c1, float per_cm) {
@@ -2117,7 +2183,7 @@ float spot_haze(Spot s, int body, float chord_cm, float x, float y) {
 	int at = HEADER_VECS + body * BODY_VECS;
 	float held = held_at(at, y);
 	float solids = scene_vec(at + FLOCS_DRAWN).x > 0.0 ? 0.0 : s.solids * held;
-	return 1.0 - exp(-(solids + (s.haze == 3 ? bubbles_seen(body, x, y, chord_cm, held) : 0.0)) * max(chord_cm, 0.0));
+	return 1.0 - exp(-(solids + (s.haze == 3 ? bubbles_seen(body, x, y, chord_cm, held) : 0.0)) * max(chord_cm, 0.0) - bed_depth(body, x, y, true));
 }
 
 // a pixel's or a beam's layers' spots: four named fields, as the layers are (an array written at a runtime index lives
@@ -2512,6 +2578,9 @@ float swept_wall(int profile, float a0, float a, float b0, float b) {
 		return wall_span(profile, 0.5 * (a0 + a), 0.5 * (b0 + b));
 	}
 	WallAt origin = wall_at(profile, a0);
+	if (max(max(a0, a), max(b0, b)) < origin.right && min(min(a0, a), min(b0, b)) >= origin.left) {
+		return origin.radiance; // (Stage 517: one cell's, as wall_span's)
+	}
 	WallAt wall_a = wall_move(profile, origin, a);
 	float m0 = wall_mean(profile, origin, origin, a0, wall_move(profile, origin, b0), b0);
 	float m = wall_mean(profile, origin, wall_a, a, wall_move(profile, wall_a, b), b);
@@ -6839,6 +6908,17 @@ OPTICS_THREAD float correction_share = 1.0;
 // (Stage 248) the rows the corrections' rays passed in bodies something lies in, since it was emptied: a kept beam's
 // record takes them into the rows its rays passed (docs/TDD_248_PARTED_SPANS.md)
 OPTICS_THREAD vec2 correction_span = vec2(1.0e30, -1.0e30);
+// (Stage 517) Where a kept beam's record is in the pool, as a job carries it: in two whole numbers. The pool is over 25
+// million vec4s long and a float holds every whole number to 2^24 alone: carried as one, each odd place past it was the
+// place beside it, and a pixel in two past record 254,200 was read from a record one vec4 out (and its rows written so):
+// black and coloured pixels in a close view, on the GPU alone.
+const int BEAM_PLACE = 4096;
+vec2 beam_place_put(int beam) {
+	return vec2(float(beam / BEAM_PLACE), float(beam - (beam / BEAM_PLACE) * BEAM_PLACE));
+}
+int beam_place(float high, float low) {
+	return int(high) * BEAM_PLACE + int(low);
+}
 #ifdef OPTICS_CORRECTIONS_APART
 bool part_put(int beam, Path q, vec2 place, float nm0, float nm1, float nm, float g_lo, float g_hi, float t, float nm_share, float stride, vec3 weight);
 bool corrections_pending(vec3 est, float took);
