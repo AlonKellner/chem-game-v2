@@ -1,5 +1,35 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-14, Stage 495; a frame's work under one budget)
+
+- `docs/TDD_495_WORK_UNDER_ONE_BUDGET.md` (T-REN-ZOOM-3; GAME_SPEC §12.3 "A frame's work under one budget", §18 O41
+  and O42, §20; R-GPU-5; the zoom track's second decision, approved 2026-12-14: behind its budget a changing vessel's
+  pixels update a few frames late instead of the frame running long). The lab is as it was: every digest, record and
+  session; the CPU's frames take neither rule unless asked. **On the GPU, a close view of a changing vessel costs
+  what the rays' budget allows, not what its pixels are.**
+  - **Measured first** (TDD §1, §2). At the five limits the frame of the tubes in their bath at 6x is the lean pass
+    (14 ms of 24) and the corrections (11): the bath's pixels coloured again at each step of the lab, 60 ns each,
+    which nothing budgeted. Turns scattered pixel by pixel saved nothing (a pass's group of 2 by 32 pixels runs as
+    long as its slowest); a pixel that waits with its whole group costs a hundredth of one coloured.
+  - **An idle step is not taken.** A pixel waiting for its corrections, its content as it was, was stepped at every
+    frame to find that it was not its tile's turn for a batch. The step is skipped (`step_idle`), what it asks still
+    asked; the frames are the same, value for value (**O41**).
+  - **A changed pixel is coloured again on its tile's turn.** One whose content changed while its kept record is its
+    own for the shape it looks through waits its tile's turn (`colour_waits`, `colour_turn`), the stride the
+    budget's (`colour_stride`: two points a pixel against three quarters of the rays' budget, a power of two, eight
+    at most; by the count kept of them from frame to frame). No pixel waits eight frames, and at rest each shows
+    what it shows with no turns (**O42**). The corrections' budget is less by the colouring's part
+    (`colour_points`): the governor's one number reaches the colouring, the beams traced and the corrections.
+  - **The passes' groups lie on the screen's tiles**, so a tile's turn is a group's.
+  - **On the GPU** (the M3 Pro, a player's governed frame, mean ms; the stage against both rules off): the tubes in
+    their bath held at 6x 12.6 from 19.9, arriving there 12.5 from 19.1, held at 3.8x 11.0 from 15.3; at the fit 8.3
+    and 8.1 (TDD §3).
+  - What it gives up: a changing vessel seen close shows its content up to seven frames behind, tile by tile
+    (§20 `picture_waits_turn`, new). `LAB_COLOUR_TURNS=0`, `LAB_IDLE_SKIP=0`: each off, a timing's.
+  - Tests: `native/tests/game/test_work.cpp` (five cases: the stride's arithmetic, O41 and its self-test, O42 and its
+    self-test). `chem_tool study pass --idle --turns --rays POINTS`. `tools/shader_budget.json`, `pass_budget.json`
+    written again (five functions; the exposure's pass keeps the count).
+
 ## Unreleased (2026-12-14, Stage 484; the limits on a ray lifted while the frame holds)
 
 - `docs/TDD_484_LIMITS_BY_THE_FRAME.md` (T-REN-ZOOM-2; GAME_SPEC §12.3 "Lifted while the frame holds", §18 O40, §20;

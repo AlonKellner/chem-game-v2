@@ -957,6 +957,30 @@ public:
 		fresh_ = on;
 		stale_ = stale;
 	}
+	// (Stage 495) Whether a step that would leave its pixel as it is (its content as it was, no batch its turn under the
+	// budget, none come since its last step) is not taken, as the GPU's beams' passes: the same frames, value for value
+	// (O41). `blind`: O41's self-test, steps skipped whether a batch came since or not.
+	void idle(bool on, bool blind = false) {
+		idle_ = on;
+		idle_blind_ = blind;
+	}
+	// (Stage 495) Whether a pixel whose content changed while its kept record is its own for the shape it looks through
+	// is coloured again on its tile's turn, the stride the rays' budget's (colour_stride), as the GPU's lean pass: the
+	// rest wait as they are, at most optics_colour_stride_most() frames (O42). `blind`: O42's self-test, the turns never
+	// moving on.
+	void turns(bool on, bool blind = false) {
+		turns_ = on;
+		turns_blind_ = blind;
+	}
+	int64_t idled() const { return idled_; } // the steps the last frame did not take
+	int64_t changed() const { return static_cast<int64_t>(changed_); } // the pixels that had changed so, the last frame
+	int64_t waiting() const { return waiting_; } // of them, those left waiting
+	// the count kept of the changed from frame to frame, the next frame's stride by it (the most of a frame's and seven
+	// eighths of what was kept: a lab that steps one frame in a few leaves frames with none changed between)
+	int64_t changed_kept() const { return changed_kept_; }
+	int most_waited() const { return most_waited_; } // the most frames on end any pixel has now waited
+	double ray_points() const { return ray_points_; }
+	int step() const { return step_; }
 	// O12's reading: whether pixel (x, y)'s kept beams are those of what it looks through now (its record is for
 	// its shape key), and if so whether they are, value for value, the beams traced afresh. A pixel with none
 	// kept, or kept for another key, has nothing to hold: fresh is true.
@@ -978,6 +1002,11 @@ private:
 	std::vector<OpticsPixelWork> *study_ = nullptr;
 	double ray_points_ = optics_layout::RAY_POINTS;
 	bool fresh_ = false, stale_ = false;
+	bool idle_ = false, idle_blind_ = false, turns_ = false, turns_blind_ = false; // (Stage 495)
+	double changed_ = 0.0;
+	int64_t changed_kept_ = 0;
+	int64_t idled_ = 0, waiting_ = 0;
+	int most_waited_ = 0;
 	OpticsFramesCore *core_ = nullptr; // its pixels and their histories, in the arithmetic asked for
 	int64_t read_ = 0, rays_ = 0, most_rays_ = 0, corrections_ = 0, walls_ = 0, lean_ = 0;
 	double budget_;
@@ -996,6 +1025,24 @@ std::string check_O12(const OpticsFrames &frames, const OpticsScene &scene, int 
 // O35, a kept beam's wall is its geometry's (GAME_SPEC §18, Stage 201): every pixel of the sample whose fixed estimate
 // reads walls kept with its beams reads, value for value, the estimate with every wall found afresh: no wall is read
 // for steps it was not found for. `held`: how many pixels read kept walls. "" when it holds.
+// (Stage 495) The rays' budget's rule for the pixels coloured again in turns (the per-pixel source's colour_stride,
+// colour_points, colour_turn): the stride for so many changed pixels under a budget of `points`, what the colouring
+// takes of the budget at it, whether frame `frame` is the turn of the tile of pixel (x, y) at a stride, and the
+// longest stride.
+int optics_colour_stride(double changed, double points);
+double optics_colour_points(double changed, double points);
+bool optics_colour_turn(int x, int y, int frame, int stride);
+int optics_colour_stride_most();
+// O41, a step not taken was no step (GAME_SPEC §18, Stage 495): frames whose idle steps are skipped (`idle`), stepped
+// through the same scenes as frames with every step taken (`whole`), are those frames, pixel for pixel and value for
+// value: history, estimate, what is asked, what is shown. "" when it holds.
+std::string check_O41(const OpticsFrames &whole, const OpticsFrames &idle, const OpticsScene &scene, int x0, int y0, int x1, int y1, int step);
+// O42, what waits its turn is coloured in time and within the budget (GAME_SPEC §18, Stage 495): after a frame of
+// `frames` (its turns on), no pixel has waited optics_colour_stride_most() frames; and where the stride for
+// `kept_before` (the count kept before the frame, changed_kept()) is under the longest and the frame found no more
+// changed than that, the pixels coloured again (changed less waiting) are within half as much again of the budget's
+// room, and four tiles' pixels more. "" when it holds.
+std::string check_O42(const OpticsFrames &frames, int64_t kept_before);
 // O36, the lean pass is the pass (GAME_SPEC §18, Stage 201): frames whose pixels read by their own rays are stepped
 // first by the lean pass's step (`split`), stepped through the same scenes as frames stepped in full alone (`whole`),
 // hold every pixel of the sample, value for value: its history, estimate and asks, and its colour. "" when it holds.
