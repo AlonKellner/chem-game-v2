@@ -406,6 +406,14 @@ public:
 		return out;
 	}
 
+	// (Stage 488) the longest step its explicit diffusion and viscosity are stable at, where they are greatest (its
+	// flame's sheet, at its adiabatic temperature): h^2 / 4 of the greater, by nine tenths. A bore's cells of a third of a
+	// millimetre or less (a small jet, a wick) are past it at the flow's own step.
+	double most_diffusive_dt() const {
+		const double hottest = grows(std::max(st.adiabatic_k, st.kelvin));
+		return 0.9 * h * h / (4.0 * std::max(st.diffusivity, d.nu) * hottest);
+	}
+
 	double fastest() const {
 		double m = 0.1;
 		for (double v : u) {
@@ -573,7 +581,7 @@ Rung solve(const Data &d, const Stream &s, double param, double floor_m) {
 	double t = 0.0;
 	int means = 0, steps = 0;
 	while (t < d.settle + d.average) {
-		const double dt = std::min(d.courant * sv.h / sv.fastest(), 2.0e-4);
+		const double dt = std::min({ d.courant * sv.h / sv.fastest(), 2.0e-4, sv.most_diffusive_dt() });
 		sv.step(dt);
 		t += dt;
 		++steps;

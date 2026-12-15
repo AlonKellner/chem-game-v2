@@ -224,6 +224,8 @@ struct Report {
 };
 
 std::string column_of(const std::string &kind, double param) { return kind + ":" + hex(param); }
+// (Stage 488) a check's jet its bore's column too: jet<bore, m>:<flow, mg/s>
+std::string column_of(const std::string &kind, double param, double bore_m) { return kind == "jet" ? "jet" + hex(bore_m) + ":" + hex(param) : column_of(kind, param); }
 
 void write_preview(const char *preview, const std::vector<Job> &jobs, const std::vector<Job> &floors) {
 	{
@@ -436,11 +438,22 @@ Report generate(const Options &opt) {
 			}
 		}
 	}
-	if (!opt.column.empty() && jobs.empty()) {
-		rep.why = "no column " + opt.column + " in the ladders";
+	// (Stage 488) the checks: jets at a measurement's conditions, solved and kept as the rungs are, each its own column
+	std::vector<Job> checks;
+	if (field.contains("checks")) {
+		for (const auto &c : field.at("checks")) {
+			const double bore = c.at("bore_mm").get<double>() * 1e-3, flow = c.at("mg_s").get<double>();
+			if (opt.column.empty() || opt.column == column_of("jet", flow, bore)) {
+				checks.push_back(Job{ "jet", flow, 0.0, 0.0, {}, false, {}, 0.0, {}, bore });
+			}
+		}
+	}
+	if (!opt.column.empty() && jobs.empty() && checks.empty()) {
+		rep.why = "no column " + opt.column + " in the ladders or the checks";
 		return rep;
 	}
 	run(jobs, nullptr);
+	run(checks, nullptr);
 	for (const char *name : { "bunsen", "spirit" }) {
 		if (!field.at(name).contains("floors")) {
 			continue;
@@ -459,6 +472,11 @@ Report generate(const Options &opt) {
 		for (const Job &j : jobs) {
 			if (!j.cached) {
 				cols.insert(column_of(j.kind, j.param));
+			}
+		}
+		for (const Job &j : checks) {
+			if (!j.cached) {
+				cols.insert(column_of(j.kind, j.param, j.bore_m));
 			}
 		}
 		std::vector<Job> known;
@@ -485,16 +503,6 @@ Report generate(const Options &opt) {
 		return rep;
 	}
 	run(floors, &jobs);
-	// (Stage 488) the checks: jets at a measurement's conditions, solved and kept as the rungs are (never a column: each
-	// is small)
-	std::vector<Job> checks;
-	if (opt.column.empty() && field.contains("checks")) {
-		for (const auto &c : field.at("checks")) {
-			Job j{ "jet", c.at("mg_s").get<double>(), 0.0, 0.0, {}, false, {}, 0.0, {}, c.at("bore_mm").get<double>() * 1e-3 };
-			checks.push_back(j);
-		}
-		run(checks, nullptr);
-	}
 	if (!bad.empty()) {
 		rep.why = "the cache's rungs are not what the solver makes now (its key misses an input, or a platform solves otherwise):";
 		for (const std::string &b : bad) {
@@ -629,6 +637,7 @@ int self_test(const Options &base) {
 	small["field"]["bunsen"]["ladder"] = { 1.0 };
 	small["field"]["bunsen"]["floors"] = { 0.5 };
 	small["field"]["spirit"]["ladder"] = { 1.0 };
+	small["field"].erase("checks");
 	const fs::path dir = fs::temp_directory_path() / ("chem_flamegen_self_test_" + std::to_string(std::random_device{}()));
 	Options opt = base;
 	opt.cache = dir / "rungs";
@@ -723,6 +732,25 @@ int self_test(const Options &base) {
 		o.missing = false;
 		const Report all = generate(o);
 		expect(all.solved == 1 && all.inc == cold.inc, "and the whole ladder from the two is the same bytes");
+	}
+	{
+		// (Stage 488) a check's jet is a column of its own, kept as a rung is, and written apart from the ladders
+		Options o = opt;
+		o.cache = dir / "checks";
+		nlohmann::json checked = small;
+		checked["field"]["checks"] = { { { "bore_mm", 3.3 }, { "mg_s", 1.0 } } };
+		o.data_text = checked.dump();
+		o.missing = true;
+		const Report miss = generate(o);
+		const std::string jet = column_of("jet", 1.0, 3.3e-3);
+		expect(std::find(miss.missing.begin(), miss.missing.end(), jet) != miss.missing.end(), "a check's jet is a missing column (" + jet + ")");
+		o.missing = false;
+		o.column = jet;
+		const Report col = generate(o);
+		expect(col.why.empty() && col.solved == 1, "its column solves it alone");
+		o.column.clear();
+		const Report all = generate(o);
+		expect(all.solved == 3 && all.cached == 1 && all.inc.find("checks.push_back(Check{") != std::string::npos, "the whole run reads it from the cache and writes it apart");
 	}
 	{
 		Options o = opt;
