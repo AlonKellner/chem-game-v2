@@ -1,0 +1,75 @@
+# TDD 513: Sizes settling (T-SEP-12, part 2)
+
+The user (2026-12-15): "Both approved, proceed", on Stage 509's records and the next part: how mixed grain sizes settle
+and look. Coarse grains settle first; the top of a cloud of mixed sizes is blurred; what a person pours off a settled
+bed is the fines.
+
+Builds on Stage 316 (Kynch's zones), 468 (a field), 485 (a set sinking or rising), 500 (each deposit its own grains) and
+509 (the kernel's size classes).
+
+## What stood before
+
+A vessel's suspension was one cloud with one top, its solids falling at one speed: the mean of its coarse grains' and
+its flocs', by volume. Two solids, or two sizes of one, came down together; the deposits were then sorted by a rule of
+their own (Stage 482: by flux). A pour of cloudy liquid took every size of grain in proportion, lying or not.
+
+## The law (`lab/fronts.hpp`, pure)
+
+A cloud mixed through and let go has a top for each size, standing as far under where the cloud began as that size has
+fallen. Under its own top a size stands as thick as it began; over it there is none of it. So where every size stands
+follows from **one number, the clock**: seconds of free fall, the time slowed by how crowded the cloud is.
+
+- **A size out of a spread** is every speed between its edges, evenly; an edge is the geometric mean of two neighbours'
+  speeds (neighbours: within twice across). Its top is a ramp, so eight sizes make one smooth cloud.
+- **Hindrance**: every grain falls at (1 − φ)^4.65 of its own speed, φ all the solids of the cloud (Richardson and
+  Zaki's law at the total share; Lockett and Al-Habbooby 1973 for mixed sizes).
+- **The bed** rises to meet them by what it took, packed: for one size it is Kynch's shock, exactly.
+- **In a field** that grows with depth a grain's fall is dr/dt = v (1 + g r), integrated.
+- **Flocs are one of the sizes.** Grains that stick, whatever their size, are in the vessel's one floc size and fall at
+  its speed. A grain sticks or falls alone by `flocs::sticks` (half and half at 20 um); a share under a thousandth goes
+  with the rest.
+
+Kept a vessel (`Item::falling`, and its rising set's; saved): where the cloud began, its clock, how far its flocs have
+come, what it held. No front is kept a size, so sizes that grow, join or run out leave nothing to keep in step.
+
+- **What of each solid is held up** is what its strata do not hold (Stage 500); among its sizes, by how far each has
+  come at the clock. Solids born since: the slowest first, and they make the clock that much younger.
+- **Cut from the top** (poured, drawn, dried): the cloud goes on from its new surface, its highest top where it stood.
+- **Mixed** (a stirrer, its swirl dying, a stream landing): no clock; each size leaves the mixed cloud at its own speed.
+
+A cloud of one size, and one all of flocs, is Stage 316's, to the bit.
+
+## What reads it
+
+| Reader | Now |
+|---|---|
+| The strata | what lands is each size's own, so a bed is graded by its sizes |
+| A turning liquid | holds up the slowest first, each at its own weight and speed; a bed it lifts from is winnowed: the slowest leave first |
+| A pour by hand, a pipette's draw | takes the solids and the sizes that stand in its slice (`Edge::carried_sizes`, `World::transfer`'s `sizes`: whole grains, by the nearest class) |
+| Turbidity, absorbance | each size's grains at the beam's height |
+| The picture | the haze of each size's own grains, by height as their cross-section stands |
+
+## Tests
+
+`native/tests/game/test_fronts.cpp`, against exact answers: two sizes at their own speeds in one step or a thousand;
+Kynch's bed for one crowded size; eight sizes of a log-normal powder against Oden's integral over the whole spread (off
+by 1.4 % of it at most); nothing lost as sizes change under the clock; the field's integral.
+
+`native/tests/game/test_sizes_settle_lab.cpp`, in a vessel: 1 g of malachite at 120 um and 1 g at 30 um stirred up in a
+beaker: the coarse down 8 s after the stirrer stops, the fine at 66 s, the bed graded, a lab saved halfway the same;
+in a cylinder the top of the cloud is the fines'; poured off by hand, 6.0 million fine grains go and no coarse one; a
+solid of one size keeps no clock.
+
+## Open
+
+- **One section.** Fronts are read over the vessel's mean section; a conical tube's narrowing tip thickens what settles
+  in it, which is not modelled. Stage 316's one front still reads each height's own section.
+- **A cut cloud is let go from its surface as a whole**: a size slower than the slowest top's share of the cut begins
+  again from the new surface.
+- **A bed's deposit has one grain size** a solid (its mean by count): a thin band of 60 and 30 um together reads 40.
+- **A sediment poured by itself** gives every size of a solid alike.
+- The floc size is still one a vessel; large flocs sweeping small ones up is not modelled (Stage 316).
+
+## Next (part b)
+
+`sizes` on a jar; the experiments `size_by_settling`, `batch_settling`, `spin_law`.

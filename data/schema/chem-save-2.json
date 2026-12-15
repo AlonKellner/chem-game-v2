@@ -307,6 +307,9 @@
         "carried_of": {
           "type": "array"
         },
+        "carried_sizes": {
+          "type": "array"
+        },
         "power": {
           "type": "string"
         },
@@ -904,6 +907,22 @@
         },
         "floc_m": {
           "type": "string"
+        },
+        "falling": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "minItems": 4,
+          "maxItems": 4
+        },
+        "rise_falling": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "minItems": 4,
+          "maxItems": 4
         },
         "rise_lying_m3": {
           "type": "string"
