@@ -45,7 +45,7 @@ steps and its distance from 1/240 s, both failing under the old rule.
 ## 5. Records
 
 Every golden on the runners: 71 the same, digest for digest; within resolution alum 0.015, carbonate 0.116, demo 0.29,
-hydrate 0.118, vapour 2.4e-5; two beyond, for the user's approval:
+hydrate 0.118, vapour 2.4e-5; the sessions demo 0.29 and pressure 0.389 (made again); two beyond, for the user's approval:
 
 | Experiment | Reading | Record | Now | Resolutions |
 |---|---|---|---|---|
