@@ -60,7 +60,7 @@ resolves a value.
 | 510.2 | The checker | Done |
 | 510.3 | The reader in play, the tool, the trust page, the readout | Done |
 | 510.4 | The commit gate; the sessions digest for digest | Done |
-| 510.5 | The user's sign-off | — |
+| 510.5 | The user's sign-off | Done (2026-12-15) |
 
 ## Open
 
