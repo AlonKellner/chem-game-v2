@@ -33,6 +33,7 @@ public:
 		Ref &operator=(const Ref &o) { return *this = static_cast<int64_t>(o); }
 		Ref &operator+=(int64_t v) { return *this = static_cast<int64_t>(*this) + v; }
 		Ref &operator-=(int64_t v) { return *this = static_cast<int64_t>(*this) - v; }
+		Ref &operator/=(int64_t v) { return *this = static_cast<int64_t>(*this) / v; }
 		Ref &operator++() { return *this += 1; }
 		Ref &operator--() { return *this -= 1; }
 
