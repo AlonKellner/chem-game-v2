@@ -372,6 +372,55 @@ TEST_CASE("sedimentation: a spun layer's profile by height is the closed form's 
 	CHECK(t.sim->profile(t.top, builtin::sodium_ion, 0.0) == doctest::Approx(1.0).epsilon(1e-3));
 }
 
+TEST_CASE("sedimentation: a profile keeps its field: a salt spun and run down to g holds the gradient it formed, fading over days at its slowest mode's rate; its mean the layer's; a stir clears it (Stage 474)") {
+	Spun t = tube({ Pour{ 8.0, 0.008 } });
+	REQUIRE(t.sim->world().set_field(t.top, 4000.0 * STANDARD_GRAVITY, 0.0) == Refusal::None);
+	run(t, 10, 1e4);
+	REQUIRE(layered(t) == 1);
+	const double h = t.sim->layer_thickness(t.top);
+	const double spun = t.sim->profile(t.top, builtin::sodium_ion, 0.0);
+	REQUIRE(spun > 1.0 + 1e-3);
+	// run down over ten seconds, a step a second, to g: each short epoch's profile outweighs not the spin's
+	for (int k = 9; k >= 0; --k) {
+		REQUIRE(t.sim->world().set_field(t.top, std::max(400.0 * k, 1.0) * STANDARD_GRAVITY, 0.0) == Refusal::None);
+		run(t, 1, 1.0);
+	}
+	const double held = t.sim->profile(t.top, builtin::sodium_ion, 0.0);
+	MESSAGE("at its foot: spun " << spun << ", run down " << held);
+	CHECK(held - 1.0 == doctest::Approx(spun - 1.0).epsilon(1e-3));
+	CHECK(mean_over(h, [&](double z) { return t.sim->profile(t.top, builtin::sodium_ion, z); }) == doctest::Approx(1.0).epsilon(1e-9));
+	// a day at g: it fades by its slowest mode's rate (d (pi^2 / h^2 + sigma^2 / 4), sigma at g next to none)
+	run(t, 24, 3600.0);
+	const double day = t.sim->profile(t.top, builtin::sodium_ion, 0.0);
+	MESSAGE("a day on: " << day);
+	CHECK(day > 1.0);
+	CHECK(day < held);
+	CHECK((day - 1.0) / (held - 1.0) > 0.2);
+	// stirred, it is uniform again: nothing held
+	REQUIRE(t.sim->world().set_stirring(t.top, 1e-3) == Refusal::None);
+	run(t, 1, 10.0);
+	REQUIRE(t.sim->world().set_stirring(t.top, 0.0) == Refusal::None);
+	CHECK(t.sim->profile(t.top, builtin::sodium_ion, 0.0) == doctest::Approx(1.0).epsilon(1e-3));
+}
+
+TEST_CASE("sedimentation: SD3 holds a column's field's history to its past, and fires on a field moved in the future and a held field's age under nought (Stage 474)") {
+	Spun t = tube({ Pour{ 8.0, 0.008 } });
+	t.sim->set_step_seconds(10.0);
+	t.sim->step();
+	REQUIRE(t.sim->world().set_field(t.top, 100.0 * STANDARD_GRAVITY, 0.0) == Refusal::None);
+	StepTrace trace = t.sim->step();
+	REQUIRE(check_SD3(builtin_species(), trace).empty());
+	CHECK(trace.meta[static_cast<size_t>(t.top.index)].held_field == doctest::Approx(STANDARD_GRAVITY));
+	StepTrace future = trace;
+	future.meta[static_cast<size_t>(t.top.index)].field_since = trace.ticks + 1;
+	const Violations late = check_SD3(builtin_species(), future);
+	REQUIRE_FALSE(late.empty());
+	CHECK(late.front().rfind("SD3: ", 0) == 0);
+	StepTrace negative = trace;
+	negative.meta[static_cast<size_t>(t.top.index)].held_age = -1.0;
+	CHECK_FALSE(check_SD3(builtin_species(), negative).empty());
+}
+
 TEST_CASE("sedimentation: SD2 holds a column's last mixing to the step, and fires on a trace with it in the future or left behind a stir (Stage 444)") {
 	Spun t = tube({ Pour{ 8.0, 0.008 } });
 	t.sim->set_step_seconds(10.0);

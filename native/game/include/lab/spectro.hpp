@@ -41,6 +41,9 @@ struct Sample {
 	// (Stage 56) grains held up in the liquid: their extinction, decadic, per cm, the same at every wavelength (grains
 	// far larger than the light's wavelength take twice their cross-section out of the beam)
 	double turbidity = 0.0;
+	// (Stage 478) the table `molar`'s species are of (lab/tables.hpp: none named, the built-in one): what each absorbs is
+	// its table's (chem::SpeciesTable::media)
+	const chem::SpeciesTable *table = nullptr;
 };
 // A suspension's turbidity, decadic per cm: `grains` per cm^3 of the liquid, each `diameter_cm` across
 double turbidity(double grains_per_cm3, double diameter_cm);

@@ -198,6 +198,9 @@ struct Job {
 	std::string key;
 	bool cached = false;
 	ff::Rung rung;
+	double seconds = 0.0; // (Stage 488) its solve's wall time
+	ff::Stream stream;
+	double bore_m = 0.0; // (Stage 488) a check's jet: its bore (its param its flow, mg/s)
 };
 
 struct Options {
@@ -221,6 +224,8 @@ struct Report {
 };
 
 std::string column_of(const std::string &kind, double param) { return kind + ":" + hex(param); }
+// (Stage 488) a check's jet its bore's column too: jet<bore, m>:<flow, mg/s>
+std::string column_of(const std::string &kind, double param, double bore_m) { return kind == "jet" ? "jet" + hex(bore_m) + ":" + hex(param) : column_of(kind, param); }
 
 void write_preview(const char *preview, const std::vector<Job> &jobs, const std::vector<Job> &floors) {
 	{
@@ -310,6 +315,30 @@ void write_preview(const char *preview, const std::vector<Job> &jobs, const std:
 	}
 }
 
+// what was solved, a line a rung: its box, its puffing, its height on its axis against Roper's laminar height (Roper
+// 1977: 1330 Q (T_room / T_stream) / ln(1 + 1/S), S the moles of air a mole of the stream needs), its steps and its
+// time; (Stage 488) its stream too, for a study
+void say(const Job &j, const ff::Data &d) {
+	const ff::Rung &r = j.rung;
+	const ff::Stream &s = j.stream;
+	std::string held;
+	for (size_t n = 0; n < r.captured.size(); ++n) {
+		char b[16];
+		std::snprintf(b, sizeof b, "%s%.3f", n == 0 ? "" : " ", r.captured[n]);
+		held += b;
+	}
+	const ff::Fuel &f = j.kind == "spirit" ? d.ethanol : d.methane;
+	const double air_per_fuel = s.oxygen_per_fuel * f.molar_mass / 31.998 / 0.2095; // (mol of air a mol of fuel needs)
+	const double fuel_mol = s.fuel / f.molar_mass, all_mol = 1.0 / s.molar_mass;
+	const double need = fuel_mol / all_mol * air_per_fuel - (all_mol - fuel_mol) / all_mol;
+	const double q = s.speed_m_s * 3.14159265358979323846 * s.bore_radius_m * s.bore_radius_m;
+	const double roper = need > 0.0 && s.flame_speed_m_s == 0.0 ? 1330.0 * q * (d.air_k / s.kelvin) / std::log(1.0 + 1.0 / need) : 0.0;
+	std::fprintf(stderr, "chem_flamegen: %s%s %.2f%s: %.1f x %.1f mm, %.1f Hz, stoichiometric %.1f mm (Roper's %.1f), %.0f steps in %.1f s; its first harmonics hold %s\n", j.kind.c_str(),
+			j.kind == "jet" ? (" " + std::to_string(j.bore_m * 1e3).substr(0, 4) + " mm, mg/s").c_str() : "", j.param,
+			r.floor > 0.0 ? (" floor " + std::to_string(r.floor).substr(0, 4)).c_str() : "", 2e3 * r.half_width_m, 1e3 * r.height_m, r.flicker_hz, 1e3 * r.stoichiometric_m, 1e3 * roper, r.steps, j.seconds,
+			held.empty() ? "(steady)" : held.c_str());
+}
+
 Report generate(const Options &opt) {
 	Report rep;
 	ff::Read read;
@@ -338,7 +367,7 @@ Report generate(const Options &opt) {
 				}
 			}
 			if (!sources.empty()) {
-				j.key = rung_key(sources, read, j.kind, j.param, j.floor_m);
+				j.key = rung_key(sources, read, j.kind == "jet" ? "jet " + hex(j.bore_m) : j.kind, j.param, j.floor_m);
 			}
 			const fs::path entry = opt.cache / (j.key + ".rung");
 			if (use && opt.mode == "on" && fs::exists(entry)) {
@@ -364,12 +393,20 @@ Report generate(const Options &opt) {
 		std::vector<std::thread> threads;
 		for (Job *j : solve) {
 			threads.emplace_back([j, &data] {
-				j->rung = ff::solve(data, j->kind == "bunsen" ? ff::bunsen(data, j->param) : ff::spirit(data, j->param), j->param, j->floor_m);
+				const auto start = std::chrono::steady_clock::now();
+				j->stream = j->kind == "jet" ? ff::jet(data, j->bore_m, j->param * 1e-6) : j->kind == "bunsen" ? ff::bunsen(data, j->param) : ff::spirit(data, j->param);
+				j->rung = ff::solve(data, j->stream, j->param, j->floor_m);
 				j->rung.floor = j->share;
+				j->seconds = std::chrono::duration<double>(std::chrono::steady_clock::now() - start).count();
 			});
 		}
 		for (std::thread &t : threads) {
 			t.join();
+		}
+		for (const Job *j : solve) {
+			if (!opt.quiet) {
+				say(*j, data);
+			}
 		}
 		rep.solved += static_cast<int>(solve.size());
 		for (Job *j : solve) {
@@ -397,15 +434,26 @@ Report generate(const Options &opt) {
 	for (const char *name : { "bunsen", "spirit" }) {
 		for (const auto &p : field.at(name).at("ladder")) {
 			if (wanted(name, p.get<double>())) {
-				jobs.push_back(Job{ name, p.get<double>(), 0.0, 0.0, {}, false, {} });
+				jobs.push_back(Job{ name, p.get<double>(), 0.0, 0.0, {}, false, {}, 0.0, {}, 0.0 });
 			}
 		}
 	}
-	if (!opt.column.empty() && jobs.empty()) {
-		rep.why = "no column " + opt.column + " in the ladders";
+	// (Stage 488) the checks: jets at a measurement's conditions, solved and kept as the rungs are, each its own column
+	std::vector<Job> checks;
+	if (field.contains("checks")) {
+		for (const auto &c : field.at("checks")) {
+			const double bore = c.at("bore_mm").get<double>() * 1e-3, flow = c.at("mg_s").get<double>();
+			if (opt.column.empty() || opt.column == column_of("jet", flow, bore)) {
+				checks.push_back(Job{ "jet", flow, 0.0, 0.0, {}, false, {}, 0.0, {}, bore });
+			}
+		}
+	}
+	if (!opt.column.empty() && jobs.empty() && checks.empty()) {
+		rep.why = "no column " + opt.column + " in the ladders or the checks";
 		return rep;
 	}
 	run(jobs, nullptr);
+	run(checks, nullptr);
 	for (const char *name : { "bunsen", "spirit" }) {
 		if (!field.at(name).contains("floors")) {
 			continue;
@@ -413,7 +461,7 @@ Report generate(const Options &opt) {
 		for (const auto &share : field.at(name).at("floors")) {
 			for (const auto &p : field.at(name).at("ladder")) {
 				if (wanted(name, p.get<double>())) {
-					floors.push_back(Job{ name, p.get<double>(), share.get<double>(), 0.0, {}, false, {} });
+					floors.push_back(Job{ name, p.get<double>(), share.get<double>(), 0.0, {}, false, {}, 0.0, {}, 0.0 });
 				}
 			}
 		}
@@ -424,6 +472,11 @@ Report generate(const Options &opt) {
 		for (const Job &j : jobs) {
 			if (!j.cached) {
 				cols.insert(column_of(j.kind, j.param));
+			}
+		}
+		for (const Job &j : checks) {
+			if (!j.cached) {
+				cols.insert(column_of(j.kind, j.param, j.bore_m));
 			}
 		}
 		std::vector<Job> known;
@@ -478,7 +531,7 @@ Report generate(const Options &opt) {
 	std::ostringstream o;
 	o << "// Made by chem_flamegen (native/datagen/flamegen.cpp) from data/flame.json: do not edit.\n";
 	o << "static void built_kinds(std::vector<Kind> &kinds) {\n";
-	const auto write = [&o, &opt](const Job &j, const char *list) {
+	const auto write = [&o](const Job &j, const char *list) {
 		const ff::Rung &r = j.rung;
 		o << "\t{\n\t\tRung r;\n";
 		o << "\t\tr.param = " << hex(r.param) << ";\n";
@@ -515,18 +568,6 @@ Report generate(const Options &opt) {
 			o << " };\n";
 		}
 		o << "\t\tkinds.back()." << list << ".push_back(r);\n\t}\n";
-		std::string held;
-		for (size_t n = 0; n < r.captured.size(); ++n) {
-			char b[16];
-			std::snprintf(b, sizeof b, "%s%.3f", n == 0 ? "" : " ", r.captured[n]);
-			held += b;
-		}
-		if (opt.quiet || j.cached) {
-			return;
-		}
-		std::fprintf(stderr, "chem_flamegen: %s %.2f%s: %.1f x %.1f mm, %.1f Hz, stoichiometric %.1f mm, %.0f steps; its first harmonics hold %s\n", j.kind.c_str(), j.param,
-				r.floor > 0.0 ? (" floor " + std::to_string(r.floor).substr(0, 4)).c_str() : "", 2e3 * r.half_width_m, 1e3 * r.height_m, r.flicker_hz, 1e3 * r.stoichiometric_m, r.steps,
-				held.empty() ? "(steady)" : held.c_str());
 	};
 	for (const char *name : { "bunsen", "spirit" }) {
 		o << "\tkinds.push_back(Kind{ \"" << name << "\", {}, {}, {} });\n";
@@ -547,6 +588,11 @@ Report generate(const Options &opt) {
 			}
 			write(j, "floors.back()");
 		}
+	}
+	o << "}\n";
+	o << "static void built_checks(std::vector<Check> &checks) {\n";
+	for (const Job &j : checks) {
+		o << "\tchecks.push_back(Check{ " << hex(j.bore_m) << ", " << hex(j.param * 1e-6) << ", " << hex(j.rung.stoichiometric_m) << ", " << hex(j.rung.height_m) << ", " << hex(j.rung.flicker_hz) << " });\n";
 	}
 	o << "}\n";
 	rep.inc = o.str();
@@ -591,6 +637,7 @@ int self_test(const Options &base) {
 	small["field"]["bunsen"]["ladder"] = { 1.0 };
 	small["field"]["bunsen"]["floors"] = { 0.5 };
 	small["field"]["spirit"]["ladder"] = { 1.0 };
+	small["field"].erase("checks");
 	const fs::path dir = fs::temp_directory_path() / ("chem_flamegen_self_test_" + std::to_string(std::random_device{}()));
 	Options opt = base;
 	opt.cache = dir / "rungs";
@@ -685,6 +732,25 @@ int self_test(const Options &base) {
 		o.missing = false;
 		const Report all = generate(o);
 		expect(all.solved == 1 && all.inc == cold.inc, "and the whole ladder from the two is the same bytes");
+	}
+	{
+		// (Stage 488) a check's jet is a column of its own, kept as a rung is, and written apart from the ladders
+		Options o = opt;
+		o.cache = dir / "checks";
+		nlohmann::json checked = small;
+		checked["field"]["checks"] = { { { "bore_mm", 3.3 }, { "mg_s", 1.0 } } };
+		o.data_text = checked.dump();
+		o.missing = true;
+		const Report miss = generate(o);
+		const std::string jet = column_of("jet", 1.0, 3.3e-3);
+		expect(std::find(miss.missing.begin(), miss.missing.end(), jet) != miss.missing.end(), "a check's jet is a missing column (" + jet + ")");
+		o.missing = false;
+		o.column = jet;
+		const Report col = generate(o);
+		expect(col.why.empty() && col.solved == 1, "its column solves it alone");
+		o.column.clear();
+		const Report all = generate(o);
+		expect(all.solved == 3 && all.cached == 1 && all.inc.find("checks.push_back(Check{") != std::string::npos, "the whole run reads it from the cache and writes it apart");
 	}
 	{
 		Options o = opt;

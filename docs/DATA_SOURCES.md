@@ -2413,11 +2413,25 @@ none past the rich limit; the spirit's stream is its wick's rate`.
 
 **Roper's flame height (measured, the gate).** L = 1330 Q (T_room / T_fuel) / ln(1 + 1/S) for a round port, Q in m^3/s
 and S the moles of air a mole of the stream needs: F. G. Roper, Combust. Flame 29 (1977) 219, and Roper, Smith and
-Cunningham, Combust. Flame 29 (1977) 227 (the correlation, which holds for buoyant flames). The solver's stoichiometric
-height on its axis is held within 30 % of it for a Bunsen with its air below the rich limit (0.75 to 0.88 of it), and
-within 40 % for the spirit burner (0.62 to 1.0). The grid is not converged: 4 cells a bore's radius gave 0.6, and 6 give
-these (TDD 313, Open). Held by `measured: a flame's field is as high as Roper's laminar flame, and puffs at Cetegen and
+Cunningham, Combust. Flame 29 (1977) 227 (the correlation, which holds for buoyant flames). It is a luminous height (below):
+since Stage 488 the solver's stoichiometric height on its axis is held within a quarter of 0.73 of it (the measured
+stoichiometric share, Sunderland et al.) for a Bunsen with its air below the rich limit, and within 40 % of Roper's
+for the spirit burner, whose wick is not a round jet. A finer grid (8, 10 cells a radius) moves the heights by a few
+per cent (TDD 488). Held by `measured: a flame's field is as high as Roper's laminar flame, and puffs at Cetegen and
 Ahmed's frequency for its bore`.
+
+**A jet's stoichiometric height (measured, the gate; Stage 488).** P. B. Sunderland, B. J. Mendelson, Z.-G. Yuan and
+D. L. Urban, "Shapes of buoyant and nonbuoyant laminar jet diffusion flames", Combust. Flame 116 (1999) 376, Table 2:
+buoyant, attached, unflickering jets of methane in still air (bores 0.19 to 5.5 mm, 0.04 to 4.6 mg/s, Table 1), the
+height where the stoichiometric sheet (the peak of its blue light; a CH filter at 430 nm where soot hid it) crosses
+the axis, L = 0.129 d Re (95 %: 0.006), Re = 4 m / (pi mu d), mu the fuel's viscosity at 298 K; lengths within 5 %
+(95 %). Methane's viscosity at 298 K and 0.101325 MPa, 11.071 uPa s (NIST Chemistry WebBook, fluid properties).
+Roper's correlation, with his 1500 K and 20 mm^2/s, gives 0.178 (Table 2): Roper's heights are luminous ones, which
+exceed the stoichiometric by 10 to 60 % (their refs 15, 21). The solver's jets (`checks` in `data/flame.json`: 3.3 mm,
+1 and 3 mg/s) are held within 15 %: the coefficient's 4.7 % and the lengths' 5 %, and the unity slope fitted where
+their buoyant lengths' own was 1.09 (5 % either side over a threefold flow); the solver's are 11 % short and 9 % long
+(its slope 1.18). Held by `measured: a jet of methane's flame is as high as Sunderland et al.
+measured its stoichiometric height`.
 
 **The puffing frequency (measured, the gate).** f = 1.5 / D^0.5 (Hz, D the port's diameter in m): B. M. Cetegen and
 T. A. Ahmed, "Experiments on the periodic instability of buoyant plumes and pool fires", Combust. Flame 93 (1993) 157.
@@ -2451,7 +2465,7 @@ Held by `flame: each channel's light is the cone's it replaced: ...`.
 
 **Design.** The solver: 6 cells a bore's radius, 5 radii wide, 16 to 48 radii high (twice Roper's height), the corner
 of Burke and Schumann's temperature 0.01 of its rise, a coflow of 0.02 m/s, the expansion off in its top fifth, a
-step 1.5 cells of its fastest flow, settled 0.3 s, averaged 0.4 s. The Bunsen: (Stage 336: its bore and its gas a
+step 1.5 cells of its fastest flow, settled 0.8 s, averaged 1.0 s (Stage 488: the lazy flames' puffs most regular there; TDD 488). The Bunsen: (Stage 336: its bore and its gas a
 laboratory burner's, below; Stage 313's a 10 mm bore, 600 mL/min of methane) a fifth of its gas at its least, primary air 0.85 of the stoichiometric wide open, its inner cone's shell
 0.3 mm, drawn at its true size. Each ladder's rungs.
 
@@ -2476,6 +2490,17 @@ the solver's noise, drawn still. (Stage 314's rule, the first three harmonics ho
 every Bunsen rung at 600 mL/min; at a laboratory burner's gas the lazy flame's puffs are less regular, its harmonics
 holding 0.1 to 0.85, and that rule would have stilled it at most settings: the user chose the repeating part drawn.)
 Held by `flame moves: a flame puffs where its solved fluctuation is near its bore's frequency ...`.
+
+**What counts as a cycle, since Stage 488 (design).** The spirit burner's "noise" was the solver's step past its
+viscosity's stable limit (TDD 488); stable, its tall flames cycle at 11 to 13 Hz, their first three harmonics holding
+0.88 to 0.99 of their fluctuation, below the correlation's 19 Hz for a 6 mm wick (below the diameters it was measured
+at). A rise is counted only after the light has dipped half its deviation under its mean (a strong second harmonic
+read the nearly closed Bunsen at 21 Hz, twice its rate). The solver keeps a cycle wherever it finds one; a rung is drawn
+puffing where its first three harmonics hold `field/cycle_held` (0.4) of its fluctuation or more, and each burner at
+the mean of its puffing rungs' frequencies, to a 64th of a hertz (its bore's, the correlation's, where none puffs): the
+Bunsen's within 30 % of the correlation. Held by `flame moves: a flame puffs where its first harmonics hold
+`cycle_held` of its fluctuation, stands still where they do not, and each burner is drawn at the mean of its puffing
+rungs' frequencies to a 64th of a hertz`.
 
 ## A Bunsen's gas (Stage 336)
 
@@ -3875,3 +3900,33 @@ off the trend of thirteen runs from 0.1 to 1 W (TDD 468 §5: 9.90 K at 0.52 W; n
 guide's steps), held within 5 %.
 **Design:** an imbalance shakes the machine over 2 g and trips its drive over 10 g (no maker's figure); unbraked it
 coasts down in 120 s from 4000 rpm (the lid's wait after a fault: the manual does not give brake step 0's time).
+
+## Read by height (Stage 474)
+
+The refractometer and the density meter (GAME_SPEC §13 `sample`; `docs/TDD_474_COLUMN_READ_BY_HEIGHT.md`):
+`data/instruments.json`. Read 2026-12-14.
+
+**The refractometer.** ATAGO Co., Ltd., the Abbe refractometer NAR-1T LIQUID (Cat. No. 1211), its catalogue page:
+**nD 1.3000 to 1.7000**, its scale read to **0.0001**, **accuracy ±0.0002**; its prisms held by a water bath
+(calibrated at 20 °C); its lamp at the sodium D line. The NAR-1T's own manual is not published; ATAGO's NAR-2T manual
+(ManualsLib's copy) asks for **two or three drops** of a liquid on the prism. A drop is taken as 0.05 mL (design).
+**Air.** P. E. Ciddor, *Refractive index of air: new equations for the visible and near infrared*, Appl. Opt. 35,
+1566–1573 (1996), eq. (1): standard dry air (15 °C, 101 325 Pa, 450 ppm CO₂), (n − 1)·10⁸ = k₁/(k₀ − σ²) + k₃/(k₂ − σ²),
+**k₀ 238.0185, k₁ 5 792 105, k₂ 57.362, k₃ 167 917 µm⁻²**; scaled to the room's air by its density, p/T (the ideal gas;
+Ciddor's moist-air terms are left out, §20). An Abbe reads a sample against air: nD(air) = n(vacuum)/n(air).
+**Water's index.** M. Daimon and A. Masumura, *Measurement of the refractive index of distilled water from the
+near-infrared region to the ultraviolet region*, Appl. Opt. 46, 3811–3820 (2007): **1.333 349** (vacuum) at 589.3 nm,
+20 °C; over Ciddor's air, **1.332 99**, read 1.3330 (the gate's water).
+**Sodium chloride.** The CRC Handbook's "Concentrative properties of aqueous solutions" at 20 °C (Stage 460's rows):
+the gate holds 2, 5, 10 and 14 % to the index's model, within 5e-4 (Stage 460: the model is within 7e-4 of the CRC,
+wider than an Abbe's ±2e-4: TDD 474 §2).
+
+**The density meter.** Anton Paar GmbH, *DMA 35 Instruction Manual*, E28IB002EN-N, appendix A.1: **0 to 3 g/cm³,
+resolution 0.0001, accuracy 0.001 g/cm³**; its sample's temperature **0 to 40 °C, resolution 0.1, accuracy 0.2 °C**;
+some **2 mL** drawn by its pump. **Water's density.** M. Tanaka, G. Girard, R. Davis, A. Peuto and N. Bignell,
+*Recommended table for the density of water between 0 °C and 40 °C based on recent experimental reports*,
+Metrologia 38, 301–309 (2001): **0.998 207 g/cm³** at 20 °C (the gate's water); NaCl solutions the CRC's at 20 °C.
+**Design:** its U-tube's heat to the room, 0.42 W/K (2 mL of water settles to the room in some 20 s); a refractometer's
+prism to the room, 0.05 W/K.
+
+**Gated:** `measured: an Abbe refractometer reads water 1.3330` and `measured: a density meter reads water 0.9982`.

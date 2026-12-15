@@ -193,6 +193,10 @@ Violations check_SD1(const SpeciesTable &table, const World &world, CellId top, 
 // (Stage 444) SD2: a layer's profile is aged from its column's last mixing, never from the future: each column's top was
 // last mixed no later than the step's end (StepTrace::ticks), and as it ends where the step stirred it or poured into it
 Violations check_SD2(const SpeciesTable &table, const StepTrace &trace);
+// (Stage 474) SD3: a profile's field is of its past: each column's top's field moved last (field_since), and its held field
+// was left (held_ticks), no later than the step's end; a held field is above nought, its age at least nought. It fires on a
+// field moved in the future and on a held field's age under nought
+Violations check_SD3(const SpeciesTable &table, const StepTrace &trace);
 // (Stage 88) W2: work between cells (LedgerEntry::work) is energy alone along a sealed vessel's column, to or from a
 // layer that stands at its pressure
 Violations check_W2(const SpeciesTable &table, const StepTrace &trace);
