@@ -464,3 +464,21 @@ TEST_CASE("guided: a cell the heat solve foretells holds no step it could not me
 	CHECK(std::fabs(now.celsius - fine.celsius) < 0.1);
 	CHECK(std::fabs(now.grams - fine.grams) < 0.01); // a balance's 0.01 g
 }
+
+TEST_CASE("guided: a solid a rated reaction makes from nothing is weighed against a trace of its cell: alum heated in a crucible gives up its water in fewer steps, and reads as at short steps (Stage 479)") {
+	// KAl(SO4)2.12H2O -> KAl(SO4)2.3H2O + 9 H2O, first order in the alum: as the crucible warms, its rate grows by a
+	// share of itself a step, and its trihydrate, made from nothing, by the same share: the step's extent was in full
+	// a share of a species, and the driver's change held the step at every warming until the trihydrate came to a
+	// hundredth of the crucible's matter. Nothing grows on the trihydrate's grains (no surface law): a trace of the cell
+	// is its measure, as a liquid's is (Stage 256)
+	const std::string bench_json = R"({"format": "chem-bench/2", "grid": [28, 15], "room": {"celsius": 20, "air_mol": 1000}, "items": [
+		{"id": "dish", "kind": "vessel", "glassware": "crucible", "volume_ml": 30, "wall": "porcelain", "wall_g": 22, "at": [8, 8], "contents": {"potassium_alum": {"g": 1.0}}},
+		{"id": "burner", "kind": "burner", "celsius": 1927, "conductance": 0.25}]})";
+	const std::vector<std::string> setup = { R"({"do": "heat", "burner": "burner", "vessel": "dish"})", R"({"do": "valve", "burner": "burner", "to": 1.0})" };
+	const Played now = played(bench_json, setup, 60.0, -1, "dish", "alum_trihydrate"), fine = played(bench_json, setup, 60.0, -1, "dish", "alum_trihydrate", -1.0, 0.1, 0.5);
+	MESSAGE("a minute over the burner: " << now.steps << " steps (" << fine.steps << " at short steps); the crucible " << now.celsius << " C (" << fine.celsius << "), its trihydrate " << now.grams << " g (" << fine.grams << ")");
+	CHECK(fine.grams > 0.1); // (it gives up its water)
+	CHECK(now.steps < 680); // (789 until then: 162.33 C, 0.43189 g)
+	CHECK(std::fabs(now.celsius - fine.celsius) < 0.5);
+	CHECK(std::fabs(now.grams - fine.grams) < 0.005); // half of a balance's 0.01 g
+}

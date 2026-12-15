@@ -875,6 +875,20 @@
         "jet_j": {
           "type": "string"
         },
+        "strata": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/deposit_of_what_lies"
+          }
+        },
+        "point": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "minItems": 2,
+          "maxItems": 2
+        },
         "balance": {
           "$ref": "#/$defs/item_s_balance"
         },
@@ -1021,6 +1035,54 @@
         "radiant_fraction",
         "struck",
         "capped"
+      ],
+      "additionalProperties": false
+    },
+    "deposit_of_what_lies": {
+      "type": "object",
+      "description": "a deposit of what lies",
+      "properties": {
+        "m3": {
+          "type": "string"
+        },
+        "u": {
+          "type": "string"
+        },
+        "slope": {
+          "type": "string"
+        },
+        "rain": {
+          "type": "boolean"
+        },
+        "solids": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/solid_in_a_deposit"
+          }
+        }
+      },
+      "required": [
+        "m3",
+        "u",
+        "slope",
+        "rain"
+      ],
+      "additionalProperties": false
+    },
+    "solid_in_a_deposit": {
+      "type": "object",
+      "description": "a solid in a deposit",
+      "properties": {
+        "species": {
+          "type": "string"
+        },
+        "m3": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "species",
+        "m3"
       ],
       "additionalProperties": false
     },

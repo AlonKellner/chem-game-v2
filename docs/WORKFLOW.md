@@ -529,8 +529,11 @@ re-recorded). Everything else that is long goes to GitHub's runners.
 Every gate but the GPU's runs on GitHub's runners. (Stage 193) **A land waits for CI's full gate** on its pre-land's
 merge ("Landing" above); a branch's commit gate is CI's too (`make gate` before a commit stays: it is a minute here,
 CI's twenty). (Stage 477, `docs/TDD_477_GATE_WHEN_ASKED.md`) **A branch's gate runs when asked, never on a push**: a
-push is a backup. `make land` asks it of a tip no gate judges (its own, or one below it through documents alone), and
-the conductor holds the branch while it runs (90 minutes at most) as for any gate under way; `make play-ready` asks it
+push is a backup. For a queued tip no gate judges (its own, or one below it through documents alone), the conductor
+asks it and holds the branch while it runs (90 minutes at most) as for any gate under way. (Stage 489,
+`docs/TDD_489_ALONE_BOARDS.md`) But a branch that would ride alone (the only entry of its lane whose gate has not
+failed) boards at once, its gate asked, running or not: its train's full gate holds all a commit gate would. While a
+lane's train runs, the gates of the unjudged branches queued behind it are asked, so they run beside it. `make play-ready` asks it
 beside the user's look, `make remote-check` (no filter) asks it and waits, `tools/commit_gate.py ask` alone. On every
 push, 2026-12-12 to 14 held 270 runs, 151 gates, 103 runner-hours; each branch's newest gate alone was 32 % of it. (Stage 406) A Linux runner's packages go through `tools/ci/apt_install.sh` (setup-linux, the
 determinism probe, impact's llvm): where the runner's mirror leaves an empty index, every package is "Unable to
