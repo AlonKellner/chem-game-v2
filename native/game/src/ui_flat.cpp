@@ -417,8 +417,6 @@ auto Ui::Impl::paint_flat(bool only_rays) -> void {
 		return;
 	}
 	list.above += static_cast<int32_t>(drawn.commands.size());
-	flat_from = static_cast<int32_t>(at);
-	flat_count = static_cast<int32_t>(drawn.commands.size());
 }
 
 } // namespace lab

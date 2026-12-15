@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.510.0 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.510.1 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -3205,7 +3205,9 @@ their heat to a bulk cooler than their own boiling point until they are gone, or
   (1 − s²) t_liquid/t_air) (`mie::wet_reflectance`), each solid's share of the row remixed by mass; a metal's and a
   solid's of no index stay as their rows. A row placed by eye as its precipitate is seen in water (`grains.json`'s
   `placed_in`: copper hydroxide's, iron(II) hydroxide's, brochantite's) goes from water's index to what lies around it
-  by the same law: as placed under water, paler dry.
+  by the same law: as placed under water, paler dry. A grain over a millimetre scatters as one of a millimetre (Stage
+  502, `mie::RAYS_UM`): light goes through it as rays, and what it turns aside over its shadow no longer follows its
+  size, where the series has as many terms as the size parameter (a 4 mm crystal's, 35,000).
 - **A sediment as strata** (Stage 473, `docs/TDD_473_SEDIMENT_STRATA.md`; T-LIQ-20; the user's scope, 2026-12-14:
   shapes first, one colour for the whole). What lies is a pile its own size: at its slope s its base is no wider than
   its height over s (a spatula's dose a small cone at its repose where it landed, not one as wide as the floor),
