@@ -50,12 +50,32 @@ the room's, sent some out uphill; alum's nitrogen crossed past equal. The lab st
   | Before | 0.995 | 0.982 | 0.925 | 0.774 |
   | Now | 0.999 | 0.999 | 0.998 | 0.990 |
 - `test_converge.cpp`, "magnesium flaring in an opened crucible burns the air its mouth brings as it comes, at any step"
-  (Stage 507): against 1/480 s, 115 resolutions at 1/120 s (328 before) and 57.6 guided (140 before).
+  (Stage 507): against 1/480 s, 115 resolutions at 1/120 s (328 before) and 61.2 guided (140 before).
 - `test_spirit.cpp`: the lamp's zone alone stands at 2195.4 K (2196.09 before; its calibration stands).
 
 ## 5. Records
 
-RECORDS
+Every experiment's strict run against its golden record, on the runners: 72 the same, 6 within resolution, 1 beyond.
+
+| Experiment | Most moved, of its resolution |
+|---|---|
+| partial_molar_volume, mixtures | 0.000002 |
+| combustion_ideal | 0.0031 |
+| combustion | 0.0074 |
+| ammine | 0.32 |
+| alum | 0.41 |
+| **magnesium_oxide** | **141** |
+
+Magnesium oxide, its readings beyond (the crucible's temperature alone; the oxide and the nitride weigh what they did):
+
+| Reading | Recorded | Now |
+|---|---|---|
+| The crucible after the flare | 2,893.8 °C | 2,908.0 °C |
+| The crucible, the nitride burned | 1,653.9 °C | 1,658.6 °C |
+| The crucible dried | 423.843 °C | 423.844 °C (within) |
+
+It moves towards the converged answer. The same flare in `data/converge/magnesium_oxide.json`, as the lid goes back: guided
+2,864 °C before and 2,879 °C now; at 1/960 s 2,884 °C before and 2,887 °C now.
 
 ## 6. Open
 
@@ -72,6 +92,6 @@ RECORDS
 | P1 | The cause: three suspects measured | done |
 | P2 | `burned_in`; E1 | done |
 | P3 | The test; docs | done |
-| P4 | Every golden on the runners | in progress |
+| P4 | Every golden on the runners | done |
 | P5 | The user's approval of what moved beyond resolution; records | waiting |
 | P6 | The user's look and sign-off | waiting |
