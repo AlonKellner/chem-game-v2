@@ -83,8 +83,8 @@ compression left out) from their Table I:
 
 - They measured the gradient itself at 1.287 g/mL and 56,100 rpm by schlieren optics: within 0.7 % of the table's.
 - Compression adds 8 to 11 % to the density's gradient, and does not move the salt (Hearst, Ifft and Vinograd, *PNAS* 47
-  (1961) 1015, Table 2, in the same thesis). The lab's liquids are compressible only by Stage 413's share, so a bead's
-  band is compared with the gradient of composition.
+  (1961) 1015, Table 2, in the same thesis). A layer's volume stands at its column's top's pressure (GAME_SPEC §6 "Its
+  head"), so a bead's band is compared with the gradient of composition.
 - The last row is arithmetic done from the two sets, outside the game. In the engine: §4.
 
 ## 4. The kernel spun (508.3)

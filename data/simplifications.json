@@ -1014,10 +1014,29 @@
 			"id": "centrifuge_swing_bucket",
 			"about": "model",
 			"touches": [
-				"kind:centrifuge"
+				"kind:centrifuge",
+				"kind:ultracentrifuge"
 			],
 			"text": "A centrifuge is a swing-out rotor alone (Stage 468): each bucket hangs at once along the resultant of g and omega^2 r at its tube's middle (no swing of its own); its field along the tube's axis, linear in depth, at the step's mean omega^2; no Coriolis or Euler force (its ramps stir nothing); its imbalance's thresholds, its trip on the way up and its unbraked coast are designs, the maker states none",
 			"error": "The field points out from the axis: across a tube's 1.7 cm its direction turns some 3° either side of the tube's axis (its size by 0.2 %), so a real tube's grains drift onto its wall and slide down it, here none; a fast ramp's swirl can lift a soft pellet that here stays packed"
+		},
+		{
+			"id": "ultracentrifuge_chamber",
+			"about": "model",
+			"touches": [
+				"kind:ultracentrifuge"
+			],
+			"text": "An ultracentrifuge (Stage 508): its chamber's vacuum is there as soon as a tube is in it, its temperature its bench's and never changed; a tube's heat goes to the chamber at 0.05 W/K; the limits of its balance and its coast down are designs; its tube is taken as glass, where the maker's are clear plastics; its rotor never breaks: past its rated speed, or with a salt's crystals at a tube's foot, it warns at most",
+			"error": "A real chamber takes some minutes to evacuate and to come to its temperature; crystals at a tube's foot, 4 g/cm3, can break a rotor (its maker's own warning), here they only lie there; light bends and reflects on the tube's wall as on glass (n 1.47), where a polypropylene or polycarbonate tube's is 1.49 or 1.58"
+		},
+		{
+			"id": "gradient_compressed_little",
+			"about": "model",
+			"touches": [
+				"kind:ultracentrifuge"
+			],
+			"text": "A gradient under an ultracentrifuge's pressure (Stage 508, some 1000 atm at a tube's foot): each layer's volume stands at its top's pressure, not at its own depth's, the salt's own compression against its solution's is left out of its potential, and a column is at most 32 layers, a band placed inside one by a straight line between its neighbours' densities",
+			"error": "A real gradient's density rises 8 to 11 % faster than its salt's alone, its liquid squeezed, and a real salt's lies some 3 % flatter at the foot; against the maker's curves a tube at rest is within 0.008 g/cm3, a band within a fraction of a millimetre of where its density is"
 		},
 		{
 			"id": "centrifuge_windage",

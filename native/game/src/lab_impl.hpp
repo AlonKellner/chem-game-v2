@@ -1830,12 +1830,18 @@ struct Lab::Impl {
 		std::vector<std::pair<CellId, double>> off; // what of `off_m3` each cell holds (its whole, split side by side: none)
 	};
 	Floored floored_of(const Item &x) const;
-	// (Stage 508, GAME_SPEC §6 Floating and banding) the mark (m^3 of its contents from its floor) at which a column's
-	// liquid is as dense as `own`, about the interface over cell `bears` (the cells from the floor up, `foot` each one's and
-	// its surface, `rho` each one's density, 0: no liquid): the densities run straight through each cell's middle by the
-	// lesser of its two neighbours' slopes (none where they differ in sign or it has one alone: an interface of two liquids
-	// stays a step). `within`: the mark is inside a cell, not on an interface
-	static double isopycnic(const std::vector<double> &foot, const std::vector<double> &rho, size_t bears, double own, bool &within);
+	// (Stage 508, GAME_SPEC §6 Floating and banding) where each solid of a column rests in a gradient a rotor made (its field
+	// over 2 g, or the one its profiles formed in, unstirred since; none otherwise: `at` empty): where the liquid is as
+	// dense as it, the density a straight line in each layer. By the liquid's own heights, whichever cell holds the solid:
+	// a band moves as its gradient does, with no step where it crosses from one layer to the next
+	struct Graded {
+		enum At : uint8_t { None, Floor, Within, Surface };
+		std::vector<At> at; // by species
+		std::vector<bool> lump; // whether it lies whole (what the picture and the readings take from here)
+		std::vector<double> centre_m3; // its band's middle, m^3 of all the column holds from its floor
+		double m3 = 0.0; // all it holds
+	};
+	Graded graded_of(const Item &x) const;
 	// (Stage 485) what lies of its solids off its floor, for the view: each place it lies at (ItemView::Slab)
 	void slabs_of(const Item &x, ItemView &v) const;
 	// (Stage 482, GAME_SPEC §11 A sediment as strata) what of each solid its pour runs by itself: its top stratum's quanta

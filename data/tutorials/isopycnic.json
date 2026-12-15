@@ -1,6 +1,6 @@
 {
 	"format": "chem-tutorial/1",
-	"note": "An experiment (GAME_SPEC §6 The solution's gradient, Floating and banding, §13 ultracentrifuge, refractometer; Stage 508, T-SEP-10 part 1; docs/CURRICULUM.md, year 3) on data/benches/isopycnic.json: one caesium chloride solution, 1.25 g/cm3, spun three days at 45000 rpm, makes its own gradient; beads of nylon 6,6, PMMA and PET band in it, each where the liquid is as dense as it; 0.2 mL drawn at each band is read on the refractometer, and the density is 10.8601 n - 13.4974 (Ifft, 1962, Table VII, at 25 C; the prism stands at 20 C, which moves the line by less than 0.004 g/cm3 here).",
+	"note": "An experiment (GAME_SPEC §6 The solution's gradient, Floating and banding, §13 ultracentrifuge, refractometer; Stage 508, T-SEP-10 part 1; docs/CURRICULUM.md, year 3) on data/benches/isopycnic.json: one caesium chloride solution, 1.25 g/cm3, spun three days at 45000 rpm, makes its own gradient; beads of nylon 6,6, PMMA and PET band in it, each where the liquid is as dense as it; 0.2 mL drawn at each band is read on the refractometer, and the density is 10.8601 n - 13.4974 (Ifft, 1962, Table VII, at 25 C; the prism stands at 20 C, which moves its density by some 0.001 g/cm3 here).",
 	"title": "Experiment: a gradient that makes itself",
 	"bench": "../benches/isopycnic.json",
 	"steps": [
@@ -91,9 +91,15 @@
 		},
 		{
 			"title": "The gradient makes itself",
-			"text": "Set the clock to 10000x and wait until the rotor stands still again.",
-			"why": "Nothing was layered here. The field pulls the caesium and chloride ions outward, diffusion carries them back, and after two or three days the two balance: at every height the salt's chemical potential and its energy in the field add up to the same. The tube is then lightest at the top and densest at the foot, without a step anywhere.",
+			"text": "Set the clock at the top to 10000x and wait until the rotor stands still again.",
+			"why": "Nothing was layered here. The field pulls the caesium and chloride ions outward, diffusion carries them back, and after three days the two all but balance: at every height the salt's chemical potential and its energy in the field add up to nearly the same. The tube is lightest at the top and densest at the foot, without a step anywhere.",
 			"checks": [
+				{
+					"text": "time runs at least 1000 times faster",
+					"when": {
+						"speed_at_least": 1000
+					}
+				},
 				{
 					"text": "the rotor at rest",
 					"wait": true,
@@ -112,7 +118,7 @@
 		{
 			"part": "Three bands",
 			"title": "Out of the rotor",
-			"text": "Set the clock back to 1x. Open the lid and take both tubes out, gently.",
+			"text": "Set the clock back to 1x. Open the lid and take both tubes out.",
 			"why": "Each plastic now stands in a band of its own: the nylon near the top, the PMMA under it, the PET low in the tube. A bead denser than the liquid round it goes outward, a lighter one inward, so each stops where the liquid is exactly as dense as it: its isopycnic (equal-density) height. Out of the field the gradient outlasts you: the salt needs days to diffuse back.",
 			"checks": [
 				{
@@ -148,7 +154,7 @@
 		{
 			"part": "Their densities",
 			"title": "A drop from the nylon band",
-			"text": "Pick up micropipette 1 and lower its tip into tube A until it stands in the highest band: the mark beside it reads about 43 mm. Click to draw there. (On the keyboard: over the tube, \".\" raises the tip and \",\" lowers it.)",
+			"text": "Pick up micropipette 1 and lower its tip into tube A until it stands in the highest band: the mark beside it reads about 40 mm. Click to draw there. (On the keyboard: over the tube, \".\" raises the tip and \",\" lowers it.)",
 			"why": "It draws 0.2 mL, a slice of the tube less than 2 mm thick, from where its tip is; the beads are too wide for its bore.",
 			"checks": [
 				{
@@ -167,7 +173,7 @@
 				{
 					"drag": [
 						"item:micro1",
-						"depth:tube_a:43"
+						"depth:tube_a:40"
 					]
 				}
 			]
@@ -186,8 +192,8 @@
 						},
 						"compare": "between",
 						"values": [
-							1.333,
-							1.36
+							1.344,
+							1.35
 						]
 					}
 				}
@@ -203,7 +209,7 @@
 		},
 		{
 			"title": "A drop from the PMMA band",
-			"text": "Micropipette 2, its tip in the middle band: about 32 mm.",
+			"text": "Micropipette 2, its tip in the middle band: about 29 mm.",
 			"why": "A fresh pipette each time: a little of the last sample left in it would shift the reading.",
 			"checks": [
 				{
@@ -222,7 +228,7 @@
 				{
 					"drag": [
 						"item:micro2",
-						"depth:tube_a:32"
+						"depth:tube_a:29"
 					]
 				}
 			]
@@ -241,8 +247,8 @@
 						},
 						"compare": "between",
 						"values": [
-							1.346,
-							1.365
+							1.3495,
+							1.356
 						]
 					}
 				}
@@ -264,8 +270,8 @@
 		},
 		{
 			"title": "A drop from the PET band",
-			"text": "Micropipette 3, its tip in the lowest band: about 10 mm.",
-			"why": "The lowest band stands deep in the tube: hold the pipette over the middle of it, so that its tip does not catch the wall.",
+			"text": "Micropipette 3, its tip in the lowest band: about 8 mm.",
+			"why": "Near the foot the gradient is three times as steep as at the top: a millimetre off reads some 0.015 g/cm3 off.",
 			"checks": [
 				{
 					"text": "micropipette 3 filled",
@@ -283,7 +289,7 @@
 				{
 					"drag": [
 						"item:micro3",
-						"depth:tube_a:10"
+						"depth:tube_a:8"
 					]
 				}
 			]
@@ -302,8 +308,8 @@
 						},
 						"compare": "between",
 						"values": [
-							1.362,
-							1.385
+							1.364,
+							1.377
 						]
 					}
 				}
@@ -351,19 +357,19 @@
 			"single": true,
 			"choices": [
 				{
-					"label": "where they do now",
+					"label": "within a few millimetres of where they do now",
 					"truth": "1"
-				},
-				{
-					"label": "lower, all three",
-					"truth": "0"
 				},
 				{
 					"label": "all on the floor",
 					"truth": "0"
+				},
+				{
+					"label": "all at the top",
+					"truth": "0"
 				}
 			],
-			"why": "After three days the pull outward and diffusion back have balanced: the gradient is at equilibrium, and so is each bead in it."
+			"why": "After three days the pull outward and diffusion back nearly balance; another week moves each band by 2 mm at most. A bead rests where the liquid is as dense as it, however long it spins."
 		}
 	],
 	"results": [

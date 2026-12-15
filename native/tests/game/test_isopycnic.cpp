@@ -79,9 +79,22 @@ TEST_CASE("isopycnic: spun three days, each plastic's beads band at their own de
 	ok(*l, { { "do", "spin" }, { "ultracentrifuge", "ultra" }, { "rpm", 45000 }, { "seconds", 259200 } });
 	for (int k = 1; k <= 6; ++k) {
 		wait(*l, 43200.0);
-		MESSAGE(12 * k << " h: " << mm_of("nylon_66") << ", " << mm_of("pmma") << ", " << mm_of("pet") << " mm");
+		MESSAGE((12 * k) << " h: " << mm_of("nylon_66") << ", " << mm_of("pmma") << ", " << mm_of("pet") << " mm");
 	}
 	wait(*l, 600.0);
+	// each band apart from the next, the lightest highest
+	CHECK(mm_of("nylon_66") > mm_of("pmma") + 8.0);
+	CHECK(mm_of("pmma") > mm_of("pet") + 15.0);
+	CHECK(mm_of("pet") > 5.0);
+	const auto later = lab::Lab::load(l->save(), why); // (and near its rest: a week more moves none by over 2 mm)
+	REQUIRE_MESSAGE(later, why);
+	ok(*later, { { "do", "spin" }, { "ultracentrifuge", "ultra" }, { "rpm", 45000 } });
+	wait(*later, 604800.0);
+	for (const Plastic &p : plastics) {
+		const double now = mm_of(p.species), then = 10.0 * (g->level(rests(item(*later, "tube_a"), p.species)) - g->floor);
+		MESSAGE(std::string(p.species) << ": " << now << " mm, a week later " << then);
+		CHECK(std::abs(then - now) < 2.2);
+	}
 	ok(*l, { { "do", "lid" }, { "ultracentrifuge", "ultra" }, { "open", true } });
 	for (const char *id : { "tube_a", "tube_b" }) {
 		ok(*l, { { "do", "unload" }, { "ultracentrifuge", "ultra" }, { "item", id } });
@@ -90,12 +103,14 @@ TEST_CASE("isopycnic: spun three days, each plastic's beads band at their own de
 	for (const Plastic &p : plastics) {
 		const double mm = mm_of(p.species);
 		ok(*l, { { "do", "fill" }, { "item", p.pipette }, { "from", "tube_a" }, { "at_mm", std::round(mm) } });
-		ok(*l, { { "do", "wipe" }, { "refractometer", "refractometer" } });
+		if (item(*l, "refractometer").sample.ml > 0.0) {
+			ok(*l, { { "do", "empty" }, { "refractometer", "refractometer" } });
+		}
 		ok(*l, { { "do", "sample" }, { "refractometer", "refractometer" }, { "from", p.pipette } });
 		const lab::ItemView r = item(*l, "refractometer");
 		REQUIRE(r.sample.nd);
 		const double rho = 10.8601 * *r.sample.nd - 13.4974;
-		MESSAGE(p.species << " at " << mm << " mm: nD " << *r.sample.nd << ", " << rho << " against " << p.rho);
-		CHECK(std::abs(rho - p.rho) < 0.02);
+		MESSAGE(std::string(p.species) << " at " << mm << " mm: nD " << *r.sample.nd << ", " << rho << " against " << p.rho);
+		CHECK(std::abs(rho - p.rho) < 0.008);
 	}
 }

@@ -306,7 +306,7 @@ TEST_CASE("ultracentrifuge: in a uniform caesium chloride solution beads of thre
 			said += s.phase == 's' && !s.wall ? " " + s.species + " " + std::to_string(s.rests_ml) : "";
 		}
 		const std::vector<Slice> k = v.layers.empty() ? std::vector<Slice>{} : slices(v);
-		MESSAGE(when << ": " << v.condensed_ml << " mL;" << said << "; " << k.size() << " layers" << (k.empty() ? "" : ", " + std::to_string(k.front().rho) + " to " + std::to_string(k.back().rho)) << "; step " << l->view().step);
+		MESSAGE(std::string(when) << ": " << v.condensed_ml << " mL;" << said << "; " << k.size() << " layers" << (k.empty() ? "" : ", " + std::to_string(k.front().rho) + " to " + std::to_string(k.back().rho)) << "; step " << l->view().step);
 	};
 	wait(*l, 10.0);
 	show("still");
@@ -320,10 +320,27 @@ TEST_CASE("ultracentrifuge: in a uniform caesium chloride solution beads of thre
 	show("at rest");
 	ok(*l, { { "do", "lid" }, { "ultracentrifuge", "ultra" }, { "open", true } });
 	ok(*l, { { "do", "unload" }, { "ultracentrifuge", "ultra" }, { "item", "a" } });
+	const auto rests = [&](const char *species) {
+		for (const lab::SubstanceView &c : item(*l, "a").contents) {
+			if (c.species == species && !c.wall) {
+				return c.rests_ml;
+			}
+		}
+		return -1.0;
+	};
+	const double pet = rests("pet"), pmma = rests("pmma");
+	CHECK(rests("nylon_66") == doctest::Approx(item(*l, "a").condensed_ml)); // (the top's 1.17 bears it still)
+	CHECK(pmma > 3.0);
+	CHECK(pmma < item(*l, "a").condensed_ml - 0.5);
+	CHECK(pet > 0.3);
+	CHECK(pet < 1.2);
+	// out of the rotor the gradient stays, and each band in it
 	wait(*l, 600.0);
 	show("10 min on the bench");
 	wait(*l, 3600.0);
 	show("an hour more");
+	CHECK(std::abs(rests("pet") - pet) < 0.05);
+	CHECK(std::abs(rests("pmma") - pmma) < 0.1);
 }
 
 TEST_CASE("micropipette: 0.2 mL to its ring, drawn where its tip stands: three drops of a thin slice of a tube on the refractometer (Stage 508)") {
