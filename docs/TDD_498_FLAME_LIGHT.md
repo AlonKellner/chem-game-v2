@@ -93,7 +93,7 @@ CORE, Spiral and PubMed Central refuse an automated reader: nothing of theirs wa
 | 2 | The emitters, the blend, the gates | done |
 | 3 | Potassium's violet, copper chloride's blue | done |
 | 4 | The flicker's hue | done: 5.1 to 2.8 off (the still flame's own frames 2.3) |
-| 5 | The GPU: O4, the passes' cost, pictures | O4 as main's (§3) |
+| 5 | The GPU: O4, the passes' cost, pictures | done: O4 as main's (§3; 4 and 7 off in `4_boiling` with the light's table as it is now); a frame's passes on `flicker.json` against main's 0.00 to +0.18 ms (3 %), starting again +0.32 (within its turns' spread); the pictures looked through: no grain, no dark pixel, no block |
 | 6 | The user's look | |
 
 ## Open
