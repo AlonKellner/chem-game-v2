@@ -19,6 +19,7 @@
 // after ten seconds at the 100x step's cap against short steps, with the guide's limits times each scale (`converged`
 // below; the JSON's "converge", for tools/converge_survey.py).
 #include "chem/sim.hpp"
+#include "chemdata/padded.hpp"
 #include "lab/converge.hpp"
 #include "lab/lab.hpp"
 #include "lab/play.hpp"
@@ -532,6 +533,7 @@ int pace(int argc, char **argv) {
 	int last = 1 << 30; // (--to N: no further than the tutorial's step N, to measure a scene up to where it is slow)
 	int part = -1; // (Stage 299) --part K: the play from the golden record's point K - 1 to its point K's step
 	std::string corpus_file; // (Stage 149: --corpus FILE)
+	int table_times = 0; // (Stage 525: --table N: the lab on a table N times the build's size, chemdata/padded.hpp)
 	std::vector<std::string> converge_scales; // (Stage 173: --converge SCALES)
 	nlohmann::json converge_rows = nlohmann::json::array();
 	for (int i = 1; i < argc; ++i) {
@@ -539,6 +541,9 @@ int pace(int argc, char **argv) {
 		sampled = sampled && std::strcmp(argv[i], "--no-samples") != 0;
 		if (std::strcmp(argv[i], "--to") == 0 && i + 1 < argc) {
 			last = std::atoi(argv[++i]);
+		}
+		if (std::strcmp(argv[i], "--table") == 0 && i + 1 < argc) {
+			table_times = std::atoi(argv[++i]);
 		}
 		if (std::strcmp(argv[i], "--part") == 0 && i + 1 < argc) {
 			part = std::atoi(argv[++i]);
@@ -582,7 +587,17 @@ int pace(int argc, char **argv) {
 		return 2;
 	}
 	std::string why;
-	std::unique_ptr<lab::Ui> ui = lab::Ui::open(read_file("data/" + bench), why);
+	std::shared_ptr<const chemdata::Padded> table; // (Stage 525)
+	lab::Tables tables = lab::builtin_tables();
+	if (table_times > 0) {
+		table = chemdata::padded(*tables.species, tables.reactions, table_times, why);
+		if (!table) {
+			std::fprintf(stderr, "pace: the table %d times over: %s\n", table_times, why.c_str());
+			return 1;
+		}
+		tables = lab::Tables{ &table->table(), table->reactions };
+	}
+	std::unique_ptr<lab::Ui> ui = lab::Ui::open(read_file("data/" + bench), why, tables);
 	if (ui == nullptr || !ui->tutor(read_file("data/" + tutorial), why)) {
 		std::fprintf(stderr, "pace: %s: %s\n", id.c_str(), why.c_str());
 		return 1;
@@ -683,6 +698,7 @@ int pace(int argc, char **argv) {
 		target.push_back(std::move(t));
 	};
 	const int steps = ui->tutorial()->view().steps;
+	const double work_began = lab::work_done(); // (Stage 525: the play's own, its opening apart)
 	std::string ended = "complete";
 	bool stopped = false; // (Stage 299) a part ended in a step's wait
 	int passed = -1; // (Stage 299) CHEM_PACE_DIGESTS: each step's digest as it passes, on stderr (against verify's record)
@@ -760,6 +776,7 @@ int pace(int argc, char **argv) {
 	if (ended == "complete" && !stopped && ui->tutorial()->view().state != lab::TutorialView::Complete && ui->tutorial()->view().step < last) {
 		ended = "the tutorial " + std::string(ui->tutorial()->view().state == lab::TutorialView::Failed ? "failed: " + ui->tutorial()->view().failure : "did not end");
 	}
+	const double work = lab::work_done() - work_began;
 	if (!corpus_file.empty()) { // (Stage 149)
 		corpus.close();
 		std::fprintf(stderr, "pace: %s: %" PRId64 " settlings in %zu keys, %" PRId64 " lines kept in %s\n", id.c_str(), corpus.seen, corpus.keys.size(), corpus.kept, corpus_file.c_str());
@@ -769,7 +786,8 @@ int pace(int argc, char **argv) {
 			std::printf("%s\n", nlohmann::json({ { "id", id }, { "samples", 0 }, { "ended", ended }, { "converge", converge_rows } }).dump().c_str());
 			return ended == "complete" ? 0 : 1;
 		}
-		std::printf("{\"id\": \"%s\", \"samples\": 0, \"ended\": %s}\n", id.c_str(), nlohmann::json(ended).dump().c_str());
+		// (Stage 525) what the play came to and what it cost: the steps, the clock, every reading at its end as one hash
+		std::printf("%s\n", nlohmann::json({ { "id", id }, { "samples", 0 }, { "ended", ended }, { "steps", ui->lab().step() }, { "ticks", ui->lab().ticks() }, { "work", work }, { "species", tables.species->species_count() } }).dump().c_str());
 		return !sampled && ended == "complete" ? 0 : 1;
 	}
 	nlohmann::json out = summary(samples);
