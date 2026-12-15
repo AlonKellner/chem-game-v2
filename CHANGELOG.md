@@ -1,5 +1,14 @@
 # GAME_SPEC version history
 
+## 0.499.0 (2026-12-15, Stage 499; every way onto a train asks the branch's gate; a failed build ends a train)
+
+- `docs/TDD_499_ONE_WAY_ABOARD.md` (T-DEV). No behaviour of the lab changes, and no record does.
+  - **A branch whose own gate is red boards no train, whichever way it would**: a stacked train asks as the first does;
+    a branch that would share a train waits while GitHub does not answer (an hour at most); a train that failed
+    leaves out those red by now before anything is searched or halved.
+  - **A build's or the Godot job's failure is the verdict at once**: a branch's gate is red then, its shards still
+    running, and a train's run is ended. Before, stage-474 (no `<cmath>`), red at 20:19, failed trains until 00:35.
+
 ## 0.493.0 (2026-12-14, Stage 493; a train failed on its build leaves out the branch that brought the error)
 
 - `docs/TDD_493_BUILD_CULPRIT.md` (T-DEV). No behaviour of the lab changes, and no record does.

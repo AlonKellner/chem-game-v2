@@ -31,12 +31,14 @@ docs/TDD_364_GATES_YIELD.md).
 """
 import json
 import os
+import re
 import subprocess
 import sys
 import time
 
 VERDICT = "gate (commit) / verdict"
 GATE_JOBS = "gate (commit) / "  # (Stage 447) the gate's jobs, the verdict's among them
+BUILD_JOBS = ("build", "godot")  # (Stage 499) the gate's jobs whose failure is its verdict
 DOCS = ("docs/",)
 DOC_FILES = ("CHANGELOG.md",)
 LOOK_BACK = 8
@@ -64,11 +66,26 @@ def verdict_of(api, sha):
     return verdict_url_of(api, sha)[0]
 
 
+def run_number(check):
+    """The workflow run a check's page is of (.../actions/runs/N/job/M), 0 where unknown."""
+    m = re.search(r"/actions/runs/(\d+)", check.get("details_url") or check.get("html_url") or "")
+    return int(m.group(1)) if m else 0
+
+
 def verdict_url_of(api, sha):
     """(Stage 447) verdict_of's verdict and its check's page (its run's: .../actions/runs/N/job/M), or (None, None)."""
     runs = api(f"commits/{sha}/check-runs?per_page=100").get("check_runs", [])
     mine = [r for r in runs if (r.get("name") or "").endswith(VERDICT)]
     if not mine:
+        # (Stage 499, docs/TDD_499_ONE_WAY_ABOARD.md) its build or its Godot job failed: its verdict can only be failed,
+        # said now, not once its shards end (stage-474's: 54 minutes later). Of the newest run alone: one ended with no
+        # verdict may lie beside the one asked after it
+        ours = [r for r in runs if (r.get("name") or "").startswith(GATE_JOBS)]
+        newest = max((run_number(r) for r in ours), default=0)
+        for r in ours:
+            if (run_number(r) == newest and r["name"][len(GATE_JOBS):].startswith(BUILD_JOBS)
+                    and r.get("status") == "completed" and r.get("conclusion") in ("failure", "timed_out")):
+                return "failed", r.get("details_url") or r.get("html_url")
         # (Stage 447) the verdict's job is made once the shards end: a gate under way is its other jobs (and stage.yml's
         # decide, before them), one of them not ended
         going = [r for r in runs if ((r.get("name") or "").startswith(GATE_JOBS) or r.get("name") == "decide")
@@ -327,10 +344,22 @@ def self_test():
     shards_going = [{"name": "decide", "status": "completed", "conclusion": "success"},
                     {"name": "gate (commit) / build-linux", "status": "completed", "conclusion": "success"},
                     {"name": "gate (commit) / shard-linux (0)", "status": "in_progress", **page}]
+    # (Stage 499) its Godot job failed, its shards going: failed now; a shard failed: not yet; an older run's, ended with
+    # no verdict, beside a newer one under way: the newer's
+    godot = {"name": "gate (commit) / godot", "status": "completed", "conclusion": "failure", **page}
+    godot_red = shards_going + [godot]
+    shard_red = shards_going + [{**godot, "name": "gate (commit) / shard-linux (1)"}]
+    godot_lost = shards_going + [{**godot, "conclusion": "cancelled"}]
+    older_red = [godot, {"name": "gate (commit) / build-linux", "status": "in_progress",
+                         "details_url": "https://github.com/o/r/actions/runs/78/job/1"}]
     deciding = [{"name": "decide", "status": "in_progress", **page}]
     nothing = [{"name": "decide", "status": "completed", "conclusion": "success"}]
     for name, files, verdicts, want in [
             ("a gate under way, its verdict's job not made", {}, {"d": shards_going}, ("running", "d")),
+            ("its Godot job failed, its shards going", {}, {"d": godot_red}, ("failed", "d")),
+            ("a shard failed, the others going", {}, {"d": shard_red}, ("running", "d")),
+            ("its Godot job cancelled", {}, {"d": godot_lost}, ("running", "d")),
+            ("an older run's build failed, a newer run going", {}, {"d": older_red}, ("running", "d")),
             ("stage.yml deciding", {}, {"d": deciding}, ("running", "d")),
             ("decided nothing to gate, documents over a passed one", {"c": ["docs/x.md"]}, {"d": nothing, "c": passed},
              ("passed", "c"))]:
