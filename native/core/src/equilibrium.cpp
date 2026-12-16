@@ -47,6 +47,9 @@ constexpr double REST = 0.1;
 // quanta: a species of fewer is small: a quantum of it is a difference (two are more than a millionth of it)
 constexpr int64_t SMALL = 2000000;
 enum Sum : size_t { GAS = 0, SOLVENT = 1, LIQUID = 2, DISSOLVED = 3, SUMS = 4 };
+// (Stage 532) the liquids' second stratum's sum and those after it, behind the four: LIQUID is the first's
+constexpr size_t SUMS_MOST = SUMS + MAX_LIQUIDS - 1;
+constexpr size_t stratum_sum(size_t p) { return p == 0 ? static_cast<size_t>(LIQUID) : SUMS + p - 1; }
 
 // a x = b by elimination, each row over its largest entry first and the largest pivot of a column taken; false
 // where a column has none. The answer in b.
@@ -549,7 +552,8 @@ Equilibrium EquilibriumSolver::open(const SpeciesTable &table, const CellState &
 
 	std::vector<double> ln_activity(count, 0.0), excess_enthalpy(count, 0.0), g(reacting), h(reacting), theta(reacting), m(reacting), step(reacting);
 	std::vector<detail::Presence> presence(count, detail::Presence::Present);
-	std::vector<std::array<double, SUMS>> k(reacting), w(reacting);
+	std::vector<std::array<double, SUMS_MOST>> k(reacting), w(reacting);
+	Liquids strata; // (Stage 532) the liquids the cell's stand as, a round
 	std::vector<double> a, x;
 	std::vector<size_t> column(reacting, 0);
 	// The activity model's range (the plan's weights): held only where the balance without it would pass it, by a
@@ -595,7 +599,7 @@ Equilibrium EquilibriumSolver::open(const SpeciesTable &table, const CellState &
 			return out;
 		}
 		detail::Heat heat{ energy, formation, capacity };
-		const detail::Totals sums = detail::activities(table, out.quanta, room_pressure / P_STANDARD, heat, ln_activity, presence, excess_enthalpy, maybe, at);
+		const detail::Totals sums = detail::activities(table, out.quanta, room_pressure / P_STANDARD, heat, ln_activity, presence, excess_enthalpy, maybe, at, &strata);
 		if (!heat.defined) {
 			out.why = "the cell has no temperature";
 			return out;
@@ -604,7 +608,22 @@ Equilibrium EquilibriumSolver::open(const SpeciesTable &table, const CellState &
 		capacity = heat.total_capacity;
 		out.temperature = kelvin;
 		const double rt = GAS_CONSTANT * kelvin;
-		const std::array<double, SUMS> total = { sums.gas * MOL_PER_QUANTUM, sums.solvent * MOL_PER_QUANTUM, sums.liquid * MOL_PER_QUANTUM, sums.dissolved * MOL_PER_QUANTUM };
+		std::array<double, SUMS_MOST> total = { sums.gas * MOL_PER_QUANTUM, sums.solvent * MOL_PER_QUANTUM, sums.liquid * MOL_PER_QUANTUM, sums.dissolved * MOL_PER_QUANTUM };
+		// (Stage 532) Liquids that do not mix stand as strata, each with its own sum. A species' potential is one in all of
+		// them, each stratum's slope an ideal mixture's: its amount in stratum p follows its potential and p's sum, so its
+		// whole amount follows each sum by its share there, and by Gibbs and Duhem the potentials' changes weighed by what
+		// is in p come to nought. One sum for them all held the strata's proportions as if they mixed: films of two
+		// liquids traded by a small step a round, and were taken for at rest far from it
+		const size_t kinds = strata.count > 1 ? SUMS + static_cast<size_t>(strata.count) - 1 : static_cast<size_t>(SUMS);
+		if (kinds > SUMS) {
+			for (size_t p = 0; p < static_cast<size_t>(strata.count); ++p) {
+				double held = 0.0;
+				for (size_t q = 0; q < static_cast<size_t>(strata.kinds); ++q) {
+					held += strata.share[p][q] * out.quanta[static_cast<size_t>(strata.species[q])];
+				}
+				total[stratum_sum(p)] = held * MOL_PER_QUANTUM;
+			}
+		}
 		double matter = 0.0; // the reacting mixtures' matter, mol
 		size_t solids = 0;
 		for (size_t r = 0; r < reacting; ++r) {
@@ -637,7 +656,7 @@ Equilibrium EquilibriumSolver::open(const SpeciesTable &table, const CellState &
 			w[r] = {};
 			if (solid[r]) {
 				if (active[r]) {
-					column[r] = c + SUMS + solids++;
+					column[r] = c + kinds + solids++;
 				}
 				continue;
 			}
@@ -659,6 +678,13 @@ Equilibrium EquilibriumSolver::open(const SpeciesTable &table, const CellState &
 			} else {
 				k[r][LIQUID] = 1.0;
 				w[r][LIQUID] = 1.0;
+				if (kinds > SUMS) {
+					for (size_t q = 0; q < static_cast<size_t>(strata.kinds); ++q) {
+						for (size_t p = 0; p < static_cast<size_t>(strata.count) && static_cast<size_t>(strata.species[q]) == at[r]; ++p) {
+							k[r][stratum_sum(p)] = w[r][stratum_sum(p)] = strata.share[p][q];
+						}
+					}
+				}
 				if (d.dissolves && sums.solvent > 0.0) {
 					const double share = d.solvent_weight * sums.dissolved / sums.solvent;
 					k[r][SOLVENT] = -share;
@@ -681,17 +707,20 @@ Equilibrium EquilibriumSolver::open(const SpeciesTable &table, const CellState &
 			paired = false;
 			stale = 0;
 		}
-		const size_t n = c + SUMS + solids + (bound ? 1 : 0) + 1, last = n - 1, edge = last - 1; // (edge: the bound's column, where it holds)
+		const size_t n = c + kinds + solids + (bound ? 1 : 0) + 1, last = n - 1, edge = last - 1; // (edge: the bound's column, where it holds)
 		a.assign(n * n, 0.0);
 		x.assign(n, 0.0);
 		// a row of the system from a weight a species: sum_r weight_r m_r (pi . C_r + K_r . y + theta_r tau) = ... + sum weight_r m_r g_r
+		// (Stage 532: a stratum's own row, where there are several: what a species has in it follows no other stratum's sum)
 		const auto spread = [&](size_t row, size_t r, double weight) {
 			const double coef = weight * m[r];
 			for (size_t j = 0; j < c; ++j) {
 				a[row * n + j] += coef * cm[j][r];
 			}
-			for (size_t s = 0; s < SUMS; ++s) {
-				a[row * n + c + s] += coef * k[r][s];
+			const bool stratum = kinds > SUMS && (row == c + LIQUID || (row >= c + SUMS && row < c + kinds));
+			for (size_t s = 0; s < kinds; ++s) {
+				const bool of_liquid = s == LIQUID || s >= SUMS;
+				a[row * n + c + s] += coef * (stratum && of_liquid ? (row == c + s ? 1.0 : 0.0) : k[r][s]);
 			}
 			a[row * n + last] += coef * theta[r];
 			if (bound) {
@@ -726,7 +755,7 @@ Equilibrium EquilibriumSolver::open(const SpeciesTable &table, const CellState &
 				x[j] = 0.0;
 			}
 		}
-		for (size_t s = 0; s < SUMS; ++s) { // each mixture's sum's change is its species'
+		for (size_t s = 0; s < kinds; ++s) { // each mixture's sum's change is its species'
 			const size_t row = c + s;
 			bool any = false;
 			for (size_t r = 0; r < reacting; ++r) {
@@ -786,7 +815,7 @@ Equilibrium EquilibriumSolver::open(const SpeciesTable &table, const CellState &
 		const double tau = x[last];
 		// each species' step, and how much of it to take
 		double take = 1.0, most = 0.0;
-		for (size_t s = 0; s < SUMS; ++s) {
+		for (size_t s = 0; s < kinds; ++s) {
 			if (total[s] > MAJOR * matter) {
 				most = std::max(most, 5.0 * std::fabs(x[c + s]));
 			} else if (x[c + s] > 0.0 && total[s] > 0.0) {
@@ -819,7 +848,7 @@ Equilibrium EquilibriumSolver::open(const SpeciesTable &table, const CellState &
 			for (size_t j = 0; j < c; ++j) {
 				d += x[j] * cm[j][r];
 			}
-			for (size_t s = 0; s < SUMS; ++s) {
+			for (size_t s = 0; s < kinds; ++s) {
 				d += k[r][s] * x[c + s];
 			}
 			step[r] = d;
