@@ -747,7 +747,7 @@ int self_test(const Options &base) {
 	const Report added = with(more);
 	expect(added.solved == 1 && added.cached == 3, "a rung added to a ladder is the only one solved");
 	nlohmann::json soot = small;
-	soot["field"]["soot"]["form"] = 44.0;
+	soot["field"]["soot"]["strain_per_s"] = 44.0;
 	expect(with(soot).solved == 3, "a change the solver reads solves the rungs again");
 	nlohmann::json bore = small;
 	bore["field"]["bunsen"]["bore_mm"] = 12.0;
