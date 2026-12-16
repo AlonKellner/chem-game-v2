@@ -586,6 +586,10 @@ them. Fix those and push: the next gate runs every shard.
   (`state-run`). The Godot host's suite runs only when git's trees of what it reads changed since it last passed (a
   marker in the cache, `godot-key`).
 
+- (Stage 543, `docs/TDD_543_OBJECTS_SHARED.md`) **Builds share their objects as artifacts**, which any branch reads: each
+  Linux build (a gate's, a remote run's, of either tree) leaves the objects it used (`objects-<tree>-<who>`, two days)
+  and starts from main's cache with the two newest trains' over it, its branch's own two, and on a train each carried
+  branch's newest (`tools/ci.py objects-take`, in `setup-linux`; `objects-pack`).
 - **`gate (<level>)`** (`.github/workflows/gate.yml`): (Stage 224) the release tree on Linux x64, 20 runners at once
   against macOS's 5 (the user, 2026-12-05: most of CI on one OS, the one more abundant and faster, a smoke for
   macOS): one Linux build, its share of the entries (every one but the Mac's: `tools/remote.py share`, the closure of

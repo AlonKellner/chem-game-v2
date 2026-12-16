@@ -1109,6 +1109,9 @@ paragraph: a line break inside one reads as a space.
   asks `SANITIZER_YIELD` for the sanitizers' tree, at most and at least.
 - (Stage 541, `docs/TDD_541_FREE_CORES.md`) `tools/slots.py`'s `with_jobs` (a build's jobs cut to the slots it got),
   `try_take`'s `least`, the places beside the slots (`quick.N`; `quick_run`, `quick_open`, `tree_free`).
+- (Stage 543, `docs/TDD_543_OBJECTS_SHARED.md`) `tools/ci.py`'s `objects_who`, `objects_wanted`, `objects_take`,
+  `objects_pack`; `setup-linux`'s last step, `gate.yml`'s and `remote.yml`'s artifacts `objects-<tree>-<who>` (in place
+  of Stage 392's cache of a train's, and its build step's `at`).
 - (Stage 408, `docs/TDD_408_TRAIN_FIRST.md`) one share of CI's runners for every run but a train's:
   `tools/commit_gate.py`'s `RUNNERS`, `TRAIN_NEEDS`, `held_by_others` (the Linux jobs other runs hold or wait for) and
   `share_now`; `tools/ci.py parallel_of` (every tree off `land/*`) and `tools/remote.py parallel_now` ask it.

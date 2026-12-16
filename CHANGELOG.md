@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-16, Stage 529; the check that nothing changes at once made cheap)
+## 0.543.1 (2026-12-16, Stage 529; the check that nothing changes at once made cheap)
 
 - `docs/TDD_529_SMOOTH_COST.md` (R-SMOOTH-1; GAME_SPEC §12.8, §18 SM1). No digest, record or picture moved.
   - **A whole experiment can be walked**: one to fourteen minutes on a runner, 5.5 on the mean of twelve, where it took
@@ -10,6 +10,15 @@
     `chem_tool smooth ID --every` walks them all.
   - **A game kept while its readings are being logged opens again.** It was refused where a report's answer could not
     be worked out yet.
+
+## 0.543.0 (2026-12-16, Stage 543; CI's builds share what they compiled)
+
+- `docs/TDD_543_OBJECTS_SHARED.md` (T-DEV). No behaviour of the lab changes, and no record does.
+  - **A build on GitHub starts from the objects of the builds most like it**: the newest trains', its branch's own, a
+    train's branches'. It started from main's of up to four hours before, and after a land that changed a header of the
+    kernel every branch compiled four fifths of the tree again.
+  - Stage 392 saved a train's objects for this, where GitHub lets `land/train` alone read them.
+  - Replayed on two days' builds: a train's compile falls from 10 minutes to 7, a branch gate's from 13 to 10.
 
 ## 0.541.2 (2026-12-16, Stage 533; magnesium's flare burns as hot whatever the step)
 
