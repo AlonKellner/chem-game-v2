@@ -259,7 +259,8 @@ def self_test():
 	cases.append(("terms not declared", files, r, names, doc, "'free' is no licence"))
 	r = copy.deepcopy(registry)
 	e = next(e for e in r["entries"] if "measured" in e and "kept" not in e)
-	e["licence"] = next(k for k, v in r["licences"].items() if v["status"] == "restricted")
+	r["licences"]["shut"] = {"status": "restricted", "terms": "all rights reserved"}  # (the data has none since Stage 520)
+	e["licence"] = "shut"
 	cases.append(("restricted with no reason", files, r, names, doc, "its source's terms are restricted"))
 	failed = 0
 	for what, f, r, n, d, expected in cases:

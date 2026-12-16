@@ -174,7 +174,7 @@ TEST_CASE("solution: a neutral solute lowers water's vapour pressure, so the sol
 	const SpeciesTable &t = testing::with_neutral_solute();
 	const SpeciesId urea = t.find("urea_aq");
 	CellState cell{ std::vector<int64_t>(static_cast<size_t>(t.species_count()), 0), 0, {} };
-	const auto at = [&](SpeciesId s) -> int64_t & { return cell.amount[static_cast<size_t>(s.index)]; };
+	const auto at = [&](SpeciesId s) -> SparseCounts::Ref { return cell.amount[static_cast<size_t>(s.index)]; };
 	at(builtin::water) = mol(1.0 / 0.018015).quanta; // a kilogram
 	CHECK(activity(t, cell, builtin::water) == 1.0);
 	at(urea) = mol(1.0).quanta;

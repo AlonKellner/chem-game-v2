@@ -645,6 +645,10 @@ if(CHEM_BUILD_TESTS)
     # none without (1); one substance's; a name of nothing refused
     add_test(NAME chem_tool_provenance COMMAND sh -c "\"$<TARGET_FILE:chem_tool>\" tables --provenance --data ../../data && \"$<TARGET_FILE:chem_tool>\" tables --provenance malachite --data ../../data | grep -q 'estimated, pack official' && ! \"$<TARGET_FILE:chem_tool>\" tables --provenance unobtainium --data ../../data")
     set_property(TEST chem_tool_provenance APPEND PROPERTY LABELS "reads:data")
+    # (Stage 519, GAME_SPEC §4.1 "Estimators") each estimator held to a tenth over its recorded hold-out on the rows the
+    # record holds; and a record that says half the error is refused by the method it names (so the check can fail)
+    add_test(NAME estimates_holdout COMMAND sh -c "\"$<TARGET_FILE:chem_tool>\" estimate --check ../../bench/estimates/holdout.json --data ../../data && sed '/\"kopp\"/,/\"rms\"/s/\"rms\": [0-9.]*/\"rms\": 1.0/' ../../bench/estimates/holdout.json > holdout_better.json && ! \"$<TARGET_FILE:chem_tool>\" estimate --check holdout_better.json --data ../../data 2>estimates_worse.txt && grep -q '^worse: kopp: rms' estimates_worse.txt")
+    set_property(TEST estimates_holdout APPEND PROPERTY LABELS "reads:data" "reads:bench/estimates")
     # (Stage 478, GAME_SPEC §4.1 "A table set") the pressure session played on a table set read now from data/ through
     # the C API (cg_tables_add, cg_tables_load, cg_lab_open_on), against the record the build's own tables made: digest
     # for digest; and a folder that is no table set refused by the file it lacks
@@ -1003,6 +1007,15 @@ if(CHEM_BUILD_TESTS)
             set_tests_properties(pace_${pace_id} PROPERTIES WORKING_DIRECTORY ${CHEM_REPO_ROOT})
             set_property(TEST pace_${pace_id} APPEND PROPERTY LABELS "reads:tools/check_pace.py" "reads:data")
         endforeach()
+    endif()
+    # (Stage 525) a step and a frame cost what is held, not what the table knows: two plays and a frame on a table ten
+    # times the size. (None in a sanitizer's tree: its times are no release build's)
+    add_test(NAME table_cost_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/check_table_cost.py --self-test)
+    set_property(TEST table_cost_self_test APPEND PROPERTY LABELS "reads:tools/check_table_cost.py")
+    if(NOT CHEM_SANITIZE)
+        add_test(NAME table_cost COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/check_table_cost.py $<TARGET_FILE:chem_tool>)
+        set_tests_properties(table_cost PROPERTIES WORKING_DIRECTORY ${CHEM_REPO_ROOT})
+        set_property(TEST table_cost APPEND PROPERTY LABELS "reads:tools/check_table_cost.py" "reads:data")
     endif()
     # (Stage 173) the tool's convergence rows (tools/converge_survey.py reads them): two points of a small experiment,
     # each with its short steps, its spread and each scale's steps and distance

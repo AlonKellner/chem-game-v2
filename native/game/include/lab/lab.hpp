@@ -197,6 +197,11 @@ struct ItemView {
 		double cm3 = 0.0, apex = 0.0, slope = 0.0;
 		bool rain = false;
 		std::vector<std::pair<std::string, double>> solids; // (Stage 476) each species' cm^3 in it
+		// (Stage 500, GAME_SPEC §11 Each deposit its own packing) the share of its bulk they fill, their grains' mean diameter
+		// (um, by volume), and whether it lies level (a sludge of flocs, which flows; its slope none)
+		double share = 0.5, grain_um = 0.0;
+		bool level = false;
+		std::vector<double> grains; // (and how many grains of each of its solids, as `solids` lists them)
 	};
 	std::vector<Stratum> strata;
 	// (Stage 475, GAME_SPEC §13 To a mark) its settled solids as they stand, their gaps and all, mL: a heap's at its
@@ -546,7 +551,7 @@ struct LabView {
 		std::string id, law, table;
 		bool rated = false; // (it has a rate in its table: rated is a law of its)
 	};
-	std::vector<LawView> reaction_laws;
+	std::shared_ptr<const std::vector<LawView>> reaction_laws = std::make_shared<const std::vector<LawView>>(); // (Stage 525: shared by the views of a lab while they say the same)
 	// the equipment, then the signal parts, in the order they were made (one restored from the trash comes last),
 	// then the parts in the trash (Stage 34: place "trash"; with a circuit, what it holds, their `part.in` its id)
 	std::vector<ItemView> items;

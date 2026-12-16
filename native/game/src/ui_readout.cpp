@@ -47,6 +47,9 @@ auto Ui::Impl::at_view(const std::vector<OpticsBody> &bodies, float s) const -> 
 			for (std::array<float, 5> &st : at.strokes) {
 				st = { qx(st[0]), qy(st[1]), qx(st[2]), qy(st[3]), st[4] * scale };
 			}
+			if (at.look != 0) { // (Stage 518) and as large as the view draws it
+				at.look = (at.look * 0x9e3779b97f4a7c15ull ^ std::hash<float>{}(scale)) | 1u;
+			}
 			b.print = &at;
 		}
 		out.push_back(b); // (Stage 46: every body, on the screen or off it: a sensor's frame may be anywhere in the room)

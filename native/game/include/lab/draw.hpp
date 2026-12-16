@@ -19,7 +19,7 @@ struct Taken {
 // one cell a draw may take from: what it held as the draw began
 struct Held {
 	int32_t cell = -1;
-	std::vector<int64_t> amount;
+	chem::SparseCounts amount;
 };
 
 // a solution's volume as `fill` to a mark has it, m^3: its liquids and what is dissolved, each at its molar volume at

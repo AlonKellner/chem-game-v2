@@ -186,13 +186,15 @@ Record<Item::Stratum> make_stratum_record() {
 	f.push_back(num<T>("slope", &T::slope, "slope").always().req());
 	f.push_back(truth<T>("rain", &T::rain, "rain").always().req());
 	f.push_back(list<T>("solids", &T::solids, "solids", stratum_solid_record)); // (Stage 476; none: what lies, at its share)
+	f.push_back(num<T>("share", &T::share, "share").when([](const T &s) { return s.share > 0.0; }).since(500)); // (its packing; none: the bed's)
 	return Record<T>("a deposit of what lies", std::move(f));
 }
 
 // (Stage 476) a solid in a deposit of what lies: its species, m^3
 Record<Item::Stratum::Solid> make_stratum_solid_record() {
 	using T = Item::Stratum::Solid;
-	return Record<T>("a solid in a deposit", { text<T>("species", &T::species, "species").always().req(), num<T>("m3", &T::m3, "m3").always().req() });
+	return Record<T>("a solid in a deposit", { text<T>("species", &T::species, "species").always().req(), num<T>("m3", &T::m3, "m3").always().req(),
+									   num<T>("grains", &T::grains, "grains").when([](const T &s) { return s.grains > 0.0; }).since(500) }); // (none: its solid's mean)
 }
 
 // (Stage 265, GAME_SPEC §11 The floor and its puddles) a puddle: its cell, its heat's edge to the room, its gas's to
@@ -362,6 +364,7 @@ Record<Item> make_item_record() {
 	// (no step and no reading reads them, so the digest does not)
 	f.push_back(list<Item>("strata", ITEM(strata), stratum_record).when([](const Item &x) { return !x.strata.empty(); }).since(473).not_digested());
 	f.push_back(tuple<Item>("point", { num<Item>("m3", ITEM(point_m3)), num<Item>("u", ITEM(point_u)) }).when([](const Item &x) { return x.point_m3 > 0.0; }).since(473).not_digested());
+	f.push_back(list<Item>("tipped", ITEM(tipped), stratum_solid_record).when([](const Item &x) { return !x.tipped.empty(); }).since(500).not_digested()); // (and its grains)
 
 	// each instrument's own settings: a balance (Stage 50), an electrode (Stage 110), a resistor (Stage 140), a
 	// supply (Stage 151), a spectrophotometer (Stage 55) and its holder (Stage 56)
@@ -466,6 +469,7 @@ Record<Item> make_item_record() {
 		"a vessel's wall's contacts, found again from the world's edges at its first step (Stage 53, 71, 80)"));
 	f.push_back(derived<Item>({ "share", "share_energy", "share_for", "share_held_up" }, "a vortex's share as last worked out, and for what (a cache)"));
 	f.push_back(derived<Item>({ "grain_m", "grain_excess", "fine_share", "coarse_fall" }, "(Stage 316) what its solids are, read from it each step its zones settle (a cache)"));
+	f.push_back(derived<Item>({ "many", "bed_field", "gelled" }, "(Stage 500) whether its solids are several, its bed's field and what its cloud gelled at, set as its zones settle, read by its strata in the same step"));
 	f.push_back(derived<Item>({ "gentle", "pour_left_m3" }, "a scripted pour's while: a command waits it out, so no save is made in it"));
 	f.push_back(derived<Item>({ "aired", "drips_m3_s", "streams_m3_s", "drop_for", "drop_m3", "jets_m3_s", "drop_rim_cm", "drop_share" },
 		"what its tip does and what a drop of its liquid is, worked out again at each step (Stage 174)"));
@@ -721,13 +725,8 @@ Record<SavedCell> make_cell_record() {
 				if (!ctx.digest) {
 					return put(c, ctx);
 				}
-				const std::vector<int64_t> &v = grains ? c.state.particles : c.state.amount;
 				json held = json::array();
-				for (size_t k = 0; k < v.size(); ++k) {
-					if (v[k] != 0) {
-						held.push_back({ k, v[k] });
-					}
-				}
+				(grains ? c.state.particles : c.state.amount).each([&](size_t k, int64_t n) { held.push_back({ k, n }); });
 				return held;
 			};
 		}
@@ -935,7 +934,7 @@ Record<SavedLab> make_saved_record() {
 			.always()
 			.req());
 	f.push_back(object<L>("flows",
-		{ plain<L>("energy", IN(flows.energy), schema::ARRAY), nums<L>("grams", IN(flows.grams)), plain<L>("extent", IN(flows.extent), schema::ARRAY),
+		{ plain<L>("energy", IN(flows.energy), schema::ARRAY), nums<L>("grams", IN(flows.grams)), plain<L>("extent", IN(extent), schema::ARRAY),
 			plain<L>("reactions", IN(flows.reactions), schema::UNSIGNED) })
 			.when([](const L &l) { return !l.flows.energy.empty(); })
 			.since(69)
@@ -1505,8 +1504,8 @@ Record<Lab::Impl> make_bench_record() {
 			.not_digested());
 	// not saved (D6): what a lab is made of as it loads, the host's settings and measures, and what a step works out
 	f.push_back(derived<M>({ "sim" }, "the simulation: made of the save's cells, edges and remainders"));
-	f.push_back(derived<M>({ "opened_table", "opened_reactions" }, "the tables the lab is opened on (Stage 148): the caller's, named by the save's ids"));
-	f.push_back(derived<M>({ "own_table", "own_reactions", "models", "own_laws" },
+	f.push_back(derived<M>({ "opened_table", "opened_reactions", "deposits" }, "the tables the lab is opened on (Stage 148): the caller's, named by the save's ids"));
+	f.push_back(derived<M>({ "own_table", "own_reactions", "models", "own_laws", "phase_changes" },
 		"(Stage 362) the tables it runs on: those opened on, or their model's, from the bench's model knobs (saved); (Stage 386) each reaction at its law, from K1 and `laws` (saved)"));
 	f.push_back(derived<M>({ "check", "cost_lab", "cost_check", "stamp", "trial", "journal" }, "the host's settings and measures, and a copy's own name and role: of the lab object, not of what it holds"));
 	f.push_back(derived<M>({ "broken" }, "an invariant failed: the lab takes no more commands; a save of it loads as the state it holds"));
@@ -1517,7 +1516,7 @@ Record<Lab::Impl> make_bench_record() {
 	f.push_back(derived<M>({ "opened", "arranged", "arranged_made" }, "the bench a lab was opened from, the commands it took before any time passed (Stage 198) and what each made (Stage 220): Lab::bench's, not state; a save holds the lab itself"));
 	f.push_back(derived<M>({ "last_taken" }, "the last copy taken out of Supplies: a command's answer to the screen, right after it"));
 	f.push_back(derived<M>({ "restored_notices", "restored_tally" }, "what a load hands on to the step after it (the notices' tally)"));
-	f.push_back(derived<M>({ "read_view", "speciated", "in_water", "above_of", "above_version", "above_edges", "below_of", "shaped_with" }, "caches of what the state implies"));
+	f.push_back(derived<M>({ "read_view", "speciated", "in_water", "above_of", "above_version", "above_edges", "below_of", "shaped_with", "laws_view", "laws_view_of" }, "caches of what the state implies"));
 	f.push_back(derived<M>({ "stood", "spilled_ml" }, "what the tubings saw stand, and the room's spilt liquid as told: found again as a lab loads (Stage 97)"));
 	return Record<M>("bench", std::move(f));
 }

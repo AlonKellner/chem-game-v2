@@ -93,22 +93,24 @@ TEST_CASE("measured: iodine's vapour pressure over its crystals is JANAF's and t
 	CHECK(gas_diffusion(builtin_species(), builtin::iodine_vapour, 333.15) > gas_diffusion(builtin_species(), builtin::iodine_vapour, 298.15));
 }
 
-TEST_CASE("measured: iodine vapour absorbs as Saiz-Lopez et al. measured, in the green most, its 1 nm means near 900 L/mol/cm at 530 to 545 nm (Stage 382)") {
+TEST_CASE("measured: iodine vapour absorbs the green most, as Spietz et al. and Saiz-Lopez et al. measured it, its fine bands smoothed (Stage 382, 520)") {
 	REQUIRE(optics::kind(builtin::iodine_vapour) == optics::Kind::Absorb);
 	const optics::Spectrum &e = optics::spectrum(builtin::iodine_vapour);
 	const auto at = [&](int nm) { return e[static_cast<size_t>(nm - 380)]; };
-	// their 4.24e-18 cm2 at the band head (533.0 nm) is 1109 L/mol/cm; a nanometre's mean holds the bands and the gaps
-	// between them: 911 at 533, the largest 925 at 544
-	CHECK(at(533) == doctest::Approx(911.0).scale(0.0).epsilon(0.005));
+	// Spietz et al. 2006: 2.186e-18 cm2 at 500 nm, where no fine band is
+	CHECK(at(500) * 1000.0 * std::log(10.0) / 6.02214076e23 == doctest::Approx(2.186e-18).scale(0.0).epsilon(0.04));
+	// Saiz-Lopez et al. 2004's nanometre's means there and at 550 nm: 601 and 615 L/mol/cm
+	CHECK(at(500) == doctest::Approx(601.0).scale(0.0).epsilon(0.03));
+	CHECK(at(550) == doctest::Approx(615.0).scale(0.0).epsilon(0.06));
+	// (at the bands' heads, 533 and 544 nm, theirs reach 911 and 925: the smooth curve runs under them)
+	CHECK(at(533) == doctest::Approx(734.4).scale(0.0).epsilon(0.001));
 	const auto most = std::max_element(e.begin(), e.end());
-	CHECK(380 + (most - e.begin()) >= 530);
-	CHECK(380 + (most - e.begin()) <= 550);
-	CHECK(*most < 1109.0 * 1.12);
-	CHECK(*most > 1109.0 * 0.8);
+	CHECK(380 + (most - e.begin()) >= 515);
+	CHECK(380 + (most - e.begin()) <= 535);
 	// violet: green taken, blue and red let through
-	CHECK(at(450) < 0.1 * at(533));
+	CHECK(at(450) < 0.12 * at(533));
 	CHECK(at(650) < 0.06 * at(533));
-	CHECK(at(780) == 0.0);
+	CHECK(at(780) < 0.02 * at(533));
 	// the crystals reflect, darkly
 	REQUIRE(optics::kind(builtin::iodine) == optics::Kind::Reflect);
 	for (const double r : optics::spectrum(builtin::iodine)) {
