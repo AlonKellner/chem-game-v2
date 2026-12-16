@@ -178,6 +178,9 @@ std::vector<std::string> pick_measures(const LabView &view, const std::string &n
 	if (table.has(id) && table.species(id).phase == chem::Phase::Solid && std::find(out.begin(), out.end(), "count") == out.end()) {
 		out.insert(out.end(), { "count", "size" }); // crystals that form later (Stage 130)
 	}
+	if (table.has(id) && table.species(id).phase == chem::Phase::Solid && item->kind == "vessel" && std::find(out.begin(), out.end(), "rests_ml") == out.end()) {
+		out.emplace_back("rests_ml"); // (Stage 485) where a solid put in later rests
+	}
 	return out;
 }
 
