@@ -205,9 +205,11 @@ private:
 };
 
 // the first that either holds, at `s` or after it (two cells read together: what neither holds is nought in both)
+// the larger's size() where there is none, and where one is of fewer species (none: a cell that is not there) the other's
 inline size_t either_from(const SparseCounts &a, const SparseCounts &b, size_t s) {
-	const size_t x = a.from(s), y = b.from(s);
-	return x < y ? x : y;
+	const size_t none = a.size() > b.size() ? a.size() : b.size(), x = a.from(s), y = b.from(s);
+	const size_t in_a = x < a.size() ? x : none, in_b = y < b.size() ? y : none;
+	return in_a < in_b ? in_a : in_b;
 }
 // The same walk over amounts of any kind: the first not nought at `s` or after it. A solve's amounts are real and one a
 // species (a vector, a span): those are looked through

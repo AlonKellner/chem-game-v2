@@ -1210,6 +1210,9 @@ auto Lab::Impl::grams(const Item &x, SpeciesId s) const -> double {
 		// from the view)
 		std::vector<std::pair<SpeciesId, double>> dissolved;
 		for (const CellId c : holding(x)) {
+			if (c.index < 0) {
+				continue; // (nothing's: as World::amount answers of it)
+			}
 			world().snapshot_cell(c).amount.each([&](size_t k, int64_t n) {
 				const SpeciesId held{ static_cast<int32_t>(k) };
 				if (table().species(held).phase == Phase::Aqueous && n > 0) {

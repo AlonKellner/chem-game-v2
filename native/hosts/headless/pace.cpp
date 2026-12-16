@@ -32,6 +32,7 @@
 #include <nlohmann/json.hpp>
 
 #include <algorithm>
+#include <bit>
 #include <cinttypes>
 #include <csignal>
 #include <cstdio>
@@ -458,6 +459,29 @@ nlohmann::json summary(const std::vector<Sample> &of) {
 	return out;
 }
 
+// (Stage 525) what a lab's vessels hold and stand at, to the last bit, as one number: each item's substances by their
+// ids and amounts, its temperature; the bench's energy. The same on a table padded by copies, none of which is held, as
+// on the table itself
+std::string held_hash(const lab::Lab &lab) {
+	uint64_t h = 1469598103934665603ull;
+	const auto take = [&](uint64_t v) { h = (h ^ v) * 1099511628211ull; };
+	const lab::LabView view = lab.view();
+	for (const lab::ItemView &item : view.items) {
+		take(std::bit_cast<uint64_t>(item.celsius));
+		for (const lab::SubstanceView &s : item.contents) {
+			for (const char c : s.species) {
+				take(static_cast<unsigned char>(c));
+			}
+			take(std::bit_cast<uint64_t>(s.mol));
+			take(std::bit_cast<uint64_t>(s.g));
+		}
+	}
+	take(std::bit_cast<uint64_t>(view.energy_j));
+	char text[24];
+	std::snprintf(text, sizeof text, "%016" PRIx64, h);
+	return text;
+}
+
 // (Stage 399) pace's samples where a step's gestures are made and each minute of its wait after, as pace() takes them
 struct PaceTaken {
 	std::vector<Sample> samples, target;
@@ -792,8 +816,8 @@ int pace(int argc, char **argv) {
 			std::printf("%s\n", nlohmann::json({ { "id", id }, { "samples", 0 }, { "ended", ended }, { "converge", converge_rows } }).dump().c_str());
 			return ended == "complete" ? 0 : 1;
 		}
-		// (Stage 525) what the play came to and what it cost: the steps, the clock, every reading at its end as one hash
-		std::printf("%s\n", nlohmann::json({ { "id", id }, { "samples", 0 }, { "ended", ended }, { "steps", ui->lab().step() }, { "ticks", ui->lab().ticks() }, { "work", work }, { "species", tables.species->species_count() } }).dump().c_str());
+		// (Stage 525) what the play came to and what it cost: the steps, the clock, what every cell holds as it ends
+		std::printf("%s\n", nlohmann::json({ { "id", id }, { "samples", 0 }, { "ended", ended }, { "steps", ui->lab().step() }, { "ticks", ui->lab().ticks() }, { "state", held_hash(ui->lab()) }, { "work", work }, { "instructions", lab::work_is_instructions() }, { "species", tables.species->species_count() } }).dump().c_str());
 		return !sampled && ended == "complete" ? 0 : 1;
 	}
 	nlohmann::json out = summary(samples);

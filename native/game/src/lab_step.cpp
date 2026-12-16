@@ -38,6 +38,14 @@ auto Lab::Impl::detect(bool quiet) -> void {
 	flowing.resize(items.size(), 0);
 	water_g.resize(items.size(), 0.0);
 	touched.resize(items.size(), 0);
+	const auto held_next = [&](CellId c, size_t k) { // (Stage 525) the next species a cell holds; none of a cell that is not there
+		if (c.index < 0 || c.index >= world().cell_count()) {
+			return species;
+		}
+		const chem::SparseCounts &held = world().snapshot_cell(c).amount;
+		const size_t at = held.from(k);
+		return at < held.size() ? at : species;
+	};
 	for (size_t i = 0; i < items.size(); ++i) {
 		const Item &x = items[i];
 		if (!holds_matter(x)) {
@@ -48,9 +56,9 @@ auto Lab::Impl::detect(bool quiet) -> void {
 			// (Stage 265: and every puddle's, what is on the floor; `tray_g` is all of it, its key kept)
 			double held = 0.0;
 			const auto next = [&](size_t k) { // (Stage 525) the species any of it holds: the others weigh nothing
-				size_t at = world().snapshot_cell(x.cell).amount.from(k);
+				size_t at = held_next(x.cell, k);
 				for (const Puddle &p : puddles) {
-					at = p.used ? std::min(at, world().snapshot_cell(p.cell).amount.from(k)) : at;
+					at = p.used ? std::min(at, held_next(p.cell, k)) : at;
 				}
 				return at;
 			};
@@ -77,7 +85,7 @@ auto Lab::Impl::detect(bool quiet) -> void {
 		const auto next = [&](size_t k) {
 			size_t at = next_on(&present[i * species], species, k);
 			for (const CellId c : its) {
-				at = std::min(at, world().snapshot_cell(c).amount.from(k));
+				at = std::min(at, held_next(c, k));
 			}
 			return at;
 		};
