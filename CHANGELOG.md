@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-16, Stage 537; every experiment seen close)
+## 0.545.2 (2026-12-16, Stage 537; every experiment seen close)
 
 - `docs/TDD_537_SEEN_CLOSE.md` (GAME_SPEC §12.1, §12.3, §18 O42, O43; T-REN-ZOOM-11, R-GPU-5). The lab is as it was: every
   digest, record and session.
