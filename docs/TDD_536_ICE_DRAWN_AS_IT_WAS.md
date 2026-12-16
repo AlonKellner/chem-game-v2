@@ -70,18 +70,20 @@ The picture is nearer the truth, by half: its pixels' refining was started again
 
 ## 5. The A/B
 
-Stage 528's tip (2445aee1e) against this stage, each a whole project with its pictures built ahead; M3 Pro, the governor on,
-unwaited frames, turn about, two runs each. A frame's mean in ms:
+On main as merged (653a5864c: Stages 530, 485 and 534) with Stage 528: this stage's tree against the same tree with main's
+`optics_scene.cpp`, each a whole project with its pictures built ahead; M3 Pro, the governor on, unwaited frames, turn
+about, two runs each. A frame's mean in ms:
 
 | `nested.json` | Before | Over 8.34 ms | Over 16.7 | This stage | Over 8.34 | Over 16.7 |
 |---|---|---|---|---|---|---|
-| settled, at the fit | 6.47, 6.27 | 45, 37 of 250 | 2, 3 | 4.27, 4.24 | 18, 15 | 1 |
-| **seen close, held** | **31.65, 31.61** | 233 of 250 | 205 | **12.57, 12.39** | 105, 100 | 58 |
-| the bench whole | 5.71, 5.30 | 2, 0 of 60 | 0 | 3.71, 3.63 | 0 | 0 |
-| the bath carried | 4.57, 4.44 | 0 of 60 | 0 | 4.54, 4.70 | 0 | 0 |
-| set down | 4.89, 4.78 | 16, 17 of 250 | 6, 5 | 3.47, 3.46 | 10 | 2 |
+| settled, at the fit | 6.31, 6.34 | 42, 40 of 250 | 1, 2 | 4.66, 4.72 | 32, 31 | 1 |
+| the zoom | 3.95, 4.38 | 1 of 16 | 1 | 2.07, 2.16 | 0 | 0 |
+| **seen close, held** | **30.22, 31.77** | 217, 232 of 250 | 205 | **12.72, 13.10** | 127, 142 | 58 |
+| the bench whole | 3.91, 5.43 | 0, 2 of 60 | 0 | 3.41, 3.55 | 0 | 0 |
+| the bath carried | 4.19, 4.56 | 0 of 60 | 0 | 4.18, 4.38 | 0 | 0 |
+| set down | 3.46, 4.86 | 4, 17 of 250 | 2, 5 | 2.95, 3.05 | 5, 3 | 2 |
 
-The demo's play (`cost.json`: settled, carried, poured, stirred) is as it was: 1.5, 4, 5 and 5 ms on both.
+The demo's play (`cost.json`: settled, carried, poured, stirred) is as it was: carried 4.2 to 4.7 ms, poured 5.2 to 5.3, stirred 5.3 to 5.4 on both.
 
 ## 6. Tests
 
@@ -97,8 +99,7 @@ The demo's play (`cost.json`: settled, carried, poured, stirred) is as it was: 1
 ## 7. Open
 
 - **Seen close, the view is still over 8.33 ms on average.** What is left comes in bursts: at each visible melt, the beams
-  that cross the cone are traced in four turns (Stage 464), a few frames of some 35 ms each in the run of 2026-12-16 with
-  §2 alone. Turns as many as the frame bears would level them.
+  that cross the cone are traced in four turns (Stage 464), four frames of 26
+  to 34 ms each, about every 19 frames; between them a frame is 6 to 10 ms. Turns as many as the frame bears would level
+  them.
 - **An opaque heap** is held to a 64th (Stage 431). Whether a 16th is as little seen there was not looked into.
-- **Stage 534** (the screen's pool of kept beams whole at open, and the colouring's stride) changes these views: to be timed
-  again on it.
