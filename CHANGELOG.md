@@ -48,19 +48,6 @@
   - **`density_column`** (year 1): four tinted salt solutions laid gently in a cylinder, six kinds of bead each
     resting on the first liquid denser than it.
 
-## Unreleased (2026-12-15, Stage 500; each deposit its own packing and grains)
-
-- `docs/TDD_500_EACH_DEPOSIT.md` (GAME_SPEC §11 "Each deposit its own packing", §20; T-LIQ-20 part 4; the user's ask).
-  - **Each deposit packs at its own share**, by its own grains and under the weight on it: a heap of copper oxide stays
-    a heap under a loose sludge of copper hydroxide, and a sludge with a load on it packs sooner. A sludge kept as several
-    deposits packs as one.
-  - **Each keeps its own grain size**: a coarse heap's does not shrink as fine grains of the same solid form over it.
-  - **A cloud clumps, falls and shades by its own grains**, not by the mean of its and the heap's; a turbidity sensor
-    reads those.
-  - **The picture**: each deposit at its own bulk, a heap standing while the sludge rises about it and hidden
-    where the sludge buries it. Thirteen experiments' records made again, every reading within its resolution. The per-pixel source
-    is unchanged. A vessel of one kind of grain is as it was, to the bit.
-
 ## 0.520.2 (2026-12-15, Stage 518; a kept beam stands while nothing moved where its rays flew)
 
 - `docs/TDD_518_WHERE_ITS_RAYS_FLEW.md` (GAME_SPEC §12.3, §18 O12; R-GPU-5). The lab is as it was: every digest, record and session.
