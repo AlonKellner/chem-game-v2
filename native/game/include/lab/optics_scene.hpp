@@ -333,6 +333,9 @@ struct OpticsScene {
 	// (Stage 114) whether a rectangle's rays may reach a complex of more than one body (the passes there run compiled with
 	// OPTICS_GROUPS; such rectangles come first, so that a pixel in two is stepped by the first: Stage 33)
 	std::vector<int32_t> rectangle_groups;
+	// (Stage 549) what the screen's open panels hide of the pass (left, top, right, bottom each): stepped by none of a
+	// host's passes, read by none of its exposure's meter (optics_leave_out); made anew with each scene composed
+	std::vector<float> covers;
 	// each body's glassware, if it is made as one (GAME_SPEC §12.3, Stage 24): its whole shape, which the truth
 	// traces (null: a cylinder, a prism, a ball, a thing of the lab)
 	std::vector<const glass::Vessel *> vessels;
@@ -703,6 +706,11 @@ double optics_cover(const OpticsScene &scene, int x, int y);
 // what a pixel meets first) and stand in none of the scene's rectangles: neither of a host's passes steps them (the
 // screen's leaves them to the rectangles', which runs over its rectangles alone), so they keep what they showed
 int optics_unbeamed(const OpticsScene &scene, int x, int y, int w, int h, int *first_x = nullptr, int *first_y = nullptr);
+// (Stage 549) What opaque boxes painted over the pass hide (each left, top, right, bottom on the pass's screen: an open
+// notebook) is left out of the scene's rectangles, and the boxes kept as its `covers`: nothing is traced for a pixel nobody
+// sees. A rectangle is cut into the parts beside a box, each its body's and its group's, in its place in the order: every
+// pixel outside the boxes is stepped by the rectangle that stepped it, and none inside one by any.
+void optics_leave_out(OpticsScene &scene, const std::vector<std::array<float, 4>> &boxes);
 // (Stage 233, GAME_SPEC §11 Bubbles as a texture) the weight a source's bubbles put on its mean extinction at a point,
 // by the pass's own source (bubble_weight: its arguments there); its mean over the lanes and the phase is one.
 // `section_cm`: the round section's radius the bubbles fill (each there by the chord at its own place); 0, a chord the

@@ -217,7 +217,7 @@ void main() {
 		return;
 	}
 #endif
-	ivec2 at = ivec2(gl_GlobalInvocationID.xy);
+	ivec2 at = ivec2(gl_GlobalInvocationID.xy) + ivec2(params.left, params.top); // (Stage 549: round what a panel hides)
 	uint me = gl_LocalInvocationIndex;
 	float y = 0.0;
 	if (at.x < imageSize(shown_image).x && at.y < imageSize(shown_image).y) { // (Stage 255: a pass's own size)
@@ -241,7 +241,7 @@ void main() {
 		barrier();
 	}
 	if (me == 0u) {
-		int bx = int(gl_WorkGroupID.x) * OPTICS_GROUP_X / 120, by = int(gl_WorkGroupID.y) * OPTICS_GROUP_Y / 120;
+		int bx = (int(gl_WorkGroupID.x) * OPTICS_GROUP_X + params.left) / 120, by = (int(gl_WorkGroupID.y) * OPTICS_GROUP_Y + params.top) / 120;
 		if (bx < METER_X && by < METER_Y) {
 			atomicAdd(exposure_buffer.sums[by * METER_X + bx], uint(meter_sum[0] * 256.0 + 0.5));
 		}
@@ -1452,6 +1452,10 @@ void OpticsCompute::upload(const cg_optics &optics) {
 	phase_span_ = optics.phase_span;
 	// where the passes over the pixels read by their own rays run
 	rectangles_.assign(optics.rectangles, optics.rectangles + (optics.rectangles != nullptr && optics.rectangle_count > 0 ? 4 * optics.rectangle_count : 0));
+	// (Stage 549) and what the open panels hide, stepped by no pass; where one has gone, its place is shown again
+	const std::vector<float> covers(optics.covers, optics.covers + (optics.covers != nullptr ? 4 * std::max(0, optics.cover_count) : 0));
+	show_again_ = show_again_ || (covers != covers_ && !covers_.empty());
+	covers_ = covers;
 	rectangle_groups_.assign(static_cast<size_t>(optics.rectangle_count > 0 ? optics.rectangle_count : 0), 0);
 	if (optics.rectangle_groups != nullptr) {
 		rectangle_groups_.assign(optics.rectangle_groups, optics.rectangle_groups + optics.rectangle_count);
@@ -1773,6 +1777,16 @@ void OpticsCompute::run(double budget, bool again) {
 		rd_->buffer_update(asked_, 24, 4, bytes);
 		unkept_sent_ = unkept_;
 	}
+	if (show_again_) {
+		// (Stage 549) a panel has gone: what it hid is shown as of now, with the exposure and the bubbles' phase that moved
+		// meanwhile (a settled pixel is otherwise shown again only in the frame either moves)
+		godot::PackedByteArray bytes;
+		bytes.resize(4);
+		const uint32_t one = 1;
+		std::memcpy(bytes.ptrw(), &one, 4);
+		rd_->buffer_update(exposure_, 8, 4, bytes);
+		show_again_ = false;
+	}
 	stamp_ = stamp_ % 8000000 + 1; // (a float holds it and a half more exactly, Stage 495; 0 is no run)
 	// (Stage 90) the frame's seconds, for the exposure's step: none for a frame run again. (Stage 280) the host's frame's,
 	// as it gave them (set_frame_seconds): a play's exposure steps alike at every run
@@ -1870,7 +1884,27 @@ void OpticsCompute::run(double budget, bool again) {
 	// the whole screen, with nothing of the reading by a pixel's own rays: what a pass costs follows what its shader
 	// could do (measured, Stage 21: with the other readings in it, a settled pass 0.58 ms and a restarting one 2.15;
 	// without, nothing and 1.56)
-	pass_over(SCREEN, 0, 0, width_, height_);
+	// (Stage 549) round what an open panel hides: the parts of the screen beside its boxes, as few as they cut it into
+	std::vector<std::array<int32_t, 4>> seen{ { 0, 0, width_, height_ } };
+	for (size_t i = 0; i + 3 < covers_.size(); i += 4) {
+		const int32_t c[4] = { static_cast<int32_t>(covers_[i]), static_cast<int32_t>(covers_[i + 1]), static_cast<int32_t>(covers_[i + 2]), static_cast<int32_t>(covers_[i + 3]) };
+		std::vector<std::array<int32_t, 4>> parts;
+		for (const std::array<int32_t, 4> &r : seen) {
+			const int32_t t = std::clamp(c[1], r[1], r[3]), b = std::clamp(c[3], t, r[3]);
+			for (const std::array<int32_t, 4> &p : { std::array<int32_t, 4>{ r[0], r[1], r[2], t }, { r[0], b, r[2], r[3] }, { r[0], t, std::clamp(c[0], r[0], r[2]), b }, { std::clamp(c[2], r[0], r[2]), t, r[2], b } }) {
+				if (p[2] > p[0] && p[3] > p[1]) {
+					parts.push_back(p);
+				}
+			}
+		}
+		seen = std::move(parts);
+	}
+	const auto pass_seen = [&](int pass) {
+		for (const std::array<int32_t, 4> &r : seen) {
+			pass_over(pass, r[0], r[1], r[2], r[3]);
+		}
+	};
+	pass_seen(SCREEN);
 	cut(0);
 	// then, over the rectangles where pixels can be read by their own rays: the corners of their pixels first (Stage
 	// 33), then the pixels (Stage 29).
@@ -1976,7 +2010,7 @@ void OpticsCompute::run(double budget, bool again) {
 	}
 	// (Stage 90) the meter over the whole screen, then the exposure's step, for the next frame's pixels
 	rd_->compute_list_add_barrier(list);
-	pass_over(METER, 0, 0, width_, height_);
+	pass_seen(METER);
 	rd_->compute_list_add_barrier(list);
 	pass_over(EXPOSE, 0, 0, 1, 1);
 	rd_->compute_list_end();
@@ -2048,6 +2082,7 @@ void OpticsCompute::dispatch_resample(const float now[4], const float from[4], c
 		return;
 	}
 	const bool rest = mode == 1;
+	show_again_ = show_again_ || (rest && !covers_.empty()); // (Stage 549: what a panel hid, carried into sight by the view)
 	Params params{ frame_, parity_, 0.0f, static_cast<float>(width_ * height_), 0, 0, width_, height_, -1, stamp_, ray_points_, 0.0f, {}, {}, {}, mode, room_level_, 0, wall_tiles_at_, 0, 0, phase_, -1.0f }; // (Stage 333: listed, the wall's tiles)
 	std::copy(now, now + 4, params.view_now);
 	std::copy(from, from + 4, params.view_from);

@@ -76,6 +76,24 @@ auto Ui::Impl::clip_rectangles() -> void {
 	scene.rectangle_groups = groups_kept; // (Stage 114)
 }
 
+auto Ui::Impl::covers() const -> std::vector<std::array<float, 4>> {
+	std::vector<std::array<float, 4>> out;
+	const auto hides = [&](bool open, const Rect &r) {
+		const float l = std::ceil((pass_scale * r.x + 1.0f) / 8.0f) * 8.0f, t = std::ceil((pass_scale * r.y + 1.0f) / 8.0f) * 8.0f;
+		const float right = std::floor((pass_scale * (r.x + r.w) - 1.0f) / 8.0f) * 8.0f, b = std::floor((pass_scale * (r.y + r.h) - 1.0f) / 8.0f) * 8.0f;
+		if (open && right > l && b > t) {
+			out.push_back({ l, t, right, b });
+		}
+	};
+	hides(notebook_open, NOTEBOOK);
+	hides(notices_open, NOTICES);
+	hides(debug_open, DEBUG);
+	hides(draft.edit != Draft::None, EDITOR);
+	hides(panel, PANEL);
+	hides(menu && !(catalogue.empty() && journals_listed.empty()), menu_rect());
+	return out;
+}
+
 auto Ui::Impl::read_probes(const std::vector<OpticsBody> &bodies, size_t probes_from, size_t probes_to, const OpticsRoom &room) -> void {
 	std::vector<int> showing, cams;
 	for (int i = 0; i < static_cast<int>(view.items.size()); ++i) {

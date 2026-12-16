@@ -696,6 +696,38 @@ surface::Liquid optics_liquid(double capillary_cm, double wall_cos, double dry_c
 	return surface::Liquid{ capillary_cm > 0.0 ? std::exp(stepped(std::log(capillary_cm))) : 0.0, stepped(wall_cos), stepped(dry_cos), runs };
 }
 
+// (Stage 549) the rectangles less what opaque boxes over the pass cover
+void optics_leave_out(OpticsScene &scene, const std::vector<std::array<float, 4>> &boxes) {
+	scene.covers.clear();
+	for (const std::array<float, 4> &c : boxes) {
+		scene.covers.insert(scene.covers.end(), c.begin(), c.end());
+		std::vector<float> parts;
+		std::vector<int> bodies;
+		std::vector<int32_t> groups;
+		for (size_t k = 0; k * 4 + 3 < scene.rectangles.size(); ++k) {
+			const float l = scene.rectangles[k * 4], t = scene.rectangles[k * 4 + 1], r = scene.rectangles[k * 4 + 2], b = scene.rectangles[k * 4 + 3];
+			const auto part = [&](float x0, float y0, float x1, float y1) {
+				if (x1 > x0 && y1 > y0) {
+					parts.insert(parts.end(), { x0, y0, x1, y1 });
+					bodies.push_back(scene.rectangle_bodies[k]);
+					groups.push_back(k < scene.rectangle_groups.size() ? scene.rectangle_groups[k] : 0);
+				}
+			};
+			if (!(c[0] < r && l < c[2] && c[1] < b && t < c[3])) {
+				part(l, t, r, b);
+				continue;
+			}
+			part(l, t, r, std::min(b, c[1])); // above it, under it, and beside it between the two
+			part(l, std::max(t, c[3]), r, b);
+			part(l, std::max(t, c[1]), std::min(r, c[0]), std::min(b, c[3]));
+			part(std::max(l, c[2]), std::max(t, c[1]), r, std::min(b, c[3]));
+		}
+		scene.rectangles = std::move(parts);
+		scene.rectangle_bodies = std::move(bodies);
+		scene.rectangle_groups = std::move(groups);
+	}
+}
+
 void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vector<OpticsBody> &as_given) {
 	// (Stage 148, GAME_SPEC §13, A lab's tables) the table a substance's name is found in (its id: what the generated
 	// optical data are read by): the room's lab's
@@ -2942,6 +2974,7 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 	// The rectangles the passes over the pixels read by their own rays run over (Stage 29): one for every body that
 	// bends, and every grating; with the table, so the scene's revision covers them
 	scene.rectangles.clear();
+	scene.covers.clear();
 	scene.rectangle_bodies.clear();
 	scene.rectangle_groups.clear();
 	// (Stage 114) where a complex of more than one body may be reached: the box of its bodies' rectangles, grown by half

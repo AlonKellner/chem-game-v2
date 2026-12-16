@@ -1200,6 +1200,7 @@ const OpticsScene &Ui::optics() {
 		return impl_->shown_scene->optics();
 	}
 	impl_->compose();
+	optics_leave_out(impl_->scene, impl_->covers()); // (Stage 549)
 	return impl_->scene;
 }
 
