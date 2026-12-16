@@ -6,6 +6,7 @@
 		"cap_shear_s": 30,
 		"breakup": 0.5,
 		"cohesive_um": 20,
+		"cohesive_um_of": { "polypropylene": 0, "polyethylene": 0, "polystyrene": 0, "nylon_66": 0, "pmma": 0, "pet": 0 },
 		"spread": 0.5
 	},
 	"drag": {

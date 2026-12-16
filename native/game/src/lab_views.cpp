@@ -477,6 +477,7 @@ auto Lab::Impl::item_view(const Item &item, bool shaped, bool bubbling, bool lit
 		const Whole all = whole_of(item);
 		solids_are(item, all);
 		const Zones z = sized(item, set_of(item, false), all);
+		v.cloud_ml = z.solids > 0.0 && all.liquid_m3 > 0.0 && z.beyond + z.bulk > 0.0 ? (z.beyond + cloud_top(z)) / (z.beyond + z.bulk) : -1.0; // (a share here: of what it holds, below)
 		double flocs_face = 0.0, face = 0.0;
 		for (const Sized &p : z.parts) { // (Stage 513)
 			v.held_sizes.push_back({ std::string(m.table().species(SpeciesId{ static_cast<int32_t>(p.species) }).id), p.m3 * 1e6, p.m3 / (3.14159265358979323846 / 6.0 * p.size_m * p.size_m * p.size_m) });
@@ -694,6 +695,11 @@ auto Lab::Impl::item_view(const Item &item, bool shaped, bool bubbling, bool lit
 				}
 			}
 		}
+		if (v.cloud_ml >= 0.0) { // (Stage 522)
+			v.cloud_ml *= v.condensed_ml;
+		} else if (item.kind == Kind::Vessel && item.lying_m3 > 0.0 && v.liquid_ml > 0.0) { // (all of it down, and no flocs: its bed)
+			v.cloud_ml = std::min(item.lying_m3 * 1e6 / v.bed_share, v.condensed_ml);
+		}
 		if (v.liquid_ml > 0.0) { // (Stage 427) and its liquids' volume of mixing (ethanol in water takes less than the two apart)
 			const double liquids = chem::volume_of_mixing(table, cell, kelvin > 0.0 ? kelvin : T0, false);
 			v.liquid_ml += liquids * 1e6;
@@ -791,6 +797,9 @@ auto Lab::Impl::item_view(const Item &item, bool shaped, bool bubbling, bool lit
 				const double marks = m.drawn(item, Knob::ReadingTolerance, item.id + ":marks");
 				v.read_ml = instruments::marks_ml(v.liquid_ml, m.digits(item, g->marks_ml), g->marks_error, marks);
 				v.print_scale = 1.0 + g->marks_error * marks; // (Stage 345: its print, as read)
+				if (v.cloud_ml >= 0.0) { // (Stage 522) and where its cloud's top stands
+					v.read_cloud_ml = instruments::marks_ml(v.cloud_ml, m.digits(item, g->marks_ml), g->marks_error, marks);
+				}
 				for (SubstanceView &row : v.contents) { // (Stage 485) where a solid rests, by the same marks
 					if (row.rests_ml >= 0.0) {
 						row.read_rests_ml = instruments::marks_ml(row.rests_ml, m.digits(item, g->marks_ml), g->marks_error, marks);
@@ -822,6 +831,9 @@ auto Lab::Impl::item_view(const Item &item, bool shaped, bool bubbling, bool lit
 				} else if (g->graduation_ml > 0.0) {
 					v.read_ml = instruments::rounded(v.condensed_ml + g->tolerance_ml * share * std::clamp(v.condensed_ml / g->nominal_ml, 0.0, 1.0), m.digits(item, g->graduation_ml / 10.0));
 					v.marks_ml = g->graduation_ml;
+					if (v.cloud_ml >= 0.0) { // (Stage 522)
+						v.read_cloud_ml = instruments::rounded(v.cloud_ml + g->tolerance_ml * share * std::clamp(v.cloud_ml / g->nominal_ml, 0.0, 1.0), m.digits(item, g->graduation_ml / 10.0));
+					}
 					for (SubstanceView &row : v.contents) { // (Stage 485) where a solid rests, on the same scale
 						if (row.rests_ml >= 0.0) {
 							row.read_rests_ml = instruments::rounded(row.rests_ml + g->tolerance_ml * share * std::clamp(row.rests_ml / g->nominal_ml, 0.0, 1.0), m.digits(item, g->graduation_ml / 10.0));

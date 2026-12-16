@@ -64,12 +64,23 @@ const Object &tutorial();
 
 // ---- the bench (chem-bench/2, /1; Lab::open, lab.cpp) --------------------------------------------------------------
 
+// (Stage 522, GAME_SPEC §9 Sizes)
+const Object &grain_size() {
+	static const Object o{ .name = "a size",
+		.keys = {
+			K("um", NUMBER).req().u("um").d("its grains' diameter"),
+			K("share", NUMBER).req().d("its share of the solid, by weight (the shares as they come to one)"),
+		} };
+	return o;
+}
+
 const Object &amount() {
 	static const Object o{ .name = "an amount",
 		.keys = {
 			K("mol", NUMBER | ARRAY).u("mol").el(NUMBER).len(2).d("moles, or (Stage 54: an unknown) a range [low, high] drawn once by the seed"),
 			K("g", NUMBER | ARRAY).u("g").el(NUMBER).len(2).d("grams (by the species' molar mass), or a range [low, high] drawn once by the seed"),
 			K("particles", INTEGER).d("how many particles (grains, crystals) a solid is in"),
+			K("sizes", ARRAY).el(OBJECT).of_(grain_size()).d("a solid of several grain sizes, one to eight, in place of particles"),
 		} };
 	return o;
 }
@@ -964,6 +975,7 @@ const Object &condition() {
 			K("submitted", BOOL).d("it is in the outbox"),
 			K("stirred", BOOL).d("it is stirred"),
 			K("spinning", BOOL).d("(Stage 468) a centrifuge's rotor turns"),
+			K("turning", BOOL).d("(Stage 522) its liquid turns: stirred, or not yet at rest since"),
 			K("lit", BOOL).d("(Stage 124) a spirit burner is lit"),
 			K("capped", BOOL).d("its cap is on; (Stage 101) a bell jar's stopcock shut"),
 			K("pumping", BOOL).d("(Stage 101) a bell jar's pump runs"),

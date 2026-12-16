@@ -1,4 +1,6 @@
 // Several grain sizes settling in a vessel (GAME_SPEC §6, Sizes settling; Stage 513, docs/TDD_513_SIZES_SETTLE.md).
+#include "lab/conditions.hpp"
+#include "lab/glassware.hpp"
 #include "lab/lab.hpp"
 
 #include <doctest/doctest.h>
@@ -282,6 +284,97 @@ TEST_CASE("sizes settle: the clear top of the coarse poured off, the fines of it
 	CHECK(held(*poured, false) + off == doctest::Approx(held(*let_be, false)).epsilon(0.05));
 }
 
+TEST_CASE("sizes settle: a jar set out in several sizes holds each, by weight; what is tipped from it keeps them; with sizes off, one size of as many grains; a bench that cannot be is refused, with why (Stage 522)") {
+	const std::string mixed = R"({"polystyrene": {"g": 0.5, "sizes": [{"um": 120, "share": 2}, {"um": 60, "share": 1}, {"um": 40, "share": 1}]}})";
+	const auto sizes = [](lab::Lab &l, const std::string &id) {
+		const json report = json::parse(l.report()); // (kept while it is read)
+		for (const json &i : report.at("items")) {
+			if (i.at("id") != id) {
+				continue;
+			}
+			for (const json &c : i.at("contents")) {
+				if (c.at("species") == "polystyrene") {
+					return c;
+				}
+			}
+		}
+		return json();
+	};
+	auto l = open(vessel("jar", 2, mixed) + "," + vessel("into", 9, R"({"water": {"g": 100}})"));
+	const json jar = sizes(*l, "jar");
+	MESSAGE(jar.dump());
+	REQUIRE(jar.at("sizes").size() == 3);
+	const double um[] = { 120.0, 60.0, 40.0 }, share[] = { 0.5, 0.25, 0.25 };
+	for (size_t k = 0; k < 3; ++k) {
+		CHECK(std::abs(jar.at("sizes")[k].at("size_um").get<double>() / um[k] - 1.0) < 2e-3);
+		CHECK(std::abs(jar.at("sizes")[k].at("share").get<double>() / share[k] - 1.0) < 1e-6);
+	}
+	ok(*l, R"({"do": "tip", "species": "polystyrene", "from": "jar", "to": "into", "all": true})");
+	wait(*l, 5);
+	CHECK(sizes(*l, "into").at("sizes").size() == 3);
+	std::string why;
+	auto one = lab::Lab::open(R"({"format": "chem-bench/2", "grid": [28, 15], "room": {"celsius": 20, "air_mol": 1000}, "knobs": {"kinetics.sizes": false}, "items": [)" + vessel("jar", 2, mixed) + "]}", why);
+	REQUIRE_MESSAGE(one != nullptr, why);
+	wait(*one, 0.1); // (a knob is taken up as the lab steps)
+	CHECK(!sizes(*one, "jar").contains("sizes"));
+	CHECK(sizes(*one, "jar").at("particles") == jar.at("particles"));
+	const auto refused = [&](const std::string &contents) {
+		why.clear();
+		return lab::Lab::open(R"({"format": "chem-bench/2", "grid": [28, 15], "room": {"celsius": 20, "air_mol": 1000}, "items": [)" + vessel("jar", 2, contents) + "]}", why) == nullptr && !why.empty();
+	};
+	CHECK(refused(R"({"polystyrene": {"g": 1, "particles": 10, "sizes": [{"um": 60, "share": 1}]}})"));
+	CHECK(refused(R"({"polystyrene": {"g": 1, "sizes": []}})"));
+	CHECK(refused(R"({"polystyrene": {"g": 1, "sizes": [{"um": 0, "share": 1}]}})"));
+	CHECK(refused(R"({"water": {"g": 1, "sizes": [{"um": 60, "share": 1}]}})"));
+	MESSAGE(why);
+}
+
+TEST_CASE("sizes settle: where a cloud's top stands is read on its vessel's scale: it comes down at its grains' hindered speed, slower the more there is, to its sediment's level (Stage 522)") {
+	// (acrylic beads of one size, 60 um, in a 100 mL cylinder at 1 and at 12 % of it by volume)
+	std::vector<double> speeds;
+	for (const double g : { 1.3, 14.6 }) {
+		const double cm = 60e-4;
+		auto l = open(vessel("cylinder", 2, json{ { "water", { { "g", 88 } } }, { "pmma", { { "g", g }, { "particles", static_cast<int64_t>(g / 1.19 / (3.14159265358979323846 / 6.0 * cm * cm * cm)) } } } }.dump(), R"("measuring_cylinder", "volume_ml": 100)"));
+		ok(*l, R"({"do": "stir", "vessel": "cylinder", "on": true})");
+		wait(*l, 60);
+		const double whole = item(*l, "cylinder").cloud_ml, all = item(*l, "cylinder").condensed_ml;
+		CHECK(whole == doctest::Approx(all).epsilon(0.02));
+		ok(*l, R"({"do": "stir", "vessel": "cylinder", "on": false})");
+		std::vector<double> at;
+		std::string told;
+		double last = all;
+		for (int k = 0; k < 1200; ++k) {
+			wait(*l, 1);
+			const lab::ItemView v = item(*l, "cylinder");
+			CHECK(v.cloud_ml >= 0.0);
+			CHECK(v.cloud_ml <= last + 1e-6);
+			last = v.cloud_ml;
+			at.push_back(last);
+			if (k % 100 == 0) {
+				told += " " + std::to_string(last);
+			}
+			const auto read = lab::measure(l->view(), lab::Quantity{ "cylinder", "cloud_ml", "g" });
+			REQUIRE(read);
+			CHECK(*read == last);
+		}
+		MESSAGE(g << " g, its cloud's top each 100 s, mL:" << told);
+		// (its fall from three quarters of the height to half of it)
+		double from = 0.0, to = 0.0;
+		for (size_t k = 0; k < at.size(); ++k) {
+			from = !(from > 0.0) && at[k] < 0.75 * all ? static_cast<double>(k) : from;
+			to = !(to > 0.0) && at[k] < 0.5 * all ? static_cast<double>(k) : to;
+		}
+		REQUIRE(to > from);
+		speeds.push_back(0.25 * all / (to - from));
+		const lab::ItemView v = item(*l, "cylinder");
+		CHECK(v.suspended < 1e-6);
+		CHECK(v.cloud_ml == doctest::Approx(v.solid_ml / v.bed_share).epsilon(0.02)); // its sediment
+	}
+	const double phi[2] = { 1.3 / 1.19 / 89.25, 14.6 / 1.19 / 100.4 };
+	MESSAGE("falls " << speeds[0] << " and " << speeds[1] << " mL/s");
+	CHECK(speeds[1] / speeds[0] == doctest::Approx(std::pow((1.0 - phi[1]) / (1.0 - phi[0]), 4.65)).epsilon(0.05));
+}
+
 TEST_CASE("sizes settle: a crowded cloud, most of whose grains fall alone, falls slower by how crowded it is all the way down, as Richardson and Zaki's law has it (Stage 513)") {
 	// acrylic beads of 60 um (a hundredth of them in flocs) in a 100 mL cylinder, at 1 and at 12 % of it by volume: how long
 	// from three quarters held up to a quarter, over how much of the cloud that is. (They take minutes: the stirrer's swirl,
@@ -312,4 +405,55 @@ TEST_CASE("sizes settle: a crowded cloud, most of whose grains fall alone, falls
 	const double slower = std::pow((1.0 - share[1]) / (1.0 - share[0]), 4.65);
 	MESSAGE("at " << share[0] << " and " << share[1] << " of it: " << rates[0] << " and " << rates[1] << " mL/s, " << rates[1] / rates[0] << " of it; Richardson and Zaki's " << slower);
 	CHECK(rates[1] / rates[0] == doctest::Approx(slower).epsilon(0.07));
+}
+
+TEST_CASE("sizes settle: in a tube with a conical tip what comes down on its wall slides to its bed: a cloud keeps its share as it falls, and spun, thins by how much further out it stands; of one size and of two the same (Stage 522)") {
+	const lab::glass::Vessel *tube = lab::glass::find("centrifuge_tube", 15);
+	REQUIRE(tube != nullptr);
+	for (const bool two : { false, true }) {
+		CAPTURE(two);
+		// (two widths a tenth apart: near enough one that they fall alike)
+		const auto beads = [&](double um) {
+			return json{ { "water", { { "g", 13.0 } } }, { "polystyrene", { { "g", 0.05 }, { "sizes", two ? json::array({ { { "um", um }, { "share", 1 } }, { { "um", 1.1 * um }, { "share", 1 } } }) : json::array({ { { "um", um }, { "share", 1 } } }) } } } }.dump();
+		};
+		const std::string glass = R"("centrifuge_tube", "volume_ml": 15)";
+		const auto let_go = [&](lab::Lab &l) {
+			ok(l, R"({"do": "stir", "vessel": "tube", "on": true})");
+			wait(l, 30);
+			CHECK(item(l, "tube").suspended == doctest::Approx(1.0));
+			ok(l, R"({"do": "stir", "vessel": "tube", "on": false})");
+		};
+		{ // standing on the bench
+			auto l = open(vessel("tube", 2, beads(40), glass));
+			let_go(*l);
+			const double whole = item(*l, "tube").cloud_ml;
+			int seen = 0;
+			for (int k = 0; k < 120 && item(*l, "tube").cloud_ml > 0.3 * whole; ++k) {
+				wait(*l, 10);
+				const lab::ItemView v = item(*l, "tube");
+				if (v.cloud_ml < 0.9 * whole && v.cloud_ml > 0.3 * whole) {
+					CHECK(v.suspended == doctest::Approx(v.cloud_ml / whole).epsilon(0.03));
+					++seen;
+				}
+			}
+			CHECK(seen > 3);
+		}
+		{ // spun
+			auto l = open(vessel("tube", 2, beads(5), glass) + "," + vessel("balance", 4, R"({"water": {"g": 13.05}})", glass) + R"(, {"id": "centrifuge", "kind": "centrifuge", "at": [10, 5]})");
+			let_go(*l);
+			const double whole = item(*l, "tube").cloud_ml;
+			ok(*l, R"({"do": "load", "centrifuge": "centrifuge", "item": "tube"})");
+			ok(*l, R"({"do": "load", "centrifuge": "centrifuge", "item": "balance"})");
+			ok(*l, R"({"do": "lid", "centrifuge": "centrifuge", "open": false})");
+			ok(*l, R"({"do": "spin", "centrifuge": "centrifuge", "rpm": 1000, "seconds": 480})");
+			wait(*l, 480);
+			const lab::ItemView v = item(*l, "tube");
+			// (a straight tube: the grains part as they go out, as the radii they began at and have come to)
+			const double began = 0.151 - 1e-2 * tube->level(whole), top = 0.151 - 1e-2 * tube->level(v.cloud_ml);
+			MESSAGE(std::string(two ? "two sizes" : "one size") << ": spun, its top from " << whole << " to " << v.cloud_ml << " mL (" << began << " to " << top << " m out), " << v.suspended << " of it held");
+			CHECK(v.cloud_ml < 0.8 * whole);
+			// (of two, its top is the slower's, what is held the mean's)
+			CHECK(v.suspended == doctest::Approx(v.cloud_ml / whole * began / top).epsilon(two ? 0.08 : 0.04));
+		}
+	}
 }

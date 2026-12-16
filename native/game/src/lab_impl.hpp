@@ -1861,6 +1861,8 @@ struct Lab::Impl {
 	// the held-up solids at `samples` heights from its floor to its level, each the mean over its share of the height,
 	// over theirs mixed through (none: mixed through, or none held up)
 	static std::vector<float> held_by_height(const Zones &z, int samples);
+	// (Stage 522) where a set's cloud stands to, m^3 of its bulk from where it rests (ItemView::cloud_ml)
+	static double cloud_top(const Zones &z);
 	// the share of its bulk its fresh bed fills: its flocs' gel point (where they fill the liquid), a heap's packing
 	// where its grains do not floc
 	double gel_share(const Set &s) const;

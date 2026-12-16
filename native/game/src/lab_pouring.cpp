@@ -416,7 +416,7 @@ auto Lab::Impl::solids_are(Set &x, const Whole &all, bool every) const -> void {
 			continue; // (what floats is no part of what sinks, and what sinks of what rises)
 		}
 		const auto weigh = [&](double volume, double grain) { // m^3, m
-			const double sticks = flocs::sticks(grain), falls = flocs::fall_m_s(heavier, grain, density, viscosity); // m/s
+			const double sticks = flocs::sticks(def.id, grain), falls = flocs::fall_m_s(heavier, grain, density, viscosity); // m/s
 			x.coarse_fall += volume * (1.0 - sticks) * falls;
 			x.grain_m += volume * sticks * grain;
 			x.grain_excess += volume * sticks * heavier;
@@ -467,11 +467,11 @@ auto Lab::Impl::coarse_at(const Set &x, const Whole &all, double field) const ->
 		const Held up = own ? held_of(*x.of, state, s) : Held{};
 		const double volume = own ? up.m3 : static_cast<double>(state.amount[s]) * MOL_PER_QUANTUM * def.molar_volume;
 		if (up.tipped_m3 > 0.0) {
-			coarse += up.tipped_m3 * (1.0 - flocs::sticks(up.tipped_size_m)) * flocs::fall_m_s(heavier, up.tipped_size_m, all.density, viscosity, field);
+			coarse += up.tipped_m3 * (1.0 - flocs::sticks(def.id, up.tipped_size_m)) * flocs::fall_m_s(heavier, up.tipped_size_m, all.density, viscosity, field);
 			weight += up.tipped_m3;
 		}
 		const double grain = own ? up.size_m : particle_diameter(table(), state, id);
-		coarse += volume * (1.0 - flocs::sticks(grain)) * flocs::fall_m_s(heavier, grain, all.density, viscosity, field);
+		coarse += volume * (1.0 - flocs::sticks(def.id, grain)) * flocs::fall_m_s(heavier, grain, all.density, viscosity, field);
 		weight += volume;
 	}
 	return weight > 0.0 ? coarse / weight : 0.0;
@@ -569,6 +569,29 @@ auto Lab::Impl::zones_of(const Set &x, const Whole &all) const -> Zones {
 	return z;
 }
 
+auto Lab::Impl::cloud_top(const Zones &z) -> double {
+	// (Stage 522, GAME_SPEC §6 Sizes settling) one front: its own. Several sizes: where they stand, all together, half as thick
+	// as at the cloud's foot (each stands thickest there and no thicker over it, so the height is one), found by halving
+	if (!(z.held > 0.0) || z.parts.empty()) {
+		return z.top;
+	}
+	const double slab = 1e-4 * z.bulk;
+	const auto thick = [&](double at) {
+		double in = 0.0;
+		for (const Sized &p : z.parts) {
+			in += z.between(p, at, at + slab);
+		}
+		return in;
+	};
+	const double half = 0.5 * thick(z.bed);
+	double lo = z.bed, hi = z.bulk;
+	for (int k = 0; k < 40 && half > 0.0; ++k) {
+		const double at = 0.5 * (lo + hi);
+		(thick(at) >= half ? lo : hi) = at;
+	}
+	return std::min(lo + (lo > z.bed ? 0.5 * slab : 0.0), z.bulk);
+}
+
 auto Lab::Impl::held_by_height(const Zones &z, int samples) -> std::vector<float> {
 	// (Stage 316, GAME_SPEC §6 A settling suspension) none in the bed, the cloud's share between the fronts, none over the
 	// cloud: each sample its height's mean, so that a front moving by a hair moves a sample by a hair
@@ -660,8 +683,8 @@ auto Lab::Impl::sized(const Item &x, const Set &s, const Whole &all) const -> Zo
 
 // (Stage 513) a size's share that is in its set's flocs: the share that sticks, all or none of it within a thousandth (a
 // precipitate's micron is a floc's, not a hundred thousandth of it grains that fall alone)
-static double in_flocs(double grain_m) {
-	const double sticks = flocs::sticks(grain_m);
+static double in_flocs(std::string_view solid, double grain_m) {
+	const double sticks = flocs::sticks(solid, grain_m);
 	return sticks > 0.999 ? 1.0 : sticks < 1e-3 ? 0.0 : sticks;
 }
 
@@ -763,7 +786,7 @@ auto Lab::Impl::parts_of(const Item &x, const Set &s, const Whole &all, const Zo
 			had[2 * at + (was.clumped ? 1 : 0)] += was.m3;
 		}
 		for (size_t k = 0; k < m3.size(); ++k) {
-			const double sticks = in_flocs(size[k]);
+			const double sticks = in_flocs(name, size[k]);
 			for (const bool clumped : { false, true }) {
 				Sized p{ of.species, 0.0, size[k], 0.0, clumped, falls[k], clumped ? flocs_fell : fronts::fallen(falls[k], falling.clock_s, steeper) };
 				p.size.m3 = m3[k] * (clumped ? sticks : 1.0 - sticks);
@@ -1104,7 +1127,7 @@ auto Lab::Impl::lifts_of(const Set &s, const Whole &all, double flocs_m_s) const
 			continue;
 		}
 		const auto add = [&](double of, double size) {
-			const double sticks = in_flocs(size);
+			const double sticks = in_flocs(def.id, size);
 			out.push_back({ of * (1.0 - sticks), heavier * GRAVITY, flocs::fall_m_s(heavier, size, all.density, viscosity) });
 			out.push_back({ of * sticks, heavier * GRAVITY, flocs_m_s });
 			alone += of * (1.0 - sticks);
@@ -1223,6 +1246,19 @@ auto Lab::Impl::settle_set(Item &x, Set &s, const Whole &all, double gives, doub
 	const auto area_at = [&](double m3) {
 		const double a = column.column_area > 0.0 ? chem::column_area(column, chem::column_height(column, std::max(from_floor(m3), 0.0))) : 0.0;
 		return a > 0.0 ? a : area;
+	};
+	// (Stage 522) how much of the cloud's bulk its grains fall through a second: over the widest section it fills, not its
+	// bed's. What comes down on a wall that narrows under it (a conical tube's) slides down it to the bed, and what falls
+	// from under one that narrows over it (a round flask's) leaves clear liquid, which rises: the cloud clears as fast as its
+	// grains fall on all that lies under it (Ponder, Nakamura and Kuroda's), and keeps its share. In a field that grows
+	// downward the cloud thins as it spreads: by what its foot outruns its top over its height
+	const auto crosses = [&](double bed, double top, double at_top, double at_bed) {
+		double widest = 0.0;
+		for (int i = 0; i <= 8; ++i) {
+			widest = std::max(widest, area_at(bed + (top - bed) * i / 8.0));
+		}
+		const double height = fielded ? depth_m(bed) - depth_m(top) : 0.0;
+		return widest * at_top + (height > 0.0 ? std::max(at_bed - at_top, 0.0) * (top - bed) / height : 0.0);
 	};
 	// what the turning holds up (K3; a stream landing in it too): what lifting them takes, their weight in the liquid times
 	// the speed they fall at their share, against the share of its work that raises them (MIXING_EFFICIENCY)
@@ -1353,11 +1389,11 @@ auto Lab::Impl::settle_set(Item &x, Set &s, const Whole &all, double gives, doub
 				return m3;
 			};
 			const double bed_was = bed;
-			fronts::Settled next = fronts::settled(stays, was, now, began, level, bed, gel);
+			fronts::Settled next = fronts::settled(stays, was, now, began, level, bed, gel, steeper);
 			double all_of = lands(next.held, false);
 			const double packs = all_of > 0.0 ? fresh_share(lands(next.held, true) / all_of, s.grain_m, s.floc_m) : gel;
 			if (std::abs(packs - gel) > 1e-3 * gel) {
-				next = fronts::settled(stays, was, now, began, level, bed, packs);
+				next = fronts::settled(stays, was, now, began, level, bed, packs, steeper);
 				all_of = lands(next.held, false);
 			}
 			// (what its liquid's turning holds up, the slowest first, does not land)
@@ -1408,13 +1444,14 @@ auto Lab::Impl::settle_set(Item &x, Set &s, const Whole &all, double gives, doub
 				break;
 			}
 			const double speed = speed_at(share, top), rising = fielded ? speed_at(share, bed) : speed;
-			const double joins = std::min(area_at(bed) * gel * rising * share / (gel - share) * h, held - floor);
+			const double clears = crosses(bed, top, speed, rising);
+			const double joins = std::min(clears * gel * share / (gel - share) * h, held - floor);
 			const double bulk = bed + joins / gel;
 			lying += joins;
 			held -= joins;
 			bed_share = lying / bulk;
 			if (!mixed) {
-				top -= area_at(top) * speed * h;
+				top -= (fielded ? crosses(bed, top, speed, speed) : clears) * h;
 				if (top <= bulk) { // (the cloud's top has met the bed's)
 					lying += held;
 					bed_share = lying / (bulk + held / gel);
@@ -1807,7 +1844,7 @@ auto Lab::Impl::falls_of(const Item &x, const Whole &all) const -> std::vector<d
 			continue;
 		}
 		const auto falls = [&](double grain) {
-			const double sticks = flocs::sticks(grain), alone = flocs::fall_m_s(heavier, grain, all.density, viscosity);
+			const double sticks = flocs::sticks(def.id, grain), alone = flocs::fall_m_s(heavier, grain, all.density, viscosity);
 			const double clumped = x.floc_m > grain && x.grain_m > 0.0 ? flocs::floc_fall_m_s(x.floc_m, sus) : alone;
 			return (1.0 - sticks) * alone + sticks * clumped;
 		};
@@ -1834,7 +1871,7 @@ auto Lab::Impl::mix_of(const std::vector<Item::Stratum::Solid> &solids, const Wh
 			continue;
 		}
 		const double heavier = std::max(static_cast<double>(table().molar_mass_ug(id)) * 1e-9 / def.molar_volume - all.density, 0.0);
-		const double grain = in.grains > 0.0 ? grain_size(in.m3, in.grains) : particle_diameter(table(), all.state, id), sticks = lump(all.state, s) ? 0.0 : flocs::sticks(grain);
+		const double grain = in.grains > 0.0 ? grain_size(in.m3, in.grains) : particle_diameter(table(), all.state, id), sticks = lump(all.state, s) ? 0.0 : flocs::sticks(def.id, grain);
 		m.m3 += in.m3;
 		m.size_m += in.m3 * grain;
 		m.excess += in.m3 * heavier;

@@ -60,7 +60,7 @@ std::vector<double> held_of(const std::vector<Size> &sizes, const std::vector<do
 	return out;
 }
 
-Settled settled(const std::vector<double> &held, const std::vector<Fallen> &was, const std::vector<Fallen> &now, double began, double level, double bed, double packing) {
+Settled settled(const std::vector<double> &held, const std::vector<Fallen> &was, const std::vector<Fallen> &now, double began, double level, double bed, double packing, double steeper) {
 	Settled out;
 	out.held = held;
 	out.bed = bed;
@@ -69,7 +69,9 @@ Settled settled(const std::vector<double> &held, const std::vector<Fallen> &was,
 	double all = 0.0;
 	for (size_t k = 0; k < held.size(); ++k) {
 		const double depth = depth_left(was[k], began - bed, over);
-		thick[k] = depth > 0.0 ? held[k] / depth : 0.0; // (none: it has come down)
+		// (a grain that began x under the rest is x (1 + steeper d) under them once they have fallen d: so much thinner)
+		const double thins = (1.0 + steeper * 0.5 * (was[k].least + was[k].most)) / (1.0 + steeper * 0.5 * (now[k].least + now[k].most));
+		thick[k] = depth > 0.0 ? held[k] / depth * std::min(thins, 1.0) : 0.0; // (none: it has come down)
 		all += held[k];
 	}
 	const auto joins = [&](double at) { // what the bed takes, its top there

@@ -39,12 +39,13 @@ double still_at(const Fallen &f, double under);
 std::vector<double> held_of(const std::vector<Size> &sizes, const std::vector<double> &had, double held);
 
 // the sizes let fall on, from `was` to `now`: what of each stays held up, and the bed, which rose to meet them by what it
-// took, lying at `packing` of its bulk. `level`: the surface (under where they began, where the vessel was poured from since)
+// took, lying at `packing` of its bulk. `level`: the surface (under where they began, where the vessel was poured from since).
+// `steeper` as in `fallen`: what stands lower falls faster, so a cloud thins as it falls (Stage 522)
 struct Settled {
 	std::vector<double> held;
 	double bed = 0.0;
 };
-Settled settled(const std::vector<double> &held, const std::vector<Fallen> &was, const std::vector<Fallen> &now, double began, double level, double bed, double packing);
+Settled settled(const std::vector<double> &held, const std::vector<Fallen> &was, const std::vector<Fallen> &now, double began, double level, double bed, double packing, double steeper = 0.0);
 
 // how much of a second of free fall a second is, where solids fill `share` of the cloud (Richardson and Zaki's, every grain
 // by all there are: `flocs::constants().hindered`)
