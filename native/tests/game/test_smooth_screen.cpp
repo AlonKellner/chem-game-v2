@@ -2,6 +2,7 @@
 // screen that plays a frame again stands where the first stood, a hand at work and all.
 #include "lab/smooth_screen.hpp"
 
+#include "lab/play.hpp"
 #include "lab/verify.hpp"
 
 #include <doctest/doctest.h>
@@ -9,10 +10,12 @@
 
 #include <algorithm>
 #include <atomic>
+#include <cmath>
 #include <fstream>
 #include <memory>
 #include <sstream>
 #include <string>
+#include <vector>
 
 namespace {
 
@@ -37,6 +40,20 @@ std::unique_ptr<lab::Pupil> opened(const std::string &id) {
 	}
 	FAIL("no experiment " << id);
 	return nullptr;
+}
+
+// a thing's rectangle as the pass has it, by its name ("burner/leg left"); false where it is not drawn
+bool body_of(const lab::OpticsScene &scene, const std::string &name, float rect[4]) {
+	namespace L = lab::optics_layout;
+	const float tag = static_cast<float>(1 + (std::hash<std::string>{}(name) % ((1u << 20) - 1)));
+	for (int b = 0; !scene.table.empty() && b < static_cast<int>(scene.table[0]); ++b) {
+		const size_t at = static_cast<size_t>(L::HEADER_VECS + b * L::BODY_VECS) * 4;
+		if (scene.table[at + static_cast<size_t>(L::IDS) * 4] == tag) {
+			std::copy_n(&scene.table[at + static_cast<size_t>(L::RECT) * 4], 4, rect);
+			return true;
+		}
+	}
+	return false;
 }
 
 } // namespace
@@ -122,4 +139,139 @@ TEST_CASE("smooth: a pair shown side by side gives each half's own picture (Stag
 		CHECK(screen.scene().table[0] > 0.0f);
 	}
 	CHECK(screen.halved());
+}
+
+// (Stage 547, GAME_SPEC §12.8, §13.1 Supports) a tripod comes and goes as its gauze and legs grow and draw back over a
+// quarter of a second, and a press alone leaves it standing
+TEST_CASE("smooth: a tripod stands while its burner is pressed, and folds away once the burner is carried off (Stage 547)") {
+	std::string why, missed;
+	std::unique_ptr<lab::Ui> ui = lab::Ui::open(read("data/benches/boiling_point.json"), why);
+	REQUIRE_MESSAGE(ui != nullptr, why);
+	const double frame = 1.0 / 60.0;
+	float gauze[4] = {}, leg[4] = {}, x = 0, y = 0;
+	const auto shown = [&](const char *role, float rect[4]) { return body_of(ui->optics(), std::string("burner_a/water/") + role, rect); };
+	for (int k = 0; k < 30; ++k) {
+		ui->frame(frame);
+	}
+	float at = 0, low = 0, high = 0, before = 0;
+	REQUIRE(ui->locate("item:water", at, low));
+	REQUIRE_MESSAGE(lab::drag(*ui, "item:burner_a", "item:water", missed), missed);
+	before = low;
+	// it grows: the gauze wider by the frame, none of them all its way at once
+	std::vector<float> wide;
+	for (int k = 0; k < 40; ++k) {
+		ui->frame(frame);
+		wide.push_back(shown("gauze", gauze) ? gauze[2] : 0.0f);
+		REQUIRE(ui->locate("item:water", at, high)); // the beaker is lifted with it
+		CHECK(high <= before + 1e-3f);
+		CHECK(before - high < 45.0f);
+		before = high;
+	}
+	const float whole = wide.back();
+	CHECK(high < low - 100.0f);
+	REQUIRE(whole > 20.0f);
+	for (size_t k = 1; k < wide.size(); ++k) {
+		CHECK(wide[k] >= wide[k - 1]);
+		CHECK(wide[k] - wide[k - 1] < 0.5f * whole);
+	}
+	REQUIRE(shown("leg left", leg));
+	// pressed, not moved: it stands
+	REQUIRE(ui->locate("item:burner_a", x, y));
+	ui->pointer(x, y, true, 0);
+	for (int k = 0; k < 30; ++k) {
+		ui->frame(frame);
+		CHECK(shown("gauze", gauze));
+		CHECK(gauze[2] == doctest::Approx(whole));
+		CHECK(shown("leg left", leg));
+	}
+	ui->pointer(x, y, false, 0); // picked up
+	ui->pointer(x + 60, y - 40, false, 0);
+	for (int k = 0; k < 30; ++k) { // in hand it is under the beaker still: the tripod holds that until the burner is put down
+		ui->frame(frame);
+		CHECK(shown("gauze", gauze));
+		CHECK(gauze[2] == doctest::Approx(whole));
+	}
+	REQUIRE(ui->locate("cabinet", x, y)); // back to the cabinet
+	ui->pointer(x, y, false, 0);
+	ui->frame(frame);
+	ui->pointer(x, y, true, 0);
+	ui->pointer(x, y, false, 0); // put down
+	int standing = 0;
+	float last = whole;
+	for (int k = 0; k < 40; ++k) {
+		ui->frame(frame);
+		const float now = shown("gauze", gauze) ? gauze[2] : 0.0f;
+		CHECK(now <= last + 1e-3f);
+		CHECK(last - now < 0.5f * whole);
+		standing += now > 0.0f ? 1 : 0;
+		last = now;
+	}
+	CHECK(last == 0.0f);
+	CHECK(standing >= 8);
+	REQUIRE(ui->locate("item:water", at, high));
+	CHECK(high == doctest::Approx(low)); // and the beaker stands on the bench again
+	CHECK_FALSE(shown("leg left", leg));
+}
+
+TEST_CASE("smooth: what is carried from the cabinet onto a bench seen closer comes to the view's size about the pointer, and back (Stage 547)") {
+	std::string why;
+	std::unique_ptr<lab::Ui> ui = lab::Ui::open(read("data/benches/boiling_point.json"), why);
+	REQUIRE_MESSAGE(ui != nullptr, why);
+	const double frame = 1.0 / 60.0;
+	float x = 0, y = 0, rect[4] = {};
+	ui->frame(frame);
+	REQUIRE(ui->locate("item:burner_b", x, y));
+	ui->pointer(x, y, true, 0);
+	ui->pointer(x, y, false, 0); // in hand: a copy of what the box holds, by its own name
+	const std::string taken = ui->lab().last_taken();
+	REQUIRE(!taken.empty());
+	ui->frame(frame);
+	REQUIRE(body_of(ui->optics(), taken + "/body", rect));
+	const float small = rect[2];
+	const auto carry = [&](float to, float end) { // the pointer along a line in half a second, and held there
+		const float from = x;
+		float last = rect[2];
+		for (int k = 1; k <= 60; ++k) {
+			x = from + (to - from) * std::min(1.0f, static_cast<float>(k) / 30.0f);
+			ui->pointer(x, y, false, 0);
+			ui->frame(frame);
+			REQUIRE(body_of(ui->optics(), taken + "/body", rect));
+			CHECK(std::fabs(rect[2] - last) < 0.25f * std::fabs(end - small) + 0.25f * small);
+			CHECK(rect[0] + 0.5f * rect[2] == doctest::Approx(x).epsilon(0.005)); // pressed at its middle, and held by it
+			last = rect[2];
+		}
+	};
+	const float box = x;
+	carry(700.0f, 4.0f * small);
+	const float large = rect[2];
+	CHECK(large > 2.0f * small); // (this bench is seen closer than the cabinet)
+	carry(box, large);
+	CHECK(rect[2] == doctest::Approx(small));
+}
+
+TEST_CASE("smooth: what is let go goes from the hand to its place, and is pressed where it stands (Stage 547)") {
+	std::string why, missed;
+	std::unique_ptr<lab::Ui> ui = lab::Ui::open(read("data/benches/boiling_point.json"), why);
+	REQUIRE_MESSAGE(ui != nullptr, why);
+	const double frame = 1.0 / 60.0;
+	float x = 0, y = 0, rect[4] = {};
+	ui->frame(frame);
+	REQUIRE_MESSAGE(lab::drag(*ui, "item:burner_a", "item:water", missed), missed);
+	REQUIRE(ui->locate("item:burner_a", x, y));
+	std::vector<float> down;
+	for (int k = 0; k < 20; ++k) {
+		REQUIRE(body_of(ui->optics(), "burner_a/body", rect));
+		down.push_back(rect[1] + 0.5f * rect[3]);
+		ui->frame(frame);
+	}
+	CHECK(down.front() < y - 30.0f); // (let go over the beaker)
+	CHECK(down.back() == doctest::Approx(y).epsilon(0.005));
+	for (size_t k = 1; k < down.size(); ++k) {
+		CHECK(down[k] >= down[k - 1] - 1e-3f);
+		CHECK(down[k] - down[k - 1] < 0.25f * (down.back() - down.front()));
+	}
+	float again_x = 0, again_y = 0;
+	REQUIRE(ui->locate("item:burner_a", again_x, again_y));
+	CHECK(again_x == doctest::Approx(x));
+	CHECK(again_y == doctest::Approx(y));
 }

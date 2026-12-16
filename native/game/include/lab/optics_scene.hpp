@@ -551,6 +551,7 @@ struct OpticsBody {
 	int layer_to = -1;
 	int span = 0;
 	bool echo = false;
+	bool carried = false; // (Stage 547) of what a hand carries: the view's scale comes to it gradually (the screen's alone)
 };
 
 inline constexpr int OPTICS_LAYERS = 6;

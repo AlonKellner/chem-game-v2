@@ -6194,6 +6194,15 @@ input to them, and a session script is a list of them.
   a wire gauze; what is on a vessel's mouth (a balloon, a condenser) and a vessel set upside down
   are held by a retort stand and a clamp. They come and go with what they hold, are drawn by the
   pass as metal, and change nothing else (the burner's conductance is calibrated with its gauze).
+  **They unfold and fold away** (Stage 547, `SM1`), over a quarter of a second of the screen's clock: a tripod's
+  gauze from the middle and then its legs down, a stand's base, its rod and then its clamp; and back the same way from
+  where they stood. The vessel rises and comes down with its tripod; the burner stands on the bench throughout. A
+  support stands for as long as what it holds is joined to what is under it: either of the two taken in hand leaves it
+  standing, until that is put down elsewhere. On a bench as it is opened they stand whole.
+- **What is in hand is drawn at the view's scale over the bench and as the panels are over them** (Stage 547, `SM1`):
+  from the one to the other over 0.15 s of the screen's clock as the pointer crosses between them, about the pointer.
+  What is taken up from a box smaller than it is comes to its full size over the same time, and what is let go is drawn
+  on its way from the hand to its place for as long (not one let go into another vessel); it is pressed where it stands.
 - **Adjacency decides what joins what** (Stage 27), by each vessel's mouth (`data/glassware.json`):
   a balloon or a condenser fits a neck no wider than it seals (a flask's, a bottle's), not a
   beaker's rim; a vessel under an outlet, or under an inverted vessel, catches it if its mouth is

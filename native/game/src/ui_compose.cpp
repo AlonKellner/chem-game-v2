@@ -179,6 +179,127 @@ auto Ui::Impl::room_tiles(const OpticsRoom &room, const OpticsRoom &whole) const
 	return out;
 }
 
+// (Stage 547) how much of a support stands now: from what stood when it was last wanted (or no longer), smooth at both ends
+double Ui::Impl::Support::share(double now) const {
+	const double u = std::clamp((now - since) / UNFOLD_S, 0.0, 1.0), e = u * u * (3.0 - 2.0 * u);
+	return from + ((wanted ? 1.0 : 0.0) - from) * e;
+}
+
+// (Stage 547) the scale what is in hand is drawn at, and when the pointer took it between the panels and the bench
+float Ui::Impl::hand_scale() const {
+	const double u = std::clamp((clock - hand_since) / HAND_S, 0.0, 1.0), e = u * u * (3.0 - 2.0 * u);
+	return static_cast<float>(hand_from + ((hand_viewed ? static_cast<double>(vw.scale) : 1.0) - hand_from) * e);
+}
+
+auto Ui::Impl::lands() -> void {
+	for (int i = 0; i < supply_base && i < static_cast<int>(view.items.size()); ++i) {
+		if ((i == drag && (moved || carrying)) || (carrying_group() && chosen(i) && view.items[static_cast<size_t>(i)].place == "bench")) {
+			landings[id(i)] = Landing{ drawn(i), clock };
+		}
+	}
+}
+
+auto Ui::Impl::landed(int index, const Rect &r) const -> Rect {
+	const auto at = index < supply_base ? landings.find(id(index)) : landings.end();
+	// (one let go into another vessel is traced inside it from the first; one over the panels is at another scale)
+	if (at == landings.end() || view.items[static_cast<size_t>(index)].place == "in" || in_view(r.cx(), r.cy()) != in_view(at->second.from.cx(), at->second.from.cy())) {
+		return r;
+	}
+	const double u = std::clamp((clock - at->second.since) / HAND_S, 0.0, 1.0);
+	const float left = static_cast<float>(1.0 - u * u * (3.0 - 2.0 * u));
+	const Rect &f = at->second.from;
+	return Rect{ r.x + (f.x - r.x) * left, r.y + (f.y - r.y) * left, r.w + (f.w - r.w) * left, r.h + (f.h - r.h) * left };
+}
+
+auto Ui::Impl::hand_follow() -> void {
+	std::erase_if(landings, [this](const auto &l) { return clock - l.second.since >= HAND_S; });
+	const bool over = in_view(px, py);
+	if (drag >= 0 && over != hand_viewed) {
+		hand_from = static_cast<double>(hand_scale());
+		hand_viewed = over;
+		hand_since = clock;
+	}
+}
+
+// (Stage 547) which supports are needed now, each with where it stands; one no longer needed folds away from where it
+// stood. At the start of every frame, and before the bodies are made: when one began is the clock's, whether or not a
+// picture was made then (a play again, with fewer pictures, has them alike)
+auto Ui::Impl::supports_follow() -> void {
+	const auto floor_of = [&](int i) {
+		const ItemView &v = view.items[static_cast<size_t>(i)];
+		const Rect f = v.place == "bench" ? foot(v) : rect(i);
+		return f.y + f.h;
+	};
+	const auto in_hand_now = [&](int i) { return (i == drag && (moved || carrying)) || (carrying_group() && chosen(i)); };
+	const auto wants = [&](const std::string &who, Support now) {
+		now.wanted = true;
+		now.since = bench_seen ? clock : -1.0e9;
+		now.from = bench_seen ? 0.0 : 1.0;
+		if (const auto at = supports.find(who); at != supports.end()) {
+			const Support &was = at->second;
+			const bool still = was.wanted && was.stand == now.stand;
+			now.since = still ? was.since : clock;
+			now.from = still ? was.from : was.stand == now.stand ? was.share(clock) : 0.0;
+		}
+		supports[who] = now;
+	};
+	std::set<std::string> needed;
+	for (int i = 0; i < static_cast<int>(view.items.size()); ++i) {
+		const ItemView &v = view.items[static_cast<size_t>(i)];
+		if (v.kind == "burner" && v.under >= 0 && on_bench(v.under)) {
+			// a vessel over a burner stands on a wire gauze over a tripod; (Stage 111) a crucible in a pipeclay triangle, its
+			// white clay across its sides a third of the way up, in the flame. Either of the two taken in hand leaves the
+			// tripod standing (Stage 547) until it is put down elsewhere
+			Support s;
+			s.crucible = view.items[static_cast<size_t>(v.under)].glassware == "crucible";
+			s.holds = view.items[static_cast<size_t>(v.under)].id;
+			s.foot = foot(view.items[static_cast<size_t>(v.under)]);
+			s.held = in_hand_now(v.under) ? rect(v.under) : drawn(v.under);
+			s.under = in_hand_now(i) ? rect(i) : drawn(i);
+			s.ground = s.under.y + s.under.h;
+			s.grip = s.crucible ? s.held.y + s.held.h * 0.67f : s.held.y + s.held.h;
+			needed.insert(v.id + "/" + s.holds);
+			wants(v.id + "/" + s.holds, s);
+			continue;
+		}
+		const int under = v.place == "on" ? v.on : v.inverted ? v.pours_into : -1;
+		if (under < 0 || !on_bench(under) || v.kind == "stopper") { // a stopper holds by its friction
+			continue;
+		}
+		// held on a vessel's mouth, or upside down over it: a retort stand beside that vessel, a clamp across
+		Support s;
+		s.stand = true;
+		s.holds = v.id;
+		s.held = in_hand_now(i) ? rect(i) : drawn(i);
+		s.under = in_hand_now(under) ? rect(under) : drawn(under);
+		s.ground = floor_of(under);
+		s.grip = s.held.y + s.held.h * (v.inverted ? 0.5f : 0.35f);
+		const std::string key = v.id + "/" + view.items[static_cast<size_t>(under)].id;
+		needed.insert(key);
+		wants(key, s);
+	}
+	bench_seen = true;
+	for (auto at = supports.begin(); at != supports.end();) {
+		Support &s = at->second;
+		if (s.wanted && needed.count(at->first) == 0) {
+			s.from = s.share(clock);
+			s.wanted = false;
+			s.since = clock;
+		}
+		if (const int on = !s.wanted && !s.stand ? item_index(s.holds) : -1; on >= 0 && on_bench(on) && !in_hand_now(on)) {
+			if (const Rect f = foot(view.items[static_cast<size_t>(on)]); f.x == s.foot.x && f.y == s.foot.y) { // (it comes down with what stands on it)
+				s.held = rect(on);
+				s.grip = s.crucible ? s.held.y + s.held.h * 0.67f : s.held.y + s.held.h;
+			}
+		}
+		at = !s.wanted && s.share(clock) <= 0.0 ? supports.erase(at) : std::next(at);
+	}
+}
+
+bool Ui::Impl::unfolding() const {
+	return (drag >= 0 && clock - taken_at < UNFOLD_S) || !landings.empty() || std::any_of(supports.begin(), supports.end(), [this](const auto &s) { return clock - s.second.since < UNFOLD_S; });
+}
+
 auto Ui::Impl::compose() -> void {
 	if (drawn_frame != frames_made) { // (once a frame: a frame composes more than once, and keeps the screen's bodies between)
 		drawn_items.clear();
@@ -192,6 +313,7 @@ auto Ui::Impl::compose() -> void {
 	// burner, its flame, a condenser's outlet, a signal part on the bench (its face, its lamp, its port), a
 	// wire and a rig as things of the lab, each a shape of a surface and a light. A part in an open circuit
 	// is the circuit panel's drawing, not the bench's.
+	hand_follow();
 	std::vector<OpticsBody> bodies;
 	std::vector<int> vessel_body(view.items.size(), -1); // (Stage 83) each item's vessel body, where it has one
 	const auto thing = [&](const std::string &who, const char *role, OpticsBody::Shape shape, Rect r, float size, const char *surface, const char *light, bool in_hand) {
@@ -597,7 +719,11 @@ auto Ui::Impl::compose() -> void {
 			const size_t first = bodies.size();
 			// (Stage 172: what a command holds over another vessel to pour is held as a hand's is, a layer nearer the eye)
 			const ItemView &it = view.items[static_cast<size_t>(i)];
-			add(i, drawn(i), it.place == "bench" && ((carrying_group() && chosen(i)) || (it.pours_into >= 0 && !it.inverted)));
+			const bool with_hand = it.place == "bench" && carrying_group() && chosen(i);
+			add(i, landed(i, drawn(i)), with_hand || (it.place == "bench" && it.pours_into >= 0 && !it.inverted));
+			for (size_t k = first; with_hand && k < bodies.size(); ++k) {
+				bodies[k].carried = true;
+			}
 			const std::string &place = view.items[static_cast<size_t>(i)].place;
 			for (size_t k = first; (place == "cabinet" || place == "outbox" || place == "trash" || i >= supply_base) && k < bodies.size(); ++k) {
 				bodies[k].hidden |= PANEL_BIT; // (Stage 61: the panels' own: what is in hand over them does not see them)
@@ -642,7 +768,11 @@ auto Ui::Impl::compose() -> void {
 		}
 	}
 	if (drag >= 0) {
+		const size_t first = bodies.size();
 		add(drag, drawn(drag), moved || carrying);
+		for (size_t k = first; (moved || carrying) && k < bodies.size(); ++k) {
+			bodies[k].carried = true;
+		}
 	}
 	// (Stage 83) a vessel standing in another is in it: traced inside it, on its layer, at its depth (one lifted out
 	// by hand stands in nothing while it is carried)
@@ -661,37 +791,35 @@ auto Ui::Impl::compose() -> void {
 	}
 	// supports that come with the glassware (§13, Stage 27): metal, bodies of the pass like everything that takes
 	// space; they hold, and change nothing else
-	const auto floor_of = [&](int i) {
-		const ItemView &v = view.items[static_cast<size_t>(i)];
-		const Rect f = v.place == "bench" ? foot(v) : rect(i);
-		return f.y + f.h;
-	};
-	for (int i = 0; i < static_cast<int>(view.items.size()); ++i) {
-		const ItemView &v = view.items[static_cast<size_t>(i)];
-		if (v.kind != "burner" || v.under < 0 || i == drag || !on_bench(v.under)) {
-			continue;
+
+	supports_follow();
+	for (const auto &[who, s] : supports) {
+		const double share = s.share(clock);
+		const auto part = [share](double from, double to) { return static_cast<float>(std::clamp((share - from) / (to - from), 0.0, 1.0)); };
+		if (s.stand) {
+			// its base out from the rod's foot, the rod up, the clamp across
+			const float rod = s.under.x - 18, base = part(0.0, 0.3), up = part(0.2, 0.75), across = part(0.7, 1.0);
+			if (base > 0.0f) {
+				thing(who, "stand base", OpticsBody::Slab, Rect{ rod - 22 * base, s.ground - 6, 44 * base, 6 }, 2.0f * base, "burner_metal", nullptr, false);
+			}
+			if (up > 0.0f) {
+				bar(who, "stand rod", rod, s.ground - 6, rod, s.ground - 6 + (s.grip - 10 - (s.ground - 6)) * up, 3.0f, "burner_metal", false);
+			}
+			if (across > 0.0f) {
+				bar(who, "clamp", rod, s.grip, rod + (s.held.cx() - s.held.w * 0.3f - rod) * across, s.grip, 2.5f, "burner_metal", false);
+			}
+		} else {
+			// its gauze out from under the middle of what stands on it, its legs down from that
+			const float wide = part(0.0, 0.45), legs = part(0.4, 1.0), half = (s.held.w * 0.5f + 8) * wide, mid = s.held.x + s.held.w * 0.5f;
+			if (wide > 0.0f) {
+				thing(who, s.crucible ? "triangle" : "gauze", OpticsBody::Slab, Rect{ mid - half, s.grip, 2 * half, 3 }, std::min(1.0f, half), s.crucible ? "ground_glass" : "burner_metal", nullptr, false);
+			}
+			if (legs > 0.0f) {
+				const float top = s.grip + 2;
+				bar(who, "leg left", s.held.x - 4, top, s.held.x - 4 - 10 * legs, top + (s.ground - top) * legs, 3.0f, "burner_metal", false);
+				bar(who, "leg right", s.held.x + s.held.w + 4, top, s.held.x + s.held.w + 4 + 10 * legs, top + (s.ground - top) * legs, 3.0f, "burner_metal", false);
+			}
 		}
-		// a vessel over a burner stands on a wire gauze over a tripod; (Stage 111) a crucible in a pipeclay triangle, its
-		// white clay across its sides a third of the way up, in the flame
-		const Rect pot = drawn(v.under), flame = drawn(i);
-		const bool crucible = view.items[static_cast<size_t>(v.under)].glassware == "crucible";
-		const float gauze = crucible ? pot.y + pot.h * 0.67f : pot.y + pot.h, ground = flame.y + flame.h;
-		thing(v.id, crucible ? "triangle" : "gauze", OpticsBody::Slab, Rect{ pot.x - 8, gauze, pot.w + 16, 3 }, 1.0f, crucible ? "ground_glass" : "burner_metal", nullptr, false);
-		bar(v.id, "leg left", pot.x - 4, gauze + 2, pot.x - 14, ground, 3.0f, "burner_metal", false);
-		bar(v.id, "leg right", pot.x + pot.w + 4, gauze + 2, pot.x + pot.w + 14, ground, 3.0f, "burner_metal", false);
-	}
-	for (int i = 0; i < static_cast<int>(view.items.size()); ++i) {
-		const ItemView &v = view.items[static_cast<size_t>(i)];
-		const int under = v.place == "on" ? v.on : v.inverted ? v.pours_into : -1;
-		if (under < 0 || i == drag || !on_bench(under) || v.kind == "stopper") { // a stopper holds by its friction
-			continue;
-		}
-		// held on a vessel's mouth, or upside down over it: a retort stand beside that vessel, a clamp across
-		const Rect held = drawn(i), base = drawn(under);
-		const float rod = base.x - 18, ground = floor_of(under), grip = held.y + held.h * (v.inverted ? 0.5f : 0.35f);
-		thing(v.id, "stand base", OpticsBody::Slab, Rect{ rod - 22, ground - 6, 44, 6 }, 2.0f, "burner_metal", nullptr, false);
-		bar(v.id, "stand rod", rod, ground - 6, rod, grip - 10, 3.0f, "burner_metal", false);
-		bar(v.id, "clamp", rod, grip, held.cx() - held.w * 0.3f, grip, 2.5f, "burner_metal", false);
 	}
 	// The viewers' probes (Stage 42): each a ring about the disc it reads, a handle, and a cable sagging from the
 	// handle to where it leaves its viewer; all of the pass, and none of them in the probes' own reading
@@ -1922,6 +2050,7 @@ auto Ui::Impl::compose() -> void {
 			s.tubing_to = to;
 			if (carried >= 0) {
 				s.layer = carried; // (a carried thermometer's stem: with its bulb)
+				s.carried = true;
 			}
 			// in a vessel that stands on the bench: of its complex (one in hand is carried away from it)
 			if (host >= 0 && host < static_cast<int>(vessel_body.size()) && vessel_body[static_cast<size_t>(host)] >= 0 && bodies[static_cast<size_t>(vessel_body[static_cast<size_t>(host)])].layer == 0) {
