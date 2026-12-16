@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-16, Stage 545; every experiment walked once a day for what changes at once)
+## 0.545.0 (2026-12-16, Stage 545; every experiment walked once a day for what changes at once)
 
 - `docs/TDD_545_SMOOTH_RECORD.md` (R-SMOOTH-1; GAME_SPEC §12.8, §18 SM1). The game is as it was: no digest, record or
   picture moved.
