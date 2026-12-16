@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-16, Stage 534; no hitch as a close view arrives or its liquid is drawn anew)
+## 0.534.0 (2026-12-16, Stage 534; no hitch as a close view arrives or its liquid is drawn anew)
 
 - `docs/TDD_534_LONE_SLOW_FRAMES.md` (T-REN-ZOOM-9; GAME_SPEC §12.3, §18 O42; R-GPU-5). The lab is as it was.
   - **The first frame after a zoom is half as long or less**: Le Chatelier's tubes come to 6x with a worst frame of 13 to 15
