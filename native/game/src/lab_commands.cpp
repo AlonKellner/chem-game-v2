@@ -1596,13 +1596,13 @@ bool Lab::Impl::cmd_flame_test(const json &c, std::string &why) {
 	const CellState &state = world().snapshot_cell(cell);
 	const SpeciesTable &t = table();
 	bool any = false, chlorides = false; // (Stage 498) whether it holds a metal whose chloride shows: its chloride is then held too
-	for (size_t s = 0; s < state.amount.size(); ++s) {
+	for (size_t s = state.amount.first(); s < state.amount.size(); s = state.amount.after(s)) {
 		const SpeciesDef &def = t.species(SpeciesId{ static_cast<int32_t>(s) });
 		for (int e = 0; state.amount[s] > 0 && def.phase == Phase::Aqueous && e < t.element_count(); ++e) {
 			chlorides = chlorides || (def.atoms[static_cast<size_t>(e)] > 0 && flame::chloride_shows(std::string(t.element(e).symbol)));
 		}
 	}
-	for (size_t s = 0; s < state.amount.size(); ++s) {
+	for (size_t s = state.amount.first(); s < state.amount.size(); s = state.amount.after(s)) {
 		const SpeciesDef &def = t.species(SpeciesId{ static_cast<int32_t>(s) });
 		if (state.amount[s] <= 0 || def.phase != Phase::Aqueous) {
 			continue;
@@ -1946,7 +1946,7 @@ bool Lab::Impl::cmd_tip(const json &c, std::string &why) {
 		if (what == "pour") {
 			// the liquid, with what is dissolved in it: a volume of it, or all
 			double volume = 0.0;
-			for (size_t s = 0; s < source.amount.size(); ++s) {
+			for (size_t s = source.amount.first(); s < source.amount.size(); s = source.amount.after(s)) {
 				const SpeciesDef &def = table().species(SpeciesId{ static_cast<int32_t>(s) });
 				if (source.amount[s] > 0 && def.phase == Phase::Liquid) {
 					volume += static_cast<double>(source.amount[s]) * MOL_PER_QUANTUM * molar_volume_at(table(), def, volume_kelvin(items[static_cast<size_t>(from)].cell));
@@ -1966,7 +1966,7 @@ bool Lab::Impl::cmd_tip(const json &c, std::string &why) {
 				}
 				fraction = wanted / volume;
 			}
-			for (size_t s = 0; s < source.amount.size(); ++s) {
+			for (size_t s = source.amount.first(); s < source.amount.size(); s = source.amount.after(s)) {
 				const SpeciesId id{ static_cast<int32_t>(s) };
 				const SpeciesDef &def = table().species(id);
 				if (source.amount[s] > 0 && (def.phase == Phase::Liquid || def.phase == Phase::Aqueous)) {
@@ -1979,7 +1979,7 @@ bool Lab::Impl::cmd_tip(const json &c, std::string &why) {
 		} else if (!c.contains("species")) {
 			// (Stage 50) the solids, each in proportion to its mass: a mass of them, or all
 			double solids_g = 0.0;
-			for (size_t s = 0; s < source.amount.size(); ++s) {
+			for (size_t s = source.amount.first(); s < source.amount.size(); s = source.amount.after(s)) {
 				const SpeciesId id{ static_cast<int32_t>(s) };
 				if (source.amount[s] > 0 && table().species(id).phase == Phase::Solid && !table().species(id).wall) {
 					solids_g += static_cast<double>(source.amount[s]) * MOL_PER_QUANTUM * static_cast<double>(table().molar_mass_ug(id)) * 1e-6;
@@ -2002,7 +2002,7 @@ bool Lab::Impl::cmd_tip(const json &c, std::string &why) {
 				}
 				fraction = std::min(1.0, g / solids_g);
 			}
-			for (size_t s = 0; s < source.amount.size(); ++s) {
+			for (size_t s = source.amount.first(); s < source.amount.size(); s = source.amount.after(s)) {
 				const SpeciesId id{ static_cast<int32_t>(s) };
 				if (source.amount[s] > 0 && table().species(id).phase == Phase::Solid && !table().species(id).wall) {
 					const int64_t moves = fraction >= 1.0 ? source.amount[s] : static_cast<int64_t>(static_cast<double>(source.amount[s]) * fraction);
@@ -2124,7 +2124,7 @@ bool Lab::Impl::cmd_fill(const json &c, std::string &why) {
 	}
 	const CellState &source = world().snapshot_cell(items[static_cast<size_t>(from)].cell);
 	double solution = 0.0; // m^3: its liquid and what is dissolved in it
-	for (size_t s = 0; s < source.amount.size(); ++s) {
+	for (size_t s = source.amount.first(); s < source.amount.size(); s = source.amount.after(s)) {
 		const SpeciesDef &def = table().species(SpeciesId{ static_cast<int32_t>(s) });
 		if (source.amount[s] > 0 && !def.wall && (def.phase == Phase::Liquid || def.phase == Phase::Aqueous)) {
 			solution += static_cast<double>(source.amount[s]) * MOL_PER_QUANTUM * molar_volume_at(table(), def, volume_kelvin(items[static_cast<size_t>(from)].cell));
@@ -2138,7 +2138,7 @@ bool Lab::Impl::cmd_fill(const json &c, std::string &why) {
 	double fraction = want / solution;
 	const auto share = [&](double f) {
 		std::vector<SpeciesAmount> out;
-		for (size_t s = 0; s < source.amount.size(); ++s) {
+		for (size_t s = source.amount.first(); s < source.amount.size(); s = source.amount.after(s)) {
 			const SpeciesId id{ static_cast<int32_t>(s) };
 			const SpeciesDef &def = table().species(id);
 			if (source.amount[s] > 0 && !def.wall && (def.phase == Phase::Liquid || def.phase == Phase::Aqueous)) {

@@ -168,7 +168,7 @@ auto Ui::Impl::laws_listed() const -> std::vector<LabView::LawView> {
 	const LabView &v = seen().view();
 	std::vector<LabView::LawView> out;
 	for (int pass = 0; pass < 3; ++pass) {
-		for (const LabView::LawView &r : v.reaction_laws) {
+		for (const LabView::LawView &r : *v.reaction_laws) {
 			if ((v.laws.count(r.id) != 0 ? 0 : r.rated ? 1 : 2) != pass) {
 				continue;
 			}
@@ -196,7 +196,7 @@ auto Ui::Impl::set_law(const std::string &id) -> void {
 		message = "held while this level is played as published: \"edit a copy\" to change it";
 		return;
 	}
-	const std::vector<LabView::LawView> &all = seen().view().reaction_laws;
+	const std::vector<LabView::LawView> &all = *seen().view().reaction_laws;
 	const auto at = std::find_if(all.begin(), all.end(), [&](const LabView::LawView &r) { return r.id == id; });
 	if (at == all.end()) {
 		return;

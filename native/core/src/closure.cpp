@@ -1523,7 +1523,7 @@ bool Simulation::close_group(const std::vector<CellId> &tops, const std::vector<
 			part.volume = pm.volume;
 			const Thermal &t = thermal(id);
 			part.kelvin = t.defined && t.temperature > 0.0 ? t.temperature : T0;
-			for (size_t s = 0; s < x.amount.size(); ++s) {
+			for (size_t s = x.amount.first(); s < x.amount.size(); s = x.amount.after(s)) {
 				const SpeciesId species{ static_cast<int32_t>(s) };
 				const SpeciesDef &d = table.species(species);
 				if (x.amount[s] <= 0 || d.wall) {
@@ -1956,7 +1956,7 @@ bool Simulation::close_group(const std::vector<CellId> &tops, const std::vector<
 		const double kelvin = node.parts[0].kelvin;
 		double grain = 0.0;
 		bool gas = false;
-		for (size_t s = 0; s < state.amount.size() && kelvin > 0.0; ++s) {
+		for (size_t s = state.amount.first(); s < state.amount.size() && kelvin > 0.0; s = state.amount.after(s)) {
 			if (state.amount[s] <= 0) {
 				continue;
 			}
@@ -2311,7 +2311,7 @@ bool Simulation::close_group(const std::vector<CellId> &tops, const std::vector<
 			}
 			const CellState holds = world_.snapshot_cell(tube.cells[k]);
 			std::vector<SpeciesAmount> all;
-			for (size_t sp = 0; sp < holds.amount.size(); ++sp) {
+			for (size_t sp = holds.amount.first(); sp < holds.amount.size(); sp = holds.amount.after(sp)) {
 				if (holds.amount[sp] > 0) {
 					all.push_back(SpeciesAmount{ SpeciesId{ static_cast<int32_t>(sp) }, Amount{ holds.amount[sp] } });
 				}

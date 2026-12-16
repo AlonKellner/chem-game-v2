@@ -62,7 +62,7 @@ bool has(const Violations &v, const char *id) {
 	return false;
 }
 
-int64_t &amount(Snapshot &s, CellId c, SpeciesId sp) {
+SparseCounts::Ref amount(Snapshot &s, CellId c, SpeciesId sp) {
 	return s.cells[static_cast<size_t>(c.index)].amount[static_cast<size_t>(sp.index)];
 }
 
