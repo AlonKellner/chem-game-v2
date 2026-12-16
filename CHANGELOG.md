@@ -1,14 +1,5 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-15, Stage 518; a kept beam stands while nothing moved where its rays flew)
-
-- `docs/TDD_518_WHERE_ITS_RAYS_FLEW.md` (GAME_SPEC §12.3, §18 O12; R-GPU-5). The lab is as it was: every digest, record and session.
-  - **A vessel carried along the bench no longer has every other vessel traced again.** A kept beam knows where its rays flew,
-    the scene says where anything moved, and a beam that met neither stands.
-  - **A pixel whose beam stands goes on as settled as it was**, neither coloured again nor started again.
-  - **Pixels whose own rays moved take turns at a hand's pace too**: their count is kept between a hand's moves.
-  - A minute of a person's play, frames over 16.7 ms: peroxide's 320 to 5, mixtures' 110 to 5, ammine's 24 to 4.
-
 ## Unreleased (2026-12-13, Stage 441; every vapour condenses on a cold wall)
 
 - `docs/TDD_441_CONDENSATION.md` (GAME_SPEC §11 Deposits; T-LIQ-17, R-LIQ-13; the user's choices: held then runs,
@@ -38,6 +29,15 @@
     A dish cooling at 80 C takes 78 steps in two minutes again (195 with the walls' dew counted as unforeseen).
   - Records: the pressure session's stoppered flask cools to 70 C in 779 s (1306 s): its steam condenses on its
     walls. The demo's flask keeps 0.7 g more water; its distillate is 0.5 g more.
+
+## 0.520.2 (2026-12-15, Stage 518; a kept beam stands while nothing moved where its rays flew)
+
+- `docs/TDD_518_WHERE_ITS_RAYS_FLEW.md` (GAME_SPEC §12.3, §18 O12; R-GPU-5). The lab is as it was: every digest, record and session.
+  - **A vessel carried along the bench no longer has every other vessel traced again.** A kept beam knows where its rays flew,
+    the scene says where anything moved, and a beam that met neither stands.
+  - **A pixel whose beam stands goes on as settled as it was**, neither coloured again nor started again.
+  - **Pixels whose own rays moved take turns at a hand's pace too**: their count is kept between a hand's moves.
+  - A minute of a person's play, frames over 16.7 ms: peroxide's 320 to 5, mixtures' 110 to 5, ammine's 24 to 4.
 
 ## 0.520.1 (2026-12-15, Stage 500; each deposit its own packing and grains)
 
