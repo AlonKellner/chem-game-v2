@@ -587,6 +587,8 @@ paragraph: a line break inside one reads as a space.
   `hosts/godot/optics_compute.cpp`: the two rules in the beams' passes' main (`LAB_IDLE_SKIP=0`,
   `LAB_COLOUR_TURNS=0`), the changed pixels' count kept by the exposure's pass, the beams' passes' groups from the
   tile a rectangle's corner is in. `hosts/headless/pass.cpp`: `--idle`, `--turns`, `--rays`. Tests: `test_work.cpp`.
+- (Stage 536, `docs/TDD_536_ICE_DRAWN_AS_IT_WAS.md`) `optics_scene.cpp`: a bed seen through held beside its liquid's surface
+  (`BED_LIE`, `BED_PARTS`; `check_O43` holds it), and its change's rows ended where its cone comes to the glass.
 - (Stage 496, `docs/TDD_496_DRAWN_UNTIL_SEEN.md`) `optics_scene.hpp`: `OpticsRoom::held` (the screen's room asks for it;
   off, a scene is as it is, to the bit), `OpticsScene::Held` and `held` (each body that holds something: its sets as
   drawn), `OPTICS_COLOUR_HELD`, `OPTICS_SURFACE_HELD_PX`, `check_O43`. `src/optics_scene.cpp` `optics_compose`:
@@ -601,6 +603,11 @@ paragraph: a line break inside one reads as a space.
   shown. `hosts/godot`: the side screens' composing, passes and painting counted in the frame's CPU parts (the
   governor's too); the font's kept texts 2,048. `hosts/headless/compose.cpp`: `study compose` composes the two side
   screens while they are shown.
+- (Stage 528, `docs/TDD_528_HAND_POUR.md`) A hand's pour: `contents.cpp`: `plain_pour`'s levels and `settled_made`'s
+  trial heaps found when first asked (`contents::pour_levels_filled`), `cut_until` (a section found as far as its asker
+  needs). `lab_commands.cpp`: a held pour's new tilt asks no digest (`command_run`). `ui_notebook.cpp`: `capture_one`
+  composes with nothing in hand, and `picture_key` keeps a supply's key with what it was spelled from (`KeptKey`,
+  `supply_keys_spelled`). `data/plays/decant.json`.
 - (Stage 527, `docs/TDD_527_POUR_BESIDE.md`) A command that runs the lab's time itself, beside the frames: `ui.cpp`:
   `act_beside` (the pour panel's, `ui_press.cpp`), `run_beside` (on the stepping thread), `finish_beside`, `kept_for_later`
   (a pointer, a key, the view's calls), `frame_beside`; `Ui::command_running`, `cg_ui_command_running` (the host leaves
@@ -658,6 +665,7 @@ paragraph: a line break inside one reads as a space.
 - (Stage 497, `docs/TDD_497_HOT_CELLS.md`) `sim.hpp`: `GUIDE_KELVIN_AT`; `src/sim.cpp`'s `guide_after`: a cell's temperature limit grows as T² above it; `data/converge/magnesium_oxide.json`.
 - (Stage 507, `docs/TDD_507_BURNED_AS_IT_COMES.md`) `src/sim.cpp`: `Simulation::burned_in`, what the gases a cell's rated reactions burned in the step add to its mouth's exchange (`exchange_gases`).
 - (Stage 515, `docs/TDD_515_ALUM_HELD_BY_TRACES.md`) `sim.hpp`: `guide_grains_` (the solids whose grains a law reads), `guide_burned_` (what `burned_in` tells the guide of each gas it solved); `src/sim.cpp`: `guide_after`'s `trace_floor` (a solid no surface law reads), `burned_in` (the burning's rate from what its law asks).
+- (Stage 533, `docs/TDD_533_A_FLARE_THAT_SETTLES.md`) `sim.hpp`: `burn_asked_` (what each reaction of the first order in a gas asked of it in the step, from `react`, read by `burned_in`); `src/sim.cpp`: `react`'s `from_solid` (what another solid gives back of a solid makes no new crystals).
 - (Stage 526, `docs/TDD_526_SMOOTH.md`, GAME_SPEC §12.8, §18 SM1) `smooth.hpp` (`src/smooth.cpp`): `SmoothMeasure` (tiles, cells, the eye metric's limit, the samples of a tile, the reach a shift is held within, the share a half that only moves stays under); `smooth_first` (a pixel's first frame); `SmoothPicture` (the mean scene and its samples read once, `carry`); `smooth_move` (two pictures held: only the tiles under what differs, `differs`, each body by what it is drawn from, `Sets`, `shape_differs`; a sample outside what the other picture shows about it, both ways); `SmoothTimeline` (marks, `back`, `frame`, the shortest frame); `SmoothWalk` (`frame`, `refine`: halves, the larger first; `held_to_truth` at a tick); `SmoothReport`, `SmoothFound`; `smooth_causes`, `smooth_known_causes` (what `data/smooth.json` may name); `check_SM1`.
   `smooth_screen.hpp` (`src/smooth_screen.cpp`): `SmoothScreen`, a playing `Ui` as a timeline: it records, a `Base` where no hand was at work (the lab copied, the screen's work, its frames' debt) with every `Step` since (its inputs from the journal, its length); `place` a screen made new at a base and given its steps, `piece` a share of a frame with the pointer along its way.
   `ui.hpp`: `Ui::hand_busy` (a hand at work: what a resume point does not hold).
@@ -1097,6 +1105,8 @@ paragraph: a line break inside one reads as a space.
   beside a train by the others' running jobs (`held_by_others`' third).
 - (Stage 524, `docs/TDD_524_SANITIZERS_THREE.md`) `tools/commit_gate.py share_now`'s `least`: `tools/ci.py parallel_of`
   asks `SANITIZER_YIELD` for the sanitizers' tree, at most and at least.
+- (Stage 541, `docs/TDD_541_FREE_CORES.md`) `tools/slots.py`'s `with_jobs` (a build's jobs cut to the slots it got),
+  `try_take`'s `least`, the places beside the slots (`quick.N`; `quick_run`, `quick_open`, `tree_free`).
 - (Stage 408, `docs/TDD_408_TRAIN_FIRST.md`) one share of CI's runners for every run but a train's:
   `tools/commit_gate.py`'s `RUNNERS`, `TRAIN_NEEDS`, `held_by_others` (the Linux jobs other runs hold or wait for) and
   `share_now`; `tools/ci.py parallel_of` (every tree off `land/*`) and `tools/remote.py parallel_now` ask it.
