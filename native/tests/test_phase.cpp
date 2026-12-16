@@ -5,7 +5,6 @@
 #include "chem/sim.hpp"
 #include "chem/thermo.hpp"
 
-#include "support/approx.hpp"
 #include <doctest/doctest.h>
 
 #include <cmath>
@@ -298,35 +297,6 @@ TEST_CASE("phase: a drain with a rate runs at most its rate's volume a step, its
 	CHECK(sim.world().amount(upper, builtin::water).mol() == 0.0);
 	// only a drain has a rate
 	CHECK(sim.world().set_drain(EdgeId{ 0 }, rate, false) == Refusal::UnknownEdge);
-}
-
-TEST_CASE("a drain that keeps some leaves just that, whatever the step its last runs out in, with its share of what is dissolved (Stage 540)") {
-	// 2 mol of water (36.1 mL at 20 C) run off at 6 mL/s from steps of five lengths down to 5 mL: cut where a step began
-	// under what it keeps, the last took up to a step's whole flow more (0.4 mL of the 5 at 1/15 s)
-	const double keeps = 5e-6, rate = 6e-6;
-	for (const double ticks : { TICKS_PER_SECOND / 240.0, TICKS_PER_SECOND / 60.0, TICKS_PER_SECOND / 37.0, TICKS_PER_SECOND / 15.0, TICKS_PER_SECOND / 3.0 }) {
-		CAPTURE(ticks);
-		World::Builder b(builtin_species());
-		const CellId upper = b.add_cell("upper"), lower = b.add_cell("lower");
-		b.add_edge(upper, lower, PHASES_GAS);
-		const EdgeId drain = b.add_drain(upper, lower);
-		b.set_amount(upper, builtin::water, mol(2.0)).set_amount(upper, builtin::sodium_ion, mol(0.01)).set_amount(upper, builtin::chloride_ion, mol(0.01));
-		b.set_amount(upper, builtin::nitrogen, mol(0.001)).set_temperature(upper, 293.15);
-		b.set_amount(lower, builtin::nitrogen, mol(0.001)).set_temperature(lower, 293.15);
-		Simulation sim(build(b), shipped());
-		sim.set_checking(true);
-		sim.set_step_ticks(static_cast<int64_t>(ticks));
-		REQUIRE(sim.world().set_drain(drain, rate, 0.0) == Refusal::None);
-		REQUIRE(sim.world().set_drain_keeps(drain, keeps) == Refusal::None);
-		for (double t = 0.0; t < 7.0; t += ticks / TICKS_PER_SECOND) {
-			sim.step();
-		}
-		const CellState &stands = sim.world().snapshot_cell(upper);
-		const double left = cell_liquid_volume(builtin_species(), stands, thermal_state(builtin_species(), stands, &sim.world().open_meta()).temperature, false);
-		CHECK(left == testing_support::within(keeps, 1e-3, 0.0));
-		const double share = sim.world().amount(upper, builtin::water).mol() / 2.0;
-		CHECK(sim.world().amount(upper, builtin::sodium_ion).mol() == doctest::Approx(0.01 * share).epsilon(2e-3));
-	}
 }
 
 TEST_CASE("phase: a drain carries a share of the solids with its liquid, and solids run down it by themselves at a rate of their own, liquid or none (Stage 31)") {

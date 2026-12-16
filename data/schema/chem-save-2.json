@@ -224,6 +224,9 @@
         },
         "particles": {
           "type": "array"
+        },
+        "grades": {
+          "type": "array"
         }
       },
       "required": [
@@ -304,8 +307,8 @@
         "carried_of": {
           "type": "array"
         },
-        "keeps": {
-          "type": "string"
+        "carried_sizes": {
+          "type": "array"
         },
         "power": {
           "type": "string"
@@ -683,7 +686,8 @@
             "rack",
             "centrifuge",
             "refractometer",
-            "density_meter"
+            "density_meter",
+            "ultracentrifuge"
           ]
         },
         "place": {
@@ -905,6 +909,34 @@
         "floc_m": {
           "type": "string"
         },
+        "falling": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "minItems": 5,
+          "maxItems": 5
+        },
+        "falling_sizes": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/size_of_grain_held_up"
+          }
+        },
+        "rise_falling": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "minItems": 5,
+          "maxItems": 5
+        },
+        "rise_falling_sizes": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/size_of_grain_held_up"
+          }
+        },
         "rise_lying_m3": {
           "type": "string"
         },
@@ -1089,6 +1121,30 @@
         "radiant_fraction",
         "struck",
         "capped"
+      ],
+      "additionalProperties": false
+    },
+    "size_of_grain_held_up": {
+      "type": "object",
+      "description": "a size of grain held up",
+      "properties": {
+        "species": {
+          "type": "string"
+        },
+        "size_m": {
+          "type": "string"
+        },
+        "m3": {
+          "type": "string"
+        },
+        "clumped": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "species",
+        "size_m",
+        "m3"
       ],
       "additionalProperties": false
     },

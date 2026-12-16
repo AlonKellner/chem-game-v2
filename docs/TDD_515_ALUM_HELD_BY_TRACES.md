@@ -102,11 +102,9 @@ copper_cycle, partial_molar_volume, precipitate. The sessions are as they were. 
 
 - **magnesium_oxide** (10.6 resolutions): the crucible at the end of two waits, 2,910.40 °C for 2,910.85 and 1,675.19 for
   1,674.13. §3 has why.
-- **alum** (161): its wait to dry on the suction ends some 84 s later, so its bath has 1.6 g less ice. That wait's end
-  jumps by as much with any shift of the steps before it: the filter's last draining step took up to its whole length's flow
-  out of the crystals' pores (found and mended in Stage 540; this had laid it to Stage 419's last digits). Stage 500 moved
-  it as much sooner the same day, and it is back where it stood (before Stage 500's record, the most alum moved was 0.63,
-  its dish by 0.06 °C).
+- **alum** (161): its wait to dry on the suction ends some 84 s later, so its bath has 1.6 g less ice. That wait's end moves
+  with the last digits of what comes before it (Stage 419): Stage 500 moved it as much sooner the same day, and it is
+  back where it stood (before Stage 500's record, the most alum moved was 0.63, its dish by 0.06 °C).
   What the experiment finds is as it was: the yield 79.940 % for 79.942, 11.627 waters a formula for 11.627.
 
 **On the merge with Stage 485** (solids float and settle in bands; 2026-12-16), six of the seven are made again within

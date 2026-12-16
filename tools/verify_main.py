@@ -65,7 +65,8 @@ POLL = int(os.environ.get("VERIFY_POLL_S", "30"))
 UNCACHED_DAYS = float(os.environ.get("VERIFY_UNCACHED_DAYS", "7"))
 LOCAL = os.environ.get("VERIFY_LOCAL", "0") == "1"   # (Stage 210) the loop on this machine, as before
 BANNER_S = int(os.environ.get("VERIFY_BANNER_S", "120"))
-CI_WORKFLOWS = (("main.yml", "main's gate after a land"), ("verify-main.yml", "main's sanitizers"))
+CI_WORKFLOWS = (("main.yml", "main's gate after a land"), ("verify-main.yml", "main's sanitizers"),
+                ("smooth.yml", "what changes at once on the bench, SM1"))  # (Stage 545: once a day; tools/smooth_record.py)
 
 
 def vdir():
@@ -312,7 +313,8 @@ def self_test():
                          {"status": "completed", "conclusion": "success", "headSha": "b" * 40, "url": "u2", "createdAt": "2"},
                          {"status": "in_progress", "conclusion": None, "headSha": "c" * 40, "url": "u3", "createdAt": "3"}],
             "verify-main.yml": [{"status": "completed", "conclusion": "failure", "headSha": "d" * 40, "url": "u4", "createdAt": "1"},
-                                {"status": "completed", "conclusion": "cancelled", "headSha": "e" * 40, "url": "u5", "createdAt": "2"}]}
+                                {"status": "completed", "conclusion": "cancelled", "headSha": "e" * 40, "url": "u5", "createdAt": "2"}],
+            "smooth.yml": []}  # (Stage 545: not walked yet: nothing said)
     v = ci_verdicts(lambda wf: runs[wf])
     assert v["main.yml"]["url"] == "u2" and v["verify-main.yml"]["url"] == "u4", v
     assert [wf for wf, _ in failing(v)] == ["verify-main.yml"]

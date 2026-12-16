@@ -1,0 +1,48 @@
+{
+	"format": "chem-smooth-record/1",
+	"id": "boiling_point",
+	"unresolved": 0,
+	"million_samples": 4,
+	"rows": [
+		{
+			"step": 2,
+			"title": "A burner under the water",
+			"thing": "the screen's own",
+			"frames": 10,
+			"eye": 78.1,
+			"tiles": 10
+		},
+		{
+			"step": 3,
+			"title": "A burner under the solution",
+			"thing": "the screen's own",
+			"frames": 15,
+			"eye": 78.1,
+			"tiles": 8
+		},
+		{
+			"step": 4,
+			"title": "Two low flames",
+			"thing": "the screen's own",
+			"frames": 2,
+			"eye": 78.1,
+			"tiles": 22
+		},
+		{
+			"step": 5,
+			"title": "Log the water's temperature",
+			"thing": "water",
+			"frames": 1,
+			"eye": 13.5,
+			"tiles": 29
+		},
+		{
+			"step": 6,
+			"title": "Log the solution's temperature",
+			"thing": "the screen's own",
+			"frames": 1,
+			"eye": 19.1,
+			"tiles": 26
+		}
+	]
+}

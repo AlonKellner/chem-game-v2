@@ -177,9 +177,10 @@ inline constexpr int LIQUID_ROW = 0, SOLID_ROW = 1, WALL_ROW = 2, LIQUID_INDEX_R
 inline constexpr int TEMPS_CONTENTS = 49, TEMPS_HOTTEST = 399, MAX_RINGS = 24;
 // (Stage 455, GAME_SPEC §12.1 "A column drawn graded") a band's entry: its set, its bottom and its top, its middle, and
 // the shares of the differences to the band's under it and over it its colour runs on into, from its middle to theirs
-// (0: a step; across liquids that do not mix, a slug's, a column's ends)
-inline constexpr int BAND_STRIDE = 6;
-inline constexpr int MAX_BANDS = 55; // (1 + 6 a band in a row of 401, under HELD_AT: a column holds 32 layers)
+// (0: a step; across liquids that do not mix, a slug's, a column's ends); (Stage 537) then those its index runs on by: a
+// ray's way follows these and no other, so a colour that spreads where the index stands traces nothing again
+inline constexpr int BAND_STRIDE = 8, BAND_INDEX_RUNS = 6;
+inline constexpr int MAX_BANDS = 41; // (1 + 8 a band in a row of 401, under HELD_AT: a column holds 32 layers)
 // (Stage 316) a vessel's held-up solids by height, in its own set's BANDS_ROW (vec4 11's w), before its last place, a split's
 inline constexpr int HELD_AT = 336, HELD_SAMPLES = 64;
 static_assert(1 + BAND_STRIDE * MAX_BANDS <= HELD_AT && HELD_AT + HELD_SAMPLES < ROW);
@@ -1050,6 +1051,11 @@ public:
 	// eighths of what was kept: a lab that steps one frame in a few leaves frames with none changed between)
 	int64_t changed_kept() const { return changed_kept_; }
 	int most_waited() const { return most_waited_; } // the most frames on end any pixel has now waited
+	// (Stage 537) so the pixels whose own kept record's rays moved, traced again in turns (moved_stride): how many the last
+	// frame found, of them those left waiting, and the count kept of them
+	int64_t moved() const { return static_cast<int64_t>(moved_); }
+	int64_t moved_waiting() const { return moved_waiting_; }
+	int64_t moved_kept() const { return moved_kept_; }
 	double ray_points() const { return ray_points_; }
 	int step() const { return step_; }
 	// O12's reading: whether pixel (x, y)'s kept beams are those of what it looks through now (its record is for
@@ -1079,6 +1085,8 @@ private:
 	int64_t changed_kept_ = 0;
 	int64_t idled_ = 0, waiting_ = 0;
 	int most_waited_ = 0;
+	double moved_ = 0.0; // (Stage 537)
+	int64_t moved_kept_ = 0, moved_waiting_ = 0;
 	OpticsFramesCore *core_ = nullptr; // its pixels and their histories, in the arithmetic asked for
 	int64_t read_ = 0, rays_ = 0, most_rays_ = 0, corrections_ = 0, walls_ = 0, lean_ = 0;
 	double budget_;
@@ -1105,6 +1113,10 @@ int optics_colour_stride(double changed, double points);
 double optics_colour_points(double changed, double points);
 // (Stage 534: and the stride of a changed pixel that `before` others of the frame came before: the longest, past the room)
 int optics_colour_stride_past(double changed, double points, double before);
+// (Stage 537: and of a pixel to be traced again, its own record's rays moved: `moved` of them, `before` before it; how many
+// the whole screen's frame traces at the most while each has its turn in the longest)
+int optics_moved_stride(double moved, double before);
+double optics_moved_a_frame();
 bool optics_colour_turn(int x, int y, int frame, int stride);
 int optics_colour_stride_most();
 // O41, a step not taken was no step (GAME_SPEC §18, Stage 495): frames whose idle steps are skipped (`idle`), stepped
@@ -1114,16 +1126,19 @@ std::string check_O41(const OpticsFrames &whole, const OpticsFrames &idle, const
 // O42, what waits its turn is coloured in time and within the budget (GAME_SPEC §18, Stage 495): after a frame of
 // `frames` (its turns on), no pixel has waited optics_colour_stride_most() frames; and the pixels coloured again
 // (changed less waiting) are within half as much again of the budget's room and an eighth of the changed that the stride
-// for `kept_before` (the count kept before the frame, changed_kept()) had no room for, and four tiles' pixels more
+// for `kept_before` (the count kept before the frame, changed_kept()) had no room for, and four tiles' pixels more; so too
+// (Stage 537) those traced again because their own record's rays moved, MOVED_A_FRAME their room, where `moved_before` is given
 // (Stage 534: in the first frame of a change too, which the count kept knew nothing of). "" when it holds.
-std::string check_O42(const OpticsFrames &frames, int64_t kept_before);
+std::string check_O42(const OpticsFrames &frames, int64_t kept_before, int64_t moved_before = -1);
 // How far what is drawn may lie from what is there (Stage 496, GAME_SPEC §12.3 "Drawn as it was until it moves visibly"): a
 // colour, in what it does to the cube root of the light (a 200th: 0.2 of L*, some 0.4 on the eye metric, where 8 is visible
 // and under 1 the same picture); a liquid's surface, in pixels.
 inline constexpr double OPTICS_COLOUR_HELD = 1.0 / 200.0, OPTICS_SURFACE_HELD_PX = 1.0 / 16.0;
+// (Stage 537) and a liquid's index, in how far a ray through it would land elsewhere, pixels
+inline constexpr double OPTICS_BENT_HELD_PX = 1.0 / 4.0;
 // O43, what is drawn held is near what is there (GAME_SPEC §18, Stage 496): a scene composed again and again with its
 // colours and surfaces held (`drawn`), and one composed afresh from the same room and bodies (`there`): every body's sets
-// within OPTICS_COLOUR_HELD, its liquid's surface within OPTICS_SURFACE_HELD_PX. "" when it holds.
+// within OPTICS_COLOUR_HELD, its liquid's index within OPTICS_BENT_HELD_PX, its surface within OPTICS_SURFACE_HELD_PX. "" when it holds.
 std::string check_O43(const OpticsScene &drawn, const OpticsScene &there);
 // O45, no pixel shows less than no light (GAME_SPEC §18, Stage 517): of `pixels` colours (linear sRGB, three a pixel, as
 // OpticsFrames::colour gives them), each whose history has `settled` points or more (`points`, one a pixel: a few rays'

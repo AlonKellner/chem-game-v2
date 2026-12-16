@@ -6,6 +6,7 @@
 
 #include <nlohmann/json.hpp>
 
+#include <algorithm>
 #include <atomic>
 #include <cmath>
 #include <condition_variable>
@@ -142,6 +143,26 @@ bool perform(Ui &ui, const TutorialGesture &g, std::string &missed) {
 	return g.drag ? drag(ui, g.what, g.to, missed) : tap(ui, g.what, missed);
 }
 
+std::string busiest(Ui &ui, std::string_view at) {
+	const LabView view = ui.lab().view();
+	std::string best;
+	double most[3] = { -1.0, -1.0, -1.0 };
+	for (const ItemView &v : view.items) {
+		const std::string name = "item:" + v.id + std::string(at);
+		float x = 0.0f, y = 0.0f;
+		if (v.kind != "vessel" || v.place == "cabinet" || v.place == "trash" || v.place == "outbox" || !ui.locate(name, x, y)) {
+			continue;
+		}
+		const double stand = static_cast<double>(std::count_if(view.items.begin(), view.items.end(), [&](const ItemView &o) { return o.stands_in == v.id; }));
+		const double now[3] = { stand, v.liquid_ml + v.solid_ml, v.nominal_ml };
+		if (std::lexicographical_compare(std::begin(most), std::end(most), std::begin(now), std::end(now))) {
+			std::copy(std::begin(now), std::end(now), std::begin(most));
+			best = name;
+		}
+	}
+	return best;
+}
+
 bool scroll_to(Ui &ui, std::string_view what) {
 	float x = 0.0f, y = 0.0f;
 	if (ui.locate(what, x, y)) {
@@ -255,6 +276,8 @@ bool Play::read(std::string_view text, Play &out, std::string &why) {
 				step.pan_y = value[1].get<float>();
 			} else if (key == "rest" && value.is_boolean()) {
 				step.rest = value.get<bool>(); // (Stage 187)
+			} else if (key == "middle" && value.is_boolean()) {
+				step.middle = value.get<bool>(); // (Stage 537)
 			} else if (key == "shot" && value.is_string()) {
 				step.shot = value.get<std::string>();
 			} else if (key == "type" && value.is_string()) {
@@ -280,10 +303,20 @@ bool Play::read(std::string_view text, Play &out, std::string &why) {
 				step.arrows_to = value.get<std::string>();
 			} else if (key == "person" && value.is_number() && value.get<double>() > 0.0) {
 				step.person = value.get<double>(); // (Stage 311)
+			} else if (key == "to_wait" && value.is_boolean()) {
+				step.to_wait = value.get<bool>(); // (Stage 537)
 			} else {
 				why = "a step's \"" + key + "\" is not read";
 				return false;
 			}
+		}
+		if (step.middle && (step.to.empty() || step.zoom > 0.0f)) {
+			why = "a step's \"middle\" is with a \"to\" and without \"zoom\"";
+			return false;
+		}
+		if (step.to_wait && step.person <= 0.0) {
+			why = "a step's \"to_wait\" is with a \"person\"";
+			return false;
 		}
 		if ((!step.until.empty() && step.key < 0) || (!step.until.empty() && !step.arrows_to.empty())) {
 			why = "a step's \"until\" is with a \"key\" and without \"arrows_to\"";
@@ -378,7 +411,8 @@ bool Play::next(Ui &ui, double seconds) {
 		if (step.placed) {
 			to_x_ = step.x;
 			to_y_ = step.y;
-		} else if (!step.to.empty() && !(scroll_to(ui, step.to) && ui.locate(step.to, to_x_, to_y_))) {
+		} else if (const std::string named = step.to.rfind("busiest", 0) == 0 ? busiest(ui, std::string_view(step.to).substr(7)) : step.to;
+				!step.to.empty() && !(!named.empty() && scroll_to(ui, named) && ui.locate(named, to_x_, to_y_))) {
 			to_x_ = x_;
 			to_y_ = y_;
 			if (missed_.empty()) {
@@ -390,6 +424,14 @@ bool Play::next(Ui &ui, double seconds) {
 	const float f = static_cast<float>(frame_) / static_cast<float>(step.frames);
 	x_ = from_x_ + (to_x_ - from_x_) * f;
 	y_ = from_y_ + (to_y_ - from_y_) * f;
+	if (float mx = 0.0f, my = 0.0f; step.middle && ui.locate("view:middle", mx, my)) {
+		// (Stage 537) the view moved under the pointer, the thing with it: by as much a frame as is left of the way
+		const float left = static_cast<float>(step.frames - frame_ + 1);
+		const float dx = (mx - to_x_) / left, dy = (my - to_y_) / left;
+		ui.pan(dx, dy);
+		to_x_ = x_ = to_x_ + dx;
+		to_y_ = y_ = to_y_ + dy;
+	}
 	mark_ = step.mark;
 	if (step.zoom > 0.0f) {
 		ui.zoom(x_, y_, step.zoom);
@@ -544,7 +586,7 @@ bool Play::person_frame(Ui &ui, const Step &step, double seconds) {
 		person_ = std::move(run);
 	}
 	PersonRun &r = *person_;
-	if (r.spent_s >= step.person) {
+	if (r.spent_s >= step.person && (!step.to_wait || r.waiting || r.spent_s >= step.person * TO_WAIT_MOST)) {
 		r.stop = true; // its seconds spent: the turn below ends it
 	}
 	if (r.owed_s <= 1.0e-9 || r.stop) {

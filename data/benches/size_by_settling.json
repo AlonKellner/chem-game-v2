@@ -1,0 +1,14 @@
+{
+	"format": "chem-bench/2",
+	"note": "Sizes by settling (GAME_SPEC §6 Sizes settling; Stage 522, T-SEP-12): a spectrophotometer at 600 nm, a cuvette of water to blank it, another for the beads, and 12 mg of polystyrene beads of three widths: 90, 40 and 18 um, a half, three tenths and a fifth of the weight. The widths stand more than twice apart, so each falls out of the beam in a step of its own; the beam crosses 23.3 mm under the 3 mL's surface.",
+	"readings": "instruments",
+	"seed": 53,
+	"grid": [56, 30],
+	"room": {"celsius": 20, "air_mol": 1000},
+	"items": [
+		{"id": "spec", "kind": "spectrophotometer", "nm": 600, "at": [16, 27]},
+		{"id": "blank", "kind": "vessel", "glassware": "cuvette", "volume_ml": 5, "wall": "glass", "wall_g": 4, "at": [24, 23], "label": "water, the blank", "contents": {"water": {"g": 3.0}}},
+		{"id": "sample", "kind": "vessel", "glassware": "cuvette", "volume_ml": 5, "wall": "glass", "wall_g": 4, "at": [27, 23], "label": "water, for the beads", "contents": {"water": {"g": 3.0}}},
+		{"id": "beads", "kind": "vessel", "glassware": "beaker", "volume_ml": 50, "wall": "glass", "wall_g": 30, "at": [32, 22], "label": "polystyrene beads, mixed", "contents": {"polystyrene": {"g": 0.012, "sizes": [{"um": 90, "share": 0.5}, {"um": 40, "share": 0.3}, {"um": 18, "share": 0.2}]}}}
+	]
+}

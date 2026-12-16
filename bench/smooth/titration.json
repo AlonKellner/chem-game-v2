@@ -1,0 +1,88 @@
+{
+	"format": "chem-smooth-record/1",
+	"id": "titration",
+	"unresolved": 0,
+	"million_samples": 12,
+	"rows": [
+		{
+			"step": 1,
+			"title": "Fill the burette",
+			"thing": "base",
+			"frames": 11,
+			"eye": 65.0,
+			"tiles": 10
+		},
+		{
+			"step": 1,
+			"title": "Fill the burette",
+			"thing": "flask",
+			"frames": 9,
+			"eye": 7.5,
+			"tiles": 17
+		},
+		{
+			"step": 1,
+			"title": "Fill the burette",
+			"thing": "the screen's own",
+			"frames": 3,
+			"eye": 81.8,
+			"tiles": 47
+		},
+		{
+			"step": 2,
+			"title": "25 mL of the acid",
+			"thing": "pipette",
+			"frames": 6,
+			"eye": 25.8,
+			"tiles": 12
+		},
+		{
+			"step": 4,
+			"title": "Until it is empty",
+			"thing": "flask",
+			"frames": 2,
+			"eye": 11.9,
+			"tiles": 6
+		},
+		{
+			"step": 5,
+			"title": "The burette over the flask",
+			"thing": "pipette",
+			"frames": 2,
+			"eye": 34.7,
+			"tiles": 10
+		},
+		{
+			"step": 5,
+			"title": "The burette over the flask",
+			"thing": "the screen's own",
+			"frames": 1,
+			"eye": 78.1,
+			"tiles": 16
+		},
+		{
+			"step": 6,
+			"title": "Open the tap",
+			"thing": "the screen's own",
+			"frames": 1,
+			"eye": 78.1,
+			"tiles": 16
+		},
+		{
+			"step": 7,
+			"title": "Nearly there",
+			"thing": "flask",
+			"frames": 1,
+			"eye": 11.9,
+			"tiles": 6
+		},
+		{
+			"step": 10,
+			"title": "The end point",
+			"thing": "flask",
+			"frames": 1,
+			"eye": 11.9,
+			"tiles": 6
+		}
+	]
+}

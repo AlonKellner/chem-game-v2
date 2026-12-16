@@ -2,6 +2,7 @@
 
 #include "detail.hpp"
 #include "phases.hpp"
+#include "salts.hpp"
 
 #include "chem/formula.hpp"
 #include "chem/math.hpp"
@@ -44,95 +45,6 @@ constexpr QuantityInfo QUANTITIES[] = {
 constexpr size_t QUANTITY_COUNT = std::size(QUANTITIES);
 size_t at(Quantity q) {
 	return static_cast<size_t>(q);
-}
-
-// a formula's text before its waters, and how many they are: "CuSO4.5H2O"; nought waters where a '.' joins anything else
-std::string dry_text(const std::string &formula, int &waters) {
-	waters = 0;
-	const size_t dot = formula.find('.');
-	if (dot == std::string::npos) {
-		return formula;
-	}
-	size_t i = dot + 1;
-	int n = 0;
-	while (i < formula.size() && formula[i] >= '0' && formula[i] <= '9' && n < 1000) {
-		n = n * 10 + (formula[i++] - '0');
-	}
-	if (formula.substr(i) != "H2O") {
-		return formula;
-	}
-	waters = n == 0 ? 1 : n;
-	return formula.substr(0, dot);
-}
-
-// an ion's formula as it stands in a solid's, without its charge: "SO4-2" is "SO4"
-std::string bare(const std::string &ion) {
-	const size_t sign = ion.find_last_of("+-");
-	return sign == std::string::npos ? ion : ion.substr(0, sign);
-}
-
-// The fewest of the table's ions that make a solid's formula: those whose own formula stands in it as written (so a
-// basic carbonate's are copper's, carbonate's and hydroxide's, never a hydroxo complex's), the atoms all taken and no
-// charge left.
-std::optional<Constitution> constitution_of(const TableSet &set, const SpeciesRow &row, const std::vector<int> &dissolved) {
-	Constitution best;
-	const std::string dry = dry_text(row.formula, best.waters);
-	const auto element = [&](const char *symbol) {
-		return static_cast<size_t>(std::find(set.symbols.begin(), set.symbols.end(), symbol) - set.symbols.begin());
-	};
-	chem::Atoms left = row.atoms;
-	if (best.waters > 0) {
-		left[element("H")] -= 2 * best.waters;
-		left[element("O")] -= best.waters;
-	}
-	std::vector<int> candidates;
-	for (size_t i = 0; i < set.ions.size(); ++i) {
-		if (set.ions[i].charge != 0 && dissolved[i] >= 0 && dry.find(bare(set.ions[i].name)) != std::string::npos) {
-			candidates.push_back(static_cast<int>(i));
-		}
-	}
-	std::vector<int> counts(candidates.size(), 0), found;
-	int fewest = 0;
-	const std::function<void(size_t, int, int)> place = [&](size_t k, int taken, int charge) {
-		if (!found.empty() && taken >= fewest) {
-			return;
-		}
-		if (k == candidates.size()) {
-			if (charge == 0 && taken > 0 && std::all_of(left.begin(), left.end(), [](int32_t n) { return n == 0; })) {
-				found = counts;
-				fewest = taken;
-			}
-			return;
-		}
-		const IonRow &ion = set.ions[static_cast<size_t>(candidates[k])];
-		int most = 1000;
-		for (size_t e = 0; e < left.size(); ++e) {
-			if (ion.atoms[e] > 0) {
-				most = std::min(most, static_cast<int>(left[e] / ion.atoms[e]));
-			}
-		}
-		for (int n = 0; n <= most; ++n) {
-			counts[k] = n;
-			for (size_t e = 0; e < left.size(); ++e) {
-				left[e] -= n * ion.atoms[e];
-			}
-			place(k + 1, taken + n, charge + n * ion.charge);
-			for (size_t e = 0; e < left.size(); ++e) {
-				left[e] += n * ion.atoms[e];
-			}
-		}
-		counts[k] = 0;
-	};
-	place(0, 0, 0);
-	if (found.empty()) {
-		return std::nullopt;
-	}
-	for (size_t k = 0; k < found.size(); ++k) {
-		if (found[k] > 0) {
-			best.ions.emplace_back(candidates[k], found[k]);
-		}
-	}
-	return best;
 }
 
 // A x = b for a symmetric positive definite A (a ridge's normal equations), by elimination in order
@@ -705,14 +617,7 @@ void Estimators::read(const Files &files) {
 void Estimators::resolve(const Sources &sources) {
 	const size_t n = set_->species.size();
 	// an ion's dissolved species, then each solid's ions and a hydrate's dry parent
-	dissolved_.assign(set_->ions.size(), -1);
-	for (size_t s = 0; s < n; ++s) {
-		const SpeciesRow &r = set_->species[s];
-		if (r.phase->phase == chem::Phase::Aqueous && !r.retired && r.ions.size() == 1 && r.ions[0].second == 1) {
-			int &d = dissolved_[static_cast<size_t>(r.ions[0].first)];
-			d = d < 0 ? static_cast<int>(s) : d;
-		}
-	}
+	dissolved_ = detail::dissolved_ions(*set_);
 	constitutions_.assign(n, std::nullopt);
 	parents_.assign(n, -1);
 	for (size_t s = 0; s < n; ++s) {
@@ -720,9 +625,9 @@ void Estimators::resolve(const Sources &sources) {
 		if (r.phase->phase != chem::Phase::Solid || r.wall) {
 			continue;
 		}
-		constitutions_[s] = constitution_of(*set_, r, dissolved_);
+		constitutions_[s] = detail::constitution_of(*set_, r, dissolved_);
 		int waters = 0;
-		const std::string dry = dry_text(r.formula, waters);
+		const std::string dry = detail::dry_text(r.formula, waters);
 		for (size_t p = 0; p < n && waters > 0 && constitutions_[s]; ++p) {
 			if (set_->species[p].phase->phase == chem::Phase::Solid && set_->species[p].formula == dry) {
 				parents_[s] = static_cast<int>(p);

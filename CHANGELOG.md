@@ -8,13 +8,110 @@
   - It also kept the steam in, as a vessel with water in it does.
   - Every experiment was played with its room 1e-5 and 1e-3 K warmer: magnesium oxide's drying no longer has two answers.
 
-## Unreleased (2026-12-16, Stage 540; a filter's cake keeps what its pores hold)
+## 0.545.7 (2026-12-16, Stage 522; jars of mixed grain sizes, and three experiments on settling)
 
-- `docs/TDD_540_WHAT_A_CAKE_KEEPS.md` (R-CORE-1; GAME_SPEC §6, §13). A crystal cake drained by suction keeps just the
-  liquid its pores hold.
-  - Its last draining step took up to 0.06 mL of it too, by the moment the wash was poured: alum's wait to dry ended 90 s
-    sooner or later for a hundred-thousandth of a degree in the room.
-  - Alum, ammine, the sulfate and the gravimetric analysis filter this way.
+- `docs/TDD_522_MIXED_SIZES.md` (GAME_SPEC §6 "Sizes settling", §13; T-SEP-12's last part; the user's ask).
+  - **Three second-year experiments.** *Sizes by settling*: beads of 90, 40 and 18 um timed as they fall past a beam read
+    86.5, 39.5 and 17.9. *Crowded beads*: the same beads at 2, 10 and 20 % settle at 0.156, 0.105 and 0.062 mL/s. *The law
+    of the spin*: 8 minutes at 1000 rpm and 2 minutes at 2000 clear a tube to the same mark.
+  - **A jar may hold several sizes** (`sizes`, by weight). **The top of a settling cloud is read** on its vessel's scale
+    ("+ cloud"). The centrifuge's timer stops at 3, 4 and 8 minutes too.
+  - **Fixed: a centrifuge tube's pellet.** In a tube with a conical tip the liquid over it cleared, and nearly all the
+    grains still counted as held up: what lands on the sloping wall now slides to the tip.
+
+## 0.545.6 (2026-12-15, Stage 513; mixed grain sizes settle each at its own speed)
+
+- `docs/TDD_513_SIZES_SETTLE.md` (GAME_SPEC §6 "Sizes settling"; T-SEP-12's second part).
+  - **Coarse grains settle first.** A suspension of several sizes, or of several solids, has a top for each, where all of
+    it fell at one mean speed: malachite of 120 um is down 17 s after the stirrer stops, of 30 um at 66 s. A spread of
+    sizes has a blurred top, and lies graded.
+  - **What is poured off is the fines.** Cloudy liquid poured or drawn from over a settled bed takes the sizes that stand
+    in it; every size went in proportion before.
+  - Stirring holds up the fines first, and lifts them first from a bed. Turbidity and the picture read each size, by
+    height.
+
+## 0.545.5 (2026-12-16, Stage 539; two clear solutions mixed give their precipitate)
+
+- `docs/TDD_539_SALTS_ON_DEMAND.md` (T-GEN-3; GAME_SPEC §8 "A salt by its solubility"; R-GEN-1).
+  - **Silver nitrate and potassium iodide give yellow silver iodide.** So do twenty-two other pairs that stayed clear: silver's
+    chromate (red), carbonate and sulfate, barium chromate (yellow), strontium's sulfate and carbonate, the carbonates of
+    iron(II), zinc, nickel, cobalt, manganese and magnesium, eight phosphates, and nickel's and manganese's hydroxides.
+  - **Mohr's titration has its end:** silver takes all the chloride first, then turns the chromate red.
+  - A salt a pack brings needs its formula, its density and its measured solubility. Its heat, its entropy and its reaction
+    are made from them, and the table gives that solubility back exactly.
+
+## 0.545.4 (2026-12-15, Stage 509; a solid's grains keep their sizes)
+
+- `docs/TDD_509_SIZE_CLASSES.md` (GAME_SPEC §4.7, §7, §9 "Sizes", §13.19 K7, §18 X4, §20; T-SEP-12's kernel; the user's
+  choice). A solid in a vessel holds up to eight grain sizes at once, where it had one mean.
+  - **Each size grows and dissolves by its own grains**: fines go first, a seed keeps its size under a shower of new
+    crystals, fines tipped on coarse grains stay fine. Two sizes in one beaker dissolve as the two apart (1.693 mmol left
+    of 2 against 1.693; at their mean 1.608).
+  - **Two rates made again to their own targets**, set when every crystal was at the mean size: the breeding of crystals
+    by stirring (2e10 to 1.2e11: half a solution's excess out at 15.6 min, as before) and the black oxide's growth in
+    base (9e8 to 9.45e8: 0.60 black at two minutes, as before).
+  - **Knob K7** `kinetics.sizes`, off in the textbook preset: one size a solid, as before.
+  - How mixed sizes settle and look, and the experiments on them, are the next two parts. A solid of one size is as it
+    was, to the bit.
+
+## 0.545.3 (2026-12-16, Stage 542; the ice bath's bursts gone)
+
+- `docs/TDD_542_A_BED_MOVES_NO_RAY.md` (GAME_SPEC §12.3, §18 O12, O43; R-GPU-5, R-GPU-1). The lab is as it was: every digest,
+  record and session.
+  - **The freezing point's ice bath seen close no longer stutters as its ice melts**: 5 or 6 frames over 16.7 ms in ten
+    seconds, from 223, and 7.9 ms a frame on average, from 10.7. Light goes straight through crushed ice as it is drawn, so a melt
+    moves no ray: its pixels are coloured again, and none is traced.
+  - Its picture is nearer the truth: pixels at an edge no longer start again at each melt.
+
+## 0.545.2 (2026-12-16, Stage 537; every experiment seen close)
+
+- `docs/TDD_537_SEEN_CLOSE.md` (GAME_SPEC §12.1, §12.3, §18 O42, O43; T-REN-ZOOM-11, R-GPU-5). The lab is as it was: every
+  digest, record and session.
+  - **Zooming into the divider's two liquids takes 12 ms a frame at 6x, from 33, and 7 at 2.4x, from 23; into the boiling
+    point's flask 10, from 22.** Found by playing every experiment and zooming into its busiest vessel (`make census CLOSE=1`).
+  - A layered liquid's colour spreading no longer has its light's paths traced again, nor does a change in how many layers the
+    simulation keeps an even part in, nor an index's change too small to see.
+  - What does move is traced again a tile at a time, at most seven frames late: the hot baths' worst frames are halved
+    (the mixtures 48 ms to 29, fizz 47 to 24).
+
+## 0.545.1 (2026-12-16, Stage 544; an older save opens)
+
+- `docs/TDD_544_OLDER_SAVES.md` (GAME_SPEC §13, Save and load; §18 D2).
+  - **A save made before the game gained a reaction opens.** Until now any change in the list of reactions refused it. Its
+    reactions are matched with the game's by name; one added since acts in it from then on, one the game has no more is left
+    out, and the screen says which. So the game starts again where it was left after an update that adds a reaction.
+  - A save of a lab with an electrical circuit opens after the game has gained a species too; it was refused, or its
+    circuit's carried charge read as another's.
+
+## 0.545.0 (2026-12-16, Stage 545; every experiment walked once a day for what changes at once)
+
+- `docs/TDD_545_SMOOTH_RECORD.md` (R-SMOOTH-1; GAME_SPEC §12.8, §18 SM1). The game is as it was: no digest, record or
+  picture moved.
+  - **Every experiment is walked once a day on main** for what changes at once, in main's verification. What stands
+    today is recorded (`bench/smooth/`), and the run fails on something new or worse.
+  - **What stands most:** a stand or a tripod that is there or gone in one frame, a thing taken from the cabinet that is
+    full size at once, two cuvettes that blink as the violet fades. None is mended here.
+  - A pair of labs shown side by side is walked too, each half; a walk that saw no picture fails.
+  - `make smooth-check ID=a,b` walks experiments on a branch; `make smooth-record` writes what stands.
+
+## 0.543.2 (2026-12-15, Stage 508; an ultracentrifuge: a salt gradient that makes itself, three plastics banding in it)
+
+- `docs/TDD_508_ULTRACENTRIFUGE.md` (GAME_SPEC §6, §11, §13 ultracentrifuge, §18 CF1 and T2, §20; T-SEP-10 part 1, R-SEP-2,
+  R-SEP-4, R-SEP-6).
+  - **An ultracentrifuge**, a Beckman Coulter Optima MAX-XP with its rotor MLS-50: 50,000 rpm, 268,000 × g, in vacuum,
+    held from 0 to 40 °C; its 5 mL tubes. Contents denser than its rating are warned of.
+  - **Caesium chloride**: the element, the ion, the salt and its crystallization, each constant held to its source to
+    saturation. Spun to rest it lies within 0.008 g/mL of the maker's own gradient.
+  - **`isopycnic`** (year 3): nylon, PMMA and PET beads in one uniform solution, spun three days, each in a band where the
+    liquid is as dense as it; a drop from each band gives its density by its index.
+  - **A micropipette** (0.2 mL) dipped at a height: by hand, by keys ("." and ","), by a tutorial
+    (`depth:<vessel>:<mm>`).
+  - **A band inside a rotor's gradient** stands where the liquid's density is its own, not at a layer's face.
+  - **Corrected:** a spun tube's field is taken from its whole contents' surface, not its solvent's (9 mm off in a strong
+    salt solution); a draw at a height counts the room its beads take; a solid weighs in the ledger with what it displaces;
+    two halves of a layer the field orders no longer overturn before they have parted;
+    a filter crucible's suction stops at what its cake and frit keep, whatever its steps' length (Stage 85 drew up to a
+    step's flow more: 1.0 of 1.6 mL at 5 s a step).
 
 ## 0.543.1 (2026-12-16, Stage 529; the check that nothing changes at once made cheap)
 

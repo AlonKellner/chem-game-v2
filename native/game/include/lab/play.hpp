@@ -14,7 +14,8 @@
 // "chem-play/1": {"format": "chem-play/1", "steps": [step, ...]}, a step:
 //   "to":     where the pointer goes, a named thing (Ui::locate: "item:acid", "square:4,8", "stir:flask") or
 //             [x, y]; without it the pointer stays. (Stage 78) A thing a list holds scrolled out of sight
-//             ("experiment:<id>") is scrolled to first, as a hand turns the wheel over the list (scroll_to)
+//             ("experiment:<id>") is scrolled to first, as a hand turns the wheel over the list (scroll_to). (Stage 537)
+//             "busiest" or "busiest@u,v": the vessel on the bench there is the most to see in (lab::busiest), at that place of it
 //   "frames": how many frames the step takes (1 without it); the pointer glides there evenly over them
 //   "button": what the button does on the step's last frame: "click", "right" (a click of the right button),
 //             "down" (pressed, and held through the steps after), "up" (let go); without it, as it was
@@ -24,6 +25,8 @@
 //             wheel turned: a notch a frame)
 //   "pan":    (Stage 330) [dx, dy]: the room's view moved by so many pixels of the screen on each of the step's frames,
 //             as two fingers drag it (Ui::pan)
+//   "middle": (Stage 537) true, with "to": the room's view moved over the step's frames until that thing is in its middle
+//             (as far as the room goes), the pointer on it
 //   "rest":   (Stage 187) true: the step's frames begin once the view is at rest (Ui::view_moving: a zoom's last
 //             notch VIEW_QUIET_MS of the clock before); the frames until then are given, unmarked, the pointer still
 //             (no more than WAIT_MOST of them)
@@ -43,6 +46,8 @@
 //             of its own taking turns with the frames (it acts only while a frame waits for it, before the frame), each
 //             frame it asks for paid by the frames' own seconds. Its frames are marked the step's mark (or "person")
 //             and ": acting" or ": waiting" (a wait on the lab: a frame it asked for of more than a sixtieth)
+//   "to_wait": (Stage 537) true, with "person": its seconds spent, the person goes on until they next wait on the lab
+//             (TO_WAIT_MOST times its seconds at the most): left as something runs, nothing in hand and no panel open
 // The keys' steps take no "to", "button" or "type": a person at the keyboard alone (data/plays/keyboard.json).
 namespace lab {
 
@@ -53,6 +58,11 @@ namespace lab {
 // player's hand does to find a row. (An item scrolled out of the cabinet's sight, "item:<id>": the wheel over the
 // cabinet, "cabinet:scroll", down then up, a notch at a time, no more than the items' count each way.)
 bool scroll_to(Ui &ui, std::string_view what);
+
+// (Stage 537) The vessel on the screen a person looks at most closely, by what it holds: the one with the most vessels
+// standing in it; of those, the one that holds the most; then the largest. As the name of a thing ("item:<id>" and `at`,
+// "@u,v" or nothing); "" with no vessel on the screen.
+std::string busiest(Ui &ui, std::string_view at = {});
 
 // (Stage 132) A tutorial's gestures as a hand makes them at once (what the tests' pupil does, and `chem_tool study
 // pace`): a click on a named thing (an item's with the right button, which chooses it; an item's valve or stirring
@@ -71,6 +81,7 @@ bool carried_onto_vessel(const LabView &view, const std::string &id, const std::
 class Play {
 public:
 	static constexpr int WAIT_MOST = 2000; // (Stage 187) frames a step waits for the view's rest, at most
+	static constexpr double TO_WAIT_MOST = 5.0; // (Stage 537) a person step's seconds, at most, where it goes on to a wait
 	static constexpr int KEYS_MOST = 200; // (Stage 262) presses a step's "until" or "arrows_to" takes, at most
 	static bool read(std::string_view json, Play &out, std::string &why);
 	// The next frame's gestures, given to the screen before its frame(). false once the play is over.
@@ -102,10 +113,12 @@ private:
 		float zoom = 0.0f;
 		float pan_x = 0.0f, pan_y = 0.0f; // (Stage 330) the view moved by these screen pixels each frame
 		bool rest = false;
+		bool middle = false; // (Stage 537)
 		int key = -1; // (Stage 262) a Ui::Key, -1 for none; with `space` a space typed
 		bool space = false;
 		std::string until, arrows_to;
 		double person = 0.0; // (Stage 311) seconds of the screen, 0 for none
+		bool to_wait = false; // (Stage 537) and on to the person's next wait on the lab
 	};
 	struct PersonRun; // (Stage 311) play.cpp
 	bool person_frame(Ui &ui, const Step &step, double seconds);

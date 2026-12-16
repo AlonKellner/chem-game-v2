@@ -1,0 +1,112 @@
+{
+	"format": "chem-smooth-record/1",
+	"id": "standard",
+	"unresolved": 0,
+	"million_samples": 14,
+	"rows": [
+		{
+			"step": 2,
+			"title": "About 2.5 g of the crystals",
+			"thing": "jar",
+			"frames": 17,
+			"eye": 62.4,
+			"tiles": 14
+		},
+		{
+			"step": 2,
+			"title": "About 2.5 g of the crystals",
+			"thing": "the screen's own",
+			"frames": 1,
+			"eye": 121.9,
+			"tiles": 10
+		},
+		{
+			"step": 3,
+			"title": "Water to dissolve them",
+			"thing": "jar",
+			"frames": 1,
+			"eye": 51.1,
+			"tiles": 16
+		},
+		{
+			"step": 3,
+			"title": "Water to dissolve them",
+			"thing": "the screen's own",
+			"frames": 3,
+			"eye": 12.2,
+			"tiles": 48
+		},
+		{
+			"step": 3,
+			"title": "Water to dissolve them",
+			"thing": "water",
+			"frames": 33,
+			"eye": 38.7,
+			"tiles": 13
+		},
+		{
+			"step": 4,
+			"title": "Until it is dissolved",
+			"thing": "flask",
+			"frames": 1,
+			"eye": 57.3,
+			"tiles": 2
+		},
+		{
+			"step": 5,
+			"title": "To the mark",
+			"thing": "the screen's own",
+			"frames": 2,
+			"eye": 139.4,
+			"tiles": 45
+		},
+		{
+			"step": 5,
+			"title": "To the mark",
+			"thing": "water",
+			"frames": 34,
+			"eye": 54.0,
+			"tiles": 14
+		},
+		{
+			"step": 6,
+			"title": "25 mL of it in the pipette",
+			"thing": "pipette",
+			"frames": 4,
+			"eye": 75.4,
+			"tiles": 10
+		},
+		{
+			"step": 6,
+			"title": "25 mL of it in the pipette",
+			"thing": "the screen's own",
+			"frames": 1,
+			"eye": 12.1,
+			"tiles": 56
+		},
+		{
+			"step": 9,
+			"title": "The pipette away, the second flask to its mark",
+			"thing": "the screen's own",
+			"frames": 3,
+			"eye": 139.4,
+			"tiles": 37
+		},
+		{
+			"step": 9,
+			"title": "The pipette away, the second flask to its mark",
+			"thing": "water",
+			"frames": 31,
+			"eye": 54.0,
+			"tiles": 15
+		},
+		{
+			"step": 10,
+			"title": "The goal",
+			"thing": "the screen's own",
+			"frames": 1,
+			"eye": 12.1,
+			"tiles": 55
+		}
+	]
+}

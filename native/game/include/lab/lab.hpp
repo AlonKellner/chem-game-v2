@@ -193,6 +193,20 @@ struct ItemView {
 	// through
 	static constexpr int HELD_SAMPLES = 64;
 	std::vector<float> held_by_height;
+	// (Stage 513, GAME_SPEC §6 Sizes settling) where what it holds up is of several sizes, some falling alone: each size's
+	// solid, cm^3 and how many grains (none: its solids', as they are); and the share of their cross-section that its flocs
+	// hold (else fine_share, by volume)
+	struct Held {
+		std::string species;
+		double cm3 = 0.0, grains = 0.0;
+	};
+	std::vector<Held> held_sizes;
+	double flocs_shade = -1.0;
+	// (Stage 522, GAME_SPEC §6 Sizes settling) the mark its sinking solids' cloud stands to, mL of its contents from its floor:
+	// where what is held up is half as thick as it is at the cloud's foot (its front; a blurred top's middle); all of it down,
+	// its sediment's level; and as its scale or marks read it (-1: no solids that settle, or no liquid)
+	double cloud_ml = -1.0;
+	std::optional<double> read_cloud_ml;
 	// (Stage 485, GAME_SPEC §6 Floating and banding) its rising solids alike: held up by height (HELD_SAMPLES, from its
 	// floor up, over theirs mixed through; none: mixed through or none held up), and what lies of them in its cream
 	// under its surface as it stands, mL (0: none), and the share of that bulk they fill
@@ -431,7 +445,7 @@ struct ItemView {
 	struct Spin {
 		bool lid_open = true, turning = false, shaking = false, tripped = false;
 		double rpm = 0.0, rcf = 0.0, set_rpm = 0.0, timer_s = 0.0, imbalance_g = 0.0;
-		std::optional<double> left_s;
+		std::optional<double> left_s, chamber_c; // (Stage 508: an ultracentrifuge's chamber, as it is set)
 	} spin;
 	// (Stage 474, GAME_SPEC §13 refractometer, density meter) what an instrument's own cell holds, mL (its liquid and its
 	// solids), and what it reads: a refractometer its nD, a density meter its g/cm3 and its temperature (none: too little
@@ -782,6 +796,9 @@ public:
 	std::string bench(std::string &why, BenchForm form = BenchForm::commands) const;
 	// (Stage 148) on tables given, as `open`: a copy of a lab is loaded on the lab's own (`tables()`)
 	static std::unique_ptr<Lab> load(std::string_view save_json, std::string &why, const Tables &tables);
+	// (Stage 544) `told`: what of the save the tables differ from, for the person who opens it (a reaction it was made
+	// before, one the tables have no more); empty where nothing
+	static std::unique_ptr<Lab> load(std::string_view save_json, std::string &why, const Tables &tables, std::string *told);
 	// (Stage 188, GAME_SPEC §13, Save and load) The lab copied without a save's text: the same digest and the same
 	// save, and it goes on exactly as this one would (as D2 holds of a loaded lab), a lab of its own from then on. On the
 	// same tables; a supply's template shared, never changed. What is of the lab object and not of its state is as a

@@ -92,6 +92,7 @@ struct Pupil {
 	// frames of `each` s until `done`, at most `seconds` of the lab's time; false, with why, where it waits longer,
 	// where a strict screen's clock waits for a gesture its step's gestures did not make, or where the lab failed
 	bool watch(const std::function<bool()> &done, double seconds, double each, std::string &why);
+	int64_t wait_until(double seconds) const; // (Stage 508) the tick a wait of at most `seconds` is given up at
 	void frames(int n);
 	// where a person lets go: on an item, its middle; in the outbox, on whatever was handed in last
 	bool target(const std::string &what, float &x, float &y, std::string &why);

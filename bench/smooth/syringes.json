@@ -1,0 +1,16 @@
+{
+	"format": "chem-smooth-record/1",
+	"id": "syringes",
+	"unresolved": 0,
+	"million_samples": 1,
+	"rows": [
+		{
+			"step": 4,
+			"title": "It springs back",
+			"thing": "the screen's own",
+			"frames": 1,
+			"eye": 10.5,
+			"tiles": 7
+		}
+	]
+}

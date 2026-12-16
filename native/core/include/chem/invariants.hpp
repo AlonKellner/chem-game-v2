@@ -93,7 +93,8 @@ Violations check_C9(const Totals &start, const Totals &supplied, const Totals &r
 // to the lower (Stage 28).
 Violations check_T1(const SpeciesTable &table, const StepTrace &trace);
 // T2. The world's entropy does not decrease: the sum over the cells that
-// changed of (S_after - S_before) >= -(1e-9 J/K + 4e-16 * the sum of their |S|),
+// changed of (S_after - S_before), with what its columns gave up to lift their own weight as they
+// warmed (Weighed::lift, Stage 508), >= -(1e-9 J/K + 4e-16 * the sum of their |S|),
 // the bound of the float64 rounding in the sum.
 Violations check_T2(const SpeciesTable &table, const StepTrace &trace);
 // T3. Every cell has a temperature: thermodynamic data for every species it
@@ -108,6 +109,9 @@ Violations check_X2(const SpeciesTable &table, const StepTrace &trace);
 // cell's ionic strength after a step is within it, or no further past it than before, to a part in a million (a
 // quantum's rounding at its edge).
 Violations check_X3(const SpeciesTable &table, const StepTrace &trace);
+// X4 (Stage 509, GAME_SPEC §9 Sizes). A solid's sizes come to it: each class of so many grains of so much, more than none;
+// two or more, the widest first; their counts its particles, exactly, their quanta its amount to a part in 1e9.
+Violations check_X4(const SpeciesTable &table, const StepTrace &trace);
 // S1. No NaN or infinity: every temperature and entropy of the trace is finite.
 Violations check_S1(const SpeciesTable &table, const StepTrace &trace);
 

@@ -1,0 +1,17 @@
+{
+	"format": "chem-bench/2",
+	"note": "A gradient that makes itself (GAME_SPEC §6 The solution's gradient, Floating and banding, §13 ultracentrifuge, refractometer; Stage 508, T-SEP-10 part 1; docs/CURRICULUM.md, year 3): two 5 mL ultracentrifuge tubes, each of 4.5 mL of one caesium chloride solution, 1.25 g/cm3 (27.0 % by mass), and 25 beads, 2 mm across, of each of nylon 6,6 (1.135), PMMA (1.19) and PET (1.39); a benchtop ultracentrifuge with its swinging-bucket rotor; three 0.2 mL micropipettes and an Abbe refractometer, at 20 C. Read by instruments. Standing, the nylon and the PMMA float and the PET lies on the floor. Spun three days at 45000 rpm the salt comes to its equilibrium in the field, some 1.1 g/cm3 at the top and 1.45 at the foot, and each plastic comes to the height where the liquid is as dense as it. A drop drawn at a band's height gives the plastic's density by its index: 10.8601 n - 13.4974 (Ifft, 1962).",
+	"readings": "instruments",
+	"seed": 37,
+	"grid": [56, 30],
+	"room": {"celsius": 20, "air_mol": 1000},
+	"items": [
+		{"id": "ultra", "kind": "ultracentrifuge", "at": [4, 16]},
+		{"id": "tube_a", "kind": "vessel", "glassware": "ultracentrifuge_tube", "volume_ml": 5, "wall": "glass", "wall_g": 2.5, "at": [26, 22], "label": "tube A", "celsius": 20, "contents": {"water": {"g": 4.105}, "caesium_ion": {"mol": 0.009031}, "chloride_ion": {"mol": 0.009031}, "nylon_66": {"g": 0.119, "particles": 25}, "pmma": {"g": 0.125, "particles": 25}, "pet": {"g": 0.146, "particles": 25}}},
+		{"id": "tube_b", "kind": "vessel", "glassware": "ultracentrifuge_tube", "volume_ml": 5, "wall": "glass", "wall_g": 2.5, "at": [28, 22], "label": "tube B", "celsius": 20, "contents": {"water": {"g": 4.105}, "caesium_ion": {"mol": 0.009031}, "chloride_ion": {"mol": 0.009031}, "nylon_66": {"g": 0.119, "particles": 25}, "pmma": {"g": 0.125, "particles": 25}, "pet": {"g": 0.146, "particles": 25}}},
+		{"id": "micro1", "kind": "vessel", "glassware": "pipette", "volume_ml": 0.2, "wall": "glass", "wall_g": 0.8, "at": [34, 18], "label": "micropipette 1"},
+		{"id": "micro2", "kind": "vessel", "glassware": "pipette", "volume_ml": 0.2, "wall": "glass", "wall_g": 0.8, "at": [36, 18], "label": "micropipette 2"},
+		{"id": "micro3", "kind": "vessel", "glassware": "pipette", "volume_ml": 0.2, "wall": "glass", "wall_g": 0.8, "at": [38, 18], "label": "micropipette 3"},
+		{"id": "refractometer", "kind": "refractometer", "at": [46, 22]}
+	]
+}

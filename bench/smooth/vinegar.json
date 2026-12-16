@@ -1,0 +1,104 @@
+{
+	"format": "chem-smooth-record/1",
+	"id": "vinegar",
+	"unresolved": 0,
+	"million_samples": 18,
+	"rows": [
+		{
+			"step": 4,
+			"title": "To the mark",
+			"thing": "the screen's own",
+			"frames": 3,
+			"eye": 141.5,
+			"tiles": 38
+		},
+		{
+			"step": 4,
+			"title": "To the mark",
+			"thing": "water",
+			"frames": 27,
+			"eye": 24.9,
+			"tiles": 15
+		},
+		{
+			"step": 5,
+			"title": "Mixed",
+			"thing": "dilute",
+			"frames": 1,
+			"eye": 35.8,
+			"tiles": 3
+		},
+		{
+			"step": 5,
+			"title": "Mixed",
+			"thing": "the screen's own",
+			"frames": 1,
+			"eye": 12.4,
+			"tiles": 46
+		},
+		{
+			"step": 7,
+			"title": "Until it is empty",
+			"thing": "flask",
+			"frames": 2,
+			"eye": 10.6,
+			"tiles": 5
+		},
+		{
+			"step": 8,
+			"title": "The pipette away",
+			"thing": "the screen's own",
+			"frames": 1,
+			"eye": 78.1,
+			"tiles": 17
+		},
+		{
+			"step": 9,
+			"title": "Fill the burette",
+			"thing": "base",
+			"frames": 32,
+			"eye": 47.9,
+			"tiles": 15
+		},
+		{
+			"step": 9,
+			"title": "Fill the burette",
+			"thing": "flask",
+			"frames": 1,
+			"eye": 8.9,
+			"tiles": 15
+		},
+		{
+			"step": 9,
+			"title": "Fill the burette",
+			"thing": "the screen's own",
+			"frames": 3,
+			"eye": 125.9,
+			"tiles": 38
+		},
+		{
+			"step": 10,
+			"title": "Log the pH",
+			"thing": "flask",
+			"frames": 1,
+			"eye": 27.2,
+			"tiles": 3
+		},
+		{
+			"step": 11,
+			"title": "Log the burette",
+			"thing": "the screen's own",
+			"frames": 1,
+			"eye": 78.1,
+			"tiles": 17
+		},
+		{
+			"step": 12,
+			"title": "A slow stream",
+			"thing": "the screen's own",
+			"frames": 1,
+			"eye": 78.1,
+			"tiles": 17
+		}
+	]
+}

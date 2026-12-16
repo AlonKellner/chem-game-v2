@@ -185,6 +185,7 @@ struct SmoothFound {
 
 struct SmoothReport {
 	std::vector<SmoothFound> found; // violations and the excluded, in the play's order
+	int64_t shown = 0; // (Stage 545) frames of the play that showed a thing: none, and the walk saw nothing to judge
 	int unresolved = 0; // frames whose halving spent its budget before it came out: neither held nor broken
 	int unplaced = 0; // and frames that could not be played again from before them (counted in `unresolved` too)
 	std::vector<std::pair<double, double>> unresolved_at; // each one's screen seconds and length

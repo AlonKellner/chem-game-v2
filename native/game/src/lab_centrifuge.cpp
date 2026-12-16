@@ -21,7 +21,7 @@ auto Lab::Impl::spun_s(const Item &m, int64_t tick) const -> double {
 }
 
 auto Lab::Impl::turning(const Item &m) const -> bool {
-	return m.run.running() && spun_s(m, world().ticks()) < cf::rests_at(m.run);
+	return m.run.running() && spun_s(m, world().ticks()) < cf::rests_at(m.run, rotor_of(m.kind));
 }
 
 auto Lab::Impl::imbalance_g(const Item &m) const -> double {
@@ -53,8 +53,10 @@ auto Lab::Impl::load_centrifuge(const json &c, int holder, int thing, std::strin
 		why = refuse("centrifuge_lid_shut", "\"{id}\"'s lid is shut: open it first", { { "id", m.id } });
 		return false;
 	}
-	if (x.glassware != "centrifuge_tube") {
-		why = refuse("centrifuge_takes_tubes", "\"{id}\" takes centrifuge tubes, and \"{id2}\" is not one", { { "id", m.id }, { "id2", x.id } });
+	const bool ultra = m.kind == Kind::Ultracentrifuge;
+	if (x.glassware != (ultra ? "ultracentrifuge_tube" : "centrifuge_tube")) {
+		why = ultra ? refuse("ultracentrifuge_takes_tubes", "\"{id}\"'s buckets take 5 mL ultracentrifuge tubes, and \"{id2}\" is not one", { { "id", m.id }, { "id2", x.id } })
+					: refuse("centrifuge_takes_tubes", "\"{id}\" takes centrifuge tubes, and \"{id2}\" is not one", { { "id", m.id }, { "id2", x.id } });
 		return false;
 	}
 	const std::vector<int> held = places_of(*this, m);
@@ -122,6 +124,11 @@ auto Lab::Impl::load_centrifuge(const json &c, int holder, int thing, std::strin
 	if (!take_off_drains(thing, why)) {
 		return false;
 	}
+	// (Stage 508) its bucket's cap screwed on over it: the room's pressure is held in there, the chamber's vacuum outside
+	if (ultra && !x.screwed && !set_control(x.id, "cap", 0.0, "player")) {
+		why = refuse("not_room_s_pressure_yet_cannot", "\"{id}\" is not at the room's pressure yet: it cannot be capped as it is", { { "id", x.id } });
+		return false;
+	}
 	forget_trash(x.id);
 	leave_bath(thing);
 	const Item was = x;
@@ -130,6 +137,7 @@ auto Lab::Impl::load_centrifuge(const json &c, int holder, int thing, std::strin
 	x.held_by = holder;
 	x.held_at = at;
 	leave_balances(thing, was);
+	forget_walls(x); // (Stage 508: what its outside faces is another's)
 	return true;
 }
 
@@ -166,6 +174,10 @@ auto Lab::Impl::unload_centrifuge(const json &c, int holder, std::string &why) -
 	}
 	x.held_by = -1;
 	x.held_at = 0;
+	forget_walls(x);
+	if (m.kind == Kind::Ultracentrifuge && x.screwed) { // (Stage 508) out of its bucket, its cap with it
+		set_control(x.id, "cap", 1.0, "player");
+	}
 	return true;
 }
 
@@ -196,7 +208,7 @@ auto Lab::Impl::cmd_spin(const json &c, std::string &why) -> bool {
 		return false;
 	}
 	Item &m = items[static_cast<size_t>(holder)];
-	const cf::Rotor &r = cf::rotor();
+	const cf::Rotor &r = rotor_of(m.kind);
 	const double rpm = number(c, "rpm", -1.0);
 	if (!(rpm >= r.least_rpm && rpm <= r.most_rpm) || std::fmod(rpm, r.step_rpm) != 0.0) {
 		why = refuse("centrifuge_rpm_within", "a centrifuge is set to \"rpm\" from {value} to {value2}, in steps of {value3}",
@@ -233,7 +245,7 @@ auto Lab::Impl::cmd_spin(const json &c, std::string &why) -> bool {
 
 // a run started (its lid shut, its rotor still): its speed and timer
 auto Lab::Impl::start_spin(Item &m, double rpm, double timer) -> void {
-	const cf::Rotor &r = cf::rotor();
+	const cf::Rotor &r = rotor_of(m.kind);
 	m.run = cf::Run{ rpm, timer, -1.0, false };
 	m.spun_from = world().ticks();
 	// (Unbalanced) over its shaking's grams it shakes, warned of; over its trip's its drive cuts out as it passes its least
@@ -242,9 +254,39 @@ auto Lab::Impl::start_spin(Item &m, double rpm, double timer) -> void {
 	if (off > r.trips_g) {
 		m.run.stop_s = std::min(r.least_rpm, rpm) / r.run_up_rpm_s();
 		m.run.coast = true;
-		note(Notice::Warning, m.id, m.id + text_of(" is out of balance by %.1f g: its drive cut out (error -3-), and its rotor coasts to rest", off));
+		note(Notice::Warning, m.id, m.id + text_of(" is out of balance by %.1f g: its drive cut out", off) + (m.kind == Kind::Centrifuge ? " (error -3-)" : "") + ", and its rotor coasts to rest");
 	} else if (off > r.shakes_g) {
 		note(Notice::Warning, m.id, m.id + text_of(" is out of balance by %.1f g: it shakes as it turns", off));
+	}
+	// (Stage 508, GAME_SPEC §13 ultracentrifuge, Its rating) contents denser than its most speed is rated for: warned of
+	if (r.rated_g_ml > 0.0) {
+		double densest = 0.0;
+		for (const int held : places_of(*this, m)) {
+			if (held < 0) {
+				continue;
+			}
+			const Item &x = items[static_cast<size_t>(held)];
+			double g = 0.0, ml = 0.0;
+			const auto weigh = [&](CellId cell) {
+				const CellState &c = world().snapshot_cell(cell);
+				double rho = 0.0;
+				const double m3 = liquid_m3(c, kelvin(cell));
+				if (m3 > 0.0 && chem::liquid_density(table(), c, kelvin(cell), rho)) {
+					g += rho * m3 * 1e3;
+					ml += m3 * 1e6;
+				}
+			};
+			weigh(x.cell);
+			for (const CellId c : layers_of(x)) {
+				if (layered_cell(c)) {
+					weigh(c);
+				}
+			}
+			densest = ml > 0.0 ? std::max(densest, g / ml) : densest;
+		}
+		if (const double safe = r.rated_rpm(densest); rpm > safe) {
+			note(Notice::Warning, m.id, m.id + text_of(" is set faster than its rotor is rated for with %.2f g/mL in its tubes", densest) + text_of(": %.0f rpm at most", std::floor(safe / r.step_rpm) * r.step_rpm));
+		}
 	}
 }
 
@@ -268,11 +310,11 @@ auto Lab::Impl::cmd_stop(const json &c, std::string &why) -> bool {
 auto Lab::Impl::centrifuge_until() const -> int64_t {
 	int64_t most = std::numeric_limits<int64_t>::max();
 	for (const Item &m : items) {
-		if (m.kind != Kind::Centrifuge || !m.run.running() || m.retired) {
+		if (!spins(m.kind) || !m.run.running() || m.retired) {
 			continue;
 		}
 		const double now = spun_s(m, world().ticks());
-		const double next = cf::next_event(m.run, now);
+		const double next = cf::next_event(m.run, now, rotor_of(m.kind));
 		if (next < cf::NEVER) {
 			const double ticks = std::ceil((next - now) * TICKS);
 			most = std::min(most, std::max<int64_t>(1, static_cast<int64_t>(std::min(ticks, 9.0e18))));
@@ -285,9 +327,8 @@ auto Lab::Impl::centrifuge_until() const -> int64_t {
 // mean omega^2, and its windage from the mains; every other vessel at g. A rotor come to rest is still again
 auto Lab::Impl::set_fields() -> void {
 	const int64_t t0 = world().ticks(), t1 = t0 + sim->step_ticks();
-	const cf::Rotor &r = cf::rotor();
 	for (Item &m : items) {
-		if (m.kind == Kind::Centrifuge && m.run.running() && spun_s(m, t0) >= cf::rests_at(m.run)) {
+		if (spins(m.kind) && m.run.running() && spun_s(m, t0) >= cf::rests_at(m.run, rotor_of(m.kind))) {
 			m.run = cf::Run{};
 		}
 	}
@@ -297,14 +338,18 @@ auto Lab::Impl::set_fields() -> void {
 			continue;
 		}
 		const Item *m = x.place == Place::Held && x.held_by >= 0 && x.held_by < static_cast<int>(items.size()) ? &items[static_cast<size_t>(x.held_by)] : nullptr;
-		m = m != nullptr && m->kind == Kind::Centrifuge ? m : nullptr;
-		const double omega2 = m != nullptr ? cf::mean_omega2(m->run, spun_s(*m, t0), spun_s(*m, t1)) : 0.0;
+		m = m != nullptr && spins(m->kind) ? m : nullptr;
+		const cf::Rotor &r = rotor_of(m != nullptr ? m->kind : Kind::Centrifuge);
+		const double omega2 = m != nullptr ? cf::mean_omega2(m->run, spun_s(*m, t0), spun_s(*m, t1), r) : 0.0;
 		cf::Field f;
 		if (omega2 > 0.0) {
 			const glass::Vessel *g = glass::find(x.glassware, x.nominal_ml);
 			const double length_m = g != nullptr ? g->height * 1e-2 : 0.1;
-			const double liquid_m = g != nullptr ? g->level(liquid_m3(x) * 1e6) * 1e-2 : 0.0;
-			f = cf::field(omega2, liquid_m, 0.5 * length_m);
+			// (Stage 508) its surface's height: what is dissolved and what lies in it take their room too (until then its
+			// liquid's alone, so a strong brine's surface was taken to stand further out than it does: 9 mm in 48)
+			const Fill held = fill(x);
+			const double liquid_m = g != nullptr && held.defined ? g->level(held.condensed * 1e6) * 1e-2 : 0.0;
+			f = cf::field(omega2, liquid_m, 0.5 * length_m, r);
 		} else {
 			f = cf::Field{ chem::STANDARD_GRAVITY, 0.0 };
 		}
@@ -315,6 +360,20 @@ auto Lab::Impl::set_fields() -> void {
 		CellId lowest = x.cell;
 		for (const CellId c : layers_of(x)) {
 			lowest = layered_cell(c) ? c : lowest;
+		}
+		// (Stage 508) in an ultracentrifuge no air turns: its tube's heat goes to and from its chamber, at its set temperature
+		if (r.chamber_w_k > 0.0) {
+			if (x.windage.index >= 0 && world().edges()[static_cast<size_t>(x.windage.index)].b.index != lowest.index) {
+				world().disconnect(x.windage);
+				x.windage = EdgeId{};
+			}
+			if (x.windage.index < 0) {
+				EdgeId edge;
+				if (world().connect(m->cell, lowest, PHASES_NONE, &edge, r.chamber_w_k) == Refusal::None) {
+					x.windage = edge;
+				}
+			}
+			continue;
 		}
 		if (x.windage.index >= 0 && (watts == 0.0 || world().edges()[static_cast<size_t>(x.windage.index)].b.index != lowest.index)) {
 			world().disconnect(x.windage);
