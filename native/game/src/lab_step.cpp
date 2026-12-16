@@ -639,6 +639,9 @@ auto Lab::Impl::shatter(size_t i, double kpa) -> void {
 		if (b.kind == Kind::Burner && b.under == static_cast<int>(i)) {
 			world().disconnect(b.heats);
 			b.under = -1;
+			if (b.gas.on) {
+				lay_soot(b, nullptr); // (Stage 538)
+			}
 			b.heats = EdgeId{};
 			to_storage(b);
 			b.col = b.row = -1;

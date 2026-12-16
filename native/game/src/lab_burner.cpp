@@ -6,6 +6,7 @@
 // temperature whatever the step's length.
 #include "chem/math.hpp"
 #include "lab/flame.hpp"
+#include "lab/flame_field.hpp"
 #include "lab/shimmer.hpp"
 #include "lab_impl.hpp"
 
@@ -46,6 +47,52 @@ auto Lab::Impl::hold_flame(Item &x) -> void {
 			break;
 		case flame::Holds::Port:
 			break;
+	}
+}
+
+// (Stage 538, GAME_SPEC §11 "Soot") what its flame lays on each ring of the glass over it, carbon by the mole a second,
+// along an edge from the ring to its zone the kernel lays it by (Edge::soot). The edges are found by what they join: the
+// zone's own with no phase and no heat, but for its fixed ones
+auto Lab::Impl::lay_soot(Item &x, const flame::Flame *f) -> void {
+	World &w = world();
+	const Item *v = x.under >= 0 ? &items[static_cast<size_t>(x.under)] : nullptr;
+	const glass::Vessel *g = v != nullptr ? glass::find(v->glassware, v->nominal_ml) : nullptr;
+	std::vector<double> rates;
+	if (f != nullptr && g != nullptr && !v->rings.empty() && knob_on(x, knobs::Knob::BurnerSoot) && x.gas.stands == Item::AT_MOUTH) {
+		const flame_field::Point set{ x.valve, x.air_open() };
+		if (const auto share = [&](double along) { return flame_field::soot_under(set, flame::bunsen().gap, along); }; share(0.0) > 0.0 || share(0.02) > 0.0 || share(0.05) > 0.0) {
+			const std::vector<walls::Ring> &shape = shape_of(g).rings;
+			std::vector<double> heights;
+			for (size_t k = 1; k < shape.size(); ++k) {
+				heights.push_back(shape[k].to * 1e-2);
+			}
+			rates = flame::soot_laid(*f, *g, heights, heated_k(x), share);
+		}
+	}
+	std::vector<EdgeId> laid(v != nullptr ? v->rings.size() : 0), stray;
+	for (const int32_t at : w.edges_of(x.cell)) {
+		const Edge &e = w.edges()[static_cast<size_t>(at)];
+		if (!e.open || !(e.b == x.cell) || e.phases != PHASES_NONE || e.feeds || e.conductance != 0.0 || at == x.heats.index || at == x.gas.plume.index || at == x.gas.radiates.index || at == x.gas.air.index) {
+			continue;
+		}
+		size_t ring = 0;
+		while (ring < laid.size() && !(v->rings[ring] == e.a)) {
+			++ring;
+		}
+		(ring < laid.size() ? laid[ring] : stray.emplace_back()) = EdgeId{ at };
+	}
+	for (const EdgeId e : stray) { // (of a vessel taken from it)
+		w.disconnect(e);
+	}
+	constexpr double CARBON_KG_MOL = 0.012011;
+	for (size_t k = 0; k < laid.size(); ++k) {
+		const double mol_s = k < rates.size() ? rates[k] / CARBON_KG_MOL : 0.0;
+		if (laid[k].index < 0 && (!(mol_s > 0.0) || w.connect(v->rings[k], x.cell, PHASES_NONE, &laid[k], 0.0) != Refusal::None)) {
+			continue;
+		}
+		if (w.edges()[static_cast<size_t>(laid[k].index)].soot != mol_s) {
+			w.set_soot(laid[k], mol_s);
+		}
 	}
 }
 
@@ -97,6 +144,7 @@ auto Lab::Impl::set_burner(Item &x) -> void {
 		if (over) {
 			set_if(x.heats, burns ? 0.0 : x.full * x.valve);
 		}
+		lay_soot(x, nullptr);
 		return;
 	}
 	const flame::Flame f = flame::burnt(gas, flame::methane_j_mol(table()), in_barrel ? 0.0 : shimmer::bunsen_light(x.air_open()), air_k, b.bore, b.gap);
@@ -122,6 +170,7 @@ auto Lab::Impl::set_burner(Item &x) -> void {
 	}
 	set_if(x.gas.plume, plume);
 	set_if(x.gas.radiates, light);
+	lay_soot(x, &f);
 }
 
 auto Lab::Impl::set_burners() -> void {

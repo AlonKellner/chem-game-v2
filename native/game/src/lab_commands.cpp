@@ -1219,6 +1219,11 @@ bool Lab::Impl::cmd_unheat(const json &c, std::string &why) {
 		return false;
 	}
 	world().disconnect(flame.heats);
+	if (flame.gas.on) { // (Stage 538) and its soot's edges
+		const int was = std::exchange(flame.under, -1);
+		lay_soot(flame, nullptr);
+		flame.under = was;
+	}
 	// it goes back beside the vessel if there is room, else to the cabinet
 	const Item v = items[static_cast<size_t>(flame.under)];
 	const int taken_out = flame.under;
@@ -3254,6 +3259,9 @@ bool Lab::Impl::cmd_submit(const json &c, std::string &why) {
 			}
 			world().disconnect(other.heats);
 			other.under = -1;
+			if (other.gas.on) {
+				lay_soot(other, nullptr); // (Stage 538)
+			}
 			other.heats = EdgeId{};
 		}
 	}

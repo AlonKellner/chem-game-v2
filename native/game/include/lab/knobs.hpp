@@ -76,14 +76,16 @@ enum class Knob : uint8_t {
 	BurnerGas = 43, // H11
 	// (Stage 531) a Bunsen's flame's limits; off, it burns at its mouth whatever its stream
 	BurnerLimits = 44, // H12
+	// (Stage 538) a yellow flame's soot on what it heats; off, its glass stays clean
+	BurnerSoot = 45, // H13
 };
-inline constexpr size_t KNOBS = 45;
+inline constexpr size_t KNOBS = 46;
 inline constexpr const char *KNOB_IDS[KNOBS] = { "loss.room", "stir.heat", "exchange.diffusion", "exchange.buoyancy", "pump.efficiency", "safety.burst",
 	"kinetics.transport", "kinetics.nucleation", "kinetics.secondary", "kinetics.bubbling", "mixing.column", "mixing.diffusion", "mixing.jet",
 	"mixing.settling", "mixing.sides", "wall.capacity", "wall.conduction", "wall.film", "boil.floor", "reaction.heat", "probe.capacity",
 	"burner.losses", "burner.exhaust", "activity.electrolyte", "activity.liquids", "activity.born", "volume.expansion", "surface.capillarity", "kinetics.instant",
 	"kinetics.salt_effect", "piston.losses", "conductivity.onsager", "reading.error", "reading.resolution", "reading.lag", "reading.tolerance", "reading.wavelength",
-	"reading.hand", "volume.compressibility", "volume.mixing", "pressure.head", "mixing.sedimentation", "rotor.windage", "burner.gas", "burner.limits" };
+	"reading.hand", "volume.compressibility", "volume.mixing", "pressure.head", "mixing.sedimentation", "rotor.windage", "burner.gas", "burner.limits", "burner.soot" };
 inline constexpr const char *id_of(Knob k) { return KNOB_IDS[static_cast<size_t>(k)]; }
 
 // one entry of the catalogue

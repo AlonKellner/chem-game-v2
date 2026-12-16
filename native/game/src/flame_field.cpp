@@ -300,6 +300,32 @@ Field at(const Kind &k, Point p, double gap_m) {
 	return above;
 }
 
+double soot_under(Point p, double gap_m, double along_m) {
+	struct Last {
+		Point p;
+		double gap = -1.0;
+		Under held{};
+	};
+	static thread_local std::array<Last, 4> kept; // (a pure function's: a field's mixing is some ten thousand numbers a call)
+	static thread_local size_t next = 0;
+	const auto found = std::find_if(kept.begin(), kept.end(), [&](const Last &l) { return l.gap == gap_m && l.p == p; });
+	const Last *of = found != kept.end() ? &*found : nullptr;
+	if (of == nullptr) {
+		const Kind *k = kind("bunsen");
+		Last &l = kept[next];
+		next = (next + 1) % kept.size();
+		l = Last{ p, gap_m, k != nullptr && p.gas > 0.0 ? at(*k, p, gap_m).soot_under : Under{} };
+		of = &l;
+	}
+	const double at = along_m / (0.5e-3 * data().bore_mm) - 0.5; // (its rings a bore's radius wide, read at their middles)
+	if (!(at < UNDER - 1)) {
+		return 0.0;
+	}
+	const auto i = static_cast<size_t>(std::max(at, 0.0));
+	const double t = std::clamp(at - static_cast<double>(i), 0.0, 1.0);
+	return (1.0 - t) * of->held[i] + t * of->held[i + 1];
+}
+
 
 Field Field::at_phase(double cycles, double span) const {
 	Field f = *this;
