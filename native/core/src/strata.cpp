@@ -48,7 +48,7 @@ constexpr double THINNEST = 2.5e-4; // m: no layer is split below twice this (a 
 constexpr double JET_ENTRAINMENT = 0.32, FOUNTAIN_HEIGHT = 2.46;
 
 bool holds(const SpeciesTable &table, const CellState &c, Phase phase) {
-	for (size_t s = 0; s < c.amount.size(); ++s) {
+	for (size_t s = c.amount.first(); s < c.amount.size(); s = c.amount.after(s)) {
 		const SpeciesDef &d = table.species(SpeciesId{ static_cast<int32_t>(s) });
 		if (c.amount[s] > 0 && !d.wall && d.phase == phase) {
 			return true;
@@ -70,7 +70,7 @@ bool empty(const CellState &c) {
 // with the solvent: Stage 67)
 double solution_m3(const SpeciesTable &table, const CellState &c, double kelvin) {
 	double v = 0.0;
-	for (size_t s = 0; s < c.amount.size(); ++s) {
+	for (size_t s = c.amount.first(); s < c.amount.size(); s = c.amount.after(s)) {
 		const SpeciesDef &d = table.species(SpeciesId{ static_cast<int32_t>(s) });
 		if (c.amount[s] > 0 && !d.wall && (d.phase == Phase::Liquid || d.phase == Phase::Aqueous)) {
 			v += static_cast<double>(c.amount[s]) * MOL_PER_QUANTUM * d.molar_volume;
@@ -84,7 +84,7 @@ double solution_m3(const SpeciesTable &table, const CellState &c, double kelvin)
 std::vector<double> fractions(const SpeciesTable &table, const CellState &c) {
 	std::vector<double> w(c.amount.size(), 0.0);
 	double total = 0.0;
-	for (size_t s = 0; s < c.amount.size(); ++s) {
+	for (size_t s = c.amount.first(); s < c.amount.size(); s = c.amount.after(s)) {
 		const SpeciesDef &d = table.species(SpeciesId{ static_cast<int32_t>(s) });
 		if (c.amount[s] > 0 && !d.wall && (d.phase == Phase::Liquid || d.phase == Phase::Aqueous)) {
 			const double g = static_cast<double>(c.amount[s]) * MOL_PER_QUANTUM * static_cast<double>(table.molar_mass_ug(SpeciesId{ static_cast<int32_t>(s) }));
@@ -94,8 +94,8 @@ std::vector<double> fractions(const SpeciesTable &table, const CellState &c) {
 			}
 		}
 	}
-	for (double &x : w) {
-		x = total > 0.0 ? x / total : 0.0;
+	for (size_t s = c.amount.first(); s < w.size(); s = c.amount.after(s)) {
+		w[s] = total > 0.0 ? w[s] / total : 0.0;
 	}
 	return w;
 }
@@ -106,13 +106,13 @@ double contrast(const SpeciesTable &table, const CellState &a, double ta, const 
 	// is the salt's own difference whichever way it is split)
 	const std::vector<double> wa = fractions(table, a), wb = fractions(table, b);
 	double dissolved = 0.0;
-	for (size_t s = 0; s < wa.size(); ++s) {
+	for (size_t s = either_from(a.amount, b.amount, 0); s < a.amount.size(); s = either_from(a.amount, b.amount, s + 1)) {
 		dissolved += std::fabs(wa[s] - wb[s]);
 	}
 	// (Stage 99, GAME_SPEC §6, Layers of liquids that do not mix) and its liquids: the sum of the differences of each
 	// liquid species' share of the liquids' own mass (one liquid's is 1 in both: nought, and water over water as before)
 	double liquids = 0.0, mass_a = 0.0, mass_b = 0.0;
-	for (size_t s = 0; s < a.amount.size(); ++s) {
+	for (size_t s = either_from(a.amount, b.amount, 0); s < a.amount.size(); s = either_from(a.amount, b.amount, s + 1)) {
 		const SpeciesDef &d = table.species(SpeciesId{ static_cast<int32_t>(s) });
 		if (d.phase == Phase::Liquid && !d.wall) {
 			const double g = static_cast<double>(table.molar_mass_ug(SpeciesId{ static_cast<int32_t>(s) }));
@@ -121,7 +121,7 @@ double contrast(const SpeciesTable &table, const CellState &a, double ta, const 
 		}
 	}
 	if (mass_a > 0.0 && mass_b > 0.0) {
-		for (size_t s = 0; s < a.amount.size(); ++s) {
+		for (size_t s = either_from(a.amount, b.amount, 0); s < a.amount.size(); s = either_from(a.amount, b.amount, s + 1)) {
 			const SpeciesDef &d = table.species(SpeciesId{ static_cast<int32_t>(s) });
 			if (d.phase == Phase::Liquid && !d.wall && (a.amount[s] > 0 || b.amount[s] > 0)) {
 				const double g = static_cast<double>(table.molar_mass_ug(SpeciesId{ static_cast<int32_t>(s) }));
@@ -135,7 +135,7 @@ double contrast(const SpeciesTable &table, const CellState &a, double ta, const 
 // (Stage 99) how many liquid species a cell holds, to two
 int liquid_kinds(const SpeciesTable &table, const CellState &c) {
 	int kinds = 0;
-	for (size_t s = 0; s < c.amount.size() && kinds < 2; ++s) {
+	for (size_t s = c.amount.first(); s < c.amount.size() && kinds < 2; s = c.amount.after(s)) {
 		const SpeciesDef &d = table.species(SpeciesId{ static_cast<int32_t>(s) });
 		kinds += c.amount[s] > 0 && d.phase == Phase::Liquid && !d.wall ? 1 : 0;
 	}
@@ -151,7 +151,7 @@ bool two_liquids(const SpeciesTable &table, const CellState &c) {
 CellState liquids_alone(const SpeciesTable &table, const CellState &c) {
 	CellState out;
 	out.amount.assign(c.amount.size(), 0);
-	for (size_t s = 0; s < c.amount.size(); ++s) {
+	for (size_t s = c.amount.first(); s < c.amount.size(); s = c.amount.after(s)) {
 		const SpeciesDef &d = table.species(SpeciesId{ static_cast<int32_t>(s) });
 		if (c.amount[s] > 0 && d.phase == Phase::Liquid && !d.wall) {
 			out.amount[s] = c.amount[s];
@@ -163,7 +163,7 @@ CellState liquids_alone(const SpeciesTable &table, const CellState &c) {
 // (Stage 99) whether two cells' liquids, taken together, would stand as more than one: they meet at a boundary
 bool apart(const SpeciesTable &table, const CellState &a, const CellState &b) {
 	CellState both = liquids_alone(table, a);
-	for (size_t s = 0; s < b.amount.size(); ++s) {
+	for (size_t s = b.amount.first(); s < b.amount.size(); s = b.amount.after(s)) {
 		const SpeciesDef &d = table.species(SpeciesId{ static_cast<int32_t>(s) });
 		if (b.amount[s] > 0 && d.phase == Phase::Liquid && !d.wall) {
 			both.amount[s] += b.amount[s];
@@ -230,7 +230,7 @@ double field_contrast(const SpeciesTable &table, const CellState &c, double kelv
 	const std::vector<double> sigma = rest_exponents(table, c, kelvin, volume, field);
 	const size_t n = c.amount.size();
 	double liquid_kg = 0.0, liquid_sigma = 0.0;
-	for (size_t s = 0; s < n; ++s) {
+	for (size_t s = c.amount.first(); s < n; s = c.amount.after(s)) {
 		const SpeciesId id{ static_cast<int32_t>(s) };
 		const SpeciesDef &d = table.species(id);
 		if (c.amount[s] > 0 && !d.wall && d.phase == Phase::Liquid) {
@@ -242,7 +242,7 @@ double field_contrast(const SpeciesTable &table, const CellState &c, double kelv
 	const double mean = liquid_kg > 0.0 ? liquid_sigma / liquid_kg : 0.0;
 	const std::vector<double> w = fractions(table, c);
 	double out = 0.0;
-	for (size_t s = 0; s < n; ++s) {
+	for (size_t s = c.amount.first(); s < n; s = c.amount.after(s)) {
 		const SpeciesId id{ static_cast<int32_t>(s) };
 		const SpeciesDef &d = table.species(id);
 		if (c.amount[s] <= 0 || d.wall) {
@@ -285,7 +285,7 @@ namespace {
 
 double condensed_kg(const SpeciesTable &table, const CellState &cell) {
 	double kg = 0.0;
-	for (size_t s = 0; s < cell.amount.size(); ++s) {
+	for (size_t s = cell.amount.first(); s < cell.amount.size(); s = cell.amount.after(s)) {
 		if (cell.amount[s] <= 0) {
 			continue;
 		}
@@ -891,7 +891,7 @@ std::vector<double> mean_heads(const CellMeta &top, const Levels &at, const std:
 void drift_down(const SpeciesTable &table, const CellState &u, const CellState &l, const DriftTerms &tu, const DriftTerms &tl, double rho, double weight, double over,
 		std::vector<double> &drift) {
 	drift.assign(u.amount.size(), 0.0);
-	for (size_t s = 0; s < drift.size(); ++s) {
+	for (size_t s = either_from(u.amount, l.amount, 0); s < drift.size(); s = either_from(u.amount, l.amount, s + 1)) {
 		const SpeciesDef &def = table.species(SpeciesId{ static_cast<int32_t>(s) });
 		if ((def.phase != Phase::Aqueous && def.phase != Phase::Liquid) || def.wall || (u.amount[s] <= 0 && l.amount[s] <= 0)) {
 			continue;
@@ -908,10 +908,10 @@ void drift_down(const SpeciesTable &table, const CellState &u, const CellState &
 // species' fall of ln gamma from `a` to `b`, where both hold it
 void activity_drift(const SpeciesTable &table, const CellState &a, double ka, double va, const CellState &b, double kb, double vb, std::vector<double> &drift) {
 	DriftTerms ta, tb;
-	drift_terms(table, a, ka > 0.0 ? ka : T0, va, ta);
-	drift_terms(table, b, kb > 0.0 ? kb : T0, vb, tb);
+	drift_terms(table, a, ka > 0.0 ? ka : T0, va, ta, { &b });
+	drift_terms(table, b, kb > 0.0 ? kb : T0, vb, tb, { &a });
 	drift.assign(a.amount.size(), 0.0);
-	for (size_t s = 0; s < drift.size(); ++s) {
+	for (size_t s = a.amount.first(); s < drift.size(); s = a.amount.after(s)) {
 		if (a.amount[s] > 0 && b.amount[s] > 0) {
 			drift[s] = ta.ln_gamma[s] - tb.ln_gamma[s];
 		}
@@ -937,7 +937,7 @@ void neutral_moves(const SpeciesTable &table, const CellState &upper, const Cell
 		while (q != 0) {
 			size_t best = species_n;
 			int64_t most = 0;
-			for (size_t s = 0; s < species_n; ++s) {
+			for (size_t s = upper.amount.first(); s < species_n; s = upper.amount.after(s)) { // (one both hold)
 				const SpeciesDef &def = table.species(SpeciesId{ static_cast<int32_t>(s) });
 				if (used[s] || def.phase != Phase::Aqueous || def.charge * q >= 0 || (q < 0 ? -q : q) < (def.charge < 0 ? -def.charge : def.charge)) {
 					continue;
@@ -1018,7 +1018,7 @@ void diffusion_moves(const SpeciesTable &table, const CellState &upper, const Ce
 	double field_num = 0.0, field_den = 0.0;
 	// (Stage 75) a species neither layer holds adds nothing (its terms are signed zeros, its move none): it is passed
 	// over, and what diffuses has its diffusion worked out once
-	for (size_t s = 0; s < species_n; ++s) {
+	for (size_t s = either_from(upper.amount, lower.amount, 0); s < species_n; s = either_from(upper.amount, lower.amount, s + 1)) {
 		const SpeciesId id{ static_cast<int32_t>(s) };
 		const SpeciesDef &def = table.species(id);
 		flux[s] = 0.0;
@@ -1048,7 +1048,7 @@ void diffusion_moves(const SpeciesTable &table, const CellState &upper, const Ce
 	if (field_den > 0.0) {
 		for (int round = 0; round < 12; ++round) {
 			double current = 0.0, slope = 0.0;
-			for (size_t s = 0; s < species_n; ++s) {
+			for (size_t s = either_from(upper.amount, lower.amount, 0); s < species_n; s = either_from(upper.amount, lower.amount, s + 1)) {
 				const SpeciesDef &def = table.species(SpeciesId{ static_cast<int32_t>(s) });
 				const double d = d_of[s];
 				if (def.phase != Phase::Aqueous || def.charge == 0 || !(d > 0.0)) {
@@ -1072,7 +1072,7 @@ void diffusion_moves(const SpeciesTable &table, const CellState &upper, const Ce
 		*field_out = phi;
 	}
 	double ions_scale = 1.0;
-	for (size_t s = 0; s < species_n; ++s) {
+	for (size_t s = either_from(upper.amount, lower.amount, 0); s < species_n; s = either_from(upper.amount, lower.amount, s + 1)) {
 		const SpeciesId id{ static_cast<int32_t>(s) };
 		const SpeciesDef &def = table.species(id);
 		if (def.phase != Phase::Aqueous || (upper.amount[s] == 0 && lower.amount[s] == 0)) {
@@ -1105,7 +1105,7 @@ void diffusion_moves(const SpeciesTable &table, const CellState &upper, const Ce
 	}
 	down_moves.clear();
 	up_moves.clear();
-	for (size_t s = 0; s < species_n; ++s) {
+	for (size_t s = either_from(upper.amount, lower.amount, 0); s < species_n; s = either_from(upper.amount, lower.amount, s + 1)) {
 		const double mol = scaled[s] ? flux[s] * ions_scale : flux[s];
 		// (Stage 116) what is under a quantum carried, where the caller carries it: a solute a few quanta a step
 		const int64_t signed_q = whole ? whole(s, mol / MOL_PER_QUANTUM) : static_cast<int64_t>(mol / MOL_PER_QUANTUM);
@@ -1418,8 +1418,8 @@ double Simulation::sedimentation_potential(CellId top) {
 				continue;
 			}
 			DriftTerms tu, tl;
-			drift_terms(table, u, ku, vu, tu);
-			drift_terms(table, l, kl, vl, tl);
+			drift_terms(table, u, ku, vu, tu, { &l });
+			drift_terms(table, l, kl, vl, tl, { &u });
 			const double hu = 0.5 * at.thick(i), hl = 0.5 * at.thick(i + 1), t = 0.5 * (ku + kl);
 			const double mean_rho = (ru * hu + rl * hl) / (hu + hl);
 			const double weight = sediments ? field_at(world_.meta(col.top), at.top[0] - 0.5 * (at.middle[i] + at.middle[i + 1])) * dz / (GAS_CONSTANT * t) : 0.0;
@@ -1513,7 +1513,7 @@ void Simulation::stratify(const Column &col) {
 		const double rho_to = which == Solids::All ? 0.0 : density_of(to);
 		const bool held_up = holds(table, c, Phase::Liquid);
 		std::vector<SpeciesAmount> amounts;
-		for (size_t s = 0; s < c.amount.size(); ++s) {
+		for (size_t s = c.amount.first(); s < c.amount.size(); s = c.amount.after(s)) {
 			const SpeciesDef &d = table.species(SpeciesId{ static_cast<int32_t>(s) });
 			if (d.phase == Phase::Solid && which != Solids::All) {
 				const bool lighter = solid_density(SpeciesId{ static_cast<int32_t>(s) }) < rho_to;
@@ -1615,9 +1615,7 @@ void Simulation::stratify(const Column &col) {
 			return false;
 		}
 		CellState both = state(i);
-		for (size_t s = 0; s < both.amount.size(); ++s) {
-			both.amount[s] += state(i + 1).amount[s];
-		}
+		state(i + 1).amount.each([&](size_t s, int64_t held) { both.amount[s] += held; });
 		const double t = volume_kelvin(i), v = solution_m3(table, both, t), a = world_.meta(col.top).column_area;
 		const Levels at = levels_of(world_, col.top, col.cells, [this](CellId c) { return column_kelvin(c); }, [this](CellId c, double k) { return column_m3(c, k); }, col.share);
 		const double depth = at.top[0] - 0.5 * (at.top[i] + at.bottom[i + 1]);
@@ -1688,15 +1686,13 @@ void Simulation::stratify(const Column &col) {
 		const double mu = up * vu, ml = down * vl;
 		if (p >= whole) {
 			CellState joined = u;
-			for (size_t s = 0; s < joined.amount.size(); ++s) {
-				joined.amount[s] += l.amount[s];
-			}
+			l.amount.each([&](size_t s, int64_t held) { joined.amount[s] += held; });
 			const double shrink = volume_of_mixing(table, joined, tu) - volume_of_mixing(table, u, tu) - volume_of_mixing(table, l, tl);
 			return shrink == 0.0 ? 0.0 : field * (0.5 * (mu + ml) + above) * shrink / area_m2;
 		}
 		const PhaseMask wet = phase_bit(Phase::Liquid) | phase_bit(Phase::Aqueous);
 		CellState pu = u, pl = l, u2 = u, l2 = l;
-		for (size_t s = 0; s < u.amount.size(); ++s) {
+		for (size_t s = either_from(u.amount, l.amount, 0); s < u.amount.size(); s = either_from(u.amount, l.amount, s + 1)) {
 			const SpeciesDef &d = table.species(SpeciesId{ static_cast<int32_t>(s) });
 			const bool moves = !d.wall && (wet & phase_bit(d.phase)) != 0;
 			pu.amount[s] = moves ? static_cast<int64_t>(static_cast<double>(u.amount[s]) * (p / vu)) : 0;
@@ -1761,7 +1757,7 @@ void Simulation::stratify(const Column &col) {
 			const auto share_of = [&](size_t from, double share) {
 				std::vector<SpeciesAmount> amounts;
 				const CellState &c = state(from);
-				for (size_t s = 0; s < c.amount.size(); ++s) {
+				for (size_t s = c.amount.first(); s < c.amount.size(); s = c.amount.after(s)) {
 					const SpeciesDef &d = table.species(SpeciesId{ static_cast<int32_t>(s) });
 					const auto q = static_cast<int64_t>(static_cast<double>(c.amount[s]) * share);
 					if (c.amount[s] > 0 && !d.wall && (wet & phase_bit(d.phase)) != 0 && q > 0) {
@@ -1840,7 +1836,7 @@ void Simulation::stratify(const Column &col) {
 				if (lift > 0.0) {
 					const CellState &from = state(k), &into = state(0);
 					CellState part = from, joined = into;
-					for (size_t s = 0; s < from.amount.size(); ++s) {
+					for (size_t s = from.amount.first(); s < from.amount.size(); s = from.amount.after(s)) {
 						part.amount[s] = static_cast<int64_t>(static_cast<double>(from.amount[s]) * (lift / v));
 						joined.amount[s] += part.amount[s];
 					}
@@ -1859,7 +1855,7 @@ void Simulation::stratify(const Column &col) {
 				// up the column edge by edge into the top, its enthalpy with it
 				std::vector<SpeciesAmount> lifted;
 				const CellState &c = state(k);
-				for (size_t s = 0; s < c.amount.size(); ++s) {
+				for (size_t s = c.amount.first(); s < c.amount.size(); s = c.amount.after(s)) {
 					const SpeciesDef &def = table.species(SpeciesId{ static_cast<int32_t>(s) });
 					const auto amount = static_cast<int64_t>(static_cast<double>(c.amount[s]) * (lift / v));
 					if (c.amount[s] > 0 && !def.wall && (def.phase == Phase::Liquid || def.phase == Phase::Aqueous) && amount > 0) {
@@ -1949,7 +1945,7 @@ void Simulation::stratify(const Column &col) {
 			// liquid) keeps its share and neither is left more concentrated (T2); all of it where it is all that goes
 			if (solvent > 0.0 && solvent_there >= 0.5 * solvent) {
 				const double share = solvent_there / solvent;
-				for (size_t s = 0; s < whole.amount.size(); ++s) {
+				for (size_t s = whole.amount.first(); s < whole.amount.size(); s = whole.amount.after(s)) {
 					if (whole.amount[s] > 0 && table.species(SpeciesId{ static_cast<int32_t>(s) }).phase == Phase::Aqueous) {
 						const int64_t q = share >= 1.0 ? whole.amount[s] : std::llround(share * static_cast<double>(whole.amount[s]));
 						amounts.push_back(SpeciesAmount{ SpeciesId{ static_cast<int32_t>(s) }, Amount{ q } });
@@ -1989,7 +1985,7 @@ void Simulation::stratify(const Column &col) {
 			const std::vector<double> &drift) {
 		const CellState &u = state(i), &l = state(i + 1);
 		int kinds = 0;
-		for (size_t s = 0; s < species_n; ++s) {
+		for (size_t s = either_from(u.amount, l.amount, 0); s < species_n; s = either_from(u.amount, l.amount, s + 1)) {
 			const SpeciesDef &d = table.species(SpeciesId{ static_cast<int32_t>(s) });
 			kinds += d.phase == Phase::Liquid && !d.wall && (u.amount[s] > 0 || l.amount[s] > 0) ? 1 : 0;
 		}
@@ -1998,7 +1994,7 @@ void Simulation::stratify(const Column &col) {
 		}
 		const CellState alone_u = liquids_alone(table, u), alone_l = liquids_alone(table, l);
 		double total_u = 0.0, total_l = 0.0; // quanta of liquid
-		for (size_t s = 0; s < species_n; ++s) {
+		for (size_t s = either_from(u.amount, l.amount, 0); s < species_n; s = either_from(u.amount, l.amount, s + 1)) {
 			total_u += static_cast<double>(alone_u.amount[s]);
 			total_l += static_cast<double>(alone_l.amount[s]);
 		}
@@ -2020,7 +2016,7 @@ void Simulation::stratify(const Column &col) {
 			a = 0.0;
 			gamma = activity(table, trial, SpeciesId{ static_cast<int32_t>(s) }) * (total + static_cast<double>(trial.amount[s])) / static_cast<double>(trial.amount[s]);
 		};
-		for (size_t s = 0; s < species_n; ++s) {
+		for (size_t s = either_from(u.amount, l.amount, 0); s < species_n; s = either_from(u.amount, l.amount, s + 1)) {
 			const SpeciesDef &d = table.species(SpeciesId{ static_cast<int32_t>(s) });
 			if (d.phase != Phase::Liquid || d.wall || (u.amount[s] <= 0 && l.amount[s] <= 0) || !(d.molar_volume > 0.0) || !(eta > 0.0)) {
 				continue;
@@ -2057,7 +2053,7 @@ void Simulation::stratify(const Column &col) {
 		la.assign(species_n, 0.0);
 		lb.assign(species_n, 0.0);
 		int kinds = 0;
-		for (size_t s = 0; s < species_n; ++s) {
+		for (size_t s = either_from(u.amount, l.amount, 0); s < species_n; s = either_from(u.amount, l.amount, s + 1)) {
 			const SpeciesDef &d = table.species(SpeciesId{ static_cast<int32_t>(s) });
 			kinds += d.phase == Phase::Liquid && !d.wall && (u.amount[s] > 0 || l.amount[s] > 0) ? 1 : 0;
 		}
@@ -2066,7 +2062,7 @@ void Simulation::stratify(const Column &col) {
 		}
 		const CellState alone_u = liquids_alone(table, u), alone_l = liquids_alone(table, l);
 		double total_u = 0.0, total_l = 0.0; // quanta of liquid
-		for (size_t s = 0; s < species_n; ++s) {
+		for (size_t s = either_from(u.amount, l.amount, 0); s < species_n; s = either_from(u.amount, l.amount, s + 1)) {
 			total_u += static_cast<double>(alone_u.amount[s]);
 			total_l += static_cast<double>(alone_l.amount[s]);
 		}
@@ -2083,7 +2079,7 @@ void Simulation::stratify(const Column &col) {
 			trial.amount[s] = std::max<int64_t>(1, std::llround(1e-12 * total));
 			return activity(table, trial, SpeciesId{ static_cast<int32_t>(s) }) * (total + static_cast<double>(trial.amount[s])) / static_cast<double>(trial.amount[s]);
 		};
-		for (size_t s = 0; s < species_n; ++s) {
+		for (size_t s = either_from(u.amount, l.amount, 0); s < species_n; s = either_from(u.amount, l.amount, s + 1)) {
 			const SpeciesDef &d = table.species(SpeciesId{ static_cast<int32_t>(s) });
 			if (d.phase != Phase::Liquid || d.wall || (u.amount[s] <= 0 && l.amount[s] <= 0) || !(d.molar_volume > 0.0) || !(eta > 0.0)) {
 				continue;
@@ -2113,7 +2109,7 @@ void Simulation::stratify(const Column &col) {
 	std::vector<char> termed(n, 0);
 	const auto terms_of = [&](size_t i, double v) -> const DriftTerms & {
 		if (!termed[i]) {
-			drift_terms(table, state(i), kelvin(i) > 0.0 ? kelvin(i) : T0, v, terms[i]);
+			drift_terms(table, state(i), kelvin(i) > 0.0 ? kelvin(i) : T0, v, terms[i], { i > 0 ? &state(i - 1) : nullptr, i + 1 < n ? &state(i + 1) : nullptr });
 			termed[i] = 1;
 		}
 		return terms[i];
@@ -2191,13 +2187,20 @@ void Simulation::stratify(const Column &col) {
 			}
 			return false;
 		};
+		const auto held_after = [&](size_t s) { // (Stage 525) the first species any layer holds, at `s` or after it
+			size_t next = species_n;
+			for (size_t i = 0; i < n; ++i) {
+				next = std::min(next, state(i).amount.from(s));
+			}
+			return next;
+		};
 		// the species that move, as the step begins: neutral species, ions (by their share of the column's conductance:
 		// those that carry a thousandth or more of it solved together with each gap's field, the traces after, each alone
 		// at that field), liquids
 		std::vector<size_t> neutrals, ions_of, liquids;
 		std::vector<double> conducts(species_n, 0.0);
 		double conductance = 0.0;
-		for (size_t s = 0; s < species_n; ++s) {
+		for (size_t s = held_after(0); s < species_n; s = held_after(s + 1)) {
 			const SpeciesDef &def = table.species(SpeciesId{ static_cast<int32_t>(s) });
 			if (def.wall || !held(s)) {
 				continue;
@@ -2217,6 +2220,11 @@ void Simulation::stratify(const Column &col) {
 				ions_of.push_back(s);
 			}
 		}
+		// (Stage 525) every species a solve moves, in the table's order: no other has a move in `moving`
+		std::vector<size_t> movers(neutrals);
+		movers.insert(movers.end(), ions_of.begin(), ions_of.end());
+		movers.insert(movers.end(), liquids.begin(), liquids.end());
+		std::sort(movers.begin(), movers.end());
 		std::vector<size_t> major_of, minor_of;
 		for (const size_t s : ions_of) {
 			(conducts[s] >= TRACE_SHARE * conductance ? major_of : minor_of).push_back(s);
@@ -2337,7 +2345,8 @@ void Simulation::stratify(const Column &col) {
 		std::vector<std::vector<double>> end_drifts(n - 1);
 		std::vector<double> whole_of(n, 0.0); // each cell's liquid and dissolved matter (mol)
 		for (size_t i = 0; i < n; ++i) {
-			for (size_t s = 0; s < species_n && volume[i] > 0.0; ++s) {
+			const SparseCounts &holds_here = state(i).amount;
+			for (size_t s = holds_here.first(); s < species_n && volume[i] > 0.0; s = holds_here.after(s)) {
 				const Phase ph = table.species(SpeciesId{ static_cast<int32_t>(s) }).phase;
 				whole_of[i] += ph == Phase::Liquid || ph == Phase::Aqueous ? static_cast<double>(state(i).amount[s]) * MOL_PER_QUANTUM : 0.0;
 			}
@@ -2346,8 +2355,8 @@ void Simulation::stratify(const Column &col) {
 		for (int again = 0; again < 2; ++again) {
 			bool far = false;
 			for (size_t i = 0; i < n && !far; ++i) {
-				for (size_t s = 0; s < species_n && volume[i] > 0.0 && !far; ++s) {
-					far = std::fabs(change_of(i, s)) > 1e-4 * whole_of[i];
+				for (size_t m = 0; m < movers.size() && volume[i] > 0.0 && !far; ++m) {
+					far = std::fabs(change_of(i, movers[m])) > 1e-4 * whole_of[i];
 				}
 			}
 			if (!far) {
@@ -2355,7 +2364,8 @@ void Simulation::stratify(const Column &col) {
 			}
 			for (size_t i = 0; i < n; ++i) {
 				finals[i] = state(i);
-				for (size_t s = 0; s < species_n && volume[i] > 0.0; ++s) {
+				for (size_t m = 0; m < movers.size() && volume[i] > 0.0; ++m) {
+					const size_t s = movers[m];
 					const double change = change_of(i, s);
 					if (change != 0.0) {
 						finals[i].amount[s] = std::llround(std::max(0.0, static_cast<double>(state(i).amount[s]) * MOL_PER_QUANTUM + change) / MOL_PER_QUANTUM);
@@ -2367,7 +2377,7 @@ void Simulation::stratify(const Column &col) {
 				if (volume[i] > 0.0) {
 					end_volume[i] = solution_m3(table, finals[i], volume_kelvin(i));
 					end_volume[i] = end_volume[i] > 0.0 ? end_volume[i] : volume[i];
-					drift_terms(table, finals[i], kelvin(i) > 0.0 ? kelvin(i) : T0, end_volume[i], end_terms[i]);
+					drift_terms(table, finals[i], kelvin(i) > 0.0 ? kelvin(i) : T0, end_volume[i], end_terms[i], { i > 0 ? &finals[i - 1] : nullptr, i + 1 < n ? &finals[i + 1] : nullptr });
 				}
 			}
 			for (size_t i = 0; i + 1 < n; ++i) {
@@ -2383,7 +2393,7 @@ void Simulation::stratify(const Column &col) {
 				continue;
 			}
 			const int32_t interface = col.up[i].index;
-			for (size_t s = 0; s < species_n; ++s) {
+			for (const size_t s : movers) {
 				if (moving[i][s] == 0.0) {
 					continue;
 				}
@@ -2844,7 +2854,7 @@ std::vector<SpeciesAmount> Simulation::part_of(CellId cell, double part, PhaseMa
 	const SpeciesTable &table = world_.species();
 	const CellState &c = world_.snapshot_cell(cell);
 	std::vector<SpeciesAmount> out;
-	for (size_t s = 0; s < c.amount.size(); ++s) {
+	for (size_t s = c.amount.first(); s < c.amount.size(); s = c.amount.after(s)) {
 		const SpeciesDef &d = table.species(SpeciesId{ static_cast<int32_t>(s) });
 		if (c.amount[s] <= 0 || d.wall || (phases & phase_bit(d.phase)) == 0) {
 			continue;
@@ -2923,7 +2933,7 @@ void Simulation::share_out(const Sides &sd) {
 	const double film = std::min(FILM * area_at(top, level), FILM_SHARE * (layers + own));
 	const double part = own > film ? (own - film) / own : 0.0;
 	std::vector<SpeciesAmount> left, right;
-	for (size_t s = 0; s < x.amount.size(); ++s) {
+	for (size_t s = x.amount.first(); s < x.amount.size(); s = x.amount.after(s)) {
 		const SpeciesDef &d = table.species(SpeciesId{ static_cast<int32_t>(s) });
 		if (x.amount[s] <= 0 || d.wall || d.phase == Phase::Gas) {
 			continue;

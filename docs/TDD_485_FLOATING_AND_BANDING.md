@@ -148,7 +148,26 @@ A stirred slurry of more solid than its liquid can carry, crushed ice in its mel
 a cloud past its network's share costs to lift is nought (its hindered speed is). No stirring now holds up more than
 its liquid carries under that share (`settle_set`'s `most`): freezing_point's move 541 resolutions before it.
 
+### On the merge with main (Stages 490, 497, 500, 507, 518)
+
+Main had moved the same ice baths meanwhile (TDD 490, "Records"). Every experiment was checked on the merged build against both
+sides' records, and a reading beyond its resolution of **both** is this merge's own. Three experiments have some, approved
+by the user (2026-12-16); ammine, freezing_ideal and thermometer are main's within resolution, the rest within or the same:
+
+| Experiment | The reading | Stage 485 alone | Main | Merged | Why |
+|---|---|---|---|---|---|
+| alum | step 19, bath ice (g) | 72.35 | 73.56 | 71.14 | the crucible's drying ends 92 s later than in Stage 485 alone |
+| heating_curve | step 12, the beaker as its last ice goes (C) | 0.68 | 6.14 | 4.85 | both stages' own moves, Stage 490's melting and this one's floating, read at a passing moment |
+| freezing_point | step 13, bath ice (g) | 55.60 | 55.76 | 55.56 | the same two, in its bath |
+
+What they report stands: alum's yield 79.94 %, ice's heat of melting 332.34 J/g, the freezing point -1.953 C.
+
+Alum's is no chaos: its room nudged by 1e-9 K and 2e-9 K, the bath's ice is the same within 0.001 g. But each stage that
+touched the crucible moved it somewhere new (72.05, 74.04, 71.44, 71.96 and 73.56 g on main since Stage 427), which says
+the drying's length hangs on something discrete. Open.
+
 ## Open
+- What alum's drying (step 19) hangs on: its length moves by some 1 % with every stage that touches the crucible (§5).
 
 - A sol's atmosphere (the Brownian counter-flux of fine grains); year 3 `atmosphere`.
 - A script's `pour` (an amount, decanted) leaves a cream behind, as it does every solid.

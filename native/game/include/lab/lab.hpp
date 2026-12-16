@@ -598,7 +598,7 @@ struct LabView {
 		std::string id, law, table;
 		bool rated = false; // (it has a rate in its table: rated is a law of its)
 	};
-	std::vector<LawView> reaction_laws;
+	std::shared_ptr<const std::vector<LawView>> reaction_laws = std::make_shared<const std::vector<LawView>>(); // (Stage 525: shared by the views of a lab while they say the same)
 	// the equipment, then the signal parts, in the order they were made (one restored from the trash comes last),
 	// then the parts in the trash (Stage 34: place "trash"; with a circuit, what it holds, their `part.in` its id)
 	std::vector<ItemView> items;
@@ -705,6 +705,10 @@ public:
 	// lab to a step boundary (at most one step). Also false when an invariant
 	// failed on the way: failed() is then true and the lab takes no more.
 	bool command(std::string_view command_json, std::string &why);
+	// (Stage 527) the same; a command that runs the lab's time itself (a pour of an amount) calls `after_step` after
+	// each of its steps, with the lab that stepped (this one, or a pair's ideal lab): to look at it on the way, never
+	// to change it
+	bool command(std::string_view command_json, std::string &why, const std::function<void(const Lab &)> &after_step);
 
 	// Advances whole steps, each of the step's length (1/60 s as opened); with `stop_on_ring`, it stops at the end
 	// of a step in which an alarm started ringing (§13.3).

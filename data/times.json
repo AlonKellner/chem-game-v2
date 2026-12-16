@@ -8,7 +8,7 @@
 			"minutes": 7
 		},
 		"alum": {
-			"screen_s": 1816.0,
+			"screen_s": 1811.0,
 			"reading_s": 395.5,
 			"minutes": 37
 		},
@@ -178,7 +178,7 @@
 			"minutes": 9
 		},
 		"heating_curve": {
-			"screen_s": 141.4,
+			"screen_s": 138.9,
 			"reading_s": 258.5,
 			"minutes": 7
 		},
