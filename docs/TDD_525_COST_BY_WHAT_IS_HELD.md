@@ -56,7 +56,7 @@ The whole frame, its lab's steps and view included, is 0.6 to 13 % more.
 | Test | Holds |
 |---|---|
 | `table_cost` | titration and standard at ten times the table: the same steps and state, at most 1.25 times the work; a frame composed at most 1.05 times. Counted in instructions where the machine counts them, else in time (1.7 and 1.4, the least of three turns) |
-| `table_cost_self_test` | the check fires on a dearer step, a dearer frame and a play that differs |
+| `table_cost_self_test` | the check fires on a dearer play, one that differs, and a table that is not larger |
 | `test_held.cpp` (5) | the store answers as a vector does; a walk goes on while what it walks changes; two holdings walked together; no reaction that could go is left out; the lookups find what a search finds |
 | `test_padded.cpp` (2) | a world on the larger table goes as on the table; a battery's bench, with items that have no cell |
 
