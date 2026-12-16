@@ -4240,7 +4240,9 @@ of every ray through its area, and its colour is their average (a box filter).
     `docs/TDD_534_LONE_SLOW_FRAMES.md`): grown with the view, a closer one made a new buffer and copied the old into it, 23 ms
     of its first frame. Where a view's rectangles need more, the screen's pool grows past its 384 MB, up to a sixteenth of the
     machine's memory and 1 GB at the most (Stage 549, `docs/TDD_549_WHAT_A_PANEL_HIDES.md`): the larger one is filled beside
-    it, 48 MB a frame, and taken when it is whole, the records it has carried over; a side-by-side screen's pool does not
+    it, 48 MB a frame, and taken when it is whole, the records it has carried over, its new places given to some tiles a frame;
+    a pixel that has lost its record but shows what it showed (as deep a liquid, as much glass) is traced on its turn, as one
+    whose rays moved; a side-by-side screen's pool does not
     grow past 384 MB. A record's place in the pool is carried between the passes as two whole numbers (Stage 517,
     `docs/TDD_517_FALSE_LIGHT.md`): the pool is 25 million vec4s long, and a float holds every whole number to 16.8
     million alone (`O45`).

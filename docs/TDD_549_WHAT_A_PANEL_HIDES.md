@@ -9,9 +9,10 @@ panel.
 | 549.1 | What a close view asks of the pool (§1) | Done |
 | 549.2 | The pool grows where a view needs it (§2) | Done |
 | 549.3 | What an open panel hides is left out of the pass (§3) | Done |
-| 549.4 | The tests (§4) | |
-| 549.5 | The A/B (§5) | |
-| 549.6 | The user's look and sign-off | |
+| 549.4 | A pixel that lost its record takes its turn (§4) | Done |
+| 549.5 | The tests (§5) | |
+| 549.6 | The A/B (§6) | Done |
+| 549.7 | The user's look and sign-off | |
 
 ## 1. The pool at a close view
 
@@ -21,7 +22,7 @@ not anything in the view changes.
 
 At the freezing point's ice bath seen six times closer the rectangles of rays cover some 475,000 pixels and some 400,000
 need a record. A record is 30 of its 67 vec4s full on average (no second branch in seven of ten, no gas in nine), so a
-packed one would be near half the size; not tried (§6).
+packed one would be near half the size; not tried (§7).
 
 ## 2. The pool grows where a view needs it
 
@@ -30,8 +31,10 @@ the machine's memory and 1 GB (`KeptTiles::most_slots`, `capacity`). A side-by-s
 device has no room for a larger one, the pool stays as it is.
 
 Grown in one frame, 384 MB to 670 took 35 ms, in the first frame of the closer view. It is now filled beside the old one, 48
-MB a frame, and taken once it is whole. The records it carries may have been written since in the old pool: each says whose
-it is and of what, so one that no longer holds is traced again, as any is.
+MB a frame, and taken once it is whole; the first piece costs some 20 ms (the device takes the whole buffer in at its first
+use), each after it one. The records it carries may have been written since in the old pool: each says whose it is and of
+what, so one that no longer holds is traced again, as any is. The new places are then given to 192 tiles a frame (12,288
+pixels, as many as are traced of a view come to rest): given all at once they held a frame 36 ms.
 
 ## 3. What an open panel hides
 
@@ -47,17 +50,60 @@ and the host sends the screen's own pass and the exposure's meter round them.
   would hide a panel's place for one frame after it shut, and show there what was drawn before it opened.
 - **The exposure's meter leaves them out too.** It takes the brightest part of the picture; a flame hidden as it burnt and put
   out since would have kept the rest of the room dark.
-- **When one shuts**, every pixel's picture is shown again in that frame: a settled pixel is otherwise shown again only in the
-  frame the exposure or the bubbles move, and those under the panel missed it.
+- **When one shuts**, what it hid is shown again if the exposure moved meanwhile: a settled pixel is otherwise shown again only
+  in the frame the exposure moves, and those under the panel missed it. The exposure's pass keeps the one they were shown at
+  and decides. (Shown again at every shutting, whether it had moved or not, every pixel was traced in that one frame: 112 to
+  127 ms, and 90 at a zoom's end.)
 - The boxes are drawn in to whole tiles (8 pixels across, 32 down), the passes' groups.
 
-## 4. The tests
+**What is seen as it shuts**: the place it hid shows the picture the view carried there and is traced in turns, as after a zoom
+(Stage 511): faint dots along the liquid's surface and the brim for some sixteen frames, 0.13 s at 120 Hz and a quarter
+of a second at this view's rate.
 
-O47 (`test_covers.cpp`).
+## 4. A pixel that lost its record
 
-## 5. The A/B
+A pixel given its place in the pool after it settled holds no beam there until its content next changes. Then each counted as
+newly covered, which is traced at once: 118,000 in one frame of the Dumas flask, 62 ms, half a second after the pool had grown.
+One whose key says as deep a liquid and as much glass as it showed (within a fiftieth: `looks_alike`) now takes its turn as a
+pixel whose rays moved does, seven frames late at the most. One that showed the wall or another body is stepped at once, as
+before.
 
-## 6. Open
+| Dumas flask, 6x, settling | Worst frame |
+|---|---|
+| Main | 19.8, 19.9 ms |
+| The pool grown, all at once | 61.5, 62.6 ms |
+| In turns | 26.6, 31.1 ms |
+
+## 5. The tests
+
+- O47 (`test_covers.cpp`): random boxes cut from random rectangles, every pixel compared; on the screen, the notebook, the
+  notices, the debug panel and the experiments' list opened and shut over glass seen close.
+- `test_kept_tiles.cpp`: the pool's sizes by the machine's memory; a pool grown gives the tiles without a slot theirs and moves
+  no other's.
+
+## 6. The A/B
+
+M3 Pro, the governor on, whole projects turn about, two runs each (milliseconds a frame, mean). Main is Stage 542 with Stage
+537.
+
+| View | Main | This stage |
+|---|---|---|
+| Freezing point, notebook open, 2.4x held | 9.2, 9.5 | 6.8, 6.8 |
+| Freezing point, notebook open, 6x held | 22.0, 21.9 | 14.5, 14.5 |
+| The same, over 16.7 ms (of 96 frames) | 94, 92 | 1, 3 |
+| The same, notebook shut (240 frames) | 19.8, 19.7 | 21.8, 21.5 |
+| Dumas flask, 6x held | 14.2, 14.4 | 10.5, 11.2 |
+| Mixtures, 6x held | 15.1, 15.0 | 13.8, 14.0 |
+| Ice bath, ten seconds held | 8.5, 8.0 | 6.9, 6.8 |
+| The same, over 16.7 ms (of 1,200 frames) | 3, 4 | 14, 15 |
+| The bench's play (`cost.json`), every mark | | as main's |
+
+**What it costs.** The freezing point with its notebook shut is 2 ms slower: its lab runs at 60x, every content moves at every
+step, and pixels with records are traced again within eight frames where those without waited longer. The ice bath has some
+ten more single frames over 16.7 ms in ten seconds, while the pool is filled and given out.
+
+## 7. Open
 
 - A record packed to what it holds (30 of 67 vec4s on average): the same pool for twice the pixels.
 - The pool, once grown, keeps its size until the game shuts.
+- The larger pool's first piece, some 20 ms in one frame.
