@@ -13,16 +13,16 @@
 			"written_out": 389425
 		},
 		"BEAMS_GROUPS_LEAN": {
-			"functions": 344,
-			"instructions": 61346,
-			"reached": 225,
-			"written_out": 150987
+			"functions": 345,
+			"instructions": 61397,
+			"reached": 226,
+			"written_out": 151022
 		},
 		"BEAMS_LEAN": {
-			"functions": 324,
-			"instructions": 55284,
-			"reached": 225,
-			"written_out": 150982
+			"functions": 325,
+			"instructions": 55335,
+			"reached": 226,
+			"written_out": 151017
 		},
 		"CORNERS": {
 			"functions": 205,
