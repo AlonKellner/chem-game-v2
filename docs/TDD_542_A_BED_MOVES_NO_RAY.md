@@ -11,7 +11,7 @@ left of the freezing point's ice bath seen close: its frames came in bursts.
 | 542.4 | The pictures against the truth (§4) | Done |
 | 542.5 | The A/B (§5) | Done |
 | 542.6 | The tests (§6) | Done |
-| 542.7 | The user's look and sign-off | Open |
+| 542.7 | The user's look and sign-off | Signed off (2026-12-16) |
 
 ## 1. The bursts
 
