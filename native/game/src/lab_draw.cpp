@@ -39,8 +39,6 @@ auto Lab::Impl::draw_at(const Item &x, double m3, double at_m, Draw &out, std::s
 	}
 	cells.push_back(x.cell);
 	const Whole all = whole_of(x);
-	// its suspension's zones (a divided vessel's are of both its sides: none drawn by them)
-	const Zones z = chains.size() <= 1 ? zones_of(x, all) : Zones{};
 	// a solution's volume as `fill` to a mark has it: its liquids and what is dissolved, each at its molar volume at the
 	// temperature, and their volume of mixing (Stage 427)
 	const auto solution_m3 = [&](const CellState &c, double k) { return draw::solution_m3(table(), c, k); };
@@ -54,19 +52,47 @@ auto Lab::Impl::draw_at(const Item &x, double m3, double at_m, Draw &out, std::s
 		why = refuse("holds_no_liquid_draw", "\"{id}\" holds no liquid to draw", { { "id", x.id } });
 		return false;
 	}
-	// which solids sink (as sinking_of: of many grains, heavier than the liquid)
-	std::vector<bool> sinking(all.state.amount.size(), false);
-	for (size_t s = all.state.amount.first(); s < all.state.amount.size() && z.solids > 0.0; s = all.state.amount.after(s)) {
-		const SpeciesDef &def = table().species(SpeciesId{ static_cast<int32_t>(s) });
-		sinking[s] = all.state.amount[s] > 0 && !def.wall && def.phase == Phase::Solid && def.molar_volume > 0.0 && !lump_of(all.state, s) &&
-				static_cast<double>(table().molar_mass_ug(SpeciesId{ static_cast<int32_t>(s) })) * 1e-9 / def.molar_volume > all.density;
+	// (Stage 485) its suspension's two sets, sinking and rising, each at its band (a divided vessel's are of both its
+	// sides: none drawn by them); which solids are of each (as sinking_of: of many grains, heavier, or lighter, than the
+	// liquid of the set's region), and the bulk from the floor up (m^3): each set's bed at its share and its cloud at
+	// its share, a sinking set's over its band, a rising set's under it, liquid about them
+	struct Spans {
+		double solids = 0.0, bed0 = 0.0, bed1 = 0.0, cloud0 = 0.0, cloud1 = 0.0, in_bed = 0.0, in_cloud = 0.0;
+		double under(double v) const {
+			return in_bed * std::clamp(v - bed0, 0.0, bed1 - bed0) + in_cloud * std::clamp(v - cloud0, 0.0, cloud1 - cloud0);
+		}
+	};
+	std::vector<int> set_of_species(all.state.amount.size(), -1);
+	Spans spans[2];
+	double solids = 0.0;
+	for (int r = 0; r < 2 && chains.size() <= 1; ++r) {
+		Set set;
+		Whole region;
+		const Zones z = zoned(x, all, r == 1, set, region);
+		if (!(z.solids > 0.0)) {
+			continue;
+		}
+		for (size_t s = all.state.amount.first(); s < all.state.amount.size(); s = all.state.amount.after(s)) {
+			const SpeciesId id{ static_cast<int32_t>(s) };
+			const SpeciesDef &def = table().species(id);
+			if (set_of_species[s] < 0 && all.state.amount[s] > 0 && !def.wall && def.phase == Phase::Solid && def.molar_volume > 0.0 && !lump_of(all.state, s) &&
+					buoyant(static_cast<double>(table().molar_mass_ug(id)) * 1e-9 / def.molar_volume, region.density, r == 1) > 0.0) {
+				set_of_species[s] = r;
+			}
+		}
+		Spans &p = spans[r];
+		p.solids = z.solids;
+		solids += z.solids;
+		const double bed = std::clamp(z.bed, 0.0, z.bulk), top = std::clamp(std::max(z.top, bed), bed, z.bulk);
+		p.in_bed = bed > 0.0 ? std::clamp((z.solids - z.held) / bed, 0.0, 0.999) : 0.0;
+		p.in_cloud = top > bed ? std::clamp(z.held / (top - bed), 0.0, 0.999) : 0.0;
+		p.bed0 = r == 1 ? z.bulk - bed : z.beyond;
+		p.bed1 = r == 1 ? z.bulk : z.beyond + bed;
+		p.cloud0 = r == 1 ? z.bulk - top : z.beyond + bed;
+		p.cloud1 = r == 1 ? z.bulk - bed : z.beyond + top;
 	}
-	// the bulk from the floor up (m^3): its bed's solids at their share, its cloud's at theirs, liquid over them
-	const double solids = z.solids > 0.0 ? z.solids : 0.0, bulk = liquids + solids;
-	const double bed = std::clamp(z.bed, 0.0, bulk), top = std::clamp(std::max(z.top, bed), bed, bulk);
-	const double in_bed = bed > 0.0 ? std::clamp((solids - z.held) / bed, 0.0, 0.999) : 0.0;
-	const double in_cloud = top > bed ? std::clamp(z.held / (top - bed), 0.0, 0.999) : 0.0;
-	const auto solids_under = [&](double v) { return in_bed * std::min(v, bed) + in_cloud * std::clamp(v - bed, 0.0, top - bed); };
+	const double bulk = liquids + solids;
+	const auto solids_under = [&](double v) { return spans[0].under(v) + spans[1].under(v); };
 	const auto liquid_under = [&](double v) { return v - solids_under(v); };
 	// each layer's span of the liquid from the floor
 	std::vector<double> from(cells.size(), 0.0);
@@ -84,7 +110,10 @@ auto Lab::Impl::draw_at(const Item &x, double m3, double at_m, Draw &out, std::s
 		CellState sample;
 		sample.amount.assign(all.state.amount.size(), 0);
 		double solid_m3 = 0.0;
-		const double solid_share = whole ? 1.0 : solids > 0.0 ? (solids_under(b) - solids_under(a)) / solids : 0.0;
+		double solid_share[2];
+		for (int r = 0; r < 2; ++r) {
+			solid_share[r] = whole ? 1.0 : spans[r].solids > 0.0 ? (spans[r].under(b) - spans[r].under(a)) / spans[r].solids : 0.0;
+		}
 		for (size_t i = 0; i < cells.size(); ++i) {
 			const CellState &c = world().snapshot_cell(cells[i]);
 			Drawn took{ cells[i], {}, false };
@@ -115,8 +144,8 @@ auto Lab::Impl::draw_at(const Item &x, double m3, double at_m, Draw &out, std::s
 						mean = sum / PROFILE_PARTS;
 					}
 					want = static_cast<double>(c.amount[s]) * share * mean;
-				} else if (s < sinking.size() && sinking[s]) {
-					want = static_cast<double>(c.amount[s]) * solid_share;
+				} else if (s < set_of_species.size() && set_of_species[s] >= 0) {
+					want = static_cast<double>(c.amount[s]) * solid_share[set_of_species[s]];
 					solid_m3 += want * MOL_PER_QUANTUM * def.molar_volume;
 				} else {
 					all_of = false; // (its gas, a lump: left)
@@ -165,7 +194,11 @@ auto Lab::Impl::draw_at(const Item &x, double m3, double at_m, Draw &out, std::s
 		for (const Drawn &d : out.taken) {
 			taken.push_back(draw::Taken{ d.cell.index, d.amounts });
 		}
-		const std::string fails = draw::check_DR1(table(), held, taken, whole, sinking);
+		std::vector<bool> suspended(set_of_species.size(), false);
+		for (size_t s = 0; s < set_of_species.size(); ++s) {
+			suspended[s] = set_of_species[s] >= 0;
+		}
+		const std::string fails = draw::check_DR1(table(), held, taken, whole, suspended);
 		CHEM_ASSERT(fails.empty(), fails.c_str());
 		if (!fails.empty()) {
 			why = fails;

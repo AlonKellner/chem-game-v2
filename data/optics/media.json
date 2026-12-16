@@ -156,6 +156,12 @@
 				}
 			]
 		},
+		"polypropylene": {"kind": "reflect", "base": 0.78, "bands": []},
+		"polyethylene": {"kind": "reflect", "base": 0.86, "bands": []},
+		"polystyrene": {"kind": "reflect", "base": 0.62, "bands": []},
+		"nylon_66": {"kind": "reflect", "base": 0.65, "bands": [{"centre_nm": 620, "width_nm": 150, "peak": 0.2}]},
+		"pmma": {"kind": "reflect", "base": 0.5, "bands": []},
+		"pet": {"kind": "reflect", "base": 0.55, "bands": []},
 		"ice": {
 			"kind": "reflect",
 			"base": 0.9

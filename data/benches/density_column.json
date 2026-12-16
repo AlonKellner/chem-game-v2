@@ -1,0 +1,21 @@
+{
+	"format": "chem-bench/2",
+	"note": "A density column (GAME_SPEC §6 Floating and banding; Stage 485, T-SEP-11; docs/CURRICULUM.md): a 100 mL measuring cylinder; four 20 mL solutions of sodium chloride in small beakers, each tinted (water with a trace of potassium permanganate, purple; 10 % salt with copper sulfate, blue; 20 % with methyl red, red; 26 % with potassium dichromate, yellow), and six small beakers of plastic beads, twenty-five beads 4 mm across of each (polypropylene, high-density polyethylene, polystyrene, nylon 6,6, PMMA and PET), at 20 C. The solutions are poured densest first, each gently over the last; the beads dropped in one kind at a time. Each sinks through the liquids lighter than it and rests on the first denser one: polypropylene and polyethylene float at the top, polystyrene on the 10 % salt, nylon on the 20 %, PMMA on the 26 %, PET on the floor. Its mark on the cylinder's scale says where.",
+	"readings": "instruments",
+	"seed": 37,
+	"grid": [56, 30],
+	"room": {"celsius": 20, "air_mol": 1000},
+	"items": [
+		{"id": "cylinder", "kind": "vessel", "glassware": "measuring_cylinder", "volume_ml": 100, "wall": "glass", "wall_g": 120, "at": [8, 18], "label": "100 mL measuring cylinder"},
+		{"id": "salt_26", "kind": "vessel", "glassware": "beaker", "volume_ml": 50, "wall": "glass", "wall_g": 30, "at": [14, 24], "label": "26 % salt (yellow)", "contents": {"water": {"g": 17.72}, "sodium_chloride_aq": {"mol": 0.1065}, "potassium_dichromate_aq": {"mol": 0.00004}}},
+		{"id": "salt_20", "kind": "vessel", "glassware": "beaker", "volume_ml": 50, "wall": "glass", "wall_g": 30, "at": [18, 24], "label": "20 % salt (red)", "contents": {"water": {"g": 18.37}, "sodium_chloride_aq": {"mol": 0.07856}, "methyl_red_aq": {"mol": 0.0000005}}},
+		{"id": "salt_10", "kind": "vessel", "glassware": "beaker", "volume_ml": 50, "wall": "glass", "wall_g": 30, "at": [22, 24], "label": "10 % salt (blue)", "contents": {"water": {"g": 19.27}, "sodium_chloride_aq": {"mol": 0.03664}, "copper_sulfate_aq": {"mol": 0.001}}},
+		{"id": "water", "kind": "vessel", "glassware": "beaker", "volume_ml": 50, "wall": "glass", "wall_g": 30, "at": [26, 24], "label": "water (purple)", "contents": {"water": {"g": 20}, "potassium_permanganate_aq": {"mol": 0.000002}}},
+		{"id": "pp", "kind": "vessel", "glassware": "beaker", "volume_ml": 50, "wall": "glass", "wall_g": 30, "at": [32, 24], "label": "polypropylene beads", "contents": {"polypropylene": {"g": 0.76, "particles": 25}}},
+		{"id": "hdpe", "kind": "vessel", "glassware": "beaker", "volume_ml": 50, "wall": "glass", "wall_g": 30, "at": [36, 24], "label": "polyethylene beads", "contents": {"polyethylene": {"g": 0.795, "particles": 25}}},
+		{"id": "ps", "kind": "vessel", "glassware": "beaker", "volume_ml": 50, "wall": "glass", "wall_g": 30, "at": [40, 24], "label": "polystyrene beads", "contents": {"polystyrene": {"g": 0.88, "particles": 25}}},
+		{"id": "nylon", "kind": "vessel", "glassware": "beaker", "volume_ml": 50, "wall": "glass", "wall_g": 30, "at": [44, 24], "label": "nylon beads", "contents": {"nylon_66": {"g": 0.955, "particles": 25}}},
+		{"id": "pmma", "kind": "vessel", "glassware": "beaker", "volume_ml": 50, "wall": "glass", "wall_g": 30, "at": [48, 24], "label": "PMMA beads", "contents": {"pmma": {"g": 0.995, "particles": 25}}},
+		{"id": "pet", "kind": "vessel", "glassware": "beaker", "volume_ml": 50, "wall": "glass", "wall_g": 30, "at": [52, 24], "label": "PET beads", "contents": {"pet": {"g": 1.165, "particles": 25}}}
+	]
+}
