@@ -39,14 +39,16 @@ ray still counts among the one in fifty that may be loose, and what it passes an
 ## 3. Tests
 
 `test_next_body.cpp`, "a ray guided round the ice bath's glass and its crushed ice": every pixel of the bath whose middle's red
-ray is magnified 500,000 times and more is held (O9), and O9 fires there on a tracer whose rays start a hundred-thousandth of a pixel
-off. It reads every pixel at every sampling, so a train holds it. "next body: the freezing point's ice bath" at every sample.
+ray is magnified 500,000 times and more (15) is held (O9); and O9 fires at every one of them on a tracer whose rays start a
+hundred-thousandth of a pixel off, where that ray still goes the truth's way (it lands 8 to 11 times past what the rule allows). In
+more than half it goes another way, by a surface met or missed at its edge: O9 counts those, as it did, and compares none of their
+landings. It reads every pixel at every sampling, so a train holds it. "next body: the freezing point's ice bath" at every sample.
 
 ## 4. Phases
 
 | Phase | What | State |
 |---|---|---|
 | 1 | The cause: the ray, the two tracers and the slope | done |
-| 2 | The rule, its test | |
-| 3 | Every sample on the runners | |
+| 2 | The rule, its test | done |
+| 3 | Every sample on the runners: `next_body.7.0` to `.2`, which failed on main, pass (2026-12-16) | done |
 | 4 | The sign-off | |

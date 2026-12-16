@@ -431,7 +431,7 @@ TEST_CASE("O9: a ray guided round the ice bath's glass and its crushed ice, its 
 	const float *rect = &scene.table[static_cast<size_t>(HEADER_VECS + bath * BODY_VECS + RECT) * 4];
 	const int x0 = static_cast<int>(rect[0]) - 2, x1 = static_cast<int>(rect[0] + rect[2]) + 2, top = static_cast<int>(rect[1]), bottom = static_cast<int>(rect[1] + rect[3]);
 	const auto off = [](const OpticsScene &of, double x, double y, double nm) { return lab::optics_ray(of, x + 1.0e-5, y + 1.0e-5, nm); };
-	int magnified = 0, held = 0, fired = 0;
+	int magnified = 0, held = 0, compared = 0, fired = 0;
 	for (int y = top; y < bottom; ++y) {
 		for (int x = x0; x < x1; ++x) {
 			// (a pixel whose middle's red ray lands half a pixel and more further on for a millionth of a pixel)
@@ -443,12 +443,18 @@ TEST_CASE("O9: a ray guided round the ice bath's glass and its crushed ice, its 
 			// (one pixel's six rays: the share of them let go another way is the whole picture's, so a pixel with one says so)
 			const std::string said = lab::check_O9(scene, x, y, x + 1, y + 1, 1);
 			held += said == "" || said.find("O9: of ") == 0 ? 1 : 0;
-			const std::string wrong = lab::check_O9(scene, x, y, x + 1, y + 1, 1, off);
-			fired += wrong.find("O9: the ray at") == 0 ? 1 : 0;
+			// and the same ray started off its place: where it still goes the truth's way (another way's landing is not compared:
+			// O9 counts those, one in a hundred over a picture), O9 fires
+			const lab::OpticsRay wrong = off(scene, x + 0.5, y + 0.5, 700.0);
+			if (wrong.lands && wrong.bent == here.bent && wrong.route[0] == here.route[0] && wrong.route[1] == here.route[1]) {
+				++compared;
+				fired += lab::check_O9(scene, x, y, x + 1, y + 1, 1, off).find("O9: the ray at") == 0 ? 1 : 0;
+			}
 		}
 	}
-	MESSAGE(magnified << " pixels of the bath whose ray is magnified 500,000 times and more: " << held << " held, " << fired << " not where the ray starts a hundred-thousandth of a pixel off");
+	MESSAGE(magnified << " pixels of the bath whose ray is magnified 500,000 times and more: " << held << " held; of " << compared << " that go the same way a hundred-thousandth of a pixel off, O9 fires on " << fired);
 	CHECK(magnified >= 10);
 	CHECK(held == magnified);
-	CHECK(fired * 10 >= magnified * 8);
+	CHECK(compared >= 3);
+	CHECK(fired == compared);
 }
