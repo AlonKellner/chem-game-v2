@@ -704,6 +704,32 @@ Record<SavedCell> make_cell_record() {
 	f.push_back(plain<C>("amount", IN(state.amount), schema::ARRAY).always().req().refused_as("the save's cells do not match the species table"));
 	f.push_back(plain<C>("energy", IN(state.energy), schema::INTEGER).always().req());
 	f.push_back(plain<C>("particles", IN(state.particles), schema::ARRAY).always().req().refused_as("the save's cells do not match the species table"));
+	// (Stage 509, GAME_SPEC §9 Sizes) its solids of more than one size: each class its species' place, its grains, what they
+	// hold (a save of solids of one size each, and its digest, as before)
+	f.push_back(custom<C>(
+		"grades", { "state.grades" }, schema::ARRAY, [](const C &c) { return !c.state.grades.empty(); },
+		[](const C &c, const Ctx &) {
+			json classes = json::array();
+			for (const chem::Grade &g : c.state.grades) {
+				classes.push_back({ g.species, g.count, bits(g.quanta) });
+			}
+			return classes;
+		},
+		[](const json &j, C &c, const Ctx &) {
+			c.state.grades.clear();
+			bool read = j.is_array();
+			for (size_t k = 0; read && k < j.size(); ++k) {
+				const json &g = j.at(k);
+				chem::Grade of;
+				read = g.is_array() && g.size() == 3 && g.at(0).is_number_integer() && g.at(1).is_number_integer() && from_bits(g.at(2), of.quanta);
+				if (read) {
+					of.species = g.at(0).get<int32_t>();
+					of.count = g.at(1).get<int64_t>();
+					c.state.grades.push_back(of);
+				}
+			}
+			return read;
+		}).since(509));
 	// (Stage 181) to the digest, what a cell holds as it holds it: each species it has, by its place, with its amount
 	// and its grains (a save writes every place of the table)
 	for (Field<C> &x : f) {

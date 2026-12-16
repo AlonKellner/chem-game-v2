@@ -45,7 +45,7 @@ auto Lab::Impl::sample_up_to(const Item &vessel, double below, bool middle, doub
 	}
 	double filled = 0.0;
 	const double held = std::clamp(vessel.suspended, 0.0, 1.0); // the share of its solids its stirring holds up (Stage 56)
-	const bool many = cells.size() == 1 && several(vessel, world().snapshot_cell(vessel.cell));
+	const bool many = cells.size() == 1 && !(vessel.off_m3 > 0.0) && several(vessel, world().snapshot_cell(vessel.cell));
 	for (auto c = cells.rbegin(); c != cells.rend(); ++c) {
 		const CellState &state = world().snapshot_cell(*c);
 		const double liquid = liquid_m3(state, volume_kelvin(*c)), solid = solid_m3(state);
