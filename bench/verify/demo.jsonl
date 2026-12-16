@@ -27,10 +27,10 @@
 {"digest":"f4622d04588ed1e43dacac429803fcb24d0ee4eb06321a61c46480af33d3c959","do":"step 27: Wire the monitor to it","i":26,"step":3882}
 {"digest":"7687f117a2c82456cb4383cda77a22579b0ea52454a986dd191a63792133c8fe","do":"step 28: Boil","i":27,"step":3882}
 {"digest":"2ff80fefed894cec47dacc7e8a96f8e423716625b7e5c0cf3d918622f583fdd9","do":"step 29: Boil it down, not dry","i":28,"step":5953}
-{"digest":"72d9e416612bf1caad1d33ff034232968b01dcfe087e41b88072cccfb8978d11","do":"step 30: Let it cool","i":29,"step":7316}
-{"digest":"7bf96c0cb040d248f8131dc8a9fd2acd4d80698aafb0fe94d9e12c599ba6bd70","do":"step 32: Take the condenser off","i":30,"step":7316}
-{"digest":"5e21669d45034b439a6ed947dfeb1570227f8279dcd1f6fac7f157cd1266c636","do":"step 33: A beaker for the liquor","i":31,"step":7316}
-{"digest":"7e1b67336eb08f58312a8de37b86b432083fb293cd42877d5d3a9973bc434754","do":"step 34: Pour off the liquor","i":32,"step":7355}
-{"digest":"7e1b67336eb08f58312a8de37b86b432083fb293cd42877d5d3a9973bc434754","do":"step 35: Hand in the water","i":33,"step":7355}
-{"digest":"dbd9a2887ccb308473a59902f2c745f4d2c06f28e79cedeb9423448621ec4655","do":"step 36: Hand in the crystals","i":34,"step":7355}
-{"digest":"dbd9a2887ccb308473a59902f2c745f4d2c06f28e79cedeb9423448621ec4655","do":"the report","i":35,"step":7355}
+{"digest":"745e20c681bf858dcf64c9411a4d750c41cec923dcbab200ced3fb4a5671c631","do":"step 30: Let it cool","i":29,"step":7321}
+{"digest":"c64389bd693a836e821594f3add7f0623db92d3eca6c00d230a2b4ab44be02ec","do":"step 32: Take the condenser off","i":30,"step":7321}
+{"digest":"e14fdb4cea6d67dae04d71ec61b5685906c12d611a3fa8400c03af3e10ee3b0c","do":"step 33: A beaker for the liquor","i":31,"step":7321}
+{"digest":"b3eca2ff7ecd9896aa8cafed1c3c006f30f7c94bd2b2f63af886e78bf6ea4513","do":"step 34: Pour off the liquor","i":32,"step":7360}
+{"digest":"b3eca2ff7ecd9896aa8cafed1c3c006f30f7c94bd2b2f63af886e78bf6ea4513","do":"step 35: Hand in the water","i":33,"step":7360}
+{"digest":"bb7569c9eb3f33e105d84b089941fa4fcd298fcbe9ecde7aa543cb92c10e7ca4","do":"step 36: Hand in the crystals","i":34,"step":7360}
+{"digest":"bb7569c9eb3f33e105d84b089941fa4fcd298fcbe9ecde7aa543cb92c10e7ca4","do":"the report","i":35,"step":7360}
