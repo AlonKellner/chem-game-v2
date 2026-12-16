@@ -2353,7 +2353,7 @@ void Simulation::drain_liquids() {
 		}
 		const bool solids = (edge.phases & phase_bit(Phase::Solid)) != 0;
 		// (a drain made before Stage 31 passes solids by its phases alone: all of them, with the liquid)
-		const double carried = !solids ? 0.0 : edge.carried > 0.0 || edge.solids_rate > 0.0 ? edge.carried : 1.0;
+		const double carried = !solids ? 0.0 : edge.carried > 0.0 || edge.solids_rate > 0.0 || !edge.carried_of.empty() ? edge.carried : 1.0;
 		double runs = 0.0, rests = 0.0; // m^3 of liquid, and of solids
 		bool known = true;
 		for (size_t s = upper.amount.first(); s < upper.amount.size(); s = upper.amount.after(s)) {
@@ -2395,6 +2395,7 @@ void Simulation::drain_liquids() {
 		// as given, the top of a sediment)
 		const double solid_fraction = own > 0.0 ? std::min(1.0, carried * fraction + own) : carried * fraction;
 		const bool from_given = own > 0.0 && !edge.solids_from.empty();
+		const bool each = !edge.carried_of.empty(); // (Stage 485: each solid at its own share)
 		std::vector<SpeciesAmount> amounts;
 		for (size_t s = upper.amount.first(); s < upper.amount.size(); s = upper.amount.after(s)) {
 			const SpeciesId id{ static_cast<int32_t>(s) };
@@ -2408,9 +2409,9 @@ void Simulation::drain_liquids() {
 			}
 			const double share = flows ? fraction : solid_fraction;
 			int64_t moves = share >= 1.0 ? upper.amount[s] : static_cast<int64_t>(static_cast<double>(upper.amount[s]) * share);
-			if (!flows && from_given) {
+			if (!flows && (from_given || each)) {
 				const int64_t given = runs_by_itself(edge, upper, s);
-				const double carries = carried * fraction;
+				const double carries = (!each ? carried : s < edge.carried_of.size() && edge.carried_of[s] > 0.0 ? edge.carried_of[s] : 0.0) * fraction;
 				moves = carries >= 1.0 ? upper.amount[s] : std::min(upper.amount[s], static_cast<int64_t>(static_cast<double>(upper.amount[s]) * carries) + (own >= 1.0 ? given : static_cast<int64_t>(static_cast<double>(given) * own)));
 			}
 			if (moves > 0) {
