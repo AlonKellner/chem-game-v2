@@ -17,6 +17,19 @@ class KeptTiles {
 public:
 	static constexpr int TILE = 8; // (the passes' KEPT_TILE; at 16 what the tiles round up to took a tenth of the pool)
 	static constexpr int64_t RECORDS = int64_t(TILE) * TILE; // a slot's
+	// The pool's bytes: BASE at once, and past it only what a view needs (Stage 549), up to a sixteenth of the
+	// machine's memory and MOST_BYTES at the most (a close view's rectangles cover half the screen).
+	static constexpr int64_t BASE = int64_t(384) << 20, MOST_BYTES = int64_t(1024) << 20;
+	// the most slots on a machine of `memory` bytes (0 or less: not told), a record `record` bytes
+	static int64_t most_slots(int64_t memory, int64_t record) {
+		return std::clamp(memory / 16, BASE, MOST_BYTES) / record / RECORDS;
+	}
+	// the records a pool is made to hold where the tiles need `needed`: the base's (`whole`) while they fit in it, else a
+	// quarter over what they need, so that a view coming closer does not grow it at every step; never past `most`
+	static int64_t capacity(int64_t needed, int64_t most, int64_t record, bool whole) {
+		const int64_t base = BASE / record / RECORDS * RECORDS;
+		return std::min(most * RECORDS, whole && needed <= base ? base : std::max<int64_t>(needed + needed / 4, 4096));
+	}
 	struct Box {
 		int32_t left, top, right, bottom;
 		bool operator==(const Box &o) const { return left == o.left && top == o.top && right == o.right && bottom == o.bottom; }

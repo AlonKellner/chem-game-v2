@@ -1,6 +1,7 @@
 #include "optics_compute.hpp"
 #include "msl_unforced.hpp"
 
+#include <godot_cpp/classes/os.hpp>
 #include <godot_cpp/classes/file_access.hpp>
 #include <godot_cpp/classes/hashing_context.hpp>
 #include <godot_cpp/classes/rd_shader_source.hpp>
@@ -1496,20 +1497,29 @@ void OpticsCompute::upload(const cg_optics &optics) {
 	// grows with what the tiles need, what it held carried over; the screen's own is made whole at once (Stage 534): each
 	// closer view grew it, at 6x a new buffer of 384 MB cleared and copied into, 23 ms of the arrival's first frame.
 	{
-		// (LAB_KEPT_MB: another size, for timing)
-		static const int64_t MOST = int64_t(std::getenv("LAB_KEPT_MB") != nullptr ? std::max(1, std::atoi(std::getenv("LAB_KEPT_MB"))) : 384) * 1024 * 1024 / (CG_OPTICS_KEPT_VECS * 16) / KeptTiles::RECORDS; // slots
+		constexpr int64_t RECORD = int64_t(CG_OPTICS_KEPT_VECS) * 16;
+		if (kept_most_ == 0) {
+			// (Stage 549) the screen's pool grows past 384 MB where a view needs it and the machine has the memory; a
+			// side-by-side screen's does not. (LAB_KEPT_MB: another most, for timing)
+			const char *asked = std::getenv("LAB_KEPT_MB");
+			const int64_t memory = programs_ == nullptr ? static_cast<int64_t>(godot::OS::get_singleton()->get_memory_info().get("physical", 0)) : 0;
+			kept_most_ = asked != nullptr ? (int64_t(std::max(1, std::atoi(asked))) << 20) / RECORD / KeptTiles::RECORDS : KeptTiles::most_slots(memory, RECORD);
+		}
 		std::vector<KeptTiles::Box> boxes;
 		for (size_t i = 0; i + 3 < rectangles_.size(); i += 4) {
 			boxes.push_back({ static_cast<int32_t>(rectangles_[i]), static_cast<int32_t>(rectangles_[i + 1]), static_cast<int32_t>(rectangles_[i + 2]), static_cast<int32_t>(rectangles_[i + 3]) });
 		}
 		kept_tiles_.resize(width_, height_);
-		if (kept_tiles_.cover(boxes, MOST)) {
-			const std::vector<int32_t> &slots = kept_tiles_.slots();
-			godot::PackedByteArray bytes;
-			bytes.resize(static_cast<int64_t>(slots.size() * 4));
-			std::memcpy(bytes.ptrw(), slots.data(), slots.size() * 4);
-			rd_->buffer_update(rects_, RECTS_MOST * 16, static_cast<uint32_t>(bytes.size()), bytes);
-		}
+		const auto give = [&] {
+			if (kept_tiles_.cover(boxes, kept_most_)) {
+				const std::vector<int32_t> &slots = kept_tiles_.slots();
+				godot::PackedByteArray bytes;
+				bytes.resize(static_cast<int64_t>(slots.size() * 4));
+				std::memcpy(bytes.ptrw(), slots.data(), slots.size() * 4);
+				rd_->buffer_update(rects_, RECTS_MOST * 16, static_cast<uint32_t>(bytes.size()), bytes);
+			}
+		};
+		give();
 		// (Stage 382) the pixels with no record, for the stride of their full steps (unkept_turn)
 		unkept_ = kept_tiles_.unkept();
 		const int64_t records = kept_tiles_.needed() * KeptTiles::RECORDS;
@@ -1525,15 +1535,25 @@ void OpticsCompute::upload(const cg_optics &optics) {
 			static const bool pass_times = std::getenv("LAB_PASS_TIMES") != nullptr, whole = std::getenv("LAB_KEPT_WHOLE") == nullptr || std::atoi(std::getenv("LAB_KEPT_WHOLE")) != 0;
 			const double from_s = pass_times && asked_.is_valid() ? (rd_->buffer_get_data(asked_, 0, 4), clock_s()) : 0.0;
 			const int64_t had = kept_.is_valid() ? kept_capacity_ : 0;
-			kept_capacity_ = std::min(MOST * KeptTiles::RECORDS, std::max<int64_t>(whole && programs_ == nullptr ? MOST * KeptTiles::RECORDS : records + records / 4, 4096));
-			const uint32_t bytes = static_cast<uint32_t>(kept_capacity_ * CG_OPTICS_KEPT_VECS * 16);
+			const int64_t capacity = KeptTiles::capacity(records, kept_most_, RECORD, whole && programs_ == nullptr);
+			const uint32_t bytes = static_cast<uint32_t>(capacity * RECORD);
 			const godot::RID grown = rd_->storage_buffer_create(bytes);
-			rd_->buffer_clear(grown, 0, bytes);
-			if (had > 0) {
-				rd_->buffer_copy(kept_, grown, 0, 0, static_cast<uint32_t>(had * CG_OPTICS_KEPT_VECS * 16));
-				rd_->free_rid(kept_);
+			if (grown.is_valid()) {
+				rd_->buffer_clear(grown, 0, bytes);
+				if (had > 0) {
+					rd_->buffer_copy(kept_, grown, 0, 0, static_cast<uint32_t>(had * RECORD));
+					rd_->free_rid(kept_);
+				}
+				kept_ = grown;
+				kept_capacity_ = capacity;
+			} else if (had > 0) {
+				// (Stage 549) the device has no room for it: the pool stays as it is, and the tiles past it have no record
+				kept_most_ = had / KeptTiles::RECORDS;
+				kept_tiles_ = KeptTiles();
+				kept_tiles_.resize(width_, height_);
+				give();
+				unkept_ = kept_tiles_.unkept();
 			}
-			kept_ = grown;
 			if (pass_times && asked_.is_valid()) {
 				rd_->buffer_get_data(asked_, 0, 4);
 				// (Stage 534) and what a pool made or grown costs

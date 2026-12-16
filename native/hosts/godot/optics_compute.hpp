@@ -179,6 +179,7 @@ private:
 	bool asking_back_ = false; // (Stage 511) totals on their way
 	int32_t back_parity_ = 0; // and which of them were the frame's
 	KeptTiles kept_tiles_; // (Stage 511) where each pixel's record is
+	int64_t kept_most_ = 0; // (Stage 549) the most slots the pool may have on this machine (0: not asked yet)
 	int settle_frame_ = -1, settle_run_ = 0; // (Stage 442) the last frame settled() read, and how many in a row asked nothing
 	int64_t unkept_ = 0, unkept_sent_ = 0; // (Stage 382) the pixels with no record in the pool, and the count the pass has
 	// a pass's groups of pixels, across and down: pixels of a group wait for the one with most to do
