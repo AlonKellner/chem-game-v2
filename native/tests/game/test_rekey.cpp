@@ -970,14 +970,16 @@ TEST_CASE("rekey: O43 fires on a bed seen through drawn past the limit (Stage 53
 	CHECK(lab::check_O43(off, there).find("bed") != std::string::npos);
 }
 
-TEST_CASE("rekey: a bed seen through that has melted is traced again where its cone is inside the glass, not under it, and the beams kept are the beams traced afresh (O12; Stage 536)") {
+TEST_CASE("rekey: a bed seen through that melts has no ray traced again but those that brought its vessel's own light, and the beams kept are the beams traced afresh (O12; Stage 542)") {
 	lab::OpticsRoom room;
 	room.w = 1920.0f;
 	room.h = 1080.0f;
 	constexpr int STEP = 10;
 	lab::OpticsFrames kept(STEP / 2, STEP / 2, 1920 / STEP, 1080 / STEP, 16.0, STEP);
 	lab::OpticsScene scene;
-	int64_t first = 0, again = 0;
+	std::vector<lab::OpticsPixelWork> work;
+	kept.study(&work);
+	int64_t first = 0, again = 0, by_rows = 0;
 	float top = 0.0f;
 	for (const double melted : { 0.0, 0.0, 0.002, 0.004, 0.006 }) {
 		const lab::ItemView v = iced(melted);
@@ -988,14 +990,18 @@ TEST_CASE("rekey: a bed seen through that has melted is traced again where its c
 		} else {
 			CHECK(scene.table[BED] < top); // (it fell)
 			again = std::max(again, static_cast<int64_t>(kept.beams_traced()));
+			for (const lab::OpticsPixelWork &w : work) {
+				by_rows += w.traced && w.keep != 4 ? 1 : 0; // (4: its guard, Stage 281: the light of a body a branch met is kept as traced)
+			}
 		}
 		top = scene.table[BED];
 		const std::string o12 = lab::check_O12(kept, scene, STEP / 2, STEP / 2, 1920, 1080, STEP, nullptr);
 		CHECK_MESSAGE(o12 == "", melted << " melted: " << o12);
 	}
-	MESSAGE("beams traced at the first frame " << first << ", at a melt " << again);
-	CHECK(again > 0);
-	CHECK(again * 2 < first);
+	MESSAGE("beams traced at the first frame " << first << ", at a melt " << again << " (by their guard; " << by_rows << " for its rows)");
+	CHECK(first > 0);
+	CHECK(by_rows == 0);
+	CHECK(again * 10 < first);
 }
 
 TEST_CASE("rekey: O45 fires on a settled pixel with less than no light (Stage 517)") {

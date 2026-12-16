@@ -4234,8 +4234,10 @@ of every ray through its area, and its colour is their average (a box filter).
     vortex, shape): until some part has moved a 16th of a pixel, all its parts or none, where the vessel
     stands and is seen as it was and its liquid is neither layered nor graded. *A bed seen through* (Stage 536,
     `docs/TDD_536_ICE_DRAWN_AS_IT_WAS.md`: melting ice; its level, its pile, its top, its foot): by the surface's
-    limit, apart from the surface. A bed's change is traced again only where its cone is inside the glass: under
-    that, a line of sight through it is the glass's own. Held against what is drawn,
+    limit, apart from the surface. No ray is traced again for a bed's change (Stage 542,
+    `docs/TDD_542_A_BED_MOVES_NO_RAY.md`): none bends in a bed seen through or ends there, and how deep a ray
+    passes it is read where the ray is coloured; only a beam that brought the vessel's own light as light is
+    (its guard, Stage 281). Held against what is drawn,
     not against the scene before, so a drift adds up and is drawn once it has gone so far (`O43`). The
     scene the probes read is composed apart and holds nothing: what is read is what is there
     (`OpticsRoom::held`, the screen's alone).
