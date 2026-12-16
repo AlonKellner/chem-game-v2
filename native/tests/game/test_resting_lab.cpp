@@ -286,7 +286,19 @@ TEST_CASE("resting: the flask of ice water experiment at a person's pace: droppe
 	CHECK(fewer == 0);
 	CHECK(most_new < 10);
 	// the pass as the truth over the coat (a pixel in four each way, at most 150)
-	const lab::OpticsScene &scene = ui->optics();
+	// (Stage 441) the crystals themselves: the room's dew on the cold flask, in front of them, taken out of both. Its drops
+	// are under a pixel here, read as the mist they are on the mean; the area's rays, an eighth of a pixel apart, meet each
+	// drop, which is no truth of that mist (docs/TDD_441_CONDENSATION.md, Open)
+	lab::OpticsScene scene = ui->optics();
+	int dewed = 0;
+	for (int b = 0; b < static_cast<int>(scene.table[0]); ++b) {
+		const size_t at = static_cast<size_t>(L::HEADER_VECS + b * L::BODY_VECS) * 4, form = at + static_cast<size_t>(L::FORM) * 4;
+		if (scene.table[form] == 4.0f && scene.table[form + 3] < -1.5f) {
+			scene.table[at + static_cast<size_t>(L::RECT) * 4] = -1.0e5f;
+			++dewed;
+		}
+	}
+	CHECK(dewed > 0);
 	int compared = 0, over = 0, covered = 0;
 	for (int y = static_cast<int>(rect[1]); y < static_cast<int>(rect[1] + rect[3]) && compared < 150; y += 4) {
 		for (int x = static_cast<int>(rect[0]); x < static_cast<int>(rect[0] + rect[2]) && compared < 150; x += 4) {

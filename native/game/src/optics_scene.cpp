@@ -3027,7 +3027,13 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 		if (!(other[1] < rect[1] + rect[3] + 1.0f && other[1] + other[3] + 1.0f > rect[1]) || o == b) {
 			return false;
 		}
-		return there != layer || root[static_cast<size_t>(o)] == root[static_cast<size_t>(b)];
+		if (there != layer || root[static_cast<size_t>(o)] == root[static_cast<size_t>(b)]) {
+			return true;
+		}
+		// (Stage 441) and a coat on glass of its own layer, its own glass's first: its drops and crystals turn the line where
+		// it arrives (ray_met), though it is a flat thing of no complex
+		const float *form = &t[static_cast<size_t>(HEADER_VECS + o * BODY_VECS + FORM) * 4];
+		return form[0] > 3.5f && form[0] < 4.5f && form[3] < -1.5f && other[0] < rect[0] + rect[2] + 1.0f && other[0] + other[2] + 1.0f > rect[0];
 	};
 	const auto mirrored = [&](int o, int b, float layer) {
 		const float there = t[static_cast<size_t>(HEADER_VECS + o * BODY_VECS + REFRACT) * 4 + 1];

@@ -292,7 +292,21 @@ TEST_CASE("rekey: at a change of what lies in a tube of Le Chatelier's bath seen
 	for (int f = 0; f < 8; ++f) {
 		frames.frame(scene);
 	}
-	int changes = 0;
+	// (Stage 441) the tubes' dew too is drawn anew once its change can be seen, and turns every ray through it: those frames
+	// are its own, not a change of what lies in a tube, and few
+	const auto coats_of = [](const lab::OpticsScene &of) {
+		namespace L = lab::optics_layout;
+		std::vector<float> looks;
+		for (int b = 0; b < static_cast<int>(of.table[0]); ++b) {
+			const size_t at = static_cast<size_t>(L::HEADER_VECS + b * L::BODY_VECS) * 4, form = at + static_cast<size_t>(L::FORM) * 4;
+			if (of.table[form] == 4.0f && of.table[form + 3] < -1.5f) {
+				looks.push_back(of.table[at + static_cast<size_t>(L::IDS) * 4 + 1]);
+			}
+		}
+		return looks;
+	};
+	std::vector<float> coats = coats_of(scene);
+	int changes = 0, of_coats = 0, watched = 0;
 	int64_t read_at_changes = 0, traced_at_changes = 0, beside = 0, guarded = 0;
 	// (Stage 496: what drifts is drawn anew once it has moved visibly, not at every step: 40 frames met none here, where they
 	// met a change every third; so as many frames as two changes take, 1,200 at most, the play left at its close view)
@@ -300,6 +314,12 @@ TEST_CASE("rekey: at a change of what lies in a tube of Le Chatelier's bath seen
 		frame();
 		scene = ui->optics();
 		frames.frame(scene);
+		++watched;
+		if (std::vector<float> now = coats_of(scene); now != coats) {
+			coats = std::move(now);
+			++of_coats;
+			continue;
+		}
 		int64_t traced = 0;
 		for (const lab::OpticsPixelWork &w : work) {
 			if (w.traced) {
@@ -319,8 +339,9 @@ TEST_CASE("rekey: at a change of what lies in a tube of Le Chatelier's bath seen
 			traced_at_changes += traced;
 		}
 	}
-	MESSAGE(changes, " frames with beams traced again: ", traced_at_changes, " traced of ", read_at_changes, " read (", guarded, " by their guard)");
+	MESSAGE(changes, " frames with beams traced again: ", traced_at_changes, " traced of ", read_at_changes, " read (", guarded, " by their guard); ", of_coats, " of ", watched, " frames drew a coat anew");
 	REQUIRE(changes >= 2);
+	CHECK(of_coats * 10 <= watched + 10);
 	// (Stage 221's main: some 17% of the pixels read, every beam whose rays part traced at every change; now some 4%)
 	CHECK(traced_at_changes * 100 <= 8 * read_at_changes);
 	CHECK(beside == 0);

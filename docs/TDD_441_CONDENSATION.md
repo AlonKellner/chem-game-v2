@@ -200,6 +200,10 @@ settling runs where it rested.
   read with the walls' share and without it, and the less of the two holds the step: 2,961 steps (`guided`, Stage 471's
   case). Tried first, and left: the walls' share as a bound (nothing held wherever it could account for the heat); the
   demo's flask, cooling two hours, then read 20.58 C where a quarter of the steps' limits read 20.44 (20.46 in the record).
+- **A coat and the beams kept through it.** Stage 518's session drew a coat anew only once its change can be seen, which
+  showed that a glass's own coat was in no signature its beams are kept by: a flat thing of the glass's layer, in no
+  complex with it. A beam straight through bare glass stood as a drop came to turn it. A coat that overlaps a glass of its
+  layer is now in what that glass's rays may reach (O12: `kept.9`, `work.5`).
 - **Frost on an ice bath's rings held the guide** (the branch's CI: charles 771 steps against its pace record's 499,
   freezing_point 3758 against 3272). An ice water beaker's lower rings stand at 0 C, where the room's dew on them
   freezes and melts; the guide weighed each ring's ice, and its freezing as a rated reaction, against a millionth of the
@@ -343,6 +347,14 @@ steep of its knee.
 
 ## Open
 
+- **Dew under a pixel, against its drops resolved.** Where the drops are smaller than a pixel they are read as a mist by
+  their mean; the same glass read by rays an eighth of a pixel apart, each drop a lens, is the lighter. Over the violet
+  vapour in front of the cold flask's floor (`cold_flask`, half scale) the two are 5 to 19 apart on the eye metric, so a
+  zoom through the drops' size may change the glass's look. `resting_lab.6` holds the crystals behind with the dew out.
+- **The ice bath's steps (`converge.5`), Stage 490's.** In guided steps of a second the ice's melting asks for three times
+  the extent to its balance, is cut there, and asks for the less at the next step: the bath goes between two states 0.013
+  K apart. Salt on ice, stirred, against 1/120 s: on main (309110b77) 0.31 of a resolution at 120 s, 1.34 at 124 s, 1.62
+  at 150 s; with this stage 1.08 at 120 s, 0.39 at 121 s, 1.57 at 150 s. At fixed steps of 1/30 s to 0.5 s both stages converge alike.
 - **The back face's coat is not drawn.** The texture is on the face toward the eye; the far wall's drops would be seen
   through the vessel, turned by it. A second plane, read after the vessel's crossing.
 - **Flat mode** (`ui_flat.cpp`, no compute) draws a coat as each ring's face tinted by its mean stop (found by
