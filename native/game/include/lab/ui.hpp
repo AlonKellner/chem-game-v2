@@ -60,6 +60,10 @@ struct DrawList {
 
 class SideBySide; // (Stage 250: lab/side_by_side.hpp)
 
+// (Stage 528) how many supplies' pictures' keys have been spelled out since the program began: a supply's is kept until
+// what it is spelled from changes (a test's: a frame with nothing changed in Supplies spells none)
+unsigned long long supply_keys_spelled();
+
 class Ui {
 public:
 	// a bench, or (Stage 71) a lab's save (chem-save/2 or an older /1, the debug panel's export) as it was saved
