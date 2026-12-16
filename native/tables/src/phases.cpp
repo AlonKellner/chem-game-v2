@@ -41,6 +41,18 @@ std::optional<Rules> rules_of(const Files &files) {
 		return std::nullopt;
 	}
 	const std::string file = files.where + FILE_NAME;
+	const auto number = [&](const json &v, const std::string &where) {
+		if (!v.is_number()) {
+			fail(file, where + " is not a number");
+		}
+		return v.get<double>();
+	};
+	const auto cubic = [&](const json &v, const std::string &where) {
+		if (!v.is_array() || v.size() != 4) {
+			fail(file, where + " is not four numbers");
+		}
+		return std::array<double, 4>{ number(v[0], where), number(v[1], where), number(v[2], where), number(v[3], where) };
+	};
 	Rules r;
 	try {
 		const json j = load(files, FILE_NAME, "chem-estimators/1");
@@ -55,17 +67,17 @@ std::optional<Rules> rules_of(const Files &files) {
 		r.attach = p.at("attachment").get<double>();
 		r.grain = p.at("grain_um").get<double>() * 1e-6;
 		for (const auto &[name, v] : j.at("kopp").items()) {
-			r.kopp[name] = v.get<double>();
+			r.kopp[name] = number(v, "kopp/" + name);
 		}
 		const json &jo = j.at("joback");
 		r.tb = jo.at("tb").get<double>();
 		r.tm = jo.at("tm").get<double>();
 		r.vap = jo.at("hvap_kj").get<double>() * 1e3;
 		r.fus = jo.at("hfus_kj").get<double>() * 1e3;
-		r.cp = jo.at("cp").get<std::array<double, 4>>();
+		r.cp = cubic(jo.at("cp"), "joback/cp");
 		for (const auto &[name, g] : jo.at("groups").items()) {
 			r.groups[name] = { g.at("tb").get<double>(), g.at("tm").get<double>(), g.at("hvap_kj").get<double>() * 1e3, g.at("hfus_kj").get<double>() * 1e3,
-				g.at("cp").get<std::array<double, 4>>() };
+				cubic(g.at("cp"), "joback/groups/" + name + "/cp") };
 		}
 		const json &f = j.at("fuller");
 		r.fuller = f.at("constant").get<double>();
@@ -74,7 +86,7 @@ std::optional<Rules> rules_of(const Files &files) {
 		r.air_mass = f.at("air_mass").get<double>();
 		r.fuller_ring = f.at("ring").get<double>();
 		for (const auto &[name, v] : f.at("atoms").items()) {
-			r.fuller_atoms[name] = v.get<double>();
+			r.fuller_atoms[name] = number(v, "fuller/atoms/" + name);
 		}
 	} catch (const json::exception &e) {
 		fail(file, e.what());
@@ -239,9 +251,10 @@ void add_phases(const Files &files, TableSet &set, Names &names) {
 				}
 			}
 		}
-		const auto blank = [&](const char *ending, chem::Phase phase) {
+		// (its row is a liquid's at 25 C: an estimate that has it solid or boiled away there is wrong, and is not used)
+		const auto blank = [&](std::string id, chem::Phase phase) {
 			SpeciesRow out;
-			out.id = row.id + ending;
+			out.id = std::move(id);
 			out.formula = row.formula;
 			out.phase = &phase_of(phase);
 			out.atoms = row.atoms;
@@ -257,8 +270,8 @@ void add_phases(const Files &files, TableSet &set, Names &names) {
 			}
 			return value > 0.0 ? value : estimate;
 		};
-		if (sibling(set, row, chem::Phase::Solid) < 0 && (row.melts.kelvin > 0.0 || (groups && tm > 0.0 && fus > 0.0))) {
-			SpeciesRow solid = blank("_solid", chem::Phase::Solid);
+		if (sibling(set, row, chem::Phase::Solid) < 0 && (row.melts.kelvin > 0.0 || (groups && tm > 0.0 && tm < T25 && fus > 0.0))) {
+			SpeciesRow solid = blank("solid_" + row.id, chem::Phase::Solid);
 			SpeciesRow::Passes &melts = set.species[s].melts;
 			const double kelvin = given(solid, row.melts.kelvin, "melts", "joback_melting", tm);
 			const double joule = given(solid, row.melts.joule, "fusion", "joback_fusion", fus);
@@ -273,8 +286,8 @@ void add_phases(const Files &files, TableSet &set, Names &names) {
 		}
 		if (sibling(set, row, chem::Phase::Gas) < 0) {
 			const std::optional<double> spreads = row.boils.cm2_s > 0.0 ? row.boils.cm2_s : fuller(set, *rules, row);
-			if ((row.boils.kelvin > 0.0 || groups) && (row.boils.cp > 0.0 || groups) && spreads) {
-				SpeciesRow gas = blank("_vapour", chem::Phase::Gas);
+			if ((row.boils.kelvin > 0.0 || (groups && tb > T25 && vap > 0.0)) && (row.boils.cp > 0.0 || groups) && spreads) {
+				SpeciesRow gas = blank(row.id + "_vapour", chem::Phase::Gas);
 				SpeciesRow::Passes &boils = set.species[s].boils;
 				const double kelvin = given(gas, row.boils.kelvin, "boils", "joback_boiling", tb);
 				const double joule = given(gas, row.boils.joule, "vaporization", "joback_vaporization", vap);
@@ -387,9 +400,8 @@ void add_phase_changes(const Files &files, TableSet &set) {
 			if (!(k.activation > 0.0) || !std::isfinite(k.prefactor)) {
 				continue;
 			}
-			const std::string name = row.made_from >= 0 ? "solid " + said(set.species[static_cast<size_t>(row.made_from)].id) : said(row.id);
-			add(here, gas, "_sublimation", k, name + " sublimes, or its vapour deposits on it",
-					Said(name) + " gives off its vapour without melting first, until the gas over it holds as much as it can at that temperature. It goes only as fast as the vapour spreads away through the air.");
+			add(here, gas, "_sublimation", k, said(row.id) + " sublimes, or its vapour deposits on it",
+					Said(row.id) + " gives off its vapour without melting first, until the gas over it holds as much as it can at that temperature. It goes only as fast as the vapour spreads away through the air.");
 		}
 	}
 }

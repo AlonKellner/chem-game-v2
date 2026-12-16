@@ -199,7 +199,7 @@
 		{"id": "ethanol_vapour", "formula": "C2H6O", "phase": "g", "smiles": "CCO", "thermo": {"hf_kj": -234.249, "cp": 71.46, "s0": 282.36}, "air_diffusion": {"cm2_s": 0.129, "exponent": 1.75}},
 		{"id": "acetone", "formula": "C3H6O", "phase": "l", "smiles": "CC(C)=O", "density": 0.78470, "thermo": {"hf_kj": -249.4, "cp": 126.6, "s0": 199.8}, "melts": {"celsius": -96.53, "kj": 5.715, "cp": 96}},
 		{"id": "acetone_vapour", "formula": "C3H6O", "phase": "g", "smiles": "CC(C)=O", "thermo": {"hf_kj": -217.743, "cp": 99.37, "s0": 296.13}, "air_diffusion": {"cm2_s": 0.107, "exponent": 1.75}},
-		{"id": "cyclohexane", "formula": "C6H12", "phase": "l", "smiles": "C1CCCCC1", "density": 0.77397, "thermo": {"hf_kj": -156.2, "cp": 156.2, "s0": 204.35}, "melts": {"celsius": 6.67, "kj": 2.6769, "density": 0.8456}},
+		{"id": "cyclohexane", "formula": "C6H12", "phase": "l", "smiles": "C1CCCCC1", "density": 0.77397, "thermo": {"hf_kj": -156.2, "cp": 156.2, "s0": 204.35}, "melts": {"celsius": 6.67, "kj": 2.6769, "supercools": 0.1, "density": 0.8456}},
 		{"id": "cyclohexane_vapour", "formula": "C6H12", "phase": "g", "smiles": "C1CCCCC1", "thermo": {"hf_kj": -122.925, "cp": 119.01, "s0": 299.00}, "air_diffusion": {"cm2_s": 0.083, "exponent": 1.75}},
 		{"id": "mercury_vapour", "formula": "Hg", "phase": "g", "thermo": {"hf_kj": 61.372, "cp": 21.597, "s0": 174.989}, "air_diffusion": {"cm2_s": 0.1423, "exponent": 1.81}},
 		{"id": "dodecane", "formula": "C12H26", "phase": "l", "smiles": "CCCCCCCCCCCC", "density": 0.74573, "thermo": {"hf_kj": -352.1, "cp": 375.93, "s0": 490.66}, "melts": {"celsius": -9.56, "kj": 36.836, "supercools": 3}},

@@ -1,6 +1,6 @@
 # TDD 532: a substance's other phases (Stage 532)
 
-T-GEN-2 (`docs/roadmap/GENERAL_LAWS.md` §3.2, §3.3); R-GEN-1. **In progress: this is the scope, not yet the result.**
+T-GEN-2 (`docs/roadmap/GENERAL_LAWS.md` §3.2, §3.3); R-GEN-1. **In progress.**
 
 ## 1. Why
 
@@ -39,8 +39,9 @@ Every pair this stage makes boils, melts and sublimes by the pressure it stands 
   where none is listed. A listed one overrides it.
 - **A phase the table lacks,** made as the table is made: measured values first, else an estimate that says its method and
   error.
-- **Two more estimated quantities,** each read at its source and scored on the measured rows: the entropy of vaporization
-  (Trouton, Hildebrand and Everett) and of fusion (Walden).
+- **Four more estimated quantities,** scored on the measured rows: boiling and melting points, heats of vaporization and
+  fusion, by Joback and Reid's groups. (The scope first named Trouton's and Walden's rules. Joback's method gives the
+  temperatures too, fits the data's liquids better, and its source was already read.)
 - **Solids for the five liquids**, from measured melting points and heats of fusion. Cyclohexane and dodecane are the two
   that a bench can freeze.
 - **Ice gives its vapour** to dry air, as iodine's crystals do.
@@ -49,19 +50,64 @@ Every pair this stage makes boils, melts and sublimes by the pressure it stands 
 **Not this stage:** molten iodine and molten metals. A table holds eight liquids (`MAX_LIQUIDS`) and has six. They want
 T-FND-6, which sizes that in play. Molten salts are ions with no solvent, another model.
 
-## 5. Tests
+## 5. What was built
+
+- **A liquid's row says where it goes over:** `"melts"` and `"boils"`, the temperature and the heat at one atmosphere. The other
+  phase's enthalpy and entropy are worked out from those, so its melting point is exact and nothing is fitted.
+- **What is made stands after what is listed,** species and reactions both, so no index of the data's moves. A pack's own
+  rows come before the made ones, so the lab holds a set to the species the data lists (`SPECIES_LISTED`), not to every one
+  of the build's. Without that, a lab refused every set with a species of its own; the Stage 478 tests caught it.
+- **The family's freezing is ice's law and its sublimation iodine's.** Iodine's listed row comes out of the family's formula
+  (5.643e10, 62.421 kJ/mol), and water's listed barrier out of its rule within 2 %.
+
+### The supercooling
+
+Water's share of its melting point (10.45 K of 273) was the first default. Cyclohexane would then have needed −4 °C, and an
+ice bath would never have frozen it. Teaching laboratories freeze it there every year.
+
+| Liquid | Vessel | Under its freezing point | Source |
+|---|---|---|---|
+| water | glass tube, 0.3 mL | 10.45 K | Wilson and Haymet 2016 |
+| dodecane | bulk, by calorimetry | about 3 K | OGST 2018, one line of it read |
+| cyclohexane | glass tube in an ice bath, stirred | under 0.1 K | University of Calgary, Experiment 15, Figure 15-1 |
+| cyclohexane | a droplet that touches nothing | about 6.5 K | arXiv 2505.22001, Figure 3b |
+
+Cyclohexane has its tube's. A liquid whose own is not given has dodecane's share.
+
+### The estimates' scores
+
+Root mean square on the data's four liquids with a structure: boiling point 11.8 K, heat of vaporization 2.8 kJ/mol,
+melting point 59 K (cyclohexane 111 K low), heat of fusion 5.0 kJ/mol. All the melting points in play are measured, so the
+59 K is a pack's to meet. An estimate that would have a liquid solid or boiled away at 25 °C contradicts its row, and is
+not used.
+
+## 6. Tests
 
 | Test | Holds |
 |---|---|
 | `ice: pressed, it melts colder` | a melting point by its pressure, Clapeyron's |
+| `measured: each liquid's solid melts where it was measured to` | five melting points within 0.02 K, five heats within 0.1 % |
+| `phases: a liquid cooled past its freezing point supercools` | the first crystal's temperature; the plateau; melting; every invariant |
+| `phases: ice in dry gas gives its vapour off` | 259.9 Pa over ice at −10 °C (IAPWS R14-08), within 2 % |
+| `phases: the family's surface step` | iodine's listed row and water's listed barrier from the family's formulas |
+| `phase family: ...` (four) | what is made, by what, in what order; a pack's liquid; a listed row or change stands; refusals |
+| `estimate: each law gives its source's own example` | acetone's four by Joback |
 
-## 6. Phases
+## 7. Open
+
+- **A cold wall takes no frost:** iodine alone deposits on a wall (Stage 425). Water's dew and frost are Stage 441's.
+- **A solid's own liquid,** where the table lacks it: T-FND-6.
+- **A solvent mixture's crystal** (ethanol and water freezing): a first crystal's rate counts the liquids' amounts as the
+  freezing one's.
+- **Cyclohexane's other crystal form,** under −87 °C.
+
+## 8. Phases
 
 | Phase | What | State |
 |---|---|---|
 | 532.1 | What there is; pressure held for melting | Done |
-| 532.2 | The measured values and the two estimators, read at their sources and scored | |
-| 532.3 | The family and the phases made with the table | |
-| 532.4 | The five solids, ice's vapour; their look, their texts | |
+| 532.2 | The measured values and the estimators, read at their sources and scored | Done |
+| 532.3 | The family and the phases made with the table | Done |
+| 532.4 | The five solids, ice's vapour; their look, their texts | Done |
 | 532.5 | The table of readings that move; the golden records; the gate | |
 | 532.6 | The user's look and sign-off | |

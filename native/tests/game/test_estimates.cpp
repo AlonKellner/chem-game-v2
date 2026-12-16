@@ -47,7 +47,9 @@ std::shared_ptr<const Estimators> made(const chemdata::Files &files, std::string
 	const auto sources = chemdata::read_sources(text, chemdata::OFFICIAL, why);
 	REQUIRE_MESSAGE(sources != nullptr, why);
 	const auto set = chemdata::load_tables(files, why);
-	REQUIRE_MESSAGE(set != nullptr, why);
+	if (set == nullptr) { // (Stage 532: a set is made by the same file's laws, and refused with their reason)
+		return nullptr;
+	}
 	return Estimators::make(files, set, sources, why);
 }
 std::shared_ptr<const Estimators> made(const chemdata::Files &files) {

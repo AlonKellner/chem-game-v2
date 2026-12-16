@@ -15,7 +15,7 @@
 	},
 	"phases": {
 		"note": "What a substance's phases go by where its row does not say (GAME_SPEC §8 \"A substance's phases\", Stage 532): a solid's density over its liquid's at the melting point; the share of its melting point a liquid supercools by in a glass tube before its first crystal; that crystal's rate, 1/kg/s, and the exponent B / ln^2 S at which it comes (ice's, Stage 71); the solid's attachment, mol/m^2/s, and the grain it grows by, um (ice's)",
-		"solid_over_liquid": 1.12, "supercools": 0.0383, "nucleation": 10588000000000.0, "first_crystal_exponent": 22.9, "attachment": 100000.0, "grain_um": 100
+		"solid_over_liquid": 1.12, "supercools": 0.0114, "nucleation": 10588000000000.0, "first_crystal_exponent": 22.9, "attachment": 100000.0, "grain_um": 100
 	},
 	"joback": {
 		"hf_kj": 68.29, "gf_kj": 53.88, "tb": 198.2, "tm": 122.5, "hfus_kj": -0.88, "hvap_kj": 15.3, "cp": [-37.93, 0.21, -3.91e-4, 2.06e-7],

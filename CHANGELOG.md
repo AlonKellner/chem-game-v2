@@ -1,5 +1,19 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-16, Stage 532; every liquid freezes, and ice gives its vapour to dry air)
+
+- `docs/TDD_532_PHASE_SIBLINGS.md` (T-GEN-2; GAME_SPEC §8 "A substance's phases"; R-GEN-1).
+  - **Cyclohexane freezes in an ice bath,** at 6.67 °C, and dodecane in ice and salt, at −9.56 °C, each to white crystals
+    that sink in it and melt again. Ethanol, acetone and mercury freeze too, colder than a bench gets.
+  - **Ice gives its vapour to dry air** without melting, as iodine's crystals do: 260 Pa over it at −10 °C.
+  - **A liquid a pack brings needs only its structure:** its solid and its vapour are made from it, and it evaporates,
+    boils and freezes. Measured values in its row come first, and a change of phase that is listed stands.
+  - Pressure moves every one of these, as it did boiling: ice melts 0.0075 K colder an atmosphere, now held by a test.
+  - A first crystal's rate counts the liquid's own mass; it took every liquid's for water's.
+  - Four more estimated quantities are scored on the data's own rows: boiling points 12 K off, heats of vaporization 2.8
+    and of fusion 5.0 kJ/mol, melting points 59 K (root mean square). The melting points and heats of fusion in play are all
+    measured.
+
 ## 0.527.2 (2026-12-16, Stage 521; a fuller picture where the frame has room, without the hitch)
 
 - `docs/TDD_521_LIFTS_IN_TURNS.md` (T-REN-ZOOM-10; GAME_SPEC §12.3, §18 O40; R-GPU-5, R-GPU-1). The lab is as it was.

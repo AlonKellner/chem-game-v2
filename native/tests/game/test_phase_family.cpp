@@ -97,7 +97,7 @@ TEST_CASE("phase family: what it makes stands after all the data lists, each say
 	CHECK(set->species.size() - listed == 5);
 	CHECK(set->reactions.size() - changes == 11);
 	// measured where it was: cyclohexane's density; estimated where not
-	const chemdata::SpeciesRow *cyclohexane = row_of(*set, "cyclohexane_solid"), *dodecane = row_of(*set, "dodecane_solid");
+	const chemdata::SpeciesRow *cyclohexane = row_of(*set, "solid_cyclohexane"), *dodecane = row_of(*set, "solid_dodecane");
 	REQUIRE(cyclohexane);
 	REQUIRE(dodecane);
 	CHECK(cyclohexane->density == 0.8456);
@@ -111,7 +111,7 @@ TEST_CASE("phase family: what it makes stands after all the data lists, each say
 
 TEST_CASE("phase family: a liquid a pack brings with its structure alone freezes and boils, by its groups; one with no structure has what it lists (Stage 532)") {
 	const auto set = made({ { "species.json", more(toluene()) } });
-	const chemdata::SpeciesRow *solid = row_of(*set, "toluene_solid"), *vapour = row_of(*set, "toluene_vapour");
+	const chemdata::SpeciesRow *solid = row_of(*set, "solid_toluene"), *vapour = row_of(*set, "toluene_vapour");
 	REQUIRE(solid);
 	REQUIRE(vapour);
 	CHECK(estimated(*solid, "melts", "joback_melting"));
@@ -119,7 +119,7 @@ TEST_CASE("phase family: a liquid a pack brings with its structure alone freezes
 	CHECK(estimated(*vapour, "boils", "joback_boiling"));
 	CHECK(estimated(*vapour, "vaporization", "joback_vaporization"));
 	CHECK(estimated(*vapour, "air_diffusion", "fuller"));
-	for (const char *id : { "toluene_vaporization", "toluene_freezing", "toluene_solid_sublimation" }) {
+	for (const char *id : { "toluene_vaporization", "toluene_freezing", "solid_toluene_sublimation" }) {
 		INFO(id);
 		CHECK(change_of(*set, id) != nullptr);
 	}
@@ -129,17 +129,23 @@ TEST_CASE("phase family: a liquid a pack brings with its structure alone freezes
 	CHECK(liquid->melts.kelvin == doctest::Approx(122.5 - 5.1 + 37.02 + 5 * 8.13).epsilon(1e-9));
 	CHECK(std::abs(liquid->boils.kelvin - 383.8) < 10.0);
 
+	// an estimate that would have a liquid solid at 25 C is not used: octanoic acid's groups melt at 340 K (it melts at 290)
+	const auto acid = made({ { "species.json", more({ { "id", "octanoic_acid" }, { "formula", "C8H16O2" }, { "phase", "l" }, { "smiles", "CCCCCCCC(=O)O" }, { "density", 0.91 },
+																 { "thermo", { { "hf_kj", -636.0 }, { "cp", 298.0 }, { "s0", 388.0 } } } }) } });
+	CHECK(row_of(*acid, "solid_octanoic_acid") == nullptr);
+	CHECK(row_of(*acid, "octanoic_acid_vapour") != nullptr);
+
 	json bare = toluene();
 	bare.erase("smiles");
 	const auto without = made({ { "species.json", more(bare) } });
-	CHECK(row_of(*without, "toluene_solid") == nullptr);
+	CHECK(row_of(*without, "solid_toluene") == nullptr);
 	CHECK(row_of(*without, "toluene_vapour") == nullptr);
 	// measured values in its row come before its groups'
 	json told = bare;
 	told["melts"] = { { "celsius", -94.95 }, { "kj", 6.64 } };
 	told["boils"] = { { "celsius", 110.6 }, { "kj", 33.18 }, { "cp", 103.7 }, { "cm2_s", 0.085 } };
 	const auto measured = made({ { "species.json", more(told) } });
-	solid = row_of(*measured, "toluene_solid");
+	solid = row_of(*measured, "solid_toluene");
 	vapour = row_of(*measured, "toluene_vapour");
 	REQUIRE(solid);
 	REQUIRE(vapour);
@@ -150,7 +156,7 @@ TEST_CASE("phase family: a liquid a pack brings with its structure alone freezes
 
 TEST_CASE("phase family: what the data lists stands: a solid or a change of phase it has is not made again (Stage 532)") {
 	const auto set = made({});
-	CHECK(row_of(*set, "water_solid") == nullptr); // ice
+	CHECK(row_of(*set, "solid_water") == nullptr); // ice
 	CHECK(change_of(*set, "water_freezing")->family == false);
 	CHECK(change_of(*set, "iodine_sublimation")->family == false);
 	CHECK(change_of(*set, "ethanol_vaporization")->family == false);
@@ -168,7 +174,7 @@ TEST_CASE("phase family: what the data lists stands: a solid or a change of phas
 	std::string why;
 	const auto plain = chemdata::load_tables(files, why);
 	REQUIRE_MESSAGE(plain != nullptr, why);
-	CHECK(row_of(*plain, "cyclohexane_solid") == nullptr);
+	CHECK(row_of(*plain, "solid_cyclohexane") == nullptr);
 	CHECK(change_of(*plain, "ice_sublimation") == nullptr);
 }
 
