@@ -1,0 +1,64 @@
+{
+	"format": "chem-smooth-record/1",
+	"id": "seed",
+	"unresolved": 0,
+	"million_samples": 2,
+	"rows": [
+		{
+			"step": 2,
+			"title": "A seed into the still beaker",
+			"thing": "seed1",
+			"frames": 15,
+			"eye": 54.2,
+			"tiles": 8
+		},
+		{
+			"step": 2,
+			"title": "A seed into the still beaker",
+			"thing": "the screen's own",
+			"frames": 1,
+			"eye": 15.5,
+			"tiles": 14
+		},
+		{
+			"step": 3,
+			"title": "A seed into the other beaker",
+			"thing": "seed2",
+			"frames": 18,
+			"eye": 138.2,
+			"tiles": 12
+		},
+		{
+			"step": 3,
+			"title": "A seed into the other beaker",
+			"thing": "the screen's own",
+			"frames": 2,
+			"eye": 140.2,
+			"tiles": 17
+		},
+		{
+			"step": 4,
+			"title": "Stir the right beaker",
+			"thing": "stirred",
+			"frames": 1,
+			"eye": 8.1,
+			"tiles": 9
+		},
+		{
+			"step": 4,
+			"title": "Stir the right beaker",
+			"thing": "the screen's own",
+			"frames": 1,
+			"eye": 12.5,
+			"tiles": 14
+		},
+		{
+			"step": 6,
+			"title": "A shower of crystals",
+			"thing": "stirred",
+			"frames": 1,
+			"eye": 45.4,
+			"tiles": 5
+		}
+	]
+}

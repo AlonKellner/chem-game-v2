@@ -1,0 +1,112 @@
+{
+	"format": "chem-smooth-record/1",
+	"id": "sulfate",
+	"unresolved": 0,
+	"million_samples": 24,
+	"rows": [
+		{
+			"step": 4,
+			"title": "Until it is empty",
+			"thing": "the screen's own",
+			"frames": 2,
+			"eye": 12.3,
+			"tiles": 4
+		},
+		{
+			"step": 5,
+			"title": "The pipette away",
+			"thing": "the screen's own",
+			"frames": 1,
+			"eye": 78.1,
+			"tiles": 13
+		},
+		{
+			"step": 6,
+			"title": "Barium chloride, in excess",
+			"thing": "barium",
+			"frames": 28,
+			"eye": 25.3,
+			"tiles": 7
+		},
+		{
+			"step": 6,
+			"title": "Barium chloride, in excess",
+			"thing": "the screen's own",
+			"frames": 2,
+			"eye": 111.2,
+			"tiles": 29
+		},
+		{
+			"step": 7,
+			"title": "The crucible on the suction flask",
+			"thing": "the screen's own",
+			"frames": 1,
+			"eye": 12.4,
+			"tiles": 32
+		},
+		{
+			"step": 14,
+			"title": "The rest of the solid",
+			"thing": "beaker",
+			"frames": 1,
+			"eye": 17.5,
+			"tiles": 1
+		},
+		{
+			"step": 16,
+			"title": "Washed",
+			"thing": "the screen's own",
+			"frames": 2,
+			"eye": 77.6,
+			"tiles": 9
+		},
+		{
+			"step": 16,
+			"title": "Washed",
+			"thing": "water",
+			"frames": 18,
+			"eye": 66.3,
+			"tiles": 11
+		},
+		{
+			"step": 18,
+			"title": "Washed again",
+			"thing": "the screen's own",
+			"frames": 2,
+			"eye": 78.0,
+			"tiles": 9
+		},
+		{
+			"step": 18,
+			"title": "Washed again",
+			"thing": "water",
+			"frames": 18,
+			"eye": 66.3,
+			"tiles": 11
+		},
+		{
+			"step": 20,
+			"title": "Into the oven",
+			"thing": "the screen's own",
+			"frames": 1,
+			"eye": 78.1,
+			"tiles": 7
+		},
+		{
+			"step": 23,
+			"title": "Weighed",
+			"thing": "crucible",
+			"frames": 1,
+			"eye": 38.6,
+			"tiles": 2
+		},
+		{
+			"step": 27,
+			"title": "Weighed again",
+			"thing": "crucible",
+			"frames": 1,
+			"eye": 38.6,
+			"tiles": 2
+		}
+	]
+}

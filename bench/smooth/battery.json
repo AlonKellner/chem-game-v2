@@ -1,0 +1,24 @@
+{
+	"format": "chem-smooth-record/1",
+	"id": "battery",
+	"unresolved": 0,
+	"million_samples": 5,
+	"rows": [
+		{
+			"step": 5,
+			"title": "Through a resistor",
+			"thing": "the screen's own",
+			"frames": 2,
+			"eye": 131.6,
+			"tiles": 7
+		},
+		{
+			"step": 6,
+			"title": "Ten minutes",
+			"thing": "the screen's own",
+			"frames": 1,
+			"eye": 25.5,
+			"tiles": 1
+		}
+	]
+}
