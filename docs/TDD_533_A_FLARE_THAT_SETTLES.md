@@ -53,7 +53,9 @@ In play it is at the flare's end in 5,329 steps, 7,117 until now.
 
 ## 6. Records
 
-Every golden record but one is as it was, digest for digest. **magnesium_oxide** moves beyond its resolution (538): the flare
+Every golden record but one is as it was, digest for digest (on the merge with Stage 532, heating_curve's is made again too,
+0.29 of a resolution at most: 0.003 g of its ice). **magnesium_oxide** moves beyond its resolution (538), approved by the
+user: the flare
 2,861.98 °C for 2,910.40, the burnt crucible 1,621.39 for 1,675.19.
 
 What the experiment finds is as it was: one magnesium an oxygen, MgO, 0.2500 g of metal and 0.1646 g of oxygen taken up.
@@ -65,4 +67,4 @@ What the experiment finds is as it was: one magnesium an oxygen, MgO, 0.2500 g o
 | P1 | The burn traced at four steps; the two causes | done |
 | P2 | The two rules, each measured alone | done |
 | P3 | Tests; the goldens; the sanitizers | done: CI's gate, 696 kernel entries under the sanitizers |
-| P4 | The user's look, the record's approval, sign-off | open |
+| P4 | The user's look, the record's approval, sign-off | signed off 2026-12-16 |

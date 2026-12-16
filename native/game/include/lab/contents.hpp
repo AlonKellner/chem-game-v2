@@ -165,11 +165,15 @@ double over_brim(double brim, double turn, double head);
 struct PlainPour {
 	double head = 0.0, lip_holds = 0.0, brim = 0.0;
 };
-PlainPour plain_pour(const glass::Vessel &vessel, double turn, double liquid_cm3, int side);
+// (Stage 528) A level's volume is found when it is first asked (an answer reads about a dozen of the 129); `whole`: every
+// one first, for the test that it makes no difference.
+PlainPour plain_pour(const glass::Vessel &vessel, double turn, double liquid_cm3, int side, bool whole = false);
 // (Stage 207) How many of those tables have been built, by every thread: each a vessel's volumes at a tilt not kept,
 // 129 integrals of it. What a search over tilts costs (a hand's search for the tilt that pours what it means asked at
 // forty tilts a frame: 30 ms of its frame).
 unsigned long long pour_tables_built();
+// (Stage 528) and how many levels' volumes were found for them: what the tables cost
+unsigned long long pour_levels_filled();
 
 // ---- a liquid turning in its vessel (GAME_SPEC §11, Stage 32)
 
