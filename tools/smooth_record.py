@@ -1,0 +1,236 @@
+#!/usr/bin/env python3
+"""What changes at once in each experiment, against the record of what stands (Stage 545, SM1; GAME_SPEC §12.8).
+
+`chem_tool smooth ID --json` walks an experiment played as a person plays it and tells each change at once it found.
+Many stand today and are mended a family at a time, so they are recorded (bench/smooth/ID.json) and a run fails only
+where there is more: a ratchet. A row is a step of the tutorial and the thing that changed (an item of the bench, or
+"the screen's own", whose numbers mean nothing between two builds); it keeps how many frames it was found in, the most
+a sample moved on the eye metric and the most tiles one frame of it changed. A run fails where
+
+  - a row is not in the record: something new changes at once;
+  - a row is worse: moved by over a quarter more (and 2 more), or over half as many tiles again (and 4 more);
+  - a frame was left unresolved, or the experiment was not walked to its end, where the record's was.
+
+How many frames a row was found in is told and fails nothing (a flicker is counted by the frames looked at). A row the
+run no longer finds is told: the record is made again without it.
+
+  smooth_record.py check WALK.json...   # held to bench/smooth/; 1: something new, worse, or no record
+  smooth_record.py write WALK.json...   # written there; a row new or worse is refused unless --approved
+  smooth_record.py shard K N            # the K-th of N shares of the experiments, of like cost by the record's samples
+  smooth_record.py walk [--ids A,B] [--write [--approved]]
+      the experiments (every one where none is named) walked on GitHub's runners on this worktree's code, and held to
+      the record or written to it (make smooth-check, make smooth-record)
+  smooth_record.py --self-test
+"""
+import json
+import os
+import re
+import subprocess
+import sys
+import tempfile
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+KEPT = os.path.join(ROOT, "bench", "smooth")
+OWN = "the screen's own"
+
+
+def walks(path):
+    """The experiments a walk's output holds (one, or a list)."""
+    with open(path) as f:
+        doc = json.load(f)
+    return doc if isinstance(doc, list) else [doc]
+
+
+def rows_of(walk):
+    """A walk's findings as rows: what is declared to change at once is left out."""
+    rows = {}
+    for f in walk["found"]:
+        if f.get("excluded"):
+            continue
+        thing = OWN if not f["body"] or re.fullmatch(r"body \d+", f["body"]) else f["body"]
+        r = rows.setdefault((f["step"], thing), {"step": f["step"], "title": f["title"], "thing": thing, "frames": 0, "eye": 0.0, "tiles": 0})
+        r["frames"] += 1 + f.get("alike", 0)
+        r["eye"] = max(r["eye"], round(f["eye"], 1))
+        r["tiles"] = max(r["tiles"], f["tiles"])
+    return [rows[k] for k in sorted(rows)]
+
+
+def record_of(walk):
+    return {"format": "chem-smooth-record/1", "id": walk["id"], "unresolved": walk["unresolved"],
+            "million_samples": max(1, round(walk["samples"] / 1.0e6)), "rows": rows_of(walk)}
+
+
+def said(r):
+    return f"step {r['step']} ({r['title']}), {r['thing']}: by {r['eye']:g}, {r['tiles']} tiles, {r['frames']} frames"
+
+
+def compare(now, kept):
+    """(what is more than the record, what is less): each a list of lines."""
+    more, less = [], []
+    was = {(r["step"], r["thing"]): r for r in kept["rows"]}
+    for r in now["rows"]:
+        k = was.pop((r["step"], r["thing"]), None)
+        if k is None:
+            more.append("NEW   " + said(r))
+        elif r["eye"] > 1.25 * k["eye"] + 2.0 or r["tiles"] > 1.5 * k["tiles"] + 4:
+            more.append(f"WORSE {said(r)}; the record's by {k['eye']:g}, {k['tiles']} tiles")
+    less += ["gone  " + said(r) for r in was.values()]
+    if now["unresolved"] > kept["unresolved"]:
+        more.append(f"UNRESOLVED {now['unresolved']} frames, the record's {kept['unresolved']}")
+    return more, less
+
+
+def run(paths, write, approved, kept_dir, out=print):
+    bad = 0
+    for path in paths:
+        try:
+            each = walks(path)
+        except (OSError, ValueError) as e:
+            out(f"{path}: no walk to read ({e})")
+            bad += 1
+            continue
+        for walk in each:
+            name = walk["id"]
+            if not walk["played"]:
+                out(f"{name}: not played to its end: {walk['why']}")
+                bad += 1
+                continue
+            now = record_of(walk)
+            file = os.path.join(kept_dir, name + ".json")
+            kept = None
+            if os.path.exists(file):
+                with open(file) as f:
+                    kept = json.load(f)
+            more, less = compare(now, kept) if kept else ([] if write else ["no record"], [])
+            for line in more + less:
+                out(f"{name}: {line}")
+            if more and not (write and approved):
+                bad += 1
+                continue
+            if write:
+                os.makedirs(kept_dir, exist_ok=True)
+                with open(file, "w") as f:
+                    f.write(json.dumps(now, indent="\t", ensure_ascii=False) + "\n")
+            out(f"{name}: ok, {len(now['rows'])} rows stand{', ' + str(len(less)) + ' gone' if less else ''}")
+    return 1 if bad else 0
+
+
+def experiments():
+    with open(os.path.join(ROOT, "data", "experiments.json")) as f:
+        return [e["id"] for e in json.load(f)["experiments"] if e.get("bench") and e.get("tutorial")]
+
+
+def shared(costs, n):
+    """The ids in N shares of like cost: the dearest first, each to the lightest share."""
+    shares = [[0.0, []] for _ in range(n)]
+    for name, cost in sorted(costs.items(), key=lambda c: (-c[1], c[0])):
+        least = min(shares, key=lambda s: s[0])
+        least[0] += cost
+        least[1].append(name)
+    return [s[1] for s in shares]
+
+
+def costs_of(ids, kept_dir):
+    out = {}
+    for name in ids:
+        try:
+            with open(os.path.join(kept_dir, name + ".json")) as f:
+                out[name] = 5 + json.load(f)["million_samples"]  # (playing it costs too)
+        except (OSError, ValueError, KeyError):
+            out[name] = 30
+    return out
+
+
+def walk(ids, write, approved):
+    """Walked on the runners (tools/remote.py), their files fetched, held to the record or written to it."""
+    command = ("timeout 3000 $(find . -name chem_tool -type f -perm -u+x | head -n 1) smooth {item} --json > $OUT/walk.json "
+               "|| echo \"{item}: exit $?\"")
+    p = subprocess.Popen([sys.executable, "-I", "tools/remote.py", "cmd", "--build", "chem_tool", "--shards", str(min(8, len(ids))),
+                          "--items", " ".join(ids), "--", command], cwd=ROOT, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+    out = None
+    for line in p.stdout:
+        sys.stdout.write(line)
+        sys.stdout.flush()
+        m = re.search(r"files in (\S+?);", line)
+        out = m.group(1) if m else out
+    if p.wait() != 0 or out is None:
+        print("smooth_record: the walks did not run to their end on the runners")
+        return 1
+    found = {}
+    for where, _, files in os.walk(out):
+        if "walk.json" in files:
+            found[os.path.basename(where)] = os.path.join(where, "walk.json")
+    missing = [i for i in ids if i not in found]
+    for i in missing:
+        print(f"{i}: no walk came back")
+    return run([found[i] for i in ids if i in found], write, approved, KEPT) or (1 if missing else 0)
+
+
+def self_test():
+    def found(step, body, eye, tiles, **more):
+        return {"step": step, "title": "t", "body": body, "eye": eye, "tiles": tiles, "alike": 0, "excluded": "", **more}
+
+    def walk(*f, **more):
+        return {"id": "x", "played": True, "why": "", "unresolved": 0, "samples": 2000000, "found": list(f), **more}
+
+    with tempfile.TemporaryDirectory() as d:
+        kept, path, lines = os.path.join(d, "kept"), os.path.join(d, "w.json"), []
+
+        def go(w, write=False, approved=False):
+            with open(path, "w") as f:
+                json.dump(w, f)
+            lines.clear()
+            return run([path], write, approved, kept, lines.append)
+
+        base = walk(found(1, "flask", 20.0, 10, alike=3), found(1, "flask", 24.0, 8), found(2, "body 28", 78.0, 5))
+        assert go(base) == 1 and "no record" in lines[0]
+        assert go(base, write=True) == 0
+        assert go(base) == 0
+        rows = json.load(open(os.path.join(kept, "x.json")))["rows"]
+        assert [(r["thing"], r["frames"], r["eye"], r["tiles"]) for r in rows] == [("flask", 5, 24.0, 10), (OWN, 1, 78.0, 5)]
+        # the screen's own body under another number, a flicker counted more often, a little more: the same
+        assert go(walk(found(1, "flask", 30.0, 18, alike=300), found(2, "body 31", 78.0, 5))) == 0
+        # something new; worse by the eye; worse by its area; unresolved
+        for f, word in ((found(3, "flask", 5.0, 1), "NEW"), (found(1, "flask", 33.0, 10), "WORSE"), (found(1, "flask", 24.0, 20), "WORSE")):
+            assert go(walk(*base["found"], f)) == 1 and any(word in x for x in lines), word
+        assert go(walk(*base["found"], unresolved=1)) == 1
+        # what is declared fails nothing; what is gone is said
+        assert go(walk(*base["found"], found(5, "lamp", 90.0, 99, excluded="room_lights"))) == 0
+        assert go(walk(base["found"][0])) == 0 and any("gone" in x for x in lines)
+        # a write refuses more unless approved, and takes less
+        worse = walk(*base["found"], found(3, "flask", 5.0, 1))
+        assert go(worse, write=True) == 1 and go(worse) == 1
+        assert go(worse, write=True, approved=True) == 0 and go(worse) == 0
+        assert go(base, write=True) == 0 and go(worse) == 1
+        # shares: every experiment once, of like cost
+        shares = shared({"a": 90, "b": 40, "c": 30, "d": 20, "e": 1}, 2)
+        assert sorted(sum(shares, [])) == list("abcde") and shares[0] == ["a", "e"]
+        assert costs_of(["x", "y"], kept) == {"x": 7, "y": 30}
+        # a walk that did not end, and a file that holds none
+        assert go(walk(played=False, why="stuck")) == 1
+        with open(path, "w") as f:
+            f.write("")
+        assert run([path], False, False, kept, lines.append) == 1
+    print("smooth_record: self-test passed")
+    return 0
+
+
+def main(argv):
+    if argv == ["--self-test"]:
+        return self_test()
+    if len(argv) == 3 and argv[0] == "shard":
+        print(" ".join(shared(costs_of(experiments(), KEPT), int(argv[2]))[int(argv[1])]))
+        return 0
+    approved = "--approved" in argv
+    if argv and argv[0] == "walk":
+        ids = re.split(r"[ ,]+", argv[argv.index("--ids") + 1]) if "--ids" in argv else experiments()
+        return walk([i for i in ids if i], "--write" in argv, approved)
+    rest = [a for a in argv if a != "--approved"]
+    if len(rest) < 2 or rest[0] not in ("check", "write"):
+        print(__doc__)
+        return 2
+    return run(rest[1:], rest[0] == "write", approved, KEPT)
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))
