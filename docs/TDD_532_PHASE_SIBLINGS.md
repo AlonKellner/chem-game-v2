@@ -118,6 +118,8 @@ from 644.
 
 The neighbours' readings move because 114 s more of the room has reached them.
 
+The user approved the heating curve's new record on 2026-12-16.
+
 ## 6. Tests
 
 | Test | Holds |
@@ -148,7 +150,7 @@ The neighbours' readings move because 114 s more of the room has reached them.
   of cyclohexane, 10.3 mL as a liquid, stands 18 mL tall once it has frozen. Water in a tube does the same, in main's game
   too. What freezes in a bed's pores should fill them: the bed's bulk stays and its share rises, and what it has become is a
   block, which neither pours nor slumps. That is the deposits' own law (`Lab::Impl::pack_strata` and all that reads
-  a share), in stages that are waiting to land; it wants a stage after them.
+  a share), in stages that are waiting to land; a stage of its own after them, the user's decision (2026-12-16; T-LIQ-21).
 
 ## 8. Phases
 
