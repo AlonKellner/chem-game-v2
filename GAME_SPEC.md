@@ -8706,6 +8706,11 @@ Full-model additions (§6): mechanical equilibrium at rest, booked work equals `
   replayed, a long run's hash kept with its bytes, the images made once; the colour a screen reader is told (Stage 273)
   read within its millisecond a frame and at rest once it has settled. In the eight experiments the census found
   CPU-bound, composing a frame is 0.85 to 2.0 ms on the mean, from 5.1 to 8.4 (ksp 8.4 → 1.9).
+- **Cost by what a cell holds** (Stage 525, `docs/TDD_525_COST_BY_WHAT_IS_HELD.md`). A step costs what its cells hold, not
+  what the species table knows. A cell stores only the species it has, each loop over a cell walks those, and a reaction is
+  asked only where a species it cannot go without is held. The order is the table's, so the bits are the same. At ten times
+  the species and the reactions a step costs 1.07 to 1.15 times as much (2.8 to 4.2 before), and composing a frame the same.
+  Held by ctest `table_cost`: at most 1.25 and 1.05 times, in instructions.
 ## 20. Declared simplifications of the demo
 
 (Written from `data/simplifications.json` by `tools/simplifications.py --write`: edit the data, where each row also says what it is about and which experiments it touches; Stage 223, an experiment's trust page.)
