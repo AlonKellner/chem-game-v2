@@ -420,7 +420,11 @@ auto Ui::Impl::debug_lines() const -> std::vector<Line> {
 		add("select an item to look inside it", DIM);
 		return out;
 	}
-	const ItemDebug d = seen().debug(id(selected));
+	// (Stage 527) while a command runs beside the frames, what the lab last said: painting waits for none of it
+	if (!alongside.on || debug_said.first != id(selected)) {
+		debug_said = { id(selected), seen().debug(id(selected)) };
+	}
+	const ItemDebug &d = debug_said.second;
 	if (!d.found) {
 		add(id(selected) + " holds nothing: a burner's flame", DIM);
 		return out;

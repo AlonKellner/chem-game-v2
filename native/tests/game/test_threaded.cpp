@@ -39,6 +39,47 @@ std::unique_ptr<lab::Ui> busy(bool threaded) {
 	return ui;
 }
 
+// a hand on one screen, what it did kept to be done on another
+struct Hand {
+	struct Did {
+		float x = 0.0f, y = 0.0f;
+		bool down = false;
+		int mods = 0;
+	};
+	lab::Ui &ui;
+	std::vector<Did> did;
+	void point(float x, float y, bool down, int mods = 0) {
+		did.push_back({ x, y, down, mods });
+		ui.pointer(x, y, down, mods);
+	}
+	void click(const std::string &what, int mods = 0) {
+		float x = 0.0f, y = 0.0f;
+		REQUIRE_MESSAGE(ui.locate(what, x, y), what);
+		point(x, y, false);
+		point(x, y, true, mods);
+		point(x, y, false, mods);
+	}
+	// one vessel carried over another, the pour panel opened on it
+	void over(const std::string &from, const std::string &to) {
+		click("item:" + from);
+		click("item:" + to, lab::Ui::ModRight);
+	}
+};
+
+// the demo's bench as it is laid out: its acid, a flask and a beaker to pour about
+std::unique_ptr<lab::Ui> poured_about(bool threaded, double most_ms) {
+	std::string why;
+	std::unique_ptr<lab::Ui> ui = lab::Ui::open(pupil::read("data/benches/demo.json"), why);
+	REQUIRE_MESSAGE(ui != nullptr, why);
+	ui->set_threaded(threaded, most_ms);
+	ui->frame(1.0 / 120.0);
+	return ui;
+}
+
+bool writes(lab::Ui &ui, const std::string &what) {
+	return ui.draw().text.find(what) != std::string::npos;
+}
+
 } // namespace
 
 TEST_CASE("threaded: a free bench's frames hold the same steps on the stepping thread, frame for frame, at 1x and at 600x (Stage 164)") {
@@ -276,6 +317,103 @@ TEST_CASE("threaded: under a budget a tutorial's frames run on the stepping thre
 		press(*ui, "speed:600");
 		ui->frame(1.0 / 120.0);
 		ui.reset(); // (its steps in flight: collected, then the thread joined)
+	}
+	CHECK(true);
+}
+
+TEST_CASE("threaded: the pour panel's pour runs beside the frames: the panel away, the pour drawn as it goes, nothing waited for; a pointer and keys meanwhile done after it in their order, a second pour among them, as on a screen that waits (Stage 527)") {
+	std::unique_ptr<lab::Ui> plain = poured_about(false, 0.0), beside = poured_about(true, 6.0);
+	press(*plain, "pause"); // (no step but the pours' own)
+	press(*beside, "pause");
+	Hand hand{ *plain, {} };
+	hand.over("acid", "flask");
+	REQUIRE(writes(*plain, "pour"));
+	const size_t opened = hand.did.size();
+	hand.click("panel:pour");
+	const size_t poured = hand.did.size();
+	const int64_t first = plain->lab().step();
+	REQUIRE(first > 60);
+	hand.over("flask", "beaker"); // (what a quick hand does next: another vessel's pour)
+	hand.click("panel:pour");
+	hand.click("item:acid");
+	REQUIRE(plain->lab().step() > first + 60);
+	for (size_t k = 0; k < opened; ++k) {
+		beside->pointer(hand.did[k].x, hand.did[k].y, hand.did[k].down, hand.did[k].mods);
+	}
+	const std::vector<float> stood = beside->optics().table;
+	const std::string panel = beside->draw().text;
+	int64_t waited = beside->waits();
+	for (size_t k = opened; k < poured; ++k) {
+		beside->pointer(hand.did[k].x, hand.did[k].y, hand.did[k].down, hand.did[k].mods);
+	}
+	REQUIRE(beside->command_running());
+	beside->key(lab::Ui::KeyText, '+'); // (and keys, a wheel)
+	beside->zoom(900.0f, 500.0f, 1.2f);
+	beside->reset_view();
+	for (size_t k = poured; k < hand.did.size(); ++k) {
+		beside->pointer(hand.did[k].x, hand.did[k].y, hand.did[k].down, hand.did[k].mods);
+	}
+	plain->key(lab::Ui::KeyText, '+');
+	plain->zoom(900.0f, 500.0f, 1.2f);
+	plain->reset_view();
+	int frames = 0, moved = 0;
+	std::vector<float> was = stood;
+	while (beside->command_running() && frames < 200000) {
+		beside->frame(1.0 / 120.0);
+		++frames;
+		const std::vector<float> &now = beside->optics().table;
+		moved += now != was ? 1 : 0;
+		was = now;
+		if (frames == 1) {
+			CHECK(beside->draw().text != panel); // (the panel is away)
+		}
+	}
+	CHECK(frames > 3);
+	CHECK(moved > 3); // (seen as it goes)
+	CHECK(beside->waits() == waited);
+	CHECK(beside->lab().step() == plain->lab().step());
+	CHECK(beside->lab().digest() == plain->lab().digest());
+	CHECK(beside->message() == plain->message());
+	CHECK(beside->selection() == plain->selection());
+	CHECK(beside->draw().text == plain->draw().text);
+	CHECK_FALSE(beside->lab().failed());
+}
+
+TEST_CASE("threaded: a pour the lab refuses, given beside the frames, leaves the panel open and says why, as one waited for; asked for the lab at once, or closed, a screen waits for the pour's end (Stage 527)") {
+	std::unique_ptr<lab::Ui> plain = poured_about(false, 0.0), beside = poured_about(true, 6.0);
+	for (lab::Ui *ui : { plain.get(), beside.get() }) {
+		press(*ui, "pause");
+		Hand hand{ *ui, {} };
+		hand.over("acid", "flask");
+		hand.click("panel:amount");
+		for (const char c : std::string("99999")) {
+			ui->key(lab::Ui::KeyText, static_cast<uint32_t>(c));
+		}
+		hand.click("panel:pour");
+		CHECK(ui->message().size() > 0); // (asked: waited for)
+		CHECK_FALSE(ui->command_running());
+		float x = 0.0f, y = 0.0f;
+		CHECK(ui->locate("panel:pour", x, y));
+	}
+	CHECK(beside->message() == plain->message());
+	for (lab::Ui *ui : { plain.get(), beside.get() }) {
+		for (int k = 0; k < 5; ++k) {
+			ui->key(lab::Ui::KeyBackspace);
+		}
+		ui->key(lab::Ui::KeyText, '4');
+		ui->key(lab::Ui::KeyText, '0');
+		ui->key(lab::Ui::KeyEnter); // (the panel's own key: the same press)
+	}
+	CHECK(beside->lab().digest() == plain->lab().digest());
+	CHECK(beside->draw().text == plain->draw().text);
+	{
+		Hand hand{ *beside, {} };
+		hand.over("acid", "beaker");
+		hand.click("panel:pour");
+		beside->key(lab::Ui::KeyText, '+');
+		beside->frame(1.0 / 120.0);
+		CHECK(beside->command_running());
+		beside.reset(); // (the pour in flight, a key kept for after it)
 	}
 	CHECK(true);
 }
