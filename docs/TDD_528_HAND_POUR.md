@@ -12,7 +12,7 @@ possible"). The gestures timed after Stage 527: pouring by hand was the one ever
 | 528.5 | A supply's picture its own, whatever is in hand (§6) | Done |
 | 528.6 | A supply's picture's key kept while the supply is as it was (§6.1) | Done |
 | 528.7 | The A/B (§7); the tests (§8) | Done |
-| 528.8 | The user's sign-off | Not started |
+| 528.8 | The user's sign-off | Signed off (2026-12-16) |
 
 ## 1. What was timed
 
