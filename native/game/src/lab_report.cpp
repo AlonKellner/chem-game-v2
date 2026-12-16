@@ -1,5 +1,6 @@
 // Lab::debug, report, last_taken, digest (Stage 120: lab.cpp split by area, docs/TDD_120_LAB_SPLIT.md; GAME_SPEC §13)
 #include "lab_impl.hpp"
+#include "chem/grades.hpp"
 #include "chem/math.hpp"
 #include "kinds.hpp"
 
@@ -101,7 +102,8 @@ std::string limit_of(const SpeciesTable &table, const World &world, CellId cell,
 	const SpeciesDef &solid = table.species(k.in);
 	const auto in = static_cast<size_t>(k.in.index);
 	const double mol = static_cast<double>(state.amount[in]) * MOL_PER_QUANTUM;
-	const double area = 4.835975862049409 * chem::portable::cbrt(static_cast<double>(state.particles[in])) * chem::portable::pow(mol * solid.molar_volume, 2.0 / 3.0); // m^2
+	const double area = chem::graded(state, k.in) ? chem::solid_area(table, state, k.in) // (Stage 509: each of its sizes')
+													   : 4.835975862049409 * chem::portable::cbrt(static_cast<double>(state.particles[in])) * chem::portable::pow(mol * solid.molar_volume, 2.0 / 3.0); // m^2
 	// which of its two steps holds it back (GAME_SPEC §7): the reaction at the surface, or transport to it
 	// (Stage 57: transport by the stirring's own dissipation, Sano's)
 	const double dissipation = chem::dissipation_per_kg(table, state, world.meta(cell).stirring);
@@ -447,6 +449,13 @@ std::string Lab::report() const {
 			if (def.phase == Phase::Solid && !def.wall) {
 				row["particles"] = cell.particles[s];
 				row["size_um"] = particle_diameter(table, cell, id) * 1e6;
+				if (chem::graded(cell, id)) { // (Stage 509) its sizes, the widest first: grains, how wide, the share of it
+					json sizes = json::array();
+					for (const chem::Grade &of : chem::grades_of(cell, id)) {
+						sizes.push_back({ { "particles", of.count }, { "size_um", chem::grade_diameter(def, of) * 1e6 }, { "share", of.quanta / static_cast<double>(cell.amount[s]) } });
+					}
+					row["sizes"] = sizes;
+				}
 			}
 			contents.push_back(row);
 		}

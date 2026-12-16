@@ -9,6 +9,29 @@
     screen's, the corners' and the lean pass, until its turn for another batch of rays.
   - The air's shimmer over a flame is drawn only where the wall behind it has an edge to move.
 
+## 0.545.4 (2026-12-15, Stage 509; a solid's grains keep their sizes)
+
+- `docs/TDD_509_SIZE_CLASSES.md` (GAME_SPEC §4.7, §7, §9 "Sizes", §13.19 K7, §18 X4, §20; T-SEP-12's kernel; the user's
+  choice). A solid in a vessel holds up to eight grain sizes at once, where it had one mean.
+  - **Each size grows and dissolves by its own grains**: fines go first, a seed keeps its size under a shower of new
+    crystals, fines tipped on coarse grains stay fine. Two sizes in one beaker dissolve as the two apart (1.693 mmol left
+    of 2 against 1.693; at their mean 1.608).
+  - **Two rates made again to their own targets**, set when every crystal was at the mean size: the breeding of crystals
+    by stirring (2e10 to 1.2e11: half a solution's excess out at 15.6 min, as before) and the black oxide's growth in
+    base (9e8 to 9.45e8: 0.60 black at two minutes, as before).
+  - **Knob K7** `kinetics.sizes`, off in the textbook preset: one size a solid, as before.
+  - How mixed sizes settle and look, and the experiments on them, are the next two parts. A solid of one size is as it
+    was, to the bit.
+
+## 0.545.3 (2026-12-16, Stage 542; the ice bath's bursts gone)
+
+- `docs/TDD_542_A_BED_MOVES_NO_RAY.md` (GAME_SPEC §12.3, §18 O12, O43; R-GPU-5, R-GPU-1). The lab is as it was: every digest,
+  record and session.
+  - **The freezing point's ice bath seen close no longer stutters as its ice melts**: 5 or 6 frames over 16.7 ms in ten
+    seconds, from 223, and 7.9 ms a frame on average, from 10.7. Light goes straight through crushed ice as it is drawn, so a melt
+    moves no ray: its pixels are coloured again, and none is traced.
+  - Its picture is nearer the truth: pixels at an edge no longer start again at each melt.
+
 ## 0.545.2 (2026-12-16, Stage 537; every experiment seen close)
 
 - `docs/TDD_537_SEEN_CLOSE.md` (GAME_SPEC §12.1, §12.3, §18 O42, O43; T-REN-ZOOM-11, R-GPU-5). The lab is as it was: every

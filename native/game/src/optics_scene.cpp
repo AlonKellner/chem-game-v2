@@ -3532,19 +3532,11 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 				{
 					const size_t now_at = static_cast<size_t>(HEADER_VECS + b * BODY_VECS) * 4, was_at = static_cast<size_t>(HEADER_VECS + o * BODY_VECS) * 4;
 					const float heap = t[now_at + FORM * 4 + 3], heap_was = scene.table[was_at + FORM * 4 + 3];
-					if (heap != heap_was || t[now_at + MORE * 4 + 2] != scene.table[was_at + MORE * 4 + 2] || t[now_at + MORE * 4 + 3] != scene.table[was_at + MORE * 4 + 3]) { // (Stage 473: or its level)
-						// (Stage 536) A bed seen through (the per-pixel source's bed_depth): under the height where its cone comes to
-						// the glass, the line of sight through it is the glass's own, wherever the cone's top is
-						double from = 0.0;
-						if (t[now_at + MORE * 4 + 1] > 0.0f && t[now_at + MORE * 4 + 1] == scene.table[was_at + MORE * 4 + 1]) {
-							double least = 1.0e300;
-							for (const float *each : { &t[now_at], &scene.table[was_at] }) {
-								const double glass_px = 0.5 * each[RECT * 4 + 2], foot_px = each[MORE * 4 + 2], level_px = each[MORE * 4 + 3], top_px = each[FORM * 4 + 3];
-								least = std::min(least, level_px + std::max(1.0 - glass_px / std::max(foot_px, 1.0e-9), 0.0) * (top_px - level_px));
-							}
-							from = static_cast<double>(t[now_at + REFRACT * 4 + 2]) + cm * std::max(least, 0.0);
-						}
-						low = std::min(low, from);
+					// (Stage 542) One seen through (Stage 490) moves no ray: none bends in it or ends there, and how deep a ray
+					// passes it is read where the ray is coloured (the per-pixel source's bed_depth), not where it is traced
+					const bool through = t[now_at + MORE * 4 + 1] > 0.0f && scene.table[was_at + MORE * 4 + 1] > 0.0f;
+					if (!through && (heap != heap_was || t[now_at + MORE * 4 + 2] != scene.table[was_at + MORE * 4 + 2] || t[now_at + MORE * 4 + 3] != scene.table[was_at + MORE * 4 + 3])) { // (Stage 473: or its level)
+						low = std::min(low, 0.0);
 						high = std::max(high, static_cast<double>(t[now_at + REFRACT * 4 + 2]) + cm * static_cast<double>(std::max(heap, heap_was)));
 					}
 				}

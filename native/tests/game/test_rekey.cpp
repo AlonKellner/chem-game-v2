@@ -1030,14 +1030,16 @@ TEST_CASE("rekey: O43 fires on a bed seen through drawn past the limit (Stage 53
 	CHECK(lab::check_O43(off, there).find("bed") != std::string::npos);
 }
 
-TEST_CASE("rekey: a bed seen through that has melted is traced again where its cone is inside the glass, not under it, and the beams kept are the beams traced afresh (O12; Stage 536)") {
+TEST_CASE("rekey: a bed seen through that melts has no ray traced again but those that brought its vessel's own light, and the beams kept are the beams traced afresh (O12; Stage 542)") {
 	lab::OpticsRoom room;
 	room.w = 1920.0f;
 	room.h = 1080.0f;
 	constexpr int STEP = 10;
 	lab::OpticsFrames kept(STEP / 2, STEP / 2, 1920 / STEP, 1080 / STEP, 16.0, STEP);
 	lab::OpticsScene scene;
-	int64_t first = 0, again = 0;
+	std::vector<lab::OpticsPixelWork> work;
+	kept.study(&work);
+	int64_t first = 0, again = 0, by_rows = 0;
 	float top = 0.0f;
 	for (const double melted : { 0.0, 0.0, 0.002, 0.004, 0.006 }) {
 		const lab::ItemView v = iced(melted);
@@ -1048,14 +1050,68 @@ TEST_CASE("rekey: a bed seen through that has melted is traced again where its c
 		} else {
 			CHECK(scene.table[BED] < top); // (it fell)
 			again = std::max(again, static_cast<int64_t>(kept.beams_traced()));
+			for (const lab::OpticsPixelWork &w : work) {
+				by_rows += w.traced && w.keep != 4 ? 1 : 0; // (4: its guard, Stage 281: the light of a body a branch met is kept as traced)
+			}
 		}
 		top = scene.table[BED];
 		const std::string o12 = lab::check_O12(kept, scene, STEP / 2, STEP / 2, 1920, 1080, STEP, nullptr);
 		CHECK_MESSAGE(o12 == "", melted << " melted: " << o12);
 	}
-	MESSAGE("beams traced at the first frame " << first << ", at a melt " << again);
-	CHECK(again > 0);
-	CHECK(again * 2 < first);
+	MESSAGE("beams traced at the first frame " << first << ", at a melt " << again << " (by their guard; " << by_rows << " for its rows)");
+	CHECK(first > 0);
+	CHECK(by_rows == 0);
+	CHECK(again * 10 < first);
+}
+
+TEST_CASE("rekey: a pixel held through a melt of a bed seen through keeps its history where its estimate hardly moved, its rays parting or not (Stage 542)") {
+	lab::OpticsRoom room;
+	room.w = 1920.0f;
+	room.h = 1080.0f;
+	constexpr int STEP = 10;
+	lab::OpticsFrames kept(STEP / 2, STEP / 2, 1920 / STEP, 1080 / STEP, 16.0, STEP);
+	lab::OpticsScene scene;
+	std::vector<lab::OpticsPixelWork> work;
+	kept.study(&work);
+	struct Was {
+		double points = 0.0, fixed[3] = {};
+	};
+	const auto at = [&](int x, int y) {
+		double hist[4], prox[4], aux[4];
+		kept.state(x, y, hist, prox, aux);
+		return Was{ hist[3], { prox[0], prox[1], prox[2] } };
+	};
+	std::vector<Was> before(static_cast<size_t>((1920 / STEP) * (1080 / STEP)));
+	int64_t held = 0, anew = 0, moved = 0;
+	for (int frame = 0; frame < 16; ++frame) {
+		const double melted = frame < 12 ? 0.0 : 0.0002 * (frame - 11); // (refined for a while, then melting slowly)
+		const lab::ItemView v = iced(melted);
+		lab::optics_compose(scene, room, { lab::OpticsBody{ &v, 700.0f, 100.0f, 520.0f, 800.0f } });
+		kept.frame(scene);
+		if (frame >= 12) {
+			for (const lab::OpticsPixelWork &w : work) {
+				const Was &was = before[static_cast<size_t>(w.y / STEP * (1920 / STEP) + w.x / STEP)];
+				if (w.keep != 7 || was.points < 2.0) { // (7: its record held at a change of what lies there)
+					continue;
+				}
+				const Was now = at(w.x, w.y);
+				bool still = true;
+				for (int c = 0; c < 3; ++c) {
+					still = still && std::abs(now.fixed[c] - was.fixed[c]) <= 0.001 * std::abs(was.fixed[c]);
+				}
+				(still ? held : moved) += 1;
+				anew += still && now.points < 0.5 * was.points ? 1 : 0;
+			}
+		}
+		for (int y = STEP / 2; y < 1080; y += STEP) {
+			for (int x = STEP / 2; x < 1920; x += STEP) {
+				before[static_cast<size_t>(y / STEP * (1920 / STEP) + x / STEP)] = at(x, y);
+			}
+		}
+	}
+	MESSAGE("held at a melt, their estimates hardly moved " << held << " (moved: " << moved << "), their history started again " << anew);
+	CHECK(held > 100);
+	CHECK(anew * 100 <= held); // (but one whose small moves have added up: the drift's rule)
 }
 
 TEST_CASE("rekey: O45 fires on a settled pixel with less than no light (Stage 517)") {
