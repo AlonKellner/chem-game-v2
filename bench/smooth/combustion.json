@@ -1,0 +1,72 @@
+{
+	"format": "chem-smooth-record/1",
+	"id": "combustion",
+	"unresolved": 0,
+	"million_samples": 5,
+	"rows": [
+		{
+			"step": 3,
+			"title": "The flask over the burner",
+			"thing": "flask",
+			"frames": 18,
+			"eye": 9.1,
+			"tiles": 22
+		},
+		{
+			"step": 3,
+			"title": "The flask over the burner",
+			"thing": "the screen's own",
+			"frames": 1,
+			"eye": 19.1,
+			"tiles": 16
+		},
+		{
+			"step": 4,
+			"title": "The water's temperature",
+			"thing": "flask",
+			"frames": 1,
+			"eye": 61.0,
+			"tiles": 15
+		},
+		{
+			"step": 5,
+			"title": "Light it",
+			"thing": "the screen's own",
+			"frames": 1,
+			"eye": 78.1,
+			"tiles": 15
+		},
+		{
+			"step": 7,
+			"title": "Twenty degrees warmer",
+			"thing": "the screen's own",
+			"frames": 2,
+			"eye": 165.6,
+			"tiles": 3
+		},
+		{
+			"step": 8,
+			"title": "Cap it",
+			"thing": "the screen's own",
+			"frames": 2,
+			"eye": 79.2,
+			"tiles": 15
+		},
+		{
+			"step": 9,
+			"title": "The water's highest temperature",
+			"thing": "the screen's own",
+			"frames": 1,
+			"eye": 64.4,
+			"tiles": 14
+		},
+		{
+			"step": 10,
+			"title": "The burner out",
+			"thing": "the screen's own",
+			"frames": 1,
+			"eye": 78.1,
+			"tiles": 15
+		}
+	]
+}

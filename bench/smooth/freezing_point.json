@@ -1,0 +1,104 @@
+{
+	"format": "chem-smooth-record/1",
+	"id": "freezing_point",
+	"unresolved": 0,
+	"million_samples": 6,
+	"rows": [
+		{
+			"step": 2,
+			"title": "Salt on the ice",
+			"thing": "salt",
+			"frames": 15,
+			"eye": 8.0,
+			"tiles": 9
+		},
+		{
+			"step": 2,
+			"title": "Salt on the ice",
+			"thing": "the screen's own",
+			"frames": 1,
+			"eye": 8.2,
+			"tiles": 11
+		},
+		{
+			"step": 3,
+			"title": "Stir it",
+			"thing": "bath",
+			"frames": 1,
+			"eye": 6.5,
+			"tiles": 1
+		},
+		{
+			"step": 3,
+			"title": "Stir it",
+			"thing": "the screen's own",
+			"frames": 1,
+			"eye": 6.9,
+			"tiles": 29
+		},
+		{
+			"step": 6,
+			"title": "Stand it in the bath",
+			"thing": "water",
+			"frames": 19,
+			"eye": 138.6,
+			"tiles": 18
+		},
+		{
+			"step": 7,
+			"title": "Stand it in the bath too",
+			"thing": "solution",
+			"frames": 12,
+			"eye": 138.6,
+			"tiles": 18
+		},
+		{
+			"step": 7,
+			"title": "Stand it in the bath too",
+			"thing": "water",
+			"frames": 1,
+			"eye": 39.4,
+			"tiles": 14
+		},
+		{
+			"step": 8,
+			"title": "Log the water's temperature",
+			"thing": "solution",
+			"frames": 1,
+			"eye": 12.4,
+			"tiles": 11
+		},
+		{
+			"step": 8,
+			"title": "Log the water's temperature",
+			"thing": "water",
+			"frames": 1,
+			"eye": 20.2,
+			"tiles": 9
+		},
+		{
+			"step": 9,
+			"title": "Log the solution's temperature",
+			"thing": "the screen's own",
+			"frames": 1,
+			"eye": 16.6,
+			"tiles": 5
+		},
+		{
+			"step": 11,
+			"title": "Below its freezing point, still liquid",
+			"thing": "water",
+			"frames": 8,
+			"eye": 14.0,
+			"tiles": 4
+		},
+		{
+			"step": 13,
+			"title": "The solution freezes lower",
+			"thing": "solution",
+			"frames": 1,
+			"eye": 11.6,
+			"tiles": 1
+		}
+	]
+}

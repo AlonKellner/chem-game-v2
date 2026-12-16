@@ -373,6 +373,23 @@ TEST_CASE("smooth: a change at once is followed down in the tiles it moved most,
 	CHECK(at(h, 21));
 }
 
+TEST_CASE("smooth: a play that shows nothing is not held to be smooth (Stage 545)") {
+	struct Dark : Made {
+		lab::OpticsScene none;
+		const lab::OpticsScene &scene() override { return none; }
+	} dark;
+	dark.shown = [](double, int) { return Shown{}; };
+	const lab::SmoothReport r = walked(dark, 1.0 / 60.0, 20);
+	CHECK(r.found.empty());
+	CHECK(r.shown == 0);
+	CHECK(lab::check_SM1(r).rfind("SM1", 0) == 0);
+	Made made;
+	made.shown = [](double, int) { return Shown{ 0.3 }; };
+	const lab::SmoothReport m = walked(made, 1.0 / 60.0, 20);
+	CHECK(m.shown == 20);
+	CHECK(lab::check_SM1(m).empty());
+}
+
 TEST_CASE("smooth: a play is looked at several frames in one, and the frame that changed at once is found among them (Stage 529)") {
 	lab::SmoothMeasure each;
 	each.stride = 1;
