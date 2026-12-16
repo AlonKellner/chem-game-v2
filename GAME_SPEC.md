@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.545.2 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.545.3 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -4174,7 +4174,8 @@ of every ray through its area, and its colour is their average (a box filter).
     traced it again (Le Chatelier's bath seen close: a quarter of its pixels at every lab step). It
     keeps its corner rays' rows and each correction's ray's, and is traced again only where what
     lies there changed on those; held, it is taken as traced (its history starts again), so the
-    picture is as it was. `O12`.
+    picture is as it was. `O12`. Where the change is on no row at all (Stage 542: a bed seen through, which
+    moves no ray) it is one of colour, and the pixel's history follows its colour.
   - **A kept beam stands while nothing moved where its rays flew** (Stage 518,
     `docs/TDD_518_WHERE_ITS_RAYS_FLEW.md`). A beam was kept under the places of every body its rays
     *could* reach: through a vessel's glass a reflection may go anywhere, so a bottle carried along
@@ -4236,7 +4237,7 @@ of every ray through its area, and its colour is their average (a box filter).
     rest show what they showed, at most seven frames behind, their bubbles at the frame's phase.
     A pixel that waits carries its record through each change of what lies in its vessel as its
     step would (the new tag where the rows its rays pass are untouched; `O12`): one whose rays
-    moved, or with a beam whose rays part, does not wait.
+    moved, or with a beam whose rays part where some row changed, does not wait.
     The corrections' budget is the rays' less the beams traced and less the colouring's part (a
     quarter is theirs at the least): the governor's one number reaches all three. A turn is a
     tile's (2 by 32 pixels, the passes' group: a group runs as long as its slowest pixel, and
@@ -4258,8 +4259,10 @@ of every ray through its area, and its colour is their average (a box filter).
     vortex, shape): until some part has moved a 16th of a pixel, all its parts or none, where the vessel
     stands and is seen as it was and its liquid is neither layered nor graded. *A bed seen through* (Stage 536,
     `docs/TDD_536_ICE_DRAWN_AS_IT_WAS.md`: melting ice; its level, its pile, its top, its foot): by the surface's
-    limit, apart from the surface. A bed's change is traced again only where its cone is inside the glass: under
-    that, a line of sight through it is the glass's own. Held against what is drawn,
+    limit, apart from the surface. No ray is traced again for a bed's change (Stage 542,
+    `docs/TDD_542_A_BED_MOVES_NO_RAY.md`): none bends in a bed seen through or ends there, and how deep a ray
+    passes it is read where the ray is coloured; only a beam that brought the vessel's own light as light is
+    (its guard, Stage 281). Held against what is drawn,
     not against the scene before, so a drift adds up and is drawn once it has gone so far (`O43`). The
     scene the probes read is composed apart and holds nothing: what is read is what is there
     (`OpticsRoom::held`, the screen's alone).
