@@ -588,6 +588,11 @@ paragraph: a line break inside one reads as a space.
   shown. `hosts/godot`: the side screens' composing, passes and painting counted in the frame's CPU parts (the
   governor's too); the font's kept texts 2,048. `hosts/headless/compose.cpp`: `study compose` composes the two side
   screens while they are shown.
+- (Stage 527, `docs/TDD_527_POUR_BESIDE.md`) A command that runs the lab's time itself, beside the frames: `ui.cpp`:
+  `act_beside` (the pour panel's, `ui_press.cpp`), `run_beside` (on the stepping thread), `finish_beside`, `kept_for_later`
+  (a pointer, a key, the view's calls), `frame_beside`; `Ui::command_running`, `cg_ui_command_running` (the host leaves
+  its housekeeping out meanwhile; a play waits). `lab.hpp`: `Lab::command` with `after_step`. A frame of no steps
+  (`replay_cut` 0) owes none. Tests: `test_threaded.cpp`, `test_screen_replay.cpp`.
 - (Stage 512, `docs/TDD_512_NOTHING_WAITS.md`) `ui_side.cpp`: `side_screen`, which the host asks every frame, waits for
   no step. `ui.cpp`: `step_batch` makes the labs' views after its steps (`Batch::taken`, `view_ms` counted in the
   thread's most), `ui_notebook.cpp`'s `refresh_face` takes them by their stamps; `Ui::views_made` (what the screen's

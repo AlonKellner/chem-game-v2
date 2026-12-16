@@ -896,6 +896,7 @@ struct Lab::Impl {
 	bool check = checks_allowed();
 	// (Stage 149) a host's clock for a step's cost by its parts (none: nothing measured), and what the lab's own
 	// passes around the core's step and its checks of a trace have taken. Not state.
+	const std::function<void()> *after_step = nullptr; // (Stage 527; while Lab::command runs one that steps: not state)
 	double (*cost_clock)() = nullptr;
 	Journal *journal = nullptr; // (Stage 186) what records everything done to the lab (Lab::set_journal). Not state.
 	double cost_lab = 0.0, cost_check = 0.0;

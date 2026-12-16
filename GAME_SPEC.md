@@ -6436,6 +6436,16 @@ thread's most. The Godot host's most is three quarters of the display's frame (6
 where the budget is 3, 12.5 of a 60 Hz display's), the rest left for the screen to take its lab back before the
 next frame begins.
 
+**A command that runs the lab's time itself** (Stage 527): the pour panel's pour, whose every step is run as it is
+pressed, up to a minute of the lab at once. On a screen whose steps have a thread and a most (a host that draws to a
+display) the stepper runs it, as the one command it is, and the screen goes on drawing: the panel away, the pour as it
+goes, from a view of the lab made after a step wherever a frame has drawn the last. What is asked of the screen
+meanwhile that could touch the lab (a pointer, a key, the wheel, the view's calls) is kept in its order and done once
+the command has ended, each finding the screen as if it had waited; the frames drawn meanwhile are then one frame of no
+steps between one such thing and the next, and are recorded so, and a frame of no steps owes the lab none. So the lab,
+the journal and a replay are those of a screen that waits (`D1`, `D9`). Anything else asked of the screen waits for the
+command's end, and so does a screen with no thread, or none with a most, and a replay's.
+
 **Invariants on the screen.** One step of every frame is checked against every invariant; "check
 every step" checks them all. The readout's first line is the conservation laws: every element,
 mass and energy unchanged since the bench was opened, or not.
