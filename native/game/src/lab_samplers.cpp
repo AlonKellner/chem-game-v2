@@ -11,7 +11,7 @@ namespace lab {
 auto Lab::Impl::move_all(CellId from, CellId to) -> void {
 	const CellState &c = world().snapshot_cell(from);
 	std::vector<SpeciesAmount> amounts;
-	for (size_t s = 0; s < c.amount.size(); ++s) {
+	for (size_t s = c.amount.first(); s < c.amount.size(); s = c.amount.after(s)) {
 		if (c.amount[s] > 0) {
 			amounts.push_back(SpeciesAmount{ SpeciesId{ static_cast<int32_t>(s) }, Amount{ c.amount[s] } });
 		}

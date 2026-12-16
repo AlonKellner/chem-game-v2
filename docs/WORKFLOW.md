@@ -513,6 +513,8 @@ re-recorded). Everything else that is long goes to GitHub's runners.
   main's gate and its verification, dispatch and remote runs all ask it; its line in the plan's log says the count.
   (Stage 501, `docs/TDD_501_SHARE_BY_RUNNING.md`) Three shards, not one, while the jobs those others really run are
   eleven at most: the shards a run's own share holds back show as queued and were counted as runners taken.
+  (Stage 524, `docs/TDD_524_SANITIZERS_THREE.md`) Main's sanitizers three whatever the others run: a run keeps what its
+  plan was told to its end, and one at a time they took over seven hours.
 
 | Command | What runs remotely |
 |---|---|

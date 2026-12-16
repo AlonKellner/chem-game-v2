@@ -65,7 +65,7 @@ TEST_CASE("flows: the last step's flows are the ledger's sums by process, heat f
 		REQUIRE(f.reactions == sim.rated().size() + sim.equilibria().size());
 		REQUIRE(f.energy.size() == trace.edges.size() * PROCESSES);
 		// the ledger, summed by edge and by cell and reaction
-		std::vector<int64_t> energy(trace.edges.size(), 0), extent(f.extent.size(), 0);
+		std::vector<int64_t> energy(trace.edges.size(), 0);
 		std::vector<double> grams(trace.edges.size(), 0.0);
 		for (const LedgerEntry &e : trace.ledger) {
 			if (e.kind == LedgerEntry::Kind::Transfer) {
@@ -100,7 +100,7 @@ TEST_CASE("flows: the last step's flows are the ledger's sums by process, heat f
 				}
 			}
 		}
-		const int64_t burned = f.extent[static_cast<size_t>(rig.flask.index) * f.reactions + 0]; // malachite's decomposition, the first rated
+		const int64_t burned = f.extent_of(static_cast<size_t>(rig.flask.index), 0); // malachite's decomposition, the first rated
 		decomposed = decomposed || burned > 0;
 		pushed = pushed || f.grams[static_cast<size_t>(rig.neck.index) * PROCESSES + static_cast<size_t>(Process::Settle)] > 0.0;
 	}
