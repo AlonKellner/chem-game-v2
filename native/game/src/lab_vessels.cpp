@@ -496,6 +496,16 @@ auto Lab::Impl::set_walls() -> void {
 		const double brim = g->syringe ? gridded(std::min(g->plunger_y(world().piston_volume(x.cell) * 1e6), g->height), WALL_GRID_CM) : g->height;
 		const double surface = gridded(shape.level(below), WALL_GRID_CM), depth_m = std::max(surface - g->floor, 0.0) * 1e-2, dry_m = std::max(brim - surface, 0.0) * 1e-2;
 		const bool wet = below > 0.0 && liquid_m3(x) > 0.0;
+		// (Stage 548) how much of a floor of `cm2` the liquid covers (Stage 160's measure, below): all of it but for a film
+		const auto covers = [&](double cm2) {
+			const double film_cm = cm2 > 0.0 ? liquid_m3(x) * 1e6 / cm2 : 0.0;
+			return film_cm >= WALL_GRID_CM ? 1.0 : gridded(film_cm / WALL_GRID_CM, WALL_GRID_ACTIVITY);
+		};
+		double floors_cm2 = 0.0;
+		for (const walls::Ring &r : rings) {
+			floors_cm2 += r.floor ? r.inside_cm2 : 0.0;
+		}
+		const double wets = wet ? covers(floors_cm2) : 0.0; // what a wall beside what lies in it touches of the liquid
 		// each ring's and each cell's temperature, read once this step (0: none, an empty layer)
 		std::vector<double> ring_k(x.rings.size(), 0.0);
 		for (size_t k = 0; k < x.rings.size(); ++k) {
@@ -569,9 +579,7 @@ auto Lab::Impl::set_walls() -> void {
 					// is heated as a dry floor heats it. The floor's contact is the liquid's by this share, and the two
 					// in series by the rest.
 					if (wet) {
-						const double floor_cm2 = r.inside_cm2 * floor_of(c.cell);
-						const double film_cm = floor_cm2 > 0.0 ? liquid_m3(x) * 1e6 / floor_cm2 : 0.0;
-						liquid_read = film_cm >= WALL_GRID_CM ? 1.0 : gridded(film_cm / WALL_GRID_CM, WALL_GRID_ACTIVITY);
+						liquid_read = covers(r.inside_cm2 * floor_of(c.cell));
 					}
 					double solid_m3 = 0.0, known_m3 = 0.0, k_sum = 0.0;
 					for (size_t s = st.amount.first(); s < st.amount.size(); s = st.amount.after(s)) {
@@ -592,6 +600,9 @@ auto Lab::Impl::set_walls() -> void {
 						activity_read = gridded(activity(table(), st, builtin::water, &world().meta(c.cell)), WALL_GRID_ACTIVITY);
 						pressure_read = gridded(pressure_pa(x), WALL_GRID_PA);
 					}
+				}
+				if (!r.floor) {
+					liquid_read = wets;
 				}
 				const std::vector<double> read{ wall_k, cell_k, from, to, surface, wet ? 1.0 : 0.0, on_floor(c.cell) ? 1.0 : 0.0, c.cell == x.cell ? 1.0 : 0.0, bed_read,
 					grain_read, activity_read, pressure_read, x.floor_nucleating ? 1.0 : 0.0, brim, floor_of(c.cell), wall_of(c.cell), liquid_read,
@@ -669,7 +680,9 @@ auto Lab::Impl::set_walls() -> void {
 					// (what it touches: its inside's area by the share of its height, its wall hardly sloping in 5 mm)
 					const double per_cm = r.inside_cm2 * 1e-4 / (r.to - r.from) * wall_of(c.cell); // (Stage 112: a side's arc of it)
 					if (b > a && wet) {
-						conductance += across((b - a) * per_cm, walls::into_water(depth_m, wall_k, cell_k, &world().snapshot_cell(c.cell), &table()));
+						// (Stage 548) by what of it a film covers: nine quanta of water in a bed of oxide heated its crucible's
+						// wall through the bed's height as a pool does, half as much heat again in all
+						conductance += liquid_read * across((b - a) * per_cm, walls::into_water(depth_m, wall_k, cell_k, &world().snapshot_cell(c.cell), &table()));
 					}
 					if (c.cell == x.cell && std::min(r.to, brim) > surface) {
 						const double dry = (std::min(r.to, brim) - std::max(r.from, surface)) * per_cm, h = walls::into_air(std::max(dry_m, 1e-3), wall_k, cell_k);

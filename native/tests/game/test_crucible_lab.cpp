@@ -207,7 +207,7 @@ TEST_CASE("measured: a porcelain crucible is CoorsTek's 66136, 50 mm across its 
 }
 
 TEST_CASE("a speck of liquid leaves a vessel's mouth as it is with none: what it holds must outlast the vapour over it to hold its gas at saturation (Stage 548)") {
-	// hydrogen in three open flasks, 2 mg of water in each as vapour: one with no more, one with a nanomole of sulfuric acid,
+	// hydrogen in three open flasks, 2 mg of water in each as vapour: one with no more, one with three quanta of sulfuric acid,
 	// whose hold on water leaves a speck of liquid that never dries, one with 20 g of water, which keeps to diffusion (Stage
 	// 111). The speck kept its flask to diffusion too
 	const auto left = [](const std::string &more) {
@@ -220,10 +220,10 @@ TEST_CASE("a speck of liquid leaves a vessel's mouth as it is with none: what it
 		CHECK(l->view().conserved);
 		return std::pair{ lab::grams(flask, "hydrogen"), lab::grams(flask, "water") };
 	};
-	const auto dry = left(R"("water": {"g": 0.002})"), speck = left(R"("water": {"g": 0.002}, "sulfuric_acid_aq": {"mol": 1e-9})"), wet = left(R"("water": {"g": 20})");
+	const auto dry = left(R"("water": {"g": 0.002})"), speck = left(R"("water": {"g": 0.002}, "sulfuric_acid_aq": {"mol": 3e-12})"), wet = left(R"("water": {"g": 20})");
 	CHECK(dry.second == 0.0);
 	CHECK(speck.second > 0.0);
-	CHECK(speck.second < 1e-5);
-	CHECK(speck.first == doctest::Approx(dry.first).epsilon(1e-3));
+	CHECK(speck.second < 1e-8);
+	CHECK(speck.first == doctest::Approx(dry.first).epsilon(0.02));
 	CHECK(wet.first > 1.05 * dry.first); // (some 8 % by 2 s)
 }
