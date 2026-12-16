@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-16, Stage 536; a melting ice bath seen close)
+## 0.541.1 (2026-12-16, Stage 536; a melting ice bath seen close)
 
 - `docs/TDD_536_ICE_DRAWN_AS_IT_WAS.md` (GAME_SPEC §12.3, §18 O43; R-GPU-5, R-GPU-1). The lab is as it was: every digest,
   record and session.
