@@ -52,6 +52,20 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}  # (Stage 378: whether a land train's gate runs, asked of GitHub)
         run: python3 -I tools/remote.py build linux
+      # (Stage 543) the objects this build used left for the branch's next run, its gate and its train (gate.yml's)
+      - id: objects
+        continue-on-error: true
+        run: python3 -I tools/ci.py objects-pack "${{ github.ref_name }}" "${{ needs.plan.outputs.tree == 'asan' && 'asan' || 'core' }}" ~/.cache/chem-game-v2/ccache .ci/objects.tar >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v4
+        if: steps.objects.outcome == 'success'
+        continue-on-error: true
+        with:
+          name: ${{ steps.objects.outputs.name }}
+          path: .ci/objects.tar
+          include-hidden-files: true
+          compression-level: 0
+          overwrite: true
+          retention-days: 2
       - name: kit
         run: |
           tar -czf .ci/kit.tgz --exclude='*.o' --exclude='*.a' --exclude=CMakeFiles --exclude='.ninja_*' \

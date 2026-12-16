@@ -61,10 +61,19 @@ runs:
       with:
         path: ~/.cache/chem-game-v2/ccache
         key: ${{ inputs.cache }}-${{ github.sha }}
-        restore-keys: ${{ inputs.cache }}-
+        # (Stage 543: main's saves by their date, not a train's of before it, ccache-linux-train-...: one build's alone)
+        restore-keys: ${{ inputs.cache }}-20
     # (Stage 505, docs/TDD_505_FLAMES_SHARED.md) the flame fields' rungs a branch solved, from the store every run reads
     # (tools/flame_fields.py): a build takes them where its caches, a branch's own or main's, lack them. A checkout from
     # before this stage has no `pull`: its build solves as it did
     - shell: bash
       if: inputs.ccache == 'true'
       run: python3 -I tools/flame_fields.py pull ~/.cache/chem-game-v2/ccache/chem-gen/flame-rungs || true
+    # (Stage 543, docs/TDD_543_OBJECTS_SHARED.md) the objects of the builds most like this one: the newest trains', the
+    # branch's own, a train's branches' (main's cache above is up to four hours old, and a land that changed a header
+    # of the kernel leaves four fifths of it behind)
+    - shell: bash
+      if: inputs.ccache == 'true' && inputs.libcxx == 'true' && (inputs.cache == 'ccache-linux' || inputs.cache == 'ccache-asan-linux')
+      env:
+        GH_TOKEN: ${{ github.token }}
+      run: python3 -I tools/ci.py objects-take "${{ github.ref_name }}" "${{ github.sha }}" "${{ inputs.cache == 'ccache-linux' && 'core' || 'asan' }}" ~/.cache/chem-game-v2/ccache || true

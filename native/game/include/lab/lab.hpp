@@ -440,7 +440,7 @@ struct ItemView {
 	struct Spin {
 		bool lid_open = true, turning = false, shaking = false, tripped = false;
 		double rpm = 0.0, rcf = 0.0, set_rpm = 0.0, timer_s = 0.0, imbalance_g = 0.0;
-		std::optional<double> left_s;
+		std::optional<double> left_s, chamber_c; // (Stage 508: an ultracentrifuge's chamber, as it is set)
 	} spin;
 	// (Stage 474, GAME_SPEC §13 refractometer, density meter) what an instrument's own cell holds, mL (its liquid and its
 	// solids), and what it reads: a refractometer its nD, a density meter its g/cm3 and its temperature (none: too little

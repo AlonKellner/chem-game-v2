@@ -25,6 +25,45 @@
   - How mixed sizes settle and look, and the experiments on them, are the next two parts. A solid of one size is as it
     was, to the bit.
 
+## 0.543.2 (2026-12-15, Stage 508; an ultracentrifuge: a salt gradient that makes itself, three plastics banding in it)
+
+- `docs/TDD_508_ULTRACENTRIFUGE.md` (GAME_SPEC §6, §11, §13 ultracentrifuge, §18 CF1 and T2, §20; T-SEP-10 part 1, R-SEP-2,
+  R-SEP-4, R-SEP-6).
+  - **An ultracentrifuge**, a Beckman Coulter Optima MAX-XP with its rotor MLS-50: 50,000 rpm, 268,000 × g, in vacuum,
+    held from 0 to 40 °C; its 5 mL tubes. Contents denser than its rating are warned of.
+  - **Caesium chloride**: the element, the ion, the salt and its crystallization, each constant held to its source to
+    saturation. Spun to rest it lies within 0.008 g/mL of the maker's own gradient.
+  - **`isopycnic`** (year 3): nylon, PMMA and PET beads in one uniform solution, spun three days, each in a band where the
+    liquid is as dense as it; a drop from each band gives its density by its index.
+  - **A micropipette** (0.2 mL) dipped at a height: by hand, by keys ("." and ","), by a tutorial
+    (`depth:<vessel>:<mm>`).
+  - **A band inside a rotor's gradient** stands where the liquid's density is its own, not at a layer's face.
+  - **Corrected:** a spun tube's field is taken from its whole contents' surface, not its solvent's (9 mm off in a strong
+    salt solution); a draw at a height counts the room its beads take; a solid weighs in the ledger with what it displaces;
+    two halves of a layer the field orders no longer overturn before they have parted;
+    a filter crucible's suction stops at what its cake and frit keep, whatever its steps' length (Stage 85 drew up to a
+    step's flow more: 1.0 of 1.6 mL at 5 s a step).
+
+## 0.543.1 (2026-12-16, Stage 529; the check that nothing changes at once made cheap)
+
+- `docs/TDD_529_SMOOTH_COST.md` (R-SMOOTH-1; GAME_SPEC §12.8, §18 SM1). No digest, record or picture moved.
+  - **A whole experiment can be walked**: one to fourteen minutes on a runner, 5.5 on the mean of twelve, where it took
+    from twenty minutes to hours. Changes are found in the same frames, but that a flicker is counted fewer times.
+  - **Found by it:** the two cuvettes of `crystal_violet` blink as the violet fades. Not mended here.
+  - A fault that comes frame after frame (a vessel carried in hops) is told once, with how many frames were like it;
+    `chem_tool smooth ID --every` walks them all.
+  - **A game kept while its readings are being logged opens again.** It was refused where a report's answer could not
+    be worked out yet.
+
+## 0.543.0 (2026-12-16, Stage 543; CI's builds share what they compiled)
+
+- `docs/TDD_543_OBJECTS_SHARED.md` (T-DEV). No behaviour of the lab changes, and no record does.
+  - **A build on GitHub starts from the objects of the builds most like it**: the newest trains', its branch's own, a
+    train's branches'. It started from main's of up to four hours before, and after a land that changed a header of the
+    kernel every branch compiled four fifths of the tree again.
+  - Stage 392 saved a train's objects for this, where GitHub lets `land/train` alone read them.
+  - Replayed on two days' builds: a train's compile falls from 10 minutes to 7, a branch gate's from 13 to 10.
+
 ## 0.541.2 (2026-12-16, Stage 533; magnesium's flare burns as hot whatever the step)
 
 - `docs/TDD_533_A_FLARE_THAT_SETTLES.md` (R-CORE-1; GAME_SPEC §7, §11). The flare in an opened crucible read 2,910 °C; it

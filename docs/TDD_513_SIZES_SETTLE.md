@@ -92,7 +92,8 @@ solubility, freezing_point, heating_curve. Beyond it, approved by the user
 
 **On the merge with Stages 515 and 532** (2026-12-16) separate moves as above and ammine within resolution; alum moves 55
 resolutions on Stage 509's record of it, shown to the user again and approved: the bath 422.49 g of water for 421.94, its
-ice 37.6 g for 38.2 (the drying wait ends 173 steps later of 90,146; what moves it is not traced). The alum collected
+ice 37.6 g for 38.2 (the drying wait ends 173 steps later of 90,146; likely what Stage 540 traced: the crucible's last
+draining step takes up to a whole step's flow out of the cake, so the wait jumps by up to 90 s with any small shift before it). The alum collected
 7.0293 g for 7.0295, the yield 79.96 % and 11.62 waters, as approved.
 
 ## Open

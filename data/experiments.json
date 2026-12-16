@@ -610,6 +610,13 @@
 			"tutorial": "tutorials/density_column.json"
 		},
 		{
+			"id": "isopycnic",
+			"title": "A gradient that makes itself",
+			"summary": "One caesium chloride solution and beads of three plastics, spun three days at 45 000 rpm in an ultracentrifuge. The salt orders itself into a gradient and each plastic comes to the height where the liquid is as dense as it; a drop drawn there, read on the refractometer, gives the plastic's density.",
+			"bench": "benches/isopycnic.json",
+			"tutorial": "tutorials/isopycnic.json"
+		},
+		{
 			"id": "combustion",
 			"title": "The heat of burning ethanol",
 			"summary": "A spirit burner of ethanol weighed, then heating 100 g of water 20 degrees, and weighed again: the heat the water took over the moles burned, against the table's 1367 kJ/mol, and where the rest went.",

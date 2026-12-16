@@ -918,6 +918,88 @@ auto Lab::Impl::band_of(const Item &x, const Whole &all, bool rising) const -> B
 	return b;
 }
 
+auto Lab::Impl::graded_of(const Item &x) const -> Graded {
+	Graded out;
+	const CellMeta &top = world().meta(x.cell);
+	const double most = 2.0 * chem::STANDARD_GRAVITY;
+	if (!layered(x) || !(top.field > most || (top.held_field > most && top.held_ticks >= top.mixed_ticks))) {
+		return out; // (no rotor's, or stirred since)
+	}
+	const std::vector<std::vector<CellId>> chains = chains_of(x);
+	if (chains.size() != 1) {
+		return out;
+	}
+	std::vector<CellId> cells(chains[0].rbegin(), chains[0].rend());
+	cells.push_back(x.cell);
+	const size_t n = cells.size();
+	std::vector<double> foot(n + 1, 0.0), rho(n, 0.0), slope(n, 0.0);
+	std::vector<double> solid; // each solid's own volume in the whole column, m^3
+	for (size_t k = 0; k < n; ++k) {
+		const CellState &state = world().snapshot_cell(cells[k]);
+		const double kel = kelvin(cells[k]);
+		foot[k + 1] = foot[k] + draw::solution_m3(table(), state, kel);
+		if (!(liquid_m3(state, kel) > 0.0) || !chem::liquid_density(table(), state, kel, rho[k]) || !(rho[k] > 0.0)) {
+			return out;
+		}
+		solid.resize(state.amount.size(), 0.0);
+		for (size_t s = state.amount.first(); s < state.amount.size(); s = state.amount.after(s)) {
+			const SpeciesDef &def = table().species(SpeciesId{ static_cast<int32_t>(s) });
+			if (state.amount[s] > 0 && !def.wall && def.phase == Phase::Solid && def.molar_volume > 0.0) {
+				solid[s] += static_cast<double>(state.amount[s]) * MOL_PER_QUANTUM * def.molar_volume;
+			}
+		}
+	}
+	// each layer's line through its mean: the lesser of its two neighbours' slopes (its one's at the column's ends), none
+	// where they differ in sign; whole in a layer under a sixteenth of the column, none in one over an eighth
+	const auto between = [&](size_t k) { return (rho[k + 1] - rho[k]) / (0.5 * (foot[k + 2] - foot[k])); };
+	for (size_t k = 0; k < n && n > 1; ++k) {
+		const double under = between(k > 0 ? k - 1 : 0), over = between(k + 1 < n ? k : n - 2);
+		const double thin = std::clamp(2.0 - 16.0 * (foot[k + 1] - foot[k]) / foot[n], 0.0, 1.0);
+		slope[k] = under < 0.0 && over < 0.0 ? thin * std::max(under, over) : 0.0;
+	}
+	// where each solid's density is the liquid's, from the floor up
+	const CellState every = whole(x);
+	const size_t species = solid.size();
+	std::vector<double> mark(species, 0.0);
+	out.at.assign(species, Graded::None);
+	out.lump.assign(species, false);
+	out.centre_m3.assign(species, 0.0);
+	out.m3 = foot[n];
+	for (size_t s = 0; s < species; ++s) {
+		if (!(solid[s] > 0.0)) {
+			continue;
+		}
+		out.m3 += solid[s];
+		const SpeciesId id{ static_cast<int32_t>(s) };
+		const double own = static_cast<double>(table().molar_mass_ug(id)) * 1e-9 / table().species(id).molar_volume;
+		out.at[s] = Graded::Surface;
+		out.lump[s] = lump(every, s);
+		mark[s] = foot[n];
+		for (size_t k = 0; k < n; ++k) {
+			const double half = 0.5 * (foot[k + 1] - foot[k]);
+			if (own >= rho[k] - slope[k] * half) {
+				out.at[s] = k == 0 ? Graded::Floor : Graded::Within;
+				mark[s] = foot[k];
+				break;
+			}
+			if (own > rho[k] + slope[k] * half) {
+				out.at[s] = Graded::Within;
+				mark[s] = foot[k] + half + (own - rho[k]) / slope[k];
+				break;
+			}
+		}
+	}
+	// and in all it holds: the solids under it, and half its own
+	for (size_t s = 0; s < species; ++s) {
+		double under = 0.0;
+		for (size_t o = 0; o < species; ++o) {
+			under += solid[o] > 0.0 && mark[o] < mark[s] ? solid[o] : 0.0;
+		}
+		out.centre_m3[s] = mark[s] + under + 0.5 * solid[s];
+	}
+	return out;
+}
+
 auto Lab::Impl::rests_of(const Item &x) const -> std::vector<double> {
 	// (Stage 485, GAME_SPEC §6 Floating and banding) its column's cells from its floor up: each one's span of its contents
 	// (its solution's volume as a draw reads it, Stage 474, and its solids'), its liquid's density
@@ -960,6 +1042,13 @@ auto Lab::Impl::rests_of(const Item &x) const -> std::vector<double> {
 	std::vector<double> out(species, -1.0);
 	for (size_t s = 0; s < species; ++s) {
 		out[s] = of[s] > 0.0 ? at[s] / of[s] * 1e6 : -1.0;
+	}
+	// (Stage 508) a lump in a rotor's gradient: its band's middle, or the surface, or the floor
+	const Graded graded = graded_of(x);
+	for (size_t s = 0; s < graded.at.size() && s < species; ++s) {
+		if (graded.at[s] != Graded::None && graded.lump[s]) {
+			out[s] = graded.at[s] == Graded::Floor ? 0.0 : (graded.at[s] == Graded::Surface ? foot[n] : graded.centre_m3[s]) * 1e6;
+		}
 	}
 	return out;
 }
@@ -1915,13 +2004,15 @@ auto Lab::Impl::floored_of(const Item &x) const -> Floored {
 	// full to there: its solids' volume times (its density less what is over it) / (the liquid's less that), and (1 - packing)
 	// / packing of liquid to each of those. With less liquid than that down to the floor, it stands on the floor
 	out.aground.assign(n, false);
+	const Graded graded = graded_of(x); // (Stage 508: a lump in a rotor's gradient by the gradient itself)
+	const auto by_gradient = [&](size_t s) { return s < graded.at.size() && graded.lump[s]; };
 	std::vector<double> needs(n, 0.0), deep(n + 1, 0.0);
 	const double packing = flocs::constants().packing;
 	for (size_t k = 0; k < n; ++k) {
 		const CellState &state = state_of(k);
 		for (size_t s = state.amount.first(); s < state.amount.size() && s < out.m3.size(); s = state.amount.after(s)) {
 			const SpeciesDef &def = table().species(SpeciesId{ static_cast<int32_t>(s) });
-			if (state.amount[s] <= 0 || def.wall || def.phase != Phase::Solid || !(def.molar_volume > 0.0)) {
+			if (state.amount[s] <= 0 || def.wall || def.phase != Phase::Solid || !(def.molar_volume > 0.0) || by_gradient(s)) {
 				continue;
 			}
 			const double own = own_of(s);
@@ -1945,7 +2036,7 @@ auto Lab::Impl::floored_of(const Item &x) const -> Floored {
 			}
 			const double own = own_of(s);
 			const size_t from = borne(own, k);
-			const bool floor = from >= n || out.aground[from];
+			const bool floor = by_gradient(s) ? graded.at[s] == Graded::Floor : from >= n || out.aground[from];
 			const double m3 = static_cast<double>(state.amount[s]) * MOL_PER_QUANTUM * def.molar_volume;
 			out.m3[s] += floor ? m3 : 0.0;
 			out.off_m3 += floor ? 0.0 : m3;
@@ -2011,9 +2102,13 @@ auto Lab::Impl::slabs_of(const Item &x, ItemView &v) const -> void {
 	};
 	std::vector<Place> places;
 	const double packing = flocs::constants().packing;
+	const Graded graded = graded_of(x);
 	for (size_t k = 0; k < n; ++k) {
 		const CellState &state = state_of(k);
 		for (size_t s = state.amount.first(); s < state.amount.size(); s = state.amount.after(s)) {
+			if (s < graded.at.size() && graded.lump[s]) {
+				continue; // (below)
+			}
 			const SpeciesId id{ static_cast<int32_t>(s) };
 			const SpeciesDef &def = table().species(id);
 			if (state.amount[s] <= 0 || def.wall || def.phase != Phase::Solid || !(def.molar_volume > 0.0) || !(rho[k] > 0.0)) {
@@ -2058,6 +2153,28 @@ auto Lab::Impl::slabs_of(const Item &x, ItemView &v) const -> void {
 	}
 	for (const Place &q : places) {
 		v.slabs.push_back(ItemView::Slab{ (q.hangs ? std::max(q.mark - q.bulk, 0.0) : q.mark) * 1e6, (q.hangs ? q.mark : std::min(q.mark + q.bulk, foot[n])) * 1e6, q.solids });
+	}
+	// (Stage 508) a rotor's gradient: each lump about its band's middle, those at the surface one cream under it
+	ItemView::Slab cream;
+	double creamed_m3 = 0.0;
+	for (size_t s = 0; s < graded.at.size(); ++s) {
+		if (!graded.lump[s] || graded.at[s] == Graded::None || graded.at[s] == Graded::Floor) {
+			continue;
+		}
+		const SpeciesDef &def = table().species(SpeciesId{ static_cast<int32_t>(s) });
+		const double m3 = static_cast<double>(all.state.amount[s]) * MOL_PER_QUANTUM * def.molar_volume, bulk = std::min(m3 / packing, graded.m3);
+		if (graded.at[s] == Graded::Surface) {
+			creamed_m3 += bulk;
+			cream.solids.emplace_back(std::string(def.id), m3 * 1e6);
+		} else {
+			const double from = std::clamp(graded.centre_m3[s] - 0.5 * bulk, 0.0, graded.m3 - bulk);
+			v.slabs.push_back(ItemView::Slab{ from * 1e6, (from + bulk) * 1e6, { { std::string(def.id), m3 * 1e6 } } });
+		}
+	}
+	if (!cream.solids.empty()) {
+		cream.from_ml = std::max(graded.m3 - creamed_m3, 0.0) * 1e6;
+		cream.to_ml = graded.m3 * 1e6;
+		v.slabs.push_back(cream);
 	}
 	std::sort(v.slabs.begin(), v.slabs.end(), [](const ItemView::Slab &a, const ItemView::Slab &b) { return a.from_ml < b.from_ml; });
 }
