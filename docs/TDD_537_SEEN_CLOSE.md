@@ -13,7 +13,7 @@ are on the M3 Pro, the governor on unless said.
 | 537.5 | A liquid's index drawn as it was until it moves a ray visibly | Built (§3) |
 | 537.6 | A pixel's bubbles read in the lanes that reach it | Built (§3) |
 | 537.7 | An even part of a column is one band however many layers hold it | Built (§3) |
-| 537.8 | Timed again | |
+| 537.8 | Timed again | Done (§4) |
 | 537.9 | The user's look | |
 
 ## 1. The census
@@ -72,3 +72,41 @@ The screen pass draws a bubbly pixel again at every frame (mixtures' boiling bat
 - **A liquid's index is drawn as it was** until a ray through it could land a quarter of a pixel elsewhere (O43).
 - **A pixel's bubbles** are read in the lanes of the lattice that reach it, and their mean's logarithms only as far as there are
   bubbles: the same sum, to the bit.
+
+## 4. What it gives
+
+The census's 18 heaviest again, the mean frame governed, ms, before and after (one run each; the freezing point's from 52 to some
+24 is Stage 536's, freezing ideal's, alum's and ammine's mostly so):
+
+| View at 6x | settling | held |
+|---|---|---|
+| divider | 35.6 → 8.5 | 35.3 → 14.9 |
+| boiling_point | 26.5 → 10.9 | 26.7 → 10.8 |
+| freezing_ideal | 29.7 → 12.7 | 29.9 → 12.8 |
+| alum | 17.5 → 7.2 | 18.5 → 6.6 |
+| ammine | 16.4 → 9.0 | 16.6 → 9.3 |
+| density_column | 8.7 → 4.6 | 8.6 → 4.0 |
+| mountain | 16.1 → 14.3 | 16.0 → 14.4 |
+| rate | 9.6 → 8.6 | 9.7 → 8.5 |
+| mixtures, dumas, charles, fizz | TURNS | |
+
+At 2.4x the divider's 22.5 is 5.3. By pass at the rays' least budget, held at 6x (ms a frame):
+
+| View | screen | corners | lean | full | all |
+|---|---|---|---|---|---|
+| divider | 1.5 | 0.7 | 1.3 | 11.2 | 15.2, from 37.0 (before the even part's one band) |
+| boiling_point | 5.4 | 0.8 | 2.7 | 1.3 | 12.8, from 27.4 |
+| mountain | 4.9 | 1.1 | 5.8 | 3.1 | 15.7, from 16.7 |
+
+## 5. What it gives up
+
+- A pixel whose rays have moved may be traced up to seven frames late (60 ms at 120 a second), a tile of 8 by 8 pixels at a
+  time: something that changes shape under a close view comes up to date in patches, as its colour has since Stage 495.
+- A liquid's index may stand up to a quarter of a pixel's bend from what it is. What is read by an instrument is not held.
+
+## Open
+
+- **537.1** The hot baths seen close (mixtures, dumas, mountain, charles, fizz) stay at 11 to 15 ms at 6x with the rays at their
+  least. No one thing in them: their bubbles drawn at every frame (the screen pass, some 5 ms), the lean pass's read of every
+  pixel (3 to 6), and levels that truly move.
+- **537.2** The freezing point's bath at 6x, 24 ms (Stage 536's, and its bursts Stage 542's).
