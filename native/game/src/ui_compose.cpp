@@ -464,6 +464,12 @@ auto Ui::Impl::compose() -> void {
 				print.up_x = static_cast<float>(turn ? sn : 0.0);
 				print.up_y = static_cast<float>(turn ? -c : -1.0);
 				print.hash = std::hash<std::string_view>{}(std::string_view(reinterpret_cast<const char *>(print.strokes.data()), print.strokes.size() * sizeof(std::array<float, 5>)));
+				{
+					// (Stage 518) and how it looks, wherever its vessel is carried
+					const double as[4] = { px_cm, a, turn ? 1.0 : 0.0, body.flipped ? 1.0 : 0.0 };
+					const uint64_t sized = std::hash<std::string_view>{}(std::string_view(reinterpret_cast<const char *>(as), sizeof as));
+					print.look = (std::hash<std::string_view>{}(std::string_view(reinterpret_cast<const char *>(cm.data()), cm.size() * sizeof(print::Stroke))) ^ (sized * 0x9e3779b97f4a7c15ull)) | 1u;
+				}
 				return Rect{ lo_x, lo_y, hi_x - lo_x, hi_y - lo_y };
 			};
 			if (const glass::Vessel *g = glass_of(v); g != nullptr && !g->marks.empty() && !g->print.ink.empty() && g->height > 0.0) {
@@ -544,15 +550,21 @@ auto Ui::Impl::compose() -> void {
 							at.cos_turn = chem::portable::cos(a);
 							at.sin_turn = chem::portable::sin(a);
 							coat.strokes.clear();
-							coat.coat = coat::block(t, at);
+							if (std::vector<float> now = coat::block(t, coat::Placed{}); coat::told_apart(coat.coat_held, now, px_cm * static_cast<double>(vw.scale))) {
+								coat.coat_held = std::move(now); // (Stage 518: else it is drawn as it was)
+							}
+							coat.coat = coat.coat_held;
+							coat::place_block(coat.coat, at);
 							// its box: the face's, as the screen turns it
-							double widest = 0.0;
+							// (Stage 518: of the rings it lies on: what flies past the others stands as it grows)
+							double widest = 0.0, lies_from = 0.0, lies_to = 0.0;
+							(void)coat::heights(coat.coat_held, lies_from, lies_to);
 							for (const coat::Ring &ring : t.rings) {
 								widest = std::max({ widest, ring.r_from, ring.r_to });
 							}
 							float lo_x = 1e30f, lo_y = 1e30f, hi_x = -1e30f, hi_y = -1e30f;
 							for (const double cx : { -widest, widest }) {
-								for (const double cy : { 0.0, g->height }) {
+								for (const double cy : { lies_from, lies_to }) {
 									const double ux = at.axis_x + cx * px_cm - at.pivot_x, uy = at.foot_y - cy * px_cm - at.pivot_y;
 									const float sx = static_cast<float>(at.pivot_x + ux * at.cos_turn - uy * at.sin_turn), sy = static_cast<float>(at.pivot_y + ux * at.sin_turn + uy * at.cos_turn);
 									lo_x = std::min(lo_x, sx);
@@ -563,6 +575,15 @@ auto Ui::Impl::compose() -> void {
 							}
 							box = Rect{ lo_x - 1.0f, lo_y - 1.0f, hi_x - lo_x + 2.0f, hi_y - lo_y + 2.0f };
 							coat.hash = std::hash<std::string_view>{}(std::string_view(reinterpret_cast<const char *>(coat.coat.data()), coat.coat.size() * sizeof(float)));
+							// (Stage 518) and how it looks, wherever its vessel is carried: its block as placed about its foot
+							coat::Placed stood = at;
+							const bool turn = body.flipped || body.angle != 0.0f;
+							stood.axis_x = stood.foot_y = 0.0;
+							stood.pivot_x = turn ? at.pivot_x - at.axis_x : 0.0;
+							stood.pivot_y = turn ? at.pivot_y - at.foot_y : 0.0;
+							std::vector<float> seen = coat.coat_held;
+							coat::place_block(seen, stood);
+							coat.look = std::hash<std::string_view>{}(std::string_view(reinterpret_cast<const char *>(seen.data()), seen.size() * sizeof(float))) | 1u;
 						} else {
 							coat.coat.clear();
 							box = place_print(coat, print::deposit(*g, walls::rings_of(*g), coats, print::seed_of(v.id)), static_cast<double>(r.h) / g->height);

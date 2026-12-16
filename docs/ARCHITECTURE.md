@@ -599,6 +599,13 @@ paragraph: a line break inside one reads as a space.
 - (Stage 511, `docs/TDD_511_ARRIVALS_IN_TURNS.md`) `governor.hpp`: `Governor::frame`'s `asked` (the points the pixels asked)
   and `arriving` (a view just come to rest), `unspent`, `SPENT` (a budget nobody asks is not raised), `FLOOR` 15,000.
   Tests: `test_governor.cpp`, `test_kept_tiles.cpp`.
+- (Stage 518, `docs/TDD_518_WHERE_ITS_RAYS_FLEW.md`) A kept beam stands while nothing moved where its rays flew: `optics_scene.hpp`
+  `STOOD_BASE` (after the squares: what moved since the scene before as a box, its cells, whether of the nearest layer alone; then
+  each body's surroundings' signature and its look's, as the scene before gave them), `MOVED_COLS`, `MOVED_ROWS`, `FRONT_DEEP`,
+  `KEPT_VECS` 67; `OpticsScene::looks`, `surfaces`; `OpticsPrint::look` (a print's, wherever it stands: `src/ui_compose.cpp`);
+  `src/optics_scene.cpp` `stood`, `moved_in`, `look_ids`, `SURFACE_HELD_PX`. `shader/optics_pixel.glsl` `flew_by` (what `ray_met`
+  says of each free flight), `flew_pack`, `flew_clear`, `record_stands`, `key_stood`, `stood_before`; a kept beam's 49th vec4 its
+  cells, its 22nd's z its box (a float).
 - (Stage 434) `governor.hpp` `Governor::FUTILE` 0.15 (a cut taken back where it buys under this share of what it would
   buy a frame of rays; Stage 216's 0.25), `PROBE_FUTILE` (a probe's raise, as before), `Rules::futile` (the test's).
 - (Stage 440) The per-pixel source's `step_pixel`: `halved`, a settled pixel whose rays moved and whose estimate came
@@ -744,6 +751,7 @@ paragraph: a line break inside one reads as a space.
   Stage 248: the parts pass writes each correction's rows into its job (`v5.xy`); the finishing pass takes them into the beam's record.
   Stage 382: pixels with no kept record (their rectangle past the pool, `kept_base_` -1) take turns: the host counts them (`unkept_`, the union of those rectangles, `union_area`) into the ask buffer's seventh (binding 9, `total[6]`); the lean pass lists one on its turn without its lean step, as many a frame as the rays' budget holds beams (`unkept_turn`, `RAY_POINTS_A_BEAM`), the rest wait as they are.
   Stage 511: `kept_tiles.hpp` (`KeptTiles`, the standard library alone; O44): each pixel's kept record by its tile of the screen (8 by 8 pixels), one whatever rectangles lie over it; the tiles' slots after the rectangles in their buffer (`kept_record` in the shader), the pool grown by a copy; Stage 382's `kept_base_` and `union_area` retired. `arrived`, `arrived_turn` (a view come to rest traced `ARRIVED_A_FRAME` 12,288 pixels a frame; `LAB_ARRIVED_TURNS=0`: at once, for timing); `ask_back`, `take_asked`, `rays_asked`, `arriving` (the totals read back without waiting), told to the governor each frame (`cg_ui_set_rays_asked`; `LAB_RAYS_ASKED=0`: not); `LAB_PLAY_SERIES` prints what was asked.
+  Stage 518: the lean pass takes a pixel's key to the one of now where its beam stands (`key_stood`), before it asks whether it is done; a correction's job carries where its ray flew, which the finishing pass takes into the beam's record; `moved_turn`'s stride by a count kept from frame to frame (`total[12]`, the exposure's pass; binding 9 now sixteen words).
   Stage 517 (`docs/TDD_517_FALSE_LIGHT.md`): a job carries its kept beam's place in the pool as two whole numbers (`beam_place_put`, `beam_place`, in the per-pixel source; v2.w and v5.w); `OpticsCompute::pixels_held` (the GPU's history and estimate read back), held to O45 at every picture a play takes (chem_lab.cpp).
   Stage 464: a pixel whose own kept record no longer holds (`record_moved`, the step's: its record its own, `head.z` the pixel, whatever shape its rays found) is traced again in turns by the lean pass (`moved_turn`, `turn_of`): at most `MOVED_A_FRAME` 4,096 a frame, by the count of the frame before (the ask buffer's fourth pair, `total[7]`/`total[8]`, binding 9 now nine words; `unsettled()` counts them), each at least one frame in `MOVED_STRIDE_MOST` 4; not a history starting again (its key cleared) nor at a new exposure. `LAB_MOVED_TURNS=0`: none, for timing.
   Stage 253: `LAB_TWICE` asks the source's `OPTICS_TWICE_ASKED` (a study's; bit 256 the parts pass's band read twice).

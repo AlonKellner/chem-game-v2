@@ -108,7 +108,17 @@ inline constexpr int FIELD_BLOCKS = 7;
 // one square of the screen, and the first of them were left out, half a part unseen).
 inline constexpr int GRID_SQUARE = 40, GRID_COLS = 48, GRID_ROWS = 27, GRID_SLOTS = 15, GRID_VECS = 4;
 inline constexpr int GRID_BASE = HEADER_VECS + MAX_BODIES * BODY_VECS;
-inline constexpr int SIZE_VECS = GRID_BASE + GRID_COLS * GRID_ROWS * GRID_VECS;
+// (Stage 518, GAME_SPEC §12.3 "Where a beam's rays flew") After the squares: where bodies moved between the scene before and
+// this one, a box on the screen (x0, y0, x1, y1; x1 under x0: nowhere); whether only bodies of the nearest layer did (what
+// is in hand), within the depths that layer is read to hold (y to z, room's: FRONT_DEEP gaps about its plane); the cells of
+// the screen the box reaches into (MOVED_COLS by MOVED_ROWS, two rows a float, a bit a cell; the edges' reach
+// MOVED_OFF past the screen); then each body's signature of the shapes its rays may reach (its lies' [29]) as the scene
+// before had it, four to a vec4 (-1: none that a kept beam may stand on); and so its SET's z (-1 too where any of what it
+// signs looks otherwise than it did: then a pixel is coloured again).
+inline constexpr int STOOD_BASE = GRID_BASE + GRID_COLS * GRID_ROWS * GRID_VECS;
+inline constexpr int STOOD_VECS = 3, MOVED_COLS = 12, MOVED_ROWS = 8;
+inline constexpr double FRONT_DEEP = 0.3, MOVED_OFF = 400.0;
+inline constexpr int SIZE_VECS = STOOD_BASE + STOOD_VECS + MAX_BODIES / 4 + MAX_BODIES / 4;
 // within a body; REFRACT: its glass's thickness (cm), its layer (0: the bench's; each one more a gap nearer
 // the eye), its floor's thickness (cm: glass all through, which what it holds rests on), whether it refracts.
 // Its vec4 6 (Stage 45; until Stage 35 where a body's refraction map lay): a vessel's boiling's bubbles, its steam
@@ -217,7 +227,7 @@ inline constexpr int PRINT_BUCKETS = 256; // (Stage 345) a print's buckets along
 // corrections over a few frames, none of them long.
 inline constexpr double RAY_POINTS = 300000.0;
 // A pixel's kept beams (Stage 33): the vec4s of one pixel's record (the per-pixel source says what they hold).
-inline constexpr int KEPT_VECS = 66; // (Stage 109: 26 and the beam's mirror; Stage 169: its later branches as geometry, 12 more; Stage 201: the wall under it, 17 more; Stage 281: the body its later branch met next, 5 more; Stage 382: the gas its rays crossed, 2 more)
+inline constexpr int KEPT_VECS = 67; // (Stage 109: 26 and the beam's mirror; Stage 169: its later branches as geometry, 12 more; Stage 201: the wall under it, 17 more; Stage 281: the body its later branch met next, 5 more; Stage 382: the gas its rays crossed, 2 more; Stage 518: where its rays cross the nearest layer, 1 more)
 // The images things emit by (GAME_SPEC §12.1: image weights; Stage 42, the spectral viewer's screen), in vec4s
 // of their own buffer, one image after another: its head (its pixels across and down, how much of its third of
 // a pixel each subpixel fills across, how much of the pixel it fills down) and (where its channels' spectra
@@ -349,6 +359,8 @@ struct OpticsScene {
 	// made from. A body's colour tag is made again only once its rows have moved visibly from those (a liquid cooling by
 	// thousandths of a degree moves their last digits at every step: its pixels were read again at every step)
 	std::vector<float> colour_ids, colour_tags;
+	std::vector<uint64_t> looks; // (Stage 518) each body's signature of how what its rays may reach looks, wherever it stands
+	std::vector<double> surfaces; // and how far under its rectangle's top its liquid's surface is said to be
 	std::vector<std::vector<float>> colour_rows;
 	// The images things emit by (Stage 42; optics_layout's images), made again only when one changes; and each
 	// image's weights as they are (w * h * 3 floats, linear, red, green and blue, row by row), for the truth's
@@ -413,9 +425,11 @@ struct OpticsPrint {
 	float up_x = 0.0f, up_y = -1.0f;
 	bool own = false; // (Stage 425) each stroke as wide as its own half (a deposit's crystals), not the widest's
 	uint64_t hash = 0;
+	uint64_t look = 0; // (Stage 518) the same wherever it stands: of its strokes in its vessel's frame, their size and their turn (0: unsaid)
 	// (Stage 441, lab/coat.hpp) a coat drawn as a texture: its block's floats (coat::block; its strokes none), the pass
 	// reading it as dew's drops or frost's crystals at each place (its body's dash -2)
 	std::vector<float> coat;
+	std::vector<float> coat_held; // (Stage 518) its block about its own foot, as last drawn anew (coat::told_apart)
 };
 
 struct OpticsBody {

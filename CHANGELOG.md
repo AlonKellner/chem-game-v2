@@ -1,5 +1,14 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-15, Stage 518; a kept beam stands while nothing moved where its rays flew)
+
+- `docs/TDD_518_WHERE_ITS_RAYS_FLEW.md` (GAME_SPEC §12.3, §18 O12; R-GPU-5). The lab is as it was: every digest, record and session.
+  - **A vessel carried along the bench no longer has every other vessel traced again.** A kept beam knows where its rays flew,
+    the scene says where anything moved, and a beam that met neither stands.
+  - **A pixel whose beam stands goes on as settled as it was**, neither coloured again nor started again.
+  - **Pixels whose own rays moved take turns at a hand's pace too**: their count is kept between a hand's moves.
+  - A minute of a person's play, frames over 16.7 ms: peroxide's 320 to 5, mixtures' 110 to 5, ammine's 24 to 4.
+
 ## Unreleased (2026-12-13, Stage 441; every vapour condenses on a cold wall)
 
 - `docs/TDD_441_CONDENSATION.md` (GAME_SPEC §11 Deposits; T-LIQ-17, R-LIQ-13; the user's choices: held then runs,

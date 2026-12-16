@@ -80,6 +80,58 @@ double frost_stop(double layer_cm, double tau) {
 	return c * (1.0 - chem::portable::exp(-on)) + (1.0 - c) * (1.0 - chem::portable::exp(-off));
 }
 
+void place_block(std::vector<float> &b, const Placed &p) {
+	const auto f = [](double v) { return static_cast<float>(v); };
+	b[4] = f(p.axis_x);
+	b[5] = f(p.foot_y);
+	b[6] = f(p.px_cm);
+	b[8] = f(p.pivot_x);
+	b[9] = f(p.pivot_y);
+	b[10] = f(p.cos_turn);
+	b[11] = f(p.sin_turn);
+}
+
+bool told_apart(const std::vector<float> &was, const std::vector<float> &now, double px_cm) {
+	if (was.size() != now.size()) {
+		return true;
+	}
+	const auto apart = [&](size_t k) { return std::fabs(static_cast<double>(now[k]) - static_cast<double>(was[k])); };
+	for (size_t k = 0; k < now.size(); ++k) {
+		const size_t in_ring = k < static_cast<size_t>(HEAD_VECS) * 4 ? 0 : (k - static_cast<size_t>(HEAD_VECS) * 4) % (static_cast<size_t>(RING_VECS) * 4);
+		if (k == 7 ? apart(k) * px_cm >= HELD_PX || (now[k] > 0.0f) != (was[k] > 0.0f)
+						: in_ring == 4 ? apart(k) > HELD_SIZE * static_cast<double>(was[k]) && apart(k) * px_cm >= HELD_PX
+						: in_ring > 4	? apart(k) > HELD_SHARE
+										: now[k] != was[k]) {
+			return true;
+		}
+	}
+	return false;
+}
+
+bool heights(const std::vector<float> &b, double &lo, double &hi) {
+	constexpr size_t RING = static_cast<size_t>(RING_VECS) * 4;
+	lo = 1.0e30;
+	hi = -1.0e30;
+	const size_t first = static_cast<size_t>(HEAD_VECS) * 4, rings = b.size() > first ? (b.size() - first) / RING : 0;
+	const auto ring = [&](size_t k) { return &b[first + k * RING]; };
+	const auto middle = [&](size_t k) { return 0.5 * (static_cast<double>(ring(k)[0]) + static_cast<double>(ring(k)[1])); };
+	for (size_t k = 0; k < rings; ++k) {
+		if (!(ring(k)[4] > 0.0f && ring(k)[5] > 0.0f)) {
+			continue;
+		}
+		// (what lies on a ring passes to its neighbours' middles, coat_face; and a drop there reaches its radius past it)
+		const double wide = static_cast<double>(ring(k)[4]);
+		lo = std::min(lo, (k > 0 ? middle(k - 1) : static_cast<double>(ring(k)[0])) - wide);
+		hi = std::max(hi, (k + 1 < rings ? middle(k + 1) : static_cast<double>(ring(k)[1])) + wide);
+	}
+	lo = std::max(lo, static_cast<double>(b[7]));
+	if (hi > lo) {
+		return true;
+	}
+	lo = hi = 0.0;
+	return false;
+}
+
 std::vector<float> block(const Texture &t, const Placed &p) {
 	std::vector<float> b(static_cast<size_t>(HEAD_VECS + RING_VECS * static_cast<int>(t.rings.size())) * 4, 0.0f);
 	const auto f = [](double v) { return static_cast<float>(v); };
@@ -87,14 +139,8 @@ std::vector<float> block(const Texture &t, const Placed &p) {
 	b[1] = static_cast<float>(t.rings.size());
 	b[2] = static_cast<float>(t.seed);
 	b[3] = t.outside ? 1.0f : -1.0f;
-	b[4] = f(p.axis_x);
-	b[5] = f(p.foot_y);
-	b[6] = f(p.px_cm);
 	b[7] = f(t.above);
-	b[8] = f(p.pivot_x);
-	b[9] = f(p.pivot_y);
-	b[10] = f(p.cos_turn);
-	b[11] = f(p.sin_turn);
+	place_block(b, p);
 	b[12] = f(t.index);
 	b[13] = f(t.clear);
 	b[14] = f(t.sin_theta);

@@ -99,6 +99,20 @@ Texture of(const glass::Vessel &g, const std::vector<walls::Ring> &rings, const 
 std::vector<float> block(const Texture &t, const Placed &p);
 constexpr int HEAD_VECS = 4, RING_VECS = 2;
 
+// (Stage 518) A coat is drawn as it was until it can be told from that: a kept ray that it turns stands until then (its
+// block is of its body's shape tag), and a coat moves at every step of the lab, by a ten-thousandth. Whether `now` can be
+// told from `was` (two blocks about their own foot, placed nowhere: block(t, Placed{})) at `px_cm` pixels a cm: a ring's
+// drops' radius or its frost's layer by HELD_SIZE of it and HELD_PX of a pixel (a mist's drops, under a pixel, are seen by
+// what they stop alone), a share of light or of the glass by HELD_SHARE, the liquid's edge by HELD_PX, or anything else of
+// it at all
+constexpr double HELD_SIZE = 0.01, HELD_SHARE = 0.01, HELD_PX = 1.0 / 16.0;
+bool told_apart(const std::vector<float> &was, const std::vector<float> &now, double px_cm);
+// the heights (cm over the vessel's foot) a block's coat lies between: its rings with something on them, over its liquid's
+// edge; false where nothing lies anywhere
+bool heights(const std::vector<float> &b, double &lo, double &hi);
+// a block placed on the screen
+void place_block(std::vector<float> &b, const Placed &p);
+
 // the block's place on the screen moved by a view: a place (x, y) to (ox + scale x, oy + scale y), its pixels a cm times
 // `scale`
 void move_block(std::vector<float> &b, float scale, float ox, float oy);
