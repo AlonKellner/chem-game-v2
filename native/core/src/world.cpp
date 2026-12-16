@@ -1,5 +1,6 @@
 #include "chem/world.hpp"
 #include "chem/circuit.hpp"
+#include "chem/grades.hpp"
 
 #include <algorithm>
 #include <atomic>
@@ -407,6 +408,11 @@ World::Builder &World::Builder::set_particles(CellId cell, SpeciesId species, in
 	return *this;
 }
 
+World::Builder &World::Builder::set_grades(CellId cell, std::vector<Grade> grades) {
+	grades_.emplace_back(cell, std::move(grades));
+	return *this;
+}
+
 World::Builder &World::Builder::set_energy(CellId cell, Energy energy) {
 	energies_.push_back(SetEnergy{ cell, energy });
 	return *this;
@@ -517,6 +523,28 @@ std::optional<World> World::Builder::build(std::string *why) const {
 			return refuse("a particle count is for a solid, at least one where the solid is, none where it is not");
 		}
 		cell.particles[static_cast<size_t>(s.species.index)] = s.amount.quanta;
+	}
+	for (const auto &[at, classes] : grades_) { // (Stage 509: as they were kept, to the bit)
+		if (!known_cell(at)) {
+			return refuse("a solid's sizes are set for a cell the world does not have");
+		}
+		CellState &cell = world.cells_[static_cast<size_t>(at.index)];
+		std::vector<int64_t> counted(species_count, 0);
+		std::vector<double> held(species_count, 0.0);
+		for (const Grade &g : classes) {
+			if (g.species < 0 || static_cast<size_t>(g.species) >= species_count || g.count < 1 || !(g.quanta > 0.0) || !(g.quanta < HUGE_VAL)) {
+				return refuse("a solid's size is so many grains of so much of it, each more than none");
+			}
+			counted[static_cast<size_t>(g.species)] += g.count;
+			held[static_cast<size_t>(g.species)] += g.quanta;
+		}
+		for (size_t s = 0; s < species_count; ++s) {
+			const double amount = static_cast<double>(cell.amount[s]);
+			if (counted[s] != 0 && (counted[s] != cell.particles[s] || !(std::fabs(held[s] - amount) <= 1e-9 * amount))) {
+				return refuse("a solid's sizes come to its particles and its amount");
+			}
+		}
+		cell.grades = classes;
 	}
 	for (const CellMeta &m : meta_) {
 		if (m.reservoir) {
@@ -662,11 +690,40 @@ Refusal World::set_particles(CellId cell, SpeciesId species, int64_t count) {
 	if (def.phase != Phase::Solid || def.wall || (there ? count < 1 : count != 0)) {
 		return Refusal::BadValue;
 	}
-	SparseCounts::Ref held = cells_[static_cast<size_t>(cell.index)].particles[static_cast<size_t>(species.index)];
-	if (held != count) {
+	CellState &state = cells_[static_cast<size_t>(cell.index)];
+	SparseCounts::Ref held = state.particles[static_cast<size_t>(species.index)];
+	const bool sized = !state.grades.empty() && graded(state, species);
+	if (held != count || sized) {
+		if (sized) { // (Stage 509: one count, one size)
+			std::erase_if(state.grades, [&](const Grade &g) { return g.species == species.index; });
+		}
 		held = count;
 		touch(static_cast<size_t>(cell.index));
 	}
+	return Refusal::None;
+}
+
+Refusal World::set_grades(CellId cell, SpeciesId species, std::vector<Grade> classes) {
+	if (!known(cell)) {
+		return Refusal::UnknownCell;
+	}
+	if (!table_->has(species)) {
+		return Refusal::UnknownSpecies;
+	}
+	const SpeciesDef &def = table_->species(species);
+	CellState &state = cells_[static_cast<size_t>(cell.index)];
+	int64_t count = 0;
+	for (const Grade &g : classes) {
+		count += g.count > 0 && g.quanta > 0.0 ? g.count : 0;
+	}
+	if (def.phase != Phase::Solid || def.wall || state.amount[static_cast<size_t>(species.index)] <= 0 || count < 1) {
+		return Refusal::BadValue;
+	}
+	if (ideal(Ideal::Sizes, cell)) {
+		return set_particles(cell, species, count);
+	}
+	put_grades(state, species, std::move(classes));
+	touch(static_cast<size_t>(cell.index));
 	return Refusal::None;
 }
 
@@ -966,6 +1023,9 @@ Refusal World::set_ideal(CellId cell, uint16_t ideal) {
 	}
 	if (meta_[static_cast<size_t>(cell.index)].ideal != ideal) {
 		meta_[static_cast<size_t>(cell.index)].ideal = ideal;
+		if ((ideal & ideal_bit(Ideal::Sizes)) != 0) { // (Stage 509: one size a solid from here on)
+			cells_[static_cast<size_t>(cell.index)].grades.clear();
+		}
 		touch(static_cast<size_t>(cell.index));
 	}
 	return Refusal::None;
@@ -1171,12 +1231,20 @@ bool World::temperature(CellId cell, double &kelvin) const {
 
 // Particle counts follow the solids (GAME_SPEC §9: X1): a solid that is gone
 // has no particles; one that appears is one lump until told otherwise.
-void World::tend_particles(CellState &cell, SpeciesId species) {
+void World::tend_particles(CellState &cell, SpeciesId species, bool even) {
 	const SpeciesDef &def = table_->species(species);
 	if (def.phase != Phase::Solid || def.wall) {
 		return;
 	}
 	const auto s = static_cast<size_t>(species.index);
+	if (!cell.grades.empty() && graded(cell, species)) { // (Stage 509) its sizes follow its amount
+		Grades classes = grades_of(cell, species);
+		if (cell.amount[s] > 0 && !even) {
+			grow_alike(classes, static_cast<double>(cell.amount[s]));
+		}
+		put_grades(cell, species, std::move(classes));
+		return;
+	}
 	if (cell.amount[s] == 0) {
 		cell.particles[s] = 0;
 	} else if (cell.particles[s] == 0) {
@@ -1223,6 +1291,61 @@ void neutral_part(const SpeciesTable &table, std::vector<SpeciesAmount> &amounts
 			}
 		}
 	}
+}
+
+// (Stage 509, GAME_SPEC §9 Sizes) a solid's grains as they move with `m` of it, by their sizes: what is left and what
+// `dst` then holds. Whole grains go, each size's share of them to the nearest (of few large ones among many small, none
+// until half a one's due). False where one size moves, onto none of it or onto its like: its count goes as it did before
+static bool sizes_move(const CellState &src, const CellState &dst, const SpeciesAmount &m, bool keeps, Grades &left, Grades &there) {
+	const auto s = static_cast<size_t>(m.species.index);
+	const bool sized = (!src.grades.empty() && graded(src, m.species)) || (!dst.grades.empty() && graded(dst, m.species));
+	if (!sized) {
+		if (!keeps || dst.amount[s] <= 0 || dst.particles[s] <= 0) {
+			return false;
+		}
+		const double a = static_cast<double>(src.amount[s]) / static_cast<double>(src.particles[s]), b = static_cast<double>(dst.amount[s]) / static_cast<double>(dst.particles[s]);
+		constexpr double alike = GRADES_ALIKE * GRADES_ALIKE * GRADES_ALIKE;
+		if (a <= alike * b && b <= alike * a) {
+			return false;
+		}
+	}
+	left = grades_of(src, m.species);
+	there = grades_of(dst, m.species);
+	const double share = static_cast<double>(m.amount.quanta) / static_cast<double>(src.amount[s]);
+	Grades goes = left;
+	if (share < 1.0) {
+		double moved = 0.0;
+		for (Grade &g : goes) {
+			const int64_t had = g.count;
+			g.count = std::min(static_cast<int64_t>(static_cast<double>(had) * share + 0.5), had);
+			g.quanta *= static_cast<double>(g.count) / static_cast<double>(had);
+			moved += g.quanta;
+		}
+		if (!(moved > 0.0)) { // (under half a grain of any: a piece of the most numerous, as one was split before)
+			const auto most = static_cast<size_t>(std::max_element(left.begin(), left.end(), [](const Grade &a, const Grade &b) { return a.count < b.count; }) - left.begin());
+			goes[most] = Grade{ m.species.index, 1, static_cast<double>(m.amount.quanta) };
+			moved = goes[most].quanta;
+			left[most].count += 1; // (the rest of it stays a grain)
+		}
+		const double to = static_cast<double>(m.amount.quanta) / moved;
+		for (size_t k = 0; k < goes.size(); ++k) {
+			goes[k].quanta *= to;
+			left[k].count -= goes[k].count;
+			left[k].quanta = left[k].count > 0 ? std::max(left[k].quanta - goes[k].quanta, 0.0) : 0.0;
+		}
+	} else {
+		left.clear();
+	}
+	there.insert(there.end(), goes.begin(), goes.end());
+	if (!keeps) { // (one size there: its count theirs)
+		Grade all{ m.species.index, 0, 0.0 };
+		for (const Grade &g : there) {
+			all.count += g.count;
+			all.quanta += g.quanta;
+		}
+		there.assign(1, all);
+	}
+	return true;
 }
 
 Refusal World::transfer(EdgeId edge, CellId from, std::span<const SpeciesAmount> amounts, Energy energy) {
@@ -1303,11 +1426,19 @@ Refusal World::transfer(EdgeId edge, CellId from, std::span<const SpeciesAmount>
 		touch(static_cast<size_t>(to.index));
 	}
 
+	Grades left, there; // (Stage 509)
 	for (const SpeciesAmount &m : moved) {
 		const auto s = static_cast<size_t>(m.species.index);
 		// a solid's particles go with it, in proportion: at least one with what
 		// moves, at least one left with what stays
 		const SpeciesDef &def = table_->species(m.species);
+		if (def.phase == Phase::Solid && !def.wall && src.particles[s] > 0 && sizes_move(src, dst, m, !ideal(Ideal::Sizes, to), left, there)) { // (Stage 509)
+			src.amount[s] -= m.amount.quanta;
+			dst.amount[s] += m.amount.quanta;
+			put_grades(src, m.species, std::move(left));
+			put_grades(dst, m.species, std::move(there));
+			continue;
+		}
 		if (def.phase == Phase::Solid && !def.wall && src.particles[s] > 0) {
 			int64_t go = src.particles[s];
 			if (m.amount.quanta < src.amount[s]) {
@@ -1363,7 +1494,8 @@ Refusal World::transform(CellId cell, const Reaction &reaction, int64_t extent) 
 	touch(static_cast<size_t>(cell.index));
 	for (const SpeciesAmount &d : delta) {
 		state.amount[static_cast<size_t>(d.species.index)] += d.amount.quanta;
-		tend_particles(state, d.species);
+		// (Stage 509: a reaction of a solid's whole, its water's going, takes each grain alike; one at its surface, a length)
+		tend_particles(state, d.species, reaction.kinetics().law == Kinetics::Law::FirstOrder);
 	}
 	book(LedgerEntry{ LedgerEntry::Kind::Transform, EdgeId{}, cell, CellId{}, std::move(delta), Energy{}, extent });
 	return Refusal::None;
@@ -1847,6 +1979,9 @@ Refusal World::supply(CellId cell, const CellState &state) {
 	CellState whole = state;
 	if (whole.particles.empty()) {
 		whole.particles.assign(species, 0);
+	}
+	if ((meta_[c].ideal & ideal_bit(Ideal::Sizes)) != 0) {
+		whole.grades.clear(); // (Stage 509)
 	}
 	cells_[c] = whole;
 	touch(c);
