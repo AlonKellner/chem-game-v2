@@ -1,5 +1,15 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-16, Stage 529; the check that nothing changes at once made cheap)
+
+- `docs/TDD_529_SMOOTH_COST.md` (R-SMOOTH-1; GAME_SPEC §12.8, §18 SM1). No digest, record or picture moved.
+  - **A whole experiment is walked in a minute or two**, where it took from twenty minutes to hours: `boiling_point` in
+    28 s, `precipitate` in 91 s (four threads). The same changes are found.
+  - A fault that comes frame after frame (a vessel carried in hops) is told once, with how many frames were like it;
+    `chem_tool smooth ID --every` walks them all.
+  - **A game kept while its readings are being logged opens again.** It was refused where a report's answer could not
+    be worked out yet.
+
 ## 0.527.2 (2026-12-16, Stage 521; a fuller picture where the frame has room, without the hitch)
 
 - `docs/TDD_521_LIFTS_IN_TURNS.md` (T-REN-ZOOM-10; GAME_SPEC §12.3, §18 O40; R-GPU-5, R-GPU-1). The lab is as it was.
