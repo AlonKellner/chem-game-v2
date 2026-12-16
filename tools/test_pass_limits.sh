@@ -40,8 +40,8 @@ against > "$dir/game" &
 # (Stage 484) and lifted to none as the bottle settles at 6x, where nothing moves after: with the lifts' tag, and without
 against --lift "settle 6x" > "$dir/lifted" &
 against --lift-untagged "settle 6x" > "$dir/untagged" &
-# (Stage 521) and lifted there in turns, a twentieth of the screen a frame
-against --lift "settle 6x" --lift-turns 20 > "$dir/turns" &
+# (Stage 521) and lifted there in turns, an eighth of the screen a frame (sixteen are made from there to the end)
+against --lift "settle 6x" --lift-turns 8 > "$dir/turns" &
 # and lifted as it arrives at 6x, lowered again as it settles: the tag as it is (a lowering traces nothing again)
 against --lift "arrive 6x" --lower "settle 6x" > "$dir/lowered" &
 wait
@@ -60,7 +60,7 @@ if [ "$stood" -lt 4 ] || [ $((2 * lifted)) -gt "$stood" ]; then
 	exit 1
 fi
 turns=$(last "$dir/turns")
-if [ $((2 * turns)) -gt "$stood" ]; then
+if [ "$turns" -gt "$lifted" ]; then
 	echo "pass_limits: lifted to none in turns as it settles, the bottle held at 6x has $turns pixels visibly apart from the frames with none, where level 0 has $stood and a lift at once $lifted: a tile's turn is missed"
 	exit 1
 fi
