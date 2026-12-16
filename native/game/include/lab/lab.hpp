@@ -440,6 +440,7 @@ struct ItemView {
 		std::vector<double> a;
 		double mm = 0.0;
 		std::optional<double> front_mm, spread_mm;
+		std::vector<uint32_t> seen; // its colour by daylight through its windows, over each third radius (0xRRGGBBAA; nought: no liquid)
 	} scan;
 	// (Stage 474, GAME_SPEC §13 refractometer, density meter) what an instrument's own cell holds, mL (its liquid and its
 	// solids), and what it reads: a refractometer its nD, a density meter its g/cm3 and its temperature (none: too little

@@ -589,7 +589,7 @@ void readout_centrifuge(Ui::Impl &ui, const KindReadout &o) {
 		ui.text(c.inner.x + 40, c.inner.y + 6, text_of("%.1f mm", v.scan.mm), INK, 15);
 		ui.button(c.outer, "+", false, 15);
 		ui.paint_scan(v, c.plot);
-		y += 40 + c.plot.h + 40;
+		y += 62 + c.plot.h + 40;
 	}
 	if (v.kind == "analytical_ultracentrifuge") { // what its scan reads
 		const bool scans = !v.scan.a.empty();

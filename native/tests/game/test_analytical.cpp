@@ -163,6 +163,15 @@ TEST_CASE("analytical ultracentrifuge: haemoglobin's mass from its boundary's sp
 		const double r = *v.scan.front_mm * 0.1, wide = *v.scan.spread_mm * 0.1;
 		over.push_back(-1.0 / (r * r));
 		share.push_back(wide * wide / (r * r));
+		// its plateau thins as the square of its radius's share: the sector widens, and the field grows, as it goes out
+		const std::optional<lab::scan::Boundary> b = lab::scan::boundary(lab::scan::radii(), v.scan.a);
+		REQUIRE(b);
+		size_t first = 0;
+		while (v.scan.a[first] < 0.0) {
+			++first;
+		}
+		const double meniscus = lab::scan::radii()[first] - 0.05;
+		CHECK(b->plateau == doctest::Approx(0.791 * (meniscus / *v.scan.front_mm) * (meniscus / *v.scan.front_mm)).epsilon(0.015));
 		MESSAGE(s << " s: boundary " << *v.scan.front_mm << " mm, spread " << *v.scan.spread_mm << " mm");
 	}
 	REQUIRE(t.size() >= 8);
@@ -211,4 +220,37 @@ TEST_CASE("analytical ultracentrifuge: saved and opened in the middle of a run, 
 	wait(*again, 1800);
 	CHECK(again->digest() == l->digest());
 	CHECK(item(*again, "auc").scan.a == item(*l, "auc").scan.a);
+}
+
+TEST_CASE("analytical ultracentrifuge: out of the rotor, its cell shows the boundary: clear over red, its whole amount kept (Stage 546)") {
+	auto l = bench(0.42, 0.8);
+	start(*l, 60000);
+	wait(*l, 5400);
+	CHECK(item(*l, "auc").scan.seen.size() == (lab::scan::radii().size() + 2) / 3);
+	ok(*l, { { "do", "stop" }, { "analytical_ultracentrifuge", "auc" } });
+	wait(*l, 240);
+	ok(*l, { { "do", "lid" }, { "analytical_ultracentrifuge", "auc" }, { "open", true } });
+	ok(*l, { { "do", "unload" }, { "analytical_ultracentrifuge", "auc" }, { "item", "a" } });
+	const lab::ItemView v = item(*l, "a");
+	REQUIRE(v.layers.size() > 4);
+	const auto held = [](const std::vector<lab::SubstanceView> &contents) {
+		double mol = 0.0;
+		for (const lab::SubstanceView &s : contents) {
+			mol += s.species == "haemoglobin" ? s.mol : 0.0;
+		}
+		return mol;
+	};
+	double all = 0.0, ml = 0.0;
+	for (const lab::LayerView &x : v.layers) {
+		all += held(x.contents);
+		ml += x.liquid_ml;
+		MESSAGE(x.liquid_ml << " mL, " << held(x.contents) * 64641.0 / std::max(x.liquid_ml, 1e-12) * 1e3 << " g/L");
+	}
+	CHECK(all == doctest::Approx(held(v.contents)).epsilon(1e-9));
+	CHECK(ml == doctest::Approx(v.liquid_ml).epsilon(1e-9));
+	// its plateau the scan's: 0.8 g/L thinned as the square of the radii's ratio
+	const lab::LayerView &flat = v.layers[v.layers.size() - 3];
+	CHECK(held(flat.contents) * 64641.0 / flat.liquid_ml * 1e3 == doctest::Approx(0.68).epsilon(0.03));
+	const lab::LayerView &top = v.layers.front().liquid_ml > 0.0 ? v.layers.front() : v.layers[1];
+	CHECK(held(top.contents) * 64641.0 / top.liquid_ml * 1e3 < 0.02);
 }

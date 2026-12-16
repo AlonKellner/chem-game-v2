@@ -276,6 +276,14 @@ auto Ui::Impl::paint_scan(const ItemView &v, const Rect &r) -> void {
 		const float at = along(*v.scan.front_mm);
 		line(at, r.y + r.h - 8, at, r.y + r.h, WARN, 2);
 	}
+	// the cell by daylight, as it is seen through its windows at each radius
+	const float part = r.w / static_cast<float>(mm.size() - 1) * static_cast<float>(scan::SEEN_EVERY);
+	for (size_t i = 0; i < v.scan.seen.size(); ++i) {
+		if (v.scan.seen[i] != 0u) {
+			const float left = std::max(r.x + (static_cast<float>(i) - 0.5f) * part, r.x), right = std::min(r.x + (static_cast<float>(i) + 0.5f) * part, r.x + r.w);
+			rect_fill(Rect{ left, r.y - 20, right - left, 14 }, v.scan.seen[i]);
+		}
+	}
 	bool drawn = false;
 	float last_x = 0.0f, last_y = 0.0f;
 	for (size_t i = 0; i < v.scan.a.size() && i < mm.size(); ++i) {

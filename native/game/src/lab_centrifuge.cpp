@@ -7,6 +7,7 @@
 #include "lab/spectro.hpp"
 #include "chem/math.hpp"
 
+#include <algorithm>
 #include <cmath>
 #include <limits>
 
@@ -398,7 +399,7 @@ auto Lab::Impl::set_fields() -> void {
 // (Stage 546, GAME_SPEC §13 analytical ultracentrifuge, Its scan) the absorbance of the cell in its first place at each of the
 // scan's radii, at its wavelength: Beer and Lambert's over the sector's 12 mm, of what is dissolved at that radius (its
 // layers' own and their profiles: §6), the solvent's own taken off with the reference sector's
-auto Lab::Impl::scan_of(const Item &m) const -> std::vector<double> {
+auto Lab::Impl::scan_of(const Item &m, std::vector<uint32_t> *seen) const -> std::vector<double> {
 	std::vector<double> out;
 	const cf::Rotor &r = rotor_of(m.kind);
 	const std::vector<int> held = places_of(*this, m);
@@ -417,7 +418,12 @@ auto Lab::Impl::scan_of(const Item &m) const -> std::vector<double> {
 	struct Layer {
 		CellId cell;
 		double litres = 0.0, thick = 0.0, to = 0.0; // its liquid, its thickness, where its top stands over the column's floor (m)
-		std::vector<std::pair<SpeciesId, double>> held; // each absorbing solute, its absorbance were it even in the layer
+		struct Solute {
+			SpeciesId id;
+			double even; // its absorbance were it even in the layer
+			chem::optics::Spectrum all; // at every nanometre
+		};
+		std::vector<Solute> held; // each absorbing solute
 	};
 	std::vector<Layer> layers;
 	std::vector<CellId> cells{ x.cell };
@@ -438,9 +444,9 @@ auto Lab::Impl::scan_of(const Item &m) const -> std::vector<double> {
 			sample.path_cm = s.path_cm;
 			sample.table = &table();
 			sample.molar = { { id, static_cast<double>(state.amount[k]) * MOL_PER_QUANTUM / l.litres } };
-			const double a = spectro::absorbance_at(sample, spectro::absorbance(sample), m.nm);
-			if (a > 0.0) {
-				l.held.emplace_back(id, a);
+			const chem::optics::Spectrum all = spectro::absorbance(sample);
+			if (std::any_of(all.begin(), all.end(), [](double a) { return a > 0.0; })) {
+				l.held.push_back(Layer::Solute{ id, spectro::absorbance_at(sample, all, m.nm), all });
 			}
 		}
 		layers.push_back(std::move(l));
@@ -455,15 +461,24 @@ auto Lab::Impl::scan_of(const Item &m) const -> std::vector<double> {
 	for (const double mm : scan::radii()) {
 		const double over = (foot_mm - mm) * 1e-3;
 		double a = -1.0;
+		const bool coloured = seen != nullptr && out.size() % scan::SEEN_EVERY == 0;
+		chem::optics::Spectrum through{};
 		for (size_t k = layers.size(); k-- > 0 && over >= 0.0;) {
 			const Layer &l = layers[k];
 			if (over <= l.to) {
 				a = 0.0;
-				for (const auto &[id, even] : l.held) {
-					a += even * column.profile(l.cell, id, over - (l.to - l.thick));
+				for (const Layer::Solute &solute : l.held) {
+					const double here = column.profile(l.cell, solute.id, over - (l.to - l.thick));
+					a += solute.even * here;
+					for (size_t i = 0; coloured && i < through.size(); ++i) {
+						through[i] += solute.all[i] * here;
+					}
 				}
 				break;
 			}
+		}
+		if (coloured) {
+			seen->push_back(a >= 0.0 ? scan::seen_through(through) : 0u);
 		}
 		out.push_back(a);
 	}

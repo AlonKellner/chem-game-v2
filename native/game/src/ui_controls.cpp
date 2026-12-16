@@ -378,7 +378,7 @@ auto Ui::Impl::scan_rects(int index, ScanControls &r) const -> bool {
 	r.longer = Rect{ READOUT.x + 176, top, 30, 30 };
 	r.inner = Rect{ READOUT.x + 236, top, 30, 30 };
 	r.outer = Rect{ READOUT.x + 396, top, 30, 30 };
-	r.plot = Rect{ READOUT.x + 56, top + 44, 420, 170 };
+	r.plot = Rect{ READOUT.x + 56, top + 66, 420, 170 }; // (the cell as seen through its windows over it)
 	return true;
 }
 

@@ -2,6 +2,8 @@
 #include "lab/scan.hpp"
 
 #include "lab/centrifuges_data.hpp"
+#include "lab/colour.hpp"
+#include "chem/math.hpp"
 #include "nlohmann/json.hpp"
 
 #include <algorithm>
@@ -85,6 +87,30 @@ std::optional<Boundary> boundary(const std::vector<double> &mm, const std::vecto
 		return mm[first];
 	};
 	return Boundary{ at(0.5), (at(0.75) - at(0.25)) / (2.0 * 0.67448975019608171), plateau };
+}
+
+uint32_t seen_through(const chem::optics::Spectrum &a) {
+	const chem::optics::Spectrum &light = chem::optics::d65(), &x = chem::optics::xbar(), &y = chem::optics::ybar(), &z = chem::optics::zbar();
+	chem::optics::Xyz seen{};
+	double white = 0.0;
+	for (size_t i = 0; i < a.size(); ++i) {
+		const double through = light[i] * chem::portable::exp(-a[i] * 2.302585092994046);
+		white += light[i] * y[i];
+		seen.x += through * x[i];
+		seen.y += through * y[i];
+		seen.z += through * z[i];
+	}
+	seen.x /= white;
+	seen.y /= white;
+	seen.z /= white;
+	double rgb[3];
+	to_linear_srgb(seen, rgb);
+	gamut_map(rgb);
+	uint32_t out = 0;
+	for (const double c : rgb) {
+		out = (out << 8) | static_cast<uint32_t>(std::lround(255.0 * std::clamp(srgb_encode(std::clamp(c, 0.0, 1.0)), 0.0, 1.0)));
+	}
+	return (out << 8) | 0xFFu;
 }
 
 } // namespace lab::scan

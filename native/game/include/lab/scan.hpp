@@ -2,6 +2,9 @@
 // An analytical ultracentrifuge's scan (GAME_SPEC §13 analytical ultracentrifuge; Stage 546, T-SEP-10): the absorbance of
 // the cell in its first place against radius, read while the rotor turns, its solvent's taken off as its reference
 // sector's; and what is read of a boundary in it. Pure.
+#include "chem/optics.hpp"
+
+#include <cstdint>
 #include <optional>
 #include <vector>
 
@@ -26,5 +29,9 @@ struct Boundary {
 	double middle_mm = 0.0, spread_mm = 0.0, plateau = 0.0;
 };
 std::optional<Boundary> boundary(const std::vector<double> &mm, const std::vector<double> &a);
+
+// A colour by daylight (D65) through an absorbance at each nanometre, as a screen shows it (0xRRGGBBAA)
+uint32_t seen_through(const chem::optics::Spectrum &a);
+inline constexpr size_t SEEN_EVERY = 3; // (its radii a colour is made at)
 
 } // namespace lab::scan

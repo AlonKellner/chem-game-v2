@@ -1911,6 +1911,7 @@ struct Lab::Impl {
 	double grams(const std::vector<CellId> &cells, SpeciesId s) const; // in all of them
 	// its column's layers for the view, from the top down: each one's liquid, solids, temperature and contents
 	void layers_into(const Item &x, ItemView &v) const;
+	void fronts_into(const Item &x, ItemView &v) const; // (Stage 546)
 	LayerView cell_layer(CellId c) const; // (Stage 97) one cell as a layer
 	bool layered_cell(CellId c) const;
 	// its temperature as a whole: what it would come to mixed (its heat over its heat capacity)
@@ -2063,7 +2064,7 @@ struct Lab::Impl {
 	bool cmd_stop(const json &c, std::string &why);
 	// (Stage 546, GAME_SPEC §13 analytical ultracentrifuge) its scan set; what it reads at each of its radii
 	bool cmd_scan(const json &c, std::string &why);
-	std::vector<double> scan_of(const Item &m) const;
+	std::vector<double> scan_of(const Item &m, std::vector<uint32_t> *seen = nullptr) const;
 	// (Stage 474, GAME_SPEC §13 refractometer, density meter) a sample into its cell, drawn from a vessel; its cell emptied
 	bool cmd_sample(const json &c, std::string &why);
 	bool cmd_empty(const json &c, std::string &why);
