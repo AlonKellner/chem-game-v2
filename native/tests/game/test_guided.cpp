@@ -482,3 +482,18 @@ TEST_CASE("guided: a solid a rated reaction makes from nothing is weighed agains
 	CHECK(std::fabs(now.celsius - fine.celsius) < 0.5);
 	CHECK(std::fabs(now.grams - fine.grams) < 0.005); // half of a balance's 0.01 g
 }
+
+TEST_CASE("guided: a gas burned as a mouth brings it holds the step by how nearly it fills its cell: the room's scent of ethanol burning in a hot crucible takes few steps, and the crucible cools as at short steps (Stage 515)") {
+	// alum's dish after its flame is out: the room's ethanol, some ten parts per million, comes in by its mouth and burns
+	// on the hot dish, none of it left at a step's end and a step's worth at the next one's, held to a fiftieth of itself:
+	// 465 steps of ten seconds. The two are solved over the step (Stage 507), which is right until the step brings more
+	// than fills the cell to the room's fraction, the most an exchange may (E1): past that what burns is short
+	const std::string bench_json = R"({"format": "chem-bench/2", "grid": [28, 15], "room": {"celsius": 20, "air_mol": 0.5}, "items": [
+		{"id": "spirit", "kind": "vessel", "glassware": "beaker", "volume_ml": 50, "wall": "glass", "wall_g": 30, "celsius": 20, "at": [4, 9], "contents": {"ethanol": {"g": 16}}},
+		{"id": "dish", "kind": "vessel", "glassware": "crucible", "volume_ml": 30, "wall": "porcelain", "wall_g": 22, "celsius": 600, "at": [18, 9], "contents": {"magnesium_oxide": {"g": 0.5}}}]})";
+	const Played now = played(bench_json, {}, 60.0, -1, "dish", "magnesium_oxide"), fine = played(bench_json, {}, 60.0, -1, "dish", "magnesium_oxide", -1.0, 0.1, 0.5);
+	MESSAGE("a minute of the crucible cooling: " << now.steps << " steps (" << fine.steps << " at short steps); " << now.celsius << " C (" << fine.celsius << ")");
+	CHECK(fine.celsius > 300.0);
+	CHECK(now.steps < 500); // (1,251 until then: 386.33 C)
+	CHECK(std::fabs(now.celsius - fine.celsius) < 0.2);
+}

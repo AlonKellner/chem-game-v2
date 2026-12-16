@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.534.0 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.534.1 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -105,7 +105,12 @@ solution, then recover pure water and grow copper sulfate crystals.
     changes by its share of that part a step, not of itself, its fraction alike where a mouth makes up the gas: two
     parts per million of ethanol in a cooling dish's air, brought in from the room by its mouth and gone out by it, a
     third of itself each step, held alum's dish at 4 ms; the room's carbon dioxide (four hundred parts) and what a
-    reaction makes keep their own) (Stage 175,
+    reaction makes keep their own) (Stage 515, `docs/TDD_515_ALUM_HELD_BY_TRACES.md`: a solid whose grains no surface law
+    reads is measured by a hundredth of its cell too, as a liquid is; a vapour over a liquid an outlet runs in, which no
+    rate reads, by a hundredth of its gas; and a gas burned as its mouth brings it (§11) by what crossed in the step as
+    a part of what fills its cell to the outside's fraction, the most an exchange may, or as a trace of its gas where
+    that is less: the last of alum's trihydrate and the room's ethanol burning in its dish held it at 465 steps of ten
+    seconds, 87 now) (Stage 175,
     `docs/TDD_175_RATES_MEASURED.md`: **a rated reaction, by what its step held**. Its law integrates its own
     species over the step and holds its driver as the step began (§7), so what a long step misjudges is how far
     the driver moved, not how far each amount about it did. Where every rated reaction of a cell took what its
@@ -1686,7 +1691,8 @@ gas also exchanges with the room's air by **diffusion** through its mouth.
   burned while it did. A gas they burned is held by both over the step, `n′ = r (x_out − n / N) − k n`, from what the
   cell held before the burning, `r` the mouth's rate and `k` the burning's (what it left of the gas is `e^(−kh)` of
   it), less what the last step brought and burned none of (the cell is found `kh / (1 − e^(−kh))` times as full as a
-  steady burning keeps it), and what crosses is the mouth's part; what it adds displaces as much of the gas the cell holds, each by its share,
+  steady burning keeps it), and what crosses is the mouth's part (Stage 515: `k` from what the law asks of the step, not what the last
+  step's correction left of it; a gas it runs out is burned at once); what it adds displaces as much of the gas the cell holds, each by its share,
   and never turns a gas against its fraction nor carries it past equal (E1).
 - **What follows**: an open beaker of water evaporates into the room's air at Stefan's rate (in the model's 20 °C,
   2.338 kPa of vapour; a 250 mL beaker of water loses a few tenths of a gram an hour, its water a little under the
