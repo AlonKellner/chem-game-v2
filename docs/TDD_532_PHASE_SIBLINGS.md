@@ -110,8 +110,9 @@ from 644.
 |---|---|---|
 | step 5: the ice, °C | −9.870 | −9.986 |
 | step 10: the cubes in the emptied beaker beside it, °C | 7.42 | 12.80 |
-| step 12: the same, °C | 14.19 | 16.12 |
-| step 13: the same, °C | 18.05 | 18.64 |
+| step 12: the same, °C | 13.61 | 15.74 |
+| step 12: the melted ice, °C | 4.849 | 4.701 |
+| step 13: the cubes, °C | 17.92 | 18.55 |
 | the cup's conductivity, uS/cm | 0.832 | 0.888 |
 | the cup's pH | 5.644 | 5.615 |
 | the plateaus; what melted (5 g) | as they were | as they were |
@@ -160,5 +161,5 @@ The user approved the heating curve's new record on 2026-12-16.
 | 532.2 | The measured values and the estimators, read at their sources and scored | Done |
 | 532.3 | The family and the phases made with the table | Done |
 | 532.4 | The five solids, ice's vapour; their look, their texts | Done |
-| 532.5 | The table of readings that move; the golden records; the gate | |
+| 532.5 | The table of readings that move; the golden records; the gate | Done |
 | 532.6 | The user's look and sign-off | |
