@@ -7,6 +7,68 @@
     it to its end, 7.4 hours where all ten at once take one, and main's failure was told that late. Simulated on three
     days' jobs, the longest such run falls from 9.1 hours to 4.4; trains and branch gates take what they took.
 
+## 0.520.2 (2026-12-15, Stage 518; a kept beam stands while nothing moved where its rays flew)
+
+- `docs/TDD_518_WHERE_ITS_RAYS_FLEW.md` (GAME_SPEC §12.3, §18 O12; R-GPU-5). The lab is as it was: every digest, record and session.
+  - **A vessel carried along the bench no longer has every other vessel traced again.** A kept beam knows where its rays flew,
+    the scene says where anything moved, and a beam that met neither stands.
+  - **A pixel whose beam stands goes on as settled as it was**, neither coloured again nor started again.
+  - **Pixels whose own rays moved take turns at a hand's pace too**: their count is kept between a hand's moves.
+  - A minute of a person's play, frames over 16.7 ms: peroxide's 320 to 5, mixtures' 110 to 5, ammine's 24 to 4.
+
+## 0.520.1 (2026-12-15, Stage 500; each deposit its own packing and grains)
+
+- `docs/TDD_500_EACH_DEPOSIT.md` (GAME_SPEC §11 "Each deposit its own packing", §20; T-LIQ-20 part 4; the user's ask).
+  - **Each deposit packs at its own share**, by its own grains and under the weight on it: a heap of copper oxide stays
+    a heap under a loose sludge of copper hydroxide, and a sludge with a load on it packs sooner. A sludge kept as several
+    deposits packs as one.
+  - **Each keeps its own grain size**: a coarse heap's does not shrink as fine grains of the same solid form over it.
+  - **A cloud clumps, falls and shades by its own grains**, not by the mean of its and the heap's; a turbidity sensor
+    reads those.
+  - **The picture**: each deposit at its own bulk, a heap standing while the sludge rises about it and hidden
+    where the sludge buries it. Thirteen experiments' records made again, every reading within its resolution but alum's
+    (approved by the user): its drying wait ends 84 s sooner, so 1.1 g more ice is left in its bath; its yield as it was.
+    The per-pixel source is unchanged. A vessel of one kind of grain is as it was, to the bit.
+
+## 0.520.0 (2026-12-15, Stage 520; spectra whose terms are open)
+
+- `docs/TDD_520_OPEN_SPECTRA.md` (R-LIC-1; GAME_SPEC §8, §12.5, §12.6). Three sets of spectra were held under terms that
+  do not let the game pass them on. All three are replaced.
+  - **Neon glows orange-red**, not pink: its lines by a measurement against a calibrated lamp.
+  - **Helium's tube is more orange and mercury's a little greener;** nine of mercury's faint lines are gone. Hydrogen's
+    lines have their light calculated.
+  - **A flame test looks as it did:** its lines come from the National Bureau of Standards' tables.
+  - **Iodine's vapour is a slightly paler violet,** three bands in place of a table, without the fine bands a spectrometer
+    would show.
+
+## 0.519.0 (2026-12-15, Stage 519; what the data lacks can be estimated, and each estimate says how far off it may be)
+
+- `docs/TDD_519_ESTIMATORS.md` (T-GEN-1, R-GEN-2, R-GEN-3; GAME_SPEC §4.1 "Estimators"). No behaviour changes: nothing in
+  play reads an estimate yet, and no value of a substance moved.
+  - **Sixteen methods for eleven kinds of value** (a solid's density, enthalpy, entropy and heat capacity, a gas's, a
+    dissolved form's) work from a species' formula, ions, waters and structure (`data/estimators.json`).
+  - **Each is scored on the game's own measured values,** each left out in turn. `chem_tool estimate` prints the scores,
+    a species' estimates beside its values, and what the tables lack. ctest `estimates_holdout` holds the scores.
+  - **Found by them:** a solubility worked from estimates alone is off by four powers of ten in the middle case, so a
+    measured constant must decide what precipitates. The sum of parts that gives the game's complexes their heat
+    capacities and volumes is too low for every measured form.
+  - Thirteen diffusion coefficients that read as measured are estimates, and now say so.
+
+## 0.517.0 (2026-12-15, Stage 517; no pixel shows light that is not there)
+
+- `docs/TDD_517_FALSE_LIGHT.md` (T-REN-ZOOM-8; GAME_SPEC §12.3, §18 O45; R-GPU-5, R-GPU-1). The lab is as it was.
+  - **The black, cyan and orange pixels of a vessel seen close are gone.** They were no noise of the first rays, as Stage
+    511 had it, but two faults. The wall's light over a narrow strip far off the screen was a difference of two large
+    numbers, 64 times too much or nothing. And past two thirds of the pool of kept beams, the GPU read one pixel in two
+    from a record one place out: its place was carried as a float, which cannot hold it.
+  - **No settled pixel shows less than no light** (**O45**): held over the seams of three tubes at 6x in the gate, and on
+    the GPU itself at every picture a play takes.
+  - **A view at rest takes a lift of the rays' limits** where vessels stand in vessels: it was mostly not told of one, the
+    number that tells it lost in a sum too large for it. Such a view's limits are lifted less often for now (TDD 517 §5).
+  - The tubes settling at 6x, a player's governed frame: 8.3 ms from 13 to 15; the other views as they were.
+  - **The infrared view no longer stands on the visible's rays** in some runs: told apart by a number lost in a sum too.
+  - A first correction is shown at its whole weight, as it was: measured, it is nearer the truth than the estimate alone.
+
 ## 0.516.3 (2026-12-14, Stage 490; wet powders as measured)
 
 - `docs/TDD_490_WET_POWDERS.md` (T-LIQ-19 part 2; the user's choices). Ice looked grey under water; the physics and its

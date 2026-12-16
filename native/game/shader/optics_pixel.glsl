@@ -41,6 +41,7 @@ const int GRID_ROWS = 27;
 const int GRID_SLOTS = 15; // a square's bodies, at most
 const int GRID_VECS = 4; // a square's vec4s: its count, then its bodies
 const int GRID_BASE = HEADER_VECS + MAX_BODIES * BODY_VECS;
+const int STOOD_BASE = GRID_BASE + GRID_COLS * GRID_ROWS * GRID_VECS; // (Stage 518) where bodies moved, then each body's surroundings' signature before
 const int FIELD_X = 16; // (Stage 313) a flame's field's grid: across its half width (lab/flame_field.hpp GRID_X)
 const int FIELD_Z = 48; // and up its height (GRID_Z)
 const int FIELD_HARMONICS = 3; // (Stage 314) its cycle's harmonics, their cosine's and sine's grids after its mean (HARMONICS)
@@ -117,6 +118,7 @@ struct Path {
 	float cover; // how much of the pixel a body covers
 	vec3 glow; // what hot solids emit, linear sRGB: for the key alone (the pass reads each body's glow at 1 nm)
 	vec4 key; // everything the pixel's colour depends on that can change
+	float key_own; // (Stage 518) its w before what its rays may reach beyond its own bodies was added
 	vec2 shape; // and of that, what its rays' ways depend on (Stage 33): its beams are kept while this is the same
 	// and what lies in the bodies it looks through, apart (Stage 33): now (x) and at the frame before (y); and the
 	// rows of the screen between which any of that changed since then (x to y; none: x above y). A ray that passes
@@ -1295,6 +1297,21 @@ bool hidden_at(int body, vec2 p) {
 	return hidden(body) || (in_panel(body) && hand_over(p)) || (of_view(body) && beyond_view(p));
 }
 
+// a key's w with what its rays may reach: how it looks (its refractor's SET's z) and its shapes' signature
+float key_around(Path q, float looks, float shapes) {
+	return q.key_own + 0.73 * looks + 0.61 * q.shape.x + 0.47 * shapes + 0.53 * q.content.x;
+}
+
+// (Stage 517) The shape tag of the vessel that bends a pixel's view (a whole number to 2^20, optics_scene's), with the range
+// it is read in (Stage 46; `range` 1: the infrared, where its rays go other ways) and how often its rays' limits were
+// lifted (Stage 484). What was kept of its rays is another's where this differs. The range turns it about zero, which no
+// float loses; it was a 0.41 added to the sum of every body's tag, rounded away past eight million: by a run's tags, a
+// kept beam of the visible stood for the infrared's, and the picture settled wrong.
+float shape_told(float lie, int range, float lifts) {
+	float told = lie + 0.173 * lifts;
+	return range == 1 ? -1.0 - told : told;
+}
+
 Path path_of(vec2 p, float size) {
 	wall_base = 0;
 	Path q;
@@ -1307,6 +1324,7 @@ Path path_of(vec2 p, float size) {
 	q.cover = 0.0;
 	q.glow = vec3(0.0);
 	q.key = vec4(0.0);
+	q.key_own = 0.0;
 	q.shape = vec2(0.0, 0.0);
 	q.content = vec2(0.0, 0.0);
 	q.zone = vec2(1.0e30, -1.0e30);
@@ -1379,7 +1397,7 @@ Path path_of(vec2 p, float size) {
 			kelvin = row_value(temps + TEMPS_HOTTEST + 1);
 		}
 		if (band_range == 1 || hottest >= 500.0) {
-			q.key.w = q.key.w + 0.00137 * kelvin * w;
+			q.key.x = q.key.x + 0.00137 * kelvin * w; // (Stage 517: by the key's small part, as the lifts' tag below)
 		}
 		// (15: SHAPE_BLOCK; its vec4s 7 and 8: the body's tags, and where what lies in it changed)
 		vec4 tags = shape_vec(i * 15 + 7);
@@ -1392,7 +1410,6 @@ Path path_of(vec2 p, float size) {
 	q.key.y = q.key.y + 13.0 * q.back + 0.001 * (q.glow.x + 2.0 * q.glow.y + 3.0 * q.glow.z);
 	// and the range it is read in (Stage 46): its rays go other ways there
 	q.key.x = q.key.x + 0.37 * float(band_range);
-	q.shape = vec2(q.shape.x + 0.41 * float(band_range), q.shape.y);
 	// Where an opaque thing covers part of the pixel and no vessel bends its view, the wall shows only where it
 	// is uncovered: read over those parts (four across, each by its uncovered share), once, here (Stage 22: a
 	// thin line under the covered part is not seen)
@@ -1418,15 +1435,22 @@ Path path_of(vec2 p, float size) {
 		// and their shapes are in the shape key: a pixel whose rays may go another way is traced again.
 		vec4 behind_changed = shape_vec(q.refractor * 15 + 8);
 		vec4 behind_zone = shape_vec(q.refractor * 15 + 9);
-		q.shape = vec2(q.shape.x, shape_vec(q.refractor * 15 + 7).y);
+		// and the range it is read in (Stage 46), where its rays go other ways
+		float lifts = 0.0;
 #ifdef OPTICS_LIMITS_TAG
 		// (Stage 484) and the lifts' tag: the limits on its rays were lifted since (lab::Detail), so what was kept of them
 		// (a lattice corner, a kept beam, its history) is traced again
-		q.shape = vec2(q.shape.x, q.shape.y + 0.173 * float(OPTICS_LIMITS_TAG));
+		lifts = float(OPTICS_LIMITS_TAG);
+		// (Stage 517) and by the key's small part: its last is a sum of tags, ten million and more where a pixel looks through
+		// a few vessels, and a float there steps by one. The tag's share of it (0.08, by the shape) was rounded away, and
+		// a pixel at rest was not told that its limits were lifted
+		q.key.x = q.key.x + 0.173 * lifts;
 #endif
+		q.shape = vec2(q.shape.x, shape_told(shape_vec(q.refractor * 15 + 7).y, band_range, lifts));
 		q.content = vec2(q.content.x + 1.37 * behind_changed.z, q.content.y + 1.37 * behind_changed.w);
 		q.zone = vec2(min(q.zone.x, behind_zone.x), max(q.zone.y, behind_zone.y));
-		q.key.w = q.key.w + 0.73 * scene_vec(HEADER_VECS + q.refractor * BODY_VECS + 7).z + 0.61 * q.shape.x + 0.47 * q.shape.y + 0.53 * q.content.x;
+		q.key_own = q.key.w;
+		q.key.w = key_around(q, scene_vec(HEADER_VECS + q.refractor * BODY_VECS + 7).z, q.shape.y);
 	}
 	// (Stage 61) within a body's outline: every wall it reads, the wall behind glass
 	wall_base = wall_from(p, q.layers > 0); // (Stage 294: a pixel's past the view, the screen's own)
@@ -1871,10 +1895,19 @@ float wall_span(int profile, float a, float b) {
 	float lo = min(a, b);
 	float hi = max(a, b);
 	WallAt w = wall_at(profile, lo);
-	if (hi - lo < 1.0e-5) {
+	// (Stage 517) One cell's own radiance, not its integral's difference over the width: a cell's place is counted from
+	// its left end, thousands of pixels off past the screen, and in single precision the difference of two such places is
+	// a thousandth of a pixel at the least. Rays that land 0.00002 apart (a beam traced at one wavelength: every one of its
+	// bands' ends lands there, the last bit apart) read 0, 32 or 64 times the wall: the black and coloured dots on the glass
+	// seams seen close, by rays that land far off the screen. Over one edge, by the share each side of it.
+	if (hi < w.right || hi - lo < 1.0e-5) {
 		return w.radiance;
 	}
-	return wall_between(w, wall_at(profile, hi)) / (hi - lo);
+	WallAt v = wall_at(profile, hi);
+	if (v.cell == w.cell + 1) {
+		return mix(v.radiance, w.radiance, (w.right - lo) / (hi - lo));
+	}
+	return wall_between(w, v) / (hi - lo);
 }
 
 // The mean, over the places from x0 to x1 (at0 and at1 are those places), of the row's integral from place
@@ -2554,6 +2587,9 @@ float swept_wall(int profile, float a0, float a, float b0, float b) {
 		return wall_span(profile, 0.5 * (a0 + a), 0.5 * (b0 + b));
 	}
 	WallAt origin = wall_at(profile, a0);
+	if (max(max(a0, a), max(b0, b)) < origin.right && min(min(a0, a), min(b0, b)) >= origin.left) {
+		return origin.radiance; // (Stage 517: one cell's, as wall_span's)
+	}
 	WallAt wall_a = wall_move(profile, origin, a);
 	float m0 = wall_mean(profile, origin, origin, a0, wall_move(profile, origin, b0), b0);
 	float m = wall_mean(profile, origin, wall_a, a, wall_move(profile, wall_a, b), b);
@@ -6100,6 +6136,137 @@ float wall_point(vec2 at);
 // are traced at every read (optics_compose's signature follows the layers behind a body and its complex)
 OPTICS_THREAD bool ray_chained = false;
 
+// ---- where a beam's rays flew (GAME_SPEC §12.3, Stage 518)
+//
+// A ray goes another way only where something comes to stand in it, or leaves it. So the rays' walk (ray_met) says
+// everywhere a ray flies free, from the nearest layer's front to the wall: a box on the screen; and which cells of the
+// screen (12 by 8) it crosses in the nearest layer's depths, once a body has turned it (until then it is at its pixel):
+// a reflection crosses half the screen on its way out, and what is in hand at one place only. A kept beam keeps both (a
+// correction's ray's taken in as it is traced), a lattice's corner its box and whether it crossed that layer; and where
+// the bodies a beam's rays may reach have moved (its surroundings' signature), it stands while the scene says they moved
+// nowhere its rays flew (a vessel carried across the bench passes over a few of the beams' rays and beside all the others').
+OPTICS_THREAD vec4 flew = vec4(1.0e30, 1.0e30, -1.0e30, -1.0e30);
+OPTICS_THREAD uint flew_c0 = 0u; // the cells, two rows of the screen each
+OPTICS_THREAD uint flew_c1 = 0u;
+OPTICS_THREAD uint flew_c2 = 0u;
+OPTICS_THREAD uint flew_c3 = 0u;
+void flew_none() {
+	flew = vec4(1.0e30, 1.0e30, -1.0e30, -1.0e30);
+	flew_c0 = 0u;
+	flew_c1 = 0u;
+	flew_c2 = 0u;
+	flew_c3 = 0u;
+}
+// the cells a stretch from a to b may cross
+void flew_cells(vec2 a, vec2 b) {
+	float x0 = min(a.x, b.x) - 1.0;
+	float x1 = max(a.x, b.x) + 1.0;
+	float y0 = min(a.y, b.y) - 1.0;
+	float y1 = max(a.y, b.y) + 1.0;
+	if (x1 < -400.0 || x0 > 2320.0 || y1 < -400.0 || y0 > 1480.0) {
+		return; // (nothing the scene reads so stands there: MOVED_OFF)
+	}
+	uint c0 = uint(clamp(floor(x0 / 160.0), 0.0, 11.0));
+	uint c1 = uint(clamp(floor(x1 / 160.0), 0.0, 11.0));
+	int r0 = int(clamp(floor(y0 / 135.0), 0.0, 7.0));
+	int r1 = int(clamp(floor(y1 / 135.0), 0.0, 7.0));
+	uint across = (2u << c1) - (1u << c0);
+	for (int r = 0; r < 8; r++) {
+		if (r < r0 || r > r1) {
+			continue;
+		}
+		uint bits = r % 2 == 1 ? across << 12 : across;
+		int pair = r / 2;
+		flew_c0 = pair == 0 ? flew_c0 | bits : flew_c0;
+		flew_c1 = pair == 1 ? flew_c1 | bits : flew_c1;
+		flew_c2 = pair == 2 ? flew_c2 | bits : flew_c2;
+		flew_c3 = pair == 3 ? flew_c3 | bits : flew_c3;
+	}
+}
+// a ray flies free from a to b (`turned`: a body has turned it, or it started at one)
+void flew_by(vec3 a, vec3 b, bool turned) {
+	flew = vec4(min(flew.x, min(a.x, b.x)), min(flew.y, min(a.y, b.y)), max(flew.z, max(a.x, b.x)), max(flew.w, max(a.y, b.y)));
+	vec4 front = scene_vec(STOOD_BASE + 1);
+	float lo = min(a.z, b.z);
+	float hi = max(a.z, b.z);
+	if (!turned || hi < front.y || lo > front.z) {
+		return;
+	}
+	float deep = b.z - a.z;
+	float t0 = 0.0;
+	float t1 = 1.0;
+	if (abs(deep) > 1.0e-3) {
+		float ta = (front.y - a.z) / deep;
+		float tb = (front.z - a.z) / deep;
+		t0 = clamp(min(ta, tb), 0.0, 1.0);
+		t1 = clamp(max(ta, tb), 0.0, 1.0);
+	}
+	flew_cells(vec2(mix(a.x, b.x, t0), mix(a.y, b.y, t0)), vec2(mix(a.x, b.x, t1), mix(a.y, b.y, t1)));
+}
+vec4 flew_crossed() {
+	return vec4(float(flew_c0), float(flew_c1), float(flew_c2), float(flew_c3));
+}
+// The box in one float, as how far it reaches from the place p to each side: n of 0 to 63 a side for n^2 / 2 pixels
+// (63: past 1,900, everywhere), outward; a box read back and kept again is the same.
+float flew_side(float d) {
+	return d > 0.0 ? clamp(ceil(sqrt(2.0 * d) - 1.0e-3), 0.0, 63.0) : 0.0;
+}
+float flew_pack(vec2 p) {
+	if (flew.x > flew.z) {
+		return 0.0;
+	}
+	return flew_side(p.x - flew.x) + 64.0 * flew_side(flew.z - p.x) + 4096.0 * flew_side(p.y - flew.y) + 262144.0 * flew_side(flew.w - p.y);
+}
+vec4 flew_box(float packed_box, vec2 p) {
+	float n3 = floor(packed_box / 262144.0);
+	float rest = packed_box - 262144.0 * n3;
+	float n2 = floor(rest / 4096.0);
+	rest = rest - 4096.0 * n2;
+	float n1 = floor(rest / 64.0);
+	float n0 = rest - 64.0 * n1;
+	return vec4(n0 > 62.5 ? -1.0e30 : p.x - 0.5 * n0 * n0, n2 > 62.5 ? -1.0e30 : p.y - 0.5 * n2 * n2, n1 > 62.5 ? 1.0e30 : p.x + 0.5 * n1 * n1, n3 > 62.5 ? 1.0e30 : p.y + 0.5 * n3 * n3);
+}
+// a box and its cells taken in with what is said to have been flown
+void flew_take(float packed_box, vec4 crossed, vec2 p) {
+	vec4 box = flew_box(packed_box, p);
+	flew = vec4(min(flew.x, box.x), min(flew.y, box.y), max(flew.z, box.z), max(flew.w, box.w));
+	flew_c0 = flew_c0 | uint(crossed.x);
+	flew_c1 = flew_c1 | uint(crossed.y);
+	flew_c2 = flew_c2 | uint(crossed.z);
+	flew_c3 = flew_c3 | uint(crossed.w);
+}
+// whether nothing moved where the rays of the place p flew
+bool flew_clear(float packed_box, vec4 crossed, vec2 p) {
+	vec4 moved = scene_vec(STOOD_BASE);
+	if (scene_vec(STOOD_BASE + 1).x > 0.5) {
+		// what is in hand: over the place itself, or in the cells its rays cross in its layer
+		vec4 cells = scene_vec(STOOD_BASE + 2);
+		return !(p.x > moved.x && p.x < moved.z && p.y > moved.y && p.y < moved.w) &&
+				((uint(crossed.x) & uint(cells.x)) | (uint(crossed.y) & uint(cells.y)) | (uint(crossed.z) & uint(cells.z)) | (uint(crossed.w) & uint(cells.w))) == 0u;
+	}
+	vec4 box = flew_box(packed_box, p);
+	return box.x > moved.z || box.z < moved.x || box.y > moved.w || box.w < moved.y;
+}
+// No body's signature: the visible's are 0 and more, the infrared's -1 and less (shape_told). What the scene says where it
+// had none is -1, and told of the infrared that is 0, the visible's of a vessel with nothing behind it: its rays stood for
+// the infrared's.
+const float NONE_STOOD = -0.5;
+// the signature of what its rays may reach as the scene before had it (as path_of's q.shape.y)
+float stood_before(Path q) {
+	if (q.refractor < 0) {
+		return 0.0;
+	}
+	float was = scene_vec(STOOD_BASE + 3 + q.refractor / 4)[q.refractor % 4];
+	if (was < -0.5) {
+		return NONE_STOOD; // (the scene before had other bodies, or was another view)
+	}
+	float lifts = 0.0;
+#ifdef OPTICS_LIMITS_TAG
+	lifts = float(OPTICS_LIMITS_TAG);
+#endif
+	return shape_told(was, band_range, lifts);
+}
+
 // A ray's walk (GAME_SPEC §12.3, "A ray's next body"; Stage 114, the user's rules): from the eye in, a layer at a time and
 // each layer once. In a layer, the complex its line meets first (one: a vessel and what stands in it or overlaps it,
 // traced at once), and the layer's flat things where the line as it arrives crosses their planes; heading away from
@@ -6224,6 +6391,8 @@ RayMet ray_met(vec2 p, float nm, bool lit) {
 		int spans = 0; // (Stage 96) the bridges it has met: each one vessel, in whichever of its layers (a reflected ray's: afresh)
 		vec3 lp = leg == 0 ? vec3(p.x, p.y, -(scene_vec(3).y + 1.0) * gap - 400.0) : (leg == 1 ? m_p : b_at);
 		vec3 lu = leg == 0 ? vec3(0.0, 0.0, 1.0) : (leg == 1 ? m_u : b_u);
+		bool ended_in = false; // (Stage 518: whether what it met last is where it ends)
+		bool turned = leg > 0; // (and whether a body has turned it)
 		from_fork = leg == 2 && b_here.x > -0.5; // (Stage 133: a later branch inside its body: its tracer first)
 		uint h = 2166136261u;
 		bool lands = true;
@@ -6369,6 +6538,7 @@ RayMet ray_met(vec2 p, float nm, bool lit) {
 				r.span = vec2(min(r.span.x, met.span.x), max(r.span.y, met.span.y)); // (the rows it crossed in its body)
 				lp = met.at;
 				lu = met.toward;
+				ended_in = !met.left || met.solid;
 				if (!met.left || met.solid || lu.z <= 0.05) {
 					// it ended in it; or it leaves toward the eye or sideways: the layers in front of its own
 					done = !met.left || met.solid;
@@ -6461,8 +6631,11 @@ RayMet ray_met(vec2 p, float nm, bool lit) {
 							a_hat = a_hat * met_pass(met, j);
 						}
 					}
+					flew_by(lp, ray_point(lp, lu, met.entry), turned);
+					turned = true;
 					lp = met.at;
 					lu = met.toward;
+					ended_in = !met.left || met.solid;
 					// it ended in it, or it heads away again (the layers behind were all walked): the room
 					done = !met.left || met.solid || lu.z > 0.05;
 				} else {
@@ -6472,6 +6645,7 @@ RayMet ray_met(vec2 p, float nm, bool lit) {
 						r = met_put(r, r.count, vec4(float(which), 0.0, 1.0, 0.0), where_best, 0.0, vec2(0.0, 0.0));
 						r.count = r.count + 1;
 					}
+					flew_by(lp, ray_point(lp, lu, best + 1.0e-3), turned);
 					lp = ray_point(lp, lu, best + 1.0e-3); // (on through what the picture lets pass)
 				}
 				continue;
@@ -6582,8 +6756,12 @@ RayMet ray_met(vec2 p, float nm, bool lit) {
 						}
 						bent_count = bent_count + 1;
 					}
+					// (where the line as it came crosses the layer's plane too: its flat things are met there)
+					flew_by(ap, ray_point(ap, au, max(met.entry, (z - ap.z) / au.z)), turned);
+					turned = true;
 					lp = met.at;
 					lu = met.toward;
+					ended_in = !met.left || met.solid;
 					if (gone) {
 						lands = false;
 						r.x = 100000.0; // (one place for every ray that never reaches the wall: it shows the room in front)
@@ -6644,6 +6822,8 @@ RayMet ray_met(vec2 p, float nm, bool lit) {
 					r.ways = GRATING_WAYS;
 					float across = lu.x + float(way_order(ray_way)) * nm / max(scene_vec(HEADER_VECS + k * BODY_VECS + 2).x, 1.0);
 					float sine2 = across * across + lu.y * lu.y;
+					flew_by(lp, vec3(at_k.x, at_k.y, zk), turned);
+					turned = true;
 					lp = vec3(at_k.x, at_k.y, zk);
 					ended = sine2 >= 0.9975; // (as a ray that leaves a vessel nearly sideways does not reach the wall)
 					if (!ended) {
@@ -6677,6 +6857,11 @@ RayMet ray_met(vec2 p, float nm, bool lit) {
 			alone_count = 0;
 #endif
 			last = first - 1;
+		}
+		if (!ended_in && !cut_off) {
+			// (Stage 518) on to the wall, or back past the nearest layer's front (where a ray from the eye sets out)
+			float far = lu.z > 0.0 ? wall - lp.z : lp.z + (scene_vec(3).y + 1.0) * gap + 400.0;
+			flew_by(lp, ray_point(lp, lu, clamp(far / max(abs(lu.z), 1.0e-4), 0.0, 1.0e5)), turned);
 		}
 		float side = scene_vec(3).z;
 		if (side > 0.0 && !cut_off) {
@@ -6881,6 +7066,17 @@ OPTICS_THREAD float correction_share = 1.0;
 // (Stage 248) the rows the corrections' rays passed in bodies something lies in, since it was emptied: a kept beam's
 // record takes them into the rows its rays passed (docs/TDD_248_PARTED_SPANS.md)
 OPTICS_THREAD vec2 correction_span = vec2(1.0e30, -1.0e30);
+// (Stage 517) Where a kept beam's record is in the pool, as a job carries it: in two whole numbers. The pool is over 25
+// million vec4s long and a float holds every whole number to 2^24 alone: carried as one, each odd place past it was the
+// place beside it, and a pixel in two past record 254,200 was read from a record one vec4 out (and its rows written so):
+// black and coloured pixels in a close view, on the GPU alone.
+const int BEAM_PLACE = 4096;
+vec2 beam_place_put(int beam) {
+	return vec2(float(beam / BEAM_PLACE), float(beam - (beam / BEAM_PLACE) * BEAM_PLACE));
+}
+int beam_place(float high, float low) {
+	return int(high) * BEAM_PLACE + int(low);
+}
 #ifdef OPTICS_CORRECTIONS_APART
 bool part_put(int beam, Path q, vec2 place, float nm0, float nm1, float nm, float g_lo, float g_hi, float t, float nm_share, float stride, vec3 weight);
 bool corrections_pending(vec3 est, float took);
@@ -7040,6 +7236,7 @@ int corner_at(vec2 corner) {
 void corner_step(vec2 corner) {
 	int at = corner_at(corner);
 	vec2 key = vec2(-1.0, 0.0); // nothing near: its ray goes straight
+	float stood = NONE_STOOD; // (Stage 518: its surroundings' signature as the scene before had it)
 	vec2 content = vec2(0.0, 0.0);
 	vec2 zone = vec2(1.0e30, -1.0e30);
 	bool near = near_any(corner);
@@ -7049,6 +7246,7 @@ void corner_step(vec2 corner) {
 	if (near) {
 		Path q = path_of(corner, 1.0);
 		key = vec2(q.shape.x + 0.5, q.shape.y);
+		stood = stood_before(q);
 		content = q.content;
 		zone = q.zone;
 #ifdef OPTICS_NODES_ASKED
@@ -7056,15 +7254,18 @@ void corner_step(vec2 corner) {
 #endif
 	}
 	vec4 was = corner_vec(at + 2);
-	// (Stage 114: a corner whose ray reached a neighbour of its own layer, passed.w, is traced at every frame)
-	if (was.z == key.x && was.w == key.y && !(corner_vec(at + 3).w > 0.5)) {
+	vec4 passed = corner_vec(at + 3);
+	// (Stage 518: or where what its ray may reach has moved, but nowhere it flew: it goes on under the signature of now)
+	if (was.z == key.x && (was.w == key.y || (was.w == stood && flew_clear(passed.w, vec4(was.x >= 65536.0 ? 16777215.0 : 0.0), corner)))) {
+		if (was.w != key.y) {
+			corner_put(at + 2, vec4(was.x, was.y, key.x, key.y));
+		}
 		// where the bodies are as they were: what lies in them too, or changed only on rows its ray does not pass
-		vec4 passed = corner_vec(at + 3);
 		if (passed.z == content.x) {
 			return;
 		}
 		if (passed.z == content.y && (passed.y < passed.x || passed.y + 0.05 < zone.x || passed.x - 0.05 > zone.y)) {
-			corner_put(at + 3, vec4(passed.x, passed.y, content.x, 0.0));
+			corner_put(at + 3, vec4(passed.x, passed.y, content.x, passed.w));
 			return;
 		}
 	}
@@ -7073,7 +7274,7 @@ void corner_step(vec2 corner) {
 	vec4 ys = vec4(corner.y);
 	uint route = 2166136261u; // (the route of a ray that meets nothing: ray_met's own beginning)
 	bool same = true;
-	ray_chained = false;
+	flew_none();
 	if (near) {
 		int way = ray_way;
 		ray_way = 0;
@@ -7108,8 +7309,9 @@ void corner_step(vec2 corner) {
 	}
 	corner_put(at, xs);
 	corner_put(at + 1, ys);
-	corner_put(at + 2, vec4(float(route & 65535u), float(route >> 16) + (same ? 65536.0 : 0.0), key.x, key.y));
-	corner_put(at + 3, vec4(span.x, span.y, content.x, ray_chained ? 1.0 : 0.0));
+	// (Stage 518: 65536 added to the first half where its ray crossed the nearest layer's depths, turned)
+	corner_put(at + 2, vec4(float(route & 65535u) + ((flew_c0 | flew_c1 | flew_c2 | flew_c3) != 0u ? 65536.0 : 0.0), float(route >> 16) + (same ? 65536.0 : 0.0), key.x, key.y));
+	corner_put(at + 3, vec4(span.x, span.y, content.x, flew_pack(corner)));
 }
 
 // a body the beam's middle ray met, as it lies where the ray crossed its layer (met: the body, how it was met,
@@ -7369,9 +7571,10 @@ Beam beam_trace(int kind, int side, vec2 p0, vec2 p1, vec2 p2, vec2 p3, vec2 pc,
 				int at = corner_at(p);
 				vec4 kept_route = corner_vec(at + 2);
 				bool same = kept_route.y >= 65536.0;
-				uint first = uint(kept_route.x) + (uint(kept_route.y - (same ? 65536.0 : 0.0)) << 16);
+				bool crossed = kept_route.x >= 65536.0; // (Stage 518)
+				uint first = uint(kept_route.x - (crossed ? 65536.0 : 0.0)) + (uint(kept_route.y - (same ? 65536.0 : 0.0)) << 16);
 				vec4 passed = corner_vec(at + 3);
-				ray_chained = ray_chained || passed.w > 0.5; // (Stage 114: its ray reached a neighbour: the beam is not kept)
+				flew_take(passed.w, vec4(crossed ? 16777215.0 : 0.0), p);
 				m.span = vec2(passed.x, passed.y);
 				m.x = corner_vec(at)[w];
 				m.y = corner_vec(at + 1)[w];
@@ -8699,13 +8902,16 @@ OPTICS_THREAD bool beam_one_way = false; // and every beam of it is of rays that
 // corrections found was found along these rays, and its history follows its colour (the drift rule) as a held one's
 OPTICS_THREAD bool beam_same = false;
 OPTICS_THREAD bool kept_read = true; // (false: a record is written and never read, for holding the two to each other)
-const int KEPT_GEOMETRY = 48; // (Stage 109: 25 and the beam's mirror; Stage 169: its later branches as geometry; Stage 281: the body each met next; Stage 382: its gas)
+const int KEPT_GEOMETRY = 49; // (Stage 109: 25 and the beam's mirror; Stage 169: its later branches as geometry; Stage 281: the body each met next; Stage 382: its gas; Stage 518: the cells its rays cross)
 const int KEPT_BEAM = KEPT_GEOMETRY + 1 + KEPT_WALLS; // (Stage 201: and the wall under it, a head and KEPT_WALLS vec4s)
 #ifndef KEPT_MOST
 #define KEPT_MOST 1
 #endif
 
-void keep_beam(int at, Beam b, float g_lo, float g_hi, float share, float content) {
+float route_same(Beam b) {
+	return (b.c0 == b.c1 ? 1.0 : 0.0) + (b.c1 == b.c2 ? 2.0 : 0.0) + (b.c2 == b.c3 ? 4.0 : 0.0);
+}
+void keep_beam(int at, Beam b, float g_lo, float g_hi, float share, float content, vec2 p) {
 	kept_put(at, vec4(g_lo, g_hi, share, float(b.form) + (b.one ? 4.0 : 0.0) + (b.straight ? 8.0 : 0.0)));
 	kept_put(at + 1, b.x0);
 	kept_put(at + 2, b.y0);
@@ -8729,7 +8935,8 @@ void keep_beam(int at, Beam b, float g_lo, float g_hi, float share, float conten
 	// (Stage 281: its layers and ways in one, its guard's third and fourth bodies)
 	kept_put(at + 20, vec4(float(b.layers) + 8.0 * float(b.ways), guard_pack(b.gset.z, b.gset.w), b.bend, b.reach));
 	// (a route is 32 bits: in two halves, each a whole number a float holds)
-	kept_put(at + 21, vec4(float(b.c0 & 65535u), float(b.c0 >> 16), (b.c0 == b.c1 ? 1.0 : 0.0) + (b.c1 == b.c2 ? 2.0 : 0.0) + (b.c2 == b.c3 ? 4.0 : 0.0), guard_tag(b.gset)));
+	// (Stage 518: which of its nodes' neighbours go one way over the first half; then where its rays flew, from its pixel)
+	kept_put(at + 21, vec4(float(b.c0 & 65535u) + 65536.0 * route_same(b), float(b.c0 >> 16), flew_pack(p), guard_tag(b.gset)));
 	// the rows its rays passed in bodies that something lies in, and what lay in them. (Stage 248) Where its rays
 	// part, what its corrections found came by other ways: their rays' rows are taken in as they are traced (all
 	// rows were said here, and a level that moved by a hair anywhere in what it looks through traced it again)
@@ -8759,6 +8966,7 @@ void keep_beam(int at, Beam b, float g_lo, float g_hi, float share, float conten
 	kept_put(at + 45, b.nat);
 	kept_put(at + 46, b.gas0); // (Stage 382)
 	kept_put(at + 47, b.gas1);
+	kept_put(at + 48, flew_crossed()); // (Stage 518)
 	kept_put(at + KEPT_GEOMETRY, vec4(-1.0, -1.0, -1.0, 0.0)); // (Stage 201: no walls yet)
 }
 
@@ -8775,13 +8983,59 @@ bool kept_as(int at, Beam b, float g_lo, float g_hi, float share) {
 	same = same && kept_vec(at + 16) == b.pass0 && kept_vec(at + 17) == b.chord0 && kept_vec(at + 18) == b.pass1 && kept_vec(at + 19) == b.chord1;
 	vec4 route = kept_vec(at + 21);
 	same = same && kept_vec(at + 20) == vec4(float(b.layers) + 8.0 * float(b.ways), guard_pack(b.gset.z, b.gset.w), b.bend, b.reach);
-	same = same && route.x == float(b.c0 & 65535u) && route.y == float(b.c0 >> 16);
-	same = same && route.z == (b.c0 == b.c1 ? 1.0 : 0.0) + (b.c1 == b.c2 ? 2.0 : 0.0) + (b.c2 == b.c3 ? 4.0 : 0.0);
+	same = same && route.x == float(b.c0 & 65535u) + 65536.0 * route_same(b) && route.y == float(b.c0 >> 16);
 	same = same && kept_vec(at + 22).w == guard_pack(b.gset.x, b.gset.y) && kept_vec(at + 23) == b.absorb0 && kept_vec(at + 24) == b.absorb1;
 	same = same && kept_vec(at + 29) == b.bshare0 && kept_vec(at + 30) == b.bown0 && kept_vec(at + 31) == b.bpass0 && kept_vec(at + 32) == b.bchord0;
 	same = same && kept_vec(at + 34) == b.bat0 && kept_vec(at + 35) == b.bshare1 && kept_vec(at + 36) == b.bown1 && kept_vec(at + 37) == b.bpass1;
 	same = same && kept_vec(at + 38) == b.bchord1 && kept_vec(at + 40) == b.bat1 && kept_vec(at + 41) == b.nhas && kept_vec(at + 42) == b.npass;
 	return same && kept_vec(at + 43) == b.nchord && kept_vec(at + 44) == b.nabs && kept_vec(at + 45) == b.nat && kept_vec(at + 46) == b.gas0 && kept_vec(at + 47) == b.gas1;
+}
+
+// (Stage 518) Whether pixel q's record (its head, `own`: this pixel's, its beams fitting) is for the shape the pixel
+// looks through now: its own bodies as they were, and what its rays may reach as it was, or as the scene before had it
+// and moved nowhere its beams' rays flew. Then it is for now's, and says so.
+bool record_stands(Path q, vec4 head, float pixel) {
+	if (!(head.x == q.shape.x && head.z == pixel && head.w > 0.5)) {
+		return false;
+	}
+	if (head.y == q.shape.y) {
+		return true;
+	}
+	if (head.y != stood_before(q)) {
+		return false;
+	}
+	for (int i = 0; i < KEPT_MOST; i++) {
+		if (i >= int(head.w)) {
+			break;
+		}
+		if (!flew_clear(kept_vec(kept_slot + 1 + i * KEPT_BEAM + 21).z, kept_vec(kept_slot + 1 + i * KEPT_BEAM + 48), vec2(q.x, q.y))) {
+			return false;
+		}
+	}
+	kept_put(kept_slot, vec4(head.x, q.shape.y, head.z, head.w));
+	return true;
+}
+
+// (Stage 518) The key a pixel's state goes on under: its own; or, where that is the key the scene before gave it (what its
+// rays may reach moved, and looks as it did: a vessel carried across the bench) and its record stands, the key of now: what
+// it shows is what it would show, and it is as settled as it was.
+vec4 key_stood(Path q, vec4 key) {
+	if (q.refractor < 0 || kept_slot < 0 || key.x != q.key.x || key.y != q.key.y || key.z != q.key.z || key.w == q.key.w) {
+		return key;
+	}
+	float looks = scene_vec(STOOD_BASE + 3 + MAX_BODIES / 4 + q.refractor / 4)[q.refractor % 4];
+	if (looks < -0.5 || key.w != key_around(q, looks, stood_before(q)) || !record_stands(q, kept_vec(kept_slot), floor(q.x) + 1920.0 * floor(q.y))) {
+		return key;
+	}
+	return q.key;
+}
+
+// where a correction's rays flew taken into its beam's record (at + 21 and 48)
+void flew_kept(int at, vec2 p) {
+	vec4 route = kept_vec(at + 21);
+	flew_take(route.z, kept_vec(at + 48), p);
+	kept_put(at + 21, vec4(route.x, route.y, flew_pack(p), route.w));
+	kept_put(at + 48, flew_crossed());
 }
 
 Beam kept_beam(int at) {
@@ -8840,10 +9094,9 @@ Beam kept_beam(int at) {
 	b.gas0 = kept_vec(at + 46); // (Stage 382)
 	b.gas1 = kept_vec(at + 47);
 	b.gset = guard_unpack(kept_vec(at + 22).w, rest.y); // (Stage 281)
-	b.c0 = uint(route.x) + (uint(route.y) << 16);
-	// (its other nodes' routes are kept as whether they are the first's: route.z)
-	// (its other nodes' routes are kept as which neighbours go one way: route.z, a bit a piece)
-	float same = route.z;
+	// (its other nodes' routes are kept as which neighbours go one way: over route.x's 16 bits, a bit a piece)
+	float same = floor(route.x / 65536.0);
+	b.c0 = uint(route.x - 65536.0 * same) + (uint(route.y) << 16);
 	bool last = same > 3.5;
 	same = same - (last ? 4.0 : 0.0);
 	bool middle = same > 1.5;
@@ -8877,7 +9130,7 @@ BeamPair beam_means(Path q, int n, float offset, Cuts cuts, float u_first, float
 	beam_nodes = nodes_for(q); // (Stage 465, a study's limit)
 #endif
 	BeamPair pair;
-	ray_chained = false;
+	flew_none();
 	pair.fixed_estimate = vec3(0.0);
 	float half_size = 0.5 * q.size;
 	vec2 p0 = vec2(q.x - half_size, q.y - half_size);
@@ -8905,7 +9158,7 @@ BeamPair beam_means(Path q, int n, float offset, Cuts cuts, float u_first, float
 		vec4 head = kept_vec(kept_slot);
 		were = head.z == pixel ? head.w : 0.0;
 		beam_same = were > 0.5;
-		bool held = head.x == q.shape.x && head.y == q.shape.y && head.z == pixel && head.w > 0.5;
+		bool held = record_stands(q, head, pixel);
 		bool own = head.z == pixel && head.w > 0.5; // (Stage 464: whatever shape its rays found)
 		bool parted_moved = false; // (Stage 248: held through a change of what lies there, its rays parting)
 #ifdef OPTICS_KEEP_HOOK
@@ -9088,10 +9341,10 @@ BeamPair beam_means(Path q, int n, float offset, Cuts cuts, float u_first, float
 						beam_record = kept_slot + 1 + kept * KEPT_BEAM;
 						vec4 rows_were = kept_vec(beam_record + 22);
 						beam_same = beam_same && b.one && float(kept) < were && kept_as(beam_record, b, g_lo, g_hi, share_of_way);
-						keep_beam(beam_record, b, g_lo, g_hi, share_of_way, q.content.x);
+						keep_beam(beam_record, b, g_lo, g_hi, share_of_way, q.content.x, vec2(q.x, q.y));
 #ifdef OPTICS_TWICE_ASKED
 						if ((OPTICS_TWICE_ASKED & 32) != 0) {
-							keep_beam(beam_record, b, g_lo, g_hi, share_of_way, q.content.x + float(shape_vec(0).x > 3.0e38)); // (Stage 253) bit 32: written twice, for timing
+							keep_beam(beam_record, b, g_lo, g_hi, share_of_way, q.content.x + float(shape_vec(0).x > 3.0e38), vec2(q.x, q.y)); // (Stage 253) bit 32: written twice, for timing
 						}
 #endif
 						if (record_held) {
@@ -9156,6 +9409,9 @@ BeamPair beam_means(Path q, int n, float offset, Cuts cuts, float u_first, float
 						vec4 passed = kept_vec(beam_record + 22);
 						kept_put(beam_record + 22, vec4(min(passed.x, correction_span.x), max(passed.y, correction_span.y), passed.z, passed.w));
 					}
+					if (beam_record >= 0) {
+						flew_kept(beam_record, vec2(q.x, q.y)); // (Stage 518: and where they flew)
+					}
 				}
 			}
 		}
@@ -9186,7 +9442,6 @@ BeamPair beam_means(Path q, int n, float offset, Cuts cuts, float u_first, float
 	}
 	ray_way = 0;
 	if (keeping) {
-		fits = fits && !ray_chained; // (Stage 114: a ray of it reached what its history does not follow)
 		beam_same = beam_same && fits && float(kept) == were;
 		kept_put(kept_slot, vec4(q.shape.x, q.shape.y, pixel, fits ? float(kept) : -1.0));
 	}
@@ -9639,7 +9894,7 @@ bool colour_waits(Path q, vec4 key) {
 		return false;
 	}
 	vec4 head = kept_vec(kept_slot);
-	if (!(head.x == q.shape.x && head.y == q.shape.y && head.z == floor(q.x) + 1920.0 * floor(q.y) && head.w > 0.5)) {
+	if (!record_stands(q, head, floor(q.x) + 1920.0 * floor(q.y))) {
 		return false;
 	}
 	// Its record is carried through a change of what lies in the bodies it looks through, as its step carries it

@@ -833,6 +833,18 @@ cg_status cg_ui_optics_compare(cg_ui *ui, const uint8_t *rgba, int32_t width, in
 	}
 }
 
+cg_status cg_optics_light(const float *history, const float *estimate, int64_t pixels) {
+	if (history == nullptr || estimate == nullptr || pixels <= 0) {
+		return fail(CG_ERR_INVALID_ARGUMENT, "cg_optics_light: no images");
+	}
+	try {
+		const std::string dark = lab::check_O45(history, estimate, static_cast<size_t>(pixels));
+		return dark.empty() ? CG_OK : fail(CG_ERR_INTERNAL, dark.c_str());
+	} catch (const std::exception &e) {
+		return fail(CG_ERR_INTERNAL, e.what());
+	}
+}
+
 void cg_ui_zoom(cg_ui *ui, float x, float y, float factor) {
 	if (ui != nullptr) {
 		ui->ui->zoom(x, y, factor);

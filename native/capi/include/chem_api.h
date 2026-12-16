@@ -403,7 +403,7 @@ typedef struct cg_optics {
  * (GAME_SPEC §12.3, Stage 33): a record of this many vec4s for each pixel of a
  * rectangle of `rectangles`, written and read by the per-pixel source alone
  * (kept_vec, kept_put), zero at first. */
-#define CG_OPTICS_KEPT_VECS 66
+#define CG_OPTICS_KEPT_VECS 67
 #define CG_OPTICS_RELAY_VECS 4
 /* And it gives the pixels read by their own rays a budget of their own: this
  * many points a frame over the whole screen (a point of theirs is a ray, or a
@@ -427,6 +427,12 @@ typedef struct cg_optics_parity {
 } cg_optics_parity;
 
 CG_API cg_status cg_ui_optics_compare(cg_ui *ui, const uint8_t *rgba, int32_t width, int32_t height, cg_optics_parity *out);
+
+/* Whether a host's own images of the pass hold light (GAME_SPEC §18: O45):
+ * `history` and `estimate`, a vec4 a pixel (the history's mean correction and
+ * its points; the fixed estimate). CG_OK, or CG_ERR_INTERNAL where a settled
+ * pixel shows less than no light: cg_last_error says how many and where. */
+CG_API cg_status cg_optics_light(const float *history, const float *estimate, int64_t pixels);
 
 /* A demo of the optical pass alone (GAME_SPEC §12.3), no chemistry: "prism", a
  * prism of flint glass in a dark room before a slit of white light. It is

@@ -281,7 +281,7 @@ int main(void) {
 		fprintf(stderr, "the draw list is not in two parts around the optical pass\n");
 		return 1;
 	}
-	if (cg_ui_optics(ui, &optics) != CG_OK || optics.vec_count != 12 + 8 * 5 + 256 * 12 + 48 * 27 * 4 || optics.table[0] < 1.0f || optics.revision == 0 || optics.row_count < 1 * 11 * (401 + 301) || optics.row_count % (11 * (401 + 301)) != 0 || /* (Stage 316: 12 vecs a body; Stage 382: 11 rows a set) */
+	if (cg_ui_optics(ui, &optics) != CG_OK || optics.vec_count != 12 + 8 * 5 + 256 * 12 + 48 * 27 * 4 + 3 + 2 * 256 / 4 /* (Stage 518: what moved) */ || optics.table[0] < 1.0f || optics.revision == 0 || optics.row_count < 1 * 11 * (401 + 301) || optics.row_count % (11 * (401 + 301)) != 0 || /* (Stage 316: 12 vecs a body; Stage 382: 11 rows a set) */
 			optics.line_count != 256 || optics.light_count != 2 * (4097 + 401) || optics.rows == NULL || optics.lights == NULL || optics.lights[4 * 4096 + 2] < 0.99f || optics.phase < 0.0f || optics.phase >= 64.0f) { /* (Stage 233: the phase) */
 		/* (Stage 246) the cup first; after it, the cabinet's parts' boxes as bodies (each with its spectra's rows) until
 		 * their pictures are captured (capturing them all here would cost some 13 s of the CPU) */
@@ -312,6 +312,12 @@ int main(void) {
 	parity.size = sizeof parity;
 	if (cg_ui_optics_compare(ui, picture, 64, 36, &parity) != CG_OK || parity.covered != 0 || cg_ui_optics_compare(ui, NULL, 64, 36, &parity) != CG_ERR_INVALID_ARGUMENT) {
 		fprintf(stderr, "the comparison did not find the corner of the screen empty\n");
+		return 1;
+	}
+	/* (Stage 517) a pass's own images: a settled pixel with less than no light is refused, said where */
+	static const float history[8] = { 0.0f, 0.0f, 0.0f, 128.0f, -3.0f, -3.0f, -3.0f, 128.0f }, estimate[8] = { 0.7f, 0.7f, 0.7f, 0.0f, 0.7f, 0.7f, 0.7f, 0.0f };
+	if (cg_optics_light(history, estimate, 1) != CG_OK || cg_optics_light(history, estimate, 2) != CG_ERR_INTERNAL || strstr(cg_last_error(), "pixel 1") == NULL || cg_optics_light(NULL, estimate, 1) != CG_ERR_INVALID_ARGUMENT) {
+		fprintf(stderr, "a picture's light was not held to O45: %s\n", cg_last_error());
 		return 1;
 	}
 	/* Stage 13: signals with the pointer and the keys: a timer of 2 s out of the drawer, an alarm, a wire between them */
