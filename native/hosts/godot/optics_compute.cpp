@@ -61,7 +61,7 @@ layout(set = 0, binding = 22, std430) restrict buffer RelayBuffer { vec4 v[]; } 
 layout(push_constant, std430) uniform Params { int frame; int parity; float budget; float pixels; int left; int top; int right; int bottom; int kept; int stamp; float rays; float dt; vec4 view_now; vec4 view_from; vec4 room; int mode; float level; int rect; int listed; int plain; int apart; float phase; float phase_step; } params;
 // (Stage 90) the display's exposure: what it is, what the pixels are shown at, whether they are shown again this frame,
 // its target; and the meter's 16 x 9 blocks' summed light (a 256th of the room's white a unit)
-layout(set = 0, binding = 23, std430) restrict buffer ExposureBuffer { float e; float shown_e; uint reshow; float target; uint sums[144]; } exposure_buffer;
+layout(set = 0, binding = 23, std430) restrict buffer ExposureBuffer { float e; float shown_e; uint reshow; float target; uint sums[144]; float hidden_e; } exposure_buffer;
 // (Stage 96) the frame's rectangles of pixels read by their own rays, in the order of their passes: left, top, right,
 // bottom (on the screen)
 layout(set = 0, binding = 24, std430) restrict readonly buffer RectBuffer { ivec4 v[]; } rect_buffer;
@@ -282,6 +282,14 @@ void main() {
 		exposure_buffer.shown_e = shown;
 		exposure_buffer.reshow = 0u;
 	}
+	// (Stage 549) what an open panel hides is not shown again as the exposure moves: the exposure it was shown at is kept
+	// from the panel's opening (params.left: one is open), and where it has gone, or the view has carried its place into
+	// sight (params.top), and the exposure moved meanwhile, every pixel is shown again
+	float hidden = exposure_buffer.hidden_e;
+	if (params.top != 0 && hidden > 0.0 && abs(log(exposure_buffer.shown_e / hidden)) > 0.005) {
+		exposure_buffer.reshow = 1u;
+	}
+	exposure_buffer.hidden_e = params.left == 0 ? 0.0 : hidden > 0.0 && params.top == 0 ? hidden : exposure_buffer.shown_e;
 }
 #elif defined(OPTICS_RESAMPLE_PASS)
 // A view's change (Stage 42): what each pixel shows, carried from the anchor's pixels to the view now (mode 0, while
@@ -1437,7 +1445,7 @@ void OpticsCompute::upload(const cg_optics &optics) {
 	if (!exposure_.is_valid()) {
 		// (Stage 90) the exposure at 1, shown at 1, nothing to show again, the target 1; the sums nothing
 		godot::PackedByteArray start;
-		start.resize(4 * (4 + 144));
+		start.resize(4 * (4 + 144 + 1));
 		start.fill(0);
 		const float one = 1.0f;
 		std::memcpy(start.ptrw(), &one, 4);
@@ -1812,16 +1820,7 @@ void OpticsCompute::run(double budget, bool again) {
 		rd_->buffer_update(asked_, 24, 4, bytes);
 		unkept_sent_ = unkept_;
 	}
-	if (show_again_) {
-		// (Stage 549) a panel has gone: what it hid is shown as of now, with the exposure and the bubbles' phase that moved
-		// meanwhile (a settled pixel is otherwise shown again only in the frame either moves)
-		godot::PackedByteArray bytes;
-		bytes.resize(4);
-		const uint32_t one = 1;
-		std::memcpy(bytes.ptrw(), &one, 4);
-		rd_->buffer_update(exposure_, 8, 4, bytes);
-		show_again_ = false;
-	}
+	phase_moved_ = show_again_ ? 1 : phase_moved_; // (Stage 549: the bubbles a panel hid, at the phase now)
 	stamp_ = stamp_ % 8000000 + 1; // (a float holds it and a half more exactly, Stage 495; 0 is no run)
 	// (Stage 90) the frame's seconds, for the exposure's step: none for a frame run again. (Stage 280) the host's frame's,
 	// as it gave them (set_frame_seconds): a play's exposure steps alike at every run
@@ -2047,7 +2046,9 @@ void OpticsCompute::run(double budget, bool again) {
 	rd_->compute_list_add_barrier(list);
 	pass_seen(METER);
 	rd_->compute_list_add_barrier(list);
-	pass_over(EXPOSE, 0, 0, 1, 1);
+	const int32_t open = covers_.empty() ? 0 : 1, gone = show_again_ ? 1 : 0; // (Stage 549: told in its place's stead, one group)
+	pass_over(EXPOSE, open, gone, open + 1, gone + 1);
+	show_again_ = false;
 	rd_->compute_list_end();
 	if (pass_times) {
 		const double t = stall_ms();

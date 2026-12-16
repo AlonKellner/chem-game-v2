@@ -202,7 +202,7 @@ private:
 	float phase_ = -1.0f; // (Stage 233)
 	int32_t phase_moved_ = 0;
 	std::vector<float> covers_; // (Stage 549) what the open panels hide (cg_optics.covers)
-	bool show_again_ = false; // and one has gone since the last run: every pixel's picture shown again
+	bool show_again_ = false; // and one has gone, or the view carried its place into sight, since the last run
 	float phase_span_ = 0.0f; // (Stage 314)
 	bool groups_ = false; // (Stage 114) whether a body stands in another: the passes compiled with OPTICS_GROUPS
 	std::vector<int32_t> rectangle_groups_; // (Stage 114) each rectangle's: whether its passes run with OPTICS_GROUPS

@@ -409,7 +409,7 @@ typedef struct cg_optics {
 	uint64_t wall_tiles_revision;
 	/* Stage 549 (GAME_SPEC §12.3): the parts of the screen an open panel hides (left, top, right, bottom each, whole tiles of
 	 * 8 pixels by 32): `rectangles` leaves them out already; a host's pass over the whole screen and its exposure's meter leave
-	 * them out too, and where one goes every pixel's picture is shown again (the exposure may have moved meanwhile). */
+	 * them out too, and where one goes the picture is shown again if the exposure has moved meanwhile. */
 	int32_t cover_count;
 	const float *covers; /* 4 * cover_count floats */
 } cg_optics;
