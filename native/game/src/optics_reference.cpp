@@ -444,8 +444,8 @@ void build(Built &out, int body, int core, double nm, double z_axis) {
 				inside.band_from[k] = shader::row_value(e + 1);
 				inside.band_to[k] = shader::row_value(e + 2);
 				inside.band_middle[k] = shader::row_value(e + 3);
-				inside.band_down[k] = shader::row_value(e + 4);
-				inside.band_up[k] = shader::row_value(e + 5);
+				inside.band_down[k] = shader::row_value(e + optics_layout::BAND_INDEX_RUNS);
+				inside.band_up[k] = shader::row_value(e + optics_layout::BAND_INDEX_RUNS + 1);
 				inside.band_n2[k] = n * n;
 			}
 		}
@@ -2363,6 +2363,7 @@ void OpticsFrames::frame(const OpticsScene &scene) {
 	f.turns_blind = turns_blind_;
 	f.turns_unforeseen = turns_unforeseen_;
 	f.kept = static_cast<double>(changed_kept_);
+	f.moved_kept = static_cast<double>(moved_kept_);
 	f.asked = asked_;
 	f.ray_asked = ray_asked_;
 	f.beams_traced = beams_traced_;
@@ -2389,6 +2390,9 @@ void OpticsFrames::frame(const OpticsScene &scene) {
 	idled_ = f.idled;
 	waiting_ = f.waiting;
 	most_waited_ = f.most_waited;
+	moved_ = f.moved;
+	moved_kept_ = std::max(static_cast<int64_t>(moved_), moved_kept_ - moved_kept_ / 8);
+	moved_waiting_ = f.moved_waiting;
 	++frame_;
 }
 
@@ -2550,6 +2554,14 @@ int optics_colour_stride_past(double changed, double points, double before) {
 	return static_cast<int>(shader::to_double(shader::colour_stride_past(shader::real(changed), shader::real(points), shader::real(before))));
 }
 
+int optics_moved_stride(double moved, double before) {
+	return static_cast<int>(shader::to_double(shader::moved_stride(shader::real(moved), shader::real(before))));
+}
+
+double optics_moved_a_frame() {
+	return shader::to_double(shader::MOVED_A_FRAME);
+}
+
 double optics_colour_points(double changed, double points) {
 	return shader::to_double(shader::colour_points(shader::real(changed), shader::real(points)));
 }
@@ -2590,7 +2602,7 @@ std::string check_O41(const OpticsFrames &whole, const OpticsFrames &idle, const
 	return "";
 }
 
-std::string check_O42(const OpticsFrames &frames, int64_t kept_before) {
+std::string check_O42(const OpticsFrames &frames, int64_t kept_before, int64_t moved_before) {
 	char buffer[240];
 	const int most = optics_colour_stride_most();
 	if (frames.most_waited() >= most) {
@@ -2610,6 +2622,17 @@ std::string check_O42(const OpticsFrames &frames, int64_t kept_before) {
 		std::snprintf(buffer, sizeof buffer, "O42: %lld pixels of %lld changed coloured again in a frame whose budget has room for %.0f (%lld counted before it: a stride of %d)", static_cast<long long>(coloured),
 				static_cast<long long>(frames.changed()), room, static_cast<long long>(kept_before), stride);
 		return buffer;
+	}
+	if (moved_before >= 0) {
+		const double whole = static_cast<double>(frames.step()) * frames.step(), a_frame = optics_moved_a_frame() / whole;
+		const int moves = optics_moved_stride(static_cast<double>(moved_before) * whole, 0.0);
+		const int64_t traced = frames.moved() - frames.moved_waiting();
+		const double over = std::max(static_cast<double>(frames.moved()) - moves * a_frame, 0.0) / most;
+		if (moves < most && static_cast<double>(traced) > 1.5 * (a_frame + over) + 4.0 * tile) {
+			std::snprintf(buffer, sizeof buffer, "O42: %lld pixels of %lld whose rays moved traced again in a frame that has room for %.0f (%lld counted before it: a stride of %d)", static_cast<long long>(traced),
+					static_cast<long long>(frames.moved()), a_frame, static_cast<long long>(moved_before), moves);
+			return buffer;
+		}
 	}
 	return "";
 }
@@ -3104,8 +3127,10 @@ std::string check_O1(const OpticsScene &scene) {
 					const auto beyond = [&](int at, double sign) {
 						return at >= 0 && at < bands && sign * (scene.rows[table + 1 + BAND_STRIDE * static_cast<size_t>(at) + 3] - middle) > 0.0;
 					};
-					if (!(middle >= from && middle <= to) || !(down >= 0.0 && down <= 1.0 && up >= 0.0 && up <= 1.0) || (down > 0.0 && !beyond(k - 1, -1.0)) ||
-							(up > 0.0 && !beyond(k + 1, 1.0))) {
+					const auto runs = [&](double under_it, double over_it) {
+						return under_it >= 0.0 && under_it <= 1.0 && over_it >= 0.0 && over_it <= 1.0 && !(under_it > 0.0 && !beyond(k - 1, -1.0)) && !(over_it > 0.0 && !beyond(k + 1, 1.0));
+					};
+					if (!(middle >= from && middle <= to) || !runs(down, up) || !runs(scene.rows[e + BAND_INDEX_RUNS], scene.rows[e + BAND_INDEX_RUNS + 1])) { // (Stage 537: its index's too)
 						std::snprintf(text, sizeof text, "O1: body %d: its band %d's middle %g is not within %g to %g, or it runs on by %g and %g", i, k, middle, from, to, down, up);
 						return text;
 					}

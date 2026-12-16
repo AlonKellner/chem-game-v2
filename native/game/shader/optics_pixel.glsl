@@ -54,8 +54,9 @@ const int LWIR_ROW = 301; // a row's long-wave segment (Stage 46): at 20 nm from
 const int ROWS_PER_SET = 11;
 const int BUBBLE_ROW = 6; // what a vessel's bubbles turn back, their albedo (Stage 45)
 const int BANDS_ROW = 7; // a layered vessel's bands (Stage 47)
-const int BAND_STRIDE = 6; // (Stage 455) a band's entry: its set, bottom, top, middle, the shares it runs on into its neighbours by
-const int MAX_BANDS = 55; // (Stage 316: under HELD_AT)
+const int BAND_STRIDE = 8; // (Stage 455) a band's entry: its set, bottom, top, middle, the shares it runs on into its neighbours by
+const int BAND_INDEX_RUNS = 6; // (Stage 537) and from here those its index does
+const int MAX_BANDS = 41; // (Stage 316: under HELD_AT)
 const int LIQUID_K_ROW = 8; // its liquid's k: a metal's (Stage 78)
 const int GAS_ROW = 9; // (Stage 382) what the gas over its contents takes from the light, 1/cm: iodine's violet
 const int TEMPS_ROW = 10; // a vessel's temperatures by height, its wall's and its contents' (Stage 53)
@@ -625,6 +626,9 @@ float bubble_weight(float x_cm, float z_cm, float t, float n, float chord_cm, fl
 	float density = 3.14159265358979 * rz * rz / (BUBBLE_LANE_CM * u * BUBBLE_SLOT_S); // pi r^2 a bubble of a slot
 	float expected = 0.0;
 	for (int j = 0; j < BUBBLE_EACH; ++j) {
+		if (per_slot <= float(j)) {
+			break; // (Stage 537: nought from here on, its logarithms not taken)
+		}
 		expected = expected + bubble_share(per_slot, j);
 	}
 	expected = expected * density;
@@ -640,6 +644,11 @@ float bubble_weight(float x_cm, float z_cm, float t, float n, float chord_cm, fl
 	float first = max(floor((t - (z_cm + reach) / u) / BUBBLE_SLOT_S), last - float(BUBBLE_WINDOW - 1));
 	float sum = 0.0;
 	for (int i = lane - 1; i <= lane + 1; ++i) {
+		// (Stage 537) a lane beside whose nearest edge lies past a bubble's reach has none that reach here: seen close, a
+		// pixel's width small, most (a hair more than the reach is left: the same sum, to the bit)
+		if (i != lane && abs(x_cm - float(max(i, lane)) * BUBBLE_LANE_CM) > 1.001 * reach) {
+			continue;
+		}
 		for (int k = 0; k < BUBBLE_WINDOW; ++k) {
 			float slot = first + float(k);
 			if (slot > last) {
@@ -3642,7 +3651,7 @@ int inside_medium(int block, vec3 p) {
 // (Stage 460, GAME_SPEC §12.3 "A gradient bends light") A graded liquid: its index by its bands (the head's thirteenth
 // vec4's w: its band table's set and one; 0: none), the truth's own (lab/optics_trace.hpp: Graded, Bend), step for step.
 // In each half of a band the index's square is linear in the level: the band's own at its middle, running on toward
-// its neighbour's as its colour does (band_in): n^2 = a + b * level over [lo, hi]; a half's end at its stratum's
+// its neighbour's by its own share, as its colour does by its (band_in): n^2 = a + b * level over [lo, hi]; a half's end at its stratum's
 // boundary is no end of it (that boundary is the strata's surface, met as it is).
 const float BEND_SAG = 2.0e-3; // how far a ray's way bends from one chord of it, cm
 const int TRACE_BENDS = 24; // the chords a ray's way through a graded liquid is allowed in one shape (then straight)
@@ -3669,7 +3678,7 @@ Graded graded_at(int block, float level, float nm) {
 	}
 	float middle = row_value(e + 3);
 	bool below = level < middle;
-	float alpha = row_value(e + (below ? 4 : 5));
+	float alpha = row_value(e + BAND_INDEX_RUNS + (below ? 0 : 1)); // (Stage 537: its index's own)
 	float own = row_at(int(row_value(e)) * ROWS_PER_SET * ROW + 3 * ROW, nm);
 	g.a = own * own;
 	g.b = 0.0;
@@ -9856,9 +9865,11 @@ BeamPair beam_means(Path q, int n, float offset, Cuts cuts, float u_first, float
 					kept_put(kept_slot + 1 + i * KEPT_BEAM + 22, vec4(passed.x, passed.y, q.content.x, passed.w));
 					// (Stage 248) a beam whose rays part was traced again here, at any change of what lies where it looks:
 					// now it is held, and taken as traced (its history starts again and its first corrections wait, as
-					// they did: the same picture, value for value); only its tracing is spared
+					// they did: the same picture, value for value); only its tracing is spared. (Stage 542) Not where what
+					// changed is on no row at all (a bed seen through: it moves no ray): a change of colour, as a liquid's is,
+					// and its history follows its colour
 					float kind = kept_vec(kept_slot + 1 + i * KEPT_BEAM).w;
-					parted_moved = parted_moved || kind - (kind > 7.5 ? 8.0 : 0.0) < 3.5;
+					parted_moved = parted_moved || (q.zone.x <= q.zone.y && kind - (kind > 7.5 ? 8.0 : 0.0) < 3.5);
 				}
 			}
 		}
@@ -10544,6 +10555,14 @@ float colour_points(float changed, float points) {
 	return min(changed * RAY_POINTS_A_COLOUR / colour_stride(changed, points), points * COLOUR_SHARE);
 }
 
+// (Stage 464; Stage 537 here, by tiles and to eight frames, as the colouring's) How many frames apart a pixel whose own
+// record's rays moved is traced again: `moved` of them the frame before, `before` of this frame's come before it. At most
+// MOVED_A_FRAME a frame (some 2 ms of the full pass on the M3 Pro, 0.45 us each) while each has its turn in eight.
+const float MOVED_A_FRAME = 4096.0;
+float moved_stride(float moved, float before) {
+	return before >= MOVED_A_FRAME || moved > 4.0 * MOVED_A_FRAME ? COLOUR_STRIDE_MOST : moved > 2.0 * MOVED_A_FRAME ? 4.0 : moved > MOVED_A_FRAME ? 2.0 : 1.0;
+}
+
 // Whether it is the turn of the pixel's tile (BATCH_TILE, as the corrections' batches: on the GPU a group of pixels
 // runs as long as its slowest, so turns scattered pixel by pixel save nothing), one frame in `stride`.
 bool colour_turn(vec2 p, int frame, float stride) {
@@ -10557,20 +10576,24 @@ bool colour_turn(vec2 p, int frame, float stride) {
 // kept record is its own for the shape it looks through, and holds. One whose rays may have moved (another shape, or
 // what lies there changed on rows they pass), one newly covered (the record another's), a history starting again: not;
 // those are stepped at once. (It writes: a record that holds through a change takes the change's tag here.)
-bool colour_waits(Path q, vec4 key) {
+// (Stage 537) So (1); or whether it is one to be traced again in turns (2): its record its own, and what its rays found
+// has moved (moved_stride). Neither: 0, stepped now.
+int record_waits(Path q, vec4 key) {
 	if (kept_slot < 0 || key.x == -1.0 || (key.x == q.key.x && key.y == q.key.y && key.z == q.key.z && key.w == q.key.w)) {
-		return false;
+		return 0;
 	}
 	vec4 head = kept_vec(kept_slot);
-	if (!record_stands(q, head, floor(q.x) + 1920.0 * floor(q.y))) {
-		return false;
+	float pixel = floor(q.x) + 1920.0 * floor(q.y);
+	if (!record_stands(q, head, pixel)) {
+		return head.z == pixel && head.w > 0.5 ? 2 : 0;
 	}
 	// Its record is carried through a change of what lies in the bodies it looks through, as its step carries it
 	// (beam_means, Stage 33 and 248): a record stands through a change only as the change is met, for it is held by the
 	// scene's tag before this one and the rows this change touched. A pixel that waited through two would lose it, and
 	// be traced again. Where the rows its rays pass are not touched the record takes the new tag, and the pixel waits; where
 	// they are (its rays moved), where a change was missed, or where a beam's rays part (held, it is taken as traced: its
-	// history starts again, which is its step's to do), nothing is written and it is stepped now.
+	// history starts again, which is its step's to do; Stage 542: not where no row changed), nothing is written and it is
+	// stepped now.
 	if (kept_vec(kept_slot + 1 + 22).z != q.content.x) {
 		float lo = 1.0e30;
 		float hi = -1.0e30;
@@ -10583,11 +10606,14 @@ bool colour_waits(Path q, vec4 key) {
 			lo = min(lo, passed.x);
 			hi = max(hi, passed.y);
 			float kind = kept_vec(kept_slot + 1 + i * KEPT_BEAM).w;
-			parted = parted || kind - (kind > 7.5 ? 8.0 : 0.0) < 3.5;
+			parted = parted || (q.zone.x <= q.zone.y && kind - (kind > 7.5 ? 8.0 : 0.0) < 3.5);
 		}
 		float beside = 1.0 + 0.25 * max(hi - lo, 0.0);
-		if (parted || kept_vec(kept_slot + 1 + 22).z != q.content.y || !(hi < lo || hi + beside < q.zone.x || lo - beside > q.zone.y)) {
-			return false;
+		if (kept_vec(kept_slot + 1 + 22).z != q.content.y || !(hi < lo || hi + beside < q.zone.x || lo - beside > q.zone.y)) {
+			return 2;
+		}
+		if (parted) {
+			return 0;
 		}
 		for (int i = 0; i < KEPT_MOST; i++) {
 			if (i >= int(head.w)) {
@@ -10597,7 +10623,10 @@ bool colour_waits(Path q, vec4 key) {
 			kept_put(kept_slot + 1 + i * KEPT_BEAM + 22, vec4(passed.x, passed.y, q.content.x, passed.w));
 		}
 	}
-	return true;
+	return 1;
+}
+bool colour_waits(Path q, vec4 key) {
+	return record_waits(q, key) == 1;
 }
 
 // Whether a pixel's step this frame would leave it as it is: its content as it was, what it asks (`aux.z`, as its last
