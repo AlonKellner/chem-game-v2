@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-16, Stage 527; the pour panel's pour no longer stops the picture)
+## 0.527.0 (2026-12-16, Stage 527; the pour panel's pour no longer stops the picture)
 
 - `docs/TDD_527_POUR_BESIDE.md` (GAME_SPEC §13.1; R-GPU-5). The lab is as it was: every digest, record and session.
   - **Pressing Pour no longer freezes the screen** while the lab works the pour out (up to 2 s, in titrations,
