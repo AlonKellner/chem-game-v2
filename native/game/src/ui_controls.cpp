@@ -2,6 +2,7 @@
 #include "ui_kinds.hpp"
 #include "chem/math.hpp"
 #include "chem/quantity.hpp"
+#include "lab/scan.hpp"
 #include "lab/reasons.hpp"
 
 namespace lab {
@@ -364,6 +365,49 @@ auto Ui::Impl::spin_rects(int index, SpinControls &r) const -> bool {
 	r.faster = Rect{ READOUT.x + 176, top + 40, 30, 30 };
 	r.shorter = Rect{ READOUT.x + 236, top + 40, 30, 30 };
 	r.longer = Rect{ READOUT.x + 396, top + 40, 30, 30 };
+	return true;
+}
+
+auto Ui::Impl::scan_rects(int index, ScanControls &r) const -> bool {
+	SpinControls c;
+	if (!kind_takes(view.items[static_cast<size_t>(index)].kind, "scan") || !spin_rects(index, c)) {
+		return false;
+	}
+	const float top = c.slower.y + 40;
+	r.shorter = Rect{ READOUT.x + 16, top, 30, 30 };
+	r.longer = Rect{ READOUT.x + 176, top, 30, 30 };
+	r.inner = Rect{ READOUT.x + 236, top, 30, 30 };
+	r.outer = Rect{ READOUT.x + 396, top, 30, 30 };
+	r.plot = Rect{ READOUT.x + 56, top + 44, 420, 170 };
+	return true;
+}
+
+// (Stage 546) a press on an analytical ultracentrifuge's scan: true where it was one of its controls
+auto Ui::Impl::press_scan(int i, float x, float y) -> bool {
+	ScanControls r;
+	if (!scan_rects(i, r)) {
+		return false;
+	}
+	const ItemView &v = view.items[static_cast<size_t>(i)];
+	const scan::Model &s = scan::model();
+	if (r.shorter.has(x, y) || r.longer.has(x, y)) {
+		const bool less = r.shorter.has(x, y);
+		if (allowed_click("beam:" + v.id + (less ? ":-" : ":+"))) {
+			act({ { "do", "scan" }, { v.kind, v.id }, { "nm", std::clamp(v.nm + (less ? -1.0 : 1.0), s.first_nm, s.last_nm) } });
+		}
+	} else if (r.inner.has(x, y) || r.outer.has(x, y)) {
+		const bool less = r.inner.has(x, y);
+		if (allowed_click("scan:" + v.id + (less ? ":-" : ":+"))) {
+			act({ { "do", "scan" }, { v.kind, v.id }, { "mm", std::clamp(std::round(10.0 * v.scan.mm + (less ? -1.0 : 1.0)) / 10.0, s.inner_mm, s.outer_mm) } });
+		}
+	} else if (r.plot.has(x, y)) {
+		const double mm = std::round(10.0 * (s.inner_mm + (s.outer_mm - s.inner_mm) * static_cast<double>((x - r.plot.x) / r.plot.w))) / 10.0;
+		if (allowed_click("scan:" + v.id + "@" + text_of("%.1f", mm))) {
+			act({ { "do", "scan" }, { v.kind, v.id }, { "mm", mm } });
+		}
+	} else {
+		return false;
+	}
 	return true;
 }
 

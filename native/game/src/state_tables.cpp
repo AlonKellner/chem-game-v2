@@ -390,6 +390,8 @@ Record<Item> make_item_record() {
 			.when([](const Item &x) { return is(x, Kind::Spectro); })
 			.since(55));
 	f.push_back(num<Item>("holder_c", ITEM(holder_c)).when([](const Item &x) { return is(x, Kind::Spectro) && std::isfinite(x.holder_c); }).since(56));
+	// (Stage 546) an analytical ultracentrifuge's scan: its wavelength, its cursor's radius
+	f.push_back(tuple<Item>("scan", { num<Item>("nm", ITEM(nm)), num<Item>("mm", ITEM(scan_mm)) }).when([](const Item &x) { return is(x, Kind::Analytical); }).since(546));
 	// (Stage 468, GAME_SPEC §13 centrifuge) a centrifuge's lid, and its run: its speed set, its timer and its stop (s from
 	// its start), whether it coasts, the tick it started; a tube it holds, its windage's edge
 	f.push_back(truth<Item>("lid_open", ITEM(lid_open)).when([](const Item &x) { return spins(x.kind); }).since(468));

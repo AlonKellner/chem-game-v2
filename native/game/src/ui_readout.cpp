@@ -1,4 +1,5 @@
 // the view's mapping, probes' readings, the readout, the editor's and the panel's paint (Stage 121: ui.cpp split by area, docs/TDD_121_UI_SPLIT.md; GAME_SPEC §13)
+#include "lab/scan.hpp"
 #include "ui_kinds.hpp"
 
 namespace lab {
@@ -243,6 +244,53 @@ auto Ui::Impl::paint_spectrum(const ItemView &v, float x, float y) -> void {
 	}
 	text(x + w + 8, y + 12, top > 1.0 ? text_of("A %.1f", top) : std::string("A 1"), DIM, 11);
 	text(x + w + 8, y + h, "380-780 nm", DIM, 11);
+}
+
+// (Stage 546, GAME_SPEC §13 analytical ultracentrifuge, Its scan) absorbance up against radius along, the axis of rotation to
+// the left: drawn flat, to the least of 0.1, 0.2, 0.5, 1 and 2 that holds it up to the foot's pile; its cursor, and a
+// boundary's middle
+auto Ui::Impl::paint_scan(const ItemView &v, const Rect &r) -> void {
+	const scan::Model &s = scan::model();
+	const std::vector<double> &mm = scan::radii();
+	line(r.x, r.y + r.h, r.x + r.w, r.y + r.h, GRID, 1);
+	line(r.x, r.y, r.x, r.y + r.h, GRID, 1);
+	const auto along = [&](double at) { return r.x + r.w * static_cast<float>((at - s.inner_mm) / (s.outer_mm - s.inner_mm)); };
+	for (const double tick : { 58.0, 60.0, 62.0, 64.0, 66.0, 68.0, 70.0, 72.0 }) {
+		line(along(tick), r.y + r.h, along(tick), r.y + r.h + 4, GRID, 1);
+		text(along(tick) - 7, r.y + r.h + 16, text_of("%.0f", tick), DIM, 11);
+	}
+	text(r.x + r.w - 10, r.y + r.h - 4, "mm", DIM, 11);
+	double most = 0.0;
+	for (size_t i = 0; i < v.scan.a.size() && i < mm.size(); ++i) {
+		most = mm[i] <= s.outer_mm - 1.5 ? std::max(most, v.scan.a[i]) : most;
+	}
+	double top = s.most;
+	for (const double t : { 1.0, 0.5, 0.2, 0.1 }) {
+		top = most < 0.9 * t ? t : top;
+	}
+	text(r.x - 40, r.y + 8, text_of("A %g", top), DIM, 11);
+	text(r.x - 14, r.y + r.h, "0", DIM, 11);
+	const float cursor = along(v.scan.mm);
+	line(cursor, r.y, cursor, r.y + r.h, BUTTON_ON, 1.5f);
+	if (v.scan.front_mm) {
+		const float at = along(*v.scan.front_mm);
+		line(at, r.y + r.h - 8, at, r.y + r.h, WARN, 2);
+	}
+	bool drawn = false;
+	float last_x = 0.0f, last_y = 0.0f;
+	for (size_t i = 0; i < v.scan.a.size() && i < mm.size(); ++i) {
+		if (!(v.scan.a[i] >= 0.0)) {
+			drawn = false;
+			continue;
+		}
+		const float qx = along(mm[i]), qy = r.y + r.h - r.h * static_cast<float>(std::min(v.scan.a[i] / top, 1.0));
+		if (drawn) {
+			line(last_x, last_y, qx, qy, INK, 1.5f);
+		}
+		last_x = qx;
+		last_y = qy;
+		drawn = true;
+	}
 }
 
 auto Ui::Impl::colour_said(int index) const -> std::string {

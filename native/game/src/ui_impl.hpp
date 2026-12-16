@@ -2109,6 +2109,14 @@ struct Ui::Impl {
 	std::map<std::string, std::pair<double, double>> spin_set; // each centrifuge's speed (rpm) and timer (s; 0: continuous) chosen
 	std::pair<double, double> spin_chosen(const std::string &id) const;
 	bool press_spin(int index, float x, float y);
+	// (Stage 546, GAME_SPEC §13 analytical ultracentrifuge) its scan's controls under them: its wavelength a nanometre down
+	// and up, its cursor a tenth of a millimetre; and the scan itself, a press on it putting the cursor there
+	struct ScanControls {
+		Rect shorter, longer, inner, outer, plot;
+	};
+	bool scan_rects(int index, ScanControls &r) const;
+	bool press_scan(int index, float x, float y);
+	void paint_scan(const ItemView &v, const Rect &r);
 	// (Stage 474, GAME_SPEC §13 refractometer, density meter) its sample wiped off, or pushed out, while it is selected on
 	// the bench and holds one
 	bool wipe_rect(int index, Rect &r) const;

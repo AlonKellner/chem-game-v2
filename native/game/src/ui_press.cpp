@@ -541,7 +541,7 @@ auto Ui::Impl::press(float x, float y) -> void {
 			}
 			return;
 		}
-		if (press_spin(i, x, y)) { // (Stage 468) a centrifuge's controls
+		if (press_spin(i, x, y) || press_scan(i, x, y)) { // (Stage 468) a centrifuge's controls; (Stage 546) its scan's
 			return;
 		}
 		if (wipe_rect(i, r) && r.has(x, y)) { // (Stage 474) a refractometer's prism wiped, a density meter's U-tube pushed out

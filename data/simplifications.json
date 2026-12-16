@@ -1027,7 +1027,8 @@
 			"touches": [
 				"glassware:test_tube",
 				"glassware:centrifuge_tube",
-				"glassware:ultracentrifuge_tube"
+				"glassware:ultracentrifuge_tube",
+				"glassware:sector_cell"
 			],
 			"text": "A tube stands on the bench's squares by itself (Stage 85); a rack holds one where it is loaded (Stage 423)",
 			"error": "A round- or cone-floored tube stands upright on the bench out of a rack, where a real one falls over"
@@ -1046,7 +1047,8 @@
 			"about": "model",
 			"touches": [
 				"kind:centrifuge",
-				"kind:ultracentrifuge"
+				"kind:ultracentrifuge",
+				"kind:analytical_ultracentrifuge"
 			],
 			"text": "A centrifuge is a swing-out rotor alone (Stage 468): each bucket hangs at once along the resultant of g and omega^2 r at its tube's middle (no swing of its own); its field along the tube's axis, linear in depth, at the step's mean omega^2; no Coriolis or Euler force (its ramps stir nothing); its imbalance's thresholds, its trip on the way up and its unbraked coast are designs, the maker states none",
 			"error": "The field points out from the axis: across a tube's 1.7 cm its direction turns some 3° either side of the tube's axis (its size by 0.2 %), so a real tube's grains drift onto its wall and slide down it, here none; a fast ramp's swirl can lift a soft pellet that here stays packed"

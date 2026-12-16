@@ -3,6 +3,8 @@
 #include "lab_impl.hpp"
 #include "kinds.hpp"
 #include "lab/reasons.hpp"
+#include "lab/scan.hpp"
+#include "lab/spectro.hpp"
 #include "chem/math.hpp"
 
 #include <cmath>
@@ -53,9 +55,10 @@ auto Lab::Impl::load_centrifuge(const json &c, int holder, int thing, std::strin
 		why = refuse("centrifuge_lid_shut", "\"{id}\"'s lid is shut: open it first", { { "id", m.id } });
 		return false;
 	}
-	const bool ultra = m.kind == Kind::Ultracentrifuge;
-	if (x.glassware != (ultra ? "ultracentrifuge_tube" : "centrifuge_tube")) {
-		why = ultra ? refuse("ultracentrifuge_takes_tubes", "\"{id}\"'s buckets take 5 mL ultracentrifuge tubes, and \"{id2}\" is not one", { { "id", m.id }, { "id2", x.id } })
+	const bool ultra = m.kind != Kind::Centrifuge, analytical = m.kind == Kind::Analytical; // (Stage 546)
+	if (x.glassware != (analytical ? "sector_cell" : ultra ? "ultracentrifuge_tube" : "centrifuge_tube")) {
+		why = analytical ? refuse("analytical_takes_cells", "\"{id}\"'s rotor takes sector cells, and \"{id2}\" is not one", { { "id", m.id }, { "id2", x.id } })
+				: ultra ? refuse("ultracentrifuge_takes_tubes", "\"{id}\"'s buckets take 5 mL ultracentrifuge tubes, and \"{id2}\" is not one", { { "id", m.id }, { "id2", x.id } })
 					: refuse("centrifuge_takes_tubes", "\"{id}\" takes centrifuge tubes, and \"{id2}\" is not one", { { "id", m.id }, { "id2", x.id } });
 		return false;
 	}
@@ -175,7 +178,7 @@ auto Lab::Impl::unload_centrifuge(const json &c, int holder, std::string &why) -
 	x.held_by = -1;
 	x.held_at = 0;
 	forget_walls(x);
-	if (m.kind == Kind::Ultracentrifuge && x.screwed) { // (Stage 508) out of its bucket, its cap with it
+	if (m.kind != Kind::Centrifuge && x.screwed) { // (Stage 508) out of its bucket, its cap with it
 		set_control(x.id, "cap", 1.0, "player");
 	}
 	return true;
@@ -390,6 +393,101 @@ auto Lab::Impl::set_fields() -> void {
 			world().set_power(x.windage, watts);
 		}
 	}
+}
+
+// (Stage 546, GAME_SPEC §13 analytical ultracentrifuge, Its scan) the absorbance of the cell in its first place at each of the
+// scan's radii, at its wavelength: Beer and Lambert's over the sector's 12 mm, of what is dissolved at that radius (its
+// layers' own and their profiles: §6), the solvent's own taken off with the reference sector's
+auto Lab::Impl::scan_of(const Item &m) const -> std::vector<double> {
+	std::vector<double> out;
+	const cf::Rotor &r = rotor_of(m.kind);
+	const std::vector<int> held = places_of(*this, m);
+	if (held.empty() || held.front() < 0 || !m.run.running() || cf::rpm_at(m.run, spun_s(m, world().ticks()), r) < r.least_rpm) {
+		return out;
+	}
+	const Item &x = items[static_cast<size_t>(held.front())];
+	const glass::Vessel *g = glass::find(x.glassware, x.nominal_ml);
+	const Fill f = fill(x);
+	if (g == nullptr || !f.defined || !(f.condensed > 0.0)) {
+		return out;
+	}
+	// (its columns, found again where the cells' joins changed since it last looked: a cache, nothing of its state)
+	Simulation &column = const_cast<Simulation &>(*sim);
+	const scan::Model &s = scan::model();
+	struct Layer {
+		CellId cell;
+		double litres = 0.0, thick = 0.0, to = 0.0; // its liquid, its thickness, where its top stands over the column's floor (m)
+		std::vector<std::pair<SpeciesId, double>> held; // each absorbing solute, its absorbance were it even in the layer
+	};
+	std::vector<Layer> layers;
+	std::vector<CellId> cells{ x.cell };
+	const std::vector<CellId> under = layers_of(x);
+	cells.insert(cells.end(), under.begin(), under.end());
+	for (const CellId c : cells) {
+		const CellState &state = world().snapshot_cell(c);
+		Layer l{ c, chem::cell_liquid_volume(table(), state, volume_kelvin(c), true) * 1e3, column.layer_thickness(c), 0.0, {} };
+		if (!(l.litres > 0.0) || !(l.thick > 0.0)) {
+			continue;
+		}
+		for (size_t k = state.amount.first(); k < state.amount.size(); k = state.amount.after(k)) {
+			const SpeciesId id{ static_cast<int32_t>(k) };
+			if (state.amount[k] <= 0 || table().species(id).phase != Phase::Aqueous) {
+				continue;
+			}
+			spectro::Sample sample;
+			sample.path_cm = s.path_cm;
+			sample.table = &table();
+			sample.molar = { { id, static_cast<double>(state.amount[k]) * MOL_PER_QUANTUM / l.litres } };
+			const double a = spectro::absorbance_at(sample, spectro::absorbance(sample), m.nm);
+			if (a > 0.0) {
+				l.held.emplace_back(id, a);
+			}
+		}
+		layers.push_back(std::move(l));
+	}
+	double to = 0.0;
+	for (size_t k = layers.size(); k-- > 0;) {
+		to += layers[k].thick;
+		layers[k].to = to;
+	}
+	// a radius's height over the cell's floor
+	const double foot_mm = (r.tip_m - g->floor * 1e-2) * 1e3;
+	for (const double mm : scan::radii()) {
+		const double over = (foot_mm - mm) * 1e-3;
+		double a = -1.0;
+		for (size_t k = layers.size(); k-- > 0 && over >= 0.0;) {
+			const Layer &l = layers[k];
+			if (over <= l.to) {
+				a = 0.0;
+				for (const auto &[id, even] : l.held) {
+					a += even * column.profile(l.cell, id, over - (l.to - l.thick));
+				}
+				break;
+			}
+		}
+		out.push_back(a);
+	}
+	return out;
+}
+
+// `scan` (GAME_SPEC §13 analytical ultracentrifuge, Its scan): its wavelength, and the radius its cursor reads
+auto Lab::Impl::cmd_scan(const json &c, std::string &why) -> bool {
+	int holder = -1;
+	if (!instrument(c, nullptr, holder, why)) {
+		return false;
+	}
+	Item &m = items[static_cast<size_t>(holder)];
+	const scan::Model &s = scan::model();
+	const double nm = c.contains("nm") ? std::round(number(c, "nm", -1.0)) : m.nm;
+	const double mm = c.contains("mm") ? std::round(number(c, "mm", -1.0) * 100.0) / 100.0 : m.scan_mm;
+	if (!(nm >= s.first_nm && nm <= s.last_nm) || !(mm >= s.inner_mm && mm <= s.outer_mm)) {
+		why = refuse("scan_within", "a scan is set to \"nm\" from {value} to {value2} and \"mm\" from {value3} to {value4}",
+				{ { "value", text_of("%.0f", s.first_nm) }, { "value2", text_of("%.0f", s.last_nm) }, { "value3", text_of("%.1f", s.inner_mm) }, { "value4", text_of("%.1f", s.outer_mm) } });
+		return false;
+	}
+	m.nm = nm;
+	m.scan_mm = mm;
+	return true;
 }
 
 } // namespace lab

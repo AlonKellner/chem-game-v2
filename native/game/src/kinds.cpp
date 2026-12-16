@@ -3,6 +3,7 @@
 
 #include "lab/draw.hpp"
 #include "lab/refraction.hpp"
+#include "lab/scan.hpp"
 
 #include <algorithm>
 #include <array>
@@ -437,7 +438,7 @@ void report_centrifuge(const Lab::Impl &m, const Item &x, json &j) {
 // (Stage 508, GAME_SPEC §13 ultracentrifuge) its chamber: a reservoir at the temperature its bench sets it to (its
 // refrigeration and heater hold it, as an oven's), with its tubes' heat links to it (Lab::Impl::set_fields)
 bool build_ultracentrifuge(Lab::Impl &, const json &j, Item &x, KindBuild &k, std::string &why) {
-	const centrifuge::Rotor &r = centrifuge::ultra();
+	const centrifuge::Rotor &r = rotor_of(x.kind);
 	const double celsius = j.value("celsius", 20.0);
 	if (!(celsius >= r.least_c && celsius <= r.most_c)) {
 		why = "item \"" + x.id + "\": an ultracentrifuge's chamber is set to a temperature from " + text_of("%.0f", r.least_c) + text_of(" to %.0f C", r.most_c);
@@ -455,6 +456,73 @@ void view_ultracentrifuge(const Lab::Impl &m, const Item &x, ItemView &v) {
 void report_ultracentrifuge(const Lab::Impl &m, const Item &x, json &j) {
 	report_centrifuge(m, x, j);
 	j["chamber_c"] = m.world().meta(x.cell).reservoir_temperature - 273.15;
+}
+
+// (Stage 546, GAME_SPEC §13 analytical ultracentrifuge) its scan: set at a wavelength and a radius; while its rotor turns at
+// its least speed or more, the absorbance of the cell in its first place against radius
+bool build_analytical(Lab::Impl &m, const json &j, Item &x, KindBuild &k, std::string &why) {
+	x.nm = j.value("nm", 542.0);
+	x.scan_mm = j.value("mm", 65.0);
+	const scan::Model &s = scan::model();
+	if (!(x.nm >= s.first_nm && x.nm <= s.last_nm) || !(x.scan_mm >= s.inner_mm && x.scan_mm <= s.outer_mm)) {
+		why = "item \"" + x.id + "\": its scan's wavelength and radius are within its range";
+		return false;
+	}
+	return build_ultracentrifuge(m, j, x, k, why);
+}
+
+void view_analytical(const Lab::Impl &m, const Item &x, ItemView &v) {
+	view_ultracentrifuge(m, x, v);
+	v.nm = x.nm;
+	v.scan.mm = x.scan_mm;
+	v.scan.a = m.scan_of(x);
+	if (v.scan.a.empty()) {
+		return;
+	}
+	const scan::Model &s = scan::model();
+	const auto to = [&](double value, double step) { return v.read_exact ? value : std::round(value / step) * step; };
+	const std::vector<double> &mm = scan::radii();
+	const double along = std::clamp((x.scan_mm - s.inner_mm) / s.step_mm, 0.0, static_cast<double>(mm.size() - 1));
+	const size_t i = std::min(static_cast<size_t>(along), mm.size() - 2);
+	const double part = along - static_cast<double>(i), a = v.scan.a[i], b = v.scan.a[i + 1];
+	if (a >= 0.0 && b >= 0.0) {
+		const double at = a + (b - a) * part;
+		v.overload = at > s.most;
+		v.absorbance = v.overload ? std::nullopt : std::optional<double>(to(at, s.resolution));
+	}
+	if (const std::optional<scan::Boundary> front = scan::boundary(mm, v.scan.a)) {
+		v.scan.front_mm = to(front->middle_mm, s.radius_mm);
+		v.scan.spread_mm = to(front->spread_mm, s.radius_mm);
+	}
+}
+
+void report_analytical(const Lab::Impl &m, const Item &x, json &j) {
+	report_ultracentrifuge(m, x, j);
+	const ItemView v = m.item_view(x, false, false);
+	const auto maybe = [](const std::optional<double> &value) { return value ? json(*value) : json(nullptr); };
+	j["nm"] = x.nm;
+	j["scan_mm"] = x.scan_mm;
+	j["absorbance"] = maybe(v.absorbance);
+	j["front_mm"] = maybe(v.scan.front_mm);
+	j["spread_mm"] = maybe(v.scan.spread_mm);
+}
+
+std::optional<double> measure_analytical(const ItemView &v, std::string_view what) {
+	return what == "rpm"		 ? std::optional<double>(v.spin.rpm)
+			: what == "rcf"		 ? std::optional<double>(v.spin.rcf)
+			: what == "nm"		 ? std::optional<double>(v.nm)
+			: what == "absorbance" ? v.absorbance
+			: what == "scan_mm"	 ? std::optional<double>(v.scan.mm)
+			: what == "front_mm" ? v.scan.front_mm
+			: what == "spread_mm" ? v.scan.spread_mm
+								  : std::nullopt;
+}
+
+std::optional<Stated> stated_analytical(const ItemView &, std::string_view what, double) {
+	const scan::Model &s = scan::model();
+	return what == "absorbance" ? std::optional<Stated>(Stated{ "analytical ultracentrifuge", 0.0, s.resolution })
+			: what == "front_mm" || what == "spread_mm" ? std::optional<Stated>(Stated{ "analytical ultracentrifuge", 0.0, s.radius_mm })
+														  : std::nullopt;
 }
 
 std::optional<double> measure_centrifuge(const ItemView &v, std::string_view what) {
@@ -593,6 +661,13 @@ const KindDef KINDS[] = {
 	{ .kind = Kind::Ultracentrifuge, .name = "ultracentrifuge", .w = 22, .h = 11, .cell = true, .reads = { "rpm", "rcf" }, .build = build_ultracentrifuge, .view = view_ultracentrifuge,
 		.report = report_ultracentrifuge, .matter = false, .a = "an ultracentrifuge", .commands = { "load", "unload", "lid", "spin", "stop" },
 		.words = { "ultracentrifuge", "centrifuge", "spin", "rotor", "gradient", "isopycnic" }, .measure = measure_centrifuge, .theme = "instruments", .places = 4 },
+	// (Stage 546) an analytical ultracentrifuge (an Optima XL-A, its rotor An-60 Ti): four holes, a cell's absorbance scanned
+	// against radius while it turns
+	{ .kind = Kind::Analytical, .name = "analytical_ultracentrifuge", .w = 22, .h = 11, .cell = true,
+		.reads = { "absorbance", "front_mm", "spread_mm", "scan_mm", "nm", "rpm", "rcf" }, .build = build_analytical, .view = view_analytical, .report = report_analytical,
+		.stated = stated_analytical, .matter = false, .a = "an analytical ultracentrifuge", .commands = { "load", "unload", "lid", "spin", "stop", "scan" },
+		.words = { "ultracentrifuge", "analytical", "centrifuge", "spin", "rotor", "sedimentation", "svedberg", "protein", "scan" }, .measure = measure_analytical,
+		.theme = "instruments", .places = 4 },
 };
 
 } // namespace
