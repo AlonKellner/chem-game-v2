@@ -104,17 +104,13 @@ void Simulation::take_reactions(std::vector<Reaction> reactions) {
 		}
 	}
 	remap_rated(was_rated, was_fast);
-	// (Stage 81) what each equilibrium consumes each way, as bits
-	needs_words_ = (static_cast<size_t>(world_.species().species_count()) + 63) / 64;
-	needs_forward_.assign(equilibria_.size() * needs_words_, 0);
-	needs_backward_.assign(equilibria_.size() * needs_words_, 0);
-	present_.assign(needs_words_, 0);
-	for (size_t e = 0; e < equilibria_.size(); ++e) {
-		for (const Term &t : equilibria_[e].terms()) {
-			const size_t i = static_cast<size_t>(t.species.index);
-			(t.nu < 0 ? needs_forward_ : needs_backward_)[e * needs_words_ + i / 64] |= uint64_t{ 1 } << (i % 64);
-		}
-	}
+	index_reactions();
+}
+
+void Simulation::index_reactions() {
+	rated_by_ = rated_by_species(world_.species(), reactions_);
+	fast_by_ = equilibria_by_species(world_.species(), equilibria_);
+	remained_known_ = false;
 }
 
 // (Stage 386) each rated reaction's state per cell moved to its place in the lists as they are now, by its id: where
@@ -157,7 +153,18 @@ void Simulation::remap_rated(const std::vector<std::string> &was_rated, const st
 	};
 	moved(reaction_remainder_);
 	moved(nucleation_remainder_);
-	moved(tally_);
+	for (SparseCounts &ran : tally_) {
+		SparseCounts out(now);
+		for (size_t r = 0; r < now; ++r) {
+			if (from[r] < ran.size()) {
+				out[r] = ran[from[r]];
+			}
+		}
+		ran = std::move(out);
+	}
+	if (before == 0) {
+		tally_.clear();
+	}
 }
 
 namespace {
@@ -294,7 +301,7 @@ namespace {
 // (Stage 87) the cell's liquid, quanta (what `molality` reads a species' amount against)
 double liquid_quanta(const SpeciesTable &table, const CellState &cell) {
 	double liquid = 0.0;
-	for (size_t s = 0; s < cell.amount.size(); ++s) {
+	for (size_t s = cell.amount.first(); s < cell.amount.size(); s = cell.amount.after(s)) {
 		if (cell.amount[s] > 0) {
 			const SpeciesDef &def = table.species(SpeciesId{ static_cast<int32_t>(s) });
 			liquid += def.phase == Phase::Liquid && !def.wall ? static_cast<double>(cell.amount[s]) : 0.0;
@@ -374,7 +381,7 @@ namespace {
 // order, but `skip`'s
 double gas_cm3(const SpeciesTable &table, const CellState &cell, double temperature, double pressure) {
 	double gas = 0.0;
-	for (size_t s = 0; s < cell.amount.size(); ++s) {
+	for (size_t s = cell.amount.first(); s < cell.amount.size(); s = cell.amount.after(s)) {
 		if (cell.amount[s] > 0 && table.species(SpeciesId{ static_cast<int32_t>(s) }).phase == Phase::Gas) {
 			gas += static_cast<double>(cell.amount[s]);
 		}
@@ -463,7 +470,7 @@ SurfaceSteps surface_steps(const SpeciesTable &table, const CellState &cell, con
 	double gas_share = 0.0; // a gas driver's mole fraction of the cell's gas
 	if (gas_driver) {
 		double gas = 0.0;
-		for (size_t s = 0; s < cell.amount.size(); ++s) {
+		for (size_t s = cell.amount.first(); s < cell.amount.size(); s = cell.amount.after(s)) {
 			gas += table.species(SpeciesId{ static_cast<int32_t>(s) }).phase == Phase::Gas ? static_cast<double>(cell.amount[s]) : 0.0;
 		}
 		gas_share = gas > 0.0 ? static_cast<double>(cell.amount[static_cast<size_t>(kinetics.driver.index)]) / gas : 0.0;
@@ -539,7 +546,7 @@ SurfaceSteps surface_steps(const SpeciesTable &table, const CellState &cell, con
 		if (gases == 1 && nu_vapour != 0) {
 			const double dg = gas_diffusion(table, vapour, temperature);
 			double gas = 0.0;
-			for (size_t s = 0; s < cell.amount.size(); ++s) {
+			for (size_t s = cell.amount.first(); s < cell.amount.size(); s = cell.amount.after(s)) {
 				gas += table.species(SpeciesId{ static_cast<int32_t>(s) }).phase == Phase::Gas ? static_cast<double>(cell.amount[s]) : 0.0;
 			}
 			if (!(dg > 0.0) || !(gas > 0.0)) {
@@ -566,7 +573,7 @@ SurfaceSteps surface_steps(const SpeciesTable &table, const CellState &cell, con
 		// (Stage 71) nothing dissolved to carry: a pure substance changing phase at its surface, limited by the heat its
 		// change carries between the surface and the liquid round it
 		double liquid = 0.0, dh = 0.0;
-		for (size_t s = 0; s < cell.amount.size(); ++s) {
+		for (size_t s = cell.amount.first(); s < cell.amount.size(); s = cell.amount.after(s)) {
 			liquid += cell.amount[s] > 0 && table.species(SpeciesId{ static_cast<int32_t>(s) }).phase == Phase::Liquid ? 1.0 : 0.0;
 		}
 		for (const Term &t : reaction.terms()) {
@@ -623,7 +630,7 @@ SurfaceSteps surface_steps(const SpeciesTable &table, const CellState &cell, con
 	}
 	// its concentration in the solvent, mol/m^3
 	double solvent = 0.0;
-	for (size_t s = 0; s < cell.amount.size(); ++s) {
+	for (size_t s = cell.amount.first(); s < cell.amount.size(); s = cell.amount.after(s)) {
 		if (cell.amount[s] == 0) {
 			continue; // (Stage 75: it adds nothing, and its volume at T is two of Kell's evaluations)
 		}
@@ -826,7 +833,7 @@ bool Simulation::rate_driver(CellId cell, size_t r, bool &forward, double &drive
 		}
 		if (!consumed && (kinetics.nucleation > 0.0 || kinetics.secondary > 0.0) && nu == 1) {
 			double liquid = 0.0;
-			for (size_t s = 0; s < state.amount.size(); ++s) {
+			for (size_t s = state.amount.first(); s < state.amount.size(); s = state.amount.after(s)) {
 				if (state.amount[s] > 0 && table.species(SpeciesId{ static_cast<int32_t>(s) }).phase == Phase::Liquid) {
 					liquid += static_cast<double>(state.amount[s]);
 				}
@@ -858,7 +865,7 @@ int64_t Simulation::settled_reach(CellId cell, const Reaction &reaction, bool fo
 		CellState trial = state;
 		bool whole = true;
 		for (const Term &t : reaction.terms()) {
-			int64_t &n = trial.amount[static_cast<size_t>(t.species.index)];
+			SparseCounts::Ref n = trial.amount[static_cast<size_t>(t.species.index)];
 			n += (forward ? t.nu : -t.nu) * take;
 			whole = whole && n >= 0;
 		}
@@ -977,13 +984,9 @@ int64_t Simulation::buffered_take(CellId cell, const Reaction &reaction, bool fo
 				continue;
 			}
 			const size_t r = static_cast<size_t>(&reaction - reactions_.data()), f = static_cast<size_t>(&fast - equilibria_.data());
-			const size_t at_r = static_cast<size_t>(cell.index) * reactions_.size() + r;
-			if (tally_.size() <= at_r) {
-				tally_.resize(static_cast<size_t>(world_.cell_count()) * reactions_.size(), 0);
-			}
-			tally_[at_r] += way * a * s;
-			flows_.extent[static_cast<size_t>(cell.index) * flows_.reactions + r] += way * a * s;
-			flows_.extent[static_cast<size_t>(cell.index) * flows_.reactions + reactions_.size() + f] += d * b * s;
+			count(static_cast<size_t>(cell.index), r, way * a * s);
+			flows_.extent[static_cast<size_t>(cell.index)][r] += way * a * s;
+			flows_.extent[static_cast<size_t>(cell.index)][reactions_.size() + f] += d * b * s;
 			flowed(static_cast<size_t>(cell.index));
 			took += a * s;
 		}
@@ -997,13 +1000,26 @@ void Simulation::react(bool again) {
 	reaction_remainder_.resize(cells * reactions_.size(), 0.0);
 	nucleation_remainder_.resize(cells * reactions_.size(), 0.0);
 	react_idle_.resize(cells, 0);
+	const size_t words = rated_by_.words;
+	remained_.resize(cells * words, 0);
+	if (!remained_known_) {
+		std::fill(remained_.begin(), remained_.end(), 0);
+		for (size_t c = 0; c < cells; ++c) {
+			for (size_t r = 0; r < reactions_.size(); ++r) {
+				if (reaction_remainder_[c * reactions_.size() + r] != 0.0 || nucleation_remainder_[c * reactions_.size() + r] != 0.0) {
+					set_bit(&remained_[c * words], r);
+				}
+			}
+		}
+		remained_known_ = true;
+	}
 	// (Stage 178) two passes where the heat solve foretells (pinned): before the step's heat, and after it for what
 	// found nothing to do before
 	const bool two = guide_limits_.pinned > 0.0;
 	if (!again) {
 		guide_short_.assign(cells, 0); // (Stage 175)
 		guide_rates_.clear();
-		asked_again_.assign(two ? cells * reactions_.size() : 0, 0);
+		asked_again_.assign(two ? cells * words : 0, 0);
 		took_before_.clear();
 		behind_before_.clear();
 		bubbles_next_.assign(cells, 0.0); // (Stage 92) what each cell's gas will stir it by next step, W/kg
@@ -1031,6 +1047,7 @@ void Simulation::react(bool again) {
 					reaction_remainder_[c * reactions_.size() + r] = 0.0;
 					nucleation_remainder_[c * reactions_.size() + r] = 0.0;
 				}
+				std::fill_n(remained_.begin() + static_cast<std::ptrdiff_t>(c * words), words, uint64_t{ 0 });
 				react_idle_[c] = 1;
 			}
 			continue;
@@ -1053,10 +1070,24 @@ void Simulation::react(bool again) {
 				stepped = true;
 			}
 		};
-		for (size_t r = 0; r < reactions_.size(); ++r) {
-			if (again && asked_again_[c * reactions_.size() + r] == 0) {
+		// (Stage 525) the reactions that could have a rate here, by what the cell holds (a reaction that makes a species
+		// of the cell's marks those that species is needed by), and those that carry a remainder, which is dropped where
+		// they have none; asked again, those that asked to be. Every other has no rate and nothing carried
+		std::vector<uint64_t> &could = could_rate_;
+		if (again) {
+			if (asked_again_.size() < (c + 1) * words) {
 				continue;
 			}
+			could.assign(asked_again_.begin() + static_cast<std::ptrdiff_t>(c * words), asked_again_.begin() + static_cast<std::ptrdiff_t>((c + 1) * words));
+		} else {
+			rated_by_.mark(state.amount, could);
+			for (size_t w = 0; w < words; ++w) {
+				const uint64_t here = could[w];
+				could[w] |= remained_[c * words + w];
+				remained_[c * words + w] = here;
+			}
+		}
+		for (size_t r = next_bit(could.data(), reactions_.size(), 0); r < reactions_.size(); r = next_bit(could.data(), reactions_.size(), r + 1)) {
 			const Reaction &reaction = reactions_[r];
 			const Kinetics &kinetics = reaction.kinetics();
 			const bool surface = kinetics.law == Kinetics::Law::Surface;
@@ -1083,7 +1114,7 @@ void Simulation::react(bool again) {
 			const bool read = probe.at(0.0, a);
 			if (!read || a == 0.0 || a != a) {
 				if (two && !again && read && a == 0.0) {
-					asked_again_[c * reactions_.size() + r] = 1; // (at its balance: once more after the heat)
+					set_bit(&asked_again_[c * words], r); // (at its balance: once more after the heat)
 				}
 				remainder = 0.0;
 				nucleation_remainder = 0.0;
@@ -1156,7 +1187,7 @@ void Simulation::react(bool again) {
 				// nucleation: where this direction makes the solid from a supersaturated solution
 				if (!consumed && (kinetics.nucleation > 0.0 || kinetics.secondary > 0.0) && nu == 1) {
 					double liquid = 0.0; // quanta of solvent
-					for (size_t s = 0; s < rs.amount.size(); ++s) {
+					for (size_t s = rs.amount.first(); s < rs.amount.size(); s = rs.amount.after(s)) {
 						if (rs.amount[s] > 0 && table.species(SpeciesId{ static_cast<int32_t>(s) }).phase == Phase::Liquid) {
 							liquid += static_cast<double>(rs.amount[s]);
 						}
@@ -1261,7 +1292,7 @@ void Simulation::react(bool again) {
 				size = reached;
 				remainder = 0.0;
 				if (two && !again && size > 0 && born == 0) { // (Stage 178: cut at its affinity's end: once more after the heat)
-					asked_again_[c * reactions_.size() + r] = 1;
+					set_bit(&asked_again_[c * words], r);
 					took_before_[c * reactions_.size() + r] = forward ? size : -size;
 				}
 			}
@@ -1322,7 +1353,7 @@ void Simulation::react(bool again) {
 				// carried of it under a quantum is put back, or it would be carried twice a step. (A reaction far from
 				// its balance and merely slow is no such: its step is this one.)
 				if (two && !again && born == 0 && factor < 1e-6) {
-					asked_again_[c * reactions_.size() + r] = 1;
+					set_bit(&asked_again_[c * words], r);
 					remainder = remainder_began;
 					nucleation_remainder = nucleation_began;
 					const int64_t behind = reach(probe, forward, most); // (what it is behind by, which its second asking takes at its rate)
@@ -1347,7 +1378,14 @@ void Simulation::react(bool again) {
 			keep_start();
 			const Refusal refused = transform(cell, reaction, forward ? size : -size);
 			CHEM_ASSERT(refused == Refusal::None, refusal_text(refused));
+			const auto marks = [&](SpeciesId made) { // (Stage 525: what it made, others may go by)
+				if (!again) {
+					rated_by_.mark(static_cast<size_t>(made.index), could.data());
+					rated_by_.mark(static_cast<size_t>(made.index), &remained_[c * words]);
+				}
+			};
 			for (const Term &term : reaction.terms()) {
+				marks(term.species);
 				const int32_t made = forward ? term.nu : -term.nu;
 				if (made > 0 && table.species(term.species).phase == Phase::Gas) {
 					gas_made += static_cast<double>(made) * static_cast<double>(size) * MOL_PER_QUANTUM;
@@ -1442,7 +1480,7 @@ void Simulation::react(bool again) {
 		if (gas_made > 0.0) {
 			const CellState &now = world_.snapshot_cell(cell);
 			double liquid_kg = 0.0;
-			for (size_t s = 0; s < now.amount.size(); ++s) {
+			for (size_t s = now.amount.first(); s < now.amount.size(); s = now.amount.after(s)) {
 				const SpeciesDef &def = table.species(SpeciesId{ static_cast<int32_t>(s) });
 				if (now.amount[s] > 0 && (def.phase == Phase::Liquid || def.phase == Phase::Aqueous)) {
 					liquid_kg += static_cast<double>(now.amount[s]) * MOL_PER_QUANTUM * static_cast<double>(table.molar_mass_ug(SpeciesId{ static_cast<int32_t>(s) })) * 1e-9;
@@ -1499,6 +1537,7 @@ void Simulation::close_rates() {
 		if (began.driver > 0.0 && began.wanted != 0.0 && slot < reaction_remainder_.size()) {
 			const double ratio = std::clamp(began.ended / began.driver, 0.0, 3.0);
 			reaction_remainder_[slot] += began.wanted * (ratio - 1.0) / 2.0;
+			set_bit(&remained_[c * rated_by_.words], r);
 		}
 	}
 }
@@ -1634,15 +1673,13 @@ bool Simulation::conduct_heat_once() {
 				// heat a step small; a passing cell's step is not held to it. Every golden record was measured both ways:
 				// docs/TDD_483_COMBUSTION_FLAME.md. And a cell at a phase change, its hidden heat foretold, is left as it was:
 				// the solve's capacity C / (1 - share) already takes what its reactions take of the step's heat)
-				if (size[static_cast<size_t>(find(static_cast<int32_t>(u)))] > 64 || !world_.meta(CellId{ cell_of[u] }).passing || at >= flowed_.size() || flowed_[at] == 0 || (at + 1) * flows_.reactions > flows_.extent.size() || (at < hides_.size() && hides_[at] > 0.0)) {
+				if (size[static_cast<size_t>(find(static_cast<int32_t>(u)))] > 64 || !world_.meta(CellId{ cell_of[u] }).passing || at >= flowed_.size() || flowed_[at] == 0 || at >= flows_.extent.size() || (at < hides_.size() && hides_[at] > 0.0)) {
 					continue;
 				}
 				double released = 0.0; // J
-				for (size_t r = 0; r < reactions_.size() && r < flows_.reactions; ++r) {
-					const int64_t extent = flows_.extent[at * flows_.reactions + r];
-					if (extent == 0) {
-						continue;
-					}
+				const SparseCounts &went = flows_.extent[at];
+				for (size_t r = went.first(); r < reactions_.size() && r < went.size(); r = went.after(r)) {
+					const int64_t extent = went[r];
 					double enthalpy = 0.0; // J/mol of extent, at the cell's temperature
 					for (const Term &term : reactions_[r].terms()) {
 						const SpeciesDef &def = table.species(term.species);
@@ -2413,7 +2450,7 @@ void Simulation::drain_liquids() {
 		const double carried = !solids ? 0.0 : edge.carried > 0.0 || edge.solids_rate > 0.0 || !edge.carried_of.empty() ? edge.carried : 1.0;
 		double runs = 0.0, rests = 0.0; // m^3 of liquid, and of solids
 		bool known = true;
-		for (size_t s = 0; s < upper.amount.size(); ++s) {
+		for (size_t s = upper.amount.first(); s < upper.amount.size(); s = upper.amount.after(s)) {
 			const SpeciesDef &def = table.species(SpeciesId{ static_cast<int32_t>(s) });
 			if (upper.amount[s] > 0 && def.phase == Phase::Liquid && !def.wall) {
 				known = known && def.molar_volume > 0.0;
@@ -2454,7 +2491,7 @@ void Simulation::drain_liquids() {
 		const bool from_given = own > 0.0 && !edge.solids_from.empty();
 		const bool each = !edge.carried_of.empty(); // (Stage 485: each solid at its own share)
 		std::vector<SpeciesAmount> amounts;
-		for (size_t s = 0; s < upper.amount.size(); ++s) {
+		for (size_t s = upper.amount.first(); s < upper.amount.size(); s = upper.amount.after(s)) {
 			const SpeciesId id{ static_cast<int32_t>(s) };
 			const SpeciesDef &def = table.species(id);
 			if (upper.amount[s] <= 0 || def.wall) {
@@ -2519,7 +2556,7 @@ void Simulation::overflow() {
 		const CellState &state = world_.snapshot_cell(cell);
 		const Fill fill = fill_of(table, state, kelvin, &world_.open_meta());
 		double liquid = 0.0, solids = 0.0; // m^3
-		for (size_t s = 0; s < state.amount.size(); ++s) {
+		for (size_t s = state.amount.first(); s < state.amount.size(); s = state.amount.after(s)) {
 			const SpeciesDef &def = table.species(SpeciesId{ static_cast<int32_t>(s) });
 			if (state.amount[s] > 0 && !def.wall && (def.phase == Phase::Liquid || def.phase == Phase::Solid)) {
 				(def.phase == Phase::Liquid ? liquid : solids) += static_cast<double>(state.amount[s]) * MOL_PER_QUANTUM * molar_volume_at(table, def, kelvin);
@@ -2531,7 +2568,7 @@ void Simulation::overflow() {
 		const double solution = std::max(fill.condensed - solids, liquid);
 		const double fraction = excess < solution ? excess / solution : 1.0;
 		std::vector<SpeciesAmount> amounts;
-		for (size_t s = 0; s < state.amount.size(); ++s) {
+		for (size_t s = state.amount.first(); s < state.amount.size(); s = state.amount.after(s)) {
 			const SpeciesId id{ static_cast<int32_t>(s) };
 			const SpeciesDef &def = table.species(id);
 			if (state.amount[s] > 0 && !def.wall && (def.phase == Phase::Liquid || def.phase == Phase::Aqueous)) {
@@ -2665,7 +2702,7 @@ void Simulation::overflow() {
 				}
 				const CellState &x = world_.snapshot_cell(c->cells[j]);
 				std::vector<SpeciesAmount> amounts;
-				for (size_t s = 0; s < x.amount.size(); ++s) {
+				for (size_t s = x.amount.first(); s < x.amount.size(); s = x.amount.after(s)) {
 					if (x.amount[s] > 0 && !table.species(SpeciesId{ static_cast<int32_t>(s) }).wall) {
 						amounts.push_back(SpeciesAmount{ SpeciesId{ static_cast<int32_t>(s) }, Amount{ x.amount[s] } });
 					}
@@ -2722,16 +2759,14 @@ std::vector<double> Simulation::burned_in(const Edge &e, const CellState &a, con
 	for (const bool at_a : { true, false }) {
 		const CellState &held = at_a ? a : b, &outside = at_a ? b : a;
 		const auto cell = static_cast<size_t>(at_a ? e.a.index : e.b.index);
-		if (cell >= flowed_.size() || flowed_[cell] == 0 || (cell + 1) * flows_.reactions > flows_.extent.size()) {
+		if (cell >= flowed_.size() || flowed_[cell] == 0 || cell >= flows_.extent.size()) {
 			continue;
 		}
 		const double total = at_a ? na : nb, out_total = at_a ? nb : na; // mol
 		std::map<int32_t, double> used; // quanta, by gas
-		for (size_t r = 0; r < reactions_.size() && r < flows_.reactions; ++r) {
-			const int64_t extent = flows_.extent[cell * flows_.reactions + r];
-			if (extent == 0) {
-				continue;
-			}
+		const SparseCounts &went = flows_.extent[cell];
+		for (size_t r = went.first(); r < reactions_.size() && r < went.size(); r = went.after(r)) {
+			const int64_t extent = went[r];
 			for (const Term &term : reactions_[r].terms()) {
 				if (table.species(term.species).phase == Phase::Gas) {
 					used[term.species.index] -= static_cast<double>(term.nu) * static_cast<double>(extent);
@@ -2763,7 +2798,7 @@ std::vector<double> Simulation::burned_in(const Edge &e, const CellState &a, con
 		if (more == 0.0) {
 			continue;
 		}
-		for (size_t k = 0; k < held.amount.size(); ++k) {
+		for (size_t k = held.amount.first(); k < held.amount.size(); k = held.amount.after(k)) {
 			const SpeciesId id{ static_cast<int32_t>(k) };
 			if (held.amount[k] > 0 && table.species(id).phase == Phase::Gas) {
 				holds += static_cast<double>(held.amount[k]) * MOL_PER_QUANTUM;
@@ -2814,7 +2849,7 @@ void Simulation::exchange_gases() {
 		}
 		const CellState &a = began.at(e.a.index), &b = began.at(e.b.index);
 		double na = 0.0, nb = 0.0;
-		for (size_t s = 0; s < a.amount.size(); ++s) {
+		for (size_t s = either_from(a.amount, b.amount, 0); s < a.amount.size(); s = either_from(a.amount, b.amount, s + 1)) {
 			if (table.species(SpeciesId{ static_cast<int32_t>(s) }).phase == Phase::Gas) {
 				na += static_cast<double>(a.amount[s]) * MOL_PER_QUANTUM;
 				nb += static_cast<double>(b.amount[s]) * MOL_PER_QUANTUM;
@@ -2837,7 +2872,7 @@ void Simulation::exchange_gases() {
 			const double d = e.exchange > 0.0 ? gas_diffusion(table, id, t) : 0.0;
 			return (d > 0.0 ? d * c * e.exchange : 0.0) + c_q * e.convection;
 		});
-		for (size_t s = 0; s < a.amount.size(); ++s) {
+		for (size_t s = either_from(a.amount, b.amount, 0); s < a.amount.size(); s = either_from(a.amount, b.amount, s + 1)) {
 			if (a.amount[s] == 0 && b.amount[s] == 0) {
 				continue; // (Stage 75: before its diffusion, a power, is worked out)
 			}
@@ -2918,7 +2953,7 @@ void Simulation::deposit_on_walls() {
 		const double pressure = tg.pressure > 0.0 ? tg.pressure : world_.room_pressure();
 		const CellState began = world_.snapshot_cell(gas);
 		double n_gas = 0.0;
-		for (size_t s = 0; s < began.amount.size(); ++s) {
+		for (size_t s = began.amount.first(); s < began.amount.size(); s = began.amount.after(s)) {
 			n_gas += table.species(SpeciesId{ static_cast<int32_t>(s) }).phase == Phase::Gas ? static_cast<double>(began.amount[s]) * MOL_PER_QUANTUM : 0.0;
 		}
 		if (!(n_gas > 0.0)) {
@@ -3021,7 +3056,7 @@ void Simulation::pump_gases() {
 		}
 		const CellState a = world_.snapshot_cell(e.a);
 		double gas = 0.0;
-		for (size_t s = 0; s < a.amount.size(); ++s) {
+		for (size_t s = a.amount.first(); s < a.amount.size(); s = a.amount.after(s)) {
 			gas += table.species(SpeciesId{ static_cast<int32_t>(s) }).phase == Phase::Gas ? static_cast<double>(a.amount[s]) : 0.0;
 		}
 		if (!(gas > 0.0)) {
@@ -3031,7 +3066,7 @@ void Simulation::pump_gases() {
 		const double share = std::min((ta.pressure - e.pump_least) * e.pump * step_seconds_ / (GAS_CONSTANT * ta.temperature) / (gas * MOL_PER_QUANTUM), 0.5);
 		std::vector<SpeciesAmount> moved;
 		double mol = 0.0;
-		for (size_t s = 0; s < a.amount.size(); ++s) {
+		for (size_t s = a.amount.first(); s < a.amount.size(); s = a.amount.after(s)) {
 			const SpeciesId id{ static_cast<int32_t>(s) };
 			if (a.amount[s] <= 0 || table.species(id).phase != Phase::Gas) {
 				continue;
@@ -3109,7 +3144,7 @@ bool Simulation::project(CellId cell) {
 			// of its solver's reactions' place among the flows
 			const auto take = [&](const Settling &settling, const std::vector<size_t> *slots) {
 				std::vector<SpeciesAmount> delta;
-				for (size_t s2 = 0; s2 < state.amount.size(); ++s2) {
+				for (size_t s2 = either_from(settling.after.amount, state.amount, 0); s2 < settling.after.amount.size(); s2 = either_from(settling.after.amount, state.amount, s2 + 1)) {
 					if (settling.after.amount[s2] != state.amount[s2]) {
 						delta.push_back(SpeciesAmount{ SpeciesId{ static_cast<int32_t>(s2) }, Amount{ settling.after.amount[s2] - state.amount[s2] } });
 					}
@@ -3130,7 +3165,7 @@ bool Simulation::project(CellId cell) {
 					}
 				}
 				for (const auto &[reaction, extent] : settling.extents) {
-					flows_.extent[c * flows_.reactions + (slots ? (*slots)[reaction] : reactions_.size() + reaction)] += extent;
+					flows_.extent[c][slots ? (*slots)[reaction] : reactions_.size() + reaction] += extent;
 					flowed(c);
 				}
 				if (met && settle_observer_) {
@@ -3206,33 +3241,24 @@ bool Simulation::project(CellId cell) {
 	// sooner stops sooner. Stage 85: 1024: a hardness titration's flask at pH 10, EDTA dripping in, its hydrogen ion and
 	// free Y4- each a few hundred quanta among the ammonia buffer's, the carbonates', calcium's and magnesium's EDTA and
 	// the dye's equilibria, takes up to 380)
-	int present_version = -1; // (Stage 81) the version present_ was taken at
+	int could_version = -1; // (Stage 525) the version could_ was marked at: the equilibria the cell holds something for
 	for (int round = 0; round < 1024; ++round) {
 		bool moved = false;
 		rounds = round + 1;
-		for (size_t e = 0; e < equilibria_.size(); ++e) {
+		for (size_t e = 0;; ++e) {
+			if (could_version != version) {
+				fast_by_.mark(state.amount, could_);
+				could_version = version;
+			}
+			e = next_bit(could_.data(), equilibria_.size(), e);
+			if (e >= equilibria_.size()) {
+				break;
+			}
 			const Reaction &reaction = equilibria_[e];
 			if (seen_[e] == version) {
 				continue; // nothing changed since it was probed, or since it moved
 			}
 			seen_[e] = version;
-			if (present_version != version) {
-				std::fill(present_.begin(), present_.end(), 0);
-				for (size_t i = 0; i < state.amount.size(); ++i) {
-					if (state.amount[i] > 0) {
-						present_[i / 64] |= uint64_t{ 1 } << (i % 64);
-					}
-				}
-				present_version = version;
-			}
-			bool can_forward = true, can_backward = true; // (Stage 81) all it consumes there, each way
-			for (size_t w = 0; w < needs_words_; ++w) {
-				can_forward = can_forward && (present_[w] & needs_forward_[e * needs_words_ + w]) == needs_forward_[e * needs_words_ + w];
-				can_backward = can_backward && (present_[w] & needs_backward_[e * needs_words_ + w]) == needs_backward_[e * needs_words_ + w];
-			}
-			if (!can_forward && !can_backward) {
-				continue; // none of what it would consume, either way
-			}
 			if (feasible_extent(state, reaction.terms(), true) == 0 && feasible_extent(state, reaction.terms(), false) == 0) {
 				continue; // none of what it would consume, either way
 			}
@@ -3323,7 +3349,8 @@ bool Simulation::solve_together(CellId cell) {
 	constexpr size_t MOST = 16;
 	std::array<size_t, MOST> which{};
 	size_t k = 0;
-	for (size_t e = 0; e < equilibria_.size() && k < MOST; ++e) {
+	fast_by_.mark(state.amount, could_); // (Stage 525: one whose species are all there is marked by what it takes)
+	for (size_t e = next_bit(could_.data(), equilibria_.size(), 0); e < equilibria_.size() && k < MOST; e = next_bit(could_.data(), equilibria_.size(), e + 1)) {
 		bool ok = true, dissolved = false;
 		for (const Term &t : equilibria_[e].terms()) {
 			const SpeciesDef &def = table.species(t.species);
@@ -3350,9 +3377,7 @@ bool Simulation::solve_together(CellId cell) {
 	const CellMeta &meta = world_.meta(cell);
 	CellState here = state;
 	std::vector<double> x(state.amount.size());
-	for (size_t s = 0; s < x.size(); ++s) {
-		x[s] = static_cast<double>(state.amount[s]);
-	}
+	state.amount.each([&](size_t s, int64_t n) { x[s] = static_cast<double>(n); });
 	std::array<double, MOST> extent{}, a{}, step{};
 	std::array<bool, MOST> active{};
 	active.fill(true);
@@ -3380,13 +3405,20 @@ bool Simulation::solve_together(CellId cell) {
 		std::vector<char> named(x.size(), 0);
 		for (size_t r = 0; r < k; ++r) {
 			for (const Term &term : equilibria_[which[r]].terms()) {
-				named[static_cast<size_t>(term.species.index)] = 1;
+				const auto s = static_cast<size_t>(term.species.index);
+				if (named[s] == 0) {
+					named[s] = 1;
+					involved.push_back(s);
+				}
 			}
 		}
-		for (size_t q = 0; q < x.size(); ++q) {
-			if (named[q] != 0) {
-				involved.push_back(q);
-			}
+		std::sort(involved.begin(), involved.end());
+		// (Stage 525: the gases that are there or that a reaction here names: any other is nought throughout)
+		std::vector<size_t> some(involved);
+		state.amount.each([&](size_t s, int64_t) { some.push_back(s); });
+		std::sort(some.begin(), some.end());
+		some.erase(std::unique(some.begin(), some.end()), some.end());
+		for (const size_t q : some) {
 			if (table.species(SpeciesId{ static_cast<int32_t>(q) }).phase == Phase::Gas) {
 				gases.push_back(q);
 			}
@@ -3669,7 +3701,7 @@ bool Simulation::fill(CellId cell, CellId up, EdgeId edge, bool may_draw) {
 	std::vector<SpeciesAmount> amounts;
 	if (excess > 0.0 && fill.gas > 0.0) {
 		const double fraction = excess < fill.gas ? excess / fill.gas : 1.0;
-		for (size_t s = 0; s < state.amount.size(); ++s) {
+		for (size_t s = state.amount.first(); s < state.amount.size(); s = state.amount.after(s)) {
 			const SpeciesId id{ static_cast<int32_t>(s) };
 			if (state.amount[s] > 0 && table.species(id).phase == Phase::Gas) {
 				// rounded up: the cell ends a fraction of a quantum under-full,
@@ -3706,7 +3738,7 @@ bool Simulation::fill(CellId cell, CellId up, EdgeId edge, bool may_draw) {
 	}
 	// the parent's gas, and its heat capacity per mole
 	double source_gas = 0.0, capacity = 0.0;
-	for (size_t s = 0; s < source.amount.size(); ++s) {
+	for (size_t s = source.amount.first(); s < source.amount.size(); s = source.amount.after(s)) {
 		const SpeciesDef &def = table.species(SpeciesId{ static_cast<int32_t>(s) });
 		if (source.amount[s] > 0 && def.phase == Phase::Gas) {
 			const double mol = static_cast<double>(source.amount[s]) * MOL_PER_QUANTUM;
@@ -3738,7 +3770,7 @@ bool Simulation::fill(CellId cell, CellId up, EdgeId edge, bool may_draw) {
 		starved_[c] = 1;
 	}
 	const double fraction = draw / source_gas;
-	for (size_t s = 0; s < source.amount.size(); ++s) {
+	for (size_t s = source.amount.first(); s < source.amount.size(); s = source.amount.after(s)) {
 		const SpeciesId id{ static_cast<int32_t>(s) };
 		if (source.amount[s] > 0 && table.species(id).phase == Phase::Gas) {
 			const auto in = static_cast<int64_t>(static_cast<double>(source.amount[s]) * fraction);
@@ -3792,9 +3824,7 @@ std::vector<double> Simulation::speciation(const CellState &state, const CellMet
 		}
 	}
 	std::vector<double> whole(state.amount.size());
-	for (size_t s = 0; s < whole.size(); ++s) {
-		whole[s] = static_cast<double>(state.amount[s]);
-	}
+	state.amount.each([&](size_t s, int64_t n) { whole[s] = static_cast<double>(n); });
 	return whole;
 }
 
@@ -4006,7 +4036,7 @@ bool Simulation::equalize(CellId cell, CellId up, EdgeId edge, double wanted, in
 	std::vector<SpeciesAmount> amounts;
 	const auto share = [&](double f) {
 		amounts.clear();
-		for (size_t s = 0; s < gives.amount.size(); ++s) {
+		for (size_t s = gives.amount.first(); s < gives.amount.size(); s = gives.amount.after(s)) {
 			if (gives.amount[s] > 0 && table.species(SpeciesId{ static_cast<int32_t>(s) }).phase == Phase::Gas) {
 				const auto n = static_cast<int64_t>(static_cast<double>(gives.amount[s]) * f);
 				if (n > 0) {
@@ -4255,15 +4285,13 @@ const Simulation::KeptPresent &Simulation::present(CellId cell) const {
 	KeptPresent &kept = held_species_[c];
 	if (!kept.known || kept.revision != world_.matter_revision(cell)) {
 		const SpeciesTable &table = world_.species();
-		const std::vector<int64_t> &amount = world_.snapshot_cell(cell).amount;
+		const SparseCounts &amount = world_.snapshot_cell(cell).amount;
 		kept.species.clear();
 		kept.matter = false;
-		for (size_t s = 0; s < amount.size(); ++s) {
-			if (amount[s] != 0) {
-				kept.species.push_back(static_cast<int32_t>(s));
-				kept.matter = kept.matter || (amount[s] > 0 && !table.species(SpeciesId{ static_cast<int32_t>(s) }).wall);
-			}
-		}
+		amount.each([&](size_t s, int64_t n) {
+			kept.species.push_back(static_cast<int32_t>(s));
+			kept.matter = kept.matter || (n > 0 && !table.species(SpeciesId{ static_cast<int32_t>(s) }).wall);
+		});
 		kept.revision = world_.matter_revision(cell);
 		kept.known = true;
 	}
@@ -4360,11 +4388,7 @@ Refusal Simulation::transform(CellId cell, const Reaction &reaction, int64_t ext
 	thermal_valid_[static_cast<size_t>(cell.index)] = 0;
 	const Refusal refused = world_.transform(cell, reaction, extent);
 	if (refused == Refusal::None && !reactions_.empty() && &reaction >= reactions_.data() && &reaction < reactions_.data() + reactions_.size()) {
-		const size_t r = static_cast<size_t>(&reaction - reactions_.data()), at = static_cast<size_t>(cell.index) * reactions_.size() + r;
-		if (tally_.size() <= at) {
-			tally_.resize(static_cast<size_t>(world_.cell_count()) * reactions_.size(), 0);
-		}
-		tally_[at] += extent;
+		count(static_cast<size_t>(cell.index), static_cast<size_t>(&reaction - reactions_.data()), extent);
 	}
 	if (refused == Refusal::None) { // the flows (§13.6): a rated reaction, or an equilibrium after them
 		size_t r = SIZE_MAX;
@@ -4374,7 +4398,7 @@ Refusal Simulation::transform(CellId cell, const Reaction &reaction, int64_t ext
 			r = reactions_.size() + static_cast<size_t>(&reaction - equilibria_.data());
 		}
 		if (r != SIZE_MAX) {
-			flows_.extent[static_cast<size_t>(cell.index) * flows_.reactions + r] += extent;
+			flows_.extent[static_cast<size_t>(cell.index)][r] += extent;
 			flowed(static_cast<size_t>(cell.index));
 		}
 	}
@@ -4382,8 +4406,34 @@ Refusal Simulation::transform(CellId cell, const Reaction &reaction, int64_t ext
 }
 
 int64_t Simulation::tally(size_t reaction, CellId cell) const {
-	const size_t at = static_cast<size_t>(cell.index) * reactions_.size() + reaction;
-	return at < tally_.size() ? tally_[at] : 0;
+	const SparseCounts *ran = tallied(cell);
+	return ran != nullptr && reaction < ran->size() ? (*ran)[reaction] : 0;
+}
+
+void Simulation::count(size_t cell, size_t reaction, int64_t extent) {
+	if (tally_.size() <= cell) {
+		tally_.resize(static_cast<size_t>(world_.cell_count()), SparseCounts(reactions_.size()));
+	}
+	tally_[cell][reaction] += extent;
+}
+
+std::vector<int64_t> Simulation::tally_all() const {
+	const size_t each = reactions_.size();
+	std::vector<int64_t> all(tally_.size() * each, 0);
+	for (size_t c = 0; c < tally_.size(); ++c) {
+		tally_[c].each([&](size_t r, int64_t n) { all[c * each + r] = n; });
+	}
+	return all;
+}
+
+void Simulation::restore_tally(const std::vector<int64_t> &tally) {
+	const size_t each = reactions_.size();
+	tally_.assign(each > 0 ? tally.size() / each : 0, SparseCounts(each));
+	for (size_t k = 0; k < tally_.size() * each; ++k) {
+		if (tally[k] != 0) {
+			tally_[k / each][k % each] = tally[k];
+		}
+	}
 }
 
 // what was derived before the step may be stale: a host may have changed the world between steps
@@ -4396,7 +4446,7 @@ void Simulation::foretell_hidden() {
 	}
 	const std::span<const Edge> edges = world_.edges();
 	const size_t reactions = flows_.reactions;
-	if (flows_.energy.size() != edges.size() * PROCESSES || reactions != reactions_.size() + equilibria_.size() || flows_.extent.size() != cells * reactions) {
+	if (flows_.energy.size() != edges.size() * PROCESSES || reactions != reactions_.size() + equilibria_.size() || flows_.extent.size() != cells) {
 		return; // (no step before this one, or the bench changed since)
 	}
 	const SpeciesTable &table = world_.species();
@@ -4428,11 +4478,9 @@ void Simulation::foretell_hidden() {
 		// which the cell's settling takes within the step the heat comes in. A rated reaction's (ice melting at its
 		// affinity's end) is taken a step on, by react(): foretold, it read worse (docs/TDD_178_HEAT_FORETOLD.md)
 		double taken = 0.0;
-		for (size_t r = reactions_.size(); r < reactions; ++r) {
-			const int64_t extent = flows_.extent[c * reactions + r];
-			if (extent == 0) {
-				continue;
-			}
+		const SparseCounts &went = flows_.extent[c];
+		for (size_t r = went.from(reactions_.size()); r < went.size(); r = went.after(r)) {
+			const int64_t extent = went[r];
 			const Reaction &reaction = r < reactions_.size() ? reactions_[r] : equilibria_[r - reactions_.size()];
 			double enthalpy = 0.0;
 			for (const Term &term : reaction.terms()) {
@@ -4467,12 +4515,12 @@ void Simulation::begin_step() {
 	flows_.energy.assign(world_.edges().size() * PROCESSES, 0);
 	flows_.grams.assign(world_.edges().size() * PROCESSES, 0.0);
 	// (Stage 168) the extents' rows cleared where a step wrote them, not the whole of every cell's every reaction
-	if (flows_.extent.size() != cells * flows_.reactions || flowed_.size() != cells) {
-		flows_.extent.assign(cells * flows_.reactions, 0);
+	if (flows_.extent.size() != cells || flowed_.size() != cells || (cells > 0 && flows_.extent[0].size() != flows_.reactions)) {
+		flows_.extent.assign(cells, SparseCounts(flows_.reactions));
 		flowed_.assign(cells, 0);
 	} else {
 		for (const int32_t cell : flowed_cells_) {
-			std::fill_n(flows_.extent.begin() + static_cast<std::ptrdiff_t>(static_cast<size_t>(cell) * flows_.reactions), flows_.reactions, int64_t{ 0 });
+			flows_.extent[static_cast<size_t>(cell)].assign(flows_.reactions);
 			flowed_[static_cast<size_t>(cell)] = 0;
 		}
 	}
@@ -4525,6 +4573,10 @@ void Simulation::guide_before() {
 		}
 		// (Stage 195) a vapour and its liquid: a fast equilibrium of the two alone (water's evaporation, ethanol's), each
 		// vapour a bit of a cell's mask (guide_after); past 32 of them, a vapour is held as one over its liquid everywhere
+		guide_gas_words_.assign((static_cast<size_t>(species_table.species_count()) + 63) / 64, 0);
+		for (const int32_t s : guide_gases_) {
+			set_bit(guide_gas_words_.data(), static_cast<size_t>(s));
+		}
 		guide_vapour_bit_.assign(static_cast<size_t>(species_table.species_count()), -1);
 		guide_vapour_liquid_.clear();
 		for (const Reaction &e : equilibria_) {
@@ -4537,6 +4589,10 @@ void Simulation::guide_before() {
 					guide_vapour_liquid_.push_back((gas == &a ? b : a).species.index);
 				}
 			}
+		}
+		guide_liquid_mask_.assign(static_cast<size_t>(species_table.species_count()), 0);
+		for (size_t k = 0; k < std::min<size_t>(guide_vapour_liquid_.size(), 32); ++k) {
+			guide_liquid_mask_[static_cast<size_t>(guide_vapour_liquid_[k])] |= uint32_t{ 1 } << k;
 		}
 	}
 	for (size_t c = 0; c < cells; ++c) {
@@ -4594,14 +4650,10 @@ void Simulation::guide_after() {
 				}
 			}
 		}
-		const size_t bits = std::min<size_t>(guide_vapour_liquid_.size(), 32);
 		for (size_t c = 0; c < cells; ++c) {
-			const std::vector<int64_t> &amount = guide_cells_[c].amount;
+			const SparseCounts &amount = guide_cells_[c].amount;
 			uint32_t mask = 0;
-			for (size_t k = 0; k < bits; ++k) {
-				const auto l = static_cast<size_t>(guide_vapour_liquid_[k]);
-				mask |= l < amount.size() && amount[l] > 0 ? uint32_t{ 1 } << k : 0;
-			}
+			amount.each([&](size_t s, int64_t n) { mask |= n > 0 ? guide_liquid_mask_[s] : 0; });
 			if (mask == 0) {
 				continue;
 			}
@@ -4751,13 +4803,13 @@ void Simulation::guide_after() {
 			// takes half of that back): so the driver's change counts by how much of the cell the extent was, in full
 			// where it moved SHARE of a species or more (a reaction near its balance has a driver that is a small
 			// difference, changing by all of itself, and an extent of nothing)
-			const std::vector<int64_t> &was_held = guide_cells_[c].amount, &now_held = world_.snapshot_cell(CellId{ began.cell }).amount;
+			const SparseCounts &was_held = guide_cells_[c].amount, &now_held = world_.snapshot_cell(CellId{ began.cell }).amount;
 			int64_t total = 0;
 			for (const int32_t sp : present(CellId{ began.cell }).species) {
 				total += now_held[static_cast<size_t>(sp)];
 			}
 			const double floor = std::max(GUIDE_FLOOR * static_cast<double>(total), static_cast<double>(GUIDE_QUANTA));
-			const int64_t extent = flowed_[c] != 0 && (c + 1) * flows_.reactions <= flows_.extent.size() ? flows_.extent[c * flows_.reactions + r] : 0;
+			const int64_t extent = flowed_[c] != 0 ? flows_.extent_of(c, r) : 0;
 			double moved = 0.0; // the largest share of a species the extent was
 			for (const Term &term : reaction.terms()) {
 				const auto sp = static_cast<size_t>(term.species.index);
@@ -4848,12 +4900,17 @@ void Simulation::guide_after() {
 	// Of itself, in full, wherever a rated reaction with a gas among its species had a rate in the cell (its affinity
 	// and its orders read that gas).
 	const bool gas_of_whole = guide_limits_.gas_of_whole;
-	guide_sums_.assign(tops.size() * species * 2, 0); // before, after
+	// before, after; (Stage 525) each group's species as bits: its sums are nought but at those, and put back so after
+	const size_t words = (species + 63) / 64;
+	if (guide_sums_.size() != tops.size() * species * 2) {
+		guide_sums_.assign(tops.size() * species * 2, 0);
+	}
+	guide_group_species_.assign(tops.size() * words, 0);
 	std::vector<char> group_took(tops.size(), 0), group_read(tops.size(), 0), group_rated_gas(tops.size(), 0), group_by_rate(tops.size(), 0);
 	std::vector<char> group_changed(tops.size(), 0);
 	const auto counted = [&](size_t c, size_t s) { return !(guide_drained_[c] != 0 && table.species(SpeciesId{ static_cast<int32_t>(s) }).phase == Phase::Liquid); };
 	// (Stage 195) whether a vapour's own liquid lies in a cell as the step ends (as it began: guide_liquid_under_)
-	const auto liquid_in = [&](size_t s, const std::vector<int64_t> &now) {
+	const auto liquid_in = [&](size_t s, const SparseCounts &now) {
 		const int32_t bit = s < guide_vapour_bit_.size() ? guide_vapour_bit_[s] : -1;
 		const auto l = bit >= 0 ? static_cast<size_t>(guide_vapour_liquid_[static_cast<size_t>(bit)]) : SIZE_MAX;
 		return l < now.size() && now[l] > 0;
@@ -4876,11 +4933,12 @@ void Simulation::guide_after() {
 		}
 		const std::vector<int32_t> &either = same ? g.present : guide_either_;
 		if (group >= 0 && !g.reservoir && !world_.meta(id).reservoir && !passing) {
-			const std::vector<int64_t> &now = same ? g.amount : world_.snapshot_cell(id).amount;
+			const SparseCounts &now = same ? g.amount : world_.snapshot_cell(id).amount;
 			const size_t most = std::min({ now.size(), g.amount.size(), species });
 			for (const int32_t sp : either) {
 				const auto s = static_cast<size_t>(sp);
 				if (s < most && counted(c, s)) {
+					set_bit(&guide_group_species_[static_cast<size_t>(group) * words], s);
 					guide_sums_[(static_cast<size_t>(group) * species + s) * 2] += g.amount[s];
 					guide_sums_[(static_cast<size_t>(group) * species + s) * 2 + 1] += now[s];
 				}
@@ -4891,9 +4949,10 @@ void Simulation::guide_after() {
 			group_read[static_cast<size_t>(group)] = group_read[static_cast<size_t>(group)] != 0 || read_condensed[c] != 0;
 			group_rated_gas[static_cast<size_t>(group)] = group_rated_gas[static_cast<size_t>(group)] != 0 || (c < guide_rated_gas_.size() && guide_rated_gas_[c] != 0 && by_rate[c] == 0);
 			// (or its own reactions made or took a gas: the group's gases then of themselves, as a rated one's)
-			if (gas_of_whole && group_rated_gas[static_cast<size_t>(group)] == 0 && !same && flowed_[c] != 0 && flows_.reactions > 0 && (c + 1) * flows_.reactions <= flows_.extent.size()) {
-				for (size_t r = 0; r < flows_.reactions && group_rated_gas[static_cast<size_t>(group)] == 0; ++r) {
-					if (flows_.extent[c * flows_.reactions + r] == 0 || (r < reactions_.size() && by_rate[c] != 0)) { // (Stage 175: a measured rate's is read there)
+			if (gas_of_whole && group_rated_gas[static_cast<size_t>(group)] == 0 && !same && flowed_[c] != 0 && c < flows_.extent.size()) {
+				const SparseCounts &went = flows_.extent[c];
+				for (size_t r = went.first(); r < went.size() && group_rated_gas[static_cast<size_t>(group)] == 0; r = went.after(r)) {
+					if (r < reactions_.size() && by_rate[c] != 0) { // (Stage 175: a measured rate's is read there)
 						continue;
 					}
 					const Reaction &reaction = r < reactions_.size() ? reactions_[r] : equilibria_[r - reactions_.size()];
@@ -4915,7 +4974,7 @@ void Simulation::guide_after() {
 		};
 		const Thermal &t = kept_thermal(id);
 		// its temperature only where its matter changed: heat alone is the network's, solved over the step (§5)
-		const std::vector<int64_t> &now = world_.snapshot_cell(id).amount;
+		const SparseCounts &now = world_.snapshot_cell(id).amount;
 		bool matter_changed = now.size() != g.amount.size();
 		for (size_t k = 0; k < either.size() && !matter_changed; ++k) {
 			const auto s = static_cast<size_t>(either[k]);
@@ -4935,12 +4994,10 @@ void Simulation::guide_after() {
 			// taken for hidden: but in a cell that takes matter the rest is the stream's own heat and the cell's new
 			// capacity, no phase change at all, and a flask under a pipette was held to a hundredth of a second by it.
 			double taken = 0.0; // J, by the cell's transforms (> 0: they took heat)
-			if (flowed_[c] != 0 && flows_.reactions > 0 && (c + 1) * flows_.reactions <= flows_.extent.size()) {
-				for (size_t r = 0; r < flows_.reactions; ++r) {
-					const int64_t extent = flows_.extent[c * flows_.reactions + r];
-					if (extent == 0) {
-						continue;
-					}
+			if (flowed_[c] != 0 && c < flows_.extent.size()) {
+				const SparseCounts &went = flows_.extent[c];
+				for (size_t r = went.first(); r < went.size(); r = went.after(r)) {
+					const int64_t extent = went[r];
 					const Reaction &reaction = r < reactions_.size() ? reactions_[r] : equilibria_[r - reactions_.size()];
 					double enthalpy = 0.0; // J/mol of extent
 					for (const Term &term : reaction.terms()) {
@@ -4984,7 +5041,7 @@ void Simulation::guide_after() {
 			for (const int32_t sp : either) {
 				const auto s = static_cast<size_t>(sp);
 				if (s < n) {
-					total += std::max(now[s], g.amount[s]);
+					total += std::max<int64_t>(now[s], g.amount[s]);
 				}
 			}
 			const double floor = std::max(GUIDE_FLOOR * static_cast<double>(total), static_cast<double>(GUIDE_QUANTA));
@@ -4995,8 +5052,8 @@ void Simulation::guide_after() {
 			const bool made_up_open = meta.rigid && !meta.sealed && c < parent_.size() && parent_[c] >= 0, closed = guide_mouthed_[c] == 0;
 			// (Stage 175: where its rates' drivers are measured, they are what reads its gases of the rated reactions)
 			if (gas_of_whole && (made_up_open || closed) && !(c < guide_rated_gas_.size() && guide_rated_gas_[c] != 0 && by_rate[c] == 0)) {
-				for (const int32_t gas : guide_gases_) {
-					if (static_cast<size_t>(gas) < n) {
+				for (const int32_t gas : either) {
+					if (static_cast<size_t>(gas) < n && bit_at(guide_gas_words_.data(), static_cast<size_t>(gas))) {
 						gas_was += g.amount[static_cast<size_t>(gas)];
 						gas_is += now[static_cast<size_t>(gas)];
 					}
@@ -5008,8 +5065,8 @@ void Simulation::guide_after() {
 			int64_t cell_gas = whole_gas;
 			if (cell_gas == 0) {
 				int64_t was = 0, is = 0;
-				for (const int32_t gas : guide_gases_) {
-					if (static_cast<size_t>(gas) < n) {
+				for (const int32_t gas : either) {
+					if (static_cast<size_t>(gas) < n && bit_at(guide_gas_words_.data(), static_cast<size_t>(gas))) {
 						was += g.amount[static_cast<size_t>(gas)];
 						is += now[static_cast<size_t>(gas)];
 					}
@@ -5020,12 +5077,10 @@ void Simulation::guide_after() {
 			// ones': quanta, each way counted): that much of a gas's change keeps the share of the gas itself. A liquid
 			// that takes a gas as its mouth brings it (water the room's carbon dioxide) drains the difference the mouth's
 			// exchange reads, within the step.
-			if (whole_gas > 0 && !open_made_up && flowed_[c] != 0 && flows_.reactions > 0 && (c + 1) * flows_.reactions <= flows_.extent.size()) {
-				for (size_t r = 0; r < flows_.reactions; ++r) {
-					const int64_t extent = flows_.extent[c * flows_.reactions + r];
-					if (extent == 0) {
-						continue;
-					}
+			if (whole_gas > 0 && !open_made_up && flowed_[c] != 0 && c < flows_.extent.size()) {
+				const SparseCounts &went = flows_.extent[c];
+				for (size_t r = went.first(); r < went.size(); r = went.after(r)) {
+					const int64_t extent = went[r];
 					if (r < reactions_.size() && by_rate[c] != 0) {
 						continue; // (Stage 175: a rated reaction whose driver is measured: its gas is read there)
 					}
@@ -5055,7 +5110,7 @@ void Simulation::guide_after() {
 					const double d = std::fabs(static_cast<double>(now[s] - g.amount[s]));
 					if (is_gas && whole_gas > 0) {
 						// (Stage 342) a trace of the gas by the gas's measure (GUIDE_GAS_TRACE)
-						const double own = gas_limit * std::max({ floor, GUIDE_GAS_TRACE * static_cast<double>(whole_gas), static_cast<double>(std::max(now[s], g.amount[s])) });
+						const double own = gas_limit * std::max({ floor, GUIDE_GAS_TRACE * static_cast<double>(whole_gas), static_cast<double>(std::max<int64_t>(now[s], g.amount[s])) });
 						if (open_made_up) {
 							// its fraction of the gas, of itself (the floor as a fraction of the gas; gas where there was
 							// none, or none where there was: no fraction changed)
@@ -5073,7 +5128,7 @@ void Simulation::guide_after() {
 					}
 					// (Stage 256) a liquid's trace by the cell's measure: `trace` of its matter; (Stage 342) a gas's by its gas's
 					const double least = is_gas ? std::max(floor, GUIDE_GAS_TRACE * static_cast<double>(cell_gas)) : trace_floor(s, floor, total);
-					note(d / (limit * std::max(least, static_cast<double>(std::max(now[s], g.amount[s])))), static_cast<int32_t>(s));
+					note(d / (limit * std::max(least, static_cast<double>(std::max<int64_t>(now[s], g.amount[s])))), static_cast<int32_t>(s));
 				}
 			}
 			if (guide_made_any_) {
@@ -5097,27 +5152,34 @@ void Simulation::guide_after() {
 	}
 	// each vessel of layers as a whole
 	for (size_t group = 0; group < tops.size(); ++group) {
+		int64_t *sums = guide_sums_.data() + group * species * 2;
+		const uint64_t *of_group = guide_group_species_.data() + group * words;
+		const auto cleared = [&] {
+			for (size_t s = next_bit(of_group, species, 0); s < species; s = next_bit(of_group, species, s + 1)) {
+				sums[s * 2] = sums[s * 2 + 1] = 0;
+			}
+		};
 		if (group_changed[group] == 0) {
+			cleared();
 			continue;
 		}
 		const bool loose = (group_took[group] != 0 || group_by_rate[group] != 0) && group_read[group] == 0; // (Stage 161; Stage 175)
 		const double loosely = group_took[group] != 0 ? guide_limits_.apart : guide_limits_.measured;
-		const int64_t *sums = &guide_sums_[group * species * 2];
 		int64_t total = 0;
-		for (size_t s = 0; s < species; ++s) {
+		for (size_t s = next_bit(of_group, species, 0); s < species; s = next_bit(of_group, species, s + 1)) {
 			total += std::max(sums[s * 2], sums[s * 2 + 1]);
 		}
 		const double floor = std::max(GUIDE_FLOOR * static_cast<double>(total), static_cast<double>(GUIDE_QUANTA));
 		// (Stage 166) the group's gas as a whole (a tube's cells; a column's layers hold none)
 		int64_t gas_was = 0, gas_is = 0;
 		if (gas_of_whole && group_rated_gas[group] == 0) {
-			for (const int32_t gas : guide_gases_) {
-				gas_was += sums[static_cast<size_t>(gas) * 2];
-				gas_is += sums[static_cast<size_t>(gas) * 2 + 1];
+			for (size_t s = next_bit(of_group, species, 0); s < species; s = next_bit(of_group, species, s + 1)) {
+				gas_was += bit_at(guide_gas_words_.data(), s) ? sums[s * 2] : 0;
+				gas_is += bit_at(guide_gas_words_.data(), s) ? sums[s * 2 + 1] : 0;
 			}
 		}
 		const int64_t whole_gas = std::max(gas_was, gas_is);
-		for (size_t s = 0; s < species; ++s) {
+		for (size_t s = next_bit(of_group, species, 0); s < species; s = next_bit(of_group, species, s + 1)) {
 			const int64_t was = sums[s * 2], is = sums[s * 2 + 1];
 			if (was != is) {
 				const bool is_gas = table.species(SpeciesId{ static_cast<int32_t>(s) }).phase == Phase::Gas;
@@ -5132,11 +5194,13 @@ void Simulation::guide_after() {
 				}
 			}
 		}
+		cleared();
 	}
 }
 
 void Simulation::restore_remainders(std::vector<double> heat, std::vector<double> reaction, std::vector<double> nucleation, std::vector<double> work) {
 	react_idle_.clear(); // (Stage 168: its cells' remainders are what is restored)
+	remained_known_ = false;
 	work_remainder_ = std::move(work);
 	heat_remainder_ = std::move(heat);
 	reaction_remainder_ = std::move(reaction);
@@ -5242,12 +5306,30 @@ void Simulation::advance() {
 	cost_lap(Cost::Close);
 }
 
+std::vector<int64_t> StepFlows::extents() const {
+	std::vector<int64_t> all(extent.size() * reactions, 0);
+	for (size_t c = 0; c < extent.size(); ++c) {
+		extent[c].each([&](size_t r, int64_t n) { all[c * reactions + r] = n; });
+	}
+	return all;
+}
+
+bool StepFlows::take_extents(const std::vector<int64_t> &all) {
+	extent.assign(reactions > 0 ? all.size() / reactions : 0, SparseCounts(reactions));
+	for (size_t k = 0; k < extent.size() * reactions; ++k) {
+		if (all[k] != 0) {
+			extent[k / reactions][k % reactions] = all[k];
+		}
+	}
+	return extent.size() * reactions == all.size();
+}
+
 void Simulation::restore_flows(StepFlows flows) {
 	const size_t edges = world_.edges().size() * PROCESSES, cells = static_cast<size_t>(world_.cell_count());
 	const size_t reactions = reactions_.size() + equilibria_.size();
 	// (as the step left them: a command since may have added an edge or a cell, which no flow of that step crossed)
 	if (flows.reactions != reactions || flows.energy.size() > edges || flows.grams.size() != flows.energy.size() || flows.energy.size() % PROCESSES != 0 ||
-			flows.extent.size() > cells * reactions || (reactions > 0 && flows.extent.size() % reactions != 0)) {
+			flows.extent.size() > cells || std::any_of(flows.extent.begin(), flows.extent.end(), [&](const SparseCounts &went) { return went.size() != reactions; })) {
 		flows_ = StepFlows{};
 		return;
 	}
@@ -5286,7 +5368,7 @@ void Simulation::step(StepTrace &trace) {
 		trace.ticks = world_.ticks(); // (Stage 444: the clock as it ends)
 	}
 	if (checking_) {
-		const Violations violations = check_all(world_.species(), trace, equilibria_);
+		const Violations violations = check_all(world_.species(), trace, equilibria_, &fast_by_);
 		CHEM_ASSERT(violations.empty(), violations.empty() ? "" : violations[0].c_str());
 	}
 	cost_lap(Cost::Close);

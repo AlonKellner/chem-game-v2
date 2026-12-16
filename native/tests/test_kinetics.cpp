@@ -92,7 +92,7 @@ TEST_CASE("kinetics: the data oracle: malachite's decomposition is endothermic a
 TEST_CASE("kinetics: affinity has the sign of the spontaneous direction (Stage 3)") {
 	const SpeciesTable &t = builtin_species();
 	CellState cell{ std::vector<int64_t>(static_cast<size_t>(t.species_count()), 0), 0, {} };
-	const auto at = [&](SpeciesId s) -> int64_t & { return cell.amount[static_cast<size_t>(s.index)]; };
+	const auto at = [&](SpeciesId s) -> SparseCounts::Ref { return cell.amount[static_cast<size_t>(s.index)]; };
 	bool defined = false;
 	at(builtin::malachite) = 1000000;
 	// no gas yet: nothing opposes the first quantum

@@ -177,7 +177,7 @@ bool cell_in(const StepTrace &trace, CellId c) {
 Totals totals(const SpeciesTable &table, const Snapshot &snapshot) {
 	Totals t;
 	for (const CellState &cell : snapshot.cells) {
-		for (size_t s = 0; s < cell.amount.size() && s < static_cast<size_t>(table.species_count()); ++s) {
+		for (size_t s = cell.amount.first(); s < cell.amount.size() && s < static_cast<size_t>(table.species_count()); s = cell.amount.after(s)) {
 			const int64_t n = cell.amount[s];
 			if (n == 0) {
 				continue; // adds nothing (Stage 68: most species are absent from most cells)
@@ -253,7 +253,7 @@ bool totals_fit(const SpeciesTable &table, const Snapshot &snapshot) {
 	int64_t charge = 0;
 	int64_t energy = 0;
 	for (const CellState &cell : snapshot.cells) {
-		for (size_t s = 0; s < cell.amount.size() && s < static_cast<size_t>(table.species_count()); ++s) {
+		for (size_t s = cell.amount.first(); s < cell.amount.size() && s < static_cast<size_t>(table.species_count()); s = cell.amount.after(s)) {
 			const SpeciesDef &def = table.species(SpeciesId{ static_cast<int32_t>(s) });
 			const int64_t n = cell.amount[s];
 			for (size_t e = 0; e < atoms.size(); ++e) {
@@ -338,7 +338,7 @@ Violations check_N1(const SpeciesTable &table, const StepTrace &trace) {
 	Violations out;
 	const auto charge = [&](const CellState &cell) {
 		uint64_t q = 0; // wraps modulo 2^64, as the totals do: a corrupted trace is compared, not undefined
-		for (size_t s = 0; s < cell.amount.size(); ++s) {
+		for (size_t s = cell.amount.first(); s < cell.amount.size(); s = cell.amount.after(s)) {
 			q += static_cast<uint64_t>(table.species(SpeciesId{ static_cast<int32_t>(s) }).charge) * static_cast<uint64_t>(cell.amount[s]);
 		}
 		return static_cast<int64_t>(q);
@@ -355,7 +355,7 @@ Violations check_N1(const SpeciesTable &table, const StepTrace &trace) {
 Violations check_Q1(const SpeciesTable &table, const CellState &cell, double kappa, double limit) {
 	Violations out;
 	bool ions = false;
-	for (size_t s = 0; s < cell.amount.size() && !ions; ++s) {
+	for (size_t s = cell.amount.first(); s < cell.amount.size() && !ions; s = cell.amount.after(s)) {
 		const SpeciesDef &def = table.species(SpeciesId{ static_cast<int32_t>(s) });
 		if (cell.amount[s] > 0 && def.phase == Phase::Aqueous) {
 			for (const IonCount &ion : def.ions) {
@@ -383,7 +383,7 @@ Violations check_L1(const SpeciesTable &table, const CellState &cell, const std:
 	Violations out;
 	std::vector<int32_t> liquids;
 	double total = 0.0;
-	for (size_t s = 0; s < cell.amount.size(); ++s) {
+	for (size_t s = cell.amount.first(); s < cell.amount.size(); s = cell.amount.after(s)) {
 		const SpeciesDef &def = table.species(SpeciesId{ static_cast<int32_t>(s) });
 		if (cell.amount[s] <= 0 || def.wall) {
 			continue;
@@ -636,7 +636,8 @@ Violations check_C5(const SpeciesTable &table, const StepTrace &trace) {
 		}
 	}
 	for (size_t c = 0; c < replay.cells.size(); ++c) {
-		for (size_t s = 0; s < species; ++s) {
+		const SparseCounts &told = replay.cells[c].amount, &stands = trace.after.cells[c].amount;
+		for (size_t s = told == stands ? species : either_from(told, stands, 0); s < species; s = either_from(told, stands, s + 1)) {
 			if (replay.cells[c].amount[s] != trace.after.cells[c].amount[s] && out.size() < MAX_MESSAGES) {
 				out.push_back("C5: step " + std::to_string(trace.step) + ": cell " + std::to_string(c) + ", species " +
 						std::string(table.species(SpeciesId{ static_cast<int32_t>(s) }).id) +
@@ -654,7 +655,7 @@ Violations check_C5(const SpeciesTable &table, const StepTrace &trace) {
 Violations check_C6(const SpeciesTable &table, const StepTrace &trace) {
 	Violations out;
 	for (size_t c = 0; c < trace.after.cells.size(); ++c) {
-		for (size_t s = 0; s < trace.after.cells[c].amount.size(); ++s) {
+		for (size_t s = trace.after.cells[c].amount.first(); s < trace.after.cells[c].amount.size(); s = trace.after.cells[c].amount.after(s)) {
 			if (trace.after.cells[c].amount[s] < 0 && out.size() < MAX_MESSAGES) {
 				out.push_back("C6: step " + std::to_string(trace.step) + ": cell " + std::to_string(c) + " holds a negative amount of " +
 						std::string(table.species(SpeciesId{ static_cast<int32_t>(s) }).id) + text(" (%lld quanta)", trace.after.cells[c].amount[s]));
@@ -1053,8 +1054,8 @@ Violations check_T1(const SpeciesTable &table, const StepTrace &trace) {
 			const auto s = static_cast<size_t>(d.species.index);
 			if (transfer) {
 				replay.cells[from].amount[s] = wrap_add(replay.cells[from].amount[s], -d.amount.quanta);
-				auto &to_amount = replay.cells[static_cast<size_t>(entry.to.index)].amount[s];
-				to_amount = wrap_add(to_amount, d.amount.quanta);
+				SparseCounts &to = replay.cells[static_cast<size_t>(entry.to.index)].amount;
+				to[s] = wrap_add(to[s], d.amount.quanta);
 			} else {
 				replay.cells[from].amount[s] = wrap_add(replay.cells[from].amount[s], d.amount.quanta);
 			}
@@ -1138,7 +1139,7 @@ Violations check_X1(const SpeciesTable &table, const StepTrace &trace) {
 		if (cell.particles.size() != cell.amount.size()) {
 			continue;
 		}
-		for (size_t s = 0; s < cell.amount.size(); ++s) {
+		for (size_t s = either_from(cell.amount, cell.particles, 0); s < cell.amount.size(); s = either_from(cell.amount, cell.particles, s + 1)) {
 			const SpeciesDef &def = table.species(SpeciesId{ static_cast<int32_t>(s) });
 			const bool counted = def.phase == Phase::Solid && !def.wall;
 			const bool wrong = counted ? (cell.amount[s] > 0) != (cell.particles[s] > 0) || cell.particles[s] < 0 : cell.particles[s] != 0;
@@ -1312,7 +1313,7 @@ Violations check_V3(const SpeciesTable &table, const StepTrace &trace) {
 			continue;
 		}
 		bool gas = false;
-		for (size_t s = 0; s < trace.after.cells[c].amount.size(); ++s) {
+		for (size_t s = trace.after.cells[c].amount.first(); s < trace.after.cells[c].amount.size(); s = trace.after.cells[c].amount.after(s)) {
 			gas = gas || (trace.after.cells[c].amount[s] > 0 && table.species(SpeciesId{ static_cast<int32_t>(s) }).phase == Phase::Gas);
 		}
 		// no room for its gas: (Stage 67, its liquids grown) at any temperature that holds its energy, when open it would
@@ -1384,11 +1385,17 @@ Violations check_V2(const SpeciesTable &table, const StepTrace &trace) {
 	return out;
 }
 
-Violations check_P1(const SpeciesTable &table, const StepTrace &trace, std::span<const Reaction> equilibria) {
+Violations check_P1(const SpeciesTable &table, const StepTrace &trace, std::span<const Reaction> equilibria, const ReactionsBySpecies *by) {
 	Violations out;
-	if (!trace.thermal) {
+	if (!trace.thermal || equilibria.empty()) {
 		return out;
 	}
+	ReactionsBySpecies found;
+	if (by == nullptr) {
+		found = equilibria_by_species(table, equilibria);
+		by = &found;
+	}
+	std::vector<uint64_t> could; // (Stage 525) those the cell holds something for: no other can go either way
 	const int64_t slack = table.species_count() + 1; // quanta: what moving gas rounds by
 	for (size_t c = 0; c < trace.after.cells.size(); ++c) {
 		if (trace.meta[c].reservoir || trace.meta[c].frozen || (trace.meta[c].off & process_bit(Process::Settle)) != 0) {
@@ -1403,7 +1410,9 @@ Violations check_P1(const SpeciesTable &table, const StepTrace &trace, std::span
 		std::optional<CellMixtures> mixtures;
 		std::optional<Thermal> thermal;
 		double gas = -1.0;
-		for (const Reaction &reaction : equilibria) {
+		by->mark(cell.amount, could);
+		for (size_t e = next_bit(could.data(), equilibria.size(), 0); e < equilibria.size(); e = next_bit(could.data(), equilibria.size(), e + 1)) {
+			const Reaction &reaction = equilibria[e];
 			if (reaction.table() != &table) {
 				continue;
 			}
@@ -1456,7 +1465,7 @@ Violations check_P1(const SpeciesTable &table, const StepTrace &trace, std::span
 			// steam over a cold condenser) moves far more than the whole gas.
 			if (gas < 0.0) {
 				gas = 0.0;
-				for (size_t s = 0; s < cell.amount.size(); ++s) {
+				for (size_t s = cell.amount.first(); s < cell.amount.size(); s = cell.amount.after(s)) {
 					if (cell.amount[s] > 0 && table.species(SpeciesId{ static_cast<int32_t>(s) }).phase == Phase::Gas) {
 						gas += static_cast<double>(cell.amount[s]);
 					}
@@ -1944,7 +1953,7 @@ Violations check_FL1(const SpeciesTable &table, const World &world, CellId top) 
 	for (CellId at = top; at.index >= 0;) {
 		const CellState &s = world.snapshot_cell(at);
 		Cell c{ at };
-		for (size_t k = 0; k < s.amount.size(); ++k) {
+		for (size_t k = s.amount.first(); k < s.amount.size(); k = s.amount.after(k)) {
 			const SpeciesDef &d = table.species(SpeciesId{ static_cast<int32_t>(k) });
 			c.liquid = c.liquid || (s.amount[k] > 0 && !d.wall && d.phase == Phase::Liquid);
 		}
@@ -1970,7 +1979,7 @@ Violations check_FL1(const SpeciesTable &table, const World &world, CellId top) 
 	}
 	for (size_t i = 0; i < cells.size() && out.size() < MAX_MESSAGES; ++i) {
 		const CellState &s = world.snapshot_cell(cells[i].id);
-		for (size_t k = 0; k < s.amount.size() && out.size() < MAX_MESSAGES; ++k) {
+		for (size_t k = s.amount.first(); k < s.amount.size() && out.size() < MAX_MESSAGES; k = s.amount.after(k)) {
 			const SpeciesId id{ static_cast<int32_t>(k) };
 			const SpeciesDef &d = table.species(id);
 			if (s.amount[k] <= 0 || d.wall || d.phase != Phase::Solid || !(d.molar_volume > 0.0)) {
@@ -2012,7 +2021,7 @@ Violations check_SD1(const SpeciesTable &table, const World &world, CellId top, 
 		const double v = cell_liquid_volume(table, s, kelvin, true);
 		Held h{ at, kelvin, v / area, 0.0, 0.0, 0.0 };
 		if (v > 0.0 && liquid_density(table, s, kelvin, h.rho)) {
-			for (size_t k = 0; k < s.amount.size(); ++k) {
+			for (size_t k = s.amount.first(); k < s.amount.size(); k = s.amount.after(k)) {
 				const SpeciesDef &d = table.species(SpeciesId{ static_cast<int32_t>(k) });
 				h.liquid += d.phase == Phase::Liquid && !d.wall && s.amount[k] > 0 ? static_cast<double>(s.amount[k]) : 0.0;
 			}
@@ -2744,15 +2753,6 @@ Violations check_J3(const SpeciesTable &table, const StepTrace &trace) {
 		return out;
 	}
 	const Snapshot &state = state_at(table, trace, c.index);
-	const auto species_of_ion = [&](size_t j) -> SpeciesId {
-		for (int x = 0; x < table.species_count(); ++x) {
-			const SpeciesDef &d = table.species(SpeciesId{ x });
-			if (d.phase == Phase::Aqueous && !d.retired && d.ions[0].ion == static_cast<int32_t>(j) && d.ions[0].count == 1 && d.ions[1].count <= 0) {
-				return SpeciesId{ x };
-			}
-		}
-		return SpeciesId{};
-	};
 	for (const Conducted::Segment &g : r.segments) {
 		if (g.charge == 0) {
 			continue;
@@ -2777,7 +2777,7 @@ Violations check_J3(const SpeciesTable &table, const StepTrace &trace) {
 		double total = 0.0;
 		for (size_t j = 0; j < table.solution().ions.size(); ++j) {
 			const int64_t z = table.solution().ions[j].charge;
-			const SpeciesId sp = species_of_ion(j);
+			const SpeciesId sp = table.species_of_particle(static_cast<int32_t>(j));
 			if (z == 0 || sp.index < 0) {
 				continue;
 			}
@@ -3008,11 +3008,11 @@ Violations check_K0(const SpeciesTable &, const StepTrace &trace) {
 	return out;
 }
 
-Violations check_all(const SpeciesTable &table, const StepTrace &trace, std::span<const Reaction> equilibria) {
+Violations check_all(const SpeciesTable &table, const StepTrace &trace, std::span<const Reaction> equilibria, const ReactionsBySpecies *by) {
 	if (!well_formed(table, trace)) {
 		return Violations{ text("SHAPE: step %lld: the trace's cell or species counts disagree", static_cast<long long>(trace.step)) };
 	}
-	Violations out = check_P1(table, trace, equilibria);
+	Violations out = check_P1(table, trace, equilibria, by);
 	{
 		Violations v = check_V2(table, trace);
 		out.insert(out.end(), v.begin(), v.end());

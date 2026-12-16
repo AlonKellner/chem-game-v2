@@ -21,12 +21,12 @@ lines there, and leaves this map alone unless it adds a directory or a header). 
 work in before changing it.
 
 - `native/core/include/chem/` — the simulation kernel, namespace `chem` (GAME_SPEC §3–§12): `quantity.hpp` (integer
-  amounts and energy), `species.hpp` (tables, balanced `Reaction`s, half-reactions, ions), `components.hpp` (what a set of reactions conserves, in whole numbers), `equilibrium.hpp` (a cell's fast equilibrium as one solve), `world.hpp` (cells, edges,
+  amounts and energy), `species.hpp` (tables, balanced `Reaction`s, half-reactions, ions), `sparse_counts.hpp` (what a cell holds, stored and walked as what is held), `reaction_index.hpp` (reactions looked up by it), `components.hpp` (what a set of reactions conserves, in whole numbers), `equilibrium.hpp` (a cell's fast equilibrium as one solve), `world.hpp` (cells, edges,
   `transfer`, `transform` and `conduct`, pistons, conduits, tubes, circuits, the ledger), `thermo.hpp` (what state
   implies), `conduit.hpp` and `path.hpp` (flow and a tube's path), `circuit.hpp` (electrodes' materials and their
   kinetics), `optics.hpp` (spectra), `sim.hpp` (the step and its processes, settling, the closure, a circuit's
   current), `invariants.hpp` (the checks, GAME_SPEC §18), `math.hpp` (no libm: ctest `core_no_libm`; `chem::portable`, the C library's functions for the lab: ctest `lab_no_libm`), `formula.hpp` and `smiles.hpp` (namespace `chemdata`: formulas, equations, a species' names and its structure as the data spells them; read at build).
-- `native/tables/include/chemdata/` — `chem_tables` (Stage 478): the data's reader, at build and in play (`tables.hpp`: `load_tables`, a `TableSet`: the species table with its media and electrodes, the reactions with their texts; no libm: ctest `tables_no_libm`; `provenance.hpp`: where each value comes from, `data/sources.json` in play; `estimate.hpp`: a value the data lacks, estimated from what a species is made of, each method scored on the data's own rows; none read in play yet).
+- `native/tables/include/chemdata/` — `chem_tables` (Stage 478): the data's reader, at build and in play (`tables.hpp`: `load_tables`, a `TableSet`: the species table with its media and electrodes, the reactions with their texts; no libm: ctest `tables_no_libm`; `provenance.hpp`: where each value comes from, `data/sources.json` in play; `estimate.hpp`: a value the data lacks, estimated from what a species is made of, each method scored on the data's own rows; none read in play yet; `padded.hpp`: a table many times the size, to measure by).
 - `native/datagen/` — `chem_datagen`: the data's JSON read by `chem_tables` and embedded in the core at build time, an unbalanced reaction
   refused (ctest `datagen_refuses_*`); generates `chem/builtin_ids.hpp`.
 - `native/game/include/lab/` — the engine-free lab, namespace `lab` (GAME_SPEC §13): `lab.hpp` (`Lab`: a bench
