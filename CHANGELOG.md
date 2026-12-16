@@ -9,6 +9,73 @@
     supply out again.
   - A supply's picture in the cabinet no longer shows what the hand held over the first box as it was made.
 
+## 0.534.2 (2026-12-16, Stage 532; every liquid freezes, and ice gives its vapour to dry air)
+
+- `docs/TDD_532_PHASE_SIBLINGS.md` (T-GEN-2; GAME_SPEC §8 "A substance's phases"; R-GEN-1).
+  - **Cyclohexane freezes in an ice bath,** at 6.67 °C, and dodecane in ice and salt, at −9.56 °C, each to white crystals
+    that sink in it and melt again. Ethanol, acetone and mercury freeze too, colder than a bench gets.
+  - **Ice gives its vapour to dry air** without melting, as iodine's crystals do: 260 Pa over it at −10 °C.
+  - **A liquid a pack brings needs only its structure:** its solid and its vapour are made from it, and it evaporates,
+    boils and freezes. Measured values in its row come first, and a change of phase that is listed stands.
+  - **Ice at −10 °C is dry.** A few ng of supercooled water stayed on it and gave the beaker's wall a whole liquid's
+    contact; it goes as vapour now, so ice warms more slowly until it melts (the heating curve's).
+  - Two liquids that lie apart come each to its own vapour's balance: the cell's solve held both in one sum.
+  - No layer is thinner than a molecule, so a film drying in a vessel no longer holds the steps short.
+  - Pressure moves every one of these, as it did boiling: ice melts 0.0075 K colder an atmosphere, now held by a test.
+  - A first crystal's rate counts the liquid's own mass; it took every liquid's for water's.
+  - Four more estimated quantities are scored on the data's own rows: boiling points 12 K off, heats of vaporization 2.8
+    and of fusion 5.0 kJ/mol, melting points 59 K (root mean square). The melting points and heats of fusion in play are all
+    measured.
+
+## 0.534.1 (2026-12-15, Stage 515; what held alum's slowest samples)
+
+- `docs/TDD_515_ALUM_HELD_BY_TRACES.md` (R-CORE-1; GAME_SPEC §3, §7, §11). Alum, the slowest experiment at 100x, was held
+  by things no instrument reads.
+  - **Its dish after the flame**: 87 steps of ten seconds where it took 465; its wash 26 (198). Its second wash takes the
+    420 it did.
+  - **A gas burned as its mouth brings it** no longer holds the step by its swing from nothing, only by how nearly a step
+    fills the cell; its burning's rate is read from its law.
+  - No experiment's answer changes: the readings that move do so by the steps the guide takes.
+
+## 0.534.0 (2026-12-16, Stage 534; no hitch as a close view arrives or its liquid is drawn anew)
+
+- `docs/TDD_534_LONE_SLOW_FRAMES.md` (T-REN-ZOOM-9; GAME_SPEC §12.3, §18 O42; R-GPU-5). The lab is as it was.
+  - **The first frame after a zoom is half as long or less**: Le Chatelier's tubes come to 6x with a worst frame of 13 to 15
+    ms from 33 to 35, to 3.8x with 10 from 25. The store of traced light was made again, larger, at each closer view; it is
+    made whole as the game opens. It holds 384 MB of the GPU's memory from then, where a close zoom used to take it there.
+  - **A liquid drawn anew no longer takes one long frame**: 12 to 14 ms at 6x from 25. Its pixels are coloured within the
+    budget from the change's first frame, the last of them seven frames later.
+
+## 0.530.1 (2026-12-14, Stage 485; floating and banding: light grains rise into a cream, every solid rests at its band, a density column)
+
+- `docs/TDD_485_FLOATING_AND_BANDING.md` (GAME_SPEC §6 "Floating and banding", §18 FL1, §20; T-SEP-11, R-SEP-3,
+  R-SEP-6). Settling records move (§4 there; the user's approval at the records step).
+  - **A rising set**: grains lighter than their liquid rise by Stage 316's law, mirrored, into a cream under the
+    surface; `suspended` counts both sets.
+  - **Bands**: each solid rests on the first liquid it cannot cross (a bed on an interface, a cream under a lighter
+    layer); its law reads the liquid it crosses. Invariant FL1; a layer split in halves now sends its solids where
+    they lie, not half of them up.
+  - **Two of Stage 316's numbers corrected**: the fronts move over the section where they stand (a conical tube's
+    were 230 times too slow, a beaker's twice), and the settling liquid's density is the solution's own.
+  - **A draw by height** takes a cream from the top; **`rests_ml`**, the mark a solid rests at, read on a vessel's
+    scale by instruments.
+  - **Six plastics** (polypropylene, HDPE, polystyrene, nylon 6,6, PMMA, PET): densities from the RSC, AmesWeb and
+    LibreTexts, heat capacities from the ATHAS data bank.
+  - **What floats drawn where it floats**: a cream, floating beads, a bed on an interface, each a slab of its own
+    solids' colour; a sediment's strata the floor's alone. A hand's pour takes each solid at its own share, so a cream
+    poured off leaves what lies under it.
+  - **A column's boundaries drawn where its liquids' are**: a band's height counts its solutes' volume and what floats in
+    it (a strong salt column's were up to some 1 mL of 85 off).
+  - **`density_column`** (year 1): four tinted salt solutions laid gently in a cylinder, six kinds of bead each
+    resting on the first liquid denser than it.
+
+## 0.530.0 (2026-12-16, Stage 530; a ray its vessel magnifies a million times is held where it is)
+
+- `docs/TDD_530_A_RAY_MAGNIFIED.md` (GAME_SPEC §18 O9). No pixel changes, no record, no digest: the check was wrong, not the picture.
+  - **Main's thorough runs pass again in the freezing point's ice bath.** Crushed ice is seen through since Stage 490; a ray
+    guided round the bath's glass lands a million pixels on for a pixel of the screen, and O9 held it as if it did not.
+  - Such a ray is held to a millionth of a pixel of the screen by the truth's own ray started that far to a side.
+
 ## 0.527.2 (2026-12-16, Stage 521; a fuller picture where the frame has room, without the hitch)
 
 - `docs/TDD_521_LIFTS_IN_TURNS.md` (T-REN-ZOOM-10; GAME_SPEC §12.3, §18 O40; R-GPU-5, R-GPU-1). The lab is as it was.

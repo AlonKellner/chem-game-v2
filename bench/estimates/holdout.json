@@ -429,6 +429,62 @@
 				"permanganate_ion",
 				"manganese_ion"
 			]
+		},
+		"joback_boiling": {
+			"unit": "K",
+			"typical": 10.648,
+			"rms": 11.792,
+			"typical_share": 0.02746,
+			"cold_typical": 10.648,
+			"cold_rms": 11.792,
+			"rows": [
+				"ethanol",
+				"acetone",
+				"cyclohexane",
+				"dodecane"
+			]
+		},
+		"joback_vaporization": {
+			"unit": "kJ/mol",
+			"typical": 2.5314,
+			"rms": 2.7857,
+			"typical_share": 0.064937,
+			"cold_typical": 2.5314,
+			"cold_rms": 2.7857,
+			"rows": [
+				"ethanol",
+				"acetone",
+				"cyclohexane",
+				"dodecane"
+			]
+		},
+		"joback_melting": {
+			"unit": "K",
+			"typical": 26.355,
+			"rms": 59.117,
+			"typical_share": 0.1176,
+			"cold_typical": 26.355,
+			"cold_rms": 59.117,
+			"rows": [
+				"ethanol",
+				"acetone",
+				"cyclohexane",
+				"dodecane"
+			]
+		},
+		"joback_fusion": {
+			"unit": "kJ/mol",
+			"typical": 0.60345,
+			"rms": 5.0184,
+			"typical_share": 0.16685,
+			"cold_typical": 0.60345,
+			"cold_rms": 5.0184,
+			"rows": [
+				"ethanol",
+				"acetone",
+				"cyclohexane",
+				"dodecane"
+			]
 		}
 	}
 }

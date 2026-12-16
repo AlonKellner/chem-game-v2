@@ -8,7 +8,7 @@
 			"minutes": 7
 		},
 		"alum": {
-			"screen_s": 1816.0,
+			"screen_s": 1819.7,
 			"reading_s": 395.5,
 			"minutes": 37
 		},
@@ -112,6 +112,11 @@
 			"reading_s": 648.5,
 			"minutes": 13
 		},
+		"density_column": {
+			"screen_s": 55.4,
+			"reading_s": 278.0,
+			"minutes": 6
+		},
 		"dilution": {
 			"screen_s": 37.0,
 			"reading_s": 118.0,
@@ -168,7 +173,7 @@
 			"minutes": 9
 		},
 		"heating_curve": {
-			"screen_s": 141.4,
+			"screen_s": 150.2,
 			"reading_s": 258.5,
 			"minutes": 7
 		},
@@ -278,7 +283,7 @@
 			"minutes": 4
 		},
 		"rates": {
-			"screen_s": 1023.7,
+			"screen_s": 1022.5,
 			"reading_s": 476.5,
 			"minutes": 25
 		},

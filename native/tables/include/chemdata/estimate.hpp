@@ -17,7 +17,8 @@
 // measured and calibrated value, and each method is scored on the data's own rows before anything reads it: a row's
 // value kept from the method, its estimate held against it.
 //
-// Run when a set of tables is made, never in a step. Nothing in play reads an estimate yet (T-GEN-2 on). No libm
+// Run when a set of tables is made, never in a step. (Stage 532) What a table is made with reads the same file's laws
+// itself (phases.hpp: a liquid's other phases); nothing else in play reads an estimate yet. No libm
 // (ctest `tables_no_libm`): the same estimates on every platform.
 namespace chemdata {
 
@@ -34,6 +35,10 @@ enum class Quantity {
 	SoluteHeatCapacity, // on the solution model's footing (docs/DATA_SOURCES.md)
 	SoluteVolume, // cm^3/mol
 	SoluteDiffusion, // in water at 25 C, 1e-9 m^2/s
+	BoilingPoint, // (Stage 532) at one atmosphere, K
+	Vaporization, // at its boiling point, kJ/mol
+	MeltingPoint, // K
+	Fusion, // at its melting point, kJ/mol
 };
 struct QuantityInfo {
 	Quantity quantity;
@@ -128,6 +133,7 @@ public:
 	double joback_enthalpy(const std::map<std::string, int> &groups) const; // kJ/mol
 	double joback_gibbs(const std::map<std::string, int> &groups) const; // kJ/mol
 	double joback_heat_capacity(const std::map<std::string, int> &groups, double kelvin) const; // J/mol/K
+	double joback_passes(Quantity q, const std::map<std::string, int> &groups) const; // (Stage 532) a liquid's: K, kJ/mol
 
 private:
 	Estimators() = default;
@@ -146,6 +152,7 @@ private:
 	struct Group {
 		double hf = 0.0, gf = 0.0;
 		std::array<double, 4> cp{};
+		std::array<double, 4> passes{}; // (Stage 532) boiling, vaporization, melting, fusion
 	};
 	std::shared_ptr<const TableSet> set_;
 	std::vector<Method> methods_;
@@ -162,7 +169,7 @@ private:
 	double fuller_constant_ = 0.0, fuller_power_ = 0.0, air_volume_ = 0.0, air_mass_ = 0.0, fuller_ring_ = 0.0;
 	std::map<std::string, double, std::less<>> fuller_atoms_, fuller_molecules_;
 	double joback_hf_ = 0.0, joback_gf_ = 0.0;
-	std::array<double, 4> joback_cp_{};
+	std::array<double, 4> joback_cp_{}, joback_passes_{};
 	std::map<std::string, Group, std::less<>> groups_;
 };
 
