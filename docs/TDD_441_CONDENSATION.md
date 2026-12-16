@@ -260,6 +260,23 @@ what finer steps read, and vacuum's within 0.05 g of it. Open: copper_cycle's fl
 | copper_cycle | step 15: the beaker, C | 49.61 | 50.32 | 50.21 | 50.03 | 49.93 | the same |
 | vacuum | step 15: the flask's water, g | 95.720 | 95.678 | 95.607 | 95.713 | 95.730 | the merge (the same without the fix) |
 
+**Three after the train's fixes** (a gas's hidden heat read with its walls' share and without, above; main through
+Stage 518), each played again with finer steps. Twenty others moved within their resolutions (bell_jar's the most,
+0.73).
+
+| Experiment | Reading | Before | Now | Steps x 0.5 | x 0.25 | x 0.1 | Resolutions |
+|---|---|---|---|---|---|---|---|
+| copper_cycle | step 12: the flask's water, g | 50.492 | 50.558 | 50.567 | 50.683 | 50.819 | 6.6 |
+| copper_cycle | step 12: the drained funnel, C | 61.11 | 60.83 | 61.11 +- 0.04 | 61.56 | 61.47 | 2.9 |
+| copper_cycle | step 15: the beaker, C | 50.32 | 50.58 | 50.25 | 50.32 +- 0.44 | 50.32 +- 0.35 | 2.6 |
+| rate | step 10: the hot tube, C | 60.41 | 60.29 | 60.23 | 60.26 | 60.00 | 1.2 |
+| titration | step 10: the flask's pH at its first lasting pink | 7.212 | 7.171 | 8.680 | 8.674 | 8.680 | 4.1 |
+
+The flask's water and the hot tube read nearer what finer steps read; the funnel and the beaker
+0.3 C farther than before (a +- bounds a reading the run did not list among its largest moves).
+The titration's pH is read at its end point, where a drop (0.032 g) is worth 1.5 of pH: the move is 0.0015 g of water,
+and finer steps turn pink a drop later at every length.
+
 The largest move of each, by cause, against main before 316:
 
 **Steam held on a heated vessel's cooler walls** (up to 108 g/m^2 of its inside above the liquid; run back past it):
@@ -312,7 +329,7 @@ water's temperature, so it loses heat the faster).
 
 | Experiment | Reading | Recorded | Now | Resolutions |
 |---|---|---|---|---|
-| solubility | step 12: b7's crystals, g (regrown as it cools: its walls hold 0.64 g of its 12 g of water; b8's flame 0.95 -> 1.15 %) | 0 | 3.07 | 307 |
+| solubility | step 12: b7's crystals, g (regrown as it cools: its walls hold 0.64 g of its 12 g of water; b8's flame 0.95 -> 1.15 %; each beaker must come hotter before its last crystal goes, a third longer on the flame: a person's run 78 -> 103 minutes) | 0 | 3.07 | 307 |
 | gravimetric | step 21: the crucible, C ("dry" now its walls too, in the oven's air: the whole run 3,743 s of the lab's) | 88.38 | 87.49 | 8.8 |
 | sulfate | step 21: the crucible, C (the same: 3,753 s) | 89.28 | 88.24 | 10 |
 | magnesium_oxide | step 17: the crucible, C | 422.92 | 423.92 | 10 |
