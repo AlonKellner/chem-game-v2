@@ -2621,8 +2621,8 @@ Held by `measured: a methane flame's soot is NIST's...` and `measured: soot glow
 
 ## Soot on glass (Stage 538)
 
-**How it gets there (measured).** A. Mensch and T. Cleary, "A Soot Deposition Gauge for Fire Measurements", NIST Technical Note
-1985-upd1 (2018, nvlpubs.nist.gov), read whole 2026-12-16: soot of a propene flame drawn through a channel between a hot
+**How it gets there (measured).** A. Mensch and T. Cleary, "A Soot Deposition Gauge for Fire Measurements",
+NIST Technical Note 1985-upd1 (2018, nvlpubs.nist.gov), read whole 2026-12-16: soot of a propene flame drawn through a channel between a hot
 wall and a cold one, what it laid on the cold one weighed. Its drift is thermophoresis's, v = K nu grad T / T, K 0.55
 (soot's grains, tens of nanometres, are smaller than the gas's free path). Table 4: 197.4 C/cm in gas of 69 C and
 103.9 C/cm at 46 C; Fig. 27: the weighed velocities "clustered around 0.6 mm/s" and "around 0.3 mm/s", the weighings

@@ -944,8 +944,17 @@
 				"kind:burner"
 			],
 			"text": "A Bunsen burns methane, as it comes, to carbon dioxide and steam (Stage 514): a share of its burnt gas's heat goes into what stands over it by one law, a stagnation point's coefficient falling along its floor and sides, calibrated to one measured pot; its valve opens its gas, and its collar the share of the air its gas draws in (Stage 523), the same whatever the gas",
-			"error": "Natural gas is taken as methane alone; what a low flame gives a pot is over-read by some 7 % of its heat and a full one's under-read by some 5 %; all of it enters the glass at the lowest ring, where a real flame heats the sides too; no gauze's own heat; a flame always burns clean and whole (no carbon monoxide, no soot on the glass), however little air is left in the room's share of it; struck back, its barrel stands at the room's temperature however long it burns there, and its air is what it was; it lifts off nowhere short of going out (Stage 531); its hottest place over the inner cone is not followed, only how wide and how fast its burnt gas comes; a weaker burner (a bench's gas_ml_min) is drawn as large as a Bunsen's"
+			"error": "Natural gas is taken as methane alone; what a low flame gives a pot is over-read by some 7 % of its heat and a full one's under-read by some 5 %; all of it enters the glass at the lowest ring, where a real flame heats the sides too; no gauze's own heat; a flame always burns whole (no carbon monoxide), however little air is left in the room's share of it; struck back, its barrel stands at the room's temperature however long it burns there, and its air is what it was; it lifts off nowhere short of going out (Stage 531); its hottest place over the inner cone is not followed, only how wide and how fast its burnt gas comes; a weaker burner (a bench's gas_ml_min) is drawn as large as a Bunsen's"
+		},		{
+			"id": "flame_soot",
+			"about": "model",
+			"touches": [
+				"kind:burner"
+			],
+			"text": "A yellow flame's soot goes to the glass over it as its heat does (Stage 538): drawn down the gas's fall in temperature, its share of the gas as that flame is solved under a wide flat floor, and laid on each ring of the glass's outside as carbon of the gas burned",
+			"error": "The share of soot in a methane flame is good to some third (Stage 535), and is that under a floor wider than the glass; the sides take the floor's share at the same distance from the middle; a gauze catches none of it; only a vessel of glassware over a Bunsen takes it, not a spirit burner's, a rod or a loop; it does not slow the heat or change what the glass radiates; nothing burns it off the glass yet"
 		},
+
 		{
 			"id": "balloon_seen_only",
 			"about": "picture",

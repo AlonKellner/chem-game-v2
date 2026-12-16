@@ -8,9 +8,9 @@ and the kernel first, the drawing once it lands.
 
 | Phase | What | Status |
 |---|---|---|
-| 538.1 | The sources; how much soot the solved flames carry to a floor | the sources read; the flow being measured |
-| 538.2 | The kernel: a flame's soot made of its gas's carbon, laid in a ring's cell; burned off there | |
-| 538.3 | The lab: how much, and on which rings; a knob; what is said | |
+| 538.1 | The sources; how much soot the solved flames carry to a floor | done: 1 to 12 mg a minute under a floor (§4) |
+| 538.2 | The kernel: a flame's soot made of its gas's carbon, laid in a ring's cell (`Edge::soot`); burned off there | laid: done, its tests pass; burned off: needs each ring's face to the room's air, Stage 441's |
+| 538.3 | The lab: how much, and on which rings; a knob; what is said | written; the flames being solved again with the soot under a floor kept |
 | 538.4 | The picture: the coat's third kind, on a floor's underside too | waits for Stage 441 |
 | 538.5 | Records, docs, the look | |
 
@@ -41,10 +41,16 @@ and Croarkin, Fire and Materials 24, 227, 2000). A tenth of a gram a square metr
 On grains of 30 nm (some 108 m^2/g at 1850 kg/m^3) in air: hours at 500 C, minutes at 600 C and over. So a yellow flame
 leaves a beaker of water black, and a blue one clears a crucible's bottom.
 
+**As built.** Each piece of the wall's heat `dQ` (the stagnation law's, by its distance along the glass) lays
+0.55 Pr dQ Y / (c_p T), thinned by exp(-0.55 Pr Q / (C T)) for what the gas lost on the way (`flame::soot_laid`). `Y` is
+kept by the solver under every floor, in 16 rings a bore's radius wide (`Rung::soot_under`), and read between flames as
+their light is (`flame_field::soot_under`).
+
 ## 2. Its atoms
 
 The soot laid down is made of the gas fed: CH4 + O2 -> C(s) + 2 H2O, balanced, its carbon's heat unburnt left out of the
-flame's. It goes from the flame's zone to the ring's cell as graphite. The soot that does not stick burns, as today. A
+flame's. The reaction has no rate of its own (the tables' "runs when it is brought about"), so nothing else runs it and no
+saved lab's list of reactions changes. It goes from the flame's zone to the ring's cell as graphite. The soot that does not stick burns, as today. A
 new reaction moves every reactions' table, so alum's resume points are made again (as Stage 514's were).
 
 ## 3. What Stage 441's coat asks (Haze, 2026-12-16)
@@ -53,3 +59,20 @@ A third kind beside its drops and crystals: a dark surface (`graphite_deposit`),
 Its limits for soot: one darkness for every wavelength (a thin film's brown is lost); no patch smaller than a ring;
 a floor's underside not yet drawn, which is where a burner's soot goes first: to look at first; `ItemView::deposits`
 lists only what condenses from its own gas, so soot enters it by itself, with its side given; redrawn at steps of 1 %.
+
+## 4. How much soot comes (phase 1, the runners, 2026-12-16)
+
+The soot carried up under a floor 55 mm over the burner, at its most, and what leaves outward under it 20 and 40 mm from
+the middle, mg a minute:
+
+| Gas | Collar | Up, at its most | Out at 20 mm | Out at 40 mm |
+|---|---|---|---|---|
+| 0.3 | 0.05 | 1.2 | 3.8 | 0.3 |
+| 1.0 | 0.05 | 7.4 | 1.7 | 12.1 |
+| 0.3 | 0.3 | 0.6 | 1.1 | 0.02 |
+| 1.0 | 0.3 | 0.8 | 1.6 | 6.1 |
+| 0.3 | 0.6 | 0.03 | 0.05 | 0.0006 |
+
+Soot goes on forming under the floor, where the rich gas spreads. Against some 860 mg a minute of carbon burned wide open,
+a hundredth of it. With a tenth or so drawn to the glass, a beaker takes tenths of a milligram a minute over some 50 cm^2:
+half its light stopped in a few minutes.
