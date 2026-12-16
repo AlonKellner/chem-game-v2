@@ -894,10 +894,10 @@ void ChemLab::_process(double delta) {
 		cg_ray_limits limits{};
 		limits.size = sizeof limits;
 		if (cg_ui_ray_limits(ui_, &limits) == CG_OK) {
-			compute_.set_ray_limits(limits.legs, limits.wavelengths, limits.turns, limits.meetings, limits.one_way, limits.tag);
+			compute_.set_ray_limits(limits.legs, limits.wavelengths, limits.turns, limits.meetings, limits.one_way, limits.tag, limits.lift_share);
 			for (int k = 0; k < 2; ++k) {
 				if (side_compute_[k]) {
-					side_compute_[k]->set_ray_limits(limits.legs, limits.wavelengths, limits.turns, limits.meetings, limits.one_way, limits.tag);
+					side_compute_[k]->set_ray_limits(limits.legs, limits.wavelengths, limits.turns, limits.meetings, limits.one_way, limits.tag, limits.lift_share);
 				}
 			}
 		}

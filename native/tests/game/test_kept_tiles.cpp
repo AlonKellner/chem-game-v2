@@ -3,6 +3,8 @@
 
 #include <doctest/doctest.h>
 
+#include <algorithm>
+#include <cmath>
 #include <cstdint>
 #include <fstream>
 #include <random>
@@ -15,6 +17,7 @@
 namespace lab {
 int optics_job_place(int beam); // (optics_single.cpp: the per-pixel source's own, in the GPU's arithmetic)
 float optics_shape_told(float tag, int range, int lifts);
+float optics_lifts_at(float x, float y, int tag, float share);
 }
 
 using chem_godot::KeptTiles;
@@ -173,4 +176,42 @@ TEST_CASE("kept tiles: what is kept of a pixel's rays is told of the range it is
 	CHECK(same_range == 0);
 	CHECK(same_lift == 0);
 	CHECK(lost_in_sum > 10000);
+}
+
+TEST_CASE("the per-pixel source: a lift is taken up tile by tile, once each, and a corner of the pixels' lattice with the first pixel it touches (Stage 521)") {
+	constexpr int W = 96, H = 128;
+	const auto taken = [](double x, double y, int tag, double share) {
+		const float lifts = lab::optics_lifts_at(float(x), float(y), tag, float(share));
+		REQUIRE((lifts == float(tag) || lifts == float((tag + 63) % 64)));
+		return lifts == float(tag);
+	};
+	for (const int tag : { 0, 5, 63 }) {
+		CAPTURE(tag);
+		std::vector<char> was(W * H, 0);
+		for (int step = 0; step <= 16; ++step) {
+			const double share = step / 16.0;
+			std::vector<char> now(W * H);
+			int count = 0, lost = 0, torn = 0, early = 0;
+			for (int y = 0; y < H; ++y) {
+				for (int x = 0; x < W; ++x) {
+					now[y * W + x] = taken(x + 0.5, y + 0.5, tag, share);
+					count += now[y * W + x];
+					lost += was[y * W + x] && !now[y * W + x] ? 1 : 0;
+					torn += now[y * W + x] != now[(y - y % 32) * W + x - x % 2] ? 1 : 0; // (a tile, the GPU's group, is whole)
+				}
+			}
+			for (int y = 1; y < H; ++y) {
+				for (int x = 1; x < W; ++x) {
+					const bool any = now[y * W + x] || now[y * W + x - 1] || now[(y - 1) * W + x] || now[(y - 1) * W + x - 1];
+					early += taken(x, y, tag, share) != any ? 1 : 0;
+				}
+			}
+			CHECK(lost == 0);
+			CHECK(torn == 0);
+			CHECK(early == 0);
+			CHECK(std::abs(count - share * W * H) <= 0.12 * W * H);
+			was = now;
+		}
+		CHECK(std::count(was.begin(), was.end(), char(1)) == W * H);
+	}
 }
