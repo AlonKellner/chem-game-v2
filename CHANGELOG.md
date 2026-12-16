@@ -30,6 +30,26 @@
   - Records: the pressure session's stoppered flask cools to 70 C in 779 s (1306 s): its steam condenses on its
     walls. The demo's flask keeps 0.7 g more water; its distillate is 0.5 g more.
 
+## 0.543.1 (2026-12-16, Stage 529; the check that nothing changes at once made cheap)
+
+- `docs/TDD_529_SMOOTH_COST.md` (R-SMOOTH-1; GAME_SPEC §12.8, §18 SM1). No digest, record or picture moved.
+  - **A whole experiment can be walked**: one to fourteen minutes on a runner, 5.5 on the mean of twelve, where it took
+    from twenty minutes to hours. Changes are found in the same frames, but that a flicker is counted fewer times.
+  - **Found by it:** the two cuvettes of `crystal_violet` blink as the violet fades. Not mended here.
+  - A fault that comes frame after frame (a vessel carried in hops) is told once, with how many frames were like it;
+    `chem_tool smooth ID --every` walks them all.
+  - **A game kept while its readings are being logged opens again.** It was refused where a report's answer could not
+    be worked out yet.
+
+## 0.543.0 (2026-12-16, Stage 543; CI's builds share what they compiled)
+
+- `docs/TDD_543_OBJECTS_SHARED.md` (T-DEV). No behaviour of the lab changes, and no record does.
+  - **A build on GitHub starts from the objects of the builds most like it**: the newest trains', its branch's own, a
+    train's branches'. It started from main's of up to four hours before, and after a land that changed a header of the
+    kernel every branch compiled four fifths of the tree again.
+  - Stage 392 saved a train's objects for this, where GitHub lets `land/train` alone read them.
+  - Replayed on two days' builds: a train's compile falls from 10 minutes to 7, a branch gate's from 13 to 10.
+
 ## 0.541.2 (2026-12-16, Stage 533; magnesium's flare burns as hot whatever the step)
 
 - `docs/TDD_533_A_FLARE_THAT_SETTLES.md` (R-CORE-1; GAME_SPEC §7, §11). The flare in an opened crucible read 2,910 °C; it

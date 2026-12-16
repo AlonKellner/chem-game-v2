@@ -1,5 +1,8 @@
 # TDD 392: a train saves its build's compiler cache (Stage 392)
 
+**Replaced by Stage 543:** GitHub gives a run its own branch's caches and main's alone, so what is saved here was read by
+`land/train` and never by a stacked train or a branch's gate. The objects go by artifacts now.
+
 The roadmap's T-DEV track; the dev-cycle KPI (Stage 361, `make kpi`): a train's CI beyond its floor. This stage
 changes only the tools. Every digest, record and session is as it was.
 
