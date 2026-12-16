@@ -26,6 +26,7 @@ constexpr size_t KEPT = 32;
 // the inside's radius at each height, sampled finely once for a vessel (a level cut reads it hundreds of times)
 struct Section {
 	double floor = 0.0, height = 0.0, step = 0.0;
+	double widest = 0.0; // (Stage 528) the greatest of its radii
 	std::vector<double> radius;
 	double at(double y) const {
 		if (y < floor || y > height) {
@@ -52,6 +53,7 @@ const Section &section_of(const glass::Vessel &vessel) {
 		s->radius.resize(N + 1);
 		for (int i = 0; i <= N; ++i) {
 			s->radius[static_cast<size_t>(i)] = vessel.radius_inside(std::min(vessel.floor + s->step * i, vessel.height - 1e-9));
+			s->widest = std::max(s->widest, s->radius[static_cast<size_t>(i)]);
 		}
 	}
 	return *s;
@@ -613,10 +615,17 @@ double below_made(const glass::Vessel &vessel, double turn, double level) {
 		double marks[8] = { 0.0 };
 		int count = 1;
 		constexpr int SCAN = 48;
+		// (Stage 528: the line across and the piece's radius at each of its points, read once for both sides of the disc)
+		double across[SCAN + 1], wide[SCAN + 1];
+		for (int i = 0; i <= SCAN; ++i) {
+			const glass::Point at = p.at(static_cast<double>(i) / SCAN);
+			across[i] = (f.c * at.y - level) / f.s;
+			wide[i] = at.r;
+		}
 		for (const double sign : { 1.0, -1.0 }) {
-			double before = leaves(0.0, sign);
+			double before = across[0] - sign * wide[0];
 			for (int i = 1; i <= SCAN && count < 6; ++i) {
-				const double now = leaves(static_cast<double>(i) / SCAN, sign);
+				const double now = across[i] - sign * wide[i];
 				if ((before < 0.0) != (now < 0.0)) {
 					double lo = static_cast<double>(i - 1) / SCAN, hi = static_cast<double>(i) / SCAN;
 					const bool rising = now >= 0.0;
@@ -788,10 +797,30 @@ Cut cut(const glass::Vessel &vessel, double turn, double level, bool walked) {
 			}
 		}
 	}
+	// (Stage 528) The walk keeps to the points that can be inside: those whose height is between the floor and the brim and
+	// whose distance from the axis is no more than the inside's greatest, two points to spare either way. The rest are
+	// out, as the walk along all of them finds (`walked`: all of them, the test's).
+	int i0 = 0, i1 = N;
+	if (!level_line && !walked) {
+		double from = -reach_of, to = reach_of;
+		const auto within = [&](double at, double along, double lo, double hi) {
+			if (std::fabs(along) < 1e-9) {
+				return; // (the line hardly moves that way: no bound of it)
+			}
+			const double a = (lo - at) / along, b = (hi - at) / along;
+			from = std::max(from, std::min(a, b));
+			to = std::min(to, std::max(a, b));
+		};
+		within(level * f.up_y(), f.s, sec.floor, sec.height);
+		within(level * f.up_x(), f.c, -sec.widest, sec.widest);
+		const double each = 2.0 * reach_of / N;
+		i0 = std::max(static_cast<int>(std::floor((from + reach_of) / each)) - 2, 0);
+		i1 = std::min(static_cast<int>(std::ceil((to + reach_of) / each)) + 2, N);
+	}
 	int run = -1;
-	for (int i = 0; !level_line && i <= N + 1; ++i) {
+	for (int i = i0; !level_line && i <= i1 + 1; ++i) {
 		const double tau = -reach_of + 2.0 * reach_of * i / N;
-		const bool in = i <= N && inside(tau);
+		const bool in = i <= i1 && inside(tau);
 		if (in && run < 0) {
 			run = i;
 		} else if (!in && run >= 0) {
@@ -1005,28 +1034,49 @@ double full_tilt(const glass::Vessel &vessel, int side) {
 }
 
 namespace {
-std::atomic<unsigned long long> tables_built{ 0 };
+std::atomic<unsigned long long> tables_built{ 0 }, levels_filled{ 0 };
 } // namespace
 
 unsigned long long pour_tables_built() {
 	return tables_built.load(std::memory_order_relaxed);
 }
 
-PlainPour plain_pour(const glass::Vessel &vessel, double turn, double liquid_cm3, int side) {
+unsigned long long pour_levels_filled() {
+	return levels_filled.load(std::memory_order_relaxed);
+}
+
+PlainPour plain_pour(const glass::Vessel &vessel, double turn, double liquid_cm3, int side, bool whole) {
 	constexpr int N = 128;
 	struct Table {
 		const glass::Vessel *vessel = nullptr;
 		double turn = 0.0;
 		int side = 0;
 		double lo = 0.0, hi = 0.0, lip_level = 0.0, lip_holds = 0.0, brim = 0.0;
-		double under[N + 1] = {}, slope[N + 1] = {}; // the volume under each level, and how fast it rises there (per level between two)
+		// the volume under each level; (Stage 528) each found when it is first asked: a tilt asked once, as a hand's search
+		// asks, reads some dozen of them
+		double under[N + 1] = {};
+		bool filled[N + 1] = {};
+		double at(int i) {
+			if (!filled[i]) {
+				under[i] = below(*vessel, turn, lo + (hi - lo) * i / N);
+				filled[i] = true;
+				levels_filled.fetch_add(1, std::memory_order_relaxed);
+			}
+			return under[i];
+		}
+		// how fast it rises there (per level between two): slopes that keep the cubic rising (Fritsch and Carlson), the
+		// harmonic mean of the rises on either side
+		double slope(int i) {
+			const double before = i > 0 ? at(i) - at(i - 1) : at(1) - at(0), after = i < N ? at(i + 1) - at(i) : before;
+			return before > 0.0 && after > 0.0 ? 2.0 * before * after / (before + after) : 0.0;
+		}
 	};
 	// (Stage 207: eight, so that a hand's search for its tilt, a few tilts a frame, leaves the step's own in place;
 	// Stage 312: KEPT, a bench's vessels)
 	thread_local Table tables[KEPT];
 	thread_local size_t next = 0;
-	const Table *t = nullptr;
-	for (const Table &k : tables) {
+	Table *t = nullptr;
+	for (Table &k : tables) {
 		if (k.vessel == &vessel && k.turn == turn && k.side == side) {
 			t = &k;
 		}
@@ -1045,27 +1095,23 @@ PlainPour plain_pour(const glass::Vessel &vessel, double turn, double liquid_cm3
 		k.lip_level = f.level(lip_x, inner.y);
 		k.lip_holds = below(vessel, turn, k.lip_level);
 		k.brim = std::fabs(lip_x);
-		for (int i = 0; i <= N; ++i) {
-			k.under[i] = below(vessel, turn, k.lo + (k.hi - k.lo) * i / N);
-		}
-		// slopes that keep the cubic rising (Fritsch and Carlson): the harmonic mean of the rises on either side
-		for (int i = 0; i <= N; ++i) {
-			const double before = i > 0 ? k.under[i] - k.under[i - 1] : k.under[1] - k.under[0], after = i < N ? k.under[i + 1] - k.under[i] : before;
-			k.slope[i] = before > 0.0 && after > 0.0 ? 2.0 * before * after / (before + after) : 0.0;
-		}
+		std::fill(k.filled, k.filled + N + 1, false);
 		t = &k;
 	}
+	for (int i = 0; whole && i <= N; ++i) {
+		t->at(i);
+	}
 	double level = t->lo;
-	if (liquid_cm3 >= t->under[N]) {
+	if (liquid_cm3 >= t->at(N)) {
 		level = t->hi;
 	} else if (liquid_cm3 > 0.0) {
 		int a = 0, b = N;
 		while (b - a > 1) {
 			const int mid = (a + b) / 2;
-			(t->under[mid] <= liquid_cm3 ? a : b) = mid;
+			(t->at(mid) <= liquid_cm3 ? a : b) = mid;
 		}
 		// where between the two levels the cubic through them holds the volume (it rises: halved)
-		const double v0 = t->under[a], v1 = t->under[a + 1], s0 = t->slope[a], s1 = t->slope[a + 1];
+		const double v0 = t->at(a), v1 = t->at(a + 1), s0 = t->slope(a), s1 = t->slope(a + 1);
 		double lo = 0.0, hi = 1.0;
 		for (int i = 0; i < 48; ++i) {
 			const double u = 0.5 * (lo + hi), u2 = u * u, u3 = u2 * u;
@@ -1262,12 +1308,15 @@ Settled settled_made(const glass::Vessel &vessel, double turn, double solid_cm3,
 			const glass::Vessel *vessel = nullptr;
 			double turn = 0.0;
 			double slope = REPOSE, lowest = 0.0;
+			// (Stage 528: each peak's found when it is first asked: a hand's search asks a tilt once, and a little sediment
+			// reads the lowest few)
 			std::array<double, PEAKS + 1> bulk{};
+			std::array<bool, PEAKS + 1> filled{};
 		};
 		thread_local std::array<Table, KEPT> tables; // (Stage 312: KEPT)
 		thread_local size_t next = 0;
-		const Table *t = nullptr;
-		for (const Table &k : tables) {
+		Table *t = nullptr;
+		for (Table &k : tables) {
 			if (k.vessel == &vessel && k.turn == turn && k.slope == slope && k.lowest == lowest) {
 				t = &k;
 			}
@@ -1281,22 +1330,28 @@ Settled settled_made(const glass::Vessel &vessel, double turn, double solid_cm3,
 			k.turn = turn;
 			k.slope = slope;
 			k.lowest = lowest;
-			for (int i = 0; i <= PEAKS; ++i) {
-				k.bulk[static_cast<size_t>(i)] = i == 0 ? (on_level ? below(vessel, turn, lowest) : 0.0) : heap(lowest + span * i / PEAKS, flat, pile);
-			}
+			k.filled.fill(false);
 			t = &k;
 		}
+		const auto at_peak = [&](int i) {
+			const size_t n = static_cast<size_t>(i);
+			if (!t->filled[n]) {
+				t->bulk[n] = i == 0 ? (on_level ? below(vessel, turn, lowest) : 0.0) : heap(lowest + span * i / PEAKS, flat, pile);
+				t->filled[n] = true;
+			}
+			return t->bulk[n];
+		};
 		double lo = lowest, hi = highest;
-		if (t->bulk[PEAKS] <= bulk) {
+		if (at_peak(PEAKS) <= bulk) {
 			lo = hi; // more than the vessel holds: it is full of it
 		} else {
 			int i = 0;
-			while (i < PEAKS - 1 && t->bulk[static_cast<size_t>(i + 1)] < bulk) {
+			while (i < PEAKS - 1 && at_peak(i + 1) < bulk) {
 				++i;
 			}
 			lo = lowest + span * i / PEAKS;
 			hi = lowest + span * (i + 1) / PEAKS;
-			double f_lo = t->bulk[static_cast<size_t>(i)] - bulk, f_hi = t->bulk[static_cast<size_t>(i + 1)] - bulk;
+			double f_lo = at_peak(i) - bulk, f_hi = at_peak(i + 1) - bulk;
 			int last = 0;
 			for (int k = 0; k < 60 && hi - lo > 1e-9 * span; ++k) {
 				double mid = f_hi != f_lo ? hi - f_hi * (hi - lo) / (f_hi - f_lo) : 0.5 * (lo + hi);

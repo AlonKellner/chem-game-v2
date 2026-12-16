@@ -362,6 +362,39 @@ TEST_CASE("contents: a pour by hand's table says of a vessel of liquid what its 
 	MESSAGE(asked << " vessels, turns and fills: the table's level within " << worst * 1e4 << " thousandths of a millimetre of lying's");
 }
 
+TEST_CASE("contents: a pour by hand's table finds a level's volume when it is first asked: the answer is the whole table's, bit for bit, in whatever order the fills come, and a tilt asked once finds a dozen of its 129 (Stage 528)") {
+	int asked = 0;
+	unsigned long long most = 0;
+	for (const char *kind : { "beaker", "conical_flask", "bottle" }) {
+		const lab::glass::Vessel *g = lab::glass::find(kind, kind == std::string("bottle") ? 500.0 : 250.0);
+		REQUIRE(g != nullptr);
+		const double full = lab::contents::full_tilt(*g, 1);
+		for (int k = 1; k <= 9; ++k) {
+			// (a tilt no other case asks, so its table is this one's)
+			const double turn = full * (k / 10.0 + 0.00528);
+			std::vector<lab::contents::PlainPour> found;
+			const std::vector<double> shares = { 0.5, 0.02, 0.97, 0.3, 1.0, 0.8, 0.1, 0.0 };
+			for (const double share : shares) {
+				const unsigned long long was = lab::contents::pour_levels_filled();
+				found.push_back(lab::contents::plain_pour(*g, turn, share * g->capacity(), 1));
+				most = std::max(most, lab::contents::pour_levels_filled() - was);
+			}
+			for (size_t i = 0; i < shares.size(); ++i) {
+				const lab::contents::PlainPour w = lab::contents::plain_pour(*g, turn, shares[i] * g->capacity(), 1, true);
+				CAPTURE(kind);
+				CAPTURE(turn);
+				CAPTURE(shares[i]);
+				CHECK(found[i].head == w.head);
+				CHECK(found[i].lip_holds == w.lip_holds);
+				CHECK(found[i].brim == w.brim);
+				++asked;
+			}
+		}
+	}
+	MESSAGE(asked << " fills, at most " << most << " levels found for one");
+	CHECK(most <= 14);
+}
+
 namespace {
 
 // a Lying's numbers, every one (its padding aside): what two answers are held to, bit for bit

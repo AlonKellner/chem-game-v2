@@ -5920,7 +5920,8 @@ input to them, and a session script is a list of them.
       suddenly ... I expect it to not move or move smoothly"): a step in what runs, a lip's film taking hold of its
       last drops, moves neither the vessel nor what falls from it by a jump. Past the five seconds it comes to rest
       as it is. (Stage 207) The tilt is asked of the law from where it was a frame ago, at a few tilts a frame (each
-      tilt asked is the vessel's volumes worked out at it), to a millionth of the full tilt.
+      tilt asked is the vessel's volumes worked out at it; Stage 528: at the few levels its answer reads, not at all 129),
+      to a millionth of the full tilt.
     - **Let go** (the user: "I expect the liquid to simulate as if it's tilted back, slowing down with the
       appropriate flow at each angle"), by the lab's clock: it turns on no further, and what runs dies away as a
       smooth step down over `BACK_SECONDS` (0.6 s) from what ran as it was let go, the vessel following the tilt
