@@ -230,6 +230,18 @@ settling runs where it rested.
   `titration` and 1.15 for `standard` (the limit is 1.25). A pair neither side holds had nothing to take or give, so
   nothing else moves: `titration`, `copper_cycle`, `bell_jar`, `freezing_point`, `rate` and the sessions are their
   records digest for digest.
+- **Iodine went to a wall at steam's rate** (found on the merge with Stage 532, 2026-12-16; in the stage since it was
+  built, its look too). A face held one `h_m A`, the greatest of its vapours': where the gas held any steam, every other
+  vapour crossed at steam's, iodine's 2.1 times too fast (the two thirds' power of their diffusion's ratio): the cold
+  finger took 63.1 mg in two minutes, 29.8 before the stage. `Edge::deposit` is now a vapour of `DEPOSIT_DIFFUSION`'s
+  (1e-5 m^2/s), and each vapour's own is that by `deposit_share`, (D / 1e-5)^(2/3) at its film's temperature: 29.7 mg.
+  Held by "each vapour meets a wall at its own coefficient" (`test_cold_deposits.cpp`): iodine alike in dry air and in
+  damp, water at its own.
+- **A thin mist was not drawn on clear glass.** A ray met a flat thing only where it covered over a half of its place, an
+  edge's rule; a mist of dew covers a share of every place, and under a half it was skipped whole: the upper rings of the
+  cold finger's tube, 20 of 150 pixels off the truth once Stage 532 moved the ice in it, and a haze that would come at
+  once as its cover passed a half. A coat is now met wherever it stops any light. The reference had it right.
+- **Ice's vapour is Stage 532's.** See "What was built".
 
 ## Records
 

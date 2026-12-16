@@ -7470,7 +7470,10 @@ RayMet ray_met(vec2 p, float nm, bool lit) {
 				}
 #endif
 				Layer l = layer_at(k, at_k, 1.0e-3, 1.0e-3);
-				if (!(l.cover > 0.5)) {
+				// (Stage 441: a coat's texture by what it stops there, a mist's mean too: a thin one covers under a half of its place)
+				vec4 form_l = scene_vec(HEADER_VECS + k * BODY_VECS + 1);
+				bool mist = form_l.x > 3.5 && form_l.x < 4.5 && form_l.w < -1.5 && l.solid > 0.0;
+				if (!(l.cover > 0.5 || mist)) {
 					continue; // a thing the ray passes beside
 				}
 				through_hand = through_hand || layer > 0.5; // (it met what is in hand: Stage 61)

@@ -3441,7 +3441,8 @@ gas's vapour by the same flow:
 
 - **Its rate:** `h_m A c (x − x_w)` mol/s, `x` the vapour's fraction of the gas, `x_w` its saturation over its solid
   at the ring's temperature and the gas's pressure, `c` the gas's molar density at the face; `h_m = h / (ρ c_p
-  Le^(2/3))`, the heat and mass transfer analogy (Chilton and Colburn; Lienhard eq. 11.73), `Le = α / D`.
+  Le^(2/3))`, the heat and mass transfer analogy (Chilton and Colburn; Lienhard eq. 11.73), `Le = α / D`, each
+  vapour's by its own `D` (Stage 441).
 - **Over its saturation** the vapour is the ring's solid (a deposit, held by the ring's cell), its enthalpy at the
   gas's temperature the ring's: the latent heat warms the wall. **Under it**, a ring's deposit sublimes back, its
   enthalpy at the ring's temperature taken from the ring. Bare glass takes the first molecule and gives nothing.
