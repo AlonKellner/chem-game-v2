@@ -14,7 +14,7 @@ namespace lab {
 
 auto Lab::Impl::liquid_m3(const CellState &state, double kelvin) const -> double {
 	double volume = 0.0;
-	for (size_t s = 0; s < state.amount.size(); ++s) {
+	for (size_t s = state.amount.first(); s < state.amount.size(); s = state.amount.after(s)) {
 		const SpeciesDef &def = table().species(SpeciesId{ static_cast<int32_t>(s) });
 		if (state.amount[s] > 0 && def.phase == Phase::Liquid && !def.wall) {
 			volume += static_cast<double>(state.amount[s]) * MOL_PER_QUANTUM * def.molar_volume;
@@ -119,7 +119,7 @@ auto Lab::Impl::end_pours(int thing, std::string &why) -> bool {
 
 auto Lab::Impl::solid_m3(const CellState &state) const -> double {
 	double volume = 0.0;
-	for (size_t s = 0; s < state.amount.size(); ++s) {
+	for (size_t s = state.amount.first(); s < state.amount.size(); s = state.amount.after(s)) {
 		const SpeciesDef &def = table().species(SpeciesId{ static_cast<int32_t>(s) });
 		if (state.amount[s] > 0 && def.phase == Phase::Solid && !def.wall) {
 			volume += static_cast<double>(state.amount[s]) * MOL_PER_QUANTUM * def.molar_volume;
@@ -130,7 +130,7 @@ auto Lab::Impl::solid_m3(const CellState &state) const -> double {
 
 auto Lab::Impl::liquid_g(const CellState &state) const -> double {
 	double g = 0.0;
-	for (size_t s = 0; s < state.amount.size(); ++s) {
+	for (size_t s = state.amount.first(); s < state.amount.size(); s = state.amount.after(s)) {
 		const SpeciesId id{ static_cast<int32_t>(s) };
 		const SpeciesDef &def = table().species(id);
 		if (state.amount[s] > 0 && !def.wall && (def.phase == Phase::Liquid || def.phase == Phase::Aqueous)) {
@@ -196,7 +196,7 @@ auto Lab::Impl::holds(const Item &x, bool &solid, bool &liquid) const -> void {
 	solid = liquid = false;
 	const auto look = [&](CellId c) {
 		const CellState &state = world().snapshot_cell(c);
-		for (size_t s = 0; s < state.amount.size() && !(solid && liquid); ++s) {
+		for (size_t s = state.amount.first(); s < state.amount.size() && !(solid && liquid); s = state.amount.after(s)) {
 			if (state.amount[s] <= 0) {
 				continue;
 			}
@@ -327,7 +327,7 @@ auto Lab::Impl::held_of(const Item &x, const CellState &state, size_t s) const -
 auto Lab::Impl::several(const Item &x, const CellState &state, double density) const -> bool {
 	int solids = 0;
 	size_t one = 0;
-	for (size_t s = 0; s < state.amount.size(); ++s) {
+	for (size_t s = state.amount.first(); s < state.amount.size(); s = state.amount.after(s)) {
 		const SpeciesId id{ static_cast<int32_t>(s) };
 		const SpeciesDef &def = table().species(id);
 		if (state.amount[s] > 0 && !def.wall && def.phase == Phase::Solid && def.molar_volume > 0.0 && !lump(state, s) &&
@@ -388,7 +388,7 @@ auto Lab::Impl::solids_are(Set &x, const Whole &all, bool every) const -> void {
 	if (x.many && !every && !own->strata.empty()) {
 		double of = 0.0, held = 0.0;
 		up.assign(state.amount.size(), Held{});
-		for (size_t s = 0; s < state.amount.size(); ++s) {
+		for (size_t s = state.amount.first(); s < state.amount.size(); s = state.amount.after(s)) {
 			const SpeciesDef &def = table().species(SpeciesId{ static_cast<int32_t>(s) });
 			if (state.amount[s] > 0 && !def.wall && def.phase == Phase::Solid && def.molar_volume > 0.0 && !lump(state, s)) {
 				up[s] = held_of(*own, state, s);
@@ -401,7 +401,7 @@ auto Lab::Impl::solids_are(Set &x, const Whole &all, bool every) const -> void {
 		}
 	}
 	double weight = 0.0, fine = 0.0; // m^3
-	for (size_t s = 0; s < state.amount.size(); ++s) {
+	for (size_t s = state.amount.first(); s < state.amount.size(); s = state.amount.after(s)) {
 		const SpeciesId id{ static_cast<int32_t>(s) };
 		const SpeciesDef &def = table().species(id);
 		if (state.amount[s] <= 0 || (!up.empty() && !(up[s].m3 + up[s].tipped_m3 > 0.0)) || def.wall || def.phase != Phase::Solid || !(def.molar_volume > 0.0) || lump(state, s)) {
@@ -445,7 +445,7 @@ auto Lab::Impl::coarse_at(const Set &x, const Whole &all, double field) const ->
 	const double viscosity = chem::cell_liquid_viscosity(table(), state, all.kelvin);
 	double weight = 0.0, coarse = 0.0;
 	const bool own = x.many && x.lying_m3 >= 0.0 && x.cloud_m3 > 0.0 && !x.of->strata.empty(); // (Stage 500: what is held up alone, as solids_are's)
-	for (size_t s = 0; s < state.amount.size(); ++s) {
+	for (size_t s = state.amount.first(); s < state.amount.size(); s = state.amount.after(s)) {
 		const SpeciesId id{ static_cast<int32_t>(s) };
 		const SpeciesDef &def = table().species(id);
 		if (state.amount[s] <= 0 || def.wall || def.phase != Phase::Solid || !(def.molar_volume > 0.0) || lump(state, s)) {
@@ -495,7 +495,7 @@ auto Lab::Impl::law_of(const Set &x, const flocs::Suspension &sus, double coarse
 auto Lab::Impl::sinking_of(const Whole &all, double *weight_n, bool rising) const -> double {
 	double m3 = 0.0, weight = 0.0;
 	const CellState &state = all.state;
-	for (size_t s = 0; s < state.amount.size(); ++s) {
+	for (size_t s = state.amount.first(); s < state.amount.size(); s = state.amount.after(s)) {
 		const SpeciesId id{ static_cast<int32_t>(s) };
 		const SpeciesDef &def = table().species(id);
 		if (state.amount[s] <= 0 || def.wall || def.phase != Phase::Solid || !(def.molar_volume > 0.0) || lump(state, s)) {
@@ -612,7 +612,7 @@ auto Lab::Impl::band_of(const Item &x, const Whole &all, bool rising) const -> B
 			continue; // (what lies in no liquid falls into the liquid under it)
 		}
 		const CellState &state = world().snapshot_cell(cells[k]);
-		for (size_t s = 0; s < state.amount.size(); ++s) {
+		for (size_t s = state.amount.first(); s < state.amount.size(); s = state.amount.after(s)) {
 			const SpeciesId id{ static_cast<int32_t>(s) };
 			const SpeciesDef &def = table().species(id);
 			if (state.amount[s] <= 0 || def.wall || def.phase != Phase::Solid || !(def.molar_volume > 0.0) || lump(state, s)) {
@@ -663,8 +663,10 @@ auto Lab::Impl::band_of(const Item &x, const Whole &all, bool rising) const -> B
 	CellState region = world().snapshot_cell(cells[rising ? far : 0]);
 	for (size_t k = rising ? far + 1 : 1; k < (rising ? n : far + 1); ++k) {
 		const CellState &l = world().snapshot_cell(cells[k]);
-		for (size_t s = 0; s < region.amount.size(); ++s) {
+		for (size_t s = l.amount.first(); s < l.amount.size(); s = l.amount.after(s)) {
 			region.amount[s] += l.amount[s];
+		}
+		for (size_t s = l.particles.first(); s < l.particles.size(); s = l.particles.after(s)) {
 			region.particles[s] += l.particles[s];
 		}
 		region.energy += l.energy;
@@ -699,7 +701,7 @@ auto Lab::Impl::rests_of(const Item &x) const -> std::vector<double> {
 	std::vector<double> at(species, 0.0), of(species, 0.0);
 	for (size_t k = 0; k < n; ++k) {
 		const CellState &state = world().snapshot_cell(cells[k]);
-		for (size_t s = 0; s < species && s < state.amount.size(); ++s) {
+		for (size_t s = state.amount.first(); s < species && s < state.amount.size(); s = state.amount.after(s)) {
 			const SpeciesDef &def = table().species(SpeciesId{ static_cast<int32_t>(s) });
 			if (state.amount[s] <= 0 || def.wall || def.phase != Phase::Solid || !(def.molar_volume > 0.0)) {
 				continue;
@@ -987,7 +989,7 @@ auto Lab::Impl::carried(const Item &x, double slice_m3) const -> Carried {
 	const auto volume = [&](size_t s) { return static_cast<double>(at.amount[s]) * MOL_PER_QUANTUM * table().species(SpeciesId{ static_cast<int32_t>(s) }).molar_volume; };
 	std::vector<int> kind(at.amount.size(), 0); // (1: sinks; 2: rises; 3: a lump that floats)
 	double lumps = 0.0, rises = 0.0;
-	for (size_t s = 0; s < at.amount.size(); ++s) {
+	for (size_t s = at.amount.first(); s < at.amount.size(); s = at.amount.after(s)) {
 		const SpeciesId id{ static_cast<int32_t>(s) };
 		const SpeciesDef &def = table().species(id);
 		if (at.amount[s] <= 0 || def.wall || def.phase != Phase::Solid || !(def.molar_volume > 0.0)) {
@@ -1003,7 +1005,7 @@ auto Lab::Impl::carried(const Item &x, double slice_m3) const -> Carried {
 	const double rising = r.solids > 0.0 ? over(floated + r.beyond, floated + r.beyond + r.bed) * r.bed_share + over(floated + r.beyond + r.bed, floated + r.beyond + r.top) * r.share : 0.0;
 	const double flows = std::max(depth - whole - rising, 1e-3 * depth); // (the slice's liquid, m^3)
 	out.of.assign(at.amount.size(), 0.0);
-	for (size_t s = 0; s < at.amount.size(); ++s) {
+	for (size_t s = at.amount.first(); s < at.amount.size(); s = at.amount.after(s)) {
 		const double share = kind[s] == 3 ? whole / flows * liquid / lumps : kind[s] == 2 ? rising / flows * liquid / rises : kind[s] == 1 && sinks > 0.0 ? sinking * liquid / sinks : 0.0;
 		out.of[s] = std::max(share, 0.0);
 	}
@@ -1251,7 +1253,7 @@ auto Lab::Impl::falls_of(const Item &x, const Whole &all) const -> std::vector<d
 	const double viscosity = chem::cell_liquid_viscosity(table(), state, all.kelvin);
 	const Zones z = zones_of(x, all);
 	const flocs::Suspension sus = suspension(x, 0.0, z.share < 1.0 ? z.share / (1.0 - z.share) : 1e300, all);
-	for (size_t s = 0; s < state.amount.size(); ++s) {
+	for (size_t s = state.amount.first(); s < state.amount.size(); s = state.amount.after(s)) {
 		const SpeciesId id{ static_cast<int32_t>(s) };
 		const SpeciesDef &def = table().species(id);
 		if (state.amount[s] <= 0 || def.wall || def.phase != Phase::Solid || !(def.molar_volume > 0.0)) {
@@ -1467,7 +1469,7 @@ auto Lab::Impl::floored_of(const Item &x) const -> Floored {
 	const double packing = flocs::constants().packing;
 	for (size_t k = 0; k < n; ++k) {
 		const CellState &state = state_of(k);
-		for (size_t s = 0; s < state.amount.size() && s < out.m3.size(); ++s) {
+		for (size_t s = state.amount.first(); s < state.amount.size() && s < out.m3.size(); s = state.amount.after(s)) {
 			const SpeciesDef &def = table().species(SpeciesId{ static_cast<int32_t>(s) });
 			if (state.amount[s] <= 0 || def.wall || def.phase != Phase::Solid || !(def.molar_volume > 0.0)) {
 				continue;
@@ -1486,7 +1488,7 @@ auto Lab::Impl::floored_of(const Item &x) const -> Floored {
 	for (size_t k = 0; k < n; ++k) {
 		const CellState &state = state_of(k);
 		const double before = out.off_m3;
-		for (size_t s = 0; s < state.amount.size() && s < out.m3.size(); ++s) {
+		for (size_t s = state.amount.first(); s < state.amount.size() && s < out.m3.size(); s = state.amount.after(s)) {
 			const SpeciesDef &def = table().species(SpeciesId{ static_cast<int32_t>(s) });
 			if (state.amount[s] <= 0 || def.wall || def.phase != Phase::Solid || !(def.molar_volume > 0.0)) {
 				continue;
@@ -1561,7 +1563,7 @@ auto Lab::Impl::slabs_of(const Item &x, ItemView &v) const -> void {
 	const double packing = flocs::constants().packing;
 	for (size_t k = 0; k < n; ++k) {
 		const CellState &state = state_of(k);
-		for (size_t s = 0; s < state.amount.size(); ++s) {
+		for (size_t s = state.amount.first(); s < state.amount.size(); s = state.amount.after(s)) {
 			const SpeciesId id{ static_cast<int32_t>(s) };
 			const SpeciesDef &def = table().species(id);
 			if (state.amount[s] <= 0 || def.wall || def.phase != Phase::Solid || !(def.molar_volume > 0.0) || !(rho[k] > 0.0)) {
@@ -1625,7 +1627,7 @@ auto Lab::Impl::follow_strata(Item &x, bool solid, bool liquid, double held_m3) 
 	const CellState state = layered(x) ? whole(x) : world().snapshot_cell(x.cell);
 	const Floored floored = floored_of(x);
 	Solids every;
-	for (size_t s = 0; s < state.amount.size(); ++s) {
+	for (size_t s = state.amount.first(); s < state.amount.size(); s = state.amount.after(s)) {
 		const SpeciesDef &def = table().species(SpeciesId{ static_cast<int32_t>(s) });
 		if (state.amount[s] > 0 && def.phase == Phase::Solid && !def.wall) {
 			// (Stage 500: with its grains, each share of them its volume's)
@@ -1660,7 +1662,7 @@ auto Lab::Impl::follow_strata(Item &x, bool solid, bool liquid, double held_m3) 
 	// (Stage 500) its floor's solids of several kinds of grain; where some lie on a denser liquid in it (Stage 485: their one
 	// front and bed their mean), they are read at their mean, as settle reads them
 	CellState on_floor = state;
-	for (size_t s = 0; s < on_floor.amount.size() && floored.off_m3 > 0.0; ++s) {
+	for (size_t s = on_floor.amount.first(); s < on_floor.amount.size() && floored.off_m3 > 0.0; s = on_floor.amount.after(s)) {
 		on_floor.amount[s] = s < floored.m3.size() && floored.m3[s] > 0.0 ? on_floor.amount[s] : 0;
 	}
 	const bool many = !(floored.off_m3 > floored.rising_m3 * (1.0 + 1e-9)) && several(x, on_floor);
@@ -2012,7 +2014,7 @@ auto Lab::Impl::aired(Air &x, const std::string &name, CellId liquid, const Outf
 			const CellState &cell = world().snapshot_cell(cell_id);
 			const double t = kelvin(cell_id);
 			double runs = 0.0;
-			for (size_t s = 0; s < cell.amount.size(); ++s) {
+			for (size_t s = cell.amount.first(); s < cell.amount.size(); s = cell.amount.after(s)) {
 				const SpeciesDef &def = table().species(SpeciesId{ static_cast<int32_t>(s) });
 				if (cell.amount[s] > 0 && def.phase == Phase::Liquid && !def.wall) {
 					runs += static_cast<double>(cell.amount[s]) * MOL_PER_QUANTUM * molar_volume_at(table(), def, t > 0.0 ? t : T0);
@@ -2020,7 +2022,7 @@ auto Lab::Impl::aired(Air &x, const std::string &name, CellId liquid, const Outf
 			}
 			runs += runs > 0.0 ? chem::volume_of_mixing(table(), cell, t > 0.0 ? t : T0, false) : 0.0; // (Stage 427)
 			const double share = runs > 0.0 ? std::min(m3 / runs, 1.0) : 0.0;
-			for (size_t s = 0; s < cell.amount.size() && share > 0.0; ++s) {
+			for (size_t s = cell.amount.first(); s < cell.amount.size() && share > 0.0; s = cell.amount.after(s)) {
 				const SpeciesDef &def = table().species(SpeciesId{ static_cast<int32_t>(s) });
 				if (cell.amount[s] <= 0 || def.wall || (def.phase != Phase::Liquid && def.phase != Phase::Aqueous)) {
 					continue;
@@ -2652,7 +2654,7 @@ auto Lab::Impl::push_surface(Item &t) -> void {
 	const auto all_of = [&](CellId from, CellId to, EdgeId edge) {
 		const CellState &c = world().snapshot_cell(from);
 		std::vector<SpeciesAmount> amounts;
-		for (size_t s = 0; s < c.amount.size(); ++s) {
+		for (size_t s = c.amount.first(); s < c.amount.size(); s = c.amount.after(s)) {
 			if (c.amount[s] != 0) {
 				amounts.push_back(SpeciesAmount{ SpeciesId{ static_cast<int32_t>(s) }, Amount{ c.amount[s] } });
 			}
@@ -2670,7 +2672,7 @@ auto Lab::Impl::push_surface(Item &t) -> void {
 	}
 	const CellState &top = world().snapshot_cell(t.cell);
 	std::vector<SpeciesAmount> down;
-	for (size_t s = 0; s < top.amount.size(); ++s) {
+	for (size_t s = top.amount.first(); s < top.amount.size(); s = top.amount.after(s)) {
 		const SpeciesDef &def = table().species(SpeciesId{ static_cast<int32_t>(s) });
 		if (top.amount[s] > 0 && !def.wall && def.phase != Phase::Gas) {
 			down.push_back(SpeciesAmount{ SpeciesId{ static_cast<int32_t>(s) }, Amount{ top.amount[s] } });

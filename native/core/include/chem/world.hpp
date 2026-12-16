@@ -3,6 +3,7 @@
 #include "chem/quantity.hpp"
 #include "chem/conduit.hpp"
 #include "chem/path.hpp"
+#include "chem/sparse_counts.hpp"
 #include "chem/species.hpp"
 
 #include <array>
@@ -67,13 +68,14 @@ inline constexpr const char *IDEAL_NAMES[IDEALS] = { "transport", "barrier", "se
 
 // A copy of one cell's state: plain data, for traces, tests and saves.
 struct CellState {
-	std::vector<int64_t> amount; // quanta of each species of the table
+	// quanta of each species of the table; those it holds alone are stored (Stage 525, chem/sparse_counts.hpp)
+	SparseCounts amount;
 	int64_t energy = 0; // quanta
 	// How many particles each solid is in (GAME_SPEC §9): a powder's grains, a
 	// crop of crystals. State, but not a conserved quantity: it changes by
 	// nucleation and when a solid is used up, outside the two primitives. One
 	// per species; empty in a state built by hand.
-	std::vector<int64_t> particles = {};
+	SparseCounts particles = {};
 	bool operator==(const CellState &) const = default;
 };
 

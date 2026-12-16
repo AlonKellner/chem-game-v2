@@ -28,7 +28,7 @@ struct Kinds {
 
 Kinds kinds_of(const SpeciesTable &table, const CellState &state) {
 	Kinds out;
-	for (size_t s = 0; s < state.amount.size(); ++s) {
+	for (size_t s = state.amount.first(); s < state.amount.size(); s = state.amount.after(s)) {
 		if (state.amount[s] > 0) {
 			(table.species(SpeciesId{ static_cast<int32_t>(s) }).phase == Phase::Gas ? out.gas : out.condensed) = true;
 		}
@@ -39,7 +39,7 @@ Kinds kinds_of(const SpeciesTable &table, const CellState &state) {
 // a cell's amounts of one kind (a gas, or what is not), or all of them
 std::vector<SpeciesAmount> amounts_of(const SpeciesTable &table, const CellState &state, int kind, double share = 1.0) {
 	std::vector<SpeciesAmount> out;
-	for (size_t s = 0; s < state.amount.size(); ++s) {
+	for (size_t s = state.amount.first(); s < state.amount.size(); s = state.amount.after(s)) {
 		const SpeciesId species{ static_cast<int32_t>(s) };
 		const bool gas = table.species(species).phase == Phase::Gas;
 		if (state.amount[s] <= 0 || (kind == 0 && !gas) || (kind == 1 && gas)) {

@@ -277,12 +277,20 @@ Field<S> plain(const char *key, At at, const char *member, uint16_t types) {
 				return out;
 			}
 		}
-		return json(std::invoke(at, s));
+		if constexpr (std::is_same_v<T, chem::SparseCounts>) { // (Stage 525) one a species, noughts and all
+			return json(std::invoke(at, s).all());
+		} else {
+			return json(std::invoke(at, s));
+		}
 	};
 	f.get = [at](const json &j, S &s, const Ctx &) {
 		using T = std::remove_cvref_t<decltype(std::invoke(at, s))>;
 		try {
-			std::invoke(at, s) = j.get<T>();
+			if constexpr (std::is_same_v<T, chem::SparseCounts>) {
+				std::invoke(at, s) = chem::SparseCounts(j.get<std::vector<int64_t>>());
+			} else {
+				std::invoke(at, s) = j.get<T>();
+			}
 		} catch (const std::exception &) {
 			return false;
 		}

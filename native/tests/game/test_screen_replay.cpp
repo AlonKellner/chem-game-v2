@@ -139,6 +139,59 @@ TEST_CASE("screen replay: recorded with the steps on their own thread under a bu
 	CHECK(replay->ui().lab().digest() == r.digest);
 }
 
+TEST_CASE("screen replay: the pour panel's pours run beside the frames, the hand going on meanwhile: the frames drawn meanwhile are recorded as frames of no steps, and the replay, which waits for each pour, is the session to every record (Stage 527: D9)") {
+	std::string why;
+	std::unique_ptr<lab::Ui> ui = lab::Ui::open(read("data/benches/demo.json"), why);
+	REQUIRE_MESSAGE(ui != nullptr, why);
+	ui->record("test");
+	ui->set_threaded(true, 6.0);
+	const auto click = [&](const std::string &what, int mods = 0) {
+		float x = 0.0f, y = 0.0f;
+		REQUIRE_MESSAGE(ui->locate(what, x, y), what);
+		for (const bool down : { false, true, false }) {
+			ui->pointer(x, y, down, down ? mods : 0);
+			ui->frame(1.0 / 120.0);
+		}
+	};
+	int drawn = 0;
+	for (const auto &[from, to] : { std::pair<const char *, const char *>{ "acid", "flask" }, { "flask", "beaker" }, { "acid", "beaker" } }) {
+		click(std::string("item:") + from);
+		click(std::string("item:") + to, lab::Ui::ModRight);
+		float x = 0.0f, y = 0.0f;
+		REQUIRE(ui->locate("panel:pour", x, y));
+		ui->pointer(x, y, true);
+		CHECK(ui->command_running());
+		ui->pointer(x, y, false);
+		for (int k = 0; k < 400 && ui->command_running(); ++k, ++drawn) { // (a hand that goes on: the pointer, the clock's speed)
+			ui->frame(1.0 / 120.0);
+			ui->pointer(900.0f + static_cast<float>(k % 40), 600.0f, false);
+			if (k == 2) {
+				ui->key(lab::Ui::KeyText, '=');
+			}
+		}
+		for (int k = 0; k < 30; ++k) {
+			ui->frame(1.0 / 120.0);
+		}
+	}
+	CHECK(drawn > 10);
+	ui->mark_journal();
+	const std::string journal = ui->take_journal(), digest = ui->lab().digest();
+	size_t still = 0;
+	for (const json &l : lines_of(journal)) {
+		if (l.value("r", "") == "f") {
+			const std::vector<double> s = l.at("s").get<std::vector<double>>();
+			for (size_t k = 0; k + 2 < s.size(); k += 3) {
+				still += s[k + 2] == 0.0 ? 1 : 0;
+			}
+		}
+	}
+	CHECK(still >= 3);
+	std::unique_ptr<lab::ScreenReplay> replay = lab::ScreenReplay::open(journal, why);
+	REQUIRE_MESSAGE(replay != nullptr, why);
+	CHECK_MESSAGE(replay->verify(), "record " << replay->differs_at() << ": " << replay->difference());
+	CHECK(replay->ui().lab().digest() == digest);
+}
+
 // a play recorded with a checkpoint every `every` seconds of the screen's clock (at a quiet moment), replayed: ahead it
 // plays on; back, to each checkpoint and a frame after it, from the lab as it was there; on to every record each time
 void seeks_everywhere(const std::string &play, double every) {
