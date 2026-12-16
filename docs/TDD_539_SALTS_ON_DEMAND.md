@@ -69,6 +69,16 @@ measurement. Disagreeing says that the constant must be read at its origin befor
 
 The rest that a second database holds agree within 0.3. Ag₂CrO₄ is in `minteq.v4.dat` alone.
 
+**The five to be read at their origin** (2026-12-16; abstracts and one manuscript read, not yet the papers):
+
+| Salt | What was found | So |
+|---|---|---|
+| Vivianite | Al-Borno and Tomson 1994, 5 to 90 °C: −35.77 ± 0.08 at 25 °C | −36 stands; llnl's −29.4 is out. Their value is the one to take, with its heat |
+| Nesquehonite | Harrison et al. 2019 (UCL's manuscript): −5.03, −5.27 ± 0.15, −5.34 at 5, 25, 35 °C | −5.27, not minteq's −4.67 |
+| SrCrO₄ | textbooks' 3.6e-5, −4.44 (no origin given) | minteq's −4.65 is nearer than llnl's −3.88; its origin still to be found |
+| SrHPO₄ | Frere 1962, estimated from a solubility diagram: 4.2e-7, −18.7 with HPO₄²⁻'s constant; its temperature not stated | between the two; left out unless a measurement is found |
+| Strengite | nothing that settles it; Iuliano et al. 2007's constant is tied to their own species | left out unless settled: what precipitates fresh is amorphous, not strengite |
+
 ## 4. To settle
 
 - Which constants are for the fresh precipitate and which for an aged mineral: `minteq.v4.dat` has both for some, and a
