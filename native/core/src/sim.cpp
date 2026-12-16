@@ -1,5 +1,3 @@
-#include <cstdio>
-#include <cstdlib>
 #include "chem/sim.hpp"
 
 #include "chem/equilibrium.hpp"
@@ -2736,7 +2734,8 @@ std::vector<double> Simulation::burned_in(const Edge &e, const CellState &a, con
 			const double sink = laws.count(s) != 0 ? laws[s] * MOL_PER_QUANTUM / had : run_out, both = sink + l, steady = l * full / both;
 			// (what came in the last step burned in none of it, so the cell is found fuller than the two together keep it: at a
 			// steady burning by just sink / (1 - e^-sink))
-			const double began = sink > 1e-9 ? had * (1.0 - chem::exp(-sink)) / sink : had;
+			// (Stage 533: a first-order law takes k h of it, all of it at most: just k h there where that is past one)
+			const double began = laws.count(s) != 0 ? had / std::max(sink, 1.0) : sink > 1e-9 ? had * (1.0 - chem::exp(-sink)) / sink : had;
 			const double crossed = l * (full - steady) - l * (began - steady) * (1.0 - chem::exp(-both)) / both;
 			// (Stage 515) brought in and burned as it comes (over a time constant of its burning a step): the two are solved
 			// over the step, which is the guide's only by how near what crosses is to filling the cell to the outside's
@@ -5266,23 +5265,6 @@ void Simulation::run_processes() {
 		guide_after(); // (Stage 117)
 		cost_lap(Cost::Guide);
 	}
-	{ // TEMP533
-		static const bool on = std::getenv("TR533") != nullptr;
-		static double clock = 0.0, next = 0.0;
-		clock += step_seconds_;
-		if (on && clock >= next) {
-			for (int32_t c = 0; c < static_cast<int32_t>(world_.cell_count()); ++c) {
-				const CellId id{ c };
-				const SpeciesTable &t = world_.species();
-				const SpeciesId mg = t.find("magnesium"), n3 = t.find("magnesium_nitride"), ox = t.find("magnesium_oxide"), o2 = t.find("oxygen"), n2 = t.find("nitrogen");
-				const auto q = [&](SpeciesId x) { return static_cast<double>(world_.amount(id, x).quanta) * MOL_PER_QUANTUM * 1e6; };
-				if (world_.cell_name(id).find("crucible") != std::string::npos && q(mg) + q(ox) > 0.0) {
-					std::fprintf(stderr, "T5 %.4f %s %.2f mg %.4f n %lld nit %.4f n %lld ox %.4f o2 %.6f n2 %.6f\n", clock, world_.cell_name(id).c_str(), thermal(id).temperature - 273.15, q(mg), static_cast<long long>(world_.particles(id, mg)), q(n3), static_cast<long long>(world_.particles(id, n3)), q(ox), q(o2), q(n2));
-				}
-			}
-			next = clock + (clock > 38.0 && clock < 44.0 ? 0.02 : 0.5);
-		}
-	}
 }
 
 void Simulation::advance() {
@@ -5330,7 +5312,7 @@ void Simulation::restore_flows(StepFlows flows) {
 StepTrace Simulation::step() {
 	StepTrace trace;
 	step(trace);
-		return trace;
+	return trace;
 }
 
 void Simulation::step(StepTrace &trace) {
