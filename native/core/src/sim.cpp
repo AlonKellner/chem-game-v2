@@ -110,6 +110,26 @@ void Simulation::index_reactions() {
 	rated_by_ = rated_by_species(world_.species(), reactions_);
 	fast_by_ = equilibria_by_species(world_.species(), equilibria_);
 	remained_known_ = false;
+	// (Stage 532) a solid and its own gas alone, and the liquid that is the same substance's
+	const SpeciesTable &table = world_.species();
+	const auto passes = [&](const Reaction &r, Phase from, int32_t &condensed, int32_t &gas) {
+		condensed = gas = -1;
+		for (const Term &t : r.terms()) {
+			const Phase phase = table.species(t.species).phase;
+			condensed = phase == from ? t.species.index : condensed;
+			gas = phase == Phase::Gas ? t.species.index : gas;
+		}
+		return r.terms().size() == 2 && condensed >= 0 && gas >= 0;
+	};
+	own_liquid_.assign(reactions_.size(), -1);
+	for (size_t r = 0; r < reactions_.size(); ++r) {
+		int32_t solid = -1, vapour = -1, liquid = -1, gas = -1;
+		if (passes(reactions_[r], Phase::Solid, solid, vapour)) {
+			for (const Reaction &e : equilibria_) {
+				own_liquid_[r] = passes(e, Phase::Liquid, liquid, gas) && gas == vapour ? liquid : own_liquid_[r];
+			}
+		}
+	}
 }
 
 // (Stage 386) each rated reaction's state per cell moved to its place in the lists as they are now, by its id: where
@@ -1050,9 +1070,12 @@ void Simulation::react(bool again) {
 				const RateOrder &order = kinetics.orders[static_cast<size_t>(o)];
 				unordered = unordered || (order.order > 0.0 && state.amount[static_cast<size_t>(order.species.index)] == 0);
 			}
+			// (Stage 532) A solid in its own melt is wet with it: its surface meets the liquid, whose evaporation is the
+			// substance's way to the gas (at the melting point both have one vapour pressure). Dry, it gives its own
+			const bool wet = own_liquid_[r] >= 0 && state.amount[static_cast<size_t>(own_liquid_[r])] > 0;
 			// nothing of the solid, and nothing to nucleate it from: no probe needed. (Stage 425) A wall's deposit sublimes by the
 			// wall's face to a gas (deposit_on_walls), never in the wall's own cell, which holds no gas
-			if (unordered || (kinetics.walls && have > 0 && wall_face(cell)) || (have == 0 && !(surface && kinetics.nucleation > 0.0 && feasible_extent(state, reaction.terms(), true) > 0))) {
+			if (unordered || wet || (kinetics.walls && have > 0 && wall_face(cell)) || (have == 0 && !(surface && kinetics.nucleation > 0.0 && feasible_extent(state, reaction.terms(), true) > 0))) {
 				remainder = 0.0;
 				nucleation_remainder = 0.0;
 				continue;

@@ -729,6 +729,9 @@ private:
 	// (Stage 525, GAME_SPEC §19 "Cost by what a cell holds") the two lists by species (chem/reaction_index.hpp)
 	void index_reactions();
 	ReactionsBySpecies rated_by_, fast_by_;
+	// (Stage 532, GAME_SPEC §7 "A solid and its own gas") by rated reaction: for a solid's sublimation the species that is
+	// its own liquid (the one its gas is in equilibrium with), else -1
+	std::vector<int32_t> own_liquid_;
 	std::vector<uint64_t> could_, could_rate_; // project()'s and react()'s scratch
 	std::vector<uint64_t> remained_; // by cell and rated reaction, as bits: which may carry a remainder
 	bool remained_known_ = false; // (not after a restore: found again)

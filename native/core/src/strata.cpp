@@ -147,6 +147,40 @@ bool two_liquids(const SpeciesTable &table, const CellState &c) {
 	return liquid_kinds(table, c) >= 2 && liquids_of(table, c).count > 1;
 }
 
+// (Stage 532) Whether a cell's liquids part into layers: it stands as more than one, and each would lie at least a molecule deep over the column's floor: a film thinner than that is no layer
+// (the last quanta of one, dried, frozen or condensed, parted and closed up again a step in two, a tube's frozen plug
+// carried from cell to cell with them). `stands`: the liquids it stands as; returned, the densest of them, -1 where the
+// cell does not part
+constexpr double MOLECULE = 3e-10; // m: (18 cm^3/mol / N_A)^(1/3), water's
+int parting(const SpeciesTable &table, const CellState &whole, double kelvin, double area, Liquids &stands) {
+	if (liquid_kinds(table, whole) < 2) {
+		return -1;
+	}
+	stands = liquids_of(table, whole);
+	if (stands.count < 2) {
+		return -1;
+	}
+	int densest = -1;
+	double most = 0.0;
+	for (int j = 0; j < stands.count; ++j) {
+		CellState part;
+		part.amount.assign(whole.amount.size(), 0);
+		for (int k = 0; k < stands.kinds; ++k) {
+			const auto s = static_cast<size_t>(stands.species[static_cast<size_t>(k)]);
+			part.amount[s] = std::llround(stands.share[static_cast<size_t>(j)][static_cast<size_t>(k)] * static_cast<double>(whole.amount[s]));
+		}
+		double rho = 0.0;
+		if (!liquid_density(table, part, kelvin, rho) || !(rho > 0.0) || !(solution_m3(table, part, kelvin) > area * MOLECULE)) {
+			return -1;
+		}
+		if (rho > most) {
+			most = rho;
+			densest = j;
+		}
+	}
+	return densest;
+}
+
 // a cell's liquid species alone
 CellState liquids_alone(const SpeciesTable &table, const CellState &c) {
 	CellState out;
@@ -709,7 +743,9 @@ void Simulation::grow_columns() {
 		// (Stage 99) a cell that holds two liquids wants a layer to part into
 		bool parts = false;
 		for (size_t i = 0; i < n && !parts && area > 0.0; ++i) {
-			parts = two_liquids(table, world_.snapshot_cell(col.cells[i]));
+			Liquids stands;
+			const double t = column_kelvin(col.cells[i]);
+			parts = parting(table, world_.snapshot_cell(col.cells[i]), t > 0.0 ? t : T0, area, stands) >= 0;
 		}
 		if (parts) {
 			grow.push_back(col.cells[n - 1]);
@@ -1573,18 +1609,23 @@ void Simulation::stratify(const Column &col) {
 			move(i, i - 1, gas, 1.0);
 		}
 	}
-	// the layers in use stay together under the top: one with no liquid over it rises into that place. (Stage 112) A
+	// the layers in use stay together under the top: one with no liquid over it rises into that place. (Stage 532) Into
+	// one that is dry, too, solids alone, and a dry one into the liquid over it: films that froze are no layers of their
+	// own. (Stage 112) A
 	// split vessel's top holds none: its sides' layers stay under it, and what comes into it is shared out (`sideways`)
 	const bool split = col.share < 1.0;
-	for (bool again = true; again;) {
-		again = false;
-		for (size_t i = split ? 2 : 1; i < n; ++i) {
-			if (!empty(state(i)) && !liquid(i - 1) && (i == 1 || empty(state(i - 1)))) {
-				move(i, i - 1, PHASES_ALL & ~gas, 1.0);
-				again = true;
+	const auto close_up = [&] {
+		for (bool again = true; again;) {
+			again = false;
+			for (size_t i = split ? 2 : 1; i < n; ++i) {
+				if (!empty(state(i)) && (!liquid(i - 1) || !liquid(i))) {
+					move(i, i - 1, PHASES_ALL & ~gas, 1.0);
+					again = true;
+				}
 			}
 		}
-	}
+	};
+	close_up();
 	// solids sink to the lowest liquid; (Stage 71) one lighter than the liquid floats up to the topmost (ice on water)
 	for (size_t i = 0; i + 1 < n; ++i) {
 		if (holds(table, state(i), Phase::Solid) && liquid(i + 1)) {
@@ -1596,6 +1637,8 @@ void Simulation::stratify(const Column &col) {
 			move(i, i - 1, solids, 1.0, Solids::Floating);
 		}
 	}
+	// (Stage 532) a layer whose last liquid froze is all solid: it sank or rose whole, and the layers under it close up
+	close_up();
 	// layers merge where the lower is the lighter, or where two are alike and no steep step is beside them
 	// (Stage 99) two layers whose liquids together would be two liquids meet at a boundary: no gradient to resolve, and
 	// nothing a stirrer's work exchanges
@@ -1621,6 +1664,9 @@ void Simulation::stratify(const Column &col) {
 		const double depth = at.top[0] - 0.5 * (at.top[i] + at.bottom[i + 1]);
 		return a > 0.0 && field_contrast(table, both, t, v, v / (a * col.share), field_at(world_.meta(col.top), depth)) > SPLIT_ABOVE;
 	};
+	// (Stage 532) a layer whose liquid is no molecule deep is no layer (`parting`): it and its neighbour are one, whatever
+	// their liquids. A plug's last melt so stays with the dew on it, which freezes onto it
+	const auto film = [&](size_t i) { return !(solution_m3(table, state(i), volume_kelvin(i)) > world_.meta(col.top).column_area * MOLECULE); };
 	for (int round = 0; round < static_cast<int>(n) * 2; ++round) {
 		bool merged = false;
 		for (size_t i = first; i + 1 < n && !merged; ++i) {
@@ -1638,7 +1684,8 @@ void Simulation::stratify(const Column &col) {
 			if (alike && sediments && !overturns) {
 				alike = !ordered_as_one(i);
 			}
-			if (overturns || alike || (mixed && !boundary(i))) {
+			const bool thin = film(i) || film(i + 1);
+			if (overturns || alike || thin || (mixed && !boundary(i))) {
 				stirs_it = stirs_it || overturns; // (Stage 444) an overturn mixes its column
 				const bool weightless = weighs && !sediments && alike && !overturns && !(mixed && !boundary(i));
 				const double from = weightless ? column_potential(col, surface) : 0.0;
@@ -1899,31 +1946,10 @@ void Simulation::stratify(const Column &col) {
 				continue;
 			}
 			const CellState whole = state(i);
-			const Liquids stands = liquids_of(table, whole);
-			if (stands.count < 2) {
-				continue;
-			}
-			// each liquid's density at the layer's temperature: the densest goes (a liquid of under a quantum is not there
-			// yet: with one alone, nothing parts)
-			int densest = -1, there = 0;
-			double most = 0.0;
-			for (int j = 0; j < stands.count; ++j) {
-				CellState part;
-				part.amount.assign(whole.amount.size(), 0);
-				for (int k = 0; k < stands.kinds; ++k) {
-					const auto s = static_cast<size_t>(stands.species[static_cast<size_t>(k)]);
-					part.amount[s] = std::llround(stands.share[static_cast<size_t>(j)][static_cast<size_t>(k)] * static_cast<double>(whole.amount[s]));
-				}
-				double rho = 0.0;
-				if (liquid_density(table, part, volume_kelvin(i), rho) && rho > 0.0) {
-					++there;
-					if (rho > most) {
-						most = rho;
-						densest = j;
-					}
-				}
-			}
-			if (densest < 0 || there < 2) {
+			Liquids stands;
+			// the densest goes
+			const int densest = parting(table, whole, volume_kelvin(i), world_.meta(col.top).column_area, stands);
+			if (densest < 0) {
 				continue;
 			}
 			std::vector<SpeciesAmount> amounts;
@@ -2479,6 +2505,7 @@ void Simulation::stratify(const Column &col) {
 			move(thick, thick + 1, PHASES_ALL & ~gas, 0.5);
 		}
 	}
+	close_up(); // (Stage 532: a layer of a few quanta that diffused away whole)
 	// (Stage 426) what it moved, by its potential energy, on gravity's edges: before it is sized or its top resized
 	if (weighs) {
 		weigh_column(col, weight_before, surface, revisions, unweighed);
