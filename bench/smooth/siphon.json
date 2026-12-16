@@ -1,0 +1,48 @@
+{
+	"format": "chem-smooth-record/1",
+	"id": "siphon",
+	"unresolved": 0,
+	"million_samples": 5,
+	"rows": [
+		{
+			"step": 2,
+			"title": "The syringe on the lower beaker",
+			"thing": "s",
+			"frames": 15,
+			"eye": 51.0,
+			"tiles": 34
+		},
+		{
+			"step": 3,
+			"title": "Draw the air out",
+			"thing": "s",
+			"frames": 1,
+			"eye": 42.0,
+			"tiles": 59
+		},
+		{
+			"step": 3,
+			"title": "Draw the air out",
+			"thing": "the screen's own",
+			"frames": 7,
+			"eye": 7.3,
+			"tiles": 1
+		},
+		{
+			"step": 4,
+			"title": "The beaker open again",
+			"thing": "s",
+			"frames": 1,
+			"eye": 10.6,
+			"tiles": 14
+		},
+		{
+			"step": 4,
+			"title": "The beaker open again",
+			"thing": "the screen's own",
+			"frames": 15,
+			"eye": 78.1,
+			"tiles": 19
+		}
+	]
+}

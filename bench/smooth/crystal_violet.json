@@ -1,0 +1,80 @@
+{
+	"format": "chem-smooth-record/1",
+	"id": "crystal_violet",
+	"unresolved": 0,
+	"million_samples": 40,
+	"rows": [
+		{
+			"step": 2,
+			"title": "Blank the first spectrophotometer",
+			"thing": "c0",
+			"frames": 2,
+			"eye": 87.5,
+			"tiles": 2
+		},
+		{
+			"step": 2,
+			"title": "Blank the first spectrophotometer",
+			"thing": "the screen's own",
+			"frames": 9,
+			"eye": 71.4,
+			"tiles": 1
+		},
+		{
+			"step": 3,
+			"title": "Blank the second",
+			"thing": "the screen's own",
+			"frames": 1,
+			"eye": 74.3,
+			"tiles": 2
+		},
+		{
+			"step": 4,
+			"title": "The dye in both wells, held at 25 C",
+			"thing": "c1",
+			"frames": 13,
+			"eye": 46.9,
+			"tiles": 2
+		},
+		{
+			"step": 4,
+			"title": "The dye in both wells, held at 25 C",
+			"thing": "c2",
+			"frames": 15,
+			"eye": 21.4,
+			"tiles": 2
+		},
+		{
+			"step": 6,
+			"title": "The hydroxide in, stirred",
+			"thing": "t1",
+			"frames": 20,
+			"eye": 138.5,
+			"tiles": 12
+		},
+		{
+			"step": 6,
+			"title": "The hydroxide in, stirred",
+			"thing": "t2",
+			"frames": 17,
+			"eye": 138.5,
+			"tiles": 15
+		},
+		{
+			"step": 8,
+			"title": "The violet fades",
+			"thing": "c1",
+			"frames": 471,
+			"eye": 44.1,
+			"tiles": 4
+		},
+		{
+			"step": 8,
+			"title": "The violet fades",
+			"thing": "c2",
+			"frames": 67,
+			"eye": 45.1,
+			"tiles": 4
+		}
+	]
+}

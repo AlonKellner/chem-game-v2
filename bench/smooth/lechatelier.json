@@ -1,0 +1,128 @@
+{
+	"format": "chem-smooth-record/1",
+	"id": "lechatelier",
+	"unresolved": 0,
+	"million_samples": 13,
+	"rows": [
+		{
+			"step": 1,
+			"title": "Three tubes of the red",
+			"thing": "red",
+			"frames": 87,
+			"eye": 152.1,
+			"tiles": 6
+		},
+		{
+			"step": 1,
+			"title": "Three tubes of the red",
+			"thing": "the screen's own",
+			"frames": 2,
+			"eye": 132.8,
+			"tiles": 15
+		},
+		{
+			"step": 2,
+			"title": "More iron(III)",
+			"thing": "iron",
+			"frames": 13,
+			"eye": 31.3,
+			"tiles": 6
+		},
+		{
+			"step": 2,
+			"title": "More iron(III)",
+			"thing": "the screen's own",
+			"frames": 1,
+			"eye": 125.5,
+			"tiles": 16
+		},
+		{
+			"step": 3,
+			"title": "More thiocyanate",
+			"thing": "scn",
+			"frames": 3,
+			"eye": 22.7,
+			"tiles": 6
+		},
+		{
+			"step": 3,
+			"title": "More thiocyanate",
+			"thing": "the screen's own",
+			"frames": 12,
+			"eye": 13.1,
+			"tiles": 18
+		},
+		{
+			"step": 3,
+			"title": "More thiocyanate",
+			"thing": "tube_scn",
+			"frames": 3,
+			"eye": 29.7,
+			"tiles": 2
+		},
+		{
+			"step": 4,
+			"title": "Two tubes of chromate",
+			"thing": "chromate",
+			"frames": 37,
+			"eye": 75.7,
+			"tiles": 14
+		},
+		{
+			"step": 4,
+			"title": "Two tubes of chromate",
+			"thing": "the screen's own",
+			"frames": 1,
+			"eye": 9.1,
+			"tiles": 6
+		},
+		{
+			"step": 5,
+			"title": "Acid",
+			"thing": "acid",
+			"frames": 14,
+			"eye": 28.2,
+			"tiles": 8
+		},
+		{
+			"step": 5,
+			"title": "Acid",
+			"thing": "chromate",
+			"frames": 1,
+			"eye": 15.0,
+			"tiles": 14
+		},
+		{
+			"step": 6,
+			"title": "Two tubes of the cobalt",
+			"thing": "cobalt",
+			"frames": 29,
+			"eye": 56.7,
+			"tiles": 6
+		},
+		{
+			"step": 6,
+			"title": "Two tubes of the cobalt",
+			"thing": "the screen's own",
+			"frames": 13,
+			"eye": 58.0,
+			"tiles": 14
+		},
+		{
+			"step": 7,
+			"title": "One into the warm bath",
+			"thing": "the screen's own",
+			"frames": 1,
+			"eye": 45.5,
+			"tiles": 16
+		},
+		{
+			"step": 7,
+			"title": "One into the warm bath",
+			"thing": "tube_warm",
+			"frames": 24,
+			"eye": 138.2,
+			"tiles": 16
+		}
+	]
+}

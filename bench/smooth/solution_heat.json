@@ -1,0 +1,56 @@
+{
+	"format": "chem-smooth-record/1",
+	"id": "solution_heat",
+	"unresolved": 0,
+	"million_samples": 15,
+	"rows": [
+		{
+			"step": 7,
+			"title": "Stir it",
+			"thing": "anhydrous",
+			"frames": 1,
+			"eye": 9.7,
+			"tiles": 7
+		},
+		{
+			"step": 8,
+			"title": "The blue salt into the right beaker",
+			"thing": "the screen's own",
+			"frames": 1,
+			"eye": 62.4,
+			"tiles": 5
+		},
+		{
+			"step": 9,
+			"title": "Stir it too",
+			"thing": "hydrate",
+			"frames": 1,
+			"eye": 51.1,
+			"tiles": 8
+		},
+		{
+			"step": 10,
+			"title": "Speed up time",
+			"thing": "warm",
+			"frames": 1,
+			"eye": 6.2,
+			"tiles": 2
+		},
+		{
+			"step": 11,
+			"title": "The white salt gives out heat",
+			"thing": "warm",
+			"frames": 1,
+			"eye": 6.4,
+			"tiles": 1
+		},
+		{
+			"step": 13,
+			"title": "Both dissolved",
+			"thing": "cool",
+			"frames": 1,
+			"eye": 23.7,
+			"tiles": 2
+		}
+	]
+}

@@ -1,0 +1,136 @@
+{
+	"format": "chem-smooth-record/1",
+	"id": "demo",
+	"unresolved": 0,
+	"million_samples": 76,
+	"rows": [
+		{
+			"step": 4,
+			"title": "Tip the malachite into the flask",
+			"thing": "jar",
+			"frames": 1,
+			"eye": 33.9,
+			"tiles": 4
+		},
+		{
+			"step": 5,
+			"title": "Catch the gas",
+			"thing": "the screen's own",
+			"frames": 3,
+			"eye": 14.1,
+			"tiles": 6
+		},
+		{
+			"step": 6,
+			"title": "Light the burner",
+			"thing": "the screen's own",
+			"frames": 1,
+			"eye": 78.1,
+			"tiles": 4
+		},
+		{
+			"step": 9,
+			"title": "Hand in the balloon",
+			"thing": "the screen's own",
+			"frames": 1,
+			"eye": 78.1,
+			"tiles": 7
+		},
+		{
+			"step": 10,
+			"title": "Let the flask cool",
+			"thing": "the screen's own",
+			"frames": 1,
+			"eye": 78.1,
+			"tiles": 4
+		},
+		{
+			"step": 11,
+			"title": "Bring the acid",
+			"thing": "the screen's own",
+			"frames": 1,
+			"eye": 7.2,
+			"tiles": 1
+		},
+		{
+			"step": 12,
+			"title": "Pour the acid onto the oxide",
+			"thing": "the screen's own",
+			"frames": 1,
+			"eye": 12.4,
+			"tiles": 18
+		},
+		{
+			"step": 13,
+			"title": "Stir",
+			"thing": "the screen's own",
+			"frames": 1,
+			"eye": 12.4,
+			"tiles": 22
+		},
+		{
+			"step": 14,
+			"title": "A low flame",
+			"thing": "the screen's own",
+			"frames": 1,
+			"eye": 78.1,
+			"tiles": 4
+		},
+		{
+			"step": 15,
+			"title": "Wait for the oxide to dissolve",
+			"thing": "flask",
+			"frames": 3,
+			"eye": 49.4,
+			"tiles": 2
+		},
+		{
+			"step": 28,
+			"title": "Boil",
+			"thing": "the screen's own",
+			"frames": 1,
+			"eye": 78.1,
+			"tiles": 4
+		},
+		{
+			"step": 29,
+			"title": "Boil it down, not dry",
+			"thing": "the screen's own",
+			"frames": 2,
+			"eye": 46.3,
+			"tiles": 4
+		},
+		{
+			"step": 32,
+			"title": "Take the condenser off",
+			"thing": "the screen's own",
+			"frames": 1,
+			"eye": 78.1,
+			"tiles": 7
+		},
+		{
+			"step": 34,
+			"title": "Pour off the liquor",
+			"thing": "the screen's own",
+			"frames": 1,
+			"eye": 56.6,
+			"tiles": 43
+		},
+		{
+			"step": 35,
+			"title": "Hand in the water",
+			"thing": "beaker",
+			"frames": 1,
+			"eye": 33.9,
+			"tiles": 2
+		},
+		{
+			"step": 35,
+			"title": "Hand in the water",
+			"thing": "flask",
+			"frames": 1,
+			"eye": 10.0,
+			"tiles": 35
+		}
+	]
+}

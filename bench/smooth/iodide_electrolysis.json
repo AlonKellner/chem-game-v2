@@ -1,0 +1,24 @@
+{
+	"format": "chem-smooth-record/1",
+	"id": "iodide_electrolysis",
+	"unresolved": 0,
+	"million_samples": 2,
+	"rows": [
+		{
+			"step": 2,
+			"title": "A porous divider",
+			"thing": "the screen's own",
+			"frames": 2,
+			"eye": 33.0,
+			"tiles": 8
+		},
+		{
+			"step": 3,
+			"title": "The current",
+			"thing": "the screen's own",
+			"frames": 1,
+			"eye": 25.8,
+			"tiles": 4
+		}
+	]
+}
