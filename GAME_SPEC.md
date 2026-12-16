@@ -578,6 +578,7 @@ steps, as its stirring; a layer grown under a cell takes that cell's), read wher
 | kohlrausch | a liquid's conductivity: a circuit's (§9) and its meter's (Stage 402) | Kohlrausch's limit, the sum of each ion's c λ0 |
 | level | a column's heads (its top's bit, §6 Its head; Stage 428) | one pressure down the column: every layer's head nought |
 | sedimentation | what is dissolved in a column's field (its top's bit, §6 What is dissolved in a field; Stage 444) | no field pulls on it: it drifts by its activity alone, no layer splits by its field, and the column's ledger weighs none of it |
+| sizes | a solid's grains (§9, Sizes; Stage 509) | one size a solid, the mean of all its grains: a nucleus takes from the crystals there, fines tipped on coarse are all middling |
 
 A limit changes a rate, never a state: every check holds with any of them (the sweeps draw them at random). (Stage
 428) `level` alone moves where a layer's equilibria stand, by its heads; P1 reads them as the settling did, either way. (Stage
@@ -1785,7 +1786,7 @@ gas also exchanges with the room's air by **diffusion** through its mouth.
     ions, or with an ion that has no coefficient, puts no limit on transport.
   - The **area** is that of the solid's particles as equal spheres:
     `(36π)^(1/3) N^(1/3) (n v)^(2/3)`, from its amount `n`, molar volume `v` and particle count `N`
-    (§9).
+    (§9); of a solid of several sizes (§9, Sizes), each size its own, at its own transport.
   - The **driver**, if any, is a dissolved reactant whose molality the surface step goes with
     (the acid, for an oxide dissolving in it). It is its concentration, not its activity: the
     rate counts what reaches the surface (Stage 19; with ideal solutions the two were the same).
@@ -2193,7 +2194,8 @@ crystals. The count is state, saved with the rest, but not a conserved quantity:
   (Stage 125, `docs/TDD_125_NUCLEUS.md`) A nucleus is a count: its own mass is far under a quantum (a critical
   nucleus holds tens to thousands of formula units, a quantum some 6e11), so nuclei add particles and nothing else,
   but where the solid is absent: its first nuclei bring its first quantum, the least the world holds of it. They grow
-  by the surface law, the solid's whole amount shared among them. (Until Stage 125 each nucleus was a quantum of the
+  by the surface law, a size of their own beside the crystals there (Sizes, below; until Stage 509 the solid's whole
+  amount was shared among them all). (Until Stage 125 each nucleus was a quantum of the
   solid, a crystal of about 6 µm: a burst of them asked more than a solution held, and a precipitate growing through
   a solute the equilibria refill went as many quanta a step as there were steps);
 - **secondary nucleation** (Stage 66, `docs/TDD_66_SEEDS.md`): where the solid grows and the cell is stirred, the
@@ -2204,11 +2206,32 @@ crystals. The count is state, saved with the rest, but not a conserved quantity:
   Calibrated (`docs/DATA_SOURCES.md`, Seeds): linear in ε and in the crystals' mass, b the measured nucleation order;
 - the mean size is derived: the solid's volume shared equally among its particles, as spheres.
 
+**Sizes** (Stage 509, `docs/TDD_509_SIZE_CLASSES.md`; T-SEP-12). A solid's grains may be of several sizes at once: up to
+eight classes in a cell, each a count of equal spheres and what they hold (`CellState::grades`), the widest first. Their
+counts are the solid's particles, what they hold its amount (invariant X4). A solid of one size has none: its count
+alone is its state, and all it does is what it did.
+
+- **Grown or dissolved by a surface law**, each class changes by its own grains: the surface step is each one's alike, the
+  transport step each one's own (`Sh` at its own diameter: a still liquid's goes as 1/d, the stirring's part does not
+  read it), `dL/dt = 2 v J(L)` by the midpoint's rate. Fines go first, and a seed keeps its size under a shower of
+  crystals.
+- **Changed by anything else** (a fast equilibrium: a precipitate redissolving), every grain's diameter changes by the
+  same length (McCabe's law), the finest gone first; a first-order step (a hydrate drying through) takes each grain's
+  share alike.
+- **Nuclei and fragments** are a class of their own, of next to no mass, that grows from where it is. A solid that grows as
+  a mush (one with a `grain_um`: ice, a precipitate) keeps one size, as do a cell's solids at the limit `sizes` (§4.7).
+- **Moved** (tipped, poured, drained, settled between layers), each class goes by whole grains in its share: fines tipped
+  on coarse grains stay fine. A solid made from a solid takes its classes.
+- **At most eight**: two within a twentieth across are one; past eight, the two neighbours whose joining changes the
+  area least are joined, their number and what they hold kept (twenty sizes in eight: the area to 0.3 %; an experiment's
+  readings against sixty-four classes': within 0.7 of an instrument's resolution).
+- The step's error guide (§3) reads a sized solid's rate at its volume over its area (Sauter's mean size).
+
 Growth and nucleation compete for the same supersaturation, so slow cooling gives fewer, larger
 crystals and fast cooling more, smaller ones, without a rule saying so. With the measured rates
 (Stage 23) crystals start rarely, and keep starting for as long as the solution stays
-supersaturated, while the salt reaches the few there are by diffusion: the difference is some
-tenths, and a crop of millimetre crystals takes about two hours to come out near room
+supersaturated, while the salt reaches the few there are by diffusion: the difference is about
+a tenth (Stage 509), and a crop of millimetre crystals takes about two hours to come out near room
 temperature.
 
 **The four forms of the salt.**
@@ -2496,7 +2519,7 @@ no cell is ever charged.
   fitted to the solubility curve.
 - The four forms of the salt, above.
 - A dissolved species takes its apparent molar volume.
-- Particles as equal spheres, one count per solid per cell.
+- Particles as equal spheres, one count per solid per cell (Stage 509: a count a size, Sizes).
 - Decanting: a pour by hand runs the liquid off its sediment, which runs once its flat section stands over
   the lip (Stage 31, §11).
 
@@ -8374,6 +8397,7 @@ lets no water out, a pump with no losses, glass that never bursts.
   | `burner.losses` | H9 | a spirit burner's whole heat to the vessel over it: its plume's and its light's conductances added to its edge to the vessel's floor, their own edges held off for Heat (alone, it loses as it does) |
   | `burner.exhaust` | H10 | (Stage 302) its gases cooled to what it heats before they leave: its air's edge's exhaust (§6) its edge to the vessel's floor, or, the vessel's wall massless (H2), its massless wall's edge from its zone to that vessel's column with the most conductance. With H9 too (no_losses, textbook), all but some tenth of what it releases reaches the vessel: what boils its fuel at its wick and warms the burner. What its steam carries as vapour still leaves (the table's 1367 kJ/mol is to liquid water) |
   | `kinetics.salt_effect` | K6 | (Stage 386) its rates in solution at their concentrations: the activity factor 1 (§7, Instant and inert reactions; the cell's ideal limit `concentrations`, §4.7) |
+  | `kinetics.sizes` | K7 | (Stage 509; in the textbook preset) a solid's grains all at their mean size (§9, Sizes; the cell's ideal limit `sizes`, §4.7): turned off, the sizes there are made one; on again, sizes part from then on |
   | `piston.losses` | W1 | (Stage 402) its plunger frictionless, its drag a thousandth of its glass's: a hand's push or pull reversible (its work the gas's and the room's alone, a few parts in 1e4 more at a hand's pace), and a plunger let go stands where its gas is at the room's pressure; not isothermal (with H6 too, Boyle's law) |
   | `conductivity.onsager` | S5 | (Stage 402; group "model" by its letter, a vessel's) its liquid conducting at Kohlrausch's limit, each ion at its own limiting conductivity: no relaxation, no electrophoresis (§10), its meter's reading and a circuit's current through it alike (the cell's ideal limit `kohlrausch`, §4.7) |
   | `pressure.head` | V5 | (Stage 428; group "model" by its letter, a vessel's, as S5 is) one pressure down its column: each layer at its top's, no head over it (§6, Its head; the cell's ideal limit `level`, §4.7): a deep beaker's foot boils at the room's boiling point. Its entropy and its energy stand at its top's either way, so it may change between steps as a process knob does |
@@ -8797,6 +8821,7 @@ The Stage column is where an invariant is implemented; every row is implemented.
 | X1 | A solid has particles exactly when it is there: count > 0 where its amount is > 0, 0 where it is 0; nothing else has particles | exact | 6 |
 | X2 | A cell that holds a dissolved species holds a liquid to hold it | exact | 6 |
 | X3 | (Stage 256) No step carries a solution past the activity model's range (§8): a cell's ionic strength after a step is within 20, or no further past it than before, to a part in a million (`chem/invariants.hpp`). It fires on a film's water halved as a step ends, and not on a film past the range before and after alike | 1e-6 relative | 256 |
+| X4 | (Stage 509) A solid's sizes come to it: where it has classes there are two at least, the widest first, their counts its particles and what they hold its amount | exact; 1e-9 | 509 |
 | D1 | Batching invariance: N steps give the same digest however grouped into frames, and whether or not they are checked and traced | exact | 7 |
 | D2 | Save, load, continue equals the uninterrupted run: the demo saved after every command (Stage 69; at six points until then), those in the middle of a step among them, reproduces its record to the next command, every invariant held; (Stage 202) and a lab whose metal fizzes in acid, its bubbles stirring its surface, copied and loaded mid-run goes on as it does, digest for digest (until then the save dropped the stirring and a loaded lab's first step went slower) | exact | 8, 202 |
 | D3 | A world at rest is bit-identical, carried remainders included: thermal rest after 1e5 steps (Stage 2), chemical equilibrium after 5e4 (Stage 3) | exact | 2–3 |
@@ -9095,7 +9120,7 @@ Full-model additions (§6): mechanical equilibrium at rest, booked work equals `
 | (Stage 427) Volumes that mix at 25 °C: the volume of mixing (the liquids' Redlich–Kister excess, the electrolyte's Pitzer volume terms) taken at 25 °C and grown with each liquid group's own expansion, given to pressure as its group's liquid; a mixture of three or more liquids as the sum of its pairs at the mixture's mole fractions; no volume for the mixing of like ions (θ, ψ, Eθ's) nor for a neutral solute's concentration; a pair of ions without Krumgalz's terms (the acid's H⁺ with sulfate and bisulfate, chlorides of copper, nickel, iron, zinc) has Debye and Hückel's term alone; the hydroxide's volume keeps NaOH's at nought and the bisulfate's is its stand-in 35.7; the complexes' volumes are their parts' (a hydrolysis's ΔV nought); what crosses between vessels is added at its own volume until its cell's next state | Krumgalz's sets reproduce measured densities within 1e-4 to 6e-4 g/mL to each salt's saturation; ethanol–water's fit within 1.5e-4 g/mL at 25 °C, its excess at 80 °C about a tenth larger than 25 °C's (so a hot mixture's volume is off by about 0.3 mL in 100); sulfuric acid at 1 mol/kg takes about 30 cm³/mol where it is about 35 (0.5 % of its volume); NaOH's own V° is about −5 cm³/mol |
 | The hydrates lose their water in three first-order steps | Each step's activation energy is Cheng's (n-th order fits, abstract only), its prefactor put where the fastest rate falls at Yu's thermogravimetric peak (90, 120 and 256 °C at 10 °C/min); the two sources' own prefactors agree within a factor of 1.3 to 5 |
 | Ice (Stage 71): its growth into a supercooled liquid a mush of 100 µm grains, not dendrites; a floating solid drawn as a sediment on the floor and counted whole in its vessel; (Stage 532) its vapour given off as it diffuses from each piece through still air, and none from a piece wet with its own melt, however little (the melt evaporates); no hydrohalite; (Stage 341) Pitzer's parameters below 0 °C as their fit over 0 to 100 °C extends; (Stage 490) its pieces melting at rest by the heat each takes from its own share of the liquid, a sphere in a concentric sphere | A tube's recalescence takes seconds where a dendrite's takes less; a brim-full glass with ice spills 9 % of the ice's volume more than it would; ice and salt meet at −26 °C, not −21.1 (with no hydrohalite, the anhydrous salt's own eutectic, near 6 mol/kg); sodium chloride's freezing points 1 % off to 2 mol/kg, 1.4 % at 4 (Stage 341; 3 % and 9 % before); pieces that touch, and the water's natural convection about them, are not counted |
-| Particles of a solid are equal spheres, counted per cell | No size distribution; crystals do not move with a liquid that is poured off. Stage 66: a seed's fragments share its mass at once (a 2 mm seed and its first thousand 6 µm fragments are a thousand crystals of 0.2 mm), so a bred crop's area is overstated at first and the seed itself is not seen apart; the calibrated breeding rate takes it in |
+| A solid's grains are spheres, of eight sizes at most in a cell (Stage 509); a solid that forms by a fast equilibrium, and one that grows as a mush (ice), is of one size | A crystal's shape and its faces' own rates are not kept; grains neither break nor grow together, and fine ones do not go to feed coarse ones (Ostwald ripening by curvature: under a micrometre); past eight sizes two neighbours are one, the area within a per cent |
 | A crystal nucleus is one quantum, about 6 µm | Real nuclei are a thousand times smaller |
 | Complete decanting | Real crystals keep a film of liquid |
 | Tipping is instantaneous; a pour's stream falls straight, with no splash; a held pour's tilt is the player's, not its liquid's | A stream lands where it falls; the rate is not the lip's flow, but the vessel's calibrated pouring rate by its tilt |

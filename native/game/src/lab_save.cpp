@@ -355,6 +355,9 @@ bool build_cells(World::Builder &b, const state::SavedLab &saved, size_t species
 		particles.resize(species, 0);
 		amount.each([&](size_t s, int64_t n) { b.set_amount(id, SpeciesId{ static_cast<int32_t>(s) }, Amount{ n }); });
 		particles.each([&](size_t s, int64_t n) { b.set_particles(id, SpeciesId{ static_cast<int32_t>(s) }, n); });
+		if (!cell.state.grades.empty()) {
+			b.set_grades(id, cell.state.grades); // (Stage 509)
+		}
 		b.set_energy(id, Energy{ cell.state.energy });
 		b.set_mixing(id, meta.mixing);
 		b.set_boundary(id, meta.frozen, meta.retired); // (Stage 61)
@@ -489,6 +492,14 @@ bool to_tables(state::SavedLab &top, Lab::Impl &m, const TableIds &ids, std::str
 		}
 		amount = std::move(a);
 		particles = std::move(p);
+		for (chem::Grade &g : cell.state.grades) { // (Stage 509)
+			if (g.species < 0 || static_cast<size_t>(g.species) >= saved || to[static_cast<size_t>(g.species)] < 0) {
+				why = "the save's cells do not match the species table";
+				return false;
+			}
+			g.species = to[static_cast<size_t>(g.species)];
+		}
+		std::stable_sort(cell.state.grades.begin(), cell.state.grades.end(), [](const chem::Grade &x, const chem::Grade &y) { return x.species < y.species; });
 	}
 	for (auto &[key, rest] : top.carried) {
 		if (!Simulation::carries_species(key)) {

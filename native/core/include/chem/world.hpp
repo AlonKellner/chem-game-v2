@@ -60,11 +60,21 @@ inline constexpr const char *PROCESS_NAMES[PROCESS_PARTS] = { "reaction", "heat"
 // (Stage 428) Level (a column's top): one pressure down its column, its layers at its top's, no head over them (the knob V5)
 // (Stage 444) Sedimentation (a column's top): no field pulls on what is dissolved nor on a mixture's liquids, each moving
 // down its activity alone (the knob M9)
-enum class Ideal : uint8_t { Transport = 0, Barrier = 1, Secondary = 2, Bubbling = 3, Mixed = 4, Diffusion = 5, Concentrations = 6, Kohlrausch = 7, Level = 8, Sedimentation = 9 };
-inline constexpr size_t IDEALS = 10;
+// (Stage 509) Sizes: a solid keeps one size, the mean of all its grains (the knob K7)
+enum class Ideal : uint8_t { Transport = 0, Barrier = 1, Secondary = 2, Bubbling = 3, Mixed = 4, Diffusion = 5, Concentrations = 6, Kohlrausch = 7, Level = 8, Sedimentation = 9, Sizes = 10 };
+inline constexpr size_t IDEALS = 11;
 inline constexpr uint16_t ideal_bit(Ideal i) { return static_cast<uint16_t>(1u << static_cast<unsigned>(i)); }
 inline constexpr uint16_t ALL_IDEALS = (1u << IDEALS) - 1u;
-inline constexpr const char *IDEAL_NAMES[IDEALS] = { "transport", "barrier", "secondary", "bubbling", "mixed", "diffusion", "concentrations", "kohlrausch", "level", "sedimentation" };
+inline constexpr const char *IDEAL_NAMES[IDEALS] = { "transport", "barrier", "secondary", "bubbling", "mixed", "diffusion", "concentrations", "kohlrausch", "level", "sedimentation", "sizes" };
+
+// (Stage 509, GAME_SPEC §9 Sizes) one size of a solid that has more than one in a cell: so many equal spheres, holding so
+// much of it between them (quanta, a share of the cell's amount: no whole number)
+struct Grade {
+	int32_t species = -1;
+	int64_t count = 0;
+	double quanta = 0.0;
+	bool operator==(const Grade &) const = default;
+};
 
 // A copy of one cell's state: plain data, for traces, tests and saves.
 struct CellState {
@@ -76,6 +86,9 @@ struct CellState {
 	// nucleation and when a solid is used up, outside the two primitives. One
 	// per species; empty in a state built by hand.
 	SparseCounts particles = {};
+	// (Stage 509) the sizes of its solids that have more than one: by species, each one's widest first; their counts sum to
+	// its particles, their quanta to its amount (invariant X4). State as the particles are (chem/grades.hpp)
+	std::vector<Grade> grades = {};
 	bool operator==(const CellState &) const = default;
 };
 
@@ -788,6 +801,8 @@ public:
 		Builder &set_energy(CellId cell, Energy energy);
 		// how many particles a solid is in (default: one lump)
 		Builder &set_particles(CellId cell, SpeciesId species, int64_t count);
+		// (Stage 509) its sizes, where it has more than one (a saved world's; its particles and amount set too)
+		Builder &set_grades(CellId cell, std::vector<Grade> grades);
 		// The cell's energy is the enthalpy of its amounts at this temperature
 		// (K), to the nearest quantum; makes the world thermal. Overrides
 		// set_energy for the cell.
@@ -825,6 +840,7 @@ public:
 		std::vector<CellMeta> meta_;
 		std::vector<SetTemperature> temperatures_;
 		std::vector<Set> particles_; // amount: the count
+		std::vector<std::pair<CellId, std::vector<Grade>>> grades_;
 		CellId spill_;
 		bool saved_ = false;
 		uint64_t step_ = 0;
@@ -1129,6 +1145,9 @@ public:
 	// not; this sets how many. Refused (BadValue) for a species that is not a
 	// solid, less than one where the solid is, or other than zero where it is not.
 	Refusal set_particles(CellId cell, SpeciesId species, int64_t count);
+	// (Stage 509) A solid's sizes there set (chem/grades.hpp `put_grades`): its count theirs, their quanta scaled to its
+	// amount. Where the cell keeps one size (Ideal::Sizes), its count alone. Refused as set_particles
+	Refusal set_grades(CellId cell, SpeciesId species, std::vector<Grade> classes);
 
 	// Ends the step: the trace of everything since the last close (or since
 	// the world was built), then the next step begins.
@@ -1146,7 +1165,8 @@ public:
 private:
 	World() = default;
 	bool known(CellId cell) const { return cell.index >= 0 && cell.index < cell_count(); }
-	void tend_particles(CellState &cell, SpeciesId species);
+	// (Stage 509) `even`: its amount changed by the same share of every grain; else by the same length of each's diameter
+	void tend_particles(CellState &cell, SpeciesId species, bool even = false);
 	void refresh_sealed(); // each rigid cell's `sealed` from the edges (V3)
 	bool full_where_sealed(const std::vector<CellMeta> &was) const; // (a cell newly sealed is full at the room's pressure)
 	void weigh(CellId cell); // (Stage 94) gravity's reservoir made if there is none, and its edge to the cell

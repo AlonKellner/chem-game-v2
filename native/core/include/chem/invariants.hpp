@@ -109,6 +109,9 @@ Violations check_X2(const SpeciesTable &table, const StepTrace &trace);
 // cell's ionic strength after a step is within it, or no further past it than before, to a part in a million (a
 // quantum's rounding at its edge).
 Violations check_X3(const SpeciesTable &table, const StepTrace &trace);
+// X4 (Stage 509, GAME_SPEC §9 Sizes). A solid's sizes come to it: each class of so many grains of so much, more than none;
+// two or more, the widest first; their counts its particles, exactly, their quanta its amount to a part in 1e9.
+Violations check_X4(const SpeciesTable &table, const StepTrace &trace);
 // S1. No NaN or infinity: every temperature and entropy of the trace is finite.
 Violations check_S1(const SpeciesTable &table, const StepTrace &trace);
 

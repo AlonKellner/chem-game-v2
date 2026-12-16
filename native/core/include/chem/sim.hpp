@@ -5,6 +5,7 @@
 #include "chem/error.hpp"
 #include "chem/world.hpp"
 
+#include <cmath>
 #include <array>
 #include <functional>
 #include <optional>
@@ -104,6 +105,16 @@ struct SurfaceSteps {
 	double transport = 0.0;
 	double both = 0.0;
 	bool transported = false; // a species is carried, and transport has a finite rate
+	// (Stage 509) transport to a grain of any size d is still / d + stirred (Sh 2 and Sano's, linear in d): the two parts
+	double still = 0.0, stirred = 0.0;
+	// the two steps in series on a grain d across
+	double on(double d) const {
+		if (!transported) {
+			return both;
+		}
+		const double carried = d > 0.0 ? still / d + stirred : HUGE_VAL;
+		return !(surface > 0.0) || !(carried > 0.0) ? 0.0 : carried == HUGE_VAL ? surface : surface * carried / (surface + carried);
+	}
 };
 // A pour's stream (GAME_SPEC §6, Stage 51; docs/DATA_SOURCES.md). A round turbulent jet of volume flux `flux` (m^3/s)
 // leaving at `speed` (m/s) entrains this much of what it passes, m^3/s a metre of its path: its flux grows as
@@ -461,6 +472,7 @@ private:
 	// would stand once they had taken it: the largest of `size`, down by eighths, after which they leave its affinity
 	// in its direction and the cell's entropy at its energy risen; 0 where none does.
 	int64_t settled_reach(CellId cell, const Reaction &reaction, bool forward, int64_t size, const CellState &state) const;
+	void bear(CellId cell, SpeciesId species, int64_t born); // (Stage 509) nuclei of a solid that is there
 	bool rate_driver(CellId cell, size_t reaction, bool &forward, double &driver, double &nuclei, const CellState *at = nullptr, const Thermal *thermal_at = nullptr,
 			const CellMixtures *mixtures_at = nullptr);
 	struct RateBegan {
