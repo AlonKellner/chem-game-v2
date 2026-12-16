@@ -3,6 +3,7 @@
 #include "chem/equilibrium.hpp"
 
 #include "chem/error.hpp"
+#include "chem/grades.hpp"
 #include "chem/invariants.hpp"
 #include "chem/math.hpp"
 #include "chem/thermo.hpp"
@@ -555,6 +556,7 @@ SurfaceSteps surface_steps(const SpeciesTable &table, const CellState &cell, con
 		}
 		const double c = gas_share * pressure / rt; // mol/m^3
 		steps.transport = 2.0 * dg / d * c / static_cast<double>(nu_driver < 0 ? -nu_driver : nu_driver);
+		steps.still = steps.transport * d;
 		steps.transported = true;
 		steps.both = steps.surface > 0.0 && steps.transport > 0.0 ? steps.surface * steps.transport / (steps.surface + steps.transport) : 0.0;
 		return steps;
@@ -595,6 +597,7 @@ SurfaceSteps surface_steps(const SpeciesTable &table, const CellState &cell, con
 			const double c_eq = static_cast<double>(here.amount[x]) * per_quantum * exp(at / (static_cast<double>(nu_vapour) * rt));
 			const double gap = c > c_eq ? c - c_eq : c_eq - c;
 			steps.transport = 2.0 * dg / d * gap / static_cast<double>(nu_vapour < 0 ? -nu_vapour : nu_vapour);
+			steps.still = steps.transport * d;
 			steps.transported = true;
 			steps.both = steps.surface > 0.0 && steps.transport > 0.0 ? steps.surface * steps.transport / (steps.surface + steps.transport) : 0.0;
 			return steps;
@@ -624,6 +627,8 @@ SurfaceSteps surface_steps(const SpeciesTable &table, const CellState &cell, con
 		const double nusselt = at_rest + (dissipation > 0.0 ? 0.4 * pow(dissipation * d * d * d * d / (w.nu * w.nu * w.nu), 0.25) * cbrt(w.pr) : 0.0);
 		// J/mol of |A|: T - T_eq = A T / dH
 		steps.transport = nusselt * w.k / d * (a > 0.0 ? a : -a) * temperature / (dh * dh);
+		steps.still = steps.transport * d * (at_rest / nusselt);
+		steps.stirred = steps.transport * (1.0 - at_rest / nusselt);
 		steps.transported = true;
 		steps.both = steps.surface > 0.0 && steps.transport > 0.0 ? steps.surface * steps.transport / (steps.surface + steps.transport) : 0.0;
 		return steps;
@@ -742,9 +747,56 @@ SurfaceSteps surface_steps(const SpeciesTable &table, const CellState &cell, con
 		sherwood += 0.4 * pow(dissipation * d * d * d * d / (kinematic * kinematic * kinematic), 0.25) * pow(kinematic / coefficient, 1.0 / 3.0);
 	}
 	steps.transport = sherwood * coefficient / d * gap / nu;
+	steps.still = steps.transport * d * (2.0 / sherwood);
+	steps.stirred = steps.transport * (1.0 - 2.0 / sherwood);
 	steps.transported = true;
 	steps.both = steps.surface > 0.0 && steps.transport > 0.0 ? steps.surface * steps.transport / (steps.surface + steps.transport) : 0.0;
 	return steps;
+}
+
+// (Stage 509, GAME_SPEC §9 Sizes) a solid's classes grown (dissolved: `consumed`) over a step by its surface law, each
+// grain at its own size: dL/dt = 2 v J(L), J the two steps in series on a grain L across (SurfaceSteps::on), times `per`.
+// By the midpoint's rate; where that is past a twentieth from the start's (a grain far smaller than transport's film,
+// growing into it, or wearing away), in eighths. The change of all of them, quanta
+static double grown(Grades &classes, const SpeciesDef &solid, const SurfaceSteps &steps, double per, bool consumed, double seconds) {
+	const double sign = consumed ? -1.0 : 1.0;
+	const auto speed = [&](double across) { return 2.0 * solid.molar_volume * per * steps.on(across); }; // m/s
+	const auto after = [&](double from, double h, bool *even) { // (the grain's diameter `h` on, none less than none)
+		const double rate = speed(from), middle = from + sign * rate * 0.5 * h, at = middle > 0.0 ? speed(middle) : rate;
+		if (even != nullptr) {
+			*even = middle > 0.0 && std::fabs(at - rate) <= 0.05 * rate;
+		}
+		return std::max(from + sign * at * h, 0.0);
+	};
+	double change = 0.0;
+	for (Grade &g : classes) {
+		const double began = grade_diameter(solid, g);
+		bool even = true;
+		double across = after(began, seconds, &even);
+		if (!even) {
+			across = began;
+			for (int i = 0; i < 8 && across > 0.0; ++i) {
+				across = after(across, seconds / 8.0, nullptr);
+			}
+		}
+		const double was = g.quanta, by = began > 0.0 ? across / began : 0.0;
+		g.quanta = was * by * by * by;
+		change += std::fabs(g.quanta - was);
+	}
+	return change;
+}
+
+// (Stage 509) `born` nuclei of a solid that is there: grains of a size of their own, next to none. Of a solid that grows
+// as a mush (its `grain`: ice), and where a solid keeps one size, more grains of its one size, as at Stage 125
+void Simulation::bear(CellId cell, SpeciesId species, int64_t born) {
+	const CellState &state = world_.snapshot_cell(cell);
+	if (world_.species().species(species).grain > 0.0 || world_.ideal(Ideal::Sizes, cell)) {
+		world_.set_particles(cell, species, state.particles[static_cast<size_t>(species.index)] + born);
+		return;
+	}
+	Grades classes = grades_of(state, species);
+	classes.push_back(Grade{ species.index, born, NUCLEUS_QUANTA * static_cast<double>(born) });
+	world_.set_grades(cell, species, std::move(classes));
 }
 
 // (Stage 175, GAME_SPEC §3) What react() holds of a rated reaction as the step begins, by its law, as react() reads it
@@ -798,7 +850,19 @@ bool Simulation::rate_driver(CellId cell, size_t r, bool &forward, double &drive
 		const bool consumed = forward == (nu < 0);
 		const double dissipation = dissipation_per_kg(table, state, world_.meta(cell).stirring) + (c < bubbling_.size() ? bubbles_stir(cell, bubbling_[c]) : 0.0);
 		const double pressure = th.pressure > 0.0 ? th.pressure : world_.room_pressure();
-		driver = surface_steps(table, state, reaction, probe.temperature(), a, dissipation, &world_.meta(cell), pressure).both * per;
+		const SurfaceSteps steps = surface_steps(table, state, reaction, probe.temperature(), a, dissipation, &world_.meta(cell), pressure);
+		driver = steps.both * per;
+		if (!state.grades.empty() && graded(state, kinetics.in)) {
+			// (Stage 509) at the size its volume is to its area (Sauter's mean): where its surface is. The flux over all of
+			// them, each at its own, leapt with every nucleus born, of next to no area, and held the step for nothing
+			double square = 0.0, cube = 0.0;
+			for (const Grade &g : grades_of(state, kinetics.in)) {
+				const double d = grade_diameter(table.species(kinetics.in), g), its = static_cast<double>(g.count) * d * d;
+				square += its;
+				cube += its * d;
+			}
+			driver = square > 0.0 ? steps.on(cube / square) * per : driver;
+		}
 		if (!consumed && (kinetics.nucleation > 0.0 || kinetics.secondary > 0.0) && nu == 1) {
 			double liquid = 0.0;
 			for (size_t s = state.amount.first(); s < state.amount.size(); s = state.amount.after(s)) {
@@ -1121,6 +1185,8 @@ void Simulation::react(bool again) {
 			const double factor = 1.0 - exp(forward ? -ra / rt : ra / rt); // |f|
 			double wanted = 0.0; // quanta of extent, in the direction of the affinity
 			int64_t born = 0; // new particles: (Stage 125) a count, their own mass nought to a quantum
+			Grades sizes_before, sizes_after; // (Stage 509) its sizes as the step began, and as its rate alone would leave them
+			double size_change = 0.0; // (quanta of the solid, all of them together)
 			if (kinetics.law == Kinetics::Law::Solution) {
 				wanted = solution_extent(table, rs, kinetics, -reaction.nu(kinetics.in), rt, factor, forward, step_seconds_,
 						(world_.meta(cell).ideal & ideal_bit(Ideal::Concentrations)) == 0); // (Stage 386, K6)
@@ -1139,7 +1205,8 @@ void Simulation::react(bool again) {
 				// W/kg of its liquid: a stirrer's, and (Stage 92) the bubbles' the cell's reactions gave off last step
 				const double dissipation = dissipation_per_kg(table, rs, world_.meta(cell).stirring) + bubbles_stir(cell, bubbling_[c]);
 				const double pressure = rth.pressure > 0.0 ? rth.pressure : world_.room_pressure(); // (Stage 111: a gas driver's)
-				const double flux = surface_steps(table, rs, reaction, rp.temperature(), ra, dissipation, &world_.meta(cell), pressure).both * per;
+				const SurfaceSteps steps = surface_steps(table, rs, reaction, rp.temperature(), ra, dissipation, &world_.meta(cell), pressure);
+				const double flux = steps.both * per;
 				// N equal spheres of n mol: area = (36 pi)^(1/3) N^(1/3) (n v)^(2/3), so
 				// dn/dt = -+ g n^(2/3) and n^(1/3) moves linearly: exact over the step
 				const double g = 4.835975862049409 * cbrt(static_cast<double>(rs.particles[in])) * cbrt(solid.molar_volume * solid.molar_volume) * flux;
@@ -1149,6 +1216,12 @@ void Simulation::react(bool again) {
 				const double after = consumed ? (root > moved ? root - moved : 0.0) : root + moved;
 				const double change = after * after * after - mol;
 				wanted = (change < 0.0 ? -change : change) / MOL_PER_QUANTUM / per;
+				if (!rs.grades.empty() && graded(rs, kinetics.in)) { // (Stage 509) each of its sizes by itself
+					sizes_before = grades_of(rs, kinetics.in);
+					sizes_after = sizes_before;
+					size_change = grown(sizes_after, solid, steps, per, consumed, step_seconds_);
+					wanted = size_change / per;
+				}
 				// nucleation: where this direction makes the solid from a supersaturated solution
 				if (!consumed && (kinetics.nucleation > 0.0 || kinetics.secondary > 0.0) && nu == 1) {
 					double liquid = 0.0; // quanta of solvent
@@ -1315,7 +1388,7 @@ void Simulation::react(bool again) {
 			if (size == 0) {
 				if (surface && born > 0 && have > 0) { // (Stage 125) nuclei alone: more particles of what is there
 					keep_start();
-					world_.set_particles(cell, kinetics.in, state.particles[in] + born);
+					bear(cell, kinetics.in, born);
 				}
 				// (Stage 178) It took nothing, and stands at its balance (its affinity's factor under a millionth: ice in a
 				// bath at its melting point): asked once more after the heat, which is then its step. What this pass
@@ -1337,11 +1410,13 @@ void Simulation::react(bool again) {
 			// grains (CuO from malachite).
 			const int64_t grains = table.species(kinetics.in).phase == Phase::Solid ? state.particles[in] : 0;
 			const int64_t had = state.amount[in]; // (Stage 490: what its grains held before it grew)
+			Grades sizes_now = !sizes_after.empty() ? grades_of(state, kinetics.in) : Grades{}; // (Stage 509)
 			std::array<bool, MAX_TERMS> appears{};
 			for (size_t t = 0; t < reaction.terms().size(); ++t) {
 				const Term &term = reaction.terms()[t];
 				appears[t] = (forward ? term.nu > 0 : term.nu < 0) && state.amount[static_cast<size_t>(term.species.index)] == 0;
 			}
+			const Grades sizes_were = !surface && grains > 0 && !state.grades.empty() && graded(state, kinetics.in) ? grades_of(state, kinetics.in) : Grades{}; // (Stage 509)
 			keep_start();
 			const Refusal refused = transform(cell, reaction, forward ? size : -size);
 			CHEM_ASSERT(refused == Refusal::None, refusal_text(refused));
@@ -1359,8 +1434,24 @@ void Simulation::react(bool again) {
 				}
 			}
 			if (surface) {
+				// (Stage 509) its sizes as its rate moved each, by the share of it that came about
+				bool same = !sizes_now.empty() && sizes_now.size() == sizes_before.size() && size_change > 0.0 && state.amount[in] > 0;
+				for (size_t k = 0; k < sizes_now.size() && same; ++k) {
+					same = sizes_now[k].count == sizes_before[k].count;
+				}
+				if (same) {
+					const double of = std::fabs(static_cast<double>(state.amount[in] - had)) / size_change;
+					for (size_t k = 0; k < sizes_now.size(); ++k) {
+						sizes_now[k].quanta = std::max(sizes_now[k].quanta + of * (sizes_after[k].quanta - sizes_before[k].quanta), 0.0);
+					}
+					world_.set_grades(cell, kinetics.in, sizes_now);
+				}
 				if (born > 0 && state.amount[in] > 0) {
-					world_.set_particles(cell, kinetics.in, grains + born);
+					if (grains > 0) {
+						bear(cell, kinetics.in, born);
+					} else {
+						world_.set_particles(cell, kinetics.in, grains + born);
+					}
 				} else if (born > 1 && world_.ideal(Ideal::Barrier, cell)) {
 					world_.set_particles(cell, kinetics.in, born); // (Stage 270, K3 off: its first crystals, each its own grain)
 				}
@@ -1415,6 +1506,9 @@ void Simulation::react(bool again) {
 					const SpeciesDef &def = table.species(reaction.terms()[t].species);
 					if (appears[t] && def.phase == Phase::Solid && !def.wall) {
 						world_.set_particles(cell, reaction.terms()[t].species, grains);
+						if (!sizes_were.empty()) { // (Stage 509: and their sizes)
+							world_.set_grades(cell, reaction.terms()[t].species, sizes_were);
+						}
 					}
 				}
 			}
@@ -3869,6 +3963,9 @@ std::optional<World> build_settled(World::Builder builder, std::span<const React
 				if (table.species(s).phase == Phase::Solid && !table.species(s).wall) {
 					builder.set_particles(cell, s, state.particles[static_cast<size_t>(k)]);
 				}
+			}
+			if (!state.grades.empty()) {
+				builder.set_grades(cell, state.grades); // (Stage 509)
 			}
 		}
 		world = builder.build(why);
