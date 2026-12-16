@@ -145,7 +145,7 @@ Each row comes from the code (R4's survey; file:line as given):
 | `MAX_LAYERS` | 4 | Bodies a pixel looks through | R as a cap; C for registers |
 | Beam refinement `BEAM_DEEPEST`, `BEAM_BETWEEN`, `BEAM_RAYS_MOST`, `CORRECTION_STRIDE` | 2, 0.5 on the GPU, 100,000, 4 | Bent parts' rays; O8 and O10 | C → R |
 | Thermal relay `RELAY_MOST`, `RELAY_PRECISION` | 1024, 1e-3 | The thermal camera's screen | C → R |
-| Kept-beam pool | 384 MiB (`optics_compute.cpp:534`) | Memory; a rectangle without room retraces | R (host) |
+| Kept-beam pool | 384 MiB, whole from the start (Stage 534) | Memory; a tile without room retraces | R (host) |
 | Resolution | 1920×1080, hard-coded (`optics_compute.hpp:23`; the shader's `WALL_ROWS/COLUMNS`; the kept-slot key) | Everything; motion cost goes with traced pixels | C today; see §3.3 |
 | Re-key rate | every step | A body whose content changes every step re-keys its pixels every step | New, R |
 
