@@ -17,7 +17,7 @@ column's implicit solve).
 | 508.3 | The gradient in a rotor's rising field: the kernel against Ifft's measure (§4), the lab against the maker's curves (§2) | Done |
 | 508.4 | The machine: a second rotor in `data/centrifuges.json`, its tube, its vacuum and cooling; a micropipette | Done |
 | 508.5 | `isopycnic` (year 3): its bench, its tutorial, played strict, by hand, free and by keys (§5) | Done |
-| 508.6 | Records, docs, the user's look | In progress |
+| 508.6 | Records (§7), docs, the user's look | Records and docs done; the look to come |
 
 ## 1. The machine (read)
 
@@ -165,6 +165,25 @@ the frit keep. So each cake was left drier than that by up to a step's flow. A c
 
 The last step now draws what is left over what they keep, as a hand's pour already did (`set_outlets`; `test_alum_lab.cpp`,
 "a filter crucible drains to what its cake and frit keep").
+
+## 7. Records
+
+Every digest moves: a save and a digest name the new species and reaction, and a solid's weight in the ledger is its own (§4).
+Made on the Mac on the merge with main's Stages 485, 515 and 534 (2026-12-16). The sessions and every experiment stand within
+their readings' resolutions but two, both the filter crucible's last step (§6), approved by the user (2026-12-15):
+
+| Experiment | Most, in resolutions | The reading | Recorded | Now | Why |
+|---|---|---|---|---|---|
+| alum | 228 | step 19, bath ice (g) | 72.87 | 70.59 | the cake keeps all its pores hold, so it dries some 119 s longer and the bath melts on |
+| ammine | 15.0 | step 22, bath ice (g) | 339.24 | 339.09 | the same |
+
+What they report stands: alum's crop 7.028 g, now 7.027, its yield 79.94 %; ammine's salt 1.856 g, its yield 75.42 %.
+
+The last step drawn to the same volume also steadies alum's drying, which moved with every stage that touched the crucible
+(TDD 485, Open): the bath's ice at its end read 70.591 g on the merge with Stages 485 and 500 and 70.592 g with Stage 515
+too, where main's own went from 71.14 to 72.87 g.
+
+`isopycnic`'s record is new.
 
 ## Open
 

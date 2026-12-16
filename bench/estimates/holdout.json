@@ -19,11 +19,11 @@
 		},
 		"ion_volumes": {
 			"unit": "g/cm3",
-			"typical": 0.26212,
-			"rms": 0.43128,
-			"typical_share": 0.078547,
-			"cold_typical": 0.26212,
-			"cold_rms": 0.43128,
+			"typical": 0.26241,
+			"rms": 0.50224,
+			"typical_share": 0.087758,
+			"cold_typical": 0.26241,
+			"cold_rms": 0.50224,
 			"rows": [
 				"malachite",
 				"copper_sulfate_pentahydrate",
@@ -57,7 +57,8 @@
 				"potassium_sulfate",
 				"potassium_bisulfate",
 				"brochantite",
-				"burnt_alum"
+				"burnt_alum",
+				"caesium_chloride"
 			]
 		},
 		"hydrate_enthalpy": {
@@ -78,11 +79,11 @@
 		},
 		"ion_enthalpies": {
 			"unit": "kJ/mol",
-			"typical": 26.598,
-			"rms": 39.214,
-			"typical_share": 0.019557,
-			"cold_typical": 26.598,
-			"cold_rms": 39.214,
+			"typical": 24.597,
+			"rms": 38.61,
+			"typical_share": 0.018738,
+			"cold_typical": 24.597,
+			"cold_rms": 38.61,
 			"rows": [
 				"malachite",
 				"copper_sulfate_pentahydrate",
@@ -117,7 +118,8 @@
 				"potassium_bisulfate",
 				"brochantite",
 				"alum_trihydrate",
-				"burnt_alum"
+				"burnt_alum",
+				"caesium_chloride"
 			]
 		},
 		"hydrate_entropy": {
@@ -138,11 +140,11 @@
 		},
 		"volume_entropy": {
 			"unit": "J/mol/K",
-			"typical": 14.526,
-			"rms": 26.194,
-			"typical_share": 0.080127,
-			"cold_typical": 15.745,
-			"cold_rms": 38.461,
+			"typical": 13.114,
+			"rms": 25.863,
+			"typical_share": 0.090632,
+			"cold_typical": 16.428,
+			"cold_rms": 38.105,
 			"rows": [
 				"malachite",
 				"copper_sulfate_pentahydrate",
@@ -177,7 +179,8 @@
 				"potassium_bisulfate",
 				"brochantite",
 				"alum_trihydrate",
-				"burnt_alum"
+				"burnt_alum",
+				"caesium_chloride"
 			]
 		},
 		"hydrate_heat_capacity": {
@@ -197,11 +200,11 @@
 		},
 		"kopp": {
 			"unit": "J/mol/K",
-			"typical": 8.895,
-			"rms": 20.04,
-			"typical_share": 0.084461,
-			"cold_typical": 8.895,
-			"cold_rms": 20.04,
+			"typical": 8.65,
+			"rms": 20.494,
+			"typical_share": 0.081423,
+			"cold_typical": 8.65,
+			"cold_rms": 20.494,
 			"rows": [
 				"malachite",
 				"copper_oxide",
@@ -240,16 +243,23 @@
 				"ammonium_sulfate",
 				"potassium_sulfate",
 				"potassium_bisulfate",
-				"burnt_alum"
+				"burnt_alum",
+				"polypropylene",
+				"polyethylene",
+				"polystyrene",
+				"nylon_66",
+				"pmma",
+				"pet",
+				"caesium_chloride"
 			]
 		},
 		"volume_heat_capacity": {
 			"unit": "J/mol/K",
-			"typical": 21.62,
-			"rms": 34.075,
-			"typical_share": 0.14519,
-			"cold_typical": 13.203,
-			"cold_rms": 37.047,
+			"typical": 21.742,
+			"rms": 34.26,
+			"typical_share": 0.1456,
+			"cold_typical": 14.523,
+			"cold_rms": 36.625,
 			"rows": [
 				"malachite",
 				"copper_sulfate_pentahydrate",
@@ -280,7 +290,8 @@
 				"ammonium_sulfate",
 				"potassium_sulfate",
 				"potassium_bisulfate",
-				"burnt_alum"
+				"burnt_alum",
+				"caesium_chloride"
 			]
 		},
 		"joback_enthalpy": {
@@ -390,11 +401,11 @@
 		},
 		"charge_diffusion": {
 			"unit": "1e-9 m2/s",
-			"typical": 0.18989,
-			"rms": 0.33829,
-			"typical_share": 0.19709,
-			"cold_typical": 0.18989,
-			"cold_rms": 0.33829,
+			"typical": 0.17983,
+			"rms": 0.34797,
+			"typical_share": 0.23855,
+			"cold_typical": 0.17983,
+			"cold_rms": 0.34797,
 			"rows": [
 				"copper_ion",
 				"sulfate_ion",
@@ -427,7 +438,8 @@
 				"thiosulfate_ion",
 				"persulfate_ion",
 				"permanganate_ion",
-				"manganese_ion"
+				"manganese_ion",
+				"caesium_ion"
 			]
 		}
 	}
