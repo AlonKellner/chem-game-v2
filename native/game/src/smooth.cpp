@@ -1178,7 +1178,7 @@ std::string check_SM1(const SmoothReport &report) {
 		return "SM1: none of the play's frames showed a thing: there was nothing to judge (a screen whose picture is another's?)";
 	}
 	if (report.unplaced > 0) {
-		return "SM1:  + std::to_string(report.unplaced) + " frames moved the picture by much and could not be played again from before them (the first " +
+		return "SM1: " + std::to_string(report.unplaced) + " frames moved the picture by much and could not be played again from before them (the first " +
 				std::to_string(report.unresolved_at.front().first) + " s into the play): neither held nor broken";
 	}
 	if (report.unresolved > 0) {
