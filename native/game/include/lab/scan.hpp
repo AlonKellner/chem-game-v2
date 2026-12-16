@@ -32,6 +32,6 @@ std::optional<Boundary> boundary(const std::vector<double> &mm, const std::vecto
 
 // A colour by daylight (D65) through an absorbance at each nanometre, as a screen shows it (0xRRGGBBAA)
 uint32_t seen_through(const chem::optics::Spectrum &a);
-inline constexpr size_t SEEN_EVERY = 3; // (its radii a colour is made at)
+inline constexpr size_t SEEN_EVERY = 1; // (its radii a colour is made at)
 
 } // namespace lab::scan
