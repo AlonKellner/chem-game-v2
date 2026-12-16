@@ -36,8 +36,8 @@ No matter, charge or energy is in any of them, so every total is the save's whic
   is (`Simulation::carries_species`).
 - **A `chem-save/1` save** names no reactions. Its lists by them were read as the lab's own whatever their length, so each
   row past the first was another cell's. They are read where they are as long as the lab's, and begin at nought where not. The digests of
-  two checked-in `/1` saves change with it, of the lists' lengths alone but for one remainder: the demo's held 2.6e-8 of a
-  quantum of one reaction's nucleation, and the other's lists were all nought.
+  two checked-in `/1` saves change with it, of the lists' lengths and of one remainder each, under a quantum (1e-12 mol):
+  2.6e-8 of one of a reaction's nucleation in the demo's, 0.16 of one of a reaction in the other.
 
 ## 5. Tests
 
