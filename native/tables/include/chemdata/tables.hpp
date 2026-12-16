@@ -72,6 +72,13 @@ struct SpeciesRow {
 		double density = 0.0, cp = 0.0, cm2_s = 0.0; // the other phase's own, where measured; 0: not given
 	};
 	Passes melts, boils;
+	// (Stage 539) how a solid goes into water, as its "dissolves" says: what its enthalpy and entropy follow from
+	struct Dissolves {
+		bool given = false, heat = false; // (its heat measured)
+		double log_k = 0.0; // its solubility product's, at 25 C, in its own formula's ions
+		double joule = 0.0, cp = 0.0; // a mole's heat of solution; its heat capacity where measured, 0: not given
+	};
+	Dissolves dissolves;
 	int made_from = -1; // a phase this set made (chemdata/phases.hpp): of this species; -1: the data's own row
 	std::vector<std::pair<std::string, std::string>> estimated; // of those, its values estimated, each with its method
 };
@@ -91,7 +98,7 @@ struct ReactionRow {
 	std::string notice_says;
 	std::string explain; // GAME_SPEC §13.6: why it happens
 	std::vector<chem::Term> written; // (Stage 63) as a student writes it, in formula units
-	bool family = false; // (Stage 532) made by the family of phase changes, not listed
+	bool family = false; // (Stage 532) made by a family (the changes of phase; Stage 539, the precipitations), not listed
 };
 
 // (Stage 110) a couple at an electrode, written as its reduction with its electrons

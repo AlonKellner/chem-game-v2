@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.545.4 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.545.5 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -2004,6 +2004,19 @@ reaction may be given to the simulation at another law, the whole bench's, betwe
   - A first crystal's rate counts the liquid's own mass where the liquid freezes pure, a solution's water where a salt
     comes out of it.
   - Not yet: a solid's own liquid (iodine's, a metal's; T-FND-6), a vapour's deposit on a cold wall but iodine's.
+
+- **A salt by its solubility** (Stage 539, `docs/TDD_539_SALTS_ON_DEMAND.md`; `native/tables/src/salts.hpp`): a solid's row may give
+  `"dissolves"` in place of its thermochemistry: `log_k`, its solubility product's at 25 °C in its own formula's ions, with its
+  density, and where they are measured the heat of solution (`kj`) and its heat capacity (`cp`).
+  - **Its ions and waters are read from its formula** (the fewest of the table's ions that stand in it as written, as the
+    estimators read them). One that is not the table's ions is refused.
+  - **Its enthalpy and entropy are what give that constant back**, exactly, on the table's own ions. With its heat measured,
+    its entropy follows; with none, its entropy is Glasser and Jenkins's by its volume and its enthalpy follows. A cp not
+    given is Kopp's. Each value estimated says its method. A row with both a `thermo` and a `dissolves` is refused.
+  - **Its precipitation is made with it**, by the equilibrium law, where no listed reaction is that one: its ions and waters
+    to the solid. It stands after the changes of phase.
+  - A salt's solubility estimated from its ions alone is four powers of ten off (Stage 519), so no pair without a measured
+    constant has a solid so (T-GEN-4).
 
 - **The equilibrium law** (`data/reactions.json`, `"law": "equilibrium"`): each step, in each
   cell, the reaction is taken to the last quantum before its affinity would change sign, or to the
