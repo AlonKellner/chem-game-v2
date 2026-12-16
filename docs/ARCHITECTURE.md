@@ -599,7 +599,10 @@ paragraph: a line break inside one reads as a space.
   `LAB_COLOUR_TURNS=0`), the changed pixels' count kept by the exposure's pass, the beams' passes' groups from the
   tile a rectangle's corner is in. `hosts/headless/pass.cpp`: `--idle`, `--turns`, `--rays`. Tests: `test_work.cpp`.
 - (Stage 536, `docs/TDD_536_ICE_DRAWN_AS_IT_WAS.md`) `optics_scene.cpp`: a bed seen through held beside its liquid's surface
-  (`BED_LIE`, `BED_PARTS`; `check_O43` holds it), and its change's rows ended where its cone comes to the glass.
+  (`BED_LIE`, `BED_PARTS`; `check_O43` holds it).
+- (Stage 542, `docs/TDD_542_A_BED_MOVES_NO_RAY.md`) `optics_scene.cpp`: a bed seen through, before and now, adds no rows to what
+  changed of its vessel (`through`): no ray is traced again for it, its depth read at the colouring (`bed_depth`); `optics_pixel.glsl`
+  `beam_means`, `colour_waits`: a pixel whose rays part starts its history again only where some row changed. Tests: `test_rekey.cpp`.
 - (Stage 496, `docs/TDD_496_DRAWN_UNTIL_SEEN.md`) `optics_scene.hpp`: `OpticsRoom::held` (the screen's room asks for it;
   off, a scene is as it is, to the bit), `OpticsScene::Held` and `held` (each body that holds something: its sets as
   drawn), `OPTICS_COLOUR_HELD`, `OPTICS_SURFACE_HELD_PX`, `check_O43`. `src/optics_scene.cpp` `optics_compose`:

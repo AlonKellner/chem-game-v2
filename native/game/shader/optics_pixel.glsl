@@ -9259,9 +9259,11 @@ BeamPair beam_means(Path q, int n, float offset, Cuts cuts, float u_first, float
 					kept_put(kept_slot + 1 + i * KEPT_BEAM + 22, vec4(passed.x, passed.y, q.content.x, passed.w));
 					// (Stage 248) a beam whose rays part was traced again here, at any change of what lies where it looks:
 					// now it is held, and taken as traced (its history starts again and its first corrections wait, as
-					// they did: the same picture, value for value); only its tracing is spared
+					// they did: the same picture, value for value); only its tracing is spared. (Stage 542) Not where what
+					// changed is on no row at all (a bed seen through: it moves no ray): a change of colour, as a liquid's is,
+					// and its history follows its colour
 					float kind = kept_vec(kept_slot + 1 + i * KEPT_BEAM).w;
-					parted_moved = parted_moved || kind - (kind > 7.5 ? 8.0 : 0.0) < 3.5;
+					parted_moved = parted_moved || (q.zone.x <= q.zone.y && kind - (kind > 7.5 ? 8.0 : 0.0) < 3.5);
 				}
 			}
 		}
@@ -9984,7 +9986,8 @@ int record_waits(Path q, vec4 key) {
 	// scene's tag before this one and the rows this change touched. A pixel that waited through two would lose it, and
 	// be traced again. Where the rows its rays pass are not touched the record takes the new tag, and the pixel waits; where
 	// they are (its rays moved), where a change was missed, or where a beam's rays part (held, it is taken as traced: its
-	// history starts again, which is its step's to do), nothing is written and it is stepped now.
+	// history starts again, which is its step's to do; Stage 542: not where no row changed), nothing is written and it is
+	// stepped now.
 	if (kept_vec(kept_slot + 1 + 22).z != q.content.x) {
 		float lo = 1.0e30;
 		float hi = -1.0e30;
@@ -9997,7 +10000,7 @@ int record_waits(Path q, vec4 key) {
 			lo = min(lo, passed.x);
 			hi = max(hi, passed.y);
 			float kind = kept_vec(kept_slot + 1 + i * KEPT_BEAM).w;
-			parted = parted || kind - (kind > 7.5 ? 8.0 : 0.0) < 3.5;
+			parted = parted || (q.zone.x <= q.zone.y && kind - (kind > 7.5 ? 8.0 : 0.0) < 3.5);
 		}
 		float beside = 1.0 + 0.25 * max(hi - lo, 0.0);
 		if (kept_vec(kept_slot + 1 + 22).z != q.content.y || !(hi < lo || hi + beside < q.zone.x || lo - beside > q.zone.y)) {
