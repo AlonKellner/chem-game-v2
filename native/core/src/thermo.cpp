@@ -3083,14 +3083,14 @@ double potential_over(const SpeciesTable &table, const SpeciesDef &def, double t
 	return v * (over - 0.5 * compressibility(table, group, temperature) * over * over);
 }
 
-std::vector<double> mixing_partials(const SpeciesTable &table, const CellState &cell) {
+std::vector<double> mixing_partials(const SpeciesTable &table, const CellState &cell, std::span<const size_t> of) {
 	std::vector<double> out(cell.amount.size(), 0.0);
 	if (!has_mixing_volume(table.solution())) {
 		return out;
 	}
 	const Mix mix = mix_from(table, cell.amount, NO_EXCESS); // (the probe's: held over the extent)
 	const MixingVolume v = mixing_volume(table, mix, true);
-	for (size_t s = 0; s < out.size(); ++s) {
+	for (const size_t s : of) {
 		const SpeciesDef &def = table.species(SpeciesId{ static_cast<int32_t>(s) });
 		out[s] = def.phase == Phase::Gas || def.wall ? 0.0 : mixing_partial(def, static_cast<int32_t>(s), mix, v);
 	}

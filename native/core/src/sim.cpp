@@ -106,81 +106,9 @@ void Simulation::take_reactions(std::vector<Reaction> reactions) {
 	index_reactions();
 }
 
-namespace {
-
-// the first bit set at `from` or after it; `size` where there is none
-size_t next_bit(const uint64_t *bits, size_t size, size_t from) {
-	if (from >= size) {
-		return size;
-	}
-	size_t w = from / 64;
-	uint64_t word = bits[w] & (~uint64_t{ 0 } << (from % 64));
-	const size_t words = (size + 63) / 64;
-	while (word == 0) {
-		if (++w >= words) {
-			return size;
-		}
-		word = bits[w];
-	}
-	return std::min(size, w * 64 + static_cast<size_t>(std::countr_zero(word)));
-}
-void set_bit(uint64_t *bits, size_t at) { bits[at / 64] |= uint64_t{ 1 } << (at % 64); }
-bool bit_at(const uint64_t *bits, size_t at) { return (bits[at / 64] >> (at % 64) & 1U) != 0; }
-
-} // namespace
-
 void Simulation::index_reactions() {
-	const auto species = static_cast<size_t>(world_.species().species_count());
-	std::vector<int32_t> named(species, 0); // how many reactions name it
-	for (const std::vector<Reaction> *list : { &reactions_, &equilibria_ }) {
-		for (const Reaction &r : *list) {
-			for (const Term &t : r.terms()) {
-				++named[static_cast<size_t>(t.species.index)];
-			}
-		}
-	}
-	const auto rarest = [&](SpeciesId best, SpeciesId s) { return !world_.species().has(best) || named[static_cast<size_t>(s.index)] < named[static_cast<size_t>(best.index)] ? s : best; };
-	const auto under = [](ReactionsBySpecies &to, SpeciesId s, size_t r) {
-		std::vector<int32_t> &list = to.of[static_cast<size_t>(s.index)];
-		if (list.empty() || list.back() != static_cast<int32_t>(r)) {
-			list.push_back(static_cast<int32_t>(r));
-		}
-	};
-	// a rated one has a rate where its own species is there with every one its rate goes with; or it makes that species
-	// of nothing, where all it takes is there
-	rated_by_.of.assign(species, {});
-	rated_by_.words = (reactions_.size() + 63) / 64;
-	for (size_t r = 0; r < reactions_.size(); ++r) {
-		const Kinetics &kinetics = reactions_[r].kinetics();
-		SpeciesId key = kinetics.in;
-		for (int32_t o = 0; o < kinetics.order_count; ++o) {
-			const RateOrder &order = kinetics.orders[static_cast<size_t>(o)];
-			key = order.order > 0.0 ? rarest(key, order.species) : key;
-		}
-		under(rated_by_, key, r);
-		if (kinetics.law == Kinetics::Law::Surface && kinetics.nucleation > 0.0) {
-			SpeciesId from;
-			for (const Term &t : reactions_[r].terms()) {
-				from = t.nu < 0 ? rarest(from, t.species) : from;
-			}
-			if (world_.species().has(from)) {
-				under(rated_by_, from, r);
-			}
-		}
-	}
-	fast_by_.of.assign(species, {});
-	fast_by_.words = (equilibria_.size() + 63) / 64;
-	for (size_t e = 0; e < equilibria_.size(); ++e) {
-		SpeciesId takes, makes;
-		for (const Term &t : equilibria_[e].terms()) {
-			(t.nu < 0 ? takes : makes) = rarest(t.nu < 0 ? takes : makes, t.species);
-		}
-		for (const SpeciesId s : { takes, makes }) {
-			if (world_.species().has(s)) {
-				under(fast_by_, s, e);
-			}
-		}
-	}
+	rated_by_ = rated_by_species(world_.species(), reactions_);
+	fast_by_ = equilibria_by_species(world_.species(), equilibria_);
 	remained_known_ = false;
 }
 
@@ -3382,13 +3310,20 @@ bool Simulation::solve_together(CellId cell) {
 		std::vector<char> named(x.size(), 0);
 		for (size_t r = 0; r < k; ++r) {
 			for (const Term &term : equilibria_[which[r]].terms()) {
-				named[static_cast<size_t>(term.species.index)] = 1;
+				const auto s = static_cast<size_t>(term.species.index);
+				if (named[s] == 0) {
+					named[s] = 1;
+					involved.push_back(s);
+				}
 			}
 		}
-		for (size_t q = 0; q < x.size(); ++q) {
-			if (named[q] != 0) {
-				involved.push_back(q);
-			}
+		std::sort(involved.begin(), involved.end());
+		// (Stage 525: the gases that are there or that a reaction here names: any other is nought throughout)
+		std::vector<size_t> some(involved);
+		state.amount.each([&](size_t s, int64_t) { some.push_back(s); });
+		std::sort(some.begin(), some.end());
+		some.erase(std::unique(some.begin(), some.end()), some.end());
+		for (const size_t q : some) {
 			if (table.species(SpeciesId{ static_cast<int32_t>(q) }).phase == Phase::Gas) {
 				gases.push_back(q);
 			}
@@ -3794,9 +3729,7 @@ std::vector<double> Simulation::speciation(const CellState &state, const CellMet
 		}
 	}
 	std::vector<double> whole(state.amount.size());
-	for (size_t s = 0; s < whole.size(); ++s) {
-		whole[s] = static_cast<double>(state.amount[s]);
-	}
+	state.amount.each([&](size_t s, int64_t n) { whole[s] = static_cast<double>(n); });
 	return whole;
 }
 
@@ -5337,7 +5270,7 @@ void Simulation::step(StepTrace &trace) {
 		trace.ticks = world_.ticks(); // (Stage 444: the clock as it ends)
 	}
 	if (checking_) {
-		const Violations violations = check_all(world_.species(), trace, equilibria_);
+		const Violations violations = check_all(world_.species(), trace, equilibria_, &fast_by_);
 		CHEM_ASSERT(violations.empty(), violations.empty() ? "" : violations[0].c_str());
 	}
 	cost_lap(Cost::Close);

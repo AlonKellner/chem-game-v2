@@ -210,8 +210,9 @@ double partial_molar_volume(const SpeciesTable &table, const CellState &cell, Sp
 // a solid's v p; a gas's and a wall's nought
 double potential_over(const SpeciesTable &table, const SpeciesDef &def, double temperature, double over, double mixing);
 // (Stage 428) each species' partial molar volume of mixing in a cell, m^3/mol at 25 C, at its mixture as it stands (what
-// the affinity probe holds over an extent; the solver over a solve): all nought where nothing mixes
-std::vector<double> mixing_partials(const SpeciesTable &table, const CellState &cell);
+// the affinity probe holds over an extent; the solver over a solve): all nought where nothing mixes. (Stage 525) Of the
+// species `of` alone, the others nought
+std::vector<double> mixing_partials(const SpeciesTable &table, const CellState &cell, std::span<const size_t> of);
 // (Stage 444, GAME_SPEC §6 "What is dissolved in a field") What a cell's matter drifts by, each species at T, the
 // mixture read once: `ln_gamma`, a dissolved species' ln a - ln c, c its mol/m^3 in `volume` (its activity coefficient
 // on the concentration's scale: what Fick's drive is short of the potential's), nought where it is absent or not

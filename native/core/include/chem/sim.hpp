@@ -725,22 +725,7 @@ private:
 	std::vector<Reaction> reactions_; // with a rate law
 	std::vector<Reaction> equilibria_; // of the equilibrium law
 	std::vector<int> seen_; // project()'s scratch: the cell's version at each equilibrium's last probe
-	// (Stage 525, GAME_SPEC §19 "Cost by what a cell holds") Reactions looked up by a species each cannot go without, the
-	// one of them that the fewest reactions name: what a cell holds marks the few that could have anything to do in it,
-	// as bits in the list's order, and no other is asked. An equilibrium is under two: one it consumes, one it makes.
-	struct ReactionsBySpecies {
-		std::vector<std::vector<int32_t>> of; // by species
-		size_t words = 0; // of the list's bits
-		void mark(size_t species, uint64_t *bits) const {
-			for (const int32_t r : of[species]) {
-				bits[static_cast<size_t>(r) / 64] |= uint64_t{ 1 } << (r % 64);
-			}
-		}
-		void mark(const SparseCounts &held, std::vector<uint64_t> &bits) const {
-			bits.assign(words, 0);
-			held.each([&](size_t s, int64_t) { mark(s, bits.data()); });
-		}
-	};
+	// (Stage 525, GAME_SPEC §19 "Cost by what a cell holds") the two lists by species (chem/reaction_index.hpp)
 	void index_reactions();
 	ReactionsBySpecies rated_by_, fast_by_;
 	std::vector<uint64_t> could_, could_rate_; // project()'s and react()'s scratch

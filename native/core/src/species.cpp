@@ -452,6 +452,15 @@ std::optional<SpeciesTable> SpeciesTable::make(std::vector<ElementDef> elements,
 	table.solution_ = std::move(solution);
 	// (Stage 341) every change with temperature fitted to the excess's two functions of T (GAME_SPEC §10)
 	warm_terms(table.solution_);
+	// (Stage 525) each particle's own species, the first that is it alone
+	table.of_particle_.resize(table.solution_.ions.size());
+	for (size_t s = 0; s < table.species_.size(); ++s) {
+		const SpeciesDef &d = table.species_[s];
+		if (d.phase == Phase::Aqueous && !d.retired && d.ions[0].ion >= 0 && d.ions[0].count == 1 && d.ions[1].count <= 0) {
+			SpeciesId &alone = table.of_particle_[static_cast<size_t>(d.ions[0].ion)];
+			alone = alone.index < 0 ? SpeciesId{ static_cast<int32_t>(s) } : alone;
+		}
+	}
 	// (Stage 478) every name the rows view, taken into one text of the table's own: the texts given need not outlive it
 	{
 		size_t size = 0;
@@ -528,12 +537,9 @@ std::vector<std::pair<SpeciesId, int32_t>> SpeciesTable::as_species(SpeciesId s)
 		if (ion.count <= 0) {
 			break;
 		}
-		for (int k = 0; k < species_count(); ++k) {
-			const SpeciesDef &d = species(SpeciesId{ k });
-			if (!d.retired && d.phase == Phase::Aqueous && d.charge != 0 && d.ions[0].ion == ion.ion && d.ions[0].count == 1 && d.ions[1].count <= 0) {
-				out.emplace_back(SpeciesId{ k }, ion.count);
-				break;
-			}
+		const SpeciesId alone = species_of_particle(ion.ion);
+		if (has(alone) && species(alone).charge != 0) {
+			out.emplace_back(alone, ion.count);
 		}
 	}
 	return out;

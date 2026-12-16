@@ -887,15 +887,6 @@ void Simulation::conduct() {
 	std::vector<Leg> legs;
 	std::vector<SparseCounts> change(liquid.size() + circuit.electrodes.size(), SparseCounts(static_cast<size_t>(table.species_count())));
 	bool feasible = true;
-	const auto species_of_ion = [&](size_t j) -> SpeciesId {
-		for (int s = 0; s < table.species_count(); ++s) {
-			const SpeciesDef &d = table.species(SpeciesId{ s });
-			if (d.phase == Phase::Aqueous && !d.retired && d.ions[0].ion == static_cast<int32_t>(j) && d.ions[0].count == 1 && d.ions[1].count <= 0) {
-				return SpeciesId{ s };
-			}
-		}
-		return SpeciesId{};
-	};
 	for (size_t s = 0; s < record.segments.size() && feasible; ++s) {
 		Conducted::Segment &seg = record.segments[s];
 		seg.charge = seg_charge[s];
@@ -924,7 +915,7 @@ void Simulation::conduct() {
 			const bool cation = z > 0;
 			const size_t from = cation ? kd : ku;
 			const double term = share_of[from][j];
-			const SpeciesId sp = species_of_ion(j);
+			const SpeciesId sp = table.species_of_particle(static_cast<int32_t>(j));
 			if (!(term > 0.0) || sp.index < 0) {
 				continue;
 			}

@@ -33,6 +33,7 @@
 
 #include <algorithm>
 #include <cinttypes>
+#include <csignal>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
@@ -698,6 +699,11 @@ int pace(int argc, char **argv) {
 		target.push_back(std::move(t));
 	};
 	const int steps = ui->tutorial()->view().steps;
+#ifdef SIGSTOP
+	if (std::getenv("CHEM_PACE_STOP") != nullptr) { // (Stage 525: stopped where the play begins, for a sampler to attach to: kill -CONT)
+		std::raise(SIGSTOP);
+	}
+#endif
 	const double work_began = lab::work_done(); // (Stage 525: the play's own, its opening apart)
 	std::string ended = "complete";
 	bool stopped = false; // (Stage 299) a part ended in a step's wait

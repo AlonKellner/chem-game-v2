@@ -214,33 +214,31 @@ bool whole_basis(const std::vector<std::vector<int64_t>> &conserved, const std::
 
 // The reactions that can go in a cell of these amounts: those whose reactants, or whose products, are all there or
 // can be made by another that can go. `gas`, `liquid`, `solvent`: whether the cell holds each mixture.
-std::vector<size_t> live_of(const SpeciesTable &table, std::span<const Reaction> fast, const std::vector<double> &quanta, bool &gas, bool &liquid, bool &solvent,
-		const std::vector<char> *fixed = nullptr) {
-	const size_t count = quanta.size();
+std::vector<size_t> live_of(const SpeciesTable &table, std::span<const Reaction> fast, const ReactionsBySpecies &by, const SparseCounts &amount, bool &gas, bool &liquid,
+		bool &solvent, const std::vector<char> *fixed = nullptr) {
+	const auto count = static_cast<size_t>(table.species_count());
 	gas = liquid = solvent = false;
 	std::vector<char> possible(count, 0);
-	for (size_t s = 0; s < count; ++s) {
+	std::vector<uint64_t> could(by.words, 0); // (Stage 525) those a species that is there, or can be made, is asked by
+	for (size_t s = amount.first(); s < count; s = amount.after(s)) {
 		const SpeciesDef &def = table.species(SpeciesId{ static_cast<int32_t>(s) });
-		if (quanta[s] > 0.0 && !def.wall) {
+		if (amount[s] > 0 && !def.wall) {
 			possible[s] = 1;
+			by.mark(s, could.data());
 			gas = gas || def.phase == Phase::Gas;
 			liquid = liquid || def.phase == Phase::Liquid;
 			solvent = solvent || (def.phase == Phase::Liquid && def.dissolves);
 		}
 	}
 	// (one that names a species held as it is cannot go)
-	std::vector<char> lives(fast.size(), 0), held(fast.size(), 0);
-	if (fixed != nullptr) {
-		for (size_t r = 0; r < fast.size(); ++r) {
-			for (const Term &t : fast[r].terms()) {
-				held[r] = held[r] || (*fixed)[static_cast<size_t>(t.species.index)];
-			}
-		}
-	}
+	std::vector<char> lives(fast.size(), 0);
+	const auto held = [&](size_t r) {
+		return fixed != nullptr && std::any_of(fast[r].terms().begin(), fast[r].terms().end(), [&](const Term &t) { return (*fixed)[static_cast<size_t>(t.species.index)] != 0; });
+	};
 	for (bool more = true; more;) {
 		more = false;
-		for (size_t r = 0; r < fast.size(); ++r) {
-			if (lives[r] || held[r]) {
+		for (size_t r = next_bit(could.data(), fast.size(), 0); r < fast.size(); r = next_bit(could.data(), fast.size(), r + 1)) {
+			if (lives[r] || held(r)) {
 				continue;
 			}
 			bool forward = true, backward = true, all = true;
@@ -256,6 +254,7 @@ std::vector<size_t> live_of(const SpeciesTable &table, std::span<const Reaction>
 				more = true;
 				for (const Term &t : fast[r].terms()) {
 					possible[static_cast<size_t>(t.species.index)] = 1;
+					by.mark(static_cast<size_t>(t.species.index), could.data());
 				}
 			}
 		}
@@ -292,8 +291,9 @@ struct EquilibriumSolver::Plan {
 
 std::shared_ptr<const EquilibriumSolver::Plan> EquilibriumSolver::plan_of(const SpeciesTable &table, const CellState &cell, const std::vector<char> *fixed) {
 	const auto count = static_cast<size_t>(table.species_count());
-	if (table_ != &table) {
+	if (table_ != &table || by_.of.size() != count) {
 		plans_.clear();
+		by_ = equilibria_by_species(table, fast_);
 		table_ = &table;
 	}
 	key_.assign((count + 63) / 64, 0);
@@ -315,14 +315,8 @@ std::shared_ptr<const EquilibriumSolver::Plan> EquilibriumSolver::plan_of(const 
 		return found->second;
 	}
 	const auto plan = std::make_shared<Plan>();
-	std::vector<double> there(count, 0.0);
-	cell.amount.each([&](size_t s, int64_t n) {
-		if (s < count) {
-			there[s] = n > 0 ? 1.0 : 0.0;
-		}
-	});
 	// what can be there: what is, and what the reactions that can go would make of it
-	plan->live = live_of(table, fast_, there, plan->gas, plan->liquid, plan->solvent, fixed);
+	plan->live = live_of(table, fast_, by_, cell.amount, plan->gas, plan->liquid, plan->solvent, fixed);
 	std::vector<Reaction> live;
 	live.reserve(plan->live.size());
 	for (const size_t r : plan->live) {
@@ -376,11 +370,17 @@ std::shared_ptr<const EquilibriumSolver::Plan> EquilibriumSolver::plan_of(const 
 			plan->terms.push_back(std::move(terms));
 		}
 	}
-	for (size_t s = 0; s < count; ++s) {
-		if (there[s] > 0.0 || plan->reacts[s]) {
+	cell.amount.each([&](size_t s, int64_t n) {
+		if (n > 0 && s < count && !plan->reacts[s]) {
 			plan->held.push_back(s);
 		}
+	});
+	for (const SpeciesId s : plan->comp.species) {
+		if (plan->reacts[static_cast<size_t>(s.index)]) {
+			plan->held.push_back(static_cast<size_t>(s.index));
+		}
 	}
+	std::sort(plan->held.begin(), plan->held.end());
 	if (plan->comp.ok) {
 		// The independent reactions as rows over the reacting species, each cleared of the others at a species of its
 		// own (one it holds least of, the first such): the combinations that did it are what turns a change at those
@@ -457,8 +457,6 @@ Settling settle_open(const SpeciesTable &table, std::span<const Reaction> fast, 
 
 Equilibrium EquilibriumSolver::open(const SpeciesTable &table, const CellState &cell, double room_pressure, const std::vector<char> *fixed, double over) {
 	Equilibrium out;
-	// (Stage 428) a layer's head: each species' partial molar volume of mixing, held over the solve (the probe's)
-	const std::vector<double> mixing = over != 0.0 ? mixing_partials(table, cell) : std::vector<double>{};
 	const auto count = static_cast<size_t>(table.species_count());
 	out.quanta.assign(count, 0.0);
 	cell.amount.each([&](size_t s, int64_t n) {
@@ -469,6 +467,8 @@ Equilibrium EquilibriumSolver::open(const SpeciesTable &table, const CellState &
 	const std::shared_ptr<const Plan> kept = plan_of(table, cell, fixed);
 	const Plan &plan = *kept;
 	const std::vector<size_t> &maybe = plan.held; // (what can be over nought)
+	// (Stage 428) a layer's head: each reacting species' partial molar volume of mixing, held over the solve (the probe's)
+	const std::vector<double> mixing = over != 0.0 ? mixing_partials(table, cell, plan.at) : std::vector<double>{};
 	const double energy = static_cast<double>(cell.energy) * JOULE_PER_QUANTUM;
 	// the cell's temperature by its enthalpy (thermal_state's, of real amounts), and its heat capacity
 	// (Stage 341) the species' own sum of n Hf and of n Cp (the excess's heat is the activities')
