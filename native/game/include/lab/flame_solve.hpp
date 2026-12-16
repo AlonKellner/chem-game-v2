@@ -24,6 +24,10 @@ inline constexpr int GRID = GRID_X * GRID_Z * CHANNELS; // [z][x][channel]
 // phase, and a shape morphs into the next as the parameter moves)
 inline constexpr int HARMONICS = 3;
 inline constexpr int WAVES = 2 * HARMONICS;
+// (Stage 538) the soot just under a floor, by how far from the middle: its share of the gas by mass, a bore's radius of
+// the gas's height under the floor, in rings a bore's radius wide (none: no floor, or none reaches it)
+inline constexpr int UNDER = 16;
+using Under = std::array<float, UNDER>;
 
 // one rung of a ladder: its parameter, its box (m), its columns over the box (each channel's emission per volume
 // times the path, its own units: a flame's light reads them by its calibration), and what was measured of it
@@ -39,6 +43,7 @@ struct Rung {
 	double floor = 0.0; // (Stage 320) its floor's share of its free rung's box's height (0: none: free)
 	std::array<float, GRID> mean{};
 	std::array<std::array<float, GRID>, WAVES> wave{}; // (Stage 314) its cycle's harmonics (none where it stands still)
+	Under soot_under{}; // (Stage 538)
 	// (Stage 314) the share of its fluctuation the first n harmonics hold, n = 1, 2, ... (none: it did not flicker)
 	// (what no harmonic holds: its truncation and its cycles' differences from one another)
 	std::vector<double> captured;

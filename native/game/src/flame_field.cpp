@@ -174,6 +174,9 @@ Field at_rungs(const std::vector<Rung> &r, double param) {
 		const double scale = hi == 0 ? std::clamp(param / e.param, 0.0, 1.0) : 1.0;
 		f.half_width_m = e.half_width_m * scale;
 		f.height_m = e.height_m * scale;
+		for (size_t i = 0; i < f.soot_under.size(); ++i) {
+			f.soot_under[i] = static_cast<float>(e.soot_under[i] * scale);
+		}
 		for (size_t i = 0; i < f.grid.size(); ++i) {
 			f.grid[i] = static_cast<float>(e.mean[i] * scale);
 			for (int w = 0; w < WAVES; ++w) {
@@ -186,6 +189,9 @@ Field at_rungs(const std::vector<Rung> &r, double param) {
 	const double t = (param - a.param) / (b.param - a.param);
 	f.half_width_m = a.half_width_m + t * (b.half_width_m - a.half_width_m);
 	f.height_m = a.height_m + t * (b.height_m - a.height_m);
+	for (size_t i = 0; i < f.soot_under.size(); ++i) {
+		f.soot_under[i] = between(a.soot_under[i], b.soot_under[i], t);
+	}
 	for (size_t i = 0; i < f.grid.size(); ++i) {
 		f.grid[i] = between(a.mean[i], b.mean[i], t);
 		for (size_t w = 0; w < static_cast<size_t>(WAVES); ++w) {
@@ -200,6 +206,9 @@ Field mixed(const Field &a, const Field &b, double t) {
 	Field f;
 	f.half_width_m = a.half_width_m + t * (b.half_width_m - a.half_width_m);
 	f.height_m = a.height_m + t * (b.height_m - a.height_m);
+	for (size_t i = 0; i < f.soot_under.size(); ++i) {
+		f.soot_under[i] = between(a.soot_under[i], b.soot_under[i], t);
+	}
 	for (size_t i = 0; i < f.grid.size(); ++i) {
 		f.grid[i] = between(a.grid[i], b.grid[i], t);
 		for (size_t w = 0; w < static_cast<size_t>(WAVES); ++w) {
@@ -243,6 +252,9 @@ Field at_point(const Kind &k, Point p, int floor) {
 	if (scale < 1.0) {
 		f.half_width_m *= scale;
 		f.height_m *= scale;
+		for (float &x : f.soot_under) {
+			x = static_cast<float>(x * scale);
+		}
 		for (float &x : f.grid) {
 			x = static_cast<float>(x * scale);
 		}

@@ -70,6 +70,7 @@ struct Field {
 	double half_width_m = 0.0, height_m = 0.0;
 	std::array<float, GRID> grid{};
 	std::array<std::array<float, GRID>, WAVES> wave{}; // (Stage 314) its cycle's harmonics, as a rung's
+	Under soot_under{}; // (Stage 538) the soot just under what it meets, as a rung's
 	float at(int x, int z, int c) const { return grid[static_cast<size_t>((z * GRID_X + x) * CHANNELS + c)]; }
 	// a channel's column at (across, up), shares of the box's half width and height: bilinear between cell centres
 	double read(int c, double across, double up) const;
