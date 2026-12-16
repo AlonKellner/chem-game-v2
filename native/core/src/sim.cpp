@@ -297,6 +297,18 @@ double primary_nucleation(const Kinetics &kinetics, double ln_s) {
 
 namespace {
 
+// (Stage 532) what a mole of the liquid a first crystal comes in weighs, kg: a pure liquid's own freezing (nothing
+// dissolved in what it names) its own, a crystal out of a solution water's
+double melt_kg(const SpeciesTable &table, const Reaction &reaction) {
+	for (const Term &t : reaction.terms()) {
+		const Phase phase = table.species(t.species).phase;
+		if (phase != Phase::Liquid && phase != Phase::Solid) {
+			return 0.018015;
+		}
+	}
+	return static_cast<double>(table.molar_mass_ug(reaction.kinetics().in)) / 1e9;
+}
+
 // (Stage 87) the cell's liquid, quanta (what `molality` reads a species' amount against)
 double liquid_quanta(const SpeciesTable &table, const CellState &cell) {
 	double liquid = 0.0;
@@ -776,7 +788,7 @@ bool Simulation::rate_driver(CellId cell, size_t r, bool &forward, double &drive
 			}
 			const double excess = a / rt < 700.0 ? exp(a / rt) - 1.0 : 1e300;
 			const double mol = static_cast<double>(state.amount[in]) * MOL_PER_QUANTUM;
-			nuclei = kinetics.nucleation > 0.0 ? kinetics.nucleation * liquid * MOL_PER_QUANTUM * 0.018015 * primary_nucleation(kinetics, a / rt) : 0.0;
+			nuclei = kinetics.nucleation > 0.0 ? kinetics.nucleation * liquid * MOL_PER_QUANTUM * melt_kg(table, reaction) * primary_nucleation(kinetics, a / rt) : 0.0;
 			if (kinetics.secondary > 0.0 && dissipation > 0.0 && state.amount[in] > 0 && !world_.ideal(Ideal::Secondary, cell)) {
 				nuclei += kinetics.secondary * dissipation * mol * static_cast<double>(table.molar_mass_ug(kinetics.in)) * 1e-9 * pow(excess, kinetics.secondary_order);
 			}
@@ -1122,7 +1134,7 @@ void Simulation::react(bool again) {
 					const double excess = ra / rt < 700.0 ? exp(ra / rt) - 1.0 : 1e300; // S - 1
 					// from the solution (primary), and (Stage 66) bred from the crystals there by the stirring (secondary:
 					// fragments its turning chips off them, each grown from one quantum)
-					const double primary = kinetics.nucleation > 0.0 ? kinetics.nucleation * liquid * MOL_PER_QUANTUM * 0.018015 * primary_nucleation(kinetics, ra / rt) : 0.0;
+					const double primary = kinetics.nucleation > 0.0 ? kinetics.nucleation * liquid * MOL_PER_QUANTUM * melt_kg(table, reaction) * primary_nucleation(kinetics, ra / rt) : 0.0;
 					// (Stage 270, K4 off) stirring breeds none
 					const double bred = kinetics.secondary > 0.0 && dissipation > 0.0 && rhave > 0 && !world_.ideal(Ideal::Secondary, cell)
 							? kinetics.secondary * dissipation * mol * static_cast<double>(table.molar_mass_ug(kinetics.in)) * 1e-9 * pow(excess, kinetics.secondary_order)

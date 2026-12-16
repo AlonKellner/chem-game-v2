@@ -1955,6 +1955,26 @@ reaction may be given to the simulation at another law, the whole bench's, betwe
   vapour pressure, a few crystals leave it pale); a supersaturated gas deposits on the crystals there. Not yet: its
   melting (114 °C), its solubility in water and its vapour over iodine water (the TDD's Open).
   (Stage 382 first made it the equilibrium law, as every evaporation is.)
+- **A substance's phases** (Stage 532, `docs/TDD_532_PHASE_SIBLINGS.md`): made as a set of tables is read
+  (`native/tables/src/phases.hpp`), after all that the data lists, so nothing listed moves its place.
+  - **Each liquid's solid and vapour that no row gives** (`<liquid>_solid`, `<liquid>_vapour`): from the liquid's own
+    `"melts"` (celsius and kj at one atmosphere; its solid's density and cp, and the K it supercools by, where
+    measured) and `"boils"` (celsius and kj; its vapour's cp and cm2_s), else estimated from its structure by Joback and
+    Reid's groups, else none. The other phase's hf and s0 are what puts the two level there with that heat, each
+    phase's cp held. A solid's cp is Kopp's and its density 1.12 of its liquid's where the row has none. A row made
+    says what it was made from and each value estimated, with its method.
+  - **The changes of phase as a family**: where the table has two phases of one substance (one formula, one
+    constitution, one form) and no reaction between them alone, it is made. A liquid and its gas: the equilibrium law. A
+    liquid and its solid: ice's surface law, its first crystal's barrier set so that a liquid supercools by its own
+    `supercools`, or by water's share of its melting point (0.0383). A solid and its gas: iodine's surface law, the
+    surface's step its vapour pressure's flux into vacuum (Hertz and Knudsen). A listed reaction stands in place of the
+    family's.
+  - The data's five liquids have their solids so (cyclohexane at 6.67 °C and dodecane at −9.56 °C within a bench's
+    reach), and **ice gives its vapour to dry air**. Pressure moves each change as it moves every reaction (ice melts 0.0075 K
+    colder an atmosphere).
+  - A first crystal's rate counts the liquid's own mass where the liquid freezes pure, a solution's water where a salt
+    comes out of it.
+  - Not yet: a solid's own liquid (iodine's, a metal's; T-FND-6), a vapour's deposit on a cold wall but iodine's.
 
 - **The equilibrium law** (`data/reactions.json`, `"law": "equilibrium"`): each step, in each
   cell, the reaction is taken to the last quantum before its affinity would change sign, or to the

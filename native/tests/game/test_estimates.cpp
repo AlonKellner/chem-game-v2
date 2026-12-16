@@ -143,6 +143,10 @@ TEST_CASE("estimate: each law gives its source's own example (Stage 519)") {
 	CHECK(near(e.joback_enthalpy(acetone), -217.83, 1e-6));
 	CHECK(near(e.joback_gibbs(acetone), -154.54, 1e-6));
 	CHECK(near(e.joback_heat_capacity(acetone, 300.0), 75.3264, 0.005));
+	CHECK(near(e.joback_passes(Quantity::BoilingPoint, acetone), 322.11, 1e-6)); // (Stage 532)
+	CHECK(near(e.joback_passes(Quantity::Vaporization, acetone), 29.018, 1e-6));
+	CHECK(near(e.joback_passes(Quantity::MeltingPoint, acetone), 173.5, 1e-6));
+	CHECK(near(e.joback_passes(Quantity::Fusion, acetone), 5.125, 1e-6));
 }
 
 TEST_CASE("estimate: a molecule's groups are Joback and Reid's, and none where an atom of it is in none of theirs (Stage 519)") {

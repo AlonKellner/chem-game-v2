@@ -1,0 +1,199 @@
+// The family of phase changes as a set of tables is read (GAME_SPEC §8 "A substance's phases"; Stage 532,
+// docs/TDD_532_PHASE_SIBLINGS.md): what it makes and by what, what it leaves to the data, what it refuses.
+#include "chemdata/estimate.hpp"
+#include "chemdata/tables.hpp"
+
+#include <doctest/doctest.h>
+#include <nlohmann/json.hpp>
+
+#include <algorithm>
+#include <cmath>
+#include <functional>
+#include <map>
+#include <memory>
+#include <string>
+#include <vector>
+
+namespace {
+
+using nlohmann::json;
+using Change = std::function<void(json &)>;
+
+chemdata::Files with(const std::map<std::string, Change> &changes) {
+	const chemdata::Files disk = chemdata::directory(std::string(CHEM_REPO_ROOT) + "/data");
+	std::map<std::string, std::string> texts;
+	for (const auto &[name, change] : changes) {
+		std::string text;
+		REQUIRE(disk.read(name, text));
+		json j = json::parse(text);
+		change(j);
+		texts[name] = j.dump();
+	}
+	chemdata::Files files = disk;
+	files.read = [disk, texts](std::string_view asked, std::string &out) {
+		const auto own = texts.find(std::string(asked));
+		if (own != texts.end()) {
+			out = own->second;
+			return true;
+		}
+		return disk.read(asked, out);
+	};
+	return files;
+}
+std::shared_ptr<const chemdata::TableSet> made(const std::map<std::string, Change> &changes) {
+	std::string why;
+	const auto set = chemdata::load_tables(with(changes), why);
+	REQUIRE_MESSAGE(set != nullptr, why);
+	return set;
+}
+Change more(json row) {
+	return [row](json &j) { j.at("species").push_back(row); };
+}
+const chemdata::SpeciesRow *row_of(const chemdata::TableSet &set, const std::string &id) {
+	for (const chemdata::SpeciesRow &r : set.species) {
+		if (r.id == id) {
+			return &r;
+		}
+	}
+	return nullptr;
+}
+const chemdata::ReactionRow *change_of(const chemdata::TableSet &set, const std::string &id) {
+	for (const chemdata::ReactionRow &r : set.reactions) {
+		if (r.id == id) {
+			return &r;
+		}
+	}
+	return nullptr;
+}
+bool estimated(const chemdata::SpeciesRow &row, const char *what, const char *method) {
+	return std::find(row.estimated.begin(), row.estimated.end(), std::pair<std::string, std::string>(what, method)) != row.estimated.end();
+}
+
+// toluene, its liquid's row alone (CRC Handbook's)
+json toluene() {
+	return { { "id", "toluene" }, { "formula", "C7H8" }, { "phase", "l" }, { "smiles", "Cc1ccccc1" }, { "density", 0.8623 }, { "thermo", { { "hf_kj", 12.4 }, { "cp", 157.3 }, { "s0", 220.96 } } } };
+}
+
+} // namespace
+
+TEST_CASE("phase family: what it makes stands after all the data lists, each saying what was estimated and how (Stage 532)") {
+	const auto set = made({});
+	size_t listed = 0, changes = 0;
+	while (listed < set->species.size() && set->species[listed].made_from < 0) {
+		++listed;
+	}
+	while (changes < set->reactions.size() && !set->reactions[changes].family) {
+		++changes;
+	}
+	for (size_t s = listed; s < set->species.size(); ++s) {
+		CHECK(set->species[s].made_from >= 0);
+	}
+	for (size_t r = changes; r < set->reactions.size(); ++r) {
+		INFO(set->reactions[r].id);
+		CHECK(set->reactions[r].family);
+		CHECK_FALSE(set->reactions[r].explain.empty());
+		CHECK_FALSE(set->reactions[r].notice_says.empty());
+	}
+	CHECK(set->species.size() - listed == 5);
+	CHECK(set->reactions.size() - changes == 11);
+	// measured where it was: cyclohexane's density; estimated where not
+	const chemdata::SpeciesRow *cyclohexane = row_of(*set, "cyclohexane_solid"), *dodecane = row_of(*set, "dodecane_solid");
+	REQUIRE(cyclohexane);
+	REQUIRE(dodecane);
+	CHECK(cyclohexane->density == 0.8456);
+	CHECK_FALSE(estimated(*cyclohexane, "density", "melt_density"));
+	CHECK_FALSE(estimated(*cyclohexane, "melts", "joback_melting"));
+	CHECK(estimated(*cyclohexane, "cp", "kopp"));
+	CHECK(estimated(*dodecane, "density", "melt_density"));
+	// the rule itself on the one solid measured, and within the 6 % its source gives it
+	CHECK(1.12 * row_of(*set, "cyclohexane")->density == doctest::Approx(cyclohexane->density).epsilon(0.06));
+}
+
+TEST_CASE("phase family: a liquid a pack brings with its structure alone freezes and boils, by its groups; one with no structure has what it lists (Stage 532)") {
+	const auto set = made({ { "species.json", more(toluene()) } });
+	const chemdata::SpeciesRow *solid = row_of(*set, "toluene_solid"), *vapour = row_of(*set, "toluene_vapour");
+	REQUIRE(solid);
+	REQUIRE(vapour);
+	CHECK(estimated(*solid, "melts", "joback_melting"));
+	CHECK(estimated(*solid, "fusion", "joback_fusion"));
+	CHECK(estimated(*vapour, "boils", "joback_boiling"));
+	CHECK(estimated(*vapour, "vaporization", "joback_vaporization"));
+	CHECK(estimated(*vapour, "air_diffusion", "fuller"));
+	for (const char *id : { "toluene_vaporization", "toluene_freezing", "toluene_solid_sublimation" }) {
+		INFO(id);
+		CHECK(change_of(*set, id) != nullptr);
+	}
+	// its groups': -CH3, =C< and five =CH- in a ring: 386.4 K (it boils at 383.8) and 195.1 K (it melts at 178.2)
+	const chemdata::SpeciesRow *liquid = row_of(*set, "toluene");
+	CHECK(liquid->boils.kelvin == doctest::Approx(198.2 + 23.58 + 31.01 + 5 * 26.73).epsilon(1e-9));
+	CHECK(liquid->melts.kelvin == doctest::Approx(122.5 - 5.1 + 37.02 + 5 * 8.13).epsilon(1e-9));
+	CHECK(std::abs(liquid->boils.kelvin - 383.8) < 10.0);
+
+	json bare = toluene();
+	bare.erase("smiles");
+	const auto without = made({ { "species.json", more(bare) } });
+	CHECK(row_of(*without, "toluene_solid") == nullptr);
+	CHECK(row_of(*without, "toluene_vapour") == nullptr);
+	// measured values in its row come before its groups'
+	json told = bare;
+	told["melts"] = { { "celsius", -94.95 }, { "kj", 6.64 } };
+	told["boils"] = { { "celsius", 110.6 }, { "kj", 33.18 }, { "cp", 103.7 }, { "cm2_s", 0.085 } };
+	const auto measured = made({ { "species.json", more(told) } });
+	solid = row_of(*measured, "toluene_solid");
+	vapour = row_of(*measured, "toluene_vapour");
+	REQUIRE(solid);
+	REQUIRE(vapour);
+	CHECK(vapour->estimated.empty());
+	CHECK(vapour->cp == 103.7);
+	CHECK(row_of(*measured, "toluene")->melts.kelvin == doctest::Approx(178.2).epsilon(1e-9));
+}
+
+TEST_CASE("phase family: what the data lists stands: a solid or a change of phase it has is not made again (Stage 532)") {
+	const auto set = made({});
+	CHECK(row_of(*set, "water_solid") == nullptr); // ice
+	CHECK(change_of(*set, "water_freezing")->family == false);
+	CHECK(change_of(*set, "iodine_sublimation")->family == false);
+	CHECK(change_of(*set, "ethanol_vaporization")->family == false);
+	// a listed sublimation of ice in the family's place, as slow as a file likes
+	const auto own = made({ { "reactions.json", [](json &j) {
+		j.at("reactions").push_back({ { "id", "ice_goes" }, { "explain", "Ice gives off its vapour." }, { "notice", { { "level", "event" }, { "says", "ice goes" } } }, { "equation", "H2O(s) -> H2O(g)" },
+				{ "kinetics", { { "law", "surface" }, { "in", "H2O(s)" }, { "prefactor", 1e-9 }, { "activation_kj", 0.0 } } } });
+	} } });
+	CHECK(change_of(*own, "ice_goes") != nullptr);
+	CHECK(change_of(*own, "ice_sublimation") == nullptr);
+	// and a set with no estimators has what it lists and no more
+	chemdata::Files files = with({});
+	const auto read = files.read;
+	files.read = [read](std::string_view asked, std::string &out) { return asked != "estimators.json" && read(asked, out); };
+	std::string why;
+	const auto plain = chemdata::load_tables(files, why);
+	REQUIRE_MESSAGE(plain != nullptr, why);
+	CHECK(row_of(*plain, "cyclohexane_solid") == nullptr);
+	CHECK(change_of(*plain, "ice_sublimation") == nullptr);
+}
+
+TEST_CASE("phase family: a row's \"melts\" or \"boils\" that cannot be is refused with its reason (Stage 532)") {
+	const auto row = [](const char *id, const char *key, json value) {
+		return [id = std::string(id), key = std::string(key), value](json &j) {
+			for (json &s : j.at("species")) {
+				if (s.at("id") == id) {
+					s[key] = value;
+				}
+			}
+		};
+	};
+	const std::vector<std::pair<std::string, Change>> bad{
+		{ "melts is a liquid's", row("copper", "melts", { { "celsius", 1084.62 }, { "kj", 13.26 } }) },
+		{ "melts is a liquid's", row("acetone", "melts", { { "celsius", -94.6 } }) },
+		{ "no number of its", row("acetone", "melts", { { "celsius", -94.6 }, { "kj", -5.7 } }) },
+		{ "no number of its", row("acetone", "melts", { { "celsius", -94.6 }, { "kj", 5.7 }, { "colour", 1 } }) },
+		{ "no number of its", row("acetone", "boils", { { "celsius", 56.0 }, { "kj", 29.1 }, { "supercools", 3 } }) },
+		{ "melts is a liquid's", row("acetone", "melts", { { "celsius", -300 }, { "kj", 5.7 } }) },
+	};
+	for (const auto &[says, change] : bad) {
+		std::string why;
+		CHECK(chemdata::load_tables(with({ { "species.json", change } }), why) == nullptr);
+		INFO(why);
+		CHECK(why.find(says) != std::string::npos);
+	}
+}
