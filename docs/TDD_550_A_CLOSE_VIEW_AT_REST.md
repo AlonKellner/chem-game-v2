@@ -10,7 +10,7 @@ closer).
 | 550.2 | Each square of the screen says when what is read there has changed | Built (§2) |
 | 550.3 | A tile at rest is left alone by the screen's, the corners' and the lean pass | Built (§2) |
 | 550.4 | The air's shimmer drawn only where the wall it moves has an edge | Built (§2) |
-| 550.5 | Timed | PENDING |
+| 550.5 | Timed | Done (§4) |
 | 550.6 | The user's look | |
 
 ## 1. What a frame at rest was
@@ -64,8 +64,43 @@ is even cells with a line between: nearly every one of those pixels was drawn as
 
 ## 4. Measured
 
-PENDING
+**Dumas held at 6x, each pass waited for**, the median frame (the jobs the passes are given are the same in both):
 
-## 5. What it gives up
+| | screen | corners | lean | full | corrections | meter | all |
+|---|---|---|---|---|---|---|---|
+| before | 5.5 ms | 1.5 | 1.9 | 3.4 | 0.9 | 0.7 | 14.0 |
+| the tiles at rest | 5.3 | 0.1 | 1.2 | 3.4 | 0.9 | 0.7 | 11.6 |
+| and the even wall left as it is | 1.9 | 0.1 | 1.2 | 3.4 | 0.9 | 0.5 | 8.1 |
 
-PENDING
+**A frame as it runs** (nothing waited for), the governor off so that both draw the same: the mean frame in milliseconds, two
+turns of each, turn about, `LAB_TILE_REST=0` against the tree:
+
+| | a person acting | held at the fit | held at 2.4x | held at 6x |
+|---|---|---|---|---|
+| dumas | 2.70 → 2.15 | 3.27 → 2.72 | 4.88 → 3.46 | 13.2 → 10.2 |
+| alum | 2.51 → 2.12 | 3.68 → 3.39 | 4.03 → 3.43 | 9.4 → 7.9 |
+| boiling_point | 3.24 → 2.36 | 4.72 → 4.07 | 5.17 → 4.43 | 12.0 → 11.0 |
+| mixtures | 3.13 → 2.40 | 3.12 → 2.55 | 11.1 → 9.7 | 28.7 → 26.9 |
+| divider | 2.33 → 1.71 | 4.87 → 4.44 | 11.4 → 10.6 | 26.0 → 24.8 |
+| mountain | 2.69 → 1.92 | 4.89 → 4.41 | 14.8 → 14.2 | 25.8 → 24.8 |
+| fizz | 2.95 → 2.17 | 7.25 → 6.75 | 17.8 → 17.1 | 26.3 → 25.3 |
+| charles | 2.65 → 1.95 | 4.01 → 3.37 | 9.9 → 9.1 | 22.3 → 21.8 |
+
+Every frame of the game gains half a millisecond to a whole one, not the close views alone; a close view where little changes
+gains 1.5 to 3. `LAB_TILE_REST=0` keeps the even wall's rule of the lean pass's shimmer bounds, so it is a little better
+than the stage's base.
+
+**As a player has them, the governor on**: PENDING
+
+**The pictures** at 2.4x and 6x of dumas, boiling_point and fizz, the rule against none: no pixel over 4 of 255 off in three of
+the six, 8 in one, none off at all in one. The boiling point at 6x has 1,762 pixels off, 998 by more than 4; two runs of
+the same tree have 2,098 and 906 (which thread of the GPU takes a frame's last rays is not the same from run to run).
+
+## 5. What it costs, and what stays open
+
+- 16 bytes a tile on the GPU (0.5 MB at 1920 by 1088) and 10 kB a scene for the squares; signing them is part of the scene's
+  composing.
+- **What changes is not at rest.** A bath with convection, a fizzing or boiling vessel changes what its pixels hold at each of
+  the lab's steps, and at 6x that is most of the screen: 22 to 27 ms ungoverned. Those views want the passes' own work
+  cheaper, not skipped.
+- Dumas at 6x still traces some 11,000 pixels a frame with nothing changed: those past the pool of kept beams (Stage 549's).
