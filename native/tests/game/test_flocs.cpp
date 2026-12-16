@@ -3,9 +3,11 @@
 
 #include "chem/builtin_ids.hpp"
 #include "lab/flocs.hpp"
+#include "lab/lab.hpp"
 #include "lab/tables.hpp"
 
 #include <cmath>
+#include <string>
 
 namespace {
 
@@ -154,4 +156,30 @@ TEST_CASE("flocs: zone settling: crowded flocs are hindered as Richardson and Za
 	CHECK(one == doctest::Approx(many).epsilon(1e-3));
 	CHECK(solids / one - solids / F::packed_share(one, 1000.0, solids, s) < solids / 0.01 - solids / one);
 	CHECK(F::packed_share(0.4, 1e9, solids, s) == doctest::Approx(c.packing));
+}
+
+TEST_CASE("flocs: a solid whose surfaces hold its grains apart never clumps: polystyrene's 7 um beads fall as beads, a precipitate's grains as fine stick (Stage 522)") {
+	CHECK(lab::flocs::sticks("polystyrene", 7e-6) == 0.0);
+	CHECK(lab::flocs::sticks("pmma", 1e-6) == 0.0);
+	CHECK(lab::flocs::sticks("barium_sulfate", 7e-6) == lab::flocs::sticks(7e-6));
+	CHECK(lab::flocs::sticks("barium_sulfate", 7e-6) > 0.95);
+	// and in a vessel: let go, each falls at its own speed (Stokes', hindered): the beads' cloud no faster
+	std::string why;
+	const double cm = 7e-4, g = 0.05, grains = g / 1.05 / (3.14159265358979323846 / 6.0 * cm * cm * cm);
+	const std::string bench = R"({"format": "chem-bench/2", "grid": [28, 15], "room": {"celsius": 20, "air_mol": 1000}, "items": [{"id": "v", "kind": "vessel", "glassware": "measuring_cylinder", "volume_ml": 100, "wall": "glass", "wall_g": 80, "at": [5, 7], "contents": {"water": {"g": 90}, "polystyrene": {"g": 0.05, "particles": )" + std::to_string(static_cast<int64_t>(grains)) + "}}}]}";
+	auto l = lab::Lab::open(bench, why);
+	REQUIRE_MESSAGE(l != nullptr, why);
+	REQUIRE_MESSAGE(l->command(R"({"do": "stir", "vessel": "v", "on": true})", why), why);
+	REQUIRE(l->command(R"({"do": "wait", "seconds": 60})", why));
+	REQUIRE(l->command(R"({"do": "stir", "vessel": "v", "on": false})", why));
+	REQUIRE(l->command(R"({"do": "wait", "seconds": 600})", why));
+	const auto top = [&] { return l->view().items.at(0).cloud_ml; };
+	const double a = top();
+	REQUIRE(l->command(R"({"do": "wait", "seconds": 3600})", why));
+	const double b = top(), ml_cm = 100.0 / 18.0; // (a 100 mL cylinder: some 18 cm of scale)
+	const double stokes = 9.80665 * (1050.0 - 998.2) * 49e-12 / (18.0 * 1.0016e-3) * 100.0 * 3600.0 * ml_cm; // mL in an hour
+	MESSAGE("the cloud's top " << a << " -> " << b << " mL in an hour; Stokes' some " << stokes);
+	CHECK(l->view().items.at(0).suspended > 0.5);
+	CHECK(a - b > 0.7 * stokes);
+	CHECK(a - b < 1.4 * stokes);
 }

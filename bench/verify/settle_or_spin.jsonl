@@ -1,10 +1,10 @@
 {"digest":"1998f85cf313a72f75323fbe092fa121329aaf15e90bf48328c8a31b751bd66a","do":"step 1: Base into tube A","i":0,"step":11}
-{"digest":"bb1480b17e0b838aecab64b9d459411ce86773f56e72fe43808828da5fa0e1eb","do":"step 2: Base into tube B","i":1,"step":22}
-{"digest":"a383d46878db5b994879f3a51046259fff3eb88771a059050d28602e55f3b0d0","do":"step 3: Tube B and its balance in the centrifuge","i":2,"step":22}
-{"digest":"9af6fd31ae95957dd5f3dd5d9a4e07c68c46724ed196a4e4fe986bbc0d82319e","do":"step 4: A minute at 3000 rpm","i":3,"step":22}
-{"digest":"45383dc38b242b3f5be131b5c82d53a4ee71bb32355c2340d676eb407a5c6062","do":"step 5: Until it stops","i":4,"step":4763}
-{"digest":"1309ace79c3d30dae0327826910e55f7f13babcf5c868bbceda5b04516cc59d4","do":"step 6: Out of the centrifuge","i":5,"step":4763}
-{"digest":"2a18fba98ac95072498738b680ebd4419d3dd384a66f4930f4abfc41f79547c0","do":"step 7: Tube B on the density meter","i":6,"step":4763}
-{"digest":"9a84b30120828b7a02fcf24beface96e462ec9490575b56a7dacb1987e072b09","do":"step 8: Tube A on the density meter","i":7,"step":4763}
-{"digest":"a5023990732e543a775755a2db02ef611f54f5eb993fa72565c3bef06a0b9091","do":"step 9: Both on the refractometer","i":8,"step":4763}
-{"digest":"a5023990732e543a775755a2db02ef611f54f5eb993fa72565c3bef06a0b9091","do":"the report","i":9,"step":4763}
+{"digest":"ba2f2ce3382f6ee76d8599ed865b5212d636a2c080d8de33a98289dbfa2002f6","do":"step 2: Base into tube B","i":1,"step":22}
+{"digest":"1c0c92b2fbc4c07c13dc6559db63fa7c1df2c304c7aa6bc44c2305f49db836de","do":"step 3: Tube B and its balance in the centrifuge","i":2,"step":22}
+{"digest":"841c832d3aaf185ffdbfcfb3c7ef23f6919a06ade1b5f425e654fd73ceeccfa8","do":"step 4: A minute at 3000 rpm","i":3,"step":22}
+{"digest":"6de1982506c1b968b256c8d910779b258be13db83e3c789b4747bc40366a91e8","do":"step 5: Until it stops","i":4,"step":4763}
+{"digest":"420cd3dc9adc3aefc91cbde9df7646c99b0d3ec8f624cf9bd6256b9478fa8ff8","do":"step 6: Out of the centrifuge","i":5,"step":4763}
+{"digest":"db74d47c53300889ba6ef7b85894b23314824277d66ab956c1e815315eb19ec8","do":"step 7: Tube B on the density meter","i":6,"step":4763}
+{"digest":"5e733a0459a07825513bdf824d40efb61b3f8bcf7dc1f97319e726ce11540ce9","do":"step 8: Tube A on the density meter","i":7,"step":4763}
+{"digest":"05212393e91ff7b95e357f772c7d6cc12f9d3c7ba15f706105b27e8e097cc3bb","do":"step 9: Both on the refractometer","i":8,"step":4763}
+{"digest":"05212393e91ff7b95e357f772c7d6cc12f9d3c7ba15f706105b27e8e097cc3bb","do":"the report","i":9,"step":4763}
