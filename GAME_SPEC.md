@@ -4157,7 +4157,8 @@ of every ray through its area, and its colour is their average (a box filter).
     traced it again (Le Chatelier's bath seen close: a quarter of its pixels at every lab step). It
     keeps its corner rays' rows and each correction's ray's, and is traced again only where what
     lies there changed on those; held, it is taken as traced (its history starts again), so the
-    picture is as it was. `O12`.
+    picture is as it was. `O12`. Where the change is on no row at all (Stage 542: a bed seen through, which
+    moves no ray) it is one of colour, and the pixel's history follows its colour.
   - **A kept beam stands while nothing moved where its rays flew** (Stage 518,
     `docs/TDD_518_WHERE_ITS_RAYS_FLEW.md`). A beam was kept under the places of every body its rays
     *could* reach: through a vessel's glass a reflection may go anywhere, so a bottle carried along
@@ -4217,7 +4218,7 @@ of every ray through its area, and its colour is their average (a box filter).
     rest show what they showed, at most seven frames behind, their bubbles at the frame's phase.
     A pixel that waits carries its record through each change of what lies in its vessel as its
     step would (the new tag where the rows its rays pass are untouched; `O12`): one whose rays
-    moved, or with a beam whose rays part, does not wait.
+    moved, or with a beam whose rays part where some row changed, does not wait.
     The corrections' budget is the rays' less the beams traced and less the colouring's part (a
     quarter is theirs at the least): the governor's one number reaches all three. A turn is a
     tile's (2 by 32 pixels, the passes' group: a group runs as long as its slowest pixel, and

@@ -4,8 +4,9 @@
 
 - `docs/TDD_542_A_BED_MOVES_NO_RAY.md` (GAME_SPEC §12.3, §18 O12, O43; R-GPU-5, R-GPU-1). The lab is as it was: every digest,
   record and session.
-  - **The freezing point's ice bath seen close no longer stutters as its ice melts**: TIMING. Light goes straight through
-    crushed ice as it is drawn, so a melt moves no ray: its pixels are coloured again, and none is traced.
+  - **The freezing point's ice bath seen close no longer stutters as its ice melts**: 5 or 6 frames over 16.7 ms in ten
+    seconds, from 223, and 7.9 ms a frame on average, from 10.7. Light goes straight through crushed ice as it is drawn, so a melt
+    moves no ray: its pixels are coloured again, and none is traced.
   - Its picture is nearer the truth: pixels at an edge no longer start again at each melt.
 
 ## 0.543.1 (2026-12-16, Stage 529; the check that nothing changes at once made cheap)

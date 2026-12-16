@@ -9,8 +9,8 @@ left of the freezing point's ice bath seen close: its frames came in bursts.
 | 542.2 | No ray traced again for a bed seen through (§2) | Done |
 | 542.3 | A pixel whose rays part follows its colour through a melt (§3) | Done |
 | 542.4 | The pictures against the truth (§4) | Done |
-| 542.5 | The A/B (§5) | Open |
-| 542.6 | The tests (§6) | Open |
+| 542.5 | The A/B (§5) | Done |
+| 542.6 | The tests (§6) | Done |
 | 542.7 | The user's look and sign-off | Open |
 
 ## 1. The bursts
@@ -71,7 +71,36 @@ against 116; none visibly off, against one.
 
 ## 5. The A/B
 
-(to come)
+This stage's tree against the same tree with main's `optics_scene.cpp` and `optics_pixel.glsl` (main 696a53338), each a whole
+project with its pictures built ahead; M3 Pro, the governor on, unwaited frames, turn about.
+
+**The close view held ten seconds** (1,200 frames a run, five runs each):
+
+| | Mean, ms | Over 16.7 ms | Over 8.34 |
+|---|---|---|---|
+| Before | 10.58, 10.85, 10.67, 10.64, 10.72 | 223 each | 291, 316, 291, 291, 296 |
+| This stage | 8.14, 7.58, 7.80, 8.38, 7.62 | 6, 5, 5, 6, 5 | 451, 242, 314, 523, 291 |
+
+One run of this stage before these gave 10.7 ms, with 974 frames over 8.34, some minutes after the machine was started. It did not come
+again in the five, and nothing was found to explain it.
+
+**The first two seconds and the rest of `nested.json`** (two runs each; a frame's mean in ms):
+
+| | Before | Over 16.7 | This stage | Over 16.7 |
+|---|---|---|---|---|
+| settled, at the fit | 4.23, 4.67 | 1, 2 of 250 | 3.81, 3.94 | 1 |
+| the zoom | 2.12, 2.13 | 0 of 16 | 2.29, 2.18 | 0 |
+| **seen close** (a picture taken in it, some 95 ms) | **12.12, 12.72** | 58 of 250 | **9.33, 9.08** | 3 |
+| the bench whole | 3.63, 3.49 | 0 of 60 | 3.54, 3.52 | 0 |
+| the bath carried | 4.46, 4.13 | 0 of 60 | 4.51, 4.55 | 0 |
+| set down | 3.39, 2.93 | 1 to 2 of 250 | 3.25, 3.14 | 2 |
+
+**The middle frame is no shorter, and for a while a little longer** (7.9 and 8.6 ms before, 8.8 and 8.6 now). The governor gives the
+picture all the rays a frame has room for, up to 9.2 ms. Main's bursts held it at its least budget (15,000 points) for the whole ten
+seconds. Without them it rises to 50,000 to 100,000 while the pixels refine, some five seconds, and falls again as they ask less: then
+a frame is 7 to 7.5 ms.
+
+The demo's play (`cost.json`, a run each) is as it was: carried 3.6 and 3.7 ms, poured 4.9 and 4.8, stirred 5.0 and 4.8.
 
 ## 6. Tests
 
@@ -84,4 +113,9 @@ against 116; none visibly off, against one.
 
 ## 7. Open
 
+- **What is left of this view's cost is pixels with no record.** Seen at six times, the bath needs more records than the pool of
+  kept beams holds (384 MB, 381,000), so a pixel without one traces its beam at its every step, in turns (Stage 382). At the
+  whole budget the full pass steps 9,800 to 10,100 of them in every frame, over and over in the same nine turns (some 90,000
+  pixels), and takes 7.4 ms of it, whether the ice melts or not. The tiles of the screen's top rows are given their records
+  first, whatever is in them. Smaller records, or records first where a beam is traced, would be the next thing to try.
 - **An opaque heap** (a sediment rays end in) still names its rows: its rays do move.
