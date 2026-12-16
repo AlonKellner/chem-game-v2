@@ -10,7 +10,7 @@ and the kernel first, the drawing once it lands.
 |---|---|---|
 | 538.1 | The sources; how much soot the solved flames carry to a floor | done: 1 to 12 mg a minute under a floor (§4) |
 | 538.2 | The kernel: a flame's soot made of its gas's carbon, laid in a ring's cell (`Edge::soot`); burned off there | laid: done, its tests pass; burned off: needs each ring's face to the room's air, Stage 441's |
-| 538.3 | The lab: how much, and on which rings; a knob; what is said | written; the flames being solved again with the soot under a floor kept |
+| 538.3 | The lab: how much, and on which rings; a knob; what is said | built, its tests run |
 | 538.4 | The picture: the coat's third kind, on a floor's underside too | waits for Stage 441 |
 | 538.5 | Records, docs, the look | |
 
@@ -76,3 +76,7 @@ the middle, mg a minute:
 Soot goes on forming under the floor, where the rich gas spreads. Against some 860 mg a minute of carbon burned wide open,
 a hundredth of it. With a tenth or so drawn to the glass, a beaker takes tenths of a milligram a minute over some 50 cm^2:
 half its light stopped in a few minutes.
+
+**As the lab lays it** (`test_soot.cpp`, the runners, 2026-12-16): a minute of a full yellow flame (gas 1.0, collar 0.05)
+lays 0.94 mg on a 250 mL beaker of water, about a thousandth of its carbon; a blue one none. The gas just under the floor
+is at most 0.11 % soot by mass (gas 0.3, collar 0.05), 0.03 % at collar 0.3, 0.002 % at 0.6, none wide open.

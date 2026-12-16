@@ -519,7 +519,7 @@ std::vector<double> soot_laid(const Flame &f, const glass::Vessel &g, const std:
 	const double foot = g.radius_outside(0.0) * 1e-2, rise = g.height * 1e-2 / (2 * RINGS);
 	Reach reach{ f.across, bunsen().fall };
 	double taken = 0.0, r = foot;
-	const auto piece = [&](double r0, double r1, double up, double height) {
+	const auto piece = [&](double r0, double r1, double up, double low) { // (`low`: where a side's piece begins, m over the base)
 		const double from = reach.s;
 		reach.ring(r0, r1, up);
 		const double now = 1.0 - chem::portable::exp(-coefficient * reach.m2 / f.carries_w_k);
@@ -527,18 +527,27 @@ std::vector<double> soot_laid(const Flame &f, const glass::Vessel &g, const std:
 		// what is left of its soot: of the burnt gas's, the same law over the heat it gave on the way
 		const double left = chem::portable::exp(-bunsen().soot_drift * a.pr * 0.5 * (now + taken) * (f.kelvin - wall_k) / film);
 		taken = now;
-		size_t ring = 0;
-		while (height > 0.0 && ring < heights.size() && height > heights[ring]) {
-			++ring;
+		const double soot = rho * soot_drift_m_s(film, heat / a.k) * std::max(soot_share(0.5 * (from + reach.s)), 0.0) * left;
+		if (!(up > 0.0) || heights.empty()) {
+			laid[0] += soot;
+			return;
 		}
-		laid[height > 0.0 ? std::min(ring + 1, heights.size()) : 0] += rho * soot_drift_m_s(film, heat / a.k) * std::max(soot_share(0.5 * (from + reach.s)), 0.0) * left;
+		// each ring's of it by how much of its height is the ring's, the last ring's all that is over it
+		double at = low;
+		for (size_t ring = 0; ring < heights.size() && at < low + up; ++ring) {
+			const double to = ring + 1 < heights.size() ? std::min(heights[ring], low + up) : low + up;
+			if (to > at) {
+				laid[ring + 1] += soot * (to - at) / up;
+				at = to;
+			}
+		}
 	};
 	for (int k = 0; k < RINGS; ++k) {
 		piece(foot * k / RINGS, foot * (k + 1) / RINGS, 0.0, 0.0);
 	}
 	for (int k = 1; k <= 2 * RINGS; ++k) {
 		const double next = g.radius_outside(std::min(g.height, g.height * k / (2 * RINGS))) * 1e-2;
-		piece(r, next, rise, (k - 0.5) * rise);
+		piece(r, next, rise, (k - 1) * rise);
 		r = next;
 	}
 	return laid;
