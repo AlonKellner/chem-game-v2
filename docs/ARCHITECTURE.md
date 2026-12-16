@@ -588,6 +588,8 @@ paragraph: a line break inside one reads as a space.
   `hosts/godot/optics_compute.cpp`: the two rules in the beams' passes' main (`LAB_IDLE_SKIP=0`,
   `LAB_COLOUR_TURNS=0`), the changed pixels' count kept by the exposure's pass, the beams' passes' groups from the
   tile a rectangle's corner is in. `hosts/headless/pass.cpp`: `--idle`, `--turns`, `--rays`. Tests: `test_work.cpp`.
+- (Stage 536, `docs/TDD_536_ICE_DRAWN_AS_IT_WAS.md`) `optics_scene.cpp`: a bed seen through held beside its liquid's surface
+  (`BED_LIE`, `BED_PARTS`; `check_O43` holds it), and its change's rows ended where its cone comes to the glass.
 - (Stage 496, `docs/TDD_496_DRAWN_UNTIL_SEEN.md`) `optics_scene.hpp`: `OpticsRoom::held` (the screen's room asks for it;
   off, a scene is as it is, to the bit), `OpticsScene::Held` and `held` (each body that holds something: its sets as
   drawn), `OPTICS_COLOUR_HELD`, `OPTICS_SURFACE_HELD_PX`, `check_O43`. `src/optics_scene.cpp` `optics_compose`:
@@ -602,6 +604,11 @@ paragraph: a line break inside one reads as a space.
   shown. `hosts/godot`: the side screens' composing, passes and painting counted in the frame's CPU parts (the
   governor's too); the font's kept texts 2,048. `hosts/headless/compose.cpp`: `study compose` composes the two side
   screens while they are shown.
+- (Stage 528, `docs/TDD_528_HAND_POUR.md`) A hand's pour: `contents.cpp`: `plain_pour`'s levels and `settled_made`'s
+  trial heaps found when first asked (`contents::pour_levels_filled`), `cut_until` (a section found as far as its asker
+  needs). `lab_commands.cpp`: a held pour's new tilt asks no digest (`command_run`). `ui_notebook.cpp`: `capture_one`
+  composes with nothing in hand, and `picture_key` keeps a supply's key with what it was spelled from (`KeptKey`,
+  `supply_keys_spelled`). `data/plays/decant.json`.
 - (Stage 527, `docs/TDD_527_POUR_BESIDE.md`) A command that runs the lab's time itself, beside the frames: `ui.cpp`:
   `act_beside` (the pour panel's, `ui_press.cpp`), `run_beside` (on the stepping thread), `finish_beside`, `kept_for_later`
   (a pointer, a key, the view's calls), `frame_beside`; `Ui::command_running`, `cg_ui_command_running` (the host leaves
@@ -1098,6 +1105,8 @@ paragraph: a line break inside one reads as a space.
   beside a train by the others' running jobs (`held_by_others`' third).
 - (Stage 524, `docs/TDD_524_SANITIZERS_THREE.md`) `tools/commit_gate.py share_now`'s `least`: `tools/ci.py parallel_of`
   asks `SANITIZER_YIELD` for the sanitizers' tree, at most and at least.
+- (Stage 541, `docs/TDD_541_FREE_CORES.md`) `tools/slots.py`'s `with_jobs` (a build's jobs cut to the slots it got),
+  `try_take`'s `least`, the places beside the slots (`quick.N`; `quick_run`, `quick_open`, `tree_free`).
 - (Stage 408, `docs/TDD_408_TRAIN_FIRST.md`) one share of CI's runners for every run but a train's:
   `tools/commit_gate.py`'s `RUNNERS`, `TRAIN_NEEDS`, `held_by_others` (the Linux jobs other runs hold or wait for) and
   `share_now`; `tools/ci.py parallel_of` (every tree off `land/*`) and `tools/remote.py parallel_now` ask it.

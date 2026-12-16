@@ -901,6 +901,124 @@ TEST_CASE("rekey: O43 fires on a colour and on a surface drawn past the limits (
 	CHECK(lab::check_O43(made(0.5, 121.0), there).find("surface") != std::string::npos);
 }
 
+namespace {
+
+// (Stage 536) crushed ice in its meltwater, as a lab shows it (a bed seen through, Stage 490), then `melted` of it gone:
+// the ice alone changed, so that nothing of the vessel moves but its bed
+lab::ItemView iced(double melted) {
+	static const lab::ItemView whole = [] {
+		std::string why;
+		const std::unique_ptr<lab::Lab> l = lab::Lab::open(R"({"format": "chem-bench/2", "room": {"celsius": 0, "air_mol": 1000}, "items": [
+			{"id": "beaker", "kind": "vessel", "glassware": "beaker", "volume_ml": 250, "wall": "glass", "wall_g": 100, "celsius": 0, "at": [20, 10],
+				"contents": {"ice": {"g": 110, "particles": 2000}, "water": {"g": 100}}}]})", why);
+		REQUIRE_MESSAGE(l != nullptr, why);
+		for (const lab::ItemView &v : l->view().items) {
+			if (v.id == "beaker") {
+				return v;
+			}
+		}
+		return lab::ItemView();
+	}();
+	lab::ItemView v = whole;
+	for (lab::SubstanceView &s : v.contents) {
+		if (s.species == "ice" && s.phase == 's' && melted > 0.0) {
+			v.condensed_ml -= s.ml * melted;
+			v.solid_ml -= s.ml * melted;
+			s.mol *= 1.0 - melted;
+			s.g *= 1.0 - melted;
+			s.ml *= 1.0 - melted;
+		}
+	}
+	return v;
+}
+
+constexpr size_t BED = static_cast<size_t>(L::HEADER_VECS + L::FORM) * 4 + 3, BED_CODE = static_cast<size_t>(L::HEADER_VECS + L::MORE) * 4 + 1;
+
+} // namespace
+
+TEST_CASE("rekey: a bed seen through that melts is drawn as it was until it has moved a 16th of a pixel, never further than that from where it is however long it melts (O43; the freezing point's ice, Stage 536)") {
+	lab::OpticsRoom room;
+	room.w = 1920.0f;
+	room.h = 1080.0f;
+	lab::OpticsRoom screen = room;
+	screen.held = true;
+	lab::OpticsScene drawn, exact;
+	int anew = 0, as_it_is = 0;
+	float top_first = 0.0f;
+	constexpr int STEPS = 1200;
+	for (int step = 0; step <= STEPS; ++step) {
+		const lab::ItemView v = iced(1e-5 * step);
+		const lab::OpticsBody body{ &v, 700.0f, 100.0f, 520.0f, 800.0f };
+		const float was = step > 0 ? drawn.table[BED] : 0.0f, exact_was = step > 0 ? exact.table[BED] : 0.0f;
+		lab::OpticsScene there;
+		lab::optics_compose(drawn, screen, { body });
+		lab::optics_compose(exact, room, { body });
+		lab::optics_compose(there, room, { body });
+		REQUIRE(there.table[BED_CODE] > 0.0f); // (seen through)
+		const std::string held = lab::check_O43(drawn, there);
+		REQUIRE_MESSAGE(held.empty(), "step " << step << ": " << held);
+		if (step > 0) {
+			anew += drawn.table[BED] != was ? 1 : 0;
+			as_it_is += exact.table[BED] != exact_was ? 1 : 0;
+		} else {
+			top_first = there.table[BED];
+		}
+		if (step == STEPS) {
+			MESSAGE("its top fell " << top_first - there.table[BED] << " px over " << STEPS << " steps; drawn anew " << anew << " times held, " << as_it_is << " with nothing held");
+		}
+	}
+	CHECK(anew > 2); // (it melts: drawn anew as it moves)
+	CHECK(anew * 2 < as_it_is);
+}
+
+TEST_CASE("rekey: O43 fires on a bed seen through drawn past the limit (Stage 536)") {
+	lab::OpticsRoom room;
+	room.w = 1920.0f;
+	room.h = 1080.0f;
+	const auto made = [&](double melted) {
+		const lab::ItemView v = iced(melted);
+		lab::OpticsScene scene;
+		lab::optics_compose(scene, room, { lab::OpticsBody{ &v, 700.0f, 100.0f, 520.0f, 800.0f } });
+		return scene;
+	};
+	const lab::OpticsScene there = made(0.0);
+	CHECK(lab::check_O43(there, there) == "");
+	lab::OpticsScene off = there;
+	off.table[BED] += 0.07f;
+	CHECK(lab::check_O43(off, there).find("bed") != std::string::npos);
+	off = there;
+	off.lies[22] += 0.07 * static_cast<double>(there.table[static_cast<size_t>(L::HEADER_VECS + L::FORM) * 4 + 1]);
+	CHECK(lab::check_O43(off, there).find("bed") != std::string::npos);
+}
+
+TEST_CASE("rekey: a bed seen through that has melted is traced again where its cone is inside the glass, not under it, and the beams kept are the beams traced afresh (O12; Stage 536)") {
+	lab::OpticsRoom room;
+	room.w = 1920.0f;
+	room.h = 1080.0f;
+	constexpr int STEP = 10;
+	lab::OpticsFrames kept(STEP / 2, STEP / 2, 1920 / STEP, 1080 / STEP, 16.0, STEP);
+	lab::OpticsScene scene;
+	int64_t first = 0, again = 0;
+	float top = 0.0f;
+	for (const double melted : { 0.0, 0.0, 0.002, 0.004, 0.006 }) {
+		const lab::ItemView v = iced(melted);
+		lab::optics_compose(scene, room, { lab::OpticsBody{ &v, 700.0f, 100.0f, 520.0f, 800.0f } });
+		kept.frame(scene);
+		if (melted == 0.0) {
+			first = std::max(first, static_cast<int64_t>(kept.beams_traced()));
+		} else {
+			CHECK(scene.table[BED] < top); // (it fell)
+			again = std::max(again, static_cast<int64_t>(kept.beams_traced()));
+		}
+		top = scene.table[BED];
+		const std::string o12 = lab::check_O12(kept, scene, STEP / 2, STEP / 2, 1920, 1080, STEP, nullptr);
+		CHECK_MESSAGE(o12 == "", melted << " melted: " << o12);
+	}
+	MESSAGE("beams traced at the first frame " << first << ", at a melt " << again);
+	CHECK(again > 0);
+	CHECK(again * 2 < first);
+}
+
 TEST_CASE("rekey: O45 fires on a settled pixel with less than no light (Stage 517)") {
 	// the wall, a saturated violet off the display's range (its green negative, its light not), and a dot of the glass
 	// seams before the stage's fix: one band's rays read the wall as many times itself, another's as nothing

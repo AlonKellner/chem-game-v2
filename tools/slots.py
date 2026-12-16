@@ -14,6 +14,11 @@ machine: a compiler cache's hits make it a guess), only on its wait. A run
 whose estimate was short but whose wait for slots passes LOCAL_MOST_S gives up waiting, said the same way. Excepted:
 LOCAL=gpu (Godot, the pictures and timings of the optical pass, the extension they need) and LOCAL=only with a
 REASON (a profiler, a reading of this machine's own CPU): they wait as long as they must, and are logged.
+(Stage 541) A build or a picture starts on the slots that are free, LEAST (3) of them or more, its -j cut to what it
+got: two runs of six never fitted in ten. A gate, a test or a record keeps its width (a gate chooses what it runs by
+it). Beside the slots there are QUICK (2) places for a build or picture expected to take QUICK_S (15) seconds or less,
+which no ordinary slot would take now: on the cores kept for the screen and the GPU's driver, so closed while the GPU
+is held or a game's window is open.
 
   slots.py run [--slots N] [--kind K] [--name NAME] [--build DIR [--targets T ...]] [--hint TEXT]
                [--estimate S] [--most S] -- COMMAND...
@@ -66,6 +71,11 @@ MOST_S = float(os.environ.get("LOCAL_MOST_S", "300"))
 # (Stage 276) the longest wait for slots, if shorter (a train's local tier: CI's gate runs it all anyway)
 WAIT_MOST_S = min(MOST_S, float(os.environ.get("SLOTS_WAIT_MOST_S") or MOST_S))
 EXEMPT = ("gpu", "only")
+# (Stage 541, docs/TDD_541_FREE_CORES.md) who may start narrow, and on how few; the places for what is soon done
+NARROW_KINDS = ("build", "pictures")
+LEAST = int(os.environ.get("SLOTS_LEAST") or 3)
+QUICK = max(0, min(int(os.environ.get("SLOTS_QUICK") or 2), NCPU - SLOTS))
+QUICK_S = float(os.environ.get("SLOTS_QUICK_S") or 15)
 GRACE_S = 60.0  # (Stage 283) a wait past LOCAL_MOST_S kept while the slots are this near
 POLL_S = 0.5
 
@@ -238,6 +248,18 @@ def tree_lock(build, name, d=None):
     return fd
 
 
+def tree_free(build, d=None):
+    """(Stage 541) Whether nobody builds DIR now: a build that would wait for another takes no place for soon done."""
+    fd = os.open(tree_lock_path(build, d), os.O_CREAT | os.O_RDWR, 0o644)
+    try:
+        fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        return True
+    except BlockingIOError:
+        return False
+    finally:
+        os.close(fd)
+
+
 def tree_env(build, env=None):
     env = dict(os.environ if env is None else env)
     held = [t for t in env.get(TREES_ENV, "").split(os.pathsep) if t]
@@ -296,10 +318,34 @@ def backfills(est, free, need, ahead_waits):
     return est is not None and free >= need and all(est <= w for w in ahead_waits)
 
 
+def with_jobs(cmd, asked, got):
+    """(Stage 541) CMD with the jobs it was given for ASKED slots (-j N, --jobs N) cut to GOT; None where it names none:
+    what it would run could not be held to fewer."""
+    out, cut = list(cmd), False
+    for i in range(1, len(out)):
+        if out[i - 1] in ("-j", "--jobs") and out[i] == str(asked):
+            out[i], cut = str(got), True
+    return out if cut else None
+
+
+def quick_run(kind, est):
+    """(Stage 541) Whether a run may take one of the places beside the slots: a build or a picture soon done."""
+    return QUICK > 0 and kind in NARROW_KINDS and est is not None and est <= QUICK_S
+
+
+def quick_open(d, godots=None):
+    """(Stage 541) Whether those places are open: nobody holds the GPU (its timings would read them) and no game's
+    window is open."""
+    h = read_json(os.path.join(d, "gpu.json"), None) or {}
+    if h.get("pid") and alive(h["pid"]):
+        return False
+    return not (other_godots() if godots is None else godots)
+
+
 def held_text(holders, history, now):
     """Who holds the slots and about how long each has left: 'land 6 (about 40 s left), gate 4 (over its 90 s)'."""
     out = []
-    for h in with_estimates(holders, history)[:4]:
+    for h in with_estimates([h for h in holders if h.get("slots") != 0], history)[:4]:
         left = h["estimate"] - (now - h.get("started", now))
         out.append(f"{h.get('name', '?')} {h.get('slots', '?')} " +
                    (f"(about {left:.0f} s left)" if left > 0 else f"(over its {h['estimate']:.0f} s)"))
@@ -344,12 +390,13 @@ class Slots:
         self.d = d or state_dir()
         self.held = []
 
-    def files(self):
-        return [os.path.join(self.d, f"slot.{i}") for i in range(SLOTS)]
+    def files(self, quick=False):
+        return [os.path.join(self.d, f"quick.{i}") for i in range(QUICK)] if quick else [
+            os.path.join(self.d, f"slot.{i}") for i in range(SLOTS)]
 
-    def free_count(self):
+    def free_count(self, quick=False):
         n = 0
-        for f in self.files():
+        for f in self.files(quick):
             fd = os.open(f, os.O_CREAT | os.O_RDWR, 0o644)
             try:
                 fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
@@ -361,21 +408,24 @@ class Slots:
                 os.close(fd)
         return n
 
-    def try_take(self, need):
+    def try_take(self, need, least=None, quick=False):
+        """NEED slots (the places beside them: QUICK), or (Stage 541) as many as are free, LEAST or more; how many."""
         got = []
-        for f in self.files():
+        for f in self.files(quick):
             fd = os.open(f, os.O_CREAT | os.O_RDWR, 0o644)
             try:
                 fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
                 got.append(fd)
                 if len(got) == need:
-                    self.held = got
-                    return True
+                    break
             except OSError:
                 os.close(fd)
+        if got and len(got) >= (least or need):
+            self.held = got
+            return len(got)
         for fd in got:
             os.close(fd)
-        return False
+        return 0
 
     def release(self):
         for fd in self.held:
@@ -488,11 +538,16 @@ def run(argv):
     # (Stage 307) --most S: this run's bound, if shorter than LOCAL_MOST_S (a train's local gate: CI's expected finish)
     most = min(MOST_S, float(opts["most"])) if opts["most"] is not None else MOST_S
     wait_most = min(WAIT_MOST_S, max(0.0, most - (est or 0))) if opts["most"] is not None else WAIT_MOST_S
+    # (Stage 541) the fewest it starts on; one that names no jobs of its own cannot be held to fewer
+    asked = int(opts["slots"] or SLOTS // 2)
+    narrows = opts["kind"] in NARROW_KINDS and with_jobs(cmd, asked, 1) is not None
+    least = min(need, LEAST) if narrows else need
+    quick, got, in_quick, looked, is_open = quick_run(opts["kind"], est), 0, False, 0.0, False
     ticket = f"{time.time():.6f}-{os.getpid()}"
     qpath = os.path.join(s.d, "queue", ticket)
     with open(qpath, "w") as f:
-        json.dump({"pid": os.getpid(), "name": name, "slots": need, "asked": time.time(), "kind": opts["kind"],
-                   "estimate": est}, f)
+        json.dump({"pid": os.getpid(), "name": name, "slots": need, "least": least, "asked": time.time(),
+                   "kind": opts["kind"], "estimate": est}, f)
     t0 = time.time()
     exempt = local in EXEMPT
     wait0 = 0.0
@@ -500,42 +555,55 @@ def run(argv):
         ahead = [q for f, q in s.queue() if f < ticket]
         hs = s.holders()
         wait0 = wait_estimate(with_estimates(hs, hist) + [dict(q, started=time.time()) for q in with_estimates(ahead, hist)],
-                              s.free_count() - sum(q["slots"] for q in ahead), need, time.time())
+                              s.free_count() - sum(q["slots"] for q in ahead), least, time.time())
         # (Stage 283) told at once, never after the whole wait: the wait alone (a build's own length a guess: a
         # compiler cache's hits), or the wait and the run, past LOCAL_MOST_S
         long_by = wait0 + (est or 0) if opts["kind"] != "build" else wait0
-        if not exempt and long_by > most and wait0 != float("inf"):  # (unknown: slots held by none it can see)
+        # (inf: slots held by none it can see; a quick one has places of its own: it waits and sees)
+        if not exempt and not quick and long_by > most and wait0 != float("inf"):
             log({"at": int(t0), "key": key, "kind": opts["kind"], "slots": need, "wait_s": 0, "run_s": 0, "rc": 75,
                  "refused": f"wait {wait0:.0f} s + run {est or 0:.0f} s", "wait_est": round(min(wait0, 1e6), 1),
                  "worktree": os.path.basename(ROOT)})
             return refuse(name, f"would take about {long_by / 60:.1f} min here (a wait of {wait0:.0f} s for "
-                                f"{need} slots" + (f", then about {est:.0f} s" if est and opts["kind"] != "build" else "")
+                                f"{least} slots" + (f", then about {est:.0f} s" if est and opts["kind"] != "build" else "")
                                 + f"; held: {held_text(hs, hist, time.time())})", opts["hint"])
         said = False
         while True:
             q = s.queue()
             mine = [i for i, (f, _) in enumerate(q) if f == ticket]
             at_head = bool(q) and q[0][0] == ticket
-            if at_head and s.try_take(need):
+            got = s.try_take(need, least) if at_head else 0
+            if got:
                 break
             # (Stage 283) a short run takes slots the runs ahead cannot use yet, if it ends before any of them could
             # start (each one's wait from what holds the slots now): it delays none of them
             if not at_head and mine and est is not None:
                 hs = with_estimates(s.holders(), hist)
                 free = s.free_count()
-                ahead_waits = [wait_estimate(hs, free, a["slots"], time.time()) for _, a in q[:mine[0]]]
-                if backfills(est, free, need, ahead_waits) and s.try_take(need):
+                ahead_waits = [wait_estimate(hs, free, a.get("least") or a["slots"], time.time()) for _, a in q[:mine[0]]]
+                got = s.try_take(need) if backfills(est, free, need, ahead_waits) else 0
+                if got:
+                    break
+            # (Stage 541) no slot for it now: a place beside them, if it is soon done (who has the GPU or a window open
+            # is asked every two seconds at most: it lists the machine's processes)
+            if quick and s.free_count(quick=True):
+                if time.time() - looked > 2:
+                    is_open, looked = quick_open(s.d), time.time()
+                got = (s.try_take(need, 1 if narrows else need, quick=True)
+                       if is_open and (not opts["build"] or tree_free(opts["build"], s.d)) else 0)
+                if got:
+                    in_quick = True
                     break
             waited = time.time() - t0
             if not said and waited > 5:
                 hs = s.holders()
-                print(f"slots: {name}: waiting for {need} of {SLOTS} slots (held: {held_text(hs, hist, time.time())})",
+                print(f"slots: {name}: waiting for {least} of {SLOTS} slots (held: {held_text(hs, hist, time.time())})",
                       file=sys.stderr, flush=True)
                 said = True
             if not exempt and waited > wait_most:
                 # (Stage 283) a wait that ran past its estimate is not thrown away when the slots are a minute off
                 hs = with_estimates(s.holders(), hist)
-                left = wait_estimate(hs, s.free_count(), need, time.time())
+                left = wait_estimate(hs, s.free_count(), least, time.time())
                 if left <= GRACE_S and waited <= wait_most + 2 * GRACE_S and opts["most"] is None:
                     time.sleep(POLL_S)
                     continue
@@ -553,12 +621,16 @@ def run(argv):
     wait_s = time.time() - t0
     hpath = os.path.join(s.d, "holders", f"{os.getpid()}.json")
     with open(hpath, "w") as f:
-        json.dump({"pid": os.getpid(), "name": name, "slots": need, "started": time.time(), "estimate": est,
-                   "kind": opts["kind"]}, f)
+        # (a place's: no slots, as a tool from before Stage 541 adds them up)
+        json.dump({"pid": os.getpid(), "name": name, "slots": 0 if in_quick else got, "places": got if in_quick else 0,
+                   "started": time.time(), "estimate": est and est * need / got, "kind": opts["kind"]}, f)
+    if got < need:
+        cmd = with_jobs(cmd, asked, got)
+        print(f"slots: {name}: starts on {got} (asked {need}): no wait for the rest", file=sys.stderr, flush=True)
     tree = None
     t1 = time.time()
     try:
-        env = dict(os.environ, SLOTS_HELD=str(need))
+        env = dict(os.environ, SLOTS_HELD=str(got))
         if opts["build"]:
             # (Stage 432) the tree's lock, once the slots are held: whoever holds a tree waits for nothing more
             tree = tree_lock(opts["build"], name)
@@ -584,7 +656,8 @@ def run(argv):
             os.replace(tmp, compile_table_path())
         except OSError:
             pass
-    log({"at": int(t0), "key": key, "kind": opts["kind"], "slots": need, "wait_s": round(wait_s, 1),
+    log({"at": int(t0), "key": key, "kind": opts["kind"], "slots": got, "asked": need, "quick": in_quick or None,
+         "wait_s": round(wait_s, 1),
          "run_s": round(run_s, 1), "rc": rc, "estimate": est and round(est, 1), "local": local or None,
          "wait_est": round(min(wait0, 1e6), 1),
          "reason": os.environ.get("REASON") if local else None, "worktree": os.path.basename(ROOT)})
@@ -947,10 +1020,11 @@ def foreign(argv):
 def status():
     s = Slots()
     hs = s.holders()
-    print(f"slots: {s.free_count()} of {SLOTS} free")
+    print(f"slots: {s.free_count()} of {SLOTS} free; places for what is soon done: {s.free_count(quick=True)} of {QUICK}"
+          + ("" if quick_open(s.d) else " (closed: the GPU is held, or a game's window is open)"))
     for h in with_estimates(hs, history()):
         left = h["estimate"] - (time.time() - h["started"])
-        print(f"  holds {h['slots']}: {h['name']} (pid {h['pid']}, for {time.time() - h['started']:.0f} s, "
+        print(f"  holds {h['slots'] or str(h.get('places')) + ' beside'}: {h['name']} (pid {h['pid']}, for {time.time() - h['started']:.0f} s, "
               + (f"about {left:.0f} s left)" if left > 0 else f"over its {h['estimate']:.0f} s)"))
     for _, q in s.queue():
         print(f"  waits for {q['slots']}: {q['name']} (pid {q['pid']}, for {time.time() - q['asked']:.0f} s)")
@@ -977,6 +1051,10 @@ def report(hours=24.0):
         # (Stage 283) a refusal costs what was waited first: at once is the rule's aim
         print(f"refused (sent to GitHub's runners): {len(refused)}, {len(refused) - len(late)} at once, {len(late)} "
               f"after waiting ({sum(late) / 60:.0f} min waited for nothing)")
+    ran = [h for h in history() if h.get("asked") and h.get("at", 0) > time.time() - hours * 3600]
+    if ran:
+        print(f"(Stage 541) {sum(h['slots'] < h['asked'] for h in ran)} of {len(ran)} runs started on fewer slots than "
+              f"they asked, {sum(bool(h.get('quick')) for h in ran)} in the places for what is soon done")
     # (Stage 373) the GPU's waits by class, and who waits for it now
     for cls, wait_h, run_h, n in gpu_waits(history(), time.time() - hours * 3600):
         print(f"the GPU, {cls}: {n} runs waited {wait_h:.1f} h for {run_h:.1f} h of running")
@@ -1156,6 +1234,54 @@ def history_of(d):
         return []
 
 
+def free_cores_self_test():
+    """(Stage 541) A build starts on the slots that are free; what is soon done has places beside them."""
+    import tempfile
+    build = ["cmake", "--build", "b", "-j", "6", "--target", "6"]
+    assert with_jobs(build, 6, 4) == ["cmake", "--build", "b", "-j", "4", "--target", "6"] and build[4] == "6"
+    assert with_jobs(["p.py", "--jobs", "6"], 6, 3) == ["p.py", "--jobs", "3"]
+    assert with_jobs(["./gates.sh"], 6, 3) is None and with_jobs(["make", "-j", "8"], 6, 3) is None
+    assert quick_run("build", 0.0) == quick_run("pictures", QUICK_S) == (QUICK > 0)
+    assert not any(quick_run(k, e) for k, e in (("build", QUICK_S + 1), ("build", None), ("test", 1), ("gate", 1)))
+    with tempfile.TemporaryDirectory() as d:
+        assert quick_open(d, []) and not quick_open(d, [(1, "godot --path x")])
+        for pid, is_open in ((os.getpid(), False), (2 ** 30, True)):  # held; its holder gone
+            with open(os.path.join(d, "gpu.json"), "w") as f:
+                json.dump({"pid": pid}, f)
+            assert quick_open(d, []) == is_open
+    if SLOTS < 8:
+        return  # (a machine of a few cores: the widths below are ten slots')
+    # whole runs of this file, their slots held here: what each runs is told its own jobs
+    with tempfile.TemporaryDirectory() as d:
+        for sub in ("queue", "holders"):
+            os.makedirs(os.path.join(d, sub))
+        env = dict(os.environ, SLOTS_DIR=d)
+        for k in ("SLOTS_HELD", "LOCAL", "SLOTS_WAIT_MOST_S"):
+            env.pop(k, None)
+        say = os.path.join(d, "say.py")
+        with open(say, "w") as f:
+            f.write("import os, sys\nprint(sys.argv[2], os.environ['SLOTS_HELD'])\n")
+
+        def ask(kind, est, most="3"):
+            r = subprocess.run([sys.executable, "-I", os.path.abspath(__file__), "run", "--slots", "6", "--kind", kind,
+                                "--name", kind, "--estimate", str(est), "--most", most, "--", sys.executable, "-I", say,
+                                "-j", "6"], env=env, capture_output=True, text=True)
+            return r.returncode, r.stdout.split()
+        other = Slots(d)
+        assert ask("build", 100, "200") == (0, ["6", "6"])          # all free: its whole width
+        assert other.try_take(SLOTS - 4) and ask("build", 100, "200") == (0, ["4", "4"])
+        assert ask("test", 1)[0] == 75                              # (a test waits for its width)
+        other.release()
+        assert other.try_take(SLOTS - 2) and ask("build", 16, "18")[0] == 75  # under LEAST, and not soon done
+        if QUICK and quick_open(d):                                 # (a game open on this machine: closed)
+            assert ask("build", 1) == (0, [str(QUICK), str(QUICK)])
+            last = json.loads(open(os.path.join(d, "history.jsonl")).readlines()[-1])
+            assert (last["slots"], last["asked"], last["quick"]) == (QUICK, 6, True), last
+            assert ask("test", 1)[0] == 75
+        assert Slots(d).free_count() == 2 and Slots(d).free_count(quick=True) == QUICK
+        other.release()
+
+
 def self_test():
     import tempfile
     # a build's estimate: its objects' last times over the cores, the longest at least; an unknown one the median
@@ -1203,6 +1329,7 @@ def self_test():
         a.release()
         assert b.free_count() == SLOTS - 1
         b.release()
+    free_cores_self_test()
     # (Stage 307) a run with its own bound (--most) and estimate: every slot held, a known long wait refused at once; a
     # wait of unknown length given up once it passes the bound less the run, with no grace
     with tempfile.TemporaryDirectory() as d:
@@ -1268,7 +1395,7 @@ def self_test():
                  "try:\n    fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB); print('taken')\n"
                  "except BlockingIOError:\n    print('held')\n")
         held = subprocess.run([sys.executable, "-I", "-c", probe, tree_lock_path(tree, d)], capture_output=True, text=True)
-        assert held.stdout.strip() == "held", held
+        assert held.stdout.strip() == "held" and not tree_free(tree, d), held
         assert read_json(tree_lock_path(tree, d) + ".who")["name"] == "self-test"
         saved = os.environ.get(TREES_ENV)
         os.environ[TREES_ENV] = tree_env(tree, {})[TREES_ENV]
@@ -1279,7 +1406,7 @@ def self_test():
             os.environ[TREES_ENV] = saved
         os.close(fd)
         free = subprocess.run([sys.executable, "-I", "-c", probe, tree_lock_path(tree, d)], capture_output=True, text=True)
-        assert free.stdout.strip() == "taken", free
+        assert free.stdout.strip() == "taken" and tree_free(tree, d), free
         assert tree_env(tree, {TREES_ENV: "/x"})[TREES_ENV] == os.pathsep.join(["/x", os.path.realpath(tree)])
     print("slots: self-test ok")
     return 0
