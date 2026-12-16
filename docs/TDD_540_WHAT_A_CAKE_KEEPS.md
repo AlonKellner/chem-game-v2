@@ -46,7 +46,15 @@ A funnel's paper and a tip's orifice have no such cut: their rates fall to nothi
 
 ## 4. Records
 
-@RECORDS@
+Every golden record is as it was, digest for digest, but the four experiments that filter by suction. **sulfate** and
+**gravimetric** move in their digest alone, no reading. Two move beyond their resolution, for the user to approve:
+
+| | What moves most | What the experiment finds |
+|---|---|---|
+| **alum** (228 resolutions) | its wait to dry ends 119 s later, at 16,588 s for 16,469; its bath has 2.3 g less ice | the yield 79.938 % for 79.941; 11.627 waters a formula for 11.627 |
+| **ammine** (15) | its bath has 0.15 g less ice | the yield 75.419 % for 75.420; 25.86 % copper for 25.86 |
+
+The cakes keep all their pores hold, so they dry longer.
 
 ## Phases
 
