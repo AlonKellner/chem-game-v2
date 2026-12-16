@@ -110,7 +110,7 @@ solution, then recover pure water and grow copper sulfate crystals.
     rate reads, by a hundredth of its gas; and a gas burned as its mouth brings it (§11) by what crossed in the step as
     a part of what fills its cell to the outside's fraction, the most an exchange may, or as a trace of its gas where
     that is less: the last of alum's trihydrate and the room's ethanol burning in its dish held it at 465 steps of ten
-    seconds, 88 now) (Stage 175,
+    seconds, 87 now) (Stage 175,
     `docs/TDD_175_RATES_MEASURED.md`: **a rated reaction, by what its step held**. Its law integrates its own
     species over the step and holds its driver as the step began (§7), so what a long step misjudges is how far
     the driver moved, not how far each amount about it did. Where every rated reaction of a cell took what its

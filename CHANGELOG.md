@@ -4,12 +4,11 @@
 
 - `docs/TDD_515_ALUM_HELD_BY_TRACES.md` (R-CORE-1; GAME_SPEC §3, §7, §11). Alum, the slowest experiment at 100x, was held
   by things no instrument reads.
-  - **Its dish after the flame**: 88 steps of ten seconds where it took 465; its wash 26 (198), its second wash 273 (420).
+  - **Its dish after the flame**: 87 steps of ten seconds where it took 465; its wash 26 (198). Its second wash takes the
+    420 it did.
   - **A gas burned as its mouth brings it** no longer holds the step by its swing from nothing, only by how nearly a step
     fills the cell; its burning's rate is read from its law.
-  - **New crystals are counted over the step**, as what they grow by is: a long step bore more than its solution would.
-    Alum out of water and ethanol at steps of 2 s: 2.33 g against 2.30 at short steps (2.57 before).
-  - Magnesium's flare in guided steps: 7.4 resolutions from its converged run (14 before).
+  - No experiment's answer changes: the readings that move do so by the steps the guide takes.
 
 ## 0.520.0 (2026-12-15, Stage 520; spectra whose terms are open)
 
