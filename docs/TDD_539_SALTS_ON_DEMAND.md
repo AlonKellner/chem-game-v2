@@ -108,6 +108,8 @@ whose constant and heat leave it no entropy.
 unit cell's, held to the cell by a test.
 
 **The look is a design, not a measurement:** no openly licensed spectrum was read. Each colour is the one textbooks name.
+A yellow salt's is a white powder's light less a band in the violet and blue, where such a solid absorbs. First placed as a rise
+in the red, silver iodide looked peach and barium chromate orange.
 
 **What it does not do:** a salt comes out at equilibrium, at once. Supersaturation that lasts, and crystals that grow, are
 T-GEN-5's.
@@ -119,6 +121,10 @@ T-GEN-5's.
   basic carbonate, one solid of both; the table has no constant for one.
 - **An estimate of strontium sulfate's density** (Stage 519, from its ions) is 3.65 g/cm³ against its crystal's 3.98: 8 %, the
   method's own error.
+
+- **No experiment's finding moved.** Of 91, 78 moved in their digest alone, as whenever a species is added; no reading passed its
+  resolution, the most 0.29 of it (the heating curve).
+- **No experiment runs slower in steps:** alum's are 20,822 as before. `table_cost` holds (Stage 525).
 
 ## 6. Tests
 
@@ -135,7 +141,7 @@ T-GEN-5's.
 - Which constants are for the fresh precipitate and which for an aged mineral: `minteq.v4.dat` has both for some, and a
   student sees the fresh one. **Settled:** the fresh one, for manganese's and iron(II)'s carbonates.
 - Constants with no heat of solution (written `-0 kJ`: not measured, never zero). **Settled:** §4's second column.
-- The cost: some thirty more candidate solids. A cell should pay only for those whose ions it holds (Stage 525). **Settled:** by `table_cost` and the experiments' pace (§8).
+- The cost: some thirty more candidate solids. A cell should pay only for those whose ions it holds (Stage 525). **Settled:** it does (§5).
 
 ## 8. Phases
 
@@ -144,5 +150,5 @@ T-GEN-5's.
 | 539.1 | Each constant read at its source and set against a second one | done |
 | 539.2 | The short row, the anchor, the reaction made with it; their tests | done |
 | 539.3 | The salts, their densities and their look | done |
-| 539.4 | The readings that move; the records; pace on alum and the bell jar | |
+| 539.4 | The readings that move; the records; pace on alum and the bell jar | done: none past its resolution |
 | 539.5 | The user's look and sign-off | |
