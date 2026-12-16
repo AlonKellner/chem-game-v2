@@ -2459,6 +2459,30 @@ holes.
 **Design.** The flame's fields off the line where one opening sets both (`field/bunsen/sides`): one side with its gas at
 the ladder's first rung, one with it wide open, at the line's own airs.
 
+## A flame's limits (Stage 531)
+
+**Measured:** D. Vozone's thesis (Instituto Superior Técnico, Lisbon; the repository's open copy, read 2026-12-16) on
+natural gas with hydrogen in Bunsen burners of 7, 10 and 14 mm, equivalence ratios 0.8 to 1.3. With the gradient of the
+stream's speed at the wall, `g = 4 V / (π R³)`, the three tubes' points fall on one line each, which he fits (his eqs 3.6
+and 3.10, here with no hydrogen), 1/s:
+
+| | Fit | φ 0.8 | 1.0 | 1.2 |
+|---|---|---|---|---|
+| strikes back under g_F | −3807 φ² + 7729 φ − 3461 | 286 | 461 | 332 |
+| blows off over g_B | 6036 φ − 4050 | 779 | 1,986 | 3,193 |
+
+**Checked against:** a 2017 review of flashback in boundary layers (University of California, Irvine), which gives
+methane's most as some 400 1/s: this fit's is 462, 15 % over. That the gradient alone decides it, whatever the tube, is
+Lewis and von Elbe's, as NACA Report 1300 (1957, pages 200 to 210) sets out. **Confidence:** medium. A fit's value between
+its points, one laboratory's, cold tubes: a hot mouth strikes back at a faster stream.
+
+**Read past its range:** the Bunsen's mixtures are φ 1.18 (its air wide open) and richer. g_F past 1.3 is the parabola's
+own, nought at 1.36; g_B past 1.3 is the line's, and no Bunsen stream comes near it.
+
+**Design:** a barrel of 100 mm from jet to mouth; 3.66, a laminar stream's Nusselt number in a tube of one temperature.
+
+**Gated:** `measured: a natural gas flame strikes back and blows off at Vozone's gradients`.
+
 ## A flame's fields (Stage 313)
 
 `data/flame.json`'s `field`; the solver in `native/game/src/flame_field.cpp` (run at build time by `chem_flamegen`,

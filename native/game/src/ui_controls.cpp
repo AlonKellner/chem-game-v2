@@ -470,6 +470,11 @@ auto Ui::Impl::type_supply(Ui::Key key, uint32_t codepoint) -> bool {
 
 auto Ui::Impl::spirit_rects(int index, Rect &light, Rect &snuff) const -> bool {
 	const ItemView &v = view.items[static_cast<size_t>(index)];
+	if (Rect air; collar_rect(index, air)) { // (Stage 531) a Bunsen's, its gas on: lit at its mouth, or blown out
+		light = Rect{ READOUT.x + 90, air.y + 30, 90, 30 };
+		snuff = Rect{ READOUT.x + 190, air.y + 30, 90, 30 };
+		return v.valve > 0.0;
+	}
 	if (index != selected || !v.spirit || (v.place != "bench" && v.place != "under") || draft.edit != Draft::None) {
 		return false;
 	}

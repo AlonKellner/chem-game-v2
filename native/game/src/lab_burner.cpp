@@ -23,6 +23,32 @@ auto Lab::Impl::heated_k(const Item &x) const -> double {
 	return kelvin(v.rings.empty() || !knob_on(v, knobs::Knob::WallCapacity) ? lowest_cell(v) : v.rings.front());
 }
 
+// (Stage 531, GAME_SPEC §7, A flame's limits) where its flame is as its gas and air leave it now: its gas shut, nowhere
+// (opened, it lights at its mouth); at its mouth, struck back where its stream is slower there than its flame, out where it
+// is faster than its flame holds. What it has come to it stays in: a flame down its barrel burns on at its jet however its
+// valve is turned, and one that is out is out, until its gas is shut or it is lit
+auto Lab::Impl::hold_flame(Item &x) -> void {
+	const bool burns = knob_on(x, knobs::Knob::BurnerGas), limits = knob_on(x, knobs::Knob::BurnerLimits);
+	if (!(x.valve > 0.0) || !burns || (!limits && x.gas.stands == Item::IN_BARREL)) {
+		x.gas.stands = Item::AT_MOUTH;
+	}
+	if (!(x.valve > 0.0) || !burns || !limits || x.gas.stands != Item::AT_MOUTH) {
+		return;
+	}
+	switch (flame::holds(flame::stream_at(flame::gas_at(x.valve, x.air_open(), x.gas.ml_min), x.gas.ml_min))) {
+		case flame::Holds::StrikesBack:
+			x.gas.stands = Item::IN_BARREL;
+			note(Notice::Warning, x.id, x.id + "'s flame strikes back: with so little gas and so much air its stream is slower than its flame, which burns down its barrel to its jet and heats the metal; shut its gas, then open it with less air or more gas");
+			break;
+		case flame::Holds::BlowsOff:
+			x.gas.stands = Item::OUT;
+			note(Notice::Warning, x.id, x.id + "'s flame is blown off: its stream is faster than its flame holds; its gas goes unburnt into the room until it is shut or lit");
+			break;
+		case flame::Holds::Port:
+			break;
+	}
+}
+
 auto Lab::Impl::set_burner(Item &x) -> void {
 	if (!x.gas.on || x.retired) {
 		return;
@@ -38,6 +64,12 @@ auto Lab::Impl::set_burner(Item &x) -> void {
 		}
 	};
 	const bool burns = knob_on(x, knobs::Knob::BurnerGas);
+	hold_flame(x); // (Stage 531)
+	const bool out = x.gas.stands == Item::OUT, in_barrel = x.gas.stands == Item::IN_BARREL;
+	const uint16_t off = w.meta(x.cell).off, want = static_cast<uint16_t>((off & ~process_bit(Process::Reaction)) | (out ? process_bit(Process::Reaction) : 0));
+	if (off != want) {
+		w.set_off(x.cell, want); // (out: its gas passes its zone unburnt, to the room's air)
+	}
 	// its edge to the vessel over it, led from what heats it
 	if (x.under >= 0 && open(x.heats)) {
 		const Edge &e = w.edges()[static_cast<size_t>(x.heats.index)];
@@ -57,7 +89,7 @@ auto Lab::Impl::set_burner(Item &x) -> void {
 		w.set_feed(x.gas.feed, gas.mol_s, x.gas.air);
 	}
 	const double air_k = kelvin(air), room_k = w.meta(room).reservoir_temperature;
-	if (!(gas.mol_s > 0.0)) {
+	if (!(gas.mol_s > 0.0) || out) {
 		// no flame: what stands in it comes to the air's temperature, as fast as its least gas would carry its heat away
 		const flame::Gas least = flame::gas_at(1e-9, 1e-9, x.gas.ml_min);
 		set_if(x.gas.plume, least.mol_s * flame::methane_j_mol(table()) / (b.adiabatic_k - T0));
@@ -67,8 +99,11 @@ auto Lab::Impl::set_burner(Item &x) -> void {
 		}
 		return;
 	}
-	const flame::Flame f = flame::burnt(gas, flame::methane_j_mol(table()), shimmer::bunsen_light(x.air_open()), air_k, b.bore, b.gap);
+	const flame::Flame f = flame::burnt(gas, flame::methane_j_mol(table()), in_barrel ? 0.0 : shimmer::bunsen_light(x.air_open()), air_k, b.bore, b.gap);
 	const double light = f.radiant * f.released_w / (f.kelvin - room_k);
+	// (Stage 531: burning at its jet, what its barrel leaves of its burnt gas's heat is at its mouth, none of its light;
+	// the barrel's share goes to the room's air with its plume's)
+	const double left = in_barrel ? flame::left_by_barrel(f, air_k) : 1.0;
 	double into = 0.0, plume = f.carries_w_k; // W/K, from the flame to what stands over it and to the air
 	if (over) {
 		const Item &v = items[static_cast<size_t>(x.under)];
@@ -77,7 +112,8 @@ auto Lab::Impl::set_burner(Item &x) -> void {
 		const double radius = chem::portable::cbrt(std::max(v.nominal_ml, 1.0) * 1e-6 / (2.0 * PI)); // (no glassware: its volume's cylinder, as tall as it is wide)
 		const double m2 = g != nullptr ? flame::reached_m2(f, *g) : flame::reached_m2(f, radius, 2.0 * radius);
 		// (H10 off: its gas leaves at the temperature of what it heats)
-		into = f.carries_w_k * (knob_on(x, knobs::Knob::BurnerExhaust) ? flame::taken_share(f, m2, wall_k) : 1.0);
+		const double mouth_k = air_k + left * (f.kelvin - air_k), over_wall = in_barrel ? std::max((mouth_k - wall_k) / (f.kelvin - wall_k), 0.0) : 1.0;
+		into = over_wall * f.carries_w_k * (knob_on(x, knobs::Knob::BurnerExhaust) ? flame::taken_share(f, m2, wall_k) : 1.0);
 		plume = std::max(f.carries_w_k - into * (f.kelvin - wall_k) / (f.kelvin - air_k), 0.0);
 		if (!knob_on(x, knobs::Knob::BurnerLosses)) {
 			into += plume + light; // (H9 off: those two held off, set_knobs' masks)
@@ -100,10 +136,18 @@ auto Lab::Impl::follow_burners() -> void {
 			continue;
 		}
 		const double seconds = sim->flows_seconds();
-		x.gas.released_j += released_w(x.cell) * seconds;
+		const double released = released_w(x.cell);
+		x.gas.released_j += released * seconds;
 		x.gas.vessel_j += vessel_w(x) * seconds;
 		x.gas.plume_j += edge_w(x.gas.plume, x.cell) * seconds;
 		x.gas.light_j += edge_w(x.gas.radiates, x.cell) * seconds;
+		// (Stage 531) its gas fed from a main that holds some, and none of it burned: no oxygen left in the room's air, and
+		// its flame is out
+		const Edge &feed = world().edges()[static_cast<size_t>(x.gas.feed.index)];
+		if (x.gas.stands != Item::OUT && feed.open && feed.feed > 0.0 && seconds > 0.0 && !(released > 0.0) && knob_on(x, knobs::Knob::BurnerGas) && world().snapshot_cell(x.gas.main).amount[static_cast<size_t>(chem::builtin::methane.index)] > 0) {
+			x.gas.stands = Item::OUT;
+			note(Notice::Warning, x.id, x.id + "'s flame goes out: the room's air has no oxygen left for it; its gas goes unburnt into the room until it is shut");
+		}
 	}
 }
 

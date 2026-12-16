@@ -362,6 +362,9 @@ std::string Lab::report() const {
 			if (item.collar >= 0.0) { // (Stage 523)
 				j["collar"] = item.collar;
 			}
+			if (item.gas.on && item.gas.stands != Item::AT_MOUTH) { // (Stage 531)
+				j["flame"] = item.gas.stands == Item::IN_BARREL ? "struck_back" : "out";
+			}
 			j["under"] = item.under >= 0 ? json(m.items[static_cast<size_t>(item.under)].id) : json(nullptr);
 			if (item.spirit.on) { // (Stage 124) a spirit burner: its flame and what its bottle holds
 				const ItemView v = m.item_view(item, false, false);

@@ -27,7 +27,7 @@
 	{"frames": 60, "mark": "set"},
 	{"frames": 20, "mark": "set", "shot": "gas_air-full-air-000"},
 	{"frames": 10, "mark": "set"},
-	{"do": {"do": "valve", "burner": "burner", "to": 0.1}},
+	{"do": {"do": "valve", "burner": "burner", "to": 0.15}},
 	{"do": {"do": "collar", "burner": "burner", "to": 1.0}},
 	{"frames": 60, "mark": "set"},
 	{"frames": 20, "mark": "set", "shot": "gas_air-low-air-100"},

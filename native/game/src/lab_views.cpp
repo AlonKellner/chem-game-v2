@@ -519,6 +519,8 @@ auto Lab::Impl::item_view(const Item &item, bool shaped, bool bubbling, bool lit
 	v.valve = item.valve;
 	v.air = item.air_open(); // (Stage 523)
 	v.collared = item.collar >= 0.0;
+	v.struck_back = item.gas.on && item.gas.stands == Item::IN_BARREL; // (Stage 531)
+	v.blown_out = item.gas.on && item.gas.stands == Item::OUT;
 	v.flame_load = item.flame_load; // (Stage 82)
 	v.lamp = item.lamp; // (Stage 85)
 	v.oven = item.oven;

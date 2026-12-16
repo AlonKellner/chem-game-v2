@@ -550,7 +550,7 @@ auto Ui::Impl::compose() -> void {
 			}
 		} else if (v.kind == "burner") {
 			thing(who, "body", OpticsBody::Slab, r, 3.0f * ks, "burner_metal", nullptr, in_hand);
-			if (v.valve > 0.0) {
+			if (v.flame_shows()) { // (Stage 531: none over its mouth where it is down its barrel, or out)
 				// its flame: from a sooty yellow, barely open, to a blue, wide open (Stage 313: its field's, its mantle the body
 				// its metals glow in)
 				const size_t k = flame_bodies(who, v, r, in_hand, flame_gap_m(i), flame_over_m(i));

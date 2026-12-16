@@ -1583,7 +1583,7 @@ bool Lab::Impl::cmd_flame_test(const json &c, std::string &why) {
 		why = refuse("has_no_flame_flame_test_made", "\"{id}\" has no flame for it: a flame test is made in a gas burner's", { { "id", flame.id } });
 		return false;
 	}
-	if (!(flame.valve > 0.0)) {
+	if (!(flame.valve > 0.0) || flame.gas.stands != Item::AT_MOUTH) { // (Stage 531: out, or down its barrel)
 		why = refuse("burner_not_lit", "the burner {id} is not lit", { { "id", flame.id } });
 		return false;
 	}
@@ -1703,6 +1703,29 @@ bool Lab::Impl::cmd_light(const json &c, std::string &why) {
 		return false;
 	}
 	Item &x = items[static_cast<size_t>(burner)];
+	if (x.gas.on && x.valve > 0.0 && knob_on(x, knobs::Knob::BurnerGas)) {
+		// (Stage 531, GAME_SPEC §13, The Bunsen burner) a Bunsen's, its gas on: a match held to its mouth, or its flame blown out
+		if (x.gas.stands == Item::IN_BARREL) {
+			why = refuse("burns_in_its_barrel", "{id} burns inside its barrel: shut its gas first", { { "id", x.id } });
+			return false;
+		}
+		if ((what == "light") == (x.gas.stands == Item::AT_MOUTH)) {
+			why = what == "light" ? refuse("burner_lit_already", "{id} is lit", { { "id", x.id } }) : refuse("burner_out_already", "{id} is out, its gas on: light it, or shut its gas", { { "id", x.id } });
+			return false;
+		}
+		if (!on_bench(x, why) || !boundary(why)) {
+			return false;
+		}
+		x.gas.stands = what == "light" ? Item::AT_MOUTH : Item::OUT;
+		record(x.id, "light", what == "light" ? 1.0 : 0.0, "player");
+		if (what == "light") {
+			note(Notice::Event, x.id, "a match is held to " + x.id + "'s mouth");
+		} else {
+			note(Notice::Warning, x.id, x.id + "'s flame is blown out, its gas still on: it goes unburnt into the room until it is shut or lit");
+		}
+		set_burner(x);
+		return true;
+	}
 	if (!x.spirit.on) {
 		why = refuse("not_spirit_burner", "\"{id}\" is not a spirit burner: {value}", { { "id", x.id }, { "value", (what == "light" ? "it lights as its valve opens" : "its valve closes it") } });
 		return false;
