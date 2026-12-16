@@ -30,6 +30,7 @@ public:
 	void drop(int mark) override;
 	void frame(double seconds) override;
 	double least_s() const override;
+	bool hand_acts() override;
 	const OpticsScene &scene() override;
 	double lab_s() const override;
 	// why a screen could not be placed at a mark, or stood elsewhere than the first had once placed ("": neither)
@@ -48,6 +49,7 @@ private:
 	struct Step {
 		std::vector<Input> inputs;
 		double seconds = 0.0;
+		bool acts = false; // a press, a release or a key among them, not a pointer's way alone
 		int64_t ticks = -1; // the lab's clock as it began (after its inputs)
 	};
 	// where the playing screen stood with no hand at work, and every frame it played since
