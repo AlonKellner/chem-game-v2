@@ -7,7 +7,7 @@
   - The four models of how a mixture departs from an ideal one (Pitzer, Born, NRTL, Redlich and Kister) each have a file
     of their own behind one interface. Another, estimated or a pack's, is a file and a row.
   - One test holds every model of the list: its activities, heats and volumes are the derivatives of one energy.
-  - A step costs 0.6 to 0.7 % more.
+  - A step costs 0.5 to 0.8 % more.
 
 ## 0.545.5 (2026-12-16, Stage 539; two clear solutions mixed give their precipitate)
 
