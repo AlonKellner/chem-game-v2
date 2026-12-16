@@ -10,13 +10,15 @@ Alum played by its script with the room a hair warmer or colder; when the wait e
 
 | Room nudged, K | Until now | Now |
 |---|---|---|
-| 0 | 14,672.0 | @0@ |
-| +1e-9 | 14,672.1 | @1e-9@ |
-| +1e-5 | 14,762.7 | @1e-5@ |
-| +1e-4 | 14,672.4 | @1e-4@ |
-| +1e-3 | 14,766.0 | @1e-3@ |
-| −1e-3 | 14,759.4 | @-1e-3@ |
-| +1e-2 | 14,705.3 | @1e-2@ |
+| 0 | 14,672.0 | 14,791.9 |
+| +1e-9 | 14,672.1 | 14,791.9 |
+| +1e-5 | 14,762.7 | 14,791.8 |
+| +1e-4 | 14,672.4 | 14,791.8 |
+| +1e-3 | 14,766.0 | 14,791.4 |
+| −1e-3 | 14,759.4 | 14,792.3 |
+| +1e-2 | 14,705.3 | 14,787.9 |
+
+Now the wait shortens by 400 s a kelvin, at every size of nudge.
 
 Every cell after every step, two plays side by side: they go together through both washes and part in one step, the last
 of the second wash's draining. The crucible's frit passes 0.355 mL a second. The lab cut that to nothing where a step began
