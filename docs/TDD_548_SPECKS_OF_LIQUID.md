@@ -1,13 +1,17 @@
 # TDD 548: a speck of liquid is no wet vessel
 
-GAME_SPEC §6 (A vessel's mouth), §13 (the walls' contacts); R-CORE-1. Stage 540 found alum's drying wait to have two
-answers 90 s apart, where Stage 419's survey (each room nudged by 1e-9 K) had seen nothing: that nudge shifts the steps by
-less than shows. This stage nudges every experiment by 1e-5 and 1e-3 K.
+GAME_SPEC §6 (A vessel's mouth), §13 (the walls' contacts); R-CORE-1. Alum's drying wait had two answers 90 s apart, where
+Stage 419's survey (each room nudged by 1e-9 K) had seen nothing: that nudge shifts the steps by less than shows. This stage
+nudges every experiment by 1e-5 and 1e-3 K.
+
+Alum's own cause was a filter's last draining step (Stage 508, §6 of its document). Stage 540 found it too, on a main without
+Stage 508, and mended it in the kernel; it was not landed, Stage 508's rule doing the same.
 
 ## 1. The survey
 
-The 80 experiments with a bench and a tutorial, each played twice, on Stage 540; the most a reading moved from its record,
-in its resolutions. Alum and ammine are Stage 540's own change, the same nudged or not. The others past a half:
+The 80 experiments with a bench and a tutorial, each played twice, on main at Stage 529 with Stage 540's drain; the most a
+reading moved from its record, in its resolutions. Past a half, but for alum and ammine (the drain's own change, the same
+nudged or not):
 
 | Experiment | 1e-5 K | 1e-3 K | What it is |
 |---|---|---|---|
@@ -40,7 +44,12 @@ at all as a wet vessel:
    gram at once and reads 54 °C for 77; at a hundredth, 75, and specific_heat plays a command more.
 2. The wall touches the liquid by the share of the floor it covers, Stage 160's measure: all of it from a micron deep.
 
-Nudged by nothing, 1e-5 and ±1e-3 K, the dried crucible reads 418.54, 418.40, 418.44 and 418.54 °C.
+On main with Stages 508, 509, 513 and 522, nudged by nothing, 1e-5 and ±1e-3 K, the dried crucible reads 418.54, 418.40,
+418.44 and 418.54 °C.
+
+Alum there, by Stage 508's rule alone: its play ends at 18,628, 18,628, 18,623 and 18,632 s, in proportion to the nudge, its
+bath's water within 0.13 g. No other of the nine played again jumps (ammine, gravimetric, sulfate, copper_cycle, separate,
+heating_curve, specific_heat).
 
 ## 4. Tests
 
@@ -53,12 +62,14 @@ Nudged by nothing, 1e-5 and ±1e-3 K, the dried crucible reads 418.54, 418.40, 4
 ## 5. Open
 
 - **separate's last drop.** Its wait ends as the funnel's water falls under 0.05 g, which is as the last drop leaves it: the
-  flask is read with that drop in it or not. Nothing is lost, and it lands a tenth of a second later.
+  flask is read with that drop in it or not. Nothing is lost, and it lands a tenth of a second later. Played again on the
+  main of §3 it moved 0.19 at most: the drop fell on one side at all four.
+- The other 71 experiments were not nudged again on that main.
 
 ## 6. Records
 
-Four move within their resolution: heating_curve (0.72: 0.007 g of its ice), magnesium_oxide (0.33: 0.03 °C), sulfate (0.13)
-and gravimetric (0.12). None beyond it but Stage 540's own two.
+Against main's, within their resolution: heating_curve (0.72: 0.007 g of its ice), magnesium_oxide (0.33: 0.03 °C), sulfate
+(0.13) and gravimetric (0.12). Alum, ammine and specific_heat move by digest only. None of the nine is beyond it.
 
 ## Phases
 
@@ -67,5 +78,5 @@ and gravimetric (0.12). None beyond it but Stage 540's own two.
 | P1 | Every experiment nudged; where magnesium_oxide's and separate's plays part | done |
 | P2 | The rules | done |
 | P3 | Tests | done |
-| P4 | The goldens; records, with Stage 540's, on the merge with Stages 522 and 441 | goldens checked; records to make |
+| P4 | The goldens; records, on the merge with Stage 441 | nine goldens checked; records to make |
 | P5 | The user's look and sign-off | |
