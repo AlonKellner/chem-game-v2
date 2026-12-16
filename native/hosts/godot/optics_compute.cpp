@@ -901,6 +901,9 @@ void main() {
 				return;
 			}
 			waits = true;
+		} else if (params.rect < RECTS_MOST) {
+			lean_leave(at); // (its beam is to be traced, as an arrived one's)
+			return;
 		}
 	}
 	if (OPTICS_COLOUR_TURNS != 0 && waits_for == 1) {

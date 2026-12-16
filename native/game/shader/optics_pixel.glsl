@@ -626,6 +626,9 @@ float bubble_weight(float x_cm, float z_cm, float t, float n, float chord_cm, fl
 	float density = 3.14159265358979 * rz * rz / (BUBBLE_LANE_CM * u * BUBBLE_SLOT_S); // pi r^2 a bubble of a slot
 	float expected = 0.0;
 	for (int j = 0; j < BUBBLE_EACH; ++j) {
+		if (per_slot <= float(j)) {
+			break; // (Stage 537: nought from here on, its logarithms not taken)
+		}
 		expected = expected + bubble_share(per_slot, j);
 	}
 	expected = expected * density;
@@ -641,6 +644,11 @@ float bubble_weight(float x_cm, float z_cm, float t, float n, float chord_cm, fl
 	float first = max(floor((t - (z_cm + reach) / u) / BUBBLE_SLOT_S), last - float(BUBBLE_WINDOW - 1));
 	float sum = 0.0;
 	for (int i = lane - 1; i <= lane + 1; ++i) {
+		// (Stage 537) a lane beside whose nearest edge lies past a bubble's reach has none that reach here: seen close, a
+		// pixel's width small, most (a hair more than the reach is left: the same sum, to the bit)
+		if (i != lane && abs(x_cm - float(max(i, lane)) * BUBBLE_LANE_CM) > 1.001 * reach) {
+			continue;
+		}
 		for (int k = 0; k < BUBBLE_WINDOW; ++k) {
 			float slot = first + float(k);
 			if (slot > last) {
