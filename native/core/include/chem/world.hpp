@@ -116,6 +116,9 @@ struct Edge {
 	// every solid's (a cream leaves with the liquid it floats on, what lies on
 	// the floor under it does not); empty: every solid at `carried`
 	std::vector<double> carried_of = {};
+	// (Stage 540, GAME_SPEC §6 What a drain leaves) the volume of liquid of `a` it does not draw (m^3: what a filter's cake
+	// holds in its pores): it runs down to that and stands there, however long the step its last falls in; 0: all of it runs
+	double keeps = 0.0;
 	// Work done along it (GAME_SPEC §11, Stage 32: a stirrer's), W, from a to
 	// b; below 0, from b to a. Energy that crosses whatever the two ends'
 	// temperatures: it is not heat.
@@ -974,6 +977,8 @@ public:
 	// (Edge::carried_of: by species index, 0 up; empty, every solid at the
 	// drain's `carried`). After set_drain. Between steps.
 	Refusal set_drain_carried(EdgeId edge, std::span<const double> carried_of);
+	// (Stage 540) and the liquid it leaves (Edge::keeps, m^3; 0: none). Between steps.
+	Refusal set_drain_keeps(EdgeId edge, double keeps);
 	// A rigid cell left with no gas path to an elastic cell is sealed (Stage
 	// 28), at the room's pressure: refused (WouldSeal) when it is not full there
 	// (a starved one: the partial vacuum would come from nowhere).

@@ -1984,6 +1984,17 @@ Refusal World::set_drain_carried(EdgeId edge, std::span<const double> carried_of
 	return Refusal::None;
 }
 
+Refusal World::set_drain_keeps(EdgeId edge, double keeps) {
+	if (stepping()) {
+		return Refusal::MidStep;
+	}
+	if (edge.index < 0 || static_cast<size_t>(edge.index) >= edges_.size() || !edges_[static_cast<size_t>(edge.index)].open || !edges_[static_cast<size_t>(edge.index)].drain) {
+		return Refusal::UnknownEdge;
+	}
+	edges_[static_cast<size_t>(edge.index)].keeps = keeps > 0.0 ? keeps : 0.0;
+	return Refusal::None;
+}
+
 Refusal World::disconnect(EdgeId edge) {
 	if (stepping()) {
 		return Refusal::MidStep;

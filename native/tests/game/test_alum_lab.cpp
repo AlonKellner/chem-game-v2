@@ -86,6 +86,36 @@ TEST_CASE("a drained cake on its suction flask dries by the room's air the pump 
 	CHECK(l->view().conserved);
 }
 
+TEST_CASE("a cake drained on its suction flask keeps what its pores hold, whatever moment its wash began: washes a hair apart leave the same cake (Stage 540)") {
+	// the crystals' pores and the frit hold 0.6 mL and 2 g / 1.757 g/mL; the wash's last drops fell in a step of any part
+	// of its flow (0.06 mL at 1/6 s), so that two washes as alike as these left cakes 0.05 g apart
+	double least = 1e9, most = 0.0;
+	for (const double wash : { 5.00, 5.01, 5.02, 5.03, 5.04, 5.05 }) {
+		const std::string bench = R"({"format": "chem-bench/2", "grid": [28, 15], "room": {"celsius": 20, "air_mol": 1000},
+			"items": [
+				{"id": "on", "kind": "vessel", "glassware": "filter_crucible", "volume_ml": 30, "wall": "glass", "wall_g": 25, "at": [3, 1],
+					"contents": {"potassium_alum": {"g": 2.0, "particles": 2000}, "ethanol": {"g": )" + std::to_string(wash) + R"(}}},
+				{"id": "flask", "kind": "vessel", "glassware": "conical_flask", "volume_ml": 250, "wall": "glass", "wall_g": 100, "at": [3, 8]}
+			]})";
+		std::string why;
+		auto l = lab::Lab::open(bench, why);
+		REQUIRE_MESSAGE(l != nullptr, why);
+		REQUIRE_MESSAGE(l->command(R"({"do": "attach", "item": "on", "to": "flask"})", why), why);
+		REQUIRE_MESSAGE(l->run(static_cast<int64_t>(30.0 * lab::TICKS_PER_SECOND), why), why); // (guided steps, as a sped-up play's)
+		REQUIRE(!l->failed());
+		double left = 0.0;
+		for (const lab::ItemView &i : l->view().items) {
+			left = i.id == "on" ? lab::grams(i, "ethanol") : left;
+		}
+		MESSAGE("washed with " << wash << " g: " << left << " g of ethanol kept");
+		least = std::min(least, left);
+		most = std::max(most, left);
+		CHECK(l->view().conserved);
+	}
+	CHECK(least > 1.0);
+	CHECK(most - least < 0.004); // (what dries in the steps between)
+}
+
 TEST_CASE("acid poured on hot aluminate in portions brings the hydroxide down and takes it up again, every invariant held (Stage 130)") {
 	// (the fast equilibria through traces alone took over 1,024 rounds a step: P1 stopped the lab; acid on aluminate is
 	// its own equilibrium)

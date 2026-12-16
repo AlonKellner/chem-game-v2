@@ -819,6 +819,9 @@ the upper cell's solids the liquid takes with it its own share of what it **carr
 share from 0 to 1, what is suspended in it; all of them through an upside-down vessel's mouth), and
 solids run down **by themselves** at a rate of their own (their own volume a second: sediment over
 a lip), liquid or none. The rates and the share are set between steps by whoever owns the drain.
+**What a drain leaves** (Stage 540: `Edge::keeps`, a volume of the upper cell's liquid): it runs down to that and
+no further, whatever the step its last falls in. A filter's cake keeps what its pores hold (§13); a rate cut to
+nothing where a step began under it let the last step take up to its whole flow more.
 **A passing cell** (Stage 174: `CellMeta::passing`) is one its liquid only passes through: the air between a
 pouring lip or a tip and the vessel under it (§11, The air between), filled down one drain and emptied down
 another. What it holds as a step ends is the flow of those steps and no state of its own: the step's guide (§3)
@@ -5335,7 +5338,7 @@ cabinet, unlimited). Items:
   square; carried into it from a balance's pan, the balance stays on its own.
 - **A filter crucible** (Stage 85, glassware `filter_crucible`): a sintered glass crucible, its flat frit draining by
   Darcy's law under a water pump's suction and its liquid's own head; drained, it keeps its frit's water and its
-  cake's pores' (a wet cake, its porosity 0.5), which only drying takes. Bulb pipettes of 5 and 10 mL (ISO 648, Stage
+  cake's pores' (a wet cake, its porosity 0.5; Stage 540: just that, its drain's `keeps`, §6), which only drying takes. Bulb pipettes of 5 and 10 mL (ISO 648, Stage
   85) beside the 25. A pipette empty to its tolerance draws to its mark again. (Stage 130, the user's choice: "suction
   draws air") Drained on its flask, the pump draws the room's air through its cake by the frit's own law, Darcy's at the
   pump's difference, its water's permeability scaled by water's viscosity over air's (some 1.8 L a minute): the air

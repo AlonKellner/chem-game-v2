@@ -813,6 +813,7 @@ Record<chem::Edge> make_edge_record() {
 			return read;
 		}));
 	f.back().since(485);
+	f.push_back(num<E>("keeps", EDGE(keeps)).when([](const E &e) { return e.keeps > 0.0; }).since(540).checked([](const E &e, std::string &why) { return e.keeps >= 0.0 || (why = "the save holds a drain that leaves less than nothing", false); })); // (what a drain leaves)
 	f.push_back(num<E>("power", EDGE(power)).when([](const E &e) { return e.power != 0.0; }).since(32));
 	f.push_back(num<E>("exchange", EDGE(exchange)).when([](const E &e) { return e.exchange > 0.0; }).since(50));
 	f.push_back(num<E>("convection", EDGE(convection)).when([](const E &e) { return e.convection > 0.0; }).since(111));
