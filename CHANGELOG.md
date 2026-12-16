@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-16, Stage 539; two clear solutions mixed give their precipitate)
+## 0.545.5 (2026-12-16, Stage 539; two clear solutions mixed give their precipitate)
 
 - `docs/TDD_539_SALTS_ON_DEMAND.md` (T-GEN-3; GAME_SPEC §8 "A salt by its solubility"; R-GEN-1).
   - **Silver nitrate and potassium iodide give yellow silver iodide.** So do twenty-two other pairs that stayed clear: silver's
