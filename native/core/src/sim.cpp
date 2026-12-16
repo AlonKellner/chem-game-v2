@@ -1027,6 +1027,9 @@ int64_t Simulation::buffered_take(CellId cell, const Reaction &reaction, bool fo
 }
 
 void Simulation::react(bool again) {
+	if (!again) {
+		burn_asked_.clear(); // (Stage 533)
+	}
 	const SpeciesTable &table = world_.species();
 	const auto cells = static_cast<size_t>(world_.cell_count());
 	reaction_remainder_.resize(cells * reactions_.size(), 0.0);
@@ -1252,6 +1255,10 @@ void Simulation::react(bool again) {
 					nucleation_remainder = 0.0;
 				}
 			}
+			// (Stage 533) what a gas's first-order burning asks of the gas held, for its mouth (burned_in): past all of it, how fast
+			if (surface && !again && forward && kinetics.driver.index >= 0 && kinetics.driver_order == 1.0 && table.species(kinetics.driver).phase == Phase::Gas && wanted > 0.0) {
+				burn_asked_.push_back(BurnAsked{ static_cast<int32_t>(c), static_cast<int32_t>(r), kinetics.driver.index, wanted });
+			}
 			const bool corrected = guide_limits_.rate > 0.0; // (Stage 175: rates read at both ends of the step)
 			if (!corrected && (remainder > 0.0) != forward) {
 				remainder = 0.0;
@@ -1455,7 +1462,13 @@ void Simulation::react(bool again) {
 				// pieces (it was all counted again as crystals of the grain, its area some forty times larger); a
 				// supercooled liquid freezing from its first nucleus is its mush, as before
 				const SpeciesDef &solid = table.species(kinetics.in);
-				if (forward == (reaction.nu(kinetics.in) > 0) && solid.grain > 0.0 && solid.molar_volume > 0.0) {
+				// (Stage 533) New crystals start in a fluid. What another solid gives back of it (a metal's from its nitride, past
+				// the nitride's balance) comes on the grains there are, as its rate has it: counted as new crystals, a balance
+				// passed to and fro made more grains a step, the more the longer the step
+				const bool from_solid = grains > 0 && std::any_of(reaction.terms().begin(), reaction.terms().end(), [&](const Term &t) {
+					return (forward ? t.nu < 0 : t.nu > 0) && table.species(t.species).phase == Phase::Solid && !table.species(t.species).wall;
+				});
+				if (!from_solid && forward == (reaction.nu(kinetics.in) > 0) && solid.grain > 0.0 && solid.molar_volume > 0.0) {
 					const double per = MOL_PER_QUANTUM * solid.molar_volume, crystal = 0.5235987755982988 * solid.grain * solid.grain * solid.grain;
 					const double volume = static_cast<double>(world_.amount(cell, kinetics.in).quanta) * per;
 					const double before = static_cast<double>(had > 0 ? had : 0) * per;
@@ -2815,6 +2828,14 @@ std::vector<double> Simulation::burned_in(const Edge &e, const CellState &a, con
 				}
 			}
 		}
+		// (Stage 533) and a law of the first order in its gas at its own rate, k h what it asks of what is held: a step longer
+		// than its time constant takes all of that, and is no infinite rate
+		std::map<int32_t, double> laws; // quanta, by gas
+		for (const BurnAsked &x : burn_asked_) {
+			if (x.cell == static_cast<int32_t>(cell)) {
+				laws[x.driver] += std::fabs(static_cast<double>(reactions_[static_cast<size_t>(x.reaction)].nu(SpeciesId{ x.driver }))) * x.wanted;
+			}
+		}
 		const SparseCounts &went = flows_.extent[cell];
 		for (size_t r = went.first(); r < reactions_.size() && r < went.size(); r = went.after(r)) {
 			const int64_t extent = went[r];
@@ -2840,10 +2861,12 @@ std::vector<double> Simulation::burned_in(const Edge &e, const CellState &a, con
 			// (a last quantum left is all of it burned: its logarithm would say how many quanta there were, not how fast)
 			// (Stage 515: what the law's own asking would have left: less than the step did, where its correction held some back)
 			const double short_of = left - std::max(asked[s], 0.0) * MOL_PER_QUANTUM;
-			const double sink = short_of > 1.5 * MOL_PER_QUANTUM ? -chem::log(short_of / had) : 1e9, both = sink + l, steady = l * full / both;
+			const double run_out = short_of > 1.5 * MOL_PER_QUANTUM ? -chem::log(short_of / had) : 1e9;
+			const double sink = laws.count(s) != 0 ? laws[s] * MOL_PER_QUANTUM / had : run_out, both = sink + l, steady = l * full / both;
 			// (what came in the last step burned in none of it, so the cell is found fuller than the two together keep it: at a
 			// steady burning by just sink / (1 - e^-sink))
-			const double began = sink > 1e-9 ? had * (1.0 - chem::exp(-sink)) / sink : had;
+			// (Stage 533: a first-order law takes k h of it, all of it at most: just k h there where that is past one)
+			const double began = laws.count(s) != 0 ? had / std::max(sink, 1.0) : sink > 1e-9 ? had * (1.0 - chem::exp(-sink)) / sink : had;
 			const double crossed = l * (full - steady) - l * (began - steady) * (1.0 - chem::exp(-both)) / both;
 			// (Stage 515) brought in and burned as it comes (over a time constant of its burning a step): the two are solved
 			// over the step, which is the guide's only by how near what crosses is to filling the cell to the outside's
