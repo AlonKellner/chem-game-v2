@@ -39,7 +39,9 @@ The record is written from the runners' walks, not the Mac's: it is the runners 
 ## 3. What stands
 
 The first survey, 2026-12-16, on main as of Stage 543 with Stage 529: all 80 experiments with a tutorial, 4.8
-runner-hours, the longest shard 44 minutes. @@ROWS@@
+runner-hours, the longest shard 44 minutes. **761 rows stand, in 76
+experiments**; `beer`, `boyle`, `kc` and `spectra` have none. `combustion`, walked again after the merge, gave its rows
+again, number for number.
 
 **Looked at in pictures** (`boiling_point`'s, from Stage 529's run):
 
@@ -47,7 +49,7 @@ runner-hours, the longest shard 44 minutes. @@ROWS@@
   is left over its burner on nothing.
 - **A thing taken from the cabinet is full size at once.**
 
-Both are a grey metal against the wall, by 78.1 on the eye metric. 108 rows in 40 experiments are by that same 78.1 and
+Both are a grey metal against the wall, by 78.1 on the eye metric. 110 rows in 41 experiments are by that same 78.1 and
 "the screen's own" (lighting and turning off a burner, a burette over a flask, a pipette put away). They are likely
 these two faults; their pictures were not looked at.
 
@@ -69,7 +71,8 @@ lump into the cup" (317 by 78).
 The survey first called `combustion_ideal`, `freezing_ideal` and `thermometer_ideal` clean. They had read no pixel: a
 pair shown side by side (GAME_SPEC §13.20) leaves the screen's own scene empty, its halves have theirs. Each half is
 walked now (`SmoothScreen::set_half`), a row saying which, and a walk none of whose frames showed a thing fails `SM1`
-and is refused by the record (`SmoothReport::shown`).
+and is refused by the record (`SmoothReport::shown`). Walked so, the three have 22 rows, the same in both halves but for
+a frame and a few tenths.
 
 ## 4. Open
 
@@ -83,5 +86,5 @@ and is refused by the record (`SmoothReport::shown`).
 |---|---|---|
 | 1 | The record, its judge and self-test; `make smooth-check`, `smooth-record` | done |
 | 2 | `smooth.yml`, read by the banner | written; its first run is on main, after the land |
-| 3 | The first survey, the record written | @@SURVEY@@ |
+| 3 | The first survey, the record written | done: 80 experiments |
 | 4 | Signed off | |
