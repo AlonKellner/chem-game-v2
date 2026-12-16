@@ -51,4 +51,4 @@ landings. It reads every pixel at every sampling, so a train holds it. "next bod
 | 1 | The cause: the ray, the two tracers and the slope | done |
 | 2 | The rule, its test | done |
 | 3 | Every sample on the runners: `next_body.7.0` to `.2`, which failed on main, pass (2026-12-16) | done |
-| 4 | The sign-off | |
+| 4 | The sign-off | signed off (2026-12-16) |
