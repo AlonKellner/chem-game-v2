@@ -1478,7 +1478,8 @@ void OpticsCompute::upload(const cg_optics &optics) {
 	// grows with what the tiles need, what it held carried over; the screen's own is made whole at once (Stage 534): each
 	// closer view grew it, at 6x a new buffer of 384 MB cleared and copied into, 23 ms of the arrival's first frame.
 	{
-		static constexpr int64_t MOST = int64_t(384) * 1024 * 1024 / (CG_OPTICS_KEPT_VECS * 16) / KeptTiles::RECORDS; // slots
+		// (LAB_KEPT_MB: another size, for timing)
+		static const int64_t MOST = int64_t(std::getenv("LAB_KEPT_MB") != nullptr ? std::max(1, std::atoi(std::getenv("LAB_KEPT_MB"))) : 384) * 1024 * 1024 / (CG_OPTICS_KEPT_VECS * 16) / KeptTiles::RECORDS; // slots
 		std::vector<KeptTiles::Box> boxes;
 		for (size_t i = 0; i + 3 < rectangles_.size(); i += 4) {
 			boxes.push_back({ static_cast<int32_t>(rectangles_[i]), static_cast<int32_t>(rectangles_[i + 1]), static_cast<int32_t>(rectangles_[i + 2]), static_cast<int32_t>(rectangles_[i + 3]) });
