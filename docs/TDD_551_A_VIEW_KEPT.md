@@ -15,5 +15,5 @@ as it was: no source but the test's changes, no digest, no record.
 | Phase | What | State |
 |---|---|---|
 | 0 | The cause | done |
-| 1 | The fix; the file under ASan and UBSan | |
+| 1 | The fix; the file under ASan and UBSan | done (`test_pour.cpp` whole, Linux, run 49914978261) |
 | 2 | Land (no look: no behaviour changes) | |
