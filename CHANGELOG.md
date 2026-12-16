@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-15, Stage 524; main's sanitizers never one shard at a time)
+## 0.524.0 (2026-12-15, Stage 524; main's sanitizers never one shard at a time)
 
 - `docs/TDD_524_SANITIZERS_THREE.md` (T-DEV). No behaviour of the lab changes, and no record does.
   - Main's sanitizers run three shards at a time beside a land train, never one: a run told one at a busy moment kept
