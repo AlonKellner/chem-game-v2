@@ -96,6 +96,28 @@ melting point 59 K (cyclohexane 111 K low), heat of fusion 5.0 kJ/mol. All the m
 59 K is a pack's to meet. An estimate that would have a liquid solid or boiled away at 25 °C contradicts its row, and is
 not used.
 
+### The readings that move
+
+Every experiment's golden record was played on the runners. Digests move throughout, since the table and the list of
+reactions are longer. Beyond its instrument's resolution one experiment moves, the heating curve.
+
+**Why.** In main's game some 30 ng of supercooled water stays on the ice at −10 °C for good. The beaker's side wall gives
+a whole liquid's contact to a solid that is wet at all, so ice at −10 °C took the burner's heat as fast as water would. Now the ice
+takes that film up by way of its vapour, is dry, and warms through a dry solid's contact until it melts. The run is 758 s,
+from 644.
+
+| Reading | Main | Now |
+|---|---|---|
+| step 5: the ice, °C | −9.870 | −9.986 |
+| step 10: the cubes in the emptied beaker beside it, °C | 7.42 | 12.80 |
+| step 12: the same, °C | 14.19 | 16.12 |
+| step 13: the same, °C | 18.05 | 18.64 |
+| the cup's conductivity, uS/cm | 0.832 | 0.888 |
+| the cup's pH | 5.644 | 5.615 |
+| the plateaus; what melted (5 g) | as they were | as they were |
+
+The neighbours' readings move because 114 s more of the room has reached them.
+
 ## 6. Tests
 
 | Test | Holds |

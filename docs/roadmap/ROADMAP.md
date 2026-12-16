@@ -316,7 +316,7 @@ shown for approval. What the sessions at work asked of the order is `PACKS.md` �
 | T-FND-6 | Rate laws and excess-Gibbs models behind interfaces, with their slopes (the interface parts of T-CORE-5 and T-CORE-7) (Bit) | L | Stage 463; before T-SEP-3 | R-PACK-3 |
 | T-FND-7 | Processes, kinds of link and invariants as registries; a process declares itself to the guide (Bit) | M | Stage 463 | R-PACK-3 |
 | T-GEN-1 | Estimators and their hold-out (Bit). **Stage 519** (`docs/TDD_519_ESTIMATORS.md`): sixteen methods for solids', gases' and dissolved forms' rows; the rest with the stages that read them | M | T-FND-3 | R-GEN-2, R-GEN-3 |
-| T-GEN-2 | Phase siblings and molecular thermodynamics (Δ) | L | T-GEN-1 | R-GEN-1 |
+| T-GEN-2 | Phase siblings and molecular thermodynamics (Δ). **Stage 532** (`docs/TDD_532_PHASE_SIBLINGS.md`): every liquid freezes, boils and evaporates, ice gives its vapour to dry air; molten solids wait for T-FND-6 | L | T-GEN-1 | R-GEN-1 |
 | T-GEN-3 | Ionic solids on demand; anchors (Δ) | L | T-GEN-1, T-FND-5 | R-GEN-1 |
 | T-GEN-4 | Families I, the fast network; candidates screened, with a margin (Δ) | L | T-GEN-3, T-FND-6; T-LIQ-20 if taken | R-GEN-1 |
 | T-GEN-5 | Families II, default kinetics (Δ) | L | T-GEN-4; Stage 463, T-CORE-6's rest, T-CORE-7 | R-GEN-1 |

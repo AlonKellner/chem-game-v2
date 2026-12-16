@@ -8,6 +8,10 @@
   - **Ice gives its vapour to dry air** without melting, as iodine's crystals do: 260 Pa over it at −10 °C.
   - **A liquid a pack brings needs only its structure:** its solid and its vapour are made from it, and it evaporates,
     boils and freezes. Measured values in its row come first, and a change of phase that is listed stands.
+  - **Ice at −10 °C is dry.** A few ng of supercooled water stayed on it and gave the beaker's wall a whole liquid's
+    contact; it goes as vapour now, so ice warms more slowly until it melts (the heating curve's).
+  - Two liquids that lie apart come each to its own vapour's balance: the cell's solve held both in one sum.
+  - No layer is thinner than a molecule, so a film drying in a vessel no longer holds the steps short.
   - Pressure moves every one of these, as it did boiling: ice melts 0.0075 K colder an atmosphere, now held by a test.
   - A first crystal's rate counts the liquid's own mass; it took every liquid's for water's.
   - Four more estimated quantities are scored on the data's own rows: boiling points 12 K off, heats of vaporization 2.8
