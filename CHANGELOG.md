@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-16, Stage 528; a pour by hand within the frame)
+## 0.534.3 (2026-12-16, Stage 528; a pour by hand within the frame)
 
 - `docs/TDD_528_HAND_POUR.md` (GAME_SPEC §13.1; R-GPU-5). The lab is as it was: every digest, record and session.
   - **Pouring by hand takes well under half the time a frame**: the demo's acid 13.4 ms to 5.1. Decanting off
