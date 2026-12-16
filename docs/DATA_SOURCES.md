@@ -4146,3 +4146,32 @@ lines an extract of NIST's Atomic Spectra Database, iodine vapour's spectrum und
 | A first crystal where its liquid's supercooling is not given | 0.0114 of its melting point under it; 1.0588e13 a kilogram a second; a barrier whose exponent is 22.9 there | **calibrated**: dodecane's share (3 K of 263.59), between cyclohexane's (0.0004) and water's (0.0383); the rest water's (Wilson and Haymet 2016; "Ice") | `phases: the family's surface step …` | low |
 | A solid's grains and its surface in its melt | 100 µm; 1e5 mol/m²/s | **calibrated**: ice's ("Ice") | `phases: a liquid cooled past its freezing point …` | low |
 | A solid's sublimation | its vapour pressure's flux into vacuum, every molecule sticking | Hertz and Knudsen, as iodine's row has it ("Iodine") | `phases: the family's surface step …`; `phases: ice in dry gas …` (259.9 Pa over ice at −10 °C, IAPWS R14-08's equation) | medium |
+
+## Salts by their solubility (Stage 539)
+
+A salt's row gives its solubility product and its heat of solution; its enthalpy and entropy follow from them and from its ions'
+(`chemdata/salts`). Where no heat was measured its entropy is Glasser and Jenkins's, by its volume ("Estimators (Stage 519)"),
+and its heat capacity is Kopp's. `docs/TDD_539_SALTS_ON_DEMAND.md` sets the constants against other databases'.
+
+**The constants** are `minteq.v4.dat`'s at 25 °C (PHREEQC v3, `github.com/usgs-coupled/phreeqc3`, read 2026-12-16), in each
+salt's own ions. **The densities** are from unit cells in the Crystallography Open Database (crystallography.net, CC0, read
+2026-12-16).
+
+| Salt | log K | ΔH, kJ/mol | Density, g/cm³ | COD entry |
+|---|---|---|---|---|
+| AgI (`silver_iodide`) | -16.08 | 110 | 5.68 | 1011025 (5.683) |
+| Ag2CrO4 (`silver_chromate`) | -11.59 | 62 | 5.623 | 1509782 |
+| BaCrO4 (`barium_chromate`) | -9.67 | 33 | 4.559 | 5910178 |
+| SrSO4 (`strontium_sulfate`) | -6.62 | 2 | 3.976 | 9004091 |
+| Ag2SO4 (`silver_sulfate`) | -4.82 | 17 | 5.456 | 8103403 |
+| Ag2CO3 (`silver_carbonate`) | -11.09 | 42.15 | 6.073 | 1007035 |
+| ZnCO3 (`zinc_carbonate`) | -10.0 | -15.84 | 4.435 | 9000099 |
+| NiCO3 (`nickel_carbonate`) | -6.87 | -41.589 | 4.358 | 9007712 |
+| CoCO3 (`cobalt_carbonate`) | -9.98 | -12.761 | 4.208 | 9007713 |
+| MnCO3 (`manganese_carbonate`) | -10.58 | -1.88 | 3.711 | 2101387 |
+| CaHPO4.2H2O (`calcium_hydrogen_phosphate`) | -6.62 | 8.0 | 2.319 | 2310526 |
+| MgHPO4.3H2O (`magnesium_hydrogen_phosphate`) | -5.8 | not measured | 2.122 | 9009617 |
+| Zn3(PO4)2.4H2O (`zinc_phosphate`) | -35.42 | not measured | 3.097 | 9011154 |
+| Ni3(PO4)2 (`nickel_phosphate`) | -31.3 | not measured | 4.39 | 2300038 |
+| Ni(OH)2 (`nickel_hydroxide`) | -15.2 | 15.66 | 3.961 | 9011314 |
+| Mn(OH)2 (`manganese_hydroxide`) | -12.8 | 14.61 | 3.267 | 9009111 |
