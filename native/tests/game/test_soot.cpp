@@ -7,6 +7,7 @@
 
 #include <doctest/doctest.h>
 
+#include <algorithm>
 #include <cmath>
 #include <memory>
 #include <string>
@@ -109,6 +110,12 @@ TEST_CASE("soot: a yellow flame blackens a beaker of water over a minute or two,
 	auto yellow = lit(1.0, 0.05), blue = lit(1.0, 1.0);
 	run(*yellow, 60.0);
 	run(*blue, 60.0);
+	const auto said = [](const lab::Lab &l) {
+		const std::vector<lab::Notice> &all = l.view().notices;
+		return std::count_if(all.begin(), all.end(), [](const lab::Notice &n) { return n.item == "pot" && n.says.find("soot") != std::string::npos; });
+	};
+	CHECK(said(*yellow) == 1);
+	CHECK(said(*blue) == 0);
 	const double laid = soot_mg(*yellow);
 	MESSAGE("a minute of a yellow flame: " << laid << " mg of soot on the beaker");
 	CHECK(laid > 0.1); // (some 50 cm^2 of it met: 0.1 mg is 0.02 g/m^2, an eighth of its light stopped)

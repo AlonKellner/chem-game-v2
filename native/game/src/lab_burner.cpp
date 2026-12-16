@@ -84,6 +84,13 @@ auto Lab::Impl::lay_soot(Item &x, const flame::Flame *f) -> void {
 	for (const EdgeId e : stray) { // (of a vessel taken from it)
 		w.disconnect(e);
 	}
+	// said as it begins on clean glass: no soot on its rings yet, and none being laid
+	if (std::any_of(rates.begin(), rates.end(), [](double r) { return r > 0.0; }) && std::none_of(laid.begin(), laid.end(), [&](EdgeId e) { return e.index >= 0 && w.edges()[static_cast<size_t>(e.index)].soot > 0.0; })) {
+		const auto graphite = static_cast<size_t>(chem::builtin::graphite.index);
+		if (std::none_of(v->rings.begin(), v->rings.end(), [&](CellId c) { return w.snapshot_cell(c).amount[graphite] > 0; })) {
+			note(Notice::Event, v->id, x.id + "'s yellow flame blackens " + v->id + " with soot: open its collar, and it burns blue and lays none");
+		}
+	}
 	constexpr double CARBON_KG_MOL = 0.012011;
 	for (size_t k = 0; k < laid.size(); ++k) {
 		const double mol_s = k < rates.size() ? rates[k] / CARBON_KG_MOL : 0.0;
