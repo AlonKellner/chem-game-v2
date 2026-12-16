@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-16, Stage 542; the ice bath's bursts gone)
+## 0.545.3 (2026-12-16, Stage 542; the ice bath's bursts gone)
 
 - `docs/TDD_542_A_BED_MOVES_NO_RAY.md` (GAME_SPEC §12.3, §18 O12, O43; R-GPU-5, R-GPU-1). The lab is as it was: every digest,
   record and session.
