@@ -82,8 +82,9 @@ presses it and carries it off). 19 changes at once, each confirmed by the truth:
 
 Both are real: the scene's own numbers jump, one screen drew both pictures, and the truth read twice on one scene
 differs in no sample. Both are small to the eye (a hop of three pixels), and whether a hop that small is a change at
-once or within what the measure should let pass is the user's to say (§4.4: the reach is one pixel today; at four it
-should pass the carry, which was not run; at two it does not). Neither is mended here.
+once or within what the measure should let pass is the user's to say (§4.4: the reach is one pixel today). A wider
+reach does not simply pass the carry: at two pixels it is found as before, and at four (§5.1) it is still found where
+the carried bottle passes before another, in 2 tiles for 20 to 30. Neither is mended here.
 
 The tool's first pictures of these were wrong (the truth's four bytes a pixel written as three) and were made again;
 the findings above are read from the right ones.
@@ -91,11 +92,38 @@ the findings above are read from the right ones.
 An earlier build, which did not halve a hand's frames, walked the whole experiment and found two changes at once as
 the burner is turned off (step 6). They were not walked again with the engine as it now stands.
 
+### 5.1 A survey on the runners
+
+Four experiments on GitHub's Linux runners, 40 minutes of walking each, the reach at four pixels (so that the carry's
+hops would not be all it found). No pictures were drawn, so what each finding shows is read from its step's name
+alone, and is to be looked at before it is believed:
+
+| Experiment | Frames of the play walked | Found | Where |
+|---|---|---|---|
+| `precipitate` | 122 (to 2.0 s) | 5 | the carry, where the bottle passes before another: 9 to 26 samples of a tile by 8 to 12, 2 tiles |
+| `boiling_point` | 2,502 (to 49 s; see below) | 5 | "A burner under the water", "under the solution" (8.1 s, 10.2 s): 62 of a tile's 64 samples by 78, 8 tiles. "Two low flames" (12.4 s, 16.8 s): 25 samples by 78, 21 tiles. "Log the solution's temperature" (32.3 s): 5 samples by 17, 1 tile |
+| `titration` | 765 (to 15 s) | 3 | "Fill the burette": 2.2 s, 13 samples by 23, 47 tiles; 5.6 s and 6.0 s, 63 of 64 samples by 139, 22 and 44 tiles, at the screen's top |
+| `ksp` | 1,690 (to 30 s) | 2 | "The funnels away" (21.2 s, 23.4 s): 19 samples by 78, 8 tiles, in a frame of 0.5 ns (the clock run fast) |
+
+So the known jumps the plan named are met where the survey reached them: a thing set on the bench or taken off it,
+and the burners lit. The precipitate's own birth and boiling's onset were not reached in the time.
+
+**The survey found a fault in the walk itself**, mended in this stage. `boiling_point`'s play failed at step 10 under
+the walk. A screen could not be placed at a resume point taken while the temperatures are logged (below), and the
+walk then played the frame's halves on the playing screen. A frame that cannot be played again from before it is now
+counted (`unplaced`), said in the verdict as neither held nor broken, and the play is not played on
+(`test_smooth.cpp`). The first four of `boiling_point`'s findings above came before that; the fifth may not have.
+
 Two things found on the way that are not SM1's:
 
 - **A screen placed at a resume point keeps its hand and its open menu.** A screen that carried a vessel when it was
   placed went on carrying one of the lab placed. The walk makes its screen new each time; `Ui`'s own placing is left
   as it is (Open).
+- **A screen's work taken while `boiling_point`'s temperatures are logged is refused by `Ui::resume`**: "the
+  screen's tutorial: the report's "how much higher the solution boils", its answer: "solution.celsius" never holds
+  still within 0.005". The report's answer is worked out as the tutorial is restored, and refuses the whole resume
+  where the notebook does not yet hold what it needs. Seen through the walk's own placing only; a replay's seek and a
+  saved game go the same way and were not tried (Open).
 - **A screen put back with another past shows the same place a little otherwise** (it draws as it drew until a thing
   has moved visibly, O43). Two pictures are held to each other only where one screen drew both, one after the other.
 
@@ -113,10 +141,16 @@ On this machine under other sessions' load (the numbers are for comparing with e
 A carry is a finding a frame, so an experiment with a minute of carrying costs an hour. The cost is the findings',
 not the method's: a play with none reads little. Until the carry is mended or its cost is cut, the walk rides no gate.
 
+On the runners (§5.1, four cores, a reach of four pixels, which reads nine times the pixels a sample): 40 minutes
+took `precipitate` through 122 frames, `titration` through 765, `ksp` through 1,690; `titration` played 23,559 frames
+again to stand where a hand was at work, its hand being at work for seconds on end.
+
 ## 7. Open
 
 1. **Cost** (§6). Ways, none tried: a finding like the frame before's (the same body, the same move) taken as the
-   same finding and not walked down again; the truth asked first at a coarse depth; the carry mended.
+   same finding and not walked down again; the truth asked first at a coarse depth; the carry mended; a base taken
+   under a hand at work (a screen's work that holds its hand), so a long gesture is not played again from its start; a
+   body's signature of what lies behind it left out of what differs (any move now reads every body).
 2. **The whole of an experiment was not walked** with the final engine: the precipitate's own birth, boiling's onset,
    a burner lit, steam under a tilt are not yet seen by it.
 3. **The estimate does not see the wall**: a pixel's first frame shows nothing where no body lies. What is drawn on
@@ -129,16 +163,19 @@ not the method's: a play with none reads little. Until the carry is mended or it
    record of standing violations will need a tolerance, not a digest.
 7. **The reach is a pixel of the screen.** Zoomed in, a pixel of the scene is several.
 8. **`Ui` placed at a resume point keeps its hand and menu** (§5).
+9. **A resume point refused by a tutorial's report** (§5): for the walk, every frame after it is unplaced; for the
+   game, to be tried on a replay's seek and a save.
+10. **The survey's findings have no pictures yet** (§5.1).
 
 ## 8. Phases
 
 | Phase | What | State |
 |---|---|---|
 | A1 | The spec: §12.8, §18 SM1, UX8, R-SMOOTH-1 | done |
-| A2 | The engine and its self-tests | done: 4 cases, `make check LTC="smooth*"` |
+| A2 | The engine and its self-tests | done: 4 cases, `make check LTC="smooth*"`; under ASan and UBSan on the runners |
 | A3 | `chem_tool smooth`, pictures of each finding | done |
-| A4 | Measured on `precipitate`, `boiling_point`, `titration`, `ksp` | the start of `precipitate` only (§6) |
-| A5 | Calibrated on the known jumps | the press and the carry fire; the rest not reached |
+| A4 | Measured on `precipitate`, `boiling_point`, `titration`, `ksp` | the first 2 to 49 s of each, on the runners (§5.1) |
+| A5 | Calibrated on the known jumps | a thing set down or taken off, the burners lit, the pick-up and the carry fire; a precipitate's birth and boiling's onset not reached |
 | B1 | The cost cut; the coarse pass on the person runs, or entries of its own | next stage |
 | B2 | Plays for what no tutorial reaches | next stage |
 | B3 | The record of standing violations and its gate; the first survey | next stage |

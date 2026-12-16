@@ -12,6 +12,8 @@
   - `chem_tool smooth ID` walks an experiment played as a person plays it and writes a picture of each finding.
   - **Found on its first walk:** a bottle picked up is drawn a few pixels aside at once, and a vessel in hand moves in
     hops of a millimetre (three pixels). Neither is mended here.
+  - **A first survey of four experiments** also found a thing set on the bench or taken off it, and a burner lit,
+    changing at once. None is mended here.
   - A walk costs about ten seconds a finding, too much for a gate. Cutting that comes before any experiment is held.
 
 ## 0.520.2 (2026-12-15, Stage 518; a kept beam stands while nothing moved where its rays flew)
