@@ -1,5 +1,14 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-16, Stage 547; stands and what is taken from the cabinet come and go gradually)
+
+- `docs/TDD_547_STANDS.md` (R-SMOOTH-1; GAME_SPEC §13.1, §18 SM1). How the lab behaves is as it was: the drawing alone changed.
+  - **A tripod or a stand unfolds and folds away**, and its beaker rises and comes down with it. Pressing a burner no
+    longer takes its tripod away; lifting the beaker off leaves the tripod standing.
+  - **What is taken from the cabinet grows to the bench's scale as it crosses onto it**, under the pointer. It was up to
+    several times as large from one frame to the next.
+  - **What is let go goes to its place**, not there at once.
+
 ## 0.545.3 (2026-12-16, Stage 542; the ice bath's bursts gone)
 
 - `docs/TDD_542_A_BED_MOVES_NO_RAY.md` (GAME_SPEC §12.3, §18 O12, O43; R-GPU-5, R-GPU-1). The lab is as it was: every digest,

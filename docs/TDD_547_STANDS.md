@@ -1,0 +1,68 @@
+# Stage 547: stands and what is taken from the cabinet come and go gradually (SM1 fixes part 1, R-SMOOTH-1)
+
+Stage 545 recorded what changes at once. The user, 2026-12-16: "fix the stands and cabinet items". 108 of its 761 rows,
+in 40 experiments, were metal against the wall by the same 78.1: these two.
+
+## 1. What jumped, and why
+
+Read from `boiling_point`'s walk and from the rectangles of its bodies, frame by frame.
+
+| What was seen | Why |
+|---|---|
+| A tripod gone in one frame, its beaker left on nothing | It was drawn only while its burner was not pressed: a press alone, to open the valve, took it away |
+| A tripod, a stand, there or gone in one frame | Drawn from the state as it stands |
+| A burner from the cabinet 3.7 times as large in one frame | Not at the press: the bench is seen closer than the cabinet (here 3.7 times), and a body was drawn at the one scale or the other by the side its middle was on |
+| The beaker some 170 px higher in one frame, as the burner goes under | Its height was the state's |
+| A burner let go 70 px from its place, and there in the next frame | Drawn at its place from the moment it was let go |
+
+Stage 545 §3 and this stage's first build had the third wrong ("full size at once as it is taken"); growing it from its
+box changed nothing. The rectangles told.
+
+The last two were not in the record: see §4.
+
+## 2. What was made
+
+- **Supports unfold and fold away** over 0.25 s of the screen's clock: a tripod's gauze from its middle, then its legs;
+  a stand's base, rod, clamp. By shape, not by transparency: an edge that moves is a small change (`SM1`).
+- **A support stands for as long as what it holds is joined to what is under it.** Either of the two in hand leaves it
+  standing until it is put down elsewhere.
+- **The vessel rises and comes down with its tripod**; the burner stays on the bench.
+- **What is in hand has a scale of its own**, between the panels' and the view's, over 0.15 s as the pointer crosses,
+  about the pointer. After those 0.15 s it is what it was.
+- **What is let go is drawn on its way to its place** over 0.15 s. It is pressed where it stands: no gesture meets
+  another place than before.
+
+0.25 s and 0.15 s are design, not measured: quick enough to wait for nothing, some nine frames or more at 60 a second.
+
+## 3. When a change begins
+
+The walk plays a frame again on another screen, with fewer pictures made. The first build noted when a change began as
+a picture was made, so the second screen had it begin later (found by Stage 526's test: a bottle in hand a third of its
+size). It is noted now at the start of every frame, by the clock, and before that the screen sees a lab changed behind
+it: otherwise the stepping thread had it a frame late (found by Stage 502's test).
+
+## 4. What the walk does not see
+
+**A change the hand's letting go makes was not seen by Stage 545's walk.** Where no hand is at work, a frame is played
+again from a copy of the lab as it stands, taken after the frame's gestures: what they changed is there already in the
+picture before. The beaker's leap and the burner's snap were met only now, because a support on its way counts as a hand
+at work. The record of Stage 545 is so short of such changes. Not mended here: it adds rows, which are the user's to
+approve.
+
+## 5. Open
+
+1. §4's blind spot.
+2. A vessel picked up or put down changes its look a little at once (by 11 to 19 on the eye metric), as it goes between
+   the bench's layer and the hand's.
+3. What is let go into another vessel is there at once; a copy taken from the cabinet and let go over it is gone at once.
+4. What is drawn flat over an item in hand (its outline) takes the view's scale at once, 0.15 s ahead of the item.
+5. An experiment new on main has no record, and main's daily walk fails for it (`isopycnic`, Stage 508, on the first run).
+
+## 6. Phases
+
+| Phase | What | State |
+|---|---|---|
+| 1 | Supports, the hand's scale, the landing; their tests | done |
+| 2 | Every experiment walked; the record made again | running |
+| 3 | The user's look | |
+| 4 | Signed off | |
