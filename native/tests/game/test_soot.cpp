@@ -139,3 +139,18 @@ TEST_CASE("soot: the knob H13 off, the glass stays clean; a lab saved over a yel
 	CHECK(soot_mg(*again) == soot_mg(*on));
 	CHECK(again->digest() == on->digest());
 }
+
+TEST_CASE("soot: laying it takes no more of the lab's steps: a wall that takes soot and heat is measured as one that takes heat (Stage 538)") {
+	// (the step's guide held a wall whose matter changed to its own few tenths of a kelvin: the manometer's flask over a
+	// yellow flame took 834 steps a minute where it takes 195, and every bench's readings moved with them)
+	const auto steps = [](bool soot) {
+		auto l = lit(0.3, 0.3);
+		must(*l, std::string(R"({"do": "knob", "id": "burner.soot", "on": )") + (soot ? "true}" : "false}"));
+		must(*l, R"({"do": "wait", "seconds": 60})");
+		CHECK((soot_mg(*l) > 0.0) == soot);
+		return l->step();
+	};
+	const int64_t with = steps(true), without = steps(false);
+	MESSAGE("a minute over a yellow flame: " << with << " steps with its soot, " << without << " without");
+	CHECK(with <= without + without / 10);
+}

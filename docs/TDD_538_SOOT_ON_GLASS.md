@@ -81,9 +81,16 @@ half its light stopped in a few minutes.
 lays 0.94 mg on a 250 mL beaker of water, about a thousandth of its carbon; a blue one none. The gas just under the floor
 is at most 0.11 % soot by mass (gas 0.3, collar 0.05), 0.03 % at collar 0.3, 0.002 % at 0.6, none wide open.
 
-## 5. Records
+## 5. A step's length, and the records
 
-Only a burner that burns yellow lays soot. With one slider its air is its valve, so one turned low does; wide open none.
-The two sessions that heat at a valve of 0.2 moved, every reading within its instrument's resolution, and were made again:
-`pressure` (173 readings, the most by 0.155 of a resolution: the flask's kPa) and `demo` (755, the most by 0.087: the
-flask's uS/cm). Soot's carbon keeps its heat, so a little less goes into the glass.
+**The guide.** A cell that only takes heat may warm as it will in a step; one whose matter changes is held to the guide's
+kelvin (Stage 117). Soot changes the wall's matter at every step, so a wall over a yellow flame was held so: the
+manometer's flask took 834 steps in its first minute, not 195, and its readings moved by what the long steps had been
+off (`rate` by ten resolutions). No rate or balance reads how much soot lies on a wall, so the guide leaves out what a
+flame laid (`Simulation::sooted_`): 195 steps again, the flask 0.03 C cooler after a minute (its soot's carbon unburnt). It
+also ended a loaded lab's departing from the saved one in the demo. Test: `test_soot.cpp`.
+
+**The records.** Only a burner that burns yellow lays soot. With one slider its air is its valve, so one turned low does;
+wide open none. The two sessions that heat at a valve of 0.2 moved, every reading within its instrument's resolution, and
+were made again: `pressure` (172 readings, the most by 0.34 of a resolution: the flask's kPa) and `demo` (735, the most by
+0.094: the flask's uS/cm).
