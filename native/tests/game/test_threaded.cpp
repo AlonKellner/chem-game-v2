@@ -65,6 +65,86 @@ TEST_CASE("threaded: a free bench's frames hold the same steps on the stepping t
 	CHECK_FALSE(threaded->lab().failed());
 }
 
+TEST_CASE("threaded: a pair side by side is painted and composed while its frame's steps run, waiting for none; each half shows what it shows with no thread (Stage 502)") {
+	std::unique_ptr<lab::Ui> ui = busy(true), plain = busy(false);
+	std::string why;
+	for (lab::Ui *u : { ui.get(), plain.get() }) {
+		REQUIRE_MESSAGE(u->lab().command(R"({"do": "shadow", "preset": "no_losses"})", why), why);
+		u->frame(1.0 / 60.0);
+		press(*u, "shadow:both");
+	}
+	for (int f = 0; f < 3; ++f) {
+		const int64_t before = ui->lab().step();
+		ui->frame(1.0 / 60.0);
+		// (the halves as a host asks for them: the view the frame began with)
+		const int64_t waited = ui->waits();
+		for (const int k : { 0, 1 }) {
+			lab::Ui *half = ui->side_screen(k), *one = plain->side_screen(k);
+			REQUIRE(half != nullptr);
+			REQUIRE(one != nullptr);
+			CHECK(half->draw().text == one->draw().text);
+			CHECK_FALSE(half->optics().table.empty());
+			CHECK(half->optics().table == one->optics().table);
+			(void)half->view();
+			(void)half->scene_view();
+			(void)half->view_moving();
+			(void)half->pass_scale();
+		}
+		CHECK(ui->waits() == waited);
+		plain->frame(1.0 / 60.0); // (the steps the thread runs: the next look is after them)
+		CHECK(ui->lab().step() > before);
+		CHECK(ui->lab().digest() == plain->lab().digest());
+	}
+}
+
+TEST_CASE("threaded: a host asking each frame whether two screens stand side by side waits for none of the frame's steps (Stage 512)") {
+	// (the host's frame, in its order: the frame, the question, the scene, the painting. The question once waited for
+	// the steps, so every frame of every experiment had them on the screen's time)
+	std::unique_ptr<lab::Ui> ui = busy(true);
+	press(*ui, "speed:60");
+	for (int f = 0; f < 5; ++f) {
+		const int64_t before = ui->lab().step();
+		ui->frame(1.0 / 120.0);
+		const int64_t waited = ui->waits();
+		CHECK(ui->side_screen(0) == nullptr);
+		CHECK(ui->side_screen(1) == nullptr);
+		CHECK_FALSE(ui->optics().table.empty());
+		CHECK_FALSE(ui->draw().commands.empty());
+		CHECK(ui->waits() == waited);
+		CHECK(ui->lab().step() > before);
+	}
+}
+
+TEST_CASE("threaded: the lab's view is made where its steps run, and is the view the screen would make: none made on the screen's thread, a tutorial's, a pair's and a plain bench's (Stage 512)") {
+	const auto held = [](lab::Ui &on, lab::Ui &off) {
+		for (int f = 0; f < 4; ++f) {
+			const int64_t made = on.views_made();
+			on.frame(1.0 / 60.0);
+			off.frame(1.0 / 60.0);
+			(void)on.lab(); // (collected)
+			CHECK(on.views_made() == made);
+			CHECK(on.lab().step() == off.lab().step());
+			CHECK(on.draw().text == off.draw().text);
+			CHECK(on.optics().table == off.optics().table);
+			CHECK_FALSE(on.draw().text.empty());
+		}
+	};
+	std::unique_ptr<lab::Ui> on = busy(true), off = busy(false);
+	std::string why;
+	for (lab::Ui *u : { on.get(), off.get() }) {
+		u->frame(1.0 / 60.0); // (the bench's commands given behind the screen: this frame makes its view again itself)
+	}
+	held(*on, *off);
+	for (lab::Ui *u : { on.get(), off.get() }) {
+		REQUIRE_MESSAGE(u->lab().command(R"({"do": "shadow", "preset": "no_losses"})", why), why);
+		u->frame(1.0 / 60.0);
+	}
+	held(*on, *off);
+	pupil::Pupil p("data/benches/dilution.json", "data/tutorials/dilution.json"), q("data/benches/dilution.json", "data/tutorials/dilution.json");
+	p.ui->set_threaded(true);
+	held(*p.ui, *q.ui);
+}
+
 TEST_CASE("threaded: the screen is painted while a frame's steps run, and they are collected by whatever is asked next (Stage 164)") {
 	std::unique_ptr<lab::Ui> ui = busy(true);
 	press(*ui, "speed:60");

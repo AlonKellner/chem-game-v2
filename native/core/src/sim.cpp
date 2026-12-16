@@ -1620,10 +1620,50 @@ bool Simulation::conduct_heat_once() {
 		for (size_t k = 0; k < n; ++k) {
 			++size[static_cast<size_t>(find(static_cast<int32_t>(k)))];
 		}
+		// (Stage 483) The heat a cell's rated reactions released this step (react() ran before the heat) is released
+		// over the step, as their extents are integrated over it, not all as it began: the solve starts each such cell
+		// at its temperature without that heat (`ts`) and takes the heat as a source over the step. A flame's zone,
+		// 0.028 J/K burning 83 W, stood 7.6 K cooler for each 1/240 s of its step with the heat all at the start, and
+		// what it gave the flask with it (docs/TDD_483_COMBUSTION_FLAME.md). `t0` stays each cell's own temperature.
+		std::vector<double> ts = t0, source(n, 0.0); // source: J over the step
+		if (flows_.reactions > 0 && !reactions_.empty()) {
+			const SpeciesTable &table = world_.species();
+			for (size_t u = 0; u < n; ++u) {
+				const auto at = static_cast<size_t>(cell_of[u]);
+				// (a passing cell's alone: a cell the guide measures holds its step to what its reactions change of it, its
+				// heat a step small; a passing cell's step is not held to it. Every golden record was measured both ways:
+				// docs/TDD_483_COMBUSTION_FLAME.md. And a cell at a phase change, its hidden heat foretold, is left as it was:
+				// the solve's capacity C / (1 - share) already takes what its reactions take of the step's heat)
+				if (size[static_cast<size_t>(find(static_cast<int32_t>(u)))] > 64 || !world_.meta(CellId{ cell_of[u] }).passing || at >= flowed_.size() || flowed_[at] == 0 || (at + 1) * flows_.reactions > flows_.extent.size() || (at < hides_.size() && hides_[at] > 0.0)) {
+					continue;
+				}
+				double released = 0.0; // J
+				for (size_t r = 0; r < reactions_.size() && r < flows_.reactions; ++r) {
+					const int64_t extent = flows_.extent[at * flows_.reactions + r];
+					if (extent == 0) {
+						continue;
+					}
+					double enthalpy = 0.0; // J/mol of extent, at the cell's temperature
+					for (const Term &term : reactions_[r].terms()) {
+						const SpeciesDef &def = table.species(term.species);
+						enthalpy += static_cast<double>(term.nu) * (def.hf + def.cp * (t0[u] - T0));
+					}
+					released -= enthalpy * static_cast<double>(extent) * MOL_PER_QUANTUM;
+				}
+				const double capacity = thermal(CellId{ cell_of[u] }).heat_capacity;
+				if (released != 0.0 && capacity > 0.0 && t0[u] - released / capacity > 0.0) {
+					source[u] = released;
+					ts[u] = t0[u] - released / capacity;
+				}
+			}
+		}
 		// f0 = -K T0 + r: each node's flow as the step begins (W); the diagonal of K, each node's conductances
 		std::vector<double> f0(n, 0.0), diag(n, 0.0);
+		for (size_t u = 0; u < n; ++u) {
+			f0[u] = source[u] / h;
+		}
 		for (const Link &l : links) {
-			const double ta = l.a >= 0 ? t0[static_cast<size_t>(l.a)] : l.ta, tb = l.b >= 0 ? t0[static_cast<size_t>(l.b)] : l.tb;
+			const double ta = l.a >= 0 ? ts[static_cast<size_t>(l.a)] : l.ta, tb = l.b >= 0 ? ts[static_cast<size_t>(l.b)] : l.tb;
 			const double q = l.g * (ta - tb);
 			if (l.a >= 0) {
 				f0[static_cast<size_t>(l.a)] -= q;
@@ -1833,13 +1873,21 @@ bool Simulation::conduct_heat_once() {
 				double lo = 1e300, hi = -1e300;
 				for (const size_t k : ls) {
 					const Link &l = links[k];
-					const double ta = l.a >= 0 ? t0[static_cast<size_t>(l.a)] : l.ta, tb = l.b >= 0 ? t0[static_cast<size_t>(l.b)] : l.tb;
+					const double ta = l.a >= 0 ? ts[static_cast<size_t>(l.a)] : l.ta, tb = l.b >= 0 ? ts[static_cast<size_t>(l.b)] : l.tb;
 					lo = std::min({ lo, ta, tb });
 					hi = std::max({ hi, ta, tb });
+					if (l.a >= 0) {
+						lo = std::min(lo, t0[static_cast<size_t>(l.a)]);
+						hi = std::max(hi, t0[static_cast<size_t>(l.a)]);
+					}
+					if (l.b >= 0) {
+						lo = std::min(lo, t0[static_cast<size_t>(l.b)]);
+						hi = std::max(hi, t0[static_cast<size_t>(l.b)]);
+					}
 				}
 				bool within = true;
 				for (size_t i = 0; i < z && within; ++i) {
-					const double end = t0[m[i]] + 2.0 * (first[i] + second[i]) - full[i];
+					const double end = ts[m[i]] + 2.0 * (first[i] + second[i]) - full[i];
 					within = end >= lo && end <= hi;
 				}
 				// and nor may it make less entropy than nothing: the cells' C ln(T1 / T0), the reservoirs' heat over their
@@ -1847,8 +1895,8 @@ bool Simulation::conduct_heat_once() {
 				if (within) {
 					double made = 0.0;
 					for (size_t i = 0; i < z; ++i) {
-						const double end = t0[m[i]] + 2.0 * (first[i] + second[i]) - full[i];
-						made += c[m[i]] * log(end / t0[m[i]]);
+						const double end = ts[m[i]] + 2.0 * (first[i] + second[i]) - full[i];
+						made += c[m[i]] * log(end / ts[m[i]]) - source[m[i]] / (0.5 * (ts[m[i]] + end)); // (a source's own entropy, Stage 483: not the links')
 					}
 					for (const size_t k2 : ls) {
 						const Link &l = links[k2];
@@ -1857,7 +1905,7 @@ bool Simulation::conduct_heat_once() {
 							const auto i = static_cast<size_t>(place[static_cast<size_t>(k)]);
 							const double res = l.a >= 0 ? l.tb : l.ta;
 							const double integral = 2.0 * (h / 2.0 * first[i] + h / 2.0 * (first[i] + second[i])) - h * full[i];
-							made += l.g * ((t0[static_cast<size_t>(k)] - res) * h + integral) / res; // into the reservoir
+							made += l.g * ((ts[static_cast<size_t>(k)] - res) * h + integral) / res; // into the reservoir
 						}
 					}
 					within = made >= 0.0;
@@ -1870,9 +1918,15 @@ bool Simulation::conduct_heat_once() {
 			}
 		}
 		for (const Link &l : links) {
-			const double ta = l.a >= 0 ? t0[static_cast<size_t>(l.a)] : l.ta, tb = l.b >= 0 ? t0[static_cast<size_t>(l.b)] : l.tb;
+			const double ta = l.a >= 0 ? ts[static_cast<size_t>(l.a)] : l.ta, tb = l.b >= 0 ? ts[static_cast<size_t>(l.b)] : l.tb;
 			const double ma = l.a >= 0 ? moved[static_cast<size_t>(l.a)] : 0.0, mb = l.b >= 0 ? moved[static_cast<size_t>(l.b)] : 0.0;
 			heat[l.edge] = l.g * ((ta - tb) * h + (ma - mb));
+		}
+		// (Stage 483) each node's change by its links alone: what its links carried, its source apart
+		for (size_t u = 0; u < n; ++u) {
+			if (source[u] != 0.0) {
+				ended[u] -= source[u] / c[u];
+			}
 		}
 		// A network whose step would carry an account past the energy integers' range, or move more than 1e18 quanta
 		// (1e9 J) along an edge (GAME_SPEC §3: far beyond any lab), runs as far as it can: its every edge and every
@@ -1917,6 +1971,9 @@ bool Simulation::conduct_heat_once() {
 					const double ta = l.a >= 0 ? t0[static_cast<size_t>(l.a)] : l.ta, tb = l.b >= 0 ? t0[static_cast<size_t>(l.b)] : l.tb;
 					lo = std::min({ lo, ta, tb });
 					hi = std::max({ hi, ta, tb });
+					const double sa = l.a >= 0 ? ts[static_cast<size_t>(l.a)] : l.ta, sb = l.b >= 0 ? ts[static_cast<size_t>(l.b)] : l.tb; // (Stage 483)
+					lo = std::min({ lo, sa, sb });
+					hi = std::max({ hi, sa, sb });
 				}
 				// (Stage 168) each node's heat in over the step, J, and the links that touch it: one pass of the network's
 				// links, each node's sum in the links' order as it always was
@@ -2649,6 +2706,83 @@ void Simulation::overflow() {
 // at the two cells' mean temperature, c the gas's molar density there, G the edge's area over length; over the step,
 // the exact relaxation of the two cells' fractions toward each other (never past equal), with its own enthalpy.
 // (Stage 111) And by buoyancy, Q c (x_a - x_b) mol/s, Q the edge's convection (m^3/s each way): every gas alike.
+// (Stage 507, GAME_SPEC §11) A gas a cell's rated reactions burn while its mouth brings it: react() has taken the step's
+// burning before the exchange, which alone would fill the cell from what that left, `(x_out N - n)(1 - e^-l)`, l = rate h /
+// N, its inflow falling as it fills though what comes is burned as it comes. Here the gas is held by both over the step, n' =
+// rate (x_out - n / N) - k n from what the cell held before the burning, k the burning's own (what it left of that, e^-kh):
+// what crosses is the mouth's part of it. What crosses past the mouth's own answer displaces as much of the gas the cell
+// holds, each by its share of it (a mouth's two streams are one volume). Mol, signed a to b, to add to each gas's
+// exchange; empty where neither end burned a gas.
+template <typename Rate>
+std::vector<double> Simulation::burned_in(const Edge &e, const CellState &a, const CellState &b, double na, double nb, const Rate &rate_of) const {
+	std::vector<double> add;
+	if (flows_.reactions == 0 || reactions_.empty()) {
+		return add;
+	}
+	const SpeciesTable &table = world_.species();
+	for (const bool at_a : { true, false }) {
+		const CellState &held = at_a ? a : b, &outside = at_a ? b : a;
+		const auto cell = static_cast<size_t>(at_a ? e.a.index : e.b.index);
+		if (cell >= flowed_.size() || flowed_[cell] == 0 || (cell + 1) * flows_.reactions > flows_.extent.size()) {
+			continue;
+		}
+		const double total = at_a ? na : nb, out_total = at_a ? nb : na; // mol
+		std::map<int32_t, double> used; // quanta, by gas
+		for (size_t r = 0; r < reactions_.size() && r < flows_.reactions; ++r) {
+			const int64_t extent = flows_.extent[cell * flows_.reactions + r];
+			if (extent == 0) {
+				continue;
+			}
+			for (const Term &term : reactions_[r].terms()) {
+				if (table.species(term.species).phase == Phase::Gas) {
+					used[term.species.index] -= static_cast<double>(term.nu) * static_cast<double>(extent);
+				}
+			}
+		}
+		double more = 0.0, holds = 0.0; // mol in past the mouth's own answer; mol of gas the cell holds
+		std::vector<double> in(held.amount.size(), 0.0);
+		for (const auto &[s, quanta] : used) {
+			if (!(quanta > 0.0)) {
+				continue;
+			}
+			const auto k = static_cast<size_t>(s);
+			const double l = rate_of(SpeciesId{ s }) * step_seconds_ / total;
+			if (!(l > 0.0)) {
+				continue;
+			}
+			const double left = static_cast<double>(held.amount[k]) * MOL_PER_QUANTUM, had = left + quanta * MOL_PER_QUANTUM;
+			const double full = static_cast<double>(outside.amount[k]) * MOL_PER_QUANTUM / out_total * total; // what it holds at the outside's fraction
+			// (a last quantum left is all of it burned: its logarithm would say how many quanta there were, not how fast)
+			const double sink = held.amount[k] > 1 ? std::min(-chem::log(left / had), 60.0) : 60.0, both = sink + l, steady = l * full / both;
+			// (what came in the last step burned in none of it, so the cell is found fuller than the two together keep it: at a
+			// steady burning by just sink / (1 - e^-sink))
+			const double began = sink > 1e-9 ? had * (1.0 - chem::exp(-sink)) / sink : had;
+			const double crossed = l * (full - steady) - l * (began - steady) * (1.0 - chem::exp(-both)) / both;
+			in[k] = crossed - (full - left) * (1.0 - chem::exp(-l));
+			more += in[k];
+		}
+		if (more == 0.0) {
+			continue;
+		}
+		for (size_t k = 0; k < held.amount.size(); ++k) {
+			const SpeciesId id{ static_cast<int32_t>(k) };
+			if (held.amount[k] > 0 && table.species(id).phase == Phase::Gas) {
+				holds += static_cast<double>(held.amount[k]) * MOL_PER_QUANTUM;
+			}
+		}
+		add.resize(held.amount.size(), 0.0);
+		for (size_t k = 0; k < held.amount.size(); ++k) {
+			const SpeciesId id{ static_cast<int32_t>(k) };
+			double crosses = in[k];
+			if (holds > 0.0 && held.amount[k] > 0 && table.species(id).phase == Phase::Gas) {
+				crosses -= more * static_cast<double>(held.amount[k]) * MOL_PER_QUANTUM / holds;
+			}
+			add[k] += at_a ? -crosses : crosses;
+		}
+	}
+	return add;
+}
+
 void Simulation::exchange_gases() {
 	exchanged_.clear();
 	const SpeciesTable &table = world_.species();
@@ -2698,6 +2832,12 @@ void Simulation::exchange_gases() {
 		// 101: a volume a second by buoyancy carries the moles of the pressure it is at, the two cells' mean as it began)
 		const double c = P_ATMOSPHERE / (GAS_CONSTANT * t), inverse = 1.0 / na + 1.0 / nb;
 		const double c_q = 0.5 * (began_pa.at(e.a.index) + began_pa.at(e.b.index)) / (GAS_CONSTANT * t);
+		// (Stage 507) the gases each end's rated reactions burned in the step, and what that brings in (burned_in): mol,
+		// signed a to b, by species; none where nothing burned
+		const std::vector<double> burned = burned_in(e, a, b, na, nb, [&](SpeciesId id) {
+			const double d = e.exchange > 0.0 ? gas_diffusion(table, id, t) : 0.0;
+			return (d > 0.0 ? d * c * e.exchange : 0.0) + c_q * e.convection;
+		});
 		for (size_t s = 0; s < a.amount.size(); ++s) {
 			if (a.amount[s] == 0 && b.amount[s] == 0) {
 				continue; // (Stage 75: before its diffusion, a power, is worked out)
@@ -2712,8 +2852,12 @@ void Simulation::exchange_gases() {
 				continue;
 			}
 			const double xa = static_cast<double>(a.amount[s]) * MOL_PER_QUANTUM / na, xb = static_cast<double>(b.amount[s]) * MOL_PER_QUANTUM / nb;
-			const double mol = std::fabs(xa - xb) / inverse * (1.0 - chem::exp(-rate * inverse * step_seconds_));
+			double mol = std::fabs(xa - xb) / inverse * (1.0 - chem::exp(-rate * inverse * step_seconds_));
 			const bool down = xa > xb; // from a to b
+			if (!burned.empty() && burned[s] != 0.0) { // (Stage 507)
+				// (never against its fraction nor past equal fractions, E1: what the burning adds may stop a gas, not turn it)
+				mol = std::clamp(mol + (down ? burned[s] : -burned[s]), 0.0, std::fabs(xa - xb) / inverse);
+			}
 			const int64_t have = world_.snapshot_cell(down ? e.a : e.b).amount[s]; // (what it holds now: an earlier edge may have taken some)
 			// (Stage 116) what is under a quantum carried, signed a to b: a gas crossing a few quanta a step at its rate
 			const int64_t signed_q = carry_over(carry_key(Process::Exchange, static_cast<int32_t>(i), static_cast<int32_t>(s)), (down ? mol : -mol) / MOL_PER_QUANTUM);
@@ -4779,7 +4923,10 @@ void Simulation::guide_after() {
 			matter_changed = now[s] != g.amount[s];
 		}
 		if (t.defined && g.kelvin > 0.0 && matter_changed && tubed[c] == 0) {
-			note(std::fabs(t.temperature - g.kelvin) / KELVIN, -1);
+			// (Stage 497) what a temperature's change does to a rate or a balance goes as that of 1 / T (Arrhenius, van 't
+			// Hoff): above GUIDE_KELVIN_AT the limit is what makes the change of 1 / T that KELVIN makes there
+			const double above = std::max(1.0, std::min(t.temperature, g.kelvin) / GUIDE_KELVIN_AT);
+			note(std::fabs(t.temperature - g.kelvin) / (KELVIN * above * above), -1);
 		}
 		if (g.capacity > 0.0 && t.defined && g.kelvin > 0.0 && tubed[c] == 0) {
 			// The heat the cell's own changes took or gave in the step, which no conduction saw: a phase change's, a

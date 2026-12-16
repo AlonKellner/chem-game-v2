@@ -81,7 +81,8 @@ The demo session's step, in instructions: 0.07 % more than Stage 509's; the pres
 
 Each against Stage 509's build. The same, or every reading within a fifth of its instrument's resolution: both sessions,
 settle_or_spin, precipitate, copper_cycle, gravimetric, yield, activity_series, seed, qualitative, prepare, hydrate, ksp,
-solubility, freezing_point, heating_curve. Beyond it, the user's to approve:
+solubility, freezing_point, heating_curve. Beyond it, approved by the user
+(2026-12-15); made again on the merge with main, where a reading that moves past these comes back to the user:
 
 | Where | The most (resolutions) | What moves | Why |
 |---|---|---|---|

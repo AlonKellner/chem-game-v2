@@ -21,6 +21,8 @@ int record(int argc, char **argv); // replay.cpp (Stage 186)
 int replay(int argc, char **argv); // replay.cpp (Stage 186)
 int verify(int argc, char **argv); // verify.cpp (Stage 199)
 int trust(int argc, char **argv); // trust.cpp (Stage 223)
+int provenance(int argc, char **argv); // provenance.cpp (Stage 510)
+int estimate(int argc, char **argv); // estimate.cpp (Stage 519)
 int shares(int argc, char **argv); // shares.cpp (Stage 332)
 int levels(int argc, char **argv); // levels.cpp (Stage 236)
 int pack(int argc, char **argv); // pack.cpp (Stage 245)
@@ -31,6 +33,8 @@ int usage() {
 	std::fprintf(stderr, "usage: chem_tool <command>\n"
 						 "  version    the build's name and the C API version\n"
 						 "  tables     the built-in species and reactions\n"
+						 "  tables --provenance [ID...] [--paths] [--data DIR]  where every value of the data comes from: its class, source, pack and terms (Stage 510)\n"
+						 "  estimate [ID...] [--missing] [--check FILE | --record FILE [--approved]] [--data DIR]  the general laws' estimators on the data's own rows, each value left out in turn (Stage 519)\n"
 						 "  run SESSION [--record FILE | --check FILE] [--quiet] [--export DIR] [--bench FILE [--items]] [--save-at N FILE]\n"
 						 "             a session script played through the C API, every invariant checked;\n"
 						 "             --export: its notebook at the end, as JSON, CSV and wide CSV, into DIR;\n"
@@ -141,6 +145,12 @@ int main(int argc, char **argv) {
 	}
 	if (std::strcmp(argv[1], "study") == 0 && argc >= 3) {
 		return run_study(argv[2]);
+	}
+	if (std::strcmp(argv[1], "tables") == 0 && argc >= 3 && std::strcmp(argv[2], "--provenance") == 0) {
+		return provenance(argc - 3, argv + 3);
+	}
+	if (std::strcmp(argv[1], "estimate") == 0) {
+		return estimate(argc - 2, argv + 2);
 	}
 	if (std::strcmp(argv[1], "tables") == 0) {
 		static const char *const PHASE[] = { "s", "l", "g", "aq" };

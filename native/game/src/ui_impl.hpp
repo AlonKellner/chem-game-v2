@@ -33,6 +33,7 @@
 #include "lab/planner.hpp"
 #include "lab/search.hpp"
 #include "lab/about.hpp"
+#include "lab/provenance.hpp"
 #include "lab/themes.hpp"
 #include "lab/conditions.hpp"
 #include "lab/bent_demo.hpp"
@@ -438,7 +439,6 @@ struct Ui::Impl {
 	bool flat = false;
 	std::vector<OpticsBody> flat_bodies;
 	uint64_t frames_made = 0, flat_composed = ~0ull; // (a host paints twice a frame, under and over: composed once)
-	int32_t flat_from = 0, flat_count = 0; // the list's flat commands (none of the wall: compose reads it as painted)
 	// (Stage 349, GAME_SPEC §12.3 "Seen while compiling") the host's passes over the bodies read by their own rays (a
 	// rectangle's corners, beams and lean beams; and with groups), whether ready; where a rectangle's are not, the host's
 	// pass leaves every rectangle to its screen's pass, where clear glass shows nothing: each body with a rectangle is
@@ -612,10 +612,18 @@ struct Ui::Impl {
 		std::string why;
 		int64_t done = 0, steps = 0;
 		std::vector<std::vector<std::optional<double>>> samples; // what the tutorial tracks, a view each (Tutorial::sampled)
+		// (Stage 512) the labs' views as the batch left them (the lab's, then its ideal lab's), taken on the stepping
+		// thread: the screen takes each as its own where the lab is still as it was then (its stamp), and makes none
+		struct Taken {
+			uint64_t stamp = 0; // (0: none; no lab's)
+			LabView view;
+		} taken[2];
 	} batch;
 	bool threaded = false;
+	double view_ms = 0.0; // (Stage 512; the stepping thread's) how long the last batch's views took after its steps
 	double thread_most_ms = 0.0; // the steps' most on the thread while nobody waits for the lab (0: the budget alone)
 	bool in_flight = false; // (the screen's thread's: a batch is with the stepping thread)
+	int64_t views_made = 0; // the lab's views the screen's thread made itself (Ui::views_made)
 	int64_t waits = 0; // collections that found a batch with the stepping thread (Ui::waits)
 	// While the screen is painted or its optical scene made (draw(), optics()) a batch collected is not finished: the
 	// view those read stands until they are done, and what the screen makes of the steps is made at the next thing
@@ -690,6 +698,7 @@ struct Ui::Impl {
 	const DrawList &drawn_now(Ui &ui); // what the screen shows of its lab: side by side, the half last pointed at
 	void paint_sides(); // the frame: the halves' names, where the two differ
 	DrawList sides_list; // (the frame's: `list` is the faces')
+	DrawList under_list; // (Stage 502) the room as compose() reads it: what is under the pass alone, at the view it was painted at
 	void paint_ghost(); // the other half's pointer
 	// a point of the window to a half's screen (true where it is a half's, or a drag goes on in one), and back
 	bool window_to_half(float &x, float &y, int &k) const;
@@ -1389,6 +1398,7 @@ struct Ui::Impl {
 	std::unique_ptr<OpticsDemo> shown_scene; // the scene shown in place of the lab, if one is
 	std::vector<Experiment> catalogue;
 	trust::Data trust_data;
+	std::shared_ptr<const chemdata::Sources> sources_read; // (Stage 510) trust_data.sources read, the first time a supply's readout wants it
 	std::map<std::string, int> experiment_minutes; // (Stage 229) each experiment's time at a person's pace (data/times.json) // (Stage 223) what an experiment's trust page reads beside it, by the catalogue's reader
 	static Rect trust_button(const Rect &row) { return Rect{ row.x + row.w - 470, row.y + 8, 180, 30 }; } // (left of "yours" and "author")
 	bool trust_asked(int k); // its page queued for the host to save, in the export panel's document formats
@@ -2567,6 +2577,7 @@ struct Ui::Impl {
 	void paint_item(int index, Rect r);
 
 	void paint();
+	void paint_under(); // (Stage 502) the room's wall and the panels' pictures: what lies under the pass
 
 	// what is painted over the room (its names, highlights, the signals' lines), placed by the view
 	void paint_room_overlays();

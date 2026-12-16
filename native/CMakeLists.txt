@@ -171,6 +171,7 @@ add_custom_command(
     COMMAND chem_datagen "${CHEM_DATA_DIR}" "${CHEM_GEN_DIR}"
     DEPENDS chem_datagen "${CHEM_DATA_DIR}/elements.json" "${CHEM_DATA_DIR}/species.json" "${CHEM_DATA_DIR}/reactions.json" "${CHEM_DATA_DIR}/solutions.json" "${CHEM_DATA_DIR}/liquids.json" "${CHEM_DATA_DIR}/flow.json" "${CHEM_DATA_DIR}/electrodes.json"
             "${CHEM_DATA_DIR}/optics/media.json" "${CHEM_DATA_DIR}/optics/cie_1931_2deg.csv" "${CHEM_DATA_DIR}/optics/d65.csv"
+            "${CHEM_DATA_DIR}/optics/flame_ch.csv" "${CHEM_DATA_DIR}/optics/flame_c2.csv" "${CHEM_DATA_DIR}/optics/flame_co2.csv" # (Stage 498)
     COMMENT "Embedding the species and reactions (data/), every reaction balanced")
 
 add_library(chem_core STATIC ${CHEM_CORE_SOURCES} "${CHEM_GEN_DIR}/builtin_tables.cpp" "${CHEM_GEN_DIR}/builtin_optics.cpp" "${CHEM_GEN_DIR}/builtin_flow.cpp")
@@ -640,6 +641,14 @@ if(CHEM_BUILD_TESTS)
     add_test(NAME capi_c_smoke COMMAND capi_c_smoke)
     add_test(NAME chem_tool_version COMMAND chem_tool version)
     add_test(NAME chem_tool_tables COMMAND chem_tool tables)
+    # (Stage 510, GAME_SPEC §4.1 "Where a value comes from") every value of the data with its class, source, pack and terms:
+    # none without (1); one substance's; a name of nothing refused
+    add_test(NAME chem_tool_provenance COMMAND sh -c "\"$<TARGET_FILE:chem_tool>\" tables --provenance --data ../../data && \"$<TARGET_FILE:chem_tool>\" tables --provenance malachite --data ../../data | grep -q 'estimated, pack official' && ! \"$<TARGET_FILE:chem_tool>\" tables --provenance unobtainium --data ../../data")
+    set_property(TEST chem_tool_provenance APPEND PROPERTY LABELS "reads:data")
+    # (Stage 519, GAME_SPEC §4.1 "Estimators") each estimator held to a tenth over its recorded hold-out on the rows the
+    # record holds; and a record that says half the error is refused by the method it names (so the check can fail)
+    add_test(NAME estimates_holdout COMMAND sh -c "\"$<TARGET_FILE:chem_tool>\" estimate --check ../../bench/estimates/holdout.json --data ../../data && sed '/\"kopp\"/,/\"rms\"/s/\"rms\": [0-9.]*/\"rms\": 1.0/' ../../bench/estimates/holdout.json > holdout_better.json && ! \"$<TARGET_FILE:chem_tool>\" estimate --check holdout_better.json --data ../../data 2>estimates_worse.txt && grep -q '^worse: kopp: rms' estimates_worse.txt")
+    set_property(TEST estimates_holdout APPEND PROPERTY LABELS "reads:data" "reads:bench/estimates")
     # (Stage 478, GAME_SPEC §4.1 "A table set") the pressure session played on a table set read now from data/ through
     # the C API (cg_tables_add, cg_tables_load, cg_lab_open_on), against the record the build's own tables made: digest
     # for digest; and a folder that is no table set refused by the file it lacks
@@ -765,7 +774,7 @@ if(CHEM_BUILD_TESTS)
     # single build's frames; one asked, fewer rays
     add_test(NAME pass_limits COMMAND bash ${CHEM_REPO_ROOT}/tools/test_pass_limits.sh "$<TARGET_FILE:chem_tool>")
     set_tests_properties(pass_limits PROPERTIES PROCESSORS 3)
-    set_property(TEST pass_limits APPEND PROPERTY LABELS "reads:tools/test_pass_limits.sh" "reads:data/plays/zoom_beaker.json")
+    set_property(TEST pass_limits APPEND PROPERTY LABELS "reads:tools/test_pass_limits.sh" "reads:data/plays/zoom_beaker.json" "reads:data/plays/zoom_seams.json")
     add_test(NAME chem_tool_study_cooling COMMAND chem_tool study cooling)
     add_test(NAME chem_tool_study_decomposition COMMAND chem_tool study decomposition)
     add_test(NAME chem_tool_study_balloon COMMAND chem_tool study balloon)
@@ -889,7 +898,15 @@ if(CHEM_BUILD_TESTS)
     # the supplies' pictures from a store every tree shares, by key: none captured twice (Stage 93)
     add_test(NAME pictures_store COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/test_pictures.py $<TARGET_FILE:chem_tool>)
     add_test(NAME data_sources COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/check_sources.py)
+    # (Stage 510) the game's reader of data/sources.json (native/tables) finds the entry this checker does, for every value
+    add_test(NAME data_sources_twin COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/check_sources.py --twin $<TARGET_FILE:chem_tool>)
     # (Stage 273, GAME_SPEC §13.18) the colour names' reference colours are what Kelly 1958 and the renotation make
+    # a flame's light (Stage 498): its tables are what their sources' constants make
+    add_test(NAME flame_light_source COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/flame_light.py --check)
+    add_test(NAME flame_light_source_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/flame_light.py --self-test)
+    foreach(t flame_light_source flame_light_source_self_test)
+        set_property(TEST ${t} APPEND PROPERTY LABELS "reads:tools/flame_light.py" "reads:data/optics/flame_ch.csv" "reads:data/optics/flame_c2.csv" "reads:data/optics/flame_co2.csv")
+    endforeach()
     add_test(NAME colour_names_source COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/colour_names.py --check)
     add_test(NAME colour_names_source_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/colour_names.py --self-test)
     foreach(t colour_names_source colour_names_source_self_test)
@@ -997,7 +1014,7 @@ if(CHEM_BUILD_TESTS)
     set_tests_properties(pace_converge PROPERTIES WORKING_DIRECTORY ${CHEM_REPO_ROOT}
         PASS_REGULAR_EXPRESSION "\"converge\":\\[\\{\"at\":.*\"1@0\\.5\":\\{.*\"short\":[0-9]+.*\"spread\":")
     set_property(TEST pace_converge APPEND PROPERTY LABELS "reads:data")
-    foreach(t data_sources data_sources_self_test)
+    foreach(t data_sources data_sources_self_test data_sources_twin)
         set_property(TEST ${t} APPEND PROPERTY LABELS "reads:tools/check_sources.py" "reads:data" "reads:docs/DATA_SOURCES.md"
             "reads:native/tests" "reads:engines/godot/tests")
     endforeach()
@@ -1025,6 +1042,9 @@ if(CHEM_BUILD_TESTS)
     set_property(TEST apt_install_self_test APPEND PROPERTY LABELS "reads:tools/ci/apt_install.sh")
     # (Stage 365) tools/gen_cache.py: the generators' cache on GitHub saved only where a build added an entry
     add_test(NAME gen_cache_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/gen_cache.py --self-test)
+    # (Stage 505) tools/flame_fields.py: the flame fields' rungs shared with GitHub's builds (its store, on a repository
+    # of its own here), what a caller is told, the cache they are kept in
+    add_test(NAME flame_fields_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/flame_fields.py --self-test)
     # (Stage 283) tools/docs_only.py: documents alone need no commit gate
     add_test(NAME docs_only_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/docs_only.py --self-test)
     # (Stage 276) tools/train.py's pure parts: the queue's order, halving, a train's outcome
@@ -1045,6 +1065,8 @@ if(CHEM_BUILD_TESTS)
     add_test(NAME commit_gate_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/commit_gate.py --self-test)
     # (Stage 210) tools/slots.py: the machine's slots taken and freed, a build's and a run's estimates, the report
     add_test(NAME slots_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/slots.py --self-test)
+    # (Stage 516) tools/quiet_godot.py: an application run by a tool on the GPU shows no window, takes no focus, at no one's pace
+    add_test(NAME quiet_godot_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/quiet_godot.py --self-test)
     # (Stage 448) tools/peers.py: a stage number claimed once, the lands said once at a worktree's make
     add_test(NAME peers_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/peers.py --self-test)
     # an entry's key by what it reached moves exactly when something it reached moved (tools/impact.py)

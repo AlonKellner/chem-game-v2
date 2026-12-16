@@ -47,6 +47,9 @@ auto Ui::Impl::at_view(const std::vector<OpticsBody> &bodies, float s) const -> 
 			for (std::array<float, 5> &st : at.strokes) {
 				st = { qx(st[0]), qy(st[1]), qx(st[2]), qy(st[3]), st[4] * scale };
 			}
+			if (at.look != 0) { // (Stage 518) and as large as the view draws it
+				at.look = (at.look * 0x9e3779b97f4a7c15ull ^ std::hash<float>{}(scale)) | 1u;
+			}
 			b.print = &at;
 		}
 		out.push_back(b); // (Stage 46: every body, on the screen or off it: a sensor's frame may be anywhere in the room)
@@ -616,6 +619,32 @@ auto Ui::Impl::paint_readout() -> void {
 	}
 	if (showing >= supply_base && showing < static_cast<int>(view.items.size()) && about_of == "item:" + id(showing)) {
 		described(about::of(view.items[static_cast<size_t>(showing)])); // (Stage 246) under what it holds
+		// (Stage 510, GAME_SPEC §4.1 Where a value comes from) and where the numbers of what it holds come from: each
+		// substance's own, the first three
+		if (!sources_read && !trust_data.sources.empty()) {
+			std::string why;
+			sources_read = chemdata::read_sources(trust_data.sources, chemdata::OFFICIAL, why);
+		}
+		int told = 0;
+		for (const SubstanceView &s : view.items[static_cast<size_t>(showing)].contents) {
+			if (!sources_read || s.wall || s.phase == 'g' || (s.phase == 'a' && s.g < 0.00005) || told >= 3) {
+				continue;
+			}
+			const std::vector<std::string> lines = provenance::lines_of(*sources_read, s.species);
+			if (lines.empty()) {
+				continue;
+			}
+			if (told++ == 0) {
+				y += 10;
+				row("where its numbers come from", INK, 17);
+			}
+			row(s.formula + (s.phase == 'a' ? " (aq)" : ""), DIM, 15);
+			for (const std::string &line : lines) {
+				for (const std::string &part : wrapped(line, 52)) {
+					row("  " + part, DIM, 15);
+				}
+			}
+		}
 	}
 	y += 10;
 	for (const std::string &e : view.events) {

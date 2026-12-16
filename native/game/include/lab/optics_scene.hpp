@@ -98,9 +98,10 @@ inline constexpr int BUBBLES_DRAWN = 9, GAS_DRAWN = 10;
 inline constexpr int FLOCS_DRAWN = 11;
 // (Stage 314, GAME_SPEC §12.5 "A flame moves") A flame's field's Cone: FLAME_CYCLE (BUBBLES_DRAWN's x, y, z) its flame's
 // first body (the one a pixel's cache names for all of them), how fast it puffs (Hz), and 0; FLAME_WEIGHTS (GAS_DRAWN)
-// each channel's light a unit of its column (its luminance: inner, mantle, soot, hot), what its cache's ratio weighs by.
+// each channel's light a unit of its column (its luminance: inner, mantle, soot, hot), what its cache's ratio weighs by;
+// (Stage 498) FLAME_X and FLAME_Z (a vessel's plume's and its flocs') its CIE X and Z: a ratio for each, so its hue too.
 // Its field's block in the images: its mean grid, then its harmonics' (FIELD_BLOCKS grids of 16 x 48 vec4s)
-inline constexpr int FLAME_CYCLE = BUBBLES_DRAWN, FLAME_WEIGHTS = GAS_DRAWN;
+inline constexpr int FLAME_CYCLE = BUBBLES_DRAWN, FLAME_WEIGHTS = GAS_DRAWN, FLAME_Z = 8, FLAME_X = FLOCS_DRAWN;
 inline constexpr int FIELD_BLOCKS = 7;
 // The room in squares (GAME_SPEC §12.3, Stage 22; Stage 46: the layout's, at the view, so the whole room is in them
 // at any view, on the screen or off it): each lists the bodies whose rectangles (and a pixel
@@ -110,7 +111,17 @@ inline constexpr int FIELD_BLOCKS = 7;
 // one square of the screen, and the first of them were left out, half a part unseen).
 inline constexpr int GRID_SQUARE = 40, GRID_COLS = 48, GRID_ROWS = 27, GRID_SLOTS = 15, GRID_VECS = 4;
 inline constexpr int GRID_BASE = HEADER_VECS + MAX_BODIES * BODY_VECS;
-inline constexpr int SIZE_VECS = GRID_BASE + GRID_COLS * GRID_ROWS * GRID_VECS;
+// (Stage 518, GAME_SPEC §12.3 "Where a beam's rays flew") After the squares: where bodies moved between the scene before and
+// this one, a box on the screen (x0, y0, x1, y1; x1 under x0: nowhere); whether only bodies of the nearest layer did (what
+// is in hand), within the depths that layer is read to hold (y to z, room's: FRONT_DEEP gaps about its plane); the cells of
+// the screen the box reaches into (MOVED_COLS by MOVED_ROWS, two rows a float, a bit a cell; the edges' reach
+// MOVED_OFF past the screen); then each body's signature of the shapes its rays may reach (its lies' [29]) as the scene
+// before had it, four to a vec4 (-1: none that a kept beam may stand on); and so its SET's z (-1 too where any of what it
+// signs looks otherwise than it did: then a pixel is coloured again).
+inline constexpr int STOOD_BASE = GRID_BASE + GRID_COLS * GRID_ROWS * GRID_VECS;
+inline constexpr int STOOD_VECS = 3, MOVED_COLS = 12, MOVED_ROWS = 8;
+inline constexpr double FRONT_DEEP = 0.3, MOVED_OFF = 400.0;
+inline constexpr int SIZE_VECS = STOOD_BASE + STOOD_VECS + MAX_BODIES / 4 + MAX_BODIES / 4;
 // within a body; REFRACT: its glass's thickness (cm), its layer (0: the bench's; each one more a gap nearer
 // the eye), its floor's thickness (cm: glass all through, which what it holds rests on), whether it refracts.
 // Its vec4 6 (Stage 45; until Stage 35 where a body's refraction map lay): a vessel's boiling's bubbles, its steam
@@ -220,7 +231,7 @@ inline constexpr int PRINT_BUCKETS = 256; // (Stage 345) a print's buckets along
 // corrections over a few frames, none of them long.
 inline constexpr double RAY_POINTS = 300000.0;
 // A pixel's kept beams (Stage 33): the vec4s of one pixel's record (the per-pixel source says what they hold).
-inline constexpr int KEPT_VECS = 66; // (Stage 109: 26 and the beam's mirror; Stage 169: its later branches as geometry, 12 more; Stage 201: the wall under it, 17 more; Stage 281: the body its later branch met next, 5 more; Stage 382: the gas its rays crossed, 2 more)
+inline constexpr int KEPT_VECS = 67; // (Stage 109: 26 and the beam's mirror; Stage 169: its later branches as geometry, 12 more; Stage 201: the wall under it, 17 more; Stage 281: the body its later branch met next, 5 more; Stage 382: the gas its rays crossed, 2 more; Stage 518: where its rays cross the nearest layer, 1 more)
 // The images things emit by (GAME_SPEC §12.1: image weights; Stage 42, the spectral viewer's screen), in vec4s
 // of their own buffer, one image after another: its head (its pixels across and down, how much of its third of
 // a pixel each subpixel fills across, how much of the pixel it fills down) and (where its channels' spectra
@@ -339,10 +350,21 @@ struct OpticsScene {
 	// (Stage 431) which bodies drew a heap (their FORM w and MORE z): a heap that has moved less than a 64th of a pixel since
 	// is drawn as the scene before drew it
 	std::vector<char> heaped;
+	// (Stage 496) each body that holds something: its id and its sets in `rows` (its own, then its bands'), in the order they
+	// were composed: its colours are drawn as they are here until they have moved visibly
+	struct Held {
+		float id = 0.0f;
+		int body = 0; // its place among the scene's bodies
+		float across_cm = 0.0f; // how wide it is inside: the way light goes through its liquid
+		std::vector<int> sets;
+	};
+	std::vector<Held> held;
 	// (Stage 137) each body's colour as it was last tagged, by its id: the tag, and the rows of light (every fourth) it was
 	// made from. A body's colour tag is made again only once its rows have moved visibly from those (a liquid cooling by
 	// thousandths of a degree moves their last digits at every step: its pixels were read again at every step)
 	std::vector<float> colour_ids, colour_tags;
+	std::vector<uint64_t> looks; // (Stage 518) each body's signature of how what its rays may reach looks, wherever it stands
+	std::vector<double> surfaces; // and how far under its rectangle's top its liquid's surface is said to be
 	std::vector<std::vector<float>> colour_rows;
 	// The images things emit by (Stage 42; optics_layout's images), made again only when one changes; and each
 	// image's weights as they are (w * h * 3 floats, linear, red, green and blue, row by row), for the truth's
@@ -407,6 +429,7 @@ struct OpticsPrint {
 	float up_x = 0.0f, up_y = -1.0f;
 	bool own = false; // (Stage 425) each stroke as wide as its own half (a deposit's crystals), not the widest's
 	uint64_t hash = 0;
+	uint64_t look = 0; // (Stage 518) the same wherever it stands: of its strokes in its vessel's frame, their size and their turn (0: unsaid)
 };
 
 struct OpticsBody {
@@ -486,6 +509,7 @@ struct OpticsBody {
 	const std::array<std::array<float, 3072>, 6> *field_wave = nullptr; // (Stage 314) its cycle's harmonics
 	double field_hz = 0.0; // (Stage 314) how fast it puffs
 	std::array<float, 4> field_weights{}; // (Stage 314) each channel's luminance a unit of its column
+	std::array<float, 4> field_x{}, field_z{}; // (Stage 498) its CIE X and Z (none: its luminance's, its colour one)
 	uint64_t field_hash = 0;
 	int field_channel = 0, field_lwir = -1;
 	double field_scale = 0.0, field_lwir_factor = 1.0;
@@ -548,6 +572,10 @@ struct OpticsRoom {
 	double bench = 0.73; // its radiance
 	double elsewhere = 0.02;
 	bool refraction = true; // GAME_SPEC §12.3: glass and liquids bend the light
+	// (Stage 496, GAME_SPEC §12.3 "Drawn as it was until it moves visibly") whether what a vessel holds is drawn as this scene
+	// last drew it until it has moved visibly (its colours, its liquid's surface): the screen's. Off, as it is, to the bit: the
+	// scene the probes read, and one made by hand
+	bool held = false;
 	std::vector<OpticsShape> shapes; // in painting order
 	// The screen is one world in pixels (GAME_SPEC §12.3): the wall stands this far behind the bench's plane, and each
 	// layer's plane a gap nearer the eye than the one behind it. (Stage 319: the lab's screen sets it from the bench's
@@ -1081,6 +1109,21 @@ std::string check_O41(const OpticsFrames &whole, const OpticsFrames &idle, const
 // changed than that, the pixels coloured again (changed less waiting) are within half as much again of the budget's
 // room, and four tiles' pixels more. "" when it holds.
 std::string check_O42(const OpticsFrames &frames, int64_t kept_before);
+// How far what is drawn may lie from what is there (Stage 496, GAME_SPEC §12.3 "Drawn as it was until it moves visibly"): a
+// colour, in what it does to the cube root of the light (a 200th: 0.2 of L*, some 0.4 on the eye metric, where 8 is visible
+// and under 1 the same picture); a liquid's surface, in pixels.
+inline constexpr double OPTICS_COLOUR_HELD = 1.0 / 200.0, OPTICS_SURFACE_HELD_PX = 1.0 / 16.0;
+// O43, what is drawn held is near what is there (GAME_SPEC §18, Stage 496): a scene composed again and again with its
+// colours and surfaces held (`drawn`), and one composed afresh from the same room and bodies (`there`): every body's sets
+// within OPTICS_COLOUR_HELD, its liquid's surface within OPTICS_SURFACE_HELD_PX. "" when it holds.
+std::string check_O43(const OpticsScene &drawn, const OpticsScene &there);
+// O45, no pixel shows less than no light (GAME_SPEC §18, Stage 517): of `pixels` colours (linear sRGB, three a pixel, as
+// OpticsFrames::colour gives them), each whose history has `settled` points or more (`points`, one a pixel: a few rays'
+// mean may overshoot) has no part of its light, X, Y or Z, under -0.05 of the room's white. A colour off the display's
+// range is allowed (a negative red); light that is taken away from nothing is arithmetic gone wrong. "" when it holds.
+std::string check_O45(const double *colours, const double *points, size_t pixels, double settled = 64.0);
+// and over a GPU's own images (rgba32f, a vec4 a pixel: the history's mean and its points, the fixed estimate)
+std::string check_O45(const float *history, const float *estimate, size_t pixels, double settled = 64.0);
 // O36, the lean pass is the pass (GAME_SPEC §18, Stage 201): frames whose pixels read by their own rays are stepped
 // first by the lean pass's step (`split`), stepped through the same scenes as frames stepped in full alone (`whole`),
 // hold every pixel of the sample, value for value: its history, estimate and asks, and its colour. "" when it holds.

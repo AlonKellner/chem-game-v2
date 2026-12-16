@@ -1725,12 +1725,23 @@ OBIGT's, their salts' pairs Pitzer and Mayorga's`.
 
 ## Flame emission (Stage 82)
 
-`data/flame.json` (`docs/TDD_82_FLAMES.md`). Read 2026-11-27. Gate: `measured: a flame's lines are NIST's at the
+`data/flame.json` (`docs/TDD_82_FLAMES.md`). Gate: `measured: a flame's lines are its sources' at the
 burner's temperature, its molecules' bands Meyerriecks and Kosanke's`.
-- **Atomic lines**: the NIST Atomic Spectra Database v5 (Kramida, Ralchenko, Reader and the NIST ASD Team), lines
-  query 380 to 780 nm, air wavelengths, the neutral atom (I), E1 transitions with a transition probability: each line's
-  λ, A_ki, g_k and E_k, for Na, K, Li, Ca, Sr, Ba and Cu (six to nine lines each, the strongest at flame temperatures).
-  A line's light in a flame at T is in proportion to g_k A_ki exp(−hc E_k / kT) / λ over the ground level's g (NIST's
+- **Atomic lines** (read again at Stage 520, 2026-12-15, `docs/TDD_520_OPEN_SPECTRA.md`: before it they were an extract of
+  NIST's Atomic Spectra Database, whose terms keep all rights). The National Bureau of Standards' printed tables, each
+  number read on the page's image: each line's λ in air, A_ki, g_k and E_k, for Na, K, Li, Ca, Sr, Ba and Cu (five to nine
+  lines each, the strongest at flame temperatures).
+
+  | Elements | Source | Theirs |
+  |---|---|---|
+  | Na, K, Ca | Wiese, Smith and Miles 1969, NSRDS-NBS 22, pp. 2–4, 228, 248–249 | as printed |
+  | Li | Wiese, Smith and Glennon 1966, NSRDS-NBS 4, p. 17 | whole multiplets, a multiplet a row |
+  | Ba | Miles and Wiese 1969, NBS Technical Note 474, pp. 7–9 | 553.5 nm's level is printed 18080.3 cm⁻¹, which its own wavelength denies: 18060.2, as Monograph 53 has it. Four lines of its class D (within 50 %) |
+  | Cu | Corliss 1970, J. Res. NBS 74A, 781, Table 3 | A_ki from gf |
+  | Sr | Corliss and Bozman 1962, NBS Monograph 53, pp. 388–389 | A_ki from gA; 460.7 nm's is one over its level's lifetime, 5.216 ns (Puljic et al. 2025, Phys. Rev. A 111, 032809), since the Monograph's is a seventh of it |
+
+  At the burner's 2200 K each element's light is within 0.96 to 1.02 of what it was, its colour within 0.001 in x and y.
+  A line's light in a flame at T is in proportion to g_k A_ki exp(−hc E_k / kT) / λ over the ground level's g (the
   levels: 2S1/2 for the alkalis and copper, 1S0 for the alkaline earths), the partition function taken as its ground
   level's g: at 2200 K the excited levels hold under 1 % of an atom's population but barium's (its 5d ³D levels at
   9034 cm⁻¹, 4 %), and the partition function is common to an element's lines, so it moves no line's share within an
@@ -1762,21 +1773,26 @@ For experiment 10, chloride by weight (`docs/TDD_85_ANALYSIS.md`). **Design and 
 
 ## Discharge lamps (Stage 85)
 
-`data/lamps.json` (`docs/TDD_85_ANALYSIS.md`). Read 2026-11-28. Gate: `measured: a discharge lamp's lines are NIST's, at
-the relative intensities its sources observed`.
-- **Lines**: the NIST Atomic Spectra Database v5 (Kramida, Ralchenko, Reader and the NIST ASD Team), lines query 380 to
-  780 nm, air wavelengths, H I, He I, Hg I and Ne I, every line with an observed relative intensity ("Rel. Int."):
-  hydrogen's seven Balmer multiplets (Hα 656.279 at 500000, Hβ 486.135 at 180000, Hγ 434.0472 at 90000, Hδ 410.1734 at
-  70000, to H9 383.5397), helium's 19 of 1 % of its strongest or more (587.5621 and 388.8648 at 500), mercury's 15
-  (404.6565 and 435.8335 at 12000, 546.0750 at 6000), neon's 158 (692.94672 at 100000). Helium's fine-structure
-  components share one intensity (NIST's `*`): taken once. NIST's relative intensities are as their sources observed
-  them in discharges, in no one unit and not a radiometric calibration: a lamp's lines against each other only. The
-  Rydberg formula through the Balmer lines (air's index 1.000277) gives hydrogen's R within 2e-4 of 1.09678e7 m⁻¹.
+`data/lamps.json` (`docs/TDD_85_ANALYSIS.md`; read again at Stage 520, 2026-12-15, `docs/TDD_520_OPEN_SPECTRA.md`: before
+it an extract of NIST's Atomic Spectra Database, whose terms keep all rights). Gate: `measured: a discharge lamp's lines
+are its sources', and each lamp as bright as hydrogen's in its own colour`. Each number was read on the page's image.
+
+| Lamp | Source | Its intensities | Confidence |
+|---|---|---|---|
+| Helium, 22 lines | W. C. Martin 1960, J. Res. NBS 64A, 19, Table 1 | on one scale, after Crosswhite and Dieke, at a few mm Hg | high |
+| Neon, 36 lines | H. M. Crosswhite 1975, J. Res. NBS 79A, 17, Table III: those of 1 % of the strongest or more | flux against a tungsten lamp, from a hollow cathode at 3.5 torr; "only semiquantitative"; five lines share the highest step | medium |
+| Mercury, 6 lines | Meggers, Corliss and Scribner 1975, NBS Monograph 145, Part I | relative energy, from a copper arc with 0.1 % of mercury: an arc, not a lamp | low to medium; wavelengths high |
+| Hydrogen, 7 lines | wavelengths and A: Wiese, Smith and Glennon 1966, NSRDS-NBS 4, p. 2 | **calculated**: g A exp(−E/kT) / λ at 30,000 K, the temperature chosen so Hα is 2.8 times Hβ | wavelengths high; intensities low |
+
+- **Compared within a lamp only.** The Rydberg formula through the Balmer lines (air's index 1.000277) gives hydrogen's R
+  within 2e-4 of 1.09678e7 m⁻¹.
+- **Not found:** an open measurement of a hydrogen tube's or a mercury lamp's lines. Reader, Sansonetti and Bridges 1996
+  (Appl. Opt. 35, 78) have mercury lamps' irradiances; it was not read.
+- **Lost:** nine of mercury's weak lines (an eighth of its light before) and neon's under 1 % of its strongest.
 - **Calibrated**: a lamp's light, all its lines together: hydrogen's 240 times the room's white at 560 nm times a
-  nanometre, a pixel of path through its tube (as bright as a fresh drop's sodium flame, Stage 82); helium's 111,
-  mercury's 118 and neon's 220, so each one's brightest linear sRGB channel is hydrogen's. NIST's intensities for neon
-  give its blue-green lines (470–495 nm) a quarter of its light: its tube is drawn pink, not a neon glow's orange-red
-  (TDD 85, Open).
+  nanometre, a pixel of path through its tube (as bright as a fresh drop's sodium flame, Stage 82); helium's 81,
+  mercury's 102 and neon's 63, so each one's brightest linear sRGB channel is hydrogen's.
+- **Neon is orange-red** (x 0.65, y 0.35), as a neon tube is; until Stage 520 its gathered intensities drew it pink.
 
 ## Solution kinetics (Stage 87)
 
@@ -2382,11 +2398,11 @@ equilibrium (Cantera 3.2.0 with NASA Glenn's thermodynamic data, McBride, Zehe a
 vapour 2237 K, as the Engineering ToolBox's 2238 K; 2355 K without dissociation). Measured flame fronts of small
 ethanol flames stand at 1270 to 1340 K (Gan et al. 2016, Adv. Mech. Eng. 8, doi 10.1177/1687814015624846; not read).
 
-**The air its plume entrains (calibrated).** 0.000898 mol/s (Stage 129; 0.000916 before steam's diffusion took NIST's form, which at 2170 K is 0.78 of the old power's), at air's heat capacity the table's: what holds a burner's
+**The air its plume entrains (calibrated).** 0.000918 mol/s (Stage 483; 0.000898 until its burning's heat was released over the step: given it all as the step began, the zone stood some 26 K under its own state at 1/240 s, and the flow had been set so; Stage 129; 0.000916 before steam's diffusion took NIST's form, which at 2170 K is 0.78 of the old power's), at air's heat capacity the table's: what holds a burner's
 zone alone, radiating nothing, at 2196 K. The table's heat capacities are held constant (GAME_SPEC §4.1): a stoichiometric
 mixture of its own would burn at some 2840 K, so the zone is held to the measured flame's heat by the air it draws.
 Held by `spirit burner: calibrated, its flame alone and radiating nothing stands at ethanol's adiabatic flame
-temperature, 2196 K` (2196.03 K; 2172.6 at the old flow with steam in NIST's form).
+temperature, 2196 K` (2196.09 K; 2222.3 at 0.000898 with the heat over the step).
 
 **Design.** Its zone, 100 mL (the flame and the hot gas about it: its time some half a second, which a step of 1/60 s
 resolves); its wick's top, 0.1 mL, 0.01 W/K from the zone (it boils whatever the wick takes); the air its zone draws by
@@ -2460,7 +2476,8 @@ chords on the same grid. At the reference (wide open; a spirit burner's full bur
 cone's blue, and a Bunsen's inner cone 1.5 times that (`inner_light`). Its soot is as bright as the cone's soot at its
 sootiest (a Bunsen's at 5 % open, a spirit burner's 15 % of its light). Its hot gas's long-wave is as bright as the cone's.
 The 95th percentile, not the most: the mantle's brightest cell, at the bore's rim, would leave the rest of it unseen.
-The emitters `flame_mantle` and `flame_soot` (`data/optics/media.json`) are calibrated as the other flame emitters are.
+The emitter `flame_soot` (`data/optics/media.json`) is calibrated as the other flame emitters are; the mantle's and the
+inner cone's are measured since Stage 498 ("A flame's light").
 Held by `flame: each channel's light is the cone's it replaced: ...`.
 
 **Design.** The solver: 6 cells a bore's radius, 5 radii wide, 16 to 48 radii high (twice Roper's height), the corner
@@ -2469,6 +2486,42 @@ step 1.5 cells of its fastest flow, settled 0.8 s, averaged 1.0 s (Stage 488: th
 laboratory burner's, below; Stage 313's a 10 mm bore, 600 mL/min of methane) a fifth of its gas at its least, primary air 0.85 of the stoichiometric wide open, its inner cone's shell
 0.3 mm, drawn at its true size. Each ladder's rungs.
 
+
+## A flame's light (Stage 498)
+
+Read 2026-12-15 (`docs/TDD_498_FLAME_LIGHT.md`). `tools/flame_light.py` makes the three tables from the constants
+written in it; ctest `flame_light_source` holds the files to it. Gates: `measured: a premixed methane flame's light is
+Nori's spectrum at an equivalence ratio of 1.22, and its C2* over its CH* Kojima et al.'s`; `measured: potassium's violet
+line beside its red gives Meyerriecks and Kosanke's lilac, and copper chloride's bands their blue`.
+
+- **CO2*'s continuum (measured)**: Raposo et al., "Flame Bands: CO + O chemiluminescence as a measure of gas temperature"
+  (2021), Table S.1: at 38 wavelengths, 377 to 696 nm, the photons a second a nanometre as k0 exp(-Ea / T). Read at
+  2000 K, times the photon's energy; past 696 nm its last two points go on. Confidence: high to 696 nm.
+- **C2*'s Swan bands (measured constants)**: Brooke, Bernath, Schmidt and Bacskay, JQSRT 124, 11 (2013), Tables 2, 3 and
+  7: the term values, rotational constants and Einstein coefficients of v' 0 to 7 and v'' 0 to 8. Rotation at 2000 K and
+  vibration at 3000 K (Chandra Sekharan, TU Delft: 1920 to 2055 K, and 3050 to 2770 K, from 1.15 to 1.35). Confidence: high.
+- **CH*'s A-X bands (measured constants)**: Huber and Herzberg (NIST WebBook), CH's A2Delta and X2Pi. Vibration at 4600 K
+  (Carinhana et al., J. Braz. Chem. Soc. 19, 1326, 2008). Its bands' strengths against each other are read off Nori's
+  spectrum. Confidence: medium.
+- **C2* against CH* (measured)**: Kojima, Ikeda and Nakajima, Combust. Flame 140, 34 (2005), methane and air, photons, at
+  phi 0.9 to 1.5 (`data/flame.json` "c2_ch"), as Chandra Sekharan's thesis reprints it: the original not read.
+  Confidence: medium.
+- **CO2* against CH* (measured, at one mixture)**: what fits Nori's spectrum (PhD thesis, Georgia Tech, 2008, Fig. 3.5,
+  over its detector's response, Fig. B.1) at 1.22: 2.1 by their sums over 418 to 442 nm; a diffusion flame's 0.4, and
+  its C2* 0.4, from Giassi et al.'s (NASA NTRS 20160010264) local ratios, its camera's filter cutting past 518 nm.
+  Confidence: medium; low for the diffusion flame.
+- **Potassium's pairs (measured)**: Meyerriecks and Kosanke (Stage 82's source), Fig. 10 and Table 3: potassium nitrate,
+  0.1 M, in a propane flame at about 1900 C. NIST's coefficients alone give its 404 nm pair 1/24,000 of its 766.5 nm
+  line; the flame showed far more, for it takes its red line's light back. Their colour for both pairs, (0.676, 0.238),
+  sets the share: 1/5,400. (Their text's 1/1700 is of the peaks' heights, not of their light.) Confidence: medium.
+- **Copper monochloride's bands (measured)**: the same paper's Table 2, 29 bands from 412 to 552 nm, the strongest 436.
+  Their colour as drawn is (0.156, 0.046) against its (0.156, 0.073): a faint continuum under them is left out.
+  Confidence: high.
+- **Its light beside the hydroxide's (measured, read off a figure)**: their Fig. 17, copper(II) chloride in water: its 436
+  nm band a quarter (0.2 to 0.3) of the hydroxide's at 546, so 0.46 of its light in all. Its strength is not printed; taken
+  as their copper nitrate's, 0.2 M, so 8 umol of chloride in a loop's drop. In proportion to the chloride, the metal's light
+  in all held. Confidence: low.
+- **Calibrated**: each emitter's `scale`, so that its luminance is that of the emitter before it.
 
 ## A flame moves (Stage 314)
 
@@ -3653,15 +3706,18 @@ numbers give no temperature or times to gate on. The gate: a sealed cell's first
 pressure the table's ten minutes on (`test_iodine.cpp`). Confidence: the law high; a real crystal's rate as its shape
 and the air's stillness allow (±50 %).
 
-**Its absorption (measured).** Saiz-Lopez, Saunders, Joseph, Ashworth and Plane 2004 (Atmos. Chem. Phys. 4, 1443,
-"Absolute absorption cross-section and photolysis rate of I2"), by Fourier transform at 4 cm⁻¹ (0.1 nm at 500 nm),
-295 K and 760 Torr, 182 to 750 nm; its supplement (acp-4-1443-2004-supplement.zip, Iodine_xsection.xls, 1474 rows).
-Their peak: σ = (4.24 ± 0.50) × 10⁻¹⁸ cm² at 533.0 nm. Used (`data/optics/iodine_vapour.csv`, `tools/iodine_vapour_csv.py`):
-each nanometre from 380 to 750 the mean of the table's points within half a nanometre, as decadic molar absorptivity,
-ε = σ N_A / (1000 ln 10) (4.24e-18 cm² is 1109 L/mol/cm); its 1 nm means 601 L/mol/cm at 500 nm, 911 at 533, 925 at
-544 (the largest), 615 at 550, 168 at 600, 52 at 650, 27 at 700. Design: past 750 nm, the mean of 741 to 750 nm falling
-in a line to nought at 780 nm (the table's last tens of nanometres are its noise). Its change with temperature is not
-taken: the bands' heads at 295 K. Confidence: high (±12 %, theirs).
+**Its absorption (calibrated; Stage 520).** Three bands in `media.json`, nine numbers: 584.9 L/mol/cm at 18,889 cm⁻¹
+(2,738 wide at half its height), 219.4 at 20,003 (3,436) and 40.5 at 14,778 (2,902). They are a fit made here, within
+1 L/mol/cm from 400 to 780 nm, to Tellinghuisen 2011's cross-sections at 273 and 308 K (J. Chem. Phys. 135, 054301, as the
+MPI-Mainz UV/VIS Spectral Atlas serves them; the paper was not read), taken at 295 K.
+- **Its fine bands are smoothed away:** iodine's absorption between 500 and 620 nm is a comb of bands a nanometre apart,
+  which a spectrometer would show and this does not.
+- **Against measurements:** Spietz et al. 2006's 2.186e-18 cm² at 500 nm is 571 L/mol/cm, 590 here. Saiz-Lopez et al. 2004
+  (Atmos. Chem. Phys. 4, 1443; ±12 %), by a nanometre's mean: 601 at 500 nm, 615 at 550, and 911 and 925 at the bands'
+  heads at 533 and 544 nm, where the smooth curve has 734 and 655. Over the visible it takes 6 % less in all.
+- **Why not theirs:** until this stage their spectrum was held, under CC BY-NC-SA 2.5. No measured spectrum with clear
+  open terms was found. The vapour's colour moves by 1.6 to 2.7 CIELAB units where it is violet, 6 where it is darkest.
+Confidence: medium (±12 %, and no bands).
 
 **The crystals' look (calibrated).** Grey-black with a violet metallic sheen: a diffuse reflectance of 0.05 with bands
 of 0.04 at 420 nm and 0.02 at 720 nm (`media.json`), the user's eye to judge.
@@ -4020,3 +4076,63 @@ repeat unit):
 
 The crystallinities are design (a bead's own varies with its making). **Design:** no reaction names a plastic, so its
 formation terms are 0, as a wall's.
+
+## Estimated values (Stage 510)
+
+A value for which no measurement of its own was read and which is taken from something else is **estimated**
+(`data/sources.json`, GAME_SPEC §4.1 "Where a value comes from"): its entry says from what, by which method and what
+error is expected. Twenty-eight entries were at Stage 510, all of them in the data before it as calibrated or design; no
+value moved. Stage 519 found two more among the measured diffusion coefficients, and scored the methods an estimator now
+covers ("Estimators (Stage 519)" below); the rest read "not scored".
+
+| Method | What it is | Where |
+|---|---|---|
+| `sum_of_parts` | Neumann and Kopp's rule for a solid; a complex's or an ion's parts in water, the reaction's own change nought | the heat capacities of the complexes, EDTA's and the dye's forms, the copper hydroxo ions, brochantite, the ammine salt, iron(III) hydroxide; the carbinol's enthalpy |
+| `stand_in` | the nearest substance that has a value | the salts' growth and nucleation as copper sulfate pentahydrate's; the hydrates' conductivities as the nearest minerals'; dissolved iodine's and hydrogen peroxide's heat capacity and volume as the pure substance's; bisulfate's volume as sulfate's; nitrogen in air as oxygen's; ethanol's radiant fraction as methanol's; porcelain's heat capacity as mullite's; the nitride's rate from the oxide's |
+| `interpolated` | between two neighbours, by composition | alum's 3-hydrate; the lower copper ammines' spectra |
+| `correlation` | a published correlation by the molecule's size | the diffusion coefficients of acetic, phosphoric and phthalic acids and of the indicators' forms |
+| `scaled` | a like substance's curve, scaled or moved to a value measured of its own | hydrogen chromate's and iron dithiocyanate's spectra |
+
+A single entry can still hold both: `solutions.json/pairs` is one entry, measured, and its text names the pairs that
+borrow another salt's (the copper ammines with sulfate, iron(III) with nitrate, FeSCN²⁺ with nitrate).
+
+## Estimators (Stage 519)
+
+The numbers of `data/estimators.json`, read on 2026-12-15. Nothing in play reads them yet. Each law is held to an example
+its own source works, and each method is scored on the game's measured and calibrated rows (`docs/TDD_519_ESTIMATORS.md`).
+**Gated:** `estimate: each law gives its source's own example (Stage 519)`; ctest `estimates_holdout`.
+
+| Numbers | Source | What was read | Held to | Confidence |
+|---|---|---|---|---|
+| `hydrate` | Glasser and Jenkins 2016, Phys. Chem. Chem. Phys. 18, 21226, Table 3 (the authors' copy, wrap.warwick.ac.uk/81104) | a hydrate's difference from its dry salt for each water: 0.0245 nm³, −298.6 kJ/mol, entropy 40.9 and heat capacity 42.8 J/(mol K) | five waters on copper sulfate | High for the mean; ±20 kJ/mol over the game's six hydrates |
+| `volume_entropy`, `volume_heat_capacity` | the same, Table 2 | S° = 1360 V + 15 (hydrates 1579 V + 6); Cp = 1322 V − 0.8, V in nm³ a formula unit | its worked K₂SnCl₆: 0.2514 nm³, 356.9 and 331.6 J/(mol K) | Medium: 8 % and 15 % in the middle here |
+| `kopp` | Felder and Rousseau, *Elementary Principles of Chemical Processes*, Table B.10 (from Himmelblau 1974) | an atom's share, J/(mol K): C 7.5, H 9.6, Si 16, O 17, F 21, P 23, S 26, any other 26 | slaked lime, 79.2 | Medium: 8 % in the middle |
+| `ion_volumes/atom_nm3` | the 18 Å³ rule (Kempster and Lipson 1972), as M. Spillman's HofCalc page works it | 0.018 nm³ for each atom but hydrogen | chlorothiazide, 17 atoms, 306 Å³ | A first guess only: the ions' shares are fitted on it. Glasser and Jenkins's Table 1 prints it as for every atom, which would be far too much |
+| `ion_volumes/ridge`, `ion_enthalpies/ridge` | the game's own fit | how firmly an ion's fitted share is held towards nought: 0.3 and 3 | the hold-out, least among round values from 0.01 to 10 and flat about it | — |
+| `fuller` | Fuller, Schettler and Giddings's equation as Langenberg et al. 2020 print it (Atmos. Chem. Phys. 20, 3669, eqs. 9, 10); Fuller, Ensley and Giddings 1969's diffusion volumes as COMSOL's manual tabulates them | 0.00143 T^1.75 / (p √M (Σa^⅓ + Σb^⅓)²), bar and cm²/s; atoms, rings, molecules; air 19.7 | methane in air at 0 °C, 0.180 (Langenberg's Table 3); carbon dioxide in nitrogen at 305 K and 27.6 bar, 0.0062 (Dutta 2009) | High: 5 % in the middle |
+| `joback` | Joback and Reid 1987, Chem. Eng. Commun. 57, 233, as Wikipedia's "Joback method" tabulates it; sixteen groups checked against the `thermo` library's table | 24 of its 41 groups: enthalpy and Gibbs energy of formation, heat capacity | acetone: −217.83 and −154.54 kJ/mol, 75.33 J/(mol K) at 300 K | Medium: the original was not read; a ring's six CH₂ give cyclohexane 30 kJ/mol too much |
+
+The Royal Society of Chemistry's site refuses automated reading, so the published version of Glasser and Jenkins 2016 was
+not compared with the authors' copy. That copy is under CC BY-NC 3.0: its regression constants are cited, and its table of
+ions is not copied.
+
+## The terms of the sources (Stage 510)
+
+Each entry but a design says the terms its source is used under (`licence`, of the file's `licences`; ctest
+`data_sources`; `tools/check_sources.py --terms` lists those to review). **This records what was read. It is no legal
+advice, and a review by someone qualified comes before a public release** (`docs/roadmap/UPPER_YEARS_ORGANIC_BIO_POLYMER.md`
+§5). Pages read on 2026-12-15:
+
+| Terms | Status | Read | What is under them |
+|---|---|---|---|
+| `own` | open | — | the game's own choices and fits by eye |
+| `facts` | open | not read source by source | single values and a fit's constants, cited |
+| `us_gov` | open | nist.gov/open/license: "Works authored by NIST employees are not subject to Copyright protection within the United States"; foreign rights reserved; no date given for NBS's. USGS's page could not be read; the malachite file's header records the library as public domain (read 2026-11-21). The Journal of Research, Section A: "The papers are in the public domain and are not subject to copyright in the United States" (PubMed Central's record of Martin 1960). Not settled: neon's author was at Johns Hopkins, not the Bureau, so that statement alone covers the paper; NSRDS-NBS 22 (1969) came after the Standard Reference Data Act (1968), and prints no claim | Kelly's colour centroids, chromate, copper sulfate, the lamps' and the flames' lines (NBS, Stage 520); malachite (USGS) |
+| `cc0` | open | refractiveindex.info/about: "made freely available under the CC0 1.0 Universal Public Domain Dedication" | the metals' n and k, water's and silica's long-wave indices |
+| `table` | unread | the publications' terms for their tables were not looked for | spectra read off papers' figures and tables, Pitzer sets |
+| `unstated` | unread | RIT's Munsell page, OMLC's index and the ice table's page (University of Washington) state none; cvrl.org could not be reached. CIE's own file of the 1931 observer is CC BY-SA 4.0 (its metadata) | the Munsell renotation and the names made from it, crystal violet, the long-wave ice, the CIE observer and D65 |
+
+The NIST Chemistry WebBook is Standard Reference Data too ("All rights reserved"); the game cites single values from it
+(`facts`) and holds no extract of it. Three entries were under restricted terms until Stage 520 (the lamps' and the flames'
+lines an extract of NIST's Atomic Spectra Database, iodine vapour's spectrum under CC BY-NC-SA 2.5): they are replaced
+(`docs/TDD_520_OPEN_SPECTRA.md`), and none is now. The checker refuses another unless it says why it is kept.
