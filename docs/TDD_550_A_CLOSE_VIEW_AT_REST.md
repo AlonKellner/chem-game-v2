@@ -106,6 +106,9 @@ the same mark went from 11.1 to 9.7; the governor's budget a frame is not in the
 the six, 8 in one, none off at all in one. The boiling point at 6x has 1,762 pixels off, 998 by more than 4; two runs of
 the same tree have 2,098 and 906 (which thread of the GPU takes a frame's last rays is not the same from run to run).
 
+**The screenshots against the truth** (`make screenshots`, O4): 35 and 30 pixels visibly off in two runs, 40 with
+`LAB_TILE_REST=0`, 38 recorded. 4_boiling and 4_infrared are over their record in all three, as 4_boiling is on main.
+
 ## 5. What it costs, and what stays open
 
 - 16 bytes a tile on the GPU (0.5 MB at 1920 by 1088) and 10 kB a scene for the squares; signing them takes 0.05 ms of the scene's
