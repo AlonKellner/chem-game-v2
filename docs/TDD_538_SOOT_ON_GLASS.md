@@ -94,3 +94,10 @@ also ended a loaded lab's departing from the saved one in the demo. Test: `test_
 wide open none. The two sessions that heat at a valve of 0.2 moved, every reading within its instrument's resolution, and
 were made again: `pressure` (172 readings, the most by 0.34 of a resolution: the flask's kPa) and `demo` (735, the most by
 0.094: the flask's uS/cm).
+
+**Beyond resolution, for the user to approve** (the branch's gate, 2026-12-16; not made again yet):
+
+| Experiment | Reading | Was | Now | Resolutions | Why |
+|---|---|---|---|---|---|
+| `rate` | the hot beaker, C, at step 10 | 60.98 | 60.19 | 7.9 | a thermostat turns the burner on under 60 C and off over it; the reading is one moment of that cycle, and the moment moved |
+| `boiling_point` | the water's beaker, g, at step 10 | 87.664 | 87.681 | 1.7 | 17 mg less boiled off of 12.3 g: the soot's carbon kept its heat |
