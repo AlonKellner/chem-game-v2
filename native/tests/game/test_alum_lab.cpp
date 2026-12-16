@@ -113,7 +113,7 @@ TEST_CASE("a cake drained on its suction flask keeps what its pores hold, whatev
 		CHECK(l->view().conserved);
 	}
 	CHECK(least > 1.0);
-	CHECK(most - least < 0.004); // (what dries in the steps between)
+	CHECK(most - least < 0.001); // (what dries in the steps between: 0.0001)
 }
 
 TEST_CASE("acid poured on hot aluminate in portions brings the hydroxide down and takes it up again, every invariant held (Stage 130)") {
