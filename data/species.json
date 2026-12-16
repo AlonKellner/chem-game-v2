@@ -246,6 +246,8 @@
 		{"id": "iron_ii_carbonate", "formula": "FeCO3", "phase": "s", "density": 3.944, "grain_um": 1.0, "dissolves": {"log_k": -10.24, "kj": -16}},
 		{"id": "barium_hydrogen_phosphate", "formula": "BaHPO4", "phase": "s", "density": 4.128, "grain_um": 1.0, "dissolves": {"log_k": -7.4}},
 		{"id": "cobalt_phosphate", "formula": "Co3(PO4)2", "phase": "s", "density": 3.812, "grain_um": 1.0, "dissolves": {"log_k": -34.688}},
-		{"id": "iron_ii_phosphate", "formula": "Fe3(PO4)2.8H2O", "phase": "s", "density": 2.696, "grain_um": 1.0, "dissolves": {"log_k": -35.77, "kj": 5.05}}
+		{"id": "iron_ii_phosphate", "formula": "Fe3(PO4)2.8H2O", "phase": "s", "density": 2.696, "grain_um": 1.0, "dissolves": {"log_k": -35.77, "kj": 5.05}},
+		{"id": "silver_phosphate", "formula": "Ag3PO4", "phase": "s", "density": 6.423, "grain_um": 1.0, "dissolves": {"log_k": -17.59}},
+		{"id": "magnesium_carbonate", "formula": "MgCO3.3H2O", "phase": "s", "density": 1.833, "grain_um": 1.0, "dissolves": {"log_k": -5.27, "kj": -17.0}}
 	]
 }

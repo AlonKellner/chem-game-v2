@@ -10,6 +10,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <iterator>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -47,6 +48,8 @@ constexpr Salt SALTS[] = {
 	{ "barium_hydrogen_phosphate", -7.4, NONE },
 	{ "cobalt_phosphate", -34.688, NONE },
 	{ "iron_ii_phosphate", -35.77, 5.05 },
+	{ "silver_phosphate", -17.59, NONE },
+	{ "magnesium_carbonate", -5.27, -17.0 }, // (nesquehonite; Harrison et al. 2019's)
 };
 
 const Reaction &named(const std::string &id) {
@@ -158,4 +161,48 @@ TEST_CASE("salts: silver takes iodide before chloride, and chloride before chrom
 	CHECK(testing::formula_mol(table, mohr, silver_chromate) == 0.0);
 	const CellState past = with(0.007, sodium_chloride_aq, potassium_chromate_aq); // (2 mmol past the chloride's end)
 	CHECK(testing::formula_mol(table, past, silver_chromate) > 0.0008);
+}
+
+TEST_CASE("salts: each is as dense as its crystal's unit cell (Stage 539)") {
+	// the Crystallography Open Database's cells (docs/DATA_SOURCES.md has each entry): formula units, and their volume in A^3
+	const struct {
+		const char *id;
+		double units, volume;
+	} cells[] = {
+		{ "silver_iodide", 2, 137.2 },
+		{ "silver_chromate", 4, 391.86 },
+		{ "barium_chromate", 4, 369.074 },
+		{ "strontium_sulfate", 4, 306.846 },
+		{ "silver_sulfate", 8, 759.204 },
+		{ "silver_carbonate", 2, 150.8 },
+		{ "zinc_carbonate", 6, 281.692 },
+		{ "nickel_carbonate", 6, 271.396 },
+		{ "cobalt_carbonate", 6, 281.616 },
+		{ "manganese_carbonate", 6, 308.60 },
+		{ "calcium_hydrogen_phosphate", 4, 492.91 },
+		{ "magnesium_hydrogen_phosphate", 8, 1091.11 },
+		{ "zinc_phosphate", 4, 982.423 },
+		{ "nickel_phosphate", 2, 276.883 },
+		{ "nickel_hydroxide", 1, 38.863 },
+		{ "manganese_hydroxide", 1, 45.214 },
+		{ "strontium_carbonate", 4, 258.998 },
+		{ "iron_ii_carbonate", 6, 292.681 },
+		{ "barium_hydrogen_phosphate", 12, 1126.222 },
+		{ "cobalt_phosphate", 2, 319.505 },
+		{ "iron_ii_phosphate", 2, 617.9 },
+		{ "silver_phosphate", 2, 216.432 },
+		{ "magnesium_carbonate", 4, 501.277 },
+	};
+	static_assert(std::size(cells) == std::size(SALTS));
+	const SpeciesTable &table = builtin_species();
+	for (const auto &cell : cells) {
+		CAPTURE(cell.id);
+		const SpeciesDef *salt = nullptr;
+		for (int32_t s = 0; s < table.species_count(); ++s) {
+			salt = table.species(SpeciesId{ s }).id == cell.id ? &table.species(SpeciesId{ s }) : salt;
+		}
+		REQUIRE(salt != nullptr);
+		const double cm3 = cell.volume * 0.602214076 / cell.units; // (a mole's)
+		CHECK(std::abs(salt->molar_volume * 1e6 / cm3 - 1.0) < 2e-3);
+	}
 }

@@ -4180,6 +4180,13 @@ salt's own ions. **The densities** are from unit cells in the Crystallography Op
 | BaHPO4 (`barium_hydrogen_phosphate`) | -7.4 | not measured | 4.128 | 1529102 |
 | Co3(PO4)2 (`cobalt_phosphate`) | -34.688 | not measured | 3.812 | 1536087 |
 | Fe3(PO4)2.8H2O (`iron_ii_phosphate`) | -35.77 | 5.05 | 2.696 | 1001782 |
+| Ag3PO4 (`silver_phosphate`) | -17.59 | not measured | 6.423 | 2106404 |
+| MgCO3.3H2O (`magnesium_carbonate`, nesquehonite) | -5.27 | -17.0 | 1.833 | 9007549 |
 
 Vivianite's constant and heat are Al-Borno and Tomson 1994's (Geochim. Cosmochim. Acta 58, 5373; its abstract read), and strontianite's
-heat is `phreeqc.dat`'s.
+heat is `phreeqc.dat`'s. Nesquehonite's constant is Harrison, Mavromatis, Oelkers and Bénézeth 2019's (Chem. Geol. 504, 123; the
+authors' manuscript read): −5.03, −5.27 ± 0.15 and −5.34 at 5, 25 and 35 °C; its heat is the slope between the first and the last,
+−17.0 kJ/mol. The databases scatter about it: −4.67 (`minteq.v4.dat`), −5.17 (`pitzer.dat`), −5.62 (`wateq4f.dat`).
+
+**The cells** the densities are held to (volume and formula units; the file of each entry, read 2026-12-16) are in
+`native/tests/test_salts_on_demand.cpp`.

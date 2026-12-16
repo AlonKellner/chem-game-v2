@@ -134,7 +134,7 @@ TEST_CASE("salt family: a \"dissolves\" that cannot be is refused with its reaso
 		{ "no number of its", changed([](json &r) { r["dissolves"]["colour"] = 1; }) },
 		{ "cp that is not above nought", changed([](json &r) { r["dissolves"]["cp"] = 0; }) },
 		{ "is not the table's ions", changed([](json &r) { r["formula"] = "CuO"; r["form"] = "packs"; }) },
-		{ "under nought", changed([](json &r) { r["dissolves"]["kj"] = -500; }) },
+		{ "under nought", changed([](json &r) { r["dissolves"]["kj"] = 500; }) },
 	};
 	for (const auto &c : refused) {
 		std::string why;

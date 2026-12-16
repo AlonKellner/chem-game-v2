@@ -53,6 +53,8 @@
 		"barium_chromate": {"kind": "reflect", "base": 0.12, "bands": [{"centre_nm": 630, "width_nm": 110, "peak": 0.72}]},
 		"strontium_sulfate": {"kind": "reflect", "base": 0.85, "bands": []},
 		"silver_sulfate": {"kind": "reflect", "base": 0.85, "bands": []},
+		"silver_phosphate": {"kind": "reflect", "base": 0.5, "bands": [{"centre_nm": 620, "width_nm": 110, "peak": 0.35}]},
+		"magnesium_carbonate": {"kind": "reflect", "base": 0.85, "bands": []},
 		"silver_carbonate": {"kind": "reflect", "base": 0.62, "bands": [{"centre_nm": 630, "width_nm": 130, "peak": 0.2}]},
 		"zinc_carbonate": {"kind": "reflect", "base": 0.85, "bands": []},
 		"nickel_carbonate": {"kind": "reflect", "base": 0.45, "bands": [{"centre_nm": 530, "width_nm": 70, "peak": 0.28}]},

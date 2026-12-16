@@ -3,7 +3,7 @@
 ## Unreleased (2026-12-16, Stage 539; two clear solutions mixed give their precipitate)
 
 - `docs/TDD_539_SALTS_ON_DEMAND.md` (T-GEN-3; GAME_SPEC §8 "A salt by its solubility"; R-GEN-1).
-  - **Silver nitrate and potassium iodide give yellow silver iodide.** So do twenty other pairs that stayed clear: silver's
+  - **Silver nitrate and potassium iodide give yellow silver iodide.** So do twenty-two other pairs that stayed clear: silver's
     chromate (red), carbonate and sulfate, barium chromate (yellow), strontium's sulfate and carbonate, the carbonates of
     iron(II), zinc, nickel, cobalt and manganese, seven phosphates, and nickel's and manganese's hydroxides.
   - **Mohr's titration has its end:** silver takes all the chloride first, then turns the chromate red.
