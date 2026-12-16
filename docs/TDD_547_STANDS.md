@@ -26,10 +26,13 @@ The last two were not in the record: see §4.
   a stand's base, rod, clamp. By shape, not by transparency: an edge that moves is a small change (`SM1`).
 - **A support stands for as long as what it holds is joined to what is under it.** Either of the two in hand leaves it
   standing until it is put down elsewhere.
-- **The vessel rises and comes down with its tripod**; the burner stays on the bench.
+- **The vessel is drawn rising and coming down with its tripod**; the burner stays on the bench. Its place is what it was
+  from the first: where the place itself was eased, `solubility` pressed another thing (every lab entry on the runners
+  found it; the commit gate does not run that one).
 - **What is in hand has a scale of its own**, between the panels' and the view's, over 0.15 s as the pointer crosses,
   about the pointer. After those 0.15 s it is what it was.
-- **What is let go is drawn on its way to its place** over 0.15 s. It is pressed where it stands: no gesture meets
+- **What is let go is drawn on its way to its place** over 0.15 s. (Kept on the hand's layer until it was there, its
+  pictures were the same, and what is let go stands from that moment, Stage 21: not done.) It is pressed where it stands: no gesture meets
   another place than before.
 
 0.25 s and 0.15 s are design, not measured: quick enough to wait for nothing, some nine frames or more at 60 a second.
@@ -55,7 +58,11 @@ approve.
 2. A vessel picked up or put down changes its look a little at once (by 11 to 19 on the eye metric), as it goes between
    the bench's layer and the hand's.
 3. What is let go into another vessel is there at once; a copy taken from the cabinet and let go over it is gone at once.
-4. What is drawn flat over an item in hand (its outline) takes the view's scale at once, 0.15 s ahead of the item.
+4. **What moves before or behind glass is drawn in pieces while it moves**, in streaks some ten pixels wide: a pixel of
+   glass whose rays moved is traced again in up to eight frames, by tiles (Stage 537 §3; in four, scattered, before it).
+   A burner carried over a beaker by hand shows it on main as well (Stage 545's build: scattered dots). The way from the
+   hand to its place shows it for 0.15 s more wherever something is let go over glass. The walk does not see it: it
+   judges the picture as it settles.
 5. An experiment new on main has no record, and main's daily walk fails for it (`isopycnic`, Stage 508, on the first run).
 
 ## 6. Phases

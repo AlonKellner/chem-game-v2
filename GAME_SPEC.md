@@ -6241,8 +6241,8 @@ input to them, and a session script is a list of them.
   pass as metal, and change nothing else (the burner's conductance is calibrated with its gauze).
   **They unfold and fold away** (Stage 547, `SM1`), over a quarter of a second of the screen's clock: a tripod's
   gauze from the middle and then its legs down, a stand's base, its rod and then its clamp; and back the same way from
-  where they stood. The vessel rises and comes down with its tripod; the burner stands on the bench throughout. A
-  support stands for as long as what it holds is joined to what is under it: either of the two taken in hand leaves it
+  where they stood. The vessel is drawn rising and coming down with its tripod (it is pressed where it stands); the
+  burner stands on the bench throughout. A support stands for as long as what it holds is joined to what is under it: either of the two taken in hand leaves it
   standing, until that is put down elsewhere. On a bench as it is opened they stand whole.
 - **What is in hand is drawn at the view's scale over the bench and as the panels are over them** (Stage 547, `SM1`):
   from the one to the other over 0.15 s of the screen's clock as the pointer crosses between them, about the pointer.

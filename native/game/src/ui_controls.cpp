@@ -167,9 +167,7 @@ auto Ui::Impl::rect(int index) const -> Rect {
 		if (stand_kind(v.kind) != nullptr) { // the vessel stands on its pan (Stage 50), in its well (Stage 55; Stage 185: its lab entry's `under`)
 			return Rect{ vessel.cx() - w / 2, vessel.y + vessel.h, w, h };
 		}
-		// (Stage 547: the burner stands on the bench while its vessel rises over it)
-		const float rising = on_bench(v.under) ? stand_px(lift_of(v.under, true)) - stand_px(lift_of(v.under, false)) : 0.0f;
-		return Rect{ vessel.cx() - w / 2, vessel.y + vessel.h - rising + 64 * px_scale(), w, h };
+		return Rect{ vessel.cx() - w / 2, vessel.y + vessel.h + 64 * px_scale(), w, h };
 	}
 	if (v.place == "circuit") { // in the open circuit's panel, or not on the screen
 		if (v.part.in != opened || opened.empty()) {
@@ -184,29 +182,39 @@ auto Ui::Impl::rect(int index) const -> Rect {
 	}
 	// on the bench: standing on its footprint's floor, raised when a burner is under it
 	const Rect c = foot(v);
-	return Rect{ c.cx() - w / 2, c.y + c.h - stand_px(lift_of(index, false)) - h, w, h };
+	return Rect{ c.cx() - w / 2, c.y + c.h - stand_px(lift_of(index)) - h, w, h };
 }
 
-auto Ui::Impl::lift_of(int index, bool settled) const -> float {
-	const ItemView &v = view.items[static_cast<size_t>(index)];
-	constexpr float OVER_BURNER = 94; // the burner, and its flame, under it
+auto Ui::Impl::lift_of(int index) const -> float {
 	float lift = STAND; // (Stage 102: at the bench's scale, stand_px's)
-	for (const auto &[key, s] : supports) { // (Stage 547) its burner gone, it comes down with the tripod
-		if (!settled && !s.stand && !s.wanted && s.holds == v.id && s.foot.x == foot(v).x && s.foot.y == foot(v).y) {
-			lift = STAND + OVER_BURNER * static_cast<float>(s.share(clock));
-		}
-	}
 	for (const ItemView &other : view.items) {
 		if (other.kind == "burner" && other.under == index) {
-			const auto at = supports.find(other.id + "/" + v.id);
-			const double share = settled ? 1.0 : at != supports.end() ? at->second.share(clock) : bench_seen ? 0.0 : 1.0;
-			lift = STAND + OVER_BURNER * static_cast<float>(share);
+			lift = STAND + OVER_BURNER; // the burner, and its flame, under it
 		}
 		if (const UiKind *on = stand_kind(other.kind); on != nullptr && other.under == index) {
 			lift = STAND + on->h; // on a balance's pan (Stage 50), in a spectrophotometer's well (Stage 55; Stage 185: its entry's height)
 		}
 	}
 	return lift;
+}
+
+auto Ui::Impl::rising(int index) const -> float {
+	const ItemView &v = view.items[static_cast<size_t>(index)];
+	const int holder = v.place == "on" ? v.on : v.place == "in" ? item_index(v.stands_in) : v.inverted ? v.pours_into : -1;
+	if (holder >= 0 && holder != index) {
+		return rising(holder); // what stands on it, in it or over it goes with it
+	}
+	if (v.place != "bench") {
+		return 0.0f;
+	}
+	const float whole = stand_px(STAND + OVER_BURNER) - stand_px();
+	for (const auto &[key, s] : supports) {
+		if (!s.stand && s.holds == v.id && s.foot.x == foot(v).x && s.foot.y == foot(v).y) {
+			const float share = static_cast<float>(s.share(clock));
+			return s.wanted ? (1.0f - share) * whole : -share * whole;
+		}
+	}
+	return 0.0f;
 }
 
 auto Ui::Impl::mouth_px(int index) const -> float {

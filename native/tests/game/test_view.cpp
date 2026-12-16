@@ -883,7 +883,7 @@ TEST_CASE("flame: a beaker on its gauze over a lit burner is its flame's floor: 
 	h.must(R"({"do":"place","item":"burner","at":[26, 26]})");
 	h.must(R"({"do":"heat","burner":"burner","vessel":"beaker"})");
 	h.must(R"({"do":"valve","burner":"burner","to":1.0})");
-	h.pause(0.4); // (the beaker risen with its tripod: Stage 547)
+	h.frame();
 	float x = 0, y = 0;
 	h.point("flame:burner", x, y);
 	CHECK(x == doctest::Approx(fx));

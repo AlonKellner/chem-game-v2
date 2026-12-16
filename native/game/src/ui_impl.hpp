@@ -1161,15 +1161,18 @@ struct Ui::Impl {
 		std::string holds; // what it holds, by its id
 		Rect held, under; // that, as drawn; and what it stands by (a burner, the vessel under)
 		Rect foot; // where what it holds stands on the bench: one put elsewhere is not on it
-		float ground = 0.0f, grip = 0.0f;
+		float ground = 0.0f, grip = 0.0f, stands = 0.0f; // the bench; a clamp's height; a tripod's gauze, unfolded
 		double since = -1.0e9; // the clock as it was last wanted, or no longer
 		double from = 0.0; // how much of it stood then (0 to 1)
 		double share(double now) const;
 	};
 	std::map<std::string, Support> supports; // by the burner (or what is held) and what it holds (or what is under it)
-	// how high a vessel on the bench stands over its floor (stand_px's `lift`): a burner under it lifts it as their tripod
-	// unfolds, and it comes down as that folds; `settled`, where it comes to
-	float lift_of(int index, bool settled) const;
+	// how high a vessel on the bench stands over its floor (stand_px's `lift`), a burner under it or not
+	static constexpr float OVER_BURNER = 94;
+	float lift_of(int index) const;
+	// how far under where it stands an item is drawn, as the tripod under it (or under what holds it) unfolds; over it,
+	// nought or less, as one folds whose burner is gone. Drawn alone: it is pressed where it stands
+	float rising(int index) const;
 	bool bench_seen = false;
 	// What is in hand is drawn at the view's scale over the bench and as it is over the panels, about the pointer: from the
 	// one to the other over HAND_S as the pointer crosses between them

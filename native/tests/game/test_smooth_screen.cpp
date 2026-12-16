@@ -153,16 +153,26 @@ TEST_CASE("smooth: a tripod stands while its burner is pressed, and folds away o
 	for (int k = 0; k < 30; ++k) {
 		ui->frame(frame);
 	}
-	float at = 0, low = 0, high = 0, before = 0;
-	REQUIRE(ui->locate("item:water", at, low));
+	const auto beaker = [&] { // how high the beaker is drawn
+		const lab::OpticsScene &scene = ui->optics();
+		const int body = lab::optics_body(scene, "water");
+		REQUIRE(body >= 0);
+		namespace L = lab::optics_layout;
+		return scene.table[static_cast<size_t>(L::HEADER_VECS + body * L::BODY_VECS + L::RECT) * 4 + 1];
+	};
+	float at = 0, stands = 0, up = 0, high = 0;
+	const float low = beaker();
+	float before = low;
+	REQUIRE(ui->locate("item:water", at, stands));
 	REQUIRE_MESSAGE(lab::drag(*ui, "item:burner_a", "item:water", missed), missed);
-	before = low;
+	REQUIRE(ui->locate("item:water", at, up)); // (pressed where it comes to stand, from the first)
+	CHECK(up < stands - 100.0f);
 	// it grows: the gauze wider by the frame, none of them all its way at once
 	std::vector<float> wide;
 	for (int k = 0; k < 40; ++k) {
 		ui->frame(frame);
 		wide.push_back(shown("gauze", gauze) ? gauze[2] : 0.0f);
-		REQUIRE(ui->locate("item:water", at, high)); // the beaker is lifted with it
+		high = beaker(); // lifted with it
 		CHECK(high <= before + 1e-3f);
 		CHECK(before - high < 45.0f);
 		before = high;
@@ -208,8 +218,7 @@ TEST_CASE("smooth: a tripod stands while its burner is pressed, and folds away o
 	}
 	CHECK(last == 0.0f);
 	CHECK(standing >= 8);
-	REQUIRE(ui->locate("item:water", at, high));
-	CHECK(high == doctest::Approx(low)); // and the beaker stands on the bench again
+	CHECK(beaker() == doctest::Approx(low)); // and the beaker stands on the bench again
 	CHECK_FALSE(shown("leg left", leg));
 }
 

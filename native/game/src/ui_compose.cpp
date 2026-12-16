@@ -257,7 +257,7 @@ auto Ui::Impl::supports_follow() -> void {
 			s.held = in_hand_now(v.under) ? rect(v.under) : drawn(v.under);
 			s.under = in_hand_now(i) ? rect(i) : drawn(i);
 			s.ground = s.under.y + s.under.h;
-			s.grip = s.crucible ? s.held.y + s.held.h * 0.67f : s.held.y + s.held.h;
+			s.stands = s.crucible ? s.held.y + s.held.h * 0.67f : s.held.y + s.held.h;
 			needed.insert(v.id + "/" + s.holds);
 			wants(v.id + "/" + s.holds, s);
 			continue;
@@ -286,12 +286,6 @@ auto Ui::Impl::supports_follow() -> void {
 			s.wanted = false;
 			s.since = clock;
 		}
-		if (const int on = !s.wanted && !s.stand ? item_index(s.holds) : -1; on >= 0 && on_bench(on) && !in_hand_now(on)) {
-			if (const Rect f = foot(view.items[static_cast<size_t>(on)]); f.x == s.foot.x && f.y == s.foot.y) { // (it comes down with what stands on it)
-				s.held = rect(on);
-				s.grip = s.crucible ? s.held.y + s.held.h * 0.67f : s.held.y + s.held.h;
-			}
-		}
 		at = !s.wanted && s.share(clock) <= 0.0 ? supports.erase(at) : std::next(at);
 	}
 }
@@ -314,6 +308,7 @@ auto Ui::Impl::compose() -> void {
 	// wire and a rig as things of the lab, each a shape of a surface and a light. A part in an open circuit
 	// is the circuit panel's drawing, not the bench's.
 	hand_follow();
+	supports_follow();
 	std::vector<OpticsBody> bodies;
 	std::vector<int> vessel_body(view.items.size(), -1); // (Stage 83) each item's vessel body, where it has one
 	const auto thing = [&](const std::string &who, const char *role, OpticsBody::Shape shape, Rect r, float size, const char *surface, const char *light, bool in_hand) {
@@ -720,7 +715,9 @@ auto Ui::Impl::compose() -> void {
 			// (Stage 172: what a command holds over another vessel to pour is held as a hand's is, a layer nearer the eye)
 			const ItemView &it = view.items[static_cast<size_t>(i)];
 			const bool with_hand = it.place == "bench" && carrying_group() && chosen(i);
-			add(i, landed(i, drawn(i)), with_hand || (it.place == "bench" && it.pours_into >= 0 && !it.inverted));
+			Rect stands = drawn(i);
+			stands.y += with_hand || i >= supply_base ? 0.0f : rising(i);
+			add(i, landed(i, stands), with_hand || (it.place == "bench" && it.pours_into >= 0 && !it.inverted));
 			for (size_t k = first; with_hand && k < bodies.size(); ++k) {
 				bodies[k].carried = true;
 			}
@@ -792,9 +789,10 @@ auto Ui::Impl::compose() -> void {
 	// supports that come with the glassware (§13, Stage 27): metal, bodies of the pass like everything that takes
 	// space; they hold, and change nothing else
 
-	supports_follow();
 	for (const auto &[who, s] : supports) {
 		const double share = s.share(clock);
+		// (a tripod's gauze under its vessel's foot as that is drawn: it rises and comes down with it)
+		const float grip = s.stand ? s.grip : s.stands + static_cast<float>(1.0 - share) * (stand_px(STAND + OVER_BURNER) - stand_px());
 		const auto part = [share](double from, double to) { return static_cast<float>(std::clamp((share - from) / (to - from), 0.0, 1.0)); };
 		if (s.stand) {
 			// its base out from the rod's foot, the rod up, the clamp across
@@ -803,19 +801,19 @@ auto Ui::Impl::compose() -> void {
 				thing(who, "stand base", OpticsBody::Slab, Rect{ rod - 22 * base, s.ground - 6, 44 * base, 6 }, 2.0f * base, "burner_metal", nullptr, false);
 			}
 			if (up > 0.0f) {
-				bar(who, "stand rod", rod, s.ground - 6, rod, s.ground - 6 + (s.grip - 10 - (s.ground - 6)) * up, 3.0f, "burner_metal", false);
+				bar(who, "stand rod", rod, s.ground - 6, rod, s.ground - 6 + (grip - 10 - (s.ground - 6)) * up, 3.0f, "burner_metal", false);
 			}
 			if (across > 0.0f) {
-				bar(who, "clamp", rod, s.grip, rod + (s.held.cx() - s.held.w * 0.3f - rod) * across, s.grip, 2.5f, "burner_metal", false);
+				bar(who, "clamp", rod, grip, rod + (s.held.cx() - s.held.w * 0.3f - rod) * across, grip, 2.5f, "burner_metal", false);
 			}
 		} else {
 			// its gauze out from under the middle of what stands on it, its legs down from that
 			const float wide = part(0.0, 0.45), legs = part(0.4, 1.0), half = (s.held.w * 0.5f + 8) * wide, mid = s.held.x + s.held.w * 0.5f;
 			if (wide > 0.0f) {
-				thing(who, s.crucible ? "triangle" : "gauze", OpticsBody::Slab, Rect{ mid - half, s.grip, 2 * half, 3 }, std::min(1.0f, half), s.crucible ? "ground_glass" : "burner_metal", nullptr, false);
+				thing(who, s.crucible ? "triangle" : "gauze", OpticsBody::Slab, Rect{ mid - half, grip, 2 * half, 3 }, std::min(1.0f, half), s.crucible ? "ground_glass" : "burner_metal", nullptr, false);
 			}
 			if (legs > 0.0f) {
-				const float top = s.grip + 2;
+				const float top = grip + 2;
 				bar(who, "leg left", s.held.x - 4, top, s.held.x - 4 - 10 * legs, top + (s.ground - top) * legs, 3.0f, "burner_metal", false);
 				bar(who, "leg right", s.held.x + s.held.w + 4, top, s.held.x + s.held.w + 4 + 10 * legs, top + (s.ground - top) * legs, 3.0f, "burner_metal", false);
 			}
