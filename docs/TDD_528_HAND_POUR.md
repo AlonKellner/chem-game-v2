@@ -97,18 +97,20 @@ governor on, unwaited frames, turn about, two runs each. A frame's mean in ms, a
 
 | Play | Mark | Main | Over | Stage 528 | Over |
 |---|---|---|---|---|---|
-| cost | settled | 2.65, 2.51 | 0 of 60 | 1.58, 1.58 | 0 |
-| | carry | 6.17, 6.21 | 4 of 90 | 4.31, 4.26 | 1 |
-| | pour | 13.32, 13.49 | 361, 375 of 481 | **5.13, 5.15** | 6 |
-| | rest | 14.23, 14.26 | 80, 82 of 90 | **5.40, 5.46** | 0 |
-| | stir | 6.50, 5.20 | 32, 2 of 360 | 5.34, 5.37 | 6, 7 |
-| | infrared | 4.77, 4.58 | 0 of 360 | 3.71, 3.71 | 0 |
-| decant | pour | 12.17, 12.21 | 122, 128 of 241 | **5.15, 5.14** | 6 |
-| | rest | 14.89, 14.77 | 80 of 90 | **5.96, 5.94** | 0 |
-| | decant, off a solid | 23.81, 23.47 | 242 of 302 | **8.71, 8.70** | 184 |
-| | flask rest | 27.39, 27.41 | 90 of 90 | **9.38, 9.35** | 69 |
+| cost | settled | 2.50, 2.47 | 0 of 60 | 1.54, 1.52 | 0 |
+| | carry | 6.12, 6.24 | 4 of 90 | 4.05, 4.05 | 1 |
+| | pour | 13.35, 13.56 | 361 of 481 | **5.16, 5.13** | 7 |
+| | rest | 14.34, 14.04 | 84, 80 of 90 | **5.46, 5.48** | 0 |
+| | stir | 5.11, 6.13 | 1, 5 of 360 | 5.25, 5.27 | 2 |
+| | infrared | 4.62, 4.66 | 0 of 360 | 3.63, 3.63 | 0 |
+| decant | pour | 11.94, 12.15 | 122, 139 of 241 | **5.22, 5.23** | 6 |
+| | rest | 14.62, 15.05 | 80 of 90 | **6.04, 6.02** | 0 |
+| | decant, off a solid | 23.37, 23.93 | 242, 243 of 302 | **9.00, 9.02** | 183, 182 |
+| | flask rest | 27.38, 27.73 | 90 of 90 | **9.56, 9.60** | 68 |
 
-The game's own part of a pour's frame: 8.4 ms to 1.0; of a decant's, 16.6 to 4.6. The kept keys (§6.1) take some 1.2 ms of
+(Timed again with §5's fault put right: the steps it had lengthened cost the decant 0.3 ms a frame.)
+
+The game's own part of a pour's frame: 8.5 ms to 1.0; of a decant's, 16.5 to 4.7. The kept keys (§6.1) take some 1.2 ms of
 the screen's thread off every frame, whatever is done (settled: the game's part 0.6 to 0.2, composing 0.9 to 0.5, painting
 0.7 to 0.4).
 
@@ -129,7 +131,7 @@ the screen's thread off every frame, whatever is done (settled: the game's part 
 
 ## 9. Open
 
-- **Decanting off a solid** is still a little over the budget: 8.7 ms a frame on average, 9.4 as it dies away, 4.6 to 5.6 of
+- **Decanting off a solid** is still a little over the budget: 9.0 ms a frame on average, 9.6 as it dies away, 4.7 to 5.7 of
   them the game's own (the tilt's search, four or five tilts with their heaps). (Its one frame of 76 ms is the play's own
   screenshot being read back.)
 - **The lab's view is made on the screen's thread** once more at each frame of a hand's pour, since its command changed the
