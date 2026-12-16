@@ -105,6 +105,7 @@ copper_cycle, partial_molar_volume, precipitate. The sessions are as they were. 
 - **alum** (161): its wait to dry on the suction ends some 84 s later, so its bath has 1.6 g less ice. That wait's end moves
   with the last digits of what comes before it (Stage 419): Stage 500 moved it as much sooner the same day, and it is
   back where it stood (before Stage 500's record, the most alum moved was 0.63, its dish by 0.06 °C).
+  What the experiment finds is as it was: the yield 79.940 % for 79.942, 11.627 waters a formula for 11.627.
 
 ## Phases
 
