@@ -43,7 +43,11 @@ four hours before.
   | branch gates (33) | 381 | 285 | 262 | 13.3 to 9.8 |
   | main's (17) | 341 | 180 | 180 | 11.7 to 7.2 |
 
-- LIVE
+- **On the runners** (2026-12-16, the whole release tree as two remote runs of this branch): the first, none to take yet,
+  built in 884 s (run 49839249045) and left 179 MB; the second took them and built in 25 s (run 49844056671), its
+  `setup-linux` no slower. The upload is 7 to 8 s. A branch's second build is the best case; the table is the usual one.
+- `gate.yml`'s own steps are first run where a gate compiles: this branch changes tools alone, and its gate takes
+  main's kit whole. They may fail without failing the gate (`continue-on-error`), and are read at the land (543.1).
 - `tools/ci.py --self-test` (`self_test_543`): whose objects a build of each kind of ref takes; the newest, not its own
   run's, an expired one's or a fork's; one that cannot be had left; GitHub silent, none; what is packed is what was
   stored or hit since, not what was taken and unused, nor the flame fields.
@@ -62,6 +66,6 @@ four hours before.
 | 1 | Found: what the builds compile again, and why | done |
 | 2 | The sources compared on real builds | done |
 | 3 | `objects-take`, `objects-pack`, the workflows | done |
-| 4 | Two builds on the runners | under way |
+| 4 | Two builds on the runners | done |
 | 5 | Docs: WORKFLOW, this TDD, CHANGELOG, ARCHITECTURE | done |
 | 6 | After the land: 543.1 | open |
