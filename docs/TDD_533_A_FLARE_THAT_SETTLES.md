@@ -64,5 +64,5 @@ What the experiment finds is as it was: one magnesium an oxygen, MgO, 0.2500 g o
 |---|---|---|
 | P1 | The burn traced at four steps; the two causes | done |
 | P2 | The two rules, each measured alone | done |
-| P3 | Tests; the goldens; the sanitizers | @ASAN@ |
+| P3 | Tests; the goldens; the sanitizers | done: CI's gate, 696 kernel entries under the sanitizers |
 | P4 | The user's look, the record's approval, sign-off | open |
