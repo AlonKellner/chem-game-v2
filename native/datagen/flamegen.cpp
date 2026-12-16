@@ -132,7 +132,7 @@ constexpr char RUNG_MAGIC[8] = { 'F', 'L', 'R', 'U', 'N', 'G', '2', '\n' };
 std::string rung_bytes(const ff::Rung &r) {
 	std::string b(RUNG_MAGIC, sizeof RUNG_MAGIC);
 	const auto put = [&b](const void *p, size_t n) { b.append(static_cast<const char *>(p), n); };
-	const double head[10] = { r.param, r.half_width_m, r.height_m, r.flicker_hz, r.stoichiometric_m, r.steps, r.floor, r.soot_ppm, r.soot_ppm_cm2, r.soot_from_m };
+	const double head[11] = { r.param, r.half_width_m, r.height_m, r.flicker_hz, r.stoichiometric_m, r.steps, r.floor, r.soot_ppm, r.soot_ppm_cm2, r.soot_from_m, r.soot_k };
 	put(head, sizeof head);
 	put(r.mean.data(), sizeof(float) * r.mean.size());
 	for (const auto &g : r.wave) {
@@ -155,12 +155,12 @@ bool rung_of(const std::string &b, ff::Rung &r) {
 		return true;
 	};
 	char magic[sizeof RUNG_MAGIC];
-	double head[10];
+	double head[11];
 	if (!take(magic, sizeof magic) || std::memcmp(magic, RUNG_MAGIC, sizeof magic) != 0 || !take(head, sizeof head)) {
 		return false;
 	}
 	r.param = head[0], r.half_width_m = head[1], r.height_m = head[2], r.flicker_hz = head[3], r.stoichiometric_m = head[4], r.steps = head[5], r.floor = head[6];
-	r.soot_ppm = head[7], r.soot_ppm_cm2 = head[8], r.soot_from_m = head[9];
+	r.soot_ppm = head[7], r.soot_ppm_cm2 = head[8], r.soot_from_m = head[9], r.soot_k = head[10];
 	if (!take(r.mean.data(), sizeof(float) * r.mean.size())) {
 		return false;
 	}
@@ -608,6 +608,7 @@ Report generate(const Options &opt) {
 		o << "\t\tr.soot_ppm = " << hex(r.soot_ppm) << ";\n";
 		o << "\t\tr.soot_ppm_cm2 = " << hex(r.soot_ppm_cm2) << ";\n";
 		o << "\t\tr.soot_from_m = " << hex(r.soot_from_m) << ";\n";
+		o << "\t\tr.soot_k = " << hex(r.soot_k) << ";\n";
 		if (r.floor > 0.0) {
 			o << "\t\tr.floor = " << hex(r.floor) << ";\n";
 		}
@@ -662,7 +663,7 @@ Report generate(const Options &opt) {
 	o << "static void built_checks(std::vector<Check> &checks, std::vector<SootMeasure> &soot) {\n";
 	for (const Job &j : checks) {
 		if (j.kind == "soot") {
-			o << "\tsoot.push_back(SootMeasure{ " << hex(j.param) << ", " << hex(j.rung.soot_ppm) << ", " << hex(j.rung.soot_ppm_cm2) << ", " << hex(j.rung.soot_from_m) << ", " << hex(j.rung.stoichiometric_m) << ", " << hex(j.rung.flicker_hz) << " });\n";
+			o << "\tsoot.push_back(SootMeasure{ " << hex(j.param) << ", " << hex(j.rung.soot_ppm) << ", " << hex(j.rung.soot_ppm_cm2) << ", " << hex(j.rung.soot_from_m) << ", " << hex(j.rung.soot_k) << ", " << hex(j.rung.stoichiometric_m) << ", " << hex(j.rung.flicker_hz) << " });\n";
 			continue;
 		}
 		o << "\tchecks.push_back(Check{ " << hex(j.bore_m) << ", " << hex(j.param * 1e-6) << ", " << hex(j.rung.stoichiometric_m) << ", " << hex(j.rung.height_m) << ", " << hex(j.rung.flicker_hz) << " });\n";

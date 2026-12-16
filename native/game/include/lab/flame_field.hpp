@@ -60,7 +60,7 @@ const std::vector<Check> &checks();
 // rung's
 struct SootMeasure {
 	double ml_s = 0.0;
-	double soot_ppm = 0.0, soot_ppm_cm2 = 0.0, soot_from_m = 0.0, stoichiometric_m = 0.0, flicker_hz = 0.0;
+	double soot_ppm = 0.0, soot_ppm_cm2 = 0.0, soot_from_m = 0.0, soot_k = 0.0, stoichiometric_m = 0.0, flicker_hz = 0.0;
 };
 const std::vector<SootMeasure> &soot_measures();
 

@@ -719,7 +719,10 @@ Rung solve(const Data &d, const Stream &s, double param, double floor_m) {
 		for (int i = 0; i < sv.Nr; ++i) {
 			for (int j = 0; j < sv.Nz; ++j) {
 				const double v = ppm * sum_y[static_cast<size_t>(i * sv.Nz + j)] / means;
-				out.soot_ppm = std::max(out.soot_ppm, v);
+				if (v > out.soot_ppm) {
+					out.soot_ppm = v;
+					out.soot_k = sv.soot_kelvin(sv.Z[static_cast<size_t>(i * sv.Nz + j)]);
+				}
 				across[static_cast<size_t>(j)] += v * 2.0 * PI * sv.rc[static_cast<size_t>(i)] * sv.h * 1e4;
 			}
 		}

@@ -33,9 +33,9 @@ struct Rung {
 	double flicker_hz = 0.0; // its light's cycle (0: it did not flicker)
 	double stoichiometric_m = 0.0; // the mean height on its axis where its mixture is stoichiometric (Roper's flame height)
 	double steps = 0.0; // the solver's steps
-	// (Stage 535) its soot: the most anywhere (ppm by volume), the most of any height's over its area (ppm cm^2), and the
-	// height it has a tenth of that by
-	double soot_ppm = 0.0, soot_ppm_cm2 = 0.0, soot_from_m = 0.0;
+	// (Stage 535) its soot: the most anywhere (ppm by volume), the most of any height's over its area (ppm cm^2), the
+	// height it has a tenth of that by, and how hot it is where it is most (as the solve ended)
+	double soot_ppm = 0.0, soot_ppm_cm2 = 0.0, soot_from_m = 0.0, soot_k = 0.0;
 	double floor = 0.0; // (Stage 320) its floor's share of its free rung's box's height (0: none: free)
 	std::array<float, GRID> mean{};
 	std::array<std::array<float, GRID>, WAVES> wave{}; // (Stage 314) its cycle's harmonics (none where it stands still)
