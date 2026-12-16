@@ -94,25 +94,32 @@ the burner is turned off (step 6). They were not walked again with the engine as
 
 ### 5.1 A survey on the runners
 
-Four experiments on GitHub's Linux runners, 40 minutes of walking each, the reach at four pixels (so that the carry's
-hops would not be all it found). No pictures were drawn, so what each finding shows is read from its step's name
-alone, and is to be looked at before it is believed:
+Four experiments on GitHub's Linux runners, the reach at four pixels (so that the carry's hops would not be all it
+found), twice: 40 minutes of walking each, then `boiling_point`, `titration` and `ksp` again with the walk's fault
+below mended and a picture of each finding. The two runs found the same things at the same times.
 
-| Experiment | Frames of the play walked | Found | Where |
+| Experiment | Frames of the play walked | Found | What the pictures show |
 |---|---|---|---|
-| `precipitate` | 122 (to 2.0 s) | 5 | the carry, where the bottle passes before another: 9 to 26 samples of a tile by 8 to 12, 2 tiles |
-| `boiling_point` | 2,502 (to 49 s; see below) | 5 | "A burner under the water", "under the solution" (8.1 s, 10.2 s): 62 of a tile's 64 samples by 78, 8 tiles. "Two low flames" (12.4 s, 16.8 s): 25 samples by 78, 21 tiles. "Log the solution's temperature" (32.3 s): 5 samples by 17, 1 tile |
-| `titration` | 765 (to 15 s) | 3 | "Fill the burette": 2.2 s, 13 samples by 23, 47 tiles; 5.6 s and 6.0 s, 63 of 64 samples by 139, 22 and 44 tiles, at the screen's top |
-| `ksp` | 1,690 (to 30 s) | 2 | "The funnels away" (21.2 s, 23.4 s): 19 samples by 78, 8 tiles, in a frame of 0.5 ns (the clock run fast) |
+| `precipitate` | 122 (to 2.0 s) | 5 | (no picture) the carry, where the bottle passes before another: 9 to 26 samples of a tile by 8 to 12, 2 tiles |
+| `boiling_point` | all 2,514 (56.5 s) | 5, and 1 unplaced | 8.1 s, 10.2 s ("A burner under the water", "under the solution"): a thing taken from the cabinet is there whole beside its tile, 62 of a tile's 64 samples by 78. 12.4 s, 16.8 s ("Two low flames"): **the tripod under a beaker is gone from the picture**, the beaker left over its burner on nothing, 21 tiles. 32.3 s ("Log the solution's temperature"): a beaker's rim and its foot gain a line, 5 samples by 17 |
+| `titration` | 765 (to 15 s) | 3 | 2.2 s ("Fill the burette"): a bottle taken from the cabinet is there whole, 47 tiles. 5.6 s, 6.0 s (the first run alone reached them; no picture): 63 of 64 samples by 139 at the screen's top |
+| `ksp` | 1,812 (to 30 s) | 2 | 21.2 s, 23.4 s ("The funnels away"): a stand on the bench is gone, in a frame of 0.5 ns (the clock run fast) |
 
-So the known jumps the plan named are met where the survey reached them: a thing set on the bench or taken off it,
-and the burners lit. The precipitate's own birth and boiling's onset were not reached in the time.
+What the plan named is met where the survey reached it: **a thing taken from the cabinet or put away is there or
+gone at once.** No flame, precipitate or boil was among the findings. `boiling_point` was walked whole, and its
+steps name two flames and a boil, so those passed the walk as it stands (a reach of four pixels, the mean scene);
+whether they should have is not settled, and is the next thing to look at.
+
+**The tripod gone at "Two low flames" looks like a fault of the picture, not only of its timing**: the beaker stays
+where it stood, over its burner, with nothing under it. It was seen in the truth's picture on the runners and not
+looked into further.
 
 **The survey found a fault in the walk itself**, mended in this stage. `boiling_point`'s play failed at step 10 under
 the walk. A screen could not be placed at a resume point taken while the temperatures are logged (below), and the
 walk then played the frame's halves on the playing screen. A frame that cannot be played again from before it is now
 counted (`unplaced`), said in the verdict as neither held nor broken, and the play is not played on
-(`test_smooth.cpp`). The first four of `boiling_point`'s findings above came before that; the fifth may not have.
+(`test_smooth.cpp`). The second run played `boiling_point` whole, found the same five, and said the one frame it
+could not place (47.25 s).
 
 Two things found on the way that are not SM1's:
 
@@ -165,7 +172,11 @@ again to stand where a hand was at work, its hand being at work for seconds on e
 8. **`Ui` placed at a resume point keeps its hand and menu** (§5).
 9. **A resume point refused by a tutorial's report** (§5): for the walk, every frame after it is unplaced; for the
    game, to be tried on a replay's seek and a save.
-10. **The survey's findings have no pictures yet** (§5.1).
+10. **Flames, a precipitate's birth and the boil were not found** (§5.1): passed, or not seen? Each wants a short
+    play of its own and a look at what the walk read there.
+11. **The tripod gone under a beaker** (§5.1): whether the game draws it so, and why.
+12. **A finding over many tiles is dear**: `titration`'s bottle (47 tiles, 343 halvings) took most of 37 minutes on
+    a runner at a reach of four.
 
 ## 8. Phases
 
@@ -174,8 +185,8 @@ again to stand where a hand was at work, its hand being at work for seconds on e
 | A1 | The spec: §12.8, §18 SM1, UX8, R-SMOOTH-1 | done |
 | A2 | The engine and its self-tests | done: 4 cases, `make check LTC="smooth*"`; under ASan and UBSan on the runners |
 | A3 | `chem_tool smooth`, pictures of each finding | done |
-| A4 | Measured on `precipitate`, `boiling_point`, `titration`, `ksp` | the first 2 to 49 s of each, on the runners (§5.1) |
-| A5 | Calibrated on the known jumps | a thing set down or taken off, the burners lit, the pick-up and the carry fire; a precipitate's birth and boiling's onset not reached |
+| A4 | Measured on `precipitate`, `boiling_point`, `titration`, `ksp` | `boiling_point` whole (21 minutes on a runner), the first 2 to 30 s of the others (§5.1) |
+| A5 | Calibrated on the known jumps | a thing taken from the cabinet or put away, the pick-up and the carry fire; a burner lit and the boil did not (§5.1, Open 10); a precipitate's birth not reached |
 | B1 | The cost cut; the coarse pass on the person runs, or entries of its own | next stage |
 | B2 | Plays for what no tutorial reaches | next stage |
 | B3 | The record of standing violations and its gate; the first survey | next stage |
