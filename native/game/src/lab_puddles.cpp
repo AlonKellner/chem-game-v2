@@ -100,16 +100,9 @@ auto Lab::Impl::set_puddles() -> void {
 		// each change of phase of the table's from one liquid, or one gas dissolved, to one gas: whose condensed form it holds
 		// or whose gas the air does, and that is defined in it (no dissolved gas in a puddle with no solvent)
 		changes.clear();
-		for (size_t ri = 0; ri < reactions().size(); ++ri) {
+		for (const size_t ri : phase_changes) {
 			const std::span<const Term> terms = reactions()[ri].terms();
-			if (terms.size() != 2) {
-				continue;
-			}
 			const Term &l = terms[0].nu < 0 ? terms[0] : terms[1], &g = terms[0].nu < 0 ? terms[1] : terms[0];
-			const Phase condensed = table().species(l.species).phase;
-			if (l.nu != -1 || g.nu != 1 || (condensed != Phase::Liquid && condensed != Phase::Aqueous) || table().species(g.species).phase != Phase::Gas) {
-				continue;
-			}
 			const size_t li = static_cast<size_t>(l.species.index), gi = static_cast<size_t>(g.species.index);
 			if (li >= c.amount.size() || gi >= around.amount.size() || (c.amount[li] <= 0 && around.amount[gi] <= 0) || vapour_over(c, terms, k) < 0.0) {
 				continue;
@@ -301,7 +294,7 @@ auto Lab::Impl::follow_puddles() -> void {
 		const CellState &c = world().snapshot_cell(from);
 		std::vector<SpeciesAmount> amounts;
 		bool rest = false; // (what stays: a tray's glass, its gas)
-		for (size_t s = 0; s < c.amount.size(); ++s) {
+		for (size_t s = c.amount.first(); s < c.amount.size(); s = c.amount.after(s)) {
 			const SpeciesDef &def = table().species(SpeciesId{ static_cast<int32_t>(s) });
 			if (c.amount[s] == 0) {
 				continue;
@@ -334,7 +327,7 @@ auto Lab::Impl::follow_puddles() -> void {
 	const auto made_of = [&](CellId cell) {
 		std::vector<Air::Aloft::Part> out;
 		const CellState &c = world().snapshot_cell(cell);
-		for (size_t s = 0; s < c.amount.size(); ++s) {
+		for (size_t s = c.amount.first(); s < c.amount.size(); s = c.amount.after(s)) {
 			const SpeciesDef &def = table().species(SpeciesId{ static_cast<int32_t>(s) });
 			if (c.amount[s] > 0 && !def.wall && (def.phase == Phase::Liquid || def.phase == Phase::Aqueous)) {
 				out.push_back(Air::Aloft::Part{ std::string(def.id), static_cast<double>(c.amount[s]) * MOL_PER_QUANTUM });

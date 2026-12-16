@@ -281,7 +281,7 @@ int main(void) {
 		fprintf(stderr, "the draw list is not in two parts around the optical pass\n");
 		return 1;
 	}
-	if (cg_ui_optics(ui, &optics) != CG_OK || optics.vec_count != 12 + 8 * 5 + 256 * 12 + 48 * 27 * 4 || optics.table[0] < 1.0f || optics.revision == 0 || optics.row_count < 1 * 11 * (401 + 301) || optics.row_count % (11 * (401 + 301)) != 0 || /* (Stage 316: 12 vecs a body; Stage 382: 11 rows a set) */
+	if (cg_ui_optics(ui, &optics) != CG_OK || optics.vec_count != 12 + 8 * 5 + 256 * 12 + 48 * 27 * 4 + 3 + 2 * 256 / 4 /* (Stage 518: what moved) */ || optics.table[0] < 1.0f || optics.revision == 0 || optics.row_count < 1 * 11 * (401 + 301) || optics.row_count % (11 * (401 + 301)) != 0 || /* (Stage 316: 12 vecs a body; Stage 382: 11 rows a set) */
 			optics.line_count != 256 || optics.light_count != 2 * (4097 + 401) || optics.rows == NULL || optics.lights == NULL || optics.lights[4 * 4096 + 2] < 0.99f || optics.phase < 0.0f || optics.phase >= 64.0f) { /* (Stage 233: the phase) */
 		/* (Stage 246) the cup first; after it, the cabinet's parts' boxes as bodies (each with its spectra's rows) until
 		 * their pictures are captured (capturing them all here would cost some 13 s of the CPU) */
@@ -312,6 +312,12 @@ int main(void) {
 	parity.size = sizeof parity;
 	if (cg_ui_optics_compare(ui, picture, 64, 36, &parity) != CG_OK || parity.covered != 0 || cg_ui_optics_compare(ui, NULL, 64, 36, &parity) != CG_ERR_INVALID_ARGUMENT) {
 		fprintf(stderr, "the comparison did not find the corner of the screen empty\n");
+		return 1;
+	}
+	/* (Stage 517) a pass's own images: a settled pixel with less than no light is refused, said where */
+	static const float history[8] = { 0.0f, 0.0f, 0.0f, 128.0f, -3.0f, -3.0f, -3.0f, 128.0f }, estimate[8] = { 0.7f, 0.7f, 0.7f, 0.0f, 0.7f, 0.7f, 0.7f, 0.0f };
+	if (cg_optics_light(history, estimate, 1) != CG_OK || cg_optics_light(history, estimate, 2) != CG_ERR_INTERNAL || strstr(cg_last_error(), "pixel 1") == NULL || cg_optics_light(NULL, estimate, 1) != CG_ERR_INVALID_ARGUMENT) {
+		fprintf(stderr, "a picture's light was not held to O45: %s\n", cg_last_error());
 		return 1;
 	}
 	/* Stage 13: signals with the pointer and the keys: a timer of 2 s out of the drawer, an alarm, a wire between them */
@@ -450,7 +456,8 @@ int main(void) {
 	 * refused */
 	{
 		cg_ray_limits limits;
-		int i, level = 0;
+		int i, level = 0, lifted_at = -1;
+		float first_share = 0.0f;
 		limits.size = sizeof limits;
 		cg_ui_set_governor(ui, 0.0, CG_OPTICS_RAY_POINTS);
 		for (i = 0; i < 200; ++i) {
@@ -464,13 +471,22 @@ int main(void) {
 		for (i = 0; i < 1200; ++i) {
 			level = cg_ui_frame_detail(ui, 1000.0 / 120.0, 2.0, 50000.0);
 			(void)cg_ui_frame_cost(ui, 1000.0 / 120.0, 2.0);
+			/* (Stage 521: the lift is taken up by a share of the screen a frame, then by all of it) */
+			if (cg_ui_ray_limits(ui, &limits) == CG_OK && limits.lifts == 1 && lifted_at < 0) {
+				lifted_at = i;
+				first_share = limits.lift_share;
+			}
+		}
+		if (lifted_at < 0 || !(first_share > 0.0f && first_share < 0.5f) || cg_ui_ray_limits(ui, &limits) != CG_OK || limits.lift_share != 1.0f) {
+			fprintf(stderr, "a lift is not taken up in turns (its first frame's share %g, at the end %g)\n", first_share, limits.lift_share);
+			return 1;
 		}
 		if (level != CG_RAY_LEVELS - 1 || cg_ui_ray_limits(ui, &limits) != CG_OK || limits.level != level || limits.lifts != 1 || limits.tag != 1 || limits.legs != 3 || limits.wavelengths != 4 || limits.turns != 4 || limits.meetings != 16 || limits.one_way != 1) {
 			fprintf(stderr, "ten seconds of kept frames did not lift the rays' limits to none (level %d)\n", level);
 			return 1;
 		}
 		for (i = 0; i < 2; ++i) { /* (two misses in ten frames: a trend; from level 0 on they are the rays' governor's) */
-			level = cg_ui_frame_detail(ui, 3000.0 / 120.0, 2.0, 400000.0);
+			level = cg_ui_frame_detail(ui, 3000.0 / 120.0, 2.0, 50000.0);
 			if (cg_ui_frame_cost(ui, 3000.0 / 120.0, 2.0) != CG_OPTICS_RAY_POINTS) {
 				fprintf(stderr, "a level's missed frame lowered the rays' budget\n");
 				return 1;
@@ -478,6 +494,18 @@ int main(void) {
 		}
 		if (level != 0 || cg_ui_ray_limits(ui, &limits) != CG_OK || limits.lifts != 1 || limits.tag != 1) {
 			fprintf(stderr, "frames of three refreshes did not lower the rays' limits to level 0 (level %d), or the lowering was counted a lift\n", level);
+			return 1;
+		}
+		/* (Stage 521: lifted again, a view come closer is at level 0 at once, its frames still kept) */
+		for (i = 0; i < 1200 && level == 0; ++i) {
+			level = cg_ui_frame_detail(ui, 1000.0 / 120.0, 2.0, 50000.0);
+			(void)cg_ui_frame_cost(ui, 1000.0 / 120.0, 2.0);
+		}
+		for (i = 0; i < 4; ++i) { /* (the frames after a lift are not its level's) */
+			(void)cg_ui_frame_detail(ui, 1000.0 / 120.0, 2.0, 50000.0);
+		}
+		if (level == 0 || cg_ui_frame_detail(ui, 1000.0 / 120.0, 2.0, 400000.0) != 0) {
+			fprintf(stderr, "a view come closer is not at level 0 at once (lifted to %d before it)\n", level);
 			return 1;
 		}
 		limits.size = 4;

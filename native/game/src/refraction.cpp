@@ -13,7 +13,7 @@ double index_d(const chem::SpeciesTable &table, const chem::CellState &cell, dou
 	const auto at_d = [](const chem::optics::Spectrum &n) { return n[209] + 0.3 * (n[210] - n[209]); };
 	const auto lorenz = [](double v) { return (v * v - 1.0) / (v * v + 2.0); };
 	double liquid_ml = 0.0, weighed_ml = 0.0, n_sum = 0.0, solute_ml = 0.0, refraction = 0.0;
-	for (size_t s = 0; s < cell.amount.size(); ++s) {
+	for (size_t s = cell.amount.first(); s < cell.amount.size(); s = cell.amount.after(s)) {
 		const chem::SpeciesId id{ static_cast<int32_t>(s) };
 		const chem::SpeciesDef &def = table.species(id);
 		if (cell.amount[s] <= 0 || def.wall) {

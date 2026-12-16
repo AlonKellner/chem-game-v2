@@ -1256,6 +1256,24 @@ const Object &times() {
 	return o;
 }
 
+// (Stage 526, GAME_SPEC §12.8 Nothing changes at once) what is declared to change at once (lab/smooth.hpp)
+const Object &smooth() {
+	static const Object cause{ .name = "a cause excluded",
+		.keys = {
+			K("id", STRING).req().words({ "room_lights", "displays" }).d("the cause, as the game knows it (lab::smooth_known_causes)"),
+			K("what", STRING).req().d("what it is"),
+			K("why", STRING).req().d("why what it changes may change at once"),
+		} };
+	static const Object o{ .name = "what changes at once",
+		.keys = {
+			K("format", STRING).req().words({ "chem-smooth/1" }).d("the format"),
+			K("note", STRING).d(NOTE),
+			K("excluded", ARRAY).req().el(OBJECT).of_(cause).d("each cause excluded from SM1: rare, and by name"),
+		},
+		.doc = "chem-smooth/1 (GAME_SPEC §12.8; Stage 526)" };
+	return o;
+}
+
 // (Stage 332, GAME_SPEC §13.7 Each reason's share) each reason's share of each experiment's report items (lab/shares.hpp)
 const Object &shares() {
 	static const Object player{ .name = "a player",
@@ -1600,6 +1618,7 @@ const std::vector<std::pair<std::string, const Object *(*)()>> &all() {
 		{ "chem-simplifications/1", [] { return &simplifications(); } }, // (Stage 223)
 		{ "chem-times/1", [] { return &times(); } }, // (Stage 229)
 		{ "chem-shares/1", [] { return &shares(); } }, // (Stage 332)
+		{ "chem-smooth/1", [] { return &smooth(); } }, // (Stage 526)
 		{ "chem-about/1", [] { return &about(); } }, // (Stage 246)
 		{ "chem-colour-names/1", [] { return &colour_names(); } }, // (Stage 273)
 		{ "chem-knobs/1", [] { return &knobs_catalogue(); } }, // (Stage 269)

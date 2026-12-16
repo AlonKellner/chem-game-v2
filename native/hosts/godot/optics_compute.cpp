@@ -43,7 +43,7 @@ layout(set = 0, binding = 5, rgba32f) uniform restrict image2D key_image;
 layout(set = 0, binding = 6, rgba32f) uniform restrict image2D prox_image;
 layout(set = 0, binding = 7, rgba32f) uniform restrict image2D aux_image;
 layout(set = 0, binding = 8, rgba8) uniform restrict image2D shown_image;
-layout(set = 0, binding = 9, std430) restrict buffer AskBuffer { uint total[12]; } ask_buffer;
+layout(set = 0, binding = 9, std430) restrict buffer AskBuffer { uint total[16]; } ask_buffer;
 layout(set = 0, binding = 10, rgba32f) uniform restrict image2D anim_image; // (Stage 233: PixelState's anim)
 layout(set = 0, binding = 12, rgba32f) uniform restrict image2D tap_image; // (and its tap)
 layout(set = 0, binding = 11, std430) restrict readonly buffer WallBuffer { vec4 v[]; } wall_buffer;
@@ -83,8 +83,8 @@ const uint LEFT_MOST = 1920u * 1080u; // (which list a pass's is: LEFT_LIST, in 
 // (Stage 221) the bands' parts read apart (OPTICS_CORRECTIONS_APART): each list's parts pass's arguments (groups, 1, 1,
 // how many jobs), then the finishing pass's (over the pixels pending); then JOBS_MOST jobs a list, JOB_VECS each (its
 // correction's place in the pixel, the band; the band's point, the beam's stretch, the grating's way; the weight and the
-// kept beam; the pixel's centre and size, its pending record; what it brought, the pixel's job before it; the band's
-// point of the way, its share's place, its correction's stride or 0), then
+// kept beam's place, its high part; the pixel's centre and size, its pending record; what it brought, the pixel's job before it; the band's
+// point of the way, its share's place, its correction's stride or 0, the kept beam's place, its low part), then
 // PENDING_MOST pixels pending, two each (the estimate without the jobs, its points; where it is, its last job)
 layout(set = 0, binding = 26, std430) restrict buffer JobBuffer { uvec4 args[4]; vec4 v[]; } job_buffer;
 // (Stage 287) A list's room: a part past it is read in place, in its pixel's lane of the full pass, and with bodies
@@ -182,10 +182,11 @@ bool part_put(int beam, Path q, vec2 place, float nm0, float nm1, float nm, floa
 	uint at = job * JOB_VECS;
 	job_buffer.v[at] = vec4(place.x, place.y, nm0, nm1);
 	job_buffer.v[at + 1u] = vec4(nm, g_lo, g_hi, float(ray_way));
-	job_buffer.v[at + 2u] = vec4(weight.x, weight.y, weight.z, float(beam));
+	vec2 beam_at = beam_place_put(beam); // (Stage 517: the pool is longer than a float counts)
+	job_buffer.v[at + 2u] = vec4(weight.x, weight.y, weight.z, beam_at.x);
 	job_buffer.v[at + 3u] = vec4(q.x, q.y, q.size, float(pending_now));
 	job_buffer.v[at + 4u] = vec4(0.0, 0.0, 0.0, float(pending_last));
-	job_buffer.v[at + 5u] = vec4(t, nm_share, stride, 0.0);
+	job_buffer.v[at + 5u] = vec4(t, nm_share, stride, beam_at.y);
 	pending_last = int(job);
 	return true;
 }
@@ -259,6 +260,10 @@ void main() {
 	// lab that steps one frame in a few leaves the frames between with none changed, and a stride by the last frame's
 	// count alone would colour every pixel at each step.
 	ask_buffer.total[11] = max(ask_buffer.total[10 - params.parity], ask_buffer.total[11] - ask_buffer.total[11] / 8u);
+	// (Stage 518) and so the pixels whose own record's rays moved: a hand moves one frame in two of a 120 Hz display's, so
+	// the last frame's count was none at every move, and a whole bench (a reflection may meet the vessel carried: 69,000
+	// pixels) was traced again in one frame
+	ask_buffer.total[12] = max(ask_buffer.total[8 - params.parity], ask_buffer.total[12] - ask_buffer.total[12] / 8u);
 	float brightest = 0.0;
 	for (int k = 0; k < METER_X * METER_Y; ++k) {
 		brightest = max(brightest, float(exposure_buffer.sums[k]) / (256.0 * 14400.0));
@@ -430,7 +435,7 @@ void main() {
 	Path q = path_of(vec2(v3.x, v3.y), v3.z);
 	lattice_on = true; // (as in the full pass: its corners were traced before it)
 	ray_way = int(v1.w);
-	Beam b = kept_beam(int(v2.w));
+	Beam b = kept_beam(beam_place(v2.w, v5.w));
 	float light = beam_band(b, beam_flat(b), v1.y, v1.z, v0.z, v0.w, v5.x, v1.x, v5.y);
 #ifdef OPTICS_TWICE_ASKED
 	if ((OPTICS_TWICE_ASKED & 256) != 0) {
@@ -441,8 +446,11 @@ void main() {
 #endif
 	if (v5.z > 0.0) {
 		correction_span = vec2(1.0e30, -1.0e30);
+		flew_none();
 		light = light + v5.z * beam_correction(b, q, vec2(v0.x, v0.y), v0.z, v0.w, v1.x, v1.y, v1.z);
 		job_buffer.v[at + 5u] = vec4(correction_span.x, correction_span.y, v5.z, v5.w); // (Stage 248: its ray's rows, for the finishing pass)
+		job_buffer.v[at] = flew_crossed(); // (Stage 518: and where it flew, in what this pass alone reads)
+		job_buffer.v[at + 1u] = vec4(flew_pack(vec2(q.x, q.y)), 0.0, 0.0, 0.0);
 	}
 	float before = job_buffer.v[at + 4u].w;
 	job_buffer.v[at + 4u] = vec4(light * v2.x, light * v2.y, light * v2.z, before);
@@ -476,10 +484,17 @@ void main() {
 		brought = brought + vec3(r.x, r.y, r.z);
 		// (Stage 248) a correction's ray's rows taken into its beam's record (here: parts of one beam run side by side)
 		vec4 v5 = job_buffer.v[uint(job) * JOB_VECS + 5u];
+		int beam_at = beam_place(job_buffer.v[uint(job) * JOB_VECS + 2u].w, v5.w);
 		if (v5.z > 0.0 && v5.y >= v5.x) {
-			int kept_at = int(job_buffer.v[uint(job) * JOB_VECS + 2u].w) + 22;
+			int kept_at = beam_at + 22;
 			vec4 passed = kept_vec(kept_at);
 			kept_put(kept_at, vec4(min(passed.x, v5.x), max(passed.y, v5.y), passed.z, passed.w));
+		}
+		if (v5.z > 0.0) {
+			// (Stage 518) and where it flew
+			flew_none();
+			flew_take(job_buffer.v[uint(job) * JOB_VECS + 1u].x, job_buffer.v[uint(job) * JOB_VECS], vec2(0.0, 0.0));
+			flew_kept(beam_at, vec2(0.0, 0.0)); // (both from the pixel)
 		}
 		job = int(r.w);
 	}
@@ -583,8 +598,10 @@ const uint MOVED_A_FRAME = 4096u;
 const uint MOVED_STRIDE_MOST = 4u;
 // (Stage 495: `after`, the stride of the colouring's turn the pixel has just had (1: none). Its turns here are counted
 // among those: the two strides neither multiply nor fall out of step with each other)
-bool moved_turn(ivec2 at, uint after) {
-	uint stride = clamp((ask_buffer.total[7 + params.parity] + MOVED_A_FRAME - 1u) / MOVED_A_FRAME, 1u, MOVED_STRIDE_MOST);
+bool moved_turn(ivec2 at, uint after, uint before) {
+	uint stride = clamp((ask_buffer.total[12] + MOVED_A_FRAME - 1u) / MOVED_A_FRAME, 1u, MOVED_STRIDE_MOST);
+	// (Stage 518) and where the count kept says few, the first frame of many: past a frame's share of them, in turns
+	stride = before >= MOVED_A_FRAME ? MOVED_STRIDE_MOST : stride;
 	return after <= 1u ? turn_of(at, stride) : turn_at(at, (stride + after - 1u) / after, uint(params.frame) / after);
 }
 // (Stage 511) A view come to rest (a zoom, a pan): every pixel read by its own rays has its light carried from where it
@@ -736,6 +753,18 @@ void main() {
 	PixelState s;
 	s.key = imageLoad(key_image, at);
 	s.aux = imageLoad(aux_image, at);
+#ifdef OPTICS_LEAN_PASS
+	// (Stage 518) what its rays may reach moved, and nowhere they flew: it goes on as it was, under the key of now
+	if (q.key.w != s.key.w && exposure_buffer.reshow == 0u) {
+		int record = kept_record(at);
+		kept_slot = record < 0 ? -1 : record * (1 + KEPT_MOST * KEPT_BEAM);
+		vec4 stood = key_stood(q, s.key);
+		if (stood.w != s.key.w) {
+			s.key = stood;
+			imageStore(key_image, at, s.key);
+		}
+	}
+#endif
 	if (done(q, s.key, s.aux)) {
 		// settled: what it shows stands, unless it was cleared while nothing covered it (a flame gone and lit
 		// again as it was, a vessel moved away and back): then it is shown again from its history. (Stage 233) One
@@ -897,8 +926,8 @@ void main() {
 	// at its ceiling, its cuts to half buying nothing (Stage 464's A/B). Not a history starting again, a new exposure, a
 	// pixel newly covered (its record another's) nor a sensor's display: those are stepped at once.
 	if (OPTICS_MOVED_TURNS != 0 && lean_missed && record_moved && going_on) {
-		atomicAdd(ask_buffer.total[8 - params.parity], 1u);
-		if (!moved_turn(at, colour_every)) {
+		uint before = atomicAdd(ask_buffer.total[8 - params.parity], 1u);
+		if (!moved_turn(at, colour_every, before)) {
 			if (pending_now >= 0) {
 				job_buffer.v[2u * JOBS_MOST * JOB_VECS + uint(pending_now) * 2u + 1u] = vec4(-1.0, -1.0, -1.0, 0.0);
 			}
@@ -1027,6 +1056,13 @@ godot::RID OpticsCompute::image(RenderingDevice::DataFormat format) {
 	return rd_->texture_create(f, view);
 }
 
+void OpticsCompute::pixels_held(godot::PackedByteArray &history, godot::PackedByteArray &estimate) const {
+	if (rd_ != nullptr && state_[0].is_valid()) {
+		history = rd_->texture_get_data(state_[0], 0);
+		estimate = rd_->texture_get_data(state_[2], 0);
+	}
+}
+
 void OpticsCompute::make_images() {
 	for (godot::RID &s : state_) {
 		s = image(RenderingDevice::DATA_FORMAT_R32G32B32A32_SFLOAT);
@@ -1113,7 +1149,7 @@ bool OpticsCompute::open(const godot::String &pixel_source, godot::String &why, 
 						// source asks it (above `plain`'s bit: set_ray_limits), so one compiled pass draws every level of lab::Detail:
 						// the legs walked, the wavelengths a ray is traced at, the turnings back inside a body, a body's meetings,
 						// the one-way pixels' eighth, and the level's tag (in a refracting pixel's shape key)
-						godot::String("#define OPTICS_LIMITS_LIVE\n#define OPTICS_LEGS_ASKED ((params.plain >> 8) & 3)\n#define OPTICS_NODES_ASKED ((params.plain >> 10) & 7)\n#define OPTICS_TRACE_TURNS_ASKED ((params.plain >> 13) & 7)\n#define OPTICS_TRACE_MOST_ASKED ((params.plain >> 16) & 31)\n#define OPTICS_ONE_WAY_ASKED ((params.plain >> 21) & 1)\n#define OPTICS_LIMITS_TAG ((params.plain >> 22) & 63)\n") +
+						godot::String("#define OPTICS_LIMITS_LIVE\n#define OPTICS_LEGS_ASKED ((params.plain >> 8) & 3)\n#define OPTICS_NODES_ASKED ((params.plain >> 10) & 7)\n#define OPTICS_TRACE_TURNS_ASKED ((params.plain >> 13) & 7)\n#define OPTICS_TRACE_MOST_ASKED ((params.plain >> 16) & 31)\n#define OPTICS_ONE_WAY_ASKED ((params.plain >> 21) & 1)\n#define OPTICS_LIMITS_TAG ((params.plain >> 22) & 63)\n#define OPTICS_LIFT_SHARE params.room.x\n") +
 						// (Stage 465) a study's limits, not taken, for a timing or a look alone: LAB_BENT_MOST (the vessels that may bend a
 						// ray on its way in), LAB_MEMBERS_BENT (what stands in a vessel: 1 each traced alone, 0 met as it lies, flat)
 						(std::getenv("LAB_BENT_MOST") != nullptr ? godot::String("#define OPTICS_BENT_MOST_ASKED ") + godot::String(std::getenv("LAB_BENT_MOST")) + godot::String("\n") : godot::String()) +
@@ -1374,9 +1410,9 @@ void OpticsCompute::upload(const cg_optics &optics) {
 	}
 	if (!asked_.is_valid()) {
 		godot::PackedByteArray zero;
-		zero.resize(48); // (Stage 382: and how many pixels have no kept record, one more; Stage 464: a pair more; Stage 495: another)
+		zero.resize(64); // (Stage 382: and how many pixels have no kept record, one more; Stage 464: a pair more; Stage 495: another)
 		zero.fill(0);
-		asked_ = rd_->storage_buffer_create(48, zero);
+		asked_ = rd_->storage_buffer_create(64, zero);
 	}
 	if (!exposure_.is_valid()) {
 		// (Stage 90) the exposure at 1, shown at 1, nothing to show again, the target 1; the sums nothing
@@ -1551,12 +1587,12 @@ int64_t OpticsCompute::unsettled() const {
 	if (rd_ == nullptr || !asked_.is_valid() || !ready()) {
 		return -1;
 	}
-	const godot::PackedByteArray bytes = rd_->buffer_get_data(asked_, 0, 48);
-	uint32_t total[12] = {};
-	if (bytes.size() != 48) {
+	const godot::PackedByteArray bytes = rd_->buffer_get_data(asked_, 0, 64);
+	uint32_t total[16] = {};
+	if (bytes.size() != 64) {
 		return -1;
 	}
-	std::memcpy(total, bytes.ptr(), 48);
+	std::memcpy(total, bytes.ptr(), 64);
 	// (run() turns the parity at the frame's end: the frame just run summed into the totals it names now; Stage 464: a
 	// pixel waiting its turn to trace its moved rays again is not settled)
 	// (Stage 495: nor is one whose content changed, coloured again this frame or waiting its turn)
@@ -1592,7 +1628,7 @@ float OpticsCompute::exposure() const {
 // (Stage 484) The limits on a ray the next frames' passes are given (the level's, lab::Detail's; chem_api.h:
 // cg_ray_limits), and the level's tag. A limit the environment asks is that, whatever the level (a study's version,
 // `make run FULL=1`: LAB_LEGS, LAB_NODES, LAB_TRACE_TURNS, LAB_TRACE_MOST, LAB_ONE_WAY).
-void OpticsCompute::set_ray_limits(int legs, int wavelengths, int turns, int meetings, int one_way, int tag) {
+void OpticsCompute::set_ray_limits(int legs, int wavelengths, int turns, int meetings, int one_way, int tag, double lift_share) {
 	static const auto asked = [](const char *name, int least, int most) {
 		const char *text = std::getenv(name);
 		const int n = text != nullptr ? std::atoi(text) : -1;
@@ -1601,7 +1637,19 @@ void OpticsCompute::set_ray_limits(int legs, int wavelengths, int turns, int mee
 	static const int asked_legs = asked("LAB_LEGS", 1, 3), asked_nodes = asked("LAB_NODES", 1, 4), asked_turns = asked("LAB_TRACE_TURNS", 0, 7),
 			asked_most = asked("LAB_TRACE_MOST", 1, 31), asked_one_way = asked("LAB_ONE_WAY", 0, 1);
 	const auto of = [](int asked_value, int level_value) { return asked_value >= 0 ? asked_value : level_value; };
-	limit_bits_ = (of(asked_legs, legs) << 8) | (of(asked_nodes, wavelengths) << 10) | (of(asked_turns, turns) << 13) | (of(asked_most, meetings) << 16) | (of(asked_one_way, one_way) << 21) | ((tag & 63) << 22);
+	const int32_t limits = (of(asked_legs, legs) << 8) | (of(asked_nodes, wavelengths) << 10) | (of(asked_turns, turns) << 13) | (of(asked_most, meetings) << 16) | (of(asked_one_way, one_way) << 21);
+	// (Stage 517) The pixels are told of a lift only where it changes the limits they are given: where the environment sets
+	// them (`make run FULL=1`, the screenshots), the level moves and they do not, and every pixel started again for nothing
+	if (tag != level_tag_) {
+		level_tag_ = tag;
+		lift_given_ = limits != limits_given_;
+		limits_tag_ += lift_given_ ? 1 : 0;
+	}
+	// (Stage 521) and they take it up in turns, so much of the screen by now (LAB_LIFT_TURNS=0: at once, for timing)
+	static const bool turns_asked = std::getenv("LAB_LIFT_TURNS") == nullptr || std::atoi(std::getenv("LAB_LIFT_TURNS")) != 0;
+	lift_share_ = lift_given_ && turns_asked ? static_cast<float>(lift_share) : 1.0f;
+	limits_given_ = limits;
+	limit_bits_ = limits | ((limits_tag_ & 63) << 22);
 }
 
 // (Stage 484) the frame's load: the pixels read by their own rays (the rectangles'), what a view's cost follows
@@ -1744,15 +1792,16 @@ void OpticsCompute::run(double budget, bool again) {
 		}
 	};
 	const int32_t limit_bits = limit_bits_; // (Stage 484) the frame's limits, above the plain bit
+	const float lift_share = lift_share_; // (Stage 521; in the vector only a view's change reads)
 	const auto params_of = [&](int32_t left, int32_t top, int32_t right, int32_t bottom, int32_t kept, int32_t rect, int32_t listed, int32_t apart_now) {
-		const Params params{ frame_, parity_, static_cast<float>(budget), static_cast<float>(width_ * height_), left, top, right, bottom, kept, stamp_, ray_points_, dt, { 1, 0, 0, 0 }, { 1, 0, 0, 0 }, { 0, 0, 0, 0 }, 0, room_level_, rect, listed, limit_bits, apart_now, phase_, phase_moved_ != 0 ? phase_span_ : -1.0f };
+		const Params params{ frame_, parity_, static_cast<float>(budget), static_cast<float>(width_ * height_), left, top, right, bottom, kept, stamp_, ray_points_, dt, { 1, 0, 0, 0 }, { 1, 0, 0, 0 }, { lift_share, 0, 0, 0 }, 0, room_level_, rect, listed, limit_bits, apart_now, phase_, phase_moved_ != 0 ? phase_span_ : -1.0f };
 		godot::PackedByteArray push;
 		push.resize(sizeof params);
 		std::memcpy(push.ptrw(), &params, sizeof params);
 		return push;
 	};
 	const auto pass_over = [&](int pass, int32_t left, int32_t top, int32_t right, int32_t bottom, int32_t kept = -1, int32_t rect = 0) {
-		const Params params{ frame_, parity_, static_cast<float>(budget), static_cast<float>(width_ * height_), left, top, right, bottom, kept, stamp_, ray_points_, dt, { 1, 0, 0, 0 }, { 1, 0, 0, 0 }, { 0, 0, 0, 0 }, 0, room_level_, rect, 0, (pass == SCREEN && plain ? 1 : 0) | limit_bits, pass == BEAMS || (pass == BEAMS_LEAN && lean_apart) ? int32_t(apart_list[0]) : pass == BEAMS_GROUPS || (pass == BEAMS_GROUPS_LEAN && lean_apart) ? int32_t(apart_list[1]) : 0, phase_, phase_moved_ != 0 ? phase_span_ : -1.0f };
+		const Params params{ frame_, parity_, static_cast<float>(budget), static_cast<float>(width_ * height_), left, top, right, bottom, kept, stamp_, ray_points_, dt, { 1, 0, 0, 0 }, { 1, 0, 0, 0 }, { lift_share, 0, 0, 0 }, 0, room_level_, rect, 0, (pass == SCREEN && plain ? 1 : 0) | limit_bits, pass == BEAMS || (pass == BEAMS_LEAN && lean_apart) ? int32_t(apart_list[0]) : pass == BEAMS_GROUPS || (pass == BEAMS_GROUPS_LEAN && lean_apart) ? int32_t(apart_list[1]) : 0, phase_, phase_moved_ != 0 ? phase_span_ : -1.0f };
 		godot::PackedByteArray push;
 		push.resize(sizeof params);
 		std::memcpy(push.ptrw(), &params, sizeof params);

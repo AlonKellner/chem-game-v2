@@ -7,7 +7,7 @@ namespace lab::draw {
 
 double solution_m3(const chem::SpeciesTable &table, const chem::CellState &c, double kelvin) {
 	double v = 0.0;
-	for (size_t s = 0; s < c.amount.size(); ++s) {
+	for (size_t s = c.amount.first(); s < c.amount.size(); s = c.amount.after(s)) {
 		const chem::SpeciesDef &def = table.species(chem::SpeciesId{ static_cast<int32_t>(s) });
 		if (c.amount[s] > 0 && !def.wall && (def.phase == chem::Phase::Liquid || def.phase == chem::Phase::Aqueous)) {
 			v += static_cast<double>(c.amount[s]) * chem::MOL_PER_QUANTUM * chem::molar_volume_at(table, def, kelvin);
@@ -42,7 +42,7 @@ std::string check_DR1(const chem::SpeciesTable &table, const std::vector<Held> &
 		return {};
 	}
 	for (const Held &h : held) {
-		for (size_t s = 0; s < h.amount.size(); ++s) {
+		for (size_t s = h.amount.first(); s < h.amount.size(); s = h.amount.after(s)) {
 			const chem::SpeciesDef &def = table.species(chem::SpeciesId{ static_cast<int32_t>(s) });
 			const bool drawn = !def.wall && (def.phase == chem::Phase::Liquid || def.phase == chem::Phase::Aqueous || (s < sinking.size() && sinking[s]));
 			if (!drawn || h.amount[s] <= 0) {

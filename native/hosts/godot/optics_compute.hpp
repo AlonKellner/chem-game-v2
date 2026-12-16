@@ -47,6 +47,9 @@ public:
 	// complete as they are. A side-by-side screen's, at half the pixels each way.
 	bool open_beside(const OpticsCompute &programs, int width, int height, godot::String &why);
 	bool ready() const;
+	// (Stage 517) its pixels' history and fixed estimate, as the GPU holds them (rgba32f, a pixel a vec4): read back, the
+	// frame waiting for them (a picture's check alone, O45)
+	void pixels_held(godot::PackedByteArray &history, godot::PackedByteArray &estimate) const;
 	bool complete() const;
 	// (Stage 349) whether the passes over a rectangle's pixels are compiled: its corners', its beams' and (Stage 201's,
 	// LAB_LEAN) its lean beams'; `groups`: those compiled with OPTICS_GROUPS. Where a frame's rectangle's are not, run()
@@ -61,7 +64,7 @@ public:
 	// (Stage 187) the rays' budget for the frames after (the governor's); its ceiling, what it was opened with
 	void set_ray_points(double points) { ray_points_ = static_cast<float>(points); }
 	// (Stage 484) the limits on a ray the passes are given, and the level's tag; the pixels read by their own rays
-	void set_ray_limits(int legs, int wavelengths, int turns, int meetings, int one_way, int tag);
+	void set_ray_limits(int legs, int wavelengths, int turns, int meetings, int one_way, int tag, double lift_share);
 	double ray_load() const;
 	// (Stage 511) what the pixels asked of the rays' budget, points: read back of the passes' totals without waiting (a few
 	// frames late; under 0: not known yet). ask_back: after a run, `told` is called with the totals' bytes; take_asked:
@@ -226,6 +229,10 @@ private:
 	float ray_points_ = static_cast<float>(CG_OPTICS_RAY_POINTS); // the rays' budget (LAB_RAY_POINTS: another, for measuring)
 	// (Stage 484) the frame's limits above the plain bit of the passes' parameters: as made, level 0's (Stage 465's five)
 	int32_t limit_bits_ = (2 << 8) | (1 << 10) | (0 << 13) | (4 << 16) | (0 << 21);
+	int32_t limits_given_ = limit_bits_; // (Stage 517) the limits alone, and their own tag: moved by a lift that changes them
+	int level_tag_ = 0, limits_tag_ = 0;
+	bool lift_given_ = false; // (Stage 521) the last move of the level's tag changed them
+	float lift_share_ = 1.0f; // and how much of the screen has taken it up
 	double ray_ceiling_ = CG_OPTICS_RAY_POINTS; // (Stage 187) what the governor raises it to
 	int32_t parity_ = 0;
 };

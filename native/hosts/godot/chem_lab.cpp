@@ -894,10 +894,10 @@ void ChemLab::_process(double delta) {
 		cg_ray_limits limits{};
 		limits.size = sizeof limits;
 		if (cg_ui_ray_limits(ui_, &limits) == CG_OK) {
-			compute_.set_ray_limits(limits.legs, limits.wavelengths, limits.turns, limits.meetings, limits.one_way, limits.tag);
+			compute_.set_ray_limits(limits.legs, limits.wavelengths, limits.turns, limits.meetings, limits.one_way, limits.tag, limits.lift_share);
 			for (int k = 0; k < 2; ++k) {
 				if (side_compute_[k]) {
-					side_compute_[k]->set_ray_limits(limits.legs, limits.wavelengths, limits.turns, limits.meetings, limits.one_way, limits.tag);
+					side_compute_[k]->set_ray_limits(limits.legs, limits.wavelengths, limits.turns, limits.meetings, limits.one_way, limits.tag, limits.lift_share);
 				}
 			}
 		}
@@ -906,45 +906,48 @@ void ChemLab::_process(double delta) {
 		// (Stage 164) What asks the screen of its lab comes before the frame: from cg_ui_frame until the next of these
 		// the frame's steps are on their own thread, and the scene and the draw list are made while they run (the
 		// first of these waits for them: counted with the screen's time)
-		keep_progress();
-		keep_pictures();
-		keep_export();
-		keep_exports();
-		keep_authored(); // (Stage 220)
-		keep_packs(); // (Stage 245)
-		say_and_publish(delta); // (Stage 262)
-		keep_journal(); // (Stage 186)
-		if (cg_ui_take_settings_changed(ui_) != 0) {
-			keep_settings(); // (Stage 238: the settings panel, the export's boxes)
-			apply_settings();
-			if (replay_folders_now() != replay_folders_) {
-				list_journals(); // (Stage 243: a folder of others' taken away)
+		// (Stage 527) while a command runs beside the frames there is nothing new to hand over: these wait for its end
+		if (cg_ui_command_running(ui_) == 0) {
+			keep_progress();
+			keep_pictures();
+			keep_export();
+			keep_exports();
+			keep_authored(); // (Stage 220)
+			keep_packs(); // (Stage 245)
+			say_and_publish(delta); // (Stage 262)
+			keep_journal(); // (Stage 186)
+			if (cg_ui_take_settings_changed(ui_) != 0) {
+				keep_settings(); // (Stage 238: the settings panel, the export's boxes)
+				apply_settings();
+				if (replay_folders_now() != replay_folders_) {
+					list_journals(); // (Stage 243: a folder of others' taken away)
+				}
 			}
-		}
-		if (cg_ui_take_replay_folder_asked(ui_) != 0 && dialogs_here()) {
-			godot::DisplayServer::get_singleton()->file_dialog_show("A folder of replays (others' journals, .jsonl)", last_folder_, "", false, godot::DisplayServer::FILE_DIALOG_MODE_OPEN_DIR, godot::PackedStringArray(),
-					callable_mp(this, &ChemLab::replay_folder_chosen));
-		}
-		// (Stage 200) the journal's question answered; a replay chosen in the menu's list
-		if (asking_ != Asking::None) {
-			const godot::String answer = godot::String::utf8(cg_ui_take_keep_answer(ui_));
-			if (!answer.is_empty()) {
-				answered(answer);
-				if (ui_ == nullptr || (quit_after_ && asking_ == Asking::None)) {
+			if (cg_ui_take_replay_folder_asked(ui_) != 0 && dialogs_here()) {
+				godot::DisplayServer::get_singleton()->file_dialog_show("A folder of replays (others' journals, .jsonl)", last_folder_, "", false, godot::DisplayServer::FILE_DIALOG_MODE_OPEN_DIR, godot::PackedStringArray(),
+						callable_mp(this, &ChemLab::replay_folder_chosen));
+			}
+			// (Stage 200) the journal's question answered; a replay chosen in the menu's list
+			if (asking_ != Asking::None) {
+				const godot::String answer = godot::String::utf8(cg_ui_take_keep_answer(ui_));
+				if (!answer.is_empty()) {
+					answered(answer);
+					if (ui_ == nullptr || (quit_after_ && asking_ == Asking::None)) {
+						return;
+					}
+				}
+			}
+			const godot::String asked = godot::String::utf8(cg_ui_take_replay_asked(ui_));
+			if (!asked.is_empty()) {
+				open_replay(asked);
+				if (replay_ != nullptr) {
 					return;
 				}
 			}
-		}
-		const godot::String asked = godot::String::utf8(cg_ui_take_replay_asked(ui_));
-		if (!asked.is_empty()) {
-			open_replay(asked);
-			if (replay_ != nullptr) {
-				return;
+			open_comparison_asked(); // (Stage 249)
+			if (now - resume_kept_usec_ >= RESUME_EVERY_USEC) {
+				keep_resume(); // (Stage 196)
 			}
-		}
-		open_comparison_asked(); // (Stage 249)
-		if (now - resume_kept_usec_ >= RESUME_EVERY_USEC) {
-			keep_resume(); // (Stage 196)
 		}
 		// (a play's frames are a 120 Hz display's, whatever this machine makes of them: the same play each time)
 		frame_seconds_ = cg_ui_playing(ui_) != nullptr ? 1.0 / 120.0 : delta;
@@ -1008,6 +1011,16 @@ void ChemLab::_process(double delta) {
 						if (more) {
 							godot::UtilityFunctions::push_error("play: ", shot_, ": the moving view shows black where the view at rest did not (Stage 330)");
 						}
+					}
+				}
+				if (compute_.ready() && !side_shown_) {
+					// (Stage 517) and no settled pixel of the GPU's shows less than no light (O45): what no gate sees, none
+					// having a GPU (a kept beam read from the place beside its own)
+					godot::PackedByteArray history, estimate;
+					compute_.pixels_held(history, estimate);
+					if (history.size() > 0 && history.size() == estimate.size() && cg_optics_light(reinterpret_cast<const float *>(history.ptr()), reinterpret_cast<const float *>(estimate.ptr()), history.size() / 16) != CG_OK) {
+						shots_black_ += 1;
+						godot::UtilityFunctions::push_error("play: ", shot_, ": ", cg_last_error());
 					}
 				}
 				// (Stage 77) with LAB_SHOT_PARITY, the picture was taken without what the screen draws flat: the GPU's

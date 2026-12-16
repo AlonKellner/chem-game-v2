@@ -5,8 +5,27 @@
 #include "state_tables.hpp"
 
 #include <array>
+#include <cstring>
 
 namespace lab {
+
+namespace {
+
+// the first place of a row of flags not nought, at `k` or after it
+size_t next_on(const uint8_t *row, size_t size, size_t k) {
+	for (uint64_t eight = 0; k + 8 <= size; k += 8) {
+		std::memcpy(&eight, row + k, 8);
+		if (eight != 0) {
+			break;
+		}
+	}
+	while (k < size && row[k] == 0) {
+		++k;
+	}
+	return k;
+}
+
+} // namespace
 
 auto Lab::Impl::detect(bool quiet) -> void {
 	const SpeciesTable &t = table();
@@ -19,6 +38,14 @@ auto Lab::Impl::detect(bool quiet) -> void {
 	flowing.resize(items.size(), 0);
 	water_g.resize(items.size(), 0.0);
 	touched.resize(items.size(), 0);
+	const auto held_next = [&](CellId c, size_t k) { // (Stage 525) the next species a cell holds; none of a cell that is not there
+		if (c.index < 0 || c.index >= world().cell_count()) {
+			return species;
+		}
+		const chem::SparseCounts &held = world().snapshot_cell(c).amount;
+		const size_t at = held.from(k);
+		return at < held.size() ? at : species;
+	};
 	for (size_t i = 0; i < items.size(); ++i) {
 		const Item &x = items[i];
 		if (!holds_matter(x)) {
@@ -28,7 +55,14 @@ auto Lab::Impl::detect(bool quiet) -> void {
 			// all it holds, its gas too: what condenses or boils in it is no spill (Stage 28: a burst's hot water)
 			// (Stage 265: and every puddle's, what is on the floor; `tray_g` is all of it, its key kept)
 			double held = 0.0;
-			for (size_t k = 0; k < species; ++k) {
+			const auto next = [&](size_t k) { // (Stage 525) the species any of it holds: the others weigh nothing
+				size_t at = held_next(x.cell, k);
+				for (const Puddle &p : puddles) {
+					at = p.used ? std::min(at, held_next(p.cell, k)) : at;
+				}
+				return at;
+			};
+			for (size_t k = next(0); k < species; k = next(k + 1)) {
 				const SpeciesDef &def = t.species(SpeciesId{ static_cast<int32_t>(k) });
 				held += !def.wall ? grams(x.cell, SpeciesId{ static_cast<int32_t>(k) }) : 0.0;
 				for (const Puddle &p : puddles) {
@@ -46,14 +80,23 @@ auto Lab::Impl::detect(bool quiet) -> void {
 		const bool by_hand = touched[i] != 0;
 		touched[i] = 0;
 		// what is there: a solid, liquid or dissolved species appearing, or used up
-		for (size_t k = 0; k < species; ++k) {
+		// (Stage 525: of the species its cells hold and those it was seen to; the others were not there and are not)
+		const std::vector<CellId> its = holding(x);
+		const auto next = [&](size_t k) {
+			size_t at = next_on(&present[i * species], species, k);
+			for (const CellId c : its) {
+				at = std::min(at, held_next(c, k));
+			}
+			return at;
+		};
+		for (size_t k = next(0); k < species; k = next(k + 1)) {
 			const SpeciesId s{ static_cast<int32_t>(k) };
 			const SpeciesDef &def = t.species(s);
 			if (def.wall || def.phase == Phase::Gas || def.retired) {
 				continue; // (Stage 63: a retired formula unit is never held, its ions are)
 			}
 			uint8_t &was = present[i * species + k];
-			const double g = grams(x, s);
+			const double g = grams(its, s);
 			if (!was && g >= 0.001) {
 				was = 1;
 				if (!quiet && !by_hand) {
@@ -67,15 +110,17 @@ auto Lab::Impl::detect(bool quiet) -> void {
 			}
 		}
 		// a reaction with a rate law starting or stopping there (moving more than a ten-millionth of a mole a reading, or none)
-		for (size_t r = 0; r < rated; ++r) {
-			const int64_t extent = sim->tally(r, x.cell);
+		const chem::SparseCounts *ran = sim->tallied(x.cell);
+		const auto next_run = [&](size_t r) { return std::min(next_on(running.data() + i * rated, rated, r), ran != nullptr ? ran->from(r) : rated); };
+		for (size_t r = next_run(0); r < rated; r = next_run(r + 1)) {
+			const int64_t extent = ran != nullptr ? (*ran)[r] : 0;
 			const double mol = std::fabs(static_cast<double>(extent)) * MOL_PER_QUANTUM;
 			uint8_t &on = running[i * rated + r];
 			const Reaction &reaction = sim->rated()[r];
-			const ReactionNote *n = reaction_note(reaction); // (Stage 478: its own texts, or the built-in ones by its id)
 			if (!on && mol >= 1e-7) {
 				on = 1;
 				if (!quiet) {
+					const ReactionNote *n = reaction_note(reaction); // (Stage 478: its own texts, or the built-in ones by its id)
 					const std::string says = n != nullptr && !n->says.empty() ? std::string(n->says) : std::string(reaction.id()) + " began";
 					note(static_cast<Notice::Level>(n != nullptr ? n->level : 0), x.id, x.id + ": " + says);
 				}
@@ -94,7 +139,8 @@ auto Lab::Impl::detect(bool quiet) -> void {
 		double steam_share = 0.0;
 		if (sealed(x)) {
 			double gas = 0.0;
-			for (size_t k = 0; k < species; ++k) {
+			const chem::SparseCounts &held = world().snapshot_cell(x.cell).amount;
+			for (size_t k = held.first(); k < held.size(); k = held.after(k)) {
 				gas += t.species(SpeciesId{ static_cast<int32_t>(k) }).phase == Phase::Gas ? world().amount(x.cell, SpeciesId{ static_cast<int32_t>(k) }).mol() : 0.0;
 			}
 			steam_share = gas > 0.0 ? world().amount(x.cell, builtin::steam).mol() / gas : 0.0;
@@ -616,7 +662,7 @@ auto Lab::Impl::shatter(size_t i, double kpa) -> void {
 	// its contents out: the gas into the room's air, the rest into the tray
 	const CellState cell = world().snapshot_cell(v.cell);
 	std::vector<SpeciesAmount> gas, rest;
-	for (size_t s = 0; s < cell.amount.size(); ++s) {
+	for (size_t s = cell.amount.first(); s < cell.amount.size(); s = cell.amount.after(s)) {
 		const SpeciesDef &def = table().species(SpeciesId{ static_cast<int32_t>(s) });
 		if (cell.amount[s] > 0 && !def.wall) {
 			(def.phase == Phase::Gas ? gas : rest).push_back(SpeciesAmount{ SpeciesId{ static_cast<int32_t>(s) }, Amount{ cell.amount[s] } });
@@ -626,7 +672,7 @@ auto Lab::Impl::shatter(size_t i, double kpa) -> void {
 	// (Stage 53) a vessel whose glass is in its rings is left empty: what goes last takes all the energy left, so
 	// that an empty cell holds none (T3)
 	bool walled = false;
-	for (size_t s = 0; s < cell.amount.size(); ++s) {
+	for (size_t s = cell.amount.first(); s < cell.amount.size(); s = cell.amount.after(s)) {
 		walled = walled || (cell.amount[s] > 0 && table().species(SpeciesId{ static_cast<int32_t>(s) }).wall);
 	}
 	// (Stage 265) the rest onto the floor under it, into the puddle there (off the bench: the tray's)
@@ -682,7 +728,7 @@ auto Lab::Impl::burst_balloons() -> void {
 			bag.row = v.row;
 		}
 		std::vector<SpeciesAmount> gas;
-		for (size_t s = 0; s < cell.amount.size(); ++s) {
+		for (size_t s = cell.amount.first(); s < cell.amount.size(); s = cell.amount.after(s)) {
 			if (cell.amount[s] > 0 && table().species(SpeciesId{ static_cast<int32_t>(s) }).phase == Phase::Gas) {
 				gas.push_back(SpeciesAmount{ SpeciesId{ static_cast<int32_t>(s) }, Amount{ cell.amount[s] } });
 			}
@@ -782,7 +828,7 @@ auto Lab::Impl::leave_balances(int thing, const Item &was) -> void {
 auto Lab::Impl::air_density() const -> double {
 	const CellState &a = world().snapshot_cell(air);
 	double mol = 0.0, kg = 0.0;
-	for (size_t s = 0; s < a.amount.size(); ++s) {
+	for (size_t s = a.amount.first(); s < a.amount.size(); s = a.amount.after(s)) {
 		const SpeciesId id{ static_cast<int32_t>(s) };
 		if (a.amount[s] > 0 && table().species(id).phase == Phase::Gas) {
 			const double n = static_cast<double>(a.amount[s]) * MOL_PER_QUANTUM;

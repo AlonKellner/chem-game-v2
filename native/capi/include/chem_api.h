@@ -213,6 +213,12 @@ CG_API void cg_ui_set_budget(cg_ui *ui, double ms);
  * in that order). */
 CG_API void cg_ui_set_threaded(cg_ui *ui, int32_t on, double most_ms);
 CG_API int64_t cg_ui_waits(cg_ui *ui);
+/* (Stage 527; lab::Ui::command_running) Whether a command that runs the lab's time itself (the pour panel's pour) is
+ * on that thread still, where most_ms is over 0: the host goes on with cg_ui_frame and what it paints with, which
+ * show the pour as it goes; a pointer, a key, the wheel and the view's calls are kept in their order until it has
+ * ended. Any other call waits for all of it, so a host leaves those out while this is 1. Asking takes the command's
+ * end where it has come. */
+CG_API int32_t cg_ui_command_running(cg_ui *ui);
 /* (Stage 187, GAME_SPEC §12.2; lab::Governor) The frame's ray budget held to what a frame costs. A host gives each
  * frame's time (from the frame before to it, ms) and its CPU's part (the screen, the scene, the pass sent, the list
  * painted), and traces the next frame's rays under the points returned: lowered while frames miss the target and
@@ -241,7 +247,10 @@ CG_API void cg_ui_set_rays_asked(cg_ui *ui, double points, int32_t arriving);
  * is off (cg_ui_set_governor): level 0.
  * cg_ui_ray_limits: the limits now, for the passes' parameters. `tag` moves with a lift: a host gives it to the
  * passes, and what a pixel keeps of its rays from before is traced again (a lowering traces nothing again: what was
- * traced with fewer limits holds). `lifts` counts the lifts made. */
+ * traced with fewer limits holds). `lifts` counts the lifts made. (Stage 521) `lift_share`: how much of the screen has
+ * taken the last lift up, 0 to 1, a frame further at each cg_ui_frame_detail: the passes take it tile by tile, what is
+ * kept of a tile's rays held by the tag before it until its turn. A lift is judged once its pixels have settled (what
+ * they ask, cg_ui_set_rays_asked, under the rays' budget); until then cg_ui_frame_cost has its frames. */
 #define CG_RAY_LEVELS 5
 typedef struct cg_ray_limits {
 	uint32_t size; /* sizeof(cg_ray_limits), set by the caller */
@@ -253,6 +262,7 @@ typedef struct cg_ray_limits {
 	int32_t turns; /* turnings back inside a body: 0, 4 */
 	int32_t meetings; /* a body's surfaces a ray may meet: 4, 16 */
 	int32_t one_way; /* the eighths of its corrections a pixel whose rays go one way asks: 0, 1 */
+	float lift_share; /* (Stage 521) of the screen, with the last lift taken up: 1 with none on its way */
 } cg_ray_limits;
 CG_API int32_t cg_ui_frame_detail(cg_ui *ui, double frame_ms, double cpu_ms, double load);
 CG_API cg_status cg_ui_ray_limits(cg_ui *ui, cg_ray_limits *out);
@@ -403,7 +413,7 @@ typedef struct cg_optics {
  * (GAME_SPEC §12.3, Stage 33): a record of this many vec4s for each pixel of a
  * rectangle of `rectangles`, written and read by the per-pixel source alone
  * (kept_vec, kept_put), zero at first. */
-#define CG_OPTICS_KEPT_VECS 66
+#define CG_OPTICS_KEPT_VECS 67
 #define CG_OPTICS_RELAY_VECS 4
 /* And it gives the pixels read by their own rays a budget of their own: this
  * many points a frame over the whole screen (a point of theirs is a ray, or a
@@ -427,6 +437,12 @@ typedef struct cg_optics_parity {
 } cg_optics_parity;
 
 CG_API cg_status cg_ui_optics_compare(cg_ui *ui, const uint8_t *rgba, int32_t width, int32_t height, cg_optics_parity *out);
+
+/* Whether a host's own images of the pass hold light (GAME_SPEC §18: O45):
+ * `history` and `estimate`, a vec4 a pixel (the history's mean correction and
+ * its points; the fixed estimate). CG_OK, or CG_ERR_INTERNAL where a settled
+ * pixel shows less than no light: cg_last_error says how many and where. */
+CG_API cg_status cg_optics_light(const float *history, const float *estimate, int64_t pixels);
 
 /* A demo of the optical pass alone (GAME_SPEC §12.3), no chemistry: "prism", a
  * prism of flint glass in a dark room before a slit of white light. It is
