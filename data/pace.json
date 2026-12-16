@@ -9,12 +9,12 @@
 			"all_steps": 1525,
 			"most_steps": 465,
 			"samples": 9,
-			"worst": 26.7,
+			"worst": 25.6,
 			"x100": {
 				"all_steps": 1293,
 				"most_steps": 465,
 				"samples": 9,
-				"worst": 27.9
+				"worst": 27.6
 			}
 		},
 		"alum": {
@@ -79,12 +79,12 @@
 			"all_steps": 6611,
 			"most_steps": 384,
 			"samples": 87,
-			"worst": 18.9,
+			"worst": 17.5,
 			"x100": {
 				"all_steps": 3808,
 				"most_steps": 384,
 				"samples": 87,
-				"worst": 20.7
+				"worst": 19.3
 			}
 		},
 		"antacid": {
@@ -364,15 +364,15 @@
 			}
 		},
 		"freezing_point": {
-			"all_steps": 2982,
+			"all_steps": 3018,
 			"most_steps": 434,
 			"samples": 22,
-			"worst": 46.5,
+			"worst": 66.6,
 			"x100": {
-				"all_steps": 2561,
+				"all_steps": 2604,
 				"most_steps": 434,
 				"samples": 22,
-				"worst": 50.2
+				"worst": 79.4
 			}
 		},
 		"galvanic_cell": {
@@ -391,12 +391,12 @@
 			"all_steps": 7579,
 			"most_steps": 186,
 			"samples": 79,
-			"worst": 140.9,
+			"worst": 98.3,
 			"x100": {
 				"all_steps": 5399,
 				"most_steps": 186,
 				"samples": 79,
-				"worst": 162.4
+				"worst": 121.7
 			}
 		},
 		"hardness": {
@@ -604,15 +604,15 @@
 			}
 		},
 		"precipitate": {
-			"all_steps": 3336,
-			"most_steps": 181,
+			"all_steps": 3335,
+			"most_steps": 180,
 			"samples": 53,
-			"worst": 148.4,
+			"worst": 147.1,
 			"x100": {
-				"all_steps": 675,
-				"most_steps": 149,
+				"all_steps": 674,
+				"most_steps": 148,
 				"samples": 53,
-				"worst": 170.7
+				"worst": 200.1
 			}
 		},
 		"prepare": {
@@ -667,12 +667,12 @@
 			"all_steps": 2245,
 			"most_steps": 77,
 			"samples": 35,
-			"worst": 133.0,
+			"worst": 202.3,
 			"x100": {
 				"all_steps": 848,
 				"most_steps": 50,
 				"samples": 35,
-				"worst": 295.5
+				"worst": 453.3
 			}
 		},
 		"redox_titration": {
@@ -751,12 +751,12 @@
 			"all_steps": 1114,
 			"most_steps": 123,
 			"samples": 13,
-			"worst": 157.3,
+			"worst": 160.4,
 			"x100": {
 				"all_steps": 660,
 				"most_steps": 115,
 				"samples": 13,
-				"worst": 224.4
+				"worst": 197.2
 			}
 		},
 		"specific_heat": {
