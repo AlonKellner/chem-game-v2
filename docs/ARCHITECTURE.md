@@ -577,6 +577,8 @@ paragraph: a line break inside one reads as a space.
   `hosts/godot/optics_compute.cpp`: the two rules in the beams' passes' main (`LAB_IDLE_SKIP=0`,
   `LAB_COLOUR_TURNS=0`), the changed pixels' count kept by the exposure's pass, the beams' passes' groups from the
   tile a rectangle's corner is in. `hosts/headless/pass.cpp`: `--idle`, `--turns`, `--rays`. Tests: `test_work.cpp`.
+- (Stage 536, `docs/TDD_536_ICE_DRAWN_AS_IT_WAS.md`) `optics_scene.cpp`: a bed seen through held beside its liquid's surface
+  (`BED_LIE`, `BED_PARTS`; `check_O43` holds it), and its change's rows ended where its cone comes to the glass.
 - (Stage 496, `docs/TDD_496_DRAWN_UNTIL_SEEN.md`) `optics_scene.hpp`: `OpticsRoom::held` (the screen's room asks for it;
   off, a scene is as it is, to the bit), `OpticsScene::Held` and `held` (each body that holds something: its sets as
   drawn), `OPTICS_COLOUR_HELD`, `OPTICS_SURFACE_HELD_PX`, `check_O43`. `src/optics_scene.cpp` `optics_compose`:

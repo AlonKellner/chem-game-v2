@@ -1,5 +1,13 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-16, Stage 536; a melting ice bath seen close)
+
+- `docs/TDD_536_ICE_DRAWN_AS_IT_WAS.md` (GAME_SPEC §12.3, §18 O43; R-GPU-5, R-GPU-1). The lab is as it was: every digest,
+  record and session.
+  - **The freezing point's ice bath seen close takes 12.5 ms a frame, from 31.6.** Melting ice is drawn as it was until it has
+    moved a 16th of a pixel, as a liquid's surface is, and then only the rays that cross its top are traced again.
+  - Its picture is nearer the truth: its pixels were started again before they had settled.
+
 ## Unreleased (2026-12-16, Stage 528; a pour by hand within the frame)
 
 - `docs/TDD_528_HAND_POUR.md` (GAME_SPEC §13.1; R-GPU-5). The lab is as it was: every digest, record and session.
