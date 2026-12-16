@@ -885,8 +885,8 @@ auto Lab::Impl::find_contacts(Item &x, const std::vector<CellId> &column) -> voi
 	}
 }
 
-// (Stage 548) the liquid under which a vessel's gas is no longer held at saturation, as a share of the vapour in it: a
-// hundredth. At the whole of it, a warm beaker's last tenth of a gram dried by buoyancy at once, 23 K colder
+// (Stage 548) the liquid under which a vessel's gas is no longer held at saturation, as a share of the vapour in it. At the
+// whole of it a warm beaker's last tenth of a gram dried by buoyancy at once, 23 K colder; at a hundredth, 2 K
 constexpr double MOUTH_SPECK = 1e-6;
 
 auto Lab::Impl::set_exchanges() -> void {

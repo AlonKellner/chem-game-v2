@@ -1694,10 +1694,10 @@ gas also exchanges with the room's air by **diffusion** through its mouth.
   Cooper's combined model has it, to nothing at flooding (`lab::walls::exchange_left`). A vessel that holds a liquid
   keeps to diffusion (the user's choice, 2026-12-01): its gas is held at its liquid's saturation, a real one's far
   from it, and buoyancy would carry that away many times faster than water evaporates (a liquid's evaporation at its
-  surface is not yet rated: §20), as far as it has the liquid to (Stage 548): under a
-  hundredth of what the gas holds of its vapour, a speck that adds nothing to that gas as it goes, the buoyant exchange
-  is back by `1 − n_liquid / (0.01 n_vapour)`. Every edge's exchange is worked out from the fractions as the process began, so two
-  vessels alike exchange alike. (Stage 507, `docs/TDD_507_BURNED_AS_IT_COMES.md`) **A gas burned as its mouth brings
+  surface is not yet rated: §20), as far as it has the liquid to (Stage 548):
+  under a millionth of what the gas holds of its vapour, a speck that adds nothing to that gas as it goes, the buoyant
+  exchange is back by `1 − n_liquid / (10⁻⁶ n_vapour)`. Every edge's exchange is worked out from the fractions as the
+  process began, so two vessels alike exchange alike. (Stage 507, `docs/TDD_507_BURNED_AS_IT_COMES.md`) **A gas burned as its mouth brings
   it**: the rated reactions take a step's burning before the exchange, which alone would fill the cell as if none
   burned while it did. A gas they burned is held by both over the step, `n′ = r (x_out − n / N) − k n`, from what the
   cell held before the burning, `r` the mouth's rate and `k` the burning's (what it left of the gas is `e^(−kh)` of
