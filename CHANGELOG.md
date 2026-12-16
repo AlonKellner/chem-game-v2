@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-16, Stage 541; a build starts on the cores that are free)
+## 0.541.0 (2026-12-16, Stage 541; a build starts on the cores that are free)
 
 - `docs/TDD_541_FREE_CORES.md` (T-DEV). No behaviour of the lab changes, and no record does.
   - **A build starts on three or more free slots** of this machine, its jobs cut to them: most asked six of ten, so they
