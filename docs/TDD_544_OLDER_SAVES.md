@@ -72,7 +72,7 @@ experiment, its tutorial under way) opens now with its tutorial, says what was a
 |---|---|---|
 | 544.1 | The lists matched by id, the tests | Done |
 | 544.2 | The screen and `chem_tool state` tell it | Done |
-| 544.3 | The gate; the user's sign-off | |
+| 544.3 | The gate; the user's sign-off | Done: "Signed off, land and proceed" (2026-12-16) |
 
 ## Open
 
