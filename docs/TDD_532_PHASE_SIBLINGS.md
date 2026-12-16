@@ -144,6 +144,12 @@ The neighbours' readings move because 114 s more of the room has reached them.
 - **Two films that both dry up in one step** are beyond the cell's solve, as one always was; the step's own settling
   takes them.
 
+- **What freezes solid stands as a heap.** The lab gives every solid a heap's packing, half of it gaps (Stage 500), so 8 g
+  of cyclohexane, 10.3 mL as a liquid, stands 18 mL tall once it has frozen. Water in a tube does the same, in main's game
+  too. What freezes in a bed's pores should fill them: the bed's bulk stays and its share rises, and what it has become is a
+  block, which neither pours nor slumps. That is the deposits' own law (`Lab::Impl::pack_strata` and all that reads
+  a share), in stages that are waiting to land; it wants a stage after them.
+
 ## 8. Phases
 
 | Phase | What | State |
