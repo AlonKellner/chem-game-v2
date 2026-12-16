@@ -8,7 +8,7 @@
 			"minutes": 7
 		},
 		"alum": {
-			"screen_s": 1822.2,
+			"screen_s": 1833.5,
 			"reading_s": 395.5,
 			"minutes": 37
 		},
@@ -128,9 +128,9 @@
 			"minutes": 2
 		},
 		"dumas": {
-			"screen_s": 1592.2,
+			"screen_s": 1608.5,
 			"reading_s": 168.5,
-			"minutes": 29
+			"minutes": 30
 		},
 		"electroplating": {
 			"screen_s": 647.7,
@@ -173,7 +173,7 @@
 			"minutes": 9
 		},
 		"heating_curve": {
-			"screen_s": 150.2,
+			"screen_s": 151.4,
 			"reading_s": 258.5,
 			"minutes": 7
 		},
@@ -288,7 +288,7 @@
 			"minutes": 4
 		},
 		"rates": {
-			"screen_s": 1022.5,
+			"screen_s": 1017.5,
 			"reading_s": 476.5,
 			"minutes": 25
 		},
@@ -323,7 +323,7 @@
 			"minutes": 3
 		},
 		"solubility": {
-			"screen_s": 5783.2,
+			"screen_s": 5782.0,
 			"reading_s": 378.0,
 			"minutes": 103
 		},

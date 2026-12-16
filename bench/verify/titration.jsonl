@@ -1,12 +1,12 @@
-{"digest":"c3e4353d1fc8129ef165fd9420124ead93da3770265e0536705a5922db561779","do":"step 1: Fill the burette","i":0,"step":199}
-{"digest":"36a107607e18448339fdd1be04d7f4a6bb9370c706912ac22df470e476f63a4a","do":"step 2: 25 mL of the acid","i":1,"step":199}
-{"digest":"a43593243a767dc37ecb30258f8896a7c95216f6a223e48919b0658e81bcb4f7","do":"step 3: Into the flask","i":2,"step":200}
-{"digest":"e8490776494f604cbf3850d737c9d87a0bdcfb83916257aebeeef1c886217727","do":"step 4: Until it is empty","i":3,"step":2351}
-{"digest":"f35aa4cebc64401b1c9d2269115fd3eb868bd8102badb46a0a48817a07e02b09","do":"step 5: The burette over the flask","i":4,"step":2351}
-{"digest":"21eef4a3494424366a888556b8fa4b5293015dc357f7915f5bd74974920bd708","do":"step 6: Open the tap","i":5,"step":2351}
-{"digest":"1d888781dfad0e518ab57d203f9a9a035a12c42bd0fd79aa94631e5569a6e4ed","do":"step 7: Nearly there","i":6,"step":2400}
-{"digest":"697545b305ca1edf069c566ed853a6f1c0cd93673177c40128a37cc1170b13f2","do":"step 8: Shut it","i":7,"step":2400}
-{"digest":"5c2b827fbc2beab4c02790519863101c64c1814bb0117e3a48e5e23ca0940aca","do":"step 9: Drop by drop","i":8,"step":2400}
-{"digest":"77141a0128d3902bff61e899673439d237f98df58e36b27cd285b5a50285fbf1","do":"step 10: The end point","i":9,"step":2612}
-{"digest":"b90ee9df1a99eaee0a5aab4edec4515e3b4bcf021a2671dac972589b60ca96e5","do":"step 11: Shut it, read it","i":10,"step":2612}
-{"digest":"b90ee9df1a99eaee0a5aab4edec4515e3b4bcf021a2671dac972589b60ca96e5","do":"the report","i":11,"step":2612}
+{"digest":"62c8f9072b1c16ce0108e8f63c0eb0a2e0dab8a94bf0c3616198325fd98f4530","do":"step 1: Fill the burette","i":0,"step":199}
+{"digest":"cd43032a7dca8a30268579f94c762b4e41890dfb6637f49da061e6adadc9977d","do":"step 2: 25 mL of the acid","i":1,"step":199}
+{"digest":"7bdf88136e80f87ee6dbd64a18aeeda68d4432c9b8e8bd2da6c3f127e39a9688","do":"step 3: Into the flask","i":2,"step":200}
+{"digest":"f9c41c31b710d413e376ade3c3b1ee8e0527baa53feaf72e200c206e79ebe411","do":"step 4: Until it is empty","i":3,"step":2351}
+{"digest":"39ef49c93e0be2bdeade4bfab30077644e24b93b92002fd4dd0640419a84081b","do":"step 5: The burette over the flask","i":4,"step":2351}
+{"digest":"b3e117ebc44adcd7239a26c020cdf118e8f092b2785ee7738a90b622e02e80aa","do":"step 6: Open the tap","i":5,"step":2351}
+{"digest":"daf9089196bb7c560d8b9dbd6dd93efb16bff3d6f7864804b5eaa0f5fb8efe04","do":"step 7: Nearly there","i":6,"step":2400}
+{"digest":"ce322b45b3b4dbab709d2c18a336ae8445d53b4b9c7aed3fc6cdd872c32f28e3","do":"step 8: Shut it","i":7,"step":2400}
+{"digest":"2607e423db7ba83c4cac0e537f734ff8e1df30f513e250e9d3749608e8a3b70d","do":"step 9: Drop by drop","i":8,"step":2400}
+{"digest":"888b24809bc05ae6e11b36661b7f1195641397d423935de505aff5eac99130ae","do":"step 10: The end point","i":9,"step":2612}
+{"digest":"09fe76df71936b6fc066b1dc0f72cdf0916759519d1a14bc98cabc12add4145f","do":"step 11: Shut it, read it","i":10,"step":2612}
+{"digest":"09fe76df71936b6fc066b1dc0f72cdf0916759519d1a14bc98cabc12add4145f","do":"the report","i":11,"step":2612}

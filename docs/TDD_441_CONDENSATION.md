@@ -307,6 +307,27 @@ The flask's water and the hot tube read nearer what finer steps read; the funnel
 The titration's pH is read at its end point, where a drop (0.032 g) is worth 1.5 of pH: the move is 0.0015 g of water,
 and finer steps turn pink a drop later at every length.
 
+**Ten after each vapour's own rate, and four after the boil's fix** (above; main through Stage 545). Re-recorded with the
+user's approval (2026-12-16, twice). Every other record of the two runs moved within its resolutions, against this
+branch's last approved or main's, the sessions too (0.15 and 0.29 of one). The cause by playing each again with the old
+rate (`mixtures`, `dumas` and `ammine` then read as before; the rest as now; magnesium_oxide not played so) and by main's own records.
+
+| Experiment | Reading | Before | Now | Cause |
+|---|---|---|---|---|
+| mixtures | step 11: the bath's water, g | 144.51 | 144.71 | each vapour's own rate (144.71 at steps x 0.5 to x 0.1) |
+| dumas | step 13: the bath's water, g | 765.30 | 765.26 | the same |
+| ammine | step 21: the bath's ice, g | 370.54 | 370.65 | the same |
+| ammine | step 22: the bath's ice, g | 333.95 | 333.65 | Stage 508's crucible, which keeps all its cake holds (main: 339.24 -> 339.09) |
+| alum | step 19: the bath's ice, g | 46.07 | 44.36 | Stage 515 (47.18), then Stage 508 (main: 72.87 -> 70.59); 44.5 to 45.3 at finer steps, before 508 |
+| magnesium_oxide | step 10: the flare, C | 2911 | 2862 | Stage 533 |
+| magnesium_oxide | step 17: the crucible, C | 424.96 | 418.71 | Stage 533 (419.11), then the boil's fix (main: 418.58) |
+| heating_curve | step 10: the cubes, C | 8.31 | 12.06 | Stage 532 (main: 12.80) |
+| freezing_point | step 14: the bath's ice, g | 24.26 | 23.87 | Stage 485, by its size (main: 28.85 -> 28.54) |
+| freezing_point | step 14: the frozen tube, C | -3.32 | -0.19 | main's, the stage not traced (-0.03 at steps x 0.1) |
+| copper_cycle | step 12: the drained funnel, C | 60.83 | 61.10 | main's, the stage not traced (61.49 at steps x 0.1) |
+| precipitate | step 6: the beaker's water, g | 70.00 | 69.98 | Stage 485, by its size |
+| titration | step 10: the flask's pH at its first lasting pink | 7.171 | 7.123 | the boil's fix: 0.0018 g of water at the end point |
+
 The largest move of each, by cause, against main before 316:
 
 **Steam held on a heated vessel's cooler walls** (up to 108 g/m^2 of its inside above the liquid; run back past it):

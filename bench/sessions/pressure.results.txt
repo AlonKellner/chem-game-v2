@@ -1,7 +1,7 @@
-measured after 1388 s of simulated time (1415 steps)
+measured after 1388 s of simulated time (1413 steps)
   warnings and dangers:
      975.8 s  warning flask is at 132 kPa: its stopper pops past 138 kPa
-     978.0 s  warning stopper popped out of flask at 140 kPa
+     978.1 s  warning stopper popped out of flask at 140 kPa
     1273.6 s  warning bottle is at 342 kPa: its glass bursts past 401 kPa
     1301.4 s  danger  bottle burst at 403 kPa (130 C): its contents went into the room and onto the floor
     1301.4 s  warning 197.01 g spilled onto the floor: a vessel overflowed, or broke
