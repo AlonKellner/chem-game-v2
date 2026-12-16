@@ -4,6 +4,8 @@
 // a tube it holds feels (§6 Its field: a swing-out rotor's, exactly linear in depth).
 #include <cstdint>
 #include <string>
+#include <string_view>
+#include <vector>
 
 namespace lab::centrifuge {
 
@@ -20,11 +22,21 @@ struct Rotor {
 	double width_mm = 366.0, depth_mm = 430.0, height_mm = 257.0;
 	double shakes_g = 2.0, trips_g = 10.0;
 	double windage_w = 0.0; // a held tube's windage at its most speed, W (calibrated: Hettich's 10 K in an hour)
+	double dial_rpm = 500.0; // its panel's steps of speed, and its timer's settings (s)
+	std::vector<double> dial_s;
+	// (Stage 508) an ultracentrifuge: the density of its tubes' contents its most speed is rated for, g/mL (0: none given),
+	// the temperatures its chamber is set to, C, and a held tube's heat link to it, W/K (0: none, the room's air's)
+	double rated_g_ml = 0.0, least_c = 0.0, most_c = 0.0, chamber_w_k = 0.0;
+	// the speed it may turn at with contents that dense: past its rating, less by sqrt(rating / density)
+	double rated_rpm(double g_ml) const;
 	double run_up_rpm_s() const { return run_up_share * most_rpm / run_up_s; } // its constant acceleration, rpm/s
 	double run_down_rpm_s() const { return most_rpm / run_down_s; }
 	double coast_rpm_s() const { return most_rpm / coast_s; }
 };
 const Rotor &rotor();
+// (Stage 508) an ultracentrifuge (an Optima MAX-XP, its rotor MLS-50: "An ultracentrifuge (Stage 508)"), and a machine by its kind's name
+const Rotor &ultra();
+const Rotor &rotor_of(std::string_view kind);
 
 // a run, its times counted in seconds from its start: the speed set (rpm; none: still), when it began to run down (a
 // stop; below 0: none yet), its timer (none: continuous) and whether it coasts unbraked (its drive tripped)
@@ -39,15 +51,15 @@ inline constexpr double NEVER = 1e300;
 // when it begins to run down (its timer's end or its stop, the earlier; none: NEVER)
 double stops_at(const Run &run);
 // its speed `t` s from its start (rpm): up at a constant rate to its setting, then at it, then down to rest
-double rpm_at(const Run &run, double t);
+double rpm_at(const Run &run, double t, const Rotor &r = rotor());
 // when it comes to rest (none: NEVER)
-double rests_at(const Run &run);
+double rests_at(const Run &run, const Rotor &r = rotor());
 // the mean of omega^2 over [t0, t1] (rad^2/s^2), exact: the integral of its piecewise linear speed's square
-double mean_omega2(const Run &run, double t0, double t1);
+double mean_omega2(const Run &run, double t0, double t1, const Rotor &r = rotor());
 // its next event after `t` (its run-up's end, its timer's, its rest; none: NEVER)
-double next_event(const Run &run, double t);
+double next_event(const Run &run, double t, const Rotor &r = rotor());
 // whether it is still running up at `t`
-bool running_up(const Run &run, double t);
+bool running_up(const Run &run, double t, const Rotor &r = rotor());
 // omega^2 at a speed (rad^2/s^2)
 double omega2_of(double rpm);
 
@@ -57,11 +69,11 @@ double omega2_of(double rpm);
 struct Field {
 	double surface = 0.0, gradient = 0.0;
 };
-Field field(double omega2, double liquid_m, double middle_m);
+Field field(double omega2, double liquid_m, double middle_m, const Rotor &r = rotor());
 // (GAME_SPEC §18 CF1, Stage 468) a held tube's field is its rotor's at omega^2, to a relative `tolerance`: "" where it
 // is, else what is wrong
-std::string check_CF1(double omega2, const Field &f, double liquid_m, double middle_m, double tolerance);
+std::string check_CF1(double omega2, const Field &f, double liquid_m, double middle_m, double tolerance, const Rotor &r = rotor());
 // the relative centrifugal force at its tips (omega^2 r / g)
-double rcf(double omega2);
+double rcf(double omega2, const Rotor &r = rotor());
 
 } // namespace lab::centrifuge

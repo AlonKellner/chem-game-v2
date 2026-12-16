@@ -80,6 +80,17 @@ std::optional<double> reading(const LabView &view, const Quantity &q, bool &inst
 	if (q.what == "kpa" && v->kind == "vessel") {
 		return v->read_kpa;
 	}
+	if (q.what == "cloud_ml") { // (Stage 522) where its cloud's top stands, as its scale or marks read it
+		return v->read_cloud_ml;
+	}
+	if (q.measure == "rests_ml") { // (Stage 485) where a solid rests, as its vessel's scale or marks read it
+		for (const SubstanceView &s : v->contents) {
+			if (s.species == q.what && s.read_rests_ml) {
+				return s.read_rests_ml;
+			}
+		}
+		return std::nullopt;
+	}
 	if (q.what == "tap" || q.what == "valve" || q.what == "met" || q.what == "mark_off_ml" || q.what == "nm") {
 		instrument = false;
 		return measure(view, q); // what is set, or seen at a glance: not an instrument's reading
@@ -175,7 +186,7 @@ std::optional<Stated> stated_made(const LabView &view, const Quantity &q, double
 	if (q.what == "plunger_ml" || q.what == "scale_ml") {
 		return g->syringe ? std::optional<Stated>(Stated{ name + "'s scale", 0.0, 0.5 * g->graduation_ml }) : std::nullopt;
 	}
-	if (q.what == "liquid_ml" || q.what == "condensed_ml") {
+	if (q.what == "liquid_ml" || q.what == "condensed_ml" || q.what == "cloud_ml" || q.measure == "rests_ml") { // (Stage 485: where a solid rests, on the same scale)
 		if (g->tolerance_ml > 0.0 && g->zero <= 0.0 && g->graduation_ml > 0.0) {
 			return Stated{ name + "'s scale", along(g->graduation_ml / 10.0), g->graduation_ml / 10.0 };
 		}

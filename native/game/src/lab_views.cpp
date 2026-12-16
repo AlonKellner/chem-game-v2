@@ -10,6 +10,7 @@
 #include "lab/shimmer.hpp"
 #include "chem/math.hpp"
 
+#include <algorithm>
 #include <atomic>
 
 namespace lab {
@@ -42,7 +43,10 @@ auto Lab::Impl::sample_up_to(const Item &vessel, double below, bool middle, doub
 	}
 	double filled = 0.0;
 	const double held = std::clamp(vessel.suspended, 0.0, 1.0); // the share of its solids its stirring holds up (Stage 56)
-	const bool many = cells.size() == 1 && several(vessel, world().snapshot_cell(vessel.cell));
+	const bool many = cells.size() == 1 && !(vessel.off_m3 > 0.0) && several(vessel, world().snapshot_cell(vessel.cell));
+	// (Stage 513) its cloud's sizes, where they are several: what of each stands at the beam's height
+	const Whole its = cells.size() == 1 && vessel.falling.held_m3 > 0.0 && !(vessel.off_m3 > 0.0) ? whole_of(vessel) : Whole{};
+	const Zones zones = its.liquid_m3 > 0.0 ? sized(vessel, set_of(vessel, false), its) : Zones{};
 	for (auto c = cells.rbegin(); c != cells.rend(); ++c) {
 		const CellState &state = world().snapshot_cell(*c);
 		const double liquid = liquid_m3(state, volume_kelvin(*c)), solid = solid_m3(state);
@@ -56,13 +60,18 @@ auto Lab::Impl::sample_up_to(const Item &vessel, double below, bool middle, doub
 		}
 		filled += liquid + solid;
 		if (filled > below && liquid > 0.0) {
+			const double slab = 1e-3 * zones.bulk, foot = std::clamp(at - 0.5 * slab, 0.0, std::max(zones.bulk - slab, 0.0)); // (m^3)
+			for (const Sized &p : zones.parts) {
+				const double grains = zones.between(p, foot, foot + slab) / (3.14159265358979323846 / 6.0 * p.size_m * p.size_m * p.size_m);
+				out.turbidity += spectro::turbidity(grains / (slab * 1e6), p.size_m * 100.0); // (a cm^3 of the liquid there)
+			}
 			for (size_t s = state.amount.first(); s < state.amount.size(); s = state.amount.after(s)) {
 				const SpeciesId id{ static_cast<int32_t>(s) };
 				const SpeciesDef &def = table().species(id);
 				if (state.amount[s] > 0 && !def.wall && (def.phase == Phase::Liquid || def.phase == Phase::Aqueous)) {
 					out.molar.emplace_back(id, static_cast<double>(state.amount[s]) * MOL_PER_QUANTUM / (liquid * 1000.0));
 				}
-				if (state.amount[s] > 0 && !def.wall && def.phase == Phase::Solid && held > 0.0 && s < state.particles.size() && state.particles[s] > 0) {
+				if (state.amount[s] > 0 && !def.wall && def.phase == Phase::Solid && held > 0.0 && zones.parts.empty() && s < state.particles.size() && state.particles[s] > 0) {
 					// (Stage 56) its grains held up in the liquid, in the beam
 					// (Stage 500: of several solids, what its strata do not hold of each: the cloud's own)
 					const Held up = many ? held_of(vessel, state, s) : Held{};
@@ -467,7 +476,15 @@ auto Lab::Impl::item_view(const Item &item, bool shaped, bool bubbling, bool lit
 		// (Stage 316, GAME_SPEC §6 A settling suspension) its zones as they stand, and its flocs
 		const Whole all = whole_of(item);
 		solids_are(item, all);
-		const Zones z = zones_of(item, all);
+		const Zones z = sized(item, set_of(item, false), all);
+		v.cloud_ml = z.solids > 0.0 && all.liquid_m3 > 0.0 && z.beyond + z.bulk > 0.0 ? (z.beyond + cloud_top(z)) / (z.beyond + z.bulk) : -1.0; // (a share here: of what it holds, below)
+		double flocs_face = 0.0, face = 0.0;
+		for (const Sized &p : z.parts) { // (Stage 513)
+			v.held_sizes.push_back({ std::string(m.table().species(SpeciesId{ static_cast<int32_t>(p.species) }).id), p.m3 * 1e6, p.m3 / (3.14159265358979323846 / 6.0 * p.size_m * p.size_m * p.size_m) });
+			face += p.m3 / p.size_m;
+			flocs_face += p.clumped ? p.m3 / p.size_m : 0.0;
+		}
+		v.flocs_shade = face > 0.0 ? flocs_face / face : -1.0;
 		v.floc_um = item.floc_m * 1e6;
 		v.grain_um = item.grain_m * 1e6;
 		v.fine_share = item.fine_share;
@@ -481,6 +498,25 @@ auto Lab::Impl::item_view(const Item &item, bool shaped, bool bubbling, bool lit
 			const double grain = 3.14159265358979323846 / 6.0 * item.grain_m * item.grain_m * item.grain_m;
 			v.flocs_per_ml = item.fine_share * cloud * 1e-6 / (floc_k * grain);
 		}
+	}
+	if (!item.rise.none() || (item.lying_m3 < 0.0 && item.cell.index >= 0 && item.kind == Kind::Vessel)) {
+		// (Stage 485, GAME_SPEC §6 Floating and banding) its rising solids' zones, from its surface down: read from its
+		// floor up (as a bench sets them out, before its first step: all in its cream)
+		const Whole all = whole_of(item);
+		Set rising;
+		Whole region;
+		const Zones z = zoned(item, all, true, rising, region);
+		v.rise_by_height = held_by_height(z, ItemView::HELD_SAMPLES);
+		v.cream_ml = z.solids > 0.0 ? z.bed * 1e6 : 0.0;
+		v.cream_share = z.bed_share;
+		v.cream_top = z.solids > 0.0 && z.beyond + z.bulk > 0.0 ? z.bulk / (z.beyond + z.bulk) : 0.0;
+	}
+	if (item.cell.index >= 0 && item.kind == Kind::Vessel && layered(item)) {
+		// (Stage 485) its sinking solids' band: the share of its bulk under it
+		const Whole all = whole_of(item);
+		const Band b = band_of(item, all, false);
+		const double bulk = b.region.liquid_m3 + sinking_of(b.region);
+		v.bed_base = b.any && b.beyond_m3 + bulk > 0.0 ? b.beyond_m3 / (b.beyond_m3 + bulk) : 0.0;
 	}
 	if (item.cell.index >= 0 && item.kind == Kind::Vessel) { // (Stage 468)
 		v.field = world().meta(item.cell).field;
@@ -647,6 +683,23 @@ auto Lab::Impl::item_view(const Item &item, bool shaped, bool bubbling, bool lit
 			}
 			v.contents.push_back(row);
 		}
+		if (item.kind == Kind::Vessel && v.solid_ml > 0.0 && v.liquid_ml > 0.0) {
+			slabs_of(item, v); // (Stage 485: what lies off its floor)
+		}
+		if (item.kind == Kind::Vessel && v.solid_ml > 0.0) { // (Stage 485) where each of its solids rests
+			const std::vector<double> rests = m.rests_of(item);
+			for (SubstanceView &row : v.contents) {
+				const SpeciesId id = table.find(row.species);
+				if (row.phase == 's' && !row.wall && table.has(id) && static_cast<size_t>(id.index) < rests.size()) {
+					row.rests_ml = rests[static_cast<size_t>(id.index)];
+				}
+			}
+		}
+		if (v.cloud_ml >= 0.0) { // (Stage 522)
+			v.cloud_ml *= v.condensed_ml;
+		} else if (item.kind == Kind::Vessel && item.lying_m3 > 0.0 && v.liquid_ml > 0.0) { // (all of it down, and no flocs: its bed)
+			v.cloud_ml = std::min(item.lying_m3 * 1e6 / v.bed_share, v.condensed_ml);
+		}
 		if (v.liquid_ml > 0.0) { // (Stage 427) and its liquids' volume of mixing (ethanol in water takes less than the two apart)
 			const double liquids = chem::volume_of_mixing(table, cell, kelvin > 0.0 ? kelvin : T0, false);
 			v.liquid_ml += liquids * 1e6;
@@ -744,6 +797,14 @@ auto Lab::Impl::item_view(const Item &item, bool shaped, bool bubbling, bool lit
 				const double marks = m.drawn(item, Knob::ReadingTolerance, item.id + ":marks");
 				v.read_ml = instruments::marks_ml(v.liquid_ml, m.digits(item, g->marks_ml), g->marks_error, marks);
 				v.print_scale = 1.0 + g->marks_error * marks; // (Stage 345: its print, as read)
+				if (v.cloud_ml >= 0.0) { // (Stage 522) and where its cloud's top stands
+					v.read_cloud_ml = instruments::marks_ml(v.cloud_ml, m.digits(item, g->marks_ml), g->marks_error, marks);
+				}
+				for (SubstanceView &row : v.contents) { // (Stage 485) where a solid rests, by the same marks
+					if (row.rests_ml >= 0.0) {
+						row.read_rests_ml = instruments::marks_ml(row.rests_ml, m.digits(item, g->marks_ml), g->marks_error, marks);
+					}
+				}
 			}
 			if (g != nullptr && g->syringe) {
 				// (Stage 79) a syringe's scale at its plunger, read to half a division
@@ -770,6 +831,14 @@ auto Lab::Impl::item_view(const Item &item, bool shaped, bool bubbling, bool lit
 				} else if (g->graduation_ml > 0.0) {
 					v.read_ml = instruments::rounded(v.condensed_ml + g->tolerance_ml * share * std::clamp(v.condensed_ml / g->nominal_ml, 0.0, 1.0), m.digits(item, g->graduation_ml / 10.0));
 					v.marks_ml = g->graduation_ml;
+					if (v.cloud_ml >= 0.0) { // (Stage 522)
+						v.read_cloud_ml = instruments::rounded(v.cloud_ml + g->tolerance_ml * share * std::clamp(v.cloud_ml / g->nominal_ml, 0.0, 1.0), m.digits(item, g->graduation_ml / 10.0));
+					}
+					for (SubstanceView &row : v.contents) { // (Stage 485) where a solid rests, on the same scale
+						if (row.rests_ml >= 0.0) {
+							row.read_rests_ml = instruments::rounded(row.rests_ml + g->tolerance_ml * share * std::clamp(row.rests_ml / g->nominal_ml, 0.0, 1.0), m.digits(item, g->graduation_ml / 10.0));
+						}
+					}
 				}
 			}
 		}
@@ -1256,6 +1325,14 @@ auto Lab::Impl::grams(const std::vector<CellId> &cells, SpeciesId s) const -> do
 		g += grams(cells[k], s);
 	}
 	return g;
+}
+
+double LayerView::solution_ml() const {
+	double ml = liquid_ml;
+	for (const SubstanceView &s : contents) {
+		ml += liquid_ml > 0.0 && s.phase == 'a' && !s.wall ? s.ml : 0.0;
+	}
+	return liquid_ml > 0.0 ? std::max(ml + solutes_mixing_ml, 0.0) : 0.0;
 }
 
 // one cell as a layer (a column's; Stage 97: a tubing's slug)

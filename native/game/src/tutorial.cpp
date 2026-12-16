@@ -5,6 +5,7 @@
 #include "chem/species.hpp"
 #include "conditions_json.hpp"
 #include "lab/conditions.hpp"
+#include "lab/reasons.hpp"
 #include "lab/tables.hpp"
 
 #include <nlohmann/json.hpp>
@@ -12,6 +13,7 @@
 #include <algorithm>
 #include <cstdio>
 #include <cstdlib>
+#include <iterator>
 #include <optional>
 #include <utility>
 
@@ -46,7 +48,7 @@ bool as_watches(const Cond &c, std::vector<Watch> &out) {
 		}
 	}
 	const bool other = c.place || c.on || c.under || c.drains_to || c.selected || c.probe_on || c.stands_in || c.logging || c.recorded || c.noted || c.noted_value ||
-		c.noted_count || c.recorded_count || c.goal || c.lead || c.goals_met || c.slot || c.submitted || c.stirred || c.spinning || c.burst || c.conserved || c.broken ||
+		c.noted_count || c.recorded_count || c.goal || c.lead || c.goals_met || c.slot || c.submitted || c.stirred || c.spinning || c.turning || c.burst || c.conserved || c.broken ||
 		c.divided || c.lit || c.capped || c.pumping || c.caught_up || c.valve_at_least || c.valve_at_most || c.liquid_above_ml || c.liquid_below_ml ||
 		c.purity_above || c.speed_at_least || c.holds_only || c.part || c.wire || c.rig || !c.any.empty() || !c.nots.empty() || !c.extra.empty();
 	if (other) {
@@ -440,6 +442,25 @@ Tutorial::Tutorial(std::unique_ptr<Impl> impl) :
 		impl_(std::move(impl)) {}
 Tutorial::~Tutorial() = default;
 
+namespace {
+
+// Whether an expression of a report has a value on this bench, or none only as yet: a zero it divides by now may not be
+// zero at the end, nor (Stage 65) a quantity with no value yet have none, nor a function undefined now be so then, nor
+// (Stage 203) the notebook hold nothing of a quantity, nor (Stage 529) what it holds so far be too little for what is
+// asked of it: a curve of one point, a reading not held still yet, a level not reached. Else why it never will.
+bool may_be_worked_out(const std::string &expression, const LabView &bench, std::string &why) {
+	double now = 0.0;
+	forget_reason();
+	if (evaluate(expression, bench, now, why)) {
+		return true;
+	}
+	static const char *const YET[] = { "division_zero", "has_none_now", "none_recorded", "not_defined", "curve_too_short", "outside_curve", "none_between", "never_above", "never_below", "no_line", "never_held",
+		"no_such_entry", "no_rebound" };
+	return std::any_of(std::begin(YET), std::end(YET), [&](const char *id) { return last_reason().id == id; });
+}
+
+} // namespace
+
 std::unique_ptr<Tutorial> Tutorial::open(std::string_view tutorial_json, const LabView &bench, std::string &why) {
 	const json doc = json::parse(tutorial_json, nullptr, false);
 	if (doc.is_discarded() || !doc.is_object()) {
@@ -552,20 +573,14 @@ std::unique_ptr<Tutorial> Tutorial::open(std::string_view tutorial_json, const L
 		item.why = j.value("why", std::string());
 		item.predict = j.value("predict", false);
 		item.answer = j.value("answer", std::string());
-		// what it names must be on the bench; a zero it divides by now may not be zero at the end, nor (Stage 65) a
-		// quantity with no value yet have none, nor a function undefined now be so then, nor (Stage 203) the notebook hold
-		// nothing of a quantity yet
-		double now = 0.0;
+		// what it names must be on the bench; what it has no value for yet may have one at the end (may_be_worked_out)
 		std::string why_not;
-		if (!evaluate(item.truth, bench, now, why_not) && !(why_not == "a division by zero" || why_not.find("\" has none now") != std::string::npos ||
-																why_not.find("\" is in the notebook") != std::string::npos || why_not.find(": not defined") != std::string::npos)) {
+		if (!may_be_worked_out(item.truth, bench, why_not)) {
 			why = "the report's \"" + item.label + "\": " + why_not;
 			return nullptr;
 		}
 		// (Stage 203) its answer, from the notebook: what it names must be on the bench; nothing recorded yet is not wrong
-		if (!item.answer.empty() && !evaluate(item.answer, bench, now, why_not) &&
-				!(why_not == "a division by zero" || why_not.find("\" has none now") != std::string::npos || why_not.find("\" is in the notebook") != std::string::npos ||
-						why_not.find(": not defined") != std::string::npos)) {
+		if (!item.answer.empty() && !may_be_worked_out(item.answer, bench, why_not)) {
 			why = "the report's \"" + item.label + "\", its answer: " + why_not;
 			return nullptr;
 		}

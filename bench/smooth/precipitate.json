@@ -1,0 +1,128 @@
+{
+	"format": "chem-smooth-record/1",
+	"id": "precipitate",
+	"unresolved": 0,
+	"million_samples": 10,
+	"rows": [
+		{
+			"step": 1,
+			"title": "A little base into the copper sulfate",
+			"thing": "acid",
+			"frames": 1,
+			"eye": 10.3,
+			"tiles": 45
+		},
+		{
+			"step": 1,
+			"title": "A little base into the copper sulfate",
+			"thing": "base",
+			"frames": 20,
+			"eye": 26.1,
+			"tiles": 43
+		},
+		{
+			"step": 1,
+			"title": "A little base into the copper sulfate",
+			"thing": "the screen's own",
+			"frames": 1,
+			"eye": 12.2,
+			"tiles": 56
+		},
+		{
+			"step": 2,
+			"title": "Base to spare",
+			"thing": "acid",
+			"frames": 1,
+			"eye": 10.3,
+			"tiles": 44
+		},
+		{
+			"step": 2,
+			"title": "Base to spare",
+			"thing": "base",
+			"frames": 19,
+			"eye": 23.8,
+			"tiles": 46
+		},
+		{
+			"step": 2,
+			"title": "Base to spare",
+			"thing": "the screen's own",
+			"frames": 3,
+			"eye": 13.2,
+			"tiles": 65
+		},
+		{
+			"step": 3,
+			"title": "A burner under it",
+			"thing": "the screen's own",
+			"frames": 14,
+			"eye": 78.1,
+			"tiles": 60
+		},
+		{
+			"step": 4,
+			"title": "Full flame",
+			"thing": "acid",
+			"frames": 1,
+			"eye": 5.1,
+			"tiles": 1
+		},
+		{
+			"step": 4,
+			"title": "Full flame",
+			"thing": "the screen's own",
+			"frames": 1,
+			"eye": 78.1,
+			"tiles": 17
+		},
+		{
+			"step": 5,
+			"title": "It turns black",
+			"thing": "beaker",
+			"frames": 1,
+			"eye": 12.8,
+			"tiles": 2
+		},
+		{
+			"step": 6,
+			"title": "Flame off",
+			"thing": "acid",
+			"frames": 1,
+			"eye": 5.1,
+			"tiles": 1
+		},
+		{
+			"step": 6,
+			"title": "Flame off",
+			"thing": "the screen's own",
+			"frames": 1,
+			"eye": 78.1,
+			"tiles": 17
+		},
+		{
+			"step": 7,
+			"title": "Acid on the oxide",
+			"thing": "acid",
+			"frames": 21,
+			"eye": 67.1,
+			"tiles": 54
+		},
+		{
+			"step": 7,
+			"title": "Acid on the oxide",
+			"thing": "the screen's own",
+			"frames": 2,
+			"eye": 64.7,
+			"tiles": 59
+		},
+		{
+			"step": 8,
+			"title": "The goal",
+			"thing": "the screen's own",
+			"frames": 1,
+			"eye": 60.5,
+			"tiles": 2
+		}
+	]
+}

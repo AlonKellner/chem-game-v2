@@ -579,22 +579,24 @@ TEST_CASE("table set: a set with two gases and an equilibrium the build does not
 	const std::shared_ptr<const chemdata::TableSet> set = chemdata::load_tables(with_nitrogen_dioxide(), why);
 	REQUIRE_MESSAGE(set != nullptr, why);
 	const chem::SpeciesTable &table = set->table();
-	// the build's species keep their places, the two new ones after them
+	// the species the data lists keep their places, the two new ones after them, then (Stage 532) the phases made of its liquids
 	REQUIRE(table.species_count() == chem::builtin::SPECIES_COUNT + 2);
 	const chem::SpeciesId brown = table.find("nitrogen_dioxide"), dimer = table.find("dinitrogen_tetroxide");
-	CHECK(brown.index == chem::builtin::SPECIES_COUNT);
-	CHECK(dimer.index == chem::builtin::SPECIES_COUNT + 1);
+	CHECK(brown.index == chem::builtin::SPECIES_LISTED);
+	CHECK(dimer.index == chem::builtin::SPECIES_LISTED + 1);
+	CHECK(table.find("solid_cyclohexane").index >= chem::builtin::SPECIES_LISTED + 2);
 	CHECK(table.find("water") == chem::builtin::water);
 	REQUIRE(set->made_reactions().size() == static_cast<size_t>(chem::builtin::reaction::COUNT) + 1);
-	const chem::Reaction &parts = set->made_reactions().back();
-	CHECK(parts.id() == "dimer_parts");
+	const auto own = std::find_if(set->made_reactions().begin(), set->made_reactions().end(), [](const chem::Reaction &r) { return r.id() == "dimer_parts"; });
+	REQUIRE(own != set->made_reactions().end());
+	const chem::Reaction &parts = *own;
 	CHECK(parts.nu(brown) == 2);
 	CHECK(parts.nu(dimer) == -1);
-	// its media: the brown gas absorbs, by the set's table alone (the build's media have nothing at that index)
+	// its media: the brown gas absorbs, by the set's table alone (Stage 532: the build's media have a phase it made at that index)
 	CHECK(table.media().kind(brown) == chem::optics::Kind::Absorb);
 	CHECK(table.media().spectrum(brown)[20] > 100.0); // (400 nm, the band's middle)
 	CHECK(table.media().kind(dimer) == chem::optics::Kind::None);
-	CHECK(chem::optics::kind(brown) == chem::optics::Kind::None);
+	CHECK(chem::optics::kind(brown) != chem::optics::Kind::Absorb);
 	CHECK(table.media().kind(chem::builtin::copper_ion) == chem::optics::Kind::Absorb);
 	// its texts: the reaction's own
 	REQUIRE(lab::reaction_note(parts) != nullptr);

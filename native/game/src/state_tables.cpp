@@ -197,6 +197,15 @@ Record<Item::Stratum::Solid> make_stratum_solid_record() {
 									   num<T>("grains", &T::grains, "grains").when([](const T &s) { return s.grains > 0.0; }).since(500) }); // (none: its solid's mean)
 }
 
+// (Stage 513, GAME_SPEC §6 Sizes settling) what a cloud holds of a size: its species, its grains' width, m^3, and whether
+// those are in its flocs
+const Record<Item::Falling::Size> &falling_size_record() {
+	using T = Item::Falling::Size;
+	static const Record<T> record("a size of grain held up", { text<T>("species", &T::species, "species").always().req(), num<T>("size_m", &T::size_m, "size_m").always().req(),
+																 num<T>("m3", &T::m3, "m3").always().req(), truth<T>("clumped", &T::clumped, "clumped").when([](const T &s) { return s.clumped; }) });
+	return record;
+}
+
 // (Stage 265, GAME_SPEC §11 The floor and its puddles) a puddle: its cell, its heat's edge to the room, its gas's to
 // the room's air (Stage 350: made at its first evaporation), its centre along the bench (cm) and whether it holds anything
 Record<Lab::Impl::Puddle> make_puddle_record() {
@@ -357,10 +366,25 @@ Record<Item> make_item_record() {
 	f.push_back(num<Item>("cloud_m3", ITEM(cloud_m3)).when([](const Item &x) { return x.cloud_m3 > 0.0; }).since(316));
 	f.push_back(num<Item>("bed_share", ITEM(bed_share)).when([](const Item &x) { return x.bed_share > 0.0; }).since(316));
 	f.push_back(num<Item>("floc_m", ITEM(floc_m)).when([](const Item &x) { return x.floc_m > 0.0; }).since(316));
+	// (Stage 513) a cloud of several sizes, let go: where it began, its clock, how far its flocs came, what it held up
+	f.push_back(tuple<Item>("falling", { num<Item>("began_m3", IN(falling.began_m3)), num<Item>("clock_s", IN(falling.clock_s)), num<Item>("flocs_m3", IN(falling.flocs_m3)), num<Item>("held_m3", IN(falling.held_m3)), num<Item>("level_m3", IN(falling.level_m3)) })
+			.when([](const Item &x) { return x.falling.began_m3 > 0.0; })
+			.since(513));
+	f.push_back(list<Item>("falling_sizes", IN(falling.sizes), falling_size_record).when([](const Item &x) { return !x.falling.sizes.empty(); }).since(513));
+	f.push_back(tuple<Item>("rise_falling", { num<Item>("began_m3", IN(rise.falling.began_m3)), num<Item>("clock_s", IN(rise.falling.clock_s)), num<Item>("flocs_m3", IN(rise.falling.flocs_m3)), num<Item>("held_m3", IN(rise.falling.held_m3)), num<Item>("level_m3", IN(rise.falling.level_m3)) })
+			.when([](const Item &x) { return x.rise.falling.began_m3 > 0.0; })
+			.since(513));
+	f.push_back(list<Item>("rise_falling_sizes", IN(rise.falling.sizes), falling_size_record).when([](const Item &x) { return !x.rise.falling.sizes.empty(); }).since(513));
+	// (Stage 485) its rising solids' zones, alike (from its liquid's surface down: its cream, its cloud's foot)
+	f.push_back(num<Item>("rise_lying_m3", IN(rise.lying_m3)).when([](const Item &x) { return x.rise.lying_m3 >= 0.0; }).since(485));
+	f.push_back(num<Item>("rise_cloud_m3", IN(rise.cloud_m3)).when([](const Item &x) { return x.rise.cloud_m3 > 0.0; }).since(485));
+	f.push_back(num<Item>("rise_bed_share", IN(rise.bed_share)).when([](const Item &x) { return x.rise.bed_share > 0.0; }).since(485));
+	f.push_back(num<Item>("rise_floc_m", IN(rise.floc_m)).when([](const Item &x) { return x.rise.floc_m > 0.0; }).since(485));
 	f.push_back(num<Item>("jet_j", ITEM(jet_j)).when([](const Item &x) { return x.jet_j > 0.0; }).since(316));
 	// (Stage 473) its sediment's strata, and what of its held-up solids arrived at a point: its shape, what the eye sees
 	// (no step and no reading reads them, so the digest does not)
 	f.push_back(list<Item>("strata", ITEM(strata), stratum_record).when([](const Item &x) { return !x.strata.empty(); }).since(473).not_digested());
+	f.push_back(num<Item>("off_m3", ITEM(off_m3)).when([](const Item &x) { return x.off_m3 > 0.0; }).since(485).not_digested()); // (its solids off its floor)
 	f.push_back(tuple<Item>("point", { num<Item>("m3", ITEM(point_m3)), num<Item>("u", ITEM(point_u)) }).when([](const Item &x) { return x.point_m3 > 0.0; }).since(473).not_digested());
 	f.push_back(list<Item>("tipped", ITEM(tipped), stratum_solid_record).when([](const Item &x) { return !x.tipped.empty(); }).since(500).not_digested()); // (and its grains)
 
@@ -403,10 +427,10 @@ Record<Item> make_item_record() {
 	f.push_back(num<Item>("holder_c", ITEM(holder_c)).when([](const Item &x) { return is(x, Kind::Spectro) && std::isfinite(x.holder_c); }).since(56));
 	// (Stage 468, GAME_SPEC §13 centrifuge) a centrifuge's lid, and its run: its speed set, its timer and its stop (s from
 	// its start), whether it coasts, the tick it started; a tube it holds, its windage's edge
-	f.push_back(truth<Item>("lid_open", ITEM(lid_open)).when([](const Item &x) { return is(x, Kind::Centrifuge); }).since(468));
+	f.push_back(truth<Item>("lid_open", ITEM(lid_open)).when([](const Item &x) { return spins(x.kind); }).since(468));
 	f.push_back(object<Item>("run", { num<Item>("rpm", IN(run.rpm)), num<Item>("timer_s", IN(run.timer_s)), num<Item>("stop_s", IN(run.stop_s)), truth<Item>("coast", IN(run.coast)),
 										  time<Item>("from", ITEM(spun_from)) })
-			.when([](const Item &x) { return is(x, Kind::Centrifuge) && x.run.running(); })
+			.when([](const Item &x) { return spins(x.kind) && x.run.running(); })
 			.since(468));
 	f.push_back(ref<Item>("windage", ITEM(windage)).when([](const Item &x) { return x.windage.index >= 0; }).since(468));
 
@@ -468,6 +492,7 @@ Record<Item> make_item_record() {
 	f.push_back(derived<Item>({ "share", "share_energy", "share_for", "share_held_up" }, "a vortex's share as last worked out, and for what (a cache)"));
 	f.push_back(derived<Item>({ "grain_m", "grain_excess", "fine_share", "coarse_fall" }, "(Stage 316) what its solids are, read from it each step its zones settle (a cache)"));
 	f.push_back(derived<Item>({ "many", "bed_field", "gelled" }, "(Stage 500) whether its solids are several, its bed's field and what its cloud gelled at, set as its zones settle, read by its strata in the same step"));
+	f.push_back(derived<Item>({ "came_down" }, "(Stage 513) what came to lie in the step, each of its cloud's sizes its own: set as its zones settle, read by its strata in the same step"));
 	f.push_back(derived<Item>({ "gentle", "pour_left_m3" }, "a scripted pour's while: a command waits it out, so no save is made in it"));
 	f.push_back(derived<Item>({ "aired", "drips_m3_s", "streams_m3_s", "drop_for", "drop_m3", "jets_m3_s", "drop_rim_cm", "drop_share" },
 		"what its tip does and what a drop of its liquid is, worked out again at each step (Stage 174)"));
@@ -713,6 +738,32 @@ Record<SavedCell> make_cell_record() {
 	f.push_back(plain<C>("amount", IN(state.amount), schema::ARRAY).always().req().refused_as("the save's cells do not match the species table"));
 	f.push_back(plain<C>("energy", IN(state.energy), schema::INTEGER).always().req());
 	f.push_back(plain<C>("particles", IN(state.particles), schema::ARRAY).always().req().refused_as("the save's cells do not match the species table"));
+	// (Stage 509, GAME_SPEC §9 Sizes) its solids of more than one size: each class its species' place, its grains, what they
+	// hold (a save of solids of one size each, and its digest, as before)
+	f.push_back(custom<C>(
+		"grades", { "state.grades" }, schema::ARRAY, [](const C &c) { return !c.state.grades.empty(); },
+		[](const C &c, const Ctx &) {
+			json classes = json::array();
+			for (const chem::Grade &g : c.state.grades) {
+				classes.push_back({ g.species, g.count, bits(g.quanta) });
+			}
+			return classes;
+		},
+		[](const json &j, C &c, const Ctx &) {
+			c.state.grades.clear();
+			bool read = j.is_array();
+			for (size_t k = 0; read && k < j.size(); ++k) {
+				const json &g = j.at(k);
+				chem::Grade of;
+				read = g.is_array() && g.size() == 3 && g.at(0).is_number_integer() && g.at(1).is_number_integer() && from_bits(g.at(2), of.quanta);
+				if (read) {
+					of.species = g.at(0).get<int32_t>();
+					of.count = g.at(1).get<int64_t>();
+					c.state.grades.push_back(of);
+				}
+			}
+			return read;
+		}).since(509));
 	// (Stage 181) to the digest, what a cell holds as it holds it: each species it has, by its place, with its amount
 	// and its grains (a save writes every place of the table)
 	for (Field<C> &x : f) {
@@ -806,6 +857,46 @@ Record<chem::Edge> make_edge_record() {
 	f.push_back(num<E>("carried", EDGE(carried)).when(carries).since(31));
 	f.push_back(num<E>("solids_rate", EDGE(solids_rate)).when(carries).since(31));
 	f.push_back(plain<E>("solids_from", EDGE(solids_from), schema::ARRAY).when([](const E &e) { return !e.solids_from.empty(); }).since(482)); // (a sediment's top)
+	// (Stage 485) each solid's own share with its liquid (what floats leaves with it)
+	f.push_back(custom<E>(
+		"carried_of", { "carried_of" }, schema::ARRAY, [](const E &e) { return !e.carried_of.empty(); },
+		[](const E &e, const Ctx &) {
+			json out = json::array();
+			for (const double share : e.carried_of) {
+				out.push_back(bits(share));
+			}
+			return out;
+		},
+		[](const json &j, E &e, const Ctx &) {
+			bool read = j.is_array();
+			for (size_t i = 0; read && i < j.size(); ++i) {
+				e.carried_of.push_back(0.0);
+				read = from_bits(j.at(i), e.carried_of.back()) && e.carried_of.back() >= 0.0;
+			}
+			return read;
+		}));
+	f.back().since(485);
+	// (Stage 513) and of which sizes that is
+	f.push_back(custom<E>(
+		"carried_sizes", { "carried_sizes" }, schema::ARRAY, [](const E &e) { return !e.carried_sizes.empty(); },
+		[](const E &e, const Ctx &) {
+			json out = json::array();
+			for (const chem::SizeShare &of : e.carried_sizes) {
+				out.push_back(json::array({ of.species, bits(of.size_m), bits(of.share) }));
+			}
+			return out;
+		},
+		[](const json &j, E &e, const Ctx &) {
+			bool read = j.is_array();
+			for (size_t i = 0; read && i < j.size(); ++i) {
+				chem::SizeShare of;
+				read = j.at(i).is_array() && j.at(i).size() == 3 && j.at(i).at(0).is_number_integer() && from_bits(j.at(i).at(1), of.size_m) && from_bits(j.at(i).at(2), of.share) && of.size_m > 0.0 && of.share >= 0.0;
+				of.species = read ? j.at(i).at(0).get<int32_t>() : -1;
+				e.carried_sizes.push_back(of);
+			}
+			return read;
+		}));
+	f.back().since(513);
 	f.push_back(num<E>("power", EDGE(power)).when([](const E &e) { return e.power != 0.0; }).since(32));
 	f.push_back(num<E>("exchange", EDGE(exchange)).when([](const E &e) { return e.exchange > 0.0; }).since(50));
 	f.push_back(num<E>("convection", EDGE(convection)).when([](const E &e) { return e.convection > 0.0; }).since(111));
@@ -1289,7 +1380,7 @@ Record<Lab::Impl> make_bench_record() {
 			}
 			return out;
 		},
-		[](const json &j, M &m, const Ctx &) {
+		[](const json &j, M &m, const Ctx &ctx) {
 			if (!j.is_object()) {
 				return false;
 			}
@@ -1297,14 +1388,18 @@ Record<Lab::Impl> make_bench_record() {
 			for (auto it = j.begin(); it != j.end(); ++it) {
 				const std::optional<Lab::Impl::Law> law = it->is_string() ? Lab::Impl::law_of(it->get<std::string>()) : std::nullopt;
 				const bool known = std::any_of(m.opened_reactions.begin(), m.opened_reactions.end(), [&](const Reaction &r) { return r.id() == it.key(); });
-				if (!law || !known) {
+				if (!law || (!known && ctx.stage == nullptr)) {
 					return false;
+				}
+				if (!known) { // (Stage 544)
+					ctx.stage->laws_lost.push_back(it.key());
+					continue;
 				}
 				m.laws[it.key()] = *law;
 			}
 			return true;
 		})
-			.refused_as("the save's laws are not reactions of its tables, each \"rated\", \"instant\" or \"inert\"")
+			.refused_as("the save's laws are not reactions, each \"rated\", \"instant\" or \"inert\"")
 			.since(386));
 	// (Stage 214, GAME_SPEC §13.10) a file's limits: the screen's change only what is shown, not digested; `sensing`
 	// changes what parts read, digested
@@ -1550,6 +1645,22 @@ void migrate_save(json &saved, const TableIds &ids) {
 	saved["species"] = species;
 	saved["reactions"] = { { "rated", ids.rated }, { "equilibria", ids.equilibria } };
 	saved["format"] = "chem-save/2";
+	// (Stage 544) a /1 save does not name its reactions: its lists by them are read only where they are as many as the
+	// tables', and begin at nought else (each is under a quantum; they were read a reaction for another)
+	const size_t rows = saved.contains("cells") && saved.at("cells").is_array() ? saved.at("cells").size() * ids.rated.size() : 0;
+	if (saved.contains("remainders") && saved.at("remainders").is_object()) {
+		for (const char *key : { "reaction", "nucleation" }) {
+			if (saved["remainders"].contains(key) && saved["remainders"][key].is_array() && saved["remainders"][key].size() != rows) {
+				saved["remainders"][key] = json::array();
+			}
+		}
+	}
+	if (saved.contains("bench") && saved.at("bench").is_object() && saved.at("bench").contains("notices") && saved.at("bench").at("notices").is_object()) {
+		json &notices = saved["bench"]["notices"];
+		if (notices.contains("tally") && notices.at("tally").is_array() && notices.at("tally").size() != rows) {
+			notices["tally"] = json::array();
+		}
+	}
 	if (saved.contains("bench") && saved.at("bench").contains("items") && saved.at("bench").at("items").is_array()) {
 		for (json &item : saved["bench"]["items"]) {
 			const auto name = [&item](const char *key, std::span<const char *const> names) {

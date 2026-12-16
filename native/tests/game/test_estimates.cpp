@@ -47,7 +47,9 @@ std::shared_ptr<const Estimators> made(const chemdata::Files &files, std::string
 	const auto sources = chemdata::read_sources(text, chemdata::OFFICIAL, why);
 	REQUIRE_MESSAGE(sources != nullptr, why);
 	const auto set = chemdata::load_tables(files, why);
-	REQUIRE_MESSAGE(set != nullptr, why);
+	if (set == nullptr) { // (Stage 532: a set is made by the same file's laws, and refused with their reason)
+		return nullptr;
+	}
 	return Estimators::make(files, set, sources, why);
 }
 std::shared_ptr<const Estimators> made(const chemdata::Files &files) {
@@ -143,6 +145,10 @@ TEST_CASE("estimate: each law gives its source's own example (Stage 519)") {
 	CHECK(near(e.joback_enthalpy(acetone), -217.83, 1e-6));
 	CHECK(near(e.joback_gibbs(acetone), -154.54, 1e-6));
 	CHECK(near(e.joback_heat_capacity(acetone, 300.0), 75.3264, 0.005));
+	CHECK(near(e.joback_passes(Quantity::BoilingPoint, acetone), 322.11, 1e-6)); // (Stage 532)
+	CHECK(near(e.joback_passes(Quantity::Vaporization, acetone), 29.018, 1e-6));
+	CHECK(near(e.joback_passes(Quantity::MeltingPoint, acetone), 173.5, 1e-6));
+	CHECK(near(e.joback_passes(Quantity::Fusion, acetone), 5.125, 1e-6));
 }
 
 TEST_CASE("estimate: a molecule's groups are Joback and Reid's, and none where an atom of it is in none of theirs (Stage 519)") {
@@ -255,9 +261,13 @@ TEST_CASE("estimate: a method is scored on what is measured or calibrated alone,
 }
 
 TEST_CASE("estimate: what a set lacks is found, and filled by the first method that applies with its hold-out's error (Stage 519)") {
-	// two salts nobody gave a row: strontium sulfate, and burnt alum with six waters
+	// two salts with nothing known: strontium sulfate, its row's values taken from it (Stage 539), and burnt alum with six waters
 	const auto e = made(with("species.json", [](json &j) {
-		j.at("species").push_back({ { "id", "strontium_sulfate" }, { "formula", "SrSO4" }, { "phase", "s" } });
+		for (json &row : j.at("species")) {
+			if (row.at("id") == "strontium_sulfate") {
+				row = { { "id", "strontium_sulfate" }, { "formula", "SrSO4" }, { "phase", "s" } };
+			}
+		}
 		j.at("species").push_back({ { "id", "alum_hexahydrate" }, { "formula", "KAl(SO4)2.6H2O" }, { "phase", "s" } });
 	}));
 	const auto missing = e->missing();
@@ -285,6 +295,8 @@ TEST_CASE("estimate: what a set lacks is found, and filled by the first method t
 	MESSAGE("strontium sulfate: " << density << " g/cm3, " << by(Quantity::SolidEnthalpy, salt, "ion_enthalpies") << " kJ/mol");
 	CHECK(density > 2.3);
 	CHECK(density < *e->given(Quantity::SolidDensity, named(*e, "barium_sulfate")));
+	// and within 15 % of what its crystal measures, its row's
+	CHECK(std::abs(density / data().set().species[static_cast<size_t>(named(data(), "strontium_sulfate"))].density - 1.0) < 0.15);
 	by(Quantity::SolidEntropy, salt, "volume_entropy");
 	by(Quantity::SolidHeatCapacity, salt, "kopp");
 	const double wet = by(Quantity::SolidDensity, hydrate, "hydrate_density");
