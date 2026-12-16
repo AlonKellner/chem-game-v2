@@ -1881,6 +1881,32 @@ float shape_told(float lie, int range, float lifts) {
 	return range == 1 ? -1.0 - told : told;
 }
 
+// the tiles the pixels' turns are taken by: a group's own size on the GPU (Stage 33, 495)
+#define BATCH_TILE_X 2
+#define BATCH_TILE_Y 32
+
+// (Stage 521, GAME_SPEC §12.3 "A lift is taken up in turns") How often the limits on the rays had been lifted where p is:
+// the last lift is taken up tile by tile (BATCH_TILE), `share` of them so far, each by its own place in a random order;
+// until its turn a tile is as it was before the lift (its kept rays, its colour as what it holds changes, its corrections).
+// A corner of the pixels' lattice is of every tile it touches, and lifted with the first: a pixel traced for a lift never
+// reads a corner from before it.
+float lift_place(vec2 p) {
+	uint turn = uint(int(p.x) / BATCH_TILE_X) * 3266489917u + uint(int(p.y) / BATCH_TILE_Y) * 668265263u;
+	turn = (turn ^ (turn >> 15u)) * 2246822519u;
+	turn = (turn ^ (turn >> 13u)) * 3266489917u;
+	turn = turn ^ (turn >> 16u);
+	return float(turn >> 8u) / 16777216.0;
+}
+float lifts_at(vec2 p, int tag, float share) {
+	if (share < 1.0) {
+		float first = min(min(lift_place(vec2(p.x - 0.25, p.y - 0.25)), lift_place(vec2(p.x + 0.25, p.y - 0.25))), min(lift_place(vec2(p.x - 0.25, p.y + 0.25)), lift_place(vec2(p.x + 0.25, p.y + 0.25))));
+		if (!(first < share)) {
+			return float((tag + 63) % 64); // (the tag's six bits go round)
+		}
+	}
+	return float(tag);
+}
+
 Path path_of(vec2 p, float size) {
 	wall_base = 0;
 	Path q;
@@ -2009,7 +2035,8 @@ Path path_of(vec2 p, float size) {
 #ifdef OPTICS_LIMITS_TAG
 		// (Stage 484) and the lifts' tag: the limits on its rays were lifted since (lab::Detail), so what was kept of them
 		// (a lattice corner, a kept beam, its history) is traced again
-		lifts = float(OPTICS_LIMITS_TAG);
+		// (Stage 521: as its tile of the screen takes the last of them up)
+		lifts = lifts_at(p, OPTICS_LIMITS_TAG, OPTICS_LIFT_SHARE);
 		// (Stage 517) and by the key's small part: its last is a sum of tags, ten million and more where a pixel looks through
 		// a few vessels, and a float there steps by one. The tag's share of it (0.08, by the shape) was rounded away, and
 		// a pixel at rest was not told that its limits were lifted
@@ -6831,7 +6858,7 @@ float stood_before(Path q) {
 	}
 	float lifts = 0.0;
 #ifdef OPTICS_LIMITS_TAG
-	lifts = float(OPTICS_LIMITS_TAG);
+	lifts = lifts_at(vec2(q.x, q.y), OPTICS_LIMITS_TAG, OPTICS_LIFT_SHARE); // (Stage 521: as its tile has taken them up)
 #endif
 	return shape_told(was, band_range, lifts);
 }
@@ -10439,9 +10466,6 @@ float apart(vec3 a, vec3 b) {
 // what a beam traced in a frame is counted as, of the rays' budget (points): a carried vessel's pixels take all
 // of it, and what is settling beside it waits until it rests (Stage 33)
 const float RAY_POINTS_A_BEAM = 8.0;
-
-#define BATCH_TILE_X 2
-#define BATCH_TILE_Y 32
 
 // a number in [0, 1) for a pixel and a frame, the same on any machine
 float hash01(int x, int y, int frame) {
