@@ -17,7 +17,7 @@ carbonate. A student expects each of them to turn cloudy at once.
 - `minteq.v4.dat` (PHREEQC's, already a source of the table's) has a measured constant for some thirty salts whose ions are
   in the table and whose solid is not.
 
-## 3. The scope (proposed)
+## 3. The scope
 
 **This stage:**
 - **A salt is a short row:** its formula and its measured solubility (log K at 25 °C, its heat of solution where one is
@@ -79,19 +79,70 @@ The rest that a second database holds agree within 0.3. Ag₂CrO₄ is in `minte
 | SrHPO₄ | Frere 1962, estimated from a solubility diagram: 4.2e-7, −18.7 with HPO₄²⁻'s constant; its temperature not stated | between the two; left out unless a measurement is found |
 | Strengite | nothing that settles it; Iuliano et al. 2007's constant is tied to their own species | left out unless settled: what precipitates fresh is amorphous, not strengite |
 
-## 4. To settle
+## 4. What was built
+
+**A salt's row** is `{"formula", "density", "dissolves": {"log_k", "kj", "cp"}}`, the constant in the formula's own ions and
+waters; `kj` and `cp` where measured. `native/tables/src/salts.cpp` makes the rest as the table is read, at build and in play:
+
+| | Heat of solution measured | Not measured |
+|---|---|---|
+| Entropy | what gives the constant | Glasser and Jenkins's, by the volume |
+| Enthalpy | its ions' less the heat | what gives the constant |
+| Heat capacity | `cp`, else Kopp's | `cp`, else Kopp's |
+
+So the constant is met exactly either way (to 1e-9 in log K). The reaction `<id>_precipitation` is made after the listed ones,
+unless one is listed for it. A row is refused that also lists a thermochemistry, whose formula is not the table's ions, or
+whose constant and heat leave it no entropy.
+
+**23 salts,** against §3's list:
+
+| | |
+|---|---|
+| As listed | all but those below |
+| Zinc carbonate | smithsonite, ZnCO₃: its hydrate has no unit cell to take a density from |
+| Vivianite, nesquehonite | their papers' constants, not `minteq.v4.dat`'s |
+| Left out: no origin for the constant | SrCrO₄, SrHPO₄, FePO₄·2H₂O |
+| Left out: the database has no unit cell of it, or one with no count of its formula units | Cu₃(PO₄)₂·3H₂O, CuCrO₄ |
+
+**The density is measured for every salt,** so §3's "its density where none is measured" was not needed. Each is its crystal's
+unit cell's, held to the cell by a test.
+
+**The look is a design, not a measurement:** no openly licensed spectrum was read. Each colour is the one textbooks name.
+
+**What it does not do:** a salt comes out at equilibrium, at once. Supersaturation that lasts, and crystals that grow, are
+T-GEN-5's.
+
+## 5. Found
+
+- **Nickel and zinc with washing soda give two solids.** 5 mmol of nickel with 5 of carbonate: 1.72 mmol of the carbonate, 1.68
+  of the hydroxide, the rest dissolved. The carbonate's own water is alkaline enough for the hydroxide. In a laboratory it is a
+  basic carbonate, one solid of both; the table has no constant for one.
+- **An estimate of strontium sulfate's density** (Stage 519, from its ions) is 3.65 g/cm³ against its crystal's 3.98: 8 %, the
+  method's own error.
+
+## 6. Tests
+
+| What | Where |
+|---|---|
+| Each constant and heat given back | `test_salts_on_demand.cpp` "salts: the table gives back ..." |
+| Each density its unit cell's | "salts: each is as dense as its crystal's unit cell" |
+| Two clear solutions mixed; a metal's salt with washing soda | the same file |
+| Silver takes iodide before chloride before chromate | the same file |
+| A pack's salt; a listed reaction in the family's place; seven refusals | `game/test_salt_family.cpp` |
+
+## 7. To settle, and how it was
 
 - Which constants are for the fresh precipitate and which for an aged mineral: `minteq.v4.dat` has both for some, and a
-  student sees the fresh one.
-- Constants with no heat of solution (written `-0 kJ`: not measured, never zero).
-- The cost: some thirty more candidate solids. A cell should pay only for those whose ions it holds (Stage 525).
+  student sees the fresh one. **Settled:** the fresh one, for manganese's and iron(II)'s carbonates.
+- Constants with no heat of solution (written `-0 kJ`: not measured, never zero). **Settled:** §4's second column.
+- The cost: some thirty more candidate solids. A cell should pay only for those whose ions it holds (Stage 525). **Settled:** by `table_cost` and the experiments' pace (§8).
 
-## 5. Phases
+## 8. Phases
 
 | Phase | What | State |
 |---|---|---|
-| 539.1 | Each constant read at its source and set against a second one | |
-| 539.2 | The short row, the anchor, the reaction made with it; their tests | |
-| 539.3 | The salts, their densities and their look | |
+| 539.1 | Each constant read at its source and set against a second one | done |
+| 539.2 | The short row, the anchor, the reaction made with it; their tests | done |
+| 539.3 | The salts, their densities and their look | done |
 | 539.4 | The readings that move; the records; pace on alum and the bell jar | |
 | 539.5 | The user's look and sign-off | |
