@@ -460,6 +460,10 @@ public:
 	std::vector<std::string> export_formats() const;
 	void set_export_formats(const std::vector<std::string> &formats);
 	double speed() const;
+	// (Stage 526, GAME_SPEC §12.8) whether a hand is at work on the screen: the button held, an item in hand or carried,
+	// a pour by hand on its way there or back, a plunger held. What a resume point does not hold: a screen placed at one
+	// has no hand.
+	bool hand_busy() const;
 	bool paused() const;
 
 	// The centre of a named thing on the screen, for tests and scripted hosts:
