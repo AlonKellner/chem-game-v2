@@ -1,5 +1,6 @@
 #pragma once
 
+#include "chem/reaction_index.hpp"
 #include "chem/species.hpp"
 #include "chem/world.hpp"
 
@@ -91,6 +92,7 @@ private:
 	std::shared_ptr<const Plan> plan_of(const SpeciesTable &table, const CellState &cell, const std::vector<char> *fixed = nullptr);
 	std::vector<Reaction> fast_;
 	const SpeciesTable *table_ = nullptr; // whose species the plans are of
+	ReactionsBySpecies by_; // (Stage 525) its reactions by those
 	std::map<std::vector<uint64_t>, std::shared_ptr<const Plan>> plans_; // by which species are there, a bit each
 	std::vector<uint64_t> key_;
 };

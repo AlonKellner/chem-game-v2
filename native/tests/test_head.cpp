@@ -193,7 +193,7 @@ TEST_CASE("head: water under a head boils hotter: at the room's boiling point it
 	const Reaction &boil = builtin_reactions()[static_cast<size_t>(builtin::reaction::water_vaporization)];
 	// a layer's water with a trace of steam its only gas (the steam's activity its pressure over the standard's)
 	CellState water = b.sim->world().snapshot_cell(b.layers[0]);
-	std::fill(water.amount.begin(), water.amount.end(), int64_t{ 0 });
+	water.amount.assign(water.amount.size());
 	water.amount[static_cast<size_t>(builtin::water.index)] = amount_of(5.0).quanta;
 	water.amount[static_cast<size_t>(builtin::steam.index)] = amount_of(1e-6).quanta;
 	CellMeta meta = b.sim->world().meta(b.layers[0]);

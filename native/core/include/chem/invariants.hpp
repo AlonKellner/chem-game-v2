@@ -1,5 +1,6 @@
 #pragma once
 
+#include "chem/reaction_index.hpp"
 #include "chem/species.hpp"
 #include "chem/world.hpp"
 
@@ -133,7 +134,8 @@ Violations check_V2(const SpeciesTable &table, const StepTrace &trace);
 // species (N = the table's species + 1), which shifts the affinity by up to
 // 2 N R T / (the cell's gas in quanta); or N quanta of the reaction itself
 // spend it.
-Violations check_P1(const SpeciesTable &table, const StepTrace &trace, std::span<const Reaction> equilibria);
+// (Stage 525) `by`: the equilibria by species, where the caller has them so (none: found here)
+Violations check_P1(const SpeciesTable &table, const StepTrace &trace, std::span<const Reaction> equilibria, const ReactionsBySpecies *by = nullptr);
 
 // The change of the world's entropy over the step, in J/K (what T2 bounds).
 double entropy_change(const SpeciesTable &table, const StepTrace &trace);
@@ -241,6 +243,6 @@ Violations check_J4(const SpeciesTable &table, const StepTrace &trace);
 // it is held off in (a transform, a resize, a circuit's leg). The settling's mask holds a cell's fast equilibria alone: its
 // transforms; what it moves to close a vessel (crossings, a plunger's work, a tube's slugs) is the vessel's mechanics
 Violations check_K0(const SpeciesTable &table, const StepTrace &trace);
-Violations check_all(const SpeciesTable &table, const StepTrace &trace, std::span<const Reaction> equilibria = {});
+Violations check_all(const SpeciesTable &table, const StepTrace &trace, std::span<const Reaction> equilibria = {}, const ReactionsBySpecies *by = nullptr);
 
 } // namespace chem

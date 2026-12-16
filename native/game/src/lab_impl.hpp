@@ -755,6 +755,7 @@ struct Lab::Impl {
 	// (a world's and a view's pointer to one stays good)
 	const SpeciesTable *opened_table = nullptr;
 	std::vector<Reaction> opened_reactions;
+	std::vector<std::pair<SpeciesId, SpeciesId>> deposits; // (Stage 425) of them: a gas that settles on a cold wall, its solid there
 	struct Models {
 		struct Made {
 			SpeciesTable table;
@@ -782,6 +783,12 @@ struct Lab::Impl {
 	enum class Law : uint8_t { Rated, Instant, Inert };
 	std::map<std::string, Law, std::less<>> laws;
 	std::string own_laws;
+	// (Stage 525) which of own_reactions are a change of phase of one species to one gas (a liquid's, a dissolved gas's):
+	// what a puddle's surface is asked of
+	std::vector<size_t> phase_changes;
+	void take_reactions(std::vector<Reaction> reactions); // own_reactions, and those
+	mutable std::shared_ptr<const std::vector<LabView::LawView>> laws_view; // the view's list, kept while what it says stands:
+	mutable std::string laws_view_of; // own_laws as it was made of, and K1
 	static const char *law_name(Law l) { return l == Law::Rated ? "rated" : l == Law::Instant ? "instant" : "inert"; }
 	static std::optional<Law> law_of(std::string_view name);
 	// whether K1 makes a reaction instant: a crystallization or a dissolution (the surface law, its solid dissolving at
@@ -1444,7 +1451,6 @@ struct Lab::Impl {
 	void set_facings();
 	// (Stage 425, GAME_SPEC §11 "Deposits") the gases that deposit on a cold wall, each with its solid (the opened
 	// reactions' that say so: iodine's alone, the user's choice)
-	std::vector<std::pair<SpeciesId, SpeciesId>> deposit_gases() const;
 	// a face's h_m A to a gas cell (m^3/s) from its h A there (W/K), at its film's temperature: where the gas holds a gas
 	// that deposits or the ring its solid; nought elsewhere (nothing else moves)
 	double deposit_of(const std::vector<std::pair<SpeciesId, SpeciesId>> &gases, double gas_face, double film_k, CellId gas, CellId ring) const;
@@ -1801,6 +1807,8 @@ struct Lab::Impl {
 	void holds(const Item &x, bool &solid, bool &liquid) const; // whether it holds a solid, a liquid (its own cell and its layers)
 	double liquid_g(const Item &x) const { return layered(x) ? liquid_g(whole(x)) : liquid_g(x.cell); }
 	double grams(const Item &x, SpeciesId s) const;
+	std::vector<CellId> holding(const Item &x) const; // (Stage 525) the cells what it holds lies in: its own, and its layers while they hold any
+	double grams(const std::vector<CellId> &cells, SpeciesId s) const; // in all of them
 	// its column's layers for the view, from the top down: each one's liquid, solids, temperature and contents
 	void layers_into(const Item &x, ItemView &v) const;
 	LayerView cell_layer(CellId c) const; // (Stage 97) one cell as a layer

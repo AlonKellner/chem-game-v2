@@ -181,11 +181,12 @@ def held_by_others(api, own_run=None):
     return sum(held.values()), held, running
 
 
-def share_now(n, api=None, own_run=None, most=None, train=None, held=None):
+def share_now(n, api=None, own_run=None, most=None, train=None, held=None, least=1):
     """(Stage 408) How many of a run's N shards (off land/*) run at once: all of them with no train's gate running
     or waiting; with one (MOST at most), what the others (HELD(): (count, by workflow)) leave of RUNNERS less TRAIN_NEEDS,
     (Stage 501) or SHARE_BESIDE of them while the others' running jobs (HELD's third, else its count) leave it of
-    OTHERS_RUN, at least one. (shards, why). GitHub's API refused: all of them, as before."""
+    OTHERS_RUN, at least one ((Stage 524) LEAST: main's sanitizers, three). (shards, why). GitHub's API refused: all
+    of them, as before."""
     n = max(1, n)
     train = train or (lambda: train_running(api))
     held = held or (lambda: held_by_others(api, own_run))
@@ -200,7 +201,7 @@ def share_now(n, api=None, own_run=None, most=None, train=None, held=None):
     # run beside a train was told one, and kept it to its end whatever the trains did after. What runs is counted
     # beside it: three shards while it is little, one when the runners are full
     running = more[0] if more else others
-    k = max(1, min(n, max(free, min(SHARE_BESIDE, OTHERS_RUN - running)), most or n))
+    k = max(1, min(n, max(free, min(SHARE_BESIDE, OTHERS_RUN - running), least), most or n))
     said = ", ".join(f"{w} {c}" for w, c in sorted(by.items(), key=lambda x: -x[1])) or "none"
     return k, (f"a train's gate runs or waits: {k} of {n} shards at once ({others} Linux jobs held by the others, {running} running: {said};"
                f" {RUNNERS} runners, the train's {TRAIN_NEEDS})")
