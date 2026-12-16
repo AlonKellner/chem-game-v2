@@ -1,12 +1,12 @@
 {"digest":"7f63b8a98f60ec7519a01e7c4056b602fedcb31d1e1e09c9fc9136d83b53bb03","do":"step 1: Your guess","i":0,"step":0}
-{"digest":"a1180aa3617f2391feca5a0cfba96637a4a74b6129c6ea4eb7d1cf650a98ebe4","do":"step 2: Base in excess","i":1,"step":37}
-{"digest":"00f5ad28aa2ab8c835c2392d1498d7fb85f9c5e0e930eab612d407dd77d13cf7","do":"step 3: Heat it","i":2,"step":37}
+{"digest":"2705094c1bc4cf8d700fb5e23623b0a1873a2998d23613c143b036733cb31c8a","do":"step 2: Base in excess","i":1,"step":37}
+{"digest":"6bb85b0db98a97789ebe09b3a7cd73c92d6bb01adb8673872c5ba3b6893e8255","do":"step 3: Heat it","i":2,"step":37}
 {"digest":"7cf714c91a594cd5c7c8036dbea3ae34e715d9debe2a191c68f4106d3e780b07","do":"step 4: It turns black","i":3,"step":1099}
 {"digest":"7834051003cd71adb11a90c20d2fdad6107abcac87166cae80e099090216a7ec","do":"step 5: Burner off","i":4,"step":1099}
 {"digest":"19296e06024336fc7b1b41c6e85f47ee3c4ff45c51c05e81bbaf7d6e822d74d7","do":"step 6: Sulfuric acid","i":5,"step":1207}
-{"digest":"52de96f9b76172a8cdceb1a351b031a098cf03c21f599bfebcf6eedb330bbafb","do":"step 7: Magnesium","i":6,"step":1675}
-{"digest":"f69b7aba256a206180f0d9bf0fa07a5bbea31178e5ed350a0a6e17b81a5ae61b","do":"step 8: The leftover magnesium","i":7,"step":1969}
-{"digest":"130fb8290b13bb22d68cfded7a293ddcd82fb33a69afc9b28c636b9a5c83c8a8","do":"step 9: The funnel on the flask","i":8,"step":1969}
+{"digest":"0f5e1ff866ead8a170be8eb3f83e5ffbdc89fc09c3eb5e00292780142ce68bc7","do":"step 7: Magnesium","i":6,"step":1675}
+{"digest":"354a70c893b51bb85c59ca8f04d80f110b49964dafafd13e7a4273ad58621768","do":"step 8: The leftover magnesium","i":7,"step":1969}
+{"digest":"2cbd27eaba6d747012731963a7d9fef26368216d17b74fc0ecb60ec14058b5fc","do":"step 9: The funnel on the flask","i":8,"step":1969}
 {"digest":"6e8c195e2a3f224bb0ecd2dd4e58b3f7b509665dda98dc11ab4b6ed4c7d5d336","do":"step 10: Pour it through","i":9,"step":2098}
 {"digest":"77e5dd19a3a6b2963bc8a4854ab44457ec05549e402a286c5797675ac8aa827a","do":"step 11: The rest of the copper","i":10,"step":2098}
 {"digest":"13f83a2108930935018d3ff6df57c06285b5aaff84ba49a94909114e03b48905","do":"step 12: Until it has drained","i":11,"step":2446}
