@@ -323,7 +323,7 @@ TEST_CASE("a drain that keeps some leaves just that, whatever the step its last 
 		}
 		const CellState &stands = sim.world().snapshot_cell(upper);
 		const double left = cell_liquid_volume(builtin_species(), stands, thermal_state(builtin_species(), stands, &sim.world().open_meta()).temperature, false);
-		CHECK(left == testing_support::within(keeps, 1e-3 * keeps));
+		CHECK(left == testing_support::within(keeps, 1e-3, 0.0));
 		const double share = sim.world().amount(upper, builtin::water).mol() / 2.0;
 		CHECK(sim.world().amount(upper, builtin::sodium_ion).mol() == doctest::Approx(0.01 * share).epsilon(2e-3));
 	}
