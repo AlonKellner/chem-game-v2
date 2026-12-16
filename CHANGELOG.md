@@ -12,6 +12,8 @@
   - The air a jet draws in keeps its share of the gas as the gas is turned down (measured: the Bureau of Standards,
     1921), so the collar alone sets the mixture.
   - A command (`collar`), a quantity and a tutorial's conditions; by the arrows, typed, and read out.
+  - The dark specks by a flame's corners under a flask are gone (there since Stage 320): a rounding slip where a flame is
+    mixed from two solved gaps.
 
 ## Unreleased (2026-12-15, Stage 514; a Bunsen burns its gas)
 

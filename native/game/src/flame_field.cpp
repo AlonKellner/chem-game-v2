@@ -132,6 +132,13 @@ double Field::total(int c) const {
 
 namespace {
 
+// t of the way from a to b, each by its own share: a + t (b - a) loses a b far dimmer than a (a float's difference), and
+// a cell whose mean was lost while its harmonics were not was drawn at their ratio, a black or cyan speck beside the
+// flame (Stage 523). By shares a mix of lights never under nought is never under nought, each harmonic within twice its mean
+float between(float a, float b, double t) {
+	return static_cast<float>((1.0 - t) * static_cast<double>(a) + t * static_cast<double>(b));
+}
+
 // a list of rungs (by their parameter, rising) read at a parameter
 Field at_rungs(const std::vector<Rung> &r, double param) {
 	Field f;
@@ -161,9 +168,9 @@ Field at_rungs(const std::vector<Rung> &r, double param) {
 	f.half_width_m = a.half_width_m + t * (b.half_width_m - a.half_width_m);
 	f.height_m = a.height_m + t * (b.height_m - a.height_m);
 	for (size_t i = 0; i < f.grid.size(); ++i) {
-		f.grid[i] = static_cast<float>(a.mean[i] + t * (b.mean[i] - a.mean[i]));
+		f.grid[i] = between(a.mean[i], b.mean[i], t);
 		for (size_t w = 0; w < static_cast<size_t>(WAVES); ++w) {
-			f.wave[w][i] = static_cast<float>(a.wave[w][i] + t * (b.wave[w][i] - a.wave[w][i]));
+			f.wave[w][i] = between(a.wave[w][i], b.wave[w][i], t);
 		}
 	}
 	return f;
@@ -175,9 +182,9 @@ Field mixed(const Field &a, const Field &b, double t) {
 	f.half_width_m = a.half_width_m + t * (b.half_width_m - a.half_width_m);
 	f.height_m = a.height_m + t * (b.height_m - a.height_m);
 	for (size_t i = 0; i < f.grid.size(); ++i) {
-		f.grid[i] = static_cast<float>(a.grid[i] + t * (b.grid[i] - a.grid[i]));
+		f.grid[i] = between(a.grid[i], b.grid[i], t);
 		for (size_t w = 0; w < static_cast<size_t>(WAVES); ++w) {
-			f.wave[w][i] = static_cast<float>(a.wave[w][i] + t * (b.wave[w][i] - a.wave[w][i]));
+			f.wave[w][i] = between(a.wave[w][i], b.wave[w][i], t);
 		}
 	}
 	return f;

@@ -56,6 +56,16 @@ modelled, the game's tap being the bench's.
 - **Two sides are enough.** Ten points half-way between the line and a side were solved (free) and held to what is read
   there. Where the mixture burns, the height is within 3 % at eight of them and 9 % at the other two. The soot's light is
   within 27 %, its tip up to a fifth low: half-way open with the air shut, 258 mm read where 285 is solved.
+- **Dark specks by a flame's corners** under a flask (the user's, 2026-12-16; since Stage 320). A flame under a floor is
+  mixed from two solved gaps, as `a + t (b - a)` in floats. Where one is bright and the next all but dark, `b` is lost in
+  the difference: the cell's mean came out 0 and its puff's harmonics (some 1e-11) did not. The pass draws a puff as its
+  column over its mean, so those pixels were some -1e6 of red and 1e6 of blue, shown black or cyan, in and out with the
+  puff. 164 of 1,560 valves and gaps tried had such a cell; with a valve at 0.3 and the flask at 0.30 to 0.45 of the free
+  flame, 12 to 52 pixels showed it. Each is mixed by its own share now, in doubles: nothing is lost, and Stage 498's bound (a
+  harmonic within twice its mean) holds of every mix as of every rung. No shader changed. Held by
+  `test_flame_flicker.cpp`. Looked at and not it: the shimmer (it moves the wall's lines, no more), a pixel's
+  corrections, single precision, a valve or a flask moved in mid-puff. (Bright blue light is drawn deeper than the pale wall
+  where the room is dim, by Stage 82's choice: hue kept, scaled to the display.)
 - **Cost.** 70 rungs more, some 6 MB of the program (a rung is 86 kB).
 
 ## 6. Open
