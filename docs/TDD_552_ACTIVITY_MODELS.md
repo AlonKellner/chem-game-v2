@@ -39,14 +39,20 @@ density of a solution come from one function, and a column's state of rest is th
 | `at_kelvin` | What it adds at the mixture's own temperature |
 | `volume` | Each particle's and each liquid's partial molar volume of mixing |
 
+A fifth question, `apart`, is NRTL's alone: the liquids a mixture parts into, where they will not mix.
+
 **Order.** The models are asked in the list's order, which is today's, because sums of floating-point numbers depend on it.
 
 ## 3. Tests
 
-- Over every model of the list, at several mixtures: its ln γ and the solvent's share obey Gibbs and Duhem; its partial
-  volumes sum to the volume; a table without its parameters gets exactly nothing from it.
+- Over every model of the list, at seven mixtures: each species' ln γ, its slope and curve in temperature and its partial
+  volume are the derivatives of one energy by that species' amount, within 1e-6 (Gibbs and Duhem's relation is the same
+  statement). A model that gives nothing in any of the mixtures fails too: it needs one it speaks of.
+- A table without a model's parameters gets exactly nothing from it. A mixture's volume is its species' partial volumes
+  over their amounts. A listed part of the particles gives what the whole does, to the bit.
 - The test fires on a model broken on purpose.
-- ctest: `thermo.cpp` names no model.
+- ctest `excess_behind_interface`: no source of the core but the models' own reads a model's parameters. Two do by their
+  nature: `species.cpp` makes the table, `invariants.cpp` works two liquids' equilibrium out apart from the model.
 
 ## 4. How "nothing changes" is shown
 
@@ -62,7 +68,7 @@ density of a solution come from one function, and a column's state of rest is th
 | Phase | What | State |
 |---|---|---|
 | A | Scope | done |
-| B | The mixture and the list; Pitzer out of `thermo.cpp` | |
-| C | Born, NRTL, Redlich and Kister | |
-| D | The tests over the list | |
+| B | The mixture and the list; Pitzer out of `thermo.cpp` | done |
+| C | Born, NRTL, Redlich and Kister | done |
+| D | The tests over the list | done |
 | E | §4's checks, documents | |
