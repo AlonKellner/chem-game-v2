@@ -141,12 +141,12 @@ auto Lab::Impl::follow_burners() -> void {
 		x.gas.vessel_j += vessel_w(x) * seconds;
 		x.gas.plume_j += edge_w(x.gas.plume, x.cell) * seconds;
 		x.gas.light_j += edge_w(x.gas.radiates, x.cell) * seconds;
-		// (Stage 531) its gas fed from a main that holds some, and none of it burned: no oxygen left in the room's air, and
-		// its flame is out
+		// (Stage 531) its gas fed from a main that holds some, and less than half of it burned: no oxygen left in the room's
+		// air but what comes to it from elsewhere, and its flame is out
 		const Edge &feed = world().edges()[static_cast<size_t>(x.gas.feed.index)];
-		if (x.gas.stands != Item::OUT && feed.open && feed.feed > 0.0 && seconds > 0.0 && !(released > 0.0) && knob_on(x, knobs::Knob::BurnerGas) && world().snapshot_cell(x.gas.main).amount[static_cast<size_t>(chem::builtin::methane.index)] > 0) {
+		if (x.gas.stands != Item::OUT && feed.open && feed.feed > 0.0 && seconds > 0.0 && released < 0.5 * feed.feed * flame::methane_j_mol(table()) && knob_on(x, knobs::Knob::BurnerGas) && world().snapshot_cell(x.gas.main).amount[static_cast<size_t>(chem::builtin::methane.index)] > 0) {
 			x.gas.stands = Item::OUT;
-			note(Notice::Warning, x.id, x.id + "'s flame goes out: the room's air has no oxygen left for it; its gas goes unburnt into the room until it is shut");
+			note(Notice::Warning, x.id, x.id + "'s flame goes out: the room's air has too little oxygen left for it; its gas goes unburnt into the room until it is shut");
 		}
 	}
 }

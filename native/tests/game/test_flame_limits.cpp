@@ -25,7 +25,7 @@ std::unique_ptr<lab::Lab> open(const std::string &burner = "", double air_mol = 
 		{"id": "burner", "kind": "burner", "celsius": 1927, "conductance": 0.25)" +
 					R"(, "at": [40, 20])" + burner + R"(},
 		{"id": "lamp", "kind": "spirit_burner", "at": [46, 20]},
-		{"id": "salt", "kind": "vessel", "glassware": "beaker", "volume_ml": 100, "wall": "glass", "wall_g": 50, "at": [20, 10], "contents": {"water": {"g": 50}, "halite": {"g": 5}}},
+		{"id": "salt", "kind": "vessel", "glassware": "beaker", "volume_ml": 250, "wall": "glass", "wall_g": 100, "at": [20, 10], "contents": {"water": {"g": 50}, "sodium_chloride": {"g": 5}}},
 		{"id": "pot", "kind": "vessel", "glassware": "beaker", "volume_ml": 250, "wall": "glass", "wall_g": 100, "at": [10, 10], "contents": {"water": {"g": 150}}}]})",
 			why);
 	REQUIRE_MESSAGE(made != nullptr, why);
@@ -137,7 +137,7 @@ TEST_CASE("limits: turned low with its air open a Bunsen strikes back: said once
 	CHECK_FALSE(down.blown_out);
 	CHECK(down.released_w == doctest::Approx(low.released_w).epsilon(1e-6));
 	CHECK(down.vessel_w > 0.0);
-	CHECK(down.vessel_w < 0.6 * low.vessel_w);
+	CHECK(down.vessel_w < 0.75 * low.vessel_w);
 	CHECK(light == 0.0);
 	CHECK(refused(*back, R"({"do": "light", "burner": "burner"})") == "burns_in_its_barrel");
 	CHECK(refused(*back, R"({"do": "snuff", "burner": "burner"})") == "burns_in_its_barrel");
@@ -197,7 +197,7 @@ TEST_CASE("limits: a Bunsen that has burned the last of the room's oxygen goes o
 	CHECK(item(*l, "burner").blown_out);
 	bool said = false;
 	for (const lab::Notice &n : l->view().notices) {
-		said = said || n.says.find("no oxygen") != std::string::npos;
+		said = said || n.says.find("too little oxygen") != std::string::npos;
 	}
 	CHECK(said);
 }

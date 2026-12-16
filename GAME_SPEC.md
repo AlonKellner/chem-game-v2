@@ -6088,7 +6088,8 @@ input to them, and a session script is a list of them.
     its valve under some 12 % it **strikes back**: warned of, never refused. It then burns inside its barrel, with no
     flame over its mouth and less heat for what stands there, however it is turned, until its gas is shut; opened again,
     it lights at its mouth. `snuff` **blows it out**, its gas still on, and the gas goes unburnt into the room, warned
-    of; `light` holds a match to its mouth; it goes out too where the room's oxygen runs out. A Bunsen on its mains is
+    of; `light` holds a match to its mouth; it goes out too where the room's oxygen runs out (less than half
+    of its gas burns over a step). A Bunsen on its mains is
     never blown off: wide open its stream's gradient is 1,229 1/s, under half of the 3,051 that takes. While its air goes
     with its gas it neither strikes back nor blows off at any valve. Its view: `struck_back`, `blown_out`; saved
     (`gas_stands`) and digested where it is not at its mouth. The knob H12 off, it has no limits.

@@ -2516,7 +2516,7 @@
               "const": "light"
             },
             "burner": {
-              "description": "(Stage 124) a spirit burner",
+              "description": "(Stage 124) a spirit burner; (Stage 531) a Bunsen whose gas is on and whose flame is out",
               "type": "string"
             }
           },
@@ -2534,7 +2534,7 @@
               "const": "snuff"
             },
             "burner": {
-              "description": "a spirit burner",
+              "description": "a spirit burner: its cap put on; (Stage 531) a Bunsen: its flame blown out, its gas still on",
               "type": "string"
             }
           },

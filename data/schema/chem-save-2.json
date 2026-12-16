@@ -812,6 +812,9 @@
         "gas": {
           "$ref": "#/$defs/item_s_gas"
         },
+        "gas_stands": {
+          "type": "integer"
+        },
         "gas_heat": {
           "type": "array",
           "items": {

@@ -29,7 +29,7 @@ A lab Bunsen (13 mm, 1,750 mL/min of methane wide open) with its air wide open, 
   little of a full one's. The rest meets what stands over the mouth. It stays there however its valve is turned, as a
   real one does, until its gas is shut. Opened again, it lights at its mouth.
 - **Out** (2). Its gas goes unburnt into the room's air. By `snuff` (a person blows it out, "blow out" on the screen), by
-  being blown off, or where the room's air has no oxygen left for it. `light` holds a match to its mouth ("light").
+  being blown off, or where the room's oxygen runs out: less than half of its gas burns over a step. `light` holds a match to its mouth ("light").
 - Both are warned of, neither refused. `light` and `snuff` are refused where they mean nothing: inside its barrel, lit
   already, out already.
 - **The knob H12** (`burner.limits`) off: it burns at its mouth whatever its stream, as before this stage.
@@ -49,6 +49,7 @@ A lab Bunsen (13 mm, 1,750 mL/min of methane wide open) with its air wide open, 
   share of the heat goes straight to the room's air here; nothing burns a hand.
 - **A struck-back flame's air is what it was.** A real one draws less, and burns with a smell and some carbon monoxide.
 - **A lifted flame** (off its rim, still burning) is not drawn: between holding and blown off there is nothing between.
+- **It burns to the last of the room's oxygen.** A real flame goes out while there is still a good part of it left.
 - **Gas in the room does nothing**: it does not collect under the ceiling, and cannot be lit.
 - **A boil-over does not put a flame out**, though what runs over a brim is there to (Stage 264).
 - A tutorial cannot ask whether a flame has struck back; its conditions are the valve's and the collar's.
