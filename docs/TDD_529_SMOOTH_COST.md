@@ -7,21 +7,43 @@ but one fault mended (§4).
 
 ## 1. The numbers
 
-On this machine, 4 threads, under other sessions' load:
+**Stage 526's walk against this one**, on this machine, 4 threads, under other sessions' load:
 
 | | Stage 526 | Stage 529 |
 |---|---|---|
-| `precipitate`, its first 130 frames | 310 s, 10.2 million samples | 19.5 s, 0.81 million |
-| `precipitate` whole (2,068 frames) | not finished (40 min: 122 frames, on a runner) | 91 s, 21.7 million samples |
-| `boiling_point` whole (2,514 frames) | 21 min on a runner, at a reach of four | 28 s |
+| `precipitate`, its first 130 frames | 310 s, 10.2 million samples | 19.5 s, 0.81 million (before the last cut, several frames in one) |
+| `precipitate` whole (2,068 frames) | not finished (40 min: 122 frames, on a runner, at a reach of four) | 10.3 million samples, 151 s on a runner |
+| `boiling_point` whole (2,514 frames) | 21 min on a runner, at a reach of four | 4.5 million samples, 60 s on a runner |
 
 The 130 frames hold changes at once in the same 19 frames of the play, 111 to 129, with every frame walked (`--every`,
-49 s, with the final build). As it runs by default 6 are walked and 13 counted with them. The change named in a frame is
-not always the same one: a carried bottle hops several times in a frame, the walk tells one violation a frame, and which
-it meets first depends on the tiles it follows (14 of the 19 are told at another moment of their frame).
+before the last cut). As it runs by default 6 are walked and 13 counted with them. The change named in a frame is not
+always the same one: a carried bottle hops several times in a frame, the walk tells one violation a frame, and which it
+meets first depends on the tiles it follows (14 of the 19 are told at another moment of their frame).
 
-Where `precipitate`'s 91 s go: 47 s the estimate's samples, 12 s the truth's, the rest playing 11,712 frames again to
-stand where a hand was at work.
+**Twelve experiments walked whole on the runners** (Linux, four cores), without the last cut and with it:
+
+| Experiment | Seconds | Million samples | Found (and frames like them) |
+|---|---|---|---|
+| `alum` | 1,074 → 820 | 120 → 36 | 21 → 21 |
+| `demo` | 637 → 637 | 80 → 77 | 20 (1) → 20 (1) |
+| `ksp` | 755 → 578 | 64 → 34 | 34 (15) → 34 (15) |
+| `flames` | over 1,800 → 504 | → 168 | → 10 (44) |
+| `crystal_violet` | 292 → 337 | 46 → 40 | 115 (724) → 96 (519) |
+| `titration` | 348 → 259 | 20 → 12 | 17 (20) → 17 (20) |
+| `lechatelier` | 208 → 258 | 19 → 13 | 57 (184) → 57 (184) |
+| `solubility` | 746 → 228 | 244 → 37 | 17 (8) → 17 (8) |
+| `precipitate` | 224 → 151 | 22 → 10 | 30 (57) → 30 (57) |
+| `electroplating` | 62 → 68 | 16 → 4 | 2 → 2 |
+| `freezing_point` | 85 → 67 | 6.8 → 5.9 | 20 (33) → 20 (33) |
+| `boiling_point` | 52 → 60 | 5.5 → 4.5 | 6 (23) → 6 (23) |
+
+Two runs on two sets of runners: seconds vary by a fifth or so between them where the work is the same; samples do not.
+Where both finished, the frames found are the same but in `crystal_violet`: its lost frames are all of one fault (§3),
+which is still found 80 times.
+
+**What it comes to**: 3,966 s for the twelve, 5.5 minutes each. The 79 at that rate would be some seven hours of a
+runner (an estimate: the other 67 were not walked). What is left is as much playing as reading: `alum` plays for 535 of
+its 820 s, `demo` for 322 of 637.
 
 ## 2. What was cut, each with what it can miss
 
@@ -50,14 +72,15 @@ would take a frame for a like one without knowing that it moved the picture at a
 
 ## 3. What the whole walks found
 
-`boiling_point`: 6 findings and 23 frames like them. `precipitate`: 30 and 57 like them.
-
+- **`crystal_violet`, step 8 ("The violet fades"): the two cuvettes blink.** 24 samples of one tile in each, by up to 45
+  on the eye metric, there and gone in frame after frame for seconds (hundreds of frames). The fault of these most worth
+  mending. What blinks was not looked into.
 - **A thing taken from the cabinet is there whole** (62 of a tile's 64 samples), and for 9 to 14 frames after.
 - **At "Two low flames", "Full flame" and "Flame off"** 17 to 22 tiles change at once, by 78 on the eye metric. Stage 526
   saw the first of these as the tripod gone from under its beaker (its Open 11); the others were not looked at.
 - **A vessel picked up, carried and put down** moves in hops, as Stage 526 found.
 
-None is mended here. A list by experiment is the survey's, with the record.
+None is mended here. The other findings were counted and not looked at; a list by experiment is the survey's.
 
 ## 4. A fault of the game, mended
 
@@ -70,10 +93,15 @@ to 3 entries, and still refuses three that name nothing.
 
 ## 5. Open
 
-1. **Where the walk rides**: in the person runs of `verify`, or in entries of its own. Decided by the survey's times.
+1. **Where the walk rides.** By §1 it is too dear for the person runs of `verify` (some 51 minutes for all 79) or for
+   every land (some two hours of runners a train). Proposed: entries of its own, run by main's verification and by
+   hand, and a few short plays in the fast tier. For the user to decide.
 2. **The record of standing violations and its gate**, plays for what no tutorial reaches, the survey of every
    experiment (Stage 526 §8, B2 and B3).
 3. Stage 526 §7's items 3 to 8, 10 and 11 stand. Its 1, 9 and 12 are this stage's.
+4. **A screen played again does not always stand at the first one's time.** Once or more in `alum` and in `demo` the lab
+   of the second screen was at another tick of its clock than the first had been there. The walk says so and goes on;
+   a finding after it may not be the play's own. Not looked into.
 
 ## 6. Phases
 
@@ -82,5 +110,5 @@ to 3 entries, and still refuses three that name nothing.
 | 1 | The cuts, each held to the same findings | done |
 | 2 | The self-test: few tiles find what every tile finds; like frames counted; a hand's act begins afresh | done |
 | 3 | The fault of §4 and its test | done |
-| 4 | Costs on the runners | |
+| 4 | Costs on the runners | done: twelve experiments (§1) |
 | 5 | Signed off | |

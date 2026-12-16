@@ -3,9 +3,9 @@
 ## Unreleased (2026-12-16, Stage 529; the check that nothing changes at once made cheap)
 
 - `docs/TDD_529_SMOOTH_COST.md` (R-SMOOTH-1; GAME_SPEC §12.8, §18 SM1). No digest, record or picture moved.
-  - **A whole experiment is walked in a minute or two**, where it took from twenty minutes to hours: `boiling_point` in
-    28 s, `precipitate` in 91 s (four threads). Changes are found in the same frames
-    as before (checked over `precipitate`'s first 130).
+  - **A whole experiment can be walked**: one to fourteen minutes on a runner, 5.5 on the mean of twelve, where it took
+    from twenty minutes to hours. Changes are found in the same frames, but that a flicker is counted fewer times.
+  - **Found by it:** the two cuvettes of `crystal_violet` blink as the violet fades. Not mended here.
   - A fault that comes frame after frame (a vessel carried in hops) is told once, with how many frames were like it;
     `chem_tool smooth ID --every` walks them all.
   - **A game kept while its readings are being logged opens again.** It was refused where a report's answer could not
