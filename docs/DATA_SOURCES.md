@@ -2591,7 +2591,7 @@ fuel's goes as its share of the stream (used here) and against its smoke point a
 methane 0.7 kg/(m^3 s), some fifteen times what its flames show; the paper says itself that it fails the lightly sooting
 fuels. So 0.048 kg/(m^3 s) is fitted to the two larger of NIST's steady methane flames, below, and forming is divided by
 1 + (x / 0.8 per second)^2, x the mixture's scalar dissipation: without it soot starts at the burner's rim, where the
-flame is in fact blue. Ethanol's is methane's, for want of its own: a spirit burner's soot is drawn as bright as it was.
+flame is in fact blue. Ethanol's is methane's, for want of its own: a spirit burner's soot is drawn twice as bright as it was, as a Bunsen's is.
 
 **The flames they are held to (measured).** NIST (BFRL, "Diffusion Flame Measurements", K. C. Smyth and others; the
 Internet Archive's copy of 2005-02-05 of fire.nist.gov's NotesB.html and its files Ch4-s-40, Ch4-s-78 and Ch4-s-101):

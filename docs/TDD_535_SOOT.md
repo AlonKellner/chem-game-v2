@@ -99,7 +99,7 @@ harmonics of a flash ring: a puff under a gauze was a stack of discs. Each soot'
 - **535.2** The smoke point is T-BURN-8's, with the fuels that smoke. Tried here on ethylene: soot that cools by its own
   glow with no heat led back to it cools by 600 K, and the flame smokes at a flow where NIST's does not. Its heat must
   diffuse as the gas's does.
-- **535.3** Ethanol forms soot at methane's rate, and a spirit burner's is drawn as bright as it was.
+- **535.3** Ethanol forms soot at methane's rate, and a spirit burner's is drawn by the same match as a Bunsen's.
 - **535.4** How bright soot is drawn is a choice (`match` `soot_light`, twice Stage 82's cone). By Planck's law and the
   soot solved, a small yellow flame's is some 6 times the room's white, and under a glass some 60: the eye that Stage 90
   gives the screen would close on it and darken the room, as it did at 3 times the cone.
