@@ -110,6 +110,26 @@ void Simulation::index_reactions() {
 	rated_by_ = rated_by_species(world_.species(), reactions_);
 	fast_by_ = equilibria_by_species(world_.species(), equilibria_);
 	remained_known_ = false;
+	// (Stage 532) a solid and its own gas alone, and the liquid that is the same substance's
+	const SpeciesTable &table = world_.species();
+	const auto passes = [&](const Reaction &r, Phase from, int32_t &condensed, int32_t &gas) {
+		condensed = gas = -1;
+		for (const Term &t : r.terms()) {
+			const Phase phase = table.species(t.species).phase;
+			condensed = phase == from ? t.species.index : condensed;
+			gas = phase == Phase::Gas ? t.species.index : gas;
+		}
+		return r.terms().size() == 2 && condensed >= 0 && gas >= 0;
+	};
+	own_liquid_.assign(reactions_.size(), -1);
+	for (size_t r = 0; r < reactions_.size(); ++r) {
+		int32_t solid = -1, vapour = -1, liquid = -1, gas = -1;
+		if (passes(reactions_[r], Phase::Solid, solid, vapour)) {
+			for (const Reaction &e : equilibria_) {
+				own_liquid_[r] = passes(e, Phase::Liquid, liquid, gas) && gas == vapour ? liquid : own_liquid_[r];
+			}
+		}
+	}
 }
 
 // (Stage 386) each rated reaction's state per cell moved to its place in the lists as they are now, by its id: where
@@ -296,6 +316,18 @@ double primary_nucleation(const Kinetics &kinetics, double ln_s) {
 }
 
 namespace {
+
+// (Stage 532) what a mole of the liquid a first crystal comes in weighs, kg: a pure liquid's own freezing (nothing
+// dissolved in what it names) its own, a crystal out of a solution water's
+double melt_kg(const SpeciesTable &table, const Reaction &reaction) {
+	for (const Term &t : reaction.terms()) {
+		const Phase phase = table.species(t.species).phase;
+		if (phase != Phase::Liquid && phase != Phase::Solid) {
+			return 0.018015;
+		}
+	}
+	return static_cast<double>(table.molar_mass_ug(reaction.kinetics().in)) / 1e9;
+}
 
 // (Stage 87) the cell's liquid, quanta (what `molality` reads a species' amount against)
 double liquid_quanta(const SpeciesTable &table, const CellState &cell) {
@@ -776,7 +808,7 @@ bool Simulation::rate_driver(CellId cell, size_t r, bool &forward, double &drive
 			}
 			const double excess = a / rt < 700.0 ? exp(a / rt) - 1.0 : 1e300;
 			const double mol = static_cast<double>(state.amount[in]) * MOL_PER_QUANTUM;
-			nuclei = kinetics.nucleation > 0.0 ? kinetics.nucleation * liquid * MOL_PER_QUANTUM * 0.018015 * primary_nucleation(kinetics, a / rt) : 0.0;
+			nuclei = kinetics.nucleation > 0.0 ? kinetics.nucleation * liquid * MOL_PER_QUANTUM * melt_kg(table, reaction) * primary_nucleation(kinetics, a / rt) : 0.0;
 			if (kinetics.secondary > 0.0 && dissipation > 0.0 && state.amount[in] > 0 && !world_.ideal(Ideal::Secondary, cell)) {
 				nuclei += kinetics.secondary * dissipation * mol * static_cast<double>(table.molar_mass_ug(kinetics.in)) * 1e-9 * pow(excess, kinetics.secondary_order);
 			}
@@ -1041,9 +1073,12 @@ void Simulation::react(bool again) {
 				const RateOrder &order = kinetics.orders[static_cast<size_t>(o)];
 				unordered = unordered || (order.order > 0.0 && state.amount[static_cast<size_t>(order.species.index)] == 0);
 			}
+			// (Stage 532) A solid in its own melt is wet with it: its surface meets the liquid, whose evaporation is the
+			// substance's way to the gas (at the melting point both have one vapour pressure). Dry, it gives its own
+			const bool wet = own_liquid_[r] >= 0 && state.amount[static_cast<size_t>(own_liquid_[r])] > 0;
 			// nothing of the solid, and nothing to nucleate it from: no probe needed. (Stage 425) A wall's deposit sublimes by the
 			// wall's face to a gas (deposit_on_walls), never in the wall's own cell, which holds no gas
-			if (unordered || (kinetics.walls && have > 0 && wall_face(cell)) || (have == 0 && !(surface && kinetics.nucleation > 0.0 && feasible_extent(state, reaction.terms(), true) > 0))) {
+			if (unordered || wet || (kinetics.walls && have > 0 && wall_face(cell)) || (have == 0 && !(surface && kinetics.nucleation > 0.0 && feasible_extent(state, reaction.terms(), true) > 0))) {
 				remainder = 0.0;
 				nucleation_remainder = 0.0;
 				continue;
@@ -1125,7 +1160,7 @@ void Simulation::react(bool again) {
 					const double excess = ra / rt < 700.0 ? exp(ra / rt) - 1.0 : 1e300; // S - 1
 					// from the solution (primary), and (Stage 66) bred from the crystals there by the stirring (secondary:
 					// fragments its turning chips off them, each grown from one quantum)
-					const double primary = kinetics.nucleation > 0.0 ? kinetics.nucleation * liquid * MOL_PER_QUANTUM * 0.018015 * primary_nucleation(kinetics, ra / rt) : 0.0;
+					const double primary = kinetics.nucleation > 0.0 ? kinetics.nucleation * liquid * MOL_PER_QUANTUM * melt_kg(table, reaction) * primary_nucleation(kinetics, ra / rt) : 0.0;
 					// (Stage 270, K4 off) stirring breeds none
 					const double bred = kinetics.secondary > 0.0 && dissipation > 0.0 && rhave > 0 && !world_.ideal(Ideal::Secondary, cell)
 							? kinetics.secondary * dissipation * mol * static_cast<double>(table.molar_mass_ug(kinetics.in)) * 1e-9 * pow(excess, kinetics.secondary_order)
