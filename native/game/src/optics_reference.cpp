@@ -1800,6 +1800,23 @@ double landing_slope(const OpticsScene &scene, double x, double y, double nm) {
 	return slope;
 }
 
+// (Stage 530) How far the truth's landing moves where its ray starts `by` of a pixel to one side or another, the furthest of
+// the four that go its own way: the slope where the ray is. Over a whole pixel (landing_slope) its neighbours go other ways,
+// or never land, and a ray guided round a vessel's glass and ice (Stage 490: a bed seen through lets it) is magnified a
+// million times and more between them.
+double landing_moves(const OpticsScene &scene, double x, double y, double nm, const OpticsRay &exact, double by) {
+	double most = 0.0;
+	for (const double side : { -by, by }) {
+		for (const bool across : { true, false }) {
+			const OpticsRay near = optics_exact_ray(scene, across ? x + side : x, across ? y : y + side, nm);
+			if (near.lands && near.bent == exact.bent && near.route[0] == exact.route[0] && near.route[1] == exact.route[1]) {
+				most = std::max({ most, std::fabs(near.x - exact.x), std::fabs(near.y - exact.y) });
+			}
+		}
+	}
+	return most;
+}
+
 } // namespace
 
 std::string check_O9(const OpticsScene &scene, int x0, int y0, int x1, int y1, int step, OpticsRayOf ray) {
@@ -1857,7 +1874,10 @@ std::string check_O9(const OpticsScene &scene, int x0, int y0, int x1, int y1, i
 					}
 					loose += worst > 1.0 ? 1 : 0;
 					const double place = mine.lands ? std::max(std::fabs(mine.x - exact.x), std::fabs(mine.y - exact.y)) / reach : 0.0;
-					if (place > LOOSE || thrown > THROWN) {
+					// (Stage 530) past that too, it is the truth's ray still where the truth's own, started a millionth of a pixel of the
+					// screen to one side, lands as far off
+					const bool magnified = place > LOOSE && std::max(std::fabs(mine.x - exact.x), std::fabs(mine.y - exact.y)) <= landing_moves(scene, px, py, nm, exact, PLACE);
+					if ((place > LOOSE && !magnified) || thrown > THROWN) {
 						std::snprintf(buffer, sizeof buffer, "O9: the ray at (%.1f, %.1f), %.0f nm lands at (%.6f, %.6f), the truth's at (%.6f, %.6f); it passes %.8f, the truth's %.8f; its chord %.7f cm, the truth's %.7f", px,
 								py, nm, mine.x, mine.y, exact.x, exact.y, mine.bent > 0 ? mine.pass[0] : 1.0, exact.bent > 0 ? exact.pass[0] : 1.0, mine.bent > 0 ? mine.chord[0] : 0.0,
 								exact.bent > 0 ? exact.chord[0] : 0.0);

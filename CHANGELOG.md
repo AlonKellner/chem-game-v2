@@ -23,6 +23,13 @@
   - **`density_column`** (year 1): four tinted salt solutions laid gently in a cylinder, six kinds of bead each
     resting on the first liquid denser than it.
 
+## 0.530.0 (2026-12-16, Stage 530; a ray its vessel magnifies a million times is held where it is)
+
+- `docs/TDD_530_A_RAY_MAGNIFIED.md` (GAME_SPEC §18 O9). No pixel changes, no record, no digest: the check was wrong, not the picture.
+  - **Main's thorough runs pass again in the freezing point's ice bath.** Crushed ice is seen through since Stage 490; a ray
+    guided round the bath's glass lands a million pixels on for a pixel of the screen, and O9 held it as if it did not.
+  - Such a ray is held to a millionth of a pixel of the screen by the truth's own ray started that far to a side.
+
 ## 0.527.2 (2026-12-16, Stage 521; a fuller picture where the frame has room, without the hitch)
 
 - `docs/TDD_521_LIFTS_IN_TURNS.md` (T-REN-ZOOM-10; GAME_SPEC §12.3, §18 O40; R-GPU-5, R-GPU-1). The lab is as it was.
