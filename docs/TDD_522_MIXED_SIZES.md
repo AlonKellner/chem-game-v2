@@ -27,7 +27,8 @@ as held up.
    conical tube's tip is 0.7 mm² against its body's 167: nearly nothing landed, and the cloud thickened instead. Grains
    that meet a steep wall slide down it to the bed. Now the cloud clears over the widest section it fills, which is
    Ponder, Nakamura and Kuroda's law for settling between inclined walls, and it keeps its share. In a cylinder nothing
-   changes.
+   changes; a beaker's rounded foot, half its body's section, held its bed back too: the precipitate bench's cloud over
+   10 mL of base clears in 75 s, where it took some 95.
 2. **A spun cloud thins as it falls.** What stands further out falls faster, so grains part as they go. Stage 316's one
    front had it; Stage 513's several sizes did not. Now what is held is thinner by 1 + g d, d how far it has fallen and
    g how much the field grows a unit of depth.

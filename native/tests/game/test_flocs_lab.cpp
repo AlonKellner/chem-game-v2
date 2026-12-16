@@ -278,8 +278,9 @@ TEST_CASE("flocs: zone settling: a cloud settles by height onto a bulky sludge t
 	}
 	MESSAGE("the most of its " << HEIGHTS << " heights changed in 5 s: " << most_at_once << " (at " << most_at << " s); cleared at " << cleared / 60.0 << " min, its sludge at " << sludge << ", packed to " << bed_was);
 	CHECK(most_at_once <= HEIGHTS / 2);
-	CHECK(cleared > 90.0); // (Stage 316, Kynch's zones: its flocs formed under the pour's stream in some 15 s, its cloud's top sinks
-	// to the sludge rising to meet it over a minute and a half, not seconds)
+	CHECK(cleared > 60.0); // (Stage 316, Kynch's zones: its flocs formed under the pour's stream in some 15 s, its cloud's top sinks
+	// to the sludge rising to meet it over a minute and more, not seconds; 75 s since Stage 522, its sludge no longer held to
+	// the beaker's narrower foot)
 	CHECK(sludge < 0.05); // (bulky: a tenth of a heap's packing at most)
 	CHECK(bed_was > sludge); // (and packing)
 	CHECK(bed_was < 0.5);
