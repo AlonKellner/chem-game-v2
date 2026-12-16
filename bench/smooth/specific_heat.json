@@ -1,0 +1,168 @@
+{
+	"format": "chem-smooth-record/1",
+	"id": "specific_heat",
+	"unresolved": 0,
+	"million_samples": 22,
+	"rows": [
+		{
+			"step": 1,
+			"title": "50 mL of cold water",
+			"thing": "cup",
+			"frames": 10,
+			"eye": 12.5,
+			"tiles": 8
+		},
+		{
+			"step": 1,
+			"title": "50 mL of cold water",
+			"thing": "the screen's own",
+			"frames": 2,
+			"eye": 18.0,
+			"tiles": 28
+		},
+		{
+			"step": 2,
+			"title": "Into the cup",
+			"thing": "cold",
+			"frames": 1,
+			"eye": 12.2,
+			"tiles": 29
+		},
+		{
+			"step": 2,
+			"title": "Into the cup",
+			"thing": "cup",
+			"frames": 1,
+			"eye": 11.0,
+			"tiles": 1
+		},
+		{
+			"step": 2,
+			"title": "Into the cup",
+			"thing": "cylinder",
+			"frames": 30,
+			"eye": 10.9,
+			"tiles": 24
+		},
+		{
+			"step": 2,
+			"title": "Into the cup",
+			"thing": "the screen's own",
+			"frames": 2,
+			"eye": 89.5,
+			"tiles": 30
+		},
+		{
+			"step": 3,
+			"title": "50 mL of warm water",
+			"thing": "the screen's own",
+			"frames": 2,
+			"eye": 12.4,
+			"tiles": 18
+		},
+		{
+			"step": 3,
+			"title": "50 mL of warm water",
+			"thing": "warm",
+			"frames": 1,
+			"eye": 17.7,
+			"tiles": 1
+		},
+		{
+			"step": 4,
+			"title": "The warm water settling",
+			"thing": "the screen's own",
+			"frames": 1,
+			"eye": 12.4,
+			"tiles": 20
+		},
+		{
+			"step": 6,
+			"title": "Mixed in the cup",
+			"thing": "cup",
+			"frames": 1,
+			"eye": 11.9,
+			"tiles": 1
+		},
+		{
+			"step": 6,
+			"title": "Mixed in the cup",
+			"thing": "cylinder",
+			"frames": 37,
+			"eye": 18.1,
+			"tiles": 24
+		},
+		{
+			"step": 6,
+			"title": "Mixed in the cup",
+			"thing": "the screen's own",
+			"frames": 2,
+			"eye": 89.5,
+			"tiles": 31
+		},
+		{
+			"step": 8,
+			"title": "The mixture's temperature",
+			"thing": "cup",
+			"frames": 1,
+			"eye": 11.9,
+			"tiles": 1
+		},
+		{
+			"step": 10,
+			"title": "Into the bath",
+			"thing": "dish",
+			"frames": 1,
+			"eye": 9.7,
+			"tiles": 11
+		},
+		{
+			"step": 10,
+			"title": "Into the bath",
+			"thing": "the screen's own",
+			"frames": 2,
+			"eye": 20.9,
+			"tiles": 14
+		},
+		{
+			"step": 11,
+			"title": "The bath on the burner",
+			"thing": "the screen's own",
+			"frames": 1,
+			"eye": 78.1,
+			"tiles": 5
+		},
+		{
+			"step": 14,
+			"title": "The bath's temperature",
+			"thing": "cup",
+			"frames": 1,
+			"eye": 36.5,
+			"tiles": 2
+		},
+		{
+			"step": 15,
+			"title": "The lump into the cup",
+			"thing": "bath",
+			"frames": 2,
+			"eye": 78.1,
+			"tiles": 46
+		},
+		{
+			"step": 15,
+			"title": "The lump into the cup",
+			"thing": "the screen's own",
+			"frames": 3,
+			"eye": 78.1,
+			"tiles": 317
+		},
+		{
+			"step": 17,
+			"title": "The highest temperature",
+			"thing": "cup",
+			"frames": 1,
+			"eye": 16.7,
+			"tiles": 1
+		}
+	]
+}

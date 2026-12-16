@@ -330,6 +330,9 @@ public:
 	static uint64_t carry_key(Process process, int32_t edge, int32_t species) {
 		return (static_cast<uint64_t>(process) << 56) | (static_cast<uint64_t>(static_cast<uint32_t>(edge) & 0xffffffu) << 24) | (static_cast<uint64_t>(species) & 0xffffffu);
 	}
+	// (Stage 544) whether a key's low part is a species (a save's are laid by their ids): all but a circuit's, whose
+	// interface's half-reaction or segment it is
+	static constexpr bool carries_species(uint64_t key) { return (key >> 56) != static_cast<uint64_t>(Process::Circuit); }
 	// a flow's whole quanta, toward nought, what is under one carried (reset where it turns or stops)
 	int64_t carry_over(uint64_t key, double quanta);
 

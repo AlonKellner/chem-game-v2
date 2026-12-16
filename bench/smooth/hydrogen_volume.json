@@ -1,0 +1,56 @@
+{
+	"format": "chem-smooth-record/1",
+	"id": "hydrogen_volume",
+	"unresolved": 0,
+	"million_samples": 30,
+	"rows": [
+		{
+			"step": 2,
+			"title": "The magnesium into the acid",
+			"thing": "jar",
+			"frames": 18,
+			"eye": 105.6,
+			"tiles": 6
+		},
+		{
+			"step": 2,
+			"title": "The magnesium into the acid",
+			"thing": "the screen's own",
+			"frames": 1,
+			"eye": 138.2,
+			"tiles": 14
+		},
+		{
+			"step": 3,
+			"title": "The syringe on its mouth",
+			"thing": "s",
+			"frames": 15,
+			"eye": 41.0,
+			"tiles": 3
+		},
+		{
+			"step": 3,
+			"title": "The syringe on its mouth",
+			"thing": "the screen's own",
+			"frames": 3,
+			"eye": 145.1,
+			"tiles": 28
+		},
+		{
+			"step": 4,
+			"title": "Collect it",
+			"thing": "the screen's own",
+			"frames": 1,
+			"eye": 43.3,
+			"tiles": 59
+		},
+		{
+			"step": 6,
+			"title": "Read it",
+			"thing": "the screen's own",
+			"frames": 2,
+			"eye": 132.5,
+			"tiles": 23
+		}
+	]
+}
