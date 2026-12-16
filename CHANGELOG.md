@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-16, Stage 544; an older save opens)
+## 0.545.1 (2026-12-16, Stage 544; an older save opens)
 
 - `docs/TDD_544_OLDER_SAVES.md` (GAME_SPEC §13, Save and load; §18 D2).
   - **A save made before the game gained a reaction opens.** Until now any change in the list of reactions refused it. Its
