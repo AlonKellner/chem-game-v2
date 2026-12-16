@@ -1,5 +1,15 @@
 # GAME_SPEC version history
 
+## 0.525.0 (2026-12-16, Stage 525; a step costs what its cells hold, whatever the size of the table)
+
+- `docs/TDD_525_COST_BY_WHAT_IS_HELD.md` (T-FND-5; R-GEN-4, R-CORE-2; GAME_SPEC §19 "Cost by what a cell holds"). No behaviour
+  changes: every digest, session and record is as it was.
+  - **A species table ten times the size costs a step 1.07 to 1.15 times as much,** where it cost 2.8 to 4.2 times.
+    Composing a frame costs the same.
+  - **A step on today's table costs 15 to 29 % less.** A cell stores only what it holds, and a reaction is asked only where it
+    could go.
+  - ctest `table_cost` holds both. `chem_tool pace --table N` and `study compose --table N` measure them.
+
 ## 0.524.0 (2026-12-15, Stage 524; main's sanitizers never one shard at a time)
 
 - `docs/TDD_524_SANITIZERS_THREE.md` (T-DEV). No behaviour of the lab changes, and no record does.
