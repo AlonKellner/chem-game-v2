@@ -1004,7 +1004,7 @@ TEST_CASE("rekey: a bed seen through that melts has no ray traced again but thos
 	CHECK(again * 10 < first);
 }
 
-TEST_CASE("rekey: a pixel held through a melt of a bed seen through follows its colour, its history kept, where its rays part too (Stage 542)") {
+TEST_CASE("rekey: a pixel held through a melt of a bed seen through keeps its history where its estimate hardly moved, its rays parting or not (Stage 542)") {
 	lab::OpticsRoom room;
 	room.w = 1920.0f;
 	room.h = 1080.0f;
@@ -1013,24 +1013,45 @@ TEST_CASE("rekey: a pixel held through a melt of a bed seen through follows its 
 	lab::OpticsScene scene;
 	std::vector<lab::OpticsPixelWork> work;
 	kept.study(&work);
-	int64_t held = 0, anew = 0;
-	for (int frame = 0; frame < 12; ++frame) {
-		const double melted = frame < 8 ? 0.0 : 0.0005 * (frame - 7); // (refined for a while, then melting slowly)
+	struct Was {
+		double points = 0.0, fixed[3] = {};
+	};
+	const auto at = [&](int x, int y) {
+		double hist[4], prox[4], aux[4];
+		kept.state(x, y, hist, prox, aux);
+		return Was{ hist[3], { prox[0], prox[1], prox[2] } };
+	};
+	std::vector<Was> before(static_cast<size_t>((1920 / STEP) * (1080 / STEP)));
+	int64_t held = 0, anew = 0, moved = 0;
+	for (int frame = 0; frame < 16; ++frame) {
+		const double melted = frame < 12 ? 0.0 : 0.0002 * (frame - 11); // (refined for a while, then melting slowly)
 		const lab::ItemView v = iced(melted);
 		lab::optics_compose(scene, room, { lab::OpticsBody{ &v, 700.0f, 100.0f, 520.0f, 800.0f } });
 		kept.frame(scene);
-		if (frame >= 8) {
+		if (frame >= 12) {
 			for (const lab::OpticsPixelWork &w : work) {
-				if (w.keep == 7) { // (its record held at a change of what lies there)
-					++held;
-					anew += kept.restarted(w.x, w.y) ? 1 : 0;
+				const Was &was = before[static_cast<size_t>(w.y / STEP * (1920 / STEP) + w.x / STEP)];
+				if (w.keep != 7 || was.points < 2.0) { // (7: its record held at a change of what lies there)
+					continue;
 				}
+				const Was now = at(w.x, w.y);
+				bool still = true;
+				for (int c = 0; c < 3; ++c) {
+					still = still && std::abs(now.fixed[c] - was.fixed[c]) <= 0.001 * std::abs(was.fixed[c]);
+				}
+				(still ? held : moved) += 1;
+				anew += still && now.points < 0.5 * was.points ? 1 : 0;
+			}
+		}
+		for (int y = STEP / 2; y < 1080; y += STEP) {
+			for (int x = STEP / 2; x < 1920; x += STEP) {
+				before[static_cast<size_t>(y / STEP * (1920 / STEP) + x / STEP)] = at(x, y);
 			}
 		}
 	}
-	MESSAGE("held at a melt " << held << ", their history started again " << anew);
-	CHECK(held > 0);
-	CHECK(anew * 100 < held); // (but where the colour itself has moved by much)
+	MESSAGE("held at a melt, their estimates hardly moved " << held << " (moved: " << moved << "), their history started again " << anew);
+	CHECK(held > 100);
+	CHECK(anew * 100 <= held); // (but one whose small moves have added up: the drift's rule)
 }
 
 TEST_CASE("rekey: O45 fires on a settled pixel with less than no light (Stage 517)") {

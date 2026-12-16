@@ -8,7 +8,7 @@ left of the freezing point's ice bath seen close: its frames came in bursts.
 | 542.1 | What the bursts are; longer turns tried (§1) | Done |
 | 542.2 | No ray traced again for a bed seen through (§2) | Done |
 | 542.3 | A pixel whose rays part follows its colour through a melt (§3) | Done |
-| 542.4 | The pictures against the truth (§4) | Open |
+| 542.4 | The pictures against the truth (§4) | Done |
 | 542.5 | The A/B (§5) | Open |
 | 542.6 | The tests (§6) | Open |
 | 542.7 | The user's look and sign-off | Open |
@@ -48,3 +48,40 @@ picture value for value). With the estimates right to the bit, such pixels still
 Where no row changed, no ray moved: the change is one of colour. The pixel now follows it as every pixel follows a liquid's
 colour (`beam_means`, `colour_waits`: the rule asks that some row changed, `q.zone.x <= q.zone.y`). A change that names rows
 is as it was.
+
+## 4. The pictures
+
+The beams kept are the beams traced afresh at every frame, to the bit (O12).
+
+**Seen close**, against the truth (`study pass --truth`, single precision as the GPU has it; every 12th pixel of 540 by 780,
+2,970 a mark; eight marks a second apart after the zoom; the pixels where the two runs differ by over 1 on the eye metric):
+
+| Over the eight marks | Nearer the truth | From the truth in all | Visibly off |
+|---|---|---|---|
+| This stage, against main (Stage 536) | **4,733**, 1,509 | **11,785**, 18,398 | **45**, 148 |
+| This stage, against every beam traced at every read | 821, 1,810 | 7,373, 5,764 | 58, 23 |
+| Main, against the same | 1,542, 5,558 | 21,141, 12,741 | 182, 42 |
+
+Each row has its own pixels, so its numbers are read against each other, not against another row's. Main's pixels were
+started again at every melt and never finished; this stage's come nearer every second (from the truth, against the run that
+traces everything: 1,264 at the second mark, 677 at the eighth).
+
+**At the fit** (every third pixel of the bath, 12,000), 2 s and 4 s after it settles: 226 nearer against main's 93, then 268
+against 116; none visibly off, against one.
+
+## 5. The A/B
+
+(to come)
+
+## 6. Tests
+
+`test_rekey.cpp`, each failing with its rule taken out:
+
+- Crushed ice in its meltwater melted visibly three times: no beam is traced again for its rows (as before: 244 of 3,078 a
+  melt), and O12 holds after each.
+- The same melted a little at each of four frames: of 5,552 held pixels already refined, their estimate moved by under a
+  thousandth, none starts its history again (without §3's rule, 118).
+
+## 7. Open
+
+- **An opaque heap** (a sediment rays end in) still names its rows: its rays do move.
