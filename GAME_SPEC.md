@@ -5238,6 +5238,11 @@ ramp, or the process behind it is made to unfold in time. `docs/TDD_526_SMOOTH.m
   placed at the last frame with no hand at work and given every input and frame since, as the first screen recorded
   them (§13.9). In a piece of a frame the pointer is as far along its way as the piece ends: a hand moves through a
   frame. A press, a release and a key stay at their frame's start: what answers them is held as it is.
+- **Several frames in one** (Stage 529). The play's frames are looked at up to eight together: the picture before them
+  and the picture after them. Where it moved by much between the two, they are halved among the pictures kept of them,
+  down to the frames that moved it. One at a time where much moves, twice as many after each look that found nothing.
+  Never past an act of the hand, nor past a frame in which a body comes or goes or the room's light changes. (What this
+  can miss: any other change that comes and goes again within the eight. `--stride 1` looks at each.)
 - **A frame like one found** (Stage 529). A fault that comes every frame (a vessel in hand that moves in hops) is one
   fault. Where a frame that held a change at once is followed by others that differ as it did (the same bodies, each in
   the same of where it stands, what it holds, its shape, its image, what is drawn in it), the second, the fourth, the

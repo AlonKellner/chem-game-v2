@@ -118,6 +118,7 @@ lab::SmoothReport walked(Made &made, double seconds, int frames, std::vector<std
 	for (int f = 0; f < frames; ++f) {
 		walk.frame(seconds);
 	}
+	walk.finish();
 	return walk.report();
 }
 
@@ -370,4 +371,35 @@ TEST_CASE("smooth: a change at once is followed down in the tiles it moved most,
 	CHECK(!at(r, 20));
 	CHECK(at(h, 20));
 	CHECK(at(h, 21));
+}
+
+TEST_CASE("smooth: a play is looked at several frames in one, and the frame that changed at once is found among them (Stage 529)") {
+	lab::SmoothMeasure each;
+	each.stride = 1;
+	// a colour that drifts for a second and a half, and one that jumps on its way
+	const auto drift = [](double t, int) { return Shown{ 0.2 + 0.02 * t }; };
+	const auto jump = [](double t, int) { return Shown{ 0.2 + 0.02 * t + (t < 61.5 / 60.0 ? 0.0 : 0.5) }; };
+	Made a, b, c, d;
+	a.shown = b.shown = drift;
+	c.shown = d.shown = jump;
+	const lab::SmoothReport some = walked(a, 1.0 / 60.0, 90), all = walked(b, 1.0 / 60.0, 90, {}, 4096, each);
+	MESSAGE("a drift: " << some.samples << " samples for " << all.samples);
+	CHECK(some.found.empty());
+	CHECK(all.found.empty());
+	CHECK(some.samples * 3 < all.samples);
+	CHECK(some.frames == all.frames);
+	const lab::SmoothReport s = walked(c, 1.0 / 60.0, 90), w = walked(d, 1.0 / 60.0, 90, {}, 4096, each);
+	REQUIRE(s.found.size() == 1);
+	REQUIRE(w.found.size() == 1);
+	CHECK(s.found[0].screen_s == w.found[0].screen_s);
+	CHECK(s.found[0].move.samples == w.found[0].move.samples);
+	CHECK(c.marks.empty());
+	// the room's light turned down for two frames and up again, a colour with it (the light alone moves nothing: the
+	// picture is a share of the room's white): the frames it changes in are never looked past
+	Made lit;
+	lit.shown = [](double t, int) {
+		const bool down = t > 40.5 / 60.0 && t < 42.5 / 60.0;
+		return Shown{ down ? 0.8 : 0.2, 32.0, down ? 0.5 : 1.0 };
+	};
+	CHECK(walked(lit, 1.0 / 60.0, 60).found.size() == 2);
 }

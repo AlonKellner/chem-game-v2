@@ -123,7 +123,7 @@ std::string named(const lab::OpticsScene &scene, int body, const lab::Lab &lab) 
 } // namespace
 
 // chem_tool smooth ID... [--data DIR] [--wait S] [--frames N] [--seconds S] [--tile PX] [--cell PX] [--moved E] [--most N] [--reach PX]
-// [--scaling R] [--follow N] [--every] [--budget N] [--no-confirm] [--truth] [--json]: each experiment of DIR's catalogue (data/ where none is
+// [--scaling R] [--follow N] [--stride N] [--every] [--budget N] [--no-confirm] [--truth] [--json]: each experiment of DIR's catalogue (data/ where none is
 // given) named, played as a person (at most N frames of the play; all of it where none) and walked. Exit 0 where
 // nothing changed at once but what data/smooth.json declares and no frame's halving spent its budget; 1 where
 // something did; 2 where a file or an argument is refused.
@@ -164,6 +164,8 @@ int smooth(int argc, char **argv) {
 			measure.scaling = std::atof(argv[++i]);
 		} else if (is("--follow") && more) {
 			measure.follow = std::atoi(argv[++i]); // (the tiles followed down at a time; 0: all)
+		} else if (is("--stride") && more) {
+			measure.stride = std::atoi(argv[++i]); // (the play's frames looked at in one, at most; 1: each)
 		} else if (is("--every")) {
 			measure.alike = false; // (every frame that moved the picture by much walked down, those like one found too)
 		} else if (is("--budget") && more) {
@@ -178,7 +180,7 @@ int smooth(int argc, char **argv) {
 		} else if (is("--json")) {
 			as_json = true;
 		} else if (argv[i][0] == '-') {
-			std::fprintf(stderr, "usage: chem_tool smooth ID... [--data DIR] [--wait S] [--frames N] [--seconds S] [--tile PX] [--cell PX] [--moved E] [--most N] [--reach PX] [--scaling R] [--follow N] [--every] [--budget N] "
+			std::fprintf(stderr, "usage: chem_tool smooth ID... [--data DIR] [--wait S] [--frames N] [--seconds S] [--tile PX] [--cell PX] [--moved E] [--most N] [--reach PX] [--scaling R] [--follow N] [--stride N] [--every] [--budget N] "
 								 "[--no-confirm] [--truth] [--shots DIR] [--dry] [--json]\n");
 			return 2;
 		} else {
@@ -255,6 +257,13 @@ int smooth(int argc, char **argv) {
 			int step = 0;
 			std::string title;
 		};
+		struct Stepped {
+			double screen_s = 0.0; // the walk's
+			int step = 0;
+			std::string title;
+		};
+		std::vector<Stepped> stepped; // the tutorial's step as each frame began, where it changed (a frame is looked at later)
+		double walked_s = 0.0;
 		std::vector<Named> names;
 		long frames = 0;
 		struct Cost {
@@ -265,6 +274,20 @@ int smooth(int argc, char **argv) {
 		std::vector<Cost> costs; // (a study's: what each frame of the play cost)
 		const auto began = std::chrono::steady_clock::now();
 		long most_frames = most_frames_asked;
+		const auto name_found = [&](size_t from) {
+			for (size_t k = from; k < walk.report().found.size(); ++k) {
+				const lab::SmoothFound &f = walk.report().found[k];
+				Named n;
+				n.body = f.after && f.before ? named(f.move.body_after ? *f.after : *f.before, f.move.body, pupil->ui->lab()) : std::string();
+				for (const Stepped &st : stepped) {
+					if (st.screen_s <= f.screen_s + 1.0e-9) {
+						n.step = st.step;
+						n.title = st.title;
+					}
+				}
+				names.push_back(std::move(n));
+			}
+		};
 		pupil->on_frame = [&](double seconds) {
 			if (most_seconds >= 0.0 && most_frames < 0 && std::chrono::duration<double>(std::chrono::steady_clock::now() - began).count() > most_seconds) {
 				most_frames = frames; // (the time is up: as many frames as were walked)
@@ -279,13 +302,15 @@ int smooth(int argc, char **argv) {
 				pupil->ui->frame(seconds);
 				return;
 			}
+			const lab::TutorialView &now = pupil->tutorial();
+			if (stepped.empty() || stepped.back().step != now.step + 1) {
+				stepped.push_back({ walked_s, now.step + 1, now.title });
+			}
 			const int64_t samples_before = walk.report().samples, walked_before = walk.report().frames;
 			walk.frame(seconds);
+			walked_s += seconds;
 			costs.push_back({ walk.report().samples - samples_before, pupil->screen_s, walk.report().frames - walked_before });
-			for (size_t k = found_before; k < walk.report().found.size(); ++k) {
-				const lab::SmoothFound &f = walk.report().found[k];
-				names.push_back(Named{ f.after && f.before ? named(f.move.body_after ? *f.after : *f.before, f.move.body, pupil->ui->lab()) : std::string(), pupil->tutorial().step + 1, pupil->tutorial().title });
-			}
+			name_found(found_before);
 		};
 		std::atomic<bool> stop{ false };
 		pupil->stop = &stop;
@@ -295,6 +320,9 @@ int smooth(int argc, char **argv) {
 				stop.store(true);
 			}
 		});
+		const size_t found_before = walk.report().found.size();
+		walk.finish();
+		name_found(found_before);
 		const double took = std::chrono::duration<double>(std::chrono::steady_clock::now() - began).count();
 		const lab::SmoothReport &r = walk.report();
 		const std::string verdict = lab::check_SM1(r);

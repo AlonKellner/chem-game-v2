@@ -63,6 +63,11 @@ struct SmoothMeasure {
 	// another of the same: walked the second time, the fourth, the eighth, ..., and counted the times between
 	// (SmoothFound::alike). Never a frame the hand acts in, which begins afresh
 	bool alike = true;
+	// (Stage 529) how many of the play's frames are looked at in one, at most (1: each): where they moved the picture by
+	// much between them, they are halved among the pictures kept of them, down to the frames that did. One at a time
+	// where much moves, twice as many after each look that found nothing; never past an act of the hand, nor past a
+	// frame in which a body comes or goes or the room's light changes
+	int stride = 8;
 };
 // A pixel's first frame: what the renderer's own frames show of a scene where they have no history (linear sRGB)
 void smooth_first(const OpticsScene &scene, int x, int y, double rgb[3]);
@@ -208,7 +213,9 @@ public:
 	void keep_scenes(bool on) { keep_scenes_ = on; }
 	// (`halve` false: the frame is held as given and no further, where what is played again cannot stand where the play
 	// stood; counted, `SmoothReport::held_whole`)
+	// A frame is looked at with those after it (SmoothMeasure::stride): `finish` looks at what is still to be.
 	void frame(double seconds, bool halve = true);
+	void finish();
 	const SmoothReport &report() const { return report_; }
 	const SmoothMeasure &measure() const { return measure_; }
 
@@ -236,6 +243,15 @@ private:
 		double seconds() const { return static_cast<double>(to - from) * played->each_s; }
 		double screen_s() const { return played->screen_s + static_cast<double>(from) * played->each_s; }
 	};
+	// A frame of the play, played and to be looked at: the timeline as it begins, and the picture after it
+	struct Seen {
+		int mark = -1;
+		double screen_s = 0.0, lab_s = 0.0, seconds = 0.0;
+		bool acts = false, halve = true;
+		std::shared_ptr<SmoothPicture> after;
+	};
+	void looked(size_t from, size_t to); // some of the frames played held together; halved where they moved much
+	void large(const Seen &frame, const std::shared_ptr<SmoothPicture> &before, SmoothMove move); // one that did
 	SmoothMove moved(SmoothPicture &before, SmoothPicture &after, const std::vector<SmoothMove::Tile> *only = nullptr, SmoothAbout about = SmoothAbout::Enough);
 	std::shared_ptr<SmoothPicture> pictured(const std::shared_ptr<SmoothPicture> &before); // what the timeline shows now (`before`, where nothing changed)
 	bool held_to_truth(Piece &piece);
@@ -250,7 +266,9 @@ private:
 	SmoothMeasure measure_;
 	std::vector<std::string> excluded_;
 	SmoothReport report_;
-	std::shared_ptr<SmoothPicture> last_; // the picture as the last frame left it
+	std::shared_ptr<SmoothPicture> last_; // the picture before the frames still to be looked at
+	std::vector<Seen> seen_; // those frames
+	size_t stride_ = 1; // how many are looked at together now
 	// what was found since the hand last acted, by what differed in its frame: which one, and how many frames differed so
 	std::map<std::vector<std::pair<float, uint64_t>>, std::pair<size_t, int64_t>> alike_;
 	std::map<int, int> held_; // marks, and how many pieces begin at each

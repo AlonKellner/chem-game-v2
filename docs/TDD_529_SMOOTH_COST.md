@@ -15,9 +15,10 @@ On this machine, 4 threads, under other sessions' load:
 | `precipitate` whole (2,068 frames) | not finished (40 min: 122 frames, on a runner) | 91 s, 21.7 million samples |
 | `boiling_point` whole (2,514 frames) | 21 min on a runner, at a reach of four | 28 s |
 
-The 130 frames hold the same findings: 19 frames, 111 to 129. With every frame walked (`--every`) the same 19 are
-found one by one; as it runs by default, 6 are walked and 13 counted with them. (`--every` was run before the last
-three cuts below; the 6 and 13 after them.)
+The 130 frames hold changes at once in the same 19 frames of the play, 111 to 129, with every frame walked (`--every`,
+49 s, with the final build). As it runs by default 6 are walked and 13 counted with them. The change named in a frame is
+not always the same one: a carried bottle hops several times in a frame, the walk tells one violation a frame, and which
+it meets first depends on the tiles it follows (14 of the 19 are told at another moment of their frame).
 
 Where `precipitate`'s 91 s go: 47 s the estimate's samples, 12 s the truth's, the rest playing 11,712 frames again to
 stand where a hand was at work.
@@ -30,6 +31,7 @@ stand where a hand was at work.
 | **The pixels about a sample are read where the answer needs them**: of a frame, for its tiles that differ most, eight at a time until one moved by much; for three halvings; and where a halving ends. The four beside a sample first, its corners where those do not settle it | nothing |
 | **The truth reads one tile at a time** until one confirms, eight at most | nothing |
 | **A frame like one found** is counted with it, the 2nd, 4th, 8th, ... walked; an act of the hand begins afresh | another change at once of the same kind in the same body, in a frame between. `--every` walks them all |
+| **The play's frames are looked at up to eight in one**, halved among the pictures kept of them where the picture moved by much; one at a time where much moves. Never past an act of the hand, a body that comes or goes, or the room's light | any other change that comes and goes within the eight. `--stride 1` looks at each |
 | **A tile that only shows a body that differs** (through a glass, in its side) is asked by four samples | a change seen only through another vessel, in a patch none of the four meets |
 | **What differs is told precisely**: a body's tags name its neighbours, and were read as its own, so a move of one read twenty that had not moved | nothing |
 | **A piece is played in up to eight slices** at once and halved among their pictures, not placed again for each halving | nothing |

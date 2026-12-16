@@ -4,7 +4,8 @@
 
 - `docs/TDD_529_SMOOTH_COST.md` (R-SMOOTH-1; GAME_SPEC §12.8, §18 SM1). No digest, record or picture moved.
   - **A whole experiment is walked in a minute or two**, where it took from twenty minutes to hours: `boiling_point` in
-    28 s, `precipitate` in 91 s (four threads). The same changes are found.
+    28 s, `precipitate` in 91 s (four threads). Changes are found in the same frames
+    as before (checked over `precipitate`'s first 130).
   - A fault that comes frame after frame (a vessel carried in hops) is told once, with how many frames were like it;
     `chem_tool smooth ID --every` walks them all.
   - **A game kept while its readings are being logged opens again.** It was refused where a report's answer could not

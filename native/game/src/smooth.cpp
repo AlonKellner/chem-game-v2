@@ -788,6 +788,22 @@ private:
 	std::chrono::steady_clock::time_point began_;
 };
 
+// whether a body came or went between two scenes, or the room's light changed: what may come and go again in a few frames
+bool parts_differ(const OpticsScene &a, const OpticsScene &b) {
+	if (bodies_of(a) != bodies_of(b) || a.lights_level != b.lights_level) {
+		return true;
+	}
+	const auto ids = [](const OpticsScene &s) {
+		std::vector<float> all;
+		for (int body = 0; body < bodies_of(s); ++body) {
+			all.push_back(s.table[static_cast<size_t>(L::HEADER_VECS + body * L::BODY_VECS + L::IDS) * 4]);
+		}
+		std::sort(all.begin(), all.end());
+		return all;
+	};
+	return ids(a) != ids(b);
+}
+
 } // namespace
 
 SmoothWalk::SmoothWalk(SmoothTimeline &timeline, SmoothMeasure measure, std::vector<std::string> excluded) :
@@ -822,48 +838,88 @@ void SmoothWalk::frame(double seconds, bool halve) {
 	if (!last_) {
 		last_ = std::make_shared<SmoothPicture>(timeline_.scene());
 	}
-	Piece piece;
-	piece.mark = timeline_.keep();
-	hold(piece.mark);
-	piece.screen_s = screen_s_;
-	piece.lab_s = timeline_.lab_s();
-	piece.seconds = seconds;
-	piece.before = last_;
-	const bool acts = timeline_.hand_acts();
-	if (acts) {
-		alike_.clear(); // (what the hand begins is looked at afresh)
+	Seen now;
+	now.acts = timeline_.hand_acts();
+	if (now.acts) {
+		finish(); // (what the hand begins is looked at from where it begins, and afresh)
+		alike_.clear();
 	}
+	now.mark = timeline_.keep();
+	hold(now.mark);
+	now.screen_s = screen_s_;
+	now.lab_s = timeline_.lab_s();
+	now.seconds = seconds;
+	now.halve = halve;
 	timeline_.frame(seconds);
-	piece.after = pictured(piece.before);
-	piece.move = moved(*piece.before, *piece.after);
+	const std::shared_ptr<SmoothPicture> before = seen_.empty() ? last_ : seen_.back().after;
+	now.after = pictured(before);
 	++report_.frames;
 	screen_s_ += seconds;
-	last_ = piece.after;
-	if (!piece.move.much(measure_)) {
-		let_go(piece.mark);
+	const bool parts = now.after != before && parts_differ(before->scene(), now.after->scene());
+	seen_.push_back(std::move(now));
+	if (parts || seen_.size() >= stride_) {
+		finish();
+	}
+}
+
+void SmoothWalk::finish() {
+	if (seen_.empty()) {
 		return;
 	}
+	const int64_t large_before = report_.large;
+	looked(0, seen_.size());
+	last_ = seen_.back().after;
+	for (const Seen &f : seen_) {
+		let_go(f.mark);
+	}
+	seen_.clear();
+	stride_ = report_.large != large_before ? 1 : std::min(static_cast<size_t>(std::max(1, measure_.stride)), stride_ * 2);
+}
+
+void SmoothWalk::looked(size_t from, size_t to) {
+	const std::shared_ptr<SmoothPicture> before = from == 0 ? last_ : seen_[from - 1].after;
+	SmoothMove move = moved(*before, *seen_[to - 1].after);
+	if (!move.much(measure_)) {
+		return;
+	}
+	if (to - from == 1) {
+		large(seen_[from], before, std::move(move));
+		return;
+	}
+	const size_t middle = from + (to - from) / 2;
+	looked(from, middle);
+	looked(middle, to);
+}
+
+void SmoothWalk::large(const Seen &frame, const std::shared_ptr<SmoothPicture> &before, SmoothMove move) {
 	++report_.large;
-	if (!halve) {
+	if (!frame.halve) {
 		++report_.held_whole;
-		report_.held_whole_at.emplace_back(piece.screen_s, piece.move);
-		let_go(piece.mark);
+		report_.held_whole_at.emplace_back(frame.screen_s, move);
 		return;
 	}
-	const std::vector<std::pair<float, uint64_t>> differ = piece.move.differ;
+	const std::vector<std::pair<float, uint64_t>> differ = move.differ;
 	const auto it = alike_.find(differ);
 	if (measure_.alike && it != alike_.end()) {
 		const int64_t seen = ++it->second.second;
 		if ((seen & (seen - 1)) != 0) {
 			++report_.alike;
 			++report_.found[it->second.first].alike;
-			let_go(piece.mark);
 			return;
 		}
 	}
-	// the play goes on from where this frame left it: kept while its pieces are played from before it
+	Piece piece;
+	piece.mark = frame.mark;
+	hold(piece.mark); // (let go by its halving, and by the frames looked at)
+	piece.screen_s = frame.screen_s;
+	piece.lab_s = frame.lab_s;
+	piece.seconds = frame.seconds;
+	piece.before = before;
+	piece.after = frame.after;
+	piece.move = std::move(move);
+	// the play goes on from where its last frame left it: kept while this one's pieces are played from before it
 	const int end = timeline_.keep();
-	if (refine(std::move(piece)) && !acts && it == alike_.end()) {
+	if (refine(std::move(piece)) && !frame.acts && it == alike_.end()) {
 		size_t at = report_.found.size() - 1; // (the violation of those found in it)
 		while (at > 0 && !report_.found[at].excluded.empty()) {
 			--at;
