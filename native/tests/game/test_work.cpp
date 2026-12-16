@@ -106,6 +106,13 @@ TEST_CASE("work: the colouring's stride is the budget's, a power of two; a turn 
 	CHECK(lab::optics_colour_stride(4.0 * room + 1.0, points) == most);
 	CHECK(lab::optics_colour_stride(1.0e9, points) == most);
 	CHECK(lab::optics_colour_stride(1000.0, 0.0) == most); // (no budget at all: the longest stride, never none)
+	// (Stage 534) what the count kept did not know of: past the pixels the stride has room for, the longest
+	CHECK(lab::optics_colour_stride_past(0.0, points, 0.0) == 1);
+	CHECK(lab::optics_colour_stride_past(0.0, points, room - 1.0) == 1);
+	CHECK(lab::optics_colour_stride_past(0.0, points, room) == most);
+	CHECK(lab::optics_colour_stride_past(2.0 * room, points, 2.0 * room - 1.0) == 2);
+	CHECK(lab::optics_colour_stride_past(2.0 * room, points, 2.0 * room) == most);
+	CHECK(lab::optics_colour_stride_past(1.0e9, points, 0.0) == most);
 	// what it takes of the budget: every changed pixel's two points where they fit, three quarters at most
 	CHECK(lab::optics_colour_points(1000.0, points) == doctest::Approx(2000.0));
 	for (const double changed : { 0.0, 5.0e4, 1.2e5, 2.3e5, 4.6e5, 1.0e6, 1.0e8 }) {
@@ -219,7 +226,9 @@ TEST_CASE("work: changed pixels coloured again in turns wait under eight frames 
 	const int64_t all = turned.changed();
 	MESSAGE(all, " pixels of the sample change with the colours");
 	REQUIRE(all > 200);
-	CHECK(turned.waiting() == 0); // (the first frame of a change: none was known of, every one coloured)
+	// (the first frame of a change the budget has room for: as good as every one coloured. Stage 534: how many came before a
+	// pixel is told by its row's, so a row with many of them leaves a few waiting)
+	CHECK(turned.waiting() * 20 < all);
 
 	// a budget whose room holds a third of them: a stride of four. The colours change at every frame
 	const double sample = static_cast<double>(STEP) * STEP;
@@ -343,6 +352,48 @@ TEST_CASE("work: through Le Chatelier's tubes in their bath seen close under a t
 	CHECK(coloured < coloured_plain);
 	// a pixel that waits is not traced for having waited (a record that missed a change would be)
 	CHECK(again <= again_plain * 1.05 + 20.0);
+}
+
+TEST_CASE("work: a change after a quiet time is coloured within the budget from its first frame, and every pixel within eight (O42); by the count kept alone it was coloured in that one frame, and O42 fires (Stage 534)") {
+	// (a liquid's level drawn anew in the tubes seen six times closer, after a second with nothing changed: 190,000 pixels
+	// coloured in one frame, 25 ms of it)
+	std::string why;
+	std::unique_ptr<lab::Ui> ui = lab::Ui::open(read("data/benches/lab.json"), why);
+	REQUIRE_MESSAGE(ui != nullptr, why);
+	lab::Play play;
+	REQUIRE_MESSAGE(lab::Play::read(read("data/plays/cost.json"), play, why), why);
+	to_mark(*ui, play, "settled");
+	lab::OpticsScene scene = ui->optics();
+	lab::OpticsFrames turned(STEP / 2, STEP / 2, 1920 / STEP, 1080 / STEP, 16.0, STEP), before(STEP / 2, STEP / 2, 1920 / STEP, 1080 / STEP, 16.0, STEP);
+	turned.turns(true);
+	before.turns(true, false, true);
+	for (lab::OpticsFrames *f : { &turned, &before }) {
+		f->split(true);
+		f->ray_points(30000.0); // (the governor's lowest)
+		for (int k = 0; k < 8; ++k) {
+			f->frame(scene);
+		}
+		REQUIRE(f->changed() == 0);
+		REQUIRE(f->changed_kept() == 0);
+	}
+	scene = dyed(scene, 1.02f);
+	turned.frame(scene);
+	before.frame(scene);
+	const int64_t all = turned.changed();
+	MESSAGE("the first frame of a change: ", all - turned.waiting(), " coloured of ", all, "; by the count kept alone ", before.changed() - before.waiting());
+	REQUIRE(all > 200);
+	CHECK(lab::check_O42(turned, 0) == "");
+	CHECK(turned.waiting() > all / 2);
+	CHECK(turned.waiting() < all); // (and some are coloured at once)
+	CHECK(before.waiting() == 0);
+	CHECK(lab::check_O42(before, 0).find("coloured again in a frame") != std::string::npos);
+	for (int f = 1; f < lab::optics_colour_stride_most(); ++f) {
+		const int64_t kept = turned.changed_kept();
+		turned.frame(scene);
+		REQUIRE(lab::check_O42(turned, kept) == "");
+	}
+	CHECK(turned.waiting() == 0);
+	CHECK(turned.changed() == 0);
 }
 
 TEST_CASE("work: O42 fires on turns that never move on (Stage 495)") {

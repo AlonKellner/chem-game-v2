@@ -167,7 +167,8 @@ private:
 	void make_images(); // (each pixel's state, what it shows, the anchor's: width_ x height_)
 	godot::RID corners_; // the lattice of pixel corners: three vec4s a corner (Stage 33)
 	// each pixel's kept beams (Stage 33): a record for every pixel of the tiles the rectangles lie over (Stage 511), but
-	// where the pool has no room for a tile: its pixels' beams are traced at every read
+	// where the pool has no room for a tile: its pixels' beams are traced at every read. The screen's pool is made whole
+	// at once (Stage 534), a side-by-side screen's grows with its tiles
 	godot::RID kept_;
 	int64_t kept_capacity_ = 0; // records
 	godot::RID relay_; // the sensor displays' pixels' records (Stage 46)
