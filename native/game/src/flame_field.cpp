@@ -103,8 +103,19 @@ const std::vector<Kind> &table() {
 const std::vector<Check> &checks() {
 	static const std::vector<Check> all = [] {
 		std::vector<Check> c;
-		built_checks(c);
+		std::vector<SootMeasure> soot;
+		built_checks(c, soot);
 		return c;
+	}();
+	return all;
+}
+
+const std::vector<SootMeasure> &soot_measures() {
+	static const std::vector<SootMeasure> all = [] {
+		std::vector<Check> c;
+		std::vector<SootMeasure> soot;
+		built_checks(c, soot);
+		return soot;
 	}();
 	return all;
 }

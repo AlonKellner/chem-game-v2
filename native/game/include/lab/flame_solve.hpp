@@ -33,6 +33,9 @@ struct Rung {
 	double flicker_hz = 0.0; // its light's cycle (0: it did not flicker)
 	double stoichiometric_m = 0.0; // the mean height on its axis where its mixture is stoichiometric (Roper's flame height)
 	double steps = 0.0; // the solver's steps
+	// (Stage 535) its soot: the most anywhere (ppm by volume), the most of any height's over its area (ppm cm^2), and the
+	// height it has a tenth of that by
+	double soot_ppm = 0.0, soot_ppm_cm2 = 0.0, soot_from_m = 0.0;
 	double floor = 0.0; // (Stage 320) its floor's share of its free rung's box's height (0: none: free)
 	std::array<float, GRID> mean{};
 	std::array<std::array<float, GRID>, WAVES> wave{}; // (Stage 314) its cycle's harmonics (none where it stands still)
@@ -47,9 +50,14 @@ struct Rung {
 // what the solver reads of data/flame.json ("field", and "spirit"'s wick), to its last bit (Stage 481: given, never
 // read by the solver from the embedded data, so its source is the key and the data is the rung's)
 struct Fuel {
-	double diffusivity = 0.0, molar_mass = 0.0, oxygen_per_fuel = 0.0, air_mol_per_mol = 0.0, adiabatic_k = 0.0, soot_phi = 0.0, boils_k = 0.0;
+	double diffusivity = 0.0, molar_mass = 0.0, oxygen_per_fuel = 0.0, air_mol_per_mol = 0.0, adiabatic_k = 0.0, soot_rate = 0.0, boils_k = 0.0;
 	std::vector<double> speed_phi, speed_cm_s;
 	double rich_limit = 0.0, cone_fade = 0.0;
+};
+
+// (Stage 535) one of NIST's steady methane flames, its soot measured: its methane, its air's speed round it
+struct SootCheck {
+	double ml_s = 0.0, coflow_m_s = 0.0;
 };
 
 struct Data {
@@ -57,7 +65,14 @@ struct Data {
 	double across = 5, least_high = 16, most_high = 48, corner = 0.01, coflow = 0.02, sponge = 0.2, settle = 0.3, average = 0.4;
 	double air_k = 300, air_m = 28.97, air_o = 0.233, nu = 1.6e-5, exponent = 1.7, courant = 1.5;
 	double sheet = 0.25;
-	double soot_form = 40, soot_burn = 300, soot_from = 1350, soot_over = 300;
+	// (Stage 535) soot (Lautenberger et al. 2005): what forms it and what burns it, each nought, its most and nought again
+	// by its mixture (multiples of the stoichiometric) and its temperature; the strain (1/s) its growth is halved at
+	std::array<double, 3> soot_form_phi{}, soot_form_k{}, soot_burn_phi{};
+	double soot_burn = 0.0, soot_burn_from = 0.0, soot_burn_per_k = 0.0, soot_strain = 1.0, soot_density = 1800.0;
+	std::vector<double> state_phi, state_k; // a methane flame's measured temperature by its mixture
+	double steady_damp = 0.0, steady_mean = 0.0; // 1/s
+	double soot_check_bore_mm = 0.0;
+	std::vector<SootCheck> soot_checks;
 	Fuel methane, ethanol;
 	double bore_mm = 10, gas_ml_min = 600, least = 0.2, primary_air = 0.85, cone_mm = 0.3;
 	double puff_hz_sqrt_m = 1.5; // (Stage 314) Cetegen and Ahmed's (a steam cloud's puffs)
@@ -79,7 +94,9 @@ struct Stream {
 	double fuel = 1.0, oxygen = 0.0; // its fuel's and oxygen's mass fractions, unburnt
 	double oxygen_per_fuel = 4.0; // stoichiometric, by mass
 	double adiabatic_k = 2226.0; // its fuel's with air, at stoichiometric
-	double soot_phi = 2.0; // where its mixture is this rich and hot, soot forms
+	double soot_rate = 0.0; // (Stage 535) the most soot it forms, kg/(m^3 s)
+	double coflow_m_s = -1.0; // (Stage 535) the air's speed round it (under nought: Data's)
+	bool steady = false; // (Stage 535) solved with its flicker damped away
 	double diffusivity = 2.2e-5; // its fuel's in air at the room, m^2/s
 	// the premixed inner cone (a Bunsen's, open to its air): the cold stream's mean speed and its laminar flame speed
 	// (m/s; 0: none), its brightness's share of the full (a ramp to nothing at the rich limit)
@@ -94,6 +111,8 @@ Stream spirit(const Data &d, double share);
 // (Stage 488) a round jet of methane at the room's temperature, `kg_s` through a bore `bore_m` wide: Sunderland et
 // al.'s flames (Combust. Flame 116, 1999), the solver held to their stoichiometric lengths (`checks`)
 Stream jet(const Data &d, double bore_m, double kg_s);
+// (Stage 535) one of NIST's methane flames on Santoro's burner, steady: what the soot is held to (`soot_checks`)
+Stream soot_check(const Data &d, double gas_ml_s);
 // a stream solved to its rung (its frames, if asked: every `frame_hz` of a second after it settles, each projected)
 // (Stage 320) `floor_m` over the bore (0: none): a wall across its top there, its domain wider (`floor_across`), its
 // flame's light faded to nothing within its quench layer of the wall; its box's top the floor
