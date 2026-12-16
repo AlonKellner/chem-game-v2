@@ -7,7 +7,7 @@
   - **Its mouth brings the oxygen its surface burns**, where a step longer than the burning read as burning at once.
   - **Metal its nitride gives back thickens the grains there are**; it was counted as new crystals, four times as many.
   - The flare reads within 3 °C from steps of 1/240 s to 1/1920 s (33 °C until now), in a quarter fewer steps in play.
-  - No other experiment moves.
+  - No other experiment's answer moves.
 
 ## 0.534.2 (2026-12-16, Stage 532; every liquid freezes, and ice gives its vapour to dry air)
 
