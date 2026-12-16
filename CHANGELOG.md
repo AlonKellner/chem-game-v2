@@ -1,5 +1,13 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-16, Stage 548; a speck of liquid is no wet vessel)
+
+- `docs/TDD_548_SPECKS_OF_LIQUID.md` (R-CORE-1; GAME_SPEC §6, §13). A vessel boiled dry is dry, though a few molecules of
+  water are left in it.
+  - Such a speck had a crucible over a burner at 261 °C after 30 s, for 129 with none: its wall was heated as by a pool.
+  - It also kept the steam in, as a vessel with water in it does.
+  - Every experiment was played with its room 1e-5 and 1e-3 K warmer: magnesium oxide's drying no longer has two answers.
+
 ## Unreleased (2026-12-16, Stage 540; a filter's cake keeps what its pores hold)
 
 - `docs/TDD_540_WHAT_A_CAKE_KEEPS.md` (R-CORE-1; GAME_SPEC §6, §13). A crystal cake drained by suction keeps just the
