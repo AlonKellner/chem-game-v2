@@ -543,6 +543,44 @@ TEST_CASE("column: in a column graded by its salt, what its colour does moves no
 	CHECK(tag(one) != tag(salted));
 }
 
+TEST_CASE("column: an even part of a graded column is one band however many layers the simulation keeps it in: split in two, it is drawn and traced as it was; parted by the least in what it holds, it is two (Stage 537)") {
+	// (the divider's dyed half: one layer to three from step to step, all of one liquid, and every beam through the beaker
+	// traced again at each)
+	namespace L = lab::optics_layout;
+	std::string why;
+	const std::string whole = "{\"water\": {\"g\": 20}, \"copper_sulfate_aq\": {\"mol\": 0.02}}";
+	const auto composed = [&](const std::vector<std::string> &foot) {
+		std::string bench = graded_bench({ 0.0, 0.004, 0.008, 0.012, 0.016, 0.02 }, 20.0), layers;
+		for (const std::string &layer : foot) {
+			layers += (layers.empty() ? "" : ", ") + layer;
+		}
+		const size_t at = bench.find(whole);
+		REQUIRE(at != std::string::npos);
+		bench.replace(at, whole.size(), layers);
+		std::unique_ptr<lab::Ui> ui = lab::Ui::open(bench, why);
+		REQUIRE_MESSAGE(ui != nullptr, why);
+		ui->frame(0.0);
+		return ui->optics();
+	};
+	const auto layer = [](double g, double mol) {
+		std::ostringstream out;
+		out << "{\"water\": {\"g\": " << g << "}, \"copper_sulfate_aq\": {\"mol\": " << mol << "}}";
+		return out.str();
+	};
+	const lab::OpticsScene one = composed({ whole }), split = composed({ layer(10, 0.01), layer(10, 0.01) }), thrice = composed({ layer(5, 0.005), layer(10, 0.01), layer(5, 0.005) }), parted = composed({ layer(10, 0.0099), layer(10, 0.0101) });
+	const auto tag = [&](const lab::OpticsScene &scene) { return scene.lies[static_cast<size_t>(lab::optics_body(scene, "beaker") * L::SHAPE_BLOCK * 4 + 28)]; };
+	const auto signature = [&](const lab::OpticsScene &scene) { return scene.table[static_cast<size_t>(L::HEADER_VECS + lab::optics_body(scene, "beaker") * L::BODY_VECS + L::IDS) * 4 + 1]; };
+	REQUIRE(bands_of(one, "beaker").size() == 6);
+	for (const lab::OpticsScene *scene : { &split, &thrice }) {
+		REQUIRE(lab::check_O1(*scene) == "");
+		CHECK(bands_of(*scene, "beaker").size() == 6);
+		CHECK(tag(*scene) == tag(one));
+		CHECK(signature(*scene) == signature(one));
+	}
+	CHECK(bands_of(parted, "beaker").size() == 7);
+	CHECK(tag(parted) != tag(one));
+}
+
 TEST_CASE("column: on the screen a graded column's colour runs on through its layers, each band's mean its own layer's, none past its neighbours; a step and a boundary of liquids that do not mix stay steps; the pass's own the truth's (Stage 455)") {
 	namespace L = lab::optics_layout;
 	std::string why;

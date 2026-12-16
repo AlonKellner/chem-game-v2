@@ -888,6 +888,8 @@ TEST_CASE("rekey: a liquid whose index drifts is drawn with the index it had unt
 		v.contents[1].species = "sodium_chloride_aq";
 		v.contents[1].mol = molar * 0.12;
 		v.contents[1].g = v.contents[1].mol * 58.44;
+		v.contents[0].ml = 120.0; // (its volumes: what its index is counted over)
+		v.contents[1].ml = v.contents[1].mol * 17.0;
 		return v;
 	};
 	int shapes[2] = { 0, 0 }, exact_shapes[2] = { 0, 0 };
