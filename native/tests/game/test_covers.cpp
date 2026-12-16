@@ -101,19 +101,25 @@ TEST_CASE("covers: an open panel's place is left out of the pass from the frame 
 	ui->set_clock([&] { return clock_ms; });
 	const auto frame = [&] {
 		clock_ms += 1000.0 / 60.0;
+		ui->pointer(960.0f, 20.0f, false);
 		ui->frame(1.0 / 60.0);
+	};
+	const auto painted = [&] {
+		frame();
+		ui->optics();
+		ui->draw();
 	};
 	// glass on the bench's right, seen close: it stands under the notebook
 	REQUIRE_MESSAGE(ui->lab().command(R"({"do":"place","item":"acid","at":[36, 20]})", why), why);
 	REQUIRE_MESSAGE(ui->lab().command(R"({"do":"place","item":"flask","at":[42, 20]})", why), why);
-	frame();
+	for (int i = 0; i < 4; ++i) {
+		painted();
+	}
 	float ax = 0, ay = 0;
 	REQUIRE(ui->locate("item:flask", ax, ay));
 	ui->zoom(ax, ay, 3.0f);
 	for (int i = 0; i < 60; ++i) {
-		frame();
-		ui->optics();
-		ui->draw();
+		painted();
 	}
 	REQUIRE(!ui->view_moving());
 	const auto click = [&](const std::string &what) {
