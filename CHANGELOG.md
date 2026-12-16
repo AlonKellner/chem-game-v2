@@ -1,5 +1,14 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-16, Stage 550; a close view at rest)
+
+- `docs/TDD_550_A_CLOSE_VIEW_AT_REST.md` (GAME_SPEC §12.3, §12.5, §18 O46; T-REN-ZOOM-12, R-GPU-5). The lab is as it was: every
+  digest, record and session; the picture is the same.
+  - PENDING numbers
+  - Each square of the screen says when anything seen there has changed, and a tile where nothing has is left alone by the
+    screen's, the corners' and the lean pass, until its turn for another batch of rays.
+  - The air's shimmer over a flame is drawn only where the wall behind it has an edge to move.
+
 ## 0.545.2 (2026-12-16, Stage 537; every experiment seen close)
 
 - `docs/TDD_537_SEEN_CLOSE.md` (GAME_SPEC §12.1, §12.3, §18 O42, O43; T-REN-ZOOM-11, R-GPU-5). The lab is as it was: every
