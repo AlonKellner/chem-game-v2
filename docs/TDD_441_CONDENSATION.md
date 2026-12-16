@@ -230,6 +230,13 @@ settling runs where it rested.
   `titration` and 1.15 for `standard` (the limit is 1.25). A pair neither side holds had nothing to take or give, so
   nothing else moves: `titration`, `copper_cycle`, `bell_jar`, `freezing_point`, `rate` and the sessions are their
   records digest for digest.
+- **A boil's heat forgotten for two rings of glass** (`guided.11`, on the merge with Stage 533; it had stood at 0.8 of its
+  limit since this stage). Twenty seconds of a boil read 0.0101 g from short steps (the limit 0.01; 0.001 on main). The heat
+  solve takes a boiling flask to keep its temperature (Stage 178), and drops that for the whole network where a link's ends
+  would cross. Two wet rings of the flask's glass, held near each other by its steam, crossed by half a millikelvin with ten
+  microjoules between them, and the boil's 380 J was dropped with it, a step in two. Their other links had carried them past
+  each other, as the solve has them: a link now misleads only where its own heat does (its ends do not cross without it).
+  0.0027 g, in 27 steps (36).
 - **Iodine went to a wall at steam's rate** (found on the merge with Stage 532, 2026-12-16; in the stage since it was
   built, its look too). A face held one `h_m A`, the greatest of its vapours': where the gas held any steam, every other
   vapour crossed at steam's, iodine's 2.1 times too fast (the two thirds' power of their diffusion's ratio): the cold

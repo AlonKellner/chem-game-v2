@@ -2191,6 +2191,15 @@ bool Simulation::conduct_heat_once() {
 					const double ta = l.a >= 0 ? ends[static_cast<size_t>(l.a)] : l.ta, tb = l.b >= 0 ? ends[static_cast<size_t>(l.b)] : l.tb;
 					const double slack = 1e-7 * std::max(ta, tb);
 					// its heat went a to b (> 0): a must end no colder than b
+					// (Stage 441) and by its own heat: ends that cross without it were carried past each other by their other
+					// links, as the solve has them, and no share misled this one. Two wet rings of a boiling flask's glass, a
+					// hundredth of a kelvin apart, crossed so by half a millikelvin with ten microjoules between them, and the
+					// boil's whole share (380 J) was dropped for them, a step in two (docs/TDD_441_CONDENSATION.md)
+					const double ca = l.a >= 0 ? thermal(CellId{ cell_of[static_cast<size_t>(l.a)] }).heat_capacity : 0.0, cb = l.b >= 0 ? thermal(CellId{ cell_of[static_cast<size_t>(l.b)] }).heat_capacity : 0.0;
+					const double a_without = ta + (ca > 0.0 ? heat[l.edge] / ca : 0.0), b_without = tb - (cb > 0.0 ? heat[l.edge] / cb : 0.0);
+					if (heat[l.edge] > 0.0 ? a_without < b_without : b_without < a_without) {
+						continue;
+					}
 					if (heat[l.edge] > 0.0 ? ta < tb - slack : tb < ta - slack) {
 						misled = true;
 						for (const int32_t end : { l.a, l.b }) {
