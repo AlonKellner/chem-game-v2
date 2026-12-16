@@ -1096,6 +1096,8 @@ paragraph: a line break inside one reads as a space.
   beside a train by the others' running jobs (`held_by_others`' third).
 - (Stage 524, `docs/TDD_524_SANITIZERS_THREE.md`) `tools/commit_gate.py share_now`'s `least`: `tools/ci.py parallel_of`
   asks `SANITIZER_YIELD` for the sanitizers' tree, at most and at least.
+- (Stage 541, `docs/TDD_541_FREE_CORES.md`) `tools/slots.py`'s `with_jobs` (a build's jobs cut to the slots it got),
+  `try_take`'s `least`, the places beside the slots (`quick.N`; `quick_run`, `quick_open`, `tree_free`).
 - (Stage 408, `docs/TDD_408_TRAIN_FIRST.md`) one share of CI's runners for every run but a train's:
   `tools/commit_gate.py`'s `RUNNERS`, `TRAIN_NEEDS`, `held_by_others` (the Linux jobs other runs hold or wait for) and
   `share_now`; `tools/ci.py parallel_of` (every tree off `land/*`) and `tools/remote.py parallel_now` ask it.
