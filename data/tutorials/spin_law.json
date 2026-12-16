@@ -7,7 +7,7 @@
 		{
 			"part": "Predict",
 			"title": "Your guess",
-			"text": "A centrifuge clears a tube so far in 8 minutes at 1000 rpm. How many minutes does it take at 2000 rpm to clear it as far? Type your guess, then click \"predict\".",
+			"text": "In 8 minutes at 1000 rpm a centrifuge clears part of a tube. How many minutes at 2000 rpm clear as much of it? Type your guess, then click \"predict\".",
 			"why": "Twice the speed. Is it half the time?",
 			"checks": [
 				{"text": "a prediction made", "when": {"predicted": 1}}

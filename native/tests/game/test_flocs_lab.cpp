@@ -117,18 +117,19 @@ TEST_CASE("flocs: a little base makes a thinner cloud whose flocs grow slower, t
 	wait(*l, 2);
 	const double born = item(*l, "copper").suspended;
 	double seen = -1.0, cleared = -1.0;
-	for (int k = 1; k <= 120; ++k) {
-		wait(*l, 30);
+	// (looked at every 5 s: they run together and come down within a minute)
+	for (int k = 1; k <= 720; ++k) {
+		wait(*l, 5);
 		const lab::ItemView v = item(*l, "copper");
 		const bool drawn = v.flocs_per_ml > 0.0 && v.floc_um > 2.0 * v.grain_um && v.fine_share > 0.5 && v.floc_mm_s > 0.0;
-		if (k <= 10 || k % 10 == 0) {
-			MESSAGE((k * 0.5) << " min: held up " << v.suspended << " (its top " << cloud_top(v) << "), flocs " << v.floc_um << " um falling " << v.floc_mm_s << " mm/s, " << v.flocs_per_ml << " a mL; drawn " << drawn);
+		if (k % 6 == 0 && (k <= 60 || k % 60 == 0)) {
+			MESSAGE((k / 12.0) << " min: held up " << v.suspended << " (its top " << cloud_top(v) << "), flocs " << v.floc_um << " um falling " << v.floc_mm_s << " mm/s, " << v.flocs_per_ml << " a mL; drawn " << drawn);
 		}
 		if (seen < 0.0 && drawn && v.floc_um > 100.0) {
-			seen = k * 0.5;
+			seen = k / 12.0;
 		}
 		if (cleared < 0.0 && v.suspended == 0.0) {
-			cleared = k * 0.5;
+			cleared = k / 12.0;
 		}
 	}
 	MESSAGE("born held up " << born << "; flocs of 0.1 mm drawn from " << seen << " min, cleared at " << cleared << " min");

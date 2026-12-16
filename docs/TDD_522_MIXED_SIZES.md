@@ -73,3 +73,5 @@ the user's to approve:
   little low.
 - Boycott's own effect, a tilted tube clearing faster, is not modelled: a tube settles upright.
 - Grains sliding down a wall take no time on the way.
+- `cloud_ml` is one mark for the whole cloud. Where the sizes stand far apart (the cuvette's three) it is the mark of
+  whichever is half the thickness at the foot, and steps up as a coarser size lands.

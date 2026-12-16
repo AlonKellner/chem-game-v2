@@ -8,7 +8,7 @@
 			"part": "Predict",
 			"title": "Your guess",
 			"text": "The three cylinders hold the same beads, and only the number of them differs: 2 %, 10 % and 20 % of the volume. How many times as fast will the top of the 2 % cloud fall as the top of the 20 % one? Type 1 if you think they fall alike, or your own number, and click \"predict\".",
-			"why": "A crowd can change the speed either way you care to imagine it. Guess first, then measure.",
+			"why": "A crowd might speed the beads up, or slow them down. Guess first, then measure.",
 			"checks": [
 				{"text": "a prediction made", "when": {"predicted": 1}}
 			],
