@@ -147,12 +147,15 @@ bool two_liquids(const SpeciesTable &table, const CellState &c) {
 	return liquid_kinds(table, c) >= 2 && liquids_of(table, c).count > 1;
 }
 
-// (Stage 532) Whether a cell's liquids part into layers: it stands as more than one, and each would lie at least a molecule deep over the column's floor: a film thinner than that is no layer
-// (the last quanta of one, dried, frozen or condensed, parted and closed up again a step in two, a tube's frozen plug
-// carried from cell to cell with them). `stands`: the liquids it stands as; returned, the densest of them, -1 where the
+// (Stage 532) Whether a cell's liquids part into layers: it stands as more than one, and each would lie at least a
+// molecule deep in the column: a film thinner than that is no layer (the last quanta of one, dried, frozen or
+// condensed, parted and closed up again a step in two, a tube's frozen plug carried from cell to cell with them). `stands`: the liquids it stands as; returned, the densest of them, -1 where the
 // cell does not part
 constexpr double MOLECULE = 3e-10; // m: (18 cm^3/mol / N_A)^(1/3), water's
-int parting(const SpeciesTable &table, const CellState &whole, double kelvin, double area, Liquids &stands) {
+constexpr double NO_FILM = 1e-10; // m^3: over a molecule deep on any bench's cross-section (a third of a square metre)
+// `breadth()`: the cross-section it would lie over, m^2 (asked only of a cell whose liquids are films at most)
+template <typename Breadth>
+int parting(const SpeciesTable &table, const CellState &whole, double kelvin, Breadth breadth, Liquids &stands) {
 	if (liquid_kinds(table, whole) < 2) {
 		return -1;
 	}
@@ -170,7 +173,11 @@ int parting(const SpeciesTable &table, const CellState &whole, double kelvin, do
 			part.amount[s] = std::llround(stands.share[static_cast<size_t>(j)][static_cast<size_t>(k)] * static_cast<double>(whole.amount[s]));
 		}
 		double rho = 0.0;
-		if (!liquid_density(table, part, kelvin, rho) || !(rho > 0.0) || !(solution_m3(table, part, kelvin) > area * MOLECULE)) {
+		if (!liquid_density(table, part, kelvin, rho) || !(rho > 0.0)) {
+			return -1;
+		}
+		const double m3 = solution_m3(table, part, kelvin);
+		if (!(m3 > NO_FILM) && !(m3 > breadth() * MOLECULE)) {
 			return -1;
 		}
 		if (rho > most) {
@@ -311,6 +318,19 @@ double Simulation::column_m3(CellId cell, double kelvin) {
 		m.set = true;
 	}
 	return m.m3;
+}
+
+// (Stage 532) the cross-section a film in the column lies over, m^2: where what it holds, solids too, comes to (a round
+// bottom's floor is next to nothing)
+double Simulation::column_breadth(const Column &col) const {
+	double held = 0.0;
+	for (const CellId c : col.cells) {
+		const Thermal &t = kept_thermal(c);
+		const Fill f = fill_of(world_.species(), world_.snapshot_cell(c), t.defined && t.temperature > 0.0 ? t.temperature : T0, &world_.open_meta());
+		held += f.defined ? f.condensed : 0.0;
+	}
+	const CellMeta &top = world_.meta(col.top);
+	return column_area(top, column_height(top, std::min(held, top.column_volume))) * col.share;
 }
 
 // (Stage 426, GAME_SPEC §6 Its weight) A cell's solids and liquids, kg: what its volume holds (never its gas, never a
@@ -745,7 +765,7 @@ void Simulation::grow_columns() {
 		for (size_t i = 0; i < n && !parts && area > 0.0; ++i) {
 			Liquids stands;
 			const double t = column_kelvin(col.cells[i]);
-			parts = parting(table, world_.snapshot_cell(col.cells[i]), t > 0.0 ? t : T0, area, stands) >= 0;
+			parts = parting(table, world_.snapshot_cell(col.cells[i]), t > 0.0 ? t : T0, [&] { return column_breadth(col); }, stands) >= 0;
 		}
 		if (parts) {
 			grow.push_back(col.cells[n - 1]);
@@ -1666,7 +1686,10 @@ void Simulation::stratify(const Column &col) {
 	};
 	// (Stage 532) a layer whose liquid is no molecule deep is no layer (`parting`): it and its neighbour are one, whatever
 	// their liquids. A plug's last melt so stays with the dew on it, which freezes onto it
-	const auto film = [&](size_t i) { return !(solution_m3(table, state(i), volume_kelvin(i)) > world_.meta(col.top).column_area * MOLECULE); };
+	const auto film = [&](size_t i) {
+		const double m3 = column_m3(col.cells[i], volume_kelvin(i));
+		return !(m3 > NO_FILM) && !(m3 > column_breadth(col) * MOLECULE);
+	};
 	for (int round = 0; round < static_cast<int>(n) * 2; ++round) {
 		bool merged = false;
 		for (size_t i = first; i + 1 < n && !merged; ++i) {
@@ -1948,7 +1971,7 @@ void Simulation::stratify(const Column &col) {
 			const CellState whole = state(i);
 			Liquids stands;
 			// the densest goes
-			const int densest = parting(table, whole, volume_kelvin(i), world_.meta(col.top).column_area, stands);
+			const int densest = parting(table, whole, volume_kelvin(i), [&] { return column_breadth(col); }, stands);
 			if (densest < 0) {
 				continue;
 			}

@@ -78,6 +78,6 @@ TEST_CASE("freezing: a tube of cyclohexane in ice and salt freezes solid, its la
 	CHECK(plateau >= 20.0);
 	// what its last films cost: 24,000 steps with their two liquids in one sum and a layer of every quantum (1,600 before
 	// it froze at all)
-	CHECK(v.step - from < 6000);
+	CHECK(v.step - from < 4000);
 	CHECK(layers <= 8);
 }

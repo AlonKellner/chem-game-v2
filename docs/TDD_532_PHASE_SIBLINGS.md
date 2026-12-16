@@ -70,9 +70,9 @@ Main's game takes 1,575 steps over it and nothing freezes. The first play here c
 | Steps of 1/240 s while the tube froze | the solid sublimed into the gas its own melt's evaporation had just filled, and back | a solid wet with its own melt gives no vapour (§7) |
 | P1: a film of water 154 quanta of vapour from its balance | the cell's solve held liquids that lie apart in one sum, as if they mixed. It met their mean's balance at once, then traded one film for the other by a tenth of a quantum a round, and took that for rest | a sum for each liquid the cell stands as: 4 rounds, and the whole system's slope is right |
 | L1: a layer holding something under an empty one | a layer whose last liquid froze sank whole; a layer of one quantum diffused away | the column closes up after the solids move, and as its process ends |
-| The frozen plug carried from cell to cell each step; 26 layers of dry ice; 92,819 steps | one quantum of a second liquid was a layer; a film of dew lay apart from the plug it should freeze onto | no layer thinner than a molecule |
+| The frozen plug carried from cell to cell each step; 26 layers of dry ice; 92,819 steps | one quantum of a second liquid was a layer; a film of dew lay apart from the plug it should freeze onto | no layer thinner than a molecule, over the cross-section it lies on (a round bottom has next to no floor) |
 
-The play is 5,642 steps now, 133 times real time, every invariant held. The last three faults were in the
+The play is 5,228 steps now, 148 times real time, every invariant held. The last three faults were in the
 game before; nothing a bench held could freeze dry under another liquid's dew.
 
 ### The supercooling

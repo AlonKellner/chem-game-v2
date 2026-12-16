@@ -1575,7 +1575,7 @@ transfer"; "adjacent cells should have a gradient between them, not always a cri
     hull's activities). What is dissolved goes with the liquid that dissolves it. Solids sink or float by density as
     before (Stage 71): copper sinks through water and floats on mercury.
   - **No layer is thinner than a molecule** (Stage 532, `docs/TDD_532_PHASE_SIBLINGS.md`): a cell parts only where each
-    of its liquids would lie over 0.3 nm deep on the column's floor, and a layer whose liquid is thinner joins its
+    of its liquids would lie over 0.3 nm deep where the column's contents come to, and a layer whose liquid is thinner joins its
     neighbour, whatever their liquids. A layer with no liquid at all (its last of it froze) joins the one over it. So a
     frozen plug keeps its last film of melt and the dew that falls on it in one cell, where they freeze onto it.
   - **Crossing.** Each liquid species crosses between two layers down its activity: in a step, `D A / dz · C ·
