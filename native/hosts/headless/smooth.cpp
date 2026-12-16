@@ -294,7 +294,7 @@ int smooth(int argc, char **argv) {
 		const std::string verdict = lab::check_SM1(r);
 		clean = clean && verdict.empty() && screen.failure().empty();
 		nlohmann::json one{ { "id", id }, { "played", played || stop.load() }, { "why", played || stop.load() ? "" : why }, { "screen_s", pupil->screen_s }, { "frames", r.frames }, { "refined", r.refined },
-			{ "large", r.large }, { "replayed", screen.replayed() }, { "samples", r.samples }, { "on_displays", r.on_displays }, { "confirmed", r.confirmed }, { "estimate_only", r.estimate_only }, { "unresolved", r.unresolved },
+			{ "large", r.large }, { "replayed", screen.replayed() }, { "samples", r.samples }, { "on_displays", r.on_displays }, { "confirmed", r.confirmed }, { "estimate_only", r.estimate_only }, { "unresolved", r.unresolved }, { "unplaced", r.unplaced },
 			{ "violations", r.violations() }, { "seconds", took }, { "found", nlohmann::json::array() } };
 		for (size_t k = 0; k < r.found.size(); ++k) {
 			const lab::SmoothFound &f = r.found[k];
@@ -334,7 +334,7 @@ int smooth(int argc, char **argv) {
 				std::printf("  %lld shortest frames that moved the picture only between two screens' drawings of one place\n", static_cast<long long>(r.afresh));
 			}
 			for (const auto &u : r.unresolved_at) {
-				std::printf("  UNRESOLVED at %.6f s: a frame of %.3g s whose halving spent its budget\n", u.first, u.second);
+				std::printf("  UNRESOLVED at %.6f s: a frame of %.3g s %s\n", u.first, u.second, r.unplaced > 0 ? "whose halving did not come out (its budget spent, or no screen could be placed before it)" : "whose halving spent its budget");
 			}
 			if (!screen.failure().empty()) {
 				std::printf("  a screen could not be placed: %s\n", screen.failure().c_str());

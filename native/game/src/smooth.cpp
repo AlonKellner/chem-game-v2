@@ -730,7 +730,18 @@ void SmoothWalk::refine(Piece first) {
 		const auto it = std::max_element(open.begin(), open.end(), less);
 		Piece piece = std::move(*it);
 		open.erase(it);
-		timeline_.back(piece.mark);
+		if (!timeline_.back(piece.mark)) {
+			// it cannot be played again from before it: neither held nor broken, and said
+			open.push_back(std::move(piece));
+			for (Piece &p : open) {
+				++report_.unresolved;
+				++report_.unplaced;
+				report_.unresolved_at.emplace_back(p.screen_s, p.seconds);
+				let_go(p.mark);
+			}
+			open.clear();
+			break;
+		}
 		// A piece is held to the scene as the screen now standing where it begins shows it. A screen draws much as it
 		// drew it until it has moved visibly (§12.3, O43), so a screen put back there, with another past, shows the same
 		// place a little otherwise: two pictures are held to each other only where one screen drew both, one after the other.
@@ -840,6 +851,10 @@ std::string check_SM1(const SmoothReport &report) {
 					std::to_string(f.move.eye) + " on the eye metric in a frame of " + std::to_string(f.frame_s * 1.0e9) + " ns, " + std::to_string(f.screen_s) + " s into the play (the lab's " +
 					std::to_string(f.lab_s) + " s); " + std::to_string(report.violations()) + " in all";
 		}
+	}
+	if (report.unplaced > 0) {
+		return "SM1: " + std::to_string(report.unplaced) + " frames moved the picture by much and could not be played again from before them (the first " +
+				std::to_string(report.unresolved_at.front().first) + " s into the play): neither held nor broken";
 	}
 	if (report.unresolved > 0) {
 		return "SM1: " + std::to_string(report.unresolved) + " frames' halving spent its budget before the picture came out smooth or changed at once (the first " +

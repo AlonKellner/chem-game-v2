@@ -26,7 +26,7 @@ public:
 	// each time one is asked for, for what is played again.
 	SmoothScreen(Ui &playing, std::function<std::unique_ptr<Ui>()> fresh);
 	int keep() override;
-	void back(int mark) override;
+	bool back(int mark) override;
 	void drop(int mark) override;
 	void frame(double seconds) override;
 	double least_s() const override;
@@ -84,6 +84,7 @@ private:
 	int64_t frames_ = 0; // the playing screen's frames
 	std::shared_ptr<Base> base_; // the last
 	bool open_ = false; // its last step is the frame to come
+	bool lost_ = false; // the last `back` found nowhere to stand: no frame is played until the next
 	float x_ = 0.0f, y_ = 0.0f; // the playing screen's pointer as last given
 	int mods_ = 0;
 	bool down_ = false, pointed_ = false;

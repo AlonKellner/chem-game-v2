@@ -126,8 +126,9 @@ public:
 	virtual ~SmoothTimeline() = default;
 	// where it stands, kept until dropped: a mark
 	virtual int keep() = 0;
-	// put back at a mark (the mark stays kept)
-	virtual void back(int mark) = 0;
+	// put back at a mark (the mark stays kept). False where it cannot stand there: then it stands where the play does,
+	// and a frame asked of it before the next `back` plays nothing (the play itself is never played on by the walk)
+	virtual bool back(int mark) = 0;
 	virtual void drop(int mark) = 0;
 	// a frame of `seconds` of the screen's clock played
 	virtual void frame(double seconds) = 0;
@@ -152,6 +153,7 @@ struct SmoothFound {
 struct SmoothReport {
 	std::vector<SmoothFound> found; // violations and the excluded, in the play's order
 	int unresolved = 0; // frames whose halving spent its budget before it came out: neither held nor broken
+	int unplaced = 0; // and frames that could not be played again from before them (counted in `unresolved` too)
 	std::vector<std::pair<double, double>> unresolved_at; // each one's screen seconds and length
 	int64_t frames = 0, refined = 0; // frames walked, and of them the halvings' own
 	int64_t large = 0; // walked frames that moved the picture by much

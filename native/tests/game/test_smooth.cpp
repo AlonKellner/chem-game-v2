@@ -67,12 +67,24 @@ struct Made : lab::SmoothTimeline {
 		marks[next] = { t, frames };
 		return next++;
 	}
-	void back(int mark) override {
+	bool nowhere = false; // (a play that cannot be put back anywhere but where it stands)
+	int asked_lost = 0;
+	bool lost = false;
+	bool back(int mark) override {
+		lost = nowhere && (marks.at(mark).first != t || marks.at(mark).second != frames);
+		if (lost) {
+			return false;
+		}
 		t = marks.at(mark).first;
 		frames = marks.at(mark).second;
+		return true;
 	}
 	void drop(int mark) override { marks.erase(mark); }
 	void frame(double seconds) override {
+		if (lost) {
+			++asked_lost; // (nothing is played where it stands nowhere)
+			return;
+		}
 		t += seconds;
 		++frames;
 	}
@@ -232,6 +244,20 @@ TEST_CASE("smooth: what is declared to change at once is excluded by name, and a
 		CHECK(r.found.empty());
 		CHECK(r.unresolved == 1);
 		CHECK(lab::check_SM1(r).rfind("SM1", 0) == 0);
+		CHECK(made.marks.empty());
+	}
+	// a play that cannot be put back before a frame: said, not passed, and the play itself goes on as it was played
+	{
+		Made made;
+		made.nowhere = true;
+		made.shown = [](double t, int) { return Shown{ t < 0.1 ? 0.0 : 0.5 }; };
+		const lab::SmoothReport r = walked(made, 1.0 / 60.0, 12);
+		CHECK(r.found.empty());
+		CHECK(r.unplaced == 1);
+		CHECK(r.unresolved == 1);
+		CHECK(lab::check_SM1(r).rfind("SM1", 0) == 0);
+		CHECK(made.frames == 12);
+		CHECK(made.t == doctest::Approx(12.0 / 60.0));
 		CHECK(made.marks.empty());
 	}
 	CHECK(lab::smooth_known_causes() == std::vector<std::string>{ "room_lights", "displays" });

@@ -199,13 +199,21 @@ bool SmoothScreen::place(const Place &to) {
 	return true;
 }
 
-void SmoothScreen::back(int id) {
+bool SmoothScreen::back(int id) {
 	const Mark &mark = marks_.at(id);
+	lost_ = false;
 	if (mark.frames == frames_) {
 		now_ = &playing_; // (where the playing screen stands: nothing is placed)
-		return;
+		return true;
 	}
-	now_ = place(mark.place) ? again_.get() : &playing_;
+	if (place(mark.place)) {
+		now_ = again_.get();
+		return true;
+	}
+	// nowhere to stand: the playing screen is shown, and is not played on until the walk comes back to it
+	now_ = &playing_;
+	lost_ = true;
+	return false;
 }
 
 void SmoothScreen::drop(int mark) {
@@ -213,6 +221,9 @@ void SmoothScreen::drop(int mark) {
 }
 
 void SmoothScreen::frame(double seconds) {
+	if (lost_) {
+		return;
+	}
 	if (now_ == &playing_) {
 		told();
 		base_->steps.back().seconds = seconds;
