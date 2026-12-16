@@ -46,8 +46,9 @@ four hours before.
 - **On the runners** (2026-12-16, the whole release tree as two remote runs of this branch): the first, none to take yet,
   built in 884 s (run 49839249045) and left 179 MB; the second took them and built in 25 s (run 49844056671), its
   `setup-linux` no slower. The upload is 7 to 8 s. A branch's second build is the best case; the table is the usual one.
-- `gate.yml`'s own steps are first run where a gate compiles: this branch changes tools alone, and its gate takes
-  main's kit whole. They may fail without failing the gate (`continue-on-error`), and are read at the land (543.1).
+- **The branch's own gate** (run 49844767733) built on its merge with main and took both runs' objects: 504 hits of
+  508, the build 46 s; `gate.yml`'s pack and upload ran in it. Main's own save (the cache held to its size first) is
+  first run at the land.
 - `tools/ci.py --self-test` (`self_test_543`): whose objects a build of each kind of ref takes; the newest, not its own
   run's, an expired one's or a fork's; one that cannot be had left; GitHub silent, none; what is packed is what was
   stored or hit since, not what was taken and unused, nor the flame fields.
