@@ -50,6 +50,10 @@ three turns of each; the frame in which the play takes its picture left out.
 Twenty-three frames over 16.7 ms of the close views' 2,556, and none now. The mean frames are within the turns' range of each
 other, but arriving: 8.4 ms at 6x from 9.2, 6.8 at 3.8x from 7.7.
 
+**The picture.** Settled, the screenshots' fifteen views against the truth (O4), the same hour: 29, 30 and 31 pixels visibly off
+in all; 33 and 30 with both rules off; 38 in the record. One view is over its own record in every run, with or without the
+stage: the boiling flask, 7 each time (9 and 10 with the rules off) for 2 recorded on 2026-12-12 (Stage 442).
+
 **What it gives up.** Memory: the game holds 384 MB of the GPU's from its start, where a bench at its fit took 91 and the first
 close zoom took the rest. A liquid drawn anew reaches some of its pixels up to seven frames (58 ms) later than the others, as a
 steadily changing one has since Stage 495.
@@ -67,6 +71,7 @@ scattered, and a GPU's group runs as long as its slowest.
   that has wound down while the view moved.
 - The first dozen frames of a bench just opened, and the lift of the rays' limits at the fit: 13 to 17 ms (`settle fit`).
 - A side-by-side screen's pool still grows at its closer views.
+- `make screenshots` fails on the boiling flask's record (above), on main too. Which stage since 442 moved it is not shown.
 
 ## 6. Tests
 
