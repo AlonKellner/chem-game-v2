@@ -2,7 +2,7 @@
 
 Stage 527 (GAME_SPEC §13.1 "A command that runs the lab's time itself"; R-GPU-5, the 8.33 ms frame; the user's goal of
 2026-12-08, "120 fps if possible"). The heaviest frames the survey found after Stage 518: not slow ones, but the screen
-standing still for up to 0.7 s.
+standing still for up to 2 s.
 
 | Phase | What | Status |
 |---|---|---|
@@ -10,7 +10,7 @@ standing still for up to 0.7 s.
 | 527.2 | The command on the stepping thread, the screen's inputs kept in order (§3) | Done |
 | 527.3 | The pour seen as it runs (§4) | Done |
 | 527.4 | Recorded and replayed (§5); the tests (§6) | Done |
-| 527.5 | The A/B (§7) | In progress |
+| 527.5 | The A/B (§7) | Done |
 | 527.6 | The user's look | Not started |
 
 ## 1. The survey
@@ -18,7 +18,7 @@ standing still for up to 0.7 s.
 `make census CENSUS_S=60` on Stage 518's build (M3 Pro): 79 experiments, a person's play of a minute each, 501,589
 frames but for the openings and restarts: mean 3.25 ms, 95.4 % within 8.33 ms, 0.09 % over 16.7. Two kinds of frames
 over 8.33 ms were left: waits whose bodies move at every step (fizz 7.5 ms on average, boiling_point 8.4), and single
-frames of 60 to 740 ms in the titrations, the calorimeters and the dilutions.
+frames of 60 ms to 2.1 s in the titrations, the calorimeters and the dilutions.
 
 ## 2. The cause
 
@@ -78,9 +78,29 @@ frame but where a tutorial's clock stood, which owed none either. A replay runs 
 
 ## 7. The A/B
 
-(to be measured)
+`tools/census.py`, the experiments that had a frame over 60 ms, a minute of a person's play each, governed, on the M3 Pro:
+every frame over 60 ms but the openings', before (Stage 518 with Stage 441) and after (the same with this stage).
+
+| Experiment | Frames over 60 ms before (ms) | After |
+|---|---|---|
+| specific_heat | 2,066, 362, 230, 170 | none |
+| redox_titration | 817 | none |
+| calorimeter | 737, 575, 277, 110 | none |
+| ksp | 546, 540 | none |
+| titration_curve | 497 | none |
+| yield | 244 | none |
+| ammine | 224, 197, 162 | none |
+| standardise | 213, 110 | none |
+| titration | 203 | none |
+| oil_and_water | 200, 130 | none |
+| alum | 187 | none |
+| peroxide | 154, 117, 92 | none |
+| standard, prepare, carbonate_curve, neutralisation, sulfate, gravimetric, crystal_violet, demo | 140 to 62, one each | none |
+| separate | 110, 61 | none |
+
+What is left over 60 ms is an experiment's opening (flames 104 ms, spectra 94: the scene composed for the first time).
 
 ## 8. Open
 
 - A replay watched still stops at a pour: its frames are the recorded ones, and its presses wait.
-- The single slow frames with other causes (§7) are listed for the next stages.
+- An experiment's first frame composes its whole scene at once (flames, spectra: 90 to 100 ms).
