@@ -22,6 +22,11 @@
 			"reading_s": 192.0,
 			"minutes": 6
 		},
+		"batch_settling": {
+			"screen_s": 972.0,
+			"reading_s": 139.5,
+			"minutes": 19
+		},
 		"battery": {
 			"screen_s": 669.1,
 			"reading_s": 190.0,
@@ -322,6 +327,11 @@
 			"reading_s": 148.0,
 			"minutes": 3
 		},
+		"size_by_settling": {
+			"screen_s": 2691.6,
+			"reading_s": 226.5,
+			"minutes": 49
+		},
 		"solubility": {
 			"screen_s": 5782.0,
 			"reading_s": 378.0,
@@ -341,6 +351,11 @@
 			"screen_s": 57.8,
 			"reading_s": 131.5,
 			"minutes": 3
+		},
+		"spin_law": {
+			"screen_s": 1057.0,
+			"reading_s": 205.5,
+			"minutes": 21
 		},
 		"standard": {
 			"screen_s": 43.0,

@@ -610,6 +610,27 @@
 			"tutorial": "tutorials/settle_or_spin.json"
 		},
 		{
+			"id": "size_by_settling",
+			"title": "Sizes by settling",
+			"summary": "Plastic beads of three sizes stirred up in a cuvette and left to fall through a spectrophotometer's beam. The absorbance comes down in three steps, as the last bead of each size goes by: from the times, the three diameters by Stokes' law; from the steps' heights, how much of each there is.",
+			"bench": "benches/size_by_settling.json",
+			"tutorial": "tutorials/size_by_settling.json"
+		},
+		{
+			"id": "batch_settling",
+			"title": "Crowded beads",
+			"summary": "The same beads at 2, 10 and 20 % of the volume in three cylinders, stirred up and left. Each cloud's top falls in a straight line, read on the cylinder's scale: the more crowded, the slower, as the liquid's share to the power 4.65. A guess first.",
+			"bench": "benches/batch_settling.json",
+			"tutorial": "tutorials/batch_settling.json"
+		},
+		{
+			"id": "spin_law",
+			"title": "The law of the spin",
+			"summary": "Three alike tubes of fine beads in the centrifuge: 8 minutes at 1000 rpm, 2 minutes at 2000 rpm, 4 minutes at 1000 rpm. The first two clear to the same mark: speed squared times time. A guess first; then the beads' diameter.",
+			"bench": "benches/spin_law.json",
+			"tutorial": "tutorials/spin_law.json"
+		},
+		{
 			"id": "density_column",
 			"title": "A density column",
 			"summary": "Four salt solutions, tinted, laid one on another in a measuring cylinder, densest first; then six kinds of plastic bead dropped in. Polypropylene and polyethylene float on the water; polystyrene rests on the 10 % salt, nylon on the 20 %, PMMA on the 26 %; PET sinks to the floor. Each bead's mark on the scale brackets its density between the liquids over and under it.",

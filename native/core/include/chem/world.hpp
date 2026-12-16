@@ -100,6 +100,14 @@ struct Snapshot {
 // (Stage 94) a conduit's port at its vessel's top
 inline constexpr double PORT_TOP = std::numeric_limits<double>::infinity();
 
+// (Stage 513, GAME_SPEC §9 Sizes) what of a solid's grains this wide (m) goes, where its sizes do not go alike: a share of
+// that size, read against its other sizes' (a liquid poured off settled grains takes the fines it still holds up)
+struct SizeShare {
+	int32_t species = -1;
+	double size_m = 0.0, share = 0.0;
+	bool operator==(const SizeShare &) const = default;
+};
+
 // A connection between two cells: what may pass, and how well it conducts heat.
 struct Edge {
 	CellId a;
@@ -129,6 +137,9 @@ struct Edge {
 	// every solid's (a cream leaves with the liquid it floats on, what lies on
 	// the floor under it does not); empty: every solid at `carried`
 	std::vector<double> carried_of = {};
+	// (Stage 513) and of which sizes that is, for the solids named (empty: every
+	// size alike)
+	std::vector<SizeShare> carried_sizes = {};
 	// Work done along it (GAME_SPEC §11, Stage 32: a stirrer's), W, from a to
 	// b; below 0, from b to a. Energy that crosses whatever the two ends'
 	// temperatures: it is not heat.
@@ -934,7 +945,9 @@ public:
 	// `from` holds every amount, and nothing overflows. Matter moves without charge (Stage 63, GAME_SPEC §10): where
 	// the ions asked for carry a net charge, the fewest quanta of them are left behind (`neutral_part`), so a cell
 	// that was neutral stays so.
-	Refusal transfer(EdgeId edge, CellId from, std::span<const SpeciesAmount> amounts, Energy energy);
+	// (Stage 513) `sizes`: of which of a solid's sizes its amount is, each by its share, the nearest one's (none of it
+	// named: every size alike); where those named run out, of the rest.
+	Refusal transfer(EdgeId edge, CellId from, std::span<const SpeciesAmount> amounts, Energy energy, std::span<const SizeShare> sizes = {});
 
 	// Primitive 2. Applies amount += nu * extent to every species of a balanced
 	// reaction inside one cell, energy unchanged. A negative extent runs it
@@ -994,8 +1007,9 @@ public:
 	Refusal set_drain_from(EdgeId edge, std::span<const int64_t> solids_from);
 	// (Stage 485) and each solid's own share that goes with the liquid
 	// (Edge::carried_of: by species index, 0 up; empty, every solid at the
-	// drain's `carried`). After set_drain. Between steps.
-	Refusal set_drain_carried(EdgeId edge, std::span<const double> carried_of);
+	// drain's `carried`). After set_drain. Between steps. (Stage 513) and of
+	// which sizes (Edge::carried_sizes).
+	Refusal set_drain_carried(EdgeId edge, std::span<const double> carried_of, std::span<const SizeShare> sizes = {});
 	// A rigid cell left with no gas path to an elastic cell is sealed (Stage
 	// 28), at the room's pressure: refused (WouldSeal) when it is not full there
 	// (a starved one: the partial vacuum would come from nowhere).

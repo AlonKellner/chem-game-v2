@@ -281,8 +281,8 @@
 					"phase:liquid"
 				]
 			],
-			"text": "Grains settle at Ferguson and Church's speed (Stokes' where it is slow), through their liquid's viscosity at its temperature (Stage 316; Stokes' through water's at 20 °C before it); a vessel's solids settle at their volume's mean speed, what lies not among them (Stage 500)",
-			"error": "Ferguson and Church's drag is fitted to natural sands (C2 1.0 for smooth grains): within some 10 % of a sphere's fall to a Reynolds number of 1000; a cloud's grains of two sizes settle as one, at their mean"
+			"text": "Grains settle at Ferguson and Church's speed (Stokes' where it is slow), through their liquid's viscosity at its temperature (Stage 316; Stokes' through water's at 20 °C before it); each size of them by itself where they do not clump (Stage 513), a size's solids in a narrowing vessel over the widest section they fill, what lands on its wall sliding to the bed at once (Stage 522)",
+			"error": "Ferguson and Church's drag is fitted to natural sands (C2 1.0 for smooth grains): within some 10 % of a sphere's fall to a Reynolds number of 1000; each size is slowed by all the solids there are, which runs fast for a crowded mixture; no grain takes time to slide down a wall, and no tilted tube clears faster"
 		},
 		{
 			"id": "flocs",
@@ -293,7 +293,7 @@
 					"phase:liquid"
 				]
 			],
-			"text": "A precipitate is born held up through its liquid, and its fine grains clump into one floc size a vessel: fractal (D 2.2), grown by Smoluchowski's three rates for like flocs to a cap of the shear (0.995 mm up to 30 s⁻¹) or of a gel; crowded, they settle together, hindered (Richardson and Zaki) or as their network drains (Kozeny and Carman), onto a sludge at their gel point that packs as it drains; a vessel's suspension is Kynch's three zones in its one liquid cell, a clear top, a cloud at one share and a bed, their fronts moving at the shocks' speeds, and a stirrer lifts what its work pays for at the mixing efficiency (Stage 316)",
+			"text": "A precipitate is born held up through its liquid, and its fine grains clump into one floc size a vessel: fractal (D 2.2), grown by Smoluchowski's three rates for like flocs to a cap of the shear (0.995 mm up to 30 s⁻¹) or of a gel; crowded, they settle together, hindered (Richardson and Zaki) or as their network drains (Kozeny and Carman), onto a sludge at their gel point that packs as it drains; a vessel's suspension is Kynch's three zones in its one liquid cell, a clear top, a cloud at one share and a bed, their fronts moving at the shocks' speeds (Stage 513: grains that fall alone a front a size, every one hindered by all there are, over the vessel's mean section), and a stirrer lifts what its work pays for at the mixing efficiency (Stage 316)",
 			"error": "Real flocs span a range of sizes and the large sweep the small (here one size, like meeting like); the cloud has one share from the bed to its top (no profile inside it: Kynch's rarefaction under it, a blurred top), and each deposit in its bed one share (the mean of a sludge packed more deeply than at its top; Stage 500: each its own); the solids' weight settling within one cell is not booked (Stage 426 books what crosses between cells: a precipitate's settling, some microjoules); a few grains are a lump that lies at once; a filter cake keeps its pores' liquor; the sludge's bulk is drawn but the lab reads its solids as a heap's; D and the cap are calibrated together to one measurement, Guerra et al.'s iron(III) hydroxide flocs at 1.42 mm/s, and other solids' flocs may fall at half or twice that (docs/TDD_316_FLOCS.md)"
 		},
 		{

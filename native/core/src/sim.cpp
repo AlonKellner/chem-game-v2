@@ -2596,7 +2596,8 @@ void Simulation::drain_liquids() {
 			}
 		}
 		if (!amounts.empty()) {
-			const Refusal refused = transfer(EdgeId{ static_cast<int32_t>(i) }, edge.a, amounts, enthalpy_carried(table, amounts, thermal.temperature));
+			// (Stage 513: what its liquid carries, of the sizes it holds up; a sediment running by itself, every size alike)
+			const Refusal refused = transfer(EdgeId{ static_cast<int32_t>(i) }, edge.a, amounts, enthalpy_carried(table, amounts, thermal.temperature), own > 0.0 ? std::span<const SizeShare>{} : edge.carried_sizes);
 			CHEM_ASSERT(refused == Refusal::None, refusal_text(refused));
 			// what lands below (Stage 51): the liquid's volume and mass, for a column's jet
 			for (const SpeciesAmount &m : amounts) {
@@ -4638,11 +4639,11 @@ bool Simulation::temperature(CellId cell, double &kelvin) const {
 	return t.defined;
 }
 
-Refusal Simulation::transfer(EdgeId edge, CellId from, std::span<const SpeciesAmount> amounts, Energy energy) {
+Refusal Simulation::transfer(EdgeId edge, CellId from, std::span<const SpeciesAmount> amounts, Energy energy, std::span<const SizeShare> sizes) {
 	const Edge &e = world_.edges()[static_cast<size_t>(edge.index)];
 	thermal_valid_[static_cast<size_t>(e.a.index)] = 0;
 	thermal_valid_[static_cast<size_t>(e.b.index)] = 0;
-	const Refusal refused = world_.transfer(edge, from, amounts, energy);
+	const Refusal refused = world_.transfer(edge, from, amounts, energy, sizes);
 	if (refused == Refusal::None) { // the flows (§13.6), from a to b
 		const size_t at = static_cast<size_t>(edge.index) * PROCESSES + static_cast<size_t>(process_);
 		if (flows_.energy.size() <= at) {
