@@ -7,6 +7,7 @@
 #include "chem/math.hpp"
 #include "chem/thermo.hpp"
 
+#include <cstdio>
 #include <algorithm>
 #include <type_traits>
 #include <iterator>
@@ -5306,10 +5307,42 @@ void Simulation::run_processes() {
 	}
 }
 
+// (Stage 548, temporary) CHEM_DUMP="from to", lab seconds: every cell after each step, on stdout
+static void dump_step(const World &w, double seconds, double dt) {
+	static const char *const asked = std::getenv("CHEM_DUMP");
+	if (asked == nullptr) {
+		return;
+	}
+	static double from = -1.0, to = -1.0;
+	if (from < 0.0 && std::sscanf(asked, "%lf %lf", &from, &to) != 2) {
+		return;
+	}
+	if (seconds < from || seconds > to) {
+		return;
+	}
+	std::printf("S %.6f %.9g\n", seconds, dt);
+	for (int32_t c = 0; c < w.cell_count(); ++c) {
+		const CellState &st = w.snapshot_cell(CellId{ c });
+		if (w.meta(CellId{ c }).reservoir || !st.amount.any()) {
+			continue;
+		}
+		std::printf("C %d %s E %lld", c, w.cell_name(CellId{ c }).c_str(), static_cast<long long>(st.energy));
+		st.amount.each([&](size_t s, int64_t n) { std::printf(" %s:%lld/%lld", std::string(w.species().species(SpeciesId{ static_cast<int32_t>(s) }).id).c_str(), static_cast<long long>(n), static_cast<long long>(s < st.particles.size() ? st.particles[s] : 0)); });
+		std::printf("\n");
+	}
+	for (size_t e = 0; e < w.edges().size(); ++e) {
+		const Edge &d = w.edges()[e];
+		if (d.open && d.drain) {
+			std::printf("D %zu %d %d %.12g\n", e, d.a.index, d.b.index, d.rate);
+		}
+	}
+}
+
 void Simulation::advance() {
 	cost_begin();
 	begin_step();
 	run_processes();
+	dump_step(world_, static_cast<double>(world_.ticks() + step_ticks_) / TICKS_PER_SECOND, step_seconds_);
 	world_.skip_step();
 	world_.add_ticks(step_ticks_); // (Stage 115)
 	close_joined(); // (Stage 112)
@@ -5362,6 +5395,7 @@ void Simulation::step(StepTrace &trace) {
 	}
 	begin_step();
 	run_processes();
+	dump_step(world_, static_cast<double>(world_.ticks() + step_ticks_) / TICKS_PER_SECOND, step_seconds_);
 	world_.close_step(trace);
 	world_.add_ticks(step_ticks_); // (Stage 115)
 	close_joined(); // (Stage 112: after the trace, whose ledger ran along what it closes)
