@@ -202,6 +202,7 @@ const Object &item() {
 	static const Object resistor{ .name = "a resistor", .keys = { K("ohms", NUMBER).u("ohm").d("(Stage 140) its resistance") } };
 	static const Object rack{ .name = "a test-tube rack" }; // (Stage 423)
 	static const Object centrifuge{ .name = "a bench centrifuge" }; // (Stage 468)
+	static const Object ultracentrifuge{ .name = "a benchtop ultracentrifuge", .keys = { K("celsius", NUMBER).u("C").d("(Stage 508) its chamber's temperature, 0 to 40 (none: 20)") } };
 	static const Object refractometer{ .name = "an Abbe refractometer" }; // (Stage 474)
 	static const Object density_meter{ .name = "a portable density meter" }; // (Stage 474)
 	static const Object supply{ .name = "a bench supply",
@@ -238,6 +239,7 @@ const Object &item() {
 			{ "centrifuge", &centrifuge },
 			{ "refractometer", &refractometer },
 			{ "density_meter", &density_meter },
+			{ "ultracentrifuge", &ultracentrifuge },
 		},
 		.doc = "an item of equipment (GAME_SPEC §13), by its kind" };
 	return o;
@@ -479,6 +481,7 @@ const Object &command() {
 		.keys = {
 			K("rack", STRING).d("the rack (one of a rack and a centrifuge)"),
 			K("centrifuge", STRING).d("(Stage 468) or the centrifuge, its lid open: a centrifuge tube held in its rotor"),
+			K("ultracentrifuge", STRING).d("(Stage 508) or the ultracentrifuge, its lid open: an ultracentrifuge tube in a bucket of its rotor"),
 			K("item", STRING).req().d("the vessel stood in it"),
 			K("place", INTEGER).d("its place, from 1 (none: a rack's first free one; a centrifuge's free one that balances its load best, Stage 474)"),
 		} };
@@ -486,21 +489,25 @@ const Object &command() {
 		.keys = {
 			K("rack", STRING).d("the rack (one of a rack and a centrifuge)"),
 			K("centrifuge", STRING).d("(Stage 468) or the centrifuge, its lid open"),
+			K("ultracentrifuge", STRING).d("(Stage 508) or the ultracentrifuge, its lid open"),
 			K("place", INTEGER).d("the place whose vessel is set beside it, from 1"),
 			K("item", STRING).d("or the vessel"),
 		} };
 	static const Object lid{ .name = "lid", // (Stage 468)
 		.keys = {
-			K("centrifuge", STRING).req().d("the centrifuge"),
+			K("centrifuge", STRING).d("the centrifuge (one of a centrifuge and an ultracentrifuge)"),
+			K("ultracentrifuge", STRING).d("(Stage 508) or the ultracentrifuge"),
 			K("open", BOOL).req().d("its lid opened (only while its rotor is still) or shut"),
 		} };
 	static const Object spin{ .name = "spin",
 		.keys = {
-			K("centrifuge", STRING).req().d("the centrifuge, its lid shut and its rotor still"),
-			K("rpm", NUMBER).req().u("rpm").d("its speed, 500 to 4000 in steps of 100 (data/centrifuges.json)"),
-			K("seconds", NUMBER | NUL).u("s").d("its timer from its start, 60 to 5940 (none: continuous)"),
+			K("centrifuge", STRING).d("the centrifuge, its lid shut and its rotor still (one of a centrifuge and an ultracentrifuge)"),
+			K("ultracentrifuge", STRING).d("(Stage 508) or the ultracentrifuge"),
+			K("rpm", NUMBER).req().u("rpm").d("its speed: a centrifuge's 500 to 4000 in steps of 100, an ultracentrifuge's 5000 to 50000 in steps of 1000 (data/centrifuges.json)"),
+			K("seconds", NUMBER | NUL).u("s").d("its timer from its start, 60 to 5940, an ultracentrifuge's to 359940 (none: continuous)"),
 		} };
-	static const Object stop{ .name = "stop", .keys = { K("centrifuge", STRING).req().d("the centrifuge: it runs down, braked") } };
+	static const Object stop{ .name = "stop", .keys = { K("centrifuge", STRING).d("the centrifuge: it runs down, braked (one of a centrifuge and an ultracentrifuge)"),
+			K("ultracentrifuge", STRING).d("(Stage 508) or the ultracentrifuge") } };
 	static const Object sample{ .name = "sample", // (Stage 474)
 		.keys = {
 			K("refractometer", STRING).d("the refractometer: three drops on its prism (one of a refractometer and a density meter)"),
@@ -1319,12 +1326,14 @@ const Object &play() {
 			K("zoom", NUMBER).d("the view zoomed by this each frame"),
 			K("pan", ARRAY).el(NUMBER).len(2).d("(Stage 330) [dx, dy]: the view moved by these pixels of the screen each frame"),
 			K("rest", BOOL).d("(Stage 187) its frames begin once the view is at rest, the frames before unmarked"),
+			K("middle", BOOL).d("(Stage 537) with \"to\": the view moved until that thing is in its middle"),
 			K("shot", STRING).d("a picture's name, at its end"),
 			K("type", STRING).d("(Stage 58) text typed at its end"),
 			K("key", STRING).words({ "tab", "backtab", "up", "down", "left", "right", "enter", "space", "menu", "escape", "backspace" }).d("(Stage 262) a key pressed at its end"),
 			K("until", STRING).d("(Stage 262) the key pressed until the focus is on this name, in this group, or on a square it stands on"),
 			K("arrows_to", STRING).d("(Stage 262) the arrows towards this name pressed until the focus is on it"),
 			K("person", NUMBER).in(1, 1e6).u("s").d("(Stage 311) the tutorial open played as a person plays it, at most this many seconds of the screen"),
+			K("to_wait", BOOL).d("(Stage 537) with \"person\": its seconds spent, the person goes on until they next wait on the lab"),
 		} };
 	static const Object o{ .name = "a play",
 		.keys = {

@@ -93,7 +93,8 @@ Violations check_C9(const Totals &start, const Totals &supplied, const Totals &r
 // to the lower (Stage 28).
 Violations check_T1(const SpeciesTable &table, const StepTrace &trace);
 // T2. The world's entropy does not decrease: the sum over the cells that
-// changed of (S_after - S_before) >= -(1e-9 J/K + 4e-16 * the sum of their |S|),
+// changed of (S_after - S_before), with what its columns gave up to lift their own weight as they
+// warmed (Weighed::lift, Stage 508), >= -(1e-9 J/K + 4e-16 * the sum of their |S|),
 // the bound of the float64 rounding in the sum.
 Violations check_T2(const SpeciesTable &table, const StepTrace &trace);
 // T3. Every cell has a temperature: thermodynamic data for every species it

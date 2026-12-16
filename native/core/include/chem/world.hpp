@@ -634,10 +634,13 @@ struct Fell {
 // (`before`, J) and as it ended (`after`), the quanta gravity gave for the difference (`weight`: negative, what it
 // took), and each cell's share of it (`cells`, `shares`: they add to `weight`, each the way it goes). (Stage 444)
 // `unweighed`, J: what its diffusion moved of it where M9 holds no field on what is dissolved (Ideal::Sedimentation):
-// that matter weighs nothing in its ledger, and gravity gives the rest, before - after - unweighed.
+// that matter weighs nothing in its ledger, and gravity gives the rest, before - after - unweighed. (Stage 508) `lift`,
+// J/K: what its liquids, warmed by what moved (a solute's heat as it parts from its water), lifted of their own weight as
+// they grew, over the column's temperature. `weight` is less by it, so the column's heat pays it; a real liquid under its
+// weight has it back as the heat of its compression, which a layer's entropy, at its top's pressure, leaves out: T2 counts it.
 struct Weighed {
 	CellId top;
-	double before = 0.0, after = 0.0, unweighed = 0.0;
+	double before = 0.0, after = 0.0, unweighed = 0.0, lift = 0.0;
 	int64_t weight = 0;
 	std::vector<CellId> cells;
 	std::vector<int64_t> shares;

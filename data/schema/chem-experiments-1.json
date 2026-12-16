@@ -1301,6 +1301,50 @@
             "id"
           ],
           "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "description": "a benchtop ultracentrifuge",
+          "properties": {
+            "kind": {
+              "const": "ultracentrifuge"
+            },
+            "id": {
+              "description": "its name, unique among the items and goals, and among the supplies (Stage 220: an item may bear a supply's, as the first copy taken out of it does)",
+              "type": "string"
+            },
+            "at": {
+              "description": "the square [column, row] it stands on; none: a supply (Stage 61)",
+              "type": "array",
+              "items": {
+                "type": "integer"
+              },
+              "minItems": 2,
+              "maxItems": 2
+            },
+            "size": {
+              "description": "its footprint [columns, rows] (chem-bench/2)",
+              "type": "array",
+              "items": {
+                "type": "integer"
+              },
+              "minItems": 2,
+              "maxItems": 2
+            },
+            "knobs": {
+              "description": "(Stage 269, §13.19) its own knobs, over its bench's",
+              "$ref": "#/$defs/knobs"
+            },
+            "celsius": {
+              "description": "(Stage 508) its chamber's temperature, 0 to 40 (none: 20) [C]",
+              "type": "number"
+            }
+          },
+          "required": [
+            "kind",
+            "id"
+          ],
+          "additionalProperties": false
         }
       ]
     },
@@ -2268,6 +2312,10 @@
               "description": "(Stage 468) or the centrifuge, its lid open: a centrifuge tube held in its rotor",
               "type": "string"
             },
+            "ultracentrifuge": {
+              "description": "(Stage 508) or the ultracentrifuge, its lid open: an ultracentrifuge tube in a bucket of its rotor",
+              "type": "string"
+            },
             "item": {
               "description": "the vessel stood in it",
               "type": "string"
@@ -2298,6 +2346,10 @@
               "description": "(Stage 468) or the centrifuge, its lid open",
               "type": "string"
             },
+            "ultracentrifuge": {
+              "description": "(Stage 508) or the ultracentrifuge, its lid open",
+              "type": "string"
+            },
             "place": {
               "description": "the place whose vessel is set beside it, from 1",
               "type": "integer"
@@ -2320,7 +2372,11 @@
               "const": "lid"
             },
             "centrifuge": {
-              "description": "the centrifuge",
+              "description": "the centrifuge (one of a centrifuge and an ultracentrifuge)",
+              "type": "string"
+            },
+            "ultracentrifuge": {
+              "description": "(Stage 508) or the ultracentrifuge",
               "type": "string"
             },
             "open": {
@@ -2330,7 +2386,6 @@
           },
           "required": [
             "do",
-            "centrifuge",
             "open"
           ],
           "additionalProperties": false
@@ -2343,15 +2398,19 @@
               "const": "spin"
             },
             "centrifuge": {
-              "description": "the centrifuge, its lid shut and its rotor still",
+              "description": "the centrifuge, its lid shut and its rotor still (one of a centrifuge and an ultracentrifuge)",
+              "type": "string"
+            },
+            "ultracentrifuge": {
+              "description": "(Stage 508) or the ultracentrifuge",
               "type": "string"
             },
             "rpm": {
-              "description": "its speed, 500 to 4000 in steps of 100 (data/centrifuges.json) [rpm]",
+              "description": "its speed: a centrifuge's 500 to 4000 in steps of 100, an ultracentrifuge's 5000 to 50000 in steps of 1000 (data/centrifuges.json) [rpm]",
               "type": "number"
             },
             "seconds": {
-              "description": "its timer from its start, 60 to 5940 (none: continuous) [s]",
+              "description": "its timer from its start, 60 to 5940, an ultracentrifuge's to 359940 (none: continuous) [s]",
               "type": [
                 "number",
                 "null"
@@ -2360,7 +2419,6 @@
           },
           "required": [
             "do",
-            "centrifuge",
             "rpm"
           ],
           "additionalProperties": false
@@ -2373,13 +2431,16 @@
               "const": "stop"
             },
             "centrifuge": {
-              "description": "the centrifuge: it runs down, braked",
+              "description": "the centrifuge: it runs down, braked (one of a centrifuge and an ultracentrifuge)",
+              "type": "string"
+            },
+            "ultracentrifuge": {
+              "description": "(Stage 508) or the ultracentrifuge",
               "type": "string"
             }
           },
           "required": [
-            "do",
-            "centrifuge"
+            "do"
           ],
           "additionalProperties": false
         },

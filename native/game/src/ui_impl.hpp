@@ -1440,6 +1440,10 @@ struct Ui::Impl {
 	// room's layout, px), the focus the square it is in, and Enter lays the tubing's next point there
 	bool kb_point_on = false;
 	float kb_point_x = 0.0f, kb_point_y = 0.0f;
+	// (Stage 508) an empty pipette in hand over a vessel's liquid: the keys . and , move its tip a millimetre up and down
+	// from the surface (the same point, kb_point), and Enter draws there
+	bool kb_tip(Ui &ui, int step);
+	double kb_tip_mm = 0.0;
 	float kb_took_x = 0.0f, kb_took_y = 0.0f;
 	// (Stage 273, §13.18) a slider's track on the screen, its setting as a share of it, and a stop of its own (a share's
 	// twentieth, a wavelength's 5 nm); false for a name that is no slider shown now. Its setting in its own unit:
@@ -2107,6 +2111,8 @@ struct Ui::Impl {
 	// height over the vessel's inside floor, mm (none: not a pipette to fill, or its tip not in the liquid); where it is
 	// let go, it draws there (`tip_y`: its tip on the screen)
 	std::optional<double> tip_mm(int pipette, int target, float tip_y) const;
+	// (Stage 508) the screen's height that stands `mm` over a vessel's floor, at its drawing's scale: tip_mm's inverse
+	bool height_y(int vessel, double mm, float &y) const;
 	// (Stage 474) the vessel an empty pipette's tip is in, its tip at (x, tip_y): what it draws from when let go there,
 	// wherever it is held (a pipette is taller than a beaker: held by its middle, the hand is over the beaker's mouth);
 	// -1 for none

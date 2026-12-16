@@ -391,10 +391,10 @@ Record<Item> make_item_record() {
 	f.push_back(num<Item>("holder_c", ITEM(holder_c)).when([](const Item &x) { return is(x, Kind::Spectro) && std::isfinite(x.holder_c); }).since(56));
 	// (Stage 468, GAME_SPEC §13 centrifuge) a centrifuge's lid, and its run: its speed set, its timer and its stop (s from
 	// its start), whether it coasts, the tick it started; a tube it holds, its windage's edge
-	f.push_back(truth<Item>("lid_open", ITEM(lid_open)).when([](const Item &x) { return is(x, Kind::Centrifuge); }).since(468));
+	f.push_back(truth<Item>("lid_open", ITEM(lid_open)).when([](const Item &x) { return spins(x.kind); }).since(468));
 	f.push_back(object<Item>("run", { num<Item>("rpm", IN(run.rpm)), num<Item>("timer_s", IN(run.timer_s)), num<Item>("stop_s", IN(run.stop_s)), truth<Item>("coast", IN(run.coast)),
 										  time<Item>("from", ITEM(spun_from)) })
-			.when([](const Item &x) { return is(x, Kind::Centrifuge) && x.run.running(); })
+			.when([](const Item &x) { return spins(x.kind) && x.run.running(); })
 			.since(468));
 	f.push_back(ref<Item>("windage", ITEM(windage)).when([](const Item &x) { return x.windage.index >= 0; }).since(468));
 
@@ -1286,7 +1286,7 @@ Record<Lab::Impl> make_bench_record() {
 			}
 			return out;
 		},
-		[](const json &j, M &m, const Ctx &) {
+		[](const json &j, M &m, const Ctx &ctx) {
 			if (!j.is_object()) {
 				return false;
 			}
@@ -1294,14 +1294,18 @@ Record<Lab::Impl> make_bench_record() {
 			for (auto it = j.begin(); it != j.end(); ++it) {
 				const std::optional<Lab::Impl::Law> law = it->is_string() ? Lab::Impl::law_of(it->get<std::string>()) : std::nullopt;
 				const bool known = std::any_of(m.opened_reactions.begin(), m.opened_reactions.end(), [&](const Reaction &r) { return r.id() == it.key(); });
-				if (!law || !known) {
+				if (!law || (!known && ctx.stage == nullptr)) {
 					return false;
+				}
+				if (!known) { // (Stage 544)
+					ctx.stage->laws_lost.push_back(it.key());
+					continue;
 				}
 				m.laws[it.key()] = *law;
 			}
 			return true;
 		})
-			.refused_as("the save's laws are not reactions of its tables, each \"rated\", \"instant\" or \"inert\"")
+			.refused_as("the save's laws are not reactions, each \"rated\", \"instant\" or \"inert\"")
 			.since(386));
 	// (Stage 214, GAME_SPEC §13.10) a file's limits: the screen's change only what is shown, not digested; `sensing`
 	// changes what parts read, digested
@@ -1547,6 +1551,22 @@ void migrate_save(json &saved, const TableIds &ids) {
 	saved["species"] = species;
 	saved["reactions"] = { { "rated", ids.rated }, { "equilibria", ids.equilibria } };
 	saved["format"] = "chem-save/2";
+	// (Stage 544) a /1 save does not name its reactions: its lists by them are read only where they are as many as the
+	// tables', and begin at nought else (each is under a quantum; they were read a reaction for another)
+	const size_t rows = saved.contains("cells") && saved.at("cells").is_array() ? saved.at("cells").size() * ids.rated.size() : 0;
+	if (saved.contains("remainders") && saved.at("remainders").is_object()) {
+		for (const char *key : { "reaction", "nucleation" }) {
+			if (saved["remainders"].contains(key) && saved["remainders"][key].is_array() && saved["remainders"][key].size() != rows) {
+				saved["remainders"][key] = json::array();
+			}
+		}
+	}
+	if (saved.contains("bench") && saved.at("bench").is_object() && saved.at("bench").contains("notices") && saved.at("bench").at("notices").is_object()) {
+		json &notices = saved["bench"]["notices"];
+		if (notices.contains("tally") && notices.at("tally").is_array() && notices.at("tally").size() != rows) {
+			notices["tally"] = json::array();
+		}
+	}
 	if (saved.contains("bench") && saved.at("bench").contains("items") && saved.at("bench").at("items").is_array()) {
 		for (json &item : saved["bench"]["items"]) {
 			const auto name = [&item](const char *key, std::span<const char *const> names) {

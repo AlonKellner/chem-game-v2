@@ -1,6 +1,26 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-16, Stage 545; every experiment walked once a day for what changes at once)
+## 0.545.2 (2026-12-16, Stage 537; every experiment seen close)
+
+- `docs/TDD_537_SEEN_CLOSE.md` (GAME_SPEC §12.1, §12.3, §18 O42, O43; T-REN-ZOOM-11, R-GPU-5). The lab is as it was: every
+  digest, record and session.
+  - **Zooming into the divider's two liquids takes 12 ms a frame at 6x, from 33, and 7 at 2.4x, from 23; into the boiling
+    point's flask 10, from 22.** Found by playing every experiment and zooming into its busiest vessel (`make census CLOSE=1`).
+  - A layered liquid's colour spreading no longer has its light's paths traced again, nor does a change in how many layers the
+    simulation keeps an even part in, nor an index's change too small to see.
+  - What does move is traced again a tile at a time, at most seven frames late: the hot baths' worst frames are halved
+    (the mixtures 48 ms to 29, fizz 47 to 24).
+
+## 0.545.1 (2026-12-16, Stage 544; an older save opens)
+
+- `docs/TDD_544_OLDER_SAVES.md` (GAME_SPEC §13, Save and load; §18 D2).
+  - **A save made before the game gained a reaction opens.** Until now any change in the list of reactions refused it. Its
+    reactions are matched with the game's by name; one added since acts in it from then on, one the game has no more is left
+    out, and the screen says which. So the game starts again where it was left after an update that adds a reaction.
+  - A save of a lab with an electrical circuit opens after the game has gained a species too; it was refused, or its
+    circuit's carried charge read as another's.
+
+## 0.545.0 (2026-12-16, Stage 545; every experiment walked once a day for what changes at once)
 
 - `docs/TDD_545_SMOOTH_RECORD.md` (R-SMOOTH-1; GAME_SPEC §12.8, §18 SM1). The game is as it was: no digest, record or
   picture moved.
@@ -10,6 +30,25 @@
     full size at once, two cuvettes that blink as the violet fades. None is mended here.
   - A pair of labs shown side by side is walked too, each half; a walk that saw no picture fails.
   - `make smooth-check ID=a,b` walks experiments on a branch; `make smooth-record` writes what stands.
+
+## 0.543.2 (2026-12-15, Stage 508; an ultracentrifuge: a salt gradient that makes itself, three plastics banding in it)
+
+- `docs/TDD_508_ULTRACENTRIFUGE.md` (GAME_SPEC §6, §11, §13 ultracentrifuge, §18 CF1 and T2, §20; T-SEP-10 part 1, R-SEP-2,
+  R-SEP-4, R-SEP-6).
+  - **An ultracentrifuge**, a Beckman Coulter Optima MAX-XP with its rotor MLS-50: 50,000 rpm, 268,000 × g, in vacuum,
+    held from 0 to 40 °C; its 5 mL tubes. Contents denser than its rating are warned of.
+  - **Caesium chloride**: the element, the ion, the salt and its crystallization, each constant held to its source to
+    saturation. Spun to rest it lies within 0.008 g/mL of the maker's own gradient.
+  - **`isopycnic`** (year 3): nylon, PMMA and PET beads in one uniform solution, spun three days, each in a band where the
+    liquid is as dense as it; a drop from each band gives its density by its index.
+  - **A micropipette** (0.2 mL) dipped at a height: by hand, by keys ("." and ","), by a tutorial
+    (`depth:<vessel>:<mm>`).
+  - **A band inside a rotor's gradient** stands where the liquid's density is its own, not at a layer's face.
+  - **Corrected:** a spun tube's field is taken from its whole contents' surface, not its solvent's (9 mm off in a strong
+    salt solution); a draw at a height counts the room its beads take; a solid weighs in the ledger with what it displaces;
+    two halves of a layer the field orders no longer overturn before they have parted;
+    a filter crucible's suction stops at what its cake and frit keep, whatever its steps' length (Stage 85 drew up to a
+    step's flow more: 1.0 of 1.6 mL at 5 s a step).
 
 ## 0.543.1 (2026-12-16, Stage 529; the check that nothing changes at once made cheap)
 

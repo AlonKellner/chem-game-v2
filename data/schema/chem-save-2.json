@@ -680,7 +680,8 @@
             "rack",
             "centrifuge",
             "refractometer",
-            "density_meter"
+            "density_meter",
+            "ultracentrifuge"
           ]
         },
         "place": {
