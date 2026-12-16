@@ -68,7 +68,7 @@ The whole frame, its lab's steps and view included, is 0.6 to 13 % more.
 | 525.2 | The store; the kernel's and the lab's loops | Done |
 | 525.3 | The reactions looked up; extents and tally by what ran; the lookups | Done |
 | 525.4 | `table_cost` and the tests | Done |
-| 525.5 | The commit gate, the sessions, the golden records, the sanitizers | In progress |
+| 525.5 | The commit gate; the sessions and all 79 golden records digest for digest; the sanitizers | Done |
 | 525.6 | The user's sign-off | |
 
 ## Open
