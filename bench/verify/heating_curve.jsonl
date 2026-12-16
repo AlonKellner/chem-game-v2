@@ -1,15 +1,15 @@
 {"digest":"aa7bda992b77ff47cead8917ca41e120f5ec85d2c9773ee3fd15f81a4181d088","do":"step 1: Your guess","i":0,"step":0}
 {"digest":"aa7bda992b77ff47cead8917ca41e120f5ec85d2c9773ee3fd15f81a4181d088","do":"step 2: Log the cup's temperature","i":1,"step":0}
 {"digest":"38139c9d8141fac89dfd1e4a6b068e6e5a19fcb754c6761b0bbe1d5b3ada3501","do":"step 3: The ice into the cup","i":2,"step":0}
-{"digest":"6b6f2d8fc170cbf1edaa4125bbdd8eadd45f6ca49c8a1be1b5d451e5e1b06264","do":"step 4: Stir the cup","i":3,"step":1}
-{"digest":"5103edebc7765fbeb992ba6f36bf656335ccc9f7846582fce2edb29db731065f","do":"step 5: Until they are gone","i":4,"step":1542}
-{"digest":"5103edebc7765fbeb992ba6f36bf656335ccc9f7846582fce2edb29db731065f","do":"step 6: Log the ice's temperature","i":5,"step":1542}
-{"digest":"36f8c4c6d60584b8edb6de205a8c0dd20cc4b2397abf5e46f48c008f9df6a776","do":"step 7: The burner under it","i":6,"step":1542}
-{"digest":"f4dcd2221a634e241228c7a14015c417991013e266b14b54ca9b2000162f512c","do":"step 8: A gentle flame","i":7,"step":1542}
-{"digest":"f4dcd2221a634e241228c7a14015c417991013e266b14b54ca9b2000162f512c","do":"step 9: Speed up time","i":8,"step":1542}
-{"digest":"ead3487a42793c0c386b0e98d3dbbe1a7ef46533a9b75dd66ca3015f147be339","do":"step 10: Ice warming","i":9,"step":3108}
-{"digest":"9beede9cb6a5b695c6e7aa9f245005e81925af4896af79072c6ce05eadce250b","do":"step 11: Stir it","i":10,"step":3108}
-{"digest":"872d36e207cc1f6274cfec1a6b6c65fe8a5e3b823b0c7db670534ca03e2ef036","do":"step 12: The first plateau","i":11,"step":4135}
-{"digest":"6a08b204c1ce0d679eb5a7d777e8045dad015d38b5de71a1fb7cbff6bc5f3ce1","do":"step 13: The rise, and the second plateau","i":12,"step":6118}
-{"digest":"a7b7069e4a4ec45beafc2b32ef14ad94e3c0ed09a2f28183a51450e4490bd00f","do":"step 14: The burner off","i":13,"step":6118}
-{"digest":"a7b7069e4a4ec45beafc2b32ef14ad94e3c0ed09a2f28183a51450e4490bd00f","do":"the report","i":14,"step":6118}
+{"digest":"ceceecc6cf86a59569150890fdbaa1bef42251af7cdbd14fd7fba2ff29c682c6","do":"step 4: Stir the cup","i":3,"step":1}
+{"digest":"cd45f385a803e758870096798983accba042fc4c694d8ced7a6a0a1f2256260c","do":"step 5: Until they are gone","i":4,"step":1542}
+{"digest":"cd45f385a803e758870096798983accba042fc4c694d8ced7a6a0a1f2256260c","do":"step 6: Log the ice's temperature","i":5,"step":1542}
+{"digest":"9e57fe0e1737f73fd2beb610f18ed9392f31017f99cc4f34b9f59ff588f38f79","do":"step 7: The burner under it","i":6,"step":1542}
+{"digest":"b96381c427d2dd30b91d7b5f301c9fa1446499b883f0ac652b7639d77cdbdb17","do":"step 8: A gentle flame","i":7,"step":1542}
+{"digest":"b96381c427d2dd30b91d7b5f301c9fa1446499b883f0ac652b7639d77cdbdb17","do":"step 9: Speed up time","i":8,"step":1542}
+{"digest":"9ae30150330cfcb7f690ef948b36fef48368899f0ef5b406100cd9e5766f5134","do":"step 10: Ice warming","i":9,"step":3108}
+{"digest":"018709994d4d05b502aee3bbdc81ee8fafa9cff1a1758fc97857a04b073a8082","do":"step 11: Stir it","i":10,"step":3108}
+{"digest":"f8e0eda88c64261a45582a3625d9458a01fc67e32ce5c476eecdf35e3a7bfc0f","do":"step 12: The first plateau","i":11,"step":4135}
+{"digest":"a7ab1f8307bf160c5d66a505222ff9ef09df2911de4e09159c27babe9530bd2a","do":"step 13: The rise, and the second plateau","i":12,"step":6118}
+{"digest":"bb37c052742706acfbab922a005a37b637dd50bfb97d1653f0bce44cf912a613","do":"step 14: The burner off","i":13,"step":6118}
+{"digest":"bb37c052742706acfbab922a005a37b637dd50bfb97d1653f0bce44cf912a613","do":"the report","i":14,"step":6118}
