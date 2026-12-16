@@ -10,6 +10,29 @@
     fills the cell; its burning's rate is read from its law.
   - No experiment's answer changes: the readings that move do so by the steps the guide takes.
 
+## 0.520.2 (2026-12-15, Stage 518; a kept beam stands while nothing moved where its rays flew)
+
+- `docs/TDD_518_WHERE_ITS_RAYS_FLEW.md` (GAME_SPEC §12.3, §18 O12; R-GPU-5). The lab is as it was: every digest, record and session.
+  - **A vessel carried along the bench no longer has every other vessel traced again.** A kept beam knows where its rays flew,
+    the scene says where anything moved, and a beam that met neither stands.
+  - **A pixel whose beam stands goes on as settled as it was**, neither coloured again nor started again.
+  - **Pixels whose own rays moved take turns at a hand's pace too**: their count is kept between a hand's moves.
+  - A minute of a person's play, frames over 16.7 ms: peroxide's 320 to 5, mixtures' 110 to 5, ammine's 24 to 4.
+
+## 0.520.1 (2026-12-15, Stage 500; each deposit its own packing and grains)
+
+- `docs/TDD_500_EACH_DEPOSIT.md` (GAME_SPEC §11 "Each deposit its own packing", §20; T-LIQ-20 part 4; the user's ask).
+  - **Each deposit packs at its own share**, by its own grains and under the weight on it: a heap of copper oxide stays
+    a heap under a loose sludge of copper hydroxide, and a sludge with a load on it packs sooner. A sludge kept as several
+    deposits packs as one.
+  - **Each keeps its own grain size**: a coarse heap's does not shrink as fine grains of the same solid form over it.
+  - **A cloud clumps, falls and shades by its own grains**, not by the mean of its and the heap's; a turbidity sensor
+    reads those.
+  - **The picture**: each deposit at its own bulk, a heap standing while the sludge rises about it and hidden
+    where the sludge buries it. Thirteen experiments' records made again, every reading within its resolution but alum's
+    (approved by the user): its drying wait ends 84 s sooner, so 1.1 g more ice is left in its bath; its yield as it was.
+    The per-pixel source is unchanged. A vessel of one kind of grain is as it was, to the bit.
+
 ## 0.520.0 (2026-12-15, Stage 520; spectra whose terms are open)
 
 - `docs/TDD_520_OPEN_SPECTRA.md` (R-LIC-1; GAME_SPEC §8, §12.5, §12.6). Three sets of spectra were held under terms that
