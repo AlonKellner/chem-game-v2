@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-16, Stage 532; every liquid freezes, and ice gives its vapour to dry air)
+## 0.534.2 (2026-12-16, Stage 532; every liquid freezes, and ice gives its vapour to dry air)
 
 - `docs/TDD_532_PHASE_SIBLINGS.md` (T-GEN-2; GAME_SPEC §8 "A substance's phases"; R-GEN-1).
   - **Cyclohexane freezes in an ice bath,** at 6.67 °C, and dodecane in ice and salt, at −9.56 °C, each to white crystals
