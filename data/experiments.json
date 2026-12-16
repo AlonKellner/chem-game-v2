@@ -603,6 +603,13 @@
 			"tutorial": "tutorials/settle_or_spin.json"
 		},
 		{
+			"id": "density_column",
+			"title": "A density column",
+			"summary": "Four salt solutions, tinted, laid one on another in a measuring cylinder, densest first; then six kinds of plastic bead dropped in. Polypropylene and polyethylene float on the water; polystyrene rests on the 10 % salt, nylon on the 20 %, PMMA on the 26 %; PET sinks to the floor. Each bead's mark on the scale brackets its density between the liquids over and under it.",
+			"bench": "benches/density_column.json",
+			"tutorial": "tutorials/density_column.json"
+		},
+		{
 			"id": "combustion",
 			"title": "The heat of burning ethanol",
 			"summary": "A spirit burner of ethanol weighed, then heating 100 g of water 20 degrees, and weighed again: the heat the water took over the moles burned, against the table's 1367 kJ/mol, and where the rest went.",

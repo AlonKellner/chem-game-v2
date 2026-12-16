@@ -9,6 +9,29 @@
   - **A liquid drawn anew no longer takes one long frame**: 12 to 14 ms at 6x from 25. Its pixels are coloured within the
     budget from the change's first frame, the last of them seven frames later.
 
+## 0.530.1 (2026-12-14, Stage 485; floating and banding: light grains rise into a cream, every solid rests at its band, a density column)
+
+- `docs/TDD_485_FLOATING_AND_BANDING.md` (GAME_SPEC §6 "Floating and banding", §18 FL1, §20; T-SEP-11, R-SEP-3,
+  R-SEP-6). Settling records move (§4 there; the user's approval at the records step).
+  - **A rising set**: grains lighter than their liquid rise by Stage 316's law, mirrored, into a cream under the
+    surface; `suspended` counts both sets.
+  - **Bands**: each solid rests on the first liquid it cannot cross (a bed on an interface, a cream under a lighter
+    layer); its law reads the liquid it crosses. Invariant FL1; a layer split in halves now sends its solids where
+    they lie, not half of them up.
+  - **Two of Stage 316's numbers corrected**: the fronts move over the section where they stand (a conical tube's
+    were 230 times too slow, a beaker's twice), and the settling liquid's density is the solution's own.
+  - **A draw by height** takes a cream from the top; **`rests_ml`**, the mark a solid rests at, read on a vessel's
+    scale by instruments.
+  - **Six plastics** (polypropylene, HDPE, polystyrene, nylon 6,6, PMMA, PET): densities from the RSC, AmesWeb and
+    LibreTexts, heat capacities from the ATHAS data bank.
+  - **What floats drawn where it floats**: a cream, floating beads, a bed on an interface, each a slab of its own
+    solids' colour; a sediment's strata the floor's alone. A hand's pour takes each solid at its own share, so a cream
+    poured off leaves what lies under it.
+  - **A column's boundaries drawn where its liquids' are**: a band's height counts its solutes' volume and what floats in
+    it (a strong salt column's were up to some 1 mL of 85 off).
+  - **`density_column`** (year 1): four tinted salt solutions laid gently in a cylinder, six kinds of bead each
+    resting on the first liquid denser than it.
+
 ## 0.530.0 (2026-12-16, Stage 530; a ray its vessel magnifies a million times is held where it is)
 
 - `docs/TDD_530_A_RAY_MAGNIFIED.md` (GAME_SPEC §18 O9). No pixel changes, no record, no digest: the check was wrong, not the picture.

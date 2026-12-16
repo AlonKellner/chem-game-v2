@@ -38,8 +38,11 @@ namespace optics_layout {
 // arc's height and width at the start of the level's line; and at its end, and the footprint's middle (x, y; cm in
 // its frame). Whether it holds liquid (its fifteenth number) is then 2 (a surface nowhere under its level) or 3 (one
 // that may be: a pool, mercury's), where a level surface's is 1.
-inline constexpr int SHAPE_BLOCK = 15;
-inline constexpr int STRATA_LIE = 40, STRATA_SETS = 44, SURFACE_LIE = 48;
+// (Stage 485, GAME_SPEC §11 What floats) Its sixteenth and seventeenth vec4s (SLABS_LIE): the slabs of solids that lie in
+// its liquid off its floor (a cream under its surface, beads on a boundary between its liquids), SLABS_MOST at most, each
+// from a level to a level (cm along up, as the liquid's level; the two alike: none), from the lowest.
+inline constexpr int SHAPE_BLOCK = 17;
+inline constexpr int STRATA_LIE = 40, STRATA_SETS = 44, SURFACE_LIE = 48, SLABS_LIE = 60, SLABS_MOST = 4;
 // (Stage 83) the head's 39th and 40th numbers (its tenth vec4's z and w): the body's depth (pixels away from the eye
 // from its layer's plane), and the body it stands in, its index and one more; on a body that stands in none, how many
 // stand in it, the bodies after it (three at most), and eight more if its group holds a mirror, negated: -(n + 8 m)
@@ -186,8 +189,9 @@ static_assert(1 + BAND_STRIDE * MAX_BANDS <= HELD_AT && HELD_AT + HELD_SAMPLES <
 // sediment level), and from SEDIMENT_KEYS each part's key: 0 its own set's colour, k the first set's k-th (each a copy of
 // its own set but for its solids' rows). A ray that ended in its sediment is coloured by the part it ended in. (Stage
 // 487) At SEDIMENT_CLOUD what it holds up's key: its solids but what its strata hold, coloured alike; a layer of it that
-// is not its sediment is coloured by that set. The table is written where any key is not 0
-inline constexpr int SEDIMENT_AT = 160, SEDIMENT_SETS = 9, SEDIMENT_KEYS = 2 + SEDIMENT_SETS - 1, SEDIMENT_CLOUD = SEDIMENT_KEYS + SEDIMENT_SETS, SEDIMENT_TABLE = SEDIMENT_CLOUD + 1;
+// is not its sediment is coloured by that set. (Stage 485) From SEDIMENT_SLABS each slab's key (SLABS_LIE's), its own
+// solids'. The table is written where any key is not 0
+inline constexpr int SEDIMENT_AT = 160, SEDIMENT_SETS = 9, SEDIMENT_KEYS = 2 + SEDIMENT_SETS - 1, SEDIMENT_CLOUD = SEDIMENT_KEYS + SEDIMENT_SETS, SEDIMENT_SLABS = SEDIMENT_CLOUD + 1, SEDIMENT_TABLE = SEDIMENT_SLABS + SLABS_MOST;
 static_assert(TEMPS_CONTENTS + 1 + 2 * MAX_BANDS <= SEDIMENT_AT && SEDIMENT_AT + SEDIMENT_TABLE <= TEMPS_HOTTEST);
 // narrow lines of the liquids: centre (nm), full width at half maximum (nm), optical depth per centimetre at the peak, unused
 inline constexpr int MAX_LINES = 256;
