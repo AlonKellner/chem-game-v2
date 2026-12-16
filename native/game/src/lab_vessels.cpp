@@ -872,6 +872,10 @@ auto Lab::Impl::find_contacts(Item &x, const std::vector<CellId> &column) -> voi
 	}
 }
 
+// (Stage 548) the liquid under which a vessel's gas is no longer held at saturation, as a share of the vapour in it: a
+// hundredth. At the whole of it, a warm beaker's last tenth of a gram dried by buoyancy at once, 23 K colder
+constexpr double MOUTH_SPECK = 0.01;
+
 auto Lab::Impl::set_exchanges() -> void {
 	for (Item &x : items) {
 		if (x.kind != Kind::Vessel || x.burst || x.mouth.index < 0 || x.glassware.empty() || !world().edges()[static_cast<size_t>(x.mouth.index)].open ||
@@ -915,8 +919,8 @@ auto Lab::Impl::set_exchanges() -> void {
 		// smaller of the two). A vessel that holds a liquid keeps to diffusion (the user's choice, 2026-12-01): its gas is
 		// held at its liquid's saturation, a real one's far from it (its evaporation is limited at its surface, which is not
 		// yet rated), and buoyancy would carry that saturated gas away many times faster than water evaporates
-		// (Stage 548) as far as it has the liquid to: one of less than the gas holds of its vapour is gone before that gas is
-		// changed once, and holds it at nothing. Any at all stopped it: nine quanta of water left in a crucible boiled dry
+		// (Stage 548) as far as it has the liquid to: a speck, under MOUTH_SPECK of what the gas holds of its vapour, adds
+		// nothing to that gas as it goes. Any at all kept it to diffusion: nine quanta of water left in a crucible boiled dry
 		// held its steam in for seconds, and a hundred-thousandth of a degree decided whether they were left
 		double liquid = 0.0, vapour = 0.0; // quanta
 		const CellState &over = world().snapshot_cell(x.cell);
@@ -933,7 +937,7 @@ auto Lab::Impl::set_exchanges() -> void {
 			const bool lies = of.index >= 0 && std::any_of(cells.begin(), cells.end(), [&](CellId c) { return world().snapshot_cell(c).amount[static_cast<size_t>(of.index)] > 0; });
 			vapour += lies ? static_cast<double>(over.amount[k]) : 0.0;
 		}
-		const double dry = !wet ? 1.0 : vapour > liquid ? 1.0 - liquid / vapour : 0.0; // 1: none, or next to none
+		const double dry = !wet ? 1.0 : MOUTH_SPECK * vapour > liquid ? 1.0 - liquid / (MOUTH_SPECK * vapour) : 0.0; // 1: none, or next to none
 		const double inside = dry > 0.0 ? gas_density(x.cell) : 0.0, outside = gas_density(air);
 		const bool buoyant = knob_on(x, knobs::Knob::ExchangeBuoyancy); // (Stage 269, M5 off: none)
 		double width = 0.02 * g->mouth(), flow = buoyant ? walls::exchange_flow(width, 0.0, inside, outside) : 0.0;
