@@ -409,10 +409,10 @@ Record<Item> make_item_record() {
 	f.push_back(num<Item>("holder_c", ITEM(holder_c)).when([](const Item &x) { return is(x, Kind::Spectro) && std::isfinite(x.holder_c); }).since(56));
 	// (Stage 468, GAME_SPEC §13 centrifuge) a centrifuge's lid, and its run: its speed set, its timer and its stop (s from
 	// its start), whether it coasts, the tick it started; a tube it holds, its windage's edge
-	f.push_back(truth<Item>("lid_open", ITEM(lid_open)).when([](const Item &x) { return is(x, Kind::Centrifuge); }).since(468));
+	f.push_back(truth<Item>("lid_open", ITEM(lid_open)).when([](const Item &x) { return spins(x.kind); }).since(468));
 	f.push_back(object<Item>("run", { num<Item>("rpm", IN(run.rpm)), num<Item>("timer_s", IN(run.timer_s)), num<Item>("stop_s", IN(run.stop_s)), truth<Item>("coast", IN(run.coast)),
 										  time<Item>("from", ITEM(spun_from)) })
-			.when([](const Item &x) { return is(x, Kind::Centrifuge) && x.run.running(); })
+			.when([](const Item &x) { return spins(x.kind) && x.run.running(); })
 			.since(468));
 	f.push_back(ref<Item>("windage", ITEM(windage)).when([](const Item &x) { return x.windage.index >= 0; }).since(468));
 

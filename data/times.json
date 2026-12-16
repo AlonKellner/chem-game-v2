@@ -8,7 +8,7 @@
 			"minutes": 7
 		},
 		"alum": {
-			"screen_s": 1819.7,
+			"screen_s": 1822.2,
 			"reading_s": 395.5,
 			"minutes": 37
 		},
@@ -201,6 +201,11 @@
 			"screen_s": 761.3,
 			"reading_s": 252.0,
 			"minutes": 17
+		},
+		"isopycnic": {
+			"screen_s": 88.2,
+			"reading_s": 323.0,
+			"minutes": 7
 		},
 		"kc": {
 			"screen_s": 100.8,
