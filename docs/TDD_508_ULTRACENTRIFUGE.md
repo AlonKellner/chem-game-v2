@@ -173,3 +173,6 @@ The last step now draws what is left over what they keep, as a hand's pour alrea
 - **A bench's two liquids are unparted until its first step.** A pipette dipped by a strict tutorial's very first gesture,
   before the clock has run at all, draws both at any height. No bench in the game asks for that.
 - **Part 2:** the scan against radius, a protein, `sedimentation_velocity`, `sedimentation_equilibrium`.
+- **A save made before this stage does not open.** A save names its reactions, and one whose list differs from the lab's is
+  refused (Stage 177, `to_tables`), where a species it lacks is let be. Caesium chloride's crystallizing is a new reaction,
+  so every older save is refused, as after each stage that adds one. Not this stage's to change.
