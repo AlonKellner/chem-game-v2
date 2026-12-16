@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-15, Stage 509; a solid's grains keep their sizes)
+## 0.545.4 (2026-12-15, Stage 509; a solid's grains keep their sizes)
 
 - `docs/TDD_509_SIZE_CLASSES.md` (GAME_SPEC §4.7, §7, §9 "Sizes", §13.19 K7, §18 X4, §20; T-SEP-12's kernel; the user's
   choice). A solid in a vessel holds up to eight grain sizes at once, where it had one mean.
