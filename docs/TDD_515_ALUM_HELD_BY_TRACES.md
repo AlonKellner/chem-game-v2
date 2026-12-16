@@ -87,7 +87,7 @@ from 1/960 to 1/20 s (1.5 % allowed).
   - The experiment `quota`'s crop did not grow at all with it, played at a person's pace (ctest `lab_tests.experiments.74`).
   - With it, or with the nuclei's limit doubled for it, torricelli and yield read past their resolution too.
   The 1e15 grains a step may make make the count depend on the step whatever the rule; that cap is where to begin.
-- **Magnesium's flare does not settle with its step**: 2,912 °C at 1/240 s, 2,879 at 1/1920 s, and the oxide done 0.4 s
+- (Stage 533 closes this: `docs/TDD_533_A_FLARE_THAT_SETTLES.md`) **Magnesium's flare does not settle with its step**: 2,912 °C at 1/240 s, 2,879 at 1/1920 s, and the oxide done 0.4 s
   later, on main as here (the table of §3). In a flare played alone the metal's grains after its nitride turns back to
   metal differ with the step (6,567 and 31 million), and with them the surface that burns: where to begin.
 - **Alum's ice bath at long steps** (its step 7) reads 14 resolutions off short steps, 1.9 before Stage 490, on main as
@@ -123,5 +123,5 @@ their resolution, and three move beyond it: magnesium_oxide as above, and
 | P1 | Alum's slow samples traced, each rule measured alone | done |
 | P2 | The rules; E1's limit and the burning's rate found by the short steps; the grains' correction taken out (§5) | done |
 | P3 | Tests; converge | done |
-| P4 | The goldens; records | seven made again within their resolution, magnesium_oxide and alum approved; done |
+| P4 | The goldens; records | seven made again within their resolution, magnesium_oxide, alum and copper_cycle approved; done |
 | P5 | The user's look and sign-off | signed off 2026-12-16 |
