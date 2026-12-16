@@ -96,6 +96,10 @@ ice 37.6 g for 38.2 (the drying wait ends 173 steps later of 90,146; likely what
 draining step takes up to a whole step's flow out of the cake, so the wait jumps by up to 90 s with any small shift before it). The alum collected
 7.0293 g for 7.0295, the yield 79.96 % and 11.62 waters, as approved.
 
+**On the merge with Stage 508** (2026-12-16, the records that land) separate moves as above (9.71), alum 1.15 resolutions (its bath
+11 mg; the drying wait's end falls where 509's does) and ammine 1.22, approved by the user: 339.140 g of ice for 339.128 as the
+salt dries. The salt collected 1.8558 g and the yield 75.42 %, as they were.
+
 ## Open
 
 - **One section.** Fronts are read over the vessel's mean section, not a conical tube's narrowing tip's (what lands on its
