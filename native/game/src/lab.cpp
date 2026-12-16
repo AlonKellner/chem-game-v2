@@ -57,6 +57,10 @@ auto Lab::Impl::take_tables(const Tables &given, std::string &why) -> bool {
 			for (const Term &t : r.terms()) {
 				(t.nu > 0 ? vapour : solid) = t.species;
 			}
+			deposits_of.resize(static_cast<size_t>(given.species->species_count()));
+			for (const SpeciesId s : { vapour, solid }) {
+				deposits_of[static_cast<size_t>(s.index)].push_back(static_cast<int32_t>(deposits.size()));
+			}
 			deposits.emplace_back(vapour, solid);
 		}
 	}

@@ -740,6 +740,10 @@ private:
 	// (Stage 441) every pair of a condensed species and its own gas (Kinetics::walls), whatever its law: what a wall's face
 	// trades (deposit_on_walls); one with no law (ice's sublimation) acts nowhere else
 	std::vector<Reaction> walls_;
+	// (Stage 525's rule, GAME_SPEC §19) them by vapour, in the species' order, each with its pairs' places in walls_; and by
+	// species (a vapour, a condensed one) the places in wall_groups_ that name it: what a gas or its walls hold is asked, no other
+	std::vector<std::pair<int32_t, std::vector<int32_t>>> wall_groups_;
+	std::vector<std::vector<int32_t>> wall_groups_of_;
 	std::vector<int> seen_; // project()'s scratch: the cell's version at each equilibrium's last probe
 	// (Stage 525, GAME_SPEC §19 "Cost by what a cell holds") the two lists by species (chem/reaction_index.hpp)
 	void index_reactions();

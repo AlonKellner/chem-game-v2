@@ -763,6 +763,7 @@ struct Lab::Impl {
 	const SpeciesTable *opened_table = nullptr;
 	std::vector<Reaction> opened_reactions;
 	std::vector<std::pair<SpeciesId, SpeciesId>> deposits; // (Stage 425) of them: a gas that settles on a cold wall, its solid there
+	std::vector<std::vector<int32_t>> deposits_of; // (Stage 441) by species: the places in `deposits` that name it, ascending
 	struct Models {
 		struct Made {
 			SpeciesTable table;
@@ -1468,11 +1469,9 @@ struct Lab::Impl {
 	// (Stage 441) a ring's outside's convection to the room's air, h A, W/K: its side's as a wall's, its base's as a disc's
 	// facing down
 	static double room_face_of(const walls::Ring &r, const glass::Vessel &v, double wall_k, double air_k);
-	// (Stage 425, GAME_SPEC §11 "Deposits") the gases that deposit on a cold wall, each with its solid (the opened
-	// reactions' that say so: iodine's alone, the user's choice)
 	// a face's h_m A to a gas cell (m^3/s) from its h A there (W/K), at its film's temperature: where the gas holds a gas
 	// that deposits or the ring its solid; nought elsewhere (nothing else moves)
-	double deposit_of(const std::vector<std::pair<SpeciesId, SpeciesId>> &gases, double gas_face, double film_k, CellId gas, CellId ring) const;
+	double deposit_of(double gas_face, double film_k, CellId gas, CellId ring) const;
 	// a vessel's contacts found from the world's edges (a lab loaded: Stage 53), and its rings' edges to the room
 	void find_contacts(Item &x, const std::vector<CellId> &column);
 	// An open vessel's gas exchanges with the room's air by diffusion through its mouth (GAME_SPEC §6, Stage 50): its

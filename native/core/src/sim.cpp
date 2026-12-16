@@ -66,6 +66,28 @@ void Simulation::take_reactions(std::vector<Reaction> reactions) {
 			equilibria_.push_back(std::move(r));
 		}
 	}
+	{ // (Stage 441) the walls' pairs by vapour, and by what each names
+		std::map<int32_t, std::vector<int32_t>> by_vapour;
+		for (size_t w = 0; w < walls_.size(); ++w) {
+			for (const Term &t : walls_[w].terms()) {
+				if (t.nu > 0) {
+					by_vapour[t.species.index].push_back(static_cast<int32_t>(w));
+				}
+			}
+		}
+		wall_groups_.assign(by_vapour.begin(), by_vapour.end());
+		wall_groups_of_.assign(static_cast<size_t>(world_.species().species_count()), {});
+		for (size_t n = 0; n < wall_groups_.size(); ++n) {
+			for (const int32_t w : wall_groups_[n].second) {
+				for (const Term &t : walls_[static_cast<size_t>(w)].terms()) {
+					std::vector<int32_t> &of = wall_groups_of_[static_cast<size_t>(t.species.index)];
+					if (of.empty() || of.back() != static_cast<int32_t>(n)) {
+						of.push_back(static_cast<int32_t>(n));
+					}
+				}
+			}
+		}
+	}
 	solver_ = EquilibriumSolver(equilibria_);
 	// (Stage 256) the rated reactions that make a solid of the solution alone (what they take dissolved or the solvent,
 	// what they make a solid and the solution): at the range's edge they are at their balance, as the fast ones are
@@ -2892,14 +2914,23 @@ void Simulation::deposit_on_walls(const std::map<int32_t, CellState> &started) {
 			by_gas[e.b.index].push_back(at);
 		}
 	}
-	// (Stage 441) every vapour's pairs (a condensed species to it: a liquid's or a solid's, whatever its law)
-	std::map<int32_t, std::vector<const Reaction *>> pairs;
-	for (const Reaction &reaction : walls_) {
-		for (const Term &t : reaction.terms()) {
-			if (t.nu > 0) {
-				pairs[t.species.index].push_back(&reaction);
-			}
+	// (Stage 441) each gas's vapours (wall_groups_: a condensed species to its vapour, a liquid's or a solid's, whatever its
+	// law) that its cell or one of its faces' walls holds, as a vapour or condensed, in the species' order: any other has
+	// nothing to take and nothing to give
+	std::map<int32_t, std::vector<int32_t>> vapours;
+	for (const auto &[gas_index, list] : by_gas) {
+		std::vector<int32_t> &of = vapours[gas_index];
+		const auto held_in = [&](CellId cell) {
+			world_.snapshot_cell(cell).amount.each([&](size_t s, int64_t) {
+				of.insert(of.end(), wall_groups_of_[s].begin(), wall_groups_of_[s].end());
+			});
+		};
+		held_in(CellId{ gas_index });
+		for (const int32_t at : list) {
+			held_in(edges[static_cast<size_t>(at)].a);
 		}
+		std::sort(of.begin(), of.end());
+		of.erase(std::unique(of.begin(), of.end()), of.end());
 	}
 	// (Stage 441) a wall's condensate of a vapour is on one side of its glass: the face whose gas holds the most of that
 	// vapour (its fraction; the first such in the edges' order), the side it gives back to. One cell holds a ring's
@@ -2911,7 +2942,8 @@ void Simulation::deposit_on_walls(const std::map<int32_t, CellState> &started) {
 		for (size_t s = g.amount.first(); s < g.amount.size(); s = g.amount.after(s)) {
 			n += table.species(SpeciesId{ static_cast<int32_t>(s) }).phase == Phase::Gas ? static_cast<double>(g.amount[s]) : 0.0;
 		}
-		for (const auto &[vapour_index, group] : pairs) {
+		for (const int32_t v : vapours[gas_index]) {
+			const int32_t vapour_index = wall_groups_[static_cast<size_t>(v)].first;
 			const double share = n > 0.0 ? static_cast<double>(g.amount[static_cast<size_t>(vapour_index)]) / n : 0.0;
 			for (const int32_t at : list) {
 				const auto key = std::make_pair(edges[static_cast<size_t>(at)].a.index, vapour_index);
@@ -2945,7 +2977,12 @@ void Simulation::deposit_on_walls(const std::map<int32_t, CellState> &started) {
 		// (Stage 441) each vapour relaxed once over its faces toward its saturation over the pair stable at each wall's
 		// temperature (the least: ice's under 0 C, water's over it); one pair alone (iodine's) is Stage 425's to the bit.
 		// A face gives back only where its wall's condensate is (its wet face); it takes on any
-		for (const auto &[vapour_index, group] : pairs) {
+		for (const int32_t v : vapours[gas_index]) {
+			const int32_t vapour_index = wall_groups_[static_cast<size_t>(v)].first;
+			std::vector<const Reaction *> group;
+			for (const int32_t w : wall_groups_[static_cast<size_t>(v)].second) {
+				group.push_back(&walls_[static_cast<size_t>(w)]);
+			}
 			const SpeciesId vapour{ vapour_index };
 			const auto condensed_of = [](const Reaction &r) {
 				SpeciesId c;

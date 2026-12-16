@@ -336,15 +336,31 @@ auto Lab::Impl::leave_bath(int inner) -> void {
 	}
 }
 
-auto Lab::Impl::deposit_of(const std::vector<std::pair<SpeciesId, SpeciesId>> &gases, double gas_face, double film_k, CellId gas, CellId ring) const -> double {
+auto Lab::Impl::deposit_of(double gas_face, double film_k, CellId gas, CellId ring) const -> double {
 	double deposit = 0.0;
 	if (!(gas_face > 0.0) || !(film_k > 0.0)) {
 		return 0.0;
 	}
-	for (const auto &[vapour, solid] : gases) {
-		if (world().snapshot_cell(gas).amount[static_cast<size_t>(vapour.index)] > 0 || world().snapshot_cell(ring).amount[static_cast<size_t>(solid.index)] > 0) {
-			// (h_m is h's times a property of the gas alone: h A in, h_m A out)
-			deposit = std::max(deposit, walls::mass_coefficient_in_air(gas_face, film_k, chem::gas_diffusion(table(), vapour, film_k)));
+	// (by what the two hold, not by the table's list: Stage 525's rule)
+	const auto take = [&](SpeciesId vapour) { // (h_m is h's times a property of the gas alone: h A in, h_m A out)
+		deposit = std::max(deposit, walls::mass_coefficient_in_air(gas_face, film_k, chem::gas_diffusion(table(), vapour, film_k)));
+	};
+	const SparseCounts &in_gas = world().snapshot_cell(gas).amount;
+	for (size_t s = in_gas.first(); s < in_gas.size() && !deposits_of.empty(); s = in_gas.after(s)) {
+		for (const int32_t at : deposits_of[s]) {
+			if (deposits[static_cast<size_t>(at)].first.index == static_cast<int32_t>(s)) {
+				take(SpeciesId{ static_cast<int32_t>(s) });
+				break;
+			}
+		}
+	}
+	const SparseCounts &on_ring = world().snapshot_cell(ring).amount;
+	for (size_t s = on_ring.first(); s < on_ring.size() && !deposits_of.empty(); s = on_ring.after(s)) {
+		for (const int32_t at : deposits_of[s]) {
+			const auto &[vapour, solid] = deposits[static_cast<size_t>(at)];
+			if (solid.index == static_cast<int32_t>(s) && in_gas[static_cast<size_t>(vapour.index)] <= 0) {
+				take(vapour);
+			}
 		}
 	}
 	return deposit;
@@ -558,7 +574,7 @@ auto Lab::Impl::set_walls() -> void {
 			find_room_faces(x);
 			for (size_t k = 0; k < x.room_faces.size() && k < rings.size(); ++k) {
 				const double face = ring_k[k] > 0.0 && oven < 0 ? room_face_of(rings[k], *g, ring_k[k], room_air_k) : 0.0; // (none in an oven)
-				const double deposit = deposit_of(deposits, face, 0.5 * (ring_k[k] + room_air_k), air, x.rings[k]);
+				const double deposit = deposit_of(face, 0.5 * (ring_k[k] + room_air_k), air, x.rings[k]);
 				if (world().edges()[static_cast<size_t>(x.room_faces[k].index)].deposit != deposit) {
 					world().set_deposit(x.room_faces[k], deposit);
 				}
@@ -712,7 +728,7 @@ auto Lab::Impl::set_walls() -> void {
 			}
 			// (Stage 425) its face to the gas: h_m A by the analogy (Chilton and Colburn) from its h A there, where the gas
 			// holds a gas that deposits or the ring holds its solid
-			const double deposit = deposit_of(deposits, gas_face, 0.5 * (wall_k + cell_k), c.cell, x.rings[c.ring]);
+			const double deposit = deposit_of(gas_face, 0.5 * (wall_k + cell_k), c.cell, x.rings[c.ring]);
 			if (world().edges()[static_cast<size_t>(c.edge.index)].deposit != deposit && world().set_deposit(c.edge, deposit) != Refusal::None) {
 				all_known = false;
 			}
@@ -851,7 +867,7 @@ auto Lab::Impl::set_facings() -> void {
 				world().set_conductance(f.edge, conductance);
 			}
 			// (Stage 425) its outside's face to the other's gas: what deposits there, as a wall's inside to its own
-			const double deposit = deposit_of(deposits, gas_face, 0.5 * (ring_k + k), f.cell, x.rings[f.ring]);
+			const double deposit = deposit_of(gas_face, 0.5 * (ring_k + k), f.cell, x.rings[f.ring]);
 			if (world().edges()[static_cast<size_t>(f.edge.index)].deposit != deposit) {
 				world().set_deposit(f.edge, deposit);
 			}
@@ -872,7 +888,7 @@ auto Lab::Impl::set_facings() -> void {
 			// (Stage 441) and its face to the room's air, as much of it
 			if (k < x.room_faces.size()) {
 				const double face = share > 0.0 && ring_k > 0.0 ? share * room_face_of(r, *g, ring_k, room_k) : 0.0;
-				const double deposit = deposit_of(deposits, face, 0.5 * (ring_k + room_k), air, x.rings[k]);
+				const double deposit = deposit_of(face, 0.5 * (ring_k + room_k), air, x.rings[k]);
 				if (world().edges()[static_cast<size_t>(x.room_faces[k].index)].deposit != deposit) {
 					world().set_deposit(x.room_faces[k], deposit);
 				}
@@ -884,7 +900,6 @@ auto Lab::Impl::set_facings() -> void {
 }
 
 auto Lab::Impl::set_holds() -> void {
-	const std::vector<std::pair<SpeciesId, SpeciesId>> &pairs = deposits;
 	for (size_t index = 0; index < items.size(); ++index) {
 		Item &x = items[index];
 		if (x.rings.empty() || x.retired || world().meta(x.cell).frozen) {
@@ -914,7 +929,8 @@ auto Lab::Impl::set_holds() -> void {
 				continue;
 			}
 			SpeciesId vapour;
-			for (const auto &[gas, condensed] : pairs) {
+			for (size_t n = 0; !deposits_of.empty() && n < deposits_of[static_cast<size_t>(most)].size(); ++n) {
+				const auto &[gas, condensed] = deposits[static_cast<size_t>(deposits_of[static_cast<size_t>(most)][n])];
 				vapour = condensed.index == most ? gas : vapour;
 			}
 			const bool inside = dew_inside(x, k, vapour);

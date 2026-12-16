@@ -220,6 +220,14 @@ settling runs where it rested.
   flask's violet under its neck, which its bath's steam fogs; cold_deposits.1 finds every condensed species' pair to
   its vapour (ice's sublimation among them).
 
+- **A step's cost grew with the species table** (ctest `table_cost`, Stage 525's, met on the merge with it): 3.6 times the
+  work on ten times the table. Every wall face asked of every pair of a condensed species and its vapour in the table,
+  each step, in the kernel (`deposit_on_walls`) and in the lab (`deposit_of`); before this stage iodine's was the only
+  one. Both now look the pairs up by what the gas and its walls hold (`wall_groups_of_`, `deposits_of`): 1.11 times for
+  `titration` and 1.15 for `standard` (the limit is 1.25). A pair neither side holds had nothing to take or give, so
+  nothing else moves: `titration`, `copper_cycle`, `bell_jar`, `freezing_point`, `rate` and the sessions are their
+  records digest for digest.
+
 ## Records
 
 Every experiment's strict run passes (`make remote CMD='make verify-check'`, run 49163529490): 39 within their
