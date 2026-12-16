@@ -151,7 +151,7 @@ TEST_CASE("flocs: a thick cloud's floor, its flocs drawn, is shown at the phase 
 	ok(ui->lab(), R"({"do": "pour", "from": "base", "to": "beaker", "ml": 10})");
 	ui->frame(1.0 / 60.0);
 	ui->zoom(1127.0f, 560.0f, 16.0f);
-	wait(ui->lab(), 90.0);
+	wait(ui->lab(), 60.0); // (Stage 485: its fronts over the beaker's own section, it clears by some 85 s; a minute, its flocs drawn)
 	ui->frame(1.0 / 60.0);
 	lab::OpticsScene scene = ui->optics();
 	const int body = lab::optics_body(scene, "beaker");

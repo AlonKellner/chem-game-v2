@@ -51,6 +51,8 @@ struct SubstanceView {
 	int64_t particles = 0;
 	double size_um = 0.0;
 	double ml = 0.0; // its volume (Stage 28): a solid's or a liquid's own, a solute's apparent, a gas's share of the gas
+	double rests_ml = -1.0; // (Stage 485) a solid's: the mark it rests at, mL of its vessel's contents from its floor (-1: none)
+	std::optional<double> read_rests_ml = std::nullopt; // (Stage 485) and as its vessel's scale or marks read it, by instruments
 };
 
 // A thermal camera's settings (§13, Stage 48): where its sensor's frame is, and how it reads and shows what it sees.
@@ -78,7 +80,13 @@ struct LayerView {
 	// (Stage 460) what its solutes take beyond their volumes at infinite dilution (Stage 427's volume of mixing, its
 	// solutes' part, mL): its solution's volume is its liquids', theirs and this (a solution's index, §12.3)
 	double solutes_mixing_ml = 0.0;
+	// (Stage 485, GAME_SPEC §11 What floats) its solids' own volume that does not rest on the floor: they raise what is over
+	// them where they lie, so a band over them stands that much higher
+	double off_ml = 0.0;
 	std::vector<SubstanceView> contents;
+	// its solution's volume (mL): its liquids', what is dissolved in them and their mixing (its liquids' alone left a salt's
+	// volume out: a column of brine under water was drawn short of where it stands)
+	double solution_ml() const;
 	// (Stage 127) it meets the liquid under it (the next layer down that holds any) at a boundary of liquids that do not
 	// mix (GAME_SPEC §6): the picture's strata (§12.3), the quantity `liquids`
 	bool apart = false;
@@ -185,6 +193,15 @@ struct ItemView {
 	// through
 	static constexpr int HELD_SAMPLES = 64;
 	std::vector<float> held_by_height;
+	// (Stage 485, GAME_SPEC §6 Floating and banding) its rising solids alike: held up by height (HELD_SAMPLES, from its
+	// floor up, over theirs mixed through; none: mixed through or none held up), and what lies of them in its cream
+	// under its surface as it stands, mL (0: none), and the share of that bulk they fill
+	std::vector<float> rise_by_height;
+	double cream_ml = 0.0, cream_share = 0.5;
+	// and where each set rests, its band, a share of its condensed bulk from its floor: its rising solids' cream's top
+	// (1: its surface, or the interface over the layer it floats in; 0: none) and its sinking solids' bed's foot (0: its
+	// floor, or the interface under the layer it sinks to)
+	double cream_top = 0.0, bed_base = 0.0;
 	// (Stage 468, GAME_SPEC §6 Its field) its column's field: at its liquid's surface, m/s^2, and its rise a metre deeper,
 	// 1/s^2 (a centrifuge's on a tube it holds; else g and none)
 	double field = chem::STANDARD_GRAVITY, field_gradient = 0.0;
@@ -204,14 +221,38 @@ struct ItemView {
 		std::vector<double> grains; // (and how many grains of each of its solids, as `solids` lists them)
 	};
 	std::vector<Stratum> strata;
+	// (Stage 485, GAME_SPEC §6 Floating and banding) what lies of its solids off its floor, cm^3 of their own (0: none; its
+	// sediment is then all its solids but what is held up), and each place it lies at: its span as it stands, gaps and all
+	// (mL of its contents from its floor: hanging under the surface or an interface, or lying on one), its solids (each
+	// species' cm^3 there), from the lowest up; and the share of what is held up that rises
+	struct Slab {
+		double from_ml = 0.0, to_ml = 0.0;
+		std::vector<std::pair<std::string, double>> solids;
+	};
+	double off_ml = 0.0, rise_held = 0.0;
+	std::vector<Slab> slabs;
+	// what lies on its floor, cm^3 of its own
+	double sediment_ml() const {
+		if (!(off_ml > 0.0)) {
+			return (1.0 - (liquid_ml > 0.0 ? std::min(std::max(suspended, 0.0), 1.0) : 0.0)) * solid_ml;
+		}
+		double cm3 = 0.0;
+		for (const Stratum &s : strata) {
+			cm3 += s.cm3;
+		}
+		return cm3;
+	}
 	// (Stage 475, GAME_SPEC §13 To a mark) its settled solids as they stand, their gaps and all, mL: a heap's at its
 	// packing, a sludge's looser (as the picture draws its bed); and what it holds as a hand pours it, its liquids and
 	// its solids as they stand: its liquid and its solids' own volume, or its bed and what its liquid holds up where
 	// the bed stands higher (a dry powder's gaps hold air, a wet one's its liquid). With no solids, its liquid's.
-	double bed_ml() const { return solid_ml > 0.0 && bed_share > 0.0 ? (1.0 - std::min(std::max(suspended, 0.0), 1.0)) * solid_ml / bed_share : 0.0; }
+	double bed_ml() const {
+		return solid_ml > 0.0 && bed_share > 0.0 ? (off_ml > 0.0 ? sediment_ml() : (1.0 - std::min(std::max(suspended, 0.0), 1.0)) * solid_ml) / bed_share : 0.0;
+	}
 	double held_ml() const {
 		const double liquid = std::max(liquid_ml, 0.0);
-		return solid_ml > 0.0 ? std::max(liquid + solid_ml, bed_ml() + std::min(std::max(suspended, 0.0), 1.0) * solid_ml) : liquid;
+		const double held = off_ml > 0.0 ? solid_ml - sediment_ml() : std::min(std::max(suspended, 0.0), 1.0) * solid_ml;
+		return solid_ml > 0.0 ? std::max(liquid + solid_ml, bed_ml() + held) : liquid;
 	}
 	// (Stage 165, GAME_SPEC §11, lab/surface.hpp) its liquid's surface's: its capillary length (cm; 0: none), and the
 	// cosines of its angles of contact with glass it has wetted and with dry glass

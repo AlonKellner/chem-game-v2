@@ -4083,6 +4083,47 @@ prism to the room, 0.05 W/K.
 
 **Gated:** `measured: an Abbe refractometer reads water 1.3330` and `measured: a density meter reads water 0.9982`.
 
+## Floating and banding (Stage 485)
+
+Plastic beads for a density column (GAME_SPEC §6 A settling suspension, Floating and banding;
+`docs/TDD_485_FLOATING_AND_BANDING.md`): `data/species.json`. Read 2026-12-14.
+
+**The plastics' densities** (g/cm³, room temperature), each chosen within its sources' ranges:
+
+| Plastic | RSC | AmesWeb | LibreTexts | Chosen |
+|---|---|---|---|---|
+| polypropylene (PP) | 0.89–0.91 | 0.905 | 0.90–0.92 | 0.905 |
+| high-density polyethylene (HDPE) | 0.94–0.96 | 0.959 | 0.94–0.96 | 0.95 |
+| polystyrene (PS, solid) | 1.04–1.11 | — | 1.03–1.06 | 1.05 |
+| nylon 6,6 | — | 1.135 (extruded) | — | 1.14 |
+| PMMA (acrylic) | — | 1.190 | — | 1.19 |
+| PET | 1.38–1.40 | — | 1.35–1.38 | 1.39 |
+
+- RSC Education, *Identifying polymers by density* (the Nuffield Foundation and the RSC's Practical Chemistry): the
+  ranges as "the expected normal range of variation" (fillers and plasticisers move a sample outside them); its liquids
+  at 20 °C: ethanol 0.79, ethanol–water 0.91 and 0.94, water 1.00, potassium carbonate solutions 1.15 and 1.38; its
+  worked example: **PS floats in 1.15 and sinks in 1.00** (the gate: each plastic in water and in a 20 % NaCl solution,
+  1.148 at 20 °C, the CRC's, against the RSC's pattern).
+- AmesWeb, *Density of plastics and polymers* (its references: Machinery's Handbook, 30th ed.; Callister, *Materials
+  Science and Engineering*, 7th ed.).
+- Chemistry LibreTexts, *Sorting recyclable plastics by density* (ChemPRIME), Table 1.
+
+**Their heat capacities: the ATHAS data bank.** U. Gaur, B. Wunderlich and co-authors, *Heat capacity and other
+thermodynamic properties of linear macromolecules*, J. Phys. Chem. Ref. Data, recommended data at 298.15 K, J/(K mol of
+repeat unit):
+
+| Plastic | Paper | Table | State | Cp | Taken |
+|---|---|---|---|---|---|
+| polyethylene | II, 10, 119 (1981) | 9, 10 | amorphous 30.81, crystalline 21.70 a CH₂ | | HDPE 70 % crystalline: 48.87 a C₂H₄ |
+| polypropylene | IV, 10, 1051 (1981) | 4, 5 | crystalline 67.76, amorphous 88.07 | | isotactic, half crystalline: 77.92 |
+| polystyrene | V, 11, 313 (1982) | 3 | amorphous | 126.5 | 126.5 |
+| PMMA | VI, 11, 1065 (1982) | 4 | amorphous | 137.0 | 137.0 |
+| PET | VIII, 12, 65 (1983) | 10 | amorphous | 223.8 | 223.8 |
+| nylon 6,6 | VIII, 12, 65 (1983) | 31 | below its glass transition | 329.2 | 329.2 |
+
+The crystallinities are design (a bead's own varies with its making). **Design:** no reaction names a plastic, so its
+formation terms are 0, as a wall's.
+
 ## Estimated values (Stage 510)
 
 A value for which no measurement of its own was read and which is taken from something else is **estimated**

@@ -10,6 +10,7 @@
 #include "lab/shimmer.hpp"
 #include "chem/math.hpp"
 
+#include <algorithm>
 #include <atomic>
 
 namespace lab {
@@ -482,6 +483,25 @@ auto Lab::Impl::item_view(const Item &item, bool shaped, bool bubbling, bool lit
 			v.flocs_per_ml = item.fine_share * cloud * 1e-6 / (floc_k * grain);
 		}
 	}
+	if (!item.rise.none() || (item.lying_m3 < 0.0 && item.cell.index >= 0 && item.kind == Kind::Vessel)) {
+		// (Stage 485, GAME_SPEC §6 Floating and banding) its rising solids' zones, from its surface down: read from its
+		// floor up (as a bench sets them out, before its first step: all in its cream)
+		const Whole all = whole_of(item);
+		Set rising;
+		Whole region;
+		const Zones z = zoned(item, all, true, rising, region);
+		v.rise_by_height = held_by_height(z, ItemView::HELD_SAMPLES);
+		v.cream_ml = z.solids > 0.0 ? z.bed * 1e6 : 0.0;
+		v.cream_share = z.bed_share;
+		v.cream_top = z.solids > 0.0 && z.beyond + z.bulk > 0.0 ? z.bulk / (z.beyond + z.bulk) : 0.0;
+	}
+	if (item.cell.index >= 0 && item.kind == Kind::Vessel && layered(item)) {
+		// (Stage 485) its sinking solids' band: the share of its bulk under it
+		const Whole all = whole_of(item);
+		const Band b = band_of(item, all, false);
+		const double bulk = b.region.liquid_m3 + sinking_of(b.region);
+		v.bed_base = b.any && b.beyond_m3 + bulk > 0.0 ? b.beyond_m3 / (b.beyond_m3 + bulk) : 0.0;
+	}
 	if (item.cell.index >= 0 && item.kind == Kind::Vessel) { // (Stage 468)
 		v.field = world().meta(item.cell).field;
 		v.field_gradient = world().meta(item.cell).field_gradient;
@@ -647,6 +667,18 @@ auto Lab::Impl::item_view(const Item &item, bool shaped, bool bubbling, bool lit
 			}
 			v.contents.push_back(row);
 		}
+		if (item.kind == Kind::Vessel && v.solid_ml > 0.0 && v.liquid_ml > 0.0) {
+			slabs_of(item, v); // (Stage 485: what lies off its floor)
+		}
+		if (item.kind == Kind::Vessel && v.solid_ml > 0.0) { // (Stage 485) where each of its solids rests
+			const std::vector<double> rests = m.rests_of(item);
+			for (SubstanceView &row : v.contents) {
+				const SpeciesId id = table.find(row.species);
+				if (row.phase == 's' && !row.wall && table.has(id) && static_cast<size_t>(id.index) < rests.size()) {
+					row.rests_ml = rests[static_cast<size_t>(id.index)];
+				}
+			}
+		}
 		if (v.liquid_ml > 0.0) { // (Stage 427) and its liquids' volume of mixing (ethanol in water takes less than the two apart)
 			const double liquids = chem::volume_of_mixing(table, cell, kelvin > 0.0 ? kelvin : T0, false);
 			v.liquid_ml += liquids * 1e6;
@@ -756,6 +788,11 @@ auto Lab::Impl::item_view(const Item &item, bool shaped, bool bubbling, bool lit
 				const double marks = m.drawn(item, Knob::ReadingTolerance, item.id + ":marks");
 				v.read_ml = instruments::marks_ml(v.liquid_ml, m.digits(item, g->marks_ml), g->marks_error, marks);
 				v.print_scale = 1.0 + g->marks_error * marks; // (Stage 345: its print, as read)
+				for (SubstanceView &row : v.contents) { // (Stage 485) where a solid rests, by the same marks
+					if (row.rests_ml >= 0.0) {
+						row.read_rests_ml = instruments::marks_ml(row.rests_ml, m.digits(item, g->marks_ml), g->marks_error, marks);
+					}
+				}
 			}
 			if (g != nullptr && g->syringe) {
 				// (Stage 79) a syringe's scale at its plunger, read to half a division
@@ -782,6 +819,11 @@ auto Lab::Impl::item_view(const Item &item, bool shaped, bool bubbling, bool lit
 				} else if (g->graduation_ml > 0.0) {
 					v.read_ml = instruments::rounded(v.condensed_ml + g->tolerance_ml * share * std::clamp(v.condensed_ml / g->nominal_ml, 0.0, 1.0), m.digits(item, g->graduation_ml / 10.0));
 					v.marks_ml = g->graduation_ml;
+					for (SubstanceView &row : v.contents) { // (Stage 485) where a solid rests, on the same scale
+						if (row.rests_ml >= 0.0) {
+							row.read_rests_ml = instruments::rounded(row.rests_ml + g->tolerance_ml * share * std::clamp(row.rests_ml / g->nominal_ml, 0.0, 1.0), m.digits(item, g->graduation_ml / 10.0));
+						}
+					}
 				}
 			}
 		}
@@ -1251,6 +1293,14 @@ auto Lab::Impl::grams(const std::vector<CellId> &cells, SpeciesId s) const -> do
 		g += grams(cells[k], s);
 	}
 	return g;
+}
+
+double LayerView::solution_ml() const {
+	double ml = liquid_ml;
+	for (const SubstanceView &s : contents) {
+		ml += liquid_ml > 0.0 && s.phase == 'a' && !s.wall ? s.ml : 0.0;
+	}
+	return liquid_ml > 0.0 ? std::max(ml + solutes_mixing_ml, 0.0) : 0.0;
 }
 
 // one cell as a layer (a column's; Stage 97: a tubing's slug)

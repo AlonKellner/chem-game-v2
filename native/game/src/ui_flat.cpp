@@ -356,8 +356,9 @@ auto Ui::Impl::paint_flat(bool only_rays) -> void {
 				poly(xy, color);
 			};
 			const int set = set_of(b);
-			const double solid_top = v->solid_ml > 0.0 ? g->level(v->solid_ml) : g->floor;
-			const double liquid_top = v->liquid_ml > 0.0 ? g->level(v->solid_ml + v->liquid_ml) : solid_top;
+			const double lies_ml = v->off_ml > 0.0 ? v->sediment_ml() : v->solid_ml; // (Stage 485: what floats is drawn where it floats)
+			const double solid_top = lies_ml > 0.0 ? g->level(lies_ml) : g->floor;
+			const double liquid_top = v->liquid_ml > 0.0 ? g->level(std::max(v->condensed_ml, v->solid_ml + v->liquid_ml)) : solid_top; // (Stage 485: its solutes' volume too, as its bands')
 			const double chord = 2.0 * g->radius_inside(std::clamp(0.5 * (solid_top + liquid_top), g->floor, g->height));
 			const float *bands = row_of(set, BANDS_ROW);
 			const int band_count = bands != nullptr ? static_cast<int>(bands[0]) : 0;
@@ -406,6 +407,16 @@ auto Ui::Impl::paint_flat(bool only_rays) -> void {
 				at(-r, surface, xy);
 				at(r, surface, xy);
 				line(xy[0], xy[1], xy[2], xy[3], FLAT_SURFACE, 2);
+			}
+			// (Stage 485) what lies off its floor, each slab its own solids' colour (the scene's first SLABS_MOST)
+			if (v->slabs.size() <= static_cast<size_t>(SLABS_MOST)) {
+				const float *temps = row_of(set, TEMPS_ROW);
+				for (size_t k = 0; k < v->slabs.size(); ++k) {
+					const int key = temps != nullptr ? static_cast<int>(temps[static_cast<size_t>(SEDIMENT_AT + SEDIMENT_SLABS) + k]) : 0;
+					const float *row = row_of(key > 0 ? static_cast<int>(temps[SEDIMENT_AT + 1]) + key - 1 : set, SOLID_ROW);
+					const double lo = std::clamp(g->level(v->slabs[k].from_ml), solid_top, liquid_top), hi = std::clamp(g->level(v->slabs[k].to_ml), solid_top, liquid_top);
+					inside(lo, hi, row != nullptr ? reflected_code(row) : BED_COLOUR);
+				}
 			}
 			if (solid_top > g->floor) {
 				const float *row = row_of(set, SOLID_ROW);

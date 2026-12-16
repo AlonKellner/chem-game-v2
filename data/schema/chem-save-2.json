@@ -301,6 +301,9 @@
         "solids_from": {
           "type": "array"
         },
+        "carried_of": {
+          "type": "array"
+        },
         "power": {
           "type": "string"
         },
@@ -902,6 +905,18 @@
         "floc_m": {
           "type": "string"
         },
+        "rise_lying_m3": {
+          "type": "string"
+        },
+        "rise_cloud_m3": {
+          "type": "string"
+        },
+        "rise_bed_share": {
+          "type": "string"
+        },
+        "rise_floc_m": {
+          "type": "string"
+        },
         "jet_j": {
           "type": "string"
         },
@@ -910,6 +925,9 @@
           "items": {
             "$ref": "#/$defs/deposit_of_what_lies"
           }
+        },
+        "off_m3": {
+          "type": "string"
         },
         "point": {
           "type": "array",

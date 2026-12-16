@@ -99,6 +99,9 @@ inline double clamp(double v, double lo, double hi) {
 
 } // namespace shader
 
+// (Stage 485) the source's own numbers of the scene's layout, the lab's
+static_assert(shader::SHAPE_BLOCK == optics_layout::SHAPE_BLOCK && shader::SEDIMENT_AT == optics_layout::SEDIMENT_AT && shader::SEDIMENT_SLABS == optics_layout::SEDIMENT_SLABS);
+
 double optics_through(const OpticsScene &scene, int x, int y, double nm) {
 	if (!shader::ready(scene)) {
 		return 0.0;
@@ -414,6 +417,10 @@ void build(Built &out, int body, int core, double nm, double z_axis) {
 		inside.lo_width = surface[7];
 		inside.hi_height = surface[8];
 		inside.hi_width = surface[9];
+		for (size_t k = 0; k < inside.slab_to.size(); ++k) { // (Stage 485) what lies off its floor
+			inside.slab_from[k] = block[optics_layout::SLABS_LIE + 2 * static_cast<int>(k)];
+			inside.slab_to[k] = block[optics_layout::SLABS_LIE + 2 * static_cast<int>(k) + 1];
+		}
 		// (Stage 127) its liquid's strata, from the bottom: each to the boundary over it (the last to the liquid's top),
 		// with its own index and k at this wavelength (its set's rows)
 		inside.tube = nullptr;
@@ -2354,6 +2361,7 @@ void OpticsFrames::frame(const OpticsScene &scene) {
 	f.idle_blind = idle_blind_;
 	f.turns = turns_;
 	f.turns_blind = turns_blind_;
+	f.turns_unforeseen = turns_unforeseen_;
 	f.kept = static_cast<double>(changed_kept_);
 	f.asked = asked_;
 	f.ray_asked = ray_asked_;
@@ -2528,6 +2536,10 @@ int optics_colour_stride(double changed, double points) {
 	return static_cast<int>(shader::to_double(shader::colour_stride(shader::real(changed), shader::real(points))));
 }
 
+int optics_colour_stride_past(double changed, double points, double before) {
+	return static_cast<int>(shader::to_double(shader::colour_stride_past(shader::real(changed), shader::real(points), shader::real(before))));
+}
+
 double optics_colour_points(double changed, double points) {
 	return shader::to_double(shader::colour_points(shader::real(changed), shader::real(points)));
 }
@@ -2581,10 +2593,12 @@ std::string check_O42(const OpticsFrames &frames, int64_t kept_before) {
 	const int64_t coloured = frames.changed() - frames.waiting();
 	// (a tile's pixels of the sample: the turns are the tiles')
 	const double tile = std::max(1.0, static_cast<double>(BATCH_TILE_X) / frames.step()) * std::max(1.0, static_cast<double>(BATCH_TILE_Y) / frames.step());
-	// (a frame that finds more changed than were known of colours them at the stride it has: the first of a change)
-	if (stride < most && frames.changed() <= kept_before && static_cast<double>(coloured) > 1.5 * room + 4.0 * tile) {
-		std::snprintf(buffer, sizeof buffer, "O42: %lld pixels coloured again in a frame whose budget has room for %.0f (%lld counted before it: a stride of %d)", static_cast<long long>(coloured), room,
-				static_cast<long long>(kept_before), stride);
+	// (Stage 534: a frame that finds more changed than were known of colours them at the stride it has as far as the room
+	// goes, and the rest by the longest)
+	const double past = std::max(static_cast<double>(frames.changed()) - stride * room, 0.0) / most;
+	if (stride < most && static_cast<double>(coloured) > 1.5 * (room + past) + 4.0 * tile) {
+		std::snprintf(buffer, sizeof buffer, "O42: %lld pixels of %lld changed coloured again in a frame whose budget has room for %.0f (%lld counted before it: a stride of %d)", static_cast<long long>(coloured),
+				static_cast<long long>(frames.changed()), room, static_cast<long long>(kept_before), stride);
 		return buffer;
 	}
 	return "";
