@@ -17,7 +17,7 @@ column's implicit solve).
 | 508.3 | The gradient in a rotor's rising field: the kernel against Ifft's measure (§4), the lab against the maker's curves (§2) | Done |
 | 508.4 | The machine: a second rotor in `data/centrifuges.json`, its tube, its vacuum and cooling; a micropipette | Done |
 | 508.5 | `isopycnic` (year 3): its bench, its tutorial, played strict, by hand, free and by keys (§5) | Done |
-| 508.6 | Records (§7), docs, the user's look | Records and docs done; the look to come |
+| 508.6 | Records (§7), docs, the user's look | Done; signed off 2026-12-16 |
 
 ## 1. The machine (read)
 
