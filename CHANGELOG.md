@@ -1,5 +1,13 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-16, Stage 538; soot on what a flame touches)
+
+- `docs/TDD_538_SOOT_ON_GLASS.md` (T-BURN-7, R-BURN-3 in part; GAME_SPEC §11 "Soot", H13). A yellow flame left the glass
+  over it clean.
+  - **It blackens it**: soot is drawn to the colder glass as the flame's heat is, made of the gas's own carbon, and it
+    weighs on a balance. Open the collar until the flame is blue and none comes.
+  - The knob H13 turns it off. A burner whose air goes with its gas burns blue enough to lay none.
+
 ## Unreleased (2026-12-16, Stage 535; a flame's soot modelled)
 
 - `docs/TDD_535_SOOT.md` (T-BURN-6, R-BURN-1 in part; GAME_SPEC §12.5 "A flame's fields"). A flame's yellow was placed by
