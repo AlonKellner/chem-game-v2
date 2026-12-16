@@ -5029,7 +5029,12 @@ void Simulation::guide_after() {
 			// it: past `pinned` of it the solve's bound (no cell past its network's extremes, by the cell's own state)
 			// would cut the heat a phase change takes.
 			const double foretold = c < hides_.size() ? hides_[c] : 0.0;
-			note(std::fabs(taken - walls_drew[c] - foretold * guide_heat_[c]) / g.capacity / least, -2);
+			// (Stage 441) and of that, what the walls' dew drew from a gas its liquid holds (walls_drew), at most: it accounts
+			// for a heat nothing foretold, and makes none of its own. A jar's air whose steam comes from the beaker under it
+			// takes the walls' share from what comes in, and no liquid of its cell evaporates for them: taken off whole, it
+			// was a heat of its own, and held the jar's steps
+			const double unforetold = taken - foretold * guide_heat_[c], drew = walls_drew[c];
+			note(std::fabs(unforetold - std::min(std::max(unforetold, std::min(drew, 0.0)), std::max(drew, 0.0))) / g.capacity / least, -2);
 			// (in kelvin, as the hidden heat is counted: the foretold part of the step's heat over the cell's capacity,
 			// against `pinned` of the drive, and the hidden heat's own floors under it: a vessel of water at rest, the
 			// room's heat paying for its evaporation milliwatt for milliwatt, is foretold whole and held by nothing)

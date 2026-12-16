@@ -218,8 +218,8 @@ TEST_CASE("resting: the flask of ice water experiment at a person's pace: droppe
 			ui->frame(1.0 / 60.0);
 		}
 	};
-	// the flask's deposit's body (ui_compose.cpp's id "flask/deposit"), a print whose strokes are each their own width
-	const float tag = static_cast<float>(1 + (std::hash<std::string>{}("flask/deposit") % ((1u << 20) - 1)));
+	// the flask's deposit's body (ui_compose.cpp's id "flask/deposit/iodine"), a print whose strokes are each their own width
+	const float tag = static_cast<float>(1 + (std::hash<std::string>{}("flask/deposit/iodine") % ((1u << 20) - 1)));
 	const auto coat = [&](float rect[4]) {
 		const lab::OpticsScene &scene = ui->optics();
 		if (scene.table.empty()) {

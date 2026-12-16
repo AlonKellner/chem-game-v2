@@ -191,6 +191,13 @@ settling runs where it rested.
   that no liquid had taken (-0.08 J a step against 0.25 K of 0.4 J/K) and held the step at some 10 ms for 35 s. A liquid
   holds its gas now only where there is as much of it as the faces take or give in the step: 8,618 steps
   (`test_cold_deposits.cpp`).
+- **The train's first run (2026-12-16) found two faults of this stage.** (a) The data's files read in play made each
+  reaction before its pair was marked as depositing on walls: a lab opened on them had no dew (`table_set.1` to `.3`,
+  `chem_tool_tables_in_play`; the sanitizers' run had said so, and was read as the pressure session's old record).
+  (b) What the walls drew from a gas its liquid holds was taken from its hidden heat whole, where the liquid had not
+  evaporated for it: a bell jar's air, its steam come from the beaker under it, showed 0.08 J a step that was no heat
+  at all, and forty seconds pumped down took 4,082 steps (3,071 before this stage). It now accounts for a heat nothing
+  foretold, at most, and makes none: 2,961 steps (`guided`, Stage 471's case).
 - **Frost on an ice bath's rings held the guide** (the branch's CI: charles 771 steps against its pace record's 499,
   freezing_point 3758 against 3272). An ice water beaker's lower rings stand at 0 C, where the room's dew on them
   freezes and melts; the guide weighed each ring's ice, and its freezing as a rated reaction, against a millionth of the

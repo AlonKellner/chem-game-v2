@@ -912,6 +912,18 @@ void read(const Files &files, TableSet &set) {
 			row.notice_says = n.value("says", std::string());
 		}
 		row.explain = r.value("explain", std::string());
+		// (Stage 441, GAME_SPEC §11 "Deposits") its gas deposits on a cold wall: one condensed species (a liquid, a solid) to
+		// a gas of its own formula, each once, with no driver, whatever its law (or none: one only a wall's face runs, ice's): every vapour, by its phase
+		if (row.terms.size() == 2 && row.kinetics.driver.index < 0) {
+			const SpeciesRow *condensed = nullptr, *gas = nullptr;
+			for (const chem::Term &t : row.terms) {
+				const SpeciesRow &sp = species[static_cast<size_t>(t.species.index)];
+				const chem::Phase phase = sp.phase->phase;
+				condensed = t.nu == -1 && !sp.wall && (phase == chem::Phase::Solid || phase == chem::Phase::Liquid) ? &sp : condensed;
+				gas = t.nu == 1 && phase == chem::Phase::Gas ? &sp : gas;
+			}
+			row.kinetics.walls = condensed != nullptr && gas != nullptr && condensed->formula == gas->formula;
+		}
 		const std::optional<chem::Reaction> made = chem::Reaction::make(*table, row.id, row.terms, &why, row.kinetics);
 		if (!made) {
 			fail(reactions_file, "\"" + equation + "\": " + why);
@@ -953,18 +965,6 @@ void read(const Files &files, TableSet &set) {
 			if (!whole) {
 				fail(reactions_file, "reaction " + row.id + ": written \"" + written + "\" is not the reaction in formula units");
 			}
-		}
-		// (Stage 441, GAME_SPEC §11 "Deposits") its gas deposits on a cold wall: one condensed species (a liquid, a solid) to
-		// a gas of its own formula, each once, with no driver, whatever its law (or none: one only a wall's face runs, ice's): every vapour, by its phase
-		if (row.terms.size() == 2 && row.kinetics.driver.index < 0) {
-			const SpeciesRow *condensed = nullptr, *gas = nullptr;
-			for (const chem::Term &t : row.terms) {
-				const SpeciesRow &sp = species[static_cast<size_t>(t.species.index)];
-				const chem::Phase phase = sp.phase->phase;
-				condensed = t.nu == -1 && !sp.wall && (phase == chem::Phase::Solid || phase == chem::Phase::Liquid) ? &sp : condensed;
-				gas = t.nu == 1 && phase == chem::Phase::Gas ? &sp : gas;
-			}
-			row.kinetics.walls = condensed != nullptr && gas != nullptr && condensed->formula == gas->formula;
 		}
 		reactions.push_back(row);
 	}
