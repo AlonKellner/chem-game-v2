@@ -203,8 +203,16 @@ public:
 	double richness(double z) const { return z * st.fuel * (st.oxygen_per_fuel + st.air_oxygen) / st.air_oxygen; }
 	// its soot's temperature there: a real diffusion flame's, measured (Norton et al. 1993), its rise by its fuel's
 	// adiabatic one; past the measured points down to its stream's. (Burke and Schumann's, the flow's, is hotter where it
-	// is rich: no fuel cracks in it, nothing radiates)
-	double soot_kelvin(double z) const {
+	// is rich: no fuel cracks in it, nothing radiates.) Never over the flow's: the measured flame's was pure fuel, and a
+	// stream with air in it, too rich to burn by itself, is cold where it is as rich as that one was hot
+	double soot_kelvin(double z) const { return std::min(measured_kelvin(z), temperature(z)); }
+	// and beside a cold wall (its burner's rim, a floor over it) between the two: half way at the distance it goes out at,
+	// all its own at twice that
+	double soot_kelvin(double z, int j) const {
+		const double from_wall = std::min((j + 0.5) * h, floored ? (Nz - (j + 0.5)) * h : 2.0 * d.quench_m);
+		return d.air_k + (soot_kelvin(z) - d.air_k) * quench_share(d, 0.5 * from_wall);
+	}
+	double measured_kelvin(double z) const {
 		const double psi = richness(z), of = (st.adiabatic_k - d.air_k) / (d.methane.adiabatic_k - d.air_k);
 		const std::vector<double> &x = d.state_phi, &y = d.state_k;
 		double x0 = 0.0, y0 = d.air_k;
@@ -275,7 +283,7 @@ public:
 		Z = std::move(next);
 		// (Stage 535) soot by Lautenberger et al.'s rates: formed and burnt, each a kg/(m^3 s) by its mixture (a multiple of
 		// the stoichiometric) and its temperature; none where the mixture is strained faster than soot grows, nor beside
-		// the burner's cold rim
+		// the burner's cold rim or a cold floor
 		for (int i = 0; i < Nr; ++i) {
 			for (int j = 0; j < Nz; ++j) {
 				const size_t k = static_cast<size_t>(i * Nz + j);
@@ -284,8 +292,8 @@ public:
 					Y[k] = 0.0; // (the carrying's undershoot: kept, it would grow)
 					continue;
 				}
-				const double t = soot_kelvin(Z[k]), strained = dissipation(Z, i, j) / d.soot_strain;
-				const double forms = st.soot_rate * hump(psi, d.soot_form_phi) * hump(t, d.soot_form_k) * quench_share(d, (j + 0.5) * h - d.quench_m) / (1.0 + strained * strained);
+				const double t = soot_kelvin(Z[k], j), strained = st.fuel * st.fuel * dissipation(Z, i, j) / d.soot_strain; // (of the pure fuel's mixture fraction)
+				const double forms = st.soot_rate * hump(psi, d.soot_form_phi) * hump(t, d.soot_form_k) / (1.0 + strained * strained);
 				const double burns = d.soot_burn * hump(psi, d.soot_burn_phi) * d.soot_burn_per_k * std::max(t - d.soot_burn_from, 0.0);
 				Y[k] = std::clamp(Y[k] + dt * (forms - burns) / (air_density() * carried[k]), 0.0, 1.0);
 			}
@@ -500,7 +508,7 @@ public:
 				// (Stage 320) within a cold floor's quench layer no flame lives: its light faded to nothing at the wall
 				const double lives = floored ? quench_share(d, (Nz - (j + 0.5)) * h) : 1.0;
 				mantle[k] = lives * pm::exp(-ln * ln) * dissipation(Z, i, j);
-				const double t = soot_kelvin(z);
+				const double t = soot_kelvin(z, j);
 				soot[k] = lives * rho[k] * Y[k] * pm::exp(14387.77 / 0.6 / 2000.0 - 14387.77 / 0.6 / t);
 				hot[k] = 1.0 - rho[k];
 			}
@@ -721,7 +729,7 @@ Rung solve(const Data &d, const Stream &s, double param, double floor_m) {
 				const double v = ppm * sum_y[static_cast<size_t>(i * sv.Nz + j)] / means;
 				if (v > out.soot_ppm) {
 					out.soot_ppm = v;
-					out.soot_k = sv.soot_kelvin(sv.Z[static_cast<size_t>(i * sv.Nz + j)]);
+					out.soot_k = sv.soot_kelvin(sv.Z[static_cast<size_t>(i * sv.Nz + j)], j);
 				}
 				across[static_cast<size_t>(j)] += v * 2.0 * PI * sv.rc[static_cast<size_t>(i)] * sv.h * 1e4;
 			}
