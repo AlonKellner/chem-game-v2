@@ -755,6 +755,7 @@ private:
 	std::vector<Exchanged> exchanged_; // the step's (Stage 50)
 	std::vector<Pumped> pumped_; // (Stage 101)
 	std::vector<Deposited> deposited_; // (Stage 425)
+	std::vector<std::pair<CellId, SpeciesId>> sooted_; // (Stage 538) the walls' cells a flame laid its soot in this step, and which solid: no rate reads it, so the guide does not (guide_after)
 	std::vector<Burned> burned_; // (Stage 514)
 	std::vector<double> fed_; // (Stage 514) J each cell's feed left in it this step, released over it (conduct_heat); empty: none
 	std::vector<Crossed> crossed_; // the step's crossings (Stage 89)

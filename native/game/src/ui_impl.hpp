@@ -544,6 +544,13 @@ struct Ui::Impl {
 	// (Stage 270) the knobs' group the settings and the inspector show (knobs::GROUP_IDS), one at a time
 	std::string knob_group = "heat";
 	bool knob_shown(const knobs::Def &d) const { return knobs::group_of(d) == knob_group; }
+	// (Stage 538) how far apart the inspector's rows of the group's knobs stand, its first at `y`: 38 px, or closer, so
+	// that a long group ends on the screen
+	float knob_pitch(float y) const {
+		const std::vector<knobs::Def> &all = knobs::catalogue();
+		const auto rows = std::count_if(all.begin(), all.end(), [&](const knobs::Def &d) { return knob_shown(d); });
+		return rows > 1 ? std::clamp((1080.0f - 34.0f - y) / static_cast<float>(rows - 1), 33.0f, 38.0f) : 38.0f;
+	}
 	// (Stage 386, GAME_SPEC §7 "Instant and inert reactions", §13.13) each reaction's law, the bench's: from the kinetics'
 	// tab ("settings:laws"), the list shown in place of its knobs (`knob_group` LAWS_TAB): a search typed, a page, a row
 	// each, pressed in turn rated, instant, inert and its table's again (a fast equilibrium: instant, inert)

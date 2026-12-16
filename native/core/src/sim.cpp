@@ -3037,6 +3037,7 @@ void Simulation::pump_gases() {
 // with the rest.
 void Simulation::feed_flames() {
 	fed_.clear();
+	sooted_.clear();
 	const SpeciesTable &table = world_.species();
 	const std::span<const Edge> edges = world_.edges();
 	for (const int32_t at : world_.links(LinkKind::Feed)) {
@@ -3139,6 +3140,7 @@ void Simulation::feed_flames() {
 				const std::vector<SpeciesAmount> soot{ SpeciesAmount{ solid, Amount{ extent } } };
 				refused = transfer(EdgeId{ wall_at }, zone, soot, enthalpy_carried(table, soot, wall_t.temperature));
 				CHEM_ASSERT(refused == Refusal::None, refusal_text(refused));
+				sooted_.emplace_back(f.a, solid);
 				for (const Term &t : made->terms()) {
 					if (t.nu > 0 && !(t.species == solid)) {
 						leave(t.species, static_cast<int64_t>(t.nu) * extent);
@@ -5011,7 +5013,13 @@ void Simulation::guide_after() {
 	guide_group_species_.assign(tops.size() * words, 0);
 	std::vector<char> group_took(tops.size(), 0), group_read(tops.size(), 0), group_rated_gas(tops.size(), 0), group_by_rate(tops.size(), 0);
 	std::vector<char> group_changed(tops.size(), 0);
-	const auto counted = [&](size_t c, size_t s) { return !(guide_drained_[c] != 0 && table.species(SpeciesId{ static_cast<int32_t>(s) }).phase == Phase::Liquid); };
+	// (Stage 538) the soot a flame laid in a wall's cell this step: it comes at the flame's rate, and no rate or balance reads
+	// how much lies there, so it is no change the guide holds; a cell that changed by it alone is measured as one that took
+	// only heat (held to it, a wall over a yellow flame warmed at a fourth of the step)
+	const auto soot = [&](size_t c, size_t s) {
+		return std::any_of(sooted_.begin(), sooted_.end(), [&](const std::pair<CellId, SpeciesId> &x) { return static_cast<size_t>(x.first.index) == c && static_cast<size_t>(x.second.index) == s; });
+	};
+	const auto counted = [&](size_t c, size_t s) { return !soot(c, s) && !(guide_drained_[c] != 0 && table.species(SpeciesId{ static_cast<int32_t>(s) }).phase == Phase::Liquid); };
 	// (Stage 195) whether a vapour's own liquid lies in a cell as the step ends (as it began: guide_liquid_under_)
 	const auto liquid_in = [&](size_t s, const SparseCounts &now) {
 		const int32_t bit = s < guide_vapour_bit_.size() ? guide_vapour_bit_[s] : -1;
@@ -5081,7 +5089,7 @@ void Simulation::guide_after() {
 		bool matter_changed = now.size() != g.amount.size();
 		for (size_t k = 0; k < either.size() && !matter_changed; ++k) {
 			const auto s = static_cast<size_t>(either[k]);
-			matter_changed = now[s] != g.amount[s];
+			matter_changed = now[s] != g.amount[s] && !soot(c, s);
 		}
 		if (t.defined && g.kelvin > 0.0 && matter_changed && tubed[c] == 0) {
 			// (Stage 497) what a temperature's change does to a rate or a balance goes as that of 1 / T (Arrhenius, van 't
@@ -5089,7 +5097,8 @@ void Simulation::guide_after() {
 			const double above = std::max(1.0, std::min(t.temperature, g.kelvin) / GUIDE_KELVIN_AT);
 			note(std::fabs(t.temperature - g.kelvin) / (KELVIN * above * above), -1);
 		}
-		if (g.capacity > 0.0 && t.defined && g.kelvin > 0.0 && tubed[c] == 0) {
+		const bool soot_alone = !matter_changed && std::any_of(sooted_.begin(), sooted_.end(), [&](const std::pair<CellId, SpeciesId> &x) { return x.first == id; });
+		if (g.capacity > 0.0 && t.defined && g.kelvin > 0.0 && tubed[c] == 0 && !soot_alone) {
 			// The heat the cell's own changes took or gave in the step, which no conduction saw: a phase change's, a
 			// reaction's. (Stage 161) By what changed in it: each reaction's extent in the step (the rated ones', the
 			// settling's, a solve's told as extents) times its enthalpy at the cell's temperature. It was what the heat
