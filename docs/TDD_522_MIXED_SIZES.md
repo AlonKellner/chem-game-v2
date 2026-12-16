@@ -62,7 +62,8 @@ radii (5.84 cm, then 8.34) say 0.476.
 
 Against Stage 513's build, with the two faults mended: sixteen of the seventeen experiments Stage 513 was held to the same
 digest for digest or within a hundredth of a resolution (alum, ammine, separate and settle_or_spin among them). One beyond,
-the user's to approve:
+approved by the user (2026-12-16); made again on the merge with main, where a reading that moves past it comes back to the
+user:
 
 | Where | The most (resolutions) | What moves |
 |---|---|---|
