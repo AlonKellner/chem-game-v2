@@ -36,7 +36,7 @@ governor's lowest budget with every limit on the rays in place: it has nothing l
 
 ## 2. What they spend it on
 
-Each pass waited for (`make pass-times`), held at 6x, ms a frame:
+Each pass waited for (`make pass-times`), held at 6x, the median frame's ms:
 
 | View | screen | corners | lean | full | all |
 |---|---|---|---|---|---|
@@ -75,22 +75,29 @@ The screen pass draws a bubbly pixel again at every frame (mixtures' boiling bat
 
 ## 4. What it gives
 
-The census's 18 heaviest again, the mean frame governed, ms, before and after (one run each; the freezing point's from 52 to some
-24 is Stage 536's, freezing ideal's, alum's and ammine's mostly so):
+The census's 18 heaviest again, governed, the *mean* frame with the view held at 6x, ms (one run each but the last three):
 
-| View at 6x | settling | held |
-|---|---|---|
-| divider | 35.6 → 8.5 | 35.3 → 14.9 |
-| boiling_point | 26.5 → 10.9 | 26.7 → 10.8 |
-| freezing_ideal | 29.7 → 12.7 | 29.9 → 12.8 |
-| alum | 17.5 → 7.2 | 18.5 → 6.6 |
-| ammine | 16.4 → 9.0 | 16.6 → 9.3 |
-| density_column | 8.7 → 4.6 | 8.6 → 4.0 |
-| mountain | 16.1 → 14.3 | 16.0 → 14.4 |
-| rate | 9.6 → 8.6 | 9.7 → 8.5 |
-| mixtures, dumas, charles, fizz | TURNS | |
+| View | before | after | | View | before | after |
+|---|---|---|---|---|---|---|
+| freezing_point (Stage 536's) | 49.4 | 23.7 | | boiling | 9.6 | 9.4 |
+| divider | 32.6 | 12.3 | | molar_volume | 9.6 | 9.8 |
+| freezing_ideal (536's) | 29.9 | 12.8 | | bell_jar | 9.4 | 8.2 |
+| boiling_point | 22.4 | 10.3 | | vapour | 9.2 | 6.9 |
+| ammine (mostly 536's) | 16.3 | 8.8 | | density_column | 8.5 | 4.5 |
+| mountain | 15.1 | 13.5 | | lechatelier | 10.4 | 6.3 |
+| dumas | 14.0 | 14.2 | | *mixtures* | 15.8 | 14.9 |
+| rate | 13.7 | 8.2 | | *charles* | 14.0 | 12.4 |
+| alum (mostly 536's) | 13.5 | 7.0 | | *fizz* | 10.4 | 11.4 |
 
-At 2.4x the divider's 22.5 is 5.3. By pass at the rays' least budget, held at 6x (ms a frame):
+At 2.4x the divider's 22.7 is 6.9. The last three were played twice on each tree, turn about (the base this branch's, with the
+census and none of the rules). Their means hardly move (fizz's settling 11.9 to 10.7, its holding a millisecond up), but their
+**worst frames halve: mixtures 48 ms to 29, charles 25 to 17, fizz 47 to 24**. A change there had cost four frames of some 22 ms
+and then seven quiet ones; now the same work is eight frames of some 14.
+
+A median hides that: by the median frame charles looks slower (9.5 ms to 13.4), since it fell among the quiet frames. Views
+are compared by the mean here (Stage 449).
+
+By pass at the rays' least budget, held at 6x (the median frame's, ms):
 
 | View | screen | corners | lean | full | all |
 |---|---|---|---|---|---|
