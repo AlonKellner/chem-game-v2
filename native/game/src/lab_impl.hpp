@@ -408,6 +408,14 @@ struct Item : Air {
 	// is read from it each step (not saved): their cohesive grains' mean diameter (m) and excess density (kg/m^3), those
 	// grains' share of their volume, and the rest's fall (m/s over all their volume)
 	double floc_m = 0.0;
+	// (Stage 485, GAME_SPEC §6 Floating and banding) its rising solids' zones (those lighter than its liquid, of many
+	// grains), as its sinking ones' above with heights from its liquid's surface down: what lies in its cream under the
+	// surface (below 0: all of them, as a bench sets them out), its cloud's foot, its cream's share of its bulk, its flocs'
+	// width
+	struct Rise {
+		double lying_m3 = -1.0, cloud_m3 = 0.0, bed_share = 0.0, floc_m = 0.0;
+		bool none() const { return lying_m3 < 0.0 && cloud_m3 == 0.0 && bed_share == 0.0 && floc_m == 0.0; }
+	} rise;
 	// what the streams that landed in it left turning in its liquid, J, given up over SWIRL_SECONDS: the shear its flocs
 	// grow in as a base poured in mixes
 	double jet_j = 0.0;
@@ -433,6 +441,9 @@ struct Item : Air {
 	std::vector<Stratum> strata;
 	double point_m3 = 0.0, point_u = 0.0;
 	std::vector<Stratum::Solid> tipped; // (Stage 500) what of each solid, and its grains: theirs, not their solid's mean
+	// (Stage 485, GAME_SPEC §6 Floating and banding) its solids that rest off its floor, m^3: what floats, and what lies on
+	// a denser liquid (0: none, and its sediment is all its solids but what is held up; else its strata)
+	double off_m3 = 0.0;
 	mutable double grain_m = 0.0, grain_excess = 0.0, fine_share = 0.0, coarse_fall = 0.0;
 	// (Stage 500) whether what they are read from is of more than one solid; the field its bed packs in (m/s^2); and the share
 	// its cloud came to lie at where it filled its flocs' network in the step (0: it did not)
@@ -1200,6 +1211,9 @@ struct Lab::Impl {
 	// what lies in a vessel as the contents' model takes it: the liquid with what is dissolved and suspended in
 	// it, and the sediment's own volume, cm^3
 	void lying_in(const Item &x, double &mixture, double &sediment) const;
+	// (Stage 485) the sediment's alone, m^3: its solids (`solid_m3` in all) but what is held up; where some rest off its
+	// floor, what its strata hold
+	double sediment_m3(const Item &x, double solid_m3) const;
 	double turn_of(const Item &x) const {
 		const glass::Vessel *g = glass::find(x.glassware, x.nominal_ml);
 		return g != nullptr && x.pours_into >= 0 && !x.inverted ? x.tilt * contents::full_tilt(*g, 1) : x.pours_into >= 0 && x.inverted ? PI : 0.0;
@@ -1226,6 +1240,7 @@ struct Lab::Impl {
 	// sediment's flat section stands over the lip while it runs (`runs`: the head of what runs, either's).
 	struct ByHand {
 		double turn = 0.0, head_cm = 0.0, liquid = 0.0, carried = 0.0, solids = 0.0, runs_ml_s = 0.0;
+		std::vector<double> carried_of = {}; // (Stage 485: each solid's own, where some rest off its floor)
 		double solid_head_cm = 0.0;
 		double runs_head_cm() const { return !(liquid > 0.0) && solids > 0.0 ? solid_head_cm : head_cm; }
 		double hold_cm = 0.0; // (Stage 172) what its lip holds back now: nothing once it runs
@@ -1249,6 +1264,7 @@ struct Lab::Impl {
 		const glass::Vessel *lip = nullptr;
 		bool edge = false; // (Stage 265) a wet edge's (a coat's foot's): its drop leaves RIM_DROP_S after it began, whatever it is, as a lip's
 		std::vector<int64_t> first = {}; // (Stage 482) what of each solid runs by itself, its quanta (a sediment's top stratum); none: all alike
+		std::vector<double> carried_of = {}; // (Stage 485) each solid's own share with the liquid; none: all at `carried`
 	};
 	bool aired(Item &x, const Outflow &out, CellId from, int under);
 	// (Stage 264) the same of any account of the air (a coat's foot's): `name` its cell's, `liquid` the cell whose
@@ -1720,22 +1736,63 @@ struct Lab::Impl {
 		double liquid_m3 = 0.0, density = 0.0, kelvin = 0.0;
 	};
 	Whole whole_of(const Item &x) const;
-	flocs::Suspension suspension(const Item &x, double gives_w, double cloud, const Whole &all) const;
-	// what its sinking solids are (Item::grain_m and the rest), from its whole
+	// (Stage 485, GAME_SPEC §6 Floating and banding) one direction's zones and what its solids are: its sinking solids'
+	// (Item's own fields, its grains Item::grain_m and the rest) or its rising ones' (Item::rise), as a pass reads them
+	struct Set {
+		bool rising = false;
+		double lying_m3 = -1.0, cloud_m3 = 0.0, bed_share = 0.0, floc_m = 0.0;
+		double grain_m = 0.0, grain_excess = 0.0, fine_share = 0.0, coarse_fall = 0.0;
+		double beyond_m3 = 0.0; // (its band: the bulk past it, under a sinking set's, over a rising set's; derived)
+		// (Stage 500) a sinking set's vessel, whose strata and tip say what of each solid is held up and its grains; and whether
+		// its solids are of several kinds of grain (Item::many)
+		const Item *of = nullptr;
+		bool many = false;
+	};
+	// (Stage 485, GAME_SPEC §6 Floating and banding) where a set rests: its solids (those of many grains each heavier,
+	// rising: lighter, than the liquid of the layer the kernel holds it in), the bulk past their band (their mean, by
+	// volume, where they band at several interfaces: under a sinking set, over a rising one), and the whole of the
+	// layers on their side of it, from their band to its surface (sinking) or its floor (rising). Not layered: its whole,
+	// and nothing past
+	struct Band {
+		Whole region;
+		double beyond_m3 = 0.0;
+		bool any = false;
+	};
+	Band band_of(const Item &x, const Whole &all, bool rising) const;
+	// (Stage 485) the mark each of its solids rests at, mL of its contents from its floor (each species by its index; -1
+	// none): one lighter than its layer's liquid floats at that layer's top (its surface), else it lies on that layer's
+	// foot (the floor, or the denser liquid under it); one in several layers at their mean by its amount
+	std::vector<double> rests_of(const Item &x) const;
+	Set set_of(const Item &x, bool rising) const;
+	void put_set(Item &x, const Set &s) const;
+	flocs::Suspension suspension(const Set &s, double gives_w, double cloud, const Whole &all) const;
+	flocs::Suspension suspension(const Item &x, double gives_w, double cloud, const Whole &all) const { return suspension(set_of(x, false), gives_w, cloud, all); }
+	// what a set's solids are (its grains' size and buoyancy, their share that flocs, the rest's fall), from its whole
 	// (Stage 500: of what is held up, where it holds more than one solid and some is held up; `every`: of all of them)
+	void solids_are(Set &s, const Whole &all, bool every = false) const;
+	// what its sinking solids are (Item::grain_m and the rest), from its whole
 	void solids_are(const Item &x, const Whole &all, bool every = false) const;
 	void solids_are(const Item &x) const { solids_are(x, whole_of(x)); }
-	// its solids that sink in its liquid, those of many grains (each a lump's lies whole: chem::lump), m^3, and their
-	// weight in it, N (dry: every solid's, and its weight)
-	double sinking_of(const Whole &all, double *weight_n = nullptr) const;
+	// its solids that sink in its liquid (rising: that rise in it), those of many grains (each a lump's lies whole:
+	// chem::lump), m^3, and their weight in it, N, its buoyancy for those that rise (dry: every solid's, and its weight)
+	double sinking_of(const Whole &all, double *weight_n = nullptr, bool rising = false) const;
+	// (Stage 485) how much heavier (rising: lighter) a solid's own density is than its liquid's, kg/m^3 (0 or less: none
+	// of this set)
+	static double buoyant(double solid_kg_m3, double liquid_kg_m3, bool rising) { return rising ? liquid_kg_m3 - solid_kg_m3 : solid_kg_m3 - liquid_kg_m3; }
 	// (Stage 316, GAME_SPEC §6 A settling suspension) its zones as they stand (Item::lying_m3 and the rest read against
 	// what it holds now): its sinking solids (m^3) and what of them is held up, its liquid's and their bulk (m^3), its
 	// bed's top and its cloud's (m^3 of that bulk under them, from its floor), its cloud's share (m^3 of solids a m^3 of
 	// it) and its bed's
 	struct Zones {
 		double solids = 0.0, held = 0.0, bulk = 0.0, bed = 0.0, top = 0.0, share = 0.0, bed_share = 0.0;
+		// (Stage 485) a rising set's (its heights from its band down), and the bulk past its band (Set::beyond_m3)
+		bool rising = false;
+		double beyond = 0.0;
 	};
-	Zones zones_of(const Item &x, const Whole &all) const;
+	Zones zones_of(const Set &s, const Whole &all) const;
+	Zones zones_of(const Item &x, const Whole &all) const { return zones_of(set_of(x, false), all); }
+	// a set's zones where it rests: its state, its band, what its solids are
+	Zones zoned(const Item &x, const Whole &all, bool rising, Set &s, Whole &region) const;
 	// (Stage 474, GAME_SPEC §13 `fill` at a height) a draw of `m3` (what it holds once drawn, at `x`'s temperature: its
 	// liquid with what is dissolved, and its solids) from a slab of `x`'s contents about a tip `at_m` over its inside
 	// floor: from each cell it crosses, its liquid by its profile there, its sinking solids by its zones (lab_draw.cpp)
@@ -1756,12 +1813,13 @@ struct Lab::Impl {
 	static std::vector<float> held_by_height(const Zones &z, int samples);
 	// the share of its bulk its fresh bed fills: its flocs' gel point (where they fill the liquid), a heap's packing
 	// where its grains do not floc
-	double gel_share(const Item &x) const;
+	double gel_share(const Set &s) const;
+	double gel_share(const Item &x) const { return gel_share(set_of(x, false)); }
 	// how fast its solids settle at each share (its flocs' law)
-	flocs::Law law_of(const Item &x, const flocs::Suspension &sus) const;
+	flocs::Law law_of(const Set &s, const flocs::Suspension &sus) const { return law_of(s, sus, s.coarse_fall); }
 	// (Stage 468) its coarse grains' mean fall in a field (Item::coarse_fall at g), and its law at the suspension's field
-	double coarse_at(const Item &x, const Whole &all, double field) const;
-	flocs::Law law_of(const Item &x, const flocs::Suspension &sus, double coarse) const;
+	double coarse_at(const Set &s, const Whole &all, double field) const;
+	flocs::Law law_of(const Set &s, const flocs::Suspension &sus, double coarse) const;
 	// (Stage 468, GAME_SPEC §6 Its field) its column's field as its top holds it: a0 at its liquid's surface, w2 deeper
 	struct Field {
 		double surface = chem::STANDARD_GRAVITY, gradient = 0.0;
@@ -1769,11 +1827,29 @@ struct Lab::Impl {
 	};
 	Field field_of(const Item &x) const;
 	// its zones moved over a step, its flocs grown (with its stirring: `gives` W of turning, `keeps` the swirl's share kept)
-	void settle(Item &x, double gives, double keeps);
+	// (Stage 485: and what of its sinking set is held up after it, m^3)
+	double settle(Item &x, double gives, double keeps);
+	// (Stage 485) one set's zones moved over a step: what of them is held up after it (m^3)
+	double settle_set(Item &x, Set &s, const Whole &all, double gives, double keeps);
 	// (Stage 473) its strata made to hold what lies after the step: a gain from the top of what arrived (a point where
 	// it was tipped and its grains are coarse or it is dry, rain out of its cloud, grown in place where nothing is held
 	// up), a loss from the top down
-	void follow_strata(Item &x, bool solid, bool liquid);
+	// (Stage 485) they are what rests on the floor: `held_m3` what of its sinking solids its liquid holds up
+	void follow_strata(Item &x, bool solid, bool liquid, double held_m3);
+	// (Stage 485, GAME_SPEC §6 Floating and banding) each solid's volume that rests on the floor or falls to it, m^3, by
+	// species id (a lump too): not what floats in its layer's liquid, nor what lies on a denser liquid under it
+	// (`off_m3` in all; `rising_m3` what of it, or over it, floats)
+	struct Floored {
+		std::vector<double> m3;
+		double off_m3 = 0.0, rising_m3 = 0.0;
+		// by its column's cells from its surface down: the pile a denser liquid bears from there (a cream's, a band's) has too
+		// little of it under it to float clear, and stands on the floor
+		std::vector<bool> aground;
+		std::vector<std::pair<CellId, double>> off; // what of `off_m3` each cell holds (its whole, split side by side: none)
+	};
+	Floored floored_of(const Item &x) const;
+	// (Stage 485) what lies of its solids off its floor, for the view: each place it lies at (ItemView::Slab)
+	void slabs_of(const Item &x, ItemView &v) const;
 	// (Stage 482, GAME_SPEC §11 A sediment as strata) what of each solid its pour runs by itself: its top stratum's quanta
 	// (none where its strata are of one solid: every solid as before)
 	std::vector<int64_t> runs_first(const Item &x) const;
@@ -1801,8 +1877,14 @@ struct Lab::Impl {
 	// (Stage 482) each solid's own fall in its liquid, m/s, by species id (what floats or lies whole: none)
 	std::vector<double> falls_of(const Item &x, const Whole &all) const;
 	// what a pour from its top takes of its solids with its liquid, `slice_m3` of its bulk from its level down: Drain's
-	// `carried` (its share of the vessel's solids a share of its liquid takes)
-	double carried(const Item &x, double slice_m3) const;
+	// `carried` (its share of the vessel's solids a share of its liquid takes). (Stage 485) Where some rest off its floor,
+	// each its own (`of`, by species id; the drain's Edge::carried_of), and how much of them a m^3 of the slice's liquid
+	// holds (`thick`)
+	struct Carried {
+		double share = 0.0, thick = 0.0;
+		std::vector<double> of;
+	};
+	Carried carried(const Item &x, double slice_m3) const;
 	bool holds_solid_in_liquid(const Item &x) const;
 	void holds(const Item &x, bool &solid, bool &liquid) const; // whether it holds a solid, a liquid (its own cell and its layers)
 	double liquid_g(const Item &x) const { return layered(x) ? liquid_g(whole(x)) : liquid_g(x.cell); }

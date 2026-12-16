@@ -91,6 +91,10 @@ double bed_code(double wet_cm, double dry_cm) {
 
 // the numbers of a body's lie that say where its liquid's surface is, all lengths (cm): its level, its vortex, its shape
 constexpr int SURFACE_PARTS[] = { 15, 16, 17, 18, 20, 21, SURFACE_LIE + 1, SURFACE_LIE + 2, SURFACE_LIE + 4, SURFACE_LIE + 5, SURFACE_LIE + 6, SURFACE_LIE + 7, SURFACE_LIE + 8, SURFACE_LIE + 9, SURFACE_LIE + 10, SURFACE_LIE + 11 };
+// (Stage 536) and those that say where its sediment is (cm: its level, its pile), and where its bed is drawn (its table's
+// numbers, pixels: its top, its foot's radius, what lies level under it)
+constexpr int BED_LIE = 22, BED_LIE_END = 28;
+constexpr int BED_PARTS[] = { FORM * 4 + 3, MORE * 4 + 2, MORE * 4 + 3 };
 // (Stage 496) Whether a set's rows as they are now would be seen no different from those drawn: what absorbs (its liquid's
 // and its gas's extinction, 1/cm) over the body's width, a solid's reflectance as it is; every other row (its indices, its
 // glass, its glow, its bands) the same to the bit. The change of light weighed by its cube root, as lightness is: what
@@ -1209,6 +1213,7 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 		std::vector<int> right_sets; // (Stage 112) a split vessel's right's table's set and every band's set, for its signature
 		SedimentLie sediment_parts; // (Stage 476) what each part of its sediment is made of, where it keeps strata
 		std::vector<double> sediment_tops; // and each band's top in its lie's frame
+		std::vector<const ItemView::Slab *> slabs; // (Stage 485) what lies off its floor, as its lie holds it
 		const int at = HEADER_VECS + count * BODY_VECS;
 		// its own set of spectra
 		const int set = static_cast<int>(rows.size()) / (ROWS_PER_SET * ROW);
@@ -1325,7 +1330,7 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 		// (Stage 487, GAME_SPEC §11 A sediment's strata coloured) what it holds up: each solid but what its strata hold of it
 		// (the lab's own reckoning of what is held up, follow_strata's), where it keeps strata and holds some up
 		SedimentLie::Solids cloud;
-		if (!v.strata.empty() && v.liquid_ml > 0.0 && v.suspended > 0.0) {
+		if ((!v.strata.empty() || !v.slabs.empty()) && v.liquid_ml > 0.0 && v.suspended > 0.0) {
 			for (const SubstanceView &sv : v.contents) {
 				if (sv.wall || sv.phase != 's' || !(sv.ml > 0.0)) {
 					continue;
@@ -1336,6 +1341,14 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 						if (st.solids[k].first == sv.species) {
 							lying += st.solids[k].second;
 							grains_lying += k < st.grains.size() ? st.grains[k] : 0.0;
+						}
+					}
+				}
+				for (const ItemView::Slab &slab : v.slabs) { // (Stage 485: what lies off its floor, its grains its solid's mean)
+					for (const auto &[species, cm3] : slab.solids) {
+						if (species == sv.species) {
+							lying += cm3;
+							grains_lying += static_cast<double>(sv.particles) * cm3 / sv.ml;
 						}
 					}
 				}
@@ -1688,7 +1701,7 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 				double *lie = &lies[static_cast<size_t>((at - HEADER_VECS) / BODY_VECS) * SHAPE_BLOCK * 4];
 				// (Stage 316, zone settling) a sludge of flocs is bulkier than a heap of grains: drawn as the heap its bulk would
 				// make (its liquid in its pores; what is condensed, and so the level, as it is)
-				const double sediment = (1.0 - (v.liquid_ml > 0.0 ? std::min(std::max(v.suspended, 0.0), 1.0) : 0.0)) * v.solid_ml * bulky(v);
+				const double sediment = v.sediment_ml() * bulky(v); // (Stage 485: what lies on its floor)
 				// (Stage 71) what stands in it displaces its liquid: the level the beaker alone would have with that more
 				// (Stage 165) with its surface's shape, its liquid's own (to a part in a thousand of its length and of its
 				// angles' cosines: a liquid warming keeps its pixels' histories between steps)
@@ -1717,10 +1730,10 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 					const bool split = v.split > 0.0 && v.layers_right.size() > 1;
 					double layered_ml = 0.0;
 					for (const LayerView &layer : v.layers) {
-						layered_ml += layer.liquid_ml;
+						layered_ml += layer.solution_ml() + layer.off_ml; // (Stage 485: its solutes' volume, and what floats in it)
 					}
 					for (size_t k = 1; split && k < v.layers_right.size(); ++k) {
-						layered_ml += v.layers_right[k].liquid_ml;
+						layered_ml += v.layers_right[k].solution_ml();
 					}
 					const double liquid_cm3 = std::max(v.condensed_ml - sediment, 0.0) + v.displaced_ml, scale = layered_ml > 0.0 ? liquid_cm3 / layered_ml : 0.0;
 					// (Stage 208) each band's top the level of the surface's own shape holding what lies under it, as the surface
@@ -1741,7 +1754,7 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 							for (size_t k = 0; k < bands; ++k) {
 								const LayerView &layer = side[side.size() - 1 - k]; // (the view lists them from the top)
 								const int band_set = band_set_of(layer);
-								below += layer.liquid_ml;
+								below += layer.solution_ml() + layer.off_ml;
 								const double over = k + 1 == bands ? 1e9 : drawn(contents::lying(*made, lie[3], (share < 1.0 ? below / share : below) * scale, sediment, 0.0, body.side, of, lies_as.slope, lies_as.apex, lies_as.level_cm3).liquid_level);
 								table[1 + BAND_STRIDE * k] = static_cast<float>(band_set);
 								table[2 + BAND_STRIDE * k] = static_cast<float>(under);
@@ -1945,6 +1958,32 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 				lie[25] = drawn(l.pile.deep);
 				lie[26] = drawn(l.pile.x);
 				lie[27] = drawn(l.pile.y);
+				// (Stage 485, GAME_SPEC §11 What floats) what lies off its floor: each slab between the levels that hold what its
+				// span stands over (its solids' gaps and all), the surface's own the liquid's; past SLABS_MOST, the thinnest not drawn
+				slabs.clear();
+				for (const ItemView::Slab &slab : v.slabs) {
+					slabs.push_back(&slab);
+				}
+				while (slabs.size() > static_cast<size_t>(SLABS_MOST)) {
+					slabs.erase(std::min_element(slabs.begin(), slabs.end(), [](const auto *a, const auto *b) { return a->to_ml - a->from_ml < b->to_ml - b->from_ml; }));
+				}
+				for (size_t k = 0; l.liquid && k < slabs.size(); ++k) {
+					// (as its bands' tops are found: the level that holds what lies under it over the sediment, with what stands in
+					// it, so that a slab on an interface lies where its picture's is)
+					const double over_floor = v.condensed_ml - v.sediment_ml(), stands = over_floor > 0.0 ? (std::max(v.condensed_ml - sediment, 0.0) + v.displaced_ml) / over_floor : 0.0;
+					const auto holds = [&](double ml) {
+						if (ml + 1e-6 * v.condensed_ml >= v.condensed_ml) {
+							return l.liquid_level + 1.0;
+						}
+						const double under_ml = (ml - v.sediment_ml()) * stands;
+						return under_ml > 0.0 ? contents::lying(*made, lie[3], under_ml, sediment, 0.0, body.side, of, lies_as.slope, lies_as.apex, lies_as.level_cm3).liquid_level : contents::level_of(*made, lie[3], ml);
+					};
+					lie[SLABS_LIE + 2 * static_cast<int>(k)] = drawn(holds(slabs[k]->from_ml));
+					lie[SLABS_LIE + 2 * static_cast<int>(k) + 1] = drawn(holds(slabs[k]->to_ml));
+				}
+				if (!l.liquid) {
+					slabs.clear();
+				}
 				if (l.solid && (!sediment_parts.bands.empty() || !sediment_parts.pile.empty())) {
 					// (Stage 476) each band's top: the level that holds its bulk and every band's under it, as the sediment's
 					// level holds all of them (the top band's that); past SEDIMENT_SETS - 1 bands, the lowest made one
@@ -2051,7 +2090,7 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 				double level_row = bottom - (made && body.flipped ? made->head_inverted(v.condensed_ml) : made ? made->level(v.condensed_ml) : floor_cm + v.condensed_ml / floor_cm2) / cm_per_px;
 				// (Stage 490) a bed seen through whose pores its liquid does not fill: wet under the level its liquid stands at in
 				// them (the bed's bulk that holds it), dry over it (an opaque bed hid the liquid wherever it was)
-				const double resting = (1.0 - std::min(std::max(v.suspended, 0.0), 1.0)) * solid_ml, bulk = resting * bulky(v) / PACKING, pores = bulk - resting;
+				const double resting = v.off_ml > 0.0 ? v.sediment_ml() : (1.0 - std::min(std::max(v.suspended, 0.0), 1.0)) * solid_ml, bulk = resting * bulky(v) / PACKING, pores = bulk - resting;
 				if (bed > 0.0 && made && !body.flipped && pores > 0.0 && v.liquid_ml < pores) {
 					// (its capillary fringe within that: in a vessel that does not drain, Jurin's rise is over a water table its
 					// pores' water stands over, not over this level; a drained bed's, a filter cake's, is its liquid's, the lab's)
@@ -2060,15 +2099,25 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 				put(at + FORM, 2, std::round(level_row * 64.0) / 64.0);
 			}
 			// what the liquid holds up of its solids (Stage 32), and what lies at rest
-			const double held_up = v.liquid_ml > 0.0 ? std::min(std::max(v.suspended, 0.0), 1.0) : 0.0, at_rest = (1.0 - held_up) * solid_ml * bulky(v); // (a sludge's bulk, above)
+			const double held_up = v.liquid_ml > 0.0 ? std::min(std::max(v.suspended, 0.0), 1.0) : 0.0, at_rest = (v.off_ml > 0.0 ? v.sediment_ml() : (1.0 - held_up) * solid_ml) * bulky(v); // (a sludge's bulk, above)
 			if (solid_ml > 0.0 && held_up > 0.0) {
 				// stirred up: every particle shades its own cross-section, twice over. (Stage 316) Let go, they settle as
 				// their column's layers hold them: by height, each sample a share of their mean (to 3 % in its logarithm,
 				// none under a ten-thousandth: a cloud settling by a hair keeps its pixels' histories)
-				if (!v.held_by_height.empty() && !body.flipped) {
+				// (Stage 485) its sinking solids' and its rising ones', each by its part of what is held up (none given: mixed
+				// through)
+				std::vector<float> by_height = v.held_by_height;
+				if (v.rise_held > 0.0 && (!v.held_by_height.empty() || !v.rise_by_height.empty())) {
+					by_height.assign(static_cast<size_t>(ItemView::HELD_SAMPLES), 0.0f);
+					const auto at_k = [](const std::vector<float> &s, size_t k) { return s.empty() ? 1.0f : s[k * s.size() / static_cast<size_t>(ItemView::HELD_SAMPLES)]; };
+					for (size_t k = 0; k < by_height.size(); ++k) {
+						by_height[k] = static_cast<float>((1.0 - v.rise_held) * at_k(v.held_by_height, k) + v.rise_held * at_k(v.rise_by_height, k));
+					}
+				}
+				if (!by_height.empty() && !body.flipped) {
 					float *held = &rows[static_cast<size_t>((set * ROWS_PER_SET + BANDS_ROW) * ROW + HELD_AT)];
 					for (int k = 0; k < HELD_SAMPLES; ++k) {
-						const double x = v.held_by_height[static_cast<size_t>(k) * v.held_by_height.size() / HELD_SAMPLES];
+						const double x = by_height[static_cast<size_t>(k) * by_height.size() / HELD_SAMPLES];
 						held[k] = x > 1e-4 ? static_cast<float>(std::exp(std::round(std::log(x) / 0.03) * 0.03)) : 0.0f;
 					}
 					// its w its samples a row (> 0: drawn by height): HELD_SAMPLES over its liquid's depth in rows, its floor's
@@ -2196,7 +2245,7 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 			sediment_parts = SedimentLie{};
 			cloud.clear();
 		}
-		if (!sediment_tops.empty() || !sediment_parts.pile.empty() || !cloud.empty()) {
+		if (!sediment_tops.empty() || !sediment_parts.pile.empty() || !cloud.empty() || !slabs.empty()) {
 			// (Stage 476, GAME_SPEC §11 A sediment's strata coloured) each band of its level, and its pile, its own solids'
 			// rows, mixed as its own are (by mass, each solid's density and grains as the vessel holds it, seen in what lies
 			// around it), each solid's share to a 1024th (a stratum growing alike keeps its pixels' histories). A pile that is
@@ -2220,12 +2269,18 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 			std::copy_n(&lwir[own_lw + static_cast<size_t>(SOLID_ROW * LWIR_ROW)], LWIR_ROW, own_colour.begin() + ROW);
 			// its parts (none: its sediment is not drawn by strata), then what it holds up (none: as its whole)
 			const int sediment_count = !sediment_tops.empty() || !sediment_parts.pile.empty() ? parts_count : 0;
-			for (int k = 0; k < sediment_count + 1; ++k) {
+			// (Stage 485) and each slab of what lies off its floor
+			for (int k = 0; k < sediment_count + 1 + static_cast<int>(slabs.size()); ++k) {
 				if (k == sediment_count && cloud.empty()) {
 					keys.push_back(0);
 					continue;
 				}
-				const SedimentLie::Solids &mix = k == sediment_count ? cloud : k + 1 < parts_count ? sediment_parts.bands[static_cast<size_t>(k)].solids : (sediment_parts.pile.empty() ? sediment_parts.bands.back().solids : sediment_parts.pile);
+				SedimentLie::Solids slab; // (its grains its solids' mean)
+				for (size_t in = 0; k > sediment_count && in < slabs[static_cast<size_t>(k - sediment_count - 1)]->solids.size(); ++in) {
+					const auto &[species, cm3] = slabs[static_cast<size_t>(k - sediment_count - 1)]->solids[in];
+					slab.push_back({ species, cm3, 0.0 });
+				}
+				const SedimentLie::Solids &mix = k > sediment_count ? slab : k == sediment_count ? cloud : k + 1 < parts_count ? sediment_parts.bands[static_cast<size_t>(k)].solids : (sediment_parts.pile.empty() ? sediment_parts.bands.back().solids : sediment_parts.pile);
 				std::vector<std::pair<const SubstanceView *, double>> parts;
 				double whole_g = 0.0;
 				std::vector<double> sizes; // (Stage 500: each one's grains as they are in this part)
@@ -2293,7 +2348,10 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 				for (int k = 0; k < sediment_count; ++k) {
 					table[SEDIMENT_KEYS + k] = static_cast<float>(keys[static_cast<size_t>(k)]);
 				}
-				table[SEDIMENT_CLOUD] = static_cast<float>(keys.back());
+				table[SEDIMENT_CLOUD] = static_cast<float>(keys[static_cast<size_t>(sediment_count)]);
+				for (size_t k = 0; k < slabs.size(); ++k) {
+					table[static_cast<size_t>(SEDIMENT_SLABS) + k] = static_cast<float>(keys[static_cast<size_t>(sediment_count) + 1 + k]);
+				}
 				// (the rows grew: the body's own rows are where they are now, not where they were)
 				liquid = &rows[static_cast<size_t>((set * ROWS_PER_SET + LIQUID_ROW) * ROW)];
 				solid = &rows[static_cast<size_t>((set * ROWS_PER_SET + SOLID_ROW) * ROW)];
@@ -2365,6 +2423,26 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 					}
 					t[here + FORM * 4 + 2] = row_drawn;
 				}
+				// (Stage 536) And a bed seen through (Stage 490: crushed ice), by the same rule: its level and its pile, its top,
+				// its foot and what lies level under it, all of them or none. Ice melts by a 64th of a pixel every few steps, and
+				// at each every ray through the bath was traced again: seen close, a frame's whole cost, though nothing was
+				// seen to move. Whatever its liquid's surface does (they move apart).
+				if (bed > 0.0 && static_cast<double>(scene.table[there + MORE * 4 + 1]) > 0.0 && std::equal(&t[here + RECT * 4], &t[here + RECT * 4] + 4, &scene.table[there + RECT * 4]) &&
+						t[here + FORM * 4 + 1] == scene.table[there + FORM * 4 + 1] && std::equal(lie + 2, lie + 14, drawn + 2)) {
+					bool near_bed = true;
+					for (int k = BED_LIE; k < BED_LIE_END; ++k) {
+						near_bed = near_bed && std::abs(lie[k] - drawn[k]) < most;
+					}
+					for (const int k : BED_PARTS) {
+						near_bed = near_bed && std::abs(t[here + static_cast<size_t>(k)] - scene.table[there + static_cast<size_t>(k)]) < static_cast<float>(OPTICS_SURFACE_HELD_PX);
+					}
+					if (near_bed) {
+						std::copy(drawn + BED_LIE, drawn + BED_LIE_END, lie + BED_LIE);
+						for (const int k : BED_PARTS) {
+							t[here + static_cast<size_t>(k)] = scene.table[there + static_cast<size_t>(k)];
+						}
+					}
+				}
 				break;
 			}
 			held_now.push_back(std::move(now));
@@ -2391,6 +2469,9 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 			h = fnv(&lie[2], 2 * sizeof(double), h);
 			h = fnv(&lie[12], 16 * sizeof(double), h);
 			h = fnv(&lie[SURFACE_LIE], 12 * sizeof(double), h); // (Stage 172: and its surface's shape, Stage 165's)
+			if (!slabs.empty()) {
+				h = fnv(&lie[SLABS_LIE], 2 * SLABS_MOST * sizeof(double), h); // (Stage 485)
+			}
 		}
 		put(at + IDS, 1, tag(h));
 		put(at + IDS, 2, first_line);
@@ -3153,6 +3234,7 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 			uint64_t lying = fnv(lie + 14, 14 * sizeof(double));
 			lying = fnv(lie + STRATA_LIE, 4 * sizeof(double), lying); // (Stage 127) its strata: how many, where they meet
 			lying = fnv(lie + SURFACE_LIE, 12 * sizeof(double), lying); // (Stage 165) its surface's shape
+			lying = fnv(lie + SLABS_LIE, 2 * SLABS_MOST * sizeof(double), lying); // (Stage 485) what lies off its floor
 			// (Stage 174) and its heap as the flat read has it (FORM w, MORE z): what a ray from a vessel in front of it meets
 			// there (a malachite heap dissolving under a bottle held over it left kept beams through it as they were, O12)
 			lying = fnv(&t[at + FORM * 4 + 3], sizeof(float), lying);
@@ -3302,7 +3384,8 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 					}
 				}
 				// its sediment: [19] whether, [22] its level, [23] to [27] its pile
-				if (was[19] != lie[19] || was[22] != lie[22] || was[23] != lie[23] || was[24] != lie[24] || was[25] != lie[25] || was[26] != lie[26] || was[27] != lie[27]) {
+				// (Stage 536: a bed seen through is none to a ray, before and now: nothing reads where it lies here)
+				if ((was[19] > 0.5 || lie[19] > 0.5) && (was[19] != lie[19] || was[22] != lie[22] || was[23] != lie[23] || was[24] != lie[24] || was[25] != lie[25] || was[26] != lie[26] || was[27] != lie[27])) {
 					const bool both = was[19] > 0.5 && lie[19] > 0.5;
 					low = std::min(low, both ? std::min(was[22], lie[22]) : -1.0e300);
 					high = std::max(high, std::max(was[19] > 0.5 ? was[22] + std::abs(was[23]) : -1.0e300, lie[19] > 0.5 ? lie[22] + std::abs(lie[23]) : -1.0e300));
@@ -3312,8 +3395,29 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 					const size_t now_at = static_cast<size_t>(HEADER_VECS + b * BODY_VECS) * 4, was_at = static_cast<size_t>(HEADER_VECS + o * BODY_VECS) * 4;
 					const float heap = t[now_at + FORM * 4 + 3], heap_was = scene.table[was_at + FORM * 4 + 3];
 					if (heap != heap_was || t[now_at + MORE * 4 + 2] != scene.table[was_at + MORE * 4 + 2] || t[now_at + MORE * 4 + 3] != scene.table[was_at + MORE * 4 + 3]) { // (Stage 473: or its level)
-						low = std::min(low, 0.0);
+						// (Stage 536) A bed seen through (the per-pixel source's bed_depth): under the height where its cone comes to
+						// the glass, the line of sight through it is the glass's own, wherever the cone's top is
+						double from = 0.0;
+						if (t[now_at + MORE * 4 + 1] > 0.0f && t[now_at + MORE * 4 + 1] == scene.table[was_at + MORE * 4 + 1]) {
+							double least = 1.0e300;
+							for (const float *each : { &t[now_at], &scene.table[was_at] }) {
+								const double glass_px = 0.5 * each[RECT * 4 + 2], foot_px = each[MORE * 4 + 2], level_px = each[MORE * 4 + 3], top_px = each[FORM * 4 + 3];
+								least = std::min(least, level_px + std::max(1.0 - glass_px / std::max(foot_px, 1.0e-9), 0.0) * (top_px - level_px));
+							}
+							from = static_cast<double>(t[now_at + REFRACT * 4 + 2]) + cm * std::max(least, 0.0);
+						}
+						low = std::min(low, from);
 						high = std::max(high, static_cast<double>(t[now_at + REFRACT * 4 + 2]) + cm * static_cast<double>(std::max(heap, heap_was)));
+					}
+				}
+				// (Stage 485) what lies off its floor: between the lowest and the highest each slab that moved stood and stands
+				for (int k = 0; k < SLABS_MOST; ++k) {
+					const double *a = was + SLABS_LIE + 2 * k, *b_now = lie + SLABS_LIE + 2 * k;
+					if (a[0] != b_now[0] || a[1] != b_now[1]) {
+						for (const double *each : { a, b_now }) {
+							low = each[1] > each[0] ? std::min(low, each[0]) : low;
+							high = each[1] > each[0] ? std::max(high, each[1]) : high;
+						}
 					}
 				}
 				// (Stage 127) its strata: [40] how many, [41] to [43] where they meet: a boundary that moved, between where
@@ -3946,6 +4050,20 @@ std::string check_O43(const OpticsScene &drawn, const OpticsScene &there) {
 		}
 		if (!(std::abs(static_cast<double>(there.table[at + FORM * 4 + 2]) - static_cast<double>(drawn.table[at + FORM * 4 + 2])) <= 1.001 * OPTICS_SURFACE_HELD_PX) && is[14] > 0.5) {
 			return say("body " + std::to_string(b) + "'s liquid's row is drawn over a 16th of a pixel from where it is");
+		}
+		// (Stage 536) and a bed seen through: its level and its pile, its top, its foot and what lies level under it
+		const float *bed_is = &there.table[at], *bed_as = &drawn.table[at];
+		if (bed_is[FORM * 4] < 0.5f && bed_is[MORE * 4 + 1] > 0.0f && bed_as[MORE * 4 + 1] > 0.0f) {
+			for (int part = BED_LIE; part < BED_LIE_END; ++part) {
+				if (!(std::abs(is[part] - as[part]) <= most)) {
+					return say("body " + std::to_string(b) + "'s bed (its lie's " + std::to_string(part) + ") is drawn over a 16th of a pixel from where it is");
+				}
+			}
+			for (const int part : BED_PARTS) {
+				if (!(std::abs(static_cast<double>(bed_is[part]) - static_cast<double>(bed_as[part])) <= 1.001 * OPTICS_SURFACE_HELD_PX)) {
+					return say("body " + std::to_string(b) + "'s bed (its table's " + std::to_string(part) + ") is drawn over a 16th of a pixel from where it is");
+				}
+			}
 		}
 	}
 	return "";
