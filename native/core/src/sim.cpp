@@ -5319,12 +5319,12 @@ static void dump_step(const World &w, double seconds, double dt) {
 	}
 	std::printf("S %.6f %.9g\n", seconds, dt);
 	for (int32_t c = 0; c < w.cell_count(); ++c) {
-		const CellState &st = w.cell(CellId{ c });
+		const CellState &st = w.snapshot_cell(CellId{ c });
 		if (w.meta(CellId{ c }).reservoir || !st.amount.any()) {
 			continue;
 		}
 		std::printf("C %d %s E %lld", c, w.cell_name(CellId{ c }).c_str(), static_cast<long long>(st.energy));
-		st.amount.each([&](size_t s, int64_t n) { std::printf(" %s:%lld/%lld", w.species().species(SpeciesId{ static_cast<int32_t>(s) }).id.c_str(), static_cast<long long>(n), static_cast<long long>(s < st.particles.size() ? st.particles[s] : 0)); });
+		st.amount.each([&](size_t s, int64_t n) { std::printf(" %s:%lld/%lld", std::string(w.species().species(SpeciesId{ static_cast<int32_t>(s) }).id).c_str(), static_cast<long long>(n), static_cast<long long>(s < st.particles.size() ? st.particles[s] : 0)); });
 		std::printf("\n");
 	}
 	for (size_t e = 0; e < w.edges().size(); ++e) {
