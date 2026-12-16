@@ -87,8 +87,8 @@ TEST_CASE("a drained cake on its suction flask dries by the room's air the pump 
 }
 
 TEST_CASE("a cake drained on its suction flask keeps what its pores hold, whatever moment its wash began: washes a hair apart leave the same cake (Stage 540)") {
-	// the crystals' pores and the frit hold 0.6 mL and 2 g / 1.757 g/mL; the wash's last drops fell in a step of any part
-	// of its flow (0.06 mL at 1/6 s), so that two washes as alike as these left cakes 0.05 g apart
+	// the frit holds 0.6 mL and the crystals' pores their own volume: the wash's last drops took up to a step's whole flow
+	// out of them (2 mg here, where the guide's steps are short; 25 in alum's play, at 1/6 s)
 	double least = 1e9, most = 0.0;
 	for (const double wash : { 5.00, 5.01, 5.02, 5.03, 5.04, 5.05 }) {
 		const std::string bench = R"({"format": "chem-bench/2", "grid": [28, 15], "room": {"celsius": 20, "air_mol": 1000},
@@ -113,7 +113,7 @@ TEST_CASE("a cake drained on its suction flask keeps what its pores hold, whatev
 		CHECK(l->view().conserved);
 	}
 	CHECK(least > 1.0);
-	CHECK(most - least < 0.001); // (what dries in the steps between: 0.0001)
+	CHECK(most - least < 0.0005); // (what dries in the steps between: 0.0001)
 }
 
 TEST_CASE("acid poured on hot aluminate in portions brings the hydroxide down and takes it up again, every invariant held (Stage 130)") {

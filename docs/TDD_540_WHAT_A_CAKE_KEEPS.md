@@ -40,7 +40,7 @@ A funnel's paper and a tip's orifice have no such cut: their rates fall to nothi
 - `test_phase.cpp`, "a drain that keeps some leaves just that": 36 mL run off at 6 mL/s down to 5, at steps of 1/240 to 1/3 s,
   to a thousandth, with its share of the salt.
 - `test_alum_lab.cpp`, "a cake drained on its suction flask keeps what its pores hold": six washes of 5.00 to 5.05 g leave
-  1.2755 to 1.2756 g@NEG@.
+  1.27552 to 1.27560 g. Without the rule, 1.2732 to 1.2752 (its steps are shorter than alum's play takes).
 
 ## 4. Records
 
