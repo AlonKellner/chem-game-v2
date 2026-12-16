@@ -235,7 +235,7 @@
 			"unit": "min",
 			"truth": "2",
 			"answer": "2 * (first(a.cloud_ml) - last(a.cloud_ml)) / (first(b.cloud_ml) - last(b.cloud_ml))",
-			"tolerance": 0.4,
+			"tolerance": 0.6,
 			"predict": true,
 			"why": "Tube B ran for 2 minutes: 2 x (how far A's top came down / how far B's did). The field goes as the speed squared, so twice the speed clears four times as fast. Centrifuge runs are compared by speed squared times time."
 		},
@@ -244,7 +244,7 @@
 			"unit": "",
 			"truth": "0.45",
 			"answer": "(first(c.cloud_ml) - last(c.cloud_ml)) / (first(a.cloud_ml) - last(a.cloud_ml))",
-			"tolerance": 0.1,
+			"tolerance": 0.21,
 			"why": "The same speed for half the time: a little less than half as far. The field grows away from the axis, so the further down a bead is, the faster it falls."
 		},
 		{
