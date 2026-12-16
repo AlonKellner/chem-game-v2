@@ -8,9 +8,12 @@
 
 #include <algorithm>
 #include <initializer_list>
-#include <optional>
-#include <utility>
+#include <iterator>
 #include <map>
+#include <optional>
+#include <set>
+#include <string_view>
+#include <utility>
 
 namespace lab {
 
@@ -22,6 +25,10 @@ std::string Lab::save() const {
 
 std::unique_ptr<Lab> Lab::load(std::string_view save_json, std::string &why) {
 	return load(save_json, why, builtin_tables());
+}
+
+std::unique_ptr<Lab> Lab::load(std::string_view save_json, std::string &why, const Tables &tables) {
+	return load(save_json, why, tables, nullptr);
 }
 
 // ------------------------------------------------------------- a bench written back (Stage 198)
@@ -363,19 +370,88 @@ bool build_cells(World::Builder &b, const state::SavedLab &saved, size_t species
 	return true;
 }
 
-// (Stage 177) a save's lists by species laid in the lab's tables, by their ids: a cell's amounts and grains, what is
-// carried (its key's low 24 bits a species), what each item held as the notices saw it. A species the save holds and
-// the tables have not is refused by name. Its reactions are the lab's, in the order a simulation makes of them.
-bool to_tables(state::SavedLab &top, Lab::Impl &m, const TableIds &ids, std::string &why) {
-	if (top.rated != ids.rated || top.equilibria != ids.equilibria) {
-		const std::vector<std::string> &mine = top.rated != ids.rated ? top.rated : top.equilibria, &theirs = top.rated != ids.rated ? ids.rated : ids.equilibria;
-		size_t k = 0;
-		while (k < mine.size() && k < theirs.size() && mine[k] == theirs[k]) {
-			++k;
-		}
-		why = "the save was made with other reactions: " + (k < mine.size() ? "it holds \"" + mine[k] + "\"" : "it has not \"" + theirs[k] + "\"") + " where the lab's tables differ";
-		return false;
+// (Stage 544) a list by reaction, a row a cell, laid from the save's reactions to the lab's: `to` where each of the
+// save's stands now (-1: the tables have it no more), `now` how many there are. A list of no whole rows is none
+template <class T>
+void by_reaction(std::vector<T> &list, const std::vector<int32_t> &to, size_t now) {
+	const size_t was = to.size();
+	if (was == 0 || list.size() % was != 0) {
+		list.clear();
+		return;
 	}
+	std::vector<T> out(list.size() / was * now, T{});
+	for (size_t k = 0; k < list.size(); ++k) {
+		if (to[k % was] >= 0) {
+			out[k / was * now + static_cast<size_t>(to[k % was])] = list[k];
+		}
+	}
+	list = std::move(out);
+}
+
+// (Stage 544) reactions as a person reads them: the first three by name, the rest counted
+std::string named_reactions(const std::vector<std::string> &ids) {
+	std::string out;
+	for (size_t k = 0; k < ids.size() && k < 3; ++k) {
+		out += (k == 0 ? "" : ", ") + ids[k];
+	}
+	return ids.size() > 3 ? out + " and " + std::to_string(ids.size() - 3) + " more" : out;
+}
+
+// (Stage 544, GAME_SPEC §13, Save and load) a save's lists by reaction laid in the lab's reactions, by their ids: each
+// reaction's remainders, what it had run as the notices count it, its last step's extents. A reaction the save was
+// made before starts from nought; one the tables have no more is left out. What differs is told, not refused: matter
+// is in no reaction, so none is lost
+void to_reactions(state::SavedLab &top, Lab::Impl &m, const TableIds &ids, std::string *told) {
+	if (top.rated == ids.rated && top.equilibria == ids.equilibria) {
+		return;
+	}
+	const auto laid = [](const std::vector<std::string> &from, const std::vector<std::string> &into) {
+		std::map<std::string_view, int32_t> at;
+		for (size_t k = 0; k < into.size(); ++k) {
+			at.emplace(into[k], static_cast<int32_t>(k));
+		}
+		std::vector<int32_t> to;
+		for (const std::string &id : from) {
+			const auto found = at.find(id);
+			to.push_back(found == at.end() ? -1 : found->second);
+		}
+		return to;
+	};
+	const std::vector<int32_t> rated = laid(top.rated, ids.rated);
+	by_reaction(top.reaction, rated, ids.rated.size());
+	by_reaction(top.nucleation, rated, ids.rated.size());
+	by_reaction(m.restored_tally, rated, ids.rated.size());
+	std::vector<std::string> was = top.rated, now = ids.rated; // (a step's extents: the rated ones, then the equilibria)
+	was.insert(was.end(), top.equilibria.begin(), top.equilibria.end());
+	now.insert(now.end(), ids.equilibria.begin(), ids.equilibria.end());
+	if (top.flows.reactions == was.size()) {
+		by_reaction(top.extent, laid(was, now), now.size());
+		top.flows.reactions = now.size();
+	}
+	if (told == nullptr) {
+		return;
+	}
+	const auto missing = [](const std::vector<std::string> &of, const std::vector<std::string> &from) {
+		const std::set<std::string_view> in(from.begin(), from.end());
+		std::vector<std::string> out;
+		std::copy_if(of.begin(), of.end(), std::back_inserter(out), [&](const std::string &id) { return in.count(id) == 0; });
+		return out;
+	};
+	const std::vector<std::string> added = missing(now, was), gone = missing(was, now);
+	if (!added.empty()) {
+		*told += "This save is older than some of the game's reactions, which act in it from now on: " + named_reactions(added) + ".";
+	}
+	if (!gone.empty()) {
+		*told += (told->empty() ? "" : " ") + std::string("This save was made with reactions the game does not have, which act in it no more: ") + named_reactions(gone) + ".";
+	}
+}
+
+// (Stage 177) a save's lists by species laid in the lab's tables, by their ids: a cell's amounts and grains, what is
+// carried (its key's low 24 bits a species; a circuit's, what its interface is: left as it is, Stage 544), what each
+// item held as the notices saw it. A species the save holds and the tables have not is refused by name: what it is made
+// of and its charge are not known, so its matter can be neither kept nor left out with every total as it was.
+bool to_tables(state::SavedLab &top, Lab::Impl &m, const TableIds &ids, std::string &why, std::string *told) {
+	to_reactions(top, m, ids, told);
 	const size_t saved = top.species_ids.size(), now = ids.species.size();
 	if (saved < 1) {
 		why = "the save was made with other data: it names no species";
@@ -412,6 +488,9 @@ bool to_tables(state::SavedLab &top, Lab::Impl &m, const TableIds &ids, std::str
 		particles = std::move(p);
 	}
 	for (auto &[key, rest] : top.carried) {
+		if (!Simulation::carries_species(key)) {
+			continue;
+		}
 		const size_t k = static_cast<size_t>(key & 0xffffffu);
 		if (k >= saved || to[k] < 0) {
 			return k < saved ? unknown(k) : (why = "the save's carried flows do not match the species table", false);
@@ -461,7 +540,10 @@ std::string Lab::digest() const {
 	return hash.hex();
 }
 
-std::unique_ptr<Lab> Lab::load(std::string_view save_json, std::string &why, const Tables &tables) {
+std::unique_ptr<Lab> Lab::load(std::string_view save_json, std::string &why, const Tables &tables, std::string *told) {
+	if (told != nullptr) {
+		told->clear();
+	}
 	json saved;
 	try {
 		saved = json::parse(save_json, nullptr, true, true);
@@ -504,8 +586,11 @@ std::unique_ptr<Lab> Lab::load(std::string_view save_json, std::string &why, con
 			why = why.empty() ? "the save has no bench" : why;
 			return nullptr;
 		}
-		if (!to_tables(top, *impl, ids, why)) { // (Stage 177) its lists by species laid in the lab's tables
+		if (!to_tables(top, *impl, ids, why, told)) { // (Stage 177) its lists by species, and by reaction, laid in the lab's tables
 			return nullptr;
+		}
+		if (told != nullptr && !stage.laws_lost.empty()) { // (Stage 544)
+			*told += (told->empty() ? "" : " ") + std::string("A law was set for a reaction the game does not have, and is left out: ") + named_reactions(stage.laws_lost) + ".";
 		}
 		for (const state::SavedTrial &st : stage.trials) { // (Stage 39) a controller's trial: its copies made again
 			Lab::Impl::Trial t;
