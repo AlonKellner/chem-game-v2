@@ -9,7 +9,7 @@
   - A save of a lab with an electrical circuit opens after the game has gained a species too; it was refused, or its
     circuit's carried charge read as another's.
 
-## Unreleased (2026-12-15, Stage 508; an ultracentrifuge: a salt gradient that makes itself, three plastics banding in it)
+## 0.543.2 (2026-12-15, Stage 508; an ultracentrifuge: a salt gradient that makes itself, three plastics banding in it)
 
 - `docs/TDD_508_ULTRACENTRIFUGE.md` (GAME_SPEC §6, §11, §13 ultracentrifuge, §18 CF1 and T2, §20; T-SEP-10 part 1, R-SEP-2,
   R-SEP-4, R-SEP-6).
