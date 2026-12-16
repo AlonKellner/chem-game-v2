@@ -538,6 +538,89 @@ double srgb_decoded(uint8_t code) {
 	return table[code];
 }
 
+// (Stage 550, GAME_SPEC §12.3 "A tile at rest") What each square of the screen's grid says of itself, into the table `t`
+// (SQUARES_BASE): a signature of everything the pass reads there to find what a pixel looks through (the per-pixel
+// source's path_of), and of where the rays' passes run. A body's is its vec4s, its shape's head (its shape's tag says
+// its surfaces), what it holds up by height and, where it is drawn from them, the images; its temperature only where its
+// light depends on it (in the long-wave, and from 500 K), as a pixel's key has it: a bath that warms by a thousandth of a
+// degree a step says what it said. What the air's shimmer is of is in none: the pass asks the sources themselves.
+void squares_signed(OpticsScene &scene, std::vector<float> &t, const std::vector<float> &rows) {
+	const auto vec = [&](int v) { return &t[static_cast<size_t>(v) * 4]; };
+	const int count = std::clamp(static_cast<int>(t[0]), 0, MAX_BODIES);
+	const bool infrared = vec(4)[3] > 0.5f;
+	std::vector<uint64_t> told(static_cast<size_t>(count), 0);
+	for (int b = 0; b < count; ++b) {
+		float own[BODY_VECS * 4];
+		std::copy(vec(HEADER_VECS + b * BODY_VECS), vec(HEADER_VECS + b * BODY_VECS) + BODY_VECS * 4, own);
+		const size_t set = static_cast<size_t>(std::max(own[SET * 4], 0.0f)) * static_cast<size_t>(ROWS_PER_SET) * static_cast<size_t>(ROW);
+		const size_t temps = set + static_cast<size_t>(TEMPS_ROW) * static_cast<size_t>(ROW);
+		float kelvin = own[KELVIN_VEC * 4 + KELVIN_PART], hottest = kelvin;
+		if (temps + ROW <= rows.size() && (rows[temps] > 0.5f || rows[temps + TEMPS_CONTENTS] > 0.5f)) {
+			hottest = rows[temps + TEMPS_HOTTEST];
+			kelvin = rows[temps + TEMPS_HOTTEST + 1];
+		}
+		own[KELVIN_VEC * 4 + KELVIN_PART] = infrared || hottest >= 500.0f ? kelvin : 0.0f;
+		uint64_t h = fnv(own, sizeof own);
+		const size_t head = static_cast<size_t>(b) * SHAPE_BLOCK * 4;
+		for (size_t k = 2; k < static_cast<size_t>(SHAPE_BLOCK) * 4 && head + k < scene.lies.size(); ++k) { // (its first two, where its surfaces lie in the shapes' table, are the laying out's)
+			if ((k >= 31 && k <= 33) || (k >= 35 && k <= 37)) {
+				continue; // (its content as it was before its last change, and where that was: read only where its content is another than now)
+			}
+			const float v = static_cast<float>(scene.lies[head + k]);
+			h = fnv(&v, sizeof v, h);
+		}
+		const size_t held = set + static_cast<size_t>(BANDS_ROW) * static_cast<size_t>(ROW) + HELD_AT;
+		if (own[FLOCS_DRAWN * 4 + 3] > 0.0f && own[FORM * 4] < 2.5f && held + HELD_SAMPLES <= rows.size()) {
+			h = fnv(&rows[held], HELD_SAMPLES * sizeof(float), h);
+		}
+		if (own[FORM * 4] > 2.5f) {
+			h = fnv(&scene.images_revision, sizeof scene.images_revision, h); // (a print's strokes, a flame's field)
+		}
+		told[static_cast<size_t>(b)] = h;
+	}
+	// what every square's pixels read: the bench and the light behind it, the range, where the squares, the panels and the
+	// view are, the wall's tables
+	uint64_t all = fnv(vec(0) + 1, 2 * sizeof(float));
+	all = fnv(vec(1), 4 * sizeof(float), all);
+	all = fnv(vec(4) + 3, sizeof(float), all);
+	all = fnv(vec(5), 6 * 4 * sizeof(float), all); // (5 to 10)
+	all = scene.wall.size() > 2 ? fnv(&scene.wall[2], sizeof(float), all) : all;
+	const double side = vec(5)[2], ox = vec(5)[0], oy = vec(5)[1];
+	std::vector<uint64_t> squares(static_cast<size_t>(GRID_COLS) * GRID_ROWS, all);
+	for (int square = 0; square < GRID_COLS * GRID_ROWS; ++square) {
+		const float *cell = vec(GRID_BASE + GRID_VECS * square);
+		const int n = std::clamp(static_cast<int>(cell[0]), 0, GRID_SLOTS);
+		for (int k = 1; k <= n; ++k) {
+			const int b = static_cast<int>(cell[k]);
+			squares[static_cast<size_t>(square)] = b >= 0 && b < count ? fnv(&told[static_cast<size_t>(b)], sizeof(uint64_t), squares[static_cast<size_t>(square)]) : squares[static_cast<size_t>(square)];
+		}
+	}
+	for (size_t i = 0; i + 3 < scene.rectangles.size() && side > 0.0; i += 4) {
+		const float *r = &scene.rectangles[i];
+		const int32_t grouped = i / 4 < scene.rectangle_groups.size() ? scene.rectangle_groups[i / 4] : 0;
+		uint64_t h = fnv(r, 4 * sizeof(float));
+		h = fnv(&grouped, sizeof grouped, h);
+		const auto at = [&](double v, double origin, int most) { return std::clamp(static_cast<int>(std::floor((v - origin) / side)), 0, most - 1); };
+		for (int row = at(r[1] - 1.0, oy, GRID_ROWS); row <= at(r[3] + 1.0, oy, GRID_ROWS); ++row) {
+			for (int col = at(r[0] - 1.0, ox, GRID_COLS); col <= at(r[2] + 1.0, ox, GRID_COLS); ++col) {
+				uint64_t &of = squares[static_cast<size_t>(row * GRID_COLS + col)];
+				of = fnv(&h, sizeof h, of);
+			}
+		}
+	}
+	const size_t base = static_cast<size_t>(SQUARES_BASE) * 4;
+	for (size_t square = 0; square < squares.size(); ++square) {
+		uint64_t h = squares[square];
+		h = (h ^ (h >> 33)) * 0xff51afd7ed558ccdull;
+		h ^= h >> 33;
+		t[base + 2 * square] = static_cast<float>(1 + (h & 0xffffffu) % 0xfffffeu);
+		t[base + 2 * square + 1] = static_cast<float>((h >> 24) & 0xffffffu);
+	}
+	if (scene.table.size() != t.size() || !std::equal(t.begin() + static_cast<std::ptrdiff_t>(base), t.end(), scene.table.begin() + static_cast<std::ptrdiff_t>(base))) {
+		scene.squares_revision = next_revision();
+	}
+}
+
 } // namespace
 
 const std::array<std::array<double, 401>, 3> &optics_screen_primaries() {
@@ -3645,6 +3728,7 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 	// the long-wave rows after the visible ones (Stage 46), and where they begin
 	put(0, 3, static_cast<double>(rows.size()));
 	rows.insert(rows.end(), lwir.begin(), lwir.end());
+	squares_signed(scene, t, rows);
 	if (t != scene.table || rows != scene.rows || lines != scene.lines) {
 		scene.table = std::move(t);
 		scene.rows = std::move(rows);
@@ -3652,6 +3736,18 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 		scene.revision = next_revision();
 	}
 	optics_shapes(scene);
+}
+
+void optics_squares(OpticsScene &scene) {
+	if (scene.table.size() != static_cast<size_t>(SIZE_VECS) * 4) {
+		return;
+	}
+	std::vector<float> t = scene.table;
+	squares_signed(scene, t, scene.rows);
+	if (t != scene.table) {
+		scene.table = std::move(t);
+		scene.revision = next_revision();
+	}
 }
 
 // The shapes (GAME_SPEC §12.3, Stage 29): [b], b < MAX_BODIES: where body b's shape begins (x), or -1 (it bends

@@ -42,6 +42,7 @@ const int GRID_SLOTS = 15; // a square's bodies, at most
 const int GRID_VECS = 4; // a square's vec4s: its count, then its bodies
 const int GRID_BASE = HEADER_VECS + MAX_BODIES * BODY_VECS;
 const int STOOD_BASE = GRID_BASE + GRID_COLS * GRID_ROWS * GRID_VECS; // (Stage 518) where bodies moved, then each body's surroundings' signature before
+const int SQUARES_BASE = STOOD_BASE + 3 + MAX_BODIES / 2; // (Stage 550) what each square says of itself: two numbers, two squares a vec4
 const int FIELD_X = 16; // (Stage 313) a flame's field's grid: across its half width (lab/flame_field.hpp GRID_X)
 const int FIELD_Z = 48; // and up its height (GRID_Z)
 const int FIELD_HARMONICS = 3; // (Stage 314) its cycle's harmonics, their cosine's and sine's grids after its mean (HARMONICS)
@@ -10020,6 +10021,64 @@ bool colour_waits(Path q, vec4 key) {
 	return record_waits(q, key) == 1;
 }
 
+// whether what a pixel asks (`asks` points) waits this frame: under a whole batch after the budget's scale, and the frame
+// not its tile's turn for one. What waits while its tile's most asking pixel does: a smaller ask's turns are among a
+// greater's
+bool asks_wait(float asks, vec2 p, int frame, float scale) {
+	float scaled = asks * scale;
+	if (scaled >= float(LEAST_BATCH)) {
+		return false;
+	}
+	float turn = hash01(int(p.x) / BATCH_TILE_X + 7919, int(p.y) / BATCH_TILE_Y + 104729, frame);
+	return !(turn < scaled / float(LEAST_BATCH));
+}
+
+// (Stage 550, GAME_SPEC §12.3 "A tile at rest") What the squares over a part of the screen (from lo to hi) say of
+// themselves, as one number, with how often the limits on the rays were lifted and how far a lift has been taken up: while
+// it is the same, a pixel there looks through what it did (path_of), and one found with nothing to do has nothing to do.
+// 0: not said (a scene laid out by no compose, squares too small to be asked one by one); such a part never rests.
+uint squares_told(vec2 lo, vec2 hi) {
+	vec4 grid = scene_vec(5);
+	int c0 = clamp(int(floor((lo.x - grid.x) / grid.z)), 0, GRID_COLS - 1);
+	int c1 = clamp(int(floor((hi.x - grid.x) / grid.z)), 0, GRID_COLS - 1);
+	int r0 = clamp(int(floor((lo.y - grid.y) / grid.z)), 0, GRID_ROWS - 1);
+	int r1 = clamp(int(floor((hi.y - grid.y) / grid.z)), 0, GRID_ROWS - 1);
+	if (c1 - c0 > 1 || r1 - r0 > 3) {
+		return 0u;
+	}
+	uint told = 2166136261u;
+	for (int k = 0; k < 8; k++) {
+		int c = c0 + k - 2 * (k / 2);
+		int r = r0 + k / 2;
+		if (c > c1 || r > r1) {
+			continue;
+		}
+		int square = r * GRID_COLS + c;
+		vec4 v = scene_vec(SQUARES_BASE + square / 2);
+		bool second = square - 2 * (square / 2) == 1;
+		uint a = uint(int(second ? v.z : v.x));
+		uint b = uint(int(second ? v.w : v.y));
+		if (a == 0u && b == 0u) {
+			return 0u;
+		}
+		told = (told ^ a) * 16777619u;
+		told = told ^ (told >> 13u);
+		told = (told ^ b) * 3266489917u;
+		told = told ^ (told >> 16u);
+	}
+#ifdef OPTICS_LIMITS_TAG
+	told = (told ^ uint(int(OPTICS_LIMITS_TAG))) * 16777619u;
+	told = (told ^ uint(int(OPTICS_LIFT_SHARE * 1048576.0))) * 16777619u;
+	told = told ^ (told >> 15u);
+#endif
+	return told == 0u ? 1u : told;
+}
+// the tile (BATCH_TILE) pixel p is in
+uint tile_told(vec2 p) {
+	vec2 lo = vec2(float(BATCH_TILE_X * (int(p.x) / BATCH_TILE_X)), float(BATCH_TILE_Y * (int(p.y) / BATCH_TILE_Y)));
+	return squares_told(lo, vec2(lo.x + float(BATCH_TILE_X), lo.y + float(BATCH_TILE_Y)));
+}
+
 // Whether a pixel's step this frame would leave it as it is: its content as it was, what it asks (`aux.z`, as its last
 // step left it: the caller's to know that no batch came since) under a whole batch after the budget's scale, and this
 // frame not its tile's turn for one (step_pixel's own rule). Seen close, most pixels of a vessel wait so for many
@@ -10028,12 +10087,7 @@ bool step_idle(Path q, vec4 key, vec4 aux, vec2 p, int frame, float scale) {
 	if (aux.z <= 0.0 || key.x != q.key.x || key.y != q.key.y || key.z != q.key.z || key.w != q.key.w) {
 		return false;
 	}
-	float scaled = aux.z * scale;
-	if (scaled >= float(LEAST_BATCH)) {
-		return false;
-	}
-	float turn = hash01(int(p.x) / BATCH_TILE_X + 7919, int(p.y) / BATCH_TILE_Y + 104729, frame);
-	return !(turn < scaled / float(LEAST_BATCH));
+	return asks_wait(aux.z, p, frame, scale);
 }
 
 // (Stage 233, GAME_SPEC §12.2 "Bubbles cached as two colours") A pixel is stepped in the mean scene, and settles as
