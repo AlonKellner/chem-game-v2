@@ -149,8 +149,8 @@ TEST_CASE("density column: the picture's boundaries stand where the liquids' are
 		return na / y.liquid_ml;
 	};
 	// each of the cylinder's bands as drawn, from its floor: its top, cm, with what the lab has under that top, mL, and its
-	// highest layer (Stage 537: layers alike to the bit are one band, so each band takes in the next layer while there are
-	// more layers left than bands and that layer is of its own liquid)
+	// highest layer (Stage 537: layers alike to the bit are one band: as many pairs of neighbours as there are layers more
+	// than bands, those whose salt is nearest)
 	std::vector<size_t> highest;
 	const auto bands = [&](lab::OpticsScene &scene, int &body) {
 		ui->frame(1.0 / 60.0);
@@ -165,13 +165,22 @@ TEST_CASE("density column: the picture's boundaries stand where the liquids' are
 		std::vector<std::pair<double, double>> out;
 		double ml = v.sediment_ml();
 		highest.clear();
+		std::vector<std::pair<double, size_t>> apart; // each layer's salt from that of the one over it
+		for (size_t k = 0; k + 1 < v.layers.size(); ++k) {
+			apart.emplace_back(std::fabs(salt(v, k) - salt(v, k + 1)), k);
+		}
+		std::sort(apart.begin(), apart.end());
+		std::vector<bool> runs_on(v.layers.size(), false);
+		for (size_t k = 0; k < v.layers.size() - count; ++k) {
+			CHECK(apart[k].first < 1e-3); // (of one liquid)
+			runs_on[apart[k].second] = true;
+		}
 		size_t next = 0;
 		for (size_t k = 0; k < count; ++k) {
-			const size_t lowest = next;
 			do {
 				const lab::LayerView &y = v.layers[v.layers.size() - 1 - next++];
 				ml += y.solution_ml() + y.off_ml;
-			} while (v.layers.size() - next > count - 1 - k && std::fabs(salt(v, next) - salt(v, lowest)) <= 0.003 * salt(v, lowest));
+			} while (runs_on[next - 1]);
 			highest.push_back(next - 1);
 			out.emplace_back(row[3 + L::BAND_STRIDE * static_cast<int>(k)], ml);
 		}
