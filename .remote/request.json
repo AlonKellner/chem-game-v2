@@ -1,0 +1,12 @@
+{
+ "branch": "HEAD",
+ "kind": "check",
+ "ltc": "*the cold finger experiment at a person's pace*",
+ "made": 1797437367,
+ "os_split": {
+  "linux": null
+ },
+ "version": 1,
+ "what": "check ltc=*the cold finger experiment at a person's pace*",
+ "worktree": "wt_a"
+}
