@@ -76,7 +76,8 @@ a frame and a few tenths.
 
 ## 4. Open
 
-1. **The fixes**, a stage a family: the stands, what is taken from the cabinet, the cuvettes, the carry.
+1. **The fixes**, a stage a family: the stands and what is taken from the cabinet first (the user, 2026-12-16), then the
+   cuvettes and the carry.
 2. **No short plays in the fast tier** (proposed with Stage 529): a jump is met a day after its land.
 3. Stage 526 §7's items 3 to 8 and Stage 529 §5's 4 stand. Its 11 (the tripod) is seen to be so; why is not known.
 
@@ -87,4 +88,4 @@ a frame and a few tenths.
 | 1 | The record, its judge and self-test; `make smooth-check`, `smooth-record` | done |
 | 2 | `smooth.yml`, read by the banner | written; its first run is on main, after the land |
 | 3 | The first survey, the record written | done: 80 experiments |
-| 4 | Signed off | |
+| 4 | Signed off | by the user, 2026-12-16 ("land it, then fix the stands and cabinet items"): the 761 rows are where the ratchet starts |
