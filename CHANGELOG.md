@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-16, Stage 530; a ray its vessel magnifies a million times is held where it is)
+## 0.530.0 (2026-12-16, Stage 530; a ray its vessel magnifies a million times is held where it is)
 
 - `docs/TDD_530_A_RAY_MAGNIFIED.md` (GAME_SPEC §18 O9). No pixel changes, no record, no digest: the check was wrong, not the picture.
   - **Main's thorough runs pass again in the freezing point's ice bath.** Crushed ice is seen through since Stage 490; a ray
