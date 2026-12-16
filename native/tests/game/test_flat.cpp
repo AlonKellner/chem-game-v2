@@ -324,7 +324,8 @@ TEST_CASE("ui: a supply's picture is the supply's alone, whatever the hand holds
 	ui->pointer(x, y, true);
 	ui->pointer(x, y, false); // (picked up: it follows the pointer)
 	ui->pointer(x + 3.0f, y + 3.0f, false);
-	frames(*ui, 1);
+	ui->frame(1.0 / 60.0); // (the hand stays over the box: `frames` takes it away)
+	ui->draw();
 	REQUIRE(ui->capture_picture("beaker"));
 	CHECK(ui->pictures() == alone);
 	// and it is in hand still: put down on the bench
