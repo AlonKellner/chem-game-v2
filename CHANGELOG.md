@@ -30,6 +30,16 @@
   - Records: the pressure session's stoppered flask cools to 70 C in 779 s (1306 s): its steam condenses on its
     walls. The demo's flask keeps 0.7 g more water; its distillate is 0.5 g more.
 
+## Unreleased (2026-12-16, Stage 539; two clear solutions mixed give their precipitate)
+
+- `docs/TDD_539_SALTS_ON_DEMAND.md` (T-GEN-3; GAME_SPEC §8 "A salt by its solubility"; R-GEN-1).
+  - **Silver nitrate and potassium iodide give yellow silver iodide.** So do twenty-two other pairs that stayed clear: silver's
+    chromate (red), carbonate and sulfate, barium chromate (yellow), strontium's sulfate and carbonate, the carbonates of
+    iron(II), zinc, nickel, cobalt, manganese and magnesium, eight phosphates, and nickel's and manganese's hydroxides.
+  - **Mohr's titration has its end:** silver takes all the chloride first, then turns the chromate red.
+  - A salt a pack brings needs its formula, its density and its measured solubility. Its heat, its entropy and its reaction
+    are made from them, and the table gives that solubility back exactly.
+
 ## 0.545.4 (2026-12-15, Stage 509; a solid's grains keep their sizes)
 
 - `docs/TDD_509_SIZE_CLASSES.md` (GAME_SPEC §4.7, §7, §9 "Sizes", §13.19 K7, §18 X4, §20; T-SEP-12's kernel; the user's
