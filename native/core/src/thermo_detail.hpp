@@ -8,6 +8,9 @@
 
 // What the solve of a cell's equilibrium reads of the thermodynamics (Stage 152, GAME_SPEC §8; chem/equilibrium.hpp):
 // the same activities the step's affinities are made of (thermo.cpp's own mixture), of amounts in real numbers.
+namespace chem {
+struct Liquids;
+}
 namespace chem::detail {
 
 enum class Presence : uint8_t { Present, Absent, Undefined };
@@ -36,8 +39,9 @@ struct Heat {
 	double kelvin = 0.0, total_capacity = 0.0; // found
 };
 // The same as the above at the temperature `heat`'s energy holds; each wanted species' partial molar excess enthalpy
-// there too, J/mol (`excess_enthalpy[s]`: the change of its ln gamma with T, times -R T^2).
+// there too, J/mol (`excess_enthalpy[s]`: the change of its ln gamma with T, times -R T^2). (Stage 532) `strata`, where
+// given, the liquids the mixture stands as: `count` 1 where it is one (nothing else of it set), or each one's shares.
 Totals activities(const SpeciesTable &table, std::span<const double> quanta, double pressure_ratio, Heat &heat, std::span<double> ln_activity, std::span<Presence> presence,
-		std::span<double> excess_enthalpy, std::span<const size_t> held, std::span<const size_t> wanted);
+		std::span<double> excess_enthalpy, std::span<const size_t> held, std::span<const size_t> wanted, Liquids *strata = nullptr);
 
 } // namespace chem::detail

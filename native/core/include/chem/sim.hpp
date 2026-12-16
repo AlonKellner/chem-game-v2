@@ -705,6 +705,7 @@ private:
 	void stratify(const Column &column);
 	// (Stage 426, GAME_SPEC §6 Its weight) a column's potential energy, J, its surface's height `surface` (m: as it is,
 	// where negative, and set to it), and what its process moved booked on gravity's edges against `before`
+	double column_breadth(const Column &col) const; // (Stage 532) the cross-section a film in it lies over
 	double column_potential(const Column &column, double &surface);
 	void weigh_column(const Column &column, double before, double surface, const std::vector<uint64_t> &revisions, double unweighed = 0.0);
 	// (Stage 428, GAME_SPEC §6 The head in a column) each layer's head (CellMeta::head) kept from its column, as a step
@@ -737,6 +738,9 @@ private:
 	// (Stage 525, GAME_SPEC §19 "Cost by what a cell holds") the two lists by species (chem/reaction_index.hpp)
 	void index_reactions();
 	ReactionsBySpecies rated_by_, fast_by_;
+	// (Stage 532, GAME_SPEC §7 "A solid and its own gas") by rated reaction: for a solid's sublimation the species that is
+	// its own liquid (the one its gas is in equilibrium with), else -1
+	std::vector<int32_t> own_liquid_;
 	std::vector<uint64_t> could_, could_rate_; // project()'s and react()'s scratch
 	std::vector<uint64_t> remained_; // by cell and rated reaction, as bits: which may carry a remainder
 	bool remained_known_ = false; // (not after a restore: found again)

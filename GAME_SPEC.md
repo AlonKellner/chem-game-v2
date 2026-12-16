@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.534.1 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.534.2 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -289,7 +289,8 @@ which several packs' values are taken is T-PACK-2's and T-PACK-3's (`docs/roadma
 
 **Estimators** (Stage 519; `docs/TDD_519_ESTIMATORS.md`). A value the data lacks can be estimated from what a species is
 made of: its formula, its ions and waters, its structure, its density, its charge (`chemdata::Estimators`; the numbers
-are `data/estimators.json`'s). **No estimate is read in play yet** (T-GEN-2 on). The methods of each quantity, in the
+are `data/estimators.json`'s). (Stage 532) A liquid's other phases are made by them where its row gives nothing (§8, "A
+substance's phases"); no other estimate is read in play yet. The methods of each quantity, in the
 order they are asked; the first that applies answers:
 
 | Value | Methods |
@@ -300,6 +301,7 @@ order they are asked; the first that applies answers:
 | a solid's heat capacity | a hydrate's from its dry salt and 42.8 J/(mol K) a water; Kopp's sum over its atoms; a line in the formula unit's volume |
 | a gas's enthalpy, entropy, heat capacity | Joback and Reid's groups |
 | a gas's diffusion in air | Fuller, Schettler and Giddings |
+| a liquid's boiling and melting points, its heats of vaporization and fusion (Stage 532) | Joback and Reid's groups |
 | a dissolved form's heat capacity and volume | its parts', the reaction's own change nought |
 | an ion's diffusion in water | the mean of the other ions of its charge, but for the two whose protons hop |
 
@@ -1577,6 +1579,10 @@ transfer"; "adjacent cells should have a gradient between them, not always a cri
     under it, the layers under that a place down (where a layer is spare; until one is, the cell holds both, at the
     hull's activities). What is dissolved goes with the liquid that dissolves it. Solids sink or float by density as
     before (Stage 71): copper sinks through water and floats on mercury.
+  - **No layer is thinner than a molecule** (Stage 532, `docs/TDD_532_PHASE_SIBLINGS.md`): a cell parts only where each
+    of its liquids would lie over 0.3 nm deep where the column's contents come to, and a layer whose liquid is thinner joins its
+    neighbour, whatever their liquids. A layer with no liquid at all (its last of it froze) joins the one over it. So a
+    frozen plug keeps its last film of melt and the dew that falls on it in one cell, where they freeze onto it.
   - **Crossing.** Each liquid species crosses between two layers down its activity: in a step, `D A / dz · C ·
     (a_upper − a_lower) / max(γ_upper, γ_lower) · dt`, C the layers' mean molar concentration of liquid, D
     Stokes and Einstein's for a sphere of its molar volume in the two layers' mean viscosity, and no further than
@@ -1784,7 +1790,10 @@ gas also exchanges with the room's air by **diffusion** through its mouth.
     solid), per its coefficient; the way it goes the affinity's. The surface step, Hertz and Knudsen's flux
     `P_sat / √(2π M R T)` (a sticking coefficient of one), is thousands of times faster, so the air sets the pace:
     a sealed flask of crystals fills with vapour in tens of seconds, an open beaker of a few crystals stays pale as its
-    mouth lets the vapour out faster than they give it. With no grains the gas deposits on nothing.
+    mouth lets the vapour out faster than they give it. With no grains the gas deposits on nothing. (Stage 532) **A
+    solid in its own melt is wet with it**: while the cell holds any of the liquid that evaporates to the same gas, the
+    solid gives and takes none. The liquid's evaporation, an equilibrium, is the surface the gas meets. Ice in an ice
+    bath melts and freezes; ice colder than its melting point, dry, gives its vapour to the air.
   - **Mixing** is the cell's stirring: 1 at rest. It multiplies the Sherwood number, and so the
     transport step, and nothing else (Stage 23; until then it multiplied every surface rate).
   - With this area the cube root of the amount moves linearly in time, so the step is exact: a
@@ -1961,6 +1970,27 @@ reaction may be given to the simulation at another law, the whole bench's, betwe
   vapour pressure, a few crystals leave it pale); a supersaturated gas deposits on the crystals there. Not yet: its
   melting (114 °C), its solubility in water and its vapour over iodine water (the TDD's Open).
   (Stage 382 first made it the equilibrium law, as every evaporation is.)
+- **A substance's phases** (Stage 532, `docs/TDD_532_PHASE_SIBLINGS.md`): made as a set of tables is read
+  (`native/tables/src/phases.hpp`), after all that the data lists, so nothing listed moves its place.
+  - **Each liquid's solid and vapour that no row gives** (`solid_<liquid>`, `<liquid>_vapour`): from the liquid's own
+    `"melts"` (celsius and kj at one atmosphere; its solid's density and cp, and the K it supercools by, where
+    measured) and `"boils"` (celsius and kj; its vapour's cp and cm2_s), else estimated from its structure by Joback and
+    Reid's groups, else none (nor where the estimate would have the liquid solid, or boiled away, at 25 °C: Joback's
+    melting points are 59 K off on the data's liquids, root mean square). The other phase's hf and s0 are what puts the two level there with that heat, each
+    phase's cp held. A solid's cp is Kopp's and its density 1.12 of its liquid's where the row has none. A row made
+    says what it was made from and each value estimated, with its method.
+  - **The changes of phase as a family**: where the table has two phases of one substance (one formula, one
+    constitution, one form) and no reaction between them alone, it is made. A liquid and its gas: the equilibrium law. A
+    liquid and its solid: ice's surface law, its first crystal's barrier set so that a liquid supercools by its own
+    `supercools`, or by dodecane's share of its melting point (0.0114). A solid and its gas: iodine's surface law, the
+    surface's step its vapour pressure's flux into vacuum (Hertz and Knudsen). A listed reaction stands in place of the
+    family's.
+  - The data's five liquids have their solids so (cyclohexane at 6.67 °C and dodecane at −9.56 °C within a bench's
+    reach), and **ice gives its vapour to dry air**. Pressure moves each change as it moves every reaction (ice melts 0.0075 K
+    colder an atmosphere).
+  - A first crystal's rate counts the liquid's own mass where the liquid freezes pure, a solution's water where a salt
+    comes out of it.
+  - Not yet: a solid's own liquid (iodine's, a metal's; T-FND-6), a vapour's deposit on a cold wall but iodine's.
 
 - **The equilibrium law** (`data/reactions.json`, `"law": "equilibrium"`): each step, in each
   cell, the reaction is taken to the last quantum before its affinity would change sign, or to the
@@ -2049,7 +2079,8 @@ and T-CORE-6, `docs/roadmap/REDESIGN.md`).
 **A cell's equilibrium as one solve** (Stage 152, `docs/TDD_152_EQUILIBRIUM.md`; `chem/equilibrium.hpp`). An open
 cell's fast equilibrium is one problem: the amounts and the temperature of greatest entropy that keep its enthalpy
 and its components. `equilibrium_open` solves it in the components' potentials (about ten unknowns a cell: a
-potential a component, each mixture's sum, each solid that is there, the temperature), by Newton's rounds with an
+potential a component, each mixture's sum (Stage 532: a sum for each of the liquids it stands as, §10), each solid
+that is there, the temperature), by Newton's rounds with an
 ideal mixture's slope, the activities the step's own (`detail::activities`: the same mixture, the same excess). A
 species of a mixture has its amount from the potentials, so a trace is a real number and costs nothing. A solid
 joins where it would form and leaves where it is used up; a mixture that is not there (a gas in a cell that holds
@@ -8912,6 +8943,7 @@ Full-model additions (§6): mechanical equilibrium at rest, booked work equals `
 | Boiling's bubbles are derived each step from a vessel's floor and its bulk, over the floor's whole area, as a haze (Stage 45) | A bulk that superheats, bumping and boiling chips are not modelled (the floor's onset has its hysteresis, Stage 53); bubbles rise in a column the floor's width, not narrowing with the vessel; at a strong flame the floor boils from the start (450 W through 34 cm² is more than convection carries at any bulk temperature); a bubble does not grow as the pressure falls up the column, nor merge |
 | Steam over a mouth (Stage 369): what the mouth sends out rises in one Heskestad plume with all the heat that rises over it (the heater's gas past the vessel, fully mixed in at once; water's buoyancy at its measured β), a fire plume's spread, wider than a steam plume's; it mixes with the room's air on a straight line, condensing at equilibrium where that passes saturation, one droplet on each of the room's nuclei (one count, 6.4e9 a cubic metre), scattering the room's light once, white; its puffs a fluctuation of 0.4 about the mean in three harmonics; the long-wave sees none of it. The plume over a mouth at the source's conditions now, not as it left the mouth some seconds before. Below a boil an open vessel's vapour leaves by diffusion alone (Stage 111's choice), so its steam is far thinner than a real one's | A pure steam plume's cloud some 0.63 of its measured length; over a burning burner none, where a real beaker shows wisps at its rim before the burner's gas mixes in; a burner shut clears its hot gas at once; a hot but not boiling vessel shows no steam where a real one shows faint wisps; steam drawn white over a dark ground and faint over a light one, without the bright rim real backlit steam has |
 | Iodine (Stage 382): its crystals and its vapour ideal, each with a constant heat capacity (NIST-JANAF's at 25 C); the crystals equal spheres giving their vapour as it diffuses from each through still air (Maxwell's law), their surface's own step with a sticking coefficient of one; the cell's gas one mixture, as rich at the crystals as at the mouth; no liquid iodine and no iodine in water | Its vapour pressure within 0.5 % of JANAF's from 25 to 77 C and 3 % of the triple point's 12.07 kPa; real crystals, flat and clumped, a share slower or faster than spheres of their mass, and stirred or warm air faster than still; crystals heated past 113.6 C stay crystals; crystals in water neither dissolve (0.33 g/L) nor give the water a colour |
+| A liquid's solid that no row lists is made from its melting point and heat of fusion (Stage 532): one solid form, a constant heat capacity (Kopp's sum where none was read), a density of 1.12 of the liquid's where none was read; a liquid whose supercooling was not read supercools by dodecane's share of its melting point (1.1 %); it freezes as ice does, a mush of 100 µm grains, white; a solid does not melt to a liquid the table lacks (iodine, the metals) | The melting point and heat of fusion are the measured ones, so a mixture's freezing point is as good as its activities; a solid's volume within some 6 % and its heat capacity some 10 to 20 % off; a first crystal some kelvins early or late: real ones depend on the glass and the dust; cyclohexane's change of crystal form at -87 C is not made |
 | A vapour on a cold wall (Stage 425): each ring of a vessel's wall that faces a gas takes the gas's vapour down its fraction from its saturation at the ring's temperature, at the mass-transfer coefficient Chilton and Colburn's analogy gives from the ring's own heat coefficient (Lienhard eq. 11.73); bare glass takes the first molecule (no barrier to nucleating); a deposit adds nothing to the wall's resistance to heat; the vapour's own weight drives no flow at the wall; iodine's alone (every other vapour, water's dew too, with a later stage) | The analogy at natural convection within some 30 % for iodine in air (a Lewis number of 2.7, not near one); a real deposit starts at a small supersaturation, so a wall barely under the gas's saturation takes a little too soon; water's dew on an ice-cold flask is not made |
 | A vessel resting on another's mouth (Stage 437): it sinks till its outside meets the mouth and stays there, its weight and the gas's pressure under it never lifting or tipping it; the rim it rests on passes no heat between the two glasses (they meet along a line); the gap round the rim one width all round (0.2 mm, design), its buoyant exchange that of a round hole of its area; its outside under the rim faces the gas there as a cold or warm disc facing down over the mouth's width | A real flask rocks on a rim and leaves a gap that varies from a contact to half a millimetre, so what leaves the mouth may be some times more or less; a slit's buoyant exchange is smaller than a hole's of its area, so a little too much escapes; the rim's contact passes a few milliwatts a kelvin, nothing beside the faces' convection |
 | A gas's colour (Stage 382): a vessel's headspace drawn uniform, the cell's gas at its mean; what a mouth sends out a tracer on Stage 369's plume, its rise counting the mouth's buoyant exchange whole; a heavy gas's tint weighed by the square of the plume's net buoyancy over its gross, and none drawn where the plume would sink; a vapour cooled on its mixing line stays a vapour | An open beaker's headspace drawn as dark at its mouth as over its crystals; a plume that barely rises shown fainter than its mouth's gas, and one that sinks not at all, where real iodine vapour pours down a vessel's side; no smoke of fine crystals where the plume cools past saturation |
@@ -8945,7 +8977,7 @@ Full-model additions (§6): mechanical equilibrium at rest, booked work equals `
 | Sodium hydroxide and sodium sulfate exist only in solution, and take no room (Stage 43) | No solid NaOH to dissolve, no salt crystallising from a boiled-down solution: it stays dissolved at any strength; their volumes are left out (NaOH's is near zero) |
 | (Stage 427) Volumes that mix at 25 °C: the volume of mixing (the liquids' Redlich–Kister excess, the electrolyte's Pitzer volume terms) taken at 25 °C and grown with each liquid group's own expansion, given to pressure as its group's liquid; a mixture of three or more liquids as the sum of its pairs at the mixture's mole fractions; no volume for the mixing of like ions (θ, ψ, Eθ's) nor for a neutral solute's concentration; a pair of ions without Krumgalz's terms (the acid's H⁺ with sulfate and bisulfate, chlorides of copper, nickel, iron, zinc) has Debye and Hückel's term alone; the hydroxide's volume keeps NaOH's at nought and the bisulfate's is its stand-in 35.7; the complexes' volumes are their parts' (a hydrolysis's ΔV nought); what crosses between vessels is added at its own volume until its cell's next state | Krumgalz's sets reproduce measured densities within 1e-4 to 6e-4 g/mL to each salt's saturation; ethanol–water's fit within 1.5e-4 g/mL at 25 °C, its excess at 80 °C about a tenth larger than 25 °C's (so a hot mixture's volume is off by about 0.3 mL in 100); sulfuric acid at 1 mol/kg takes about 30 cm³/mol where it is about 35 (0.5 % of its volume); NaOH's own V° is about −5 cm³/mol |
 | The hydrates lose their water in three first-order steps | Each step's activation energy is Cheng's (n-th order fits, abstract only), its prefactor put where the fastest rate falls at Yu's thermogravimetric peak (90, 120 and 256 °C at 10 °C/min); the two sources' own prefactors agree within a factor of 1.3 to 5 |
-| Ice (Stage 71): its growth into a supercooled liquid a mush of 100 µm grains, not dendrites; a floating solid drawn as a sediment on the floor and counted whole in its vessel; no sublimation; no hydrohalite; (Stage 341) Pitzer's parameters below 0 °C as their fit over 0 to 100 °C extends; (Stage 490) its pieces melting at rest by the heat each takes from its own share of the liquid, a sphere in a concentric sphere | A tube's recalescence takes seconds where a dendrite's takes less; a brim-full glass with ice spills 9 % of the ice's volume more than it would; ice and salt meet at −26 °C, not −21.1 (with no hydrohalite, the anhydrous salt's own eutectic, near 6 mol/kg); sodium chloride's freezing points 1 % off to 2 mol/kg, 1.4 % at 4 (Stage 341; 3 % and 9 % before); pieces that touch, and the water's natural convection about them, are not counted |
+| Ice (Stage 71): its growth into a supercooled liquid a mush of 100 µm grains, not dendrites; a floating solid drawn as a sediment on the floor and counted whole in its vessel; (Stage 532) its vapour given off as it diffuses from each piece through still air, and none from a piece wet with its own melt, however little (the melt evaporates); no hydrohalite; (Stage 341) Pitzer's parameters below 0 °C as their fit over 0 to 100 °C extends; (Stage 490) its pieces melting at rest by the heat each takes from its own share of the liquid, a sphere in a concentric sphere | A tube's recalescence takes seconds where a dendrite's takes less; a brim-full glass with ice spills 9 % of the ice's volume more than it would; ice and salt meet at −26 °C, not −21.1 (with no hydrohalite, the anhydrous salt's own eutectic, near 6 mol/kg); sodium chloride's freezing points 1 % off to 2 mol/kg, 1.4 % at 4 (Stage 341; 3 % and 9 % before); pieces that touch, and the water's natural convection about them, are not counted |
 | Particles of a solid are equal spheres, counted per cell | No size distribution; crystals do not move with a liquid that is poured off. Stage 66: a seed's fragments share its mass at once (a 2 mm seed and its first thousand 6 µm fragments are a thousand crystals of 0.2 mm), so a bred crop's area is overstated at first and the seed itself is not seen apart; the calibrated breeding rate takes it in |
 | A crystal nucleus is one quantum, about 6 µm | Real nuclei are a thousand times smaller |
 | Complete decanting | Real crystals keep a film of liquid |
