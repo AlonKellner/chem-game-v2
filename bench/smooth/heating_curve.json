@@ -1,0 +1,112 @@
+{
+	"format": "chem-smooth-record/1",
+	"id": "heating_curve",
+	"unresolved": 0,
+	"million_samples": 11,
+	"rows": [
+		{
+			"step": 2,
+			"title": "Log the cup's temperature",
+			"thing": "cup",
+			"frames": 1,
+			"eye": 13.5,
+			"tiles": 4
+		},
+		{
+			"step": 3,
+			"title": "The ice into the cup",
+			"thing": "cubes",
+			"frames": 1,
+			"eye": 12.2,
+			"tiles": 7
+		},
+		{
+			"step": 3,
+			"title": "The ice into the cup",
+			"thing": "the screen's own",
+			"frames": 2,
+			"eye": 17.9,
+			"tiles": 21
+		},
+		{
+			"step": 4,
+			"title": "Stir the cup",
+			"thing": "cup",
+			"frames": 1,
+			"eye": 13.0,
+			"tiles": 2
+		},
+		{
+			"step": 4,
+			"title": "Stir the cup",
+			"thing": "the screen's own",
+			"frames": 1,
+			"eye": 16.0,
+			"tiles": 16
+		},
+		{
+			"step": 5,
+			"title": "Until they are gone",
+			"thing": "ice",
+			"frames": 1,
+			"eye": 7.7,
+			"tiles": 2
+		},
+		{
+			"step": 6,
+			"title": "Log the ice's temperature",
+			"thing": "ice",
+			"frames": 1,
+			"eye": 8.0,
+			"tiles": 2
+		},
+		{
+			"step": 7,
+			"title": "The burner under it",
+			"thing": "the screen's own",
+			"frames": 9,
+			"eye": 78.1,
+			"tiles": 6
+		},
+		{
+			"step": 8,
+			"title": "A gentle flame",
+			"thing": "the screen's own",
+			"frames": 1,
+			"eye": 78.1,
+			"tiles": 12
+		},
+		{
+			"step": 10,
+			"title": "Ice warming",
+			"thing": "cup",
+			"frames": 1,
+			"eye": 24.7,
+			"tiles": 9
+		},
+		{
+			"step": 11,
+			"title": "Stir it",
+			"thing": "ice",
+			"frames": 1,
+			"eye": 18.4,
+			"tiles": 3
+		},
+		{
+			"step": 12,
+			"title": "The first plateau",
+			"thing": "ice",
+			"frames": 22,
+			"eye": 26.9,
+			"tiles": 9
+		},
+		{
+			"step": 14,
+			"title": "The burner off",
+			"thing": "the screen's own",
+			"frames": 1,
+			"eye": 81.6,
+			"tiles": 12
+		}
+	]
+}

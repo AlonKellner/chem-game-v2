@@ -1,0 +1,104 @@
+{
+	"format": "chem-smooth-record/1",
+	"id": "hardness",
+	"unresolved": 0,
+	"million_samples": 16,
+	"rows": [
+		{
+			"step": 2,
+			"title": "Until it is empty",
+			"thing": "flask",
+			"frames": 2,
+			"eye": 10.4,
+			"tiles": 6
+		},
+		{
+			"step": 3,
+			"title": "The pipette away",
+			"thing": "the screen's own",
+			"frames": 1,
+			"eye": 78.1,
+			"tiles": 15
+		},
+		{
+			"step": 4,
+			"title": "The buffer",
+			"thing": "buffer",
+			"frames": 32,
+			"eye": 74.3,
+			"tiles": 27
+		},
+		{
+			"step": 4,
+			"title": "The buffer",
+			"thing": "the screen's own",
+			"frames": 1,
+			"eye": 12.4,
+			"tiles": 30
+		},
+		{
+			"step": 5,
+			"title": "The indicator",
+			"thing": "eriochrome",
+			"frames": 30,
+			"eye": 34.0,
+			"tiles": 5
+		},
+		{
+			"step": 5,
+			"title": "The indicator",
+			"thing": "flask",
+			"frames": 1,
+			"eye": 31.1,
+			"tiles": 4
+		},
+		{
+			"step": 5,
+			"title": "The indicator",
+			"thing": "the screen's own",
+			"frames": 3,
+			"eye": 160.4,
+			"tiles": 30
+		},
+		{
+			"step": 6,
+			"title": "Fill the burette",
+			"thing": "edta",
+			"frames": 36,
+			"eye": 84.4,
+			"tiles": 11
+		},
+		{
+			"step": 6,
+			"title": "Fill the burette",
+			"thing": "the screen's own",
+			"frames": 4,
+			"eye": 161.0,
+			"tiles": 28
+		},
+		{
+			"step": 7,
+			"title": "The burette over the flask, slowly",
+			"thing": "the screen's own",
+			"frames": 1,
+			"eye": 78.1,
+			"tiles": 15
+		},
+		{
+			"step": 8,
+			"title": "Until it turns blue",
+			"thing": "flask",
+			"frames": 1,
+			"eye": 5.8,
+			"tiles": 1
+		},
+		{
+			"step": 9,
+			"title": "Shut it, and read it",
+			"thing": "the screen's own",
+			"frames": 1,
+			"eye": 78.1,
+			"tiles": 15
+		}
+	]
+}
