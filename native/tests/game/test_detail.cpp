@@ -248,12 +248,8 @@ TEST_CASE("detail: frames missed as a view comes closer are the view's, not the 
 	for (int i = 0; i < 2; ++i) {
 		level = d.frame(2.0 * TARGET, 3.0, true, 240000.0); // (within three seconds of the lift)
 	}
-	CHECK(level == lab::Detail::LEVELS - 3); // (twice over: past the one-way pixels' and the wavelengths' usual cost)
-	// each step it came down is tried alone now, at the first wait
-	for (int i = 0; i < 70; ++i) {
-		level = d.frame(TARGET, 3.0, true, 240000.0);
-	}
-	CHECK(level == lab::Detail::LEVELS - 2);
+	CHECK(level == 0); // (Stage 521: a closer view is traced at level 0 from the first; Stage 484 came down by what its frames missed)
+	// and is lifted again at the first wait, in one lift (its frames are judged under this load, none of its levels failed)
 	for (int i = 0; i < 70; ++i) {
 		level = d.frame(TARGET, 3.0, true, 240000.0);
 	}
@@ -277,4 +273,132 @@ TEST_CASE("detail: frames missed as a view comes closer are the view's, not the 
 		level = same.frame(TARGET, 3.0, true, 100000.0);
 	}
 	CHECK(level == lab::Detail::LEVELS - 2);
+}
+
+namespace {
+
+// a thousand pixels traced again, and a thousand points of the rays' budget, ms at level 0 (the M3 Pro: TDD 464, 511; a
+// point of a still bottle's is less)
+constexpr double TRACE_MS = 0.45, PER_K = 0.1, LITTLE = 0.02;
+struct Lifted {
+	const char *what;
+	double load, base_ms, rays_ms, asks, per_k;
+};
+constexpr Lifted LIFTED[] = {
+	{ "Le Chatelier's tubes at the fit: the four wavelengths' level is the last that keeps", 55000.0, 3.0, 0.8, 32.0, PER_K },
+	{ "the same seen at 2.4x: the meetings' is", 130000.0, 3.0, 3.2, 32.0, PER_K },
+	{ "a bottle filling the screen", 250000.0, 2.0, 0.5, 8.0, PER_K },
+	{ "a small vessel: one frame takes it up", 3000.0, 2.0, 0.3, 32.0, PER_K },
+	{ "the tubes at 6x: level 0 alone keeps it", 254000.0, 3.0, 5.0, 32.0, PER_K },
+	// (a cut of the rays buys these little, and is held: nothing but the level answers their misses)
+	{ "the tubes at 2.4x, their frames their changing pixels'", 130000.0, 3.0, 2.8, 32.0, LITTLE },
+	{ "the same at the fit", 55000.0, 3.0, 1.6, 32.0, LITTLE },
+	{ "a bath filling the screen", 254000.0, 3.0, 3.0, 64.0, LITTLE },
+};
+
+} // namespace
+
+TEST_CASE("detail: a lift is judged by its settled frames: the highest level that keeps the target at the rays' least is kept, and its settling's frames are held by the rays' budget (Stage 521)") {
+	for (const Lifted &l : LIFTED) {
+		CAPTURE(l.what);
+		CHECK(lab::check_lifts(lab::Detail(TARGET), lab::Governor(300000.0), l.load, l.base_ms, l.rays_ms, MULT, TRACE_MS, l.asks, l.per_k) == "");
+	}
+}
+
+TEST_CASE("detail: the lifts' check fires on a Detail that judges a lift by the frames that trace it, and on one that waits for a budget with no answer (Stage 521)") {
+	lab::Detail::Rules hasty;
+	hasty.settles = false;
+	const std::string a = lab::check_lifts(lab::Detail(TARGET, hasty), lab::Governor(300000.0), 55000.0, 3.0, 0.8, MULT, TRACE_MS, 32.0, PER_K);
+	CHECK(a.rfind("O40", 0) == 0);
+	MESSAGE(a);
+	// and on one that waits for a budget that has no answer: a bath at level 2 for 417 frames over the target
+	lab::Detail::Rules waiting;
+	waiting.answers = false;
+	const std::string b = lab::check_lifts(lab::Detail(TARGET, waiting), lab::Governor(300000.0), 254000.0, 3.0, 3.0, MULT, TRACE_MS, 64.0, LITTLE);
+	CHECK(b.rfind("O40", 0) == 0);
+	MESSAGE(b);
+}
+
+TEST_CASE("detail: a lift whose corrections never end is taken back, and so is one whose frames miss at the rays' least (Stage 521)") {
+	for (const bool least : { false, true }) {
+		CAPTURE(least);
+		lab::Detail d(TARGET);
+		int frames = 0;
+		while (d.level() == 0 && frames < 600) {
+			d.frame(TARGET, 3.0, true, 1000.0);
+			++frames;
+		}
+		REQUIRE(d.level() > 0);
+		REQUIRE(d.settling());
+		const int lifted = d.level();
+		// while its pixels are traced and the budget can answer, nothing is judged, however long a frame
+		for (int i = 0; i < 100; ++i) {
+			d.frame(3.0 * TARGET, 3.0, false, 1000.0, true, false);
+		}
+		CHECK(d.level() == lifted);
+		// then it asks for all there is: four seconds of frames that keep, or a trend of misses at the floor
+		frames = 0;
+		while (d.level() == lifted && frames < 600) {
+			d.frame(least ? 2.0 * TARGET : TARGET, 3.0, false, 1000.0, false, least);
+			++frames;
+		}
+		CHECK(d.level() < lifted);
+		CHECK(frames < (least ? 10 : 490));
+		CHECK(frames > (least ? 1 : 470));
+	}
+}
+
+TEST_CASE("detail: a lift is taken up by the whole screen within a second or two, a share of its pixels a frame, fewer where frames miss (Stage 521)") {
+	lab::LiftTurns turns;
+	CHECK(turns.frame(250000.0) == 1.0); // (none on its way)
+	for (const double load : { 0.0, 3000.0, 55000.0, 250000.0, 2073600.0 }) {
+		CAPTURE(load);
+		turns.begin();
+		int frames = 0;
+		double before = 0.0;
+		while (turns.share() < 1.0 && frames < 1000) {
+			const double now = turns.frame(load);
+			CHECK(now > before);
+			if (load * lab::LiftTurns::FRAMES_MOST > 1.0 && load / lab::LiftTurns::PIXELS < lab::LiftTurns::FRAMES_MOST) {
+				CHECK((now - before) * load <= lab::LiftTurns::PIXELS + 1.0e-6 * load);
+			}
+			before = now;
+			++frames;
+		}
+		CHECK(frames <= lab::LiftTurns::FRAMES_MOST + 1);
+		// half as many after each frame that misses, to the slowest; that many again where frames keep
+		turns.begin();
+		CHECK_FALSE(turns.slowest());
+		turns.frame(1.0e6, false);
+		turns.frame(1.0e6, false);
+		CHECK(turns.slowest());
+		turns.frame(1.0e6);
+		CHECK_FALSE(turns.slowest());
+	}
+}
+
+TEST_CASE("detail: a level whose frames are a little over the target, every one of them, is lowered; one that keeps it on the mean is not; a view come closer is at level 0 before its frames are judged (Stage 521)") {
+	const auto lifted = [](double frame_ms) {
+		lab::Detail d(TARGET);
+		for (int i = 0; i < 140; ++i) {
+			d.frame(0.5 * TARGET, 3.0, true, 1000.0);
+		}
+		REQUIRE(d.level() == lab::Detail::LEVELS - 1);
+		for (int i = 0; i < 120; ++i) {
+			d.frame(i % 36 == 35 ? 2.0 * TARGET : frame_ms, 3.0, true, 1000.0); // (and a host's own slow frame, one in 36)
+		}
+		return d;
+	};
+	CHECK(lifted(TARGET).level() == lab::Detail::LEVELS - 1);
+	CHECK(lifted(1.06 * TARGET).level() < lab::Detail::LEVELS - 1); // (8.83 ms: within a tenth, so no frame is missed)
+	lab::Detail d = lifted(0.5 * TARGET);
+	CHECK(d.frame(0.5 * TARGET, 3.0, true, 1200.0) == lab::Detail::LEVELS - 1); // (a vessel poured into, carried: not a closer view)
+	const int lifts = d.lifts(), tag = d.tag();
+	CHECK(d.frame(0.5 * TARGET, 3.0, true, 1300.0) == 0);
+	CHECK(d.lifts() == lifts);
+	CHECK(d.tag() == tag); // (a lowering traces nothing again)
+	for (int i = 0; i < 200; ++i) {
+		d.frame(0.5 * TARGET, 3.0, true, 1300.0);
+	}
+	CHECK(d.level() == lab::Detail::LEVELS - 1); // (and lifted again where its frames have room)
 }
