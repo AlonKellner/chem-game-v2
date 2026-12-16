@@ -1920,6 +1920,12 @@ double Ui::achieved() const {
 	return impl_->achieved;
 }
 
+bool Ui::hand_busy() const {
+	impl_->collect();
+	const Impl &m = *impl_;
+	return m.down || m.drag >= 0 || m.carrying || m.putting_down || m.pouring || m.tilt > 0.0 || m.eased > 0.0 || m.plunging >= 0 || m.back_since >= 0.0;
+}
+
 double Ui::speed() const {
 	impl_->collect(); // (Stage 164: a frame's steps, if a thread runs them, first)
 	return impl_->speed_now(); // (Stage 214: no faster than the open file allows)
