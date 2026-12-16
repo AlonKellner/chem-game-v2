@@ -41,13 +41,15 @@ def walks(path):
     return doc if isinstance(doc, list) else [doc]
 
 
-def rows_of(walk):
-    """A walk's findings as rows: what is declared to change at once is left out."""
+def rows_of(halves):
+    """An experiment's findings as rows (its walk's, or its two halves' where a pair is shown side by side): what is
+    declared to change at once is left out."""
     rows = {}
-    for f in walk["found"]:
+    for half, f in [(w.get("half", ""), f) for w in halves for f in w["found"]]:
         if f.get("excluded"):
             continue
         thing = OWN if not f["body"] or re.fullmatch(r"body \d+", f["body"]) else f["body"]
+        thing += f", {half}" if half else ""
         r = rows.setdefault((f["step"], thing), {"step": f["step"], "title": f["title"], "thing": thing, "frames": 0, "eye": 0.0, "tiles": 0})
         r["frames"] += 1 + f.get("alike", 0)
         r["eye"] = max(r["eye"], round(f["eye"], 1))
@@ -55,9 +57,9 @@ def rows_of(walk):
     return [rows[k] for k in sorted(rows)]
 
 
-def record_of(walk):
-    return {"format": "chem-smooth-record/1", "id": walk["id"], "unresolved": walk["unresolved"],
-            "million_samples": max(1, round(walk["samples"] / 1.0e6)), "rows": rows_of(walk)}
+def record_of(halves):
+    return {"format": "chem-smooth-record/1", "id": halves[0]["id"], "unresolved": sum(w["unresolved"] for w in halves),
+            "million_samples": max(1, round(sum(w["samples"] for w in halves) / 1.0e6)), "rows": rows_of(halves)}
 
 
 def said(r):
@@ -89,13 +91,15 @@ def run(paths, write, approved, kept_dir, out=print):
             out(f"{path}: no walk to read ({e})")
             bad += 1
             continue
-        for walk in each:
-            name = walk["id"]
-            if not walk["played"]:
-                out(f"{name}: not played to its end: {walk['why']}")
+        for name in dict.fromkeys(w["id"] for w in each):
+            halves = [w for w in each if w["id"] == name]
+            wrong = [f"not played to its end: {w['why']}" for w in halves if not w["played"]]
+            wrong += ["its walk saw no picture: nothing was judged" for w in halves if w["played"] and not w["shown"]]
+            if wrong:
+                out(f"{name}: {wrong[0]}")
                 bad += 1
                 continue
-            now = record_of(walk)
+            now = record_of(halves)
             file = os.path.join(kept_dir, name + ".json")
             kept = None
             if os.path.exists(file):
@@ -171,7 +175,7 @@ def self_test():
         return {"step": step, "title": "t", "body": body, "eye": eye, "tiles": tiles, "alike": 0, "excluded": "", **more}
 
     def walk(*f, **more):
-        return {"id": "x", "played": True, "why": "", "unresolved": 0, "samples": 2000000, "found": list(f), **more}
+        return {"id": "x", "played": True, "why": "", "unresolved": 0, "samples": 2000000, "shown": 9, "found": list(f), **more}
 
     with tempfile.TemporaryDirectory() as d:
         kept, path, lines = os.path.join(d, "kept"), os.path.join(d, "w.json"), []
@@ -206,6 +210,13 @@ def self_test():
         shares = shared({"a": 90, "b": 40, "c": 30, "d": 20, "e": 1}, 2)
         assert sorted(sum(shares, [])) == list("abcde") and shares[0] == ["a", "e"]
         assert costs_of(["x", "y"], kept) == {"x": 7, "y": 30}
+        # a pair's two halves, one experiment; a walk that saw no picture is not a clean one
+        pair = [walk(found(1, "flask", 9.0, 2), half="the real lab"), walk(half="the ideal lab", shown=0)]
+        with open(path, "w") as f:
+            json.dump(pair, f)
+        assert run([path], False, False, kept, lines.append) == 1 and "no picture" in lines[-1]
+        pair[1]["shown"] = 9
+        assert [(r["thing"], r["eye"]) for r in record_of(pair)["rows"]] == [("flask, the real lab", 9.0)]
         # a walk that did not end, and a file that holds none
         assert go(walk(played=False, why="stuck")) == 1
         with open(path, "w") as f:

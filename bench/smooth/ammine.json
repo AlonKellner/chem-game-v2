@@ -1,0 +1,168 @@
+{
+	"format": "chem-smooth-record/1",
+	"id": "ammine",
+	"unresolved": 0,
+	"million_samples": 37,
+	"rows": [
+		{
+			"step": 4,
+			"title": "Ammonia",
+			"thing": "the screen's own",
+			"frames": 1,
+			"eye": 12.4,
+			"tiles": 19
+		},
+		{
+			"step": 5,
+			"title": "Water",
+			"thing": "the screen's own",
+			"frames": 3,
+			"eye": 12.4,
+			"tiles": 21
+		},
+		{
+			"step": 5,
+			"title": "Water",
+			"thing": "water",
+			"frames": 1,
+			"eye": 11.4,
+			"tiles": 1
+		},
+		{
+			"step": 6,
+			"title": "Deep blue",
+			"thing": "beaker",
+			"frames": 1,
+			"eye": 22.4,
+			"tiles": 1
+		},
+		{
+			"step": 7,
+			"title": "Ethanol",
+			"thing": "ethanol",
+			"frames": 1,
+			"eye": 73.7,
+			"tiles": 4
+		},
+		{
+			"step": 7,
+			"title": "Ethanol",
+			"thing": "the screen's own",
+			"frames": 1,
+			"eye": 12.4,
+			"tiles": 19
+		},
+		{
+			"step": 8,
+			"title": "Into the ice bath",
+			"thing": "the screen's own",
+			"frames": 2,
+			"eye": 12.1,
+			"tiles": 21
+		},
+		{
+			"step": 9,
+			"title": "Crystals",
+			"thing": "beaker",
+			"frames": 1,
+			"eye": 12.4,
+			"tiles": 4
+		},
+		{
+			"step": 11,
+			"title": "Out of the bath",
+			"thing": "the screen's own",
+			"frames": 2,
+			"eye": 101.2,
+			"tiles": 6
+		},
+		{
+			"step": 16,
+			"title": "Washed",
+			"thing": "wash",
+			"frames": 1,
+			"eye": 24.6,
+			"tiles": 1
+		},
+		{
+			"step": 18,
+			"title": "Washed with ethanol",
+			"thing": "ethanol",
+			"frames": 1,
+			"eye": 73.7,
+			"tiles": 3
+		},
+		{
+			"step": 20,
+			"title": "Washed with acetone",
+			"thing": "acetone",
+			"frames": 1,
+			"eye": 67.7,
+			"tiles": 1
+		},
+		{
+			"step": 23,
+			"title": "Back to the room's temperature",
+			"thing": "the screen's own",
+			"frames": 1,
+			"eye": 78.1,
+			"tiles": 4
+		},
+		{
+			"step": 27,
+			"title": "About 0.3 g of your salt",
+			"thing": "crucible",
+			"frames": 2,
+			"eye": 60.7,
+			"tiles": 4
+		},
+		{
+			"step": 28,
+			"title": "Dissolved in ammonia",
+			"thing": "dilute",
+			"frames": 1,
+			"eye": 36.7,
+			"tiles": 2
+		},
+		{
+			"step": 28,
+			"title": "Dissolved in ammonia",
+			"thing": "the screen's own",
+			"frames": 2,
+			"eye": 12.4,
+			"tiles": 22
+		},
+		{
+			"step": 30,
+			"title": "To the mark",
+			"thing": "the screen's own",
+			"frames": 1,
+			"eye": 10.4,
+			"tiles": 16
+		},
+		{
+			"step": 31,
+			"title": "A cuvette of it",
+			"thing": "the screen's own",
+			"frames": 1,
+			"eye": 10.9,
+			"tiles": 22
+		},
+		{
+			"step": 31,
+			"title": "A cuvette of it",
+			"thing": "vol",
+			"frames": 2,
+			"eye": 133.1,
+			"tiles": 9
+		},
+		{
+			"step": 32,
+			"title": "The spectrophotometer",
+			"thing": "vol",
+			"frames": 1,
+			"eye": 129.0,
+			"tiles": 11
+		}
+	]
+}

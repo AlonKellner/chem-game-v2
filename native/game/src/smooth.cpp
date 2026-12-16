@@ -855,6 +855,7 @@ void SmoothWalk::frame(double seconds, bool halve) {
 	now.after = pictured(before);
 	++report_.frames;
 	screen_s_ += seconds;
+	report_.shown += bodies_of(now.after->scene()) > 0 ? 1 : 0;
 	const bool parts = now.after != before && parts_differ(before->scene(), now.after->scene());
 	seen_.push_back(std::move(now));
 	if (parts || seen_.size() >= stride_) {
@@ -1173,8 +1174,11 @@ std::string check_SM1(const SmoothReport &report) {
 					std::to_string(f.lab_s) + " s); " + std::to_string(report.violations()) + " in all";
 		}
 	}
+	if (report.frames > report.refined && report.shown == 0) {
+		return "SM1: none of the play's frames showed a thing: there was nothing to judge (a screen whose picture is another's?)";
+	}
 	if (report.unplaced > 0) {
-		return "SM1: " + std::to_string(report.unplaced) + " frames moved the picture by much and could not be played again from before them (the first " +
+		return "SM1:  + std::to_string(report.unplaced) + " frames moved the picture by much and could not be played again from before them (the first " +
 				std::to_string(report.unresolved_at.front().first) + " s into the play): neither held nor broken";
 	}
 	if (report.unresolved > 0) {
