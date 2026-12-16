@@ -110,6 +110,36 @@ TEST_CASE("O9: the pass's rays are the truth's: through a beaker, a flask, a bot
 	CHECK(lab::check_O9(scene, 95, 95, 465, 330, step, another_glass).rfind("O9", 0) == 0);
 }
 
+// A ray asked alone (no pixel chose its wall) read the wall the last pixel read had chosen, in whatever scene: past the
+// end of a smaller one's (found where one process ran the over-the-brim cases and then O9). Its light is no part of what
+// a ray says, so it is the sanitizers' to see: without `Use`'s reset this case reads past the small scene's wall there.
+TEST_CASE("a ray asked alone reads its own scene's wall, whatever the last pixel read (Stage 518)") {
+	const std::vector<Stood> things = bench();
+	const OpticsScene small = scene_of(things);
+	const lab::OpticsRay before = lab::optics_ray(small, 260.5, 200.5, 550.0);
+	lab::OpticsRoom large = room();
+	for (int k = 0; k < 4000; ++k) { // (a wall far longer than the small scene's, and another behind glass after it)
+		large.shapes.push_back(lab::OpticsShape{ 0.25f * static_cast<float>(k), 0.0f, 0.1f, 1000.0f, 0.6 });
+	}
+	large.glass_shapes = large.shapes;
+	std::vector<lab::OpticsBody> bodies;
+	for (const Stood &s : things) {
+		bodies.push_back(lab::OpticsBody{ &s.item, s.x, s.y, s.w, s.h });
+	}
+	OpticsScene scene;
+	lab::optics_compose(scene, large, bodies);
+	REQUIRE(scene.wall.size() > 2 * small.wall.size());
+	CHECK(lab::optics_made(scene, 140, 140) > 0.0);
+	for (int y = 110; y < 240; y += 10) {
+		for (int x = 100; x < 460; x += 10) {
+			lab::optics_ray(small, x + 0.5, y + 0.5, 550.0);
+		}
+	}
+	const lab::OpticsRay after = lab::optics_ray(small, 260.5, 200.5, 550.0);
+	CHECK(after.x == before.x);
+	CHECK(after.y == before.y);
+}
+
 TEST_CASE("O10: a pixel's four nodes speak for each stretch of the spectrum it is read in: through glassware, and through a prism (Stage 29)") {
 	const std::vector<Stood> things = bench();
 	const OpticsScene scene = scene_of(things);

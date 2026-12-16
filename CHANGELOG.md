@@ -23,6 +23,15 @@
   - **`density_column`** (year 1): four tinted salt solutions laid gently in a cylinder, six kinds of bead each
     resting on the first liquid denser than it.
 
+## 0.520.2 (2026-12-15, Stage 518; a kept beam stands while nothing moved where its rays flew)
+
+- `docs/TDD_518_WHERE_ITS_RAYS_FLEW.md` (GAME_SPEC §12.3, §18 O12; R-GPU-5). The lab is as it was: every digest, record and session.
+  - **A vessel carried along the bench no longer has every other vessel traced again.** A kept beam knows where its rays flew,
+    the scene says where anything moved, and a beam that met neither stands.
+  - **A pixel whose beam stands goes on as settled as it was**, neither coloured again nor started again.
+  - **Pixels whose own rays moved take turns at a hand's pace too**: their count is kept between a hand's moves.
+  - A minute of a person's play, frames over 16.7 ms: peroxide's 320 to 5, mixtures' 110 to 5, ammine's 24 to 4.
+
 ## 0.520.1 (2026-12-15, Stage 500; each deposit its own packing and grains)
 
 - `docs/TDD_500_EACH_DEPOSIT.md` (GAME_SPEC §11 "Each deposit its own packing", §20; T-LIQ-20 part 4; the user's ask).
