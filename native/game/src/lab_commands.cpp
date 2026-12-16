@@ -3353,11 +3353,13 @@ bool Lab::command_run(std::string_view command_json, std::string &why) {
 		const double rate = c.at("rate").get<double>();
 		return from >= 0 && impl_->items[static_cast<size_t>(from)].pours_into >= 0 && rate != impl_->items[static_cast<size_t>(from)].tilt;
 	}();
-	const std::string print = !waits && !tilts && impl_->guide > STEP_TICKS ? own_digest() : std::string();
+	// (only a guide longer than 1/60 s is taken back: one the step has made shorter stands, whatever is changed)
+	const bool longer = !waits && impl_->guide > STEP_TICKS;
+	const std::string print = longer && !tilts ? own_digest() : std::string();
 	bool ran = false;
 	try {
 		ran = impl_->run(c, why);
-		if (ran && (tilts || (!print.empty() && own_digest() != print))) {
+		if (ran && longer && (tilts || own_digest() != print)) {
 			impl_->guide = STEP_TICKS;
 		}
 		if (ran && !impl_->tubings.empty()) { // (Stage 97) ends follow the bench

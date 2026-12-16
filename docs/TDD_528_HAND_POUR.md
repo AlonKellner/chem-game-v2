@@ -62,7 +62,12 @@ place. Neither answer is the truer one, but the lab's numbers would have moved, 
 A command that changes the lab takes its step back to 1/60 s (Stage 117). Whether it changed it is told by the lab's digest
 before and after, wherever the step is longer than that. A hand pouring gives a command every frame. A new tilt always
 changes the lab (the digest holds each vessel's tilt), so it is told by the tilt alone; the same tilt given again is told
-by the digest, as before.
+by the digest, as before. Only a step longer than 1/60 s is taken back, as before.
+
+**A fault found by the branch's gate on GitHub, and put right.** As first written, the shortcut left out that last condition:
+at a new tilt it put the step at 1/60 s where the lab had made it shorter, so a hand's pour was stepped more coarsely than
+on main (`over_brim.11`: the rivulet of an overflowing beaker never began a new length). The stage's own test gave its tilts
+after long steps only, where the two are the same.
 
 ## 6. A supply's picture its own
 
@@ -114,7 +119,8 @@ the screen's thread off every frame, whatever is done (settled: the game's part 
   piece of glass (12,870 sections); more and less sediment at one tilt in any order lie as on a thread that kept nothing.
 - `test_ui.cpp`: a held pour finds at most 100 levels' volumes a frame on average (Stage 207's case, its tables as before).
 - `test_pour.cpp`: a pour by the hand's command and by one that still asks the digest, with long steps between: the same
-  guide and the same digest after each.
+  guide and the same digest after each. And a new tilt at every frame till a beaker runs over, where the step is shorter than
+  1/60 s at some (8 of 420): it stays as it was.
 - `test_flat.cpp`: a beaker's picture with a flask in hand over the first box is the beaker's alone (it fails without §6).
 - `test_supplies.cpp`: twenty frames with every box a picture write no key; a supply of the same id that holds 1 g more, or has
   another label, has its own key, the one a screen just opened gives it.
