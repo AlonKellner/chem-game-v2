@@ -885,9 +885,9 @@ TEST_CASE("rekey: a liquid whose index drifts is drawn with the index it had unt
 	// every ray through its flask was traced again)
 	const auto salted = [](double molar) {
 		lab::ItemView v = blue(0.0, 120.0);
-		v.contents[1].species = "sodium_chloride_aq";
+		v.contents[1].species = "chloride_ion"; // (of its ions the one that bends light most)
 		v.contents[1].mol = molar * 0.12;
-		v.contents[1].g = v.contents[1].mol * 58.44;
+		v.contents[1].g = v.contents[1].mol * 35.45;
 		v.contents[0].ml = 120.0; // (its volumes: what its index is counted over)
 		v.contents[1].ml = v.contents[1].mol * 17.0;
 		return v;
