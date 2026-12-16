@@ -413,4 +413,48 @@ TEST_CASE("next body: the freezing point's ice bath with both its tubes stood in
 	MESSAGE(compared << " pixels of an ice bath with two tubes in it against 64 rays each: " << visible << " visibly off, the worst " << worst << ", the mean " << sum / compared);
 }
 
-
+TEST_CASE("O9: a ray guided round the ice bath's glass and its crushed ice, its landing magnified a million times, is the truth's to a millionth of a pixel of the screen, and one a hundred-thousandth off is not (Stage 530)") {
+	// Since Stage 490 crushed ice is seen through: rays that ended in it go on, round the bath's wall and out. Their landing
+	// moves a million pixels and more a pixel of the screen, and between a pixel's two sides it goes other ways: O9 read no
+	// slope there, and held them to the wall's twenty-thousandth.
+	std::string why;
+	std::unique_ptr<lab::Ui> ui = lab::Ui::open(read("data/benches/freezing_point.json"), why);
+	REQUIRE_MESSAGE(ui != nullptr, why);
+	for (const char *tube : { "water", "solution" }) {
+		REQUIRE_MESSAGE(ui->lab().command(std::string(R"({"do": "stand", "item": ")") + tube + R"(", "in": "bath"})", why), why);
+	}
+	ui->frame(1.0 / 60.0);
+	const OpticsScene &scene = ui->optics();
+	const int bath = lab::optics_body(scene, "bath");
+	REQUIRE(bath >= 0);
+	using namespace lab::optics_layout;
+	const float *rect = &scene.table[static_cast<size_t>(HEADER_VECS + bath * BODY_VECS + RECT) * 4];
+	const int x0 = static_cast<int>(rect[0]) - 2, x1 = static_cast<int>(rect[0] + rect[2]) + 2, top = static_cast<int>(rect[1]), bottom = static_cast<int>(rect[1] + rect[3]);
+	const auto off = [](const OpticsScene &of, double x, double y, double nm) { return lab::optics_ray(of, x + 1.0e-5, y + 1.0e-5, nm); };
+	int magnified = 0, held = 0, compared = 0, fired = 0;
+	for (int y = top; y < bottom; ++y) {
+		for (int x = x0; x < x1; ++x) {
+			// (a pixel whose middle's red ray lands half a pixel and more further on for a millionth of a pixel)
+			const lab::OpticsRay here = lab::optics_exact_ray(scene, x + 0.5, y + 0.5, 700.0), by = lab::optics_exact_ray(scene, x + 0.5, y + 0.5 + 1.0e-6, 700.0);
+			if (!here.lands || !by.lands || here.route[0] != by.route[0] || here.route[1] != by.route[1] || std::max(std::fabs(here.x - by.x), std::fabs(here.y - by.y)) < 0.5) {
+				continue;
+			}
+			++magnified;
+			// (one pixel's six rays: the share of them let go another way is the whole picture's, so a pixel with one says so)
+			const std::string said = lab::check_O9(scene, x, y, x + 1, y + 1, 1);
+			held += said == "" || said.find("O9: of ") == 0 ? 1 : 0;
+			// and the same ray started off its place: where it still goes the truth's way (another way's landing is not compared:
+			// O9 counts those, one in a hundred over a picture), O9 fires
+			const lab::OpticsRay wrong = off(scene, x + 0.5, y + 0.5, 700.0);
+			if (wrong.lands && wrong.bent == here.bent && wrong.route[0] == here.route[0] && wrong.route[1] == here.route[1]) {
+				++compared;
+				fired += lab::check_O9(scene, x, y, x + 1, y + 1, 1, off).find("O9: the ray at") == 0 ? 1 : 0;
+			}
+		}
+	}
+	MESSAGE(magnified << " pixels of the bath whose ray is magnified 500,000 times and more: " << held << " held; of " << compared << " that go the same way a hundred-thousandth of a pixel off, O9 fires on " << fired);
+	CHECK(magnified >= 10);
+	CHECK(held == magnified);
+	CHECK(compared >= 3);
+	CHECK(fired == compared);
+}
