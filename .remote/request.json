@@ -1,0 +1,12 @@
+{
+ "branch": "stage-485",
+ "kind": "check",
+ "made": 1797421032,
+ "os_split": {
+  "linux": null
+ },
+ "regex": "^(chem_tests\\.solution\\.7|lab_tests\\.next_body\\.7\\..*)",
+ "version": 1,
+ "what": "check regex=^(chem_tests\\.solution\\.7|lab_tests\\.next_body\\.7\\..*)",
+ "worktree": "stage-485"
+}
