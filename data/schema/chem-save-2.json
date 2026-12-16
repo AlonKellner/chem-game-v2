@@ -304,6 +304,9 @@
         "carried_of": {
           "type": "array"
         },
+        "keeps": {
+          "type": "string"
+        },
         "power": {
           "type": "string"
         },
