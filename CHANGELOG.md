@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-16, Stage 543; CI's builds share what they compiled)
+## 0.543.0 (2026-12-16, Stage 543; CI's builds share what they compiled)
 
 - `docs/TDD_543_OBJECTS_SHARED.md` (T-DEV). No behaviour of the lab changes, and no record does.
   - **A build on GitHub starts from the objects of the builds most like it**: the newest trains', its branch's own, a
