@@ -12,6 +12,7 @@
 #include <fstream>
 #include <sstream>
 #include <string>
+#include <vector>
 
 using lab::ItemView;
 using lab::LabView;
@@ -270,6 +271,43 @@ TEST_CASE("tutorial: a failure ends the run until a restart (Stage 12)") {
 		CHECK(t->view().state == TutorialView::Failed);
 		CHECK(t->view().failure.find("more than water") != std::string::npos);
 	}
+}
+
+TEST_CASE("tutorial: a report whose answer the notebook is too short for yet opens, as a game kept half way does; one that names what is not there does not (Stage 529)") {
+	ItemView beaker;
+	beaker.id = "beaker";
+	beaker.kind = "vessel";
+	LabView v = view_of({ beaker });
+	const auto note = [&](const char *what, double value, int64_t second) {
+		lab::NoteEntry e;
+		e.quantity.item = "beaker";
+		e.quantity.what = what;
+		e.value = value;
+		e.ticks = second * 60000000;
+		e.step = second;
+		v.notebook.push_back(e);
+	};
+	const auto opened = [&](const std::string &answer, std::string &why) {
+		return tutorial_of(R"("steps": [{"title": "t", "text": "", "checks": [{"text": "c", "when": {"item": "beaker", "place": "bench"}}]}],
+			"report": [{"label": "r", "unit": "C", "truth": "1", "tolerance": 1, "answer": ")" +
+								   answer + R"("}])",
+					   v, why) != nullptr;
+	};
+	const std::vector<std::string> answers{ "held(beaker.celsius, 0.005)", "last(beaker.celsius) - first(beaker.celsius)", "x_above(beaker.celsius, beaker.ph, 90)", "at(beaker.celsius, beaker.ph, 7)" };
+	for (int entries = 0; entries <= 3; ++entries) {
+		for (const std::string &a : answers) {
+			std::string why;
+			CHECK_MESSAGE(opened(a, why), entries << " entries, " << a << ": " << why);
+		}
+		note("celsius", 20.0 + 10.0 * entries, entries);
+		if (entries > 0) {
+			note("ph", 3.0 + entries, entries);
+		}
+	}
+	std::string why;
+	CHECK_FALSE(opened("last(jug.celsius)", why));
+	CHECK_FALSE(opened("held(beaker.celsius", why));
+	CHECK_FALSE(opened("no_such(beaker.celsius)", why));
 }
 
 TEST_CASE("tutorial: conditions read the lab's view (Stage 12)") {
