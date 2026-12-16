@@ -3611,8 +3611,10 @@ A band runs on into a neighbour's as a share of the difference: at a level z the
 (m' − m), m its middle and m' the neighbour's, its `alpha` one toward the band under it and one toward the band over
 it. With the rows per wavelength the slope is minmod's at each wavelength and α the least squares fit of those slopes
 to the difference (exact where one colour's amount varies, as in a salt's own gradient), within 0 to 1 and drawn to a
-thousandth. The band table's entry is its set, bottom, top, middle and its two αs (`BAND_STRIDE` 6, `MAX_BANDS` 55,
-under Stage 316's held-up solids by height: a column holds 32 layers); O1 holds a middle within its band and an α in 0 to 1 toward a neighbour beyond it. The pass
+thousandth. The band table's entry is its set, bottom, top, middle, its colour's two αs and its index's (Stage 537;
+`BAND_STRIDE` 8, `MAX_BANDS` 41, under Stage 316's held-up solids by height: a column holds 32 layers). Neighbouring layers
+of one liquid whose rows are the same to the bit are one band, and one of several layers, known even, runs on into neither
+neighbour (Stage 537: how many layers an even part is kept in changes from step to step, what is there does not); O1 holds a middle within its band and an α in 0 to 1 toward a neighbour beyond it. The pass
 and the truth read it through one source (`band_in`), the flat view in slices (§12.7). 
 
 **A gradient bends light** (Stage 460, T-SEP-9). The view's rays run level, along the layers: an index that steps at

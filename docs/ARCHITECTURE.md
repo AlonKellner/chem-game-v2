@@ -578,6 +578,8 @@ paragraph: a line break inside one reads as a space.
   are another lift's by, `lifts()`); `check_detail` (O40: a Detail
   on a GPU made of a frame's cost at each level). Tests: `test_detail.cpp`.
 - (Stage 534, `docs/TDD_534_LONE_SLOW_FRAMES.md`) The per-pixel source: `colour_stride_past` (a changed pixel's stride by how many of the frame came before it), in the CPU's frames by its row's; `optics_colour_stride_past`, `OpticsFrames::turns`' `unforeseen` (O42's self-test), `check_O42` over a change's first frame. Tests: `test_work.cpp`.
+- (Stage 537) `bands_of` draws neighbouring layers of one liquid whose rows are the same to the bit as one band (`band_of`: each
+  layer's).
 - (Stage 537, `docs/TDD_537_SEEN_CLOSE.md`) A band's entry holds the shares its index runs on by (`BAND_INDEX_RUNS`) beside its
   colour's, each a fit of its own; a shape's tag signs the bands' places, indices and those shares alone. The per-pixel source:
   `record_waits` (a changed pixel: coloured again in turns, traced again in turns, or stepped now), `moved_stride`;

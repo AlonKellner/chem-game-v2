@@ -12,8 +12,9 @@ are on the M3 Pro, the governor on unless said.
 | 537.4 | What moved is traced again by tiles, in eight frames at most | Built (§3) |
 | 537.5 | A liquid's index drawn as it was until it moves a ray visibly | Built (§3) |
 | 537.6 | A pixel's bubbles read in the lanes that reach it | Built (§3) |
-| 537.7 | Timed again | |
-| 537.8 | The user's look | |
+| 537.7 | An even part of a column is one band however many layers hold it | Built (§3) |
+| 537.8 | Timed again | |
+| 537.9 | The user's look | |
 
 ## 1. The census
 
@@ -62,6 +63,9 @@ The screen pass draws a bubbly pixel again at every frame (mixtures' boiling bat
   colour (Stage 455), and since Stage 460 over its colour and its index together. Its index now has its own fit, in its band's
   entry (`BAND_INDEX_RUNS`; `BAND_STRIDE` 8, at most 41 bands), and the shape's tag signs where the bands lie, their indices
   and those shares: not the colour's, nor a held-up cloud's profile, which shares the row.
+- **An even part is one band.** The divider's dyed half, of one liquid throughout, is kept in one layer to three from step to
+  step as the column's solver splits and joins them, and each time the list of bands was another: 35 shapes in the 48 steps it
+  settles at 6x, 44 held at 2.4x. Neighbouring layers whose rows are the same to the bit are now one band; 6 and 6.
 - **What moved is traced again by tiles**, as the colouring's turns are (Stage 495): told before its step (`record_waits`),
   at most 4,096 pixels a frame while each has its turn in eight frames (one in four before), and on its turn left to the full pass
   with no lean step, which could only miss. O42 holds it, on the CPU's frames too.
