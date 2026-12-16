@@ -8,6 +8,7 @@
 #include <doctest/doctest.h>
 #include <nlohmann/json.hpp>
 
+#include <algorithm>
 #include <string>
 
 namespace {
@@ -203,4 +204,30 @@ TEST_CASE("resume: the report's answers, checks and predictions come back as the
 		}
 	}
 	CHECK(found);
+}
+
+TEST_CASE("resume: a save and a resume point older than one of the game's reactions open, and the screen says so once (Stage 544)") {
+	Pupil p;
+	json point = json::parse(p.ui->resume_point());
+	json save = json::parse(point.at("save").get<std::string>());
+	REQUIRE_FALSE(save.contains("flows")); // (no step yet: no list by equilibrium)
+	json &equilibria = save["reactions"]["equilibria"];
+	std::string added = equilibria.back().get<std::string>();
+	std::replace(added.begin(), added.end(), '_', ' '); // (as the screen says it)
+	equilibria.erase(equilibria.size() - 1);
+	point["save"] = save.dump();
+	std::string why;
+	for (const std::string &text : { save.dump(), point.dump() }) {
+		auto ui = lab::Ui::open(text, why);
+		REQUIRE_MESSAGE(ui != nullptr, why);
+		CHECK(ui->message().find(added) != std::string::npos);
+		CHECK(ui->lab().digest() == p.ui->lab().digest());
+		auto again = lab::Ui::open(ui->resume_point(), why); // saved again: this game's own
+		REQUIRE_MESSAGE(again != nullptr, why);
+		CHECK(again->message().empty());
+	}
+	Pupil other;
+	REQUIRE_MESSAGE(other.ui->resume(point.dump(), why), why);
+	CHECK(other.ui->message().find(added) != std::string::npos);
+	CHECK(other.ui->lab().digest() == p.ui->lab().digest());
 }

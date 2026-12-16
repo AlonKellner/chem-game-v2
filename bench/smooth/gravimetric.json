@@ -1,0 +1,128 @@
+{
+	"format": "chem-smooth-record/1",
+	"id": "gravimetric",
+	"unresolved": 0,
+	"million_samples": 24,
+	"rows": [
+		{
+			"step": 4,
+			"title": "Until it is empty",
+			"thing": "beaker",
+			"frames": 2,
+			"eye": 12.3,
+			"tiles": 4
+		},
+		{
+			"step": 5,
+			"title": "The pipette away",
+			"thing": "the screen's own",
+			"frames": 1,
+			"eye": 78.1,
+			"tiles": 13
+		},
+		{
+			"step": 6,
+			"title": "Silver nitrate, in excess",
+			"thing": "silver",
+			"frames": 31,
+			"eye": 25.3,
+			"tiles": 8
+		},
+		{
+			"step": 6,
+			"title": "Silver nitrate, in excess",
+			"thing": "the screen's own",
+			"frames": 2,
+			"eye": 120.2,
+			"tiles": 30
+		},
+		{
+			"step": 7,
+			"title": "The crucible on the suction flask",
+			"thing": "the screen's own",
+			"frames": 1,
+			"eye": 16.7,
+			"tiles": 32
+		},
+		{
+			"step": 9,
+			"title": "Until it has run through",
+			"thing": "the screen's own",
+			"frames": 1,
+			"eye": 10.5,
+			"tiles": 1
+		},
+		{
+			"step": 10,
+			"title": "Again",
+			"thing": "beaker",
+			"frames": 1,
+			"eye": 34.0,
+			"tiles": 3
+		},
+		{
+			"step": 14,
+			"title": "The rest of the solid",
+			"thing": "beaker",
+			"frames": 2,
+			"eye": 17.5,
+			"tiles": 1
+		},
+		{
+			"step": 16,
+			"title": "Washed",
+			"thing": "the screen's own",
+			"frames": 2,
+			"eye": 77.6,
+			"tiles": 10
+		},
+		{
+			"step": 16,
+			"title": "Washed",
+			"thing": "water",
+			"frames": 18,
+			"eye": 66.3,
+			"tiles": 12
+		},
+		{
+			"step": 18,
+			"title": "Washed again",
+			"thing": "the screen's own",
+			"frames": 2,
+			"eye": 78.0,
+			"tiles": 9
+		},
+		{
+			"step": 18,
+			"title": "Washed again",
+			"thing": "water",
+			"frames": 18,
+			"eye": 66.3,
+			"tiles": 12
+		},
+		{
+			"step": 20,
+			"title": "Into the oven",
+			"thing": "the screen's own",
+			"frames": 1,
+			"eye": 78.1,
+			"tiles": 7
+		},
+		{
+			"step": 23,
+			"title": "Weighed",
+			"thing": "crucible",
+			"frames": 1,
+			"eye": 38.6,
+			"tiles": 2
+		},
+		{
+			"step": 27,
+			"title": "Weighed again",
+			"thing": "crucible",
+			"frames": 1,
+			"eye": 38.6,
+			"tiles": 2
+		}
+	]
+}

@@ -1,0 +1,72 @@
+{
+	"format": "chem-smooth-record/1",
+	"id": "vacuum",
+	"unresolved": 0,
+	"million_samples": 14,
+	"rows": [
+		{
+			"step": 1,
+			"title": "A burner under the flask",
+			"thing": "the screen's own",
+			"frames": 14,
+			"eye": 78.1,
+			"tiles": 11
+		},
+		{
+			"step": 2,
+			"title": "Light it",
+			"thing": "the screen's own",
+			"frames": 1,
+			"eye": 78.1,
+			"tiles": 22
+		},
+		{
+			"step": 5,
+			"title": "Off the heat",
+			"thing": "the screen's own",
+			"frames": 1,
+			"eye": 78.1,
+			"tiles": 22
+		},
+		{
+			"step": 6,
+			"title": "Stopper it at once",
+			"thing": "the screen's own",
+			"frames": 12,
+			"eye": 61.6,
+			"tiles": 4
+		},
+		{
+			"step": 12,
+			"title": "A gentle flame",
+			"thing": "the screen's own",
+			"frames": 1,
+			"eye": 78.1,
+			"tiles": 4
+		},
+		{
+			"step": 14,
+			"title": "The full flame",
+			"thing": "the screen's own",
+			"frames": 1,
+			"eye": 78.1,
+			"tiles": 4
+		},
+		{
+			"step": 15,
+			"title": "Until the stopper pops",
+			"thing": "the screen's own",
+			"frames": 1,
+			"eye": 61.6,
+			"tiles": 2
+		},
+		{
+			"step": 16,
+			"title": "Off",
+			"thing": "the screen's own",
+			"frames": 1,
+			"eye": 78.1,
+			"tiles": 4
+		}
+	]
+}

@@ -108,7 +108,7 @@ struct Slug {
 };
 inline constexpr int SLUGS_MOST = 16;
 inline constexpr int SLUG = 8;
-inline constexpr int BANDS_MOST = 55; // (Stage 460: optics_layout::MAX_BANDS; 55 since Stage 316)
+inline constexpr int BANDS_MOST = 41; // (Stage 460: optics_layout::MAX_BANDS; 41 since Stage 537)
 
 // What lies in a body's core (GAME_SPEC §12.3, Stage 30; lab/contents.hpp makes it), in the body's frame: its
 // liquid under a level of the room, less a vortex's cone hanging from that surface; its sediment under another

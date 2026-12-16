@@ -1,0 +1,48 @@
+{
+	"format": "chem-smooth-record/1",
+	"id": "salts_ph",
+	"unresolved": 0,
+	"million_samples": 22,
+	"rows": [
+		{
+			"step": 3,
+			"title": "The spectrophotometer",
+			"thing": "the screen's own",
+			"frames": 14,
+			"eye": 89.2,
+			"tiles": 26
+		},
+		{
+			"step": 4,
+			"title": "616 nm",
+			"thing": "the screen's own",
+			"frames": 1,
+			"eye": 65.2,
+			"tiles": 12
+		},
+		{
+			"step": 5,
+			"title": "The blank",
+			"thing": "blank",
+			"frames": 10,
+			"eye": 29.9,
+			"tiles": 7
+		},
+		{
+			"step": 5,
+			"title": "The blank",
+			"thing": "the screen's own",
+			"frames": 1,
+			"eye": 121.9,
+			"tiles": 9
+		},
+		{
+			"step": 6,
+			"title": "All yellow",
+			"thing": "blank",
+			"frames": 12,
+			"eye": 78.7,
+			"tiles": 5
+		}
+	]
+}

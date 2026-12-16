@@ -260,6 +260,10 @@ bool SmoothScreen::hand_acts() {
 }
 
 const OpticsScene &SmoothScreen::scene() {
+	if (Ui *half = now_->side_screen(half_); half != nullptr) {
+		halved_ = true;
+		return half->optics();
+	}
 	return now_->optics();
 }
 

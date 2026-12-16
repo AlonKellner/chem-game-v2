@@ -212,7 +212,17 @@ int smooth(int argc, char **argv) {
 	}
 	nlohmann::json out = nlohmann::json::array();
 	bool clean = true;
+	struct Asked {
+		std::string id;
+		int half = 0;
+	};
+	std::vector<Asked> asked; // (Stage 545) each experiment once, and once more for a pair's other half
 	for (const std::string &id : ids) {
+		asked.push_back({ id });
+	}
+	for (size_t turn = 0; turn < asked.size(); ++turn) {
+		const std::string id = asked[turn].id;
+		const int half = asked[turn].half;
 		const nlohmann::json *experiment = nullptr;
 		for (const nlohmann::json &e : doc["experiments"]) {
 			if (e.value("id", "") == id) {
@@ -249,6 +259,7 @@ int smooth(int argc, char **argv) {
 			}
 			return ui;
 		});
+		screen.set_half(half);
 		lab::SmoothWalk walk(screen, measure, excluded);
 		walk.set_budget(budget);
 		walk.keep_scenes(true);
@@ -327,7 +338,11 @@ int smooth(int argc, char **argv) {
 		const lab::SmoothReport &r = walk.report();
 		const std::string verdict = lab::check_SM1(r);
 		clean = clean && verdict.empty() && screen.failure().empty();
-		nlohmann::json one{ { "id", id }, { "played", played || stop.load() }, { "why", played || stop.load() ? "" : why }, { "screen_s", pupil->screen_s }, { "frames", r.frames }, { "refined", r.refined },
+		if (screen.halved() && half == 0) {
+			asked.insert(asked.begin() + static_cast<std::ptrdiff_t>(turn) + 1, Asked{ id, 1 });
+		}
+		const char *const which = !screen.halved() ? "" : half == 0 ? "the real lab" : "the ideal lab";
+		nlohmann::json one{ { "id", id }, { "half", which }, { "shown", r.shown }, { "played", played || stop.load() }, { "why", played || stop.load() ? "" : why }, { "screen_s", pupil->screen_s }, { "frames", r.frames }, { "refined", r.refined },
 			{ "large", r.large }, { "replayed", screen.replayed() }, { "samples", r.samples }, { "on_displays", r.on_displays }, { "confirmed", r.confirmed }, { "estimate_only", r.estimate_only }, { "unresolved", r.unresolved }, { "unplaced", r.unplaced },
 			{ "violations", r.violations() }, { "seconds", took }, { "found", nlohmann::json::array() } };
 		for (size_t k = 0; k < r.found.size(); ++k) {
@@ -337,9 +352,9 @@ int smooth(int argc, char **argv) {
 					{ "title", k < names.size() ? names[k].title : "" }, { "alike", f.alike }, { "causes", f.causes }, { "excluded", f.excluded } });
 		}
 		if (!as_json) {
-			std::printf("%s: %ld frames of the play (%.1f s of the screen's, %d gestures%s), %lld walked, %lld of them the halvings'; %lld moved the picture by much; "
+			std::printf("%s%s%s: %ld frames of the play (%.1f s of the screen's, %d gestures%s), %lld walked, %lld of them the halvings'; %lld moved the picture by much; "
 						"%lld samples read, %lld frames played again to stand where a hand was at work; %.1f s\n",
-					id.c_str(), frames, pupil->screen_s, gestures, played ? "" : stop.load() ? ", stopped" : (", failed: " + why).c_str(), static_cast<long long>(r.frames), static_cast<long long>(r.refined),
+					id.c_str(), *which != 0 ? ", " : "", which, frames, pupil->screen_s, gestures, played ? "" : stop.load() ? ", stopped" : (", failed: " + why).c_str(), static_cast<long long>(r.frames), static_cast<long long>(r.refined),
 					static_cast<long long>(r.large), static_cast<long long>(r.samples), static_cast<long long>(screen.replayed()), took);
 			std::printf("  its time: %.1f s reading by the estimate, %.1f s by the truth, the rest playing\n", r.read_s, r.truth_s);
 			for (const nlohmann::json &f : one["found"]) {

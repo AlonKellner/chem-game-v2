@@ -14,6 +14,46 @@
   - How mixed sizes settle and look, and the experiments on them, are the next two parts. A solid of one size is as it
     was, to the bit.
 
+## 0.545.3 (2026-12-16, Stage 542; the ice bath's bursts gone)
+
+- `docs/TDD_542_A_BED_MOVES_NO_RAY.md` (GAME_SPEC §12.3, §18 O12, O43; R-GPU-5, R-GPU-1). The lab is as it was: every digest,
+  record and session.
+  - **The freezing point's ice bath seen close no longer stutters as its ice melts**: 5 or 6 frames over 16.7 ms in ten
+    seconds, from 223, and 7.9 ms a frame on average, from 10.7. Light goes straight through crushed ice as it is drawn, so a melt
+    moves no ray: its pixels are coloured again, and none is traced.
+  - Its picture is nearer the truth: pixels at an edge no longer start again at each melt.
+
+## 0.545.2 (2026-12-16, Stage 537; every experiment seen close)
+
+- `docs/TDD_537_SEEN_CLOSE.md` (GAME_SPEC §12.1, §12.3, §18 O42, O43; T-REN-ZOOM-11, R-GPU-5). The lab is as it was: every
+  digest, record and session.
+  - **Zooming into the divider's two liquids takes 12 ms a frame at 6x, from 33, and 7 at 2.4x, from 23; into the boiling
+    point's flask 10, from 22.** Found by playing every experiment and zooming into its busiest vessel (`make census CLOSE=1`).
+  - A layered liquid's colour spreading no longer has its light's paths traced again, nor does a change in how many layers the
+    simulation keeps an even part in, nor an index's change too small to see.
+  - What does move is traced again a tile at a time, at most seven frames late: the hot baths' worst frames are halved
+    (the mixtures 48 ms to 29, fizz 47 to 24).
+
+## 0.545.1 (2026-12-16, Stage 544; an older save opens)
+
+- `docs/TDD_544_OLDER_SAVES.md` (GAME_SPEC §13, Save and load; §18 D2).
+  - **A save made before the game gained a reaction opens.** Until now any change in the list of reactions refused it. Its
+    reactions are matched with the game's by name; one added since acts in it from then on, one the game has no more is left
+    out, and the screen says which. So the game starts again where it was left after an update that adds a reaction.
+  - A save of a lab with an electrical circuit opens after the game has gained a species too; it was refused, or its
+    circuit's carried charge read as another's.
+
+## 0.545.0 (2026-12-16, Stage 545; every experiment walked once a day for what changes at once)
+
+- `docs/TDD_545_SMOOTH_RECORD.md` (R-SMOOTH-1; GAME_SPEC §12.8, §18 SM1). The game is as it was: no digest, record or
+  picture moved.
+  - **Every experiment is walked once a day on main** for what changes at once, in main's verification. What stands
+    today is recorded (`bench/smooth/`), and the run fails on something new or worse.
+  - **What stands most:** a stand or a tripod that is there or gone in one frame, a thing taken from the cabinet that is
+    full size at once, two cuvettes that blink as the violet fades. None is mended here.
+  - A pair of labs shown side by side is walked too, each half; a walk that saw no picture fails.
+  - `make smooth-check ID=a,b` walks experiments on a branch; `make smooth-record` writes what stands.
+
 ## 0.543.2 (2026-12-15, Stage 508; an ultracentrifuge: a salt gradient that makes itself, three plastics banding in it)
 
 - `docs/TDD_508_ULTRACENTRIFUGE.md` (GAME_SPEC §6, §11, §13 ultracentrifuge, §18 CF1 and T2, §20; T-SEP-10 part 1, R-SEP-2,
