@@ -205,3 +205,25 @@ TEST_CASE("measured: a porcelain crucible is CoorsTek's 66136, 50 mm across its 
 	CHECK(g->volume_below(g->height) == doctest::Approx(30.0).epsilon(0.15));
 	CHECK(lab::instruments::wall_density("porcelain") == doctest::Approx(2.40));
 }
+
+TEST_CASE("a speck of liquid leaves a vessel's mouth as it is with none: what it holds must outlast the vapour over it to hold its gas at saturation (Stage 548)") {
+	// hydrogen in three open flasks, 2 mg of water in each as vapour: one with no more, one with a nanomole of sulfuric acid,
+	// whose hold on water leaves a speck of liquid that never dries, one with 20 g of water, which keeps to diffusion (Stage
+	// 111). The speck kept its flask to diffusion too
+	const auto left = [](const std::string &more) {
+		auto l = open(R"({"format": "chem-bench/2", "grid": [28, 15], "room": {"celsius": 20, "air_mol": 1000}, "items": [
+			{"id": "flask", "kind": "vessel", "glassware": "conical_flask", "volume_ml": 250, "wall": "glass", "wall_g": 100, "at": [12, 7],
+				"contents": {"hydrogen": {"g": 0.015}, )" + more + "}}]}");
+		run(*l, 2.0);
+		const lab::ItemView flask = item(*l, "flask");
+		MESSAGE(more << ": " << lab::grams(flask, "hydrogen") << " g of hydrogen after 2 s, " << lab::grams(flask, "water") << " g of water, " << lab::grams(flask, "steam") << " of steam");
+		CHECK(l->view().conserved);
+		return std::pair{ lab::grams(flask, "hydrogen"), lab::grams(flask, "water") };
+	};
+	const auto dry = left(R"("water": {"g": 0.002})"), speck = left(R"("water": {"g": 0.002}, "sulfuric_acid_aq": {"mol": 1e-9})"), wet = left(R"("water": {"g": 20})");
+	CHECK(dry.second == 0.0);
+	CHECK(speck.second > 0.0);
+	CHECK(speck.second < 1e-5);
+	CHECK(speck.first == doctest::Approx(dry.first).epsilon(1e-3));
+	CHECK(wet.first > 2.0 * dry.first);
+}

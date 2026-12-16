@@ -915,15 +915,26 @@ auto Lab::Impl::set_exchanges() -> void {
 		// smaller of the two). A vessel that holds a liquid keeps to diffusion (the user's choice, 2026-12-01): its gas is
 		// held at its liquid's saturation, a real one's far from it (its evaporation is limited at its surface, which is not
 		// yet rated), and buoyancy would carry that saturated gas away many times faster than water evaporates
-		bool wet = false;
+		// (Stage 548) as far as it has the liquid to: one of less than the gas holds of its vapour is gone before that gas is
+		// changed once, and holds it at nothing. Any at all stopped it: nine quanta of water left in a crucible boiled dry
+		// held its steam in for seconds, and a hundred-thousandth of a degree decided whether they were left
+		double liquid = 0.0, vapour = 0.0; // quanta
+		const CellState &over = world().snapshot_cell(x.cell);
 		for (const CellId c : cells) {
 			const CellState &st = world().snapshot_cell(c);
-			for (size_t k = st.amount.first(); k < st.amount.size() && !wet; k = st.amount.after(k)) {
+			for (size_t k = st.amount.first(); k < st.amount.size(); k = st.amount.after(k)) {
 				const SpeciesDef &def = table().species(SpeciesId{ static_cast<int32_t>(k) });
-				wet = st.amount[k] > 0 && def.phase == Phase::Liquid && !def.wall;
+				liquid += def.phase == Phase::Liquid && !def.wall ? static_cast<double>(st.amount[k]) : 0.0;
 			}
 		}
-		const double inside = wet ? 0.0 : gas_density(x.cell), outside = gas_density(air);
+		const bool wet = liquid > 0.0;
+		for (size_t k = over.amount.first(); wet && k < over.amount.size(); k = over.amount.after(k)) {
+			const SpeciesId of = table().species(SpeciesId{ static_cast<int32_t>(k) }).phase == Phase::Gas ? table().liquid_of(SpeciesId{ static_cast<int32_t>(k) }) : SpeciesId{};
+			const bool lies = of.index >= 0 && std::any_of(cells.begin(), cells.end(), [&](CellId c) { return world().snapshot_cell(c).amount[static_cast<size_t>(of.index)] > 0; });
+			vapour += lies ? static_cast<double>(over.amount[k]) : 0.0;
+		}
+		const double dry = !wet ? 1.0 : vapour > liquid ? 1.0 - liquid / vapour : 0.0; // 1: none, or next to none
+		const double inside = dry > 0.0 ? gas_density(x.cell) : 0.0, outside = gas_density(air);
 		const bool buoyant = knob_on(x, knobs::Knob::ExchangeBuoyancy); // (Stage 269, M5 off: none)
 		double width = 0.02 * g->mouth(), flow = buoyant ? walls::exchange_flow(width, 0.0, inside, outside) : 0.0;
 		if (bore_mm > 0.0) {
@@ -943,6 +954,7 @@ auto Lab::Impl::set_exchanges() -> void {
 				flow *= walls::exchange_left(out_g * 1e-3 / sim->flows_seconds() / inside, width, inside, outside);
 			}
 		}
+		flow *= dry;
 		// (Stage 130) a drained cake on its suction flask: the pump draws the room's air through it, and the air leaves its
 		// pores at their liquid's saturation (a cake's pores meet it closely, as a vessel's open mouth does not): through
 		// its mouth, room air in and the cake's gas out at that rate
