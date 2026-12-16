@@ -14,7 +14,7 @@ are on the M3 Pro, the governor on unless said.
 | 537.6 | A pixel's bubbles read in the lanes that reach it | Built (§3) |
 | 537.7 | An even part of a column is one band however many layers hold it | Built (§3) |
 | 537.8 | Timed again | Done (§4) |
-| 537.9 | The user's look | |
+| 537.9 | The user's look | Signed off 2026-12-16 |
 
 ## 1. The census
 
