@@ -225,6 +225,7 @@
 		{"id": "polystyrene", "formula": "C8H8", "phase": "s", "density": 1.05, "thermo": {"hf_kj": 0, "cp": 126.5, "s0": 0}},
 		{"id": "nylon_66", "formula": "C12H22N2O2", "phase": "s", "density": 1.14, "thermo": {"hf_kj": 0, "cp": 329.2, "s0": 0}},
 		{"id": "pmma", "formula": "C5H8O2", "phase": "s", "density": 1.19, "thermo": {"hf_kj": 0, "cp": 137.0, "s0": 0}},
-		{"id": "pet", "formula": "C10H8O4", "phase": "s", "density": 1.39, "thermo": {"hf_kj": 0, "cp": 223.8, "s0": 0}}
+		{"id": "pet", "formula": "C10H8O4", "phase": "s", "density": 1.39, "thermo": {"hf_kj": 0, "cp": 223.8, "s0": 0}},
+		{"id": "silver_iodide", "formula": "AgI", "phase": "s", "density": 5.68, "grain_um": 1.0, "dissolves": {"log_k": -16.08, "kj": 110}}
 	]
 }
