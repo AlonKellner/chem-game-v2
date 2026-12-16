@@ -1,0 +1,112 @@
+{
+	"format": "chem-smooth-record/1",
+	"id": "calorimeter",
+	"unresolved": 0,
+	"million_samples": 12,
+	"rows": [
+		{
+			"step": 1,
+			"title": "50 mL of the base",
+			"thing": "base",
+			"frames": 23,
+			"eye": 83.2,
+			"tiles": 26
+		},
+		{
+			"step": 1,
+			"title": "50 mL of the base",
+			"thing": "cup",
+			"frames": 1,
+			"eye": 9.1,
+			"tiles": 13
+		},
+		{
+			"step": 1,
+			"title": "50 mL of the base",
+			"thing": "the screen's own",
+			"frames": 3,
+			"eye": 21.2,
+			"tiles": 51
+		},
+		{
+			"step": 2,
+			"title": "Into the cup",
+			"thing": "cup",
+			"frames": 1,
+			"eye": 10.4,
+			"tiles": 1
+		},
+		{
+			"step": 2,
+			"title": "Into the cup",
+			"thing": "cylinder",
+			"frames": 31,
+			"eye": 96.8,
+			"tiles": 31
+		},
+		{
+			"step": 2,
+			"title": "Into the cup",
+			"thing": "the screen's own",
+			"frames": 5,
+			"eye": 11.5,
+			"tiles": 53
+		},
+		{
+			"step": 3,
+			"title": "25 mL of the acid",
+			"thing": "acid",
+			"frames": 21,
+			"eye": 84.6,
+			"tiles": 26
+		},
+		{
+			"step": 3,
+			"title": "25 mL of the acid",
+			"thing": "base",
+			"frames": 1,
+			"eye": 11.4,
+			"tiles": 15
+		},
+		{
+			"step": 3,
+			"title": "25 mL of the acid",
+			"thing": "the screen's own",
+			"frames": 3,
+			"eye": 85.1,
+			"tiles": 51
+		},
+		{
+			"step": 4,
+			"title": "The acid into the cup",
+			"thing": "cup",
+			"frames": 2,
+			"eye": 12.6,
+			"tiles": 13
+		},
+		{
+			"step": 4,
+			"title": "The acid into the cup",
+			"thing": "cylinder",
+			"frames": 15,
+			"eye": 71.9,
+			"tiles": 18
+		},
+		{
+			"step": 4,
+			"title": "The acid into the cup",
+			"thing": "the screen's own",
+			"frames": 2,
+			"eye": 11.1,
+			"tiles": 53
+		},
+		{
+			"step": 6,
+			"title": "Record the highest",
+			"thing": "cup",
+			"frames": 1,
+			"eye": 36.7,
+			"tiles": 5
+		}
+	]
+}

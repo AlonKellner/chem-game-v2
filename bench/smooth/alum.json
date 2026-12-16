@@ -1,0 +1,120 @@
+{
+	"format": "chem-smooth-record/1",
+	"id": "alum",
+	"unresolved": 0,
+	"million_samples": 36,
+	"rows": [
+		{
+			"step": 4,
+			"title": "Foil in base",
+			"thing": "the screen's own",
+			"frames": 3,
+			"eye": 12.4,
+			"tiles": 20
+		},
+		{
+			"step": 6,
+			"title": "Sulfuric acid",
+			"thing": "acid",
+			"frames": 1,
+			"eye": 8.7,
+			"tiles": 1
+		},
+		{
+			"step": 6,
+			"title": "Sulfuric acid",
+			"thing": "the screen's own",
+			"frames": 2,
+			"eye": 15.0,
+			"tiles": 20
+		},
+		{
+			"step": 7,
+			"title": "Into the ice bath",
+			"thing": "beaker",
+			"frames": 1,
+			"eye": 9.8,
+			"tiles": 12
+		},
+		{
+			"step": 7,
+			"title": "Into the ice bath",
+			"thing": "the screen's own",
+			"frames": 2,
+			"eye": 17.7,
+			"tiles": 19
+		},
+		{
+			"step": 8,
+			"title": "Crystals",
+			"thing": "beaker",
+			"frames": 1,
+			"eye": 61.5,
+			"tiles": 10
+		},
+		{
+			"step": 10,
+			"title": "Out of the bath",
+			"thing": "beaker",
+			"frames": 2,
+			"eye": 14.0,
+			"tiles": 5
+		},
+		{
+			"step": 15,
+			"title": "Washed",
+			"thing": "wash",
+			"frames": 1,
+			"eye": 85.8,
+			"tiles": 1
+		},
+		{
+			"step": 17,
+			"title": "Washed again",
+			"thing": "wash",
+			"frames": 1,
+			"eye": 85.8,
+			"tiles": 1
+		},
+		{
+			"step": 19,
+			"title": "Dry on the suction",
+			"thing": "bath",
+			"frames": 1,
+			"eye": 9.3,
+			"tiles": 6
+		},
+		{
+			"step": 20,
+			"title": "Back to the room's temperature",
+			"thing": "the screen's own",
+			"frames": 1,
+			"eye": 78.1,
+			"tiles": 6
+		},
+		{
+			"step": 24,
+			"title": "About 1 g of your alum",
+			"thing": "crucible",
+			"frames": 3,
+			"eye": 110.5,
+			"tiles": 6
+		},
+		{
+			"step": 25,
+			"title": "Over the burner",
+			"thing": "the screen's own",
+			"frames": 1,
+			"eye": 78.1,
+			"tiles": 6
+		},
+		{
+			"step": 27,
+			"title": "Flame off, burner away",
+			"thing": "the screen's own",
+			"frames": 2,
+			"eye": 78.1,
+			"tiles": 6
+		}
+	]
+}

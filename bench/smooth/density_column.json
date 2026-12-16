@@ -1,0 +1,144 @@
+{
+	"format": "chem-smooth-record/1",
+	"id": "density_column",
+	"unresolved": 0,
+	"million_samples": 10,
+	"rows": [
+		{
+			"step": 1,
+			"title": "The densest first",
+			"thing": "the screen's own",
+			"frames": 1,
+			"eye": 23.7,
+			"tiles": 5
+		},
+		{
+			"step": 3,
+			"title": "20 % on it",
+			"thing": "the screen's own",
+			"frames": 2,
+			"eye": 56.2,
+			"tiles": 8
+		},
+		{
+			"step": 5,
+			"title": "10 % on that",
+			"thing": "salt_20",
+			"frames": 1,
+			"eye": 58.4,
+			"tiles": 10
+		},
+		{
+			"step": 5,
+			"title": "10 % on that",
+			"thing": "the screen's own",
+			"frames": 1,
+			"eye": 13.7,
+			"tiles": 5
+		},
+		{
+			"step": 7,
+			"title": "Water on top",
+			"thing": "the screen's own",
+			"frames": 2,
+			"eye": 46.4,
+			"tiles": 8
+		},
+		{
+			"step": 9,
+			"title": "Polypropylene",
+			"thing": "the screen's own",
+			"frames": 1,
+			"eye": 20.7,
+			"tiles": 6
+		},
+		{
+			"step": 9,
+			"title": "Polypropylene",
+			"thing": "water",
+			"frames": 1,
+			"eye": 50.0,
+			"tiles": 9
+		},
+		{
+			"step": 10,
+			"title": "Polyethylene",
+			"thing": "hdpe",
+			"frames": 1,
+			"eye": 20.7,
+			"tiles": 6
+		},
+		{
+			"step": 10,
+			"title": "Polyethylene",
+			"thing": "pp",
+			"frames": 1,
+			"eye": 5.1,
+			"tiles": 6
+		},
+		{
+			"step": 11,
+			"title": "Polystyrene",
+			"thing": "hdpe",
+			"frames": 1,
+			"eye": 5.1,
+			"tiles": 6
+		},
+		{
+			"step": 11,
+			"title": "Polystyrene",
+			"thing": "ps",
+			"frames": 1,
+			"eye": 20.7,
+			"tiles": 6
+		},
+		{
+			"step": 12,
+			"title": "Nylon",
+			"thing": "nylon",
+			"frames": 1,
+			"eye": 5.1,
+			"tiles": 6
+		},
+		{
+			"step": 12,
+			"title": "Nylon",
+			"thing": "ps",
+			"frames": 1,
+			"eye": 5.1,
+			"tiles": 6
+		},
+		{
+			"step": 12,
+			"title": "Nylon",
+			"thing": "the screen's own",
+			"frames": 1,
+			"eye": 20.7,
+			"tiles": 6
+		},
+		{
+			"step": 13,
+			"title": "PMMA",
+			"thing": "pmma",
+			"frames": 2,
+			"eye": 20.7,
+			"tiles": 6
+		},
+		{
+			"step": 14,
+			"title": "PET",
+			"thing": "pet",
+			"frames": 1,
+			"eye": 28.6,
+			"tiles": 7
+		},
+		{
+			"step": 14,
+			"title": "PET",
+			"thing": "the screen's own",
+			"frames": 1,
+			"eye": 20.7,
+			"tiles": 6
+		}
+	]
+}

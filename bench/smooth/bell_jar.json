@@ -1,0 +1,72 @@
+{
+	"format": "chem-smooth-record/1",
+	"id": "bell_jar",
+	"unresolved": 0,
+	"million_samples": 2,
+	"rows": [
+		{
+			"step": 1,
+			"title": "Under the bell jar",
+			"thing": "beaker",
+			"frames": 21,
+			"eye": 104.6,
+			"tiles": 12
+		},
+		{
+			"step": 1,
+			"title": "Under the bell jar",
+			"thing": "jar",
+			"frames": 1,
+			"eye": 10.1,
+			"tiles": 12
+		},
+		{
+			"step": 2,
+			"title": "Pump it down",
+			"thing": "beaker",
+			"frames": 1,
+			"eye": 11.0,
+			"tiles": 10
+		},
+		{
+			"step": 2,
+			"title": "Pump it down",
+			"thing": "jar",
+			"frames": 1,
+			"eye": 11.9,
+			"tiles": 61
+		},
+		{
+			"step": 2,
+			"title": "Pump it down",
+			"thing": "the screen's own",
+			"frames": 3,
+			"eye": 140.1,
+			"tiles": 16
+		},
+		{
+			"step": 3,
+			"title": "It boils, and cools",
+			"thing": "beaker",
+			"frames": 1,
+			"eye": 11.0,
+			"tiles": 11
+		},
+		{
+			"step": 3,
+			"title": "It boils, and cools",
+			"thing": "jar",
+			"frames": 1,
+			"eye": 11.9,
+			"tiles": 61
+		},
+		{
+			"step": 3,
+			"title": "It boils, and cools",
+			"thing": "the screen's own",
+			"frames": 1,
+			"eye": 16.8,
+			"tiles": 4
+		}
+	]
+}
