@@ -232,15 +232,18 @@ int smooth(int argc, char **argv) {
 			std::fprintf(stderr, "chem_tool smooth: %s: %s\n", id.c_str(), why.c_str());
 			return 2;
 		}
-		// the screens' clock their frames': the same picture each time
+		// the machine's clock, which the screens hold their budgets by, made one that goes on a quarter of a millisecond
+		// each time it is asked: the same run each time, and a budget that ends (Stage 529: one that stood still through a
+		// frame let the readout's colour reader send every ray it may at every frame, a third of the walk's time)
 		double clock_ms = 0.0;
-		pupil->ui->set_clock([&clock_ms] { return clock_ms; });
+		const auto clock = [&clock_ms] { return clock_ms += 0.25; };
+		pupil->ui->set_clock(clock);
 		lab::SmoothScreen screen(*pupil->ui, [&] {
 			std::string refused;
 			std::unique_ptr<lab::Pupil> other = lab::Pupil::open(*bench, *tutorial, true, refused);
 			std::unique_ptr<lab::Ui> ui = other ? std::move(other->ui) : nullptr;
 			if (ui) {
-				ui->set_clock([&clock_ms] { return clock_ms; });
+				ui->set_clock(clock);
 			}
 			return ui;
 		});
@@ -271,7 +274,6 @@ int smooth(int argc, char **argv) {
 				return;
 			}
 			++frames;
-			clock_ms += seconds * 1000.0;
 			const size_t found_before = walk.report().found.size();
 			if (dry) {
 				pupil->ui->frame(seconds);
@@ -347,6 +349,13 @@ int smooth(int argc, char **argv) {
 			}
 			std::printf("  %s\n", verdict.empty() ? "SM1 holds" : verdict.c_str());
 			if (std::getenv("LAB_SMOOTH_STUDY") != nullptr) {
+				for (size_t k = 0; k < r.found.size() && k < 24; ++k) { // (what differed of itself in its shortest frame: SmoothMove::differ)
+					std::printf("  found %zu differs in:", k + 1);
+					for (const auto &[body, kinds] : r.found[k].move.differ) {
+						std::printf(" %g:%llu", static_cast<double>(body), static_cast<unsigned long long>(kinds));
+					}
+					std::printf("\n");
+				}
 				// what each found's two scenes differ by, body by body: its rectangle's move and its other numbers
 				namespace L = lab::optics_layout;
 				for (size_t k = 0; k < r.found.size() && k < 3; ++k) {
