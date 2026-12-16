@@ -105,8 +105,9 @@ Bench bench(double air_mol, double fraction, double kelvin, const std::vector<Wa
 	std::string why;
 	std::optional<World> world = b.build(&why);
 	REQUIRE_MESSAGE(world.has_value(), why);
-	for (const EdgeId f : faces) {
-		REQUIRE(world->set_deposit(f, face) == Refusal::None);
+	for (size_t at = 0; at < faces.size(); ++at) {
+		// (`face` iodine's own at its film's: the edge's is a vapour of DEPOSIT_DIFFUSION's, Stage 441)
+		REQUIRE(world->set_deposit(faces[at], face / deposit_share(builtin_species(), builtin::iodine_vapour, 0.5 * (kelvin + walls[at].kelvin))) == Refusal::None);
 	}
 	Bench out{ Simulation(std::move(*world), shipped()), gas, cells, faces };
 	out.sim.set_checking(true);
@@ -277,6 +278,45 @@ TEST_CASE("WD1: a wall's face moves its gas down the gas's fraction from its sat
 	}
 }
 
+TEST_CASE("deposits: each vapour meets a wall at its own coefficient, by how it diffuses: steam in the gas does not hurry iodine, and takes its own (Stage 441)") {
+	// iodine's vapour over a wall at 5 C in dry air, then with steam among it; (until then both went at the quicker's: iodine
+	// 2.1 times too fast in the room's air)
+	const double face = 1e-5, x0 = table_sublimation(333.15) / P_ATMOSPHERE;
+	const auto first = [&](double steam_mol) {
+		Bench b = bench(0.0366, x0, 333.15, { Wall{ 278.15, 0.0, 1.0 } }, face);
+		if (steam_mol > 0.0) {
+			World::Builder w(builtin_species());
+			const CellId gas = w.add_cell("gas"), wall = w.add_cell("wall");
+			w.set_amount(gas, builtin::nitrogen, mol(0.79 * (0.0366 - steam_mol))).set_amount(gas, builtin::oxygen, mol(0.21 * (0.0366 - steam_mol)));
+			w.set_amount(gas, builtin::iodine_vapour, mol(x0 / (1.0 - x0) * 0.0366)).set_amount(gas, builtin::steam, mol(steam_mol));
+			w.set_temperature(gas, 333.15);
+			w.set_amount(wall, builtin::glass, mol(1.0)).set_temperature(wall, 278.15);
+			const EdgeId edge = w.add_edge(wall, gas, PHASES_NONE, 0.0);
+			std::string why;
+			std::optional<World> world = w.build(&why);
+			REQUIRE_MESSAGE(world.has_value(), why);
+			REQUIRE(world->set_deposit(edge, face / deposit_share(builtin_species(), builtin::iodine_vapour, 305.65)) == Refusal::None);
+			b = Bench{ Simulation(std::move(*world), shipped()), gas, { wall }, { edge } };
+			b.sim.set_checking(true);
+			b.sim.set_step_seconds(0.25);
+		}
+		b.sim.step();
+		const World &w = b.sim.world();
+		return std::pair{ w.amount(b.walls[0], builtin::iodine).mol(), w.amount(b.walls[0], builtin::water).mol() };
+	};
+	const double steam = 0.05 * 0.0366;
+	const auto [dry, none] = first(0.0);
+	const auto [damp, water] = first(steam);
+	MESSAGE("a quarter of a second: iodine " << dry * 1e9 << " nmol in dry air, " << damp * 1e9 << " in damp; water " << water * 1e9 << " nmol");
+	CHECK(none == 0.0);
+	CHECK(damp == doctest::Approx(dry).scale(0.0).epsilon(0.005));
+	// water's own: its coefficient over iodine's as the two thirds' power of their diffusion's
+	const double ratio = deposit_share(builtin_species(), builtin::steam, 305.65) / deposit_share(builtin_species(), builtin::iodine_vapour, 305.65);
+	const double own = face * ratio * P_ATMOSPHERE / (GAS_CONSTANT * 305.65) * (steam / (0.0366 * (1.0 + x0)) - 872.6 / P_ATMOSPHERE) * 0.25; // (872.6 Pa: water's at 5 C)
+	CHECK(ratio > 1.8);
+	CHECK(water == doctest::Approx(own).scale(0.0).epsilon(0.02));
+}
+
 TEST_CASE("deposits: a liquid holds its gas for the walls only where there is as much of it as they take or give in the step: the quanta left in a gas gone dry hold nothing (Stage 441)") {
 	// a wall's dew boiling off into a hot gas, over a trace of water or over a pool of it
 	struct Run {
@@ -295,7 +335,7 @@ TEST_CASE("deposits: a liquid holds its gas for the walls only where there is as
 		std::string why;
 		std::optional<World> world = b.build(&why);
 		REQUIRE_MESSAGE(world.has_value(), why);
-		REQUIRE(world->set_deposit(face, 2e-5) == Refusal::None);
+		REQUIRE(world->set_deposit(face, 2e-5 / deposit_share(builtin_species(), builtin::steam, 0.5 * (gas_kelvin + wall_kelvin))) == Refusal::None);
 		Simulation sim(std::move(*world), shipped());
 		sim.set_checking(true);
 		sim.set_step_seconds(1.0 / 60.0);

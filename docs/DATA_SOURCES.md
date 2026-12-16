@@ -3820,8 +3820,8 @@ entropies and heat capacities, already in `species.json`, give ice's saturation 
 Meteorol. Soc.* 131 (2005) 1539, eq. 7 (`ln p = 9.550426 − 5723.265/T + 3.53068 ln T − 0.00728332 T`, Pa, from 110 K):
 611.657 Pa at 273.16 K, 259.892 at 263.15, 103.252 at 253.15, 38.0122 at 243.15; the tables give 612.033, 260.167,
 103.380 and 38.045, within 0.12 % (`test_measured.cpp`, "measured: ice's vapour pressure"). Under 0 °C it lies under
-supercooled water's: frost, not dew, on a wall there. `ice_sublimation` (`reactions.json`) has no rate law: it runs
-only at a wall's face (in a vessel, ice and water go by freezing and evaporating). Confidence: high.
+supercooled water's: frost, not dew, on a wall there. `ice_sublimation` is Stage 532's,
+made with the table. Confidence: high.
 
 **What a face holds before its drops run (measured, two papers; design between them).** `walls.json` `dew`:
 
@@ -4145,7 +4145,7 @@ borrow another salt's (the copper ammines with sulfate, iron(III) with nitrate, 
 
 ## Estimators (Stage 519)
 
-The numbers of `data/estimators.json`, read on 2026-12-15. Nothing in play reads them yet. Each law is held to an example
+The numbers of `data/estimators.json`, read on 2026-12-15. (Stage 532: a liquid's other phases are made by them where its row gives nothing.) Each law is held to an example
 its own source works, and each method is scored on the game's measured and calibrated rows (`docs/TDD_519_ESTIMATORS.md`).
 **Gated:** `estimate: each law gives its source's own example (Stage 519)`; ctest `estimates_holdout`.
 
@@ -4183,3 +4183,23 @@ The NIST Chemistry WebBook is Standard Reference Data too ("All rights reserved"
 (`facts`) and holds no extract of it. Three entries were under restricted terms until Stage 520 (the lamps' and the flames'
 lines an extract of NIST's Atomic Spectra Database, iodine vapour's spectrum under CC BY-NC-SA 2.5): they are replaced
 (`docs/TDD_520_OPEN_SPECTRA.md`), and none is now. The checker refuses another unless it says why it is kept.
+
+## A substance's phases (Stage 532)
+
+`docs/TDD_532_PHASE_SIBLINGS.md`; GAME_SPEC §8, "A substance's phases". Fetched 2026-12-16.
+
+| Value | Used | Source | Gate | Confidence |
+|---|---|---|---|---|
+| Each liquid's melting point and heat of fusion (`species.json`, `melts`) | ethanol −114.15 °C, 4.931 kJ/mol; acetone −96.53 °C, 5.715; cyclohexane 6.67 °C, 2.6769; dodecane −9.56 °C, 36.836 | NIST WebBook's phase-change rows, each by calorimetry: Haida, Suga and Seki 1977 (159.00 K); Kelley 1929 (176.62 K); Ruehrwein and Huffman 1943 (279.82 K); Finke, Gross, Waddington and Huffman 1954 (263.59 K) | `measured: each liquid's solid melts where it was measured to, with the heat it was measured to take (Stage 532)` | high |
+| Mercury's | −38.83 °C, 2.2953 kJ/mol | Busey and Giauque 1953 (*J. Am. Chem. Soc.* 75, 806), 2295.3 ± 0.8 J/mol, as a review of calorimetry's reference materials retains it | the same | high |
+| Solid mercury's density | 14.182 g/cm³ | Its rhombohedral cell at the triple point, a 347.64 pm and c 673.20 pm in the hexagonal setting, three atoms, as Wikipedia's *Mercury (element)* tabulates it; 14.184 is printed elsewhere | (the same: denser than its melt) | medium (secondary) |
+| Solid cyclohexane's density | 0.8456 g/cm³ | Its plastic crystal's cubic cell, a = 8.712 Å at 255 K, four molecules: *IUCrData* 2023, 8, x230114 | (the same: denser than its melt) | high |
+| Solid acetone's heat capacity | 96 J/(mol K) | Maass and Walbauer 1925, at 173 K, by NIST WebBook | the same | medium |
+| Dodecane's supercooling | 3 K | Bulk dodecane by calorimetry, about 3 °C: *Oil Gas Sci. Technol.* 2018, ogst170116 (the page refuses automated reading: one line of it was read, in a search's results) | `phases: a liquid cooled past its freezing point supercools as it was measured to, …` | low |
+| Cyclohexane's supercooling | 0.1 K | Read off a cooling curve: a glass tube in an ice bath, stirred, some 2 K a minute, a dip of less than 0.1 K under 6.52 °C (University of Calgary, general chemistry, Experiment 15, Figure 15-1; www2.chem21labs.com/labfiles/uofc_gl15_lab.pdf). A 2 mm droplet that touches nothing goes to about 0 °C first (arXiv 2505.22001, Figure 3b) | the same | medium: one tube's |
+| A solid's density where none is measured | 1.12 of its liquid's | Goodman, Wilding, Oscarson and Rowley 2004 (*J. Chem. Eng. Data* 49, 1512): ρs = (1.28 − 0.16 T/Tt) ρl(Tt), organic compounds, some 6 %; the equation as the `chemicals` library documents it. Solid cyclohexane by it 0.867 against 0.846 measured (2.5 %) | `phase family: what it makes stands after all the data lists, …` | medium |
+| A solid's heat capacity where none is measured | the sum of its atoms' | Kopp's rule ("Estimators") | `estimate: each law gives its source's own example (Stage 519)` | medium |
+| A liquid's melting and boiling points, heats of fusion and vaporization where its row gives none | the sum of its groups' | Joback and Reid 1987 (*Chem. Eng. Commun.* 57, 233), as Wikipedia's *Joback method* tabulates them; acetone by them boils at 322.11 K, melts at 173.5 K, takes 29.018 and 5.125 kJ/mol | `estimate: each law gives its source's own example (Stage 519)`; `bench/estimates/holdout.json`: on the four liquids with a structure, root mean square, boiling 12 K, vaporization 2.8 kJ/mol, melting 59 K (cyclohexane 111 K low), fusion 5.0 kJ/mol | medium; melting low |
+| A first crystal where its liquid's supercooling is not given | 0.0114 of its melting point under it; 1.0588e13 a kilogram a second; a barrier whose exponent is 22.9 there | **calibrated**: dodecane's share (3 K of 263.59), between cyclohexane's (0.0004) and water's (0.0383); the rest water's (Wilson and Haymet 2016; "Ice") | `phases: the family's surface step …` | low |
+| A solid's grains and its surface in its melt | 100 µm; 1e5 mol/m²/s | **calibrated**: ice's ("Ice") | `phases: a liquid cooled past its freezing point …` | low |
+| A solid's sublimation | its vapour pressure's flux into vacuum, every molecule sticking | Hertz and Knudsen, as iodine's row has it ("Iodine") | `phases: the family's surface step …`; `phases: ice in dry gas …` (259.9 Pa over ice at −10 °C, IAPWS R14-08's equation) | medium |

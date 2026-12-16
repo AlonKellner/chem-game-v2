@@ -337,33 +337,25 @@ auto Lab::Impl::leave_bath(int inner) -> void {
 }
 
 auto Lab::Impl::deposit_of(double gas_face, double film_k, CellId gas, CellId ring) const -> double {
-	double deposit = 0.0;
 	if (!(gas_face > 0.0) || !(film_k > 0.0)) {
 		return 0.0;
 	}
-	// (by what the two hold, not by the table's list: Stage 525's rule)
-	const auto take = [&](SpeciesId vapour) { // (h_m is h's times a property of the gas alone: h A in, h_m A out)
-		deposit = std::max(deposit, walls::mass_coefficient_in_air(gas_face, film_k, chem::gas_diffusion(table(), vapour, film_k)));
+	// (by what the two hold, not by the table's list: Stage 525's rule; as a vapour in the gas, as a condensate on the ring)
+	const auto holds = [&](CellId cell, bool vapour) {
+		const SparseCounts &held = world().snapshot_cell(cell).amount;
+		for (size_t s = held.first(); s < held.size() && !deposits_of.empty(); s = held.after(s)) {
+			for (const int32_t at : deposits_of[s]) {
+				const auto &[gas_of, condensed] = deposits[static_cast<size_t>(at)];
+				if ((vapour ? gas_of : condensed).index == static_cast<int32_t>(s)) {
+					return true;
+				}
+			}
+		}
+		return false;
 	};
-	const SparseCounts &in_gas = world().snapshot_cell(gas).amount;
-	for (size_t s = in_gas.first(); s < in_gas.size() && !deposits_of.empty(); s = in_gas.after(s)) {
-		for (const int32_t at : deposits_of[s]) {
-			if (deposits[static_cast<size_t>(at)].first.index == static_cast<int32_t>(s)) {
-				take(SpeciesId{ static_cast<int32_t>(s) });
-				break;
-			}
-		}
-	}
-	const SparseCounts &on_ring = world().snapshot_cell(ring).amount;
-	for (size_t s = on_ring.first(); s < on_ring.size() && !deposits_of.empty(); s = on_ring.after(s)) {
-		for (const int32_t at : deposits_of[s]) {
-			const auto &[vapour, solid] = deposits[static_cast<size_t>(at)];
-			if (solid.index == static_cast<int32_t>(s) && in_gas[static_cast<size_t>(vapour.index)] <= 0) {
-				take(vapour);
-			}
-		}
-	}
-	return deposit;
+	// (h_m is h's times a property of the gas alone: h A in, h_m A out; for a vapour of DEPOSIT_DIFFUSION, the kernel's
+	// own share for each: chem::deposit_share)
+	return holds(gas, true) || holds(ring, false) ? walls::mass_coefficient_in_air(gas_face, film_k, chem::DEPOSIT_DIFFUSION) : 0.0;
 }
 
 auto Lab::Impl::set_walls() -> void {

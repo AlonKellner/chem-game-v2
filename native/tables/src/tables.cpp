@@ -6,6 +6,7 @@
 #include "chem/formula.hpp"
 #include "chem/math.hpp"
 #include "detail.hpp"
+#include "phases.hpp"
 
 #include <algorithm>
 #include <array>
@@ -132,12 +133,24 @@ bool is_identifier(const std::string &s) {
 	return true;
 }
 
-const PhaseName PHASES[] = {
+constexpr PhaseName PHASES[] = {
 	{ "s", chem::Phase::Solid, "Phase::Solid" },
 	{ "l", chem::Phase::Liquid, "Phase::Liquid" },
 	{ "g", chem::Phase::Gas, "Phase::Gas" },
 	{ "aq", chem::Phase::Aqueous, "Phase::Aqueous" },
 };
+
+} // namespace
+
+const PhaseName &detail::phase_of(chem::Phase phase) {
+	const PhaseName *out = &PHASES[0];
+	for (const PhaseName &p : PHASES) {
+		out = p.phase == phase ? &p : out;
+	}
+	return *out;
+}
+
+namespace {
 
 void read(const Files &files, TableSet &set) {
 	// ---- elements
@@ -348,6 +361,7 @@ void read(const Files &files, TableSet &set) {
 			}
 			row.molar_volume = static_cast<double>(mass_ug) * 1e-6 / row.density * 1e-6;
 		}
+		detail::read_passes(s, row, species_file); // (Stage 532)
 		for (const SpeciesRow &other : species) {
 			if (other.id == row.id) {
 				fail(species_file, "species " + row.id + " is listed twice");
@@ -358,6 +372,8 @@ void read(const Files &files, TableSet &set) {
 		}
 		species.push_back(row);
 	}
+
+	detail::add_phases(files, set, names); // (Stage 532) the solids and vapours its liquids lack
 
 	// (Stage 470) two species may share a formula and a phase where something tells them apart: their structures
 	// (each a smiles, of different constitutions) or their forms (an isomer's or a solid form's name)
@@ -968,6 +984,7 @@ void read(const Files &files, TableSet &set) {
 		}
 		reactions.push_back(row);
 	}
+	detail::add_phase_changes(files, set); // (Stage 532) the changes of phase none of them is
 
 	// (Stage 110) the couples at an electrode (data/electrodes.json): each written as its reduction with its electrons
 	// ("Zn+2(aq) + 2 e- -> Zn(s)"), built through HalfReaction::make, so one that does not balance in its elements, or

@@ -530,7 +530,7 @@ auto Ui::Impl::compose() -> void {
 							// place, on the face as the vessel is drawn; an inside coat's from where its liquid meets the glass
 							double above = 0.0;
 							if (!coats.front().outside && v.liquid_ml > 0.0) {
-								const double sediment = (1.0 - std::min(std::max(v.suspended, 0.0), 1.0)) * v.solid_ml;
+								const double sediment = v.sediment_ml();
 								const contents::Lying l = contents::lying(*g, 0.0, std::max(v.condensed_ml - sediment, 0.0) + v.displaced_ml, sediment, v.vortex, 1,
 										optics_liquid(v.capillary_cm, v.wall_cos, v.dry_cos, false));
 								above = l.liquid ? l.liquid_level + std::max({ l.edge_lo.height, l.edge_hi.height, 0.0 }) : 0.0;

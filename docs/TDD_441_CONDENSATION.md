@@ -33,6 +33,9 @@ The user's ask: Stage 425's Next and roadmap T-LIQ-17 ("generalized condensation
   `ice_sublimation` (`H2O(s) -> H2O(g)`, no kinetics). As a rated reaction (a surface law at Hertz and Knudsen's
   rate, the first try) it gave a vessel of salted ice a path ice -> steam -> brine past the melting's own rate, and
   as an equilibrium it would freeze supercooled water from its steam past water_freezing's nucleation.
+  Since the merge with Stage 532 the row is gone: the family of phase changes makes `ice_sublimation` with that
+  surface law, and its rule (a solid wet with its own melt gives no vapour) closes the path through the brine. Its
+  vapours' changes are walls' pairs too, so cyclohexane's vapour, say, frosts a wall under 6.5 C.
 - `deposit_on_walls`: a vapour with several pairs is relaxed once, toward the least saturation over its pairs at
   each wall's temperature; it deposits as that pair's condensed species and is given back from that one first. A
   single pair (iodine's) is Stage 425's arithmetic to the bit.

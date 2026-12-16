@@ -173,7 +173,8 @@ struct Edge {
 	// the gas leaves with the rest. -1: none (a gas leaves at its cell's temperature)
 	int32_t exhaust = -1;
 	// (Stage 425, GAME_SPEC §11 "Deposits") a wall's face to a gas: `a` the wall's cell (a ring of a vessel's glass), `b`
-	// the gas's; its mass-transfer coefficient times the face's area, m^3/s (h_m A; 0: none). Each gas of a reaction that
+	// the gas's; its mass-transfer coefficient times the face's area, m^3/s (h_m A; 0: none),
+	// for a vapour of DEPOSIT_DIFFUSION, each vapour's own that times its deposit_share (chem/thermo.hpp; Stage 441). Each gas of a reaction that
 	// deposits on walls (Kinetics::walls) crosses down its mole fraction's difference from its saturation over its solid
 	// at the wall's temperature, made the wall's solid; the wall's deposit sublimes back where the gas is under it
 	// (Simulation::deposit_on_walls). An edge of no phase: the gas it takes or gives alone crosses it, its change of

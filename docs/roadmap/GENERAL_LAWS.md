@@ -2,7 +2,7 @@
 
 **Stage:** 466 (2026-12-14), docs only. The user asked for the track and approved its plan on 2026-12-14. Each
 stage's scope is still the user's when it is taken. Requirements: `REQUIREMENTS.md`, R-GEN-1 to R-GEN-4 (source U8).
-Stages: `ROADMAP.md`, T-GEN-1 to T-GEN-12, on the foundations T-FND-1 to T-FND-7 it shares with `PACKS.md`.
+Stages: `ROADMAP.md`, T-GEN-1 to T-GEN-13, on the foundations T-FND-1 to T-FND-7 it shares with `PACKS.md`.
 
 It describes main at 43d2fd9b (GAME_SPEC 0.461.0). Nothing here is built.
 
@@ -202,7 +202,7 @@ on alum and the bell jar, the two slowest experiments.
 | Label | Scope | Bit/Δ | Size | Needs |
 |---|---|---|---|---|
 | T-GEN-1 | **Estimators and their hold-out:** the interface, the bake's step, `chem_tool estimate`, the score kept and held. None used in play yet. **Stage 519:** the methods below that are scored; a bake's step comes with the first stage that reads one (T-GEN-2) | Bit | M | T-FND-3 |
-| T-GEN-2 | **Phase siblings and molecular thermodynamics:** a species' other phases on demand; any liquid evaporates, boils and freezes; a vapour pair only where its saturation holds at a cold wall | Δ where a sibling was missing | L | T-GEN-1 |
+| T-GEN-2 | **Phase siblings and molecular thermodynamics:** a species' other phases on demand; any liquid evaporates, boils and freezes; a vapour pair only where its saturation holds at a cold wall. **Stage 532** (`docs/TDD_532_PHASE_SIBLINGS.md`): a liquid's solid and vapour, made with the table; molten solids wait for T-FND-6 | Δ where a sibling was missing | L | T-GEN-1 |
 | T-GEN-3 | **Ionic solids on demand,** with density, index and habit; anchors, each gated | Δ | L | T-GEN-1, T-FND-5 |
 | T-GEN-4 | **Families I, the fast network:** dissolution and precipitation, proton transfer, gas dissolution; the screen and the margin of §3.3; listed reactions override; notices by the second | Δ | L | T-GEN-3, T-FND-6; T-LIQ-20 if taken |
 | T-GEN-5 | **Families II, default kinetics:** dissolution by transport, nucleation from an estimated tension, decompositions by their heat | Δ | L | T-GEN-4; Stage 463, T-CORE-6's rest, T-CORE-7's rated step |
@@ -213,6 +213,7 @@ on alum and the bell jar, the two slowest experiments.
 | T-GEN-10 | **Optics defaults:** the molar refractions Stage 460's model lacks; a salt's colour from its ions'; a powder by Stage 457's law in three classes; an index that follows composition moves a body's shape key only where the picture would move | Δ, the picture | M | T-FND-2; Stages 457 and 460 landed |
 | T-GEN-11 | **The any-combination gate:** the survey, the oracles' scores, the blind survey. It starts with T-GEN-4 and grows with each stage; on dispatch and nightly, never per land | Bit | M | T-GEN-4 (the blind survey: T-PACK-7) |
 | T-GEN-12 | **The player's side:** generated names; an "estimated" mark with method and error in readouts, about cards, the inspector and the trust page; a level's rule `chemistry: measured_only`; "a new substance by formula" in the author mode (T-ED-6's fictional reagents, now estimated) | — | M | T-GEN-4 |
+| T-GEN-13 | **Real gases:** an equation of state for a gas (a cubic one, Peng and Robinson's or Soave's, from each species' critical point, estimated where none is measured) in place of the ideal law: a critical point, supercritical fluids, liquid carbon dioxide, a compressed gas's volume and heat right past some ten bar. One potential for the gas and its liquid, so the second law holds. With it, vessels that hold the pressure (a gas cylinder, an autoclave), or nothing in the lab shows it: glassware bursts at 1 to 3 bar. Asked of T-GEN-2 (Stage 532), put here by the user, 2026-12-16 | Δ | L | T-FND-6, T-GEN-2 |
 
 ## 6. What every stage keeps
 

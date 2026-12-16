@@ -7,7 +7,7 @@
   - **Every vapour by its phase.** Every reaction of one condensed species to its own gas, whatever its law, is a
     wall's pair (datagen): a vapour deposits on a wall colder than its saturation as the liquid or the solid whose
     saturation is the least there. Water's dew over 0 C, frost under it; iodine as Stage 425 had it, to the bit.
-    `ice_sublimation` has no law of its own: only at a wall's face.
+    So do the changes of phase Stage 532 makes: ice's, and the solids' of the liquids that freeze.
   - **The room's air on every outside.** Each ring's outside is a face to the room's 45 % humid air. A 250 mL beaker
     of ice water takes 89 mg of dew in ten minutes, and the room's air loses as much.
   - **Held, then runs.** A ring's liquid condensate is held up to some 0.1 mm (Beysens's coverage, caps sliding at
@@ -29,6 +29,24 @@
     A dish cooling at 80 C takes 78 steps in two minutes again (195 with the walls' dew counted as unforeseen).
   - Records: the pressure session's stoppered flask cools to 70 C in 779 s (1306 s): its steam condenses on its
     walls. The demo's flask keeps 0.7 g more water; its distillate is 0.5 g more.
+
+## Unreleased (2026-12-16, Stage 532; every liquid freezes, and ice gives its vapour to dry air)
+
+- `docs/TDD_532_PHASE_SIBLINGS.md` (T-GEN-2; GAME_SPEC §8 "A substance's phases"; R-GEN-1).
+  - **Cyclohexane freezes in an ice bath,** at 6.67 °C, and dodecane in ice and salt, at −9.56 °C, each to white crystals
+    that sink in it and melt again. Ethanol, acetone and mercury freeze too, colder than a bench gets.
+  - **Ice gives its vapour to dry air** without melting, as iodine's crystals do: 260 Pa over it at −10 °C.
+  - **A liquid a pack brings needs only its structure:** its solid and its vapour are made from it, and it evaporates,
+    boils and freezes. Measured values in its row come first, and a change of phase that is listed stands.
+  - **Ice at −10 °C is dry.** A few ng of supercooled water stayed on it and gave the beaker's wall a whole liquid's
+    contact; it goes as vapour now, so ice warms more slowly until it melts (the heating curve's).
+  - Two liquids that lie apart come each to its own vapour's balance: the cell's solve held both in one sum.
+  - No layer is thinner than a molecule, so a film drying in a vessel no longer holds the steps short.
+  - Pressure moves every one of these, as it did boiling: ice melts 0.0075 K colder an atmosphere, now held by a test.
+  - A first crystal's rate counts the liquid's own mass; it took every liquid's for water's.
+  - Four more estimated quantities are scored on the data's own rows: boiling points 12 K off, heats of vaporization 2.8
+    and of fusion 5.0 kJ/mol, melting points 59 K (root mean square). The melting points and heats of fusion in play are all
+    measured.
 
 ## 0.534.1 (2026-12-15, Stage 515; what held alum's slowest samples)
 

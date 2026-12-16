@@ -717,6 +717,7 @@ private:
 	void stratify(const Column &column);
 	// (Stage 426, GAME_SPEC §6 Its weight) a column's potential energy, J, its surface's height `surface` (m: as it is,
 	// where negative, and set to it), and what its process moved booked on gravity's edges against `before`
+	double column_breadth(const Column &col) const; // (Stage 532) the cross-section a film in it lies over
 	double column_potential(const Column &column, double &surface);
 	void weigh_column(const Column &column, double before, double surface, const std::vector<uint64_t> &revisions, double unweighed = 0.0);
 	// (Stage 428, GAME_SPEC §6 The head in a column) each layer's head (CellMeta::head) kept from its column, as a step
@@ -746,7 +747,7 @@ private:
 	std::vector<Reaction> reactions_; // with a rate law
 	std::vector<Reaction> equilibria_; // of the equilibrium law
 	// (Stage 441) every pair of a condensed species and its own gas (Kinetics::walls), whatever its law: what a wall's face
-	// trades (deposit_on_walls); one with no law (ice's sublimation) acts nowhere else
+	// trades (deposit_on_walls)
 	std::vector<Reaction> walls_;
 	// (Stage 525's rule, GAME_SPEC §19) them by vapour, in the species' order, each with its pairs' places in walls_; and by
 	// species (a vapour, a condensed one) the places in wall_groups_ that name it: what a gas or its walls hold is asked, no other
@@ -756,6 +757,9 @@ private:
 	// (Stage 525, GAME_SPEC §19 "Cost by what a cell holds") the two lists by species (chem/reaction_index.hpp)
 	void index_reactions();
 	ReactionsBySpecies rated_by_, fast_by_;
+	// (Stage 532, GAME_SPEC §7 "A solid and its own gas") by rated reaction: for a solid's sublimation the species that is
+	// its own liquid (the one its gas is in equilibrium with), else -1
+	std::vector<int32_t> own_liquid_;
 	std::vector<uint64_t> could_, could_rate_; // project()'s and react()'s scratch
 	std::vector<uint64_t> remained_; // by cell and rated reaction, as bits: which may carry a remainder
 	bool remained_known_ = false; // (not after a restore: found again)

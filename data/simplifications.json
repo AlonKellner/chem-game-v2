@@ -385,6 +385,19 @@
 			"error": "Its vapour pressure within 0.5 % of JANAF's from 25 to 77 C and 3 % of the triple point's 12.07 kPa; real crystals, flat and clumped, a share slower or faster than spheres of their mass, and stirred or warm air faster than still; crystals heated past 113.6 C stay crystals; crystals in water neither dissolve (0.33 g/L) nor give the water a colour"
 		},
 		{
+			"id": "phases_made",
+			"about": "model",
+			"touches": [
+				"species:cyclohexane",
+				"species:dodecane",
+				"species:ethanol",
+				"species:acetone",
+				"species:mercury"
+			],
+			"text": "A liquid's solid that no row lists is made from its melting point and heat of fusion (Stage 532): one solid form, a constant heat capacity (Kopp's sum where none was read), a density of 1.12 of the liquid's where none was read; a liquid whose supercooling was not read supercools by dodecane's share of its melting point (1.1 %); it freezes as ice does, a mush of 100 µm grains, white; a solid does not melt to a liquid the table lacks (iodine, the metals)",
+			"error": "The melting point and heat of fusion are the measured ones, so a mixture's freezing point is as good as its activities; a solid's volume within some 6 % and its heat capacity some 10 to 20 % off; a first crystal some kelvins early or late: real ones depend on the glass and the dust; cyclohexane's change of crystal form at -87 C is not made"
+		},
+		{
 			"id": "cold_wall_deposits",
 			"about": "model",
 			"touches": [
@@ -410,7 +423,7 @@
 				"reaction:water_vaporization",
 				"reaction:ice_sublimation"
 			],
-			"text": "Dew on a wall (Stage 441): a ring's condensate is one pool on one side of its glass, the side whose gas holds the more of its vapour, given back only to that side; it holds on the glass up to one hold a ring (Beysens's coverage of caps of the liquid's angle, sliding at 0.3745 of its capillary length: 108 g/m^2 for water), every drop of a mean size, and what is past it runs at once into its vessel, what it stands in, or the bench's puddle; a ring holds no fast equilibrium of its own (nothing boils on a wall); ice sublimes and frost deposits only at a wall's face, never in a vessel; a wall whose heat capacity is off (H7) keeps its temperature and takes no dew",
+			"text": "Dew on a wall (Stage 441): a ring's condensate is one pool on one side of its glass, the side whose gas holds the more of its vapour, given back only to that side; it holds on the glass up to one hold a ring (Beysens's coverage of caps of the liquid's angle, sliding at 0.3745 of its capillary length: 108 g/m^2 for water), every drop of a mean size, and what is past it runs at once into its vessel, what it stands in, or the bench's puddle; a ring holds no fast equilibrium of its own (nothing boils on a wall); a ring's frost gives its vapour only by its face; a wall whose heat capacity is off (H7) keeps its temperature and takes no dew",
 			"error": "The hold within some 40 %; drops of one size run all together where real ones grow, merge and slide one at a time; a wall's dew on both its faces at once, rare (a ring colder than the gas on both sides), is pooled on one; a film of a liquid that wets glass (ethanol) runs as it comes, not as a draining film"
 		},
 		{
@@ -729,7 +742,7 @@
 			"touches": [
 				"species:ice"
 			],
-			"text": "Ice (Stage 71): its growth into a supercooled liquid a mush of 100 µm grains, not dendrites; a floating solid drawn as a sediment on the floor and counted whole in its vessel; no sublimation; no hydrohalite; (Stage 341) Pitzer's parameters below 0 °C as their fit over 0 to 100 °C extends; (Stage 490) its pieces melting at rest by the heat each takes from its own share of the liquid, a sphere in a concentric sphere",
+			"text": "Ice (Stage 71): its growth into a supercooled liquid a mush of 100 µm grains, not dendrites; a floating solid drawn as a sediment on the floor and counted whole in its vessel; (Stage 532) its vapour given off as it diffuses from each piece through still air, and none from a piece wet with its own melt, however little (the melt evaporates); no hydrohalite; (Stage 341) Pitzer's parameters below 0 °C as their fit over 0 to 100 °C extends; (Stage 490) its pieces melting at rest by the heat each takes from its own share of the liquid, a sphere in a concentric sphere",
 			"error": "A tube's recalescence takes seconds where a dendrite's takes less; a brim-full glass with ice spills 9 % of the ice's volume more than it would; ice and salt meet at −26 °C, not −21.1 (with no hydrohalite, the anhydrous salt's own eutectic, near 6 mol/kg); sodium chloride's freezing points 1 % off to 2 mol/kg, 1.4 % at 4 (Stage 341; 3 % and 9 % before); pieces that touch, and the water's natural convection about them, are not counted"
 		},
 		{
