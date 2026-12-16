@@ -17,7 +17,7 @@ under. By phase: "opening" (the menu, the row, the bench fitted), "acting" (a pe
   census.py --close [--only ID,...] [--seconds S] [--read]     # (Stage 537) each experiment's busiest vessel seen close
   census.py --self-test
 
---close (Stage 537, `make census CLOSE=1`): the person plays for at most CLOSE_SECONDS, then the vessel there is the most to
+--close (Stage 537, `make census CLOSE=1`): the person plays for CLOSE_SECONDS and on to their next wait on the lab, then the vessel there is the most to
 see in (lab::busiest) is seen 2.4 and 6 times closer (data/plays/census_close.json): each view's arrival (its first frame
 and the mean), its settling and its holding, beside the bench as it stood fitted; its table lists the worst held at 6x first.
 Pictures of each view: build/census/close/<id>/. Its logs: census_close_<id>_governed_0_1.log; its tables: census_close.json.
@@ -262,7 +262,7 @@ def run(eid, seconds, godot, close=False):
 	os.makedirs(PLAYS, exist_ok=True)
 	path = os.path.join(PLAYS, "census_%s%s.json" % ("close_" if close else "", eid))
 	json.dump(play_of(eid, seconds, CLOSE_TEMPLATE if close else TEMPLATE), open(path, "w"), indent="\t")
-	limit = int(600 + seconds * 6) # the window's: a cold compile, then frames of up to 50 ms
+	limit = int(600 + seconds * (30 if close else 6)) # the window's: a cold compile, then frames of up to 50 ms
 	env = dict(os.environ, LAB_PLAY_SERIES="1")
 	done = subprocess.run([sys.executable, "-I", os.path.join(ROOT, "tools", "pass_times.py"), "--godot", godot, "--project", os.path.join(ROOT, "engines", "godot"),
 			"--play", path, "--governed", "--limit", str(limit)] + (["--shots", os.path.join(ROOT, "build", "census", "close", eid)] if close else []), env=env, capture_output=True, text=True, cwd=ROOT)
@@ -324,7 +324,7 @@ play.gd: done, at step 3
 		assert form in host, "the host no longer prints " + form
 	play = play_of("divider", 30, CLOSE_TEMPLATE)
 	have = {s.get("mark") for s in play["steps"]}
-	assert {"person": 30, "mark": "person"} in play["steps"] and have >= {"held " + v for v in CLOSE_VIEWS} | {"arrive 6x", "settle 6x"}, play
+	assert {"person": 30, "mark": "person", "to_wait": True} in play["steps"] and have >= {"held " + v for v in CLOSE_VIEWS} | {"arrive 6x", "settle 6x"}, play
 	print("census: self-test ok")
 	return 0
 

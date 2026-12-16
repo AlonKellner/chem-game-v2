@@ -1,6 +1,6 @@
 {
 	"format": "chem-play/1",
-	"note": "Stage 537's census of close views (tools/census.py --close): an experiment opened and played as Stage 311's, for at most the person's seconds, then the vessel on its bench there is the most to see in seen 2.4 and 6 times closer: each view arrived at, left to settle and held. Written for capillary; the census puts each experiment's id in the row's name.",
+	"note": "Stage 537's census of close views (tools/census.py --close): an experiment opened and played as Stage 311's, for the person's seconds and on to their next wait on the lab, then the vessel on its bench there is the most to see in seen 2.4 and 6 times closer: each view arrived at, left to settle and held. Written for capillary; the census puts each experiment's id in the row's name.",
 	"steps": [
 		{
 			"frames": 30,
@@ -24,7 +24,12 @@
 		},
 		{
 			"person": 60,
-			"mark": "person"
+			"mark": "person",
+			"to_wait": true
+		},
+		{
+			"key": "escape",
+			"frames": 10
 		},
 		{
 			"frames": 60,
@@ -37,6 +42,11 @@
 		{
 			"frames": 4,
 			"zoom": 1.25
+		},
+		{
+			"to": "busiest@0.5,0.6",
+			"frames": 8,
+			"middle": true
 		},
 		{
 			"rest": true,

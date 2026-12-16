@@ -1319,12 +1319,14 @@ const Object &play() {
 			K("zoom", NUMBER).d("the view zoomed by this each frame"),
 			K("pan", ARRAY).el(NUMBER).len(2).d("(Stage 330) [dx, dy]: the view moved by these pixels of the screen each frame"),
 			K("rest", BOOL).d("(Stage 187) its frames begin once the view is at rest, the frames before unmarked"),
+			K("middle", BOOL).d("(Stage 537) with \"to\": the view moved until that thing is in its middle"),
 			K("shot", STRING).d("a picture's name, at its end"),
 			K("type", STRING).d("(Stage 58) text typed at its end"),
 			K("key", STRING).words({ "tab", "backtab", "up", "down", "left", "right", "enter", "space", "menu", "escape", "backspace" }).d("(Stage 262) a key pressed at its end"),
 			K("until", STRING).d("(Stage 262) the key pressed until the focus is on this name, in this group, or on a square it stands on"),
 			K("arrows_to", STRING).d("(Stage 262) the arrows towards this name pressed until the focus is on it"),
 			K("person", NUMBER).in(1, 1e6).u("s").d("(Stage 311) the tutorial open played as a person plays it, at most this many seconds of the screen"),
+			K("to_wait", BOOL).d("(Stage 537) with \"person\": its seconds spent, the person goes on until they next wait on the lab"),
 		} };
 	static const Object o{ .name = "a play",
 		.keys = {

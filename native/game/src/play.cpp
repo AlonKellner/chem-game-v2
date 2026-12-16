@@ -276,6 +276,8 @@ bool Play::read(std::string_view text, Play &out, std::string &why) {
 				step.pan_y = value[1].get<float>();
 			} else if (key == "rest" && value.is_boolean()) {
 				step.rest = value.get<bool>(); // (Stage 187)
+			} else if (key == "middle" && value.is_boolean()) {
+				step.middle = value.get<bool>(); // (Stage 537)
 			} else if (key == "shot" && value.is_string()) {
 				step.shot = value.get<std::string>();
 			} else if (key == "type" && value.is_string()) {
@@ -301,10 +303,20 @@ bool Play::read(std::string_view text, Play &out, std::string &why) {
 				step.arrows_to = value.get<std::string>();
 			} else if (key == "person" && value.is_number() && value.get<double>() > 0.0) {
 				step.person = value.get<double>(); // (Stage 311)
+			} else if (key == "to_wait" && value.is_boolean()) {
+				step.to_wait = value.get<bool>(); // (Stage 537)
 			} else {
 				why = "a step's \"" + key + "\" is not read";
 				return false;
 			}
+		}
+		if (step.middle && (step.to.empty() || step.zoom > 0.0f)) {
+			why = "a step's \"middle\" is with a \"to\" and without \"zoom\"";
+			return false;
+		}
+		if (step.to_wait && step.person <= 0.0) {
+			why = "a step's \"to_wait\" is with a \"person\"";
+			return false;
 		}
 		if ((!step.until.empty() && step.key < 0) || (!step.until.empty() && !step.arrows_to.empty())) {
 			why = "a step's \"until\" is with a \"key\" and without \"arrows_to\"";
@@ -412,6 +424,14 @@ bool Play::next(Ui &ui, double seconds) {
 	const float f = static_cast<float>(frame_) / static_cast<float>(step.frames);
 	x_ = from_x_ + (to_x_ - from_x_) * f;
 	y_ = from_y_ + (to_y_ - from_y_) * f;
+	if (float mx = 0.0f, my = 0.0f; step.middle && ui.locate("view:middle", mx, my)) {
+		// (Stage 537) the view moved under the pointer, the thing with it: by as much a frame as is left of the way
+		const float left = static_cast<float>(step.frames - frame_ + 1);
+		const float dx = (mx - to_x_) / left, dy = (my - to_y_) / left;
+		ui.pan(dx, dy);
+		to_x_ = x_ = to_x_ + dx;
+		to_y_ = y_ = to_y_ + dy;
+	}
 	mark_ = step.mark;
 	if (step.zoom > 0.0f) {
 		ui.zoom(x_, y_, step.zoom);
@@ -566,7 +586,7 @@ bool Play::person_frame(Ui &ui, const Step &step, double seconds) {
 		person_ = std::move(run);
 	}
 	PersonRun &r = *person_;
-	if (r.spent_s >= step.person) {
+	if (r.spent_s >= step.person && (!step.to_wait || r.waiting || r.spent_s >= step.person * TO_WAIT_MOST)) {
 		r.stop = true; // its seconds spent: the turn below ends it
 	}
 	if (r.owed_s <= 1.0e-9 || r.stop) {
