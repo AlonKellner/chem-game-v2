@@ -11,7 +11,7 @@ standing still for up to 2 s.
 | 527.3 | The pour seen as it runs (§4) | Done |
 | 527.4 | Recorded and replayed (§5); the tests (§6) | Done |
 | 527.5 | The A/B (§7) | Done |
-| 527.6 | The user's look | Not started |
+| 527.6 | The user's look | Signed off (2026-12-16) |
 
 ## 1. The survey
 
