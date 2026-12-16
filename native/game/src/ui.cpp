@@ -969,6 +969,9 @@ void Ui::frame(double seconds) {
 		return;
 	}
 	m.collect(); // (Stage 164: the last frame's steps, if a thread ran them)
+	if (m.lab && !m.shown_scene && m.seen().stamp() != m.viewed) {
+		m.refresh(); // (Stage 547) the lab changed behind the screen: seen before the frame, its steps on a thread or not
+	}
 	m.hand_follow(); // (Stage 547) what begins to unfold does at this frame's clock
 	m.supports_follow();
 	m.compare_work(0.012); // (Stage 249) two runs compared: read a little each frame, about 12 ms of this machine's time
