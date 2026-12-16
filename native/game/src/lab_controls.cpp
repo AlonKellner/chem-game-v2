@@ -130,7 +130,7 @@ auto Lab::Impl::basis_of(const std::string &id, double &g, double &cp, uint64_t 
 	}
 	const CellId cell = items[static_cast<size_t>(i)].cell;
 	const CellState &state = world().snapshot_cell(cell);
-	for (size_t s = 0; s < state.amount.size() && s < 64; ++s) {
+	for (size_t s = state.amount.first(); s < state.amount.size() && s < 64; s = state.amount.after(s)) {
 		const SpeciesDef &def = table().species(SpeciesId{ static_cast<int32_t>(s) });
 		const double grams_here = grams(cell, SpeciesId{ static_cast<int32_t>(s) });
 		if (!def.wall && def.phase != Phase::Gas) {

@@ -591,7 +591,7 @@ TEST_CASE("equilibrium: steps whose open cells are settled by the solve keep eve
 					std::vector<int64_t> made(static_cast<size_t>(table.species_count()), 0);
 					const StepFlows &flows = sim.flows();
 					for (size_t r = 0; r < sim.equilibria().size(); ++r) {
-						const int64_t extent = flows.extent[static_cast<size_t>(entry.from.index) * flows.reactions + (flows.reactions - sim.equilibria().size()) + r];
+						const int64_t extent = flows.extent_of(static_cast<size_t>(entry.from.index), (flows.reactions - sim.equilibria().size()) + r);
 						for (const Term &term : sim.equilibria()[r].terms()) {
 							made[static_cast<size_t>(term.species.index)] += extent * term.nu;
 						}
