@@ -124,6 +124,10 @@ T-GEN-5's.
 
 - **No experiment's finding moved.** Of 91, 78 moved in their digest alone, as whenever a species is added; no reading passed its
   resolution, the most 0.29 of it (the heating curve).
+- **One kept settling forms silver carbonate** (`corpus`, line 1131: the qualitative analysis, silver nitrate into a sample with
+  carbonate, before its acid has mixed in). The cell holds 12 mM of silver at some 2,000 times the carbonate's solubility product.
+  Its entropy is higher with the solid (13.33152 against 13.33092 J/K), both solvers find it to a quantum, and it stays. The line's
+  outcome is made again from the same cell; the experiment's readings stand.
 - **No experiment runs slower in steps:** alum's are 20,822 as before. `table_cost` holds (Stage 525).
 
 ## 6. Tests
