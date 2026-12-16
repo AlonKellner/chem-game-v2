@@ -3,6 +3,7 @@
 // changes of phase made as a family: freezing from under the melting point, subliming into dry gas. Held to the
 // sources of docs/DATA_SOURCES.md, "A substance's phases".
 #include "chem/builtin_ids.hpp"
+#include "chem/equilibrium.hpp"
 #include "chem/invariants.hpp"
 #include "chem/sim.hpp"
 #include "chem/thermo.hpp"
@@ -81,6 +82,9 @@ GlassTube tube(SpeciesId what, double grams, double starts, double bath_kelvin, 
 	const CellId bath = b.add_reservoir("bath", bath_kelvin);
 	b.add_edge(cell, bath, PHASES_NONE, conductance);
 	b.set_amount(cell, what, mol(grams * 1e-3 / kg_per_mol(what))).set_amount(cell, builtin::glass, mol(1.0 / 60.083));
+	if (builtin_species().species(what).phase == Phase::Solid) {
+		b.set_particles(cell, what, 500); // (grains: the heat their change carries goes a short way)
+	}
 	b.set_amount(cell, builtin::nitrogen, mol(P_ATMOSPHERE * (2e-6 - grams * 1.3e-6) / (GAS_CONSTANT * starts)));
 	if (seed.index >= 0) {
 		b.set_amount(cell, seed, mol(0.02 * grams * 1e-3 / kg_per_mol(seed)));
@@ -170,14 +174,19 @@ TEST_CASE("phases: a liquid cooled past its freezing point supercools as it was 
 	GlassTube t = tube(builtin::solid_cyclohexane, 0.3, 272.0, 295.0, 0.01, true);
 	const double all = t.have(builtin::solid_cyclohexane);
 	int steps = 0, held = 0;
+	double over = 0.0, half = 0.0;
 	while (t.have(builtin::solid_cyclohexane) > 0.1 * all && ++steps < 60 * 3600) {
 		t.sim->step();
 		const double left = t.have(builtin::solid_cyclohexane) / all;
 		if (left < 0.9 && left > 0.2) {
 			++held;
-			CHECK(std::abs(t.kelvin() - 279.82) < 0.5);
+			over = std::max(over, t.kelvin() - 279.82);
+			half = left > 0.5 ? over : half;
+			CHECK(t.kelvin() > 279.82 - 0.05);
 		}
 	}
+	MESSAGE("melting, " << half << " K over its melting point at the half, " << over << " K at its last fifth");
+	CHECK(over < 0.5);
 	CHECK(held > 10);
 	CHECK(t.have(builtin::solid_cyclohexane) <= 0.1 * all);
 }
@@ -215,4 +224,35 @@ TEST_CASE("phases: the family's surface step is the one iodine's listed sublimat
 	const double at = 273.1525 * (1.0 - 0.0383);
 	const double ln_s = -((i.hf - w.hf + (i.cp - w.cp) * (at - T0)) - at * (i.s0 - w.s0 + (i.cp - w.cp) * std::log(at / T0))) / (GAS_CONSTANT * at);
 	CHECK(22.9 * ln_s * ln_s == doctest::Approx(named("water_freezing").kinetics().nucleation_barrier).epsilon(0.02));
+}
+
+TEST_CASE("phases: films of two liquids that lie apart come each to its own vapour's balance, not to their mean's (Stage 532)") {
+	// a tube of frozen cyclohexane's air, its last quanta of melt and of dew: the solve took a step that traded one film for
+	// the other by a tenth of a quantum a round for rest, the water's vapour 154 quanta from its balance (P1)
+	World::Builder b(builtin_species());
+	const CellId cell = b.add_cell("tube");
+	const std::pair<SpeciesId, int64_t> holds[] = { { builtin::water, 1552 }, { builtin::cyclohexane, 5676 }, { builtin::steam, 3427115 }, { builtin::cyclohexane_vapour, 18743004 },
+		{ builtin::nitrogen, 264000000 }, { builtin::oxygen, 70628793 } };
+	for (const auto &[s, n] : holds) {
+		b.set_amount(cell, s, Amount{ n });
+	}
+	b.set_amount(cell, builtin::solid_cyclohexane, mol(0.095)).set_particles(cell, builtin::solid_cyclohexane, 1);
+	for (const double kelvin : { 279.722486666, 279.71, 279.65 }) {
+		b.set_temperature(cell, kelvin);
+		std::string why;
+		const auto world = b.build(&why);
+		REQUIRE_MESSAGE(world, why);
+		std::vector<Reaction> fast;
+		for (const Reaction &r : builtin_reactions()) {
+			if (r.kinetics().law == Kinetics::Law::Equilibrium) {
+				fast.push_back(r);
+			}
+		}
+		const Equilibrium e = equilibrium_open(builtin_species(), fast, world->snapshot_cell(cell));
+		REQUIRE_MESSAGE(e.converged, e.why);
+		INFO(kelvin << " K: " << e.rounds << " rounds, " << e.quanta[static_cast<size_t>(builtin::water.index)] << " and " << e.quanta[static_cast<size_t>(builtin::cyclohexane.index)]
+					<< " quanta of liquid, " << e.affinity << " of RT left");
+		CHECK(e.quanta[static_cast<size_t>(builtin::water.index)] > 100.0);
+		CHECK(e.affinity < 2e-6); // (a quantum of a film is a thousandth of it, a few of its vapour a millionth)
+	}
 }

@@ -1574,6 +1574,10 @@ transfer"; "adjacent cells should have a gradient between them, not always a cri
     under it, the layers under that a place down (where a layer is spare; until one is, the cell holds both, at the
     hull's activities). What is dissolved goes with the liquid that dissolves it. Solids sink or float by density as
     before (Stage 71): copper sinks through water and floats on mercury.
+  - **No layer is thinner than a molecule** (Stage 532, `docs/TDD_532_PHASE_SIBLINGS.md`): a cell parts only where each
+    of its liquids would lie over 0.3 nm deep on the column's floor, and a layer whose liquid is thinner joins its
+    neighbour, whatever their liquids. A layer with no liquid at all (its last of it froze) joins the one over it. So a
+    frozen plug keeps its last film of melt and the dew that falls on it in one cell, where they freeze onto it.
   - **Crossing.** Each liquid species crosses between two layers down its activity: in a step, `D A / dz · C ·
     (a_upper − a_lower) / max(γ_upper, γ_lower) · dt`, C the layers' mean molar concentration of liquid, D
     Stokes and Einstein's for a sphere of its molar volume in the two layers' mean viscosity, and no further than
@@ -1780,7 +1784,10 @@ gas also exchanges with the room's air by **diffusion** through its mouth.
     solid), per its coefficient; the way it goes the affinity's. The surface step, Hertz and Knudsen's flux
     `P_sat / √(2π M R T)` (a sticking coefficient of one), is thousands of times faster, so the air sets the pace:
     a sealed flask of crystals fills with vapour in tens of seconds, an open beaker of a few crystals stays pale as its
-    mouth lets the vapour out faster than they give it. With no grains the gas deposits on nothing.
+    mouth lets the vapour out faster than they give it. With no grains the gas deposits on nothing. (Stage 532) **A
+    solid in its own melt is wet with it**: while the cell holds any of the liquid that evaporates to the same gas, the
+    solid gives and takes none. The liquid's evaporation, an equilibrium, is the surface the gas meets. Ice in an ice
+    bath melts and freezes; ice colder than its melting point, dry, gives its vapour to the air.
   - **Mixing** is the cell's stirring: 1 at rest. It multiplies the Sherwood number, and so the
     transport step, and nothing else (Stage 23; until then it multiplied every surface rate).
   - With this area the cube root of the amount moves linearly in time, so the step is exact: a
@@ -2066,7 +2073,8 @@ and T-CORE-6, `docs/roadmap/REDESIGN.md`).
 **A cell's equilibrium as one solve** (Stage 152, `docs/TDD_152_EQUILIBRIUM.md`; `chem/equilibrium.hpp`). An open
 cell's fast equilibrium is one problem: the amounts and the temperature of greatest entropy that keep its enthalpy
 and its components. `equilibrium_open` solves it in the components' potentials (about ten unknowns a cell: a
-potential a component, each mixture's sum, each solid that is there, the temperature), by Newton's rounds with an
+potential a component, each mixture's sum (Stage 532: a sum for each of the liquids it stands as, §10), each solid
+that is there, the temperature), by Newton's rounds with an
 ideal mixture's slope, the activities the step's own (`detail::activities`: the same mixture, the same excess). A
 species of a mixture has its amount from the potentials, so a trace is a real number and costs nothing. A solid
 joins where it would form and leaves where it is used up; a mixture that is not there (a gas in a cell that holds
@@ -8931,7 +8939,7 @@ Full-model additions (§6): mechanical equilibrium at rest, booked work equals `
 | Sodium hydroxide and sodium sulfate exist only in solution, and take no room (Stage 43) | No solid NaOH to dissolve, no salt crystallising from a boiled-down solution: it stays dissolved at any strength; their volumes are left out (NaOH's is near zero) |
 | (Stage 427) Volumes that mix at 25 °C: the volume of mixing (the liquids' Redlich–Kister excess, the electrolyte's Pitzer volume terms) taken at 25 °C and grown with each liquid group's own expansion, given to pressure as its group's liquid; a mixture of three or more liquids as the sum of its pairs at the mixture's mole fractions; no volume for the mixing of like ions (θ, ψ, Eθ's) nor for a neutral solute's concentration; a pair of ions without Krumgalz's terms (the acid's H⁺ with sulfate and bisulfate, chlorides of copper, nickel, iron, zinc) has Debye and Hückel's term alone; the hydroxide's volume keeps NaOH's at nought and the bisulfate's is its stand-in 35.7; the complexes' volumes are their parts' (a hydrolysis's ΔV nought); what crosses between vessels is added at its own volume until its cell's next state | Krumgalz's sets reproduce measured densities within 1e-4 to 6e-4 g/mL to each salt's saturation; ethanol–water's fit within 1.5e-4 g/mL at 25 °C, its excess at 80 °C about a tenth larger than 25 °C's (so a hot mixture's volume is off by about 0.3 mL in 100); sulfuric acid at 1 mol/kg takes about 30 cm³/mol where it is about 35 (0.5 % of its volume); NaOH's own V° is about −5 cm³/mol |
 | The hydrates lose their water in three first-order steps | Each step's activation energy is Cheng's (n-th order fits, abstract only), its prefactor put where the fastest rate falls at Yu's thermogravimetric peak (90, 120 and 256 °C at 10 °C/min); the two sources' own prefactors agree within a factor of 1.3 to 5 |
-| Ice (Stage 71): its growth into a supercooled liquid a mush of 100 µm grains, not dendrites; a floating solid drawn as a sediment on the floor and counted whole in its vessel; (Stage 532) its vapour given off as it diffuses from each piece through still air, under water too; no hydrohalite; (Stage 341) Pitzer's parameters below 0 °C as their fit over 0 to 100 °C extends; (Stage 490) its pieces melting at rest by the heat each takes from its own share of the liquid, a sphere in a concentric sphere | A tube's recalescence takes seconds where a dendrite's takes less; a brim-full glass with ice spills 9 % of the ice's volume more than it would; ice and salt meet at −26 °C, not −21.1 (with no hydrohalite, the anhydrous salt's own eutectic, near 6 mol/kg); sodium chloride's freezing points 1 % off to 2 mol/kg, 1.4 % at 4 (Stage 341; 3 % and 9 % before); pieces that touch, and the water's natural convection about them, are not counted |
+| Ice (Stage 71): its growth into a supercooled liquid a mush of 100 µm grains, not dendrites; a floating solid drawn as a sediment on the floor and counted whole in its vessel; (Stage 532) its vapour given off as it diffuses from each piece through still air, and none from a piece wet with its own melt, however little (the melt evaporates); no hydrohalite; (Stage 341) Pitzer's parameters below 0 °C as their fit over 0 to 100 °C extends; (Stage 490) its pieces melting at rest by the heat each takes from its own share of the liquid, a sphere in a concentric sphere | A tube's recalescence takes seconds where a dendrite's takes less; a brim-full glass with ice spills 9 % of the ice's volume more than it would; ice and salt meet at −26 °C, not −21.1 (with no hydrohalite, the anhydrous salt's own eutectic, near 6 mol/kg); sodium chloride's freezing points 1 % off to 2 mol/kg, 1.4 % at 4 (Stage 341; 3 % and 9 % before); pieces that touch, and the water's natural convection about them, are not counted |
 | Particles of a solid are equal spheres, counted per cell | No size distribution; crystals do not move with a liquid that is poured off. Stage 66: a seed's fragments share its mass at once (a 2 mm seed and its first thousand 6 µm fragments are a thousand crystals of 0.2 mm), so a bred crop's area is overstated at first and the seed itself is not seen apart; the calibrated breeding rate takes it in |
 | A crystal nucleus is one quantum, about 6 µm | Real nuclei are a thousand times smaller |
 | Complete decanting | Real crystals keep a film of liquid |

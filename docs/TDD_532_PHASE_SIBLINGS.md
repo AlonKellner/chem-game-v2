@@ -60,6 +60,21 @@ T-FND-6, which sizes that in play. Molten salts are ions with no solvent, anothe
 - **The family's freezing is ice's law and its sublimation iodine's.** Iodine's listed row comes out of the family's formula
   (5.643e10, 62.421 kJ/mol), and water's listed barrier out of its rule within 2 %.
 
+### What the first whole freezing found
+
+A tube of 8 g of cyclohexane and one of dodecane, stood in ice and salt for 15 minutes, was played under every invariant.
+Main's game takes 1,575 steps over it and nothing freezes. The first play here crawled, then failed P1, then L1.
+
+| What went wrong | Why | What was done |
+|---|---|---|
+| Steps of 1/240 s while the tube froze | the solid sublimed into the gas its own melt's evaporation had just filled, and back | a solid wet with its own melt gives no vapour (§7) |
+| P1: a film of water 154 quanta of vapour from its balance | the cell's solve held liquids that lie apart in one sum, as if they mixed. It met their mean's balance at once, then traded one film for the other by a tenth of a quantum a round, and took that for rest | a sum for each liquid the cell stands as: 4 rounds, and the whole system's slope is right |
+| L1: a layer holding something under an empty one | a layer whose last liquid froze sank whole; a layer of one quantum diffused away | the column closes up after the solids move, and as its process ends |
+| The frozen plug carried from cell to cell each step; 26 layers of dry ice; 92,819 steps | one quantum of a second liquid was a layer; a film of dew lay apart from the plug it should freeze onto | no layer thinner than a molecule |
+
+The play is 5,642 steps now, 133 times real time, every invariant held. The last three faults were in the
+game before; nothing a bench held could freeze dry under another liquid's dew.
+
 ### The supercooling
 
 Water's share of its melting point (10.45 K of 273) was the first default. Cyclohexane would then have needed −4 °C, and an
@@ -91,6 +106,8 @@ not used.
 | `phases: ice in dry gas gives its vapour off` | 259.9 Pa over ice at −10 °C (IAPWS R14-08), within 2 % |
 | `phases: the family's surface step` | iodine's listed row and water's listed barrier from the family's formulas |
 | `phase family: ...` (four) | what is made, by what, in what order; a pack's liquid; a listed row or change stands; refusals |
+| `phases: films of two liquids that lie apart` | the solve's films each at its own vapour's balance; with one sum, 4.5e-5 of RT left |
+| `freezing: a tube of cyclohexane in ice and salt` | the play above: all of it solid, its plateau, its steps, its layers; every invariant |
 | `estimate: each law gives its source's own example` | acetone's four by Joback |
 
 ## 7. Open
@@ -100,6 +117,10 @@ not used.
 - **A solvent mixture's crystal** (ethanol and water freezing): a first crystal's rate counts the liquids' amounts as the
   freezing one's.
 - **Cyclohexane's other crystal form,** under −87 °C.
+- **A wall beside a dry solid** gives it no heat: the floor does, through the bed, and a ring of the wall only a liquid
+  or the gas. The wall also counts a vessel wet with any liquid at all, so a nanogram of it has the wall's whole contact.
+- **Two films that both dry up in one step** are beyond the cell's solve, as one always was; the step's own settling
+  takes them.
 
 ## 8. Phases
 
