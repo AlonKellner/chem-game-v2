@@ -87,4 +87,4 @@ scattered, and a GPU's group runs as long as its slowest.
 | 1 | The slow frames taken apart, pass by pass and by what is no pass | done |
 | 2 | A frame's own changed pixels counted; O42 extended | done |
 | 3 | The pool whole at once; the corners' turns tried and left out | done |
-| 4 | The user's look and the sign-off | |
+| 4 | The user's look and the sign-off | signed off (2026-12-16) |
