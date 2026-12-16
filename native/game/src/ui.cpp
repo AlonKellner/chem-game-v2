@@ -90,6 +90,7 @@ struct Ui::Impl::Stepper {
 Ui::Impl::Impl() = default;
 
 Ui::Impl::~Impl() {
+	alongside.later.clear(); // (Stage 527: a screen closed under a command: what waited for it goes with it)
 	collect();
 	if (stepper) {
 		{
@@ -111,7 +112,11 @@ void Ui::Impl::work() {
 		}
 		batch_pending = false;
 		lock.unlock();
-		step_batch();
+		if (alongside.on) {
+			run_beside(); // (Stage 527)
+		} else {
+			step_batch();
+		}
 		lock.lock();
 		batch_finished = true;
 		woke.notify_all();
@@ -136,21 +141,28 @@ void Ui::Impl::collect() {
 	if (stepping_for == this) {
 		return;
 	}
-	if (in_flight) {
-		++waits;
-		yield.store(true);
-		{
-			std::unique_lock<std::mutex> lock(gate);
-			woke.wait(lock, [&] { return batch_finished; });
-			batch_finished = false;
+	for (;;) {
+		if (in_flight) {
+			++waits;
+			yield.store(true);
+			{
+				std::unique_lock<std::mutex> lock(gate);
+				woke.wait(lock, [&] { return batch_finished; });
+				batch_finished = false;
+			}
+			in_flight = false; // (the lab is the screen's thread's again)
+			unfinished = true;
 		}
-		in_flight = false; // (the lab is the screen's thread's again)
-		unfinished = true;
-	}
-	// (not under a painting: the view it reads stands until it is done)
-	if (unfinished && painting == 0) {
+		// (not under a painting: the view it reads stands until it is done)
+		if (!unfinished || painting != 0) {
+			return;
+		}
 		unfinished = false;
-		finish_batch();
+		if (!alongside.on) {
+			finish_batch();
+			return;
+		}
+		finish_beside(); // (Stage 527: what was kept for after it may give another)
 	}
 }
 
@@ -260,7 +272,7 @@ void Ui::Impl::finish_batch() {
 		return;
 	}
 	owed = std::min(owed - static_cast<double>(b.done), std::max(b.asked, 1.0));
-	if (b.stopped) {
+	if (b.stopped || b.still) {
 		owed = std::min(owed, 0.0);
 	}
 	achieved = 0.9 * achieved + 0.1 * (static_cast<double>(b.done) / TICKS_PER_SECOND / b.seconds);
@@ -282,6 +294,7 @@ void Ui::Impl::frame_threaded(int64_t owed_ticks, int64_t longest, double asked,
 	batch = Batch{};
 	batch.owed = owed_ticks;
 	batch.longest = longest;
+	batch.still = replay_cut == 0;
 	batch.check_all = check_every_step;
 	batch.guided = tutorial != nullptr;
 	batch.budget_ms = budget_ms;
@@ -295,6 +308,153 @@ void Ui::Impl::frame_threaded(int64_t owed_ticks, int64_t longest, double asked,
 		batch.screen = screen_now();
 	}
 	launch();
+}
+
+// ---- (Stage 527, GAME_SPEC §13.1) a command that runs the lab's time itself, beside the frames
+
+auto Ui::Impl::act_beside(const json &command, std::function<void(bool)> then) -> void {
+	if (!threaded || !(thread_most_ms > 0.0) || replaying) {
+		then(act(command)); // (no display waits for it: a script's press finds it done)
+		return;
+	}
+	collect();
+	alongside.command = command;
+	alongside.then = std::move(then);
+	alongside.why.clear();
+	alongside.clock = clock;
+	flows_found = flowing;
+	alongside.drag = std::exchange(drag, -1);
+	alongside.carrying = std::exchange(carrying, false);
+	alongside.panel = std::exchange(panel, false);
+	alongside.seen = false;
+	alongside.on_the_way[0].reset();
+	alongside.on_the_way[1].reset();
+	alongside.wanted.store(true);
+	alongside.on = true;
+	batch = Batch{};
+	launch();
+}
+
+// On the stepping thread: the command, and after a step of it the lab's view where a frame has drawn the last.
+void Ui::Impl::run_beside() {
+	Lab &l = *lab.held;
+	alongside.ok = l.command(alongside.command.dump(), alongside.why, [&](const Lab &now) {
+		if (yield.load() || !alongside.wanted.load()) {
+			return;
+		}
+		LabView on = now.view();
+		const std::lock_guard<std::mutex> lock(gate);
+		alongside.on_the_way[&now == &l ? 0 : 1] = std::move(on);
+		alongside.wanted.store(false);
+	});
+	// (the views as it left them, as a batch's: Stage 512)
+	batch.taken[0].view = l.view();
+	batch.taken[0].stamp = l.stamp();
+	if (const Lab *ideal = l.ideal(); ideal != nullptr) {
+		batch.taken[1].view = ideal->view();
+		batch.taken[1].stamp = ideal->stamp();
+	}
+}
+
+// On the screen's thread, the command ended: the screen as its press found it, what the press does next, and then what
+// was asked meanwhile, in its order, until it is done or gives another such command (the rest is then kept for that).
+void Ui::Impl::finish_beside() {
+	alongside.on = false;
+	clock = alongside.clock;
+	flowing = std::move(flows_found);
+	drag = alongside.drag;
+	carrying = alongside.carrying;
+	panel = alongside.panel;
+	if (alongside.seen) {
+		viewed = 0; // (the view on the screen is one of the way's)
+		other_face.viewed = 0;
+	}
+	const std::function<void(bool)> then = std::move(alongside.then);
+	then(acted(alongside.ok, alongside.why));
+	while (!alongside.on && !alongside.later.empty()) {
+		const Beside::Later next = std::move(alongside.later.front());
+		alongside.later.pop_front();
+		if (next.what) {
+			next.what();
+			continue;
+		}
+		// (a frame of no steps, made here: nothing for the stepping thread)
+		const bool asked = std::exchange(threaded, false);
+		const int64_t cut = std::exchange(replay_cut, 0);
+		alongside.ui->frame(next.seconds);
+		threaded = asked;
+		replay_cut = cut;
+	}
+}
+
+auto Ui::Impl::beside_running() -> bool {
+	if (!alongside.on || stepping_for == this) {
+		return false;
+	}
+	if (in_flight) {
+		const std::lock_guard<std::mutex> lock(gate);
+		if (!batch_finished) {
+			return true;
+		}
+		batch_finished = false;
+		in_flight = false;
+		unfinished = true;
+	}
+	if (painting != 0) {
+		return true;
+	}
+	unfinished = false;
+	finish_beside();
+	return alongside.on;
+}
+
+auto Ui::Impl::kept_for_later(std::function<void()> what) -> bool {
+	if (!beside_running()) {
+		return false;
+	}
+	alongside.later.push_back({ std::move(what), 0.0 });
+	return true;
+}
+
+// A frame while a command runs: the picture's alone, of the last view made on the way. The lab's time is the
+// command's; the frames' own, after it, is one frame of no steps between one thing asked of the screen and the next.
+void Ui::Impl::frame_beside(Ui &ui, double seconds) {
+	alongside.ui = &ui;
+	std::optional<LabView> on[2];
+	{
+		const std::lock_guard<std::mutex> lock(gate);
+		on[0] = std::exchange(alongside.on_the_way[0], std::nullopt);
+		on[1] = std::exchange(alongside.on_the_way[1], std::nullopt);
+	}
+	for (int k = 0; k < 2; ++k) {
+		const bool swaps = (k == 1) != ideal_shown; // (a pair's lab not shown: its face kept in step)
+		if (!on[k] || (swaps && !faced)) {
+			continue;
+		}
+		if (swaps) {
+			swap_face();
+		}
+		lab_view = std::move(*on[k]);
+		view = composed(lab_view, supplies_query, capture_only, tab_shown(cabinet_tab) ? cabinet_tab : static_cast<int>(themes::All));
+		if (swaps) {
+			swap_face();
+		} else {
+			note_flows();
+		}
+		alongside.seen = true;
+	}
+	alongside.wanted.store(true);
+	if (seconds > 0.0) {
+		clock += seconds;
+	}
+	if (alongside.later.empty() || alongside.later.back().what) {
+		alongside.later.push_back({});
+	}
+	alongside.later.back().seconds += seconds > 0.0 ? seconds : 0.0;
+}
+
+bool Ui::command_running() const {
+	return impl_->beside_running();
 }
 
 void Ui::set_threaded(bool on, double most_ms) {
@@ -358,6 +518,13 @@ int64_t Ui::pointer_presses() const {
 }
 
 void Ui::pointer(float x, float y, bool down, int mods) {
+	if (impl_->kept_for_later([this, x, y, down, mods, keys = impl_->kb_pressing] { // (Stage 527)
+			const bool was = std::exchange(impl_->kb_pressing, keys);
+			pointer(x, y, down, mods);
+			impl_->kb_pressing = was;
+		})) {
+		return;
+	}
 	impl_->collect(); // (Stage 164: a frame's steps, if a thread runs them, first)
 	Impl &m = *impl_;
 	// (Stage 301, GAME_SPEC §13.20) a pair side by side: a point of the window; over a half, the same point of the screen
@@ -598,9 +765,18 @@ void Ui::pointer(float x, float y, bool down, int mods) {
 			}
 			m.hover_area = m.area_edge_at(x, y); // (Stage 360) an area's outline under the pointer
 		}
+		if (m.alongside.on) { // (Stage 527) the press gave a command that runs beside the frames: its end, once that has ended
+			m.alongside.later.push_front({ [&m] {
+				m.follow();
+				if (m.tutor_rec) {
+					m.tutor_rec->held(m.carrying);
+				}
+			}, 0.0 });
+			return;
+		}
 		m.follow();
 	}();
-	if (m.tutor_rec) {
+	if (m.tutor_rec && !m.alongside.on) {
 		m.tutor_rec->held(m.carrying);
 	}
 }
@@ -782,6 +958,10 @@ void Ui::mark_journal() {
 void Ui::frame(double seconds) {
 	Impl &m = *impl_;
 	++m.frames_made; // (Stage 244)
+	if (m.beside_running()) { // (Stage 527) a command that runs the lab's time, beside the frames
+		m.frame_beside(*this, seconds);
+		return;
+	}
 	m.collect(); // (Stage 164: the last frame's steps, if a thread ran them)
 	m.compare_work(0.012); // (Stage 249) two runs compared: read a little each frame, about 12 ms of this machine's time
 	if (m.side_by) {
@@ -914,6 +1094,9 @@ void Ui::frame(double seconds) {
 		if (stopped) {
 			m.owed = std::min(m.owed, 0.0); // (stopped by an alarm: the frame's rest is not owed)
 		}
+		if (m.replay_cut == 0) {
+			m.owed = std::min(m.owed, 0.0); // (Stage 527: a frame of no steps, drawn while a command ran the lab's time, owes none)
+		}
 		m.achieved = 0.9 * m.achieved + 0.1 * (static_cast<double>(done) / TICKS_PER_SECOND / seconds);
 		if (m.held() || m.paused) {
 			m.owed = 0.0;
@@ -921,7 +1104,7 @@ void Ui::frame(double seconds) {
 		if (!ok) {
 			m.message = why;
 		}
-		cut = ok && !stopped && done < owed ? done : -1;
+		cut = ok && !stopped && (done < owed || m.replay_cut == 0) ? done : -1;
 	} else if (m.paused) {
 		m.achieved = 0.0;
 	}
@@ -1531,6 +1714,9 @@ std::vector<std::string> Ui::selection() const {
 }
 
 void Ui::key(Key key, uint32_t codepoint) {
+	if (impl_->kept_for_later([this, key, codepoint] { this->key(key, codepoint); })) { // (Stage 527)
+		return;
+	}
 	impl_->collect(); // (Stage 164: a frame's steps, if a thread runs them, first)
 	if (impl_->side_by) { // (Stage 250) side by side takes every key, recording none: Escape back to the comparison
 		if (key == KeyEscape) {
@@ -1560,10 +1746,17 @@ void Ui::key(Key key, uint32_t codepoint) {
 		impl_->tutor_rec->typed(key == KeyText ? utf8_text(codepoint) : key == KeyEnter ? "\n" : key == KeyBackspace ? "\b" : key == KeyEscape ? "\x1b" : "");
 	}
 	impl_->type(key, codepoint);
-	if (impl_->tutor_rec) {
-		impl_->tutor_rec->held(impl_->carrying);
+	const auto typed = [impl = impl_.get()] {
+		if (impl->tutor_rec) {
+			impl->tutor_rec->held(impl->carrying);
+		}
+		impl->follow();
+	};
+	if (impl_->alongside.on) { // (Stage 527: Enter in the pour panel)
+		impl_->alongside.later.push_front({ typed, 0.0 });
+		return;
 	}
-	impl_->follow();
+	typed();
 }
 
 void Ui::record_tutorial(bool on) {
@@ -1578,6 +1771,9 @@ std::vector<TutorialGesture> Ui::tutorial_recorded() const {
 }
 
 void Ui::zoom(float x, float y, float factor) {
+	if (impl_->kept_for_later([this, x, y, factor] { zoom(x, y, factor); })) { // (Stage 527)
+		return;
+	}
 	impl_->collect(); // (Stage 164: a frame's steps, if a thread runs them, first)
 	impl_->recorded("z", { x, y, factor }); // (Stage 200)
 	if (int k = 0; impl_->pair_sides && !impl_->window_to_half(x, y, k)) { // (Stage 301) side by side: a half's point, or none
@@ -1609,6 +1805,9 @@ void Ui::zoom(float x, float y, float factor) {
 }
 
 void Ui::pan(float dx, float dy) {
+	if (impl_->kept_for_later([this, dx, dy] { pan(dx, dy); })) { // (Stage 527)
+		return;
+	}
 	impl_->collect(); // (Stage 164: a frame's steps, if a thread runs them, first)
 	Impl &m = *impl_;
 	m.recorded("v", { dx, dy }); // (Stage 200)
@@ -1628,12 +1827,18 @@ void Ui::pan(float dx, float dy) {
 }
 
 void Ui::reset_view() {
+	if (impl_->kept_for_later([this] { reset_view(); })) { // (Stage 527)
+		return;
+	}
 	impl_->collect(); // (Stage 164: a frame's steps, if a thread runs them, first)
 	impl_->recorded("o", {}); // (Stage 200)
 	impl_->set_view(impl_->default_view()); // (Stage 290: what is placed, fitted; the room whole is whole_view's)
 }
 
 void Ui::whole_view() {
+	if (impl_->kept_for_later([this] { whole_view(); })) { // (Stage 527)
+		return;
+	}
 	impl_->collect();
 	impl_->recorded("w", {}); // (Stage 290)
 	impl_->set_view(view_whole(Impl::VIEW_ROOM));

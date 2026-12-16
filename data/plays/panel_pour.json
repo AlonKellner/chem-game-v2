@@ -1,0 +1,25 @@
+{
+	"format": "chem-play/1",
+	"steps": [
+		{"to": "item:flask", "button": "click"},
+		{"to": "square:25,27", "frames": 2, "button": "click"},
+		{"to": "item:beaker", "button": "click"},
+		{"to": "square:33,27", "frames": 2, "button": "click"},
+		{"to": "item:acid", "button": "click"},
+		{"to": "square:18,27", "frames": 2, "button": "click"},
+		{"frames": 120},
+		{"frames": 60, "mark": "settled", "shot": "0_before"},
+		{"to": "item:acid", "frames": 20, "button": "click"},
+		{"to": "item:flask", "frames": 60, "button": "right"},
+		{"to": "panel:slider@0.5", "frames": 30, "button": "click"},
+		{"frames": 30, "shot": "1_panel"},
+		{"to": "panel:pour", "frames": 30, "button": "click", "mark": "pour", "shot": "2_pouring"},
+		{"frames": 60, "mark": "pour"},
+		{"frames": 60, "mark": "after", "shot": "3_after"},
+		{"to": "item:flask", "frames": 20, "button": "click"},
+		{"to": "item:beaker", "frames": 60, "button": "right"},
+		{"to": "panel:pour", "frames": 30, "button": "click", "mark": "pour again", "shot": "4_pouring"},
+		{"frames": 60, "mark": "pour again"},
+		{"frames": 60, "mark": "after", "shot": "5_after"}
+	]
+}

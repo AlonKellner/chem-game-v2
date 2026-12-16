@@ -21,7 +21,7 @@ namespace {
 // solvent (its liquids, and its solutes' apparent volumes), at 25 C; m^3. false when a condensed species' molar
 // volume is unknown.
 // (Stage 427, GAME_SPEC §10, Volumes that mix) a mixture's volume of mixing at 25 C into its liquids' groups (below)
-void add_mixing(const SpeciesTable &table, const std::vector<int64_t> &amount, bool electrolyte, Expanding &x);
+void add_mixing(const SpeciesTable &table, const SparseCounts &amount, bool electrolyte, Expanding &x);
 void add_mixing(const SpeciesTable &table, std::span<const SpeciesAmount> amounts, bool electrolyte, Expanding &x);
 
 struct Volumes {
@@ -34,7 +34,7 @@ Volumes volumes_of(const SpeciesTable &table, const CellState &cell) {
 	Volumes out;
 	int liquids = 0;
 	bool aqueous = false;
-	for (size_t s = 0; s < cell.amount.size(); ++s) {
+	for (size_t s = cell.amount.first(); s < cell.amount.size(); s = cell.amount.after(s)) {
 		if (cell.amount[s] == 0) {
 			continue;
 		}
@@ -64,7 +64,7 @@ Volumes volumes_of(const SpeciesTable &table, const CellState &cell) {
 // the cell's gas, mol (walls are never gas)
 double gas_mol(const SpeciesTable &table, const CellState &cell) {
 	double gas = 0.0;
-	for (size_t s = 0; s < cell.amount.size(); ++s) {
+	for (size_t s = cell.amount.first(); s < cell.amount.size(); s = cell.amount.after(s)) {
 		if (cell.amount[s] > 0 && table.species(SpeciesId{ static_cast<int32_t>(s) }).phase == Phase::Gas) {
 			gas += static_cast<double>(cell.amount[s]);
 		}
@@ -472,13 +472,13 @@ namespace {
 struct ExcessHeat {
 	double enthalpy = 0.0, capacity = 0.0;
 };
-ExcessHeat excess_heat(const SpeciesTable &table, const std::vector<int64_t> &amount);
+ExcessHeat excess_heat(const SpeciesTable &table, const SparseCounts &amount);
 ExcessHeat excess_heat(const SpeciesTable &table, std::span<const SpeciesAmount> amounts);
 } // namespace
 
 MatterSums matter_sums(const SpeciesTable &table, const CellState &cell) {
 	MatterSums out;
-	for (size_t s = 0; s < cell.amount.size(); ++s) {
+	for (size_t s = cell.amount.first(); s < cell.amount.size(); s = cell.amount.after(s)) {
 		if (cell.amount[s] == 0) {
 			continue;
 		}
@@ -563,7 +563,7 @@ Thermal thermal_state(const SpeciesTable &table, const CellState &cell, const Ce
 double enthalpy_at(const SpeciesTable &table, const CellState &cell, double temperature, bool &ok) {
 	ok = true;
 	double h = 0.0;
-	for (size_t s = 0; s < cell.amount.size(); ++s) {
+	for (size_t s = cell.amount.first(); s < cell.amount.size(); s = cell.amount.after(s)) {
 		if (cell.amount[s] == 0) {
 			continue;
 		}
@@ -1825,7 +1825,7 @@ template <typename Amounts>
 Mix mix_from(const SpeciesTable &table, const Amounts &amount, double kelvin) {
 	Mix mix(table.solution().ions.size());
 	mix.kelvin = kelvin > 0.0 ? kelvin : T0;
-	for (size_t s = 0; s < amount.size(); ++s) {
+	for (size_t s = held_from(amount, 0); s < amount.size(); s = held_from(amount, s + 1)) {
 		if (amount[s] <= 0) {
 			continue;
 		}
@@ -1894,7 +1894,7 @@ double partial_excess_enthalpy(const SolutionDef &model, const SpeciesDef &def, 
 	return h;
 }
 
-ExcessHeat excess_heat(const SpeciesTable &table, const std::vector<int64_t> &amount) {
+ExcessHeat excess_heat(const SpeciesTable &table, const SparseCounts &amount) {
 	return excess_heat_from(table, amount);
 }
 
@@ -1908,7 +1908,7 @@ ExcessHeat excess_heat(const SpeciesTable &table, std::span<const SpeciesAmount>
 	if (!aqueous || !liquid) {
 		return ExcessHeat{};
 	}
-	std::vector<int64_t> amount(static_cast<size_t>(table.species_count()), 0);
+	SparseCounts amount(static_cast<size_t>(table.species_count()));
 	for (const SpeciesAmount &a : amounts) {
 		amount[static_cast<size_t>(a.species.index)] += a.amount.quanta;
 	}
@@ -2084,7 +2084,7 @@ void add_mixing_from(const SpeciesTable &table, const Amounts &amount, bool elec
 }
 
 // a cell's (or a mixture's) volume of mixing into its liquids' groups (volumes_of, groups_of)
-void add_mixing(const SpeciesTable &table, const std::vector<int64_t> &amount, bool electrolyte, Expanding &x) {
+void add_mixing(const SpeciesTable &table, const SparseCounts &amount, bool electrolyte, Expanding &x) {
 	add_mixing_from(table, amount, electrolyte, x);
 }
 
@@ -2103,7 +2103,7 @@ void add_mixing(const SpeciesTable &table, std::span<const SpeciesAmount> amount
 	if (liquids < 2 && !(aqueous && liquids > 0)) {
 		return;
 	}
-	std::vector<int64_t> amount(static_cast<size_t>(table.species_count()), 0);
+	SparseCounts amount(static_cast<size_t>(table.species_count()));
 	for (const SpeciesAmount &a : amounts) {
 		amount[static_cast<size_t>(a.species.index)] += a.amount.quanta;
 	}
@@ -2704,7 +2704,7 @@ Groups groups_of(const SpeciesTable &table, const CellState &cell, bool solutes)
 	Groups g;
 	int liquids = 0;
 	bool aqueous = false;
-	for (size_t s = 0; s < cell.amount.size(); ++s) {
+	for (size_t s = cell.amount.first(); s < cell.amount.size(); s = cell.amount.after(s)) {
 		if (cell.amount[s] <= 0) {
 			continue;
 		}
@@ -2928,7 +2928,7 @@ SolventPoint rows_at(const std::vector<SolventPoint> &rows, double temperature) 
 
 bool liquid_density(const SpeciesTable &table, const CellState &cell, double temperature, double &density) {
 	double grams = 0.0, volume = 0.0, liquid = 0.0; // g, m^3 at 25 C, quanta of liquid
-	for (size_t s = 0; s < cell.amount.size(); ++s) {
+	for (size_t s = cell.amount.first(); s < cell.amount.size(); s = cell.amount.after(s)) {
 		const SpeciesId id{ static_cast<int32_t>(s) };
 		const SpeciesDef &def = table.species(id);
 		if (cell.amount[s] <= 0 || def.wall || (def.phase != Phase::Liquid && def.phase != Phase::Aqueous)) {
@@ -2958,7 +2958,7 @@ double gas_diffusion(const SpeciesTable &table, SpeciesId species, double temper
 
 double liquid_density(const SpeciesTable &table, const CellState &cell) {
 	double kg = 0.0, m3 = 0.0;
-	for (size_t s = 0; s < cell.amount.size(); ++s) {
+	for (size_t s = cell.amount.first(); s < cell.amount.size(); s = cell.amount.after(s)) {
 		const SpeciesId id{ static_cast<int32_t>(s) };
 		const SpeciesDef &def = table.species(id);
 		if (cell.amount[s] > 0 && !def.wall && (def.phase == Phase::Liquid || def.phase == Phase::Aqueous)) {
@@ -2978,7 +2978,7 @@ double dissipation_per_kg(const SpeciesTable &table, const CellState &cell, doub
 		return 0.0;
 	}
 	double kg = 0.0;
-	for (size_t s = 0; s < cell.amount.size(); ++s) {
+	for (size_t s = cell.amount.first(); s < cell.amount.size(); s = cell.amount.after(s)) {
 		const SpeciesId id{ static_cast<int32_t>(s) };
 		const SpeciesDef &def = table.species(id);
 		if (cell.amount[s] > 0 && !def.wall && (def.phase == Phase::Liquid || def.phase == Phase::Aqueous)) {
@@ -3083,21 +3083,21 @@ double potential_over(const SpeciesTable &table, const SpeciesDef &def, double t
 	return v * (over - 0.5 * compressibility(table, group, temperature) * over * over);
 }
 
-std::vector<double> mixing_partials(const SpeciesTable &table, const CellState &cell) {
+std::vector<double> mixing_partials(const SpeciesTable &table, const CellState &cell, std::span<const size_t> of) {
 	std::vector<double> out(cell.amount.size(), 0.0);
 	if (!has_mixing_volume(table.solution())) {
 		return out;
 	}
 	const Mix mix = mix_from(table, cell.amount, NO_EXCESS); // (the probe's: held over the extent)
 	const MixingVolume v = mixing_volume(table, mix, true);
-	for (size_t s = 0; s < out.size(); ++s) {
+	for (const size_t s : of) {
 		const SpeciesDef &def = table.species(SpeciesId{ static_cast<int32_t>(s) });
 		out[s] = def.phase == Phase::Gas || def.wall ? 0.0 : mixing_partial(def, static_cast<int32_t>(s), mix, v);
 	}
 	return out;
 }
 
-void drift_terms(const SpeciesTable &table, const CellState &cell, double temperature, double volume, DriftTerms &out) {
+void drift_terms(const SpeciesTable &table, const CellState &cell, double temperature, double volume, DriftTerms &out, std::initializer_list<const CellState *> with) {
 	const size_t n = cell.amount.size();
 	out.ln_gamma.assign(n, 0.0);
 	out.partial.assign(n, 0.0);
@@ -3105,7 +3105,14 @@ void drift_terms(const SpeciesTable &table, const CellState &cell, double temper
 	const Mix volumes = mixes ? mix_from(table, cell.amount, NO_EXCESS) : Mix(size_t{ 0 });
 	const MixingVolume v = mixes ? mixing_volume(table, volumes, true) : MixingVolume{};
 	const Mix mix = mix_of(table, cell, temperature);
-	for (size_t s = 0; s < n; ++s) {
+	const auto from = [&](size_t s) {
+		size_t next = cell.amount.from(s);
+		for (const CellState *other : with) {
+			next = other != nullptr ? std::min(next, other->amount.from(s)) : next;
+		}
+		return next;
+	};
+	for (size_t s = from(0); s < n; s = from(s + 1)) {
 		const SpeciesDef &def = table.species(SpeciesId{ static_cast<int32_t>(s) });
 		if (def.wall || def.phase == Phase::Gas) {
 			continue;
@@ -3137,7 +3144,7 @@ std::vector<double> rest_exponents(const SpeciesTable &table, const CellState &c
 	drift_terms(table, cell, temperature, volume, terms);
 	const double scale = field / (GAS_CONSTANT * temperature);
 	double zc = 0.0, zzc = 0.0;
-	for (size_t s = 0; s < n; ++s) {
+	for (size_t s = cell.amount.first(); s < n; s = cell.amount.after(s)) {
 		const SpeciesId id{ static_cast<int32_t>(s) };
 		const SpeciesDef &d = table.species(id);
 		if (cell.amount[s] <= 0 || d.wall || (d.phase != Phase::Aqueous && d.phase != Phase::Liquid)) {
@@ -3151,7 +3158,7 @@ std::vector<double> rest_exponents(const SpeciesTable &table, const CellState &c
 		}
 	}
 	const double held = zzc > 0.0 ? zc / zzc : 0.0;
-	for (size_t s = 0; s < n && held != 0.0; ++s) {
+	for (size_t s = cell.amount.first(); s < n && held != 0.0; s = cell.amount.after(s)) {
 		const SpeciesDef &d = table.species(SpeciesId{ static_cast<int32_t>(s) });
 		if (cell.amount[s] > 0 && d.phase == Phase::Aqueous && d.charge != 0) {
 			sigma[s] -= d.charge * held;
@@ -3371,7 +3378,7 @@ bool ion_terms_of(const SpeciesTable &table, const Amounts &amount, double tempe
 	}
 	// the liquid's volume, m^3: its liquids' and what is dissolved in them, at T (Stage 67)
 	double volume = 0.0;
-	for (size_t s = 0; s < amount.size(); ++s) {
+	for (size_t s = held_from(amount, 0); s < amount.size(); s = held_from(amount, s + 1)) {
 		if (amount[s] <= 0) {
 			continue;
 		}
@@ -3810,7 +3817,7 @@ double entropy(const SpeciesTable &table, const CellState &cell, double temperat
 		mix.pressure_ratio = meta->room / P_STANDARD; // (Stage 101: open, at its room's; Stage 428: its entropy at it, no head)
 	}
 	double total = 0.0;
-	for (size_t s = 0; s < cell.amount.size(); ++s) {
+	for (size_t s = cell.amount.first(); s < cell.amount.size(); s = cell.amount.after(s)) {
 		if (cell.amount[s] <= 0) {
 			continue;
 		}
@@ -4068,7 +4075,7 @@ AffinityProbe::AffinityProbe(const SpeciesTable &table, const CellState &cell, s
 	}
 	if (sealed_ || pressed_) {
 		const Volumes volumes = volumes_of(table, cell);
-		for (size_t s = 0; s < cell.amount.size(); ++s) {
+		for (size_t s = cell.amount.first(); s < cell.amount.size(); s = cell.amount.after(s)) {
 			const SpeciesDef &def = table.species(SpeciesId{ static_cast<int32_t>(s) });
 			formation_ += static_cast<double>(cell.amount[s]) * MOL_PER_QUANTUM * def.hf;
 			cp_ += static_cast<double>(cell.amount[s]) * MOL_PER_QUANTUM * def.cp;

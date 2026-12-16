@@ -49,8 +49,17 @@ auto Lab::Impl::take_tables(const Tables &given, std::string &why) -> bool {
 		return false;
 	}
 	own_table = opened_table = given.species;
-	own_reactions.assign(given.reactions.begin(), given.reactions.end());
+	take_reactions(std::vector<Reaction>(given.reactions.begin(), given.reactions.end()));
 	opened_reactions = own_reactions;
+	for (const Reaction &r : opened_reactions) { // (Stage 425) the gases that settle on a cold wall, each with its solid there
+		if (r.kinetics().walls) {
+			SpeciesId vapour, solid;
+			for (const Term &t : r.terms()) {
+				(t.nu > 0 ? vapour : solid) = t.species;
+			}
+			deposits.emplace_back(vapour, solid);
+		}
+	}
 	return true;
 }
 
@@ -1165,13 +1174,21 @@ LabView Lab::view() const {
 	for (const auto &[id, law] : m.laws) { // (Stage 386)
 		out.laws[id] = Lab::Impl::law_name(law);
 	}
-	for (size_t k = 0; k < m.opened_reactions.size(); ++k) { // (Stage 386) each as it runs: its letter in own_laws
+	const bool instant = m.knobs.count(knobs::id_of(knobs::Knob::Instant)) != 0;
+	const std::string of = m.own_laws + (instant ? "+" : "-");
+	std::shared_ptr<std::vector<LabView::LawView>> laws = m.laws_view && m.laws_view_of == of ? nullptr : std::make_shared<std::vector<LabView::LawView>>();
+	for (size_t k = 0; laws && k < m.opened_reactions.size(); ++k) { // (Stage 386) each as it runs: its letter in own_laws
 		const Reaction &r = m.opened_reactions[k];
 		const bool rated = r.kinetics().law != chem::Kinetics::Law::Equilibrium && r.kinetics().law != chem::Kinetics::Law::None;
 		const char letter = k < m.own_laws.size() ? m.own_laws[k] : '.';
-		const bool k1 = m.knobs.count(knobs::id_of(knobs::Knob::Instant)) != 0 && Lab::Impl::crystallizes(r);
-		out.reaction_laws.push_back(LabView::LawView{ std::string(r.id()), letter == 'x' ? "inert" : letter == 'i' || !rated ? "instant" : "rated", rated && !k1 ? "rated" : "instant", rated });
+		const bool k1 = instant && Lab::Impl::crystallizes(r);
+		laws->push_back(LabView::LawView{ std::string(r.id()), letter == 'x' ? "inert" : letter == 'i' || !rated ? "instant" : "rated", rated && !k1 ? "rated" : "instant", rated });
 	}
+	if (laws) {
+		m.laws_view = std::move(laws);
+		m.laws_view_of = of;
+	}
+	out.reaction_laws = m.laws_view;
 	out.air_kg_m3 = m.air_density();
 	out.mass_g = now.mass.grams();
 	out.energy_j = static_cast<double>(now.energy) * JOULE_PER_QUANTUM;

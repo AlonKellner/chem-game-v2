@@ -57,7 +57,7 @@ void report_electrode(const Lab::Impl &m, const Item &x, json &j) {
 	j["in"] = x.place == Place::In && x.stands_in >= 0 ? json(m.items[static_cast<size_t>(x.stands_in)].id) : json(nullptr);
 	double grams = 0.0;
 	const CellState &cell = m.world().snapshot_cell(x.cell);
-	for (size_t s = 0; s < cell.amount.size(); ++s) {
+	for (size_t s = cell.amount.first(); s < cell.amount.size(); s = cell.amount.after(s)) {
 		grams += static_cast<double>(cell.amount[s]) * MOL_PER_QUANTUM * static_cast<double>(m.table().molar_mass_ug(SpeciesId{ static_cast<int32_t>(s) })) * 1e-6;
 	}
 	j["metal_g"] = grams;
@@ -480,7 +480,7 @@ void view_density_meter(const Lab::Impl &m, const Item &x, ItemView &v) {
 		return;
 	}
 	double grams = m.liquid_g(state);
-	for (size_t s = 0; s < state.amount.size(); ++s) {
+	for (size_t s = state.amount.first(); s < state.amount.size(); s = state.amount.after(s)) {
 		const SpeciesDef &def = m.table().species(SpeciesId{ static_cast<int32_t>(s) });
 		if (state.amount[s] > 0 && !def.wall && def.phase == Phase::Solid) {
 			grams += static_cast<double>(state.amount[s]) * MOL_PER_QUANTUM * static_cast<double>(m.table().molar_mass_ug(SpeciesId{ static_cast<int32_t>(s) })) * 1e-6;

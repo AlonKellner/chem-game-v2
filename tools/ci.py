@@ -90,13 +90,16 @@ def shards(plan_path, tree=None, ref=None, train=None, others=None):
 # many shards at a time while a land train's gate runs or waits: an hour a shard, ten of them, they held the runners a train's shards waited for (TDD 391: 12-10 01:31, ten of verify-main's and four of main's of the
 # seventeen running; 110 of the 369 minutes 63 trains' shards waited, six or more sanitizer shards running)
 SANITIZER_YIELD = 3
+# (Stage 524, docs/TDD_524_SANITIZERS_THREE.md) and never fewer: GitHub holds a run to the share its plan was told, and
+# ten shards of 23 to 72 minutes one at a time took 7.4 hours (12-15 14:11: 13 other jobs running at that moment), main's
+# failure told that late and the next check kept waiting behind it
 
 
 def parallel_of(tree, ref, n, train=None, held=None):
     """How many of a gate's N shards run at once. Off a land branch, while a train's gate runs or waits (TRAIN() true):
     (Stage 408) what every other run leaves of the runners (commit_gate.share_now; HELD() the others' Linux jobs), the
-    sanitizers' tree SANITIZER_YIELD at most (Stage 391); else every one. A train or runners that cannot be asked
-    yield nothing."""
+    sanitizers' tree SANITIZER_YIELD (Stage 391: at most; Stage 524: at least); else every one. A train or runners that
+    cannot be asked yield nothing."""
     n = max(1, n)
     if ref.startswith("refs/heads/land/"):
         return n
@@ -110,7 +113,8 @@ def parallel_of(tree, ref, n, train=None, held=None):
             print(f"ci: whether a train runs could not be asked ({str(e)[:120]}): every shard at once", file=sys.stderr)
             return n
     k, why = commit_gate.share_now(n, api, own_run=os.environ.get("GITHUB_RUN_ID"),
-                                   most=SANITIZER_YIELD if tree == "asan" else None, train=train, held=held)
+                                   most=SANITIZER_YIELD if tree == "asan" else None, train=train, held=held,
+                                   least=SANITIZER_YIELD if tree == "asan" else 1)
     print(f"ci: {why}", file=sys.stderr)
     return k
 
@@ -1101,6 +1105,11 @@ def self_test_391():
         none = lambda: (0, {})
         assert parallel_of("asan", "refs/heads/main", 10, lambda: True, none) == SANITIZER_YIELD
         assert parallel_of("asan", "refs/heads/main", 10, lambda: False, none) == 10
+        # (Stage 524) the runners full: the sanitizers three all the same, a release tree one
+        full = lambda: (20, {"stage.yml": 20}, 20)
+        assert parallel_of("asan", "refs/heads/main", 10, lambda: True, full) == SANITIZER_YIELD
+        assert parallel_of("asan", "refs/heads/main", 2, lambda: True, full) == 2
+        assert parallel_of("core", "refs/heads/main", 10, lambda: True, full) == 1
         # (Stage 408) every tree yields off land/*: what the others leave of the runners
         assert parallel_of("core", "refs/heads/main", 12, lambda: True, none) == 6
         assert parallel_of("core", "refs/heads/stage-9", 4, lambda: True, lambda: (3, {"stage.yml": 3})) == 3
