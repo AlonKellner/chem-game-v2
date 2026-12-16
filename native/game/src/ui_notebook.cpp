@@ -2,6 +2,7 @@
 #include "ui_impl.hpp"
 #include "chem/math.hpp"
 
+#include <bit>
 #include <limits>
 
 namespace lab {
@@ -667,6 +668,8 @@ auto Ui::Impl::write_note() -> void {
 
 namespace {
 // a picture's key: FNV-1a of what is drawn of it, written out (the same on every build of the same source)
+std::atomic<unsigned long long> picture_keys_spelled{ 0 }; // (Stage 528)
+
 std::string key_text(const std::string &text) {
 	uint64_t h = 1469598103934665603ull;
 	for (const char c : text) {
@@ -678,7 +681,34 @@ std::string key_text(const std::string &text) {
 }
 } // namespace
 
-auto Ui::Impl::picture_key(const ItemView &s) -> std::string {
+unsigned long long supply_keys_spelled() {
+	return picture_keys_spelled.load(std::memory_order_relaxed);
+}
+
+auto Ui::Impl::picture_key(const ItemView &s) const -> const std::string & {
+	const auto bits = [](double v) { return std::bit_cast<uint64_t>(v); };
+	const uint64_t nominal = bits(s.nominal_ml), volume = bits(s.volume_ml), wall = bits(s.wall_mm), floor = bits(s.floor_mm);
+	const auto of = std::tie(s.kind, s.glassware, s.label, nominal, volume, s.w, s.h, wall, floor, s.condenser);
+	KeptKey &kept = kept_keys[s.id];
+	bool same = !kept.key.empty() && kept.of == of && kept.holds.size() == s.contents.size();
+	for (size_t i = 0; same && i < s.contents.size(); ++i) {
+		const SubstanceView &c = s.contents[i];
+		const uint64_t mol = bits(c.mol), size = bits(c.size_um);
+		same = kept.holds[i] == std::tie(c.species, c.phase, mol, c.particles, size);
+	}
+	if (!same) {
+		kept.of = of;
+		kept.holds.clear();
+		for (const SubstanceView &c : s.contents) {
+			kept.holds.emplace_back(c.species, c.phase, bits(c.mol), c.particles, bits(c.size_um));
+		}
+		kept.key = spell_picture_key(s);
+	}
+	return kept.key;
+}
+
+auto Ui::Impl::spell_picture_key(const ItemView &s) -> std::string {
+	picture_keys_spelled.fetch_add(1, std::memory_order_relaxed);
 	json j = { { "pictures", 3 }, { "renderer", renderer_key() }, { "box", CAB_BOX }, { "kind", s.kind }, { "glassware", s.glassware }, { "ml", s.nominal_ml }, { "volume", s.volume_ml }, { "w", s.w },
 		{ "h", s.h }, { "label", s.label }, { "wall", s.wall_mm }, { "floor", s.floor_mm }, { "condenser", s.condenser } };
 	json held = json::array();
@@ -689,10 +719,14 @@ auto Ui::Impl::picture_key(const ItemView &s) -> std::string {
 	return key_text(j.dump());
 }
 
-auto Ui::Impl::part_picture_key(int k) const -> std::string {
+auto Ui::Impl::part_picture_key(int k) const -> const std::string & {
+	std::string &kept = kept_part_keys[static_cast<size_t>(k)];
+	if (!kept.empty()) {
+		return kept;
+	}
 	// (Stage 246) a part's box: the same in every bench of one square's size (all the game's: Stage 134)
 	const json j = { { "pictures", 3 }, { "renderer", renderer_key() }, { "box", CAB_BOX }, { "part", part_entry(k) }, { "side", std::lround(part_side() * 100.0f) } };
-	return key_text(j.dump());
+	return kept = key_text(j.dump());
 }
 
 auto Ui::Impl::wall_at(const OpticsRoom &room, double x, double y) -> double {

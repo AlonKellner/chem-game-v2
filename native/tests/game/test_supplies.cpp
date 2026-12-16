@@ -712,6 +712,51 @@ TEST_CASE("pictures: a bench's supplies listed with their pictures' keys, and on
 	CHECK_FALSE(all->capture_picture("no_such_supply"));
 }
 
+TEST_CASE("pictures: a supply's key is spelled once and kept while the supply is as it was, and is another supply's own where one of the same id takes its place (Stage 528)") {
+	const auto bench = [](int water_g, const char *label) {
+		return nlohmann::json{ { "format", "chem-bench/2" }, { "room", { { "celsius", 20 }, { "air_mol", 1000 } } },
+			{ "items", nlohmann::json::array({ { { "id", "beaker" }, { "kind", "vessel" }, { "label", label }, { "volume_ml", 250 }, { "wall", "glass" }, { "glassware", "beaker" },
+																{ "wall_g", 80 }, { "contents", { { "water", { { "g", water_g } } } } } },
+										  { { "id", "flask" }, { "kind", "vessel" }, { "volume_ml", 250 }, { "wall", "glass" }, { "glassware", "conical_flask" }, { "wall_g", 100 } } }) } };
+	};
+	const auto entry = [&](const char *id, int water_g, const char *label) {
+		return nlohmann::json{ { "id", id }, { "title", id }, { "bench", bench(water_g, label) } };
+	};
+	const auto keys_of = [](const lab::Ui &ui) { return nlohmann::json::parse(ui.picture_keys()).at("supplies"); };
+	std::string why;
+	auto ui = lab::Ui::open(bench(100, "one").dump(), why);
+	REQUIRE_MESSAGE(ui != nullptr, why);
+	const std::string catalogue = nlohmann::json{ { "format", "chem-experiments/1" }, { "experiments", nlohmann::json::array({ entry("as_it_was", 100, "one"), entry("more", 101, "one"), entry("named", 100, "two") }) } }.dump();
+	REQUIRE_MESSAGE(ui->experiments(catalogue, why), why);
+	std::vector<nlohmann::json> seen;
+	for (const char *id : { "as_it_was", "more", "named", "as_it_was" }) {
+		CAPTURE(id);
+		REQUIRE_MESSAGE(ui->choose(id, why), why);
+		for (int i = 0; i < 3; ++i) {
+			ui->frame(1.0 / 60.0);
+		}
+		ui->capture_pictures(); // (every box a picture: what a player's frames are, the keys asked by all three askers)
+		const unsigned long long before = lab::supply_keys_spelled();
+		for (int i = 0; i < 20; ++i) {
+			ui->frame(1.0 / 60.0);
+			ui->optics();
+			ui->draw();
+		}
+		CHECK(lab::supply_keys_spelled() == before);
+		seen.push_back(keys_of(*ui));
+		// as a screen that never kept another's
+		const bool more = std::string(id) == "more", named = std::string(id) == "named";
+		auto fresh = lab::Ui::open(bench(more ? 101 : 100, named ? "two" : "one").dump(), why);
+		REQUIRE_MESSAGE(fresh != nullptr, why);
+		fresh->frame(1.0 / 60.0);
+		CHECK(seen.back() == keys_of(*fresh));
+	}
+	CHECK(seen[0][0] != seen[1][0]); // (the beaker, by what it holds)
+	CHECK(seen[0][0] != seen[2][0]); // (and by its label)
+	CHECK(seen[0][1] == seen[1][1]); // (the flask, the same in each)
+	CHECK(seen[0] == seen[3]);
+}
+
 TEST_CASE("pictures: a supply's picture leaves the screen's scene as it was: the next scene is told from the screen's, no body new to it (Stage 253)") {
 	// (a picture's scene was composed into the screen's own: the next one, told from the picture's, had every body new,
 	// so the pass traced every kept beam again, and what changed between the two was lost)
