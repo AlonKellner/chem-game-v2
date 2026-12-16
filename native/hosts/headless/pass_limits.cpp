@@ -13,15 +13,17 @@
 
 namespace lab {
 
-// (Stage 484) The five limits the picture's level sets, between two frames (no frame is being made), and the lifts' tag:
+// (Stage 484) The five limits the picture's level sets, between two frames (no frame is being made), and the lifts' tag
+// (Stage 521: and how much of the screen has taken the last lift up):
 // `study pass --lift MARK` lifts them as lab::Detail's last level does.
-void optics_limits_set(int legs, int nodes, int turns, int meetings, int one_way, int tag) {
+void optics_limits_set(int legs, int nodes, int turns, int meetings, int one_way, int tag, double share) {
 	shader32_limits::limit_legs = legs;
 	shader32_limits::limit_nodes = nodes;
 	shader32_limits::limit_trace_turns = turns;
 	shader32_limits::limit_trace_most = meetings;
 	shader32_limits::limit_one_way = one_way;
 	shader32_limits::limit_tag = tag;
+	shader32_limits::limit_share = static_cast<float>(share);
 }
 
 } // namespace lab

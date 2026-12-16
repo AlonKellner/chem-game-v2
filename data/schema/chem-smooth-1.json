@@ -1,0 +1,64 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "chem-smooth/1",
+  "$ref": "#/$defs/what_changes_at_once",
+  "$defs": {
+    "what_changes_at_once": {
+      "type": "object",
+      "description": "chem-smooth/1 (GAME_SPEC §12.8; Stage 526)",
+      "properties": {
+        "format": {
+          "description": "the format",
+          "type": "string",
+          "enum": [
+            "chem-smooth/1"
+          ]
+        },
+        "note": {
+          "description": "a note for the file's reader, read by nothing",
+          "type": "string"
+        },
+        "excluded": {
+          "description": "each cause excluded from SM1: rare, and by name",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/cause_excluded"
+          }
+        }
+      },
+      "required": [
+        "format",
+        "excluded"
+      ],
+      "additionalProperties": false
+    },
+    "cause_excluded": {
+      "type": "object",
+      "description": "a cause excluded",
+      "properties": {
+        "id": {
+          "description": "the cause, as the game knows it (lab::smooth_known_causes)",
+          "type": "string",
+          "enum": [
+            "room_lights",
+            "displays"
+          ]
+        },
+        "what": {
+          "description": "what it is",
+          "type": "string"
+        },
+        "why": {
+          "description": "why what it changes may change at once",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "what",
+        "why"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

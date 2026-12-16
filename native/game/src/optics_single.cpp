@@ -187,6 +187,10 @@ int optics_job_place(int beam) {
 float optics_shape_told(float tag, int range, int lifts) {
 	return shader32::shape_told(tag, range, static_cast<float>(lifts)).v;
 }
+// (Stage 521) how often the limits had been lifted where a point of the screen is, the last lift taken up by `share` of it
+float optics_lifts_at(float x, float y, int tag, float share) {
+	return shader32::lifts_at(shader32::vec2(x, y), tag, share).v;
+}
 #endif
 
 OpticsPassage optics_passage_single(const OpticsScene &scene, int body, const double from[3], const double heading[3], double n_glass, double n_core, double k_core) {
