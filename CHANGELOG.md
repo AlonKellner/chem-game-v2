@@ -1,5 +1,33 @@
 # GAME_SPEC version history
 
+## 0.534.2 (2026-12-16, Stage 532; every liquid freezes, and ice gives its vapour to dry air)
+
+- `docs/TDD_532_PHASE_SIBLINGS.md` (T-GEN-2; GAME_SPEC §8 "A substance's phases"; R-GEN-1).
+  - **Cyclohexane freezes in an ice bath,** at 6.67 °C, and dodecane in ice and salt, at −9.56 °C, each to white crystals
+    that sink in it and melt again. Ethanol, acetone and mercury freeze too, colder than a bench gets.
+  - **Ice gives its vapour to dry air** without melting, as iodine's crystals do: 260 Pa over it at −10 °C.
+  - **A liquid a pack brings needs only its structure:** its solid and its vapour are made from it, and it evaporates,
+    boils and freezes. Measured values in its row come first, and a change of phase that is listed stands.
+  - **Ice at −10 °C is dry.** A few ng of supercooled water stayed on it and gave the beaker's wall a whole liquid's
+    contact; it goes as vapour now, so ice warms more slowly until it melts (the heating curve's).
+  - Two liquids that lie apart come each to its own vapour's balance: the cell's solve held both in one sum.
+  - No layer is thinner than a molecule, so a film drying in a vessel no longer holds the steps short.
+  - Pressure moves every one of these, as it did boiling: ice melts 0.0075 K colder an atmosphere, now held by a test.
+  - A first crystal's rate counts the liquid's own mass; it took every liquid's for water's.
+  - Four more estimated quantities are scored on the data's own rows: boiling points 12 K off, heats of vaporization 2.8
+    and of fusion 5.0 kJ/mol, melting points 59 K (root mean square). The melting points and heats of fusion in play are all
+    measured.
+
+## 0.534.1 (2026-12-15, Stage 515; what held alum's slowest samples)
+
+- `docs/TDD_515_ALUM_HELD_BY_TRACES.md` (R-CORE-1; GAME_SPEC §3, §7, §11). Alum, the slowest experiment at 100x, was held
+  by things no instrument reads.
+  - **Its dish after the flame**: 87 steps of ten seconds where it took 465; its wash 26 (198). Its second wash takes the
+    420 it did.
+  - **A gas burned as its mouth brings it** no longer holds the step by its swing from nothing, only by how nearly a step
+    fills the cell; its burning's rate is read from its law.
+  - No experiment's answer changes: the readings that move do so by the steps the guide takes.
+
 ## 0.534.0 (2026-12-16, Stage 534; no hitch as a close view arrives or its liquid is drawn anew)
 
 - `docs/TDD_534_LONE_SLOW_FRAMES.md` (T-REN-ZOOM-9; GAME_SPEC §12.3, §18 O42; R-GPU-5). The lab is as it was.
