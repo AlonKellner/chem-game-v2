@@ -5011,8 +5011,7 @@ A flame shows what is in it: the flame test (curriculum experiment 10). Data: `d
   no radiation cools), never over the flow's (a stream with air in it, too rich to burn alone, is cold at its middle) and
   falling to the room's at a cold wall (the burner's rim, a floor over it). It forms less where the mixture is strained
   (halved at a scalar dissipation of `strain_per_s`, the pure fuel's mixture fraction's): so a flame's base is blue and
-  its soot grows up to a bright tip. The rate goes as the
-  share of the stream that is fuel, and is nought for a stream premixed under its rich limit: opened to its air, a flame
+  its soot grows up to a bright tip. The rate goes as the share of the stream that is fuel, and is nought for a stream premixed under its rich limit: opened to its air, a flame
   loses its yellow.
 - **Its channels**: four, each the mean through every line of sight (Abel's projection) on a grid of 16 across its
   half width by 48 up its box:
@@ -5083,7 +5082,9 @@ draws the same flame at the same moment:
   At 1x and 60 frames a second, the third harmonic is damped to a third. A span of a whole cycle or more (a
   speed-up) shows the mean, with no strobing. No column is under nought. (Stage 498) Nor is any harmonic
   over twice its cell's mean, which no light never under nought has: the ladders are held to it as they are read, or a
-  cell whose column is next to nothing draws a block of light beside the flame.
+  cell whose column is next to nothing draws a block of light beside the flame. (Stage 535) The soot's n-th of N harmonics
+  is drawn 1 - n / (N + 1) of itself (Fejer's means): its thin shell carried past a place is a short flash, which cut off
+  at three harmonics was drawn as a stack of discs.
 - **Drawn**: the pass is stepped in the mean scene and caches a flame as Stage 233 caches bubbles (§12.2, two
   colours):
   - the pixel's layers name the moving flame they glow with (its first body, `FLAME_CYCLE`), and its second colour

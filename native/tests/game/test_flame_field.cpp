@@ -168,6 +168,38 @@ TEST_CASE("flame: however its gas is set, opening a burner to its air never make
 	}
 }
 
+TEST_CASE("flame: a puff of soot is one puff: at no moment does its cut-off cycle take its light under nought, where it was drawn as a stack of discs (Stage 535)") {
+	double worst = 0.0;
+	const auto held = [&worst](const ff::Rung &r) {
+		float most = 0.0f;
+		for (size_t i = ff::SOOT; i < r.mean.size(); i += ff::CHANNELS) {
+			most = std::max(most, r.mean[i]);
+		}
+		for (size_t i = ff::SOOT; i < r.mean.size(); i += ff::CHANNELS) {
+			const double mean = r.mean[i];
+			for (int p = 0; p < 48 && mean > 0.0; ++p) {
+				double v = mean;
+				for (int n = 0; n < ff::HARMONICS; ++n) {
+					const double angle = 2.0 * PI * (n + 1) * p / 48.0;
+					v += r.wave[static_cast<size_t>(2 * n)][i] * std::cos(angle) + r.wave[static_cast<size_t>(2 * n + 1)][i] * std::sin(angle);
+				}
+				worst = std::min(worst, v / most);
+			}
+		}
+	};
+	for (const ff::Kind &k : ff::table()) {
+		std::for_each(k.rungs.begin(), k.rungs.end(), held);
+		for (const std::vector<ff::Rung> &list : k.floors) {
+			std::for_each(list.begin(), list.end(), held);
+		}
+		for (const ff::Kind &side : k.sides) {
+			std::for_each(side.rungs.begin(), side.rungs.end(), held);
+		}
+	}
+	MESSAGE("the least a cell's soot comes to: " << worst << " of its flame's brightest");
+	CHECK(worst > -0.05); // (its cycles' mean is not quite all its frames')
+}
+
 TEST_CASE("measured: soot glows a candle's orange: Planck's law at the temperature a methane flame's was measured at, thin (Stage 535)") {
 	// against daylight's white: x and y of Planck's law at 1874 K, each wavelength's emissivity as its inverse
 	const chem::optics::Spectrum &e = *chem::optics::emitter("flame_soot");
@@ -218,7 +250,7 @@ TEST_CASE("flame: a parameter's sweep in small steps is a smooth change of each 
 	}
 }
 
-TEST_CASE("flame: each channel's light is the cone's it replaced: what is bright of its mantle the cone's blue, of its soot the cone's at its sootiest, of its hot gas the cone's long-wave (Stage 313)") {
+TEST_CASE("flame: each channel's light is the cone's it replaced: what is bright of its mantle the cone's blue, of its soot twice the cone's at its sootiest (Stage 535), of its hot gas the cone's long-wave (Stage 313)") {
 	// what is bright of a grid: its 95th percentile
 	const auto bright = [](std::vector<double> v) {
 		std::sort(v.begin(), v.end());
@@ -250,7 +282,7 @@ TEST_CASE("flame: each channel's light is the cone's it replaced: what is bright
 		const double cone = bright(chords), soot = ff::cone_soot_share(name, 1.0);
 		CHECK(shown(1.0, ff::MANTLE) * luminance(look.emitter[ff::MANTLE]) == doctest::Approx((1.0 - soot) * cone * luminance("flame_blue")).epsilon(1e-6));
 		const double sootiest = std::string(name) == "bunsen" ? 0.05 : 1.0;
-		CHECK(shown(sootiest, ff::SOOT) * luminance(look.emitter[ff::SOOT]) == doctest::Approx(ff::cone_soot_share(name, sootiest) * cone * luminance("flame_sooty")).epsilon(1e-6));
+		CHECK(shown(sootiest, ff::SOOT) * luminance(look.emitter[ff::SOOT]) == doctest::Approx(2.0 * ff::cone_soot_share(name, sootiest) * cone * luminance("flame_sooty")).epsilon(1e-6));
 		CHECK(shown(1.0, ff::HOT) == doctest::Approx(cone).epsilon(1e-6));
 	}
 }

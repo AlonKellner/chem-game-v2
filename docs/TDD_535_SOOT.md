@@ -62,7 +62,26 @@ NIST's 10.3 in its flame of 3.85 mL/s.
 
 ## 4. What it gives
 
-RESULTS
+**The soot of a Bunsen as its collar opens**, all its soot's light against its collar shut (the solved rungs; held by `flame:
+however its gas is set, ...`):
+
+| Its gas | 0.05 | 0.15 | 0.3 | 0.45 | 0.6 | 0.75 | 0.9, 1 |
+|---|---|---|---|---|---|---|---|
+| least | 1 | 0.47 | 0.30 | 0.12 | 0.02 | 0.001 | 0 |
+| wide open | 1 | 0.62 | 0.29 | 0.14 | 0.02 | 0.001 | 0 |
+
+Its base is blue, its body orange (chromaticity 0.524, 0.414; 0.468, 0.466 before) up to its tip, and it fades to a blue flame.
+
+**Under a glass** 30 mm over it, a yellow flame's soot is 0.34 ppm at the most against 0.05 free: the gas spreads along the
+glass slowly, at little strain, cooled by it into the temperatures soot forms at. Some of it leaves unburnt, a thin layer of
+cold smoke along the glass: what blackens a flask (T-BURN-7).
+
+**Its brightness** (`match` `soot_light`): twice Stage 82's cone. As bright as the cone it was salmon on the white wall; three
+times, and the screen's eye closed on it and the room went dark.
+
+**Its flicker.** The soot is a thin shell that a puff carries past a place, so at one place it is a short flash, and three
+harmonics of a flash ring: a puff under a gauze was a stack of discs. Each soot's harmonic is now drawn less than the one before
+(Fejer's means), which never takes a light under nought.
 
 ## 5. Phases
 
@@ -71,7 +90,7 @@ RESULTS
 | 1 | The sources; a prototype against NIST's flames | done |
 | 2 | The solver's soot, its data, the checks solved with the rungs | done |
 | 3 | Its glow (`tools/flame_light.py`, `flame_soot.csv`) | done |
-| 4 | Every rung solved again on the runners; tests; the look | LOOK |
+| 4 | Every rung solved again on the runners; tests; the look | the look next |
 
 ## Open
 
@@ -81,5 +100,10 @@ RESULTS
   glow with no heat led back to it cools by 600 K, and the flame smokes at a flow where NIST's does not. Its heat must
   diffuse as the gas's does.
 - **535.3** Ethanol forms soot at methane's rate, and a spirit burner's is drawn as bright as it was.
-- **535.4** How bright soot is against the blue is the cone's of Stage 82 still (`match`). A real flame's soot is far
-  brighter against its blue than the screen shows.
+- **535.4** How bright soot is drawn is a choice (`match` `soot_light`, twice Stage 82's cone). By Planck's law and the
+  soot solved, a small yellow flame's is some 6 times the room's white, and under a glass some 60: the eye that Stage 90
+  gives the screen would close on it and darken the room, as it did at 3 times the cone.
+- **535.5** A flickering pixel is drawn between its settled mean and that mean less what its flame adds, and the latter is
+  its first estimate, never corrected (`optics_pixel.glsl`, `anim`): up to 4.4 on the eye metric where a bright flame's soot
+  thins out (2.8 before; 8 is visible). Kept as the colour without the flame, not the difference, its error would not grow
+  with the flame: a change to every flame's and every bubbling liquid's pixels, so a renderer's stage.

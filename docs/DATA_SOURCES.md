@@ -2559,8 +2559,8 @@ exp(-(ln phi / 0.25)^2), times its scalar dissipation. Its soot is measured rate
 12 px wide by 12 + 30 valve px tall at 11.75 px/cm, a spirit burner's 7 by 34; `match`), by luminance against that
 cone's emitters and by what is bright of each: the 95th percentile of its columns on the grid against the cone's
 chords on the same grid. At the reference (wide open; a spirit burner's full burning), its mantle is as bright as the
-cone's blue, and a Bunsen's inner cone 1.5 times that (`inner_light`). Its soot is as bright as the cone's soot at its
-sootiest (a Bunsen's at 5 % open, a spirit burner's 15 % of its light). Its hot gas's long-wave is as bright as the cone's.
+cone's blue, and a Bunsen's inner cone 1.5 times that (`inner_light`). Its soot is twice as bright
+(`soot_light`, Stage 535) as the cone's soot at its sootiest (a Bunsen's at 5 % open, a spirit burner's 15 % of its light). Its hot gas's long-wave is as bright as the cone's.
 The 95th percentile, not the most: the mantle's brightest cell, at the bore's rim, would leave the rest of it unseen.
 The mantle's and the inner cone's emitters are measured since Stage 498 ("A flame's light"), the soot's since Stage 535
 ("A flame's soot").

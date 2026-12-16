@@ -66,6 +66,14 @@ const std::vector<Kind> &table() {
 							c = static_cast<float>(c * (most / swing));
 							q = static_cast<float>(q * (most / swing));
 						}
+						// (Stage 535) its soot is a thin shell that a puff carries past, a short flash at a place: cut off after three
+						// harmonics, it rang, a puff drawn as a stack of discs. Each harmonic less than the one before (Fejer's
+						// means: of a light never under nought, never under nought)
+						if (i % static_cast<size_t>(CHANNELS) == static_cast<size_t>(SOOT)) {
+							const float keeps = 1.0f - static_cast<float>(n + 1) / static_cast<float>(HARMONICS + 1);
+							c *= keeps;
+							q *= keeps;
+						}
 					}
 				}
 			};
@@ -330,7 +338,7 @@ namespace {
 
 struct Match {
 	double radius = 0.0, height = 0.0, height_open = 0.0; // the cone's (m)
-	double inner_light = 0.0, soot_at = 0.0, soot_share = 0.0;
+	double inner_light = 0.0, soot_light = 1.0, soot_at = 0.0, soot_share = 0.0;
 	double drawn = 1.0, reference = 1.0;
 };
 
@@ -342,6 +350,7 @@ Match match_of(const std::string &kind) {
 	o.height = m.at("height_mm").get<double>() * 1e-3;
 	o.height_open = m.value("height_open_mm", 0.0) * 1e-3;
 	o.inner_light = m.value("inner_light", 0.0);
+	o.soot_light = m.value("soot_light", 1.0);
 	o.soot_at = m.value("soot_at", -1.0);
 	o.soot_share = m.value("soot_share", 0.0);
 	o.drawn = j.at("drawn").get<double>();
@@ -422,7 +431,7 @@ const Look &look(const std::string &name) {
 		const auto put = [&](int c, double want, double have) { l.light[static_cast<size_t>(c)] = have > 0.0 ? want / have : 0.0; };
 		put(MANTLE, (1.0 - cone_soot_share(name, m.reference)) * across * ratio(4, 1), most(m.reference, MANTLE));
 		put(INNER, m.inner_light * (1.0 - cone_soot_share(name, m.reference)) * across * ratio(4, 0), most(m.reference, INNER));
-		put(SOOT, cone_soot_share(name, soot_param) * across * ratio(3, 2), most(soot_param, SOOT));
+		put(SOOT, m.soot_light * cone_soot_share(name, soot_param) * across * ratio(3, 2), most(soot_param, SOOT));
 		put(HOT, across, most(m.reference, HOT));
 	}
 	return made.emplace(name, l).first->second;
