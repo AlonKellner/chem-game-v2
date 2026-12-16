@@ -2594,6 +2594,25 @@ std::string check_O41(const OpticsFrames &whole, const OpticsFrames &idle, const
 	return "";
 }
 
+double optics_shimmer_most(const OpticsScene &scene) {
+	const shader::Use use(scene);
+	return shader::to_double(shader::shimmer_most());
+}
+
+bool optics_wall_even(const OpticsScene &scene, int x, int y) {
+	const shader::Use use(scene);
+	shader::wall_base = 0;
+	const int reach = static_cast<int>(std::ceil(shader::to_double(shader::shimmer_most()))) + 1, left = x - x % 2; // (its tile, two pixels wide)
+	const double light = shader::to_double(shader::wall_even(y - reach, shader::real(static_cast<double>(left - reach)), shader::real(static_cast<double>(left + 2 + reach))));
+	for (int row = y - reach; row <= y + reach; ++row) {
+		const double there = shader::to_double(shader::wall_even(row, shader::real(static_cast<double>(left - reach)), shader::real(static_cast<double>(left + 2 + reach))));
+		if (there < 0.0 || there != light) {
+			return false;
+		}
+	}
+	return true;
+}
+
 std::string check_O46(const OpticsScene &before, const OpticsScene &now, int step, int64_t *same) {
 	if (!shader::ready(before) || !shader::ready(now)) {
 		return "O46: the scene is not ready";

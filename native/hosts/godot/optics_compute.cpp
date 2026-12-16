@@ -91,7 +91,7 @@ layout(set = 0, binding = 26, std430) restrict buffer JobBuffer { uvec4 args[4];
 // beams'), four numbers each: what the tile's squares said (squares_told) where every pixel of it was found with nothing
 // the screen's pass has to do, and 0 where it was not; the most any of its pixels asks (a float's bits); what they ask
 // together, with three bits over it: the beams' lean pass leaves the tile alone this frame, its corners are to be looked
-// at this frame, some of its pixels are bare wall; and what its squares said when its corners were last looked at. Written
+// at this frame, some of its pixels are bare wall that the air's shimmer may move; and what its squares said when its corners were last looked at. Written
 // by the screen's pass alone, read by the corners' and the lean pass after it. params.plain's second bit: whether they are
 // asked at all.
 layout(set = 0, binding = 27, std430) restrict buffer RestBuffer { uint v[]; } rest_buffer;
@@ -659,10 +659,26 @@ void main() {
 #else
 // (Stage 550) what the screen's pass found a pixel to be, for its tile's rest (main, below): whether the screen's pass is to
 // look at it again next frame whatever its squares say (it shimmers, its bubbles are drawn, it has its own step to take);
-// whether the beams' passes have something to do for it this frame; whether it is bare wall; and what it asks while it waits
+// whether the beams' passes have something to do for it this frame; whether it is bare wall the air may move; and what it asks while it waits
 bool rest_walk = false;
 bool rest_beams = false;
 bool rest_bare = false;
+// (and the wall about its tile as far as the air bends: the one light each row of it shows there, -1 where it shows more; a
+// pixel with one light all about it shows the same however the air moves: nothing shimmers there)
+const int REST_ROWS = 128;
+shared float rest_rows[REST_ROWS];
+int rest_reach = -1; // (how far that is, whole pixels; -1: not looked up)
+bool rest_even(ivec2 at) {
+	if (rest_reach < 0) {
+		return false;
+	}
+	int y = at.y - at.y / OPTICS_GROUP_Y * OPTICS_GROUP_Y;
+	float light = rest_rows[y + rest_reach];
+	for (int k = 0; k <= 2 * rest_reach && light >= 0.0; k++) {
+		light = rest_rows[y + k] == light ? light : -1.0;
+	}
+	return light >= 0.0;
+}
 float rest_asks = 0.0;
 // whether a beamed pixel waits its turn as it is: its content as it was, no batch come since its last step, no display's
 // (step_idle's, but for the turn: its tile's)
@@ -770,8 +786,8 @@ void pixel_main() {
 		bare = q.cover <= 0.0;
 	}
 #ifndef OPTICS_NO_SHIMMER
-	rest_bare = bare;
-	if (bare && shimmer_any(p)) {
+	rest_bare = bare && !in_panels(p) && !beyond_view(p) && !rest_even(at);
+	if ((params.plain & 2) != 0 ? rest_bare && shimmer_any(p) : bare && shimmer_any(p)) {
 		rest_walk = true;
 		// (Stage 319) the wall past a flame's shimmer: shown again every frame, keyed apart from the wall's own (so
 		// once nothing shimmers there it is shown again as the wall)
@@ -1065,7 +1081,7 @@ void pixel_main() {
 // (Stage 550, GAME_SPEC §12.3 "A tile at rest") The screen's pass by its tiles, a group each. A tile whose squares say what
 // they said when it was last found at rest is not looked at: its pixels have nothing to do, or wait for their corrections,
 // and what they ask is asked for them all at once. Else it is looked at, pixel by pixel, and what was found is kept.
-shared uint rest_found; // 1: to be looked at again; 2: the beams' passes have something to do in it; 4: bare wall in it
+shared uint rest_found; // 1: to be looked at again; 2: the beams' passes have something to do in it; 4: bare wall in it that the air may move
 shared uint rest_most;
 shared uint rest_sum;
 void main() {
@@ -1108,6 +1124,20 @@ void main() {
 			if (look) {
 				rest_buffer.v[at] = 0u; // (the air's shimmer has come over its wall)
 			}
+		} else {
+			// the wall over the tile and as far about it as the air bends, row by row: each of the group a row or two
+			int reach = int(ceil(shimmer_most())) + 1;
+			wall_base = 0; // (the room's: past the view nothing shimmers)
+			if (OPTICS_GROUP_Y + 2 * reach <= REST_ROWS) {
+				for (int k = 0; k < REST_ROWS / (OPTICS_GROUP_X * OPTICS_GROUP_Y); k++) {
+					int row = int(gl_LocalInvocationIndex) + k * OPTICS_GROUP_X * OPTICS_GROUP_Y;
+					if (row < OPTICS_GROUP_Y + 2 * reach) {
+						rest_rows[row] = wall_even(from.y - reach + row, float(from.x - reach), float(from.x + OPTICS_GROUP_X + reach));
+					}
+				}
+				rest_reach = reach;
+			}
+			barrier();
 		}
 	}
 	if (look) {
@@ -2153,6 +2183,20 @@ void OpticsCompute::run(double budget, bool again) {
 		const godot::PackedByteArray totals = rd_->buffer_get_data(asked_, 0, 64);
 		uint32_t total[16] = {};
 		std::memcpy(total, totals.ptr(), sizeof total);
+		if (rest) {
+			// (Stage 550) the screen's tiles: how many the screen's pass will leave alone while their squares stand, how many the
+			// lean pass left alone this frame, how many have bare wall in them that the air may move
+			const godot::PackedByteArray held = rd_->buffer_get_data(rest_);
+			const uint32_t *tiles = reinterpret_cast<const uint32_t *>(held.ptr());
+			int rests = 0, leans = 0, bares = 0, walls = 0;
+			for (int64_t i = 0; i + 3 < held.size() / 4; i += 4) {
+				rests += tiles[i] != 0 ? 1 : 0;
+				leans += (tiles[i + 2] & 0x80000000u) != 0 ? 1 : 0;
+				bares += (tiles[i + 2] & 0x20000000u) != 0 ? 1 : 0;
+				walls += (tiles[i + 2] & 0x20000000u) != 0 && tiles[i] == 0 ? 1 : 0;
+			}
+			std::printf("PQ f%d tiles %d rest %d lean %d bare %d bare not at rest %d corners %d\n", frame_, static_cast<int>(held.size() / 16), rests, leans, bares, walls, int(corners_due));
+		}
 		std::printf("PW f%d changed %u moved %u kept %u\n", frame_, total[10 - parity_], total[8 - parity_], total[11]);
 		std::printf("PT f%d screen %.2f corners %.2f lean %.2f full %.2f apart %.2f meter %.2f listed %u+%u jobs %u+%u pending %u budget %.0f rays %.0f rects %d (%ld px) past %d (%ld px)%s\n", frame_, pt[0], pt[1], pt[2], pt[3], pt[5], pt[4],
 				listed[0], listed[1], jobs[0], jobs[1], jobs[2], budget, static_cast<double>(ray_points_), rects, area, past, past_area, again ? " again" : "");

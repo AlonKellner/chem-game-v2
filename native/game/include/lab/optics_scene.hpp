@@ -1146,6 +1146,11 @@ void optics_squares(OpticsScene &scene);
 // tile's squares say in `now` what they said in `before` looks through the same in both: its key, what covers it, what
 // bends it, whose display it is. `same`: how many said the same (a check of none checked nothing). "" when it holds.
 std::string check_O46(const OpticsScene &before, const OpticsScene &now, int step, int64_t *same = nullptr);
+// (Stage 550) The most the air's shimmer bends a line of sight by, on the wall (pixels), and whether the wall about pixel
+// (x, y)'s tile shows one light for as far as that, over the rows about the pixel: bare, it shows the same however the air
+// moves, and a host's screen pass does not draw it again for that.
+double optics_shimmer_most(const OpticsScene &scene);
+bool optics_wall_even(const OpticsScene &scene, int x, int y);
 // O42, what waits its turn is coloured in time and within the budget (GAME_SPEC §18, Stage 495): after a frame of
 // `frames` (its turns on), no pixel has waited optics_colour_stride_most() frames; and the pixels coloured again
 // (changed less waiting) are within half as much again of the budget's room and an eighth of the changed that the stride

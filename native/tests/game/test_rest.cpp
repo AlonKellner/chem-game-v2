@@ -10,6 +10,8 @@
 
 #include <doctest/doctest.h>
 
+#include <algorithm>
+#include <cmath>
 #include <fstream>
 #include <memory>
 #include <optional>
@@ -218,4 +220,60 @@ TEST_CASE("rest: a temperature that shows in no light says nothing; one that glo
 	MESSAGE(n, " squares of ", L::GRID_COLS * L::GRID_ROWS, " speak of a vessel moved");
 	CHECK(n > 0);
 	CHECK(n < L::GRID_COLS * L::GRID_ROWS / 4);
+}
+
+// The air's shimmer and the tiles: the wall by a flame, and by a vessel over one, seen eight times closer
+TEST_CASE("rest: the air bends no line of sight by the most it may, and where the wall shows one light as far about a pixel as that, the pixel shows the same however the air moves (Stage 550)") {
+	for (const char *name : { "shimmer", "shimmer_vessel" }) {
+		std::unique_ptr<lab::Ui> ui = opened();
+		lab::Play play;
+		play_read(play, name);
+		for (const char *mark : { "4x", "8x" }) {
+			for (int i = 0; i < 6000 && play.mark() != mark && play.next(*ui); ++i) {
+				ui->frame(1.0 / 120.0);
+			}
+			REQUIRE(play.mark() == mark);
+			lab::OpticsScene scene = ui->optics();
+			REQUIRE(scene.table[static_cast<size_t>(L::SHIMMER_VEC) * 4] >= 1.0f);
+			lab::OpticsScene still = scene;
+			still.table[static_cast<size_t>(L::SHIMMER_VEC) * 4] = 0.0f;
+			const double most = lab::optics_shimmer_most(scene);
+			constexpr int EVERY = 5;
+			lab::OpticsFrames moved(2, 2, 1920 / EVERY, 1080 / EVERY, 16.0, EVERY), unmoved(2, 2, 1920 / EVERY, 1080 / EVERY, 16.0, EVERY);
+			moved.frame(scene);
+			unmoved.frame(still);
+			double bent = 0.0, apart = 0.0, elsewhere = 0.0;
+			int even = 0, not_even = 0;
+			for (const float phase : { 4.0f, 4.2f, 11.7f }) {
+				scene.phase = still.phase = phase;
+				for (int y = 2; y < 1080; y += EVERY) {
+					for (int x = 2; x < 1920; x += EVERY) {
+						double box[4], a[4], b[4];
+						moved.seen_box(scene, x + 0.5, y + 0.5, 1.0, box);
+						const double off = std::max({ std::abs(box[0] - x), std::abs(box[1] - x - 1.0), std::abs(box[2] - y), std::abs(box[3] - y - 1.0) });
+						bent = std::max(bent, off);
+						if (off == 0.0) {
+							continue;
+						}
+						moved.shown(scene, x, y, a);
+						unmoved.shown(still, x, y, b);
+						const double d = std::max({ std::abs(a[0] - b[0]), std::abs(a[1] - b[1]), std::abs(a[2] - b[2]) });
+						if (lab::optics_wall_even(scene, x, y)) {
+							++even;
+							apart = std::max(apart, d);
+						} else {
+							++not_even;
+							elsewhere = std::max(elsewhere, d);
+						}
+					}
+				}
+			}
+			MESSAGE(name, " at ", mark, ": the air bends by ", bent, " px at the most of ", most, "; ", even, " pixels over an even wall, the most moved ", apart * 255.0, " levels; ", not_even, " by its lines, ", elsewhere * 255.0);
+			CHECK(bent > 0.0);
+			CHECK(bent < 0.75 * most); // (the bound is no part of the picture)
+			CHECK(even > 1000);
+			CHECK(apart < 0.01 / 255.0);
+			CHECK(elsewhere > 1.0 / 255.0);
+		}
+	}
 }

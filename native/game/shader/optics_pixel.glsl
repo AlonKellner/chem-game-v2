@@ -11100,9 +11100,37 @@ int shimmer_sources() {
 	return min(int(scene_vec(SHIMMER_VEC).x + 0.5), SOURCES_MOST);
 }
 
-// whether any source's shimmer is drawn at p
+// (Stage 550) The most the air bends a line of sight by (radians; GAME_SPEC §12.5 "Heat shimmer"): 3 mm on a wall 37.5 cm
+// behind the bench, nearly three times a Bunsen's at its hottest; and so the most the wall moves by in the picture (pixels)
+const float SHIMMER_MOST = 0.008;
+float shimmer_most() {
+	return SHIMMER_MOST * scene_vec(2).x;
+}
+// (Stage 550) the one light a row of the wall shows from x = lo to hi, or -1 where it shows more than one: where the rows
+// about a pixel show one, as far as the air bends, what is there shows the same however the air moves
+float wall_even(int row, float lo, float hi) {
+	int profile = wall_profile(float(row) + 0.5);
+	WallAt w = wall_at(profile, lo);
+	float light = w.radiance;
+	for (int k = 0; k < 8; k++) {
+		if (w.right > hi) {
+			return light;
+		}
+		w = wall_at(profile, w.right);
+		if (w.radiance != light) {
+			return -1.0;
+		}
+	}
+	return -1.0; // (cut finer than is asked)
+}
+
+// whether any source's shimmer is drawn at p: none over a panel, the screen's own, nor (Stage 550) past the view while
+// zoomed, where no body of the bench is seen either
 bool shimmer_any(vec2 p) {
 	int n = shimmer_sources();
+	if (n < 1 || in_panels(p) || beyond_view(p)) {
+		return false;
+	}
 	for (int k = 0; k < n; k++) {
 		if (shimmer_near(k, p)) {
 			return true;
@@ -11133,7 +11161,8 @@ vec2 shimmer_bend(vec2 p) {
 			}
 		}
 	}
-	return vec2(bx, by);
+	float most = shimmer_most();
+	return vec2(clamp(bx, -most, most), clamp(by, -most, most));
 }
 
 // (Stage 319) where a pixel's box (`size` wide, at p) is seen on the wall past the sources' shimmer: each of its edges
@@ -11157,7 +11186,9 @@ vec4 shimmer_box(vec2 p, float size) {
 		y0 = y0 - k_px * (c - shimmer_column(k, vec2(p.x, p.y - size)));
 		y1 = y1 - k_px * (shimmer_column(k, vec2(p.x, p.y + size)) - c);
 	}
-	return vec4(x0, x1, y0, y1);
+	float most = shimmer_most();
+	float half_px = 0.5 * size;
+	return vec4(clamp(x0, p.x - half_px - most, p.x - half_px + most), clamp(x1, p.x + half_px - most, p.x + half_px + most), clamp(y0, p.y - half_px - most, p.y - half_px + most), clamp(y1, p.y + half_px - most, p.y + half_px + most));
 }
 
 // (Stage 319) the wall's mean over a box (x0, x1, y0, y1) that need not stand on its rows: each row it covers by how
