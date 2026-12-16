@@ -1004,6 +1004,35 @@ TEST_CASE("rekey: a bed seen through that melts has no ray traced again but thos
 	CHECK(again * 10 < first);
 }
 
+TEST_CASE("rekey: a pixel held through a melt of a bed seen through follows its colour, its history kept, where its rays part too (Stage 542)") {
+	lab::OpticsRoom room;
+	room.w = 1920.0f;
+	room.h = 1080.0f;
+	constexpr int STEP = 10;
+	lab::OpticsFrames kept(STEP / 2, STEP / 2, 1920 / STEP, 1080 / STEP, 16.0, STEP);
+	lab::OpticsScene scene;
+	std::vector<lab::OpticsPixelWork> work;
+	kept.study(&work);
+	int64_t held = 0, anew = 0;
+	for (int frame = 0; frame < 12; ++frame) {
+		const double melted = frame < 8 ? 0.0 : 0.0005 * (frame - 7); // (refined for a while, then melting slowly)
+		const lab::ItemView v = iced(melted);
+		lab::optics_compose(scene, room, { lab::OpticsBody{ &v, 700.0f, 100.0f, 520.0f, 800.0f } });
+		kept.frame(scene);
+		if (frame >= 8) {
+			for (const lab::OpticsPixelWork &w : work) {
+				if (w.keep == 7) { // (its record held at a change of what lies there)
+					++held;
+					anew += kept.restarted(w.x, w.y) ? 1 : 0;
+				}
+			}
+		}
+	}
+	MESSAGE("held at a melt " << held << ", their history started again " << anew);
+	CHECK(held > 0);
+	CHECK(anew * 100 < held); // (but where the colour itself has moved by much)
+}
+
 TEST_CASE("rekey: O45 fires on a settled pixel with less than no light (Stage 517)") {
 	// the wall, a saturated violet off the display's range (its green negative, its light not), and a dot of the glass
 	// seams before the stage's fix: one band's rays read the wall as many times itself, another's as nothing
