@@ -9,7 +9,7 @@ left after Stage 528: two tubes standing in the freezing point's ice bath, seen 
 | 536.2 | A bed seen through held as a liquid's surface is (§2) | Done |
 | 536.3 | A melt traced again only where the bed's cone is inside the glass (§3) | Done |
 | 536.4 | The pictures against the truth (§4); the A/B (§5); the tests (§6) | Done |
-| 536.5 | The user's look and sign-off | Not started |
+| 536.5 | The user's look and sign-off | Signed off (2026-12-16) |
 
 ## 1. Why it never settles
 
