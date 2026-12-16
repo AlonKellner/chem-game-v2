@@ -1,0 +1,55 @@
+# TDD 538: soot on what a flame touches (Stage 538, T-BURN-7, R-BURN-3 in part)
+
+A yellow flame blackens what stands over it. Stage 535 solves the soot in a flame and only draws it; this stage carries
+it to the glass: a black film, on a balance and to the eye, burned off again where the glass is hot enough.
+
+Built on Stage 535. Its drawing stands on Stage 441's coat (dew and frost on a ring), which is not on main yet: the lab
+and the kernel first, the drawing once it lands.
+
+| Phase | What | Status |
+|---|---|---|
+| 538.1 | The sources; how much soot the solved flames carry to a floor | the sources read; the flow being measured |
+| 538.2 | The kernel: a flame's soot made of its gas's carbon, laid in a ring's cell; burned off there | |
+| 538.3 | The lab: how much, and on which rings; a knob; what is said | |
+| 538.4 | The picture: the coat's third kind, on a floor's underside too | waits for Stage 441 |
+| 538.5 | Records, docs, the look | |
+
+## 1. The laws, and where each is from
+
+**What reaches the glass.** The soot a flame carries up to what stands over it, kg/s: its density, its share and its
+speed summed across the flame under the floor, from Stage 535's solve. Not the soot it glows with: what burns on the way
+does not arrive.
+
+**What of it sticks.** Soot is drawn down a gas's fall in temperature, v = 0.55 nu (dT/dx) / T (Waldmann's law for
+grains much smaller than a gas's free path). It is the fall that carries the heat, so near the wall the two go together:
+
+    soot laid down / (heat taken) = 0.55 Pr Y / (c_p T)
+
+with Y the soot's share of the gas by mass. The glass takes soot where it takes heat and as much as it takes heat, and
+the lab has that heat already, ring by ring (Stage 514). Gate: NIST Technical Note 1985-upd1 (2018), soot in a channel
+between a hot and a cold wall, 0.6 and 0.3 mm/s at 197 and 104 C/cm, weighed within 13 %.
+
+**How dark it is.** Its light stopped is 1 - exp(-s m), m its grams a square metre, s = 8.7 +- 1.1 m^2/g at 633 nm,
+nearly the same for every fuel burned with enough air (Mulholland and Johnsson, ICFRE3, 1999, NIST's abstract; Mulholland
+and Croarkin, Fire and Materials 24, 227, 2000). A tenth of a gram a square metre stops over half of it.
+
+**Where it burns off.** Soot's own rate in oxygen, kg/(m^2 s) of its grains' surface (Guo, Anderson and Sunderland, Fuel
+172, 248, 2016, eq. 12: 160 measurements of twelve studies, 800 to 2000 K, within 34 %):
+
+    w = 15.8 p_O2 T^-1/2 exp(-195 kJ/mol / RT)      (Pa, K)
+
+On grains of 30 nm (some 108 m^2/g at 1850 kg/m^3) in air: hours at 500 C, minutes at 600 C and over. So a yellow flame
+leaves a beaker of water black, and a blue one clears a crucible's bottom.
+
+## 2. Its atoms
+
+The soot laid down is made of the gas fed: CH4 + O2 -> C(s) + 2 H2O, balanced, its carbon's heat unburnt left out of the
+flame's. It goes from the flame's zone to the ring's cell as graphite. The soot that does not stick burns, as today. A
+new reaction moves every reactions' table, so alum's resume points are made again (as Stage 514's were).
+
+## 3. What Stage 441's coat asks (Haze, 2026-12-16)
+
+A third kind beside its drops and crystals: a dark surface (`graphite_deposit`), no turning of rays, one value a ring.
+Its limits for soot: one darkness for every wavelength (a thin film's brown is lost); no patch smaller than a ring;
+a floor's underside not yet drawn, which is where a burner's soot goes first: to look at first; `ItemView::deposits`
+lists only what condenses from its own gas, so soot enters it by itself, with its side given; redrawn at steps of 1 %.
