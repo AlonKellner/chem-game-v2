@@ -100,7 +100,7 @@ a gate test at its source's conditions before it is used (`data/sources.json`, `
     336), and a lazy Bunsen's puffs are irregular (TDD 336);
   - the spirit burner's flame stands still (TDD 314);
   - the hue is off by up to 4 in b* where soot and mantle puff unlike each other (TDD 314);
-  - soot is calibrated by eye, not modelled (TDD 313);
+  - soot is calibrated by eye, not modelled (TDD 313; modelled since Stage 535);
   - the inner cone's and the mantle's light are Gaussians placed by eye (`data/optics/media.json`, `flame_blue`,
     `flame_mantle`), not a measured chemiluminescence spectrum;
   - a narrow floor, a warm floor, a gauze as a mesh and the spirit burner's floors are not modelled (TDD 320);
@@ -185,7 +185,7 @@ flame runs down the barrel and burns at the jet: the barrel heats, a roar), lift
 fast, from Stage 313's `flame_speed` and sourced limits. A flame that goes out: the gas flows on unburnt into the
 room's air, and a match or a striker lights it again (warned of, never refused).
 
-**T-BURN-6: soot modelled** (picture; R-BURN-1). A two-equation soot model (formation from the fuel where rich and
+**T-BURN-6: soot modelled** (picture; R-BURN-1). *Stage 535 (`docs/TDD_535_SOOT.md`): measured rates held to NIST's methane flames, soot's glow at its measured temperature; one equation did for methane, and the smoke point went to T-BURN-8 with the fuels that smoke. As it was planned:* A two-equation soot model (formation from the fuel where rich and
 hot, oxidation by oxygen and OH, each rate sourced) in the solver in place of the calibrated rate; the yellow flame's
 luminous tip; the smoke point, past which a flame sends soot out of its tip (a smoke for T-LIQ-7's cloud). Held: a
 methane diffusion flame's measured soot volume fraction at its source's conditions.

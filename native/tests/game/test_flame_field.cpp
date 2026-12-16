@@ -114,6 +114,54 @@ TEST_CASE("measured: a jet of methane's flame is as high as Sunderland et al. me
 	}
 }
 
+TEST_CASE("measured: a methane flame's soot is NIST's: as much of it, growing with the flame, its base blue, and as hot where it is most as Santoro measured (Stage 535)") {
+	// NIST's steady methane flames on a copy of Santoro's burner (an 11.1 mm bore in a coflow of air; laser-induced
+	// incandescence; BFRL, Diffusion Flame Measurements): the most soot of any height over its area (ppm by volume, cm^2),
+	// the most anywhere, the height it has a tenth of the most by as a share of where it ends
+	struct Flame {
+		double ml_s, ppm_cm2, ppm, from;
+	};
+	const std::vector<Flame> measured = { { 3.87, 0.0116, 0.105, 15.0 / 38.0 }, { 7.53, 0.1027, 0.342, 20.0 / 79.0 }, { 9.78, 0.1948, 0.586, 25.0 / 107.0 } };
+	const std::vector<ff::SootMeasure> &all = ff::soot_measures();
+	REQUIRE(all.size() == measured.size());
+	for (size_t i = 0; i < all.size(); ++i) {
+		const ff::SootMeasure &s = all[i];
+		const Flame &m = measured[i];
+		MESSAGE(s.ml_s << " mL/s: " << s.soot_ppm_cm2 << " ppm cm2 (measured " << m.ppm_cm2 << "), " << s.soot_ppm << " ppm (" << m.ppm << "), from " << s.soot_from_m / s.stoichiometric_m << " of its height (" << m.from << "), " << s.soot_k << " K");
+		REQUIRE(s.ml_s == m.ml_s);
+		CHECK(s.flicker_hz == 0.0); // steady, as theirs
+		// its rate is fitted to the two larger flames' soot over their area (within 25 %); the rest is checked, not fitted:
+		// the most anywhere within a factor of 3 (the solver's cell, 0.9 mm, is as wide as the soot's shell), its base's
+		// blue within a seventh of its height, the smallest flame's soot too much (TDD 535, Open) but the least of the three
+		if (i > 0) {
+			CHECK(s.soot_ppm_cm2 == doctest::Approx(m.ppm_cm2).epsilon(0.25));
+			CHECK(s.soot_ppm_cm2 > all[i - 1].soot_ppm_cm2);
+		}
+		CHECK(s.soot_ppm < 3.0 * m.ppm);
+		CHECK(s.soot_ppm > m.ppm / 3.0);
+		CHECK(std::abs(s.soot_from_m / s.stoichiometric_m - m.from) < 1.0 / 7.0);
+		// 1874 K: Santoro's thermocouple (its radiation corrected) where NIST's middle flame's soot is most, 50 mm up and
+		// 3.5 mm out; the thermocouple's 5 %
+		CHECK(s.soot_k == doctest::Approx(1874.0).epsilon(0.05));
+	}
+}
+
+TEST_CASE("measured: soot glows a candle's orange: Planck's law at the temperature a methane flame's was measured at, thin (Stage 535)") {
+	// against daylight's white: x and y of Planck's law at 1874 K, each wavelength's emissivity as its inverse
+	const chem::optics::Spectrum &e = *chem::optics::emitter("flame_soot");
+	double X = 0.0, Y = 0.0, Z = 0.0, px = 0.0, py = 0.0, pz = 0.0;
+	for (size_t i = 0; i < e.size(); ++i) {
+		const double nm = 380.0 + static_cast<double>(i), light = e[i] * chem::optics::d65()[i];
+		const double planck = std::pow(nm / 600.0, -6.0) / (std::exp(1.438777e7 / nm / 1874.0) - 1.0);
+		X += light * chem::optics::xbar()[i], Y += light * chem::optics::ybar()[i], Z += light * chem::optics::zbar()[i];
+		px += planck * chem::optics::xbar()[i], py += planck * chem::optics::ybar()[i], pz += planck * chem::optics::zbar()[i];
+	}
+	MESSAGE("soot's glow: x " << X / (X + Y + Z) << ", y " << Y / (X + Y + Z));
+	CHECK(X / (X + Y + Z) == doctest::Approx(px / (px + py + pz)).epsilon(0.002));
+	CHECK(Y / (X + Y + Z) == doctest::Approx(py / (px + py + pz)).epsilon(0.002));
+	CHECK(X / (X + Y + Z) > 0.51); // orange: the colour placed by eye before was (0.468, 0.466), a yellow
+}
+
 TEST_CASE("measured: methane's laminar flame speed through its measured points, none past the rich limit; the spirit's stream is its wick's rate (Stage 313)") {
 	CHECK(ff::flame_speed(0.7) == doctest::Approx(0.156).epsilon(1e-9));
 	CHECK(ff::flame_speed(1.0) == doctest::Approx(0.36).epsilon(1e-9));
