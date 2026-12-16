@@ -880,6 +880,64 @@ TEST_CASE("rekey: O43 fires on a colour and on a surface drawn past the limits (
 	CHECK(lab::check_O43(made(0.5, 121.0), there).find("surface") != std::string::npos);
 }
 
+TEST_CASE("rekey: a liquid whose index drifts is drawn with the index it had until a ray through it could land a quarter of a pixel elsewhere, the closer the view the sooner (O43), and O43 fires past that (Stage 537)") {
+	// (a solution boiled down, seen sixteen times closer: its index moved by its last step every few frames, and at each
+	// every ray through its flask was traced again)
+	const auto salted = [](double molar) {
+		lab::ItemView v = blue(0.0, 120.0);
+		v.contents[1].species = "sodium_chloride_aq";
+		v.contents[1].mol = molar * 0.12;
+		v.contents[1].g = v.contents[1].mol * 58.44;
+		return v;
+	};
+	int shapes[2] = { 0, 0 }, exact_shapes[2] = { 0, 0 };
+	for (const int close : { 0, 1 }) {
+		const float wide = close != 0 ? 1600.0f : 160.0f, tall = wide * 420.0f / 320.0f;
+		lab::OpticsRoom room;
+		room.w = 1920.0f;
+		room.h = 1080.0f;
+		lab::OpticsRoom screen = room;
+		screen.held = true;
+		lab::OpticsScene drawn, exact;
+		for (int step = 0; step <= 400; ++step) {
+			const lab::ItemView v = salted(0.5 + 0.0005 * step);
+			const lab::OpticsBody body{ &v, 160.0f, 40.0f, wide, tall };
+			const double drawn_was = step > 0 ? drawn.lies[28] : 0.0, exact_was = step > 0 ? exact.lies[28] : 0.0;
+			lab::OpticsScene there;
+			lab::optics_compose(drawn, screen, { body });
+			lab::optics_compose(exact, room, { body });
+			lab::optics_compose(there, room, { body });
+			const std::string held = lab::check_O43(drawn, there);
+			REQUIRE_MESSAGE(held.empty(), "step " << step << ": " << held);
+			if (step > 0) {
+				shapes[close] += drawn.lies[28] != drawn_was ? 1 : 0;
+				exact_shapes[close] += exact.lies[28] != exact_was ? 1 : 0;
+			}
+		}
+		// (past it, the check fires: an index as far again as it may stand)
+		lab::OpticsScene there;
+		const lab::ItemView v = salted(0.5 + 0.0005 * 400);
+		lab::optics_compose(there, room, { lab::OpticsBody{ &v, 160.0f, 40.0f, wide, tall } });
+		CHECK(lab::check_O43(there, there) == "");
+		const double cm_px = there.table[static_cast<size_t>(L::HEADER_VECS + L::FORM) * 4 + 1], across = there.held.front().across_cm;
+		const double most = lab::OPTICS_BENT_HELD_PX * cm_px / (2.0 * across);
+		lab::OpticsScene off = there;
+		for (const double by : { 0.5, 2.0 }) {
+			off.rows = there.rows;
+			for (int i = 0; i < L::ROW; ++i) {
+				off.rows[static_cast<size_t>((there.held.front().sets.front() * L::ROWS_PER_SET + L::LIQUID_INDEX_ROW) * L::ROW + i)] += static_cast<float>(by * most);
+			}
+			CHECK((lab::check_O43(off, there) == "") == (by < 1.0));
+		}
+	}
+	MESSAGE("over 400 steps its shape changed " << shapes[0] << " times held and " << exact_shapes[0] << " as it is; ten times closer " << shapes[1] << " and " << exact_shapes[1]);
+	CHECK(exact_shapes[0] > 20);
+	CHECK(shapes[0] > 0); // (it drifts: drawn anew as it moves)
+	CHECK(shapes[0] * 4 < exact_shapes[0]);
+	CHECK(shapes[1] >= shapes[0]);
+	CHECK(shapes[1] <= exact_shapes[1]);
+}
+
 TEST_CASE("rekey: O45 fires on a settled pixel with less than no light (Stage 517)") {
 	// the wall, a saturated violet off the display's range (its green negative, its light not), and a dot of the glass
 	// seams before the stage's fix: one band's rays read the wall as many times itself, another's as nothing

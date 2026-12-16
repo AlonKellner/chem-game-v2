@@ -1131,9 +1131,11 @@ std::string check_O42(const OpticsFrames &frames, int64_t kept_before, int64_t m
 // colour, in what it does to the cube root of the light (a 200th: 0.2 of L*, some 0.4 on the eye metric, where 8 is visible
 // and under 1 the same picture); a liquid's surface, in pixels.
 inline constexpr double OPTICS_COLOUR_HELD = 1.0 / 200.0, OPTICS_SURFACE_HELD_PX = 1.0 / 16.0;
+// (Stage 537) and a liquid's index, in how far a ray through it would land elsewhere, pixels
+inline constexpr double OPTICS_BENT_HELD_PX = 1.0 / 4.0;
 // O43, what is drawn held is near what is there (GAME_SPEC §18, Stage 496): a scene composed again and again with its
 // colours and surfaces held (`drawn`), and one composed afresh from the same room and bodies (`there`): every body's sets
-// within OPTICS_COLOUR_HELD, its liquid's surface within OPTICS_SURFACE_HELD_PX. "" when it holds.
+// within OPTICS_COLOUR_HELD, its liquid's index within OPTICS_BENT_HELD_PX, its surface within OPTICS_SURFACE_HELD_PX. "" when it holds.
 std::string check_O43(const OpticsScene &drawn, const OpticsScene &there);
 // O45, no pixel shows less than no light (GAME_SPEC §18, Stage 517): of `pixels` colours (linear sRGB, three a pixel, as
 // OpticsFrames::colour gives them), each whose history has `settled` points or more (`points`, one a pixel: a few rays'

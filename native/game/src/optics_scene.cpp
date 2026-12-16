@@ -94,11 +94,19 @@ constexpr int SURFACE_PARTS[] = { 15, 16, 17, 18, 20, 21, SURFACE_LIE + 1, SURFA
 // (Stage 496) Whether a set's rows as they are now would be seen no different from those drawn: what absorbs (its liquid's
 // and its gas's extinction, 1/cm) over the body's width, a solid's reflectance as it is; every other row (its indices, its
 // glass, its glow, its bands) the same to the bit. The change of light weighed by its cube root, as lightness is: what
-// hardly any light gets through may move by more.
-bool seen_alike(const float *was, const float *now, double across_cm, double most = OPTICS_COLOUR_HELD) {
+// hardly any light gets through may move by more. (Stage 537) Its liquid's index by no more than `index_most`.
+bool seen_alike(const float *was, const float *now, double across_cm, double index_most, double most = OPTICS_COLOUR_HELD) {
 	for (int row = 0; row < TEMPS_ROW; ++row) {
 		const float *a = was + row * ROW, *b = now + row * ROW;
 		if (std::equal(a, a + ROW, b)) {
+			continue;
+		}
+		if (row == LIQUID_INDEX_ROW) {
+			for (int i = 0; i < ROW; ++i) {
+				if (!(std::abs(static_cast<double>(b[i]) - static_cast<double>(a[i])) <= index_most)) {
+					return false;
+				}
+			}
 			continue;
 		}
 		if (row != LIQUID_ROW && row != GAS_ROW && row != SOLID_ROW) {
@@ -117,6 +125,13 @@ bool seen_alike(const float *was, const float *now, double across_cm, double mos
 		}
 	}
 	return true;
+}
+
+// (Stage 537) How far a liquid's index may stand from the one drawn: what moves a ray's landing by OPTICS_BENT_HELD_PX at
+// the most, its way bent by the change (a ray through a round body's middle half turns by no more than the change itself)
+// over twice the body's width, through it and as far behind it. `cm_px`: how much of the room a pixel shows.
+double index_held(double across_cm, double cm_px) {
+	return across_cm > 0.0 ? OPTICS_BENT_HELD_PX * cm_px / (2.0 * across_cm) : 0.0;
 }
 
 // a small whole number for a text or a body's contents: equal when they are, and exact as a float
@@ -2394,7 +2409,7 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 				bool alike = was.sets.size() == now.sets.size();
 				for (size_t k = 0; alike && k < now.sets.size(); ++k) {
 					const size_t from = static_cast<size_t>(was.sets[k] * ROWS_PER_SET * ROW), to = static_cast<size_t>(now.sets[k] * ROWS_PER_SET * ROW);
-					alike = from + static_cast<size_t>(ROWS_PER_SET * ROW) <= scene.rows.size() && seen_alike(&scene.rows[from], &rows[to], static_cast<double>(now.across_cm));
+					alike = from + static_cast<size_t>(ROWS_PER_SET * ROW) <= scene.rows.size() && seen_alike(&scene.rows[from], &rows[to], static_cast<double>(now.across_cm), index_held(static_cast<double>(now.across_cm), static_cast<double>(t[static_cast<size_t>(at + FORM) * 4 + 1])));
 				}
 				for (size_t k = 0; alike && k < now.sets.size(); ++k) {
 					std::copy_n(scene.rows.begin() + static_cast<std::ptrdiff_t>(was.sets[k] * ROWS_PER_SET * ROW), TEMPS_ROW * ROW, rows.begin() + static_cast<std::ptrdiff_t>(now.sets[k] * ROWS_PER_SET * ROW));
@@ -3997,8 +4012,8 @@ std::string check_O43(const OpticsScene &drawn, const OpticsScene &there) {
 				return say("a set is not in its scene's rows");
 			}
 			// (a float's rounding past the limit, no more)
-			if (!seen_alike(&there.rows[to], &drawn.rows[from], static_cast<double>(b.across_cm), 1.001 * OPTICS_COLOUR_HELD)) {
-				return say("body " + std::to_string(k) + "'s colours (its set " + std::to_string(j) + ") are drawn visibly from what they are");
+			if (!seen_alike(&there.rows[to], &drawn.rows[from], static_cast<double>(b.across_cm), 1.001 * index_held(static_cast<double>(b.across_cm), static_cast<double>(there.table[static_cast<size_t>(HEADER_VECS + b.body * BODY_VECS + FORM) * 4 + 1])), 1.001 * OPTICS_COLOUR_HELD)) {
+				return say("body " + std::to_string(k) + "'s colours (its set " + std::to_string(j) + ") are drawn visibly from what they are, or its index");
 			}
 		}
 	}
