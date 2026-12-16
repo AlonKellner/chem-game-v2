@@ -48,6 +48,7 @@ void Simulation::take_reactions(std::vector<Reaction> reactions) {
 	}
 	reactions_.clear();
 	equilibria_.clear();
+	sooting_.clear();
 	dry_rated_.clear();
 	dry_slot_.clear();
 	dry_solver_ = EquilibriumSolver();
@@ -60,6 +61,17 @@ void Simulation::take_reactions(std::vector<Reaction> reactions) {
 			reactions_.push_back(std::move(r));
 		} else if (r.kinetics().law == Kinetics::Law::Equilibrium) {
 			equilibria_.push_back(std::move(r));
+		} else if (r.kinetics().law == Kinetics::Law::None) { // (Stage 538) a flame's soot: its gas's, to one solid of one atom of it
+			int solids = 0;
+			bool gases = true;
+			for (const Term &t : r.terms()) {
+				const bool solid = world_.species().species(t.species).phase == Phase::Solid;
+				solids += solid && t.nu == 1 ? 1 : 0;
+				gases = gases && (solid ? t.nu == 1 : world_.species().species(t.species).phase == Phase::Gas);
+			}
+			if (gases && solids == 1) {
+				sooting_.push_back(std::move(r));
+			}
 		}
 	}
 	solver_ = EquilibriumSolver(equilibria_);
@@ -3077,8 +3089,9 @@ void Simulation::feed_flames() {
 		};
 		const bool burns = !world_.held_off(Process::Reaction, zone);
 		// (Stage 538, GAME_SPEC §11 "Soot") what its flame lays on the walls in it first: each wall's carbon made of the gas
-		// by a reaction with no rate of its own (its one solid the soot), a whole number of times, its oxygen the air's, its solid into the wall's cell at the wall's own
-		// temperature (the heat it brings is the gas's, in the wall's share already); the rest of the gas burns
+		// by a reaction with no rate of its own (its one solid the soot), a whole number of times, its oxygen the air's, its
+		// solid into the wall's cell at the wall's own temperature (the heat it brings is the gas's, in the wall's share
+		// already); the rest of the gas burns
 		const auto lay = [&](const SpeciesAmount &fuel, int64_t &left) {
 			for (const int32_t wall_at : world_.links(LinkKind::Soot)) {
 				const Edge f = edges[static_cast<size_t>(wall_at)];
@@ -3087,14 +3100,14 @@ void Simulation::feed_flames() {
 				}
 				const Reaction *made = nullptr;
 				SpeciesId solid;
-				for (const Reaction &r : reactions_) {
+				for (const Reaction &r : sooting_) {
 					bool of_it = false;
 					SpeciesId s;
 					for (const Term &t : r.terms()) {
 						of_it = of_it || (t.species == fuel.species && t.nu == -1);
 						s = t.nu == 1 && table.species(t.species).phase == Phase::Solid ? t.species : s;
 					}
-					if (r.kinetics().law == Kinetics::Law::None && of_it && s.index >= 0) {
+					if (of_it) {
 						made = &r;
 						solid = s;
 						break;

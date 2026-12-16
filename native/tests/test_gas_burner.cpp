@@ -295,5 +295,5 @@ TEST_CASE("BF1: the soot a feed lays is counted among what its gas became; it fi
 	fires("more than its wall takes", [&](StepTrace &t) { t.edges[static_cast<size_t>(s.wall.index)].soot *= 0.5; });
 	fires("an atom more than came", [&](StepTrace &t) { laid(t).delta[0].amount.quanta -= 1; });
 	fires("a gas for soot", [&](StepTrace &t) { laid(t).delta[0].species = builtin::steam; });
-	fires("with no flame", [](StepTrace &t) { t.burned.clear(); });
+	fires("with no flame", [&](StepTrace &t) { t.burned.clear(); t.ledger = { laid(t) }; });
 }

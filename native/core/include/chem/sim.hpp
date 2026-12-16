@@ -726,6 +726,7 @@ private:
 	void remap_rated(const std::vector<std::string> &was_rated, const std::vector<std::string> &was_fast); // (Stage 386)
 	std::vector<Reaction> reactions_; // with a rate law
 	std::vector<Reaction> equilibria_; // of the equilibrium law
+	std::vector<Reaction> sooting_; // (Stage 538) with no rate of their own, of gases alone to one solid: a flame's soot (feed_flames)
 	std::vector<int> seen_; // project()'s scratch: the cell's version at each equilibrium's last probe
 	// (Stage 525, GAME_SPEC §19 "Cost by what a cell holds") the two lists by species (chem/reaction_index.hpp)
 	void index_reactions();
