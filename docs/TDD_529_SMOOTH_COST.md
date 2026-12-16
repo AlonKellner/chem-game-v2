@@ -94,8 +94,8 @@ to 3 entries, and still refuses three that name nothing.
 ## 5. Open
 
 1. **Where the walk rides.** By §1 it is too dear for the person runs of `verify` (some 51 minutes for all 79) or for
-   every land (some two hours of runners a train). Proposed: entries of its own, run by main's verification and by
-   hand, and a few short plays in the fast tier. For the user to decide.
+   every land (some two hours of runners a train). Decided by the user, 2026-12-16: in main's verification, after the
+   lands. The next stage's.
 2. **The record of standing violations and its gate**, plays for what no tutorial reaches, the survey of every
    experiment (Stage 526 §8, B2 and B3).
 3. Stage 526 §7's items 3 to 8, 10 and 11 stand. Its 1, 9 and 12 are this stage's.
@@ -111,4 +111,4 @@ to 3 entries, and still refuses three that name nothing.
 | 2 | The self-test: few tiles find what every tile finds; like frames counted; a hand's act begins afresh | done |
 | 3 | The fault of §4 and its test | done |
 | 4 | Costs on the runners | done: twelve experiments (§1) |
-| 5 | Signed off | |
+| 5 | Signed off | by the user, 2026-12-16 ("land it, and run the walk in main's verification") |
