@@ -1,5 +1,12 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-16, Stage 528; a pour by hand within the frame)
+
+- `docs/TDD_528_HAND_POUR.md` (GAME_SPEC §13.1; R-GPU-5). The lab is as it was: every digest, record and session.
+  - **Pouring by hand takes half the time a frame**: the demo's acid 14 ms to 7. Decanting off a solid takes half too.
+    The search for the hand's tilt asks of the vessel only what its answer reads.
+  - A supply's picture in the cabinet no longer shows what the hand held over the first box as it was made.
+
 ## 0.527.0 (2026-12-16, Stage 527; the pour panel's pour no longer stops the picture)
 
 - `docs/TDD_527_POUR_BESIDE.md` (GAME_SPEC §13.1; R-GPU-5). The lab is as it was: every digest, record and session.

@@ -590,6 +590,10 @@ paragraph: a line break inside one reads as a space.
   shown. `hosts/godot`: the side screens' composing, passes and painting counted in the frame's CPU parts (the
   governor's too); the font's kept texts 2,048. `hosts/headless/compose.cpp`: `study compose` composes the two side
   screens while they are shown.
+- (Stage 528, `docs/TDD_528_HAND_POUR.md`) A hand's pour: `contents.cpp`: `plain_pour`'s levels and `settled_made`'s
+  trial heaps found when first asked (`contents::pour_levels_filled`), `cut_until` (a section found as far as its asker
+  needs). `lab_commands.cpp`: a held pour's new tilt asks no digest (`command_run`). `ui_notebook.cpp`: `capture_one`
+  composes with nothing in hand. `data/plays/decant.json`.
 - (Stage 527, `docs/TDD_527_POUR_BESIDE.md`) A command that runs the lab's time itself, beside the frames: `ui.cpp`:
   `act_beside` (the pour panel's, `ui_press.cpp`), `run_beside` (on the stepping thread), `finish_beside`, `kept_for_later`
   (a pointer, a key, the view's calls), `frame_beside`; `Ui::command_running`, `cg_ui_command_running` (the host leaves
