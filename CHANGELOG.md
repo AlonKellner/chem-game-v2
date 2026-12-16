@@ -1,5 +1,16 @@
 # GAME_SPEC version history
 
+## 0.545.6 (2026-12-15, Stage 513; mixed grain sizes settle each at its own speed)
+
+- `docs/TDD_513_SIZES_SETTLE.md` (GAME_SPEC §6 "Sizes settling"; T-SEP-12's second part).
+  - **Coarse grains settle first.** A suspension of several sizes, or of several solids, has a top for each, where all of
+    it fell at one mean speed: malachite of 120 um is down 17 s after the stirrer stops, of 30 um at 66 s. A spread of
+    sizes has a blurred top, and lies graded.
+  - **What is poured off is the fines.** Cloudy liquid poured or drawn from over a settled bed takes the sizes that stand
+    in it; every size went in proportion before.
+  - Stirring holds up the fines first, and lifts them first from a bed. Turbidity and the picture read each size, by
+    height.
+
 ## 0.545.5 (2026-12-16, Stage 539; two clear solutions mixed give their precipitate)
 
 - `docs/TDD_539_SALTS_ON_DEMAND.md` (T-GEN-3; GAME_SPEC §8 "A salt by its solubility"; R-GEN-1).
