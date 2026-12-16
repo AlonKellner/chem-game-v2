@@ -7737,8 +7737,8 @@ student collected leaves the game as files another program reads, so the data is
     it was. The tutorial opens from its own text, so a resumed tutorial needs no catalogue.
   - **The game resumes on relaunch** (the user's choice, 2026-12-04): the Godot host keeps a resume point at
     `resume_path` (the main scene's `user://resume.json`) every five minutes and as it closes, and opens from it at
-    launch, after the bench, the tutorial and the catalogue. One that does not open (another build's tables, a broken
-    file) is set aside as `resume.json.bad`, with a warning, and the bench opens as before. To begin afresh: the reset
+    launch, after the bench, the tutorial and the catalogue. One an older game kept opens (Stage 544). One that does not
+    (a key this build's format has not, a broken file) is set aside as `resume.json.bad`, with a warning, and the bench opens as before. To begin afresh: the reset
     button, or an experiment chosen.
   - **The journal's checkpoints** carry the screen's work (`screen`), for the visual replay; the lab's replay reads
     the lab's records only.

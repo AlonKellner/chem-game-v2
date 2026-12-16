@@ -140,6 +140,12 @@ json without_reactions(const json &saved, const std::vector<std::string> &left) 
 	return out;
 }
 
+// a reaction's id as the screen says it
+std::string words(std::string id) {
+	std::replace(id.begin(), id.end(), '_', ' ');
+	return id;
+}
+
 // the demo near its end, as this game saves it after a step (every list by reaction full)
 std::unique_ptr<lab::Lab> stepped_demo() {
 	std::string why;
@@ -188,7 +194,7 @@ TEST_CASE("state: a save made before some of the reactions opens, its lists matc
 	REQUIRE_MESSAGE(opened != nullptr, why);
 	CHECK(opened->digest() == lab->digest());
 	CHECK(told.find("older") != std::string::npos);
-	CHECK(told.find(left[0]) != std::string::npos);
+	CHECK(told.find(words(left[0])) != std::string::npos);
 	CHECK(told.find("and 3 more") != std::string::npos);
 	REQUIRE_MESSAGE(lab->advance(20, why), why);
 	REQUIRE_MESSAGE(opened->advance(20, why), why);
@@ -225,7 +231,7 @@ TEST_CASE("state: a save's reactions in another order load to the same lab, and 
 	lost["bench"]["laws"]["no_such_reaction"] = "inert";
 	auto without = lab::Lab::load(lost.dump(), why, lab::builtin_tables(), &told);
 	REQUIRE_MESSAGE(without != nullptr, why);
-	CHECK(told.find("no_such_reaction") != std::string::npos);
+	CHECK(told.find("no such reaction") != std::string::npos);
 	CHECK(told.find("A law was set") != std::string::npos);
 	CHECK(json::parse(without->report()).at("conserved") == json::parse(lab->report()).at("conserved"));
 	REQUIRE_MESSAGE(without->advance(5, why), why);

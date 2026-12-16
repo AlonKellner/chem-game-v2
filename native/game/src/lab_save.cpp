@@ -388,11 +388,13 @@ void by_reaction(std::vector<T> &list, const std::vector<int32_t> &to, size_t no
 	list = std::move(out);
 }
 
-// (Stage 544) reactions as a person reads them: the first three by name, the rest counted
+// (Stage 544) reactions as a person reads them: the first three by name (an id's words), the rest counted
 std::string named_reactions(const std::vector<std::string> &ids) {
 	std::string out;
 	for (size_t k = 0; k < ids.size() && k < 3; ++k) {
-		out += (k == 0 ? "" : ", ") + ids[k];
+		std::string name = ids[k];
+		std::replace(name.begin(), name.end(), '_', ' ');
+		out += (k == 0 ? "" : ", ") + name;
 	}
 	return ids.size() > 3 ? out + " and " + std::to_string(ids.size() - 3) + " more" : out;
 }
@@ -439,10 +441,10 @@ void to_reactions(state::SavedLab &top, Lab::Impl &m, const TableIds &ids, std::
 	};
 	const std::vector<std::string> added = missing(now, was), gone = missing(was, now);
 	if (!added.empty()) {
-		*told += "This save is older than some of the game's reactions, which act in it from now on: " + named_reactions(added) + ".";
+		*told += "An older save: reactions new to the game since act in it from now on: " + named_reactions(added) + ".";
 	}
 	if (!gone.empty()) {
-		*told += (told->empty() ? "" : " ") + std::string("This save was made with reactions the game does not have, which act in it no more: ") + named_reactions(gone) + ".";
+		*told += (told->empty() ? "" : " ") + std::string("Reactions of this save that the game does not have act in it no more: ") + named_reactions(gone) + ".";
 	}
 }
 

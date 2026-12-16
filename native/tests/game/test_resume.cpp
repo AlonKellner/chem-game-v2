@@ -8,6 +8,7 @@
 #include <doctest/doctest.h>
 #include <nlohmann/json.hpp>
 
+#include <algorithm>
 #include <string>
 
 namespace {
@@ -211,7 +212,8 @@ TEST_CASE("resume: a save and a resume point older than one of the game's reacti
 	json save = json::parse(point.at("save").get<std::string>());
 	REQUIRE_FALSE(save.contains("flows")); // (no step yet: no list by equilibrium)
 	json &equilibria = save["reactions"]["equilibria"];
-	const std::string added = equilibria.back().get<std::string>();
+	std::string added = equilibria.back().get<std::string>();
+	std::replace(added.begin(), added.end(), '_', ' '); // (as the screen says it)
 	equilibria.erase(equilibria.size() - 1);
 	point["save"] = save.dump();
 	std::string why;

@@ -48,6 +48,24 @@ No matter, charge or energy is in any of them, so every total is the save's whic
   - its reactions in the opposite order load to the same lab, and nothing is told;
   - a reaction and its law that the tables have not are left out and told, every total kept; a law that is none is refused.
 
+## 6. The saves there are
+
+The 24 saves and resume points exported from the game since 2026-11-27, opened by `chem_tool state` with Stage 508's build and
+with this one's:
+
+| | Stage 508 | Now |
+|---|---|---|
+| Opened | 12 | 22 |
+| Refused for their reactions | 10 | 0 |
+| Refused for their format | 2 | 2 |
+
+Each that opens saves again and loads to the same digest. The two were exported from a stage's build before it landed, with a
+key its landed format has not (Stage 79's piston of 12 numbers, Stage 316's `grains_was`); no landed game wrote either.
+
+**Where a person meets it:** the game keeps where it stands and opens there when it is started again (§13.9). Each stage that
+added a reaction lost that place: it was set aside as `resume.json.bad`. One set aside on 2026-12-15 (Le Chatelier's
+experiment, its tutorial under way) opens now with its tutorial, says what was added, and runs on.
+
 ## Phases
 
 | Phase | What | Status |

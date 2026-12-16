@@ -5,7 +5,7 @@
 - `docs/TDD_544_OLDER_SAVES.md` (GAME_SPEC §13, Save and load; §18 D2).
   - **A save made before the game gained a reaction opens.** Until now any change in the list of reactions refused it. Its
     reactions are matched with the game's by name; one added since acts in it from then on, one the game has no more is left
-    out, and the screen says which.
+    out, and the screen says which. So the game starts again where it was left after an update that adds a reaction.
   - A save of a lab with an electrical circuit opens after the game has gained a species too; it was refused, or its
     circuit's carried charge read as another's.
 
