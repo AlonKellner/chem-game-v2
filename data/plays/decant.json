@@ -1,0 +1,33 @@
+{
+	"format": "chem-play/1",
+	"steps": [
+		{"to": "item:flask", "button": "click"},
+		{"to": "square:25,27", "frames": 2, "button": "click"},
+		{"to": "item:jar", "button": "click"},
+		{"to": "square:18,28", "frames": 2, "button": "click"},
+		{"to": "item:jar", "button": "click"},
+		{"to": "item:flask", "frames": 2, "button": "right"},
+		{"to": "panel:tip:malachite", "button": "click"},
+		{"to": "item:acid", "button": "click"},
+		{"to": "square:21,27", "frames": 2, "button": "click"},
+		{"to": "item:beaker", "button": "click"},
+		{"to": "square:33,27", "frames": 2, "button": "click"},
+		{"frames": 90},
+		{"frames": 60, "mark": "settled"},
+		{"to": "item:acid", "button": "click"},
+		{"to": "item:flask", "frames": 60, "mark": "carry"},
+		{"button": "down", "mark": "pour"},
+		{"frames": 240, "mark": "pour"},
+		{"button": "up"},
+		{"frames": 90, "mark": "rest"},
+		{"to": "square:15,27", "frames": 40, "button": "click"},
+		{"to": "item:flask", "frames": 30, "button": "click"},
+		{"to": "item:beaker", "frames": 60, "mark": "carry flask"},
+		{"button": "down", "mark": "decant"},
+		{"frames": 240, "mark": "decant"},
+		{"frames": 1, "mark": "decant", "shot": "1_decanting"},
+		{"frames": 60, "mark": "decant"},
+		{"button": "up"},
+		{"frames": 90, "mark": "flask rest", "shot": "2_after"}
+	]
+}

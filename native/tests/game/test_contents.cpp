@@ -487,3 +487,48 @@ TEST_CASE("contents: an upright vessel's level line read once is its every point
 	CHECK(cuts > 1000);
 	CHECK(inside > cuts / 2); // (most levels are within the glass: the shortcut is held where it finds a stretch)
 }
+
+TEST_CASE("contents: a turned vessel's level line walked where it can be inside is the whole line walked, bit for bit, in every piece of glass (Stage 528)") {
+	const auto bits = [](double d) { return std::bit_cast<uint64_t>(d); };
+	int cuts = 0, inside = 0;
+	for (const lab::glass::Offer &o : lab::glass::offered()) {
+		const Vessel *g = lab::glass::find(o.kind, o.ml.front());
+		REQUIRE(g != nullptr);
+		// (a hair off upright, off lying flat and off upside down too: there one of the line's bounds is nearly none)
+		for (const double turn : { 1.0e-12, 1.0e-7, 0.01, 0.4, -0.9, 1.3, 1.5707963267948966, -1.5707963, 2.2, 3.1415926, -3.0 }) {
+			const Lying l = lab::contents::lying(*g, turn, 0.0, 0.0, 0.0, 1);
+			for (int i = -2; i <= 62; ++i) {
+				const double level = l.lowest + (l.highest - l.lowest) * i / 60.0;
+				CAPTURE(o.kind);
+				CAPTURE(turn);
+				CAPTURE(level);
+				const lab::contents::Cut near = lab::contents::cut(*g, turn, level), walked = lab::contents::cut(*g, turn, level, true);
+				++cuts;
+				inside += walked.any ? 1 : 0;
+				REQUIRE(near.any == walked.any);
+				const bool same = bits(near.x0) == bits(walked.x0) && bits(near.y0) == bits(walked.y0) && bits(near.x1) == bits(walked.x1) && bits(near.y1) == bits(walked.y1) &&
+						bits(near.mid_x) == bits(walked.mid_x) && bits(near.mid_y) == bits(walked.mid_y) && bits(near.half) == bits(walked.half) && bits(near.area) == bits(walked.area);
+				CHECK(same);
+			}
+		}
+	}
+	MESSAGE(cuts << " cuts, " << inside << " with a stretch inside");
+	CHECK(inside > cuts / 2);
+}
+
+TEST_CASE("contents: a sediment's heaps are found as they are asked: more and less of it at one tilt, in any order, each lie as on a thread that kept nothing (Stage 528)") {
+	for (const char *kind : { "beaker", "conical_flask", "bottle" }) {
+		const Vessel *g = lab::glass::find(kind, kind == std::string("bottle") ? 500.0 : 250.0);
+		REQUIRE(g != nullptr);
+		for (const double turn : { 0.0, 0.528, -1.1, 1.9 }) {
+			for (const double share : { 0.3, 0.001, 0.9, 0.05, 0.6, 0.01, 1.2 }) {
+				CAPTURE(kind);
+				CAPTURE(turn);
+				CAPTURE(share);
+				const double solid = share * lab::contents::PACKING * g->capacity();
+				const Lying kept = lab::contents::lying(*g, turn, 0.4 * g->capacity(), solid, 0.0, 1);
+				CHECK(numbers(kept) == numbers(fresh(*g, turn, 0.4 * g->capacity(), solid, 0.0, 1, {})));
+			}
+		}
+	}
+}
