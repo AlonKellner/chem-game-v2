@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-16, Stage 525; a step costs what its cells hold, whatever the size of the table)
+## 0.525.0 (2026-12-16, Stage 525; a step costs what its cells hold, whatever the size of the table)
 
 - `docs/TDD_525_COST_BY_WHAT_IS_HELD.md` (T-FND-5; R-GEN-4, R-CORE-2; GAME_SPEC §19 "Cost by what a cell holds"). No behaviour
   changes: every digest, session and record is as it was.
