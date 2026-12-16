@@ -57,6 +57,25 @@ lab::OpticsScene dyed(const lab::OpticsScene &scene, float by) {
 	return out;
 }
 
+// every body's shape another, as the scene's composing says it: its shape's tag, and its content's (what is drawn as it was:
+// its rays are traced again, and go as they went)
+lab::OpticsScene reshaped(const lab::OpticsScene &scene) {
+	lab::OpticsScene out = scene;
+	const size_t block = static_cast<size_t>(L::SHAPE_BLOCK) * 4;
+	const int count = static_cast<int>(out.table[0]);
+	for (int b = 0; b < count; ++b) {
+		if (floor_body(scene, b)) {
+			continue;
+		}
+		const size_t tag = static_cast<size_t>(b) * block + 28;
+		out.lies[tag] += 1.0;
+		out.shapes_exact[tag] += 1.0;
+		out.shapes[tag] += 1.0f;
+		out.table[static_cast<size_t>(L::HEADER_VECS + b * L::BODY_VECS + L::IDS) * 4 + 1] += 1.0f;
+	}
+	return out;
+}
+
 // the cost play to its mark
 void to_mark(lab::Ui &ui, lab::Play &play, const std::string &mark) {
 	for (int i = 0; i < 6000 && play.next(ui) && play.mark() != mark; ++i) {
@@ -394,6 +413,88 @@ TEST_CASE("work: a change after a quiet time is coloured within the budget from 
 	}
 	CHECK(turned.waiting() == 0);
 	CHECK(turned.changed() == 0);
+}
+
+TEST_CASE("work: pixels whose own beams moved are traced again in turns, by tiles: from the first frame of a change no more than a frame has room for, every one within eight (O42), and at rest each estimate is the one it has with no turns; O42 fires where they come all at once (Stage 537)") {
+	// (a beaker of two liquids seen sixteen times closer, each step of the lab moving every beam through it: 345,000 of
+	// them, a quarter traced again at every frame and all of them stepped to be told to wait: 24 ms and 9)
+	std::string why;
+	std::unique_ptr<lab::Ui> ui = lab::Ui::open(read("data/benches/lab.json"), why);
+	REQUIRE_MESSAGE(ui != nullptr, why);
+	lab::Play play;
+	REQUIRE_MESSAGE(lab::Play::read(read("data/plays/cost.json"), play, why), why);
+	to_mark(*ui, play, "settled");
+	lab::OpticsScene scene = ui->optics();
+	lab::OpticsFrames turned(STEP / 2, STEP / 2, 1920 / STEP, 1080 / STEP, 16.0, STEP), plain(STEP / 2, STEP / 2, 1920 / STEP, 1080 / STEP, 16.0, STEP);
+	turned.turns(true);
+	for (lab::OpticsFrames *f : { &turned, &plain }) {
+		f->split(true);
+		for (int k = 0; k < 8; ++k) {
+			f->frame(scene);
+		}
+	}
+	REQUIRE(turned.moved() == 0);
+	const double whole = static_cast<double>(STEP) * STEP;
+	const auto step = [&](const lab::OpticsScene &next) {
+		const int64_t kept = turned.changed_kept(), moved = turned.moved_kept();
+		turned.frame(next);
+		plain.frame(next);
+		const std::string o42 = lab::check_O42(turned, kept, moved);
+		REQUIRE_MESSAGE(o42 == "", o42);
+	};
+	scene = reshaped(scene);
+	step(scene);
+	const int64_t all = turned.moved();
+	MESSAGE("the first frame of a move: ", all - turned.moved_waiting(), " traced again of ", all, " (", static_cast<double>(all) * whole, " on the screen)");
+	REQUIRE(static_cast<double>(all) * whole > 4.0 * lab::optics_moved_a_frame()); // (more than turns of four hold)
+	CHECK(turned.moved_waiting() > all / 2);
+	CHECK(turned.moved_waiting() < all);
+	CHECK(plain.beams_traced() > 0.9 * static_cast<double>(all)); // (with no turns, every one)
+	// moved at every frame: an eighth a frame, and none waits eight
+	int64_t traced = 0;
+	int most_waited = 0;
+	for (int f = 0; f < 24; ++f) {
+		scene = reshaped(scene);
+		step(scene);
+		traced += turned.moved() - turned.moved_waiting();
+		most_waited = std::max(most_waited, turned.most_waited());
+	}
+	MESSAGE("moving at every frame: ", traced / 24, " traced again a frame of ", all, "; the longest wait ", most_waited);
+	CHECK(traced / 24 < all / 5);
+	CHECK(traced / 24 > all / 12);
+	CHECK(most_waited == lab::optics_colour_stride_most() - 1);
+	// at rest
+	for (int f = 0; f < lab::optics_colour_stride_most(); ++f) {
+		step(scene);
+	}
+	CHECK(turned.moved() == 0);
+	CHECK(turned.moved_waiting() == 0);
+	int apart = 0;
+	for (int y = STEP / 2; y < 1080; y += STEP) {
+		for (int x = STEP / 2; x < 1920; x += STEP) {
+			double h0[4], p0[4], a0[4], h1[4], p1[4], a1[4];
+			turned.state(x, y, h0, p0, a0);
+			plain.state(x, y, h1, p1, a1);
+			apart += p0[0] == p1[0] && p0[1] == p1[1] && p0[2] == p1[2] ? 0 : 1;
+		}
+	}
+	CHECK(apart == 0);
+	// the check fires on turns that know the count before alone: a move after a quiet time, every one in its first frame
+	lab::OpticsFrames before(STEP / 2, STEP / 2, 1920 / STEP, 1080 / STEP, 16.0, STEP);
+	before.split(true);
+	before.turns(true, false, true);
+	for (int k = 0; k < 8; ++k) {
+		before.frame(scene);
+	}
+	REQUIRE(before.moved_kept() == 0);
+	before.frame(reshaped(scene));
+	CHECK(before.moved_waiting() == 0);
+	CHECK(lab::check_O42(before, 0, 0).find("traced again in a frame") != std::string::npos);
+	CHECK(lab::optics_moved_stride(lab::optics_moved_a_frame(), 0.0) == 1);
+	CHECK(lab::optics_moved_stride(2.0 * lab::optics_moved_a_frame(), 0.0) == 2);
+	CHECK(lab::optics_moved_stride(4.0 * lab::optics_moved_a_frame(), 0.0) == 4);
+	CHECK(lab::optics_moved_stride(5.0 * lab::optics_moved_a_frame(), 0.0) == 8);
+	CHECK(lab::optics_moved_stride(0.0, lab::optics_moved_a_frame()) == 8);
 }
 
 TEST_CASE("work: O42 fires on turns that never move on (Stage 495)") {

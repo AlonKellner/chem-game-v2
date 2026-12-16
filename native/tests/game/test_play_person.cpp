@@ -189,6 +189,8 @@ TEST_CASE("play: a person step has no gestures of its own: one with a pointer, a
 	std::string why;
 	CHECK_FALSE(lab::Play::read(R"({"format": "chem-play/1", "steps": [{"person": 0}]})", play, why)); // (the schema: one second or more)
 	CHECK(lab::Play::read(R"({"format": "chem-play/1", "steps": [{"person": 5}]})", play, why));
+	CHECK(lab::Play::read(R"({"format": "chem-play/1", "steps": [{"person": 5, "to_wait": true}]})", play, why)); // (Stage 537)
+	CHECK_FALSE(lab::Play::read(R"({"format": "chem-play/1", "steps": [{"frames": 5, "to_wait": true}]})", play, why));
 }
 
 TEST_CASE("play: the census's play (data/plays/census.json) opens capillary from the experiments' menu as a player opens it, then plays its tutorial to its end as a person (Stage 311)") {
@@ -209,4 +211,45 @@ TEST_CASE("play: the census's play (data/plays/census.json) opens capillary from
 	CHECK(of(marks, "opening") == 150);
 	CHECK(of(marks, "person: acting") > 0);
 	CHECK(of(marks, "person: waiting") > 0);
+}
+
+TEST_CASE("play: \"busiest\" names the vessel on the bench there is the most to see in: the one others stand in, then the one that holds the most; the close census's play sees it six times closer (Stage 537)") {
+	std::string why;
+	std::unique_ptr<lab::Ui> ui = lab::Ui::open(read("data/benches/lab.json"), why);
+	REQUIRE_MESSAGE(ui != nullptr, why);
+	REQUIRE_MESSAGE(ui->experiments(read("data/experiments.json"), why, [](const std::string &path) -> std::optional<std::string> { return read("data/" + path); }), why);
+	lab::Play play;
+	REQUIRE_MESSAGE(lab::Play::read(read("data/plays/tubes.json"), play, why), why);
+	for (int i = 0; i < 4000 && play.next(*ui) && play.mark().empty(); ++i) {
+		ui->frame(1.0 / 120.0);
+	}
+	CHECK(lab::busiest(*ui) == "item:bath"); // (three tubes stand in it)
+	CHECK(lab::busiest(*ui, "@0.5,0.6") == "item:bath@0.5,0.6");
+
+	// the census's own play, on the experiment it is written for, the person's part cut short
+	std::string text = read("data/plays/census_close.json");
+	const std::string sixty = "\"person\": 60";
+	REQUIRE(text.find(sixty) != std::string::npos);
+	text.replace(text.find(sixty), sixty.size(), "\"person\": 4");
+	std::unique_ptr<lab::Ui> other = lab::Ui::open(read("data/benches/lab.json"), why);
+	REQUIRE(other->experiments(read("data/experiments.json"), why, [](const std::string &path) -> std::optional<std::string> { return read("data/" + path); }));
+	REQUIRE_MESSAGE(lab::Play::read(text, play, why), why);
+	const std::map<std::string, int> marks = played(play, *other, 60 * 120);
+	float x = 0.0f, y = 0.0f, mx = 0.0f, my = 0.0f;
+	REQUIRE(other->locate("view:middle", mx, my));
+	REQUIRE(other->locate(lab::busiest(*other, "@0.5,0.6"), x, y));
+	CHECK(std::abs(x - mx) < 40.0f); // (six times closer, and in the middle of the view)
+	CHECK(std::abs(y - my) < 120.0f);
+	INFO(said(marks));
+	CHECK(play.over());
+	CHECK_MESSAGE(play.missed().empty(), play.missed());
+	// its seconds spent in the middle of a gesture, the person goes on to the next wait on the lab, and is left there
+	CHECK(of(marks, "person: acting") + of(marks, "person: waiting") > 4 * 120 + 10);
+	CHECK(of(marks, "person: acting") > 0);
+	CHECK(play.person_ended() == "stopped");
+	CHECK(of(marks, "held fit") == 60);
+	for (const char *view : { "2.4x", "6x" }) {
+		CHECK(of(marks, std::string("arrive ") + view) == 24);
+		CHECK(of(marks, std::string("held ") + view) == 96);
+	}
 }
