@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.534.2 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.543.1 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -1707,7 +1707,9 @@ gas also exchanges with the room's air by **diffusion** through its mouth.
   cell held before the burning, `r` the mouth's rate and `k` the burning's (what it left of the gas is `e^(−kh)` of
   it), less what the last step brought and burned none of (the cell is found `kh / (1 − e^(−kh))` times as full as a
   steady burning keeps it), and what crosses is the mouth's part (Stage 515: `k` from what the law asks of the step, not what the last
-  step's correction left of it; a gas it runs out is burned at once); what it adds displaces as much of the gas the cell holds, each by its share,
+  step's correction left of it; a gas it runs out is burned at once; Stage 533, `docs/TDD_533_A_FLARE_THAT_SETTLES.md`: a law
+  of the first order in the gas at its own rate, `k h` what it asks over what is held, where the step takes all there is
+  too, and the cell then found holding a time constant's worth of its step's); what it adds displaces as much of the gas the cell holds, each by its share,
   and never turns a gas against its fraction nor carries it past equal (E1).
 - **What follows**: an open beaker of water evaporates into the room's air at Stefan's rate (in the model's 20 °C,
   2.338 kPa of vapour; a 250 mL beaker of water loses a few tenths of a gram an hour, its water a little under the
@@ -1962,7 +1964,8 @@ reaction may be given to the simulation at another law, the whole bench's, betwe
     second (the classical form, `nucleation_barrier`), fitted to Wilson and Haymet's tubes (a median at −10.45 °C
     cooled at 4.5 K/min) and Wilson's spread; once one is there it grows, the heat of freezing warms the liquid back
     to its freezing point, and it holds there while the cold draws the heat away;
-  - **a mush**: a solid with a grain (`grain_um`) grows by the surface law as crystals no larger than it; ice's
+  - **a mush**: a solid with a grain (`grain_um`) grows by the surface law as crystals no larger than it (new crystals
+    start in a fluid: Stage 533, what another solid gives back of it, magnesium its nitride's, thickens the grains there are); ice's
     100 µm, its dendrites' large area in a supercooled liquid (calibrated). (Stage 490) What grows fills its grains
     up to that size first; only what is over is new crystals, its count the equal spheres' with the old grains' and
     the new crystals' area together (crushed ice that frost settles on keeps its pieces);
@@ -4246,7 +4249,10 @@ of every ray through its area, and its colour is their average (a box filter).
     metric, where under 1 is the same picture); all its sets or none, and drawn anew at once where any
     other row of them moves (an index, its glass, its glow, its bands). *Its liquid's surface* (level,
     vortex, shape): until some part has moved a 16th of a pixel, all its parts or none, where the vessel
-    stands and is seen as it was and its liquid is neither layered nor graded. Held against what is drawn,
+    stands and is seen as it was and its liquid is neither layered nor graded. *A bed seen through* (Stage 536,
+    `docs/TDD_536_ICE_DRAWN_AS_IT_WAS.md`: melting ice; its level, its pile, its top, its foot): by the surface's
+    limit, apart from the surface. A bed's change is traced again only where its cone is inside the glass: under
+    that, a line of sight through it is the glass's own. Held against what is drawn,
     not against the scene before, so a drift adds up and is drawn once it has gone so far (`O43`). The
     scene the probes read is composed apart and holds nothing: what is read is what is there
     (`OpticsRoom::held`, the screen's alone).
@@ -5281,7 +5287,9 @@ ramp, or the process behind it is made to unfold in time. `docs/TDD_526_SMOOTH.m
   It is no new constant. What the floor does not judge is whether a ramp's length is physically right: that is each
   fix's own data.
 - **The walk** (the user's method). A play is played in its own frames. Where a frame moves the picture by much, it
-  is played again from before it in two halves, the half that moved the picture most first, and so on. A piece ends
+  is played again from before it in two halves, and so on. (Stage 529) One change at once in one tile settles a frame,
+  so its tiles are followed down two at a time, those that moved most first, each into the half that still moves it;
+  only where those come out smooth are the next ones read, in the halves as they were played. A piece ends
   in one of three ways: no half of it moves the picture by much (smooth); it is one tick long and still moves it (a
   change at once: a violation); or the frames allowed for one frame's halving are spent (4,096: unresolved, counted
   apart, never passed silently). A frame of the play holds one violation: once one is found in it, its other pieces
@@ -5296,7 +5304,9 @@ ramp, or the process behind it is made to unfold in time. `docs/TDD_526_SMOOTH.m
   eye metric (§12.6) and lies as far outside what the other picture shows at that pixel and the eight about it (each
   of L\*, a\*, b\* between the least and the most of them), held both ways. A picture shifted by a pixel, or by a
   part of one, shows at each pixel something between what its neighbours showed: it has moved, not changed. What came
-  from nowhere, or went, lies outside them. A frame moved the picture by much where more than 4 samples of one tile
+  from nowhere, or went, lies outside them. (Stage 529: those about a sample cost eight samples more, so they are read
+  only where the answer needs them, the four beside it before the four at its corners: of a frame, for its tiles that differ most, until one of them moved by much; for
+  three halvings; and where a halving ends. Between, what differs is followed, the most that can have moved.) A frame moved the picture by much where more than 4 samples of one tile
   moved: an edge that passes is a line of pixels, an area that flips is a tile.
 - **The mean scene.** What a frame's phase draws (bubbles, a flame's flicker, flocs, shimmer) is read as its mean,
   the way an instrument reads it. An animation is a closed form of the time, smooth by its own tests (R-LIQ-8); what
@@ -5307,11 +5317,25 @@ ramp, or the process behind it is made to unfold in time. `docs/TDD_526_SMOOTH.m
   change at once.
 - **Only what differs is read.** Two scenes are compared by what each body is drawn from (its numbers, its lie, its
   shape, its sets of spectra, its image), whatever place those have in the tables; a sample under nothing that
-  differs is as it was. A half is read only where its whole frame moved a sample.
+  differs is as it was. A half is read only where its whole frame moved a sample. (Stage 529) A body may also show
+  another that differs, through its glass or in its side: a tile under such a body alone is asked by four of its
+  samples, and read whole where one of them moved. (What this can miss: a change seen only through another vessel, in
+  a patch of a tile that none of the four meets.)
 - **A hand's frames.** A resume point holds no hand, so a frame under a hand is played again on a screen made new,
   placed at the last frame with no hand at work and given every input and frame since, as the first screen recorded
   them (§13.9). In a piece of a frame the pointer is as far along its way as the piece ends: a hand moves through a
   frame. A press, a release and a key stay at their frame's start: what answers them is held as it is.
+- **Several frames in one** (Stage 529). The play's frames are looked at up to eight together: the picture before them
+  and the picture after them. Where it moved by much between the two, they are halved among the pictures kept of them,
+  down to the frames that moved it. One at a time where much moves, twice as many after each look that found nothing.
+  Never past an act of the hand, nor past a frame in which a body comes or goes or the room's light changes. (What this
+  can miss: any other change that comes and goes again within the eight. `--stride 1` looks at each.)
+- **A frame like one found** (Stage 529). A fault that comes every frame (a vessel in hand that moves in hops) is one
+  fault. Where a frame that held a change at once is followed by others that differ as it did (the same bodies, each in
+  the same of where it stands, what it holds, its shape, its image, what is drawn in it), the second, the fourth, the
+  eighth, ... of them are walked and the rest are counted with it. Never past an act of the hand: a press, a release or
+  a key begins afresh, and the frame it comes in is walked. (What this can miss: another change at once, of the same
+  kind in the same body, in a frame between. `--every` walks them all.)
 - **Declared exceptions** (the user, 2026-12-15: "rare and explicitly excluded"). `data/smooth.json` names each by
   the cause the game knows it by, with why. A change at once that shows a declared cause is reported as excluded,
   never passed silently. The first two: the room's lights switched (`room_lights`), and an instrument's display
@@ -6106,7 +6130,8 @@ input to them, and a session script is a list of them.
       suddenly ... I expect it to not move or move smoothly"): a step in what runs, a lip's film taking hold of its
       last drops, moves neither the vessel nor what falls from it by a jump. Past the five seconds it comes to rest
       as it is. (Stage 207) The tilt is asked of the law from where it was a frame ago, at a few tilts a frame (each
-      tilt asked is the vessel's volumes worked out at it), to a millionth of the full tilt.
+      tilt asked is the vessel's volumes worked out at it; Stage 528: at the few levels its answer reads, not at all 129),
+      to a millionth of the full tilt.
     - **Let go** (the user: "I expect the liquid to simulate as if it's tilted back, slowing down with the
       appropriate flow at each angle"), by the lab's clock: it turns on no further, and what runs dies away as a
       smooth step down over `BACK_SECONDS` (0.6 s) from what ran as it was let go, the vessel following the tilt
@@ -8802,10 +8827,10 @@ The Stage column is where an invariant is implemented; every row is implemented.
 | O40 | The level of the rays' limits is held to the frame (Stage 484; §12.3 "Lifted while the frame holds"; `lab::check_detail`). On a GPU whose frame at each level costs a fixed part and its rays' part times the level's own factor, handed out in whole refreshes or not, run from level 0, over two minutes of frames and judged after the first half minute of the last load: (a) where level 0 keeps the target (a refresh at 120 Hz, a tenth over; the CPU's part where that is longer), nine frames in ten keep it; (b) the mean level is within half a level of the highest that keeps it; (c) no more than two lifts are made there (a steady load is not tried again and again); (d) the level stays in its range. A load that changes on the way (a view zoomed into, one zoomed out of) is judged on what follows the change, and a host's own slow frame now and then (one in 36, a refresh more) changes none of it. (e) (Stage 521; `lab::check_lifts`) Run with the rays' governor on a GPU that also pays for what a lift asks (its pixels traced again in turns, then their corrections under the budget), the mean level comes to no more than half a level under the highest that keeps the target with corrections at the rays' least budget, nor over the highest whose settled frames keep it, and the lifts' own frames are within 1.3 of the target on the mean, no more than 24 in a row a quarter over it where level 0 keeps it. **Self-test:** fires on a Detail that judges a lift by the frames that trace it, on one that waits for a budget with no answer, on one that tries a failed lift again at once (156 lifts), on one that never lifts (level 0 where the picture with none keeps the target), and on one that keeps its level under a load come by itself (level 4 where only level 0 keeps it). |
 | O41 | A step not taken was no step (Stage 495; §12.3 "A frame's work under one budget"; `lab::check_O41`). Frames whose idle steps are skipped (a pixel's content as it was, what it asks under a batch at the budget's scale, the frame not its tile's turn, no batch come since its last step), stepped through the same scenes as frames with every step taken, are those frames pixel for pixel and value for value (history, estimate, what is asked, what is shown): settling under a budget a fifth of what is asked, through a change of colour, and through a play carried, poured and stirred. **Self-test:** fires on steps skipped whether a batch came since the pixel's last step or not (what it asks is from before the batch) | exact | 495 |
 | O42 | What waits its turn is coloured in time and within the budget (Stage 495; §12.3; `lab::check_O42`). With changed pixels coloured again in turns, after every frame: no pixel has waited the longest stride's eight frames; and where the stride for the count kept before the frame is under the longest, the pixels coloured are within half as much again of the budget's room and an eighth of those the stride had no room for (and four tiles' pixels), in the first frame of a change too, of which the count kept knew nothing (Stage 534). At rest none waits within eight frames, and every pixel's estimate is the one it has with no turns. **Self-test:** fires on turns that never move on (a pixel waits eight frames); on the stride by the count kept alone (a change after a quiet time coloured in one frame) | exact (the wait, the estimates); 1.5 of the room | 495, 534 |
-| O43 | What is drawn held is near what is there (Stage 496; §12.3 "Drawn as it was until it moves visibly"; `lab::check_O43`). A scene composed again and again with its colours and its liquids' surfaces held, against one composed afresh from the same room and bodies: every body's colours move the cube root of the light through its width by a 200th at most at every wavelength, every other row of its sets (its indices, its glass, its glow) the same to the bit, and every part of its liquid's surface lies within a 16th of a pixel; over a drift of 1,200 steps, at each. A scene that asks for nothing held is the fresh one to the bit. **Self-test:** fires on a colour a tenth stronger and on a level a millilitre higher | a 200th; a 16th of a pixel | 496 |
+| O43 | What is drawn held is near what is there (Stage 496; §12.3 "Drawn as it was until it moves visibly"; `lab::check_O43`). A scene composed again and again with its colours and its liquids' surfaces held, against one composed afresh from the same room and bodies: every body's colours move the cube root of the light through its width by a 200th at most at every wavelength, every other row of its sets (its indices, its glass, its glow) the same to the bit, and every part of its liquid's surface, and of a bed seen through (Stage 536), lies within a 16th of a pixel; over a drift of 1,200 steps, at each. A scene that asks for nothing held is the fresh one to the bit. **Self-test:** fires on a colour a tenth stronger, on a level a millilitre higher and on a bed 0.07 of a pixel off | a 200th; a 16th of a pixel | 496, 536 |
 | O44 | A pixel has one kept record (Stage 511; §12.3 "A pixel has one kept record"; `test_kept_tiles.cpp`). Over random rectangles coming, going and moving, on screens of even and odd size: every pixel a rectangle lies over has a record no other pixel has, within the pool, or is counted among those with none; a rectangle that grows moves no other pixel's record; and the shader's tile is the table's. **Self-test:** fires on a table made of other rectangles | exact | 511 |
 | O45 | No pixel shows less than no light (Stage 517; §12.3 "The wall is a table", "A pixel has one kept record"; `lab::check_O45`). Every pixel whose history has 64 points or more has no part of its light, X, Y or Z, under -0.05 of the room's white (a few rays' mean may overshoot; a colour off the display's range is allowed, its light is not negative). Held by `study pass` at every mark of every play, over a strip of the glass seams of three tubes in a bath at 6x pixel by pixel (ctest `pass_limits`), and by the Godot host at every picture a play takes, from the GPU's own history. **Self-test:** fires on one settled pixel of a colour no light has, and on a value that is no number | -0.05 of white | 517 |
-| SM1 | Nothing on the bench changes at once (Stage 526; §12.8; `lab::check_SM1`, `lab/smooth.hpp`; R-SMOOTH-1). A play is walked frame by frame; a frame that moves the picture by much (more than 4 samples of a tile of 32 pixels, each by more than 4 on the eye metric and as far outside what the other picture shows about it) is played again from before it in halves, the half that moved it most first, to a tick of the lab's clock; a frame of a tick that still moves it by much, by the truth's reading, is a change at once, but where it shows a cause `data/smooth.json` declares. A frame whose halving spends its budget is neither held nor broken, and fails the check as unresolved. **Self-test:** fires on a colour shown at once and on a ramp three frames long at any frame's length; passes a ramp of a millisecond and a vessel swept across the screen; a declared cause is reported as excluded | 4 on the eye metric, 4 samples of a tile | 526 |
+| SM1 | Nothing on the bench changes at once (Stage 526; §12.8; `lab::check_SM1`, `lab/smooth.hpp`; R-SMOOTH-1). A play is walked frame by frame; a frame that moves the picture by much (more than 4 samples of a tile of 32 pixels, each by more than 4 on the eye metric and as far outside what the other picture shows about it) is played again from before it in halves, the tiles that moved most first, to a tick of the lab's clock; a frame of a tick that still moves it by much, by the truth's reading, is a change at once, but where it shows a cause `data/smooth.json` declares. Frames like one found, with no act of the hand between, are counted with it (Stage 529). A frame whose halving spends its budget is neither held nor broken, and fails the check as unresolved. **Self-test:** fires on a colour shown at once and on a ramp three frames long at any frame's length; passes a ramp of a millisecond and a vessel swept across the screen; a declared cause is reported as excluded | 4 on the eye metric, 4 samples of a tile | 526 |
 | H1 | What lies in a vessel adds up (Stage 30; `lab/contents.hpp`): the inside under the liquid's surface, less the powder in the part of the pile under it and less the vortex, holds the liquid (Stage 165: with what its surface's edge adds, `surface::band`; Stage 215: upright, the glass under the edge's foot, the column from the foot to the middle and the edge's band); the sediment's flat section and its pile hold the powder's bulk. At any turn, for any vessel | 1e-6 of the vessel | 30 |
 | B1 | A vessel's bubbles lie in its liquid: they end from its floor to its surface, their extinction and holdup are no less than nothing and the holdup under one, and the heat its steam bubbles take is no more than its floor took (Stage 45) | exact | 45 |
 | L1 | A vessel's column holds together: the layers in use are one run under its top (each side's, Stage 112) (nothing under an empty layer), its top is no larger than the vessel, and the column holds no more than fits in it, each layer's at its temperature (Stage 47; 67) | exact | 47, 67 |

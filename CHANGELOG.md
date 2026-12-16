@@ -19,6 +19,60 @@
     a filter crucible's suction stops at what its cake and frit keep, whatever its steps' length (Stage 85 drew up to a
     step's flow more: 1.0 of 1.6 mL at 5 s a step).
 
+## 0.543.1 (2026-12-16, Stage 529; the check that nothing changes at once made cheap)
+
+- `docs/TDD_529_SMOOTH_COST.md` (R-SMOOTH-1; GAME_SPEC §12.8, §18 SM1). No digest, record or picture moved.
+  - **A whole experiment can be walked**: one to fourteen minutes on a runner, 5.5 on the mean of twelve, where it took
+    from twenty minutes to hours. Changes are found in the same frames, but that a flicker is counted fewer times.
+  - **Found by it:** the two cuvettes of `crystal_violet` blink as the violet fades. Not mended here.
+  - A fault that comes frame after frame (a vessel carried in hops) is told once, with how many frames were like it;
+    `chem_tool smooth ID --every` walks them all.
+  - **A game kept while its readings are being logged opens again.** It was refused where a report's answer could not
+    be worked out yet.
+
+## 0.543.0 (2026-12-16, Stage 543; CI's builds share what they compiled)
+
+- `docs/TDD_543_OBJECTS_SHARED.md` (T-DEV). No behaviour of the lab changes, and no record does.
+  - **A build on GitHub starts from the objects of the builds most like it**: the newest trains', its branch's own, a
+    train's branches'. It started from main's of up to four hours before, and after a land that changed a header of the
+    kernel every branch compiled four fifths of the tree again.
+  - Stage 392 saved a train's objects for this, where GitHub lets `land/train` alone read them.
+  - Replayed on two days' builds: a train's compile falls from 10 minutes to 7, a branch gate's from 13 to 10.
+
+## 0.541.2 (2026-12-16, Stage 533; magnesium's flare burns as hot whatever the step)
+
+- `docs/TDD_533_A_FLARE_THAT_SETTLES.md` (R-CORE-1; GAME_SPEC §7, §11). The flare in an opened crucible read 2,910 °C; it
+  burns at 2,862.
+  - **Its mouth brings the oxygen its surface burns**, where a step longer than the burning read as burning at once.
+  - **Metal its nitride gives back thickens the grains there are**; it was counted as new crystals, four times as many.
+  - The flare reads within 3 °C from steps of 1/240 s to 1/1920 s (33 °C until now), in a quarter fewer steps in play.
+  - No other experiment's answer moves.
+
+## 0.541.1 (2026-12-16, Stage 536; a melting ice bath seen close)
+
+- `docs/TDD_536_ICE_DRAWN_AS_IT_WAS.md` (GAME_SPEC §12.3, §18 O43; R-GPU-5, R-GPU-1). The lab is as it was: every digest,
+  record and session.
+  - **The freezing point's ice bath seen close takes 13 ms a frame on average, from 31.** Melting ice is drawn as it was until it has
+    moved a 16th of a pixel, as a liquid's surface is, and then only the rays that cross its top are traced again.
+  - Its picture is nearer the truth: its pixels were started again before they had settled.
+
+## 0.541.0 (2026-12-16, Stage 541; a build starts on the cores that are free)
+
+- `docs/TDD_541_FREE_CORES.md` (T-DEV). No behaviour of the lab changes, and no record does.
+  - **A build starts on three or more free slots** of this machine, its jobs cut to them: most asked six of ten, so they
+    went one at a time with four cores idle. Gates, tests and records keep their width.
+  - **A build of 15 seconds or less** has two places of its own, closed while the GPU is timed or a game is open.
+  - Replayed on three days' runs: the waits for slots fall from 38 hours to 14, waiting and running together from 91 to 69.
+
+## 0.534.3 (2026-12-16, Stage 528; a pour by hand within the frame)
+
+- `docs/TDD_528_HAND_POUR.md` (GAME_SPEC §13.1; R-GPU-5). The lab is as it was: every digest, record and session.
+  - **Pouring by hand takes well under half the time a frame**: the demo's acid 13.4 ms to 5.1. Decanting off
+    a solid, 23.6 ms to 9.0. The search for the hand's tilt asks of the vessel only what its answer reads.
+  - Every frame takes about 1 ms less of the screen's thread: the cabinet's pictures are looked up without spelling each
+    supply out again.
+  - A supply's picture in the cabinet no longer shows what the hand held over the first box as it was made.
+
 ## 0.534.2 (2026-12-16, Stage 532; every liquid freezes, and ice gives its vapour to dry air)
 
 - `docs/TDD_532_PHASE_SIBLINGS.md` (T-GEN-2; GAME_SPEC §8 "A substance's phases"; R-GEN-1).

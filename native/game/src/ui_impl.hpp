@@ -65,6 +65,7 @@
 #include <future>
 #include <map>
 #include <set>
+#include <tuple>
 #include <utility>
 
 namespace lab {
@@ -1616,7 +1617,17 @@ struct Ui::Impl {
 	void refresh_face(); // what refresh() makes of the lab drawn: its view, the cabinet's
 	bool same_items() const; // whether the other face's items are this one's, index for index
 	bool capture_ahead = false; // (a host's: supplies with no picture captured apart, one at a time)
-	static std::string picture_key(const ItemView &s);
+	// (Stage 528) a supply's key, kept with what it was spelled from (each field the spelling reads, a number by its
+	// bits): composing, painting and follow_pictures ask every supply's at every frame, and a supply hardly ever changes
+	struct KeptKey {
+		std::tuple<std::string, std::string, std::string, uint64_t, uint64_t, int, int, uint64_t, uint64_t, bool> of;
+		std::vector<std::tuple<std::string, char, uint64_t, int64_t, uint64_t>> holds;
+		std::string key;
+	};
+	mutable std::map<std::string, KeptKey> kept_keys; // by the supply's id
+	mutable std::array<std::string, DRAWN_KINDS + 1> kept_part_keys; // a part's box's: nothing it reads changes
+	const std::string &picture_key(const ItemView &s) const;
+	static std::string spell_picture_key(const ItemView &s);
 	// the wall's grey where no body is (as the room's shapes draw it)
 	static double wall_at(const OpticsRoom &room, double x, double y);
 	static Picture capture_box(const OpticsScene &scene, const OpticsRoom &room, Rect box);
@@ -1635,7 +1646,7 @@ struct Ui::Impl {
 		}
 		return -1;
 	}
-	std::string part_picture_key(int k) const;
+	const std::string &part_picture_key(int k) const;
 	// (Stage 246) a cabinet's part drawn as the bench draws one, at the box's size: a bench's own square (20 px on a 56 by 30
 	// bench) would leave its face too small to read
 	static constexpr float part_side() { return CAB_BOX - 36.0f; }

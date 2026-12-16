@@ -1,5 +1,6 @@
 // Pouring as a control (GAME_SPEC §13, Stage 27): a vessel in a pouring position over another pours down a
 // drain with a rate: held, by its tilt; upside down, through its cap, an orifice under its head of liquid.
+#include "chem/math.hpp"
 #include "chem/quantity.hpp"
 #include "chem/sim.hpp"
 #include "lab/contents.hpp"
@@ -301,6 +302,75 @@ TEST_CASE("pour: by hand, the liquid first and then its bed: at the full tilt th
 	CHECK(grams(*l, "beaker", "copper_oxide") == doctest::Approx(oxide).epsilon(1e-3));
 	CHECK(item(l->view(), "muddy").held_ml() < 0.5);
 	CHECK_FALSE(l->failed());
+}
+
+TEST_CASE("pour: a held pour's new tilt takes the step back to 1/60 s with no digest asked, the same tilt again leaves it: the lab of a pour told by its digest, bit for bit (Stage 528)") {
+	// The same gesture by two commands: the hand's own, and one that names its vessel again ("to"), which asks the digest
+	// before it and after. Long steps between, so that the guide is over 1/60 s when a command comes
+	auto hand = demo(), told = demo();
+	std::string why;
+	for (lab::Lab *l : { hand.get(), told.get() }) {
+		ok(*l, R"({"do": "hold", "item": "acid", "over": "flask"})");
+	}
+	int long_steps = 0, stood = 0;
+	for (const double tilt : { 0.0, 0.1, 0.1, 0.5, 0.7, 0.7, 0.8, 0.2, 0.0, -0.0, 0.0 }) {
+		const int64_t before = hand->guide();
+		long_steps += before > lab::STEP_TICKS ? 1 : 0;
+		char naming[160];
+		std::snprintf(naming, sizeof naming, R"({"do": "pour", "from": "acid", "to": "flask", "rate": %.17g})", tilt);
+		ok(*hand, pour_at("acid", tilt));
+		ok(*told, naming);
+		CAPTURE(tilt);
+		CHECK(hand->guide() == told->guide());
+		stood += before > lab::STEP_TICKS && hand->guide() == before ? 1 : 0;
+		REQUIRE(hand->digest() == told->digest());
+		REQUIRE(hand->run(40 * lab::STEP_TICKS, why));
+		REQUIRE(told->run(40 * lab::STEP_TICKS, why));
+		REQUIRE(hand->digest() == told->digest());
+	}
+	CHECK(long_steps >= 4);
+	CHECK(stood >= 1); // (a tilt given again changes nothing: the guide stands)
+	CHECK(liquid(*hand, "flask") > 0.0);
+}
+
+TEST_CASE("pour: a held pour's new tilt leaves a step already shorter than 1/60 s as it is (Stage 528)") {
+	// The layers bench's bottle over its beaker till it runs over, a new tilt at every frame, as a hand gives them: what
+	// runs over the brim has the step's guide shorter than 1/60 s. (Taken back to 1/60 s at each tilt it was made longer:
+	// the rivulet's lengths never began, over_brim.11.)
+	const auto layers = [] {
+		std::ifstream in(std::string(CHEM_REPO_ROOT) + "/data/benches/layers.json");
+		std::ostringstream text;
+		text << in.rdbuf();
+		std::string why;
+		auto l = lab::Lab::open(text.str(), why);
+		REQUIRE_MESSAGE(l != nullptr, why);
+		return l;
+	};
+	auto hand = layers(), told = layers();
+	std::string why;
+	for (lab::Lab *l : { hand.get(), told.get() }) {
+		ok(*l, R"({"do": "hold", "item": "green", "over": "beaker"})");
+	}
+	int short_steps = 0;
+	for (int f = 0; f < 420; ++f) {
+		const double tilt = 0.6 + 0.2 * chem::portable::sin(0.05 * f);
+		const int64_t before = hand->guide();
+		char naming[160];
+		std::snprintf(naming, sizeof naming, R"({"do": "pour", "from": "green", "to": "beaker", "rate": %.17g})", tilt);
+		ok(*hand, pour_at("green", tilt));
+		ok(*told, naming);
+		CAPTURE(f);
+		REQUIRE(hand->guide() == told->guide());
+		if (before < lab::STEP_TICKS) {
+			++short_steps;
+			REQUIRE(hand->guide() == before);
+		}
+		REQUIRE(hand->run(lab::STEP_TICKS, why));
+		REQUIRE(told->run(lab::STEP_TICKS, why));
+	}
+	CHECK(hand->digest() == told->digest());
+	MESSAGE("the guide was shorter than 1/60 s at " << short_steps << " of 420 tilts");
+	CHECK(short_steps > 0);
 }
 
 TEST_CASE("pour: a dry powder's tilt for a rate: the tilt pour_tilt gives runs that much of it as it stands, its gaps and all (Stage 475)") {

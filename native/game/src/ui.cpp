@@ -878,7 +878,7 @@ void Ui::capture_pictures() {
 		m.pictures_new = true;
 	}
 	for (const ItemView &s : std::vector<ItemView>(m.view.supplies)) {
-		if (m.pictures.find(Impl::picture_key(s)) == m.pictures.end()) {
+		if (m.pictures.find(m.picture_key(s)) == m.pictures.end()) {
 			m.capture_one(s.id, true);
 		}
 	}
@@ -893,7 +893,7 @@ std::string Ui::picture_keys() const {
 	impl_->collect(); // (Stage 164: a frame's steps, if a thread runs them, first)
 	json list = json::array();
 	for (const ItemView &s : impl_->view.supplies) {
-		list.push_back({ { "id", s.id }, { "key", Impl::picture_key(s) } });
+		list.push_back({ { "id", s.id }, { "key", impl_->picture_key(s) } });
 	}
 	for (int k = 0; k <= DRAWN_KINDS; ++k) { // (Stage 246) the parts' boxes, by their entries' names (part:<kind>)
 		list.push_back({ { "id", Impl::part_entry(k) }, { "key", impl_->part_picture_key(k) } });
