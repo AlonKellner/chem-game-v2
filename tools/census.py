@@ -14,7 +14,13 @@ under. By phase: "opening" (the menu, the row, the bench fitted), "acting" (a pe
 
   census.py [--only ID[,ID...]] [--seconds S] [--godot PATH]   # run, then the tables
   census.py --read                                             # the tables from the kept logs, nothing run
+  census.py --close [--only ID,...] [--seconds S] [--read]     # (Stage 537) each experiment's busiest vessel seen close
   census.py --self-test
+
+--close (Stage 537, `make census CLOSE=1`): the person plays for at most CLOSE_SECONDS, then the vessel there is the most to
+see in (lab::busiest) is seen 2.4 and 6 times closer (data/plays/census_close.json): each view's arrival (its first frame
+and the mean), its settling and its holding, beside the bench as it stood fitted; its table lists the worst held at 6x first.
+Pictures of each view: build/census/close/<id>/. Its logs: census_close_<id>_governed_0_1.log; its tables: census_close.json.
 
 The plays go to build/census/plays/, each run's log to build/profile/pass_times/census_<id>_governed_0_1.log (as
 pass_times keeps it), the tables to build/profile/census.json.
@@ -28,6 +34,7 @@ import time
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 BUDGET_MS = 1000.0 / 120.0
+CLOSE_SECONDS = 60 # (Stage 537) and before a close view: a person's first minute (the median experiment takes 100 s)
 SECONDS = 120 # of the screen a person plays each experiment: some 14,400 frames of a play's 1/120 s
 PLAYS = os.path.join(ROOT, "build", "census", "plays")
 LOGS = os.path.join(ROOT, "build", "profile", "pass_times")
@@ -43,12 +50,13 @@ def experiments():
 
 
 TEMPLATE = os.path.join(ROOT, "data", "plays", "census.json") # (written for capillary: lab_tests plays it)
+CLOSE_TEMPLATE = os.path.join(ROOT, "data", "plays", "census_close.json")
 SERIES = ["the game's frame, the scene composed, the pass sent, the list painted (CPU):", '"%s%.1f/%.1f/%.1f/%.1f"', '"%s%.1f", i % 30']
 
 
-def play_of(eid, seconds):
-	"""data/plays/census.json with the experiment's row and the person's seconds."""
-	play = json.load(open(TEMPLATE))
+def play_of(eid, seconds, template=TEMPLATE):
+	"""data/plays/census.json (or the close views') with the experiment's row and the person's seconds."""
+	play = json.load(open(template))
 	rows = [s for s in play["steps"] if s.get("to", "").startswith("experiment:")]
 	people = [s for s in play["steps"] if "person" in s]
 	assert len(rows) == 1 and len(people) == 1, "census.json: one row and one person's step"
@@ -167,6 +175,69 @@ def read_kept(eid):
 	return {"phases": counted(marks(text)), "done": done.group(1) if done else None, "expected_s": expected_s(eid, cap)}
 
 
+# ------------------------------------------------------------------ (Stage 537) the views seen close
+CLOSE_VIEWS = ["fit", "2.4x", "6x"]
+BUDGETS, LEVELS = " the rays' budget (the governor's, thousands of points):", " the level of the rays' limits (Stage 484: 0 the five, 4 none):"
+
+
+def beside(text):
+	"""Each mark's rays' budget (thousands of points) and limits' level, a frame each: {name: (budgets, levels)}."""
+	out, name, into = {}, None, None
+	for line in text.splitlines():
+		if line.endswith(":") and not line.startswith(" "):
+			name, into = line[:-1], None
+		elif line == BUDGETS and name is not None:
+			into = out.setdefault(name, ([], []))[0]
+		elif line == LEVELS and name is not None:
+			into = out.setdefault(name, ([], []))[1]
+		elif line.startswith("  ") and into is not None:
+			into.extend([float(t) for t in line.split()] if into is out[name][0] else [int(c) for c in line.strip()])
+		elif not line.startswith("  "):
+			into = None
+	return out
+
+
+def close_of(text):
+	"""A close census's log: {view: its arrival's first frame and worst after it, its settling's and its holding's mean, its
+	worst frame but the first, the share over the budget, the CPU's part's mean held, the budget and the level it ends at}."""
+	m, b = marks(text), beside(text)
+	out = {}
+	for view in CLOSE_VIEWS:
+		held = m.get("held " + view)
+		if held is None or not held[0]:
+			continue
+		arrive, settle = m.get("arrive " + view, ([], []))[0], m.get("settle " + view, ([], []))[0]
+		rest = arrive[1:] + settle + held[0]
+		rays, levels = b.get("held " + view, ([], []))
+		out[view] = {"first": arrive[0] if arrive else None, "arrive": sum(arrive) / len(arrive) if arrive else None, "settle": sum(settle) / len(settle) if settle else None,
+				"held": sum(held[0]) / len(held[0]), "worst": max(rest), "over": sum(1 for f in rest if f > BUDGET_MS) / len(rest),
+				"cpu": sum(sum(c) for c in held[1]) / max(len(held[1]), 1), "rays": rays[-1] if rays else None, "level": levels[-1] if levels else None}
+	return out
+
+
+def close_tables(results):
+	def ms(v):
+		return "%6.1f" % v if v is not None else "     -"
+	lines = ["%-22s | %s" % ("experiment (mean ms)", " | ".join("%5s: first arrive settle   held  worst  over   cpu rays k level" % v if v != "fit" else "  fit:   held  worst   cpu rays k level" for v in CLOSE_VIEWS))]
+	for eid, r in sorted(results.items(), key=lambda kv: -(kv[1].get("6x") or {"held": 0.0})["held"]):
+		cells = []
+		for v in CLOSE_VIEWS:
+			c = r.get(v)
+			if c is None:
+				cells.append("(not reached)")
+				continue
+			tail = "%5.1f %6s %5s" % (c["cpu"], "%.0f" % c["rays"] if c["rays"] is not None else "-", c["level"] if c["level"] is not None else "-")
+			cells.append("       %s %s %s" % (ms(c["held"]), ms(c["worst"]), tail) if v == "fit" else "%s %s %s %s %s %4.0f%% %s" % (ms(c["first"]), ms(c["arrive"]), ms(c["settle"]), ms(c["held"]), ms(c["worst"]), 100.0 * c["over"], tail))
+		lines.append("%-22s | %s" % (eid, " | ".join(cells)))
+	lines.append("")
+	for v in CLOSE_VIEWS:
+		at = [r[v] for r in results.values() if v in r]
+		if at:
+			held = sorted(c["held"] for c in at)
+			lines.append("held at %-4s %d experiments: the median %.1f ms, the worst %.1f; over %.2f ms on the mean: %d, over 16.7: %d" % (v, len(at), held[len(held) // 2], held[-1], BUDGET_MS, sum(h > BUDGET_MS for h in held), sum(h > 16.7 for h in held)))
+	return lines
+
+
 WINDOW_WAIT_S = 3 * 3600 # the longest a census waits for another's game window, before each experiment
 
 
@@ -186,15 +257,15 @@ def wait_for_windows():
 		waited += 30
 
 
-def run(eid, seconds, godot):
+def run(eid, seconds, godot, close=False):
 	wait_for_windows()
 	os.makedirs(PLAYS, exist_ok=True)
-	path = os.path.join(PLAYS, "census_%s.json" % eid)
-	json.dump(play_of(eid, seconds), open(path, "w"), indent="\t")
+	path = os.path.join(PLAYS, "census_%s%s.json" % ("close_" if close else "", eid))
+	json.dump(play_of(eid, seconds, CLOSE_TEMPLATE if close else TEMPLATE), open(path, "w"), indent="\t")
 	limit = int(600 + seconds * 6) # the window's: a cold compile, then frames of up to 50 ms
 	env = dict(os.environ, LAB_PLAY_SERIES="1")
 	done = subprocess.run([sys.executable, "-I", os.path.join(ROOT, "tools", "pass_times.py"), "--godot", godot, "--project", os.path.join(ROOT, "engines", "godot"),
-			"--play", path, "--governed", "--limit", str(limit)], env=env, capture_output=True, text=True, cwd=ROOT)
+			"--play", path, "--governed", "--limit", str(limit)] + (["--shots", os.path.join(ROOT, "build", "census", "close", eid)] if close else []), env=env, capture_output=True, text=True, cwd=ROOT)
 	print("census: %s: %s" % (eid, (done.stdout.splitlines() or ["(nothing)"])[min(2, len(done.stdout.splitlines()) - 1)] if done.stdout else done.stderr.strip()[-200:]), flush=True)
 	return done.returncode
 
@@ -241,6 +312,19 @@ play.gd: done, at step 3
 	assert expected_s("capillary", 120) == 9.7 and expected_s("alum", 120) == 120
 	short = tables({"x": {"phases": phases, "done": "3", "expected_s": 60.0}})
 	assert "stopped short" in short[1], short
+	# (Stage 537) the close views'
+	log = "held fit:\n  4.0 6.0\n%s\n  0.0/2.0/0.0/1.0 0.0/2.0/0.0/1.0\n%s\n  300 200\n%s\n  42\n" % (" the game's frame, the scene composed, the pass sent, the list painted (CPU):", BUDGETS, LEVELS)
+	log += "arrive 6x:\n  30.0 9.0\nsettle 6x:\n  8.0 8.0\nheld 6x:\n  7.0 21.0\n%s\n  20 15\n%s\n  00\n" % (BUDGETS, LEVELS)
+	c = close_of(log)
+	assert set(c) == {"fit", "6x"} and c["fit"]["held"] == 5.0 and c["fit"]["cpu"] == 3.0 and c["fit"]["rays"] == 200 and c["fit"]["level"] == 2, c
+	assert c["6x"]["first"] == 30.0 and c["6x"]["worst"] == 21.0 and c["6x"]["held"] == 14.0 and c["6x"]["over"] == 0.4 and c["6x"]["rays"] == 15 and c["6x"]["level"] == 0, c
+	page = close_tables({"a": c, "b": {"fit": c["fit"]}})
+	assert page[1].startswith("a ") and "(not reached)" in page[2] and "over 8.33 ms on the mean: 1" in page[-1], page
+	for form in (BUDGETS, LEVELS):
+		assert form in host, "the host no longer prints " + form
+	play = play_of("divider", 30, CLOSE_TEMPLATE)
+	have = {s.get("mark") for s in play["steps"]}
+	assert {"person": 30, "mark": "person"} in play["steps"] and have >= {"held " + v for v in CLOSE_VIEWS} | {"arrive 6x", "settle 6x"}, play
 	print("census: self-test ok")
 	return 0
 
@@ -262,10 +346,20 @@ def main():
 			return 2
 		ids = asked
 	status = 0
+	close = "--close" in args
 	if "--read" not in args:
-		seconds = int(value("--seconds") or SECONDS)
+		seconds = int(value("--seconds") or (CLOSE_SECONDS if close else SECONDS))
 		for eid in ids:
-			status = run(eid, seconds, value("--godot") or "godot") or status
+			status = run(eid, seconds, value("--godot") or "godot", close) or status
+	if close:
+		kept = {eid: os.path.join(LOGS, "census_close_%s_governed_0_1.log" % eid) for eid in ids}
+		results = {eid: close_of(open(path).read()) for eid, path in kept.items() if os.path.exists(path)}
+		if not results:
+			print("census: no logs kept")
+			return 1
+		print("\n".join(close_tables(results)))
+		json.dump({"budget_ms": BUDGET_MS, "experiments": results}, open(os.path.join(ROOT, "build", "profile", "census_close.json"), "w"), indent=1)
+		return status
 	results = {eid: r for eid in ids for r in [read_kept(eid)] if r is not None}
 	if not results:
 		print("census: no logs kept")

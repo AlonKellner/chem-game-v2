@@ -6,6 +6,7 @@
 
 #include <nlohmann/json.hpp>
 
+#include <algorithm>
 #include <atomic>
 #include <cmath>
 #include <condition_variable>
@@ -140,6 +141,26 @@ bool perform(Ui &ui, const TutorialGesture &g, std::string &missed) {
 		return true;
 	}
 	return g.drag ? drag(ui, g.what, g.to, missed) : tap(ui, g.what, missed);
+}
+
+std::string busiest(Ui &ui, std::string_view at) {
+	const LabView view = ui.lab().view();
+	std::string best;
+	double most[3] = { -1.0, -1.0, -1.0 };
+	for (const ItemView &v : view.items) {
+		const std::string name = "item:" + v.id + std::string(at);
+		float x = 0.0f, y = 0.0f;
+		if (v.kind != "vessel" || v.place == "cabinet" || v.place == "trash" || v.place == "outbox" || !ui.locate(name, x, y)) {
+			continue;
+		}
+		const double stand = static_cast<double>(std::count_if(view.items.begin(), view.items.end(), [&](const ItemView &o) { return o.stands_in == v.id; }));
+		const double now[3] = { stand, v.liquid_ml + v.solid_ml, v.nominal_ml };
+		if (std::lexicographical_compare(std::begin(most), std::end(most), std::begin(now), std::end(now))) {
+			std::copy(std::begin(now), std::end(now), std::begin(most));
+			best = name;
+		}
+	}
+	return best;
 }
 
 bool scroll_to(Ui &ui, std::string_view what) {
@@ -378,7 +399,8 @@ bool Play::next(Ui &ui, double seconds) {
 		if (step.placed) {
 			to_x_ = step.x;
 			to_y_ = step.y;
-		} else if (!step.to.empty() && !(scroll_to(ui, step.to) && ui.locate(step.to, to_x_, to_y_))) {
+		} else if (const std::string named = step.to.rfind("busiest", 0) == 0 ? busiest(ui, std::string_view(step.to).substr(7)) : step.to;
+				!step.to.empty() && !(!named.empty() && scroll_to(ui, named) && ui.locate(named, to_x_, to_y_))) {
 			to_x_ = x_;
 			to_y_ = y_;
 			if (missed_.empty()) {

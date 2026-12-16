@@ -14,7 +14,8 @@
 // "chem-play/1": {"format": "chem-play/1", "steps": [step, ...]}, a step:
 //   "to":     where the pointer goes, a named thing (Ui::locate: "item:acid", "square:4,8", "stir:flask") or
 //             [x, y]; without it the pointer stays. (Stage 78) A thing a list holds scrolled out of sight
-//             ("experiment:<id>") is scrolled to first, as a hand turns the wheel over the list (scroll_to)
+//             ("experiment:<id>") is scrolled to first, as a hand turns the wheel over the list (scroll_to). (Stage 537)
+//             "busiest" or "busiest@u,v": the vessel on the bench there is the most to see in (lab::busiest), at that place of it
 //   "frames": how many frames the step takes (1 without it); the pointer glides there evenly over them
 //   "button": what the button does on the step's last frame: "click", "right" (a click of the right button),
 //             "down" (pressed, and held through the steps after), "up" (let go); without it, as it was
@@ -53,6 +54,11 @@ namespace lab {
 // player's hand does to find a row. (An item scrolled out of the cabinet's sight, "item:<id>": the wheel over the
 // cabinet, "cabinet:scroll", down then up, a notch at a time, no more than the items' count each way.)
 bool scroll_to(Ui &ui, std::string_view what);
+
+// (Stage 537) The vessel on the screen a person looks at most closely, by what it holds: the one with the most vessels
+// standing in it; of those, the one that holds the most; then the largest. As the name of a thing ("item:<id>" and `at`,
+// "@u,v" or nothing); "" with no vessel on the screen.
+std::string busiest(Ui &ui, std::string_view at = {});
 
 // (Stage 132) A tutorial's gestures as a hand makes them at once (what the tests' pupil does, and `chem_tool study
 // pace`): a click on a named thing (an item's with the right button, which chooses it; an item's valve or stirring
