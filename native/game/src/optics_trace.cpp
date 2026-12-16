@@ -333,7 +333,7 @@ namespace {
 // what is at a place in a core: its liquid (CORE), the air over it (CORE_AIR), or its sediment (4)
 constexpr int SEDIMENT = 4;
 // (Stage 96) the places along a ray where what it is in may change: a vessel's six, a tube's interfaces
-constexpr int INSIDE_MOST = 16;
+constexpr int INSIDE_MOST = 20;
 bool in_core(int medium) {
 	return medium == CORE || medium == CORE_AIR || medium >= SLUG;
 }
@@ -444,6 +444,11 @@ int medium_at(const Inside &in, const Vec3 &p) {
 	}
 	if (in.liquid && under &&
 			!(in.vortex > 0.0 && level <= in.liquid_level && in.liquid_level - level <= in.vortex && in_cone(in.vortex_x, in.vortex_y, in.vortex_across, in.vortex_deep, 1.0 - (in.liquid_level - level) / in.vortex))) {
+		for (size_t k = 0; k < in.slab_to.size(); ++k) { // (Stage 485)
+			if (level > in.slab_from[k] && level < in.slab_to[k]) {
+				return SEDIMENT;
+			}
+		}
 		if (in.slug_count >= 2) { // (Stage 127) its strata: the one that holds the place
 			const int strata = std::min(in.slug_count, STRATA_MOST);
 			int j = 0;
@@ -473,6 +478,12 @@ int inside_crossings(const Inside &in, const Vec3 &o, const Vec3 &u, double t[IN
 	if (in.solid && std::fabs(rising) > 1.0e-14) {
 		t[count] = (in.solid_level - level) / rising;
 		which[count++] = 1;
+	}
+	for (size_t k = 0; in.liquid && k < in.slab_to.size() && std::fabs(rising) > 1.0e-14; ++k) { // (Stage 485: the face it comes to)
+		if (in.slab_to[k] > in.slab_from[k]) {
+			t[count] = ((rising > 0.0 ? in.slab_from[k] : in.slab_to[k]) - level) / rising;
+			which[count++] = 1;
+		}
 	}
 	for (int j = 0; in.liquid && j + 1 < std::min(in.slug_count, STRATA_MOST) && std::fabs(rising) > 1.0e-14; ++j) {
 		t[count] = (in.slugs[static_cast<size_t>(j)].to - level) / rising;

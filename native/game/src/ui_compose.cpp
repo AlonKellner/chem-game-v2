@@ -788,7 +788,7 @@ auto Ui::Impl::compose() -> void {
 		const ItemView &t = target < supply_base ? drawn_item(view.items[static_cast<size_t>(target)]) : view.items[static_cast<size_t>(target)]; // (Stage 265: its surface as drawn, at the frame's time)
 		float land = to_r.y + to_r.h;
 		if (const glass::Vessel *g = t.glassware.empty() ? nullptr : glass::find(t.glassware, t.nominal_ml); g != nullptr) {
-			const double sediment = (1.0 - (t.liquid_ml > 0.0 ? std::min(std::max(t.suspended, 0.0), 1.0) : 0.0)) * t.solid_ml;
+			const double sediment = t.sediment_ml();
 			// (Stage 312: its liquid as the scene draws it, so that its shape is made once for both)
 			const SedimentLie lies_as = sediment_lie(*g, t, sediment, contents::REPOSE); // (Stage 473: as its strata stack)
 			const contents::Lying l = contents::lying(*g, 0.0, std::max(t.condensed_ml - sediment, 0.0) + t.displaced_ml, sediment, t.vortex, 1,
