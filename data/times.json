@@ -8,7 +8,7 @@
 			"minutes": 7
 		},
 		"alum": {
-			"screen_s": 1809.7,
+			"screen_s": 1816.0,
 			"reading_s": 395.5,
 			"minutes": 37
 		},
@@ -83,12 +83,12 @@
 			"minutes": 4
 		},
 		"combustion": {
-			"screen_s": 112.2,
+			"screen_s": 99.7,
 			"reading_s": 109.5,
-			"minutes": 4
+			"minutes": 3
 		},
 		"combustion_ideal": {
-			"screen_s": 36.7,
+			"screen_s": 33.0,
 			"reading_s": 141.5,
 			"minutes": 3
 		},
@@ -173,9 +173,9 @@
 			"minutes": 9
 		},
 		"heating_curve": {
-			"screen_s": 138.9,
-			"reading_s": 241.5,
-			"minutes": 6
+			"screen_s": 141.4,
+			"reading_s": 258.5,
+			"minutes": 7
 		},
 		"hydrate": {
 			"screen_s": 68.8,

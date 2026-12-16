@@ -85,6 +85,12 @@ were made again without asking (docs/WORKFLOW.md):
 The step's cost: the copper cycle, the most solids of any, 100.2 to 100.8 thousand million instructions (0.6 % more).
 No record moved past its shares.
 
+**On the merge with main (Stages 490 and 497 among others, 2026-12-15).** Eight of the thirteen records were the merged
+build's as they were, four were made again within their resolution, and alum's moved beyond it, approved by the user: its
+wait to dry on the suction ends 84 s sooner (of 16,516 s), so its bath keeps 1.36 g of ice for 0.24 (112 resolutions); its
+suction flask's ethanol 12.67 g for 12.65 (1.9). Its yield is 79.942 % for 79.940. Which of the merged changes moves the wait
+was not traced: that wait moves with the last digits of what comes before it (Stage 419).
+
 ## Found
 
 - **A low heap under water is hidden from the side.** The 1 g heap (0.53 cm high) is in the scene and no ray of the

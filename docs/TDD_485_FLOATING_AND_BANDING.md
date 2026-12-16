@@ -100,6 +100,13 @@ liquid less the cream's own under the surface.
   kept rays through it that had moved (O12, found by `test_kept` at the merge). The source uses its constant everywhere,
   held to the lab's as it is compiled.
 
+**A pile its liquid cannot bear** (found by Stage 490's tests on the two merged, after the sign-off). A solid was off its
+floor wherever any of its layer's liquid was denser than it, however little: 110 g of crushed ice in a trace of its
+meltwater was all a "floating" pile, no bed on its floor. `floored_of` now sums, for each pile a liquid bears, the liquid
+that fills the pores of what it sinks to (GAME_SPEC §11 What floats), and with less of it than that down to the floor the
+pile is the floor's. Gated: crushed ice in none to 100 g of water stands, in 120 g and more floats (its underside 0.01 mL
+up at 120, 80 at 200); nylon over 2 g of brine stands, over 30 g is a band. No digest reads it.
+
 ## 4. Two of Stage 316's numbers were wrong
 
 Both move every settling record (the records step brings them to the user):

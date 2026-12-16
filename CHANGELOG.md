@@ -25,42 +25,6 @@
   - How mixed sizes settle and look, and the experiments on them, are the next two parts. A solid of one size is as it
     was, to the bit.
 
-## Unreleased (2026-12-15, Stage 500; each deposit its own packing and grains)
-
-- `docs/TDD_500_EACH_DEPOSIT.md` (GAME_SPEC §11 "Each deposit its own packing", §20; T-LIQ-20 part 4; the user's ask).
-  - **Each deposit packs at its own share**, by its own grains and under the weight on it: a heap of copper oxide stays
-    a heap under a loose sludge of copper hydroxide, and a sludge with a load on it packs sooner. A sludge kept as several
-    deposits packs as one.
-  - **Each keeps its own grain size**: a coarse heap's does not shrink as fine grains of the same solid form over it.
-  - **A cloud clumps, falls and shades by its own grains**, not by the mean of its and the heap's; a turbidity sensor
-    reads those.
-  - **The picture**: each deposit at its own bulk, a heap standing while the sludge rises about it and hidden
-    where the sludge buries it. Thirteen experiments' records made again, every reading within its resolution. The per-pixel source
-    is unchanged. A vessel of one kind of grain is as it was, to the bit.
-
-## Unreleased (2026-12-14, Stage 490; wet powders as measured)
-
-- `docs/TDD_490_WET_POWDERS.md` (T-LIQ-19 part 2; the user's choices). Ice looked grey under water; the physics and its
-  data behind a wet powder:
-  - **A grain's inner scatterers** turn aside the same light in air and under a liquid: a freezer's ice's air bubbles
-    (0.2 %, 43 µm; Carte 1961), by Mie as Mullen and Warren's bubbly ice (Q_sca 2.002, g 0.857).
-  - **A grain's absorption from its k** where sourced: ice's from Warren and Brandt 2008, a large weakly absorbing
-    sphere's α (2D/3) m²(1 − (1 − 1/m²)^(3/2)) (Mie within 6 %): crushed ice 0.99 / 0.94 / 0.83 at 450 / 550 / 700 nm in
-    air, 0.97 / 0.87 / 0.65 under water (its calibrated 0.9 row read as absorption made it 0.48).
-  - **A bed seen through** where its grains turn aside little (1.5 φ t / D under e^(−16) within a millimetre): a haze of
-    its grains along the line of sight's chord through its heap, wet under its liquid (or the level it fills its pores
-    to), dry over it. Crushed ice in its meltwater L 92 against the water's 88; out of it white (96-98). Every
-    precipitate's bed stays opaque, to the bit.
-  - **The kernel's mush keeps a growing solid's pieces** (Stage 71's rule counted all of it again as 100 µm crystals: an
-    ice bath's 2,000 pieces were 229 million one frame in, melting on 38 times their area): only what grows past the
-    grains' size is new crystals, the count by their area.
-  - **Melting's heat at rest by each piece's share of the liquid** (Nu 2 / (1 − a/b), (b/a)³ = 1 + V_liquid / V_solid;
-    2 in plenty of water, 135 for crushed ice in 5 g of its meltwater): on their real area, Nu 2 held crushed ice's
-    water 6 °C over 0 under a burner. heating_curve's plateau holds at 0.1-0.3 °C, then turns up over some 25 s.
-  - Eight golden records re-made with the user's approval: the ice and salt left in six experiments' baths, the moment
-    heating_curve's last ice goes (its tutorial says the line bends upward there), magnesium_oxide's flare 3 °C lower
-    (the nitride gives magnesium back over 2,020 °C, no longer counted as 20 µm grains).
-
 ## Unreleased (2026-12-14, Stage 485; floating and banding: light grains rise into a cream, every solid rests at its band, a density column)
 
 - `docs/TDD_485_FLOATING_AND_BANDING.md` (GAME_SPEC §6 "Floating and banding", §18 FL1, §20; T-SEP-11, R-SEP-3,
@@ -83,6 +47,282 @@
     it (a strong salt column's were up to some 1 mL of 85 off).
   - **`density_column`** (year 1): four tinted salt solutions laid gently in a cylinder, six kinds of bead each
     resting on the first liquid denser than it.
+
+## Unreleased (2026-12-15, Stage 500; each deposit its own packing and grains)
+
+- `docs/TDD_500_EACH_DEPOSIT.md` (GAME_SPEC §11 "Each deposit its own packing", §20; T-LIQ-20 part 4; the user's ask).
+  - **Each deposit packs at its own share**, by its own grains and under the weight on it: a heap of copper oxide stays
+    a heap under a loose sludge of copper hydroxide, and a sludge with a load on it packs sooner. A sludge kept as several
+    deposits packs as one.
+  - **Each keeps its own grain size**: a coarse heap's does not shrink as fine grains of the same solid form over it.
+  - **A cloud clumps, falls and shades by its own grains**, not by the mean of its and the heap's; a turbidity sensor
+    reads those.
+  - **The picture**: each deposit at its own bulk, a heap standing while the sludge rises about it and hidden
+    where the sludge buries it. Thirteen experiments' records made again, every reading within its resolution. The per-pixel source
+    is unchanged. A vessel of one kind of grain is as it was, to the bit.
+
+## 0.520.2 (2026-12-15, Stage 518; a kept beam stands while nothing moved where its rays flew)
+
+- `docs/TDD_518_WHERE_ITS_RAYS_FLEW.md` (GAME_SPEC §12.3, §18 O12; R-GPU-5). The lab is as it was: every digest, record and session.
+  - **A vessel carried along the bench no longer has every other vessel traced again.** A kept beam knows where its rays flew,
+    the scene says where anything moved, and a beam that met neither stands.
+  - **A pixel whose beam stands goes on as settled as it was**, neither coloured again nor started again.
+  - **Pixels whose own rays moved take turns at a hand's pace too**: their count is kept between a hand's moves.
+  - A minute of a person's play, frames over 16.7 ms: peroxide's 320 to 5, mixtures' 110 to 5, ammine's 24 to 4.
+
+## 0.520.1 (2026-12-15, Stage 500; each deposit its own packing and grains)
+
+- `docs/TDD_500_EACH_DEPOSIT.md` (GAME_SPEC §11 "Each deposit its own packing", §20; T-LIQ-20 part 4; the user's ask).
+  - **Each deposit packs at its own share**, by its own grains and under the weight on it: a heap of copper oxide stays
+    a heap under a loose sludge of copper hydroxide, and a sludge with a load on it packs sooner. A sludge kept as several
+    deposits packs as one.
+  - **Each keeps its own grain size**: a coarse heap's does not shrink as fine grains of the same solid form over it.
+  - **A cloud clumps, falls and shades by its own grains**, not by the mean of its and the heap's; a turbidity sensor
+    reads those.
+  - **The picture**: each deposit at its own bulk, a heap standing while the sludge rises about it and hidden
+    where the sludge buries it. Thirteen experiments' records made again, every reading within its resolution but alum's
+    (approved by the user): its drying wait ends 84 s sooner, so 1.1 g more ice is left in its bath; its yield as it was.
+    The per-pixel source is unchanged. A vessel of one kind of grain is as it was, to the bit.
+
+## 0.520.0 (2026-12-15, Stage 520; spectra whose terms are open)
+
+- `docs/TDD_520_OPEN_SPECTRA.md` (R-LIC-1; GAME_SPEC §8, §12.5, §12.6). Three sets of spectra were held under terms that
+  do not let the game pass them on. All three are replaced.
+  - **Neon glows orange-red**, not pink: its lines by a measurement against a calibrated lamp.
+  - **Helium's tube is more orange and mercury's a little greener;** nine of mercury's faint lines are gone. Hydrogen's
+    lines have their light calculated.
+  - **A flame test looks as it did:** its lines come from the National Bureau of Standards' tables.
+  - **Iodine's vapour is a slightly paler violet,** three bands in place of a table, without the fine bands a spectrometer
+    would show.
+
+## 0.519.0 (2026-12-15, Stage 519; what the data lacks can be estimated, and each estimate says how far off it may be)
+
+- `docs/TDD_519_ESTIMATORS.md` (T-GEN-1, R-GEN-2, R-GEN-3; GAME_SPEC §4.1 "Estimators"). No behaviour changes: nothing in
+  play reads an estimate yet, and no value of a substance moved.
+  - **Sixteen methods for eleven kinds of value** (a solid's density, enthalpy, entropy and heat capacity, a gas's, a
+    dissolved form's) work from a species' formula, ions, waters and structure (`data/estimators.json`).
+  - **Each is scored on the game's own measured values,** each left out in turn. `chem_tool estimate` prints the scores,
+    a species' estimates beside its values, and what the tables lack. ctest `estimates_holdout` holds the scores.
+  - **Found by them:** a solubility worked from estimates alone is off by four powers of ten in the middle case, so a
+    measured constant must decide what precipitates. The sum of parts that gives the game's complexes their heat
+    capacities and volumes is too low for every measured form.
+  - Thirteen diffusion coefficients that read as measured are estimates, and now say so.
+
+## 0.517.0 (2026-12-15, Stage 517; no pixel shows light that is not there)
+
+- `docs/TDD_517_FALSE_LIGHT.md` (T-REN-ZOOM-8; GAME_SPEC §12.3, §18 O45; R-GPU-5, R-GPU-1). The lab is as it was.
+  - **The black, cyan and orange pixels of a vessel seen close are gone.** They were no noise of the first rays, as Stage
+    511 had it, but two faults. The wall's light over a narrow strip far off the screen was a difference of two large
+    numbers, 64 times too much or nothing. And past two thirds of the pool of kept beams, the GPU read one pixel in two
+    from a record one place out: its place was carried as a float, which cannot hold it.
+  - **No settled pixel shows less than no light** (**O45**): held over the seams of three tubes at 6x in the gate, and on
+    the GPU itself at every picture a play takes.
+  - **A view at rest takes a lift of the rays' limits** where vessels stand in vessels: it was mostly not told of one, the
+    number that tells it lost in a sum too large for it. Such a view's limits are lifted less often for now (TDD 517 §5).
+  - The tubes settling at 6x, a player's governed frame: 8.3 ms from 13 to 15; the other views as they were.
+  - **The infrared view no longer stands on the visible's rays** in some runs: told apart by a number lost in a sum too.
+  - A first correction is shown at its whole weight, as it was: measured, it is nearer the truth than the estimate alone.
+
+## 0.516.3 (2026-12-14, Stage 490; wet powders as measured)
+
+- `docs/TDD_490_WET_POWDERS.md` (T-LIQ-19 part 2; the user's choices). Ice looked grey under water; the physics and its
+  data behind a wet powder:
+  - **A grain's inner scatterers** turn aside the same light in air and under a liquid: a freezer's ice's air bubbles
+    (0.2 %, 43 µm; Carte 1961), by Mie as Mullen and Warren's bubbly ice (Q_sca 2.002, g 0.857).
+  - **A grain's absorption from its k** where sourced: ice's from Warren and Brandt 2008, a large weakly absorbing
+    sphere's α (2D/3) m²(1 − (1 − 1/m²)^(3/2)) (Mie within 6 %): crushed ice 0.99 / 0.94 / 0.83 at 450 / 550 / 700 nm in
+    air, 0.97 / 0.87 / 0.65 under water (its calibrated 0.9 row read as absorption made it 0.48).
+  - **A bed seen through** where its grains turn aside little (1.5 φ t / D under e^(−16) within a millimetre): a haze of
+    its grains along the line of sight's chord through its heap, wet under its liquid (or the level it fills its pores
+    to), dry over it. Crushed ice in its meltwater L 92 against the water's 88; out of it white (96-98). Every
+    precipitate's bed stays opaque, to the bit.
+  - **The kernel's mush keeps a growing solid's pieces** (Stage 71's rule counted all of it again as 100 µm crystals: an
+    ice bath's 2,000 pieces were 229 million one frame in, melting on 38 times their area): only what grows past the
+    grains' size is new crystals, the count by their area.
+  - **Melting's heat at rest by each piece's share of the liquid** (Nu 2 / (1 − a/b), (b/a)³ = 1 + V_liquid / V_solid;
+    2 in plenty of water, 135 for crushed ice in 5 g of its meltwater): on their real area, Nu 2 held crushed ice's
+    water 6 °C over 0 under a burner. heating_curve's plateau holds at 0.1-0.3 °C, then turns up over some 25 s.
+  - Eight golden records re-made with the user's approval: the ice and salt left in six experiments' baths, the moment
+    heating_curve's last ice goes (its tutorial says the line bends upward there), magnesium_oxide's flare 3 °C lower
+    (the nitride gives magnesium back over 2,020 °C, no longer counted as 20 µm grains).
+
+## 0.516.2 (2026-12-15, Stage 511; a view come to rest traced in turns)
+
+- `docs/TDD_511_ARRIVALS_IN_TURNS.md` (T-REN-ZOOM-5; GAME_SPEC §12.3, §18 O34 (g), O44, §20; R-GPU-5). The lab is as it was:
+  every digest, record and session.
+  - **An arrival at a closer view is traced in turns**, 12,288 pixels a frame, where all of them were traced in one; the
+    rest show the picture the zoom carried.
+  - **A pixel has one kept record** (**O44**), by the screen's tile it is in. Tubes standing in a bath asked for three a
+    pixel, spent the pool, and had 8,000 pixels traced again at every frame at 6x.
+  - **The rays' budget is not raised by frames that did not ask for it**, nor judged by a view still arriving, and its floor
+    is 15,000 points from 30,000.
+  - The tubes in their bath, a player's governed frame: arriving at 6x 9.3 ms from 19.2 (the worst frame 31 from 77), at
+    3.8x 8.3 from 11.3; held at 6x 8.2 from 10.2. A view at 3.8x settles in some 80 frames for 42.
+  - The store of beams in the vessel's own frame, the stage's plan, is not built: it would spare one frame of an arrival.
+
+## 0.516.1 (2026-12-15, Stage 512; a frame waits for none of the lab's steps)
+
+- `docs/TDD_512_NOTHING_WAITS.md` (GAME_SPEC §13.1; R-GPU-5). The same picture, sooner; the lab's steps as they were.
+  - **Every frame of every experiment waited for the lab's steps**, since Stage 250: the Godot host asks each frame
+    whether two replays stand side by side, and the answer waited. It waits for nothing now.
+  - **The lab's view is made on the thread its steps run on**, and a supply's once: the screen's thread makes none.
+  - **The screen's list is made once a frame**, for what lies under the optical pass and what lies over it.
+  - The demo's waiting 9.4 ms a frame to 4.0, ammine's 8.0 to 5.5. Over every experiment as a person plays it, with
+    Stage 496: 94 % of the frames within 8.33 ms (87 %), and no phase of any experiment averages over it.
+
+## 0.516.0 (2026-12-15, Stage 516; the runs on the GPU open no window and take no focus)
+
+- `docs/TDD_516_QUIET_WINDOWS.md` (T-DEV). No behaviour of the lab changes, and no record does.
+  - A Godot that a tool runs on the GPU (`tools/slots.py gpu`: timings, screenshots, compiles, studies) never shows its
+    window and never comes to the front: 347 such runs in a day each took the focus from whoever was at the machine.
+    Its pictures and timings are what they were; `GPU_WINDOW=1` shows it; `make run` is as it was.
+  - Found on the way: macOS holds a window nobody sees to 120 frames a second whatever vsync says, so a timing taken
+    while another window covered Godot's read 8.33 ms for every faster mark. The quiet runs are not held.
+
+## 0.510.3 (2026-12-15, Stage 507; a gas burned as its mouth brings it)
+
+- `docs/TDD_507_BURNED_AS_IT_COMES.md` (R-CORE-1; GAME_SPEC §11). The mouth's exchange filled a cell as if nothing
+  burned while it did, so a flare burned slower at longer steps: magnesium's crucible, ten seconds after its lid was
+  back, 1,464 °C at 1/240 s against some 1,432 °C converged.
+  - The exchange of a gas the cell's rated reactions burn is solved with that burning over the step, and what comes in
+    by it displaces as much of the gas the cell holds, none against its fraction nor past equal (E1).
+  - In guided steps the flare's worst reading is 14 resolutions from its converged run (285 before).
+  - Magnesium oxide's record moved beyond its resolution, approved by the user: the crucible after the flare 2,893.8 to
+    2,911.3 °C. Six others moved within theirs; 72 are the same.
+
+## 0.510.2 (2026-12-15, Stage 498; a flame's light from measured spectra)
+
+- `docs/TDD_498_FLAME_LIGHT.md` (T-BURN-2, R-BURN-1). The picture alone: no instrument's reading, digest or record moves.
+  - **A flame's blue is measured**: CH*'s bands, C2*'s Swan bands and CO2*'s continuum, each made ahead from its source's
+    constants (`tools/flame_light.py`), in place of Gaussians placed by eye. Mixed as Nori's spectrum of a methane flame
+    has them, which they give to within 5 % of its peak.
+  - **The inner cone turns with the air**: C2* against CH* by the equivalence ratio (Kojima et al.): violet-blue wide
+    open, blue-green as the collar closes. The mantle over it is CO2*'s continuum; a diffusion flame's mostly CH*'s. Each
+    as bright as it was.
+  - **A flickering flame holds its hue** where yellow soot and blue mantle puff unlike (TDD 314's Open): a ratio for each
+    of CIE X, Y and Z in place of one, with no more of a pixel kept.
+  - **Potassium's lilac**: its violet pair at its measured share of its red one (Meyerriecks and Kosanke).
+  - **Potassium's red is its spectrum's**: single pixels had it deep red and the rest not at all, and with that put right
+    it was ten times too bright, as the light's table took its last 65 nm for even. Its colour there is read by the
+    nanometre (GAME_SPEC §12.2): by hand 0.330 of the room's red, drawn 0.321, in the truth 0.323.
+  - **A metal's flame has no grain**: each line is cut at its whole nanometres, so a pixel has its light exactly
+    (between neighbours on the eye metric, potassium's 6.5 to 0.8, sodium's 15.7 to 3.2).
+  - **No faint blocks beside a puffing flame**: a light never under nought has no harmonic over twice its mean, and the
+    flame's ladders are held to that as they are read.
+  - **Copper chloride's blue**: its CuCl bands beside its hydroxide's green, by the chloride the drop held. A drop
+    carries its chloride into the flame only with copper; a flame's load in umol counts its metals alone.
+
+## 0.510.1 (2026-12-15, Stage 502; a pair side by side drawn at its frame's cost)
+
+- `docs/TDD_502_SIDE_BY_SIDE_COST.md` (GAME_SPEC §12, §13.20; R-GPU-5). The same picture, sooner.
+  - **The experiments shown beside their ideal lab** wait at 120 frames a second or near it: freezing_ideal 13.3 ms to
+    7.7, thermometer_ideal 10.6 to 8.4; freezing_point, one screen, 9.6 to 6.8.
+  - **A pair's halves are made while the lab's steps run**, as one screen is; they waited for them.
+  - **What composing a scene did again at every frame is kept**: the room's wall painted once a view (the labels and
+    panels painted with it were thrown away), a wet powder's colours and a suspended crystal's scattering by what they
+    are of, a tube's place in the beaker it stands in. Every screen's, not a pair's alone.
+  - **A grain over a millimetre scatters as one of a millimetre** (a powder's reflectance within 0.005, at the most
+    0.014): a growing crystal's colour was worked out again at each size, 20 ms and more at a time.
+  - **The frame's governor is told what a pair costs**: the two screens' composing, passes and painting were in none of
+    its counts.
+
+## 0.510.0 (2026-12-15, Stage 510; where every value comes from)
+
+- `docs/TDD_510_PROVENANCE.md` (GAME_SPEC §4.1 "Where a value comes from", §13.7; T-FND-3, part of T-LIC-1; R-GEN-2,
+  R-LIC-1). The lab is as it was: no value of the data moves, every digest and record.
+  - **One entry a value.** Nine values had two entries in `data/sources.json`, some of them of two classes; the check
+    refuses that now.
+  - **A fourth class, estimated:** a value with no measurement of its own, taken from something else, with its method and
+    the error expected of it. Twenty-eight entries that were called calibrated or design are.
+  - **Each source's terms** (`licence`), but a design's: declared open, unread or restricted; one under restricted terms
+    says why it is kept. Three are: NIST's spectral lines (the lamps', the flames') and iodine vapour's spectrum.
+  - **Thirteen ions' volumes** named the sources Stage 427 had replaced; they name Krumgalz, Pogorelsky and Pitzer.
+  - **In play:** `chemdata::Sources`; `chem_tool tables --provenance`; the trust page gives each source's terms, and an
+    estimate's method and error; a supply's readout says where the numbers of what it holds come from.
+  - Fixed: an experiment's trust page left out its own bench's entry where many benches share one.
+  - A branch that adds a measured, calibrated or estimated entry gives it a `licence` (`data_sources` says so).
+  - Tests: `native/tests/game/test_provenance.cpp` (four cases); ctests `data_sources_twin`, `chem_tool_provenance`; six
+    more corruptions in `data_sources_self_test`.
+
+## 0.506.2 (2026-12-15, Stage 496; what a vessel holds drawn as it was until it moves visibly)
+
+- `docs/TDD_496_DRAWN_UNTIL_SEEN.md` (T-REN-ZOOM-4; GAME_SPEC §12.3 "Drawn as it was until it moves visibly", §18 O43,
+  §20; R-GPU-5). The lab is as it was: every digest, record and session, and every probe's reading.
+  - **What moved the keys at a close view** was a colour drifting by thousandths of itself and a level creeping by a
+    64th of a pixel: neither seen, each colouring every pixel of the vessel again and tracing the light it sends on.
+  - **A body's colours** are drawn as they were last drawn until the light's cube root would move by a 200th (0.2 of
+    L*), **a liquid's surface** until some part of it has moved a 16th of a pixel: against what is drawn, so a slow drift
+    is drawn once it has gone so far (**O43**). The screen's scene alone.
+  - Le Chatelier's tubes in their bath, the pixels coloured again: a tenth of what they were settling at 3.8x and 6x, a
+    sixth held at 6x. The picture: at most 5 of 8,040 sampled pixels visibly apart, as near the truth as before.
+  - **A closer view begins with less of the rays' budget** (§12.3, O34 (f)): a load grown by a quarter or more begins with
+    as much less of the budget as it is more. A settled view now leaves the budget whole, and an arrival spent all of it:
+    22 ms a frame at 6x for 14 before; 15 with the rule.
+  - On the GPU (the M3 Pro), the passes at the whole budget: held at 3.8x 8.4 ms from 19.9, at 2.4x 6.8 from 14.1, settling
+    at 6x 16.4 from 24.3. A player's governed frame: 10.1 from 11.8 held at 3.8x, 10.9 from 12.4 at 2.4x, 13.6 from 14.1 at
+    6x; at the fit the limits on the rays are lifted where they had no room to be.
+  - Measured and left out: an index held the same way (a boiling beaker's index moves visibly at most of its steps).
+
+## 0.506.1 (2026-12-15, Stage 497; the temperature a hot cell may change by in a step)
+
+- `docs/TDD_497_HOT_CELLS.md` (R-CORE-1, pace; GAME_SPEC §3). The guide held any cell whose matter changes to 0.5 K a
+  step, whatever its temperature: magnesium's crucible, cooling from 2,900 °C, to 1/190 s.
+  - Above 373 K, the hottest cell 0.5 K was calibrated on, the limit grows as T², what makes the same change of 1 / T.
+  - Magnesium_oxide at 100x: 12,562 steps → 6,452.
+  - Vacuum's last step waits for the popped flask's water to boil back to 100 °C: it ended in the step the stopper
+    popped, and its readings fell either side of the flash (109.5 or 100.4 °C).
+
+## 0.506.0 (2026-12-15, Stage 506; the land train's conductor hands over where main's tools change under it)
+
+- `docs/TDD_506_HAND_OVER.md` (T-DEV). No behaviour of the lab changes, and no record does.
+  - **A land that changes the conductor's own code** beside a game train no longer stops the tooling lane until that train
+    ends: a new conductor takes the free lane at once, the one before ends with its train. Six tooling stages had waited
+    so since 12-10, 36 to 131 minutes each.
+
+## 0.505.2 (2026-12-15, Stage 504; the refractometer reads by its lab's table)
+
+- `docs/TDD_504_REFRACTOMETER_BY_TABLE.md` (GAME_SPEC §13 "A lab's tables"; T-FND-2, R-PACK-2; an Open item of Stage
+  478 closed). The lab is as it was on the build's tables: every digest and record.
+  - The refractometer takes a liquid's index and a solute's molar refraction from its lab's table's media, not the
+    build's: a species a table set adds is read by its own numbers. Before, such a liquid read as water and such a
+    solute added nothing.
+  - The lint `game_tables` has no exception left (`PENDING`).
+  - Test: `native/tests/game/test_table_set.cpp` (one case, on a set with a liquid and a solute of its own).
+
+## 0.505.1 (2026-12-15, Stage 494; a pixel's record carried through a change elsewhere in its vessel: measured, dropped)
+
+- `docs/TDD_494_CONTENT_CARRIED.md` (GAME_SPEC §12.3; R-GPU-5). Findings only: the game is as it was. A pixel whose
+  vessel's contents changed on rows its rays do not cross was carried as it stood, not read again. On its own base it
+  took bell_jar's waiting from 16.8 to 12.6 ms; merged with main's later stages (465 to 495), a player's frames are the
+  same with it and without (bell_jar 8.9 and 8.3 ms, siphon 6.8 and 7.1, within the turns' spread). Dropped by the user.
+  - `kept: through the play ... (Stage 33)` failed on the Mac since main's later stages, by one pixel whose first
+    four points come a turn earlier with beams kept than without: the case's bound now holds pixels with as many
+    points in both, and every pixel to what an eye sees.
+
+## 0.505.0 (2026-12-15, Stage 505; the flame fields are solved once, for GitHub's builds too)
+
+- `docs/TDD_505_FLAMES_SHARED.md` (T-DEV). No behaviour of the lab changes, no record and no flame does.
+  - **A change to the flame solver** is solved once: its rungs go into a store in the repository
+    (`refs/store/flame-rungs`) before a branch's gate, a remote run or a land asks GitHub to build them, and every build
+    there takes them from it in two seconds. 25 builds had solved the last two changes again in 18 hours, 521 minutes
+    of it, and a train that took 23 minutes took 76.
+
+## 0.503.1 (2026-12-14, Stage 483; the spirit lamp's flame: its heat over the step, its zone passing)
+
+- `docs/TDD_483_COMBUSTION_FLAME.md` (R-CORE-1, pace; GAME_SPEC §5, §13). Combustion held every step at 1/240 s: the
+  lamp's zone, 0.028 J/K burning 83 W, its hidden heat 1.29 of its limit at the least step. Two splits of the step
+  made the zone's and the wick's state the step's own:
+  - **A rated reaction's heat over the step, in a passing cell**: the heat solve starts a passing cell at its
+    temperature without what its rated reactions released in the step, and takes that heat as a source over it (it
+    was all at the start: the flask under the lamp read 1.36 resolutions cooler at 1/30 s than at 1/240 s; 0.785 now).
+    A cell the guide measures keeps it at the start: taken over the step everywhere, six experiments' records moved
+    past their resolution, none nearer its converged run.
+  - **A spirit burner's zone and wick top are passing cells**: the wick's top boils its step's fuel at once, 739 K at
+    1/240 s and 594 K at 1/60 s; the guide measures what they heat and burn, not them.
+  - The air its plume entrains, calibrated to ethanol's adiabatic flame temperature, is set again without the split it
+    made up for: 0.000898 → 0.000918 mol/s, 2196.09 K.
+  - Combustion at 100x: 27,789 steps → 7,438, its worst sample 24.6 → 68.4 lab s a CPU s; its record and combustion_ideal's made again (within 0.771 of a resolution), every other golden the same. The new converge case
+    (`data/converge/combustion.json`): guided, 50,397 steps → 12,655, within 0.299 resolutions of 1/240 s.
 
 ## 0.503.0 (2026-12-15, Stage 503; a merge's records are checked before they are made again)
 
