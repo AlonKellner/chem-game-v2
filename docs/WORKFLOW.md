@@ -486,6 +486,10 @@ re-recorded). Everything else that is long goes to GitHub's runners.
   alone** changed since the gate last passed (`docs/`, `CHANGELOG.md`; `tools/docs_only.py`) takes no slots: nothing
   to gate; a gate refused for slots says to commit and push, CI's commit gate (`stage.yml`) gating the commit
   (Stage 477: asked, `make remote-check`).
+- (Stage 541, `docs/TDD_541_FREE_CORES.md`) **A build starts on the slots that are free**, three (`SLOTS_LEAST`) or
+  more, its `-j` cut to what it got: two builds of six never fitted in ten. Gates, tests and records keep their width.
+  **A build expected to take 15 seconds or less** (`SLOTS_QUICK_S`) that no slot would take now has two places beside
+  them (`SLOTS_QUICK`; 0: none), closed while the GPU is held or a game's window is open.
 - (Stage 432) **One build of a tree at a time.** A run with `--build DIR` (every build of the Makefile) holds DIR's
   lock while it builds, taken once it has its slots (a nested build's at once: its parent holds them), and a second
   build of the same tree (a gate's and a `play-ready`'s in one worktree) waits for it, said once. Two ninjas in one
