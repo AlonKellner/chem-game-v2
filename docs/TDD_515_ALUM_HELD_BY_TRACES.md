@@ -98,7 +98,7 @@ from 1/960 to 1/20 s (1.5 % allowed).
 ## 6. Records
 
 Seven move within their resolution and are made again: activity_series, ammine, combustion, combustion_ideal,
-copper_cycle, partial_molar_volume, precipitate. The sessions are as they were. Two move beyond it, for the user:
+copper_cycle, partial_molar_volume, precipitate. The sessions are as they were. Two move beyond it, approved by the user:
 
 - **magnesium_oxide** (10.6 resolutions): the crucible at the end of two waits, 2,910.40 °C for 2,910.85 and 1,675.19 for
   1,674.13. §3 has why.
@@ -114,5 +114,5 @@ copper_cycle, partial_molar_volume, precipitate. The sessions are as they were. 
 | P1 | Alum's slow samples traced, each rule measured alone | done |
 | P2 | The rules; E1's limit and the burning's rate found by the short steps; the grains' correction taken out (§5) | done |
 | P3 | Tests; converge | done |
-| P4 | The goldens; records | seven made again; magnesium_oxide and alum wait for the user |
-| P5 | The user's look and sign-off | open |
+| P4 | The goldens; records | seven made again within their resolution, magnesium_oxide and alum approved; done |
+| P5 | The user's look and sign-off | signed off 2026-12-16 |
