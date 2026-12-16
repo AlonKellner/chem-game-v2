@@ -196,8 +196,10 @@ settling runs where it rested.
   `chem_tool_tables_in_play`; the sanitizers' run had said so, and was read as the pressure session's old record).
   (b) What the walls drew from a gas its liquid holds was taken from its hidden heat whole, where the liquid had not
   evaporated for it: a bell jar's air, its steam come from the beaker under it, showed 0.08 J a step that was no heat
-  at all, and forty seconds pumped down took 4,082 steps (3,071 before this stage). It now accounts for a heat nothing
-  foretold, at most, and makes none: 2,961 steps (`guided`, Stage 471's case).
+  at all, and forty seconds pumped down took 4,082 steps (3,071 before this stage). The hidden heat is now
+  read with the walls' share and without it, and the less of the two holds the step: 2,961 steps (`guided`, Stage 471's
+  case). Tried first, and left: the walls' share as a bound (nothing held wherever it could account for the heat); the
+  demo's flask, cooling two hours, then read 20.58 C where a quarter of the steps' limits read 20.44 (20.46 in the record).
 - **Frost on an ice bath's rings held the guide** (the branch's CI: charles 771 steps against its pace record's 499,
   freezing_point 3758 against 3272). An ice water beaker's lower rings stand at 0 C, where the room's dew on them
   freezes and melts; the guide weighed each ring's ice, and its freezing as a rated reaction, against a millionth of the
