@@ -14,7 +14,7 @@
   - How mixed sizes settle and look, and the experiments on them, are the next two parts. A solid of one size is as it
     was, to the bit.
 
-## Unreleased (2026-12-14, Stage 485; floating and banding: light grains rise into a cream, every solid rests at its band, a density column)
+## 0.530.1 (2026-12-14, Stage 485; floating and banding: light grains rise into a cream, every solid rests at its band, a density column)
 
 - `docs/TDD_485_FLOATING_AND_BANDING.md` (GAME_SPEC §6 "Floating and banding", §18 FL1, §20; T-SEP-11, R-SEP-3,
   R-SEP-6). Settling records move (§4 there; the user's approval at the records step).
@@ -36,6 +36,13 @@
     it (a strong salt column's were up to some 1 mL of 85 off).
   - **`density_column`** (year 1): four tinted salt solutions laid gently in a cylinder, six kinds of bead each
     resting on the first liquid denser than it.
+
+## 0.530.0 (2026-12-16, Stage 530; a ray its vessel magnifies a million times is held where it is)
+
+- `docs/TDD_530_A_RAY_MAGNIFIED.md` (GAME_SPEC §18 O9). No pixel changes, no record, no digest: the check was wrong, not the picture.
+  - **Main's thorough runs pass again in the freezing point's ice bath.** Crushed ice is seen through since Stage 490; a ray
+    guided round the bath's glass lands a million pixels on for a pixel of the screen, and O9 held it as if it did not.
+  - Such a ray is held to a millionth of a pixel of the screen by the truth's own ray started that far to a side.
 
 ## 0.527.2 (2026-12-16, Stage 521; a fuller picture where the frame has room, without the hitch)
 
