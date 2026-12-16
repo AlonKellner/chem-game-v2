@@ -10,8 +10,9 @@ possible"). The gestures timed after Stage 527: pouring by hand was the one ever
 | 528.3 | A tilt's heaps found as they are asked, a section no further than its answer needs (§4) | Done |
 | 528.4 | No digest for a held pour's new tilt (§5) | Done |
 | 528.5 | A supply's picture its own, whatever is in hand (§6) | Done |
-| 528.6 | The A/B (§7); the tests (§8) | Done |
-| 528.7 | The user's sign-off | Not started |
+| 528.6 | A supply's picture's key kept while the supply is as it was (§6.1) | Done |
+| 528.7 | The A/B (§7); the tests (§8) | Done |
+| 528.8 | The user's sign-off | Not started |
 
 ## 1. What was timed
 
@@ -72,9 +73,39 @@ A supply's picture is now composed with nothing in hand. Only a supply with no p
 the game's own benches did not show it. This stage changes the renderer's key (`contents.cpp` is in it), so every picture
 kept on a machine is made again, the wrong ones too.
 
+### 6.1 Its key, kept
+
+A carry sampled (a vessel held 20 s over the demo's bench) showed every supply's picture's key made three times a frame: for
+the composing, the painting, and the look for a supply with no picture yet (`follow_pictures`). A key is a supply's kind,
+glass, size, label and contents written out as JSON and hashed. `picture_key` now keeps it with what it was written from
+(each number by its bits), and writes it again only where one of those differs. A part's box's key never changes, and is
+made once.
+
+This had bent the stage's first timings, too. The two builds timed turn about shared one file of kept pictures, and neither
+takes the other's. So the older build captured its supplies all through its run, on a thread beside the frames, and did not
+make the look above. §7's builds each have their own pictures, built ahead as a player's are.
+
 ## 7. The A/B
 
-To be timed on main as merged (Stages 521 and 526 since this branch began).
+Main as merged here (141afb3d7) against this stage, each a whole project with its pictures built ahead; M3 Pro, the
+governor on, unwaited frames, turn about, two runs each. A frame's mean in ms, and its frames over 8.34 ms:
+
+| Play | Mark | Main | Over | Stage 528 | Over |
+|---|---|---|---|---|---|
+| cost | settled | 2.65, 2.51 | 0 of 60 | 1.58, 1.58 | 0 |
+| | carry | 6.17, 6.21 | 4 of 90 | 4.31, 4.26 | 1 |
+| | pour | 13.32, 13.49 | 361, 375 of 481 | **5.13, 5.15** | 6 |
+| | rest | 14.23, 14.26 | 80, 82 of 90 | **5.40, 5.46** | 0 |
+| | stir | 6.50, 5.20 | 32, 2 of 360 | 5.34, 5.37 | 6, 7 |
+| | infrared | 4.77, 4.58 | 0 of 360 | 3.71, 3.71 | 0 |
+| decant | pour | 12.17, 12.21 | 122, 128 of 241 | **5.15, 5.14** | 6 |
+| | rest | 14.89, 14.77 | 80 of 90 | **5.96, 5.94** | 0 |
+| | decant, off a solid | 23.81, 23.47 | 242 of 302 | **8.71, 8.70** | 184 |
+| | flask rest | 27.39, 27.41 | 90 of 90 | **9.38, 9.35** | 69 |
+
+The game's own part of a pour's frame: 8.4 ms to 1.0; of a decant's, 16.6 to 4.6. The kept keys (§6.1) take some 1.2 ms of
+the screen's thread off every frame, whatever is done (settled: the game's part 0.6 to 0.2, composing 0.9 to 0.5, painting
+0.7 to 0.4).
 
 ## 8. Tests
 
@@ -85,12 +116,16 @@ To be timed on main as merged (Stages 521 and 526 since this branch began).
 - `test_pour.cpp`: a pour by the hand's command and by one that still asks the digest, with long steps between: the same
   guide and the same digest after each.
 - `test_flat.cpp`: a beaker's picture with a flask in hand over the first box is the beaker's alone (it fails without §6).
+- `test_supplies.cpp`: twenty frames with every box a picture write no key; a supply of the same id that holds 1 g more, or has
+  another label, has its own key, the one a screen just opened gives it.
 - Outside the suite: 126,360 numbers of seven vessels' pours and sediments, at 25 to 60 tilts and up to 8 fills, the same
   bits before and after.
 
 ## 9. Open
 
-- **Decanting off a solid** is still over the budget (§7).
+- **Decanting off a solid** is still a little over the budget: 8.7 ms a frame on average, 9.4 as it dies away, 4.6 to 5.6 of
+  them the game's own (the tilt's search, four or five tilts with their heaps). (Its one frame of 76 ms is the play's own
+  screenshot being read back.)
 - **The lab's view is made on the screen's thread** once more at each frame of a hand's pour, since its command changed the
   lab: some 1.4 ms.
 - **Nested vessels seen close**: 31 ms a frame, the GPU's (§1).

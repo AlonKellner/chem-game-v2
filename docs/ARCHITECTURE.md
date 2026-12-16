@@ -594,7 +594,8 @@ paragraph: a line break inside one reads as a space.
 - (Stage 528, `docs/TDD_528_HAND_POUR.md`) A hand's pour: `contents.cpp`: `plain_pour`'s levels and `settled_made`'s
   trial heaps found when first asked (`contents::pour_levels_filled`), `cut_until` (a section found as far as its asker
   needs). `lab_commands.cpp`: a held pour's new tilt asks no digest (`command_run`). `ui_notebook.cpp`: `capture_one`
-  composes with nothing in hand. `data/plays/decant.json`.
+  composes with nothing in hand, and `picture_key` keeps a supply's key with what it was spelled from (`KeptKey`,
+  `supply_keys_spelled`). `data/plays/decant.json`.
 - (Stage 527, `docs/TDD_527_POUR_BESIDE.md`) A command that runs the lab's time itself, beside the frames: `ui.cpp`:
   `act_beside` (the pour panel's, `ui_press.cpp`), `run_beside` (on the stepping thread), `finish_beside`, `kept_for_later`
   (a pointer, a key, the view's calls), `frame_beside`; `Ui::command_running`, `cg_ui_command_running` (the host leaves

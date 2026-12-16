@@ -3,8 +3,10 @@
 ## Unreleased (2026-12-16, Stage 528; a pour by hand within the frame)
 
 - `docs/TDD_528_HAND_POUR.md` (GAME_SPEC §13.1; R-GPU-5). The lab is as it was: every digest, record and session.
-  - **Pouring by hand takes half the time a frame**: the demo's acid 14 ms to 7. Decanting off a solid takes half too.
-    The search for the hand's tilt asks of the vessel only what its answer reads.
+  - **Pouring by hand takes well under half the time a frame**: the demo's acid 13.4 ms to 5.1. Decanting off
+    a solid, 23.6 ms to 8.7. The search for the hand's tilt asks of the vessel only what its answer reads.
+  - Every frame takes about 1 ms less of the screen's thread: the cabinet's pictures are looked up without spelling each
+    supply out again.
   - A supply's picture in the cabinet no longer shows what the hand held over the first box as it was made.
 
 ## 0.527.2 (2026-12-16, Stage 521; a fuller picture where the frame has room, without the hitch)
