@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-16, Stage 526; nothing on the bench changes at once: the invariant and what checks it)
+## 0.527.1 (2026-12-16, Stage 526; nothing on the bench changes at once: the invariant and what checks it)
 
 - `docs/TDD_526_SMOOTH.md` (R-SMOOTH-1; GAME_SPEC §12.8, §18 SM1, UX8). The game plays as it did: no digest, record or
   picture moved, and no experiment is held to the new invariant yet.
