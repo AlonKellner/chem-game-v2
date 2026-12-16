@@ -90,7 +90,7 @@ harmonics of a flash ring: a puff under a gauze was a stack of discs. Each soot'
 | 1 | The sources; a prototype against NIST's flames | done |
 | 2 | The solver's soot, its data, the checks solved with the rungs | done |
 | 3 | Its glow (`tools/flame_light.py`, `flame_soot.csv`) | done |
-| 4 | Every rung solved again on the runners; tests; the look | the look next |
+| 4 | Every rung solved again on the runners; tests; the look | done; the look: passed 2026-12-16 |
 
 ## Open
 
