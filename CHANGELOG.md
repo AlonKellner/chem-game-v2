@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-16, Stage 521; a fuller picture where the frame has room, without the hitch)
+## 0.527.2 (2026-12-16, Stage 521; a fuller picture where the frame has room, without the hitch)
 
 - `docs/TDD_521_LIFTS_IN_TURNS.md` (T-REN-ZOOM-10; GAME_SPEC §12.3, §18 O40; R-GPU-5, R-GPU-1). The lab is as it was.
   - **The limits on the rays are lifted a tile of the screen at a time**, as many pixels a frame as the frames bear, and the
