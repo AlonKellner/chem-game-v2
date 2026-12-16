@@ -271,7 +271,7 @@ TEST_CASE("centrifuge: out of balance it shakes, warned of; past its trip its dr
 	(void)tripped;
 }
 
-TEST_CASE("centrifuge: copper hydroxide spun at 4000 rpm is down in seconds, where in a tube beside it on the bench it is still held up (Stage 468)") {
+TEST_CASE("centrifuge: copper hydroxide spun at 4000 rpm is down in seconds, where in a tube beside it on the bench it is still a loose network through most of it (Stage 468)") {
 	const std::string copper = R"({"water": {"g": 8}, "copper_sulfate_aq": {"mol": 0.0016}})";
 	auto l = open(bench(tube("a", 14, copper) + ", " + tube("b", 16, copper) + ", " + tube("c", 18, copper) +
 		R"(, {"id": "base", "kind": "vessel", "glassware": "beaker", "volume_ml": 250, "wall": "glass", "wall_g": 80, "at": [22, 7], "contents": {"water": {"g": 25}, "sodium_hydroxide_aq": {"mol": 0.025}}})"));
@@ -288,8 +288,12 @@ TEST_CASE("centrifuge: copper hydroxide spun at 4000 rpm is down in seconds, whe
 	wait(*l, 90.0);
 	const double spun = cloud_top(item(*l, "a")), beside = cloud_top(item(*l, "c"));
 	MESSAGE("held up after 90 s: spun " << spun << ", beside " << beside << "; suspended " << item(*l, "a").suspended << " and " << item(*l, "c").suspended);
+	// (Stage 485: its fronts move over the tube's own section, not its tip's) the precipitate's flocs fill their liquid
+	// near their gel share: a loose network, a bed through most of the tube beside, which packs to a sliver spun
+	MESSAGE("beds: spun " << item(*l, "a").bed_ml() << " mL, beside " << item(*l, "c").bed_ml() << " mL");
 	CHECK(item(*l, "a").suspended < 0.01);
-	CHECK(item(*l, "c").suspended > 0.3);
+	CHECK(item(*l, "a").bed_ml() < 0.2);
+	CHECK(item(*l, "c").bed_ml() > 5.0);
 }
 
 TEST_CASE("measured: a 15 mL tube of water spun at 4000 rpm warms by its windage 10 K in an hour, as the maker's ROTOFIX 32 A without cooling; none with its knob off (Stage 468)") {

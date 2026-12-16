@@ -2502,7 +2502,12 @@ void Simulation::stratify(const Column &col) {
 					move(k - 1, k, PHASES_ALL, 1.0);
 				}
 			}
-			move(thick, thick + 1, PHASES_ALL & ~gas, 0.5);
+			// (Stage 485, FL1) half its liquid and what is dissolved; its solids go where they lie, into the lower half
+			// those no lighter than its liquid (a sediment's foot), the rest staying in the upper
+			move(thick, thick + 1, PHASES_ALL & ~gas & ~solids, 0.5);
+			if (holds(table, state(thick), Phase::Solid)) {
+				move(thick, thick + 1, solids, 1.0, Solids::Sinking);
+			}
 		}
 	}
 	close_up(); // (Stage 532: a layer of a few quanta that diffused away whole)
