@@ -2104,6 +2104,9 @@ bool Ui::Impl::locate_area(std::string_view what, float &x, float &y, Rect *area
 	if (what == "view:whole") { // (Stage 290) the view's buttons, in its corner: the screen's own
 		return m.view_button_shown() && centre(Impl::view_rect());
 	}
+	if (what == "view:middle") { // (Stage 537) the middle of the part of the screen the room's view is in
+		return centre(Impl::VIEWED);
+	}
 	if (what == "view:fit") {
 		return m.fit_button_shown() && centre(Impl::fit_rect());
 	}

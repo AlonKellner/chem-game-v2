@@ -1,5 +1,16 @@
 # GAME_SPEC version history
 
+## 0.545.2 (2026-12-16, Stage 537; every experiment seen close)
+
+- `docs/TDD_537_SEEN_CLOSE.md` (GAME_SPEC §12.1, §12.3, §18 O42, O43; T-REN-ZOOM-11, R-GPU-5). The lab is as it was: every
+  digest, record and session.
+  - **Zooming into the divider's two liquids takes 12 ms a frame at 6x, from 33, and 7 at 2.4x, from 23; into the boiling
+    point's flask 10, from 22.** Found by playing every experiment and zooming into its busiest vessel (`make census CLOSE=1`).
+  - A layered liquid's colour spreading no longer has its light's paths traced again, nor does a change in how many layers the
+    simulation keeps an even part in, nor an index's change too small to see.
+  - What does move is traced again a tile at a time, at most seven frames late: the hot baths' worst frames are halved
+    (the mixtures 48 ms to 29, fizz 47 to 24).
+
 ## 0.545.1 (2026-12-16, Stage 544; an older save opens)
 
 - `docs/TDD_544_OLDER_SAVES.md` (GAME_SPEC §13, Save and load; §18 D2).
