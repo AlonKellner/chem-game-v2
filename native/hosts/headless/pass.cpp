@@ -55,7 +55,7 @@
 
 namespace lab {
 OpticsFramesCore *optics_frames_limits(int x, int y, int w, int h, int step); // (pass_limits.cpp)
-void optics_limits_set(int legs, int nodes, int turns, int meetings, int one_way, int tag); // (Stage 484)
+void optics_limits_set(int legs, int nodes, int turns, int meetings, int one_way, int tag, double share); // (Stage 484; 521: the share of the screen that has taken the last lift up)
 } // namespace lab
 
 namespace {
@@ -120,6 +120,7 @@ struct Asked {
 	// tag moved (`tagged`; --lift-untagged: not, the test's own: what was kept of the rays then holds)
 	std::string lift;
 	bool tagged = true;
+	int lift_turns = 1; // (Stage 521) the frames made over which the lift is taken up, a tile of the screen at a time
 	// and as this mark begins they are lowered to the level's again, the tag as it is (a lowering moves none: what was
 	// kept at the higher level stays; --lower-tagged: moved, a study's, every pixel traced again at the level)
 	std::string lower;
@@ -160,7 +161,7 @@ bool played(const Sample &sample, const Asked &asked) {
 	lab::OpticsFrames::single_from(asked.limits ? lab::optics_frames_limits : nullptr);
 	if (asked.limits && asked.level >= 0) {
 		const lab::RayLimits l = lab::Detail::limits(std::min(asked.level, lab::Detail::LEVELS - 1));
-		lab::optics_limits_set(l.legs, l.wavelengths, l.turns, l.meetings, l.one_way, 0);
+		lab::optics_limits_set(l.legs, l.wavelengths, l.turns, l.meetings, l.one_way, 0, 1.0);
 	}
 	Build builds[2] = { Build("double", std::make_unique<lab::OpticsFrames>(x0, y0, w, h, 16.0, step, false)),
 		Build(asked.limits ? "limits" : "single", std::make_unique<lab::OpticsFrames>(x0, y0, w, h, 16.0, step, true)) };
@@ -231,6 +232,7 @@ bool played(const Sample &sample, const Asked &asked) {
 		fed = 0;
 		++marks;
 	};
+	int lifting = 0; // (Stage 521: the frames made since the lift, and one; 0: none)
 	for (int i = 0; i < 20000 && play.next(*ui); ++i) {
 		clock_ms += 1000.0 / 120.0;
 		ui->frame(1.0 / 120.0);
@@ -239,15 +241,21 @@ bool played(const Sample &sample, const Asked &asked) {
 			mark = play.mark();
 			if (asked.limits && !asked.lift.empty() && mark == asked.lift) {
 				const lab::RayLimits none = lab::Detail::limits(lab::Detail::LEVELS - 1);
-				lab::optics_limits_set(none.legs, none.wavelengths, none.turns, none.meetings, none.one_way, asked.tagged ? 1 : 0);
+				lifting = 1;
+				lab::optics_limits_set(none.legs, none.wavelengths, none.turns, none.meetings, none.one_way, asked.tagged ? 1 : 0, 1.0 / asked.lift_turns);
 			}
 			if (asked.limits && !asked.lower.empty() && mark == asked.lower) {
 				const lab::RayLimits l = lab::Detail::limits(std::max(0, std::min(asked.level, lab::Detail::LEVELS - 1)));
-				lab::optics_limits_set(l.legs, l.wavelengths, l.turns, l.meetings, l.one_way, (asked.tagged && !asked.lift.empty() ? 1 : 0) + (asked.retagged ? 1 : 0));
+				lab::optics_limits_set(l.legs, l.wavelengths, l.turns, l.meetings, l.one_way, (asked.tagged && !asked.lift.empty() ? 1 : 0) + (asked.retagged ? 1 : 0), 1.0);
+				lifting = 0;
 			}
 		}
 		if (i % asked.every != 0) {
 			continue;
+		}
+		if (lifting > 0 && lifting <= asked.lift_turns) {
+			const lab::RayLimits none = lab::Detail::limits(lab::Detail::LEVELS - 1);
+			lab::optics_limits_set(none.legs, none.wavelengths, none.turns, none.meetings, none.one_way, asked.tagged ? 1 : 0, double(lifting++) / asked.lift_turns);
 		}
 		last = ui->optics();
 		for (Build &b : builds) {
@@ -415,13 +423,15 @@ int pass_study(int argc, char **argv) {
 		} else if (a == "--lift" || a == "--lift-untagged") {
 			asked.tagged = a == "--lift";
 			asked.lift = value();
+		} else if (a == "--lift-turns") {
+			asked.lift_turns = std::max(1, std::atoi(value().c_str()));
 		} else if (a == "--lower" || a == "--lower-tagged") {
 			asked.retagged = a == "--lower-tagged";
 			asked.lower = value();
 		} else if (a == "--build" && i + 1 < argc && (std::string(argv[i + 1]) == "double" || std::string(argv[i + 1]) == "single")) {
 			asked.build = value();
 		} else {
-			std::fprintf(stderr, "chem_tool study pass [--only NAME] [--step N] [--every N] [--dump DIR] [--against DIR] [--within X] [--truth] [--fresh] [--unkept] [--build double|single] [--idle] [--turns] [--rays POINTS] [--region X,Y,W,H] [--limits [--level N] [--lift MARK] [--lower MARK]] [--play data/plays/FILE.json]\n  the plays:");
+			std::fprintf(stderr, "chem_tool study pass [--only NAME] [--step N] [--every N] [--dump DIR] [--against DIR] [--within X] [--truth] [--fresh] [--unkept] [--build double|single] [--idle] [--turns] [--rays POINTS] [--region X,Y,W,H] [--limits [--level N] [--lift MARK [--lift-turns N]] [--lower MARK]] [--play data/plays/FILE.json]\n  the plays:");
 			for (const Sample &s : SAMPLES) {
 				std::fprintf(stderr, " %s", s.name);
 			}

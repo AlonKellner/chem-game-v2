@@ -603,6 +603,7 @@ struct Ui::Impl {
 	// the screen's thread, at the next thing asked of the screen.
 	struct Batch {
 		int64_t owed = 0, longest = 1;
+		bool still = false; // (Stage 527: a replay's frame of no steps, which owes none)
 		bool check_all = false, guided = false;
 		double budget_ms = 0.0, most_ms = 0.0, asked = 0.0, seconds = 0.0; // (most_ms: on the thread, while nobody waits)
 		TutorialScreen screen; // (as the frame began: what a tutorial's checks read of the screen)
@@ -643,6 +644,40 @@ struct Ui::Impl {
 	std::condition_variable woke;
 	bool batch_pending = false, batch_finished = false, stepper_quit = false; // (under `gate`)
 	std::atomic<bool> yield{ false }; // the screen wants its lab: the batch ends at its step
+	// (Stage 527, GAME_SPEC §13.1) A command that runs the lab's time itself (the pour panel's: every step of the pour)
+	// given to the stepping thread, frames drawn while it runs. What else is asked of the screen meanwhile that could
+	// touch the lab is kept in its order and done once the command has ended: the same screen as if it had waited.
+	struct Beside {
+		bool on = false; // (a command is with the stepping thread, or ended there and not yet taken)
+		nlohmann::json command;
+		std::function<void(bool)> then; // what its press does once it is known whether the command was taken
+		bool ok = false;
+		std::string why;
+		struct Later {
+			std::function<void()> what; // (none: frames, as one of `seconds`)
+			double seconds = 0.0;
+		};
+		std::deque<Later> later;
+		Ui *ui = nullptr; // (whose frames those are)
+		// the screen as the press found it, put back before what follows: the time it draws at (and `flows_found`, below),
+		// and what is hidden while the command runs (the panel; the vessel in hand, drawn pouring)
+		double clock = 0.0;
+		int drag = -1;
+		bool panel = false, carrying = false;
+		bool seen = false; // (a view taken on the way)
+		// on the way (under `gate`): the labs' views, the real one's and the ideal one's, made where a frame wants one
+		std::optional<LabView> on_the_way[2];
+		std::atomic<bool> wanted{ false };
+	} alongside;
+	// as act(), on the stepping thread where a host draws on meanwhile; `then` is called with what act() returns
+	void act_beside(const nlohmann::json &command, std::function<void(bool)> then);
+	void run_beside();
+	void finish_beside();
+	bool beside_running(); // (a command that has ended is finished by asking)
+	bool kept_for_later(std::function<void()> what); // whether a command runs, `what` then kept until it has ended
+	void frame_beside(Ui &ui, double seconds);
+	bool acted(bool ok, const std::string &why); // what act() makes of a command's answer
+	mutable std::pair<std::string, ItemDebug> debug_said; // (the debug panel's item as the lab last said it)
 	void launch();
 	void collect();
 	void work();
@@ -837,6 +872,7 @@ struct Ui::Impl {
 		double ml = 0.0, rate = 0.0, was = 0.0;
 	};
 	std::map<std::string, Flowing> flowing;
+	std::map<std::string, Flowing> flows_found; // (Stage 527: as a command run beside the frames found them)
 	void note_flows(); // a step's changes, once a step (as the shown lab's view is taken: refresh)
 	double flows_ml(const ItemView &v) const; // what the frame adds to its liquid, mL (ahead_s's share of its flow)
 	std::deque<ItemView> drawn_items; // (each frame's: a vessel as drawn at the frame's time, where that is not its step's)

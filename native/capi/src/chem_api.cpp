@@ -49,6 +49,7 @@ struct cg_ui {
 	std::vector<cg_export_file> file_views;
 	lab::Governor governor{ lab::optics_layout::RAY_POINTS, 0.0 }; // (Stage 187) off as opened
 	lab::Detail detail{ 0.0 }; // (Stage 484) the level of the rays' limits, off as opened
+	lab::LiftTurns lift_turns{}; // (Stage 521) how much of the screen has taken its last lift up
 	double load = 0.0; // (Stage 496) the last frame's load, as told with its detail
 	double asked = -1.0; // (Stage 511) the points the pixels asked of the rays' budget, a few frames late
 	bool arriving = false; // and whether that frame's pixels were still traced in turns, the view just come to rest
@@ -532,10 +533,23 @@ int64_t cg_ui_waits(cg_ui *ui) {
 	return ui != nullptr ? ui->ui->waits() : 0;
 }
 
+int32_t cg_ui_command_running(cg_ui *ui) {
+	if (ui == nullptr) {
+		return 0;
+	}
+	try {
+		return ui->ui->command_running() ? 1 : 0;
+	} catch (const std::exception &e) {
+		fail(CG_ERR_INTERNAL, e.what());
+		return 0;
+	}
+}
+
 void cg_ui_set_governor(cg_ui *ui, double target_ms, double ceiling) {
 	if (ui != nullptr) {
 		ui->governor = lab::Governor(ceiling > 0.0 ? ceiling : lab::optics_layout::RAY_POINTS, target_ms);
 		ui->detail = lab::Detail(target_ms);
+		ui->lift_turns = lab::LiftTurns();
 		ui->detailed = false;
 	}
 }
@@ -546,10 +560,9 @@ double cg_ui_frame_cost(cg_ui *ui, double frame_ms, double cpu_ms) {
 	}
 	if (ui->detailed) {
 		ui->detailed = false; // (Stage 484: a level's frame; a miss lowers the level first)
-		ui->governor.lifted(frame_ms, cpu_ms, ui->load);
-		return ui->governor.points();
+		return ui->governor.lifted(frame_ms, cpu_ms, ui->load, ui->asked);
 	}
-	return ui->governor.frame(frame_ms, cpu_ms, ui->load, ui->asked, ui->arriving);
+	return ui->governor.frame(frame_ms, cpu_ms, ui->load, ui->asked, ui->arriving || ui->lift_turns.share() < 1.0);
 }
 
 void cg_ui_set_rays_asked(cg_ui *ui, double points, int32_t arriving) {
@@ -564,9 +577,15 @@ int32_t cg_ui_frame_detail(cg_ui *ui, double frame_ms, double cpu_ms, double loa
 		return 0;
 	}
 	ui->load = load; // (Stage 496: the rays' governor's too)
-	const int before = ui->detail.level();
-	const int level = ui->detail.frame(frame_ms, cpu_ms, !ui->governor.lowered() || ui->governor.unspent(ui->asked), load);
-	ui->detailed = before > 0 || level > 0;
+	const int before = ui->detail.level(), lifts = ui->detail.lifts();
+	const bool lifting = ui->lift_turns.share() < 1.0; // (Stage 521)
+	const int level = ui->detail.frame(frame_ms, cpu_ms, !ui->governor.lowered() || ui->governor.unspent(ui->asked), load, lifting || ui->arriving, !ui->governor.answered() && (!lifting || ui->lift_turns.slowest()));
+	ui->detailed = (before > 0 || level > 0) && !ui->detail.settling(); // (Stage 521: a lift's settling is the rays' governor's)
+	if (ui->detail.lifts() != lifts) {
+		ui->lift_turns.begin(); // (Stage 521: taken up tile by tile, from the next frame)
+		(void)ui->governor.lift();
+	}
+	(void)ui->lift_turns.frame(load, frame_ms <= std::max(ui->governor.target_ms(), cpu_ms) * lab::Governor::SLACK);
 	return level;
 }
 
@@ -583,6 +602,7 @@ cg_status cg_ui_ray_limits(cg_ui *ui, cg_ray_limits *out) {
 	out->turns = l.turns;
 	out->meetings = l.meetings;
 	out->one_way = l.one_way;
+	out->lift_share = static_cast<float>(ui->lift_turns.share());
 	return CG_OK;
 }
 
@@ -613,7 +633,10 @@ void cg_ui_frame(cg_ui *ui, double seconds) {
 		return;
 	}
 	try {
-		if (ui->playing && !ui->play.next(*ui->ui, seconds)) { // (Stage 311: the frame's seconds, what a person step pays)
+		// (Stage 527: a play's gestures wait while a command of the screen's runs, as a person sees the pour go and waits)
+		if (ui->playing && ui->ui->command_running()) {
+			ui->play.held();
+		} else if (ui->playing && !ui->play.next(*ui->ui, seconds)) { // (Stage 311: the frame's seconds, what a person step pays)
 			ui->playing = false;
 		}
 		ui->ui->frame(seconds);

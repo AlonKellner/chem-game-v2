@@ -128,6 +128,8 @@ magnesium 6,450 to 5,535), and the time of the CPU is the same.
 | 5 | The records, with the user's approval | |
 | 6 | The user's look | |
 
+**Their pace** (2026-12-16): four experiments take more steps than their record of before the gas burned, and were recorded again. `boiling` and `mountain` heat a sample longer at 10x (566 steps for 501, 369 for 309). At the 100x setting the burner under the vessel is followed closer: `manometer` 83 steps for 48 (its air heats faster), `boiling` 136 for 116, `mountain` 89 for 66, `rate` 39 in its most for 32. Each still runs past 100x there (the slowest of three surveys 138x, the machine shared).
+
 ## Open
 
 - All the heat enters the glass at its lowest ring; a real flame warms the sides it runs up.
