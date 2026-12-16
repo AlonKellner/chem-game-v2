@@ -192,6 +192,11 @@ methane diffusion flame's measured soot volume fraction at its source's conditio
 
 **T-BURN-7: soot on what a flame touches** (lab; R-BURN-3). A sooty flame meeting a floor deposits soot on it (Stage
 425's ring deposits): a black film on glass, its absorptance and emissivity, its weight on a balance; washed off.
+Planned (2026-12-16, Stage 538; started on main once Stage 441, dew and frost, is in): the soot that Stage 535 solves under
+a floor is drawn to the colder glass by thermophoresis, v = 0.55 nu (dT/dx) / T, the gas's dT/dx from the heat the glass
+takes. NIST weighed it (Technical Note 1985-upd1, 2018: soot in a channel, 200 C across a centimetre, laid down at some
+0.6 mm/s, the law's within its 13 %), and is the stage's gate. Made in the flame of its methane, carbon and steam by
+whole atoms, laid in the wall's ring as graphite; drawn as one more kind of Stage 441's coat.
 
 **T-BURN-8: fuels and a gas cartridge burner** (kit; R-BURN-4). A fuel's row (propane, butane; each one's flame
 speed, adiabatic temperature, stoichiometry and soot, sourced), so the solver and the lab burn any of them. A gas
