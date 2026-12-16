@@ -4,7 +4,9 @@
 
 - `docs/TDD_550_A_CLOSE_VIEW_AT_REST.md` (GAME_SPEC §12.3, §12.5, §18 O46; T-REN-ZOOM-12, R-GPU-5). The lab is as it was: every
   digest, record and session; the picture is the same.
-  - PENDING numbers
+  - **Every frame takes half a millisecond to a whole one less of the GPU, a close view at rest up to three**: Dumas's flask seen
+    six times closer 10.2 ms from 13.2, 3.5 from 4.9 at 2.4x; a person at work on the bench 1.7 to 2.4 from 2.3 to 3.2 (the
+    governor off).
   - Each square of the screen says when anything seen there has changed, and a tile where nothing has is left alone by the
     screen's, the corners' and the lean pass, until its turn for another batch of rays.
   - The air's shimmer over a flame is drawn only where the wall behind it has an edge to move.

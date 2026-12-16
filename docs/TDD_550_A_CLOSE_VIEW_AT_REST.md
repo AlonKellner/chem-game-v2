@@ -90,7 +90,17 @@ Every frame of the game gains half a millisecond to a whole one, not the close v
 gains 1.5 to 3. `LAB_TILE_REST=0` still draws no
 shimmer over the panels or past the view, so it is a little better than the stage's base.
 
-**As a player has them, the governor on**: PENDING
+**As a player has them, the governor on** (the mean frame, two turns of each; the machine was at other sessions' builds for a part
+of it, so the lower turn of each): a person acting 2.1 to 3.1 ms from 2.6 to 3.8; and held at 6x
+
+| | dumas | charles | mixtures | boiling_point | mountain | fizz | divider | alum |
+|---|---|---|---|---|---|---|---|---|
+| before | 10.2 ms | 12.2 | 12.7 | 8.7 | 10.0 | 12.1 | 11.8 | 7.3 |
+| after | 9.9 | 10.8 | 11.3 | 8.1 | 9.6 | 11.9 | 11.3 | 6.7 |
+
+The governor gives a part of what is spared back to the rays, so a governed frame gains less than the one above. One mark was
+slower: the mixtures held at 2.4x, 9.5 and 9.7 ms against 7.8 and 9.0 (the limits' level 0 in all four). With the governor off
+the same mark went from 11.1 to 9.7; the governor's budget a frame is not in the logs, so which of the two it was is not known.
 
 **The pictures** at 2.4x and 6x of dumas, boiling_point and fizz, the rule against none: no pixel over 4 of 255 off in three of
 the six, 8 in one, none off at all in one. The boiling point at 6x has 1,762 pixels off, 998 by more than 4; two runs of
