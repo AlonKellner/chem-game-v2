@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-16, Stage 533; magnesium's flare burns as hot whatever the step)
+## 0.541.2 (2026-12-16, Stage 533; magnesium's flare burns as hot whatever the step)
 
 - `docs/TDD_533_A_FLARE_THAT_SETTLES.md` (R-CORE-1; GAME_SPEC §7, §11). The flare in an opened crucible read 2,910 °C; it
   burns at 2,862.
