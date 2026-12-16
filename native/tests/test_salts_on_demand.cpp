@@ -1,5 +1,6 @@
 // Salts by their solubility (GAME_SPEC §8 "A salt by its solubility"; Stage 539, docs/TDD_539_SALTS_ON_DEMAND.md): each gives back the
 // constant its row was given, and comes out of a solution of its two ions, where nothing happened before.
+#include "tables.hpp"
 #include "chem/builtin_ids.hpp"
 #include "chem/invariants.hpp"
 #include "chem/sim.hpp"
@@ -41,6 +42,11 @@ constexpr Salt SALTS[] = {
 	{ "nickel_phosphate", -31.3, NONE },
 	{ "nickel_hydroxide", -15.2, 15.66 },
 	{ "manganese_hydroxide", -12.8, 14.61 },
+	{ "strontium_carbonate", -9.27, -1.67 },
+	{ "iron_ii_carbonate", -10.24, -16 },
+	{ "barium_hydrogen_phosphate", -7.4, NONE },
+	{ "cobalt_phosphate", -34.688, NONE },
+	{ "iron_ii_phosphate", -35.77, 5.05 },
 };
 
 const Reaction &named(const std::string &id) {
@@ -74,4 +80,82 @@ TEST_CASE("salts: the table gives back the solubility product each salt's row wa
 		CHECK((salt.kj == NONE || std::abs(-h * 1e-3 - salt.kj) < 1e-9));
 		MESSAGE(salt.id << ": a mole takes " << -h * 1e-3 << " kJ going into the solution");
 	}
+}
+
+TEST_CASE("salts: two clear solutions mixed give their precipitate, nearly all of it (Stage 539)") {
+	using namespace chem::builtin;
+	const SpeciesTable &table = builtin_species();
+	const struct {
+		SpeciesId a, b, solid;
+		double of_a, most_left; // (solid a mole of a; the most of it still dissolved, as a share)
+	} mixed[] = {
+		{ silver_nitrate_aq, potassium_iodide_aq, silver_iodide, 1.0, 1e-3 },
+		{ barium_chloride_aq, potassium_chromate_aq, barium_chromate, 1.0, 0.02 },
+		{ silver_nitrate_aq, potassium_chromate_aq, silver_chromate, 0.5, 0.02 },
+		{ strontium_chloride_aq, sodium_sulfate_aq, strontium_sulfate, 1.0, 0.2 },
+	};
+	for (const auto &m : mixed) {
+		CAPTURE(table.species(m.solid).id);
+		CellState state;
+		state.amount.assign(static_cast<size_t>(table.species_count()), 0);
+		state.particles.assign(static_cast<size_t>(table.species_count()), 0);
+		put_amount(table, state, water, static_cast<int64_t>(5.55 * 1e12));
+		put_amount(table, state, m.a, static_cast<int64_t>(0.005 * 1e12));
+		put_amount(table, state, m.b, static_cast<int64_t>(0.005 * 1e12));
+		const double solid = testing::formula_mol(table, testing::settled(state, 298.15), m.solid);
+		MESSAGE(std::string(table.species(m.solid).id) << ": " << solid * 1e3 << " mmol of " << 5.0 * m.of_a);
+		CHECK(solid <= 0.005 * m.of_a * (1.0 + 1e-9));
+		CHECK(solid > 0.005 * m.of_a * (1.0 - m.most_left));
+	}
+}
+
+TEST_CASE("salts: a metal's salt and washing soda give its carbonate and its hydroxide together (Stage 539)") {
+	// (a carbonate's solution is alkaline: nickel's and zinc's come out of it as basic carbonates. Each hydroxide that comes
+	// out leaves two carbonates as hydrogen carbonate, so of equal amounts some metal has no carbonate left: nickel's, the
+	// more soluble carbonate, a third)
+	using namespace chem::builtin;
+	const SpeciesTable &table = builtin_species();
+	const struct {
+		SpeciesId salt, carbonate, hydroxide;
+		double least; // mol of the 0.005 that comes out
+	} metals[] = { { nickel_sulfate_aq, nickel_carbonate, nickel_hydroxide, 0.0033 }, { zinc_sulfate_aq, zinc_carbonate, zinc_hydroxide, 0.0049 } };
+	for (const auto &m : metals) {
+		CAPTURE(table.species(m.salt).id);
+		CellState state;
+		state.amount.assign(static_cast<size_t>(table.species_count()), 0);
+		state.particles.assign(static_cast<size_t>(table.species_count()), 0);
+		put_amount(table, state, water, static_cast<int64_t>(5.55 * 1e12));
+		put_amount(table, state, m.salt, static_cast<int64_t>(0.005 * 1e12));
+		put_amount(table, state, sodium_carbonate_aq, static_cast<int64_t>(0.005 * 1e12));
+		const CellState after = testing::settled(state, 298.15);
+		const double carbonate = testing::formula_mol(table, after, m.carbonate), hydroxide = testing::formula_mol(table, after, m.hydroxide);
+		MESSAGE(std::string(table.species(m.salt).id) << ": " << carbonate * 1e3 << " mmol carbonate, " << hydroxide * 1e3 << " mmol hydroxide, of 5");
+		CHECK(carbonate > 0.0);
+		CHECK(carbonate + hydroxide > m.least);
+		CHECK(carbonate + hydroxide <= 0.005 * (1.0 + 1e-9));
+		CHECK(carbonate + 2.0 * hydroxide <= 0.005 * 1.05); // (the carbonate there was, its own water's hydroxide beside it)
+	}
+}
+
+TEST_CASE("salts: silver takes iodide before chloride, and chloride before chromate, as Mohr's titration needs (Stage 539)") {
+	using namespace chem::builtin;
+	const SpeciesTable &table = builtin_species();
+	const auto with = [&](double moles, SpeciesId first, SpeciesId second) {
+		CellState state;
+		state.amount.assign(static_cast<size_t>(table.species_count()), 0);
+		state.particles.assign(static_cast<size_t>(table.species_count()), 0);
+		put_amount(table, state, water, static_cast<int64_t>(5.55 * 1e12));
+		put_amount(table, state, first, static_cast<int64_t>(0.005 * 1e12));
+		put_amount(table, state, second, static_cast<int64_t>(0.005 * 1e12));
+		put_amount(table, state, silver_nitrate_aq, static_cast<int64_t>(moles * 1e12));
+		return testing::settled(state, 298.15);
+	};
+	const CellState halides = with(0.004, potassium_iodide_aq, sodium_chloride_aq);
+	CHECK(testing::formula_mol(table, halides, silver_iodide) > 0.00399);
+	CHECK(testing::formula_mol(table, halides, silver_chloride) == 0.0);
+	const CellState mohr = with(0.004, sodium_chloride_aq, potassium_chromate_aq);
+	CHECK(testing::formula_mol(table, mohr, silver_chloride) > 0.0039);
+	CHECK(testing::formula_mol(table, mohr, silver_chromate) == 0.0);
+	const CellState past = with(0.007, sodium_chloride_aq, potassium_chromate_aq); // (2 mmol past the chloride's end)
+	CHECK(testing::formula_mol(table, past, silver_chromate) > 0.0008);
 }

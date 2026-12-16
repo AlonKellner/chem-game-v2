@@ -4175,3 +4175,11 @@ salt's own ions. **The densities** are from unit cells in the Crystallography Op
 | Ni3(PO4)2 (`nickel_phosphate`) | -31.3 | not measured | 4.39 | 2300038 |
 | Ni(OH)2 (`nickel_hydroxide`) | -15.2 | 15.66 | 3.961 | 9011314 |
 | Mn(OH)2 (`manganese_hydroxide`) | -12.8 | 14.61 | 3.267 | 9009111 |
+| SrCO3 (`strontium_carbonate`) | -9.27 | -1.67 | 3.786 | 9013802 |
+| FeCO3 (`iron_ii_carbonate`) | -10.24 | -16 | 3.944 | 9000098 |
+| BaHPO4 (`barium_hydrogen_phosphate`) | -7.4 | not measured | 4.128 | 1529102 |
+| Co3(PO4)2 (`cobalt_phosphate`) | -34.688 | not measured | 3.812 | 1536087 |
+| Fe3(PO4)2.8H2O (`iron_ii_phosphate`) | -35.77 | 5.05 | 2.696 | 1001782 |
+
+Vivianite's constant and heat are Al-Borno and Tomson 1994's (Geochim. Cosmochim. Acta 58, 5373; its abstract read), and strontianite's
+heat is `phreeqc.dat`'s.

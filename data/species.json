@@ -241,6 +241,11 @@
 		{"id": "zinc_phosphate", "formula": "Zn3(PO4)2.4H2O", "phase": "s", "density": 3.097, "grain_um": 1.0, "dissolves": {"log_k": -35.42}},
 		{"id": "nickel_phosphate", "formula": "Ni3(PO4)2", "phase": "s", "density": 4.39, "grain_um": 1.0, "dissolves": {"log_k": -31.3}},
 		{"id": "nickel_hydroxide", "formula": "Ni(OH)2", "phase": "s", "density": 3.961, "grain_um": 0.3, "dissolves": {"log_k": -15.2, "kj": 15.66}},
-		{"id": "manganese_hydroxide", "formula": "Mn(OH)2", "phase": "s", "density": 3.267, "grain_um": 0.3, "dissolves": {"log_k": -12.8, "kj": 14.61}}
+		{"id": "manganese_hydroxide", "formula": "Mn(OH)2", "phase": "s", "density": 3.267, "grain_um": 0.3, "dissolves": {"log_k": -12.8, "kj": 14.61}},
+		{"id": "strontium_carbonate", "formula": "SrCO3", "phase": "s", "density": 3.786, "grain_um": 1.0, "dissolves": {"log_k": -9.27, "kj": -1.67}},
+		{"id": "iron_ii_carbonate", "formula": "FeCO3", "phase": "s", "density": 3.944, "grain_um": 1.0, "dissolves": {"log_k": -10.24, "kj": -16}},
+		{"id": "barium_hydrogen_phosphate", "formula": "BaHPO4", "phase": "s", "density": 4.128, "grain_um": 1.0, "dissolves": {"log_k": -7.4}},
+		{"id": "cobalt_phosphate", "formula": "Co3(PO4)2", "phase": "s", "density": 3.812, "grain_um": 1.0, "dissolves": {"log_k": -34.688}},
+		{"id": "iron_ii_phosphate", "formula": "Fe3(PO4)2.8H2O", "phase": "s", "density": 2.696, "grain_um": 1.0, "dissolves": {"log_k": -35.77, "kj": 5.05}}
 	]
 }
