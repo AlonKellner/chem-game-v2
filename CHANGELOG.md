@@ -30,17 +30,7 @@
   - Records: the pressure session's stoppered flask cools to 70 C in 779 s (1306 s): its steam condenses on its
     walls. The demo's flask keeps 0.7 g more water; its distillate is 0.5 g more.
 
-## Unreleased (2026-12-16, Stage 539; two clear solutions mixed give their precipitate)
-
-- `docs/TDD_539_SALTS_ON_DEMAND.md` (T-GEN-3; GAME_SPEC §8 "A salt by its solubility"; R-GEN-1).
-  - **Silver nitrate and potassium iodide give yellow silver iodide.** So do twenty-two other pairs that stayed clear: silver's
-    chromate (red), carbonate and sulfate, barium chromate (yellow), strontium's sulfate and carbonate, the carbonates of
-    iron(II), zinc, nickel, cobalt, manganese and magnesium, eight phosphates, and nickel's and manganese's hydroxides.
-  - **Mohr's titration has its end:** silver takes all the chloride first, then turns the chromate red.
-  - A salt a pack brings needs its formula, its density and its measured solubility. Its heat, its entropy and its reaction
-    are made from them, and the table gives that solubility back exactly.
-
-## Unreleased (2026-12-16, Stage 522; jars of mixed grain sizes, and three experiments on settling)
+## 0.545.7 (2026-12-16, Stage 522; jars of mixed grain sizes, and three experiments on settling)
 
 - `docs/TDD_522_MIXED_SIZES.md` (GAME_SPEC §6 "Sizes settling", §13; T-SEP-12's last part; the user's ask).
   - **Three second-year experiments.** *Sizes by settling*: beads of 90, 40 and 18 um timed as they fall past a beam read
@@ -51,7 +41,7 @@
   - **Fixed: a centrifuge tube's pellet.** In a tube with a conical tip the liquid over it cleared, and nearly all the
     grains still counted as held up: what lands on the sloping wall now slides to the tip.
 
-## Unreleased (2026-12-15, Stage 513; mixed grain sizes settle each at its own speed)
+## 0.545.6 (2026-12-15, Stage 513; mixed grain sizes settle each at its own speed)
 
 - `docs/TDD_513_SIZES_SETTLE.md` (GAME_SPEC §6 "Sizes settling"; T-SEP-12's second part).
   - **Coarse grains settle first.** A suspension of several sizes, or of several solids, has a top for each, where all of
@@ -62,9 +52,17 @@
   - Stirring holds up the fines first, and lifts them first from a bed. Turbidity and the picture read each size, by
     height.
 
-## 0.545.4 (2026-12-15, Stage 509; a solid's grains keep their sizes)
+## 0.545.5 (2026-12-16, Stage 539; two clear solutions mixed give their precipitate)
 
-## Unreleased (2026-12-15, Stage 509; a solid's grains keep their sizes)
+- `docs/TDD_539_SALTS_ON_DEMAND.md` (T-GEN-3; GAME_SPEC §8 "A salt by its solubility"; R-GEN-1).
+  - **Silver nitrate and potassium iodide give yellow silver iodide.** So do twenty-two other pairs that stayed clear: silver's
+    chromate (red), carbonate and sulfate, barium chromate (yellow), strontium's sulfate and carbonate, the carbonates of
+    iron(II), zinc, nickel, cobalt, manganese and magnesium, eight phosphates, and nickel's and manganese's hydroxides.
+  - **Mohr's titration has its end:** silver takes all the chloride first, then turns the chromate red.
+  - A salt a pack brings needs its formula, its density and its measured solubility. Its heat, its entropy and its reaction
+    are made from them, and the table gives that solubility back exactly.
+
+## 0.545.4 (2026-12-15, Stage 509; a solid's grains keep their sizes)
 
 - `docs/TDD_509_SIZE_CLASSES.md` (GAME_SPEC §4.7, §7, §9 "Sizes", §13.19 K7, §18 X4, §20; T-SEP-12's kernel; the user's
   choice). A solid in a vessel holds up to eight grain sizes at once, where it had one mean.
