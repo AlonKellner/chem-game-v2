@@ -302,6 +302,16 @@
 			"reading_s": 131.5,
 			"minutes": 3
 		},
+		"sedimentation_equilibrium": {
+			"screen_s": 79.2,
+			"reading_s": 118.5,
+			"minutes": 3
+		},
+		"sedimentation_velocity": {
+			"screen_s": 47.8,
+			"reading_s": 161.0,
+			"minutes": 3
+		},
 		"seed": {
 			"screen_s": 47.0,
 			"reading_s": 183.5,

@@ -93,3 +93,8 @@ Absorbance at each tenth of a millimetre, by Beer and Lambert over 12 mm, from e
 - **What a protein's crowding does** to its speed (some 1 % for each g/L) and to its boundary's dense side.
 - **Interference optics**, and a scan of cells in the other places.
 - **Two proteins** in one cell: each keeps its own front; a scan reads one boundary.
+- **Lone dark pixels round the cell's meniscus, seen close** (at 12x or so; the cell is 7 mm wide). They are in the CPU's
+  pass as in the GPU's, the same 14 in a patch of 120 by 40 in double and in single precision, and the same with every
+  limit on a ray lifted. So they are neither a float's fault nor a ray given up: a pixel's few fixed points meet a dark
+  thing bent small in the meniscus's rim and the glass beside it. Not held to the truth's mean yet; the zoom track's
+  (`data/plays/sedimentation.json`, mark `close`, shows them).

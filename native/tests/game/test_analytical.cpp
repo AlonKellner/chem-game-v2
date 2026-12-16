@@ -226,7 +226,7 @@ TEST_CASE("analytical ultracentrifuge: out of the rotor, its cell shows the boun
 	auto l = bench(0.42, 0.8);
 	start(*l, 60000);
 	wait(*l, 5400);
-	CHECK(item(*l, "auc").scan.seen.size() == (lab::scan::radii().size() + 2) / 3);
+	CHECK(item(*l, "auc").scan.seen.size() == (lab::scan::radii().size() + lab::scan::SEEN_EVERY - 1) / lab::scan::SEEN_EVERY);
 	ok(*l, { { "do", "stop" }, { "analytical_ultracentrifuge", "auc" } });
 	wait(*l, 240);
 	ok(*l, { { "do", "lid" }, { "analytical_ultracentrifuge", "auc" }, { "open", true } });
