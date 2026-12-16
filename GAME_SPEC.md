@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.545.0 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.545.1 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -6301,10 +6301,18 @@ input to them, and a session script is a list of them.
     - their hash.
 
     Every list by species or by reaction in it is in those orders. A save made on another species table is laid
-    in the lab's by id, and a species it holds that the tables have not is refused by name. A save made with other
-    reactions is refused, naming the first that differs. A save is checked on load against its declared format
-    (§13.8). A `chem-save/1` save is turned into `/2` as it loads: its species are the tables' first (they only grow
-    at their end), its reactions the lab's own, an item's kind and place by name.
+    in the lab's by id, and a species it holds that the tables have not is refused by name: what it is made of and
+    its charge are not known, so it can be neither kept nor left out with every total as it was. A save is checked on
+    load against its declared format (§13.8). A `chem-save/1` save is turned into `/2` as it loads: its species are the
+    tables' first (they only grow at their end), its reactions the lab's own, an item's kind and place by name; its
+    lists by reaction, which name none, are read where they are as long as the lab's and begin at nought where not.
+  - **An older save opens** (Stage 544, `docs/TDD_544_OLDER_SAVES.md`). A save's reactions are matched with the lab's by
+    id, in whatever order either has them:
+    - a reaction added since the save was made starts from nought and acts in it from then on;
+    - a reaction the tables have no more is left out, its remainder (under a quantum) with it, as is a law set for it;
+    - no matter is in a reaction, so every total is the save's.
+
+    The screen says which were added and which are gone, once, as the save opens; nothing is refused for them.
   - **A copy** (Stage 188, `docs/TDD_188_COPIES.md`): a lab copied as itself, without a save's text, is the same lab
     (its digest, its save) and goes on as it would; what is of the lab object and not of its state (its stamp, a
     journal, a cost clock, the checks, the step's length and the guide's limits) is as a load leaves it. A controller's
@@ -7735,8 +7743,8 @@ student collected leaves the game as files another program reads, so the data is
     it was. The tutorial opens from its own text, so a resumed tutorial needs no catalogue.
   - **The game resumes on relaunch** (the user's choice, 2026-12-04): the Godot host keeps a resume point at
     `resume_path` (the main scene's `user://resume.json`) every five minutes and as it closes, and opens from it at
-    launch, after the bench, the tutorial and the catalogue. One that does not open (another build's tables, a broken
-    file) is set aside as `resume.json.bad`, with a warning, and the bench opens as before. To begin afresh: the reset
+    launch, after the bench, the tutorial and the catalogue. One an older game kept opens (Stage 544). One that does not
+    (a key this build's format has not, a broken file) is set aside as `resume.json.bad`, with a warning, and the bench opens as before. To begin afresh: the reset
     button, or an experiment chosen.
   - **The journal's checkpoints** carry the screen's work (`screen`), for the visual replay; the lab's replay reads
     the lab's records only.

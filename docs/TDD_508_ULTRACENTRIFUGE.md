@@ -194,4 +194,4 @@ too, where main's own went from 71.14 to 72.87 g.
 - **Part 2:** the scan against radius, a protein, `sedimentation_velocity`, `sedimentation_equilibrium`.
 - **A save made before this stage does not open.** A save names its reactions, and one whose list differs from the lab's is
   refused (Stage 177, `to_tables`), where a species it lacks is let be. Caesium chloride's crystallizing is a new reaction,
-  so every older save is refused, as after each stage that adds one. Not this stage's to change.
+  so every older save is refused, as after each stage that adds one. Met by Stage 544, which matches them by their ids.

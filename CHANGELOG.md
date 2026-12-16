@@ -1,5 +1,14 @@
 # GAME_SPEC version history
 
+## 0.545.1 (2026-12-16, Stage 544; an older save opens)
+
+- `docs/TDD_544_OLDER_SAVES.md` (GAME_SPEC §13, Save and load; §18 D2).
+  - **A save made before the game gained a reaction opens.** Until now any change in the list of reactions refused it. Its
+    reactions are matched with the game's by name; one added since acts in it from then on, one the game has no more is left
+    out, and the screen says which. So the game starts again where it was left after an update that adds a reaction.
+  - A save of a lab with an electrical circuit opens after the game has gained a species too; it was refused, or its
+    circuit's carried charge read as another's.
+
 ## 0.545.0 (2026-12-16, Stage 545; every experiment walked once a day for what changes at once)
 
 - `docs/TDD_545_SMOOTH_RECORD.md` (R-SMOOTH-1; GAME_SPEC §12.8, §18 SM1). The game is as it was: no digest, record or
