@@ -162,4 +162,4 @@ The user approved the heating curve's new record on 2026-12-16.
 | 532.3 | The family and the phases made with the table | Done |
 | 532.4 | The five solids, ice's vapour; their look, their texts | Done |
 | 532.5 | The table of readings that move; the golden records; the gate | Done |
-| 532.6 | The user's look and sign-off | |
+| 532.6 | The user's look and sign-off | Done (2026-12-16) |
