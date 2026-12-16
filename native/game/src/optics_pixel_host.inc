@@ -436,10 +436,20 @@ struct Frames final : OpticsFramesCore {
 
 	Frames(int x, int y, int w, int h, int step) :
 			x_(x), y_(y), w_(w), h_(h), step_(step), states_(static_cast<size_t>(w) * static_cast<size_t>(h)) {
+		begin();
+	}
+	void begin() {
 		for (State &st : states_) {
 			st.s.hist = st.s.prox = st.s.aux = vec4(0.0);
 			st.s.key = vec4(-1.0); // matches no content: the first frame starts every history
 		}
+	}
+	void move(int x, int y) override {
+		x_ = x;
+		y_ = y;
+		std::fill(states_.begin(), states_.end(), State{});
+		begin();
+		waited_.clear();
 	}
 	// the state of pixel (x, y) of the screen, if it is of the sample's rectangle
 	const State *state_at(int x, int y) const {

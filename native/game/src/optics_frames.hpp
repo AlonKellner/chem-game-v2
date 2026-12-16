@@ -18,6 +18,9 @@ namespace lab {
 // pieces, each done whole by one thread. A piece is the same piece on every machine and results are joined in
 // the pieces' order, so a sum comes out the same however many threads there are. The scene in use is each
 // thread's own (shader::current): a piece names its own.
+// (Stage 529) A piece's own loops run on its thread (one flag for them all, so not the template's): a frame of one pixel
+// inside such a loop started a thread for each of its two rows of corners, and starting them cost more than the pixel.
+inline thread_local bool in_a_piece = false;
 template <typename Piece>
 void in_pieces(int count, const Piece &piece) {
 	// half the machine's threads, six at most (measured on six fast cores and six slow ones: 20 s on one thread,
@@ -27,7 +30,7 @@ void in_pieces(int count, const Piece &piece) {
 		const int n = asked != nullptr ? std::atoi(asked) : static_cast<int>(std::min(6u, std::thread::hardware_concurrency() / 2));
 		return n < 1 ? 1 : n > 64 ? 64 : n;
 	}();
-	const int threads = std::max(1, std::min(count, most));
+	const int threads = in_a_piece ? 1 : std::max(1, std::min(count, most));
 	if (threads == 1) {
 		for (int i = 0; i < count; ++i) {
 			piece(i);
@@ -38,6 +41,7 @@ void in_pieces(int count, const Piece &piece) {
 	std::vector<std::thread> workers;
 	for (int t = 0; t < threads; ++t) {
 		workers.emplace_back([&] {
+			in_a_piece = true;
 			for (int i = next.fetch_add(1); i < count; i = next.fetch_add(1)) {
 				piece(i);
 			}
@@ -86,6 +90,9 @@ struct OpticsFramesCore {
 	virtual ~OpticsFramesCore() = default;
 	// (false, and nothing done, where the scene is not one the source can read)
 	virtual bool frame(const OpticsScene &scene, Frame &f, std::vector<uint8_t> &restarted) = 0;
+	// (Stage 529) the sample begun again elsewhere, every pixel new; the corners traced so far kept, each by what it was
+	// traced for
+	virtual void move(int x, int y) = 0;
 	virtual void colour(const OpticsScene &scene, int x, int y, double rgb[3]) const = 0;
 	virtual void shown(const OpticsScene &scene, int x, int y, double rgba[4]) const = 0;
 	virtual void bend(const OpticsScene &scene, double x, double y, double out[2]) const = 0; // (Stage 319)

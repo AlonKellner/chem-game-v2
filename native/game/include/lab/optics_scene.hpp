@@ -955,6 +955,9 @@ public:
 	OpticsFrames(const OpticsFrames &) = delete;
 	OpticsFrames &operator=(const OpticsFrames &) = delete;
 	void frame(const OpticsScene &scene); // one frame, every pixel
+	// (Stage 529) the sample begun again with its first pixel at (x, y), as one made there, but that the corners it traced
+	// are kept where the scene is as it was: many pixels' first frames of one scene, for one sample's set-up
+	void move(int x, int y);
 	// what pixel (x, y) shows now (screen coordinates), as optics_pixel
 	void shown(const OpticsScene &scene, int x, int y, double rgba[4]) const;
 	// its colour before the display (linear sRGB, glow included)

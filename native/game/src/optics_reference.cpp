@@ -2385,6 +2385,16 @@ void OpticsFrames::frame(const OpticsScene &scene) {
 	++frame_;
 }
 
+void OpticsFrames::move(int x, int y) {
+	x_ = x;
+	y_ = y;
+	core_->move(x, y);
+	std::fill(restarted_.begin(), restarted_.end(), static_cast<uint8_t>(0));
+	frame_ = 0;
+	asked_ = points_ = ray_asked_ = beams_traced_ = changed_ = 0.0;
+	changed_kept_ = 0;
+}
+
 void OpticsFrames::state(int x, int y, double hist[4], double prox[4], double aux[4]) const {
 	core_->state(x, y, hist, prox, aux);
 }
