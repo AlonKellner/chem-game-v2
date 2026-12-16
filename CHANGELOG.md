@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-16, Stage 522; jars of mixed grain sizes, and three experiments on settling)
+## 0.545.7 (2026-12-16, Stage 522; jars of mixed grain sizes, and three experiments on settling)
 
 - `docs/TDD_522_MIXED_SIZES.md` (GAME_SPEC §6 "Sizes settling", §13; T-SEP-12's last part; the user's ask).
   - **Three second-year experiments.** *Sizes by settling*: beads of 90, 40 and 18 um timed as they fall past a beam read
