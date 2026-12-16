@@ -335,7 +335,10 @@ auto Lab::Impl::guided_step(int64_t longest, std::string &why, int64_t &h) -> bo
 	h = std::min(guide, limit);
 	// a step that would leave less than the guide's least before its limit (a span's end, an event) stretches to it: no
 	// step of a few ticks, whose flows would read as nothing (a boiling flask not boiling)
-	if (limit - h < GUIDE_LEAST) {
+	static const int64_t fix515 = std::getenv("STEP515") != nullptr ? STEP_TICKS * 60 / std::atoi(std::getenv("STEP515")) : 0; // TEMP533
+	if (fix515 > 0) {
+		h = std::min(limit, fix515);
+	} else if (limit - h < GUIDE_LEAST) {
 		h = limit;
 	}
 	const int64_t was = sim->step_ticks();

@@ -1,3 +1,5 @@
+#include <cstdio>
+#include <cstdlib>
 #include "chem/sim.hpp"
 
 #include "chem/equilibrium.hpp"
@@ -5242,6 +5244,23 @@ void Simulation::run_processes() {
 		guide_after(); // (Stage 117)
 		cost_lap(Cost::Guide);
 	}
+	{ // TEMP533
+		static const bool on = std::getenv("TR533") != nullptr;
+		static double clock = 0.0, next = 0.0;
+		clock += step_seconds_;
+		if (on && clock >= next) {
+			for (int32_t c = 0; c < static_cast<int32_t>(world_.cell_count()); ++c) {
+				const CellId id{ c };
+				const SpeciesTable &t = world_.species();
+				const SpeciesId mg = t.find("magnesium"), n3 = t.find("magnesium_nitride"), ox = t.find("magnesium_oxide"), o2 = t.find("oxygen"), n2 = t.find("nitrogen");
+				const auto q = [&](SpeciesId x) { return static_cast<double>(world_.amount(id, x).quanta) * MOL_PER_QUANTUM * 1e6; };
+				if (world_.cell_name(id).find("crucible") != std::string::npos && q(mg) + q(ox) > 0.0) {
+					std::fprintf(stderr, "T5 %.4f %s %.2f mg %.4f n %lld nit %.4f n %lld ox %.4f o2 %.6f n2 %.6f\n", clock, world_.cell_name(id).c_str(), thermal(id).temperature - 273.15, q(mg), static_cast<long long>(world_.particles(id, mg)), q(n3), static_cast<long long>(world_.particles(id, n3)), q(ox), q(o2), q(n2));
+				}
+			}
+			next = clock + (clock > 25.0 && clock < 30.0 ? 0.02 : 0.5);
+		}
+	}
 }
 
 void Simulation::advance() {
@@ -5289,7 +5308,7 @@ void Simulation::restore_flows(StepFlows flows) {
 StepTrace Simulation::step() {
 	StepTrace trace;
 	step(trace);
-	return trace;
+		return trace;
 }
 
 void Simulation::step(StepTrace &trace) {
