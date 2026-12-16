@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.516.3 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.520.1 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -281,6 +281,31 @@ is shown, no longer its identity:
 The game reads the same entries in play (`chemdata::Sources`, `native/tables`): the trust page (§13.7), a supply's
 readout (§13.1) and `chem_tool tables --provenance`. An estimate yields to a measurement when one is read; the order in
 which several packs' values are taken is T-PACK-2's and T-PACK-3's (`docs/roadmap/GENERAL_LAWS.md` §3.1).
+
+**Estimators** (Stage 519; `docs/TDD_519_ESTIMATORS.md`). A value the data lacks can be estimated from what a species is
+made of: its formula, its ions and waters, its structure, its density, its charge (`chemdata::Estimators`; the numbers
+are `data/estimators.json`'s). **No estimate is read in play yet** (T-GEN-2 on). The methods of each quantity, in the
+order they are asked; the first that applies answers:
+
+| Value | Methods |
+|---|---|
+| a solid's density | a hydrate's from its dry salt and 0.0245 nm³ a water; the volumes of its ions |
+| a solid's enthalpy of formation | a hydrate's from its dry salt and −298.6 kJ/mol a water; its ions' in water, and what the other salts of each ion say they lack |
+| a solid's entropy | a hydrate's from its dry salt and 40.9 J/(mol K) a water; a line in the formula unit's volume |
+| a solid's heat capacity | a hydrate's from its dry salt and 42.8 J/(mol K) a water; Kopp's sum over its atoms; a line in the formula unit's volume |
+| a gas's enthalpy, entropy, heat capacity | Joback and Reid's groups |
+| a gas's diffusion in air | Fuller, Schettler and Giddings |
+| a dissolved form's heat capacity and volume | its parts', the reaction's own change nought |
+| an ion's diffusion in water | the mean of the other ions of its charge, but for the two whose protons hop |
+
+- **Every method is scored on the data's own rows,** each left out in turn: only values that are measured or calibrated
+  are scored or learned from, and the value scored is kept from the method. An estimate's expected error is its
+  method's root mean square error there. `bench/estimates/holdout.json` keeps the scores and ctest `estimates_holdout`
+  holds each method to within a tenth of its own.
+- **What a solid is made of** is read from its formula as written: the fewest of the table's ions whose own formulas stand
+  in it, with no atom and no charge left over. An oxide, a metal and a molecular crystal have none.
+- **An estimated enthalpy does not decide whether a salt dissolves:** a solubility product so made is off by four powers
+  of ten in the middle case. A measured constant has to (the anchors, T-GEN-3).
 
 Each species has:
 
@@ -3842,7 +3867,7 @@ glowing body is measured against.
   and the solutes, each with its narrow lines if it has any.
 - **A gas's colour** (Stage 382): the gas over its contents, from their top (or its floor) to its rim, dims the light
   by `exp(−Σ ε_i(λ) c_i L)` too, `c_i` each gas's moles over the gas's volume, `L` its chord there: iodine's vapour,
-  taking the green (Saiz-Lopez et al.'s cross-section, 911 L/mol/cm at 533 nm), shows violet over its warm crystals.
+  taking the green (three bands, 734 L/mol/cm at 533 nm; its fine bands smoothed away, Stage 520), shows violet over its warm crystals.
   What it takes it gives back at its temperature (Kirchhoff, as a liquid's). The gas is its cell's, one throughout.
 - **Its solids at rest** are a heap at a powder's angle of repose (35°, packing 0.5): a cone until
   it reaches the wall; a sludge of flocs (Stage 316, §11 A settling suspension) a level layer across the floor, its
@@ -4110,7 +4135,9 @@ of every ray through its area, and its colour is their average (a box filter).
     each rectangle it lies in, though the first alone steps it: tubes standing in a bath asked three for one pixel,
     and at 6x the pool was spent before the last rectangles, whose pixels were traced again at every read. The
     records are given to the screen's tiles the rectangles lie over (8 by 8 pixels), each once and held while the
-    tile is covered (`O44`).
+    tile is covered (`O44`). A record's place in the pool is carried between the passes as two whole numbers (Stage 517,
+    `docs/TDD_517_FALSE_LIGHT.md`): the pool is 25 million vec4s long, and a float holds every whole number to 16.8
+    million alone (`O45`).
   - **A frame's work under one budget** (Stage 495, `docs/TDD_495_WORK_UNDER_ONE_BUDGET.md`; the
     zoom track's second decision: behind its budget a changing vessel's pixels update a few frames
     late instead of the frame running long). Seen close, the beams' passes' time was two kinds of
@@ -4163,6 +4190,10 @@ of every ray through its area, and its colour is their average (a box filter).
   radiance, the topmost shape's as on the screen. Each row of pixels has its profile across, with
   its running integral and that integral's integral, so the wall's light over any interval, and
   over an interval sweeping, is exact: however many shapes, however large, however they overlap.
+  An interval within one cell is read as that cell's radiance, and one over a single edge by its
+  share each side of it, not as a difference of integrals (Stage 517): past the screen a cell is
+  thousands of pixels wide, and in single precision that difference is wrong by more than a
+  narrow interval's whole light (`O45`).
 - **The footprint.** A pixel's rays land on a patch of the wall, and as the wavelength crosses a
   band the patch sweeps along the wall.
   - The wall's light is integrated exactly over the patch and over the sweep: over each row the
@@ -4618,8 +4649,10 @@ showed one radiance, the room's faces' mean, and every liquid bent as water.
   the lowest, where the rays' governor cuts its budget as it did; while the level is over 0 a missed frame lowers the
   level and not the rays. Frames are missed where the last ten took a refresh and a quarter more than their own (two
   dropped refreshes, or every frame an eighth over): a late frame the next one makes up (a display's pacing) and one
-  slow frame are no trend, and neither lowers the level nor starts the wait again. A lift moves the level's tag in a refracting pixel's shape key: what was kept of its rays (a lattice
-  corner, a kept beam, its history) is traced again, in turns where they are many (Stage 464), and a pixel at rest
+  slow frame are no trend, and neither lowers the level nor starts the wait again. A lift moves the level's tag in a
+  refracting pixel's shape key, and in the small part of its key (Stage 517: in the large one, a sum of hashed tags, a
+  float rounds it away): what was kept of its rays (a lattice corner, a kept beam, its history) is traced again, in
+  turns where they are many (Stage 464), and a pixel at rest
   asks again; a lowering traces nothing again (what was traced with fewer limits is the better picture and costs no
   more: the bottle lowered at 6x, TDD 484 §3). The governor off (a setting; a timing): level 0; a limit the
   environment asks (`make run FULL=1`) is that at every level. O40.
@@ -4897,7 +4930,7 @@ the spectrum, with another mapping into colour.
 
 A flame shows what is in it: the flame test (curriculum experiment 10). Data: `data/flame.json`
 (`docs/DATA_SOURCES.md`, "Flame emission (Stage 82)").
-- **Atomic lines**: each element's neutral atom's lines in the visible (NIST's wavelengths, A_ki, g_k,
+- **Atomic lines**: each element's neutral atom's lines in the visible (measured wavelengths, A_ki, g_k,
   E_k). In a flame at T a line's light is in proportion to g_k A_ki exp(−hc E_k / kT) / λ over the
   ground level's g (Boltzmann's populations; the partition function the ground level's g). Sodium's
   D lines, potassium's red doublet, lithium's 670.8, calcium's 422.7, strontium's 460.7, barium's 553.5
@@ -5088,8 +5121,9 @@ the frame's time.
 
 ### 12.6 Discharge lamps (Stage 85)
 
-A discharge lamp (a bench's `lamp`, its `gas`: H, He, Hg or Ne) is its gas's lines in the visible, NIST's at the relative
-intensities its sources observed (`data/lamps.json`; a lamp's lines against each other, no radiometric calibration),
+A discharge lamp (a bench's `lamp`, its `gas`: H, He, Hg or Ne) is its gas's lines in the visible, at the relative
+intensities its sources observed, but hydrogen's calculated (`data/lamps.json`; Stage 520: helium's, neon's, mercury's of
+papers of the National Bureau of Standards; a lamp's lines against each other, no radiometric calibration),
 their light all together calibrated as bright as a fresh sodium flame's (§12.5). It is drawn as a tube of glowing gas (a
 cone as wide at every height, `OpticsBody::tube`) over its base; its lines are added to the tube's glow as a flame's
 are, each read every frame by its band cuts. It is a burner that heats nothing (at the room's temperature, no
@@ -8572,6 +8606,7 @@ The Stage column is where an invariant is implemented; every row is implemented.
 | O42 | What waits its turn is coloured in time and within the budget (Stage 495; §12.3; `lab::check_O42`). With changed pixels coloured again in turns, after every frame: no pixel has waited the longest stride's eight frames; and where the stride for the count kept before the frame is under the longest and the frame found no more changed than that, the pixels coloured are within half as much again of the budget's room (and four tiles' pixels). At rest none waits within eight frames, and every pixel's estimate is the one it has with no turns. **Self-test:** fires on turns that never move on (a pixel waits eight frames) | exact (the wait, the estimates); 1.5 of the room | 495 |
 | O43 | What is drawn held is near what is there (Stage 496; §12.3 "Drawn as it was until it moves visibly"; `lab::check_O43`). A scene composed again and again with its colours and its liquids' surfaces held, against one composed afresh from the same room and bodies: every body's colours move the cube root of the light through its width by a 200th at most at every wavelength, every other row of its sets (its indices, its glass, its glow) the same to the bit, and every part of its liquid's surface lies within a 16th of a pixel; over a drift of 1,200 steps, at each. A scene that asks for nothing held is the fresh one to the bit. **Self-test:** fires on a colour a tenth stronger and on a level a millilitre higher | a 200th; a 16th of a pixel | 496 |
 | O44 | A pixel has one kept record (Stage 511; §12.3 "A pixel has one kept record"; `test_kept_tiles.cpp`). Over random rectangles coming, going and moving, on screens of even and odd size: every pixel a rectangle lies over has a record no other pixel has, within the pool, or is counted among those with none; a rectangle that grows moves no other pixel's record; and the shader's tile is the table's. **Self-test:** fires on a table made of other rectangles | exact | 511 |
+| O45 | No pixel shows less than no light (Stage 517; §12.3 "The wall is a table", "A pixel has one kept record"; `lab::check_O45`). Every pixel whose history has 64 points or more has no part of its light, X, Y or Z, under -0.05 of the room's white (a few rays' mean may overshoot; a colour off the display's range is allowed, its light is not negative). Held by `study pass` at every mark of every play, over a strip of the glass seams of three tubes in a bath at 6x pixel by pixel (ctest `pass_limits`), and by the Godot host at every picture a play takes, from the GPU's own history. **Self-test:** fires on one settled pixel of a colour no light has, and on a value that is no number | -0.05 of white | 517 |
 | H1 | What lies in a vessel adds up (Stage 30; `lab/contents.hpp`): the inside under the liquid's surface, less the powder in the part of the pile under it and less the vortex, holds the liquid (Stage 165: with what its surface's edge adds, `surface::band`; Stage 215: upright, the glass under the edge's foot, the column from the foot to the middle and the edge's band); the sediment's flat section and its pile hold the powder's bulk. At any turn, for any vessel | 1e-6 of the vessel | 30 |
 | B1 | A vessel's bubbles lie in its liquid: they end from its floor to its surface, their extinction and holdup are no less than nothing and the holdup under one, and the heat its steam bubbles take is no more than its floor took (Stage 45) | exact | 45 |
 | L1 | A vessel's column holds together: the layers in use are one run under its top (each side's, Stage 112) (nothing under an empty layer), its top is no larger than the vessel, and the column holds no more than fits in it, each layer's at its temperature (Stage 47; 67) | exact | 47, 67 |
@@ -8806,7 +8841,7 @@ Full-model additions (§6): mechanical equilibrium at rest, booked work equals `
 | What is seen past a flame's hot gas, or a warm or cold vessel's air (Stage 380), is bent by it at its true size (Stage 319): Gladstone and Dale's index from its field's hot column, then a plume carrying the heat its flame gives the air, its energy kept at every height (Heskestad's speed and widths, its contrast solved from its heat, so it falls as it spreads), turbulent as waves about its eddies' frequency carried up with it, standing upright in still air, drawn while it bends light by more than 1e-5 rad, as a pixel is shown, a closed form of the time; a vessel's sides' laminar boundary layer (Squire's integral solution) and a plume carrying the heat its outside gives the air by convection, rising from its top or sinking from a cold one's floor | Only the bare wall, and the wall through the flame, are moved (a vessel or the burner at the flame's layer, or glass past it, are not); over a vessel its plume rises from the floor as wide as the vessel, not round its sides; Heskestad's far-field laws are taken near a small flame (begun where its light ends, no hotter than 900 K over the room), its mean carrying all its heat (his profiles some 0.75, the rest turbulent); a Bunsen's radiant fraction is a diffusion and a premixed flame's, not measured on one; the turbulence is a band of waves, not eddies of every size; no draught (the room's air still); a vessel's outside a frustum from its foot to its top (a flask's neck and shoulder not followed), its layer laminar and Squire's (some 8 % from the exact solution), its plume Heskestad's turbulent one from its top however weak, its mouth's outflow not yet its own (Stage 369's cloud), a flame's plume and its vessel's added, not merged; at most eight sources drawn; one index for every wavelength (589.3 nm); the flat tier draws none |
 | A flame's blue is three molecules' light mixed by its mixture alone (Stage 498): C2* against CH* by the equivalence ratio, CO2*'s continuum against CH* as one measured flame had it | CO2* against CH* does move with the mixture (no source read gives it on an absolute scale); a spirit flame's blue is methane's; the OH* and H2O bands outside 380 to 780 nm are not seen |
 | A flame test's drop is the burner's display state, not matter (Stage 82): its atoms' lines and their molecules' bands by a Boltzmann sum and calibrated shares, the partition function a ground level's g | The drop is not taken from the vessel (0.02 mL, under the hand's resolution); no self-absorption by amount (a strong sodium flame's lines do not reverse; potassium's red against its violet at one measured flame's ratio, Stage 498); of the chlorides' own bands copper's alone, in proportion to the chloride (the others' are not seen from a watery drop); potassium's faint continuum is not modelled; a solid's grains on the loop are not taken (a solution only) |
-| A discharge lamp's lines are NIST's relative intensities, not a radiometric calibration; a lamp and a drying oven are burners (Stage 85) | A lamp's lines against each other as their sources saw them; no lamp lights the room (its light is seen where it is, as a flame's); an oven is a reservoir with a conductance to what stands in it, drawn as its shelf, not a box around it |
+| A discharge lamp's lines are their sources' relative intensities, not a radiometric calibration: mercury's from an arc, hydrogen's calculated (Stage 520); a lamp and a drying oven are burners (Stage 85) | A lamp's lines against each other as their sources saw them; no lamp lights the room (its light is seen where it is, as a flame's); an oven is a reservoir with a conductance to what stands in it, drawn as its shelf, not a box around it |
 | A filter crucible's suction is its frit's flow law, not a pressure in its flask; its wet cake's porosity one value (Stage 85) | The flask is not evacuated; the cake holds half its bulk of water, whatever its grains; a funnel's paper residue is still scraped dry as drained (Stage 59) |
 | A tube stands on the bench's squares by itself (Stage 85); a rack holds one where it is loaded (Stage 423) | A round- or cone-floored tube stands upright on the bench out of a rack, where a real one falls over |
 | A rack (Stage 423) carries no heat and holds no matter: what it holds stands on the bench, its foot plate not under it | A hot tube in a steel rack loses a little more heat by its wires than standing alone; its foot stands some millimetres over the bench |

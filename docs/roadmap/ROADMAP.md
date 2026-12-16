@@ -96,8 +96,9 @@ the picture looks on its own, not against the truth; those that gain are shown, 
 | T-REN-ZOOM-5 | A view come to rest. **Stage 511** (`docs/TDD_511_ARRIVALS_IN_TURNS.md`): an arrival's pixels are traced in turns, a pixel has one kept record by its tile of the screen (O44), and the rays' budget is neither raised by frames that did not ask for it nor judged by a view still arriving: the tubes in their bath arrive at 6x at 9.3 ms a frame from 19.2 and are held there at 8.2 from 10.2. (The store of beams in the vessel's own frame is not built: measured, it would spare one frame of an arrival.) | L | ZOOM-3 | R-GPU-5 |
 | T-REN-ZOOM-6 | A one-way beam's colour by a table of its liquid against its chord (since Stage 496 the colouring is a millisecond at every view: only if it grows again) | M | ZOOM-5 | R-GPU-5 |
 | T-REN-ZOOM-7 | Render scale with an upscaler (T-GPU-3), only if marks are still over 8.33 ms | M | ZOOM-3 to 6 | R-GPU-1, R-GPU-5 |
-| T-REN-ZOOM-8 | A pixel's first corrections shown for what they weigh: the black and coloured dots on glass seams seen close, one or two batches shown at their whole weight (TDD 511 §6); judged against the truth at the governor's lowest budget. The track's next | M | ZOOM-5 | R-GPU-5, R-GPU-1 |
-| T-REN-ZOOM-9 | The lone slow frames: an arrival's first (14 to 31 ms) and one in some 50 where what a vessel holds is drawn anew (27 to 30 ms at 6x) (TDD 511 §6) | M | ZOOM-5 | R-GPU-5 |
+| T-REN-ZOOM-8 | The black and coloured pixels of a view seen close. **Stage 517** (`docs/TDD_517_FALSE_LIGHT.md`): not noise but two faults of arithmetic, a strip of the wall far off the screen read as a difference of large numbers, and a kept beam's place in the pool carried as a float; both mended, and no settled pixel shows less than no light (O45), on the GPU too. Two more of the kind: a view at rest was mostly not told of a lift of its rays' limits, and in some runs the infrared view kept the visible's rays. The row's plan, a first correction shown for what it weighs, is not needed: measured, they are nearer the truth than the estimate alone | M | ZOOM-5 | R-GPU-5, R-GPU-1 |
+| T-REN-ZOOM-9 | The lone slow frames: an arrival's first (14 to 31 ms) and one in some 50 where what a vessel holds is drawn anew (27 to 30 ms at 6x) (TDD 511 §6). | M | ZOOM-5 | R-GPU-5 |
+| T-REN-ZOOM-10 | A lift of the rays' limits traced in turns and judged by its settled frames, as an arrival is: since Stage 517 a lift truly starts nested vessels' pixels again, and the frames that takes are read as the level's own, so the level is lowered (the tubes at the fit stay at level 0 where 2 takes under 6 ms) (TDD 517 §5). The track's next | M | ZOOM-5, ZOOM-8 | R-GPU-5, R-GPU-1 |
 
 ### T-KNOB: feature knobs (`FEATURE_KNOBS.md`)
 
@@ -314,7 +315,7 @@ shown for approval. What the sessions at work asked of the order is `PACKS.md` �
 | T-FND-5 | Cost by what a cell holds, on a table ten times the size (T-CORE-2's rest) (Bit) | M | — | R-GEN-4, R-CORE-2 |
 | T-FND-6 | Rate laws and excess-Gibbs models behind interfaces, with their slopes (the interface parts of T-CORE-5 and T-CORE-7) (Bit) | L | Stage 463; before T-SEP-3 | R-PACK-3 |
 | T-FND-7 | Processes, kinds of link and invariants as registries; a process declares itself to the guide (Bit) | M | Stage 463 | R-PACK-3 |
-| T-GEN-1 | Estimators and their hold-out (Bit) | M | T-FND-3 | R-GEN-2, R-GEN-3 |
+| T-GEN-1 | Estimators and their hold-out (Bit). **Stage 519** (`docs/TDD_519_ESTIMATORS.md`): sixteen methods for solids', gases' and dissolved forms' rows; the rest with the stages that read them | M | T-FND-3 | R-GEN-2, R-GEN-3 |
 | T-GEN-2 | Phase siblings and molecular thermodynamics (Δ) | L | T-GEN-1 | R-GEN-1 |
 | T-GEN-3 | Ionic solids on demand; anchors (Δ) | L | T-GEN-1, T-FND-5 | R-GEN-1 |
 | T-GEN-4 | Families I, the fast network; candidates screened, with a margin (Δ) | L | T-GEN-3, T-FND-6; T-LIQ-20 if taken | R-GEN-1 |
@@ -345,7 +346,7 @@ shown for approval. What the sessions at work asked of the order is `PACKS.md` �
 
 | Label | Scope | Size | Needs | Meets |
 |---|---|---|---|---|
-| T-LIC-1 | (Stage 510: the `licence` field, its check and the terms read; left: the two licences, and three entries under restricted terms.) The code's and the data's licences chosen (the user's call); a `licence` field on every `data/sources.json` entry, checked by `data_sources`; each source's terms recorded; restricted datasets only as an optional download the game reads if present | S | — | R-LIC-1 |
+| T-LIC-1 | (Stage 510: the `licence` field, its check and the terms read; Stage 520: the three entries under restricted terms replaced; left: the two licences.) The code's and the data's licences chosen (the user's call); a `licence` field on every `data/sources.json` entry, checked by `data_sources`; each source's terms recorded; restricted datasets only as an optional download the game reads if present | S | — | R-LIC-1 |
 
 ### T-AP: analytical, physical, inorganic (`UPPER_YEARS_ANALYTICAL_PHYSICAL.md`)
 

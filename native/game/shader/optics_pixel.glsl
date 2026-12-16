@@ -1297,6 +1297,16 @@ bool hidden_at(int body, vec2 p) {
 	return hidden(body) || (in_panel(body) && hand_over(p)) || (of_view(body) && beyond_view(p));
 }
 
+// (Stage 517) The shape tag of the vessel that bends a pixel's view (a whole number to 2^20, optics_scene's), with the range
+// it is read in (Stage 46; `range` 1: the infrared, where its rays go other ways) and how often its rays' limits were
+// lifted (Stage 484). What was kept of its rays is another's where this differs. The range turns it about zero, which no
+// float loses; it was a 0.41 added to the sum of every body's tag, rounded away past eight million: by a run's tags, a
+// kept beam of the visible stood for the infrared's, and the picture settled wrong.
+float shape_told(float lie, int range, float lifts) {
+	float told = lie + 0.173 * lifts;
+	return range == 1 ? -1.0 - told : told;
+}
+
 Path path_of(vec2 p, float size) {
 	wall_base = 0;
 	Path q;
@@ -1381,7 +1391,7 @@ Path path_of(vec2 p, float size) {
 			kelvin = row_value(temps + TEMPS_HOTTEST + 1);
 		}
 		if (band_range == 1 || hottest >= 500.0) {
-			q.key.w = q.key.w + 0.00137 * kelvin * w;
+			q.key.x = q.key.x + 0.00137 * kelvin * w; // (Stage 517: by the key's small part, as the lifts' tag below)
 		}
 		// (its vec4s 7 and 8: the body's tags, and where what lies in it changed)
 		vec4 tags = shape_vec(i * SHAPE_BLOCK + 7);
@@ -1394,7 +1404,6 @@ Path path_of(vec2 p, float size) {
 	q.key.y = q.key.y + 13.0 * q.back + 0.001 * (q.glow.x + 2.0 * q.glow.y + 3.0 * q.glow.z);
 	// and the range it is read in (Stage 46): its rays go other ways there
 	q.key.x = q.key.x + 0.37 * float(band_range);
-	q.shape = vec2(q.shape.x + 0.41 * float(band_range), q.shape.y);
 	// Where an opaque thing covers part of the pixel and no vessel bends its view, the wall shows only where it
 	// is uncovered: read over those parts (four across, each by its uncovered share), once, here (Stage 22: a
 	// thin line under the covered part is not seen)
@@ -1420,12 +1429,18 @@ Path path_of(vec2 p, float size) {
 		// and their shapes are in the shape key: a pixel whose rays may go another way is traced again.
 		vec4 behind_changed = shape_vec(q.refractor * SHAPE_BLOCK + 8);
 		vec4 behind_zone = shape_vec(q.refractor * SHAPE_BLOCK + 9);
-		q.shape = vec2(q.shape.x, shape_vec(q.refractor * SHAPE_BLOCK + 7).y);
+		// and the range it is read in (Stage 46), where its rays go other ways
+		float lifts = 0.0;
 #ifdef OPTICS_LIMITS_TAG
 		// (Stage 484) and the lifts' tag: the limits on its rays were lifted since (lab::Detail), so what was kept of them
 		// (a lattice corner, a kept beam, its history) is traced again
-		q.shape = vec2(q.shape.x, q.shape.y + 0.173 * float(OPTICS_LIMITS_TAG));
+		lifts = float(OPTICS_LIMITS_TAG);
+		// (Stage 517) and by the key's small part: its last is a sum of tags, ten million and more where a pixel looks through
+		// a few vessels, and a float there steps by one. The tag's share of it (0.08, by the shape) was rounded away, and
+		// a pixel at rest was not told that its limits were lifted
+		q.key.x = q.key.x + 0.173 * lifts;
 #endif
+		q.shape = vec2(q.shape.x, shape_told(shape_vec(q.refractor * SHAPE_BLOCK + 7).y, band_range, lifts));
 		q.content = vec2(q.content.x + 1.37 * behind_changed.z, q.content.y + 1.37 * behind_changed.w);
 		q.zone = vec2(min(q.zone.x, behind_zone.x), max(q.zone.y, behind_zone.y));
 		q.key.w = q.key.w + 0.73 * scene_vec(HEADER_VECS + q.refractor * BODY_VECS + 7).z + 0.61 * q.shape.x + 0.47 * q.shape.y + 0.53 * q.content.x;
@@ -1872,10 +1887,19 @@ float wall_span(int profile, float a, float b) {
 	float lo = min(a, b);
 	float hi = max(a, b);
 	WallAt w = wall_at(profile, lo);
-	if (hi - lo < 1.0e-5) {
+	// (Stage 517) One cell's own radiance, not its integral's difference over the width: a cell's place is counted from
+	// its left end, thousands of pixels off past the screen, and in single precision the difference of two such places is
+	// a thousandth of a pixel at the least. Rays that land 0.00002 apart (a beam traced at one wavelength: every one of its
+	// bands' ends lands there, the last bit apart) read 0, 32 or 64 times the wall: the black and coloured dots on the glass
+	// seams seen close, by rays that land far off the screen. Over one edge, by the share each side of it.
+	if (hi < w.right || hi - lo < 1.0e-5) {
 		return w.radiance;
 	}
-	return wall_between(w, wall_at(profile, hi)) / (hi - lo);
+	WallAt v = wall_at(profile, hi);
+	if (v.cell == w.cell + 1) {
+		return mix(v.radiance, w.radiance, (w.right - lo) / (hi - lo));
+	}
+	return wall_between(w, v) / (hi - lo);
 }
 
 // The mean, over the places from x0 to x1 (at0 and at1 are those places), of the row's integral from place
@@ -2555,6 +2579,9 @@ float swept_wall(int profile, float a0, float a, float b0, float b) {
 		return wall_span(profile, 0.5 * (a0 + a), 0.5 * (b0 + b));
 	}
 	WallAt origin = wall_at(profile, a0);
+	if (max(max(a0, a), max(b0, b)) < origin.right && min(min(a0, a), min(b0, b)) >= origin.left) {
+		return origin.radiance; // (Stage 517: one cell's, as wall_span's)
+	}
 	WallAt wall_a = wall_move(profile, origin, a);
 	float m0 = wall_mean(profile, origin, origin, a0, wall_move(profile, origin, b0), b0);
 	float m = wall_mean(profile, origin, wall_a, a, wall_move(profile, wall_a, b), b);
@@ -6911,6 +6938,17 @@ OPTICS_THREAD float correction_share = 1.0;
 // (Stage 248) the rows the corrections' rays passed in bodies something lies in, since it was emptied: a kept beam's
 // record takes them into the rows its rays passed (docs/TDD_248_PARTED_SPANS.md)
 OPTICS_THREAD vec2 correction_span = vec2(1.0e30, -1.0e30);
+// (Stage 517) Where a kept beam's record is in the pool, as a job carries it: in two whole numbers. The pool is over 25
+// million vec4s long and a float holds every whole number to 2^24 alone: carried as one, each odd place past it was the
+// place beside it, and a pixel in two past record 254,200 was read from a record one vec4 out (and its rows written so):
+// black and coloured pixels in a close view, on the GPU alone.
+const int BEAM_PLACE = 4096;
+vec2 beam_place_put(int beam) {
+	return vec2(float(beam / BEAM_PLACE), float(beam - (beam / BEAM_PLACE) * BEAM_PLACE));
+}
+int beam_place(float high, float low) {
+	return int(high) * BEAM_PLACE + int(low);
+}
 #ifdef OPTICS_CORRECTIONS_APART
 bool part_put(int beam, Path q, vec2 place, float nm0, float nm1, float nm, float g_lo, float g_hi, float t, float nm_share, float stride, vec3 weight);
 bool corrections_pending(vec3 est, float took);
