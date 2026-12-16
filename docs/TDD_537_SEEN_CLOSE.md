@@ -105,6 +105,9 @@ By pass at the rays' least budget, held at 6x (the median frame's, ms):
 | boiling_point | 5.4 | 0.8 | 2.7 | 1.3 | 12.8, from 27.4 |
 | mountain | 4.9 | 1.1 | 5.8 | 3.1 | 15.7, from 16.7 |
 
+The screenshots against the truth (O4): 34 pixels of 15 pictures visibly off, main's the same day 31, the record's 38: one more or one
+less in each of seven pictures, the largest difference no larger. Main fails its record by two pictures, this by five.
+
 ## 5. What it gives up
 
 - A pixel whose rays have moved may be traced up to seven frames late (60 ms at 120 a second), a tile of 8 by 8 pixels at a
