@@ -229,7 +229,8 @@ TEST_CASE("ultracentrifuge: in its vacuum a tube comes to its chamber's temperat
 	MESSAGE("after three hours " << last << " C");
 	CHECK(std::abs(last - 4.0) < 0.1);
 	// (Stage 441) and none of the room's dew on its cold glass, under the room's dew point: its chamber holds no air
-	CHECK(std::abs(grams(item(*l, "a").contents) - held_g) < 1e-6);
+	// (its own air's steam, some ten micrograms, condenses in it)
+	CHECK(std::abs(grams(item(*l, "a").contents) - held_g) < 1e-4);
 }
 
 TEST_CASE("ultracentrifuge: contents denser than its rating are warned of, not refused; so is an imbalance, its drive cut out past its trip (Stage 508)") {
