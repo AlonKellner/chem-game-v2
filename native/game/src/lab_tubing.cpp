@@ -157,12 +157,12 @@ auto Lab::Impl::air_into(int index, std::string &why) -> bool {
 	const CellState &room_air = world().snapshot_cell(air);
 	const double room_kelvin = kelvin(air);
 	double gas = 0.0;
-	for (size_t s = 0; s < room_air.amount.size(); ++s) {
+	for (size_t s = room_air.amount.first(); s < room_air.amount.size(); s = room_air.amount.after(s)) {
 		gas += table().species(SpeciesId{ static_cast<int32_t>(s) }).phase == Phase::Gas ? static_cast<double>(room_air.amount[s]) : 0.0;
 	}
 	CellState fill{ std::vector<int64_t>(room_air.amount.size(), 0), 0, std::vector<int64_t>(room_air.amount.size(), 0) };
 	const double quanta = world().room_pressure() * tube.volume() / (GAS_CONSTANT * room_kelvin) / MOL_PER_QUANTUM;
-	for (size_t s = 0; s < room_air.amount.size() && gas > 0.0; ++s) {
+	for (size_t s = room_air.amount.first(); s < room_air.amount.size() && gas > 0.0; s = room_air.amount.after(s)) {
 		if (table().species(SpeciesId{ static_cast<int32_t>(s) }).phase == Phase::Gas) {
 			fill.amount[s] = std::llround(quanta * static_cast<double>(room_air.amount[s]) / gas);
 		}
@@ -237,7 +237,7 @@ auto Lab::Impl::fill_tubing(int index, std::span<const TubingFill> fills, std::s
 	const CellState &room_air = world().snapshot_cell(air);
 	const double room_kelvin = kelvin(air);
 	double gas = 0.0;
-	for (size_t s = 0; s < room_air.amount.size(); ++s) {
+	for (size_t s = room_air.amount.first(); s < room_air.amount.size(); s = room_air.amount.after(s)) {
 		gas += table().species(SpeciesId{ static_cast<int32_t>(s) }).phase == Phase::Gas ? static_cast<double>(room_air.amount[s]) : 0.0;
 	}
 	Snapshot in;
@@ -252,8 +252,8 @@ auto Lab::Impl::fill_tubing(int index, std::span<const TubingFill> fills, std::s
 				const double kg_per_mol = static_cast<double>(table().molar_mass_ug(stretches[k].liquid)) * 1e-9;
 				double mol = static_cast<double>(fill.amount[static_cast<size_t>(stretches[k].liquid.index)]) * MOL_PER_QUANTUM;
 				for (int round = 0; round < 6; ++round) {
-					std::fill(fill.amount.begin(), fill.amount.end(), 0);
-					std::fill(fill.particles.begin(), fill.particles.end(), 0);
+					fill.amount.assign(fill.amount.size());
+					fill.particles.assign(fill.particles.size());
 					fill.amount[static_cast<size_t>(stretches[k].liquid.index)] = std::llround(mol / MOL_PER_QUANTUM);
 					for (const auto &[solute, m] : stretches[k].molal) {
 						put_amount(table(), fill, solute, std::llround(m * mol * kg_per_mol / MOL_PER_QUANTUM)); // (a salt as its ions)
@@ -268,7 +268,7 @@ auto Lab::Impl::fill_tubing(int index, std::span<const TubingFill> fills, std::s
 			}
 		} else {
 			const double quanta = world().room_pressure() * spans[k + 1] / (GAS_CONSTANT * room_kelvin) / MOL_PER_QUANTUM;
-			for (size_t s = 0; s < room_air.amount.size() && gas > 0.0; ++s) {
+			for (size_t s = room_air.amount.first(); s < room_air.amount.size() && gas > 0.0; s = room_air.amount.after(s)) {
 				if (table().species(SpeciesId{ static_cast<int32_t>(s) }).phase == Phase::Gas) {
 					fill.amount[s] = std::llround(quanta * static_cast<double>(room_air.amount[s]) / gas);
 				}
@@ -598,7 +598,7 @@ auto Lab::Impl::take_tubing(const std::string &id, std::string &why) -> bool {
 		CellState gas_left; // (Stage 117) the gas it keeps, alone
 		gas_left.amount.assign(state.amount.size(), 0);
 		bool gas = false;
-		for (size_t s = 0; s < state.amount.size(); ++s) {
+		for (size_t s = state.amount.first(); s < state.amount.size(); s = state.amount.after(s)) {
 			if (state.amount[s] <= 0) {
 				continue;
 			}

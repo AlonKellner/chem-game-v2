@@ -82,7 +82,7 @@ Liquid of(const chem::SpeciesTable &table, const chem::CellState &cell, double k
 	double pull = 0.0, whole = 0.0;
 	const std::span<const chem::SpeciesDef> species = table.all_species();
 	const std::vector<chem::LiquidDef> &liquids = table.solution().liquids;
-	for (size_t i = 0; i < cell.amount.size() && i < species.size(); ++i) {
+	for (size_t i = cell.amount.first(); i < cell.amount.size() && i < species.size(); i = cell.amount.after(i)) {
 		const chem::SpeciesDef &def = species[i];
 		if (cell.amount[i] <= 0 || def.phase != chem::Phase::Liquid) {
 			continue;

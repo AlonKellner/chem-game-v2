@@ -134,6 +134,11 @@ public:
 	// frame, for a host that asks in the right order: what it paints with, draw(), optics(), view(), scene_view() and
 	// view_moving(), never waits).
 	int64_t waits() const;
+	// (Stage 527, GAME_SPEC §13.1) whether a command that runs the lab's time itself (the pour panel's "pour") is with
+	// the stepping thread still: frames are drawn meanwhile (the pour as it goes), and a pointer, a key, a wheel are
+	// kept in their order and done once it has ended. Only where the thread has a most of its own (set_threaded's
+	// most_ms over 0: a host that draws to a display); else a command is waited for in the press that gives it.
+	bool command_running() const;
 	// (Stage 512) the lab's views made on the screen's own thread: none of a frame whose steps a thread ran
 	int64_t views_made() const;
 	// The debug infrared view (GAME_SPEC §12.4, Stage 46): the whole picture as an 8-14 um thermal camera sees it, a

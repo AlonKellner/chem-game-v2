@@ -56,7 +56,7 @@ auto Lab::Impl::draw_at(const Item &x, double m3, double at_m, Draw &out, std::s
 	}
 	// which solids sink (as sinking_of: of many grains, heavier than the liquid)
 	std::vector<bool> sinking(all.state.amount.size(), false);
-	for (size_t s = 0; s < all.state.amount.size() && z.solids > 0.0; ++s) {
+	for (size_t s = all.state.amount.first(); s < all.state.amount.size() && z.solids > 0.0; s = all.state.amount.after(s)) {
 		const SpeciesDef &def = table().species(SpeciesId{ static_cast<int32_t>(s) });
 		sinking[s] = all.state.amount[s] > 0 && !def.wall && def.phase == Phase::Solid && def.molar_volume > 0.0 && !lump_of(all.state, s) &&
 				static_cast<double>(table().molar_mass_ug(SpeciesId{ static_cast<int32_t>(s) })) * 1e-9 / def.molar_volume > all.density;
@@ -94,7 +94,7 @@ auto Lab::Impl::draw_at(const Item &x, double m3, double at_m, Draw &out, std::s
 			// its thickness in its column (what its profile runs over: a column of even section, its height by volume)
 			const double thick = share > 0.0 && !layer_whole ? sim->layer_thickness(cells[i]) : 0.0;
 			bool all_of = true;
-			for (size_t s = 0; s < c.amount.size(); ++s) {
+			for (size_t s = c.amount.first(); s < c.amount.size(); s = c.amount.after(s)) {
 				const SpeciesDef &def = table().species(SpeciesId{ static_cast<int32_t>(s) });
 				if (c.amount[s] <= 0) {
 					continue;
