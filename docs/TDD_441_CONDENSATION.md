@@ -261,8 +261,8 @@ what finer steps read, and vacuum's within 0.05 g of it. Open: copper_cycle's fl
 | vacuum | step 15: the flask's water, g | 95.720 | 95.678 | 95.607 | 95.713 | 95.730 | the merge (the same without the fix) |
 
 **Three after the train's fixes** (a gas's hidden heat read with its walls' share and without, above; main through
-Stage 518), each played again with finer steps. Twenty others moved within their resolutions (bell_jar's the most,
-0.73).
+Stage 518), each played again with finer steps. Re-recorded with the user's approval (2026-12-16). Twenty
+others moved within their resolutions (bell_jar's the most, 0.73).
 
 | Experiment | Reading | Before | Now | Steps x 0.5 | x 0.25 | x 0.1 | Resolutions |
 |---|---|---|---|---|---|---|---|
@@ -371,7 +371,9 @@ steep of its knee.
 - **The ice bath's steps (`converge.5`), Stage 490's.** In guided steps of a second the ice's melting asks for three times
   the extent to its balance, is cut there, and asks for the less at the next step: the bath goes between two states 0.013
   K apart. Salt on ice, stirred, against 1/120 s: on main (309110b77) 0.31 of a resolution at 120 s, 1.34 at 124 s, 1.62
-  at 150 s; with this stage 1.08 at 120 s, 0.39 at 121 s, 1.57 at 150 s. At fixed steps of 1/30 s to 0.5 s both stages converge alike.
+  at 150 s; with this stage 1.08 at 120 s, 0.39 at 121 s, 1.57 at 150 s. At fixed steps of 1/30 s to 0.5 s both
+  stages converge alike. The test's bound is 1.25 until the melting is fixed, then 1 again (the user, 2026-12-16): a stage
+  of its own, next.
 - **The back face's coat is not drawn.** The texture is on the face toward the eye; the far wall's drops would be seen
   through the vessel, turned by it. A second plane, read after the vessel's crossing.
 - **Flat mode** (`ui_flat.cpp`, no compute) draws a coat as each ring's face tinted by its mean stop (found by
