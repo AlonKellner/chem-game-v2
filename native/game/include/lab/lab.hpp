@@ -197,6 +197,11 @@ struct ItemView {
 		double cm3 = 0.0, apex = 0.0, slope = 0.0;
 		bool rain = false;
 		std::vector<std::pair<std::string, double>> solids; // (Stage 476) each species' cm^3 in it
+		// (Stage 500, GAME_SPEC §11 Each deposit its own packing) the share of its bulk they fill, their grains' mean diameter
+		// (um, by volume), and whether it lies level (a sludge of flocs, which flows; its slope none)
+		double share = 0.5, grain_um = 0.0;
+		bool level = false;
+		std::vector<double> grains; // (and how many grains of each of its solids, as `solids` lists them)
 	};
 	std::vector<Stratum> strata;
 	// (Stage 475, GAME_SPEC §13 To a mark) its settled solids as they stand, their gaps and all, mL: a heap's at its

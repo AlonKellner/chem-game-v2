@@ -636,12 +636,17 @@ surface::Liquid optics_liquid(double capillary_cm, double wall_cos, double dry_c
 // (Stage 473, GAME_SPEC §11 A sediment as strata) how a vessel's sediment of `sediment_cm3` lies as its strata stack
 // (`contents::stack_of`), its level apportioned to that: none kept, one heap at its middle at `slope`. (Stage 476, GAME_SPEC
 // §11 A sediment's strata coloured) With `bands`, what each part of it is made of: its level's strata from the floor up,
-// each the share of the level under its top (to a 1024th) and its solids (cm^3; a rain that buried a pile with what it
-// buried of it), and its pile's solids (its points' less what was buried). All level (a sludge, or nothing over its
+// each the share of the level under its top (to a 1024th) and its solids (cm^3), and its pile's solids (its points' less
+// what was buried; Stage 500: what a sludge buried of it, hidden in the sludge's height, but where it reaches the glass, a
+// band under the sludge's). All level (a sludge, or nothing over its
 // level), every stratum a band in the order it arrived, the pile none.
 struct SedimentLie {
 	double slope = 0.7, apex = 0.0, level_cm3 = 0.0;
-	using Solids = std::vector<std::pair<std::string, double>>;
+	struct Solid {
+		std::string species;
+		double cm3 = 0.0, grains = 0.0; // (Stage 500: and how many grains; 0: its solid's mean)
+	};
+	using Solids = std::vector<Solid>;
 	struct Band {
 		double top = 0.0;
 		Solids solids;
@@ -1102,6 +1107,13 @@ inline constexpr double OPTICS_COLOUR_HELD = 1.0 / 200.0, OPTICS_SURFACE_HELD_PX
 // colours and surfaces held (`drawn`), and one composed afresh from the same room and bodies (`there`): every body's sets
 // within OPTICS_COLOUR_HELD, its liquid's surface within OPTICS_SURFACE_HELD_PX. "" when it holds.
 std::string check_O43(const OpticsScene &drawn, const OpticsScene &there);
+// O45, no pixel shows less than no light (GAME_SPEC §18, Stage 517): of `pixels` colours (linear sRGB, three a pixel, as
+// OpticsFrames::colour gives them), each whose history has `settled` points or more (`points`, one a pixel: a few rays'
+// mean may overshoot) has no part of its light, X, Y or Z, under -0.05 of the room's white. A colour off the display's
+// range is allowed (a negative red); light that is taken away from nothing is arithmetic gone wrong. "" when it holds.
+std::string check_O45(const double *colours, const double *points, size_t pixels, double settled = 64.0);
+// and over a GPU's own images (rgba32f, a vec4 a pixel: the history's mean and its points, the fixed estimate)
+std::string check_O45(const float *history, const float *estimate, size_t pixels, double settled = 64.0);
 // O36, the lean pass is the pass (GAME_SPEC §18, Stage 201): frames whose pixels read by their own rays are stepped
 // first by the lean pass's step (`split`), stepped through the same scenes as frames stepped in full alone (`whole`),
 // hold every pixel of the sample, value for value: its history, estimate and asks, and its colour. "" when it holds.

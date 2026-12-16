@@ -64,7 +64,7 @@ resolves a value.
 
 ## Open
 
-- **510.a The three entries under restricted terms are the user's to decide:** the lamps' and the flames' lines (NIST's
+- **510.a (done, Stage 520: all three replaced) The three entries under restricted terms are the user's to decide:** the lamps' and the flames' lines (NIST's
   Atomic Spectra Database) and iodine vapour's spectrum (CC BY-NC-SA 2.5). They can be kept as they are, replaced from a
   source with open terms, or moved to an optional download with a model in their place. Nothing was removed.
 - **510.b The licences of the code and of the data are not chosen** (T-LIC-1, the user's).

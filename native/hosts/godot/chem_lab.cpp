@@ -1010,6 +1010,16 @@ void ChemLab::_process(double delta) {
 						}
 					}
 				}
+				if (compute_.ready() && !side_shown_) {
+					// (Stage 517) and no settled pixel of the GPU's shows less than no light (O45): what no gate sees, none
+					// having a GPU (a kept beam read from the place beside its own)
+					godot::PackedByteArray history, estimate;
+					compute_.pixels_held(history, estimate);
+					if (history.size() > 0 && history.size() == estimate.size() && cg_optics_light(reinterpret_cast<const float *>(history.ptr()), reinterpret_cast<const float *>(estimate.ptr()), history.size() / 16) != CG_OK) {
+						shots_black_ += 1;
+						godot::UtilityFunctions::push_error("play: ", shot_, ": ", cg_last_error());
+					}
+				}
 				// (Stage 77) with LAB_SHOT_PARITY, the picture was taken without what the screen draws flat: the GPU's
 				// pass held to the truth's (O4), as the screenshots' are
 				if (!flat_visible_) {
