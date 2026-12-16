@@ -313,6 +313,9 @@
         "deposit": {
           "type": "string"
         },
+        "soot": {
+          "type": "string"
+        },
         "conduit": {
           "type": "array"
         },
