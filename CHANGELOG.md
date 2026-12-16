@@ -8,6 +8,14 @@
     moved a 16th of a pixel, as a liquid's surface is, and then only the rays that cross its top are traced again.
   - Its picture is nearer the truth: its pixels were started again before they had settled.
 
+## 0.541.0 (2026-12-16, Stage 541; a build starts on the cores that are free)
+
+- `docs/TDD_541_FREE_CORES.md` (T-DEV). No behaviour of the lab changes, and no record does.
+  - **A build starts on three or more free slots** of this machine, its jobs cut to them: most asked six of ten, so they
+    went one at a time with four cores idle. Gates, tests and records keep their width.
+  - **A build of 15 seconds or less** has two places of its own, closed while the GPU is timed or a game is open.
+  - Replayed on three days' runs: the waits for slots fall from 38 hours to 14, waiting and running together from 91 to 69.
+
 ## 0.534.3 (2026-12-16, Stage 528; a pour by hand within the frame)
 
 - `docs/TDD_528_HAND_POUR.md` (GAME_SPEC §13.1; R-GPU-5). The lab is as it was: every digest, record and session.
