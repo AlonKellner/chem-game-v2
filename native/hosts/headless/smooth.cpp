@@ -123,7 +123,7 @@ std::string named(const lab::OpticsScene &scene, int body, const lab::Lab &lab) 
 } // namespace
 
 // chem_tool smooth ID... [--data DIR] [--wait S] [--frames N] [--seconds S] [--tile PX] [--cell PX] [--moved E] [--most N] [--reach PX]
-// [--scaling R] [--budget N] [--no-confirm] [--truth] [--json]: each experiment of DIR's catalogue (data/ where none is
+// [--scaling R] [--follow N] [--every] [--budget N] [--no-confirm] [--truth] [--json]: each experiment of DIR's catalogue (data/ where none is
 // given) named, played as a person (at most N frames of the play; all of it where none) and walked. Exit 0 where
 // nothing changed at once but what data/smooth.json declares and no frame's halving spent its budget; 1 where
 // something did; 2 where a file or an argument is refused.
@@ -162,6 +162,10 @@ int smooth(int argc, char **argv) {
 			measure.reach_px = std::atoi(argv[++i]);
 		} else if (is("--scaling") && more) {
 			measure.scaling = std::atof(argv[++i]);
+		} else if (is("--follow") && more) {
+			measure.follow = std::atoi(argv[++i]); // (the tiles followed down at a time; 0: all)
+		} else if (is("--every")) {
+			measure.alike = false; // (every frame that moved the picture by much walked down, those like one found too)
 		} else if (is("--budget") && more) {
 			budget = std::atoi(argv[++i]);
 		} else if (is("--no-confirm")) {
@@ -174,7 +178,7 @@ int smooth(int argc, char **argv) {
 		} else if (is("--json")) {
 			as_json = true;
 		} else if (argv[i][0] == '-') {
-			std::fprintf(stderr, "usage: chem_tool smooth ID... [--data DIR] [--wait S] [--frames N] [--seconds S] [--tile PX] [--cell PX] [--moved E] [--most N] [--reach PX] [--scaling R] [--budget N] "
+			std::fprintf(stderr, "usage: chem_tool smooth ID... [--data DIR] [--wait S] [--frames N] [--seconds S] [--tile PX] [--cell PX] [--moved E] [--most N] [--reach PX] [--scaling R] [--follow N] [--every] [--budget N] "
 								 "[--no-confirm] [--truth] [--shots DIR] [--dry] [--json]\n");
 			return 2;
 		} else {
@@ -300,18 +304,20 @@ int smooth(int argc, char **argv) {
 			const lab::SmoothFound &f = r.found[k];
 			one["found"].push_back({ { "screen_s", f.screen_s }, { "lab_s", f.lab_s }, { "frame_ns", f.frame_s * 1.0e9 }, { "samples", f.move.samples }, { "eye", f.move.eye }, { "tiles", f.move.tiles },
 					{ "x", f.move.x }, { "y", f.move.y }, { "body", k < names.size() ? names[k].body : "" }, { "step", k < names.size() ? names[k].step : 0 },
-					{ "title", k < names.size() ? names[k].title : "" }, { "causes", f.causes }, { "excluded", f.excluded } });
+					{ "title", k < names.size() ? names[k].title : "" }, { "alike", f.alike }, { "causes", f.causes }, { "excluded", f.excluded } });
 		}
 		if (!as_json) {
 			std::printf("%s: %ld frames of the play (%.1f s of the screen's, %d gestures%s), %lld walked, %lld of them the halvings'; %lld moved the picture by much; "
 						"%lld samples read, %lld frames played again to stand where a hand was at work; %.1f s\n",
 					id.c_str(), frames, pupil->screen_s, gestures, played ? "" : stop.load() ? ", stopped" : (", failed: " + why).c_str(), static_cast<long long>(r.frames), static_cast<long long>(r.refined),
 					static_cast<long long>(r.large), static_cast<long long>(r.samples), static_cast<long long>(screen.replayed()), took);
+			std::printf("  its time: %.1f s reading by the estimate, %.1f s by the truth, the rest playing\n", r.read_s, r.truth_s);
 			for (const nlohmann::json &f : one["found"]) {
 				std::printf("  %s at %.6f s (the lab's %.6f s), step %d (%s): %s, %d samples of the tile at (%d, %d) by up to %.1f, %d tiles in all, in a frame of %.1f ns%s\n",
 						f["excluded"].get<std::string>().empty() ? "AT ONCE" : ("excluded (" + f["excluded"].get<std::string>() + ")").c_str(), f["screen_s"].get<double>(), f["lab_s"].get<double>(),
 						f["step"].get<int>(), f["title"].get<std::string>().c_str(), f["body"].get<std::string>().c_str(), f["samples"].get<int>(), f["x"].get<int>(), f["y"].get<int>(),
-						f["eye"].get<double>(), f["tiles"].get<int>(), f["frame_ns"].get<double>(), "");
+						f["eye"].get<double>(), f["tiles"].get<int>(), f["frame_ns"].get<double>(),
+						f["alike"].get<int64_t>() > 0 ? ("; and " + std::to_string(f["alike"].get<int64_t>()) + " frames after it alike, not walked down").c_str() : "");
 			}
 			if (!shots.empty()) {
 				std::filesystem::create_directories(shots);

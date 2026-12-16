@@ -89,6 +89,8 @@ struct Made : lab::SmoothTimeline {
 		++frames;
 	}
 	double least_s() const override { return TICK_S; }
+	std::function<bool(double t)> acts; // (whether the hand acts in the frame that begins at t)
+	bool hand_acts() override { return acts && acts(t); }
 	double lab_s() const override { return t; }
 	Shown was;
 	const lab::OpticsScene &scene() override {
@@ -108,8 +110,7 @@ struct Made : lab::SmoothTimeline {
 	}
 };
 
-lab::SmoothReport walked(Made &made, double seconds, int frames, std::vector<std::string> excluded = {}, int budget = 4096) {
-	lab::SmoothMeasure measure;
+lab::SmoothReport walked(Made &made, double seconds, int frames, std::vector<std::string> excluded = {}, int budget = 4096, lab::SmoothMeasure measure = {}) {
 	measure.screen_w = SCREEN_W;
 	measure.screen_h = SCREEN_H;
 	lab::SmoothWalk walk(made, measure, std::move(excluded));
@@ -278,4 +279,76 @@ TEST_CASE("smooth: what is declared to change at once is excluded by name, and a
 		CHECK(!refused.empty());
 		CHECK(excluded.empty());
 	}
+}
+
+TEST_CASE("smooth: a change at once is followed down in the tiles it moved most, and one frame like another is counted, not walked down (Stage 529)") {
+	// a colour shown at once over the whole beaker: the same change found, in the same frame, as with every tile read in
+	// every half, for a part of the samples
+	{
+		lab::SmoothMeasure all;
+		all.follow = 0;
+		const auto once = [](double t, int) { return Shown{ t < 0.2137 ? 0.0 : 0.5 }; };
+		Made few, every;
+		few.shown = every.shown = once;
+		const lab::SmoothReport a = walked(few, 1.0 / 60.0, 20), b = walked(every, 1.0 / 60.0, 20, {}, 4096, all);
+		MESSAGE("at once: " << a.samples << " samples read for " << b.samples << " with every tile followed; " << a.found[0].move.tiles << " tiles");
+		REQUIRE(a.found.size() == 1);
+		REQUIRE(b.found.size() == 1);
+		CHECK(a.found[0].screen_s == b.found[0].screen_s);
+		CHECK(a.found[0].frame_s == b.found[0].frame_s);
+		CHECK(a.found[0].move.tiles == b.found[0].move.tiles);
+		CHECK(a.found[0].move.tiles > 4); // (more than are followed at a time)
+		CHECK(a.samples * 2 < b.samples);
+		CHECK(few.marks.empty());
+	}
+	// what the first tiles followed come out smooth in, the rest do not: a beaker's colour come over a hundredth of a
+	// second, and the beaker three pixels aside at once within the same frame
+	{
+		Made made;
+		made.shown = [](double t, int) { return Shown{ 0.5 * std::clamp((t - 0.1001) / 0.01, 0.0, 1.0), t < 0.1093 ? 32.0 : 35.0 }; };
+		const lab::SmoothReport r = walked(made, 1.0 / 60.0, 12);
+		REQUIRE(r.found.size() == 1);
+		CHECK(r.found[0].screen_s == doctest::Approx(0.1093).epsilon(1.0e-6));
+		CHECK(made.marks.empty());
+	}
+	// carried in hops of three pixels, one a frame, for forty frames; at the thirty-first its colour changes too
+	const auto hops = [](double t, int) { return Shown{ t < 30.5 / 60.0 ? 0.2 : 0.8, 32.0 + 3.0 * std::floor(t * 60.0 + 0.4) }; };
+	lab::SmoothMeasure every;
+	every.alike = false;
+	Made made, whole;
+	made.shown = whole.shown = hops;
+	const lab::SmoothReport r = walked(made, 1.0 / 60.0, 40), all = walked(whole, 1.0 / 60.0, 40, {}, 4096, every);
+	MESSAGE("hops: " << r.found.size() << " found and " << r.alike << " alike, " << r.refined << " frames of halvings, " << r.samples << " samples; every one walked: " << all.found.size() << " found, " << all.refined
+					 << " frames, " << all.samples << " samples");
+	CHECK(all.alike == 0);
+	CHECK(all.found.size() >= 38);
+	CHECK(r.alike + static_cast<int64_t>(r.found.size()) == static_cast<int64_t>(all.found.size())); // (each is one or the other)
+	CHECK(r.found.size() <= 8); // (the first, second, fourth, eighth, sixteenth, thirty-second; the colour's)
+	CHECK(r.found[0].screen_s == all.found[0].screen_s);
+	int64_t counted = 0;
+	bool colour = false;
+	for (const lab::SmoothFound &f : r.found) {
+		counted += f.alike;
+		colour = colour || (f.screen_s <= 30.5 / 60.0 && f.screen_s + 1.0 / 60.0 > 30.5 / 60.0 && f.alike == 0);
+	}
+	CHECK(counted == r.alike);
+	CHECK(colour); // (a change of another kind is not taken for more of the first)
+	CHECK(lab::check_SM1(r).rfind("SM1", 0) == 0);
+	CHECK(made.marks.empty());
+	// what the hand begins is looked at afresh: an act at the twentieth frame walks it and the one after it
+	Made acted;
+	acted.shown = hops;
+	acted.acts = [](double t) { return std::abs(t * 60.0 - 20.0) < 0.5; };
+	const lab::SmoothReport h = walked(acted, 1.0 / 60.0, 40);
+	const auto at = [](const lab::SmoothReport &of, int frame) {
+		for (const lab::SmoothFound &f : of.found) {
+			if (static_cast<int>(f.screen_s * 60.0 + 1.0e-9) == frame) {
+				return true;
+			}
+		}
+		return false;
+	};
+	CHECK(!at(r, 20));
+	CHECK(at(h, 20));
+	CHECK(at(h, 21));
 }

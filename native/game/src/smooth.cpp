@@ -6,6 +6,7 @@
 #include "optics_frames.hpp"
 
 #include <algorithm>
+#include <chrono>
 #include <cmath>
 #include <map>
 #include <nlohmann/json.hpp>
@@ -171,6 +172,7 @@ namespace {
 struct Differs {
 	bool screen = false;
 	std::vector<Rect> rects;
+	std::vector<std::pair<float, uint64_t>> own; // SmoothMove::differ
 };
 
 std::map<std::string, int64_t> reasons;
@@ -231,6 +233,7 @@ Differs differs(const OpticsScene &a, const OpticsScene &b) {
 	if (walls || a.lights_level != b.lights_level || a.exposure != b.exposure || a.table.empty() || b.table.empty() || a.lights != b.lights) {
 		d.screen = true;
 		++reasons["the room's own (its wall, lights or exposure)"];
+		d.own.emplace_back(0.0f, 1);
 		return d;
 	}
 	const int count = bodies_of(a);
@@ -257,6 +260,7 @@ Differs differs(const OpticsScene &a, const OpticsScene &b) {
 	if (!one_for_one || !room) {
 		++reasons[count != bodies_of(b) ? "bodies come or gone" : !images_as_laid ? "the images" : a.lines != b.lines ? "the lines" : a.lies.size() != b.lies.size() || a.sections.size() != b.sections.size() ?
 				"the tables' sizes" : !room ? "the room's numbers" : "the bodies' order"];
+		d.own.emplace_back(0.0f, 2);
 		all();
 		return d;
 	}
@@ -266,6 +270,7 @@ Differs differs(const OpticsScene &a, const OpticsScene &b) {
 		const bool in_a = set < sa.count && sa.known[set] == 0, in_b = set < sb.count && sb.known[set] == 0;
 		if ((in_a || in_b) && (!in_a || !in_b || !set_same(a, sa, static_cast<int>(set), b, sb, static_cast<int>(set)))) {
 			++reasons["a set of spectra of no body known"];
+			d.own.emplace_back(0.0f, 4);
 			all();
 			return d;
 		}
@@ -290,6 +295,7 @@ Differs differs(const OpticsScene &a, const OpticsScene &b) {
 			const auto past = std::upper_bound(blocks.begin(), blocks.end(), std::make_pair(i / 4, count));
 			if (past == blocks.begin()) {
 				++reasons["an image of no body known"];
+				d.own.emplace_back(0.0f, 8);
 				all();
 				return d;
 			}
@@ -301,41 +307,56 @@ Differs differs(const OpticsScene &a, const OpticsScene &b) {
 	const size_t lie = static_cast<size_t>(L::SHAPE_BLOCK) * 4;
 	for (int body = 0; body < count; ++body) {
 		const float *p = slice(a, body), *q = slice(b, body);
-		const char *why = nullptr;
-		// its numbers, but its set's place
-		for (int i = 0; why == nullptr && i < L::BODY_VECS * 4; ++i) {
-			why = i != L::SET * 4 && p[i] != q[i] ? "a body's numbers" : nullptr;
+		// what differs of the body itself, a bit a kind; and whether only what is seen through it or in it does (its tags of
+		// the bodies its rays may reach: SET's z, its lie's 28 to 37)
+		constexpr uint64_t STANDS = 1, HOLDS = 2, SHAPED = 4, IMAGED = 8, DRAWN = 16;
+		uint64_t own = 0;
+		bool sees = p[L::SET * 4 + 2] != q[L::SET * 4 + 2];
+		for (int i = 0; i < L::BODY_VECS * 4; ++i) { // its numbers, but its set's place
+			if (p[i] != q[i] && i != L::SET * 4 && i != L::SET * 4 + 2) {
+				const int vec = i / 4;
+				own |= vec == 6 || vec >= 8 ? DRAWN : vec == L::IDS || vec == L::SET ? HOLDS : STANDS;
+			}
 		}
 		// its sets of spectra, each as it was
 		const std::vector<int> &of_a = sa.of[static_cast<size_t>(body)], &of_b = sb.of[static_cast<size_t>(body)];
-		if (why == nullptr && of_a.size() != of_b.size()) {
-			why = "a body's sets, more or fewer";
+		bool spectra = of_a.size() == of_b.size();
+		for (size_t k = 0; spectra && k < of_a.size(); ++k) {
+			spectra = set_same(a, sa, of_a[k], b, sb, of_b[k]);
 		}
-		for (size_t k = 0; why == nullptr && k < of_a.size(); ++k) {
-			why = set_same(a, sa, of_a[k], b, sb, of_b[k]) ? nullptr : "a body's spectra";
-		}
+		own |= spectra ? 0 : HOLDS;
 		// how it lies and what lies in it (its strata's sets apart: held above), its shape
-		if (why == nullptr && a.lies.size() >= static_cast<size_t>(body + 1) * lie) {
+		if (a.lies.size() >= static_cast<size_t>(body + 1) * lie) {
 			const double *la = &a.lies[static_cast<size_t>(body) * lie], *lb = &b.lies[static_cast<size_t>(body) * lie];
-			why = std::equal(la, la + L::STRATA_SETS, lb) && std::equal(la + L::STRATA_SETS + 4, la + lie, lb + L::STRATA_SETS + 4) ? nullptr : "a body's lie";
+			constexpr int TAGS = 28, TAGS_END = 38;
+			static_assert(TAGS_END == L::DEPTH_LIE);
+			for (int i = 0; i < L::SHAPE_BLOCK * 4; ++i) {
+				if (la[i] == lb[i] || (i >= L::STRATA_SETS && i < L::STRATA_SETS + 4)) {
+					continue;
+				}
+				if (i >= TAGS && i < TAGS_END) {
+					sees = true;
+				} else {
+					own |= STANDS;
+				}
+			}
 		}
-		if (why == nullptr && a.shapes_revision != b.shapes_revision && shape_differs(a, b, body)) {
-			why = "a body's shape";
-		}
-		if (why == nullptr && imaged[static_cast<size_t>(body)] != 0) {
-			why = "a body's image";
-		}
-		if (why == nullptr && phased) { // what is drawn by the frame's phase: bubbles, a gas's, a plume's, flocs, a flame
-			bool drawn = q[L::FORM * 4] == 5.0f;
+		own |= a.shapes_revision != b.shapes_revision && shape_differs(a, b, body) ? SHAPED : 0;
+		own |= imaged[static_cast<size_t>(body)] != 0 ? IMAGED : 0;
+		bool drawn = false;
+		if (phased) { // what is drawn by the frame's phase: bubbles, a gas's, a plume's, flocs, a flame
+			drawn = q[L::FORM * 4] == 5.0f;
 			for (const int vec : { 6, 8, L::BUBBLES_DRAWN, L::GAS_DRAWN, L::FLOCS_DRAWN }) {
 				for (int part = 0; part < 4; ++part) {
 					drawn = drawn || q[vec * 4 + part] != 0.0f;
 				}
 			}
-			why = drawn ? "a body the phase draws" : nullptr;
 		}
-		if (why != nullptr) {
-			++reasons[why];
+		if (own != 0) {
+			d.own.emplace_back(q[L::IDS * 4], own);
+		}
+		if (own != 0 || sees || drawn) {
+			++reasons[own != 0 ? "a body's own" : sees ? "what a body may show of another" : "a body the phase draws"];
 			d.rects.push_back(rect_of(a, body));
 			d.rects.push_back(rect_of(b, body));
 		}
@@ -364,12 +385,9 @@ Differs differs(const OpticsScene &a, const OpticsScene &b) {
 			}
 		}
 	}
+	std::sort(d.own.begin(), d.own.end());
 	return d;
 }
-
-} // namespace
-
-namespace {
 
 // A tile's samples: one a cell, across by (i - j) and down by (i + j + 1) of the cell's pixels, so that each column and
 // each row of pixels holds the samples of cells / cell_px cells of a tile
@@ -485,7 +503,7 @@ void gathered(const std::vector<SmoothMove::Tile> &tiles, const SmoothMeasure &m
 			move.much_tiles.push_back(t);
 		}
 		if (t.samples > 0) {
-			move.moved_tiles.emplace_back(t.x, t.y);
+			move.moved_tiles.push_back(t);
 		}
 		if (t.samples > move.samples || (t.samples == move.samples && t.eye > move.eye)) {
 			move.samples = t.samples;
@@ -503,7 +521,7 @@ const std::map<std::string, int64_t> &smooth_reasons() {
 	return reasons;
 }
 
-SmoothMove smooth_move(SmoothPicture &before, SmoothPicture &after, const SmoothMeasure &measure, const std::vector<std::pair<int, int>> *only) {
+SmoothMove smooth_move(SmoothPicture &before, SmoothPicture &after, const SmoothMeasure &measure, const std::vector<SmoothMove::Tile> *only) {
 	SmoothMove move;
 	const OpticsScene &a = before.scene(), &b = after.scene();
 	if (&before == &after || (a.table.empty() && b.table.empty())) {
@@ -538,23 +556,22 @@ SmoothMove smooth_move(SmoothPicture &before, SmoothPicture &after, const Smooth
 	for (const Rect &r : d.rects) {
 		under(r);
 	}
-	if (only != nullptr) { // (of those, the tiles asked for alone)
-		std::set<std::pair<int, int>> asked;
-		for (const auto &c : *only) {
-			if (tiles.count({ c.second / tile, c.first / tile }) != 0) {
-				asked.emplace(c.second / tile, c.first / tile);
+	move.differ = d.own;
+	std::vector<std::pair<int, int>> corners;
+	corners.reserve(tiles.size());
+	if (only != nullptr) { // (of those, the tiles asked for alone, in the order asked)
+		for (const SmoothMove::Tile &c : *only) {
+			if (tiles.count({ c.y / tile, c.x / tile }) != 0) {
+				corners.emplace_back(c.x, c.y);
 			}
 		}
-		tiles = std::move(asked);
+	} else {
+		for (const auto &t : tiles) {
+			corners.emplace_back(t.second * tile, t.first * tile);
+		}
+		after.carry(before, corners, tile); // (what was read where nothing differs is as it was)
 	}
-	std::vector<std::pair<int, int>> corners, at;
-	corners.reserve(tiles.size());
-	for (const auto &t : tiles) {
-		corners.emplace_back(t.second * tile, t.first * tile);
-		samples_of(t.second * tile, t.first * tile, measure, at);
-	}
-	after.carry(before, corners, tile); // (what was read where nothing differs is as it was)
-	if (tiles.empty()) {
+	if (corners.empty()) {
 		return move;
 	}
 	int hot_x = 0, hot_y = 0;
@@ -567,25 +584,6 @@ SmoothMove smooth_move(SmoothPicture &before, SmoothPicture &after, const Smooth
 		}
 	}
 	return move;
-}
-
-bool SmoothMove::more_than_its_share(const SmoothMove &whole, const SmoothMeasure &measure) const {
-	if (measure.scaling <= 0.0) {
-		return much(measure);
-	}
-	for (const Tile &t : much_tiles) {
-		int was = 0;
-		for (const Tile &w : whole.much_tiles) {
-			if (w.x == t.x && w.y == t.y) {
-				was = w.samples;
-				break;
-			}
-		}
-		if (t.samples > measure.scaling * was) {
-			return true;
-		}
-	}
-	return false;
 }
 
 const std::vector<std::string> &smooth_known_causes() {
@@ -627,6 +625,23 @@ int SmoothReport::violations() const {
 	return n;
 }
 
+namespace {
+
+// the time a piece of the walk takes, added where it is counted
+class Timed {
+public:
+	explicit Timed(double &to) : to_(to), began_(std::chrono::steady_clock::now()) {}
+	~Timed() { to_ += std::chrono::duration<double>(std::chrono::steady_clock::now() - began_).count(); }
+	Timed(const Timed &) = delete;
+	Timed &operator=(const Timed &) = delete;
+
+private:
+	double &to_;
+	std::chrono::steady_clock::time_point began_;
+};
+
+} // namespace
+
 SmoothWalk::SmoothWalk(SmoothTimeline &timeline, SmoothMeasure measure, std::vector<std::string> excluded) :
 		timeline_(timeline), measure_(std::move(measure)), excluded_(std::move(excluded)) {
 	if (std::find(excluded_.begin(), excluded_.end(), "displays") != excluded_.end()) {
@@ -646,7 +661,8 @@ void SmoothWalk::let_go(int mark) {
 	}
 }
 
-SmoothMove SmoothWalk::moved(SmoothPicture &before, SmoothPicture &after, const std::vector<std::pair<int, int>> *only) {
+SmoothMove SmoothWalk::moved(SmoothPicture &before, SmoothPicture &after, const std::vector<SmoothMove::Tile> *only) {
+	const Timed timed(report_.read_s);
 	const size_t read = before.samples() + after.samples();
 	const SmoothMove move = smooth_move(before, after, measure_, only);
 	report_.samples += static_cast<int64_t>(before.samples() + after.samples() - read);
@@ -665,11 +681,12 @@ void SmoothWalk::frame(double seconds, bool halve) {
 	piece.lab_s = timeline_.lab_s();
 	piece.seconds = seconds;
 	piece.before = last_;
-	timeline_.frame(seconds);
-	{
-		const OpticsScene &now = timeline_.scene();
-		piece.after = smooth_same(piece.before->scene(), now) ? piece.before : std::make_shared<SmoothPicture>(now);
+	const bool acts = timeline_.hand_acts();
+	if (acts) {
+		alike_.clear(); // (what the hand begins is looked at afresh)
 	}
+	timeline_.frame(seconds);
+	piece.after = pictured(piece.before);
 	piece.move = moved(*piece.before, *piece.after);
 	++report_.frames;
 	screen_s_ += seconds;
@@ -685,163 +702,243 @@ void SmoothWalk::frame(double seconds, bool halve) {
 		let_go(piece.mark);
 		return;
 	}
+	const std::vector<std::pair<float, uint64_t>> differ = piece.move.differ;
+	const auto it = alike_.find(differ);
+	if (measure_.alike && it != alike_.end()) {
+		const int64_t seen = ++it->second.second;
+		if ((seen & (seen - 1)) != 0) {
+			++report_.alike;
+			++report_.found[it->second.first].alike;
+			let_go(piece.mark);
+			return;
+		}
+	}
 	// the play goes on from where this frame left it: kept while its pieces are played from before it
 	const int end = timeline_.keep();
-	refine(std::move(piece));
+	if (refine(std::move(piece)) && !acts && it == alike_.end()) {
+		size_t at = report_.found.size() - 1; // (the violation of those found in it)
+		while (at > 0 && !report_.found[at].excluded.empty()) {
+			--at;
+		}
+		alike_.emplace(differ, std::make_pair(at, static_cast<int64_t>(1)));
+	}
 	timeline_.back(end);
 	timeline_.drop(end);
 }
 
-// The estimate's tiles that moved most, read by the truth in both scenes: the piece's move is then the truth's
-bool SmoothWalk::held_to_truth(Piece &piece) {
-	std::vector<SmoothMove::Tile> tiles = piece.move.much_tiles;
-	std::sort(tiles.begin(), tiles.end(), [](const SmoothMove::Tile &a, const SmoothMove::Tile &b) { return a.samples != b.samples ? a.samples > b.samples : a.eye > b.eye; });
-	if (static_cast<int>(tiles.size()) > measure_.confirm_tiles) {
-		tiles.resize(static_cast<size_t>(std::max(1, measure_.confirm_tiles)));
-	}
-	SmoothMeasure truth = measure_;
-	truth.pixel = optics_truth;
-	std::vector<std::pair<int, int>> corners;
-	for (const SmoothMove::Tile &t : tiles) {
-		corners.emplace_back(t.x, t.y);
-	}
-	SmoothPicture before(piece.before->scene()), after(piece.after->scene());
-	SmoothMove move;
-	gathered(judged(before, after, corners, truth), truth, move);
-	report_.samples += static_cast<int64_t>(before.samples() + after.samples());
-	if (!move.much(truth)) {
-		return false;
-	}
-	move.tiles = piece.move.tiles; // (as many as the estimate found: the truth read the most moved of them)
-	move.body = piece.move.body;
-	move.body_after = piece.move.body_after;
-	piece.move = move;
-	return true;
+std::shared_ptr<SmoothPicture> SmoothWalk::pictured(const std::shared_ptr<SmoothPicture> &before) {
+	const OpticsScene &now = timeline_.scene();
+	return smooth_same(before->scene(), now) ? before : std::make_shared<SmoothPicture>(now);
 }
 
-void SmoothWalk::refine(Piece first) {
-	// the pieces that moved the picture by much and are not halved yet: the one that moved it most first
-	std::vector<Piece> open;
-	open.push_back(std::move(first));
+namespace {
+
+// those that moved most first
+void by_move(std::vector<SmoothMove::Tile> &tiles) {
+	std::stable_sort(tiles.begin(), tiles.end(), [](const SmoothMove::Tile &a, const SmoothMove::Tile &b) { return a.samples != b.samples ? a.samples > b.samples : a.eye > b.eye; });
+}
+
+} // namespace
+
+// The estimate's tiles that moved most, read by the truth in both scenes, one after another until one holds: the
+// piece's move is then the truth's of that tile
+bool SmoothWalk::held_to_truth(Piece &piece) {
+	const Timed timed(report_.truth_s);
+	std::vector<SmoothMove::Tile> tiles = piece.move.much_tiles;
+	by_move(tiles);
+	tiles.resize(std::min(tiles.size(), static_cast<size_t>(std::max(1, measure_.confirm_tiles))));
+	SmoothMeasure truth = measure_;
+	truth.pixel = optics_truth;
+	SmoothPicture before(piece.before->scene()), after(piece.after->scene());
+	bool held = false;
+	for (size_t k = 0; k < tiles.size() && !held; ++k) {
+		SmoothMove move;
+		gathered(judged(before, after, { { tiles[k].x, tiles[k].y } }, truth), truth, move);
+		if (move.much(truth)) {
+			move.tiles = piece.move.tiles; // (as many as the estimate found)
+			move.body = piece.move.body;
+			move.body_after = piece.move.body_after;
+			move.differ = piece.move.differ;
+			move.much_tiles = piece.move.much_tiles;
+			move.moved_tiles = piece.move.moved_tiles;
+			piece.move = move;
+			held = true;
+		}
+	}
+	report_.samples += static_cast<int64_t>(before.samples() + after.samples());
+	return held;
+}
+
+void SmoothWalk::let_go(Halved &halved) {
+	let_go(halved.piece.mark);
+	if (halved.mid >= 0) {
+		let_go(halved.mid);
+	}
+}
+
+void SmoothWalk::given_up(std::vector<Halved> &open) {
+	++report_.unresolved;
+	report_.unresolved_at.emplace_back(open.back().piece.screen_s, open.back().piece.seconds);
+	for (Halved &h : open) {
+		let_go(h);
+	}
+	open.clear();
+}
+
+// A frame that cannot be halved, played once more: what still moves the picture in it changed at once, if the truth
+// says so too. Every tile its whole frame moved is read (a change at once seldom comes in one tile).
+void SmoothWalk::shortest(Halved &at, const std::vector<SmoothMove::Tile> &whole, std::vector<Halved> &open, std::vector<SmoothFound> &found) {
+	Piece &piece = at.piece;
+	timeline_.frame(piece.seconds);
+	piece.after = pictured(piece.before);
+	piece.move = moved(*piece.before, *piece.after, &whole);
+	++report_.frames;
+	++report_.refined;
+	if (!piece.move.much(measure_)) {
+		++report_.afresh;
+		return;
+	}
+	const std::vector<SmoothMove::Tile> seen = piece.move.much_tiles;
+	bool broken = false;
+	if (measure_.confirm && !held_to_truth(piece)) {
+		++report_.estimate_only;
+	} else {
+		++report_.confirmed;
+		SmoothFound f;
+		f.screen_s = piece.screen_s;
+		f.lab_s = piece.lab_s;
+		f.frame_s = piece.seconds;
+		f.move = piece.move;
+		f.causes = smooth_causes(piece.before->scene(), piece.after->scene());
+		for (const std::string &cause : f.causes) {
+			if (std::find(excluded_.begin(), excluded_.end(), cause) != excluded_.end()) {
+				f.excluded = cause;
+				break;
+			}
+		}
+		if (keep_scenes_) {
+			f.before = std::make_shared<const OpticsScene>(piece.before->scene());
+			f.after = std::make_shared<const OpticsScene>(piece.after->scene());
+		}
+		broken = f.excluded.empty();
+		found.push_back(std::move(f));
+	}
+	if (broken) {
+		// one frame of the play, one violation: the pieces of it not yet followed are left (counted)
+		for (Halved &h : open) {
+			++report_.left;
+			let_go(h);
+		}
+		open.clear();
+		return;
+	}
+	// (declared, or the estimate's alone: the tiles it moved are answered for, and are not followed here again)
+	for (Halved &h : open) {
+		h.follow.erase(std::remove_if(h.follow.begin(), h.follow.end(), [&](const SmoothMove::Tile &t) {
+			return std::any_of(seen.begin(), seen.end(), [&](const SmoothMove::Tile &s) { return s.x == t.x && s.y == t.y; });
+		}),
+				h.follow.end());
+	}
+}
+
+// The user's method, a few tiles at a time (Stage 529): the tiles the frame moved most are followed down first, into the
+// half that still moves them, and from there into its halves; only once they come out smooth are the next ones read, in
+// the halves as they were played. What is open is a stack, the deepest last.
+bool SmoothWalk::refine(Piece first) {
+	std::vector<SmoothMove::Tile> whole = first.move.moved_tiles;
+	by_move(whole);
+	std::vector<Halved> open(1);
+	open[0].piece = std::move(first);
+	open[0].follow = whole;
 	int spent = 0;
-	const auto less = [](const Piece &a, const Piece &b) { return a.move.samples != b.move.samples ? a.move.samples < b.move.samples : a.move.eye < b.move.eye; };
 	std::vector<SmoothFound> found;
 	while (!open.empty()) {
-		const auto it = std::max_element(open.begin(), open.end(), less);
-		Piece piece = std::move(*it);
-		open.erase(it);
-		if (!timeline_.back(piece.mark)) {
-			// it cannot be played again from before it: neither held nor broken, and said
-			open.push_back(std::move(piece));
-			for (Piece &p : open) {
-				++report_.unresolved;
-				++report_.unplaced;
-				report_.unresolved_at.emplace_back(p.screen_s, p.seconds);
-				let_go(p.mark);
-			}
-			open.clear();
-			break;
-		}
-		// A piece is held to the scene as the screen now standing where it begins shows it. A screen draws much as it
-		// drew it until it has moved visibly (§12.3, O43), so a screen put back there, with another past, shows the same
-		// place a little otherwise: two pictures are held to each other only where one screen drew both, one after the other.
-		if (!smooth_same(piece.before->scene(), timeline_.scene())) {
-			piece.before = std::make_shared<SmoothPicture>(timeline_.scene());
-		}
-		if (piece.seconds * 0.5 < timeline_.least_s()) {
-			// a frame that cannot be halved: played once more, both its pictures this screen's. What still moves the
-			// picture in it changed at once, if the truth says so too
-			timeline_.frame(piece.seconds);
-			{
-				const OpticsScene &now = timeline_.scene();
-				piece.after = smooth_same(piece.before->scene(), now) ? piece.before : std::make_shared<SmoothPicture>(now);
-			}
-			const std::vector<std::pair<int, int>> where = piece.move.moved_tiles;
-			piece.move = moved(*piece.before, *piece.after, &where);
-			++report_.frames;
-			++report_.refined;
-			if (!piece.move.much(measure_)) {
-				++report_.afresh;
-				let_go(piece.mark);
-				continue;
-			}
-			if (measure_.confirm && !held_to_truth(piece)) {
-				++report_.estimate_only;
-				let_go(piece.mark);
-				continue;
-			}
-			++report_.confirmed;
-			SmoothFound f;
-			f.screen_s = piece.screen_s;
-			f.lab_s = piece.lab_s;
-			f.frame_s = piece.seconds;
-			f.move = piece.move;
-			f.causes = smooth_causes(piece.before->scene(), piece.after->scene());
-			for (const std::string &cause : f.causes) {
-				if (std::find(excluded_.begin(), excluded_.end(), cause) != excluded_.end()) {
-					f.excluded = cause;
-					break;
-				}
-			}
-			if (keep_scenes_) {
-				f.before = std::make_shared<const OpticsScene>(piece.before->scene());
-				f.after = std::make_shared<const OpticsScene>(piece.after->scene());
-			}
-			const bool broken = f.excluded.empty();
-			found.push_back(std::move(f));
-			let_go(piece.mark);
-			if (broken) {
-				// one frame of the play, one violation: the pieces of it not yet halved are left (counted)
-				for (Piece &p : open) {
-					++report_.left;
-					let_go(p.mark);
-				}
-				open.clear();
-			}
+		if (open.back().follow.empty()) {
+			let_go(open.back());
+			open.pop_back();
 			continue;
 		}
-		if (spent + 2 > budget_) {
-			open.push_back(std::move(piece));
-			for (Piece &p : open) {
-				++report_.unresolved;
-				report_.unresolved_at.emplace_back(p.screen_s, p.seconds);
-				let_go(p.mark);
+		if (!open.back().played) {
+			Halved &at = open.back();
+			Piece &piece = at.piece;
+			if (!timeline_.back(piece.mark)) {
+				++report_.unplaced; // it cannot be played again from before it: neither held nor broken, and said
+				given_up(open);
+				break;
 			}
-			open.clear();
-			break;
+			// A piece is held to the scene as the screen now standing where it begins shows it. A screen draws much as it
+			// drew it until it has moved visibly (§12.3, O43), so a screen put back there, with another past, shows the same
+			// place a little otherwise: two pictures are held to each other only where one screen drew both, one after the other.
+			piece.before = pictured(piece.before);
+			if (piece.seconds * 0.5 < timeline_.least_s()) {
+				Halved last = std::move(at);
+				open.pop_back();
+				shortest(last, whole, open, found);
+				let_go(last);
+				continue;
+			}
+			if (spent + 2 > budget_) {
+				given_up(open);
+				break;
+			}
+			at.start = piece.before;
+			timeline_.frame(piece.seconds * 0.5);
+			at.middle = pictured(at.start);
+			at.mid = timeline_.keep();
+			hold(at.mid);
+			at.mid_lab_s = timeline_.lab_s();
+			timeline_.frame(piece.seconds * 0.5);
+			at.end = pictured(at.middle);
+			at.played = true;
+			report_.frames += 2;
+			report_.refined += 2;
+			spent += 2;
 		}
-		std::shared_ptr<SmoothPicture> before = piece.before;
-		for (int k = 0; k < 2; ++k) {
-			Piece h;
-			h.mark = k == 0 ? piece.mark : timeline_.keep();
-			hold(h.mark);
-			h.seconds = piece.seconds * 0.5;
-			h.screen_s = piece.screen_s + (k == 0 ? 0.0 : h.seconds);
-			h.lab_s = timeline_.lab_s();
-			h.before = before;
-			timeline_.frame(h.seconds);
-			{
-				const OpticsScene &now = timeline_.scene();
-				h.after = smooth_same(h.before->scene(), now) ? h.before : std::make_shared<SmoothPicture>(now);
-			}
-			// (a half is read where its whole moved a sample: what its whole left as it was, it is taken to have left)
-			h.move = moved(*h.before, *h.after, &piece.move.moved_tiles);
-			++report_.frames;
-			++report_.refined;
-			++spent;
-			before = h.after;
-			if (h.move.more_than_its_share(piece.move, measure_)) {
-				open.push_back(std::move(h));
-			} else {
-				let_go(h.mark);
+		// the next of its tiles, in both halves: those a half still moved by much, and by more than its share, go on into it
+		std::vector<Halved> on;
+		{
+			Halved &at = open.back();
+			const size_t take = measure_.follow > 0 ? std::min(at.follow.size(), static_cast<size_t>(measure_.follow)) : at.follow.size();
+			const std::vector<SmoothMove::Tile> taken(at.follow.begin(), at.follow.begin() + static_cast<std::ptrdiff_t>(take));
+			at.follow.erase(at.follow.begin(), at.follow.begin() + static_cast<std::ptrdiff_t>(take));
+			for (int k = 0; k < 2; ++k) {
+				const std::shared_ptr<SmoothPicture> &before = k == 0 ? at.start : at.middle, &after = k == 0 ? at.middle : at.end;
+				Halved h;
+				h.piece.move = moved(*before, *after, &taken);
+				for (const SmoothMove::Tile &t : h.piece.move.much_tiles) {
+					const auto was = std::find_if(taken.begin(), taken.end(), [&](const SmoothMove::Tile &w) { return w.x == t.x && w.y == t.y; });
+					if (measure_.scaling <= 0.0 || static_cast<double>(t.samples) > measure_.scaling * (was == taken.end() ? 0.0 : static_cast<double>(was->samples))) {
+						h.follow.push_back(t);
+					}
+				}
+				if (h.follow.empty()) {
+					continue;
+				}
+				by_move(h.follow);
+				h.piece.mark = k == 0 ? at.piece.mark : at.mid;
+				hold(h.piece.mark);
+				h.piece.seconds = at.piece.seconds * 0.5;
+				h.piece.screen_s = at.piece.screen_s + (k == 0 ? 0.0 : h.piece.seconds);
+				h.piece.lab_s = k == 0 ? at.piece.lab_s : at.mid_lab_s;
+				h.piece.before = before;
+				on.push_back(std::move(h));
 			}
 		}
-		let_go(piece.mark); // (its first half holds the mark on while it is open)
+		// (the half that moved them most is gone into first: the last on the stack)
+		if (on.size() == 2 && (on[0].follow[0].samples > on[1].follow[0].samples || (on[0].follow[0].samples == on[1].follow[0].samples && on[0].follow[0].eye > on[1].follow[0].eye))) {
+			std::swap(on[0], on[1]);
+		}
+		for (Halved &h : on) {
+			open.push_back(std::move(h));
+		}
 	}
 	std::sort(found.begin(), found.end(), [](const SmoothFound &a, const SmoothFound &b) { return a.screen_s < b.screen_s; });
+	bool broken = false;
 	for (SmoothFound &f : found) {
+		broken = broken || f.excluded.empty();
 		report_.found.push_back(std::move(f));
 	}
+	return broken;
 }
 
 std::string check_SM1(const SmoothReport &report) {
