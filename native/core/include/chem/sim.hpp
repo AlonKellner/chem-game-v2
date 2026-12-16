@@ -484,6 +484,13 @@ private:
 		double filled = 0.0;
 	};
 	mutable std::vector<MouthBurned> guide_burned_;
+	// (Stage 533) what each reaction of the first order in a gas asked of it in the step, quanta of its extent: its rate, where
+	// the step took all there was
+	struct BurnAsked {
+		int32_t cell = -1, reaction = -1, driver = -1;
+		double wanted = 0.0;
+	};
+	std::vector<BurnAsked> burn_asked_;
 	std::vector<char> guide_short_; // a cell where one was held short of it (its reach, what the cell held)
 	// (Stage 175) Each of them read again as the step ends, and the step made the trapezoid's: what the mean of its
 	// driver's two readings would have asked beyond what its first did is carried to the reaction's remainder, the
