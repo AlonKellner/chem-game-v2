@@ -34,6 +34,8 @@ struct SmoothMeasure {
 	// from it or nearer, each way (each of L*, a*, b* between the least and the most of them): a picture shifted by a
 	// pixel, or by a part of one, is the same picture. What came from nowhere, or went, lies outside them.
 	int reach_px = 1;
+	// How far what moved is from what is about it, both ways (what the truth tells); not: that it moved, by one way alone.
+	bool exact = false;
 	// whether a display's pixels are judged (an instrument's screen, a sensor's: a slab whose light is its image). Not,
 	// where displays are declared to change at once (data/smooth.json's "displays"): what differs on one is counted
 	bool displays = true;

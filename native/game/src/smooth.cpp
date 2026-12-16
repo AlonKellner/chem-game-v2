@@ -6,10 +6,11 @@
 #include "optics_frames.hpp"
 
 #include <algorithm>
+#include <array>
 #include <chrono>
 #include <cmath>
-#include <cstdio>
 #include <cstdlib>
+#include <cstring>
 #include <map>
 #include <nlohmann/json.hpp>
 #include <set>
@@ -181,7 +182,8 @@ namespace {
 // Where two scenes may differ on the screen: the whole of it, or the rectangles of what differs between them.
 struct Differs {
 	bool screen = false;
-	std::vector<Rect> rects;
+	std::vector<Rect> rects; // of what differs itself
+	std::vector<Rect> seen; // (Stage 529) and of what does not, but may show through it or in it something that does
 	std::vector<std::pair<float, uint64_t>> own; // SmoothMove::differ
 };
 
@@ -365,17 +367,21 @@ Differs differs(const OpticsScene &a, const OpticsScene &b) {
 		}
 		if (own != 0 || sees || drawn) {
 			++reasons[own != 0 ? "a body's own" : sees ? "what a body may show of another" : "a body the phase draws"];
-			d.rects.push_back(rect_of(a, body));
-			d.rects.push_back(rect_of(b, body));
+			(own != 0 || drawn ? d.rects : d.seen).push_back(rect_of(a, body));
+			(own != 0 || drawn ? d.rects : d.seen).push_back(rect_of(b, body));
 		}
 	}
-	if (!a.sections.empty()) { // (tubes' sections and streams: their own tables, not compared: each one's body)
+	// tubes' sections and streams, their own tables: each that differs, its body's
+	for (size_t k = 0; k < a.sections.size(); ++k) {
+		const OpticsSection &was = a.sections[k], &now = b.sections[k];
+		if (was.body == now.body && was.path == now.path && was.slugs == now.slugs && std::memcmp(&was.bore, &now.bore, 4 * sizeof(double)) == 0 && std::memcmp(&was.stream, &now.stream, sizeof was.stream) == 0) {
+			continue;
+		}
 		++reasons["sections (tubes, streams)"];
-		for (const OpticsScene *s : { &a, &b }) {
-			for (const OpticsSection &section : s->sections) {
-				if (section.body >= 0 && section.body < bodies_of(*s)) {
-					d.rects.push_back(rect_of(*s, section.body));
-				}
+		for (const auto &[s, section] : { std::make_pair(&a, &was), std::make_pair(&b, &now) }) {
+			if (section->body >= 0 && section->body < bodies_of(*s)) {
+				d.rects.push_back(rect_of(*s, section->body));
+				d.own.emplace_back((*s).table[static_cast<size_t>(L::HEADER_VECS + section->body * L::BODY_VECS + L::IDS) * 4], uint64_t{ 32 });
 			}
 		}
 	}
@@ -394,6 +400,7 @@ Differs differs(const OpticsScene &a, const OpticsScene &b) {
 		}
 	}
 	std::sort(d.own.begin(), d.own.end());
+	d.own.erase(std::unique(d.own.begin(), d.own.end()), d.own.end());
 	return d;
 }
 
@@ -444,42 +451,85 @@ std::vector<SmoothMove::Tile> judged(SmoothPicture &before, SmoothPicture &after
 	// what the picture shows now. A picture that shifted by less than `reach` pixels, a whole pixel or a part of one, shows
 	// at each pixel something between what its neighbours showed; what came from nowhere, or went, is outside them.
 	if (reach > 0 && held_about) {
-		std::vector<size_t> differ;
-		std::vector<std::pair<int, int>> about;
+		// The four pixels beside a sample are asked first, and the rest of those about it only where they do not settle it:
+		// more pixels widen what a picture shows there, so what is within these is within them all. What a picture does not
+		// show about a pixel with them all has moved, whatever the other way says: the other is asked by the truth alone,
+		// whose measure is told.
+		struct Held {
+			size_t n;
+			std::array<std::array<float, 3>, 2> lo, hi; // what the earlier picture shows about it, and the later one
+			std::array<double, 2> out;
+		};
+		std::vector<Held> open;
+		std::vector<std::pair<int, int>> beside, rest;
+		for (int dy = -reach; dy <= reach; ++dy) {
+			for (int dx = -reach; dx <= reach; ++dx) {
+				if (dx != 0 || dy != 0) {
+					(std::abs(dx) + std::abs(dy) == 1 ? beside : rest).emplace_back(dx, dy);
+				}
+			}
+		}
 		for (size_t n = 0; n < at.size(); ++n) {
 			if (eye[n] > measure.moved) {
-				differ.push_back(n);
-				for (int dy = -reach; dy <= reach; ++dy) {
-					for (int dx = -reach; dx <= reach; ++dx) {
-						about.emplace_back(at[n].first + dx, at[n].second + dy);
-					}
-				}
+				const std::array<float, 3> &was = before.at(at[n].first, at[n].second), &now = after.at(at[n].first, at[n].second);
+				open.push_back({ n, { was, now }, { was, now }, { eye[n], eye[n] } });
 			}
 		}
-		if (!about.empty()) {
-			before.read(about, measure);
-			after.read(about, measure);
-			const size_t each = static_cast<size_t>((2 * reach + 1) * (2 * reach + 1));
-			// how far a colour is from what a picture shows about a pixel
-			const auto outside = [&](const std::array<float, 3> &c, const SmoothPicture &of, size_t from) {
-				std::array<float, 3> lo = of.at(about[from].first, about[from].second), hi = lo, near = c;
-				for (size_t i = 1; i < each; ++i) {
-					const std::array<float, 3> &v = of.at(about[from + i].first, about[from + i].second);
-					for (size_t k = 0; k < 3; ++k) {
-						lo[k] = std::min(lo[k], v[k]);
-						hi[k] = std::max(hi[k], v[k]);
+		// what these pixels of one picture add, and how far the other's sample is then from all it shows
+		const auto ask = [&](size_t which, const std::vector<std::pair<int, int>> &by) {
+			SmoothPicture &of = which == 0 ? before : after, &other = which == 0 ? after : before;
+			std::vector<std::pair<int, int>> about;
+			about.reserve(open.size() * by.size());
+			for (const Held &h : open) {
+				for (const auto &o : by) {
+					about.emplace_back(at[h.n].first + o.first, at[h.n].second + o.second);
+				}
+			}
+			of.read(about, measure);
+			size_t k = 0;
+			for (Held &h : open) {
+				for (size_t i = 0; i < by.size(); ++i, ++k) {
+					const std::array<float, 3> &v = of.at(about[k].first, about[k].second);
+					for (size_t c = 0; c < 3; ++c) {
+						h.lo[which][c] = std::min(h.lo[which][c], v[c]);
+						h.hi[which][c] = std::max(h.hi[which][c], v[c]);
 					}
 				}
-				for (size_t k = 0; k < 3; ++k) {
-					near[k] = std::clamp(c[k], lo[k], hi[k]);
+				const std::array<float, 3> &c = other.at(at[h.n].first, at[h.n].second);
+				std::array<float, 3> near = c;
+				for (size_t i = 0; i < 3; ++i) {
+					near[i] = std::clamp(c[i], h.lo[which][i], h.hi[which][i]);
 				}
-				return apart(c, near);
-			};
-			for (size_t d = 0; d < differ.size(); ++d) {
-				const size_t n = differ[d];
-				eye[n] = std::min(eye[n], std::max(outside(after.at(at[n].first, at[n].second), before, d * each), outside(before.at(at[n].first, at[n].second), after, d * each)));
+				h.out[which] = apart(c, near);
 			}
+		};
+		const auto settled = [&](bool moved_too) {
+			open.erase(std::remove_if(open.begin(), open.end(), [&](const Held &h) {
+				const double out = std::max(h.out[0], h.out[1]);
+				if (out > measure.moved && !moved_too) {
+					return false;
+				}
+				eye[h.n] = std::min(eye[h.n], out);
+				return true;
+			}),
+					open.end());
+		};
+		ask(0, beside);
+		ask(1, beside);
+		settled(false);
+		ask(0, rest);
+		if (!measure.exact) { // (outside all the earlier picture shows about it: it moved)
+			open.erase(std::remove_if(open.begin(), open.end(), [&](const Held &h) {
+				if (h.out[0] <= measure.moved) {
+					return false;
+				}
+				eye[h.n] = std::min(eye[h.n], h.out[0]);
+				return true;
+			}),
+					open.end());
 		}
+		ask(1, rest);
+		settled(true);
 	}
 	std::vector<SmoothMove::Tile> tiles;
 	tiles.reserve(corners.size());
@@ -557,7 +607,7 @@ SmoothMove smooth_move(SmoothPicture &before, SmoothPicture &after, const Smooth
 	const Rect screen{ 0, 0, measure.screen_w, measure.screen_h };
 	// the tiles under what differs
 	std::set<std::pair<int, int>> tiles;
-	const auto under = [&](Rect r) {
+	const auto under = [&](Rect r, std::set<std::pair<int, int>> &into) {
 		r.x0 = std::max(r.x0, screen.x0);
 		r.y0 = std::max(r.y0, screen.y0);
 		r.x1 = std::min(r.x1, screen.x1);
@@ -567,16 +617,63 @@ SmoothMove smooth_move(SmoothPicture &before, SmoothPicture &after, const Smooth
 		}
 		for (int ty = r.y0 / tile; ty <= (r.y1 - 1) / tile; ++ty) {
 			for (int tx = r.x0 / tile; tx <= (r.x1 - 1) / tile; ++tx) {
-				tiles.emplace(ty, tx);
+				into.emplace(ty, tx);
 			}
 		}
 	};
 	const Differs d = differs(a, b);
 	if (d.screen) {
-		under(screen);
+		under(screen, tiles);
 	}
 	for (const Rect &r : d.rects) {
-		under(r);
+		under(r, tiles);
+	}
+	// What does not differ itself, but may show something that does (through its glass, in its side), is asked first: four
+	// samples of a tile, and the whole tile where one of them differs. What differs is read in full where it stands.
+	std::set<std::pair<int, int>> seen;
+	if (only == nullptr) {
+		for (const Rect &r : d.seen) {
+			under(r, seen);
+		}
+		for (const auto &t : tiles) {
+			seen.erase(t);
+		}
+	} else {
+		for (const Rect &r : d.seen) {
+			under(r, tiles); // (asked for by its tile: read)
+		}
+	}
+	std::vector<std::pair<int, int>> differing; // (every tile that may differ: what was read of it before is not what it is)
+	for (const auto *each : { &tiles, &seen }) {
+		for (const auto &t : *each) {
+			differing.emplace_back(t.second * tile, t.first * tile);
+		}
+	}
+	if (!seen.empty()) {
+		std::vector<std::pair<int, int>> all, asked;
+		for (const auto &t : seen) {
+			all.clear();
+			samples_of(t.second * tile, t.first * tile, measure, all);
+			const size_t cells = static_cast<size_t>(std::lround(std::sqrt(static_cast<double>(all.size()))));
+			for (const size_t j : { cells / 4, cells * 3 / 4 }) {
+				for (const size_t i : { cells / 4, cells * 3 / 4 }) {
+					asked.push_back(all[j * cells + i]);
+				}
+			}
+		}
+		before.read(asked, measure);
+		after.read(asked, measure);
+		size_t at = 0;
+		for (const auto &t : seen) {
+			bool same = true;
+			for (int k = 0; k < 4; ++k, ++at) {
+				const std::array<float, 3> &p = before.at(asked[at].first, asked[at].second), &q = after.at(asked[at].first, asked[at].second);
+				same = same && (p == q || eye_difference(CieLab{ p[0], p[1], p[2] }, CieLab{ q[0], q[1], q[2] }) <= measure.moved);
+			}
+			if (!same) {
+				tiles.insert(t);
+			}
+		}
 	}
 	move.differ = d.own;
 	std::vector<std::pair<int, int>> corners;
@@ -591,7 +688,7 @@ SmoothMove smooth_move(SmoothPicture &before, SmoothPicture &after, const Smooth
 		for (const auto &t : tiles) {
 			corners.emplace_back(t.second * tile, t.first * tile);
 		}
-		after.carry(before, corners, tile); // (what was read where nothing differs is as it was)
+		after.carry(before, differing, tile); // (what was read where nothing differs is as it was)
 	}
 	if (corners.empty()) {
 		return move;
@@ -754,13 +851,6 @@ void SmoothWalk::frame(double seconds, bool halve) {
 		return;
 	}
 	const std::vector<std::pair<float, uint64_t>> differ = piece.move.differ;
-	if (std::getenv("LAB_SMOOTH_STUDY") != nullptr) {
-		std::printf("    frame at %.4f s:", piece.screen_s);
-		for (const auto &[body, kinds] : differ) {
-			std::printf(" %g:%llu", static_cast<double>(body), static_cast<unsigned long long>(kinds));
-		}
-		std::printf("\n");
-	}
 	const auto it = alike_.find(differ);
 	if (measure_.alike && it != alike_.end()) {
 		const int64_t seen = ++it->second.second;
@@ -798,6 +888,7 @@ bool SmoothWalk::held_to_truth(Piece &piece) {
 	tiles.resize(std::min(tiles.size(), static_cast<size_t>(std::max(1, measure_.confirm_tiles))));
 	SmoothMeasure truth = measure_;
 	truth.pixel = optics_truth;
+	truth.exact = true;
 	SmoothPicture before(piece.before->scene()), after(piece.after->scene());
 	bool held = false;
 	for (size_t k = 0; k < tiles.size() && !held; ++k) {

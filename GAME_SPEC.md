@@ -5218,7 +5218,7 @@ ramp, or the process behind it is made to unfold in time. `docs/TDD_526_SMOOTH.m
   of L\*, a\*, b\* between the least and the most of them), held both ways. A picture shifted by a pixel, or by a
   part of one, shows at each pixel something between what its neighbours showed: it has moved, not changed. What came
   from nowhere, or went, lies outside them. (Stage 529: those about a sample cost eight samples more, so they are read
-  only where the answer needs them: of a frame, for its tiles that differ most, until one of them moved by much; for
+  only where the answer needs them, the four beside it before the four at its corners: of a frame, for its tiles that differ most, until one of them moved by much; for
   three halvings; and where a halving ends. Between, what differs is followed, the most that can have moved.) A frame moved the picture by much where more than 4 samples of one tile
   moved: an edge that passes is a line of pixels, an area that flips is a tile.
 - **The mean scene.** What a frame's phase draws (bubbles, a flame's flicker, flocs, shimmer) is read as its mean,
@@ -5230,7 +5230,10 @@ ramp, or the process behind it is made to unfold in time. `docs/TDD_526_SMOOTH.m
   change at once.
 - **Only what differs is read.** Two scenes are compared by what each body is drawn from (its numbers, its lie, its
   shape, its sets of spectra, its image), whatever place those have in the tables; a sample under nothing that
-  differs is as it was. A half is read only where its whole frame moved a sample.
+  differs is as it was. A half is read only where its whole frame moved a sample. (Stage 529) A body may also show
+  another that differs, through its glass or in its side: a tile under such a body alone is asked by four of its
+  samples, and read whole where one of them moved. (What this can miss: a change seen only through another vessel, in
+  a patch of a tile that none of the four meets.)
 - **A hand's frames.** A resume point holds no hand, so a frame under a hand is played again on a screen made new,
   placed at the last frame with no hand at work and given every input and frame since, as the first screen recorded
   them (§13.9). In a piece of a frame the pointer is as far along its way as the piece ends: a hand moves through a
