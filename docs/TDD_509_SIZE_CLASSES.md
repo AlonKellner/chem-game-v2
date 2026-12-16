@@ -73,6 +73,16 @@ a volume, equal spheres have the most area). Two constants were set with it, and
 The nucleation of the pentahydrate (Sheng 2012's induction times) is of the first crystal alone: not touched, its test
 passes.
 
+**Slow cooling against fast** (`test_solution.cpp`, 12 hours; a long entry the commit gate does not run, found at the merge).
+Slow still gives fewer, larger crystals, by less. A nucleus grows from its own size, so the salt stays in solution longer
+and both coolings start more. The test's bounds stood just under the old ratios and are set by these:
+
+| Sizes a solid keeps | Slow | Fast | Fast / slow | The slow's size over the fast's |
+|---|---|---|---|---|
+| one (before) | 375 | 421 | 1.12 | 1.039 |
+| eight | 414 | 452 | 1.09 | 1.030 |
+| sixty-four | 422 | 458 | 1.085 | 1.028 |
+
 **What the experiments read** (each against its record on Stage 500's build).
 
 Within resolution or digest for digest: seed (0.62 of a resolution), yield, gravimetric, settle_or_spin, prepare, hydrate,

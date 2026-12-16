@@ -2181,8 +2181,8 @@ alone is its state, and all it does is what it did.
 Growth and nucleation compete for the same supersaturation, so slow cooling gives fewer, larger
 crystals and fast cooling more, smaller ones, without a rule saying so. With the measured rates
 (Stage 23) crystals start rarely, and keep starting for as long as the solution stays
-supersaturated, while the salt reaches the few there are by diffusion: the difference is some
-tenths, and a crop of millimetre crystals takes about two hours to come out near room
+supersaturated, while the salt reaches the few there are by diffusion: the difference is about
+a tenth (Stage 509), and a crop of millimetre crystals takes about two hours to come out near room
 temperature.
 
 **The four forms of the salt.**
