@@ -31,6 +31,41 @@
   - The records of the 29 Bunsen experiments and the two sessions moved, approved by the user on 2026-12-15: no report's answer by more than a
     part of its tolerance.
 
+## 0.527.2 (2026-12-16, Stage 521; a fuller picture where the frame has room, without the hitch)
+
+- `docs/TDD_521_LIFTS_IN_TURNS.md` (T-REN-ZOOM-10; GAME_SPEC §12.3, §18 O40; R-GPU-5, R-GPU-1). The lab is as it was.
+  - **The limits on the rays are lifted a tile of the screen at a time**, as many pixels a frame as the frames bear, and the
+    fuller picture is judged once its pixels have settled. It was judged by the frames that traced it, and taken back.
+  - **Le Chatelier's tubes are drawn with fewer limits** at the fit, 1.6x and 2.4x, within the target; they had all five.
+    The slowest frame as they settle at the fit: 20 ms from 34.
+  - **A view come closer starts with the limits on**, and they are lifted once it has settled: arriving at 1.6x 6.4 to 7.4
+    ms a frame from 8.3 to 8.9.
+  - A level of the picture is kept where its frames keep 120 a second on the mean; frames a tenth over had passed.
+
+## 0.527.1 (2026-12-16, Stage 526; nothing on the bench changes at once: the invariant and what checks it)
+
+- `docs/TDD_526_SMOOTH.md` (R-SMOOTH-1; GAME_SPEC §12.8, §18 SM1, UX8). The game plays as it did: no digest, record or
+  picture moved, and no experiment is held to the new invariant yet.
+  - **A new invariant: seen slowly enough, everything on the bench changes gradually.** A play is checked frame by
+    frame. A frame that moves the picture by much is played again in two halves, and so on down to a tick of the lab's
+    clock (17 ns). What still changes within one tick changed at once.
+  - **The few things allowed to change at once are named in `data/smooth.json`**, each with why: the room's light switch
+    and an instrument's display.
+  - `chem_tool smooth ID` walks an experiment played as a person plays it and writes a picture of each finding.
+  - **Found on its first walk:** a bottle picked up is drawn a few pixels aside at once, and a vessel in hand moves in
+    hops of a millimetre (three pixels). Neither is mended here.
+  - **A first survey of four experiments** also found that a thing taken from the cabinet or put away is there or
+    gone at once, and that the tripod under a beaker goes from the picture during the step "Two low flames". None is
+    mended here.
+  - A walk costs about ten seconds a finding, too much for a gate. Cutting that comes before any experiment is held.
+
+## 0.527.0 (2026-12-16, Stage 527; the pour panel's pour no longer stops the picture)
+
+- `docs/TDD_527_POUR_BESIDE.md` (GAME_SPEC §13.1; R-GPU-5). The lab is as it was: every digest, record and session.
+  - **Pressing Pour no longer freezes the screen** while the lab works the pour out (up to 2 s, in titrations,
+    calorimetry and dilutions). The frames go on, and the pour is seen as it runs.
+  - What the hand or the keys do meanwhile is done after it, in order. A recording and its replay are the same session.
+
 ## 0.525.0 (2026-12-16, Stage 525; a step costs what its cells hold, whatever the size of the table)
 
 - `docs/TDD_525_COST_BY_WHAT_IS_HELD.md` (T-FND-5; R-GEN-4, R-CORE-2; GAME_SPEC §19 "Cost by what a cell holds"). No behaviour

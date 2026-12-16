@@ -83,6 +83,7 @@ public:
 	const std::string &missed() const { return missed_; }
 	// the picture to take after the frame last given ("" for none), and a command that was refused ("" for none)
 	const std::string &shot() const { return shot_; }
+	void held() { shot_.clear(); } // (Stage 527) a frame in which the play waits: its step's picture asked once
 	const std::string &refused() const { return refused_; }
 	// (Stage 311) how the last person step's run ended: "" played to its end, "stopped" at its seconds, else why it
 	// failed (a gesture missed or refused, a wait too long, the lab failed)

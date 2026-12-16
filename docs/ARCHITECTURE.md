@@ -567,6 +567,7 @@ paragraph: a line break inside one reads as a space.
   that scene drew it, each body found as it was before its tags are made. `src/optics_pixel_host.inc`'s
   `OPTICS_KEEP_HOOK`: a step's later "held" leaves its first read's reason. `hosts/headless/retrace.cpp` names every
   row of a set (a static_assert on their count).
+- (Stage 521, `docs/TDD_521_LIFTS_IN_TURNS.md`) `governor.hpp`: `LiftTurns` (how much of the screen has taken a lift up, its pace by the frames), `Detail::settling` (a lift judged once settled, a level kept on the mean of 48 frames, level 0 for a closer view), `Governor::lift` and `answered`, `check_lifts` (O40 (e)).
 - (Stage 484, `docs/TDD_484_LIMITS_BY_THE_FRAME.md`) `governor.hpp`: `RayLimits` (the five limits on a ray: as made, Stage
   465's) and `Detail` (the level they are lifted to, held to the frame: `limits(level)`, `frame(frame_ms, cpu_ms, whole,
   load)`: the next frame's level, a lift through every step not known to fail under the load, tried after frames kept
@@ -595,6 +596,11 @@ paragraph: a line break inside one reads as a space.
   shown. `hosts/godot`: the side screens' composing, passes and painting counted in the frame's CPU parts (the
   governor's too); the font's kept texts 2,048. `hosts/headless/compose.cpp`: `study compose` composes the two side
   screens while they are shown.
+- (Stage 527, `docs/TDD_527_POUR_BESIDE.md`) A command that runs the lab's time itself, beside the frames: `ui.cpp`:
+  `act_beside` (the pour panel's, `ui_press.cpp`), `run_beside` (on the stepping thread), `finish_beside`, `kept_for_later`
+  (a pointer, a key, the view's calls), `frame_beside`; `Ui::command_running`, `cg_ui_command_running` (the host leaves
+  its housekeeping out meanwhile; a play waits). `lab.hpp`: `Lab::command` with `after_step`. A frame of no steps
+  (`replay_cut` 0) owes none. Tests: `test_threaded.cpp`, `test_screen_replay.cpp`.
 - (Stage 512, `docs/TDD_512_NOTHING_WAITS.md`) `ui_side.cpp`: `side_screen`, which the host asks every frame, waits for
   no step. `ui.cpp`: `step_batch` makes the labs' views after its steps (`Batch::taken`, `view_ms` counted in the
   thread's most), `ui_notebook.cpp`'s `refresh_face` takes them by their stamps; `Ui::views_made` (what the screen's
@@ -643,6 +649,10 @@ paragraph: a line break inside one reads as a space.
 - (Stage 483, `docs/TDD_483_COMBUSTION_FLAME.md`) `src/sim.cpp`'s `conduct_heat_once`: a passing cell's rated reactions' heat a source over the step (`ts`, `source`; not a cell at a phase change); `native/game/src/lab.cpp`: a spirit burner's zone and wick top `passing`; `data/converge/combustion.json`.
 - (Stage 497, `docs/TDD_497_HOT_CELLS.md`) `sim.hpp`: `GUIDE_KELVIN_AT`; `src/sim.cpp`'s `guide_after`: a cell's temperature limit grows as T² above it; `data/converge/magnesium_oxide.json`.
 - (Stage 507, `docs/TDD_507_BURNED_AS_IT_COMES.md`) `src/sim.cpp`: `Simulation::burned_in`, what the gases a cell's rated reactions burned in the step add to its mouth's exchange (`exchange_gases`).
+- (Stage 526, `docs/TDD_526_SMOOTH.md`, GAME_SPEC §12.8, §18 SM1) `smooth.hpp` (`src/smooth.cpp`): `SmoothMeasure` (tiles, cells, the eye metric's limit, the samples of a tile, the reach a shift is held within, the share a half that only moves stays under); `smooth_first` (a pixel's first frame); `SmoothPicture` (the mean scene and its samples read once, `carry`); `smooth_move` (two pictures held: only the tiles under what differs, `differs`, each body by what it is drawn from, `Sets`, `shape_differs`; a sample outside what the other picture shows about it, both ways); `SmoothTimeline` (marks, `back`, `frame`, the shortest frame); `SmoothWalk` (`frame`, `refine`: halves, the larger first; `held_to_truth` at a tick); `SmoothReport`, `SmoothFound`; `smooth_causes`, `smooth_known_causes` (what `data/smooth.json` may name); `check_SM1`.
+  `smooth_screen.hpp` (`src/smooth_screen.cpp`): `SmoothScreen`, a playing `Ui` as a timeline: it records, a `Base` where no hand was at work (the lab copied, the screen's work, its frames' debt) with every `Step` since (its inputs from the journal, its length); `place` a screen made new at a base and given its steps, `piece` a share of a frame with the pointer along its way.
+  `ui.hpp`: `Ui::hand_busy` (a hand at work: what a resume point does not hold).
+
 ## `native/capi/`
 
 - `chem_api.h`: the game behind a plain C ABI (size-prefixed structs, borrowed views, statuses).
@@ -672,6 +682,7 @@ paragraph: a line break inside one reads as a space.
   Stage 484: `cg_ui_frame_detail(ui, frame_ms, cpu_ms, load)` (the next frame's level of the rays' limits; called before `cg_ui_frame_cost`, which leaves the rays' budget as it is while the level is over 0), `cg_ui_ray_limits(ui, &cg_ray_limits)` (the level's five limits, the lifts' tag and their count), `CG_RAY_LEVELS`.
   Stage 511: `cg_ui_set_rays_asked(ui, points, arriving)` (what the pixels asked of the rays' budget some frames before, and whether the view was still arriving; before `cg_ui_frame_detail`).
   Stage 517: `cg_optics_light(history, estimate, pixels)` (a host's own images of the pass held to O45).
+  Stage 521: `cg_ray_limits.lift_share` (how much of the screen has taken the last lift up, a frame further at each `cg_ui_frame_detail`); while a lift settles its frames are `cg_ui_frame_cost`'s.
   Stage 201: `CG_OPTICS_KEPT_VECS` 59 (a kept beam's walls). Stage 281: 64 (the body a beam's later branch met next). Stage 382: 66 (the gas a beam's middle ray crossed).
   Stage 164: `cg_ui_set_threaded(ui, on, most_ms)` (the lab's steps on a thread of their own: a frame returns and the screen is painted while they run; any other call waits for them first; past the budget they go on to `most_ms` while no call waits) and `cg_ui_waits` (how many calls waited).
   Stage 231: retired `cg_ui_student`, `cg_ui_set_student`, `cg_ui_take_submit_asked`, `cg_ui_submission`, `cg_ui_take_merge_asked`, `cg_ui_merge_notebook`, `cg_ui_take_class_asked`, `cg_ui_class_*`, `cg_ui_take_class_watch`, `cg_class_state`, `cg_class_watch`.
@@ -727,6 +738,8 @@ paragraph: a line break inside one reads as a space.
   Stage 465 (`docs/TDD_465_ZOOM_MEASURED.md`): `study pass --limits` (`pass_limits.cpp`: the per-pixel source built a third time, for this host alone, as `optics_single.cpp` under other names with `OPTICS_LIMITS_HOST`: a study's limits on a ray and its one-way knob read from the environment, `LAB_TRACE_MOST`, `LAB_TRACE_TURNS`, `LAB_BENT_MOST`, `LAB_MEMBERS_BENT`, `LAB_LEGS`, `LAB_NODES`, `LAB_ONE_WAY`; `OpticsFrames::single_from` puts it in the single build's place; ctest `pass_limits`, `tools/test_pass_limits.sh`); `study retrace --play FILE` (any play) and `--after N` (the frames its last view takes to settle); `data/plays/zoom.json`, `zoom_beaker.json`.
   Stage 484: `study pass --limits --level N` (the limits of `lab::Detail`'s level N from the start) and `--lift MARK` (lifted to none as that mark begins, the lifts' tag moved; `--lift-untagged`: not, the test's own) and `--lower MARK` (the level's again, the tag as it is; `--lower-tagged`: moved, a study's); `pass_limits.cpp`'s `optics_limits_set` (the limits build's five and its tag are variables set between frames, `optics_pixel_host.inc`); ctest `pass_limits` holds level 0 to the frames with none, a lift at rest to them, and a lowering to no more rays and no worse a picture than level 0's.
   Stage 517: `study pass --region X,Y,W,H` (that part of the screen alone, `--rays` its own budget; with `--against` how far its pixels lie by how many points each has), every mark held to O45; `data/plays/zoom_seams.json` (the seams of three tubes at 6x, ctest `pass_limits`).
+  Stage 521: `study pass --limits --lift MARK --lift-turns N` (the lift taken up over N of the frames made).
+- (Stage 526) `smooth ID... [--frames N] [--seconds S] [--tile PX] [--cell PX] [--moved E] [--most N] [--reach PX] [--scaling R] [--budget N] [--no-confirm] [--truth] [--shots DIR] [--dry] [--json]` (`smooth.cpp`): an experiment played as a person plays it and walked for what changes at once (`lab/smooth.hpp`, `lab/smooth_screen.hpp`), each found printed with its step, body and tile, the first six pictured before and after by the truth and marked on the screen; `LAB_SMOOTH_STUDY=1` what was read and why, and the dearest frames. `bent.cpp`'s `write_png` is the tool's.
 
 ## `native/hosts/godot/`
 
@@ -758,6 +771,7 @@ paragraph: a line break inside one reads as a space.
   Stage 511: `kept_tiles.hpp` (`KeptTiles`, the standard library alone; O44): each pixel's kept record by its tile of the screen (8 by 8 pixels), one whatever rectangles lie over it; the tiles' slots after the rectangles in their buffer (`kept_record` in the shader), the pool grown by a copy; Stage 382's `kept_base_` and `union_area` retired. `arrived`, `arrived_turn` (a view come to rest traced `ARRIVED_A_FRAME` 12,288 pixels a frame; `LAB_ARRIVED_TURNS=0`: at once, for timing); `ask_back`, `take_asked`, `rays_asked`, `arriving` (the totals read back without waiting), told to the governor each frame (`cg_ui_set_rays_asked`; `LAB_RAYS_ASKED=0`: not); `LAB_PLAY_SERIES` prints what was asked.
   Stage 518: the lean pass takes a pixel's key to the one of now where its beam stands (`key_stood`), before it asks whether it is done; a correction's job carries where its ray flew, which the finishing pass takes into the beam's record; `moved_turn`'s stride by a count kept from frame to frame (`total[12]`, the exposure's pass; binding 9 now sixteen words).
   Stage 517 (`docs/TDD_517_FALSE_LIGHT.md`): a job carries its kept beam's place in the pool as two whole numbers (`beam_place_put`, `beam_place`, in the per-pixel source; v2.w and v5.w); `OpticsCompute::pixels_held` (the GPU's history and estimate read back), held to O45 at every picture a play takes (chem_lab.cpp).
+  Stage 521 (`docs/TDD_521_LIFTS_IN_TURNS.md`): a lift taken up tile by tile: `lifts_at` (the per-pixel source: the lifts' tag where a point is, by the share of the screen lifted; a corner's with the first tile it touches), the share in `params.room.x`, which only a view's change reads otherwise; LAB_LIFT_TURNS=0: at once, for timing.
   Stage 464: a pixel whose own kept record no longer holds (`record_moved`, the step's: its record its own, `head.z` the pixel, whatever shape its rays found) is traced again in turns by the lean pass (`moved_turn`, `turn_of`): at most `MOVED_A_FRAME` 4,096 a frame, by the count of the frame before (the ask buffer's fourth pair, `total[7]`/`total[8]`, binding 9 now nine words; `unsettled()` counts them), each at least one frame in `MOVED_STRIDE_MOST` 4; not a history starting again (its key cleared) nor at a new exposure. `LAB_MOVED_TURNS=0`: none, for timing.
   Stage 253: `LAB_TWICE` asks the source's `OPTICS_TWICE_ASKED` (a study's; bit 256 the parts pass's band read twice).
   Stage 280: `OpticsCompute::set_frame_seconds`: the exposure's step the seconds the host gave the frame (`ChemLab::frame_seconds_`: `delta`, a play's 1/120 s), not the machine's clock between runs; the side passes' and the demo's too.
@@ -1161,3 +1175,4 @@ paragraph: a line break inside one reads as a space.
   GAME_SPEC.md's Version line alone keeps the train's line.
 - (Stage 486, `docs/TDD_486_JOBS_A_RUNNER_RAN.md`) `tools/ci.py ran` (a job a runner ran); `jobs_of` counts only those,
   kept as `ci_usage/<id>.v2.json`.
+- (Stage 526) `smooth.json` (chem-smooth/1): what is declared to change at once, each by the cause the game knows it by, with what and why (GAME_SPEC §12.8): `room_lights`, `displays`.

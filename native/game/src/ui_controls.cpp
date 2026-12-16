@@ -593,6 +593,10 @@ auto Ui::Impl::type_amount(Ui::Key key, uint32_t codepoint) -> void {
 auto Ui::Impl::act(const json &command) -> bool {
 	std::string why;
 	const bool ok = lab->command(command.dump(), why);
+	return acted(ok, why);
+}
+
+auto Ui::Impl::acted(bool ok, const std::string &why) -> bool {
 	// (Stage 300, §13.20) a pair's: the gesture goes on as the lab drawn took it; each lab's refusal said on its own screen
 	const std::optional<Reason> ideal = lab->ideal() != nullptr ? lab->ideal_refusal() : std::nullopt;
 	const std::string real_says = ok ? std::string() : why, ideal_says = ideal ? say_of(*ideal) : std::string();

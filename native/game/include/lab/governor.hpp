@@ -79,13 +79,20 @@ public:
 	// the frame is one of a view just come to rest, its pixels still traced in turns
 	double frame(double frame_ms, double cpu_ms, double load = 0.0, double asked = -1.0, bool arriving = false);
 	// (Stage 496) One that is a level of detail's (Detail, below: its misses lower the level, the budget stays): where it
-	// kept the target the budget holds for its load, and a closer view's growth is counted from there
-	void lifted(double frame_ms, double cpu_ms, double load);
+	// kept the target the budget holds for its load, and a closer view's growth is counted from there. (Stage 521) A budget
+	// a lift's settling lowered is raised again by such frames, as by any that spend it
+	double lifted(double frame_ms, double cpu_ms, double load, double asked = -1.0);
+	// (Stage 521) the limits on a ray were lifted: its pixels ask anew, of rays that cost more. A settled view's budget is
+	// whole for want of asks, not because a frame that spends it keeps the target (a vessel of 3,000 pixels: one frame of
+	// 42 ms on a modelled GPU), so the lift begins with the floor's points and is raised as its frames keep it
+	double lift();
 	double points() const { return points_; }
 	double ceiling() const { return ceiling_; }
 	double target_ms() const { return target_ms_; }
 	// whether it is holding the budget under its ceiling now (what a player is shown, GPU_QUALITY §4.4)
 	bool lowered() const { return points_ < ceiling_; }
+	// (Stage 521) whether no fewer rays can answer a miss now: the budget at its floor, or held after a cut that bought nothing
+	bool answered() const { return points_ > FLOOR && hold_ <= 0; }
 	// (Stage 511) whether the pixels asked, and were given it all: the budget holds nothing back though it is lowered
 	bool unspent(double asked) const { return rules_.by_asked && asked >= 0.0 && asked < SPENT * points_; }
 
@@ -155,6 +162,12 @@ struct RayLimits {
 // four times as long (to a minute), so a steady load tries a level it cannot afford ever more rarely. A load fallen
 // by a quarter is a new one: what failed under the old is forgotten. Frames missed under a load come by itself (a
 // closer view, a pour) lower the level the same way, to level 0 at the lowest, where the rays' governor takes over.
+// (Stage 521) A lift is judged by its settled frames. Its pixels are traced again in turns and then ask for their
+// corrections: a load of its own, as a view come to rest is, whose frames say nothing of what the level costs once it has
+// settled (Le Chatelier's tubes at the fit: lifted to none, frames of 14 to 32 ms for half a second, under 6 after; judged
+// by those, every lift was taken back). So after a lift nothing is judged while its pixels are traced, nor while they ask
+// for all the rays' budget gives: those frames are the rays' governor's. A lift whose corrections are not in within
+// SETTLE_MOST_MS, or whose frames miss with the budget at its least, is one the frame does not afford.
 class Detail {
 public:
 	static constexpr int LEVELS = 5;
@@ -171,6 +184,11 @@ public:
 	// it), are that lift's; under another (a view come closer) they are the load's
 	static constexpr double BLAME_MS = 5000.0;
 	static constexpr double MOVED = 0.25; // a load moved by this share is another load
+	// (Stage 521) and a level is kept where its frames keep the target on the mean: the last MEAN_FRAMES of them, each
+	// counted half a refresh over at the most, no more than EVEN of it (TREND alone let a steady 9.2 ms stand for 8.33)
+	static constexpr int MEAN_FRAMES = 48;
+	static constexpr double EVEN = 1.03;
+	static constexpr double SETTLE_MOST_MS = 4000.0; // (Stage 521) how long a lift's corrections may take the whole budget
 	// what each lift multiplies a frame's rays by, about (TDD 465 §3, the tubes seen close): a lowering's aim alone
 	static constexpr double STEP[LEVELS - 1] = { 1.3, 1.35, 1.5, 1.4 };
 
@@ -179,6 +197,8 @@ public:
 		bool lifts = true;
 		bool lowers = true;
 		bool backs_off = true; // a lift taken back waits longer before the next
+		bool settles = true; // (Stage 521) a lift is judged once its pixels have settled (Stage 484: from its fourth frame)
+		bool answers = true; // (Stage 521) and at once where the rays' budget has no answer to its misses
 	};
 
 	// The limits at a level: 0, Stage 465's five; 1, the meetings (sixteen a body, four turnings back); 2, the branch
@@ -189,8 +209,12 @@ public:
 	explicit Detail(double target_ms = 0.0) : Detail(target_ms, Rules{}) {}
 	Detail(double target_ms, Rules rules);
 
-	// One frame's measure. Returns the level the next frame's rays are traced at.
-	int frame(double frame_ms, double cpu_ms, bool whole, double load);
+	// One frame's measure. Returns the level the next frame's rays are traced at. (Stage 521) `tracing`: a lift's pixels are
+	// still being traced again; `least`: the
+	// rays' budget has no answer to a miss (Governor::answered: at its floor, or a cut of it bought nothing)
+	int frame(double frame_ms, double cpu_ms, bool whole, double load, bool tracing = false, bool least = false);
+	// (Stage 521) whether the last lift's pixels have yet to settle: the frame is the rays' governor's
+	bool settling() const { return settling_; }
 	int level() const { return level_; }
 	int lifts() const { return lifts_; } // how many lifts were made
 	// what a pixel keeps of its rays is a lower level's where this moved: they are traced again (and a pixel at rest
@@ -204,10 +228,14 @@ private:
 	int level_ = 0, lifts_ = 0, tag_ = 0, skip_ = 0;
 	int lifted_to_ = -1, lifted_from_ = 0; // the level the last lift made (and from), while no lowering has answered it
 	double since_lift_ms_ = 0.0, kept_ms_ = 0.0, lift_load_ = 0.0;
+	bool settling_ = false; // (Stage 521)
+	double settle_ms_ = 0.0; // since its last pixel was traced
 	double wait_ms_[LEVELS - 1], fail_load_[LEVELS - 1] = {};
 	bool recent_missed_[Governor::WINDOW] = {};
 	double recent_over_[Governor::WINDOW] = {}; // a missed frame's time over what it could reach
 	int recent_at_ = 0;
+	double even_[MEAN_FRAMES] = {}; // (Stage 521)
+	int evens_ = 0; // how many since the level was set
 	void forget();
 };
 
@@ -222,5 +250,46 @@ private:
 // failed, starting "O40".
 constexpr int DETAIL_LIFTS_MOST = 2;
 std::string check_detail(Detail detail, double base_ms, double rays_ms, const double mult[Detail::LEVELS], double cpu_ms, bool vsync = true, int frames = 14400, int settle = 3600, int change = 0, double rays2_ms = 0.0, int hitch = 0);
+
+// How much of the screen has taken the last lift up (Stage 521, GAME_SPEC §12.3 "A lift is taken up in turns"): PIXELS of
+// those read by rays a frame, as many as are traced again in some 2 ms at level 0 (Stage 464's share of moved pixels), and
+// half as many after each frame that misses, down to SLOWEST (a higher level's cost more: 5 ms of them, and a level
+// the frame keeps once it has them would be refused for its own tracing); a tenth more after each that keeps.
+class LiftTurns {
+public:
+	static constexpr double PIXELS = 4096.0, SLOWEST = 1024.0;
+	static constexpr int FRAMES_MOST = 480; // however many pixels
+	void begin() {
+		share_ = 0.0;
+		pace_ = PIXELS;
+	}
+	// one frame made with `load` pixels read by rays, the frame before it within its target (`kept`); the share that has
+	// taken it up in that frame
+	double frame(double load, bool kept = true) {
+		if (share_ < 1.0) {
+			pace_ = kept ? (pace_ * 1.1 < PIXELS ? pace_ * 1.1 : PIXELS) : (pace_ * 0.5 > SLOWEST ? pace_ * 0.5 : SLOWEST);
+			const double step = load > pace_ ? pace_ / load : 1.0;
+			share_ = share_ + (step > 1.0 / FRAMES_MOST ? step : 1.0 / FRAMES_MOST);
+			share_ = share_ > 1.0 ? 1.0 : share_;
+		}
+		return share_;
+	}
+	double share() const { return share_; }
+	bool slowest() const { return pace_ <= SLOWEST; }
+
+private:
+	double share_ = 1.0, pace_ = PIXELS;
+};
+
+// O40 (e) (GAME_SPEC §18; Stage 521): the two held together, as a host runs them. A settled frame at level k costs
+// base_ms + rays_ms * mult[k]; a pixel a lift traces again costs trace_ms * mult[k] a thousand, and then asks `asks` points
+// of the rays' budget, per_k * mult[k] ms a thousand spent. Over `frames` frames from level 0: the mean level over the last
+// quarter is no more than half a level under the highest that keeps the target with its pixels' corrections at the rays'
+// least budget (one that keeps it only with none left misses it until then), nor over the highest whose settled frames
+// keep it, and the frames of the lifts (from each to its settling) are within `LIFT_FRAMES` of the target on the mean,
+// with no more than LIFT_MISSES in a row a quarter over it (where level 0 keeps it at the rays' least). "" when it holds, else what failed ("O40").
+constexpr double LIFT_FRAMES = 1.3;
+constexpr int LIFT_MISSES = 24; // the most frames in a row a quarter over the target (a little over it is EVEN's to find): a fifth of a second
+std::string check_lifts(Detail detail, Governor governor, double load, double base_ms, double rays_ms, const double mult[Detail::LEVELS], double trace_ms, double asks, double per_k, double cpu_ms = 3.0, int frames = 4800);
 
 } // namespace lab
