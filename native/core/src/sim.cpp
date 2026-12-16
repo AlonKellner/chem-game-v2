@@ -4492,6 +4492,10 @@ void Simulation::guide_before() {
 				}
 			}
 		}
+		guide_liquid_mask_.assign(static_cast<size_t>(species_table.species_count()), 0);
+		for (size_t k = 0; k < std::min<size_t>(guide_vapour_liquid_.size(), 32); ++k) {
+			guide_liquid_mask_[static_cast<size_t>(guide_vapour_liquid_[k])] |= uint32_t{ 1 } << k;
+		}
 	}
 	for (size_t c = 0; c < cells; ++c) {
 		GuideCell &g = guide_cells_[c];
@@ -4548,14 +4552,10 @@ void Simulation::guide_after() {
 				}
 			}
 		}
-		const size_t bits = std::min<size_t>(guide_vapour_liquid_.size(), 32);
 		for (size_t c = 0; c < cells; ++c) {
 			const SparseCounts &amount = guide_cells_[c].amount;
 			uint32_t mask = 0;
-			for (size_t k = 0; k < bits; ++k) {
-				const auto l = static_cast<size_t>(guide_vapour_liquid_[k]);
-				mask |= l < amount.size() && amount[l] > 0 ? uint32_t{ 1 } << k : 0;
-			}
+			amount.each([&](size_t s, int64_t n) { mask |= n > 0 ? guide_liquid_mask_[s] : 0; });
 			if (mask == 0) {
 				continue;
 			}

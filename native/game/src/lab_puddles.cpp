@@ -100,16 +100,9 @@ auto Lab::Impl::set_puddles() -> void {
 		// each change of phase of the table's from one liquid, or one gas dissolved, to one gas: whose condensed form it holds
 		// or whose gas the air does, and that is defined in it (no dissolved gas in a puddle with no solvent)
 		changes.clear();
-		for (size_t ri = 0; ri < reactions().size(); ++ri) {
+		for (const size_t ri : phase_changes) {
 			const std::span<const Term> terms = reactions()[ri].terms();
-			if (terms.size() != 2) {
-				continue;
-			}
 			const Term &l = terms[0].nu < 0 ? terms[0] : terms[1], &g = terms[0].nu < 0 ? terms[1] : terms[0];
-			const Phase condensed = table().species(l.species).phase;
-			if (l.nu != -1 || g.nu != 1 || (condensed != Phase::Liquid && condensed != Phase::Aqueous) || table().species(g.species).phase != Phase::Gas) {
-				continue;
-			}
 			const size_t li = static_cast<size_t>(l.species.index), gi = static_cast<size_t>(g.species.index);
 			if (li >= c.amount.size() || gi >= around.amount.size() || (c.amount[li] <= 0 && around.amount[gi] <= 0) || vapour_over(c, terms, k) < 0.0) {
 				continue;

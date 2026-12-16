@@ -201,7 +201,8 @@ std::optional<double> Lab::Impl::ph_in_water(const Item &item, const CellState &
 		}
 		// its solids, 1 g of them as they stand together, in 100 g of water (no liquid: one holding a liquid has its own pH)
 		double grams = 0.0;
-		for (int s = 0; s < t.species_count(); ++s) {
+		for (size_t k = cell.amount.first(); k < cell.amount.size(); k = cell.amount.after(k)) {
+			const auto s = static_cast<int32_t>(k);
 			const chem::Phase phase = t.species(SpeciesId{ s }).phase;
 			if (cell.amount[static_cast<size_t>(s)] > 0 && (phase == chem::Phase::Liquid || phase == chem::Phase::Aqueous)) {
 				return std::nullopt;
@@ -215,11 +216,11 @@ std::optional<double> Lab::Impl::ph_in_water(const Item &item, const CellState &
 		}
 		CellState flask;
 		flask.amount.assign(static_cast<size_t>(t.species_count()), 0);
-		for (int s = 0; s < t.species_count(); ++s) {
-			if (t.species(SpeciesId{ s }).phase == chem::Phase::Solid) {
-				flask.amount[static_cast<size_t>(s)] = std::llround(static_cast<double>(cell.amount[static_cast<size_t>(s)]) / grams);
+		cell.amount.each([&](size_t s, int64_t n) {
+			if (t.species(SpeciesId{ static_cast<int32_t>(s) }).phase == chem::Phase::Solid) {
+				flask.amount[s] = std::llround(static_cast<double>(n) / grams);
 			}
-		}
+		});
 		flask.amount[static_cast<size_t>(water.index)] = std::llround(100.0 / (static_cast<double>(t.molar_mass_ug(water)) * 1e-6) / chem::MOL_PER_QUANTUM);
 		double joule = 0.0;
 		if (!chem::energy_at(t, flask, nullptr, 298.15, joule)) {
@@ -1072,22 +1073,19 @@ auto Lab::Impl::cloud_into(const Item &x, ItemView &v) const -> void {
 		src.light_kg_s += own * (air_molar - mass);
 		src.gases.push_back(cloud::Source::Gas{ id.index, mol_s, xa, xb });
 		// a liquid's vapour: the table's liquid of the same atoms
-		for (size_t l = 0; l < in.amount.size(); ++l) {
-			const chem::SpeciesDef &liquid = t.species(SpeciesId{ static_cast<int32_t>(l) });
-			if (liquid.phase == Phase::Liquid && !liquid.wall && liquid.has_thermo && d.has_thermo && liquid.atoms == d.atoms && liquid.molar_volume > 0.0) {
-				cloud::Vapour vapour;
-				vapour.mol_s = mol_s;
-				vapour.x_mouth = xa;
-				vapour.x_room = xb;
-				vapour.dh = d.hf - liquid.hf;
-				vapour.ds = d.s0 - liquid.s0;
-				vapour.dcp = d.cp - liquid.cp;
-				vapour.molar_kg = mass;
-				vapour.liquid_kg_m3 = mass / liquid.molar_volume;
-				vapour.water = id == builtin::steam;
-				src.vapours.push_back(vapour);
-				break;
-			}
+		if (const SpeciesId l = t.liquid_of(id); t.has(l)) {
+			const chem::SpeciesDef &liquid = t.species(l);
+			cloud::Vapour vapour;
+			vapour.mol_s = mol_s;
+			vapour.x_mouth = xa;
+			vapour.x_room = xb;
+			vapour.dh = d.hf - liquid.hf;
+			vapour.ds = d.s0 - liquid.s0;
+			vapour.dcp = d.cp - liquid.cp;
+			vapour.molar_kg = mass;
+			vapour.liquid_kg_m3 = mass / liquid.molar_volume;
+			vapour.water = id == builtin::steam;
+			src.vapours.push_back(vapour);
 		}
 	}
 }

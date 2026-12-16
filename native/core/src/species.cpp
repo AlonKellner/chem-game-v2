@@ -6,6 +6,7 @@
 #include <array>
 #include <atomic>
 #include <cmath>
+#include <numeric>
 #include <utility>
 
 namespace chem {
@@ -452,6 +453,20 @@ std::optional<SpeciesTable> SpeciesTable::make(std::vector<ElementDef> elements,
 	table.solution_ = std::move(solution);
 	// (Stage 341) every change with temperature fitted to the excess's two functions of T (GAME_SPEC §10)
 	warm_terms(table.solution_);
+	// (Stage 525) what is looked up by: the ids in order, each gas's liquid
+	table.by_id_.resize(table.species_.size());
+	std::iota(table.by_id_.begin(), table.by_id_.end(), 0);
+	std::sort(table.by_id_.begin(), table.by_id_.end(), [&](int32_t a, int32_t b) { return table.species_[static_cast<size_t>(a)].id < table.species_[static_cast<size_t>(b)].id; });
+	table.liquid_of_.resize(table.species_.size());
+	for (size_t s = 0; s < table.species_.size(); ++s) {
+		const SpeciesDef &d = table.species_[s];
+		for (size_t l = 0; d.phase == Phase::Gas && d.has_thermo && table.liquid_of_[s].index < 0 && l < table.species_.size(); ++l) {
+			const SpeciesDef &liquid = table.species_[l];
+			if (liquid.phase == Phase::Liquid && !liquid.wall && liquid.has_thermo && liquid.atoms == d.atoms && liquid.molar_volume > 0.0) {
+				table.liquid_of_[s] = SpeciesId{ static_cast<int32_t>(l) };
+			}
+		}
+	}
 	// (Stage 525) each particle's own species, the first that is it alone
 	table.of_particle_.resize(table.solution_.ions.size());
 	for (size_t s = 0; s < table.species_.size(); ++s) {
@@ -612,12 +627,8 @@ SpeciesTable SpeciesTable::idealised(IdealParts parts) const {
 }
 
 SpeciesId SpeciesTable::find(std::string_view id) const {
-	for (size_t i = 0; i < species_.size(); ++i) {
-		if (species_[i].id == id) {
-			return SpeciesId{ static_cast<int32_t>(i) };
-		}
-	}
-	return SpeciesId{};
+	const auto at = std::lower_bound(by_id_.begin(), by_id_.end(), id, [&](int32_t s, std::string_view x) { return species_[static_cast<size_t>(s)].id < x; });
+	return at != by_id_.end() && species_[static_cast<size_t>(*at)].id == id ? SpeciesId{ *at } : SpeciesId{};
 }
 
 int32_t Reaction::nu(SpeciesId s) const {

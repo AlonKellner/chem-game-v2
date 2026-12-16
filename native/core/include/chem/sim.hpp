@@ -433,6 +433,7 @@ private:
 	// (Stage 195) per species: its bit as a vapour of a liquid (a fast equilibrium of the two alone), or -1; per bit, the
 	// liquid; per cell, the vapours whose liquid lies in it or in a vessel within it (guide_after's)
 	std::vector<int32_t> guide_vapour_bit_, guide_vapour_liquid_;
+	std::vector<uint32_t> guide_liquid_mask_; // (Stage 525) by species: the first 32 vapours' bits whose liquid it is
 	std::vector<uint32_t> guide_liquid_under_;
 	std::vector<char> guide_mouthed_; // per cell: a mouth exchanges gas with it (guide_after)
 	std::vector<double> guide_made_; // (guide_after's own: what a cell's reactions made or took of each gas in the step)

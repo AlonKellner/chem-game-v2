@@ -774,6 +774,12 @@ struct Lab::Impl {
 	enum class Law : uint8_t { Rated, Instant, Inert };
 	std::map<std::string, Law, std::less<>> laws;
 	std::string own_laws;
+	// (Stage 525) which of own_reactions are a change of phase of one species to one gas (a liquid's, a dissolved gas's):
+	// what a puddle's surface is asked of
+	std::vector<size_t> phase_changes;
+	void take_reactions(std::vector<Reaction> reactions); // own_reactions, and those
+	mutable std::shared_ptr<const std::vector<LabView::LawView>> laws_view; // the view's list, kept while what it says stands:
+	mutable std::string laws_view_of; // own_laws as it was made of, and K1
 	static const char *law_name(Law l) { return l == Law::Rated ? "rated" : l == Law::Instant ? "instant" : "inert"; }
 	static std::optional<Law> law_of(std::string_view name);
 	// whether K1 makes a reaction instant: a crystallization or a dissolution (the surface law, its solid dissolving at

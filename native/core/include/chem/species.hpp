@@ -563,6 +563,9 @@ public:
 	SpeciesId species_of_particle(int32_t particle) const {
 		return particle >= 0 && static_cast<size_t>(particle) < of_particle_.size() ? of_particle_[static_cast<size_t>(particle)] : SpeciesId{};
 	}
+	// (Stage 525) the liquid a gas is the vapour of: the table's first of the same atoms with thermodynamic data and a
+	// volume; none where it has none
+	SpeciesId liquid_of(SpeciesId gas) const { return has(gas) ? liquid_of_[static_cast<size_t>(gas.index)] : SpeciesId{}; }
 	// (Stage 383) which table this is: a number of its own, drawn when it is made and again for each copy (a copy may be
 	// changed after, as idealised() changes one's model): what a memo of a function of the table and amounts is keyed by
 	uint64_t serial() const { return serial_.value; }
@@ -583,6 +586,8 @@ private:
 	std::vector<int64_t> molar_mass_;
 	SolutionDef solution_;
 	std::vector<SpeciesId> of_particle_; // (Stage 525)
+	std::vector<int32_t> by_id_; // (Stage 525) the species in the order of their ids, what find() looks in
+	std::vector<SpeciesId> liquid_of_; // (Stage 525) by species
 	// (Stage 478) the table's own copy of every name its rows view (an element's symbol, a species' id and formula, an
 	// ion's name): make() takes them in, so the texts a table was made from need not outlive it; shared by its copies
 	std::shared_ptr<const std::string> names_;
