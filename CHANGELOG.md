@@ -1,5 +1,16 @@
 # GAME_SPEC version history
 
+## 0.545.0 (2026-12-16, Stage 545; every experiment walked once a day for what changes at once)
+
+- `docs/TDD_545_SMOOTH_RECORD.md` (R-SMOOTH-1; GAME_SPEC §12.8, §18 SM1). The game is as it was: no digest, record or
+  picture moved.
+  - **Every experiment is walked once a day on main** for what changes at once, in main's verification. What stands
+    today is recorded (`bench/smooth/`), and the run fails on something new or worse.
+  - **What stands most:** a stand or a tripod that is there or gone in one frame, a thing taken from the cabinet that is
+    full size at once, two cuvettes that blink as the violet fades. None is mended here.
+  - A pair of labs shown side by side is walked too, each half; a walk that saw no picture fails.
+  - `make smooth-check ID=a,b` walks experiments on a branch; `make smooth-record` writes what stands.
+
 ## 0.543.2 (2026-12-15, Stage 508; an ultracentrifuge: a salt gradient that makes itself, three plastics banding in it)
 
 - `docs/TDD_508_ULTRACENTRIFUGE.md` (GAME_SPEC §6, §11, §13 ultracentrifuge, §18 CF1 and T2, §20; T-SEP-10 part 1, R-SEP-2,

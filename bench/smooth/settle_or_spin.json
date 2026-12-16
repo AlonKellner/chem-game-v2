@@ -1,0 +1,72 @@
+{
+	"format": "chem-smooth-record/1",
+	"id": "settle_or_spin",
+	"unresolved": 0,
+	"million_samples": 4,
+	"rows": [
+		{
+			"step": 2,
+			"title": "Base into tube B",
+			"thing": "base_a",
+			"frames": 1,
+			"eye": 6.4,
+			"tiles": 9
+		},
+		{
+			"step": 2,
+			"title": "Base into tube B",
+			"thing": "base_b",
+			"frames": 1,
+			"eye": 21.6,
+			"tiles": 5
+		},
+		{
+			"step": 3,
+			"title": "Tube B and its balance in the centrifuge",
+			"thing": "base_b",
+			"frames": 1,
+			"eye": 6.4,
+			"tiles": 9
+		},
+		{
+			"step": 4,
+			"title": "A minute at 3000 rpm",
+			"thing": "the screen's own",
+			"frames": 1,
+			"eye": 66.3,
+			"tiles": 13
+		},
+		{
+			"step": 6,
+			"title": "Out of the centrifuge",
+			"thing": "the screen's own",
+			"frames": 1,
+			"eye": 66.3,
+			"tiles": 13
+		},
+		{
+			"step": 7,
+			"title": "Tube B on the density meter",
+			"thing": "spun",
+			"frames": 1,
+			"eye": 89.1,
+			"tiles": 2
+		},
+		{
+			"step": 7,
+			"title": "Tube B on the density meter",
+			"thing": "the screen's own",
+			"frames": 16,
+			"eye": 11.7,
+			"tiles": 1
+		},
+		{
+			"step": 9,
+			"title": "Both on the refractometer",
+			"thing": "spun",
+			"frames": 1,
+			"eye": 89.1,
+			"tiles": 2
+		}
+	]
+}

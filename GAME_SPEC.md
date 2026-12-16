@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.543.2 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.545.0 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -5340,6 +5340,12 @@ ramp, or the process behind it is made to unfold in time. `docs/TDD_526_SMOOTH.m
   the cause the game knows it by, with why. A change at once that shows a declared cause is reported as excluded,
   never passed silently. The first two: the room's lights switched (`room_lights`), and an instrument's display
   (`displays`: its pixels are not judged, and each walk counts how many differed there).
+- **The record of what stands** (Stage 545; the user, 2026-12-15: a ratchet). `bench/smooth/ID.json` keeps an
+  experiment's changes at once, a row a tutorial's step and the thing that changed, with the most a sample moved, the
+  most tiles, and how many frames. Every experiment is walked once a day on main where it moved, in main's verification
+  (the user, 2026-12-16), and the run fails on a row that is not in the record, or one moved by over a quarter more (and
+  2) or over half as many tiles again (and 4). How many frames is told and fails nothing. `make smooth-check`,
+  `make smooth-record` (a row new or worse only with the user's approval).
 - `chem_tool smooth ID...` walks an experiment played as a person plays it, and prints each change at once: when,
   the tutorial's step, the body, the tile, with pictures of before and after (`--shots DIR`). `SM1` holds it (§18).
 
