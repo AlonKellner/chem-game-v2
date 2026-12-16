@@ -1008,6 +1008,15 @@ if(CHEM_BUILD_TESTS)
             set_property(TEST pace_${pace_id} APPEND PROPERTY LABELS "reads:tools/check_pace.py" "reads:data")
         endforeach()
     endif()
+    # (Stage 525) a step and a frame cost what is held, not what the table knows: two plays and a frame on a table ten
+    # times the size. (None in a sanitizer's tree: its times are no release build's)
+    add_test(NAME table_cost_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/check_table_cost.py --self-test)
+    set_property(TEST table_cost_self_test APPEND PROPERTY LABELS "reads:tools/check_table_cost.py")
+    if(NOT CHEM_SANITIZE)
+        add_test(NAME table_cost COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/check_table_cost.py $<TARGET_FILE:chem_tool>)
+        set_tests_properties(table_cost PROPERTIES WORKING_DIRECTORY ${CHEM_REPO_ROOT})
+        set_property(TEST table_cost APPEND PROPERTY LABELS "reads:tools/check_table_cost.py" "reads:data")
+    endif()
     # (Stage 173) the tool's convergence rows (tools/converge_survey.py reads them): two points of a small experiment,
     # each with its short steps, its spread and each scale's steps and distance
     add_test(NAME pace_converge COMMAND chem_tool pace dilution --no-samples --to 2 --converge 1,s10,1@0.5)

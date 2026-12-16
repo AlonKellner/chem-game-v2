@@ -82,7 +82,7 @@ players' replays loaded at once and navigated; nothing tied to a class, such as 
 | General laws (4) | — | — | all four (R-GEN-1 to R-GEN-4): the tracks written down, Stage 466 |
 | Packs (7) | — | — | all seven (R-PACK-1 to R-PACK-7); a pack of levels alone since Stage 245 |
 | Burners and torches (4) | — | — | all four (R-BURN-1 to R-BURN-4): the track written down, Stage 480 |
-| The redesign (5) | R-DEV-1 (Stage 147) | R-CORE-3 (no fused multiply-add, no libm; one architecture checked) | R-CORE-1 (100x in every experiment: 10 of 71 there, 6 under 10x), R-CORE-2, R-LAB-1 |
+| The redesign (5) | R-DEV-1 (Stage 147) | R-CORE-2 (not by the species table, Stage 525; islands at rest still cost), R-CORE-3 (no fused multiply-add, no libm; one architecture checked) | R-CORE-1 (100x in every experiment: 10 of 71 there, 6 under 10x), R-LAB-1 |
 | Housekeeping and cross-cutting (3) | — | R-DOC-1 (pointers landed with Stage 141; the status rewrite is not done), R-SEED-1 (the bench seed exists) | R-LIC-1 |
 
 ## What the findings changed

@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.520.2 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.527.0 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -6500,6 +6500,16 @@ thread's most. The Godot host's most is three quarters of the display's frame (6
 where the budget is 3, 12.5 of a 60 Hz display's), the rest left for the screen to take its lab back before the
 next frame begins.
 
+**A command that runs the lab's time itself** (Stage 527): the pour panel's pour, whose every step is run as it is
+pressed, up to a minute of the lab at once. On a screen whose steps have a thread and a most (a host that draws to a
+display) the stepper runs it, as the one command it is, and the screen goes on drawing: the panel away, the pour as it
+goes, from a view of the lab made after a step wherever a frame has drawn the last. What is asked of the screen
+meanwhile that could touch the lab (a pointer, a key, the wheel, the view's calls) is kept in its order and done once
+the command has ended, each finding the screen as if it had waited; the frames drawn meanwhile are then one frame of no
+steps between one such thing and the next, and are recorded so, and a frame of no steps owes the lab none. So the lab,
+the journal and a replay are those of a screen that waits (`D1`, `D9`). Anything else asked of the screen waits for the
+command's end, and so does a screen with no thread, or none with a most, and a replay's.
+
 **Invariants on the screen.** One step of every frame is checked against every invariant; "check
 every step" checks them all. The readout's first line is the conservation laws: every element,
 mass and energy unchanged since the bench was opened, or not.
@@ -8791,6 +8801,11 @@ Full-model additions (§6): mechanical equilibrium at rest, booked work equals `
   replayed, a long run's hash kept with its bytes, the images made once; the colour a screen reader is told (Stage 273)
   read within its millisecond a frame and at rest once it has settled. In the eight experiments the census found
   CPU-bound, composing a frame is 0.85 to 2.0 ms on the mean, from 5.1 to 8.4 (ksp 8.4 → 1.9).
+- **Cost by what a cell holds** (Stage 525, `docs/TDD_525_COST_BY_WHAT_IS_HELD.md`). A step costs what its cells hold, not
+  what the species table knows. A cell stores only the species it has, each loop over a cell walks those, and a reaction is
+  asked only where a species it cannot go without is held. The order is the table's, so the bits are the same. At ten times
+  the species and the reactions a step costs 1.07 to 1.15 times as much (2.8 to 4.2 before), and composing a frame the same.
+  Held by ctest `table_cost`: at most 1.25 and 1.05 times, in instructions.
 ## 20. Declared simplifications of the demo
 
 (Written from `data/simplifications.json` by `tools/simplifications.py --write`: edit the data, where each row also says what it is about and which experiments it touches; Stage 223, an experiment's trust page.)
