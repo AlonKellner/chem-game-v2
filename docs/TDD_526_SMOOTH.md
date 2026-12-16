@@ -187,6 +187,7 @@ again to stand where a hand was at work, its hand being at work for seconds on e
 | A3 | `chem_tool smooth`, pictures of each finding | done |
 | A4 | Measured on `precipitate`, `boiling_point`, `titration`, `ksp` | `boiling_point` whole (21 minutes on a runner), the first 2 to 30 s of the others (§5.1) |
 | A5 | Calibrated on the known jumps | a thing taken from the cabinet or put away, the pick-up and the carry fire; a burner lit and the boil did not (§5.1, Open 10); a precipitate's birth not reached |
+| A6 | Signed off | by the user, 2026-12-16 ("land it as it is, then cut the cost"): §4's decisions stand as built, the carry's hops stay findings |
 | B1 | The cost cut; the coarse pass on the person runs, or entries of its own | next stage |
 | B2 | Plays for what no tutorial reaches | next stage |
 | B3 | The record of standing violations and its gate; the first survey | next stage |
