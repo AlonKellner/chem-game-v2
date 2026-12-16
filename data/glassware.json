@@ -101,8 +101,9 @@
 		},
 		{
 			"name": "pipette",
-			"standard": "ISO 648",
+			"standard": "ISO 648; the 0.2 mL a micropipette, ISO 7550 (a straight glass capillary with a ring mark)",
 			"sizes": [
+				{"ml": 0.2, "height_mm": 125, "diameter_mm": 2.4, "mark_mm": 90, "tolerance_ml": 0.0005, "delivery_s": 2},
 				{"ml": 5, "height_mm": 395, "diameter_mm": 12, "wall_mm": 1.0, "delivery_mm": 150, "delivery_diameter_mm": 6.5, "suction_diameter_mm": 5.5, "mark_over_bulb_mm": 50, "jet_diameter_mm": 3.0, "tolerance_ml": 0.015, "delivery_s": 22},
 				{"ml": 10, "height_mm": 435, "diameter_mm": 15, "wall_mm": 1.0, "delivery_mm": 165, "delivery_diameter_mm": 6.5, "suction_diameter_mm": 6.0, "mark_over_bulb_mm": 50, "jet_diameter_mm": 3.0, "tolerance_ml": 0.020, "delivery_s": 27},
 				{"ml": 25, "height_mm": 510, "diameter_mm": 22, "wall_mm": 1.0, "delivery_mm": 230, "delivery_diameter_mm": 7, "suction_diameter_mm": 6.5, "mark_over_bulb_mm": 50, "jet_diameter_mm": 3.0, "tolerance_ml": 0.03, "delivery_s": 35}
@@ -230,6 +231,18 @@
 			"screw_cap": true,
 			"marks_error": 0.02,
 			"print": {"ink": "enamel_white", "minor_mm": 3, "major_mm": 5, "label_mm": 7, "line_mm": 0.4, "digit_mm": 2.5}
+		},
+		{
+			"name": "ultracentrifuge_tube",
+			"standard": "(Stage 508) an ultracentrifuge's thin-walled tube with a round floor: 13 mm across, 51 mm tall, 5 mL, filled to 2 or 3 mm of its top (Beckman Coulter, MLS-50 rotor manual TL-TB-023: its Ultra-Clear and polyallomer tubes), its wall of 0.55 mm what leaves it those 5 mL; taken as glass",
+			"sizes": [
+				{"ml": 5, "diameter_mm": 13, "height_mm": 51, "wall_mm": 0.55, "corner": 0.5}
+			],
+			"floor_per_wall": 1.0,
+			"pour_ml_s": 2,
+			"cap_bore_mm": 4,
+			"burst_kpa": 200,
+			"screw_cap": true
 		},
 		{
 			"name": "gas_syringe",

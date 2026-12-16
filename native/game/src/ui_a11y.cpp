@@ -400,7 +400,7 @@ auto Ui::Impl::kb_square_point(const std::string &square, float &x, float &y, in
 	x = r.cx();
 	y = r.cy();
 	item = item_shown_at(x, y); // (Stage 290: the square's rectangle the screen's)
-	if (laying && kb_point_on && square == kb_focus) {
+	if ((laying || drag >= 0) && kb_point_on && square == kb_focus) { // (Stage 508: or where the hand puts a pipette's tip)
 		x = sx(kb_point_x); // (Stage 288) the fine point the arrows moved
 		y = sy(kb_point_y);
 		return true;
@@ -593,6 +593,32 @@ auto Ui::Impl::kb_press(Ui &ui, bool menu_press) -> void {
 	} else if (!hand_full()) {
 		kb_took.clear();
 	}
+	kb_point_on = kb_point_on && laying; // (Stage 508: a pipette's tip, let go)
+}
+
+auto Ui::Impl::kb_tip(Ui &ui, int step) -> bool {
+	float x = 0.0f, y = 0.0f;
+	int over = -1;
+	if (drag < 0 || !kb_square_point(kb_focus, x, y, over) || over < 0 || over == drag) {
+		return false;
+	}
+	// its tip now: at the liquid's surface first, then a millimetre a press
+	const ItemView &p = view.items[static_cast<size_t>(drag)], &t = view.items[static_cast<size_t>(over)];
+	const glass::Vessel *made = p.glassware == "pipette" ? glass::find(p.glassware, p.nominal_ml) : nullptr, *g = glass_of(t);
+	if (made == nullptr || g == nullptr || p.condensed_ml > made->tolerance_ml || !(t.liquid_ml > 0.0)) {
+		return false;
+	}
+	const double level = std::floor((g->level(t.condensed_ml) - g->floor) * 10.0);
+	kb_tip_mm = kb_point_on ? std::clamp(kb_tip_mm + step, 0.0, level) : level;
+	if (!locate("depth:" + t.id + ":" + text_of("%.0f", kb_tip_mm), kb_point_x, kb_point_y)) {
+		return false;
+	}
+	kb_point_on = true;
+	kb_pressing = true;
+	ui.pointer(sx(kb_point_x), sy(kb_point_y), false, 0);
+	kb_pressing = false;
+	spoken = text_of("tip %.0f mm over the floor", kb_tip_mm) + (kb_tip_mm >= level ? ", at the surface" : "");
+	return true;
 }
 
 auto Ui::Impl::kb_move_to(Ui &ui, const std::vector<a11y::Element> &tree, const std::string &name) -> void {
@@ -698,6 +724,9 @@ auto Ui::Impl::a11y_key(Ui &ui, Ui::Key key, uint32_t codepoint) -> bool {
 			kb_move_to(ui, elements_now(drawn_now(ui)), kb_square);
 			return true;
 		}
+	}
+	if (key == Ui::KeyText && (codepoint == '.' || codepoint == ',') && kb_shown && starts(kb_focus, "square:") && kb_tip(ui, codepoint == '.' ? 1 : -1)) {
+		return true; // (Stage 508) an empty pipette held over a liquid: its tip a millimetre up, or down
 	}
 	if (!arrow && !tab && !act && key != Ui::KeyMenu) {
 		return false;
@@ -998,7 +1027,11 @@ std::string Ui::focus_means() const {
 	}
 	float x = 0.0f, y = 0.0f;
 	int item = -1;
-	if (!impl_->kb_square_point(impl_->kb_focus, x, y, item)) {
+	const bool square = impl_->kb_square_point(impl_->kb_focus, x, y, item);
+	if (square && impl_->drag >= 0 && impl_->kb_point_on && item >= 0) { // (Stage 508: the height a pipette's tip is held at, "depth:<vessel>:<mm>")
+		return "depth:" + impl_->id(item) + ":" + text_of("%.0f", impl_->kb_tip_mm);
+	}
+	if (!square) {
 		return impl_->kb_focus;
 	}
 	return item >= 0 ? "item:" + impl_->id(item) : std::string();

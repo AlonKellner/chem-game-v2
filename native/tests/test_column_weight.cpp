@@ -1,5 +1,5 @@
 // A column's weight (GAME_SPEC §6 Its weight, Stage 426; T-SEP-7): what a column's process moves is booked by its
-// potential energy on gravity's edges. A solid sinking through water warms it by its weight times its fall, gravity's
+// potential energy on gravity's edges. A solid sinking through water warms it by its weight, less that of what it displaces, times its fall, gravity's
 // reservoir giving it; a stir that mixes a stratified column pays the potential energy it raises out of the liquid's
 // heat; a field scales it; Z1 holds it, and fires on a trace corrupted in each part of it.
 #include "tables.hpp"
@@ -110,15 +110,12 @@ double solution_of(const Bench &b, CellId c) {
 	return cell_liquid_volume(builtin_species(), state, t, true);
 }
 
-// psi's mean over a slab from `from` to `to` (m over the floor), in a field g + w2 d under the surface at H:
-// psi(h) = g h + w2 (H h - h^2 / 2), its mean over the slab that at its middle less w2 times its thickness squared over 24
-double mean_psi(double g, double w2, double surface, double from, double to) {
-	const double mid = 0.5 * (from + to), thick = to - from;
-	return g * mid + w2 * (surface * mid - 0.5 * mid * mid) - w2 * thick * thick / 24.0;
-}
+// psi at a height h over the floor, in a field g + w2 d under the surface at H: psi(h) = g h + w2 (H h - h^2 / 2)
+double psi(double g, double w2, double surface, double h) { return g * h + w2 * (surface * h - 0.5 * h * h); }
 
-// the oxide's weight in its fall from the top's water to the solution it lies in now (its solutions' heights as they
-// are: a solid takes none), J
+// the oxide's weight in its fall from the foot of the top's water to the foot of the solution it lies in now, less that
+// of the solution it takes the room of (Stage 508: m psi + V p, p's rise between them the solution's density times
+// psi's fall; its solutions' heights as they are: a solid takes none), J
 double fall_joules(const Bench &b, double mol, double g, double w2) {
 	std::vector<CellId> cells{ b.top };
 	cells.insert(cells.end(), b.layers.begin(), b.layers.end());
@@ -137,9 +134,20 @@ double fall_joules(const Bench &b, double mol, double g, double w2) {
 		}
 	}
 	REQUIRE(lies > 0);
-	const double kg = mol * static_cast<double>(builtin_species().molar_mass_ug(builtin::copper_oxide)) * 1e-9;
-	// it lay in the top's water, all of what is over its solution now (as the step began: the water one cell)
-	return kg * (mean_psi(g, w2, surface, to[lies], surface) - mean_psi(g, w2, surface, from[lies], to[lies]));
+	const SpeciesTable &table = builtin_species();
+	const SpeciesDef &oxide = table.species(builtin::copper_oxide);
+	const double kg = mol * static_cast<double>(table.molar_mass_ug(builtin::copper_oxide)) * 1e-9, m3 = mol * oxide.molar_volume;
+	double solution_kg = 0.0; // what it lies in: its liquids and solutes
+	const CellState &state = b.sim->world().snapshot_cell(cells[lies]);
+	for (size_t s = 0; s < state.amount.size(); ++s) {
+		const SpeciesDef &def = table.species(SpeciesId{ static_cast<int32_t>(s) });
+		if (def.phase == Phase::Liquid || def.phase == Phase::Aqueous) {
+			solution_kg += static_cast<double>(state.amount[s]) * MOL_PER_QUANTUM * static_cast<double>(table.molar_mass_ug(SpeciesId{ static_cast<int32_t>(s) })) * 1e-9;
+		}
+	}
+	const double density = solution_kg / solution_of(b, cells[lies]);
+	// it lay on the foot of the top's water, all of what is over its solution now (as the step began: the water one cell)
+	return (kg - density * m3) * (psi(g, w2, surface, to[lies]) - psi(g, w2, surface, from[lies]));
 }
 
 int64_t weight_of(const StepTrace &trace) {
@@ -189,7 +197,7 @@ TEST_CASE("column weight: every column's top and layer has gravity's edge, its r
 	CHECK(sim.world().stirs_cell().index < 0);
 }
 
-TEST_CASE("column weight: a solid sinking through water warms it by its weight times its fall, from the water's middle to its solution's; gravity's reservoir gives it (Stage 426)") {
+TEST_CASE("column weight: a solid sinking through water warms it by its weight less that of what it displaces times its fall, from the water's foot to its solution's; gravity's reservoir gives it (Stage 426, Stage 508)") {
 	const double n = 0.05; // mol of copper oxide: 3.98 g
 	Bench b = sinking(n);
 	const World &world = b.sim->world();
@@ -198,8 +206,7 @@ TEST_CASE("column weight: a solid sinking through water warms it by its weight t
 	REQUIRE(trace.weighed.size() == 1);
 	const Weighed &row = trace.weighed[0];
 	CHECK(row.top == b.top);
-	// from the water's middle to its solution's: its weight times that fall (what diffuses between them meanwhile:
-	// a millionth of it)
+	// from the water's foot to its solution's (what diffuses between them meanwhile: a millionth of it)
 	const double joules = fall_joules(b, n, STANDARD_GRAVITY, 0.0);
 	MESSAGE("weight " << static_cast<double>(row.weight) * JOULE_PER_QUANTUM * 1e6 << " uJ; m g dh " << joules * 1e6 << " uJ");
 	CHECK(static_cast<double>(row.weight) * JOULE_PER_QUANTUM / joules == doctest::Approx(1.0).epsilon(1e-4));
