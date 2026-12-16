@@ -1,0 +1,152 @@
+{
+	"format": "chem-smooth-record/1",
+	"id": "redox_titration",
+	"unresolved": 0,
+	"million_samples": 10,
+	"rows": [
+		{
+			"step": 2,
+			"title": "Fill the burette with permanganate",
+			"thing": "the screen's own",
+			"frames": 2,
+			"eye": 142.4,
+			"tiles": 19
+		},
+		{
+			"step": 3,
+			"title": "25 mL of the iron(II) sulfate",
+			"thing": "the screen's own",
+			"frames": 1,
+			"eye": 117.0,
+			"tiles": 24
+		},
+		{
+			"step": 5,
+			"title": "Until it is empty",
+			"thing": "flask1",
+			"frames": 1,
+			"eye": 11.9,
+			"tiles": 3
+		},
+		{
+			"step": 5,
+			"title": "Until it is empty",
+			"thing": "the screen's own",
+			"frames": 1,
+			"eye": 11.9,
+			"tiles": 3
+		},
+		{
+			"step": 6,
+			"title": "The burette over the flask, stirred",
+			"thing": "flask1",
+			"frames": 1,
+			"eye": 25.4,
+			"tiles": 1
+		},
+		{
+			"step": 6,
+			"title": "The burette over the flask, stirred",
+			"thing": "the screen's own",
+			"frames": 1,
+			"eye": 78.1,
+			"tiles": 7
+		},
+		{
+			"step": 7,
+			"title": "Open the tap",
+			"thing": "the screen's own",
+			"frames": 1,
+			"eye": 78.1,
+			"tiles": 7
+		},
+		{
+			"step": 8,
+			"title": "Nearly there",
+			"thing": "the screen's own",
+			"frames": 1,
+			"eye": 11.9,
+			"tiles": 3
+		},
+		{
+			"step": 11,
+			"title": "The end point",
+			"thing": "flask1",
+			"frames": 2,
+			"eye": 16.4,
+			"tiles": 3
+		},
+		{
+			"step": 13,
+			"title": "Fill the burette with thiosulfate",
+			"thing": "the screen's own",
+			"frames": 1,
+			"eye": 12.4,
+			"tiles": 17
+		},
+		{
+			"step": 13,
+			"title": "Fill the burette with thiosulfate",
+			"thing": "thiosulfate",
+			"frames": 2,
+			"eye": 74.8,
+			"tiles": 11
+		},
+		{
+			"step": 14,
+			"title": "25 mL of the iodine solution",
+			"thing": "the screen's own",
+			"frames": 1,
+			"eye": 12.4,
+			"tiles": 18
+		},
+		{
+			"step": 16,
+			"title": "Until it is empty",
+			"thing": "flask2",
+			"frames": 1,
+			"eye": 11.9,
+			"tiles": 3
+		},
+		{
+			"step": 16,
+			"title": "Until it is empty",
+			"thing": "the screen's own",
+			"frames": 1,
+			"eye": 11.9,
+			"tiles": 3
+		},
+		{
+			"step": 17,
+			"title": "The burette over the flask, stirred",
+			"thing": "the screen's own",
+			"frames": 1,
+			"eye": 78.1,
+			"tiles": 7
+		},
+		{
+			"step": 18,
+			"title": "Open the tap",
+			"thing": "the screen's own",
+			"frames": 1,
+			"eye": 78.1,
+			"tiles": 7
+		},
+		{
+			"step": 19,
+			"title": "Nearly there",
+			"thing": "the screen's own",
+			"frames": 1,
+			"eye": 11.9,
+			"tiles": 3
+		},
+		{
+			"step": 22,
+			"title": "The end point",
+			"thing": "flask2",
+			"frames": 2,
+			"eye": 11.0,
+			"tiles": 3
+		}
+	]
+}

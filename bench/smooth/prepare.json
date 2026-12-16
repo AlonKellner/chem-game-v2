@@ -1,0 +1,72 @@
+{
+	"format": "chem-smooth-record/1",
+	"id": "prepare",
+	"unresolved": 0,
+	"million_samples": 8,
+	"rows": [
+		{
+			"step": 4,
+			"title": "About 1.25 g of the crystals",
+			"thing": "jar",
+			"frames": 26,
+			"eye": 62.4,
+			"tiles": 10
+		},
+		{
+			"step": 4,
+			"title": "About 1.25 g of the crystals",
+			"thing": "the screen's own",
+			"frames": 1,
+			"eye": 62.4,
+			"tiles": 14
+		},
+		{
+			"step": 5,
+			"title": "What the balance says",
+			"thing": "jar",
+			"frames": 1,
+			"eye": 51.1,
+			"tiles": 15
+		},
+		{
+			"step": 6,
+			"title": "Water to dissolve them",
+			"thing": "the screen's own",
+			"frames": 3,
+			"eye": 40.9,
+			"tiles": 48
+		},
+		{
+			"step": 6,
+			"title": "Water to dissolve them",
+			"thing": "water",
+			"frames": 32,
+			"eye": 43.4,
+			"tiles": 27
+		},
+		{
+			"step": 8,
+			"title": "To the mark",
+			"thing": "the screen's own",
+			"frames": 3,
+			"eye": 142.4,
+			"tiles": 45
+		},
+		{
+			"step": 8,
+			"title": "To the mark",
+			"thing": "water",
+			"frames": 28,
+			"eye": 43.4,
+			"tiles": 14
+		},
+		{
+			"step": 9,
+			"title": "The moles you weighed",
+			"thing": "the screen's own",
+			"frames": 1,
+			"eye": 12.1,
+			"tiles": 56
+		}
+	]
+}

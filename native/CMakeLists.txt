@@ -161,7 +161,7 @@ if(EMSCRIPTEN)
 else()
     # (Stage 478) the tables' reader (native/tables) is what reads the data here, compiled in with the core's sources it
     # stands on: the species' validation, the core's math and the media
-    add_executable(chem_datagen datagen/datagen.cpp tables/src/tables.cpp tables/src/media.cpp tables/src/phases.cpp tables/src/groups.cpp core/src/species.cpp core/src/math.cpp core/src/media.cpp) # (Stage 341: species.cpp fits with chem::log)
+    add_executable(chem_datagen datagen/datagen.cpp tables/src/tables.cpp tables/src/media.cpp tables/src/phases.cpp tables/src/salts.cpp tables/src/groups.cpp core/src/species.cpp core/src/math.cpp core/src/media.cpp) # (Stage 341: species.cpp fits with chem::log)
     target_include_directories(chem_datagen PRIVATE core/include datagen tables/include)
     target_include_directories(chem_datagen SYSTEM PRIVATE extern)
     chem_apply_flags(chem_datagen)
@@ -871,6 +871,9 @@ if(CHEM_BUILD_TESTS)
     # (Stage 442) the screenshots' O4 against the record of the pixels that stand off
     add_test(NAME o4_record_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/o4_record.py --self-test)
     set_property(TEST o4_record_self_test APPEND PROPERTY LABELS "reads:tools/o4_record.py" "reads:bench/o4/screenshots.json")
+    # (Stage 545) what changes at once in each experiment, against the record of what stands (SM1)
+    add_test(NAME smooth_record_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/smooth_record.py --self-test)
+    set_property(TEST smooth_record_self_test APPEND PROPERTY LABELS "reads:tools/smooth_record.py")
     # (Stage 286) a GPU run's snapshot of the project: taken, its path given, removed after, old ones pruned
     add_test(NAME gpu_snapshot_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/gpu_snapshot.py --self-test)
     set_property(TEST gpu_snapshot_self_test APPEND PROPERTY LABELS "reads:tools/gpu_snapshot.py")
@@ -883,7 +886,7 @@ if(CHEM_BUILD_TESTS)
     # (Stage 311) every experiment's frames as a person plays it (make census, on a GPU): the series' reading, the census's
     # play from its template, and the host's series as it prints them
     add_test(NAME census_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/census.py --self-test)
-    set_property(TEST census_self_test APPEND PROPERTY LABELS "reads:tools/census.py" "reads:data/plays/census.json" "reads:data/experiments.json" "reads:native/hosts/godot/chem_lab.cpp")
+    set_property(TEST census_self_test APPEND PROPERTY LABELS "reads:tools/census.py" "reads:data/plays/census.json" "reads:data/plays/census_close.json" "reads:data/experiments.json" "reads:native/hosts/godot/chem_lab.cpp")
     set_property(TEST pass_times_self_test APPEND PROPERTY LABELS "reads:tools/pass_times.py" "reads:tools/gpu_snapshot.py" "reads:native/hosts/godot/chem_lab.cpp" "reads:engines/godot/tools/play.gd")
     foreach(t shader_compiles pass_compile_self_test compile_cost_self_test pass_times_self_test gpu_snapshot_self_test)
         set_property(TEST ${t} APPEND PROPERTY LABELS "reads:tools/pass_compile.py" "reads:tools/pass_budget.json" "reads:native/game/shader"

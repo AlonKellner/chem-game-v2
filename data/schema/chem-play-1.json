@@ -87,6 +87,10 @@
           "description": "(Stage 187) its frames begin once the view is at rest, the frames before unmarked",
           "type": "boolean"
         },
+        "middle": {
+          "description": "(Stage 537) with \"to\": the view moved until that thing is in its middle",
+          "type": "boolean"
+        },
         "shot": {
           "description": "a picture's name, at its end",
           "type": "string"
@@ -125,6 +129,10 @@
           "type": "number",
           "minimum": 1.0,
           "maximum": 1000000.0
+        },
+        "to_wait": {
+          "description": "(Stage 537) with \"person\": its seconds spent, the person goes on until they next wait on the lab",
+          "type": "boolean"
         }
       },
       "additionalProperties": false

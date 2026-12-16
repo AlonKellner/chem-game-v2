@@ -1,0 +1,160 @@
+{
+	"format": "chem-smooth-record/1",
+	"id": "dumas",
+	"unresolved": 0,
+	"million_samples": 35,
+	"rows": [
+		{
+			"step": 2,
+			"title": "The flask on the balance",
+			"thing": "flask",
+			"frames": 13,
+			"eye": 35.3,
+			"tiles": 8
+		},
+		{
+			"step": 2,
+			"title": "The flask on the balance",
+			"thing": "the screen's own",
+			"frames": 1,
+			"eye": 16.6,
+			"tiles": 1
+		},
+		{
+			"step": 3,
+			"title": "Back to the bench",
+			"thing": "flask",
+			"frames": 18,
+			"eye": 78.1,
+			"tiles": 11
+		},
+		{
+			"step": 3,
+			"title": "Back to the bench",
+			"thing": "the screen's own",
+			"frames": 1,
+			"eye": 30.0,
+			"tiles": 1
+		},
+		{
+			"step": 4,
+			"title": "A little of the unknown",
+			"thing": "the screen's own",
+			"frames": 2,
+			"eye": 7.3,
+			"tiles": 11
+		},
+		{
+			"step": 4,
+			"title": "A little of the unknown",
+			"thing": "unknown",
+			"frames": 7,
+			"eye": 44.3,
+			"tiles": 3
+		},
+		{
+			"step": 5,
+			"title": "The stopper back on",
+			"thing": "the screen's own",
+			"frames": 1,
+			"eye": 5.6,
+			"tiles": 14
+		},
+		{
+			"step": 6,
+			"title": "The burner under the bath",
+			"thing": "bath",
+			"frames": 1,
+			"eye": 78.1,
+			"tiles": 10
+		},
+		{
+			"step": 6,
+			"title": "The burner under the bath",
+			"thing": "the screen's own",
+			"frames": 9,
+			"eye": 78.1,
+			"tiles": 3
+		},
+		{
+			"step": 7,
+			"title": "Stand the flask in the bath",
+			"thing": "flask",
+			"frames": 25,
+			"eye": 77.8,
+			"tiles": 11
+		},
+		{
+			"step": 7,
+			"title": "Stand the flask in the bath",
+			"thing": "the screen's own",
+			"frames": 9,
+			"eye": 119.9,
+			"tiles": 30
+		},
+		{
+			"step": 8,
+			"title": "Speed up time",
+			"thing": "flask",
+			"frames": 1,
+			"eye": 11.9,
+			"tiles": 39
+		},
+		{
+			"step": 11,
+			"title": "The vapour's temperature",
+			"thing": "flask",
+			"frames": 1,
+			"eye": 64.4,
+			"tiles": 18
+		},
+		{
+			"step": 12,
+			"title": "Out of the bath",
+			"thing": "bath",
+			"frames": 1,
+			"eye": 78.1,
+			"tiles": 10
+		},
+		{
+			"step": 12,
+			"title": "Out of the bath",
+			"thing": "flask",
+			"frames": 3,
+			"eye": 64.4,
+			"tiles": 18
+		},
+		{
+			"step": 13,
+			"title": "Cooled",
+			"thing": "the screen's own",
+			"frames": 2,
+			"eye": 16.8,
+			"tiles": 318
+		},
+		{
+			"step": 14,
+			"title": "Weigh it again",
+			"thing": "flask",
+			"frames": 1,
+			"eye": 42.1,
+			"tiles": 9
+		},
+		{
+			"step": 14,
+			"title": "Weigh it again",
+			"thing": "the screen's own",
+			"frames": 1,
+			"eye": 24.7,
+			"tiles": 2
+		},
+		{
+			"step": 14,
+			"title": "Weigh it again",
+			"thing": "unknown",
+			"frames": 12,
+			"eye": 5.1,
+			"tiles": 7
+		}
+	]
+}

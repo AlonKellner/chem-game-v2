@@ -182,6 +182,7 @@ paragraph: a line break inside one reads as a space.
 - (Stage 525) `chemdata/padded.hpp` (`src/padded.cpp`): `padded`, a table and its reactions with whole copies of them under ids of their own, to measure by (`chem_tool pace --table N`, `study compose --table N`; `tools/check_table_cost.py`, ctest `table_cost`).
 - (Stage 532, GAME_SPEC §8 "A substance's phases") `src/phases.hpp`, `src/phases.cpp`: as `load_tables` reads a set, `read_passes` (a liquid's `"melts"` and `"boils"`), `add_phases` (each liquid's solid and vapour that no row gives, after all the rows: `SpeciesRow::made_from`, `estimated`), `add_phase_changes` (the family: the vaporization, freezing and sublimation no reaction lists, after all the reactions: `ReactionRow::family`), `passes_at` (where a liquid and its other phase stand level, by their rows). `src/groups.cpp`: `joback_groups`, apart from `estimate.cpp` for `chem_datagen`, which compiles both. `estimate.hpp`: boiling and melting points, heats of vaporization and fusion. `media.cpp`: a made solid's look. `chem::builtin::SPECIES_LISTED` (generated): how many of the build's species the data lists, what `lab::begins_as_builtin` holds a set to.
 - (Stage 532, the kernel under it) `equilibrium.cpp`: a sum for each of the liquids a cell stands as (`stratum_sum`; `detail::activities` tells them, `Liquids *strata`), where one sum held them all. `strata.cpp`: `parting` (which liquid leaves a cell, each a molecule deep or none), `close_up` (a column's gaps and dry layers, after the solids move and as its process ends). `sim.cpp`: `own_liquid_` (the melt that keeps a solid from subliming), `melt_kg` (what a first crystal's rate counts).
+- (Stage 539, GAME_SPEC §8 "A salt by its solubility") `src/salts.hpp`, `src/salts.cpp`: `read_dissolves` (a solid's `"dissolves"`), `add_salts` (its enthalpy and entropy from its constant, once every ion is read), `add_precipitations` (the reaction, where none is listed), `constitution_of` (a solid's ions and waters from its formula; the estimators' too).
 
 ## `native/datagen/`
 
@@ -400,6 +401,7 @@ paragraph: a line break inside one reads as a space.
   on its floor, the strata's), `slabs_of` (what lies off it: `ItemView::Slab`), `carried` (each solid's own share with a
   pour's liquid: `chem::Edge::carried_of`, `World::set_drain_carried`); `optics_scene.hpp` `SLABS_LIE`, `SEDIMENT_SLABS`
   (the lie's slabs and their colours' keys), the shader's `slab_at`, `slab_met`, `trace::Inside::slab_from`.
+- (Stage 544, `docs/TDD_544_OLDER_SAVES.md`) An older save opens (GAME_SPEC §13 Save and load): `src/lab_save.cpp`'s `to_reactions` (a save's lists by reaction laid in the lab's by their ids: `by_reaction`), `Lab::load`'s `told` (what of it the tables differ from; the screen's message as a save or a resume point opens, `chem_tool state SAVE`); `Simulation::carries_species` (a carried key whose low part is a species, not a circuit's).
 - (Stage 485) Floating and banding (GAME_SPEC §6, §18 FL1; T-SEP-11): in `src/lab_impl.hpp` `Item::Rise` (the rising set, saved), `Set` and `Band` (`set_of`, `put_set`, `band_of`, `zoned`, `settle_set`, `rests_of`) in `src/lab_pouring.cpp`; `src/lab_draw.cpp` draws both sets at their bands; `ItemView::rise_by_height`, `cream_ml`, `cream_top`, `bed_base`, `SubstanceView::rests_ml`, `read_rests_ml` (`src/lab_views.cpp`); the measure `rests_ml` (`src/conditions.cpp`, `src/notebook.cpp`, `src/quantity_pick.cpp`).
 - (Stage 508) An ultracentrifuge (GAME_SPEC §13 ultracentrifuge; T-SEP-10): the centrifuge's kind with another rotor: `centrifuge::rotor_of` (by name), `rotor_of(Kind)` (`src/lab_impl.hpp`), every law given its rotor last (`const Rotor &`, the bench centrifuge's by default); its chamber a reservoir at its `celsius` (`src/kinds.cpp`), its tube's heat edge to it and its field from its whole contents' surface (`set_fields`, `src/lab_centrifuge.cpp`), its rating warned of (`Rotor::rated_rpm`); glassware `ultracentrifuge_tube` and the micropipette (a `pipette` row with `mark_mm`, `src/glassware.cpp`).
 - (Stage 508) A band inside a rotor's gradient: `Lab::Impl::graded_of` (`Graded`; `src/lab_pouring.cpp`: where each solid's density is the liquid's, from its layers' slopes), read by `rests_of`, `floored_of` and `slabs_of` for lumps; a draw by height counts their room (`src/lab_draw.cpp`).
@@ -585,6 +587,13 @@ paragraph: a line break inside one reads as a space.
   are another lift's by, `lifts()`); `check_detail` (O40: a Detail
   on a GPU made of a frame's cost at each level). Tests: `test_detail.cpp`.
 - (Stage 534, `docs/TDD_534_LONE_SLOW_FRAMES.md`) The per-pixel source: `colour_stride_past` (a changed pixel's stride by how many of the frame came before it), in the CPU's frames by its row's; `optics_colour_stride_past`, `OpticsFrames::turns`' `unforeseen` (O42's self-test), `check_O42` over a change's first frame. Tests: `test_work.cpp`.
+- (Stage 537) `bands_of` draws neighbouring layers of one liquid whose rows are the same to the bit as one band (`band_of`: each
+  layer's).
+- (Stage 537, `docs/TDD_537_SEEN_CLOSE.md`) A band's entry holds the shares its index runs on by (`BAND_INDEX_RUNS`) beside its
+  colour's, each a fit of its own; a shape's tag signs the bands' places, indices and those shares alone. The per-pixel source:
+  `record_waits` (a changed pixel: coloured again in turns, traced again in turns, or stepped now), `moved_stride`;
+  `OpticsFrames::moved`, `moved_waiting`, `moved_kept`, held by `check_O42`. A liquid's index held as drawn:
+  `OPTICS_BENT_HELD_PX`, `check_O43`. Tests: `test_work.cpp`, `test_rekey.cpp`, `test_column_lab.cpp`.
 - (Stage 495, `docs/TDD_495_WORK_UNDER_ONE_BUDGET.md`) The per-pixel source: `step_idle` (a step that would leave its
   pixel as it is), `colour_waits`, `colour_turn`, `colour_stride`, `colour_points` (a changed pixel coloured again on
   its tile's turn, the stride and its part of the rays' budget). `optics_scene.hpp` `OpticsFrames::idle`, `turns` (the
@@ -594,7 +603,10 @@ paragraph: a line break inside one reads as a space.
   `LAB_COLOUR_TURNS=0`), the changed pixels' count kept by the exposure's pass, the beams' passes' groups from the
   tile a rectangle's corner is in. `hosts/headless/pass.cpp`: `--idle`, `--turns`, `--rays`. Tests: `test_work.cpp`.
 - (Stage 536, `docs/TDD_536_ICE_DRAWN_AS_IT_WAS.md`) `optics_scene.cpp`: a bed seen through held beside its liquid's surface
-  (`BED_LIE`, `BED_PARTS`; `check_O43` holds it), and its change's rows ended where its cone comes to the glass.
+  (`BED_LIE`, `BED_PARTS`; `check_O43` holds it).
+- (Stage 542, `docs/TDD_542_A_BED_MOVES_NO_RAY.md`) `optics_scene.cpp`: a bed seen through, before and now, adds no rows to what
+  changed of its vessel (`through`): no ray is traced again for it, its depth read at the colouring (`bed_depth`); `optics_pixel.glsl`
+  `beam_means`, `colour_waits`: a pixel whose rays part starts its history again only where some row changed. Tests: `test_rekey.cpp`.
 - (Stage 496, `docs/TDD_496_DRAWN_UNTIL_SEEN.md`) `optics_scene.hpp`: `OpticsRoom::held` (the screen's room asks for it;
   off, a scene is as it is, to the bit), `OpticsScene::Held` and `held` (each body that holds something: its sets as
   drawn), `OPTICS_COLOUR_HELD`, `OPTICS_SURFACE_HELD_PX`, `check_O43`. `src/optics_scene.cpp` `optics_compose`:
@@ -675,6 +687,7 @@ paragraph: a line break inside one reads as a space.
 - (Stage 526, `docs/TDD_526_SMOOTH.md`, GAME_SPEC §12.8, §18 SM1) `smooth.hpp` (`src/smooth.cpp`): `SmoothMeasure` (tiles, cells, the eye metric's limit, the samples of a tile, the reach a shift is held within, the share a half that only moves stays under); `smooth_first` (a pixel's first frame); `SmoothPicture` (the mean scene and its samples read once, `carry`); `smooth_move` (two pictures held: only the tiles under what differs, `differs`, each body by what it is drawn from, `Sets`, `shape_differs`; a sample outside what the other picture shows about it, both ways); `SmoothTimeline` (marks, `back`, `frame`, the shortest frame); `SmoothWalk` (`frame`, `refine`: halves, the larger first; `held_to_truth` at a tick); `SmoothReport`, `SmoothFound`; `smooth_causes`, `smooth_known_causes` (what `data/smooth.json` may name); `check_SM1`.
   `smooth_screen.hpp` (`src/smooth_screen.cpp`): `SmoothScreen`, a playing `Ui` as a timeline: it records, a `Base` where no hand was at work (the lab copied, the screen's work, its frames' debt) with every `Step` since (its inputs from the journal, its length); `place` a screen made new at a base and given its steps, `piece` a share of a frame with the pointer along its way.
 - (Stage 529, `docs/TDD_529_SMOOTH_COST.md`) `smooth.hpp`: `SmoothMeasure::follow` (tiles followed down at a time), `about_depth`, `exact`, `played_halvings`, `alike`; `SmoothAbout` (whether the pixels about a sample are read: of enough tiles, all, none); `SmoothMove::differ` (what differs, by body and kind), `Tile::sure`; `SmoothTimeline::hand_acts`; `SmoothWalk`'s `Halved` (a piece and the tiles followed in it) and `Played` (a piece in up to eight slices), `Seen`, `looked`, `finish` (the play's frames looked at up to `stride` together; a walk is finished before its report is read). `optics_frames.hpp`: `in_a_piece` (a piece within a piece runs on its thread), `OpticsFrames::move` (another pixel, the traced corners kept). `tutorial.cpp`: `may_be_worked_out` (a report's expression with no value yet, by its reason's id).
+- (Stage 545, `docs/TDD_545_SMOOTH_RECORD.md`) `SmoothScreen::set_half`, `halved` (a pair's two labs side by side, each half its own walk); `SmoothReport::shown` (a walk that saw nothing fails). `bench/smooth/ID.json` (chem-smooth-record/1), `tools/smooth_record.py` (check, write, shard, walk), `.github/workflows/smooth.yml`.
   `ui.hpp`: `Ui::hand_busy` (a hand at work: what a resume point does not hold).
 
 ## `native/capi/`
@@ -798,6 +811,7 @@ paragraph: a line break inside one reads as a space.
   Stage 517 (`docs/TDD_517_FALSE_LIGHT.md`): a job carries its kept beam's place in the pool as two whole numbers (`beam_place_put`, `beam_place`, in the per-pixel source; v2.w and v5.w); `OpticsCompute::pixels_held` (the GPU's history and estimate read back), held to O45 at every picture a play takes (chem_lab.cpp).
   Stage 521 (`docs/TDD_521_LIFTS_IN_TURNS.md`): a lift taken up tile by tile: `lifts_at` (the per-pixel source: the lifts' tag where a point is, by the share of the screen lifted; a corner's with the first tile it touches), the share in `params.room.x`, which only a view's change reads otherwise; LAB_LIFT_TURNS=0: at once, for timing.
   Stage 534 (`docs/TDD_534_LONE_SLOW_FRAMES.md`): the screen's pool of kept beams made whole at once (LAB_KEPT_WHOLE=0: grown, for timing), a side-by-side screen's grows; the lean pass's colouring counts the frame's own changed pixels (`colour_stride_past`; LAB_FIRST_TURNS=0: not, for timing); `LAB_PASS_TIMES` prints `PK`, `PR` and `PW` lines.
+  Stage 537 (`docs/TDD_537_SEEN_CLOSE.md`): a pixel whose own record holds no more waits for its tile's turn before its lean step, and on its turn goes to the full pass's list with none (`LAB_MOVED_TURNS=1`: as Stage 464 left it, after the step; 0: no turns).
   Stage 464: a pixel whose own kept record no longer holds (`record_moved`, the step's: its record its own, `head.z` the pixel, whatever shape its rays found) is traced again in turns by the lean pass (`moved_turn`, `turn_of`): at most `MOVED_A_FRAME` 4,096 a frame, by the count of the frame before (the ask buffer's fourth pair, `total[7]`/`total[8]`, binding 9 now nine words; `unsettled()` counts them), each at least one frame in `MOVED_STRIDE_MOST` 4; not a history starting again (its key cleared) nor at a new exposure. `LAB_MOVED_TURNS=0`: none, for timing.
   Stage 253: `LAB_TWICE` asks the source's `OPTICS_TWICE_ASKED` (a study's; bit 256 the parts pass's band read twice).
   Stage 280: `OpticsCompute::set_frame_seconds`: the exposure's step the seconds the host gave the frame (`ChemLab::frame_seconds_`: `delta`, a play's 1/120 s), not the machine's clock between runs; the side passes' and the demo's too.
@@ -1028,6 +1042,11 @@ paragraph: a line break inside one reads as a space.
   `person_ended()`; `data/plays/census.json`. `tools/census.py` (`make census`, ctest `census_self_test`): every
   experiment with a tutorial played so in a window, governed, the frames counted against 8.33 ms by phase and by the
   CPU's parts (`build/profile/census.json`); `tools/pass_times.py --limit`.
+- (Stage 537) `make census CLOSE=1` (`tools/census.py --close`, `data/plays/census_close.json`): every experiment seen close once its
+  tutorial has been played a minute: the view at the fit, 2.4 and 6 times closer about its busiest vessel (`lab::busiest`, a play's
+  place `"busiest"`), its arrival, settling and holding timed and pictured (`build/profile/census_close.json`,
+  `build/census/close/`). A play's `person` with `to_wait` (on until the person next waits on the lab) and `to` with `middle` (the
+  view panned until the thing is in its middle).
 - (Stage 193) `tools/land.py`'s `LAND_CI=1` (`ci_verdict`, `ci_twin`, `ci_after`: a pre-land waits for CI's full gate, a land
   takes a merge CI passed), its local tier's slots; `tools/ci.py preland`.
 - (Stage 194) `tools/converge_survey.py`'s `--remote` (a group of experiments a shard through `tools/remote.py cmd`, the
