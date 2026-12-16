@@ -100,7 +100,9 @@ M3 Pro, the governor on, whole projects turn about, two runs each (milliseconds 
 
 **What it costs.** The freezing point with its notebook shut is 2 ms slower: its lab runs at 60x, every content moves at every
 step, and pixels with records are traced again within eight frames where those without waited longer. The ice bath has some
-ten more single frames over 16.7 ms in ten seconds, while the pool is filled and given out.
+ten more single frames over 16.7 ms in ten seconds: seven in the first 26 frames, while the pool is filled and given out, and
+eight in one spell after some nine seconds (18 ms each, where main has three), when its contents move and the kept pixels take
+their turns.
 
 ## 7. Open
 
