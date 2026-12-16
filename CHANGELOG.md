@@ -30,6 +30,13 @@
   - Records: the pressure session's stoppered flask cools to 70 C in 779 s (1306 s): its steam condenses on its
     walls. The demo's flask keeps 0.7 g more water; its distillate is 0.5 g more.
 
+## 0.527.0 (2026-12-16, Stage 527; the pour panel's pour no longer stops the picture)
+
+- `docs/TDD_527_POUR_BESIDE.md` (GAME_SPEC §13.1; R-GPU-5). The lab is as it was: every digest, record and session.
+  - **Pressing Pour no longer freezes the screen** while the lab works the pour out (up to 2 s, in titrations,
+    calorimetry and dilutions). The frames go on, and the pour is seen as it runs.
+  - What the hand or the keys do meanwhile is done after it, in order. A recording and its replay are the same session.
+
 ## 0.525.0 (2026-12-16, Stage 525; a step costs what its cells hold, whatever the size of the table)
 
 - `docs/TDD_525_COST_BY_WHAT_IS_HELD.md` (T-FND-5; R-GEN-4, R-CORE-2; GAME_SPEC §19 "Cost by what a cell holds"). No behaviour
