@@ -2685,8 +2685,8 @@ struct Ui::Impl {
 	std::vector<OpticsBody> at_view(const std::vector<OpticsBody> &bodies, float s = 1.0f) const;
 	// the passes that trace rays run over the room's part of the screen alone (at the pass's scale)
 	void clip_rectangles();
-	// (Stage 549) the opaque panels open over the room now, on the pass's screen, each drawn in to whole tiles of 8 pixels
-	// within it (a kept beam's tile, the meter's group): what they hide is left out of the pass. By what is open and not by
+	// (Stage 549) the opaque panels open over the room now, on the pass's screen, each drawn in to whole tiles of 8 by 32
+	// pixels within it (a kept beam's tile, the passes' groups): what they hide is left out of the pass. By what is open and not by
 	// what was painted: the screen is painted after its scene is made, and a panel just shut would hide its place a frame on
 	std::vector<std::array<float, 4>> covers() const;
 

@@ -133,7 +133,7 @@ TEST_CASE("covers: an open panel's place is left out of the pass from the frame 
 		REQUIRE(open.covers.size() == 4);
 		const float *c = open.covers.data();
 		for (int k = 0; k < 4; ++k) {
-			CHECK(static_cast<int>(c[k]) % 8 == 0);
+			CHECK(static_cast<int>(c[k]) % (k % 2 == 0 ? 8 : 32) == 0);
 		}
 		// painted over the pass, opaque, over all of it
 		const lab::DrawList &list = ui->draw();

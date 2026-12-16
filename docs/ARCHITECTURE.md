@@ -603,6 +603,9 @@ paragraph: a line break inside one reads as a space.
 - (Stage 542, `docs/TDD_542_A_BED_MOVES_NO_RAY.md`) `optics_scene.cpp`: a bed seen through, before and now, adds no rows to what
   changed of its vessel (`through`): no ray is traced again for it, its depth read at the colouring (`bed_depth`); `optics_pixel.glsl`
   `beam_means`, `colour_waits`: a pixel whose rays part starts its history again only where some row changed. Tests: `test_rekey.cpp`.
+- (Stage 549, `docs/TDD_549_WHAT_A_PANEL_HIDES.md`) `optics_scene.hpp`: `optics_leave_out` (the boxes open panels hide cut out of
+  the scene's rectangles, kept as `OpticsScene::covers`); `ui_readout.cpp` `Impl::covers` (which are open now: a panel added
+  to the screen's own adds its line there), applied in `Ui::optics`. Tests: `test_covers.cpp` (O47).
 - (Stage 496, `docs/TDD_496_DRAWN_UNTIL_SEEN.md`) `optics_scene.hpp`: `OpticsRoom::held` (the screen's room asks for it;
   off, a scene is as it is, to the bit), `OpticsScene::Held` and `held` (each body that holds something: its sets as
   drawn), `OPTICS_COLOUR_HELD`, `OPTICS_SURFACE_HELD_PX`, `check_O43`. `src/optics_scene.cpp` `optics_compose`:
@@ -807,6 +810,7 @@ paragraph: a line break inside one reads as a space.
   Stage 517 (`docs/TDD_517_FALSE_LIGHT.md`): a job carries its kept beam's place in the pool as two whole numbers (`beam_place_put`, `beam_place`, in the per-pixel source; v2.w and v5.w); `OpticsCompute::pixels_held` (the GPU's history and estimate read back), held to O45 at every picture a play takes (chem_lab.cpp).
   Stage 521 (`docs/TDD_521_LIFTS_IN_TURNS.md`): a lift taken up tile by tile: `lifts_at` (the per-pixel source: the lifts' tag where a point is, by the share of the screen lifted; a corner's with the first tile it touches), the share in `params.room.x`, which only a view's change reads otherwise; LAB_LIFT_TURNS=0: at once, for timing.
   Stage 534 (`docs/TDD_534_LONE_SLOW_FRAMES.md`): the screen's pool of kept beams made whole at once (LAB_KEPT_WHOLE=0: grown, for timing), a side-by-side screen's grows; the lean pass's colouring counts the frame's own changed pixels (`colour_stride_past`; LAB_FIRST_TURNS=0: not, for timing); `LAB_PASS_TIMES` prints `PK`, `PR` and `PW` lines.
+  Stage 549 (`docs/TDD_549_WHAT_A_PANEL_HIDES.md`): the pass over the whole screen and the meter go round `cg_optics.covers` (`pass_seen`), every pixel shown again when one goes (`show_again_`); a larger pool of kept beams filled a piece a frame beside the screen's (`growing_`; `KeptTiles::most_slots`, `capacity`, `wanted`; LAB_KEPT_MB: another most, for timing).
   Stage 537 (`docs/TDD_537_SEEN_CLOSE.md`): a pixel whose own record holds no more waits for its tile's turn before its lean step, and on its turn goes to the full pass's list with none (`LAB_MOVED_TURNS=1`: as Stage 464 left it, after the step; 0: no turns).
   Stage 464: a pixel whose own kept record no longer holds (`record_moved`, the step's: its record its own, `head.z` the pixel, whatever shape its rays found) is traced again in turns by the lean pass (`moved_turn`, `turn_of`): at most `MOVED_A_FRAME` 4,096 a frame, by the count of the frame before (the ask buffer's fourth pair, `total[7]`/`total[8]`, binding 9 now nine words; `unsettled()` counts them), each at least one frame in `MOVED_STRIDE_MOST` 4; not a history starting again (its key cleared) nor at a new exposure. `LAB_MOVED_TURNS=0`: none, for timing.
   Stage 253: `LAB_TWICE` asks the source's `OPTICS_TWICE_ASKED` (a study's; bit 256 the parts pass's band read twice).

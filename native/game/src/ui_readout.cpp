@@ -79,8 +79,9 @@ auto Ui::Impl::clip_rectangles() -> void {
 auto Ui::Impl::covers() const -> std::vector<std::array<float, 4>> {
 	std::vector<std::array<float, 4>> out;
 	const auto hides = [&](bool open, const Rect &r) {
-		const float l = std::ceil((pass_scale * r.x + 1.0f) / 8.0f) * 8.0f, t = std::ceil((pass_scale * r.y + 1.0f) / 8.0f) * 8.0f;
-		const float right = std::floor((pass_scale * (r.x + r.w) - 1.0f) / 8.0f) * 8.0f, b = std::floor((pass_scale * (r.y + r.h) - 1.0f) / 8.0f) * 8.0f;
+		constexpr float ACROSS = 8.0f, DOWN = 32.0f; // (a kept beam's tile across, the passes' group down)
+		const float l = std::ceil((pass_scale * r.x + 1.0f) / ACROSS) * ACROSS, t = std::ceil((pass_scale * r.y + 1.0f) / DOWN) * DOWN;
+		const float right = std::floor((pass_scale * (r.x + r.w) - 1.0f) / ACROSS) * ACROSS, b = std::floor((pass_scale * (r.y + r.h) - 1.0f) / DOWN) * DOWN;
 		if (open && right > l && b > t) {
 			out.push_back({ l, t, right, b });
 		}
