@@ -1,0 +1,176 @@
+{
+	"format": "chem-smooth-record/1",
+	"id": "activity_series",
+	"unresolved": 0,
+	"million_samples": 28,
+	"rows": [
+		{
+			"step": 2,
+			"title": "Acid in four tubes",
+			"thing": "acid",
+			"frames": 59,
+			"eye": 31.8,
+			"tiles": 12
+		},
+		{
+			"step": 2,
+			"title": "Acid in four tubes",
+			"thing": "the screen's own",
+			"frames": 8,
+			"eye": 137.9,
+			"tiles": 12
+		},
+		{
+			"step": 3,
+			"title": "A metal in each",
+			"thing": "m_a1",
+			"frames": 2,
+			"eye": 9.0,
+			"tiles": 9
+		},
+		{
+			"step": 3,
+			"title": "A metal in each",
+			"thing": "m_a2",
+			"frames": 1,
+			"eye": 6.0,
+			"tiles": 9
+		},
+		{
+			"step": 3,
+			"title": "A metal in each",
+			"thing": "m_a3",
+			"frames": 2,
+			"eye": 7.2,
+			"tiles": 10
+		},
+		{
+			"step": 3,
+			"title": "A metal in each",
+			"thing": "m_a4",
+			"frames": 1,
+			"eye": 9.4,
+			"tiles": 10
+		},
+		{
+			"step": 3,
+			"title": "A metal in each",
+			"thing": "the screen's own",
+			"frames": 6,
+			"eye": 10.9,
+			"tiles": 12
+		},
+		{
+			"step": 4,
+			"title": "Which fizz?",
+			"thing": "a1",
+			"frames": 1,
+			"eye": 12.7,
+			"tiles": 2
+		},
+		{
+			"step": 4,
+			"title": "Which fizz?",
+			"thing": "m_a4",
+			"frames": 1,
+			"eye": 6.4,
+			"tiles": 11
+		},
+		{
+			"step": 5,
+			"title": "Five solutions",
+			"thing": "copper_sulfate",
+			"frames": 11,
+			"eye": 45.3,
+			"tiles": 12
+		},
+		{
+			"step": 5,
+			"title": "Five solutions",
+			"thing": "iron_sulfate",
+			"frames": 15,
+			"eye": 27.7,
+			"tiles": 10
+		},
+		{
+			"step": 5,
+			"title": "Five solutions",
+			"thing": "silver_nitrate",
+			"frames": 16,
+			"eye": 30.0,
+			"tiles": 11
+		},
+		{
+			"step": 5,
+			"title": "Five solutions",
+			"thing": "the screen's own",
+			"frames": 20,
+			"eye": 140.5,
+			"tiles": 12
+		},
+		{
+			"step": 5,
+			"title": "Five solutions",
+			"thing": "zinc_sulfate",
+			"frames": 28,
+			"eye": 27.3,
+			"tiles": 4
+		},
+		{
+			"step": 6,
+			"title": "A metal in each, shaken",
+			"thing": "d3",
+			"frames": 1,
+			"eye": 17.6,
+			"tiles": 3
+		},
+		{
+			"step": 6,
+			"title": "A metal in each, shaken",
+			"thing": "m_d1",
+			"frames": 2,
+			"eye": 10.9,
+			"tiles": 11
+		},
+		{
+			"step": 6,
+			"title": "A metal in each, shaken",
+			"thing": "m_d2",
+			"frames": 1,
+			"eye": 6.4,
+			"tiles": 9
+		},
+		{
+			"step": 6,
+			"title": "A metal in each, shaken",
+			"thing": "m_d3",
+			"frames": 1,
+			"eye": 6.0,
+			"tiles": 9
+		},
+		{
+			"step": 6,
+			"title": "A metal in each, shaken",
+			"thing": "m_d4",
+			"frames": 1,
+			"eye": 6.0,
+			"tiles": 9
+		},
+		{
+			"step": 6,
+			"title": "A metal in each, shaken",
+			"thing": "m_d5",
+			"frames": 1,
+			"eye": 5.5,
+			"tiles": 9
+		},
+		{
+			"step": 6,
+			"title": "A metal in each, shaken",
+			"thing": "the screen's own",
+			"frames": 10,
+			"eye": 11.4,
+			"tiles": 12
+		}
+	]
+}

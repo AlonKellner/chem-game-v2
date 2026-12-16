@@ -1,0 +1,176 @@
+{
+	"format": "chem-smooth-record/1",
+	"id": "rates",
+	"unresolved": 0,
+	"million_samples": 17,
+	"rows": [
+		{
+			"step": 4,
+			"title": "The oxide in, stirred",
+			"thing": "the screen's own",
+			"frames": 3,
+			"eye": 10.1,
+			"tiles": 12
+		},
+		{
+			"step": 6,
+			"title": "Blank, and the start",
+			"thing": "a25",
+			"frames": 1,
+			"eye": 31.5,
+			"tiles": 2
+		},
+		{
+			"step": 7,
+			"title": "Until it reads 0.050",
+			"thing": "a25",
+			"frames": 1,
+			"eye": 34.9,
+			"tiles": 1
+		},
+		{
+			"step": 9,
+			"title": "The cuvette in the holder at 35 C",
+			"thing": "a25",
+			"frames": 9,
+			"eye": 11.3,
+			"tiles": 3
+		},
+		{
+			"step": 9,
+			"title": "The cuvette in the holder at 35 C",
+			"thing": "a35",
+			"frames": 6,
+			"eye": 65.4,
+			"tiles": 3
+		},
+		{
+			"step": 11,
+			"title": "The oxide in, stirred",
+			"thing": "o2",
+			"frames": 2,
+			"eye": 24.0,
+			"tiles": 13
+		},
+		{
+			"step": 11,
+			"title": "The oxide in, stirred",
+			"thing": "the screen's own",
+			"frames": 1,
+			"eye": 14.4,
+			"tiles": 12
+		},
+		{
+			"step": 13,
+			"title": "Blank, and the start",
+			"thing": "a35",
+			"frames": 1,
+			"eye": 31.9,
+			"tiles": 2
+		},
+		{
+			"step": 14,
+			"title": "Until it reads 0.050",
+			"thing": "a35",
+			"frames": 2,
+			"eye": 25.6,
+			"tiles": 1
+		},
+		{
+			"step": 16,
+			"title": "The cuvette in the holder at 45 C",
+			"thing": "a35",
+			"frames": 14,
+			"eye": 9.5,
+			"tiles": 2
+		},
+		{
+			"step": 16,
+			"title": "The cuvette in the holder at 45 C",
+			"thing": "a45",
+			"frames": 7,
+			"eye": 65.4,
+			"tiles": 4
+		},
+		{
+			"step": 18,
+			"title": "The oxide in, stirred",
+			"thing": "o3",
+			"frames": 15,
+			"eye": 24.0,
+			"tiles": 13
+		},
+		{
+			"step": 18,
+			"title": "The oxide in, stirred",
+			"thing": "the screen's own",
+			"frames": 1,
+			"eye": 14.4,
+			"tiles": 12
+		},
+		{
+			"step": 20,
+			"title": "Blank, and the start",
+			"thing": "a45",
+			"frames": 1,
+			"eye": 31.9,
+			"tiles": 2
+		},
+		{
+			"step": 21,
+			"title": "Until it reads 0.050",
+			"thing": "a45",
+			"frames": 2,
+			"eye": 25.1,
+			"tiles": 1
+		},
+		{
+			"step": 23,
+			"title": "The cuvette in the holder at 35 C",
+			"thing": "a45",
+			"frames": 13,
+			"eye": 11.6,
+			"tiles": 2
+		},
+		{
+			"step": 23,
+			"title": "The cuvette in the holder at 35 C",
+			"thing": "h35",
+			"frames": 5,
+			"eye": 60.1,
+			"tiles": 2
+		},
+		{
+			"step": 25,
+			"title": "The oxide in, stirred",
+			"thing": "o4",
+			"frames": 15,
+			"eye": 24.0,
+			"tiles": 13
+		},
+		{
+			"step": 25,
+			"title": "The oxide in, stirred",
+			"thing": "the screen's own",
+			"frames": 1,
+			"eye": 14.4,
+			"tiles": 12
+		},
+		{
+			"step": 27,
+			"title": "Blank, and the start",
+			"thing": "h35",
+			"frames": 1,
+			"eye": 31.9,
+			"tiles": 2
+		},
+		{
+			"step": 28,
+			"title": "Until it reads 0.050",
+			"thing": "h35",
+			"frames": 1,
+			"eye": 20.9,
+			"tiles": 1
+		}
+	]
+}

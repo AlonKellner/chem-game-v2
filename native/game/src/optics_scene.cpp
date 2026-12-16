@@ -98,11 +98,19 @@ constexpr int BED_PARTS[] = { FORM * 4 + 3, MORE * 4 + 2, MORE * 4 + 3 };
 // (Stage 496) Whether a set's rows as they are now would be seen no different from those drawn: what absorbs (its liquid's
 // and its gas's extinction, 1/cm) over the body's width, a solid's reflectance as it is; every other row (its indices, its
 // glass, its glow, its bands) the same to the bit. The change of light weighed by its cube root, as lightness is: what
-// hardly any light gets through may move by more.
-bool seen_alike(const float *was, const float *now, double across_cm, double most = OPTICS_COLOUR_HELD) {
+// hardly any light gets through may move by more. (Stage 537) Its liquid's index by no more than `index_most`.
+bool seen_alike(const float *was, const float *now, double across_cm, double index_most, double most = OPTICS_COLOUR_HELD) {
 	for (int row = 0; row < TEMPS_ROW; ++row) {
 		const float *a = was + row * ROW, *b = now + row * ROW;
 		if (std::equal(a, a + ROW, b)) {
+			continue;
+		}
+		if (row == LIQUID_INDEX_ROW) {
+			for (int i = 0; i < ROW; ++i) {
+				if (!(std::abs(static_cast<double>(b[i]) - static_cast<double>(a[i])) <= index_most)) {
+					return false;
+				}
+			}
 			continue;
 		}
 		if (row != LIQUID_ROW && row != GAS_ROW && row != SOLID_ROW) {
@@ -121,6 +129,13 @@ bool seen_alike(const float *was, const float *now, double across_cm, double mos
 		}
 	}
 	return true;
+}
+
+// (Stage 537) How far a liquid's index may stand from the one drawn: what moves a ray's landing by OPTICS_BENT_HELD_PX at
+// the most, its way bent by the change (a ray through a round body's middle half turns by no more than the change itself)
+// over twice the body's width, through it and as far behind it. `cm_px`: how much of the room a pixel shows.
+double index_held(double across_cm, double cm_px) {
+	return across_cm > 0.0 ? OPTICS_BENT_HELD_PX * cm_px / (2.0 * across_cm) : 0.0;
 }
 
 // a small whole number for a text or a body's contents: equal when they are, and exact as a float
@@ -1676,7 +1691,7 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 						if (slug.liquid && bands < trace::SLUGS_MOST) {
 							const bool its = slug.layer >= 0 && slug.layer < static_cast<int>(v.layers.size());
 							const int band_set = its ? band_set_of(v.layers[static_cast<size_t>(slug.layer)]) : set;
-							table.insert(table.end(), { static_cast<float>(band_set), static_cast<float>(from), static_cast<float>(to), static_cast<float>(0.5 * (from + to)), 0.0f, 0.0f }); // (a slug meets the next at a step)
+							table.insert(table.end(), { static_cast<float>(band_set), static_cast<float>(from), static_cast<float>(to), static_cast<float>(0.5 * (from + to)), 0.0f, 0.0f, 0.0f, 0.0f }); // (a slug meets the next at a step)
 							if (its) {
 								right_sets.push_back(band_set); // (each band's colour is in the body's signature)
 							}
@@ -1745,71 +1760,101 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 						// middle) / (the neighbour's middle - its) times `alpha`, one for the band under it and one for the band over it,
 						// fitted over the wavelengths (exact where one colour's amount varies). None into a neighbour across a boundary of
 						// liquids that do not mix, nor past the column's ends: there a step, as before.
-						const auto bands_of = [&](const std::vector<LayerView> &side, double share, std::vector<float> &table, std::vector<std::pair<double, double>> &its_held) {
-							const size_t bands = std::min(side.size(), static_cast<size_t>(MAX_BANDS));
-							table.assign(1 + BAND_STRIDE * bands, 0.0f);
-							table[0] = static_cast<float>(bands);
-							std::vector<bool> joined(bands, false); // (a band's colour may run on into the band's under it)
-							double below = 0.0, under = -1e9; // the layers' liquid under the band, and its bottom level
-							for (size_t k = 0; k < bands; ++k) {
+						// (Stage 537) Neighbouring layers of one liquid whose rows are the same to the bit are one band: how many layers
+						// the simulation keeps an even part in changes from step to step (they split and join), what is there does not,
+						// and every beam through the column was traced again at each. A band of several is known even: its colour and
+						// its index run on into no neighbour's. `band_of`: each layer's band, from the bottom.
+						const auto bands_of = [&](const std::vector<LayerView> &side, double share, std::vector<float> &table, std::vector<std::pair<double, double>> &its_held, std::vector<size_t> &band_of) {
+							const size_t layers = std::min(side.size(), static_cast<size_t>(MAX_BANDS));
+							table.assign(1 + BAND_STRIDE * layers, 0.0f);
+							band_of.clear();
+							std::vector<bool> joined(layers, false), even(layers, false); // (a band's colour may run on into the band's under it)
+							std::vector<double> middles;
+							double below = 0.0, under = -1e9, bottom = 0.0; // the layers' liquid under the layer, and its bottom level; its band's
+							for (size_t k = 0; k < layers; ++k) {
 								const LayerView &layer = side[side.size() - 1 - k]; // (the view lists them from the top)
 								const int band_set = band_set_of(layer);
 								below += layer.solution_ml() + layer.off_ml;
-								const double over = k + 1 == bands ? 1e9 : drawn(contents::lying(*made, lie[3], (share < 1.0 ? below / share : below) * scale, sediment, 0.0, body.side, of, lies_as.slope, lies_as.apex, lies_as.level_cm3).liquid_level);
-								table[1 + BAND_STRIDE * k] = static_cast<float>(band_set);
-								table[2 + BAND_STRIDE * k] = static_cast<float>(under);
-								table[3 + BAND_STRIDE * k] = static_cast<float>(std::max(over, under));
+								const double over = k + 1 == layers ? 1e9 : drawn(contents::lying(*made, lie[3], (share < 1.0 ? below / share : below) * scale, sediment, 0.0, body.side, of, lies_as.slope, lies_as.apex, lies_as.level_cm3).liquid_level);
 								// (its middle between its bottom and its top; the lowest's bottom the floor's, or its top where it is tipped
 								// so far that its level lies under the floor's height)
-								const double top = k + 1 == bands ? std::max(drawn(l.liquid_level), under) : std::max(over, under);
-								its_held.emplace_back(0.5 * ((k == 0 ? std::min(made->floor, top) : under) + top), layer.celsius + 273.15);
-								table[4 + BAND_STRIDE * k] = static_cast<float>(its_held.back().first);
+								const double top = k + 1 == layers ? std::max(drawn(l.liquid_level), under) : std::max(over, under);
+								const double from = k == 0 ? std::min(made->floor, top) : under;
+								its_held.emplace_back(0.5 * (from + top), layer.celsius + 273.15);
 								const LayerView *beneath = k > 0 ? &side[side.size() - k] : nullptr;
-								joined[k] = beneath != nullptr && layer.liquid_ml > 0.0 && beneath->liquid_ml > 0.0 && !layer.apart;
+								const bool joins = beneath != nullptr && layer.liquid_ml > 0.0 && beneath->liquid_ml > 0.0 && !layer.apart;
+								const size_t last = middles.size() - 1; // (the band under it)
+								const auto its = [&](const std::vector<float> &of_sets, int row, int which) { return of_sets.begin() + static_cast<std::ptrdiff_t>(which) * ROWS_PER_SET * row; };
+								if (joins && std::equal(its(rows, ROW, band_set), its(rows, ROW, band_set + 1), its(rows, ROW, static_cast<int>(table[1 + BAND_STRIDE * last]))) &&
+										std::equal(its(lwir, LWIR_ROW, band_set), its(lwir, LWIR_ROW, band_set + 1), its(lwir, LWIR_ROW, static_cast<int>(table[1 + BAND_STRIDE * last])))) {
+									rows.resize(static_cast<size_t>(band_set * ROWS_PER_SET * ROW)); // (the last set, its own)
+									lwir.resize(static_cast<size_t>(band_set * ROWS_PER_SET * LWIR_ROW));
+									even[last] = true;
+								} else {
+									bottom = from;
+									middles.push_back(0.0);
+									const size_t band = middles.size() - 1;
+									table[1 + BAND_STRIDE * band] = static_cast<float>(band_set);
+									table[2 + BAND_STRIDE * band] = static_cast<float>(under);
+									joined[band] = joins;
+								}
+								const size_t band = middles.size() - 1;
+								band_of.push_back(band);
+								middles[band] = 0.5 * (bottom + top);
+								table[3 + BAND_STRIDE * band] = static_cast<float>(std::max(over, under));
+								table[4 + BAND_STRIDE * band] = static_cast<float>(middles[band]);
 								under = std::max(over, under);
 							}
+							const size_t bands = middles.size();
+							table.resize(1 + BAND_STRIDE * bands);
+							table[0] = static_cast<float>(bands);
 							for (size_t k = 0; k < bands; ++k) {
 								const bool down = joined[k], up = k + 1 < bands && joined[k + 1];
-								if (!down || !up) {
-									continue; // (an end, or a step beside it: its slope limited to none)
+								if (!down || !up || even[k]) {
+									continue; // (an end, or a step beside it: its slope limited to none; or known even)
 								}
 								const float *at = &rows[static_cast<size_t>((static_cast<int>(table[1 + BAND_STRIDE * k]) * ROWS_PER_SET + LIQUID_ROW) * ROW)];
 								const float *lo = &rows[static_cast<size_t>((static_cast<int>(table[1 + BAND_STRIDE * (k - 1)]) * ROWS_PER_SET + LIQUID_ROW) * ROW)];
 								const float *hi = &rows[static_cast<size_t>((static_cast<int>(table[1 + BAND_STRIDE * (k + 1)]) * ROWS_PER_SET + LIQUID_ROW) * ROW)];
-								const double m = its_held[its_held.size() - bands + k].first, m_lo = its_held[its_held.size() - bands + k - 1].first,
-											 m_hi = its_held[its_held.size() - bands + k + 1].first;
+								const double m = middles[k], m_lo = middles[k - 1], m_hi = middles[k + 1];
 								if (!(m_hi > m && m > m_lo)) {
 									continue;
 								}
-								double fit_up = 0.0, norm_up = 0.0, fit_down = 0.0, norm_down = 0.0;
-								// (Stage 460: over its index's row too, after its colour's: a colourless gradient's profile is its index's)
-								for (int i = 0; i < 2 * ROW; ++i) {
-									const int j = i < ROW ? i : LIQUID_INDEX_ROW * ROW + i - ROW;
-									const double d_up = (static_cast<double>(hi[j]) - at[j]) / (m_hi - m), d_down = (static_cast<double>(at[j]) - lo[j]) / (m - m_lo);
-									const double slope = d_up * d_down > 0.0 ? (std::fabs(d_up) < std::fabs(d_down) ? d_up : d_down) : 0.0; // (minmod)
-									fit_up += slope * d_up;
-									norm_up += d_up * d_up;
-									fit_down += slope * d_down;
-									norm_down += d_down * d_down;
-								}
 								// (to a thousandth: a pixel's history is kept while a column stands)
 								const auto alpha = [](double fit, double norm) { return norm > 0.0 ? std::round(std::clamp(fit / norm, 0.0, 1.0) * 1000.0) / 1000.0 : 0.0; };
-								table[5 + BAND_STRIDE * k] = static_cast<float>(alpha(fit_down, norm_down));
-								table[6 + BAND_STRIDE * k] = static_cast<float>(alpha(fit_up, norm_up));
+								// (Stage 460: its index's too; Stage 537: by a fit of its own. One share for both moved with the colour of a
+								// column whose solutes spread, and every ray through it was traced again at each step, its index as it was)
+								for (const bool index : { false, true }) {
+									const int from = index ? LIQUID_INDEX_ROW * ROW : 0; // (from its colour's row)
+									double fit_up = 0.0, norm_up = 0.0, fit_down = 0.0, norm_down = 0.0;
+									for (int i = 0; i < ROW; ++i) {
+										const int j = from + i;
+										const double d_up = (static_cast<double>(hi[j]) - at[j]) / (m_hi - m), d_down = (static_cast<double>(at[j]) - lo[j]) / (m - m_lo);
+										const double slope = d_up * d_down > 0.0 ? (std::fabs(d_up) < std::fabs(d_down) ? d_up : d_down) : 0.0; // (minmod)
+										fit_up += slope * d_up;
+										norm_up += d_up * d_up;
+										fit_down += slope * d_down;
+										norm_down += d_down * d_down;
+									}
+									const size_t its_runs = 1 + static_cast<size_t>(index ? BAND_INDEX_RUNS : 4) + static_cast<size_t>(BAND_STRIDE) * k;
+									table[its_runs] = static_cast<float>(alpha(fit_down, norm_down));
+									table[its_runs + 1] = static_cast<float>(alpha(fit_up, norm_up));
+								}
 							}
 						};
 					std::vector<float> table;
-					bands_of(v.layers, split ? v.split : 1.0, table, held);
+					std::vector<size_t> band_of; // (Stage 537: each layer's band, from the bottom)
+					bands_of(v.layers, split ? v.split : 1.0, table, held, band_of);
 					float *band_table = &rows[static_cast<size_t>((set * ROWS_PER_SET + BANDS_ROW) * ROW)];
 					std::copy(table.begin(), table.end(), band_table);
 					// (Stage 460, GAME_SPEC §12.3 "A gradient bends light") graded where two bands of one liquid (no boundary of
 					// liquids that do not mix between them, neither a metal) differ in index: its rays then go by its bands' index
-					for (size_t k = 1; BAND_STRIDE * (k + 1) < table.size() && graded_set == 0; ++k) {
+					for (size_t k = 1; k < band_of.size() && graded_set == 0; ++k) {
 						const LayerView &layer = v.layers[v.layers.size() - 1 - k], &beneath = v.layers[v.layers.size() - k];
 						if (!(layer.liquid_ml > 0.0) || !(beneath.liquid_ml > 0.0) || layer.apart) {
 							continue;
 						}
-						const size_t a = static_cast<size_t>(table[1 + BAND_STRIDE * k]) * ROWS_PER_SET * ROW, b = static_cast<size_t>(table[1 + BAND_STRIDE * (k - 1)]) * ROWS_PER_SET * ROW;
+						const size_t a = static_cast<size_t>(table[1 + BAND_STRIDE * band_of[k]]) * ROWS_PER_SET * ROW, b = static_cast<size_t>(table[1 + BAND_STRIDE * band_of[k - 1]]) * ROWS_PER_SET * ROW;
 						const float *k_a = &rows[a + LIQUID_K_ROW * ROW], *k_b = &rows[b + LIQUID_K_ROW * ROW];
 						if (std::any_of(k_a, k_a + ROW, [](float x) { return x > 0.0f; }) || std::any_of(k_b, k_b + ROW, [](float x) { return x > 0.0f; })) {
 							continue;
@@ -1829,17 +1874,17 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 							Solutes solutes; // (Stage 460)
 						};
 						std::vector<Stratum> strata;
-						for (size_t k = 0; BAND_STRIDE * (k + 1) < table.size(); ++k) {
+						for (size_t k = 0; k < band_of.size(); ++k) {
 							const LayerView &layer = v.layers[v.layers.size() - 1 - k];
 							if (!(layer.liquid_ml > 0.0)) {
 								continue;
 							}
 							if (strata.empty() || (layer.apart && strata.size() < static_cast<size_t>(trace::STRATA_MOST))) {
 								strata.emplace_back();
-								strata.back().set = static_cast<int>(table[1 + BAND_STRIDE * k]);
+								strata.back().set = static_cast<int>(table[1 + BAND_STRIDE * band_of[k]]);
 							}
 							Stratum &stratum = strata.back();
-							stratum.top = table[3 + BAND_STRIDE * k];
+							stratum.top = table[3 + BAND_STRIDE * band_of[k]]; // (a stratum ends where a band does: a boundary joins none)
 							count_solutes(species_table, layer.contents, layer.solutes_mixing_ml, stratum.solutes);
 							for (const SubstanceView &sv : layer.contents) {
 								const chem::SpeciesId id = sv.wall || sv.phase != 'l' || !(sv.ml > 0.0) ? chem::SpeciesId{ -1 } : species_table.find(sv.species);
@@ -1901,7 +1946,8 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 					if (split) {
 						std::vector<float> right;
 						std::vector<std::pair<double, double>> right_held;
-						bands_of(v.layers_right, 1.0 - v.split, right, right_held);
+						std::vector<size_t> right_band_of;
+						bands_of(v.layers_right, 1.0 - v.split, right, right_held, right_band_of);
 						const int right_set = static_cast<int>(rows.size()) / (ROWS_PER_SET * ROW);
 						rows.resize(static_cast<size_t>((right_set + 1) * ROWS_PER_SET * ROW), 0.0f);
 						lwir.resize(static_cast<size_t>((right_set + 1) * ROWS_PER_SET * LWIR_ROW), 0.0f);
@@ -2393,7 +2439,7 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 				bool alike = was.sets.size() == now.sets.size();
 				for (size_t k = 0; alike && k < now.sets.size(); ++k) {
 					const size_t from = static_cast<size_t>(was.sets[k] * ROWS_PER_SET * ROW), to = static_cast<size_t>(now.sets[k] * ROWS_PER_SET * ROW);
-					alike = from + static_cast<size_t>(ROWS_PER_SET * ROW) <= scene.rows.size() && seen_alike(&scene.rows[from], &rows[to], static_cast<double>(now.across_cm));
+					alike = from + static_cast<size_t>(ROWS_PER_SET * ROW) <= scene.rows.size() && seen_alike(&scene.rows[from], &rows[to], static_cast<double>(now.across_cm), index_held(static_cast<double>(now.across_cm), static_cast<double>(t[static_cast<size_t>(at + FORM) * 4 + 1])));
 				}
 				for (size_t k = 0; alike && k < now.sets.size(); ++k) {
 					std::copy_n(scene.rows.begin() + static_cast<std::ptrdiff_t>(was.sets[k] * ROWS_PER_SET * ROW), TEMPS_ROW * ROW, rows.begin() + static_cast<std::ptrdiff_t>(now.sets[k] * ROWS_PER_SET * ROW));
@@ -3217,9 +3263,14 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 			// (Stage 460) a graded liquid's bands and their indices: the way its rays bend
 			if (given && lie[SURFACE_LIE + 3] > 0.5) {
 				const size_t its = static_cast<size_t>(lie[SURFACE_LIE + 3]) - 1, table = (its * ROWS_PER_SET + BANDS_ROW) * ROW;
-				h = fnv(&rows[table], ROW * sizeof(float), h);
+				// (Stage 537: where each lies and what its index runs on by; not what its colour does, nor which set is its, nor
+				// the row's other tenants: what is held up by height)
+				h = fnv(&rows[table], sizeof(float), h);
 				for (int k = 0; k < static_cast<int>(rows[table]) && k < MAX_BANDS; ++k) {
-					const size_t band = static_cast<size_t>(rows[table + 1 + static_cast<size_t>(BAND_STRIDE * k)]);
+					const size_t entry = table + 1 + static_cast<size_t>(BAND_STRIDE * k);
+					h = fnv(&rows[entry + 1], 3 * sizeof(float), h);
+					h = fnv(&rows[entry + BAND_INDEX_RUNS], 2 * sizeof(float), h);
+					const size_t band = static_cast<size_t>(rows[entry]);
 					if ((band + 1) * static_cast<size_t>(ROWS_PER_SET * ROW) <= rows.size()) {
 						h = fnv(&rows[(band * ROWS_PER_SET + LIQUID_INDEX_ROW) * ROW], ROW * sizeof(float), h);
 					}
@@ -4015,8 +4066,8 @@ std::string check_O43(const OpticsScene &drawn, const OpticsScene &there) {
 				return say("a set is not in its scene's rows");
 			}
 			// (a float's rounding past the limit, no more)
-			if (!seen_alike(&there.rows[to], &drawn.rows[from], static_cast<double>(b.across_cm), 1.001 * OPTICS_COLOUR_HELD)) {
-				return say("body " + std::to_string(k) + "'s colours (its set " + std::to_string(j) + ") are drawn visibly from what they are");
+			if (!seen_alike(&there.rows[to], &drawn.rows[from], static_cast<double>(b.across_cm), 1.001 * index_held(static_cast<double>(b.across_cm), static_cast<double>(there.table[static_cast<size_t>(HEADER_VECS + b.body * BODY_VECS + FORM) * 4 + 1])), 1.001 * OPTICS_COLOUR_HELD)) {
+				return say("body " + std::to_string(k) + "'s colours (its set " + std::to_string(j) + ") are drawn visibly from what they are, or its index");
 			}
 		}
 	}

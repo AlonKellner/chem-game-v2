@@ -1,0 +1,56 @@
+{
+	"format": "chem-smooth-record/1",
+	"id": "carbonate",
+	"unresolved": 0,
+	"million_samples": 22,
+	"rows": [
+		{
+			"step": 1,
+			"title": "The empty dish",
+			"thing": "dish",
+			"frames": 18,
+			"eye": 76.9,
+			"tiles": 13
+		},
+		{
+			"step": 2,
+			"title": "About 1.5 g of malachite",
+			"thing": "dish",
+			"frames": 1,
+			"eye": 36.6,
+			"tiles": 6
+		},
+		{
+			"step": 2,
+			"title": "About 1.5 g of malachite",
+			"thing": "jar",
+			"frames": 15,
+			"eye": 9.2,
+			"tiles": 10
+		},
+		{
+			"step": 3,
+			"title": "Off the balance, a burner under it",
+			"thing": "the screen's own",
+			"frames": 1,
+			"eye": 5.7,
+			"tiles": 14
+		},
+		{
+			"step": 4,
+			"title": "Full flame",
+			"thing": "the screen's own",
+			"frames": 1,
+			"eye": 78.1,
+			"tiles": 4
+		},
+		{
+			"step": 6,
+			"title": "Flame off, burner away, cold again",
+			"thing": "the screen's own",
+			"frames": 2,
+			"eye": 78.1,
+			"tiles": 4
+		}
+	]
+}
