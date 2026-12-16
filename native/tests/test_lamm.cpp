@@ -101,3 +101,18 @@ TEST_CASE("a protein's rest in a spun cell is ln c even in r^2, however long the
 		CHECK(2.0 * std::log(share.back() / share.front()) / (r1 * r1 - r0 * r0) == doctest::Approx(s * w * w / d).epsilon(0.001));
 	}
 }
+
+TEST_CASE("invariants: FR1 holds a front to its layers, and fires on a share under nought, a sum off one and a quantum too many moved (Stage 546)") {
+	std::vector<double> share = even();
+	const double half = 0.5 * static_cast<double>(lamm::PARTS);
+	CHECK(lamm::check_FR1(share, { half, 2.0 * half }, { 1000, 1000 }).empty());
+	CHECK(lamm::check_FR1(share, { half, 2.0 * half }, { 1002, 998 }).empty());
+	CHECK(lamm::check_FR1(share, { half, 2.0 * half }, { 1003, 997 }).rfind("FR1: ", 0) == 0);
+	share[3] *= 2.0;
+	CHECK(lamm::check_FR1(share, { half, 2.0 * half }, { 1000, 1000 }).rfind("FR1: ", 0) == 0);
+	share = even();
+	share[3] = -share[3];
+	CHECK(lamm::check_FR1(share, { half, 2.0 * half }, { 1000, 1000 }).rfind("FR1: ", 0) == 0);
+	share.pop_back();
+	CHECK_FALSE(lamm::check_FR1(share, { half, 2.0 * half }, { 1000, 1000 }).empty());
+}

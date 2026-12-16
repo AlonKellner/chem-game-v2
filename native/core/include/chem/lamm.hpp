@@ -5,6 +5,8 @@
 #pragma once
 
 #include <cstddef>
+#include <cstdint>
+#include <string>
 #include <vector>
 
 namespace chem::lamm {
@@ -23,5 +25,14 @@ struct Path {
 // and Gummel's (at rest the thermodynamic rest exactly), in steps in which nothing falls past FALLS parts' length: each
 // of two implicit stages (Alexander's, second order, L-stable). Its sum is kept.
 void carry(std::vector<double> &share, const Path &path, double d, double dt);
+
+// What `share` holds between two places, in parts from the top (even within a part)
+double held_between(const std::vector<double> &share, double from, double to);
+
+// FR1 (GAME_SPEC §18): a front is its layers': PARTS shares, none under nought, their sum one to a part in 1e9; and each
+// layer's whole quanta, `held` (its reach in parts ending at `ends`), the front's between its ends to SLACK quanta, what the
+// whole quanta of a gap's two sides leave it behind by. Empty where it holds, else what is off.
+constexpr double SLACK = 2.5;
+std::string check_FR1(const std::vector<double> &share, const std::vector<double> &ends, const std::vector<int64_t> &held);
 
 } // namespace chem::lamm

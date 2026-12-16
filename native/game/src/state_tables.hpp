@@ -33,6 +33,12 @@ struct SavedLab {
 	std::vector<chem::Edge> edges;
 	std::vector<double> heat, reaction, nucleation, work;
 	std::vector<std::pair<uint64_t, double>> carried; // (Stage 116) by each flow's key
+	// (Stage 546) the fronts kept inside its columns' layers: the column's top, the species, its shares from the top
+	struct Front {
+		int32_t top = -1, species = -1;
+		std::vector<double> share;
+	};
+	std::vector<Front> fronts;
 	std::vector<double> bubbling; // (Stage 202) by cell: what its bubbles stir it by on the next step, W/kg
 	chem::StepFlows flows; // (its extents apart, below)
 	std::vector<int64_t> extent; // (Stage 525) one number a reaction, cell after cell (chem::StepFlows::extents)

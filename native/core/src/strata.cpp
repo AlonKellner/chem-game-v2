@@ -811,6 +811,9 @@ void Simulation::find_fronts() {
 		}
 	}
 	std::erase_if(fronts_, [&](const auto &f) {
+		if (f.first.second < 0 || f.first.second >= table.species_count()) {
+			return true; // (a save's, of no species)
+		}
 		return std::none_of(columns_.begin(), columns_.end(), [&](const Column &col) {
 			return col.top.index == f.first.first && col.share >= 1.0 && !world_.ideal(Ideal::Mixed, col.top) &&
 					std::any_of(col.cells.begin(), col.cells.end(), [&](CellId c) { return world_.snapshot_cell(c).amount[static_cast<size_t>(f.first.second)] > 0; });
@@ -880,16 +883,6 @@ static std::vector<double> part_ends(const std::vector<double> &volume) {
 	return out;
 }
 
-// what `share` holds between two places, in parts from the top (even within a part)
-static double held_between(const std::vector<double> &share, double from, double to) {
-	double out = 0.0;
-	for (size_t k = from > 0.0 ? static_cast<size_t>(from) : 0; k < share.size() && static_cast<double>(k) < to; ++k) {
-		const double lo = std::max(from, static_cast<double>(k)), hi = std::min(to, static_cast<double>(k) + 1.0);
-		out += hi > lo ? share[k] * (hi - lo) : 0.0;
-	}
-	return out;
-}
-
 // a column's volume under a height: column_height's inverse
 static double volume_under(const CellMeta &m, double height) {
 	const std::vector<double> &v = m.column_shape;
@@ -907,7 +900,7 @@ double Simulation::front_at(const Column &col, size_t layer, const std::vector<d
 		volume.push_back(column_m3(c, column_kelvin(c)));
 	}
 	const std::vector<double> ends = part_ends(volume);
-	const double from = layer > 0 ? ends[layer - 1] : 0.0, to = ends[layer], held = held_between(share, from, to);
+	const double from = layer > 0 ? ends[layer - 1] : 0.0, to = ends[layer], held = lamm::held_between(share, from, to);
 	double all = 0.0, under = 0.0;
 	for (size_t i = 0; i < volume.size(); ++i) {
 		all += volume[i];
@@ -925,8 +918,50 @@ double Simulation::front_at(const Column &col, size_t layer, const std::vector<d
 	return (share[k] * (1.0 - along) + share[next] * along) * (to - from) / held;
 }
 
+// (Stage 546) What the lower half of a layer holds of each solute with a front, of what the layer holds
+std::map<int32_t, double> Simulation::lower_halves(const Column &col, size_t layer) {
+	std::map<int32_t, double> out;
+	const std::vector<int32_t> fronted = fronts_in(col.top);
+	if (fronted.empty()) {
+		return out;
+	}
+	std::vector<double> volume;
+	for (const CellId c : col.cells) {
+		volume.push_back(column_m3(c, column_kelvin(c)));
+	}
+	const std::vector<double> ends = part_ends(volume);
+	const double from = layer > 0 ? ends[layer - 1] : 0.0, to = ends[layer];
+	for (const int32_t s : fronted) {
+		const std::vector<double> &share = fronts_[{ col.top.index, s }];
+		const double all = lamm::held_between(share, from, to);
+		out[s] = all > 0.0 ? lamm::held_between(share, 0.5 * (from + to), to) / all : 0.5;
+	}
+	return out;
+}
+
+// (Stage 546, GAME_SPEC §18 FR1) A column's fronts against its layers, as its process ends: a message where one is off
+std::string Simulation::check_fronts(const Column &col) {
+	const std::vector<int32_t> fronted = fronts_in(col.top);
+	std::vector<double> volume;
+	for (const CellId c : col.cells) {
+		volume.push_back(column_m3(c, column_kelvin(c)));
+	}
+	const std::vector<double> ends = part_ends(volume);
+	for (const int32_t s : fronted) {
+		std::vector<int64_t> held;
+		for (const CellId c : col.cells) {
+			held.push_back(world_.snapshot_cell(c).amount[static_cast<size_t>(s)]);
+		}
+		std::string off = lamm::check_FR1(fronts_[{ col.top.index, s }], ends, held);
+		if (!off.empty()) {
+			return off + " (" + std::string(world_.species().species(SpeciesId{ s }).id) + ", column " + std::to_string(col.top.index) + ")";
+		}
+	}
+	return {};
+}
+
 // One step of a column's fronts: each made its layers' first where something else has moved it (a reaction, a sample
-// drawn: past FRONT_SLACK quanta, what the whole quanta a gap moves leave it behind by), then carried on by Lamm's
+// drawn: past lamm::SLACK quanta, what the whole quanta a gap moves leave it behind by), then carried on by Lamm's
 // equation in the column's field. What each takes down each gap, mol.
 std::map<int32_t, std::vector<double>> Simulation::carry_fronts(const Column &col) {
 	std::map<int32_t, std::vector<double>> out;
@@ -934,7 +969,6 @@ std::map<int32_t, std::vector<double>> Simulation::carry_fronts(const Column &co
 	if (fronted.empty()) {
 		return out;
 	}
-	constexpr double FRONT_SLACK = 2.0;
 	const SpeciesTable &table = world_.species();
 	const size_t n = col.cells.size();
 	const CellMeta &top = world_.meta(col.top);
@@ -988,10 +1022,10 @@ std::map<int32_t, std::vector<double>> Simulation::carry_fronts(const Column &co
 		if (!(whole > 0.0)) {
 			continue;
 		}
-		const auto held_in = [&](size_t i) { return held_between(share, i > 0 ? ends[i - 1] : 0.0, ends[i]); };
+		const auto held_in = [&](size_t i) { return lamm::held_between(share, i > 0 ? ends[i - 1] : 0.0, ends[i]); };
 		bool moved = false;
 		for (size_t i = 0; i < n; ++i) {
-			moved = moved || std::fabs(held_in(i) * whole - amount(i)) > FRONT_SLACK;
+			moved = moved || std::fabs(held_in(i) * whole - amount(i)) > lamm::SLACK;
 		}
 		if (moved) {
 			std::vector<double> led(share.size(), 0.0);
@@ -1191,6 +1225,10 @@ void Simulation::stratify() {
 		}
 		if (!held_off(Process::Column, col)) { // (Stage 266)
 			stratify(col);
+		}
+		if (checking_ && !fronts_.empty() && col.share >= 1.0) {
+			const std::string off = check_fronts(col);
+			CHEM_ASSERT(off.empty(), off.c_str());
 		}
 		if (!fronts_.empty() && world_.meta(col.top).mixed_ticks == ends) { // (Stage 546: what mixes it evens its fronts)
 			std::erase_if(fronts_, [&](const auto &f) { return f.first.first == col.top.index; });
@@ -1872,6 +1910,7 @@ void Simulation::stratify(const Column &col) {
 		takes(to, m3);
 	};
 	enum class Solids { All, Sinking, Floating };
+	std::map<int32_t, double> front_share; // (Stage 546) of a layer split in two, what its lower half holds of each solute with a front
 	// what of a cell is of these phases (never its wall), with its enthalpy at its temperature; of its solids (Stage
 	// 71) those that sink into the layer `to`'s liquid (any out of a layer with none), or those that float on it
 	const auto move = [&](size_t from, size_t to, PhaseMask phases, double share, Solids which = Solids::All) {
@@ -1888,7 +1927,9 @@ void Simulation::stratify(const Column &col) {
 				}
 			}
 			if (c.amount[s] > 0 && !d.wall && (phases & phase_bit(d.phase)) != 0) {
-				const auto q = share >= 1.0 ? c.amount[s] : static_cast<int64_t>(static_cast<double>(c.amount[s]) * share);
+				const auto own = front_share.find(static_cast<int32_t>(s));
+				const double part = own != front_share.end() ? own->second : share;
+				const auto q = share >= 1.0 ? c.amount[s] : static_cast<int64_t>(static_cast<double>(c.amount[s]) * part);
 				if (q > 0) {
 					amounts.push_back(SpeciesAmount{ SpeciesId{ static_cast<int32_t>(s) }, Amount{ q } });
 				}
@@ -2861,7 +2902,9 @@ void Simulation::stratify(const Column &col) {
 			}
 			// (Stage 485, FL1) half its liquid and what is dissolved; its solids go where they lie, into the lower half
 			// those no lighter than its liquid (a sediment's foot), the rest staying in the upper
+			front_share = lower_halves(col, thick);
 			move(thick, thick + 1, PHASES_ALL & ~gas & ~solids, 0.5);
+			front_share.clear();
 			if (holds(table, state(thick), Phase::Solid)) {
 				move(thick, thick + 1, solids, 1.0, Solids::Sinking);
 			}

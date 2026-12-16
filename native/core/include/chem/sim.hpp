@@ -723,6 +723,8 @@ private:
 	std::vector<int32_t> fronts_in(CellId top) const;
 	double front_at(const Column &column, size_t layer, const std::vector<double> &share, double height);
 	std::map<int32_t, std::vector<double>> carry_fronts(const Column &column);
+	std::map<int32_t, double> lower_halves(const Column &column, size_t layer);
+	std::string check_fronts(const Column &column);
 	Fronts fronts_;
 	double heaviest_ = -1.0; // (the heaviest neutral solute of its table, kg/mol: once)
 	// (Stage 426, GAME_SPEC §6 Its weight) a column's potential energy, J, its surface's height `surface` (m: as it is,

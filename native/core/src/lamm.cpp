@@ -5,6 +5,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdint>
+#include <cstdio>
 
 namespace chem::lamm {
 namespace {
@@ -72,6 +73,46 @@ void carry(std::vector<double> &share, const Path &path, double d, double dt) {
 	for (double &s : share) {
 		s = sum > 0.0 ? s / sum : 1.0 / static_cast<double>(n);
 	}
+}
+
+double held_between(const std::vector<double> &share, double from, double to) {
+	double out = 0.0;
+	for (size_t k = from > 0.0 ? static_cast<size_t>(from) : 0; k < share.size() && static_cast<double>(k) < to; ++k) {
+		const double lo = std::max(from, static_cast<double>(k)), hi = std::min(to, static_cast<double>(k) + 1.0);
+		out += hi > lo ? share[k] * (hi - lo) : 0.0;
+	}
+	return out;
+}
+
+std::string check_FR1(const std::vector<double> &share, const std::vector<double> &ends, const std::vector<int64_t> &held) {
+	char buffer[160];
+	if (share.size() != PARTS) {
+		return "FR1: a front of " + std::to_string(share.size()) + " parts";
+	}
+	double sum = 0.0;
+	for (size_t k = 0; k < share.size(); ++k) {
+		if (!(share[k] >= 0.0)) {
+			std::snprintf(buffer, sizeof buffer, "FR1: part %zu of a front holds %g", k, share[k]);
+			return buffer;
+		}
+		sum += share[k];
+	}
+	if (!(std::fabs(sum - 1.0) < 1e-9)) {
+		std::snprintf(buffer, sizeof buffer, "FR1: a front's shares sum to %.12g", sum);
+		return buffer;
+	}
+	double all = 0.0;
+	for (const int64_t h : held) {
+		all += static_cast<double>(h);
+	}
+	for (size_t i = 0; i < held.size() && i < ends.size(); ++i) {
+		const double of = held_between(share, i > 0 ? ends[i - 1] : 0.0, ends[i]) * all;
+		if (!(std::fabs(of - static_cast<double>(held[i])) <= SLACK + 1e-9 * all)) {
+			std::snprintf(buffer, sizeof buffer, "FR1: layer %zu holds %lld quanta, its front %.1f", i, static_cast<long long>(held[i]), of);
+			return buffer;
+		}
+	}
+	return {};
 }
 
 } // namespace chem::lamm
