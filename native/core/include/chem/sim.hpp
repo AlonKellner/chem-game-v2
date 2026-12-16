@@ -80,9 +80,14 @@ struct StepFlows {
 	// per edge and process (edge * PROCESSES + process): from the edge's a to its b
 	std::vector<int64_t> energy; // quanta
 	std::vector<double> grams;
-	// per cell and reaction (cell * reactions + r; the rated ones, then the
-	// equilibria): the extent applied, in quanta, forward positive
-	std::vector<int64_t> extent;
+	// per cell: the extent applied of each reaction (the rated ones, then the equilibria), in quanta, forward positive.
+	// (Stage 525) Only those that went are kept: a cell has a few of a table's reactions in a step
+	std::vector<SparseCounts> extent;
+	int64_t extent_of(size_t cell, size_t reaction) const { return cell < extent.size() && reaction < extent[cell].size() ? extent[cell][reaction] : 0; }
+	// and as a save holds them: one number a reaction, cell after cell (an amount of them that is no whole number of
+	// cells: false)
+	std::vector<int64_t> extents() const;
+	bool take_extents(const std::vector<int64_t> &all);
 	size_t reactions = 0; // rated + equilibria
 	// (Stage 233) the length of the step that made them, s (0: not known, a save from before): a rate read from them is
 	// over this, not over the step set since (the lab sets its speed's length back after each step)
@@ -396,7 +401,7 @@ private:
 		uint64_t revision = 0;
 		double kelvin = 0.0, capacity = 0.0; // K, J/K
 		bool reservoir = true;
-		std::vector<int64_t> amount;
+		SparseCounts amount;
 		std::vector<int32_t> present; // (Stage 168) the species of `amount` that are not nought, in order
 	};
 	void guide_before();
@@ -414,7 +419,7 @@ private:
 	// melting point) has nothing to do until the step's heat is in, and taken a step on, by the next react(), what
 	// the bath holds of water stood a step's melting behind. Each reaction that took nothing in react() (and made no
 	// nucleus) is asked once more after the heat, by its own law over the step: once a step, at whichever state.
-	std::vector<char> asked_again_; // by cell and reaction
+	std::vector<uint64_t> asked_again_; // by cell (rated_words_ words each) and reaction, as bits
 	// (and one cut at its affinity's end having taken something: asked again for what its rate asks beyond that, so
 	// that a bath that melted the last step's heat as this step began takes this step's too, and from then on stands
 	// at its balance as each step begins)
@@ -433,6 +438,7 @@ private:
 	// (Stage 195) per species: its bit as a vapour of a liquid (a fast equilibrium of the two alone), or -1; per bit, the
 	// liquid; per cell, the vapours whose liquid lies in it or in a vessel within it (guide_after's)
 	std::vector<int32_t> guide_vapour_bit_, guide_vapour_liquid_;
+	std::vector<uint32_t> guide_liquid_mask_; // (Stage 525) by species: the first 32 vapours' bits whose liquid it is
 	std::vector<uint32_t> guide_liquid_under_;
 	std::vector<char> guide_mouthed_; // per cell: a mouth exchanges gas with it (guide_after)
 	std::vector<double> guide_made_; // (guide_after's own: what a cell's reactions made or took of each gas in the step)
@@ -492,10 +498,16 @@ public:
 	// last cleared, in quanta of extent (forward positive): what has happened,
 	// for the lab's notices (GAME_SPEC §13.4); not state, never in a digest.
 	int64_t tally(size_t reaction, CellId cell) const;
-	void clear_tally() { tally_.assign(tally_.size(), 0); }
+	// (Stage 525) a cell's, by reaction: only those that ran are in it. None where nothing has run since
+	const SparseCounts *tallied(CellId cell) const { return cell.index >= 0 && static_cast<size_t>(cell.index) < tally_.size() ? &tally_[static_cast<size_t>(cell.index)] : nullptr; }
+	void clear_tally() {
+		for (SparseCounts &ran : tally_) {
+			ran.assign(reactions_.size());
+		}
+	}
 	// all of it, cell by cell, and back (a save of the lab's notices holds it)
-	const std::vector<int64_t> &tally_all() const { return tally_; }
-	void restore_tally(std::vector<int64_t> tally) { tally_ = std::move(tally); }
+	std::vector<int64_t> tally_all() const; // (one number a reaction, cell after cell)
+	void restore_tally(const std::vector<int64_t> &tally);
 
 	// The last step's flows (GAME_SPEC §13.6), empty before the first step.
 	const StepFlows &flows() const { return flows_; }
@@ -724,16 +736,17 @@ private:
 	void take_reactions(std::vector<Reaction> reactions); // (Stage 362) the constructor's sorting, and retable()'s
 	void remap_rated(const std::vector<std::string> &was_rated, const std::vector<std::string> &was_fast); // (Stage 386)
 	std::vector<Reaction> reactions_; // with a rate law
-	std::vector<Reaction> equilibria_;
+	std::vector<Reaction> equilibria_; // of the equilibrium law
 	// (Stage 441) every pair of a condensed species and its own gas (Kinetics::walls), whatever its law: what a wall's face
 	// trades (deposit_on_walls); one with no law (ice's sublimation) acts nowhere else
-	std::vector<Reaction> walls_; // of the equilibrium law
+	std::vector<Reaction> walls_;
 	std::vector<int> seen_; // project()'s scratch: the cell's version at each equilibrium's last probe
-	// (Stage 81) each equilibrium's species it consumes forward and backward, as bits (a word every 64 species): one that
-	// lacks one of each, either way, cannot move, and is passed without a call; and project()'s scratch, the cell's
-	// species present
-	std::vector<uint64_t> needs_forward_, needs_backward_, present_;
-	size_t needs_words_ = 0;
+	// (Stage 525, GAME_SPEC §19 "Cost by what a cell holds") the two lists by species (chem/reaction_index.hpp)
+	void index_reactions();
+	ReactionsBySpecies rated_by_, fast_by_;
+	std::vector<uint64_t> could_, could_rate_; // project()'s and react()'s scratch
+	std::vector<uint64_t> remained_; // by cell and rated reaction, as bits: which may carry a remainder
+	bool remained_known_ = false; // (not after a restore: found again)
 	std::vector<int32_t> depth_, parent_, parent_edge_; // settle()'s tree, kept to spare the allocations
 	std::vector<size_t> order_;
 	// the sealed cells (Stage 28), each group breadth first from its first cell; a group's root has parent -1
@@ -747,7 +760,8 @@ private:
 	std::vector<double> landed_m3_, landed_kg_;
 	std::vector<double> reaction_remainder_;
 	std::vector<double> nucleation_remainder_;
-	std::vector<int64_t> tally_; // cell * reactions + reaction
+	std::vector<SparseCounts> tally_; // by cell, then reaction
+	void count(size_t cell, size_t reaction, int64_t extent); // into it
 	StepFlows flows_;
 	Process process_ = Process::Reaction; // what the primitives are applied for now
 	std::vector<uint8_t> starved_;
@@ -777,7 +791,7 @@ private:
 		uint64_t revision = 0;
 #if CHEM_ASSERT_ABORTS
 		int64_t energy = 0;
-		std::vector<int64_t> amount;
+		SparseCounts amount;
 		double volume = 0.0;
 		bool sealed = false, rigid = false, reservoir = false;
 #endif
@@ -815,6 +829,8 @@ private:
 			flowed_cells_.push_back(static_cast<int32_t>(cell));
 		}
 	}
+	// (Stage 525) each group's species, as bits (a word every 64), and the whole of its sums nought between steps
+	std::vector<uint64_t> guide_group_species_, guide_gas_words_;
 	std::vector<int32_t> guide_either_; // (guide_after's own: the species a cell held as the step began or holds now)
 	// (Stage 75) each cell's mixtures (cell_mixtures), by its matter revision: its probes and its range read them
 	struct KeptMixtures {

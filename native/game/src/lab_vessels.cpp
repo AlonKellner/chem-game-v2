@@ -336,20 +336,6 @@ auto Lab::Impl::leave_bath(int inner) -> void {
 	}
 }
 
-auto Lab::Impl::deposit_gases() const -> std::vector<std::pair<SpeciesId, SpeciesId>> {
-	std::vector<std::pair<SpeciesId, SpeciesId>> out;
-	for (const Reaction &r : opened_reactions) {
-		if (r.kinetics().walls) {
-			SpeciesId vapour, solid;
-			for (const Term &t : r.terms()) {
-				(t.nu > 0 ? vapour : solid) = t.species;
-			}
-			out.emplace_back(vapour, solid);
-		}
-	}
-	return out;
-}
-
 auto Lab::Impl::deposit_of(const std::vector<std::pair<SpeciesId, SpeciesId>> &gases, double gas_face, double film_k, CellId gas, CellId ring) const -> double {
 	double deposit = 0.0;
 	if (!(gas_face > 0.0) || !(film_k > 0.0)) {
@@ -365,7 +351,6 @@ auto Lab::Impl::deposit_of(const std::vector<std::pair<SpeciesId, SpeciesId>> &g
 }
 
 auto Lab::Impl::set_walls() -> void {
-	const std::vector<std::pair<SpeciesId, SpeciesId>> deposits = deposit_gases(); // (Stage 425)
 	for (Item &x : items) {
 		if (x.rings.empty() || x.retired || world().meta(x.cell).frozen) {
 			continue; // (frozen in the trash, or out of the world: nothing of it is set, Stage 61)
@@ -390,7 +375,7 @@ auto Lab::Impl::set_walls() -> void {
 		}
 		// its wall's species, and whether its rings lose to the room by their own outsides (Stage 53)
 		const SpeciesDef *wall = nullptr;
-		for (size_t s = 0; s < world().snapshot_cell(x.rings.front()).amount.size() && wall == nullptr; ++s) {
+		for (size_t s = world().snapshot_cell(x.rings.front()).amount.first(); s < world().snapshot_cell(x.rings.front()).amount.size() && wall == nullptr; s = world().snapshot_cell(x.rings.front()).amount.after(s)) {
 			const SpeciesDef &def = table().species(SpeciesId{ static_cast<int32_t>(s) });
 			wall = def.wall && world().snapshot_cell(x.rings.front()).amount[s] > 0 ? &def : nullptr;
 		}
@@ -617,7 +602,7 @@ auto Lab::Impl::set_walls() -> void {
 						liquid_read = film_cm >= WALL_GRID_CM ? 1.0 : gridded(film_cm / WALL_GRID_CM, WALL_GRID_ACTIVITY);
 					}
 					double solid_m3 = 0.0, known_m3 = 0.0, k_sum = 0.0;
-					for (size_t s = 0; s < st.amount.size(); ++s) {
+					for (size_t s = st.amount.first(); s < st.amount.size(); s = st.amount.after(s)) {
 						const SpeciesDef &def = table().species(SpeciesId{ static_cast<int32_t>(s) });
 						if (st.amount[s] > 0 && !def.wall && def.phase == Phase::Solid && def.molar_volume > 0.0) {
 							const double v = static_cast<double>(st.amount[s]) * MOL_PER_QUANTUM * def.molar_volume;
@@ -744,7 +729,6 @@ auto Lab::Impl::set_walls() -> void {
 }
 
 auto Lab::Impl::set_facings() -> void {
-	const std::vector<std::pair<SpeciesId, SpeciesId>> deposits = deposit_gases(); // (Stage 425)
 	for (size_t index = 0; index < items.size(); ++index) {
 		Item &x = items[index];
 		// (Stage 437) or resting on its mouth: its outside under the other's rim faces what is there
@@ -812,7 +796,7 @@ auto Lab::Impl::set_facings() -> void {
 		const double surface = outer.level(below), depth_m = std::max(surface - go->floor, 0.0) * 1e-2, dry_m = std::max(go->height - surface, 0.0) * 1e-2;
 		const bool wet = below > 0.0 && liquid_m3(o) > 0.0;
 		const SpeciesDef *wall = nullptr;
-		for (size_t s = 0; s < world().snapshot_cell(x.rings.front()).amount.size() && wall == nullptr; ++s) {
+		for (size_t s = world().snapshot_cell(x.rings.front()).amount.first(); s < world().snapshot_cell(x.rings.front()).amount.size() && wall == nullptr; s = world().snapshot_cell(x.rings.front()).amount.after(s)) {
 			const SpeciesDef &def = table().species(SpeciesId{ static_cast<int32_t>(s) });
 			wall = def.wall && world().snapshot_cell(x.rings.front()).amount[s] > 0 ? &def : nullptr;
 		}
@@ -919,7 +903,7 @@ auto Lab::Impl::set_holds() -> void {
 			const CellState &st = world().snapshot_cell(ring);
 			// its liquid condensate, the most of it (none: its hold stands as it was)
 			int32_t most = -1;
-			for (size_t s = 0; s < st.amount.size(); ++s) {
+			for (size_t s = st.amount.first(); s < st.amount.size(); s = st.amount.after(s)) {
 				const SpeciesDef &def = table().species(SpeciesId{ static_cast<int32_t>(s) });
 				if (st.amount[s] > 0 && !def.wall && def.phase == Phase::Liquid && (most < 0 || st.amount[s] > st.amount[static_cast<size_t>(most)])) {
 					most = static_cast<int32_t>(s);
@@ -952,7 +936,7 @@ auto Lab::Impl::set_holds() -> void {
 				const CoatEnd end = coat_end(index);
 				to = end.into;
 				double m3 = 0.0;
-				for (size_t s = 0; s < st.amount.size(); ++s) {
+				for (size_t s = st.amount.first(); s < st.amount.size(); s = st.amount.after(s)) {
 					const SpeciesDef &def = table().species(SpeciesId{ static_cast<int32_t>(s) });
 					m3 += st.amount[s] > 0 && !def.wall && def.phase == Phase::Liquid ? static_cast<double>(st.amount[s]) * MOL_PER_QUANTUM * chem::molar_volume_at(table(), def, t) : 0.0;
 				}
@@ -993,7 +977,7 @@ auto Lab::Impl::dew_inside(const Item &x, size_t k, SpeciesId vapour) const -> b
 		}
 		const CellState &gas = world().snapshot_cell(edge.b);
 		double n = 0.0;
-		for (size_t s = 0; s < gas.amount.size(); ++s) {
+		for (size_t s = gas.amount.first(); s < gas.amount.size(); s = gas.amount.after(s)) {
 			n += table().species(SpeciesId{ static_cast<int32_t>(s) }).phase == Phase::Gas ? static_cast<double>(gas.amount[s]) : 0.0;
 		}
 		const double share = n > 0.0 ? static_cast<double>(gas.amount[static_cast<size_t>(vapour.index)]) / n : 0.0;
@@ -1140,7 +1124,7 @@ auto Lab::Impl::set_exchanges() -> void {
 		bool wet = false;
 		for (const CellId c : cells) {
 			const CellState &st = world().snapshot_cell(c);
-			for (size_t k = 0; k < st.amount.size() && !wet; ++k) {
+			for (size_t k = st.amount.first(); k < st.amount.size() && !wet; k = st.amount.after(k)) {
 				const SpeciesDef &def = table().species(SpeciesId{ static_cast<int32_t>(k) });
 				wet = st.amount[k] > 0 && def.phase == Phase::Liquid && !def.wall;
 			}
@@ -1181,7 +1165,7 @@ auto Lab::Impl::set_exchanges() -> void {
 auto Lab::Impl::cake_keeps_m3(const Item &x, const glass::Vessel &g) const -> double {
 	double solid_m3 = 0.0;
 	const CellState &held = world().snapshot_cell(x.cell);
-	for (size_t s = 0; s < held.amount.size(); ++s) {
+	for (size_t s = held.amount.first(); s < held.amount.size(); s = held.amount.after(s)) {
 		const chem::SpeciesDef &def = table().species(SpeciesId{ static_cast<int32_t>(s) });
 		if (def.phase == Phase::Solid && !def.wall && held.amount[s] > 0) {
 			solid_m3 += static_cast<double>(held.amount[s]) * MOL_PER_QUANTUM * def.molar_volume;
@@ -1201,7 +1185,7 @@ auto Lab::Impl::suction_air(const Item &x, const glass::Vessel &g) const -> doub
 auto Lab::Impl::gas_density(CellId cell) const -> double {
 	const CellState &st = world().snapshot_cell(cell);
 	double n = 0.0, kg = 0.0;
-	for (size_t s = 0; s < st.amount.size(); ++s) {
+	for (size_t s = st.amount.first(); s < st.amount.size(); s = st.amount.after(s)) {
 		const SpeciesId id{ static_cast<int32_t>(s) };
 		if (st.amount[s] == 0 || table().species(id).phase != Phase::Gas) {
 			continue;

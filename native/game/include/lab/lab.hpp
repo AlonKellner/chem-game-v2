@@ -548,7 +548,7 @@ struct LabView {
 		std::string id, law, table;
 		bool rated = false; // (it has a rate in its table: rated is a law of its)
 	};
-	std::vector<LawView> reaction_laws;
+	std::shared_ptr<const std::vector<LawView>> reaction_laws = std::make_shared<const std::vector<LawView>>(); // (Stage 525: shared by the views of a lab while they say the same)
 	// the equipment, then the signal parts, in the order they were made (one restored from the trash comes last),
 	// then the parts in the trash (Stage 34: place "trash"; with a circuit, what it holds, their `part.in` its id)
 	std::vector<ItemView> items;
