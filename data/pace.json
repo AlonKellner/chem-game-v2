@@ -6,85 +6,85 @@
 	},
 	"experiments": {
 		"activity_series": {
-			"all_steps": 1527,
+			"all_steps": 1525,
 			"most_steps": 465,
 			"samples": 9,
-			"worst": 15.2,
+			"worst": 18.9,
 			"x100": {
-				"all_steps": 1295,
+				"all_steps": 1293,
 				"most_steps": 465,
 				"samples": 9,
 				"worst": 18.3
 			}
 		},
 		"alum": {
-			"all_steps": 21912,
-			"most_steps": 480,
+			"all_steps": 20822,
+			"most_steps": 420,
 			"samples": 330,
-			"worst": 6.4,
+			"worst": 8.1,
 			"x100": {
-				"all_steps": 6289,
-				"most_steps": 480,
+				"all_steps": 5098,
+				"most_steps": 420,
 				"samples": 330,
-				"worst": 6.9
+				"worst": 7.8
 			},
 			"parts": [
 				{
-					"all_steps": 6291,
+					"all_steps": 6379,
 					"most_steps": 420,
-					"samples": 86,
+					"samples": 92,
 					"x100": {
-						"all_steps": 2762,
+						"all_steps": 2478,
 						"most_steps": 420,
-						"samples": 86
+						"samples": 92
 					},
-					"points": "08c9df393f168b5768c8430da48f63af9385"
+					"points": "ddd9fafe07ee72ff40ddac9df9821835dd85"
 				},
 				{
-					"all_steps": 3960,
+					"all_steps": 4020,
 					"most_steps": 60,
-					"samples": 66,
+					"samples": 67,
 					"x100": {
 						"all_steps": 656,
 						"most_steps": 12,
-						"samples": 66
+						"samples": 67
 					},
-					"points": "08c9df393f168b5768c8430da48f63af9385"
+					"points": "ddd9fafe07ee72ff40ddac9df9821835dd85"
 				},
 				{
-					"all_steps": 4080,
+					"all_steps": 4200,
 					"most_steps": 60,
-					"samples": 68,
+					"samples": 70,
 					"x100": {
-						"all_steps": 636,
+						"all_steps": 661,
 						"most_steps": 10,
-						"samples": 68
+						"samples": 70
 					},
-					"points": "08c9df393f168b5768c8430da48f63af9385"
+					"points": "ddd9fafe07ee72ff40ddac9df9821835dd85"
 				},
 				{
-					"all_steps": 7213,
-					"most_steps": 295,
-					"samples": 110,
+					"all_steps": 6103,
+					"most_steps": 96,
+					"samples": 99,
 					"x100": {
-						"all_steps": 2119,
-						"most_steps": 419,
-						"samples": 110
+						"all_steps": 1286,
+						"most_steps": 89,
+						"samples": 99
 					},
-					"points": "08c9df393f168b5768c8430da48f63af9385"
+					"points": "ddd9fafe07ee72ff40ddac9df9821835dd85"
 				}
 			]
 		},
 		"ammine": {
-			"all_steps": 7038,
+			"all_steps": 6663,
 			"most_steps": 389,
 			"samples": 88,
-			"worst": 10.3,
+			"worst": 10.2,
 			"x100": {
-				"all_steps": 4255,
+				"all_steps": 3810,
 				"most_steps": 389,
 				"samples": 88,
-				"worst": 13.1
+				"worst": 11.0
 			}
 		},
 		"antacid": {
@@ -232,15 +232,15 @@
 			}
 		},
 		"combustion": {
-			"all_steps": 7843,
-			"most_steps": 656,
+			"all_steps": 7847,
+			"most_steps": 655,
 			"samples": 20,
-			"worst": 58.9,
+			"worst": 57.6,
 			"x100": {
-				"all_steps": 7438,
-				"most_steps": 656,
+				"all_steps": 7443,
+				"most_steps": 655,
 				"samples": 20,
-				"worst": 68.4
+				"worst": 54.6
 			}
 		},
 		"conductivity": {
@@ -256,15 +256,15 @@
 			}
 		},
 		"copper_cycle": {
-			"all_steps": 3145,
-			"most_steps": 640,
+			"all_steps": 3129,
+			"most_steps": 639,
 			"samples": 20,
-			"worst": 22.4,
+			"worst": 24.0,
 			"x100": {
-				"all_steps": 2758,
-				"most_steps": 640,
+				"all_steps": 2741,
+				"most_steps": 639,
 				"samples": 20,
-				"worst": 24.9
+				"worst": 25.9
 			}
 		},
 		"crystal_violet": {
@@ -508,15 +508,15 @@
 			}
 		},
 		"magnesium_oxide": {
-			"all_steps": 8624,
-			"most_steps": 1024,
+			"all_steps": 8160,
+			"most_steps": 784,
 			"samples": 62,
-			"worst": 61.8,
+			"worst": 91.1,
 			"x100": {
-				"all_steps": 6200,
-				"most_steps": 1024,
+				"all_steps": 5736,
+				"most_steps": 784,
 				"samples": 62,
-				"worst": 81.7
+				"worst": 91.7
 			}
 		},
 		"manometer": {
@@ -604,15 +604,15 @@
 			}
 		},
 		"precipitate": {
-			"all_steps": 3339,
-			"most_steps": 183,
+			"all_steps": 3335,
+			"most_steps": 180,
 			"samples": 53,
-			"worst": 76.0,
+			"worst": 78.0,
 			"x100": {
-				"all_steps": 682,
-				"most_steps": 150,
+				"all_steps": 680,
+				"most_steps": 148,
 				"samples": 53,
-				"worst": 144.7
+				"worst": 102.8
 			}
 		},
 		"prepare": {

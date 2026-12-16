@@ -51,7 +51,7 @@ uint64_t table_fallbacks();
 // long-wave media of the optical pass), where no lab is in reach and none is meant.
 const chem::SpeciesTable &builtin_table();
 // (Stage 478, GAME_SPEC §4.1 "A table set") Whether a table's first species are the build's, id for id in their order
-// (its own after them): what a lab is opened on, while the lab names some species by their place (the room's air, a
+// (its own after them; Stage 532: those the data lists, the phases made of its liquids standing after a set's own): what a lab is opened on, while the lab names some species by their place (the room's air, a
 // thermometer's mercury, glass: `chem::builtin::` ids). Else false, with the first that is not in *why.
 bool begins_as_builtin(const chem::SpeciesTable &table, std::string &why);
 
