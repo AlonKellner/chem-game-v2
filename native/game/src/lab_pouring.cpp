@@ -226,36 +226,142 @@ auto Lab::Impl::suspension(const Item &x, double gives_w, double cloud, const Wh
 	return sus;
 }
 
-auto Lab::Impl::solids_are(const Item &x, const Whole &all) const -> void {
+// (Stage 500) a volume in so many grains: each one's diameter
+static double grain_size(double m3, double grains) {
+	return m3 > 0.0 && grains > 0.0 ? chem::portable::cbrt(m3 / grains * 6.0 / 3.14159265358979323846) : 0.0;
+}
+// (Stage 500) grains of one solid are of two kinds where one's are this much wider than the other's
+static constexpr double GRAINS_APART = 2.0;
+static bool grains_apart(double a, double b) {
+	return a > 0.0 && b > 0.0 && (a > GRAINS_APART * b || b > GRAINS_APART * a);
+}
+
+auto Lab::Impl::held_of(const Item &x, const CellState &state, size_t s) const -> Held {
+	const SpeciesId id{ static_cast<int32_t>(s) };
+	const SpeciesDef &def = table().species(id);
+	Held h;
+	h.m3 = static_cast<double>(state.amount[s]) * MOL_PER_QUANTUM * def.molar_volume;
+	h.grains = s < state.particles.size() ? static_cast<double>(state.particles[s]) : 0.0;
+	const double all = h.m3;
+	for (const Item::Stratum &d : x.strata) {
+		for (const Item::Stratum::Solid &in : d.solids) {
+			if (in.species == def.id) {
+				h.m3 -= in.m3;
+				h.grains -= in.grains;
+			}
+		}
+	}
+	h.m3 = std::max(h.m3, 0.0);
+	double tipped_grains = 0.0;
+	for (const Item::Stratum::Solid &in : x.tipped) { // (tipped in, on its way: its own grains)
+		if (in.species == def.id && in.m3 > 0.0 && h.tipped_m3 + in.m3 <= h.m3 * (1.0 + 1e-9)) {
+			h.tipped_m3 += in.m3;
+			tipped_grains += in.grains;
+		}
+	}
+	h.tipped_size_m = grain_size(h.tipped_m3, tipped_grains);
+	h.m3 = std::max(h.m3 - h.tipped_m3, 0.0);
+	h.grains -= tipped_grains;
+	// (none left to count, or none held up: the cell's mean)
+	const bool own = h.m3 > 1e-9 * all && h.grains >= 1.0;
+	h.size_m = own ? grain_size(h.m3, h.grains) : particle_diameter(table(), state, id);
+	h.grains = own ? h.grains : h.size_m > 0.0 ? h.m3 / (3.14159265358979323846 / 6.0 * h.size_m * h.size_m * h.size_m) : 0.0;
+	return h;
+}
+
+auto Lab::Impl::several(const Item &x, const CellState &state, double density) const -> bool {
+	int solids = 0;
+	size_t one = 0;
+	for (size_t s = 0; s < state.amount.size(); ++s) {
+		const SpeciesId id{ static_cast<int32_t>(s) };
+		const SpeciesDef &def = table().species(id);
+		if (state.amount[s] > 0 && !def.wall && def.phase == Phase::Solid && def.molar_volume > 0.0 && !lump(state, s) &&
+				static_cast<double>(table().molar_mass_ug(id)) * 1e-9 / def.molar_volume > density) {
+			one = s;
+			if (++solids > 1) {
+				return true;
+			}
+		}
+	}
+	if (solids == 0) {
+		return false;
+	}
+	const double mean = particle_diameter(table(), state, SpeciesId{ static_cast<int32_t>(one) });
+	for (const Item::Stratum &d : x.strata) {
+		for (const Item::Stratum::Solid &in : d.solids) {
+			if (grains_apart(grain_size(in.m3, in.grains), mean)) {
+				return true;
+			}
+		}
+	}
+	for (const Item::Stratum::Solid &in : x.tipped) {
+		if (grains_apart(grain_size(in.m3, in.grains), mean)) {
+			return true;
+		}
+	}
+	return false;
+}
+
+auto Lab::Impl::solids_are(const Item &x, const Whole &all, bool every) const -> void {
 	// what its sinking solids are (Stage 316): its cohesive grains, which floc, by their volume's share that sticks; the
 	// rest, which fall as grains, at their speed (Ferguson and Church's). Read from its whole each step (not saved: what it
 	// holds is)
+	// (Stage 500) of more than one solid, what is held up alone, each but what its strata hold of it: a cloud over a heap of
+	// another solid clumps and falls by its own grains (nothing held up: all of them)
 	x.grain_m = x.grain_excess = x.fine_share = x.coarse_fall = 0.0;
+	x.many = false;
 	if (!(all.liquid_m3 > 0.0)) {
 		return;
 	}
 	const CellState &state = all.state;
 	const double density = all.density; // kg/m^3
 	const double viscosity = chem::cell_liquid_viscosity(table(), state, all.kelvin);
+	x.many = several(x, state, density);
+	std::vector<Held> up;
+	if (x.many && !every && !x.strata.empty()) {
+		double of = 0.0, held = 0.0;
+		up.assign(state.amount.size(), Held{});
+		for (size_t s = 0; s < state.amount.size(); ++s) {
+			const SpeciesDef &def = table().species(SpeciesId{ static_cast<int32_t>(s) });
+			if (state.amount[s] > 0 && !def.wall && def.phase == Phase::Solid && def.molar_volume > 0.0 && !lump(state, s)) {
+				up[s] = held_of(x, state, s);
+				of += static_cast<double>(state.amount[s]) * MOL_PER_QUANTUM * def.molar_volume;
+				held += up[s].m3 + up[s].tipped_m3;
+			}
+		}
+		if (!(held > 1e-6 * of)) {
+			up.clear();
+		}
+	}
 	double weight = 0.0, fine = 0.0; // m^3
 	for (size_t s = 0; s < state.amount.size(); ++s) {
 		const SpeciesId id{ static_cast<int32_t>(s) };
 		const SpeciesDef &def = table().species(id);
-		if (state.amount[s] <= 0 || def.wall || def.phase != Phase::Solid || !(def.molar_volume > 0.0) || lump(state, s)) {
+		if (state.amount[s] <= 0 || (!up.empty() && !(up[s].m3 + up[s].tipped_m3 > 0.0)) || def.wall || def.phase != Phase::Solid || !(def.molar_volume > 0.0) || lump(state, s)) {
 			continue; // (a lump lies whole: no part of what settles)
 		}
 		const double heavier = static_cast<double>(table().molar_mass_ug(id)) * 1e-9 / def.molar_volume - density; // kg/m^3
 		if (!(heavier > 0.0)) {
 			continue; // (what floats is no part of what settles)
 		}
-		const double volume = static_cast<double>(state.amount[s]) * MOL_PER_QUANTUM * def.molar_volume; // m^3
-		const double grain = particle_diameter(table(), state, id); // m
-		const double sticks = flocs::sticks(grain), falls = flocs::fall_m_s(heavier, grain, density, viscosity); // m/s
-		x.coarse_fall += volume * (1.0 - sticks) * falls;
-		x.grain_m += volume * sticks * grain;
-		x.grain_excess += volume * sticks * heavier;
-		fine += volume * sticks;
-		weight += volume;
+		const auto weigh = [&](double volume, double grain) { // m^3, m
+			const double sticks = flocs::sticks(grain), falls = flocs::fall_m_s(heavier, grain, density, viscosity); // m/s
+			x.coarse_fall += volume * (1.0 - sticks) * falls;
+			x.grain_m += volume * sticks * grain;
+			x.grain_excess += volume * sticks * heavier;
+			fine += volume * sticks;
+			weight += volume;
+		};
+		if (up.empty()) {
+			weigh(static_cast<double>(state.amount[s]) * MOL_PER_QUANTUM * def.molar_volume, particle_diameter(table(), state, id));
+		} else {
+			if (up[s].m3 > 0.0) {
+				weigh(up[s].m3, up[s].size_m);
+			}
+			if (up[s].tipped_m3 > 0.0) {
+				weigh(up[s].tipped_m3, up[s].tipped_size_m);
+			}
+		}
 	}
 	x.grain_m = fine > 0.0 ? x.grain_m / fine : 0.0;
 	x.grain_excess = fine > 0.0 ? x.grain_excess / fine : 0.0;
@@ -263,7 +369,7 @@ auto Lab::Impl::solids_are(const Item &x, const Whole &all) const -> void {
 	x.coarse_fall = weight > 0.0 ? x.coarse_fall / weight : 0.0;
 }
 
-auto Lab::Impl::coarse_at(const Whole &all, double field) const -> double {
+auto Lab::Impl::coarse_at(const Item &x, const Whole &all, double field) const -> double {
 	// (Stage 468) as solids_are's coarse fall, its grains falling in `field`
 	if (!(all.liquid_m3 > 0.0)) {
 		return 0.0;
@@ -271,6 +377,7 @@ auto Lab::Impl::coarse_at(const Whole &all, double field) const -> double {
 	const CellState &state = all.state;
 	const double viscosity = chem::cell_liquid_viscosity(table(), state, all.kelvin);
 	double weight = 0.0, coarse = 0.0;
+	const bool own = x.many && x.lying_m3 >= 0.0 && x.cloud_m3 > 0.0 && !x.strata.empty(); // (Stage 500: what is held up alone, as solids_are's)
 	for (size_t s = 0; s < state.amount.size(); ++s) {
 		const SpeciesId id{ static_cast<int32_t>(s) };
 		const SpeciesDef &def = table().species(id);
@@ -281,8 +388,13 @@ auto Lab::Impl::coarse_at(const Whole &all, double field) const -> double {
 		if (!(heavier > 0.0)) {
 			continue;
 		}
-		const double volume = static_cast<double>(state.amount[s]) * MOL_PER_QUANTUM * def.molar_volume;
-		const double grain = particle_diameter(table(), state, id);
+		const Held up = own ? held_of(x, state, s) : Held{};
+		const double volume = own ? up.m3 : static_cast<double>(state.amount[s]) * MOL_PER_QUANTUM * def.molar_volume;
+		if (up.tipped_m3 > 0.0) {
+			coarse += up.tipped_m3 * (1.0 - flocs::sticks(up.tipped_size_m)) * flocs::fall_m_s(heavier, up.tipped_size_m, all.density, viscosity, field);
+			weight += up.tipped_m3;
+		}
+		const double grain = own ? up.size_m : particle_diameter(table(), state, id);
 		coarse += volume * (1.0 - flocs::sticks(grain)) * flocs::fall_m_s(heavier, grain, all.density, viscosity, field);
 		weight += volume;
 	}
@@ -343,10 +455,24 @@ auto Lab::Impl::gel_share(const Item &x) const -> double {
 	// (Kynch's bed: where its flocs fill the liquid, (d / d0)^(D - 3), at most half a heap's packing; a heap's packing
 	// where its grains do not floc)
 	const flocs::Constants &k = flocs::constants();
+	if (x.many) { // (Stage 500: its coarse grains set in its flocs' network, so a cloud its coarse grains leave gels no sooner)
+		return fresh_share(x.fine_share, x.grain_m, x.floc_m);
+	}
 	if (!(x.grain_m > 0.0) || !(x.fine_share > 0.5)) {
 		return k.packing;
 	}
 	return std::min(x.floc_m > x.grain_m ? chem::portable::pow(x.floc_m / x.grain_m, k.fractal - 3.0) : 1.0, 0.5 * k.packing);
+}
+
+auto Lab::Impl::fresh_share(double fine, double grain_m, double floc_m) -> double {
+	// (Stage 500, GAME_SPEC §11 Each deposit its own packing) a volume of solids, `fine` of it flocs at their gel point
+	// (half a heap's packing at most), the rest whole grains among them: 1 / ((1 - fine) + fine / gel), a heap's at most
+	const flocs::Constants &k = flocs::constants();
+	if (!(fine > 0.0) || !(grain_m > 0.0)) {
+		return k.packing;
+	}
+	const double gel = std::min(floc_m > grain_m ? chem::portable::pow(floc_m / grain_m, k.fractal - 3.0) : 1.0, 0.5 * k.packing);
+	return std::min(1.0 / ((1.0 - fine) + fine / gel), k.packing);
 }
 
 auto Lab::Impl::zones_of(const Item &x, const Whole &all) const -> Zones {
@@ -394,6 +520,8 @@ auto Lab::Impl::settle(Item &x, double gives, double keeps) -> void {
 	// holds up lifted from the bed as fast as the liquid turns, or settling back. M7 off, or an open outlet under it: what
 	// is not held up lies at once
 	const Whole all = whole_of(x);
+	x.gelled = 0.0;
+	x.bed_field = chem::STANDARD_GRAVITY;
 	solids_are(x, all);
 	double weight = 0.0;
 	const double every = solid_m3(all.state);
@@ -440,9 +568,9 @@ auto Lab::Impl::settle(Item &x, double gives, double keeps) -> void {
 	if (fielded) {
 		flocs::Suspension s = sus;
 		s.field = surface_field;
-		at_surface = law_of(x, s, coarse_at(all, surface_field));
+		at_surface = law_of(x, s, coarse_at(x, all, surface_field));
 		s.field = foot_field;
-		at_foot = law_of(x, s, coarse_at(all, foot_field));
+		at_foot = law_of(x, s, coarse_at(x, all, foot_field));
 	}
 	// a front's speed at its share, standing at `m3` of the bulk from the floor
 	const auto speed_at = [&](double share, double m3) {
@@ -462,9 +590,17 @@ auto Lab::Impl::settle(Item &x, double gives, double keeps) -> void {
 	// the speed they fall at their share, against the share of its work that raises them (MIXING_EFFICIENCY)
 	double most = 0.0;
 	if (gives > 0.0) {
+		// (Stage 500) all of them are what it lifts: of more than one solid, at all of theirs' law, not its cloud's own
+		const bool mix = x.many && !fielded;
+		flocs::Law every_law{};
+		if (mix) {
+			solids_are(x, all, true);
+			every_law = law_of(x, suspension(x, gives, cloud_of(z.share), all));
+			solids_are(x, all);
+		}
 		const auto lifting = [&](double held) {
-			const double cloud = z.bulk - (z.solids - held) / z.bed_share;
-			return held > 0.0 && cloud > 0.0 ? weight / z.solids * held * speed_at(std::min(held / cloud, 1.0), z.bulk) : 0.0;
+			const double cloud = z.bulk - (z.solids - held) / z.bed_share, share = cloud > 0.0 ? std::min(held / cloud, 1.0) : 0.0;
+			return held > 0.0 && cloud > 0.0 ? weight / z.solids * held * (mix ? flocs::settling_speed(every_law, share) : speed_at(share, z.bulk)) : 0.0;
 		};
 		const double budget = chem::MIXING_EFFICIENCY * gives;
 		most = z.solids;
@@ -509,6 +645,7 @@ auto Lab::Impl::settle(Item &x, double gives, double keeps) -> void {
 				lying += lies;
 				held = floor;
 				bed_share = std::min(lying / (bed + lies / share), flocs::constants().packing);
+				x.gelled = share;
 				break;
 			}
 			const double speed = speed_at(share, top), rising = fielded ? speed_at(share, bed) : speed;
@@ -527,7 +664,11 @@ auto Lab::Impl::settle(Item &x, double gives, double keeps) -> void {
 			}
 		}
 	}
-	// its bed packs as its network drains (its flocs' own; a heap's at its packing)
+	// its bed packs as its network drains (its flocs' own; a heap's at its packing). (Stage 500: of more than one solid, each
+	// stratum by its own, pack_strata, the bed's share then theirs)
+	if (fielded && lying > 0.0) {
+		x.bed_field = field_at(lying / bed_share);
+	}
 	if (lying > 0.0 && x.grain_m > 0.0 && x.fine_share > 0.5) {
 		if (fielded) {
 			sus.field = field_at(lying / bed_share);
@@ -662,32 +803,53 @@ double amount_of(const Solids &mix, const std::string &species) {
 	}
 	return 0.0;
 }
-void put_in(Solids &mix, const std::string &species, double m3) {
+double grains_of(const Solids &mix, const std::string &species) {
+	for (const auto &s : mix) {
+		if (s.species == species) {
+			return s.grains;
+		}
+	}
+	return 0.0;
+}
+void put_in(Solids &mix, const std::string &species, double m3, double grains) {
 	for (auto &s : mix) {
 		if (s.species == species) {
 			s.m3 += m3;
+			s.grains += grains;
 			return;
 		}
 	}
-	mix.push_back({ species, m3 });
+	mix.push_back({ species, m3, grains });
 }
 void add_to(Solids &mix, const Solids &more, double share = 1.0) {
 	for (const auto &s : more) {
-		put_in(mix, s.species, share * s.m3);
+		put_in(mix, s.species, share * s.m3, share * s.grains);
 	}
 }
 void scale(Solids &mix, double by) {
 	for (auto &s : mix) {
 		s.m3 *= by;
+		s.grains *= by;
 	}
+}
+// (Stage 500) two volumes of solids, each at its share of its bulk, laid as one: their bulks added
+double share_of(double a_m3, double a, double b_m3, double b) {
+	const double bulk = a_m3 / a + b_m3 / b;
+	return bulk > 0.0 ? (a_m3 + b_m3) / bulk : a;
 }
 // (Stage 482) two mixes of the same solids are one stratum while each solid's share of them is within this of the other's
 constexpr double ALIKE_SHARE = 0.25;
 // the same solids (two deposits of one precipitate are one stratum; of two, two; Stage 482: of the same two in shares
 // apart, as a graded settling lays them, two)
 bool alike(const Solids &a, const Solids &b) {
+	const double va = volume_of(a), vb = volume_of(b);
 	for (const auto &s : a) {
 		if (s.m3 > 0.0 && !(amount_of(b, s.species) > 0.0)) {
+			return false;
+		}
+		// (Stage 500: and of grains alike: a precipitate rained on coarse grains of the same solid is another; a solid too
+		// little of either mix to part them by its share parts them by no grains)
+		if ((s.m3 > ALIKE_SHARE * va || amount_of(b, s.species) > ALIKE_SHARE * vb) && grains_apart(grain_size(s.m3, s.grains), grain_size(amount_of(b, s.species), grains_of(b, s.species)))) {
 			return false;
 		}
 	}
@@ -696,7 +858,6 @@ bool alike(const Solids &a, const Solids &b) {
 			return false;
 		}
 	}
-	const double va = volume_of(a), vb = volume_of(b);
 	if (a.size() > 1 && va > 0.0 && vb > 0.0) {
 		for (const auto &s : a) {
 			if (std::abs(s.m3 / va - amount_of(b, s.species) / vb) > ALIKE_SHARE) {
@@ -754,7 +915,7 @@ Solids graded(const Solids &up, double gain, const std::function<double(const st
 	}
 	for (size_t k = 0; k < up.size(); ++k) {
 		if (want[k] > 0.0) {
-			out.push_back({ up[k].species, want[k] });
+			out.push_back({ up[k].species, want[k], up[k].m3 > 0.0 ? up[k].grains * want[k] / up[k].m3 : 0.0 });
 		}
 	}
 	return out;
@@ -786,12 +947,122 @@ auto Lab::Impl::falls_of(const Item &x, const Whole &all) const -> std::vector<d
 			out[s] = 1e300;
 			continue;
 		}
-		const double grain = particle_diameter(table(), state, id);
-		const double sticks = flocs::sticks(grain), alone = flocs::fall_m_s(heavier, grain, all.density, viscosity);
-		const double clumped = x.floc_m > grain && x.grain_m > 0.0 ? flocs::floc_fall_m_s(x.floc_m, sus) : alone;
-		out[s] = (1.0 - sticks) * alone + sticks * clumped;
+		const auto falls = [&](double grain) {
+			const double sticks = flocs::sticks(grain), alone = flocs::fall_m_s(heavier, grain, all.density, viscosity);
+			const double clumped = x.floc_m > grain && x.grain_m > 0.0 ? flocs::floc_fall_m_s(x.floc_m, sus) : alone;
+			return (1.0 - sticks) * alone + sticks * clumped;
+		};
+		// (Stage 500: what is held up's own grains, and what was tipped in's)
+		const Held up = held_of(x, state, s);
+		const double own = falls(up.size_m);
+		out[s] = up.tipped_m3 > 0.0 ? (up.m3 * own + up.tipped_m3 * falls(up.tipped_size_m)) / (up.m3 + up.tipped_m3) : own;
 	}
 	return out;
+}
+
+auto Lab::Impl::mix_of(const std::vector<Item::Stratum::Solid> &solids, const Whole &all) const -> Mix {
+	// (Stage 500) as solids_are's, of these: a lump is a whole grain, set among the rest
+	Mix m;
+	double fine = 0.0;
+	for (const Item::Stratum::Solid &in : solids) {
+		const SpeciesId id = table().find(in.species);
+		if (id.index < 0 || !(in.m3 > 0.0)) {
+			continue;
+		}
+		const SpeciesDef &def = table().species(id);
+		const size_t s = static_cast<size_t>(id.index);
+		if (!(def.molar_volume > 0.0) || s >= all.state.amount.size() || all.state.amount[s] <= 0) {
+			continue;
+		}
+		const double heavier = std::max(static_cast<double>(table().molar_mass_ug(id)) * 1e-9 / def.molar_volume - all.density, 0.0);
+		const double grain = in.grains > 0.0 ? grain_size(in.m3, in.grains) : particle_diameter(table(), all.state, id), sticks = lump(all.state, s) ? 0.0 : flocs::sticks(grain);
+		m.m3 += in.m3;
+		m.size_m += in.m3 * grain;
+		m.excess += in.m3 * heavier;
+		m.grain_m += in.m3 * sticks * grain;
+		m.grain_excess += in.m3 * sticks * heavier;
+		fine += in.m3 * sticks;
+	}
+	m.grain_m = fine > 0.0 ? m.grain_m / fine : 0.0;
+	m.grain_excess = fine > 0.0 ? m.grain_excess / fine : 0.0;
+	if (m.m3 > 0.0) {
+		m.fine = fine / m.m3;
+		m.excess /= m.m3;
+		m.size_m /= m.m3;
+	}
+	return m;
+}
+
+auto Lab::Impl::pack_strata(Item &x, const Whole &all) -> void {
+	// (Stage 500, GAME_SPEC §11 Each deposit its own packing) a sludge's strata that lie on one another, with no packed one
+	// between them, are one sludge: what any of them gives up leaves through those over it, so each drains by its own
+	// grains' mesh (Stage 316's law) over the height of them all, and one sludge kept as two strata packs as it would as
+	// one. They are pressed by their own weight in the liquid and that of what lies packed on them (a sludge over them is
+	// held by its own liquid): under a load the liquid's way out is steeper by (its load and theirs) over their networks'
+	// own weight, so their time runs as much faster. Coarse grains lie whole among their flocs. The bed's share is its
+	// strata's, by their bulk
+	const double packing = flocs::constants().packing;
+	const double column = world().meta(x.cell).column_area;
+	const double area = column > 0.0 ? column : chem::portable::pow(all.liquid_m3 + solid_m3(all.state), 2.0 / 3.0);
+	const size_t n = x.strata.size();
+	std::vector<Mix> mixes(n);
+	for (size_t k = 0; k < n; ++k) {
+		Item::Stratum &d = x.strata[k];
+		mixes[k] = mix_of(d.solids, all);
+		if (d.share < packing && all.liquid_m3 > 0.0 && (!(mixes[k].fine * mixes[k].m3 > 0.0) || !(mixes[k].grain_excess > 0.0) || !(area > 0.0))) {
+			d.share = packing; // (whole grains alone: a heap)
+		}
+	}
+	// a stratum's network's bulk over all its solids' volume: its coarse grains' own is not its
+	const auto gaps_of = [&](size_t k) { return 1.0 / x.strata[k].share - (1.0 - mixes[k].fine); };
+	flocs::Suspension sus;
+	sus.liquid_kg_m3 = all.density;
+	sus.kelvin = all.kelvin;
+	sus.field = x.bed_field;
+	bool flows = false; // (whether its liquid's viscosity is read yet)
+	double load = 0.0; // (kg/m^3 times m^3: what lies packed over them, in the liquid)
+	for (size_t top = n; top > 0 && all.liquid_m3 > 0.0;) {
+		if (!(x.strata[top - 1].share < packing)) {
+			load += mixes[top - 1].excess * mixes[top - 1].m3;
+			--top;
+			continue;
+		}
+		size_t low = top; // (the sludge: strata low to top - 1)
+		double weight = 0.0, network = 0.0, height = 0.0;
+		while (low > 0 && x.strata[low - 1].share < packing) {
+			--low;
+			weight += mixes[low].excess * mixes[low].m3;
+			network += mixes[low].grain_excess * mixes[low].fine * mixes[low].m3;
+			height += gaps_of(low) * mixes[low].m3 / area;
+		}
+		if (!flows) {
+			sus.viscosity = chem::cell_liquid_viscosity(table(), all.state, all.kelvin);
+			flows = true;
+		}
+		const double seconds = sim->step_seconds() * (load + weight) / network;
+		for (size_t k = low; k < top; ++k) {
+			Item::Stratum &d = x.strata[k];
+			const Mix &mix = mixes[k];
+			sus.grain_m = mix.grain_m;
+			sus.grain_excess_kg_m3 = mix.grain_excess;
+			const double gaps = gaps_of(k), was = gaps > mix.fine ? mix.fine / gaps : 1.0;
+			const double after = flocs::packed_share(std::min(was, packing), seconds, was * height, sus);
+			d.share = after > was ? std::min(1.0 / ((1.0 - mix.fine) + mix.fine / after), packing) : d.share;
+			if (after >= packing) {
+				d.share = packing; // (packed as a heap)
+			}
+		}
+		load += weight;
+		top = low;
+	}
+	double m3 = 0.0, bulk = 0.0;
+	for (const Item::Stratum &d : x.strata) {
+		m3 += d.m3;
+		bulk += d.m3 / d.share;
+	}
+	if (bulk > 0.0) {
+		x.bed_share = std::min(m3 / bulk, packing);
+	}
 }
 
 auto Lab::Impl::runs_first(const Item &x) const -> std::vector<int64_t> {
@@ -829,6 +1100,7 @@ auto Lab::Impl::follow_strata(Item &x, bool solid, bool liquid) -> void {
 	if (!solid) {
 		x.strata.clear();
 		x.point_m3 = x.point_u = 0.0;
+		x.tipped.clear();
 		return;
 	}
 	// its solids, each species' volume; what lies of them all: their sum but what its liquid holds up (one share of all of
@@ -838,7 +1110,8 @@ auto Lab::Impl::follow_strata(Item &x, bool solid, bool liquid) -> void {
 	for (size_t s = 0; s < state.amount.size(); ++s) {
 		const SpeciesDef &def = table().species(SpeciesId{ static_cast<int32_t>(s) });
 		if (state.amount[s] > 0 && def.phase == Phase::Solid && !def.wall) {
-			every.push_back({ std::string(def.id), static_cast<double>(state.amount[s]) * MOL_PER_QUANTUM * def.molar_volume });
+			every.push_back({ std::string(def.id), static_cast<double>(state.amount[s]) * MOL_PER_QUANTUM * def.molar_volume,
+				s < state.particles.size() ? static_cast<double>(state.particles[s]) : 0.0 });
 		}
 	}
 	const double lies = volume_of(every) * (1.0 - std::clamp(x.suspended, 0.0, 1.0));
@@ -847,6 +1120,16 @@ auto Lab::Impl::follow_strata(Item &x, bool solid, bool liquid) -> void {
 		if (d.solids.empty() && d.m3 > 0.0 && volume_of(every) > 0.0) {
 			add_to(d.solids, every, d.m3 / volume_of(every));
 		}
+		for (auto &s : d.solids) { // (Stage 500: one kept before its grains were counted: its solid's mean)
+			const double all = s.grains > 0.0 ? 0.0 : amount_of(every, s.species);
+			s.grains = all > 0.0 ? grains_of(every, s.species) * s.m3 / all : s.grains;
+		}
+	}
+	const bool many = several(x, state); // (Stage 500)
+	// (Stage 500) a stratum kept before its share was: the bed's
+	const double bed = x.bed_share > 0.0 ? std::min(x.bed_share, flocs::constants().packing) : flocs::constants().packing;
+	for (Item::Stratum &d : x.strata) {
+		d.share = d.share > 0.0 ? d.share : bed;
 	}
 	// a solid of which the strata hold more than there is (dissolved, reacted) leaves the strata holding it, top down
 	Solids held_now;
@@ -872,6 +1155,22 @@ auto Lab::Impl::follow_strata(Item &x, bool solid, bool liquid) -> void {
 			}
 		}
 	}
+	// (Stage 500) its grains: what dissolves shrinks them, their number kept; more than there are (poured off, or gone with
+	// the last of them), taken from the strata that lost some, top down, then from any
+	for (const auto &s : held_now) {
+		double over = s.grains - grains_of(every, s.species);
+		for (int pass = 0; pass < 2; ++pass) {
+			for (size_t k = x.strata.size(); k-- > 0 && over > 0.0;) {
+				for (auto &in : x.strata[k].solids) {
+					if (in.species == s.species && (pass > 0 || lost[k] > 0.0)) {
+						const double taken = std::min(in.grains * (in.m3 > 0.0 ? 1.0 - 1e-9 : 1.0), over);
+						in.grains -= taken;
+						over -= taken;
+					}
+				}
+			}
+		}
+	}
 	double held = 0.0;
 	for (const Item::Stratum &d : x.strata) {
 		held += volume_of(d.solids);
@@ -884,12 +1183,15 @@ auto Lab::Impl::follow_strata(Item &x, bool solid, bool liquid) -> void {
 	if (lies > held + close) {
 		Solids up;
 		for (const auto &s : every) {
-			double in_strata = 0.0;
+			double in_strata = 0.0, in_grains = 0.0;
 			for (const Item::Stratum &d : x.strata) {
 				in_strata += amount_of(d.solids, s.species);
+				in_grains += grains_of(d.solids, s.species);
 			}
 			if (s.m3 > in_strata) {
-				up.push_back({ s.species, s.m3 - in_strata });
+				// (Stage 500: its grains those the strata do not hold; none to count, its solid's mean)
+				const double m3 = s.m3 - in_strata, left = s.grains - in_grains;
+				up.push_back({ s.species, m3, left >= 1.0 ? left : s.grains * m3 / s.m3 });
 			}
 		}
 		const double up_m3 = volume_of(up);
@@ -918,7 +1220,7 @@ auto Lab::Impl::follow_strata(Item &x, bool solid, bool liquid) -> void {
 		}
 	}
 	if (gain > 0.0) {
-		const double whole_gain = gain;
+		double whole_gain = gain;
 		// where nothing is held up, what a stratum lost of one solid it gains of another where it lies: a change in place
 		// (copper hydroxide heated to copper oxide: its blue layer turned black where it was)
 		if (!(x.suspended > 0.0) && lost_total > 0.0) {
@@ -930,23 +1232,78 @@ auto Lab::Impl::follow_strata(Item &x, bool solid, bool liquid) -> void {
 				}
 			}
 		}
-		const bool sludge = x.fine_share > 0.5 && x.floc_m > 0.0; // (flocs: a sludge that flows level)
-		const auto add = [&](double m3, bool rain, double u, double slope) {
-			Solids mix;
-			add_to(mix, gains, m3 / whole_gain);
+		// (Stage 500: what arrived's own grains, where it holds more than one solid)
+		double fine = x.fine_share, share = bed;
+		const auto arrives_as = [&] {
+			if (many && liquid) {
+				const Mix came = mix_of(gains, whole_of(x));
+				fine = came.fine;
+				share = std::min(std::max(fresh_share(came.fine, came.grain_m, x.floc_m), x.gelled), flocs::constants().packing);
+			}
+		};
+		arrives_as();
+		const auto lay = [&](double m3, bool rain, double u, double slope, Solids mix) {
 			Item::Stratum *top = x.strata.empty() ? nullptr : &x.strata.back();
 			if (top != nullptr && top->rain == rain && (rain ? top->slope == slope : true) && alike(top->solids, mix)) {
 				const double was = volume_of(top->solids);
+				top->share = share_of(was, top->share, m3, share);
 				top->u = rain ? 0.0 : (top->u * was + u * m3) / (was + m3);
 				top->slope = std::min(top->slope, slope);
 				add_to(top->solids, mix);
 				return;
 			}
-			x.strata.push_back(Item::Stratum{ m3, rain ? 0.0 : u, slope, rain, std::move(mix) });
+			x.strata.push_back(Item::Stratum{ m3, rain ? 0.0 : u, slope, rain, std::move(mix), share });
 		};
+		const auto add = [&](double m3, bool rain, double u, double slope) {
+			Solids mix;
+			add_to(mix, gains, m3 / whole_gain);
+			lay(m3, rain, u, slope, std::move(mix));
+		};
+		// (Stage 500) what was tipped in lands as its own grains, at its own packing: out of what arrived, the rest of it the
+		// cloud's
+		bool tip_landed = false;
+		if (!x.tipped.empty() && x.point_m3 > 0.0 && many) {
+			Solids came;
+			for (const auto &t : x.tipped) {
+				const double m3 = std::min(std::min(t.m3, amount_of(gains, t.species) - amount_of(came, t.species)), x.point_m3);
+				if (m3 > 0.0) {
+					put_in(came, t.species, m3, t.grains * m3 / t.m3);
+				}
+			}
+			const Mix own = mix_of(came, whole_of(x));
+			const double landed = std::min(volume_of(came), gain);
+			if (landed > 0.0 && (!liquid || !(own.fine > 0.5))) {
+				const double was_gain = gain;
+				share = liquid ? fresh_share(own.fine, own.grain_m, x.floc_m) : share;
+				lay(landed, false, x.point_u, contents::REPOSE, came);
+				for (const auto &c : came) { // (what is left to arrive)
+					for (auto &g : gains) {
+						if (g.species == c.species) {
+							g.m3 = std::max(g.m3 - c.m3, 0.0);
+							g.grains = std::max(g.grains - c.grains, 0.0);
+						}
+					}
+					double left = c.m3;
+					for (auto &t : x.tipped) {
+						if (t.species == c.species && left > 0.0) {
+							const double taken = std::min(t.m3, left);
+							t.grains *= t.m3 > 0.0 ? 1.0 - taken / t.m3 : 0.0;
+							t.m3 -= taken;
+							left -= taken;
+						}
+					}
+				}
+				x.point_m3 = std::max(x.point_m3 - landed, 0.0);
+				gain = was_gain - landed > 1e-9 * was_gain ? was_gain - landed : 0.0;
+				whole_gain = volume_of(gains) > 0.0 ? volume_of(gains) : gain;
+				arrives_as(); // (the rest of it by itself: the cloud's)
+				tip_landed = true;
+			}
+		}
+		const bool sludge = fine > 0.5 && x.floc_m > 0.0; // (flocs: a sludge that flows level)
 		// what was tipped in lies where it landed: dry, or its grains coarse (they fall as a clump, faster than they spread)
-		const double pointed = std::min(gain, x.point_m3);
-		if (pointed > 0.0 && (!liquid || !(x.fine_share > 0.5))) {
+		const double pointed = tip_landed ? 0.0 : std::min(gain, x.point_m3);
+		if (pointed > 0.0 && (!liquid || !(fine > 0.5))) {
 			add(pointed, false, x.point_u, contents::REPOSE);
 			gain -= pointed;
 		}
@@ -973,9 +1330,11 @@ auto Lab::Impl::follow_strata(Item &x, bool solid, bool liquid) -> void {
 		const double omega = mass_kg > 0.0 && r_m > 0.0 ? std::sqrt(4.0 * x.swirl / (mass_kg * r_m * r_m)) : 0.0; // rad/s
 		const double f = std::min(sim->step_seconds() * omega / (2.0 * 3.14159265358979323846 * TEA_TURNS), 1.0);
 		Solids gathered;
+		double gathered_share = bed;
 		for (size_t k = x.strata.size(); k-- > 0 && x.strata[k].slope > 0.0;) {
 			Item::Stratum &d = x.strata[k];
 			if (d.rain) {
+				gathered_share = share_of(volume_of(gathered), gathered_share, f * volume_of(d.solids), d.share);
 				add_to(gathered, d.solids, f);
 				scale(d.solids, 1.0 - f);
 			} else {
@@ -983,7 +1342,7 @@ auto Lab::Impl::follow_strata(Item &x, bool solid, bool liquid) -> void {
 			}
 		}
 		if (volume_of(gathered) > 0.0) {
-			x.strata.push_back(Item::Stratum{ 0.0, 0.0, contents::REPOSE, false, std::move(gathered) });
+			x.strata.push_back(Item::Stratum{ 0.0, 0.0, contents::REPOSE, false, std::move(gathered), gathered_share });
 		}
 	}
 	// each stratum's volume its solids'; none left empty; like neighbours one (the same arrival and slope, the same
@@ -1004,6 +1363,7 @@ auto Lab::Impl::follow_strata(Item &x, bool solid, bool liquid) -> void {
 		Item::Stratum *top = kept.empty() ? nullptr : &kept.back();
 		if (top != nullptr && top->rain == d.rain && top->slope == d.slope && alike(top->solids, d.solids)) {
 			top->u = d.rain ? 0.0 : (top->u * top->m3 + d.u * d.m3) / (top->m3 + d.m3);
+			top->share = share_of(top->m3, top->share, d.m3, d.share);
 			add_to(top->solids, d.solids);
 			top->m3 += d.m3;
 		} else {
@@ -1025,16 +1385,47 @@ auto Lab::Impl::follow_strata(Item &x, bool solid, bool liquid) -> void {
 		const Item::Stratum &more = a.m3 >= b.m3 ? a : b;
 		const double m3 = a.m3 + b.m3, u = more.rain ? 0.0 : (a.u * a.m3 + b.u * b.m3) / std::max(m3, 1e-300);
 		const bool rain = more.rain;
-		const double slope = std::min(a.slope, b.slope);
+		const double slope = std::min(a.slope, b.slope), share = share_of(a.m3, a.share, b.m3, b.share);
 		add_to(a.solids, b.solids);
-		a = Item::Stratum{ m3, u, slope, rain, std::move(a.solids) };
+		a = Item::Stratum{ m3, u, slope, rain, std::move(a.solids), share };
 		x.strata.erase(x.strata.begin() + static_cast<std::ptrdiff_t>(k) + 1);
+	}
+	if (!(x.suspended > 0.0)) {
+		// (Stage 500) all of it lies: every grain the cell counts is a stratum's (what a pour took of a solid at its mean, or
+		// the crystals born where they lie)
+		for (const auto &s : every) {
+			double in = 0.0;
+			for (const Item::Stratum &d : x.strata) {
+				in += grains_of(d.solids, s.species);
+			}
+			Item::Stratum::Solid *most = nullptr; // (the finest of it: nuclei, and a pour's, are its)
+			for (Item::Stratum &d : x.strata) {
+				for (auto &of : d.solids) {
+					if (of.species == s.species && (most == nullptr || of.grains > most->grains)) {
+						most = &of;
+					}
+				}
+			}
+			if (most != nullptr && s.grains > in) {
+				most->grains += s.grains - in;
+			}
+		}
+	}
+	// (Stage 500, GAME_SPEC §11 Each deposit its own packing) of one solid, the bed's share is every stratum's (its zones',
+	// settle's); of more, in a liquid, each stratum packs by its own grains, and the bed's is theirs; dry, a heap's
+	if (many && x.lying_m3 >= 0.0 && x.bed_share > 0.0) {
+		pack_strata(x, whole_of(x));
+	} else {
+		for (Item::Stratum &d : x.strata) {
+			d.share = bed;
+		}
 	}
 	if (!(x.suspended > 0.0) && x.lying_m3 >= 0.0) {
 		x.point_m3 = 0.0; // (all of it arrived: what is still owed dissolved on the way)
 	}
 	if (!(x.point_m3 > 0.0)) {
 		x.point_m3 = x.point_u = 0.0;
+		x.tipped.clear();
 	}
 }
 

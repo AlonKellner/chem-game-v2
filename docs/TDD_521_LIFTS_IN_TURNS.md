@@ -87,13 +87,22 @@ there is none, and the picture is as it was.
   it is not shown yet. Trains sample sparsely and do not see it.
 - A light view seen closer loses its level for the half second before it is lifted again.
 
+### With Stage 518
+
+Stage 518 landed while this stage waited for the user's look. Its kept beams stand where nothing moved by their rays, told by
+the shape the scene before had; it told that shape by the last lift, and this stage tells a pixel's by the lifts its own tile
+has taken up. The two files merged without a conflict and were wrong together: while a lift waited its turns, no beam of a tile
+not yet lifted stood, and a vessel carried had the bench traced again. Both read `lifts_at` now. Held by `pass_limits`: a lift
+that waits (no tile's turn come) as a bottle is carried is the play with no lift, its picture and its rays, mark for mark.
+
 ## 5. Tests
 
 - `test_detail.cpp`: **O40 (e)** on eight views; its self-tests, a `Detail` that judges a lift by the frames that trace it
   (Stage 484's rule) and one that waits for a budget with no answer; a lift whose corrections never end and one that misses
   at the rays' least are taken back; a level a little over the target is lowered; a closer view is at level 0; the pace.
 - `test_kept_tiles.cpp`: each tile is lifted once, whole; a corner is lifted exactly when a pixel it touches is.
-- `tools/test_pass_limits.sh` (ctest `pass_limits`): a bottle lifted in turns at 6x settles to the picture with no limits.
+- `tools/test_pass_limits.sh` (ctest `pass_limits`): a bottle lifted in turns at 6x settles to the picture with no limits; a lift
+  that waits changes nothing of a vessel carried (with Stage 518).
 - `smoke.c`: a lift's first share, and the whole at its end.
 
 ## 6. Phases
@@ -103,4 +112,4 @@ there is none, and the picture is as it was.
 | 1 | The rules, the model and its check | done |
 | 2 | Taken up tile by tile on the GPU and the CPU | done |
 | 3 | Frames timed against Stage 517, four times; the rules of §3 | done |
-| 4 | The user's look and the sign-off | |
+| 4 | The user's look and the sign-off | signed off (2026-12-16) |

@@ -80,6 +80,20 @@ if [ "$lowered" -gt "$stood" ] || [ $((10 * rays1)) -gt $((11 * rays0)) ]; then
 	echo "pass_limits: lowered again as it settles, the bottle held at 6x has $lowered pixels visibly apart from the frames with none and traces $rays1 rays, where level 0 has $stood and $rays0: a lowering costs more than its level"
 	exit 1
 fi
+# (Stage 521) A lift waiting its turns moves nothing: raised as a bottle is carried across the bench, the limits as they
+# were and no tile's turn come (a share of 1e-9 a frame), every mark from the carry on is the play's with no lift, its
+# picture and its rays. What says whether a kept beam stands (Stage 518: nothing moved where its rays flew) tells a shape
+# by the lifts its own tile has taken up, as what keeps it does; told by the last lift, no beam stood until its tile was lifted.
+carried() { "$tool" study pass --play data/plays/cost.json --step 24 --every 1 --limits "$@" | awk '$1 == "pass" { print $4, $5, $9, $13 }'; }
+carried > "$dir/carried" &
+carried --lift carry --lift-turns 1000000000 > "$dir/waiting" &
+wait
+test "$(wc -l < "$dir/carried")" -ge 6 || { echo "pass_limits: the carry's play has too few marks"; exit 1; }
+if ! cmp "$dir/carried" "$dir/waiting"; then
+	echo "pass_limits: a lift that waits its turns changes the frames of a vessel carried (mark, digest, rays: with none, then waiting):"
+	diff "$dir/carried" "$dir/waiting"
+	exit 1
+fi
 # (Stage 517) the glass seams between Le Chatelier's tubes at 6x, every pixel of a strip over them settled (`--region`,
 # `--rays` past what it asks): none shows less than no light (O45). Their rays land thousands of pixels off the screen,
 # where a wall averaged as a difference of places read as many times itself, or as nothing: the dots on the seams
