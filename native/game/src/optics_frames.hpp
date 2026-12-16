@@ -78,6 +78,10 @@ struct OpticsFramesCore {
 		double changed = 0.0, kept = 0.0;
 		int64_t idled = 0, waiting = 0; // the steps not taken; the changed pixels left waiting
 		int most_waited = 0; // the most frames on end any pixel has now waited
+		// (Stage 537) the pixels whose own record's rays moved, of them those left waiting, and the count kept of them (the
+		// caller's, as `kept`)
+		double moved = 0.0, moved_kept = 0.0;
+		int64_t moved_waiting = 0;
 	};
 	virtual ~OpticsFramesCore() = default;
 	// (false, and nothing done, where the scene is not one the source can read)

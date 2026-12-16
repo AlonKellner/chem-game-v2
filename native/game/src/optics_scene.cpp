@@ -1672,7 +1672,7 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 						if (slug.liquid && bands < trace::SLUGS_MOST) {
 							const bool its = slug.layer >= 0 && slug.layer < static_cast<int>(v.layers.size());
 							const int band_set = its ? band_set_of(v.layers[static_cast<size_t>(slug.layer)]) : set;
-							table.insert(table.end(), { static_cast<float>(band_set), static_cast<float>(from), static_cast<float>(to), static_cast<float>(0.5 * (from + to)), 0.0f, 0.0f }); // (a slug meets the next at a step)
+							table.insert(table.end(), { static_cast<float>(band_set), static_cast<float>(from), static_cast<float>(to), static_cast<float>(0.5 * (from + to)), 0.0f, 0.0f, 0.0f, 0.0f }); // (a slug meets the next at a step)
 							if (its) {
 								right_sets.push_back(band_set); // (each band's colour is in the body's signature)
 							}
@@ -1777,21 +1777,26 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 								if (!(m_hi > m && m > m_lo)) {
 									continue;
 								}
-								double fit_up = 0.0, norm_up = 0.0, fit_down = 0.0, norm_down = 0.0;
-								// (Stage 460: over its index's row too, after its colour's: a colourless gradient's profile is its index's)
-								for (int i = 0; i < 2 * ROW; ++i) {
-									const int j = i < ROW ? i : LIQUID_INDEX_ROW * ROW + i - ROW;
-									const double d_up = (static_cast<double>(hi[j]) - at[j]) / (m_hi - m), d_down = (static_cast<double>(at[j]) - lo[j]) / (m - m_lo);
-									const double slope = d_up * d_down > 0.0 ? (std::fabs(d_up) < std::fabs(d_down) ? d_up : d_down) : 0.0; // (minmod)
-									fit_up += slope * d_up;
-									norm_up += d_up * d_up;
-									fit_down += slope * d_down;
-									norm_down += d_down * d_down;
-								}
 								// (to a thousandth: a pixel's history is kept while a column stands)
 								const auto alpha = [](double fit, double norm) { return norm > 0.0 ? std::round(std::clamp(fit / norm, 0.0, 1.0) * 1000.0) / 1000.0 : 0.0; };
-								table[5 + BAND_STRIDE * k] = static_cast<float>(alpha(fit_down, norm_down));
-								table[6 + BAND_STRIDE * k] = static_cast<float>(alpha(fit_up, norm_up));
+								// (Stage 460: its index's too; Stage 537: by a fit of its own. One share for both moved with the colour of a
+								// column whose solutes spread, and every ray through it was traced again at each step, its index as it was)
+								for (const bool index : { false, true }) {
+									const int from = index ? LIQUID_INDEX_ROW * ROW : 0; // (from its colour's row)
+									double fit_up = 0.0, norm_up = 0.0, fit_down = 0.0, norm_down = 0.0;
+									for (int i = 0; i < ROW; ++i) {
+										const int j = from + i;
+										const double d_up = (static_cast<double>(hi[j]) - at[j]) / (m_hi - m), d_down = (static_cast<double>(at[j]) - lo[j]) / (m - m_lo);
+										const double slope = d_up * d_down > 0.0 ? (std::fabs(d_up) < std::fabs(d_down) ? d_up : d_down) : 0.0; // (minmod)
+										fit_up += slope * d_up;
+										norm_up += d_up * d_up;
+										fit_down += slope * d_down;
+										norm_down += d_down * d_down;
+									}
+									const size_t share = 1 + static_cast<size_t>((index ? BAND_INDEX_RUNS : 4)) + static_cast<size_t>(BAND_STRIDE) * k;
+									table[share] = static_cast<float>(alpha(fit_down, norm_down));
+									table[share + 1] = static_cast<float>(alpha(fit_up, norm_up));
+								}
 							}
 						};
 					std::vector<float> table;
@@ -3193,9 +3198,14 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 			// (Stage 460) a graded liquid's bands and their indices: the way its rays bend
 			if (given && lie[SURFACE_LIE + 3] > 0.5) {
 				const size_t its = static_cast<size_t>(lie[SURFACE_LIE + 3]) - 1, table = (its * ROWS_PER_SET + BANDS_ROW) * ROW;
-				h = fnv(&rows[table], ROW * sizeof(float), h);
+				// (Stage 537: where each lies and what its index runs on by; not what its colour does, nor which set is its, nor
+				// the row's other tenants: what is held up by height)
+				h = fnv(&rows[table], sizeof(float), h);
 				for (int k = 0; k < static_cast<int>(rows[table]) && k < MAX_BANDS; ++k) {
-					const size_t band = static_cast<size_t>(rows[table + 1 + static_cast<size_t>(BAND_STRIDE * k)]);
+					const size_t entry = table + 1 + static_cast<size_t>(BAND_STRIDE * k);
+					h = fnv(&rows[entry + 1], 3 * sizeof(float), h);
+					h = fnv(&rows[entry + BAND_INDEX_RUNS], 2 * sizeof(float), h);
+					const size_t band = static_cast<size_t>(rows[entry]);
 					if ((band + 1) * static_cast<size_t>(ROWS_PER_SET * ROW) <= rows.size()) {
 						h = fnv(&rows[(band * ROWS_PER_SET + LIQUID_INDEX_ROW) * ROW], ROW * sizeof(float), h);
 					}

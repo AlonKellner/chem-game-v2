@@ -466,7 +466,7 @@ struct Frames final : OpticsFramesCore {
 		if (waited_.size() != states_.size()) {
 			waited_.assign(states_.size(), 0);
 		}
-		std::vector<int64_t> idled_of(static_cast<size_t>(h_), 0), waiting_of(static_cast<size_t>(h_), 0), changed_of(static_cast<size_t>(h_), 0);
+		std::vector<int64_t> idled_of(static_cast<size_t>(h_), 0), waiting_of(static_cast<size_t>(h_), 0), changed_of(static_cast<size_t>(h_), 0), moved_of(static_cast<size_t>(h_), 0), moved_waiting_of(static_cast<size_t>(h_), 0);
 		// a row a piece: a pixel's step touches its own state alone
 		std::vector<double> asked_of(static_cast<size_t>(h_), 0.0), points_of(static_cast<size_t>(h_), 0.0), ray_asked_of(static_cast<size_t>(h_), 0.0), traced_of(static_cast<size_t>(h_), 0.0);
 		std::vector<int64_t> read_of(static_cast<size_t>(h_), 0), rays_of(static_cast<size_t>(h_), 0), most_of(static_cast<size_t>(h_), 0), corrections_of(static_cast<size_t>(h_), 0), walls_of(static_cast<size_t>(h_), 0), lean_of(static_cast<size_t>(h_), 0);
@@ -573,7 +573,21 @@ struct Frames final : OpticsFramesCore {
 						kept_slot = -1;
 						continue;
 					}
-					if (f.turns && f.keeping && colour_waits(q, st.key)) {
+					const int waits_for = f.turns && f.keeping ? record_waits(q, st.key) : 0;
+					if (waits_for == 2) {
+						// (Stage 537) its own record's rays moved: traced again on its tile's turn (of the whole screen's count, the
+						// sample's as many times over; how many came before it as below)
+						const double whole = static_cast<double>(step_) * step_, before_it = static_cast<double>(moved_of[static_cast<size_t>(row)]++) * h_;
+						if (!colour_turn(centre, f.turns_blind ? 0 : f.number, moved_stride(real(f.moved_kept * whole), real(f.turns_unforeseen ? 0.0 : before_it * whole)))) {
+							st.aux.w = 0.0;
+							++moved_waiting_of[static_cast<size_t>(row)];
+							waited_[i] = waited_was + 1;
+							lattice_on = false;
+							kept_slot = -1;
+							continue;
+						}
+					}
+					if (waits_for == 1) {
 						// (Stage 534) how many came before it: the rows are stepped side by side, as the GPU's groups are, so as many
 						// as its row has had, a row (the same whatever thread steps which)
 						const real before_it = real(static_cast<double>(changed_of[static_cast<size_t>(row)]++) * h_);
@@ -731,8 +745,8 @@ struct Frames final : OpticsFramesCore {
 			f.beams_traced += a;
 		}
 		f.read = f.rays = f.most_rays = f.corrections = f.walls = f.lean = 0;
-		f.idled = f.waiting = 0;
-		f.changed = 0.0;
+		f.idled = f.waiting = f.moved_waiting = 0;
+		f.changed = f.moved = 0.0;
 		f.most_waited = 0;
 		for (const int w : waited_) {
 			f.most_waited = std::max(f.most_waited, w);
@@ -741,6 +755,8 @@ struct Frames final : OpticsFramesCore {
 			f.idled += idled_of[static_cast<size_t>(row)];
 			f.waiting += waiting_of[static_cast<size_t>(row)];
 			f.changed += static_cast<double>(changed_of[static_cast<size_t>(row)]);
+			f.moved += static_cast<double>(moved_of[static_cast<size_t>(row)]);
+			f.moved_waiting += moved_waiting_of[static_cast<size_t>(row)];
 			f.asked += asked_of[static_cast<size_t>(row)];
 			f.points += points_of[static_cast<size_t>(row)];
 			f.read += read_of[static_cast<size_t>(row)];
