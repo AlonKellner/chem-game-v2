@@ -20,7 +20,7 @@
 		{"frames": 240, "mark": "pour"},
 		{"button": "up"},
 		{"frames": 90, "mark": "rest"},
-		{"to": "square:15,27", "frames": 40, "button": "click"},
+		{"to": "square:8,27", "frames": 60, "button": "click"},
 		{"to": "item:flask", "frames": 30, "button": "click"},
 		{"to": "item:beaker", "frames": 60, "mark": "carry flask"},
 		{"button": "down", "mark": "decant"},

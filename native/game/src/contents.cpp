@@ -734,11 +734,13 @@ double level_of(const glass::Vessel &vessel, double turn, double cm3) {
 	return 0.5 * (a + b);
 }
 
-Cut cut(const glass::Vessel &vessel, double turn, double level) {
-	return cut(vessel, turn, level, false);
-}
+namespace {
 
-Cut cut(const glass::Vessel &vessel, double turn, double level, bool walked) {
+// The cut, or (Stage 528) as much of it as its asker needs: `enough` is told the most its half width can be, once from
+// the walk and once from its ends, and where it says so nothing more is found (`enough_said`; the cut is then none).
+template <typename Enough>
+Cut cut_until(const glass::Vessel &vessel, double turn, double level, bool walked, const Enough &enough, bool &enough_said) {
+	enough_said = false;
 	const Frame f = frame(turn);
 	const Section &sec = section_of(vessel);
 	Cut out;
@@ -838,6 +840,10 @@ Cut cut(const glass::Vessel &vessel, double turn, double level, bool walked) {
 	// its ends, to where the inside ends
 	const double pace = 2.0 * reach_of / N;
 	double a = best0 - pace, b = best0;
+	if (enough(0.5 * ((best1 + pace) - a))) { // (its ends lie within a pace of the walk's)
+		enough_said = true;
+		return out;
+	}
 	for (int i = 0; i < 40; ++i) {
 		const double mid = 0.5 * (a + b);
 		(inside(mid) ? b : a) = mid;
@@ -858,6 +864,10 @@ Cut cut(const glass::Vessel &vessel, double turn, double level, bool walked) {
 	place(tau1, out.x1, out.y1);
 	place(0.5 * (tau0 + tau1), out.mid_x, out.mid_y);
 	out.half = 0.5 * (tau1 - tau0);
+	if (enough(out.half)) {
+		enough_said = true;
+		return Cut{};
+	}
 	// the level surface's area: along the line, as far into the depth as the vessel is round there (Simpson)
 	constexpr int M = 96;
 	double sum = 0.0;
@@ -869,6 +879,17 @@ Cut cut(const glass::Vessel &vessel, double turn, double level, bool walked) {
 	}
 	out.area = sum * (tau1 - tau0) / (3.0 * M);
 	return out;
+}
+
+} // namespace
+
+Cut cut(const glass::Vessel &vessel, double turn, double level) {
+	return cut(vessel, turn, level, false);
+}
+
+Cut cut(const glass::Vessel &vessel, double turn, double level, bool walked) {
+	bool said = false;
+	return cut_until(vessel, turn, level, walked, [](double) { return false; }, said);
 }
 
 namespace {
@@ -1261,18 +1282,21 @@ Settled settled_made(const glass::Vessel &vessel, double turn, double solid_cm3,
 		// for a peak at a level: the flat section under it (the lowest whose pile, at repose, reaches the peak),
 		// the pile, and what the two hold
 		const auto heap = [&](double peak, double &flat, Cone &pile) {
-			const auto short_of = [&](double h) { // how far the steepest pile on the section at h falls short of the peak
-				const Cut c = cut(vessel, turn, h);
-				return (peak - h) - slope * (c.any ? std::min(c.half, c.deep()) : 0.0);
+			const auto short_of = [&](double h) { // whether the steepest pile on the section at h falls short of the peak
+				// (Stage 528: a pile no wider than the section falls short wherever one as wide as it does, whatever the
+				// section's depth: most of the search's questions, answered before the depth is found)
+				bool said = false;
+				const Cut c = cut_until(vessel, turn, h, false, [&](double half) { return (peak - h) - slope * half > 0.0; }, said);
+				return said || (peak - h) - slope * (c.any ? std::min(c.half, c.deep()) : 0.0) > 0.0;
 			};
 			const double first = lowest + 1e-6 * span;
 			flat = slope > 0.0 ? first : peak; // (level: no pile)
-			if (slope > 0.0 && short_of(first) > 0.0) {
+			if (slope > 0.0 && short_of(first)) {
 				double lo = first, hi = peak;
 				constexpr int N = 24;
 				for (int i = 1; i <= N; ++i) {
 					const double h = first + (peak - first) * i / N;
-					if (short_of(h) <= 0.0) {
+					if (!short_of(h)) {
 						hi = h;
 						break;
 					}
@@ -1280,7 +1304,7 @@ Settled settled_made(const glass::Vessel &vessel, double turn, double solid_cm3,
 				}
 				for (int i = 0; i < 24; ++i) {
 					const double mid = 0.5 * (lo + hi);
-					(short_of(mid) > 0.0 ? lo : hi) = mid;
+					(short_of(mid) ? lo : hi) = mid;
 				}
 				flat = hi;
 			}

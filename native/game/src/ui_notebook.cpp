@@ -756,6 +756,9 @@ auto Ui::Impl::capture_one(const std::string &supply, bool wait) -> void {
 	vw = view_whole(VIEW_ROOM);
 	pass_scale = 1.0f; // (Stage 255) a picture is the screen's own pixels, whatever a side screen's pass is
 	infrared = false; // (Stage 244) a picture is the visible's, whatever the debug view: it was the long-wave's under its key
+	// (Stage 528) and the supply's alone, whatever is in hand: a vessel carried over the first box, where a picture is
+	// composed, was in it (a beaker's picture with a flask over it, kept by the host under the beaker's key)
+	const int in_hand = std::exchange(drag, -1);
 	capture_only = supply;
 	cabinet_from = 0;
 	refresh();
@@ -775,6 +778,7 @@ auto Ui::Impl::capture_one(const std::string &supply, bool wait) -> void {
 	vw = seen;
 	pass_scale = pass_was;
 	infrared = long_wave;
+	drag = in_hand;
 	scene = std::move(screen_scene);
 	flat_bodies = screen_flat;
 	composed_at = screen_at;
