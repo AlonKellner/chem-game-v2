@@ -1692,7 +1692,9 @@ gas also exchanges with the room's air by **diffusion** through its mouth.
   cell held before the burning, `r` the mouth's rate and `k` the burning's (what it left of the gas is `e^(−kh)` of
   it), less what the last step brought and burned none of (the cell is found `kh / (1 − e^(−kh))` times as full as a
   steady burning keeps it), and what crosses is the mouth's part (Stage 515: `k` from what the law asks of the step, not what the last
-  step's correction left of it; a gas it runs out is burned at once); what it adds displaces as much of the gas the cell holds, each by its share,
+  step's correction left of it; a gas it runs out is burned at once; Stage 533, `docs/TDD_533_A_FLARE_THAT_SETTLES.md`: a law
+  of the first order in the gas at its own rate, `k h` what it asks over what is held, where the step takes all there is
+  too, and the cell then found holding a time constant's worth of its step's); what it adds displaces as much of the gas the cell holds, each by its share,
   and never turns a gas against its fraction nor carries it past equal (E1).
 - **What follows**: an open beaker of water evaporates into the room's air at Stefan's rate (in the model's 20 °C,
   2.338 kPa of vapour; a 250 mL beaker of water loses a few tenths of a gram an hour, its water a little under the
@@ -1944,7 +1946,8 @@ reaction may be given to the simulation at another law, the whole bench's, betwe
     second (the classical form, `nucleation_barrier`), fitted to Wilson and Haymet's tubes (a median at −10.45 °C
     cooled at 4.5 K/min) and Wilson's spread; once one is there it grows, the heat of freezing warms the liquid back
     to its freezing point, and it holds there while the cold draws the heat away;
-  - **a mush**: a solid with a grain (`grain_um`) grows by the surface law as crystals no larger than it; ice's
+  - **a mush**: a solid with a grain (`grain_um`) grows by the surface law as crystals no larger than it (new crystals
+    start in a fluid: Stage 533, what another solid gives back of it, magnesium its nitride's, thickens the grains there are); ice's
     100 µm, its dendrites' large area in a supercooled liquid (calibrated). (Stage 490) What grows fills its grains
     up to that size first; only what is over is new crystals, its count the equal spheres' with the old grains' and
     the new crystals' area together (crushed ice that frost settles on keeps its pieces);

@@ -1,5 +1,14 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-16, Stage 533; magnesium's flare burns as hot whatever the step)
+
+- `docs/TDD_533_A_FLARE_THAT_SETTLES.md` (R-CORE-1; GAME_SPEC §7, §11). The flare in an opened crucible read 2,910 °C; it
+  burns at 2,862.
+  - **Its mouth brings the oxygen its surface burns**, where a step longer than the burning read as burning at once.
+  - **Metal its nitride gives back thickens the grains there are**; it was counted as new crystals, four times as many.
+  - The flare reads within 3 °C from steps of 1/240 s to 1/1920 s (33 °C until now), in a quarter fewer steps in play.
+  - No other experiment moves.
+
 ## Unreleased (2026-12-15, Stage 515; what held alum's slowest samples)
 
 - `docs/TDD_515_ALUM_HELD_BY_TRACES.md` (R-CORE-1; GAME_SPEC §3, §7, §11). Alum, the slowest experiment at 100x, was held
