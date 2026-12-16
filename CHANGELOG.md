@@ -1,5 +1,10 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-16, Stage 551; a test reads a view it keeps)
+
+- `docs/TDD_551_A_VIEW_KEPT.md`. Main's sanitizers failed on a test of pouring by hand (`pour.6`, Stage 475) that read an
+  item of a view already gone. It takes a copy. Nothing of the game changes.
+
 ## 0.545.4 (2026-12-15, Stage 509; a solid's grains keep their sizes)
 
 - `docs/TDD_509_SIZE_CLASSES.md` (GAME_SPEC §4.7, §7, §9 "Sizes", §13.19 K7, §18 X4, §20; T-SEP-12's kernel; the user's
