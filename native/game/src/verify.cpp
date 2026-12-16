@@ -134,8 +134,15 @@ std::string Pupil::open_checks() const {
 	return out;
 }
 
+// (Stage 508) the tick a wait is given up at: `seconds` of the lab's time from now, or, on a clock faster than 180x, two
+// minutes of the screen's (a rotor's three days at 10000x are half a minute of them)
+int64_t Pupil::wait_until(double seconds) const {
+	constexpr double SCREEN_S = 120.0;
+	return ui->lab().ticks() + static_cast<int64_t>(std::max(seconds, SCREEN_S * ui->speed()) * TICKS_PER_SECOND);
+}
+
 bool Pupil::watch(const std::function<bool()> &done, double seconds, double each, std::string &why) {
-	const int64_t until = ui->lab().ticks() + static_cast<int64_t>(seconds * TICKS_PER_SECOND); // (Stage 117: by the clock)
+	const int64_t until = wait_until(seconds); // (Stage 117: by the clock)
 	while (!done()) {
 		if (at_wait && at_wait()) {
 			ended = true; // (Stage 299) a part's end
@@ -246,6 +253,9 @@ bool Pupil::person(const TutorialGesture &g, std::string &why) {
 		frame(1.0 / 60.0);
 		ui->pointer(x0, y0, false);
 		frame(1.0 / 60.0);
+		if (g.to.rfind("depth:", 0) == 0 && !target(g.to, x1, y1, why)) { // (Stage 508) where the hand, now it holds it, puts its tip there
+			return false;
+		}
 		move(x0, y0, x1, y1, false);
 		const int mods = g.drag && carried_onto_vessel(g.what.substr(5), g.to) ? Ui::ModRight : 0;
 		ui->pointer(x1, y1, true, mods);
@@ -692,7 +702,26 @@ bool Pupil::keys(const TutorialGesture &g, std::string &why) {
 	if (begins(to, "item:") && to.find('@') != std::string::npos && !square_of(to, to, why)) {
 		return false; // (a point on an item, "item:lamp@0.5,0.35": the bench's square it lies in)
 	}
-	if (!reach(to, why)) {
+	if (begins(to, "depth:")) {
+		// (Stage 508) a pipette's tip at a height in a vessel: over the vessel, then . and , a millimetre a press
+		if (!reach("item:" + owner_of(to), why)) {
+			return false;
+		}
+		const double mm = std::atof(to.c_str() + to.rfind(':') + 1);
+		press(Ui::KeyText, ',');
+		for (int n = 0; n < 400; ++n) {
+			const std::string tip = ui->focus_means();
+			if (!begins(tip, "depth:")) {
+				why = "keys: no tip to lower: " + to + where();
+				return false;
+			}
+			const double now = std::atof(tip.c_str() + tip.rfind(':') + 1);
+			if (std::fabs(now - mm) < 0.5) {
+				break;
+			}
+			press(Ui::KeyText, now < mm ? '.' : ',');
+		}
+	} else if (!reach(to, why)) {
 		return false;
 	}
 	if (std::getenv("CHEM_KEYS_TRACE") != nullptr) {
@@ -809,7 +838,7 @@ bool play_as_person(Pupil &p, double wait_s, std::string &why, int *played, cons
 				break;
 			}
 		}
-		const int64_t limit = p.ui->lab().ticks() + static_cast<int64_t>(wait_s * TICKS_PER_SECOND); // (Stage 117: by the clock)
+		const int64_t limit = p.wait_until(wait_s); // (Stage 117: by the clock)
 		while (p.tutorial().step == step && p.tutorial().state == TutorialView::Running) {
 			if (p.stop != nullptr && p.stop->load()) {
 				why = "stopped"; // (Stage 237)
@@ -872,7 +901,7 @@ bool play_by_keys(Pupil &p, double wait_s, std::string &why, int *played, const 
 				break;
 			}
 		}
-		const int64_t limit = p.ui->lab().ticks() + static_cast<int64_t>(wait_s * TICKS_PER_SECOND);
+		const int64_t limit = p.wait_until(wait_s);
 		while (p.tutorial().step == step && p.tutorial().state == TutorialView::Running) {
 			if (p.stop != nullptr && p.stop->load()) {
 				why = "stopped";
