@@ -1,5 +1,16 @@
 # GAME_SPEC version history
 
+## 0.527.2 (2026-12-16, Stage 521; a fuller picture where the frame has room, without the hitch)
+
+- `docs/TDD_521_LIFTS_IN_TURNS.md` (T-REN-ZOOM-10; GAME_SPEC §12.3, §18 O40; R-GPU-5, R-GPU-1). The lab is as it was.
+  - **The limits on the rays are lifted a tile of the screen at a time**, as many pixels a frame as the frames bear, and the
+    fuller picture is judged once its pixels have settled. It was judged by the frames that traced it, and taken back.
+  - **Le Chatelier's tubes are drawn with fewer limits** at the fit, 1.6x and 2.4x, within the target; they had all five.
+    The slowest frame as they settle at the fit: 20 ms from 34.
+  - **A view come closer starts with the limits on**, and they are lifted once it has settled: arriving at 1.6x 6.4 to 7.4
+    ms a frame from 8.3 to 8.9.
+  - A level of the picture is kept where its frames keep 120 a second on the mean; frames a tenth over had passed.
+
 ## 0.527.1 (2026-12-16, Stage 526; nothing on the bench changes at once: the invariant and what checks it)
 
 - `docs/TDD_526_SMOOTH.md` (R-SMOOTH-1; GAME_SPEC §12.8, §18 SM1, UX8). The game plays as it did: no digest, record or
