@@ -59,6 +59,22 @@ auto Lab::Impl::given(const SpeciesTable &table, const std::vector<Reaction> &r,
 	return out;
 }
 
+auto Lab::Impl::take_reactions(std::vector<Reaction> reactions) -> void {
+	own_reactions = std::move(reactions);
+	phase_changes.clear();
+	for (size_t ri = 0; ri < own_reactions.size(); ++ri) {
+		const std::span<const Term> terms = own_reactions[ri].terms();
+		if (terms.size() != 2) {
+			continue;
+		}
+		const Term &l = terms[0].nu < 0 ? terms[0] : terms[1], &g = terms[0].nu < 0 ? terms[1] : terms[0];
+		const Phase condensed = own_table->species(l.species).phase;
+		if (l.nu == -1 && g.nu == 1 && (condensed == Phase::Liquid || condensed == Phase::Aqueous) && own_table->species(g.species).phase == Phase::Gas) {
+			phase_changes.push_back(ri);
+		}
+	}
+}
+
 auto Lab::Impl::retable(chem::IdealParts ideal, bool instant, bool warn) -> void {
 	const SpeciesTable *table = opened_table;
 	const std::vector<Reaction> *reactions = &opened_reactions;
@@ -100,7 +116,7 @@ auto Lab::Impl::retable(chem::IdealParts ideal, bool instant, bool warn) -> void
 		return;
 	}
 	own_table = table;
-	own_reactions = want.empty() ? *reactions : given(*table, *reactions, want);
+	take_reactions(want.empty() ? *reactions : given(*table, *reactions, want));
 	own_laws = want;
 	if (!sim) {
 		return;

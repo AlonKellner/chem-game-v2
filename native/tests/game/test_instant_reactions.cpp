@@ -54,8 +54,8 @@ double grams(const lab::Lab &l, const std::string &id, const std::string &specie
 
 std::string law(const lab::Lab &l, const std::string &reaction) {
 	const lab::LabView v = l.view();
-	const auto at = std::find_if(v.reaction_laws.begin(), v.reaction_laws.end(), [&](const lab::LabView::LawView &r) { return r.id == reaction; });
-	REQUIRE(at != v.reaction_laws.end());
+	const auto at = std::find_if(v.reaction_laws->begin(), v.reaction_laws->end(), [&](const lab::LabView::LawView &r) { return r.id == reaction; });
+	REQUIRE(at != v.reaction_laws->end());
 	return at->law;
 }
 
