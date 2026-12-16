@@ -211,6 +211,17 @@ auto Ui::Impl::landed(int index, const Rect &r) const -> Rect {
 	return Rect{ r.x + (f.x - r.x) * left, r.y + (f.y - r.y) * left, r.w + (f.w - r.w) * left, r.h + (f.h - r.h) * left };
 }
 
+// (Stage 547) what is let go with a part of it past the view's edge stays the hand's, over the panels, until the whole of it
+// is within the view: the bench's layer ends at that edge, and the part past it was gone at once
+auto Ui::Impl::lands_past_view(int index, const Rect &r) const -> bool {
+	if (index >= supply_base || landings.find(id(index)) == landings.end() || !in_view(r.cx(), r.cy())) {
+		return false;
+	}
+	const Rect seen_at = on_view(r);
+	const float more = 24.0f * px_scale() * vw.scale; // (its cap, its stopcock, its handle: over its own rectangle)
+	return seen_at.x - more < VIEWED.x || seen_at.y - more < VIEWED.y || seen_at.x + seen_at.w + more > VIEWED.x + VIEWED.w || seen_at.y + seen_at.h + more > VIEWED.y + VIEWED.h;
+}
+
 auto Ui::Impl::hand_follow() -> void {
 	std::erase_if(landings, [this](const auto &l) { return clock - l.second.since >= HAND_S; });
 	const bool over = in_view(px, py);
@@ -717,7 +728,8 @@ auto Ui::Impl::compose() -> void {
 			const bool with_hand = it.place == "bench" && carrying_group() && chosen(i);
 			Rect stands = drawn(i);
 			stands.y += with_hand || i >= supply_base ? 0.0f : rising(i);
-			add(i, landed(i, stands), with_hand || (it.place == "bench" && it.pours_into >= 0 && !it.inverted));
+			const Rect at = landed(i, stands);
+			add(i, at, with_hand || (it.place == "bench" && it.pours_into >= 0 && !it.inverted) || lands_past_view(i, at));
 			for (size_t k = first; with_hand && k < bodies.size(); ++k) {
 				bodies[k].carried = true;
 			}

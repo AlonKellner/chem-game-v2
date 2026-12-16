@@ -1188,6 +1188,7 @@ struct Ui::Impl {
 	};
 	std::map<std::string, Landing> landings; // by the item
 	void lands(); // what is in hand is about to be let go
+	bool lands_past_view(int index, const Rect &r) const; // on its way with a part of it past the view's edge
 	Rect landed(int index, const Rect &r) const; // `r`, where it stands, or the place on its way there
 	void hand_follow(); // the pointer's crossings with something in hand: at the start of every frame, and before the bodies are made
 	double taken_at = -1.0e9; // the clock as what is in hand was taken up from off the bench
