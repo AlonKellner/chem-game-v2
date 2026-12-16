@@ -253,7 +253,7 @@ auto Ui::Impl::press(float x, float y) -> void {
 			return;
 		}
 	}
-	if (notices_press(x, y) || debug_press(x, y) || notebook_press(x, y) || predict_press(x, y) || report_press(x, y)) {
+	if (notices_press(x, y) || debug_press(x, y) || notebook_press(x, y) || press_scan(scanning(), x, y) || predict_press(x, y) || report_press(x, y)) {
 		return; // the notices and the debug panel are the player's, like the clock, under a tutorial too
 	}
 	if (strict_shown() && strict_rect().has(x, y)) {
@@ -541,7 +541,7 @@ auto Ui::Impl::press(float x, float y) -> void {
 			}
 			return;
 		}
-		if (press_spin(i, x, y) || press_scan(i, x, y)) { // (Stage 468) a centrifuge's controls; (Stage 546) its scan's
+		if (press_spin(i, x, y)) { // (Stage 468) a centrifuge's controls
 			return;
 		}
 		if (wipe_rect(i, r) && r.has(x, y)) { // (Stage 474) a refractometer's prism wiped, a density meter's U-tube pushed out

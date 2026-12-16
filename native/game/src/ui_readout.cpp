@@ -249,7 +249,33 @@ auto Ui::Impl::paint_spectrum(const ItemView &v, float x, float y) -> void {
 // (Stage 546, GAME_SPEC §13 analytical ultracentrifuge, Its scan) absorbance up against radius along, the axis of rotation to
 // the left: drawn flat, to the least of 0.1, 0.2, 0.5, 1 and 2 that holds it up to the foot's pile; its cursor, and a
 // boundary's middle
-auto Ui::Impl::paint_scan(const ItemView &v, const Rect &r) -> void {
+auto Ui::Impl::paint_scan() -> void {
+	ScanControls c;
+	if (!scan_rects(scanning(), c)) {
+		return;
+	}
+	const ItemView &v = view.items[static_cast<size_t>(selected)];
+	rect_fill(SCAN, PANEL_FILL);
+	outline(SCAN, GLASS, 1);
+	text(SCAN.x + 14, c.shorter.y + 20, "scan", INK, 15);
+	button(c.shorter, "-", false, 15);
+	text(c.shorter.x + 40, c.shorter.y + 20, text_of("%.0f nm", v.nm), INK, 15);
+	button(c.longer, "+", false, 15);
+	button(c.inner, "-", false, 15);
+	text(c.inner.x + 36, c.inner.y + 20, text_of("at %.1f mm", v.scan.mm), INK, 15);
+	button(c.outer, "+", false, 15);
+	const Rect &r = c.plot;
+	// what it reads: the absorbance at its cursor, the boundary
+	const bool scans = !v.scan.a.empty();
+	text(SCAN.x + 14, r.y + r.h + 44,
+			!scans ? std::string("no scan: a cell in place 1, and its rotor at 3000 rpm or more")
+				: v.overload ? text_of("at %.1f mm: past its range of absorbance", v.scan.mm)
+				: v.absorbance ? text_of("at %.1f mm: ", v.scan.mm) + text_of(v.read_exact ? "A %.5f" : "A %.3f", *v.absorbance)
+							   : text_of("at %.1f mm: no liquid", v.scan.mm),
+			scans && v.absorbance ? INK : DIM, 16);
+	if (v.scan.front_mm) {
+		text(SCAN.x + 14, r.y + r.h + 68, text_of("boundary at %.2f mm, ", *v.scan.front_mm) + text_of("spread %.2f mm", v.scan.spread_mm.value_or(0.0)), INK, 16);
+	}
 	const scan::Model &s = scan::model();
 	const std::vector<double> &mm = scan::radii();
 	line(r.x, r.y + r.h, r.x + r.w, r.y + r.h, GRID, 1);

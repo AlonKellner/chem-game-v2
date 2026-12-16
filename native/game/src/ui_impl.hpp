@@ -339,6 +339,7 @@ constexpr int DRAWN_KINDS = 6; // the signal parts the cabinet holds (Stage 241:
 constexpr const char *SPEEDS_NAMED[] = { "gentle", "normal", "fast" }; // a controller's (§13.3, Stage 26)
 constexpr Rect NOTICES{ 1400, 64, 520, 700 }; // the notices, over the readout (§13.4)
 constexpr Rect DEBUG{ 1400, 64, 520, 1016 }; // the debug panel, over the readout (§13.6)
+constexpr Rect SCAN{ 860, 64, 530, 330 }; // (Stage 546) an analytical ultracentrifuge's scan, while it is chosen: where the notebook opens over it
 constexpr Rect NOTEBOOK{ 860, 64, 530, 1010 }; // the notebook (Stage 54), over the bench's right: beside the readout and a report
 constexpr Comparison::Op OPS[] = { Comparison::Above, Comparison::Below, Comparison::AtLeast, Comparison::AtMost, Comparison::Reaches, Comparison::Between, Comparison::Outside };
 constexpr const char *OP_KEYS[] = { "above", "below", "at_least", "at_most", "reaches", "between", "outside" };
@@ -2109,14 +2110,16 @@ struct Ui::Impl {
 	std::map<std::string, std::pair<double, double>> spin_set; // each centrifuge's speed (rpm) and timer (s; 0: continuous) chosen
 	std::pair<double, double> spin_chosen(const std::string &id) const;
 	bool press_spin(int index, float x, float y);
-	// (Stage 546, GAME_SPEC §13 analytical ultracentrifuge) its scan's controls under them: its wavelength a nanometre down
-	// and up, its cursor a tenth of a millimetre; and the scan itself, a press on it putting the cursor there
+	// (Stage 546, GAME_SPEC §13 analytical ultracentrifuge) its scan, in a panel beside the readout while it is chosen: its
+	// wavelength a nanometre down and up, its cursor a tenth of a millimetre; and the scan itself, a press on it putting the
+	// cursor there. The item whose scan is shown, -1 for none.
+	int scanning() const;
 	struct ScanControls {
 		Rect shorter, longer, inner, outer, plot;
 	};
 	bool scan_rects(int index, ScanControls &r) const;
 	bool press_scan(int index, float x, float y);
-	void paint_scan(const ItemView &v, const Rect &r);
+	void paint_scan();
 	// (Stage 474, GAME_SPEC §13 refractometer, density meter) its sample wiped off, or pushed out, while it is selected on
 	// the bench and holds one
 	bool wipe_rect(int index, Rect &r) const;

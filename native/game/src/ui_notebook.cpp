@@ -74,7 +74,7 @@ auto Ui::Impl::room_at(float x, float y) const -> bool {
 	if (!VIEWED.has(x, y) || view_buttons_at(x, y) || draft.edit != Draft::None || panel || (!opened.empty() && circuit_panel().has(x, y))) {
 		return false;
 	}
-	return !(notices_open && NOTICES.has(x, y)) && !(debug_open && DEBUG.has(x, y)) && !(notebook_open && NOTEBOOK.has(x, y)) && !menu;
+	return !(notices_open && NOTICES.has(x, y)) && !(debug_open && DEBUG.has(x, y)) && !(notebook_open && NOTEBOOK.has(x, y)) && !(scanning() >= 0 && SCAN.has(x, y)) && !menu;
 }
 
 auto Ui::Impl::room_name(std::string_view what) const -> bool {

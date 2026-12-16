@@ -157,6 +157,9 @@ auto Ui::Impl::a11y_regions() const -> std::vector<std::pair<std::string, Rect>>
 	if (notebook_open) {
 		out.emplace_back("notebook", NOTEBOOK);
 	}
+	if (scanning() >= 0) { // (Stage 546)
+		out.emplace_back("scan", SCAN);
+	}
 	if (notices_open) {
 		out.emplace_back("notices", NOTICES);
 	}

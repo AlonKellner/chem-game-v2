@@ -581,26 +581,6 @@ void readout_centrifuge(Ui::Impl &ui, const KindReadout &o) {
 		ui.button(c.longer, "+", false, 15);
 		y += 82;
 	}
-	if (Ui::Impl::ScanControls c; ui.scan_rects(showing, c)) { // (Stage 546) its scan: its wavelength, its cursor, the plot
-		ui.button(c.shorter, "-", false, 15);
-		ui.text(c.shorter.x + 40, c.shorter.y + 6, text_of("%.0f nm", v.nm), INK, 15);
-		ui.button(c.longer, "+", false, 15);
-		ui.button(c.inner, "-", false, 15);
-		ui.text(c.inner.x + 40, c.inner.y + 6, text_of("%.1f mm", v.scan.mm), INK, 15);
-		ui.button(c.outer, "+", false, 15);
-		ui.paint_scan(v, c.plot);
-		y += 62 + c.plot.h + 40;
-	}
-	if (v.kind == "analytical_ultracentrifuge") { // what its scan reads
-		const bool scans = !v.scan.a.empty();
-		row(!scans ? std::string("no scan: a cell in place 1 and its rotor at 3000 rpm or more")
-				   : v.overload ? text_of("at %.1f mm: past its range of absorbance", v.scan.mm)
-				   : v.absorbance ? text_of("at %.1f mm: ", v.scan.mm) + text_of(v.read_exact ? "A %.5f" : "A %.3f", *v.absorbance) : text_of("at %.1f mm: no liquid", v.scan.mm),
-				scans && v.absorbance ? INK : DIM, 18);
-		if (v.scan.front_mm) {
-			row(text_of("boundary at %.2f mm, ", *v.scan.front_mm) + text_of("spread %.2f mm", v.scan.spread_mm.value_or(0.0)), INK, 15);
-		}
-	}
 	// its speed and force, its time left, its lid, its balance, each place and what it holds
 	row(s.turning ? text_of("%.0f rpm, ", s.rpm) + text_of("%.0f x g", s.rcf) : std::string("still"), s.turning ? INK : DIM, 18);
 	if (s.turning) {

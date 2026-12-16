@@ -368,17 +368,24 @@ auto Ui::Impl::spin_rects(int index, SpinControls &r) const -> bool {
 	return true;
 }
 
+auto Ui::Impl::scanning() const -> int {
+	if (selected < 0 || selected >= static_cast<int>(view.items.size()) || notebook_open || notices_open || draft.edit != Draft::None) {
+		return -1;
+	}
+	const ItemView &v = view.items[static_cast<size_t>(selected)];
+	return kind_takes(v.kind, "scan") && v.place == "bench" ? selected : -1;
+}
+
 auto Ui::Impl::scan_rects(int index, ScanControls &r) const -> bool {
-	SpinControls c;
-	if (!kind_takes(view.items[static_cast<size_t>(index)].kind, "scan") || !spin_rects(index, c)) {
+	if (index < 0 || index != scanning()) {
 		return false;
 	}
-	const float top = c.slower.y + 40;
-	r.shorter = Rect{ READOUT.x + 16, top, 30, 30 };
-	r.longer = Rect{ READOUT.x + 176, top, 30, 30 };
-	r.inner = Rect{ READOUT.x + 236, top, 30, 30 };
-	r.outer = Rect{ READOUT.x + 396, top, 30, 30 };
-	r.plot = Rect{ READOUT.x + 56, top + 66, 420, 170 }; // (the cell as seen through its windows over it)
+	const float top = SCAN.y + 10;
+	r.shorter = Rect{ SCAN.x + 60, top, 30, 30 };
+	r.longer = Rect{ SCAN.x + 180, top, 30, 30 };
+	r.inner = Rect{ SCAN.x + 260, top, 30, 30 };
+	r.outer = Rect{ SCAN.x + 390, top, 30, 30 };
+	r.plot = Rect{ SCAN.x + 60, top + 60, 440, 170 }; // (the cell as seen through its windows over it)
 	return true;
 }
 
@@ -397,16 +404,16 @@ auto Ui::Impl::press_scan(int i, float x, float y) -> bool {
 		}
 	} else if (r.inner.has(x, y) || r.outer.has(x, y)) {
 		const bool less = r.inner.has(x, y);
-		if (allowed_click("scan:" + v.id + (less ? ":-" : ":+"))) {
+		if ((guided() && asks_click("scan:" + v.id + "@")) || allowed_click("scan:" + v.id + (less ? ":-" : ":+"))) {
 			act({ { "do", "scan" }, { v.kind, v.id }, { "mm", std::clamp(std::round(10.0 * v.scan.mm + (less ? -1.0 : 1.0)) / 10.0, s.inner_mm, s.outer_mm) } });
 		}
 	} else if (r.plot.has(x, y)) {
 		const double mm = std::round(10.0 * (s.inner_mm + (s.outer_mm - s.inner_mm) * static_cast<double>((x - r.plot.x) / r.plot.w))) / 10.0;
-		if (allowed_click("scan:" + v.id + "@" + text_of("%.1f", mm))) {
+		if (allowed_click("scan:" + v.id + "@")) { // (a step that asks for a radius takes any: its answer reads the one it was)
 			act({ { "do", "scan" }, { v.kind, v.id }, { "mm", mm } });
 		}
 	} else {
-		return false;
+		return SCAN.has(x, y); // (the panel, not the bench under it)
 	}
 	return true;
 }
