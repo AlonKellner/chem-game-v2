@@ -1533,7 +1533,8 @@ transfer"; "adjacent cells should have a gradient between them, not always a cri
   film into the gas over it, the liquid's contact and a dry floor's in series. A cell is of one temperature, so
   a floor that was the liquid's from the liquid's first quantum heated the gas over a dew as it heats a pool: a
   flask of vapour cooling to its dew point took 68 times the heat from its floor at the first quanta of dew, rose
-  ten kelvin in four seconds and blew out 3 % of its vapour. A burner heats the floor. A
+  ten kelvin in four seconds and blew out 3 % of its vapour. (Stage 548) The wall beside what lies in a vessel touches
+  its liquid by the same share. A burner heats the floor. A
   floor boils with hysteresis: it starts past its cavities' onset and goes on down to its boiling point (its
   cavities keep their vapour), so a floor a flame holds between the two boils steadily. The floor's inside surface,
   half its glass under the middle the ring stands for, is where what crosses the glass is what the surface passes
