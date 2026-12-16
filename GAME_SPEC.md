@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.530.1 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.534.2 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -105,7 +105,12 @@ solution, then recover pure water and grow copper sulfate crystals.
     changes by its share of that part a step, not of itself, its fraction alike where a mouth makes up the gas: two
     parts per million of ethanol in a cooling dish's air, brought in from the room by its mouth and gone out by it, a
     third of itself each step, held alum's dish at 4 ms; the room's carbon dioxide (four hundred parts) and what a
-    reaction makes keep their own) (Stage 175,
+    reaction makes keep their own) (Stage 515, `docs/TDD_515_ALUM_HELD_BY_TRACES.md`: a solid whose grains no surface law
+    reads is measured by a hundredth of its cell too, as a liquid is; a vapour over a liquid an outlet runs in, which no
+    rate reads, by a hundredth of its gas; and a gas burned as its mouth brings it (§11) by what crossed in the step as
+    a part of what fills its cell to the outside's fraction, the most an exchange may, or as a trace of its gas where
+    that is less: the last of alum's trihydrate and the room's ethanol burning in its dish held it at 465 steps of ten
+    seconds, 87 now) (Stage 175,
     `docs/TDD_175_RATES_MEASURED.md`: **a rated reaction, by what its step held**. Its law integrates its own
     species over the step and holds its driver as the step began (§7), so what a long step misjudges is how far
     the driver moved, not how far each amount about it did. Where every rated reaction of a cell took what its
@@ -1692,7 +1697,8 @@ gas also exchanges with the room's air by **diffusion** through its mouth.
   burned while it did. A gas they burned is held by both over the step, `n′ = r (x_out − n / N) − k n`, from what the
   cell held before the burning, `r` the mouth's rate and `k` the burning's (what it left of the gas is `e^(−kh)` of
   it), less what the last step brought and burned none of (the cell is found `kh / (1 − e^(−kh))` times as full as a
-  steady burning keeps it), and what crosses is the mouth's part; what it adds displaces as much of the gas the cell holds, each by its share,
+  steady burning keeps it), and what crosses is the mouth's part (Stage 515: `k` from what the law asks of the step, not what the last
+  step's correction left of it; a gas it runs out is burned at once); what it adds displaces as much of the gas the cell holds, each by its share,
   and never turns a gas against its fraction nor carries it past equal (E1).
 - **What follows**: an open beaker of water evaporates into the room's air at Stefan's rate (in the model's 20 °C,
   2.338 kPa of vapour; a 250 mL beaker of water loses a few tenths of a gram an hour, its water a little under the
@@ -4184,7 +4190,9 @@ of every ray through its area, and its colour is their average (a box filter).
     each rectangle it lies in, though the first alone steps it: tubes standing in a bath asked three for one pixel,
     and at 6x the pool was spent before the last rectangles, whose pixels were traced again at every read. The
     records are given to the screen's tiles the rectangles lie over (8 by 8 pixels), each once and held while the
-    tile is covered (`O44`). A record's place in the pool is carried between the passes as two whole numbers (Stage 517,
+    tile is covered (`O44`). The screen's pool is made whole as the game opens (Stage 534,
+    `docs/TDD_534_LONE_SLOW_FRAMES.md`): grown with the view, a closer one made a new buffer and copied the old into it, 23 ms
+    of its first frame. A record's place in the pool is carried between the passes as two whole numbers (Stage 517,
     `docs/TDD_517_FALSE_LIGHT.md`): the pool is 25 million vec4s long, and a float holds every whole number to 16.8
     million alone (`O45`).
   - **A frame's work under one budget** (Stage 495, `docs/TDD_495_WORK_UNDER_ONE_BUDGET.md`; the
@@ -4200,7 +4208,9 @@ of every ray through its area, and its colour is their average (a box filter).
     against three quarters of the rays' budget, by the count kept of them from frame to frame (the
     most of a frame's and seven eighths of what was kept, so a lab stepping one frame in a few
     does not colour all of them at each step), a power of two and eight at most, so that a turn at
-    the longest stride is a turn at every shorter one and no pixel waits eight frames (`O42`). The
+    the longest stride is a turn at every shorter one and no pixel waits eight frames (`O42`).
+    The count kept knows nothing of a change that comes after a quiet second, whose first frame coloured them all:
+    once the frame has had as many as the stride has room for, the rest wait by the longest (Stage 534). The
     rest show what they showed, at most seven frames behind, their bubbles at the frame's phase.
     A pixel that waits carries its record through each change of what lies in its vessel as its
     step would (the new tag where the rows its rays pass are untouched; `O12`): one whose rays
@@ -8752,7 +8762,7 @@ The Stage column is where an invariant is implemented; every row is implemented.
 | O39 | A gradient bends a ray as the ray equation does (Stage 460; §12.3 "A gradient bends light"). In a liquid whose n² is linear in the level the truth's ray goes along its parabola, r(τ) = o + p τ + (B/4) up τ², its along-level momentum kept, and turns back at the height where n is that momentum, within the sag of a chord; through a step of index it passes or is turned back as Snell's law has it. A graded column's level ray is bent toward its denser liquid, the per-pixel source's ray the truth's. It fires on a way taken as its chord's, and on the column read as not graded | 1e-9 cm (the parabola), 2e-3 cm (the turn), 1e-6 (pass and truth) | 460 |
 | O40 | The level of the rays' limits is held to the frame (Stage 484; §12.3 "Lifted while the frame holds"; `lab::check_detail`). On a GPU whose frame at each level costs a fixed part and its rays' part times the level's own factor, handed out in whole refreshes or not, run from level 0, over two minutes of frames and judged after the first half minute of the last load: (a) where level 0 keeps the target (a refresh at 120 Hz, a tenth over; the CPU's part where that is longer), nine frames in ten keep it; (b) the mean level is within half a level of the highest that keeps it; (c) no more than two lifts are made there (a steady load is not tried again and again); (d) the level stays in its range. A load that changes on the way (a view zoomed into, one zoomed out of) is judged on what follows the change, and a host's own slow frame now and then (one in 36, a refresh more) changes none of it. (e) (Stage 521; `lab::check_lifts`) Run with the rays' governor on a GPU that also pays for what a lift asks (its pixels traced again in turns, then their corrections under the budget), the mean level comes to no more than half a level under the highest that keeps the target with corrections at the rays' least budget, nor over the highest whose settled frames keep it, and the lifts' own frames are within 1.3 of the target on the mean, no more than 24 in a row a quarter over it where level 0 keeps it. **Self-test:** fires on a Detail that judges a lift by the frames that trace it, on one that waits for a budget with no answer, on one that tries a failed lift again at once (156 lifts), on one that never lifts (level 0 where the picture with none keeps the target), and on one that keeps its level under a load come by itself (level 4 where only level 0 keeps it). |
 | O41 | A step not taken was no step (Stage 495; §12.3 "A frame's work under one budget"; `lab::check_O41`). Frames whose idle steps are skipped (a pixel's content as it was, what it asks under a batch at the budget's scale, the frame not its tile's turn, no batch come since its last step), stepped through the same scenes as frames with every step taken, are those frames pixel for pixel and value for value (history, estimate, what is asked, what is shown): settling under a budget a fifth of what is asked, through a change of colour, and through a play carried, poured and stirred. **Self-test:** fires on steps skipped whether a batch came since the pixel's last step or not (what it asks is from before the batch) | exact | 495 |
-| O42 | What waits its turn is coloured in time and within the budget (Stage 495; §12.3; `lab::check_O42`). With changed pixels coloured again in turns, after every frame: no pixel has waited the longest stride's eight frames; and where the stride for the count kept before the frame is under the longest and the frame found no more changed than that, the pixels coloured are within half as much again of the budget's room (and four tiles' pixels). At rest none waits within eight frames, and every pixel's estimate is the one it has with no turns. **Self-test:** fires on turns that never move on (a pixel waits eight frames) | exact (the wait, the estimates); 1.5 of the room | 495 |
+| O42 | What waits its turn is coloured in time and within the budget (Stage 495; §12.3; `lab::check_O42`). With changed pixels coloured again in turns, after every frame: no pixel has waited the longest stride's eight frames; and where the stride for the count kept before the frame is under the longest, the pixels coloured are within half as much again of the budget's room and an eighth of those the stride had no room for (and four tiles' pixels), in the first frame of a change too, of which the count kept knew nothing (Stage 534). At rest none waits within eight frames, and every pixel's estimate is the one it has with no turns. **Self-test:** fires on turns that never move on (a pixel waits eight frames); on the stride by the count kept alone (a change after a quiet time coloured in one frame) | exact (the wait, the estimates); 1.5 of the room | 495, 534 |
 | O43 | What is drawn held is near what is there (Stage 496; §12.3 "Drawn as it was until it moves visibly"; `lab::check_O43`). A scene composed again and again with its colours and its liquids' surfaces held, against one composed afresh from the same room and bodies: every body's colours move the cube root of the light through its width by a 200th at most at every wavelength, every other row of its sets (its indices, its glass, its glow) the same to the bit, and every part of its liquid's surface lies within a 16th of a pixel; over a drift of 1,200 steps, at each. A scene that asks for nothing held is the fresh one to the bit. **Self-test:** fires on a colour a tenth stronger and on a level a millilitre higher | a 200th; a 16th of a pixel | 496 |
 | O44 | A pixel has one kept record (Stage 511; §12.3 "A pixel has one kept record"; `test_kept_tiles.cpp`). Over random rectangles coming, going and moving, on screens of even and odd size: every pixel a rectangle lies over has a record no other pixel has, within the pool, or is counted among those with none; a rectangle that grows moves no other pixel's record; and the shader's tile is the table's. **Self-test:** fires on a table made of other rectangles | exact | 511 |
 | O45 | No pixel shows less than no light (Stage 517; §12.3 "The wall is a table", "A pixel has one kept record"; `lab::check_O45`). Every pixel whose history has 64 points or more has no part of its light, X, Y or Z, under -0.05 of the room's white (a few rays' mean may overshoot; a colour off the display's range is allowed, its light is not negative). Held by `study pass` at every mark of every play, over a strip of the glass seams of three tubes in a bath at 6x pixel by pixel (ctest `pass_limits`), and by the Godot host at every picture a play takes, from the GPU's own history. **Self-test:** fires on one settled pixel of a colour no light has, and on a value that is no number | -0.05 of white | 517 |
