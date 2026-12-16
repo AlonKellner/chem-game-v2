@@ -1149,7 +1149,7 @@ bool OpticsCompute::open(const godot::String &pixel_source, godot::String &why, 
 						// source asks it (above `plain`'s bit: set_ray_limits), so one compiled pass draws every level of lab::Detail:
 						// the legs walked, the wavelengths a ray is traced at, the turnings back inside a body, a body's meetings,
 						// the one-way pixels' eighth, and the level's tag (in a refracting pixel's shape key)
-						godot::String("#define OPTICS_LIMITS_LIVE\n#define OPTICS_LEGS_ASKED ((params.plain >> 8) & 3)\n#define OPTICS_NODES_ASKED ((params.plain >> 10) & 7)\n#define OPTICS_TRACE_TURNS_ASKED ((params.plain >> 13) & 7)\n#define OPTICS_TRACE_MOST_ASKED ((params.plain >> 16) & 31)\n#define OPTICS_ONE_WAY_ASKED ((params.plain >> 21) & 1)\n#define OPTICS_LIMITS_TAG ((params.plain >> 22) & 63)\n") +
+						godot::String("#define OPTICS_LIMITS_LIVE\n#define OPTICS_LEGS_ASKED ((params.plain >> 8) & 3)\n#define OPTICS_NODES_ASKED ((params.plain >> 10) & 7)\n#define OPTICS_TRACE_TURNS_ASKED ((params.plain >> 13) & 7)\n#define OPTICS_TRACE_MOST_ASKED ((params.plain >> 16) & 31)\n#define OPTICS_ONE_WAY_ASKED ((params.plain >> 21) & 1)\n#define OPTICS_LIMITS_TAG ((params.plain >> 22) & 63)\n#define OPTICS_LIFT_SHARE params.room.x\n") +
 						// (Stage 465) a study's limits, not taken, for a timing or a look alone: LAB_BENT_MOST (the vessels that may bend a
 						// ray on its way in), LAB_MEMBERS_BENT (what stands in a vessel: 1 each traced alone, 0 met as it lies, flat)
 						(std::getenv("LAB_BENT_MOST") != nullptr ? godot::String("#define OPTICS_BENT_MOST_ASKED ") + godot::String(std::getenv("LAB_BENT_MOST")) + godot::String("\n") : godot::String()) +
@@ -1628,7 +1628,7 @@ float OpticsCompute::exposure() const {
 // (Stage 484) The limits on a ray the next frames' passes are given (the level's, lab::Detail's; chem_api.h:
 // cg_ray_limits), and the level's tag. A limit the environment asks is that, whatever the level (a study's version,
 // `make run FULL=1`: LAB_LEGS, LAB_NODES, LAB_TRACE_TURNS, LAB_TRACE_MOST, LAB_ONE_WAY).
-void OpticsCompute::set_ray_limits(int legs, int wavelengths, int turns, int meetings, int one_way, int tag) {
+void OpticsCompute::set_ray_limits(int legs, int wavelengths, int turns, int meetings, int one_way, int tag, double lift_share) {
 	static const auto asked = [](const char *name, int least, int most) {
 		const char *text = std::getenv(name);
 		const int n = text != nullptr ? std::atoi(text) : -1;
@@ -1642,8 +1642,12 @@ void OpticsCompute::set_ray_limits(int legs, int wavelengths, int turns, int mee
 	// them (`make run FULL=1`, the screenshots), the level moves and they do not, and every pixel started again for nothing
 	if (tag != level_tag_) {
 		level_tag_ = tag;
-		limits_tag_ += limits != limits_given_ ? 1 : 0;
+		lift_given_ = limits != limits_given_;
+		limits_tag_ += lift_given_ ? 1 : 0;
 	}
+	// (Stage 521) and they take it up in turns, so much of the screen by now (LAB_LIFT_TURNS=0: at once, for timing)
+	static const bool turns_asked = std::getenv("LAB_LIFT_TURNS") == nullptr || std::atoi(std::getenv("LAB_LIFT_TURNS")) != 0;
+	lift_share_ = lift_given_ && turns_asked ? static_cast<float>(lift_share) : 1.0f;
 	limits_given_ = limits;
 	limit_bits_ = limits | ((limits_tag_ & 63) << 22);
 }
@@ -1788,15 +1792,16 @@ void OpticsCompute::run(double budget, bool again) {
 		}
 	};
 	const int32_t limit_bits = limit_bits_; // (Stage 484) the frame's limits, above the plain bit
+	const float lift_share = lift_share_; // (Stage 521; in the vector only a view's change reads)
 	const auto params_of = [&](int32_t left, int32_t top, int32_t right, int32_t bottom, int32_t kept, int32_t rect, int32_t listed, int32_t apart_now) {
-		const Params params{ frame_, parity_, static_cast<float>(budget), static_cast<float>(width_ * height_), left, top, right, bottom, kept, stamp_, ray_points_, dt, { 1, 0, 0, 0 }, { 1, 0, 0, 0 }, { 0, 0, 0, 0 }, 0, room_level_, rect, listed, limit_bits, apart_now, phase_, phase_moved_ != 0 ? phase_span_ : -1.0f };
+		const Params params{ frame_, parity_, static_cast<float>(budget), static_cast<float>(width_ * height_), left, top, right, bottom, kept, stamp_, ray_points_, dt, { 1, 0, 0, 0 }, { 1, 0, 0, 0 }, { lift_share, 0, 0, 0 }, 0, room_level_, rect, listed, limit_bits, apart_now, phase_, phase_moved_ != 0 ? phase_span_ : -1.0f };
 		godot::PackedByteArray push;
 		push.resize(sizeof params);
 		std::memcpy(push.ptrw(), &params, sizeof params);
 		return push;
 	};
 	const auto pass_over = [&](int pass, int32_t left, int32_t top, int32_t right, int32_t bottom, int32_t kept = -1, int32_t rect = 0) {
-		const Params params{ frame_, parity_, static_cast<float>(budget), static_cast<float>(width_ * height_), left, top, right, bottom, kept, stamp_, ray_points_, dt, { 1, 0, 0, 0 }, { 1, 0, 0, 0 }, { 0, 0, 0, 0 }, 0, room_level_, rect, 0, (pass == SCREEN && plain ? 1 : 0) | limit_bits, pass == BEAMS || (pass == BEAMS_LEAN && lean_apart) ? int32_t(apart_list[0]) : pass == BEAMS_GROUPS || (pass == BEAMS_GROUPS_LEAN && lean_apart) ? int32_t(apart_list[1]) : 0, phase_, phase_moved_ != 0 ? phase_span_ : -1.0f };
+		const Params params{ frame_, parity_, static_cast<float>(budget), static_cast<float>(width_ * height_), left, top, right, bottom, kept, stamp_, ray_points_, dt, { 1, 0, 0, 0 }, { 1, 0, 0, 0 }, { lift_share, 0, 0, 0 }, 0, room_level_, rect, 0, (pass == SCREEN && plain ? 1 : 0) | limit_bits, pass == BEAMS || (pass == BEAMS_LEAN && lean_apart) ? int32_t(apart_list[0]) : pass == BEAMS_GROUPS || (pass == BEAMS_GROUPS_LEAN && lean_apart) ? int32_t(apart_list[1]) : 0, phase_, phase_moved_ != 0 ? phase_span_ : -1.0f };
 		godot::PackedByteArray push;
 		push.resize(sizeof params);
 		std::memcpy(push.ptrw(), &params, sizeof params);

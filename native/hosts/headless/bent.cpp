@@ -58,6 +58,9 @@ void chunk(std::vector<uint8_t> &out, const char *type, const std::vector<uint8_
 	out.insert(out.end(), data.begin(), data.end());
 	put32(out, crc_of(out, from));
 }
+} // namespace
+
+// (Stage 526: chem_tool smooth writes its pictures by it too)
 bool write_png(const std::string &path, int w, int h, const std::vector<uint8_t> &rgb) {
 	std::vector<uint8_t> raw; // each row: a filter byte (none), then its pixels
 	raw.reserve(static_cast<size_t>(h) * (static_cast<size_t>(w) * 3 + 1));
@@ -98,6 +101,8 @@ bool write_png(const std::string &path, int w, int h, const std::vector<uint8_t>
 	std::fclose(f);
 	return ok;
 }
+
+namespace {
 
 // --- the wall behind: white paper ruled every half centimetre, a red band across it and a green one up it (so a
 // picture turned over by a tube of water shows it)
