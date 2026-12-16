@@ -77,6 +77,7 @@
 		"calcium_ebt": {"kind": "absorb", "table": "ebt_calcium.csv", "units": "L/mol/cm"},
 		"chromate_ion": {"kind": "absorb", "table": "chromate.csv", "units": "L/mol/cm"},
 		"crystal_violet_ion": {"kind": "absorb", "table": "crystal_violet.csv", "units": "L/mol/cm"},
+		"haemoglobin": {"kind": "absorb", "table": "haemoglobin_oxy.csv", "units": "L/mol/cm"},
 		"permanganate_ion": {"kind": "absorb", "table": "permanganate.csv", "units": "L/mol/cm"},
 		"triiodide_ion": {"kind": "absorb", "table": "triiodide.csv", "units": "L/mol/cm"},
 		"iodine_aq": {"kind": "absorb", "table": "iodine_aq.csv", "units": "L/mol/cm"},

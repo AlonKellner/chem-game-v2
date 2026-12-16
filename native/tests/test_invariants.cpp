@@ -263,6 +263,16 @@ TEST_CASE("invariants: the mass total is exact past 64 bits (Stage 1)") {
 	ExactMass off = parts;
 	off.add(1, 1); // one quantum of the lightest thing is seen
 	CHECK_FALSE(off == big);
+	// (Stage 546) a protein's, 2^36 ug/mol: the same sum as of its mass in a thousand parts, whatever its low bits
+	const int64_t protein = 64641448000 + 777;
+	ExactMass whole, split;
+	whole.add(123456789012345, protein);
+	for (int i = 0; i < 1000; ++i) {
+		split.add(123456789012345, protein / 1000 + (i < protein % 1000 ? 1 : 0));
+	}
+	CHECK(whole == split);
+	whole.add(-123456789012345, protein);
+	CHECK(whole == ExactMass{});
 }
 
 // ------------------------------------------------------------------ thermal

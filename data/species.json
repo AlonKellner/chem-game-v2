@@ -227,6 +227,7 @@
 		{"id": "pmma", "formula": "C5H8O2", "phase": "s", "density": 1.19, "thermo": {"hf_kj": 0, "cp": 137.0, "s0": 0}},
 		{"id": "pet", "formula": "C10H8O4", "phase": "s", "density": 1.39, "thermo": {"hf_kj": 0, "cp": 223.8, "s0": 0}},
 		{"id": "caesium_ion", "formula": "Cs+1", "phase": "aq", "ions": {"Cs+1": 1}, "volume_cm3": 21.331, "thermo": {"hf_kj": -258.28, "cp": -242.667, "s0": 133.05}},
-		{"id": "caesium_chloride", "formula": "CsCl", "phase": "s", "density": 3.988, "thermo": {"hf_kj": -443.04, "cp": 52.47, "s0": 101.17}}
+		{"id": "caesium_chloride", "formula": "CsCl", "phase": "s", "density": 3.988, "thermo": {"hf_kj": -443.04, "cp": 52.47, "s0": 101.17}},
+		{"id": "haemoglobin", "formula": "C2950H4504Fe4N788O822S8", "phase": "aq", "volume_cm3": 48481.0, "thermo": {"hf_kj": 0.0, "cp": 0.0, "s0": 0.0}}
 	]
 }

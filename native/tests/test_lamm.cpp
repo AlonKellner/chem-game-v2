@@ -1,6 +1,7 @@
 // A solute's front down a column against Lamm's equation's own results (GAME_SPEC §6, Stage 546)
 #include "chem/lamm.hpp"
-#include "doctest.h"
+
+#include <doctest/doctest.h>
 
 #include <cmath>
 #include <vector>
