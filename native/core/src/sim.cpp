@@ -3076,8 +3076,67 @@ void Simulation::feed_flames() {
 			leaves.push_back(SpeciesAmount{ s, Amount{ q } });
 		};
 		const bool burns = !world_.held_off(Process::Reaction, zone);
+		// (Stage 538, GAME_SPEC §11 "Soot") what its flame lays on the walls in it first: each wall's carbon made of the gas
+		// by a reaction with no rate of its own (its one solid the soot), a whole number of times, its oxygen the air's, its solid into the wall's cell at the wall's own
+		// temperature (the heat it brings is the gas's, in the wall's share already); the rest of the gas burns
+		const auto lay = [&](const SpeciesAmount &fuel, int64_t &left) {
+			for (const int32_t wall_at : world_.links(LinkKind::Soot)) {
+				const Edge f = edges[static_cast<size_t>(wall_at)];
+				if (!burns || left <= 0 || !f.open || !(f.b == zone) || world_.held_off(Process::Exchange, f)) {
+					continue;
+				}
+				const Reaction *made = nullptr;
+				SpeciesId solid;
+				for (const Reaction &r : reactions_) {
+					bool of_it = false;
+					SpeciesId s;
+					for (const Term &t : r.terms()) {
+						of_it = of_it || (t.species == fuel.species && t.nu == -1);
+						s = t.nu == 1 && table.species(t.species).phase == Phase::Solid ? t.species : s;
+					}
+					if (r.kinetics().law == Kinetics::Law::None && of_it && s.index >= 0) {
+						made = &r;
+						solid = s;
+						break;
+					}
+				}
+				const Thermal wall_t = thermal(f.a);
+				if (made == nullptr || !wall_t.defined || !(wall_t.temperature > 0.0)) {
+					continue;
+				}
+				int64_t extent = std::min(carry_over(carry_key(Process::Exchange, wall_at, solid.index), f.soot * step_seconds_ / MOL_PER_QUANTUM), left);
+				std::vector<SpeciesAmount> drawn;
+				for (const Term &t : made->terms()) {
+					if (t.nu < 0 && !(t.species == fuel.species)) {
+						extent = std::min(extent, world_.snapshot_cell(air).amount[static_cast<size_t>(t.species.index)] / -static_cast<int64_t>(t.nu));
+					}
+				}
+				if (extent <= 0) {
+					continue;
+				}
+				for (const Term &t : made->terms()) {
+					if (t.nu < 0 && !(t.species == fuel.species)) {
+						drawn.push_back(SpeciesAmount{ t.species, Amount{ -static_cast<int64_t>(t.nu) * extent } });
+					}
+				}
+				refused = transfer(across, air, drawn, enthalpy_carried(table, drawn, air_t.temperature));
+				CHEM_ASSERT(refused == Refusal::None, refusal_text(refused));
+				refused = transform(zone, *made, extent);
+				CHEM_ASSERT(refused == Refusal::None, refusal_text(refused));
+				const std::vector<SpeciesAmount> soot{ SpeciesAmount{ solid, Amount{ extent } } };
+				refused = transfer(EdgeId{ wall_at }, zone, soot, enthalpy_carried(table, soot, wall_t.temperature));
+				CHEM_ASSERT(refused == Refusal::None, refusal_text(refused));
+				for (const Term &t : made->terms()) {
+					if (t.nu > 0 && !(t.species == solid)) {
+						leave(t.species, static_cast<int64_t>(t.nu) * extent);
+					}
+				}
+				left -= extent;
+			}
+		};
 		for (const SpeciesAmount &fuel : came) {
 			int64_t left = fuel.amount.quanta;
+			lay(fuel, left);
 			for (size_t r = 0; burns && left > 0 && r < reactions_.size(); ++r) {
 				const Reaction &reaction = reactions_[r];
 				if (reaction.kinetics().law != Kinetics::Law::Gas) {

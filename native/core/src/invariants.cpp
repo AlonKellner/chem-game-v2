@@ -694,7 +694,7 @@ Violations check_C7(const SpeciesTable &table, const StepTrace &trace) {
 				out.push_back(text("C7: step %lld: transfer %lld moves a species the table does not have", step, index));
 			} else if (d.amount.quanta < 0) {
 				out.push_back(text("C7: step %lld: transfer %lld moves a negative amount", step, index));
-			} else if (d.amount.quanta > 0 && (edge.pumps || edge.feeds || edge.deposit > 0.0 ? table.species(d.species).phase != Phase::Gas : (edge.phases & phase_bit(table.species(d.species).phase)) == 0)) {
+			} else if (d.amount.quanta > 0 && (edge.soot > 0.0 ? table.species(d.species).phase != Phase::Solid : edge.pumps || edge.feeds || edge.deposit > 0.0 ? table.species(d.species).phase != Phase::Gas : (edge.phases & phase_bit(table.species(d.species).phase)) == 0)) {
 				out.push_back(text("C7: step %lld: transfer %lld moves ", step, index) + std::string(table.species(d.species).id) +
 						" along an edge that does not let its phase through");
 			}
@@ -1754,11 +1754,20 @@ Violations check_BF1(const SpeciesTable &table, const StepTrace &trace) {
 		// what its gas and the air brought into the zone and what left it, the ledger's own: gases each, at the main's and
 		// the air's temperatures; as much of every element out as in; and the heat that left in the zone their difference
 		const CellId zone = e->b;
-		std::vector<SpeciesAmount> gas, drawn, left;
+		std::vector<SpeciesAmount> gas, drawn, left, soot; // (Stage 538: and the soot it laid on the walls in its flame)
 		int64_t came = 0, kept = 0, gas_energy = 0, drawn_energy = 0, left_energy = 0;
 		bool other = false;
 		for (const LedgerEntry &entry : trace.ledger) {
-			if (entry.kind != LedgerEntry::Kind::Transfer || entry.process != Process::Exchange || !(entry.edge == x.edge || entry.edge.index == e->feed_air)) {
+			const auto at = static_cast<size_t>(entry.edge.index);
+			const Edge *wall = entry.edge.index >= 0 && at < trace.edges.size() && trace.edges[at].soot > 0.0 && trace.edges[at].b == zone ? &trace.edges[at] : nullptr;
+			if (entry.kind != LedgerEntry::Kind::Transfer || entry.process != Process::Exchange || !(entry.edge == x.edge || entry.edge.index == e->feed_air || wall != nullptr)) {
+				continue;
+			}
+			if (wall != nullptr) { // one solid, out of the flame into the wall, no more than the wall takes (a quantum carried)
+				other = other || !(entry.to == wall->a) || entry.delta.size() != 1 || table.species(entry.delta.front().species).phase != Phase::Solid ||
+						static_cast<double>(entry.delta.front().amount.quanta) > wall->soot * trace.seconds / MOL_PER_QUANTUM * (1.0 + 1e-9) + 1.0;
+				kept -= entry.energy.quanta;
+				soot.insert(soot.end(), entry.delta.begin(), entry.delta.end());
 				continue;
 			}
 			const bool in = entry.to == zone;
@@ -1777,10 +1786,10 @@ Violations check_BF1(const SpeciesTable &table, const StepTrace &trace) {
 			continue;
 		}
 		std::array<int64_t, MAX_ELEMENTS> atoms{};
-		for (const std::vector<SpeciesAmount> *list : { &gas, &drawn, &left }) {
+		for (const std::vector<SpeciesAmount> *list : { &gas, &drawn, &left, &soot }) {
 			for (const SpeciesAmount &d : *list) {
 				for (size_t k = 0; k < atoms.size(); ++k) {
-					atoms[k] = wrap_add(atoms[k], wrap_mul(list == &left ? -d.amount.quanta : d.amount.quanta, table.species(d.species).atoms[k]));
+					atoms[k] = wrap_add(atoms[k], wrap_mul(list == &left || list == &soot ? -d.amount.quanta : d.amount.quanta, table.species(d.species).atoms[k]));
 				}
 			}
 		}
@@ -1800,6 +1809,11 @@ Violations check_BF1(const SpeciesTable &table, const StepTrace &trace) {
 		const auto i = static_cast<size_t>(entry.edge.index);
 		if (entry.kind == LedgerEntry::Kind::Transfer && entry.process != Process::None && entry.edge.index >= 0 && i < trace.edges.size() && trace.edges[i].feeds && seen[i] == 0) {
 			say("moved what it did not report", entry.edge.index);
+		}
+		// (Stage 538) nor along a wall in a flame where no feed burned into that flame
+		if (entry.kind == LedgerEntry::Kind::Transfer && entry.process != Process::None && entry.edge.index >= 0 && i < trace.edges.size() && trace.edges[i].soot > 0.0 &&
+				std::none_of(trace.burned.begin(), trace.burned.end(), [&](const Burned &x) { const auto f = static_cast<size_t>(x.edge.index); return f < trace.edges.size() && trace.edges[f].b == trace.edges[i].b; })) {
+			say("no feed burned, and yet soot was laid along", entry.edge.index);
 		}
 	}
 	return out;
