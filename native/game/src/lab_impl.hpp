@@ -435,12 +435,21 @@ struct Item : Air {
 		struct Solid {
 			std::string species;
 			double m3 = 0.0;
+			double grains = 0.0; // (Stage 500) how many grains of it lie in it: its own size, where the kernel keeps a cell's mean
 		};
 		std::vector<Solid> solids;
+		// (Stage 500) the share of its bulk its solids fill: a heap's packing, a sludge's less, packing as it drains by its own
+		// grains under its weight and what lies on it (0: not set yet, the bed's)
+		double share = 0.0;
 	};
 	std::vector<Stratum> strata;
 	double point_m3 = 0.0, point_u = 0.0;
+	std::vector<Stratum::Solid> tipped; // (Stage 500) what of each solid, and its grains: theirs, not their solid's mean
 	mutable double grain_m = 0.0, grain_excess = 0.0, fine_share = 0.0, coarse_fall = 0.0;
+	// (Stage 500) whether what they are read from is of more than one solid; the field its bed packs in (m/s^2); and the share
+	// its cloud came to lie at where it filled its flocs' network in the step (0: it did not)
+	mutable bool many = false;
+	mutable double bed_field = chem::STANDARD_GRAVITY, gelled = 0.0;
 	// its vortex's share as last worked out, and for what (a view asks every step while a session waits)
 	mutable double share = 0.0, share_energy = -1.0, share_for = -1.0, share_held_up = -1.0;
 	bool submitted = false;
@@ -1727,7 +1736,8 @@ struct Lab::Impl {
 	Whole whole_of(const Item &x) const;
 	flocs::Suspension suspension(const Item &x, double gives_w, double cloud, const Whole &all) const;
 	// what its sinking solids are (Item::grain_m and the rest), from its whole
-	void solids_are(const Item &x, const Whole &all) const;
+	// (Stage 500: of what is held up, where it holds more than one solid and some is held up; `every`: of all of them)
+	void solids_are(const Item &x, const Whole &all, bool every = false) const;
 	void solids_are(const Item &x) const { solids_are(x, whole_of(x)); }
 	// its solids that sink in its liquid, those of many grains (each a lump's lies whole: chem::lump), m^3, and their
 	// weight in it, N (dry: every solid's, and its weight)
@@ -1764,7 +1774,7 @@ struct Lab::Impl {
 	// how fast its solids settle at each share (its flocs' law)
 	flocs::Law law_of(const Item &x, const flocs::Suspension &sus) const;
 	// (Stage 468) its coarse grains' mean fall in a field (Item::coarse_fall at g), and its law at the suspension's field
-	double coarse_at(const Whole &all, double field) const;
+	double coarse_at(const Item &x, const Whole &all, double field) const;
 	flocs::Law law_of(const Item &x, const flocs::Suspension &sus, double coarse) const;
 	// (Stage 468, GAME_SPEC §6 Its field) its column's field as its top holds it: a0 at its liquid's surface, w2 deeper
 	struct Field {
@@ -1781,6 +1791,27 @@ struct Lab::Impl {
 	// (Stage 482, GAME_SPEC §11 A sediment as strata) what of each solid its pour runs by itself: its top stratum's quanta
 	// (none where its strata are of one solid: every solid as before)
 	std::vector<int64_t> runs_first(const Item &x) const;
+	// (Stage 500, GAME_SPEC §11 Each deposit its own packing) what a mix of solids is: its cohesive grains' mean diameter
+	// and excess density, their share of its volume, and all its solids' excess density
+	struct Mix {
+		double m3 = 0.0, grain_m = 0.0, grain_excess = 0.0, fine = 0.0, excess = 0.0;
+		double size_m = 0.0; // every grain's mean diameter, by volume
+	};
+	Mix mix_of(const std::vector<Item::Stratum::Solid> &solids, const Whole &all) const;
+	// the share a mix comes to lie at: its coarse grains set in its flocs' network (their gel point), a heap's at most
+	static double fresh_share(double fine, double grain_m, double floc_m);
+	// each stratum's packing over the step, and the bed's (their mean by bulk)
+	void pack_strata(Item &x, const Whole &all);
+	// what is held up of a solid (`s`, of a vessel's whole): its volume and its grains but what the strata hold of them, its
+	// grains' diameter
+	struct Held {
+		double m3 = 0.0, grains = 0.0, size_m = 0.0;
+		double tipped_m3 = 0.0, tipped_size_m = 0.0; // (what of it was tipped in and has not landed, its own grains; not in m3)
+	};
+	Held held_of(const Item &x, const CellState &state, size_t s) const;
+	// whether what it holds is of several kinds of grain: more than one solid (that sinks in `density`, or any), or one whose
+	// strata differ in size (GRAINS_APART)
+	bool several(const Item &x, const CellState &state, double density = 0.0) const;
 	// (Stage 482) each solid's own fall in its liquid, m/s, by species id (what floats or lies whole: none)
 	std::vector<double> falls_of(const Item &x, const Whole &all) const;
 	// what a pour from its top takes of its solids with its liquid, `slice_m3` of its bulk from its level down: Drain's
