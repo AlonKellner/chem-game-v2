@@ -69,7 +69,7 @@ The whole frame, its lab's steps and view included, is 0.6 to 13 % more.
 | 525.3 | The reactions looked up; extents and tally by what ran; the lookups | Done |
 | 525.4 | `table_cost` and the tests | Done |
 | 525.5 | The commit gate; the sessions and all 79 golden records digest for digest; the sanitizers | Done |
-| 525.6 | The user's sign-off | |
+| 525.6 | The user's sign-off | Done (2026-12-16) |
 
 ## Open
 
