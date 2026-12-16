@@ -112,7 +112,8 @@ TEST_CASE("covers: an open panel's place is left out of the pass from the frame 
 	// glass on the bench's right, seen close: it stands under the notebook
 	REQUIRE_MESSAGE(ui->lab().command(R"({"do":"place","item":"acid","at":[36, 20]})", why), why);
 	REQUIRE_MESSAGE(ui->lab().command(R"({"do":"place","item":"flask","at":[42, 20]})", why), why);
-	for (int i = 0; i < 4; ++i) {
+	ui->whole_view(); // (the first view is fitted to what stood there)
+	for (int i = 0; i < 30; ++i) {
 		painted();
 	}
 	float ax = 0, ay = 0;
