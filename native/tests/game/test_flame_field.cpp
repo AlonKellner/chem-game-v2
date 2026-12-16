@@ -146,6 +146,35 @@ TEST_CASE("measured: a methane flame's soot is NIST's: as much of it, growing wi
 	}
 }
 
+TEST_CASE("flame: however its gas is set, opening a burner to its air never makes its soot glow more, and wide open it has none (Stage 535)") {
+	// (six tenths open, its stream 1.9 of the stoichiometric throughout: read as hot as a pure fuel's flame is at that
+	// mixture, it made five times the soot of a flame less open, from its rim up)
+	const ff::Kind &k = *ff::kind("bunsen");
+	const auto brightest = [](const ff::Field &f) {
+		float most = 0.0f;
+		for (int z = 0; z < ff::GRID_Z; ++z) {
+			for (int x = 0; x < ff::GRID_X; ++x) {
+				most = std::max(most, f.at(x, z, ff::SOOT));
+			}
+		}
+		return static_cast<double>(most);
+	};
+	for (const double gas : { 0.05, 0.3, 0.6, 1.0 }) {
+		const double shut = brightest(ff::at(k, ff::Point{ gas, 0.05 }));
+		REQUIRE(shut > 0.0);
+		double was = shut;
+		std::string line;
+		for (const double air : { 0.05, 0.15, 0.3, 0.45, 0.6, 0.75, 0.9, 1.0 }) {
+			const double b = brightest(ff::at(k, ff::Point{ gas, air }));
+			line += " " + std::to_string(b / shut);
+			CHECK(b <= was + 0.05 * shut);
+			was = b;
+		}
+		MESSAGE("gas " << gas << ", its air from 0.05 to 1:" << line);
+		CHECK(was == 0.0);
+	}
+}
+
 TEST_CASE("measured: soot glows a candle's orange: Planck's law at the temperature a methane flame's was measured at, thin (Stage 535)") {
 	// against daylight's white: x and y of Planck's law at 1874 K, each wavelength's emissivity as its inverse
 	const chem::optics::Spectrum &e = *chem::optics::emitter("flame_soot");

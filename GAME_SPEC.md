@@ -5008,8 +5008,10 @@ A flame shows what is in it: the flame test (curriculum experiment 10). Data: `d
   burnt at Lautenberger et al.'s rates, each a kg/(m^3 s) by the mixture (a multiple of the stoichiometric) and by the
   temperature. It forms from 1.05 to 2.15 of the stoichiometric and from 1375 to 1825 K, and burns from 0.56 to 1.05 above
   1375 K. Its temperature is a methane flame's measured one for its mixture, not the flow's (which no fuel's cracking and
-  no radiation cools). It forms less where the mixture is strained (halved at a scalar dissipation of `strain_per_s`), and
-  not beside the burner's cold rim: so a flame's base is blue and its soot grows up to a bright tip. The rate goes as the
+  no radiation cools), never over the flow's (a stream with air in it, too rich to burn alone, is cold at its middle) and
+  falling to the room's at a cold wall (the burner's rim, a floor over it). It forms less where the mixture is strained
+  (halved at a scalar dissipation of `strain_per_s`, the pure fuel's mixture fraction's): so a flame's base is blue and
+  its soot grows up to a bright tip. The rate goes as the
   share of the stream that is fuel, and is nought for a stream premixed under its rich limit: opened to its air, a flame
   loses its yellow.
 - **Its channels**: four, each the mean through every line of sight (Abel's projection) on a grid of 16 across its

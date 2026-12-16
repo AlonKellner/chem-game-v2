@@ -21,7 +21,9 @@ thermocouple (how hot where the soot is most).
   where the paper's soot stops forming, so none would form. A real flame is cooler where it is rich (fuel cracks,
   gas radiates): 1683 K there, measured. The soot reads that. The flow keeps its own, which its heights are held by.
 - **Less where it is strained.** Formed over 1 + (x / 0.8)^2, x the scalar dissipation (1/s). Without it soot starts at
-  the rim.
+  the rim. The mixture's is the pure fuel's, so that a stream with air in it is held to the same strain.
+- **Cold by a wall.** Its temperature falls to the room's over twice the distance a flame goes out at (`quench_mm`), by
+  the burner's rim and by a floor over it.
 - **The stream's share of fuel**, the paper's rule: a collar a fifth open leaves a Bunsen's stream a quarter
   fuel by mass, and its soot's rate a quarter. None where the stream is premixed under its rich limit.
 
@@ -31,6 +33,15 @@ does what it was for), soot's drift down the temperature's slope, and the coolin
 **A fault found**: the step that carries a field may overshoot what was there, and in the slow gas by the burner the
 soot's overshoots grew without end once it formed slowly enough to see them (27 ppm after 1.75 s in NIST's smallest flame,
 0.1 before). The soot's is now bounded by what was there. The mixture's is as it was.
+
+**Three faults of the first solve of every rung**, none of which NIST's flames of pure fuel could show:
+
+- **A stream too rich to burn alone made soot at its rim.** Six tenths open, a Bunsen's gas is 1.9 of the stoichiometric
+  throughout, cold till the air outside it burns it, but read the measured 1670 K of a pure fuel's flame at that mixture:
+  five times the soot of a flame less open. No hotter now than its own stream makes it.
+- **Its strain was measured in its stream's mixture fraction**, which is three times a pure fuel's at a twentieth open
+  and thirty at three tenths: an open collar lost its soot too soon.
+- **Soot formed against a cold glass** at a flame's full heat.
 
 ## 3. Against NIST's flames
 
