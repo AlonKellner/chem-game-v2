@@ -98,6 +98,20 @@ past them comes back to the user:
 | ammine | 9.9 | the suction flask's filtrate: 2,833 uS/cm for 2,700, 0.139 g of the salt in it for 0.172; the ice bath 0.04 g; the salt collected 1.8558 g for 1.8557, the yield 75.42 % for 75.42 | the sizes of what passes and redissolves |
 | alum | 167 at one moment; 139 in the ice bath | the crucible as the second wash is poured on it: pH 2.55 for 0.88, the next stop within resolution; the ice bath, 1.4 g more ice of 37 (the wait for the crystals is 55 steps shorter, the bath's melting after it); two crucible warnings 70 s sooner of 16,600; the alum collected 7.0295 g for 7.0274, the yield 79.96 % for 79.94, its waters 11.62 for 11.63 | the moment of the pour; when the crop is out |
 
+**On the merge with Stages 515 and 532** (2026-12-16) main's own records had moved, and two read otherwise than approved;
+shown to the user again and approved:
+
+- **copper_cycle** (16.8): the empty funnel as the dish is cool, 36.36 C for main's 34.68 (34.75 when first approved).
+  With the guide's limits at 0.3 and 0.1 of theirs this build reads 34.88 and 34.89, as Stage 515 found with and without
+  it: no physics moved. The funnel holds 0.03 g of rinse water; in guided steps it dries about when the wait ends, and
+  the last steps fall to either side of that. Short steps have it dry before the wait begins. The recovery is 99.82 % in
+  every run.
+- **alum** (167 at the pour on the crucible, 84 in the bath): the bath's ice 38.2 g at the end for main's 39.0 (38.7 when
+  first approved; main has moved, by Stage 515's earlier end of the drying wait). The yield 79.96 % and 11.62 waters, as approved.
+
+**Open**: an empty vessel's last film dries late in guided steps (the funnel above, 1.5 C of its own reading): the guide's
+limit on a film about to be gone, a stage of its own, since it moves other records.
+
 ## Not in it
 
 Breakage, agglomeration of coarse grains, Ostwald ripening by curvature (Gibbs-Thomson: under a micrometre), shapes other
