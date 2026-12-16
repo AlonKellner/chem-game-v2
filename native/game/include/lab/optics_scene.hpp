@@ -649,12 +649,17 @@ surface::Liquid optics_liquid(double capillary_cm, double wall_cos, double dry_c
 // (Stage 473, GAME_SPEC §11 A sediment as strata) how a vessel's sediment of `sediment_cm3` lies as its strata stack
 // (`contents::stack_of`), its level apportioned to that: none kept, one heap at its middle at `slope`. (Stage 476, GAME_SPEC
 // §11 A sediment's strata coloured) With `bands`, what each part of it is made of: its level's strata from the floor up,
-// each the share of the level under its top (to a 1024th) and its solids (cm^3; a rain that buried a pile with what it
-// buried of it), and its pile's solids (its points' less what was buried). All level (a sludge, or nothing over its
+// each the share of the level under its top (to a 1024th) and its solids (cm^3), and its pile's solids (its points' less
+// what was buried; Stage 500: what a sludge buried of it, hidden in the sludge's height, but where it reaches the glass, a
+// band under the sludge's). All level (a sludge, or nothing over its
 // level), every stratum a band in the order it arrived, the pile none.
 struct SedimentLie {
 	double slope = 0.7, apex = 0.0, level_cm3 = 0.0;
-	using Solids = std::vector<std::pair<std::string, double>>;
+	struct Solid {
+		std::string species;
+		double cm3 = 0.0, grains = 0.0; // (Stage 500: and how many grains; 0: its solid's mean)
+	};
+	using Solids = std::vector<Solid>;
 	struct Band {
 		double top = 0.0;
 		Solids solids;
