@@ -81,6 +81,10 @@ there is none, and the picture is as it was.
 
 - The pour and the rest after it miss the target at every level: it is not their rays' limits that cost (14 ms at level 0 too).
 - An arrival's first frame and one where what a vessel holds is drawn anew: 19 to 45 ms, as before (T-REN-ZOOM-9).
+- **Main fails `lab_tests.next_body.7` at every sample, with or without this stage** (CI's thorough runs of both, 2026-12-16: the
+  same ray and the same figures to the last digit). In the freezing point's ice bath a ray at 700 nm lands 0.07 px from where the
+  truth's does (O9). Stage 517's thorough run passed before it merged Stage 490 (crushed ice seen through); which stage brought
+  it is not shown yet. Trains sample sparsely and do not see it.
 - A light view seen closer loses its level for the half second before it is lifted again.
 
 ## 5. Tests
