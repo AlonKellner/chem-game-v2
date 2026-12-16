@@ -472,6 +472,12 @@ auto Ui::Impl::compose() -> void {
 				print.up_x = static_cast<float>(turn ? sn : 0.0);
 				print.up_y = static_cast<float>(turn ? -c : -1.0);
 				print.hash = std::hash<std::string_view>{}(std::string_view(reinterpret_cast<const char *>(print.strokes.data()), print.strokes.size() * sizeof(std::array<float, 5>)));
+				{
+					// (Stage 518) and how it looks, wherever its vessel is carried
+					const double as[4] = { px_cm, a, turn ? 1.0 : 0.0, body.flipped ? 1.0 : 0.0 };
+					const uint64_t sized = std::hash<std::string_view>{}(std::string_view(reinterpret_cast<const char *>(as), sizeof as));
+					print.look = (std::hash<std::string_view>{}(std::string_view(reinterpret_cast<const char *>(cm.data()), cm.size() * sizeof(print::Stroke))) ^ (sized * 0x9e3779b97f4a7c15ull)) | 1u;
+				}
 				return Rect{ lo_x, lo_y, hi_x - lo_x, hi_y - lo_y };
 			};
 			if (const glass::Vessel *g = glass_of(v); g != nullptr && !g->marks.empty() && !g->print.ink.empty() && g->height > 0.0) {
