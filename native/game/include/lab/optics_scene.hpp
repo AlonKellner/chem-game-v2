@@ -1033,10 +1033,12 @@ public:
 	// (Stage 495) Whether a pixel whose content changed while its kept record is its own for the shape it looks through
 	// is coloured again on its tile's turn, the stride the rays' budget's (colour_stride), as the GPU's lean pass: the
 	// rest wait as they are, at most optics_colour_stride_most() frames (O42). `blind`: O42's self-test, the turns never
-	// moving on.
-	void turns(bool on, bool blind = false) {
+	// moving on. `unforeseen` (Stage 534): O42's self-test, the stride by the count kept alone, as it was before a frame's
+	// own pixels counted: a change after a quiet time colours every one at once.
+	void turns(bool on, bool blind = false, bool unforeseen = false) {
 		turns_ = on;
 		turns_blind_ = blind;
+		turns_unforeseen_ = unforeseen;
 	}
 	int64_t idled() const { return idled_; } // the steps the last frame did not take
 	int64_t changed() const { return static_cast<int64_t>(changed_); } // the pixels that had changed so, the last frame
@@ -1069,6 +1071,7 @@ private:
 	double ray_points_ = optics_layout::RAY_POINTS;
 	bool fresh_ = false, stale_ = false;
 	bool idle_ = false, idle_blind_ = false, turns_ = false, turns_blind_ = false; // (Stage 495)
+	bool turns_unforeseen_ = false; // (Stage 534)
 	double changed_ = 0.0;
 	int64_t changed_kept_ = 0;
 	int64_t idled_ = 0, waiting_ = 0;
@@ -1097,6 +1100,8 @@ std::string check_O12(const OpticsFrames &frames, const OpticsScene &scene, int 
 // longest stride.
 int optics_colour_stride(double changed, double points);
 double optics_colour_points(double changed, double points);
+// (Stage 534: and the stride of a changed pixel that `before` others of the frame came before: the longest, past the room)
+int optics_colour_stride_past(double changed, double points, double before);
 bool optics_colour_turn(int x, int y, int frame, int stride);
 int optics_colour_stride_most();
 // O41, a step not taken was no step (GAME_SPEC §18, Stage 495): frames whose idle steps are skipped (`idle`), stepped
@@ -1104,10 +1109,10 @@ int optics_colour_stride_most();
 // value: history, estimate, what is asked, what is shown. "" when it holds.
 std::string check_O41(const OpticsFrames &whole, const OpticsFrames &idle, const OpticsScene &scene, int x0, int y0, int x1, int y1, int step);
 // O42, what waits its turn is coloured in time and within the budget (GAME_SPEC §18, Stage 495): after a frame of
-// `frames` (its turns on), no pixel has waited optics_colour_stride_most() frames; and where the stride for
-// `kept_before` (the count kept before the frame, changed_kept()) is under the longest and the frame found no more
-// changed than that, the pixels coloured again (changed less waiting) are within half as much again of the budget's
-// room, and four tiles' pixels more. "" when it holds.
+// `frames` (its turns on), no pixel has waited optics_colour_stride_most() frames; and the pixels coloured again
+// (changed less waiting) are within half as much again of the budget's room and an eighth of the changed that the stride
+// for `kept_before` (the count kept before the frame, changed_kept()) had no room for, and four tiles' pixels more
+// (Stage 534: in the first frame of a change too, which the count kept knew nothing of). "" when it holds.
 std::string check_O42(const OpticsFrames &frames, int64_t kept_before);
 // How far what is drawn may lie from what is there (Stage 496, GAME_SPEC §12.3 "Drawn as it was until it moves visibly"): a
 // colour, in what it does to the cube root of the light (a 200th: 0.2 of L*, some 0.4 on the eye metric, where 8 is visible
