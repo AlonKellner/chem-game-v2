@@ -574,8 +574,11 @@ struct Frames final : OpticsFramesCore {
 						continue;
 					}
 					if (f.turns && f.keeping && colour_waits(q, st.key)) {
-						++changed_of[static_cast<size_t>(row)];
-						if (!colour_turn(centre, f.turns_blind ? 0 : f.number, colour_every)) {
+						// (Stage 534) how many came before it: the rows are stepped side by side, as the GPU's groups are, so as many
+						// as its row has had, a row (the same whatever thread steps which)
+						const real before_it = real(static_cast<double>(changed_of[static_cast<size_t>(row)]++) * h_);
+						const real every = f.turns_unforeseen ? colour_every : colour_stride_past(real(f.kept), real(ray_room), before_it);
+						if (!colour_turn(centre, f.turns_blind ? 0 : f.number, every)) {
 							st.aux.w = 0.0;
 							++waiting_of[static_cast<size_t>(row)];
 							waited_[i] = waited_was + 1;

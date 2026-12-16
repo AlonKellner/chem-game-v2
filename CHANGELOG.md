@@ -18,6 +18,25 @@
     and of fusion 5.0 kJ/mol, melting points 59 K (root mean square). The melting points and heats of fusion in play are all
     measured.
 
+## 0.534.1 (2026-12-15, Stage 515; what held alum's slowest samples)
+
+- `docs/TDD_515_ALUM_HELD_BY_TRACES.md` (R-CORE-1; GAME_SPEC §3, §7, §11). Alum, the slowest experiment at 100x, was held
+  by things no instrument reads.
+  - **Its dish after the flame**: 87 steps of ten seconds where it took 465; its wash 26 (198). Its second wash takes the
+    420 it did.
+  - **A gas burned as its mouth brings it** no longer holds the step by its swing from nothing, only by how nearly a step
+    fills the cell; its burning's rate is read from its law.
+  - No experiment's answer changes: the readings that move do so by the steps the guide takes.
+
+## 0.534.0 (2026-12-16, Stage 534; no hitch as a close view arrives or its liquid is drawn anew)
+
+- `docs/TDD_534_LONE_SLOW_FRAMES.md` (T-REN-ZOOM-9; GAME_SPEC §12.3, §18 O42; R-GPU-5). The lab is as it was.
+  - **The first frame after a zoom is half as long or less**: Le Chatelier's tubes come to 6x with a worst frame of 13 to 15
+    ms from 33 to 35, to 3.8x with 10 from 25. The store of traced light was made again, larger, at each closer view; it is
+    made whole as the game opens. It holds 384 MB of the GPU's memory from then, where a close zoom used to take it there.
+  - **A liquid drawn anew no longer takes one long frame**: 12 to 14 ms at 6x from 25. Its pixels are coloured within the
+    budget from the change's first frame, the last of them seven frames later.
+
 ## 0.530.1 (2026-12-14, Stage 485; floating and banding: light grains rise into a cream, every solid rests at its band, a density column)
 
 - `docs/TDD_485_FLOATING_AND_BANDING.md` (GAME_SPEC §6 "Floating and banding", §18 FL1, §20; T-SEP-11, R-SEP-3,
