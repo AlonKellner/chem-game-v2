@@ -234,3 +234,23 @@ TEST_CASE("kept tiles: the pool is 384 MB until a view needs more, then a quarte
 	}
 	CHECK(KeptTiles::most_slots(8 * GB, RECORD) > KeptTiles::most_slots(0, RECORD));
 }
+
+TEST_CASE("kept tiles: a pool grown gives the tiles that had no slot theirs, and moves no other's (Stage 549)") {
+	KeptTiles tiles;
+	tiles.resize(160, 80);
+	const std::vector<Box> boxes = { { 0, 0, 160, 80 } }; // 200 tiles
+	REQUIRE(tiles.cover(boxes, 120));
+	CHECK(tiles.wanted() == 200);
+	CHECK(tiles.needed() == 120);
+	CHECK(tiles.unkept() == 80 * KeptTiles::RECORDS);
+	const std::vector<int32_t> before = tiles.slots();
+	CHECK_FALSE(tiles.cover(boxes, 120)); // (as it was: nothing to send)
+	REQUIRE(tiles.cover(boxes, 250));
+	CHECK(tiles.unkept() == 0);
+	CHECK(tiles.needed() == 200);
+	for (size_t i = 0; i < before.size(); ++i) {
+		CHECK((before[i] < 0 || tiles.slots()[i] == before[i]));
+	}
+	CHECK(tiles.cover({ { 0, 0, 16, 16 } }, 250));
+	CHECK(tiles.wanted() == 4);
+}
