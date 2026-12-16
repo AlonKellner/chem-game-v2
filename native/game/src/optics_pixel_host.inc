@@ -856,6 +856,21 @@ struct Frames final : OpticsFramesCore {
 				return true;
 			}
 		}
+		// (Stage 537) nor where what lies in the bodies it looks through has changed on rows its rays pass, or changed unmet:
+		// its next read traces it (a pixel whose turn it is not yet waits so, record_waits). One whose record should have
+		// been carried through the change, and was not, is held to it as ever
+		if (kept[(1 + 22) * 4 + 2] != q.content.x) {
+			real lo = 1.0e30, hi = -1.0e30;
+			for (int b = 0; b < KEPT_MOST && b < static_cast<int>(to_double(kept[3])); ++b) {
+				const size_t rows = static_cast<size_t>(1 + b * KEPT_BEAM + 22) * 4;
+				lo = min(lo, kept[rows]);
+				hi = max(hi, kept[rows + 1]);
+			}
+			const real beside = 1.0 + 0.25 * max(hi - lo, 0.0);
+			if (kept[(1 + 22) * 4 + 2] != q.content.y || !(hi < lo || hi + beside < q.zone.x || lo - beside > q.zone.y)) {
+				return true;
+			}
+		}
 		holds = true;
 		std::remove_const_t<std::remove_reference_t<decltype(kept)>> fresh{};
 		kept_now = fresh.data();
