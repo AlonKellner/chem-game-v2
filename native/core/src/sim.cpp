@@ -2719,7 +2719,7 @@ std::vector<double> Simulation::burned_in(const Edge &e, const CellState &a, con
 			// fraction, the most an exchange may (E1); and a trace of the cell's gas by that trace, as any gas (Stage 342)
 			if (guiding_ && sink >= 1.0 && full > left) {
 				const double in_step = std::max(crossed, 0.0);
-				guide_burned_.push_back(Burned{ static_cast<int32_t>(cell), s, std::min(in_step / (full - left), in_step / (guide_limits_.share * GUIDE_GAS_TRACE * total)) });
+				guide_burned_.push_back(MouthBurned{ static_cast<int32_t>(cell), s, std::min(in_step / (full - left), in_step / (guide_limits_.share * GUIDE_GAS_TRACE * total)) });
 			}
 			in[k] = crossed - (full - left) * (1.0 - chem::exp(-l));
 			more += in[k];
@@ -4664,7 +4664,7 @@ void Simulation::guide_after() {
 		return by_cell ? std::max(floor, guide_limits_.trace * static_cast<double>(total)) : floor;
 	};
 	const auto burned_here = [&](int32_t c, int32_t s) {
-		return std::any_of(guide_burned_.begin(), guide_burned_.end(), [&](const Burned &b) { return b.cell == c && b.species == s; });
+		return std::any_of(guide_burned_.begin(), guide_burned_.end(), [&](const MouthBurned &b) { return b.cell == c && b.species == s; });
 	};
 	guide_group_.assign(cells, -1);
 	std::vector<int32_t> tops;
@@ -4912,7 +4912,7 @@ void Simulation::guide_after() {
 		};
 		// (Stage 515) a gas burned as its mouth brings it, by how near a step comes to filling the cell with it, whether or
 		// not the cell then holds more than it did (at a steady burning it holds the same)
-		for (const Burned &b : guide_burned_) {
+		for (const MouthBurned &b : guide_burned_) {
 			if (b.cell == static_cast<int32_t>(c)) {
 				note(b.filled, b.species);
 			}

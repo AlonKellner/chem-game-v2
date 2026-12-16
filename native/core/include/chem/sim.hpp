@@ -467,11 +467,11 @@ private:
 	std::vector<char> guide_grains_; // (Stage 515) by species: a solid a surface law reads the grains of
 	// (Stage 515) the gases the last exchange brought in as they burned (burned_in): the cell, the gas, its note: what crossed
 	// as a part of what fills the cell to the outside's fraction, or of a trace of its gas where that is less
-	struct Burned {
+	struct MouthBurned {
 		int32_t cell = -1, species = -1;
 		double filled = 0.0;
 	};
-	mutable std::vector<Burned> guide_burned_;
+	mutable std::vector<MouthBurned> guide_burned_;
 	std::vector<char> guide_short_; // a cell where one was held short of it (its reach, what the cell held)
 	// (Stage 175) Each of them read again as the step ends, and the step made the trapezoid's: what the mean of its
 	// driver's two readings would have asked beyond what its first did is carried to the reaction's remainder, the
