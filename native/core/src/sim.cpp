@@ -3040,27 +3040,25 @@ void Simulation::feed_flames() {
 		if (!main_t.defined || !air_t.defined || !zone_t.defined || !(main_t.temperature > 0.0) || !(air_t.temperature > 0.0)) {
 			continue;
 		}
-		const std::vector<int64_t> held = world_.snapshot_cell(e.a).amount;
+		const SparseCounts held = world_.snapshot_cell(e.a).amount; // (Stage 525: what the main holds alone walked)
+		const auto is_gas = [&](size_t s) { return table.species(SpeciesId{ static_cast<int32_t>(s) }).phase == Phase::Gas; };
 		double gas = 0.0;
-		for (size_t s = 0; s < held.size(); ++s) {
-			gas += table.species(SpeciesId{ static_cast<int32_t>(s) }).phase == Phase::Gas ? static_cast<double>(held[s]) : 0.0;
-		}
+		held.each([&](size_t s, int64_t n) { gas += is_gas(s) ? static_cast<double>(n) : 0.0; });
 		if (!(gas > 0.0)) {
 			continue; // (the main is empty)
 		}
 		std::vector<SpeciesAmount> came;
 		int64_t quanta = 0;
-		for (size_t s = 0; s < held.size(); ++s) {
-			const SpeciesId id{ static_cast<int32_t>(s) };
-			if (held[s] <= 0 || table.species(id).phase != Phase::Gas) {
-				continue;
+		held.each([&](size_t s, int64_t n) {
+			if (n <= 0 || !is_gas(s)) {
+				return;
 			}
-			const int64_t q = std::min(carry_over(carry_key(Process::Exchange, at, static_cast<int32_t>(s)), e.feed * step_seconds_ / MOL_PER_QUANTUM * static_cast<double>(held[s]) / gas), held[s]);
+			const int64_t q = std::min(carry_over(carry_key(Process::Exchange, at, static_cast<int32_t>(s)), e.feed * step_seconds_ / MOL_PER_QUANTUM * static_cast<double>(n) / gas), n);
 			if (q > 0) {
-				came.push_back(SpeciesAmount{ id, Amount{ q } });
+				came.push_back(SpeciesAmount{ SpeciesId{ static_cast<int32_t>(s) }, Amount{ q } });
 				quanta += q;
 			}
-		}
+		});
 		if (came.empty()) {
 			continue;
 		}
