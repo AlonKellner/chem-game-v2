@@ -613,6 +613,9 @@ paragraph: a line break inside one reads as a space.
   `src/optics_scene.cpp` `stood`, `moved_in`, `look_ids`, `SURFACE_HELD_PX`. `shader/optics_pixel.glsl` `flew_by` (what `ray_met`
   says of each free flight), `flew_pack`, `flew_clear`, `record_stands`, `key_stood`, `stood_before`; a kept beam's 49th vec4 its
   cells, its 22nd's z its box (a float).
+- (Stage 530, `docs/TDD_530_A_RAY_MAGNIFIED.md`) A ray its vessel magnifies a million times: `optics_reference.cpp`'s
+  `landing_moves` (how far the truth's landing moves for a millionth of a pixel to a side), by which `check_O9` holds a ray past
+  its reach. Test: `test_next_body.cpp`.
 - (Stage 434) `governor.hpp` `Governor::FUTILE` 0.15 (a cut taken back where it buys under this share of what it would
   buy a frame of rays; Stage 216's 0.25), `PROBE_FUTILE` (a probe's raise, as before), `Rules::futile` (the test's).
 - (Stage 440) The per-pixel source's `step_pixel`: `halved`, a settled pixel whose rays moved and whose estimate came
