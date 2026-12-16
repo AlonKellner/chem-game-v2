@@ -9,6 +9,23 @@
   - Stage 392 saved a train's objects for this, where GitHub lets `land/train` alone read them.
   - Replayed on two days' builds: a train's compile falls from 10 minutes to 7, a branch gate's from 13 to 10.
 
+## 0.541.2 (2026-12-16, Stage 533; magnesium's flare burns as hot whatever the step)
+
+- `docs/TDD_533_A_FLARE_THAT_SETTLES.md` (R-CORE-1; GAME_SPEC §7, §11). The flare in an opened crucible read 2,910 °C; it
+  burns at 2,862.
+  - **Its mouth brings the oxygen its surface burns**, where a step longer than the burning read as burning at once.
+  - **Metal its nitride gives back thickens the grains there are**; it was counted as new crystals, four times as many.
+  - The flare reads within 3 °C from steps of 1/240 s to 1/1920 s (33 °C until now), in a quarter fewer steps in play.
+  - No other experiment's answer moves.
+
+## 0.541.1 (2026-12-16, Stage 536; a melting ice bath seen close)
+
+- `docs/TDD_536_ICE_DRAWN_AS_IT_WAS.md` (GAME_SPEC §12.3, §18 O43; R-GPU-5, R-GPU-1). The lab is as it was: every digest,
+  record and session.
+  - **The freezing point's ice bath seen close takes 13 ms a frame on average, from 31.** Melting ice is drawn as it was until it has
+    moved a 16th of a pixel, as a liquid's surface is, and then only the rays that cross its top are traced again.
+  - Its picture is nearer the truth: its pixels were started again before they had settled.
+
 ## 0.541.0 (2026-12-16, Stage 541; a build starts on the cores that are free)
 
 - `docs/TDD_541_FREE_CORES.md` (T-DEV). No behaviour of the lab changes, and no record does.
