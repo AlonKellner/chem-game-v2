@@ -2714,6 +2714,57 @@
   },
   "heating_curve": {
    "against": "textbook",
+   "items": [
+    {
+     "error": true,
+     "ideal": -1.8056947227075284,
+     "label": "the heat to melt a gram of ice",
+     "real": -1.335843105375261,
+     "relative": true,
+     "shares": [
+      -1.681330014519751,
+      1.5735143905855185,
+      0.6445193128833162,
+      0.13279013486892002,
+      -0.19964220648573605
+     ],
+     "tolerance": 40.08,
+     "truth": 334.0,
+     "unit": "J/g"
+    }
+   ],
+   "players": [
+    {
+     "id": "wall.capacity",
+     "knobs": [
+      "wall.capacity"
+     ]
+    },
+    {
+     "id": "exchange.diffusion",
+     "knobs": [
+      "exchange.diffusion"
+     ]
+    },
+    {
+     "id": "loss.room",
+     "knobs": [
+      "loss.room"
+     ]
+    },
+    {
+     "id": "kinetics.transport",
+     "knobs": [
+      "kinetics.transport"
+     ]
+    },
+    {
+     "id": "kinetics.instant",
+     "knobs": [
+      "kinetics.instant"
+     ]
+    }
+   ],
    "reasons": [
     "loss.room",
     "stir.heat",
@@ -2744,13 +2795,16 @@
     "reading.tolerance",
     "reading.wavelength",
     "reading.hand",
-    "volume.compressibility"
+    "volume.compressibility",
+    "volume.mixing",
+    "pressure.head",
+    "mixing.sedimentation"
    ],
+   "runs": 61,
    "subjects": [],
    "untouched": [
     "stir.heat",
     "exchange.buoyancy",
-    "kinetics.transport",
     "kinetics.nucleation",
     "kinetics.secondary",
     "kinetics.bubbling",
@@ -2765,7 +2819,6 @@
     "activity.born",
     "volume.expansion",
     "surface.capillarity",
-    "kinetics.instant",
     "kinetics.salt_effect",
     "piston.losses",
     "reading.error",
@@ -2774,45 +2827,10 @@
     "reading.tolerance",
     "reading.wavelength",
     "reading.hand",
-    "volume.compressibility"
-   ],
-   "players": [
-    {
-     "id": "wall.capacity",
-     "knobs": [
-      "wall.capacity"
-     ]
-    },
-    {
-     "id": "exchange.diffusion",
-     "knobs": [
-      "exchange.diffusion"
-     ]
-    },
-    {
-     "id": "loss.room",
-     "knobs": [
-      "loss.room"
-     ]
-    }
-   ],
-   "runs": 36,
-   "items": [
-    {
-     "label": "the heat to melt a gram of ice",
-     "unit": "J/g",
-     "error": true,
-     "relative": true,
-     "truth": 334.0,
-     "tolerance": 40.08,
-     "real": -1.7673034921731414,
-     "ideal": -2.518173006985876,
-     "shares": [
-      -1.6977077712201094,
-      1.5970195565093377,
-      0.8515577295235062
-     ]
-    }
+    "volume.compressibility",
+    "volume.mixing",
+    "pressure.head",
+    "mixing.sedimentation"
    ]
   },
   "hydrate": {
