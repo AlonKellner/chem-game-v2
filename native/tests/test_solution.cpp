@@ -271,7 +271,9 @@ TEST_CASE("solution: slow cooling grows fewer, larger crystals than fast cooling
 	// the same hot solution, 3 mol/kg, taken to 20 C through a weak and a strong link. With measured nucleation
 	// (Stage 23) crystals start rarely and keep starting for hours, while the salt diffuses to the few there are:
 	// fast cooling's head start in supersaturation gives only some more of them. Twelve hours, at quarter-second
-	// steps (the counts are the same at the game's step), for the whole crop.
+	// steps (the counts are the same at the game's step), for the whole crop. (Stage 509: each nucleus grows from its own
+	// size, so the salt stays in solution longer and both start more: 414 and 452, where one mean size gave 375 and 421;
+	// 422 and 458 with sixty-four sizes kept)
 	const auto cool = [](double conductance, int64_t &count, double &diameter, double &crop) {
 		World::Builder b(builtin_species());
 		const CellId cell = b.add_cell("flask");
@@ -297,8 +299,8 @@ TEST_CASE("solution: slow cooling grows fewer, larger crystals than fast cooling
 	cool(0.15, slow_count, slow_size, slow_crop); // a time constant of 17 minutes
 	cool(5.0, fast_count, fast_size, fast_crop); // of 25 seconds
 	CHECK(slow_count > 0);
-	CHECK(fast_count > 1.1 * static_cast<double>(slow_count));
-	CHECK(slow_size > 1.03 * fast_size);
+	CHECK(fast_count > 1.05 * static_cast<double>(slow_count));
+	CHECK(slow_size > 1.015 * fast_size);
 	CHECK(slow_crop == doctest::Approx(fast_crop).epsilon(0.01)); // the same amount comes out: the same equilibrium
 	MESSAGE("slow: " << slow_count << " crystals of " << slow_size * 1e6 << " um; fast: " << fast_count << " of " << fast_size * 1e6 << " um; crop " << slow_crop * 249.677 << " g");
 }

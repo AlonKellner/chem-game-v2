@@ -502,7 +502,7 @@ solubility, activities and affinity (GAME_SPEC §7).
 | CuO dissolving in sulfuric acid | at the surface, half order in the acid's molality; transport in series | 1.1417e8 mol/m²/s, Ea 69 kJ/mol | 2.5e-7 mol/cm²/min (4.17e-5 mol/m²/s) in 0.2 M acid at 25 °C, a rotating disk (Nicol and Akilan, *Hydrometallurgy* 178, 7, 2018, Table 4, citing Majima et al., *Metall. Trans. B* 11, 209, 1980); half order in H⁺ for H₂SO₄, surface controlled, independent of agitation (Majima's abstract). k(25 °C) = 4.17e-5 / 0.2^½ = 9.317e-5; Ea the middle of the abstract's 52–86 kJ/mol across four acids (which is sulfuric acid's is not said). Oracle: 4.17e-5 at Majima's conditions, twice it at four times the acid, stirring under 1% faster for 10 µm grains | **low**: second-hand, the table's time unit doubtful (its malachite entry is five times another of Nicol's), and the order is in H⁺'s activity there, the acid's concentration here |
 | Pentahydrate growing and dissolving | at the surface, transport in series | 3.105e8 mol/m²/s, Ea 58.79 kJ/mol | Tanimoto, Kobayashi and Fujita, *Kagaku Kogaku* 27, 424 (1963): the surface step N = kr (C − C_s), kr = 0.030, 0.063, 0.120 m/h at 20, 30, 40 °C (Table 1), in series with mass transfer (Eqs. 3, 4, 13). Fit: k_s = kr ΔC / f(A) at 1% over the model's saturation at each temperature (0.01027, 0.02349, 0.04789 mol/m²/s), then Arrhenius through the three (within 2.2%). Oracle: kr ΔC at each, within 3% | high for 20–40 °C; used at every temperature |
 | Pentahydrate nucleating | with the above | 0.3269 per kg of water per second × (S − 1)^3.109, S = e^(A/RT) | Sheng, PhD thesis, Leeds (2012), Table 5.2: induction times 6,120–7,200 s at S = 1.080 (26 °C), 10,600–20,000 s at 1.058 (27 °C), 68,000–84,000 s at 1.036 (28 °C), a litre saturated at 30 °C. Fit: each as one nucleus in 0.98 kg of water over the geometric mean time; S converted to the model's activity ratio at Sheng's concentration (the model's own S there is 1.0787, 1.0585, 1.0387). Least squares through the three (within 12%) | **medium, a lower bound**: a nucleus must grow before it is seen, so the true rate is higher; extrapolated far past S = 1.09. Lyall et al. (2004) give a metastable zone of 3–4 °C at 0.2–0.55 °C/min and an order near 1.7; Tanimoto et al. (1962) first nucleation near 3.5 wt% over saturation |
-| Seeds (Stage 66): the crystals bred by stirring (secondary nucleation) | with the above, where the crystals grow and the cell is stirred | 2e10 per second per (W/kg of the stirring) per kg of the crystals × (S − 1)^1.7; each fragment a count (Stage 125; until then a quantum of the solid: `chem_tool study seed` alike, 1.57 g of 1.94 at 20 min) | Searched and not found measured in an open source: Ishii and Fujita, *Chem. Eng. J.* 21, 255 (1981), primary and secondary rate constants against the impeller's Reynolds number, and Garside and Davey, *Chem. Eng. Commun.* 4, 393 (1980), are paywalled; Tanimoto et al. (1962), seeded cooling at 140–780 rpm, is a scan whose abstract gives only a correlation of the sudden crystallization's point. The form is the textbook one, B = k ε M_T σ^b (Garside and Davey: the rate linear in the stirrer's dissipation; the crystals' mass to the first power, the usual exponent); b = 1.7, the nucleation order Lyall et al. (*Ind. Eng. Chem. Res.* 43, 4947, 2004, abstract) measured for the pentahydrate cooled while stirred. k set so the lab's stirrer (0.01 W in 100 g of water, 0.08 W/kg) has a 10 mg seed set out a solution 5 % over saturation at 25 °C half in about a quarter of an hour and all of it within half an hour (`chem_tool study seed`: 1.57 g of 1.94 at 20 min, 2.2 million crystals of 90 µm at 40), against a single seed's growth alone, 35 mg in two hours. Check: Justel, Camacho, Taboada and Roberts (*J. Cryst. Growth*, 2019, Table 1): 95–98 % of a stirred, cooled crop of the pentahydrate under 100 µm | **calibrated**: a design target; the time a seeded solution takes is the stage's lesson, its order the measured one. Unstirred, none are bred (a seed hung in a still solution grows alone, as a grown crystal does) |
+| Seeds (Stage 66): the crystals bred by stirring (secondary nucleation) | with the above, where the crystals grow and the cell is stirred | 1.2e11 per second per (W/kg of the stirring) per kg of the crystals × (S − 1)^1.7 (2e10 until Stage 509, with every crystal at their mean size, which gave them more surface than they have: made again to the same target, half the excess out at 15.6 min against 15.7, the mean crystal 54 µm against 90); each fragment a count (Stage 125; until then a quantum of the solid: `chem_tool study seed` alike, 1.57 g of 1.94 at 20 min) | Searched and not found measured in an open source: Ishii and Fujita, *Chem. Eng. J.* 21, 255 (1981), primary and secondary rate constants against the impeller's Reynolds number, and Garside and Davey, *Chem. Eng. Commun.* 4, 393 (1980), are paywalled; Tanimoto et al. (1962), seeded cooling at 140–780 rpm, is a scan whose abstract gives only a correlation of the sudden crystallization's point. The form is the textbook one, B = k ε M_T σ^b (Garside and Davey: the rate linear in the stirrer's dissipation; the crystals' mass to the first power, the usual exponent); b = 1.7, the nucleation order Lyall et al. (*Ind. Eng. Chem. Res.* 43, 4947, 2004, abstract) measured for the pentahydrate cooled while stirred. k set so the lab's stirrer (0.01 W in 100 g of water, 0.08 W/kg) has a 10 mg seed set out a solution 5 % over saturation at 25 °C half in about a quarter of an hour and all of it within half an hour (`chem_tool study seed`: 1.57 g of 1.94 at 20 min, 2.2 million crystals of 90 µm at 40), against a single seed's growth alone, 35 mg in two hours. Check: Justel, Camacho, Taboada and Roberts (*J. Cryst. Growth*, 2019, Table 1): 95–98 % of a stirred, cooled crop of the pentahydrate under 100 µm | **calibrated**: a design target; the time a seeded solution takes is the stage's lesson, its order the measured one. Unstirred, none are bred (a seed hung in a still solution grows alone, as a grown crystal does) |
 | The trihydrate, monohydrate and anhydrous salt growing, dissolving and nucleating | surface, with nucleation | the pentahydrate's | no source gives them apart | **calibrated**: assumed equal |
 | The hydrates losing water, 5 → 3, 3 → 1, 1 → 0 | first order | Ea 71.26, 112.12, 165.23 kJ/mol; prefactors 1.926e8, 1.1198e13, 2.4291e14 /s | Ea: Cheng et al., *J. Therm. Anal. Calorim.* 135, 2697 (2019), abstract (n-th order, Ozawa and nonlinear regression; n 0.09, 0.18, 0.90). Each prefactor puts the step's first-order peak, k = β Ea / (R Tp²), at its DTG peak at 10 °C/min: 363.14, 393.39, 529.08 K (Yu Yuye, *Asian J. Chem.* 19, 2023, 2007, Table 2, 5–10 mg in flowing nitrogen). Cheng's own log₁₀ A (8.40, 13.23, 15.09) are within a factor of 1.3, 1.5 and 5.1 of these | medium |
 
@@ -2030,7 +2030,7 @@ gives 0.264 cm/min at 0.1 mol/kg against his 0.20 (+32 %), still liquid alone 0.
   complexes are written that way: Open). Cu(OH)₂ (s) 8.674 and tenorite (CuO) 7.644 beside them (lines 10959, 10963).
 - **The base route** (Cudennec and Lecerf 2003, Solid State Sci. 5, 1471, the abstract: the hydroxide dissolves as
   Cu(OH)₄²⁻ and the oxide precipitates from it, "very fast" in base; no rate found): black copper oxide grows from
-  Cu(OH)₄²⁻ by the surface law, nucleating at 1e12 /kg/s per (S − 1), 9e8 mol/m²/s per mol/kg (Stage 341, with the activities' temperature terms: the hot base holds more of the complex; 1.2e9 in Stage 321, with the mixing terms; 1.35e9 until then) (Stage 125: a nucleus
+  Cu(OH)₄²⁻ by the surface law, nucleating at 1e12 /kg/s per (S − 1), 9.45e8 mol/m²/s per mol/kg (Stage 509, its grains' sizes kept apart: the copper cycle and the precipitate experiment blacken when they did; half black at 77 s in 0.1 M base held at 90 C, 73 before; 9e8 in Stage 341, with the activities' temperature terms: the hot base holds more of the complex; 1.2e9 in Stage 321, with the mixing terms; 1.35e9 until then) (Stage 125: a nucleus
   a count, calibrated again where the blackening has converged, at 1/240 s: 0.73 black at two minutes; it was 3e9,
   calibrated at 1/60 s, each nucleus a quantum), Ea 60 kJ/mol, all
   **calibrated** to a class's copper cycle (the user's choice): half black within two minutes at 90 C in 0.1 M excess
@@ -4221,3 +4221,47 @@ pages. Gated in `native/tests/test_caesium.cpp`, the refraction in `native/tests
 | A first crystal where its liquid's supercooling is not given | 0.0114 of its melting point under it; 1.0588e13 a kilogram a second; a barrier whose exponent is 22.9 there | **calibrated**: dodecane's share (3 K of 263.59), between cyclohexane's (0.0004) and water's (0.0383); the rest water's (Wilson and Haymet 2016; "Ice") | `phases: the family's surface step …` | low |
 | A solid's grains and its surface in its melt | 100 µm; 1e5 mol/m²/s | **calibrated**: ice's ("Ice") | `phases: a liquid cooled past its freezing point …` | low |
 | A solid's sublimation | its vapour pressure's flux into vacuum, every molecule sticking | Hertz and Knudsen, as iodine's row has it ("Iodine") | `phases: the family's surface step …`; `phases: ice in dry gas …` (259.9 Pa over ice at −10 °C, IAPWS R14-08's equation) | medium |
+
+## Salts by their solubility (Stage 539)
+
+A salt's row gives its solubility product and its heat of solution; its enthalpy and entropy follow from them and from its ions'
+(`chemdata/salts`). Where no heat was measured its entropy is Glasser and Jenkins's, by its volume ("Estimators (Stage 519)"),
+and its heat capacity is Kopp's. `docs/TDD_539_SALTS_ON_DEMAND.md` sets the constants against other databases'.
+
+**The constants** are `minteq.v4.dat`'s at 25 °C (PHREEQC v3, `github.com/usgs-coupled/phreeqc3`, read 2026-12-16), in each
+salt's own ions. **The densities** are from unit cells in the Crystallography Open Database (crystallography.net, CC0, read
+2026-12-16).
+
+| Salt | log K | ΔH, kJ/mol | Density, g/cm³ | COD entry |
+|---|---|---|---|---|
+| AgI (`silver_iodide`) | -16.08 | 110 | 5.68 | 1011025 (5.683) |
+| Ag2CrO4 (`silver_chromate`) | -11.59 | 62 | 5.623 | 1509782 |
+| BaCrO4 (`barium_chromate`) | -9.67 | 33 | 4.559 | 5910178 |
+| SrSO4 (`strontium_sulfate`) | -6.62 | 2 | 3.976 | 9004091 |
+| Ag2SO4 (`silver_sulfate`) | -4.82 | 17 | 5.456 | 8103403 |
+| Ag2CO3 (`silver_carbonate`) | -11.09 | 42.15 | 6.073 | 1007035 |
+| ZnCO3 (`zinc_carbonate`) | -10.0 | -15.84 | 4.435 | 9000099 |
+| NiCO3 (`nickel_carbonate`) | -6.87 | -41.589 | 4.358 | 9007712 |
+| CoCO3 (`cobalt_carbonate`) | -9.98 | -12.761 | 4.208 | 9007713 |
+| MnCO3 (`manganese_carbonate`) | -10.58 | -1.88 | 3.711 | 2101387 |
+| CaHPO4.2H2O (`calcium_hydrogen_phosphate`) | -6.62 | 8.0 | 2.319 | 2310526 |
+| MgHPO4.3H2O (`magnesium_hydrogen_phosphate`) | -5.8 | not measured | 2.122 | 9009617 |
+| Zn3(PO4)2.4H2O (`zinc_phosphate`) | -35.42 | not measured | 3.097 | 9011154 |
+| Ni3(PO4)2 (`nickel_phosphate`) | -31.3 | not measured | 4.39 | 2300038 |
+| Ni(OH)2 (`nickel_hydroxide`) | -15.2 | 15.66 | 3.961 | 9011314 |
+| Mn(OH)2 (`manganese_hydroxide`) | -12.8 | 14.61 | 3.267 | 9009111 |
+| SrCO3 (`strontium_carbonate`) | -9.27 | -1.67 | 3.786 | 9013802 |
+| FeCO3 (`iron_ii_carbonate`) | -10.24 | -16 | 3.944 | 9000098 |
+| BaHPO4 (`barium_hydrogen_phosphate`) | -7.4 | not measured | 4.128 | 1529102 |
+| Co3(PO4)2 (`cobalt_phosphate`) | -34.688 | not measured | 3.812 | 1536087 |
+| Fe3(PO4)2.8H2O (`iron_ii_phosphate`) | -35.77 | 5.05 | 2.696 | 1001782 |
+| Ag3PO4 (`silver_phosphate`) | -17.59 | not measured | 6.423 | 2106404 |
+| MgCO3.3H2O (`magnesium_carbonate`, nesquehonite) | -5.27 | -17.0 | 1.833 | 9007549 |
+
+Vivianite's constant and heat are Al-Borno and Tomson 1994's (Geochim. Cosmochim. Acta 58, 5373; its abstract read), and strontianite's
+heat is `phreeqc.dat`'s. Nesquehonite's constant is Harrison, Mavromatis, Oelkers and Bénézeth 2019's (Chem. Geol. 504, 123; the
+authors' manuscript read): −5.03, −5.27 ± 0.15 and −5.34 at 5, 25 and 35 °C; its heat is the slope between the first and the last,
+−17.0 kJ/mol. The databases scatter about it: −4.67 (`minteq.v4.dat`), −5.17 (`pitzer.dat`), −5.62 (`wateq4f.dat`).
+
+**The cells** the densities are held to (volume and formula units; the file of each entry, read 2026-12-16) are in
+`native/tests/test_salts_on_demand.cpp`.
