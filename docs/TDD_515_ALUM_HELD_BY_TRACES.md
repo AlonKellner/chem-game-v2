@@ -107,6 +107,15 @@ copper_cycle, partial_molar_volume, precipitate. The sessions are as they were. 
   back where it stood (before Stage 500's record, the most alum moved was 0.63, its dish by 0.06 °C).
   What the experiment finds is as it was: the yield 79.940 % for 79.942, 11.627 waters a formula for 11.627.
 
+**On the merge with Stage 485** (solids float and settle in bands; 2026-12-16), six of the seven are made again within
+their resolution, and three move beyond it: magnesium_oxide as above, and
+
+- **copper_cycle** (16.8): the funnel at the end of the dish's cooling, 34.68 °C for 36.36. Played at 1/60, 1/240 and
+  1/960 s it reads 34.88, 34.90 and 34.89, with this stage or without: the record was the one off. The recovery is as it
+  was, 99.82 %.
+- **alum** (173): its drying wait ends 90 s sooner than Stage 485's record of it (16,469 s for 16,559), so its bath keeps
+  1.7 g more ice; the yield 79.941 % for 79.939, 11.627 waters a formula for 11.627.
+
 ## Phases
 
 | Phase | What | State |
