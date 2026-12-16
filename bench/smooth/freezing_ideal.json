@@ -1,0 +1,104 @@
+{
+	"format": "chem-smooth-record/1",
+	"id": "freezing_ideal",
+	"unresolved": 0,
+	"million_samples": 2,
+	"rows": [
+		{
+			"step": 1,
+			"title": "Salt on the ice",
+			"thing": "bath, the ideal lab",
+			"frames": 1,
+			"eye": 14.0,
+			"tiles": 6
+		},
+		{
+			"step": 1,
+			"title": "Salt on the ice",
+			"thing": "bath, the real lab",
+			"frames": 1,
+			"eye": 14.0,
+			"tiles": 6
+		},
+		{
+			"step": 2,
+			"title": "Stir it",
+			"thing": "the screen's own, the ideal lab",
+			"frames": 1,
+			"eye": 17.0,
+			"tiles": 14
+		},
+		{
+			"step": 2,
+			"title": "Stir it",
+			"thing": "the screen's own, the real lab",
+			"frames": 1,
+			"eye": 17.0,
+			"tiles": 14
+		},
+		{
+			"step": 5,
+			"title": "Stand it in the bath",
+			"thing": "the screen's own, the ideal lab",
+			"frames": 1,
+			"eye": 6.6,
+			"tiles": 3
+		},
+		{
+			"step": 5,
+			"title": "Stand it in the bath",
+			"thing": "the screen's own, the real lab",
+			"frames": 1,
+			"eye": 6.6,
+			"tiles": 3
+		},
+		{
+			"step": 5,
+			"title": "Stand it in the bath",
+			"thing": "water, the ideal lab",
+			"frames": 3,
+			"eye": 9.9,
+			"tiles": 7
+		},
+		{
+			"step": 5,
+			"title": "Stand it in the bath",
+			"thing": "water, the real lab",
+			"frames": 3,
+			"eye": 9.9,
+			"tiles": 7
+		},
+		{
+			"step": 6,
+			"title": "Log its temperature",
+			"thing": "water, the ideal lab",
+			"frames": 2,
+			"eye": 138.6,
+			"tiles": 4
+		},
+		{
+			"step": 6,
+			"title": "Log its temperature",
+			"thing": "water, the real lab",
+			"frames": 2,
+			"eye": 138.6,
+			"tiles": 4
+		},
+		{
+			"step": 8,
+			"title": "Below 0 C, still liquid",
+			"thing": "bath, the ideal lab",
+			"frames": 1,
+			"eye": 14.5,
+			"tiles": 4
+		},
+		{
+			"step": 8,
+			"title": "Below 0 C, still liquid",
+			"thing": "bath, the real lab",
+			"frames": 1,
+			"eye": 14.5,
+			"tiles": 4
+		}
+	]
+}

@@ -1,0 +1,95 @@
+# (Stage 545, the user, 2026-12-16: "run the walk in main's verification"; docs/WORKFLOW.md "CI") Nothing on the bench
+# changes at once (SM1, GAME_SPEC §12.8): every experiment played as a person plays it and walked for what does
+# (chem_tool smooth), held to the record of what stands (bench/smooth/, tools/smooth_record.py): red where something
+# new changes at once, or something recorded got worse. Once a day where main moved: some seven runner-hours
+# (docs/TDD_529_SMOOTH_COST.md §1), so not after each land nor every six hours. A workflow of its own, not a job of
+# verify-main.yml: its verdict stands until the next walk, where a verify-main run six hours on, with no walk in it,
+# would clear it. Read with main's other verdicts by the banner (tools/verify_main.py CI_WORKFLOWS).
+name: smooth
+on:
+  schedule:
+    - cron: "37 2 * * *"
+  workflow_dispatch:
+
+concurrency:
+  group: smooth
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  decide:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      go: ${{ steps.d.outputs.go }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: d
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          go=true
+          if [ "${{ github.event_name }}" = schedule ]; then
+            # what the last walk that ended said of this very commit stands: nothing is walked again, and its verdict is
+            # this run's (one that judged nothing and passed would clear a red)
+            last=$(gh run list -R "${{ github.repository }}" --workflow smooth.yml --branch main --status completed --limit 10 \
+              --json headSha,conclusion --jq '[.[] | select(.conclusion == "success" or .conclusion == "failure")][0] | select(. != null) | .headSha + " " + .conclusion')
+            if [ "$last" = "$GITHUB_SHA success" ]; then echo "walked already: passed"; go=false; fi
+            if [ "$last" = "$GITHUB_SHA failure" ]; then echo "walked already: failed, as it stands"; exit 1; fi
+          fi
+          echo "go=$go" >> "$GITHUB_OUTPUT"
+
+  build:
+    needs: decide
+    if: needs.decide.outputs.go == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/setup-linux
+      - run: |
+          cmake -S native -B native/build-core -G Ninja -DCMAKE_BUILD_TYPE=RelWithDebInfo -DCHEM_BUILD_EXTENSION=OFF \
+            -DCHEM_BUILD_TESTS=ON -DCHEM_CCACHE_SIZE=1500M > /dev/null
+          cmake --build native/build-core -j 4 --target chem_tool
+      - uses: actions/upload-artifact@v4
+        with:
+          name: chem-tool
+          path: native/build-core/chem_tool
+          retention-days: 1
+
+  walk:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    strategy:
+      fail-fast: false
+      max-parallel: 4  # (the runners are the trains' first: twenty in all)
+      matrix:
+        shard: [0, 1, 2, 3, 4, 5, 6, 7]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/setup-linux
+        with:
+          ccache: "false"
+      - uses: actions/download-artifact@v4
+        with:
+          name: chem-tool
+          path: native/build-core
+      - run: |
+          chmod +x native/build-core/chem_tool
+          mkdir -p out
+          for id in $(python3 -I tools/smooth_record.py shard ${{ matrix.shard }} 8); do
+            # (1: it found something, as most do; the record judges. Anything else, and a walk cut short, leaves no whole file)
+            timeout 3000 native/build-core/chem_tool smooth "$id" --json > "out/$id.json" || echo "$id: exit $?"
+          done
+      - name: held to the record
+        run: python3 -I tools/smooth_record.py check out/*.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: walks-${{ matrix.shard }}
+          path: out
+          retention-days: 7

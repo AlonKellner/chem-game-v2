@@ -1,0 +1,88 @@
+{
+	"format": "chem-smooth-record/1",
+	"id": "charles",
+	"unresolved": 0,
+	"million_samples": 6,
+	"rows": [
+		{
+			"step": 2,
+			"title": "Into the ice water",
+			"thing": "s",
+			"frames": 13,
+			"eye": 51.2,
+			"tiles": 31
+		},
+		{
+			"step": 2,
+			"title": "Into the ice water",
+			"thing": "the screen's own",
+			"frames": 2,
+			"eye": 51.2,
+			"tiles": 52
+		},
+		{
+			"step": 3,
+			"title": "It contracts",
+			"thing": "the screen's own",
+			"frames": 1,
+			"eye": 47.0,
+			"tiles": 41
+		},
+		{
+			"step": 4,
+			"title": "Record it",
+			"thing": "s",
+			"frames": 1,
+			"eye": 11.6,
+			"tiles": 10
+		},
+		{
+			"step": 4,
+			"title": "Record it",
+			"thing": "the screen's own",
+			"frames": 1,
+			"eye": 58.4,
+			"tiles": 10
+		},
+		{
+			"step": 5,
+			"title": "Into the hot water",
+			"thing": "s",
+			"frames": 20,
+			"eye": 37.8,
+			"tiles": 16
+		},
+		{
+			"step": 5,
+			"title": "Into the hot water",
+			"thing": "the screen's own",
+			"frames": 3,
+			"eye": 126.6,
+			"tiles": 61
+		},
+		{
+			"step": 6,
+			"title": "It expands",
+			"thing": "the screen's own",
+			"frames": 2,
+			"eye": 5.4,
+			"tiles": 361
+		},
+		{
+			"step": 7,
+			"title": "Record it again",
+			"thing": "s",
+			"frames": 1,
+			"eye": 29.0,
+			"tiles": 6
+		},
+		{
+			"step": 7,
+			"title": "Record it again",
+			"thing": "the screen's own",
+			"frames": 1,
+			"eye": 6.1,
+			"tiles": 10
+		}
+	]
+}
