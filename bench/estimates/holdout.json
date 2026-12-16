@@ -327,11 +327,11 @@
 		},
 		"fuller": {
 			"unit": "cm2/s",
-			"typical": 0.0057006,
-			"rms": 0.010642,
-			"typical_share": 0.04959,
-			"cold_typical": 0.0057006,
-			"cold_rms": 0.010642,
+			"typical": 0.0064666,
+			"rms": 0.010713,
+			"typical_share": 0.050128,
+			"cold_typical": 0.0064666,
+			"cold_rms": 0.010713,
 			"rows": [
 				"carbon_dioxide",
 				"steam",
@@ -342,7 +342,8 @@
 				"acetone_vapour",
 				"cyclohexane_vapour",
 				"dodecane_vapour",
-				"iodine_vapour"
+				"iodine_vapour",
+				"methane"
 			]
 		},
 		"parts_heat_capacity": {
