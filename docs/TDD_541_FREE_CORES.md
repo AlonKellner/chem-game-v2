@@ -50,6 +50,15 @@ where it waited for six, and a build soon done has places of its own.
 - `tools/slots.py --self-test` (`free_cores_self_test`): whole runs of it with slots held: six free, six jobs; four
   free, four jobs; a test refused there; two free, a short build in the places with two jobs, a longer one not; the
   places closed by the GPU's holder and by a window, open again once the holder is gone.
+- **Beside a fuller machine** (2026-12-16 15:33, every slot held, 6 and then 10 cores kept busy, three turns each,
+  `data/plays/cost.json` with its steps cut to a second):
+  - a player's frame, the governor on, is 2 to 7 % longer on the mean (pouring 6.35 to 6.79 ms, carrying 6.38 to
+    6.50, settled 2.67 to 2.77), every mark's mean under 8.33 ms; the worst frame of a pour 41 to 45 ms;
+  - the passes' own milliseconds are the same (within 1 %) settled, pouring, stirring, fast, in the infrared and
+    starting again; a vessel carried reads 5.99 to 6.84 and the rest after a pour 4.05 to 4.75. The ten always came
+    after the six, so a drift of the machine's is in these too.
+- The first real build through it (a cold `make chem-tool`, asked 15:02 with the machine full): on four slots, 12 s;
+  it had waited 6.6 minutes behind the queue of older copies (541.2).
 - The scripts: `~/Library/Caches/chem-game-v2/wip/slots-width/`.
 
 ## Open
@@ -57,6 +66,9 @@ where it waited for six, and a build soon done has places of its own.
 - **541.1** After some days: the local waits a stage (0.62 h over 72 h, 0.89 over 24 h), and the builds' own minutes.
 - **541.2** A branch's copy of this tool is its own until it merges main: an older one at the head of the queue still
   waits for six.
+- **541.3** A study of two versions on the GPU reads up to some 15 % more of a carried vessel where ten cores are busy
+  beside it and not six, which is now more often: its turns are taken about, so both versions meet it. If studies come
+  out wider, the narrow starts can be held back too while the GPU is held.
 
 ## Phases
 
@@ -65,6 +77,6 @@ where it waited for six, and a build soon done has places of its own.
 | 1 | Found: what waits, and why | done |
 | 2 | The rules replayed on 72 h of runs | done |
 | 3 | `tools/slots.py`, its self-test | done |
-| 4 | The GPU's timings and a player's frame beside a fuller machine | under way |
+| 4 | The GPU's timings and a player's frame beside a fuller machine | done |
 | 5 | Docs: WORKFLOW, this TDD, CHANGELOG, ARCHITECTURE | done |
 | 6 | After the land: 541.1 | open |
