@@ -47,18 +47,20 @@ modelled, the game's tap being the bench's.
 
 - **Heat.** A cold 250 mL beaker over the gas wide open (951 W): 404 W into it and 43 W of light with the air open, 336
   and 114 W with it shut. A sixth less, not a half: a yellow flame's fault is its soot (T-BURN-7), not its heat.
-- **The flame.** Its gas sets its height at every air, the air its soot and its inner cone: at full gas 220 mm with a
-  cone and no soot, wide open; 312 mm of soot and no cone, shut. At the least gas 54 and 132 mm.
+- **The flame.** Its gas sets its height at every air, the air its soot and its inner cone. Wide open in both its hot gas
+  ends 220 mm up, with a cone and no soot; its air shut, its soot ends 390 mm up, with no cone. At the least gas 54 mm,
+  and 107 mm of soot.
+- **A flame was cut off flat.** The solver's box ended at 48 bore radii (312 mm): enough for every flame of the line,
+  too low for four of the wide-open side's, its air under a half. Seen in the pictures, not by a test of the fields: no
+  number was wrong. That side's box is 96 radii (`most_high`), in its own rungs' keys alone.
 - **Two sides are enough.** Ten points half-way between the line and a side were solved (free) and held to what is read
-  there. Where the mixture burns, the height is within 3 % at eight of them and 9 % at the other two. Their light is
-  within a fifth or so, the soot's within 27 %. What is off is a large sooty flame's tip: half-way open with the air
-  shut it is read 222 to 230 mm high where 260 to 312 is solved, and wide open it fills the solver's own box (312 mm).
+  there. Where the mixture burns, the height is within 3 % at eight of them and 9 % at the other two. The soot's light is
+  within 27 %, its tip up to a fifth low: half-way open with the air shut, 258 mm read where 285 is solved.
 - **Cost.** 70 rungs more, some 6 MB of the program (a rung is 86 kB).
 
 ## 6. Open
 
-- **A large sooty flame's tip** is read up to a quarter short between the line and the gas wide open, and the solver's box
-  (48 bore radii) ends at 312 mm, under where a Bunsen of all its gas and no air would end. T-BURN-6 (soot modelled)
+- **A sooty flame's tip** is read up to a fifth low between the line and the gas wide open. T-BURN-6 (soot modelled)
   solves these again; a side half-way would be 35 rungs, 3 MB.
 - **No limits** (T-BURN-5): little gas with its air wide open would strike back down a real burner's barrel, and a full
   one may lift off. Here each burns on.

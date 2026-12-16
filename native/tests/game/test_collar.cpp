@@ -205,6 +205,25 @@ TEST_CASE("flame: gas sets its size and air its colour: at one air more gas is a
 	}
 }
 
+TEST_CASE("flame: no flame of the gas and air apart is cut off at its box's top: its soot and its mantle there under a twentieth of their most (Stage 523)") {
+	for (const double gas : { 0.05, 0.5, 1.0 }) {
+		for (const double air : { 0.0, 0.05, 0.15, 0.3, 0.45, 0.6, 1.0 }) {
+			const ff::Field f = ff::at(bunsen(), { gas, air });
+			for (const ff::Channel c : { ff::MANTLE, ff::SOOT }) {
+				double most = 0.0, top = 0.0;
+				for (int z = 0; z < ff::GRID_Z; ++z) {
+					for (int x = 0; x < ff::GRID_X; ++x) {
+						most = std::max(most, static_cast<double>(f.at(x, z, c)));
+						top = z == ff::GRID_Z - 1 ? std::max(top, static_cast<double>(f.at(x, z, c))) : top;
+					}
+				}
+				INFO("gas " << gas << ", air " << air << ", channel " << c << ": " << top << " of " << most);
+				CHECK(top <= 0.05 * most);
+			}
+		}
+	}
+}
+
 TEST_CASE("flame: a smooth turn of the gas or of the air is a smooth change of the flame, free and under a floor, with no snap at a rung or on the line: half the turn a step, half the change; a snap put in is found (Stage 523, R-LIQ-8)") {
 	const ff::Kind &k = bunsen();
 	// the largest change a step of `steps` over the range: the box's height, then each channel's in any cell; `snap`: a
