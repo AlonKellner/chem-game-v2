@@ -28,11 +28,11 @@ auto Lab::Impl::heated_k(const Item &x) const -> double {
 // is faster than its flame holds. What it has come to it stays in: a flame down its barrel burns on at its jet however its
 // valve is turned, and one that is out is out, until its gas is shut or it is lit
 auto Lab::Impl::hold_flame(Item &x) -> void {
-	const bool burns = knob_on(x, knobs::Knob::BurnerGas), limits = knob_on(x, knobs::Knob::BurnerLimits);
-	if (!(x.valve > 0.0) || !burns || (!limits && x.gas.stands == Item::IN_BARREL)) {
+	const bool burns = knob_on(x, knobs::Knob::BurnerGas), limited = knob_on(x, knobs::Knob::BurnerLimits);
+	if (!(x.valve > 0.0) || !burns || (!limited && x.gas.stands == Item::IN_BARREL)) {
 		x.gas.stands = Item::AT_MOUTH;
 	}
-	if (!(x.valve > 0.0) || !burns || !limits || x.gas.stands != Item::AT_MOUTH) {
+	if (!(x.valve > 0.0) || !burns || !limited || x.gas.stands != Item::AT_MOUTH) {
 		return;
 	}
 	switch (flame::holds(flame::stream_at(flame::gas_at(x.valve, x.air_open(), x.gas.ml_min), x.gas.ml_min))) {
