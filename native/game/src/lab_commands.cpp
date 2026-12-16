@@ -1904,6 +1904,9 @@ bool Lab::Impl::cmd_pour(const json &c, std::string &why) {
 			if (!step_once(why)) {
 				return false;
 			}
+			if (after_step != nullptr) {
+				(*after_step)(); // (Stage 527)
+			}
 		}
 		items[static_cast<size_t>(from)].pour_left_m3 = -1.0;
 		items[static_cast<size_t>(from)].tilt = 0.0;
@@ -3221,6 +3224,16 @@ bool Lab::Impl::cmd_submit(const json &c, std::string &why) {
 
 // (Stage 180) a command, and the reason it was refused for: the one that made its text (else its text, unnamed)
 bool Lab::command(std::string_view command_json, std::string &why) {
+	return command(command_json, why, {});
+}
+
+bool Lab::command(std::string_view command_json, std::string &why, const std::function<void(const Lab &)> &after_step) {
+	const std::function<void()> told = [&] { after_step(*this); };
+	struct Told { // (the one that runs: a command that puts the lab back as it was leaves another)
+		Lab &of;
+		Told(Lab &lab, const std::function<void()> *what) : of(lab) { of.impl_->after_step = what; }
+		~Told() { of.impl_->after_step = nullptr; }
+	} const telling(*this, after_step ? &told : nullptr);
 	if (impl_->journal != nullptr) { // (Stage 205: the procedure's reading before it runs)
 		impl_->journal->commanding(command_json, *this);
 	}
@@ -3250,7 +3263,7 @@ bool Lab::command(std::string_view command_json, std::string &why) {
 			json inner = c;
 			inner.erase("lab");
 			++m->pair_given;
-			ran = m->shadow.lab->command(inner.dump(), why);
+			ran = m->shadow.lab->command(inner.dump(), why, after_step);
 			m->ideal_refused = m->shadow.lab->refusal();
 			m->stamp = next_stamp();
 		}
@@ -3269,7 +3282,7 @@ bool Lab::command(std::string_view command_json, std::string &why) {
 	if (mirrored && m->shadow.lab) {
 		++m->pair_given;
 		std::string no;
-		if (!m->shadow.lab->command(command_json, no)) {
+		if (!m->shadow.lab->command(command_json, no, after_step)) {
 			m->ideal_refused = m->shadow.lab->refusal();
 		}
 	}
