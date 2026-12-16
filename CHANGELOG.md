@@ -1,5 +1,13 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-16, Stage 540; a filter's cake keeps what its pores hold)
+
+- `docs/TDD_540_WHAT_A_CAKE_KEEPS.md` (R-CORE-1; GAME_SPEC §6, §13). A crystal cake drained by suction keeps just the
+  liquid its pores hold.
+  - Its last draining step took up to 0.06 mL of it too, by the moment the wash was poured: alum's wait to dry ended 90 s
+    sooner or later for a hundred-thousandth of a degree in the room.
+  - Alum, ammine, the sulfate and the gravimetric analysis filter this way.
+
 ## 0.541.2 (2026-12-16, Stage 533; magnesium's flare burns as hot whatever the step)
 
 - `docs/TDD_533_A_FLARE_THAT_SETTLES.md` (R-CORE-1; GAME_SPEC §7, §11). The flare in an opened crucible read 2,910 °C; it
