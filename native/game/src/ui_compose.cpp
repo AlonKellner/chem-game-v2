@@ -550,15 +550,21 @@ auto Ui::Impl::compose() -> void {
 							at.cos_turn = chem::portable::cos(a);
 							at.sin_turn = chem::portable::sin(a);
 							coat.strokes.clear();
-							coat.coat = coat::block(t, at);
+							if (std::vector<float> now = coat::block(t, coat::Placed{}); coat::told_apart(coat.coat_held, now, px_cm * static_cast<double>(vw.scale))) {
+								coat.coat_held = std::move(now); // (Stage 518: else it is drawn as it was)
+							}
+							coat.coat = coat.coat_held;
+							coat::place_block(coat.coat, at);
 							// its box: the face's, as the screen turns it
-							double widest = 0.0;
+							// (Stage 518: of the rings it lies on: what flies past the others stands as it grows)
+							double widest = 0.0, lies_from = 0.0, lies_to = 0.0;
+							(void)coat::heights(coat.coat_held, lies_from, lies_to);
 							for (const coat::Ring &ring : t.rings) {
 								widest = std::max({ widest, ring.r_from, ring.r_to });
 							}
 							float lo_x = 1e30f, lo_y = 1e30f, hi_x = -1e30f, hi_y = -1e30f;
 							for (const double cx : { -widest, widest }) {
-								for (const double cy : { 0.0, g->height }) {
+								for (const double cy : { lies_from, lies_to }) {
 									const double ux = at.axis_x + cx * px_cm - at.pivot_x, uy = at.foot_y - cy * px_cm - at.pivot_y;
 									const float sx = static_cast<float>(at.pivot_x + ux * at.cos_turn - uy * at.sin_turn), sy = static_cast<float>(at.pivot_y + ux * at.sin_turn + uy * at.cos_turn);
 									lo_x = std::min(lo_x, sx);
@@ -575,7 +581,8 @@ auto Ui::Impl::compose() -> void {
 							stood.axis_x = stood.foot_y = 0.0;
 							stood.pivot_x = turn ? at.pivot_x - at.axis_x : 0.0;
 							stood.pivot_y = turn ? at.pivot_y - at.foot_y : 0.0;
-							const std::vector<float> seen = coat::block(t, stood);
+							std::vector<float> seen = coat.coat_held;
+							coat::place_block(seen, stood);
 							coat.look = std::hash<std::string_view>{}(std::string_view(reinterpret_cast<const char *>(seen.data()), seen.size() * sizeof(float))) | 1u;
 						} else {
 							coat.coat.clear();

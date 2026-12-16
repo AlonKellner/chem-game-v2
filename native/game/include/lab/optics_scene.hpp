@@ -429,6 +429,7 @@ struct OpticsPrint {
 	// (Stage 441, lab/coat.hpp) a coat drawn as a texture: its block's floats (coat::block; its strokes none), the pass
 	// reading it as dew's drops or frost's crystals at each place (its body's dash -2)
 	std::vector<float> coat;
+	std::vector<float> coat_held; // (Stage 518) its block about its own foot, as last drawn anew (coat::told_apart)
 };
 
 struct OpticsBody {
