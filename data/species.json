@@ -226,6 +226,8 @@
 		{"id": "nylon_66", "formula": "C12H22N2O2", "phase": "s", "density": 1.14, "thermo": {"hf_kj": 0, "cp": 329.2, "s0": 0}},
 		{"id": "pmma", "formula": "C5H8O2", "phase": "s", "density": 1.19, "thermo": {"hf_kj": 0, "cp": 137.0, "s0": 0}},
 		{"id": "pet", "formula": "C10H8O4", "phase": "s", "density": 1.39, "thermo": {"hf_kj": 0, "cp": 223.8, "s0": 0}},
+		{"id": "caesium_ion", "formula": "Cs+1", "phase": "aq", "ions": {"Cs+1": 1}, "volume_cm3": 21.331, "thermo": {"hf_kj": -258.28, "cp": -242.667, "s0": 133.05}},
+		{"id": "caesium_chloride", "formula": "CsCl", "phase": "s", "density": 3.988, "thermo": {"hf_kj": -443.04, "cp": 52.47, "s0": 101.17}},
 		{"id": "silver_iodide", "formula": "AgI", "phase": "s", "density": 5.68, "grain_um": 1.0, "dissolves": {"log_k": -16.08, "kj": 110}},
 		{"id": "silver_chromate", "formula": "Ag2CrO4", "phase": "s", "density": 5.623, "grain_um": 1.0, "dissolves": {"log_k": -11.59, "kj": 62}},
 		{"id": "barium_chromate", "formula": "BaCrO4", "phase": "s", "density": 4.559, "grain_um": 1.0, "dissolves": {"log_k": -9.67, "kj": 33}},

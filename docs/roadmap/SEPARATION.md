@@ -306,7 +306,8 @@ layers:
 - **What moves.** Pictures move; digests do not.
 - **What it lifts:** `picture_liquids_that`.
 
-**T-SEP-10, the ultracentrifuge.**
+**T-SEP-10, the ultracentrifuge.** Part 1 is Stage 508 (`docs/TDD_508_ULTRACENTRIFUGE.md`): the rotor, caesium chloride,
+`isopycnic`. Part 2: the scan, the protein and the two sedimentation experiments.
 - **The rotor.** A second row, about 100,000 g, in vacuum, refrigerated.
 - **The scan.** Absorbance and interference against radius, read by the device.
 - **Data:**

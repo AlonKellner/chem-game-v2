@@ -713,8 +713,11 @@ private:
 	// (Stage 426, GAME_SPEC §6 Its weight) a column's potential energy, J, its surface's height `surface` (m: as it is,
 	// where negative, and set to it), and what its process moved booked on gravity's edges against `before`
 	double column_breadth(const Column &col) const; // (Stage 532) the cross-section a film in it lies over
-	double column_potential(const Column &column, double &surface);
-	void weigh_column(const Column &column, double before, double surface, const std::vector<uint64_t> &revisions, double unweighed = 0.0);
+	// (Stage 508) `cooler`: its volumes read that many kelvin under its cells' temperatures
+	double column_potential(const Column &column, double &surface, double cooler = 0.0);
+	// its cells' mean temperature by their heat capacities, K
+	double column_warmth(const Column &column);
+	void weigh_column(const Column &column, double before, double warmth, double surface, const std::vector<uint64_t> &revisions, double unweighed = 0.0);
 	// (Stage 428, GAME_SPEC §6 The head in a column) each layer's head (CellMeta::head) kept from its column, as a step
 	// begins (what a command left) and before its settling (what its processes left)
 	void weigh_heads();
