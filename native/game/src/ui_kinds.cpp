@@ -574,12 +574,12 @@ void readout_centrifuge(Ui::Impl &ui, const KindReadout &o) {
 		ui.button(c.start, s.turning ? "stop" : "start", s.turning, 15);
 		ui.button(c.unload, "take a tube out", false, 15);
 		ui.button(c.slower, "-", false, 15);
-		ui.text(c.slower.x + 40, c.slower.y + 6, text_of("%.0f rpm", rpm), INK, 15);
+		ui.text(c.slower.x + 40, c.slower.y + 20, text_of("%.0f rpm", rpm), INK, 15);
 		ui.button(c.faster, "+", false, 15);
 		ui.button(c.shorter, "-", false, 15);
-		ui.text(c.shorter.x + 40, c.shorter.y + 6, seconds >= 7200.0 ? text_of("%.0f h", seconds / 3600.0) : seconds > 0.0 ? text_of("%.0f min", seconds / 60.0) : std::string("continuous"), INK, 15);
+		ui.text(c.shorter.x + 40, c.shorter.y + 20, seconds >= 7200.0 ? text_of("%.0f h", seconds / 3600.0) : seconds > 0.0 ? text_of("%.0f min", seconds / 60.0) : std::string("continuous"), INK, 15);
 		ui.button(c.longer, "+", false, 15);
-		y += 82;
+		y += 92;
 	}
 	// its speed and force, its time left, its lid, its balance, each place and what it holds
 	row(s.turning ? text_of("%.0f rpm, ", s.rpm) + text_of("%.0f x g", s.rcf) : std::string("still"), s.turning ? INK : DIM, 18);
@@ -595,10 +595,18 @@ void readout_centrifuge(Ui::Impl &ui, const KindReadout &o) {
 		row(text_of("its chamber in vacuum at %.0f C", *s.chamber_c), DIM, 15);
 	}
 	row(s.lid_open ? "lid open" : s.turning ? "lid shut, locked while it turns" : "lid shut", DIM, 15);
-	for (size_t p = 0; p < v.places.size(); ++p) {
-		const int held = v.places[p];
-		row(text_of("place %.0f: ", static_cast<double>(p + 1)) + (held >= 0 ? ui.view.items[static_cast<size_t>(held)].id : std::string("free")), held >= 0 ? INK : DIM, 15);
+	// each place and what it holds, two a row
+	for (size_t p = 0; p < v.places.size(); p += 2) {
+		std::string said;
+		bool any = false;
+		for (size_t q = p; q < std::min(p + 2, v.places.size()); ++q) {
+			const int held = v.places[q];
+			any = any || held >= 0;
+			said += (q > p ? ",   " : "") + text_of("place %.0f: ", static_cast<double>(q + 1)) + (held >= 0 ? ui.view.items[static_cast<size_t>(held)].id : std::string("free"));
+		}
+		row(said, any ? INK : DIM, 15);
 	}
+
 }
 
 // ------------------------------------------------------------- a refractometer, a density meter (Stage 474)

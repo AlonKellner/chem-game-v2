@@ -1724,7 +1724,16 @@ struct Ui::Impl {
 	// the readout's "+": a reading of the chosen item into the notebook (Stage 54)
 	std::vector<std::pair<std::string, Rect>> record_buttons() const;
 	static std::string record_name(const std::string &what) {
-		return what == "celsius" ? "+ T" : what == "ph" ? "+ pH" : what == "us_cm" ? "+ uS/cm" : what == "reads_g" ? "+ mass" : what == "kpa" ? "+ kPa" : what == "absorbance" ? "+ A" : "+ mL";
+		// (Stage 546: each by its own name: a multimeter's volts, a rotor's speed and an index all said mL)
+		static constexpr std::pair<const char *, const char *> NAMES[] = { { "celsius", "+ T" }, { "reading_c", "+ T" }, { "ph", "+ pH" }, { "us_cm", "+ uS/cm" }, { "reads_g", "+ mass" },
+			{ "kpa", "+ kPa" }, { "absorbance", "+ A" }, { "volts", "+ V" }, { "amps", "+ A" }, { "nm", "+ nm" }, { "rpm", "+ rpm" }, { "nd", "+ index" }, { "g_cm3", "+ density" },
+			{ "front_mm", "+ front" }, { "spread_mm", "+ spread" }, { "scan_mm", "+ radius" } };
+		for (const auto &[its, name] : NAMES) {
+			if (what == its) {
+				return name;
+			}
+		}
+		return "+ mL";
 	}
 
 	// ---- the debug panel (§13.6): the selected item from the inside

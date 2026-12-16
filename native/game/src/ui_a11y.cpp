@@ -2,6 +2,7 @@
 // made from the screen's own names (what Ui::locate finds), the rectangles they are found at and what is painted in
 // them; each element's group the screen's region it lies in; an element under an open panel, or on a layer a press
 // does not reach (the list over the lab, the closing question over everything), left out.
+#include "lab/scan.hpp"
 #include "ui_impl.hpp"
 #include "ui_kinds.hpp"
 
@@ -512,6 +513,18 @@ auto Ui::Impl::slider_at(const std::string &name, Rect &track, double &share, do
 		return false;
 	}
 	const std::string family = name.substr(0, colon + 1);
+	if (family == "scan:") { // (Stage 546) an analytical ultracentrifuge's plot: its cursor, a tenth of a millimetre a stop
+		const int of = item_index(name.substr(colon + 1, at - colon - 1));
+		ScanControls c;
+		if (!scan_rects(of, c)) {
+			return false;
+		}
+		const scan::Model &s = scan::model();
+		track = c.plot;
+		share = (view.items[static_cast<size_t>(of)].scan.mm - s.inner_mm) / (s.outer_mm - s.inner_mm);
+		stop = 0.1 / (s.outer_mm - s.inner_mm);
+		return true;
+	}
 	if (family != "valve:" && family != "cap:" && family != "nm:") {
 		return false;
 	}
@@ -552,6 +565,10 @@ auto Ui::Impl::slider_said(const std::string &name, double share) const -> std::
 		return std::string();
 	}
 	const ItemView &v = view.items[static_cast<size_t>(i)];
+	if (starts(name, "scan:")) {
+		const scan::Model &s = scan::model();
+		return text_of("%.1f mm from the axis", s.inner_mm + share * (s.outer_mm - s.inner_mm)) + (v.absorbance ? text_of(", absorbance %.3f", *v.absorbance) : std::string());
+	}
 	if (slider_kind(v.kind) != nullptr) {
 		return text_of("%.0f nm", nm_at(share));
 	}
