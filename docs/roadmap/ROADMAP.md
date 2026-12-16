@@ -327,6 +327,7 @@ shown for approval. What the sessions at work asked of the order is `PACKS.md` �
 | T-GEN-10 | Optics defaults (Δ, the picture) | M | T-FND-2; Stages 457, 460 | R-GEN-1 |
 | T-GEN-11 | The any-combination gate: the survey, the oracles, the blind survey (Bit) | M | T-GEN-4; T-PACK-7 | R-GEN-3, R-GEN-4 |
 | T-GEN-12 | The player's side: names, the "estimated" mark, a level's rule, a new substance by formula (T-ED-6's fictional reagents) | M | T-GEN-4 | R-GEN-2, R-ED-3 |
+| T-GEN-13 | Real gases: a cubic equation of state, the critical point, supercritical fluids; with vessels that hold the pressure (Δ) | L | T-FND-6, T-GEN-2 | R-GEN-1 |
 | T-PACK-1 | `chem-pack/1`: the manifest, namespaced ids, the pack set as identity (Bit) | M | — | R-PACK-1, R-PACK-4 |
 | T-PACK-2 | The bake (Bit) | L | T-FND-2, T-FND-3, T-PACK-1 | R-PACK-1, R-PACK-2 |
 | T-PACK-3 | Patches (Bit) | S–M | T-PACK-2 | R-PACK-2 |

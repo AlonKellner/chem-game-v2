@@ -2,7 +2,7 @@
 
 **Stage:** 466 (2026-12-14), docs only. The user asked for the track and approved its plan on 2026-12-14. Each
 stage's scope is still the user's when it is taken. Requirements: `REQUIREMENTS.md`, R-GEN-1 to R-GEN-4 (source U8).
-Stages: `ROADMAP.md`, T-GEN-1 to T-GEN-12, on the foundations T-FND-1 to T-FND-7 it shares with `PACKS.md`.
+Stages: `ROADMAP.md`, T-GEN-1 to T-GEN-13, on the foundations T-FND-1 to T-FND-7 it shares with `PACKS.md`.
 
 It describes main at 43d2fd9b (GAME_SPEC 0.461.0). Nothing here is built.
 
@@ -213,6 +213,7 @@ on alum and the bell jar, the two slowest experiments.
 | T-GEN-10 | **Optics defaults:** the molar refractions Stage 460's model lacks; a salt's colour from its ions'; a powder by Stage 457's law in three classes; an index that follows composition moves a body's shape key only where the picture would move | Δ, the picture | M | T-FND-2; Stages 457 and 460 landed |
 | T-GEN-11 | **The any-combination gate:** the survey, the oracles' scores, the blind survey. It starts with T-GEN-4 and grows with each stage; on dispatch and nightly, never per land | Bit | M | T-GEN-4 (the blind survey: T-PACK-7) |
 | T-GEN-12 | **The player's side:** generated names; an "estimated" mark with method and error in readouts, about cards, the inspector and the trust page; a level's rule `chemistry: measured_only`; "a new substance by formula" in the author mode (T-ED-6's fictional reagents, now estimated) | — | M | T-GEN-4 |
+| T-GEN-13 | **Real gases:** an equation of state for a gas (a cubic one, Peng and Robinson's or Soave's, from each species' critical point, estimated where none is measured) in place of the ideal law: a critical point, supercritical fluids, liquid carbon dioxide, a compressed gas's volume and heat right past some ten bar. One potential for the gas and its liquid, so the second law holds. With it, vessels that hold the pressure (a gas cylinder, an autoclave), or nothing in the lab shows it: glassware bursts at 1 to 3 bar. Asked of T-GEN-2 (Stage 532), put here by the user, 2026-12-16 | Δ | L | T-FND-6, T-GEN-2 |
 
 ## 6. What every stage keeps
 

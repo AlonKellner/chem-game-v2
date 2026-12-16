@@ -29,7 +29,8 @@ Every pair this stage makes boils, melts and sublimes by the pressure it stands 
   `test_ice.cpp` now holds ice to Clapeyron's slope, 0.0075 K colder an atmosphere, to 50 atmospheres. It passed as the
   kernel stood.
 - **Not covered: a real gas.** Every gas is ideal, so there is no critical point. Glassware bursts at 1 to 3 bar, where that
-  is sound. Liquid carbon dioxide (some 60 bar at room temperature) needs an equation of state of its own: a stage apart.
+  is sound. Liquid carbon dioxide (some 60 bar at room temperature) needs an equation of state of its own:
+  T-GEN-13, put on the roadmap by the user (2026-12-16).
 
 ## 4. The scope
 
