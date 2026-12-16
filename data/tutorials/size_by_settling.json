@@ -1,0 +1,175 @@
+{
+	"format": "chem-tutorial/1",
+	"note": "An experiment (GAME_SPEC §6 Sizes settling; Stage 522, T-SEP-12; docs/CURRICULUM.md) on data/benches/size_by_settling.json: the sizes of a mixed powder from how long each takes to fall out of a beam. Polystyrene beads of 90, 40 and 18 um (a half, three tenths and a fifth of the weight) stirred up in a cuvette and left: the absorbance at 600 nm falls in three steps as the last bead of each size passes the beam, 23 mm under the surface. Stokes' law turns each time into a diameter, and the steps' heights, each times its diameter, into the shares by weight.",
+	"title": "Experiment: sizes by settling",
+	"bench": "../benches/size_by_settling.json",
+	"steps": [
+		{
+			"part": "Predict",
+			"title": "Your guess",
+			"text": "The beaker holds plastic beads of three sizes. One bead is 90 um across, another 40 um. How many times as long does the smaller one take to fall the same depth of water? Type your guess, then click \"predict\".",
+			"why": "Guessed first, it is kept as you made it. The report asks for it again once you have measured it.",
+			"checks": [
+				{"text": "a prediction made", "when": {"predicted": 1}}
+			],
+			"play": [
+				{"click": "predict:0"},
+				{"type": "5"},
+				{"click": "predict:make"}
+			]
+		},
+		{
+			"part": "1: The beam",
+			"title": "Blank on water",
+			"text": "Pick up the cuvette \"water, the blank\" and click the spectrophotometer. Right-click the spectrophotometer and click \"blank\".",
+			"why": "The instrument now reads 0 for water and glass. What it reads from here on is the beads alone.",
+			"checks": [
+				{"text": "the blank in the well", "when": {"item": "spec", "under": "blank"}},
+				{"text": "it reads 0.000", "when": {"quantity": {"item": "spec", "what": "absorbance"}, "compare": "between", "values": [-0.0005, 0.0005]}}
+			],
+			"play": [
+				{"drag": ["item:blank", "item:spec"]},
+				{"click": "item:spec"},
+				{"click": "blank:spec"}
+			]
+		},
+		{
+			"title": "The other cuvette in",
+			"text": "Set the blank aside on the bench, and put the cuvette \"water, for the beads\" in the well.",
+			"checks": [
+				{"text": "the cuvette for the beads in the well", "when": {"item": "spec", "under": "sample"}}
+			],
+			"play": [
+				{"drag": ["item:blank", "square:22,23"]},
+				{"drag": ["item:sample", "item:spec"]}
+			]
+		},
+		{
+			"title": "Beads in, stirred",
+			"text": "Pick up the beaker of beads, click the cuvette, and click \"tip in the solid\". Right-click the cuvette and click \"stir\".",
+			"why": "Stirred, every size is spread through the whole depth. The beads do not absorb: they scatter light out of the beam, so it reads an absorbance.",
+			"checks": [
+				{"text": "the beads in the cuvette", "when": {"item": "beads", "species": "polystyrene", "below_g": 0.0001}},
+				{"text": "stirred", "when": {"item": "sample", "stirred": true}}
+			],
+			"play": [
+				{"drag": ["item:beads", "item:sample"]},
+				{"click": "panel:tip:solid"},
+				{"click": "item:sample"},
+				{"click": "stir:sample"}
+			]
+		},
+		{
+			"title": "Stirred up",
+			"text": "Wait until no beads lie on the floor.",
+			"checks": [
+				{"text": "all held up", "wait": true, "when": {"quantity": {"item": "sample", "what": "suspended"}, "compare": "above", "value": 95}}
+			]
+		},
+		{
+			"part": "2: Let them fall",
+			"title": "Stop the stirrer",
+			"text": "Right-click the cuvette and click \"stir\" again to stop it.",
+			"checks": [
+				{"text": "the stirrer stopped", "when": {"item": "sample", "stirred": false}}
+			],
+			"play": [
+				{"click": "item:sample"},
+				{"click": "stir:sample"}
+			]
+		},
+		{
+			"title": "Until the water is still",
+			"text": "Wait until the water stands still, some 20 seconds.",
+			"why": "While the water still turns it carries the beads round, and they stay mixed. They begin to fall together when it has come to rest: that is the moment to time from.",
+			"checks": [
+				{"text": "the water at rest", "wait": true, "when": {"item": "sample", "turning": false}}
+			]
+		},
+		{
+			"title": "Log the absorbance",
+			"text": "Right-click the spectrophotometer and click \"+ A\". Open the notebook, log it every 5 s, and close the notebook.",
+			"why": "The first entry marks the start.",
+			"checks": [
+				{"text": "the absorbance logged", "when": {"item": "spec", "logging": "absorbance"}}
+			],
+			"play": [
+				{"click": "item:spec"},
+				{"click": "record:spec:absorbance"},
+				{"click": "notebook"},
+				{"click": "notebook:log:5"},
+				{"click": "notebook"}
+			]
+		},
+		{
+			"title": "The first step",
+			"text": "Wait for the absorbance to drop. It holds steady, then falls at once, after some two minutes.",
+			"why": "The beam crosses the cuvette 23.3 mm under the surface. It reads the same for as long as beads of every size pass through it from above. The largest fall fastest: when the last of them, the ones that began at the surface, pass the beam, what they scattered is gone.",
+			"checks": [
+				{"text": "under 1.05", "wait": true, "when": {"quantity": {"item": "spec", "what": "absorbance"}, "compare": "below", "value": 1.05}}
+			]
+		},
+		{
+			"title": "The second",
+			"text": "Wait for the next drop, some nine minutes after the start. You can run the clock faster.",
+			"why": "The middle size has gone by. Only the smallest are left in the beam.",
+			"checks": [
+				{"text": "under 0.75", "wait": true, "when": {"quantity": {"item": "spec", "what": "absorbance"}, "compare": "below", "value": 0.75}}
+			]
+		},
+		{
+			"title": "The last",
+			"text": "Wait until the beam is clear, some three quarters of an hour after the start. Then plot the absorbance against time in the notebook.",
+			"why": "Each step down is one size. Its time gives the diameter; its height says how much of the beam that size was blocking.",
+			"checks": [
+				{"text": "the last beads past the beam, and it reads clear", "wait": true, "when": {"all": [{"quantity": {"item": "spec", "what": "absorbance"}, "compare": "below", "value": 0.2}, {"quantity": {"item": "sample", "what": "suspended"}, "compare": "below", "value": 7.5}]}}
+			]
+		}
+	],
+	"report": [
+		{
+			"label": "the largest beads",
+			"unit": "um",
+			"truth": "90",
+			"answer": "1e6 * sqrt(18 * 0.001002 * 0.0233 / (51.8 * 9.81 * (x_below(time, spec.absorbance, 1.05) - x_start(time, spec.absorbance))))",
+			"tolerance": 0.08,
+			"relative": true,
+			"why": "Stokes: a bead falls at v = (its density less the water's) g d^2 / (18 x viscosity). With v = 23.3 mm / t, d = sqrt(18 x 0.001002 Pa s x 0.0233 m / (51.8 kg/m3 x 9.81 m/s2 x t))."
+		},
+		{
+			"label": "the middle ones",
+			"unit": "um",
+			"truth": "40",
+			"answer": "1e6 * sqrt(18 * 0.001002 * 0.0233 / (51.8 * 9.81 * (x_below(time, spec.absorbance, 0.75) - x_start(time, spec.absorbance))))",
+			"tolerance": 0.06,
+			"relative": true,
+			"why": "The same, with the second step's time."
+		},
+		{
+			"label": "the smallest",
+			"unit": "um",
+			"truth": "18",
+			"answer": "1e6 * sqrt(18 * 0.001002 * 0.0233 / (51.8 * 9.81 * (x_below(time, spec.absorbance, 0.2) - x_start(time, spec.absorbance))))",
+			"tolerance": 0.06,
+			"relative": true,
+			"why": "The same, with the third step's time."
+		},
+		{
+			"label": "how many times as long the 40 um beads take as the 90 um ones",
+			"unit": "",
+			"truth": "5.06",
+			"answer": "(x_below(time, spec.absorbance, 0.75) - x_start(time, spec.absorbance)) / (x_below(time, spec.absorbance, 1.05) - x_start(time, spec.absorbance))",
+			"tolerance": 0.5,
+			"predict": true,
+			"why": "The speed goes as the diameter squared: (90 / 40)^2 = 5.06."
+		},
+		{
+			"label": "the largest beads' share of the weight",
+			"unit": "",
+			"truth": "0.50",
+			"answer": "90 * (at(spec.absorbance, time, x_start(time, spec.absorbance) + 50) - at(spec.absorbance, time, x_start(time, spec.absorbance) + 300)) / (90 * (at(spec.absorbance, time, x_start(time, spec.absorbance) + 50) - at(spec.absorbance, time, x_start(time, spec.absorbance) + 300)) + 40 * (at(spec.absorbance, time, x_start(time, spec.absorbance) + 300) - at(spec.absorbance, time, x_start(time, spec.absorbance) + 1500)) + 18 * at(spec.absorbance, time, x_start(time, spec.absorbance) + 1500))",
+			"tolerance": 0.04,
+			"why": "A bead takes light out of the beam by its area, d^2, and weighs by its volume, d^3: so a size's weight is as the height of its step times its diameter. The largest beads are half of the weight, and make the smallest step."
+		}
+	]
+}
