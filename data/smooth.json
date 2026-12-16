@@ -1,0 +1,16 @@
+{
+  "format": "chem-smooth/1",
+  "note": "What is declared to change at once (GAME_SPEC §12.8, §18 SM1; Stage 526): rare, each by the name the game knows its cause by, with why. A frame of a tick in which one of these fired is reported as excluded; anything else that changes at once is a violation.",
+  "excluded": [
+    {
+      "id": "room_lights",
+      "what": "The room's lights switched to another level.",
+      "why": "A switch is a switch: the lights' level is the player's click, and a lamp's own rise is faster than a tick of the lab's clock. What is lit keeps its picture (a share of the room's white); what glows of its own stands brighter or dimmer against it at once."
+    },
+    {
+      "id": "displays",
+      "what": "An instrument's display: a balance's or a meter's screen, a thermal camera's.",
+      "why": "What a display shows is symbols, digits and a picture made for reading, and a real display puts a new reading up whole. Its pixels are not judged; how many differed on one is counted in each walk's report."
+    }
+  ]
+}

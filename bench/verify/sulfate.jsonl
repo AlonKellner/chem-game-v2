@@ -12,17 +12,17 @@
 {"digest":"d5775a393bdf8cd2a0ff0c6ba71f3411b9979a61ec5afaaa52422d5d56f7bed6","do":"step 12: Again","i":11,"step":3038}
 {"digest":"f9adbec24682bc969fcdd328b1f158f1912eea626c2985441da103c39c37d217","do":"step 13: Until it has run through","i":12,"step":3327}
 {"digest":"feb4aae7ab43aaa3084e3581fbb3adc06dd5df74110b82f237fce2e88f6c5c0b","do":"step 14: The rest of the solid","i":13,"step":3337}
-{"digest":"a3119a522620d00cbdbe68013468f0a2a5fd72b8c30d26b127c5acc842c21ffc","do":"step 15: Until it has run through","i":14,"step":3452}
+{"digest":"2c6992d91ba02028637b80e876f4bbf443136be9a27679528c90556c68479211","do":"step 15: Until it has run through","i":14,"step":3452}
 {"digest":"0f55e2457b7f7f17b349161535e071a55de99558f196eaf5103abbbd23497850","do":"step 16: Washed","i":15,"step":3496}
-{"digest":"b2041e81a49a6ee57e709212ee94cbd9a90244ceb90a05bd8950d371fad6e740","do":"step 17: Until it has run through","i":16,"step":3684}
+{"digest":"a57430d095cd123749ae73983a0d0077e9252567bd2c9ef3f38cad1a064f1706","do":"step 17: Until it has run through","i":16,"step":3684}
 {"digest":"2d462f35b814427eb3fef154e7703342183f705eceac33f1d0cda95ed6b4b1f9","do":"step 18: Washed again","i":17,"step":3721}
-{"digest":"f56eea11f4ba2cb7b3d03f0ca358cad773a770dda93f0b704915c8217f4b020c","do":"step 19: Until it has run through","i":18,"step":3887}
-{"digest":"6b68e26615e06344dbc2decce02b072c3e3dcf14f39295d1f878165d97bbc18e","do":"step 20: Into the oven","i":19,"step":3887}
-{"digest":"dab7496f1f06ebd56188e16b9a9310866182b6a3e62eac438ba9ebd83925e392","do":"step 21: Until it is dry","i":20,"step":29442}
-{"digest":"0730708bbdf638097b2add3bfc19f4d89e5c07ceef4a9f74e0eadc07a733b363","do":"step 22: Out, to cool","i":21,"step":34652}
-{"digest":"e735d7ac62ce673c9604acc23a2de96376d306bffb81cd76b69a8ccb4fe38840","do":"step 23: Weighed","i":22,"step":34652}
-{"digest":"dea0ac2a99845ee0933d4b22bc6ec0d5b09dc10a27fd8499a257c3595100e6d3","do":"step 24: Again, to constant mass","i":23,"step":34652}
-{"digest":"1125520766cd3d513d7b36aeec9655a5f8fb49cc97ce89759cc070031668261b","do":"step 25: Warmed again","i":24,"step":34786}
-{"digest":"544846fddd69dea4953dba77f4eea930897992cb0edeca5499be633ab984c147","do":"step 26: Out, to cool again","i":25,"step":35460}
-{"digest":"4a6a826814f09ef00babd8f84c46070a794d89fc06f2ab6cb9f57f06e2bbad71","do":"step 27: Weighed again","i":26,"step":35460}
-{"digest":"4a6a826814f09ef00babd8f84c46070a794d89fc06f2ab6cb9f57f06e2bbad71","do":"the report","i":27,"step":35460}
+{"digest":"1599156d031ebaab0c5b84c7e171cf905b39000743753b4e7140d228514c6445","do":"step 19: Until it has run through","i":18,"step":3887}
+{"digest":"adca11ab012ade6f770b3e342479eb5358e564cef1a318716e947116e007cd35","do":"step 20: Into the oven","i":19,"step":3887}
+{"digest":"274f7a792e71c137e9cfdb019add7bda29fe3a051d623f5c3361a867569942b5","do":"step 21: Until it is dry","i":20,"step":29442}
+{"digest":"9d54cf6ca901d977288852709282d711a04f812128689bad2ecda9b81c889eb9","do":"step 22: Out, to cool","i":21,"step":34652}
+{"digest":"08cba1f6230b4a79f2d22ace30a91f536848a439bef3f7a64dd43bb63418a8bf","do":"step 23: Weighed","i":22,"step":34652}
+{"digest":"9cb03ddd3cab503f6653e4c6a6f222c900589f321f99282d318b6850ec8fba9b","do":"step 24: Again, to constant mass","i":23,"step":34652}
+{"digest":"0c4702da58a443561211d34242db046f35c756a62ae2eb3227102c74a3efd528","do":"step 25: Warmed again","i":24,"step":34786}
+{"digest":"c3aca46c872322a3cc6b56d83d5b2f2022d02100f1b64283cc7aeef7ee3126ba","do":"step 26: Out, to cool again","i":25,"step":35460}
+{"digest":"13e5efa349b32b4ba0a6ff01b8129ca834903535b5023193684bf7f6ef01d9f6","do":"step 27: Weighed again","i":26,"step":35460}
+{"digest":"13e5efa349b32b4ba0a6ff01b8129ca834903535b5023193684bf7f6ef01d9f6","do":"the report","i":27,"step":35460}

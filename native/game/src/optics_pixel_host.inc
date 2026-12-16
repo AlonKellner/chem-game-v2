@@ -161,6 +161,8 @@ static int limit_one_way = limit_asked("LAB_ONE_WAY", 1, 0, 8);
 // lifts' tag: what a pixel keeps of its rays is another lift's where the tag moved
 static int limit_tag = 0;
 #define OPTICS_LIMITS_TAG limit_tag
+static real limit_share = 1.0; // (Stage 521) how much of the screen has taken the last lift up
+#define OPTICS_LIFT_SHARE limit_share
 #define OPTICS_LIMITS_LIVE 1 // (the meetings and the turnings back read where they are used, not once as the build begins)
 #endif
 #define OPTICS_THREAD thread_local
