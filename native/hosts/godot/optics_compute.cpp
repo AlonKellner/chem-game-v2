@@ -1553,7 +1553,12 @@ void OpticsCompute::upload(const cg_optics &optics) {
 		// 768 MB; LAB_KEPT_WHOLE=0: the screen's too, for timing)
 		static const bool whole = std::getenv("LAB_KEPT_WHOLE") == nullptr || std::atoi(std::getenv("LAB_KEPT_WHOLE")) != 0;
 		const bool own = whole && programs_ == nullptr;
-		give(own && kept_.is_valid() ? std::min(kept_most_, kept_capacity_ / KeptTiles::RECORDS) : own ? std::min(kept_most_, KeptTiles::most_slots(0, RECORD)) : kept_most_);
+		// (Stage 549: a pool just grown gives its new slots some tiles a frame, as many pixels as a frame traces of a view
+		// come to rest: a pixel newly given a record is traced at once, and a hundred thousand of them held a frame 36 ms)
+		constexpr int64_t GIVEN = 192;
+		const int64_t room = kept_.is_valid() ? kept_capacity_ / KeptTiles::RECORDS : KeptTiles::most_slots(0, RECORD);
+		kept_given_ = kept_given_ == 0 ? room : std::min(room, kept_given_ + GIVEN);
+		give(own ? std::min(kept_most_, kept_given_) : kept_most_);
 		if (const int64_t records = kept_tiles_.needed() * KeptTiles::RECORDS; !kept_.is_valid() || records > kept_capacity_) {
 			unbind();
 			const int64_t had = kept_.is_valid() ? kept_capacity_ : 0;
@@ -1603,7 +1608,6 @@ void OpticsCompute::upload(const cg_optics &optics) {
 				kept_ = growing_;
 				kept_capacity_ = growing_capacity_;
 				growing_ = godot::RID();
-				give(std::min(kept_most_, kept_capacity_ / KeptTiles::RECORDS));
 				told("grown to", kept_capacity_);
 			}
 		}

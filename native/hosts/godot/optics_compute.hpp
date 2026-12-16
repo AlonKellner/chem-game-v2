@@ -172,6 +172,7 @@ private:
 	godot::RID kept_;
 	int64_t kept_capacity_ = 0; // records
 	godot::RID growing_; // (Stage 549) a larger pool, filled a piece a frame beside it
+	int64_t kept_given_ = 0; // the slots it gives tiles so far (all it has, but just after it has grown)
 	int64_t growing_capacity_ = 0, growing_filled_ = 0; // records
 	godot::RID relay_; // the sensor displays' pixels' records (Stage 46)
 	int64_t relay_capacity_ = 0, relay_pool_ = -1;
