@@ -1,38 +1,38 @@
 {"digest":"de3f7e331009476535a1ff21cde569734f44e7af4520e8953a0be757994bfa00","do":"step 1: Your guess","i":0,"step":0}
 {"digest":"51c16d42eae54481f304dcd6cdcfc4dbfe53f683938b3ad5ecb5dca20295db6d","do":"step 2: The empty crucible weighed","i":1,"step":0}
 {"digest":"de3f7e331009476535a1ff21cde569734f44e7af4520e8953a0be757994bfa00","do":"step 3: Off the balance","i":2,"step":0}
-{"digest":"1bd4df8c584a345f8b8c9c1da42693f352c70bfaa94f4efb97c057d65718668e","do":"step 4: Ammonia","i":3,"step":38}
-{"digest":"a546f92ed5087a942d19bbcd7e893b91c83fb61fca692cecd68fc9ee7d3fc206","do":"step 5: Water","i":4,"step":82}
-{"digest":"82a4b3c47c9338fea78abf8a1f81885a4980e1d07d528c0a71736baced9b35f7","do":"step 6: Deep blue","i":5,"step":707}
-{"digest":"376444e34806dc44b66d2924d59ec7ff20a5db89cf3039c4c25fb896ef84583f","do":"step 7: Ethanol","i":6,"step":790}
-{"digest":"1555fe4e64ecc2593d40fe01e14cb68ee1964f671efde3503fa6c67c7f727327","do":"step 8: Into the ice bath","i":7,"step":790}
-{"digest":"e50d9b3d8ac83495311e3ddb5773665ffbb56e67f38af39b4f15c237b77a68de","do":"step 9: Crystals","i":8,"step":3969}
-{"digest":"02a5dc5280b94f220b0de12d9a9348e7ee40da5ccb85e5c53c5e33e86eca56fa","do":"step 10: The crucible on the suction flask","i":9,"step":3969}
-{"digest":"226350d985265eb6b6cc2ae3b68d4821b67775b1e64159892ae51f28ff13e886","do":"step 11: Out of the bath","i":10,"step":3969}
-{"digest":"52076a1a0a5feacded088dc16c235a730fb689a750314f0a82778e6f7a61decb","do":"step 12: Pour it through","i":11,"step":4021}
-{"digest":"0c662549febb90c52cdb6fbed94470aec8990864687d6c36877940cb4ffb94a4","do":"step 13: Until it has run through","i":12,"step":4370}
-{"digest":"71eb54d9775a04959f4e83b84d142ae8f85f84248309720e3526c93d1f47fbd6","do":"step 14: The rest","i":13,"step":4414}
-{"digest":"7018844bcdfd0cfa8145ee970c52ca60d1f1ad5d08523ea5531b3e4aa9f79890","do":"step 15: Until it has run through","i":14,"step":4993}
-{"digest":"6866a2eedcd4354abe978faef9ed24565780cda648acb547e5ab127ee15203ac","do":"step 16: Washed","i":15,"step":5035}
-{"digest":"095cfabb1528b680c1261813f3a07a2a596ff801f1544564855baa6bda5e62e7","do":"step 17: Until it has run through","i":16,"step":5265}
-{"digest":"48903fee84ecfa0c4b0f6651e89f84b108e35229d11e752bbc0064c7ec9460d7","do":"step 18: Washed with ethanol","i":17,"step":5306}
-{"digest":"5a371c6e9485cb1b680394ea219c105fc6b0bfe1f6897dcf06587a5f6c34bd1a","do":"step 19: Until it has run through","i":18,"step":5513}
-{"digest":"14d5877df9c70e3b2ea323ce47333ae9837edce727dafb187bf269dc03e0b7fc","do":"step 20: Washed with acetone","i":19,"step":5555}
-{"digest":"1bb3b9f099f27f2d708826574d27927233b74eb5a4a290d3cf6fe1afaca551d4","do":"step 21: Until it has run through","i":20,"step":5843}
-{"digest":"d7d7e2a6c97de8d3986e15840bf95a589af2891e4f6883ef780bb56068fa29dc","do":"step 22: Dry on the suction","i":21,"step":16518}
-{"digest":"6ba6beeb1d77c9f25fae741883d8c6e355bbd39d368c097ac6741b7c4331b8ca","do":"step 23: Back to the room's temperature","i":22,"step":21867}
-{"digest":"b37421a0a5c314849b00017a515044e52c010c4d38497493c27b03f43ba2df6d","do":"step 24: Weighed","i":23,"step":21867}
-{"digest":"45e4978edb9c3ef0c5dca8b66e7ab9dcf05594b4199530e828988d61c423057b","do":"step 25: Off the balance","i":24,"step":21867}
-{"digest":"f1cc4df2cef2f1f50b91dc5de54cc85e387ad22633e7e05b8c8392df7609854c","do":"step 26: The volumetric flask, tared","i":25,"step":21867}
-{"digest":"cac0668ce8da9b52ede832fea1dd5cc762ad9f253b42651404e234a1b9d9bee5","do":"step 27: About 0.3 g of your salt","i":26,"step":21867}
-{"digest":"14b8126b4321ee6393683ba4c281cc7cd9c6b5035bd12f4df6ca97eab8c647ac","do":"step 28: Dissolved in ammonia","i":27,"step":22055}
-{"digest":"084972de3e7e9d59136b95045a285d3a4534a9db4e82745ce24a67d289cbd2b8","do":"step 30: To the mark","i":28,"step":22055}
-{"digest":"3f8f9ca6f3be7782d8bc1f0f4e273f750caf868748dda2a73655362e866ca91a","do":"step 31: A cuvette of it","i":29,"step":22076}
-{"digest":"6da907a0a138922800ca3426a9969dbdcd4e02053c9bec55078c8e44302d2c07","do":"step 32: The spectrophotometer","i":30,"step":22076}
-{"digest":"65cd362e0be181665335a189e8b24f1cad09b154ce08c32072045163a2bbc1f2","do":"step 33: The blank","i":31,"step":22076}
-{"digest":"e4cb0988aa95ebbd8475ed2e53f3dd5b7e0be01652682224dedd06a68761f573","do":"step 34: The 0.0050 M standard","i":32,"step":22076}
-{"digest":"379fc59f80533e7eefab82a34732d569d5b905530523d5347d2008e7ad36ec2b","do":"step 35: The 0.0100 M standard","i":33,"step":22076}
-{"digest":"81cc6799f434d607c0bf29b8042432a8da2a6d1f024c74a290fa2dae4d52f648","do":"step 36: The 0.0150 M standard","i":34,"step":22076}
-{"digest":"fec86487898c7e907a77e6b9c6b2c9e21533ec8dfa90cdca911a819b3b04529f","do":"step 37: The 0.0200 M standard","i":35,"step":22076}
-{"digest":"f26b2f97704ee54e8bbcdbfb499ce062eaa45eca0226357463b986fd7bd8f27d","do":"step 38: Your sample","i":36,"step":22076}
-{"digest":"f26b2f97704ee54e8bbcdbfb499ce062eaa45eca0226357463b986fd7bd8f27d","do":"the report","i":37,"step":22076}
+{"digest":"273b16a1892ef99ad94ccbec3adfadd48bbde31c68e67faa7cc42778c2df37e2","do":"step 4: Ammonia","i":3,"step":38}
+{"digest":"1475242b0106c1aabe00d8726c2e5f0fe6c1b429d72909c0c57518161c10ce57","do":"step 5: Water","i":4,"step":82}
+{"digest":"c57eccb5c6df94e858aaf1180d7ce28b7ee970a50564d9bebae14963b585c9b5","do":"step 6: Deep blue","i":5,"step":677}
+{"digest":"a8949e106ae9c35d4624d991388db640d23a3e5d7a5454a6c1723996054bc107","do":"step 7: Ethanol","i":6,"step":760}
+{"digest":"7ea475e576f219464e507f81482d6dfbf7c14be16f790b529551897ff580b776","do":"step 8: Into the ice bath","i":7,"step":760}
+{"digest":"a47591696ebfbd3eeb060ea34d659c4224792549d43e775253211d93dadb6aa0","do":"step 9: Crystals","i":8,"step":3939}
+{"digest":"617cf6b72b0833a27f91e46de9427ec563302b59d478e149f3d39d3d56a651e7","do":"step 10: The crucible on the suction flask","i":9,"step":3939}
+{"digest":"9d39761a2c96a11217ffc45493ce773a5451533814c92b4f50eb2e4922519790","do":"step 11: Out of the bath","i":10,"step":3939}
+{"digest":"d147858bd7af56b0ecfa8bccc758bf1279dd2c5af7f2a6b72fb0272deafc0f34","do":"step 12: Pour it through","i":11,"step":3991}
+{"digest":"dbcf5f2ffb450bf2d84e5ac65bf4d7158138d200230d52a2b157f4b7193149f7","do":"step 13: Until it has run through","i":12,"step":4239}
+{"digest":"094d4a7d8187a3587e59057dd439e8ab2c9feff97ba9a60f1310f49761111c1f","do":"step 14: The rest","i":13,"step":4283}
+{"digest":"8106a37776946a26956d8b227e6f0600b9705d161d5f1e9347924f0bac8ce7cb","do":"step 15: Until it has run through","i":14,"step":4862}
+{"digest":"b68ac1e9cd7b482a0ed87e8503c98fe86cda1d7ec4b409f0d7b1d298cc1c1474","do":"step 16: Washed","i":15,"step":4904}
+{"digest":"a2288d27114d8d95f5c69bfe0d7297d88d9a0ac1a0f53c82eb58c9eb5c01b432","do":"step 17: Until it has run through","i":16,"step":5133}
+{"digest":"ea3e96bfe384c65f29e96bcfe8aa5a4c91a2185cb39d0aa824e6eed13cd3ae73","do":"step 18: Washed with ethanol","i":17,"step":5174}
+{"digest":"06f76575340fa0b6324cc4175434a81d9a30f1cd741dbfc1f79ce8c23ac7abe2","do":"step 19: Until it has run through","i":18,"step":5381}
+{"digest":"31ccdf3735065c7249ac7cdbbda746ec885952f804ec461409bb8540eec748e3","do":"step 20: Washed with acetone","i":19,"step":5423}
+{"digest":"2bb60579b3e1ed5c33f7197a79b5c162747664a908978abdaa85ac84ddd3ff95","do":"step 21: Until it has run through","i":20,"step":5626}
+{"digest":"394f49e1e66ea3823834c2041a4ef1956794de2ecaf5bdeaa60d6cdda66c3aab","do":"step 22: Dry on the suction","i":21,"step":16305}
+{"digest":"b63c4fe7624e28ee41e9509aca9ff98e7444547e507cfa2a5537b56b2cfc2aa6","do":"step 23: Back to the room's temperature","i":22,"step":21654}
+{"digest":"a077c3c07df33bf4fdc8ed05fc42f07892582773f98da98d1f6b03767552510a","do":"step 24: Weighed","i":23,"step":21654}
+{"digest":"f8b08e55c56c7b3916034888ea11c575fae1266fda0e92c02b1e91a4da59fb7d","do":"step 25: Off the balance","i":24,"step":21654}
+{"digest":"5665cedc8125da4c6fd4998687678c96cda29512fee23d21689a0bca2b37d5a7","do":"step 26: The volumetric flask, tared","i":25,"step":21654}
+{"digest":"43c672e6dd8eccef43fa9f67aa6279172e03f7028625bc4f6c2d26e2d5692948","do":"step 27: About 0.3 g of your salt","i":26,"step":21654}
+{"digest":"a84838216d35ace35abc8a62e442fff87affa4d88dbd0e6d4177a6c1697f5144","do":"step 28: Dissolved in ammonia","i":27,"step":21842}
+{"digest":"e23d30fc7721fbe7df4023dcd852a3c31ed4bcac7c3f29e899d9f923e85450c3","do":"step 30: To the mark","i":28,"step":21842}
+{"digest":"56602e7d105ec2621aa1ac7814be9b35fd9c42b4d60b2803d8cce395f05f3f3c","do":"step 31: A cuvette of it","i":29,"step":21863}
+{"digest":"665c461f51b20efd3b0781c3e5352edbefc29679173a657bd38b817074224b50","do":"step 32: The spectrophotometer","i":30,"step":21863}
+{"digest":"f2d9fd4bf5ed0887ae3997111754b0e2037faa5c2c0b14b43864b1b25ae674bb","do":"step 33: The blank","i":31,"step":21863}
+{"digest":"02b0394bcea7d6b8b58bea6d70147797283087884f914303d63f3c21a41a2bc0","do":"step 34: The 0.0050 M standard","i":32,"step":21863}
+{"digest":"47764f48d9c4740f484fb66c677f7c0df1f0647f9aeacc9165fe4ad975e4f91c","do":"step 35: The 0.0100 M standard","i":33,"step":21863}
+{"digest":"89605cbd71cc4c83a9803dba01eb2a28c6cd6b287882767873629ac8d441a782","do":"step 36: The 0.0150 M standard","i":34,"step":21863}
+{"digest":"20c093c3a5c6b15cdcb0caf5c5436159dc5fa2c8edef9e252b3d37a8bef730a9","do":"step 37: The 0.0200 M standard","i":35,"step":21863}
+{"digest":"73fda91c9a76acd74496fa133ec74215e11bf4da23c7f8d27939d7fccc117def","do":"step 38: Your sample","i":36,"step":21863}
+{"digest":"73fda91c9a76acd74496fa133ec74215e11bf4da23c7f8d27939d7fccc117def","do":"the report","i":37,"step":21863}
