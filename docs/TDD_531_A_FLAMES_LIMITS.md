@@ -41,7 +41,7 @@ A lab Bunsen (13 mm, 1,750 mL/min of methane wide open) with its air wide open, 
 | 531.1 | The law, its data and its source; `flame::holds`, `stream_at`, `left_by_barrel` | done |
 | 531.2 | The lab: the state, saved and digested where it is not at its mouth; `light`, `snuff`; the knob; the report | done |
 | 531.3 | The screen: no flame drawn where none is, two buttons, the readout's words | done |
-| 531.4 | Tests (`test_flame_limits.cpp`), the records as they were | RECORDS |
+| 531.4 | Tests (`test_flame_limits.cpp`), the records as they were | done |
 
 ## 4. Open
 
