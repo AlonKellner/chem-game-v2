@@ -32,6 +32,10 @@ public:
 	double least_s() const override;
 	bool hand_acts() override;
 	const OpticsScene &scene() override;
+	// (Stage 545) which half is walked while a pair's two labs are shown side by side (GAME_SPEC §13.20; the screen's own
+	// scene is empty then): 0 the real lab, 1 the ideal lab; and whether two halves were ever shown
+	void set_half(int half) { half_ = half; }
+	bool halved() const { return halved_; }
 	double lab_s() const override;
 	// why a screen could not be placed at a mark, or stood elsewhere than the first had once placed ("": neither)
 	const std::string &failure() const { return why_; }
@@ -99,6 +103,8 @@ private:
 	float fx_ = 0.0f, fy_ = 0.0f;
 	bool moving_ = false;
 	int64_t replayed_ = 0;
+	int half_ = 0;
+	bool halved_ = false;
 	std::string why_;
 };
 

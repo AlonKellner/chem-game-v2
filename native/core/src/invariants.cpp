@@ -158,6 +158,10 @@ void entropy_sums(const SpeciesTable &table, const StepTrace &trace, double &cha
 		change += after - before;
 		magnitude += (before < 0.0 ? -before : before) + (after < 0.0 ? -after : after);
 	}
+	// (Stage 508) and what its columns' liquids, warmed, gave up to lift their own weight (Weighed::lift)
+	for (const Weighed &x : trace.weighed) {
+		change += x.lift;
+	}
 }
 
 // The step's start, to replay its ledger on: one copy a thread, its buffers kept from step to step, so a checked

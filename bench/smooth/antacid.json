@@ -1,0 +1,136 @@
+{
+	"format": "chem-smooth-record/1",
+	"id": "antacid",
+	"unresolved": 0,
+	"million_samples": 20,
+	"rows": [
+		{
+			"step": 2,
+			"title": "The tablet",
+			"thing": "tablet",
+			"frames": 2,
+			"eye": 9.4,
+			"tiles": 10
+		},
+		{
+			"step": 2,
+			"title": "The tablet",
+			"thing": "the screen's own",
+			"frames": 1,
+			"eye": 9.4,
+			"tiles": 5
+		},
+		{
+			"step": 3,
+			"title": "25 mL of the acid",
+			"thing": "pipette",
+			"frames": 3,
+			"eye": 46.1,
+			"tiles": 5
+		},
+		{
+			"step": 4,
+			"title": "Until it is empty",
+			"thing": "flask",
+			"frames": 1,
+			"eye": 11.9,
+			"tiles": 7
+		},
+		{
+			"step": 4,
+			"title": "Until it is empty",
+			"thing": "the screen's own",
+			"frames": 1,
+			"eye": 11.9,
+			"tiles": 7
+		},
+		{
+			"step": 5,
+			"title": "Swirled",
+			"thing": "the screen's own",
+			"frames": 1,
+			"eye": 78.1,
+			"tiles": 16
+		},
+		{
+			"step": 8,
+			"title": "Boil it",
+			"thing": "the screen's own",
+			"frames": 1,
+			"eye": 78.1,
+			"tiles": 7
+		},
+		{
+			"step": 9,
+			"title": "Until its gas has gone",
+			"thing": "flask",
+			"frames": 1,
+			"eye": 9.4,
+			"tiles": 2
+		},
+		{
+			"step": 10,
+			"title": "Let it cool",
+			"thing": "the screen's own",
+			"frames": 1,
+			"eye": 78.1,
+			"tiles": 7
+		},
+		{
+			"step": 11,
+			"title": "Phenolphthalein",
+			"thing": "phenolphthalein",
+			"frames": 1,
+			"eye": 24.7,
+			"tiles": 9
+		},
+		{
+			"step": 11,
+			"title": "Phenolphthalein",
+			"thing": "the screen's own",
+			"frames": 1,
+			"eye": 24.7,
+			"tiles": 6
+		},
+		{
+			"step": 12,
+			"title": "Fill the burette",
+			"thing": "base",
+			"frames": 15,
+			"eye": 60.8,
+			"tiles": 5
+		},
+		{
+			"step": 12,
+			"title": "Fill the burette",
+			"thing": "the screen's own",
+			"frames": 16,
+			"eye": 22.6,
+			"tiles": 32
+		},
+		{
+			"step": 13,
+			"title": "Drop by drop",
+			"thing": "the screen's own",
+			"frames": 1,
+			"eye": 78.1,
+			"tiles": 19
+		},
+		{
+			"step": 14,
+			"title": "The first lasting pink",
+			"thing": "flask",
+			"frames": 1,
+			"eye": 37.1,
+			"tiles": 3
+		},
+		{
+			"step": 15,
+			"title": "Shut it, and read it",
+			"thing": "the screen's own",
+			"frames": 1,
+			"eye": 78.1,
+			"tiles": 19
+		}
+	]
+}

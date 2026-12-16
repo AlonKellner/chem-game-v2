@@ -71,6 +71,7 @@ struct Staging {
 	std::vector<SavedTrial> trials;
 	std::vector<SavedSupply> supplies;
 	std::vector<SavedTubing> tubings;
+	std::vector<std::string> laws_lost; // (Stage 544) laws set for reactions the tables have not, left out and told
 	bool ledger = false; // (Stage 177) the save held the C9 ledger: the lab keeps it, and does not take its genesis anew
 };
 

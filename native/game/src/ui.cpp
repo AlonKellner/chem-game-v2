@@ -492,7 +492,8 @@ std::unique_ptr<Ui> Ui::open(std::string_view bench_json, std::string &why, cons
 		return nullptr;
 	}
 	impl->lab.of = impl.get();
-	impl->lab = resumed ? Lab::load(head.at("save").get<std::string>(), why, tables) : saved ? Lab::load(std::string(bench_json), why, tables) : Lab::open(bench_json, why, tables);
+	std::string told; // (Stage 544) what of an older save the tables differ from
+	impl->lab = resumed ? Lab::load(head.at("save").get<std::string>(), why, tables, &told) : saved ? Lab::load(bench_json, why, tables, &told) : Lab::open(bench_json, why, tables);
 	if (!impl->lab) {
 		return nullptr;
 	}
@@ -509,6 +510,9 @@ std::unique_ptr<Ui> Ui::open(std::string_view bench_json, std::string &why, cons
 	if (!resumed) {
 		impl->show_as_made(); // (Stage 302)
 		impl->vw = impl->default_view(); // (Stage 290) what is placed, in view from the first frame
+	}
+	if (!told.empty()) {
+		impl->message = told;
 	}
 	return std::unique_ptr<Ui>(new Ui(std::move(impl)));
 }
@@ -2400,6 +2404,23 @@ bool Ui::Impl::locate_area(std::string_view what, float &x, float &y, Rect *area
 			return false;
 		}
 		return centre(m.square_rect(col, row));
+	}
+	if (after("depth:", rest)) { // (Stage 508) "depth:<vessel>:<mm>": a height over its floor; for a pipette in hand, where the hand puts its tip there
+		const size_t colon = rest.rfind(':');
+		const int i = colon == std::string_view::npos ? -1 : index_of(rest.substr(0, colon));
+		float tip_y = 0.0f;
+		if (i < 0 || !m.visible(i) || !m.height_y(i, std::atof(std::string(rest.substr(colon + 1)).c_str()), tip_y)) {
+			return false;
+		}
+		x = m.rect(i).cx();
+		y = tip_y;
+		if (m.drag >= 0 && m.drag != i) {
+			const Rect held = m.rect(m.drag);
+			x += m.grab_x - held.w / 2;
+			y += m.grab_y - held.h;
+		}
+		covers(Rect{ m.rect(i).x, tip_y - 4, m.rect(i).w, 8 }); // (a line across it: what a card's guide marks)
+		return true;
 	}
 	if (after("plunger:", rest)) {
 		// (Stage 79) a syringe's plunger's handle: "plunger:<id>" where it is, "plunger:<id>@<ml>" where it would be at ml

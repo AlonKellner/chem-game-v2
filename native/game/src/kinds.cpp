@@ -400,14 +400,15 @@ void view_centrifuge(const Lab::Impl &m, const Item &x, ItemView &v) {
 	ItemView::Spin &s = v.spin;
 	const double now = m.spun_s(x, m.world().ticks());
 	s.lid_open = x.lid_open;
-	s.rpm = x.run.running() ? cf::rpm_at(x.run, now) : 0.0;
-	s.rcf = cf::rcf(cf::omega2_of(s.rpm));
+	const cf::Rotor &r = rotor_of(x.kind);
+	s.rpm = x.run.running() ? cf::rpm_at(x.run, now, r) : 0.0;
+	s.rcf = cf::rcf(cf::omega2_of(s.rpm), r);
 	s.turning = m.turning(x); // (Stage 474: a run under way, from its start to its rest, as its lid's lock has it; at its first instant its speed is nought)
 	s.set_rpm = x.run.rpm;
 	s.timer_s = x.run.timer_s;
 	s.tripped = x.run.coast && s.turning;
 	s.imbalance_g = s.turning ? m.imbalance_g(x) : 0.0;
-	s.shaking = s.turning && s.imbalance_g > cf::rotor().shakes_g;
+	s.shaking = s.turning && s.imbalance_g > r.shakes_g;
 	if (s.turning && cf::stops_at(x.run) < cf::NEVER) {
 		s.left_s = std::max(0.0, cf::stops_at(x.run) - now);
 	}
@@ -422,7 +423,7 @@ void report_centrifuge(const Lab::Impl &m, const Item &x, json &j) {
 	j["lid"] = x.lid_open ? "open" : "shut";
 	if (x.run.running()) {
 		const double now = m.spun_s(x, m.world().ticks());
-		j["rpm"] = centrifuge::rpm_at(x.run, now);
+		j["rpm"] = centrifuge::rpm_at(x.run, now, rotor_of(x.kind));
 		j["set_rpm"] = x.run.rpm;
 		if (x.run.timer_s > 0.0) {
 			j["timer_s"] = x.run.timer_s;
@@ -431,6 +432,29 @@ void report_centrifuge(const Lab::Impl &m, const Item &x, json &j) {
 			j["tripped"] = true;
 		}
 	}
+}
+
+// (Stage 508, GAME_SPEC §13 ultracentrifuge) its chamber: a reservoir at the temperature its bench sets it to (its
+// refrigeration and heater hold it, as an oven's), with its tubes' heat links to it (Lab::Impl::set_fields)
+bool build_ultracentrifuge(Lab::Impl &, const json &j, Item &x, KindBuild &k, std::string &why) {
+	const centrifuge::Rotor &r = centrifuge::ultra();
+	const double celsius = j.value("celsius", 20.0);
+	if (!(celsius >= r.least_c && celsius <= r.most_c)) {
+		why = "item \"" + x.id + "\": an ultracentrifuge's chamber is set to a temperature from " + text_of("%.0f", r.least_c) + text_of(" to %.0f C", r.most_c);
+		return false;
+	}
+	x.cell = k.b.add_reservoir(x.id, celsius + 273.15);
+	return true;
+}
+
+void view_ultracentrifuge(const Lab::Impl &m, const Item &x, ItemView &v) {
+	view_centrifuge(m, x, v);
+	v.spin.chamber_c = m.world().meta(x.cell).reservoir_temperature - 273.15;
+}
+
+void report_ultracentrifuge(const Lab::Impl &m, const Item &x, json &j) {
+	report_centrifuge(m, x, j);
+	j["chamber_c"] = m.world().meta(x.cell).reservoir_temperature - 273.15;
 }
 
 std::optional<double> measure_centrifuge(const ItemView &v, std::string_view what) {
@@ -564,6 +588,11 @@ const KindDef KINDS[] = {
 	{ .kind = Kind::DensityMeter, .name = "density_meter", .w = 2, .h = 5, .cell = true, .reads = { "g_cm3", "meter_c" }, .build = build_sampler,
 		.view = view_density_meter, .report = report_sampler, .stated = stated_sampler, .a = "a density meter", .commands = { "sample", "empty" },
 		.words = { "density", "meter", "hydrometer", "u-tube", "specific gravity" }, .measure = measure_sampler, .theme = "instruments" },
+	// (Stage 508) a benchtop ultracentrifuge (an Optima MAX-XP, its rotor MLS-50): four buckets, its chamber's vacuum at its
+	// set temperature, a cell of its own (a reservoir)
+	{ .kind = Kind::Ultracentrifuge, .name = "ultracentrifuge", .w = 22, .h = 11, .cell = true, .reads = { "rpm", "rcf" }, .build = build_ultracentrifuge, .view = view_ultracentrifuge,
+		.report = report_ultracentrifuge, .matter = false, .a = "an ultracentrifuge", .commands = { "load", "unload", "lid", "spin", "stop" },
+		.words = { "ultracentrifuge", "centrifuge", "spin", "rotor", "gradient", "isopycnic" }, .measure = measure_centrifuge, .theme = "instruments", .places = 4 },
 };
 
 } // namespace

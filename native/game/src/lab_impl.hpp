@@ -218,7 +218,10 @@ constexpr PhaseMask HANDLED = static_cast<PhaseMask>(PHASES_LIQUID | phase_bit(P
 // (Stage 110) an electrode: a metal rod, a cell of its metal, that stands in a vessel's liquid; a multimeter: an
 // instrument of two terminals (its com and its v), no cell, no edge
 // (Stage 423) a rack: a test-tube rack, an instrument that holds vessels at its places (kinds.cpp: its entry's `places`)
-enum class Kind { Vessel, Bag, Burner, Tray, Stopper, Viewer, Thermal, Balance, Spectro, Electrode, Meter, Supply, Led, Resistor, Rack, Centrifuge, Refractometer, DensityMeter };
+enum class Kind { Vessel, Bag, Burner, Tray, Stopper, Viewer, Thermal, Balance, Spectro, Electrode, Meter, Supply, Led, Resistor, Rack, Centrifuge, Refractometer, DensityMeter, Ultracentrifuge };
+// (Stage 508) a machine with a rotor: a bench centrifuge, an ultracentrifuge; its rotor's laws (lab/centrifuge.hpp)
+inline bool spins(Kind k) { return k == Kind::Centrifuge || k == Kind::Ultracentrifuge; }
+inline const centrifuge::Rotor &rotor_of(Kind k) { return k == Kind::Ultracentrifuge ? centrifuge::ultra() : centrifuge::rotor(); }
 // On: on a vessel's mouth. Under: a burner or a balance (Stage 50) under a vessel. Trash (Stage 34): put away, to be restored; what it holds stays in the world
 enum class Place { Cabinet, Bench, On, Under, Outbox, Trash, In, Held }; // (Stage 71) In: standing in another vessel; (Stage 468) Held: in a centrifuge, off the bench
 
@@ -613,7 +616,7 @@ struct Binned {
 
 // (Stage 177) a double as its bits: bits() and from_bits() are state.hpp's, with the codecs that write the save
 
-const char *const KIND_NAME[] = { "vessel", "balloon", "burner", "tray", "stopper", "viewer", "thermal", "balance", "spectrophotometer", "electrode", "multimeter", "supply", "led", "resistor", "rack", "centrifuge", "refractometer", "density_meter" };
+const char *const KIND_NAME[] = { "vessel", "balloon", "burner", "tray", "stopper", "viewer", "thermal", "balance", "spectrophotometer", "electrode", "multimeter", "supply", "led", "resistor", "rack", "centrifuge", "refractometer", "density_meter", "ultracentrifuge" };
 const char *const PLACE_NAME[] = { "cabinet", "bench", "on", "under", "outbox", "trash", "in", "held" };
 
 // A wall's glass (Stage 53): whether it loses to the room by its own outside (its species' conductivity and emittance
@@ -682,11 +685,13 @@ inline double mol_of(const SpeciesTable &table, SpeciesId id, const json &amount
 bool kind_size(std::string_view kind, int &w, int &h);
 inline void default_size(const std::string &kind, double volume_ml, bool condenser, int &w, int &h, const std::string &glassware = "") {
 	// tall glassware (Stage 52): a burette, a pipette, a cylinder, a volumetric flask stand on narrow, tall footprints
-	if (kind == "vessel" && (glassware == "burette" || glassware == "pipette" || glassware == "measuring_cylinder" || glassware == "volumetric_flask" || glassware == "test_tube" || glassware == "thermometer" || glassware == "centrifuge_tube")) {
+	if (kind == "vessel" && (glassware == "burette" || glassware == "pipette" || glassware == "measuring_cylinder" || glassware == "volumetric_flask" || glassware == "test_tube" || glassware == "thermometer" || glassware == "centrifuge_tube" || glassware == "ultracentrifuge_tube")) {
 		// (Stage 71) a test tube: one square wide; (Stage 423) a centrifuge tube as one
-		w = glassware == "test_tube" || glassware == "thermometer" || glassware == "centrifuge_tube" ? 1 : 2;
+		w = glassware == "test_tube" || glassware == "thermometer" || glassware == "centrifuge_tube" || glassware == "ultracentrifuge_tube" ? 1 : 2;
+		w = glassware == "pipette" && volume_ml < 1.0 ? 1 : w; // (Stage 508) a micropipette: 125 mm of capillary
 		// (Stage 100) a thermometer: its bulb and its stem over it, 22 cm
-		h = glassware == "burette" ? 12 : glassware == "pipette" ? 11 : glassware == "thermometer" ? 7 : glassware == "test_tube" || glassware == "centrifuge_tube" ? 6 : volume_ml > 50.0 ? 8 : 6;
+		// (Stage 508) an ultracentrifuge's tube: 51 mm and its cap
+		h = glassware == "pipette" && volume_ml < 1.0 ? 5 : glassware == "ultracentrifuge_tube" ? 3 : glassware == "burette" ? 12 : glassware == "pipette" ? 11 : glassware == "thermometer" ? 7 : glassware == "test_tube" || glassware == "centrifuge_tube" ? 6 : volume_ml > 50.0 ? 8 : 6;
 		return;
 	}
 	if (kind == "vessel" && glassware == "bell_jar") {
@@ -1866,6 +1871,18 @@ struct Lab::Impl {
 		std::vector<std::pair<CellId, double>> off; // what of `off_m3` each cell holds (its whole, split side by side: none)
 	};
 	Floored floored_of(const Item &x) const;
+	// (Stage 508, GAME_SPEC §6 Floating and banding) where each solid of a column rests in a gradient a rotor made (its field
+	// over 2 g, or the one its profiles formed in, unstirred since; none otherwise: `at` empty): where the liquid is as
+	// dense as it, the density a straight line in each layer. By the liquid's own heights, whichever cell holds the solid:
+	// a band moves as its gradient does, with no step where it crosses from one layer to the next
+	struct Graded {
+		enum At : uint8_t { None, Floor, Within, Surface };
+		std::vector<At> at; // by species
+		std::vector<bool> lump; // whether it lies whole (what the picture and the readings take from here)
+		std::vector<double> centre_m3; // its band's middle, m^3 of all the column holds from its floor
+		double m3 = 0.0; // all it holds
+	};
+	Graded graded_of(const Item &x) const;
 	// (Stage 485) what lies of its solids off its floor, for the view: each place it lies at (ItemView::Slab)
 	void slabs_of(const Item &x, ItemView &v) const;
 	// (Stage 482, GAME_SPEC §11 A sediment as strata) what of each solid its pour runs by itself: its top stratum's quanta

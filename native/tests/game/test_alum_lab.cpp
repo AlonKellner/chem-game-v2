@@ -12,6 +12,7 @@
 
 #include "pupil.hpp"
 
+#include <cmath>
 #include <cstdio>
 #include <string>
 #include <vector>
@@ -84,6 +85,40 @@ TEST_CASE("a drained cake on its suction flask dries by the room's air the pump 
 	CHECK(on < 0.5);
 	CHECK(off > 0.9);
 	CHECK(l->view().conserved);
+}
+
+TEST_CASE("a filter crucible drains to what its cake and frit keep, whatever the length of its steps: its last step draws what is left over that, no more (Stage 508)") {
+	// 4.5 g of barium sulfate (1 mL, its pores as much again) under 12 g of water: the frit's 0.6 mL and the pores' stay
+	const auto bench = R"({"format": "chem-bench/2", "grid": [28, 15], "room": {"celsius": 20, "air_mol": 1000},
+		"items": [
+			{"id": "on", "kind": "vessel", "glassware": "filter_crucible", "volume_ml": 30, "wall": "glass", "wall_g": 25, "at": [3, 1], "celsius": 20,
+				"contents": {"barium_sulfate": {"g": 4.5, "particles": 2000}, "water": {"g": 12.0}}},
+			{"id": "flask", "kind": "vessel", "glassware": "conical_flask", "volume_ml": 250, "wall": "glass", "wall_g": 100, "at": [3, 8]}
+		]})";
+	for (const double seconds : { 1.0 / 60.0, 0.3, 1.0, 2.7, 5.0 }) {
+		std::string why;
+		auto l = lab::Lab::open(bench, why);
+		REQUIRE_MESSAGE(l != nullptr, why);
+		REQUIRE_MESSAGE(l->command(R"({"do": "attach", "item": "on", "to": "flask"})", why), why);
+		l->set_step_ticks(static_cast<int64_t>(seconds * 60.0 * static_cast<double>(lab::STEP_TICKS)));
+		// until a step draws no more: what it holds then, before the drawn air has dried any of it
+		double before = 1e9, held = 0.0, keeps = 0.0;
+		for (int k = 0; k < 12000; ++k) {
+			REQUIRE_MESSAGE(l->advance(1, why), why);
+			for (const lab::ItemView &v : l->view().items) {
+				if (v.id == "on") {
+					held = v.liquid_ml;
+					keeps = 0.6 + v.solid_ml;
+				}
+			}
+			if (before - held < 0.01 * seconds && held < 6.0) {
+				break;
+			}
+			before = held;
+		}
+		MESSAGE(seconds << " s a step: " << held << " mL kept of the " << keeps << " its pores and frit hold");
+		CHECK(std::abs(held - keeps) < 0.002);
+	}
 }
 
 TEST_CASE("acid poured on hot aluminate in portions brings the hydroxide down and takes it up again, every invariant held (Stage 130)") {
