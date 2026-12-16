@@ -574,7 +574,11 @@ void squares_signed(OpticsScene &scene, std::vector<float> &t, const std::vector
 			h = fnv(&rows[held], HELD_SAMPLES * sizeof(float), h);
 		}
 		if (own[FORM * 4] > 2.5f) {
-			h = fnv(&scene.images_revision, sizeof scene.images_revision, h); // (a print's strokes, a flame's field)
+			if (scene.images_told_at != scene.images_revision) { // (by what they hold: another screen's revision is another number)
+				scene.images_told = fnv(scene.images.data(), scene.images.size() * sizeof(float));
+				scene.images_told_at = scene.images_revision;
+			}
+			h = fnv(&scene.images_told, sizeof scene.images_told, h); // (a print's strokes, a flame's field)
 		}
 		told[static_cast<size_t>(b)] = h;
 	}

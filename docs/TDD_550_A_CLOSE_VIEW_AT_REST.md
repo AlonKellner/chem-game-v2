@@ -87,8 +87,8 @@ turns of each, turn about, `LAB_TILE_REST=0` against the tree:
 | charles | 2.65 → 1.95 | 4.01 → 3.37 | 9.9 → 9.1 | 22.3 → 21.8 |
 
 Every frame of the game gains half a millisecond to a whole one, not the close views alone; a close view where little changes
-gains 1.5 to 3. `LAB_TILE_REST=0` keeps the even wall's rule of the lean pass's shimmer bounds, so it is a little better
-than the stage's base.
+gains 1.5 to 3. `LAB_TILE_REST=0` still draws no
+shimmer over the panels or past the view, so it is a little better than the stage's base.
 
 **As a player has them, the governor on**: PENDING
 
@@ -98,7 +98,7 @@ the same tree have 2,098 and 906 (which thread of the GPU takes a frame's last r
 
 ## 5. What it costs, and what stays open
 
-- 16 bytes a tile on the GPU (0.5 MB at 1920 by 1088) and 10 kB a scene for the squares; signing them is part of the scene's
+- 16 bytes a tile on the GPU (0.5 MB at 1920 by 1088) and 10 kB a scene for the squares; signing them takes 0.05 ms of the scene's
   composing.
 - **What changes is not at rest.** A bath with convection, a fizzing or boiling vessel changes what its pixels hold at each of
   the lab's steps, and at 6x that is most of the screen: 22 to 27 ms ungoverned. Those views want the passes' own work

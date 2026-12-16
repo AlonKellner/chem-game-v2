@@ -379,6 +379,7 @@ struct OpticsScene {
 	std::vector<float> images;
 	uint64_t images_revision = 0;
 	uint64_t images_key = 0;
+	uint64_t images_told = 0, images_told_at = 0; // (Stage 550) the images' signature by what they hold, and the revision it was made at
 	std::vector<float> image_weights;
 	// how many records the sensor displays' pixels have in the pool (Stage 46: RELAY_RECORD vec4s each)
 	int relay_pool = 0;

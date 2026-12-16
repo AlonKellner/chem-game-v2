@@ -65,7 +65,7 @@ inline constexpr uint64_t MAGIC = 0x4265637332656863ull; // "chem2sceB" (Stage 5
 // (lab::OpticsScene's size where this was written: a member added there changes it, and this asks for it here)
 template <size_t N>
 struct SceneSize {
-	static_assert(N == 840, "lab::OpticsScene has changed: write and read its new members here, then set its size");
+	static_assert(N == 856, "lab::OpticsScene has changed: write and read its new members here, then set its size");
 };
 inline constexpr SceneSize<sizeof(lab::OpticsScene)> scene_size{};
 
@@ -138,6 +138,8 @@ inline std::string write(const lab::OpticsScene &s) {
 	put(out, s.images);
 	put(out, s.images_revision);
 	put(out, s.images_key);
+	put(out, s.images_told);
+	put(out, s.images_told_at); // (Stage 550)
 	put(out, s.image_weights);
 	put(out, s.relay_pool);
 	put(out, s.groups); // (Stage 114)
@@ -246,6 +248,8 @@ inline bool read(const std::string &in, lab::OpticsScene &s) {
 	r.get(s.images);
 	r.get(s.images_revision);
 	r.get(s.images_key);
+	r.get(s.images_told);
+	r.get(s.images_told_at); // (Stage 550)
 	r.get(s.image_weights);
 	r.get(s.relay_pool);
 	r.get(s.groups); // (Stage 114)
