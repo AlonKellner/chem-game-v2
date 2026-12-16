@@ -155,4 +155,4 @@ T-GEN-5's.
 | 539.2 | The short row, the anchor, the reaction made with it; their tests | done |
 | 539.3 | The salts, their densities and their look | done |
 | 539.4 | The readings that move; the records; pace on alum and the bell jar | done: none past its resolution |
-| 539.5 | The user's look and sign-off | |
+| 539.5 | The user's look and sign-off | signed off 2026-12-16 |
