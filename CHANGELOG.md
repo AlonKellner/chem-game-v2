@@ -11,6 +11,47 @@
     ms a frame from 8.3 to 8.9.
   - A level of the picture is kept where its frames keep 120 a second on the mean; frames a tenth over had passed.
 
+## 0.527.1 (2026-12-16, Stage 526; nothing on the bench changes at once: the invariant and what checks it)
+
+- `docs/TDD_526_SMOOTH.md` (R-SMOOTH-1; GAME_SPEC §12.8, §18 SM1, UX8). The game plays as it did: no digest, record or
+  picture moved, and no experiment is held to the new invariant yet.
+  - **A new invariant: seen slowly enough, everything on the bench changes gradually.** A play is checked frame by
+    frame. A frame that moves the picture by much is played again in two halves, and so on down to a tick of the lab's
+    clock (17 ns). What still changes within one tick changed at once.
+  - **The few things allowed to change at once are named in `data/smooth.json`**, each with why: the room's light switch
+    and an instrument's display.
+  - `chem_tool smooth ID` walks an experiment played as a person plays it and writes a picture of each finding.
+  - **Found on its first walk:** a bottle picked up is drawn a few pixels aside at once, and a vessel in hand moves in
+    hops of a millimetre (three pixels). Neither is mended here.
+  - **A first survey of four experiments** also found that a thing taken from the cabinet or put away is there or
+    gone at once, and that the tripod under a beaker goes from the picture during the step "Two low flames". None is
+    mended here.
+  - A walk costs about ten seconds a finding, too much for a gate. Cutting that comes before any experiment is held.
+
+## 0.527.0 (2026-12-16, Stage 527; the pour panel's pour no longer stops the picture)
+
+- `docs/TDD_527_POUR_BESIDE.md` (GAME_SPEC §13.1; R-GPU-5). The lab is as it was: every digest, record and session.
+  - **Pressing Pour no longer freezes the screen** while the lab works the pour out (up to 2 s, in titrations,
+    calorimetry and dilutions). The frames go on, and the pour is seen as it runs.
+  - What the hand or the keys do meanwhile is done after it, in order. A recording and its replay are the same session.
+
+## 0.525.0 (2026-12-16, Stage 525; a step costs what its cells hold, whatever the size of the table)
+
+- `docs/TDD_525_COST_BY_WHAT_IS_HELD.md` (T-FND-5; R-GEN-4, R-CORE-2; GAME_SPEC §19 "Cost by what a cell holds"). No behaviour
+  changes: every digest, session and record is as it was.
+  - **A species table ten times the size costs a step 1.07 to 1.15 times as much,** where it cost 2.8 to 4.2 times.
+    Composing a frame costs the same.
+  - **A step on today's table costs 15 to 29 % less.** A cell stores only what it holds, and a reaction is asked only where it
+    could go.
+  - ctest `table_cost` holds both. `chem_tool pace --table N` and `study compose --table N` measure them.
+
+## 0.524.0 (2026-12-15, Stage 524; main's sanitizers never one shard at a time)
+
+- `docs/TDD_524_SANITIZERS_THREE.md` (T-DEV). No behaviour of the lab changes, and no record does.
+  - Main's sanitizers run three shards at a time beside a land train, never one: a run told one at a busy moment kept
+    it to its end, 7.4 hours where all ten at once take one, and main's failure was told that late. Simulated on three
+    days' jobs, the longest such run falls from 9.1 hours to 4.4; trains and branch gates take what they took.
+
 ## 0.520.2 (2026-12-15, Stage 518; a kept beam stands while nothing moved where its rays flew)
 
 - `docs/TDD_518_WHERE_ITS_RAYS_FLEW.md` (GAME_SPEC §12.3, §18 O12; R-GPU-5). The lab is as it was: every digest, record and session.

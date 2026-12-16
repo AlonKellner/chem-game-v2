@@ -58,7 +58,7 @@ auto Lab::Impl::outside_air(const Item &x) const -> std::array<double, 3> {
 	}
 	const std::vector<walls::Ring> &rings = shape_of(g).rings;
 	const SpeciesDef *wall = nullptr;
-	for (size_t s = 0; s < world().snapshot_cell(x.rings.front()).amount.size() && wall == nullptr; ++s) {
+	for (size_t s = world().snapshot_cell(x.rings.front()).amount.first(); s < world().snapshot_cell(x.rings.front()).amount.size() && wall == nullptr; s = world().snapshot_cell(x.rings.front()).amount.after(s)) {
 		const SpeciesDef &def = table().species(SpeciesId{ static_cast<int32_t>(s) });
 		wall = def.wall && world().snapshot_cell(x.rings.front()).amount[s] > 0 ? &def : nullptr;
 	}
@@ -93,15 +93,15 @@ auto Lab::Impl::released_w(CellId cell) const -> double {
 	const StepFlows &flows = sim->flows();
 	double w = 0.0;
 	for (size_t k = 0; k < sim->rated().size(); ++k) {
-		const size_t slot = static_cast<size_t>(cell.index) * flows.reactions + k;
-		if (flows.reactions == 0 || slot >= flows.extent.size() || flows.extent[slot] == 0) {
+		const int64_t went = flows.extent_of(static_cast<size_t>(cell.index), k);
+		if (went == 0) {
 			continue;
 		}
 		double dh = 0.0; // J per mol of its extent, the table's
 		for (const Term &t : sim->rated()[k].terms()) {
 			dh += static_cast<double>(t.nu) * table().species(t.species).hf;
 		}
-		w -= static_cast<double>(flows.extent[slot]) * MOL_PER_QUANTUM * dh / sim->flows_seconds();
+		w -= static_cast<double>(went) * MOL_PER_QUANTUM * dh / sim->flows_seconds();
 	}
 	return std::max(w, 0.0);
 }

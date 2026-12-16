@@ -213,6 +213,12 @@ CG_API void cg_ui_set_budget(cg_ui *ui, double ms);
  * in that order). */
 CG_API void cg_ui_set_threaded(cg_ui *ui, int32_t on, double most_ms);
 CG_API int64_t cg_ui_waits(cg_ui *ui);
+/* (Stage 527; lab::Ui::command_running) Whether a command that runs the lab's time itself (the pour panel's pour) is
+ * on that thread still, where most_ms is over 0: the host goes on with cg_ui_frame and what it paints with, which
+ * show the pour as it goes; a pointer, a key, the wheel and the view's calls are kept in their order until it has
+ * ended. Any other call waits for all of it, so a host leaves those out while this is 1. Asking takes the command's
+ * end where it has come. */
+CG_API int32_t cg_ui_command_running(cg_ui *ui);
 /* (Stage 187, GAME_SPEC §12.2; lab::Governor) The frame's ray budget held to what a frame costs. A host gives each
  * frame's time (from the frame before to it, ms) and its CPU's part (the screen, the scene, the pass sent, the list
  * painted), and traces the next frame's rays under the points returned: lowered while frames miss the target and

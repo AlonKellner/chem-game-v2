@@ -308,10 +308,13 @@ auto Ui::Impl::press(float x, float y) -> void {
 			if (gently) {
 				command["gentle"] = true;
 			}
-			if (act(command)) {
-				panel = false;
-				put_back(); // the menu acted for the vessel in hand: it is set back on its place (Stage 27)
-			}
+			// (Stage 527: its every step run; where a host draws on meanwhile, beside its frames)
+			act_beside(command, [this](bool ok) {
+				if (ok) {
+					panel = false;
+					put_back(); // the menu acted for the vessel in hand: it is set back on its place (Stage 27)
+				}
+			});
 			return;
 		}
 		for (const auto &[species, r] : tip_buttons()) {

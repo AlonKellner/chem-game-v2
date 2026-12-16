@@ -533,6 +533,18 @@ int64_t cg_ui_waits(cg_ui *ui) {
 	return ui != nullptr ? ui->ui->waits() : 0;
 }
 
+int32_t cg_ui_command_running(cg_ui *ui) {
+	if (ui == nullptr) {
+		return 0;
+	}
+	try {
+		return ui->ui->command_running() ? 1 : 0;
+	} catch (const std::exception &e) {
+		fail(CG_ERR_INTERNAL, e.what());
+		return 0;
+	}
+}
+
 void cg_ui_set_governor(cg_ui *ui, double target_ms, double ceiling) {
 	if (ui != nullptr) {
 		ui->governor = lab::Governor(ceiling > 0.0 ? ceiling : lab::optics_layout::RAY_POINTS, target_ms);
@@ -621,7 +633,10 @@ void cg_ui_frame(cg_ui *ui, double seconds) {
 		return;
 	}
 	try {
-		if (ui->playing && !ui->play.next(*ui->ui, seconds)) { // (Stage 311: the frame's seconds, what a person step pays)
+		// (Stage 527: a play's gestures wait while a command of the screen's runs, as a person sees the pour go and waits)
+		if (ui->playing && ui->ui->command_running()) {
+			ui->play.held();
+		} else if (ui->playing && !ui->play.next(*ui->ui, seconds)) { // (Stage 311: the frame's seconds, what a person step pays)
 			ui->playing = false;
 		}
 		ui->ui->frame(seconds);
