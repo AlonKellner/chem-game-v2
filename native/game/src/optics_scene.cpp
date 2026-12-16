@@ -91,6 +91,10 @@ double bed_code(double wet_cm, double dry_cm) {
 
 // the numbers of a body's lie that say where its liquid's surface is, all lengths (cm): its level, its vortex, its shape
 constexpr int SURFACE_PARTS[] = { 15, 16, 17, 18, 20, 21, SURFACE_LIE + 1, SURFACE_LIE + 2, SURFACE_LIE + 4, SURFACE_LIE + 5, SURFACE_LIE + 6, SURFACE_LIE + 7, SURFACE_LIE + 8, SURFACE_LIE + 9, SURFACE_LIE + 10, SURFACE_LIE + 11 };
+// (Stage 536) and those that say where its sediment is (cm: its level, its pile), and where its bed is drawn (its table's
+// numbers, pixels: its top, its foot's radius, what lies level under it)
+constexpr int BED_LIE = 22, BED_LIE_END = 28;
+constexpr int BED_PARTS[] = { FORM * 4 + 3, MORE * 4 + 2, MORE * 4 + 3 };
 // (Stage 496) Whether a set's rows as they are now would be seen no different from those drawn: what absorbs (its liquid's
 // and its gas's extinction, 1/cm) over the body's width, a solid's reflectance as it is; every other row (its indices, its
 // glass, its glow, its bands) the same to the bit. The change of light weighed by its cube root, as lightness is: what
@@ -2365,6 +2369,26 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 					}
 					t[here + FORM * 4 + 2] = row_drawn;
 				}
+				// (Stage 536) And a bed seen through (Stage 490: crushed ice), by the same rule: its level and its pile, its top,
+				// its foot and what lies level under it, all of them or none. Ice melts by a 64th of a pixel every few steps, and
+				// at each every ray through the bath was traced again: seen close, a frame's whole cost, though nothing was
+				// seen to move. Whatever its liquid's surface does (they move apart).
+				if (bed > 0.0 && static_cast<double>(scene.table[there + MORE * 4 + 1]) > 0.0 && std::equal(&t[here + RECT * 4], &t[here + RECT * 4] + 4, &scene.table[there + RECT * 4]) &&
+						t[here + FORM * 4 + 1] == scene.table[there + FORM * 4 + 1] && std::equal(lie + 2, lie + 14, drawn + 2)) {
+					bool near_bed = true;
+					for (int k = BED_LIE; k < BED_LIE_END; ++k) {
+						near_bed = near_bed && std::abs(lie[k] - drawn[k]) < most;
+					}
+					for (const int k : BED_PARTS) {
+						near_bed = near_bed && std::abs(t[here + static_cast<size_t>(k)] - scene.table[there + static_cast<size_t>(k)]) < static_cast<float>(OPTICS_SURFACE_HELD_PX);
+					}
+					if (near_bed) {
+						std::copy(drawn + BED_LIE, drawn + BED_LIE_END, lie + BED_LIE);
+						for (const int k : BED_PARTS) {
+							t[here + static_cast<size_t>(k)] = scene.table[there + static_cast<size_t>(k)];
+						}
+					}
+				}
 				break;
 			}
 			held_now.push_back(std::move(now));
@@ -3302,7 +3326,8 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 					}
 				}
 				// its sediment: [19] whether, [22] its level, [23] to [27] its pile
-				if (was[19] != lie[19] || was[22] != lie[22] || was[23] != lie[23] || was[24] != lie[24] || was[25] != lie[25] || was[26] != lie[26] || was[27] != lie[27]) {
+				// (Stage 536: a bed seen through is none to a ray, before and now: nothing reads where it lies here)
+				if ((was[19] > 0.5 || lie[19] > 0.5) && (was[19] != lie[19] || was[22] != lie[22] || was[23] != lie[23] || was[24] != lie[24] || was[25] != lie[25] || was[26] != lie[26] || was[27] != lie[27])) {
 					const bool both = was[19] > 0.5 && lie[19] > 0.5;
 					low = std::min(low, both ? std::min(was[22], lie[22]) : -1.0e300);
 					high = std::max(high, std::max(was[19] > 0.5 ? was[22] + std::abs(was[23]) : -1.0e300, lie[19] > 0.5 ? lie[22] + std::abs(lie[23]) : -1.0e300));
@@ -3312,7 +3337,18 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 					const size_t now_at = static_cast<size_t>(HEADER_VECS + b * BODY_VECS) * 4, was_at = static_cast<size_t>(HEADER_VECS + o * BODY_VECS) * 4;
 					const float heap = t[now_at + FORM * 4 + 3], heap_was = scene.table[was_at + FORM * 4 + 3];
 					if (heap != heap_was || t[now_at + MORE * 4 + 2] != scene.table[was_at + MORE * 4 + 2] || t[now_at + MORE * 4 + 3] != scene.table[was_at + MORE * 4 + 3]) { // (Stage 473: or its level)
-						low = std::min(low, 0.0);
+						// (Stage 536) A bed seen through (the per-pixel source's bed_depth): under the height where its cone comes to
+						// the glass, the line of sight through it is the glass's own, wherever the cone's top is
+						double from = 0.0;
+						if (t[now_at + MORE * 4 + 1] > 0.0f && t[now_at + MORE * 4 + 1] == scene.table[was_at + MORE * 4 + 1]) {
+							double least = 1.0e300;
+							for (const float *each : { &t[now_at], &scene.table[was_at] }) {
+								const double glass_px = 0.5 * each[RECT * 4 + 2], foot_px = each[MORE * 4 + 2], level_px = each[MORE * 4 + 3], top_px = each[FORM * 4 + 3];
+								least = std::min(least, level_px + std::max(1.0 - glass_px / std::max(foot_px, 1.0e-9), 0.0) * (top_px - level_px));
+							}
+							from = static_cast<double>(t[now_at + REFRACT * 4 + 2]) + cm * std::max(least, 0.0);
+						}
+						low = std::min(low, from);
 						high = std::max(high, static_cast<double>(t[now_at + REFRACT * 4 + 2]) + cm * static_cast<double>(std::max(heap, heap_was)));
 					}
 				}
@@ -3946,6 +3982,20 @@ std::string check_O43(const OpticsScene &drawn, const OpticsScene &there) {
 		}
 		if (!(std::abs(static_cast<double>(there.table[at + FORM * 4 + 2]) - static_cast<double>(drawn.table[at + FORM * 4 + 2])) <= 1.001 * OPTICS_SURFACE_HELD_PX) && is[14] > 0.5) {
 			return say("body " + std::to_string(b) + "'s liquid's row is drawn over a 16th of a pixel from where it is");
+		}
+		// (Stage 536) and a bed seen through: its level and its pile, its top, its foot and what lies level under it
+		const float *bed_is = &there.table[at], *bed_as = &drawn.table[at];
+		if (bed_is[FORM * 4] < 0.5f && bed_is[MORE * 4 + 1] > 0.0f && bed_as[MORE * 4 + 1] > 0.0f) {
+			for (int part = BED_LIE; part < BED_LIE_END; ++part) {
+				if (!(std::abs(is[part] - as[part]) <= most)) {
+					return say("body " + std::to_string(b) + "'s bed (its lie's " + std::to_string(part) + ") is drawn over a 16th of a pixel from where it is");
+				}
+			}
+			for (const int part : BED_PARTS) {
+				if (!(std::abs(static_cast<double>(bed_is[part]) - static_cast<double>(bed_as[part])) <= 1.001 * OPTICS_SURFACE_HELD_PX)) {
+					return say("body " + std::to_string(b) + "'s bed (its table's " + std::to_string(part) + ") is drawn over a 16th of a pixel from where it is");
+				}
+			}
 		}
 	}
 	return "";
