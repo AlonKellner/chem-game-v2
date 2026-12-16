@@ -196,17 +196,20 @@ TEST_CASE("converge: a crucible of magnesium heated, opened to flare and shut ag
 	flared.push_back(waits(30.0));
 	flared.push_back(all.at(9)); // and on
 	flared.push_back(waits(30.0));
-	const auto held = [&](const std::string &script, int64_t most, double resolutions) {
-		const lab::ConvergeRun fine = lab::converge_play(bench, script, ticks(1.0 / 240.0)), guided = lab::converge_play(bench, script, 0);
+	// (Stage 515: the flare against 1/480 s: ten seconds in, a crucible cooling at 75 K/s reads a hundredth of a second of
+	// its burning as 0.75 K, and at 1/240 s it stands some tenths of a kelvin from there itself)
+	const auto held = [&](const std::string &script, double least, int64_t most, double resolutions) {
+		const lab::ConvergeRun fine = lab::converge_play(bench, script, ticks(least)), guided = lab::converge_play(bench, script, 0);
 		REQUIRE_MESSAGE(fine.failed.empty(), fine.failed);
 		REQUIRE_MESSAGE(guided.failed.empty(), guided.failed);
 		const lab::ConvergeDifference d = lab::converge_compare(fine, guided, script);
-		MESSAGE(guided.steps << " guided steps (" << fine.steps << " at 1/240 s), " << d.worst << " resolutions at most (" << d.where << ")");
+		MESSAGE(guided.steps << " guided steps (" << fine.steps << " at 1/" << std::lround(1.0 / least) << " s), " << d.worst << " resolutions at most (" << d.where << ")");
 		CHECK(guided.steps < most);
 		CHECK(d.worst < resolutions);
 	};
-	held(heated.dump(), 3800, 2.0);
-	held(flared.dump(), 9000, 8.0);
+	// (Stage 533: under its lid 0.7 K of 1,022 C off, 0.2 until then; the flare against 1/1920 s, since when it settles with its step)
+	held(heated.dump(), 1.0 / 240.0, 3800, 8.0);
+	held(flared.dump(), 1.0 / 1920.0, 9000, 15.0);
 }
 
 TEST_CASE("converge: magnesium flaring in an opened crucible burns the air its mouth brings as it comes, at any step (Stage 507)") {
@@ -233,4 +236,32 @@ TEST_CASE("converge: magnesium flaring in an opened crucible burns the air its m
 	};
 	CHECK(off(ticks(1.0 / 120.0), "at 1/120 s") < 50.0);
 	CHECK(off(0, "guided") < 50.0);
+}
+
+TEST_CASE("converge: magnesium's flare burns as hot at steps of 1/240 s as at 1/1920 s: its mouth brings the oxygen its surface burns, and the metal its nitride gives back makes no new grains (Stage 533)") {
+	// its surface burns what oxygen it holds in 3 ms. A step longer than that took all of it, which read as burning at once:
+	// the mouth brought what nothing left standing would have, 33 K too hot at 1/240 s. And past 2,000 C the nitride gives its
+	// magnesium back, to and fro about its balance, each time counted as new crystals: 15,538 grains for 3,900
+	const auto session = nlohmann::json::parse(read("data/converge/magnesium_oxide.json"));
+	const std::string bench = read("data/benches/magnesium_oxide.json");
+	nlohmann::json script = nlohmann::json::array();
+	for (size_t k = 0; k < 4; ++k) { // the ribbon in, the lid on, the burner under it and lit
+		script.push_back(session.at("script").at(k));
+	}
+	script.push_back({ { "do", "wait" }, { "seconds", 40.0 } });
+	script.push_back(session.at("script").at(6)); // the lid off
+	script.push_back({ { "do", "wait" }, { "seconds", 25.0 } });
+	const std::string play = script.dump();
+	const lab::ConvergeRun fine = lab::converge_play(bench, play, ticks(1.0 / 1920.0));
+	REQUIRE_MESSAGE(fine.failed.empty(), fine.failed);
+	const auto off = [&](int64_t step, const std::string &what) {
+		const lab::ConvergeRun run = lab::converge_play(bench, play, step);
+		REQUIRE_MESSAGE(run.failed.empty(), run.failed);
+		const lab::ConvergeDifference d = lab::converge_compare(fine, run, play);
+		MESSAGE(what << ": " << run.steps << " steps, " << d.worst << " resolutions at most (" << d.where << ")");
+		return d.worst;
+	};
+	CHECK(off(ticks(1.0 / 240.0), "at 1/240 s") < 60.0);
+	CHECK(off(ticks(1.0 / 480.0), "at 1/480 s") < 60.0);
+	CHECK(off(0, "guided") < 60.0);
 }

@@ -1,6 +1,7 @@
 #include "chemdata/estimate.hpp"
 
 #include "detail.hpp"
+#include "phases.hpp"
 
 #include "chem/formula.hpp"
 #include "chem/math.hpp"
@@ -35,6 +36,10 @@ constexpr QuantityInfo QUANTITIES[] = {
 	{ Quantity::SoluteHeatCapacity, "solute_heat_capacity", "J/mol/K", chem::Phase::Aqueous },
 	{ Quantity::SoluteVolume, "solute_volume", "cm3/mol", chem::Phase::Aqueous },
 	{ Quantity::SoluteDiffusion, "solute_diffusion", "1e-9 m2/s", chem::Phase::Aqueous },
+	{ Quantity::BoilingPoint, "boiling_point", "K", chem::Phase::Liquid },
+	{ Quantity::Vaporization, "vaporization", "kJ/mol", chem::Phase::Liquid },
+	{ Quantity::MeltingPoint, "melting_point", "K", chem::Phase::Liquid },
+	{ Quantity::Fusion, "fusion", "kJ/mol", chem::Phase::Liquid },
 };
 constexpr size_t QUANTITY_COUNT = std::size(QUANTITIES);
 size_t at(Quantity q) {
@@ -213,124 +218,6 @@ const QuantityInfo &info_of(Quantity q) {
 	return QUANTITIES[at(q)];
 }
 
-std::optional<std::map<std::string, int>> joback_groups(const Molecule &m) {
-	const size_t n = m.atoms.size();
-	std::vector<std::vector<std::pair<int, int>>> next(n); // (bond, atom)
-	for (size_t b = 0; b < m.bonds.size(); ++b) {
-		next[static_cast<size_t>(m.bonds[b].a)].emplace_back(static_cast<int>(b), m.bonds[b].b);
-		next[static_cast<size_t>(m.bonds[b].b)].emplace_back(static_cast<int>(b), m.bonds[b].a);
-	}
-	// what is reached from an atom, a bond left out
-	const auto reached = [&](int from, int without) {
-		std::vector<bool> seen(n, false);
-		std::vector<int> todo{ from };
-		seen[static_cast<size_t>(from)] = true;
-		while (!todo.empty()) {
-			const int a = todo.back();
-			todo.pop_back();
-			for (const auto &[b, other] : next[static_cast<size_t>(a)]) {
-				if (b != without && !seen[static_cast<size_t>(other)]) {
-					seen[static_cast<size_t>(other)] = true;
-					todo.push_back(other);
-				}
-			}
-		}
-		return seen;
-	};
-	if (n == 0) {
-		return std::nullopt;
-	}
-	const std::vector<bool> whole = reached(0, -1);
-	if (!std::all_of(whole.begin(), whole.end(), [](bool b) { return b; })) {
-		return std::nullopt; // a salt's ions, not a molecule
-	}
-	std::vector<bool> ring(n, false);
-	for (size_t b = 0; b < m.bonds.size(); ++b) {
-		if (reached(m.bonds[b].a, static_cast<int>(b))[static_cast<size_t>(m.bonds[b].b)]) {
-			ring[static_cast<size_t>(m.bonds[b].a)] = ring[static_cast<size_t>(m.bonds[b].b)] = true;
-		}
-	}
-	const auto is = [&](int a, const char *symbol) { return m.atoms[static_cast<size_t>(a)].symbol == symbol; };
-	std::map<std::string, int> out;
-	std::vector<bool> taken(n, false);
-	// a carbon with its double-bonded oxygen first, and what else of it makes one group
-	for (size_t i = 0; i < n; ++i) {
-		const SmilesAtom &atom = m.atoms[i];
-		if (atom.symbol != "C" || atom.aromatic) {
-			continue;
-		}
-		int oxo = -1, single = -1;
-		for (const auto &[b, other] : next[i]) {
-			const int order = m.bonds[static_cast<size_t>(b)].order;
-			if (is(other, "O") && order == 2) {
-				if (oxo >= 0) {
-					return std::nullopt; // carbon dioxide
-				}
-				oxo = other;
-			} else if (is(other, "O") && order == 1) {
-				if (single >= 0) {
-					return std::nullopt; // a carbonate
-				}
-				single = other;
-			}
-		}
-		if (oxo < 0) {
-			continue;
-		}
-		if (ring[i]) {
-			return std::nullopt; // a ring's carbonyl has a group of its own, not taken
-		}
-		taken[i] = taken[static_cast<size_t>(oxo)] = true;
-		if (single >= 0) {
-			taken[static_cast<size_t>(single)] = true;
-			++out[m.atoms[static_cast<size_t>(single)].hydrogens == 1 ? "COOH" : "COO"];
-		} else {
-			++out[atom.hydrogens > 0 ? "CHO" : "CO"];
-		}
-	}
-	for (size_t i = 0; i < n; ++i) {
-		const SmilesAtom &atom = m.atoms[i];
-		if (atom.charge != 0) {
-			return std::nullopt;
-		}
-		if (taken[i]) {
-			continue;
-		}
-		int doubles = 0, highest = 1;
-		bool on_aromatic = false;
-		for (const auto &[b, other] : next[i]) {
-			const int order = m.bonds[static_cast<size_t>(b)].order;
-			doubles += order == 2 ? 1 : 0;
-			highest = std::max(highest, order);
-			on_aromatic = on_aromatic || m.atoms[static_cast<size_t>(other)].aromatic;
-		}
-		if (highest > 2 || doubles > 1) {
-			return std::nullopt;
-		}
-		const bool unsaturated = atom.aromatic || doubles == 1;
-		std::string group;
-		if (atom.symbol == "C") {
-			if (atom.hydrogens > (unsaturated ? 2 : 3) || (ring[i] && atom.hydrogens > (unsaturated ? 1 : 2))) {
-				return std::nullopt; // methane
-			}
-			group = std::string(ring[i] ? "ring " : "") + (unsaturated ? "=" : "") + "C" + (atom.hydrogens > 0 ? "H" : "") + (atom.hydrogens > 1 ? std::to_string(atom.hydrogens) : "");
-		} else if (atom.symbol == "O" && !ring[i] && !unsaturated) {
-			if (atom.hydrogens > 1) {
-				return std::nullopt; // water
-			}
-			group = atom.hydrogens == 1 ? (on_aromatic ? "phenol OH" : "OH") : "O";
-		} else if (atom.symbol == "N" && atom.hydrogens == 2) {
-			group = "NH2";
-		} else if ((atom.symbol == "F" || atom.symbol == "Cl" || atom.symbol == "Br" || atom.symbol == "I") && next[i].size() == 1 && is(next[i][0].second, "C")) {
-			group = atom.symbol;
-		} else {
-			return std::nullopt;
-		}
-		++out[group];
-	}
-	return out;
-}
-
 void summarize(Score &score) {
 	const auto over = [&](double HeldOut::*made, double &typical, double &rms, double &share) {
 		std::vector<double> errors, shares;
@@ -376,6 +263,14 @@ double Estimators::joback_gibbs(const std::map<std::string, int> &groups) const 
 	double sum = joback_gf_;
 	for (const auto &[name, n] : groups) {
 		sum += n * groups_.at(name).gf;
+	}
+	return sum;
+}
+double Estimators::joback_passes(Quantity q, const std::map<std::string, int> &groups) const {
+	const size_t which = q == Quantity::BoilingPoint ? 0 : q == Quantity::Vaporization ? 1 : q == Quantity::MeltingPoint ? 2 : 3;
+	double sum = joback_passes_[which];
+	for (const auto &[name, n] : groups) {
+		sum += n * groups_.find(name)->second.passes[which];
 	}
 	return sum;
 }
@@ -426,6 +321,16 @@ std::optional<double> Estimators::given(Quantity q, int species) const {
 			}
 			const double d = set_->solution.ions[static_cast<size_t>(row.ions[0].first)].diffusion;
 			return some(d > 0.0, d * 1e9);
+		}
+		case Quantity::BoilingPoint:
+		case Quantity::Vaporization:
+		case Quantity::MeltingPoint:
+		case Quantity::Fusion: {
+			// where its row and its other phase's stand level (a measured one gives itself back)
+			const bool boils = q == Quantity::BoilingPoint || q == Quantity::Vaporization;
+			const std::optional<detail::Over> over = detail::passes_at(*set_, species, boils ? chem::Phase::Gas : chem::Phase::Solid);
+			const bool where = q == Quantity::BoilingPoint || q == Quantity::MeltingPoint;
+			return over ? std::optional<double>(where ? over->kelvin : std::abs(over->joule) * 1e-3) : std::nullopt;
 		}
 	}
 	return std::nullopt;
@@ -645,6 +550,9 @@ std::optional<double> Estimators::by(const Method &m, int species, Kept kept) co
 		if (q == Quantity::GasHeatCapacity) {
 			return joback_heat_capacity(*groups, T25);
 		}
+		if (info_of(q).phase == chem::Phase::Liquid) {
+			return joback_passes(q, *groups);
+		}
 		// its entropy: its elements', and what its formation's enthalpy and Gibbs energy leave
 		double sum = (joback_enthalpy(*groups) - joback_gibbs(*groups)) * 1e3 / T25;
 		for (size_t e = 0; e < set_->symbols.size(); ++e) {
@@ -784,9 +692,13 @@ void Estimators::read(const Files &files) {
 	joback_hf_ = num(jo, "hf_kj", "joback");
 	joback_gf_ = num(jo, "gf_kj", "joback");
 	joback_cp_ = cubic(jo, "joback");
+	const auto passes = [](const json &g, const std::string &where) {
+		return std::array<double, 4>{ num(g, "tb", where), num(g, "hvap_kj", where), num(g, "tm", where), num(g, "hfus_kj", where) };
+	};
+	joback_passes_ = passes(jo, "joback");
 	for (const auto &[name, g] : part(jo, "groups", "joback").items()) {
 		const std::string where = "joback/groups/" + name;
-		groups_[name] = Group{ num(g, "hf_kj", where), num(g, "gf_kj", where), cubic(g, where) };
+		groups_[name] = Group{ num(g, "hf_kj", where), num(g, "gf_kj", where), cubic(g, where), passes(g, where) };
 	}
 }
 
@@ -842,6 +754,17 @@ void Estimators::resolve(const Sources &sources) {
 				case Quantity::GasDiffusion: path += "air_diffusion/cm2_s"; break;
 				case Quantity::SoluteVolume: path += "volume_cm3"; break;
 				case Quantity::SoluteDiffusion: path = "solutions.json/diffusion/" + set_->ions[static_cast<size_t>(r.ions[0].first)].name; break;
+				case Quantity::BoilingPoint:
+				case Quantity::Vaporization:
+				case Quantity::MeltingPoint:
+				case Quantity::Fusion: {
+					// its own row's, or its other phase's where the data lists that
+					const bool boils = q.quantity == Quantity::BoilingPoint || q.quantity == Quantity::Vaporization;
+					const SpeciesRow &other = set_->species[static_cast<size_t>(detail::passes_at(*set_, static_cast<int>(s), boils ? chem::Phase::Gas : chem::Phase::Solid)->to)];
+					const bool where = q.quantity == Quantity::BoilingPoint || q.quantity == Quantity::MeltingPoint;
+					path = other.made_from < 0 ? "species.json/species/" + other.id + "/thermo/" + (where ? "s0" : "hf_kj") : path + (boils ? "boils/" : "melts/") + (where ? "celsius" : "kj");
+					break;
+				}
 			}
 			known_[at(q.quantity)][s] = sure(path);
 		}
@@ -879,6 +802,10 @@ std::shared_ptr<const Estimators> Estimators::make(const Files &files, std::shar
 		{ "parts_heat_capacity", Quantity::SoluteHeatCapacity, "the sum of its parts', the binding's own change nought" },
 		{ "parts_volume", Quantity::SoluteVolume, "the sum of its parts', the binding's own change nought" },
 		{ "charge_diffusion", Quantity::SoluteDiffusion, "as the table's other ions of its charge" },
+		{ "joback_boiling", Quantity::BoilingPoint, "the sum of its groups' (Joback and Reid)" },
+		{ "joback_vaporization", Quantity::Vaporization, "the sum of its groups' (Joback and Reid)" },
+		{ "joback_melting", Quantity::MeltingPoint, "the sum of its groups' (Joback and Reid)" },
+		{ "joback_fusion", Quantity::Fusion, "the sum of its groups' (Joback and Reid)" },
 	};
 	// each method's hold-out: every row the data is sure of, kept from it
 	for (const Method &m : out->methods_) {

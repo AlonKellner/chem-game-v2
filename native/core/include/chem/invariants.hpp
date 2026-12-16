@@ -199,6 +199,14 @@ Violations check_SD2(const SpeciesTable &table, const StepTrace &trace);
 // was left (held_ticks), no later than the step's end; a held field is above nought, its age at least nought. It fires on a
 // field moved in the future and on a held field's age under nought
 Violations check_SD3(const SpeciesTable &table, const StepTrace &trace);
+// (Stage 485, GAME_SPEC §6 "Floating and banding") FL1: a column's solids lie at their bands. Each solid of a cell
+// of a column, with the cell under it holding liquid, is lighter than that liquid and lies in liquid (else it sinks
+// through); with the cell over it holding liquid as its own does, it is no lighter than that liquid (else it floats up
+// into it): the liquid under each solid denser than it, over it lighter. Densities are the kernel's (liquid_density at
+// the cell's temperature, a solid's molar mass over its molar volume). A convergence check (SD1's kind), on a world's
+// state: the gates hold a column settled by stratify to it; a column whose lower liquid is the lighter overturns
+// first and is passed over
+Violations check_FL1(const SpeciesTable &table, const World &world, CellId top);
 // (Stage 88) W2: work between cells (LedgerEntry::work) is energy alone along a sealed vessel's column, to or from a
 // layer that stands at its pressure
 Violations check_W2(const SpeciesTable &table, const StepTrace &trace);

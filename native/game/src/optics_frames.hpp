@@ -78,6 +78,7 @@ struct OpticsFramesCore {
 		// self-test: the turns never move on). `changed`: such pixels this frame, out; `kept`: the count kept of them
 		// from frame to frame (the most of a frame's and seven eighths of what was kept), in: the stride is by it
 		bool idle = false, idle_blind = false, turns = false, turns_blind = false;
+		bool turns_unforeseen = false; // (Stage 534: O42's self-test, the stride by `kept` alone)
 		double changed = 0.0, kept = 0.0;
 		int64_t idled = 0, waiting = 0; // the steps not taken; the changed pixels left waiting
 		int most_waited = 0; // the most frames on end any pixel has now waited
