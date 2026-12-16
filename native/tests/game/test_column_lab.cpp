@@ -791,6 +791,7 @@ TEST_CASE("measured: each salt's molar refraction at infinite dilution is the su
 		fajans({ { "lithium_ion", 1 }, { "chloride_ion", 1 } }, 8.76, 1),
 		fajans({ { "sodium_ion", 1 }, { "chloride_ion", 1 } }, 9.265, 1),
 		fajans({ { "potassium_ion", 1 }, { "chloride_ion", 1 } }, 11.32, 1),
+		fajans({ { "caesium_ion", 1 }, { "chloride_ion", 1 } }, 15.60, 1), // (Stage 508)
 		fajans({ { "ammonium_ion", 1 }, { "chloride_ion", 1 } }, 13.375, 1),
 		fajans({ { "calcium_ion", 1 }, { "chloride_ion", 2 } }, 9.42, 2),
 		fajans({ { "strontium_ion", 1 }, { "chloride_ion", 2 } }, 10.01, 2),

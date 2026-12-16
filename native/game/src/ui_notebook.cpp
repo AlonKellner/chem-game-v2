@@ -81,7 +81,7 @@ auto Ui::Impl::room_name(std::string_view what) const -> bool {
 	if (what == "tubing:new" || what == "circuit:create") {
 		return true; // (Stage 241) the glass tubing's box, in the cabinet; "create circuit", on Storage's top
 	}
-	static const char *const ROOMS[] = { "item:", "square:", "cabinet", "tab:", "drawer:", "trash", "outbox", "slot:", "goal:", "port:", "sense:", "outlet:", "probe:", "flame:", "holder:", "screen:", "frame:", "lens:", "plunger:",
+	static const char *const ROOMS[] = { "item:", "square:", "cabinet", "tab:", "drawer:", "trash", "outbox", "slot:", "goal:", "port:", "sense:", "outlet:", "probe:", "flame:", "holder:", "screen:", "frame:", "lens:", "plunger:", "depth:",
 		"clip:", "jack:", "tubing:", "tubing-point:" }; // (Stage 290: an electrode's clip, a jack, a laid tubing and its points, drawn with the bench)
 	for (const char *prefix : ROOMS) {
 		const std::string_view p(prefix);
