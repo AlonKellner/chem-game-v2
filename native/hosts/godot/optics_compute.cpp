@@ -594,14 +594,13 @@ bool unkept_turn(ivec2 at) {
 // (Stage 464) pixels whose own record's rays moved: at most MOVED_A_FRAME of them traced again a frame (some 2 ms of the
 // full pass on the M3 Pro, 0.45 us each), by how many there were the frame before (the totals' fourth pair), and each
 // at least one frame in MOVED_STRIDE_MOST: what one shows is at most three frames behind
-const uint MOVED_A_FRAME = 4096u;
 const uint MOVED_STRIDE_MOST = 4u;
 // (Stage 495: `after`, the stride of the colouring's turn the pixel has just had (1: none). Its turns here are counted
 // among those: the two strides neither multiply nor fall out of step with each other)
 bool moved_turn(ivec2 at, uint after, uint before) {
-	uint stride = clamp((ask_buffer.total[12] + MOVED_A_FRAME - 1u) / MOVED_A_FRAME, 1u, MOVED_STRIDE_MOST);
+	uint stride = clamp((ask_buffer.total[12] + uint(MOVED_A_FRAME) - 1u) / uint(MOVED_A_FRAME), 1u, MOVED_STRIDE_MOST);
 	// (Stage 518) and where the count kept says few, the first frame of many: past a frame's share of them, in turns
-	stride = before >= MOVED_A_FRAME ? MOVED_STRIDE_MOST : stride;
+	stride = before >= uint(MOVED_A_FRAME) ? MOVED_STRIDE_MOST : stride;
 	return after <= 1u ? turn_of(at, stride) : turn_at(at, (stride + after - 1u) / after, uint(params.frame) / after);
 }
 // (Stage 511) A view come to rest (a zoom, a pan): every pixel read by its own rays has its light carried from where it
@@ -888,7 +887,26 @@ void main() {
 	// bubbles drawn at the frame's phase. Measured: 60 ns a pixel coloured, a hundredth of it one that waits with its
 	// whole group (the tubes in their bath seen six times closer: 237,000 a frame).
 	uint colour_every = 1u;
-	if (OPTICS_COLOUR_TURNS != 0 && !waits && going_on && colour_waits(q, s.key)) {
+	int waits_for = !waits && going_on && (OPTICS_COLOUR_TURNS != 0 || OPTICS_MOVED_TURNS > 1) ? record_waits(q, s.key) : 0;
+	// (Stage 537) One whose own record holds no more is traced again on its tile's turn, found before its lean step, which
+	// could only miss (345,000 of a beaker's seen sixteen times closer, stepped at every frame to be told to wait: 9 ms of
+	// them); the stride by how many there are (moved_stride), as the colouring's a power of two and eight at most. The rest
+	// wait as they are, their bubbles drawn at the frame's phase.
+	bool moved_told = false;
+	if (OPTICS_MOVED_TURNS > 1 && waits_for == 2) {
+		uint before = atomicAdd(ask_buffer.total[8 - params.parity], 1u);
+		moved_told = true;
+		if (!colour_turn(p, params.frame, moved_stride(float(ask_buffer.total[12]), float(before)))) {
+			if (!(bubble_moved && s.anim.w > 0.5)) {
+				return;
+			}
+			waits = true;
+		} else if (params.rect < RECTS_MOST) {
+			lean_leave(at); // (its beam is to be traced, as an arrived one's)
+			return;
+		}
+	}
+	if (OPTICS_COLOUR_TURNS != 0 && waits_for == 1) {
 		uint before = atomicAdd(ask_buffer.total[10 - params.parity], 1u);
 		colour_every = uint(OPTICS_FIRST_TURNS != 0 ? colour_stride_past(float(ask_buffer.total[11]), params.rays, float(before)) : colour_stride(float(ask_buffer.total[11]), params.rays));
 		if (!colour_turn(p, params.frame, float(colour_every))) {
@@ -925,7 +943,7 @@ void main() {
 	// they are, what they show a frame or a few behind. The rays' budget does not set their share: the governor held it
 	// at its ceiling, its cuts to half buying nothing (Stage 464's A/B). Not a history starting again, a new exposure, a
 	// pixel newly covered (its record another's) nor a sensor's display: those are stepped at once.
-	if (OPTICS_MOVED_TURNS != 0 && lean_missed && record_moved && going_on) {
+	if (OPTICS_MOVED_TURNS != 0 && lean_missed && record_moved && going_on && !moved_told) { // (Stage 537: found by the step alone: a branch's light)
 		uint before = atomicAdd(ask_buffer.total[8 - params.parity], 1u);
 		if (!moved_turn(at, colour_every, before)) {
 			if (pending_now >= 0) {
@@ -1156,7 +1174,7 @@ bool OpticsCompute::open(const godot::String &pixel_source, godot::String &why, 
 						(std::getenv("LAB_MEMBERS_BENT") != nullptr ? godot::String("#define OPTICS_MEMBERS_ASKED ") + godot::String(std::getenv("LAB_MEMBERS_BENT")) + godot::String("\n") : godot::String()) +
 						godot::String("#define OPTICS_FULL_SPREAD ") + godot::String(std::getenv("LAB_FULL_SPREAD") != nullptr ? std::getenv("LAB_FULL_SPREAD") : "1") + godot::String("\n") +
 						godot::String("#define OPTICS_ARRIVED_TURNS ") + godot::String(std::getenv("LAB_ARRIVED_TURNS") != nullptr ? std::getenv("LAB_ARRIVED_TURNS") : "1") + godot::String("\n") + // (Stage 511: LAB_ARRIVED_TURNS=0, for timing)
-						godot::String("#define OPTICS_MOVED_TURNS ") + godot::String(std::getenv("LAB_MOVED_TURNS") != nullptr ? std::getenv("LAB_MOVED_TURNS") : "1") + godot::String("\n") + // (Stage 464: 0, for timing: none)
+						godot::String("#define OPTICS_MOVED_TURNS ") + godot::String(std::getenv("LAB_MOVED_TURNS") != nullptr ? std::getenv("LAB_MOVED_TURNS") : "2") + godot::String("\n") + // (Stage 464: 0, for timing: none; Stage 537: 1, as they were, after their lean step)
 						godot::String("#define OPTICS_FIRST_TURNS ") + godot::String(std::getenv("LAB_FIRST_TURNS") != nullptr ? std::getenv("LAB_FIRST_TURNS") : "1") + godot::String("\n") + // (Stage 534: 0, for timing: a change after a quiet time coloured in one frame)
 						godot::String("#define OPTICS_COLOUR_TURNS ") + godot::String(std::getenv("LAB_COLOUR_TURNS") != nullptr ? std::getenv("LAB_COLOUR_TURNS") : "1") + godot::String("\n") + // (Stage 495: 0, for timing: none)
 						godot::String("#define OPTICS_IDLE_SKIP ") + godot::String(std::getenv("LAB_IDLE_SKIP") != nullptr ? std::getenv("LAB_IDLE_SKIP") : "1") + godot::String("\n") + // (Stage 495: 0, for timing: every step taken)

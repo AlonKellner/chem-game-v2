@@ -125,9 +125,10 @@ compile-cost: native
 # its tutorial played by verify's pupil at a person's pace for CENSUS_S (120) of the screen, governed, in a window, an
 # experiment a run through the GPU's queue (tools/census.py; ONLY=a,b; READ=1: the tables from the kept logs)
 #   make census [ONLY=capillary,lechatelier] [CENSUS_S=120] [READ=1]
+# (Stage 537) CLOSE=1: each experiment's busiest vessel seen 2.4 and 6 times closer after a person's first minute
 .PHONY: census
 census: native
-	@python3 -I tools/census.py --godot $(GODOT) $(if $(ONLY),--only $(ONLY),) $(if $(CENSUS_S),--seconds $(CENSUS_S),) $(if $(filter 1,$(READ)),--read,)
+	@python3 -I tools/census.py --godot $(GODOT) $(if $(ONLY),--only $(ONLY),) $(if $(CENSUS_S),--seconds $(CENSUS_S),) $(if $(filter 1,$(READ)),--read,) $(if $(filter 1,$(CLOSE)),--close,)
 pass-times: native
 	@python3 -I tools/pass_times.py --godot $(GODOT) --project $(CURDIR)/$(GODOT_PROJECT) --play $(CURDIR)/$(PLAY) $(if $(BASE),--base $(BASE),) $(if $(STUB),--stub $(STUB),) \
 		$(if $(TURNS),--turns $(TURNS),) $(if $(filter 1,$(WHOLE)),--whole,) $(if $(filter 1,$(PLAIN)),--plain,) $(if $(filter 1,$(GOVERNED)),--governed,) $(if $(RAYS),--rays $(RAYS),) $(if $(FPS),--fps $(FPS),) $(if $(SECONDS),--seconds $(SECONDS),) \

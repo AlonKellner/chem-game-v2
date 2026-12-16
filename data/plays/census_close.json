@@ -1,0 +1,90 @@
+{
+	"format": "chem-play/1",
+	"note": "Stage 537's census of close views (tools/census.py --close): an experiment opened and played as Stage 311's, for the person's seconds and on to their next wait on the lab, then the vessel on its bench there is the most to see in seen 2.4 and 6 times closer: each view arrived at, left to settle and held. Written for capillary; the census puts each experiment's id in the row's name.",
+	"steps": [
+		{
+			"frames": 30,
+			"mark": "opening"
+		},
+		{
+			"to": "menu:experiments",
+			"frames": 30,
+			"button": "click",
+			"mark": "opening"
+		},
+		{
+			"to": "experiment:capillary",
+			"frames": 30,
+			"button": "click",
+			"mark": "opening"
+		},
+		{
+			"frames": 60,
+			"mark": "opening"
+		},
+		{
+			"person": 60,
+			"mark": "person",
+			"to_wait": true
+		},
+		{
+			"key": "escape",
+			"frames": 10
+		},
+		{
+			"frames": 60,
+			"mark": "held fit"
+		},
+		{
+			"to": "busiest@0.5,0.6",
+			"frames": 20
+		},
+		{
+			"frames": 4,
+			"zoom": 1.25
+		},
+		{
+			"to": "busiest@0.5,0.6",
+			"frames": 8,
+			"middle": true
+		},
+		{
+			"rest": true,
+			"frames": 24,
+			"mark": "arrive 2.4x"
+		},
+		{
+			"frames": 96,
+			"mark": "settle 2.4x"
+		},
+		{
+			"frames": 96,
+			"mark": "held 2.4x"
+		},
+		{
+			"frames": 1,
+			"shot": "close-2.4x"
+		},
+		{
+			"frames": 4,
+			"zoom": 1.25
+		},
+		{
+			"rest": true,
+			"frames": 24,
+			"mark": "arrive 6x"
+		},
+		{
+			"frames": 96,
+			"mark": "settle 6x"
+		},
+		{
+			"frames": 96,
+			"mark": "held 6x"
+		},
+		{
+			"frames": 1,
+			"shot": "close-6x"
+		}
+	]
+}
