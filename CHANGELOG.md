@@ -6,7 +6,7 @@
   over it clean.
   - **It blackens it**: soot is drawn to the colder glass as the flame's heat is, made of the gas's own carbon, and it
     weighs on a balance. Open the collar until the flame is blue and none comes.
-  - The knob H13 turns it off. A burner whose air goes with its gas burns blue enough to lay none.
+  - The knob H13 turns it off. A burner whose air goes with its gas burns yellow turned low, and lays soot there too.
 
 ## Unreleased (2026-12-16, Stage 535; a flame's soot modelled)
 
