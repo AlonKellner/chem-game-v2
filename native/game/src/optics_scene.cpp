@@ -3061,6 +3061,9 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 			if (t[at + FORM * 4] > 1.5f) {
 				h = fnv(&t[at + GLOW * 4], 4 * sizeof(float), h); // (a prism's third corner)
 			}
+			if (t[at + FORM * 4] > 3.5f && t[at + FORM * 4] < 4.5f && t[at + FORM * 4 + 3] < -1.5f) {
+				h = fnv(&t[at + IDS * 4 + 1], sizeof(float), h); // (Stage 518) a coat's drops and crystals turn the rays that cross it (Stage 441): its block
+			}
 			const size_t set = static_cast<size_t>(t[at + SET * 4]);
 			if ((set + 1) * static_cast<size_t>(ROWS_PER_SET * ROW) <= rows.size()) {
 				h = fnv(&rows[(set * ROWS_PER_SET + 3) * ROW], 2 * ROW * sizeof(float), h); // its liquid's index and its glass's
