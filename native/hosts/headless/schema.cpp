@@ -3,6 +3,7 @@
 #include "lab/declared.hpp"
 #include "lab/lab.hpp"
 #include "lab/schema.hpp"
+#include "lab/tables.hpp"
 
 #include <nlohmann/json.hpp>
 
