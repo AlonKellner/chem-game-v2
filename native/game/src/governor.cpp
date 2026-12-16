@@ -24,13 +24,47 @@ Governor::Governor(double ceiling, double target_ms, Rules rules) : ceiling_(std
 	wait_ = probe_wait_ = rules_.raise_after;
 }
 
-double Governor::frame(double frame_ms, double cpu_ms) {
+double Governor::frame(double frame_ms, double cpu_ms, double load, double asked, bool arriving) {
 	if (target_ms_ <= 0.0) {
 		points_ = ceiling_;
 		return points_;
 	}
 	if (!(frame_ms > 0.0) || frame_ms > STALL_MS) {
 		return points_; // (a stall: nothing learnt of the pass)
+	}
+	// (Stage 496) A load grown by a quarter (a view come closer: more pixels read, every one of them asking) is not the one
+	// the budget was kept under. A settled view asks little, so its budget climbs back whole whatever a frame that spends
+	// it would cost; the closer view then spent all of it, and a cut halves it once in ten frames: the tubes' arrival at 6x
+	// 22 ms a frame over its first 24 where 14 at the budget it came to. It begins with as much less as the load is more,
+	// and is raised as its frames keep the target.
+	if (load > 0.0) {
+		if (rules_.by_load && load_ > 0.0 && load > GROWN * load_) {
+			points_ = std::max(FLOOR, points_ * load_ / load);
+			judging_ = probing_ = cut_since_raise_ = false;
+			afters_ = misses_ = kept_ = hold_ = 0;
+			wait_ = probe_wait_ = rules_.raise_after;
+			calm_reset();
+			forget();
+			load_ = load;
+			return points_;
+		}
+		if (load_ <= 0.0 || load * GROWN < load_) {
+			load_ = load;
+		}
+	}
+	// (Stage 511) A view still arriving (its pixels traced a share a frame) is a load of its own: most of its frame is
+	// those beams and few of its pixels ask yet. A cut made in its last frames was judged on the settling's first, dearer
+	// by themselves: it seemed to have bought nothing, was taken back and held 120 frames (the tubes come to 6x: 67,000 to
+	// 120,000 points and 12 to 25 ms a frame where 25,000 keep 8.6). Its frames that miss lower the budget, and nothing is
+	// judged, held or raised by them.
+	arriving = arriving && rules_.by_arrival;
+	if (arriving) {
+		if (probing_) {
+			points_ = before_points_;
+		}
+		judging_ = probing_ = cut_since_raise_ = false;
+		afters_ = hold_ = kept_ = 0;
+		calm_reset();
 	}
 	++since_raise_;
 	++since_probe_;
@@ -62,7 +96,15 @@ double Governor::frame(double frame_ms, double cpu_ms) {
 	// (Stage 293) a frame no cut answers (kept, or a miss held or at the floor): counted toward a raise; where any of them
 	// missed the raise is a probe, judged. A frame the CPU's part and the host's own explain is kept and missed by turns
 	// (the viewer's carry: 11 ms about a CPU's 10), and counting the two apart neither would ever raise
+	// (Stage 511) and none of it where the budget was not spent: at rest a close view asks nothing, its frames are kept
+	// whatever the budget, and it climbed back to its ceiling; the next view's first frames then spent all of that (the
+	// tubes' arrival at 3.8x: nine to twenty-nine milliseconds of corrections a frame). It stays at what frames that spent
+	// it kept the target with
+	const bool idle = arriving || unspent(asked);
 	const auto calm = [&](bool miss) {
+		if (idle) {
+			return;
+		}
 		++stuck_;
 		stuck_ms_ += frame_ms;
 		stuck_past_ms_ += frame_ms - std::min(cpu_ms, frame_ms);
@@ -89,7 +131,7 @@ double Governor::frame(double frame_ms, double cpu_ms) {
 		if (judging_) {
 			return points_; // (a probe's raise, just made)
 		}
-		if (++kept_ >= wait_ && points_ < ceiling_) {
+		if (!idle && ++kept_ >= wait_ && points_ < ceiling_) {
 			calm_reset();
 			probe_wait_ = rules_.raise_after; // (frames kept in a row: the load the probes waited on is gone)
 			if (!cut_since_raise_) {
@@ -156,7 +198,7 @@ double Governor::frame(double frame_ms, double cpu_ms) {
 	const double cut = std::clamp(reach / frame_ms, LEAST_CUT, MOST_CUT);
 	const double was = points_;
 	points_ = std::max(FLOOR, points_ * cut);
-	if (rules_.judges && points_ < was) {
+	if (rules_.judges && points_ < was && !arriving) {
 		judging_ = true;
 		afters_ = 0;
 		before_points_ = was;
@@ -170,6 +212,12 @@ double Governor::frame(double frame_ms, double cpu_ms) {
 		cut_since_raise_ = true;
 	}
 	return points_;
+}
+
+void Governor::lifted(double frame_ms, double cpu_ms, double load) {
+	if (load > 0.0 && frame_ms > 0.0 && frame_ms <= std::max(target_ms_, cpu_ms) * SLACK) {
+		load_ = load;
+	}
 }
 
 void Governor::calm_reset() {

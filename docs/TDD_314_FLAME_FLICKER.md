@@ -128,7 +128,7 @@ was: every digest, record and session.
 
 ## Open
 
-- **The hue where soot and mantle mix**: one ratio holds the brightness but not the two channels' colours apart,
+- **The hue where soot and mantle mix** (met by Stage 498, with no third read; and the last of these, the metals' weight): one ratio holds the brightness but not the two channels' colours apart,
   so b* is off by up to 4 there (2.9 on the eye metric). Exact would take a third read (the soot dark alone) and two
   more vec4s of a pixel's state.
 - **The spirit burner's flame stands still.** Its solve's fluctuation is noise at six cells a radius (TDD 313, Open).

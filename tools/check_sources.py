@@ -3,11 +3,18 @@
 its source'): the ctest entries data_sources and data_sources_self_test.
 
 data/sources.json maps each value to an entry: measured (the tests that hold it to its source, and
-the phrases docs/DATA_SOURCES.md must contain), calibrated (why, the doc's phrases) or design (why).
-This fails when a value matches no entry, an entry matches nothing (stale), a named test does not
-exist, a phrase is missing from the doc, or a pattern hides a new file or item behind a wildcard.
+the phrases docs/DATA_SOURCES.md must contain), calibrated (why, the doc's phrases), estimated (Stage 510:
+from what, its method, the error expected of it, the doc's phrases) or design (why).
+This fails when a value matches no entry, or more than one (Stage 510: a value has one provenance), an entry
+matches nothing (stale), a named test does not exist, a phrase is missing from the doc, or a pattern hides a
+new file or item behind a wildcard. (Stage 510, T-LIC-1) And when an entry that is no design does not say the
+terms its source is used under ("licence", one of the file's "licences"), or one whose terms are restricted
+does not say why it is kept ("kept").
 
   check_sources.py              # check the repository
+  check_sources.py --terms      # the entries whose terms are restricted or not read, for a review
+  check_sources.py --twin TOOL  # (Stage 510) the game's reader (chem_tool tables --provenance) finds the same
+                                # entry for every value as this one does
   check_sources.py --self-test  # prove each failure fires on a corrupted copy
 """
 import copy
@@ -15,6 +22,7 @@ import glob
 import json
 import os
 import re
+import subprocess
 import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -22,7 +30,8 @@ DATA = os.path.join(ROOT, "data")
 REGISTRY = "sources.json"
 NUMBER = re.compile(r"^-?\d+(\.\d+)?([eE][-+]?\d+)?$")
 KEYS = ("id", "symbol", "name", "half")  # (Stage 139: an electrode's couple by its half-reaction)
-KINDS = ("measured", "calibrated", "design")
+KINDS = ("measured", "calibrated", "estimated", "design")
+STATUSES = ("open", "unread", "restricted")  # what a licence's terms let the repository do
 TEST_CASE = re.compile(r'TEST_CASE\("((?:[^"\\]|\\.)*)"')
 GUT_TEST = re.compile(r"^func (test_\w+)", re.M)
 
@@ -115,10 +124,27 @@ def test_names(roots):
 	return names
 
 
+def check_terms(label, entry, kind, licences):
+	"""(Stage 510, T-LIC-1) the failures of an entry's terms."""
+	licence = entry.get("licence")
+	if licence is None:
+		return [] if kind == "design" else [f"{label}: a {kind} value says the terms its source is used under: \"licence\", one of {', '.join(licences)}"]
+	if licence not in licences:
+		return [f"{label}: '{licence}' is no licence of data/{REGISTRY} ({', '.join(licences)})"]
+	if licences[licence].get("status") == "restricted" and not str(entry.get("kept", "")).strip():
+		return [f"{label}: its source's terms are restricted ({licence}): leave the value out, or say why it is kept (\"kept\")"]
+	return []
+
+
 def check(files, registry, names, doc):
 	"""The failures, as sentences."""
 	errors = []
 	entries = registry.get("entries", [])
+	licences, methods = registry.get("licences", {}), registry.get("methods", {})
+	for name, licence in licences.items():
+		if licence.get("status") not in STATUSES or not licence.get("terms"):
+			errors.append(f"licence '{name}': its terms, and a status of {', '.join(STATUSES)}")
+	first = {}  # each value's entry
 	values = data_leaves(files)
 	covered = set()
 	for n, entry in enumerate(entries):
@@ -135,6 +161,12 @@ def check(files, registry, names, doc):
 			for phrase in phrases:
 				if phrase not in doc:
 					errors.append(f"{label}: docs/DATA_SOURCES.md does not contain '{phrase}'")
+		if kind == "estimated":
+			if entry.get("method") not in methods:
+				errors.append(f"{label}: an estimated value names its method, one of {', '.join(methods)}")
+			if not str(entry.get("error", "")).strip():
+				errors.append(f"{label}: an estimated value says the error expected of it (\"error\")")
+		errors += check_terms(label, entry, kind, licences)
 		tests = entry.get("tests", [])
 		if kind == "measured" and not tests:
 			errors.append(f"{label}: a measured value is held to its source by a test: name it")
@@ -146,7 +178,11 @@ def check(files, registry, names, doc):
 			if regex is None:
 				errors.append(f"{label}: {why}")
 				continue
-			covered |= {v for v in values if regex.match(v)}
+			for v in values:
+				if regex.match(v):
+					covered.add(v)
+					if first.setdefault(v, n) != n:
+						errors.append(f"data/{v}: two entries say where it comes from ({first[v]} and {n}): a value has one")
 			# each of its names, alone: a misspelt or vanished one is stale too
 			for single in expand(pattern):
 				regex, _ = compile_pattern(single)
@@ -203,6 +239,29 @@ def self_test():
 	r = copy.deepcopy(registry)
 	r["entries"].append({"data": ["species.json/species/{water,watr}/density"], "design": "a typo"})
 	cases.append(("a misspelt name", files, r, names, doc, "'species.json/species/watr/density' matches no value"))
+	# (Stage 510) a value with two entries
+	r = copy.deepcopy(registry)
+	r["entries"].append({"data": ["species.json/species/water/density"], "design": "again"})
+	cases.append(("a value with two entries", files, r, names, doc, "data/species.json/species/water/density: two entries"))
+	# an estimate with no method, and with no error
+	r = copy.deepcopy(registry)
+	del next(e for e in r["entries"] if "estimated" in e)["method"]
+	cases.append(("an estimate with no method", files, r, names, doc, "names its method"))
+	r = copy.deepcopy(registry)
+	del next(e for e in r["entries"] if "estimated" in e)["error"]
+	cases.append(("an estimate with no error", files, r, names, doc, "says the error expected of it"))
+	# a measured value with no terms, with terms nobody declared, and restricted with no reason
+	r = copy.deepcopy(registry)
+	del next(e for e in r["entries"] if "measured" in e)["licence"]
+	cases.append(("a source with no terms", files, r, names, doc, "says the terms its source is used under"))
+	r = copy.deepcopy(registry)
+	next(e for e in r["entries"] if "measured" in e)["licence"] = "free"
+	cases.append(("terms not declared", files, r, names, doc, "'free' is no licence"))
+	r = copy.deepcopy(registry)
+	e = next(e for e in r["entries"] if "measured" in e and "kept" not in e)
+	r["licences"]["shut"] = {"status": "restricted", "terms": "all rights reserved"}  # (the data has none since Stage 520)
+	e["licence"] = "shut"
+	cases.append(("restricted with no reason", files, r, names, doc, "its source's terms are restricted"))
 	failed = 0
 	for what, f, r, n, d, expected in cases:
 		errors = check(f, r, n, d)
@@ -213,9 +272,47 @@ def self_test():
 	return 1 if failed else 0
 
 
+def print_terms():
+	"""The entries a review of the data's terms reads: restricted first, then those not read."""
+	registry = repository()[1]
+	for status in ("restricted", "unread"):
+		for entry in registry["entries"]:
+			licence = entry.get("licence")
+			if licence and registry["licences"][licence]["status"] == status:
+				kind = next(k for k in KINDS if k in entry)
+				print(f"{status:10} {licence:16} {', '.join(entry['data'])[:70]}\n           {entry[kind][:150]}" + (f"\n           kept: {entry['kept']}" if "kept" in entry else ""))
+	return 0
+
+
+def twin(tool):
+	"""The game's reader against this one: the same values, each with the same entry."""
+	files, registry, _, _ = repository()
+	values, mine = data_leaves(files), {}
+	for n, entry in enumerate(registry["entries"]):
+		for pattern in entry["data"]:
+			regex, _ = compile_pattern(pattern)
+			for v in values:
+				if regex.match(v):
+					mine[v] = n
+	run = subprocess.run([tool, "tables", "--provenance", "--paths", "--data", DATA], capture_output=True, text=True, check=False)
+	theirs = {}
+	for line in run.stdout.splitlines():
+		path, _, n = line.rpartition("\t")
+		theirs[path] = int(n)
+	errors = [f"{v}: the game's reader says {theirs.get(v, 'no value')}, this one {mine.get(v, 'no value')}" for v in sorted(mine.keys() | theirs.keys()) if mine.get(v) != theirs.get(v)]
+	if run.returncode != 0:
+		errors.append(f"{tool} exited {run.returncode}: {run.stderr.strip()[:300]}")
+	print("\n".join(errors[:20] + [f"check_sources --twin: {len(mine)} values, {len(errors)} read otherwise by the game"]))
+	return 1 if errors else 0
+
+
 def main():
 	if "--self-test" in sys.argv[1:]:
 		return self_test()
+	if "--terms" in sys.argv[1:]:
+		return print_terms()
+	if "--twin" in sys.argv[1:]:
+		return twin(sys.argv[sys.argv.index("--twin") + 1])
 	files, registry, names, doc = repository()
 	errors = check(files, registry, names, doc)
 	for e in errors:

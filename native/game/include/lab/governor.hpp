@@ -17,7 +17,9 @@ class Governor {
 public:
 	static constexpr double TARGET_MS = 1000.0 / 120.0; // a refresh of the user's display (R-GPU-5)
 	static constexpr double SLACK = 1.1; // a frame within a tenth over the target keeps it (a display hands out whole refreshes)
-	static constexpr double FLOOR = 30000.0; // the least budget (a zoomed bath's frame 50 ms at it on the M3 Pro, 170 at 300k)
+	// the least budget (Stage 511: half of Stage 187's, which was set by a zoomed bath of 50 ms at any: the tubes seen six
+	// times closer at rest cost 6 ms and 0.19 a thousand points on the M3 Pro, 11.6 at 30,000 and 8.8 at this)
+	static constexpr double FLOOR = 15000.0;
 	static constexpr double STALL_MS = 1000.0; // a frame longer than this is a stall (a shader's first compile), not the pass
 	// (Stage 216) misses among the last WINDOW frames before it lowers: one slow frame is not a trend, and a load that
 	// misses every other frame (a zoomed bath re-coloured at each lab step, at rest between) is one. O34's own measure:
@@ -41,6 +43,12 @@ public:
 	// the GPU hides under the CPU now, and the budget before the cut is tried again at once (the room's view come to
 	// rest: 30 ms to 13 at a CPU's 10, at any budget)
 	static constexpr double QUIET = 0.25;
+	// (Stage 496) a load grown by this since the budget was set for it (a view come closer, a vessel brought) begins with
+	// the budget's share of what it was, not with what the light load left whole
+	static constexpr double GROWN = 1.25;
+	// (Stage 511) frames kept raise the budget only where the pixels asked for this share of it: one kept while nothing
+	// was spent says nothing of what a frame that spends it would cost
+	static constexpr double SPENT = 0.8;
 
 	// The tunables, for the check's self-tests (O34): a governor made wrong on purpose.
 	struct Rules {
@@ -55,6 +63,9 @@ public:
 		bool falls = true; // (Stage 303) a cut whose frames came down to their CPU's part tries the budget before it again
 		bool in_a_row = false; // (Stage 216's self-test: misses counted only in a row, as Stage 187 counted them)
 		double futile = FUTILE; // (Stage 434's test: Stage 293's quarter)
+		bool by_load = true; // (Stage 496) a grown load begins with less
+		bool by_asked = true; // (Stage 511) a budget nobody asks is not raised
+		bool by_arrival = true; // (Stage 511) nothing is judged, held or raised by the frames of a view still arriving
 	};
 
 	// target_ms 0 or less: off, the budget always the ceiling
@@ -62,18 +73,27 @@ public:
 	Governor(double ceiling, double target_ms, Rules rules);
 
 	// One frame's measure: its time from the frame before to it, and its CPU's part (what no budget of rays
-	// shortens: the screen, the scene, the pass sent, the list painted), ms. Returns the next frame's budget.
-	double frame(double frame_ms, double cpu_ms);
+	// shortens: the screen, the scene, the pass sent, the list painted), ms. Returns the next frame's budget. (Stage 496)
+	// `load`: the pixels read by rays, what a view's cost follows (0: not told). (Stage 511) `asked`: the points the pixels
+	// asked of the budget, a few frames late (under 0: not told, and every frame kept counts toward a raise); `arriving`:
+	// the frame is one of a view just come to rest, its pixels still traced in turns
+	double frame(double frame_ms, double cpu_ms, double load = 0.0, double asked = -1.0, bool arriving = false);
+	// (Stage 496) One that is a level of detail's (Detail, below: its misses lower the level, the budget stays): where it
+	// kept the target the budget holds for its load, and a closer view's growth is counted from there
+	void lifted(double frame_ms, double cpu_ms, double load);
 	double points() const { return points_; }
 	double ceiling() const { return ceiling_; }
 	double target_ms() const { return target_ms_; }
 	// whether it is holding the budget under its ceiling now (what a player is shown, GPU_QUALITY §4.4)
 	bool lowered() const { return points_ < ceiling_; }
+	// (Stage 511) whether the pixels asked, and were given it all: the budget holds nothing back though it is lowered
+	bool unspent(double asked) const { return rules_.by_asked && asked >= 0.0 && asked < SPENT * points_; }
 
 private:
 	double ceiling_, target_ms_;
 	Rules rules_;
 	double points_;
+	double load_ = 0.0; // (Stage 496) the load the budget was set for
 	int misses_ = 0, kept_ = 0, wait_ = RAISE_AFTER, since_raise_ = 1 << 20;
 	// (Stage 216) the last WINDOW frames, whether each missed and its time (a ring, `recent_at` the next)
 	bool recent_missed_[WINDOW] = {};

@@ -818,6 +818,9 @@ void ChemLab::poll_optics() {
 }
 
 void ChemLab::_process(double delta) {
+	for (Drawn &kept : drawn_) { // (Stage 512) a frame's lists are its own
+		kept.of = nullptr;
+	}
 	frame_seconds_ = delta; // (Stage 280) the frame's seconds, for the passes' exposure (a play's: 1/120 s, below)
 	poll_optics();
 	// (Stage 244, GPU_QUALITY.md §3.1: OFF) no pass ready (no RenderingDevice, or not yet compiled): the screen draws
@@ -870,12 +873,15 @@ void ChemLab::_process(double delta) {
 			t->paint_ms.push_back(paint_ms_);
 			t->rays.push_back(compute_.ray_points());
 			t->levels.push_back(ray_level_);
+			t->asked.push_back(compute_.rays_asked());
 		}
 		// (Stage 187) the frame's time and its CPU's part to the governor, which gives the next frame's rays
 		if (last_usec_ != 0 && compute_.ready()) {
 			// (Stage 484) and to the level of the rays' limits, first: a frame missed at a level over 0 lowers the level, not the rays
 			const double frame_ms = static_cast<double>(now - last_usec_) / 1000.0, cpu_ms = ui_ms_ + scene_ms_ + pass_ms_ + paint_ms_;
 			const int level_was = ray_level_;
+			static const bool asked = std::getenv("LAB_RAYS_ASKED") == nullptr || std::atoi(std::getenv("LAB_RAYS_ASKED")) != 0;
+			cg_ui_set_rays_asked(ui_, asked ? compute_.rays_asked() : -1.0, asked && compute_.arriving() ? 1 : 0); // (Stage 511; LAB_RAYS_ASKED=0: not told, for timing)
 			ray_level_ = cg_ui_frame_detail(ui_, frame_ms, cpu_ms, compute_.ray_load());
 			if (ray_level_ != level_was && std::getenv("LAB_LEVEL_PRINT") != nullptr) { // (a look's aid: each change of level said)
 				static const char *const what[CG_RAY_LEVELS] = { "the five limits", "the meetings lifted", "and the branch inside a vessel", "and the four wavelengths", "none: the full picture" };
@@ -1002,6 +1008,16 @@ void ChemLab::_process(double delta) {
 						if (more) {
 							godot::UtilityFunctions::push_error("play: ", shot_, ": the moving view shows black where the view at rest did not (Stage 330)");
 						}
+					}
+				}
+				if (compute_.ready() && !side_shown_) {
+					// (Stage 517) and no settled pixel of the GPU's shows less than no light (O45): what no gate sees, none
+					// having a GPU (a kept beam read from the place beside its own)
+					godot::PackedByteArray history, estimate;
+					compute_.pixels_held(history, estimate);
+					if (history.size() > 0 && history.size() == estimate.size() && cg_optics_light(reinterpret_cast<const float *>(history.ptr()), reinterpret_cast<const float *>(estimate.ptr()), history.size() / 16) != CG_OK) {
+						shots_black_ += 1;
+						godot::UtilityFunctions::push_error("play: ", shot_, ": ", cg_last_error());
 					}
 				}
 				// (Stage 77) with LAB_SHOT_PARITY, the picture was taken without what the screen draws flat: the GPU's
@@ -1560,7 +1576,7 @@ ChemLab::Timed *ChemLab::timed_for(const godot::String &mark) {
 			return &t;
 		}
 	}
-	timed_.push_back(Timed{ mark, {}, {}, {}, {}, {}, {}, {} });
+	timed_.push_back(Timed{ mark, {}, {}, {}, {}, {}, {}, {}, {} });
 	return &timed_.back();
 }
 
@@ -1605,6 +1621,10 @@ godot::Array ChemLab::played() const {
 			std::printf("\n the rays' budget (the governor's, thousands of points):");
 			for (size_t i = 0; i < t.rays.size(); ++i) {
 				std::printf("%s%.0f", i % 30 == 0 ? "\n  " : " ", t.rays[i] / 1000.0);
+			}
+			std::printf("\n what the pixels asked of it, as last told (thousands of points; Stage 511):");
+			for (size_t i = 0; i < t.asked.size(); ++i) {
+				std::printf("%s%.0f", i % 30 == 0 ? "\n  " : " ", t.asked[i] / 1000.0);
 			}
 			std::printf("\n the level of the rays' limits (Stage 484: 0 the five, 4 none):");
 			for (size_t i = 0; i < t.levels.size(); ++i) {
@@ -1677,7 +1697,14 @@ void ChemLab::optics_frame() {
 		}
 		compute_.run(optics_budget_, true);
 	}
+	// (Stage 511: by the object's id and the method's name, which Godot looks up when the totals come, some frames on;
+	// callable_mp keeps the pointer, and a lab freed meanwhile was called through it)
+	compute_.ask_back(godot::Callable(this, "rays_told"));
 	pass_ms_ = static_cast<double>(godot::Time::get_singleton()->get_ticks_usec() - composed) / 1000.0;
+}
+
+void ChemLab::rays_told(const godot::PackedByteArray &bytes) {
+	compute_.take_asked(bytes);
 }
 
 void ChemLab::_draw() {
@@ -1750,7 +1777,11 @@ void ChemLab::show_sides() {
 
 // (Stage 255) each side screen's pass: as the lab's own (optics_frame), its scene its screen's at the pass's scale
 void ChemLab::side_optics_frame() {
+	// (Stage 502) the frame's scene and pass are the two screens' together: what the governor and the plays' reports read
+	const auto ticks = [] { return godot::Time::get_singleton()->get_ticks_usec(); };
+	scene_ms_ = pass_ms_ = 0.0;
 	for (int k = 0; k < 2; ++k) {
+		const uint64_t began = ticks();
 		cg_ui *screen = ui_ != nullptr ? cg_ui_side_screen(ui_, k) : nullptr;
 		OpticsCompute *pass = side_compute_[k].get();
 		if (screen == nullptr || pass == nullptr || !pass->ready()) {
@@ -1761,6 +1792,9 @@ void ChemLab::side_optics_frame() {
 		if (cg_ui_optics(screen, &optics) != CG_OK) {
 			continue;
 		}
+		const uint64_t composed = ticks();
+		scene_ms_ += static_cast<double>(composed - began) / 1000.0;
+		const auto passed = [&] { pass_ms_ += static_cast<double>(ticks() - composed) / 1000.0; };
 		pass->upload(optics);
 		if (optics.view_moving) {
 			if (!side_anchored_[k]) {
@@ -1769,6 +1803,7 @@ void ChemLab::side_optics_frame() {
 				side_anchored_[k] = true;
 			}
 			pass->resample(optics.view_now, side_anchor_view_[k], optics.room, false);
+			passed();
 			continue;
 		}
 		if (side_anchored_[k]) {
@@ -1777,6 +1812,7 @@ void ChemLab::side_optics_frame() {
 		}
 		pass->set_frame_seconds(frame_seconds_); // (Stage 280)
 		pass->run(optics_budget_);
+		passed();
 	}
 }
 
@@ -1786,16 +1822,37 @@ void ChemLab::close_side_passes() {
 	}
 }
 
+// (Stage 512) a screen's draw list: made for what lies under its pass, and the same one read for what lies over it, drawn
+// next in the same frame (the list stands until that screen is drawn again; each screen's is its own)
+bool ChemLab::drawn(cg_ui *screen, int which, bool above, cg_draw_list &list) {
+	Drawn &kept = drawn_[which];
+	if (above && kept.of == screen) {
+		list = kept.list;
+		kept.of = nullptr;
+		return true;
+	}
+	kept.of = nullptr;
+	if (cg_ui_draw(screen, &list) != CG_OK) {
+		return false;
+	}
+	if (!above) {
+		kept = Drawn{ screen, list };
+	}
+	return true;
+}
+
 void ChemLab::paint_side(int64_t run) {
 	cg_ui *screen = ui_ != nullptr ? cg_ui_side_screen(ui_, static_cast<int32_t>(run)) : nullptr;
 	if (screen == nullptr || sides_[run] == nullptr || !flat_visible_) { // (Stage 255: a picture of the passes alone, LAB_SHOT_PARITY's)
 		return;
 	}
+	const uint64_t began = godot::Time::get_singleton()->get_ticks_usec();
 	cg_draw_list list;
 	list.size = sizeof list;
-	if (cg_ui_draw(screen, &list) == CG_OK) {
+	if (drawn(screen, 1 + static_cast<int>(run), false, list)) {
 		paint_list(sides_[run], list, false, &textures_);
 	}
+	paint_ms_ += static_cast<double>(godot::Time::get_singleton()->get_ticks_usec() - began) / 1000.0; // (Stage 502)
 }
 
 // (Stage 255) what is drawn over a side screen's pass
@@ -1804,11 +1861,13 @@ void ChemLab::paint_side_over(int64_t run) {
 	if (screen == nullptr || side_over_[run] == nullptr || !flat_visible_) { // (Stage 255: a picture of the passes alone, LAB_SHOT_PARITY's)
 		return;
 	}
+	const uint64_t began = godot::Time::get_singleton()->get_ticks_usec();
 	cg_draw_list list;
 	list.size = sizeof list;
-	if (cg_ui_draw(screen, &list) == CG_OK) {
+	if (drawn(screen, 1 + static_cast<int>(run), true, list)) {
 		paint_list(side_over_[run], list, true, &textures_);
 	}
+	paint_ms_ += static_cast<double>(godot::Time::get_singleton()->get_ticks_usec() - began) / 1000.0; // (Stage 502)
 }
 
 void ChemLab::paint(godot::CanvasItem *on, bool above) {
@@ -1818,7 +1877,7 @@ void ChemLab::paint(godot::CanvasItem *on, bool above) {
 	const uint64_t began = godot::Time::get_singleton()->get_ticks_usec();
 	cg_draw_list list;
 	list.size = sizeof list;
-	if (cg_ui_draw(ui_, &list) == CG_OK) {
+	if (drawn(ui_, 0, above, list)) {
 		paint_list(on, list, above, &textures_);
 	}
 	paint_ms_ += static_cast<double>(godot::Time::get_singleton()->get_ticks_usec() - began) / 1000.0;
@@ -1903,6 +1962,7 @@ void ChemLab::_bind_methods() {
 	godot::ClassDB::bind_method(godot::D_METHOD("play", "play_json"), &ChemLab::play);
 	godot::ClassDB::bind_method(godot::D_METHOD("playing"), &ChemLab::playing);
 	godot::ClassDB::bind_method(godot::D_METHOD("shots_black"), &ChemLab::shots_black); // (Stage 330)
+	godot::ClassDB::bind_method(godot::D_METHOD("rays_told", "bytes"), &ChemLab::rays_told); // (Stage 511)
 	godot::ClassDB::bind_method(godot::D_METHOD("played"), &ChemLab::played);
 	godot::ClassDB::bind_method(godot::D_METHOD("optics_frame"), &ChemLab::optics_frame);
 	godot::ClassDB::bind_method(godot::D_METHOD("_paint_over"), &ChemLab::paint_over);

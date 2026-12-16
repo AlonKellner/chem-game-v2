@@ -205,7 +205,7 @@ repository.
 - (Stage 276) **Lands go by a queue and a train** (`LAND_TRAIN=1`, the default; the user, 2026-12-07: no session's
   time spent waiting its turn, and no CI spent on what is not used): `make land` checks the sign-off, pushes the
   branch, puts it in the land queue (`~/Library/Caches/chem-game-v2/land/queue.json`, every worktree's) and starts
-  the conductor if none runs (`tools/train.py conduct`, one at a time, `train.lock`; its log `land/train.log`). The
+  the conductor if none runs (`tools/train.py conduct`, one at a time, `conductor.lock`; its log `land/train.log`). The
   conductor takes every branch in the queue at once (Stage 371: those of the highest priority queued alone, below):
   on main's tip, in a scratch worktree (`.claude/worktrees/train`),
   each merged in turn (`Stage N: main merged`, its version, `Merge Stage N: ...`, as a land alone makes them); a branch
@@ -284,7 +284,9 @@ repository.
 - (Stage 334) **The conductor runs main's newest tools.** After each train it compares its own modules
   (`tools/train.py`, `tools/land.py`, `OWN_TOOLS`) in the main checkout with those it started on; where a land changed
   one, it lets its lock go and starts again on them in its own process (`os.execv`: its log and session kept). Before,
-  it ran the tools it started with for as long as the queue held a branch.
+  it ran the tools it started with for as long as the queue held a branch. (Stage 506, `docs/TDD_506_HAND_OVER.md`)
+  Where a lane's train is under way it hands over: a new conductor starts on them at once and takes the free lane, and
+  this one ends with its train, its lane held until then (`lane-<lane>.lock`).
 - (Stage 337) **A stage's failure stays its own.** An entry main's own verification fails (`tools/ci.py known`: the
   newest run of `main.yml` and of `verify-main.yml`, traced back to the run that last passed it, the stages landed
   between) does not fail a train: CI's gate (`tools/ci.py failures RUN`: entries alone, every shard's results there)
@@ -641,6 +643,10 @@ them. Fix those and push: the next gate runs every shard.
   starts the run once no Godot outside it (a headless one too) has run for S seconds, ten minutes at most.
   `slots.py holder` says who holds the GPU and until when, in one line. `make run` never waits for the GPU:
   `slots.py foreign` (exit 0 where a Godot outside the holder runs) lets a study decide for itself.
+  (Stage 516, `docs/TDD_516_QUIET_WINDOWS.md`) **What holds the GPU shows no window and takes no focus**: its `godot` is
+  `tools/quiet_godot.py`'s, the real one with its window never put on the screen, the pictures and timings as they were.
+  `GPU_WINDOW=1` shows it, to watch a play. Never start a Godot with a window outside `slots.py gpu` (but `make run`):
+  it takes the focus from whoever is at the machine.
 - **Stage numbers and lands** (Stage 448, `tools/peers.py`):
   - **A stage's number** is claimed with `make claim TOPIC='...'` (`N=`: one asked), never by a message. A number is
     free where no claim, branch (local or origin's) or worktree `stage-N`, "Stage N" in main's history, or
@@ -703,6 +709,11 @@ its prefix (`chem-gen-linux-`, the newest a run's branch or main holds) before t
 extension, and saved after them where the build added an entry, keyed by what it holds (`tools/gen_cache.py`, some
 8 MB). Main's compiler cache is saved once in four hours (Stage 308) and a branch's or a train's runs cannot save
 into it: without this each of their builds solved the flame fields again until main's next save.
+
+**A branch's rungs reach every build on GitHub through a store** (Stage 505, `docs/TDD_505_FLAMES_SHARED.md`): the ref
+`refs/store/flame-rungs`, which every build there reads (`setup-linux`, `setup-mac`). `make remote-check`,
+`make remote` and `make land` put this tree's rungs in it themselves where the solver or its data changed, and
+`make remote-check` has the runners solve first what nobody has. By hand: `make flame-share`. `FLAME_SHARE=0`: not shared.
 
 ## What keeps the gates quick
 

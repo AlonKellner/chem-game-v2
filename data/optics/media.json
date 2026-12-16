@@ -106,7 +106,7 @@
 			"bands": []
 		},
 		"iodine": {"kind": "reflect", "base": 0.05, "bands": [{"centre_nm": 420, "width_nm": 50, "peak": 0.04}, {"centre_nm": 720, "width_nm": 60, "peak": 0.02}]},
-		"iodine_vapour": {"kind": "absorb", "table": "iodine_vapour.csv", "units": "L/mol/cm"},
+		"iodine_vapour": {"kind": "absorb", "bands": [{"centre_cm1": 18889, "fwhm_cm1": 2738, "peak": 584.9}, {"centre_cm1": 20003, "fwhm_cm1": 3436, "peak": 219.4}, {"centre_cm1": 14778, "fwhm_cm1": 2902, "peak": 40.5}]},
 		"copper_sulfate_pentahydrate": {
 			"kind": "reflect",
 			"base": 0.05,
@@ -544,20 +544,21 @@
 				}
 			]
 		},
+		"flame_cone": {
+			"energy": {"flame_ch.csv": 1.0, "flame_co2.csv": 2.1},
+			"scale": 0.1844
+		},
+		"flame_cone_rich": {
+			"energy": {"flame_ch.csv": 1.0, "flame_co2.csv": 2.1, "flame_c2.csv": 1.55},
+			"scale": 0.1844
+		},
+		"flame_diffusion": {
+			"energy": {"flame_ch.csv": 1.0, "flame_co2.csv": 0.4, "flame_c2.csv": 0.4},
+			"scale": 0.7938
+		},
 		"flame_mantle": {
-			"base": 0.002,
-			"bands": [
-				{
-					"centre_nm": 431,
-					"width_nm": 14,
-					"peak": 0.012
-				},
-				{
-					"centre_nm": 450,
-					"width_nm": 140,
-					"peak": 0.01
-				}
-			]
+			"energy": {"flame_co2.csv": 1.0},
+			"scale": 0.6257
 		},
 		"flame_blue": {
 			"base": 0.001,

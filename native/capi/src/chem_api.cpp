@@ -49,6 +49,9 @@ struct cg_ui {
 	std::vector<cg_export_file> file_views;
 	lab::Governor governor{ lab::optics_layout::RAY_POINTS, 0.0 }; // (Stage 187) off as opened
 	lab::Detail detail{ 0.0 }; // (Stage 484) the level of the rays' limits, off as opened
+	double load = 0.0; // (Stage 496) the last frame's load, as told with its detail
+	double asked = -1.0; // (Stage 511) the points the pixels asked of the rays' budget, a few frames late
+	bool arriving = false; // and whether that frame's pixels were still traced in turns, the view just come to rest
 	bool detailed = false; // the frame just given to it was a level's over 0: not the rays' governor's
 	std::unique_ptr<cg_ui> sides[2] = {}; // (Stage 250) side by side: each screen, borrowed (pointed at it as it is now)
 };
@@ -543,17 +546,26 @@ double cg_ui_frame_cost(cg_ui *ui, double frame_ms, double cpu_ms) {
 	}
 	if (ui->detailed) {
 		ui->detailed = false; // (Stage 484: a level's frame; a miss lowers the level first)
+		ui->governor.lifted(frame_ms, cpu_ms, ui->load);
 		return ui->governor.points();
 	}
-	return ui->governor.frame(frame_ms, cpu_ms);
+	return ui->governor.frame(frame_ms, cpu_ms, ui->load, ui->asked, ui->arriving);
+}
+
+void cg_ui_set_rays_asked(cg_ui *ui, double points, int32_t arriving) {
+	if (ui != nullptr) {
+		ui->asked = points;
+		ui->arriving = arriving != 0;
+	}
 }
 
 int32_t cg_ui_frame_detail(cg_ui *ui, double frame_ms, double cpu_ms, double load) {
 	if (ui == nullptr) {
 		return 0;
 	}
+	ui->load = load; // (Stage 496: the rays' governor's too)
 	const int before = ui->detail.level();
-	const int level = ui->detail.frame(frame_ms, cpu_ms, !ui->governor.lowered(), load);
+	const int level = ui->detail.frame(frame_ms, cpu_ms, !ui->governor.lowered() || ui->governor.unspent(ui->asked), load);
 	ui->detailed = before > 0 || level > 0;
 	return level;
 }
@@ -816,6 +828,18 @@ cg_status cg_ui_optics_compare(cg_ui *ui, const uint8_t *rgba, int32_t width, in
 		out->worst_x = parity.worst_x;
 		out->worst_y = parity.worst_y;
 		return CG_OK;
+	} catch (const std::exception &e) {
+		return fail(CG_ERR_INTERNAL, e.what());
+	}
+}
+
+cg_status cg_optics_light(const float *history, const float *estimate, int64_t pixels) {
+	if (history == nullptr || estimate == nullptr || pixels <= 0) {
+		return fail(CG_ERR_INVALID_ARGUMENT, "cg_optics_light: no images");
+	}
+	try {
+		const std::string dark = lab::check_O45(history, estimate, static_cast<size_t>(pixels));
+		return dark.empty() ? CG_OK : fail(CG_ERR_INTERNAL, dark.c_str());
 	} catch (const std::exception &e) {
 		return fail(CG_ERR_INTERNAL, e.what());
 	}
