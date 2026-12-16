@@ -13,6 +13,7 @@
 //   <out dir>/include/chem/builtin_ids.hpp   the species' and reactions' indices by name
 #include "chemdata/tables.hpp"
 
+#include <algorithm>
 #include <cstdio>
 #include <filesystem>
 #include <fstream>
@@ -418,6 +419,10 @@ int run(const std::filesystem::path &data, const std::filesystem::path &out) {
 	for (size_t i = 0; i < species.size(); ++i) {
 		hpp << "inline constexpr SpeciesId " << species[i].id << "{ " << i << " }; // " << species[i].formula << "(" << species[i].phase->text << ")\n";
 	}
+	// (Stage 532) how many of them the data lists: a set read in play begins with those; the phases a set makes of its
+	// liquids come after its own rows, so they are named by place in this table alone
+	const auto listed = std::find_if(species.begin(), species.end(), [](const SpeciesRow &r) { return r.made_from >= 0; }) - species.begin();
+	hpp << "inline constexpr int SPECIES_LISTED = " << listed << ";\n";
 	hpp << "inline constexpr int SPECIES_COUNT = " << species.size() << ";\n\nnamespace reaction {\n";
 	for (size_t i = 0; i < reactions.size(); ++i) {
 		hpp << "inline constexpr int " << reactions[i].id << " = " << i << ";\n";

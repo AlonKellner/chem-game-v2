@@ -959,7 +959,8 @@ make pass-ab BASE=<commit> WHOLE=1    # BASE built whole as its commit has it (S
   `STUB=` before it is built.
 - `make pass-times [PLAY=data/plays/cost.json] [BASE=<commit>] [STUB=f,g] [TURNS=3] [WHOLE=1|PLAIN=1|GOVERNED=1] [RAYS=n] [FPS=n]` (Stage 272;
   `LOCAL=gpu`; `tools/pass_times.py`): a play in a window, the governor off, the host's list ended after each kind of
-  pass and the device waited for (`LAB_PASS_TIMES`: a `PT` line a frame, a `PM` line where the play's mark changes);
+  pass and the device waited for (`LAB_PASS_TIMES`: a `PT` line a frame, a `PM` line where the play's mark changes; Stage 534:
+  in the run's kept lines, `PK` the pool of kept beams made or grown, `PR` a view's change resampled, `PW` the pixels changed and moved);
   each mark's median frame by pass (the screen's, the corners', the lean pass, the full pass, the parts apart, the
   meter), the pixels the lean pass listed, the play's own frame. With `BASE=` or `STUB=` the versions are played turn
   about, and a mark is "apart" only where the turns' ranges do not meet and it is 0.1 ms or more. The waits cost (a frame so timed is longer

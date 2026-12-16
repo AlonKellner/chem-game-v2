@@ -476,6 +476,14 @@ private:
 		double ended = 0.0, ended_nuclei = 0.0; // its driver then (against its direction: below nought), its nuclei
 	};
 	std::vector<RateBegan> guide_rates_; // each rated reaction that took what its rate asked in the step
+	std::vector<char> guide_grains_; // (Stage 515) by species: a solid a surface law reads the grains of
+	// (Stage 515) the gases the last exchange brought in as they burned (burned_in): the cell, the gas, its note: what crossed
+	// as a part of what fills the cell to the outside's fraction, or of a trace of its gas where that is less
+	struct MouthBurned {
+		int32_t cell = -1, species = -1;
+		double filled = 0.0;
+	};
+	mutable std::vector<MouthBurned> guide_burned_;
 	std::vector<char> guide_short_; // a cell where one was held short of it (its reach, what the cell held)
 	// (Stage 175) Each of them read again as the step ends, and the step made the trapezoid's: what the mean of its
 	// driver's two readings would have asked beyond what its first did is carried to the reaction's remainder, the
@@ -709,6 +717,7 @@ private:
 	void stratify(const Column &column);
 	// (Stage 426, GAME_SPEC §6 Its weight) a column's potential energy, J, its surface's height `surface` (m: as it is,
 	// where negative, and set to it), and what its process moved booked on gravity's edges against `before`
+	double column_breadth(const Column &col) const; // (Stage 532) the cross-section a film in it lies over
 	double column_potential(const Column &column, double &surface);
 	void weigh_column(const Column &column, double before, double surface, const std::vector<uint64_t> &revisions, double unweighed = 0.0);
 	// (Stage 428, GAME_SPEC §6 The head in a column) each layer's head (CellMeta::head) kept from its column, as a step
@@ -741,6 +750,9 @@ private:
 	// (Stage 525, GAME_SPEC §19 "Cost by what a cell holds") the two lists by species (chem/reaction_index.hpp)
 	void index_reactions();
 	ReactionsBySpecies rated_by_, fast_by_;
+	// (Stage 532, GAME_SPEC §7 "A solid and its own gas") by rated reaction: for a solid's sublimation the species that is
+	// its own liquid (the one its gas is in equilibrium with), else -1
+	std::vector<int32_t> own_liquid_;
 	std::vector<uint64_t> could_, could_rate_; // project()'s and react()'s scratch
 	std::vector<uint64_t> remained_; // by cell and rated reaction, as bits: which may carry a remainder
 	bool remained_known_ = false; // (not after a restore: found again)

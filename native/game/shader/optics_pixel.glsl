@@ -9925,6 +9925,14 @@ float colour_stride(float changed, float points) {
 	return changed <= room ? 1.0 : changed <= 2.0 * room ? 2.0 : changed <= 4.0 * room ? 4.0 : COLOUR_STRIDE_MOST;
 }
 
+// (Stage 534) and where the count kept said fewer (a liquid's level drawn anew after a quiet second: none, and 190,000 were
+// coloured in one frame): `before`, how many the frame has had come before this one. Past what the stride gives the
+// budget's share, the rest wait by the longest, of which every shorter one's turns are a part.
+float colour_stride_past(float changed, float points, float before) {
+	float stride = colour_stride(changed, points);
+	return before >= stride * max(points * COLOUR_SHARE / RAY_POINTS_A_COLOUR, 1.0) ? COLOUR_STRIDE_MOST : stride;
+}
+
 // what the colouring takes of the budget at that stride (points): the corrections' budget is less by it
 float colour_points(float changed, float points) {
 	return min(changed * RAY_POINTS_A_COLOUR / colour_stride(changed, points), points * COLOUR_SHARE);
