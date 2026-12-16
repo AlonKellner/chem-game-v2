@@ -556,6 +556,17 @@ void optics_screen_drive(const uint8_t code[3], float weights[3]) {
 	}
 }
 
+// (Stage 500, GAME_SPEC §11 Each deposit its own packing) a deposit's or a cloud's solid's grains, um across: their own (to
+// 2 % in their logarithm: they shrink by a hair a step) where they are apart from its solid's mean in the vessel by more
+// than twice (the lab's GRAINS_APART), else that mean
+static double own_size(const SedimentLie::Solid &s, double mean_um) {
+	if (!(s.grains > 0.0) || !(s.cm3 > 0.0) || !(mean_um > 0.0)) {
+		return mean_um;
+	}
+	const double um = std::cbrt(s.cm3 / s.grains * 6.0 / PI) * 1e4;
+	return um > 2.0 * mean_um || mean_um > 2.0 * um ? std::exp(std::round(std::log(um) / 0.02) * 0.02) : mean_um;
+}
+
 SedimentLie sediment_lie(const glass::Vessel &vessel, const ItemView &v, double sediment_cm3, double slope, bool bands) {
 	SedimentLie out;
 	out.slope = slope;
@@ -564,55 +575,83 @@ SedimentLie sediment_lie(const glass::Vessel &vessel, const ItemView &v, double 
 	}
 	std::vector<contents::Deposit> deposits;
 	deposits.reserve(v.strata.size());
+	// (Stage 500, GAME_SPEC §11 Each deposit its own packing) each at its own bulk (as the heap that would fill it), a sludge
+	// level whatever it arrived as: a heap of grains stands while a sludge rises about it
+	const auto bulk_of = [](const ItemView::Stratum &s) { return s.share > 0.0 && s.share < PACKING ? s.cm3 * PACKING / s.share : s.cm3; };
 	for (const ItemView::Stratum &s : v.strata) {
-		deposits.push_back(contents::Deposit{ s.cm3, s.apex, s.slope, s.rain });
+		deposits.push_back(contents::Deposit{ bulk_of(s), s.apex, s.level ? 0.0 : s.slope, s.rain || s.level });
 	}
 	const contents::Stack st = contents::stack_of(vessel, deposits);
 	if (!(st.solid_cm3 > 0.0)) {
 		return out;
 	}
-	// (to a 1024th of what lies, and its apex to a 1024th of its room: a deposit growing by a hair keeps its pixels)
-	const double level = std::round(1024.0 * std::clamp(st.level_cm3 / st.solid_cm3, 0.0, 1.0)) / 1024.0;
+	// (what stands over its level to a 1024th of itself, and its apex to a 1024th of its room: a deposit growing by a hair
+	// keeps its pixels. Of itself, not of all that lies: a heap going under a deep sludge stood a fifth of its height when it
+	// was a 1024th of both, and vanished from there; none under a millionth, a hundredth of it)
+	const double over = std::clamp(1.0 - st.level_cm3 / st.solid_cm3, 0.0, 1.0);
+	const double level = over > 1e-6 ? 1.0 - std::min(std::exp(std::round(1024.0 * std::log(over)) / 1024.0), 1.0) : 1.0;
 	out.level_cm3 = level * sediment_cm3;
 	out.apex = std::round(1024.0 * st.apex) / 1024.0;
-	out.slope = slope <= 0.0 || level >= 1.0 ? 0.0 : st.slope; // (a sludge level, as before)
+	out.slope = level >= 1.0 ? 0.0 : st.slope; // (a sludge level, as before)
 	if (bands) {
 		// (Stage 476) what each part is made of, as stack_of stacked it
 		const auto add = [](SedimentLie::Solids &to, const SedimentLie::Solids &from, double share) {
-			for (const auto &[species, cm3] : from) {
-				const auto at = std::find_if(to.begin(), to.end(), [&](const auto &e) { return e.first == species; });
+			for (const SedimentLie::Solid &s : from) {
+				const auto at = std::find_if(to.begin(), to.end(), [&](const auto &e) { return e.species == s.species; });
 				if (at != to.end()) {
-					at->second += cm3 * share;
+					at->cm3 += s.cm3 * share;
+					at->grains += s.grains * share;
 				} else {
-					to.emplace_back(species, cm3 * share);
+					to.push_back({ s.species, s.cm3 * share, s.grains * share });
 				}
 			}
 		};
+		const auto solids_of = [](const ItemView::Stratum &s) {
+			SedimentLie::Solids out_of;
+			for (size_t k = 0; k < s.solids.size(); ++k) {
+				out_of.push_back({ s.solids[k].first, s.solids[k].second, k < s.grains.size() ? s.grains[k] : 0.0 });
+			}
+			return out_of;
+		};
 		const bool all_level = out.slope <= 0.0;
-		double pile_cm3 = 0.0;
-		std::vector<double> held; // (each band's cm^3)
+		double pile_cm3 = 0.0, pile_slope = contents::REPOSE;
+		std::vector<double> held; // (each band's cm^3, as a heap of its bulk)
+		// (Stage 500) what of the pile a sludge about it buries is not seen: the sludge stands between it and the glass, and
+		// its band is as high as both (at Stage 476 they were mixed in it). Only where the pile is as wide as the vessel
+		// does it lie against the glass, a band of its own under the sludge's, as high as it stands at the wall
+		const double wall_cm = vessel.radius_inside(vessel.floor + 0.05 * vessel.height);
 		for (size_t i = 0; i < v.strata.size(); ++i) {
 			const ItemView::Stratum &s = v.strata[i];
 			if (!(s.cm3 > 0.0)) {
 				continue;
 			}
-			if (all_level || (s.rain && !(st.covered[i] > 0.0))) {
-				out.bands.push_back({ 0.0, s.solids });
-				held.push_back(s.cm3);
-			} else if (!s.rain) {
-				add(out.pile, s.solids, 1.0);
-				pile_cm3 += s.cm3;
+			const bool point = !s.rain && !s.level;
+			// (all of it level: a point no sludge buried is a band as the rest)
+			const bool to_bury = point && std::any_of(st.covered.begin() + static_cast<std::ptrdiff_t>(i), st.covered.end(), [](double c) { return c > 0.0; });
+			if ((all_level && point && !to_bury) || (!point && !(st.covered[i] > 0.0))) {
+				out.bands.push_back({ 0.0, solids_of(s) });
+				held.push_back(bulk_of(s));
+			} else if (point) {
+				pile_slope = pile_cm3 > 0.0 ? std::min(pile_slope, s.slope) : s.slope;
+				add(out.pile, solids_of(s), 1.0);
+				pile_cm3 += bulk_of(s);
 			} else {
-				// it buried the pile: what of it is under it is of the band
+				// it buried the pile: what of it is under it
 				const double share = pile_cm3 > 0.0 ? std::min(st.covered[i] / pile_cm3, 1.0) : 0.0;
-				SedimentLie::Band b{ 0.0, s.solids };
-				add(b.solids, out.pile, share);
+				const double at_wall = std::cbrt(3.0 * pile_cm3 / PACKING * pile_slope * pile_slope / PI) - pile_slope * wall_cm; // (cm)
+				const double seen = at_wall > 0.0 ? std::min(at_wall * PI * wall_cm * wall_cm * PACKING, st.covered[i]) : 0.0;
+				if (seen > 0.0) {
+					out.bands.push_back({ 0.0, {} });
+					held.push_back(seen);
+					add(out.bands.back().solids, out.pile, pile_cm3 > 0.0 ? seen / pile_cm3 : 0.0);
+				}
 				for (auto &e : out.pile) {
-					e.second *= 1.0 - share;
+					e.cm3 *= 1.0 - share;
+					e.grains *= 1.0 - share;
 				}
 				pile_cm3 -= st.covered[i];
-				out.bands.push_back(std::move(b));
-				held.push_back(s.cm3 + st.covered[i]);
+				out.bands.push_back({ 0.0, solids_of(s) });
+				held.push_back(bulk_of(s) + st.covered[i] - seen);
 			}
 		}
 		double total = 0.0;
@@ -1283,6 +1322,32 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 
 		// ---- what is in it, at 1 nm, and its liquid's narrow lines
 		Spectrum reflectance{};
+		// (Stage 487, GAME_SPEC §11 A sediment's strata coloured) what it holds up: each solid but what its strata hold of it
+		// (the lab's own reckoning of what is held up, follow_strata's), where it keeps strata and holds some up
+		SedimentLie::Solids cloud;
+		if (!v.strata.empty() && v.liquid_ml > 0.0 && v.suspended > 0.0) {
+			for (const SubstanceView &sv : v.contents) {
+				if (sv.wall || sv.phase != 's' || !(sv.ml > 0.0)) {
+					continue;
+				}
+				double lying = 0.0, grains_lying = 0.0;
+				for (const ItemView::Stratum &st : v.strata) {
+					for (size_t k = 0; k < st.solids.size(); ++k) {
+						if (st.solids[k].first == sv.species) {
+							lying += st.solids[k].second;
+							grains_lying += k < st.grains.size() ? st.grains[k] : 0.0;
+						}
+					}
+				}
+				if (sv.ml - lying > 1e-9 * sv.ml) {
+					const double n = static_cast<double>(sv.particles) - grains_lying;
+					cloud.push_back({ sv.species, sv.ml - lying, n >= 1.0 ? n : 0.0 });
+				}
+			}
+		}
+		// (Stage 500) whether the cloud's grains are another mix than all of them: several solids, or one's in two sizes
+		const bool own_cloud = !cloud.empty() && (std::count_if(v.contents.begin(), v.contents.end(), [](const SubstanceView &sv) { return !sv.wall && sv.phase == 's' && sv.ml > 0.0; }) > 1 ||
+				std::any_of(v.contents.begin(), v.contents.end(), [&](const SubstanceView &sv) { return !sv.wall && sv.phase == 's' && sv.species == cloud[0].species && own_size(cloud[0], sv.size_um) != sv.size_um; }));
 		double solid_g = 0.0, cross_section_cm2 = 0.0;
 		// (Stage 316) its solids' long-wave reflectance by mass, summed in double as the visible's: summed in float, a mixture
 		// of like reflectances (a hydroxide turning oxide by a quantum a step) moved its row's last bit, and its tag with it,
@@ -1884,8 +1949,8 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 					// (Stage 476) each band's top: the level that holds its bulk and every band's under it, as the sediment's
 					// level holds all of them (the top band's that); past SEDIMENT_SETS - 1 bands, the lowest made one
 					while (sediment_parts.bands.size() > static_cast<size_t>(SEDIMENT_SETS - 1)) {
-						for (const auto &[species, cm3] : sediment_parts.bands[0].solids) {
-							sediment_parts.bands[1].solids.emplace_back(species, cm3);
+						for (const SedimentLie::Solid &s : sediment_parts.bands[0].solids) {
+							sediment_parts.bands[1].solids.push_back(s);
 						}
 						sediment_parts.bands.erase(sediment_parts.bands.begin());
 					}
@@ -2021,7 +2086,26 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 				// grains throw forward (Q_ext - g Q_sca: Stage 45's for bubbles, Joseph, Wiscombe and Weinman's delta scaling): what
 				// goes on with the light within the forward peak is not taken from it. To a thousandth, by the grain's size
 				double extinction_cm2 = EXTINCTION_EFFICIENCY * cross_section_cm2;
-				for (const Grains &gr : grains) {
+				std::vector<Grains> up; // (Stage 500: each of the cloud's solids, its own grains)
+				if (own_cloud) {
+					extinction_cm2 = 0.0;
+					for (const SedimentLie::Solid &s : cloud) {
+						const auto in = std::find_if(v.contents.begin(), v.contents.end(), [&](const SubstanceView &sv) { return !sv.wall && sv.phase == 's' && sv.species == s.species && sv.particles > 0; });
+						if (in == v.contents.end()) {
+							continue;
+						}
+						const double size = own_size(s, in->size_um), cm = size * 1e-4;
+						const double n = cm > 0.0 ? s.cm3 / (PI / 6.0 * cm * cm * cm) : 0.0;
+						extinction_cm2 += EXTINCTION_EFFICIENCY * n * PI * cm * cm / 4.0;
+						const auto of = std::find_if(grains.begin(), grains.end(), [&](const Grains &gr) { return std::string_view(species_table.species(gr.id).id) == s.species; });
+						if (of != grains.end()) {
+							up.push_back(*of);
+							up.back().size_um = size;
+							up.back().particles = n;
+						}
+					}
+				}
+				for (const Grains &gr : own_cloud ? up : grains) {
 					if (gr.n > 0.0 && gr.size_um > 0.0 && liquid_n > 1.0) {
 						const double cm = gr.size_um * 1e-4, area = gr.particles * PI * cm * cm / 4.0;
 						const mie::Scattering m = mie::sphere_kept(PI * std::min(gr.size_um, mie::RAYS_UM) * 1000.0 * liquid_n / 550.0, gr.n / liquid_n);
@@ -2029,7 +2113,8 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 						extinction_cm2 += area * (q - EXTINCTION_EFFICIENCY);
 					}
 				}
-				const double haze = held_up * shades * std::max(extinction_cm2, 0.0) / v.liquid_ml;
+				// (Stage 500: of several solids, what is held up is the cloud's own grains, not a share of all of theirs)
+				const double haze = (own_cloud ? 1.0 : held_up) * shades * std::max(extinction_cm2, 0.0) / v.liquid_ml;
 				// (Stage 316, GAME_SPEC §11 A precipitate's flocs) clumped, its flocs drawn falling, each at its true size: its
 				// solids' haze (MORE's x, under its front) is then theirs, drawn as bubbles are, at their number, radius and
 				// fall (as finely as bubbles')
@@ -2105,29 +2190,11 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 			}
 		}
 		bool sediment_keyed = false; // (Stage 476) whether its strata's table holds a set its own colour does not
-		// (Stage 487, GAME_SPEC §11 A sediment's strata coloured) what it holds up: each solid but what its strata hold of it
-		// (the lab's own reckoning of what is held up, follow_strata's), where it keeps strata and holds some up
 		// (Stage 490) a bed seen through is in its haze, with what is held up: both the whole's mix, its own set's
 		if (bed > 0.0) {
 			sediment_tops.clear();
 			sediment_parts = SedimentLie{};
-		}
-		SedimentLie::Solids cloud;
-		if (!(bed > 0.0) && !v.strata.empty() && v.liquid_ml > 0.0 && v.suspended > 0.0) {
-			for (const SubstanceView &sv : v.contents) {
-				if (sv.wall || sv.phase != 's' || !(sv.ml > 0.0)) {
-					continue;
-				}
-				double lying = 0.0;
-				for (const ItemView::Stratum &st : v.strata) {
-					for (const auto &[species, cm3] : st.solids) {
-						lying += species == sv.species ? cm3 : 0.0;
-					}
-				}
-				if (sv.ml - lying > 1e-9 * sv.ml) {
-					cloud.emplace_back(sv.species, sv.ml - lying);
-				}
-			}
+			cloud.clear();
 		}
 		if (!sediment_tops.empty() || !sediment_parts.pile.empty() || !cloud.empty()) {
 			// (Stage 476, GAME_SPEC §11 A sediment's strata coloured) each band of its level, and its pile, its own solids'
@@ -2161,21 +2228,24 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 				const SedimentLie::Solids &mix = k == sediment_count ? cloud : k + 1 < parts_count ? sediment_parts.bands[static_cast<size_t>(k)].solids : (sediment_parts.pile.empty() ? sediment_parts.bands.back().solids : sediment_parts.pile);
 				std::vector<std::pair<const SubstanceView *, double>> parts;
 				double whole_g = 0.0;
-				for (const auto &[species, cm3] : mix) {
-					const auto in = std::find_if(v.contents.begin(), v.contents.end(), [&](const SubstanceView &sv) { return !sv.wall && sv.phase == 's' && sv.species == species && sv.g > 0.0 && sv.ml > 0.0; });
-					if (in != v.contents.end() && cm3 > 0.0) {
-						parts.emplace_back(&*in, cm3 * in->g / in->ml);
+				std::vector<double> sizes; // (Stage 500: each one's grains as they are in this part)
+				for (const SedimentLie::Solid &s : mix) {
+					const auto in = std::find_if(v.contents.begin(), v.contents.end(), [&](const SubstanceView &sv) { return !sv.wall && sv.phase == 's' && sv.species == s.species && sv.g > 0.0 && sv.ml > 0.0; });
+					if (in != v.contents.end() && s.cm3 > 0.0) {
+						parts.emplace_back(&*in, s.cm3 * in->g / in->ml);
 						whole_g += parts.back().second;
+						sizes.push_back(own_size(s, in->size_um));
 					}
 				}
 				Spectrum part_reflectance{};
 				double part_lw = 0.0, part_g = 0.0;
 				std::vector<Grains> part_grains;
-				for (const auto &[sv, g] : parts) {
+				for (size_t p = 0; p < parts.size(); ++p) {
+					const auto &[sv, g] = parts[p];
 					const double share = std::round(1024.0 * g / whole_g) / 1024.0;
 					if (share > 0.0) {
 						const chem::SpeciesId id = species_table.find(sv->species);
-						add_powder(lit, id, id.index >= 0 ? lit.kind(id) : Kind::None, sv->species, share, sv->size_um, sv->particles, part_reflectance, part_lw, part_g, part_grains);
+						add_powder(lit, id, id.index >= 0 ? lit.kind(id) : Kind::None, sv->species, share, sizes[p], sv->particles, part_reflectance, part_lw, part_g, part_grains);
 					}
 				}
 				if (!(part_g > 0.0)) {
