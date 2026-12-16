@@ -122,7 +122,7 @@ std::string named(const lab::OpticsScene &scene, int body, const lab::Lab &lab) 
 
 } // namespace
 
-// chem_tool smooth ID... [--data DIR] [--wait S] [--frames N] [--tile PX] [--cell PX] [--moved E] [--most N] [--reach PX]
+// chem_tool smooth ID... [--data DIR] [--wait S] [--frames N] [--seconds S] [--tile PX] [--cell PX] [--moved E] [--most N] [--reach PX]
 // [--scaling R] [--budget N] [--no-confirm] [--truth] [--json]: each experiment of DIR's catalogue (data/ where none is
 // given) named, played as a person (at most N frames of the play; all of it where none) and walked. Exit 0 where
 // nothing changed at once but what data/smooth.json declares and no frame's halving spent its budget; 1 where
@@ -133,7 +133,8 @@ int smooth(int argc, char **argv) {
 	std::vector<std::string> ids;
 	lab::SmoothMeasure measure;
 	double wait_s = 86400.0 * 7.0;
-	long most_frames = -1;
+	long most_frames_asked = -1;
+	double most_seconds = -1.0;
 	int budget = 4096;
 	bool as_json = false, dry = false;
 	for (int i = 0; i < argc; ++i) {
@@ -146,7 +147,9 @@ int smooth(int argc, char **argv) {
 		} else if (is("--wait") && more) {
 			wait_s = std::atof(argv[++i]);
 		} else if (is("--frames") && more) {
-			most_frames = std::atol(argv[++i]);
+			most_frames_asked = std::atol(argv[++i]);
+		} else if (is("--seconds") && more) {
+			most_seconds = std::atof(argv[++i]); // (an experiment's walk for so long by the wall's clock, then what it found so far)
 		} else if (is("--tile") && more) {
 			measure.tile_px = std::atoi(argv[++i]);
 		} else if (is("--cell") && more) {
@@ -171,7 +174,7 @@ int smooth(int argc, char **argv) {
 		} else if (is("--json")) {
 			as_json = true;
 		} else if (argv[i][0] == '-') {
-			std::fprintf(stderr, "usage: chem_tool smooth ID... [--data DIR] [--wait S] [--frames N] [--tile PX] [--cell PX] [--moved E] [--most N] [--reach PX] [--scaling R] [--budget N] "
+			std::fprintf(stderr, "usage: chem_tool smooth ID... [--data DIR] [--wait S] [--frames N] [--seconds S] [--tile PX] [--cell PX] [--moved E] [--most N] [--reach PX] [--scaling R] [--budget N] "
 								 "[--no-confirm] [--truth] [--shots DIR] [--dry] [--json]\n");
 			return 2;
 		} else {
@@ -254,7 +257,11 @@ int smooth(int argc, char **argv) {
 		};
 		std::vector<Cost> costs; // (a study's: what each frame of the play cost)
 		const auto began = std::chrono::steady_clock::now();
+		long most_frames = most_frames_asked;
 		pupil->on_frame = [&](double seconds) {
+			if (most_seconds >= 0.0 && most_frames < 0 && std::chrono::duration<double>(std::chrono::steady_clock::now() - began).count() > most_seconds) {
+				most_frames = frames; // (the time is up: as many frames as were walked)
+			}
 			if (most_frames >= 0 && frames >= most_frames) {
 				pupil->ui->frame(seconds);
 				return;
