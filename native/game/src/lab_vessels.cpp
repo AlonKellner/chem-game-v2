@@ -884,7 +884,7 @@ auto Lab::Impl::set_facings() -> void {
 }
 
 auto Lab::Impl::set_holds() -> void {
-	const std::vector<std::pair<SpeciesId, SpeciesId>> pairs = deposit_gases();
+	const std::vector<std::pair<SpeciesId, SpeciesId>> &pairs = deposits;
 	for (size_t index = 0; index < items.size(); ++index) {
 		Item &x = items[index];
 		if (x.rings.empty() || x.retired || world().meta(x.cell).frozen) {
