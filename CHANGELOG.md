@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-15, Stage 513; mixed grain sizes settle each at its own speed)
+## 0.545.6 (2026-12-15, Stage 513; mixed grain sizes settle each at its own speed)
 
 - `docs/TDD_513_SIZES_SETTLE.md` (GAME_SPEC §6 "Sizes settling"; T-SEP-12's second part).
   - **Coarse grains settle first.** A suspension of several sizes, or of several solids, has a top for each, where all of
