@@ -91,8 +91,8 @@ solubility, freezing_point, heating_curve. Beyond it, the user's to approve:
 
 ## Open
 
-- **One section.** Fronts are read over the vessel's mean section; a conical tube's narrowing tip thickens what settles
-  in it, which is not modelled. Stage 316's one front still reads each height's own section.
+- **One section.** Fronts are read over the vessel's mean section, not a conical tube's narrowing tip's (what lands on its
+  wall slides to the bed: Stage 522, which mended Stage 316's one front there).
 - **A bed's deposit has one grain size** a solid (its mean by count): a thin band of 60 and 30 um together reads 40.
 - **A sediment poured by itself** gives every size of a solid alike.
 - **The law for mixed sizes runs fast.** Correcting each size by the total share overestimates its speed in a crowded

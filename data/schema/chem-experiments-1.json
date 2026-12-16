@@ -4215,6 +4215,10 @@
           "description": "(Stage 468) a centrifuge's rotor turns",
           "type": "boolean"
         },
+        "turning": {
+          "description": "(Stage 522) its liquid turns: stirred, or not yet at rest since",
+          "type": "boolean"
+        },
         "lit": {
           "description": "(Stage 124) a spirit burner is lit",
           "type": "boolean"

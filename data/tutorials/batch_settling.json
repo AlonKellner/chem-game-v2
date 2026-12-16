@@ -1,0 +1,168 @@
+{
+	"format": "chem-tutorial/1",
+	"note": "An experiment (GAME_SPEC §6 Sizes settling; Stage 522, T-SEP-12; docs/CURRICULUM.md) on data/benches/batch_settling.json: the same acrylic beads, 60 um, at 2, 10 and 20 % by volume in three 100 mL cylinders, stirred up and left. Each cloud's top falls in a straight line to its sediment, the more crowded the slower: 0.156, 0.104 and 0.061 mL/s. The speeds' logarithms against the liquid's share give Richardson and Zaki's exponent, 4.65.",
+	"title": "Experiment: crowded beads settle slower",
+	"bench": "../benches/batch_settling.json",
+	"steps": [
+		{
+			"part": "Predict",
+			"title": "Your guess",
+			"text": "The three cylinders hold the same beads, and only the number of them differs: 2 %, 10 % and 20 % of the volume. How many times as fast will the top of the 2 % cloud fall as the top of the 20 % one? Type 1 if you think they fall alike, or your own number, and click \"predict\".",
+			"why": "A crowd can change the speed either way you care to imagine it. Guess first, then measure.",
+			"checks": [
+				{"text": "a prediction made", "when": {"predicted": 1}}
+			],
+			"play": [
+				{"click": "predict:0"},
+				{"type": "2"},
+				{"click": "predict:make"}
+			]
+		},
+		{
+			"part": "Mixed",
+			"title": "Stir all three",
+			"text": "Right-click each cylinder and click \"stir\".",
+			"checks": [
+				{"text": "the 2 % cylinder stirred", "when": {"item": "thin", "stirred": true}},
+				{"text": "the 10 % cylinder stirred", "when": {"item": "middle", "stirred": true}},
+				{"text": "the 20 % cylinder stirred", "when": {"item": "thick", "stirred": true}}
+			],
+			"play": [
+				{"click": "item:thin"},
+				{"click": "stir:thin"},
+				{"click": "item:middle"},
+				{"click": "stir:middle"},
+				{"click": "item:thick"},
+				{"click": "stir:thick"}
+			]
+		},
+		{
+			"title": "Until they are mixed",
+			"text": "Wait until no beads lie on the floors.",
+			"checks": [
+				{"text": "the 2 % cylinder mixed", "wait": true, "when": {"quantity": {"item": "thin", "what": "suspended"}, "compare": "above", "value": 99}},
+				{"text": "the 10 % cylinder mixed", "wait": true, "when": {"quantity": {"item": "middle", "what": "suspended"}, "compare": "above", "value": 99}},
+				{"text": "the 20 % cylinder mixed", "wait": true, "when": {"quantity": {"item": "thick", "what": "suspended"}, "compare": "above", "value": 99}}
+			]
+		},
+		{
+			"part": "Left to settle",
+			"title": "Stop the stirrers",
+			"text": "Right-click each cylinder and click \"stir\" again to stop it.",
+			"checks": [
+				{"text": "the 2 % cylinder's stirrer stopped", "when": {"item": "thin", "stirred": false}},
+				{"text": "the 10 % cylinder's stirrer stopped", "when": {"item": "middle", "stirred": false}},
+				{"text": "the 20 % cylinder's stirrer stopped", "when": {"item": "thick", "stirred": false}}
+			],
+			"play": [
+				{"click": "item:thin"},
+				{"click": "stir:thin"},
+				{"click": "item:middle"},
+				{"click": "stir:middle"},
+				{"click": "item:thick"},
+				{"click": "stir:thick"}
+			]
+		},
+		{
+			"title": "Until the water is still",
+			"text": "Wait until the water in all three stands still.",
+			"why": "The clouds begin to fall when the water has stopped turning.",
+			"checks": [
+				{"text": "the 2 % cylinder at rest", "wait": true, "when": {"item": "thin", "turning": false}},
+				{"text": "the 10 % cylinder at rest", "wait": true, "when": {"item": "middle", "turning": false}},
+				{"text": "the 20 % cylinder at rest", "wait": true, "when": {"item": "thick", "turning": false}}
+			]
+		},
+		{
+			"title": "Log where each top stands",
+			"text": "Right-click each cylinder, click \"+ cloud\", and in the notebook log it every 30 s.",
+			"why": "The top of a cloud of one size is sharp: clear water above it, beads below. You read it on the cylinder's scale, as you would a liquid's level.",
+			"checks": [
+				{"text": "the 2 % cloud's top logged", "when": {"item": "thin", "logging": "cloud_ml"}},
+				{"text": "the 10 % cloud's top logged", "when": {"item": "middle", "logging": "cloud_ml"}},
+				{"text": "the 20 % cloud's top logged", "when": {"item": "thick", "logging": "cloud_ml"}}
+			],
+			"play": [
+				{"click": "item:thin"},
+				{"click": "record:thin:cloud_ml"},
+				{"click": "notebook"},
+				{"click": "notebook:log:30"},
+				{"click": "notebook"},
+				{"click": "item:middle"},
+				{"click": "record:middle:cloud_ml"},
+				{"click": "notebook"},
+				{"click": "notebook:log:30"},
+				{"click": "notebook"},
+				{"click": "item:thick"},
+				{"click": "record:thick:cloud_ml"},
+				{"click": "notebook"},
+				{"click": "notebook:log:30"},
+				{"click": "notebook"}
+			]
+		},
+		{
+			"title": "Watch them fall",
+			"text": "Run the clock faster if you like, until all three have settled, some a quarter of an hour. Plot each top against time.",
+			"why": "Every bead that sinks pushes its own volume of water up past the others. In a crowd that counter-flow runs through narrower gaps, and holds the beads back.",
+			"checks": [
+				{"text": "the 2 % cylinder settled", "wait": true, "when": {"quantity": {"item": "thin", "what": "suspended"}, "compare": "below", "value": 0.5}},
+				{"text": "the 10 % cylinder settled", "wait": true, "when": {"quantity": {"item": "middle", "what": "suspended"}, "compare": "below", "value": 0.5}},
+				{"text": "the 20 % cylinder settled", "wait": true, "when": {"quantity": {"item": "thick", "what": "suspended"}, "compare": "below", "value": 0.5}}
+			]
+		}
+	],
+	"report": [
+		{
+			"label": "the 2 % cloud's top falls",
+			"unit": "mL/s",
+			"truth": "0.156",
+			"answer": "-slope(time, thin.cloud_ml, x_start(time, thin.cloud_ml) + 60, x_start(time, thin.cloud_ml) + 480)",
+			"tolerance": 0.06,
+			"relative": true,
+			"why": "The slope of its top against time, along the straight part."
+		},
+		{
+			"label": "the 10 % cloud's",
+			"unit": "mL/s",
+			"truth": "0.104",
+			"answer": "-slope(time, middle.cloud_ml, x_start(time, middle.cloud_ml) + 60, x_start(time, middle.cloud_ml) + 480)",
+			"tolerance": 0.06,
+			"relative": true,
+			"why": "The same way."
+		},
+		{
+			"label": "the 20 % cloud's",
+			"unit": "mL/s",
+			"truth": "0.0607",
+			"answer": "-slope(time, thick.cloud_ml, x_start(time, thick.cloud_ml) + 60, x_start(time, thick.cloud_ml) + 480)",
+			"tolerance": 0.06,
+			"relative": true,
+			"why": "The same way. All three cylinders are equally wide, so the speeds compare as mL/s."
+		},
+		{
+			"label": "how many times as fast the 2 % cloud falls as the 20 % one",
+			"unit": "",
+			"truth": "2.57",
+			"answer": "(-slope(time, thin.cloud_ml, x_start(time, thin.cloud_ml) + 60, x_start(time, thin.cloud_ml) + 480)) / (-slope(time, thick.cloud_ml, x_start(time, thick.cloud_ml) + 60, x_start(time, thick.cloud_ml) + 480))",
+			"tolerance": 0.3,
+			"predict": true,
+			"why": "The two slopes' ratio. The beads are the same; only the crowd differs."
+		},
+		{
+			"label": "Richardson and Zaki's exponent",
+			"unit": "",
+			"truth": "4.65",
+			"answer": "ln((-slope(time, thin.cloud_ml, x_start(time, thin.cloud_ml) + 60, x_start(time, thin.cloud_ml) + 480)) / (-slope(time, thick.cloud_ml, x_start(time, thick.cloud_ml) + 60, x_start(time, thick.cloud_ml) + 480))) / ln(0.98 / 0.80)",
+			"tolerance": 0.5,
+			"why": "Their law: the speed goes as the liquid's share of the volume to a power n. The liquid fills 0.98 of one cloud and 0.80 of the other, so n = ln(v at 2 % / v at 20 %) / ln(0.98 / 0.80). For small beads n = 4.65."
+		},
+		{
+			"label": "the beads' share of their sediment",
+			"unit": "",
+			"truth": "0.50",
+			"answer": "0.20 * first(thick.cloud_ml) / last(thick.cloud_ml)",
+			"tolerance": 0.04,
+			"why": "All the beads of the 20 % cloud lie in its sediment: their volume, a fifth of the whole, over the sediment's. Beads that settle freely leave about half of it water, however many there were."
+		}
+	]
+}

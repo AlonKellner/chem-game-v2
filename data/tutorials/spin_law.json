@@ -1,0 +1,260 @@
+{
+	"format": "chem-tutorial/1",
+	"note": "An experiment (GAME_SPEC §6 Sizes settling, §11 In a field, §13 centrifuge; Stage 522, T-SEP-12; docs/CURRICULUM.md) on data/benches/spin_law.json: how far a centrifuge clears a suspension goes as its speed squared times its time. Three alike tubes of 6 um polystyrene beads: 8 minutes at 1000 rpm and 2 minutes at 2000 rpm bring the cloud's top to the same mark, 7 mL; 4 minutes at 1000 rpm bring it to 10. From the first, the beads' diameter.",
+	"title": "Experiment: the law of the spin",
+	"bench": "../benches/spin_law.json",
+	"steps": [
+		{
+			"part": "Predict",
+			"title": "Your guess",
+			"text": "A centrifuge clears a tube so far in 8 minutes at 1000 rpm. How many minutes does it take at 2000 rpm to clear it as far? Type your guess, then click \"predict\".",
+			"why": "Twice the speed. Is it half the time?",
+			"checks": [
+				{"text": "a prediction made", "when": {"predicted": 1}}
+			],
+			"play": [
+				{"click": "predict:0"},
+				{"type": "2"},
+				{"click": "predict:make"}
+			]
+		},
+		{
+			"part": "The tubes",
+			"title": "Stir all three tubes",
+			"text": "Right-click tube A and click \"stir\"; then tube B, and tube C.",
+			"why": "The tubes are alike: 0.05 g of plastic beads, 6 um across, in 13 g of water. Left on the bench, the beads would take a whole day to settle.",
+			"checks": [
+				{"text": "tube A stirred", "when": {"item": "a", "stirred": true}},
+				{"text": "tube B stirred", "when": {"item": "b", "stirred": true}},
+				{"text": "tube C stirred", "when": {"item": "c", "stirred": true}}
+			],
+			"play": [
+				{"click": "item:a"},
+				{"click": "stir:a"},
+				{"click": "item:b"},
+				{"click": "stir:b"},
+				{"click": "item:c"},
+				{"click": "stir:c"}
+			]
+		},
+		{
+			"title": "Until they are mixed",
+			"text": "Wait until no beads lie at the tips.",
+			"checks": [
+				{"text": "tube A mixed", "wait": true, "when": {"quantity": {"item": "a", "what": "suspended"}, "compare": "above", "value": 99}},
+				{"text": "tube B mixed", "wait": true, "when": {"quantity": {"item": "b", "what": "suspended"}, "compare": "above", "value": 99}},
+				{"text": "tube C mixed", "wait": true, "when": {"quantity": {"item": "c", "what": "suspended"}, "compare": "above", "value": 99}}
+			]
+		},
+		{
+			"title": "Where each cloud begins",
+			"text": "Right-click each tube, click \"+ cloud\" to write down where the top of its cloud stands, and click \"stir\" again to stop it.",
+			"why": "Mixed, a cloud reaches the surface, at the 13 mL mark.",
+			"checks": [
+				{"text": "tube A's top written down", "when": {"item": "a", "recorded": "cloud_ml", "recorded_count": 1}},
+				{"text": "its stirrer stopped", "when": {"item": "a", "stirred": false}},
+				{"text": "tube B's top written down", "when": {"item": "b", "recorded": "cloud_ml", "recorded_count": 1}},
+				{"text": "its stirrer stopped", "when": {"item": "b", "stirred": false}},
+				{"text": "tube C's top written down", "when": {"item": "c", "recorded": "cloud_ml", "recorded_count": 1}},
+				{"text": "its stirrer stopped", "when": {"item": "c", "stirred": false}}
+			],
+			"play": [
+				{"click": "item:a"},
+				{"click": "record:a:cloud_ml"},
+				{"click": "stir:a"},
+				{"click": "item:b"},
+				{"click": "record:b:cloud_ml"},
+				{"click": "stir:b"},
+				{"click": "item:c"},
+				{"click": "record:c:cloud_ml"},
+				{"click": "stir:c"}
+			]
+		},
+		{
+			"title": "Until the water is still",
+			"text": "Wait until the water in the tubes stands still.",
+			"checks": [
+				{"text": "tube A at rest", "wait": true, "when": {"item": "a", "turning": false}},
+				{"text": "tube B at rest", "wait": true, "when": {"item": "b", "turning": false}},
+				{"text": "tube C at rest", "wait": true, "when": {"item": "c", "turning": false}}
+			]
+		},
+		{
+			"part": "Tube A: 1000 rpm, 8 minutes",
+			"title": "1000 rpm for 8 minutes",
+			"text": "Put tube A in the centrifuge, and the balance tube opposite it. Right-click the centrifuge, shut its lid, set 1000 rpm and 8 minutes, and start it.",
+			"why": "At 1000 rpm a tube's tip, 15.1 cm from the axis, is at some 170 times gravity. The field is the speed of turning squared times the distance from the axis.",
+			"checks": [
+				{"text": "tube A in the centrifuge", "when": {"item": "a", "place": "held"}},
+				{"text": "and the balance", "when": {"item": "balance", "place": "held"}},
+				{"text": "it is spinning", "when": {"item": "centrifuge", "spinning": true}}
+			],
+			"play": [
+				{"drag": ["item:a", "item:centrifuge"]},
+				{"drag": ["item:balance", "item:centrifuge"]},
+				{"click": "item:centrifuge"},
+				{"click": "lid:centrifuge"},
+				{"click": "rpm:centrifuge:-"},
+				{"click": "rpm:centrifuge:-"},
+				{"click": "rpm:centrifuge:-"},
+				{"click": "rpm:centrifuge:-"},
+				{"click": "rpm:centrifuge:-"},
+				{"click": "rpm:centrifuge:-"},
+				{"click": "timer:centrifuge:+"},
+				{"click": "timer:centrifuge:+"},
+				{"click": "timer:centrifuge:+"},
+				{"click": "timer:centrifuge:+"},
+				{"click": "timer:centrifuge:+"},
+				{"click": "timer:centrifuge:+"},
+				{"click": "spin:centrifuge"}
+			]
+		},
+		{
+			"title": "Until it stops",
+			"text": "Wait until the rotor has stopped.",
+			"checks": [
+				{"text": "the rotor at rest", "wait": true, "when": {"item": "centrifuge", "spinning": false}}
+			]
+		},
+		{
+			"title": "How far the top came",
+			"text": "Open the lid and take both tubes out. Right-click tube A and click \"+ cloud\".",
+			"why": "Over the cloud the water is clear, and under it the beads pack at the tip.",
+			"checks": [
+				{"text": "tube A on the bench", "when": {"item": "a", "place": "bench"}},
+				{"text": "the balance too", "when": {"item": "balance", "place": "bench"}},
+				{"text": "its top written down", "when": {"item": "a", "recorded": "cloud_ml", "recorded_count": 2}}
+			],
+			"play": [
+				{"click": "item:centrifuge"},
+				{"click": "lid:centrifuge"},
+				{"click": "unload:centrifuge"},
+				{"click": "unload:centrifuge"},
+				{"click": "item:a"},
+				{"click": "record:a:cloud_ml"}
+			]
+		},
+		{
+			"part": "Tube B: 2000 rpm, 2 minutes",
+			"title": "2000 rpm for 2 minutes",
+			"text": "Put tube B in the centrifuge with the balance opposite. Shut the lid, set 2000 rpm and 2 minutes, and start it.",
+			"why": "Twice the speed in a quarter of the time.",
+			"checks": [
+				{"text": "tube B in the centrifuge", "when": {"item": "b", "place": "held"}},
+				{"text": "and the balance", "when": {"item": "balance", "place": "held"}},
+				{"text": "it is spinning", "when": {"item": "centrifuge", "spinning": true}}
+			],
+			"play": [
+				{"drag": ["item:b", "item:centrifuge"]},
+				{"drag": ["item:balance", "item:centrifuge"]},
+				{"click": "item:centrifuge"},
+				{"click": "lid:centrifuge"},
+				{"click": "rpm:centrifuge:+"},
+				{"click": "rpm:centrifuge:+"},
+				{"click": "timer:centrifuge:-"},
+				{"click": "timer:centrifuge:-"},
+				{"click": "timer:centrifuge:-"},
+				{"click": "timer:centrifuge:-"},
+				{"click": "spin:centrifuge"}
+			]
+		},
+		{
+			"title": "Until it stops",
+			"text": "Wait until the rotor has stopped.",
+			"checks": [
+				{"text": "the rotor at rest", "wait": true, "when": {"item": "centrifuge", "spinning": false}}
+			]
+		},
+		{
+			"title": "How far the top came",
+			"text": "Open the lid and take both tubes out. Right-click tube B and click \"+ cloud\".",
+			"checks": [
+				{"text": "tube B on the bench", "when": {"item": "b", "place": "bench"}},
+				{"text": "the balance too", "when": {"item": "balance", "place": "bench"}},
+				{"text": "its top written down", "when": {"item": "b", "recorded": "cloud_ml", "recorded_count": 2}}
+			],
+			"play": [
+				{"click": "item:centrifuge"},
+				{"click": "lid:centrifuge"},
+				{"click": "unload:centrifuge"},
+				{"click": "unload:centrifuge"},
+				{"click": "item:b"},
+				{"click": "record:b:cloud_ml"}
+			]
+		},
+		{
+			"part": "Tube C: 1000 rpm, 4 minutes",
+			"title": "1000 rpm for 4 minutes",
+			"text": "Put tube C in with the balance opposite. Shut the lid, set 1000 rpm and 4 minutes, and start it.",
+			"why": "The first speed again, for half the time.",
+			"checks": [
+				{"text": "tube C in the centrifuge", "when": {"item": "c", "place": "held"}},
+				{"text": "and the balance", "when": {"item": "balance", "place": "held"}},
+				{"text": "it is spinning", "when": {"item": "centrifuge", "spinning": true}}
+			],
+			"play": [
+				{"drag": ["item:c", "item:centrifuge"]},
+				{"drag": ["item:balance", "item:centrifuge"]},
+				{"click": "item:centrifuge"},
+				{"click": "lid:centrifuge"},
+				{"click": "rpm:centrifuge:-"},
+				{"click": "rpm:centrifuge:-"},
+				{"click": "timer:centrifuge:+"},
+				{"click": "timer:centrifuge:+"},
+				{"click": "spin:centrifuge"}
+			]
+		},
+		{
+			"title": "Until it stops",
+			"text": "Wait until the rotor has stopped.",
+			"checks": [
+				{"text": "the rotor at rest", "wait": true, "when": {"item": "centrifuge", "spinning": false}}
+			]
+		},
+		{
+			"title": "How far the top came",
+			"text": "Open the lid and take both tubes out. Right-click tube C and click \"+ cloud\".",
+			"checks": [
+				{"text": "tube C on the bench", "when": {"item": "c", "place": "bench"}},
+				{"text": "the balance too", "when": {"item": "balance", "place": "bench"}},
+				{"text": "its top written down", "when": {"item": "c", "recorded": "cloud_ml", "recorded_count": 2}}
+			],
+			"play": [
+				{"click": "item:centrifuge"},
+				{"click": "lid:centrifuge"},
+				{"click": "unload:centrifuge"},
+				{"click": "unload:centrifuge"},
+				{"click": "item:c"},
+				{"click": "record:c:cloud_ml"}
+			]
+		}
+	],
+	"report": [
+		{
+			"label": "minutes at 2000 rpm that clear as far as 8 at 1000",
+			"unit": "min",
+			"truth": "2",
+			"answer": "2 * (first(a.cloud_ml) - last(a.cloud_ml)) / (first(b.cloud_ml) - last(b.cloud_ml))",
+			"tolerance": 0.4,
+			"predict": true,
+			"why": "Tube B ran for 2 minutes: 2 x (how far A's top came down / how far B's did). The field goes as the speed squared, so twice the speed clears four times as fast. Centrifuge runs are compared by speed squared times time."
+		},
+		{
+			"label": "how far C's top came down, as a share of A's",
+			"unit": "",
+			"truth": "0.45",
+			"answer": "(first(c.cloud_ml) - last(c.cloud_ml)) / (first(a.cloud_ml) - last(a.cloud_ml))",
+			"tolerance": 0.1,
+			"why": "The same speed for half the time: a little less than half as far. The field grows away from the axis, so the further down a bead is, the faster it falls."
+		},
+		{
+			"label": "the beads' diameter",
+			"unit": "um",
+			"truth": "6",
+			"answer": "1e6 * sqrt(18 * 0.001002 * ln((5.84 + 0.597 * (first(a.cloud_ml) - last(a.cloud_ml))) / 5.84) / (51.8 * (2 * 3.14159 * 1000 / 60) * (2 * 3.14159 * 1000 / 60) * 480))",
+			"tolerance": 0.1,
+			"relative": true,
+			"why": "A bead's distance from the axis grows as dr/dt = s w^2 r, so ln(r2 / r1) = s w^2 t, and s = (its density less the water's) d^2 / (18 x viscosity). The surface is 5.84 cm from the axis and each mL of the tube is 0.597 cm long: r1 = 5.84 cm, r2 = 5.84 cm + 0.597 x (the mL the top came down). w is 2 pi x 1000 / 60 a second, t 480 s."
+		}
+	]
+}

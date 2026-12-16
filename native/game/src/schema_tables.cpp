@@ -968,6 +968,7 @@ const Object &condition() {
 			K("submitted", BOOL).d("it is in the outbox"),
 			K("stirred", BOOL).d("it is stirred"),
 			K("spinning", BOOL).d("(Stage 468) a centrifuge's rotor turns"),
+			K("turning", BOOL).d("(Stage 522) its liquid turns: stirred, or not yet at rest since"),
 			K("lit", BOOL).d("(Stage 124) a spirit burner is lit"),
 			K("capped", BOOL).d("its cap is on; (Stage 101) a bell jar's stopcock shut"),
 			K("pumping", BOOL).d("(Stage 101) a bell jar's pump runs"),

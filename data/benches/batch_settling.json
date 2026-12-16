@@ -1,6 +1,6 @@
 {
 	"format": "chem-bench/2",
-	"note": "draft",
+	"note": "Crowded beads (GAME_SPEC §6 Sizes settling; Stage 522, T-SEP-12): three 100 mL cylinders of 90 mL each, with acrylic beads 60 um across at 2, 10 and 20 % of the volume.",
 	"readings": "instruments",
 	"seed": 57,
 	"grid": [56, 30],
