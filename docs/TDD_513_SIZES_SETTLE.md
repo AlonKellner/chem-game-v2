@@ -90,6 +90,11 @@ solubility, freezing_point, heating_curve. Beyond it, approved by the user
 | alum | 39 | the ice bath 0.4 g more water of 388 (its ice melts 20 s longer, of 18,500); two crucible warnings 20 s later of 16,500. The alum collected 7.0293 g for 7.0295, the yield 79.96 % for 79.96, its waters 11.62 for 11.62 | the waits to filter (14 steps) and to dry (123) end later; likely the order its sizes reach the funnel's paper in (not traced) |
 | ammine | 1.1 | the ice bath 0.011 g of 138. The salt collected 1.8558 g for 1.8558, the yield 75.42 % for 75.42 | the same, 10 steps |
 
+**On the merge with Stages 515 and 532** (2026-12-16) separate moves as above and ammine within resolution; alum moves 55
+resolutions on Stage 509's record of it, shown to the user again and approved: the bath 422.49 g of water for 421.94, its
+ice 37.6 g for 38.2 (the drying wait ends 173 steps later of 90,146; what moves it is not traced). The alum collected
+7.0293 g for 7.0295, the yield 79.96 % and 11.62 waters, as approved.
+
 ## Open
 
 - **One section.** Fronts are read over the vessel's mean section; a conical tube's narrowing tip thickens what settles
