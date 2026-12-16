@@ -1,5 +1,12 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-16, Stage 530; a ray its vessel magnifies a million times is held where it is)
+
+- `docs/TDD_530_A_RAY_MAGNIFIED.md` (GAME_SPEC §18 O9). No pixel changes, no record, no digest: the check was wrong, not the picture.
+  - **Main's thorough runs pass again in the freezing point's ice bath.** Crushed ice is seen through since Stage 490; a ray
+    guided round the bath's glass lands a million pixels on for a pixel of the screen, and O9 held it as if it did not.
+  - Such a ray is held to a millionth of a pixel of the screen by the truth's own ray started that far to a side.
+
 ## 0.520.2 (2026-12-15, Stage 518; a kept beam stands while nothing moved where its rays flew)
 
 - `docs/TDD_518_WHERE_ITS_RAYS_FLEW.md` (GAME_SPEC §12.3, §18 O12; R-GPU-5). The lab is as it was: every digest, record and session.

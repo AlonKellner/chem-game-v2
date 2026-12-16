@@ -598,6 +598,7 @@ paragraph: a line break inside one reads as a space.
   and `arriving` (a view just come to rest), `unspent`, `SPENT` (a budget nobody asks is not raised), `FLOOR` 15,000.
   Tests: `test_governor.cpp`, `test_kept_tiles.cpp`.
 - (Stage 518, `docs/TDD_518_WHERE_ITS_RAYS_FLEW.md`) A kept beam stands while nothing moved where its rays flew: `optics_scene.hpp`
+Stage 530 (`docs/TDD_530_A_RAY_MAGNIFIED.md`): `optics_reference.cpp`'s `landing_moves` (how far the truth's landing moves for a millionth of a pixel to a side): `check_O9` holds a ray its vessel magnifies by it;
   `STOOD_BASE` (after the squares: what moved since the scene before as a box, its cells, whether of the nearest layer alone; then
   each body's surroundings' signature and its look's, as the scene before gave them), `MOVED_COLS`, `MOVED_ROWS`, `FRONT_DEEP`,
   `KEPT_VECS` 67; `OpticsScene::looks`, `surfaces`; `OpticsPrint::look` (a print's, wherever it stands: `src/ui_compose.cpp`);
