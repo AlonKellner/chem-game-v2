@@ -90,9 +90,21 @@ from 1/960 to 1/20 s (1.5 % allowed).
 - **Magnesium's flare does not settle with its step**: 2,912 °C at 1/240 s, 2,879 at 1/1920 s, and the oxide done 0.4 s
   later, on main as here (the table of §3). In a flare played alone the metal's grains after its nitride turns back to
   metal differ with the step (6,567 and 31 million), and with them the surface that burns: where to begin.
+- **Alum's ice bath at long steps** (its step 7) reads 14 resolutions off short steps, 1.9 before Stage 490, on main as
+  here: the ice's surface rate, stiffer since, passes its balance at steps of a second (Stage 490's session measured it on
+  freezing_point's bath; a stage of its own).
 - **Alum's second wash** is its slowest sample now, at the 420 steps of ten seconds it took before: held by that count.
 
-@RECORDS@
+## 6. Records
+
+Seven move within their resolution and are made again: activity_series, ammine, combustion, combustion_ideal,
+copper_cycle, partial_molar_volume, precipitate. The sessions are as they were. Two move beyond it, for the user:
+
+- **magnesium_oxide** (10.6 resolutions): the crucible at the end of two waits, 2,910.40 °C for 2,910.85 and 1,675.19 for
+  1,674.13. §3 has why.
+- **alum** (161): its wait to dry on the suction ends some 84 s later, so its bath has 1.6 g less ice. That wait's end moves
+  with the last digits of what comes before it (Stage 419): Stage 500 moved it as much sooner the same day, and it is
+  back where it stood (before Stage 500's record, the most alum moved was 0.63, its dish by 0.06 °C).
 
 ## Phases
 
@@ -101,5 +113,5 @@ from 1/960 to 1/20 s (1.5 % allowed).
 | P1 | Alum's slow samples traced, each rule measured alone | done |
 | P2 | The rules; E1's limit and the burning's rate found by the short steps; the grains' correction taken out (§5) | done |
 | P3 | Tests; converge | done |
-| P4 | The goldens; records | @P4@ |
+| P4 | The goldens; records | seven made again; magnesium_oxide and alum wait for the user |
 | P5 | The user's look and sign-off | open |
