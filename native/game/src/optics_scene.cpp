@@ -1793,9 +1793,9 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 										fit_down += slope * d_down;
 										norm_down += d_down * d_down;
 									}
-									const size_t share = 1 + static_cast<size_t>((index ? BAND_INDEX_RUNS : 4)) + static_cast<size_t>(BAND_STRIDE) * k;
-									table[share] = static_cast<float>(alpha(fit_down, norm_down));
-									table[share + 1] = static_cast<float>(alpha(fit_up, norm_up));
+									const size_t its_runs = 1 + static_cast<size_t>(index ? BAND_INDEX_RUNS : 4) + static_cast<size_t>(BAND_STRIDE) * k;
+									table[its_runs] = static_cast<float>(alpha(fit_down, norm_down));
+									table[its_runs + 1] = static_cast<float>(alpha(fit_up, norm_up));
 								}
 							}
 						};
