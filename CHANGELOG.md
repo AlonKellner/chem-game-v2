@@ -9,6 +9,7 @@
   - Ice forming at one height of a bath, or a precipitate settling, has only what is seen at that height coloured again.
   - A growing frost is drawn anew when the light through it has changed enough to tell, all its rings together.
   - A stirred liquid whose level creeps has the rays through its surface traced again each quarter of a pixel, not each 16th.
+  - Fix forward of main's sanitizers (`lay.8`, Stage 564): a vessel's lowest layer read the index of a band under it, past the table's end.
 
 ## 0.566.3 (2026-12-17, Stage 559; the frames a 120 Hz display misses, counted, and fewer of them)
 

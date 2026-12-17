@@ -116,6 +116,10 @@ whose rays part now goes on with its 98 points where the other has 8, whose nois
 **O43** now holds the haze at each drawn row to a colour's limit, and a stirred surface to a quarter of a pixel. It fires on a sample half as thick again
 and on a surface past its hold.
 
+Main's sanitizers found Stage 564's `lay.8` reading past a table: the lowest layer of a vessel read the index of the band under it, which it has
+none of (`middles` empty, its last index wrapping round), though only a layer that joins the band under it uses that index. It is read now only
+there; the pictures are the same, since the index was never used where it was wrong.
+
 ## 5. What stays open
 
 - **freezing_point** at 6x takes 14.7 ms. Its full pass spends 0.29 us a pixel on some 33,000 pixels a frame, as rays through the whole vessel are traced again over
