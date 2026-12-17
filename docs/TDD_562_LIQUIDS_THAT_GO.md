@@ -86,6 +86,12 @@ The experiments', each against its record on Linux, on main at Stages 553 and 55
 demo, dumas and heating_curve moved within their resolution (the most 0.78 of one, the Dumas bath's water, 763.398 to 763.390 g);
 torricelli, bell_jar and magnesium_oxide beyond it (§4), approved by the user (2026-12-17). All eight are made again on the Mac.
 
+Made again on main at Stage 441 (vapour on cold walls), the user's approval asked again for what moved otherwise: torricelli and
+the bell jar's pumped-down air as before; the crucible 400.63 to 401.25 °C (the first step past 400 °C, now on the other side);
+the bell jar once it has boiled, beaker 28.99 to 29.22 °C, its air 28.54 to 29.09 °C, 4.06 to 4.20 kPa, the beaker's pH 6.88 to
+6.83 (it had risen, 6.84 to 6.90, before Stage 441), read as the water passes under 30 °C with 1e-8 g of carbon dioxide left in
+it. Approved 2026-12-17. The demo's session again, the most by 0.18 of a resolution; alum's points and pace parts again.
+
 ## 8. Open
 
 - A vessel's mouth reads a speck by its share of the vapour over it (Stage 548), so a liquid that ions keep counts as wet again
