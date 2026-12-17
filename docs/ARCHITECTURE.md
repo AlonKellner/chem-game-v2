@@ -612,9 +612,9 @@ paragraph: a line break inside one reads as a space.
   `OPTICS_BENT_HELD_PX`, `check_O43`. Tests: `test_work.cpp`, `test_rekey.cpp`, `test_column_lab.cpp`.
 - (Stage 568, `docs/TDD_568_WHERE_THE_ICE_FORMS.md`) What is held up, drawn where it was. `optics_scene.hpp`: `HELD_FLOOR` (the row the
   samples of what a vessel holds up stand from; 0: up to its level, as a scene that holds nothing has them), `TINTS_LIE` (the
-  cells of rows a body's colour alone changed on, `TINT_CELL`, `TINT_FROM`), `OpticsScene::traced_for` (a liquid's surface as the rays through it were
-  last traced for), `OPTICS_TRACED_HELD_PX`. `src/optics_scene.cpp`: `held_up_stands` (the samples drawn as they were, or anew, and
-  where), `held_haze`, `haze_alike`, `surface_of`, held by `check_O43`. The per-pixel source: `held_at`, `tinted_at`, `record_tinted`, read by
+  cells of rows a body's colour alone changed on, `TINT_CELL`, `TINT_FROM`), `OPTICS_VORTEX_HELD_PX` (how far a stirred surface is
+  drawn from where it is). `src/optics_scene.cpp`: `held_up_stands` (the samples drawn as they were, or anew, and
+  where), `held_haze`, `haze_alike`, `surface_held`, held by `check_O43`. The per-pixel source: `held_at`, `tinted_at`, `record_tinted`, read by
   `lay_stood`. Tests: `test_lay.cpp`.
 - (Stage 564, `docs/TDD_564_SLIGHT_MOVES.md`) A slight move of the rays. `optics_scene.hpp`: `BENT_BASE` (each body's shape's tag
   before the last slight move of its index, its surroundings' signature of those, and that as the scene before had it; -1: none

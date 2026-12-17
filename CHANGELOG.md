@@ -6,7 +6,7 @@
   record and session.
   - CHANGELOG_TIMES
   - Ice forming at one height of a bath, or a precipitate settling, has only what is seen at that height coloured again.
-  - A stirred liquid whose level creeps has the rays through its surface traced again each half pixel, not each 16th.
+  - A stirred liquid whose level creeps has the rays through its surface traced again each quarter of a pixel, not each 16th.
 
 ## 0.566.1 (2026-12-13, Stage 441; every vapour condenses on a cold wall)
 

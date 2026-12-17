@@ -324,7 +324,7 @@ TEST_CASE("lay: two tubes freezing in a bath of ice and salt, seen close: every 
 	CHECK(c.held * 3 > c.without); // (none did: its ice changed every one's colour at every step. Those still settling are read either way)
 }
 
-TEST_CASE("lay: a stirred liquid whose level creeps has the rays through its vortex traced again only by halves of a pixel, its rim's rows at each move (O43), and O43 fires past that (Stage 568)") {
+TEST_CASE("lay: a stirred liquid whose level creeps is drawn as it was until a part of its surface has moved a quarter of a pixel, all of it then (O43), and O43 fires past that (Stage 568)") {
 	lab::ItemView v = shown(R"({"id": "beaker", "kind": "vessel", "glassware": "beaker", "volume_ml": 250, "wall": "glass", "wall_g": 100, "at": [20, 10], "contents": {"water": {"g": 150}}})");
 	const auto sunk = [&](double ml) {
 		lab::ItemView w = v;
@@ -338,8 +338,8 @@ TEST_CASE("lay: a stirred liquid whose level creeps has the rays through its vor
 		lab::optics_compose(scene, screen_room(held), { body });
 	};
 	lab::OpticsScene drawn, there;
-	int rim = 0, whole = 0;
-	float content = 0.0f;
+	int anew = 0;
+	double level = 0.0, there_least = 0.0, there_most = 0.0;
 	constexpr int STEPS = 600;
 	for (int step = 0; step <= STEPS; ++step) {
 		const lab::ItemView w = sunk(0.006 * step);
@@ -349,19 +349,17 @@ TEST_CASE("lay: a stirred liquid whose level creeps has the rays through its vor
 		const std::string why = lab::check_O43(drawn, there);
 		REQUIRE_MESSAGE(why.empty(), "step " << step << ": " << why);
 		REQUIRE(drawn.lies[16] > 1.0); // (a vortex centimetres deep)
-		if (step > 0 && static_cast<float>(drawn.lies[30]) != content) {
-			const double rows = drawn.lies[33] - drawn.lies[32];
-			CHECK((rows < 2.0 || rows > 100.0));
-			rim += rows < 2.0 ? 1 : 0;
-			whole += rows > 100.0 ? 1 : 0;
-		}
-		content = static_cast<float>(drawn.lies[30]);
+		anew += step > 0 && drawn.lies[15] != level ? 1 : 0;
+		level = drawn.lies[15];
+		there_most = step == 0 ? there.lies[15] : std::max(there_most, there.lies[15]);
+		there_least = step == 0 ? there.lies[15] : std::min(there_least, there.lies[15]);
 	}
-	MESSAGE("over " << STEPS << " steps the rows its rim is seen on changed alone " << rim << " times, all its vortex's " << whole);
-	CHECK(whole > 2);
-	CHECK(rim > 2 * whole);
+	const double gone = (there_most - there_least) / static_cast<double>(there.table[BODY + static_cast<size_t>(L::FORM) * 4 + 1]);
+	MESSAGE("its level went ", gone, " px in ", STEPS, " steps, and it was drawn anew ", anew, " times");
+	CHECK(gone > 2.0);
+	CHECK(anew >= 2);
+	CHECK(anew <= 4.0 * gone + 1.0);
 	lab::OpticsScene off = drawn;
-	REQUIRE(!off.traced_for.empty());
-	off.traced_for[0][0] += 0.6 * static_cast<double>(there.table[BODY + static_cast<size_t>(L::FORM) * 4 + 1]);
-	CHECK(lab::check_O43(off, there).find("vortex") != std::string::npos);
+	off.lies[15] = there.lies[15] + 0.3 * static_cast<double>(there.table[BODY + static_cast<size_t>(L::FORM) * 4 + 1]);
+	CHECK(lab::check_O43(off, there).find("liquid's surface") != std::string::npos);
 }

@@ -31,12 +31,14 @@ Of 1,382 pixels sampled on `freezing_point`'s vessel at 6x, about 453 were trace
   anew only where its haze would be seen to have moved from what is drawn. Not for flocs, nor over a bed seen through.
 - **A pixel is coloured again only where the body it reads was drawn anew.** The scene says, for each body, which cells of 12 rows
   changed (`TINTS_LIE`). Such a change traces no ray. A pixel none of whose reading rows changed goes on as it was.
-- **A vortex that creeps.** Until a part of the surface has gone half a pixel from where its rays were last traced for, only its rim's rows are
-  said to have changed. Then all of them are, and the rays are traced for it as it is.
+- **A vortex that creeps.** A stirred surface is drawn as it was until a part of it has gone a quarter of a pixel, not a 16th.
 - **Rays that part go on too**, where none of them, the corrections' included, passed a changed row.
 
 **Tried and dropped**: the haze's changed rows told to the rays, as the level's are. A haze moves no ray, yet every ray through those rows was then traced
 again: 1,100 pixels of the 1,382 in place of 453.
+
+A vortex whose rim moved at each 16th of a pixel and whose rays were traced for where it had been, up to half a pixel away: the rays were then not those of
+what is drawn (**O12** failed), and a shared corner's ray and a pixel's own were of two surfaces.
 
 The same samples after the rules: 273 traced again in a frame, about 755 untouched. The mixtures go from 84 to 46, fizz from 37 to 31, Charles's
 flask from 14.9 to 11.8, the mountain from 20.9 to 17.1, boiling_point from 40.9 to 34.5. These counts were taken before Stage 441 was merged.
@@ -52,10 +54,10 @@ TIMES_HERE
 - A haze thickening at one height is redrawn there alone, and the cells told are those it was redrawn on.
 - `freezing_point` seen close: a third or more of the pixels that were coloured again go on as they were (none did), and each shows what it would
   read again (**O48**).
-- A creeping vortex says its whole depth changed only once a part of it has gone half a pixel.
+- A vortex whose level creeps is drawn anew no more than once each quarter of a pixel.
 
-**O43** now holds the haze at each drawn row to a colour's limit, and the vortex to half a pixel of where its rays were traced for. It fires on a
-sample half as thick again and on a surface past its hold.
+**O43** now holds the haze at each drawn row to a colour's limit, and a stirred surface to a quarter of a pixel. It fires on a sample half as thick again
+and on a surface past its hold.
 
 ## 5. What stays open
 

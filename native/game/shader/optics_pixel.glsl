@@ -1572,16 +1572,9 @@ Layer layer_at(int i, vec2 p, float across, float up) {
 					l.solid = at_p.stopped;
 					return l;
 				}
-				float coat_stopped = 0.0;
-				for (int j = 0; j < 4; j++) {
-					for (int k = 0; k < 4; k++) {
-						CoatSeen at_k = coat_seen(block, vec2(p.x + (float(k) - 1.5) * 0.25 * across, p.y + (float(j) - 1.5) * 0.25 * up), fine);
-						covered = covered + at_k.cover;
-						coat_stopped = coat_stopped + at_k.stopped;
-					}
-				}
-				l.cover = covered / 16.0;
-				l.solid = coat_stopped / 16.0;
+				CoatSeen at_p = coat_seen(block, p, margin);
+				l.cover = at_p.cover;
+				l.solid = at_p.stopped;
 				return l;
 			}
 			if (margin < 0.01) {

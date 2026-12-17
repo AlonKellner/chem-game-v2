@@ -94,17 +94,10 @@ double bed_code(double wet_cm, double dry_cm) {
 }
 
 // the numbers of a body's lie that say where its liquid's surface is, all lengths (cm): its level, its vortex, its shape
-static_assert(OpticsScene::SURFACE_NUMBERS == 17);
 constexpr int SURFACE_PARTS[] = { 15, 16, 17, 18, 20, 21, SURFACE_LIE + 1, SURFACE_LIE + 2, SURFACE_LIE + 4, SURFACE_LIE + 5, SURFACE_LIE + 6, SURFACE_LIE + 7, SURFACE_LIE + 8, SURFACE_LIE + 9, SURFACE_LIE + 10, SURFACE_LIE + 11 };
-// (Stage 568) all of them, and its flat row (`row_cm`, FORM's z in cm)
-std::array<double, OpticsScene::SURFACE_NUMBERS> surface_of(const double *lie, double row_cm) {
-	std::array<double, OpticsScene::SURFACE_NUMBERS> out{};
-	size_t k = 0;
-	for (const int part : SURFACE_PARTS) {
-		out[k++] = lie[part];
-	}
-	out[k] = row_cm;
-	return out;
+// (Stage 568) how far from there it may be drawn, pixels: what is stirred by more, its vortex hanging over many rows (both of them one)
+double surface_held(const double *was, const double *now) {
+	return was[16] > 0.0 && now[16] > 0.0 ? OPTICS_VORTEX_HELD_PX : OPTICS_SURFACE_HELD_PX;
 }
 // (Stage 536) and those that say where its sediment is (cm: its level, its pile), and where its bed is drawn (its table's
 // numbers, pixels: its top, its foot's radius, what lies level under it)
@@ -3044,7 +3037,8 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 				// (its level, its vortex, its shape, its surface's row: all of them or none): a level creeping by a 64th a step (a
 				// bath's water going, its tubes' warming) had every pixel that looks through the vessel coloured again at each,
 				// and the closer the view the more of them. Standing and seen as it was then (its rectangle, its scale, its
-				// turn); not a layered liquid's, whose bands' tops are read against its level.
+				// turn); not a layered liquid's, whose bands' tops are read against its level. (Stage 568) A stirred one's by a quarter
+				// of a pixel: its vortex hangs over many rows, and every ray that crosses them is traced again when it is drawn anew.
 				const size_t here = static_cast<size_t>(at) * 4, there = static_cast<size_t>(HEADER_VECS + was.body * BODY_VECS) * 4;
 				double *lie = &lies[static_cast<size_t>(now.body) * SHAPE_BLOCK * 4];
 				if (scene.table.size() != t.size() || scene.lies.size() != lies.size() || !(lie[2] > 0.5) || !(lie[14] > 0.5)) {
@@ -3052,12 +3046,13 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 				}
 				const double *drawn = &scene.lies[static_cast<size_t>(was.body) * SHAPE_BLOCK * 4];
 				const double most = OPTICS_SURFACE_HELD_PX * static_cast<double>(t[here + FORM * 4 + 1]);
+				const double surface_px = surface_held(drawn, lie), surface_most = surface_px * static_cast<double>(t[here + FORM * 4 + 1]);
 				const float row_drawn = scene.table[there + FORM * 4 + 2];
 				bool near_it = std::equal(&t[here + RECT * 4], &t[here + RECT * 4] + 4, &scene.table[there + RECT * 4]) && t[here + FORM * 4 + 1] == scene.table[there + FORM * 4 + 1] &&
 						std::equal(lie + 2, lie + 15, drawn + 2) && lie[SURFACE_LIE] == drawn[SURFACE_LIE] && lie[SURFACE_LIE + 3] == 0.0 && drawn[SURFACE_LIE + 3] == 0.0 &&
-						rows[static_cast<size_t>((set * ROWS_PER_SET + BANDS_ROW) * ROW)] == 0.0f && std::abs(static_cast<double>(t[here + FORM * 4 + 2]) - static_cast<double>(row_drawn)) < OPTICS_SURFACE_HELD_PX;
+						rows[static_cast<size_t>((set * ROWS_PER_SET + BANDS_ROW) * ROW)] == 0.0f && std::abs(static_cast<double>(t[here + FORM * 4 + 2]) - static_cast<double>(row_drawn)) < surface_px;
 				for (const int k : SURFACE_PARTS) {
-					near_it = near_it && std::abs(lie[k] - drawn[k]) < most;
+					near_it = near_it && std::abs(lie[k] - drawn[k]) < surface_most;
 				}
 				if (near_it) {
 					for (const int k : SURFACE_PARTS) {
@@ -4080,11 +4075,9 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 			const size_t part = static_cast<size_t>(k % 4);
 			put(STOOD_BASE, k, still ? static_cast<double>(scene.table[static_cast<size_t>(STOOD_BASE) * 4 + static_cast<size_t>(k)]) : k < 4 ? moved_in[part] : k < 8 ? where[part] : cells[part]);
 		}
-		std::vector<std::array<double, OpticsScene::SURFACE_NUMBERS>> traced_for = as_before ? std::move(scene.traced_for) : std::vector<std::array<double, OpticsScene::SURFACE_NUMBERS>>(static_cast<size_t>(count)); // (Stage 568)
 		for (int b = 0; b < count && !as_before; ++b) {
 			const double *lie = lie_of(lies, b);
 			const int o = before[static_cast<size_t>(b)];
-			traced_for[static_cast<size_t>(b)] = surface_of(lie, static_cast<double>(t[static_cast<size_t>(HEADER_VECS + b * BODY_VECS + FORM) * 4 + 2]) * static_cast<double>(t[static_cast<size_t>(HEADER_VECS + b * BODY_VECS + FORM) * 4 + 1]));
 			if (const std::vector<float> &now = coats[static_cast<size_t>(b)]; !now.empty()) {
 				// (Stage 441) a coat: between the heights what lies on a ring that changed reaches, as it was and as it is
 				content_was[static_cast<size_t>(b)] = o < 0 ? -1.0f : static_cast<float>(lie_of(scene.lies, o)[30]);
@@ -4106,7 +4099,6 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 			const double *was = lie_of(scene.lies, o);
 			content_was[static_cast<size_t>(b)] = static_cast<float>(was[30]);
 			if (content_was[static_cast<size_t>(b)] == content_tag[static_cast<size_t>(b)]) {
-				traced_for[static_cast<size_t>(b)] = static_cast<size_t>(o) < scene.traced_for.size() ? scene.traced_for[static_cast<size_t>(o)] : traced_for[static_cast<size_t>(b)];
 				continue;
 			}
 			// The rows between which it differs. A place h cm up the room from its frame's origin is h / cm rows
@@ -4116,14 +4108,6 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 			const double cm = t[static_cast<size_t>(HEADER_VECS + b * BODY_VECS + FORM) * 4 + 1];
 			const double origin = py + (lie[8] + 0.5 * lie[10] - px) * sn + (lie[9] + lie[11] - py) * c;
 			double low = 1.0e300, high = -1.0e300;
-			// (Stage 568, GAME_SPEC §12.3 "A vortex that creeps") Its surface as its rays were last traced for: a vortex (both of them one)
-			// no part of which has gone half a pixel from there changes the rows its rim is seen on alone
-			const std::array<double, OpticsScene::SURFACE_NUMBERS> surface_now = surface_of(lie, static_cast<double>(t[static_cast<size_t>(HEADER_VECS + b * BODY_VECS + FORM) * 4 + 2]) * cm);
-			bool crept = static_cast<size_t>(o) < scene.traced_for.size() && was[14] > 0.5 && lie[14] > 0.5 && was[16] > 0.0 && lie[16] > 0.0 && was[SURFACE_LIE] == lie[SURFACE_LIE];
-			for (size_t k = 0; crept && k < surface_now.size(); ++k) {
-				crept = std::abs(surface_now[k] - scene.traced_for[static_cast<size_t>(o)][k]) <= OPTICS_TRACED_HELD_PX * cm;
-			}
-			traced_for[static_cast<size_t>(b)] = crept ? scene.traced_for[static_cast<size_t>(o)] : surface_now;
 			if (!(cm > 0.0) || std::abs(lie[12] + sn) > 1.0e-6 || std::abs(lie[13] - c) > 1.0e-6) {
 				low = -1.0e300; // (not laid as this reads it: everywhere)
 				high = 1.0e300;
@@ -4131,15 +4115,12 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 				// its liquid: [14] whether, [15] its level, [16] to [18] its vortex, [20] and [21] the vortex's middle
 				if (was[14] != lie[14] || was[15] != lie[15] || was[16] != lie[16] || was[17] != lie[17] || was[18] != lie[18] || was[20] != lie[20] || was[21] != lie[21]) {
 					const bool both = was[14] > 0.5 && lie[14] > 0.5;
-					low = crept ? std::min(was[15], lie[15]) : both ? std::min(was[15] - std::abs(was[16]), lie[15] - std::abs(lie[16])) : -1.0e300;
+					low = both ? std::min(was[15] - std::abs(was[16]), lie[15] - std::abs(lie[16])) : -1.0e300;
 					high = std::max(was[14] > 0.5 ? was[15] : -1.0e300, lie[14] > 0.5 ? lie[15] : -1.0e300);
-				}
-				if (crept && lie[SURFACE_LIE] > 0.5 && high >= low) { // (and up its edge at the glass, where a coat on it ends: Stage 441)
-					high = std::max(was[15] + std::max({ was[SURFACE_LIE + 6], was[SURFACE_LIE + 8], 0.0 }), lie[15] + std::max({ lie[SURFACE_LIE + 6], lie[SURFACE_LIE + 8], 0.0 }));
 				}
 				// (Stage 165) its surface's shape: between the lowest and the highest it stood and stands (a pool's, from
 				// the floor it lies on: the foot of its edge)
-				if (!crept && (!std::equal(was + SURFACE_LIE, was + SURFACE_LIE + 12, lie + SURFACE_LIE) || was[14] != lie[14] || was[15] != lie[15])) {
+				if (!std::equal(was + SURFACE_LIE, was + SURFACE_LIE + 12, lie + SURFACE_LIE) || was[14] != lie[14] || was[15] != lie[15]) {
 					for (const double *each : { was, lie }) {
 						if (each[14] > 0.5 && each[SURFACE_LIE] > 0.5) {
 							low = std::min(low, each[15] + std::min(std::min(each[SURFACE_LIE + 6], each[SURFACE_LIE + 8]), 0.0));
@@ -4228,7 +4209,7 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 			const double form_was = scene.table[static_cast<size_t>(HEADER_VECS + o * BODY_VECS + FORM) * 4 + 2];
 			const double form_now = t[static_cast<size_t>(HEADER_VECS + b * BODY_VECS + FORM) * 4 + 2];
 			double rows_lo = 1.0e30, rows_hi = -1.0e30;
-			if (form_was != form_now && !crept) {
+			if (form_was != form_now) {
 				rows_lo = std::min(form_was, form_now) - 0.02;
 				rows_hi = std::max(form_was, form_now) + 0.02;
 			}
@@ -4365,7 +4346,6 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 		put(STOOD_BASE + 1, 3, bent_waits);
 		scene.bent_waits = bent_waits;
 		scene.shape_rest = std::move(shape_rest);
-		scene.traced_for = std::move(traced_for);
 		scene.lays = std::move(lays);
 		scene.lay_looks = std::move(lay_looks);
 		scene.surfaces = std::move(surfaces);
@@ -4884,21 +4864,13 @@ std::string check_O43(const OpticsScene &drawn, const OpticsScene &there) {
 			return say("body " + std::to_string(b) + " holds a liquid in one scene and not in the other");
 		}
 		const double cm_px = static_cast<double>(there.table[at + FORM * 4 + 1]);
-		if (static_cast<size_t>(b) < drawn.traced_for.size() && as[14] > 0.5 && as[16] > 0.0) { // (Stage 568: and from where its rays were traced for)
-			const std::array<double, OpticsScene::SURFACE_NUMBERS> now = surface_of(as, static_cast<double>(drawn.table[at + FORM * 4 + 2]) * cm_px);
-			for (size_t k = 0; k < now.size(); ++k) {
-				if (!(std::abs(now[k] - drawn.traced_for[static_cast<size_t>(b)][k]) <= 1.001 * OPTICS_TRACED_HELD_PX * cm_px)) {
-					return say("body " + std::to_string(b) + "'s vortex is drawn over half a pixel from where its rays were traced for");
-				}
-			}
-		}
-		const double most = 1.001 * OPTICS_SURFACE_HELD_PX * cm_px;
+		const double most = 1.001 * OPTICS_SURFACE_HELD_PX * cm_px, surface_most = 1.001 * surface_held(as, is) * cm_px;
 		for (const int part : SURFACE_PARTS) {
-			if (!(std::abs(is[part] - as[part]) <= most)) {
+			if (!(std::abs(is[part] - as[part]) <= surface_most)) {
 				return say("body " + std::to_string(b) + "'s liquid's surface (its lie's " + std::to_string(part) + ") is drawn " + std::to_string(std::abs(is[part] - as[part]) / std::max(static_cast<double>(there.table[at + FORM * 4 + 1]), 1e-12)) + " px from where it is");
 			}
 		}
-		if (!(std::abs(static_cast<double>(there.table[at + FORM * 4 + 2]) - static_cast<double>(drawn.table[at + FORM * 4 + 2])) <= 1.001 * OPTICS_SURFACE_HELD_PX) && is[14] > 0.5) {
+		if (!(std::abs(static_cast<double>(there.table[at + FORM * 4 + 2]) - static_cast<double>(drawn.table[at + FORM * 4 + 2])) <= 1.001 * surface_held(as, is)) && is[14] > 0.5) {
 			return say("body " + std::to_string(b) + "'s liquid's row is drawn over a 16th of a pixel from where it is");
 		}
 		{ // (Stage 568) what it holds up, at each of the rows it is drawn by

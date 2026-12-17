@@ -390,10 +390,6 @@ struct OpticsScene {
 	// made from. A body's colour tag is made again only once its rows have moved visibly from those (a liquid cooling by
 	// thousandths of a degree moves their last digits at every step: its pixels were read again at every step)
 	std::vector<float> colour_ids, colour_tags;
-	// (Stage 568, GAME_SPEC §12.3 "A vortex that creeps") each body's liquid's surface (its lie's parts, cm, and its flat row) as the rays
-	// through it were last traced for
-	static constexpr size_t SURFACE_NUMBERS = 17;
-	std::vector<std::array<double, SURFACE_NUMBERS>> traced_for;
 	std::vector<uint64_t> shape_rest; // (Stage 564) each body's shape's signature but for its liquid's index
 	double bent_waits = 0.0, bent_pace = 1.0; // how much of the screen has still to take up the last slight move of an index, and how much does in a frame
 	std::vector<uint64_t> lays, lay_looks; // (Stage 553) each body's signature but for where what it holds lies, and of its surroundings by those
@@ -1222,8 +1218,8 @@ std::string check_O42(const OpticsFrames &frames, int64_t kept_before, int64_t m
 // colour, in what it does to the cube root of the light (a 200th: 0.2 of L*, some 0.4 on the eye metric, where 8 is visible
 // and under 1 the same picture); a liquid's surface, in pixels.
 inline constexpr double OPTICS_COLOUR_HELD = 1.0 / 200.0, OPTICS_SURFACE_HELD_PX = 1.0 / 16.0;
-// (Stage 568) how far a vortex's surface goes from where the rays through it were traced for
-inline constexpr double OPTICS_TRACED_HELD_PX = 1.0 / 2.0;
+// (Stage 568, GAME_SPEC §12.3 "A vortex that creeps") and a stirred liquid's, in pixels
+inline constexpr double OPTICS_VORTEX_HELD_PX = 1.0 / 4.0;
 // (Stage 537) and a liquid's index, in how far a ray through it would land elsewhere, pixels
 inline constexpr double OPTICS_BENT_HELD_PX = 1.0 / 4.0;
 // (Stage 564, GAME_SPEC §12.3 "A slight move of the rays") A move of it up to the first of these is taken up by the tiles of
@@ -1233,7 +1229,7 @@ inline constexpr double OPTICS_BENT_TURN_PX = 1.0, OPTICS_BENT_A_FRAME = 8192.0,
 // O43, what is drawn held is near what is there (GAME_SPEC §18, Stage 496): a scene composed again and again with its
 // colours and surfaces held (`drawn`), and one composed afresh from the same room and bodies (`there`): every body's sets
 // within OPTICS_COLOUR_HELD, its liquid's index within OPTICS_BENT_HELD_PX (while a slight move of one is being taken up, OPTICS_BENT_TURN_PX, Stage
-// 564), its surface within OPTICS_SURFACE_HELD_PX. "" when it holds.
+// 564), its surface within OPTICS_SURFACE_HELD_PX (a stirred one's OPTICS_VORTEX_HELD_PX). "" when it holds.
 std::string check_O43(const OpticsScene &drawn, const OpticsScene &there);
 // O49, a slight move of the rays is taken up once by each tile, in its turn (GAME_SPEC §18, Stage 564): between two scenes
 // in which only liquids' indices moved, each by less than OPTICS_BENT_TURN_PX, every `step`-th pixel of the screen is told
