@@ -258,3 +258,23 @@ TEST_CASE("a speck of water in a bed heats its crucible's wall no more than none
 	CHECK(speck.second < 1e-8);
 	CHECK(std::fabs(speck.first - dry.first) < 0.1);
 }
+
+TEST_CASE("a speck of water in a beaker heats what stands in it no more than none: its base meets the liquid by what that covers (Stage 562)") {
+	// 40 g of water at 80 C in a small beaker, standing in a wide one that holds air alone, the air and a speck of water a
+	// quantum of sulfuric acid keeps, or 100 g of water
+	const auto after = [](const std::string &holds) {
+		auto l = open(R"({"format": "chem-bench/2", "grid": [28, 15], "room": {"celsius": 20, "air_mol": 1000}, "items": [
+			{"id": "bath", "kind": "vessel", "glassware": "beaker", "volume_ml": 1000, "wall": "glass", "wall_g": 300, "at": [12, 7], "contents": {)" + holds + R"(}},
+			{"id": "dish", "kind": "vessel", "glassware": "beaker", "volume_ml": 50, "wall": "glass", "wall_g": 25, "celsius": 80, "at": [20, 7], "contents": {"water": {"g": 40}}}],
+			"setup": [{"do": "stand", "item": "dish", "in": "bath"}]})");
+		run(*l, 60.0);
+		CHECK(l->view().conserved);
+		MESSAGE((holds.empty() ? "dry" : holds) << ": " << item(*l, "dish").celsius << " C after 60 s, " << lab::grams(item(*l, "bath"), "water") << " g of water round it");
+		return std::pair{ item(*l, "dish").celsius, lab::grams(item(*l, "bath"), "water") };
+	};
+	const auto dry = after(""), speck = after(R"("sulfuric_acid_aq": {"mol": 1e-12}, "water": {"g": 1e-9})"), wet = after(R"("water": {"g": 100})");
+	CHECK(speck.second > 0.0);
+	CHECK(speck.second < 1e-8);
+	CHECK(wet.first < dry.first - 2.0);
+	CHECK(std::fabs(speck.first - dry.first) < 0.01 * (dry.first - wet.first));
+}
