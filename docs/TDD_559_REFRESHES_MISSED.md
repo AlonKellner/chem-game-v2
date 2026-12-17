@@ -35,3 +35,50 @@ All 84 experiments, 887,582 frames, on the M3 Pro at 1920x1080, with the stages 
 **The governor's tenth over the target costs nothing.** It lets a frame take 9.2 ms before it lowers the rays' budget. Four
 experiments where 5 to 17 % of the waiting frames lay between 8.33 and 9.2 ms kept 118 to 120 a second with the display waited
 for.
+
+## 2. What misses them
+
+- **The GPU, in bursts**: fizz (31 stuttering half seconds of the 65 in waits), molar_volume, solubility. Pairs of frames of 14
+  to 18 ms as the bubbles or a deposit change, the CPU at 1 to 2 ms of each.
+- **The CPU, in mixtures**: 600 of its waiting frames composed a scene for over 5 ms, some 270 of them past a whole refresh.
+  What was made again is the vapour's cloud over each tube, whenever what its mouth sends moved (§3).
+- **The lab's step, in isopycnic**: one step takes longer than two frames, and the second frame waits for it (`Impl::collect`,
+  sampled in the game: 138 of its samples there in `__psynch_cvwait`). Stage 512 left a frame waiting for a step only where a
+  single one outlasts it; this is the one experiment where that is usual (§6).
+- **An opening's frames**: 20 to 50 ms as the experiments' list and the bench first appear, 100 in flames and spectra.
+
+## 3. A scene composed for less
+
+Each of these gives the numbers it gave, to the bit (`native/tests/game/`, "(Stage 559)"):
+
+- **A cloud's temperature** on its mixing line was halved to, 45 evaluations at each of 513 points, each the logarithm and
+  exponential of every vapour. The root is found first by its slope, and the same halving then asked only within a tenth of a
+  billionth of a kelvin of it: elsewhere its sign is known.
+- **The plume's powers**: its width and share at a height were worked out again for each place across it; now once a height. Its
+  two constants' powers are taken once, not four times (`plume::at`, `zeta_for_radius`).
+- **A flame's box** was read off its whole field, seven grids blended and dropped, three times a frame for each flame
+  (`flame_rect`). `flame_field::box_at` reads the box.
+- **A screen's colours** (the spectrometer's plot) are looked up once a run of pixels, not once a pixel.
+- **What is compared every frame**: the scene's rows against the last frame's as bytes, then as floats only where those differ; a
+  set's rows hashed once, not twice; a body's signature for the squares (Stage 550) in words, not bytes; the rows' room kept
+  from the last frame.
+
+## 4. Timed in the game
+
+The plays of §1, two turns of each, this stage against main at a0d2a198d:
+
+| Waiting on the lab | Before | After |
+|---|---|---|
+| mixtures, refreshes missed | 5.66, 3.95 % | 2.51, 2.53 % |
+| mixtures, stuttering half seconds of 73 | 17, 12 | 5, 5 |
+| mixtures, frames whose CPU part alone is over 8.33 ms | 271, 267 | 0, 0 |
+| mixtures, the scene composed | 2.66, 2.66 ms | 1.94, 1.90 |
+| copper_cycle, the scene composed | 1.82, 1.82 ms | 1.20, 1.23 |
+| flames, the scene composed | 4.18, 4.01 ms | 3.67, 3.69 |
+| flames, frames composed in over 5 ms | 253, 43 | 2, 2 |
+
+copper_cycle's frames composed in over 5 ms while a person acts: 108 and 106 to 20 and 22. flames, copper_cycle and isopycnic miss
+what they missed: their composing was within the refresh, or the wait is the lab's (isopycnic).
+
+Two runs of one build differ by a point or two in mixtures (0.9 % missed against 2.7 in one pair), so only the CPU's counts
+and gains that hold over both turns are read here.
