@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.564.0 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.566.0 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -7810,7 +7810,8 @@ stand on.
     - at a person's pace (a second and a half to read and reach, the pointer moved across the screen);
     - free;
     - (Stage 288) by keys: at a person's pace, each gesture made by its keyboard twin (§13.18, its fourth part) and
-      no pointer, a key a fifth of a second.
+      no pointer, a key a fifth of a second. (Stage 566) In a long wait the clock is sped up by keys, as a person
+      would: past a minute of the lab's to 10x, past five to 60x, and set back once the step passes.
 
     Every invariant is checked on every step.
 
