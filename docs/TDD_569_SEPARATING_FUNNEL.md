@@ -12,12 +12,12 @@ user's choices (2026-12-17):
 
 | Phase | What | Status |
 |---|---|---|
-| 569.1 | Sources: the funnel's dimensions | |
-| 569.2 | Spec: an outlet's flow driven by the pressure in its vessel; a stoppered vessel stood over another | |
-| 569.3 | The glass, its tap, its place in the cabinet | |
-| 569.4 | The screen: its picture, its tap, carried with its stopper in | |
-| 569.5 | The experiment, strict, by hand, free, by keys | |
-| 569.6 | Records, docs, the user's look | |
+| 569.1 | Sources: the funnel's dimensions | Done: Corning's PYREX 6402-250 (`docs/DATA_SOURCES.md`) |
+| 569.2 | Spec: an outlet's flow driven by the pressure in its vessel; a stoppered vessel stood over another | Done: GAME_SPEC §13 An outlet, §6 Parting |
+| 569.3 | The glass, its tap, its place in the cabinet | Done: `native/tests/game/test_separating_funnel.cpp` |
+| 569.4 | The screen: its picture, its tap, carried with its stopper in | Done: `data/plays/funnel.json`, its pictures on the GPU |
+| 569.5 | The experiment, strict, by hand, free, by keys | Done: all four |
+| 569.6 | Records, docs, the user's look | No other experiment's record moved, to the digest; 40 shakes run off, 8 shut taps. The user's look: to come, with 18 changes at once (the pour's beaker, the stand, the balance: those of every experiment that has them) |
 
 ## 1. What holds the liquid up
 
