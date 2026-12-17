@@ -1,0 +1,17 @@
+{
+	"format": "chem-bench/2",
+	"note": "A sugar solution spun to its gradient (GAME_SPEC §6 The solution's gradient, §13 ultracentrifuge, refractometer; Stage 558, T-SEP-8's experiment; docs/CURRICULUM.md, year 2): two 5 mL ultracentrifuge tubes, each of 2 mL of 4 % sucrose in water; a benchtop ultracentrifuge with its swinging-bucket rotor; three 0.2 mL micropipettes and an Abbe refractometer, at 20 C. Read by instruments. Spun four days at 50000 rpm the sugar comes to rest in the field, some six times as strong at the foot as at the top: ln (n - 1.3330) against the radius squared is a line whose slope is M (1 - v rho) w^2 / 2 R T.",
+	"readings": "instruments",
+	"seed": 41,
+	"grid": [56, 30],
+	"room": {"celsius": 20, "air_mol": 1000},
+	"items": [
+		{"id": "ultra", "kind": "ultracentrifuge", "at": [4, 16]},
+		{"id": "tube_a", "kind": "vessel", "glassware": "ultracentrifuge_tube", "volume_ml": 5, "wall": "glass", "wall_g": 2.5, "at": [26, 22], "label": "tube A", "celsius": 20, "contents": {"water": {"g": 1.947}, "sucrose_aq": {"mol": 0.000237}}},
+		{"id": "tube_b", "kind": "vessel", "glassware": "ultracentrifuge_tube", "volume_ml": 5, "wall": "glass", "wall_g": 2.5, "at": [28, 22], "label": "tube B", "celsius": 20, "contents": {"water": {"g": 1.947}, "sucrose_aq": {"mol": 0.000237}}},
+		{"id": "micro1", "kind": "vessel", "glassware": "pipette", "volume_ml": 0.2, "wall": "glass", "wall_g": 0.8, "at": [34, 18], "label": "micropipette 1"},
+		{"id": "micro2", "kind": "vessel", "glassware": "pipette", "volume_ml": 0.2, "wall": "glass", "wall_g": 0.8, "at": [36, 18], "label": "micropipette 2"},
+		{"id": "micro3", "kind": "vessel", "glassware": "pipette", "volume_ml": 0.2, "wall": "glass", "wall_g": 0.8, "at": [38, 18], "label": "micropipette 3"},
+		{"id": "refractometer", "kind": "refractometer", "at": [46, 22]}
+	]
+}
