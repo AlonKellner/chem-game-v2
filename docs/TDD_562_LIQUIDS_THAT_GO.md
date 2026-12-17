@@ -32,17 +32,26 @@ Where a round would take every liquid there by more than five powers of e, the c
 Over the three plays the trial answered 70,550 times. The rounds it replaced, run on beside it, would have found an answer in
 none of them.
 
-## 4. Two readings beyond their resolution
+## 4. Readings beyond their resolution
 
 | Reading | Recorded | Now | Why |
 |---|---|---|---|
 | torricelli, the jar's gas as the column is back over 750 mm | 40.4 °C | 56.5 °C | the rule below |
+| torricelli, the jar's gas as the column falls under 100 mm | 7.3 °C | 2.4 °C | the same |
+| torricelli, the dish's mercury then | 634.17 g | 634.66 g | the same |
+| bell_jar, the jar's gas, pumped down | 11.0 °C | −2.3 °C | the same |
+| bell_jar, the beaker's water once it has boiled and cooled | 29.64 °C | 29.98 °C | the same |
 | magnesium_oxide, the crucible as its wait for 400 °C ends | 401.5 °C | 400.6 °C | the step it is read at |
 
-**The jar.** It held three quanta of water, 5e-11 g. The dish in it met that as a pool: its base's contact was water's wherever the
+**The jars.** Torricelli's held three quanta of water, 5e-11 g. The dish in it met that as a pool: its base's contact was water's wherever the
 jar held any liquid at all, and 400 g of mercury drew the gas's heat through it. From the same 97.4 °C the gas lost 0.22 K a
 step with the three quanta and 0.11 without. Stage 548 had mended a vessel's own wall and its mouth; what stands in a vessel
 now meets its liquid by the same measure. With that rule alone, on the old solver, the jar reads 56.1 °C.
+
+The bell jar held the same three quanta as it was pumped, and its beaker of warm water heated its gas through them. Its gas cools
+as it expands, and now less heat comes to it. The rule alone gives each of its readings; the solve alone leaves its digest as it
+was. Nine of its readings move beyond their resolution and eight of Torricelli's, all of them of the jar, or of the dish or
+beaker in it.
 
 **The crucible.** The two plays stand within 0.002 K of each other as it climbs to 331 °C. The wait ends at the first step past
 400 °C, and a step there is 0.9 to 1.25 K: 399.5, 400.4 in one play, 399.4, 400.8 in the other.
@@ -73,7 +82,9 @@ Each fails without its rule.
 
 The demo's session, made again: 354 readings moved, the most by 0.0002 of its resolution (the condenser, 54.2213 °C).
 
-The experiments': to do.
+The experiments', each against its record on Linux, on main at Stages 553 and 554: 91 of 99 as they were. combustion_ideal, combustion,
+demo, dumas and heating_curve moved within their resolution (the most 0.78 of one, the Dumas bath's water, 763.398 to 763.390 g);
+torricelli, bell_jar and magnesium_oxide beyond it (§4). To be made again once approved.
 
 ## 8. Open
 

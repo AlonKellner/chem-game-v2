@@ -6,7 +6,8 @@
   - **Magnesium oxide takes 74 % less computing, the spirit burner about 30 %, Dumas's flask and Torricelli's tube 11 %.**
   - A hot or drying cell's last picograms of liquid leave it. They stayed, and were solved for in vain at every step.
   - A dish in a bell jar or a bath takes heat as if from a pool only as far as liquid covers the floor beside it. Three
-    quanta of water in Torricelli's jar halved the time its air took to cool.
+    quanta of water in Torricelli's jar halved the time its air took to cool; the bell jar's air, pumped down, reads −2.3 °C, where
+    it read 11.0.
 
 ## 0.561.2 (2026-12-17, Stage 553; a close view of what fizzes, boils or dries)
 
