@@ -84,6 +84,20 @@ what they missed: their composing was within the refresh, or the wait is the lab
 Two runs of one build differ by a point or two in mixtures (0.9 % missed against 2.7 in one pair), so only the CPU's counts
 and gains that hold over both turns are read here.
 
+**Again on the main it lands on** (732e99b90, Stages 531 to 566 among what came between), two turns each:
+
+| | Scene composed, main | With this stage | Frames whose CPU part is over 8.33 ms |
+|---|---|---|---|
+| mixtures, waiting | 5.23, 5.32 ms | 4.57, 4.54 | 539, 546 to 8, 5 (of 4,350) |
+| copper_cycle, waiting | 2.46, 2.19 | 1.71, 1.76 | 16, 7 to 0, 0 |
+| copper_cycle, acting | 1.45, 1.31 | 1.18, 1.15 | 54, 47 to 9, 9 |
+| flames, waiting | 4.04, 4.04 | 3.60, 3.62 | 0 to 0 |
+| demo, waiting | 2.46, 2.37 | 2.14, 2.14 | 1, 0 to 0, 0 |
+
+**mixtures' waiting misses 30 % there, with this stage or without** (30.2 and 29.4 %, 30.5 and 30.4), from the 4 to 6 % of the
+table above: its frames are 11 to 16 ms now at the least budget of rays, the CPU 5 of them, so the GPU holds them, and what this
+stage saves the CPU there no longer shows. What made them so came to main between the two (§6).
+
 ## 5. The rays' budget, held to the refreshes missed: built, and left out
 
 **The GPU keeps up with the bursts of §2; the governor asks too much of it.** The budget fixed, waiting on the lab:
@@ -124,6 +138,8 @@ in the branch's last state, and a budget nobody asks for rests there at 100,000 
 
 ## 6. Open
 
+- **mixtures at 30 % of its refreshes missed while it boils** (§4), from 5: which of the stages landed on 2026-12-17 is not yet
+  measured. Stage 441's condensation, new on the glass over a boil, is the first to try.
 - **The budget and the level of detail held together** (the next stage): the branch's governor, with a level that falls by what
   the frames miss by (it comes down a level at a time, some 20 frames from the full level, each of 11 to 15 ms) and that is not
   lifted to the full while a person works.

@@ -5,10 +5,8 @@
 - `docs/TDD_559_REFRESHES_MISSED.md` (GAME_SPEC §19; R-GPU-5). The lab is as it was: every digest, record and session.
   - **Played at a 120 Hz display's pace, the 84 experiments run at 119.5 frames a second on the mean**, 80 of them at 118 or
     more. `make census PACED=1` plays them so and counts the refreshes missed.
-  - **Boiling points of mixtures misses about half as many refreshes while it boils**: each tube's vapour is worked out again
-    in far less time, and no frame there waits for it.
-  - Every frame's scene is prepared for less, a tenth to a third less in the three experiments timed where liquids boil
-    or flames burn, with the same picture to the bit.
+  - **Every frame's scene is prepared for less**, a tenth to a quarter less in the four experiments timed, with the same
+    picture to the bit. In Boiling points of mixtures the processor held up 540 frames of a boil, and holds up 8.
 
 ## 0.566.1 (2026-12-13, Stage 441; every vapour condenses on a cold wall)
 
