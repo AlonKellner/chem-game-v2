@@ -74,7 +74,31 @@ apart as the trees are. freezing_point is as it was (6.7).
 
 What steams had Stage 441's cost too: a mist on the glass is read as a frost is.
 
-PICTURES_HERE
+**The pictures** as each view is held, this stage's against main's, and main's against itself: pixels of 2,073,600 that differ by more than 8 of 255, and by more than 24.
+
+| | this stage against main | main against main |
+|---|---|---|
+| freezing_point 2.4x | 4,138, 232 | 0, 0 |
+| freezing_point 6x | 321, 52 | 5,572, 2,350 |
+| boiling_point 2.4x | 1,314, 279 | 0, 0 |
+| boiling_point 6x | 1,953, 9 | 0, 0 |
+| mountain 2.4x | 12,616, 8 | 12,025, 38 |
+| mountain 6x | 1,520, 57 | 0, 0 |
+
+Nothing of it shows by eye at 6x in the freezing mixture or the mountain.
+
+**The screenshots against the truth** (`make screenshots`, O4), twice a tree. Since Stage 441 the script gave up after three shots, waiting for the last
+microgram of the demo's oxide, which the demo now leaves to its next boil (under 0.1 g: Stage 538 makes the same change). With all 15, main is over its
+record in two shots, and so is this stage:
+
+| | main | this stage | recorded |
+|---|---|---|---|
+| 4_boiling | 3 and 5 | 11 and 8 | 2 |
+| 4_infrared | 20 and 16 | 12 and 16 | 7 |
+| all 15 | 34 and 31 | 32 and 38 | 38 |
+
+The boiling shot's worst pixels lie on the boiling liquid's surface, not on its glass's coat. The record is left as it is: main's
+over it too.
 
 ## 4. Tests
 
@@ -98,4 +122,5 @@ and on a surface past its hold.
   eight frames: at each 17th frame for the frost, and about every tenth when the vortex's depth jumps by some 3 px. Stage 567 (what nears a balance) may
   end the second.
 - A growing frost's move could be taken up by tiles in turns, as a slight move of an index is (`O49`).
+- `make screenshots`: 4_boiling and 4_infrared are over their record on main since Stage 441, and on this stage (§3).
 - **mixtures** at 6x: 11.6 ms, its worst frames 22. **charles**: its worst 21.
