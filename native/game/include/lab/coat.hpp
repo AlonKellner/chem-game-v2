@@ -104,7 +104,7 @@ constexpr size_t EDGE = 7;
 constexpr float EDGE_OVER = -1.0f;
 
 // (Stage 518) A coat is drawn as it was until it can be told from that: a kept ray that it turns stands until then (its
-// block is of its body's shape tag), and a coat moves at every step of the lab, by a ten-thousandth. Whether `now` can be
+// block is of its body's shape tag), and a coat moves at every step of the lab, by a ten-thousandth. `now` can be
 // told from `was` (two blocks about their own foot, placed nowhere: block(t, Placed{})) at `px_cm` pixels a cm: a ring's
 // drops' radius or its frost's layer by HELD_SIZE of it and HELD_PX of a pixel (a mist's drops, under a pixel, are seen by
 // what they stop alone), a share of light or of the glass by HELD_SHARE, the liquid's edge by HELD_PX, or anything else of
@@ -112,7 +112,6 @@ constexpr float EDGE_OVER = -1.0f;
 constexpr double HELD_SIZE = 0.01, HELD_SHARE = 0.01, HELD_PX = 1.0 / 16.0;
 // a mist's: drops under half a pixel in radius, told by the cube root of the light through them (OPTICS_COLOUR_HELD)
 constexpr double MIST_PX = 0.5, HELD_LIGHT = 1.0 / 200.0;
-bool told_apart(const std::vector<float> &was, const std::vector<float> &now, double px_cm);
 // `now` with each ring that cannot be told from what it was as it was: what is drawn. All of it where anything but its
 // rings can be told
 std::vector<float> held(const std::vector<float> &was, std::vector<float> now, double px_cm);

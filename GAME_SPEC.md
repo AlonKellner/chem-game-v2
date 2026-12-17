@@ -4470,6 +4470,8 @@ of every ray through its area, and its colour is their average (a box filter).
     temperatures, holds none); *how far up a boiling liquid's bubbles last*, until the haze at some height would; and
     *a column's runs*, how far each band's colour runs into the next, until a colour would, its index's by what turns a ray.
     What lies off a vessel's floor is held with its liquid's surface.
+    (Stage 441) A coat of dew or frost is such a thing too: drawn ring by ring, each as it was until it can be told from
+    that, its changes asked of the rows of the rings that changed, its lower edge its vessel's surface as drawn.
   - **A pixel within a body's rectangle and beyond its outline** is not its pixel (each shape
     carries its reach in 32 bands of its height).
 - **Brightness is not made or lost by bending.** Glass that squeezes a larger patch of wall into

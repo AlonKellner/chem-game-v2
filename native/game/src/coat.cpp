@@ -119,18 +119,6 @@ static bool ring_apart(const float *was, const float *now, bool drops, double px
 	return (apart(4) > HELD_SIZE * static_cast<double>(was[4]) && apart(4) * px_cm >= HELD_PX) || apart(5) > HELD_SHARE || apart(6) > HELD_SHARE || apart(7) > HELD_SHARE;
 }
 
-bool told_apart(const std::vector<float> &was, const std::vector<float> &now, double px_cm) {
-	if (was.size() != now.size() || now.size() < HEAD || head_apart(was, now, px_cm)) {
-		return true;
-	}
-	for (size_t at = HEAD; at + RING <= now.size(); at += RING) {
-		if (ring_apart(&was[at], &now[at], now[0] < 1.5f, px_cm)) {
-			return true;
-		}
-	}
-	return false;
-}
-
 std::vector<float> held(const std::vector<float> &was, std::vector<float> now, double px_cm) {
 	if (was.size() != now.size() || now.size() < HEAD || head_apart(was, now, px_cm)) {
 		return now;
