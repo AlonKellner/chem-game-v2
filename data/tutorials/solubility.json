@@ -422,7 +422,7 @@
 					"text": "a gentle flame",
 					"when": {
 						"item": "burner",
-						"valve_at_least": 0.83
+						"valve_at_least": 0.93
 					}
 				}
 			],
