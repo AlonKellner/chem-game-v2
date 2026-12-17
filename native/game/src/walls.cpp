@@ -11,6 +11,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <map>
 
 namespace lab::walls {
 
@@ -131,6 +132,15 @@ std::vector<Ring> rings_of(const glass::Vessel &v) {
 		out.push_back(r);
 	}
 	return out;
+}
+
+const std::vector<Ring> &rings_kept(const glass::Vessel &v) {
+	static thread_local std::map<const glass::Vessel *, std::vector<Ring>> cut;
+	auto found = cut.find(&v);
+	if (found == cut.end()) {
+		found = cut.emplace(&v, rings_of(v)).first;
+	}
+	return found->second;
 }
 
 double inside_between(const glass::Vessel &v, double from, double to) {

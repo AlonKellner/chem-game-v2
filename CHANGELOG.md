@@ -1,5 +1,13 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-17, Stage 570; a vessel's rings kept, not cut every frame)
+
+- `docs/TDD_570_RINGS_KEPT.md` (GAME_SPEC §19; R-GPU-5, T-GPU-5). Nothing in the game changes, to the bit.
+  - **Boiling points of mixtures keeps up again while it boils.** Since Stage 441 it missed 30 % of a 120 Hz display's
+    refreshes there, from 2 to 5 %: each vessel's dew, drawn every frame, cut the vessel's wall into rings from its shape
+    again, 43 % of the frame's time on the processor. A shape's rings are now cut once and kept (`walls::rings_kept`).
+    TIMING_LINE
+
 ## 0.566.1 (2026-12-13, Stage 441; every vapour condenses on a cold wall)
 
 - `docs/TDD_441_CONDENSATION.md` (GAME_SPEC §11 Deposits; T-LIQ-17, R-LIQ-13; the user's choices: held then runs,

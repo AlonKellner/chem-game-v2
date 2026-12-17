@@ -215,6 +215,34 @@ TEST_CASE("condensation: a growing coat is drawn ring by ring, each as it was un
 	CHECK_FALSE(lab::coat::changed(was, moved, from, to));
 }
 
+TEST_CASE("condensation: a coat's drops' angle and the share they may cover move with the liquid's warmth at every step, and draw no coat anew until they are told apart by a share (Stage 570)") {
+	// a boiling mixture's tubes: their dew's own temperature and make-up move at every step, and with them the drops'
+	// contact angle (walls::dew_cos) and what they may cover (dew_coverage). The coat was drawn anew at every frame: Boiling
+	// points of mixtures missed 30 % of a display's refreshes while it boiled (TDD_570)
+	constexpr double PX_CM = 60.0;
+	const lab::glass::Vessel *g = lab::glass::find("beaker", 250);
+	REQUIRE(g != nullptr);
+	const std::vector<float> was = dew_block(*g, 20.0e-4, PX_CM, false);
+	REQUIRE(was[lab::coat::SIN_THETA] > 0.0f);
+	REQUIRE(was[lab::coat::EPS] > 0.0f);
+	std::vector<float> now = was;
+	now[lab::coat::SIN_THETA] += 0.004f;
+	now[lab::coat::EPS] -= 0.004f;
+	CHECK(lab::coat::held(was, now, PX_CM) == was);
+	double from = 0.0, to = 0.0;
+	CHECK_FALSE(lab::coat::changed(was, lab::coat::held(was, now, PX_CM), from, to)); // (nothing changed: nothing drawn anew)
+	// a share more: told apart, the whole coat as it is
+	now[lab::coat::SIN_THETA] = was[lab::coat::SIN_THETA] + 0.02f;
+	CHECK(lab::coat::held(was, now, PX_CM) == now);
+	now = was;
+	now[lab::coat::EPS] = was[lab::coat::EPS] - 0.02f;
+	CHECK(lab::coat::held(was, now, PX_CM) == now);
+	// and the rest of its head as it was, to the bit (its index, its seed)
+	now = was;
+	now[12] = std::nextafter(was[12], 2.0f);
+	CHECK(lab::coat::held(was, now, PX_CM) == now);
+}
+
 TEST_CASE("condensation: a beaker of ice water in the room's humid air takes dew on its outside, as the analogy has it, from the room's air; none inside (Stage 441)") {
 	auto l = open(bench(R"({"ice": {"g": 60}, "water": {"g": 60}})", 0.0));
 	const auto air_steam = [&] {
