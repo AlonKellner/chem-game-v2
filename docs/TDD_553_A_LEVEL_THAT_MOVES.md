@@ -79,6 +79,10 @@ after. Its turns lie too far apart to say whether it is slower (Stage 550 found 
 are the edges of what is printed on the glass: a pixel half covered by a mark is softened by its corrections, and a history that starts again
 at every step never has them. Main's marks in charles are jagged where this tree's are smooth. The one figure as high in both is the boiling point at 6x (6,233 and 6,042).
 
+**The screenshots against the truth** (`make screenshots`, O4): 26 pixels visibly off over the 15 shots, 38 recorded; 4_boiling has 8 where 2
+are, over its record on main before this stage too (TDD 550 §4). The script waited for an oxide that did not dissolve, on main as here, since Stage 514 made the burner's flame
+weaker: it heats the flask to 95 °C and shuts the valve now, as the demo does.
+
 ## 4. A comparison that was none
 
 The first timings of this stage had it twice as slow as main at the fit and at 6x. `tools/pass_times.py --project` was given main's
